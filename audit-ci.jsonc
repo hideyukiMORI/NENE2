@@ -43,40 +43,11 @@
   "high": true,
   "critical": true,
   "allowlist": [
-    // GHSA-fx2h-pf6j-xcff — vite "`server.fs.deny` bypass on Windows alternate paths" (high).
-    // Read from the primary source on 2026-08-22 (`gh api /advisories/GHSA-fx2h-pf6j-xcff`,
-    // advisory updated 2026-07-15):
-    //     vite  <= 6.4.2            first_patched 6.4.3
-    //     vite  >= 7.0.0, <= 7.3.4  first_patched 7.3.5
-    //     vite  >= 8.0.0, <= 8.0.15 first_patched 8.0.16
-    // This tree locks vite 5.4.21, which the `<= 6.4.2` range covers.
-    //
-    // Why it cannot be fixed here (measured 2026-08-22): vite is not a direct dependency of
-    // this tree. The only direct devDependency is `vitepress: ^1.5.0`, and the installed
-    // vitepress 1.6.4 declares `dependencies.vite: ^5.4.14` (node_modules/vitepress/package.json).
-    // 1.6.4 is also the latest published release (`npm view vitepress version`) — there is no
-    // 2.x line — so no vitepress upgrade reaches vite 6.4.3. Overriding vite past its caret
-    // would be forcing a major on a package that pins it.
-    //
-    // Why the exposure is bounded (measured, not assumed): the vulnerable surface is the vite
-    // **dev server**'s `server.fs.deny`, and the bypass is via Windows alternate path forms.
-    //   - CI never starts it: .github/workflows/docs.yml runs `npm run docs:build` only.
-    //   - Nothing here is served in production: the build output is static HTML for Pages.
-    //   - The dev server is reachable only through `npm run docs:dev` (port 5174), which binds
-    //     localhost and is a maintainer-local action.
-    // 🟡 Stated honestly, because this is the part that would rot quietly: a maintainer running
-    // `npm run docs:dev` **on a Windows host** is inside the advisory's scope for as long as
-    // that server is up. The repository's own development runtime is Docker/Linux, so this is
-    // an environment the project does not use, not an environment it forbids. If Windows-native
-    // docs work starts happening, this entry stops being adequate and must be re-argued.
-    //
-    // Expiry: 2026-11-22 (3 months).
-    // Removed by: vitepress publishing a release whose `dependencies.vite` resolves to a
-    // patched line (>= 6.4.3 / >= 7.3.5 / >= 8.0.16). Stated as a dependency fact on purpose —
-    // check `npm view vitepress dependencies.vite`, not a remembered version number.
-    // Scope: the root docs tree only. The `frontend/` tree is on vite 8.1.5, which is already
-    // past 8.0.16 and is NOT covered by this entry.
-    "GHSA-fx2h-pf6j-xcff",
+    // GHSA-fx2h-pf6j-xcff (vite `server.fs.deny` bypass on Windows) was removed from this list
+    // on 2026-12-14 (#1685): the advisory was re-graded high -> medium (`gh api
+    // /advisories/GHSA-fx2h-pf6j-xcff`, updated 2026-10-27), so this gate (high/critical only)
+    // no longer fails on it and audit-ci reported the entry as unnecessary. The tree still locks
+    // vite 5.4.21 inside its range; that is now visible as a moderate finding, not hidden.
 
     // GHSA-587h-7wmj-h5pm — launch-editor "`fs.existsSync()` existence check can be bypassed
     // on Windows" (high). Read from the primary source on 2026-10-22
@@ -86,8 +57,9 @@
     // This tree locks vite 5.4.21, which the `<= 6.4.3` range covers. The advisory's own
     // Impact line: "Only apps that runs on Windows is affected."
     //
-    // Why it cannot be fixed here: the same dependency fact as the entry above — vitepress
-    // 1.6.4 (latest, no 2.x line) declares `dependencies.vite: ^5.4.14`, so no 5.x vite carries
+    // Why it cannot be fixed here: vite is not a direct dependency of this tree. The only
+    // direct devDependency is `vitepress: ^1.5.0`; vitepress 1.6.4 (latest stable, no 2.x
+    // release) declares `dependencies.vite: ^5.4.14`, so no 5.x vite carries
     // the fix and no vitepress upgrade reaches 6.4.4. There is no separate `launch-editor`
     // package to update: `node_modules/launch-editor` does not exist; the code is inlined in
     // `node_modules/vite/dist/node/chunks/` (grep `__open-in-editor`, measured 2026-10-22).
@@ -97,11 +69,16 @@
     //   - CI never starts the dev server: .github/workflows/docs.yml runs `npm run docs:build`
     //     only, on ubuntu-latest.
     //   - Production serves the static build output; no vite process exists there.
-    //   - `npm run docs:dev` is the only way to reach it. The same 🟡 as the entry above applies
-    //     verbatim: running it on a Windows-native Node puts the maintainer inside the scope.
-    //     The project's development runtime is Docker/WSL (Linux).
+    //   - `npm run docs:dev` is the only way to reach it.
+    // 🟡 Stated honestly: running `npm run docs:dev` on a Windows-native Node puts the
+    //     maintainer inside the scope for as long as that server is up. The project's
+    //     development runtime is Docker/WSL (Linux); if Windows-native docs work starts
+    //     happening, this entry stops being adequate and must be re-argued.
     //
-    // Expiry: 2026-11-22 (aligned with the entry above — same cause, same re-check).
+    // Re-checked 2026-12-14 (#1685): advisory unchanged (updated 2026-10-20, high, not
+    // withdrawn); `npm view vitepress version` -> 1.6.4 (latest; next is 2.0.0-alpha.21) and
+    // `npm view vitepress dependencies.vite` -> ^5.4.14, so the dependency fact below still holds.
+    // Expiry: 2027-03-14 (3 months).
     // Removed by: vitepress publishing a release whose `dependencies.vite` resolves to a
     // patched line (>= 6.4.4 / >= 7.3.7 / >= 8.1.6 / >= 8.2.4 / >= 8.3.3). Scope: root docs
     // tree only; `frontend/` is on vite 8.3.5 (#1679) and is NOT covered by this entry.
