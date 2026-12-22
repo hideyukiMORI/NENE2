@@ -5,11 +5,11 @@ Dies erfordert die Unterscheidung von drei Zuständen für jedes Feld:
 
 | Zustand | Bedeutung |
 |---|---|
-| Key im Body fehlt | Dieses Feld nicht anfassen |
+| Key im Body fehlt | Dieses Feld unverändert lassen |
 | Key vorhanden, Wert nicht null | Auf neuen Wert aktualisieren |
 | Key vorhanden, Wert `null` | Feld leeren (auf null setzen) |
 
-`isset()` kann "fehlend" und "explizites null" nicht unterscheiden — beide geben `false` zurück.
+`isset()` kann "fehlend" und "explizites null" nicht unterscheiden — es gibt in beiden Fällen `false` zurück.
 Stattdessen `array_key_exists()` verwenden.
 
 ---
@@ -80,13 +80,13 @@ In Test-Helpern `new \stdClass()` als Body übergeben:
 $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 ```
 
-Das liegt daran, dass `JsonRequestBodyParser` JSON-Arrays ablehnt (Details in der `JsonBodyParseException`-Meldung). Ein leeres PHP-Array `[]` kodiert zum JSON-Array `[]`, nicht zum JSON-Objekt `{}`.
+Das ist notwendig, weil `JsonRequestBodyParser` JSON-Arrays ablehnt (Details in der `JsonBodyParseException`-Meldung). Ein leeres PHP-Array `[]` wird als JSON-Array `[]` kodiert, nicht als JSON-Objekt `{}`.
 
 ---
 
 ## 4. PATCH-Felder validieren
 
-Nur die **vorhandenen** Felder validieren. Fehlende Felder überspringen — sie werden nicht angefasst. Nullable-Parameter in der Repository-Signatur verwenden, um die Absicht explizit zu machen:
+Nur die **vorhandenen** Felder validieren. Fehlende Felder überspringen — sie bleiben unverändert. Nullable-Parameter in der Repository-Signatur verwenden, um die Absicht explizit zu machen:
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);
@@ -149,7 +149,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 
 ## 5. Repository-Vertrag
 
-Die `update()`-Methode des Repositorys sollte nur die übergebenen Felder akzeptieren und die aktualisierte Entität zurückgeben (oder `null` wenn nicht gefunden):
+Die `update()`-Methode des Repositorys sollte nur die übergebenen Felder ändern und die aktualisierte Entität zurückgeben (oder `null`, wenn sie nicht gefunden wurde):
 
 ```php
 /** @param array<string, mixed> $fields */

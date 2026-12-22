@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT248 (`NENE2-FT/flowlog`) — Content-Genehmigungsworkflow-API
 > **ATK**: FT248 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Demonstriert einen Post-Publikations-Lebenszyklus, bei dem ein `PostStatus` `BackedEnum` den Übergangsgraphen über `canTransitionTo()` besitzt, ungültige Übergänge `InvalidTransitionException → 409` auslösen und bei einer Ablehnung optional ein Grund angegeben werden kann. Enthält eine vollständige Cracker-Mindset-Angriffsbewertung.
+Diese Anleitung demonstriert einen Veröffentlichungslebenszyklus für Posts, bei dem das `BackedEnum` `PostStatus` den Übergangsgraphen über `canTransitionTo()` definiert, ungültige Übergänge `InvalidTransitionException → 409` auslösen und bei einer Ablehnung optional ein Grund angegeben werden kann. Sie enthält außerdem eine vollständige Cracker-Mindset-Angriffsbewertung.
 
 ---
 
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS posts (
 );
 ```
 
-`status` hat einen DB-Level-`CHECK`-Constraint als Sicherheitsnetz; die Anwendung validiert über `PostStatus::canTransitionTo()` vor jedem Schreibvorgang. `reject_reason` ist nullable — wird nur bei Ablehnung gesetzt.
+`status` hat als Sicherheitsnetz einen `CHECK`-Constraint auf DB-Ebene; die Anwendung validiert über `PostStatus::canTransitionTo()` vor jedem Schreibvorgang. `reject_reason` ist nullable — wird nur bei Ablehnung gesetzt.
 
 ---
 
@@ -135,7 +135,7 @@ if ($raw !== '') {
 }
 ```
 
-Ein leerer Body `{}` oder ein fehlendes `reason`-Feld führen beide zu `null`. Ein nur-Leerzeichen-Grund wird ebenfalls über `trim()` auf `null` normalisiert. Der Grund wird in der nullable-Spalte `reject_reason` gespeichert.
+Ein leerer Body und ein JSON-Body ohne `reason`-Feld (etwa `{}`) führen beide zu `null`. Ein Grund, der nur aus Leerzeichen besteht, wird über `trim()` ebenfalls auf `null` normalisiert. Der Grund wird in der nullable-Spalte `reject_reason` gespeichert.
 
 ---
 
@@ -152,7 +152,7 @@ curl -X POST http://localhost:8200/posts/1/reject
 
 **Beobachtet**: Beide gelingen mit `200 OK`. Jeder Aufrufer kann jeden Post durch jeden erlaubten Übergang schieben.
 
-**Urteil**: **EXPONIERT** — Authentifizierung und rollenbasierte Autorisierung hinzufügen. Nur designierte Prüfer sollten genehmigen/ablehnen können. Das Einreichen sollte erfordern, dass der Autor des Posts authentifiziert ist.
+**Urteil**: **EXPONIERT** — Authentifizierung und rollenbasierte Autorisierung hinzufügen. Nur eigens dafür bestimmte Prüfer sollten genehmigen/ablehnen können. Zum Einreichen sollte der Autor des Posts authentifiziert sein müssen.
 
 ---
 
@@ -165,9 +165,9 @@ curl -X POST http://localhost:8200/posts/1/approve
 # Post 1 befindet sich im Draft-Status
 ```
 
-**Beobachtet**: `canTransitionTo(Approved)` gibt `false` zurück für `Draft` → `InvalidTransitionException` → `409 Conflict` mit von/nach-Kontext in der Antwort.
+**Beobachtet**: `canTransitionTo(Approved)` gibt für `Draft` den Wert `false` zurück → `InvalidTransitionException` → `409 Conflict` mit Ausgangs- und Zielstatus in der Antwort.
 
-**Urteil**: **BLOCKIERT** — enum-eigener Übergangsgraph verhindert illegale Zustandssprünge.
+**Urteil**: **BLOCKIERT** — der im Enum definierte Übergangsgraph verhindert illegale Zustandssprünge.
 
 ---
 
@@ -224,7 +224,7 @@ GET /posts?status=published
 {"title": "Official announcement", "author": "admin"}
 ```
 
-**Beobachtet**: `201 Created` — das `author`-Feld wird wörtlich aus dem Request-Body entnommen ohne Verifizierung. Jeder String wird akzeptiert.
+**Beobachtet**: `201 Created` — das `author`-Feld wird ohne Verifizierung wörtlich aus dem Request-Body übernommen. Jeder String wird akzeptiert.
 
 **Urteil**: **EXPONIERT** — `author` wird vom Benutzer angegeben und ist nicht kryptografisch gebunden. In der Produktion `author` aus der authentifizierten Sitzung/dem Token ableiten, niemals aus dem Request-Body.
 
@@ -254,7 +254,7 @@ GET /posts?status=published
 
 **Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API kodiert die Ausgabe nicht als HTML.
 
-**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss vor dem Einfügen in HTML bereinigen.
+**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss ihn vor dem Einfügen in HTML bereinigen.
 
 ---
 
@@ -277,7 +277,7 @@ POST /posts/1.5/approve
 
 ### ATK-10 — Leerer Titel oder leerer Autor
 
-**Angriff**: Mit leeren Feldern einreichen.
+**Angriff**: Einen Post mit leeren Feldern erstellen.
 
 ```json
 {"title": "", "author": "x"}
@@ -285,9 +285,9 @@ POST /posts/1.5/approve
 {"title": "   ", "author": "   "}
 ```
 
-**Beobachtet**: `trim($body['title']) === ''` und `trim($body['author']) === ''`-Prüfungen greifen → `ValidationException` → `422`.
+**Beobachtet**: Die Prüfungen `trim($body['title']) === ''` und `trim($body['author']) === ''` greifen → `ValidationException` → `422`.
 
-**Urteil**: **BLOCKIERT** — trim + leere-String-Prüfungen decken sowohl leere als auch nur-Leerzeichen-Werte ab.
+**Urteil**: **BLOCKIERT** — trim und die Prüfung auf leere Strings decken sowohl leere Werte als auch solche ab, die nur aus Leerzeichen bestehen.
 
 ---
 
@@ -332,7 +332,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # zweite Ablehnung
 | ATK-03 | Doppelte Genehmigung | BLOCKIERT |
 | ATK-04 | SQL-Injection über Titel/Body | BLOCKIERT |
 | ATK-05 | Ungültiger Status-Filterwert | BLOCKIERT |
-| ATK-06 | Autor-Imitation | EXPONIERT |
+| ATK-06 | Vortäuschen einer fremden Autorenidentität | EXPONIERT |
 | ATK-07 | Mass Assignment von Status bei Erstellung | BLOCKIERT |
 | ATK-08 | XSS-Payload in Inhalt | ACCEPTED BY DESIGN |
 | ATK-09 | Nicht-numerische Post-ID | TEILWEISE BLOCKIERT |
@@ -349,7 +349,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # zweite Ablehnung
 
 ## Verwandte Anleitungen
 
-- [`state-machine-audit-log.md`](state-machine-audit-log.md) — Zustandsübergang mit Prüfhistorie und InvalidTransitionException
+- [`state-machine-audit-log.md`](state-machine-audit-log.md) — Zustandsübergänge mit Audit-Historie und InvalidTransitionException
 - [`approval-workflow.md`](approval-workflow.md) — Genehmigungsanfrage mit mehreren Genehmigern
 - [`step-workflow-approval.md`](step-workflow-approval.md) — Mehrstufiger Workflow mit geordneten Schritten
-- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — Entwurf/Veröffentlichung-Lebenszyklus-Muster
+- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — Muster für den Lebenszyklus von Entwurf und Veröffentlichung

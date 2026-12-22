@@ -1,6 +1,6 @@
 # How-to: Content-Entwurfs-Lebenszyklus (Entwurf → Veröffentlicht → Archiviert) mit NENE2
 
-Diese Anleitung führt durch den Aufbau eines Artikelverwaltungssystems mit einer Entwurf/Veröffentlichung/Archivierung-Zustandsmaschine, bei der nur der Autor Zustandsübergänge auslösen kann und nur veröffentlichte Artikel für Leser sichtbar sind.
+Diese Anleitung führt durch den Aufbau eines Artikelverwaltungssystems mit einer Zustandsmaschine für Entwurf, Veröffentlichung und Archivierung, bei der nur der Autor Zustandsübergänge auslösen kann und nur veröffentlichte Artikel für Leser sichtbar sind.
 
 **Field Trial**: FT142  
 **NENE2-Version**: ^1.5  
@@ -86,7 +86,7 @@ Gültige Übergänge:
 
 ## Autor-Sichtbarkeit — Entwurf für andere verborgen
 
-Nicht-Autoren können Entwürfe nicht lesen. 404 zurückgeben (nicht 403), um nicht preiszugeben, dass der Artikel existiert:
+Nicht-Autoren können weder Entwürfe noch archivierte Artikel lesen. 404 zurückgeben (nicht 403), um nicht preiszugeben, dass der Artikel existiert:
 
 ```php
 if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
@@ -94,7 +94,7 @@ if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
 }
 ```
 
-403 zurückzugeben würde bestätigen, dass der Artikel existiert. 404 ist die richtige Wahl für Inhalte, die noch nicht öffentlich sind.
+403 zurückzugeben würde bestätigen, dass der Artikel existiert. 404 ist die richtige Wahl für Inhalte, die nicht öffentlich sind.
 
 ---
 
@@ -106,7 +106,7 @@ Wenn mehrere Artikel innerhalb derselben Sekunde veröffentlicht werden, ergibt 
 SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC
 ```
 
-Eine höhere `id` bedeutet später erstellt, wodurch innerhalb derselben Sekunde effektiv nach Einfüge-Reihenfolge sortiert wird.
+Eine höhere `id` bedeutet, dass der Artikel später erstellt wurde; innerhalb derselben Sekunde wird also effektiv in umgekehrter Einfügereihenfolge (neueste zuerst) sortiert.
 
 ---
 
@@ -115,7 +115,7 @@ Eine höhere `id` bedeutet später erstellt, wodurch innerhalb derselben Sekunde
 | Fehler | Lösung |
 |--------|--------|
 | 403 zurückgeben, wenn Nicht-Autoren Entwürfe lesen | 404 zurückgeben — verhindert, dass die Existenz des Inhalts preisgegeben wird |
-| `published → draft`-Wiedereröffnung erlauben | `canEdit()` gibt false zurück, außer bei `Draft`; kein "Depublizieren"-Endpunkt |
+| Rückkehr `published → draft` erlauben | `canEdit()` gibt false zurück, außer bei `Draft`; kein "Depublizieren"-Endpunkt |
 | Bereits veröffentlichten Artikel veröffentlichen | `canPublish()` gibt false für `Published` zurück → 422 |
 | Entwurf archivieren | `canArchive()` gibt false zurück, außer bei `Published` → 422 |
 | Nicht-deterministische Listen-Reihenfolge bei gleichem Zeitstempel | `id DESC` als sekundäre Sortierung hinzufügen |

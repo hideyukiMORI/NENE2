@@ -1,8 +1,8 @@
 # Anleitung: Transaktions-Scope-Muster
 
-> **FT-Referenz**: FT253 (`NENE2-FT/txlog`) — Datenbanktransaktionsgrenzen: atomare Bestellung-mit-Inventar
+> **FT-Referenz**: FT253 (`NENE2-FT/txlog`) — Datenbanktransaktionsgrenzen: atomare Bestellung mit Bestandsabzug
 
-Demonstriert das korrekte Muster für `DatabaseTransactionManagerInterface::transactional()`
+Diese Anleitung demonstriert das korrekte Muster für `DatabaseTransactionManagerInterface::transactional()`
 in NENE2. Repositories müssen **innerhalb** des Callbacks mit dem transaktionsbezogenen Executor
 instanziiert werden — vorab injizierte Repositories operieren auf einer anderen Verbindung
 und ihre Schreibvorgänge werden **nicht** rückgängig gemacht, wenn die Transaktion fehlschlägt.
@@ -13,7 +13,7 @@ und ihre Schreibvorgänge werden **nicht** rückgängig gemacht, wenn die Transa
 
 | Methode | Pfad      | Beschreibung                                            |
 |---------|-----------|---------------------------------------------------------|
-| `POST` | `/orders` | Bestellung aufgeben (atomarer Inventar-Abzug + Bestellung erstellen) |
+| `POST` | `/orders` | Bestellung aufgeben (atomarer Bestandsabzug + Erstellen der Bestellung) |
 
 ---
 
@@ -107,8 +107,8 @@ final class OrderService
 }
 ```
 
-Der transaktionsbezogene `$executor`, der von `transactional()` übergeben wird, teilt dieselbe PDO-
-Verbindung und denselben Transaktionskontext. Das Erstellen von Repositories innerhalb des Callbacks
+Der transaktionsbezogene `$executor`, der von `transactional()` übergeben wird, ist an die
+PDO-Verbindung der Transaktion gebunden. Das Erstellen von Repositories innerhalb des Callbacks
 mit diesem Executor stellt sicher, dass alle ihre Schreibvorgänge an derselben atomaren Transaktion teilnehmen.
 
 ---
@@ -130,7 +130,7 @@ public function decrement(int $productId, int $qty): void
 ```
 
 Das Lesen-dann-Schreiben-Muster (`getStock()` + `UPDATE`) ist von sich aus nicht atomar —
-eine gleichzeitige Anfrage könnte denselben Bestand lesen, sodass beide erfolgreich sind. Für den
+zwei gleichzeitige Anfragen könnten denselben Bestand lesen und beide erfolgreich sein. Für den
 Produktionseinsatz die Zeile mit `SELECT ... FOR UPDATE` (MySQL) sperren oder `UPDATE ... WHERE stock >= ?`
 als optimistische Prüfung verwenden:
 
@@ -140,8 +140,8 @@ UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
 ```
 
 SQLite unterstützt kein `SELECT FOR UPDATE`, daher fängt die `CHECK(stock >= 0)`-Bedingung
-gleichzeitige Races auf DB-Ebene auf — das zweite Update würde eine Constraint-Verletzung werfen,
-die als Exception propagiert und Rollback auslöst.
+Race Conditions auf DB-Ebene ab — das zweite Update würde eine Constraint-Verletzung werfen,
+die als Exception weitergereicht wird und einen Rollback auslöst.
 
 ---
 
@@ -167,7 +167,7 @@ $this->assertSame(0, $orders->count());          // Keine Bestellung erstellt
 
 ## Exception → Rollback → 422-Mapping
 
-Die Exception, die innerhalb von `transactional()` geworfen wird, propagiert zum Aufrufer:
+Eine innerhalb von `transactional()` geworfene Exception wird an den Aufrufer weitergereicht:
 
 ```php
 try {
@@ -213,7 +213,7 @@ foreach ($body['items'] as $i => $item) {
 ```
 
 `is_int()` lehnt JSON-Floats (`1.0`) und Strings (`"3"`) ab. PHPs JSON-Decoder konvertiert
-JSON-Integer-Werte zu PHP `int`, daher funktioniert `is_int()` korrekt für JSON-Eingaben.
+JSON-Integer-Werte in PHP-`int`, daher funktioniert `is_int()` korrekt für JSON-Eingaben.
 `is_numeric()` nur für Query-String-Parameter verwenden (die immer Strings sind).
 
 ---
@@ -223,8 +223,8 @@ JSON-Integer-Werte zu PHP `int`, daher funktioniert `is_int()` korrekt für JSON
 | Tun | Nicht tun |
 |-----|-----------|
 | Repositories innerhalb des Callbacks erstellen | Repositories bei der Klasseninitialisierung injizieren |
-| `$executor` aus dem Callback an neue Repositories weitergeben | `$this->executor` verwenden, das im Konstruktor injiziert wurde |
-| Exceptions propagieren lassen, um Rollback auszulösen | Exceptions stillschweigend innerhalb des Callbacks fangen |
+| `$executor` aus dem Callback an neue Repositories weitergeben | Den im Konstruktor injizierten `$this->executor` verwenden |
+| Exceptions propagieren lassen, um Rollback auszulösen | Exceptions innerhalb des Callbacks stillschweigend abfangen |
 | Einen Wert aus dem Callback zurückgeben | `void` zurückgeben, wenn die eingefügte ID benötigt wird |
 
 ---
@@ -233,6 +233,6 @@ JSON-Integer-Werte zu PHP `int`, daher funktioniert `is_int()` korrekt für JSON
 
 - [`transactions.md`](transactions.md) — `DatabaseTransactionManagerInterface`-API-Referenz
 - [`use-transactions.md`](use-transactions.md) — Transaktionen zu einem bestehenden Endpunkt hinzufügen
-- [`budget-tracking.md`](budget-tracking.md) — Geldmittel mit Transaktion übertragen (Saldoaktualisierung zweier Konten)
+- [`budget-tracking.md`](budget-tracking.md) — Geldbeträge in einer Transaktion übertragen (Saldoaktualisierung zweier Konten)
 - [`order-management.md`](order-management.md) — Vollständiger Bestell-Lebenszyklus (erstellen, Status, stornieren)
 - [`optimistic-locking.md`](optimistic-locking.md) — Race-Condition-Prävention ohne Transaktionen

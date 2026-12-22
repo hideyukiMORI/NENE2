@@ -61,7 +61,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G: ReDoS
 
-Pfad-IDs verwenden `ctype_digit()` + Längenbegrenzung. Nicht-numerische Pfade (`/subscriptions/abc`)
+Pfad-IDs werden mit `ctype_digit()` und einer Längenbegrenzung validiert. Nicht-numerische Pfade (`/subscriptions/abc`)
 geben sofort 404 zurück.
 
 ## VULN-J: Typverwirrung
@@ -83,11 +83,11 @@ $stmt = $this->pdo->prepare(
 );
 ```
 
-Der Versuch, einen bereits aktiven Plan zu abonnieren, gibt 409 zurück.
+Der Versuch, einen Plan zu abonnieren, für den der Benutzer bereits ein aktives Abonnement hat, gibt 409 zurück.
 
 ## Kündigungsidempotenz
 
-Die `cancel()`-Methode prüft den Status vor dem Update. Ein zweiter Kündigungsversuch auf einem
+Die `cancel()`-Methode prüft den Status vor dem Update. Ein zweiter Kündigungsversuch für ein
 `'cancelled'`-Abonnement gibt `'already_cancelled'` zurück → 409 (nicht 204).
 
 ## JOIN für umfangreiche Antwort
@@ -113,5 +113,5 @@ GET    /users/{userId}/subscriptions    Abonnements eines Benutzers auflisten (E
 ## Siehe auch
 
 - FT213-Quelle: `../NENE2-FT/subscriptionlog/`
-- Verwandt: `docs/howto/coupon-redemption.md` (FT204, ebenfalls zustandsgebundene Pro-Benutzer-Limits)
+- Verwandt: `docs/howto/coupon-redemption.md` (FT204, behandelt ebenfalls zustandsbehaftete Limits pro Benutzer)
 - Verwandt: `docs/howto/wish-list-api.md` (FT207, VULN-Muster)

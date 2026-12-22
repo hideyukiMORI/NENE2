@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT59 (`NENE2-FT/watchlog`) — Medien-Merklisten-API
 
-Demonstriert eine persönliche Medien-Merkliste mit backed-String-Enums für Status und Typ, optionalen nullable Feldern mit `array_key_exists`, Archivierung/Wiederherstellung über POST-Aktions-Endpunkte und einer 1–5-Integer-Bewertung. Die gesamte Status- und Typvalidierung verwendet PHPs `BackedEnum::tryFrom()`, um sicherzustellen, dass nur bekannte Werte akzeptiert werden.
+Demonstriert eine persönliche Medien-Merkliste mit Backed-String-Enums für Status und Typ, optionalen nullable Feldern mit `array_key_exists`, Archivierung/Wiederherstellung über POST-Aktions-Endpunkte und einer ganzzahligen Bewertung von 1 bis 5. Die gesamte Status- und Typvalidierung verwendet PHPs `BackedEnum::tryFrom()`, um sicherzustellen, dass nur bekannte Werte akzeptiert werden.
 
 ---
 
@@ -70,7 +70,7 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-Dieses Muster — parsen, Enum-Konvertierung versuchen, validieren — hält Routing-Logik aus dem Domain-Code heraus. Das Repository akzeptiert `?WatchStatus` und `?MediaType` und filtert entsprechend.
+Dieses Muster — parsen, Enum-Konvertierung versuchen, validieren — hält die Logik zum Parsen der Query-Parameter aus dem Domain-Code heraus. Das Repository akzeptiert `?WatchStatus` und `?MediaType` und filtert entsprechend.
 
 **Unterstützte Filter**:
 - `?status=watching` — nach Status filtern
@@ -147,9 +147,9 @@ CREATE TABLE watch_entries (
 );
 ```
 
-DB-`CHECK`-Constraints spiegeln die Enum-Fälle — wenn ein neuer Status zum Enum hinzugefügt wird, ohne den `CHECK` zu aktualisieren, schlägt das Insert auf DB-Ebene fehl. Beide synchron halten: den neuen Fall im Enum, im `CHECK` und in einer Migration ergänzen.
+DB-`CHECK`-Constraints spiegeln die Enum-Fälle — wenn ein neuer Status zum Enum hinzugefügt wird, ohne den `CHECK` zu aktualisieren, schlägt jedes Insert, das diesen Status verwendet, auf DB-Ebene fehl. Beide synchron halten: den neuen Fall im Enum, im `CHECK` und in einer Migration ergänzen.
 
-`rating CHECK(rating IS NULL OR ...)` erlaubt korrekt, dass die Spalte `NULL` ist, während der Bereich 1–5 erzwungen wird, wenn ein Wert vorhanden ist.
+`rating CHECK(rating IS NULL OR ...)` lässt `NULL` in der Spalte korrekt zu und erzwingt dennoch den Bereich 1–5, sobald ein Wert vorhanden ist.
 
 `archived_at TEXT` (nullable) fungiert als Archivierungs-Flag: `NULL` = aktiv, nicht-null = archiviert. Das ist das minimale Soft-Archive-Muster — keine separate `is_archived BOOLEAN`-Spalte erforderlich.
 
@@ -162,7 +162,7 @@ CREATE INDEX idx_watch_status      ON watch_entries (status);
 CREATE INDEX idx_watch_archived_at ON watch_entries (archived_at);
 ```
 
-`idx_watch_archived_at` unterstützt den häufigen `WHERE archived_at IS NULL`-Filter (aktive Einträge). SQLite kann diesen Index für `IS NULL`-Bedingungen über ein Partial-Index-Muster verwenden, aber ein normaler Index ist für die meisten Merklisten ausreichend.
+`idx_watch_archived_at` unterstützt den häufigen `WHERE archived_at IS NULL`-Filter (aktive Einträge). SQLite kann diesen Index für `IS NULL`-Bedingungen verwenden. Alternativ wäre ein partieller Index möglich, aber ein normaler Index ist für die meisten Merklisten ausreichend.
 
 ---
 
@@ -186,7 +186,7 @@ private function serialize(WatchEntry $entry): array
 }
 ```
 
-`->value` auf einem backed Enum gibt den String-Fallwert zurück (z.B. `'want-to-watch'`). Enums auf diese Weise serialisieren statt `->name` aufzurufen — der Name ist der PHP-Bezeichner (`WantToWatch`), nicht der API-Vertragswert.
+`->value` auf einem backed Enum gibt den String-Wert des Falls zurück (z. B. `'want-to-watch'`). Enums auf diese Weise serialisieren statt `->name` aufzurufen — der Name ist der PHP-Bezeichner (`WantToWatch`), nicht der API-Vertragswert.
 
 ---
 

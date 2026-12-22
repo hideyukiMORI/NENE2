@@ -1,6 +1,6 @@
 # How-to: JWT Refresh-Token-Rotation
 
-Dieses Handbuch behandelt die Implementierung von kurzlebigen Access-Tokens kombiniert mit langlebigen Refresh-Tokens. Die Schlüsseleigenschaft ist **Rotation**: jede Verwendung eines Refresh-Tokens widerruft es sofort und stellt ein neues aus. Ein wiederverwendetes (bereits widerrufenes) Refresh-Token löst den Widerruf aller Tokens für diesen Benutzer aus.
+Diese Anleitung behandelt die Implementierung von kurzlebigen Access-Tokens kombiniert mit langlebigen Refresh-Tokens. Die entscheidende Eigenschaft ist die **Rotation**: Jede Verwendung eines Refresh-Tokens widerruft es sofort und stellt ein neues aus. Ein wiederverwendetes (bereits widerrufenes) Refresh-Token löst den Widerruf aller Tokens für diesen Benutzer aus.
 
 ---
 
@@ -8,10 +8,10 @@ Dieses Handbuch behandelt die Implementierung von kurzlebigen Access-Tokens komb
 
 | Token | TTL | Speicherung | Zweck |
 |---|---|---|---|
-| Access-Token | 5 Min | Client-Speicher | Authentifiziert API-Anfragen (zustandslos, kein DB-Nachschlag) |
+| Access-Token | 5 Min | Arbeitsspeicher des Clients | Authentifiziert API-Anfragen (zustandslos, kein DB-Lookup) |
 | Refresh-Token | 7 Tage | DB (gehasht) | Stellt neue Access-Tokens aus; verwaltet via Rotation |
 
-Ein kurzlebiges Access-Token begrenzt den Schaden, wenn es in falsche Hände gerät — es läuft in Minuten ab. Das Refresh-Token verlängert die Sitzung ohne erneuten Login, ist aber widerrufbar, weil es in der Datenbank lebt.
+Ein kurzlebiges Access-Token begrenzt den Schaden, wenn es in falsche Hände gerät — es läuft nach wenigen Minuten ab. Das Refresh-Token verlängert die Sitzung ohne erneuten Login, ist aber widerrufbar, weil es in der Datenbank gespeichert ist.
 
 ---
 
@@ -28,7 +28,7 @@ CREATE TABLE refresh_tokens (
 );
 ```
 
-`token_hash` — immer den Hash speichern, niemals das rohe Token. Wenn die DB leckt, können gehashte Tokens nicht direkt verwendet werden.
+`token_hash` — immer den Hash speichern, niemals das rohe Token. Wenn Daten aus der DB abfließen, können gehashte Tokens nicht direkt verwendet werden.
 
 ---
 
@@ -36,7 +36,7 @@ CREATE TABLE refresh_tokens (
 
 ### Access-Token: `jti` für Eindeutigkeit hinzufügen
 
-Ohne `jti` sind zwei Tokens, die in derselben Sekunde für denselben Benutzer ausgestellt wurden, identisch — ihre Payloads sind byte-für-byte gleich. `jti` (JWT ID) garantiert, dass jedes Token einzigartig ist, und bildet die Grundlage für künftige Access-Token-Sperrlisten:
+Ohne `jti` sind zwei Tokens, die in derselben Sekunde für denselben Benutzer ausgestellt wurden, identisch — ihre Payloads sind Byte für Byte gleich. `jti` (JWT ID) garantiert, dass jedes Token eindeutig ist, und bildet die Grundlage für künftige Access-Token-Sperrlisten:
 
 ```php
 $accessToken = $this->issuer->issue([
@@ -72,7 +72,7 @@ public function issue(int $userId): string
 
 ## Token-Rotation
 
-Jede Aktualisierungsanfrage muss das alte Token widerrufen, bevor ein neues ausgestellt wird:
+Jede Refresh-Anfrage muss das alte Token widerrufen, bevor ein neues ausgestellt wird:
 
 ```php
 private function refresh(ServerRequestInterface $request): ResponseInterface
@@ -104,13 +104,13 @@ private function refresh(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Wiederverwendungserkennung**: Wenn ein widerrufenes Refresh-Token am `/auth/refresh`-Endpunkt ankommt, bedeutet das entweder, dass der Benutzer ein altes Token wiederverwendet (ungewöhnlich) oder ein Angreifer es gestohlen hat. `revokeAllForUser()` zwingt jede Sitzung zur erneuten Authentifizierung und begrenzt so den Schaden.
+**Wiederverwendungserkennung**: Wenn ein widerrufenes Refresh-Token am `/auth/refresh`-Endpunkt ankommt, bedeutet das, dass entweder der Benutzer ein altes Token wiederverwendet (ungewöhnlich) oder ein Angreifer es gestohlen hat. `revokeAllForUser()` zwingt jede Sitzung zur erneuten Authentifizierung und begrenzt so den Schaden.
 
 ---
 
 ## Logout: immer 204 zurückgeben
 
-Niemals unterschiedliche Statuscodes zurückgeben, je nachdem ob das Refresh-Token gültig war. Das ermöglicht einem Angreifer zu sondieren, ob ein Token noch aktiv ist:
+Niemals unterschiedliche Statuscodes zurückgeben, je nachdem ob das Refresh-Token gültig war. Andernfalls könnte ein Angreifer herausfinden, ob ein Token noch aktiv ist:
 
 ```php
 private function logout(ServerRequestInterface $request): ResponseInterface
@@ -128,7 +128,7 @@ private function logout(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Das bedeutet auch, dass doppelter Logout (Logout zweimal mit demselben Token aufrufen) beide Male 204 zurückgibt — der Client kann immer sicher Logout aufrufen, ohne sich um den Token-Status zu sorgen.
+Das bedeutet auch, dass doppelter Logout (Logout zweimal mit demselben Token aufrufen) beide Male 204 zurückgibt — der Client kann immer sicher Logout aufrufen, ohne sich um den Status des Tokens kümmern zu müssen.
 
 ---
 
@@ -145,13 +145,13 @@ public function isValid(): bool
 }
 ```
 
-Der Zeichenkettenvergleich funktioniert für ISO-8601-Daten im selben Format und in derselben Zeitzone, weil sie sich lexikographisch sortieren. Werden Zeitstempel als Unix-Integer gespeichert, stattdessen mit `time()` vergleichen.
+Der Zeichenkettenvergleich funktioniert für ISO-8601-Daten im selben Format und in derselben Zeitzone, weil ihre lexikographische Reihenfolge der zeitlichen entspricht. Werden Zeitstempel als Unix-Integer gespeichert, stattdessen mit `time()` vergleichen.
 
 ---
 
 ## BearerTokenMiddleware: Refresh/Logout-Pfade ausschließen
 
-Die Refresh- und Logout-Endpunkte empfangen ein Refresh-Token im Body, kein Bearer-Access-Token im Authorization-Header. Aus `BearerTokenMiddleware` ausschließen:
+Die Refresh- und Logout-Endpunkte empfangen ein Refresh-Token im Body, kein Bearer-Access-Token im Authorization-Header. Diese Endpunkte von `BearerTokenMiddleware` ausschließen:
 
 ```php
 $authMiddleware = new BearerTokenMiddleware(
@@ -182,10 +182,10 @@ $authMiddleware = new BearerTokenMiddleware(
 
 1. `token_hash`-Spalte speichert `hash('sha256', $raw)` — niemals den rohen Wert
 2. `revoke()` wird vor `issueTokenPair()` im Refresh-Handler aufgerufen
-3. Widerrufene-Token-Wiederverwendung löst `revokeAllForUser()` aus (nicht nur ein 401)
+3. Die Wiederverwendung eines widerrufenen Tokens löst `revokeAllForUser()` aus (nicht nur ein 401)
 4. Logout gibt immer 204 zurück — kein bedingtes 401/404
 5. Access-Token-TTL ist kurz (≤ 15 Minuten)
-6. `jti`-Anspruch ist in Access-Tokens vorhanden
+6. `jti`-Claim ist in Access-Tokens vorhanden
 7. Tests decken Token-Rotation (altes Token ungültig nach Refresh) und Wiederverwendungserkennung ab
 
 ---
@@ -225,4 +225,4 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 ## Siehe auch
 
 - `docs/howto/jwt-authentication.md` — JWT-Ausstellung, BearerTokenMiddleware, `nene2.auth.claims`
-- `docs/howto/password-hashing.md` — Argon2id, Dummy-Hash-Muster für Benutzer-Enumerationsschutz
+- `docs/howto/password-hashing.md` — Argon2id, Dummy-Hash-Muster zum Schutz vor Benutzer-Enumeration

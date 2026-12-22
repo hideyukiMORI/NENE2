@@ -8,7 +8,7 @@ Dies ist eines der häufigsten Sicherheitsmissverständnisse bei der Web-API-Ent
 
 **CSRF** (Cross-Site Request Forgery) ist ein Angriff, bei dem eine bösartige Seite den Browser des Opfers dazu verleitet, eine zustandsändernde Anfrage an eine vertrauenswürdige Site zu senden — mit den Session-Cookies des Opfers.
 
-NENE2s `CorsMiddleware` behandelt CORS. Es blockiert **nicht** Anfragen von unbekannten Origins. Eine Anfrage mit `Origin: https://evil.example.com` geht durch und erreicht Ihren Handler unverändert — dies ist erwartetes Verhalten. CORS ist ein Browser-Schutz, der begrenzt, was *JavaScript lesen kann*, nicht was der *Server akzeptiert*.
+NENE2s `CorsMiddleware` behandelt CORS. Es blockiert **nicht** Anfragen von unbekannten Origins. Eine Anfrage mit `Origin: https://evil.example.com` geht durch und erreicht Ihren Handler unverändert — dies ist erwartetes Verhalten. CORS ist ein Browser-Schutz, der begrenzt, was *JavaScript lesen kann*, nicht, was der *Server akzeptiert*.
 
 ```
 # Diese alle erreichen Ihren Handler — CorsMiddleware blockiert sie NICHT
@@ -27,9 +27,9 @@ curl -X POST https://api.example.com/orders \
 
 Klassische CSRF-Exploits nutzen HTML-Formulare (`<form method="POST">`). Browser senden Formularübermittlungen mit `Content-Type: application/x-www-form-urlencoded` oder `multipart/form-data` — der Browser fügt Session-Cookies automatisch hinzu.
 
-Eine Anfrage mit `Content-Type: application/json` ist **keine "einfache Anfrage"** gemäß der CORS-Spezifikation. Der Browser sendet zuerst ein Preflight-`OPTIONS`. Wenn Ihre CORS-Konfiguration den Origin des Angreifers nicht auflistet, blockiert der Browser das Preflight — die eigentliche Anfrage kommt nie an.
+Eine Anfrage mit `Content-Type: application/json` ist **keine "einfache Anfrage"** gemäß der CORS-Spezifikation. Der Browser sendet zuerst ein Preflight-`OPTIONS`. Wenn Ihre CORS-Konfiguration den Origin des Angreifers nicht auflistet, schlägt das Preflight fehl, und der Browser sendet die eigentliche Anfrage gar nicht erst.
 
-**Dies schützt jedoch nur vor browserbasierten Angriffen**. Ein Server oder ein `fetch()`-Aufruf mit expliziten Headern kann `Content-Type: application/json` ohne Einschränkung an Ihre API senden. CORS-Preflights werden von Browsern erzwungen, nicht von Servern.
+**Dies schützt jedoch nur vor browserbasierten Angriffen**. Ein Server oder ein serverseitiger `fetch()`-Aufruf kann `Content-Type: application/json` ohne Einschränkung an Ihre API senden. CORS-Preflights werden von Browsern erzwungen, nicht von Servern.
 
 ## Der echte Schutz: Bearer JWT
 
@@ -39,9 +39,9 @@ NENE2s Standard-Authentifizierung verwendet Bearer JWTs im `Authorization`-Heade
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 ```
 
-CSRF-Angriffe funktionieren durch den Missbrauch von Cookies — der Browser hängt sie automatisch an Cross-Site-Anfragen an. Der `Authorization`-Header wird **niemals** automatisch gesendet. Eine bösartige Seite kann das JWT eines Opfers nicht einschließen, weil JavaScript auf `https://evil.example.com` das Token von `https://app.example.com` nicht lesen kann.
+CSRF-Angriffe funktionieren durch den Missbrauch von Cookies — der Browser hängt sie automatisch an Cross-Site-Anfragen an. Der `Authorization`-Header wird **niemals** automatisch gesendet. Eine bösartige Seite kann das JWT eines Opfers nicht mitsenden, weil JavaScript auf `https://evil.example.com` das Token von `https://app.example.com` nicht lesen kann.
 
-Wenn Sie Bearer-JWT-Authentifizierung verwenden und niemals Tokens in Cookies ablegen, sind Sie konstruktionsbedingt nicht für CSRF anfällig. Kein zusätzliches CSRF-Token oder `SameSite`-Attribut ist erforderlich.
+Wenn Sie Bearer-JWT-Authentifizierung verwenden und niemals Tokens in Cookies ablegen, ist Ihre API konstruktionsbedingt nicht für CSRF anfällig. Kein zusätzliches CSRF-Token oder `SameSite`-Attribut ist erforderlich.
 
 ## Wenn Sie Cookie-basierte Sessions verwenden
 
@@ -53,7 +53,7 @@ Wenn Ihre Anwendung `Set-Cookie` für das Session-Management verwendet (statt Be
 Set-Cookie: session=...; SameSite=Strict; Secure; HttpOnly
 ```
 
-`SameSite=Strict` verhindert, dass der Browser das Cookie bei Cross-Site-Anfragen einschließt. `SameSite=Lax` ist auch ein vernünftiger Standard, der Cross-Site-`POST` trotzdem blockiert.
+`SameSite=Strict` verhindert, dass der Browser das Cookie bei Cross-Site-Anfragen mitsendet. `SameSite=Lax` ist auch ein vernünftiger Standard, bei dem das Cookie bei Cross-Site-`POST`-Anfragen ebenfalls nicht mitgesendet wird.
 
 ### Option 2: Origin-Header-Validierungs-Middleware
 
@@ -84,11 +84,11 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 }
 ```
 
-Nach CORS im Middleware-Stack registrieren (siehe CLAUDE.md Abschnitt 5 für Reihenfolge).
+Nach CORS im Middleware-Stack registrieren (zur Reihenfolge siehe CLAUDE.md, Abschnitt 5).
 
 ### Option 3: CSRF-Token
 
-Generieren Sie ein Pro-Session-Token, speichern Sie es serverseitig, fügen Sie es in Formularen als verstecktes Feld ein und verifizieren Sie es bei jeder zustandsändernden Anfrage. Dies ist der traditionelle Ansatz, fügt aber Komplexität hinzu.
+Generieren Sie pro Session ein Token, speichern Sie es serverseitig, fügen Sie es in Formularen als verstecktes Feld ein und verifizieren Sie es bei jeder zustandsändernden Anfrage. Dies ist der traditionelle Ansatz, fügt aber Komplexität hinzu.
 
 ## Zusammenfassung
 
@@ -96,7 +96,7 @@ Generieren Sie ein Pro-Session-Token, speichern Sie es serverseitig, fügen Sie 
 |----------|-------------|---------------------|
 | Bearer JWT im `Authorization`-Header | Keines — Header wird nicht automatisch gesendet | Keine Aktion erforderlich |
 | Cookie-Session, SameSite=Strict | Sehr gering | `SameSite=Strict` beibehalten |
-| Cookie-Session, kein SameSite | Hoch | `SameSite` oder Origin-Erzwingung hinzufügen |
+| Cookie-Session, kein SameSite | Hoch | `SameSite` oder eine Origin-Prüfung hinzufügen |
 | API-Schlüssel in benutzerdefiniertem Header | Keines — benutzerdefinierte Header werden nicht automatisch gesendet | Keine Aktion erforderlich |
 
 Der einfachste Weg: NENE2s eingebaute Bearer-JWT-Authentifizierung verwenden und Cookie-basierte Sessions für API-Endpunkte vermeiden.

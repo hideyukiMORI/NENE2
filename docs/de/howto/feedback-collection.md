@@ -2,7 +2,7 @@
 
 ## Übersicht
 
-Ein Feedback-System, bei dem Benutzer eine Bewertung (1–5) und einen Kommentar für eine Zielentität einreichen. Admins können alle Feedbacks auflisten; ein öffentlicher Stats-Endpunkt zeigt aggregierte Durchschnittswerte.
+Diese Anleitung beschreibt ein Feedback-System, bei dem Benutzer eine Bewertung (1–5) und einen Kommentar zu einer Zielentität einreichen. Admins können das gesamte Feedback auflisten; ein öffentlicher Stats-Endpunkt zeigt aggregierte Durchschnittswerte.
 
 **Referenzimplementierung**: `../NENE2-FT/feedbacklog/`
 
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 
 ## Duplikat-Verhinderung
 
-`UNIQUE (user_id, target)` erzwingt ein Feedback pro Benutzer pro Ziel auf DB-Ebene. Zunächst Prüfung auf Anwendungsebene:
+`UNIQUE (user_id, target)` erzwingt auf DB-Ebene höchstens einen Feedback-Eintrag pro Benutzer und Ziel. Zuvor läuft eine Prüfung auf Anwendungsebene:
 
 ```php
 $stmt = $this->pdo->prepare('SELECT id FROM feedback WHERE user_id = :uid AND target = :tgt');
@@ -52,7 +52,7 @@ if (!is_int($score) || $score < 1 || $score > 5) {
 SELECT COUNT(*) AS cnt, AVG(score) AS avg FROM feedback WHERE target = :tgt
 ```
 
-Bei einer Anzahl von null `null` als Durchschnittswert zurückgeben, um `NaN` in JSON zu vermeiden.
+Wenn die Anzahl 0 ist, `null` als Durchschnittswert zurückgeben, um `NaN` in JSON zu vermeiden.
 
 ## HTTP-Statuscodes
 

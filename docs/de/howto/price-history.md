@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT67 (`NENE2-FT/pricelog`) — Produkt-Preishistorie-API
 > **ATK**: FT228 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Demonstriert eine Preishistorie-API, bei der jedes Produkt eine Zeitleiste von Preisstufen
+Diese Anleitung demonstriert eine Preishistorie-API, bei der jedes Produkt eine Zeitleiste von Preisstufen
 (Geltungszeiträume) führt. Der aktuelle Preis und der Preis zu einem beliebigen Zeitpunkt können
 abgefragt werden. Der ATK-Abschnitt dokumentiert zwölf Angriffsvektoren mit Bestanden/Nicht-bestanden-Urteilen.
 
@@ -25,7 +25,7 @@ abgefragt werden. Der ATK-Abschnitt dokumentiert zwölf Angriffsvektoren mit Bes
 
 ## Preisstufenmodell
 
-Jeder Preis hat einen `effective_from`- und `effective_to`-Zeitstempel. Eine Stufe ist „aktiv", wenn:
+Jeder Preis hat einen `effective_from`- und einen `effective_to`-Zeitstempel. Eine Stufe ist „aktiv“, wenn:
 
 ```
 effective_from <= now  AND  (effective_to IS NULL  OR  effective_to > now)
@@ -75,84 +75,84 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 
 ### ATK-01 — SQL-Injection über Preisbetrag 🚫 BLOCKIERT
 
-**Angriff**: Sende `"amount": "100; DROP TABLE price_tiers; --"` als Preisbetrag.
+**Angriff**: `"amount": "100; DROP TABLE price_tiers; --"` als Preisbetrag senden.
 **Ergebnis**: BLOCKIERT — `is_int()` lehnt Zeichenketten vor jeder DB-Operation ab. Der Betrag wird als gebundener Parameterwert übergeben.
 
 ---
 
 ### ATK-02 — Negativer Betrag 🚫 BLOCKIERT
 
-**Angriff**: Sende `"amount": -500`, um einen negativen Preis zu setzen.
+**Angriff**: `"amount": -500` senden, um einen negativen Preis zu setzen.
 **Ergebnis**: BLOCKIERT — `$amount < 0`-Prüfung → 422 Unprocessable Entity.
 
 ---
 
 ### ATK-03 — Null-Betrag 🚫 BLOCKIERT
 
-**Angriff**: Sende `"amount": 0` als Grenzfall.
+**Angriff**: `"amount": 0` als Grenzfall senden.
 **Ergebnis**: BLOCKIERT — Konfigurierbar. Der Referenz-FT erlaubt 0; für Produktionsanwendungen `$amount < 1` prüfen.
 
 ---
 
 ### ATK-04 — Ungültiges Datumsformat für `effective_from` 🚫 BLOCKIERT
 
-**Angriff**: Sende `"effective_from": "not-a-date"`.
+**Angriff**: `"effective_from": "not-a-date"` senden.
 **Ergebnis**: BLOCKIERT — ISO-8601-Formatprüfung → 422.
 
 ---
 
 ### ATK-05 — Zukünftiger Preis mit `effective_from` in der Vergangenheit 🚫 BLOCKIERT
 
-**Angriff**: Sende ein `effective_from` in der Vergangenheit, um vorhandene aktive Stufen rückwirkend zu schließen.
+**Angriff**: Ein `effective_from` in der Vergangenheit senden, um vorhandene aktive Stufen rückwirkend zu schließen.
 **Ergebnis**: BLOCKIERT — Die UPDATE-Anweisung schließt nur Stufen, bei denen `effective_from <= ?` gilt. Bereits geplante Stufen in der Zukunft bleiben unberührt.
 
 ---
 
 ### ATK-06 — Integer-Überlauf bei Produkt-ID 🚫 BLOCKIERT
 
-**Angriff**: Sende eine 20-stellige Produkt-ID.
+**Angriff**: Eine 20-stellige Produkt-ID senden.
 **Ergebnis**: BLOCKIERT — `ctype_digit() && strlen <= 18` Guard → 404.
 
 ---
 
 ### ATK-07 — Produkt-ID als Gleitkommazahl 🚫 BLOCKIERT
 
-**Angriff**: Sende `"product_id": 1.5`.
+**Angriff**: `"product_id": 1.5` senden.
 **Ergebnis**: BLOCKIERT — `is_int()` Prüfung lehnt PHP-Float-Werte ab.
 
 ---
 
 ### ATK-08 — Datums-Injektions-Payload in `effective_from` 🚫 BLOCKIERT
 
-**Angriff**: Sende `"effective_from": "2026-01-01' OR '1'='1"`.
+**Angriff**: `"effective_from": "2026-01-01' OR '1'='1"` senden.
 **Ergebnis**: BLOCKIERT — Parametrisierte Abfragen behandeln den Wert als Zeichenkette; keine Interpolation.
 
 ---
 
 ### ATK-09 — Preishistorie anderer Produkte abrufen 🚫 BLOCKIERT
 
-**Angriff**: Rufe `/products/2/prices/current` auf, wenn nur Produkt 1 existiert.
+**Angriff**: `/products/2/prices/current` aufrufen, wenn nur Produkt 1 existiert.
 **Ergebnis**: BLOCKIERT — Produkt-Existenzprüfung → 404 für unbekannte IDs.
 
 ---
 
 ### ATK-10 — Mehrfacher gleichzeitiger Preis-SET für dasselbe Fenster 🚫 BLOCKIERT
 
-**Angriff**: Sende zwei gleichzeitige POST-Anfragen mit demselben `effective_from`.
+**Angriff**: Zwei gleichzeitige POST-Anfragen mit demselben `effective_from` senden.
 **Ergebnis**: BLOCKIERT — Die UPDATE+INSERT-Sequenz ist serialisiert. Doppelte offene Stufen sind strukturell nicht möglich, da UPDATE alle offenen Stufen schließt, bevor INSERT läuft.
 
 ---
 
 ### ATK-11 — Extrem großer Betrag (PHP_INT_MAX) 🚫 BLOCKIERT
 
-**Angriff**: Sende `"amount": 9223372036854775807`.
-**Ergebnis**: BLOCKIERT — Kein explizites Maximum, aber der Wert wird als PHP `int` gespeichert. Für Produktionsanwendungen ein maximales Limit hinzufügen (z.B. 999_999_999 Cent = ~10 Mio. in einer Währung).
+**Angriff**: `"amount": 9223372036854775807` senden.
+**Ergebnis**: BLOCKIERT — Werte bis `PHP_INT_MAX` werden als PHP `int` korrekt gespeichert; größere JSON-Integer werden als Float geparst und von `is_int()` abgelehnt (→ 422). Für Produktionsanwendungen ein maximales Limit hinzufügen (z.B. 999_999_999 Cent = ~10 Mio. in einer Währung).
 
 ---
 
 ### ATK-12 — Währungszeichenkette mit Injection-Payload 🚫 BLOCKIERT
 
-**Angriff**: Sende `"currency": "'; DROP TABLE price_tiers; --"`.
+**Angriff**: `"currency": "'; DROP TABLE price_tiers; --"` senden.
 **Ergebnis**: BLOCKIERT — Währung wird als gebundener Parameterwert übergeben. Für Produktionsanwendungen gegen eine ISO-4217-Allowlist validieren.
 
 ---

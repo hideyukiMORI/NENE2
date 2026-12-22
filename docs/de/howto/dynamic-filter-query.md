@@ -1,9 +1,9 @@
 # How-to: Dynamische Filter-Abfrage (Dynamische WHERE-Klausel)
 
-> **Verwandte Szenarien**: DX Szenario 03, 18, 22, 25, 29, 30, 33, 37, 38, 41, 47, 48 — die am häufigsten zitierte fehlende Anleitung in 50 DX-Szenarien.
+> **Verwandte Szenarien**: DX-Szenarien 03, 18, 22, 25, 29, 30, 33, 37, 38, 41, 47, 48 — die am häufigsten zitierte fehlende Anleitung in 50 DX-Szenarien.
 
 Viele List-Endpunkte akzeptieren optionale Query-Parameter, die in SQL-Bedingungen übersetzt werden.
-Die Hauptherausforderung: wenn ein Parameter fehlt (`null`), muss die Bedingung **vollständig übersprungen** werden — sie darf nicht in SQL gegen `NULL` verglichen werden.
+Die Hauptherausforderung: Wenn ein Parameter fehlt (`null`), muss die Bedingung **vollständig übersprungen** werden — sie darf in SQL nicht mit `NULL` verglichen werden.
 
 Diese Anleitung zeigt das kanonische Muster, das in NENE2-Anleitungen verwendet wird.
 
@@ -54,7 +54,7 @@ public function search(
 
 ## Anti-Muster: `WHERE 1=1`
 
-Eine verbreitete Alternative ist `WHERE 1=1` als Startwert, dann immer `AND` anhängen:
+Eine verbreitete Alternative ist `WHERE 1=1` als Startbedingung, an die dann immer `AND` angehängt wird:
 
 ```php
 // Funktioniert, aber weniger klar:
@@ -71,7 +71,7 @@ Das funktioniert auch. Der `$conditions`-Array-Ansatz wird bevorzugt, weil er SQ
 
 ## Bereichsbedingungen: Min/Max-Filter
 
-Preisbereich, Datumsbereich und ähnliche `>=` / `<=` Filter:
+Preisbereich, Datumsbereich und ähnliche `>=`-/`<=`-Filter:
 
 ```php
 public function searchProperties(
@@ -124,7 +124,7 @@ public function searchProperties(
 
 ## Enum / Allowlist-Filter
 
-Wenn ein Parameterwert aus einer festen Menge kommen muss, vor dem Hinzufügen zu `$conditions` validieren:
+Wenn ein Parameterwert aus einer festen Menge kommen muss, ihn validieren, bevor die Bedingung zu `$conditions` hinzugefügt wird:
 
 ```php
 private const VALID_STATUSES = ['draft', 'published', 'archived'];
@@ -171,9 +171,9 @@ public function filterByCategories(array $categoryIds): array
 ```
 
 `array_fill(0, count($ids), '?')` generiert die korrekte Anzahl von `?`-Platzhaltern.
-Niemals `implode(',', $categoryIds)` verwenden, um einen `IN (1,2,3)`-String zu erstellen — das ist SQL-Injection.
+Niemals `implode(',', $categoryIds)` verwenden, um einen `IN (1,2,3)`-String zu erstellen — das ermöglicht SQL-Injection.
 
-Für AND-Semantik (Elemente, die **alle** gegebenen Tags erfüllen), siehe [`multi-value-tag-filter.md`](multi-value-tag-filter.md).
+Zur AND-Semantik (Elemente, die **alle** angegebenen Tags haben) siehe [`multi-value-tag-filter.md`](multi-value-tag-filter.md).
 
 ---
 
@@ -267,7 +267,7 @@ $sortBy     = QueryStringParser::string($request, 'sort');       // ?string
 $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 ```
 
-Alle Helfer geben `null` zurück, wenn der Parameter fehlt oder nicht zum Zieltyp geparst werden kann. Diese nullbaren Werte direkt an die Repository-Methode übergeben — die Methode überspringt Bedingungen, bei denen der Wert `null` ist.
+Alle Helfer geben `null` zurück, wenn der Parameter fehlt oder nicht in den Zieltyp geparst werden kann. Diese Werte, die `null` sein können, direkt an die Repository-Methode übergeben — die Methode überspringt Bedingungen, bei denen der Wert `null` ist.
 
 ---
 
@@ -276,16 +276,16 @@ Alle Helfer geben `null` zurück, wenn der Parameter fehlt oder nicht zum Zielty
 | Fehler | Problem | Lösung |
 |---------|---------|-----|
 | `WHERE status = ?` mit `null`-Bindung | SQLite wertet `status = NULL` aus → immer false (sollte `IS NULL` sein) | Bedingung überspringen, wenn der Wert `null` ist; `IS NULL` nur verwenden, wenn explizit NULL-Zeilen gewünscht werden |
-| `WHERE 1=1` ohne erforderliche Bedingung | Gibt alle Zeilen zurück, wenn alle optionalen Parameter fehlen und kein Tenant/Owner-Filter vorhanden ist | Immer mindestens eine erforderliche Bedingung einschließen (Tenant, Owner, deleted_at) |
+| `WHERE 1=1` ohne erforderliche Bedingung | Gibt alle Zeilen preis, wenn alle optionalen Parameter fehlen und kein Tenant/Owner-Filter vorhanden ist | Immer mindestens eine erforderliche Bedingung einschließen (Tenant, Owner, deleted_at) |
 | `$status` direkt interpolieren | SQL-Injection | Immer `?`-Bind-Parameter verwenden |
 | `IN (implode(',', $ids))` | SQL-Injection | `array_fill` + `?`-Platzhalter verwenden |
-| `LIMIT`/`OFFSET` vor `COUNT(*)` zu `$bindings` hinzufügen | COUNT bekommt falsche Ergebnisse | Zuerst Filter-`$bindings` aufbauen; per Spread an COUNT übergeben, dann LIMIT/OFFSET für Datenabfrage anhängen |
+| `LIMIT`/`OFFSET` vor `COUNT(*)` zu `$bindings` hinzufügen | COUNT liefert falsche Ergebnisse | Zuerst Filter-`$bindings` aufbauen; per Spread an COUNT übergeben, dann LIMIT/OFFSET für Datenabfrage anhängen |
 
 ---
 
 ## Verwandte Anleitungen
 
-- [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — AND / OR Semantik für N:M-Tag-Filter (`HAVING COUNT(DISTINCT)`)
+- [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — AND-/OR-Semantik für N:M-Tag-Filter (`HAVING COUNT(DISTINCT)`)
 - [`dynamic-sort-order-injection.md`](dynamic-sort-order-injection.md) — sicheres ORDER BY mit Allowlist
 - [`add-pagination.md`](add-pagination.md) — Kombination mit Offset- / Cursor-Paginierung
 - [`contact-management.md`](contact-management.md) — vollständiges Beispiel mit LIKE + EXISTS-Filter

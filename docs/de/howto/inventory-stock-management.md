@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 
 ## SKU-Validierung
 
-SKU-Format einschränken, um Injections zu verhindern und kanonische Form zu gewährleisten:
+SKU-Format einschränken, um Injections zu verhindern und eine kanonische Form zu gewährleisten:
 
 ```php
 if (!preg_match('/\A[A-Z0-9_-]{1,32}\z/', $sku)) {
@@ -105,7 +105,7 @@ Dies fängt sowohl `"50"` (String) als auch `-1` (negativ) ab.
 | Artikel / Historie gefunden | 200 |
 | Fehlendes oder leeres Feld | 422 |
 | Ungültiges SKU-Format | 422 |
-| Nicht-Integer- oder negative Menge | 422 |
+| Nicht ganzzahlige oder nicht positive Menge | 422 |
 | Artikel nicht gefunden | 404 |
 | Doppelte SKU | 409 |
 | Unzureichender Lagerbestand | 409 |
@@ -114,6 +114,6 @@ Dies fängt sowohl `"50"` (String) als auch `-1` (negativ) ab.
 
 ## Hinweise
 
-- **Atomare Updates**: `stock = stock + :qty` und `stock = stock - :qty` in SQL verwenden, um den Saldo auch bei gleichzeitigem Zugriff konsistent zu halten.
+- **Atomare Updates**: `stock = stock + :qty` und `stock = stock - :qty` in SQL verwenden, um den Bestand auch bei gleichzeitigem Zugriff konsistent zu halten.
 - **Audit-Trail**: Jede Lagerbestandsänderung schreibt eine `stock_history`-Zeile für die Nachverfolgbarkeit.
 - **Soft Constraint**: Die Anwendung prüft den Lagerbestand vor dem Dekrementieren. Für strenge Korrektheit unter Nebenläufigkeit einen `CHECK (stock >= 0)`-Spalten-Constraint in der DB hinzufügen oder Transaktionen mit Zeilensperrung verwenden.

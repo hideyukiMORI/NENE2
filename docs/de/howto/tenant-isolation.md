@@ -2,15 +2,15 @@
 
 **FT179 — isolationlog**
 
-Verhinderung mandantenübergreifender Datenlecks in Multi-Mandanten-APIs —
-gescopte SQL-Abfragen, header-basierte Identität und Body-Injektions-Prävention.
+Diese Anleitung zeigt, wie sich mandantenübergreifende Datenlecks in Multi-Mandanten-APIs verhindern lassen —
+mit mandantenbezogenen SQL-Abfragen, header-basierter Identität und Schutz vor Body-Injektion.
 
 ---
 
 ## Die Bedrohung: Mandantenübergreifendes IDOR
 
 In einem Multi-Mandanten-System gehört jede Ressource zu einem Mandanten.
-Ein Angreifer, der ein Mandantenkonto kontrolliert, testet IDs von anderen Mandanten:
+Ein Angreifer, der ein Mandantenkonto kontrolliert, probiert IDs anderer Mandanten durch:
 
 ```
 GET /notes/42          X-Tenant-Id: 2   ← Angreifer ist Mandant 2
@@ -36,8 +36,8 @@ Niemals nur nach ID abfragen. Immer `AND tenant_id = ?` hinzufügen:
 'SELECT * FROM notes WHERE id = ? AND tenant_id = ?'
 ```
 
-Dies gibt `null` für mandantenübergreifenden Zugriff zurück, was zu einem 404 wird.
-Der Angreifer erfährt nichts über Notiz 42 — nicht einmal ob sie existiert.
+Bei mandantenübergreifendem Zugriff liefert dies `null`, woraus ein 404 wird.
+Der Angreifer erfährt nichts über Notiz 42 — nicht einmal, ob sie existiert.
 
 ### 2. Listen-Abfragen sind immer gescoped
 
@@ -61,7 +61,7 @@ DELETE FROM notes WHERE id = ? AND tenant_id = ?
 
 ## Header-basierte Mandantenidentität
 
-`X-Tenant-Id` + `X-User-Id`-Header für mandantenabgegrenzte Endpunkte verwenden.
+`X-Tenant-Id` + `X-User-Id`-Header für mandantenbezogene Endpunkte verwenden.
 Beide mit `V::userId()` validieren (ctype_digit + Überlaufschutz + > 0):
 
 ```php
@@ -76,17 +76,17 @@ private function resolveTenantUser(ServerRequestInterface $request): array
 
 `V::userId()` lehnt ab:
 - Leerer String (`ctype_digit('') === false`)
-- Null (`id <= 0`)
-- Negativ (`'-'` schlägt bei `ctype_digit` fehl)
+- Die Zahl 0 (`id <= 0`)
+- Negative Werte (`'-'` schlägt bei `ctype_digit` fehl)
 - Float-String (`'1.5'` schlägt bei `ctype_digit` fehl)
-- 20+ Ziffern Überlauf (strlen > 18 Schutz)
+- Überlauf: 19 oder mehr Ziffern (Schutz durch strlen > 18)
 - SQL-Injection-Versuche (`'1 OR 1=1'` schlägt bei `ctype_digit` fehl)
 
 ---
 
 ## Body-Injektions-Prävention
 
-Angreifer können `tenant_id` im POST-Body einschließen, um zu versuchen, eine
+Angreifer können `tenant_id` im POST-Body mitschicken und so versuchen, eine
 Ressource einem anderen Mandanten zuzuweisen:
 
 ```json
@@ -116,7 +116,7 @@ if (!$this->tenants->exists($tenantId)) {
 }
 ```
 
-Ohne diese Prüfung würden Notizen für Ghost-Mandanten-IDs erstellt, die nicht in der
+Ohne diese Prüfung würden Notizen für Mandanten-IDs erstellt, die nicht in der
 Mandanten-Tabelle existieren, was die referenzielle Integrität verletzt.
 
 ---
@@ -142,9 +142,9 @@ Mandanten-Tabelle existieren, was die referenzielle Integrität verletzt.
 
 ## Antwortstrategie: 404 nicht 403
 
-Wenn ein mandantenübergreifendes IDOR erkannt wird, **404** zurückgeben — nicht 403 Forbidden.
+Bei mandantenübergreifenden Zugriffsversuchen **404** zurückgeben — nicht 403 Forbidden.
 
-- `403` verrät die Existenz: „die Ressource existiert, aber Sie können nicht darauf zugreifen"
-- `404` enthüllt nichts: „keine solche Ressource für diesen Mandanten"
+- `403` verrät die Existenz: „die Ressource existiert, aber Sie können nicht darauf zugreifen“
+- `404` enthüllt nichts: „keine solche Ressource für diesen Mandanten“
 
-Dies verhindert Mandanten-Aufzählungsangriffe.
+Dies verhindert, dass Angreifer die Ressourcen anderer Mandanten enumerieren.

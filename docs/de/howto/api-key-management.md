@@ -1,15 +1,15 @@
 # API-Schlüsselverwaltung
 
-> **FT-Referenz**: FT266 (`NENE2-FT/apikeylog`) — API-Schlüssel-Lebenszyklus: Generierung, SHA-256-Hash-Speicherung, Präfix-basierte Suche, Bereichsdurchsetzung, Rotation
+> **FT-Referenz**: FT266 (`NENE2-FT/apikeylog`) — API-Schlüssel-Lebenszyklus: Generierung, SHA-256-Hash-Speicherung, Präfix-basierte Suche, Scope-Durchsetzung, Rotation
 
-Diese Anleitung beschreibt die Implementierung der API-Schlüsselverwaltung in NENE2-Anwendungen: Schlüsselgenerierung, sichere Speicherung, bereichsbasierte Autorisierung, Widerruf und Rotation.
+Diese Anleitung beschreibt die Implementierung der API-Schlüsselverwaltung in NENE2-Anwendungen: Schlüsselgenerierung, sichere Speicherung, Scope-basierte Autorisierung, Widerruf und Rotation.
 
 ## Kerndesignprinzipien
 
 1. **Niemals rohe Schlüssel speichern** — nur SHA-256-Hashes in der Datenbank.
 2. **Den rohen Schlüssel einmal zurückgeben** — nur zum Erstellungszeitpunkt, nie wieder.
 3. **Präfix-basierte Suche, Hash-basierte Verifizierung** — das Präfix schränkt die DB-Abfrage ein; hash_equals() führt die eigentliche Authentifizierung durch.
-4. **Bereichshierarchie** — admin ⊃ write ⊃ read; pro Endpunkt geprüft.
+4. **Scope-Hierarchie** — admin ⊃ write ⊃ read; pro Endpunkt geprüft.
 5. **Sicher rotieren** — neuen Schlüssel erstellen, bevor der alte widerrufen wird, um Aussperrungen zu verhindern.
 
 ## Schlüsselformat
@@ -21,7 +21,7 @@ nk_Vf3aB2cX9dJkQmHpNrTsUvWxYzAeBfCg
 Typ-Präfix (in Logs erkennbar)
 ```
 
-`random_bytes(32)` liefert 256 Bit Entropie. Ein Schlüssel mit so viel Entropie ist rechnerisch nicht per Brute-Force zu knacken, unabhängig von der Hash-Geschwindigkeit, weshalb SHA-256 (schnell, einzweckig) geeignet ist — im Gegensatz zu Passwörtern sind API-Schlüssel nicht per Wörterbuchangriff angreifbar.
+`random_bytes(32)` liefert 256 Bit Entropie. Ein Schlüssel mit so viel Entropie ist rechnerisch nicht per Brute-Force zu knacken, unabhängig von der Hash-Geschwindigkeit, weshalb SHA-256 (schnell, für genau einen Zweck ausgelegt) geeignet ist — im Gegensatz zu Passwörtern sind API-Schlüssel nicht per Wörterbuchangriff angreifbar.
 
 ## Schema
 
@@ -40,9 +40,9 @@ CREATE TABLE IF NOT EXISTS api_keys (
 );
 ```
 
-Die `prefix`-Spalte speichert die **ersten 16 Zeichen des rohen Schlüssels** (nicht das Typ-Präfix `nk`). Dies bietet ~78 Bit Differenzierung, sodass jedes Präfix effektiv eindeutig ist und eine O(1)-Index-Suche ermöglicht.
+Die `prefix`-Spalte speichert die **ersten 16 Zeichen des rohen Schlüssels** (nicht das Typ-Präfix `nk`). Dies bietet ~78 Bit Differenzierung, sodass jedes Präfix praktisch eindeutig ist und eine O(1)-Index-Suche ermöglicht.
 
-**Wichtig**: NICHT das Typ-Präfix (`nk`) als DB-Suchpräfix verwenden. Alle Schlüssel haben dasselbe Typ-Präfix, sodass `WHERE prefix = 'nk'` die gesamte Tabelle scannt — O(n)-Suche und ein Timing-Kanal proportional zur Anzahl der Schlüssel.
+**Wichtig**: NICHT das Typ-Präfix (`nk`) als DB-Suchpräfix verwenden. Alle Schlüssel haben dasselbe Typ-Präfix, sodass `WHERE prefix = 'nk'` die gesamte Tabelle scannen würde — O(n)-Suche und ein Timing-Kanal proportional zur Anzahl der Schlüssel.
 
 ## Schlüsselgenerierung
 
@@ -103,9 +103,9 @@ public function authenticate(string $rawKey, string $now): ?ApiKey
 
 Der zweistufige Ansatz:
 1. Index-Suche nach Präfix (schnelle DB-Abfrage)
-2. `hash_equals()`-Verifizierung gegen gespeicherten Hash
+2. `hash_equals()`-Verifizierung gegen den gespeicherten Hash
 
-Für alle Fehlerfälle (nicht gefunden, falscher Hash, abgelaufen, widerrufen) das gleiche `null` und `401` zurückgeben — Aufrufer dürfen nicht zwischen ihnen unterscheiden.
+Für alle Fehlerfälle (nicht gefunden, falscher Hash, abgelaufen, widerrufen) das gleiche `null` und `401` zurückgeben — Aufrufer dürfen die Fälle nicht voneinander unterscheiden können.
 
 ## Bereichshierarchie
 
@@ -127,7 +127,7 @@ enum ApiKeyScope: string
 }
 ```
 
-Bereich auf Endpunkt-Ebene durchsetzen:
+Den Scope auf Endpunkt-Ebene durchsetzen:
 
 ```php
 private function requireScope(ServerRequestInterface $request, ApiKeyScope $required): ApiKey|ResponseInterface
@@ -150,11 +150,11 @@ private function requireScope(ServerRequestInterface $request, ApiKeyScope $requ
 }
 ```
 
-`401` für nicht authentifizierte Anfragen und `403` für authentifizierte Anfragen mit unzureichendem Bereich zurückgeben — niemals preisgeben, ob der Schlüssel existiert.
+`401` für nicht authentifizierte Anfragen und `403` für authentifizierte Anfragen mit unzureichendem Scope zurückgeben — niemals preisgeben, ob der Schlüssel existiert.
 
 ## Antwortfilterung
 
-Die `toArray()`-Methode auf `ApiKey` darf `key_hash` **nicht** einschließen. Der rohe Schlüssel ist nur über `ApiKeyCreateResult::toArray()` direkt nach der Erstellung verfügbar.
+Die `toArray()`-Methode von `ApiKey` darf `key_hash` **nicht** ausgeben. Der rohe Schlüssel ist nur über `ApiKeyCreateResult::toArray()` direkt nach der Erstellung verfügbar.
 
 ```php
 // ApiKey::toArray() — sicher von jedem Endpunkt zurückzugeben
@@ -199,7 +199,7 @@ public function rotate(int $oldId, int $ownerId, string $now): ?ApiKeyCreateResu
 }
 ```
 
-Widerrufen-dann-Erstellen ist gefährlich: Wenn CREATE nach REVOKE fehlschlägt, ist der Besitzer dauerhaft ausgesperrt. Das Umgekehrte (Erstellen-dann-Widerrufen) bedeutet, dass im schlimmsten Fall vorübergehend zwei aktive Schlüssel existieren — beobachtbar und wiederherstellbar.
+Erst zu widerrufen und dann zu erstellen, ist gefährlich: Wenn CREATE nach REVOKE fehlschlägt, ist der Besitzer dauerhaft ausgesperrt. Bei der umgekehrten Reihenfolge (erst erstellen, dann widerrufen) existieren im schlimmsten Fall vorübergehend zwei aktive Schlüssel — das ist erkennbar und behebbar.
 
 ## Ablauf
 
@@ -223,10 +223,10 @@ Der Authentifizierungsablauf übergibt `$now` als Parameter, wodurch die Logik m
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Rohen Schlüssel in DB speichern | Vollständige Offenlegung bei DB-Verletzung |
-| `===` für Hash-Vergleich verwenden | Timing-Angriff gibt Hash-Präfix-Länge preis |
+| Rohen Schlüssel in DB speichern | Vollständige Offenlegung bei einem Einbruch in die DB |
+| `===` für Hash-Vergleich verwenden | Timing-Angriff verrät, wie viele führende Zeichen des Hashs übereinstimmen |
 | Typ-Präfix (`nk`) als DB-Suchindex verwenden | O(n)-Tabellenscan; Timing-Kanal |
 | `key_hash` in Listen-/Detail-Antworten zurückgeben | Offline-Wörterbuchangriff auf Hashes |
-| Alten Schlüssel vor dem neuen bei der Rotation widerrufen | Besitzeraussperrung bei DB-Fehler |
+| Bei der Rotation den alten Schlüssel widerrufen, bevor der neue erstellt ist | Besitzer wird bei einem DB-Fehler ausgesperrt |
 | Verschiedene Fehler für "Schlüssel nicht gefunden" vs. "Schlüssel abgelaufen" zurückgeben | Orakel für die Existenz von Schlüsseln |
 | `X-Api-Key`-Header protokollieren | Schlüssel gelangt in Log-Speicher |

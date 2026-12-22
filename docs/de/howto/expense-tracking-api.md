@@ -1,6 +1,6 @@
 # How-to: Ausgaben-Tracking-API
 
-> **FT-Referenz**: FT311 (`NENE2-FT/expenselog`) — Ausgaben-Tracking: YYYY-MM-DD-Datumsformatvalidierung, Kategorie als offener String (kein Enum), monatliche Zusammenfassungsaggregation nach Kategorie, Offset-Paginierung mit limit/offset, PATCH-Teilaktualisierung (nur bereitgestellte Felder ändern), Datumsbereichsfilter, statische `/summary`-Route vor dynamischer `/{id}`, 34 Tests / 67 Assertions PASS.
+> **FT-Referenz**: FT311 (`NENE2-FT/expenselog`) — Ausgaben-Tracking: YYYY-MM-DD-Datumsformatvalidierung, Kategorie als offener String (kein Enum), monatliche Zusammenfassung nach Kategorie, Offset-Paginierung mit limit/offset, PATCH-Teilaktualisierung (nur bereitgestellte Felder ändern), Datumsbereichsfilter, statische `/summary`-Route vor dynamischer `/{id}`, 34 Tests / 67 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Ausgaben-Tracking-API mit Datumsfilterung, Kategorieaggregation, Paginierung und Teilaktualisierungen aufgebaut wird.
 
@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_expenses_date     ON expenses (date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
 ```
 
-Indizes auf `date` und `category` unterstützen schnelles Filtern. `amount` in Integer-Cent vermeidet Gleitkommagenauigkeitsprobleme.
+Indizes auf `date` und `category` unterstützen schnelles Filtern. `amount` in Integer-Cent vermeidet Probleme mit der Gleitkommagenauigkeit.
 
 ## Endpunkte
 
@@ -44,7 +44,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
 }
 ```
 
-Nur das strenge `YYYY-MM-DD`-Format wird akzeptiert. ISO 8601-Strings mit Zeitkomponenten oder Zeitzonen-Offsets werden abgelehnt.
+Nur das strenge `YYYY-MM-DD`-Format wird akzeptiert. ISO-8601-Strings mit Zeitkomponenten oder Zeitzonen-Offsets werden abgelehnt.
 
 ## Kategorie — Offener String (kein Enum)
 
@@ -73,7 +73,7 @@ return $this->json->create([
 ]);
 ```
 
-Monatsparameter-Format: `YYYY-MM`. Aggregiert alle Ausgaben in diesem Monat, gruppiert nach Kategorie.
+Monatsparameter-Format: `YYYY-MM`. Die Abfrage aggregiert alle Ausgaben in diesem Monat, gruppiert nach Kategorie.
 
 ## Paginierung — Offset-basiert
 
@@ -117,7 +117,7 @@ $category = QueryStringParser::string($request, 'category');
 $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 ```
 
-Alle Filterparameter sind optional. Null bedeutet "kein Filter auf dieser Dimension".
+Alle Filterparameter sind optional. Der Wert null bedeutet "kein Filter für diese Dimension".
 
 ---
 
@@ -130,5 +130,5 @@ Alle Filterparameter sind optional. Null bedeutet "kein Filter auf dieser Dimens
 | Beliebigen Datumsstring akzeptieren (ISO 8601 mit Zeit) | Inkonsistente Datumsvergleiche in WHERE-Klauseln |
 | Geschlossenes Kategorie-Enum | Neue Kategorien erfordern Schemamigration |
 | `isset($body['field'])` für PATCH | `isset()` gibt bei `null` false zurück; `array_key_exists()` verwenden |
-| Zählabfrage ohne dieselben Filter wie Liste | Paginierungsgesamtanzahl stimmt nicht mit tatsächlicher gefilterter Anzahl überein |
+| Zählabfrage ohne dieselben Filter wie die Listenabfrage | Die Gesamtzahl der Paginierung stimmt nicht mit der tatsächlichen gefilterten Anzahl überein |
 | Kein Index auf date/category | Full-Table-Scan bei jeder gefilterten Listenanfrage |

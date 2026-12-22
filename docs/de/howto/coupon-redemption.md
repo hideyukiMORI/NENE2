@@ -7,10 +7,10 @@ Dieses Muster wird im Field Trial **couponlog** (FT218) demonstriert.
 
 - Gutscheincodes mit Rabattbetrag, Nutzungslimit und Ablauf erstellen (nur Admin)
 - Optionale automatische Generierung von Zufallscodes (`bin2hex(random_bytes(6))`)
-- Eine Einlösung pro Benutzer pro Gutschein (`UNIQUE(coupon_id, user_id)`)
-- Nutzungslimit-Erzwingung (`max_uses`)
+- Eine Einlösung pro Benutzer und Gutschein (`UNIQUE(coupon_id, user_id)`)
+- Durchsetzung des Nutzungslimits (`max_uses`)
 - Ablaufprüfung gegen aktuelle UTC-Zeit
-- Nur-Admin-Einlösungsliste
+- Einlösungsliste nur für Admins
 
 ## Schema
 
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 
 ## Code-Validierung
 
-Gutscheincodes verwenden ein striktes Muster zur Injection-Verhinderung:
+Gutscheincodes verwenden ein striktes Muster, um Injection zu verhindern:
 
 ```php
 /** Gutscheincode: Großbuchstaben alphanumerisch, 4–32 Zeichen */
@@ -123,8 +123,8 @@ if ($code === '') {
 ## Sicherheitsmuster
 
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` vor `hash_equals()`
-- **Code-Muster**: `ctype_digit()`-Äquivalent für Codes — Regex `/\A[A-Z0-9]{4,32}\z/`
+- **Code-Muster**: der Regex `/\A[A-Z0-9]{4,32}\z/` leistet für Codes, was `ctype_digit()` für numerische IDs leistet
 - **`is_int()`**: Strikter Typcheck für `discount` und `max_uses` — lehnt Floats ab
 - **ISO-8601-Ablauf**: Regex-Validierung + lexikografischer Vergleich (UTC-Strings)
 - **Atomares Inkrementieren**: `UPDATE SET used_count = used_count + 1` verhindert Race Conditions
-- **UNIQUE-Constraint**: Sicherheitsnetz auf DB-Ebene zur Duplikat-Verhinderung
+- **UNIQUE-Constraint**: Sicherheitsnetz auf DB-Ebene gegen Duplikate

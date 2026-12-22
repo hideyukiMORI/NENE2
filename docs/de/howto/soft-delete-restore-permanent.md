@@ -1,11 +1,11 @@
 # How-to: Soft Delete, Wiederherstellen und dauerhaftes Löschen
 
 > **FT-Referenz**: `NENE2-FT/softdelete` — Soft Delete via `deleted_at`-Zeitstempel, Wiederherstellen
-> (nur soft-gelöschte Notizen können wiederhergestellt werden), dauerhaftes Hard Delete (nur soft-gelöschte
-> Notizen können permanent gelöscht werden); 14 Tests PASS.
+> (nur soft-gelöschte Notizen können wiederhergestellt werden), dauerhafter Hard Delete (nur soft-gelöschte
+> Notizen können dauerhaft gelöscht werden); 14 Tests PASS.
 
-Diese Anleitung zeigt, wie drei Löschzustände implementiert werden: aktiv, soft-gelöscht
-(wiederherstellbar) und dauerhaft gelöscht (weg). Siehe zum Vergleich
+Diese Anleitung zeigt, wie drei Datensatzzustände implementiert werden: aktiv, soft-gelöscht
+(wiederherstellbar) und dauerhaft gelöscht (endgültig entfernt). Siehe zum Vergleich
 `docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog), das eine dedizierte
 Papierkorb-Ansicht und Massen-Purge hinzufügt.
 
@@ -32,7 +32,7 @@ CREATE INDEX idx_notes_deleted ON notes(deleted_at);
 |-----------|--------------------------|---------------------------------------|
 | `POST`    | `/notes`                 | Notiz erstellen                       |
 | `GET`     | `/notes`                 | Nur aktive Notizen auflisten          |
-| `GET`     | `/notes/{id}`            | Notiz abrufen (404 wenn gelöscht)     |
+| `GET`     | `/notes/{id}`            | Notiz abrufen (404, wenn gelöscht)     |
 | `DELETE`  | `/notes/{id}`            | Soft Delete (setzt deleted_at)        |
 | `POST`    | `/notes/{id}/restore`    | Soft-gelöschte Notiz wiederherstellen |
 | `DELETE`  | `/notes/{id}/permanent`  | Soft-gelöschte Notiz dauerhaft löschen |
@@ -100,7 +100,7 @@ POST /notes/2/restore   // Notiz 2 wurde nie gelöscht
 → 404
 ```
 
-Nur soft-gelöschte Notizen können wiederhergestellt werden. Aktive Notizen geben 404 bei der
+Nur soft-gelöschte Notizen können wiederhergestellt werden. Für aktive Notizen gibt der Endpunkt 404 bei der
 Wiederherstellung zurück.
 
 ```sql
@@ -162,8 +162,8 @@ verhindert versehentliche Hard Deletes aus dem aktiven Zustand.
 
 | Anti-Muster | Risiko |
 |---|---|
-| Dauerhaftes Löschen aktiver Notiz erlauben | Übergeht das Soft-Delete-Sicherheitsnetz; Daten weg ohne Wiederherstellungsfenster |
-| 200 bei Wiederherstellen einer aktiven Notiz zurückgeben | Aufrufer kann nicht feststellen ob die Wiederherstellung nötig war; 404 signalisiert „nicht im Papierkorb" |
+| Dauerhaftes Löschen einer aktiven Notiz erlauben | Übergeht das Soft-Delete-Sicherheitsnetz; Daten sind ohne Wiederherstellungsmöglichkeit verloren |
+| 200 bei Wiederherstellen einer aktiven Notiz zurückgeben | Aufrufer kann nicht feststellen, ob die Wiederherstellung nötig war; 404 signalisiert „nicht im Papierkorb“ |
 | Kein Index auf `deleted_at` | Vollständiger Tabellen-Scan für jede Listenabfrage; `WHERE deleted_at IS NULL` ist ohne Index langsam |
-| Bei `DELETE /notes/{id}` sofort hard-deleten | Keine Wiederherstellung möglich; zuerst Soft Delete verwenden |
+| Bei `DELETE /notes/{id}` sofort einen Hard Delete ausführen | Keine Wiederherstellung möglich; zuerst Soft Delete verwenden |
 | `deleted_at` in aktiver Liste ausgeben | Clients sehen das Feld; macht Antworten optisch unübersichtlich; herausfiltern oder `null` verwenden |

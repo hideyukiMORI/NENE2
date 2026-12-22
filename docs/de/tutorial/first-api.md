@@ -1,6 +1,6 @@
 # Ihre erste API in 10 Minuten
 
-Dieses Tutorial führt Sie von null bis zu einer laufenden JSON API mit NENE2.
+Dieses Tutorial führt Sie von null bis zu einer laufenden JSON-API mit NENE2.
 
 Am Ende haben Sie:
 - eine lokale API, die auf HTTP-Anfragen antwortet
@@ -133,9 +133,9 @@ echo $response->getBody();
 php -S localhost:8080 -t public
 ```
 
-Dies ist PHPs eingebauter Entwicklungsserver. Er entspricht `npm run dev` — nicht für Produktion, aber gut für lokale Entwicklung.
+Dies ist PHPs eingebauter Entwicklungsserver. Er entspricht `npm run dev` — nicht für die Produktion gedacht, aber für die lokale Entwicklung völlig ausreichend.
 
-Sie sollten sehen:
+Sie sollten Folgendes sehen:
 
 ```
 PHP 8.4.x Development Server (http://localhost:8080) started
@@ -151,7 +151,7 @@ PHP 8.4.x Development Server (http://localhost:8080) started
 curl http://localhost:8080/hello
 ```
 
-Sie sollten sehen:
+Sie sollten Folgendes sehen:
 
 ```json
 {
@@ -194,13 +194,13 @@ curl http://localhost:8080/missing
 }
 ```
 
-Jede Fehlerantwort hat einen `type`-URI, einen `title` und einen HTTP-`status`. Dies ist das Standardformat, das in allen NENE2-Fehlerantworten verwendet wird.
+Jede Fehlerantwort hat eine `type`-URI, einen `title` und einen HTTP-`status`. Dies ist das Standardformat, das in allen NENE2-Fehlerantworten verwendet wird.
 
 ---
 
 ## Was gerade passiert ist
 
-Hier ist der Request-Flow für `GET /hello`:
+So durchläuft die Anfrage `GET /hello` das Framework:
 
 ```
 HTTP-Anfrage
@@ -222,7 +222,7 @@ All das passiert automatisch. Ihr Handler muss nur eine Antwort zurückgeben —
 
 - **Einen Pfadparameter hinzufügen** (wie `/hello/{name}`): siehe [Eine Route hinzufügen](../howto/add-custom-route.md)
 - **Eine Datenbank verbinden**: siehe [Datenbankendpunkt hinzufügen](../howto/add-database-endpoint.md)
-- **Die vollständige API-Dokumentation sehen**: starten Sie den Server und öffnen Sie `http://localhost:8080/openapi.php`
+- **Die vollständige API-Dokumentation ansehen**: starten Sie den Server und öffnen Sie `http://localhost:8080/openapi.php`
 
 ---
 
@@ -247,17 +247,17 @@ services:
     working_dir: /var/www/html
 ```
 
-Installieren Sie dann Composer innerhalb des Containers:
+Installieren Sie dann Composer und NENE2 im Container:
 
 ```bash
 docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^0.4"
 ```
 
-Folgen Sie den Schritten 3–4 oben, um `.env` und `public/index.php` zu erstellen, dann:
+Folgen Sie den Schritten 3–4 oben, um `.env` und `public/index.php` zu erstellen, und führen Sie anschließend Folgendes aus:
 
 ```bash
 docker compose up -d
 curl http://localhost:8080/hello
 ```
 
-Für ein vollständigeres Docker-Setup mit MySQL-Unterstützung siehe den [NENE2-Repository-Setup-Guide](../development/setup.md).
+Für ein vollständigeres Docker-Setup mit MySQL-Unterstützung siehe die [Setup-Anleitung für das NENE2-Repository](../development/setup.md).

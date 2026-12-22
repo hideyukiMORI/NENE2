@@ -13,13 +13,13 @@ Das _Partial-Success_-Muster akzeptiert, was es kann, und meldet, was es nicht k
 
 ## Das Kernproblem
 
-JSON-Array-Bodies führen zwei Validierungsebenen ein:
+JSON-Array-Bodies bringen zwei Validierungsebenen mit sich:
 
 1. **Batch-Ebene** — Ist die Gesamtform der Anfrage gültig? (Schlüssel vorhanden? Ist es eine Liste? Liegt die Anzahl im Bereich?)
 2. **Element-Ebene** — Ist jedes einzelne Element gültig? (Typ? Bereich? Pflichtfelder?)
 
 Beide Ebenen gleich zu behandeln führt entweder zu übermäßigem Ablehnen (ein fehlerhaftes Element lässt den gesamten Batch scheitern)
-oder Über-Akzeptanz (schlechte Elemente werden stillschweigend ignoriert).
+oder zu übermäßigem Akzeptieren (fehlerhafte Elemente werden stillschweigend ignoriert).
 
 ---
 
@@ -27,8 +27,8 @@ oder Über-Akzeptanz (schlechte Elemente werden stillschweigend ignoriert).
 
 | Szenario | Status | Body |
 |---|---|---|
-| Fehler auf Batch-Ebene (fehlender Schlüssel, falscher Typ, leer, überdimensioniert) | `422` | `{"error": "..."}` |
-| Nur Fehler auf Element-Ebene / gemischter Erfolg+Fehler | `200` | `{created, errors, total_created, total_errors}` |
+| Fehler auf Batch-Ebene (fehlender Schlüssel, falscher Typ, leer, zu groß) | `422` | `{"error": "..."}` |
+| Einige Elemente gültig, einige ungültig | `200` | `{created, errors, total_created, total_errors}` |
 | Alle Elemente gültig | `200` | `{created: [...], errors: [], ...}` |
 | Alle Elemente ungültig | `200` | `{created: [], errors: [...], ...}` |
 
@@ -57,7 +57,7 @@ Der entscheidende Unterschied zu Query-Strings: `V::queryInt()` akzeptiert den S
 (weil Query-Parameter immer Strings sind), während `V::bodyInt()` ein PHP-`int` verlangt
 (weil JSON zwischen `5` und `"5"` unterscheidet).
 
-**ATK-07-Typkonfusionsangriff** — das Senden von `{"quantity": "5"}` statt `{"quantity": 5}` muss fehlschlagen. `is_int()` ist die einzig sichere Prüfung.
+**Typkonfusionsangriff** — das Senden von `{"quantity": "5"}` statt `{"quantity": 5}` muss fehlschlagen. `is_int()` ist die einzig sichere Prüfung.
 
 ---
 
@@ -179,7 +179,7 @@ mit den übermittelten Elementen korrelieren können, auch wenn die Array-Indize
 ```
 
 Den Index immer explizit in `int` umwandeln — `foreach`-Schlüssel können `string` sein, wenn
-das PHP-Array aus nicht-sequenziellem JSON aufgebaut wurde:
+das PHP-Array aus einem JSON-Objekt statt aus einem JSON-Array aufgebaut wurde:
 
 ```php
 $intIndex = (int) $index;
@@ -208,13 +208,13 @@ $intIndex = (int) $index;
 
 ## Idempotenz-Überlegungen
 
-Teilerfolg erzeugt ein Schreibe-dann-Fehler-Szenario. Wenn der Client den gesamten Batch
+Bei einem Teilerfolg kann nach bereits erfolgten Schreibvorgängen noch ein Fehler auftreten. Wenn der Client den gesamten Batch
 nach einem Netzwerkfehler erneut sendet, könnten bereits erstellte Elemente dupliziert werden.
 Optionen:
 
 - **Idempotenzschlüssel**: Pro Batch eine vom Client generierte UUID einschließen; der Server speichert sie und dedupliziert.
-- **Clientseitige Deduplizierung**: Client verfolgt, welche Indizes erfolgreich waren, und sendet nur fehlgeschlagene Elemente erneut.
-- **Natürliche Eindeutigkeit**: Eindeutige Einschränkung verwenden (z. B. externe ID) und Duplicate-Key-Fehler als Erfolg behandeln.
+- **Clientseitige Deduplizierung**: Der Client merkt sich, welche Indizes erfolgreich waren, und sendet nur fehlgeschlagene Elemente erneut.
+- **Natürliche Eindeutigkeit**: Einen UNIQUE-Constraint verwenden (z. B. auf einer externen ID) und Duplicate-Key-Fehler als Erfolg behandeln.
 
 Das `batchlog`-FT verwendet aus Gründen der Übersichtlichkeit den einfachsten Ansatz (kein Idempotenzschlüssel).
 Produktions-Batch-APIs sollten eine der oben genannten Strategien implementieren.
@@ -223,9 +223,9 @@ Produktions-Batch-APIs sollten eine der oben genannten Strategien implementieren
 
 ## Sicherheitshinweise
 
-- **V::bodyInt() für alle numerischen Felder** — Strings, Floats, Bools, null im JSON-Body ablehnen.
+- **V::bodyInt() für alle numerischen Felder** — lehnt Strings, Floats, Bools und null im JSON-Body ab.
 - **V::str() für String-Felder** — lehnt Nicht-Strings ab, trimmt, prüft Länge; nach dem Trim auf `=== ''` für Pflichtfelder prüfen.
-- **User-Scoping** — Jedes Element wird an die authentifizierte Benutzer-ID aus dem Header (`V::userId()`) gebunden, nie aus dem Request-Body.
+- **User-Scoping** — Jedes Element wird an die authentifizierte Benutzer-ID aus dem Header (`V::userId()`) gebunden, nie an eine ID aus dem Request-Body.
 - **MAX_BATCH-Guard** — 422 vor dem Iterieren, um DoS durch überdimensionierte Batches zu verhindern.
 
 ---
@@ -237,6 +237,6 @@ Produktions-Batch-APIs sollten eine der oben genannten Strategien implementieren
 | Fehler auf Batch-Ebene | 422 — gesamte Anfrage abgelehnt |
 | Fehler auf Element-Ebene | 200 — Index + Meldung in `errors[]` |
 | Typkonfusion in JSON | `V::bodyInt()` / `is_int()` — nicht `is_numeric()` |
-| JSON-Objekt vs. Array | `!is_array() \|\| array_is_list()` — beide ablehnen |
+| JSON-Objekt vs. Array | `!is_array() \|\| array_is_list()` — Skalare und Listen ablehnen |
 | Größen-DoS | `count($items) > MAX_BATCH` → 422 vor der Iteration |
 | Fehlerkorrelation | Ursprünglichen `$index` in der Fehlerantwort bewahren |

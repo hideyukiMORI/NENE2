@@ -5,7 +5,7 @@ Reservierungssysteme haben zwei unterschiedliche Fehlermodi, die separat behande
 1. **Doppelte Reservierung** — derselbe Benutzer versucht, denselben Slot zweimal zu buchen
 2. **Überkapazität** — die Anzahl der Reservierungen würde das Limit des Slots überschreiten
 
-Beide resultieren in einem abgelehnten INSERT, erfordern aber unterschiedliche Fehlerantworten.
+Beide Anfragen müssen abgelehnt werden, erfordern aber unterschiedliche Fehlerantworten.
 Diese Anleitung zeigt, wie man sie unterscheidet und sich gegen gleichzeitige Konflikte absichert.
 
 ---
@@ -39,7 +39,7 @@ selbst wenn die Anwendungslogik einen Fehler hat. Aber er kann nicht sagen, *war
 ## 2. Duplikat von Überkapazität durch explizite Prüfung unterscheiden
 
 `DatabaseConstraintException` enthält keine Informationen auf Spaltenebene darüber, welcher Constraint
-ausgelöst hat. Um unterschiedliche 409-Antworten zurückzugeben, vor dem INSERT auf jede Bedingung prüfen:
+ausgelöst hat. Um unterschiedliche 409-Antworten zurückzugeben, vor dem INSERT jede Bedingung einzeln prüfen:
 
 ```php
 public function reserve(int $slotId, string $userId): ?Reservation
@@ -69,7 +69,7 @@ public function reserve(int $slotId, string $userId): ?Reservation
 }
 ```
 
-Eine **Domain-Exception** (`AlreadyReservedException`) für die benutzerbezogene Geschäftsregel verwenden,
+Eine **Domain-Exception** (`AlreadyReservedException`) für die nach außen sichtbare Geschäftsregel verwenden,
 nicht `DatabaseConstraintException` — die ein Datenbankschicht-Ereignis signalisiert, keine Geschäftsbedingung.
 
 ---
@@ -119,10 +119,10 @@ Zwei gleichzeitige Anfragen können beide die Kapazitätsprüfung bestehen und d
 
 | Datenbank | Verhalten |
 |---|---|
-| **SQLite** | Pro-Datenbank-Schreibserialisierung: nur ein Schreibvorgang läuft gleichzeitig. Das zweite INSERT trifft den UNIQUE-Constraint und wirft `DatabaseConstraintException`. Sicher. |
-| **PostgreSQL** unter hoher Nebenläufigkeit | Zwei Anfragen mit unterschiedlichen `user_id` können beide die `available > 0`-Prüfung bestehen und beide ein INSERT ausführen, was kurzzeitig die Kapazität um 1 überschreitet. Der UNIQUE-Constraint löst nicht aus (verschiedene Benutzer). |
+| **SQLite** | Schreibvorgänge werden pro Datenbank serialisiert: Es läuft immer nur ein Schreibvorgang. Das zweite INSERT trifft den UNIQUE-Constraint und wirft `DatabaseConstraintException`. Sicher. |
+| **PostgreSQL** unter hoher Nebenläufigkeit | Zwei Anfragen mit unterschiedlichen `user_id` können beide die `available > 0`-Prüfung bestehen und beide ein INSERT ausführen, wodurch die Kapazität um 1 überschritten wird. Der UNIQUE-Constraint löst nicht aus (verschiedene Benutzer). |
 
-**Fix für PostgreSQL**: Prüfung und INSERT in eine `SERIALIZABLE`-Transaktion einwickeln, oder
+**Fix für PostgreSQL**: Prüfung und INSERT in einer `SERIALIZABLE`-Transaktion kapseln, oder
 `SELECT ... FOR UPDATE` auf der Slot-Zeile verwenden, um sie vor dem Lesen zu sperren:
 
 ```php
@@ -139,7 +139,7 @@ Für SQLite ist der UNIQUE-Constraint allein ausreichender Schutz.
 
 ## 6. Gleichzeitigkeitsähnliche Szenarien testen
 
-Sequentielle Tests können echte Nebenläufigkeit nicht reproduzieren, aber sie können die Absicht verifizieren:
+Sequentielle Tests können echte Nebenläufigkeit nicht reproduzieren, aber sie können das beabsichtigte Ergebnis verifizieren:
 
 ```php
 public function testLostUpdateSimulation(): void
@@ -172,10 +172,10 @@ public function testCancelFreesCapacity(): void
 
 ## Hinweise
 
-- Der UNIQUE-Constraint ist ein **Letztes-Mittel-Schutz** — er fängt Fehler in der Anwendungslogik auf.
-  Nie als primäre Kapazitätsdurchsetzung darauf verlassen, da er nicht zwischen doppeltem Benutzer
+- Der UNIQUE-Constraint ist die **letzte Schutzinstanz** — er fängt Fehler in der Anwendungslogik auf.
+  Nie als primäre Kapazitätskontrolle darauf verlassen, da er nicht zwischen doppelter Reservierung
   und Überkapazität unterscheiden kann.
-- **Stornieren und neu reservieren**: Wenn ein Benutzer storniert, aus `reservations` löschen. Die Kapazitätsanzahl
-  verringert sich automatisch über die `COUNT(r.id)`-Abfrage. Kein explizites „Slot-freigeben"-Update nötig.
-- **Idempotente Stornierung**: `DELETE WHERE slot_id = ? AND user_id = ?` gibt 0 Zeilen zurück, wenn
+- **Stornieren und neu reservieren**: Wenn ein Benutzer storniert, die Zeile aus `reservations` löschen. Die Anzahl der Reservierungen
+  verringert sich automatisch über die `COUNT(r.id)`-Abfrage. Ein explizites Update zum Freigeben des Slots ist nicht nötig.
+- **Idempotente Stornierung**: `DELETE WHERE slot_id = ? AND user_id = ?` betrifft 0 Zeilen, wenn
   die Reservierung nicht existiert — auf 404 mappen, nicht auf 500.

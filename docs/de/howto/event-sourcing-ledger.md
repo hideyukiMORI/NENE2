@@ -30,7 +30,7 @@ CREATE TABLE events (
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
 | `POST` | `/accounts` | Konto erstellen |
-| `GET` | `/accounts/{id}/balance` | Aktuellen Kontostand abrufen (wiedergegeben) |
+| `GET` | `/accounts/{id}/balance` | Aktuellen Kontostand abrufen (durch Wiedergabe berechnet) |
 | `POST` | `/accounts/{id}/deposit` | Einzahlungs-Event anhängen |
 | `POST` | `/accounts/{id}/withdraw` | Abhebungs-Event anhängen |
 | `GET` | `/accounts/{id}/events` | Alle Events auflisten |
@@ -69,9 +69,9 @@ if ($amount === null || $amount <= 0 || $amount > 1_000_000_000) {
 }
 ```
 
-- `is_int()` lehnt String-kodierte Zahlen (`"100"`) und Floats (`1.5`) ab
-- Float-Beträge würden zu falschen Cent-Berechnungen führen, wenn sie als Integer behandelt werden
-- Die Obergrenze von 1.000.000.000 verhindert Integer-Überlauf beim Summieren vieler Events
+- `is_int()` lehnt Floats, Strings und `null` ab
+- `> 0` lehnt 0 und negative Werte ab
+- `<= 1_000_000_000` begrenzt den Betrag einer einzelnen Transaktion
 
 ## Abhebung — Kontostandprüfung vor dem Event
 
@@ -101,14 +101,14 @@ public function findEventsByAggregateId(int $aggregateId): array
 }
 ```
 
-`ORDER BY id ASC` (nicht `occurred_at ASC`) garantiert die deterministische Wiedergabereihenfolge auch dann, wenn zwei Events dieselbe Sekunde haben.
+Jedes Konto hat seine eigene `aggregate_id`. `replayBalance()` filtert nach `aggregate_id`, daher beeinflussen Einzahlungen auf Konto 1 den Kontostand von Konto 2 nicht, und Event-Listen gelten jeweils nur für ein Konto. `ORDER BY id ASC` (nicht `occurred_at ASC`) garantiert die deterministische Wiedergabereihenfolge auch dann, wenn zwei Events dieselbe Sekunde haben.
 
 ## Was NICHT zu tun ist
 
 | Anti-Muster | Risiko |
 |---|---|
 | Kontostand als Spalte in `accounts` speichern | Wird inkonsistent mit dem Event-Log, wenn Events direkt eingefügt werden |
-| `ORDER BY occurred_at ASC` für die Wiedergabe | Nicht deterministisch — zwei Events in derselben Sekunde haben undefinierte Reihenfolge |
-| Float-Beträge akzeptieren | `1.9` wird als PHP-Int zu `1` — der Cent-Betrag geht verloren |
-| `amount` aus dem Request-Body ohne `is_int()`-Prüfung | String `"100"` wird als ungültig behandelt, kann aber Validierungen in einigen Kontexten umgehen |
-| Events aktualisieren oder löschen | Verletzt Event-Sourcing-Unveränderlichkeitsgarantie; macht Audit-Trail unzuverlässig |
+| Gemeinsame Event-Tabelle ohne `aggregate_id`-Filter | Alle Konten teilen sich denselben Event-Stream |
+| Float-Beträge akzeptieren | Gebrochene Beträge im Event-Payload verfälschen die Integer-Wiedergabe |
+| Keine Überziehungsprüfung auf Anwendungsebene | Negativer Kontostand möglich, da Events keinen Kontostand-Constraint haben |
+| Löschen von Events erlauben | Gelöschte Events verfälschen die Berechnung des Kontostands rückwirkend |

@@ -13,9 +13,9 @@ Demonstriert eine Notizverwaltungs-API mit eigentümerbezogenen Operationen, `X-
 |----------|----------------|------------------------------------------------------|
 | `POST`   | `/notes`       | Notiz erstellen (erfordert `X-Auth-User`-Header)     |
 | `GET`    | `/notes`       | Notizen des Aufrufers auflisten                      |
-| `GET`    | `/notes/{id}`  | Einzelne Notiz abrufen (404 wenn nicht gefunden oder nicht Eigentümer) |
+| `GET`    | `/notes/{id}`  | Einzelne Notiz abrufen (404, wenn nicht gefunden oder nicht Eigentümer) |
 | `PUT`    | `/notes/{id}`  | Notiz aktualisieren (Feld-Merge: ausgelassene Felder werden behalten) |
-| `DELETE` | `/notes/{id}`  | Notiz löschen (404 wenn nicht gefunden oder nicht Eigentümer) |
+| `DELETE` | `/notes/{id}`  | Notiz löschen (404, wenn nicht gefunden oder nicht Eigentümer) |
 
 ---
 
@@ -34,13 +34,13 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 
 `trim()` entfernt führende/nachfolgende Leerzeichen. Ein nach dem Trimmen leerer Header → `null` → `401 Unauthorized`. Jeder nicht-leere String wird als gültige Benutzer-ID akzeptiert — es gibt keine Token-Verifizierung.
 
-Dies ist absichtlich schwach für Demo-Zwecke. In der Produktion durch verifizierte JWT-Claims oder Session-Cookie-basierte Sitzungen ersetzen.
+Dies ist absichtlich schwach für Demo-Zwecke. In der Produktion durch verifizierte JWT-Claims oder Cookie-basierte Sessions ersetzen.
 
 ---
 
 ## IDOR-Prävention: `WHERE id = ? AND owner_id = ?`
 
-Jede Operation, die eine bestimmte Notiz berührt, enthält `owner_id` in der Abfrage:
+Jede Operation, die eine bestimmte Notiz betrifft, enthält `owner_id` in der Abfrage:
 
 ```php
 /**
@@ -71,7 +71,7 @@ if ($note === null) {
 }
 ```
 
-Die Rückgabe von `403 Forbidden` würde bestätigen, dass die Ressource existiert — der `404`-Ansatz verhindert Enumeration-Angriffe. Ein Aufrufer erfährt nichts über Notizen anderer Benutzer.
+Die Rückgabe von `403 Forbidden` würde bestätigen, dass die Ressource existiert — der `404`-Ansatz verhindert Enumerationsangriffe. Ein Aufrufer erfährt nichts über Notizen anderer Benutzer.
 
 ---
 
@@ -87,7 +87,7 @@ $this->repo->update($id, $authUser, $title, $noteBody);
 $updated = new Note($note->id, $note->ownerId, $title, $noteBody, $note->createdAt);
 ```
 
-Wenn nur `title` angegeben wird, behält `body` seinen aktuellen Wert — und umgekehrt. Das unterscheidet sich von einer vollständigen Ersetzung (`PUT`-Semantik) — es verhält sich eher wie `PATCH`. Für strikte `PUT`-Semantik beide Felder erfordern und `422` zurückgeben, wenn eines fehlt.
+Wenn nur `title` angegeben wird, behält `body` seinen aktuellen Wert — und umgekehrt. Das unterscheidet sich von einer vollständigen Ersetzung (`PUT`-Semantik) — es verhält sich eher wie `PATCH`. Für strikte `PUT`-Semantik beide Felder verlangen und `422` zurückgeben, wenn eines fehlt.
 
 ---
 
@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS notes (
 CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 ```
 
-`body` hat den Standardwert `''` — keine nullable Spalte für den Text-Body. `owner_id` ist ein freier String (der `X-Auth-User`-Wert); kein Fremdschlüssel zu einer Benutzertabelle existiert.
+`body` hat den Standardwert `''` — keine nullable Spalte für den Text-Body. `owner_id` ist ein freier String (der `X-Auth-User`-Wert); es gibt keinen Fremdschlüssel auf eine Benutzertabelle.
 
 ---
 
@@ -112,7 +112,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ### ATK-01 — `X-Auth-User` ist trivial fälschbar
 
-**Angriff**: Einen anderen Benutzer imitieren, indem dessen Benutzer-ID im Header gesendet wird.
+**Angriff**: Sich als ein anderer Benutzer ausgeben, indem dessen Benutzer-ID im Header gesendet wird.
 
 ```bash
 curl -s -X GET http://localhost:8200/notes \
@@ -122,9 +122,9 @@ curl -s -X GET http://localhost:8200/notes \
   -H 'X-Auth-User: bob'
 ```
 
-**Beobachtet**: Jede Anfrage gibt Notizen zurück, die der im Header angegebenen Benutzer-ID gehören. Jeder Aufrufer kann jeden Benutzer imitieren, indem er dessen ID-String kennt oder errät.
+**Beobachtet**: Jede Anfrage gibt Notizen zurück, die der im Header angegebenen Benutzer-ID gehören. Jeder Aufrufer kann sich als beliebiger Benutzer ausgeben, indem er dessen ID-String kennt oder errät.
 
-**Urteil**: **EXPOSED** — der Header trägt keinen kryptografischen Identitätsnachweis. Signierte JWT-Token oder Session-Cookies für die Produktionsauth verwenden.
+**Urteil**: **EXPOSED** — der Header trägt keinen kryptografischen Identitätsnachweis. Signierte JWT-Token oder Session-Cookies für die Authentifizierung in der Produktion verwenden.
 
 ---
 
@@ -136,7 +136,7 @@ curl -s -X GET http://localhost:8200/notes \
 X-Auth-User: alice\r\nX-Injected: evil
 ```
 
-**Beobachtet**: PSR-7 (Nyholm) entfernt oder lehnt ungültige Header-Zeichen ab. Der Header-Wert ist ein einfacher String — CRLF-Injection auf HTTP-Ebene wird vom Server (Swoole, Apache, Nginx) behandelt, bevor sie die Anwendung erreicht. `trim()` entfernt führende/nachfolgende Leerzeichen, fügt aber keine weitere Verteidigung gegen eingebettete Steuerzeichen hinzu.
+**Beobachtet**: PSR-7 (Nyholm) entfernt ungültige Header-Zeichen oder lehnt sie ab. Der Header-Wert ist ein einfacher String — CRLF-Injection auf HTTP-Ebene wird vom Server (Swoole, Apache, Nginx) behandelt, bevor sie die Anwendung erreicht. `trim()` entfernt führende/nachfolgende Leerzeichen, bietet aber keinen weiteren Schutz vor eingebetteten Steuerzeichen.
 
 **Urteil**: **BLOCKED** in der Praxis — HTTP-Server lehnen fehlerhafte Header ab, bevor sie die Anwendungsschicht erreichen.
 
@@ -165,7 +165,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 {"title": "'; DROP TABLE notes; --", "body": "\" OR \"1\"=\"1"}
 ```
 
-**Beobachtet**: Die Werte werden als parametrisierte `?`-Werte gespeichert — keine String-Konkatenation mit SQL. Die Injection-Payloads werden als Literaltext gespeichert.
+**Beobachtet**: Die Werte werden an `?`-Platzhalter gebunden — keine String-Konkatenation mit SQL. Die Injection-Payloads werden als Literaltext gespeichert.
 
 **Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern alle SQL-Injections über Body-Felder.
 
@@ -173,7 +173,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 
 ### ATK-05 — Leerer Titel
 
-**Angriff**: Eine Notiz mit einem nur-aus-Leerzeichen bestehenden oder leeren Titel erstellen.
+**Angriff**: Eine Notiz mit einem leeren oder nur aus Leerzeichen bestehenden Titel erstellen.
 
 ```json
 {"title": "   "}
@@ -182,7 +182,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 
 **Beobachtet**: `trim($body['title'])` reduziert beide auf `""`. Die Prüfung `title === ''` schlägt an → `422 Unprocessable Entity`.
 
-**Urteil**: **BLOCKED** — `trim()` + Leer-String-Prüfung behandelt nur-aus-Leerzeichen bestehende Eingaben.
+**Urteil**: **BLOCKED** — `trim()` + Leer-String-Prüfung fängt Eingaben ab, die nur aus Leerzeichen bestehen.
 
 ---
 
@@ -228,22 +228,22 @@ curl -s -X POST http://localhost:8200/notes \
 
 **Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die JSON-API führt kein HTML-Encoding der Ausgabe durch.
 
-**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss vor dem Einfügen in HTML bereinigen. Diese Erwartung für API-Consumer dokumentieren.
+**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss den Inhalt vor dem Einfügen in HTML bereinigen. Diese Erwartung für API-Consumer dokumentieren.
 
 ---
 
 ### ATK-09 — Teilupdate verliert unbeabsichtigt Felder
 
-**Angriff**: Versuchen, `body` durch Weglassen aus dem Update zu überschreiben.
+**Angriff**: Versuchen, `body` zu leeren, indem das Feld im Update weggelassen wird.
 
 ```json
 {"title": "New title"}
 // Aufrufer erwartet, dass body gelöscht wird; tatsächlich wird er erhalten
 ```
 
-**Beobachtet**: Die Feld-Merge-Logik erhält `body`, wenn er im Request fehlt: `$noteBody = isset($body['body']) ? $body['body'] : $note->body`. Der Body ist unverändert — das entspricht der Absicht für eine Merge-Update-API, kann aber Aufrufer überraschen, die vollständige Ersetzung erwarten (`PUT`-Semantik).
+**Beobachtet**: Die Feld-Merge-Logik erhält `body`, wenn er im Request fehlt: `$noteBody = isset($body['body']) ? $body['body'] : $note->body`. Der Body ist unverändert — das entspricht der Absicht einer Merge-Update-API, kann aber Aufrufer überraschen, die vollständige Ersetzung erwarten (`PUT`-Semantik).
 
-**Urteil**: **ACCEPTED BY DESIGN** — dokumentiertes Merge-Update-Verhalten. Wenn strikte `PUT`-Semantik gewünscht ist, alle Felder erfordern.
+**Urteil**: **ACCEPTED BY DESIGN** — dokumentiertes Merge-Update-Verhalten. Wenn strikte `PUT`-Semantik gewünscht ist, alle Felder verlangen.
 
 ---
 
@@ -260,7 +260,7 @@ GET /notes/1.5
 - `abc` → `findByIdAndOwner(0, ...)` → keine Zeile → `404 Not Found`.
 - `1.5` → `findByIdAndOwner(1, ...)` → wenn Notiz 1 dem Aufrufer gehört, wird sie zurückgegeben.
 
-**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings werden auf 404 abgebildet. Floats werden stillschweigend abgeschnitten. `ctype_digit()`-Guard für strenge Validierung hinzufügen.
+**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings führen zu 404. Floats werden stillschweigend abgeschnitten. `ctype_digit()`-Guard für strenge Validierung hinzufügen.
 
 ---
 
@@ -291,7 +291,7 @@ X-Auth-User: \t
 
 **Beobachtet**: `trim('   ')` = `""` → `$userId !== ''` schlägt fehl → `401 Unauthorized`.
 
-**Urteil**: **BLOCKED** — `trim()` normalisiert nur-aus-Leerzeichen bestehende Header zu leer.
+**Urteil**: **BLOCKED** — `trim()` normalisiert Header, die nur aus Leerzeichen bestehen, zu einem leeren String.
 
 ---
 
@@ -305,14 +305,14 @@ X-Auth-User: \t
 | ATK-04 | SQL-Injection über Titel/Body | BLOCKED |
 | ATK-05 | Leerer Titel | BLOCKED |
 | ATK-06 | Fehlender X-Auth-User-Header | BLOCKED |
-| ATK-07 | Imitation über beliebigen Header-Wert | EXPOSED |
+| ATK-07 | Identitätsvortäuschung über beliebigen Header-Wert | EXPOSED |
 | ATK-08 | XSS in Titel/Body | ACCEPTED BY DESIGN |
-| ATK-09 | Teilupdate Feld-Merge-Überraschung | ACCEPTED BY DESIGN |
+| ATK-09 | Unerwartetes Feld-Merge-Verhalten bei Teilupdates | ACCEPTED BY DESIGN |
 | ATK-10 | Nicht-numerische Notiz-ID | TEILWEISE BLOCKED |
 | ATK-11 | Nicht vorhandene/nicht eigene Notiz löschen | BLOCKED |
 | ATK-12 | Nur-Leerzeichen-X-Auth-User | BLOCKED |
 
-**Echte Schwachstellen, die vor der Produktion behoben werden müssen**:
+**Echte Schwachstellen, die vor dem Produktiveinsatz behoben werden müssen**:
 1. **ATK-01 / ATK-07** — `X-Auth-User` durch signierte JWT- oder Session-Verifizierung ersetzen
 2. **ATK-10** — `ctype_digit()`-Guard für ID-Pfadparameter hinzufügen
 

@@ -2,10 +2,10 @@
 
 > **FT-Referenz**: FT265 (`NENE2-FT/linklog`) — URL-Lesezeichen-API: UNIQUE-URL-Bedingung, komma-getrennte Tag-Speicherung, LIKE-basiertes Tag-Matching
 
-Demonstriert eine Lesezeichen-API, die URLs mit Tags als komma-getrennte TEXT-Spalte speichert.
+Diese Anleitung demonstriert eine Lesezeichen-API, die URLs mit ihren Tags in einer kommagetrennten TEXT-Spalte speichert.
 Doppelte URLs werden über eine `UNIQUE`-Bedingung erkannt und als `DuplicateUrlException`
 auf 409 Conflict abgebildet. Tag-Filterung verwendet vier LIKE-Muster, um einen Tag unabhängig
-von seiner Position in der komma-getrennten Zeichenkette zu treffen.
+von seiner Position in der kommagetrennten Zeichenkette zu finden.
 
 ---
 
@@ -43,11 +43,11 @@ CREATE TABLE IF NOT EXISTS links (
 
 | Ansatz | Abfrage-Komplexität | Wann verwenden |
 |--------|---------------------|----------------|
-| Komma-getrennte TEXT | LIKE-Muster (4 pro Tag) | Kleine Datensätze; seltene Tag-Abfragen |
+| Kommagetrennter TEXT | LIKE-Muster (4 pro Tag) | Kleine Datensätze; seltene Tag-Abfragen |
 | M:N-Join-Tabelle (`link_tags`) | JOIN + GROUP BY oder IN | Große Datensätze; häufige AND/OR-Filterung |
 | FTS5 mit Tags-Spalte | `WHERE fts MATCH ?` | Volltextsuche über mehrere Spalten |
 
-Komma-getrennte TEXT ist einfacher zu implementieren und geeignet, wenn die Anzahl der Links und Tags
+Kommagetrennter TEXT ist einfacher zu implementieren und geeignet, wenn die Anzahl der Links und Tags
 gering ist. Für Datensätze mit Tausenden von Links und komplexen Tag-Abfragen (AND-Filter, exakte
 Anzahlen) ist eine Join-Tabelle (siehe [`multi-value-tag-filter.md`](multi-value-tag-filter.md)) vorzuziehen.
 
@@ -73,12 +73,12 @@ if ($tags !== null) {
 }
 ```
 
-Alle vier Muster sind pro Tag mit AND verknüpft: Ein Link muss alle angeforderten Tags erfüllen. Dies implementiert
+Die vier Muster sind pro Tag mit OR verknüpft, die Gruppen der einzelnen Tags mit AND: Ein Link muss alle angeforderten Tags haben. Dies implementiert
 einen AND-Filter über Tags. Jedes `?` ist eine parametrisierte Bindung — kein Injektionsrisiko.
 
-**Einschränkung**: Eine Abfrage nach Tag `ph` würde KEINEN gespeicherten Tag `php` treffen, weil
-die Muster exakte Begrenzer (`,` oder Zeichenkettengrenzen) prüfen. Tags werden durch exakten
-Zeichenkettenwert verglichen, nicht durch Teilzeichenkette.
+**Hinweis**: Eine Abfrage nach dem Tag `ph` findet den gespeicherten Tag `php` NICHT, weil
+die Muster exakte Begrenzer (`,` oder Zeichenkettengrenzen) prüfen. Tags werden über den exakten
+Zeichenkettenwert verglichen, nicht als Teilzeichenkette.
 
 ---
 
@@ -92,8 +92,8 @@ $tagsStr = (string) $row['tags'];
 $tags    = $tagsStr === '' ? [] : array_values(array_filter(explode(',', $tagsStr)));
 ```
 
-`array_filter()` entfernt leere Strings, die durch führende/nachfolgende Kommas oder Doppelkommas erstellt werden.
-`array_values()` reindiziert auf eine `list<string>`.
+`array_filter()` entfernt leere Strings, die durch führende/nachfolgende Kommas oder Doppelkommas entstehen.
+`array_values()` indiziert das Array neu, sodass eine `list<string>` entsteht.
 
 **Tag-Abfrage-Parsing**: `?tags=php,api` → nach Komma aufteilen → `['php', 'api']`
 
@@ -129,8 +129,8 @@ public function create(string $url, ...): Link
 ```
 
 Das Repository fängt die generische `DatabaseConnectionException` (vom Framework geworfen, wenn eine
-PDO-Exception auftritt), untersucht die Meldung der vorherigen Exception nach `UNIQUE constraint failed`
-und wirft erneut als domänenspezifische `DuplicateUrlException`. Dies hält die Domänensprache
+PDO-Exception auftritt), durchsucht die Meldung der vorherigen Exception nach `UNIQUE constraint failed`
+und wirft sie als domänenspezifische `DuplicateUrlException` erneut. Dies hält die Domänensprache
 (`DuplicateUrlException`) von dem Infrastrukturdetail (`PDOException`) getrennt.
 
 Die `DuplicateUrlExceptionHandler`-Middleware fängt `DuplicateUrlException` ab und gibt
@@ -152,8 +152,8 @@ if ($search !== null) {
 }
 ```
 
-Die Suchanfrage wird sowohl auf `title`- als auch auf `url`-Spalten angewendet. Eine einzelne `$search`-Bindung
-wird für beide Spalten wiederholt. Wie bei der Tag-Filterung wird der Wildcard `%` vom Anwendungscode
+Die Suchanfrage wird sowohl auf die `title`- als auch auf die `url`-Spalte angewendet. Derselbe `$search`-Wert
+wird für beide Spalten wiederholt. Wie bei der Tag-Filterung wird die Wildcard `%` vom Anwendungscode
 hinzugefügt und stammt nicht aus Benutzereingaben — der Suchbegriff des Benutzers wird als Parameter gebunden.
 
 ---
@@ -162,7 +162,7 @@ hinzugefügt und stammt nicht aus Benutzereingaben — der Suchbegriff des Benut
 
 **Anfrage**: `GET /links?tags=php,api`
 
-Trifft Links, die SOWOHL `php` ALS AUCH `api` in ihrer `tags`-Spalte haben:
+Findet Links, die SOWOHL `php` ALS AUCH `api` in ihrer `tags`-Spalte haben:
 - `"php,api"` ✓ (php: Präfix-Match, api: Suffix-Match)
 - `"rest,php,api"` ✓ (php: Mitte-Match, api: Suffix-Match)
 - `"php"` ✗ (fehlendes `api`)

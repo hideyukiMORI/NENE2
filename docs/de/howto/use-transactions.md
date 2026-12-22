@@ -3,27 +3,27 @@
 Diese Anleitung erklärt, wie atomare mehrstufige Operationen mit `DatabaseTransactionManagerInterface` in NENE2 durchgeführt werden.
 
 **Voraussetzung**: Ein Repository, das auf `DatabaseQueryExecutorInterface` basiert.
-Falls nicht, mit [Datenbankgestützten Endpunkt hinzufügen](./add-database-endpoint.md) beginnen.
+Falls noch keines vorhanden ist, mit [Datenbankgestützten Endpunkt hinzufügen](./add-database-endpoint.md) beginnen.
 
 > **🚫 SQLite `:memory:` ist mit `transactional()` nicht kompatibel.**
 >
 > `PdoDatabaseTransactionManager` öffnet pro Aufruf eine *neue* Verbindung. Jede
 > `:memory:`-Verbindung zeigt auf eine *andere* leere In-Memory-Datenbank, sodass Executor und
 > Transaktion unterschiedliche Daten sehen und Rollbacks keinerlei Wirkung auf die Sicht des
-> Executors haben. Das Symptom ist still: Abfragen liefern mitten im Callback `null`, oder
+> Executors haben. Der Fehler bleibt unbemerkt: Abfragen liefern mitten im Callback `null`, oder
 > Rollbacks machen Schreibvorgänge nicht rückgängig, die der Test über einen separaten Executor
 > ausgeführt hat.
 >
 > Verwenden Sie in Tests eine **dateibasierte SQLite**-Datenbank (siehe „[Mit dateibasierter
-> SQLite-Datenbank testen](#mit-dateibasierter-sqlite-datenbank-testen)" unten).
+> SQLite-Datenbank testen](#mit-dateibasierter-sqlite-datenbank-testen)“ unten).
 > `Nene2\Testing\DatabaseTestKit::sqlite(':memory:')` weist `:memory:` mit einer
-> `InvalidArgumentException` ab, damit dies fail-fast auffällt.
+> `InvalidArgumentException` ab, damit dieser Fehler sofort auffällt.
 
 ---
 
 ## Warum Transaktionen in NENE2
 
-`DatabaseTransactionManagerInterface` umschließt mehrere SQL-Anweisungen in einer einzigen Transaktion: Entweder alle gelingen (Commit) oder alle werden bei einem beliebigen `Throwable` zurückgerollt.
+`DatabaseTransactionManagerInterface` fasst mehrere SQL-Anweisungen in einer einzigen Transaktion zusammen: Entweder alle gelingen (Commit) oder alle werden bei einem beliebigen `Throwable` zurückgerollt.
 
 Das Interface hat eine Methode:
 
@@ -41,7 +41,7 @@ Der Callback erhält einen **frischen** `DatabaseQueryExecutorInterface`, der an
 >
 > Zur Konstruktionszeit injizierte Repositories halten eine **andere Verbindung** als die, auf der die Transaktion läuft. Die Verwendung im Callback bedeutet, dass ihre Abfragen außerhalb der Transaktion ausgeführt werden: Rollbacks machen diese Änderungen nicht rückgängig, und uncommittete Zeilen, die innerhalb des Callbacks geschrieben wurden, sind für sie möglicherweise nicht sichtbar.
 >
-> Code mit diesem Fehler kompiliert, und Tests können bestehen — der Bug tritt nur bei gleichzeitigen Schreibvorgängen oder wenn Rollback-Verhalten erwartet wird, in Erscheinung.
+> Code mit diesem Fehler kompiliert, und Tests können bestehen — der Bug tritt erst bei gleichzeitigen Schreibvorgängen in Erscheinung oder wenn man sich auf das Rollback-Verhalten verlässt.
 
 Da der Callback seinen eigenen Executor bereitstellt, müssen Repository-Klassen **innerhalb des Callbacks instanziiert werden**, wobei der vom Callback bereitgestellte Executor verwendet wird.
 
@@ -90,7 +90,7 @@ final class CreateOrderUseCase
 
 `PdoDatabaseTransactionManager::transactional()` öffnet eine **neue Verbindung** über `DatabaseConnectionFactoryInterface::create()` und beginnt eine Transaktion darauf. Der Executor des Callbacks ist an diese spezifische Verbindung gebunden.
 
-Ein injiziertes `SqliteProductRepository` hält einen separaten `PdoDatabaseQueryExecutor`, der bei der ersten Verwendung träge seine eigene Verbindung öffnet. Abfragen über das injizierte Repository laufen auf dieser anderen Verbindung — außerhalb der Transaktion — sodass ein Rollback sie nicht rückgängig macht, und ein Insert über das injizierte Repository sieht möglicherweise keine uncommitteten Zeilen aus dem Callback.
+Ein injiziertes `SqliteProductRepository` hält einen separaten `PdoDatabaseQueryExecutor`, der seine eigene Verbindung erst bei der ersten Verwendung öffnet. Abfragen über das injizierte Repository laufen auf dieser anderen Verbindung — außerhalb der Transaktion — sodass ein Rollback sie nicht rückgängig macht, und ein Lesezugriff über das injizierte Repository sieht nicht committete Zeilen aus dem Callback möglicherweise nicht.
 
 ---
 
@@ -101,7 +101,7 @@ Es werden zwei separate Objekte benötigt:
 | Objekt | Zweck |
 |--------|-------|
 | `PdoDatabaseQueryExecutor` | Nicht-transaktionale Lesevorgänge (z. B. `GET /products`) |
-| `PdoDatabaseTransactionManager` | Umschließt mehrstufige Schreibvorgänge in einer Transaktion |
+| `PdoDatabaseTransactionManager` | Fasst mehrstufige Schreibvorgänge in einer Transaktion zusammen |
 
 Beide teilen dieselbe `PdoConnectionFactory`:
 
@@ -122,7 +122,7 @@ $createOrder = new CreateOrderUseCase($txManager);   // verwendet $tx intern
 In-Memory-SQLite (`sqlite::memory:`) erstellt eine **separate Datenbank pro Verbindung**, sodass `PdoDatabaseTransactionManager` (der pro `transactional()`-Aufruf eine neue Verbindung öffnet) keine vom `PdoDatabaseQueryExecutor` geschriebenen Zeilen sehen würde und umgekehrt.
 
 Stattdessen eine **temporäre Datei** verwenden. `Nene2\Testing\DatabaseTestKit` verdrahtet den
-Executor und den Transaction Manager in einer Zeile auf dieselbe Datei:
+Executor und den Transaction Manager in einer Zeile mit derselben Datei:
 
 ```php
 use Nene2\Testing\DatabaseTestKit;
@@ -153,12 +153,12 @@ protected function tearDown(): void
 Das Kit liegt unter `Nene2\Testing\DatabaseTestKit` (ADR 0012, öffentliche API). Es verdrahtet
 intern `PdoConnectionFactory` + `PdoDatabaseQueryExecutor` + `PdoDatabaseTransactionManager`,
 die sich alle dieselbe Datei teilen, sodass Tests keine `@internal`-Klasse namentlich referenzieren
-müssen. Sowohl `DatabaseTestKit::sqlite(':memory:')` als auch die zugrunde liegenden
-Konfigurationskombinationen werden bereits in der Factory blockiert.
+müssen. Sowohl `DatabaseTestKit::sqlite(':memory:')` als auch die entsprechenden zugrunde liegenden
+Konfigurationskombinationen werden bereits von der Factory abgewiesen.
 
 > **`DatabaseConfig::sqlite(string $path)`** ist die entsprechende Abkürzung, wenn Sie die
 > Verdrahtung explizit halten möchten (z. B. um eine eigene Unterklasse von
-> `PdoConnectionFactory` zu injizieren). Sie ersetzt die 9-Argument-Form
+> `PdoConnectionFactory` zu injizieren). Sie ersetzt die Form mit neun Argumenten
 > `new DatabaseConfig(...)` aus älteren Anleitungen.
 
 ---
@@ -201,7 +201,7 @@ public function testRollbackUndoesStockDecrementWhenOrderInsertFails(): void
 
 Dieser Test schlägt sofort fehl, wenn der Use Case `$this->products->decrementStock()` aufruft,
 statt ein Repository aus `$tx` zu bauen — die Bestandsminderung überlebt dann den Rollback und
-die Assertion fängt sie ab.
+die Assertion deckt das auf.
 
 ### Rollback auf HTTP-Ebene
 
@@ -235,4 +235,4 @@ public function testTransactionRollsBackOnDomainException(): void
 
 Das aktuelle Muster erfordert die Instanziierung konkreter Repository-Klassen innerhalb des Callbacks, was bedeutet, dass der Use Case die Repository-Implementierung (`SqliteProductRepository`) kennt und nicht nur das Interface. Das ist eine bekannte Einschränkung.
 
-Eine `RepositoryFactory`-Abstraktion — ein von Use Cases akzeptiertes Interface, das ein Repository für einen gegebenen Executor produzieren kann — würde die vollständige Interface-only-Abhängigkeit wiederherstellen. Dies wird für eine zukünftige NENE2-Version in Betracht gezogen.
+Eine `RepositoryFactory`-Abstraktion — ein von Use Cases akzeptiertes Interface, das ein Repository für einen gegebenen Executor erzeugen kann — würde es Use Cases ermöglichen, wieder nur von Interfaces abzuhängen. Dies wird für eine zukünftige NENE2-Version in Betracht gezogen.

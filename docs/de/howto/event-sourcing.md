@@ -56,7 +56,7 @@ public function appendEvent(int $aggregateId, string $eventType, array $payload,
 
 ## Zustand wiedergeben
 
-Events in Einfügereihenfolge laden und zum aktuellen Zustand falten:
+Events in Einfügereihenfolge laden und zum aktuellen Zustand zusammenführen:
 
 ```php
 public function replayBalance(int $aggregateId): int
@@ -94,7 +94,7 @@ if ($amount <= 0 || $amount > 1_000_000_000) {
 
 - `is_int()` lehnt Float-Werte ab (z. B. `1.9`), die PHP sonst stillschweigend auf `1` kürzen würde
 - Die Obergrenze verhindert Integer-Überlauf beim Summieren mehrerer großer Einzahlungen
-- Auf API-Ebene ablehnen — ungültige Beträge nicht das Event-Log erreichen lassen
+- Auf API-Ebene ablehnen — ungültige Beträge dürfen das Event-Log nicht erreichen
 
 ## Unzureichende Mittel
 
@@ -126,7 +126,7 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 |---|---|
 | Event-Unveränderlichkeit | Kein DELETE/UPDATE-Endpunkt für Events |
 | Betragsbereich | 1–1.000.000.000 (int) — lehnt Floats und Überlauf-Werte ab |
-| Unzureichende Mittel | Kontostand wird vor der Abhebung durch Wiedergabe berechnet; 422 wenn unzureichend |
+| Unzureichende Mittel | Kontostand wird vor der Abhebung durch Wiedergabe berechnet; 422, wenn unzureichend |
 | Cross-Account-Isolation | Alle Abfragen filtern nach aggregate_id |
 | Payload-Injection | Payload immer `['amount' => int]`; keine benutzerkontrollierten Schlüssel |
 | Event-Typ-Injection | Event-Typ immer aus Konstanten; kein benutzerkontrollierter event_type |
@@ -138,5 +138,5 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 | `POST` | `/accounts` | Konto erstellen |
 | `POST` | `/accounts/{id}/deposit` | Einzahlungs-Event anhängen |
 | `POST` | `/accounts/{id}/withdraw` | Abhebungs-Event anhängen (Kontostand-Prüfung) |
-| `GET` | `/accounts/{id}/balance` | Kontostand aus Events wiedergeben |
+| `GET` | `/accounts/{id}/balance` | Kontostand durch Wiedergabe der Events berechnen |
 | `GET` | `/accounts/{id}/events` | Alle Events für Konto auflisten |

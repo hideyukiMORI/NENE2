@@ -1,6 +1,6 @@
 # How-to: Datenmaskierung hinzufügen
 
-PII-Felder (E-Mail, Telefon, Name) in API-Antworten standardmäßig maskieren, mit einem auditierten Admin-Demaskierungs-Pfad.
+PII-Felder (E-Mail, Telefon, Name) in API-Antworten standardmäßig maskieren, mit einer auditierten Möglichkeit für Admins, sie zu demaskieren.
 
 ## Schema
 
@@ -78,7 +78,7 @@ Beispiele:
 
 ## Rollenbasierte Demaskierung
 
-Der Handler prüft den `X-Role`-Header. Der Admin-Zugriff erfordert `X-Accessor` zur Erzwingung des Prüfpfads:
+Der Handler prüft den `X-Role`-Header. Der Admin-Zugriff erfordert `X-Accessor`, um einen Prüfpfad zu erzwingen:
 
 ```php
 $role     = $request->getHeaderLine('X-Role');
@@ -97,7 +97,7 @@ return $this->json->create($this->masker->applyMask($customer));  // Maskiert
 
 ## Auditprotokoll
 
-Jede Admin-Demaskierung schreibt in `mask_audit_log`. Das Auditprotokoll hat keine DELETE- oder UPDATE-Route — es ist by Design append-only.
+Jede Demaskierung durch einen Admin wird in `mask_audit_log` protokolliert. Das Auditprotokoll hat keine DELETE- oder UPDATE-Route — es ist bewusst als append-only ausgelegt.
 
 ```php
 public function logAccess(int $customerId, string $accessor, string $now): void
@@ -112,7 +112,7 @@ public function logAccess(int $customerId, string $accessor, string $now): void
 ## Sicherheitseigenschaften
 
 - **Standardmäßig maskiert**: Alle GET-Antworten maskieren PII, es sei denn, `X-Role: admin` ist vorhanden.
-- **Accessor erzwungen**: Admin-Demaskierung erfordert `X-Accessor`; 403 wenn abwesend — kein anonymer Admin-Zugriff.
+- **Accessor erzwungen**: Admin-Demaskierung erfordert `X-Accessor`; 403, wenn der Header fehlt — kein anonymer Admin-Zugriff.
 - **Unveränderliches Audit**: Keine Route löscht oder aktualisiert Audit-Einträge.
 - **Parametrisierte Speicherung**: PII wird via Prepared Statements gespeichert — SQL-Injection-Versuche werden als Literale gespeichert.
 - **Rollengenauigkeit**: Nur der exakte Wert `admin` gewährt Demaskierung; `ADMIN`, `superuser` usw. werden als normale Benutzer behandelt.

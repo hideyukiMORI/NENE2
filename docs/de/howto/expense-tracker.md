@@ -1,14 +1,14 @@
 # How-to: Ausgaben-Tracker-API
 
 Diese Anleitung zeigt, wie ein persönliches Ausgaben-Tracking-System mit kategorienbasierter Filterung,
-Datumsbereichsabfragen, monatlicher Zusammenfassungsaggregation und vollständigem CRUD mit NENE2 aufgebaut wird.
+Datumsbereichsabfragen, monatlicher Zusammenfassung und vollständigem CRUD mit NENE2 aufgebaut wird.
 Das Muster wird im Field Trial **expenselog** (FT223) demonstriert.
 
 ## Funktionen
 
 - Ausgaben erstellen, lesen, aktualisieren, löschen (Datum, Betrag, Kategorie, Notiz)
 - Auflisten mit Datumsbereichsfilter (`?from=` / `?to=`) und Kategoriefilter
-- Monatliche Zusammenfassungsaggregation (Gesamt pro Kategorie pro Monat)
+- Monatliche Zusammenfassung (Gesamtsumme pro Kategorie und Monat)
 - Paginierung mit Gesamtanzahl
 - Kategorie-Allowlist-Validierung
 - Betragsvalidierung: positiver Integer (Cent)
@@ -51,7 +51,7 @@ if (!is_int($amount) || $amount <= 0) {
 }
 ```
 
-Die Verwendung von `is_int()` lehnt Floats aus JSON ab (`1.5` ist in PHPs striktem Modus kein Int).
+`is_int()` lehnt Floats aus JSON ab (`1.5` ist in PHPs striktem Modus kein Int).
 
 ### Datum (ISO 8601-Format)
 
@@ -62,7 +62,7 @@ if (!$date || $date->format('Y-m-d') !== $dateStr) {
 }
 ```
 
-Round-Trip-Validierung: parsen, dann neu formatieren — garantiert, dass der String kanonisch war.
+Die Round-Trip-Validierung (parsen, neu formatieren, vergleichen) garantiert, dass der String in kanonischer Form vorliegt.
 
 ### Kategorie-Allowlist
 
@@ -89,7 +89,7 @@ public function findAll(
 ): array
 ```
 
-Filter sind optional — für Abfragen über alle Zeiten weglassen. Datumswerte werden lexikografisch verglichen (ISO 8601-Strings sind in UTC sortierbar).
+Filter sind optional — für Abfragen über den gesamten Zeitraum weglassen. Datumswerte werden lexikografisch verglichen (ISO-8601-Datumsstrings lassen sich chronologisch sortieren).
 
 ## Monatliche Zusammenfassungsabfrage
 
@@ -103,7 +103,7 @@ GROUP BY month, category
 ORDER BY month DESC, category ASC
 ```
 
-Gibt Pro-Kategorie-Gesamtwerte für jeden Monat zurück:
+Gibt die Gesamtsummen pro Kategorie für jeden Monat zurück:
 
 ```json
 {
@@ -133,7 +133,7 @@ if (isset($body['amount'])) {
 
 | Feld | Prüfung | Grund |
 |-------|-------|--------|
-| `amount` | `is_int() && > 0` | Lehnt Floats, Null, Negative ab |
+| `amount` | `is_int() && > 0` | Lehnt Floats, 0 und negative Werte ab |
 | `date` | Round-Trip `Y-m-d`-Parse | Nur kanonisches ISO 8601 |
 | `category` | `in_array(strict: true)` | Verhindert Tippfehler und Injection |
 | `limit` / `offset` | `max(1, min(100, $limit))` | Verhindert DoS und SQL-Injection |

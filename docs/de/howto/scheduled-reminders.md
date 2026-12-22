@@ -2,8 +2,8 @@
 
 > **FT-Referenz**: FT235 (`NENE2-FT/reminderlog`) — Geplante Erinnerungs-API
 
-Demonstriert eine Erinnerungs-Planungs-API mit zeitzonenbewusster Zukunftsdatum-Validierung,
-leichter Pro-Anfrage-Benutzeridentifikation via Header, IDOR-Prävention durch
+Demonstriert eine API zum Planen von Erinnerungen mit zeitzonenbewusster Validierung zukünftiger Zeitpunkte,
+leichtgewichtiger Benutzeridentifikation pro Anfrage via Header, IDOR-Prävention durch
 auf den Eigentümer beschränkte Abfragen und einer 404/409-Unterscheidung beim Stornieren einer Erinnerung.
 
 ---
@@ -13,7 +13,7 @@ auf den Eigentümer beschränkte Abfragen und einer 404/409-Unterscheidung beim 
 | Methode  | Pfad                        | Beschreibung                                           |
 |---------|-----------------------------|-------------------------------------------------------|
 | `POST`  | `/reminders`                | Erinnerung erstellen (zukünftiges `remind_at` erforderlich) |
-| `GET`   | `/reminders`                | Erinnerungen für Aufrufer auflisten (nach Status filterbar) |
+| `GET`   | `/reminders`                | Erinnerungen des Aufrufers auflisten (nach Status filterbar) |
 | `PATCH` | `/reminders/{id}/cancel`    | Ausstehende Erinnerung stornieren |
 
 Alle Routen erfordern den `X-User-Id`-Header.
@@ -22,7 +22,7 @@ Alle Routen erfordern den `X-User-Id`-Header.
 
 ## Leichte Benutzeridentifikation via Header
 
-Statt Bearer JWT verwendet diese API einen `X-User-Id`-Integer-Header als minimalen
+Statt eines Bearer-JWT verwendet diese API einen `X-User-Id`-Integer-Header als minimalen
 Authentifizierungs-/Identifikationsmechanismus:
 
 ```php
@@ -52,17 +52,17 @@ public static function userId(string $header): ?int
 }
 ```
 
-Schlüsseleigenschaften:
-- `ctype_digit()` — ReDoS-immun, lehnt `0`, `-1`, `1.5`, `abc`, leere Zeichenkette ab.
+Wichtige Eigenschaften:
+- `ctype_digit()` — ReDoS-immun; lehnt `-1`, `1.5`, `abc` und die leere Zeichenkette ab.
 - `strlen > 18` — Überlauf-Guard vor `(int)`-Cast (PHP_INT_MAX hat 19 Stellen).
-- `$id > 0` — lehnt die geparste Integer-Null ab.
+- `$id > 0` — lehnt den geparsten Integer-Wert 0 ab.
 
 ---
 
 ## Zukunftsdatum-Validierung (zeitzonenbewusst)
 
-`remind_at` muss ein gültiger ISO 8601-Datetime mit explizitem Timezone-Offset **und**
-muss vom aktuellen Zeitpunkt aus strikt in der Zukunft liegen:
+`remind_at` muss eine gültige ISO-8601-Zeitangabe mit explizitem Zeitzonen-Offset sein **und**
+muss strikt in der Zukunft liegen:
 
 ```php
 $now      = (new DateTimeImmutable())->format(DATE_ATOM);
@@ -103,7 +103,7 @@ public static function futureDatetime(mixed $raw, string $now): ?string
 
 ## IDOR-Prävention: Eigentümerschafts-begrenzte Suche
 
-Alle Operationen, die eine bestimmte Erinnerung berühren, verwenden `WHERE id = ? AND user_id = ?`:
+Alle Operationen, die auf eine bestimmte Erinnerung zugreifen, verwenden `WHERE id = ? AND user_id = ?`:
 
 ```php
 public function findForUser(int $id, int $userId): ?Reminder
@@ -118,13 +118,13 @@ public function findForUser(int $id, int $userId): ?Reminder
 
 Wenn die Erinnerung einem anderen Benutzer gehört, gibt `findForUser()` `null` zurück — der Aufrufer
 erhält `404 Not Found`, ununterscheidbar von "Erinnerung existiert nicht". `403 Forbidden`
-zurückzugeben würde bestätigen, dass die ID existiert, was Informationen für eine Enumeration preisgibt.
+zurückzugeben würde bestätigen, dass die ID existiert, und damit eine Enumeration von IDs ermöglichen.
 
 ---
 
 ## 404 vs 409: Zuerst-Abrufen-Stornieren
 
-Der Stornieren-Handler ruft die Erinnerung ab, bevor der Status geprüft wird. Dieser Zwei-Schritt-Ansatz
+Der Handler zum Stornieren ruft die Erinnerung ab, bevor er den Status prüft. Dieser zweistufige Ansatz
 ermöglicht den korrekten HTTP-Status für jeden Fehlerfall:
 
 ```php
@@ -177,8 +177,8 @@ enum ReminderStatus: string
 }
 ```
 
-Nur `pending`-Erinnerungen können storniert werden (`409` andernfalls). `triggered` wird durch
-einen Hintergrundjob gesetzt, wenn die Erinnerung fällig wird — diese API enthält nicht den Auslöser-
+Nur `pending`-Erinnerungen können storniert werden (andernfalls `409`). `triggered` wird durch
+einen Hintergrundjob gesetzt, wenn die Erinnerung fällig wird — diese API enthält keinen auslösenden
 Endpunkt, der als geplanter Task außerhalb des HTTP-Servers laufen würde.
 
 ---

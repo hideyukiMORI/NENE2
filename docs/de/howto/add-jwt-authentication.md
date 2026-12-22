@@ -1,6 +1,6 @@
 # JWT-Authentifizierung hinzufügen
 
-Diese Anleitung zeigt, wie Sie JWT Bearer-Authentifizierung zu einer NENE2-Anwendung hinzufügen —
+Diese Anleitung zeigt, wie Sie JWT-Bearer-Authentifizierung zu einer NENE2-Anwendung hinzufügen —
 Benutzerregistrierung, Login (Token-Ausstellung) und geschützte Endpunkte.
 
 **Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung mit mindestens einer Route.
@@ -10,13 +10,13 @@ Falls nicht, beginnen Sie mit [Eine Route hinzufügen](./add-custom-route.md).
 
 ## Übersicht
 
-NENE2 liefert die benötigten Middleware und Interfaces; Ihre Anwendung stellt den konkreten
+NENE2 liefert die benötigte Middleware und die benötigten Interfaces; Ihre Anwendung stellt den konkreten
 JWT-Issuer, die Verifier-Verdrahtung und die Domain-Logik bereit.
 
 | Klasse / Interface | Rolle |
 |---|---|
 | `TokenIssuerInterface` | Vertrag für die Ausstellung eines signierten JWT |
-| `TokenVerifierInterface` | Vertrag für die Verifikation eines JWT und Rückgabe der Claims |
+| `TokenVerifierInterface` | Vertrag für die Verifikation eines JWT und die Rückgabe der Claims |
 | `LocalBearerTokenVerifier` | HS256-Implementierung beider Interfaces, nur für die Entwicklung |
 | `BearerTokenMiddleware` | PSR-15-Middleware, die für Requests ein Bearer-Token verlangt |
 | `RuntimeApplicationFactory` | Akzeptiert jede `MiddlewareInterface`-Implementierung als `$authMiddleware` |
@@ -137,10 +137,10 @@ Pfad-Geltungsbereich. Wählen Sie die, die zu Ihrem Zugriffsmodell passt:
 | Strategie | Parameter | Einsatz, wenn |
 |---|---|---|
 | Blockliste (am häufigsten) | `$excludedPaths` | Alle Routen erfordern Auth **außer** einer kurzen Liste öffentlicher Routen |
-| Erlaubnisliste | `$protectedPaths` | Nur eine feste, bekannte Menge an Routen erfordert Auth |
-| Präfix-Erlaubnisliste | `$protectedPathPrefixes` | Ein ganzer Pfad-Teilbaum erfordert Auth (z. B. `/me/`, `/admin/`) |
+| Allowlist | `$protectedPaths` | Nur eine feste, bekannte Menge an Routen erfordert Auth |
+| Präfix-Allowlist | `$protectedPathPrefixes` | Ein ganzer Pfad-Teilbaum erfordert Auth (z. B. `/me/`, `/admin/`) |
 
-**Beispiel für die Präfix-Erlaubnisliste** — jeden Pfad unter `/me/` schützen, ohne ihn einzeln
+**Beispiel für die Präfix-Allowlist** — jeden Pfad unter `/me/` schützen, ohne ihn einzeln
 aufzuführen:
 
 ```php
@@ -151,8 +151,8 @@ $authMiddleware = new BearerTokenMiddleware(
 );
 ```
 
-Eine Anfrage an `/me/favorites/42` trifft auf das Präfix zu und erfordert ein gültiges Bearer-Token.
-Eine Anfrage an `/products/1` trifft nicht zu und passiert ohne Authentifizierung.
+Eine Anfrage an `/me/favorites/42` entspricht dem Präfix und erfordert ein gültiges Bearer-Token.
+Eine Anfrage an `/products/1` entspricht dem Präfix nicht und wird ohne Authentifizierung durchgelassen.
 
 ---
 
@@ -167,7 +167,7 @@ $userId = (int) ($claims['sub'] ?? 0);
 
 ## Schritt 5 — 403 für fremde Ressourcen zurückgeben
 
-Eigentumsüberprüfungen gehören in den UseCase, nicht in die Middleware:
+Eigentümerprüfungen gehören in den Use Case, nicht in die Middleware:
 
 ```php
 if ($task->userId !== $requestingUserId) {
@@ -175,7 +175,7 @@ if ($task->userId !== $requestingUserId) {
 }
 ```
 
-Bilden Sie `AccessDeniedException` über einen `DomainExceptionHandlerInterface` auf 403 ab.
+Bilden Sie `AccessDeniedException` über einen Handler, der `DomainExceptionHandlerInterface` implementiert, auf 403 ab.
 
 ---
 

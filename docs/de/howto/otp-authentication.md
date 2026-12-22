@@ -1,6 +1,6 @@
 # How-to: OTP-Authentifizierungssystem
 
-> **FT-Referenz**: FT290 (`NENE2-FT/otplog`) — OTP-Authentifizierung: 6-stelliger numerischer Code mit SHA-256-Hash-Speicherung, Brute-Force-Sperrung (3 Versuche → 10 Min), OTP-TTL (5 Min), Replay-Angriffs-Prävention via `used_at`, Session-Token mit SHA-256 + Widerruf, Benutzer-Enumerations-Prävention via Always-202-Anfrage-Endpunkt, ATK-01~12 PASS, 35 Tests / 44 Assertions PASS.
+> **FT-Referenz**: FT290 (`NENE2-FT/otplog`) — OTP-Authentifizierung: 6-stelliger numerischer Code mit SHA-256-Hash-Speicherung, Brute-Force-Sperrung (3 Versuche → 10 Min), OTP-TTL (5 Min), Replay-Angriffs-Prävention via `used_at`, Session-Token mit SHA-256 + Widerruf, Benutzer-Enumerations-Prävention durch einen Anfrage-Endpunkt, der immer 202 zurückgibt, ATK-01 bis ATK-12 PASS, 35 Tests / 44 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein passwortloses OTP-Authentifizierungssystem (Einmalpasswort) erstellt wird, bei dem Benutzer einen 6-stelligen Code erhalten und ihn gegen ein Session-Token eintauschen.
 
@@ -37,10 +37,10 @@ CREATE TABLE otp_sessions (
 ```
 
 Wichtige Designpunkte:
-- `code_hash` speichert SHA-256 des OTP, niemals den Rohcode.
+- `code_hash` speichert den SHA-256-Hash des OTP, niemals den Rohcode.
 - `attempt_count` + `locked_until` implementieren Brute-Force-Sperrung pro OTP-Zeile.
 - `used_at` verhindert Replay-Angriffe (OTP kann nur einmal verwendet werden).
-- `session_token_hash` speichert SHA-256 des Session-Tokens; `UNIQUE` verhindert Kollisionen.
+- `session_token_hash` speichert den SHA-256-Hash des Session-Tokens; `UNIQUE` verhindert Kollisionen.
 - `revoked_at` ermöglicht expliziten Logout ohne Löschen der Zeile.
 
 ## Endpunkte
@@ -65,7 +65,7 @@ $codeHash = hash('sha256', $rawCode);
 $this->repository->createOtp($userId, $codeHash, $now);
 ```
 
-`str_pad` stellt führende Nullen sicher (z.B. gibt `random_int(0, 999999)` `42` zurück → `'000042'`). Der Rohcode wird an die E-Mail des Benutzers gesendet; nur der Hash wird gespeichert. `random_int()` ist kryptografisch sicher.
+`str_pad` füllt kurze Zahlen mit führenden Nullen auf (gibt `random_int(0, 999999)` z.B. den Wert `42` zurück, wird daraus `'000042'`). Der Rohcode wird an die E-Mail des Benutzers gesendet; nur der Hash wird gespeichert. `random_int()` ist kryptografisch sicher.
 
 ## Benutzer-Enumerations-Prävention — Immer 202
 
@@ -78,7 +78,7 @@ return $this->responseFactory->create([
 ], 202);
 ```
 
-Unabhängig davon, ob die E-Mail existiert oder nicht, ist die Antwort immer `202 Accepted`. Ein Angreifer kann „Konto existiert" nicht von „Konto existiert nicht" unterscheiden.
+Unabhängig davon, ob die E-Mail existiert oder nicht, ist die Antwort immer `202 Accepted`. Ein Angreifer kann „Konto existiert“ nicht von „Konto existiert nicht“ unterscheiden.
 
 ## Benutzer bei erster Anfrage automatisch erstellen
 
@@ -161,7 +161,7 @@ public function findLatestOtpForUser(int $userId): ?array
 }
 ```
 
-Mehrere OTP-Anfragen erstellen mehrere Zeilen, aber nur die neueste wird zur Verifizierung verwendet. Alte OTPs sind effektiv ungültig — deren Einreichung gibt 401 zurück.
+Mehrere OTP-Anfragen erstellen mehrere Zeilen, aber nur die neueste wird zur Verifizierung verwendet. Alte OTPs sind damit faktisch ungültig — werden sie eingereicht, wird 401 zurückgegeben.
 
 ## Session-Token — SHA-256 + Widerruf
 
@@ -177,7 +177,7 @@ return $this->responseFactory->create([
 ], 200);
 ```
 
-Nur der SHA-256-Hash wird gespeichert. Selbst wenn die DB kompromittiert wird, werden Rohtoken niemals exponiert.
+Nur der SHA-256-Hash wird gespeichert. Selbst wenn die DB kompromittiert wird, werden die Rohtokens nicht offengelegt.
 
 ## Bearer-Token-Extraktion
 
@@ -192,7 +192,7 @@ private function extractBearerToken(ServerRequestInterface $request): string
 }
 ```
 
-Ein leerer String nach `Bearer ` (z.B. `Authorization: Bearer `) wird als fehlend behandelt — gibt 401 zurück.
+Ein leerer String nach `Bearer ` (z.B. `Authorization: Bearer `) wird als fehlendes Token behandelt und führt zu 401.
 
 ## Logout — Stiller Erfolg
 
@@ -205,7 +205,7 @@ if ($session !== null && $session['revoked_at'] === null) {
 return $this->responseFactory->create(['message' => 'logged out'], 200);
 ```
 
-Logout gibt immer 200 zurück — verrät nicht, ob das Token gültig war. Dies verhindert, dass Angreifer Token-Gültigkeit über den Logout-Endpunkt sondieren.
+Der Logout gibt immer 200 zurück — er verrät nicht, ob das Token gültig war. Dies verhindert, dass Angreifer die Gültigkeit von Tokens über den Logout-Endpunkt ausforschen.
 
 ---
 
@@ -213,14 +213,14 @@ Logout gibt immer 200 zurück — verrät nicht, ob das Token gültig war. Dies 
 
 ### ATK-01 — OTP-Brute-Force 🚫 BLOCKED
 
-**Angriff**: Alle `000000`–`999999` Kombinationen sequentiell ausprobieren.
+**Angriff**: Alle Kombinationen von `000000` bis `999999` nacheinander ausprobieren.
 **Ergebnis**: BLOCKED — nach `MAX_ATTEMPTS` (3) falschen Codes wird `locked_until` 10 Minuten in die Zukunft gesetzt. Nachfolgende Versuche geben 429 zurück, bis die Sperre abläuft.
 
 ---
 
 ### ATK-02 — Replay-Angriff (verwendetes OTP wiederverwenden) 🚫 BLOCKED
 
-**Angriff**: Ein gültiges OTP aufzeichnen und es ein zweites Mal einreichen, nachdem es bereits verwendet wurde.
+**Angriff**: Ein gültiges OTP abfangen und es ein zweites Mal einreichen, nachdem es bereits verwendet wurde.
 **Ergebnis**: BLOCKED — `used_at` wird bei der ersten erfolgreichen Verifizierung gesetzt. Ein zweiter Versuch findet `used_at !== null` → 401.
 
 ---
@@ -228,14 +228,14 @@ Logout gibt immer 200 zurück — verrät nicht, ob das Token gültig war. Dies 
 ### ATK-03 — Benutzer-Enumeration via /otp/request 🚫 BLOCKED
 
 **Angriff**: `/otp/request` mit bekannten und unbekannten E-Mails sondieren, um herauszufinden, welche Konten existieren.
-**Ergebnis**: BLOCKED — Sowohl vorhandene als auch nicht vorhandene E-Mails geben immer `202 Accepted` mit identischen Response-Bodies zurück.
+**Ergebnis**: BLOCKED — Anfragen für registrierte und nicht registrierte E-Mail-Adressen liefern immer `202 Accepted` mit identischen Response-Bodies.
 
 ---
 
 ### ATK-04 — Verifizierung für nicht existierenden Benutzer 🚫 BLOCKED
 
 **Angriff**: `/otp/verify` mit einer E-Mail aufrufen, die kein Konto hat.
-**Ergebnis**: BLOCKED — gibt 401 (`invalid code`) zurück, nicht 404 oder 500. Kein Stack-Trace oder Konto-Existenz-Signal in der Antwort.
+**Ergebnis**: BLOCKED — gibt 401 (`invalid code`) zurück, nicht 404 oder 500. Die Antwort enthält weder einen Stack-Trace noch einen Hinweis darauf, ob das Konto existiert.
 
 ---
 
@@ -248,7 +248,7 @@ Logout gibt immer 200 zurück — verrät nicht, ob das Token gültig war. Dies 
 
 ### ATK-06 — 5-stelliger Code (zu kurz) 🚫 BLOCKED
 
-**Angriff**: Einen 5-Zeichen-Code einreichen, um die OTP-Formatprüfung zu umgehen.
+**Angriff**: Einen 5-stelligen Code einreichen, um die OTP-Formatprüfung zu umgehen.
 **Ergebnis**: BLOCKED — `/^\d{6}$/` erfordert genau 6 Ziffern. Gibt 422 zurück.
 
 ---
@@ -256,7 +256,7 @@ Logout gibt immer 200 zurück — verrät nicht, ob das Token gültig war. Dies 
 ### ATK-07 — 7-stelliger Code (zu lang) 🚫 BLOCKED
 
 **Angriff**: Einen 7-stelligen Code einreichen, um die Formatvalidierung zu umgehen.
-**Ergebnis**: BLOCKED — Dieselbe Regex lehnt Codes ab, die nicht genau 6 Ziffern sind. Gibt 422 zurück.
+**Ergebnis**: BLOCKED — Dieselbe Regex lehnt Codes ab, die nicht aus genau 6 Ziffern bestehen. Gibt 422 zurück.
 
 ---
 
@@ -269,29 +269,29 @@ Logout gibt immer 200 zurück — verrät nicht, ob das Token gültig war. Dies 
 
 ### ATK-09 — Zufälliges Token-Raten 🚫 BLOCKED
 
-**Angriff**: Einen zufälligen 64-Hex-String als Bearer-Token einreichen.
-**Ergebnis**: BLOCKED — SHA-256-Hash des zufälligen Tokens stimmt mit keinem `session_token_hash` überein. Gibt 401 zurück. Token-Raum ist 2^256.
+**Angriff**: Einen zufälligen Hex-String mit 64 Zeichen als Bearer-Token einreichen.
+**Ergebnis**: BLOCKED — SHA-256-Hash des zufälligen Tokens stimmt mit keinem `session_token_hash` überein. Gibt 401 zurück. Der Token-Raum umfasst 2^256 Werte.
 
 ---
 
 ### ATK-10 — Leeres Bearer-Token 🚫 BLOCKED
 
 **Angriff**: `Authorization: Bearer ` senden (leer nach Bearer-Präfix).
-**Ergebnis**: BLOCKED — `trim(substr($header, 7))` gibt leeren String zurück → `if ($token === '') return 401`.
+**Ergebnis**: BLOCKED — `trim(substr($header, 7))` gibt einen leeren String zurück → `if ($token === '') return 401`.
 
 ---
 
 ### ATK-11 — Alphabetischer Code (nicht-numerisch) 🚫 BLOCKED
 
 **Angriff**: `abcdef` als OTP-Code einreichen.
-**Ergebnis**: BLOCKED — `/^\d{6}$/` erfordert nur Dezimalziffern. Gibt 422 zurück, noch vor jeder DB-Interaktion.
+**Ergebnis**: BLOCKED — `/^\d{6}$/` lässt nur Dezimalziffern zu. Gibt 422 zurück, noch vor jeder DB-Interaktion.
 
 ---
 
 ### ATK-12 — Neue OTP-Anfrage macht alten Code ungültig 🚫 BLOCKED (by design)
 
 **Angriff**: Ein gültiges OTP erlangen, das Opfer ein neues anfordern lassen, dann den ursprünglichen Code einreichen.
-**Ergebnis**: BLOCKED — `findLatestOtpForUser()` ruft nur `ORDER BY id DESC LIMIT 1` ab. Das alte OTP ist überholt; seine Einreichung gibt 401 zurück (falscher Code-Hash für das neueste OTP).
+**Ergebnis**: BLOCKED — `findLatestOtpForUser()` ruft nur die neueste Zeile ab (`ORDER BY id DESC LIMIT 1`). Das alte OTP ist überholt; wird es eingereicht, wird 401 zurückgegeben (falscher Code-Hash für das neueste OTP).
 
 ---
 
@@ -313,7 +313,7 @@ Logout gibt immer 200 zurück — verrät nicht, ob das Token gültig war. Dies 
 | ATK-12 | Altes OTP durch neue Anfrage ungültig | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Hash-basierte Speicherung, Brute-Force-Sperrung, `used_at`-Replay-Schutz, Formatvalidierung und Always-202-Enumerationsprävention decken alle kritischen OTP-Angriffsvektoren ab.
+Hash-basierte Speicherung, Brute-Force-Sperrung, `used_at`-Replay-Schutz, Formatvalidierung und Enumerationsprävention durch immer gleiche 202-Antworten decken alle kritischen OTP-Angriffsvektoren ab.
 
 ---
 
@@ -321,14 +321,14 @@ Hash-basierte Speicherung, Brute-Force-Sperrung, `used_at`-Replay-Schutz, Format
 
 | Anti-Muster | Risiko |
 |---|---|
-| Rohcode des OTP in DB speichern | Eine kompromittierte DB exponiert alle aktiven OTPs; immer SHA-256 hashen |
+| Rohcode des OTP in DB speichern | Eine kompromittierte DB legt alle aktiven OTPs offen; immer nur den SHA-256-Hash speichern |
 | Keine Brute-Force-Sperrung | 6-stelliges OTP hat 10^6 Kombinationen — ohne Sperrung in Sekunden knackbar |
 | 404 für unbekannte E-Mail bei Verifizierung zurückgeben | Verrät, welche E-Mails Konten haben (Benutzer-Enumeration) |
 | Unterschiedlichen Status für bekannte vs. unbekannte E-Mail bei /request zurückgeben | Gleiches Enumerationsrisiko; immer 202 zurückgeben |
 | Kein `used_at`-Flag | OTP kann bis zum Ablauf beliebig oft erneut eingereicht werden |
 | Alphabetische oder nicht-6-stellige Codes akzeptieren | Umgeht Formatvertrag; `/^\d{6}$/`-Prüfung hinzufügen |
-| Rohes Session-Token in DB speichern | DB-Verletzung exponiert alle Sessions; nur SHA-256-Hash speichern |
+| Rohes Session-Token in DB speichern | Eine kompromittierte DB legt alle Sessions offen; nur SHA-256-Hash speichern |
 | Session-Zeile beim Logout löschen | Widerrufene Tokens können nicht erkannt werden; `revoked_at` für Soft-Widerruf verwenden |
-| Logout-Erfolg/Fehler basierend auf Token-Gültigkeit verraten | Angreifer sondieren Token-Gültigkeit via Logout; immer 200 zurückgeben |
-| `findAllOtpsForUser()` verwenden und gültiges auswählen | Mehrere aktive OTPs verwirren den Zustand; `ORDER BY id DESC LIMIT 1` verwenden |
-| Keine E-Mail-Längenbegrenzung | RFC 5321 Maximum ist 254 Zeichen; überdimensionierter Input verursacht DB/E-Mail-Probleme |
+| Beim Logout je nach Token-Gültigkeit Erfolg oder Fehler melden | Angreifer sondieren Token-Gültigkeit via Logout; immer 200 zurückgeben |
+| `findAllOtpsForUser()` verwenden und gültiges auswählen | Mehrere aktive OTPs machen den Zustand mehrdeutig; `ORDER BY id DESC LIMIT 1` verwenden |
+| Keine E-Mail-Längenbegrenzung | Das Maximum laut RFC 5321 beträgt 254 Zeichen; überlange Eingaben verursachen DB- und E-Mail-Probleme |

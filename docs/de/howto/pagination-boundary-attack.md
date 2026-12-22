@@ -2,7 +2,7 @@
 
 **FT177 — limitlog**
 
-Kugelsichere Integer-Parametervalidierung für Offset- und Cursor-basierte Paginierung —
+Robuste Validierung von Integer-Parametern für Offset- und Cursor-basierte Paginierung —
 verhindert DB-Dumps, Überläufe, Typverwechslung und ReDoS.
 
 ---
@@ -17,11 +17,11 @@ Angreifer sondieren diese routinemäßig mit:
 | Überdimensioniertes Limit | `limit=999999` | Vollständiger Tabellen-Dump |
 | Null/Negativ | `limit=0`, `limit=-1` | Negativer OFFSET → DB-Fehler oder Überlauf |
 | Float-Injection | `limit=10.5`, `limit=1e2` | Stiller Cast: `(int)"10.5" === 10` |
-| Gepolstert / vorzeichenbehaftet | `limit=+10`, `limit= 10` | Stilles Trimmen: `(int)" 10" === 10` |
+| Mit Leerzeichen aufgefüllt / vorzeichenbehaftet | `limit=+10`, `limit= 10` | Stilles Trimmen: `(int)" 10" === 10` |
 | Integer-Überlauf | `limit=99999999999999999999` | 64-Bit-Überlauf zu negativem Wert |
 | Nicht-numerisch | `limit=abc`, `limit=1;DROP TABLE` | Typfehler oder Injection |
-| Hex / Oktal | `limit=0x10`, `limit=010` | `0x` → schlägt ctype fehl; `010` besteht! |
-| Doppelter Parameter | `?limit=5&limit=1000` | Letzter Wert überschattet validierten |
+| Hex / Oktal | `limit=0x10`, `limit=010` | `0x` → scheitert an ctype; `010` kommt durch! |
+| Doppelter Parameter | `?limit=5&limit=1000` | Der letzte Wert verdeckt den validierten |
 | ReDoS-Payload | `limit=111...1x` | Exponentielles Regex-Backtracking |
 
 ---
@@ -66,16 +66,16 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 | Validator | ReDoS-sicher? | Lehnt `010` ab? | Lehnt `+10` ab? |
 |-----------|------------|----------------|----------------|
 | `/^\d+$/` | ❌ exponentiell bei `111...1x` | ✅ | ❌ |
-| `ctype_digit()` | ✅ O(n) | ✅ (`0`-Präfix: besteht — aber durch Bereich begrenzt) | ✅ |
+| `ctype_digit()` | ✅ O(n) | ❌ (`0`-Präfix kommt durch, der Wert wird aber weiterhin auf den Bereich geprüft) | ✅ |
 | `is_numeric()` | ✅ | ❌ | ❌ |
 | `filter_var(FILTER_VALIDATE_INT)` | ✅ | ✅ | ❌ (`+10` besteht!) |
 
-**`ctype_digit()` verwenden** — es ist das strengste und schnellste.
+**`ctype_digit()` verwenden** — es ist die strengste und schnellste Variante.
 
 ### Die `010`-Tücke
 
 `ctype_digit('010')` → `true` (besteht Ziffernprüfung), `(int)'010'` → `10` (dezimal, nicht oktal).
-Das ist sicher, weil PHP bei String-gecasteten Integern keine Oktal-Interpretation durchführt
+Das ist sicher, weil PHP eine führende Null beim Cast von String zu Integer nicht als Oktalzahl interpretiert
 (anders als `010` als PHP-Literal). In Tests bestätigen, wenn das Team unsicher ist.
 
 ---
@@ -110,8 +110,8 @@ private const int NO_CURSOR = PHP_INT_MAX;
 
 ## Offset-Paginierung — Seite-Null-Schutz
 
-`page=0` erzeugt `OFFSET = (0-1) * limit = -limit` — negativer OFFSET ist ein SQL-Fehler
-in einigen Datenbanken (MySQL lehnt ihn ab) oder läuft in anderen still über.
+`page=0` erzeugt `OFFSET = (0-1) * limit = -limit` — ein negativer OFFSET führt zu einem SQL-Fehler
+in einigen Datenbanken (MySQL lehnt ihn ab) oder läuft in anderen stillschweigend über.
 
 ```php
 $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
@@ -122,7 +122,7 @@ $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
 
 ## Integer-Überlauf-Schutz
 
-PHPs `(int)`-Cast auf einem 20-stelligen String läuft still über:
+PHPs `(int)`-Cast eines 20-stelligen Strings läuft stillschweigend über:
 
 ```php
 (int)'99999999999999999999'  // === -1 auf 64-Bit-PHP
@@ -137,14 +137,14 @@ Der `strlen($raw) > 18`-Schutz verhindert dies vor dem Cast. Jeder Wert mit bis 
 
 | # | Test | Erwartung |
 |---|------|-------------|
-| VULN-A | `limit` über MAX (100) | 422 — explizite Ablehnung, keine stille Abschneidung |
-| VULN-B | `limit=0`, `limit=-1` | 422 — `0` schlägt min=1 fehl; `-` schlägt ctype_digit fehl |
-| VULN-C | Float-String `10.5`, `1e2`, `1.0` | 422 — `.` und `e` schlagen ctype_digit fehl |
-| VULN-D | Gepolstert `%2010`, `10%20`, `%2B10` | 422 — Leerzeichen/`+` schlagen ctype_digit fehl |
-| VULN-E | Überlauf `9999...` (20 Stellen) | 422 — strlen > 18 Schutz |
+| VULN-A | `limit` über MAX (100) | 422 — explizite Ablehnung, kein stillschweigendes Kürzen |
+| VULN-B | `limit=0`, `limit=-1` | 422 — `0` scheitert an min=1; `-` scheitert an ctype_digit |
+| VULN-C | Float-String `10.5`, `1e2`, `1.0` | 422 — `.` und `e` scheitern an ctype_digit |
+| VULN-D | Mit Leerzeichen aufgefüllt `%2010`, `10%20`, `%2B10` | 422 — Leerzeichen/`+` scheitern an ctype_digit |
+| VULN-E | Überlauf `9999...` (20 Stellen) | 422 — Schutz durch strlen > 18 |
 | VULN-F | Nicht-numerisch, hex `0x10`, SQL-Injection | 422 — ctype_digit lehnt alle ab |
-| VULN-G | `page=0` (Offset-Paginierung) | 422 — min=1 Schutz |
-| VULN-H | Cursor-Grenze: `after=0` gültig, Überlauf-Cursor 422 | Gemischt |
+| VULN-G | `page=0` (Offset-Paginierung) | 422 — Schutz durch min=1 |
+| VULN-H | Cursor-Grenze: `after=0` ist gültig, ein Cursor mit Überlauf gibt 422 zurück | Gemischt |
 | VULN-I | `author_id=0`, `-1`, `abc`, `1.5` | 422 |
 | VULN-J | Sehr große Seitennummer (page=999999) | 200 leer — darf nicht abstürzen |
 | VULN-K | Doppelter Parameter `?limit=5&limit=1000` | 200 (sicher) oder 422 — niemals > MAX |
@@ -160,4 +160,4 @@ Diese sehen widersprüchlich aus, dienen aber unterschiedlichen Zielen:
 - **VULN-J**: `page=999999&limit=10` → **200 leer** — eine gültige Seite, die zufällig keine Daten hat
 
 Der Server darf bei einer semantisch gültigen, aber praktisch leeren Seite nicht abstürzen oder Fehler zurückgeben.
-`OFFSET = (999999-1) * 10 = 9999980` ist ein legaler SQL-OFFSET; das Ergebnis ist einfach leer.
+`OFFSET = (999999-1) * 10 = 9999980` ist ein gültiger SQL-OFFSET; das Ergebnis ist einfach leer.

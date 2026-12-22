@@ -14,7 +14,7 @@ NENE2 liefert eine minimale, abhängigkeitsfreie HTML-Rendering-Schicht:
 |---|---|
 | `NativePhpViewRenderer` | Rendert `.php`-Templates in einem isolierten Scope |
 | `HtmlEscaper` | Maskiert Werte für sichere HTML-Ausgabe (`htmlspecialchars` / UTF-8 / beide Arten von Anführungszeichen) |
-| `HtmlResponseFactory` | Verpackt gerendertes HTML in eine `text/html; charset=utf-8` PSR-7-Antwort |
+| `HtmlResponseFactory` | Verpackt gerendertes HTML in eine PSR-7-Antwort mit `text/html; charset=utf-8` |
 | `TemplateNotFoundException` | Wird geworfen, wenn eine Template-Datei fehlt oder der Pfad ungültig ist |
 
 HTML-Antworten koexistieren mit JSON-Endpunkten — fügen Sie sie zur gleichen Anwendung hinzu, ohne bestehende Routen zu entfernen.
@@ -31,7 +31,7 @@ Legen Sie native PHP-Template-Dateien in einem einzigen Stammverzeichnis ab. Der
 
 ## 2. Renderer im ServiceProvider verdrahten
 
-Registrieren Sie `NativePhpViewRenderer` und `HtmlResponseFactory` in Ihrem `ServiceProviderInterface`:
+Registrieren Sie `NativePhpViewRenderer` und `HtmlResponseFactory` in Ihrer `ServiceProviderInterface`-Implementierung:
 
 ```php
 $builder->set(NativePhpViewRenderer::class, static fn () =>
@@ -84,7 +84,7 @@ JSON- und HTML-Endpunkte koexistieren im gleichen `Router` ohne spezielle Konfig
 
 - Templates laufen in einem Closure-Scope — kein Zugriff auf `$this`.
 - `HtmlEscaper` verwendet `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5`.
-- Verzeichnis-Traversal (`../`) wird im Pfadauflösungsschritt blockiert.
+- Verzeichnis-Traversal (`../`) wird bereits bei der Pfadauflösung blockiert.
 
 ---
 

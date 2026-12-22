@@ -1,12 +1,12 @@
 # How-to: Einladungssystem
 
-> **FT-Referenz**: FT283 (`NENE2-FT/invitelog`) — Einladungscode-System: 32-Zeichen-Hex-Token (128-Bit-Entropie), ISO 8601-Datums-/Zeit-Validierung, pending→used-Status-Lebenszyklus, match-Expression-Statuszuordnung, IDOR-geschützte Einladungsliste, 23 Tests / 47 Assertions PASS.
+> **FT-Referenz**: FT283 (`NENE2-FT/invitelog`) — Einladungscode-System: 32-Zeichen-Hex-Token (128-Bit-Entropie), ISO 8601-Datums-/Zeit-Validierung, pending→used-Status-Lebenszyklus, Statuszuordnung per match-Expression, IDOR-geschützte Einladungsliste, 23 Tests / 47 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein sicheres Einladungssystem aufgebaut wird — Einmaltokens generieren, die bei Einlösung Zugriff gewähren.
+Diese Anleitung zeigt, wie ein sicheres Einladungssystem aufgebaut wird, das Einmaltokens generiert, die bei der Einlösung Zugriff gewähren.
 
 ## Anwendungsfall
 
-Ein Benutzer erstellt einen Einladungslink (Token) und teilt ihn. Der Empfänger löst das Token ein, um beizutreten. Jedes Token ist für die einmalige Nutzung gedacht und zeitlich begrenzt.
+Ein Benutzer erstellt einen Einladungslink (Token) und teilt ihn. Der Empfänger löst das Token ein, um beizutreten. Jedes Token kann nur einmal verwendet werden und ist zeitlich begrenzt.
 
 ## Schema
 
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_invitations_inviter ON invitations (inviter_id, i
 ```
 
 Wichtige Punkte:
-- `token TEXT UNIQUE` — erzwingt ein Token pro Zeile auf DB-Ebene
+- `token TEXT UNIQUE` — garantiert auf DB-Ebene, dass keine zwei Zeilen dasselbe Token haben
 - `invitee_id` ist `NULL` bis zur Einlösung
 - `status` — `'pending'` | `'used'`
 - `used_at` — wird bei Einlösung gesetzt, liefert Audit-Zeitstempel
@@ -39,7 +39,7 @@ Wichtige Punkte:
 | `POST` | `/invitations` | `X-User-Id` | Einladung erstellen |
 | `GET` | `/invitations/{token}` | Keine | Einladung nach Token nachschlagen |
 | `POST` | `/invitations/{token}/use` | `X-User-Id` | Einladung einlösen |
-| `GET` | `/users/{userId}/invitations` | `X-User-Id` (nur Selbst) | Eigene Einladungen auflisten |
+| `GET` | `/users/{userId}/invitations` | `X-User-Id` (nur für sich selbst) | Eigene Einladungen auflisten |
 
 ## Token-Generierung
 
@@ -86,7 +86,7 @@ return match ($result) {
 };
 ```
 
-`match` ist erschöpfend (im Gegensatz zu `switch`): kein Fall-through, alle Fälle müssen behandelt werden. Das Repository gibt einen String-Ergebnistyp zurück; der Handler ordnet ihn sauber HTTP-Antworten zu.
+`match` ist erschöpfend (im Gegensatz zu `switch`): kein Fall-through, alle Fälle müssen behandelt werden. Das Repository gibt einen Ergebniscode als String zurück; der Handler ordnet ihn sauber einer HTTP-Antwort zu.
 
 ## Repository — Atomare Einlösung
 
@@ -115,11 +115,11 @@ public function use(string $token, int $inviteeId): string
 }
 ```
 
-Die Prüf-dann-Aktualisieren-Sequenz ist eine potenzielle TOCTOU-Race-Condition bei gleichzeitigen Einlösungen desselben Tokens. Für die Produktion eine DB-Level-Transaktion oder `UPDATE WHERE status = 'pending'` verwenden und betroffene Zeilen prüfen.
+Wird erst geprüft und dann aktualisiert, kann es bei gleichzeitigen Einlösungen desselben Tokens zu einer TOCTOU-Race-Condition kommen. Für die Produktion eine Transaktion auf DB-Ebene verwenden oder `UPDATE WHERE status = 'pending'` ausführen und die Anzahl der betroffenen Zeilen prüfen.
 
 ## IDOR — Einladungsliste
 
-Nur der Einladende kann seine eigenen Einladungen einsehen:
+Benutzer können nur die von ihnen selbst erstellten Einladungen einsehen:
 
 ```php
 $callerUid = $this->uid($req);
@@ -144,7 +144,7 @@ private function uid(ServerRequestInterface $req): ?int
 }
 ```
 
-`ctype_digit()` ist ReDoS-sicher; `strlen > 18` verhindert PHP-Int-Überlauf auf 64-Bit; `> 0` lehnt Benutzer-ID 0 ab.
+`ctype_digit()` ist ReDoS-sicher; `strlen > 18` verhindert einen PHP-Int-Überlauf auf 64-Bit-Systemen; `> 0` lehnt Benutzer-ID 0 ab.
 
 ---
 
@@ -152,12 +152,12 @@ private function uid(ServerRequestInterface $req): ?int
 
 | Anti-Muster | Risiko |
 |---|---|
-| Kurze/sequenzielle Token verwenden (4-stelliger PIN) | In Millisekunden per Brute-Force knackbar; mindestens 128-Bit-Zufall verwenden |
-| Token ohne `UNIQUE`-Constraint speichern | Eine Kollision doppelter Token verursacht Verwirrung bei der Einlösung |
-| `status === 'pending'` mit losem Vergleich prüfen | PHP `'0' == false`; immer striktes `===` verwenden |
+| Kurze/sequenzielle Token verwenden (4-stellige PIN) | In Millisekunden per Brute-Force knackbar; mindestens 128 Bit Zufall verwenden |
+| Token ohne `UNIQUE`-Constraint speichern | Bei doppelten Token ist nicht eindeutig, welche Einladung eingelöst wird |
+| Losen Vergleich statt `status === 'pending'` verwenden | PHP `'0' == false`; immer striktes `===` verwenden |
 | Keine Ablaufvalidierung bei Einlösung | Abgelaufene Einladungen bleiben dauerhaft einlösbar |
-| 403 bei Einladungslisten-IDOR-Prüfung zurückgeben | Enthüllt, dass Zielbenutzer existiert; 404 verwenden, um Enumeration zu verbergen |
+| 403 bei der IDOR-Prüfung der Einladungsliste zurückgeben | Enthüllt, dass der Zielbenutzer existiert; 404 verwenden, um Enumeration zu verhindern |
 | Einlösung ohne Transaktion | Gleichzeitige Anfragen können beide `pending` sehen und beide erfolgreich sein — Doppeleinlösung |
 | Soft Delete (`deleted_at`) statt Status-Spalte | Status-Spalte ist selbstdokumentierend; `pending`/`used` ist klarer als null/nicht-null |
 | Beliebige Strings als `expires_at` akzeptieren | Anfällig für SQL-Injection, wenn nicht parametrisiert; parametrisierte Abfrage + Formatvalidierung verwenden |
-| Status bei abgelaufenem Token auf `pending` zurücksetzen | Ermöglicht die Wiederverwendung von legitim abgelaufenen Tokens |
+| Status bei abgelaufenem Token auf `pending` zurücksetzen | Ermöglicht die Wiederverwendung bereits abgelaufener Token |

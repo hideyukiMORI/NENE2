@@ -107,7 +107,7 @@ Zum Nachschlagen: "Was war nochmal FT268?"
 
 ## Pflege
 
-Bei neuen FTs folgende Zeile eintragen (FT-Nummer-Reihenfolge beibehalten):
+Bei neuen FTs folgende Zeile eintragen (Sortierung nach FT-Nummer beibehalten):
 
 ```
 | FTxxx | <name>log | [<topic>.md](<topic>.md) | normal/ATK/VULN |

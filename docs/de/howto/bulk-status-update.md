@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT85 (`NENE2-FT/bulkupdatelog`) — Bulk-Status-Update-API
 > **VULN**: FT231 — Sicherheits-/Schwachstellenbewertung (V-01 bis V-10)
 
-Demonstriert zwei Muster für Bulk-Statusänderungen: Pro-Element-Updates (jedes Element erhält seinen eigenen Zielstatus) und homogene Bulk-Updates (alle Elemente erhalten denselben Status). Beide unterstützen Teilerfolg — die Antwort meldet, welche IDs erfolgreich waren und welche fehlgeschlagen sind.
+Diese Anleitung zeigt zwei Muster für Bulk-Statusänderungen: Pro-Element-Updates (jedes Element erhält seinen eigenen Zielstatus) und homogene Bulk-Updates (alle Elemente erhalten denselben Status). Beide unterstützen Teilerfolg — die Antwort meldet, welche IDs erfolgreich waren; der Pro-Element-Endpunkt meldet zusätzlich, welche fehlgeschlagen sind.
 
 ---
 
@@ -14,7 +14,7 @@ Demonstriert zwei Muster für Bulk-Statusänderungen: Pro-Element-Updates (jedes
 | `POST`  | `/tasks` | Eine Aufgabe erstellen |
 | `GET`   | `/tasks` | Alle Aufgaben auflisten |
 | `PATCH` | `/tasks/status` | Pro-Element-Bulk-Status-Update (gemischte Zielstatus) |
-| `PATCH` | `/tasks/done` | Eine Reihe von IDs als erledigt markieren (einzelner Zielstatus) |
+| `PATCH` | `/tasks/done` | Eine Reihe von IDs als erledigt markieren (ein gemeinsamer Zielstatus) |
 
 ---
 
@@ -32,7 +32,7 @@ Jedes Update-Element gibt seinen eigenen Zielstatus an:
 }
 ```
 
-Das Repository verarbeitet jedes Element einzeln und akkumuliert Erfolge und Fehler:
+Das Repository verarbeitet jedes Element einzeln und sammelt dabei Erfolge und Fehler:
 
 ```php
 public function bulkUpdateStatus(array $items, string $now): BulkUpdateResult
@@ -84,13 +84,13 @@ public function bulkUpdateStatus(array $items, string $now): BulkUpdateResult
 }
 ```
 
-HTTP-Status ist immer `200 OK` — auch wenn alle Elemente fehlschlagen. Der Aufrufer muss `failed` prüfen, um Pro-Element-Fehler zu erkennen.
+Sobald die Anfrage die Validierung bestanden hat, ist der HTTP-Status immer `200 OK` — auch wenn alle Elemente fehlschlagen. Der Aufrufer muss `failed` prüfen, um Pro-Element-Fehler zu erkennen.
 
 ---
 
 ## Homogenes Bulk-Update (`PATCH /tasks/done`)
 
-Alle IDs wechseln zum gleichen Zielstatus in einem einzigen `UPDATE ... WHERE id IN (?)`:
+Alle IDs werden mit einem einzigen `UPDATE ... WHERE id IN (?)` auf denselben Zielstatus gesetzt:
 
 ```php
 // Body: {"ids": [1, 2, 3]}
@@ -103,7 +103,7 @@ if ($ids === []) {
 }
 ```
 
-Nicht-Integer-Werte werden stillschweigend per `array_filter(..., is_int(...))` gefiltert. Wenn das Ergebnis nach der Filterung leer ist, wird 422 zurückgegeben.
+Nicht-Integer-Werte werden stillschweigend per `array_filter(..., is_int(...))` herausgefiltert. Wenn das Ergebnis nach der Filterung leer ist, wird 422 zurückgegeben.
 
 ```php
 public function bulkSetStatus(array $ids, TaskStatus $status, string $now): array
@@ -125,13 +125,13 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 }
 ```
 
-`implode(',', array_fill(0, count($ids), '?'))` generiert die korrekte Anzahl von `?`-Platzhaltern — sicher, parametrisiert.
+`implode(',', array_fill(0, count($ids), '?'))` generiert die korrekte Anzahl von `?`-Platzhaltern, sodass die Abfrage sicher parametrisiert bleibt.
 
 ---
 
 ## Status-Allowlist (backed enum)
 
-`TaskStatus` ist ein backed-String-Enum mit vier Fällen:
+`TaskStatus` ist ein Backed Enum auf String-Basis mit vier Fällen:
 
 ```php
 enum TaskStatus: string
@@ -166,7 +166,7 @@ CREATE TABLE tasks (
 
 ### V-01 — Keine Authentifizierung auf einem Endpunkt
 
-**Angriff**: Alle Aufgaben ohne Anmeldedaten abbrechen.
+**Angriff**: Ohne Anmeldedaten alle Aufgaben per Bulk-Update abbrechen.
 
 ```json
 {"updates": [{"id": 1, "status": "cancelled"}, {"id": 2, "status": "cancelled"}]}
@@ -174,7 +174,7 @@ CREATE TABLE tasks (
 
 **Beobachtet**: `200 OK` — kein Token erforderlich.
 
-**Urteil**: **EXPOSED** (by design für FT85-Demo). In der Produktion Authentifizierung und Autorisierung hinzufügen. Bulk-Mutationen auf den Aufgabeneigentümer oder eine Admin-Rolle beschränken.
+**Urteil**: **EXPOSED** (für die FT85-Demo so beabsichtigt). Für den Produktivbetrieb Authentifizierung und Autorisierung hinzufügen. Bulk-Mutationen auf den Aufgabeneigentümer oder eine Admin-Rolle beschränken.
 
 ---
 
@@ -186,7 +186,7 @@ CREATE TABLE tasks (
 {"updates": [{"id": i, "status": "done"} for i in range(100_000)]}
 ```
 
-**Beobachtet**: In einer Schleife verarbeitet — jedes Element führt eine `UPDATE`-Abfrage aus. Bei 100.000 Elementen werden 100.000 einzelne SQL-Anweisungen in einer engen Schleife ohne Batch-Größen-Limit ausgeführt.
+**Beobachtet**: Verarbeitung in einer Schleife — für jedes Element wird eine `UPDATE`-Anweisung ausgeführt. Bei 100.000 Elementen werden 100.000 einzelne SQL-Anweisungen unmittelbar nacheinander ausgeführt, ohne dass die Batch-Größe begrenzt ist.
 
 **Urteil**: **EXPOSED** — maximale Batch-Größe hinzufügen:
 ```php
@@ -200,13 +200,13 @@ if (count($updates) > $maxBatchSize) {
 
 ### V-03 — SQL-Injection via `IN`-Klausel
 
-**Angriff**: SQL durch das `ids`-Array einschleusen, das in `IN (?)` verwendet wird.
+**Angriff**: SQL über das `ids`-Array einschleusen, das in `IN (?)` verwendet wird.
 
 ```json
 {"ids": ["1; DROP TABLE tasks; --", 1, 2]}
 ```
 
-**Beobachtet**: Der String `"1; DROP TABLE tasks; --"` wird vom `is_int()`-Filter in `array_filter()` abgelehnt. Nur Integer erreichen die `IN`-Klausel. Das `implode` + `array_fill`-Muster generiert die korrekte Anzahl von `?`-Platzhaltern — keine String-Verkettung von Benutzerdaten.
+**Beobachtet**: Der String `"1; DROP TABLE tasks; --"` wird vom `is_int()`-Filter in `array_filter()` verworfen. Nur Integer erreichen die `IN`-Klausel. Das `implode` + `array_fill`-Muster generiert die korrekte Anzahl von `?`-Platzhaltern — keine String-Verkettung von Benutzerdaten.
 
 **Urteil**: **BLOCKED** — `is_int()`-Filter + parametrisierte `IN`-Klausel verhindern Injection.
 
@@ -234,9 +234,9 @@ if (count($updates) > $maxBatchSize) {
 {"updates": [{"id": 1, "status": "hacked"}]}
 ```
 
-**Beobachtet**: Element wird mit `'error' => 'invalid status value'` zu `$failed` hinzugefügt. `TaskStatus::tryFrom("hacked")` gibt `null` zurück.
+**Beobachtet**: Das Element wird mit `'error' => 'invalid status value'` zu `$failed` hinzugefügt. `TaskStatus::tryFrom("hacked")` gibt `null` zurück.
 
-**Urteil**: **BLOCKED** — backed enum `tryFrom()` lehnt unbekannte Werte ab.
+**Urteil**: **BLOCKED** — `tryFrom()` des Backed Enums lehnt unbekannte Werte ab.
 
 ---
 
@@ -251,21 +251,21 @@ if (count($updates) > $maxBatchSize) {
 
 **Beobachtet**: Beide geben `422 Unprocessable Entity` mit einer Fehlermeldung zurück.
 
-**Urteil**: **BLOCKED** — Leer-Array-Prüfung vor der Verarbeitung.
+**Urteil**: **BLOCKED** — Prüfung auf ein leeres Array vor der Verarbeitung.
 
 ---
 
 ### V-07 — Doppelte IDs im gleichen Batch
 
-**Angriff**: Dieselbe `id` mehrfach in einer Anfrage aufnehmen.
+**Angriff**: Dieselbe `id` mehrfach in eine Anfrage aufnehmen.
 
 ```json
 {"updates": [{"id": 1, "status": "done"}, {"id": 1, "status": "cancelled"}]}
 ```
 
-**Beobachtet**: Beide Updates gelingen. Das zweite UPDATE überschreibt das erste — die Aufgabe endet als `cancelled`. Keine Deduplizierung findet statt.
+**Beobachtet**: Beide Updates gelingen. Das zweite UPDATE überschreibt das erste — die Aufgabe hat am Ende den Status `cancelled`. Eine Deduplizierung findet nicht statt.
 
-**Urteil**: **ACCEPTED BY DESIGN** — Last-Write-Wins-Semantik ist konsistent für einfache Aufgabenverwaltung. Wenn Konflikte abgelehnt werden sollen, `ids` vor der Verarbeitung deduplizieren und einen Fehler bei Duplikaten zurückgeben.
+**Urteil**: **ACCEPTED BY DESIGN** — Last-Write-Wins-Semantik ist für eine einfache Aufgabenverwaltung akzeptabel. Wenn Konflikte abgelehnt werden sollen, `ids` vor der Verarbeitung auf Duplikate prüfen und gegebenenfalls einen Fehler zurückgeben.
 
 ---
 
@@ -277,9 +277,9 @@ if (count($updates) > $maxBatchSize) {
 {"ids": [0, -1]}
 ```
 
-**Beobachtet**: `is_int(0)` = true, `is_int(-1)` = true — beide bestehen den Filter. Das UPDATE läuft mit `WHERE id IN (0, -1)`, was keine Zeilen trifft. Antwort: `{"requested": 2, "updated": 0, "ids": []}`.
+**Beobachtet**: `is_int(0)` = true, `is_int(-1)` = true — beide bestehen den Filter. Das UPDATE läuft mit `WHERE id IN (0, -1)`, was auf keine Zeile zutrifft. Antwort: `{"requested": 2, "updated": 0, "ids": []}`.
 
-**Urteil**: **BLOCKED** in der Praxis (keine betroffenen Zeilen). Für nicht existierende IDs wird kein Fehler zurückgegeben — dies ist konsistent mit dem Teilerfolg-Muster. Einen Positiv-Integer-Guard hinzufügen, wenn negative IDs mit 422 abgelehnt werden sollen.
+**Urteil**: **BLOCKED** im Ergebnis (keine Zeilen betroffen). Für nicht existierende IDs wird kein Fehler zurückgegeben — dies ist konsistent mit dem Teilerfolg-Muster. Eine Prüfung auf positive Ganzzahlen hinzufügen, wenn negative IDs mit 422 abgelehnt werden sollen.
 
 ---
 
@@ -293,15 +293,15 @@ if (count($updates) > $maxBatchSize) {
 
 **Beobachtet**: `{"requested": 2, "updated": 0, "ids": []}` — kein Fehler, kein Hinweis darauf, dass die Aufgaben nicht existieren.
 
-**Urteil**: **ACCEPTED BY DESIGN** — Teilerfolg-Modell. Dieses Verhalten in der API-Spezifikation dokumentieren. Wenn Aufrufer "keine solche Aufgabe" von "Aufgabe bereits im Zielstatus" unterscheiden müssen, kann die Antwort eine `not_found`-Liste enthalten.
+**Urteil**: **ACCEPTED BY DESIGN** — Teilerfolg-Modell. Dieses Verhalten in der API-Spezifikation dokumentieren. Wenn Aufrufer zwischen "Aufgabe existiert nicht" und "Aufgabe bereits im Zielstatus" unterscheiden müssen, kann die Antwort eine `not_found`-Liste enthalten.
 
 ---
 
 ### V-10 — Gleichzeitige Bulk-Updates auf denselben IDs
 
-**Angriff**: Zwei gleichzeitige `PATCH /tasks/done`-Anfragen für dieselbe Reihe von IDs senden.
+**Angriff**: Zwei gleichzeitige `PATCH /tasks/done`-Anfragen für dieselben IDs senden.
 
-**Beobachtet**: Beide UPDATE-Anweisungen laufen auf der DB. SQLites Zeilen-Level-Locking bedeutet, dass ein UPDATE zuerst abgeschlossen wird, dann läuft das zweite UPDATE auf Zeilen, die bereits `done` sind. Beide Antworten geben `updated`-IDs zurück (da die Zeilen noch mit `status = done` existieren).
+**Beobachtet**: Beide UPDATE-Anweisungen laufen auf der DB. SQLites Zeilen-Level-Locking sorgt dafür, dass ein UPDATE zuerst abgeschlossen wird und das zweite erst danach auf Zeilen angewendet wird, die bereits `done` sind. Beide Antworten geben `updated`-IDs zurück (da die Zeilen noch mit `status = done` existieren).
 
 **Urteil**: **BLOCKED** — idempotente Schreibvorgänge. Beide Anfragen liefern dasselbe Ergebnis (alle IDs auf `done` gesetzt). Bei `status`-Updates, bei denen der Zielstatus pro Aufrufer unterschiedlich ist, gilt für gleichzeitige Schreibvorgänge Last-Write-Wins.
 
@@ -311,18 +311,18 @@ if (count($updates) > $maxBatchSize) {
 
 | # | Angriffsvektor | Urteil |
 |---|----------------|--------|
-| V-01 | Keine Authentifizierung | EXPOSED (by design) |
+| V-01 | Keine Authentifizierung | EXPOSED (beabsichtigt) |
 | V-02 | Mass-Update-DoS (riesiges Array) | EXPOSED |
 | V-03 | SQL-Injection via `IN`-Klausel | BLOCKED |
 | V-04 | Nicht-Integer-IDs | BLOCKED |
 | V-05 | Ungültiger Statuswert | BLOCKED |
 | V-06 | Leeres Array | BLOCKED |
 | V-07 | Doppelte IDs im Batch | ACCEPTED BY DESIGN |
-| V-08 | Negative/Null-IDs | BLOCKED |
+| V-08 | Negative IDs / ID 0 | BLOCKED |
 | V-09 | Nicht existierende Aufgaben stillschweigend übersprungen | ACCEPTED BY DESIGN |
 | V-10 | Gleichzeitige Bulk-Updates | BLOCKED |
 
-**Echte Schwachstellen, die vor der Produktion behoben werden müssen**:
+**Echte Schwachstellen, die vor dem Produktiveinsatz behoben werden müssen**:
 1. **V-01** — Authentifizierung und Autorisierung hinzufügen
 2. **V-02** — Maximale Batch-Größe hinzufügen (z. B. 500 Elemente)
 

@@ -1,10 +1,10 @@
 # How-to: Aggregierte Berichts-API
 
-> **FT-Referenz**: FT245 (`NENE2-FT/agglog`) — Aggregierte Berichts-API
+> **FT-Referenz**: FT245 (`NENE2-FT/agglog`) — API für aggregierte Berichte
 
-Demonstriert eine mehrdimensionale aggregierte Berichts-API, bei der eine einzelne Bestelltabelle
-in Zusammenfassungssummen, tägliche Aufschlüsselung, Statusverteilung und Top-Artikel unterteilt wird —
-alles mit optionaler Datumsbereichsfilterung, `COALESCE` für nullsichere Aggregationen und
+Demonstriert eine API für mehrdimensionale aggregierte Berichte, bei der eine einzelne Bestelltabelle
+nach Gesamtsummen, täglicher Aufschlüsselung, Statusverteilung und Top-Artikeln ausgewertet wird —
+alles mit optionaler Datumsbereichsfilterung, `COALESCE` für `NULL`-sichere Aggregationen und
 `COUNT(CASE WHEN...)` für bedingte Zählungen ohne Unterabfragen.
 
 ---
@@ -57,12 +57,12 @@ $row = $this->db->fetchOne(
 );
 ```
 
-`COALESCE(SUM(amount), 0)` — gibt `0` statt `NULL` zurück, wenn die Tabelle keine passenden
+`COALESCE(SUM(amount), 0)` gibt `0` statt `NULL` zurück, wenn die Tabelle keine passenden
 Zeilen hat. `SUM()` und `AVG()` geben bei leeren Mengen `NULL` zurück; `COALESCE` wandelt dies
-in eine sichere Null um.
+in eine sichere `0` um.
 
-`COUNT(CASE WHEN status = 'completed' THEN 1 END)` — zählt nur Zeilen, bei denen `status =
-'completed'`, ohne Unterabfrage oder zweiten Durchlauf. `CASE WHEN` gibt für nicht passende Zeilen
+`COUNT(CASE WHEN status = 'completed' THEN 1 END)` zählt nur Zeilen, bei denen `status =
+'completed'` gilt, ohne Unterabfrage oder zweiten Durchlauf. `CASE WHEN` gibt für nicht passende Zeilen
 `NULL` zurück; `COUNT` ignoriert `NULL`, sodass nur abgeschlossene Bestellungen gezählt werden.
 
 Dies entspricht einem gefilterten `COUNT`, läuft aber in einem einzigen Scan, was es effizienter
@@ -85,12 +85,12 @@ $rows = $this->db->fetchAll(
 ```
 
 `substr(created_at, 1, 10)` extrahiert die ersten 10 Zeichen (`YYYY-MM-DD`) aus dem
-ISO-Datetime-String und gruppiert alle Bestellungen desselben Kalendertags. Dies ist eine
+ISO-Datetime-String, sodass `GROUP BY` alle Bestellungen desselben Kalendertags zusammenfasst. Dies ist eine
 Alternative zu SQLites `strftime('%Y-%m-%d', created_at)` für Timestamp-Strings im ISO-8601-Format
 mit festem Präfix.
 
-`GROUP BY date` verwendet den Alias — SQLite unterstützt Aliasing in `GROUP BY` (im Gegensatz zu
-einigen anderen Datenbanken, die den Ausdruck wiederholen müssen).
+`GROUP BY date` verwendet den Alias — SQLite unterstützt Spaltenaliase in `GROUP BY` (im Gegensatz zu
+einigen anderen Datenbanken, bei denen der Ausdruck wiederholt werden muss).
 
 ---
 
@@ -106,7 +106,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`ORDER BY order_count DESC` platziert den häufigsten Status zuerst. Das Ergebnis hat maximal
+`ORDER BY order_count DESC` stellt den häufigsten Status an den Anfang. Das Ergebnis hat maximal
 so viele Zeilen, wie es unterschiedliche Statuswerte gibt (vier in diesem Schema).
 
 ---
@@ -124,7 +124,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`ORDER BY revenue DESC LIMIT ?` — parametrisiertes `LIMIT` wählt die Top-N-Artikel nach
+In `ORDER BY revenue DESC LIMIT ?` wählt das parametrisierte `LIMIT` die Top-N-Artikel nach
 Gesamtumsatz aus. Der `limit`-Query-Parameter wird serverseitig begrenzt:
 
 ```php
@@ -141,7 +141,7 @@ Strings sind — `is_int` würde bei Query-String-Eingaben immer fehlschlagen.
 
 ## Dynamische `WHERE`-Klausel mit `dateFilter()`
 
-Alle Aggregationsabfragen teilen einen `dateFilter()`-Helfer, der Bedingungen nur dann anfügt,
+Alle Aggregationsabfragen teilen sich einen `dateFilter()`-Helfer, der Bedingungen nur dann anfügt,
 wenn eine Datumsgrenze angegeben ist:
 
 ```php
@@ -164,13 +164,13 @@ private function dateFilter(?string $from, ?string $to): array
 
 Wenn sowohl `from` als auch `to` `null` sind, ist `$where` `''` — die gesamte Tabelle wird gescannt.
 Der Aufrufer bettet `{$where}` in den SQL-String ein, bevor die Abfrage ausgeführt wird. Die
-tatsächlichen Werte sind trotzdem parametrisiert (`?`) — nur das `WHERE`-Schlüsselwort wird interpoliert.
+tatsächlichen Werte sind trotzdem parametrisiert (`?`) — nur der Text der `WHERE`-Klausel einschließlich der Platzhalter wird interpoliert.
 
 ---
 
 ## Datumsvalidierung: `createFromFormat()`-Hin-und-Rückweg
 
-Das Akzeptieren von `from` und `to` als YYYY-MM-DD-Strings erfordert die Validierung, dass das Datum
+Werden `from` und `to` als YYYY-MM-DD-Strings akzeptiert, muss geprüft werden, ob das Datum
 sowohl wohlgeformt als auch semantisch gültig ist (z.B. wird `2026-02-30` abgelehnt):
 
 ```php
@@ -185,18 +185,18 @@ private function isValidDate(string $date): bool
 ```
 
 Zweistufige Validierung:
-1. `preg_match` — lehnt nicht passendes Format schnell ohne Datumsobjekt-Overhead ab.
-2. `createFromFormat` + Hin-und-Rückweg `format()` — erkennt semantisch ungültige Daten wie
-   `2026-02-30` (das die Regex besteht und das PHP stillschweigend auf `2026-03-02` überlaufen ließe).
+1. `preg_match` — weist Strings, die nicht dem Format entsprechen, schnell und ohne den Overhead eines Datumsobjekts ab.
+2. `createFromFormat` + Round-Trip über `format()` — erkennt semantisch ungültige Datumswerte wie
+   `2026-02-30` (das die Regex besteht und das PHP stillschweigend in `2026-03-02` umwandeln würde).
 
-Die Bereichsrichtung wird ebenfalls validiert:
+Auch die Reihenfolge der Bereichsgrenzen wird validiert:
 ```php
 if ($from !== null && $to !== null && $from > $to) {
     $errors[] = new ValidationError('from', 'from must be before or equal to to', 'invalid');
 }
 ```
 
-Der String-Vergleich funktioniert hier korrekt, weil beide Daten `YYYY-MM-DD` sind — ein Format,
+Der String-Vergleich funktioniert hier korrekt, weil beide Datumswerte im Format `YYYY-MM-DD` vorliegen — einem Format,
 bei dem die lexikografische Reihenfolge der chronologischen entspricht.
 
 ---

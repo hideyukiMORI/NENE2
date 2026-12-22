@@ -2,7 +2,7 @@
 
 ## Übersicht
 
-Diese Anleitung behandelt den Aufbau einer Live-Umfragesystem-API mit NENE2, einschließlich admin-gesteuerter Umfrageerstellung, Abstimmungs-Deduplizierung pro Benutzer, Umfrage-Lifecycle-Verwaltung und Ergebnis-Aggregation.
+Diese Anleitung behandelt den Aufbau einer Live-Umfrage-API mit NENE2, einschließlich auf Admins beschränkter Umfrageerstellung, Abstimmungs-Deduplizierung pro Benutzer, Umfrage-Lifecycle-Verwaltung und Ergebnis-Aggregation.
 
 **Referenzimplementierung**: `../NENE2-FT/polllog/`
 
@@ -80,7 +80,7 @@ if (!$this->isAdmin($req)) {
 
 ## Umfragen mit Optionen erstellen
 
-Mindestens 2 Optionen validieren; in einer Transaktion einfügen:
+Prüfen, dass mindestens 2 Optionen vorhanden sind; dann die Umfrage und ihre Optionen in einer Transaktion einfügen:
 
 ```php
 public function create(string $question, array $options): array
@@ -103,7 +103,7 @@ public function create(string $question, array $options): array
 
 ## Abstimmung mit Deduplizierung
 
-Den UNIQUE-Constraint-Verstoß abfangen, um Doppelabstimmungen zu erkennen:
+Die Verletzung des UNIQUE-Constraints abfangen, um Doppelabstimmungen zu erkennen:
 
 ```php
 public function vote(int $pollId, int $optionId, int $userId): string
@@ -134,7 +134,7 @@ public function vote(int $pollId, int $optionId, int $userId): string
 
 ## Stimmzahlen aggregieren
 
-`LEFT JOIN` verwenden, um Optionen mit null Stimmen einzuschließen:
+`LEFT JOIN` verwenden, um Optionen ohne Stimmen einzuschließen:
 
 ```sql
 SELECT po.id, po.label, COUNT(pv.id) AS votes
@@ -169,16 +169,16 @@ ORDER BY po.id ASC
 
 - `question`: nicht-leerer String
 - `options`: Array mit ≥ 2 nicht-leeren Strings
-- `option_id`: muss `is_int()` sein (String wie `'1'` ablehnen)
+- `option_id`: muss `is_int()` erfüllen (Strings wie `'1'` ablehnen)
 - `X-User-Id`: `ctype_digit()` + positive Ganzzahl
 - Umfrage muss vor dem Abstimmen oder Schließen existieren
-- Option muss zur Zielumfrage gehören (Cross-Umfrage-Injection)
+- Option muss zur Zielumfrage gehören (verhindert umfrageübergreifende Injection)
 
 ---
 
 ## Sicherheitshinweise
 
-- **Admin-Key fail-closed**: leerer Key bedeutet, niemand ist Admin.
+- **Admin-Key fail-closed**: ein leerer Key bedeutet, dass niemand Admin ist.
 - **`hash_equals()` verwenden**, um Timing-Angriffe auf den Admin-Key-Vergleich zu verhindern.
-- **UNIQUE-Constraint** ist der maßgebliche Doppelabstimmungs-Schutz — alleinige Anwendungsebenenprüfung ist unter gleichzeitiger Last nicht ausreichend.
-- **Options-Eigentumscheck** verhindert das Abstimmen mit einer Option aus einer anderen Umfrage.
+- **UNIQUE-Constraint** ist der maßgebliche Schutz vor Doppelabstimmungen — eine Prüfung auf Anwendungsebene allein reicht unter gleichzeitiger Last nicht aus.
+- **Prüfung der Optionszugehörigkeit** verhindert, dass für eine Option aus einer anderen Umfrage abgestimmt wird.

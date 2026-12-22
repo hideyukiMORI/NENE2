@@ -1,6 +1,6 @@
 # Webhook-Signaturverifikation
 
-Beim Empfangen von Webhooks von externen Diensten (Stripe, GitHub etc.) immer die Signatur verifizieren, bevor das Payload verarbeitet wird. Das beweist, dass der Webhook vom erwarteten Sender kam und der Body nicht manipuliert wurde.
+Beim Empfangen von Webhooks von externen Diensten (Stripe, GitHub etc.) immer die Signatur verifizieren, bevor das Payload verarbeitet wird. Das beweist, dass der Webhook vom erwarteten Sender stammt und der Body nicht manipuliert wurde.
 
 ## Signatur-Header-Format
 
@@ -24,11 +24,11 @@ if (!hash_equals($expectedSig, $receivedSig)) {
 }
 ```
 
-**Warum `===` gefährlich ist:** PHPs `===` führt einen Short-Circuit beim ersten nicht übereinstimmenden Zeichen durch. Ein Angreifer, der Tausende von Anfragen stellen und Antwortzeiten messen kann, kann herausfinden, wie viele Zeichen seiner Schätzung mit der erwarteten Signatur übereinstimmen — ein Byte nach dem anderen — und das Secret brute-forcen. Das ist ein Timing-Angriff.
+**Warum `===` gefährlich ist:** PHPs `===` bricht beim ersten nicht übereinstimmenden Zeichen ab. Ein Angreifer, der Tausende von Anfragen stellen und Antwortzeiten messen kann, kann herausfinden, wie viele führende Zeichen seiner Schätzung mit der erwarteten Signatur übereinstimmen, und diese Signatur so Byte für Byte ermitteln. Das ist ein Timing-Angriff.
 
-`hash_equals()` vergleicht immer alle Zeichen unabhängig davon, wo Strings divergieren, sodass die Antwortzeit nichts über das Secret verrät. Es ist seit PHP 5.6 verfügbar.
+`hash_equals()` vergleicht immer alle Zeichen unabhängig davon, wo sich die Strings unterscheiden, sodass die Antwortzeit nichts über die erwartete Signatur verrät. Es ist seit PHP 5.6 verfügbar.
 
-Dieser Bug ist von PHPStan, statischen Analysetools oder Standard-Tests nicht erkennbar. Code-Review ist das einzige Gate.
+Dieser Bug wird weder von PHPStan noch von anderen statischen Analysetools oder Standardtests erkannt. Nur ein Code-Review kann ihn aufdecken.
 
 ## Implementierung
 
@@ -144,12 +144,12 @@ $verifier = new WebhookVerifier($secret);
 Das 5-Minuten-Timestamp-Fenster (`TOLERANCE_SECONDS = 300`) bedeutet:
 
 - Ein Angreifer, der einen gültigen Webhook abfängt, kann ihn nicht mehr als 5 Minuten später wiederholen.
-- Reale Taktverschiebung zwischen Sender und Empfänger (normalerweise < 30 Sekunden) wird toleriert.
-- `abs(time() - $timestamp)` behandelt sowohl vergangene als auch zukünftige Timestamps, sodass geringfügige Taktdrift in beide Richtungen akzeptiert wird.
+- Reale Uhrenabweichungen zwischen Sender und Empfänger (normalerweise < 30 Sekunden) werden toleriert.
+- `abs(time() - $timestamp)` behandelt sowohl vergangene als auch zukünftige Timestamps, sodass geringfügige Uhrenabweichungen in beide Richtungen akzeptiert werden.
 
 ## Secret-Rotation
 
-Während einer Secret-Rotation Signaturen sowohl vom alten als auch vom neuen Secret für einen Übergangszeitraum akzeptieren:
+Während einer Secret-Rotation für einen Übergangszeitraum Signaturen akzeptieren, die mit dem alten oder dem neuen Secret erstellt wurden:
 
 ```php
 final class RotatingWebhookVerifier
@@ -176,7 +176,7 @@ final class RotatingWebhookVerifier
 
 ## Tests
 
-Die `sign()`-Methode auf `WebhookVerifier` macht es einfach, signierte Testanfragen zu erstellen:
+Mit der `sign()`-Methode von `WebhookVerifier` lassen sich signierte Testanfragen leicht erstellen:
 
 ```php
 private function signedPost(array $payload, int $timestamp): ResponseInterface
@@ -217,7 +217,7 @@ public function testTamperedPayloadReturns401(): void
 - [ ] Timestamp ist im signierten Payload enthalten (`"<t>.<body>"`), nicht nur im Header
 - [ ] Timestamp-Fenster wird durchgesetzt (`abs(time() - $timestamp) > TOLERANCE`)
 - [ ] Raw-Body wird vor dem Parsing gelesen; Signatur wird gegen die rohen Bytes verifiziert
-- [ ] Webhook-Secret kommt aus Umgebungsvariablen, nicht hardcodiert
+- [ ] Webhook-Secret kommt aus einer Umgebungsvariable und ist nicht hartcodiert
 - [ ] 401 wird bei Signaturfehlern zurückgegeben (nicht 403 oder 400)
 - [ ] Fehlermeldungen geben das Secret oder den erwarteten Signaturwert nicht preis
 - [ ] Tests decken ab: gültige Signatur, falsches Secret, manipulierter Body, abgelaufener Timestamp, fehlender Header

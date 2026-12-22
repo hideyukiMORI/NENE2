@@ -23,7 +23,7 @@ CREATE TABLE comments (
 );
 ```
 
-`depth` ist in der Zeile denormalisiert, um rekursive Vorfahren-Abfragen bei jedem Insert zu vermeiden.
+`depth` wird denormalisiert in der Zeile gespeichert, um rekursive Vorfahren-Abfragen bei jedem Insert zu vermeiden.
 
 ## Maximale Tiefe
 
@@ -64,7 +64,7 @@ public function softDelete(int $id): void
 }
 ```
 
-Der Baumlade-Vorgang gibt gelöschte Kommentare mit `[deleted]`-Bodies zurück, damit die Thread-Struktur kohärent bleibt — Leser sehen einen Platzhalter, wo der gelöschte Kommentar war, und seine Kindkommentare sind noch sichtbar.
+Beim Laden des Baums werden gelöschte Kommentare mit `[deleted]`-Bodies zurückgegeben, damit die Thread-Struktur kohärent bleibt — Leser sehen einen Platzhalter, wo der gelöschte Kommentar war, und seine Kindkommentare sind noch sichtbar.
 
 Ein Versuch, auf einen gelöschten Kommentar zu antworten, gibt 409 zurück:
 
@@ -98,14 +98,14 @@ foreach ($rowMap as $id => $row) {
 return $this->buildTree($roots, $rowMap, $childIds);
 ```
 
-Werden Rohzeilen und `int[]`-Kinder-ID-Listen von `Comment`-Value-Objekten getrennt gehalten, vermeidet das PHPStan-Typverwirrung beim Arbeiten mit `readonly`-Klassen.
+Werden Rohzeilen und `int[]`-Kinder-ID-Listen von den `Comment`-Value-Objekten getrennt gehalten, vermeidet dies Typprobleme in PHPStan beim Arbeiten mit `readonly`-Klassen.
 
 ## Zeilendaten von Value-Objekten trennen
 
 Wenn man einen Baum von readonly Value-Objekten rekursiv zusammenbaut, braucht PHPStan klare Typgrenzen. Das funktionierende Muster:
 
 1. **Durchlauf 1** — `array<int, array<string, mixed>> $rowMap` und `array<int, int[]> $childIds` aus Rohzeilen aufbauen. Noch keine Value-Objekte.
-2. **Durchlauf 2** — `buildTree()` nimmt nur `int[]`-IDs und die zwei Maps, rekursiert und hydratisiert `Comment`-Objekte mit vollständig zusammengebauten Kinder-Arrays.
+2. **Durchlauf 2** — `buildTree()` nimmt nur `int[]`-IDs und die zwei Maps entgegen, ruft sich rekursiv auf und hydratisiert `Comment`-Objekte mit vollständig zusammengebauten Kinder-Arrays.
 
 Dies vermeidet das Mischen von `Comment`-Objekten und `int`-IDs im selben Array, was einen Union-Typ erzeugen würde, den PHPStan nicht einengen kann.
 
@@ -125,4 +125,4 @@ Dies vermeidet das Mischen von `Comment`-Objekten und `int`-IDs im selben Array,
 - `depth` ist in der Zeile gespeichert (denormalisiert), um rekursive Vorfahren-Abfragen bei jedem Insert zu vermeiden.
 - `ORDER BY id ASC` garantiert, dass beim Laden der flachen Liste Eltern vor ihren Kindern erscheinen.
 - Soft Delete bewahrt die Thread-Struktur — Hard Delete würde Kindkommentare zu Waisen machen.
-- Auf einen gelöschten Kommentar zu antworten ist gesperrt (409), um Ghost-Threads zu verhindern.
+- Das Antworten auf einen gelöschten Kommentar ist gesperrt (409), damit darunter keine neuen Antworten hinzukommen.

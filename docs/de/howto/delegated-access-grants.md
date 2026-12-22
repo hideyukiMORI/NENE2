@@ -10,15 +10,15 @@ Benutzerindividuelle, zeitlich begrenzte, widerrufbare Zugriffsdelegation — ei
 
 ## Überblick
 
-Delegierte Zugriffserteilungen ermöglichen es einem Benutzer (`grantor`), einem anderen Benutzer (`grantee`) zeitlich begrenzten, bereichsbegrenzten Zugriff auf einen Ressourcenbezeichner zu gewähren. Beispiel: "Dokument:42 als Nur-Lese-Zugriff mit Benutzer 7 teilen, läuft in 24 Stunden ab, jederzeit widerrufbar."
+Delegierte Zugriffserteilungen ermöglichen es einem Benutzer (`grantor`), einem anderen Benutzer (`grantee`) zeitlich begrenzten, bereichsbegrenzten Zugriff auf einen Ressourcenbezeichner zu gewähren. Beispiel: "document:42 nur lesend mit Benutzer 7 teilen, läuft in 24 Stunden ab, jederzeit widerrufbar."
 
 Wesentliche Eigenschaften:
 
 - **Mehrere Parteien** — Erteiler und Empfänger sind immer verschiedene Benutzer; Selbstgewährungen werden abgelehnt.
-- **Zustandsmaschine** — aktiv → widerrufen (einseitig); der abgelaufene Zustand wird aus `expires_at` berechnet.
+- **Zustandsmaschine** — aktiv → widerrufen (nur in diese Richtung); der abgelaufene Zustand wird aus `expires_at` berechnet.
 - **Opake Ressource** — `resource` ist ein Freiformat-String; der Server speichert ihn unverändert.
-- **Idempotente Eindeutigkeit** — eine eindeutige Erteilung pro `(grantor_id, grantee_id, resource)`.
-- **IDOR-sicher** — alle Eigentumsüberprüfungen geben 404 zurück, nicht 403, um Existenz-Enumeration zu verhindern.
+- **Eindeutigkeit** — höchstens eine Erteilung pro `(grantor_id, grantee_id, resource)`.
+- **IDOR-sicher** — alle fehlgeschlagenen Eigentumsüberprüfungen geben 404 zurück, nicht 403, um Existenz-Enumeration zu verhindern.
 
 ---
 
@@ -41,7 +41,7 @@ CREATE TABLE grants (
 );
 ```
 
-`CHECK (grantor_id != grantee_id)` ist eine Tiefenschutzmaßnahme — Selbstgewährung muss auch auf Anwendungsebene abgelehnt werden, um eine klare Fehlermeldung zu liefern.
+`CHECK (grantor_id != grantee_id)` ist eine Defense-in-Depth-Maßnahme — Selbstgewährung muss auch auf Anwendungsebene abgelehnt werden, um eine klare Fehlermeldung zu liefern.
 
 ---
 
@@ -75,7 +75,7 @@ final readonly class Grant
 }
 ```
 
-**Zuerst auf Widerruf prüfen**, dann auf Ablauf — beide Pfade geben 403 zurück, aber mit unterschiedlichen Fehlerkörpern, sodass Empfänger verstehen, warum der Zugriff verweigert wurde, ohne Systeminterna preiszugeben.
+**Zuerst auf Widerruf prüfen**, dann auf Ablauf — beide Pfade geben 403 zurück, aber mit unterschiedlichen Fehlerantworten, sodass Empfänger verstehen, warum der Zugriff verweigert wurde, ohne Systeminterna preiszugeben.
 
 ---
 
@@ -161,7 +161,7 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 |----------|---------------------|
 | Erteiler ruft `POST /grants/{id}/use` (eigene Erteilung) auf | 404 — Erteiler ist nicht der Empfänger |
 | Empfänger ruft `DELETE /grants/{id}` auf | 404 — Empfänger ist nicht der Erteiler |
-| Benutzer 3 ruft eines der oben genannten für eine Erteilung zwischen Benutzer 1 und 2 auf | 404 — IDOR |
+| Benutzer 3 ruft einen der beiden Endpunkte für eine Erteilung zwischen Benutzer 1 und 2 auf | 404 — IDOR |
 | `X-User-Id: 0` oder `X-User-Id: -1` | 401 — Nicht-positive IDs werden abgelehnt |
 | Fehlende `X-User-Id` | 401 |
 
@@ -171,41 +171,41 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 
 | # | Angriffsvektor | Gegenmaßnahme |
 |---|---|---|
-| ATK-01 | Abgelaufene Erteilung (Uhrzeitgrenze) | `isExpired()`-Vergleich; DB `expires_at` rückdatiert im Test |
-| ATK-02 | Widerruf-Zustand-Umgehung | `isRevoked()`-Prüfung vor der Verwendung |
+| ATK-01 | Abgelaufene Erteilung (Grenzfall beim Ablaufzeitpunkt) | `isExpired()`-Vergleich; im Test wird `expires_at` in der DB zurückdatiert |
+| ATK-02 | Umgehung des Widerrufsstatus | `isRevoked()`-Prüfung vor der Verwendung |
 | ATK-03 | Selbstgewährung (grantor == grantee) | App-Layer 422 + DB `CHECK` |
 | ATK-04 | Falscher Empfänger verwendet Erteilung (IDOR) | 404, nicht 403 |
 | ATK-05 | Nicht-Erteiler widerruft Erteilung (IDOR) | 404, nicht 403; ursprüngliche Erteilung bleibt aktiv |
-| ATK-06 | Vergangenes `expires_at` bei Erstellung | `strtotime($expiresAt) <= strtotime($now)` → 422 |
-| ATK-07 | Typverwirrung bei `grantee_id` | `is_int()`-Strict-Check; lehnt `"2"`, `null`, `true`, `2.5` ab |
+| ATK-06 | `expires_at` liegt bei der Erstellung in der Vergangenheit | `strtotime($expiresAt) <= strtotime($now)` → 422 |
+| ATK-07 | Typverwirrung bei `grantee_id` | Strikte `is_int()`-Prüfung; lehnt `"2"`, `null`, `true`, `2.5` ab |
 | ATK-08 | Path Traversal in `resource` | Opake Speicherung; kein Dateisystemzugriff |
 | ATK-09 | SQL-Injection in `resource`/`scope` | Parametrisierte Abfragen; Scope-Enum lehnt injizierte Werte ab |
-| ATK-10 | Unicode/BIDI in `resource` | Wird unverändert gespeichert; Homoglyphen und BIDI sind unterschiedliche Ressourcen |
-| ATK-11 | Doppelter Widerruf (Zustandsmaschine) | 409 beim zweiten Widerruf; `revoked_at` unveränderlich nach erstem |
+| ATK-10 | Unicode/BIDI in `resource` | Wird unverändert gespeichert; Varianten mit Homoglyphen oder BIDI-Zeichen gelten als unterschiedliche Ressourcen |
+| ATK-11 | Doppelter Widerruf (Zustandsmaschine) | 409 beim zweiten Widerruf; `revoked_at` nach dem ersten unveränderlich |
 | ATK-12 | Erteiler verwendet eigene Erteilung als Empfänger | 404 — Parteienrollen strikt durchgesetzt |
 
 ---
 
 ## Testansatz
 
-- **ATK-01, ATK-02**: DB-Zustand direkt erzwingen (`UPDATE grants SET expires_at/revoked_at`), um Zeitreisen ohne Schlaf zu simulieren.
+- **ATK-01, ATK-02**: DB-Zustand direkt erzwingen (`UPDATE grants SET expires_at/revoked_at`), um das Verstreichen der Zeit ohne Wartezeit zu simulieren.
 - **ATK-07**: `"2"` (String), `null`, `true`, `2.5` (Float) testen — nicht `2.0` (nach PHP json_encode nicht von int zu unterscheiden).
 - **ATK-10**: `"\u{202E}"` (BIDI-Override) und kyrillische Homoglyphen verwenden, um unveränderte Speicherung zu bestätigen.
-- **ATK-11**: Sicherstellen, dass `revoked_at`-Wert in der DB nach zweitem Widerrufsversuch unverändert ist.
+- **ATK-11**: Sicherstellen, dass der `revoked_at`-Wert in der DB nach dem zweiten Widerrufsversuch unverändert ist.
 
 ---
 
 ## Was Sie NICHT tun sollten
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Kein `UNIQUE (grantor_id, grantee_id, resource)` | Dasselbe Paar kann doppelte Erteilungen erstellen; Empfänger hat veraltete und aktive Erteilungen für dieselbe Ressource |
-| Hard-Delete bei Widerruf | Verliert Audit-Historie; kann nicht sagen, wann Zugriff entfernt wurde oder wie oft er genutzt wurde |
-| 403 statt 404 für Eigentumsüberprüfung zurückgeben | Gibt nicht-autorisierten Aufrufern Existenz der Erteilung preis; IDOR-Enumerationsfläche |
-| Kein `CHECK (grantor_id != grantee_id)` | Tiefenschutz fehlt; Selbstgewährungen könnten durchschlüpfen, wenn App-Layer-Prüfung umgangen wird |
+| Hard-Delete bei Widerruf | Audit-Historie geht verloren; es lässt sich nicht mehr feststellen, wann der Zugriff entzogen oder wie oft er genutzt wurde |
+| 403 statt 404 für Eigentumsüberprüfung zurückgeben | Gibt nicht autorisierten Aufrufern die Existenz der Erteilung preis; IDOR-Enumerationsfläche |
+| Kein `CHECK (grantor_id != grantee_id)` | Defense-in-Depth fehlt; Selbstgewährungen könnten durchschlüpfen, wenn App-Layer-Prüfung umgangen wird |
 | Freiformat-Scope-String akzeptieren | Tippfehler fallen stillschweigend auf `read` zurück; `GrantScope::tryFrom()` verwenden, um unbekannte Werte abzulehnen |
 | Scope-Prüfung ohne `satisfies()`-Hierarchie | `write`-Benutzer muss `read`-Prüfungen separat bestehen; die Hierarchie verwenden, damit ein Scope alle niedrigeren Ebenen abdeckt |
 | Kein maximales TTL für `expires_at` | Erteiler erstellt 100-Jahres-Erteilungen; effektiv dauerhafter Zugriff ohne Überprüfung |
-| Kein Ressourcenlängenlimit | 10-MB-Ressource-String verursacht langsame Index-Lookups und Speicherzuteilung |
+| Kein Ressourcenlängenlimit | 10-MB-Ressource-String verursacht langsame Index-Lookups und hohen Speicherverbrauch |
 | Ablauf vor Widerruf prüfen | Widerrufene + abgelaufene Erteilung sollte "widerrufen" anzeigen — Widerruf gewinnt in der Zustandsmaschine |
-| `used_count` clientseitig verfolgen | Client meldet Nutzungszähler; Server muss den Zähler besitzen |
+| `used_count` clientseitig verfolgen | Der Client meldet den Nutzungszähler; der Zähler muss aber vom Server geführt werden |

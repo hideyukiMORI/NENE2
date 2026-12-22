@@ -1,6 +1,6 @@
 # Health Check hinzufügen
 
-Diese Anleitung zeigt, wie Sie den `GET /health`-Endpunkt mit Abhängigkeits-Health-Checks erweitern,
+Diese Anleitung zeigt, wie Sie den `GET /health`-Endpunkt um Health Checks für Abhängigkeiten erweitern,
 indem Sie `HealthCheckInterface` verwenden.
 
 **Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung. Falls nicht, beginnen Sie mit dem [Tutorial](../tutorial/first-api.md).
@@ -18,7 +18,7 @@ indem Sie `HealthCheckInterface` verwenden.
 Wenn Sie `HealthCheckInterface`-Implementierungen registrieren, fügt der Endpunkt eine `checks`-Map hinzu:
 
 - Alle Checks bestehen → `200 OK`, `"status": "ok"`, jeder Check zeigt `"ok"`
-- Ein Check schlägt fehl → `503 Service Unavailable`, `"status": "degraded"`, fehlgeschlagener Check zeigt `"error"`
+- Mindestens ein Check schlägt fehl → `503 Service Unavailable`, `"status": "degraded"`, fehlgeschlagener Check zeigt `"error"`
 
 ---
 
@@ -51,12 +51,12 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Gesunde Antwort (200 OK):
+Antwort bei fehlerfreiem Zustand (200 OK):
 ```json
 { "service": "NENE2", "status": "ok", "timestamp": "...", "checks": { "cache": "ok" } }
 ```
 
-Degradierte Antwort (503 Service Unavailable):
+Antwort bei eingeschränktem Zustand (503 Service Unavailable):
 ```json
 { "service": "NENE2", "status": "degraded", "timestamp": "...", "checks": { "cache": "error" } }
 ```
@@ -66,7 +66,7 @@ Degradierte Antwort (503 Service Unavailable):
 ## Die DatabaseHealthCheck-Referenzimplementierung verwenden
 
 `src/Example/Health/DatabaseHealthCheck` ist ein sofort einsatzbereiter Check für PDO-Datenbankverbindungen.
-Er ist Teil von `src/Example/` — kopieren und passen Sie ihn für Ihr eigenes Projekt an.
+Er ist Teil von `src/Example/` — kopieren Sie ihn und passen Sie ihn für Ihr eigenes Projekt an.
 
 ```php
 use Nene2\Example\Health\DatabaseHealthCheck;
@@ -79,13 +79,13 @@ $app = (new RuntimeApplicationFactory(
 ```
 
 > **Hinweis**: `DatabaseHealthCheck` befindet sich in `src/Example/` — es handelt sich um eine Referenzimplementierung,
-> keine stabile API-Oberfläche. Kopieren Sie ihn in Ihre Anwendung und passen Sie ihn an Ihre Bedürfnisse an.
+> nicht um eine stabile API. Kopieren Sie ihn in Ihre Anwendung und passen Sie ihn an Ihre Bedürfnisse an.
 
 ---
 
 ## Mehrere Health Checks
 
-Übergeben Sie so viele Checks wie nötig. Jeder Check läuft unabhängig; jeder Fehler degradiert den Gesamtstatus.
+Übergeben Sie so viele Checks wie nötig. Jeder Check läuft unabhängig; schlägt einer fehl, verschlechtert sich der Gesamtstatus.
 
 ```php
 $app = (new RuntimeApplicationFactory(

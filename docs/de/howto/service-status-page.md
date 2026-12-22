@@ -1,6 +1,6 @@
 # How-to: Service-Status-Seiten-API
 
-> **NENE2 Feldversuch 185** — Komponenten-Gesundheitsverfolgung, Incident-Lifecycle-Management,
+> **NENE2 Feldversuch 185** — Überwachung des Komponentenzustands, Incident-Lifecycle-Management,
 > Admin-Key-Schutz mit `V::secret()` + `hash_equals()`.
 
 ---
@@ -10,7 +10,7 @@
 Eine Service-Status-Seiten-API benötigt:
 1. **Komponentenstatus-Verfolgung** — operational / degraded / partial_outage / major_outage
 2. **Incident-Lifecycle** — investigating → identified → monitoring → resolved
-3. **Unveränderlichkeitsschutz** — aufgelöste Incidents können nicht aktualisiert werden (Wiedereröffnung verhindern)
+3. **Unveränderlichkeitsschutz** — gelöste Incidents können nicht aktualisiert werden (verhindert ein erneutes Öffnen)
 4. **Admin-Key-Schutz** — `V::secret()` erzwingt zeitkonstanten Vergleich für Schreiboperationen
 5. **Status-Enum-Durchsetzung** — `V::enum()`-Allowlist verhindert Einschleusung unbekannter Werte
 
@@ -48,7 +48,7 @@ if (!$this->requireAdmin($request)) {
 
 **Warum `V::secret()` und nicht `=== $key`:**
 - `===` bricht vorzeitig ab (Short-Circuit): Timing variiert mit der Übereinstimmungslänge → Timing-Oracle
-- `hash_equals()` ist zeitkonstant unabhängig davon, wo sich Strings unterscheiden
+- `hash_equals()` ist zeitkonstant, unabhängig davon, wo sich die Strings unterscheiden
 - Der `$expected !== ''`-Guard verhindert versehentliches Akzeptieren leerer Keys
 
 ---
@@ -74,7 +74,7 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 
 **Warum Enum-Durchsetzung wichtig ist:**
 - Ohne sie erreichen beliebige Strings die DB
-- SQL-`ORDER BY status`-Injektionsvektoren werden blockiert
+- Mit ihr werden SQL-Injection-Vektoren über `ORDER BY status` blockiert
 - Die Allowlist besteht aus den Cases des Enums selbst — immer synchron
 
 ---
@@ -111,7 +111,7 @@ if ($incident->status->isResolved()) {
 
 **Warum 409 (Conflict) und nicht 422 (Unprocessable):**
 - Die Anfrage ist syntaktisch gültig
-- Der Konflikt liegt im aktuellen Zustand der Ressource
+- Der Konflikt besteht mit dem aktuellen Zustand der Ressource
 - 409 kommuniziert "gültige Anfrage, falscher Zeitpunkt"
 
 ---
@@ -145,7 +145,7 @@ public function updateIncidentStatus(int $id, IncidentStatus $status): ?Incident
 }
 ```
 
-Der `resolved_at`-Zeitstempel wird vom Server gesetzt — niemals aus dem Request-Body.
+Der `resolved_at`-Zeitstempel wird vom Server gesetzt — niemals aus dem Request-Body übernommen.
 
 ---
 
@@ -214,12 +214,12 @@ PHP CS Fixer — sauber
 
 | Muster | Regel |
 |---|---|
-| Admin-Key-Auth | `V::secret()` — zeitkonstantes `hash_equals()`, schützt leeren Key |
+| Admin-Key-Auth | `V::secret()` — zeitkonstantes `hash_equals()`, schützt vor einem leeren Key |
 | Enum-Validierung | `V::enum($raw, EnumClass::class)` — gibt typisiertes Enum oder null zurück |
-| Übergangsschutz | Aktuellen Zustand vor Änderung prüfen — 409 bei aufgelösten Incidents |
+| Übergangsschutz | Aktuellen Zustand vor Änderung prüfen — 409 bei gelösten Incidents |
 | `resolved_at` | Vom Server gesetzter Zeitstempel, niemals aus Request-Body |
-| Integer-IDs | `ctype_digit()` + `> 0`-Guard — lehnt Strings, Negative, Null ab |
-| Öffentliches Lesen | Keine Auth für GET-Endpunkte — Status-Seiten sollen öffentlich sein |
-| Unveränderliche Historie | Incident-Aktualisierungen sind nur-anhängend — kein Bearbeiten/Löschen |
+| Integer-IDs | `ctype_digit()` + `> 0`-Guard — lehnt Strings, negative Werte und 0 ab |
+| Öffentlicher Lesezugriff | Keine Auth für GET-Endpunkte — Status-Seiten sollen öffentlich sein |
+| Unveränderliche Historie | Incident-Aktualisierungen sind append-only — kein Bearbeiten/Löschen |
 
 Vollständiges Beispiel: [`../NENE2-FT/statuslog/`](https://github.com/hideyukiMORI/NENE2-examples) im Beispiel-Repository.

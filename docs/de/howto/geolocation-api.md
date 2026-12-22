@@ -1,6 +1,6 @@
 # How-to: Geolocation API
 
-> **FT-Referenz**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine-Distanzberechnung, Koordinatenvalidierung (lat ±90, lng ±180), Nearby-Suche mit Bounding-Box-Vorfilter, maximaler Radius-Clamp (20.000 km), invertierter Bounding-Box-Guard, ATK-01–12 alle BLOCKED, 25 Tests / 40 Assertions bestanden.
+> **FT-Referenz**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine-Distanzberechnung, Koordinatenvalidierung (lat ±90, lng ±180), Nearby-Suche mit Bounding-Box-Vorfilter, Begrenzung auf den maximalen Radius (20.000 km), Guard gegen invertierte Bounding Boxes, ATK-01–12 alle BLOCKED, 25 Tests / 40 Assertions bestanden.
 
 Diese Anleitung zeigt, wie eine Orts-/Standort-API mit Koordinatenvalidierung, Proximity-Suche (nearby) und Bounding-Box-Suche aufgebaut wird.
 
@@ -17,7 +17,7 @@ CREATE TABLE places (
 );
 ```
 
-`REAL`-Typ speichert IEEE-754-Double-Precision-Floats. Keine DB-Level-Koordinaten-Constraints — Validierung wird in der Anwendungsschicht durchgesetzt.
+Der Typ `REAL` speichert IEEE-754-Double-Precision-Floats. Es gibt keine Koordinaten-Constraints auf DB-Ebene — die Validierung erfolgt in der Anwendungsschicht.
 
 ## Endpunkte
 
@@ -83,7 +83,7 @@ class GeoCalculator
 }
 ```
 
-Die Haversine-Formel berechnet die Großkreis-Distanz in km. Genau für kleine und große Distanzen.
+Die Haversine-Formel berechnet die Großkreis-Distanz in km. Sie ist für kurze wie für lange Distanzen genau.
 
 ## Nearby-Suche — Bounding-Box-Vorfilter + Haversine-Nachfilter
 
@@ -110,7 +110,7 @@ Zwei-Phasen-Suche:
 1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — schneller Vorfilter mit Index.
 2. PHP Haversine für exakte Distanzprüfung — filtert Ecken der Bounding Box heraus.
 
-`clampRadius()` begrenzt auf 20.000 km (halber Erdumfang) — kein Absturz bei beliebig großem Radius.
+`clampRadius()` begrenzt den Radius auf 20.000 km (halber Erdumfang), sodass ein beliebig großer Radius keinen Absturz verursachen kann.
 
 ## Radius-Validierung
 
@@ -122,7 +122,7 @@ if ($radiusKm <= 0) {
 $radiusKm = $this->geo->clampRadius($radiusKm);
 ```
 
-Negative und Null-Radien werden abgelehnt (422). Sehr große gültige Radien werden auf `MAX_RADIUS_KM` begrenzt.
+Negative Radien und der Radius 0 werden abgelehnt (422). Sehr große gültige Radien werden auf `MAX_RADIUS_KM` begrenzt.
 
 ## Bounding-Box-Validierung
 
@@ -161,7 +161,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 
 ### ATK-03 — Latitude-Überlauf (+91) 🚫 BLOCKED
 
-**Angriff**: `{ "latitude": 91 }` senden, um den Koordinatenbereich zu umgehen.
+**Angriff**: `{ "latitude": 91 }` senden, um die Prüfung des Koordinatenbereichs zu umgehen.
 **Ergebnis**: BLOCKED — `$lat > 90.0` → ValidationException → 422.
 
 ---
@@ -189,7 +189,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 
 ### ATK-07 — Negativer Radius 🚫 BLOCKED
 
-**Angriff**: `?radius_km=-100` senden, um alle Orte zu erhalten oder Mathematik-Fehler zu verursachen.
+**Angriff**: `?radius_km=-100` senden, um alle Orte zu erhalten oder Rechenfehler zu verursachen.
 **Ergebnis**: BLOCKED — `$radiusKm <= 0` → 422.
 
 ---
@@ -197,7 +197,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 ### ATK-08 — Riesiger Radius (> Erdumfang) 🚫 BLOCKED (by design)
 
 **Angriff**: `?radius_km=999999999` senden, um eine globale Suche durchzuführen.
-**Ergebnis**: BLOCKED (by design) — `clampRadius()` begrenzt auf 20.000 km. Request gelingt, aber Radius ist begrenzt.
+**Ergebnis**: BLOCKED (by design) — `clampRadius()` begrenzt auf 20.000 km. Der Request gelingt, aber der Radius ist begrenzt.
 
 ---
 
@@ -217,7 +217,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 
 ### ATK-11 — Wiederholtes DELETE eines nicht-existierenden Ortes 🚫 BLOCKED
 
-**Angriff**: `DELETE /places/99999` 100 Mal senden, um Serverfehler oder Log-Spam auszulösen.
+**Angriff**: `DELETE /places/99999` 100-mal senden, um Serverfehler oder Log-Spam auszulösen.
 **Ergebnis**: BLOCKED — `if (!$this->repo->delete($id)) return 404`. Idempotent; niemals 500.
 
 ---
@@ -247,7 +247,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 | ATK-12 | Fehlendes lat in Nearby | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-`is_numeric()`-Koordinatenvalidierung, Bereichsprüfungen, invertierter Bbox-Guard, Radius-Clamping und parametrisierte Abfragen verhindern alle geografischen Angriffsvektoren.
+`is_numeric()`-Koordinatenvalidierung, Bereichsprüfungen, Guard gegen invertierte Bboxes, Radius-Begrenzung und parametrisierte Abfragen verhindern alle geografischen Angriffsvektoren.
 
 ---
 
@@ -257,9 +257,9 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 |---|---|
 | Keine Koordinaten-Bereichsvalidierung | `latitude=999` wird akzeptiert; Haversine gibt NaN oder bedeutungslose Distanz zurück |
 | `"NaN"`-String als Koordinate akzeptieren | `is_numeric("NaN")` ist in PHP false, aber `(float)"NaN"` ist `NAN`; immer zuerst `is_numeric()` prüfen |
-| Kein maximales Radius-Limit | `radius_km=999999999` führt Full-Table-Scan aus; DoS via teure Bounding-Box-Abfrage |
-| Bounding-Box-Vorfilter überspringen | Haversine läuft auf allen Zeilen; O(n) für jede Nearby-Abfrage |
-| Invertierte Bounding Box erlauben | `min_lat > max_lat` gibt still leere Ergebnisse zurück oder bringt SQL zum Absturz |
+| Kein Limit für den Radius | `radius_km=999999999` löst einen Full-Table-Scan aus; DoS durch teure Bounding-Box-Abfrage |
+| Bounding-Box-Vorfilter überspringen | Haversine wird für alle Zeilen berechnet; O(n) bei jeder Nearby-Abfrage |
+| Invertierte Bounding Box erlauben | `min_lat > max_lat` gibt stillschweigend leere Ergebnisse zurück oder verursacht unerwartetes Verhalten |
 | `/{id}` vor `/nearby` und `/bbox` registrieren | `GET /places/nearby` wird von `{id}` erfasst → 404 oder falscher Handler |
 | Koordinaten als TEXT speichern | Bounding-Box-SQL `BETWEEN` erfordert numerischen Vergleich; TEXT-Vergleich ist lexikografisch |
 | `cos(deg2rad($lat))` ohne `max(..., 0.001)` | Division durch Null an den Polen (lat = ±90) |

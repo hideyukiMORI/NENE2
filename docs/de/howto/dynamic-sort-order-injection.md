@@ -1,6 +1,6 @@
 # How-to: Dynamisches Sortieren & Filtern mit ORDER-BY-Injection-Prävention
 
-> **FT-Referenz**: FT341 (`NENE2-FT/sortlog`) — Dynamische Sort/Filter-API mit SQL-ORDER-BY-Injection-Prävention via Allowlist, Status-Filter-Allowlist, ReDoS-immune O(n)-Validierung, 40+ Tests für VULN-A bis VULN-L und ATK-01 bis ATK-12, alle bestanden.
+> **FT-Referenz**: FT341 (`NENE2-FT/sortlog`) — Dynamische Sortier-/Filter-API mit SQL-ORDER-BY-Injection-Prävention via Allowlist, Status-Filter-Allowlist, ReDoS-immune O(n)-Validierung, 40+ Tests für VULN-A bis VULN-L und ATK-01 bis ATK-12, alle bestanden.
 
 Diese Anleitung zeigt, wie ein sortierbarer, filterbarer List-Endpunkt sicher implementiert wird. Da `ORDER BY` in SQL keine parametrisierten Platzhalter verwenden kann, müssen Spalte und Richtung gegen eine strikte Allowlist validiert werden, bevor sie interpoliert werden.
 
@@ -83,7 +83,7 @@ public function parseStatus(?string $status): ?string
 **Warum `in_array()` statt Regex:**
 - `in_array($v, $list, true)` ist O(n) — immun gegen ReDoS
 - Regex `/^[a-z_]+$/` auf vom Angreifer kontrollierten 50-Zeichen-Payloads kann katastrophales Backtracking verursachen
-- Striktes drittes Argument (`true`) aktiviert typensicheren Vergleich
+- Das dritte Argument (`true`) aktiviert den strikten, typsicheren Vergleich
 
 ### Groß-/Kleinschreibungsempfindlichkeit
 
@@ -167,7 +167,7 @@ GET /articles?limit=50                         → 200
 
 ## Timing-Sicherheit
 
-Jede Ablehnung ist augenblicklich (<100ms). Die Allowlist-Prüfung verwendet `in_array()`, das beim ersten Nicht-Treffer abbricht — kein Regex-Backtracking:
+Jede Ablehnung ist augenblicklich (<100ms). Die Allowlist-Prüfung verwendet `in_array()`, das höchstens einen Vergleich pro Allowlist-Eintrag durchführt — kein Regex-Backtracking:
 
 ```php
 // ReDoS-Payload: "aaaa...a!" (50 a's + '!')
@@ -181,9 +181,9 @@ Jede Ablehnung ist augenblicklich (<100ms). Die Allowlist-Prüfung verwendet `in
 | Anti-Muster | Risiko |
 |---|---|
 | `?sort=` direkt interpolieren: `ORDER BY $sort` | SQL-Injection — Angreifer kontrolliert die `ORDER BY`-Klausel vollständig |
-| Nur mit Regex `/^[a-z_]+$/` validieren | ReDoS auf 50+-Zeichen-Payloads; erlaubt unbekannte Spaltennamen wie `password` |
-| Groß-/Kleinschreibungsinsensitiver Vergleich (`strcasecmp`) | `ORDER BY CREATED_AT` ist gültiges SQL, umgeht aber case-sensitive Tests |
+| Nur mit Regex `/^[a-z_]+$/` validieren | ReDoS bei Payloads ab 50 Zeichen; erlaubt unbekannte Spaltennamen wie `password` |
+| Vergleich ohne Beachtung der Groß-/Kleinschreibung (`strcasecmp`) | `ORDER BY CREATED_AT` ist gültiges SQL, umgeht aber case-sensitive Tests |
 | `ORDER BY $sort` als Bind-Wert parametrisieren | Die meisten DB-Treiber behandeln es stillschweigend als Literal oder werfen einen Fehler |
-| Nur `sort`, nicht `order`-Richtung in Allowlist | `order=asc; UNION SELECT ...` umgeht die Spaltenprüfung |
+| Nur `sort` per Allowlist prüfen, nicht die `order`-Richtung | `order=asc; UNION SELECT ...` umgeht die Spaltenprüfung |
 | `sort[]`-Array nach PSR-7-Parsing vertrauen | `implode(', ', $sort)` mit Array-Injection produziert Multi-Spalten-ORDER-BY |
 | `status`-Filter-Allowlist weglassen | `status=admin' OR '1'='1` wird zu `WHERE status = 'admin' OR '1'='1'` |

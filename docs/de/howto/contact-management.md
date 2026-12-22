@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT238 (`NENE2-FT/contactlog`) — Kontaktverwaltungs-API
 
-Demonstriert eine Kontaktverwaltungs-API mit eigentümerbezogenem CRUD, einem Many-to-Many-Kontaktgruppensystem, `LIKE`-Volltext-Suche kombiniert mit `EXISTS`-Gruppenfilterung und idempotenten Gruppenzugehörigkeitsoperationen, die durch `DatabaseConstraintException`-Behandlung abgesichert sind.
+Diese Anleitung demonstriert eine Kontaktverwaltungs-API mit eigentümerbezogenem CRUD, einem Many-to-Many-Kontaktgruppensystem, `LIKE`-Teilstringsuche kombiniert mit `EXISTS`-Gruppenfilterung und idempotenten Gruppenzugehörigkeitsoperationen, die durch `DatabaseConstraintException`-Behandlung abgesichert sind.
 
 ---
 
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS contact_groups (
 
 Wichtige Design-Entscheidungen:
 - `contact_groups` verwendet einen zusammengesetzten `PRIMARY KEY (contact_id, group_id)` — es kann maximal eine Zeile pro (Kontakt, Gruppe)-Paar geben. Der Versuch, ein Duplikat einzufügen, löst einen Constraint-Fehler aus.
-- `groups.UNIQUE(owner_id, name)` verhindert doppelte Gruppennamen innerhalb eines Eigentümers.
+- `groups.UNIQUE(owner_id, name)` verhindert doppelte Gruppennamen bei demselben Eigentümer.
 - `email`, `phone`, `notes` haben den Standardwert `''` — keine NULL-Behandlung für optionale Felder erforderlich.
 
 ---
@@ -76,7 +76,7 @@ public function findById(int $id, string $ownerId): ?Contact
 }
 ```
 
-Eine Anfrage für `/owners/alice/contacts/5`, bei der Kontakt 5 zu `bob` gehört, gibt `null` zurück → `404 Not Found`. Der Aufrufer kann "existiert nicht" nicht von "gehört nicht Ihnen" unterscheiden — dies verhindert die Bestätigung der ID-Existenz.
+Eine Anfrage für `/owners/alice/contacts/5`, bei der Kontakt 5 zu `bob` gehört, gibt `null` zurück → `404 Not Found`. Der Aufrufer kann "existiert nicht" nicht von "gehört Ihnen nicht" unterscheiden — so lässt sich nicht bestätigen, dass eine ID existiert.
 
 ---
 
@@ -112,15 +112,15 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 ```
 
 Verwendete Muster:
-- **Dynamische Bedingungsakkumulation**: Mit erforderlichen Bedingungen (`owner_id`) beginnen und optionale anhängen. `implode(' AND ', $conditions)` verbindet sie sicher.
+- **Dynamisches Zusammensetzen der Bedingungen**: Mit erforderlichen Bedingungen (`owner_id`) beginnen und optionale anhängen. `implode(' AND ', $conditions)` verbindet sie sicher.
 - **`LIKE ? OR LIKE ?`**: Parametrisiertes LIKE — keine SQL-Injection. Die `%`-Wildcards befinden sich im PHP-String, nicht in der Benutzereingabe. Wenn `$query` jedoch `%` oder `_` enthält, werden diese Zeichen von SQLite als LIKE-Wildcards interpretiert — mit `str_replace(['%', '_'], ['\\%', '\\_'], $query)` escapen, wenn wörtliche Übereinstimmung erforderlich ist.
-- **`EXISTS (SELECT 1 ...)`**: Korrelierte Unterabfrage filtert Kontakte, die zu einer bestimmten Gruppe gehören, ohne JOIN (vermeidet doppelte Zeilen, wenn ein Kontakt zu mehreren Gruppen gehört).
+- **`EXISTS (SELECT 1 ...)`**: Eine korrelierte Unterabfrage wählt ohne JOIN die Kontakte aus, die zu einer bestimmten Gruppe gehören (vermeidet doppelte Zeilen, wenn ein Kontakt zu mehreren Gruppen gehört).
 
 ---
 
 ## Gruppenerstellung: Doppelter Name → 409
 
-`UNIQUE(owner_id, name)` auf `groups` macht doppelte Gruppennamen innerhalb eines Eigentümers zu einem Constraint-Fehler. Das Repository fängt ihn ab und gibt `null` zurück:
+`UNIQUE(owner_id, name)` auf `groups` führt bei doppelten Gruppennamen desselben Eigentümers zu einem Constraint-Fehler. Das Repository fängt ihn ab und gibt `null` zurück:
 
 ```php
 public function createGroup(string $ownerId, string $name): ?array
@@ -188,7 +188,7 @@ Sowohl `contact` als auch `group` werden vor dem Einfügen der Mitgliedschaft au
 
 ## Entfernen aus Gruppe
 
-Das Entfernen prüft die Kontakteigentumsrechte und löscht die Mitgliedschaft, falls sie existiert:
+Beim Entfernen wird geprüft, ob der Kontakt dem Eigentümer gehört; anschließend wird die Mitgliedschaft gelöscht, falls sie existiert:
 
 ```php
 public function removeFromGroup(int $contactId, int $groupId, string $ownerId): bool
@@ -216,4 +216,4 @@ Die Rückgabe von `false`, wenn die Mitgliedschaft nicht existiert, führt zu `4
 - [`group-membership-management.md`](group-membership-management.md) — rollenbasierte Gruppenzugehörigkeitsmuster
 - [`tagging-system.md`](tagging-system.md) — Many-to-Many-Tag-Beziehungen
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR-Präventionsmuster
-- [`use-fts5-search.md`](use-fts5-search.md) — Volltext-Suche für größere Datensätze
+- [`use-fts5-search.md`](use-fts5-search.md) — Volltextsuche für größere Datensätze

@@ -1,6 +1,6 @@
 # How-to: Passwort-Hashing
 
-Passwörter sicher speichern und verifizieren mit PHPs nativen `password_hash()` / `password_verify()` in NENE2.
+Passwörter in NENE2 mit PHPs nativen Funktionen `password_hash()` / `password_verify()` sicher speichern und verifizieren.
 
 ---
 
@@ -37,7 +37,7 @@ Argon2id erfordert PHP 7.3+. NENE2 erfordert PHP 8.4, also ist es immer verfügb
 
 ## UNIQUE-Verletzungen erkennen: `DatabaseConstraintException`
 
-NENE2s `PdoDatabaseQueryExecutor` verpackt alle Constraint-Verletzungen (UNIQUE, FK, NOT NULL) in `DatabaseConstraintException`, bevor die Exception erneut geworfen wird. `\PDOException` direkt abfangen funktioniert **nicht**.
+NENE2s `PdoDatabaseQueryExecutor` verpackt alle Constraint-Verletzungen (UNIQUE, FK, NOT NULL) in `DatabaseConstraintException`, bevor die Exception erneut geworfen wird. Das direkte Abfangen von `\PDOException` funktioniert **nicht**.
 
 ```php
 use Nene2\Database\DatabaseConstraintException;
@@ -87,7 +87,7 @@ final class UserRepository
 
 ## Benutzer-Enumerationsprävention (Timing-Angriff)
 
-Wenn sofort 401 zurückgegeben wird, wenn die E-Mail nicht gefunden wird, verrät ein Timing-Unterschied, ob die E-Mail existiert — "Nicht-gefunden"-Antworten kommen sofort zurück, während "Falsches-Passwort"-Antworten die volle Argon2id-Rechenzeit benötigen.
+Wird bei einer nicht gefundenen E-Mail-Adresse sofort 401 zurückgegeben, verrät ein Timing-Unterschied, ob die E-Mail existiert — "Nicht-gefunden"-Antworten kommen sofort zurück, während "Falsches-Passwort"-Antworten die volle Argon2id-Rechenzeit benötigen.
 
 ```php
 // ❌ Timing-Leck — nicht-gefunden ist messbar schneller
@@ -108,7 +108,7 @@ if (!password_verify($password, $hashToCheck) || $user === null) {
 }
 ```
 
-Der Dummy-Hash **muss** ein gültiger Argon2id-Format-String sein, der mit `$argon2id$` beginnt. Falls nicht, bricht `password_verify()` vorzeitig ab und gibt sofort `false` zurück, was das Timing-Leck wiederherstellt.
+Der Dummy-Hash **muss** ein String im gültigen Argon2id-Format sein, der mit `$argon2id$` beginnt. Falls nicht, bricht `password_verify()` vorzeitig ab und gibt sofort `false` zurück, was das Timing-Leck wiederherstellt.
 
 ---
 
@@ -137,7 +137,7 @@ if (password_verify($password, $user->passwordHash)) {
 
 ## `password_hash` niemals in die Antwort einschließen
 
-`toArray()` oder ähnliche Helfer können jede Spalte einschließen. Nur die zurückzugebenden Felder explizit aufführen.
+`toArray()` oder ähnliche Hilfsfunktionen geben unter Umständen alle Spalten aus. Nur die zurückzugebenden Felder explizit aufführen.
 
 ```php
 // ❌ Kann password_hash lecken wenn $user eine toArray()-Methode hat
@@ -172,9 +172,9 @@ private function handleRegister(...) { ... }
 ## Code-Review-Checkliste
 
 - [ ] `password_hash()` mit `PASSWORD_ARGON2ID` wird verwendet (nicht MD5, SHA-1, bcrypt oder `PASSWORD_DEFAULT`)
-- [ ] `password_verify()` wird für Vergleiche verwendet (nicht `===`, `hash_equals()` oder benutzerdefinierter Vergleich)
+- [ ] `password_verify()` wird für Vergleiche verwendet (nicht `===`, `hash_equals()` oder ein eigener Vergleich)
 - [ ] `password_verify()` läuft auch dann, wenn der Benutzer nicht gefunden wird (Dummy-Hash-Muster)
-- [ ] `DatabaseConstraintException` wird für doppelte E-Mail/Benutzername-Erkennung abgefangen
+- [ ] `DatabaseConstraintException` wird abgefangen, um doppelte E-Mail-Adressen/Benutzernamen zu erkennen
 - [ ] `password_hash` / `password`-Felder sind aus allen API-Antworten ausgeschlossen
 - [ ] Login gibt 401 (nicht 404) für unbekannte E-Mail zurück — niemals verraten, ob die E-Mail existiert
 - [ ] Klartext-Passwort wird nicht in Logs geschrieben

@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT234 (`NENE2-FT/creditslog`) — Credit-Ledger-API
 
-Demonstriert ein append-only-Credit-Ledger, bei dem Guthaben nie direkt gespeichert wird — es wird zum Abfragezeitpunkt als `SUM(amount * direction)` berechnet. Unterstützt Credits verdienen, Credits ausgeben mit Overdraft-Schutz, idempotentes Verdienen über einen Unique Key und einen filterbaren Transaktionsverlauf.
+Diese Anleitung demonstriert ein Append-only-Credit-Ledger, bei dem Guthaben nie direkt gespeichert wird — es wird zum Abfragezeitpunkt als `SUM(amount * direction)` berechnet. Es unterstützt das Verdienen von Credits, das Ausgeben von Credits mit Überziehungsschutz, idempotentes Verdienen über einen Unique Key und einen filterbaren Transaktionsverlauf.
 
 ---
 
@@ -11,7 +11,7 @@ Demonstriert ein append-only-Credit-Ledger, bei dem Guthaben nie direkt gespeich
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
 | `POST` | `/users/{userId}/credits/earn` | Credits verdienen (zum Guthaben hinzufügen) |
-| `POST` | `/users/{userId}/credits/spend` | Credits ausgeben (vom Guthaben abziehen, 409 bei Überzug) |
+| `POST` | `/users/{userId}/credits/spend` | Credits ausgeben (vom Guthaben abziehen, 409 bei Überziehung) |
 | `GET` | `/users/{userId}/credits/balance` | Aktuelles Guthaben abrufen |
 | `GET` | `/users/{userId}/credits/transactions` | Transaktionsverlauf auflisten (optional `?type=`) |
 
@@ -39,13 +39,13 @@ Vorteile des `direction`-Spalten-Musters:
 - `CHECK(amount > 0)` erzwingt, dass der Rohbetrag immer positiv ist — keine versehentlichen Doppel-Negations-Bugs beim Einfügen.
 - `CHECK(direction IN (1, -1))` beschränkt den Multiplikator auf zwei gültige Werte.
 - Die Guthabenformel ist einheitlich: `SUM(amount * direction)` — keine bedingte Verzweigung in der Aggregation.
-- Ein `adjust`-Typ ist für manuelle Korrekturen verfügbar (z.B. Rückerstattungen, Admin-Zuschüsse) mit beiden Richtungen.
+- Ein `adjust`-Typ ist für manuelle Korrekturen verfügbar (z.B. Rückerstattungen, Gutschriften durch Admins) in beide Richtungen.
 
 ---
 
 ## Guthabenberechnung
 
-Das Guthaben wird zum Lesezeitpunkt berechnet — keine `balance`-Spalte wird jemals aktualisiert:
+Das Guthaben wird zum Lesezeitpunkt berechnet — es wird nie eine `balance`-Spalte aktualisiert:
 
 ```php
 public function balance(string $userId): int
@@ -59,15 +59,15 @@ public function balance(string $userId): int
 }
 ```
 
-`COALESCE(..., 0)` behandelt den Fall, dass ein Benutzer keine Transaktionen hat — `SUM` einer leeren Menge gibt in SQL `NULL` zurück, das ohnehin zu `0` gecastet werden würde, aber `COALESCE` macht die Absicht explizit.
+`COALESCE(..., 0)` behandelt den Fall, dass ein Benutzer keine Transaktionen hat — `SUM` über eine leere Menge gibt in SQL `NULL` zurück, das ohnehin zu `0` gecastet werden würde, aber `COALESCE` macht die Absicht explizit.
 
-Der Index auf `user_id` stellt sicher, dass die `SUM`-Aggregation nur die Zeilen dieses Benutzers scannt. Für große Ledger ist eine gecachte Guthabenspalte mit optimistischem Sperren oder event-sourced-Snapshots der Überlegung wert (siehe `add-optimistic-locking.md`).
+Der Index auf `user_id` stellt sicher, dass die `SUM`-Aggregation nur die Zeilen dieses Benutzers scannt. Für große Ledger ist eine gecachte Guthabenspalte mit optimistischem Sperren oder Event-Sourcing-Snapshots eine Überlegung wert (siehe `add-optimistic-locking.md`).
 
 ---
 
 ## Verdienen mit optionalem Idempotenzschlüssel
 
-Die Angabe von `idempotency_key` macht die Verdienstoperation retry-sicher — ein doppelter Schlüssel gibt die ursprüngliche Transaktion zurück, anstatt eine neue einzufügen:
+Die Angabe von `idempotency_key` macht das Verdienen retry-sicher — ein doppelter Schlüssel gibt die ursprüngliche Transaktion zurück, anstatt eine neue einzufügen:
 
 ```php
 public function earn(string $userId, int $amount, string $description, ?string $idempotencyKey): CreditTransaction
@@ -127,7 +127,7 @@ public function spend(string $userId, int $amount, string $description): CreditT
 }
 ```
 
-Der Controller ordnet `InsufficientCreditsException` zu `409 Conflict` zu:
+Der Controller bildet `InsufficientCreditsException` auf `409 Conflict` ab:
 
 ```php
 try {
@@ -137,9 +137,9 @@ try {
 }
 ```
 
-`409 Conflict` wird `422 Unprocessable Entity` vorgezogen, weil die Anfrage gültig ist — es ist der Guthabenzustand, der sie verhindert. Ein Aufrufer, der es nach dem Verdienen weiterer Credits erneut versucht, wird Erfolg haben.
+`409 Conflict` wird `422 Unprocessable Entity` vorgezogen, weil die Anfrage gültig ist — sie scheitert nur am aktuellen Guthaben. Ein Aufrufer, der es nach dem Verdienen weiterer Credits erneut versucht, wird Erfolg haben.
 
-> **Gleichzeitigkeitshinweis**: Die Guthabenprüfung und das Einfügen sind nicht in eine Transaktion eingebettet. Zwei gleichzeitige Ausgabeanfragen können beide ein ausreichendes Guthaben lesen und beide einfügen, wodurch das Guthaben negativ wird. In eine Transaktion mit `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) einwickeln oder SQLites serialisierte Schreibvorgänge für Korrektheit unter Gleichzeitigkeit verwenden.
+> **Gleichzeitigkeitshinweis**: Die Guthabenprüfung und das Einfügen sind nicht in eine Transaktion eingebettet. Zwei gleichzeitige Ausgabeanfragen können beide ein ausreichendes Guthaben lesen und beide einfügen, wodurch das Guthaben negativ wird. Beides in eine Transaktion mit `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) einschließen oder die serialisierten Schreibvorgänge von SQLite nutzen, damit das Ergebnis auch bei gleichzeitigen Zugriffen korrekt bleibt.
 
 ---
 
@@ -154,7 +154,7 @@ if ($amount <= 0) {
 }
 ```
 
-Strikter `is_int()`-Check lehnt JSON-Floats (`1.5`) und Strings (`"10"`) ab. Der DB-Level-`CHECK(amount > 0)` dient als Sicherheitsnetz, aber das Ablehnen auf Anwendungsebene gibt eine strukturierte Problem-Details-Antwort statt eines DB-Fehlers zurück.
+Der strikte `is_int()`-Check lehnt JSON-Floats (`1.5`) und Strings (`"10"`) ab. Der `CHECK(amount > 0)` auf DB-Ebene dient als Sicherheitsnetz, aber das Ablehnen auf Anwendungsebene gibt eine strukturierte Problem-Details-Antwort statt eines DB-Fehlers zurück.
 
 ---
 
@@ -188,7 +188,7 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 | `amount` | Immer positiv; `CHECK(amount > 0)` erzwingt dies |
 | `direction` | `+1` (verdienen) oder `-1` (ausgeben); `CHECK(direction IN (1, -1))` |
 | `type` | Lesbare Bezeichnung: `earn`, `spend`, `adjust`; `CHECK`-Allowlist |
-| `idempotency_key` | Optionaler `UNIQUE`-Schlüssel für retry-sichere Verdienstoperationen |
+| `idempotency_key` | Optionaler `UNIQUE`-Schlüssel für retry-sicheres Verdienen |
 | `description` | Freitext-Memo für die Transaktion |
 
 Keine `balance`-Spalte — das aktuelle Guthaben wird immer aus dem Ledger abgeleitet.
@@ -199,6 +199,6 @@ Keine `balance`-Spalte — das aktuelle Guthaben wird immer aus dem Ledger abgel
 
 - [`idempotency.md`](idempotency.md) — allgemeine Idempotenzschlüssel-Muster
 - [`multi-currency-wallet.md`](multi-currency-wallet.md) — Multi-Währungs-Guthabenverwaltung
-- [`point-loyalty-system.md`](point-loyalty-system.md) — Punkte verdienen/einlösen mit Stufenebenen
+- [`point-loyalty-system.md`](point-loyalty-system.md) — Punkte verdienen/einlösen mit Stufen
 - [`add-optimistic-locking.md`](add-optimistic-locking.md) — Gecachtes Guthaben mit Versions-Schutz
-- [`transactions.md`](transactions.md) — Guthabenprüfung und Einfügen in eine Transaktion einwickeln
+- [`transactions.md`](transactions.md) — Guthabenprüfung und Einfügen in eine Transaktion einschließen

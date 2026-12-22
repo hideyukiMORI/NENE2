@@ -25,7 +25,7 @@ CREATE TABLE files (
 |---------|------|-------------|
 | `POST`  | `/files` | Dateidatensatz registrieren |
 | `POST`  | `/files/{id}/sign` | Signierte Download-URL generieren |
-| `GET`   | `/download?token=...` | Mittels signiertem Token herunterladen |
+| `GET`   | `/download?token=...` | Mit signiertem Token herunterladen |
 
 ## Datei registrieren
 
@@ -96,7 +96,7 @@ GET /download?token=totally-invalid-garbage
 ```
 
 **410 Gone** (nicht 401) für abgelaufene Tokens: die URL existierte und war gültig — sie ist lediglich
-abgelaufen. So können Clients zwischen „niemals gültig" und „einmal gültig, jetzt veraltet" unterscheiden.
+abgelaufen. So können Clients zwischen „nie gültig“ und „war gültig, ist jetzt abgelaufen“ unterscheiden.
 
 ## Token-Format — HMAC-SHA256
 
@@ -162,7 +162,7 @@ $token2 = $signer->sign(2, $future);
 
 ### Falsches Secret
 
-Ein Token, das mit einem anderen Secret signiert wurde, gibt `null` bei `verify()` zurück:
+Für ein Token, das mit einem anderen Secret signiert wurde, gibt `verify()` `null` zurück:
 
 ```php
 $otherSigner = new HmacSigner('different-secret');
@@ -178,8 +178,8 @@ $signer->verify($token, $now);  // null — HMAC-Mismatch
 |---|---|
 | `===` statt `hash_equals()` für HMAC-Vergleich verwenden | Timing-Angriff gibt HMAC Byte für Byte preis |
 | Ablauf vor HMAC-Verifizierung prüfen | Angreifer erkundet den Ablauf bei gefälschten Tokens, um die Serveruhr zu erfahren |
-| Nur `user_id` im Token-Payload einschließen, nicht `file_id` | Token für Benutzer-1-Datei-1 ist für Benutzer-1-Datei-2 wiederverwendbar |
-| `md5()` oder `sha1()` statt HMAC-SHA256 verwenden | Keyed Hash erforderlich; unkeyed Hash ist trivial fälschbar |
-| 401 für abgelaufene Tokens zurückgeben | 410 teilt dem Client mit: „Token war echt, aber veraltet"; ermöglicht korrekten Neu-Signierungsflow |
-| Token-Wert in Zugriffsprotokollen loggen | Token gewährt Zugriff — wie ein Passwort behandeln; in Protokollen maskieren oder weglassen |
+| Nur `user_id` im Token-Payload einschließen, nicht `file_id` | Ein Token für Datei 1 von Benutzer 1 lässt sich für Datei 2 von Benutzer 1 wiederverwenden |
+| `md5()` oder `sha1()` statt HMAC-SHA256 verwenden | Hash mit Schlüssel erforderlich; ein Hash ohne Schlüssel ist trivial fälschbar |
+| 401 für abgelaufene Tokens zurückgeben | 410 teilt dem Client mit: „Token war echt, ist aber abgelaufen“; ermöglicht es, korrekt eine neue Signatur anzufordern |
+| Token-Wert in Zugriffsprotokolle schreiben | Token gewährt Zugriff — wie ein Passwort behandeln; in Protokollen maskieren oder weglassen |
 | Schwaches oder vorhersehbares Secret verwenden | Key muss mindestens 32 zufällige Bytes haben; niemals aus Zeitstempel oder Hostname ableiten |

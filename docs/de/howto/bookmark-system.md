@@ -1,6 +1,6 @@
 # Lesezeichen-System
 
-Ermöglicht es Benutzern, Elemente in benannten Sammlungen zu speichern. Das Setzen von Lesezeichen ist idempotent — dasselbe Element zweimal mit einem Lesezeichen zu versehen, gibt das vorhandene Lesezeichen ohne Fehler zurück.
+Ermöglicht es Benutzern, Elemente in benannten Sammlungen zu speichern. Das Setzen von Lesezeichen ist idempotent — wird dasselbe Element zweimal mit einem Lesezeichen versehen, wird das vorhandene Lesezeichen ohne Fehler zurückgegeben.
 
 ## Überblick
 
@@ -8,7 +8,7 @@ Ein Lesezeichen-System umfasst:
 - **Lesezeichen hinzufügen** — ein Element in der Sammlung eines Benutzers speichern (idempotent)
 - **Lesezeichen entfernen** — ein gespeichertes Lesezeichen löschen (404, wenn nicht gefunden)
 - **Lesezeichen auflisten** — alle Lesezeichen eines Benutzers, optional nach Sammlung gefiltert
-- **Lesezeichen zählen** — einfacher Badge-Zähler
+- **Lesezeichen zählen** — schlanke Zählung (z. B. für ein UI-Badge)
 - **Lesezeichen abrufen** — prüfen, ob ein bestimmtes Element mit einem Lesezeichen versehen ist
 
 ## Datenbankschema
@@ -26,7 +26,7 @@ CREATE TABLE bookmarks (
 );
 ```
 
-`UNIQUE (user_id, item_id)` erzwingt ein Lesezeichen pro Benutzer pro Element. Das `collection`-Feld gruppiert Lesezeichen in benannte Kategorien, wobei `'default'` als Fallback gilt.
+`UNIQUE (user_id, item_id)` erzwingt höchstens ein Lesezeichen pro Benutzer und Element. Das `collection`-Feld gruppiert Lesezeichen in benannte Kategorien, wobei `'default'` als Fallback gilt.
 
 ## Idempotentes Hinzufügen
 
@@ -73,7 +73,7 @@ $collection = isset($query['collection']) && $query['collection'] !== ''
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-`null` als Sammlung gibt alle Lesezeichen zurück; ein nicht-leerer String filtert auf diese Sammlung.
+`null` als Sammlung gibt alle Lesezeichen zurück; ein nicht-leerer String filtert nach dieser Sammlung.
 
 ## Entfernen gibt 204 vs. 404 zurück
 
@@ -90,7 +90,7 @@ if (!$removed) {
 return $this->responseFactory->createEmpty(204);
 ```
 
-`execute()` gibt die Anzahl der betroffenen Zeilen zurück — null bedeutet, dass kein Lesezeichen gefunden wurde.
+`execute()` gibt die Anzahl der betroffenen Zeilen zurück — `0` bedeutet, dass kein Lesezeichen gefunden wurde.
 
 ## MySQL-Schema
 
@@ -148,10 +148,10 @@ protected function tearDown(): void
 
 | Eigenschaft | Implementierung |
 |---|---|
-| Ein Lesezeichen pro Benutzer pro Element | `UNIQUE (user_id, item_id)` DB-Constraint |
-| Race Condition beim Hinzufügen | `DatabaseConstraintException` abfangen → vorhandenes zurückgeben |
+| Ein Lesezeichen pro Benutzer und Element | `UNIQUE (user_id, item_id)` DB-Constraint |
+| Race Condition beim Hinzufügen | `DatabaseConstraintException` abfangen → vorhandenes Lesezeichen zurückgeben |
 | Benutzerisolation | Alle Abfragen filtern nach `user_id` |
-| Nicht Vorhandenes entfernen | Gibt 404 zurück (nicht stillschweigend) |
+| Entfernen eines nicht vorhandenen Lesezeichens | Gibt 404 zurück (nicht stillschweigend) |
 
 ## Routenübersicht
 

@@ -2,7 +2,7 @@
 
 ## Übersicht
 
-Diese Anleitung behandelt den Aufbau einer mit Tags versehenen Notizverwaltungs-API mit NENE2. Funktionen umfassen benutzerbezogene Isolation, Tag-basierte Filterung, Volltext-Schlüsselwortsuche und CRUD mit erzwungener Eigentümerprüfung.
+Diese Anleitung behandelt den Aufbau einer Notizverwaltungs-API mit Tags auf Basis von NENE2. Zu den Funktionen gehören benutzerbezogene Isolation, Tag-basierte Filterung, Schlüsselwortsuche und CRUD mit erzwungener Eigentümerprüfung.
 
 **Referenzimplementierung**: `../NENE2-FT/notelog/`
 
@@ -60,7 +60,7 @@ ORDER BY n.id DESC
 
 ## Schlüsselwortsuche
 
-Volltext-Suche in Titel und Body mit `LIKE`:
+Schlüsselwortsuche in Titel und Body mit `LIKE`:
 
 ```sql
 SELECT * FROM notes
@@ -68,13 +68,13 @@ WHERE user_id = :uid AND (title LIKE :kw OR body LIKE :kw)
 ORDER BY id DESC
 ```
 
-Der `:kw`-Platzhalter ist `'%' . $keyword . '%'`. Parametrisierte Abfragen verhindern SQL-Injection.
+An den `:kw`-Platzhalter wird `'%' . $keyword . '%'` gebunden. Parametrisierte Abfragen verhindern SQL-Injection.
 
 ---
 
 ## Tag-Parsen
 
-Tags müssen Arrays von Strings sein; zu Kleinbuchstaben normalisieren:
+Tags müssen als Array von Strings übergeben werden; sie werden in Kleinbuchstaben umgewandelt:
 
 ```php
 private function parseTags(mixed $raw): ?array
@@ -94,7 +94,7 @@ private function parseTags(mixed $raw): ?array
 
 ## IDOR / Eigentümerschaftsmuster
 
-Alle Lese- und Schreiboperationen werden auf `user_id` beschränkt. Bei Lesevorgängen 404 (nicht 403) zurückgeben, um die Offenlegung von Existenz zu vermeiden; bei Schreibvorgängen 403 zurückgeben, damit der Benutzer weiß, dass die Ressource existiert, er aber keine Berechtigung hat:
+Alle Lese- und Schreiboperationen werden auf `user_id` beschränkt. Bei Lesevorgängen 404 (nicht 403) zurückgeben, um nicht preiszugeben, dass die Notiz existiert; bei Schreibvorgängen 403 zurückgeben, damit der Benutzer weiß, dass die Ressource existiert, er aber keine Berechtigung hat:
 
 ```php
 // Lesen: 404 zur Verhinderung von Informationsoffenlegung
@@ -112,7 +112,7 @@ if ((int) $note['user_id'] !== $userId) {
 
 ## Teilupdate (PUT)
 
-Für jedes Feld `null` als "keine Änderung" akzeptieren:
+Ein fehlendes Feld oder den Wert `null` als "keine Änderung" behandeln:
 
 ```php
 $title    = isset($body['title']) ? trim((string) $body['title']) : null;
@@ -120,7 +120,7 @@ $noteBody = isset($body['body']) ? (string) $body['body'] : null;
 $tags     = (isset($body['tags'])) ? $this->parseTags($body['tags']) : null;
 ```
 
-Im Repository nur Felder aktualisieren, die nicht-null sind.
+Im Repository nur Felder aktualisieren, die nicht null sind.
 
 ---
 
@@ -129,10 +129,10 @@ Im Repository nur Felder aktualisieren, die nicht-null sind.
 | Situation | Status |
 |-----------|--------|
 | Notiz erstellt | 201 |
-| Notiz abgerufen / Liste | 200 |
+| Notiz abgerufen / Notizen aufgelistet | 200 |
 | Notiz aktualisiert / gelöscht | 200 |
 | Kein X-User-Id | 400 |
 | Leerer Titel | 422 |
 | Nicht-String-Tag-Werte | 422 |
-| Notiz nicht gefunden (oder IDOR) | 404 |
-| Notiz eines anderen aktualisieren/löschen | 403 |
+| Notiz nicht gefunden (oder Lesezugriff auf die Notiz eines anderen Benutzers) | 404 |
+| Notiz eines anderen Benutzers aktualisieren/löschen | 403 |

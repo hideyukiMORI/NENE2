@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT256 (`NENE2-FT/masslog`) — Mass-Assignment-Schutz-Muster mit explizitem DTO-Whitelisting
 > **ATK**: FT256 — Cracker-Mindset-Angriffstests (ATK-01 bis ATK-12)
 
-Demonstriert, wie Mass-Assignment-Schwachstellen verhindert werden, indem ein explizites readonly-DTO verwendet wird, das nur die Felder whitelistet, die Aufrufer setzen dürfen. Serverseitig gesteuerte Felder (`role`, `is_active`, `created_at`, `id`) sind vom DTO ausgeschlossen und im Repository fest kodiert. Enthält eine vollständige Cracker-Mindset-Angriffsbewertung.
+Demonstriert, wie Mass-Assignment-Schwachstellen verhindert werden, indem ein explizites readonly-DTO verwendet wird, das nur die Felder zulässt, die Aufrufer setzen dürfen. Serverseitig gesteuerte Felder (`role`, `is_active`, `created_at`, `id`) sind vom DTO ausgeschlossen und im Repository fest kodiert. Enthält eine vollständige Cracker-Mindset-Angriffsbewertung.
 
 ---
 
@@ -58,10 +58,10 @@ Das DTO hat genau zwei Felder — `name` und `email`. Es gibt kein `role`-, `is_
 | Ansatz | Sicherheitsmodell | Fehlermodus |
 |---|---|---|
 | Explizite Allowlist (DTO) | Unbekanntes standardmäßig ignorieren | Sicher — neue Felder müssen explizit hinzugefügt werden |
-| Blockliste (`unset($body['role'])`) | Bekannt-Schädliches blockieren | Unsicher — neue sensible Felder werden vergessen |
+| Blockliste (`unset($body['role'])`) | Bekanntermaßen Schädliches blockieren | Unsicher — neue sensible Felder werden leicht vergessen |
 | `array_intersect_key` | Auf bekannte Schlüssel filtern | Akzeptabel — gleichwertig zur Allowlist, wenn die Schlüssel vollständig sind |
 
-Ein explizites DTO versagt sicher: Das Hinzufügen einer neuen sensiblen Spalte zum Schema exponiert diese nicht automatisch — der Entwickler muss sie explizit zum DTO hinzufügen.
+Ein explizites DTO verhält sich im Fehlerfall sicher: Wird dem Schema eine neue sensible Spalte hinzugefügt, ist sie nicht automatisch exponiert — der Entwickler muss sie explizit zum DTO hinzufügen.
 
 ---
 
@@ -101,7 +101,7 @@ private function createUser(ServerRequestInterface $request): ResponseInterface
 
 Der Controller liest `$body['name']` und `$body['email']` explizit. Alle anderen Schlüssel in `$body` werden stillschweigend verworfen — sie werden nie gelesen oder weitergegeben.
 
-E-Mail wird vor der DTO-Erstellung zu Kleinbuchstaben normalisiert (`strtolower`), um doppelte E-Mails zu verhindern, die sich nur in der Groß-/Kleinschreibung unterscheiden.
+Die E-Mail-Adresse wird vor der DTO-Erstellung in Kleinbuchstaben umgewandelt (`strtolower`), um doppelte E-Mails zu verhindern, die sich nur in der Groß-/Kleinschreibung unterscheiden.
 
 ---
 
@@ -127,7 +127,7 @@ public function create(CreateUserInput $input): User
 }
 ```
 
-`'user'` und `1` sind Literalwerte im INSERT. Es gibt keine Möglichkeit, dass Benutzereingaben `role` oder `is_active` beeinflussen. Die `CreateUserInput`-DTO-Typsignatur erzwingt dies auf PHP-Typebene.
+`'user'` und `1` sind Literalwerte im INSERT. Benutzereingaben können `role` oder `is_active` nicht beeinflussen. Die Typsignatur des DTOs `CreateUserInput` erzwingt dies auf PHP-Typebene.
 
 ---
 
@@ -149,7 +149,7 @@ public function create(CreateUserInput $input): User
 
 ### ATK-02 — Kontostatus-Manipulation: `is_active: false` injizieren
 
-**Angriff**: Benutzer mit `is_active = false` erstellen, um ein deaktiviertes Konto zu erstellen oder zu testen, ob das Feld beschreibbar ist.
+**Angriff**: `is_active = false` senden, um ein deaktiviertes Konto zu erstellen oder zu testen, ob das Feld beschreibbar ist.
 
 ```json
 {"name": "Bob", "email": "bob@example.com", "is_active": false}
@@ -171,7 +171,7 @@ public function create(CreateUserInput $input): User
 
 **Beobachtet**: `created_at` ist nicht in `CreateUserInput`. Das Repository generiert `$now` aus `DateTimeImmutable` zum Schreibzeitpunkt.
 
-**Urteil**: **BLOCKED** — Audit-Zeitstempel werden serverseitig generiert, nicht clientseitig geliefert.
+**Urteil**: **BLOCKED** — Audit-Zeitstempel werden serverseitig generiert, nicht vom Client geliefert.
 
 ---
 
@@ -183,7 +183,7 @@ public function create(CreateUserInput $input): User
 {"name": "Dave", "email": "dave@example.com", "id": 9999}
 ```
 
-**Beobachtet**: `id` ist nicht in `CreateUserInput`. Das INSERT verwendet `AUTOINCREMENT` — die `id` wird von SQLite zugewiesen, nicht aus einem benutzerseitig angegebenen Wert.
+**Beobachtet**: `id` ist nicht in `CreateUserInput`. Das INSERT gibt keine ID an, und die Spalte ist `AUTOINCREMENT` — die `id` wird von SQLite zugewiesen und nicht aus einem vom Benutzer angegebenen Wert übernommen.
 
 **Urteil**: **BLOCKED** — Primärschlüsselzuweisung erfolgt immer serverseitig.
 
@@ -197,7 +197,7 @@ public function create(CreateUserInput $input): User
 {"name": "'; DROP TABLE users; --", "email": "sql@example.com"}
 ```
 
-**Beobachtet**: Beide Felder werden als parametrisierte `?`-Platzhalter im INSERT gebunden. Das Injection-Payload wird als Literaltext gespeichert.
+**Beobachtet**: Beide Felder werden im INSERT an parametrisierte `?`-Platzhalter gebunden. Der Injection-Payload wird als Literaltext gespeichert.
 
 **Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern SQL-Injection.
 
@@ -205,13 +205,13 @@ public function create(CreateUserInput $input): User
 
 ### ATK-06 — E-Mail-Groß-/Kleinschreibungs-Bypass: E-Mail in Großbuchstaben einreichen
 
-**Angriff**: `ADMIN@EXAMPLE.COM` als anderen Benutzer als `admin@example.com` registrieren.
+**Angriff**: `ADMIN@EXAMPLE.COM` als eigenen, von `admin@example.com` verschiedenen Benutzer registrieren.
 
 ```json
 {"name": "Eve", "email": "ADMIN@EXAMPLE.COM"}
 ```
 
-**Beobachtet**: Der Controller wendet `strtolower()` an, bevor er an das DTO übergibt. Sowohl `ADMIN@EXAMPLE.COM` als auch `admin@example.com` normalisieren zu `admin@example.com`. Der `UNIQUE`-Constraint verhindert eine zweite Registrierung.
+**Beobachtet**: Der Controller wendet `strtolower()` an, bevor er die E-Mail-Adresse an das DTO übergibt. Sowohl `ADMIN@EXAMPLE.COM` als auch `admin@example.com` werden zu `admin@example.com` normalisiert. Der `UNIQUE`-Constraint verhindert eine zweite Registrierung.
 
 **Urteil**: **BLOCKED** — Groß-/Kleinschreibungsnormalisierung + UNIQUE-Constraint verhindern doppelte Konten.
 
@@ -242,7 +242,7 @@ public function create(CreateUserInput $input): User
 
 **Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API führt kein HTML-Encoding der Ausgabe durch.
 
-**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss vor dem Einfügen in HTML bereinigen.
+**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss den Inhalt vor dem Einfügen in HTML bereinigen.
 
 ---
 
@@ -258,7 +258,7 @@ public function create(CreateUserInput $input): User
 
 **Beobachtet**: Jede Anfrage gibt `422 Unprocessable Entity` mit einem strukturierten `errors`-Array zurück, das das fehlende Feld namentlich identifiziert.
 
-**Urteil**: **BLOCKED** — explizite Präsenzprüfungen für jedes Pflichtfeld.
+**Urteil**: **BLOCKED** — für jedes Pflichtfeld wird explizit geprüft, ob es vorhanden ist.
 
 ---
 
@@ -284,9 +284,9 @@ public function create(CreateUserInput $input): User
 {"name": "aaaa...aaaa (10000 Zeichen)", "email": "x@example.com"}
 ```
 
-**Beobachtet**: Die Anfrage gelingt mit `201`. Keine Längenvalidierung wird auf `name` oder `email` angewendet. SQLite speichert TEXT ohne inhärentes Längenlimit.
+**Beobachtet**: Die Anfrage gelingt mit `201`. Für `name` und `email` findet keine Längenvalidierung statt. SQLite speichert TEXT ohne inhärentes Längenlimit.
 
-**Urteil**: **EXPOSED** — Längenvalidierung hinzufügen (z.B. `mb_strlen($name) > 255 → 422`). Request-Size-Middleware als äußeres Limit verwenden.
+**Urteil**: **EXPOSED** — Längenvalidierung hinzufügen (z. B. `mb_strlen($name) > 255 → 422`). Request-Size-Middleware als äußeres Limit verwenden.
 
 ---
 
@@ -315,14 +315,14 @@ public function create(CreateUserInput $input): User
 | ATK-05 | SQL-Injection über Name/E-Mail | BLOCKED |
 | ATK-06 | E-Mail-Groß-/Kleinschreibungs-Bypass (`ADMIN@EXAMPLE.COM`) | BLOCKED |
 | ATK-07 | Doppelte E-Mail (keine saubere Fehlerbehandlung) | EXPOSED |
-| ATK-08 | XSS-Payload im Namen | ACCEPTED BY DESIGN |
+| ATK-08 | XSS-Payload in Name oder E-Mail | ACCEPTED BY DESIGN |
 | ATK-09 | Fehlende Pflichtfelder | BLOCKED |
 | ATK-10 | Typverwechslung (Name als Integer) | BLOCKED |
 | ATK-11 | Sehr langer Name oder E-Mail (kein Längenlimit) | EXPOSED |
 | ATK-12 | Role als Array | BLOCKED |
 
-**Echte Schwachstellen, die vor der Produktion behoben werden müssen**:
-1. **ATK-07** — UNIQUE-Constraint-Verstoß abfangen; `409 Conflict` mit benutzerfreundlicher Meldung zurückgeben
+**Echte Schwachstellen, die vor dem Produktiveinsatz behoben werden müssen**:
+1. **ATK-07** — UNIQUE-Constraint-Verstoß abfangen; `409 Conflict` mit einer für den Benutzer bestimmten Meldung zurückgeben
 2. **ATK-11** — `mb_strlen`-Längenvalidierung für `name` und `email` hinzufügen
 
 ---
@@ -331,5 +331,5 @@ public function create(CreateUserInput $input): User
 
 - [`mass-assignment.md`](mass-assignment.md) — Übersicht über Mass-Assignment-Schutz-Muster
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — eigentumsbasierte Abfragen zur IDOR-Prävention
-- [`rbac.md`](rbac.md) — rollenbasierte Zugangskontrolle mit JWT-Claims
+- [`rbac.md`](rbac.md) — rollenbasierte Zugriffskontrolle mit JWT-Claims
 - [`user-profile-management.md`](user-profile-management.md) — Profilaktualisierung mit Feld-Whitelisting

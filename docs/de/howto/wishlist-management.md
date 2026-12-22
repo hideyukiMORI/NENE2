@@ -1,14 +1,14 @@
 # Wunschlisten-Verwaltung
 
 Implementierungsleitfaden für Wunschlisten mit Priorität und Notiz.
-Das Muster der verborgenen Existenz, idempotentes Hinzufügen und mehrfache Pfad-Parameter werden erläutert.
+Das Muster der verborgenen Existenz, idempotentes Hinzufügen und mehrere Pfad-Parameter werden erläutert.
 
 ## Überblick
 
 - Benutzer erstellen benannte Wunschlisten (öffentlich/privat)
 - Jeder Wunschliste können Produkte hinzugefügt werden (`priority`: high/medium/low, optionale `note`)
-- Private Wunschlisten geben Nicht-Eigentümern 404 zurück (Muster der verborgenen Existenz)
-- Hinzufügen von Produkten ist idempotent (bestehend → 200, neu → 201)
+- Bei privaten Wunschlisten erhalten Nicht-Eigentümer 404 (Muster der verborgenen Existenz)
+- Das Hinzufügen von Produkten ist idempotent (bereits vorhanden → 200, neu → 201)
 - Keine Reihenfolge (keine Positionsverwaltung) — Hauptunterschied zu Content-Kollektionen (FT149)
 
 ## Endpunkte
@@ -93,7 +93,7 @@ $priority = isset($body['priority']) && is_string($body['priority'])
     : 'medium';
 ```
 
-Ungültige priority-Werte fallen auf `'medium'` zurück statt einen Fehler auszulösen.
+Ungültige priority-Werte fallen auf `'medium'` zurück, statt einen Fehler auszulösen.
 So können unbekannte Prioritätswerte, die ein Client aus Gründen der Vorwärtskompatibilität sendet, sicher verarbeitet werden.
 
 ## GET /wishlists/{id} Antwortbeispiel
@@ -130,10 +130,10 @@ So können unbekannte Prioritätswerte, die ein Client aus Gründen der Vorwärt
 
 | Aspekt | Kollektion (FT149) | Wunschliste (FT151) |
 |---|---|---|
-| Reihenfolge | Positionsverwaltung vorhanden | Keine (Hinzufüge-Reihenfolge) |
+| Reihenfolge | Positionsverwaltung vorhanden | Keine (Reihenfolge des Hinzufügens) |
 | Artikel-Metadaten | Keine | priority + note |
 | Obergrenze | 50 Einträge | Keine |
-| Anwendungsfall | Leseliste, Kuratierung | Wunschliste, Geschenkregistrierung |
+| Anwendungsfall | Leseliste, Kuratierung | Wunschliste, Geschenkliste |
 
 ## Eigentümerschaftsprüfungsmuster
 

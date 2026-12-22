@@ -115,6 +115,6 @@ ORDER BY wa.id ASC
 ## Wichtige Designentscheidungen
 
 - **Append-only-Schritte**: `step_order` ist monoton; keine Neuordnung nach der Erstellung.
-- **Ablehnen beendet sofort**: jede Schrittablehnung beendet den Run (keine Teilgenehmigung).
-- **`current_step_id = NULL`** bei abgeschlossenen/abgelehnten Runs — `status` verwenden, um zu unterscheiden.
+- **Ablehnen beendet sofort**: die Ablehnung eines beliebigen Schritts beendet den Run (keine Teilgenehmigung).
+- **`current_step_id = NULL`** bei abgeschlossenen/abgelehnten Runs — zur Unterscheidung `status` verwenden.
 - **Run-Start erfordert mindestens einen Schritt**: 409 zurückgeben, wenn der Workflow keine Schritte hat.

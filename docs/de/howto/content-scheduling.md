@@ -1,6 +1,6 @@
 # Content-Planung — Zeitbasiertes Veröffentlichen mit Lebenszyklus-Zuständen
 
-Inhalte zur Veröffentlichung zu einem zukünftigen Zeitpunkt planen mit einer `publish_at`-Spalte, einer Zustandsmaschine (`draft → scheduled → published → archived`) und einem **Publish-Due-Trigger**-Endpunkt, den ein Cron-Job aufruft, um fällige Artikel umzuschalten.
+Die Veröffentlichung von Inhalten zu einem zukünftigen Zeitpunkt planen — mit einer `publish_at`-Spalte, einer Zustandsmaschine (`draft → scheduled → published → archived`) und einem **Publish-Due-Trigger**-Endpunkt, den ein Cron-Job aufruft, um fällige Artikel zu veröffentlichen.
 
 **Referenzimplementierung:** `FT172 pubschedulelog` in
 [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
@@ -49,14 +49,14 @@ CREATE TABLE articles (
 | Methode | Pfad | Auth | Beschreibung |
 |---------|------|------|--------------|
 | `POST` | `/articles` | X-User-Id | Entwurf erstellen |
-| `GET` | `/articles` | optional | Auflisten (`?status=published` ist öffentlich; andere Status erfordern Auth + nur eigene Artikel) |
+| `GET` | `/articles` | optional | Auflisten (`?status=published` ist öffentlich; andere Status erfordern Auth und liefern nur die eigenen Artikel) |
 | `GET` | `/articles/{id}` | optional | Einen Artikel abrufen (veröffentlicht = öffentlich, Entwurf/geplant = nur Eigentümer) |
 | `PUT` | `/articles/{id}` | X-User-Id | Titel/Body aktualisieren (nur Entwurf oder geplant) |
 | `POST` | `/articles/{id}/schedule` | X-User-Id | `publish_at` setzen → wechselt zu `scheduled` |
 | `POST` | `/articles/{id}/unschedule` | X-User-Id | Planung abbrechen → kehrt zu `draft` zurück |
 | `POST` | `/articles/{id}/publish` | X-User-Id | Sofort veröffentlichen |
 | `POST` | `/articles/{id}/archive` | X-User-Id | Archivieren |
-| `POST` | `/articles/publish-due` | X-Admin-Key | Alle fälligen geplanten Artikel in Bulk veröffentlichen |
+| `POST` | `/articles/publish-due` | X-Admin-Key | Alle fälligen geplanten Artikel gesammelt veröffentlichen |
 
 ---
 
@@ -118,7 +118,7 @@ public function publishDue(string $now): array
 }
 ```
 
-Aus einem Cron-Job jede Minute aufrufen. Idempotent: Ein sofortiges erneutes Ausführen findet keine neuen fälligen Artikel, da `publish_at` bei der Veröffentlichung auf `NULL` gesetzt wird.
+Diesen Endpunkt jede Minute per Cron-Job aufrufen. Idempotent: Ein sofortiges erneutes Ausführen findet keine neuen fälligen Artikel, da `publish_at` bei der Veröffentlichung auf `NULL` gesetzt wird.
 
 ### IDOR-Prävention
 
@@ -138,7 +138,7 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 }
 ```
 
-Niemals `!==` für Secret-Vergleiche verwenden — `hash_equals()` verwenden, um Timing-Angriffe zu verhindern.
+Für Secret-Vergleiche niemals `!==` verwenden, sondern `hash_equals()`, um Timing-Angriffe zu verhindern.
 
 ---
 
@@ -146,12 +146,12 @@ Niemals `!==` für Secret-Vergleiche verwenden — `hash_equals()` verwenden, um
 
 | Risiko | Maßnahme |
 |--------|----------|
-| Vergangenes `publish_at` injizieren | `strtotime($publishAt) <= strtotime($now)` → 422 |
-| Benutzerübergreifende Zustandsmutation | Eigentumsrecht-Prüfung vor jedem Übergang; 404 nicht 403 |
+| In der Vergangenheit liegendes `publish_at` einschleusen | `strtotime($publishAt) <= strtotime($now)` → 422 |
+| Benutzerübergreifende Zustandsmutation | Eigentümerprüfung vor jedem Übergang; 404, nicht 403 |
 | Autor-ID-Injection über Body | `authorId` nur aus `X-User-Id`-Header entnommen |
 | Status-Injection über Body | `status`-Feld in PUT-Body wird ignoriert; Übergänge über dedizierte Aktions-Endpunkte |
 | Timing-Angriff auf Admin-Schlüssel | `hash_equals()` statt `!==` |
-| Enumeration unveröffentlichter Artikel | Öffentliche Auflistung filtert immer nach `status = published`; nicht-veröffentlichte erfordern Auth + nur eigene Artikel |
+| Enumeration unveröffentlichter Artikel | Öffentliche Auflistung filtert immer nach `status = published`; Auflistungen nicht veröffentlichter Artikel erfordern Auth und liefern nur eigene Artikel |
 | Bearbeitung nach Veröffentlichung | PUT lehnt Artikel, die weder Entwurf noch geplant sind, mit 422 ab |
 | Doppeltes Archivieren | Übergangswächter gibt 409 für ungültige Übergänge zurück |
 
@@ -165,7 +165,7 @@ Niemals `!==` für Secret-Vergleiche verwenden — `hash_equals()` verwenden, um
   -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
-Für höhere Workloads zur Job-Warteschlange wechseln (siehe [job-queue.md](./job-queue.md)) und den Warteschlangen-Worker `publishDue()` aufrufen lassen.
+Bei höherem Aufkommen auf eine Job-Warteschlange umsteigen (siehe [job-queue.md](./job-queue.md)) und den Warteschlangen-Worker `publishDue()` aufrufen lassen.
 
 ---
 
@@ -174,4 +174,4 @@ Für höhere Workloads zur Job-Warteschlange wechseln (siehe [job-queue.md](./jo
 - [Content Draft Lifecycle](./content-draft-lifecycle.md) — Entwurf/veröffentlicht/archiviert ohne Planung
 - [Job Queue](./job-queue.md) — Hintergrundverarbeitung für hochvolumige Publish-Trigger
 - [Soft Delete](./soft-delete.md) — Ergänzung zur Archivierung
-- [Audit Trail](./audit-trail.md) — Aufzeichnen wer was wann veröffentlicht hat
+- [Audit Trail](./audit-trail.md) — Aufzeichnen, wer was wann veröffentlicht hat

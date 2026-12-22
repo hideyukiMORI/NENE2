@@ -2,19 +2,19 @@
 
 Diese Anleitung zeigt, wie Sie die API-Endpunkte Ihrer NENE2-Anwendung als MCP-Tools bereitstellen, damit KI-Assistenten (Claude, Cursor usw.) Ihre API über das Model Context Protocol aufrufen können.
 
-**Voraussetzung**: Eine funktionierende NENE2-Anwendung mit mindestens einer Route und einer `docs/openapi/openapi.yaml`-Datei.
+**Voraussetzung**: Eine funktionierende NENE2-Anwendung mit mindestens einer Route und einer `docs/openapi/openapi.yaml`-Datei. Falls nicht, beginnen Sie mit [Eine Route hinzufügen](./add-custom-route.md).
 
 ---
 
 ## Übersicht
 
-NENE2 liefert einen lokalen MCP-Server (`LocalMcpServer`), der JSON-RPC-MCP-Nachrichten in HTTP-Aufrufe an Ihre API übersetzt. Der Tool-Katalog (`docs/mcp/tools.json`) deklariert, welche Endpunkte als MCP-Tools verfügbar sind.
+NENE2 liefert einen lokalen MCP-Server (`LocalMcpServer`), der JSON-RPC-MCP-Nachrichten in HTTP-Aufrufe an Ihre API übersetzt. Der Tool-Katalog (`docs/mcp/tools.json`) deklariert, welche Endpunkte als MCP-Tools verfügbar sind und wie sicher ihr Aufruf jeweils ist.
 
 ---
 
 ## 1. Validator-Skript hinzufügen
 
-In `composer.json`:
+Ergänzen Sie in `composer.json`:
 
 ```json
 {
@@ -74,5 +74,5 @@ self::assertSame('read', $tool['safety']);
 
 ## Nächste Schritte
 
-- [JWT-Authentifizierung hinzufügen](./add-jwt-authentication.md)
-- [Rate-Limiting hinzufügen](./add-rate-limiting.md)
+- [JWT-Authentifizierung hinzufügen](./add-jwt-authentication.md) — Endpunkte von Schreib-Tools schützen
+- [Rate-Limiting hinzufügen](./add-rate-limiting.md) — verhindern, dass KI-Assistenten Ihre API überlasten

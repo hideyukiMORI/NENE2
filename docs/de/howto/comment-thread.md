@@ -1,13 +1,13 @@
 # How-to: Kommentar-Thread-API
 
-Diese Anleitung demonstriert ressourcenbezogene Kommentar-Threads mit Paginierung, Nur-Autor-Löschung und Admin-Override.
+Diese Anleitung demonstriert ressourcenbezogene Kommentar-Threads mit Paginierung, Löschen nur durch den Autor und Admin-Override.
 
 ## Musterübersicht
 
 - Kommentare gehören zu einer Ressource (identifiziert durch eine ganzzahlige ID).
 - Jeder authentifizierte Benutzer kann einen Kommentar zu einer beliebigen Ressource posten.
-- Kommentare sind öffentlich lesbar (keine Auth für das Auflisten erforderlich).
-- Autoren können ihre eigenen Kommentare löschen; Admins können beliebige löschen.
+- Kommentare sind öffentlich lesbar (zum Auflisten ist keine Authentifizierung erforderlich).
+- Autoren können ihre eigenen Kommentare löschen; Admins können alle Kommentare löschen.
 - Paginierung über `limit`- und `offset`-Query-Parameter.
 
 ## Schema
@@ -47,7 +47,7 @@ Die Antwort enthält `total` (Anzahl aller Kommentare für die Ressource), `limi
 
 ## Limit-Begrenzung
 
-Ungültige limit/offset-Werte fallen stillschweigend auf die Standardwerte zurück, und Werte außerhalb des Bereichs werden auf die zulässigen Grenzen begrenzt:
+Ungültige limit/offset-Werte fallen stillschweigend auf die Standardwerte zurück, und Werte außerhalb des zulässigen Bereichs werden auf den jeweiligen Grenzwert gesetzt:
 
 ```php
 private function clampInt(string $raw, int $default, int $min, int $max): int
@@ -60,11 +60,11 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 }
 ```
 
-`ctype_digit()` wird anstelle eines regulären Ausdrucks verwendet, um ReDoS am Query-String zu vermeiden.
+`ctype_digit()` wird anstelle eines regulären Ausdrucks verwendet, um ReDoS über den Query-String zu vermeiden.
 
 ## IDOR: Nur-Autor-Löschung
 
-Nicht-Admin-Benutzer können nur ihre eigenen Kommentare löschen. Der Versuch, den Kommentar eines anderen Benutzers zu löschen, gibt 404 zurück (nicht 403):
+Nicht-Admin-Benutzer können nur ihre eigenen Kommentare löschen. Der Versuch, den Kommentar eines anderen Benutzers zu löschen, wird mit 404 beantwortet (nicht mit 403):
 
 ```php
 if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
@@ -74,7 +74,7 @@ if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
 
 ## Ressourcenisolation
 
-Alle Abfragen enthalten `WHERE resource_id = :rid`, damit Kommentare für Ressource 1 nie mit Ressource 2 gemischt werden.
+Alle Listenabfragen enthalten `WHERE resource_id = :rid`, damit Kommentare zu Ressource 1 nie mit denen zu Ressource 2 vermischt werden.
 
 ## Validierungsregeln
 
@@ -83,8 +83,8 @@ Alle Abfragen enthalten `WHERE resource_id = :rid`, damit Kommentare für Ressou
 | `X-User-Id` | Erforderlich für POST/DELETE; `ctype_digit`, >0 |
 | `body` | Nicht leer, max. 2000 Zeichen |
 | `{resourceId}`-Pfad | `ctype_digit`, max. 18 Zeichen, >0; sonst 404 |
-| `limit`-Query | Integer 1–100; Standard 20 |
-| `offset`-Query | Nicht-negative Ganzzahl; Standard 0 |
+| `limit`-Query | Ganzzahl 1–100; Standard 20 |
+| `offset`-Query | Nicht negative Ganzzahl; Standard 0 |
 
 ## Routen
 

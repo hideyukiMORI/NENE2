@@ -8,7 +8,7 @@ Schützen Sie Login-Endpunkte vor Brute-Force-Angriffen, indem Sie ein Konto nac
 
 ## Überblick
 
-Die Kontosperrung verfolgt fehlgeschlagene Anmeldeversuche pro E-Mail-Adresse und setzt einen `locked_until`-Zeitstempel, wenn der Fehlerschwellenwert erreicht wird. Die Sperre wird bei jedem Anmeldeversuch durchgesetzt — selbst ein korrektes Passwort wird während der Kontosperrung abgelehnt. Die Sperre läuft nach einer Abkühlphase automatisch ab.
+Die Kontosperrung verfolgt fehlgeschlagene Anmeldeversuche pro E-Mail-Adresse und setzt einen `locked_until`-Zeitstempel, wenn der Schwellenwert für Fehlversuche erreicht wird. Die Sperre wird bei jedem Anmeldeversuch durchgesetzt — selbst ein korrektes Passwort wird während der Kontosperrung abgelehnt. Die Sperre läuft nach einer Abkühlphase automatisch ab.
 
 ## Datenbankschema
 
@@ -29,7 +29,7 @@ CREATE TABLE account_states (
 );
 ```
 
-`account_states` verfolgt den Fehlerverlauf pro Konto. `locked_until` ist null für entsperrte Konten.
+`account_states` speichert den Verlauf der Fehlversuche pro Konto. `locked_until` ist bei nicht gesperrten Konten null.
 
 ## Konstanten
 
@@ -61,7 +61,7 @@ $this->repo->resetState($email, $now);
 return 200;
 ```
 
-Die Sperrprüfung erfolgt **vor** der Passwortverifizierung. Der Sperrstatus wird nur für **bestehende Benutzer** geschrieben — unbekannte E-Mails geben 401 zurück, ohne eine `account_state`-Zeile zu erstellen (verhindert Speichersättigung).
+Die Sperrprüfung erfolgt **vor** der Passwortverifizierung. Der Sperrstatus wird nur für **bestehende Benutzer** geschrieben — bei unbekannten E-Mail-Adressen wird 401 zurückgegeben, ohne eine `account_state`-Zeile zu erstellen (verhindert, dass der Speicherplatz erschöpft wird).
 
 ## Sperrprüfung
 
@@ -72,7 +72,7 @@ public function isLocked(string $now): bool
 }
 ```
 
-`$now` ist ein `Y-m-d H:i:s`-String. Der lexikografische Vergleich funktioniert korrekt für ISO-8601-Datetime-Strings.
+`$now` ist ein `Y-m-d H:i:s`-String. Der lexikografische Vergleich funktioniert für Datetime-Strings in diesem Format mit fester Breite korrekt.
 
 ## Fehler aufzeichnen
 
@@ -106,11 +106,11 @@ $this->executor->execute(
 );
 ```
 
-Eine erfolgreiche Authentifizierung setzt sowohl `failed_count` als auch `locked_until` zurück. Ein Benutzer, der vor der Sperrung erfolgreich ist, erhält einen neuen Fehlerzähler.
+Eine erfolgreiche Authentifizierung setzt sowohl `failed_count` als auch `locked_until` zurück. Ein Benutzer, der sich vor einer Sperrung erfolgreich anmeldet, beginnt wieder mit null Fehlversuchen.
 
 ## Verhinderung von Benutzer-Enumeration
 
-Für falsches Passwort und unbekannte E-Mail den gleichen HTTP-Status (401) zurückgeben:
+Geben Sie bei einem falschen Passwort und bei einer unbekannten E-Mail-Adresse denselben HTTP-Status (401) zurück:
 
 ```php
 if ($user === null || !$user->verifyPassword($pass)) {
@@ -169,7 +169,7 @@ protected function setUp(): void
 }
 ```
 
-Gegen den gemeinsamen FT-MySQL-Container ausführen (Port 3308, persistentes Volume):
+Den gemeinsam genutzten FT-MySQL-Container starten (Port 3308, persistentes Volume):
 
 ```bash
 docker compose -f ../NENE2-FT/docker-compose.yml up -d mysql
@@ -192,8 +192,8 @@ Ohne `MYSQL_HOST` werden die MySQL-Tests automatisch übersprungen.
 | Sperrschwellenwert | 5 fehlgeschlagene Versuche |
 | Sperrdauer | 15 Minuten |
 | Korrektes Passwort während der Sperrung | Blockiert (423) |
-| Benutzer-Enumeration | Gleiches 401 für unbekannte E-Mail und falsches Passwort |
-| Sperrumfang | Pro E-Mail-Adresse, nicht pro IP |
+| Benutzer-Enumeration | Derselbe Status 401 bei unbekannter E-Mail-Adresse und falschem Passwort |
+| Geltungsbereich der Sperrung | Pro E-Mail-Adresse, nicht pro IP |
 | Sperre zurücksetzen | Automatisch bei erfolgreicher Anmeldung |
 | Passwort-Hashing | Argon2id |
 | Lange E-Mail-Eingabe | Ab 256 Zeichen abgelehnt (422) |
@@ -201,11 +201,11 @@ Ohne `MYSQL_HOST` werden die MySQL-Tests automatisch übersprungen.
 
 ## Design-Kompromiss: Kontosperrungs-DoS
 
-Da die Sperrung pro E-Mail (nicht pro IP) erfolgt, kann ein Angreifer, der die E-Mail eines Benutzers kennt, diesen durch 5 falsche Passwörter aussperren. Dies ist eine inhärente Spannung zwischen Brute-Force-Schutz und Verfügbarkeit.
+Da die Sperrung pro E-Mail (nicht pro IP) erfolgt, kann ein Angreifer, der die E-Mail eines Benutzers kennt, diesen durch 5 falsche Passwörter aussperren. Dies ist ein grundsätzlicher Zielkonflikt zwischen Brute-Force-Schutz und Verfügbarkeit.
 
-Gegenmaßnahmen (hier nicht implementiert, aber verfügbar):
+Gegenmaßnahmen (hier nicht implementiert, aber möglich):
 - **Progressive Verzögerungen** statt harter Sperrung
-- **CAPTCHA** nach N Fehlern
+- **CAPTCHA** nach N Fehlversuchen
 - **Benachrichtigungs-E-Mail** bei ausgelöster Sperrung
 - **Admin-Entsperr-Endpunkt**
 
@@ -226,21 +226,21 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 ### ATK-01 — Brute-Force bis zur Sperrung 🚫 BLOCKIERT
 
 **Angriff**: 5+ fehlgeschlagene Anmeldeversuche mit falschen Passwörtern für eine bekannte E-Mail senden.
-**Ergebnis**: BLOCKIERT — nach 5 Fehlern setzt `failed_count >= MAX_ATTEMPTS` `locked_until = jetzt + 15 Min`. Nachfolgende Versuche erhalten 423 `account-locked`, bevor das Passwort geprüft wird.
+**Ergebnis**: BLOCKIERT — nach 5 Fehlversuchen ist `failed_count >= MAX_ATTEMPTS` erfüllt, und `locked_until = jetzt + 15 Min` wird gesetzt. Nachfolgende Versuche erhalten 423 `account-locked`, bevor das Passwort geprüft wird.
 
 ---
 
 ### ATK-02 — Korrektes Passwort nach der Sperrung einreichen 🚫 BLOCKIERT
 
-**Angriff**: Konto sperren, dann sofort das korrekte Passwort einreichen.
-**Ergebnis**: BLOCKIERT — Sperrprüfung erfolgt vor `findUserByEmail()`. Selbst mit dem korrekten Passwort wird 423 zurückgegeben, solange die Sperre aktiv ist.
+**Angriff**: Konto sperren, dann sofort das korrekte Passwort senden.
+**Ergebnis**: BLOCKIERT — die Sperrprüfung erfolgt vor `findUserByEmail()`. Selbst mit dem korrekten Passwort wird 423 zurückgegeben, solange die Sperre aktiv ist.
 
 ---
 
 ### ATK-03 — Nicht existierende E-Mail testen, um Sperrung auf echten Konten zu vermeiden 🚫 BLOCKIERT (by design)
 
-**Angriff**: Nicht existierende E-Mail verwenden, ohne Sperrung auf echten Konten auszulösen.
-**Ergebnis**: BLOCKIERT (by design) — Nicht existierende E-Mails häufen keine Fehler an und schützen den Speicher. Echte Konten sind durch ihren eigenen Sperrstatus geschützt. Das Testen gefälschter E-Mails verrät nichts über echte Konten.
+**Angriff**: Eine nicht existierende E-Mail-Adresse zum Testen verwenden, ohne bei echten Konten eine Sperrung auszulösen.
+**Ergebnis**: BLOCKIERT (by design) — für nicht existierende E-Mail-Adressen werden keine Fehlversuche gezählt, was den Speicher schützt. Echte Konten sind durch ihren eigenen Sperrstatus geschützt. Das Testen erfundener E-Mail-Adressen verrät nichts über echte Konten.
 
 ---
 
@@ -253,8 +253,8 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 
 ### ATK-05 — Status-Endpunkt enthüllt Sperrstatus 🚫 BLOCKIERT (by design)
 
-**Angriff**: `GET /auth/status/{email}` verwenden, um herauszufinden, ob eine E-Mail gesperrt wurde.
-**Ergebnis**: BY DESIGN — der Status-Endpunkt ist für Client-UX gedacht ("erneut in 15 Min versuchen"). In der Produktion sollte dieser ratenbegrenzt oder authentifizierungspflichtig sein. Er enthüllt den Sperrzeitpunkt, aber keine Passwortinformationen.
+**Angriff**: `GET /auth/status/{email}` verwenden, um herauszufinden, ob eine E-Mail-Adresse gesperrt ist.
+**Ergebnis**: BY DESIGN — der Status-Endpunkt ist für Client-UX gedacht („in 15 Min. erneut versuchen“). In der Produktion sollte dieser ratenbegrenzt oder authentifizierungspflichtig sein. Er gibt Zeitangaben zur Sperrung preis, aber keine Passwortinformationen.
 
 ---
 
@@ -303,7 +303,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 ### ATK-12 — Anhaltende Kontosperrung des Opfers (Verfügbarkeitsangriff) 🚫 BLOCKIERT (mitigiert)
 
 **Angriff**: Ein böswilliger Benutzer lässt wiederholt die Anmeldung für die E-Mail des Opfers fehlschlagen, um die Sperrung dauerhaft aufrechtzuerhalten.
-**Ergebnis**: MITIGIERT — die Sperrung ist zeitbasiert (15 Minuten). Sie läuft automatisch ab; kein dauerhaftes Verbot. Ein anhaltender Angriff kann die 15-minütige Sperrung immer wieder erneuern, kann das Konto aber nicht dauerhaft deaktivieren. Produktionshärtung: CAPTCHA, IP-basiertes Rate-Limiting, Benutzer per E-Mail benachrichtigen.
+**Ergebnis**: MITIGIERT — die Sperrung ist zeitbasiert (15 Minuten). Sie läuft automatisch ab; eine dauerhafte Sperre gibt es nicht. Ein anhaltender Angriff kann die 15-minütige Sperrung immer wieder erneuern, kann das Konto aber nicht dauerhaft deaktivieren. Produktionshärtung: CAPTCHA, IP-basiertes Rate-Limiting und E-Mail-Benachrichtigung des Benutzers.
 
 ---
 
@@ -317,7 +317,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 | ATK-04 | Race Condition beim Fehlerzähler | 🚫 BLOCKIERT |
 | ATK-05 | Status-Endpunkt enthüllt Sperrstatus | 🚫 BLOCKIERT (by design) |
 | ATK-06 | SQL-Injection über E-Mail | 🚫 BLOCKIERT |
-| ATK-07 | Übermäßig langer E-Mail-String DoS | 🚫 BLOCKIERT |
+| ATK-07 | DoS durch übermäßig langen E-Mail-String | 🚫 BLOCKIERT |
 | ATK-08 | Fehlende Pflichtfelder | 🚫 BLOCKIERT |
 | ATK-09 | Zähler über anderes Konto zurücksetzen | 🚫 BLOCKIERT |
 | ATK-10 | Nur-Leerzeichen-E-Mail | 🚫 BLOCKIERT |
@@ -333,10 +333,10 @@ Sperrprüfung vor der Passwortverifizierung, parametrisierte Abfragen, Eingabel�
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Sperrung nach der Passwortverifizierung prüfen | Verschwendet Argon2id-CPU für gesperrte Konten; Timing-Seitenkanal bei der Sperrung |
-| 429 für Kontosperrung zurückgeben | Falsche Semantik — 429 ist Rate-Limiting, 423 ist eine gesperrte Ressource |
-| Dauerhafte Sperrung bei Fehler implementieren | Angreifer kann für jeden Benutzer mit bekannter E-Mail dauerhaft Denial-of-Service verursachen |
-| Fehler für nicht existierende E-Mails aufzeichnen | Angreifer erstellt vorab Sperrzustände, bevor Benutzer sich registrieren |
-| Keine E-Mail-Längenvalidierung | 100KB+-E-Mail-Strings verursachen langsame Abfragen oder Speicherdruck |
+| Sperrung nach der Passwortverifizierung prüfen | Verschwendet bei gesperrten Konten CPU-Zeit für Argon2id; öffnet einen Timing-Seitenkanal |
+| 429 für Kontosperrung zurückgeben | Falsche Semantik — 429 steht für Rate-Limiting, 423 für eine gesperrte Ressource |
+| Dauerhafte Sperrung nach Fehlversuchen implementieren | Angreifer kann jeden Benutzer mit bekannter E-Mail-Adresse dauerhaft aussperren |
+| Fehlversuche für nicht existierende E-Mail-Adressen erfassen | Angreifer erstellt vorab Sperrzustände, bevor Benutzer sich registrieren |
+| Keine E-Mail-Längenvalidierung | E-Mail-Strings ab 100 KB verursachen langsame Abfragen oder hohe Speicherauslastung |
 | Sperrstatus im Arbeitsspeicher/Session speichern | Status geht beim Server-Neustart verloren; wird nicht über mehrere App-Instanzen geteilt |
-| Gleicher Fehler für gesperrt vs. falsches Passwort | Benutzer können die beiden Fälle nicht unterscheiden — 423 für gesperrt, 401 für falsche Anmeldedaten verwenden |
+| Gleiche Fehlermeldung für gesperrtes Konto und falsches Passwort | Benutzer können die beiden Fälle nicht unterscheiden — 423 für gesperrt, 401 für falsche Anmeldedaten verwenden |

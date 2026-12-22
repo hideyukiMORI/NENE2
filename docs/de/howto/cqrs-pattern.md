@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT233 (`NENE2-FT/cqrslog`) — CQRS-Muster-API
 
-Demonstriert Command Query Responsibility Segregation (CQRS): Die Schreib-Seite akzeptiert Commands und mutiert das Schreibmodell; die Lese-Seite akzeptiert Queries und liest aus einem denormalisierten Lesemodell (SQL VIEW). Beide Seiten teilen sich dieselbe SQLite-Datenbank, haben aber separate Handler-Klassen, separate Modellobjekte und keinen gemeinsamen Zustand.
+Diese Anleitung demonstriert Command Query Responsibility Segregation (CQRS): Die Schreib-Seite akzeptiert Commands und ändert das Schreibmodell; die Lese-Seite akzeptiert Queries und liest aus einem denormalisierten Lesemodell (SQL VIEW). Beide Seiten teilen sich dieselbe SQLite-Datenbank, haben aber separate Handler-Klassen, separate Modellobjekte und keinen gemeinsamen In-Memory-Zustand.
 
 ---
 
@@ -10,12 +10,12 @@ Demonstriert Command Query Responsibility Segregation (CQRS): Die Schreib-Seite 
 
 | Konzept | Beschreibung |
 |---------|--------------|
-| **Command** | Eine Zustandsänderungs-Absicht — `PlaceOrderCommand`, `UpdateOrderStatusCommand` |
+| **Command** | Die Absicht, den Zustand zu ändern — `PlaceOrderCommand`, `UpdateOrderStatusCommand` |
 | **Query** | Eine Datenanfrage — `GetOrderSummaryQuery`, `ListOrderSummariesQuery` |
 | **CommandHandler** | Führt ein Command gegen das Schreibmodell aus (normalisierte Tabellen) |
 | **QueryHandler** | Führt eine Query gegen das Lesemodell aus (denormalisierte View) |
 | **Schreibmodell** | Normalisierte Tabellen, optimiert für transaktionale Schreibvorgänge |
-| **Lesemodell** | Denormalisierte View, optimiert für Query-Ausgabeform |
+| **Lesemodell** | Denormalisierte View, optimiert für die Ausgabeform der Queries |
 
 ---
 
@@ -23,16 +23,16 @@ Demonstriert Command Query Responsibility Segregation (CQRS): Die Schreib-Seite 
 
 | Methode | Pfad | Seite | Beschreibung |
 |---------|------|-------|--------------|
-| `POST` | `/orders` | Schreib | Neue Bestellung aufgeben (Command) |
-| `PATCH` | `/orders/{id}/status` | Schreib | Bestellstatus aktualisieren (Command) |
-| `GET` | `/orders` | Lese | Bestellzusammenfassungen auflisten (Query) |
-| `GET` | `/orders/{id}` | Lese | Einzelne Bestellzusammenfassung abrufen (Query) |
+| `POST` | `/orders` | Schreiben | Neue Bestellung aufgeben (Command) |
+| `PATCH` | `/orders/{id}/status` | Schreiben | Bestellstatus aktualisieren (Command) |
+| `GET` | `/orders` | Lesen | Bestellzusammenfassungen auflisten (Query) |
+| `GET` | `/orders/{id}` | Lesen | Einzelne Bestellzusammenfassung abrufen (Query) |
 
 ---
 
 ## Command-Objekte (Schreib-Seite)
 
-Commands sind unveränderliche Value-Objekte, die validierte Daten in den Handler tragen:
+Commands sind unveränderliche Value-Objekte, die validierte Daten an den Handler übergeben:
 
 ```php
 final readonly class PlaceOrderCommand
@@ -63,7 +63,7 @@ Commands enthalten keine Geschäftslogik — sie sind typisierte Container für 
 
 ## Command-Handler (Schreibmodell)
 
-`OrderCommandHandler` besitzt alle Mutationen. Er schreibt in normalisierte Tabellen:
+`OrderCommandHandler` ist für alle Mutationen zuständig. Er schreibt in normalisierte Tabellen:
 
 ```php
 final readonly class OrderCommandHandler
@@ -119,13 +119,13 @@ final readonly class ListOrderSummariesQuery
 }
 ```
 
-Das Einwickeln von Query-Parametern in Objekte macht den Vertrag des Query-Handlers explizit und vermeidet Primitive-Obsession über Handler-Signaturen hinweg.
+Das Kapseln von Query-Parametern in Objekten macht den Vertrag des Query-Handlers explizit und vermeidet Primitive-Obsession über Handler-Signaturen hinweg.
 
 ---
 
 ## Query-Handler (Lesemodell)
 
-`OrderQueryHandler` liest aus `order_summary`, einer SQL-VIEW, die den Join auf DB-Ebene denormalisiert:
+`OrderQueryHandler` liest aus `order_summary`, einer SQL-VIEW, die die verknüpften Daten auf DB-Ebene denormalisiert:
 
 ```php
 final readonly class OrderQueryHandler
@@ -175,13 +175,13 @@ final readonly class OrderQueryHandler
 }
 ```
 
-`OrderSummary` ist ein Lesemodell-DTO — es wird nie beschrieben; es repräsentiert nur ein Query-Ergebnis. Es von einer schreib-seitigen `Order`-Entität zu trennen, verhindert, dass Lese-seitige Belange ins Schreibmodell durchsickern.
+`OrderSummary` ist ein Lesemodell-DTO — es wird nie beschrieben; es repräsentiert nur ein Query-Ergebnis. Die Trennung von einer schreibseitigen `Order`-Entität verhindert, dass leseseitige Belange ins Schreibmodell durchsickern.
 
 ---
 
 ## Lesemodell: SQL VIEW als denormalisierte Projektion
 
-Das Lesemodell ist eine SQLite-`VIEW`, die den Join und die Aggregation vorab berechnet:
+Das Lesemodell ist eine SQLite-`VIEW`, die den Join und die Aggregation kapselt:
 
 ```sql
 CREATE VIEW IF NOT EXISTS order_summary AS
@@ -199,7 +199,7 @@ GROUP BY o.id;
 
 Die View bietet eine stabile Query-Oberfläche — der Query-Handler muss den normalisierten `orders`/`order_items`-Join nicht kennen. Wenn das Schreibmodell seine Tabellenstruktur ändert, muss nur die View-Definition aktualisiert werden, nicht der Query-Handler.
 
-`total_cents` speichert Geldbeträge als Integer-Cent (keine Fließkomma-Rundungsfehler). `?? 0` schützt vor `NULL`, wenn keine Elemente existieren.
+`total_cents` gibt den Gesamtbetrag in ganzzahligen Cent an (keine Fließkomma-Rundungsfehler). Das `?? 0` in `hydrate()` schützt vor `NULL`, wenn keine Elemente existieren.
 
 ---
 
@@ -223,7 +223,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 ```
 
-Schreibmodell ist normalisiert: `orders` + `order_items` in einer 1:N-Beziehung. Keine berechneten Spalten — die Leseprojektion befindet sich in der View.
+Das Schreibmodell ist normalisiert: `orders` + `order_items` in einer 1:N-Beziehung. Keine berechneten Spalten — die Leseprojektion befindet sich in der View.
 
 ---
 
@@ -244,9 +244,9 @@ private function placeOrder(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Dieses "Command dann Query"-Muster hält die Schreib-Seite unwissend über die Antwortform und stellt sicher, dass die Antwort immer die Projektion der View widerspiegelt (einschließlich berechneter Felder wie `total_cents`).
+Dieses "Command dann Query"-Muster sorgt dafür, dass die Schreib-Seite die Antwortform nicht kennen muss, und stellt sicher, dass die Antwort immer die Projektion der View widerspiegelt (einschließlich berechneter Felder wie `total_cents`).
 
-Element-Validierung vor dem Command:
+Die Elemente werden validiert, bevor das Command erstellt wird:
 
 ```php
 foreach ($rawItems as $item) {
@@ -263,7 +263,7 @@ foreach ($rawItems as $item) {
 }
 ```
 
-Strikter `is_int()`-Check bei `quantity` und `unit_price` lehnt Floats und Strings aus JSON ab. `unit_price >= 0` erlaubt Null (kostenlose Artikel); `quantity > 0` erfordert mindestens eines.
+Der strikte `is_int()`-Check bei `quantity` und `unit_price` lehnt Floats und Strings aus JSON ab. `unit_price >= 0` erlaubt 0 (kostenlose Artikel); `quantity > 0` erfordert mindestens 1.
 
 ---
 
@@ -271,21 +271,21 @@ Strikter `is_int()`-Check bei `quantity` und `unit_price` lehnt Floats und Strin
 
 CQRS fügt strukturellen Overhead hinzu. Verwenden Sie es, wenn:
 
-- Die Lese- und Schreib-Datenformen signifikant divergieren (z.B. Liste benötigt Aggregate, die das Schreibmodell nicht speichert)
-- Lese-Last die Schreib-Last weit übersteigt und diese unabhängig skaliert werden sollen
+- Die Lese- und Schreib-Datenformen deutlich voneinander abweichen (z.B. weil die Liste Aggregate benötigt, die das Schreibmodell nicht speichert)
+- Die Lese-Last die Schreib-Last weit übersteigt und beide unabhängig voneinander skaliert werden sollen
 - Die Domäne komplexe Schreib-Invarianten hat (Transaktionen, Validierung, Domain-Events), die von Lese-Optimierungen isoliert werden sollen
-- Sie auf Event-Sourcing hinarbeiten (CQRS passt natürlich zu event-sourced Schreibmodellen)
+- Sie auf Event-Sourcing hinarbeiten (CQRS passt von Natur aus gut zu event-sourced Schreibmodellen)
 
 CQRS vermeiden, wenn:
 - Die Lese- und Schreib-Formen identisch sind (ein einfacher CRUD-Endpunkt)
 - Die Codebasis klein ist und die Indirektion den Klarheitsvorteil überwiegt
-- Das Team mit dem Muster nicht vertraut ist (führt kognitiven Overhead ein)
+- Das Team mit dem Muster nicht vertraut ist (es verursacht zusätzlichen kognitiven Aufwand)
 
 ---
 
 ## Verwandte Anleitungen
 
-- [`event-sourcing.md`](event-sourcing.md) — CQRS-Schreib-Seite durch einen Event-Store gesichert
+- [`event-sourcing.md`](event-sourcing.md) — CQRS-Schreib-Seite auf Basis eines Event-Stores
 - [`approval-workflow.md`](approval-workflow.md) — Zustandsmaschine für Bestellstatusübergänge
-- [`transactions.md`](transactions.md) — Command-Schreibvorgänge in einer Transaktion einwickeln
+- [`transactions.md`](transactions.md) — Command-Schreibvorgänge in eine Transaktion einschließen
 - [`batch-api-partial-success.md`](batch-api-partial-success.md) — Bulk-Commands mit Pro-Element-Ergebnissen

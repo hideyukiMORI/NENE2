@@ -1,8 +1,8 @@
 # How-to: Geplante Artikel-Veröffentlichung
 
-> **FT-Referenz**: FT330 (`NENE2-FT/pubschedulelog`) — Artikel-Entwurf/Zeitplan/Veröffentlichung/Archiv-Lebenszyklus, Entwurfszugriff nur für Eigentümer, öffentlich veröffentlichte Artikel, geplanter Veröffentlichungsauslöser, 34 Tests / 95 Assertions bestanden.
+> **FT-Referenz**: FT330 (`NENE2-FT/pubschedulelog`) — Artikel-Lebenszyklus (Entwurf/Planung/Veröffentlichung/Archivierung), Entwurfszugriff nur für Eigentümer, öffentlich zugängliche veröffentlichte Artikel, geplanter Veröffentlichungsauslöser, 34 Tests / 95 Assertions bestanden.
 
-Dieses Handbuch zeigt, wie man ein Artikelverwaltungssystem mit verzögerter Veröffentlichung aufbaut: Autoren schreiben Entwürfe, planen sie für einen zukünftigen Zeitpunkt, und ein Hintergrundjob (oder API-Aufruf) veröffentlicht sie.
+Diese Anleitung zeigt, wie man ein Artikelverwaltungssystem mit verzögerter Veröffentlichung aufbaut: Autoren schreiben Entwürfe, planen sie für einen zukünftigen Zeitpunkt, und ein Hintergrundjob (oder API-Aufruf) veröffentlicht sie.
 
 ## Schema
 
@@ -42,10 +42,10 @@ Nur die oben gezeigten Übergänge sind erlaubt; jeder andere Übergang gibt 409
 | `PUT`   | `/articles/{id}` | Entwurf aktualisieren (`X-User-Id` erforderlich) |
 | `POST`  | `/articles/{id}/publish` | Sofort veröffentlichen |
 | `POST`  | `/articles/{id}/schedule` | Für zukünftigen Zeitpunkt planen |
-| `POST`  | `/articles/{id}/unschedule` | Zurück zu Entwurf |
+| `POST`  | `/articles/{id}/unschedule` | Auf Entwurf zurücksetzen |
 | `POST`  | `/articles/{id}/archive` | Veröffentlichten Artikel archivieren |
 | `GET`   | `/articles` | Auflisten (mit `?status=`-Filter) |
-| `POST`  | `/publish-due` | Geplante Artikel mit publish_at <= jetzt auslösen |
+| `POST`  | `/publish-due` | Geplante Artikel veröffentlichen, deren publish_at erreicht ist |
 
 ## Entwurf erstellen
 
@@ -99,7 +99,7 @@ POST /articles/1/unschedule  X-User-Id: 1
 
 ## Geplante Artikel auslösen
 
-Ein Cron-Job oder Admin-Endpunkt überführt alle geplanten Artikel mit `publish_at <= jetzt`:
+Ein Cron-Job oder Admin-Endpunkt überführt alle geplanten Artikel mit `publish_at <= jetzt` in den Status "veröffentlicht":
 
 ```php
 POST /publish-due
@@ -119,8 +119,8 @@ GET /articles?status=draft  X-User-Id: 1  → 200  // nur eigene Entwürfe
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Entwurf für unauthentifizierten Benutzer anzeigen | Unveröffentlichte Inhalte werden preisgegeben |
+| Nicht authentifizierten Benutzern Entwürfe anzeigen | Unveröffentlichte Inhalte werden preisgegeben |
 | Planung in der Vergangenheit erlauben | Artikel würde "sofort" über den Auslöser-Job veröffentlicht werden und so die Überprüfung umgehen |
-| now() der Systemuhr in Tests für den Planungsauslöser verwenden | Tests werden zeitabhängig; vergangenes `publish_at` im Test per Force-Insert verwenden |
+| now() der Systemuhr in Tests für den Planungsauslöser verwenden | Tests werden zeitabhängig; im Test direkt einen geplanten Artikel mit vergangenem `publish_at` einfügen |
 | Hartes Löschen beim Archivieren | Prüfpfad geht verloren; Status-Feld verwenden |
-| Übergang von archiviert → veröffentlicht erlauben | Bringt entfernte Inhalte zurück; explizites Neu-Veröffentlichen erforderlich |
+| Übergang von archiviert → veröffentlicht erlauben | Bringt entfernte Inhalte zurück; eine explizite erneute Veröffentlichung verlangen |

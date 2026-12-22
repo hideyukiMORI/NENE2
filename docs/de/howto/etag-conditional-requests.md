@@ -4,7 +4,7 @@
 
 ETags ermöglichen es Clients, das erneute Herunterladen unveränderter Inhalte zu vermeiden und veralteten Zustand vor dem Schreiben zu erkennen. NENE2 stellt zwei Helfer für die häufigsten Muster bereit.
 
-| Szenario | Header | Helfer | Bei Übereinstimmung |
+| Szenario | Header | Helfer | Ergebnis |
 |---|---|---|---|
 | Bedingtes GET | `If-None-Match` | `ConditionalGetHelper` | 304 Not Modified |
 | Bedingtes Schreiben | `If-Match` | `ConditionalWriteHelper` | Schreiben wird fortgesetzt |
@@ -26,7 +26,7 @@ final readonly class Article
 }
 ```
 
-Die ETag-Generierung an einem Ort behalten (eine Methode auf der Entität), damit ein Algorithmuswechsel (z. B. auf SHA-256) nur eine einzige Änderung erfordert.
+Die ETag-Generierung an einer Stelle bündeln (eine Methode der Entität), damit ein Algorithmuswechsel (z. B. auf SHA-256) nur eine einzige Änderung erfordert.
 
 ## Bedingtes GET — 304 Not Modified
 
@@ -61,13 +61,13 @@ Immer denselben `$etag`-Wert sowohl an den `check()`-Aufruf als auch an den `wit
 
 ### Last-Modified-Format
 
-Die `If-Modified-Since`-Prüfung ist ein **String-Vergleich**, kein geparster Datumsvergleich. Ein Format verwenden, das lexikografisch sortiert — ISO 8601 wird empfohlen:
+Die `If-Modified-Since`-Prüfung ist ein **String-Vergleich**, kein geparster Datumsvergleich. Ein Format verwenden, das sich lexikografisch sortieren lässt — ISO 8601 wird empfohlen:
 
 ```php
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
 ```
 
-Das HTTP-Standardformat `Sat, 21 May 2026 12:00:00 GMT` sortiert falsch — nicht mit diesem Helfer verwenden.
+Das HTTP-Standardformat `Sat, 21 May 2026 12:00:00 GMT` wird falsch sortiert — nicht mit diesem Helfer verwenden.
 
 ### 304 hat keinen Body
 
@@ -105,7 +105,7 @@ Ein Client kann `If-Match: *` senden, um auszudrücken: "fortfahren, wenn die Re
 
 ### If-Match optional machen
 
-Standardmäßig (`$require = true`) führt ein fehlender `If-Match` zu 428. Um Schreibvorgänge ohne Vorbedingungsheader zu erlauben:
+Standardmäßig (`$require = true`) führt ein fehlender `If-Match`-Header zu 428. Um Schreibvorgänge ohne Vorbedingungsheader zu erlauben:
 
 ```php
 ConditionalWriteHelper::check($request, $this->problems, $article->etag(), require: false);
@@ -152,19 +152,19 @@ return $this->json->create($this->serialize($article), 201)
 |---|---|---|
 | Wo geprüft | HTTP-Header | Request-Body |
 | Granularität | Inhalts-Hash | Ganzzahlzähler |
-| Client muss verfolgen | ETag-Wert | Versionsnummer |
+| Client muss sich merken | ETag-Wert | Versionsnummer |
 | Am besten für | HTTP-Caching + optimistisches Sperren | Konflikterkennung auf API-Ebene |
 
-Sie können zusammen verwendet werden: ETag für HTTP-Caching, Version für DB-Level-Konflikterkennung (siehe [optimistic-locking.md](optimistic-locking.md)).
+Sie können zusammen verwendet werden: ETag für HTTP-Caching, Version für Konflikterkennung auf DB-Ebene (siehe [optimistic-locking.md](optimistic-locking.md)).
 
 ## Code-Review-Checkliste
 
 - [ ] ETag-String enthält umschließende doppelte Anführungszeichen (`'"' . md5(...) . '"'`)
-- [ ] ETag-Generierung ist an einem Ort (Entitätsmethode), nicht über Handler dupliziert
+- [ ] ETag-Generierung ist an einem Ort (Entitätsmethode), nicht in mehreren Handlern dupliziert
 - [ ] `ConditionalGetHelper::check()` wird vor dem Aufbau der 200-Antwort aufgerufen
 - [ ] Derselbe `$etag`-Wert wird sowohl an `check()` als auch an `withHeader('ETag', $etag)` übergeben
 - [ ] `ConditionalWriteHelper::check()` wird vor dem Schreiben aufgerufen
 - [ ] 304-Response-Body ist leer (die Antwort des Helfers direkt zurückgeben)
-- [ ] `Last-Modified`-Werte verwenden ISO 8601-Format (lexikografische Sortierung erforderlich)
-- [ ] Jede Antwort (201, 200) enthält `ETag`, damit der Client immer einen frischen Wert hat
+- [ ] `Last-Modified`-Werte verwenden das ISO-8601-Format (lexikografische Sortierung erforderlich)
+- [ ] Jede Antwort (201, 200) enthält `ETag`, damit der Client immer einen aktuellen Wert hat
 - [ ] Tests decken ab: 200 ohne `If-None-Match`, 304 bei Match, 200 bei veraltetem ETag, 428 ohne `If-Match`, 412 bei veraltetem `If-Match`, 200 bei korrektem `If-Match`, `If-Match: *`

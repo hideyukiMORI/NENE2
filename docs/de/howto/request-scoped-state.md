@@ -1,10 +1,10 @@
 # How-to: Request-scoped State zwischen Middleware und Handlern weitergeben
 
-Manche Middlewares extrahieren einen Wert aus der eingehenden Anfrage — eine Mandanten-ID, einen dekodierten JWT-Claim, einen Trace-Kontext — und Route-Handler benötigen diesen Wert nachgelagert. Diese Anleitung zeigt das empfohlene Muster mit `RequestScopedHolder`.
+Manche Middlewares extrahieren einen Wert aus der eingehenden Anfrage — eine Mandanten-ID, einen dekodierten JWT-Claim, einen Trace-Kontext — und nachgelagerte Route-Handler benötigen diesen Wert. Diese Anleitung zeigt das empfohlene Muster mit `RequestScopedHolder`.
 
 ## Das Holder-Muster
 
-`RequestScopedHolder<T>` ist ein kleiner mutierbarer Container. Eine **gemeinsame Instanz** sowohl in die Middleware, die sie schreibt, als auch in den Handler (oder das Repository), der sie liest, injizieren:
+`RequestScopedHolder<T>` ist ein kleiner veränderlicher Container. Eine **gemeinsame Instanz** sowohl in die Middleware, die sie schreibt, als auch in den Handler (oder das Repository), der sie liest, injizieren:
 
 ```php
 use Nene2\Http\RequestScopedHolder;
@@ -40,9 +40,9 @@ $id = $this->teamId->get();  // lesen — wirft LogicException wenn Middleware n
 
 ## Warum nicht PSR-7-Request-Attribute?
 
-PSR-7-Request-Attribute sind unveränderlich — jeder `withAttribute()`-Aufruf gibt eine neue Instanz zurück. Um ein Attribut von einer Middleware zu einem Handler weiterzugeben, muss das neue Request-Objekt durch die gesamte Aufrufkette weitergereicht werden, was NENE2s Dispatcher bereits tut. `withAttribute()` zu verwenden ist gut, wenn der nachgelagerte Code `$request` direkt erhält.
+PSR-7-Requests sind unveränderlich — jeder `withAttribute()`-Aufruf gibt eine neue Request-Instanz zurück. Um ein Attribut von einer Middleware zu einem Handler weiterzugeben, muss das neue Request-Objekt durch die gesamte Aufrufkette weitergereicht werden, was NENE2s Dispatcher bereits tut. Die Verwendung von `withAttribute()` ist in Ordnung, wenn der nachgelagerte Code `$request` direkt erhält.
 
-`RequestScopedHolder` ist das richtige Werkzeug, wenn der nachgelagerte Konsument `$request` **nicht** erhält — zum Beispiel ein Repository, das nur über eigene Domain-Typen Bescheid weiß und keine PSR-7-Request-Abhängigkeit akzeptieren kann.
+`RequestScopedHolder` ist das richtige Werkzeug, wenn der nachgelagerte Konsument `$request` **nicht** erhält — zum Beispiel ein Repository, das nur die eigenen Domain-Typen kennt und keinen PSR-7-Request als Abhängigkeit annehmen kann.
 
 ## Mehrere Middlewares stapeln
 
@@ -59,7 +59,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Beide Middlewares teilen dieselbe Pipeline-Position (nach dem Request-Size-Limit, vor dem Rate-Limiting). Das erste Element in der Liste verarbeitet die Anfrage vor dem zweiten.
+Beide Middlewares teilen sich dieselbe Pipeline-Position (nach dem Request-Size-Limit, vor dem Rate-Limiting). Das erste Element in der Liste verarbeitet die Anfrage vor dem zweiten.
 
 ## Sicherheit: PHP Shared-Nothing-Modell
 
@@ -67,7 +67,7 @@ In PHP-FPM und CLI läuft jede Anfrage in einem frischen Prozess. Der während A
 
 ### Async-Runtimes (Swoole, ReactPHP, FrankenPHP Worker-Modus)
 
-Wenn mehrere Anfragen denselben PHP-Prozess teilen, behält ein während Anfrage A geschriebener Holder seinen Wert bis in Anfrage B, sofern er nicht explizit zurückgesetzt wird. `reset()` am Anfang (oder Ende) jedes Anfrage-Zyklus aufrufen:
+Wenn sich mehrere Anfragen denselben PHP-Prozess teilen, behält ein während Anfrage A geschriebener Holder seinen Wert bis in Anfrage B, sofern er nicht explizit zurückgesetzt wird. `reset()` am Anfang (oder Ende) jedes Anfrage-Zyklus aufrufen:
 
 ```php
 // Beispiel Swoole-Request-Handler

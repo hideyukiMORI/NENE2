@@ -73,7 +73,7 @@ $delta = $type === 'income' ? $amount : -$amount;
 $this->accounts->updateBalance($id, $account->balance + $delta);
 ```
 
-Der Saldo wird zuerst gelesen (`findById`), das Delta in PHP berechnet, dann zurückgeschrieben (`updateBalance`). Dies ist **nicht atomar** — gleichzeitige Anfragen können eine Race Condition erzeugen (siehe ATK-09).
+Der Saldo wird zuerst gelesen (`findById`), dann das Delta in PHP angewendet und das Ergebnis zurückgeschrieben (`updateBalance`). Dies ist **nicht atomar** — gleichzeitige Anfragen können eine Race Condition erzeugen (siehe ATK-09).
 
 ---
 
@@ -117,9 +117,9 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 }
 ```
 
-Repositories werden **innerhalb** des Transaktions-Closures mit dem `$tx`-Executor instanziert — dies stellt sicher, dass alle Lese- und Schreibvorgänge dieselbe Verbindung und Transaktionsgrenze teilen. Wenn ein Schritt eine Exception wirft, wird die gesamte Transaktion zurückgerollt.
+Repositories werden **innerhalb** der Transaktions-Closure mit dem `$tx`-Executor instanziiert — dies stellt sicher, dass alle Lese- und Schreibvorgänge dieselbe Verbindung und Transaktionsgrenze nutzen. Wenn ein Schritt eine Exception wirft, wird die gesamte Transaktion zurückgerollt.
 
-Die Gleich-Konto-Prüfung befindet sich im Controller:
+Die Prüfung auf identische Konten befindet sich im Controller:
 ```php
 if ($fromId === $toId && $fromId > 0) {
     $errors[] = new ValidationError('to_account_id', 'Cannot transfer to the same account.', 'invalid_value');
@@ -139,8 +139,8 @@ $maxAmount = QueryStringParser::int($req, 'max_amount');
 $recurring = QueryStringParser::bool($req, 'recurring');
 ```
 
-`QueryStringParser::int()` gibt `null` zurück, wenn der Parameter fehlt — kein Filter.
-`QueryStringParser::bool()` gibt `null` zurück bei Fehlen, `true` für `"true"/"1"`, `false` für `"false"/"0"`.
+`QueryStringParser::int()` gibt `null` zurück, wenn der Parameter fehlt; es wird dann kein Filter angewendet.
+`QueryStringParser::bool()` gibt bei fehlendem Parameter `null` zurück, `true` für `"true"/"1"`, `false` für `"false"/"0"`.
 
 Das Repository erstellt die `WHERE`-Klausel dynamisch:
 
@@ -155,7 +155,7 @@ if ($recurring !== null) { $where[] = 'recurring = ?'; $params[] = (int) $recurr
 
 ## Kategorie-Zusammenfassungsaggregation
 
-`GET /accounts/{id}/summary` gibt Saldo und Summen gruppiert nach Kategorie zurück:
+`GET /accounts/{id}/summary` gibt den Saldo und die nach Kategorie gruppierten Summen zurück:
 
 ```php
 return $this->json->create([
@@ -218,9 +218,9 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**Beobachtet**: Der `createTransaction`-Handler liest den Saldo und subtrahiert ohne Deckungsprüfung. `100 - 99999 = -99899` — der Saldo wird als negative Ganzzahl geschrieben.
+**Beobachtet**: Der `createTransaction`-Handler liest den Saldo und zieht den Betrag ohne Deckungsprüfung ab. `100 - 99999 = -99899` — der Saldo wird als negative Ganzzahl geschrieben.
 
-**Urteil**: **EXPOSED** — `POST /accounts/{id}/transactions` erzwingt keine nicht-negative Saldobeschränkung. Nur `POST /transfers` (via `TransferFundsUseCase`) prüft `if ($from->balance < $amount)`. Eine Deckungsprüfung in `createTransaction` für Ausgabentransaktionen hinzufügen.
+**Urteil**: **EXPOSED** — `POST /accounts/{id}/transactions` verhindert keinen negativen Saldo. Nur `POST /transfers` (via `TransferFundsUseCase`) prüft `if ($from->balance < $amount)`. Eine Deckungsprüfung in `createTransaction` für Ausgabentransaktionen hinzufügen.
 
 ---
 
@@ -232,7 +232,7 @@ curl -X POST /accounts/1/transactions \
 {"amount": 1, "type": "income", "category": "'; DROP TABLE transactions; --"}
 ```
 
-**Beobachtet**: Alle Werte werden als parametrisierte `?`-Werte gebunden. Keine String-Verkettung mit SQL. Der Injection-Payload wird als Literal-Text gespeichert.
+**Beobachtet**: Alle Werte werden an `?`-Platzhalter gebunden. Keine String-Verkettung mit SQL. Der Injection-Payload wird als Literal-Text gespeichert.
 
 **Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern SQL-Injection.
 
@@ -263,7 +263,7 @@ curl -X POST /accounts/1/transactions \
 
 **Beobachtet**: `$amount <= 0`-Prüfung greift für beide → `422 Unprocessable Entity`.
 
-**Urteil**: **BLOCKED** — expliziter Guard lehnt Null- und Negativbeträge ab.
+**Urteil**: **BLOCKED** — expliziter Guard lehnt den Betrag `0` und negative Beträge ab.
 
 ---
 
@@ -275,9 +275,9 @@ curl -X POST /accounts/1/transactions \
 {"from_account_id": 1, "to_account_id": 1, "amount": 100}
 ```
 
-**Beobachtet**: `$fromId === $toId && $fromId > 0` greift → `422 Unprocessable Entity` mit `invalid_value`-Fehler auf `to_account_id`.
+**Beobachtet**: `$fromId === $toId && $fromId > 0` greift → `422 Unprocessable Entity` mit `invalid_value`-Fehler für `to_account_id`.
 
-**Urteil**: **BLOCKED** — Gleich-Konto-Überweisung wird explizit abgelehnt.
+**Urteil**: **BLOCKED** — Überweisungen auf dasselbe Konto werden explizit abgelehnt.
 
 ---
 
@@ -289,7 +289,7 @@ curl -X POST /accounts/1/transactions \
 {"from_account_id": 1, "to_account_id": 2, "amount": 99999}
 ```
 
-**Beobachtet**: Innerhalb der Transaktion greift `$from->balance < $amount` → `ValidationException` mit `insufficient_balance` → Transaktion wird zurückgerollt → `422`. Kein Saldo ändert sich.
+**Beobachtet**: Innerhalb der Transaktion greift `$from->balance < $amount` → `ValidationException` mit `insufficient_balance` → Transaktion wird zurückgerollt → `422`. Keiner der beiden Salden ändert sich.
 
 **Urteil**: **BLOCKED** — `TransferFundsUseCase` prüft den Saldo innerhalb der DB-Transaktion. Rollback stellt Atomarität sicher.
 
@@ -305,9 +305,9 @@ curl -X POST /accounts/1/transactions \
 3. Thread A erfasst Ausgabe von 80 → schreibt `balance = 20`
 4. Thread B erfasst Ausgabe von 80 → schreibt `balance = 20` (sollte -60 sein)
 
-Die `balance`-Spalte endet bei `20` statt dem korrekten `-60` — aber noch kritischer: die Geschäftsbeschränkung (nicht-negativer Saldo) wird für direkte Transaktionen überhaupt nicht erzwungen, sodass dieser Pfad ein Konto auch ohne Race Condition überziehen kann.
+Die `balance`-Spalte endet bei `20` statt beim korrekten Wert `-60` — noch kritischer ist aber: Die Geschäftsregel (nicht-negativer Saldo) wird für direkte Transaktionen überhaupt nicht erzwungen, sodass dieser Pfad ein Konto auch ohne Race Condition überziehen kann.
 
-**Urteil**: **EXPOSED** — der `createTransaction`-Pfad hat keinen Saldo-Guard und kein Transaktions-Wrapping. Beheben durch: (1) Hinzufügen von `if ($type === 'expense' && $account->balance < $amount) → 422`, und (2) das Lesen-dann-Schreiben in einer DB-Transaktion einschließen.
+**Urteil**: **EXPOSED** — der `createTransaction`-Pfad hat keinen Saldo-Guard und läuft nicht in einer Transaktion. Behebung: (1) `if ($type === 'expense' && $account->balance < $amount) → 422` hinzufügen und (2) das Lesen und Schreiben in eine DB-Transaktion einschließen.
 
 ---
 
@@ -335,7 +335,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 {"amount": 1, "type": "income", "category": "x", "recurring": 0}
 ```
 
-**Beobachtet**: `(bool) $body['recurring']` wandelt `"yes"` → `true`, `1` → `true`, `0` → `false` um. Jeder truthy-String-Wert setzt `recurring = true`. Es gibt keine strikte `is_bool()`-Prüfung.
+**Beobachtet**: `(bool) $body['recurring']` wandelt `"yes"` → `true`, `1` → `true`, `0` → `false` um. Jeder String, der als wahr gilt, setzt `recurring = true`. Es gibt keine strikte `is_bool()`-Prüfung.
 
 **Urteil**: **PARTIALLY BLOCKED** — Nicht-boolesche Typen werden stillschweigend umgewandelt. `is_bool($body['recurring'])` für strikte Typprüfung verwenden und `422` für nicht-booleschen Input zurückgeben.
 
@@ -364,10 +364,10 @@ GET /accounts/1.5/transactions
 |---|----------------|--------|
 | ATK-01 | Keine Authentifizierung (alle Endpunkte öffentlich) | EXPOSED |
 | ATK-02 | Negativer Anfangssaldo | BLOCKED |
-| ATK-03 | Ausgabe treibt Saldo negativ | EXPOSED |
+| ATK-03 | Ausgabe führt zu negativem Saldo | EXPOSED |
 | ATK-04 | SQL-Injection via Kategorie/Beschreibung | BLOCKED |
 | ATK-05 | Float-Betrag stillschweigend abgeschnitten | PARTIALLY BLOCKED |
-| ATK-06 | Null- oder negativer Betrag | BLOCKED |
+| ATK-06 | Betrag 0 oder negativ | BLOCKED |
 | ATK-07 | Überweisung auf dasselbe Konto | BLOCKED |
 | ATK-08 | Überweisung mit unzureichendem Saldo | BLOCKED |
 | ATK-09 | Race Condition bei direkter Ausgabe | EXPOSED |
@@ -375,8 +375,8 @@ GET /accounts/1.5/transactions
 | ATK-11 | Typumwandlung nicht-boolescher `recurring`-Werte | PARTIALLY BLOCKED |
 | ATK-12 | Nicht-numerische Konto-ID | PARTIALLY BLOCKED |
 
-**Echte Schwachstellen, die vor der Produktion behoben werden müssen**:
-1. **ATK-01 / ATK-10** — Authentifizierung und Pro-Benutzer-Kontoeigentümerschaft hinzufügen
+**Echte Schwachstellen, die vor dem Produktionseinsatz behoben werden müssen**:
+1. **ATK-01 / ATK-10** — Authentifizierung hinzufügen und Konten ihrem Eigentümer zuordnen
 2. **ATK-03 / ATK-09** — Deckungsprüfung + DB-Transaktion in `createTransaction` hinzufügen
 3. **ATK-05** — `(int)`-Cast durch `is_int()`-Prüfung für strikte Typprüfung ersetzen
 4. **ATK-11** — `(bool)`-Cast durch `is_bool()`-Prüfung ersetzen
@@ -387,6 +387,6 @@ GET /accounts/1.5/transactions
 ## Verwandte Anleitungen
 
 - [`credit-ledger.md`](credit-ledger.md) — Append-only-Ledger mit Richtung ±1 und InsufficientCreditsException
-- [`multi-currency-wallet.md`](multi-currency-wallet.md) — Multi-Währungs-Saldoverwaltung
+- [`multi-currency-wallet.md`](multi-currency-wallet.md) — Saldoverwaltung für mehrere Währungen
 - [`transactions.md`](transactions.md) — DatabaseTransactionManagerInterface-Muster
-- [`note-management-ownership.md`](note-management-ownership.md) — Pro-Benutzer-Ressourceneigentümerschaft mit IDOR-Prävention
+- [`note-management-ownership.md`](note-management-ownership.md) — benutzerbezogene Zuordnung von Ressourcen mit IDOR-Prävention

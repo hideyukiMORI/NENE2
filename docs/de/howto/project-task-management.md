@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT241 (`NENE2-FT/projtrack`) — Projekt- und Aufgabenverwaltungs-API
 
-Demonstriert eine zweistufige verschachtelte Ressourcen-API, bei der Aufgaben Projekten gehören,
+Demonstriert eine zweistufige verschachtelte Ressourcen-API, bei der Aufgaben zu Projekten gehören,
 mit Existenzprüfung der übergeordneten Ressource, selektiven PATCH-Aktualisierungen via `array_key_exists()`,
 Status-Allowlist via CHECK-Constraint, Priorität als Ganzzahl und `204 No Content` für DELETE-Antworten.
 
@@ -15,8 +15,8 @@ Status-Allowlist via CHECK-Constraint, Priorität als Ganzzahl und `204 No Conte
 | `GET` | `/projects` | Projekte auflisten (paginiert) |
 | `POST` | `/projects` | Projekt erstellen |
 | `GET` | `/projects/{id}` | Einzelnes Projekt abrufen |
-| `DELETE` | `/projects/{id}` | Projekt löschen (kaskadiert zu Aufgaben) |
-| `GET` | `/projects/{projectId}/tasks` | Aufgaben für ein Projekt auflisten (paginiert, filterbar) |
+| `DELETE` | `/projects/{id}` | Projekt löschen (löscht kaskadierend auch die Aufgaben) |
+| `GET` | `/projects/{projectId}/tasks` | Aufgaben eines Projekts auflisten (paginiert, filterbar) |
 | `POST` | `/projects/{projectId}/tasks` | Aufgabe innerhalb eines Projekts erstellen |
 | `GET` | `/projects/{projectId}/tasks/{taskId}` | Einzelne Aufgabe abrufen |
 | `PATCH` | `/projects/{projectId}/tasks/{taskId}` | Aufgabe selektiv aktualisieren (ausgelassene Felder bleiben erhalten) |
@@ -46,13 +46,13 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 ```
 
-`status` wird auf DB-Ebene mit `CHECK(status IN (...))` eingeschränkt — ein Sicherheitsnetz gegen ungültige Werte. `ON DELETE CASCADE` bedeutet, dass beim Löschen eines Projekts alle seine Aufgaben automatisch entfernt werden. `priority` ist standardmäßig `0`; höhere Werte werden zuerst sortiert.
+`status` wird auf DB-Ebene mit `CHECK(status IN (...))` eingeschränkt — ein Sicherheitsnetz gegen ungültige Werte. `ON DELETE CASCADE` bedeutet, dass beim Löschen eines Projekts alle seine Aufgaben automatisch entfernt werden. `priority` ist standardmäßig `0`; höhere Werte stehen in der Sortierung zuerst.
 
 ---
 
 ## Verschachtelte Ressourcen: Übergeordnete Existenzvalidierung
 
-Jede Aufgabenoperation validiert, dass das übergeordnete Projekt existiert, **bevor** die Aufgabe berührt wird. Wenn die Projekt-ID unbekannt ist, wird sofort `ProjectNotFoundException` ausgelöst:
+Jede Aufgabenoperation prüft, ob das übergeordnete Projekt existiert, **bevor** auf die Aufgabe zugegriffen wird. Wenn die Projekt-ID unbekannt ist, wird sofort `ProjectNotFoundException` ausgelöst:
 
 ```php
 private function listTasks(ServerRequestInterface $request): ResponseInterface
@@ -170,7 +170,7 @@ if (isset($body['priority'])) {
 
 ## Status-Allowlist-Validierung
 
-Status wird vor dem Erreichen der DB gegen eine explizite Allowlist validiert:
+Der Status wird gegen eine explizite Allowlist validiert, bevor er die DB erreicht:
 
 ```php
 $validStatuses = ['open', 'in_progress', 'done'];
@@ -179,7 +179,7 @@ if (!is_string($body['status']) || !in_array($body['status'], $validStatuses, tr
 }
 ```
 
-`in_array(..., true)` — strikter Vergleich — stellt sicher, dass der Wert ein String ist, der einem der erlaubten Zustände entspricht. Der DB-`CHECK`-Constraint bietet eine zweite Verteidigungsebene, aber die Anwendungsebenen-Prüfung liefert ein strukturiertes `422` mit einer aussagekräftigen Fehlermeldung anstelle eines rohen DB-Fehlers.
+`in_array(..., true)` — strikter Vergleich — stellt sicher, dass der Wert ein String ist, der einem der erlaubten Zustände entspricht. Der DB-`CHECK`-Constraint bietet eine zweite Verteidigungsebene, aber die Prüfung auf Anwendungsebene liefert ein strukturiertes `422` mit einer aussagekräftigen Fehlermeldung anstelle eines rohen DB-Fehlers.
 
 ---
 
@@ -198,7 +198,7 @@ if ($status !== null && !in_array($status, $validStatuses, true)) {
 }
 ```
 
-`QueryStringParser::string()` gibt `null` zurück, wenn der Parameter fehlt — kein Filter wird angewendet. Ein ungültiger Wert gibt `422 Unprocessable Entity` zurück, anstatt stillschweigend eine leere Liste zurückzugeben.
+`QueryStringParser::string()` gibt `null` zurück, wenn der Parameter fehlt — dann wird kein Filter angewendet. Ein ungültiger Wert gibt `422 Unprocessable Entity` zurück, anstatt stillschweigend eine leere Liste zurückzugeben.
 
 Das Repository baut die WHERE-Klausel dynamisch auf:
 
@@ -254,28 +254,28 @@ public function delete(int $projectId, int $taskId): void
 }
 ```
 
-Wenn die Aufgabe nicht existiert (oder einem anderen Projekt gehört), wird `TaskNotFoundException` ausgelöst → `404 Not Found`, bevor DELETE ausgeführt wird.
+Wenn die Aufgabe nicht existiert (oder einem anderen Projekt gehört), wird `TaskNotFoundException` ausgelöst, bevor ein DELETE ausgeführt wird, und der Client erhält `404 Not Found`.
 
 ---
 
 ## Verwendete NENE2-Einbauten
 
-| Einbau | Zweck |
+| Komponente | Zweck |
 |---|---|
 | `PaginationQueryParser::parse()` | Liest `?limit=` und `?offset=` mit sicheren Standardwerten |
-| `PaginationResponse` | Erzeugt `{ items, total, limit, offset }`-Hülle |
+| `PaginationResponse` | Erzeugt den Envelope `{ items, total, limit, offset }` |
 | `ValidationException` / `ValidationError` | Strukturiertes `422` mit `errors`-Array |
-| `QueryStringParser::string()` | Liest einen benannten Query-String-Parameter, gibt `null` zurück wenn fehlt |
+| `QueryStringParser::string()` | Liest einen benannten Query-String-Parameter, gibt `null` zurück, wenn er fehlt |
 | `JsonRequestBodyParser::parse()` | Dekodiert JSON-Body |
 | `JsonResponseFactory::create()` | Kodiert JSON-Antwort |
-| `JsonResponseFactory::createEmpty()` | Erzeugt body-lose Antwort (z.B. `204`) |
-| `Router::PARAMETERS_ATTRIBUTE` | Ruft Pfadparameter aus dem Request ab |
+| `JsonResponseFactory::createEmpty()` | Erzeugt eine Antwort ohne Body (z. B. `204`) |
+| `Router::PARAMETERS_ATTRIBUTE` | Schlüssel des Request-Attributs, über das die Pfadparameter gelesen werden |
 
 ---
 
 ## Verwandte Anleitungen
 
 - [`note-management-ownership.md`](note-management-ownership.md) — IDOR-Prävention mit `WHERE id = ? AND owner_id = ?`
-- [`contact-management.md`](contact-management.md) — Viele-zu-viele-Assoziationen, Suchfilterung
-- [`document-versioning.md`](document-versioning.md) — Nur-Anhängen-Versionierung mit `is_current`-Flag
+- [`contact-management.md`](contact-management.md) — Viele-zu-viele-Beziehungen, Suchfilterung
+- [`document-versioning.md`](document-versioning.md) — Append-only-Versionierung mit `is_current`-Flag
 - [`scheduled-reminders.md`](scheduled-reminders.md) — V::userId()-Header-Validierungsmuster

@@ -6,7 +6,7 @@ Ein Bulk-Endpunkt akzeptiert mehrere Ressourcen in einer einzigen Anfrage — da
 
 ## 1. Schema
 
-Der Request-Body verpackt die Items unter einem benannten Array-Key, damit der Envelope Metadaten tragen kann:
+Der Request-Body fasst die Items unter einem benannten Array-Key zusammen, damit der Envelope auch Metadaten enthalten kann:
 
 ```json
 {
@@ -27,7 +27,7 @@ Die Antwort gibt die Anzahl der erstellten Items und die Items selbst zurück:
 
 ## 2. Route
 
-Die Bulk-Route **vor** der parametrisierten Einzelressource-Route registrieren, um Überschattung zu vermeiden (siehe [add-custom-route.md](add-custom-route.md)):
+Die Bulk-Route **vor** der parametrisierten Einzelressourcen-Route registrieren, damit sie nicht von dieser verdeckt wird (siehe [add-custom-route.md](add-custom-route.md)):
 
 ```php
 $router->post('/scores/bulk', $this->bulkSubmit(...)); // statisch zuerst
@@ -105,7 +105,7 @@ private function bulkSubmit(ServerRequestInterface $request): ResponseInterface
 
 ## 4. Pro-Item-Validierung mit indizierten Feldnamen
 
-Einen privaten Helfer verwenden, der ein `string $prefix`-Argument akzeptiert. Das Präfix ist `"scores[{$i}]."`:
+Eine private Hilfsmethode verwenden, die ein `string $prefix`-Argument akzeptiert. Das Präfix ist `"scores[{$i}]."`:
 
 ```php
 /**

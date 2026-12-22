@@ -45,7 +45,7 @@ CREATE TABLE purchases (
 );
 ```
 
-`UNIQUE (sale_id, user_id)` verhindert, dass ein Benutzer denselben Sale zweimal kauft, auch bei gleichzeitigen Anfragen.
+`UNIQUE (sale_id, user_id)` verhindert, dass ein Benutzer im selben Sale zweimal kauft, auch bei gleichzeitigen Anfragen.
 
 ---
 
@@ -63,7 +63,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-`starts_at` / `ends_at` als ISO-8601-Strings speichern. String-Vergleich funktioniert korrekt für ISO 8601, da das Format lexikografisch geordnet ist.
+`starts_at` / `ends_at` als ISO-8601-Strings speichern. Ein String-Vergleich funktioniert bei ISO 8601 korrekt, da das Format lexikografisch geordnet ist.
 
 ---
 
@@ -93,13 +93,13 @@ if ($purchased >= $sale['quantity']) {
 }
 ```
 
-`remaining` wird zur Lesezeit berechnet: `$sale['quantity'] - $purchased`. Auf `max(0, $remaining)` begrenzen, um negative Anzeige zu vermeiden.
+`remaining` wird beim Lesen berechnet: `$sale['quantity'] - $purchased`. Mit `max(0, $remaining)` begrenzen, damit keine negative Zahl angezeigt wird.
 
 ---
 
 ## Ein Kauf pro Benutzer — UNIQUE-Constraint
 
-`UNIQUE (sale_id, user_id)` verhindert Duplikate auf DB-Ebene. `DatabaseConstraintException` mappt auf 409:
+`UNIQUE (sale_id, user_id)` verhindert Duplikate auf DB-Ebene. `DatabaseConstraintException` wird auf 409 abgebildet:
 
 ```php
 public function purchase(int $saleId, int $userId, string $now): bool
@@ -160,9 +160,9 @@ Alle 12 Angriffstests bestanden.
 
 | Fallstrick | Lösung |
 |------------|--------|
-| Veränderliche `remaining`-Spalte driftet unter Nebenläufigkeit | Aus `purchases`-Tabelle zählen, `remaining` zur Lesezeit ableiten |
-| Null-Menge über API erlauben | `$quantity > 0` im Handler validieren; auch `CHECK (quantity > 0)` im Schema |
+| Veränderliche `remaining`-Spalte wird bei Nebenläufigkeit inkonsistent | Aus der `purchases`-Tabelle zählen, `remaining` beim Lesen ableiten |
+| Menge 0 über die API erlauben | `$quantity > 0` im Handler validieren; auch `CHECK (quantity > 0)` im Schema |
 | Negativer Preis rutscht durch | `$price >= 0` validieren; auch `CHECK (price >= 0)` im Schema |
-| Benutzer kauft denselben Sale zweimal | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
-| Zeitvergleich auf Nicht-ISO-Strings | ISO 8601 verwenden (z. B. `date('c')`) — lexikografische Ordnung ist korrekt |
+| Benutzer kauft im selben Sale zweimal | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
+| Zeitvergleich mit Nicht-ISO-Strings | ISO 8601 verwenden (z. B. `date('c')`) — lexikografische Ordnung ist korrekt |
 | `ends_at` liegt vor `starts_at` | `$starts_at < $ends_at` vor INSERT validieren |

@@ -1,8 +1,8 @@
 # How-to: Ressourcenreservierungs- und Buchungs-API
 
-> **FT-Referenz**: FT335 (`NENE2-FT/reservationlog`) — Ressourcen-Zeitfenster-Buchung mit Überlappungsprävention für halboffene Intervalle, user_id aus öffentlichen Antworten ausgeschlossen, IDOR-Schutz beim Stornieren (403), Admin/Benutzer-Dual-Level-Zugriff, 30 Tests / 70+ Assertions bestanden.
+> **FT-Referenz**: FT335 (`NENE2-FT/reservationlog`) — Ressourcen-Zeitfenster-Buchung mit Überlappungsprävention für halboffene Intervalle, user_id aus öffentlichen Antworten ausgeschlossen, IDOR-Schutz beim Stornieren (403), zweistufiger Zugriff (Admin/Benutzer), 30 Tests / 70+ Assertions bestanden.
 
-Diese Anleitung zeigt, wie ein Raum/Ressourcen-Buchungssystem gebaut wird: buchbare Ressourcen erstellen (Admin), Zeitfenster buchen (Benutzer), Überlappungen atomar verhindern und Benutzerprivatsphäre in öffentlichen Antworten schützen.
+Diese Anleitung zeigt, wie ein Buchungssystem für Räume und Ressourcen gebaut wird: buchbare Ressourcen erstellen (Admin), Zeitfenster buchen (Benutzer), Überlappungen atomar verhindern und die Privatsphäre der Benutzer in öffentlichen Antworten schützen.
 
 ## Schema
 
@@ -24,7 +24,7 @@ CREATE TABLE bookings (
 );
 ```
 
-Daten werden als ISO 8601 UTC-Strings gespeichert (`2026-06-01T09:00:00Z`). Lexikographischer Vergleich ist für UTC-ISO-Strings korrekt.
+Datums- und Zeitangaben werden als ISO-8601-UTC-Strings gespeichert (`2026-06-01T09:00:00Z`). Ein lexikographischer Vergleich ist für UTC-ISO-Strings korrekt.
 
 ## Endpunkte
 
@@ -34,7 +34,7 @@ Daten werden als ISO 8601 UTC-Strings gespeichert (`2026-06-01T09:00:00Z`). Lexi
 | `POST` | `/resources/{id}/book` | Benutzer | Zeitfenster buchen |
 | `DELETE` | `/bookings/{id}` | Benutzer (Eigentümer) | Eigene Buchung stornieren |
 | `GET` | `/bookings` | Benutzer | Eigene Buchungen auflisten |
-| `GET` | `/resources/{id}/bookings` | Admin | Alle Buchungen für Ressource auflisten |
+| `GET` | `/resources/{id}/bookings` | Admin | Alle Buchungen einer Ressource auflisten |
 
 ## Ressource erstellen (Admin)
 
@@ -215,7 +215,7 @@ GET /resources/1/bookings  (kein Admin-Key)  → 401
 GET /resources/9999/bookings  X-Admin-Key: key  → 404
 ```
 
-Admin erhält `user_id` in der Antwort; öffentliche Benutzerendpunkte geben niemals `user_id` zurück.
+Admins erhalten `user_id` in der Antwort; die Endpunkte für Benutzer geben `user_id` niemals zurück.
 
 ---
 
@@ -224,8 +224,8 @@ Admin erhält `user_id` in der Antwort; öffentliche Benutzerendpunkte geben nie
 | Anti-Muster | Risiko |
 |---|---|
 | Überlappungsprüfung: geschlossene Intervalle | Angrenzende Slots (Ende von A = Start von B) werden fälschlicherweise als überlappend abgelehnt |
-| `user_id` in öffentlichen Buchungsantworten zurückgeben | Gibt preis, wer jede Buchung besitzt, ermöglicht Benutzer-Enumeration |
+| `user_id` in öffentlichen Buchungsantworten zurückgeben | Gibt preis, wem welche Buchung gehört, und ermöglicht so Benutzer-Enumeration |
 | 404 bei Stornierung durch den falschen Benutzer zurückgeben | Angreifer bestätigt, dass die Buchung existiert; 403 verwenden, um die fehlende Eigentümerschaft anzuzeigen |
-| `starts_at >= ends_at` akzeptieren | Buchungen mit Null oder negativer Dauer korrumpieren Verfügbarkeitsberechnungen |
-| Kein resource_id-Scoping in Überlappungsabfrage | Buchung von Benutzer A auf Ressource 1 blockiert Ressource 2 (Falsch-Konflikt) |
-| `user_id` aus Request-Body vertrauen | Angreifer macht Buchungen im Namen beliebiger Benutzer; Identität immer aus `X-User-Id`-Header lesen |
+| `starts_at >= ends_at` akzeptieren | Buchungen mit einer Dauer von 0 oder mit negativer Dauer verfälschen Verfügbarkeitsberechnungen |
+| Kein resource_id-Scoping in Überlappungsabfrage | Buchung von Benutzer A auf Ressource 1 blockiert Ressource 2 (vermeintlicher Konflikt) |
+| `user_id` aus dem Request-Body vertrauen | Angreifer bucht im Namen beliebiger Benutzer; Identität immer aus dem `X-User-Id`-Header lesen |

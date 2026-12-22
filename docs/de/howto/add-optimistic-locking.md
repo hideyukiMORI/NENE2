@@ -1,6 +1,6 @@
 # Optimistic Concurrency Control (ETag / If-Match) hinzufügen
 
-Optimistic Locking verhindert das **Lost-Update-Problem**: zwei Clients lesen dieselbe Ressource,
+Optimistic Locking verhindert das **Lost-Update-Problem**: Zwei Clients lesen dieselbe Ressource,
 beide ändern sie, und der zweite Schreibvorgang überschreibt den ersten stillschweigend.
 
 NENE2 liefert `ConditionalWriteHelper` für die Schreibseite (PUT, PATCH, DELETE) und
@@ -107,8 +107,8 @@ public function updateIfMatch(int $id, string $title, int $expectedVersion): ?Do
 }
 ```
 
-Die `WHERE version = ?`-Klausel ist der Sperrschutz auf Datenbankebene. Wenn die Version der Zeile
-bereits von einem gleichzeitigen Schreiber weitergeschaltet wurde, gibt `execute()` `0` zurück
+Die `WHERE version = ?`-Klausel schützt auf Datenbankebene vor gleichzeitigen Schreibvorgängen. Wenn die Version der Zeile
+bereits durch einen gleichzeitigen Schreibvorgang erhöht wurde, gibt `execute()` `0` zurück
 (keine Zeilen aktualisiert) und der Aufrufer kann auch in diesem Fall eine 412-Antwort zurückgeben.
 
 ---
@@ -142,11 +142,11 @@ public function testLostUpdatePrevented(): void
   Content-Hash-ETags (`'"' . md5($body) . '"'`) sind robuster für inhaltsadressierbare Ressourcen,
   aber in Tests ohne Vorberechnung des Hashs schwerer vorherzusagen.
 - **Wildcard `If-Match: *`**: RFC 9110 definiert `*` als "erfolgreich, wenn die Ressource eine
-  aktuelle Darstellung hat" — d.h., sie existiert. Nützlich für "aktualisieren, wenn vorhanden"
+  aktuelle Darstellung hat" — d.h., sie existiert. Das ist nützlich für Anfragen nach dem Muster "aktualisieren, wenn vorhanden",
   ohne die Version zu kennen. Der Aufrufer muss trotzdem 404 zurückgeben, wenn die Ressource fehlt.
 - **428 Precondition Required** (RFC 6585 §3): der korrekte Status, wenn `If-Match` erforderlich,
-  aber nicht vorhanden ist. Statt 400 oder 422 verwenden — die Anfrage ist wohlgeformt; die
+  aber nicht vorhanden ist. Verwenden Sie ihn anstelle von 400 oder 422 — die Anfrage ist wohlgeformt; die
   Vorbedingung fehlt.
 - **TOCTOU-Fenster**: Das Muster `findById()` + bedingtes UPDATE hat ein kurzes Race-Fenster
-  auf Multi-Writer-Datenbanken. Unter SQLites Schreib-Serialisierung ist dies harmlos. Auf
-  PostgreSQL unter hoher Gleichzeitigkeit beide Operationen in einer `SERIALIZABLE`-Transaktion einschließen.
+  bei Datenbanken mit mehreren gleichzeitigen Schreibzugriffen. Da SQLite Schreibvorgänge serialisiert, ist dies dort harmlos. Auf
+  PostgreSQL sollten bei hoher Parallelität beide Operationen in einer `SERIALIZABLE`-Transaktion zusammengefasst werden.

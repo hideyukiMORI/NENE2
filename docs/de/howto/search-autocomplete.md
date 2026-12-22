@@ -2,8 +2,8 @@
 
 ## Übersicht
 
-Dieser Leitfaden erklärt, wie Volltextsuche und Autovervollständigungs-Endpunkte in NENE2 implementiert werden.
-Er bietet feldübergreifende Suche mit LIKE, Relevanz-Scoring und Präfix-Vervollständigung als REST API.
+Dieser Leitfaden erklärt, wie Endpunkte für Volltextsuche und Autovervollständigung in NENE2 implementiert werden.
+Er bietet feldübergreifende Suche mit LIKE, Relevanz-Scoring und Präfix-Vervollständigung als REST-API.
 
 ---
 
@@ -164,7 +164,7 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ### Sonderzeichen in LIKE maskieren
 
-`%` und `_` sind SQL-LIKE-Platzhalter. Benutzereingaben direkt zu übergeben, führt zu unbeabsichtigten Treffern aller Einträge oder zu einem Verhalten, das einer SQL-Injection nahekommt.
+`%` und `_` sind SQL-LIKE-Platzhalter. Werden Benutzereingaben unverändert übergeben, liefert die Suche unter Umständen ungewollt alle Einträge oder verhält sich ähnlich wie bei einer SQL-Injection.
 
 ```php
 // FALSCH: Wenn Benutzer "%_" eingibt, treffen alle Einträge
@@ -178,11 +178,11 @@ private function escapeLike(string $value): string
 // SQL: WHERE name LIKE ? ESCAPE '!'
 ```
 
-`!` als Escape-Zeichen verwenden, um die Backslash-Maskierungshölle (doppelte Maskierung in SQL und PHP) zu vermeiden.
+`!` als Escape-Zeichen verwenden, um das unübersichtliche doppelte Maskieren von Backslashes (in SQL und PHP) zu vermeiden.
 
 ### Relevanz-Scoring
 
-LIKE-Suche gibt allen Ergebnissen dasselbe Gewicht, aber `CASE WHEN` weist einfache Scores zu:
+Eine LIKE-Suche gewichtet alle Ergebnisse gleich; mit `CASE WHEN` lassen sich jedoch einfache Scores vergeben:
 
 | Score | Bedingung | Beispiel |
 |---|---|---|
@@ -202,7 +202,7 @@ Parameter werden in dieser Reihenfolge übergeben: `[$lq (für Exakttreffer), $p
 ### Autovervollständigung ist nur Präfix-Treffer
 
 Suche (`%query%`) und Autovervollständigung (`query%`) haben unterschiedliche Verwendungszwecke.
-"Enthält"-Suche in der Autovervollständigung würde bei Eingabevorschlägen unnatürlich wirken.
+Eine "Enthält"-Suche in der Autovervollständigung würde bei Eingabevorschlägen unnatürlich wirken.
 
 ```php
 // Nur Präfix-Treffer: "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
@@ -215,7 +215,7 @@ $rows = $this->db->fetchAll(
 
 ### Limit-Klemmung
 
-Wenn Clients beliebige Limits senden könnten, wäre ein Abruf aller Einträge möglich. Immer serverseitig klemmen.
+Wenn Clients beliebige Limits senden könnten, wäre ein Abruf aller Einträge möglich. Das Limit daher immer serverseitig begrenzen.
 
 ```php
 private function clamp(int $value, int $min, int $max): int
@@ -231,12 +231,12 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 | Methode | Anwendung | Eigenschaften |
 |---|---|---|
-| `LIKE '%query%'` | SQLite / MySQL / PgSQL | Klein bis mittel. Index greift nicht (beim Präfix-Muster `LIKE 'q%'` greift er) |
-| SQLite FTS5 virtuelle Tabelle | SQLite | Schnelle Volltextsuche. Tokenizer-Konfiguration, integriertes Ranking |
+| `LIKE '%query%'` | SQLite / MySQL / PgSQL | Für kleine bis mittlere Datenmengen. Index greift nicht (beim Präfix-Muster `LIKE 'q%'` greift er) |
+| Virtuelle SQLite-FTS5-Tabelle | SQLite | Schnelle Volltextsuche. Tokenizer-Konfiguration, integriertes Ranking |
 | MySQL FULLTEXT | MySQL | `MATCH ... AGAINST` für AND/OR/Phrasensuche |
 | PostgreSQL `tsvector` | PgSQL | GIN-Index, sprachliches Stemming |
 
-LIKE reicht für Prototypen und kleinen Umfang. Bei Hunderttausenden Zeilen auf FTS umstellen.
+LIKE reicht für Prototypen und kleine Datenmengen. Ab mehreren Hunderttausend Zeilen auf FTS umstellen.
 
 ---
 

@@ -2,9 +2,9 @@
 
 > **FT-Referenz**: FT254 (`NENE2-FT/ftslog`) — Volltextsuche mit SQLite FTS5
 
-Demonstriert die Volltextsuche (FTS) mit der eingebauten FTS5-Erweiterung von SQLite. Eine virtuelle
+Diese Anleitung demonstriert die Volltextsuche (FTS) mit der eingebauten FTS5-Erweiterung von SQLite. Eine virtuelle
 `posts_fts`-Tabelle spiegelt die `posts`-Tabelle und wird über Trigger synchron gehalten.
-Die Suche verwendet `MATCH` mit relevanzgerankten Ergebnissen via `fts.rank`.
+Die Suche verwendet `MATCH`; die Ergebnisse werden über `fts.rank` nach Relevanz sortiert.
 
 ---
 
@@ -64,10 +64,10 @@ END;
 delegiert aber die eigentliche Textspeicherung an `posts`. Dadurch wird eine Verdoppelung des
 vollen Texts vermieden.
 
-**`content_rowid='id'`** teilt FTS5 mit, welche Spalte in `posts` die rowid für den Join ist.
+**`content_rowid='id'`** teilt FTS5 mit, welche Spalte in `posts` als rowid für den Join verwendet wird.
 
-**Trigger** halten den FTS-Index synchron. Ohne sie würden Inserts und Updates in `posts`
-nicht in `posts_fts` reflektiert. Der Delete-Trigger verwendet die spezielle `'delete'`-Befehlssyntax,
+**Trigger** halten den FTS-Index synchron. Ohne sie würden Inserts, Updates und Deletes in `posts`
+nicht in `posts_fts` übernommen. Der Delete-Trigger verwendet die spezielle `'delete'`-Befehlssyntax,
 um eine Zeile aus dem FTS-Index zu entfernen.
 
 ---
@@ -80,20 +80,20 @@ $tags = isset($body['tags']) && is_string($body['tags']) ? trim($body['tags']) :
 $post = $this->repo->create($title, $postBody, $tags, $now);
 ```
 
-Tags werden als leerzeichen-getrennte Zeichenkette gespeichert (z.B. `"php api backend"`) statt
-als JSON-Array oder M:N-Join-Tabelle. Dadurch sind Tags von FTS5 durchsuchbar ohne einen JOIN —
+Tags werden als leerzeichengetrennte Zeichenkette gespeichert (z.B. `"php api backend"`) statt
+als JSON-Array oder M:N-Join-Tabelle. Dadurch kann FTS5 die Tags ohne JOIN durchsuchen —
 eine Suche nach `kubernetes` trifft einen Beitrag mit dem Tag `"docker kubernetes devops"`.
 
 **Kompromiss**:
 
-| Ansatz | FTS durchsuchbar | Exakter Tag-Filter | Kanonische Tag-Entität |
+| Ansatz | Per FTS durchsuchbar | Exakter Tag-Filter | Kanonische Tag-Entität |
 |---|---|---|---|
-| Leerzeichen-getrennte Zeichenkette | ✅ | ❌ (LIKE nötig) | ❌ |
+| Leerzeichengetrennte Zeichenkette | ✅ | ❌ (LIKE nötig) | ❌ |
 | M:N-Join-Tabelle | ❌ (JOIN erforderlich) | ✅ (IN-Klausel) | ✅ |
 | JSON-Array-Spalte | Begrenzt (`json_each`) | Begrenzt | ❌ |
 
 Den M:N-Join-Tabellen-Ansatz verwenden (siehe [`multi-value-tag-filter.md`](multi-value-tag-filter.md)),
-wenn exakter Tag-Filter der primäre Anwendungsfall ist.
+wenn das exakte Filtern nach Tags der primäre Anwendungsfall ist.
 
 ---
 
@@ -130,7 +130,7 @@ Der `?`-Platzhalter ist ein parametrisierter Wert — die Query-Zeichenkette wir
 interpoliert und kann daher die Abfragestruktur nicht ändern.
 
 `fts.rank` ist ein negativer Float — niedrigere (negativere) Werte bedeuten höhere Relevanz.
-`ORDER BY fts.rank` sortiert beste Treffer zuerst (aufsteigend, also am relevantesten zuerst).
+`ORDER BY fts.rank` sortiert aufsteigend, sodass die besten Treffer zuerst erscheinen.
 
 ---
 
@@ -140,17 +140,17 @@ FTS5 unterstützt eine umfangreiche Abfragesprache, die als MATCH-Wert übergebe
 
 | Abfrage | Trifft |
 |---------|--------|
-| `php` | Jeden Beitrag, der „php" enthält |
-| `php api` | Beiträge, die **sowohl** „php" als auch „api" enthalten (Standard: implizites AND) |
-| `php AND api` | Beiträge, die sowohl „php" als auch „api" enthalten (explizit, wie oben) |
-| `php OR api` | Beiträge, die „php" oder „api" enthalten |
-| `"quick brown"` | Beiträge, die die exakte Phrase „quick brown" enthalten |
-| `php*` | Beiträge, bei denen ein Token mit „php" beginnt (Präfixsuche) |
-| `title:php` | Beiträge, bei denen die Titelspalte „php" enthält |
-| `php NOT python` | Beiträge mit „php" aber ohne „python" |
+| `php` | Jeden Beitrag, der „php“ enthält |
+| `php api` | Beiträge, die **sowohl** „php“ als auch „api“ enthalten (Standard: implizites AND) |
+| `php AND api` | Beiträge, die sowohl „php“ als auch „api“ enthalten (explizit, wie oben) |
+| `php OR api` | Beiträge, die „php“ oder „api“ enthalten |
+| `"quick brown"` | Beiträge, die die exakte Phrase „quick brown“ enthalten |
+| `php*` | Beiträge, bei denen ein Token mit „php“ beginnt (Präfixsuche) |
+| `title:php` | Beiträge, bei denen die Titelspalte „php“ enthält |
+| `php NOT python` | Beiträge mit „php“, aber ohne „python“ |
 
 Phrasensuche (`"..."`) trifft exakte Token-Sequenzen.
-Spalten-beschränkte Suche (`title:php`) begrenzt den Treffer auf eine Spalte.
+Spaltenbeschränkte Suche (`title:php`) begrenzt den Treffer auf eine Spalte.
 
 > **Stolperfalle**: Der Standardoperator von FTS5 zwischen einzelnen Begriffen ist **AND**, nicht OR — `php api`
 > verlangt *beide* Begriffe. Für OR-Semantik den expliziten Operator `OR` verwenden (`php OR api`).
@@ -159,7 +159,7 @@ Spalten-beschränkte Suche (`title:php`) begrenzt den Treffer auf eine Spalte.
 
 ## Behandlung ungültiger Abfragen: try-catch → 400
 
-FTS5 wirft eine `PDOException` (oder kapselt sie), wenn die Abfragesyntax ungültig ist:
+Bei ungültiger Abfragesyntax wird eine `PDOException` geworfen (oder eine Exception, die sie kapselt):
 
 ```php
 private function searchPosts(ServerRequestInterface $request): ResponseInterface
@@ -181,7 +181,7 @@ private function searchPosts(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Ungültige FTS-Abfragen (nicht geschlossene Anführungszeichen, missgebildete Operatoren) führen zu
+Ungültige FTS-Abfragen (nicht geschlossene Anführungszeichen, fehlerhafte Operatoren) führen zu
 einer DB-Exception. Das Abfangen und Zurückgeben von `400 Bad Request` verhindert, dass ein `500`
 zum Client durchsickert.
 
@@ -189,7 +189,7 @@ zum Client durchsickert.
 
 ## Groß-/Kleinschreibungsunempfindlichkeit
 
-FTS5 ist standardmäßig für ASCII-Zeichen groß-/kleinschreibungsunempfindlich. Eine Suche nach `php`
+FTS5 unterscheidet bei ASCII-Zeichen standardmäßig nicht zwischen Groß- und Kleinschreibung. Eine Suche nach `php`
 trifft Beiträge, die `PHP`, `Php` oder `php` enthalten. Die Angleichung der Groß-/Kleinschreibung bei Nicht-ASCII-Zeichen
 erfordert einen benutzerdefinierten Tokenizer (`unicode61` oder `ascii`). Der Standard-`porter`-Tokenizer
 wendet Stemming für englische Wörter an.
@@ -230,12 +230,12 @@ Niedrigerer (negativerer) `rank` = höhere Relevanz.
 | Relevanzranking | ✅ (`rank`) | ❌ |
 | Mehrwort-Suche | ✅ (natürlich) | ❌ (mehrere LIKE erforderlich) |
 | Phrasensuche | ✅ (`"..."`) | Teilweise (`%quick brown%`) |
-| Groß-/Kleinschreibungsunempfindlich | ✅ (ASCII) | ✅ (mit NOCASE) |
+| Ignoriert Groß-/Kleinschreibung | ✅ (ASCII) | ✅ (mit NOCASE) |
 | Präfixsuche | ✅ (`php*`) | ✅ (`php%`) |
-| Spalten-beschränkt | ✅ (`title:php`) | ❌ |
+| Spaltenbeschränkt | ✅ (`title:php`) | ❌ |
 | Einrichtungsaufwand | Virtuelle FTS-Tabelle + Trigger | Keiner |
 
-FTS5 wird für große Datensätze bevorzugt, bei denen Suche eine primäre Funktion ist. LIKE ist
+FTS5 wird für große Datensätze bevorzugt, bei denen die Suche eine Hauptfunktion ist. LIKE ist
 ausreichend für kleine Tabellen oder einfache Präfix-Autovervollständigung.
 
 ---

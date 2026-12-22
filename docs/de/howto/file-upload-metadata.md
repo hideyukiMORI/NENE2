@@ -1,6 +1,6 @@
 # How-to: File Upload Metadata API (VULN-A–L)
 
-Diese Anleitung demonstriert sicheres File-Upload-Metadaten-Management, das VULN-A bis VULN-L abdeckt.
+Diese Anleitung zeigt, wie sich Metadaten von Datei-Uploads sicher verwalten lassen, und behandelt ausgewählte Punkte der Checkliste VULN-A bis VULN-L.
 
 ## Muster-Übersicht
 
@@ -39,7 +39,7 @@ Unbekannte MIME-Typen (z. B. `application/x-msdownload`, `application/x-sh`) wer
 
 ## VULN-C: IDOR
 
-Nicht-Admin-Benutzer können nur auf ihre eigenen Uploads zugreifen. Uploads anderer Benutzer geben 404 zurück (nicht 403):
+Nicht-Admin-Benutzer können nur auf ihre eigenen Uploads zugreifen. Für Uploads anderer Benutzer wird 404 zurückgegeben (nicht 403):
 
 ```php
 if (!$isAdmin && (int) $upload['user_id'] !== $uid) {
@@ -83,20 +83,20 @@ if (!is_int($sizeBytes) || $sizeBytes < 1 || $sizeBytes > self::MAX_SIZE) {
 }
 ```
 
-Null- und negative Größen werden abgelehnt.
+Die Größe 0 und negative Größen werden abgelehnt.
 
 ## VULN-J: Typverwechslung
 
-- `mime_type` muss `is_string()` sein — Integer `123` wird abgelehnt.
-- `size_bytes` muss `is_int()` sein — String `"1024"` und Float `100.5` werden abgelehnt.
-- `is_public` muss `is_bool()` sein — String `"true"` und Integer `1` werden abgelehnt.
+- `mime_type` muss `is_string()` bestehen — Integer `123` wird abgelehnt.
+- `size_bytes` muss `is_int()` bestehen — String `"1024"` und Float `100.5` werden abgelehnt.
+- `is_public` muss `is_bool()` bestehen — String `"true"` und Integer `1` werden abgelehnt.
 
 ## Validierungs-Zusammenfassung
 
 | Feld | Regel |
 |------|-------|
 | `X-User-Id` | Erforderlich für POST/DELETE; `ctype_digit`, >0 |
-| `filename` | Nicht leer, max 255 Zeichen, kein `/`, `\`, `..` |
+| `filename` | Nicht leer, max. 255 Zeichen, kein `/`, `\`, `..` |
 | `mime_type` | String; muss in Allowlist sein |
 | `size_bytes` | Integer 1–104.857.600 (100 MiB) |
 | `is_public` | Nur Boolean |
@@ -113,4 +113,4 @@ GET    /users/{userId}/uploads  Uploads eines Benutzers auflisten (Eigentümer o
 ## Siehe auch
 
 - FT210-Quelle: `../NENE2-FT/uploadlog/`
-- Verwandt: `docs/howto/wish-list-api.md` (FT207, auch VULN)
+- Verwandt: `docs/howto/wish-list-api.md` (FT207, enthält ebenfalls ein Vulnerability Assessment)

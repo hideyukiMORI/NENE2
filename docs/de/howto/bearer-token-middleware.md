@@ -1,6 +1,6 @@
 # How-to: Bearer-Token-Middleware (JWT-Auth-Randfälle)
 
-> **FT-Referenz**: FT273 (`NENE2-FT/authlog`) — BearerTokenMiddleware JWT-Auth: alg=none-Ablehnung, Signatur-Manipulations-Erkennung, exp/nbf-Durchsetzung, WWW-Authenticate-Header, Sub-basierte Datenisolation, IDOR → 404, 18 Tests / 26 Assertions bestanden.
+> **FT-Referenz**: FT273 (`NENE2-FT/authlog`) — BearerTokenMiddleware JWT-Auth: alg=none-Ablehnung, Erkennung manipulierter Signaturen, exp/nbf-Durchsetzung, WWW-Authenticate-Header, Datenisolation pro `sub`-Claim, IDOR → 404, 18 Tests / 26 Assertions bestanden.
 >
 > **VULN-Bewertung**: V-01 bis V-10 am Ende dieses Dokuments.
 
@@ -21,7 +21,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Die Middleware setzt `nene2.auth.claims` auf den Request, bevor ein Route-Handler ausgeführt wird. Bei fehlgeschlagener Validierung gibt sie 401 mit `WWW-Authenticate: Bearer` zurück, bevor der Handler aufgerufen wird.
+Die Middleware setzt das Attribut `nene2.auth.claims` im Request, bevor ein Route-Handler ausgeführt wird. Bei fehlgeschlagener Validierung gibt sie 401 mit `WWW-Authenticate: Bearer` zurück, bevor der Handler aufgerufen wird.
 
 ---
 
@@ -36,7 +36,7 @@ private function resolveOwnerId(ServerRequestInterface $request): string
 }
 ```
 
-Der `sub`-Claim ist die kanonische Benutzeridentität. Ihn als `owner_id` zu verwenden stellt die Datenisolation pro Benutzer ohne zusätzliche Abfragen sicher.
+Der `sub`-Claim ist die kanonische Benutzeridentität. Wird er als `owner_id` verwendet, ist die Datenisolation pro Benutzer ohne zusätzliche Abfragen sichergestellt.
 
 ---
 
@@ -49,7 +49,7 @@ Bei abgelaufenen Tokens enthält der Header `error="invalid_token"`:
 WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="..."
 ```
 
-RFC-6750-Konformität ermöglicht es Clients, "kein Token" von "schlechtes Token" zu unterscheiden.
+RFC-6750-Konformität ermöglicht es Clients, zwischen "kein Token" und "ungültiges Token" zu unterscheiden.
 
 ---
 
@@ -71,7 +71,7 @@ RFC-6750-Konformität ermöglicht es Clients, "kein Token" von "schlechtes Token
 
 ### V-03 — Abgelaufenes Token wiederverwenden ✅ SAFE
 
-**Risiko**: Ein abgelaufenes Token wird erneut eingespielt, nachdem die Session ungültig sein sollte.
+**Risiko**: Ein abgelaufenes Token wird erneut eingespielt, nachdem die Session hätte beendet sein müssen.
 **Befund**: SAFE — Der `exp`-Claim wird validiert; Tokens mit `exp < time()` werden abgelehnt. `testExpiredTokenReturns401` bestätigt 401 mit `invalid_token` im `WWW-Authenticate`.
 
 ---
@@ -93,7 +93,7 @@ RFC-6750-Konformität ermöglicht es Clients, "kein Token" von "schlechtes Token
 ### V-06 — Fehlerhafte Token-Struktur ✅ SAFE
 
 **Risiko**: Ein Angreifer sendet Tokens mit 2 Teilen, 4 Teilen, ungültigem Base64-Payload oder zufälligen Strings, um die Fehlerbehandlung zu sondieren.
-**Befund**: SAFE — Alle fehlerhaften Varianten geben 401 zurück. Tokens ohne 3 Teile und ungültiges Base64 werden vor jeder Claim-Extraktion abgelehnt.
+**Befund**: SAFE — Alle fehlerhaften Varianten geben 401 zurück. Tokens, die nicht aus 3 Teilen bestehen, und ungültiges Base64 werden vor jeder Claim-Extraktion abgelehnt.
 
 ---
 
@@ -107,14 +107,14 @@ RFC-6750-Konformität ermöglicht es Clients, "kein Token" von "schlechtes Token
 ### V-08 — IDOR: Datenzugriff auf andere Benutzer ✅ SAFE
 
 **Risiko**: Benutzer A versucht, die Daten von Benutzer B zu lesen, indem er die Eintrags-ID kennt oder errät.
-**Befund**: SAFE — `findByIdAndOwner($id, $ownerId)` begrenzt die Suche auf den JWT-`sub`. Eine cross-user-Anfrage gibt 404 zurück (nicht 403), um nicht zu verraten, dass der Eintrag existiert.
+**Befund**: SAFE — `findByIdAndOwner($id, $ownerId)` begrenzt die Suche auf den JWT-`sub`. Eine benutzerübergreifende Anfrage gibt 404 zurück (nicht 403), um nicht zu verraten, dass der Eintrag existiert.
 
 ---
 
 ### V-09 — Datenisolation pro Benutzer ✅ SAFE
 
 **Risiko**: Schreibvorgänge von Benutzer A sind für Benutzer B sichtbar.
-**Befund**: SAFE — Alle Lesevorgänge sind nach `owner_id = sub` begrenzt. `testEntriesAreIsolatedByToken` verifiziert, dass Alices und Bobs Einträge vollständig getrennt sind.
+**Befund**: SAFE — Alle Lesevorgänge sind auf `owner_id = sub` beschränkt. `testEntriesAreIsolatedByToken` verifiziert, dass Alices und Bobs Einträge vollständig getrennt sind.
 
 ---
 
@@ -136,7 +136,7 @@ RFC-6750-Konformität ermöglicht es Clients, "kein Token" von "schlechtes Token
 | V-05 | Falsches Authorization-Schema | ✅ SAFE |
 | V-06 | Fehlerhafte Token-Struktur | ✅ SAFE |
 | V-07 | Falsches Signatur-Secret | ✅ SAFE |
-| V-08 | IDOR-Datenzugriff auf andere Benutzer | ✅ SAFE |
+| V-08 | IDOR: Zugriff auf Daten anderer Benutzer | ✅ SAFE |
 | V-09 | Datenisolation pro Benutzer | ✅ SAFE |
 | V-10 | Token ohne exp-Claim | ✅ SAFE (by design) |
 
@@ -151,7 +151,7 @@ Keine kritischen Schwachstellen. `BearerTokenMiddleware` behandelt alle Standard
 |---|---|
 | `alg=none`-Tokens akzeptieren | Angreifer kann jede Identität fälschen, indem er die Signatur weglässt |
 | `exp`-Validierung überspringen | Gestohlene Tokens bleiben unbegrenzt gültig |
-| 403 bei IDOR zurückgeben | Verrät, dass die Ressource existiert und jemandem gehört |
+| 403 bei IDOR zurückgeben | Verrät, dass die Ressource existiert und jemand anderem gehört |
 | `X-User-Id`-Header statt JWT-`sub` verwenden | Header ist trivial fälschbar; JWT-Claim ist kryptografisch gebunden |
-| Signing-Secret umgebungsübergreifend teilen | Ein Dev-Env-Leak kompromittiert Produktions-Tokens |
+| Signing-Secret umgebungsübergreifend teilen | Ein Leak in der Entwicklungsumgebung kompromittiert Produktions-Tokens |
 | `RS256`-Schlüssel kleiner als 2048 Bit verwenden | Anfällig für Faktorisierungsangriffe |

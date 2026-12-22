@@ -1,6 +1,6 @@
 # Ein Emoji-Reaktionssystem mit NENE2 aufbauen
 
-Diese Anleitung führt durch den Aufbau eines Reaktionssystems, bei dem Benutzer auf Beiträge mit Emojis reagieren, mit gruppierten Zählungen und benutzerbasiertem Reaktions-Tracking.
+Diese Anleitung führt durch den Aufbau eines Reaktionssystems, bei dem Benutzer mit Emojis auf Beiträge reagieren können und das gruppierte Zählungen sowie Reaktions-Tracking pro Benutzer bietet.
 
 **Field Trial**: FT143  
 **NENE2-Version**: ^1.5  
@@ -11,7 +11,7 @@ Diese Anleitung führt durch den Aufbau eines Reaktionssystems, bei dem Benutzer
 ## Was wir bauen
 
 - `POST /posts` — einen Beitrag erstellen
-- `POST /posts/{id}/reactions` — eine Reaktion hinzufügen (Emoji-String, eine pro Emoji pro Benutzer)
+- `POST /posts/{id}/reactions` — eine Reaktion hinzufügen (Emoji-String; eine Reaktion pro Emoji und Benutzer)
 - `DELETE /posts/{id}/reactions/{emoji}` — eine Reaktion entfernen (nur eigene)
 - `GET /posts/{id}/reactions` — Reaktionszählungen und die Reaktionen des aktuellen Benutzers abrufen
 
@@ -67,7 +67,7 @@ GROUP BY emoji
 ORDER BY cnt DESC, emoji ASC
 ```
 
-Sortiert nach Anzahl absteigend (beliebtestes Emoji zuerst), dann alphabetisch als Tiebreaker. Das Ergebnis wird direkt auf ein PHP-`array<string, int>` abgebildet:
+Absteigend nach Anzahl sortiert (beliebtestes Emoji zuerst), bei Gleichstand alphabetisch. Das Ergebnis wird direkt auf ein PHP-`array<string, int>` abgebildet:
 
 ```php
 $counts = [];
@@ -102,7 +102,7 @@ if (mb_strlen($emoji) > 8) {
 }
 ```
 
-`mb_strlen` zählt Unicode-Codepunkte, nicht Bytes. Ein einzelnes Emoji wie 🧑‍💻 (Person: Technologe) besteht aus 3 Codepunkten; ein 8-Zeichen-Limit deckt die meisten Emoji-Sequenzen ab. Den eigenen Anforderungen entsprechend anpassen.
+`mb_strlen` zählt Unicode-Codepunkte, nicht Bytes. Ein einzelnes Emoji wie 🧑‍💻 (Person: Technologe) besteht aus 3 Codepunkten; ein Limit von 8 Codepunkten deckt die meisten Emoji-Sequenzen ab. Den eigenen Anforderungen entsprechend anpassen.
 
 ---
 

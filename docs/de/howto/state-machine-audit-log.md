@@ -3,8 +3,8 @@
 > **FT-Referenz**: FT237 (`NENE2-FT/statemachinelog`) — Zustandsautomat mit Audit-Protokoll
 > **VULN**: FT237 — Sicherheits- und Schwachstellenbewertung (V-01 bis V-10)
 
-Demonstriert eine Zustandsautomaten-API, bei der jeder Übergang in einer unveränderlichen
-Audit-Protokoll-Tabelle aufgezeichnet wird. Der aktuelle Status befindet sich auf dem Auftrag;
+Diese Anleitung demonstriert eine Zustandsautomaten-API, bei der jeder Übergang in einer unveränderlichen
+Audit-Protokoll-Tabelle aufgezeichnet wird. Der aktuelle Status steht im Auftrag selbst;
 die vollständige Historie befindet sich in einer separaten `order_transitions`-Tabelle.
 `InvalidTransitionException` liefert strukturierte 409-Antworten mit `from`- und `to`-Kontext.
 
@@ -17,7 +17,7 @@ die vollständige Historie befindet sich in einer separaten `order_transitions`-
 | `POST`  | `/orders`                        | Auftrag erstellen (beginnt als `draft`)         |
 | `GET`   | `/orders/{id}`                   | Aktuellen Auftragsstatus abrufen                |
 | `POST`  | `/orders/{id}/transitions`       | Zustandsübergang anwenden                       |
-| `GET`   | `/orders/{id}/transitions`       | Vollständige Überganghistorie auflisten         |
+| `GET`   | `/orders/{id}/transitions`       | Vollständige Übergangshistorie auflisten         |
 
 ---
 
@@ -59,7 +59,7 @@ erlauben keine weiteren Übergänge.
 ## InvalidTransitionException → 409 mit Kontext
 
 Wenn ein Aufrufer einen unerlaubten Übergang anfordert, enthält die Exception den Ausgangs- und den Zielzustand
-als strukturierte Daten für die Fehlerantwort:
+in ihrer Meldung:
 
 ```php
 final class InvalidTransitionException extends \RuntimeException
@@ -73,7 +73,7 @@ final class InvalidTransitionException extends \RuntimeException
 }
 ```
 
-Der Controller schließt `from` und `to` in die Problem-Details-Erweiterung ein:
+Der Controller nimmt `from` und `to` als Erweiterungsfelder in die Problem-Details-Antwort auf:
 
 ```php
 try {
@@ -102,14 +102,14 @@ Antwort:
 }
 ```
 
-`from` und `to` ermöglichen dem Aufrufer genau zu verstehen, welcher Übergang abgelehnt wurde,
+`from` und `to` ermöglichen es dem Aufrufer, genau zu verstehen, welcher Übergang abgelehnt wurde,
 ohne die `detail`-Zeichenkette parsen zu müssen.
 
 ---
 
 ## Übergangs-Audit-Protokoll: Zwei-Schreib-Muster
 
-Jeder erfolgreiche Übergang aktualisiert den Auftragsstatus UND fügt einen Protokolldatensatz atomar ein:
+Jeder erfolgreiche Übergang aktualisiert den Auftragsstatus UND fügt einen Protokolldatensatz ein:
 
 ```php
 public function transition(int $orderId, OrderStatus $targetStatus, string $now): Order
@@ -138,7 +138,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 
 > **Atomizitätshinweis**: Ohne eine umschließende Transaktion hinterlässt ein Fehler zwischen dem
 > UPDATE und dem INSERT den Auftrag im neuen Zustand ohne Protokolldatensatz. Beide Anweisungen in
-> einer Transaktion kapseln für echte Atomizität. Der WAL-Modus von SQLite macht dies unter
+> einer Transaktion kapseln, um echte Atomizität zu erreichen. Der WAL-Modus von SQLite macht dies unter
 > gleichzeitigem Zugriff sicher.
 
 ---
@@ -164,8 +164,8 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 );
 ```
 
-`order_transitions` ist by design nur-anfügend — es existiert kein UPDATE- oder DELETE-Endpunkt
-dafür. Die vollständige Überganghistorie wird für Audit-Zwecke aufbewahrt.
+`order_transitions` ist bewusst als Append-only-Tabelle angelegt — es existiert kein UPDATE- oder DELETE-Endpunkt
+dafür. Die vollständige Übergangshistorie wird für Audit-Zwecke aufbewahrt.
 
 ---
 
@@ -197,9 +197,9 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
   -d '{"status":"approved"}'
 ```
 
-**Beobachtet**: `200 OK` — kein Token erforderlich. Jeder kann jeden Auftrag genehmigen oder abbrechen.
+**Beobachtet**: `200 OK` — kein Token erforderlich. Jeder kann jeden Auftrag genehmigen oder stornieren.
 
-**Urteil**: **EXPONIERT** (by design für FT237 Demo). Authentifizierung und Autorisierung hinzufügen:
+**Urteil**: **EXPONIERT** (für die FT237-Demo beabsichtigt). Authentifizierung und Autorisierung hinzufügen:
 Übergänge hinter einer Rolle absichern (Einreicher vs. Prüfer) und jeden Auftrag auf seinen Eigentümer beschränken.
 
 ---
@@ -216,7 +216,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 **Beobachtet**: `OrderStatus::tryFrom('hacked')` = `null` → `422` mit einem Fehler, der alle
 gültigen Status auflistet.
 
-**Urteil**: **BLOCKIERT** — backed Enum `tryFrom()` lehnt unbekannte Werte ab.
+**Urteil**: **BLOCKIERT** — `tryFrom()` des Backed Enums lehnt unbekannte Werte ab.
 
 ---
 
@@ -248,25 +248,25 @@ GET /orders/1.5
 **Beobachtet**: `(int) 'abc'` = 0, `(int) '1.5'` = 1. Bei `abc` gibt `findById(0)` `null` zurück
 → `404 Not Found`. Bei `1.5` wird, wenn Auftrag 1 existiert, dieser zurückgegeben — stille Kürzung.
 
-**Urteil**: **TEILWEISE BLOCKIERT** — nicht-numerische Zeichenketten resultieren in 404. Floats werden
+**Urteil**: **TEILWEISE BLOCKIERT** — nicht-numerische Zeichenketten führen zu 404. Floats werden
 still gekürzt. `ctype_digit()`-Schutz für strikte Validierung hinzufügen.
 
 ---
 
 ### V-05 — Überganghistorie ist nicht auf den Aufrufer beschränkt
 
-**Angriff**: Überganghistorie eines anderen Benutzers lesen.
+**Angriff**: Übergangshistorie eines anderen Benutzers lesen.
 
 ```
 GET /orders/1/transitions
 ```
 
 **Beobachtet**: `200 OK` — vollständige Historie wird ohne Eigentümer- oder Authentifizierungsprüfung
-zurückgegeben. Die Historie enthüllt wer eingereicht, genehmigt oder abgebrochen hat (via Zeitstempel,
+zurückgegeben. Die Historie verrät, wann der Auftrag eingereicht, genehmigt oder storniert wurde (über Zeitstempel,
 obwohl kein Akteur aufgezeichnet wird).
 
 **Urteil**: **EXPONIERT** — kein Eigentümermodell. Ein `created_by`-Feld zu Aufträgen hinzufügen und
-Historielesevorgänge auf den Eigentümer oder autorisierte Prüfer beschränken.
+den Lesezugriff auf die Historie auf den Eigentümer oder autorisierte Prüfer beschränken.
 
 ---
 
@@ -280,10 +280,10 @@ Historielesevorgänge auf den Eigentümer oder autorisierte Prüfer beschränken
 ```
 
 **Beobachtet**:
-1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → `422` vor jedem SQL.
+1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → `422`, bevor SQL ausgeführt wird.
 2. Selbst wenn die Prüfung umgangen würde, wird der Status als parametrisierter `?`-Wert übergeben.
 
-**Urteil**: **BLOCKIERT** — Doppelschicht: Enum-Allowlist + parametrisierte Abfragen.
+**Urteil**: **BLOCKIERT** — zwei Schichten: Enum-Allowlist + parametrisierte Abfragen.
 
 ---
 
@@ -312,7 +312,7 @@ POST /orders/1/transitions {"status":"approved"}  // gleichzeitige Anfrage A
 POST /orders/1/transitions {"status":"rejected"}  // gleichzeitige Anfrage B
 ```
 
-**Beobachtet**: Beide Anfragen rufen den Auftrag ab (Status = `submitted`) bevor eines der UPDATEs
+**Beobachtet**: Beide Anfragen rufen den Auftrag ab (Status = `submitted`), bevor eines der UPDATEs
 läuft. Beide sehen `canTransitionTo()` = true. Beide führen das UPDATE aus — das zweite UPDATE überschreibt das
 erste. Ein Übergangsprotokolldatensatz pro Anfrage wird eingefügt, aber der Auftrag endet in dem
 Status, dessen UPDATE zuletzt ausgeführt wurde. Die Historie zeigt beide Übergänge, was inkonsistent ist
@@ -325,16 +325,16 @@ eine einzelne Transaktion einschließen, um Race Conditions zu verhindern.
 
 ### V-09 — Nur-Leerzeichen-Titel
 
-**Angriff**: Einen Auftrag mit einem leeren Titel erstellen.
+**Angriff**: Einen Auftrag mit einem nur aus Leerzeichen bestehenden Titel erstellen.
 
 ```json
 {"title": "   "}
 ```
 
-**Beobachtet**: `trim($body['title'])` reduziert auf `""` → `title === ''`-Prüfung greift →
+**Beobachtet**: `trim($body['title'])` liefert `""` → `title === ''`-Prüfung greift →
 `422 Unprocessable Entity`.
 
-**Urteil**: **BLOCKIERT** — `trim()` vor der Leerzeichenkettenprüfung behandelt nur-Leerzeichen-Eingaben.
+**Urteil**: **BLOCKIERT** — `trim()` vor der Prüfung auf eine leere Zeichenkette fängt Eingaben ab, die nur aus Leerzeichen bestehen.
 
 ---
 
@@ -349,7 +349,7 @@ eine einzelne Transaktion einschließen, um Race Conditions zu verhindern.
 **Beobachtet**: Es wird keine Längenbegrenzung erzwungen — sehr lange Titel werden ohne
 Einschränkung in der `TEXT`-Spalte gespeichert.
 
-**Urteil**: **EXPONIERT** — einen Längen-Schutz hinzufügen:
+**Urteil**: **EXPONIERT** — eine Längenprüfung hinzufügen:
 ```php
 if (mb_strlen($title) > 500) {
     $errors[] = ['field' => 'title', 'code' => 'too_long', 'message' => 'title must not exceed 500 characters.'];
@@ -366,17 +366,17 @@ if (mb_strlen($title) > 500) {
 | V-02 | Ungültiger Status-Wert | BLOCKIERT |
 | V-03 | Unerlaubter Übergang von terminalem Zustand | BLOCKIERT |
 | V-04 | Nicht-numerische Auftrags-ID | TEILWEISE BLOCKIERT |
-| V-05 | Überganghistorie nicht auf Aufrufer beschränkt | EXPONIERT |
+| V-05 | Übergangshistorie nicht auf Aufrufer beschränkt | EXPONIERT |
 | V-06 | SQL-Injection via Status-Body | BLOCKIERT |
 | V-07 | Selbst-Übergang (gleicher Status) | BLOCKIERT |
-| V-08 | Gleichzeitige Übergänge Race Condition | EXPONIERT |
+| V-08 | Race Condition bei gleichzeitigen Übergängen | EXPONIERT |
 | V-09 | Nur-Leerzeichen-Titel | BLOCKIERT |
 | V-10 | Unbegrenzte Titellänge | EXPONIERT |
 
-**Echte Schwachstellen vor der Produktion beheben**:
+**Echte Schwachstellen, die vor dem Produktiveinsatz zu beheben sind**:
 1. **V-01 / V-05** — Authentifizierung und Autorisierung hinzufügen (Eigentümer-Scoping)
-2. **V-08** — Übergang in eine Transaktion einwickeln
-3. **V-10** — Titellängengrenze hinzufügen
+2. **V-08** — Die gesamte Übergangssequenz in einer Transaktion kapseln
+3. **V-10** — Längenbegrenzung für den Titel hinzufügen
 4. **V-04** — `ctype_digit()`-Schutz für ID-Parameter hinzufügen
 
 ---
@@ -384,6 +384,6 @@ if (mb_strlen($title) > 500) {
 ## Verwandte Anleitungen
 
 - [`approval-workflow.md`](approval-workflow.md) — Enum-basierter Zustandsautomat mit separaten Aktions-Endpunkten
-- [`audit-trail.md`](audit-trail.md) — Nur-anfügen-Audit-Protokoll-Muster
-- [`transactions.md`](transactions.md) — Multi-Schreib-Sequenzen in eine Transaktion einwickeln
+- [`audit-trail.md`](audit-trail.md) — Muster für Append-only-Audit-Protokolle
+- [`transactions.md`](transactions.md) — Sequenzen aus mehreren Schreibvorgängen in einer Transaktion kapseln
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR-Prävention

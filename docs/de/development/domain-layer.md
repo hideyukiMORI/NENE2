@@ -1,6 +1,6 @@
 # Domain-Layer-Richtlinie
 
-NENE2 trennt Framework-Infrastruktur (HTTP-Runtime, DI, Config, Datenbankadapter) von Anwendungslogik (Use-Cases, Repositories, Domain-Regeln). Dieses Dokument definiert die Konventionen für die Anwendungsschicht zwischen HTTP-Handlern und Datenbankadaptern.
+NENE2 trennt Framework-Infrastruktur (HTTP-Laufzeit, DI, Konfiguration, Datenbankadapter) von Anwendungslogik (Use-Cases, Repositories, Domain-Regeln). Dieses Dokument definiert die Konventionen für den Domain-Layer, der zwischen HTTP-Handlern und Datenbankadaptern liegt.
 
 ## Position
 
@@ -13,11 +13,11 @@ HTTP-Handler (dünn)
       → PdoRepositoryAdapter (Persistenzdetail)
 ```
 
-Die Framework-Infrastruktur liegt in `src/`. Anwendungsspezifische Use-Cases und Repository-Interfaces sollten in einem Namespace liegen, den das Client-Projekt kontrolliert. NENE2 bietet Konventionen und minimale Arbeitsbeispiele; es erzwingt keinen Namespace für Anwendungscode.
+Die Framework-Infrastruktur liegt in `src/`. Anwendungsspezifische Use-Cases und Repository-Interfaces sollten in einem Namespace liegen, den das Kundenprojekt kontrolliert. NENE2 bietet Konventionen und minimale lauffähige Beispiele; es erzwingt keinen Namespace für Anwendungscode.
 
 ## UseCase-Konvention
 
-Ein Use-Case drückt eine Anwendungsoperation aus. Er empfängt ein readonly-Eingabe-DTO, setzt Business-Invarianten durch und gibt eine typisierte Ausgabe zurück.
+Ein Use-Case bildet genau eine Anwendungsoperation ab. Er nimmt ein readonly-Eingabe-DTO entgegen, setzt Business-Invarianten durch und gibt eine typisierte Ausgabe zurück.
 
 ### Interface-Form
 
@@ -32,9 +32,9 @@ Regeln:
 
 - Eine Methode pro Use-Case-Interface, immer `execute` genannt.
 - Eingabe und Ausgabe sind typisierte readonly-DTOs, keine rohen Arrays oder PSR-7-Objekte.
-- Das Interface liegt neben oder über seinen Adaptern, nicht in einem Framework-Verzeichnis.
-- Use-Cases können domänenspezifische Ausnahmen für Invariantenverletzungen werfen, die Aufrufer behandeln müssen.
-- Use-Cases kennen kein HTTP, Sessions, Templates oder Queues.
+- Das Interface liegt neben oder über seiner Implementierung, nicht in einem Framework-Verzeichnis.
+- Use-Cases dürfen bei Verletzungen von Invarianten, auf die Aufrufer reagieren müssen, domänenspezifische Exceptions werfen.
+- Use-Cases kennen weder HTTP noch Sessions, Templates oder Queues.
 - Use-Cases rufen den PSR-11-Container nicht direkt auf.
 
 ### Eingabe-DTO
@@ -68,7 +68,7 @@ final readonly class CreateItemOutput
 }
 ```
 
-- Nur das tragen, was Aufrufer benötigen. Persistenz-IDs oder internen Zustand nicht offenlegen, sofern der Aufrufer sie nicht benötigt.
+- Nur die Daten enthalten, die Aufrufer benötigen. Persistenz-IDs oder internen Zustand nicht offenlegen, sofern der Aufrufer sie nicht benötigt.
 - Auch bei Operationen mit Seiteneffekten eine typisierte Ausgabe zurückgeben; Aufrufer sollten für das Ergebnis nicht auf Repositories zugreifen.
 
 ### Implementierung
@@ -94,9 +94,9 @@ final class CreateItemUseCase implements CreateItemUseCaseInterface
 }
 ```
 
-- Nur Konstruktorinjektion.
+- Nur Constructor Injection.
 - Keine `new`-Aufrufe für Abhängigkeiten, die testbar sein müssen.
-- Hier keine Datenbanktransaktionen, es sei denn, der Use-Case verantwortet die Grenze; Transaktionen gehören in den Adapter oder einen Transaktionsmanager-Service.
+- Hier keine Datenbanktransaktionen, es sei denn, der Use-Case ist für die Transaktionsgrenze verantwortlich; Transaktionen gehören in den Adapter oder einen Transaktionsmanager-Service.
 
 ## Repository-Interface-Konvention
 
@@ -115,9 +115,9 @@ interface ItemRepositoryInterface
 
 Regeln:
 
-- Methoden verwenden Domain-Begriffe, keine SQL-Verben. `findById`, nicht `selectById`.
-- Rückgabetypen verwenden Domain-Objekte oder Primitive, keine PDO-Ergebniszeilen oder rohe Arrays.
-- Wenn Abwesenheit ein gültiger Fall ist, `?Item` zurückgeben, statt für „nicht gefunden“ eine Exception zu werfen; nur werfen, wenn Abwesenheit auf einen Programmierfehler hinweist.
+- Methodennamen verwenden Domain-Begriffe, keine SQL-Verben: `findById`, nicht `selectById`.
+- Rückgabetypen verwenden Domain-Objekte oder primitive Typen, keine PDO-Ergebniszeilen oder rohe Arrays.
+- Wenn ein fehlendes Objekt ein gültiger Fall ist, `?Item` als Rückgabetyp verwenden, statt bei „nicht gefunden“ eine Exception zu werfen; nur dann eine Exception werfen, wenn das Fehlen auf einen Programmierfehler hinweist.
 - Interfaces liegen im Anwendungs-Namespace, nicht in `src/Database/`.
 
 ### Domain-Objekt
@@ -134,7 +134,7 @@ final readonly class Item
 }
 ```
 
-- `id` ist vor der Persistenz nullable.
+- `id` ist null, bis das Objekt persistiert wurde.
 - Domain-Objekte frei von ORM-Annotationen oder Datenbankkopplung halten.
 
 ### PDO-Adapter
@@ -170,12 +170,12 @@ final class PdoItemRepository implements ItemRepositoryInterface
 
 - `DatabaseQueryExecutorInterface` aus `src/Database/` verwenden, nicht rohes PDO.
 - Alles SQL bleibt im Adapter. Use-Cases und Domain-Objekte enthalten kein SQL.
-- Datenbankzeilen-Werte bei der Rückgabe in typisierte PHP-Werte casten.
-- Adapter-Klassennamenpräfix: `Pdo` (z.B. `PdoItemRepository`).
+- Werte aus Datenbankzeilen bei der Rückgabe in typisierte PHP-Werte casten.
+- Präfix für Adapter-Klassennamen: `Pdo` (z. B. `PdoItemRepository`).
 
 ## Handler-(Controller-)Grenze
 
-Handler bleiben dünn. Ihre Aufgabe ist es, den HTTP-Request in eine Use-Case-Eingabe zu mappen, den Use-Case aufzurufen und eine Antwort zurückzugeben.
+Handler bleiben dünn. Ihre Aufgabe ist es, den HTTP-Request auf eine Use-Case-Eingabe abzubilden, den Use-Case aufzurufen und eine Antwort zurückzugeben.
 
 ```php
 final class CreateItemHandler
@@ -207,7 +207,7 @@ Regeln:
 - Handler enthalten keine Geschäftslogik.
 - Format-Validierung und DTO-Konstruktion erfolgen hier; Business-Invarianten bleiben im Use-Case.
 - Handler rufen Repositories nicht direkt auf.
-- Handler empfangen den Use-Case durch Konstruktorinjektion, typisiert zum Interface.
+- Handler erhalten den Use-Case per Constructor Injection, typisiert auf das Interface.
 
 ## Code-Layout
 
@@ -281,16 +281,16 @@ docker compose run --rm app composer test:database:mysql
 
 ## Fehlerbehandlung
 
-- Benannte Domain-Ausnahmen für Business-Invariantenverletzungen werfen.
-- Domain-Ausnahmen an der HTTP-Fehlergrenze zu Problem-Details mappen, nicht innerhalb von Use-Cases.
-- Keine SQL-Fehler, Stack-Traces oder interne Bezeichner in Fehlerantworten exponieren.
+- Bei Verletzungen von Business-Invarianten benannte Domain-Exceptions werfen (`ItemAlreadyExistsException`, `ItemNotFoundException`).
+- Domain-Exceptions an der HTTP-Fehlergrenze auf Problem Details abbilden, nicht innerhalb von Use-Cases.
+- Keine SQL-Fehler, Stack Traces oder internen Kennungen in Fehlerantworten offenlegen.
 
 ## Nicht-Ziele
 
-- Active Record oder Eloquent-artige Modelle.
+- Active-Record-Modelle oder Modelle im Stil von Eloquent.
 - Automatische Code-Generierung aus OpenAPI oder Datenbankschemata.
 - CQRS, Event Sourcing oder Saga-Muster im ersten Durchgang.
-- Dependency Injection durch Reflexion oder Annotation.
+- Dependency Injection per Reflection oder Annotationen.
 - Service-Locator-Aufrufe innerhalb von Use-Cases oder Domain-Objekten.
 
 ## Verwandte Dokumentation

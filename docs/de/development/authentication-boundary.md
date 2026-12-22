@@ -2,7 +2,7 @@
 
 NENE2 behandelt Authentifizierung als explizite Anwendungsgrenze, nicht als versteckte Framework-Magie.
 
-Diese Richtlinie definiert die anfängliche Ausrichtung für API-Schlüssel und Tokens, die von Machine-Clients, MCP-Tools und künftiger Authentifizierungs-Middleware verwendet werden.
+Diese Richtlinie definiert die anfängliche Ausrichtung für API-Schlüssel und Tokens, die von Maschinen-Clients, MCP-Tools und künftiger Authentifizierungs-Middleware verwendet werden.
 
 ## Position
 
@@ -10,13 +10,13 @@ Authentifizierung und Autorisierung sind explizite Middleware-Grenzen.
 
 Die Standardrichtung ist:
 
-- API-Schlüssel sind für Machine-Clients und MCP-Tools.
-- Bearer-Tokens sind für Benutzer- oder Service-Authentifizierung, wenn eine Anwendung sie einsetzt.
+- API-Schlüssel sind für Maschinen-Clients und MCP-Tools vorgesehen.
+- Bearer-Tokens sind für die Authentifizierung von Benutzern oder Services vorgesehen, wenn eine Anwendung sie einsetzt.
 - Session-Authentifizierung gehört zu Anwendungen, die serverseitige Browser-Sessions benötigen.
 - OpenAPI-Sicherheitsschemata sollten nur hinzugefügt werden, wenn entsprechendes Middleware-Verhalten existiert.
-- Secrets dürfen niemals committet, geloggt oder durch MCP-Metadaten exponiert werden.
+- Secrets dürfen niemals committet, geloggt oder über MCP-Metadaten offengelegt werden.
 
-Der erste implementierte Middleware-Pfad ist eine API-Schlüssel-Prüfung für Machine-Client-Endpunkte mit:
+Der erste implementierte Middleware-Pfad ist eine API-Schlüssel-Prüfung für Endpoints von Maschinen-Clients anhand dieses Headers:
 
 ```text
 X-NENE2-API-Key
@@ -26,33 +26,33 @@ Der Schlüsselwert wird von `NENE2_MACHINE_API_KEY` geladen, sofern er konfiguri
 
 ## API-Schlüssel
 
-API-Schlüssel sind langlebige Anmeldeinformationen für nicht-menschliche Clients.
+API-Schlüssel sind langlebige Anmeldedaten für nicht-menschliche Clients.
 
-API-Schlüssel verwenden für:
+Verwenden Sie API-Schlüssel für:
 
 - lokale MCP-Tools, die lokale HTTP-APIs aufrufen
 - Service-zu-Service-Inspektionstools
-- Machine-Clients, die stabilen, auf Scopes beschränkten Zugriff benötigen
+- Maschinen-Clients, die stabilen, auf Scopes beschränkten Zugriff benötigen
 
-API-Schlüssel sollten haben:
+API-Schlüssel sollten Folgendes haben:
 
 - einen Eigentümer
 - eine Umgebung
 - eine Scope-Liste
-- Erstellungszeitpunkt
-- Zeitpunkt der letzten Nutzung, wenn Speicher vorhanden
-- Rotations- oder Widerrufspfad
+- einen Erstellungszeitpunkt
+- einen Zeitpunkt der letzten Nutzung, sofern ein Speicher dafür vorhanden ist
+- ein Verfahren zur Rotation oder zum Widerruf
 
-Keine rohen API-Schlüssel in OpenAPI-Beispiele, MCP-Tool-Kataloge, Logs, Screenshots oder versionierte Konfiguration einfügen.
+Fügen Sie keine rohen API-Schlüssel in OpenAPI-Beispiele, MCP-Tool-Kataloge, Logs, Screenshots oder committete Konfiguration ein.
 
 ## Bearer-Tokens
 
-Bearer-Tokens sind Anfrage-Anmeldedaten, die im `Authorization`-Header gesendet werden.
+Bearer-Tokens sind Anmeldedaten, die mit dem Request im `Authorization`-Header gesendet werden.
 
-Bearer-Tokens verwenden für:
+Verwenden Sie Bearer-Tokens für:
 
-- kurzlebige Benutzer-Tokens
-- Service-Tokens mit expliziten Scopes
+- kurzlebige Benutzerauthentifizierung
+- Service-Authentifizierung mit expliziten Scopes
 - zukünftige OAuth- oder First-Party-Token-Flows
 
 Bearer-Tokens sollten auch bei kurzer Lebensdauer als Secrets behandelt werden.
@@ -63,7 +63,7 @@ Das Framework sollte kein Token-Format vorschreiben, bevor ein Authentifizierung
 
 Scopes beschreiben erlaubte Fähigkeiten.
 
-Initiale Scope-Benennung sollte klein und lesbar bleiben:
+Die anfänglichen Scope-Namen sollten überschaubar und lesbar bleiben:
 
 - `read:system`
 - `read:health`
@@ -71,30 +71,30 @@ Initiale Scope-Benennung sollte klein und lesbar bleiben:
 - `write:*` erst nachdem Schreib-Tools entworfen wurden
 - `admin:*` erst nachdem die Admin-Richtlinie dokumentiert ist
 
-MCP-Tools sollten die minimalen erforderlichen Scopes deklarieren, bevor sie in der Produktion eingesetzt werden.
+MCP-Tools sollten die mindestens erforderlichen Scopes deklarieren, bevor sie in der Produktion eingesetzt werden.
 
 ## Lokale Entwicklung
 
-Lokale Entwicklung darf Platzhalter-Anmeldedaten nur verwenden, wenn sie eindeutig nicht-geheim und als Beispiele dokumentiert sind.
+In der lokalen Entwicklung dürfen Platzhalter-Anmeldedaten nur verwendet werden, wenn sie eindeutig nicht geheim und als Beispiele dokumentiert sind.
 
 Lokale Tools dürfen:
 
-- öffentliche lokale HTTP-Endpunkte ohne Anmeldedaten aufrufen, wenn der Endpunkt absichtlich öffentlich ist
-- nur für Tests generierte API-Schlüssel außerhalb des Repositories verwenden
-- erforderliche Umgebungsvariablennamen ohne Werte dokumentieren
+- öffentliche lokale HTTP-Endpoints ohne Anmeldedaten aufrufen, wenn der Endpoint absichtlich öffentlich ist
+- nur für Tests bestimmte API-Schlüssel verwenden, die außerhalb des Repositorys erzeugt wurden
+- die Namen der erforderlichen Umgebungsvariablen ohne Werte dokumentieren
 
 Lokale Tools dürfen nicht:
 
 - `.env`-Werte über MCP-Tools lesen
-- Anmeldedaten in der Befehlsausgabe ausgeben
+- Anmeldedaten in Befehlsausgaben anzeigen
 - auf den privaten Anmeldedatenspeicher des Entwicklers angewiesen sein
 - Authentifizierung auf eine Art umgehen, die mit Produktionsverhalten verwechselt werden könnte
 
 ## Produktionserwartungen
 
-Produktions-Authentifizierung erfordert explizites Design vor der Implementierung.
+Die Authentifizierung für die Produktion muss vor der Implementierung explizit entworfen werden.
 
-Vor dem Aktivieren von Produktions-Anmeldedaten dokumentieren:
+Dokumentieren Sie vor dem Aktivieren von Anmeldedaten für die Produktion:
 
 - Anmeldedatentyp
 - Eigentümer und Rotationsprozess
@@ -104,7 +104,7 @@ Vor dem Aktivieren von Produktions-Anmeldedaten dokumentieren:
 - Audit-Felder
 - Fehlerverhalten bei fehlenden, ungültigen, abgelaufenen oder unzureichenden Anmeldedaten
 
-Anmeldedaten-Validierungsfehler sollten Problem-Details-Antworten verwenden und nicht preisgeben, ob ein Secret-Wert existiert.
+Fehler bei der Validierung von Anmeldedaten sollten Problem-Details-Antworten verwenden und dürfen nicht preisgeben, ob ein Secret-Wert existiert.
 
 ## Logging und Beobachtbarkeit
 
@@ -115,23 +115,23 @@ Logs dürfen enthalten:
 - ID des Anmeldedaten-Eigentümers, sofern unbedenklich
 - Scope-Namen
 - Authentifizierungsergebnis
-- Fehlerkategorie
+- Kategorie der Fehlerursache
 
 Logs dürfen nicht enthalten:
 
 - rohe API-Schlüssel
 - Bearer-Tokens
 - Cookies
-- Autorisierungs-Header
+- Authorization-Header
 - Anmeldedaten-Hashes, wenn sie Angriffe erleichtern könnten
 
 ## OpenAPI und MCP
 
 OpenAPI-Sicherheitsschemata sollten der implementierten Middleware entsprechen.
 
-Wenn hinzugefügt, sollte OpenAPI beschreiben:
+Sobald sie hinzugefügt sind, sollte OpenAPI Folgendes beschreiben:
 
-- Anmeldedaten-Ort
+- Ort der Anmeldedaten
 - erforderliche Scopes
 - `401`- und `403`-Problem-Details-Antworten
 - Beispiele ohne echte Secrets

@@ -1,6 +1,6 @@
 # Ausgehende Webhook-Zustellung
 
-Ausgehende Webhooks benachrichtigen Drittsysteme, wenn Ereignisse in der Anwendung auftreten. Die primären Sicherheitsbedenken sind SSRF (Anfragen an interne Infrastruktur senden), Secret-Leak und Signaturintegrität.
+Ausgehende Webhooks benachrichtigen Drittsysteme, wenn Ereignisse in der Anwendung auftreten. Die wichtigsten Sicherheitsrisiken sind SSRF (Anfragen an interne Infrastruktur senden), Secret-Leak und Signaturintegrität.
 
 ## Kernkomponenten
 
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Nur der SHA-256-Hash des Secrets wird gespeichert. Das rohe Secret wird nie persistiert — wenn die Datenbank kompromittiert wird, können Hashes nicht rückgängig gemacht werden, um Signaturen zu fälschen (ein SHA-256-Hash eines zufälligen 32-Byte-Secrets lässt sich praktisch nicht umkehren).
+Nur der SHA-256-Hash des Secrets wird gespeichert. Das rohe Secret wird nie persistiert — wenn die Datenbank kompromittiert wird, kann ein Angreifer mit den Hashes keine Signaturen fälschen, weil sich der SHA-256-Hash eines zufälligen 32-Byte-Secrets praktisch nicht umkehren lässt.
 
 ## Signaturformat
 
@@ -62,7 +62,7 @@ Der Timestamp im signierten Inhalt verhindert Replay-Angriffe: Ein Angreifer, de
 
 ## SSRF-Prävention
 
-Jede Webhook-URL vor der Speicherung validieren. Mindestens blockieren:
+Jede Webhook-URL vor der Speicherung validieren. Mindestens folgende Prüfungen durchführen:
 
 ```php
 final class UrlValidator
@@ -91,11 +91,11 @@ Zu blockierende Hostnamen: `localhost`, `*.local`, `*.internal`, `*.test`, `*.in
 
 IPv6: `::1`, `fc00::/7` (ULA), `fe80::/10` (link-local).
 
-**DNS-Rebinding**: Die URL nur bei der Registrierung zu validieren ist nicht ausreichend — der DNS-Eintrag könnte sich zwischen Registrierung und Zustellung ändern, um auf eine interne IP zu zeigen. Für die Produktion auch die aufgelöste IP bei der Zustellung validieren, bevor die TCP-Verbindung geöffnet wird.
+**DNS-Rebinding**: Die URL nur bei der Registrierung zu validieren ist nicht ausreichend — der DNS-Eintrag könnte sich zwischen Registrierung und Zustellung so ändern, dass er auf eine interne IP zeigt. Für die Produktion auch die aufgelöste IP bei der Zustellung validieren, bevor die TCP-Verbindung geöffnet wird.
 
 ## Antwortfilterung — Secrets niemals preisgeben
 
-Die `toArray()`-Methode auf `WebhookEndpoint` muss sowohl `secret` als auch `secret_hash` weglassen:
+Die `toArray()`-Methode von `WebhookEndpoint` muss sowohl `secret` als auch `secret_hash` weglassen:
 
 ```php
 public function toArray(): array
@@ -107,7 +107,7 @@ public function toArray(): array
 }
 ```
 
-Dies gilt für: GET /webhooks/{id}, Endpunkte auflisten und jedes Audit-Log, das Endpoint-Metadaten aufzeichnet.
+Dies gilt für Antworten auf GET /webhooks/{id}, für Listenantworten und für jedes Audit-Log, das Endpoint-Metadaten aufzeichnet.
 
 ## Wiederholungslogik
 
@@ -124,7 +124,7 @@ public function markFailed(int $id, string $error, ?int $httpStatus, string $now
 }
 ```
 
-- `attempt_count < max_retries` → Status bleibt `pending` → Worker nimmt ihn erneut auf.
+- `attempt_count < max_retries` → Status bleibt `pending` → Worker greift die Zustellung erneut auf.
 - `attempt_count >= max_retries` → Status wird `failed` → Keine weiteren Wiederholungen.
 
 Worker sollten exponentielles Backoff implementieren (z. B. `2^attempt_count` Sekunden), um einen ohnehin angeschlagenen Empfänger nicht zu überlasten.
@@ -141,11 +141,11 @@ Das gibt Subscribern eine Möglichkeit, die Zustellung zu pausieren, ohne ihre R
 
 ## Designentscheidungen
 
-**Warum `secret_hash` statt rohes Secret speichern?**
-Wenn die DB kompromittiert wird, kann der Angreifer keine Secrets extrahieren, um an Empfänger gesendete Webhook-Signaturen zu fälschen. Das rohe Secret wird einmalig bei der Erstellung zurückgegeben und muss vom Aufrufer sicher gespeichert werden.
+**Warum `secret_hash` statt des rohen Secrets speichern?**
+Wenn die DB kompromittiert wird, kann der Angreifer die Secrets nicht extrahieren und damit keine Signaturen für an Empfänger gesendete Webhooks fälschen. Das rohe Secret wird einmalig bei der Erstellung zurückgegeben und muss vom Aufrufer sicher gespeichert werden.
 
-**Warum Timestamp in der Signatur einschließen?**
-Signaturen ohne Timestamps sind unbegrenzt wiederholbar. Das Einschließen von `{timestamp}.{body}` im HMAC bedeutet, dass ein Angreifer, der einen Webhook abfängt, ihn nicht erneut senden kann — Empfänger können Timestamps außerhalb eines ±5-Minuten-Fensters ablehnen.
+**Warum den Timestamp in die Signatur einbeziehen?**
+Signaturen ohne Timestamps sind unbegrenzt wiederholbar. Da `{timestamp}.{body}` in den HMAC eingeht, kann ein Angreifer, der einen Webhook abfängt, ihn später nicht erneut senden — Empfänger können Timestamps außerhalb eines ±5-Minuten-Fensters ablehnen.
 
-**Warum URL bei Registrierung und nicht bei Dispatch validieren?**
-Das Blockieren ungültiger URLs bei der Registrierung gibt dem Subscriber sofortiges Feedback und verhindert, dass schlechte Daten in die Delivery-Queue gelangen. DNS-Rebinding-Angriffe erfordern zusätzliche Validierung zum Zeitpunkt der Zustellung.
+**Warum die URL bei der Registrierung und nicht beim Dispatch validieren?**
+Das Blockieren ungültiger URLs bei der Registrierung gibt dem Subscriber sofortiges Feedback und verhindert, dass fehlerhafte Daten in die Delivery-Queue gelangen. Der Schutz vor DNS-Rebinding-Angriffen erfordert eine zusätzliche Validierung zum Zeitpunkt der Zustellung.

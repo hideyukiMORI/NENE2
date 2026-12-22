@@ -1,8 +1,8 @@
 # How-to: Optimistische Sperre mit PATCH + Versionsfeld
 
-> **FT-Referenz**: FT324 (`NENE2-FT/optlocklog`) — PATCH-basierte optimistische Sperre, 409 enthält `current_version` für Zero-GET-Neuversuch, strenger Integer-Versionstyp, ATK-Bewertung, 12 Tests / 24 Assertions PASS.
+> **FT-Referenz**: FT324 (`NENE2-FT/optlocklog`) — PATCH-basierte optimistische Sperre, 409 enthält `current_version` für einen Neuversuch ohne zusätzliches GET, strenger Integer-Versionstyp, ATK-Bewertung, 12 Tests / 24 Assertions PASS.
 
-Diese Anleitung zeigt, wie optimistische Nebenläufigkeitskontrolle via PATCH mit einem `version`-Feld implementiert wird, wobei die aktuelle Serverversion in 409-Antworten zurückgegeben wird, sodass Clients ohne extra GET erneut versuchen können.
+Diese Anleitung zeigt, wie optimistische Nebenläufigkeitskontrolle via PATCH mit einem `version`-Feld implementiert wird, wobei die aktuelle Serverversion in 409-Antworten zurückgegeben wird, sodass Clients die Anfrage ohne zusätzliches GET wiederholen können.
 
 ## Schema
 
@@ -46,7 +46,7 @@ Die Version muss ein **JSON-Integer** sein — ein String `"1"` wird abgelehnt.
 
 ## 409 enthält current_version
 
-Wenn ein Konflikt erkannt wird, enthält die Antwort `current_version`, sodass der Client ohne erneutes GET erneut versuchen kann:
+Wenn ein Konflikt erkannt wird, enthält die Antwort `current_version`, sodass der Client die Anfrage ohne zusätzliches GET wiederholen kann:
 
 ```php
 // Version 1 bereits auf 2 hochgesetzt durch einen anderen Schreiber
@@ -108,43 +108,43 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-01 — Versions-Brute-Force zum Überschreiben ✅ SAFE
 
-**Angriff**: Angreifer durchläuft Version `1, 2, 3...` bis eine erfolgreich ist und überschreibt den aktuellen Inhalt.
-**Ergebnis**: SAFE — Brute Force findet letztendlich die aktuelle Version, aber dies ist ein legitimer Schreibvorgang, keine Privilegieneskalation. Eigentümerschaftsautorisierung (nicht gezeigt) verhindert unbefugtes Schreiben.
+**Angriff**: Angreifer probiert die Versionen `1, 2, 3...` durch, bis eine erfolgreich ist, und überschreibt den aktuellen Inhalt.
+**Ergebnis**: SAFE — Brute Force findet letztendlich die aktuelle Version, aber dies ist ein legitimer Schreibvorgang, keine Privilegieneskalation. Eine Eigentümerprüfung (nicht gezeigt) verhindert unbefugtes Schreiben.
 
 ---
 
 ### ATK-02 — String-Versions-Bypass (`"version": "1"`) 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet `"version": "1"` (JSON-String) in der Hoffnung, PHP-Typkoercion behandle es als Integer.
+**Angriff**: Angreifer sendet `"version": "1"` (JSON-String) in der Hoffnung, dass PHP den Wert per Typumwandlung als Integer behandelt.
 **Ergebnis**: BLOCKED — `is_int($version)` gibt false für Strings zurück. Gibt 400 zurück.
 
 ---
 
 ### ATK-03 — Float-Version (`"version": 1.0`) 🚫 BLOCKED
 
-**Angriff**: `"version": 1.0` senden, um über lockere Vergleiche zu matchen.
+**Angriff**: `"version": 1.0` senden, um über einen losen Vergleich eine Übereinstimmung zu erzielen.
 **Ergebnis**: BLOCKED — `is_int(1.0)` ist in PHP false (es ist ein Float). Gibt 400 zurück.
 
 ---
 
 ### ATK-04 — Fehlende Version → Blindes Schreiben erzwingen 🚫 BLOCKED
 
-**Angriff**: `version`-Feld weglassen in der Hoffnung, der Server akzeptiere das Update standardmäßig.
-**Ergebnis**: BLOCKED — Fehlende `version` (null) besteht `is_int()`-Prüfung nicht. Gibt 400 zurück.
+**Angriff**: Das `version`-Feld weglassen, in der Hoffnung, dass der Server das Update standardmäßig akzeptiert.
+**Ergebnis**: BLOCKED — Eine fehlende `version` (null) besteht die `is_int()`-Prüfung nicht. Gibt 400 zurück.
 
 ---
 
 ### ATK-05 — Negative Version 🚫 BLOCKED
 
-**Angriff**: `"version": -1` senden, um potenziellen Off-by-One beim Versionsvergleich auszunutzen.
+**Angriff**: `"version": -1` senden, um einen potenziellen Off-by-One-Fehler beim Versionsvergleich auszunutzen.
 **Ergebnis**: BLOCKED — Version beginnt bei 1 und wird nur inkrementiert. `-1 !== 1` → 409 Conflict.
 
 ---
 
 ### ATK-06 — current_version aus 409 für Race verwendet 🚫 BLOCKED
 
-**Angriff**: Angreifer liest `current_version` aus 409 und sendet sofort, um dem legitimen Neuversuch zuvorzukommen.
-**Ergebnis**: BLOCKED — Das atomare `WHERE version = $current`-UPDATE bedeutet, dass nur ein gleichzeitiger Schreiber pro Version erfolgreich sein kann. Der andere erhält erneut 409. Dies ist das beabsichtigte optimistische Sperrverhalten.
+**Angriff**: Angreifer liest `current_version` aus der 409-Antwort und sendet sofort ein Update, um dem legitimen Neuversuch zuvorzukommen.
+**Ergebnis**: BLOCKED — Das atomare `WHERE version = $current`-UPDATE sorgt dafür, dass pro Version nur einer der gleichzeitigen Schreiber erfolgreich sein kann. Der andere erhält erneut 409. Dies ist das beabsichtigte Verhalten der optimistischen Sperre.
 
 ---
 
@@ -157,22 +157,22 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-08 — Null-Version 🚫 BLOCKED
 
-**Angriff**: `"version": 0` senden, um unter die Mindestversion zu gehen.
+**Angriff**: `"version": 0` senden, um die Mindestversion zu unterschreiten.
 **Ergebnis**: BLOCKED — Version beginnt bei 1. `0 !== 1` → 409 Conflict.
 
 ---
 
 ### ATK-09 — Gefälschte current_version im Request-Body 🚫 BLOCKED
 
-**Angriff**: Angreifer fügt `"current_version": 999` in den PATCH-Body ein in der Hoffnung, der Server verwende ihn.
-**Ergebnis**: BLOCKED — `current_version` ist nur in der *Antwort*. Server ignoriert unbekannte Request-Felder; Version wird nur aus `$body['version']` entnommen.
+**Angriff**: Angreifer fügt `"current_version": 999` in den PATCH-Body ein, in der Hoffnung, dass der Server diesen Wert verwendet.
+**Ergebnis**: BLOCKED — `current_version` kommt nur in der *Antwort* vor. Server ignoriert unbekannte Request-Felder; Version wird nur aus `$body['version']` entnommen.
 
 ---
 
 ### ATK-10 — SQL-Injection via version-Feld 🚫 BLOCKED
 
 **Angriff**: `"version": "1; DROP TABLE articles; --"`.
-**Ergebnis**: BLOCKED — Bei `is_int()`-Prüfung vor dem Erreichen der DB abgelehnt. Gibt 400 zurück.
+**Ergebnis**: BLOCKED — Wird durch die `is_int()`-Prüfung abgelehnt, bevor die DB erreicht wird. Gibt 400 zurück.
 
 ---
 
@@ -186,7 +186,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-12 — Gleichzeitige Schreibvorgänge beide erfolgreich 🚫 BLOCKED
 
 **Angriff**: Zwei identische PATCH-Anfragen gleichzeitig mit derselben `version` senden.
-**Ergebnis**: BLOCKED — `UPDATE … WHERE version = ?` ist atomar. DB serialisiert gleichzeitige Schreibvorgänge; zweites UPDATE trifft 0 Zeilen → Anwendung erkennt und gibt 409 zurück.
+**Ergebnis**: BLOCKED — `UPDATE … WHERE version = ?` ist atomar. Die DB serialisiert gleichzeitige Schreibvorgänge; das zweite UPDATE betrifft 0 Zeilen, die Anwendung erkennt dies und gibt 409 zurück.
 
 ---
 
@@ -194,14 +194,14 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 | ID | Angriff | Ergebnis |
 |----|---------|---------|
-| ATK-01 | Versions-Brute-Force | ✅ SAFE (Autorisierungsbedenken) |
+| ATK-01 | Versions-Brute-Force | ✅ SAFE (Frage der Autorisierung) |
 | ATK-02 | String-Versions-Bypass | 🚫 BLOCKED |
 | ATK-03 | Float-Version | 🚫 BLOCKED |
-| ATK-04 | Fehlende Version — Blindes Schreiben | 🚫 BLOCKED |
+| ATK-04 | Fehlende Version — blindes Schreiben | 🚫 BLOCKED |
 | ATK-05 | Negative Version | 🚫 BLOCKED |
-| ATK-06 | current_version Race-Exploit | 🚫 BLOCKED |
+| ATK-06 | Race-Exploit mit current_version | 🚫 BLOCKED |
 | ATK-07 | Überlauf-Version | 🚫 BLOCKED |
-| ATK-08 | Null-Version | 🚫 BLOCKED |
+| ATK-08 | Version 0 | 🚫 BLOCKED |
 | ATK-09 | Gefälschte current_version im Body | 🚫 BLOCKED |
 | ATK-10 | SQL-Injection via Version | 🚫 BLOCKED |
 | ATK-11 | Erfolgreiche Version wiederholen | 🚫 BLOCKED |
@@ -215,7 +215,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 | Anti-Muster | Risiko |
 |---|---|
-| `"version": "1"` (String) akzeptieren | Der lose PHP-Vergleich `"1" == 1` ist true; Typverwirrungsangriff |
-| `current_version` aus 409 weglassen | Client muss extra GET machen; höhere Latenz, mehr Anfragen bei Konflikt |
-| Nur anwendungsseitige Prüfung verwenden (keine WHERE-Klausel) | Race Condition zwischen Versions-Lesen und Schreiben |
+| `"version": "1"` (String) akzeptieren | Der lose PHP-Vergleich `"1" == 1` ist true; Typverwechslungsangriff |
+| `current_version` aus 409 weglassen | Client muss ein zusätzliches GET ausführen; höhere Latenz, mehr Anfragen bei Konflikt |
+| Nur anwendungsseitige Prüfung verwenden (keine WHERE-Klausel) | Race Condition zwischen dem Lesen und dem Schreiben der Version |
 | 200 bei fehlender Version zurückgeben | Unbedingtes Überschreiben — verlorenes Update |

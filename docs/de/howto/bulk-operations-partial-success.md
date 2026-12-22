@@ -2,8 +2,8 @@
 
 > **FT-Referenz**: FT258 (`NENE2-FT/bulklog`) — Bulk-Create / Bulk-Delete mit Teilerfolg-Semantik und HTTP 207 Multi-Status
 
-Demonstriert die Behandlung von Bulk-API-Operationen, bei denen einige Elemente erfolgreich sein können und andere nicht.
-Jedes Element wird unabhängig verarbeitet — ein Validierungsfehler bei Element N bricht die Verarbeitung von Element N+1 nicht ab.
+Diese Anleitung zeigt, wie Sie Bulk-API-Operationen behandeln, bei denen einige Elemente erfolgreich sein und andere fehlschlagen können.
+Jedes Element wird unabhängig verarbeitet — ein Validierungsfehler bei Element N verhindert nicht, dass die Elemente ab N+1 verarbeitet werden.
 Die Antwort enthält zwei Arrays: `created` (erfolgreich) und `errors` (fehlgeschlagen mit Gründen).
 HTTP 207 Multi-Status wird zurückgegeben, wenn mindestens ein Element fehlschlägt; 201 Created, wenn alle erfolgreich sind.
 
@@ -15,10 +15,10 @@ HTTP 207 Multi-Status wird zurückgegeben, wenn mindestens ein Element fehlschl�
 |----------|---------------|-----------------------------------------------|
 | `POST`   | `/items`      | Ein einzelnes Element erstellen |
 | `GET`    | `/items/{id}` | Ein einzelnes Element abrufen |
-| `POST`   | `/items/bulk` | Bulk-Elemente erstellen (Teilerfolg) |
-| `DELETE` | `/items/bulk` | Bulk-Elemente nach ID löschen (Teilerfolg) |
+| `POST`   | `/items/bulk` | Mehrere Elemente auf einmal erstellen (Teilerfolg) |
+| `DELETE` | `/items/bulk` | Mehrere Elemente auf einmal anhand ihrer ID löschen (Teilerfolg) |
 
-> **Routenreihenfolge**: `/items/bulk` muss vor `/items/{id}` registriert werden, damit das Literal-Segment `bulk` nicht als Pfadparameter aufgefangen wird.
+> **Routenreihenfolge**: `/items/bulk` muss vor `/items/{id}` registriert werden, damit das literale Segment `bulk` nicht als Pfadparameter interpretiert wird.
 
 ---
 
@@ -103,10 +103,10 @@ public function bulkCreate(array $inputs, string $now): BulkResult
 ```
 
 **Wichtige Entscheidungen**:
-- `continue` bei Validierungsfehler: fehlgeschlagene Elemente brechen die Schleife nicht ab.
+- `continue` bei Validierungsfehler: Fehlgeschlagene Elemente brechen die Schleife nicht ab.
 - `$index` wird in den Fehlereintrag aufgenommen: Clients wissen, welche Position in ihrem Eingabe-Array fehlgeschlagen ist.
-- SKU-Eindeutigkeit wird in PHP (`skuExists()`) vor INSERT geprüft, nicht aus DB-Exceptions abgefangen. Das liefert eine klarere, anwendungsseitige Fehlermeldung statt einer rohen Constraint-Verletzung.
-- Alle erfolgreichen INSERTs teilen denselben `$now`-Zeitstempel: der Batch wird als ein einziger Zeitpunkt behandelt.
+- SKU-Eindeutigkeit wird in PHP (`skuExists()`) vor dem INSERT geprüft und nicht erst durch das Abfangen einer DB-Exception festgestellt. Das liefert eine klarere, anwendungsseitige Fehlermeldung statt einer rohen Constraint-Verletzung.
+- Alle erfolgreichen INSERTs verwenden denselben `$now`-Zeitstempel: Der Batch wird als ein einziger Zeitpunkt behandelt.
 
 ---
 
@@ -132,7 +132,7 @@ public function bulkDelete(array $ids): array
 }
 ```
 
-Nicht-gefundene IDs werden verfolgt, brechen aber die Operation nicht ab. Die Antwort ermöglicht es dem Aufrufer zu prüfen, welche IDs tatsächlich gelöscht wurden und welche bereits fehlten. 200 zurückzugeben (nicht 207) ist hier sinnvoll, da jedes angeforderte Element entweder gelöscht wurde oder bereits nicht mehr vorhanden war — es gibt keinen "Fehler"-Zustand.
+Nicht gefundene IDs werden erfasst, brechen die Operation aber nicht ab. Die Antwort ermöglicht es dem Aufrufer zu prüfen, welche IDs tatsächlich gelöscht wurden und welche bereits fehlten. 200 zurückzugeben (nicht 207) ist hier sinnvoll, da jedes angeforderte Element entweder gelöscht wurde oder bereits nicht mehr vorhanden war — es gibt keinen "Fehler"-Zustand.
 
 ---
 
@@ -165,12 +165,12 @@ private function bulkCreate(ServerRequestInterface $request): ResponseInterface
 |---|---|---|
 | Alle erstellt | `201 Created` | Vollständiger Erfolg |
 | Einige erstellt, einige fehlgeschlagen | `207 Multi-Status` | Teilerfolg — Client muss den Body prüfen |
-| Alle fehlgeschlagen | `207 Multi-Status` | Vollständiger Fehler — `created`-Array ist leer |
+| Alle fehlgeschlagen | `207 Multi-Status` | Vollständiger Fehlschlag — `created`-Array ist leer |
 | Kein `items`-Array | `422 Unprocessable Entity` | Fehlerhafte Anfrage |
 
-`207` signalisiert dem Client: _kein Erfolg annehmen — Body prüfen_. Ein Client, der `201` sieht, kann davon ausgehen, dass alle Elemente verarbeitet wurden; ein Client, der `207` sieht, muss `errors` prüfen.
+`207` signalisiert dem Client: _nicht von einem Erfolg ausgehen — Body prüfen_. Ein Client, der `201` sieht, kann davon ausgehen, dass alle Elemente erstellt wurden; ein Client, der `207` sieht, muss `errors` prüfen.
 
-**Warum kein 422 bei Teilerfolg?** `422` bedeutet, dass die gesamte Anfrage abgelehnt wird. Partial-Success-Bulk-Endpunkte verarbeiten einige Eingaben erfolgreich, daher wäre `422` irreführend.
+**Warum kein 422 bei teilweisem Fehlschlag?** `422` bedeutet, dass die gesamte Anfrage abgelehnt wird. Bulk-Endpunkte mit Teilerfolg-Semantik verarbeiten einige Eingaben erfolgreich, daher wäre `422` irreführend.
 
 ---
 
@@ -194,7 +194,7 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`array_filter($body['ids'], 'is_int')` entfernt stillschweigend Nicht-Integer-Werte aus dem IDs-Array. Dies ist eine Designentscheidung: fehlerhafte IDs werden ignoriert, anstatt eine 422 zu verursachen. Ein alternativer Ansatz ist es, die gesamte Anfrage abzulehnen, wenn eine ID kein Integer ist.
+`array_filter($body['ids'], 'is_int')` entfernt stillschweigend Nicht-Integer-Werte aus dem IDs-Array. Dies ist eine Designentscheidung: fehlerhafte IDs werden ignoriert, anstatt eine 422 zu verursachen. Alternativ können Sie die gesamte Anfrage ablehnen, sobald eine ID kein Integer ist.
 
 ---
 
@@ -226,7 +226,7 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`index` bezieht sich auf die Position im Eingabe-`items`-Array (0-basiert). Der Client kann jeden Fehler mit der ursprünglichen Eingabe korrelieren, ohne den Payload zu scannen.
+`index` bezeichnet die Position im `items`-Array der Eingabe (0-basiert). Der Client kann jeden Fehler der ursprünglichen Eingabe zuordnen, ohne den Payload zu durchsuchen.
 
 ### Bulk-Delete — Teilerfolg
 
@@ -249,16 +249,16 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 
 | Ansatz | Verhalten | Wann verwenden |
 |---|---|---|
-| Alles-oder-nichts | Rollback aller, wenn einer fehlschlägt | Finanzen, Inventar — Konsistenz erforderlich |
-| Teilerfolg (dieses Muster) | Jedes Element unabhängig verarbeiten | Import/Export, Dateneingabe |
-| Fire-and-forget-Queue | Asynchrone Verarbeitung, aufgeschobene Ergebnisse | Große Batches, Hintergrundaufgaben |
+| Alles-oder-nichts | Rollback für alle Elemente, wenn eines fehlschlägt | Finanzen, Lagerbestand — Konsistenz erforderlich |
+| Teilerfolg (dieses Muster) | Jedes Element unabhängig verarbeiten | Import/Export, Datenübernahme |
+| Fire-and-forget-Queue | Asynchrone Verarbeitung, Ergebnisse erst später verfügbar | Große Batches, Hintergrundaufgaben |
 
-Teilerfolg ist geeignet, wenn Elemente voneinander unabhängig sind. Wenn der Erfolg von Element A vom Erfolg von Element B abhängt (z. B. Lagerbestände zwischen Elementen übertragen), stattdessen eine Alles-oder-nichts-Transaktion verwenden.
+Teilerfolg ist geeignet, wenn Elemente voneinander unabhängig sind. Wenn der Erfolg von Element A vom Erfolg von Element B abhängt (z. B. beim Umbuchen von Lagerbeständen zwischen Elementen), verwenden Sie stattdessen eine Alles-oder-nichts-Transaktion.
 
 ---
 
 ## Verwandte Anleitungen
 
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — atomares Alles-oder-nichts-Multi-Write
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — mehrere Schreibvorgänge atomar nach dem Alles-oder-nichts-Prinzip
 - [`job-queue-with-retry.md`](job-queue-with-retry.md) — asynchrone Bulk-Verarbeitung via Job-Queue
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — explizites DTO-Whitelisting für jedes Element

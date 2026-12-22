@@ -1,8 +1,8 @@
 # How-to: Feature-Flags-API
 
-> **FT-Referenz**: FT270 (`NENE2-FT/featureflaglog`) — Feature-Flag-API: Prioritätsketten-Auswertung (Benutzer-Target → Mandanten-Target → globally_enabled → rollout_pct-Hash), crc32-basierte deterministische Bucket-Zuweisung, Benutzer-/Mandanten-Kill-Switches, UNIQUE-Name-Constraint für Flags, 21 Tests / 31 Assertions PASS.
+> **FT-Referenz**: FT270 (`NENE2-FT/featureflaglog`) — Feature-Flag-API: Prioritätsketten-Auswertung (Benutzer-Target → Mandanten-Target → globally_enabled → rollout_pct-Hash), crc32-basierte deterministische Bucket-Zuweisung, Benutzer-/Mandanten-Kill-Switches, UNIQUE-Constraint auf dem Flag-Namen, 21 Tests / 31 Assertions PASS.
 
-Feature-Flags ermöglichen das Umschalten von Funktionalität zur Laufzeit ohne Code-Deployment. Die Kernentscheidungen sind: wo der Zustand gespeichert wird (DB vs. Konfiguration), wie die Priorität ausgewertet wird, wenn mehrere Regeln zutreffen, und wie Rollout-Prozentsätze ohne Pro-Benutzer-Tracking behandelt werden.
+Feature-Flags ermöglichen das Umschalten von Funktionalität zur Laufzeit ohne Code-Deployment. Die Kernentscheidungen sind: wo der Zustand gespeichert wird (DB vs. Konfiguration), wie die Priorität ausgewertet wird, wenn mehrere Regeln zutreffen, und wie Rollout-Prozentsätze ohne Tracking pro Benutzer behandelt werden.
 
 ---
 
@@ -14,7 +14,7 @@ Feature-Flags ermöglichen das Umschalten von Funktionalität zur Laufzeit ohne 
 | `GET`    | `/flags/{name}`                       | Flag-Details mit Targets abrufen |
 | `POST`   | `/flags/{name}/toggle`                | globally_enabled ein-/ausschalten |
 | `PUT`    | `/flags/{name}/rollout`               | Rollout-Prozentsatz setzen (0–100) |
-| `PUT`    | `/flags/{name}/targets`               | Benutzer- oder Mandanten-Target-Override einrichten |
+| `PUT`    | `/flags/{name}/targets`               | Benutzer- oder Mandanten-Target-Override anlegen oder aktualisieren |
 | `DELETE` | `/flags/{name}/targets/{type}/{id}`   | Einen bestimmten Target-Override entfernen |
 | `POST`   | `/flags/{name}/evaluate`              | Flag für einen Benutzer/Mandanten auswerten |
 
@@ -23,7 +23,7 @@ Feature-Flags ermöglichen das Umschalten von Funktionalität zur Laufzeit ohne 
 ## Kernkomponenten
 
 - **Feature-Flag-Registry**: eine Zeile pro Flag mit Name, globalem Ein/Aus-Schalter und Rollout-Prozentsatz.
-- **Flag-Targets**: Pro-Benutzer- oder Pro-Mandanten-Overrides, die den globalen Zustand überschreiben.
+- **Flag-Targets**: Overrides pro Benutzer oder pro Mandant, die Vorrang vor dem globalen Zustand haben.
 - **Evaluator**: wendet die Prioritätskette an und gibt einen Boolean für einen gegebenen Benutzer zurück.
 
 ## Schema
@@ -105,7 +105,7 @@ Wichtig: `crc32()` kann auf 64-Bit-Systemen negative Werte zurückgeben — `abs
 
 ## Targets als Overrides
 
-Ein Target mit `enabled = false` ist ein Kill-Switch: Es deaktiviert das Flag für diesen Benutzer oder Mandanten, auch wenn `globally_enabled = 1`. Dies ist der kanonische Weg, einen bestimmten Benutzer von einem Rollout auszuschließen, der bereits global aktiviert ist.
+Ein Target mit `enabled = false` ist ein Kill-Switch: Es deaktiviert das Flag für diesen Benutzer oder Mandanten, auch wenn `globally_enabled = 1`. Dies ist der kanonische Weg, einen bestimmten Benutzer von einem Rollout auszuschließen.
 
 ```php
 // Benutzer-Level-Kill-Switch (überschreibt globale Aktivierung)
@@ -117,7 +117,7 @@ $repo->upsertTarget($flag->id, 'tenant', 'beta-tenant', true);
 
 ## Upsert-Muster für Targets
 
-Targets verwenden `INSERT OR REPLACE`-/Upsert-Semantik — zweimaliges Aufrufen desselben Endpunkts mit unterschiedlichen `enabled`-Werten aktualisiert die bestehende Zeile statt ein Duplikat zu erstellen:
+Targets verwenden `INSERT OR REPLACE`-/Upsert-Semantik — ein zweiter Aufruf desselben Endpunkts mit einem anderen `enabled`-Wert aktualisiert die bestehende Zeile, statt ein Duplikat zu erstellen:
 
 ```php
 $existing = $this->executor->fetchOne(
@@ -136,7 +136,7 @@ Der UNIQUE-Constraint auf `(flag_id, target_type, target_id)` stellt sicher, das
 
 ## Konfliktantwort bei doppelten Flag-Namen
 
-`feature_flags.name` hat einen UNIQUE-Constraint. Bei doppelter Erstellung wirft die DB eine `RuntimeException`. Diese abfangen und 409 Conflict statt 500 zurückgeben:
+`feature_flags.name` hat einen UNIQUE-Constraint. Beim Anlegen eines Duplikats wirft die DB eine `RuntimeException`. Diese abfangen und 409 Conflict statt 500 zurückgeben:
 
 ```php
 try {
@@ -149,16 +149,16 @@ try {
 ## Designentscheidungen
 
 **Warum DB-gestützt statt Konfigurationsdatei?**
-Konfigurationsdateien erfordern ein Deploy zum Ändern eines Flags. DB-gestützte Flags können live umgeschaltet werden, ohne Code zu ändern oder Prozesse neu zu starten.
+Bei Konfigurationsdateien ist für jede Flag-Änderung ein Deployment nötig. DB-gestützte Flags können live umgeschaltet werden, ohne Code zu ändern oder Prozesse neu zu starten.
 
-**Warum deterministischer Hash für Rollout statt zufällig?**
+**Warum ein deterministischer Hash für den Rollout statt einer Zufallsauswahl?**
 Zufällige Auswahl bedeutet, dass derselbe Benutzer von Anfrage zu Anfrage zwischen aktiviert und deaktiviert wechselt. Ein stabiler Hash gibt jedem Benutzer eine konsistente Erfahrung für die Lebensdauer des Flags.
 
 **Warum `enabled = false`-Targets erlauben?**
 Ein Flag-System ohne Kill-Switches ist unvollständig. `enabled = false` ist der sicherste Weg, einen Benutzer von einem bereits global aktivierten Rollout auszuschließen — keine Code-Änderung, kein Deploy.
 
 **Warum `globally_enabled` und `rollout_pct` trennen?**
-`globally_enabled = 1` ist ein expliziter Alles-oder-Nichts-Schalter. `rollout_pct` ist für graduellen Rollout. Sie zu trennen vermeidet das Überladen eines Feldes mit zwei verschiedenen Bedeutungen.
+`globally_enabled = 1` ist ein expliziter Alles-oder-Nichts-Schalter. `rollout_pct` dient dem schrittweisen Rollout. Die Trennung vermeidet, dass ein Feld mit zwei verschiedenen Bedeutungen überladen wird.
 
 ---
 
@@ -214,7 +214,7 @@ Ein Flag-System ohne Kill-Switches ist unvollständig. `enabled = false` ist der
 |---|---|
 | Zufällige Zahl pro Request für Rollout verwenden | Derselbe Benutzer wechselt von Anfrage zu Anfrage zwischen aktiviert und deaktiviert — inkonsistente UX |
 | `abs()` auf `crc32()` vergessen | crc32 kann auf 64-Bit-PHP negative Werte zurückgeben — Modulo ergibt falschen Bucket |
-| Beliebige `target_type`-Werte erlauben | Unkontrolliertes Enum macht Auswertungslogik unbegrenzt; auf `'user'` und `'tenant'` beschränken |
+| Beliebige `target_type`-Werte erlauben | Ein unkontrolliertes Enum lässt die Auswertungslogik ausufern; auf `'user'` und `'tenant'` beschränken |
 | Kein `UNIQUE (flag_id, target_type, target_id)` | Doppelte Targets machen Auswertung mehrdeutig — welche Zeile gewinnt, ist willkürlich |
 | Flag-Name als `target_id` verwenden | Flag-Name kann sich ändern; stabile IDs für Benutzer-/Mandanten-Targeting verwenden |
 | 500 bei doppeltem Flag-Namen zurückgeben | Die Namens-Eindeutigkeitsverletzung ist ein Domain-Fehler, kein Server-Fehler; auf 409 Conflict abbilden |

@@ -1,6 +1,6 @@
 # Anleitung: Mandantenisolierung & IDOR-Prävention
 
-> **FT-Referenz**: FT318 (`NENE2-FT/isolationlog`) — Multi-Mandanten-Datenisolierung, mandantenübergreifende IDOR-Prävention, Header-Typverwirrungsabsicherung, Body-tenant_id-Injektions-Prävention, 34 Tests / 133 Assertions BESTANDEN.
+> **FT-Referenz**: FT318 (`NENE2-FT/isolationlog`) — Multi-Mandanten-Datenisolierung, mandantenübergreifende IDOR-Prävention, Absicherung der Header gegen Typverwirrung, Schutz vor tenant_id-Injektion über den Body, 34 Tests / 133 Assertions BESTANDEN.
 
 Diese Anleitung zeigt, wie eine strikte Datenisolierung auf Mandantenebene durchgesetzt wird, sodass kein Mandant die Daten eines anderen lesen, ändern oder aufzählen kann — selbst wenn er Header oder Request-Bodies manipuliert.
 
@@ -31,13 +31,13 @@ Mandanten-Endpunkte → X-Tenant-Id: <int>  X-User-Id: <int>
 
 ### Header-Validierungsregeln
 
-`X-Tenant-Id` und `X-User-Id` müssen die **strikte positive-Integer**-Validierung bestehen:
+`X-Tenant-Id` und `X-User-Id` müssen eine **strikte Prüfung auf positive Integer** bestehen:
 
 | Eingabe | Ergebnis |
 |---------|----------|
 | `"1"` (gültig) | ✅ Akzeptiert |
 | `"0"` | ❌ 401 — muss > 0 sein |
-| `"-1"` | ❌ 401 — Negativ abgelehnt |
+| `"-1"` | ❌ 401 — negativer Wert abgelehnt |
 | `"1.5"` | ❌ 401 — Float abgelehnt |
 | `"+1"` | ❌ 401 — Vorzeichen-Präfix abgelehnt |
 | `"1 OR 1=1"` | ❌ 401 — SQL-Injection-Versuch abgelehnt |
@@ -101,7 +101,7 @@ DELETE /notes/5  X-Tenant-Id: 2 → 404  // IDOR blockiert
 GET  /notes/5  X-Tenant-Id: 1  → 200   ✅
 ```
 
-Alle Abfragen enthalten `WHERE tenant_id = $tenantId`. Eine fehlende Zeile gibt 404 zurück — **nicht 403** — um Existenz-Aufzählung zu verhindern.
+Alle Abfragen enthalten `WHERE tenant_id = $tenantId`. Eine fehlende Zeile gibt 404 zurück — **nicht 403** — um zu verhindern, dass sich vorhandene Ressourcen enumerieren lassen.
 
 ### Listen-Isolierung
 
@@ -141,9 +141,9 @@ POST /notes  X-Tenant-Id: 9999  X-User-Id: 1
 
 | Anti-Muster | Risiko |
 |---|---|
-| `tenant_id` aus dem Request-Body vertrauen | Angreifer weist Notizen beliebigem Mandanten zu |
-| 403 statt 404 bei IDOR zurückgeben | 403 enthüllt, dass die Ressource existiert; 404 verhindert Aufzählung |
-| Header direkt casten: `(int) $header` ohne ctype_digit | `-1`, `+1`, `1.5`, Überlauf produzieren alle unerwartete Integer |
+| Der `tenant_id` aus dem Request-Body vertrauen | Angreifer weist Notizen einem beliebigen Mandanten zu |
+| 403 statt 404 bei IDOR zurückgeben | 403 enthüllt, dass die Ressource existiert; 404 verhindert Enumeration |
+| Header direkt casten: `(int) $header` ohne ctype_digit | `-1`, `+1`, `1.5` und Überlaufwerte ergeben allesamt unerwartete Integer |
 | Kein `WHERE tenant_id = ?` in Listen-Abfragen | Vollständiges mandantenübergreifendes Datenleck |
-| Admin-Schlüssel in Client-Antworten teilen | Admin-Schlüssel darf ausschließlich serverseitig bleiben |
-| `X-Tenant-Id: 0` erlauben | Null ist oft ein Standardwert bzw. nicht gesetzter Zustand; nur positive Integer akzeptieren |
+| Admin-Schlüssel in Antworten an Clients aufnehmen | Der Admin-Schlüssel muss auf dem Server bleiben |
+| `X-Tenant-Id: 0` erlauben | 0 ist oft ein Standardwert oder steht für „nicht gesetzt“; nur positive Integer akzeptieren |

@@ -1,16 +1,16 @@
 # How-to: Ressourcenreservierung / Zeitfenster-Buchungs-API
 
 Diese Anleitung zeigt, wie ein Zeitfenster-Buchungssystem mit Überlappungsprävention in NENE2 gebaut wird.
-Muster demonstriert durch den Feldversuch **reservationlog** (FT216).
+Das Muster wird im Feldversuch **reservationlog** (FT216) demonstriert.
 
 ## Funktionen
 
 - Benannte Ressourcen erstellen (Besprechungsräume, Ausrüstung usw.) — nur Admin
-- Zeitfenster buchen mit automatischer Überlappungserkennung
-- Buchungen pro Ressource (Admin) oder pro Benutzer (selbst) auflisten
-- Buchungen mit Eigentümerverifizierung stornieren
-- Öffentliche Antworten schließen `user_id` aus (IDOR-Prävention)
-- Admin-Ansicht enthält `user_id` für Prüfung
+- Zeitfenster mit automatischer Überlappungserkennung buchen
+- Buchungen pro Ressource (Admin) oder pro Benutzer (nur eigene) auflisten
+- Buchungen mit Eigentümerprüfung stornieren
+- Öffentliche Antworten enthalten keine `user_id` (IDOR-Prävention)
+- Admin-Ansicht enthält `user_id` für Audits
 
 ## Schema
 
@@ -42,7 +42,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_resource_time
 | Methode | Pfad | Auth | Beschreibung |
 |---|---|---|---|
 | `POST` | `/resources` | Admin | Ressource erstellen |
-| `GET` | `/resources/{id}/bookings` | Admin | Alle Buchungen für Ressource auflisten |
+| `GET` | `/resources/{id}/bookings` | Admin | Alle Buchungen einer Ressource auflisten |
 | `POST` | `/resources/{id}/book` | Benutzer | Zeitfenster buchen |
 | `GET` | `/bookings` | Benutzer | Eigene Buchungen auflisten |
 | `DELETE` | `/bookings/{id}` | Benutzer | Eigene Buchung stornieren |
@@ -55,7 +55,7 @@ Zwei Zeitbereiche `[A.start, A.end)` und `[B.start, B.end)` überlappen sich gen
 A.start < B.end AND A.end > B.start
 ```
 
-Das behandelt korrekt alle Überlappungsfälle (Einschluss, Teilüberlappung, identische Bereiche), während angrenzende Slots erlaubt werden (A.end = B.start ist OK — halboffene Intervallsemantik).
+Damit werden alle Überlappungsfälle (Einschluss, Teilüberlappung, identische Bereiche) korrekt behandelt, während angrenzende Slots erlaubt bleiben (A.end = B.start ist OK — halboffene Intervallsemantik).
 
 ```sql
 SELECT COUNT(*) FROM bookings
@@ -77,7 +77,7 @@ public function book(int $resourceId, int $userId, string $startsAt, string $end
 
 ## Value Objects
 
-Readonly Value Objects für Domänenklarheit verwenden:
+Für ein klares Domänenmodell Readonly Value Objects verwenden:
 
 ```php
 final readonly class Booking
@@ -102,7 +102,7 @@ final readonly class Booking
 
 ## IDOR-Prävention
 
-Buchungen bieten öffentliche und Admin-Ansichten mit verschiedenen Feldern:
+Buchungen bieten öffentliche und Admin-Ansichten mit unterschiedlichen Feldern:
 
 ```php
 // Benutzer: GET /bookings — öffentliche Ansicht (kein user_id)
@@ -118,7 +118,7 @@ return $this->responseFactory->create([
 ]);
 ```
 
-Stornieren gibt 403 (nicht 404) zurück, wenn ein Benutzer versucht, die Buchung eines anderen zu stornieren, da die Buchungs-ID bereits sichtbar ist (keine versteckte Existenz):
+Die Stornierung gibt 403 (nicht 404) zurück, wenn ein Benutzer versucht, die Buchung eines anderen zu stornieren, da die Buchungs-ID bereits sichtbar ist (ihre Existenz wird nicht verborgen):
 
 ```php
 /** @return 'cancelled'|'not_found'|'not_owner' */
@@ -137,19 +137,19 @@ public function cancel(int $id, int $userId): string
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` vor `hash_equals()`
 - **`ctype_digit()`**: ReDoS-sichere Integer-Validierung für Pfad-IDs
 - **ISO 8601-Validierung**: Regex-Muster + lexikographischer Vergleich (funktioniert in UTC)
-- **Notizlängen-Guard**: `mb_strlen($note) > 500` gibt 422 zurück
-- **Kaskaden-Löschen**: `ON DELETE CASCADE` stellt sicher, dass Buchungen mit der Ressource entfernt werden
+- **Längenprüfung für Notizen**: `mb_strlen($note) > 500` gibt 422 zurück
+- **Kaskadierendes Löschen**: `ON DELETE CASCADE` stellt sicher, dass Buchungen zusammen mit ihrer Ressource entfernt werden
 
 ## VULN + ATK-Assessment (FT216)
 
-Dieser FT besteht die vollständigen Auswertungen VULN-A bis VULN-L und ATK-01 bis ATK-12:
+Dieser FT besteht die vollständigen Prüfungen VULN-A bis VULN-L und ATK-01 bis ATK-12:
 
-- **VULN-B**: Kein Mass Assignment — Ressourcen/Buchungsfelder werden explizit gebunden
-- **VULN-C**: Stornieren gibt 403 für falschen Eigentümer zurück; Ressourcen/Buchungssuchen verwenden typisierte IDs
+- **VULN-B**: Kein Mass Assignment — Ressourcen- und Buchungsfelder werden explizit gebunden
+- **VULN-C**: Die Stornierung gibt bei falschem Eigentümer 403 zurück; Ressourcen- und Buchungsabfragen verwenden typisierte IDs
 - **VULN-D**: Admin fail-closed — leerer Admin-Key gibt immer false zurück
 - **VULN-F**: ISO 8601-Regex verhindert Datetime-Injection
 - **VULN-G**: `ctype_digit()` sichert alle Integer-Pfadparameter ab
 - **ATK-01**: SQL-Injection durch parametrisierte Abfragen geblockt
 - **ATK-02/03**: Integer-Überlauf in IDs durch `strlen > 18`-Guard geblockt
 - **ATK-06**: Authentifizierungs-Bypass durch fail-closed Admin-Prüfung geblockt
-- **ATK-09**: Überlappungslogik verhindert korrekt Doppelbuchungen
+- **ATK-09**: Die Überlappungslogik verhindert Doppelbuchungen zuverlässig

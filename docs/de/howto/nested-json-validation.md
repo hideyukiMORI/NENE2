@@ -1,8 +1,8 @@
 # How-to: Verschachtelte JSON-Validierung
 
-> **FT-Referenz**: FT322 (`NENE2-FT/nestedlog`) — Bestellungs-API mit verschachtelter Artikel-Validierung, `items.N.field`-Fehlerpfade, Multi-Fehler-Einzelantwort, Fehlercodes, Gesamtberechnung, 19 Tests / 43 Assertions PASS.
+> **FT-Referenz**: FT322 (`NENE2-FT/nestedlog`) — Bestellungs-API mit verschachtelter Artikel-Validierung, `items.N.field`-Fehlerpfade, mehrere Fehler in einer einzigen Antwort, Fehlercodes, Gesamtberechnung, 19 Tests / 43 Assertions PASS.
 
-Diese Anleitung zeigt, wie verschachtelte JSON-Arrays (z.B. Bestellpositionen) validiert und strukturierte Fehlerpfade zurückgegeben werden, die genau angeben, welches verschachtelte Feld fehlgeschlagen ist.
+Diese Anleitung zeigt, wie verschachtelte JSON-Arrays (z. B. Bestellpositionen) validiert und strukturierte Fehlerpfade zurückgegeben werden, die genau angeben, bei welchem verschachtelten Feld die Validierung fehlgeschlagen ist.
 
 ## Schema
 
@@ -99,7 +99,7 @@ POST /orders
 
 | Feld | Regel |
 |------|-------|
-| `customer` | Pflichtfeld, nicht leer, max 200 Zeichen |
+| `customer` | Pflichtfeld, nicht leer, max. 200 Zeichen |
 | `items` | Pflichtfeld, nicht-leeres Array |
 | `items[].product_id` | Integer, ≥ 1 |
 | `items[].quantity` | Integer, ≥ 1 |
@@ -169,8 +169,8 @@ final class OrderValidator
 
 | Anti-Muster | Risiko |
 |---|---|
-| Nur ersten Fehler zurückgeben | Client muss N-mal einreichen, Fehler bekommen, korrigieren, erneut einreichen — schreckliche UX für Batch-Formulare |
+| Nur ersten Fehler zurückgeben | Client muss N-mal einreichen, einen Fehler erhalten, korrigieren und erneut einreichen — sehr schlechte UX für Batch-Formulare |
 | Flacher Fehlerpfad `"product_id"` für verschachtelte Artikel | Client kann nicht identifizieren, welcher Artikel (Index 0, 1, ...) fehlgeschlagen ist |
-| `unit_price: 0` stillschweigend akzeptieren | Nullpreisartikel korrumpieren Bestellsummen |
+| `unit_price: 0` stillschweigend akzeptieren | Artikel mit Preis 0 verfälschen die Bestellsummen |
 | Artikel nur nach bestandener Top-Level-Validierung validieren | Verzögert Feedback; alle Fehler in einem Durchgang sammeln |
 | Validierung beim ersten Artikelfehler stoppen | Verbirgt weitere Fehler in verbleibenden Artikeln |

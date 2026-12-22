@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT72 (`NENE2-FT/deadletterlog`) — Dead Letter Queue API
 
-Demonstriert eine zuverlässige Nachrichtenwarteschlange mit exponentiellen Backoff-Retries und einer Dead Letter Queue. Fehlgeschlagene Nachrichten werden automatisch mit zunehmenden Verzögerungen neu geplant; nach dem Erschöpfen aller Retries wechseln sie in einen `dead`-Zustand, wo sie inspiziert und wiedergegeben werden können. Unterstützt mehrere benannte Warteschlangen über Pfadparameter.
+Diese Anleitung demonstriert eine zuverlässige Nachrichtenwarteschlange mit Retries, exponentiellem Backoff und einer Dead Letter Queue. Fehlgeschlagene Nachrichten werden automatisch mit zunehmenden Verzögerungen neu geplant; sind alle Retries aufgebraucht, wechseln sie in den Zustand `dead`, in dem sie untersucht und erneut eingereiht werden können. Unterstützt mehrere benannte Warteschlangen über Pfadparameter.
 
 ---
 
@@ -36,7 +36,7 @@ enqueue ──▶ pending ──claim──▶ processing
 | `POST` | `/queues/{queue}/claim` | Nächste ausstehende Nachricht beanspruchen |
 | `POST` | `/queues/{queue}/messages/{id}/succeed` | Als erfolgreich markieren |
 | `POST` | `/queues/{queue}/messages/{id}/fail` | Als fehlgeschlagen markieren (Retry oder DLQ) |
-| `POST` | `/queues/{queue}/messages/{id}/replay` | Tote Nachricht wiedergeben |
+| `POST` | `/queues/{queue}/messages/{id}/replay` | Tote Nachricht erneut einreihen |
 
 ---
 
@@ -66,7 +66,7 @@ if ($maxRetries < 1 || $maxRetries > 10) {
 
 ## Nächste ausstehende Nachricht beanspruchen
 
-Ein Worker ruft `POST /queues/{queue}/claim` auf, um eine Nachricht atomar aus der Warteschlange zu nehmen:
+Ein Worker ruft `POST /queues/{queue}/claim` auf, um eine Nachricht aus der Warteschlange zu nehmen:
 
 ```php
 public function claim(string $queue, string $now): ?Message
@@ -95,13 +95,13 @@ public function claim(string $queue, string $now): ?Message
 
 `retry_after <= now` filtert Nachrichten heraus, die zwischen Retries warten. Nachrichten werden in FIFO-Reihenfolge beansprucht (`ORDER BY created_at ASC`).
 
-> **Atomizitätshinweis**: Ohne Transaktion können zwei gleichzeitige Worker dieselbe Nachricht beanspruchen, wenn beide dieselbe Zeile lesen, bevor eines der UPDATEs ausgeführt wird. SELECT + UPDATE in einer Transaktion mit `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) einwickeln oder `UPDATE ... WHERE status = 'pending' RETURNING id` für echten atomaren Claim verwenden.
+> **Atomizitätshinweis**: Ohne Transaktion können zwei gleichzeitige Worker dieselbe Nachricht beanspruchen, wenn beide dieselbe Zeile lesen, bevor eines der UPDATEs ausgeführt wird. SELECT + UPDATE in eine Transaktion mit `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) einschließen oder `UPDATE ... WHERE status = 'pending' RETURNING id` für einen wirklich atomaren Claim verwenden.
 
 ---
 
 ## Fehlerbehandlung mit exponentiellem Backoff
 
-Wenn ein Worker einen Fehler meldet (`POST .../fail`), plant das Repository entweder einen Retry oder bewegt die Nachricht in die Dead Letter Queue:
+Wenn ein Worker einen Fehler meldet (`POST .../fail`), plant das Repository entweder einen Retry oder verschiebt die Nachricht in die Dead Letter Queue:
 
 ```php
 public function fail(int $id, string $error, string $now): ?Message
@@ -153,7 +153,7 @@ public function fail(int $id, string $error, string $now): ?Message
 
 ## Tote Nachrichten wiedergeben
 
-Eine tote Nachricht kann durch Zurücksetzen auf `pending` mit geleertem Retry-Zustand wiedergegeben werden:
+Eine tote Nachricht kann erneut eingereiht werden, indem sie auf `pending` gesetzt und ihr Retry-Zustand geleert wird:
 
 ```php
 public function replay(int $id, string $now): ?Message
@@ -175,13 +175,13 @@ public function replay(int $id, string $now): ?Message
 
 `retry_count` wird auf 0 zurückgesetzt, sodass die Nachricht das vollständige `max_retries`-Budget erneut erhält. Der ursprüngliche `max_retries`-Wert bleibt erhalten.
 
-> **Best Practice**: Vor der Wiedergabe die zugrunde liegende Fehlerursache beheben. Die Wiedergabe in ein defektes System wird die DLQ nur wieder befüllen.
+> **Best Practice**: Vor dem erneuten Einreihen die zugrunde liegende Fehlerursache beheben. In einem weiterhin defekten System landen die Nachrichten sonst nur wieder in der DLQ.
 
 ---
 
 ## Mehrere benannte Warteschlangen
 
-Der `{queue}`-Pfadparameter leitet Nachrichten nach Namen weiter. Jeder nicht-leere String ist gültig:
+Der `{queue}`-Pfadparameter ordnet Nachrichten anhand des Namens einer Warteschlange zu. Jeder nicht-leere String ist gültig:
 
 ```
 POST /queues/emails/messages
@@ -189,7 +189,7 @@ POST /queues/notifications/messages
 POST /queues/webhooks/messages
 ```
 
-Alle Abfragen filtern nach `queue = ?`, sodass jede Warteschlange isoliert ist. Kein Warteschlangen-Registrierungsschritt ist notwendig — Warteschlangen werden implizit beim ersten Einreihen erstellt.
+Alle Abfragen filtern nach `queue = ?`, sodass jede Warteschlange isoliert ist. Eine Registrierung der Warteschlangen ist nicht notwendig — Warteschlangen werden implizit beim ersten Einreihen erstellt.
 
 ---
 
@@ -211,9 +211,9 @@ CREATE TABLE messages (
 ```
 
 Wichtige Design-Entscheidungen:
-- `payload` ist ein undurchsichtiger String — die Warteschlange inspiziert oder validiert den Nachrichteninhalt nicht.
+- `payload` ist ein opaker String — die Warteschlange inspiziert oder validiert den Nachrichteninhalt nicht.
 - `last_error` speichert die jüngste Fehlermeldung für Debugging.
-- `retry_after` ist `NULL` für neue Nachrichten und wird bei Wiedergabe geleert, sodass `retry_after <= now` ohne Sonderbehandlung funktioniert.
+- `retry_after` ist `NULL` für neue Nachrichten und wird beim erneuten Einreihen geleert; die Claim-Abfrage behandelt `NULL` zusätzlich zu `retry_after <= now` als sofort beanspruchbar.
 
 ---
 
@@ -239,7 +239,7 @@ while (true) {
 }
 ```
 
-Claim-zu-Succeed/Fail-Zyklen kurz halten. Langanhaltende Verarbeitung ohne Timeouts lässt Nachrichten dauerhaft im `processing`-Zustand, wenn der Worker abstürzt. Eine `processing_timeout`-Spalte und einen Reaper-Job hinzufügen, um Nachrichten mit Zeitüberschreitung zurückzuholen.
+Die Zeit zwischen dem Beanspruchen einer Nachricht und ihrer Markierung als erfolgreich oder fehlgeschlagen möglichst kurz halten. Bei lang laufender Verarbeitung ohne Timeouts bleiben Nachrichten dauerhaft im `processing`-Zustand, wenn der Worker abstürzt. Eine `processing_timeout`-Spalte und einen Reaper-Job hinzufügen, um Nachrichten mit Zeitüberschreitung zurückzuholen.
 
 ---
 

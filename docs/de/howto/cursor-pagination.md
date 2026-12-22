@@ -2,8 +2,8 @@
 
 > **FT-Referenz**: FT242 (`NENE2-FT/cursorlog`) — Cursor-basierte Paginierungs-API
 
-Demonstriert cursor-basierte (Keyset-)Paginierung als Alternative zur Offset-Paginierung.
-Elemente werden über einen ID-basierten Cursor (`WHERE id < ?`) abgerufen, ein `limit+1`-Trick erkennt `has_more` ohne COUNT-Abfrage, und die Antwort trägt einen `next_cursor`-Wert, den der Aufrufer in der nächsten Anfrage übergibt.
+Diese Anleitung demonstriert cursor-basierte (Keyset-)Paginierung als Alternative zur Offset-Paginierung.
+Elemente werden über einen ID-basierten Cursor (`WHERE id < ?`) abgerufen, ein `limit+1`-Trick erkennt `has_more` ohne COUNT-Abfrage, und die Antwort enthält einen `next_cursor`-Wert, den der Aufrufer in der nächsten Anfrage übergibt.
 
 ---
 
@@ -23,11 +23,11 @@ Elemente werden über einen ID-basierten Cursor (`WHERE id < ?`) abgerufen, ein 
 |--------|----------------------------|--------------------------------------|
 | Performance bei großen Mengen | Verschlechtert sich — DB muss N Zeilen überspringen | Konstant — Index-Seek zur Cursor-Position |
 | Stabile Ergebnisse | Neue Zeilen verschieben nachfolgende Seiten | Stabil — verankert an einer bestimmten Zeile |
-| Zufälliger Zugriff | Unterstützt (`?page=5`) | Nicht unterstützt (nur vorwärts) |
+| Wahlfreier Zugriff | Unterstützt (`?page=5`) | Nicht unterstützt (nur vorwärts) |
 | Gesamtanzahl | Benötigt separate `COUNT(*)`-Abfrage | Keine Gesamtzahl erforderlich (Flag `has_more` verwenden) |
 | Cursor-Typ | Integer-Offset (positionsbasiert) | Zeilen-Identitätswert (ID-basiert) |
 
-Cursor-Paginierung wird für hochvolumige Echtzeit-Feeds bevorzugt, bei denen Offset-Verzerrung (neue Elemente zwischen Seiten eingefügt) zu duplizierten oder fehlenden Zeilen führt.
+Cursor-Paginierung wird für hochvolumige Echtzeit-Feeds bevorzugt, bei denen eine Verschiebung des Offsets (durch neue Elemente, die zwischen zwei Seitenabrufen eingefügt werden) zu doppelten oder fehlenden Zeilen führt.
 
 ---
 
@@ -50,7 +50,7 @@ Ein absteigender Index auf `id` unterstützt `ORDER BY id DESC` effizient. SQLit
 
 ## Cursor-Logik: `WHERE id < ? ORDER BY id DESC LIMIT ?`
 
-Das Repository ruft eine extra Zeile (`limit + 1`) ab, um zu erkennen, ob weitere Seiten existieren:
+Das Repository ruft eine zusätzliche Zeile (`limit + 1`) ab, um zu erkennen, ob weitere Seiten existieren:
 
 ```php
 /**
@@ -90,14 +90,14 @@ public function paginate(?int $afterCursor, int $limit): CursorPage
 ```
 
 Wichtige Schritte:
-1. **Limit begrenzen**: `max(1, min(100, $limit))` — verhindert 0-Zeilen- oder unkontrollierte Abfragen.
+1. **Limit begrenzen**: `max(1, min(100, $limit))` — verhindert Abfragen mit 0 Zeilen und ausufernde Abfragen.
 2. **`limit + 1` abrufen**: Wenn mehr als `$limit` Zeilen zurückkommen, existiert eine nächste Seite.
-3. **Extra verwerfen**: `array_pop($rows)` verwirft die (limit+1)-te Zeile, die nur zur Erkennung verwendet wird.
-4. **`nextCursor` berechnen**: Die ID des letzten Elements wird zum Cursor, den der Aufrufer als nächstes sendet.
-5. **`$hasMore = false`** wenn `$nextCursor === null` — keine weiteren Seiten.
+3. **Zusätzliche Zeile verwerfen**: `array_pop($rows)` verwirft die (limit+1)-te Zeile, die nur zur Erkennung verwendet wird.
+4. **`nextCursor` berechnen**: Die ID des letzten Elements wird zum Cursor, den der Aufrufer als Nächstes sendet.
+5. **`$nextCursor === null`**, wenn `$hasMore = false` — keine weiteren Seiten.
 
 Die erste Seite hat keinen Cursor (`$afterCursor === null`) und gibt die neuesten Posts zurück.
-Jede nachfolgende Anfrage sendet `?cursor=<nextCursor>`, um dort weiterzumachen, wo sie aufgehört hat.
+Jede nachfolgende Anfrage sendet `?cursor=<nextCursor>`, um dort weiterzumachen, wo die vorherige Seite aufgehört hat.
 
 ---
 
@@ -126,7 +126,7 @@ final readonly class CursorPage
 }
 ```
 
-`next_cursor` ist auf der letzten Seite `null` (keine weiteren Elemente). `has_more` spiegelt dies wider: `true` wenn `next_cursor` gesetzt ist, `false` auf der letzten Seite. Aufrufer hören auf, wenn `has_more === false` oder `next_cursor === null`.
+`next_cursor` ist auf der letzten Seite `null` (keine weiteren Elemente). `has_more` spiegelt dies wider: `true`, wenn `next_cursor` gesetzt ist, `false` auf der letzten Seite. Aufrufer hören auf, wenn `has_more === false` oder `next_cursor === null`.
 
 Antwortstruktur:
 ```json
@@ -156,7 +156,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 ```
 
 `ctype_digit($cursorRaw)` validiert den Cursor-String vor dem Casten zu `int`:
-- `ctype_digit()` gibt `false` für leere Strings, negative Vorzeichen, Floats und nicht-numerische Strings zurück — alle werden als "kein Cursor" (erste Seite) behandelt.
+- `ctype_digit()` gibt `false` für leere Strings, negative Zahlen, Dezimalzahlen und nicht-numerische Strings zurück — alle werden als "kein Cursor" (erste Seite) behandelt.
 - Ein ungültiger Cursor fällt auf die erste Seite zurück, anstatt einen Fehler zurückzugeben — Aufrufer, die einen veralteten oder unsinnigen Cursor übergeben, sehen die erste Seite, kein `400`.
 
 Dies ist eine pragmatische Entscheidung: Ungültige Cursor werden stillschweigend als abwesend behandelt. Für strengere APIs `422 Unprocessable Entity` zurückgeben, wenn `$cursorRaw` nicht null ist, aber `ctype_digit()` fehlschlägt.
@@ -169,10 +169,10 @@ Dies ist eine pragmatische Entscheidung: Ungültige Cursor werden stillschweigen
 $limit = max(1, min(100, $limit));
 ```
 
-- Minimum `1`: verhindert Null-Zeilen-Abfragen.
+- Minimum `1`: verhindert Abfragen mit 0 Zeilen.
 - Maximum `100`: begrenzt die Seitengröße zur Vermeidung unkontrollierter Abrufe.
 
-Die Begrenzung erfolgt im Repository, nicht im Controller, um sicherzustellen, dass kein Aufrufer von `paginate()` die Grenzen umgehen kann. Der Controller liest `$query['limit']` mit einem Standard von `10`, wenn abwesend.
+Die Begrenzung erfolgt im Repository, nicht im Controller, um sicherzustellen, dass kein Aufrufer von `paginate()` die Grenzen umgehen kann. Der Controller liest `$query['limit']` mit dem Standardwert `10`, wenn der Parameter fehlt.
 
 ---
 
@@ -180,14 +180,14 @@ Die Begrenzung erfolgt im Repository, nicht im Controller, um sicherzustellen, d
 
 | Query-Parameter | Typ | Standard | Verhalten |
 |-----------------|-----|---------|-----------|
-| `?limit=N` | Integer | 10 | Elemente pro Seite (begrenzt 1–100) |
-| `?cursor=ID` | Integer-String | abwesend | Elemente mit `id < ID` abrufen; abwesend = erste Seite |
+| `?limit=N` | Integer | 10 | Elemente pro Seite (begrenzt auf 1–100) |
+| `?cursor=ID` | Integer-String | nicht gesetzt | Elemente mit `id < ID` abrufen; nicht gesetzt = erste Seite |
 
 | Antwortfeld | Typ | Bedeutung |
 |-------------|-----|-----------|
 | `items` | Array | Serialisierte Elemente für diese Seite |
 | `next_cursor` | int \| null | Als `?cursor=` in der nächsten Anfrage übergeben; `null` = letzte Seite |
-| `has_more` | bool | `true` wenn weitere Seiten existieren |
+| `has_more` | bool | `true`, wenn weitere Seiten existieren |
 
 ---
 
@@ -195,7 +195,7 @@ Die Begrenzung erfolgt im Repository, nicht im Controller, um sicherzustellen, d
 
 NENE2s eingebaute `PaginationQueryParser` / `PaginationResponse` verwenden `LIMIT ? OFFSET ?`.
 Diese verwenden, wenn:
-- Zufälliger Seitenzugriff erforderlich ist (`?page=5`).
+- Wahlfreier Seitenzugriff erforderlich ist (`?page=5`).
 - Die Gesamtanzahl der Elemente dem Benutzer angezeigt wird.
 - Der Datensatz klein ist und während der Traversierung selten wächst.
 
