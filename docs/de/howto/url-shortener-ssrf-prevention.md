@@ -49,7 +49,7 @@ X-User-Id: 1
 }
 ```
 
-`slug` ist optional — automatisch generiert (`[a-z0-9_-]+`), wenn weggelassen.
+`slug` ist optional — fehlt die Angabe, wird ein Wert automatisch generiert (`[a-z0-9_-]+`).
 
 ### Fehlende Authentifizierung
 
@@ -130,7 +130,7 @@ POST /links  {"original_url": "https://8.8.8.8/"}            → 201  ✅
 
 ### DNS-Rebinding-Prävention
 
-Hostnamen, die auf private IPs aufgelöst werden, sind ebenfalls blockiert:
+Hostnamen, die auf private IPs aufgelöst werden, werden ebenfalls blockiert:
 
 ```php
 // "private.internal" löst auf 10.0.0.1 → blockiert
@@ -239,7 +239,7 @@ X-User-Id: 2
 → 404  // NICHT 403 — verhindert Aufzählung
 ```
 
-Der Link existiert, aber der Lookup ist auf `WHERE slug = ? AND user_id = ?` begrenzt. Eine Abweichung gibt 404 zurück, als ob der Link nicht existiert.
+Der Link existiert, aber der Lookup ist auf `WHERE slug = ? AND user_id = ?` begrenzt. Eine Abweichung gibt 404 zurück, als würde der Link nicht existieren.
 
 ---
 
@@ -248,10 +248,10 @@ Der Link existiert, aber der Lookup ist auf `WHERE slug = ? AND user_id = ?` beg
 | Anti-Muster | Risiko |
 |---|---|
 | `http://localhost` oder `http://127.0.0.1` erlauben | Server ruft seinen eigenen Admin-Endpunkt über den Kurzlink auf |
-| DNS-Auflösungs-Prüfung überspringen | Angreifer registriert `evil.example.com` → A-Eintrag `10.0.0.1`, um IP-Literal-Prüfung zu umgehen |
+| DNS-Auflösungs-Prüfung überspringen | Angreifer lässt den A-Record von `evil.example.com` auf `10.0.0.1` zeigen, um die IP-Literal-Prüfung zu umgehen |
 | `javascript:`-Schema erlauben | XSS über Kurzlink in jedem Browser, der die Weiterleitung öffnet |
 | `file://`-Schema erlauben | Server liest `/etc/passwd`, wenn der Verkürzer die URL bei der Erstellung abruft |
 | `click_count` aus dem Request-Body akzeptieren | Angreifer bläst Klick-Metriken auf |
-| Keine Slug-Längen-/Zeichensatz-Einschränkung | `slug = "' OR 1=1--"` besteht Validierung, erreicht SQL |
-| Regex `/^\d+$/` für Limit-Validierung verwenden | ReDoS auf langen gemischten Ziffern-Payloads |
-| `created_at` aus dem Request-Body akzeptieren | Zeitspoofing korrumpiert Prüfpfad |
+| Keine Slug-Längen-/Zeichensatz-Einschränkung | `slug = "' OR 1=1--"` besteht die Validierung und gelangt bis ins SQL |
+| Regex `/^\d+$/` für Limit-Validierung verwenden | ReDoS bei langen Payloads aus Ziffern und anderen Zeichen |
+| `created_at` aus dem Request-Body akzeptieren | Gefälschte Zeitangaben verfälschen den Prüfpfad |

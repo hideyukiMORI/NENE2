@@ -138,7 +138,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 | Zeitbasierter Blind-Angriff | `?sort=SLEEP(5)` | 422 — nicht in Allowlist |
 | Spaltenindex-Injection | `?sort=1` | 422 — nicht in Allowlist |
 | Unbekannte Spalte | `?sort=password` | 422 — nicht in Allowlist |
-| Case/Kommentar-Umgehung | `?sort=CREATED_AT--` | 422 — case-sensitiv |
+| Umgehung per Groß-/Kleinschreibung oder Kommentar | `?sort=CREATED_AT--` | 422 — case-sensitiv |
 | Null-Byte-Umgehung | `?sort=created_at%00` | 422 — Null-Byte-Prüfung |
 | Array-Injection | `?sort[]=created_at` | 422 — Typprüfung |
 | Doppelte URL-Kodierung | `?sort=cr%2565ated_at` | 422 — PSR-7 dekodiert einmal; `cr%65ated_at` nicht in Allowlist |
@@ -153,17 +153,17 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
    bereits einmal. Erneutes Aufrufen von `rawurldecode()` würde doppelt kodierte Werte durch die
    Allowlist-Prüfung schlüpfen lassen.
 
-2. **`in_array($value, $allowlist, true)`**: Das dritte Argument `true` aktiviert strikten
+2. **`in_array($value, $allowlist, true)`**: Das dritte Argument `true` aktiviert den strikten
    (typsicheren) Vergleich. Ohne es gibt `in_array(0, ['id', 'created_at'])` `true` zurück,
-   weil PHP Zeichenketten zu Integers koerziert.
+   weil PHP Zeichenketten in Integer umwandelt.
 
-3. **Case-sensitiver Check**: Spaltennamen sollten kleingeschrieben und exakt abgeglichen werden.
-   `strcasecmp` oder `strtolower` niemals vor dem Allowlist-Check verwenden — `CREATED_AT` ist
-   aus Vertrauensperspektive nicht dasselbe Token wie `created_at`.
+3. **Case-sensitive Prüfung**: Spaltennamen sollten kleingeschrieben und exakt abgeglichen werden.
+   `strcasecmp` oder `strtolower` niemals vor der Allowlist-Prüfung verwenden — `CREATED_AT` ist
+   aus Sicherheitssicht nicht dasselbe Token wie `created_at`.
 
 4. **Richtung: `strtolower(trim())` ist sicher**: Im Gegensatz zu Spaltennamen hat die Richtung
-   (`asc`/`desc`) nur zwei gültige Werte. Case vor dem Allowlist-Check zu normalisieren ist
-   akzeptabel, da die Allowlist selbst erschöpfend und kleingeschrieben ist.
+   (`asc`/`desc`) nur zwei gültige Werte. Die Groß-/Kleinschreibung vor der Allowlist-Prüfung zu normalisieren, ist
+   akzeptabel, da die Allowlist selbst vollständig und kleingeschrieben ist.
 
 5. **Vertrag dokumentieren**: Die Repository-Methode muss dokumentieren, dass sie ihrer Eingabe
    vertraut. Aufrufer dürfen niemals rohe Benutzereingaben übergeben.
@@ -172,6 +172,6 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ## Verwandt
 
-- FT180 — sortlog: SQL ORDER BY-Injection & Dynamische Sort/Filter-Prävention
+- FT180 — sortlog: Prävention von SQL ORDER BY-Injection bei dynamischer Sortierung/Filterung
 - [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) — URI-Kodierung
 - [PSR-7](https://www.php-fig.org/psr/psr-7/) — `ServerRequestInterface::getQueryParams()`

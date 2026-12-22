@@ -4,7 +4,7 @@
 >
 > **ATK-Assessment**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 
-Demonstriert ein scope-basiertes API-Token-System: Tokens für einen Benutzer ausgeben, auflisten/widerrufen und ein Rohtoken zum Zugriffszeitpunkt verifizieren. Tokens werden nur als SHA-256-Hashes gespeichert — der Klartext wird einmal bei der Ausgabe zurückgegeben und nie gespeichert.
+Diese Anleitung demonstriert ein scope-basiertes API-Token-System: Tokens für einen Benutzer ausgeben, auflisten/widerrufen und ein Rohtoken zum Zugriffszeitpunkt verifizieren. Tokens werden nur als SHA-256-Hashes gespeichert — der Klartext wird einmal bei der Ausgabe zurückgegeben und nie gespeichert.
 
 ---
 
@@ -31,7 +31,7 @@ CREATE TABLE tokens (
 ```
 
 Wesentliche Designentscheidungen:
-- `token_hash UNIQUE` — verhindert versehentliche doppelte Ausgabe; auch der Lookup-Schlüssel beim Verifizieren
+- `token_hash UNIQUE` — verhindert versehentliche doppelte Ausgabe; dient zugleich als Lookup-Schlüssel beim Verifizieren
 - `CHECK (scope IN (...))` — Durchsetzung des Scope-Enums auf DB-Ebene
 - `revoked_at TEXT` — Soft-Revoke; `NULL` bedeutet aktiv, nicht-NULL bedeutet widerrufen
 
@@ -95,7 +95,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## Scope-Durchsetzung
 
-`TokenScope` ist ein PHP-backed Enum; `tryFrom()` lehnt unbekannte Werte vor jedem DB-Zugriff ab:
+`TokenScope` ist ein string-basiertes PHP-Enum (Backed Enum); `tryFrom()` lehnt unbekannte Werte vor jedem DB-Zugriff ab:
 
 ```php
 enum TokenScope: string
@@ -128,7 +128,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-Der Widerruf überprüft auch, dass das Token zu `userId` gehört, nicht nur irgendein Token:
+Der Widerruf überprüft auch, dass das Token zu `userId` gehört, und nicht nur, dass es existiert:
 
 ```php
 if ($token['user_id'] !== $userId) {
@@ -168,14 +168,14 @@ if ($token['revoked']) {
 ### ATK-01 — Token-Replay nach Widerruf 🚫 BLOCKED
 
 **Angriff**: Token widerrufen, dann denselben Rohtoken-Wert bei `/tokens/verify` verwenden.
-**Ergebnis**: BLOCKED — `verifyToken()` schlägt `revoked_at` in der Zeile nach; ein nicht-NULL `revoked_at` verursacht `valid: false`. Das widerrufene Token wird nicht gelöscht, also wird es zwar noch gefunden, der Endpunkt gibt aber `{valid: false}` zurück.
+**Ergebnis**: BLOCKED — `verifyToken()` prüft `revoked_at` in der Zeile; ist `revoked_at` nicht NULL, ergibt das `valid: false`. Das widerrufene Token wird nicht gelöscht, also wird es zwar noch gefunden, der Endpunkt gibt aber `{valid: false}` zurück.
 
 ---
 
 ### ATK-02 — Brute-Force-Token-Raten 🚫 BLOCKED
 
 **Angriff**: Zufällige 64-Zeichen-Hex-Strings an `/tokens/verify` senden, in der Hoffnung, einen gültigen Token-Hash zu treffen.
-**Ergebnis**: BLOCKED — Tokens sind `bin2hex(random_bytes(32))` = 256 Bits Entropie. Wahrscheinlichkeit, richtig zu raten: `1 / 2^256`. Kein Rate Limiting in diesem FT, aber die Entropie allein macht Brute-Force rechnerisch unmöglich.
+**Ergebnis**: BLOCKED — Tokens sind `bin2hex(random_bytes(32))` = 256 Bits Entropie. Wahrscheinlichkeit, richtig zu raten: `1 / 2^256`. Kein Rate Limiting in diesem FT, aber die Entropie allein macht Brute-Force praktisch undurchführbar.
 
 ---
 
@@ -196,7 +196,7 @@ if ($token['revoked']) {
 ### ATK-05 — Benutzerübergreifender Token-Widerruf (geteilte Token-ID) 🚫 BLOCKED
 
 **Angriff**: Als Benutzer 2 `DELETE /users/2/tokens/{tokenId}` aufrufen, wobei `tokenId` Benutzer 1 gehört.
-**Ergebnis**: BLOCKED — nachdem die IDOR-Prüfung bestanden wurde (actorId = userId = 2), gibt `findTokenById` das Token zurück, dann `$token['user_id'] !== $userId` → 403. Doppelte Eigentümerschaftsprüfung verhindert benutzerübergreifenden Widerruf.
+**Ergebnis**: BLOCKED — nachdem die IDOR-Prüfung bestanden wurde (actorId = userId = 2), gibt `findTokenById` das Token zurück, dann `$token['user_id'] !== $userId` → 403. Die doppelte Eigentümerprüfung verhindert einen benutzerübergreifenden Widerruf.
 
 ---
 
@@ -209,15 +209,15 @@ if ($token['revoked']) {
 
 ### ATK-07 — Token-Klartext-Extraktion aus DB 🚫 BLOCKED
 
-**Angriff**: Wenn ein Angreifer Lesezugriff auf die `tokens`-Tabelle erhält, kann er funktionierende Tokens erhalten?
-**Ergebnis**: BLOCKED — nur `token_hash` (SHA-256) wird gespeichert. SHA-256 umzukehren ist rechnerisch unmöglich. Das Rohtoken wird einmal bei der Ausgabe zurückgegeben und serverseitig verworfen.
+**Angriff**: Wenn ein Angreifer Lesezugriff auf die `tokens`-Tabelle erhält, kann er dann an funktionierende Tokens gelangen?
+**Ergebnis**: BLOCKED — nur `token_hash` (SHA-256) wird gespeichert. SHA-256 umzukehren, ist praktisch undurchführbar. Das Rohtoken wird einmal bei der Ausgabe zurückgegeben und serverseitig verworfen.
 
 ---
 
 ### ATK-08 — Verifizieren mit leerem/fehlerhaftem Token 🚫 BLOCKED
 
 **Angriff**: POST `/tokens/verify` mit `{"token": ""}` oder `{"token": null}`.
-**Ergebnis**: BLOCKED — Leerstring-Prüfung: `if ($token === '') → 422`. `null` wird durch `is_string()`-Prüfung abgelehnt. Der SHA-256 eines leeren Strings würde ohnehin mit keinem gespeicherten Hash übereinstimmen.
+**Ergebnis**: BLOCKED — Leerstring-Prüfung: `if ($token === '') → 422`. `null` wird durch die `is_string()`-Prüfung abgelehnt. Der SHA-256 eines leeren Strings würde ohnehin mit keinem gespeicherten Hash übereinstimmen.
 
 ---
 
@@ -231,21 +231,21 @@ if ($token['revoked']) {
 ### ATK-10 — Doppelter Widerruf (Idempotenz) 🚫 BLOCKED
 
 **Angriff**: Dasselbe Token zweimal schnell nacheinander widerrufen.
-**Ergebnis**: BLOCKED — `revokeToken` verwendet `WHERE revoked_at IS NULL`; der zweite Aufruf gibt 0 betroffene Zeilen zurück. Der Routen-Handler liest `$token['revoked'] === true`, bevor er das Repo aufruft → 409 Conflict. Kein Race-Condition-Fenster für erfolgreichen Doppelwiderruf.
+**Ergebnis**: BLOCKED — `revokeToken` verwendet `WHERE revoked_at IS NULL`; der zweite Aufruf gibt 0 betroffene Zeilen zurück. Der Routen-Handler liest `$token['revoked'] === true`, bevor er das Repo aufruft → 409 Conflict. Es gibt kein Zeitfenster, in dem ein doppelter Widerruf gelingen könnte.
 
 ---
 
 ### ATK-11 — Negative oder String-userId im Pfad 🚫 BLOCKED
 
 **Angriff**: `GET /users/-1/tokens` oder `GET /users/abc/tokens`.
-**Ergebnis**: BLOCKED — `is_numeric($params['userId'])` → `(int)`-Cast. `-1` wird zu -1; `findUserById(-1)` gibt false zurück → 404. `abc` ist nicht numerisch → `userId = 0` → 404.
+**Ergebnis**: BLOCKED — `is_numeric($params['userId'])` → `(int)`-Cast. Der String `-1` wird in den Integer -1 umgewandelt; `findUserById(-1)` gibt false zurück → 404. `abc` ist nicht numerisch → `userId = 0` → 404.
 
 ---
 
 ### ATK-12 — Scope-Herabstufung bei Verifizierungs-Antwort 🚫 BLOCKED
 
-**Angriff**: Nach Erhalt eines `read`-scoped Tokens versuchen, `scope: write` in der Verifizierungsantwort zu fälschen, indem ein modifizierter Request-Body gesendet wird.
-**Ergebnis**: BLOCKED — `/tokens/verify` akzeptiert nur einen Rohtoken-String; der Scope wird aus der DB-Zeile gelesen, nicht aus einem client-gelieferten Feld. Der Client kann den zurückgegebenen Scope nicht beeinflussen.
+**Angriff**: Nach Erhalt eines Tokens mit `read`-Scope versuchen, `scope: write` in der Verifizierungsantwort zu fälschen, indem ein modifizierter Request-Body gesendet wird.
+**Ergebnis**: BLOCKED — `/tokens/verify` akzeptiert nur einen Rohtoken-String; der Scope wird aus der DB-Zeile gelesen, nicht aus einem vom Client gelieferten Feld. Der Client kann den zurückgegebenen Scope nicht beeinflussen.
 
 ---
 
@@ -253,21 +253,21 @@ if ($token['revoked']) {
 
 | ID | Angriff | Ergebnis |
 |----|---------|----------|
-| ATK-01 | Widerrufenes Token wiederholen | 🚫 BLOCKED |
+| ATK-01 | Replay eines widerrufenen Tokens | 🚫 BLOCKED |
 | ATK-02 | Brute-Force-Token-Raten | 🚫 BLOCKED |
 | ATK-03 | IDOR: Token-Liste eines anderen lesen | 🚫 BLOCKED |
 | ATK-04 | IDOR: Tokens eines anderen widerrufen | 🚫 BLOCKED |
 | ATK-05 | Benutzerübergreifender Token-Widerruf | 🚫 BLOCKED |
-| ATK-06 | Ungültige Scope-Injektion | 🚫 BLOCKED |
+| ATK-06 | Injektion eines ungültigen Scopes | 🚫 BLOCKED |
 | ATK-07 | Klartext-Extraktion aus DB | 🚫 BLOCKED |
 | ATK-08 | Leeres/fehlerhaftes Token bei Verifizierung | 🚫 BLOCKED |
 | ATK-09 | Token-Ausgabe für nicht existierenden Benutzer | 🚫 BLOCKED |
-| ATK-10 | Doppelter Widerruf Race Condition | 🚫 BLOCKED |
+| ATK-10 | Race Condition bei doppeltem Widerruf | 🚫 BLOCKED |
 | ATK-11 | Negative/String-userId im Pfad | 🚫 BLOCKED |
-| ATK-12 | Scope-Herabstufung via Verifizierungs-Body | 🚫 BLOCKED |
+| ATK-12 | Scope-Eskalation via Verifizierungs-Body | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
-Keine kritischen Befunde. Die Nur-Hash-Speicherung, Scope-Enum-Durchsetzung und dualen IDOR-Prüfungen bilden eine robuste Verteidigungsoberfläche.
+Keine kritischen Befunde. Die Nur-Hash-Speicherung, die Durchsetzung des Scope-Enums und die doppelten IDOR-Prüfungen bilden eine robuste Verteidigung.
 
 ---
 
@@ -275,9 +275,9 @@ Keine kritischen Befunde. Die Nur-Hash-Speicherung, Scope-Enum-Durchsetzung und 
 
 | Anti-Muster | Risiko |
 |---|---|
-| Rohtoken in DB speichern | DB-Leseleck exponiert alle Tokens; Tokens können nicht ohne Benutzeraktion rotiert werden |
+| Rohtoken in DB speichern | Ein Datenleck in der DB legt alle Tokens offen; Tokens können nicht ohne Benutzeraktion rotiert werden |
 | MD5/SHA-1 für Token-Hash verwenden | Kollisionsangriffe; SHA-256 oder BLAKE2 bevorzugen |
 | Beliebige Scope-Strings akzeptieren | Ohne `tryFrom()`-Validierung können `superadmin`-Scopes ausgegeben werden |
 | Keine Eigentümerschaftsprüfung beim Widerruf | Jeder authentifizierte Benutzer kann beliebige Tokens widerrufen (IDOR) |
-| Tokens bei Widerruf hart löschen | Prüfpfad geht verloren; keine Möglichkeit, Replay eines widerrufenen Tokens zu erkennen |
-| 404 bei bereits widerrufenem Token zurückgeben | Macht es unmöglich, „nicht gefunden" von „bereits widerrufen" zu unterscheiden; 409 verwenden |
+| Tokens bei Widerruf per Hard Delete löschen | Prüfpfad geht verloren; keine Möglichkeit, Replay eines widerrufenen Tokens zu erkennen |
+| 404 bei bereits widerrufenem Token zurückgeben | Macht es unmöglich, „nicht gefunden“ von „bereits widerrufen“ zu unterscheiden; 409 verwenden |

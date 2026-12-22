@@ -34,7 +34,7 @@ POST /documents  {"title": "Hello", "body": "World"}
 
 ## Aktualisieren mit Version
 
-Der Client liest die aktuelle `version` und schließt sie in den PUT-Body ein:
+Der Client liest die aktuelle `version` und übergibt sie im PUT-Body:
 
 ```php
 // Lesen
@@ -105,8 +105,8 @@ Die `WHERE version = ?`-Klausel in der UPDATE-Abfrage ist der atomare Guard gege
 |--------|-------------------------------|------------------------------------------------------|
 | Protokoll | Body-Feld | HTTP-Header |
 | Client-UX | Explizites `"version": N` in JSON | `If-Match: "vN"`-Header |
-| 409-Payload | Kann `current_version` zurückgeben | 412 — kein standardisierter Body |
-| Fehlende Prüfung | 422 (fehlendes `version`) | 428 (fehlendes `If-Match`) |
+| Konfliktantwort | Kann `current_version` zurückgeben | 412 — kein standardisierter Body |
+| Fehlende Version bzw. fehlendes If-Match | 422 (fehlendes `version`) | 428 (fehlendes `If-Match`) |
 
 ---
 
@@ -115,6 +115,6 @@ Die `WHERE version = ?`-Klausel in der UPDATE-Abfrage ist der atomare Guard gege
 | Anti-Muster | Risiko |
 |---|---|
 | PUT ohne `version`-Feld akzeptieren | Verlorene Updates: letztes Schreiben gewinnt stillschweigend |
-| 200 bei veralteter Version zurückgeben | Stille Überschreibung gleichzeitiger Änderungen |
+| 200 bei veralteter Version zurückgeben | Stillschweigendes Überschreiben gleichzeitiger Änderungen |
 | Version nur im Anwendungscode prüfen (nicht in WHERE-Klausel) | Race Condition zwischen Lesen und Schreiben |
 | `current_version` nicht in 409-Antwort einschließen | Client muss zur Wiederherstellung erneut ein GET ausführen; für einen schnelleren Neuversuch mitliefern |

@@ -26,7 +26,7 @@ Ein Angreifer sendet:
 }
 ```
 
-Da `$body['role']` aus dem Request gelesen wird, erhält der Angreifer `role=admin` in der Datenbank.
+Da `$body['role']` aus dem Request gelesen wird, wird das Konto des Angreifers mit `role=admin` in der Datenbank gespeichert.
 
 ## Die Abwehr: Explizite DTO-Whitelist
 
@@ -85,7 +85,7 @@ Selbst wenn der Angreifer `role=admin` sendet, hat `$input` nur `name` und `emai
 
 ## Antwortfeld-Kontrolle
 
-Die Abwehr erstreckt sich auch auf die Antwort: DB-Zeilen niemals direkt zurückgeben. Explizit mappen, was eingeschlossen werden soll:
+Die Abwehr erstreckt sich auch auf die Antwort: DB-Zeilen niemals direkt zurückgeben. Explizit mappen, welche Felder enthalten sein sollen:
 
 ```php
 return $this->json->create([
@@ -100,7 +100,7 @@ return $this->json->create([
 ], 201);
 ```
 
-Auf die Abwesenheit sensibler Felder testen:
+Testen, dass sensible Felder nicht enthalten sind:
 
 ```php
 $this->assertArrayNotHasKey('password_hash', $data);
@@ -109,7 +109,7 @@ $this->assertArrayNotHasKey('deleted_at', $data);
 
 ## Vertrauenswürdige interne Dienste
 
-Wenn ein interner Dienst einen Admin-Benutzer erstellen muss (z.B. ein Bereitstellungs-Service), ein separates DTO verwenden:
+Wenn ein interner Dienst einen Admin-Benutzer erstellen muss (z. B. ein Provisioning-Dienst), ein separates DTO verwenden:
 
 ```php
 final readonly class AdminCreateUserInput
@@ -123,7 +123,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-Dieses DTO nur in Code-Pfaden verwenden, die die Identität des Aufrufers bereits verifiziert haben (z.B. Machine-API-Key, interne Service-Auth). Niemals einen öffentlichen HTTP-Endpunkt exponieren, der `AdminCreateUserInput` direkt akzeptiert.
+Dieses DTO nur in Code-Pfaden verwenden, die die Identität des Aufrufers bereits verifiziert haben (z. B. über einen Machine-API-Key oder interne Service-Authentifizierung). Niemals einen öffentlichen HTTP-Endpunkt bereitstellen, der `AdminCreateUserInput` direkt akzeptiert.
 
 ## `create()` vs `createList()` für Antworten
 
@@ -144,5 +144,5 @@ return $this->json->create(['id' => $user->id, ...], 201);
 - [ ] Request-Body-Felder werden auf ein DTO gemappt, bevor sie an das Repository übergeben werden
 - [ ] DTO enthält nur Felder, die der Benutzer angeben darf
 - [ ] Serverseitig gesteuerte Felder (`role`, `is_active`, Zeitstempel, Primärschlüssel) werden im Repository gesetzt, nicht aus `$body` gelesen
-- [ ] Antwort listet explizit die zurückgegebenen Felder auf; kein Wildcard-`SELECT *` oder direkte Zeile-zu-JSON-Serialisierung
+- [ ] Antwort listet explizit die zurückgegebenen Felder auf; kein Wildcard-`SELECT *` und keine direkte Serialisierung von Zeilen nach JSON
 - [ ] Tests verifizieren, dass zusätzliche Request-Felder ignoriert werden und den persistierten Wert nicht beeinflussen

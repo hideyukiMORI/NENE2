@@ -1,15 +1,15 @@
 # How-to: Inventarverwaltungs-API
 
-Diese Anleitung zeigt, wie eine Inventar-/Lagerverwaltungs-API mit Lagerbestandsanpassungen und Verlaufsverfolgung mit NENE2 aufgebaut wird.
+Diese Anleitung zeigt, wie mit NENE2 eine Inventar-/Lagerverwaltungs-API mit Bestandsanpassungen und Verlaufsverfolgung aufgebaut wird.
 Das Muster wird im **inventorylog**-Feldversuch (FT220, ATK-Cracker-Angriffstest) demonstriert.
 
 ## Funktionen
 
-- Inventarobjekte mit SKU, Name, Preis und Anfangsmenge erstellen (nur Admin)
-- Objektdetails abrufen (öffentlich)
+- Artikel mit SKU, Name, Preis und Anfangsmenge erstellen (nur Admin)
+- Artikeldetails abrufen (öffentlich)
 - Lagerbestand mit vorzeichenbehaftetem Delta anpassen (positiv = Auffüllen, negativ = Verbrauch)
 - Unzureichender Lagerbestand → 409 Conflict
-- Vollständiges Anpassungsverlaufsprotokoll
+- Vollständiges Protokoll aller Bestandsanpassungen
 
 ## Schema
 
@@ -39,8 +39,8 @@ CREATE TABLE IF NOT EXISTS stock_logs (
 
 | Methode | Pfad | Auth | Beschreibung |
 |--------|------|------|-------------|
-| `POST` | `/items` | Admin | Inventarobjekt erstellen |
-| `GET` | `/items/{id}` | Öffentlich | Objekt mit aktuellem Lagerbestand abrufen |
+| `POST` | `/items` | Admin | Artikel erstellen |
+| `GET` | `/items/{id}` | Öffentlich | Artikel mit aktuellem Lagerbestand abrufen |
 | `POST` | `/items/{id}/adjust` | Admin | Lagerbestand anpassen (Delta ± N) |
 | `GET` | `/items/{id}/history` | Öffentlich | Anpassungsverlauf abrufen |
 
@@ -83,11 +83,11 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **ATK-01**: SQL-Injection in SKU → blockiert durch `/\A[A-Z0-9\-]{1,32}\z/`-Muster (422)
 - **ATK-01**: SQL-Injection in Pfad-ID → blockiert durch `ctype_digit()` (404)
 - **ATK-02**: Integer-Überlauf in `price_cents` → Float durch `is_int()` abgelehnt (422)
-- **ATK-03**: Überdimensionierte Pfad-ID → `strlen > 18`-Schutz (404)
-- **ATK-04**: Grenzfall Drain-to-zero → erlaubt (Menge = 0 ist gültig)
-- **ATK-05**: Überdimensionierte `quantity` (> 1.000.000) → abgelehnt (422)
+- **ATK-03**: Überlange Pfad-ID → `strlen > 18`-Schutz (404)
+- **ATK-04**: Grenzfall: Bestand wird auf 0 reduziert → erlaubt (Menge = 0 ist gültig)
+- **ATK-05**: Zu große `quantity` (> 1.000.000) → abgelehnt (422)
 - **ATK-06**: Falscher/leerer Admin-Key → 403 (fail-closed)
-- **ATK-09**: Over-drain-Angriff → `insufficient_stock` → 409, Lagerbestand unverändert
+- **ATK-09**: Versuch, mehr als den Bestand zu entnehmen → `insufficient_stock` → 409, Lagerbestand unverändert
 - **ATK-10**: Float `delta` → durch `is_int()` abgelehnt (422)
 - **ATK-11**: Anfrage ohne Body → 400 (JSON-Body erforderlich)
 - **ATK-12**: Fehlerantworten enthalten keine SQLSTATE/Stack-Traces/internen Pfade
@@ -98,4 +98,4 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **Strenge `is_int()`-Prüfungen**: price_cents, quantity, delta — lehnt Floats aus JSON ab
 - **`ctype_digit()`**: ReDoS-sichere Integer-Validierung für Pfad-IDs
 - **SKU-Muster**: `/\A[A-Z0-9\-]{1,32}\z/` blockiert SQL-Injection-Versuche
-- **Atomare Operationen**: Update + Protokolleintrag-Insert in Sequenz (innerhalb einer einzelnen Verbindung)
+- **Atomare Operationen**: Update und Einfügen des Protokolleintrags nacheinander (innerhalb einer einzigen Verbindung)

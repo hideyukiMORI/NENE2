@@ -7,7 +7,7 @@ Diese Anleitung beschreibt die lokale Einrichtung von NENE2, von einem frischen 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (oder Docker Engine + Compose-Plugin)
 - Git
 
-Keine lokale Installation von PHP, Node.js oder MySQL erforderlich. Alle Laufzeitabhängigkeiten laufen innerhalb von Docker.
+PHP und MySQL müssen nicht auf dem Host installiert werden; alle Laufzeitabhängigkeiten des Backends laufen in Docker. Node.js wird auf dem Host nur für die optionale Frontend-Einrichtung benötigt.
 
 ## 1. Klonen und Konfigurieren
 
@@ -41,7 +41,7 @@ docker compose run --rm app composer install
 docker compose run --rm app composer check
 ```
 
-Dieser Befehl führt PHPUnit, PHPStan, PHP-CS-Fixer, OpenAPI-Validierung und MCP-Katalog-Validierung sequenziell aus. Bei einem sauberen Klon sollte alles bestehen.
+Dieser Befehl führt PHPUnit, PHPStan, PHP-CS-Fixer, OpenAPI-Validierung und MCP-Katalog-Validierung sequenziell aus. Bei einem sauberen Klon sollten alle Prüfungen erfolgreich sein.
 
 ## 4. Webserver starten
 
@@ -80,7 +80,7 @@ docker compose down
 
 ## Optional: MySQL-Datenbank einrichten
 
-Die Standard-Testsuite verwendet SQLite im Speicher. Um den MySQL-Adapter zu verifizieren oder Smoke-Tests für Schreiboperationen gegen einen echten Datenbankservice durchzuführen:
+Die Standard-Testsuite verwendet SQLite im Speicher. Um den MySQL-Adapter zu verifizieren oder Smoke-Tests für Schreiboperationen gegen einen echten Datenbankservice durchzuführen, führen Sie Folgendes aus:
 
 ```bash
 docker compose up -d mysql
@@ -123,7 +123,7 @@ Die Konfiguration des MCP-Clients beschreibt `docs/integrations/local-mcp-server
 
 ## Optional: Request-ID in Logs überprüfen
 
-Jede Anfrage erzeugt eine `X-Request-Id`, die im Antwort-Header zurückgegeben und jedem Monolog-Log-Eintrag als `extra.request_id` angehängt wird. So prüfen Sie, ob das funktioniert:
+Jeder Anfrage wird eine `X-Request-Id` zugewiesen, die im Antwort-Header zurückgegeben und jedem Monolog-Log-Eintrag als `extra.request_id` angehängt wird. So prüfen Sie, ob das funktioniert:
 
 1. App starten: `docker compose up -d app`
 2. Anfrage senden:
@@ -158,4 +158,4 @@ ports:
 Der `mysql`-Container benötigt nach `docker compose up -d mysql` einige Sekunden, bis er bereit ist. Warten Sie einen Moment und wiederholen Sie den Versuch.
 
 **`DB_HOST` steht standardmäßig auf `127.0.0.1`, aber in Docker wird die Verbindung abgelehnt**
-`.env.example` setzt `DB_HOST=127.0.0.1` für Ausführungen auf dem Host. Im `app`-Container setzt `compose.yaml` den Wert `DB_HOST=mysql` — prüfen Sie, dass Ihre `.env` ihn bei `docker compose up` nicht wieder mit `127.0.0.1` überschreibt.
+`.env.example` setzt `DB_HOST=127.0.0.1` für Ausführungen auf dem Host. Im `app`-Container setzt `compose.yaml` den Wert `DB_HOST=mysql` — stellen Sie sicher, dass Ihre `.env` ihn bei `docker compose up` nicht wieder mit `127.0.0.1` überschreibt.

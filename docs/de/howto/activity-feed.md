@@ -2,13 +2,13 @@
 
 > **FT-Referenz**: FT277 (`NENE2-FT/feedlog`) — Activity-Feed: Events mit Typ-Allowlist (9 Typen), JSON-Payload pro Event, benutzerbezogener Feed mit IDOR → 404, Paginierungs-Clamping (max. 100), Admin fail-closed, 24 Tests / 37 Assertions PASS.
 >
-> Auch validiert in FT219 (`NENE2-FT/feedlog` Vorläufer) — VULN-Bewertung zum gleichen Muster.
+> Auch in FT219 (Vorläufer von `NENE2-FT/feedlog`) validiert — VULN-Bewertung zum gleichen Muster.
 
 Diese Anleitung zeigt, wie Sie mit NENE2 ein Activity-Feed-System mit typisierten Events, Benutzer-Scoping und Paginierung aufbauen.
 
 ## Funktionen
 
-- Typisierte Activity-Events posten (streng allowlisted)
+- Typisierte Activity-Events posten (nur Typen aus einer strikten Allowlist)
 - JSON-Payload-Speicherung (beliebige Metadaten pro Event-Typ)
 - Benutzerbezogener Feed mit IDOR-Schutz (gibt 404 bei unberechtigtem Zugriff zurück)
 - Event-Typ-Filterung über Query-Parameter
@@ -99,8 +99,8 @@ Unbekannte Typen im `?type=`-Parameter werden stillschweigend ignoriert (null = 
 ## VULN-Bewertungsergebnisse (FT219)
 
 - **VULN-B**: `in_array(..., strict: true)` verhindert jeden nicht gelisteten Event-Typ
-- **VULN-C**: IDOR gibt 404 zurück, um die Feed-Existenz vor unberechtigten Aufrufern zu verbergen
-- **VULN-D**: Admin fail-closed — leerer Admin-Schlüssel gibt immer false zurück
+- **VULN-C**: Bei IDOR-Versuchen wird 404 zurückgegeben, um die Existenz des Feeds vor unberechtigten Aufrufern zu verbergen
+- **VULN-D**: Admin fail-closed — bei leerem Admin-Schlüssel gibt die Admin-Prüfung immer false zurück
 - **VULN-F**: `is_array($payload)` stellt sicher, dass der Payload immer ein JSON-Objekt ist, kein Skalar
 - **VULN-G**: `ctype_digit()` schützt den `userId`-Pfadparameter
 - **VULN-I**: `clampInt()` begrenzt `limit` (1–100) und `offset` (0–MAX_INT)
@@ -108,9 +108,9 @@ Unbekannte Typen im `?type=`-Parameter werden stillschweigend ignoriert (null = 
 ## Sicherheitsmuster
 
 - **`ctype_digit()`**: ReDoS-sichere Ganzzahlvalidierung für Pfadparameter
-- **`is_array()`**: Payload muss ein JSON-Objekt (Array in PHP) sein — kein String, keine Zahl, kein Null
+- **`is_array()`**: Payload muss ein JSON-Objekt (Array in PHP) sein — kein String, keine Zahl und nicht null
 - **Parametrisierte Abfragen**: Alle SQL-Abfragen verwenden `:named`-Parameter — keine String-Konkatenation
-- **`in_array(..., true)`**: Strenger Vergleich verhindert Typ-Coercion-Bypass
+- **`in_array(..., true)`**: Strikter Vergleich verhindert eine Umgehung durch Typumwandlung
 
 ---
 
@@ -119,8 +119,8 @@ Unbekannte Typen im `?type=`-Parameter werden stillschweigend ignoriert (null = 
 | Anti-Pattern | Risiko |
 |---|---|
 | Beliebigen Event-Typ-String akzeptieren | Unkontrollierte Typen verschmutzen den Feed; typspezifische Abfragen lassen sich nur schwer erstellen |
-| Payload als TEXT ohne JSON-Validierung speichern | `is_array($payload)` stellt ein JSON-Objekt sicher; Skalare/Arrays beschädigen nachgelagerte Konsumenten |
+| Payload als TEXT ohne JSON-Validierung speichern | Skalare/Arrays führen bei nachgelagerten Konsumenten zu Fehlern; `is_array($payload)` stellt ein JSON-Objekt sicher |
 | Rohes `limit` aus dem Query-String übernehmen | Keine Obergrenze → Full-Table-Scan bei großen Datensätzen |
 | `in_array($type, TYPES)` ohne `true` verwenden | Loser Vergleich; `0 == 'post_created'` ist in einigen PHP-Versionen true |
 | 403 bei Feed-Zugriff für falschen Benutzer zurückgeben | Verrät, dass der Benutzer existiert; 404 zur Verhinderung von Benutzer-Enumeration verwenden |
-| Nur nach `user_id` indizieren | Fehlender `id DESC` im kombinierten Index verursacht langsames ORDER BY bei großen Feeds |
+| Nur nach `user_id` indizieren | Ohne `id DESC` in einem zusammengesetzten Index ist ORDER BY bei großen Feeds langsam |

@@ -1,11 +1,11 @@
 # Datenbanktransaktionen
 
 `DatabaseTransactionManagerInterface::transactional()` für atomare mehrstufige Operationen verwenden.
-Wenn ein Schritt wirft, werden alle Änderungen im Callback automatisch zurückgerollt.
+Wenn ein Schritt eine Exception wirft, werden alle Änderungen im Callback automatisch zurückgerollt.
 
 ## Die kritische Regel: Repositories innerhalb des Callbacks instanziieren
 
-> **Warnung:** Repositories, die bei der Initialisierung injiziert werden, verwenden eine *andere* PDO-Verbindung und werden **außerhalb der Transaktion** ausgeführt. Rollbacks machen ihre Änderungen nicht rückgängig.
+> **Warnung:** Repositories, die über den Konstruktor injiziert werden, verwenden eine *andere* PDO-Verbindung und werden **außerhalb der Transaktion** ausgeführt. Rollbacks machen ihre Änderungen nicht rückgängig.
 
 `PdoConnectionFactory` erstellt bei jedem Aufruf eine neue Verbindung. Wenn `transactional()` eine Transaktion öffnet, öffnet es sie auf einer *neuen* Verbindung. Jedes Repository, das vor diesem Aufruf erstellt wurde (z. B. über Konstruktor-DI injiziert), hält eine andere Verbindung — eine, die nicht Teil der Transaktion ist.
 
@@ -58,13 +58,13 @@ public function placeOrder(array $items): int
 }
 ```
 
-Dies ist ein stiller Fehler: Der Code kompiliert, PHPStan kann ihn nicht erkennen, und Tests könnten bestehen, außer sie verifizieren das Rollback-Verhalten explizit.
+Dies ist ein stiller Fehler: Der Code kompiliert, PHPStan kann ihn nicht erkennen, und Tests bestehen möglicherweise trotzdem, sofern sie das Rollback-Verhalten nicht explizit verifizieren.
 
 ---
 
 ## Rollback-Verhalten
 
-`transactional()` fängt `Throwable`, rollt zurück und wirft die Exception dann erneut. Der Aufrufer erhält die ursprüngliche Exception.
+`transactional()` fängt `Throwable` ab, rollt zurück und wirft die Exception dann erneut. Der Aufrufer erhält die ursprüngliche Exception.
 
 ```php
 try {
@@ -79,7 +79,7 @@ try {
 
 ## Vor-Validierung + Atomarer-Operations-Muster
 
-Das schnell-scheiternde Muster oben stoppt beim ersten nicht vorrätigen Element und lässt den Client über andere Fehler im Unklaren.
+Das obige Fail-fast-Muster stoppt beim ersten nicht vorrätigen Element und lässt den Client über andere Fehler im Unklaren.
 Wenn UX wichtig ist, zuerst alle Fehler sammeln, dann atomar ausführen:
 
 ```php
@@ -118,7 +118,7 @@ public function placeOrder(array $items): int
 ```
 
 **Kompromisse:**
-- Das Lesen in Phase 1 ist nicht Teil der Transaktion, sodass eine gleichzeitige Anfrage den Bestand zwischen Phase 1 und Phase 2 erschöpfen kann. Die Datenbankbedingung `CHECK (stock >= 0)` (oder `decrement()` wirft bei negativem Bestand) fängt diesen Race auf.
+- Das Lesen in Phase 1 ist nicht Teil der Transaktion, sodass eine gleichzeitige Anfrage den Bestand zwischen Phase 1 und Phase 2 erschöpfen kann. Die Datenbankbedingung `CHECK (stock >= 0)` (oder eine Exception, die `decrement()` bei negativem Bestand wirft) fängt diese Race Condition ab.
 - Für die meisten Anwendungen ist dies akzeptabel. Für strikte Korrektheit `SELECT ... FOR UPDATE` oder ein serialisierbares Isolationsniveau verwenden (nicht in SQLite verfügbar).
 
 ---
@@ -142,10 +142,10 @@ assertSame(10, $this->inventory->getStock(1), 'Widget muss auf 10 zurückgerollt
 assertSame(0, $this->orders->count(), 'Keine Bestellung erstellt');
 ```
 
-Unit-Tests, die Repositories mocken, können diese Klasse von Fehler nicht erfassen — nur Integrationstests, die gegen eine echte SQLite-/MySQL-Datenbank laufen, können die Rollback-Korrektheit verifizieren.
+Unit-Tests, die Repositories mocken, können diese Klasse von Fehlern nicht aufdecken — nur Integrationstests, die gegen eine echte SQLite-/MySQL-Datenbank laufen, können die Rollback-Korrektheit verifizieren.
 
 ---
 
 ## Laravel vs. NENE2
 
-Laravels `DB::transaction()` funktioniert mit injizierten Modellen, weil es transparent eine Verbindung über die Anfrage hinweg teilt. NENE2s `PdoConnectionFactory` gibt bei jedem Aufruf eine neue Verbindung zurück — eine bewusste Designentscheidung für Testbarkeit und explizite Verbindungskontrolle. Die Konsequenz ist, dass das Callback-scoped Executor-Muster in NENE2 **erforderlich** ist.
+Laravels `DB::transaction()` funktioniert mit injizierten Modellen, weil es innerhalb einer Anfrage transparent dieselbe Verbindung verwendet. NENE2s `PdoConnectionFactory` gibt bei jedem Aufruf eine neue Verbindung zurück — eine bewusste Designentscheidung für Testbarkeit und explizite Verbindungskontrolle. Die Konsequenz ist, dass das Muster mit dem an den Callback gebundenen Executor in NENE2 **erforderlich** ist.

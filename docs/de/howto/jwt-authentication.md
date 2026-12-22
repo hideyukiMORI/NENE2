@@ -30,7 +30,7 @@ $app = (new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddl
 
 ## Token ausstellen
 
-`LocalBearerTokenVerifier` implementiert sowohl `TokenIssuerInterface` als auch `TokenVerifierInterface` — eine Instanz behandelt beides.
+`LocalBearerTokenVerifier` implementiert sowohl `TokenIssuerInterface` als auch `TokenVerifierInterface` — eine Instanz übernimmt beides.
 
 ```php
 $now   = time();
@@ -42,7 +42,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` muss ein Unix-Zeitstempel (int) sein.** Die Übergabe eines Datum-Strings (`'2026-06-01'`) überspringt stillschweigend die Ablaufprüfung, da `LocalBearerTokenVerifier` `is_int($claims['exp'])` vor dem Vergleich prüft.
+**`exp` muss ein Unix-Zeitstempel (int) sein.** Wird ein Datums-String (`'2026-06-01'`) übergeben, wird die Ablaufprüfung stillschweigend übersprungen, da `LocalBearerTokenVerifier` `is_int($claims['exp'])` vor dem Vergleich prüft.
 
 ---
 
@@ -75,13 +75,13 @@ Ebenfalls verfügbar: `$request->getAttribute('nene2.auth.credential_type')` gib
 
 ## Pfadschutzmodi
 
-`BearerTokenMiddleware` unterstützt drei Modi — die erste nicht-leere Konfiguration gewinnt:
+`BearerTokenMiddleware` unterstützt drei Modi sowie einen Standard, der alles schützt — die erste nicht-leere Konfiguration gewinnt:
 
 | Konfiguration | Verhalten | Wann verwenden |
 |---|---|---|
-| `protectedPaths: ['/me', '/admin']` | Nur aufgelistete exakte Pfade sind geschützt | Öffentliche Pfade sind die Mehrheit |
-| `protectedPathPrefixes: ['/api/']` | Pfade, die mit Präfix beginnen, sind geschützt | Einen ganzen Teilbaum schützen |
-| `excludedPaths: ['/login', '/register']` | Alle Pfade außer aufgelisteten sind geschützt | Öffentliche Pfade sind die Minderheit |
+| `protectedPaths: ['/me', '/admin']` | Nur die exakt aufgelisteten Pfade sind geschützt | Die meisten Pfade sind öffentlich |
+| `protectedPathPrefixes: ['/api/']` | Pfade, die mit einem der aufgelisteten Präfixe beginnen, sind geschützt | Einen ganzen Teilbaum schützen |
+| `excludedPaths: ['/login', '/register']` | Alle Pfade außer den aufgelisteten sind geschützt | Nur wenige Pfade sind öffentlich |
 | (Standard — alle Arrays leer) | Jeder Pfad ist geschützt | Vollständig private API |
 
 ```php
@@ -102,7 +102,7 @@ new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']
 
 ## `alg: none`-Angriff — bereits abgelehnt
 
-`LocalBearerTokenVerifier` prüft, dass `alg == 'HS256'` im Token-Header steht, bevor die Signatur verifiziert wird. Jeder andere Algorithmus — einschließlich `none` — wirft `TokenVerificationException`:
+`LocalBearerTokenVerifier` prüft, dass `alg == 'HS256'` im Token-Header steht, bevor die Signatur verifiziert wird. Jeder andere Algorithmus — einschließlich `none` — führt zu einer `TokenVerificationException`:
 
 ```
 Token algorithm must be HS256.
@@ -137,7 +137,7 @@ $secret   = (string) (getenv('NENE2_LOCAL_JWT_SECRET') ?: throw new \RuntimeExce
 $verifier = new LocalBearerTokenVerifier($secret);
 ```
 
-Ein starkes zufälliges Secret in allen Umgebungen verwenden. Für die Produktion eine bibliotheksbasierte Implementierung (`firebase/php-jwt`, `lcobucci/jwt`) statt `LocalBearerTokenVerifier` verwenden — das Präfix "Local" signalisiert seinen Anwendungsbereich.
+Ein starkes zufälliges Secret in allen Umgebungen verwenden. Für die Produktion eine bibliotheksbasierte Implementierung (`firebase/php-jwt`, `lcobucci/jwt`) statt `LocalBearerTokenVerifier` verwenden — das Präfix "Local" signalisiert, dass die Klasse nur für den lokalen Einsatz gedacht ist.
 
 ---
 
@@ -171,7 +171,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 - [ ] `LocalBearerTokenVerifier` wird nicht in der Produktion verwendet (Bibliotheksimplementierung verwenden)
 - [ ] `nene2.auth.claims`-Attribut wird vor Verwendung auf null geprüft
 - [ ] Wahl des Modus `excludedPaths` / `protectedPaths` entspricht der Absicht
-- [ ] Token-Antwort enthält kein `password_hash` oder andere Secrets
+- [ ] Token-Antwort enthält weder `password_hash` noch andere Secrets
 - [ ] `Authorization`-Header wird nicht protokolliert
 - [ ] 401 wird bei Auth-Fehlern zurückgegeben (nicht 404)
 
@@ -201,19 +201,19 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ### V-01 — Kein Brute-Force-Schutz bei Login
 
-**Risiko**: `POST /auth/login` hat keine Rate-Begrenzung.
+**Risiko**: `POST /auth/login` hat kein Rate-Limiting.
 
-**Auswirkung**: Ein Angreifer kann unbegrenzte Anmeldeversuche einreichen. Argon2id ist absichtlich langsam (~100ms), aber ohne Rate-Begrenzung können verteilte Anfragen trotzdem Tausende von Passwörtern ausprobieren.
+**Auswirkung**: Ein Angreifer kann unbegrenzt viele Anmeldeversuche unternehmen. Argon2id ist absichtlich langsam (~100ms), aber ohne Rate-Limiting können verteilte Anfragen trotzdem Tausende von Passwörtern ausprobieren.
 
-**Urteil**: **EXPOSED** — `ThrottleMiddleware` auf `POST /auth/login` hinzufügen (z.B. 5 Req/Min/IP). 429 mit `Retry-After` zurückgeben.
+**Urteil**: **EXPOSED** — `ThrottleMiddleware` für `POST /auth/login` hinzufügen (z.B. 5 Req/Min/IP). 429 mit `Retry-After` zurückgeben.
 
 ---
 
 ### V-02 — JWT-Secret-Stärke ist umgebungsabhängig
 
-**Risiko**: Wenn `NENE2_LOCAL_JWT_SECRET` leer oder schwach ist (`secret`, `test`), können HMAC-HS256-Token per Brute-Force geknackt oder erraten werden. Ein gefälschtes Token mit Admin-Claims würde akzeptiert.
+**Risiko**: Wenn `NENE2_LOCAL_JWT_SECRET` leer oder schwach ist (`secret`, `test`), kann das HS256-Signatur-Secret per Brute-Force geknackt oder erraten werden. Ein gefälschtes Token mit Admin-Claims würde akzeptiert.
 
-**Urteil**: **EXPOSED** — fail-closed Startup-Prüfung:
+**Urteil**: **EXPOSED** — eine Fail-closed-Prüfung beim Start hinzufügen:
 ```php
 if (strlen($jwtSecret) < 32) {
     throw new \RuntimeException('NENE2_LOCAL_JWT_SECRET must be at least 32 random bytes.');
@@ -232,7 +232,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-04 — Kein Benutzerregistrierungs-Endpunkt
 
-**Risiko**: Keine `POST /auth/register`-Route vorhanden. Testbenutzer erfordern direkte DB-Einfügung, was die Passwort-Hashing-Richtlinie der Anwendung umgeht.
+**Risiko**: Keine `POST /auth/register`-Route vorhanden. Testbenutzer müssen direkt in die DB eingefügt werden, was die Passwort-Hashing-Richtlinie der Anwendung umgeht.
 
 **Urteil**: **DESIGN-LÜCKE** — `POST /auth/register` mit E-Mail-Validierung und Argon2id-Hashing hinzufügen.
 
@@ -240,7 +240,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-05 — E-Mail-Groß-/Kleinschreibung: keine Normalisierung
 
-**Risiko**: `WHERE email = ?` ist case-sensitiv. `USER@EXAMPLE.COM` und `user@example.com` sind verschiedene Suchvorgänge. Zwei Konten mit unterschiedlicher Groß-/Kleinschreibung können koexistieren.
+**Risiko**: `WHERE email = ?` ist case-sensitiv. `USER@EXAMPLE.COM` und `user@example.com` werden als verschiedene Adressen behandelt. Zwei Konten, deren E-Mails sich nur in der Groß-/Kleinschreibung unterscheiden, können nebeneinander existieren.
 
 **Urteil**: **EXPOSED** — E-Mail bei Registrierung und Login in Kleinbuchstaben normalisieren (`strtolower()`).
 
@@ -258,7 +258,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Risiko**: Der `issue()`-Aufruf enthält nur `sub`, `email`, `iat`, `exp`.
 
-**Urteil**: **SAFE** — Claims sind minimal. Selbst wenn ein Token dekodiert wird (base64, nicht verschlüsselt), werden keine sensiblen internen Daten exponiert.
+**Urteil**: **SAFE** — Claims sind minimal. Selbst wenn ein Token dekodiert wird (base64, nicht verschlüsselt), werden keine sensiblen internen Daten preisgegeben.
 
 ---
 
@@ -306,11 +306,11 @@ if (strlen($jwtSecret) < 32) {
 | V-10 | Keine HTTPS-Erzwingung | EXPOSED |
 
 **Kritische Korrekturen vor Produktionseinsatz**:
-1. **V-01** — `ThrottleMiddleware` auf `POST /auth/login` (5 Req/Min/IP)
+1. **V-01** — `ThrottleMiddleware` für `POST /auth/login` (5 Req/Min/IP)
 2. **V-02** — Fail-closed JWT-Secret-Validierung beim Start (`strlen >= 32`)
 3. **V-03** — Token-Widerrufsliste oder kurze TTL + Refresh-Token
 4. **V-05** — E-Mail bei Registrierung und Login in Kleinbuchstaben normalisieren
-5. **V-09** — `filter_var($email, FILTER_VALIDATE_EMAIL)` bei Registrierung
+5. **V-09** — `filter_var($email, FILTER_VALIDATE_EMAIL)` bei Registrierung und Login
 
 ---
 
@@ -319,4 +319,4 @@ if (strlen($jwtSecret) < 32) {
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — Brute-Force-Sperrung für PIN-Verifizierung
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — Rate-Limiting-Middleware
 - [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + zeitkonstanter Vergleich
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explizites DTO-Whitelisting
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explizites DTO-Allowlisting

@@ -8,7 +8,7 @@ Diese Anleitung demonstriert eine Benachrichtigungs-Warteschlange, bei der Admin
 - Benutzer empfangen und verwalten ihre eigenen Benachrichtigungen über `GET`, `POST /read`, `DELETE`.
 - `unread_count` wird mit jeder Listenantwort zurückgegeben.
 - `?unread=1` beschränkt die Liste auf ungelesene Benachrichtigungen.
-- Als-Gelesen-Markieren ist idempotent (bereits gelesene Benachrichtigungen geben 200 zurück, kein Fehler).
+- Das Markieren als gelesen ist idempotent (bereits gelesene Benachrichtigungen geben 200 zurück, keinen Fehler).
 
 ## Schema
 
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 private const array ALLOWED_TYPES = ['info', 'warning', 'error', 'success'];
 ```
 
-Unbekannte Typen geben 422 zurück. Niemals ein Freitextfeld für Typ ohne Validierung verwenden.
+Unbekannte Typen geben 422 zurück. Für den Typ niemals ein Freitextfeld ohne Validierung verwenden.
 
 ## Idempotentes Als-Gelesen-Markieren
 
@@ -88,7 +88,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 }
 ```
 
-Die Ziel-`user_id` wird im Request-Body angegeben, validiert als `is_int() && >= 1`.
+Die Ziel-`user_id` wird im Request-Body angegeben und mit `is_int() && >= 1` validiert.
 
 ## Validierungszusammenfassung
 
@@ -98,7 +98,7 @@ Die Ziel-`user_id` wird im Request-Body angegeben, validiert als `is_int() && >=
 | `type` Body | Eines von: info, warning, error, success |
 | `title` Body | Nicht leer, max. 200 Zeichen |
 | `X-User-Id`-Header | Erforderlich für Lesen/Löschen; `ctype_digit`, >0 |
-| `X-Admin-Key`-Header | Erforderlich für Senden; Fail-Closed wenn leer |
+| `X-Admin-Key`-Header | Erforderlich für Senden; Fail-Closed, wenn leer |
 
 ## Routen
 

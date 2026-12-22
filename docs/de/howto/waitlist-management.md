@@ -1,16 +1,16 @@
 # Wartelisten-Verwaltung
 
 Implementierungsanleitung für positionsbasierte Wartelisten (Warteschlangen).
-Erläutert dynamische Positionsberechnung, Zustandsmaschine, IDOR-Prävention und Admin-exklusive Endpunkte.
+Erläutert dynamische Positionsberechnung, Zustandsmaschine, IDOR-Prävention und nur für Admins zugängliche Endpunkte.
 
 ## Überblick
 
 - Benutzer treten der Warteliste bei (optionale Notiz)
 - **Dynamische Positionsberechnung**: Position wird nicht in der DB gespeichert, sondern per `COUNT(*)` berechnet
-- Zustandsmaschine: `waiting` → `approved` / `declined` (einseitig, nicht umkehrbar)
+- Zustandsmaschine: `waiting` → `approved` / `declined` (nur in eine Richtung, nicht umkehrbar)
 - Nur wartende Benutzer können austreten (nach `approved`/`declined` nicht mehr möglich)
-- Admin listet alle Einträge, genehmigt und lehnt ab (`X-Admin-Key`-Header)
-- Benutzerantwort enthält keine `user_id` (IDOR-Prävention)
+- Admins können alle Einträge auflisten, genehmigen und ablehnen (`X-Admin-Key`-Header)
+- Die Antwort an Benutzer enthält keine `user_id` (IDOR-Prävention)
 
 ## Endpunkte
 
@@ -41,7 +41,7 @@ Keine Positionsspalte (dynamische Berechnung).
 
 ## Dynamische Positionsberechnung
 
-Position eines wartenden Eintrags wird relativ zur `id`-Reihenfolge berechnet:
+Die Position eines wartenden Eintrags wird anhand der `id`-Reihenfolge berechnet:
 
 ```sql
 SELECT COUNT(*) FROM waitlist_entries
@@ -78,7 +78,7 @@ waiting ──→ approved
 ```
 
 - `waiting` kann nur zu `approved` oder `declined` wechseln
-- Nach Erreichen eines Terminal-Zustands keine Änderung mehr möglich (`isTerminal()`)
+- Nach Erreichen eines terminalen Zustands ist keine Änderung mehr möglich (`isTerminal()`)
 - Nur wartende Benutzer können über `DELETE /waitlist/me` austreten
 
 ```php
@@ -97,7 +97,7 @@ enum WaitlistStatus: string
 
 ## IDOR-Prävention
 
-Benutzerendpunkte (`/waitlist/me`) rufen über den `X-User-Id`-Header **nur den eigenen Eintrag** ab.
+Benutzerendpunkte (`/waitlist/me`) liefern anhand des `X-User-Id`-Headers **nur den eigenen Eintrag**.
 Es gibt keinen Pfad, über den eine fremde `user_id` übergeben werden könnte, und die Antwort enthält keine `user_id`.
 
 ```php
@@ -128,8 +128,8 @@ public function toAdminArray(): array
 
 ## Admin-Authentifizierung
 
-Den `X-Admin-Key`-Header mit `hash_equals()` in Konstantzeit vergleichen.
-Leerer adminKey gibt immer `false` zurück (Fail-Closed):
+Den `X-Admin-Key`-Header mit `hash_equals()` in konstanter Zeit vergleichen.
+Bei leerem adminKey wird immer `false` zurückgegeben (Fail-Closed):
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -160,7 +160,7 @@ $this->router->post('/waitlist/{id}/decline', $this->handleDecline(...));
 
 ## X-User-Id-Validierung
 
-Schutz vor Integer-Überlauf, Null, negativen Zahlen und Nicht-Ziffern:
+Schutz vor Integer-Überlauf, Null, negativen Zahlen und nicht numerischen Werten:
 
 ```php
 private function resolveUserId(ServerRequestInterface $request): ?int
@@ -184,8 +184,8 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | IDOR | `/waitlist/me` nur für sich selbst, keine `user_id` in der Antwort |
 | Admin-Key-Abhören | `hash_equals()` für Konstantzeit-Vergleich |
 | Integer-Überlauf | `strlen > 18`-Guard |
-| Doppelte Teilnahme | `UNIQUE(user_id)`-Constraint → 409 |
-| Ungültige Zustandsübergänge | `isTerminal()` verhindert Änderungen nach Terminal-Zustand |
+| Doppelter Beitritt | `UNIQUE(user_id)`-Constraint → 409 |
+| Ungültige Zustandsübergänge | `isTerminal()` verhindert Änderungen nach Erreichen eines terminalen Zustands |
 | SQL-Injection | PDO Prepared Statements |
 
 ## Antwortbeispiele

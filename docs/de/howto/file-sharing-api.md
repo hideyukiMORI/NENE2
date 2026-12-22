@@ -1,8 +1,8 @@
 # How-to: File Sharing API
 
-> **FT-Referenz**: FT303 (`NENE2-FT/filelog`) — File Sharing API: Private Dateien geben 404 (nicht 403) an Nicht-Eigentümer zurück, Löschen/Sichtbarkeitsänderung nur für Eigentümer, view-share vs. edit-share Berechtigungsstufen, `user_id` im Body ignoriert (Eigentümerschaft aus Header), Name-Längenlimit 255, `size` `is_int()` strikt, VULN-A–L alle SAFE, 59 Tests / 82 Assertions bestanden.
+> **FT-Referenz**: FT303 (`NENE2-FT/filelog`) — File Sharing API: Private Dateien geben 404 (nicht 403) an Nicht-Eigentümer zurück, Löschen/Sichtbarkeitsänderung nur für Eigentümer, Berechtigungsstufen View-Share und Edit-Share, `user_id` im Body ignoriert (Eigentümerschaft aus Header), Name-Längenlimit 255, `size` strikt per `is_int()` geprüft, V-01 bis V-12 alle SAFE, 59 Tests / 82 Assertions bestanden.
 
-Diese Anleitung zeigt, wie eine Datei-Metadaten-API aufgebaut wird, bei der Benutzer Dateien besitzen, die Sichtbarkeit steuern und Zugriff mit anderen Benutzern auf view- oder edit-Ebene teilen können.
+Diese Anleitung zeigt, wie eine Datei-Metadaten-API aufgebaut wird, bei der Benutzer Dateien besitzen, die Sichtbarkeit steuern und anderen Benutzern view- oder edit-Zugriff gewähren können.
 
 ## Schema
 
@@ -39,7 +39,7 @@ CREATE TABLE file_shares (
 );
 ```
 
-Zweigeteilte Freigabe: `can_edit = 0` (nur Lesen) und `can_edit = 1` (Bearbeiten). `UNIQUE(file_id, shared_with_user_id)` verhindert doppelte Freigabe-Einträge.
+Zweistufige Freigabe: `can_edit = 0` (nur Lesen) und `can_edit = 1` (Bearbeiten). `UNIQUE(file_id, shared_with_user_id)` verhindert doppelte Freigabe-Einträge.
 
 ## Endpunkte
 
@@ -65,7 +65,7 @@ if ($file['visibility'] === 'private') {
 }
 ```
 
-Private Dateien geben 404 an Benutzer zurück, die weder Eigentümer noch Freigabe-Empfänger sind. 403 würde verraten, dass die Datei existiert. Öffentliche Dateien geben allen authentifizierten Benutzern 200 zurück.
+Bei privaten Dateien erhalten Benutzer, die weder Eigentümer noch Freigabe-Empfänger sind, 404. 403 würde verraten, dass die Datei existiert. Öffentliche Dateien geben allen authentifizierten Benutzern 200 zurück.
 
 ## Eigentümerschaft aus Header — Body-`user_id` ignorieren
 
@@ -75,7 +75,7 @@ $userId = $this->requireUserId($request);
 $id = $this->repo->create($userId, $name, $size, $mimeType, $description, $visibility, $now);
 ```
 
-Die `user_id` der Datei wird immer aus dem `X-User-Id`-Header übernommen. Jede `user_id` im Request-Body wird stillschweigend ignoriert. Dies verhindert Eigentümerschafts-Injection-Angriffe (VULN-E).
+Die `user_id` der Datei wird immer aus dem `X-User-Id`-Header übernommen. Jede `user_id` im Request-Body wird stillschweigend ignoriert. Dies verhindert Eigentümerschafts-Injection-Angriffe (V-05).
 
 ## View-Share vs. Edit-Share — Zwei Stufen
 
@@ -91,9 +91,9 @@ if (!$isOwner) {
 }
 ```
 
-- **Eigentümer**: alle Operationen (lesen, schreiben, löschen, Freigabe-Verwaltung, Sichtbarkeit)
-- **Edit-share** (`can_edit=1`): Name/Größe/MIME/Beschreibung aktualisieren — aber NICHT Sichtbarkeit
-- **View-share** (`can_edit=0`): nur lesen — jeder Schreibversuch → 403
+- **Eigentümer**: alle Operationen (Lesen, Schreiben, Löschen, Freigabe-Verwaltung, Sichtbarkeit)
+- **Edit-Share** (`can_edit=1`): kann Name/Größe/MIME/Beschreibung aktualisieren — aber NICHT die Sichtbarkeit
+- **View-Share** (`can_edit=0`): nur Lesen — jeder Schreibversuch → 403
 
 Nur Eigentümer können `visibility` ändern:
 
@@ -117,8 +117,8 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 }
 ```
 
-- `size`: `is_int()` lehnt Floats wie `1.5` ab (VULN-I)
-- `name`: max 255 Zeichen — verhindert übergroße Eingaben (VULN-H)
+- `size`: `is_int()` lehnt Floats wie `1.5` ab (V-09)
+- `name`: max. 255 Zeichen — verhindert Abstürze durch übergroße Eingaben (V-08)
 - `visibility`: `in_array($value, ['private', 'public'], true)` strikte Allowlist
 
 ## Freigabe-Entfernung — Nur Eigentümer
@@ -130,7 +130,7 @@ if ((int) $file['user_id'] !== $userId) {
 }
 ```
 
-Der Benutzer, für den die Datei freigegeben ist, kann sich nicht selbst aus einer Freigabe entfernen — nur der Eigentümer kann Freigaben verwalten. Nicht-Eigentümer erhalten 404 (nicht 403), um die Existenz der Datei zu verbergen (VULN-F).
+Der Benutzer, für den die Datei freigegeben ist, kann sich nicht selbst aus einer Freigabe entfernen — nur der Eigentümer kann Freigaben verwalten. Nicht-Eigentümer erhalten 404 (nicht 403), um die Existenz der Datei zu verbergen (V-06).
 
 ## User-ID-Validierung — Null und Negative ablehnen
 
@@ -142,7 +142,7 @@ if ($userId <= 0) {
 }
 ```
 
-`X-User-Id: 0` und `X-User-Id: -1` geben 401 zurück (VULN-L). Nur positive Ganzzahlen sind gültige User-IDs.
+`X-User-Id: 0` und `X-User-Id: -1` geben 401 zurück (V-12). Nur positive Ganzzahlen sind gültige User-IDs.
 
 ---
 
@@ -150,85 +150,85 @@ if ($userId <= 0) {
 
 ### V-01 — IDOR: Private Datei durch anderen Benutzer zugänglich ✅ SAFE
 
-**Risk**: Benutzer B liest die private Datei von Benutzer A.
-**Finding**: SAFE — Private Dateien geben 404 an Nicht-Eigentümer ohne Freigabe-Eintrag zurück.
+**Risiko**: Benutzer B liest die private Datei von Benutzer A.
+**Befund**: SAFE — Private Dateien geben 404 an Nicht-Eigentümer ohne Freigabe-Eintrag zurück.
 
 ---
 
 ### V-02 — IDOR: Datei eines anderen Benutzers löschen ✅ SAFE
 
-**Risk**: Benutzer B löscht die Datei von Benutzer A.
-**Finding**: SAFE — Löschen prüft Eigentümerschaft; Nicht-Eigentümer erhält 404. Datei existiert nach fehlgeschlagenem Versuch noch.
+**Risiko**: Benutzer B löscht die Datei von Benutzer A.
+**Befund**: SAFE — Löschen prüft Eigentümerschaft; Nicht-Eigentümer erhält 404. Datei existiert nach fehlgeschlagenem Versuch noch.
 
 ---
 
 ### V-03 — IDOR: Datei eines anderen Benutzers aktualisieren ✅ SAFE
 
-**Risk**: Benutzer B aktualisiert Name/Metadaten der Datei von Benutzer A.
-**Finding**: SAFE — Aktualisierung prüft Eigentümerschaft; Nicht-Eigentümer ohne edit-share erhält 404.
+**Risiko**: Benutzer B aktualisiert Name/Metadaten der Datei von Benutzer A.
+**Befund**: SAFE — Aktualisierung prüft Eigentümerschaft; Nicht-Eigentümer ohne edit-share erhält 404.
 
 ---
 
 ### V-04 — Privilegienerweiterung: View-Share versucht Bearbeitung ✅ SAFE
 
-**Risk**: Benutzer mit View-only-Freigabe ruft PUT auf, um die Datei zu ändern.
-**Finding**: SAFE — Bearbeitungsprüfung erfordert `can_edit = 1`; View-share gibt 403 zurück.
+**Risiko**: Benutzer mit View-only-Freigabe ruft PUT auf, um die Datei zu ändern.
+**Befund**: SAFE — Bearbeitungsprüfung erfordert `can_edit = 1`; ein Benutzer mit View-Share erhält 403.
 
 ---
 
 ### V-05 — Eigentümerschafts-Injection: `user_id` im Request-Body ✅ SAFE
 
-**Risk**: `{ "user_id": 99, "name": "..." }` weist Datei Benutzer 99 zu.
-**Finding**: SAFE — `user_id` aus dem Body wird stillschweigend ignoriert; Eigentümerschaft kommt immer aus `X-User-Id`-Header.
+**Risiko**: `{ "user_id": 99, "name": "..." }` weist Datei Benutzer 99 zu.
+**Befund**: SAFE — `user_id` aus dem Body wird stillschweigend ignoriert; Eigentümerschaft kommt immer aus `X-User-Id`-Header.
 
 ---
 
 ### V-06 — Freigabe-Entfernung durch Nicht-Eigentümer ✅ SAFE
 
-**Risk**: Benutzer mit Freigabe entfernt sich selbst aus der Freigabeliste.
-**Finding**: SAFE — Freigabe-Lösch-Endpunkt prüft Datei-Eigentümerschaft; Nicht-Eigentümer gibt 404 zurück.
+**Risiko**: Benutzer mit Freigabe entfernt sich selbst aus der Freigabeliste.
+**Befund**: SAFE — Freigabe-Lösch-Endpunkt prüft Datei-Eigentümerschaft; ein Nicht-Eigentümer erhält 404.
 
 ---
 
 ### V-07 — SQL-Injection im Namensfeld ✅ SAFE
 
-**Risk**: `"name": "test'; DROP TABLE files; --"` zerstört Daten.
-**Finding**: SAFE — Parametrisierte Abfragen speichern den Injection-String als Literaldaten. Dateien-Tabelle intakt.
+**Risiko**: `"name": "test'; DROP TABLE files; --"` zerstört Daten.
+**Befund**: SAFE — Parametrisierte Abfragen speichern den Injection-String als Literaldaten. Die files-Tabelle bleibt intakt.
 
 ---
 
 ### V-08 — Übergroßer Name verursacht Absturz ✅ SAFE
 
-**Risk**: 300-Zeichen-Name verursacht DB-Fehler oder Speichererschöpfung.
-**Finding**: SAFE — `strlen($name) > 255`-Validierung gibt 422 zurück, bevor eingefügt wird.
+**Risiko**: 300-Zeichen-Name verursacht DB-Fehler oder Speichererschöpfung.
+**Befund**: SAFE — `strlen($name) > 255`-Validierung gibt 422 zurück, bevor eingefügt wird.
 
 ---
 
 ### V-09 — Float-Größen-Typverwechslung ✅ SAFE
 
-**Risk**: `"size": 1.5` passiert Validierung und korrumpiert Größen-Tracking.
-**Finding**: SAFE — `is_int($size)` lehnt Floats ab → 422.
+**Risiko**: `"size": 1.5` besteht die Validierung und verfälscht die Größenerfassung.
+**Befund**: SAFE — `is_int($size)` lehnt Floats ab → 422.
 
 ---
 
 ### V-10 — Edit-Share eskaliert Sichtbarkeit auf public ✅ SAFE
 
-**Risk**: Edit-Share-Benutzer setzt `"visibility": "public"`, um eine private Datei zu exponieren.
-**Finding**: SAFE — Sichtbarkeitsänderungen sind Eigentümern vorbehalten; das Visibility-Feld im PUT-Body von edit-share wird stillschweigend ignoriert.
+**Risiko**: Edit-Share-Benutzer setzt `"visibility": "public"`, um eine private Datei öffentlich zugänglich zu machen.
+**Befund**: SAFE — Sichtbarkeitsänderungen sind Eigentümern vorbehalten; das Visibility-Feld im PUT-Body eines Edit-Share-Benutzers wird stillschweigend ignoriert.
 
 ---
 
 ### V-11 — Existenzoffenlegung privater Dateien via 403 ✅ SAFE
 
-**Risk**: 403-Antwort verrät selbst nicht autorisierten Benutzern, dass die Datei existiert.
-**Finding**: SAFE — Nicht-Eigentümer erhalten 404, nicht 403. Datei-Existenz wird nicht preisgegeben.
+**Risiko**: 403-Antwort verrät selbst nicht autorisierten Benutzern, dass die Datei existiert.
+**Befund**: SAFE — Nicht-Eigentümer erhalten 404, nicht 403. Datei-Existenz wird nicht preisgegeben.
 
 ---
 
 ### V-12 — Auth-Bypass via X-User-Id: 0 oder negativ ✅ SAFE
 
-**Risk**: `X-User-Id: 0` oder `X-User-Id: -1` umgeht die Benutzerprüfung.
-**Finding**: SAFE — `ctype_digit()` + `$userId <= 0`-Prüfung gibt 401 für Null- und Negativwerte zurück.
+**Risiko**: `X-User-Id: 0` oder `X-User-Id: -1` umgeht die Benutzerprüfung.
+**Befund**: SAFE — `ctype_digit()` + `$userId <= 0`-Prüfung gibt 401 für Null- und Negativwerte zurück.
 
 ---
 
@@ -239,18 +239,18 @@ if ($userId <= 0) {
 | V-01 | IDOR: Private Datei zugänglich | ✅ SAFE |
 | V-02 | IDOR: Datei eines anderen Benutzers löschen | ✅ SAFE |
 | V-03 | IDOR: Datei eines anderen Benutzers aktualisieren | ✅ SAFE |
-| V-04 | View-Share Privilegienerweiterung | ✅ SAFE |
+| V-04 | Privilegienerweiterung durch View-Share | ✅ SAFE |
 | V-05 | Eigentümerschafts-Injection via Body | ✅ SAFE |
 | V-06 | Freigabe-Entfernung durch Nicht-Eigentümer | ✅ SAFE |
 | V-07 | SQL-Injection im Namen | ✅ SAFE |
-| V-08 | Übergroßer Name-Absturz | ✅ SAFE |
-| V-09 | Float-Größen-Typverwechslung | ✅ SAFE |
-| V-10 | Edit-Share Sichtbarkeits-Eskalation | ✅ SAFE |
+| V-08 | Absturz durch übergroßen Namen | ✅ SAFE |
+| V-09 | Typverwechslung bei Float-Größe | ✅ SAFE |
+| V-10 | Sichtbarkeits-Eskalation durch Edit-Share | ✅ SAFE |
 | V-11 | Existenzoffenlegung privater Dateien | ✅ SAFE |
 | V-12 | Auth-Bypass via ungültige User-ID | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-Private-Datei-404-Muster, header-only-Eigentümerschaft, Zwei-Stufen-Freigabeberechtigungen, strikte Typvalidierung und Eigentümer-only-Sichtbarkeit verhindern alle IDOR- und Privilegienerweiterungs-Vektoren.
+Das 404-Muster für private Dateien, die nur aus dem Header abgeleitete Eigentümerschaft, zweistufige Freigabeberechtigungen, strikte Typvalidierung und die dem Eigentümer vorbehaltene Sichtbarkeitsänderung verhindern alle IDOR- und Privilegienerweiterungs-Vektoren.
 
 ---
 
@@ -258,12 +258,12 @@ Private-Datei-404-Muster, header-only-Eigentümerschaft, Zwei-Stufen-Freigabeber
 
 | Anti-Muster | Risiko |
 |---|---|
-| 403 für private Datei an Nicht-Eigentümer zurückgeben | Gibt nicht-autorisierten Benutzern Aufschluss über Datei-Existenz |
-| `user_id` aus Request-Body für Eigentümerschaft akzeptieren | Jeder authentifizierte Benutzer beansprucht Eigentümerschaft über jede Datei |
-| View-Share PUT aufrufen lassen | Freigegebene Betrachter können Datei-Metadaten ändern |
-| Edit-Share Sichtbarkeit ändern lassen | Freigegebene Bearbeiter exponieren private Dateien für die Öffentlichkeit |
-| Freigegebenen Benutzer eigene Freigabe entfernen lassen | Benutzer können dem Eigentümer die Zugriffsverwaltung entziehen |
-| `size: 1.5` (Float) akzeptieren | Typverwechslung; nicht-ganzzahlige Dateigrößen korrumpieren Größen-Tracking |
+| 403 für private Datei an Nicht-Eigentümer zurückgeben | Verrät nicht autorisierten Benutzern, dass die Datei existiert |
+| `user_id` aus Request-Body für Eigentümerschaft akzeptieren | Jeder authentifizierte Benutzer kann die Eigentümerschaft an jeder Datei beanspruchen |
+| View-Share PUT aufrufen lassen | Benutzer mit View-Share können Datei-Metadaten ändern |
+| Edit-Share Sichtbarkeit ändern lassen | Benutzer mit Edit-Share können private Dateien öffentlich zugänglich machen |
+| Freigabe-Empfänger die eigene Freigabe entfernen lassen | Benutzer können dem Eigentümer die Zugriffsverwaltung entziehen |
+| `size: 1.5` (Float) akzeptieren | Typverwechslung; nicht ganzzahlige Dateigrößen verfälschen die Größenerfassung |
 | Kein `name`-Längenlimit | Lange Dateinamen können DB-Spaltenüberlauf oder Speicherprobleme verursachen |
 | `X-User-Id: 0` als gültig akzeptieren | User-ID 0 kann auf nicht initialisierte Zeilen passen oder Eigentümerschaftsprüfungen umgehen |
 | `ctype_digit()` ohne `> 0`-Prüfung | `"0"` besteht `ctype_digit`, ist aber keine gültige User-ID |

@@ -1,6 +1,6 @@
 # So fügen Sie Geolocation-Suche hinzu
 
-Latitude/Longitude-Punkte speichern und nach Nähe (nearby radius) oder Bounding Box suchen.
+Latitude/Longitude-Punkte speichern und nach Nähe (Umkreissuche) oder Bounding Box suchen.
 
 ## Schema
 
@@ -109,6 +109,6 @@ if ($vals['min_lng'] > $vals['max_lng']) { throw new ValidationException([...]);
 ## Sicherheitshinweise
 
 - Alle Koordinateneingaben werden darauf geprüft, dass sie numerisch sind und im gültigen Bereich liegen, und die Abfragen sind parametrisiert, um SQL-Injection zu verhindern.
-- Radius auf `MAX_RADIUS_KM` (20.000 km) begrenzt, um degenerierte Bounding Boxes zu verhindern.
-- Negativer Radius abgelehnt (422) vor der Abfrageausführung.
-- NaN / nicht-numerische Strings durch `is_numeric()`-Prüfung abgelehnt.
+- Der Radius wird auf `MAX_RADIUS_KM` (20.000 km) begrenzt, um entartete Bounding Boxes zu verhindern.
+- Ein negativer Radius wird vor der Abfrageausführung abgelehnt (422).
+- NaN / nicht-numerische Strings werden durch die `is_numeric()`-Prüfung abgelehnt.

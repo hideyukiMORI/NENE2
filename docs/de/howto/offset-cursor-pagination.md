@@ -52,7 +52,7 @@ GET /articles/offset?limit=10&offset=100
 → {"items": [], "has_more": false}
 ```
 
-`next_offset = offset + limit` wenn `has_more`, sonst `null`.
+`next_offset = offset + limit`, wenn `has_more` wahr ist, sonst `null`.
 
 ## Cursor-Paginierung
 
@@ -74,7 +74,7 @@ GET /articles/cursor?limit=10&after=5
 → {"items": [...], "has_more": false, "next_cursor": null}
 ```
 
-Cursor ist die `id` des zuletzt zurückgegebenen Artikels: `WHERE id < $after ORDER BY id DESC LIMIT $limit + 1` (einen zusätzlichen Eintrag vorab lesen, um `has_more` zu bestimmen).
+Der Cursor ist die `id` des zuletzt zurückgegebenen Artikels: `WHERE id < $after ORDER BY id DESC LIMIT $limit + 1` (eine zusätzliche Zeile abrufen, um `has_more` zu bestimmen).
 
 ## Kategorie-Filter
 
@@ -87,7 +87,7 @@ GET /articles/by-category?category=tech&limit=5
 
 | Kriterium | Offset | Cursor |
 |-----------|--------|--------|
-| Sprung auf beliebige Seiten | ✅ `?offset=50` | ❌ Muss traversieren |
+| Sprung auf beliebige Seiten | ✅ `?offset=50` | ❌ Seiten müssen nacheinander durchlaufen werden |
 | Gesamtanzahl benötigt | ✅ Immer enthalten | ❌ Teuer |
 | Konsistente Ergebnisse bei Inserts | ❌ Neue Zeile verschiebt Seite | ✅ Stabil |
 | Performance bei großen Datensätzen | ❌ `OFFSET N` scannt N Zeilen | ✅ `WHERE id < X` nutzt Index |
@@ -99,7 +99,7 @@ GET /articles/by-category?category=tech&limit=5
 
 | Anti-Muster | Risiko |
 |---|---|
-| `next_offset` auch auf letzter Seite zurückgeben | Client macht eine zusätzliche leere Anfrage |
-| `OFFSET N` auf Tabellen mit Millionen Zeilen verwenden | DB scannt N Zeilen vor der Rückgabe; bei großen Daten Cursor verwenden |
+| `next_offset` auch auf letzter Seite zurückgeben | Client sendet eine überflüssige Anfrage, die ein leeres Ergebnis liefert |
+| `OFFSET N` auf Tabellen mit Millionen Zeilen verwenden | DB scannt N Zeilen vor der Rückgabe; bei großen Datenmengen einen Cursor verwenden |
 | `has_more` aus Cursor-Antwort weglassen | Client kann nicht wissen, ob die nächste Seite abgerufen werden soll |
 | Timestamp als Cursor verwenden | Doppelte Timestamps verursachen übersprungene oder wiederholte Zeilen; eine eindeutige Integer-ID verwenden |

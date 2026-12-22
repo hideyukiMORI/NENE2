@@ -1,6 +1,6 @@
 # Persönlicher Daten-Export
 
-Ein DSGVO-ähnlicher Daten-Export ermöglicht Benutzern, alle ihre persönlichen Daten herunterzuladen. Die primären Anliegen sind: Ausschluss sensibler Felder aus der Export-Nutzlast, sichere Download-Token und Ablauf-Durchsetzung.
+Ein Daten-Export im Sinne der DSGVO ermöglicht es Benutzern, alle ihre personenbezogenen Daten herunterzuladen. Im Vordergrund stehen der Ausschluss sensibler Felder aus der Export-Nutzlast, sichere Download-Token und die Durchsetzung der Ablaufzeit.
 
 ## Kernkomponenten
 
@@ -33,7 +33,7 @@ $token = bin2hex(random_bytes(32));
 
 ## Ausschluss sensibler Felder
 
-Die Export-Nutzlast darf niemals Anmeldedaten oder Felder enthalten, in deren Export der Benutzer nicht explizit eingewilligt hat. Ausschluss auf Repository-Ebene, nicht auf HTTP-Schicht:
+Die Export-Nutzlast darf niemals Anmeldedaten oder Felder enthalten, in deren Export der Benutzer nicht explizit eingewilligt hat. Diese Felder auf Repository-Ebene ausschließen, nicht in der HTTP-Schicht:
 
 ```php
 public function processExport(string $token, User $user, array $activities, string $now): DataExport
@@ -85,15 +85,15 @@ pending ──(process aufgerufen, nicht abgelaufen)──▶ ready ──(downl
 ## Download: 410 Gone vs. 404 Not Found
 
 - **404**: Das Token existiert nicht in der Datenbank.
-- **410 Gone**: Das Token existiert, ist aber abgelaufen. Das ist der korrekte Status — die Ressource existierte und wurde seitdem entfernt. Clients können dieses Signal nutzen, um den Benutzer aufzufordern, einen neuen Export anzufordern.
+- **410 Gone**: Das Token existiert, ist aber abgelaufen. Das ist der korrekte Status — die Ressource existierte, ist aber nicht mehr verfügbar. Clients können dieses Signal nutzen, um den Benutzer aufzufordern, einen neuen Export anzufordern.
 
 ## Designentscheidungen
 
 **Warum ein separater `process`-Schritt statt synchroner Generierung?**
-Export-Nutzlasten können groß sein (jahrelange Aktivitätsdaten). Synchrone Generierung im HTTP-Handler riskiert Timeouts und bindet einen Worker. Das asynchrone Muster ermöglicht es dem Benutzer, anzufragen und später nachzuschauen. In diesem FT wird der Verarbeitungsschritt als API exponiert, um die Worker-Aufrufsimulation zu ermöglichen.
+Export-Nutzlasten können groß sein (jahrelange Aktivitätsdaten). Synchrone Generierung im HTTP-Handler birgt das Risiko von Timeouts und bindet einen Worker. Das asynchrone Muster ermöglicht es dem Benutzer, einen Export anzufordern und später nachzusehen. In diesem FT wird der Verarbeitungsschritt als API bereitgestellt, um den Aufruf durch einen Worker zu simulieren.
 
-**Warum das Token als Download-URL statt die Export-ID verwenden?**
+**Warum in der Download-URL das Token statt der Export-ID verwenden?**
 Eine sequentielle Integer-ID ist IDOR-anfällig — Benutzer 1 könnte den Export von Benutzer 2 herunterladen, indem er die ID inkrementiert. Ein opakes Zufalls-Token macht die Download-URL nicht erratbar.
 
 **Soll `process` ein öffentlicher Endpunkt sein?**
-In der Produktion nicht. Der Process-Endpunkt sollte nur von internen Workern aufgerufen werden (via API-Key, internes Netzwerk oder Queue). In diesem FT ist er für Testbarkeit exponiert. Die Token-Entropie bietet einigen Schutz, ersetzt aber keine ordnungsgemäße Worker-Authentifizierung.
+In der Produktion nicht. Der Process-Endpunkt sollte nur von internen Workern aufgerufen werden (via API-Key, internes Netzwerk oder Queue). In diesem FT ist er zu Testzwecken öffentlich erreichbar. Die Token-Entropie bietet einigen Schutz, ersetzt aber keine ordnungsgemäße Worker-Authentifizierung.

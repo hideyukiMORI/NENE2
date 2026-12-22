@@ -1,10 +1,10 @@
 # How-to: SQLite-Fensterfunktionen verwenden
 
-Fensterfunktionen berechnen einen Wert über eine Menge von Zeilen *bezogen auf die aktuelle Zeile*, ohne sie zu einer einzigen Gruppe zusammenzufassen (wie es `GROUP BY` tut). Sie sind das richtige Werkzeug für **Rangbildung**, **laufende Summen** und **Periodenvergleich** — drei Muster, die in PHP im Nachhinein umständlich und langsam sind.
+Fensterfunktionen berechnen einen Wert über eine Menge von Zeilen, *die mit der aktuellen Zeile in Beziehung stehen*, ohne sie zu einer einzigen Gruppe zusammenzufassen (wie es `GROUP BY` tut). Sie sind das richtige Werkzeug für **Rangbildung**, **laufende Summen** und **Periodenvergleich** — drei Muster, die sich nachträglich in PHP nur umständlich und langsam umsetzen lassen.
 
-SQLite unterstützt Fensterfunktionen seit **3.25.0** (2018). NENE2 wird mit dem in PHP gebündelten SQLite ausgeliefert, das deutlich neuer ist; MySQL 8.0+ und PostgreSQL unterstützen ebenfalls dieselbe Syntax, sodass diese Abfragen über die drei Adapter portierbar sind, die NENE2 anvisiert.
+SQLite unterstützt Fensterfunktionen seit **3.25.0** (2018). NENE2 nutzt die mit PHP gebündelte SQLite-Bibliothek, die deutlich neuer ist; MySQL 8.0+ und PostgreSQL unterstützen ebenfalls dieselbe Syntax, sodass sich diese Abfragen zwischen den drei Adaptern portieren lassen, die NENE2 unterstützt.
 
-Sie führen sie über `DatabaseQueryExecutorInterface::fetchAll()` aus wie jede andere Leseabfrage — es gibt keine spezielle Framework-Unterstützung zu verdrahten.
+Sie führen sie über `DatabaseQueryExecutorInterface::fetchAll()` aus wie jede andere Leseabfrage — eine spezielle Framework-Unterstützung muss nicht eingerichtet werden.
 
 **Voraussetzung**: Sie haben ein Repository, das auf `DatabaseQueryExecutorInterface` basiert. Siehe [Datenbankgestützten Endpunkt hinzufügen](add-database-endpoint.md).
 
@@ -17,7 +17,7 @@ ROW_NUMBER() OVER (PARTITION BY game ORDER BY points DESC)
 ```
 
 - `PARTITION BY game` — das Fenster für jedes Spiel neu starten (weglassen, um alle Zeilen als ein Fenster zu behandeln).
-- `ORDER BY points DESC` — Ordnung *innerhalb* der Partition; dies definiert, was „erste" und „vorherige" bedeuten.
+- `ORDER BY points DESC` — Sortierung *innerhalb* der Partition; dies definiert, was „erste“ und „vorherige“ bedeuten.
 
 Wenn mehrere Spalten dasselbe Fenster wiederverwenden, benennen Sie es einmal mit einer `WINDOW`-Klausel:
 
@@ -35,7 +35,7 @@ ORDER BY game, points DESC;
 
 ## 2. Rangbildung: `ROW_NUMBER` vs. `RANK` vs. `DENSE_RANK`
 
-Die drei unterscheiden sich nur darin, wie sie Gleichstände behandeln. Gegeben zwei Spieler, die mit 150 in `chess` gleichauf liegen:
+Die drei unterscheiden sich nur darin, wie sie Gleichstände behandeln. Angenommen, zwei Spieler liegen in `chess` mit 150 Punkten gleichauf:
 
 | player | game  | points | `ROW_NUMBER` | `RANK` | `DENSE_RANK` |
 |--------|-------|--------|--------------|--------|--------------|
@@ -43,11 +43,11 @@ Die drei unterscheiden sich nur darin, wie sie Gleichstände behandeln. Gegeben 
 | c      | chess | 150    | 2            | 1      | 1            |
 | a      | chess | 100    | 3            | 3      | 2            |
 
-- **`ROW_NUMBER`** — immer eindeutig (1, 2, 3). Verwenden Sie es für stabile Paginierungs-Cursor oder „genau einen pro Gruppe auswählen".
-- **`RANK`** — Gleichstände teilen sich einen Rang, dann wird übersprungen (1, 1, 3). Verwenden Sie es für Bestenlisten, bei denen „gemeinsamer 1. Platz" sinnvoll ist.
-- **`DENSE_RANK`** — Gleichstände teilen sich einen Rang, keine Lücke (1, 1, 2). Verwenden Sie es für „Stufen-" / Noten-Buckets.
+- **`ROW_NUMBER`** — immer eindeutig (1, 2, 3). Verwenden Sie es für stabile Paginierungs-Cursor oder „genau einen pro Gruppe auswählen“.
+- **`RANK`** — Gleichplatzierte teilen sich einen Rang, die folgenden Ränge werden übersprungen (1, 1, 3). Verwenden Sie es für Bestenlisten, bei denen „gemeinsamer 1. Platz“ sinnvoll ist.
+- **`DENSE_RANK`** — Gleichplatzierte teilen sich einen Rang, ohne Lücke (1, 1, 2). Verwenden Sie es zur Einteilung in Stufen oder Noten.
 
-> Wählen Sie die Rang-Funktion bewusst. Eine Bestenliste, die zwei „Rang 2"-Spieler und keinen „Rang 1" zeigt, ist fast immer eine Verwechslung von `RANK`/`ROW_NUMBER`.
+> Wählen Sie die Rang-Funktion bewusst. Zeigt eine Bestenliste zwei Spieler auf „Rang 2“ und keinen auf „Rang 1“, wurden fast immer `RANK` und `ROW_NUMBER` verwechselt.
 
 In einer Repository-Methode:
 
@@ -72,7 +72,7 @@ public function topRankedByGame(string $game): array
 
 ## 3. Laufende Summe: ein Aggregat als Fenster
 
-Jedes Aggregat (`SUM`, `AVG`, `COUNT`, …) wird zu einem *laufenden* Aggregat, wenn ihm eine `OVER (...)`-Klausel und ein Rahmen gegeben wird:
+Jedes Aggregat (`SUM`, `AVG`, `COUNT`, …) wird zu einem *laufenden* Aggregat, wenn es mit einer `OVER (...)`-Klausel und einem Rahmen versehen wird:
 
 ```sql
 SELECT created_at, points,
@@ -88,13 +88,13 @@ ORDER BY created_at;
 | 2026-01-03 | 150    | 400           |
 | 2026-01-04 | 90     | 490           |
 
-`ROWS UNBOUNDED PRECEDING` bedeutet „jede Zeile vom Beginn der Partition bis zur aktuellen Zeile". Ohne einen expliziten Rahmen summiert der Standard (`RANGE UNBOUNDED PRECEDING`) **alle Zeilen, die beim `ORDER BY`-Wert gleichauf liegen**, in denselben Schritt — eine subtile Quelle falscher Summen, wenn Zeitstempel kollidieren. Seien Sie explizit mit `ROWS`, wenn Sie eine echte Zeile-für-Zeile laufende Summe wollen.
+`ROWS UNBOUNDED PRECEDING` bedeutet „jede Zeile vom Beginn der Partition bis zur aktuellen Zeile“. Ohne einen expliziten Rahmen summiert der Standard (`RANGE UNBOUNDED PRECEDING`) **alle Zeilen, die beim `ORDER BY`-Wert gleichauf liegen**, in denselben Schritt — eine subtile Quelle falscher Summen, wenn Zeitstempel kollidieren. Geben Sie `ROWS` explizit an, wenn Sie eine echte zeilenweise laufende Summe benötigen.
 
 ---
 
 ## 4. Periodenvergleich: `LAG` und `LEAD`
 
-`LAG` liest eine Spalte aus der *vorherigen* Zeile im Fenster; `LEAD` liest die *nächste*. Dies berechnet ein Delta ohne Self-Join:
+`LAG` liest eine Spalte aus der *vorherigen* Zeile im Fenster; `LEAD` liest die *nächste*. So lässt sich ein Delta ohne Self-Join berechnen:
 
 ```sql
 SELECT created_at, points,
@@ -110,13 +110,13 @@ ORDER BY created_at;
 | 2026-01-03 | 150    | 0     |
 | 2026-01-04 | 90     | −60   |
 
-Das `delta` der ersten Zeile ist `NULL`, weil es keine vorherige Zeile gibt. Geben Sie einen Standardwert an, um Null-Behandlung nachgelagert zu vermeiden: `LAG(points, 1, 0)` gibt `0` statt `NULL` für die erste Zeile zurück. Bilden Sie `NULL` in Ihrem DTO auf einen typisierten Wert ab, anstatt es in die JSON-Antwort durchsickern zu lassen.
+Das `delta` der ersten Zeile ist `NULL`, weil es keine vorherige Zeile gibt. Geben Sie einen Standardwert an, um eine nachgelagerte NULL-Behandlung zu vermeiden: `LAG(points, 1, 0)` gibt `0` statt `NULL` für die erste Zeile zurück. Bilden Sie andernfalls `NULL` in Ihrem DTO auf einen typisierten Wert ab, anstatt es in die JSON-Antwort durchsickern zu lassen.
 
 ---
 
 ## 5. Filtern auf einem Fensterergebnis
 
-Sie **können** keine Fensterfunktion in eine `WHERE`-Klausel setzen — Fenster werden *nach* `WHERE` ausgewertet. Wickeln Sie die Abfrage in eine Unterabfrage (oder CTE) und filtern Sie auf den Alias:
+Sie können eine Fensterfunktion **nicht** in einer `WHERE`-Klausel verwenden — Fenster werden *nach* `WHERE` ausgewertet. Kapseln Sie die Abfrage in einer Unterabfrage (oder CTE) und filtern Sie nach dem Alias:
 
 ```sql
 WITH ranked AS (
@@ -130,13 +130,13 @@ WHERE rn <= 3            -- top 3 per game
 ORDER BY game, points DESC;
 ```
 
-Diese „Top-N-pro-Gruppe"-Form ist der häufigste reale Anwendungsfall; greifen Sie zu ihr statt zu `N` separaten `LIMIT`-Abfragen.
+Diese „Top-N-pro-Gruppe“-Form ist der häufigste Anwendungsfall in der Praxis; verwenden Sie sie anstelle von `N` separaten `LIMIT`-Abfragen.
 
 ---
 
 ## 6. Als typisierte Antwort zurückgeben
 
-Halten Sie das SQL im Repository und bilden Sie auf ein readonly DTO ab, bevor es den Controller erreicht — übergeben Sie nicht das rohe `array` über die Grenze:
+Halten Sie das SQL im Repository und bilden Sie das Ergebnis auf ein readonly-DTO ab, bevor es den Controller erreicht — übergeben Sie nicht das rohe `array` über die Grenze:
 
 ```php
 final readonly class GameRanking
@@ -171,7 +171,7 @@ public function topRankedByGame(string $game): array
 }
 ```
 
-SQLite gibt alle Spaltenwerte über PDO als Zeichenketten zurück, also casten Sie (`(int)`, `(float)`) innerhalb des Mappers — das Fensterfunktions-Ergebnis (`rank`, `running_total`) ist keine Ausnahme.
+SQLite gibt alle Spaltenwerte über PDO als Zeichenketten zurück; casten Sie sie daher innerhalb des Mappers (`(int)`, `(float)`) — das Fensterfunktions-Ergebnis (`rank`, `running_total`) ist keine Ausnahme.
 
 ---
 
@@ -180,7 +180,7 @@ SQLite gibt alle Spaltenwerte über PDO als Zeichenketten zurück, also casten S
 - **`WHERE` kann Fenster-Aliase nicht sehen** — in einer äußeren Abfrage/CTE filtern (§5).
 - **Standardrahmen ist `RANGE`, nicht `ROWS`** — bei laufenden Summen explizit `ROWS UNBOUNDED PRECEDING` verwenden (§3).
 - **`LAG`/`LEAD` geben `NULL` an den Rändern zurück** — einen Standardwert übergeben oder auf einen typisierten Wert abbilden (§4).
-- **Portabilität** — die obige Syntax ist Standard und läuft auf SQLite 3.25+, MySQL 8.0+ und PostgreSQL. Wenn Sie älteres MySQL (5.7) anvisieren, sind Fensterfunktionen nicht verfügbar; greifen Sie auf einen Self-Join zurück oder berechnen Sie in PHP.
+- **Portabilität** — die obige Syntax ist Standard und läuft auf SQLite 3.25+, MySQL 8.0+ und PostgreSQL. Wenn Sie ein älteres MySQL (5.7) unterstützen müssen, sind Fensterfunktionen nicht verfügbar; greifen Sie auf einen Self-Join zurück oder berechnen Sie in PHP.
 - **Die `ORDER BY`-Spalten indexieren** — `PARTITION BY` / `ORDER BY` eines Fensters profitieren von denselben Indizes wie eine normale Sortierung.
 
 ---
@@ -189,4 +189,4 @@ SQLite gibt alle Spaltenwerte über PDO als Zeichenketten zurück, also casten S
 
 - [Datenbanktransaktionen verwenden](use-transactions.md) — atomare mehrstufige Schreibvorgänge
 - [Bestenlisten-Rangbildung](leaderboard-ranking.md) — ein Produktrezept, das auf Rangbildung aufbaut
-- [Datenbankgestützten Endpunkt hinzufügen](add-database-endpoint.md) — Repository- + Executor-Verdrahtung
+- [Datenbankgestützten Endpunkt hinzufügen](add-database-endpoint.md) — Verdrahtung von Repository und Executor

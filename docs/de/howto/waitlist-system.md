@@ -88,7 +88,7 @@ $position = $this->repository->positionOf($entry);
 // SELECT COUNT(*) FROM waitlist_entries WHERE status = 'waiting' AND id <= ?
 ```
 
-Position ist der 1-basierte Rang in der `waiting`-Warteschlange. Genehmigte/abgelehnte Einträge zählen nicht. Das gibt Benutzern einen aussagekräftigen Platz in der Schlange.
+Die Position ist der 1-basierte Rang in der `waiting`-Warteschlange. Genehmigte/abgelehnte Einträge zählen nicht. Das gibt Benutzern einen aussagekräftigen Platz in der Schlange.
 
 ## Admin-Übergang mit match
 
@@ -106,7 +106,7 @@ private function handleTransition(int $id, WaitlistStatus $newStatus): ResponseI
 }
 ```
 
-`match` ist erschöpfend — der `default`-Fall fängt unerwartete Rückgabewerte aus dem Repository ab.
+Der `default`-Zweig macht das `match` erschöpfend: Er fängt unerwartete Rückgabewerte aus dem Repository ab.
 
 ## Verlassen (nur im Waiting-Status)
 
@@ -133,7 +133,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-`hash_equals()` verhindert Timing-Angriffe. Leerer Admin-Key gibt immer false zurück (fail-closed).
+`hash_equals()` verhindert Timing-Angriffe. Ist der Admin-Key leer, gibt die Prüfung immer false zurück (fail-closed).
 
 ## Notiz-Validierung
 
@@ -149,7 +149,7 @@ private function resolveNote(mixed $raw): ?string
 }
 ```
 
-Notizen sind optional (null wenn fehlend/leer), max 500 Zeichen, werden bei Überschreitung abgeschnitten (nicht abgelehnt).
+Notizen sind optional (null, wenn sie fehlen oder leer sind), auf 500 Zeichen begrenzt und werden bei Überschreitung abgeschnitten (nicht abgelehnt).
 
 ---
 
@@ -159,10 +159,10 @@ Notizen sind optional (null wenn fehlend/leer), max 500 Zeichen, werden bei Übe
 |-------------|--------|
 | Kein `UNIQUE(user_id)`-Constraint | Gleichzeitige Beitritte erzeugen doppelte Einträge; Race Condition |
 | `/{id}` vor `/me` registrieren | `/waitlist/me` wird unerreichbar — weil `{id}` den Wert `"me"` abfängt |
-| Übergang aus Terminal-Zustand erlauben | Genehmigter Eintrag nach Zugangsgewährung abgelehnt; Zustandsmaschine kaputt |
-| Verlassen aus Terminal-Zustand erlauben | Genehmigter Benutzer verlässt; die Zugangsgewährung verwaist |
+| Übergang aus einem terminalen Zustand erlauben | Genehmigter Eintrag wird nach der Zugangsgewährung noch abgelehnt; Zustandsmaschine ist inkonsistent |
+| Verlassen aus einem terminalen Zustand erlauben | Genehmigter Benutzer verlässt die Warteliste; die Zugangsgewährung verwaist |
 | Position basierend auf `id ASC` mit allen Einträgen berechnen | Zählt genehmigte/abgelehnte Benutzer; Positionsnummer ist irreführend |
 | Admin-Key in DB speichern | Key-Rotation erfordert DB-Update; stattdessen Env-Var verwenden |
-| `==` statt `hash_equals()` für Admin-Key | Timing-Angriff enthüllt Key ein Zeichen nach dem anderen |
-| Kein Admin-Fail-Closed | Leerer Key in Env erlaubt unauthentifizierten Admin-Zugriff |
-| Notiz ablehnen wenn zu lang | UX: Abschneiden ist benutzerfreundlicher als Ablehnen für weiche Metadaten wie Notizen |
+| `==` statt `hash_equals()` für Admin-Key | Timing-Angriff legt den Key Zeichen für Zeichen offen |
+| Keine Fail-Closed-Prüfung für den Admin-Key | Leerer Key in Env erlaubt unauthentifizierten Admin-Zugriff |
+| Notiz ablehnen, wenn sie zu lang ist | UX: Bei unkritischen Metadaten wie Notizen ist Abschneiden benutzerfreundlicher als Ablehnen |

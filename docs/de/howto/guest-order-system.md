@@ -11,9 +11,9 @@ Diese Anleitung führt durch den Aufbau eines E-Commerce-Bestellablaufs, bei dem
 ## Was wir bauen
 
 - `POST /products` — ein Produkt erstellen (Name, Preis, Bestand)
-- `POST /cart` — ein Produkt zum Warenkorb hinzufügen (akkumuliert Menge, wenn bereits vorhanden)
+- `POST /cart` — ein Produkt zum Warenkorb hinzufügen (erhöht die Menge, wenn es bereits enthalten ist)
 - `GET /cart` — Warenkorb-Inhalt mit Gesamtbetrag anzeigen (X-User-Id identifiziert den Benutzer)
-- `DELETE /cart/{productId}` — ein Element aus dem Warenkorb entfernen
+- `DELETE /cart/{productId}` — einen Artikel aus dem Warenkorb entfernen
 - `POST /orders` — eine Bestellung aufgeben (validiert Bestand, dekrementiert Bestand, leert Warenkorb)
 - `GET /orders/{orderId}` — Bestelldetails mit Positionen anzeigen (nur Eigentümer)
 
@@ -61,7 +61,7 @@ CREATE TABLE order_items (
 );
 ```
 
-`UNIQUE (user_id, product_id)` auf `cart_items` verhindert doppelte Zeilen — das erneute Hinzufügen desselben Produkts akkumuliert die Menge.
+`UNIQUE (user_id, product_id)` auf `cart_items` verhindert doppelte Zeilen — beim erneuten Hinzufügen desselben Produkts wird die Menge erhöht.
 
 ---
 
@@ -121,7 +121,7 @@ public function addToCart(int $userId, int $productId, int $quantity, string $no
 
 ## Bestandsvalidierung vor Bestellaufgabe
 
-Alle Positionen vor dem Dekrementieren des Bestands prüfen. Das Rollback teilweiser Dekrementierungen ist komplex — zuerst validieren, dann handeln:
+Alle Positionen vor dem Dekrementieren des Bestands prüfen. Eine teilweise Reduzierung rückgängig zu machen ist komplex — zuerst validieren, dann handeln:
 
 ```php
 // Alle Positionen validieren
@@ -153,13 +153,13 @@ $this->repository->clearCart($actorId);
 $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $items));
 ```
 
-Wird in PHP aus dem Join-Abfrage-Ergebnis berechnet, nicht in SQL. Dieselbe Berechnung wird für die Warenkorb-Vorschau und den gespeicherten Bestellbetrag verwendet.
+Der Gesamtbetrag wird in PHP aus dem Ergebnis der Join-Abfrage berechnet, nicht in SQL. Dieselbe Berechnung wird für die Warenkorb-Vorschau und den gespeicherten Bestellbetrag verwendet.
 
 ---
 
 ## Warenkorb-Isolation pro Benutzer
 
-Warenkorbelemente werden immer nach `user_id` gefiltert. Jeder Benutzer sieht und modifiziert nur seinen eigenen Warenkorb. Der `GET /cart`-Handler gibt eine leere Liste für Benutzer ohne Elemente zurück — niemals den Warenkorb eines anderen Benutzers.
+Warenkorbartikel werden immer nach `user_id` gefiltert. Jeder Benutzer sieht und modifiziert nur seinen eigenen Warenkorb. Der `GET /cart`-Handler gibt eine leere Liste für Benutzer ohne Artikel im Warenkorb zurück — niemals den Warenkorb eines anderen Benutzers.
 
 ---
 
@@ -169,6 +169,6 @@ Warenkorbelemente werden immer nach `user_id` gefiltert. Jeder Benutzer sieht un
 |------------|--------|
 | Gleiches Produkt zweimal hinzufügen erzeugt doppelte Zeilen | `UNIQUE (user_id, product_id)` + UPDATE bei Konflikt |
 | Preisänderungen nach Bestellaufgabe verfälschen die Bestellhistorie | `name` und `price` zur Bestellzeit in `order_items` kopieren |
-| Teilweises Bestandsdekrement bei Multi-Position-Fehler | Alle Positionen zuerst validieren, dann alle dekrementieren |
+| Bestand nur teilweise verringert, wenn eine von mehreren Positionen fehlschlägt | Alle Positionen zuerst validieren, dann alle dekrementieren |
 | Live-Produktpreis in Bestelldetails zurückgeben | `order_items.price` abfragen, nicht `products.price` |
-| Warenkorb für alle Benutzer sichtbar | `cart_items` immer nach `user_id` filtern |
+| Warenkorb für andere Benutzer sichtbar | `cart_items` immer nach `user_id` filtern |

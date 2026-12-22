@@ -6,7 +6,7 @@ Dieser Leitfaden demonstriert eine persönliche Wunschlisten-API mit vollständi
 
 - Benutzer verwalten private Wunschlisten über `POST /wishes`, `GET /wishes/{id}`, `PATCH /wishes/{id}`, `DELETE /wishes/{id}`.
 - `GET /users/{userId}/wishes` listet die Wünsche eines Benutzers auf (nur Eigentümer oder Admin).
-- IDOR: Nicht-Eigentümer erhalten immer 404 (nicht 403), um die Ressourcenexistenz nicht zu offenbaren.
+- IDOR: Nicht-Eigentümer erhalten immer 404 (nicht 403), um nicht preiszugeben, dass die Ressource existiert.
 - Admins werden durch den `X-Admin-Key`-Header identifiziert; fail-closed, wenn der Schlüssel leer ist.
 
 ## Schema
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_wishes_user ON wishes (user_id, priority DESC, id
 
 ## VULN-A: SQL-Injection
 
-Alle Abfragen verwenden PDO-Prepared Statements mit benannten Platzhaltern. Der Titel `'; DROP TABLE wishes; --` wird unverändert gespeichert, ohne Schaden anzurichten:
+Alle Abfragen verwenden PDO Prepared Statements mit benannten Platzhaltern. Der Titel `'; DROP TABLE wishes; --` wird unverändert gespeichert, ohne Schaden anzurichten:
 
 ```php
 $this->pdo->prepare(
@@ -37,7 +37,7 @@ $this->pdo->prepare(
 
 ## VULN-B: Mass Assignment
 
-Der `update()`-Handler pflegt eine explizite Feld-Allowlist. Felder wie `user_id`, `created_at` oder `id`, die vom Client gesendet werden, werden stillschweigend ignoriert:
+Der `update()`-Handler verwendet eine explizite Feld-Allowlist. Felder wie `user_id`, `created_at` oder `id`, die vom Client gesendet werden, werden stillschweigend ignoriert:
 
 ```php
 $allowed = ['title', 'url', 'priority', 'fulfilled'];
@@ -48,7 +48,7 @@ foreach ($allowed as $field) {
 
 ## VULN-C: IDOR
 
-Lese- und Löschvorgänge durch Nicht-Eigentümer geben 404 (nicht 403) zurück, um die Ressourcenexistenz zu verbergen:
+Lese- und Löschvorgänge durch Nicht-Eigentümer geben 404 (nicht 403) zurück, um zu verbergen, dass die Ressource existiert:
 
 ```php
 if (!$isAdmin && (int) $wish['user_id'] !== $uid) {
@@ -66,7 +66,7 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 
 ## VULN-D: Admin-Fail-Closed
 
-Ein leerer `adminKey` gewährt niemals Admin-Rechte. Ohne diesen Guard würde ein unkonfiguriertes Deployment jeden `X-Admin-Key: `-Header als gültig behandeln:
+Ein leerer `adminKey` gewährt niemals Admin-Rechte. Ohne diesen Guard würde ein unkonfiguriertes Deployment einen fehlenden oder leeren `X-Admin-Key: `-Header als gültig behandeln:
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -90,7 +90,7 @@ if (!ctype_digit($raw) || strlen($raw) > 18) {
 
 ## VULN-I: Negative Werte
 
-Priorität muss 0–100 sein. Negative Werte und Werte über 100 geben 422 zurück:
+Die Priorität muss zwischen 0 und 100 liegen. Negative Werte und Werte über 100 geben 422 zurück:
 
 ```php
 if (!is_int($priorityRaw) || $priorityRaw < 0 || $priorityRaw > 100) {
@@ -129,7 +129,7 @@ GET    /users/{userId}/wishes  Wünsche des Benutzers auflisten (Eigentümer ode
 | `url` | Optional, max. 500 Zeichen |
 | `priority` | Integer 0–100 (nicht String/Float); Standard 0 |
 | `fulfilled` | Nur Boolean (nicht 1/0) bei PATCH |
-| `{id}` Pfad | `ctype_digit`, max. 18 Zeichen, >0; sonst 404 |
+| `{id}` im Pfad | `ctype_digit`, max. 18 Zeichen, >0; sonst 404 |
 
 ## Siehe auch
 

@@ -7,14 +7,14 @@
 
 ## Was dieser Trial beweist
 
-Ein einmaliges Geheimnis speichert eine verschlüsselte Nachricht, die nur einmal gelesen werden kann. Nach dem ersten erfolgreichen Lesen wird das Geheimnis dauerhaft verbraucht.
+Ein Einmal-Geheimnis speichert eine verschlüsselte Nachricht, die nur einmal gelesen werden kann. Nach dem ersten erfolgreichen Lesen wird das Geheimnis dauerhaft verbraucht.
 
 Sicherheitsanforderungen:
 1. **256-Bit-Token-Entropie** — Brute Force ist rechnerisch nicht machbar
 2. **Atomarer Verbrauch** — `UPDATE WHERE consumed=0` verhindert Double-Read-Race-Conditions
-3. **IDOR-Prävention** — Löschen erfordert sowohl Token als auch Benutzer-Eigentümerschaft
-4. **Mass Assignment blockiert** — consumed/token/created_at sind nur serverseitig
-5. **Typsicherheit** — V::str() / V::userId() / V::queryInt() lehnen Nicht-String-Eingaben ab
+3. **IDOR-Prävention** — Löschen erfordert sowohl das Token als auch die Eigentümerschaft des Benutzers
+4. **Mass Assignment blockiert** — consumed/token/created_at werden nur serverseitig gesetzt
+5. **Typsicherheit** — V::str() / V::userId() / V::queryInt() lehnen Eingaben mit falschem Typ oder Format ab
 
 ---
 
@@ -22,10 +22,10 @@ Sicherheitsanforderungen:
 
 | Methode | Pfad | Auth | Beschreibung |
 |---------|------|------|-------------|
-| `POST` | `/secrets` | X-User-Id | Ein einmaliges Geheimnis erstellen |
+| `POST` | `/secrets` | X-User-Id | Ein Einmal-Geheimnis erstellen |
 | `GET` | `/secrets` | X-User-Id | Eigene Geheimnisse auflisten (nur Metadaten, keine Nachricht) |
 | `GET` | `/secrets/{token}` | — | Lesen + Verbrauchen (Token IST das Credential) |
-| `DELETE` | `/secrets/{token}` | X-User-Id | Vor dem Lesen abbrechen (muss Eigentümer sein) |
+| `DELETE` | `/secrets/{token}` | X-User-Id | Vor dem Lesen zurückziehen (nur Eigentümer) |
 
 ---
 
@@ -38,12 +38,12 @@ Sicherheitsanforderungen:
 | ATK-03 | Mass Assignment (`consumed=1` im Body) | Nur serverseitige Felder | ✅ PASS |
 | ATK-04 | XSS-Payload in Nachricht | JSON-API — kein HTML-Rendering | ✅ PASS |
 | ATK-05 | Doppelt-kodiertes / fehlerhaftes Token | `/^[0-9a-f]{64}$/` Format-Prüfung | ✅ PASS |
-| ATK-06 | Auth-Bypass beim Lesen | Token IST das Credential — per Design | ✅ PASS |
+| ATK-06 | Auth-Bypass beim Lesen | Token IST das Credential — so beabsichtigt | ✅ PASS |
 | ATK-07 | Nachricht/Passwort als Nicht-String | `V::str()` erzwingt `is_string()` | ✅ PASS |
 | ATK-08 | 20-stelliger Overflow in limit/offset | `V::queryInt()` strlen > 18 Guard | ✅ PASS |
 | ATK-09 | ReDoS im limit-Parameter | `ctype_digit()` — O(n), kein Backtracking | ✅ PASS |
-| ATK-10 | Brute Force auf das Token | `random_bytes(32)` = 2^256 Entropie | ✅ PASS |
-| ATK-11 | Race-Condition Double-Read | `UPDATE WHERE consumed=0` + rowCount-Prüfung | ✅ PASS |
+| ATK-10 | Brute Force auf das Token | `random_bytes(32)` = 256 Bit Entropie | ✅ PASS |
+| ATK-11 | Race Condition: doppeltes Lesen | `UPDATE WHERE consumed=0` + rowCount-Prüfung | ✅ PASS |
 | ATK-12 | Header-Injection in X-User-Id | `V::userId()` erzwingt `ctype_digit()` | ✅ PASS |
 
 **12/12: PASS**
@@ -80,7 +80,7 @@ if ($update->rowCount() === 0) {
 return Secret::fromRow($secret);
 ```
 
-**Warum das funktioniert:** SQLite und die meisten RDBMS garantieren, dass `UPDATE WHERE consumed=0` atomar ist. Nur ein gleichzeitiger Schreiber kann `consumed` von 0→1 ändern. Das `rowCount()` des Verlierers gibt 0 zurück.
+**Warum das funktioniert:** SQLite und die meisten RDBMS garantieren, dass `UPDATE WHERE consumed=0` atomar ist. Von mehreren gleichzeitigen Schreibern kann nur einer `consumed` von 0 auf 1 ändern. Das `rowCount()` des Verlierers gibt 0 zurück.
 
 ---
 
@@ -205,11 +205,11 @@ PHP CS Fixer — sauber
 
 | Muster | Regel |
 |--------|-------|
-| Atomarer Verbrauch | `UPDATE WHERE consumed=0` + `rowCount()`-Prüfung — nicht SELECT dann UPDATE |
-| Token-Entropie | `random_bytes(32)` Minimum (256 Bits) — niemals sequentielle IDs |
-| Token-Format | Allowlist-Regex an beiden Enden verankert (`/^[0-9a-f]{64}$/`) |
-| IDOR | Alle Schreiboperationen nach `token AND user_id` eingrenzen |
+| Atomarer Verbrauch | `UPDATE WHERE consumed=0` + `rowCount()`-Prüfung — keine SELECT-Prüfung mit anschließendem bedingungslosem UPDATE |
+| Token-Entropie | mindestens `random_bytes(32)` (256 Bit) — niemals sequentielle IDs |
+| Token-Format | An beiden Enden verankerter Allowlist-Regex (`/^[0-9a-f]{64}$/`) |
+| IDOR | Löschvorgänge auf `token AND user_id` eingrenzen |
 | Mass Assignment | Token, consumed, created_at — nur serverseitig, niemals aus Body |
 | Passwort-Timing | `hash_equals()` für Constant-Time-Vergleich |
-| Falsches Passwort | 404 nicht 403 — vermeidet Bestätigung der Geheimnis-Existenz |
-| Metadaten-Liste | Nachricht aus Listen-Endpunkt weglassen — nur beim Verbrauchen lesen |
+| Falsches Passwort | 404, nicht 403 — bestätigt nicht, dass das Geheimnis existiert |
+| Metadaten-Liste | Nachricht aus Listen-Endpunkt weglassen — sie wird nur beim Verbrauchen des Geheimnisses zurückgegeben |

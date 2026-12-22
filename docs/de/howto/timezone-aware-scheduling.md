@@ -1,15 +1,15 @@
 # Anleitung: Zeitzonen-bewusste Ereignisplanung
 
-> **FT-Referenz**: FT286 (`NENE2-FT/schedulelog`) — Zeitzonen-bewusste Planung: UTC-Speicherung + Lokalzeit-Konvertierung, IANA-Zeitzonen-Validierung via DateTimeZone::listIdentifiers(), InvalidTimezoneException, dynamischer ?timezone-Abfrageparameter, 19 Tests / 39 Assertions BESTANDEN.
+> **FT-Referenz**: FT286 (`NENE2-FT/schedulelog`) — Zeitzonenbewusste Planung: UTC-Speicherung + Lokalzeit-Konvertierung, IANA-Zeitzonen-Validierung via DateTimeZone::listIdentifiers(), InvalidTimezoneException, dynamischer ?timezone-Abfrageparameter, 19 Tests / 39 Assertions BESTANDEN.
 
 Diese Anleitung zeigt, wie eine Ereignisplanungs-API gebaut wird, die Zeiten in UTC speichert und sie in jeder Zeitzone darstellt, die der Client anfordert.
 
 ## Warum in UTC speichern?
 
-UTC ist der universelle Referenzpunkt. Lokalzeiten sind mehrdeutig (Sommerzeitwechsel, Zeitzonen-Regeländerungen) und variieren nach Client-Standort. Durch Speicherung in UTC:
+UTC ist der universelle Referenzpunkt. Lokalzeiten sind mehrdeutig (Sommerzeitwechsel, Zeitzonen-Regeländerungen) und variieren nach Client-Standort. Bei Speicherung in UTC gilt:
 - Sortierung und Vergleich sind immer korrekt
-- Clients können in ihrer lokalen Zeitzone anzeigen
-- Sommerzeitübergänge schaffen keine Mehrdeutigkeit in historischen Daten
+- Clients können Zeiten in ihrer lokalen Zeitzone anzeigen
+- Sommerzeitumstellungen führen nicht zu Mehrdeutigkeiten in historischen Daten
 
 ## Schema
 
@@ -67,7 +67,7 @@ final class TimezoneConverter
 }
 ```
 
-`DateTimeZone::listIdentifiers()` gibt die PHP-kompilierte Liste von IANA-Bezeichnern zurück. Nicht-IANA-Strings (wie `EST`, `GMT+5`) werden abgelehnt.
+`DateTimeZone::listIdentifiers()` gibt die in PHP integrierte Liste der IANA-Bezeichner zurück. Nicht-IANA-Strings (wie `EST`, `GMT+5`) werden abgelehnt.
 
 ## Ereignis erstellen: Lokal → UTC
 
@@ -111,7 +111,7 @@ $items = array_map(static function (Event $e) use ($viewTz): array {
 }, $events);
 ```
 
-Ungültige `?timezone=`-Werte fallen stillschweigend auf das gespeicherte `start_local` zurück, statt einen Fehler zurückzugeben — eine Designentscheidung, die für schreibgeschützte Ansichten geeignet ist.
+Ungültige `?timezone=`-Werte fallen stillschweigend auf das gespeicherte `start_local` zurück, statt einen Fehler zurückzugeben — eine Designentscheidung, die für reine Leseansichten geeignet ist.
 
 ## UTC-Format: ISO 8601 mit Z-Suffix
 
@@ -123,7 +123,7 @@ public static function formatUtc(\DateTimeImmutable $dt): string
 }
 ```
 
-Das `Z`-Suffix zeigt explizit UTC an (gemäß ISO 8601 / RFC 3339). `+00:00` zu verwenden oder den Offset wegzulassen sind akzeptable Alternativen, aber `Z` ist kompakter und universell erkannt.
+Das `Z`-Suffix zeigt explizit UTC an (gemäß ISO 8601 / RFC 3339). Auch `+00:00` oder das Weglassen des Offsets ist akzeptabel, aber `Z` ist kompakter und wird überall erkannt.
 
 ## DST-sichere Konvertierung
 
@@ -140,7 +140,7 @@ Lokal: 2026-01-20T10:00:00  America/New_York (EST = UTC-5 im Winter)
 UTC:   2026-01-20T15:00:00Z
 ```
 
-`DateTimeImmutable` mit einer benannten IANA-Zeitzone behandelt Sommerzeit automatisch. Es verwendet den Offset, der an diesem bestimmten Datum aktiv ist, nicht einen festen Offset.
+`DateTimeImmutable` mit einer benannten IANA-Zeitzone berücksichtigt die Sommerzeit automatisch. Es verwendet den Offset, der am jeweiligen Datum gilt, nicht einen festen Offset.
 
 ---
 
@@ -151,8 +151,8 @@ UTC:   2026-01-20T15:00:00Z
 | Lokalzeit ohne Zeitzonen-Spalte speichern | Kann später nicht in UTC konvertiert werden; historische Daten werden nach Sommerzeitwechseln mehrdeutig |
 | `EST`, `PST`, `GMT+5` als Zeitzone akzeptieren | Mehrdeutige Abkürzungen; einige sind mehreren IANA-Zonen zugeordnet; `DateTimeZone::listIdentifiers()` lehnt diese ab |
 | `new DateTimeZone($tz)` ohne Prüfung von `listIdentifiers()` verwenden | PHP akzeptiert stillschweigend einige ungültige oder veraltete Bezeichner; kanonische Validierung erfasst sie |
-| UTC-Offset (`+09:00`) statt IANA-Name speichern | Offset allein kann Sommerzeit nicht behandeln; `Asia/Tokyo` ist immer +9, aber `America/New_York` variiert |
+| UTC-Offset (`+09:00`) statt IANA-Name speichern | Ein Offset allein kann die Sommerzeit nicht abbilden; `Asia/Tokyo` ist immer +9, aber `America/New_York` variiert |
 | Ereignisse nach `start_local` sortieren | Lexikografische Sortierung nach Lokalzeiten ignoriert Zeitzonenunterschiede; immer nach `start_utc` sortieren |
 | Zeitzone bei jeder Abfrage konvertieren | Teuer für große Datensätze; Caching oder Vorberechnung häufiger Ansichts-Zeitzonen in Betracht ziehen |
-| 422 für ungültiges `?timezone=` in GET zurückgeben | Schreibgeschützte Abfragen sollten gracefully degradieren; auf UTC zurückfallen, statt einen Fehler zurückzugeben |
+| 422 für ungültiges `?timezone=` in GET zurückgeben | Reine Leseabfragen sollten fehlertolerant reagieren; auf UTC zurückfallen, statt einen Fehler zurückzugeben |
 | `date()` statt `DateTimeImmutable` verwenden | `date()` verwendet die Standard-Zeitzone des Servers; `DateTimeImmutable` mit expliziten Zonen ist vorhersehbar |

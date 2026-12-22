@@ -1,13 +1,13 @@
 # How-to: Produktkatalog-API (ATK-01 bis 12)
 
-Diese Anleitung demonstriert eine Produktkatalog-API mit reinen Admin-Schreiboperationen, Stichwortsuche und Soft Delete — mit Abdeckung der ATK-01 bis 12 Cracker-Angriffsvektoren.
+Diese Anleitung demonstriert eine Produktkatalog-API mit Schreiboperationen nur für Admins, Stichwortsuche und Soft Delete — und deckt die Cracker-Angriffsvektoren ATK-01 bis ATK-12 ab.
 
 ## Musterübersicht
 
-- Kataloglesen ist öffentlich; Schreibvorgänge (erstellen, löschen) erfordern Admin (`X-Admin-Key`).
-- SKUs sind alphanumerische Großbuchstaben mit Bindestrichen (`/\A[A-Z0-9\-]{1,32}\z/`).
-- Soft Delete (`active = 0`) verbirgt Produkte ohne Verlust der Historie.
-- Stichwortsuche verwendet `LIKE` mit Längenbegrenzung, um Keyword-Bomben zu verhindern.
+- Lesezugriffe auf den Katalog sind öffentlich; Schreibvorgänge (Erstellen, Löschen) erfordern Admin-Zugriff (`X-Admin-Key`).
+- SKUs bestehen aus Großbuchstaben, Ziffern und Bindestrichen (`/\A[A-Z0-9\-]{1,32}\z/`).
+- Soft Delete (`active = 0`) blendet Produkte aus, ohne dass die Historie verloren geht.
+- Stichwortsuche verwendet `LIKE` mit Längenbegrenzung, um überlange Suchmuster zu verhindern.
 
 ## Schema
 
@@ -33,7 +33,7 @@ $stmt = $this->pdo->prepare(
 $stmt->bindValue(':kw', $kw, PDO::PARAM_STR);
 ```
 
-Der `%`-Platzhalter ist Teil des Literalwerts, der an eine parametrisierte Abfrage übergeben wird — keine Interpolation findet statt.
+Der `%`-Platzhalter ist Teil des Literalwerts, der an eine parametrisierte Abfrage übergeben wird — es findet keine Interpolation statt.
 
 ## ATK-02: Admin Fail-Closed
 
@@ -61,7 +61,7 @@ Ein 20-stelliger ID-String überschreitet 18 Zeichen und wird abgelehnt, bevor e
 
 ## ATK-04: Negative ID
 
-`ctype_digit()` auf `-1` schlägt fehl (Nicht-Ziffer-Zeichen) → 404.
+`ctype_digit()` schlägt für `-1` fehl (das Minuszeichen ist keine Ziffer) → 404.
 
 ## ATK-05: Float-Preis
 
@@ -79,17 +79,17 @@ Der SKU-Regex `/\A[A-Z0-9\-]{1,32}\z/` lehnt `; DROP TABLE`, Anführungszeichen,
 
 ## ATK-07: Wildcard-Suchinjection
 
-`%` in einem Suchwort wird als SQL-LIKE-Platzhalter behandelt — es passt auf alles. Das ist beabsichtigt (Benutzer können alles suchen). Das LIKE ist parametrisiert, sodass `%; DROP TABLE products; --` nicht als SQL ausgeführt wird:
+`%` in einem Suchwort wird als SQL-LIKE-Platzhalter behandelt — es passt auf alles. Das ist beabsichtigt (Benutzer können alle Produkte auflisten). Das LIKE-Muster ist parametrisiert, sodass `%; DROP TABLE products; --` nicht als SQL ausgeführt wird:
 
 ```sql
 WHERE name LIKE '%%; DROP TABLE products; --%'
 ```
 
-Das Ergebnis ist nur ein breiteres LIKE-Match, keine Injection.
+Das Ergebnis ist nur eine weiter gefasste LIKE-Suche, keine Injection.
 
 ## ATK-08: Doppeltes Löschen
 
-Das `delete()` des Repository prüft zunächst `findById()` (nur active=1). Ein soft-gelöschtes Produkt gibt null zurück → 404 beim zweiten Löschversuch.
+Das `delete()` des Repository ruft zunächst `findById()` auf (nur active=1). Für ein soft-gelöschtes Produkt gibt `findById()` null zurück, sodass der zweite Löschversuch 404 liefert.
 
 ## ATK-09: SKU zu lang
 
@@ -107,7 +107,7 @@ if ($keyword !== null && strlen($keyword) > 100) {
 }
 ```
 
-Verhindert das Senden eines 10 MB großen LIKE-Musters an die Datenbank.
+Das verhindert, dass ein Client ein 10 MB großes LIKE-Muster an die Datenbank sendet.
 
 ## Soft Delete
 
@@ -115,7 +115,7 @@ Verhindert das Senden eines 10 MB großen LIKE-Musters an die Datenbank.
 $this->pdo->prepare('UPDATE products SET active = 0 WHERE id = :id')->execute([':id' => $id]);
 ```
 
-Alle Lesevorgänge schließen `WHERE active = 1` ein. Gelöschte Produkte werden unsichtbar, ohne physisch entfernt zu werden.
+Alle Leseabfragen enthalten `WHERE active = 1`. Gelöschte Produkte werden unsichtbar, ohne physisch entfernt zu werden.
 
 ## Routen
 
@@ -130,4 +130,4 @@ DELETE /products/{id} Produkt soft-löschen (nur Admin)
 
 - FT212-Quelle: `../NENE2-FT/productlog/`
 - Verwandt: `docs/howto/inventory-management.md` (FT203, SKU-basierter Bestand)
-- Verwandt: `docs/howto/session-token-management.md` (FT208, auch ATK)
+- Verwandt: `docs/howto/session-token-management.md` (FT208, deckt ebenfalls ATK-Tests ab)

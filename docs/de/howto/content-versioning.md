@@ -3,7 +3,7 @@
 ## Überblick
 
 Dieser Leitfaden erklärt, wie mit NENE2 Content-Versionierung (vollständige Verlaufsprotokollierung, Referenzierung bestimmter Versionen, Rollback) implementiert wird.
-Alle Versionen von Artikeländerungen werden append-only gespeichert und Rollbacks zu beliebigen Revisionen werden bereitgestellt.
+Bei Artikeländerungen werden alle Versionen append-only aufbewahrt; ein Rollback auf jede beliebige Revision ist möglich.
 
 ---
 
@@ -31,8 +31,8 @@ CREATE TABLE article_versions (
 );
 ```
 
-`articles` ist die übergeordnete Tabelle mit der aktuellen neuesten Version.
-`article_versions` sammelt den Inhaltänderungsverlauf **append-only**.
+`articles` ist die übergeordnete Tabelle mit der jeweils neuesten Version.
+`article_versions` sammelt den Verlauf der Inhaltsänderungen **append-only**.
 
 ---
 
@@ -40,12 +40,12 @@ CREATE TABLE article_versions (
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
-| POST | `/articles` | Artikel erstellen (als initialen Commit v1) |
+| POST | `/articles` | Artikel erstellen (erster Commit als v1) |
 | GET | `/articles/{id}` | Neueste Version abrufen |
 | PUT | `/articles/{id}` | Aktualisieren (neue Version anhängen) |
 | GET | `/articles/{id}/versions` | Versionsliste |
 | GET | `/articles/{id}/versions/{version}` | Bestimmte Version abrufen |
-| POST | `/articles/{id}/rollback` | Zu angegebener Version zurücksetzen |
+| POST | `/articles/{id}/rollback` | Auf die angegebene Version zurücksetzen |
 
 ---
 
@@ -73,7 +73,7 @@ public function update(int $id, string $title, string $body, string $now): bool
 }
 ```
 
-**Vorteil**: Jede beliebige Version ist immer referenzierbar. DB-Rollback und logischer Rollback sind unabhängig voneinander.
+**Vorteil**: Jede Version ist jederzeit abrufbar. DB-Rollback und logischer Rollback sind unabhängig voneinander.
 
 ### Rollback = Als neue Version speichern
 
@@ -112,7 +112,7 @@ GET /articles/{id}/versions/1 → {version: 1, title: "...", body: "...", create
 ### PHPStan: Nullable-Rückgabewert und null-Prüfungs-Konsistenz
 
 Wenn nach einem Rollback `find()` erneut aufgerufen wird, kann PHPStan die null-Prüfung als "immer wahr" betrachten.
-Das Problem lässt sich lösen, indem `formatArticle(?array)` so gestaltet wird, dass null akzeptiert wird, ohne `assert` zu benötigen:
+Das Problem lässt sich lösen, indem `formatArticle(?array)` so gestaltet wird, dass die Methode null akzeptiert; ein `assert` ist dann nicht nötig:
 
 ```php
 // Falsch: assert wird von PHPStan als "immer wahr" betrachtet

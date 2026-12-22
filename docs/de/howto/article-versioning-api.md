@@ -4,9 +4,9 @@
 > **VULN**: FT249 — Schwachstellenbewertung (V-01 bis V-10)
 
 Demonstriert ein Artikel-Versionierungssystem, bei dem eine `current_version`-Integer-Spalte
-in der `articles`-Tabelle die neueste Version verfolgt, jede Aktualisierung an
+in der `articles`-Tabelle die neueste Version festhält, jede Aktualisierung einen Eintrag an
 `article_versions` anfügt und ein Rollback eine neue Version aus historischem Inhalt erstellt.
-Enthält eine Schwachstellenbewertung des nicht authentifizierten Designs.
+Enthält eine Schwachstellenbewertung des Designs ohne Authentifizierung.
 
 ---
 
@@ -78,7 +78,7 @@ $this->db->insert(
 
 Beide Schreibvorgänge erfolgen ohne umschließende Transaktion. Wenn der zweite Insert fehlschlägt,
 existiert die `articles`-Zeile, aber `article_versions` hat keinen entsprechenden Eintrag — der Artikel
-ist auf Version 1 ohne Verlaufseintrag. Für den Produktionseinsatz beide in `$txManager->transactional()` einschließen.
+steht ohne Verlaufseintrag auf Version 1. Für den Produktionseinsatz beide in `$txManager->transactional()` einschließen.
 
 ---
 
@@ -109,7 +109,7 @@ Die Versionsnummer wird gelesen, in PHP inkrementiert und dann zurückgeschriebe
 Transaktion können gleichzeitige Aktualisierungen doppelte Versionsnummern erzeugen — der
 `UNIQUE(article_id, version)`-Constraint fängt dies ab, aber das `UPDATE` in `articles` könnte
 bereits erfolgreich sein, bevor der `INSERT` in `article_versions` fehlschlägt, wodurch die
-`current_version` des Artikels seiner Verlaufsaufzeichnung voraus sein könnte.
+`current_version` des Artikels dem Verlauf voraus wäre.
 
 ---
 
@@ -139,8 +139,8 @@ public function rollback(int $id, int $version, string $now): bool
 }
 ```
 
-Rollback löscht keine Versionen — es kopiert den Inhalt der Zielversion als neue (aktuelle) Version.
-Der Verlauf bleibt immer erhalten. Wenn ein Artikel bei Version 5 ist und auf Version 2 zurückgesetzt wird:
+Ein Rollback löscht keine Versionen — er kopiert den Inhalt der Zielversion als neue (aktuelle) Version.
+Der Verlauf bleibt immer erhalten. Wenn ein Artikel auf Version 5 steht und auf Version 2 zurückgesetzt wird:
 
 ```
 v1 → v2 → v3 → v4 → v5 → v6 (Kopie von v2-Inhalt)
@@ -160,7 +160,7 @@ $this->db->fetchAll(
 );
 ```
 
-`body` ist aus der Liste ausgeschlossen — Aufrufer müssen einzelne Versionen mit
+`body` ist in der Liste nicht enthalten — Aufrufer müssen einzelne Versionen mit
 `GET /articles/{id}/versions/{version}` abrufen, um den Inhalt zu erhalten. Dies vermeidet
 das Senden potenziell großer Inhalte in der Listenantwort.
 
@@ -174,15 +174,15 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 **Auswirkung**: Ein Angreifer kann jeden Artikel überschreiben, seinen Inhalt auf eine frühere Version zurücksetzen oder den gesamten Versionsverlauf aufzählen.
 
-**Urteil**: **EXPONIERT** — Authentifizierung hinzufügen (API-Schlüssel, JWT oder Session). Aktualisieren/Rollback sollte erfordern, dass der Artikelbesitzer authentifiziert ist.
+**Urteil**: **EXPONIERT** — Authentifizierung hinzufügen (API-Schlüssel, JWT oder Session). Aktualisierung und Rollback sollten voraussetzen, dass der Aufrufer als Besitzer des Artikels authentifiziert ist.
 
 ---
 
 ### V-02 — Kein Besitz: jeder authentifizierte Benutzer kann jeden Artikel ändern
 
-**Risiko**: Selbst mit Authentifizierung gibt es keine besitzbezogene Abfrage. Jeder authentifizierte Benutzer kann den Artikel eines anderen Benutzers aktualisieren.
+**Risiko**: Selbst mit Authentifizierung gibt es keine Abfrage, die auf den Besitzer eingeschränkt ist. Jeder authentifizierte Benutzer kann den Artikel eines anderen Benutzers aktualisieren.
 
-**Auswirkung**: Ohne `WHERE id = ? AND owner_id = ?` sind Artikel-IDs aufzählbar und von jedem mit einem gültigen Token änderbar.
+**Auswirkung**: Ohne `WHERE id = ? AND owner_id = ?` sind Artikel enumerierbar und von jedem mit einem gültigen Token änderbar.
 
 **Urteil**: **EXPONIERT** — eine `owner_id`-Spalte zu `articles` hinzufügen. Besitz mit `WHERE id = ? AND owner_id = ?` in allen Schreiboperationen durchsetzen.
 
@@ -192,7 +192,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 **Risiko**: `GET /articles/{id}/versions` gibt den gesamten Versionsverlauf für jede Artikel-ID zurück.
 
-**Auswirkung**: Ein Angreifer kann Draft-Inhaltsverlauf aufzählen, den der Autor möglicherweise nicht veröffentlichen wollte.
+**Auswirkung**: Ein Angreifer kann den Verlauf von Entwurfsinhalten auslesen, den der Autor möglicherweise nicht veröffentlichen wollte.
 
 **Urteil**: **EXPONIERT** — alle Lesevorgänge auf den Besitzer beschränken: nur der Artikelbesitzer (oder Rollen mit expliziter Leseberechtigung) sollte den Versionsverlauf sehen.
 
@@ -200,7 +200,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 ### V-04 — Race Condition beim Versionsnummern-Inkrement
 
-**Risiko**: `update()` liest `current_version`, inkrementiert in PHP und schreibt dann zurück.
+**Risiko**: `update()` liest `current_version`, inkrementiert den Wert in PHP und schreibt ihn dann zurück.
 Keine Transaktion oder Zeilensperre umschließt die Lese-Schreib-Sequenz.
 
 **Angriff**: Zwei gleichzeitige `PUT /articles/1`-Anfragen lesen beide `current_version = 3`.
@@ -221,7 +221,7 @@ gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nu
 {"title": "'; DROP TABLE articles; --", "body": "x"}
 ```
 
-**Beobachtet**: Werte sind als parametrisierte `?`-Platzhalter gebunden. Injection wird als wörtlicher Text gespeichert.
+**Beobachtet**: Werte werden an `?`-Platzhalter gebunden. Der Injection-Payload wird als wörtlicher Text gespeichert.
 
 **Urteil**: **BLOCKIERT** — parametrisierte Abfragen verhindern SQL-Injection.
 
@@ -231,9 +231,9 @@ gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nu
 
 **Risiko**: `GET /articles/{id}/versions` gibt den vollständigen Versionsverlauf ohne Paginierung oder Limit zurück.
 
-**Auswirkung**: Ein Artikel mit Tausenden von Versionen gibt alle Zeilen in einer einzigen Antwort zurück, was Speicherdruck und langsame Abfragen verursacht.
+**Auswirkung**: Bei einem Artikel mit Tausenden von Versionen gibt der Endpunkt alle Zeilen in einer einzigen Antwort zurück, was hohen Speicherverbrauch und langsame Abfragen verursacht.
 
-**Urteil**: **EXPONIERT** — Paginierung (`LIMIT ? OFFSET ?`) zum Versions-Listen-Endpunkt hinzufügen. Eine Obergrenze für die Anzahl der Versionen pro Artikel erwägen.
+**Urteil**: **EXPONIERT** — Paginierung (`LIMIT ? OFFSET ?`) zum Endpunkt für die Versionsliste hinzufügen. Eine Obergrenze für die Anzahl der Versionen pro Artikel erwägen.
 
 ---
 
@@ -259,7 +259,7 @@ POST /articles/1/rollback  {"version": 1}
 **Beobachtet**: `findVersion(articleId=1, version=1)` verwendet `WHERE article_id = ? AND version = ?`
 — es findet nur Versionen, die zu Artikel 1 gehören. Eine Version, die für Artikel 2 existiert, wird nicht zurückgegeben.
 
-**Urteil**: **BLOCKIERT** — Versionssuche ist nach `article_id` begrenzt.
+**Urteil**: **BLOCKIERT** — die Versionssuche ist auf `article_id` beschränkt.
 
 ---
 
@@ -267,7 +267,7 @@ POST /articles/1/rollback  {"version": 1}
 
 **Risiko**: `body` akzeptiert Strings beliebiger Länge ohne Validierung.
 
-**Auswirkung**: Mehrmegabyte-Bodies verbrauchen bei jedem Lesen Speicherplatz und Arbeitsspeicher.
+**Auswirkung**: Mehrere Megabyte große Bodies verbrauchen bei jedem Lesen Speicherplatz und Arbeitsspeicher.
 
 **Urteil**: **EXPONIERT** — eine Body-Längenprüfung hinzufügen (z.B. `strlen($body) > 1_000_000 → 422`).
 Request-Größen-Middleware als äußere Grenze verwenden.
@@ -283,9 +283,9 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 {"version": -1}
 ```
 
-**Beobachtet**: `(int) $body['version']` akzeptiert jede Ganzzahl. `findVersion($id, 0)` und `findVersion($id, -1)` geben `null` zurück (keine solche Version) → `404 Not Found`. Keine Version 0 wird je gespeichert (Versionen beginnen bei 1).
+**Beobachtet**: `(int) $body['version']` akzeptiert jede Ganzzahl. `findVersion($id, 0)` und `findVersion($id, -1)` geben `null` zurück (keine solche Version) → `404 Not Found`. Eine Version 0 wird nie gespeichert (Versionen beginnen bei 1).
 
-**Urteil**: **BLOCKIERT** — `findVersion` gibt `null` für nicht existierende Versionen zurück; kein Sonderfall ist erforderlich.
+**Urteil**: **BLOCKIERT** — `findVersion` gibt `null` für nicht existierende Versionen zurück; eine Sonderbehandlung ist nicht erforderlich.
 
 ---
 
@@ -293,7 +293,7 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 
 | # | Schwachstelle | Urteil |
 |---|---------------|---------|
-| V-01 | Keine Authentifizierung an Schreib-Endpunkten | EXPONIERT |
+| V-01 | Fehlende Authentifizierung an allen Endpunkten | EXPONIERT |
 | V-02 | Keine Besitzprüfung (jeder Benutzer kann jeden Artikel ändern) | EXPONIERT |
 | V-03 | IDOR beim Versionsverlauf | EXPONIERT |
 | V-04 | Race Condition beim Versionsnummern-Inkrement | EXPONIERT |
@@ -305,8 +305,8 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 | V-10 | Rollback auf Version 0 / negativ | BLOCKIERT |
 
 **Kritische Korrekturen vor dem Produktionseinsatz**:
-1. **V-01 / V-02 / V-03** — Authentifizierung und `owner_id`-Besitzdurchsetzung hinzufügen
-2. **V-04 / V-07** — Alle Multi-Schreibvorgangs-Operationen in `transactional()` einschließen; atomisches Versions-Inkrement verwenden
+1. **V-01 / V-02 / V-03** — Authentifizierung und Besitzprüfung über `owner_id` hinzufügen
+2. **V-04 / V-07** — Alle Operationen mit mehreren Schreibvorgängen in `transactional()` einschließen; atomares Inkrement der Version verwenden
 3. **V-06** — `LIMIT ? OFFSET ?`-Paginierung zur Versionsliste hinzufügen
 4. **V-09** — Body-Größenvalidierung hinzufügen
 
@@ -317,4 +317,4 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 - [`document-versioning.md`](document-versioning.md) — `is_current`-Flag-Ansatz mit `DatabaseTransactionManagerInterface`
 - [`content-versioning.md`](content-versioning.md) — Inhaltsversionierung mit linearen Versionsnummern
 - [`transactions.md`](transactions.md) — `DatabaseTransactionManagerInterface`-Muster
-- [`optimistic-locking.md`](optimistic-locking.md) — Race-Condition-Verhinderung mit Versions-Spalte + bedingtem UPDATE
+- [`optimistic-locking.md`](optimistic-locking.md) — Vermeidung von Race Conditions mit Versionsspalte + bedingtem UPDATE

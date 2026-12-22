@@ -4,11 +4,11 @@ Implementierungsleitfaden für ein Gutscheinsystem mit Admin-RBAC, benutzerspezi
 
 ## Überblick
 
-- Nur die Admin-Rolle kann Gutscheine erstellen, deaktivieren und Nutzungsverläufe einsehen
+- Nur die Admin-Rolle kann Gutscheine erstellen und deaktivieren sowie Nutzungsverläufe einsehen
 - Normale Benutzer können jeden Gutschein nur einmal verwenden (`UNIQUE (coupon_id, user_id)`)
 - `discount_pct`: Ganzzahl von 1 bis 100 (Validierung erforderlich)
 - `max_uses = 0` bedeutet unbegrenzte Nutzung
-- `expires_at` ist ein ISO-8601-String (NULL = unbegrenzt)
+- `expires_at` ist ein ISO-8601-String (NULL = unbefristet)
 - user_id wird **ausschließlich aus dem X-User-Id-Header** entnommen (keine Body-Injection)
 
 ## Endpunkte
@@ -140,8 +140,8 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 }
 ```
 
-`CHECK (discount_pct >= 1 AND discount_pct <= 100)` wird auch DB-seitig garantiert,
-aber die App-Schicht lehnt zuerst ab und gibt ein angemessenes 422 zurück.
+`CHECK (discount_pct >= 1 AND discount_pct <= 100)` garantiert den Wertebereich auch auf DB-Seite,
+aber die App-Schicht lehnt ungültige Werte schon vorher ab und gibt ein passendes 422 zurück.
 
 ## Beispielantworten
 

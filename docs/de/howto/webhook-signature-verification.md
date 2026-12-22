@@ -42,7 +42,7 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 **Signiertes Payload**: `"<timestamp>.<raw-body>"`
 
 Der Timestamp ist in der HMAC-Berechnung enthalten. Das bedeutet:
-- Eine gültige Signatur gilt nur für den Body, über den sie berechnet wurde (Body-Manipulation bricht die Signatur).
+- Eine gültige Signatur gilt nur für den Body, über den sie berechnet wurde (eine Manipulation des Bodys macht die Signatur ungültig).
 - Eine Signatur wird nur innerhalb eines kurzen Zeitfensters um den Zeitpunkt ihrer Generierung akzeptiert (das Wiederholen einer alten, gültigen Signatur scheitert an der Timestamp-Prüfung, auch wenn der HMAC korrekt ist).
 
 ---
@@ -140,7 +140,7 @@ private function receive(ServerRequestInterface $request): ResponseInterface
 2. Signatur gegen den Raw-Body verifizieren.
 3. JSON erst nach erfolgreicher Verifikation parsen.
 
-Wenn JSON zuerst geparst und dann neu serialisiert wird, kann sich der Byte-Inhalt unterscheiden (Schlüsselsortierung, Whitespace), was die HMAC-Prüfung bricht.
+Wenn JSON zuerst geparst und dann neu serialisiert wird, kann sich der Byte-Inhalt unterscheiden (Schlüsselsortierung, Whitespace), wodurch die HMAC-Prüfung fehlschlägt.
 
 ---
 
@@ -171,7 +171,7 @@ X-Webhook-Signature: t=<valid-ts>,v1=<valid-hmac-but-one-char-wrong>
 ```
 
 **Observed**: `hash_equals($expectedSig, $receivedSig)` gibt `false` zurück. 401 wird zurückgegeben.
-Der Vergleich ist Konstantzeit — die Antwortzeit variiert nicht damit, wie viele Zeichen übereinstimmen.
+Der Vergleich läuft in konstanter Zeit — die Antwortzeit hängt nicht davon ab, wie viele Zeichen übereinstimmen.
 
 **Verdict**: **BLOCKED** — `hash_equals()` verhindert ein Timing-Orakel und lehnt zugleich manipulierte Signaturen ab.
 
@@ -185,7 +185,7 @@ Der Vergleich ist Konstantzeit — die Antwortzeit variiert nicht damit, wie vie
 X-Webhook-Signature: t=<now>,v1=<hmac-with-wrong-secret>
 ```
 
-**Observed**: `computeSignature()` verwendet das Server-Secret. Der HMAC des Angreifers (mit einem anderen Secret berechnet) produziert einen anderen Hex-String. `hash_equals()` schlägt fehl. 401 zurückgegeben.
+**Observed**: `computeSignature()` verwendet das Server-Secret. Der HMAC des Angreifers (mit einem anderen Secret berechnet) ergibt einen anderen Hex-String. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
 **Verdict**: **BLOCKED** — ohne das Secret kann keine gültige Signatur gefälscht werden.
 
@@ -202,13 +202,13 @@ X-Webhook-Signature: t=<timestamp-from-10-minutes-ago>,v1=<valid-hmac>
 **Observed**: `checkTimestamp($timestamp)` berechnet `abs(time() - $timestamp)`.
 10 Minuten = 600 Sekunden > 300-Sekunden-Toleranz. `SignatureException` wird geworfen. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — Replay-Angriffe werden durch die 300-Sekunden-Timestamp-Toleranz verhindert.
+**Verdict**: **BLOCKED** — Replays außerhalb der 300-Sekunden-Timestamp-Toleranz werden abgelehnt.
 
 ---
 
 ### ATK-05 — Zukünftiger Timestamp: Replay-Schutz-Umgehungsversuch
 
-**Attack**: Anfrage mit einem weit zukünftigen Timestamp vorsignieren, um das Gültigkeitsfenster zu erweitern.
+**Attack**: Anfrage mit einem weit in der Zukunft liegenden Timestamp vorsignieren, um das Gültigkeitsfenster zu erweitern.
 
 ```
 X-Webhook-Signature: t=<now + 3600>,v1=<hmac-with-future-ts>
@@ -231,7 +231,7 @@ Body: {"event_type": "user.deleted"}   ← geändert von "user.created"
 ```
 
 **Observed**: Der HMAC wurde über `"<timestamp>.<original-body>"` berechnet. Der modifizierte Body
-produziert einen anderen HMAC. `hash_equals()` schlägt fehl. 401 zurückgegeben.
+ergibt einen anderen HMAC. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
 **Verdict**: **BLOCKED** — die Signatur bindet den Timestamp an den Body. Wird eines von beiden geändert, ist die Signatur ungültig.
 
@@ -291,7 +291,7 @@ if ($secret === '') {
 X-Webhook-Signature: t=1234abc,v1=<some-hmac>
 ```
 
-**Observed**: `parseHeader()` prüft `ctype_digit($parts['t'])`. Nicht-Ziffern-Zeichen verursachen
+**Observed**: `parseHeader()` prüft `ctype_digit($parts['t'])`. Zeichen, die keine Ziffern sind, führen zu
 `SignatureException('Malformed X-Webhook-Signature header.')`. 401 zurückgegeben.
 
 **Verdict**: **BLOCKED** — `ctype_digit()` setzt durch, dass der Timestamp ein reiner Integer-String ist.
@@ -307,26 +307,26 @@ X-Webhook-Signature: t=<now>,v1=abc,def
 ```
 
 **Observed**: `parseHeader()` verwendet `explode('=', $chunk, 2)` mit Limit 2. Der Header wird
-zuerst auf `,` geteilt (produziert `['t=<now>', 'v1=abc', 'def']`), dann wird jeder Chunk auf
+zuerst an `,` geteilt (ergibt `['t=<now>', 'v1=abc', 'def']`), dann wird jeder Chunk an
 `=` mit Limit 2 geteilt. Der `def`-Chunk wird `['def', '']` und überschreibt nichts Kritisches.
 Der `v1`-Wert ist `abc`, kein gültiger HMAC-Hex. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — Parser-Robustheit + HMAC-Längen-Prüfung verhindert Injektionsmanipulation.
+**Verdict**: **BLOCKED** — der Parser ignoriert den überzähligen Chunk, und `hash_equals()` lehnt die abgeschnittene Signatur ab.
 
 ---
 
 ### ATK-12 — Großer Body: Payload-Größenangriff
 
-**Attack**: Webhook mit mehrmegabyte-großem Body senden.
+**Attack**: Webhook mit einem mehrere Megabyte großen Body senden.
 
 **Observed**: Der Verifier berechnet `hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret)`.
-`hash_hmac()` behandelt beliebig große Eingaben; die Ausgabe ist immer 64 Hex-Zeichen.
+`hash_hmac()` verarbeitet beliebig große Eingaben; die Ausgabe ist immer 64 Hex-Zeichen.
 Kein explizites Größenlimit wird auf Verifier-Ebene angewendet. Ein 100-MB-Body würde akzeptiert, wenn
-die Signatur gültig und der Timestamp frisch ist.
+die Signatur gültig und der Timestamp aktuell ist.
 
 **Verdict**: **EXPOSED** — kein Request-Größenlimit am Webhook-Endpunkt. Request-Größen-Middleware
-(z. B. 1-MB-Limit) upstream hinzufügen, um Ressourcenerschöpfung zu verhindern. Der Verifier sollte
-nicht für Größenlimits zuständig sein — das ist ein Anliegen für eine äußere Middleware-Schicht.
+(z. B. 1-MB-Limit) vorschalten, um Ressourcenerschöpfung zu verhindern. Der Verifier sollte
+nicht für Größenlimits zuständig sein — das ist Aufgabe einer äußeren Middleware-Schicht.
 
 ---
 
@@ -338,18 +338,18 @@ nicht für Größenlimits zuständig sein — das ist ein Anliegen für eine äu
 | ATK-02 | Manipulierte Signatur (1 Zeichen) | BLOCKED |
 | ATK-03 | Falsches Secret verwendet | BLOCKED |
 | ATK-04 | Replay-Angriff (alter Timestamp) | BLOCKED |
-| ATK-05 | Zukünftiger Timestamp-Bypass | BLOCKED |
+| ATK-05 | Bypass über zukünftigen Timestamp | BLOCKED |
 | ATK-06 | Body-Manipulation | BLOCKED |
-| ATK-07 | Malformierter Header (kein Timestamp) | BLOCKED |
+| ATK-07 | Fehlerhafter Header (kein Timestamp) | BLOCKED |
 | ATK-08 | Leeres Server-Secret (Fehlkonfiguration) | EXPOSED |
 | ATK-09 | Leerer `v1=`-Wert | BLOCKED |
-| ATK-10 | Nicht-Ziffer-Timestamp | BLOCKED |
+| ATK-10 | Nicht-Ziffern-Timestamp | BLOCKED |
 | ATK-11 | Header-Injection via Komma | BLOCKED |
 | ATK-12 | Großer Body / Ressourcenerschöpfung | EXPOSED |
 
-**Echte Schwachstellen vor der Produktion zu beheben**:
-1. **ATK-08** — Fail-Closed Leer-Secret-Guard beim Start (`if ($secret === '') throw`)
-2. **ATK-12** — Request-Größen-Middleware (z. B. 1-MB-Limit) upstream der Webhook-Route
+**Echte Schwachstellen, die vor dem Produktionseinsatz zu beheben sind**:
+1. **ATK-08** — Fail-Closed-Guard gegen ein leeres Secret beim Start (`if ($secret === '') throw`)
+2. **ATK-12** — Request-Größen-Middleware (z. B. 1-MB-Limit) vor der Webhook-Route
 
 ---
 
@@ -368,10 +368,10 @@ des 300-Sekunden-Fensters und für den exakten Body, über den sie berechnet wur
 
 ### Warum `hash_equals()` statt `===`?
 
-PHPs `===` ist ein Short-Circuit-Vergleich: er stoppt, sobald sich zwei Zeichen unterscheiden. Ein Angreifer
+PHPs `===` ist ein Short-Circuit-Vergleich: Er bricht ab, sobald sich zwei Zeichen unterscheiden. Ein Angreifer
 kann die Zeit messen, die für den Vergleich zweier Strings benötigt wird, und ableiten, wie viele führende
-Zeichen seiner Schätzung übereinstimmen, und so das Secret Byte für Byte per Brute Force ermitteln.
-`hash_equals()` läuft in Konstantzeit unabhängig davon, wo die Strings divergieren.
+Zeichen seiner Schätzung übereinstimmen, und so die erwartete Signatur Byte für Byte ermitteln.
+`hash_equals()` läuft in konstanter Zeit, unabhängig davon, wo sich die Strings unterscheiden.
 
 ---
 

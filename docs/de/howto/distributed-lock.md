@@ -1,14 +1,14 @@
 # How-to: Verteilte Sperre
 
-> **FT-Referenz**: FT288 (`NENE2-FT/distlocklog`) — Verteilte Sperre: UNIQUE(resource)-DB-Constraint, Eigentümerverifizierung, TTL-basiertes Ablaufen, Wiederaneignung abgelaufener Sperren by design, ReleaseResult-Enum (Released/NotFound/Forbidden), 403 bei Eigentümer-Nichtübereinstimmung, 16 Tests / 27 Assertions bestanden.
+> **FT-Referenz**: FT288 (`NENE2-FT/distlocklog`) — Verteilte Sperre: UNIQUE(resource)-DB-Constraint, Eigentümerverifizierung, TTL-basierter Ablauf, beabsichtigter erneuter Erwerb abgelaufener Sperren, ReleaseResult-Enum (Released/NotFound/Forbidden), 403 bei Eigentümer-Nichtübereinstimmung, 16 Tests / 27 Assertions bestanden.
 >
 > **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 
-Diese Anleitung zeigt, wie eine verteilte Sperr-API implementiert wird, die durch die Vergabe von Leased-Locks gleichzeitige Operationen auf derselben Ressource verhindert.
+Diese Anleitung zeigt, wie eine API für verteilte Sperren implementiert wird, die durch die Vergabe zeitlich befristeter Sperren (Leases) gleichzeitige Operationen auf derselben Ressource verhindert.
 
 ## Was ist eine verteilte Sperre?
 
-Wenn mehrere Prozesse exklusiven Zugriff auf eine gemeinsame Ressource benötigen (z. B. eine Zahlung, eine Datei, einen Queue-Job), stellt eine verteilte Sperre sicher, dass nur ein Prozess gleichzeitig fortfährt. Sperren haben eine TTL, damit sie automatisch ablaufen, wenn der Halter abstürzt.
+Wenn mehrere Prozesse exklusiven Zugriff auf eine gemeinsame Ressource benötigen (z. B. eine Zahlung, eine Datei, einen Queue-Job), stellt eine verteilte Sperre sicher, dass jeweils nur ein Prozess fortfährt. Sperren haben eine TTL, damit sie automatisch ablaufen, wenn der Halter abstürzt.
 
 ## Schema
 
@@ -74,7 +74,7 @@ return match ($result) {
 };
 ```
 
-Nur der Sperr-Eigentümer kann sie freigeben. Falscher `owner` → 403 Forbidden.
+Nur der Eigentümer der Sperre kann sie freigeben. Falscher `owner` → 403 Forbidden.
 
 ## ReleaseResult-Enum
 
@@ -87,7 +87,7 @@ enum ReleaseResult
 }
 ```
 
-Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behandlung in `match` sicher.
+Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match` alle Fälle behandelt.
 
 ## Aneignungsantwort
 
@@ -122,7 +122,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 ### ATK-03 — Sperre nach Ablauf stehlen 🚫 BLOCKED (by design)
 
 **Angriff**: Angreifer wartet, bis die Sperre abläuft, und erwirbt sie dann.
-**Ergebnis**: BLOCKED (by design) — abgelaufene Sperren können von jedem Eigentümer wieder angeeignet werden. Dies ist das beabsichtigte Verhalten: TTL-basiertes Ablaufen ist die Methode, durch die abgestürzte Halter ihre Sperren verlieren. Die Verringerung des Risikos TTL-basierter Angriffe erfordert Koordination (Heartbeat-Erneuerung).
+**Ergebnis**: BLOCKED (by design) — abgelaufene Sperren können von jedem Eigentümer erneut erworben werden. Dies ist das beabsichtigte Verhalten: Durch den TTL-basierten Ablauf verlieren abgestürzte Halter ihre Sperren. Die Verringerung des Risikos TTL-basierter Angriffe erfordert Koordination (Heartbeat-Erneuerung).
 
 ---
 
@@ -149,7 +149,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 
 ### ATK-07 — Leerer Eigentümer zur Umgehung der Eigentümerprüfung 🚫 BLOCKED
 
-**Angriff**: `{ "owner": "" }` oder `{ "owner": "   " }` senden, um ohne gültige Eigentumsrechte freizugeben oder zu erneuern.
+**Angriff**: `{ "owner": "" }` oder `{ "owner": "   " }` senden, um eine Sperre freizugeben oder zu erneuern, ohne ihr rechtmäßiger Eigentümer zu sein.
 **Ergebnis**: BLOCKED — `$owner = trim(...); if ($owner === '')` → 422-Validierungsfehler.
 
 ---
@@ -163,14 +163,14 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 
 ### ATK-09 — Gleicher Eigentümer erwirbt mehrfach 🚫 BLOCKED (by design)
 
-**Angriff**: Gleicher Eigentümer erwirbt eine von ihm gehaltene Sperre erneut, um sie ohne `/renew` zu verlängern.
-**Ergebnis**: ERLAUBT (by design) — `$existing->owner === $owner` → UPDATE (wieder aneignen/verlängern). Wiederaneignung durch den gleichen Eigentümer ist idempotent und sicher; sie aktualisiert `expires_at` und `acquired_at`.
+**Angriff**: Derselbe Eigentümer erwirbt eine von ihm gehaltene Sperre erneut, um sie ohne `/renew` zu verlängern.
+**Ergebnis**: ERLAUBT (by design) — `$existing->owner === $owner` → UPDATE (erneut erwerben/verlängern). Der erneute Erwerb durch denselben Eigentümer ist idempotent und sicher; er aktualisiert `expires_at` und `acquired_at`.
 
 ---
 
 ### ATK-10 — Race Condition: Zwei Eigentümer erwerben gleichzeitig 🚫 BLOCKED
 
-**Angriff**: Zwei Prozesse sehen beide keine Sperre und versuchen gleichzeitig INSERT.
+**Angriff**: Zwei Prozesse sehen beide keine Sperre und versuchen gleichzeitig ein INSERT.
 **Ergebnis**: BLOCKED — `UNIQUE(resource)`-Constraint stellt sicher, dass nur ein INSERT erfolgreich ist. Der Verlierer fängt `\RuntimeException` ab und gibt `null` zurück → `{ acquired: false }`. Nur ein Eigentümer gewinnt.
 
 ---
@@ -185,7 +185,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 ### ATK-12 — Extrem langer Ressourcenname zur DoS-Erzeugung 🚫 BLOCKED (Designhinweis)
 
 **Angriff**: `{ "resource": "<10MB-String>" }` als Ressourcen-Pfadparameter senden.
-**Ergebnis**: TEILWEISE BLOCKED — die Ressource kommt aus dem URL-Pfad, begrenzt durch die Webserver-Pfadlänge (typisch 8 KB). Keine explizite Längenvalidierung auf Anwendungsebene ist in diesem FT vorhanden. In der Produktion `if (strlen($resource) > 255)` → 422 hinzufügen. Die DB speichert, was die Anwendung übergibt.
+**Ergebnis**: TEILWEISE BLOCKED — die Ressource kommt aus dem URL-Pfad, daher ist ihre Länge durch das URL-Längenlimit des Webservers begrenzt (typischerweise 8 KB). Keine explizite Längenvalidierung auf Anwendungsebene ist in diesem FT vorhanden. In der Produktion `if (strlen($resource) > 255)` → 422 hinzufügen. Die DB speichert, was die Anwendung übergibt.
 
 ---
 
@@ -197,12 +197,12 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 | ATK-02 | Einem anderen gehörende Sperre freigeben | 🚫 BLOCKED |
 | ATK-03 | Sperre nach TTL-Ablauf stehlen | 🚫 BLOCKED (by design) |
 | ATK-04 | Einem anderen gehörende Sperre erneuern | 🚫 BLOCKED |
-| ATK-05 | Null/negative TTL | 🚫 BLOCKED |
+| ATK-05 | TTL gleich 0 oder negativ | 🚫 BLOCKED |
 | ATK-06 | SQL-Injection via Ressourcenpfad | 🚫 BLOCKED |
-| ATK-07 | Leerer Eigentümer-Bypass | 🚫 BLOCKED |
-| ATK-08 | Nicht-Integer-TTL-Typ-Bypass | 🚫 BLOCKED |
-| ATK-09 | Wiederaneignung durch gleichen Eigentümer | 🚫 BLOCKED (beabsichtigt) |
-| ATK-10 | Race Condition bei gleichzeitiger Aneignung | 🚫 BLOCKED |
+| ATK-07 | Umgehung durch leeren Eigentümer | 🚫 BLOCKED |
+| ATK-08 | Umgehung der Typprüfung mit Nicht-Integer-TTL | 🚫 BLOCKED |
+| ATK-09 | Erneuter Erwerb durch denselben Eigentümer | 🚫 BLOCKED (beabsichtigt) |
+| ATK-10 | Race Condition bei gleichzeitigem Erwerb | 🚫 BLOCKED |
 | ATK-11 | GET abgelaufene/nicht existierende Sperre | 🚫 BLOCKED |
 | ATK-12 | Extrem langer Ressourcenname | ⚠️ DESIGNHINWEIS |
 
@@ -215,12 +215,12 @@ Eigentümerverifizierung, `UNIQUE(resource)`-Race-Schutz, TTL-Validierung und pa
 
 | Anti-Muster | Risiko |
 |---|---|
-| Kein `UNIQUE(resource)`-Constraint | Race Condition: Zwei Eigentümer erwerben beide; TOCTOU-Schwachstelle |
+| Kein `UNIQUE(resource)`-Constraint | Race Condition: Zwei Eigentümer erwerben beide die Sperre; TOCTOU-Schwachstelle |
 | Freigabe ohne Eigentümerprüfung | Jeder Prozess kann jede Sperre freigeben; keine Exklusivitätsgarantie |
-| Keine TTL auf Sperren | Die Sperre eines abgestürzten Halters bleibt für immer bestehen; System-Deadlock |
-| TTL von 0 oder negativ akzeptieren | Sperre ist bei Erstellung bereits abgelaufen; sofort erneut erwerbbar |
-| 404 bei Eigentümer-Nichtübereinstimmung zurückgeben (Freigabe) | Angreifer kann "Sperre existiert nicht" nicht von "falscher Eigentümer" unterscheiden; 403 verwenden |
+| Keine TTL für Sperren | Die Sperre eines abgestürzten Halters bleibt für immer bestehen; System-Deadlock |
+| TTL von 0 oder negative TTL akzeptieren | Sperre ist bei Erstellung bereits abgelaufen; sofort erneut erwerbbar |
+| 404 bei Eigentümer-Nichtübereinstimmung zurückgeben (Freigabe) | Aufrufer kann "Sperre existiert nicht" nicht von "falscher Eigentümer" unterscheiden; 403 verwenden |
 | String/Float als TTL akzeptieren | `"3600"` sieht gültig aus, aber `is_int` schlägt fehl; strikte Typprüfung verhindert subtile Bugs |
-| Eigentümer ohne Validierung speichern | Leerer Eigentümer umgeht Eigentumsrechte; immer nicht-leer validieren |
-| Kein Ressourcen-Längenlimit | Webserver-Pfadlimit ist der einzige Guard; explizite Validierung hinzufügen |
+| Eigentümer ohne Validierung speichern | Ein leerer Eigentümer umgeht die Eigentümerprüfung; immer prüfen, dass der Eigentümer nicht leer ist |
+| Kein Ressourcen-Längenlimit | Webserver-Pfadlimit ist der einzige Schutz; explizite Validierung hinzufügen |
 | Abgelaufene Sperren erneuern | Abgelaufene Sperre gehört niemandem; stattdessen erneut erwerben |

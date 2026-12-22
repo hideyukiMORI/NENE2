@@ -17,7 +17,7 @@ Zum Vergleich: Beim Autowiring untersucht der Container die Type Hints der Konst
 
 ### 1. Das Wiring ist immer auffindbar
 
-Beim Autowiring muss man für die Frage „Wie wird diese Klasse konstruiert?“ die Auflösungsregeln des Containers kennen und wissen, welche Interfaces gebunden sind und ob Decorators angewendet werden. Mit explizitem Wiring gibt `grep -r 'NoteRepository'` in den Service-Provider-Dateien die vollständige Antwort auf „Wie wird diese Klasse konstruiert?“.
+Beim Autowiring muss man für die Frage „Wie wird diese Klasse konstruiert?“ die Auflösungsregeln des Containers kennen und wissen, welche Interfaces gebunden sind und ob Decorators angewendet werden. Mit explizitem Wiring liefert `grep -r 'NoteRepository'` in den Service-Provider-Dateien die vollständige Antwort.
 
 ### 2. Fehler schlagen beim Start fehl, nicht zur Laufzeit
 
@@ -40,7 +40,7 @@ Manche DI-Container verwenden `#[Inject]`-Attribute oder `@inject`-Docblock-Anno
 | Keine Magie | Erfordert Kenntnis der Container-Regeln |
 | Ausführlich bei vielen Klassen | Skaliert automatisch |
 
-NENE2 richtet sich an kleine, fokussierte API-Projekte, bei denen die Zahl der expliziten Bindings überschaubar bleibt. Wächst ein Projekt über einen handgeschriebenen Service-Provider hinaus, ist das das Signal zu prüfen, ob NENE2 noch die richtige Grundlage ist — nicht, Autowiring hinzuzufügen.
+NENE2 richtet sich an kleine, fokussierte API-Projekte, bei denen die Zahl der expliziten Bindings überschaubar bleibt. Wächst ein Projekt über einen handgeschriebenen Service-Provider hinaus, ist dies das Signal, zu prüfen, ob NENE2 noch die richtige Grundlage ist — nicht, Autowiring hinzuzufügen.
 
 ## Was das in der Praxis bedeutet
 

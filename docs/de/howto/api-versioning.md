@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT346 (`NENE2-FT/versionlog`) — URL-Pfad-Versionierung mit /v1/- und /v2/-Namespaces, veraltetes V1 mit Deprecation/Sunset/Link-Headern, V2 mit angereicherter Antwortstruktur, gemeinsame Datenspeicherung, 16 Tests PASS.
 
-Diese Anleitung zeigt, wie Sie URL-Pfad-Versionierung implementieren: zwei API-Versionen gleichzeitig mit unterschiedlichen Antwortstrukturen betreiben, die alte Version mit HTTP-Headern als veraltet markieren und eine einzige Datenbank über Versionen hinweg teilen.
+Diese Anleitung zeigt, wie Sie URL-Pfad-Versionierung implementieren: zwei API-Versionen gleichzeitig mit unterschiedlichen Antwortstrukturen betreiben, die alte Version mit HTTP-Headern als veraltet markieren und eine einzige Datenbank versionsübergreifend nutzen.
 
 ## Versionsstrategie
 
@@ -11,7 +11,7 @@ Diese Anleitung zeigt, wie Sie URL-Pfad-Versionierung implementieren: zwei API-V
 | V1 | Veraltet | `/v1/` | `{"notes": [...]}` |
 | V2 | Aktuell | `/v2/` | `{"data": [...], "meta": {...}}` |
 
-Beide Versionen teilen dieselben Datenbanktabellen. V1-Clients können ihre bestehende Integration weiterhin nutzen, während die Deprecation-Header einen Migrationsstichtag signalisieren.
+Beide Versionen nutzen dieselben Datenbanktabellen. V1-Clients können ihre bestehende Integration weiterhin nutzen, während die Deprecation-Header einen Migrationsstichtag signalisieren.
 
 ## Endpunkte
 
@@ -104,7 +104,7 @@ Link: </v2/notes>; rel="successor-version"
 
 ## Gemeinsamer Speicher — versionsübergreifender Zugriff
 
-Beide Versionen teilen dieselbe `notes`-Tabelle. Eine über V1 erstellte Notiz ist von V2 aus lesbar (und umgekehrt):
+Beide Versionen nutzen dieselbe `notes`-Tabelle. Eine über V1 erstellte Notiz ist auch über V2 lesbar (und umgekehrt):
 
 ```php
 // Über V1 erstellen
@@ -126,7 +126,7 @@ GET /v2/notes/5
 }
 ```
 
-V1-Clients sehen niemals `tags` (nicht in der V1-Antwortstruktur), auch wenn die Notiz Tags aus einem V2-Schreibvorgang hat.
+V1-Clients sehen niemals `tags` (nicht Teil der V1-Antwortstruktur), auch wenn die Notiz Tags aus einem V2-Schreibvorgang hat.
 
 ## Schema
 
@@ -141,7 +141,7 @@ CREATE TABLE notes (
 );
 ```
 
-Die zugrunde liegende Spalte heißt `body`. V1 mappt sie in der Antwort-Transformation auf `content`.
+Die zugrunde liegende Spalte heißt `body`. V1 mappt sie im Antwort-Transformator auf `content`.
 
 ## Implementierung — Antwort-Transformatoren
 
@@ -203,7 +203,7 @@ GET /v3/notes
 → 404
 ```
 
-Es gibt keine V3-Route; der Router gibt 404 zurück. Kein "Version nicht unterstützt"-Fehlertyp wird benötigt — 404 ist ausreichend.
+Es gibt keine V3-Route; der Router gibt 404 zurück. Ein eigener Fehlertyp "Version nicht unterstützt" ist nicht nötig — 404 ist ausreichend.
 
 ## Validierung
 
@@ -225,7 +225,7 @@ Beide Versionen erfordern `title`. V1 akzeptiert `content` als Body-Feld; V2 akz
 |---|---|
 | Verschiedene DB-Tabellen pro Version | Versionsübergreifende Lesevorgänge scheitern; Daten lassen sich schlecht migrieren, wenn Versionen keinen gemeinsamen Zustand haben |
 | `Deprecation: true` bei V2 zurückgeben | Clients können nicht unterscheiden, welche Version aktuell ist |
-| Kein `Link`-Header mit Nachfolger | Veraltete Clients wissen nicht, wohin sie migrieren sollen |
-| DB-Spalte `body` → `content` für V1 umbenennen | Gesamter V2-Code muss sich ändern; Antwort-Transformator zur Umbenennung verwenden, nicht das Schema |
+| Kein `Link`-Header mit Nachfolger | Clients der veralteten Version wissen nicht, wohin sie migrieren sollen |
+| DB-Spalte `body` → `content` für V1 umbenennen | Der gesamte V2-Code muss geändert werden; Antwort-Transformator zur Umbenennung verwenden, nicht das Schema |
 | Sunset-Datum in Tests fest codieren | Tests schlagen nach dem Sunset-Datum fehl; stattdessen eine Konstante mit einem Datum in der Zukunft oder einen Konfigurationswert verwenden |
-| V1 `tags` in der Antwort ausgeben | V1-Clients erhalten ein Feld, das sie nicht verstehen; Strukturverträge brechen stillschweigend |
+| `tags` in V1-Antworten ausgeben | V1-Clients erhalten ein Feld, das sie nicht verstehen; Strukturverträge brechen stillschweigend |

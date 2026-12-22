@@ -2,15 +2,15 @@
 
 > **FT-Referenz**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchische Kategorien mit selbstreferentiellem FK und materialisiertem Pfad für O(1)-Teilbaum-Abfragen.
 
-Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle speichern, indem ein **selbstreferentieller Fremdschlüssel** (`parent_id`) plus ein **materialisierter Pfad** (`/1/3/7/`) verwendet wird, um O(1)-Teilbaum-Abfragen zu ermöglichen.
+Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle speichern, indem ein **selbstreferentieller Fremdschlüssel** (`parent_id`) und ein **materialisierter Pfad** (`/1/3/7/`) verwendet werden, um O(1)-Teilbaum-Abfragen zu ermöglichen.
 
 ---
 
 ## Wann dieses Muster verwenden
 
-| Verwenden wenn… | Alternativen in Betracht ziehen wenn… |
+| Verwenden, wenn… | Alternativen in Betracht ziehen, wenn… |
 |---|---|
-| Tiefe ist begrenzt (≤ 5–10 Ebenen) | Unbegrenzte Tiefe mit häufigem Neuverknüpfen |
+| Tiefe ist begrenzt (≤ 5–10 Ebenen) | Unbegrenzte Tiefe mit häufigem Wechsel des Elternknotens |
 | Teilbaum-Lesevorgänge sind häufig | Baum ist schreibintensiv mit vielen Verschiebungen |
 | Einzel-Datenbank-Lösung bevorzugt | Graph-Beziehungen (mehrere Eltern) |
 
@@ -106,10 +106,10 @@ foreach ($this->subtree($id) as $desc) {
 | Regel | Implementierung |
 |-------|----------------|
 | Max-Tiefe | `if ($parent->depth >= MAX_DEPTH - 1) throw CategoryDepthException` |
-| Zirkulär (Selbst-Verschieben) | `if ($newParentId === $id) throw CategoryCircularException` |
-| Zirkulär (Nachkomme) | `if (str_starts_with($newParent->path, $node->path)) throw CategoryCircularException` |
+| Zirkelbezug (Verschieben in sich selbst) | `if ($newParentId === $id) throw CategoryCircularException` |
+| Zirkelbezug (Verschieben unter einen Nachkommen) | `if (str_starts_with($newParent->path, $node->path)) throw CategoryCircularException` |
 | Nur Blatt löschen | `if ($children !== []) throw CategoryHasChildrenException` |
-| Verschiebe-Tiefe-Überlauf | `$newDepth + maxSubtreeRelativeDepth >= MAX_DEPTH` vor Verschieben prüfen |
+| Tiefenüberschreitung beim Verschieben | `$newDepth + maxSubtreeRelativeDepth >= MAX_DEPTH` vor dem Verschieben prüfen |
 
 ---
 
@@ -122,8 +122,8 @@ foreach ($this->subtree($id) as $desc) {
 | `GET` | `/categories/{id}` | Eine Kategorie mit ihrer Vorfahrenkette abrufen |
 | `GET` | `/categories/{id}/subtree` | Alle Nachkommen abrufen |
 | `PUT` | `/categories/{id}` | Kategorie umbenennen |
-| `PATCH` | `/categories/{id}/move` | Zu neuem Elternteil verschieben (`parent_id: null` für Root) |
-| `DELETE` | `/categories/{id}` | Blatt löschen (ablehnen wenn Kinder vorhanden → 409) |
+| `PATCH` | `/categories/{id}/move` | Unter einen neuen Elternknoten verschieben (`parent_id: null` für Root) |
+| `DELETE` | `/categories/{id}` | Blatt löschen (wird mit 409 abgelehnt, wenn Kinder vorhanden sind) |
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT343 (`NENE2-FT/threadlog`) — Zweistufiges Kommentar-Thread-System mit Tombstone-Löschung (Inhalt ersetzt durch `[deleted]`), Antwort-Tiefenbegrenzung, beitragsbezogene Isolierung und Prävention von Antworten auf gelöschte Kommentare, 14 Tests / 40+ Assertions BESTANDEN.
 
-Diese Anleitung zeigt, wie ein Kommentarsystem mit einer Antwortebene gebaut wird: Root-Kommentare können Antworten erhalten, aber Antworten können nicht beantwortet werden (maximale Tiefe = 1). Gelöschte Kommentare werden tombstoniert, um die Thread-Struktur zu erhalten.
+Diese Anleitung zeigt, wie ein Kommentarsystem mit einer Antwortebene gebaut wird: Root-Kommentare können Antworten erhalten, aber Antworten können nicht beantwortet werden (maximale Tiefe = 1). Gelöschte Kommentare werden durch Tombstones ersetzt, um die Thread-Struktur zu erhalten.
 
 ## Schema
 
@@ -193,9 +193,9 @@ WHERE id = ? AND deleted = 0
 
 | Anti-Muster | Risiko |
 |---|---|
-| Elternkommentar hart löschen | Antworten werden zu Waisen; Thread-Struktur bricht zusammen |
-| Unbegrenzte Verschachtelungstiefe erlauben | Tiefe Ketten erzeugen rekursive SQL-Abfragen oder Stack Overflows |
-| 404 für Antwort-auf-Gelöschtes zurückgeben | Den Elternzustand zu verstecken verwirrt Clients; 409 mit klarem `detail` ist besser |
+| Elternkommentar per Hard Delete löschen | Antworten werden zu Waisen; Thread-Struktur bricht zusammen |
+| Unbegrenzte Verschachtelungstiefe erlauben | Tiefe Ketten erfordern rekursive SQL-Abfragen und können Stack Overflows verursachen |
+| 404 für Antworten auf gelöschte Kommentare zurückgeben | Den Zustand des Elternkommentars zu verbergen, verwirrt Clients; 409 mit klarem `detail` ist besser |
 | Kein `post_id`-Scope in Abfragen | Kommentare von anderen Beiträgen erscheinen in der Liste |
 | Tiefe nur client-seitig prüfen | Angreifer umgeht die Prüfung durch direkte API-Anfragen |
-| Autor/Inhalt des gelöschten Kommentars anzeigen | Macht den Zweck der Löschung zunichte; immer tombstonen |
+| Autor/Inhalt des gelöschten Kommentars anzeigen | Macht den Zweck der Löschung zunichte; immer einen Tombstone setzen |

@@ -1,6 +1,6 @@
 # How-to: JWT-Multi-Mandanten-Isolation
 
-> **FT-Referenz**: FT342 (`NENE2-FT/tenantlog`) — Multi-Mandanten-Notiz-API mit JWT-Bearer-Authentifizierung, tenant_id in Token-Claims eingebettet, strenge Abfrageeinschränkung pro Mandant, mandantenübergreifendes IDOR mit 404 blockiert, tenant_id wird niemals in Antworten exponiert, 13 Tests / 30+ Assertions PASS.
+> **FT-Referenz**: FT342 (`NENE2-FT/tenantlog`) — Multi-Mandanten-Notiz-API mit JWT-Bearer-Authentifizierung, tenant_id in Token-Claims eingebettet, strikte Beschränkung der Abfragen auf den jeweiligen Mandanten, mandantenübergreifendes IDOR mit 404 blockiert, tenant_id wird niemals in Antworten preisgegeben, 13 Tests / 30+ Assertions PASS.
 
 Diese Anleitung zeigt, wie JWT-Token verwendet werden, um `tenant_id` als Claim zu tragen, alle Abfragen auf den authentifizierten Mandanten zu beschränken und mandantenübergreifenden Datenzugriff zu verhindern.
 
@@ -61,7 +61,7 @@ POST /auth/login
 }
 ```
 
-Der `tenant_id`-Claim ist die maßgebliche Quelle der Mandantenidentität — `tenant_id` aus dem Request-Body oder Headers niemals vertrauen.
+Der `tenant_id`-Claim ist die maßgebliche Quelle der Mandantenidentität — einer `tenant_id` aus dem Request-Body oder aus Headern niemals vertrauen.
 
 ### Verifizierung
 
@@ -96,7 +96,7 @@ Authorization: Bearer <alice_token>
 // Ungültiges Token → 401
 ```
 
-**`tenant_id` wird immer aus dem JWT-Claim genommen, nicht aus dem Request-Body.**
+**`tenant_id` wird immer aus dem JWT-Claim übernommen, nicht aus dem Request-Body.**
 
 ### Notizen auflisten
 
@@ -130,7 +130,7 @@ Authorization: Bearer <bob_token>
 → 404  // NICHT 403 — verhindert mandantenübergreifende Existenz-Enumeration
 ```
 
-**404 zurückgeben, nicht 403, für mandantenübergreifenden Zugriff.** Eine 403 enthüllt, dass die Ressource in einem anderen Mandanten existiert.
+**404 zurückgeben, nicht 403, für mandantenübergreifenden Zugriff.** Eine 403-Antwort enthüllt, dass die Ressource in einem anderen Mandanten existiert.
 
 ### Notiz löschen
 
@@ -193,7 +193,7 @@ Der Server lehnt jedes Token ab, dessen HMAC-SHA256-Signatur nicht mit dem Serve
 |---|---|
 | `tenant_id` aus Request-Body oder Query-Parametern lesen | Angreifer setzt `tenant_id=2`, um auf Daten eines anderen Mandanten zuzugreifen |
 | 403 bei mandantenübergreifendem Zugriff zurückgeben | Bestätigt, dass die Ressource in einem anderen Mandanten existiert — Informationsleck |
-| `tenant_id` in Notizantworten einschließen | Exponiert interne Mandantentopologie; für den Client nicht notwendig |
+| `tenant_id` in Notizantworten einschließen | Legt die interne Mandantentopologie offen; für den Client nicht notwendig |
 | `AND tenant_id = ?` in Abfragen weglassen | Mandantenübergreifendes Leck — Angreifer mit gültigem Token sieht Daten aller Mandanten |
-| JWT-Secret in Konfiguration neben Daten speichern | Secret-Kompromittierung ermöglicht das Fälschen von Tokens für beliebige Mandanten |
+| JWT-Secret in Konfiguration neben Daten speichern | Ein kompromittiertes Secret ermöglicht es, Tokens für beliebige Mandanten zu fälschen |
 | `tenant_id` aus dem `X-Tenant-Id`-Header vertrauen | Header kann von jedem Client gesetzt werden; nur verifizierten JWT-Claims vertrauen |

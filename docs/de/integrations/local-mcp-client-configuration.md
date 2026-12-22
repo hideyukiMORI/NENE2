@@ -19,7 +19,7 @@ Prüfen, ob die API erreichbar ist:
 curl -i http://localhost:8200/health
 ```
 
-Der MCP-Server ist ein stdio-Prozess. Kein HTTP-Server — er muss vom MCP-Client gestartet werden.
+Der MCP-Server ist ein stdio-Prozess. Er ist kein HTTP-Server und sollte von einem MCP-Client gestartet werden.
 
 ## Generische stdio-Konfiguration
 
@@ -47,15 +47,15 @@ Für MCP-Clients, die Befehl, Argumente und Umgebungsvariablen akzeptieren, dies
 
 Warum `http://app` verwendet wird:
 
-- Der MCP-Server-Prozess läuft innerhalb des Docker Compose `app`-Containers
+- Der MCP-Server-Prozess läuft innerhalb eines `app`-Containers von Docker Compose
 - Der Ziel-Web-Service ist über den Compose-Service-Namen erreichbar
-- `localhost` in diesem Container verweist auf den einmaligen MCP-Container, nicht auf den laufenden Web-Service
+- `localhost` in diesem Container verweist auf den kurzlebigen MCP-Container, nicht auf den laufenden Web-Service
 
-Keine Secrets in committeten MCP-Client-Konfigurationen. Benötigt ein künftiges lokales Tool Zugangsdaten, in der Dokumentation nur den Namen der Umgebungsvariable angeben und den Wert außerhalb des Repositorys setzen.
+Keine Secrets in committeten MCP-Client-Konfigurationen ablegen. Benötigt ein künftiges lokales Tool Zugangsdaten, in der Dokumentation nur den Namen der Umgebungsvariable angeben und den Wert außerhalb des Repositorys setzen.
 
 ## Lokaler Smoke-Check
 
-Das Smoke-Helfer-Skript verwenden, um eine vollständige JSON-RPC-Sequenz ohne Boilerplate auszuführen.
+Das Smoke-Hilfsskript verwenden, um eine vollständige JSON-RPC-Sequenz ohne Boilerplate auszuführen.
 
 Der App-Service muss zuerst gestartet sein:
 
@@ -63,7 +63,7 @@ Der App-Service muss zuerst gestartet sein:
 docker compose up -d app
 ```
 
-Dann den Helper ausführen:
+Dann das Hilfsskript ausführen:
 
 ```bash
 # nur initialize + tools/list
@@ -82,7 +82,7 @@ Das Skript leitet die Nachrichten an den stdio-MCP-Server weiter, der den laufen
 NENE2_LOCAL_API_BASE_URL=http://my-api bash tools/mcp-smoke.sh getHealth '{}'
 ```
 
-**Manuelle Alternative** — für mehr Kontrolle rohe JSON-RPC-Zeilen pipen:
+**Manuelle Alternative** — für mehr Kontrolle rohe JSON-RPC-Zeilen pipen (die Antwort sollte strukturierte Inhalte der dokumentierten lokalen HTTP-API enthalten und kann Metadaten zur Request-ID umfassen):
 
 ```bash
 printf '%s\n' \
@@ -94,7 +94,7 @@ printf '%s\n' \
 
 ## Verfügbare Tools
 
-Der erste lokale Server lädt nur-lesende Tools aus `docs/mcp/tools.json`.
+Der erste lokale Server lädt schreibgeschützte Tools aus `docs/mcp/tools.json`.
 
 Aktuelle Beispiele:
 
@@ -109,7 +109,7 @@ docker compose run --rm app composer mcp
 
 ### Pfadparameter-Typen
 
-Tools, die auf OpenAPI-Pfade mit ganzzahligen Parametern (z.B. `{year}`, `{id}`) mappen, erfordern JSON-Zahlen in `tools/call`-Argumenten, keine Strings.
+Tools, die auf OpenAPI-Pfade mit ganzzahligen Parametern (z. B. `{year}`, `{id}`) abgebildet werden, erfordern JSON-Zahlen in `tools/call`-Argumenten, keine Strings.
 
 Korrekt:
 
@@ -117,13 +117,13 @@ Korrekt:
 {"name": "getItemsByYear", "arguments": {"year": 2026}}
 ```
 
-Falsch (wird abgelehnt, wenn Schema `integer` angibt):
+Falsch (wird abgelehnt, wenn das Schema `integer` vorgibt):
 
 ```json
 {"name": "getItemsByYear", "arguments": {"year": "2026"}}
 ```
 
-`inputSchema` des Tools in `docs/mcp/tools.json` für die erwarteten Typen prüfen.
+Den erwarteten Typ jedes Parameters im `inputSchema` des Tools in `docs/mcp/tools.json` nachschlagen.
 
 ## Sicherheitsregeln
 
@@ -131,13 +131,13 @@ Erlaubte Operationen für den lokalen MCP-Client:
 
 - Dokumentierte lokale HTTP-API aufrufen
 - Committete MCP-Metadaten über den Server lesen
-- Nur-lesende Tools entsprechend OpenAPI-Operationen verwenden
+- Schreibgeschützte Tools verwenden, die OpenAPI-Operationen entsprechen
 
 Verbotene Operationen für den lokalen MCP-Client:
 
 - `.env`-Secrets lesen
 - Produktions-APIs aufrufen
-- Direkten Datenbank- oder Dateisystemzugriff exponieren
+- Direkten Datenbank- oder Dateisystemzugriff bereitstellen
 - Schreib-, Admin- oder destruktive Tools ohne fokussiertes Issue und Design hinzufügen
 - Benutzerspezifische MCP-Client-Konfigurationen committen
 
@@ -146,5 +146,5 @@ Verbotene Operationen für den lokalen MCP-Client:
 - Lokale MCP-Server-Anleitung: `docs/integrations/local-mcp-server.md`
 - MCP-Tool-Richtlinie: `docs/integrations/mcp-tools.md`
 - MCP-Katalog: `docs/mcp/tools.json`
-- Client-Projekt-Startanleitung: `docs/development/client-project-start.md`
+- Leitfaden zum Start von Kundenprojekten: `docs/development/client-project-start.md`
 - Authentifizierungsgrenze: `docs/development/authentication-boundary.md`

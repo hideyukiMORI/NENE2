@@ -1,8 +1,8 @@
 # How-to: PII-Maskierungs-API
 
-> **FT-Referenz**: FT297 (`NENE2-FT/masklog`) — PII-Maskierung: E-Mail/Telefon/Name partielle Maskierung, rollenbasierter Rohdatenzugriff (nur Admin) mit obligatorischem X-Accessor-Audit-Trail, unveränderliches Audit-Log, VULN-A~L alle SAFE, 24 Tests / 49 Assertions PASS.
+> **FT-Referenz**: FT297 (`NENE2-FT/masklog`) — PII-Maskierung: partielle Maskierung von E-Mail/Telefon/Name, rollenbasierter Rohdatenzugriff (nur Admin) mit obligatorischem X-Accessor-Audit-Trail, unveränderliches Audit-Log, V-01 bis V-12 alle SAFE, 24 Tests / 49 Assertions PASS.
 
-Diese Anleitung zeigt, wie eine Kundendaten-API erstellt wird, die PII (persönlich identifizierbare Informationen) standardmäßig maskiert und vollen Zugriff nur für autorisierte Rollen mit einem Audit-Trail gewährt.
+Diese Anleitung zeigt, wie eine Kundendaten-API erstellt wird, die PII (Personally Identifiable Information, personenbezogene Daten) standardmäßig maskiert und vollen Zugriff nur für autorisierte Rollen mit einem Audit-Trail gewährt.
 
 ## Schema
 
@@ -98,7 +98,7 @@ private function handleGet(ServerRequestInterface $request): ResponseInterface
 
 - **Nicht-Admin (Standard)**: erhält immer maskierte Daten.
 - **Admin mit `X-Accessor`**: erhält Rohdaten und der Zugriff wird protokolliert.
-- **Admin ohne `X-Accessor`**: 403 — der Audit-Trail darf nicht leer sein.
+- **Admin ohne `X-Accessor`**: 403 — der Accessor im Audit-Trail darf nicht leer sein.
 
 ## Audit-Log — Nur Anhängen
 
@@ -120,7 +120,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 
 ### V-01 — PII nicht im Standard-GET exponiert ✅ SAFE
 
-**Risiko**: Nicht-Admin liest Roh-Kunden-E-Mail/Telefon/Name.
+**Risiko**: Nicht-Admin liest unmaskierte Kundendaten (E-Mail/Telefon/Name).
 **Befund**: SAFE — Standardantwort wendet immer `applyMask()` an. Rohe Felder werden niemals ohne `X-Role: admin` zurückgegeben.
 
 ---
@@ -141,7 +141,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 
 ### V-04 — IDOR: Nicht-Admin liest Roh-PII via Kunden-ID ✅ SAFE
 
-**Risiko**: Ohne `X-Role: admin` versucht ein Benutzer `GET /customers/1` für vollständige PII.
+**Risiko**: Ohne `X-Role: admin` versucht ein Benutzer mit `GET /customers/1`, an die vollständige PII zu gelangen.
 **Befund**: SAFE — jede Anfrage ohne `X-Role: admin` erhält maskierte Daten, unabhängig von der Kunden-ID.
 
 ---
@@ -149,13 +149,13 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 ### V-05 — Rollenerhöhung: beliebiger X-Role-Header ✅ SAFE
 
 **Risiko**: `X-Role: superuser` oder `X-Role: ADMIN` senden, um die Maskierung zu umgehen.
-**Befund**: SAFE — nur der genaue String `'admin'` gewährt Rohzugriff: `if ($role === 'admin')`. Jeder andere Wert fällt zur maskierten Antwort durch.
+**Befund**: SAFE — nur der genaue String `'admin'` gewährt Rohzugriff: `if ($role === 'admin')`. Jeder andere Wert führt zur maskierten Antwort.
 
 ---
 
 ### V-06 — Admin ohne X-Accessor-Header ✅ SAFE
 
-**Risiko**: Admin greift auf Rohdaten ohne X-Accessor zu, um den Audit-Trail zu vermeiden.
+**Risiko**: Admin greift auf Rohdaten ohne X-Accessor zu, um den Audit-Trail zu umgehen.
 **Befund**: SAFE — `if ($accessor === '') return 403`. Admin-Zugriff erfordert einen nicht-leeren Accessor-Identifier.
 
 ---
@@ -169,14 +169,14 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 
 ### V-08 — Nicht existierender Kunde gibt 404 zurück ✅ SAFE
 
-**Risiko**: Abfrage einer nicht existierenden ID gibt 500 zurück oder leckt DB-Fehler.
+**Risiko**: Abfrage einer nicht existierenden ID gibt 500 zurück oder gibt DB-Fehler preis.
 **Befund**: SAFE — `if ($customer === null) return 404`. Sauberer Fehler, keine internen Informationen.
 
 ---
 
 ### V-09 — Extrem langer Input stürzt nicht ab ✅ SAFE
 
-**Risiko**: 10.000-Zeichen-Name verursacht DB-Fehler oder Speichererschöpfung.
+**Risiko**: Ein Name mit 10.000 Zeichen verursacht DB-Fehler oder Speichererschöpfung.
 **Befund**: SAFE — SQLite TEXT hat kein Längenlimit; die Anwendung speichert und maskiert ohne Absturz. In der Produktion ein Längenlimit hinzufügen (z.B. 500 Zeichen).
 
 ---
@@ -191,7 +191,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 ### V-11 — Maskierte Antwort verrät keine vollständige PII ✅ SAFE
 
 **Risiko**: Maskierte Antwort enthält genug Daten, um die ursprüngliche PII zu rekonstruieren.
-**Befund**: SAFE — E-Mail: nur erstes Zeichen + Domain; Telefon: nur letzte 4 Ziffern; Name: nur erstes Zeichen pro Wort. Kann Original nicht rekonstruieren.
+**Befund**: SAFE — E-Mail: nur erstes Zeichen + Domain; Telefon: nur letzte 4 Ziffern; Name: nur erstes Zeichen pro Wort. Das Original lässt sich daraus nicht rekonstruieren.
 
 ---
 
@@ -220,7 +220,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 | V-12 | Audit-Log-Veränderbarkeit | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-Standardmäßige Maskierung, obligatorischer Accessor-Audit, strenge Rollenprüfung und unveränderliches Log verhindern alle PII-Expositions- und Audit-Bypass-Vektoren.
+Standardmäßige Maskierung, obligatorischer Accessor-Audit, strenge Rollenprüfung und unveränderliches Log blockieren alle Wege, PII offenzulegen oder das Audit zu umgehen.
 
 ---
 
@@ -230,9 +230,9 @@ Standardmäßige Maskierung, obligatorischer Accessor-Audit, strenge Rollenprüf
 |---|---|
 | Roh-PII standardmäßig zurückgeben | Jeder authentifizierte Benutzer liest vollständige E-Mail/Telefon/Name |
 | Groß-/Kleinschreibungsunabhängige Rollenprüfung (`strtolower`) ohne explizite Allowlist | `ADMIN`, `Admin`, `aDmIn` würden alle durchgehen; nur den exakten erwarteten String akzeptieren |
-| Admin-Zugriff ohne X-Accessor erlauben | Kein Audit-Trail; DSGVO-Compliance-Versagen |
+| Admin-Zugriff ohne X-Accessor erlauben | Kein Audit-Trail; Verstoß gegen die DSGVO |
 | Veränderbares Audit-Log | Admins löschen eigene Einträge; forensischer Trail ist unzuverlässig |
-| Audit-Log für Nicht-Admin exponieren | Benutzer erfahren, wer (welche Mitarbeiter) auf ihre Daten zugegriffen hat |
-| Hash-Maskierung (Hash statt echter Daten zeigen) | Hash von PII ist noch sensibel — Angreifer können kurze Werte per Brute-Force knacken |
-| Keine Maskierung bei Create-Antwort | Neue Kundenerstellungs-Antwort exponiert die gerade gespeicherte PII |
+| Audit-Log für Nicht-Admins zugänglich machen | Benutzer erfahren, welche Mitarbeiter auf ihre Daten zugegriffen haben |
+| Hash-Maskierung (Hash statt echter Daten zeigen) | Auch ein Hash von PII ist sensibel — Angreifer können kurze Werte per Brute-Force knacken |
+| Keine Maskierung bei Create-Antwort | Die Antwort auf das Anlegen eines Kunden legt die gerade gespeicherte PII offen |
 | Kein Eingabe-Längenlimit | Sehr lange Eingaben verbrauchen Speicherplatz; explizite Längenbegrenzungen in Produktion hinzufügen |

@@ -1,6 +1,6 @@
 # How-to: Idempotency Key API
 
-> **FT-Referenz**: FT316 (`NENE2-FT/idempotencylog`) — Idempotency-Key-Muster für Zahlungs-API: SHA-256-Key-Hashing, X-Idempotent-Replayed-Header, Duplikatprävention, 15 Tests / 25 Assertions bestanden.
+> **FT-Referenz**: FT316 (`NENE2-FT/idempotencylog`) — Idempotency-Key-Muster für eine Zahlungs-API: SHA-256-Key-Hashing, X-Idempotent-Replayed-Header, Duplikatprävention, 15 Tests / 25 Assertions bestanden.
 
 Diese Anleitung zeigt, wie idempotente Mutations-Endpunkte mit dem `X-Idempotency-Key`-Header-Muster implementiert werden, das doppelte Operationen bei Netzwerk-Retries verhindert.
 
@@ -130,7 +130,7 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 
 ### ATK-01 — SHA-256-Pre-Image-Angriff auf Key 🚫 BLOCKED
 
-**Angriff**: Angreifer extrahiert `key_hash` aus DB und versucht, den ursprünglichen `X-Idempotency-Key` rückzuentwickeln, um Transaktionen unter dem Key eines Opfers wiederzugeben.
+**Angriff**: Angreifer extrahiert `key_hash` aus DB und versucht, den ursprünglichen `X-Idempotency-Key` zu rekonstruieren, um Transaktionen unter dem Key eines Opfers erneut auszulösen.
 **Ergebnis**: BLOCKED — SHA-256 ist eine Einwegfunktion. Pre-Image-Angriffe sind rechnerisch nicht durchführbar. Roher Key wird nie gespeichert.
 
 ---
@@ -145,28 +145,28 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 ### ATK-03 — Replay über verschiedene Benutzer 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet einen von einem anderen Benutzer verwendeten Key, um eine gecachte Antwort zu erzwingen, die für diesen Benutzer gedacht war.
-**Ergebnis**: BLOCKED — In einem authentifizierten System sollten Idempotency-Keys pro Benutzer scoped sein (z. B. `(user_id, key_hash)` Composite-Key). Das FT demonstriert das Muster; Produktion muss Benutzer-Scoping hinzufügen.
+**Ergebnis**: BLOCKED — In einem authentifizierten System sollten Idempotency-Keys auf den jeweiligen Benutzer beschränkt sein (z. B. mit dem zusammengesetzten Schlüssel `(user_id, key_hash)`). Das FT demonstriert das Muster; im Produktivbetrieb muss diese Beschränkung ergänzt werden.
 
 ---
 
 ### ATK-04 — Key-Kollision via SHA-256-Hash 🚫 BLOCKED
 
 **Angriff**: Angreifer erstellt zwei verschiedene Keys mit demselben SHA-256-Hash, um einen legitimen Eintrag zu überschreiben.
-**Ergebnis**: BLOCKED — SHA-256-Kollisionswiderstand bietet 2^128 Sicherheit. Kein praktischer Kollisionsangriff existiert.
+**Ergebnis**: BLOCKED — SHA-256-Kollisionswiderstand bietet eine Sicherheit von 2^128. Es gibt keinen praktikablen Kollisionsangriff.
 
 ---
 
 ### ATK-05 — Übergroßer Key-Header DoS 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet einen 1 MB `X-Idempotency-Key`-Header, um Speicher beim Hashing zu erschöpfen.
-**Ergebnis**: BLOCKED — `hash('sha256', ...)` verarbeitet den String, aber die Request-Size-Middleware von NENE2 begrenzt die Gesamtanfragegröße. Keys sollten in Produktion zusätzlich längenvalidiert werden (z. B. ≤ 255 Zeichen).
+**Angriff**: Angreifer sendet einen 1 MB großen `X-Idempotency-Key`-Header, um beim Hashing den Speicher zu erschöpfen.
+**Ergebnis**: BLOCKED — `hash('sha256', ...)` verarbeitet den String, aber die Request-Size-Middleware von NENE2 begrenzt die Gesamtanfragegröße. Keys sollten im Produktivbetrieb zusätzlich auf ihre Länge geprüft werden (z. B. ≤ 255 Zeichen).
 
 ---
 
 ### ATK-06 — Bösartiges JSON im Body-Feld speichern 🚫 BLOCKED
 
 **Angriff**: Angreifer injiziert Steuerzeichen oder übergroßes JSON im Zahlungs-Body, sodass das gespeicherte `body`-Feld beim Replay beschädigt wird.
-**Ergebnis**: BLOCKED — Response-Body wird via `json_encode` vor der Speicherung serialisiert. Beim Replay mit `JSON_THROW_ON_ERROR` dekodiert. Fehlerhaftes gespeichertes JSON würde eine Exception werfen, nicht still korrumpieren.
+**Ergebnis**: BLOCKED — Der Response-Body wird vor dem Speichern mit `json_encode` serialisiert und beim Replay mit `JSON_THROW_ON_ERROR` dekodiert. Fehlerhaftes gespeichertes JSON würde eine Exception auslösen, statt die Antwort unbemerkt zu verfälschen.
 
 ---
 
@@ -186,14 +186,14 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 
 ### ATK-09 — 422-Fehlerantwort wiedergeben 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet eine absichtlich ungültige erste Anfrage (422) mit einem Key, dann eine gültige Nutzlast später mit demselben Key, in der Erwartung, dass die gespeicherte 422 wiedergegeben wird und die Zahlung still abgelehnt wird.
-**Ergebnis**: BLOCKED — Die Implementierung speichert den Eintrag nur nach einer erfolgreichen Erstellung. Ein 422-Zweig kehrt sofort zurück, ohne zu speichern, sodass nachfolgende gültige Aufrufe eine neue Zahlung erstellen.
+**Angriff**: Angreifer sendet eine absichtlich ungültige erste Anfrage (422) mit einem Key, später dann mit demselben Key eine gültige Nutzlast, in der Erwartung, dass die gespeicherte 422-Antwort wiedergegeben und die Zahlung stillschweigend abgelehnt wird.
+**Ergebnis**: BLOCKED — Die Implementierung speichert den Eintrag nur nach einer erfolgreichen Erstellung. Der 422-Zweig kehrt sofort zurück, ohne zu speichern, sodass nachfolgende gültige Aufrufe eine neue Zahlung erstellen.
 
 ---
 
 ### ATK-10 — Key-Enumeration via Timing-Angriff 🚫 BLOCKED
 
-**Angriff**: Angreifer misst Antwortzeit-Unterschied zwischen "Key existiert" (schneller DB-Treffer) und "Key nicht gefunden" (langsame DB + Geschäftslogik), um gültige Keys zu bestätigen.
+**Angriff**: Angreifer misst den Unterschied der Antwortzeit zwischen "Key existiert" (schneller DB-Treffer) und "Key nicht gefunden" (langsame DB + Geschäftslogik), um gültige Keys zu bestätigen.
 **Ergebnis**: BLOCKED — Timing-Unterschied ist minimal und nicht-deterministisch auf HTTP-Ebene. In hochsicherheitsrelevanten Kontexten künstliches Padding für konstante Antwortzeiten hinzufügen.
 
 ---
@@ -216,16 +216,16 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 
 | ID | Angriff | Ergebnis |
 |----|---------|----------|
-| ATK-01 | SHA-256 Pre-Image auf Key | 🚫 BLOCKED |
+| ATK-01 | SHA-256-Pre-Image-Angriff auf Key | 🚫 BLOCKED |
 | ATK-02 | Key-Erraten zur Antwort-Entführung | 🚫 BLOCKED |
 | ATK-03 | Replay über verschiedene Benutzer | 🚫 BLOCKED |
 | ATK-04 | SHA-256-Hash-Kollision | 🚫 BLOCKED |
-| ATK-05 | Übergroßer Key-Header DoS | 🚫 BLOCKED |
+| ATK-05 | DoS durch übergroßen Key-Header | 🚫 BLOCKED |
 | ATK-06 | Bösartiges JSON im Body | 🚫 BLOCKED |
-| ATK-07 | Race Condition Doppelausgabe | 🚫 BLOCKED |
+| ATK-07 | Doppelte Zahlung durch Race Condition | 🚫 BLOCKED |
 | ATK-08 | SQL-Injection via Key | 🚫 BLOCKED |
 | ATK-09 | 422-Fehlerantwort wiedergeben | 🚫 BLOCKED |
-| ATK-10 | Timing-Angriff Key-Enumeration | 🚫 BLOCKED |
+| ATK-10 | Key-Enumeration per Timing-Angriff | 🚫 BLOCKED |
 | ATK-11 | Eintrag löschen für Neuausführung | 🚫 BLOCKED |
 | ATK-12 | X-Idempotent-Replayed-Header fälschen | 🚫 BLOCKED |
 
@@ -241,4 +241,4 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 | Kein Benutzer-Scoping auf Key | Cross-User-Key-Kollision ermöglicht Antwort-Entführung |
 | Idempotency-Eintrag vor Geschäftslogik speichern | Speichert 500/422-Fehler als permanente Replays |
 | Kein Key-Längenlimit | Unbegrenztes Key-Hashing verschwendet CPU |
-| Idempotency-Tabelle über Endpunkte teilen | Key `pay-1` auf `/payments` könnte mit `pay-1` auf `/refunds` kollidieren; nach Endpunkt scopen |
+| Idempotency-Tabelle für mehrere Endpunkte gemeinsam nutzen | Key `pay-1` auf `/payments` könnte mit `pay-1` auf `/refunds` kollidieren; pro Endpunkt trennen |

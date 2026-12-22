@@ -1,6 +1,6 @@
 # SQLite FTS5 Volltextsuche verwenden
 
-SQLites FTS5-Erweiterung bietet Volltextsuche über einen invertierten Index. Diese Anleitung behandelt das Schema-Muster, triggerbasierte Synchronisation und die Abfragesyntax-Fallstricke bei der Verarbeitung von Benutzereingaben.
+Die FTS5-Erweiterung von SQLite bietet Volltextsuche über einen invertierten Index. Diese Anleitung behandelt das Schema-Muster, triggerbasierte Synchronisation und die Fallstricke der Abfragesyntax bei der Verarbeitung von Benutzereingaben.
 
 ---
 
@@ -45,7 +45,7 @@ CREATE TRIGGER articles_ad AFTER DELETE ON articles BEGIN
 END;
 ```
 
-> **Warum Trigger?** FTS5 mit `content=` verfolgt Änderungen nicht automatisch — der Index muss mit Triggern gepflegt werden. Das Muster `INSERT INTO fts(fts, rowid, ...) VALUES ('delete', ...)` ist FTS5s Weg, eine Zeile aus dem Index zu entfernen.
+> **Warum Trigger?** FTS5 mit `content=` verfolgt Änderungen nicht automatisch — der Index muss mit Triggern gepflegt werden. Das Muster `INSERT INTO fts(fts, rowid, ...) VALUES ('delete', ...)` ist der in FTS5 vorgesehene Weg, eine Zeile aus dem Index zu entfernen.
 
 ---
 
@@ -63,7 +63,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-- `rank` ist eine von FTS5 bereitgestellte virtuelle Spalte. Niedrigere (negativere) Werte sind relevanter. `ORDER BY rank` stellt die besten Treffer zuerst.
+- `rank` ist eine von FTS5 bereitgestellte virtuelle Spalte. Niedrigere (negativere) Werte sind relevanter. `ORDER BY rank` stellt die besten Treffer an den Anfang.
 - `snippet(table, column_index, open, close, ellipsis, token_count)` gibt ein hervorgehobenes Fragment zurück. Der Spaltenindex ist 0-basiert: `0` = title, `1` = body.
 
 ---
@@ -86,7 +86,7 @@ full text   ← OK: UND-Abfrage (trifft Dokumente mit sowohl "full" ALS AUCH "te
 "full text" ← OK: Phrasenabfrage (exakte aufeinanderfolgende Reihenfolge)
 ```
 
-Dieser Fehler propagiert als `DatabaseConnectionException` und führt zu einer 500-Antwort, wenn die Eingabe nicht vorher bereinigt wird.
+Dieser Fehler wird als `DatabaseConnectionException` weitergereicht und führt zu einer 500-Antwort, wenn die Eingabe nicht vorher bereinigt wird.
 
 **Benutzereingaben vor der Übergabe an FTS5 bereinigen:**
 
@@ -98,7 +98,7 @@ private function sanitizeFtsQuery(string $query): string
 }
 ```
 
-Oder mit doppelten Anführungszeichen für eine Phrasenübereinstimmung escapen:
+Oder die Abfrage für eine Phrasensuche in doppelte Anführungszeichen einschließen:
 
 ```php
 private function sanitizeFtsQuery(string $query): string
@@ -111,14 +111,14 @@ private function sanitizeFtsQuery(string $query): string
 
 ### 3.2 Standardmäßig kein Stemming
 
-Der Standard-Tokenizer `unicode61` führt kein Stemming durch. `framework` trifft nicht `frameworks`, und `run` trifft nicht `running`.
+Der Standard-Tokenizer `unicode61` führt kein Stemming durch. `framework` findet `frameworks` nicht, und `run` findet `running` nicht.
 
 Optionen:
 
-| Ansatz | Wie |
+| Ansatz | Vorgehen |
 |--------|-----|
 | Exakte Übereinstimmung | Exakte Wortformen in Dokumenten und Abfragen verwenden |
-| Präfix-Match | `*` an den Abfragebegriff anhängen: `framework*` trifft `framework`, `frameworks`, `framework-agnostic` |
+| Präfix-Match | `*` an den Abfragebegriff anhängen: `framework*` findet `framework`, `frameworks`, `framework-agnostic` |
 | Porter-Stemmer | `tokenize='porter ascii'` in der `CREATE VIRTUAL TABLE`-Anweisung deklarieren |
 
 **Präfix-Match-Beispiel:**
@@ -139,7 +139,7 @@ CREATE VIRTUAL TABLE articles_fts USING fts5(
 );
 ```
 
-> Der `porter`-Tokenizer ist nur verfügbar, wenn SQLite mit FTS5-Unterstützung kompiliert wurde (Standard-Builds schließen es ein). Er ist nützlich für englische Texte; für andere Sprachen externes Stemming vor der Indizierung in Betracht ziehen.
+> Der `porter`-Tokenizer ist nur verfügbar, wenn SQLite mit FTS5-Unterstützung kompiliert wurde (in Standard-Builds ist sie enthalten). Er ist nützlich für englische Texte; für andere Sprachen externes Stemming vor der Indizierung in Betracht ziehen.
 
 ### 3.3 AND / OR / NOT-Operatoren
 
@@ -148,11 +148,11 @@ FTS5-Abfragesyntax:
 | Syntax | Bedeutung |
 |--------|-----------|
 | `one two` | AND: beide müssen vorhanden sein |
-| `one OR two` | OR: eines muss vorhanden sein |
-| `one NOT two` | NOT: erstes vorhanden, zweites abwesend |
+| `one OR two` | OR: mindestens einer der beiden Begriffe muss vorhanden sein |
+| `one NOT two` | NOT: erster Begriff vorhanden, zweiter nicht |
 | `"one two"` | Phrase: exakte aufeinanderfolgende Reihenfolge |
-| `one*` | Präfix: trifft `one`, `ones` und jeden anderen Begriff, der mit `one` beginnt |
-| `title:query` | Spaltenfilter: Match auf die `title`-Spalte beschränken |
+| `one*` | Präfix: findet `one`, `ones` und jeden anderen Begriff, der mit `one` beginnt |
+| `title:query` | Spaltenfilter: Suche auf die `title`-Spalte beschränken |
 
 > **Hinweis**: `NOT` muss großgeschrieben sein. Kleingeschriebenes `not` wird als Suchbegriff behandelt.
 
@@ -160,7 +160,7 @@ FTS5-Abfragesyntax:
 
 ## 4. Suchergebnisse zählen
 
-Mit einer separaten Abfrage zählen — `COUNT(*)` auf dem FTS5-Match:
+Mit einer separaten Abfrage zählen — `COUNT(*)` über die FTS5-Treffer:
 
 ```php
 $count = $this->executor->fetchOne(

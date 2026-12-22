@@ -1,8 +1,8 @@
 # How-to: PATCH-Teilaktualisierung (JSON Merge Patch)
 
-> **FT-Referenz**: FT326 (`NENE2-FT/patchlog`) — JSON Merge Patch (RFC 7396) Teilaktualisierung: Null-Feld-Reset, Ablehnung unveränderlicher Felder, ETag/If-Match, nur Eigentümer-Mutation, 42 Tests / 141 Assertions PASS.
+> **FT-Referenz**: FT326 (`NENE2-FT/patchlog`) — Teilaktualisierung per JSON Merge Patch (RFC 7396): Zurücksetzen von Feldern per null, Ablehnung unveränderlicher Felder, ETag/If-Match, Mutation nur durch den Eigentümer, 42 Tests / 141 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein `PATCH`-Endpunkt gemäß JSON-Merge-Patch-Semantik implementiert wird: Nur angegebene Felder werden aktualisiert, `null` setzt auf Standard zurück und unveränderliche Felder werden abgelehnt.
+Diese Anleitung zeigt, wie ein `PATCH`-Endpunkt gemäß JSON-Merge-Patch-Semantik implementiert wird: Nur angegebene Felder werden aktualisiert, `null` setzt ein Feld auf seinen Standardwert zurück und unveränderliche Felder werden abgelehnt.
 
 ## Schema
 
@@ -123,8 +123,8 @@ PATCH /documents/1  {"body": [1,2]}  → 422  // array statt string
 
 | Anti-Muster | Risiko |
 |---|---|
-| Fehlendes Feld gleich wie `null` behandeln | Aufrufer kann Feld nicht leeren; `undefined` ≠ `null` in Merge Patch |
-| Patchen von `owner_id` erlauben | Eigentümertransfer via API ohne Autorisierungsablauf |
+| Fehlendes Feld genauso wie `null` behandeln | Aufrufer kann Feld nicht leeren; `undefined` ≠ `null` in Merge Patch |
+| Patchen von `owner_id` erlauben | Eigentümerwechsel via API ohne Autorisierungsablauf |
 | 403 für benutzerübergreifenden Zugriff zurückgeben | Verrät Existenz des Dokuments; stattdessen 404 zurückgeben |
 | Gesamtes Dokument bei PATCH ersetzen | Überschreibt Felder, die der Client nicht ändern wollte |
-| Unveränderliche Felder still akzeptieren (No-Op) | Client glaubt, `id` geändert zu haben; stilles Fehlschlagen verursacht Verwirrung |
+| Unveränderliche Felder stillschweigend akzeptieren (No-Op) | Client glaubt, `id` geändert zu haben; das stillschweigende Fehlschlagen sorgt für Verwirrung |

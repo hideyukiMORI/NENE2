@@ -1,13 +1,13 @@
 # How-to: Umfrage / Poll-API
 
-Diese Anleitung zeigt, wie ein Umfrage- und Poll-System mit Doppelstimmen-Prävention mit NENE2 erstellt wird.
-Muster demonstriert durch den **polllog**-Feldversuch (FT217).
+Diese Anleitung zeigt, wie mit NENE2 ein Umfrage- und Poll-System mit Schutz vor doppelter Stimmabgabe erstellt wird.
+Das Muster wird im Feldversuch **polllog** (FT217) demonstriert.
 
 ## Funktionen
 
 - Polls mit 2–20 Optionen erstellen (nur Admin)
 - Öffentliche und private Polls (privat: nur Admin-Zugriff)
-- Eine Stimme pro Benutzer pro Poll (durch UNIQUE-Constraint erzwungen)
+- Eine Stimme pro Benutzer und Poll (durch UNIQUE-Constraint erzwungen)
 - Live-Ergebnis-Aggregation mit Stimmanzahl pro Option
 - Gesamtstimmenanzahl über alle Optionen
 
@@ -50,7 +50,7 @@ CREATE INDEX IF NOT EXISTS idx_votes_poll ON votes (poll_id, option_id);
 | `POST` | `/polls` | Admin | Poll mit Optionen erstellen |
 | `GET` | `/polls/{id}` | Öffentlich | Poll abrufen (privat → 404 für Nicht-Admin) |
 | `POST` | `/polls/{id}/vote` | Benutzer | Stimme abgeben |
-| `GET` | `/polls/{id}/results` | Öffentlich | Ergebnisanzahl pro Option abrufen |
+| `GET` | `/polls/{id}/results` | Öffentlich | Stimmenanzahl pro Option abrufen |
 
 ## Options-Validierung
 
@@ -100,7 +100,7 @@ public function vote(int $pollId, int $userId, int $optionId): string
 
 ## Ergebnis-Aggregation
 
-Ein `LEFT JOIN` stellt sicher, dass Optionen mit null Stimmen trotzdem in den Ergebnissen erscheinen:
+Ein `LEFT JOIN` stellt sicher, dass Optionen ohne Stimmen trotzdem in den Ergebnissen erscheinen:
 
 ```sql
 SELECT o.id, o.label, o.sort_order,
@@ -125,7 +125,7 @@ return $this->json([
 
 ## Zugriffskontrolle für private Polls
 
-Private Polls geben 404 für Nicht-Admin-Benutzer zurück (Existenz verbergen):
+Private Polls geben 404 für Nicht-Admin-Benutzer zurück (um ihre Existenz zu verbergen):
 
 ```php
 // GET /polls/{id}

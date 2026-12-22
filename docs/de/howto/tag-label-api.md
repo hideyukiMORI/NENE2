@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS entity_tags (
 
 ## Find-or-Create-Muster
 
-Tag-Erstellung ist idempotent — `POST /tags` gibt 201 bei der ersten Erstellung zurück, 200 wenn der Tag bereits existiert:
+Tag-Erstellung ist idempotent — `POST /tags` gibt 201 bei der ersten Erstellung zurück und 200, wenn der Tag bereits existiert:
 
 ```php
 public function findOrCreate(string $name): array
@@ -65,7 +65,7 @@ if (!preg_match(self::TAG_PATTERN, $name)) {
 }
 ```
 
-Leerzeichen, Großbuchstaben, Unterstriche und Sonderzeichen werden alle abgelehnt.
+Großbuchstaben werden in Kleinbuchstaben umgewandelt und umgebende Leerzeichen entfernt; Leerzeichen innerhalb des Namens, Unterstriche und andere Sonderzeichen werden abgelehnt.
 
 ## Rückwärtssuche (Tag → Entitäten)
 
@@ -93,11 +93,11 @@ $attached = $this->repo->attach($entityId, (int) $tag['id']);
 return $this->json([...], $attached ? 201 : 200);
 ```
 
-Das Ablösen eines Tags, das nicht angehängt ist, gibt 404 zurück.
+Das Ablösen eines Tags, der nicht angehängt ist, gibt 404 zurück.
 
 ## Entitäts-ID-Validierung
 
-Entitäts-IDs werden mit `ctype_digit()` validiert, um ReDoS zu vermeiden und nicht-negative Integer sicherzustellen:
+Entitäts-IDs werden mit `ctype_digit()` validiert, um ReDoS zu vermeiden; akzeptiert werden nur positive Integer:
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {

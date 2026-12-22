@@ -1,6 +1,6 @@
 # How-to: Entwurf → Veröffentlichen → Archivieren-Workflow
 
-> **FT-Referenz**: FT305 (`NENE2-FT/draftlog`) — Artikel-Lebenszyklus-Zustandsmaschine: draft→published→archived Einweg-Übergänge, Schreibzugriff nur für den Autor, Nicht-Autoren sehen nur veröffentlichte Artikel (Entwürfe geben 404 zurück), veröffentlichte Artikel können nicht bearbeitet werden, veröffentlichte Liste schließt Entwürfe und archivierte aus, 20 Tests / 28 Assertions bestanden.
+> **FT-Referenz**: FT305 (`NENE2-FT/draftlog`) — Artikel-Lebenszyklus-Zustandsmaschine: draft→published→archived Einweg-Übergänge, Schreibzugriff nur für den Autor, Nicht-Autoren sehen nur veröffentlichte Artikel (Entwürfe geben 404 zurück), veröffentlichte Artikel können nicht bearbeitet werden, Liste der veröffentlichten Artikel schließt Entwürfe und archivierte Artikel aus, 20 Tests / 28 Assertions bestanden.
 
 Diese Anleitung zeigt, wie ein Inhaltslebenszyklus implementiert wird, bei dem Artikel als Entwürfe beginnen, veröffentlicht werden, um sichtbar zu werden, und archiviert werden können, um sie aus öffentlichen Auflistungen zu entfernen.
 
@@ -56,7 +56,7 @@ if ($article['status'] !== 'published') {
 | `POST` | `/articles` | `X-User-Id` | Artikel erstellen (beginnt als Entwurf) |
 | `GET` | `/articles` | — | Nur veröffentlichte Artikel auflisten |
 | `GET` | `/articles/{id}` | `X-User-Id` | Artikel abrufen (Sichtbarkeitsprüfung) |
-| `PUT` | `/articles/{id}` | `X-User-Id` (Autor) | Entwurf aktualisieren (nur wenn Entwurf) |
+| `PUT` | `/articles/{id}` | `X-User-Id` (Autor) | Artikel aktualisieren (nur wenn Entwurf) |
 | `POST` | `/articles/{id}/publish` | `X-User-Id` (Autor) | Veröffentlichen |
 | `POST` | `/articles/{id}/archive` | `X-User-Id` (Autor) | Archivieren |
 
@@ -67,7 +67,7 @@ $id = $this->repo->create($actorId, $title, $body);
 return $this->responseFactory->create(['id' => $id, 'status' => 'draft'], 201);
 ```
 
-Der `status` ist bei der Erstellung immer `'draft'`, unabhängig von einem Body-Feld. Der Client kann den Anfangsstatus nicht wählen.
+Der `status` ist bei der Erstellung immer `'draft'`, unabhängig von etwaigen Feldern im Body. Der Client kann den Anfangsstatus nicht wählen.
 
 ## Sichtbarkeit — Nicht-Autoren sehen nur Veröffentlichtes
 
@@ -94,7 +94,7 @@ if ((int) $article['author_id'] !== $actorId) {
 }
 ```
 
-Nach der Veröffentlichung ist der Artikelinhalt eingefroren. Zum Bearbeiten müsste die Veröffentlichung aufgehoben werden (was hier nicht unterstützt wird) — in diesem Design ist das Veröffentlichen ein Einweg-Gate.
+Nach der Veröffentlichung ist der Artikelinhalt eingefroren. Zum Bearbeiten müsste die Veröffentlichung aufgehoben werden (was hier nicht unterstützt wird) — in diesem Design ist das Veröffentlichen ein nicht umkehrbarer Schritt.
 
 ## List-Endpunkt — Nur veröffentlicht
 
@@ -107,7 +107,7 @@ Der List-Endpunkt filtert auf `status = 'published'`. Entwürfe und archivierte 
 
 ## Nur-Autor-Aktionen
 
-Alle Schreibvorgänge (Aktualisieren, Veröffentlichen, Archivieren) prüfen, dass der Akteur der Autor des Artikels ist:
+Alle Schreibvorgänge (Aktualisieren, Veröffentlichen, Archivieren) prüfen, ob der Akteur der Autor des Artikels ist:
 
 ```php
 if ((int) $article['author_id'] !== $actorId) {
@@ -121,10 +121,10 @@ if ((int) $article['author_id'] !== $actorId) {
 
 | Anti-Muster | Risiko |
 |---|---|
-| Status im Create-Body erlauben | Client startet Artikel als `'published'` und umgeht den Review-Workflow |
-| 403 für Nicht-Autor-Entwurf-GET zurückgeben | Verrät, dass der Artikel existiert; 404 verwenden, um unveröffentlichten Inhalt zu verbergen |
-| Bearbeitung veröffentlichter Artikel erlauben | Ändert Live-Inhalte rückwirkend; verletzt das Leservertrauen |
-| archive → published-Übergang erlauben | Archivierte Artikel tauchen unerwartet wieder auf |
+| Status im Create-Body erlauben | Client erstellt einen Artikel direkt als `'published'` und umgeht den Veröffentlichungsschritt |
+| 403 zurückgeben, wenn ein Nicht-Autor einen Entwurf per GET abruft | Verrät, dass der Artikel existiert; 404 verwenden, um unveröffentlichten Inhalt zu verbergen |
+| Bearbeitung veröffentlichter Artikel erlauben | Ändert Live-Inhalte rückwirkend; verletzt das Vertrauen der Leser |
+| Übergang archive → published erlauben | Archivierte Artikel tauchen unerwartet wieder auf |
 | Entwürfe in öffentlicher Auflistung anzeigen | Unveröffentlichter Inhalt wird vor der Fertigstellung preisgegeben |
 | Kein `CHECK (status IN (...))` | Direkte DB-Inserts können beliebige Status-Strings setzen |
 | Archivierte Artikel geben Nicht-Autoren 200 zurück | Verrät Nicht-Autoren, dass Inhalt existiert hat und archiviert wurde |

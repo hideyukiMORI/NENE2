@@ -4,11 +4,11 @@ NENE2 ist ein JSON-first-Framework. Es verfügt über keine eingebaute `multipar
 
 ## requestMaxBodyBytes — das Erste, was eingestellt werden muss
 
-Base64-Encoding erhöht die Payload-Größe um etwa 33%. Eine 2-MiB-Datei wird zu ~2,7 MiB Base64-Zeichen vor dem JSON-Envelope-Overhead.
+Base64-Encoding erhöht die Payload-Größe um etwa 33 %. Aus einer 2-MiB-Datei werden ~2,7 MiB Base64-Zeichen, noch ohne den Overhead des JSON-Envelopes.
 
-Der Standardwert von NENE2 für `requestMaxBodyBytes` ist **1 MiB**. Das bedeutet, Dateien größer als ~750 KB werden mit `413 Request Entity Too Large` abgelehnt, bevor der Route-Handler aufgerufen wird.
+Der Standardwert von NENE2 für `requestMaxBodyBytes` ist **1 MiB**. Das bedeutet, dass Dateien über ~750 KB mit `413 Request Entity Too Large` abgelehnt werden, bevor der Route-Handler aufgerufen wird.
 
-**`requestMaxBodyBytes` immer auf mindestens 1,4× der gewünschten Dateigrößenbegrenzung setzen:**
+**`requestMaxBodyBytes` immer auf mindestens das 1,4-Fache der gewünschten Dateigrößenbegrenzung setzen:**
 
 ```php
 new RuntimeApplicationFactory(
@@ -19,7 +19,7 @@ new RuntimeApplicationFactory(
 )
 ```
 
-| Max-Dateigröße | Mindest-requestMaxBodyBytes |
+| Maximale Dateigröße | Mindestwert für requestMaxBodyBytes |
 |---|---|
 | 500 KB | 700 KB |
 | 1 MiB | 1,5 MiB |
@@ -45,7 +45,7 @@ if (!in_array($mime, $allowed, true)) {
 }
 ```
 
-Dies lehnt korrekt ein PHP-Skript ab, das als `avatar.jpg` hochgeladen wird — `finfo` liest die tatsächlichen Bytes, nicht den Dateinamen.
+So wird ein als `avatar.jpg` hochgeladenes PHP-Skript korrekt abgelehnt — `finfo` liest die tatsächlichen Bytes, nicht den Dateinamen.
 
 ## Dateigrößen-Validierung
 
@@ -60,7 +60,7 @@ if ($size > 2 * 1024 * 1024) {
 
 ## Dateinamen-Bereinigung — Path-Traversal-Checkliste
 
-Niemals eine Datei mit einem vom Benutzer gelieferten Dateinamen direkt schreiben. Alle folgenden Schritte anwenden:
+Eine Datei niemals direkt unter einem vom Benutzer gelieferten Namen schreiben. Alle folgenden Schritte anwenden:
 
 ```php
 function sanitizeFilename(string $filename): string
@@ -88,7 +88,7 @@ function sanitizeFilename(string $filename): string
 }
 ```
 
-**Den gespeicherten Dateinamen immer mit einem Zufalls-Token präfixen**, um Enumeration zu verhindern:
+**Dem gespeicherten Dateinamen immer ein Zufalls-Token voranstellen**, um Enumeration zu verhindern:
 
 ```php
 $stored = bin2hex(random_bytes(8)) . '_' . sanitizeFilename($original);
@@ -97,7 +97,7 @@ file_put_contents($storageDir . '/' . $stored, $bytes);
 
 ## PHP-Exception-Property-Namenskonflikt
 
-Beim Erweitern einer eingebauten Exception-Klasse keine readonly-Property mit dem Namen `$code`, `$message`, `$file` oder `$line` deklarieren — diese sind non-readonly in der Basisklasse und PHP wirft einen fatalen Fehler:
+Beim Erweitern einer eingebauten Exception-Klasse keine readonly-Property mit dem Namen `$code`, `$message`, `$file` oder `$line` deklarieren — diese sind in der Basisklasse nicht readonly, daher löst PHP einen fatalen Fehler aus:
 
 ```php
 // Fataler Fehler: Cannot redeclare non-readonly property Exception::$code
@@ -143,7 +143,7 @@ final class FileValidator
 }
 ```
 
-Im Route-Handler verdrahten:
+Den Validator in den Route-Handler einbinden:
 
 ```php
 $body     = JsonRequestBodyParser::parse($request);

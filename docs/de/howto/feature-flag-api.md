@@ -1,8 +1,8 @@
 # How-to: Feature-Flag-API
 
-> **FT-Referenz**: FT313 (`NENE2-FT/flaglog`) — Feature-Flag-Verwaltung: Pro-Umgebungs-Flags, rollout_percent für graduellen Rollout, Pro-Benutzer-Überschreibungen, Evaluate-Endpunkt mit Override-Auflösung, snake_case-Schlüsselvalidierung, 18 Tests / 29 Assertions PASS.
+> **FT-Referenz**: FT313 (`NENE2-FT/flaglog`) — Feature-Flag-Verwaltung: Flags pro Umgebung, rollout_percent für schrittweisen Rollout, Overrides pro Benutzer, Evaluate-Endpunkt mit Override-Auflösung, snake_case-Schlüsselvalidierung, 18 Tests / 29 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Feature-Flag-System aufgebaut wird, das Pro-Umgebungs-Konfiguration, graduellen Rollout nach Prozentsatz und Pro-Benutzer-Überschreibungen unterstützt.
+Diese Anleitung zeigt, wie ein Feature-Flag-System aufgebaut wird, das Konfiguration pro Umgebung, schrittweisen Rollout nach Prozentsatz und Overrides pro Benutzer unterstützt.
 
 ## Schema
 
@@ -62,7 +62,7 @@ CREATE TABLE flag_overrides (
 }
 ```
 
-Derselbe Endpunkt erstellt oder aktualisiert (UPSERT nach `key + environment`). Zweimaliges Senden von `PUT` mit unterschiedlichen Werten aktualisiert das Flag.
+Derselbe Endpunkt erstellt oder aktualisiert ein Flag (UPSERT nach `key + environment`). Zweimaliges Senden von `PUT` mit unterschiedlichen Werten aktualisiert das Flag.
 
 ## Schlüsselvalidierung
 
@@ -155,9 +155,9 @@ PUT /flags/global_flag/overrides/bob  {"enabled": false}
 DELETE /flags/my_flag/overrides/alice
 ```
 
-Override erfordert das `enabled`-Feld (Boolean). Fehlendes Feld → 422.
-Override auf nicht-existierendem Flag → 404.
-Nicht-existierenden Override löschen → 404.
+Ein Override erfordert das Feld `enabled` (Boolean). Fehlendes Feld → 422.
+Override für ein nicht existierendes Flag → 404.
+Nicht existierenden Override löschen → 404.
 
 ---
 
@@ -166,8 +166,8 @@ Nicht-existierenden Override löschen → 404.
 | Anti-Muster | Risiko |
 |---|---|
 | Beliebiges Schlüsselformat erlauben (z. B. Bindestriche, Großbuchstaben) | Inkonsistente Schlüssel zwischen Teams; im Code schwer per grep zu finden oder zu referenzieren |
-| Rollout-Prozent > 100 | Logikfehler; 110% Rollout bedeutet immer aktiviert, auch wenn als graduell beabsichtigt |
-| Keine Umgebungstrennung | Staging-Flags schlagen auf die Produktion durch; Canary-Deployments brechen |
+| Rollout-Prozent > 100 | Logikfehler; 110 % Rollout bedeutet immer aktiviert, auch wenn ein schrittweiser Rollout beabsichtigt war |
+| Keine Umgebungstrennung | Staging-Flags schlagen auf die Produktion durch; Canary-Deployments funktionieren nicht mehr |
 | Auswerten ohne `user_id`-Prüfung | `crc32(null)` oder leerer String ergibt deterministisches, aber falsches Bucketing |
-| 200 für Auswertung eines fehlenden Flags zurückgeben | Aufrufer nimmt an, Flag existiert; behandelt es stillschweigend als deaktiviert statt Alarm auszulösen |
-| Globalen Flag-Zustand im Speicher/Cache ohne TTL | Veraltete Flags nach Rollout-Prozent-Änderung; Änderungen propagieren nicht |
+| 200 für Auswertung eines fehlenden Flags zurückgeben | Aufrufer nimmt an, Flag existiert; behandelt es stillschweigend als deaktiviert, statt einen Alarm auszulösen |
+| Globalen Flag-Zustand im Speicher/Cache ohne TTL | Veraltete Flags nach Rollout-Prozent-Änderung; Änderungen werden nicht übernommen |

@@ -1,6 +1,6 @@
 # Verteilte Sperrung
 
-Eine verteilte Sperre verhindert, dass gleichzeitige Prozesse einen kritischen Abschnitt gleichzeitig ausführen. DB-gestützte Sperren tauschen Durchsatz gegen Einfachheit — kein Redis erforderlich, und dieselbe DB, die Ihre Daten enthält, enthält auch Ihre Sperren.
+Eine verteilte Sperre verhindert, dass nebenläufige Prozesse einen kritischen Abschnitt gleichzeitig ausführen. DB-gestützte Sperren tauschen Durchsatz gegen Einfachheit — kein Redis erforderlich, und dieselbe DB, die Ihre Daten enthält, enthält auch Ihre Sperren.
 
 ## Kernkonzepte
 
@@ -21,7 +21,7 @@ CREATE TABLE distributed_locks (
 );
 ```
 
-Die `UNIQUE`-Constraint auf `resource` stellt sicher, dass nur eine Zeile pro Ressource existiert. Gleichzeitige INSERTs werden auf DB-Ebene serialisiert.
+Der `UNIQUE`-Constraint auf `resource` stellt sicher, dass nur eine Zeile pro Ressource existiert. Gleichzeitige INSERTs werden auf DB-Ebene serialisiert.
 
 ## Aneignungslogik
 
@@ -54,7 +54,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
 ```
 
 Rückgabewert-Konventionen:
-- Gibt einen `LockRecord` bei Erfolg zurück (`acquired: true` in der API-Antwort)
+- Gibt bei Erfolg einen `LockRecord` zurück (`acquired: true` in der API-Antwort)
 - Gibt `null` zurück, wenn die Sperre von einem anderen Eigentümer gehalten wird (`acquired: false`)
 
 ## Eigentümer-erzwungene Freigabe
@@ -71,7 +71,7 @@ return match ($result) {
 
 ## TTL-Erneuerung
 
-Lang laufende Tasks müssen ihre Sperre verlängern, bevor sie abläuft. Nur der aktuelle Eigentümer darf erneuern — eine Erneuerung durch einen falschen Eigentümer gibt 409 zurück (nicht 403), weil es einen Zustandskonflikt signalisiert, keine Berechtigungsverweigerung:
+Lang laufende Tasks müssen ihre Sperre verlängern, bevor sie abläuft. Nur der aktuelle Eigentümer darf erneuern — ein Erneuerungsversuch durch den falschen Eigentümer gibt 409 zurück (nicht 403), weil er auf einen Zustandskonflikt hinweist und nicht auf eine fehlende Berechtigung:
 
 ```php
 if ($existing->isExpired($now)) {
@@ -94,18 +94,18 @@ public function isExpired(string $now): bool
 }
 ```
 
-Das bedeutet, `GET /locks/{resource}` gibt 404 für abgelaufene Sperren zurück (abgelaufene Sperren gelten also als nicht vorhanden), und `POST /locks/{resource}` lässt einen neuen Eigentümer eine abgelaufene Sperre beanspruchen.
+Das bedeutet: `GET /locks/{resource}` gibt 404 für abgelaufene Sperren zurück (abgelaufene Sperren gelten also als nicht vorhanden), und `POST /locks/{resource}` lässt einen neuen Eigentümer eine abgelaufene Sperre beanspruchen.
 
 ## Designentscheidungen
 
 **Warum nicht Redis SETNX?**
-Redis bietet atomares SETNX mit TTL in einem einzigen Befehl und ist der Produktionsstandard für Hochdurchsatz-Sperrung. DB-gestützte Sperrung ist einfacher zu deployen (kein zusätzlicher Dienst), konsistent mit Ihren übrigen Transaktionsdaten und ausreichend für geringe bis mittlere Konkurrenzsituationen (Hintergrundjobs, Berichtserstellung, Batch-Verarbeitung).
+Redis bietet atomares SETNX mit TTL in einem einzigen Befehl und ist der Produktionsstandard für Sperren mit hohem Durchsatz. DB-gestützte Sperren sind einfacher zu deployen (kein zusätzlicher Dienst), konsistent mit Ihren übrigen Transaktionsdaten und ausreichend für Szenarien mit geringer bis mittlerer Konkurrenz um Sperren (Hintergrundjobs, Berichtserstellung, Batch-Verarbeitung).
 
-**Warum nicht DELETE+INSERT bei der Wiederaneignung?**
+**Warum nicht DELETE+INSERT beim erneuten Erwerb?**
 UPDATE bewahrt die Zeilen-ID und ist atomar. DELETE+INSERT würde ein kurzes Zeitfenster erzeugen, in dem keine Sperrzeile existiert, was einem gleichzeitigen Prozess ermöglicht, INSERT auszuführen und die Sperre zu stehlen.
 
 **Warum `acquired_at` von `expires_at` trennen?**
-`acquired_at` ist der Zeitstempel, zu dem die Eigentümerschaft zuletzt begründet wurde (nützlich für Audit). `expires_at` ändert sich bei der Erneuerung. Sie getrennt zu halten vermeidet Mehrdeutigkeit.
+`acquired_at` ist der Zeitpunkt, zu dem die Eigentümerschaft zuletzt begründet wurde (nützlich für Audits). `expires_at` ändert sich bei der Erneuerung. Sie getrennt zu halten vermeidet Mehrdeutigkeit.
 
 **Nicht-blockierend per Design**
 Der Sperr-Endpunkt antwortet sofort mit `acquired: false`, anstatt zu blockieren, bis die Sperre verfügbar ist. Aufrufer implementieren ihre eigene Wiederholungsstrategie (exponentielles Backoff, Dead-Letter-Queue usw.) basierend auf ihren Timeout-Anforderungen.

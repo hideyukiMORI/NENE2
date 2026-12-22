@@ -1,6 +1,6 @@
 # Optimistic Locking
 
-Optimistic Locking verhindert das **Lost-Update-Problem** — wenn zwei gleichzeitige Schreiber denselben Datensatz lesen, unabhängige Änderungen vornehmen und der zweite Schreiber die Änderungen des ersten still überschreibt.
+Optimistic Locking verhindert das **Lost-Update-Problem** — es tritt auf, wenn zwei Schreiber gleichzeitig denselben Datensatz lesen, unabhängig voneinander Änderungen vornehmen und der zweite die Änderungen des ersten stillschweigend überschreibt.
 
 Optimistic Locking einsetzen, wenn:
 - Konflikte selten sind (die meisten Updates gelingen)
@@ -29,7 +29,7 @@ Schreiber B überschreibt die Titeländerung von Schreiber A, weil keiner auf gl
 
 ## Schema
 
-Eine `version`-Spalte hinzufügen, die bei jedem Update inkrementiert:
+Eine `version`-Spalte hinzufügen, die bei jedem Update inkrementiert wird:
 
 ```sql
 CREATE TABLE articles (
@@ -83,7 +83,7 @@ $this->executor->execute('UPDATE ... SET version = ? ...', [$newVersion, $id, $e
 $this->executor->execute('UPDATE ... SET version = version + 1 ...', [$id, $expectedVersion]);
 ```
 
-Die `WHERE version = $expectedVersion`-Prüfung ist der Schutz; `version = version + 1` stellt sicher, dass der neue Wert genau eins mehr als der durch den Schutz bestätigte Wert ist.
+Die `WHERE version = $expectedVersion`-Prüfung ist der Schutz; `version = version + 1` stellt sicher, dass der neue Wert genau um eins höher ist als die vom Schutz bestätigte Version.
 
 ## Controller-Integration
 
@@ -134,11 +134,11 @@ PATCH /articles/1         → 200 { id: 1, version: 3, ... }
   { title: "...", version: 2 }   (neu abrufen oder current_version aus 409 verwenden)
 ```
 
-`current_version` in die 409-Antwort aufzunehmen erlaubt dem Client, ohne extra GET zu wiederholen.
+Wenn die 409-Antwort `current_version` enthält, kann der Client den Vorgang ohne zusätzliches GET wiederholen.
 
 ## Antwort-Payload
 
-`version` immer in jede Antwort einschließen, damit Clients stets den aktuellen Wert haben:
+`version` in jede Antwort aufnehmen, damit Clients stets den aktuellen Wert haben:
 
 ```php
 /** @return array<string, mixed> */
@@ -160,18 +160,18 @@ private function serialize(Article $article): array
 |---|---|---|
 | Mechanismus | `WHERE version = ?` + 0-Zeilen-Check | `SELECT ... FOR UPDATE` |
 | Lese-Blocking | Keines | Blockiert andere Leser |
-| Konfliktrate | Niedrig (die meisten Updates gelingen) | Hoch (Contention ist akzeptabel) |
+| Geeignete Konfliktrate | Niedrig (die meisten Updates gelingen) | Hoch (Contention ist akzeptabel) |
 | Wiederholungskosten | Client wiederholt bei 409 | Wartet auf Lock-Freigabe |
 | SQLite-Unterstützung | ✅ | ❌ (nicht unterstützt) |
-| Am besten für | Seltene Konflikte, UI-gesteuerte Wiederholungen | Hoher Contention, Must-Succeed-Operationen |
+| Am besten für | Seltene Konflikte, UX-gesteuerte Wiederholungen | Hohe Contention, Operationen, die gelingen müssen |
 
 ## Code-Review-Checkliste
 
 - [ ] UPDATE enthält `AND version = ?` in der WHERE-Klausel
 - [ ] Rückgabewert von `execute()` (betroffene Zeilen) wird geprüft — 0 bedeutet Konflikt oder nicht gefunden
-- [ ] 0-Zeilen-Fall unterscheidet „nicht gefunden" von „Versionskonflikt" (extra `findById` im Konfliktpfad)
+- [ ] 0-Zeilen-Fall unterscheidet „nicht gefunden“ von „Versionskonflikt“ (zusätzliches `findById` im Konfliktpfad)
 - [ ] `version = version + 1` wird in SQL berechnet, nicht im PHP-Anwendungscode
 - [ ] Jeder Antwort-Payload enthält `version`, damit der Client immer den aktuellen Wert hat
-- [ ] 409-Antwort enthält `current_version` für Client-Wiederholung ohne extra GET
+- [ ] 409-Antwort enthält `current_version`, damit der Client ohne zusätzliches GET wiederholen kann
 - [ ] `version` im Request-Body wird als `int` validiert, nicht als `string` (`is_int()`-Prüfung)
 - [ ] Tests decken ab: erfolgreiche Aktualisierung, aufeinanderfolgende Updates, gleichzeitiger Konflikt, Wiederholung nach Konflikt, 404, fehlende Version

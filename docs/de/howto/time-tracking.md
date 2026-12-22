@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT246 (`NENE2-FT/timelog`) — Zeiterfassungs-API
 
-Demonstriert eine Stoppuhr-basierte Zeiterfassungs-API, bei der ein Zeiterfassungs-Eintrag eine `start_time`
+Diese Anleitung demonstriert eine Stoppuhr-basierte Zeiterfassungs-API, bei der ein Zeiterfassungs-Eintrag eine `start_time`
 und eine nullable `end_time` hat (`NULL` = läuft, nicht-`NULL` = gestoppt), nur ein Timer gleichzeitig
 laufen kann, die Dauer über SQLites `strftime('%s', ...)` berechnet wird und tägliche Zusammenfassungen
 die gesamten erfassten Sekunden pro Kalendertag aggregieren.
@@ -39,14 +39,14 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` ist nullable — `NULL` bedeutet, der Timer läuft noch. `NOT NULL` bedeutet, er wurde gestoppt.
+`end_time` ist nullable — `NULL` bedeutet, dass der Timer noch läuft. Ein `NOT NULL`-Wert bedeutet, dass er gestoppt wurde.
 Es gibt keine separate `status`-Spalte; das Vorhandensein oder Fehlen von `end_time` kodiert den Laufzustand.
 
 ---
 
 ## Laufzustand: `end_time IS NULL`
 
-Der Laufzustand des Timers wird ausschließlich aus der `end_time`-Spalte erkannt:
+Der Laufzustand des Timers wird ausschließlich anhand der `end_time`-Spalte ermittelt:
 
 ```php
 final readonly class TimeEntry
@@ -69,7 +69,7 @@ final readonly class TimeEntry
 ```
 
 `isRunning()` gibt `true` zurück, wenn `endTime` `null` ist. `durationSeconds()` gibt
-`null` für laufende Timer zurück — die Dauer kann erst berechnet werden, wenn der Timer gestoppt wird.
+`null` für laufende Timer zurück — die Dauer kann erst berechnet werden, wenn der Timer gestoppt wurde.
 Die Antwort enthält `"running": true` und `"duration_seconds": null` für aktive Einträge.
 
 ---
@@ -96,7 +96,7 @@ public function start(string $label, string $startTime, string $createdAt): Time
 ```
 
 Wenn ein Timer bereits läuft, wird `TimerAlreadyRunningException` geworfen → `409 Conflict`.
-`end_time` wird als Literal-`NULL`-SQL-Wert eingefügt.
+`end_time` wird als SQL-Literal `NULL` eingefügt.
 
 Die Suche nach dem laufenden Timer:
 
@@ -143,23 +143,23 @@ der berechneten Dauer zurück. `NoRunningTimerException` wird geworfen, wenn kei
 
 ## Dauerberechnung: `strftime('%s', ...)` in SQL
 
-Für aggregierte Zusammenfassungen wird die Dauer in SQL über SQLites `strftime('%s', ...)`-Funktion berechnet, die die Unix-Epochensekunden eines Datumszeit-Strings als Ganzzahl zurückgibt:
+Für aggregierte Zusammenfassungen wird die Dauer in SQL über SQLites `strftime('%s', ...)`-Funktion berechnet, die die Unix-Epochensekunden eines Datetime-Strings als Ganzzahl zurückgibt:
 
 ```sql
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
 ```
 
-`strftime('%s', ...)` parst den ISO-Datumszeit-String (einschließlich eines `±HH:MM`-Offsets, der nach UTC
+`strftime('%s', ...)` parst den ISO-Datetime-String (einschließlich eines `±HH:MM`-Offsets, der nach UTC
 normalisiert wird) und gibt ganze Epochensekunden zurück. Die Subtraktion der beiden ergibt die exakte
 Dauer in Sekunden — passend zur PHP-seitigen `getTimestamp()`-Differenz.
 
 > **Fallstrick — `julianday()` nicht für Sekundengenauigkeit verwenden.** Die Formel
 > `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)` ist verlockend, aber die
-> `julianday`-Differenz ist ein Gleitkommawert knapp unter der ganzen Sekunde, sodass das `CAST(... AS INTEGER)`
-> einen 60-Sekunden-Eintrag auf **59** kürzt. Verwenden Sie stattdessen `strftime('%s', ...)` (ganze
+> `julianday`-Differenz ist ein Gleitkommawert, der knapp unter der ganzen Sekunde liegen kann, sodass das `CAST(... AS INTEGER)`
+> einen 60-Sekunden-Eintrag auf **59** kürzen kann. Verwenden Sie stattdessen `strftime('%s', ...)` (ganze
 > Epochensekunden) — das ist exakt. (Gefunden durch die PHPUnit-Suite des FT246-`timelog`-Beispiels.)
 
-`SUM(...)` summiert alle abgeschlossenen Einträge für den Tag. `WHERE end_time IS NOT NULL`
+`SUM(...)` summiert alle abgeschlossenen Einträge des Tages. `WHERE end_time IS NOT NULL`
 filtert alle noch laufenden Timer aus der Zusammenfassung.
 
 Die PHP-seitige Berechnung für einzelne Einträge:
@@ -170,7 +170,7 @@ $end   = new \DateTimeImmutable($this->endTime);
 return (int) $end->getTimestamp() - (int) $start->getTimestamp();
 ```
 
-Beide Ansätze produzieren dasselbe Ergebnis. Der SQL-Ansatz wird für Aggregation
+Beide Ansätze liefern dasselbe Ergebnis. Der SQL-Ansatz wird für Aggregation
 verwendet (er vermeidet das Abrufen aller Zeilen zum Summieren); der PHP-Ansatz wird für die
 Serialisierung einzelner Einträge verwendet.
 
@@ -199,7 +199,7 @@ und fügt dann optional `date(start_time) >= ?` und `date(start_time) <= ?` für
 
 ## `date()`-Funktion für datumsbasierte Filterung
 
-Das Filtern von Einträgen nach Kalenderdatum verwendet SQLites `date()`-Funktion:
+Zum Filtern von Einträgen nach Kalenderdatum wird SQLites `date()`-Funktion verwendet:
 
 ```php
 if ($date !== null) {
@@ -208,8 +208,8 @@ if ($date !== null) {
 }
 ```
 
-`date(start_time)` extrahiert nur `YYYY-MM-DD` aus dem ISO-Datumszeit-String.
-`= ?` vergleicht das extrahierte Datum mit dem Filterwert. Dies trifft korrekt alle
+`date(start_time)` extrahiert nur `YYYY-MM-DD` aus dem ISO-Datetime-String.
+`= ?` vergleicht das extrahierte Datum mit dem Filterwert. Dies erfasst korrekt alle
 Einträge, die am angegebenen Tag begonnen haben, unabhängig von der Zeitkomponente.
 
 ---
@@ -225,13 +225,13 @@ if ($label !== null) {
 
 `LIKE '%label%'` führt einen Teilstring-Vergleich ohne Beachtung der Groß-/Kleinschreibung in SQLites
 Standard-Kollation durch. Sonderzeichen `%` und `_` in `$label` werden als LIKE-Wildcards interpretiert
-— diese escapen, wenn striktes literales Matching erforderlich ist.
+— diese escapen, wenn ein exakter wörtlicher Vergleich erforderlich ist.
 
 ---
 
 ## `GET /timers/running`-Antwortvertrag
 
-Der Endpunkt für den laufenden Timer gibt eine konsistente Form zurück, ob ein Timer aktiv ist oder nicht:
+Der Endpunkt für den laufenden Timer gibt immer dieselbe Struktur zurück, unabhängig davon, ob ein Timer aktiv ist oder nicht:
 
 ```php
 if ($entry === null) {
@@ -243,8 +243,8 @@ return $this->json->create(['running' => true, 'entry' => $this->serialize($entr
 `running: false, entry: null` — kein Timer aktiv.
 `running: true, entry: {...}` — aktiver Timer mit `end_time: null` und `duration_seconds: null`.
 
-Dies vermeidet ein `404` für „kein laufender Timer" — `404` impliziert, die Ressource existiert nicht,
-aber das Konzept „laufender Timer" existiert immer (es ist nur leer). `running: false` zu verwenden
+Dies vermeidet ein `404` für „kein laufender Timer“ — `404` impliziert, dass die Ressource nicht existiert,
+aber das Konzept „laufender Timer“ existiert immer (es ist nur leer). `running: false` zu verwenden
 ist semantisch sauberer.
 
 ---
@@ -252,6 +252,6 @@ ist semantisch sauberer.
 ## Verwandte Anleitungen
 
 - [`shift-management.md`](shift-management.md) — Schicht-Ein-/Ausstempeln mit nullable Endzeit
-- [`scheduled-reminders.md`](scheduled-reminders.md) — Zeitzonen-bewusste Datumszeit-Validierung
+- [`scheduled-reminders.md`](scheduled-reminders.md) — Validierung von Datums- und Zeitangaben mit Zeitzone
 - [`aggregate-reporting.md`](aggregate-reporting.md) — `GROUP BY date`-Aggregationsmuster
 - [`handle-timezones.md`](handle-timezones.md) — UTC-Speicherung und Zeitzonen-Konvertierung

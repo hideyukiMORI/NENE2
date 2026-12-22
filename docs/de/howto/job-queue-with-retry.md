@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT255 (`NENE2-FT/queuelog`) — Hintergrund-Job-Queue mit Retry und Idempotenz
 > **VULN**: FT255 — Schwachstellenanalyse (V-01 bis V-10)
 
-Demonstriert eine persistente Job-Queue auf SQLite-Basis. Jobs haben Prioritätsstufen, durchlaufen eine `pending → running → completed|failed`-Zustandsmaschine und unterstützen automatische Wiederholung bei Fehlschlag mit einem konfigurierbaren Wiederholungslimit. Ein Idempotenz-Key verhindert doppelte Job-Erstellung. Enthält eine vollständige Schwachstellenanalyse.
+Diese Anleitung demonstriert eine persistente Job-Queue auf SQLite-Basis. Jobs haben Prioritätsstufen, durchlaufen eine `pending → running → completed|failed`-Zustandsmaschine und unterstützen automatische Wiederholung bei Fehlschlag mit einem konfigurierbaren Wiederholungslimit. Ein Idempotenz-Key verhindert doppelte Job-Erstellung. Die Anleitung enthält außerdem eine vollständige Schwachstellenanalyse.
 
 ---
 
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 ```
 
-`idempotency_key TEXT UNIQUE` erzwingt Einzigartigkeit auf DB-Ebene. `claimed_at`, `worker_id` und `error` sind nullable — nur gesetzt, wenn ein Job in den Zustand `running` oder `failed` wechselt.
+`idempotency_key TEXT UNIQUE` erzwingt Einzigartigkeit auf DB-Ebene. `claimed_at`, `worker_id` und `error` sind nullable — die ersten beiden werden gesetzt, wenn ein Job in den Zustand `running` wechselt; `error` wird gesetzt, wenn ein Versuch fehlschlägt (unabhängig davon, ob der Job wieder eingereiht wird oder in `failed` endet).
 
 ---
 
@@ -67,7 +67,7 @@ enum JobPriority: int
 }
 ```
 
-Numerische Werte ermöglichen direkte `ORDER BY priority DESC`-Sortierung. Ein String-Enum würde einen `CASE`-Ausdruck oder eine Prioritätsnachschlagetabelle erfordern. Lücken zwischen den Werten (0, 10, 20, 30) erlauben das Einfügen zukünftiger Prioritätsstufen ohne Neunummerierung.
+Numerische Werte ermöglichen direkte `ORDER BY priority DESC`-Sortierung. Ein String-Enum würde einen `CASE`-Ausdruck oder eine Lookup-Tabelle für Prioritäten erfordern. Lücken zwischen den Werten (0, 10, 20, 30) erlauben das Einfügen zukünftiger Prioritätsstufen ohne Neunummerierung.
 
 ---
 
@@ -96,7 +96,7 @@ public function claim(string $workerId, string $now): ?Job
 
 `ORDER BY priority DESC, created_at ASC` wählt den Job mit der höchsten Priorität und bei gleicher Priorität den ältesten (FIFO). `LIMIT 1` stellt sicher, dass nur ein Job ausgewählt wird.
 
-Diese Beanspruchung ist **nicht-atomar** (siehe V-06). Für ein Einzelworker-Setup ist das akzeptabel. Für gleichzeitige Worker `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE` (MySQL) oder ein bedingtes UPDATE mit `status = 'pending' AND id = ?` mit `changes()`-Prüfung verwenden.
+Diese Beanspruchung ist **nicht-atomar** (siehe V-06). Für ein Einzelworker-Setup ist das akzeptabel. Für gleichzeitige Worker `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE` (MySQL) oder ein bedingtes UPDATE (`status = 'pending' AND id = ?`) mit `changes()`-Prüfung verwenden.
 
 ---
 
@@ -129,7 +129,7 @@ public function fail(int $id, string $error, string $now): ?Job
 }
 ```
 
-`retry_count < max_retries` prüft, ob der Job noch Wiederholungsversuche hat. Falls ja, kehrt der Job zu `pending` zurück (geleertes `claimed_at`/`worker_id`) und kann erneut beansprucht werden. Falls erschöpft, wechselt er in den terminalen Zustand `failed`.
+`retry_count < max_retries` prüft, ob der Job noch Wiederholungsversuche übrig hat. Falls ja, kehrt der Job zu `pending` zurück (`claimed_at`/`worker_id` werden geleert) und kann erneut beansprucht werden. Sind die Wiederholungsversuche aufgebraucht, wechselt er in den terminalen Zustand `failed`.
 
 Bei Wiedereinreihung setzt das Update `claimed_at = NULL` und `worker_id = NULL`, sodass der Job dem nächsten Worker, der ihn beansprucht, als frischer ausstehender Job erscheint.
 
@@ -171,7 +171,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 ### V-01 — Keine Authentifizierung: jeder Aufrufer kann Jobs einreihen, beanspruchen oder abschließen
 
-**Risiko**: Alle Endpunkte sind nicht authentifiziert.
+**Risiko**: Kein Endpunkt erfordert eine Authentifizierung.
 
 **Auswirkung**: Ein Angreifer kann beliebige Jobs mit beliebigem Typ und Payload einreihen, legitime Jobs beanspruchen, um echte Worker an der Verarbeitung zu hindern, und Jobs als abgeschlossen oder fehlgeschlagen markieren, ohne die tatsächliche Arbeit auszuführen.
 
@@ -197,7 +197,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 ### V-03 — Prioritätsmanipulation: Angreifer setzt `critical`-Priorität
 
-**Angriff**: Job mit `"priority": "critical"` einreihen, um alle vorhandenen Jobs zu verdrängen.
+**Angriff**: Job mit `"priority": "critical"` einreihen, um alle ausstehenden Jobs mit niedrigerer Priorität zu überholen.
 
 ```json
 {"type": "spam", "payload": {}, "priority": "critical"}
@@ -215,7 +215,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 **Beobachtet**: Der Claim gelingt — der Job wird der gefälschten Worker-ID zugewiesen. Der legitime Worker kann das nicht von seinen eigenen Claims unterscheiden.
 
-**Urteil**: **EXPOSED** — `worker_id` sollte von einer authentifizierten Identität abgeleitet werden (API-Key → Worker-Name), nicht vom Aufrufer geliefert. Worker-IDs vom Aufrufer niemals vertrauen.
+**Urteil**: **EXPOSED** — `worker_id` sollte von einer authentifizierten Identität abgeleitet werden (API-Key → Worker-Name), nicht vom Aufrufer geliefert. Vom Aufrufer gelieferten Worker-IDs niemals vertrauen.
 
 ---
 
@@ -228,7 +228,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 POST /jobs/1/complete
 ```
 
-**Beobachtet**: `complete()` prüft nur `status = Running`. Keine Eigentumsprüfung verifiziert, dass der Aufrufer der Worker ist, der den Job beansprucht hat.
+**Beobachtet**: `complete()` prüft nur `status = Running`. Es wird nicht geprüft, ob der Aufrufer der Worker ist, der den Job beansprucht hat.
 
 **Urteil**: **EXPOSED** — eine `WHERE worker_id = $requestWorkerId`-Bedingung zu `complete()` und `fail()` hinzufügen. `409` zurückgeben, wenn der Worker den Job nicht besitzt.
 
@@ -236,9 +236,9 @@ POST /jobs/1/complete
 
 ### V-06 — Race Condition beim Claim: nicht-atomares SELECT + UPDATE
 
-**Risiko**: `claim()` führt `SELECT … LIMIT 1` dann `UPDATE … WHERE id = ?` durch. Zwei gleichzeitige Worker könnten denselben Job auswählen, bevor einer davon ihn aktualisiert.
+**Risiko**: `claim()` führt zuerst `SELECT … LIMIT 1` und dann `UPDATE … WHERE id = ?` aus. Zwei gleichzeitige Worker könnten denselben Job auswählen, bevor einer davon ihn aktualisiert.
 
-**Angriff**: Zwei Worker sehen Job 1 beide als `pending`, aktualisieren ihn beide auf `running`, führen den Job beide aus. Das zweite Update gewinnt die `worker_id`-Spalte, aber der Job wird zweimal ausgeführt.
+**Angriff**: Zwei Worker sehen Job 1 beide als `pending`, aktualisieren ihn beide auf `running` und führen ihn beide aus. Das zweite Update bestimmt den endgültigen Wert von `worker_id`, aber der Job wird zweimal ausgeführt.
 
 **Urteil**: **EXPOSED** — ein atomares Claim-Muster verwenden:
 ```sql
@@ -254,7 +254,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 
 **Risiko**: `payload` akzeptiert beliebige JSON-Objekte ohne Größenvalidierung.
 
-**Auswirkung**: Ein mehrmegabyte-großer Payload verbraucht Speicherplatz und Arbeitsspeicher, wenn der Job von Workern abgerufen oder in der Queue aufgelistet wird.
+**Auswirkung**: Ein mehrere Megabyte großer Payload verbraucht Speicherplatz und Arbeitsspeicher, wenn der Job von Workern abgerufen oder in der Queue aufgelistet wird.
 
 **Urteil**: **EXPOSED** — eine Payload-Größenprüfung hinzufügen (z.B. `strlen($json) > 65536 → 422`). Request-Size-Middleware als äußeres Limit verwenden.
 
@@ -268,7 +268,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 {"type": "'; DROP TABLE jobs; --", "payload": {}}
 ```
 
-**Beobachtet**: Werte werden als parametrisierte `?`-Platzhalter gebunden. Die Injection wird als Literaltext in der Datenbank gespeichert; das SQL wird nie ausgeführt.
+**Beobachtet**: Werte werden in parametrisierten Abfragen an `?`-Platzhalter gebunden. Die Injection wird als Literaltext in der Datenbank gespeichert; das SQL wird nie ausgeführt.
 
 **Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern SQL-Injection.
 
@@ -278,9 +278,9 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 
 **Angriff**: Den Idempotenz-Key eines legitimen Aufrufers erraten oder enumerieren und denselben Job mit einem anderen Payload einreichen.
 
-**Beobachtet**: Der vorhandene Job wird unverändert zurückgegeben. Die Anfrage des Angreifers erstellt KEINEN neuen Job — der `UNIQUE`-Constraint und die Anwendungsebenenprüfung verhindern dies beide. Der Angreifer erfährt, dass der Job existiert (über die zurückgegebene `200`), kann ihn aber nicht modifizieren.
+**Beobachtet**: Der vorhandene Job wird unverändert zurückgegeben. Die Anfrage des Angreifers erstellt KEINEN neuen Job — sowohl der `UNIQUE`-Constraint als auch die Prüfung auf Anwendungsebene verhindern dies. Der Angreifer erfährt, dass der Job existiert (über die zurückgegebene `200`), kann ihn aber nicht modifizieren.
 
-**Urteil**: **TEILWEISE BLOCKIERT** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Sondierung von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
+**Urteil**: **TEILWEISE BLOCKIERT** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
 
 ---
 
@@ -298,7 +298,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 
 | # | Schwachstelle | Urteil |
 |---|---------------|--------|
-| V-01 | Keine Authentifizierung auf irgendeinem Endpunkt | EXPOSED |
+| V-01 | Kein Endpunkt erfordert eine Authentifizierung | EXPOSED |
 | V-02 | Job-Typ: keine Allowlist | EXPOSED |
 | V-03 | Prioritätsmanipulation (kritische Jobs) | EXPOSED |
 | V-04 | Worker-ID-Spoofing | EXPOSED |
@@ -312,7 +312,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 **Kritische Korrekturen vor Produktionseinsatz**:
 1. **V-01** — Authentifizierung für Produzenten und Worker hinzufügen (separate Authentifizierungsebenen)
 2. **V-02** — `type` gegen eine bekannte Allowlist validieren
-3. **V-03 / V-04 / V-05** — Worker-Identität von authentifizierter Session ableiten; `worker_id`-Eigentumsprüfung hinzufügen
+3. **V-03 / V-04 / V-05** — Worker-Identität aus einer authentifizierten Session ableiten; `worker_id`-Eigentumsprüfung hinzufügen
 4. **V-06** — Atomaren Claim verwenden (`UPDATE … WHERE … AND status='pending'` + `changes() = 1`)
 5. **V-10** — Worker-Fehlermeldungen vor Speicherung bereinigen; Sichtbarkeit einschränken
 
@@ -323,4 +323,4 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 - [`notification-queue.md`](notification-queue.md) — Benachrichtigungs-Queue-API (notiflog FT214)
 - [`idempotency.md`](idempotency.md) — Idempotenz-Key-Muster für POST-Anfragen
 - [`dead-letter-queue.md`](dead-letter-queue.md) — Dead-Letter-Queue mit Retry (deadletterlog FT72)
-- [`transactions.md`](transactions.md) — Queue-Operationen in Transaktionen einwickeln
+- [`transactions.md`](transactions.md) — Queue-Operationen in Transaktionen kapseln

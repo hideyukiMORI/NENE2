@@ -4,7 +4,7 @@
 
 Demonstriert einen mehrstufigen Genehmigungs-Workflow, bei dem eine Anfrage durch definierte
 Zustände (Draft → Submitted → UnderReview → Approved/Rejected) läuft. Ungültige Übergänge
-geben 409 Conflict zurück. Die Zustandsmaschine ist direkt im backed-Enum `ApprovalStatus`
+geben 409 Conflict zurück. Die Zustandsmaschine ist direkt im Backed Enum `ApprovalStatus`
 über eine `allowedTransitions()`-Methode kodiert.
 
 ---
@@ -25,7 +25,7 @@ Draft ──submit──▶ Submitted ──review──▶ UnderReview
 |-------|-------------|
 | `draft` | Erstellt, aber noch nicht eingereicht |
 | `submitted` | Wartet auf Zuweisung eines Prüfers |
-| `under_review` | Prüfer zugewiesen und in Prüfung |
+| `under_review` | Prüfer zugewiesen, Prüfung läuft |
 | `approved` | Endgültige Genehmigung erteilt |
 | `rejected` | Abgelehnt mit Pflichtangabe eines Grundes |
 
@@ -66,8 +66,8 @@ enum ApprovalStatus: string
 }
 ```
 
-`canTransitionTo()` ist die einzige Wahrheitsquelle dafür, ob ein Übergang gültig ist.
-Das Hinzufügen eines neuen erlaubten Übergangs bedeutet, nur `allowedTransitions()` zu aktualisieren.
+`canTransitionTo()` ist die einzige maßgebliche Stelle dafür, ob ein Übergang gültig ist.
+Um einen neuen Übergang zu erlauben, muss nur `allowedTransitions()` angepasst werden.
 
 ---
 
@@ -75,7 +75,7 @@ Das Hinzufügen eines neuen erlaubten Übergangs bedeutet, nur `allowedTransitio
 
 | Methode | Pfad | Beschreibung |
 |--------|-------------------------------|----------------------------------------|
-| `POST` | `/requests` | Entwurfsanfrage erstellen |
+| `POST` | `/requests` | Anfrage als Entwurf erstellen |
 | `GET` | `/requests` | Alle Anfragen auflisten (`?status=`-Filter) |
 | `GET` | `/requests/{id}` | Einzelne Anfrage abrufen |
 | `POST` | `/requests/{id}/submit` | Draft → Submitted |
@@ -177,7 +177,7 @@ $this->db->execute(
 );
 ```
 
-Der `submitted_at`-Zeitstempel bleibt erhalten — er erfasst, wann die Anfrage zuerst eingereicht wurde, nicht den aktuellen Zyklus.
+Der `submitted_at`-Zeitstempel bleibt erhalten — er erfasst, wann die Anfrage erstmals eingereicht wurde, nicht den aktuellen Zyklus.
 
 ---
 
@@ -198,7 +198,7 @@ CREATE TABLE requests (
 );
 ```
 
-Nullable-Spalten (`reviewer`, `review_note`, `reviewed_at`, aber nicht `submitted_at`) werden bei rework auf `NULL` zurückgesetzt, was das Schema sauber hält, ohne eine `rework_count`-Spalte hinzuzufügen.
+Die Nullable-Spalten der Prüfung (`reviewer`, `review_note`, `reviewed_at`, aber nicht `submitted_at`) werden beim Rework auf `NULL` zurückgesetzt, was das Schema sauber hält, ohne eine `rework_count`-Spalte hinzuzufügen.
 
 > **Erweiterung**: ein `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))`
 > als Sicherheitsnetz auf DB-Ebene hinzufügen, das den Enum-Werten entspricht.
@@ -232,21 +232,21 @@ private function list(ServerRequestInterface $request): ResponseInterface
 
 ## Neuen Übergang hinzufügen
 
-Um einen `cancelled`-Zustand hinzuzufügen, der von jedem nicht-terminalen Zustand erreicht werden kann:
+Um einen `cancelled`-Zustand hinzuzufügen, der von jedem Zustand vor der Genehmigung oder Ablehnung aus erreicht werden kann:
 
 1. `case Cancelled = 'cancelled';` zu `ApprovalStatus` hinzufügen.
 2. `allowedTransitions()` für `Draft`, `Submitted` und `UnderReview` aktualisieren, um `self::Cancelled` einzuschließen.
 3. `POST /requests/{id}/cancel`-Route und Handler hinzufügen.
 4. Das DB-UPDATE im Repository schreiben.
-5. Das Schema-`CHECK`-Constraint aktualisieren (falls vorhanden).
+5. Den `CHECK`-Constraint im Schema aktualisieren (falls vorhanden).
 
-Das Enum ist die einzige Wahrheitsquelle — keine anderen Dateien müssen geändert werden, um den Übergangsschutz hinzuzufügen.
+Das Enum ist die einzige maßgebliche Stelle — für den Übergangsschutz muss keine weitere Datei geändert werden.
 
 ---
 
 ## Verwandte Anleitungen
 
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — draft → publish-Lebenszyklus (einfachere Zustandsmaschine)
-- [`media-watchlist.md`](media-watchlist.md) — backed-Enum-Validierung mit `tryFrom()`
+- [`media-watchlist.md`](media-watchlist.md) — Backed-Enum-Validierung mit `tryFrom()`
 - [`add-custom-route.md`](add-custom-route.md) — POST-Aktions-Endpunkt-Muster
 - [`multi-step-workflow.md`](multi-step-workflow.md) — generische mehrstufige Workflow-Muster

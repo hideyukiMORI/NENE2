@@ -1,6 +1,6 @@
 # SQL-Injection-Abwehr
 
-NENE2-Datenbankmethoden (`execute`, `insert`, `fetchOne`, `fetchAll`) verwenden intern PDO Prepared
+Die Datenbankmethoden von NENE2 (`execute`, `insert`, `fetchOne`, `fetchAll`) verwenden intern PDO Prepared
 Statements. Jeder Wert, der im `$parameters`-Array übergeben wird, wird als PDO-Parameter gebunden —
 niemals in den SQL-String interpoliert.
 
@@ -28,7 +28,7 @@ wörtlichen Suchzeichenketten, weil PDO sie nie in SQL interpoliert.
 **PDO kann Spaltennamen oder SQL-Strukturelemente nicht parametrisieren.** `ORDER BY ?` funktioniert
 nicht — es bindet einen wörtlichen Zeichenkettenwert, keine Spaltenreferenz.
 
-Wenn ein Entwickler Benutzereingaben direkt in `ORDER BY` einfügt, wird es zu einem Injection-Vektor:
+Wenn ein Entwickler Benutzereingaben direkt in `ORDER BY` einfügt, entsteht ein Injection-Vektor:
 
 ```php
 // UNSICHER — niemals so machen
@@ -60,11 +60,11 @@ public function list(string $sortField, string $sortDir): array
 
 Dasselbe Prinzip gilt für jedes SQL-Strukturelement: Tabellennamen, Spaltennamen in `GROUP BY`,
 `HAVING`, `INSERT INTO ... (col1, col2)` — keines davon kann als PDO-Parameter gebunden werden.
-Vor der Interpolation Whitelist-validieren.
+Vor der Interpolation gegen eine Whitelist validieren.
 
 ## IN-Klausel mit variabler Länge
 
-PDO unterstützt nicht das direkte Binden einer Liste variabler Länge. Die Platzhalter-Liste explizit aufbauen:
+PDO unterstützt das direkte Binden einer Liste variabler Länge nicht. Die Platzhalter-Liste explizit aufbauen:
 
 ```php
 $ids          = [1, 2, 3];
@@ -81,7 +81,7 @@ $rows         = $this->db->fetchAll(
 |---|---|
 | Filterwert (`WHERE col = ?`) | `?`-Platzhalter in `$parameters` |
 | LIKE-Wert | `'%' \|\| ? \|\| '%'` — Wert in `$parameters` |
-| ORDER BY-Spalte | Whitelist `in_array` + nur nach Bestehen interpolieren |
-| ORDER-Richtung | Auf wörtliches `'ASC'` oder `'DESC'` normalisieren |
-| IN-Liste | `?`-Platzhalter aus `count()` aufbauen, Array als Params spreaden |
-| Tabellen-/Spaltenname | Nur Whitelist — niemals aus Benutzereingaben akzeptieren |
+| ORDER BY-Spalte | Whitelist mit `in_array` + erst nach bestandener Prüfung interpolieren |
+| ORDER BY-Richtung | Auf wörtliches `'ASC'` oder `'DESC'` normalisieren |
+| IN-Liste | `?`-Platzhalter aus `count()` aufbauen, Array als Parameter übergeben |
+| Tabellen-/Spaltenname | Nur Whitelist — niemals rohe Benutzereingaben interpolieren |

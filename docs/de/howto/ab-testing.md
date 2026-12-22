@@ -70,7 +70,7 @@ if (!in_array($status, $allowed, true)) {
 
 ## Deterministische Variantenzuweisung
 
-Benutzer müssen immer in derselben Variante landen — verwenden Sie `crc32` für einen reproduzierbaren, zustandslosen Bucket:
+Jeder Benutzer muss immer in derselben Variante landen — verwenden Sie `crc32` für einen reproduzierbaren, zustandslosen Bucket:
 
 ```php
 class VariantAssigner
@@ -94,7 +94,7 @@ class VariantAssigner
 }
 ```
 
-Die DB speichert die Zuweisung beim ersten Aufruf; nachfolgende Aufrufe geben die gespeicherte Variante zurück — so ist die Zuweisung deterministisch und die Datenbank bleibt die maßgebliche Quelle.
+Die DB speichert die Zuweisung beim ersten Aufruf; nachfolgende Aufrufe geben die gespeicherte Variante zurück — so bleibt die Zuweisung jedes Benutzers unverändert, und die Datenbank bleibt die maßgebliche Quelle.
 
 ## Idempotente Zuweisung
 
@@ -135,7 +135,7 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 - Nur `active`-Experimente akzeptieren Zuweisungen (andernfalls 409).
 - Events erfordern eine Zuweisung des Benutzers (andernfalls 404).
 - `UNIQUE(experiment_id, user_id)` verhindert Doppelzuweisungen auf DB-Ebene.
-- Gewichte müssen positive Ganzzahlen sein; Varianten mit Nullgewicht werden abgelehnt (422).
+- Gewichte müssen positive Ganzzahlen sein; Varianten mit dem Gewicht 0 werden abgelehnt (422).
 
 ---
 
@@ -143,10 +143,10 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Zufällige (nicht-deterministische) Zuweisung | Derselbe Benutzer erhält bei jedem Aufruf unterschiedliche Varianten; inkonsistente Erfahrung |
+| Zufällige (nicht deterministische) Zuweisung | Derselbe Benutzer erhält möglicherweise bei jedem Aufruf eine andere Variante; das Nutzungserlebnis wird inkonsistent |
 | Kein `UNIQUE(experiment_id, user_id)` | Gleichzeitige Zuweisungen erzeugen doppelte Zeilen; Benutzer landet in mehreren Varianten |
-| Zuweisung in `draft`- oder `stopped`-Status erlauben | Draft-Experimente haben keine gültigen Varianten; gestoppte Experimente sollten keine neuen Daten sammeln |
-| Rückwärts-Statusübergänge erlauben | `stopped → active` öffnet ein abgeschlossenes Experiment wieder; historische Daten werden kontaminiert |
-| Keine Gewichtsvalidierung (0 erlauben) | Gesamtgewicht von Null verursacht Division durch Null bei der Bucket-Berechnung |
-| CVR in der Anwendung mit allen Zeilen berechnen | Alle Zeilen abrufen und schleifenweise verarbeiten; stattdessen `GROUP BY`-SQL-Aggregation verwenden |
-| Keine Event → Zuweisungs-Validierung | Events ohne gültige Zuweisung verzerren die Conversion-Rate pro Variante |
+| Zuweisung im Status `draft` oder `stopped` erlauben | Draft-Experimente haben keine gültigen Varianten; gestoppte Experimente sollten keine neuen Daten sammeln |
+| Rückwärtsgerichtete Statusübergänge erlauben | `stopped → active` öffnet ein abgeschlossenes Experiment wieder; historische Daten werden verfälscht |
+| Keine Gewichtsvalidierung (0 erlauben) | Ein Gesamtgewicht von 0 führt bei der Bucket-Berechnung zu einer Division durch null |
+| CVR in der Anwendung aus allen Zeilen berechnen | Erfordert, dass alle Zeilen abgerufen und in einer Schleife verarbeitet werden; stattdessen `GROUP BY`-SQL-Aggregation verwenden |
+| Keine Prüfung, ob jedes Event eine gültige Zuweisung hat | Events ohne gültige Zuweisung verzerren die Conversion-Rate pro Variante |

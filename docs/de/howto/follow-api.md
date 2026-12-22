@@ -1,8 +1,8 @@
 # How-to: Follow / Unfollow API
 
-> **FT-Referenz**: FT314 (`NENE2-FT/followlog`) — Social-Follow-Graph: idempotentes Follow (POST 201 beim ersten Mal, 200 bei Wiederholung), Selbst-Follow-Prävention (422), Unfollow (DELETE 204), Follower/Following-Zählungen über Stats, paginierte Listen, neueste zuerst, Is-Following-Prüfung, gegenseitiges Follow unterstützt, 20 Tests / 72 Assertions bestanden.
+> **FT-Referenz**: FT314 (`NENE2-FT/followlog`) — Social-Follow-Graph: idempotentes Follow (POST 201 beim ersten Mal, 200 bei Wiederholung), Selbst-Follow-Prävention (422), Unfollow (DELETE 204), Follower-/Following-Zahlen über Stats, paginierte Listen, neueste zuerst, Is-Following-Prüfung, gegenseitiges Follow unterstützt, 20 Tests / 72 Assertions bestanden.
 
-Diese Anleitung zeigt, wie ein soziales Follow-System aufgebaut wird, bei dem Benutzer sich gegenseitig folgen und entfolgen können, mit Follower/Following-Zählungen und Listen-Endpunkten.
+Diese Anleitung zeigt, wie ein soziales Follow-System aufgebaut wird, bei dem Benutzer sich gegenseitig folgen und entfolgen können, mit Follower-/Following-Zahlen und Listen-Endpunkten.
 
 ## Schema
 
@@ -22,7 +22,7 @@ CREATE TABLE follows (
 );
 ```
 
-Die `UNIQUE (follower_id, followee_id)`-Constraint lässt auf DB-Ebene nur eine Zeile pro Follow-Beziehung zu, wodurch das Folgen idempotent wird.
+Der `UNIQUE (follower_id, followee_id)`-Constraint lässt auf DB-Ebene nur eine Zeile pro Follow-Beziehung zu, wodurch das Folgen idempotent wird.
 
 ## Endpunkte
 
@@ -31,9 +31,9 @@ Die `UNIQUE (follower_id, followee_id)`-Constraint lässt auf DB-Ebene nur eine 
 | `POST` | `/users` | Benutzer erstellen |
 | `POST` | `/users/{id}/follow` | Einem anderen Benutzer folgen |
 | `DELETE` | `/users/{id}/follow/{followeeId}` | Entfolgen |
-| `GET` | `/users/{id}/stats` | Follower/Following-Zählungen abrufen |
+| `GET` | `/users/{id}/stats` | Follower-/Following-Zahlen abrufen |
 | `GET` | `/users/{id}/followers` | Follower auflisten (neueste zuerst) |
-| `GET` | `/users/{id}/following` | Following auflisten (neueste zuerst) |
+| `GET` | `/users/{id}/following` | Gefolgte Benutzer auflisten (neueste zuerst) |
 | `GET` | `/users/{id}/is-following/{targetId}` | Prüfen, ob gefolgt wird |
 
 ## Idempotentes Follow
@@ -83,7 +83,7 @@ DELETE /users/1/follow/2  // wenn nicht folgend
 → 404 Not Found
 ```
 
-Entfolgen-dann-Wiederfolgen-Zyklus funktioniert korrekt: DELETE → POST gibt wieder 201 zurück.
+Entfolgen und anschließendes erneutes Folgen funktioniert korrekt: DELETE → POST gibt wieder 201 zurück.
 
 ## Stats
 
@@ -116,7 +116,7 @@ GET /users/1/followers
 }
 ```
 
-- Geordnet nach `follows.id DESC` (neuester Follower zuerst).
+- Sortiert nach `follows.id DESC` (neuester Follower zuerst).
 - Gleiche Struktur für `GET /users/{id}/following`.
 - Unbekannter Benutzer → 404.
 
@@ -142,7 +142,7 @@ GET /users/1/is-following/2  → {"following": true}
 GET /users/2/is-following/1  → {"following": true}
 ```
 
-Gegenseitige Follows sind nur zwei separate Follow-Zeilen — keine spezielle Tabelle oder Logik nötig.
+Gegenseitige Follows sind einfach zwei separate Follow-Zeilen — keine spezielle Tabelle oder Logik nötig.
 
 ---
 
@@ -150,9 +150,9 @@ Gegenseitige Follows sind nur zwei separate Follow-Zeilen — keine spezielle Ta
 
 | Anti-Muster | Risiko |
 |---|---|
-| 409 für doppeltes Follow zurückgeben | Client-Retry-Logik bricht ab; idempotente Operationen sollten 200 zurückgeben, keinen Fehler |
-| Selbst-Follow erlauben | Korrumpiert Stats (`followers_count` durch sich selbst aufgebläht); Feeds sehen falsch aus |
-| Keine UNIQUE-Constraint auf (follower_id, followee_id) | Race Condition bei gleichzeitigen Follow-Klicks erzeugt doppelte Zeilen |
+| 409 für doppeltes Follow zurückgeben | Die Retry-Logik des Clients funktioniert nicht mehr; idempotente Operationen sollten 200 zurückgeben, keinen Fehler |
+| Selbst-Follow erlauben | Verfälscht die Stats (`followers_count` zählt den Benutzer selbst mit); Feeds zeigen falsche Inhalte |
+| Kein UNIQUE-Constraint auf (follower_id, followee_id) | Race Condition bei gleichzeitigen Follow-Klicks erzeugt doppelte Zeilen |
 | DELETE von nicht-existierendem Follow gibt 204 zurück | Client kann nicht zwischen "entfolgt" und "nie gefolgt" unterscheiden; 404 verwenden |
-| Nach Name oder ID statt Aktualität ordnen | Neueste Follower/Following in langer Liste verloren; UX-Erwartung ist "wer ist mir kürzlich gefolgt" |
-| Benutzerübergreifend geteilte Follow-Zählungen | Follower-Zählungen vermischen sich zwischen unverbundenen Benutzern; immer nach user_id scopen |
+| Nach Name oder Benutzer-ID statt nach Aktualität sortieren | Die neuesten Follows gehen in einer langen Liste unter; Benutzer erwarten zu sehen, wer ihnen zuletzt gefolgt ist |
+| Benutzerübergreifend geteilte Follow-Zählungen | Follower-Zahlen vermischen sich zwischen Benutzern, die nichts miteinander zu tun haben; immer auf user_id eingrenzen |

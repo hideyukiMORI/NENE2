@@ -1,6 +1,6 @@
 # In Produktion deployen
 
-Diese Anleitung beschreibt die Mindestschritte für den Betrieb einer NENE2-basierten Anwendung in der Produktion: Erstellen eines Produktions-Images, sichere Verwaltung von Umgebungsvariablen und Platzieren eines Reverse-Proxys.
+Diese Anleitung beschreibt die Mindestschritte für den Betrieb einer NENE2-basierten Anwendung in der Produktion: Erstellen eines Produktions-Images, sichere Verwaltung von Umgebungsvariablen und Vorschalten eines Reverse-Proxys.
 
 **Voraussetzung**: Ihre Anwendung funktioniert lokal mit `docker compose up -d app`.
 
@@ -120,7 +120,7 @@ api.example.com {
 >    oder [`lcobuzi/jwt`](https://github.com/lcobuzi/jwt).
 > 2. Verwenden Sie asymmetrische Schlüssel (RS256 oder ES256), damit die API Token verifizieren
 >    kann, ohne den Signaturschlüssel zu besitzen.
-> 3. Halten Sie `NENE2_LOCAL_JWT_SECRET` aus Ihrer Produktionsumgebung heraus — er gehört nur in
+> 3. Halten Sie `NENE2_LOCAL_JWT_SECRET` aus Ihrer Produktionsumgebung heraus — die Variable gehört nur in
 >    `.env`-Dateien für die Entwicklung.
 >
 > Die vollständige Begründung finden Sie in [ADR 0008](../adr/0008-jwt-authentication.md).
@@ -151,7 +151,7 @@ curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 
 ## 7. Problem Details Typ-URIs
 
-NENE2 verwendet `https://nene2.dev/problems/...` als offizielle Framework-Domain. Die eingebauten Fehlertyp-Seiten werden dort automatisch aufgelöst — für den Standardfehlerumfang ist keine Konfiguration erforderlich.
+NENE2 verwendet für die `type`-URIs seiner Fehlerantworten `https://nene2.dev/problems/...` unter der registrierten Framework-Domain. Die eingebauten Fehlertyp-Seiten werden dort automatisch aufgelöst — für die Standardfehlertypen ist keine Konfiguration erforderlich.
 
 Wenn Ihr Projekt **eigene Problemtypen** definiert (z.B. `payment-failed`) und diese URIs unter Ihrer eigenen Domain auflösen sollen, setzen Sie `PROBLEM_DETAILS_BASE_URL` in `.env`:
 

@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT262 (`NENE2-FT/moneylog`) — Mehrwährungs-Kontobuch-API mit Integer-Kleinsteinheiten (Cent) und einem `Money`-Value-Object
 
-Demonstriert eine Doppelbuchführungs-Kontobuch-API, die Geldbeträge als Integer-Kleinsteinheiten (Cent, Yen, Pence) speichert, um Fließkomma-Präzisionsfehler zu vermeiden. Ein `Money`-Value-Object erzwingt die Invarianten: positiver Betrag und dreistelliger ISO-4217-Währungscode. Der Saldo pro Währung wird mit `SUM(CASE WHEN type = 'credit' ...)` in einer einzelnen SQL-Abfrage berechnet.
+Demonstriert eine Kontobuch-API im Stil der doppelten Buchführung, die Geldbeträge als Integer-Kleinsteinheiten (Cent, Yen, Pence) speichert, um Fließkomma-Präzisionsfehler zu vermeiden. Ein `Money`-Value-Object erzwingt die Invarianten: positiver Betrag und dreistelliger ISO-4217-Währungscode. Der Saldo pro Währung wird mit `SUM(CASE WHEN type = 'credit' ...)` in einer einzelnen SQL-Abfrage berechnet.
 
 ---
 
@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS idx_entries_currency ON entries(currency);
 CREATE INDEX IF NOT EXISTS idx_entries_created  ON entries(created_at);
 ```
 
-`CHECK(amount_cents > 0)` erzwingt positive Beträge auf DB-Ebene — ein Sicherheitsnetz für Fehler oder direkten DB-Zugriff. `CHECK(length(currency) = 3)` erzwingt das ISO-4217-Format. `CHECK(type IN ('credit', 'debit'))` verhindert ungültige Zustände.
+`CHECK(amount_cents > 0)` erzwingt positive Beträge auf DB-Ebene — ein Sicherheitsnetz gegen Fehler oder direkten DB-Zugriff. `CHECK(length(currency) = 3)` erzwingt die Länge von drei Zeichen, die ISO-4217-Codes haben. `CHECK(type IN ('credit', 'debit'))` verhindert ungültige Zustände.
 
 ---
 
@@ -49,7 +49,7 @@ $total = 10 + 20;     // int(30) — immer exakt
 
 Geldbeträge, die als `FLOAT` gespeichert werden, akkumulieren Rundungsfehler bei Summierungen und können nicht zuverlässig mit `===` verglichen werden. Integer-Kleinsteinheiten (Cent für USD/EUR, Yen für JPY) sind immer exakt. Die Anzeigekonvertierung (`$cents / 100.0`) erfolgt nur bei der Serialisierung, nicht in der Geschäftslogik.
 
-**Achtung**: `JPY` und ähnliche Währungen ohne Dezimalstellen speichern ganze Einheiten als "Cent" (d.h. ¥1000 = 1000 Cent). `formatDecimal()` in diesem FT verwendet immer 2 Dezimalstellen; eine Produktionsimplementierung sollte die Dezimalstellen der Währung nachschlagen.
+**Achtung**: `JPY` und ähnliche Währungen ohne Dezimalstellen speichern ganze Einheiten als "Cent" (d. h. ¥1000 = 1000 Cent). `formatDecimal()` in diesem FT verwendet immer 2 Dezimalstellen; eine Produktionsimplementierung sollte die Dezimalstellen der Währung nachschlagen.
 
 ---
 
@@ -95,7 +95,7 @@ enum EntryType: string
 
 `EntryType::from('credit')` konvertiert bei der Hydration den DB-String in das Enum. Wenn die DB unerwarteterweise einen unbekannten Wert enthält, wirft `from()` eine Exception — keine stille Korruption.
 
-`EntryType::tryFrom($value)` im Controller gibt `null` für unbekannte Werte zurück, was die Validierungsfehlerprüfung dann abfängt:
+`EntryType::tryFrom($value)` im Controller gibt `null` für unbekannte Werte zurück, was die Validierungsprüfung dann abfängt:
 
 ```php
 $type = $typeValue !== null ? EntryType::tryFrom($typeValue) : null;
@@ -197,7 +197,7 @@ EUR-Saldo: 500,00 − 200,00 = 300,00 EUR. USD-Saldo: 1500,00 − 750,00 = 750,0
 | `FLOAT`/`REAL` | Verlustbehaftet | Niemals für Geld verwenden — Rundungsfehler akkumulieren sich |
 | `TEXT` ("10.50") | Entf. | Sortierung und Summierung erfordern Casting; keine Arithmetik in SQL |
 
-SQLites `INTEGER` mit Cent ist der einfachste sichere Ansatz für SQLite-basierte APIs. Für MySQL/PostgreSQL ist `DECIMAL(19,4)` konventioneller.
+Cent-Beträge als `INTEGER` zu speichern ist der einfachste sichere Ansatz für SQLite-basierte APIs. Für MySQL/PostgreSQL ist `DECIMAL(19,4)` konventioneller.
 
 ---
 

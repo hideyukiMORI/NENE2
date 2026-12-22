@@ -76,7 +76,7 @@ $token = $verifier->issue([
 
 ## Fehlerantworten
 
-Bei einem Fehler gibt `BearerTokenMiddleware` eine `401 Unauthorized` Problem Details-Antwort mit einem `WWW-Authenticate`-Header zurück:
+Bei einem Fehler gibt `BearerTokenMiddleware` eine Problem-Details-Antwort mit dem Status `401 Unauthorized` und einem `WWW-Authenticate`-Header zurück:
 
 ```
 HTTP/1.1 401 Unauthorized
@@ -92,11 +92,11 @@ Fehlercodes in `WWW-Authenticate`:
 
 | Bedrohung | Schutz |
 |-----------|--------|
-| Signaturfälschung | HMAC-HS256, zeitkonstantes `hash_equals` |
+| Signaturfälschung | HMAC-SHA256 (HS256), zeitkonstantes `hash_equals` |
 | Algorithmus-Substitution (`alg:none`) | Nur `HS256` akzeptiert |
 | Abgelaufenes Token | `exp`-Claim wird geprüft |
-| Noch-nicht-gültiges Token | `nbf`-Claim wird geprüft |
-| Manipuliertes Payload | Signatur deckt Header + Payload ab; Manipulation bricht Signatur |
+| Noch nicht gültiges Token | `nbf`-Claim wird geprüft |
+| Manipuliertes Payload | Signatur deckt Header + Payload ab; Manipulation macht die Signatur ungültig |
 
 > `LocalBearerTokenVerifier` ist für lokale Entwicklung und Tests gedacht. Für die Produktion eine bibliotheksgestützte Implementierung von `TokenVerifierInterface` (z. B. firebase/php-jwt) injizieren, die Key-Rotation und asymmetrische Algorithmen unterstützt.
 

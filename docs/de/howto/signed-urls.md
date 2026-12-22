@@ -19,7 +19,7 @@ base64url({resource_id}|{expires_at}|{hmac-sha256(resource_id|expires_at, secret
 ```
 
 Der HMAC deckt `resource_id|expires_at` zusammen ab. Das Ändern eines der beiden Teile macht die
-Signatur ungültig. Dies bindet das Token an genau eine Ressource und ein Ablaufzeitfenster.
+Signatur ungültig. Dies bindet das Token an genau eine Ressource und einen Ablaufzeitpunkt.
 
 ## Signer-Implementierung
 
@@ -70,14 +70,14 @@ final readonly class HmacSigner
 }
 ```
 
-`hash_equals()` ist nicht verhandelbar. Ein String-Gleichheitsvergleich bricht beim ersten Mismatch ab
+`hash_equals()` ist nicht verhandelbar. Ein String-Gleichheitsvergleich bricht bei der ersten Abweichung ab
 und gibt preis, wie viele Zeichen des HMAC übereinstimmen. Ein Angreifer kann dies ausnutzen, um
 Signaturen Byte für Byte zu fälschen. `hash_equals()` vergleicht stets alle Zeichen.
 
 ## 410 Gone vs. 401 Unauthorized für abgelaufene Tokens
 
-Benutzer profitieren davon zu wissen, ob ihr Link abgelaufen ist (und sie einen neuen anfordern sollen)
-oder ob der Link nie gültig war. Der Signer verifiziert zunächst den HMAC, dann den Ablauf. Um sie
+Für Benutzer ist es hilfreich zu wissen, ob ihr Link abgelaufen ist (und sie einen neuen anfordern sollen)
+oder ob der Link nie gültig war. Der Signer verifiziert zunächst den HMAC, dann den Ablauf. Um beide Fälle
 in der HTTP-Antwort zu unterscheiden:
 
 ```php
@@ -99,7 +99,7 @@ ist sicher, weil:
 2. Ein Angreifer kein gültiges Token mit einem manipulierten Ablauf fälschen kann, weil `verify()` es ablehnt.
 3. Die 410-Antwort keine Informationen liefert, die beim Fälschen von Tokens helfen.
 
-KEINE unterschiedlichen Fehlermeldungen für „HMAC-Mismatch" vs. „Ablauf überschritten" ausgeben — das
+KEINE unterschiedlichen Fehlermeldungen für „HMAC-Mismatch“ und „Ablauf überschritten“ ausgeben — das
 würde es einem Angreifer ermöglichen, zuerst gültige Signaturen für beliebige Ablaufwerte zu konstruieren
 und sie dann zum Erkunden des Timings zu verwenden.
 
@@ -153,10 +153,10 @@ Dieses Muster ist **zustandslos** — der Server verfolgt keine ausgestellten To
 Hauptvorteil (kein DB-Zugriff bei jedem Download), bedeutet jedoch:
 
 - Signierte URLs können nicht vor ihrem Ablauf widerrufen werden.
-- Bei Rotation des Secrets werden alle zuvor ausgestellten Tokens sofort ungültig.
+- Wird das Secret ohne Multi-Secret-Unterstützung rotiert, werden alle zuvor ausgestellten Tokens sofort ungültig.
 
 Für widerrufbare Tokens eine Sperrlisten-Tabelle (`revoked_tokens`) anlegen und diese während der
-Verifizierung prüfen. Dies tauscht den zustandslosen Vorteil gegen Widerrufbarkeit ein.
+Verifizierung prüfen. Damit wird der Vorteil der Zustandslosigkeit gegen Widerrufbarkeit eingetauscht.
 
 ## Was NOT zu tun ist
 
@@ -165,6 +165,6 @@ Verifizierung prüfen. Dies tauscht den zustandslosen Vorteil gegen Widerrufbark
 | `===` oder `strcmp()` für HMAC-Vergleich verwenden | Timing-Angriff — ermöglicht das Fälschen von Signaturen |
 | Nur `resource_id` ohne Ablauf signieren | Tokens sind permanent — können nicht ablaufen |
 | Nur `expires_at` ohne `resource_id` signieren | Ein Token gewährt Zugriff auf alle Ressourcen |
-| Den Ablauf zur Unterscheidung von „manipuliert" vs. „abgelaufen" verwenden | Ermöglicht Oracle-Angriff auf HMAC |
-| Rohen Schlüssel im Token einbetten | Macht den Zweck zunichte — Token muss opak sein |
-| Lange TTLs (Tage/Wochen) | Vergrößert das Exponierungsfenster bei Token-Leckage |
+| Den Ablauf zur Unterscheidung zwischen „manipuliert“ und „abgelaufen“ verwenden | Ermöglicht Oracle-Angriff auf HMAC |
+| Den geheimen Schlüssel im Klartext in das Token einbetten | Macht den Zweck zunichte — Token muss opak sein |
+| Lange TTLs (Tage/Wochen) | Verlängert das Angriffsfenster, falls ein Token offengelegt wird |

@@ -1,17 +1,17 @@
 # How-to: Bestellverwaltungs-API
 
-> **FT-Referenz**: FT274 (`NENE2-FT/orderlog`) — Bestellverwaltung: SKU-validierte Positionen, automatische Berechnung von total_cents, Status-Lebenszyklus (pending→confirmed→shipped→delivered→cancelled), IDOR → 404, Admin-Override, Stornierungskonflikt-Erkennung, 36 Tests PASS.
+> **FT-Referenz**: FT274 (`NENE2-FT/orderlog`) — Bestellverwaltung: SKU-validierte Positionen, automatische Berechnung von total_cents, Status-Lebenszyklus (pending→confirmed→shipped→delivered oder vor der Lieferung cancelled), IDOR → 404, Admin-Override, Stornierungskonflikt-Erkennung, 36 Tests PASS.
 >
 > Ebenfalls validiert in FT215 (`NENE2-FT/orderlog`-Vorläufer) — gleiches Muster, frühere Implementierung.
 
-Diese Anleitung zeigt, wie eine Multi-Artikel-Bestellverwaltungs-API mit NENE2 erstellt wird.
+Diese Anleitung zeigt, wie mit NENE2 eine API zur Verwaltung von Bestellungen mit mehreren Artikeln erstellt wird.
 
 ## Funktionen
 
 - Bestellungen mit Positionen erstellen (SKU + Menge + Stückpreis)
 - Automatische Gesamtberechnung aus Positionen
 - Status-Lebenszyklus: `pending → confirmed → shipped → delivered → cancelled`
-- Benutzerbezogener IDOR-Schutz (gibt 404 zurück, nicht 403, um Existenz zu verbergen)
+- Benutzerbezogener IDOR-Schutz (gibt 404 zurück, nicht 403, um die Existenz der Bestellung zu verbergen)
 - Admin-Override für benutzerübergreifende Operationen
 - Atomare Stornierung mit Konflikt-Erkennung (Bestellungen im Status `cancelled` oder `delivered` können nicht storniert werden)
 
@@ -45,7 +45,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, id DESC);
 | `POST` | `/orders` | Bestellung mit Positionen erstellen |
 | `GET` | `/orders/{id}` | Bestellung mit Positionen abrufen (Eigentümer oder Admin) |
 | `POST` | `/orders/{id}/cancel` | Bestellung stornieren (Eigentümer oder Admin) |
-| `GET` | `/users/{userId}/orders` | Bestellungen für einen Benutzer auflisten (selbst oder Admin) |
+| `GET` | `/users/{userId}/orders` | Bestellungen eines Benutzers auflisten (der Benutzer selbst oder Admin) |
 
 ## Positionsvalidierung
 
@@ -117,7 +117,7 @@ return match ($result) {
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` vor `hash_equals()`
 - **`ctype_digit()`**: ReDoS-sichere Integer-Validierung für Pfad- und Header-IDs
 - **`is_int()`**: Strenge Typprüfung — lehnt Floats ab (z.B. `1.5` als JSON)
-- **Max-Positionen-Schutz**: Begrenzt auf 50 Positionen, um überdimensionierte Payloads zu verhindern
+- **Max-Positionen-Schutz**: Begrenzt jede Bestellung auf 50 Positionen, um übergroße Payloads zu verhindern
 
 ---
 
@@ -127,8 +127,8 @@ return match ($result) {
 |---|---|
 | Preis als FLOAT speichern | Gleitkomma-Rundungsfehler in Gesamtbeträgen (Integer-Cent verwenden) |
 | Freiform-SKU-Strings akzeptieren | Injection-Angriffsfläche; per Regex auf eine Allowlist beschränken (z.B. `[A-Z0-9\-]{1,32}`) |
-| Kein Max-Positionen-Limit | Angreifer sendet 10.000-Positions-Array, das eine langsame INSERT-Schleife verursacht |
-| Gesamtbetrag Client-seitig berechnen | Client kann beliebigen Gesamtbetrag senden; immer aus `quantity × unit_cents` ableiten |
-| 403 beim Zugriff auf die Bestellung eines anderen Benutzers zurückgeben | Offenbart, dass die Bestellung existiert; 404 verwenden, um Eigentümerschaft zu verbergen |
-| Stornierung gelieferter Bestellungen erlauben | Erfüllte Bestellungen sollten unveränderlich sein; Zustandsautomat verwenden |
+| Kein Max-Positionen-Limit | Angreifer sendet ein Array mit 10.000 Positionen, das eine langsame INSERT-Schleife verursacht |
+| Gesamtbetrag clientseitig berechnen | Client kann beliebigen Gesamtbetrag senden; immer aus `quantity × unit_cents` ableiten |
+| 403 beim Zugriff auf die Bestellung eines anderen Benutzers zurückgeben | Offenbart, dass die Bestellung existiert; 404 verwenden, um ihre Existenz zu verbergen |
+| Stornierung gelieferter Bestellungen erlauben | Abgeschlossene Bestellungen sollten unveränderlich sein; Zustandsautomat verwenden |
 | `ON DELETE CASCADE` bei order_items weglassen | Beim Löschen einer Bestellung bleiben verwaiste Positionen zurück |

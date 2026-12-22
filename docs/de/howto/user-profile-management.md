@@ -1,6 +1,6 @@
 # Benutzerprofil-Verwaltung
 
-Benutzerorientierte Profildaten speichern und aktualisieren: Anzeigename, Bio und Avatar-URL. Die Profilerstellung erfolgt getrennt von der Benutzererstellung — Benutzer existieren zuerst, dann wird ein Profil einmalig erstellt und an Ort und Stelle aktualisiert.
+Für Benutzer sichtbare Profildaten speichern und aktualisieren: Anzeigename, Bio und Avatar-URL. Die Profilerstellung erfolgt getrennt von der Benutzererstellung — Benutzer existieren zuerst, dann wird ein Profil einmalig erstellt und danach direkt aktualisiert.
 
 ## Überblick
 
@@ -48,7 +48,7 @@ Ohne diesen Catch führt eine doppelte E-Mail zu einer unbehandelten Ausnahme, d
 
 ## Avatar-URL-Validierung
 
-Nur `https://`-URLs erlauben, um `javascript:`, `data:`, `file://` und `http://`-Schemata zu verhindern:
+Nur `https://`-URLs erlauben, um die Schemata `javascript:`, `data:`, `file://` und `http://` zu blockieren:
 
 ```php
 private function isValidAvatarUrl(string $url): bool
@@ -66,11 +66,11 @@ private function isValidAvatarUrl(string $url): bool
 }
 ```
 
-Leerer String ist erlaubt (kein Avatar gesetzt). Das Limit `MAX_AVATAR_URL_LENGTH = 2048` verhindert Speichermissbrauch.
+Ein leerer String ist erlaubt (kein Avatar gesetzt). Das Limit `MAX_AVATAR_URL_LENGTH = 2048` verhindert Speichermissbrauch.
 
 ## Feldlängenbeschränkungen
 
-Beschränkungen als Konstanten im Value-Object definieren, damit es nur eine Wahrheitsquelle gibt:
+Beschränkungen als Konstanten im Value-Object definieren, damit es nur eine maßgebliche Quelle gibt:
 
 ```php
 final readonly class UserProfile
@@ -101,11 +101,11 @@ if ($actorId !== $userId) {
 }
 ```
 
-Nicht-numerischer oder fehlender Header wird zu `0` aufgelöst, was niemals einer echten Benutzer-ID entspricht → 403.
+Ein nicht numerischer oder fehlender Header wird zu `0` aufgelöst, was niemals einer echten Benutzer-ID entspricht → 403.
 
 ## Verhinderung doppelter Profile
 
-Vor dem Einfügen auf vorhandenes Profil prüfen und 409 zurückgeben:
+Vor dem Einfügen prüfen, ob bereits ein Profil vorhanden ist, und in diesem Fall 409 zurückgeben:
 
 ```php
 if ($this->repo->findByUserId($userId) !== null) {
@@ -131,6 +131,6 @@ Dies verhindert, dass ein zweiter `POST /users/{userId}/profile` ein vorhandenes
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
 | `POST` | `/users` | Benutzer registrieren (E-Mail, 409 bei Duplikat) |
-| `POST` | `/users/{userId}/profile` | Profil erstellen (409 wenn bereits vorhanden) |
+| `POST` | `/users/{userId}/profile` | Profil erstellen (409, wenn bereits vorhanden) |
 | `GET` | `/users/{userId}/profile` | Profil abrufen |
 | `PUT` | `/users/{userId}/profile` | Profil aktualisieren (erfordert `X-User-Id`-Header) |

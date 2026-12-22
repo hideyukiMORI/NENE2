@@ -3,7 +3,7 @@
 ## Überblick
 
 Diese Anleitung beschreibt den Aufbau eines Ratenbegrenzers pro Benutzer und Endpunkt mit gleitendem
-Fenster mit NENE2. Anfragen werden innerhalb eines gleitenden Zeitfensters
+Fenster in NENE2. Anfragen werden innerhalb eines gleitenden Zeitfensters
 gezählt; sobald das Limit erreicht ist, werden weitere Anfragen mit `429 Too Many Requests`
 abgelehnt.
 
@@ -33,7 +33,7 @@ Der Index auf `(user_id, endpoint, created_at)` macht die COUNT-Abfrage bei grö
 
 | Methode   | Pfad | Auth  | Beschreibung |
 |-----------|------|-------|-------------|
-| `POST`    | `/rate/check` | Benutzer | Anfrage protokollieren; gibt 429 zurück wenn Limit überschritten |
+| `POST`    | `/rate/check` | Benutzer | Anfrage protokollieren; gibt 429 zurück, wenn das Limit überschritten ist |
 | `GET`     | `/rate/status` | Benutzer | Aktuelle Nutzung für einen Benutzer/Endpunkt |
 | `DELETE`  | `/rate/reset/{userId}` | Admin | Zähler für einen Benutzer zurücksetzen |
 
@@ -60,7 +60,7 @@ public function check(int $userId, string $endpoint): string
 ```
 
 **Gleitendes Fenster**: jeder `check()`-Aufruf schaut genau `WINDOW_SECONDS` vom aktuellen Zeitpunkt
-zurück, sodass alte Ereignisse natürlich aus dem Gültigkeitsbereich fallen.
+zurück, sodass alte Ereignisse automatisch aus dem Fenster herausfallen.
 
 ---
 
@@ -90,7 +90,7 @@ DELETE FROM rate_events WHERE user_id = :uid AND endpoint = :ep
 
 ## Pfadparameter-Extraktion (ohne Router::param())
 
-Wenn `Router::param()` in der installierten Version nicht verfügbar ist, das Attribut direkt verwenden:
+Wenn `Router::param()` in der installierten Version nicht verfügbar ist, das Request-Attribut direkt auslesen:
 
 ```php
 /** @var array<string, string> $params */
@@ -103,8 +103,8 @@ $raw    = $params['userId'] ?? '';
 ## Validierung
 
 - `endpoint`: nicht-leerer String, max. 128 Zeichen
-- `X-User-Id`: `ctype_digit()` + positive Integer
-- Pfad `userId`: `ctype_digit()` + positive Integer (Fehler → 404)
+- `X-User-Id`: `ctype_digit()` + positiver Integer
+- `userId` im Pfad: `ctype_digit()` + positiver Integer (Fehler → 404)
 - Admin-Key: `hash_equals()`-Vergleich (Fehler → 403)
 
 ---
@@ -139,7 +139,7 @@ $raw    = $params['userId'] ?? '';
 | ATK-06 | Falscher Admin-Key | 403 hash_equals() |
 | ATK-07 | Negative userId im Pfad | 404 |
 | ATK-08 | userId 0 | 404 |
-| ATK-09 | Nicht-Ziffer-userId (`abc`) | 404 ctype_digit |
+| ATK-09 | Nicht numerische userId (`abc`) | 404 ctype_digit |
 | ATK-10 | Status ohne Endpunkt-Parameter | 422 |
 | ATK-11 | Check ohne Body | 400 |
 | ATK-12 | Body ohne Endpunkt-Schlüssel | 422 |
@@ -148,8 +148,8 @@ $raw    = $params['userId'] ?? '';
 
 ## Hinweise
 
-- **Gleichzeitigkeit**: Das gleitende Fenster hat ein kleines TOCTOU-Fenster. Für produktive
-  Hochlastanwendungen atomare Zähler in Betracht ziehen (Redis INCR + EXPIRE) oder Datenbanksperren.
-- **Uhrenabweichung**: Alle Zeitstempel sollten UTC verwenden, um DST- oder Zeitzonenprobleme zu vermeiden.
-- **Speicherwachstum**: Alte Ereignisse akkumulieren sich. Einen periodischen Bereinigungsjob hinzufügen:
+- **Gleichzeitigkeit**: Zwischen Prüfen und Protokollieren besteht ein kleines TOCTOU-Zeitfenster. Für produktive
+  Hochlastanwendungen atomare Zähler (Redis INCR + EXPIRE) oder Datenbanksperren in Betracht ziehen.
+- **Zeitzonen**: Alle Zeitstempel sollten UTC verwenden, um DST- oder Zeitzonenprobleme zu vermeiden.
+- **Speicherwachstum**: Alte Ereignisse sammeln sich an. Einen periodischen Bereinigungsjob hinzufügen:
   `DELETE FROM rate_events WHERE created_at < :cutoff`.

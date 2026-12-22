@@ -2,8 +2,8 @@
 
 ## Übersicht
 
-Diese Anleitung erklärt, wie eine Payment-Webhook-Empfangs-API mit NENE2 implementiert wird.
-Sie bietet HMAC-SHA256-Signaturverifizierung, idempotente Verarbeitung (event_id UNIQUE-Constraint) und Status-Übergangs-Schutz.
+Diese Anleitung erklärt, wie mit NENE2 eine API zum Empfang von Payment-Webhooks implementiert wird.
+Die API bietet HMAC-SHA256-Signaturverifizierung, idempotente Verarbeitung (UNIQUE-Constraint auf event_id) und Schutz vor ungültigen Statusübergängen.
 
 ---
 
@@ -87,7 +87,7 @@ private function verifySignature(string $body, string $header): bool
 
 ### Idempotente Verarbeitung
 
-Webhook-Provider wiederholen Zustellungen. Duplikate mit `event_id` eliminieren:
+Webhook-Provider wiederholen Zustellungen. Duplikate anhand der `event_id` aussortieren:
 
 ```php
 // Vor Verarbeitung prüfen
@@ -109,12 +109,12 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 5. 200 processed zurückgeben
 ```
 
-**Signaturverifizierung zuerst durchführen**, um zu verhindern, dass Angreifer die event_id-Tabelle verschmutzen.
+**Signaturverifizierung zuerst durchführen**, um zu verhindern, dass Angreifer die event_id-Tabelle mit gefälschten Einträgen füllen.
 
 ### Unbekannte Event-Typen mit 200 zurückgeben
 
-Wenn ein Provider einen neuen Event-Typ hinzufügt, verursacht die Rückgabe von 4xx Wiederholungsversuche.
-Unbekannte Typen still mit 200 beantworten und aufzeichnen:
+Wenn ein Provider einen neuen Event-Typ hinzufügt, führt eine 4xx-Antwort zu Wiederholungsversuchen.
+Unbekannte Typen stillschweigend mit 200 beantworten und aufzeichnen:
 
 ```php
 // Unbekannter Event-Typ — bestätigen ohne Verarbeitung

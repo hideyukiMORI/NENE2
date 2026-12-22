@@ -6,7 +6,7 @@ Diese Anleitung behandelt PHPStan, PHP-CS-Fixer und häufige Probleme beim Ausf�
 
 ## PHPStan
 
-NENE2 zielt auf PHPStan Level 8 ab. Consumer-Projekte, die `hideyukimori/nene2` via Composer installieren, können PHPStan für ihre eigenen Quellen in einer `phpstan.neon`-Datei konfigurieren.
+NENE2 zielt auf PHPStan Level 8 ab. Consumer-Projekte, die `hideyukimori/nene2` via Composer installieren, können PHPStan für ihren eigenen Quellcode in einer `phpstan.neon`-Datei konfigurieren.
 
 ### Minimale Konfiguration
 
@@ -21,9 +21,9 @@ parameters:
 
 ### Speicherlimit
 
-PHPStan kann beim Analysieren eines Projekts, das viele Vendor-Pakete importiert, den Speicher aufbrauchen (nene2 + psr/* + nyholm/psr7 + phpunit stubs summieren sich schnell). Das Standard-PHP-Speicherlimit ist 128 MB, was oft zu niedrig ist.
+PHPStan kann beim Analysieren eines Projekts, das viele Vendor-Pakete importiert, den Speicher aufbrauchen (nene2 + psr/* + nyholm/psr7 + phpunit-Stubs summieren sich schnell). Das Standard-Speicherlimit von PHP beträgt 128 MB, was oft zu niedrig ist.
 
-**In PHPStan 2.x ist `memory_limit` eine CLI-Option — sie kann nicht in `phpstan.neon` gesetzt werden.**
+**In PHPStan 2.x ist `memory_limit` eine reine CLI-Option — sie kann nicht in `phpstan.neon` gesetzt werden.**
 
 Stattdessen auf der Kommandozeile übergeben:
 
@@ -48,7 +48,7 @@ Oder im `scripts`-Abschnitt von `composer.json` festlegen, damit es konsistent a
 
 ### Falsch-Positives unterdrücken
 
-Wenn PHPStan ein False Positive ausgibt, das nicht behoben werden kann (z.B. eine PHPDoc-Inkongruenz in einer Vendor-Klasse), ein Inline-Ignore verwenden:
+Wenn PHPStan ein False Positive ausgibt, das nicht behoben werden kann (z. B. eine nicht passende PHPDoc-Angabe in einer Vendor-Klasse), ein Inline-Ignore verwenden:
 
 ```php
 /** @phpstan-ignore-next-line */
@@ -65,7 +65,7 @@ phpstan analyse --generate-baseline
 
 ## PHP-CS-Fixer
 
-NENE2 verwendet `@PSR12` als Basis-Regelset, ergänzt um `strict_param` und `declare_strict_types`.
+NENE2 verwendet `@PSR12` als Basis-Regelsatz, ergänzt um `strict_param` und `declare_strict_types`.
 
 ### Minimale Konfiguration
 
@@ -88,7 +88,7 @@ return (new PhpCsFixer\Config())
 
 ### Häufige Formatierungsprobleme
 
-**Erweiterung des Konstruktorkörpers**: `@PSR12` erfordert, dass Konstruktorkörper mehrere Zeilen umspannen, auch wenn sie leer sind. CS-Fixer erweitert automatisch:
+**Umbruch des Konstruktorrumpfs**: `@PSR12` erfordert, dass sich Konstruktorrümpfe über mehrere Zeilen erstrecken, auch wenn sie leer sind. CS-Fixer bricht sie automatisch um:
 
 ```php
 // Vorher (von Hand geschrieben)
@@ -102,7 +102,7 @@ public function __construct(private Foo $foo)
 
 `composer cs:fix` nach dem Schreiben neuer Klassen ausführen, um manuelle Korrekturen zu vermeiden.
 
-**`declare(strict_types=1)`-Platzierung**: Die `declare_strict_types`-Regel fügt diese Deklaration automatisch hinzu. Wenn sie manuell geschrieben wird, normalisiert CS-Fixer den Leerraum darum.
+**`declare(strict_types=1)`-Platzierung**: Die `declare_strict_types`-Regel fügt diese Deklaration automatisch hinzu. Wenn sie manuell geschrieben wird, normalisiert CS-Fixer den umgebenden Leerraum.
 
 ### Dry-run vs. Fix
 

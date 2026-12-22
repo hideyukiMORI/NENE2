@@ -1,14 +1,14 @@
 # Abstimmungssystem (Upvote / Downvote)
 
-Benutzern erlauben, Elemente hoch- oder herunterzustimmen. Jeder Benutzer kann pro Element maximal eine Stimme abgeben. Zweimal in dieselbe Richtung abstimmen hebt die Stimme wieder auf. In die entgegengesetzte Richtung abstimmen wechselt die Stimme.
+Benutzern erlauben, Upvotes oder Downvotes für Elemente abzugeben. Jeder Benutzer kann pro Element maximal eine Stimme abgeben. Zweimal in dieselbe Richtung abstimmen hebt die Stimme wieder auf. In die entgegengesetzte Richtung abstimmen wechselt die Stimme.
 
 ## Überblick
 
 Ein Abstimmungssystem umfasst:
-- **Stimme abgeben**: Element hoch- oder herunterstimmen
+- **Stimme abgeben**: Upvote oder Downvote für ein Element abgeben
 - **Umschalten**: Zweimal in dieselbe Richtung abstimmen entfernt die Stimme
 - **Wechseln**: In die entgegengesetzte Richtung abstimmen ersetzt die aktuelle Stimme
-- **Score**: Upvotes − Downvotes, mit jeder Stimm-Antwort zurückgegeben
+- **Score**: Upvotes − Downvotes, mit jeder Antwort auf eine Stimmabgabe zurückgegeben
 - **Aktuelle Stimme**: Aktuelle Stimme eines Benutzers für ein Element abrufen (für UI-Hervorhebung)
 
 ## Datenbankschema
@@ -26,11 +26,11 @@ CREATE TABLE votes (
 );
 ```
 
-Der `UNIQUE (user_id, item_id)`-Constraint setzt eine Stimme pro Benutzer pro Element auf Datenbankebene durch. `CHECK (direction IN ('up', 'down'))` verhindert ungültige Werte, auch wenn die Validierung auf Anwendungsebene umgangen wird.
+Der `UNIQUE (user_id, item_id)`-Constraint setzt auf Datenbankebene eine Stimme pro Benutzer und Element durch. `CHECK (direction IN ('up', 'down'))` verhindert ungültige Werte, auch wenn die Validierung auf Anwendungsebene umgangen wird.
 
 ## Richtung als Enum
 
-Ein backed Enum verwenden, um ungültige Richtungswerte zu verhindern, bevor sie das Repository erreichen:
+Ein Backed Enum verwenden, um zu verhindern, dass ungültige Richtungswerte das Repository erreichen:
 
 ```php
 enum VoteDirection: string
@@ -78,11 +78,11 @@ public function castVote(int $userId, int $itemId, VoteDirection $direction, str
 }
 ```
 
-Der Rückgabewert `?VoteDirection` lässt den Handler wissen, ob die Stimme jetzt gesetzt (`'up'`/`'down'`) oder entfernt (`null`) ist.
+Der Rückgabewert `?VoteDirection` zeigt dem Handler an, ob die Stimme jetzt gesetzt (`'up'`/`'down'`) oder entfernt (`null`) ist.
 
 ## Score mit jeder Stimme zurückgeben
 
-Den aktualisierten Score in die Stimmantwort einschließen, damit Clients Zähler ohne ein separates GET aktualisieren können:
+Den aktualisierten Score in die Antwort auf die Stimmabgabe aufnehmen, damit Clients Zähler ohne ein separates GET aktualisieren können:
 
 ```php
 $result = $this->repo->castVote($userId, $itemId, $direction, $now);
@@ -115,11 +115,11 @@ public function getScore(int $itemId): ItemScore
 }
 ```
 
-`score = upvotes - downvotes`. Null ist der Ausgangszustand, bevor Stimmen abgegeben wurden.
+`score = upvotes - downvotes`. Der Score ist 0, bis eine Stimme abgegeben wird.
 
 ## Benutzer-Stimmstatus
 
-Ein separater Endpunkt lässt die UI zeigen, in welche Richtung der aktuelle Benutzer gestimmt hat (für Button-Hervorhebung):
+Über einen separaten Endpunkt kann die UI anzeigen, in welche Richtung der aktuelle Benutzer abgestimmt hat (für Button-Hervorhebung):
 
 ```php
 // GET /items/{itemId}/vote/{userId}
@@ -127,13 +127,13 @@ $current = $this->repo->getCurrentVote($userId, $itemId);
 return ['vote' => $current !== null ? $current->value : null];
 ```
 
-Gibt `null` zurück, wenn der Benutzer nicht gestimmt hat (oder seine Stimme durch erneutes Abstimmen zurückgenommen hat).
+Gibt `null` zurück, wenn der Benutzer nicht abgestimmt hat (oder seine Stimme durch erneutes Abstimmen zurückgenommen hat).
 
 ## Sicherheitseigenschaften
 
 | Eigenschaft | Implementierung |
 |-------------|-----------------|
-| Eine Stimme pro Benutzer pro Element | `UNIQUE (user_id, item_id)` DB-Constraint |
+| Eine Stimme pro Benutzer und Element | `UNIQUE (user_id, item_id)` DB-Constraint |
 | Ungültige Richtung abgelehnt | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
 | Unbekannter Benutzer/Element | Gibt 404 zurück — die Existenz von Ressourcen wird nicht preisgegeben |
 | Toggle-Sicherheit | Prüft aktuelle Stimme vor DELETE/UPDATE |

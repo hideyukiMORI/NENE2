@@ -17,7 +17,7 @@ Sie umfasst das Cache-Aside-Muster, TTL-basierte Ablaufzeiten, Invalidierung bei
 | PUT | `/products/{id}` | Produkt aktualisieren (Einzel- und Listen-Cache invalidieren) |
 | DELETE | `/products/{id}` | Produkt löschen (Einzel- und Listen-Cache invalidieren) |
 | POST | `/cache/clear` | Gesamten Cache löschen |
-| GET | `/cache/stats` | Anzahl der Treffer, Fehlzugriffe und Einträge |
+| GET | `/cache/stats` | Anzahl der Treffer, Fehltreffer und Einträge |
 
 ---
 
@@ -131,15 +131,15 @@ $this->cache->delete('products:list');
 | Muster | Schlüsselbeispiel |
 |---|---|
 | Einzelne Ressource | `product:42` |
-| Kollektion | `products:list` |
+| Collection | `products:list` |
 | Mit Filter | `products:category:3:page:2` |
 | Benutzerbezogen | `user:7:cart` |
 
-Für Kollektions-Caches bei **häufigen Schreibvorgängen** eine **kurze TTL** setzen oder die Strategie **Löschen bei Schreibvorgang** wählen.
+Für Collection-Caches bei **häufigen Schreibvorgängen** eine **kurze TTL** setzen oder die Strategie **Löschen bei Schreibvorgang** wählen.
 
 ### TTL-Design-Richtlinien
 
-| Datencharakter | Empfohlene TTL |
+| Art der Daten | Empfohlene TTL |
 |---|---|
 | Statische Stammdaten (z.B. Kategorien) | 5–60 Minuten |
 | Bestand/Preis (mittlere Aktualisierungsfrequenz) | 30–60 Sekunden |
@@ -210,4 +210,4 @@ Trefferrate = hits / (hits + misses). In der Produktion lässt sich die Cache-Ef
 
 ## Referenzimplementierung
 
-`../NENE2-FT/cachelog/` — FT161 Field Trial (20 Tests, TTL-Ablauf, Schreibinvalidierung, Statistiken)
+`../NENE2-FT/cachelog/` — FT161 Field Trial (20 Tests, TTL-Ablauf, Invalidierung bei Schreibvorgängen, Statistiken)

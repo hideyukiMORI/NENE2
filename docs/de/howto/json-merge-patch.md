@@ -2,7 +2,7 @@
 
 **FT178 — patchlog**
 
-Implementierung von PATCH (RFC 7396 JSON Merge Patch) und PUT-Semantik mit
+Diese Anleitung zeigt die Implementierung von PATCH (RFC 7396 JSON Merge Patch) und PUT-Semantik mit
 optimistischem Locking via ETag, Schutz unveränderlicher Felder und V.php-Integration.
 
 ---
@@ -10,12 +10,12 @@ optimistischem Locking via ETag, Schutz unveränderlicher Felder und V.php-Integ
 ## Das Problem mit PUT
 
 `PUT` ersetzt die gesamte Ressource. Clients müssen jedes Feld senden, auch die, die sie
-nicht geändert haben. Dies erzeugt:
+nicht geändert haben. Das führt zu:
 
-- **Race Conditions**: gleichzeitige Leser sehen beide Version 1, beide senden ein PUT, der letzte
+- **Race Conditions**: zwei Clients lesen Version 1 und senden beide ein PUT; der letzte
   gewinnt und verwirft stillschweigend die Änderungen des anderen.
-- **Bandbreitenverschwendung**: volles Payload auch bei Änderungen an einem einzigen Feld.
-- **Berechtigungsverwirrung**: Schreiben von Feldern, die dem Client nicht gehören.
+- **Bandbreitenverschwendung**: vollständiger Payload auch bei Änderungen an einem einzigen Feld.
+- **Unklare Berechtigungen**: Der Client muss Felder schreiben, die ihm nicht gehören.
 
 `PATCH` mit **JSON Merge Patch (RFC 7396)** löst die letzten beiden; `ETag` /
 `If-Match` löst die Race Condition sowohl für PATCH als auch für PUT.
@@ -30,7 +30,7 @@ Das Patch-Dokument beschreibt Änderungen nach einer einfachen Regel:
 |------------|-----------|
 | `"neuer Wert"` | Feld auf diesen Wert setzen |
 | `null` | Feld zurücksetzen (löschen oder auf Standard zurücksetzen) |
-| *(Schlüssel abwesend)* | Feld unverändert lassen |
+| *(Schlüssel fehlt)* | Feld unverändert lassen |
 
 ```json
 // Dokument vor PATCH:
@@ -107,9 +107,9 @@ if ($ifMatch !== '' && $ifMatch !== $doc->etag()) {
 }
 ```
 
-**If-Match abwesend**: optimistisches Update ohne Konfliktprüfung (Last-Write-Wins).
+**If-Match fehlt**: Update ohne Konfliktprüfung (Last-Write-Wins).
 **If-Match vorhanden und übereinstimmend**: sicheres gleichzeitiges Update.
-**If-Match vorhanden aber veraltet**: 412 — Client muss neu laden und es erneut versuchen.
+**If-Match vorhanden, aber veraltet**: 412 — Client muss neu laden und es erneut versuchen.
 
 ### Versions-Inkrementierung in SQL
 
@@ -121,14 +121,14 @@ SET title = ?, version = version + 1, updated_at = ?
 WHERE id = ? AND version = ?
 ```
 
-Die `WHERE version = ?`-Klausel prüft das optimistische Lock auf DB-Ebene doppelt und
-verhindert, dass ein gleichzeitiger Schreibvorgang zwischen unserem Lesen und Schreiben einsickert.
+Die `WHERE version = ?`-Klausel prüft das optimistische Lock auf DB-Ebene noch einmal und
+verhindert, dass sich ein gleichzeitiger Schreibvorgang zwischen unser Lesen und Schreiben schiebt.
 
 ---
 
 ## V.php-Integration
 
-FT178 ist das erste FT, das `Nene2\Validation\V` als geteiltes Utility verwendet:
+FT178 ist der erste FT, der `Nene2\Validation\V` als gemeinsam genutztes Utility verwendet:
 
 ```php
 // Query-Parameter
@@ -165,14 +165,14 @@ if ($rawText !== null) {
 
 `V::str(null, ...)` gibt `null` zurück, weil `null` kein String ist.
 `V::str(zu_langer_string, 10000)` gibt ebenfalls `null` zurück.
-`?? ''` zu verwenden kollabiert beide Fälle zu einem leeren String — und akzeptiert stillschweigend die überlange Eingabe.
+Mit `?? ''` ergeben beide Fälle einen leeren String — die überlange Eingabe wird stillschweigend akzeptiert.
 
 ---
 
 ## Routenparameter-Extraktion
 
 Der NENE2-Router speichert Pfadparameter im `nene2.route.parameters`-Attribut,
-nicht als individuelle Request-Attribute:
+nicht als einzelne Request-Attribute:
 
 ```php
 // ❌ FALSCH
@@ -193,7 +193,7 @@ $id = Router::param($request, 'id');  // liest aus nene2.route.parameters
 | ATK-03 | PATCH `{"version": 999}` | 422 — unveränderliches Feld |
 | ATK-04 | PATCH `{"title": 42}` (Typ-Verwirrung) | 422 — V::str lehnt Nicht-String ab |
 | ATK-05 | PATCH durch Nicht-Eigentümer | 404 — IDOR-Schutz |
-| ATK-06 | If-Match mit veraltetem ETag | 412 — optimistischer Lock-Konflikt |
+| ATK-06 | If-Match mit veraltetem ETag | 412 — Konflikt beim optimistischen Locking |
 | ATK-07 | PUT ohne erforderlichen Titel | 422 |
 | ATK-08 | PATCH leeres `{}` | 200 — gültiger No-Op (RFC 7396 §3) |
 | ATK-09 | PATCH `{"status": null}` | 200 — auf Standard `draft` zurücksetzen |

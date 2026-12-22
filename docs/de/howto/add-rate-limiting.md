@@ -51,18 +51,18 @@ $app = (new RuntimeApplicationFactory(
 ```
 
 `ThrottleMiddleware` befindet sich an Position 8 im Middleware-Stack — nach der Authentifizierung,
-sodass Sie bei Bedarf Limits pro authentifiziertem Benutzer festlegen können (siehe Benutzerdefinierter Schlüssel-Extraktor unten).
+sodass Sie bei Bedarf Limits pro authentifiziertem Benutzer festlegen können (siehe unten den Abschnitt "Benutzerdefinierter Schlüssel-Extraktor").
 
 ---
 
 ## Funktionsweise
 
-Für jede Anfrage führt die Middleware folgende Schritte aus:
+Bei jeder Anfrage geht die Middleware wie folgt vor:
 
-1. Berechnet einen Schlüssel für den Client (Standard: `REMOTE_ADDR`).
-2. Erhöht den Zähler im Speicher-Backend.
-3. Wenn der Zähler **gleich oder unter** dem Limit liegt — lässt die Anfrage durch und fügt Rate-Limit-Header hinzu.
-4. Wenn der Zähler **das Limit überschreitet** — gibt `429 Too Many Requests` mit Problem Details zurück.
+1. Sie berechnet einen Schlüssel für den Client (Standard: `REMOTE_ADDR`).
+2. Sie erhöht den Zähler im Speicher-Backend.
+3. Liegt der Zähler **auf oder unter** dem Limit, lässt sie die Anfrage durch und fügt Rate-Limit-Header hinzu.
+4. Wenn der Zähler **das Limit überschreitet**, gibt sie `429 Too Many Requests` mit Problem Details zurück.
 
 ### Antwort-Header
 
@@ -72,8 +72,8 @@ Jede Antwort (einschließlich 429) enthält diese Header:
 |---|---|
 | `X-RateLimit-Limit` | Konfiguriertes Limit pro Zeitfenster |
 | `X-RateLimit-Remaining` | Verbleibende Anfragen im aktuellen Zeitfenster |
-| `X-RateLimit-Reset` | Unix-Zeitstempel, wann das Zeitfenster zurückgesetzt wird |
-| `Retry-After` | Sekunden bis zur Zurücksetzung des Zeitfensters (nur bei 429) |
+| `X-RateLimit-Reset` | Unix-Zeitstempel, zu dem das Zeitfenster zurückgesetzt wird |
+| `Retry-After` | Sekunden, bis das Zeitfenster zurückgesetzt wird (nur bei 429) |
 
 ### 429-Antwort-Body
 
@@ -111,7 +111,7 @@ $throttle = new ThrottleMiddleware(
 ## Speicher-Backend austauschen
 
 `InMemoryRateLimitStorage` speichert Zähler im PHP-Prozessspeicher. Diese werden bei jedem Request
-in FPM-Deployments zurückgesetzt und werden **nicht zwischen Prozessen geteilt**. Für die Produktion
+in FPM-Deployments zurückgesetzt und **nicht zwischen Prozessen geteilt**. Für die Produktion
 benötigen Sie einen gemeinsam genutzten Speicher wie Redis.
 
 Implementieren Sie `RateLimitStorageInterface`:
@@ -152,5 +152,5 @@ Siehe [ADR 0010](/adr/0010-rate-limiting) für die Begründung folgender Entsche
 
 ## Nächster Schritt
 
-Siehe [Problem Details-Typen](../reference/problem-details-types.md) für die vollständige `429`-Fehlerstruktur,
-oder [Health Check hinzufügen](./add-health-check.md) für die ergänzende Observability-Funktion.
+Siehe [Problem Details-Typen](../reference/problem-details-types.md) für die vollständige `429`-Fehlerstruktur
+oder [Health Check hinzufügen](./add-health-check.md) für eine ergänzende Observability-Funktion.

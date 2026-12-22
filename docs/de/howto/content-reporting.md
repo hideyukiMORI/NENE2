@@ -1,8 +1,8 @@
 # How-to: Inhalts-Meldesystem
 
-> **FT-Referenz**: FT289 (`NENE2-FT/reportlog`) — Inhaltsmeldungen: Allowlisted-Gründe (ReportReason-Enum), `UNIQUE(reporter_id, article_id)` mit idempotenten 200 bei Duplikat, pending→resolved/dismissed-Zustandsmaschine, Nur-Moderator-Liste/Lösen/Abweisen, DB-Level-`CHECK`-Constraints, 32 Tests / 58 Assertions PASS.
+> **FT-Referenz**: FT289 (`NENE2-FT/reportlog`) — Inhaltsmeldungen: Gründe per Allowlist (ReportReason-Enum), `UNIQUE(reporter_id, article_id)` mit idempotentem 200 bei Duplikat, pending→resolved/dismissed-Zustandsmaschine, Auflisten/Erledigen/Abweisen nur für Moderatoren, `CHECK`-Constraints auf DB-Ebene, 32 Tests / 58 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Inhalts-Meldesystem aufgebaut wird, bei dem Benutzer Inhalte markieren und Moderatoren Meldungen prüfen und erledigen.
+Diese Anleitung zeigt, wie ein Inhalts-Meldesystem aufgebaut wird, bei dem Benutzer Inhalte melden und Moderatoren Meldungen prüfen und erledigen.
 
 ## Schema
 
@@ -35,7 +35,7 @@ CREATE TABLE reports (
 );
 ```
 
-DB-Level-`CHECK`-Constraints erzwingen Enum-Werte, auch wenn die Anwendungsvalidierung umgangen wird.
+`CHECK`-Constraints auf DB-Ebene erzwingen Enum-Werte, auch wenn die Anwendungsvalidierung umgangen wird.
 
 ## Endpunkte
 
@@ -113,7 +113,7 @@ if ($actor === null || $actor['role'] !== 'moderator') {
 }
 ```
 
-Die Rolle wird in der `users`-Tabelle gespeichert und bei jeder privilegierten Operation geprüft. Ein DB-Level-`CHECK (role IN ('user', 'moderator'))` verhindert das Einfügen ungültiger Rollen.
+Die Rolle wird in der `users`-Tabelle gespeichert und bei jeder privilegierten Operation geprüft. Ein `CHECK (role IN ('user', 'moderator'))` auf DB-Ebene verhindert das Einfügen ungültiger Rollen.
 
 ## Zugriffskontrolle: Melder vs. Moderator
 
@@ -144,12 +144,12 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Freiform-Grund-String akzeptieren | Tippfehler, Injection, unendliche Kategorien; Enum-Allowlist verwenden |
+| Beliebigen Freitext als Grund akzeptieren | Tippfehler, Injection, unendliche Kategorien; Enum-Allowlist verwenden |
 | Kein `UNIQUE(reporter_id, article_id)` | Derselbe Benutzer reicht Dutzende Meldungen für denselben Artikel ein; aufgeblähte Warteschlange |
-| 409 bei doppelter Meldung zurückgeben | Retry-sichere Idempotenz: Duplikat → 200 mit vorhandener Meldung, kein Fehler |
+| 409 bei doppelter Meldung zurückgeben | Verletzt die retry-sichere Idempotenz; ein Duplikat sollte 200 mit der vorhandenen Meldung liefern, keinen Fehler |
 | Übergang von resolved/dismissed erlauben | Erledigte Meldung wird erneut geöffnet; Prüfpfad wird unzuverlässig |
-| Keine Moderator-Rollenprüfung bei Liste/Lösen | Beliebiger Benutzer liest alle Meldungen; Datenschutzverletzung + Prüfungsumgehung |
+| Keine Moderator-Rollenprüfung beim Auflisten/Erledigen | Beliebiger Benutzer liest alle Meldungen; Datenschutzverletzung + Umgehung des Prüfpfads |
 | Die Meldung eines Melders an einen anderen Benutzer zurückgeben | IDOR — immer prüfen, ob Melder === Akteur oder Akteur Moderator ist |
 | Kein `resolution_note`-Feld | Moderatoren können nicht kommunizieren, warum eine Meldung abgewiesen statt erledigt wurde |
-| Kein `resolved_by`-Feld | Kann nicht auditiert werden, welcher Moderator gehandelt hat |
+| Kein `resolved_by`-Feld | Es lässt sich nicht nachvollziehen, welcher Moderator gehandelt hat |
 | Nur DB-`CHECK`, keine App-Validierung | DB löst Exception bei ungültigem Grund aus; Benutzer erhält 500 statt 422 |

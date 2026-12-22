@@ -1,9 +1,9 @@
 # Soft Delete (Logisches Löschen)
 
-Soft Delete bewahrt einen Datensatz in der Datenbank, markiert ihn aber als gelöscht, indem ein
+Soft Delete belässt einen Datensatz in der Datenbank, markiert ihn aber als gelöscht, indem ein
 `deleted_at`-Zeitstempel gesetzt wird. Dies ermöglicht:
 - Rückgängig machen / Wiederherstellen
-- Audit-Protokolle (wer hat was wann gelöscht)
+- Audit-Protokolle (was wann gelöscht wurde)
 - Referentielle Integrität (Datensätze können noch referenziert werden, bis sie endgültig gelöscht werden)
 
 ## Schema
@@ -26,7 +26,7 @@ CREATE TABLE articles (
 
 **Jede Abfrage, die nur aktive Datensätze zurückgeben soll, muss `AND deleted_at IS NULL` enthalten.**
 Diesen Filter wegzulassen ist der häufigste Fehler — der Code funktioniert, aber gelöschte Daten
-fließen in API-Antworten ein.
+gelangen in API-Antworten.
 
 ```php
 // ❌ Fehlender Filter — gibt auch gelöschte Datensätze zurück
@@ -66,7 +66,7 @@ final readonly class Article
 ## Repository-Muster
 
 Ein `$includeTrashed = false`-Flag verwenden. Der Standardwert `false` bedeutet, dass Aufrufer
-explizit gelöschte Datensätze anfordern müssen, was versehentliche Lecks verhindert:
+gelöschte Datensätze explizit anfordern müssen, was versehentliche Lecks verhindert:
 
 ```php
 final class ArticleRepository
@@ -155,10 +155,10 @@ Eine typische Soft-Delete-API:
 | `POST`   | `/articles` | Erstellen |
 | `GET`    | `/articles` | Nur aktive Datensätze |
 | `GET`    | `/articles/trash` | Nur gelöschte Datensätze |
-| `GET`    | `/articles/{id}` | Einzelnen abrufen (404 wenn gelöscht) |
-| `DELETE` | `/articles/{id}` | Soft Delete → 404 wenn bereits gelöscht |
-| `POST`   | `/articles/{id}/restore` | Wiederherstellen → 404 wenn nicht im Papierkorb |
-| `DELETE` | `/articles/{id}/purge` | Hard Delete → 404 wenn nicht im Papierkorb |
+| `GET`    | `/articles/{id}` | Einzelnen Datensatz abrufen (404, wenn gelöscht) |
+| `DELETE` | `/articles/{id}` | Soft Delete → 404, wenn bereits gelöscht |
+| `POST`   | `/articles/{id}/restore` | Wiederherstellen → 404, wenn nicht im Papierkorb |
+| `DELETE` | `/articles/{id}/purge` | Hard Delete → 404, wenn nicht im Papierkorb |
 
 **Hinweis zu REST-Semantik:** `DELETE /articles/{id}` verhält sich als Soft Delete, nicht als
 dauerhafte Entfernung. Falls dies Clients überrascht, klar in der OpenAPI-Spezifikation dokumentieren
@@ -190,9 +190,9 @@ Wenn andere Tabellen auf einen soft-gelöschten Datensatz verweisen:
 ## Code-Review-Checkliste
 
 - [ ] Jede Abfrage für aktive Datensätze enthält `AND deleted_at IS NULL`
-- [ ] Standard von `findById()` ist `$includeTrashed = false` — Aufrufer fordern explizit an
+- [ ] Standard von `findById()` ist `$includeTrashed = false` — Aufrufer fordern gelöschte Datensätze explizit an
 - [ ] `purge()` schützt vor dem Hard Delete aktiver Datensätze (Prüfung mit `isDeleted()`)
-- [ ] `restore()` gibt `null` zurück (→ 404) wenn Datensatz nicht im Papierkorb
+- [ ] `restore()` gibt `null` zurück (→ 404), wenn der Datensatz nicht im Papierkorb ist
 - [ ] JOIN-Abfragen auf Soft-Delete-Tabellen filtern auch `deleted_at IS NULL` auf der JOIN-Tabelle
 - [ ] `deleted_at` ist in API-Antworten enthalten, damit Clients den Status bestimmen können
 - [ ] `DELETE /articles/{id}`-Verhalten (soft vs. hard) ist in OpenAPI dokumentiert

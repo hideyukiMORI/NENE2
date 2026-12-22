@@ -2,7 +2,7 @@
 
 ## Übersicht
 
-Dieser Leitfaden erklärt, wie eine Datei-Metadaten-Verwaltungs-API mit NENE2 implementiert wird.
+Dieser Leitfaden erklärt, wie eine API zur Verwaltung von Datei-Metadaten mit NENE2 implementiert wird.
 Es werden keine tatsächlichen Dateien gespeichert — stattdessen werden Metadaten (Name, Größe, MIME-Typ,
 Beschreibung, Sichtbarkeit) verwaltet und die Freigabe zwischen Benutzern (view/edit-Berechtigungen) unterstützt.
 
@@ -38,9 +38,9 @@ CREATE TABLE file_shares (
 
 **Designentscheidungen**
 
-- `visibility CHECK (visibility IN ('private', 'public'))` — Gültige Werte auf DB-Ebene eingeschränkt
+- `visibility CHECK (visibility IN ('private', 'public'))` — Schränkt die gültigen Werte auf DB-Ebene ein
 - `can_edit CHECK (can_edit IN (0, 1))` — SQLite Boolean als INTEGER 0/1
-- `UNIQUE (file_id, shared_with_user_id)` — Doppelte Freigaben an denselben Benutzer verhindert
+- `UNIQUE (file_id, shared_with_user_id)` — Verhindert doppelte Freigaben an denselben Benutzer
 
 ---
 
@@ -50,7 +50,7 @@ CREATE TABLE file_shares (
 |---|---|---|
 | `GET` | `/files` | Liste zugänglicher Dateien (eigene + freigegebene) |
 | `POST` | `/files` | Datei-Metadaten erstellen |
-| `GET` | `/files/{fileId}` | Datei abrufen (nur Eigentümer, öffentlich oder freigegeben) |
+| `GET` | `/files/{fileId}` | Datei abrufen (nur eigene, öffentliche oder freigegebene Dateien) |
 | `PUT` | `/files/{fileId}` | Aktualisieren (Eigentümer oder edit-Freigabe) |
 | `DELETE` | `/files/{fileId}` | Löschen (nur Eigentümer) |
 | `POST` | `/files/{fileId}/shares` | Mit Benutzer teilen |
@@ -78,7 +78,7 @@ view-Freigabe (file_shares.can_edit = 0) oder öffentliche Datei
 ### Existenz-Verschleierung (IDOR-Prävention)
 
 Private Dateien anderer Benutzer geben **404** zurück (nicht 403).
-403 würde implizieren "Datei existiert, aber kein Zugriff" und begünstigt ID-Rate-Angriffe.
+403 würde verraten, dass die Datei existiert, aber kein Zugriff besteht, und so das Erraten von IDs begünstigen.
 
 ```php
 if ((int) $file['user_id'] !== $userId) {
@@ -110,7 +110,7 @@ return $this->db->fetchAll(
 ```
 
 - `LEFT JOIN` verbindet die Freigabetabelle; `WHERE` holt "eigene ODER freigegebene" Dateien
-- Öffentliche Dateien sind nicht in der Liste enthalten (Abruf einzeln via GET möglich)
+- Öffentliche Dateien sind nicht in der Liste enthalten (einzeln per GET abrufbar)
 - `CASE WHEN` berechnet Eigentümer-Flag und Bearbeitungsberechtigung
 
 ---
@@ -140,7 +140,7 @@ public function delete(int $id): void
 }
 ```
 
-Wegen des FK-Constraints muss `file_shares` zuerst gelöscht werden, dann `files`.
+Wegen des FK-Constraints müssen zuerst die Zeilen in `file_shares` und erst dann die in `files` gelöscht werden.
 
 ---
 
@@ -174,13 +174,13 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | VULN-A | IDOR: Direktzugriff auf private Datei eines anderen Benutzers | Bestanden (gibt 404 zurück) |
 | VULN-B | IDOR: Datei eines anderen Benutzers löschen | Bestanden (gibt 404 zurück) |
 | VULN-C | IDOR: Datei eines anderen Benutzers aktualisieren | Bestanden (gibt 404 zurück) |
-| VULN-D | Rechteeskalation: view-Freigabe versucht edit-Operation | Bestanden (gibt 403 zurück) |
+| VULN-D | Rechteeskalation: Benutzer mit view-Freigabe versucht edit-Operation | Bestanden (gibt 403 zurück) |
 | VULN-E | Eigentümerschafts-Injektion: user_id im Body | Bestanden (wird ignoriert) |
 | VULN-F | Freigabe-Lösch-Spoofing: Freigabe-Empfänger löscht eigene Freigabe | Bestanden (gibt 404 zurück) |
-| VULN-G | SQL-Injektion: Dateiname | Bestanden (parametrisierte Abfragen) |
+| VULN-G | SQL-Injection: Dateiname | Bestanden (parametrisierte Abfragen) |
 | VULN-H | Zu langer name: 300 Zeichen | Bestanden (gibt 422 zurück) |
-| VULN-I | Typ-Verwirrung: Float für size | Bestanden (gibt 422 zurück) |
-| VULN-J | Sichtbarkeits-Eskalation: edit-Freigabe ändert visibility | Bestanden (wird ignoriert) |
+| VULN-I | Typverwechslung: Float für size | Bestanden (gibt 422 zurück) |
+| VULN-J | Sichtbarkeits-Eskalation: Benutzer mit edit-Freigabe ändert visibility | Bestanden (wird ignoriert) |
 | VULN-K | Existenz-Erkennung: 403 vs. 404 | Bestanden (gibt 404 zurück) |
 | VULN-L | Authentifizierungs-Bypass: X-User-Id=0 / negativer Wert | Bestanden (gibt 401 zurück) |
 
@@ -192,15 +192,15 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 |---|---|---|
 | ATK-01 | Spoofing: GET der Datei eines anderen Benutzers | Bestanden (gibt 404 zurück) |
 | ATK-02 | Spoofing: DELETE der Datei eines anderen Benutzers | Bestanden (gibt 404 zurück) |
-| ATK-03 | view-Freigabe versucht PUT-Bearbeitung | Bestanden (gibt 403 zurück) |
-| ATK-04 | user_id im Body injiziert zur Eigentümer-Fälschung | Bestanden (wird ignoriert) |
+| ATK-03 | Benutzer mit view-Freigabe versucht Bearbeitung per PUT | Bestanden (gibt 403 zurück) |
+| ATK-04 | user_id in den Body injiziert, um einen anderen Eigentümer vorzutäuschen | Bestanden (wird ignoriert) |
 | ATK-05 | Path-Traversal: `../../etc/passwd` | Bestanden (gibt 404 zurück) |
 | ATK-06 | Zugriffsversuch mit String-ID | Bestanden (gibt 404 zurück) |
 | ATK-07 | X-User-Id-Header als leere Zeichenkette gesendet | Bestanden (gibt 401 zurück) |
-| ATK-08 | SQL-Injektion: mime_type-Feld | Bestanden (parametrisierte Abfragen) |
+| ATK-08 | SQL-Injection: mime_type-Feld | Bestanden (parametrisierte Abfragen) |
 | ATK-09 | Extrem lange description (10.000 Zeichen) | Bestanden (wird gespeichert, ohne Kürzung; name > 255 gibt 422) |
-| ATK-10 | edit-Freigabe eskaliert visibility auf public | Bestanden (wird ignoriert) |
-| ATK-11 | Freigabe-Empfänger versucht eigene Freigabe zu löschen | Bestanden (gibt 404 zurück) |
+| ATK-10 | Benutzer mit edit-Freigabe setzt visibility auf public | Bestanden (wird ignoriert) |
+| ATK-11 | Freigabe-Empfänger versucht, die eigene Freigabe zu löschen | Bestanden (gibt 404 zurück) |
 | ATK-12 | Existenz-Sondierung: Datei-IDs anderer Benutzer raten | Bestanden (gibt 404 zurück) |
 
 ---

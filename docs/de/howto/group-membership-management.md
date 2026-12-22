@@ -13,7 +13,7 @@ Diese Anleitung führt durch den Aufbau eines Gruppensystems, bei dem Benutzer G
 - `POST /groups` — eine Gruppe erstellen (Ersteller wird Owner)
 - `GET /groups/{groupId}/members` — Mitglieder auflisten (nur Mitglieder)
 - `POST /groups/{groupId}/members` — Mitglied hinzufügen (nur Owner/Admin, Rolle: member oder admin)
-- `DELETE /groups/{groupId}/members/{userId}` — Mitglied entfernen (Owner/Admin können andere entfernen; jeder kann sich selbst entfernen)
+- `DELETE /groups/{groupId}/members/{userId}` — Mitglied entfernen (Owner/Admin können andere entfernen; jeder außer dem Owner kann sich selbst entfernen)
 - `PUT /groups/{groupId}/members/{userId}/role` — Rolle ändern (nur Owner)
 
 ---
@@ -91,7 +91,7 @@ enum MemberRole: string
 }
 ```
 
-Fähigkeitsmethoden auf dem Enum halten die Autorisierungslogik aus den Handlern heraus.
+Fähigkeitsmethoden im Enum halten die Autorisierungslogik aus den Handlern heraus.
 
 ---
 
@@ -123,7 +123,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ## Mitglied hinzufügen Handler — Rollenvalidierung
 
-Die `owner`-Rolle kann nicht über die add-member-API zugewiesen werden. Das `TokenScope::tryFrom()`-Muster wird auf `MemberRole::tryFrom()` angewendet:
+Die `owner`-Rolle kann nicht über die add-member-API zugewiesen werden. Der Handler validiert die Rolle mit `MemberRole::tryFrom()`, nach demselben Muster wie `TokenScope::tryFrom()`:
 
 ```php
 $role = MemberRole::tryFrom($roleValue);
@@ -137,7 +137,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ## Mitglied entfernen — Self-Leave und Admin-Entfernung
 
-Ein Mitglied kann seine eigene Gruppe ohne Admin-Rechte verlassen (Self-Leave). Admins können andere entfernen. Der Owner kann nie entfernt werden:
+Ein Mitglied kann eine Gruppe ohne Admin-Rechte verlassen (Self-Leave). Owner und Admins können andere entfernen. Der Owner kann nie entfernt werden:
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -157,7 +157,7 @@ if ($targetRole === MemberRole::Owner) {
 
 ## MySQL-FK-Teardown — Reihenfolge wichtig
 
-Beim Zurücksetzen von MySQL in Tests `FOREIGN_KEY_CHECKS = 0` setzen und die FK-abhängigen Tabellen zuerst droppen:
+Beim Zurücksetzen von MySQL in Tests `FOREIGN_KEY_CHECKS = 0` setzen und die FK-abhängigen Tabellen zuerst löschen:
 
 ```php
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
@@ -171,7 +171,7 @@ $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
 ## Vulnerability Assessment (FT138)
 
-Zwölf Vulnerability-Tests verifizieren:
+Zwölf Vulnerability-Tests prüfen Folgendes:
 
 | ID | Angriff | Erwartet | Ergebnis |
 |----|---------|----------|----------|
@@ -179,14 +179,14 @@ Zwölf Vulnerability-Tests verifizieren:
 | VULN-B | IDOR: Nicht-Mitglied fügt ein Mitglied hinzu | 403 | Pass |
 | VULN-C | Reguläres Mitglied versucht, jemanden hinzuzufügen | 403 | Pass |
 | VULN-D | Admin versucht, Owner-Rolle zu setzen | nicht 200 | Pass |
-| VULN-E | Mitglied versucht, sich selbst zu Admin zu befördern | 403 | Pass |
+| VULN-E | Mitglied versucht, sich selbst zum Admin zu befördern | 403 | Pass |
 | VULN-F | Gruppen-Owner entfernen | 422 | Pass |
 | VULN-G | Fehlende X-User-Id bei Erstellung | nicht 201 | Pass |
 | VULN-H | Nicht-numerische X-User-Id | nicht 200 | Pass |
 | VULN-I | SQL-Injection im Gruppennamen | 201 (wörtlich) | Pass |
 | VULN-J | Cross-Group-Mitgliederoperation | 403 | Pass |
 | VULN-K | Negative Gruppen-ID | 404 | Pass |
-| VULN-L | Admin kann keine Rollen ändern | 403 | Pass |
+| VULN-L | Admin versucht, Rollen zu ändern | 403 | Pass |
 
 Alle 12 Vulnerability-Tests bestanden. Keine Schwachstellen gefunden.
 
@@ -199,6 +199,6 @@ Alle 12 Vulnerability-Tests bestanden. Keine Schwachstellen gefunden.
 | `groups` als Tabellenname in MySQL verwenden | `user_groups` verwenden — `groups` ist ein in MySQL reserviertes Wort |
 | Owner nicht automatisch zu memberships hinzugefügt | Owner-Mitgliedschaft in `createGroup()` einfügen |
 | Admin kann Rollen ändern | `canChangeRoles()` gibt true nur für `Owner` zurück |
-| `owner`-Rolle über add-member-API erlauben | `role === MemberRole::Owner` → 422 ablehnen |
-| Nicht-Mitglied umgeht 403 via fehlendem Actor | `findMembership(groupId, actorId) !== null` prüfen |
-| MySQL DROP TABLE scheitert mit FK-Constraints | `SET FOREIGN_KEY_CHECKS = 0` vor DROP |
+| `owner`-Rolle über add-member-API erlauben | `role === MemberRole::Owner` mit 422 ablehnen |
+| Nicht-Mitglied umgeht 403 durch einen fehlenden Actor | `findMembership(groupId, actorId) !== null` prüfen |
+| MySQL DROP TABLE scheitert an FK-Constraints | `SET FOREIGN_KEY_CHECKS = 0` vor DROP |
