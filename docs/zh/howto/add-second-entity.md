@@ -28,7 +28,7 @@ src/Example/YourEntity/
 
 ### 1 — RouteRegistrar
 
-路径参数（如 `/products/{id}` 中的 `id`）在处理器中通过 `Router::PARAMETERS_ATTRIBUTE` 读取，而非独立的 PSR-7 属性：
+路径参数（如 `/products/{id}` 中的 `id`）在处理器中通过 `Router::PARAMETERS_ATTRIBUTE` 读取，它们不能作为单独的 PSR-7 属性获取：
 
 ```php
 $params = $request->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);
@@ -56,7 +56,7 @@ final readonly class ProductRouteRegistrar
 
 ### 2 — ServiceProvider
 
-在 `register()` 中将注册器注册为 `nene2.route_registrar.product`。
+在 `register()` 中以 `nene2.route_registrar.product` 为键注册路由注册器。
 
 ### 3 — 在 RuntimeServiceProvider 中配置
 

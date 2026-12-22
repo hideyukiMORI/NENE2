@@ -1,19 +1,19 @@
 # 操作指南：通知收件箱 API
 
-> **FT 参考**：FT271（`NENE2-FT/notificationlog`）——通知收件箱：带类型允许列表的通知创建，每用户 IDOR 保护（404 而非 403），管理员故障关闭模式，批量标记为已读，is_read 幂等性，带 PDO::PARAM_INT 绑定的分页钳制，31 个测试 / 98 个断言全部通过。
+> **FT 参考**：FT271（`NENE2-FT/notificationlog`）——通知收件箱：带类型允许列表的通知创建，按用户的 IDOR 保护（404 而非 403），管理员故障关闭模式，批量标记为已读，is_read 幂等性，带 PDO::PARAM_INT 绑定的分页钳制，31 个测试 / 98 个断言全部通过。
 >
 > 同样在 FT222（`NENE2-FT/notificationlog`）中验证——对相同模式的 VULN 评估。
 
-本指南展示如何使用 NENE2 构建带类型允许列表的推送通知、按用户的 IDOR 保护和批量标记为已读的通知收件箱系统。
+本指南展示如何使用 NENE2 构建一个通知收件箱系统，支持带类型允许列表的通知、按用户的 IDOR 保护和批量标记为已读。
 
 ## 功能特性
 
-- 带类型允许列表的仅管理员通知创建
-- 每用户 IDOR 保护：用户只能看到自己的通知（未授权访问时返回 404）
-- 带所有权验证的单个和批量标记为已读
+- 仅管理员可创建通知，且类型受允许列表限制
+- 按用户的 IDOR 保护：用户只能看到自己的通知（未授权访问时返回 404）
+- 单条和批量标记为已读，并验证所有权
 - 每次列表查询都返回未读数
-- 可选的仅未读过滤器和分页
-- 管理员故障关闭
+- 可选的"仅未读"过滤器和分页
+- 管理员检查采用故障关闭策略（未配置密钥时不授予管理员权限）
 
 ## 数据库结构
 
@@ -111,7 +111,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## 分页
 
-`limit` 和 `offset` 在数据仓库中被钳制——绝不直接信任客户端提供的值：
+`limit` 和 `offset` 在数据仓库中被限制在允许范围内——绝不直接信任客户端提供的值：
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -120,7 +120,7 @@ $limit  = max(1, min(self::MAX_LIMIT, $limit));
 $offset = max(0, $offset);
 ```
 
-PDO 整数绑定防止 LIMIT / OFFSET 的 SQL 注入：
+PDO 整数绑定防止 LIMIT / OFFSET 中的 SQL 注入：
 
 ```php
 $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
@@ -142,7 +142,7 @@ public function markAsRead(int $id): string
 }
 ```
 
-路由处理器对 `ok` 和 `already_read` 都返回 200——使该端点可以多次调用而不产生副作用。
+路由处理器对 `ok` 和 `already_read` 都返回 200——使该端点可以安全地多次调用，而不会产生额外的副作用。
 
 ## 安全模式
 
@@ -152,7 +152,7 @@ public function markAsRead(int $id): string
 | **IDOR → 404** | 返回 404（非 403）以隐藏用户/通知是否存在 |
 | **所有权验证** | 获取通知，在标记为已读前检查 `user_id` |
 | **管理员故障关闭** | `if ($this->adminKey === '') return false;` |
-| **`ctype_digit()`** | 路径参数 ID 校验——ReDoS 安全 |
+| **`ctype_digit()`** | 路径参数 ID 校验——不受 ReDoS 影响 |
 | **分页钳制** | `max(1, min(100, $limit))` + `PDO::PARAM_INT` 绑定 |
 | **`is_int()` + `> 0`** | 严格 user_id 检查——拒绝浮点数、字符串、负数 |
 

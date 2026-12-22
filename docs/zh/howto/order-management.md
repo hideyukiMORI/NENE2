@@ -1,10 +1,10 @@
 # 操作指南：订单管理 API
 
-> **FT 参考**：FT274（`NENE2-FT/orderlog`）——订单管理：带 SKU 校验的行项目、total_cents 自动计算、状态生命周期（pending→confirmed→shipped→delivered→cancelled）、IDOR → 404、管理员覆盖、取消冲突检测，36 个测试全部通过。
+> **FT 参考**：FT274（`NENE2-FT/orderlog`）——订单管理：带 SKU 校验的行项目、total_cents 自动计算、状态生命周期（pending→confirmed→shipped→delivered，或在交付前变为 cancelled）、IDOR → 404、管理员可绕过归属限制、取消冲突检测，36 个测试全部通过。
 >
-> 也在 FT215（`NENE2-FT/orderlog` 前身）中验证——相同模式，较早实现。
+> 同样已在 FT215（`NENE2-FT/orderlog` 的前身）中验证——模式相同，实现更早。
 
-本指南展示如何使用 NENE2 构建多行项目的订单管理 API。
+本指南展示如何使用 NENE2 构建支持多个行项目的订单管理 API。
 
 ## 功能
 
@@ -12,7 +12,7 @@
 - 从行项目自动计算总金额
 - 状态生命周期：`pending → confirmed → shipped → delivered → cancelled`
 - 用户范围的 IDOR 保护（返回 404 而非 403，以隐藏资源是否存在）
-- 管理员覆盖以支持跨用户操作
+- 管理员可绕过归属限制，执行跨用户操作
 - 带冲突检测的原子取消（不能取消已 `cancelled` 或 `delivered` 的订单）
 
 ## 数据库结构
@@ -114,10 +114,10 @@ return match ($result) {
 
 ## 安全模式
 
-- **管理员故障关闭**：在 `hash_equals()` 之前执行 `if ($this->adminKey === '') return false;`
-- **`ctype_digit()`**：路径和请求头 ID 的 ReDoS 安全整数校验
+- **管理员校验 fail-closed（失败即拒绝）**：在 `hash_equals()` 之前执行 `if ($this->adminKey === '') return false;`
+- **`ctype_digit()`**：对路径和请求头中的 ID 进行整数校验，不受 ReDoS 影响
 - **`is_int()`**：严格类型检查——拒绝以 JSON 传入的浮点数（如 `1.5`）
-- **行项目数量上限**：最多 50 个行项目以防止超大载荷
+- **行项目数量上限**：每个订单最多 50 个行项目，以防止超大载荷
 
 ---
 
@@ -125,10 +125,10 @@ return match ($result) {
 
 | 反模式 | 风险 |
 |---|---|
-| 将价格存储为 FLOAT | 总金额中的浮点舍入误差（使用整数分） |
+| 将价格存储为 FLOAT | 总金额中的浮点舍入误差（应使用以分为单位的整数） |
 | 接受自由格式的 SKU 字符串 | 注入攻击面；使用正则表达式白名单（如 `[A-Z0-9\-]{1,32}`） |
 | 无最大行项目限制 | 攻击者发送包含 10,000 个行项目的数组，导致 INSERT 循环缓慢 |
 | 客户端计算总金额 | 客户端可发送任意总金额；始终从 `quantity × unit_cents` 推导 |
-| 错误用户访问订单时返回 403 | 暴露订单是否存在；使用 404 隐藏所有权 |
+| 非所有者访问订单时返回 403 | 暴露订单是否存在；使用 404 隐藏其存在 |
 | 允许取消已交付的订单 | 已履行订单应不可变；使用状态机 |
 | 省略 order_items 上的 `ON DELETE CASCADE` | 删除订单后留下孤立行项目 |

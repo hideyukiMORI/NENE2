@@ -3,7 +3,7 @@
 > **FT 参考**：FT248（`NENE2-FT/flowlog`）——内容审批工作流 API
 > **ATK**：FT248——破解者思维攻击测试（ATK-01 至 ATK-12）
 
-演示一个帖子发布生命周期，其中 `PostStatus` `BackedEnum` 通过 `canTransitionTo()` 管理状态转换图，无效转换抛出 `InvalidTransitionException → 409`，拒绝时携带可选原因。包含完整的破解者思维攻击评估。
+本指南演示帖子的发布生命周期，其中 `PostStatus` `BackedEnum` 通过 `canTransitionTo()` 管理状态转换图，无效转换抛出 `InvalidTransitionException → 409`，拒绝时携带可选原因。包含完整的破解者思维攻击评估。
 
 ---
 
@@ -96,7 +96,7 @@ public function transition(int $id, PostStatus $targetStatus, string $now, ?stri
 }
 ```
 
-`transition()` 方法由提交、批准和拒绝共用——每个处理器用不同的 `$targetStatus` 调用它。`reject_reason` 在批准/提交时为 `null`，拒绝时可选提供。
+`transition()` 方法由提交、批准和拒绝共用——每个处理器用不同的 `$targetStatus` 调用它。`reject_reason` 在批准/提交时为 `null`，拒绝时可以选择提供。
 
 ---
 
@@ -135,7 +135,7 @@ if ($raw !== '') {
 }
 ```
 
-空请求体 `{}` 或缺少 `reason` 字段都会产生 `null`。只含空白字符的原因字符串也会通过 `trim()` 规范化为 `null`。原因存储在可为 null 的 `reject_reason` 列中。
+空请求体，以及不含 `reason` 字段的 JSON 请求体（如 `{}`），结果都是 `null`。只含空白字符的原因字符串也会通过 `trim()` 规范化为 `null`。原因存储在可为 null 的 `reject_reason` 列中。
 
 ---
 
@@ -150,7 +150,7 @@ curl -X POST http://localhost:8200/posts/1/approve
 curl -X POST http://localhost:8200/posts/1/reject
 ```
 
-**观察结果**：两者都以 `200 OK` 成功。任何调用者都可以推动任何帖子通过任何允许的转换。
+**观察结果**：两者都以 `200 OK` 成功。任何调用者都可以对任何帖子执行任何允许的状态转换。
 
 **结论**：**EXPOSED**——添加认证和基于角色的授权。只有指定的审核人员才能批准/拒绝。提交应要求帖子作者通过认证。
 
@@ -165,7 +165,7 @@ curl -X POST http://localhost:8200/posts/1/approve
 # 帖子 1 处于 draft 状态
 ```
 
-**观察结果**：`canTransitionTo(Approved)` 对 `Draft` 返回 `false` → `InvalidTransitionException` → `409 Conflict`，响应中包含来源/目标上下文。
+**观察结果**：`canTransitionTo(Approved)` 对 `Draft` 返回 `false` → `InvalidTransitionException` → `409 Conflict`，响应中包含源状态和目标状态。
 
 **结论**：**BLOCKED**——枚举管理的转换图防止非法状态跳转。
 
@@ -183,7 +183,7 @@ curl -X POST http://localhost:8200/posts/1/approve  # 第二次批准
 
 **观察结果**：第三个请求：从 `Approved` 调用 `canTransitionTo(Approved)` → `false` → `409 Conflict`。帖子保持 `Approved` 状态。
 
-**结论**：**BLOCKED**——`Approved` 是终态；枚举明确对终态的所有转换返回 `false`。
+**结论**：**BLOCKED**——`Approved` 是终态；对于从终态出发的所有转换，枚举都明确返回 `false`。
 
 ---
 
@@ -224,7 +224,7 @@ GET /posts?status=published
 {"title": "Official announcement", "author": "admin"}
 ```
 
-**观察结果**：`201 Created`——`author` 字段从请求体中直接获取，无需验证。接受任意字符串。
+**观察结果**：`201 Created`——`author` 字段直接取自请求体，未经任何验证。接受任意字符串。
 
 **结论**：**EXPOSED**——`author` 是用户提供的，没有密码学绑定。在生产环境中，从已认证的会话/令牌中获取 `author`，绝不从请求体中获取。
 
@@ -277,7 +277,7 @@ POST /posts/1.5/approve
 
 ### ATK-10 — 空 title 或空 author
 
-**攻击**：提交空白字段。
+**攻击**：用空白字段创建帖子。
 
 ```json
 {"title": "", "author": "x"}
@@ -303,7 +303,7 @@ curl -X POST http://localhost:8200/posts/1/reject -d '{"reason": ""}'
 
 **观察结果**：三种情况都产生 `null` 作为 `reject_reason`。不提供原因的拒绝是被接受的——该列可为 null。
 
-**结论**：**设计上接受**——`reject_reason` 是可选的。对于要求必填拒绝原因的生产工作流，添加 `if ($reason === null) → 422`。
+**结论**：**设计上接受**——`reject_reason` 是可选的。对于必须填写拒绝原因的生产工作流，添加 `if ($reason === null) → 422`。
 
 ---
 
@@ -319,7 +319,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # 第二次拒绝
 
 **观察结果**：从 `Rejected` 调用 `canTransitionTo(Rejected)` → `false` → `409 Conflict`。
 
-**结论**：**BLOCKED**——`Rejected` 是终态；枚举明确对终态的所有转换返回 `false`。
+**结论**：**BLOCKED**——`Rejected` 是终态；对于从终态出发的所有转换，枚举都明确返回 `false`。
 
 ---
 
@@ -340,7 +340,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # 第二次拒绝
 | ATK-11 | 拒绝时无原因（可选） | 设计上接受 |
 | ATK-12 | 双重拒绝 | BLOCKED |
 
-**生产前需要修复的真实漏洞**：
+**投入生产前需要修复的真实漏洞**：
 1. **ATK-01** ——添加认证和基于角色的授权（审核人员角色用于批准/拒绝）
 2. **ATK-06** ——从已验证的身份中获取 `author`，绝不从请求体中获取
 3. **ATK-09** ——为 ID 路径参数添加 `ctype_digit()` 保护

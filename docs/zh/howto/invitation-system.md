@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_invitations_inviter ON invitations (inviter_id, i
 ```
 
 关键点：
-- `token TEXT UNIQUE` — 在 DB 层面确保每行一个令牌
+- `token TEXT UNIQUE` — 在 DB 层面确保任意两行的令牌都不相同
 - `invitee_id` 兑换前为 `NULL`
 - `status` — `'pending'` | `'used'`
 - `used_at` — 兑换时设置，提供审计时间戳
@@ -71,7 +71,7 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 pending → used（单向，不可逆）
 ```
 
-只有 `pending` 状态的邀请才能被兑换。一旦使用，邀请将被永久消费。
+只有 `pending` 状态的邀请才能被兑换。邀请一经使用，即永久失效。
 
 ## 使用 match 表达式兑换
 
@@ -86,7 +86,7 @@ return match ($result) {
 };
 ```
 
-`match` 是穷举的（不像 `switch`）：无穿透，必须处理所有情况。数据仓库返回字符串结果类型；处理器将其整洁地映射到 HTTP 响应。
+`match` 是穷举的（不像 `switch`）：不会发生穿透，且必须处理所有情况。仓储返回字符串形式的结果代码，处理器将其清晰地映射为 HTTP 响应。
 
 ## 数据仓库——原子兑换
 
@@ -119,7 +119,7 @@ public function use(string $token, int $inviteeId): string
 
 ## IDOR——邀请列表
 
-只有邀请者才能查看自己的邀请：
+用户只能查看自己创建的邀请：
 
 ```php
 $callerUid = $this->uid($req);
@@ -153,11 +153,11 @@ private function uid(ServerRequestInterface $req): ?int
 | 反模式 | 风险 |
 |--------|------|
 | 使用短/顺序令牌（4 位 PIN） | 可在毫秒内暴力破解；使用 ≥128 位随机数 |
-| 存储令牌时不加 `UNIQUE` 约束 | 令牌碰撞导致兑换混乱 |
-| 用宽松比较检查 `status === 'pending'` | PHP `'0' == false`；始终使用严格 `===` |
+| 存储令牌时不加 `UNIQUE` 约束 | 令牌重复时，无法确定兑换的是哪个邀请 |
+| 用宽松比较代替 `status === 'pending'` | PHP `'0' == false`；始终使用严格 `===` |
 | 兑换时不校验过期 | 过期邀请永远可被兑换 |
 | IDOR 检查返回 403 | 暴露目标用户存在；用 404 防止枚举 |
-| 原子兑换不使用事务 | 并发请求都能看到 `pending` 并都成功——重复兑换 |
-| 用软删除（`deleted_at`）代替状态列 | 状态列更自文档化；`pending`/`used` 比 null/非 null 更清晰 |
+| 兑换时不使用事务 | 并发请求都能看到 `pending` 并都成功——重复兑换 |
+| 用软删除（`deleted_at`）代替状态列 | 状态列的含义一目了然；`pending`/`used` 比 null/非 null 更清晰 |
 | 接受任意字符串作为 `expires_at` | 不参数化时可被 SQL 注入；使用参数化查询 + 格式校验 |
-| 将过期令牌的状态重置为 `pending` | 允许合法过期的令牌被重复使用 |
+| 将过期令牌的状态重置为 `pending` | 会使已过期的令牌可以再次使用 |

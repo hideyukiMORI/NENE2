@@ -1,6 +1,6 @@
 # 操作指南：RBAC + JWT 认证
 
-> **FT 参考**：FT279（`NENE2-FT/rbaclog`）——基于角色的访问控制与 JWT：Argon2id 密码哈希带时序攻击防护、JWT 中的角色声明、401 与 403 的区分、带手动回退的 `BearerTokenMiddleware`，14 个测试 / 48 个断言全部通过。
+> **FT 参考**：FT279（`NENE2-FT/rbaclog`）——基于角色的访问控制与 JWT：带时序攻击防护的 Argon2id 密码哈希、JWT 中的角色声明、401 与 403 的区分、带手动回退的 `BearerTokenMiddleware`，14 个测试 / 48 个断言全部通过。
 >
 > **VULN 评估**：文档末尾包含 V-01 到 V-10。
 
@@ -11,7 +11,7 @@
 - 邮箱 + 密码登录（Argon2id 哈希）
 - 角色声明嵌入 JWT（`user` / `admin`）
 - 公开、已认证和仅管理员端点
-- 带按处理器回退的 `BearerTokenMiddleware`
+- `BearerTokenMiddleware`，并支持在各处理器中回退到手动验证
 - 正确的 `401 Unauthorized` 与 `403 Forbidden` 语义
 
 ## 数据库结构
@@ -58,7 +58,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 }
 ```
 
-没有哑值哈希，时序攻击可以通过测量响应时间来检测有效的邮箱地址——对于未知邮箱，哈希计算被跳过。
+如果不使用哑值哈希，时序攻击就能通过测量响应时间探测出有效的邮箱地址，因为对于未知邮箱会跳过哈希计算。
 
 ## JWT 中的角色声明
 
@@ -110,7 +110,7 @@ private function requireRole(ServerRequestInterface $request, Role $required): a
 
 ## 带回退的 BearerTokenMiddleware
 
-某些路径同时服务于公开和受保护的方法（例如，`GET /posts` 是公开的，`POST /posts` 是已认证的）。中间件完全排除该路径，需要认证的处理器手动调用 `requireAuth()`：
+某些路径同时服务于公开和受保护的方法（例如，`GET /posts` 是公开的，`POST /posts` 需要认证）。中间件完全排除该路径，需要认证的处理器手动调用 `requireAuth()`：
 
 ```php
 $authMiddleware = new BearerTokenMiddleware(
@@ -150,15 +150,15 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-01 — 通过伪造 JWT 声明提升角色 ✅ SAFE
 
 **威胁**：攻击者创建带 `"role": "admin"` 的 JWT 并用随机密钥签名。
-**防御**：`LocalBearerTokenVerifier` 针对服务器密钥验证 HMAC-HS256 签名。密钥不匹配导致 `TokenVerificationException` → 401。
+**防御**：`LocalBearerTokenVerifier` 使用服务器密钥验证 HMAC-HS256 签名。密钥不匹配导致 `TokenVerificationException` → 401。
 **结果**：✅ SAFE——签名验证防止声明伪造。
 
 ---
 
 ### V-02 — 通过登录时邮箱枚举的时序攻击 ✅ SAFE
 
-**威胁**：攻击者发送对未知和已知邮箱的登录请求，测量响应时间以枚举有效账户。
-**防御**：对于未知邮箱，`password_verify()` 针对哑 Argon2id 哈希（相同的成本参数）调用。两条路径各耗时约 200ms。未知邮箱和密码错误的登录失败消息相同。
+**威胁**：攻击者分别用未知邮箱和已知邮箱发送登录请求，通过测量响应时间来枚举有效账户。
+**防御**：对于未知邮箱，会用哑值 Argon2id 哈希（成本参数相同）调用 `password_verify()`。两条路径各耗时约 200ms。未知邮箱和密码错误的登录失败消息相同。
 **结果**：✅ SAFE——响应耗时被拉平；错误消息是通用的。
 
 ---
@@ -166,7 +166,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-03 — 过期令牌被接受为有效 ✅ SAFE
 
 **威胁**：攻击者在令牌过期后重用已捕获的 JWT。
-**防御**：`LocalBearerTokenVerifier` 针对 `time()` 检查 `exp` 声明。过期令牌抛出 `TokenVerificationException` → 401。
+**防御**：`LocalBearerTokenVerifier` 将 `exp` 声明与 `time()` 进行比较。过期令牌抛出 `TokenVerificationException` → 401。
 **结果**：✅ SAFE——强制执行 `exp` 检查。
 
 ---
@@ -174,7 +174,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-04 — 通过修改 JWT 载荷降级角色（不重新签名）✅ SAFE
 
 **威胁**：攻击者 base64 解码 JWT 载荷，将 `"role": "user"` 改为 `"role": "admin"`，重新编码，并使用原始签名提交。
-**防御**：JWT 签名覆盖 header + payload。修改 payload 使签名无效 → `TokenVerificationException` → 401。
+**防御**：JWT 签名覆盖头部和载荷。修改载荷会使签名失效 → `TokenVerificationException` → 401。
 **结果**：✅ SAFE——HMAC 检测到载荷篡改。
 
 ---
@@ -189,7 +189,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-06 — 未认证访问受保护端点 ✅ SAFE
 
-**威胁**：攻击者无 Authorization 头发送 `POST /posts` 或 `DELETE /posts/{id}`。
+**威胁**：攻击者不带 Authorization 头发送 `POST /posts` 或 `DELETE /posts/{id}`。
 **防御**：`requireAuth()` 检查 `Bearer ` 前缀；头不存在 → 401 `unauthorized`。
 **结果**：✅ SAFE——返回 401 Unauthorized。
 
@@ -198,16 +198,16 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-07 — 401 与 403 混淆（信息泄露）✅ SAFE
 
 **威胁**：401/403 使用不当会暴露资源是否存在或用户是否已认证。
-**防御**：系统对未认证访问（无/无效令牌）返回 401，对角色不足的已认证访问返回 403。区分在语义上是正确的，不会暴露超出角色要求的资源存在性。
+**防御**：系统对未认证访问（无/无效令牌）返回 401，对角色不足的已认证访问返回 403。这一区分在语义上是正确的，只会透露角色要求，不会暴露资源是否存在。
 **结果**：✅ SAFE——401/403 语义正确；`test401MeansNotAuthenticated` 和 `test403MeansAuthenticatedButForbidden` 测试都通过。
 
 ---
 
 ### V-08 — JWT 中无效角色字符串绕过 ✅ SAFE
 
-**威胁**：攻击者制作带有效密钥的 JWT（例如密钥泄露场景）并将 `role` 设置为未知值，如 `"superadmin"`。
+**威胁**：攻击者制作用有效密钥签名的 JWT（例如在密钥泄露之后）并将 `role` 设置为未知值，如 `"superadmin"`。
 **防御**：`Role::tryFrom((string) ($claims['role'] ?? ''))` 对未知字符串返回 `null` → `null !== Role::Admin` → 403。
-**结果**：✅ SAFE——`tryFrom()` 是 null 安全的；未知角色被视为不足。
+**结果**：✅ SAFE——`tryFrom()` 会返回 `null` 而不抛出异常；未知角色被视为权限不足。
 
 ---
 
@@ -223,7 +223,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 **威胁**：如果 DB 被攻破，密码可读。
 **防御**：`password_hash($password, PASSWORD_ARGON2ID)`，成本参数 `m=65536,t=4,p=1`。只存储 Argon2id 哈希；明文密码从不持久化。
-**结果**：✅ SAFE——Argon2id 是当前推荐算法（RFC 9106）；PBKDF2/bcrypt/scrypt 也能通过。
+**结果**：✅ SAFE——Argon2id 是当前推荐算法（RFC 9106）；使用 PBKDF2/bcrypt/scrypt 也能通过此项评估。
 
 ---
 
@@ -232,9 +232,9 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | ID | 威胁 | 结果 |
 |----|--------|--------|
 | V-01 | 通过伪造 JWT 提升角色 | ✅ SAFE |
-| V-02 | 通过邮箱枚举的时序攻击 | ✅ SAFE |
+| V-02 | 通过时序攻击枚举邮箱 | ✅ SAFE |
 | V-03 | 过期令牌被接受 | ✅ SAFE |
-| V-04 | JWT 载荷篡改不重新签名 | ✅ SAFE |
+| V-04 | 篡改 JWT 载荷但不重新签名 | ✅ SAFE |
 | V-05 | 使用用户角色令牌访问管理员端点 | ✅ SAFE |
 | V-06 | 未认证访问受保护端点 | ✅ SAFE |
 | V-07 | 401 与 403 混淆 | ✅ SAFE |
@@ -243,7 +243,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | V-10 | 明文存储密码 | ✅ SAFE |
 
 **10 SAFE，0 EXPOSED**
-Argon2id 哈希、HMAC 签名的 JWT、`Role::tryFrom()` 守卫检查和参数化查询防止了所有测试的漏洞向量。
+Argon2id 哈希、HMAC 签名的 JWT、`Role::tryFrom()` 守卫检查和参数化查询抵御了所有已测试的漏洞向量。
 
 ---
 
@@ -254,7 +254,7 @@ Argon2id 哈希、HMAC 签名的 JWT、`Role::tryFrom()` 守卫检查和参数�
 | 将角色存储在 DB 并每次请求查找 | 每次请求需额外 DB 查询；角色变更需要令牌撤销逻辑 |
 | 使用 `Role::from()` 而非 `Role::tryFrom()` | 未知角色字符串抛出 `ValueError`——500 而非 403 |
 | 对未认证请求返回 403 | 误导客户端——403 应表示"已认证但禁止"，而非"未登录" |
-| 对错误角色访问返回 401 | 客户端可能尝试重新登录而非显示"拒绝访问" |
+| 对角色不符的访问返回 401 | 客户端可能尝试重新登录而非显示"拒绝访问" |
 | 登录时跳过哑值哈希 | 时序攻击暴露有效邮箱地址 |
 | 以 MD5/SHA1/明文存储密码 | 暴力破解或彩虹表攻击在 DB 被攻破时暴露所有密码 |
 | 在 JWT 中嵌入权限（而非角色） | 权限集变更需要重新颁发令牌；角色相对稳定，而权限经常变化 |

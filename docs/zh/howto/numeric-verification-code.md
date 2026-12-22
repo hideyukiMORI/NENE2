@@ -9,19 +9,19 @@
 联系方式验证流程（邮箱或手机号）：
 
 1. **请求验证码**——服务器生成随机 6 位验证码，通过带外方式发送
-2. **提交验证码**——用户提交验证码；最多 3 次尝试后锁定
+2. **提交验证码**——用户提交验证码；最多尝试 3 次，之后锁定
 3. **状态查询**——查询验证是否已完成
 
 安全保证：
 
 | 关注点 | 技术 |
 |---|---|
-| 暴力破解 | 最多 3 次尝试 → 429 Locked |
+| 暴力破解 | 最多 3 次尝试 → 429（已锁定） |
 | 时序攻击 | `hash_equals()` 恒定时间比较 |
 | 验证码重放 | 已验证的验证码返回 410 Gone |
 | 用户枚举 | `POST /verifications` 始终返回 202 |
 | 批量赋值 | `code_hash/verified_at` 仅由服务端设置 |
-| SQL 注入 | 仅整数路径参数（ctype_digit + strlen > 18 守护） |
+| SQL 注入 | 仅整数路径参数（ctype_digit + strlen > 18 检查） |
 | 类型混淆 | `ctype_digit()` 之前检查 `is_string()` |
 | ReDoS | `ctype_digit()` O(n)——不使用正则 |
 
@@ -71,7 +71,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` 使用 CSPRNG。`str_pad(..., 6, '0', STR_PAD_LEFT)` 确保前导零（例如 `000042`）。
+`random_int(0, 999999)` 使用 CSPRNG。`str_pad(..., 6, '0', STR_PAD_LEFT)` 保留前导零（例如 `000042`）。
 
 ---
 
@@ -84,7 +84,7 @@ return ['verification' => $v, 'plainCode' => $plainCode];
 $valid = hash_equals($v->codeHash, hash('sha256', $submittedCode));
 ```
 
-**为什么不用 `===`**：`===` 在第一个不匹配处短路——攻击者可以通过测量"第一个字节错误"和"所有字节都错误"之间的时间差逐字节确定正确验证码。`hash_equals()` 无论在哪里出现不匹配，始终是恒定时间。
+**为什么不用 `===`**：`===` 在第一个不匹配处短路——攻击者可以通过测量"第一个字节错误"和"所有字节都错误"之间的时间差逐字节确定正确验证码。无论不匹配出现在哪里，`hash_equals()` 的耗时始终恒定。
 
 ---
 
@@ -139,7 +139,7 @@ private function handleRequest(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-未知联系方式返回 404 或 422 会泄露"此联系方式未注册"。始终返回 202。
+对未知联系方式返回 404 或 422 会泄露"此联系方式未注册"。对任何非空联系方式都应始终返回 202。
 
 ---
 
@@ -160,7 +160,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 }
 ```
 
-`ctype_digit()` 之前的 `is_string()` 拒绝 JSON 整数、布尔值和数组。`ctype_digit()` 对 ReDoS 安全（线性时间）。
+`ctype_digit()` 之前的 `is_string()` 拒绝 JSON 整数、布尔值和数组。`ctype_digit()` 不受 ReDoS 影响（线性时间）。
 
 ---
 
@@ -169,7 +169,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 | 场景 | 状态码 | 响应体 |
 |---|---|---|
 | 验证码正确 | 200 | `{verified: true}` |
-| 验证码错误，还有剩余尝试 | 422 | `{error: "Incorrect code.", attempts_left: N}` |
+| 验证码错误，还有剩余尝试次数 | 422 | `{error: "Incorrect code.", attempts_left: N}` |
 | 达到最大尝试次数 | 429 | `{error: "Too many failed attempts. Request a new code."}` |
 | 已验证（重放） | 410 | `{error: "This verification has already been completed."}` |
 | 已过期 | 410 | `{error: "Verification has expired. Request a new code."}` |
@@ -181,14 +181,14 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 | ATK | 攻击 | 防御 |
 |---|---|---|
-| 01 | `{id}` 中的 SQL 注入 | `ctype_digit()` + strlen > 18 守护 |
+| 01 | `{id}` 中的 SQL 注入 | `ctype_digit()` + strlen > 18 检查 |
 | 02 | IDOR——使用他人的 verification ID 检查 | 相同 404——无所有权 oracle |
 | 03 | 批量赋值（从 body 设置 code_hash/verified_at） | 仅由服务端设置 |
 | 04 | contact 中的 XSS | 仅 JSON 输出——不渲染 HTML。响应中不返回 contact |
 | 05 | 暴力破解 6 位验证码 | 3 次失败后 429 Locked |
 | 06 | 认证绕过 | verified_at 仅由服务端设置 |
 | 07 | 类型混淆（code 为 int/bool/array） | `is_string()` + `ctype_digit()` |
-| 08 | `{id}` 整数溢出 | strlen > 18 守护 |
+| 08 | `{id}` 整数溢出 | strlen > 18 检查 |
 | 09 | ReDoS 风格的 code 输入 | `ctype_digit()` O(n) |
 | 10 | 验证码比较时序攻击 | `hash_equals()` 恒定时间 |
 | 11 | 成功后验证码重放 | 410 Gone |

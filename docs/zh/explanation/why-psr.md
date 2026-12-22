@@ -6,7 +6,7 @@ NENE2 构建在 PSR-7、PSR-15 和 PSR-17 之上，而非自定义 HTTP 抽象�
 
 | 标准 | 定义内容 |
 |------|---------|
-| PSR-7 | `RequestInterface`、`ResponseInterface`、`StreamInterface` — HTTP 消息的形状 |
+| PSR-7 | `RequestInterface`、`ResponseInterface`、`StreamInterface` — HTTP 消息的结构 |
 | PSR-15 | `MiddlewareInterface`、`RequestHandlerInterface` — 中间件和处理器的组合方式 |
 | PSR-17 | 创建 PSR-7 对象的工厂接口 |
 
@@ -18,7 +18,7 @@ NENE2 构建在 PSR-7、PSR-15 和 PSR-17 之上，而非自定义 HTTP 抽象�
 - 为某个项目编写的中间件无法移植到另一个项目。
 - 测试需要运行中的 HTTP 服务器或自定义类本身。
 
-PSR-7 对象是不可变的值对象。接受 `ServerRequestInterface` 并返回 `ResponseInterface` 的处理器对调用它的框架没有任何假设。
+PSR-7 对象是不可变的值对象。接受 `ServerRequestInterface` 并返回 `ResponseInterface` 的处理器不对调用它的框架作任何假设。
 
 ## 为什么使用不可变消息？
 
@@ -44,17 +44,17 @@ public function process(
 
 - 任何 PSR-15 中间件都可以插入任何 PSR-15 管道。
 - 管道顺序是显式代码，而非隐藏的框架生命周期。
-- 单元测试中间件只需要模拟 `RequestHandlerInterface`，无需运行中的服务器。
+- 对中间件进行单元测试时，只需模拟 `RequestHandlerInterface`，无需运行中的服务器。
 
 ## 具体包的选择
 
-NENE2 使用 **Nyholm PSR-7** 作为消息对象，使用 **Relay** 作为中间件调度器（见 ADR 0001）。这些是实现标准而不添加框架特定 API 的轻量级包。
+NENE2 使用 **Nyholm PSR-7** 提供消息对象，使用 **Relay** 作为中间件调度器（见 ADR 0001）。两者都是轻量级包，只实现标准，不额外添加框架特定的 API。
 
 ## 权衡
 
 | 优点 | 代价 |
 |-----|------|
-| 可互操作的中间件 | 比流畅的自定义 API 更冗长 |
+| 可互操作的中间件 | 比自定义的流式（fluent）API 更冗长 |
 | 不可变消息减少 bug | 每次 `with*` 调用都创建对象 |
 | 无需服务器即可测试 | 需要理解 PSR 接口 |
 

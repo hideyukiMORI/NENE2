@@ -10,7 +10,7 @@
 
 | 方法 | 路径 | 描述 |
 |----------|----------------------------|-----------------------------------------------|
-| `GET`    | `/watch`                   | 列出条目（带筛选和分页）         |
+| `GET`    | `/watch`                   | 列出条目（带过滤和分页）         |
 | `POST`   | `/watch`                   | 添加条目到观看清单                 |
 | `GET`    | `/watch/{id}`              | 获取单个条目                            |
 | `PATCH`  | `/watch/{id}/status`       | 更新状态（可选更新评分/备注）    |
@@ -22,7 +22,7 @@
 
 ## 枚举校验（Backed enum）
 
-状态和媒体类型使用 `BackedEnum::tryFrom()` 校验。枚举也作为序列化中的类型使用，因此写入 DB 的字符串值和 JSON 响应中的字符串值会自动保持同步。
+状态和媒体类型使用 `BackedEnum::tryFrom()` 校验。该枚举同时也是序列化时使用的类型，因此写入 DB 的字符串值和 JSON 响应中的字符串值会自动保持同步。
 
 ```php
 enum WatchStatus: string
@@ -70,11 +70,11 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-这个模式——解析、尝试枚举转换、校验——将路由逻辑与领域代码隔离。数据仓库接受 `?WatchStatus` 和 `?MediaType` 并相应过滤。
+这个模式——解析、尝试枚举转换、校验——将查询解析逻辑与领域代码隔离。数据仓库接受 `?WatchStatus` 和 `?MediaType` 并相应过滤。
 
 **支持的过滤器**：
-- `?status=watching` — 按状态筛选
-- `?media_type=movie` — 按媒体类型筛选
+- `?status=watching` — 按状态过滤
+- `?media_type=movie` — 按媒体类型过滤
 - `?include_archived=1` — 包含已归档条目（默认排除）
 - `?limit=20&offset=0` — 分页
 
@@ -126,7 +126,7 @@ private function restore(ServerRequestInterface $request): ResponseInterface
 
 `archive()` 将 `archived_at` 设置为当前时间戳；`restore()` 将其设回 `null`。列表端点默认隐藏已归档条目（`include_archived=false`）。
 
-为什么用 `POST` 而不是 `DELETE` 进行归档？`DELETE` 意味着永久删除。归档是软性状态变更——条目仍保留在 DB 中，可以恢复。以动作命名端点（`/archive`、`/restore`）让意图更加明确。
+为什么用 `POST` 而不是 `DELETE` 进行归档？`DELETE` 意味着永久删除。归档是一种软状态变更——条目仍保留在 DB 中，可以恢复。以动作命名端点（`/archive`、`/restore`）让意图更加明确。
 
 ---
 
@@ -147,7 +147,7 @@ CREATE TABLE watch_entries (
 );
 ```
 
-DB 的 `CHECK` 约束与枚举 case 对应——如果向枚举中添加新状态而不更新 `CHECK`，INSERT 会在 DB 层失败。保持两者同步：将新 case 添加到枚举、`CHECK` 以及任何迁移中。
+DB 的 `CHECK` 约束与枚举 case 对应——如果向枚举中添加新状态而不更新 `CHECK`，使用该状态的 INSERT 会在 DB 层失败。保持两者同步：将新 case 添加到枚举、`CHECK` 以及相关的迁移中。
 
 `rating CHECK(rating IS NULL OR ...)` 正确地允许列为 `NULL`，同时在有值时仍然强制执行 1–5 范围。
 
@@ -162,7 +162,7 @@ CREATE INDEX idx_watch_status      ON watch_entries (status);
 CREATE INDEX idx_watch_archived_at ON watch_entries (archived_at);
 ```
 
-`idx_watch_archived_at` 支持常见的 `WHERE archived_at IS NULL` 过滤（活跃条目）。SQLite 可以通过部分索引模式对 `IS NULL` 条件使用此索引，但对于大多数观看清单，普通索引就足够了。
+`idx_watch_archived_at` 支持常见的 `WHERE archived_at IS NULL` 过滤（活跃条目）。SQLite 可以对 `IS NULL` 条件使用此索引。也可以采用部分索引模式，但对于大多数观看清单，普通索引就足够了。
 
 ---
 
@@ -186,7 +186,7 @@ private function serialize(WatchEntry $entry): array
 }
 ```
 
-在 backed enum 上调用 `->value` 返回字符串 case 值（例如 `'want-to-watch'`）。以这种方式序列化枚举，而非调用 `->name`——name 是 PHP 标识符（`WantToWatch`），不是 API 契约值。
+在 backed enum 上调用 `->value` 返回该 case 的字符串值（例如 `'want-to-watch'`）。应以这种方式序列化枚举，而不是调用 `->name`——name 是 PHP 标识符（`WantToWatch`），不是 API 契约值。
 
 ---
 

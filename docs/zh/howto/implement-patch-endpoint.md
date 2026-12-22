@@ -4,7 +4,7 @@ PATCH 用于**部分更新**：只有客户端发送的字段才应变更。这�
 
 | 状态 | 含义 |
 |------|------|
-| 请求体中缺少该键 | 不触碰此字段 |
+| 请求体中缺少该键 | 不改动此字段 |
 | 键存在，值非 null | 更新为新值 |
 | 键存在，值为 `null` | 清空字段（设为 null） |
 
@@ -26,7 +26,7 @@ if (array_key_exists('is_read', $body)) {
 }
 ```
 
-将 `$fields` 传给数据仓库的 `update()` 方法。如果 `$fields` 为空，调用仍然有效——返回资源的当前状态即可。
+将 `$fields` 传给仓储的 `update()` 方法。如果 `$fields` 为空，调用仍然有效——返回资源的当前状态即可。
 
 ---
 
@@ -61,7 +61,7 @@ $router->patch(
 
 ## 3. 发送空 PATCH 请求体
 
-要发送没有字段的 PATCH（不操作，返回当前状态），必须发送 JSON **对象**，而非数组。
+要发送没有字段的 PATCH（无操作，返回当前状态），必须发送 JSON **对象**，而非数组。
 
 ```php
 // 错误：json_encode([]) === "[]"  → 400 Bad Request（JSON 数组）
@@ -84,7 +84,7 @@ $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 
 ## 4. 校验 PATCH 字段
 
-只校验**存在的**字段。跳过不存在字段的校验——它们不会被修改。在数据仓库签名中使用可为 null 的参数以明确意图：
+只校验**存在的**字段。跳过不存在字段的校验——它们不会被修改。在仓储的方法签名中使用可为 null 的参数以明确意图：
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);
@@ -122,7 +122,7 @@ $entity = $this->repository->update(
 );
 ```
 
-在数据仓库中，使用 `??` 回退到现有值：
+在仓储中，使用 `??` 回退到现有值：
 
 ```php
 public function update(int $id, ?int $amount, ?string $category, ?string $date, string $now): Entity
@@ -149,7 +149,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 
 ## 5. 数据仓库契约
 
-数据仓库的 `update()` 应只接受传入的字段，并返回更新后的实体（未找到时返回 `null`）：
+仓储的 `update()` 应只更新传入的字段，并返回更新后的实体（未找到时返回 `null`）：
 
 ```php
 /** @param array<string, mixed> $fields */

@@ -111,7 +111,7 @@ public function verify(int $id, string $pin): string
 }
 ```
 
-**重要**：锁定检查必须在尝试之前进行。如果在尝试之后检查，到达锁定状态的最后一次尝试可能会通过。
+**重要**：锁定检查必须在尝试之前进行。如果在尝试之后检查，触发锁定的最后一次尝试可能会通过。
 
 ## 管理员密钥故障关闭（VULN-H / ATK-03）
 
@@ -128,7 +128,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-`adminKey` 为空字符串时无条件返回 `false`（防止环境变量未设置时成为开放管理员）。
+`adminKey` 为空字符串时无条件返回 `false`（防止因未设置环境变量而使任何人都能获得管理员权限）。
 
 ## ID 校验（VULN-A / ATK-07）
 
@@ -229,16 +229,16 @@ public function toAdminArray(): array
 |---|---|---|
 | 暴力破解 | ATK-01 | `max_attempts` 上限 → `locked_until` 锁定 5 分钟 |
 | 时序攻击（PIN） | ATK-02 / VULN-E | `hash_equals()` 恒定时间比较 |
-| 管理员密钥绕过 | ATK-03 / VULN-H | `adminKey = ''` → false（故障关闭） |
+| 管理员密钥绕过 | ATK-03 / VULN-H | `adminKey = ''` → false（fail-closed，失败即拒绝） |
 | ID 枚举 | ATK-04 | 不存在的 ID 返回 404（不泄露信息） |
 | SQL 注入（PIN 值） | ATK-05 / VULN-B | `ctype_digit` 只允许数字通过 → PDO 预处理语句 |
-| SQL 注入（ID） | ATK-06 / VULN-B | `ctype_digit + strlen > 18` 守护 → 422 |
-| 整数溢出 | ATK-07 / VULN-A / VULN-J | `strlen > 18` 守护 |
-| 锁定绕过 | ATK-08 | 锁定检查在尝试之前、DB 持久化 |
+| SQL 注入（ID） | ATK-06 / VULN-B | `ctype_digit + strlen > 18` 检查 → 422 |
+| 整数溢出 | ATK-07 / VULN-A / VULN-J | `strlen > 18` 检查 |
+| 锁定绕过 | ATK-08 | 在尝试之前检查锁定，并将状态持久化到 DB |
 | 解锁后重新攻击 | ATK-09 | 解锁后将 attempts 重置为 0（正常行为） |
-| 请求体注入 | ATK-10 / VULN-I | 只接受明确字段 |
-| 管理员密钥时序 | ATK-11 | `hash_equals()` 恒定时间比较 |
-| BIDI/Unicode 标签 | ATK-12 / VULN-L | `mb_strlen` 长度检查，存储通过 PDO 安全进行 |
+| 请求体注入 | ATK-10 / VULN-I | 只接受明确指定的字段 |
+| 针对管理员密钥的时序攻击 | ATK-11 | `hash_equals()` 恒定时间比较 |
+| BIDI/Unicode 标签 | ATK-12 / VULN-L | `mb_strlen` 长度检查，通过 PDO 安全存储 |
 | ReDoS | VULN-D | `ctype_digit()` O(n)，无正则表达式 |
 | 类型混淆 | VULN-G | `!is_string($pin)` 检查 |
 | max_attempts 溢出 | VULN-F | 范围检查 1~20 |

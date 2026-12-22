@@ -25,11 +25,11 @@ curl -X POST https://api.example.com/orders \
 
 ## 为什么 JSON API 比基于表单的 API 对 CSRF 更有抵抗力
 
-经典 CSRF 利用 HTML 表单（`<form method="POST">`）。浏览器发送带有 `Content-Type: application/x-www-form-urlencoded` 或 `multipart/form-data` 的表单提交——浏览器会自动包含会话 cookie。
+经典 CSRF 利用 HTML 表单（`<form method="POST">`）。浏览器以 `Content-Type: application/x-www-form-urlencoded` 或 `multipart/form-data` 提交表单，并自动附带会话 cookie。
 
-带有 `Content-Type: application/json` 的请求在 CORS 规范下**不是"简单请求"**。浏览器会先发送预检 `OPTIONS` 请求。如果你的 CORS 配置没有列出攻击者的来源，浏览器会阻止预检——实际请求永远不会到达。
+带有 `Content-Type: application/json` 的请求在 CORS 规范下**不是"简单请求"**。浏览器会先发送预检 `OPTIONS` 请求。如果你的 CORS 配置没有列出攻击者的来源，预检就会失败，浏览器也就不会发送实际请求。
 
-但是，**这只保护基于浏览器的攻击**。服务器或带显式头的 `fetch()` 调用可以不受限制地向你的 API 发送 `Content-Type: application/json`。CORS 预检由浏览器强制执行，而非服务器。
+但是，**这只能防御基于浏览器的攻击**。服务器或服务器端的 `fetch()` 调用可以不受限制地向你的 API 发送 `Content-Type: application/json`。CORS 预检由浏览器强制执行，而非服务器。
 
 ## 真正的防护：Bearer JWT
 
@@ -41,7 +41,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 
 CSRF 攻击通过滥用 cookie 起作用——浏览器在跨站请求中自动附加 cookie。`Authorization` 头**永远不会**自动发送。恶意页面无法包含受害者的 JWT，因为 `https://evil.example.com` 上的 JavaScript 无法读取 `https://app.example.com` 的令牌。
 
-如果你使用 Bearer JWT 认证并且从不将令牌放在 cookie 中，你在设计上就不容易受到 CSRF 攻击。不需要额外的 CSRF 令牌或 `SameSite` 属性。
+如果你使用 Bearer JWT 认证并且从不将令牌放在 cookie 中，你的 API 从设计上就不受 CSRF 攻击影响。不需要额外的 CSRF 令牌或 `SameSite` 属性。
 
 ## 如果你使用基于 cookie 的会话
 
@@ -53,7 +53,7 @@ CSRF 攻击通过滥用 cookie 起作用——浏览器在跨站请求中自动�
 Set-Cookie: session=...; SameSite=Strict; Secure; HttpOnly
 ```
 
-`SameSite=Strict` 阻止浏览器在跨站请求中包含 cookie。`SameSite=Lax` 也是一个合理的默认值，仍然阻止跨站 `POST`。
+`SameSite=Strict` 阻止浏览器在跨站请求中包含 cookie。`SameSite=Lax` 也是一个合理的默认值，仍然不会在跨站 `POST` 请求中发送 cookie。
 
 ### 方案二：Origin 头校验中间件
 
@@ -88,7 +88,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 
 ### 方案三：CSRF 令牌
 
-生成每会话令牌，在服务器端存储，作为隐藏字段包含在表单中，并在每个状态变更请求上验证。这是传统方法，但增加了复杂性。
+为每个会话生成一个令牌，存储在服务器端，作为隐藏字段包含在表单中，并在每次状态变更请求时进行验证。这是传统方法，但增加了复杂性。
 
 ## 总结
 

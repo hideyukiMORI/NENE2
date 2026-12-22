@@ -143,15 +143,15 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ## 关键要点
 
-1. **PSR-7 之后不要 `rawurldecode()`**：PSR-7 的 `getQueryParams()` 已经将查询字符串解码一次。再次调用 `rawurldecode()` 会允许双重编码的值绕过白名单检查。
+1. **经过 PSR-7 解析后不要再调用 `rawurldecode()`**：PSR-7 的 `getQueryParams()` 已经将查询字符串解码一次。再次调用 `rawurldecode()` 会允许双重编码的值绕过白名单检查。
 
 2. **`in_array($value, $allowlist, true)`**：第三个参数 `true` 启用严格（类型安全）比较。没有它，`in_array(0, ['id', 'created_at'])` 返回 `true`，因为 PHP 将字符串强制转换为整数。
 
 3. **大小写敏感检查**：列名应该小写并精确匹配。白名单检查之前永远不要使用 `strcasecmp` 或 `strtolower`——从信任角度来看，`CREATED_AT` 和 `created_at` 不是同一个标记。
 
-4. **方向：`strtolower(trim())` 是安全的**：与列名不同，方向（`asc`/`desc`）只有两个有效值。白名单检查前规范化大小写是可接受的，因为白名单本身是穷举且小写的。
+4. **方向：`strtolower(trim())` 是安全的**：与列名不同，方向（`asc`/`desc`）只有两个有效值。白名单检查前规范化大小写是可接受的，因为白名单本身已列出所有有效值，且均为小写。
 
-5. **记录契约**：Repository 方法必须记录它信任其输入。调用者永远不能传递原始用户输入。
+5. **在文档中写明契约**：Repository 方法必须在文档中写明它信任其输入。调用者永远不能传递原始用户输入。
 
 ---
 

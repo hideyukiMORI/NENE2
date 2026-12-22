@@ -27,7 +27,7 @@
 }
 ```
 
-`default_locale` 设置当请求的区域设置不可用时的回退语言。`published` 控制列表可见性——只有已发布的文章出现在 `GET /articles` 中。
+`default_locale` 用于指定在请求的区域设置不可用时使用的回退语言。`published` 控制列表可见性——只有已发布的文章出现在 `GET /articles` 中。
 
 ```php
 $defaultLocale = isset($body['default_locale']) && is_string($body['default_locale'])
@@ -42,7 +42,7 @@ if (!preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $defaultLocale)) {
 }
 ```
 
-`$body['published'] === true`（严格相等）意味着 JSON `true` 设置该标志——任何其他值（字符串 `"true"`、整数 `1`、省略）使文章保持草稿状态。
+`$body['published'] === true`（严格相等）意味着只有 JSON `true` 才会设置该标志——任何其他值（字符串 `"true"`、整数 `1`、省略）使文章保持草稿状态。
 
 ---
 
@@ -63,7 +63,7 @@ preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)
 - 路径遍历：`../../etc/passwd`
 - 空字符串：`""`
 
-该正则表达式对常见的 `language` 和 `language-REGION` 形式已足够。对于完整的 BCP 47 支持（脚本代码、变体标签），需要专用库。
+该正则表达式对常见的 `language` 和 `language-REGION` 形式已足够。对于完整的 BCP 47 支持（文字代码、变体标签），需要专用库。
 
 ---
 
@@ -94,7 +94,7 @@ public function upsertTranslation(int $articleId, string $locale, string $title,
 }
 ```
 
-数据库结构中的 `UNIQUE(article_id, locale)` 约束作为安全网；应用层的 SELECT-then-INSERT/UPDATE 避免静默冲突解析，并支持返回已持久化的行。
+数据库结构中的 `UNIQUE(article_id, locale)` 约束作为安全网；应用层的 SELECT-then-INSERT/UPDATE 避免静默处理冲突，并使方法能够显式返回已持久化的行。
 
 请求体校验拒绝空标题或正文：
 
@@ -146,7 +146,7 @@ public function toArray(?string $locale = null): array
 }
 ```
 
-响应中的 `locale` 字段告诉调用者实际提供了哪个区域设置——在回退发生时很有用（`?locale=zh` → 因为还没有中文翻译，文章提供 `en` 翻译）。
+响应中的 `locale` 字段告诉调用者实际提供了哪个区域设置——在回退发生时很有用（`?locale=zh` → 因为还没有中文翻译，所以返回 `en` 翻译）。
 
 ---
 
@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS article_translations (
 - `published` 存储为 `INTEGER`（SQLite 布尔值：0/1）；PHP 通过 `(bool) $row['published']` 读取。
 - `UNIQUE(article_id, locale)` 强制每篇文章每个区域设置最多一条翻译。
 - DB 中无语言校验——应用层强制 BCP 47 格式。
-- `article_translations.body` 是纯文本；JSON API 调用者负责在 HTML 中渲染前进行消毒。
+- `article_translations.body` 是纯文本；JSON API 调用者负责在 HTML 中渲染前进行净化处理。
 
 ---
 
@@ -209,7 +209,7 @@ PUT /articles/1/translations/../admin
 PUT /articles/1/translations/%2F%2Fetc
 ```
 
-**观察结果**：BCP 47 正则 `/^[a-z]{2}(-[A-Z]{2})?$/` 拒绝所有这些——没有一个匹配两个小写字母（可选跟随连字符和两个大写字母）。响应：`422 Unprocessable Entity`。
+**观察结果**：BCP 47 正则 `/^[a-z]{2}(-[A-Z]{2})?$/` 拒绝所有这些——没有一个符合"两个小写字母（后面可跟连字符和两个大写字母）"的格式。响应：`422 Unprocessable Entity`。
 
 **结论**：🚫 BLOCKED——以 `^` 和 `$` 锚定的严格正则拒绝遍历序列。
 
@@ -226,7 +226,7 @@ PUT /articles/1/translations/en" OR "1"="1
 
 **观察结果**：
 1. BCP 47 正则立即拒绝这些字符串 → 在任何 SQL 运行之前就返回 `422`。
-2. 即使绕过正则，区域设置也作为参数化 `?` 值传递——不与 SQL 进行字符串拼接。
+2. 即使绕过正则，区域设置也会绑定到 `?` 占位符——不与 SQL 进行字符串拼接。
 
 **结论**：🚫 BLOCKED——双重防护：正则允许列表 + 参数化查询。
 
@@ -245,7 +245,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 
 **观察结果**：`200 OK`——翻译被接受并覆盖任何现有的法语翻译。不存在所有权检查。
 
-**结论**：⚠️ EXPOSED——没有所有权模型。添加 `created_by` 列，并在允许写入之前与认证的调用者进行比较。
+**结论**：⚠️ EXPOSED——没有所有权模型。添加 `created_by` 列，并在允许写入之前与已认证的调用者进行比较。
 
 ---
 
@@ -257,7 +257,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 {"title": "   ", "body": "\t\n"}
 ```
 
-**观察结果**：`trim()` 将两者都减为空字符串。两个字段都被添加到 `$errors`。响应：`422 Unprocessable Entity`，带结构化字段错误。
+**观察结果**：`trim()` 将两者都变为空字符串。两个字段都被添加到 `$errors`。响应：`422 Unprocessable Entity`，带结构化字段错误。
 
 **结论**：🚫 BLOCKED——空字符串检查前的 `trim()` 处理仅含空白的输入。
 
@@ -273,7 +273,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 
 **观察结果**：内容原样存储并在 JSON 中原样返回。API 本身不对输出进行 HTML 编码——它是 JSON API，不是 HTML 渲染器。
 
-**结论**：ACCEPTED BY DESIGN——JSON API 返回原始内容；渲染层（浏览器、移动应用）负责 HTML 转义。在 API 规范中明确记录这一点，以便消费者在渲染不受信任内容时进行消毒。
+**结论**：ACCEPTED BY DESIGN——JSON API 返回原始内容；渲染层（浏览器、移动应用）负责 HTML 转义。在 API 规范中明确记录这一点，以免使用方在未净化的情况下渲染不受信任的内容。
 
 ---
 
@@ -285,7 +285,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 {"title": "A" * 1_000_000, "body": "B" * 5_000_000}
 ```
 
-**观察结果**：不强制任何长度限制——超大载荷被存储并返回。内存和 I/O 使用量随载荷大小扩展。SQLite `TEXT` 没有实际大小限制。
+**观察结果**：不强制任何长度限制——超大载荷被存储并返回。内存和 I/O 使用量随载荷大小增长。SQLite `TEXT` 没有实际大小限制。
 
 **结论**：⚠️ EXPOSED——添加 `maxlength` 检查：
 ```php
@@ -316,7 +316,7 @@ PUT /articles/1/translations/fra       → 三字母 ISO 639-2 代码
 - `EN` — 不符合 `[a-z]`
 - `en_US` — `_` 不符合 `(-[A-Z]{2})?`
 - `en-us` — `us` 不符合 `[A-Z]`
-- `fra` — 三个字符不符合 `{2}` 精确匹配
+- `fra` — 三个字符不符合 `{2}`（要求恰好两个字符）
 
 **结论**：🚫 BLOCKED——正则精确；只有准确的 BCP 47 `ll` 或 `ll-RR` 形式才能通过。
 
@@ -346,9 +346,9 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 {"default_locale": "en", "published": true}
 ```
 
-**观察结果**：`201 Created`——`published: true` 立即被接受。不存在草稿审核或审批门控；任何调用者都可以发布。
+**观察结果**：`201 Created`——`published: true` 立即被接受。不存在草稿审核或审批环节；任何调用者都可以发布。
 
-**结论**：⚠️ EXPOSED（与 ATK-01 根源相同）。发布操作至少应该要求写入者角色。将 `published` 标志从创建载荷中分离——要求显式的 `POST /articles/{id}/publish` 操作并由授权保护。
+**结论**：⚠️ EXPOSED（与 ATK-01 根源相同）。发布操作至少应该要求写入者角色。将 `published` 标志从创建载荷中分离——要求通过受授权保护的显式 `POST /articles/{id}/publish` 操作来发布。
 
 ---
 
@@ -362,7 +362,7 @@ GET /articles/1?locale=zh-TW
 
 **观察结果**：`getTranslationWithFallback('zh-TW')` 找不到中文翻译，并回退到 `default_locale`（例如 `en`）。响应中的 `locale` 字段显示 `en`——表明发生了回退。不返回 404 或错误。
 
-**结论**：ACCEPTED BY DESIGN——静默回退对于内容传递是正确的。调用者可以通过比较请求的区域设置与响应中的 `locale` 来检测回退。如果需要严格的区域设置强制，添加 `?strict=1` 参数。
+**结论**：ACCEPTED BY DESIGN——静默回退对于内容传递是正确的。调用者可以通过比较请求的区域设置与响应中的 `locale` 来检测回退。如果需要严格限定区域设置，请添加 `?strict=1` 参数。
 
 ---
 
@@ -378,7 +378,7 @@ GET /articles/0x10
 
 **观察结果**：
 - `GET /articles/abc` → 路由匹配 `{id}` 参数；`(int) 'abc'` = `0`。`findById(0)` 返回 `null` → `404 Not Found`。
-- `GET /articles/1.5` → `(int) '1.5'` = `1`。如果文章 1 存在，则被返回。这是静默截断，不是错误。
+- `GET /articles/1.5` → `(int) '1.5'` = `1`。如果文章 1 存在，则返回该文章。这是静默截断，不是错误。
 
 **结论**：⚠️ PARTIALLY BLOCKED——非数字字符串解析为 0 并返回 404。浮点数被静默截断。对于严格校验，添加：
 ```php
@@ -411,12 +411,12 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 **生产前需修复的真实漏洞**：
 1. **ATK-01 / ATK-04 / ATK-10** — 添加认证、所有权检查以及独立的发布操作
 2. **ATK-07** — 添加标题和正文长度限制
-3. **ATK-12** — 为 ID 参数添加 `ctype_digit()` 守护
+3. **ATK-12** — 为 ID 参数添加 `ctype_digit()` 检查
 
 ---
 
 ## 相关操作指南
 
 - [`approval-workflow.md`](approval-workflow.md) — 发布前内容审核的状态机
-- [`bulk-status-update.md`](bulk-status-update.md) — 带部分成功的批量变更模式
-- [`media-watchlist.md`](media-watchlist.md) — 枚举支持的状态和可选可空字段
+- [`bulk-status-update.md`](bulk-status-update.md) — 支持部分成功的批量变更模式
+- [`media-watchlist.md`](media-watchlist.md) — 基于枚举的状态和可选的可空字段

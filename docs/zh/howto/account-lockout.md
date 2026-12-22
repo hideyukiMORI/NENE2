@@ -4,11 +4,11 @@
 >
 > **ATK 评估**：ATK-01 至 ATK-12 包含在本文档末尾。
 
-通过在可配置次数的失败尝试后锁定账户，保护登录端点免受暴力破解攻击。
+当失败尝试达到可配置的次数后锁定账户，以保护登录端点免受暴力破解攻击。
 
 ## 概述
 
-账户锁定按电子邮件地址跟踪失败的登录尝试，当失败次数超过阈值时设置 `locked_until` 时间戳。锁定状态在每次登录尝试时都会被检查——即使密码正确，在账户被锁定期间也会被拒绝。锁定在冷却期后自动解除。
+账户锁定按电子邮件地址跟踪失败的登录尝试，当失败次数达到阈值时设置 `locked_until` 时间戳。锁定状态在每次登录尝试时都会被检查——即使密码正确，在账户被锁定期间也会被拒绝。锁定在冷却期后自动解除。
 
 ## 数据库结构
 
@@ -29,7 +29,7 @@ CREATE TABLE account_states (
 );
 ```
 
-`account_states` 跟踪每个账户的失败历史。`locked_until` 对未锁定账户为 null。
+`account_states` 跟踪每个账户的失败历史。未锁定账户的 `locked_until` 为 null。
 
 ## 常量
 
@@ -72,7 +72,7 @@ public function isLocked(string $now): bool
 }
 ```
 
-`$now` 是 `Y-m-d H:i:s` 格式的字符串。字典序比较对 ISO 8601 日期时间字符串有效。
+`$now` 是 `Y-m-d H:i:s` 格式的字符串。对于这种固定宽度格式的日期时间字符串，按字典序比较即可得到正确结果。
 
 ## 记录失败
 
@@ -95,7 +95,7 @@ public function recordFailure(string $email, string $now): AccountState
 }
 ```
 
-当 `failed_count` 达到 `MAX_ATTEMPTS` 时，`locked_until` 被设置为 `now + LOCKOUT_MINUTES * 60` 秒后。
+当 `failed_count` 达到 `MAX_ATTEMPTS` 时，`locked_until` 会被设置为 `now + LOCKOUT_MINUTES * 60`（单位：秒）。
 
 ## 成功时重置
 
@@ -106,7 +106,7 @@ $this->executor->execute(
 );
 ```
 
-认证成功后同时重置 `failed_count` 和 `locked_until`。在锁定前成功登录的用户会获得全新的失败计数器。
+认证成功后同时重置 `failed_count` 和 `locked_until`。在被锁定前成功登录的用户，其失败计数会从零重新开始。
 
 ## 防止用户枚举
 
@@ -169,7 +169,7 @@ protected function setUp(): void
 }
 ```
 
-针对共享 FT MySQL 容器运行（端口 3308，持久化卷）：
+启动共享的 FT MySQL 容器（端口 3308，持久化卷）：
 
 ```bash
 docker compose -f ../NENE2-FT/docker-compose.yml up -d mysql
@@ -203,13 +203,13 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 由于锁定是按邮箱（而非按 IP）进行的，知道用户邮箱的攻击者可以通过提交 5 次错误密码来锁定该用户。这是暴力破解防护与可用性之间固有的矛盾。
 
-缓解措施（此处未实现，但可用）：
+缓解措施（此处未实现，但可以采用）：
 - **渐进式延迟**代替硬性锁定
 - N 次失败后要求 **CAPTCHA**
 - 触发锁定时发送**通知邮件**
 - **管理员解锁端点**
 
-对于大多数应用而言，权衡倾向于暴力破解防护。锁定在 15 分钟后自动解除。
+对大多数应用而言，应优先考虑暴力破解防护。锁定在 15 分钟后自动解除。
 
 ## 路由摘要
 
@@ -225,7 +225,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 ### ATK-01 — 暴力破解直至锁定 🚫 BLOCKED
 
-**攻击**：对已知邮箱发送 5+ 次错误密码的失败登录尝试。
+**攻击**：对已知邮箱用错误密码尝试登录 5 次或更多次。
 **结果**：BLOCKED——5 次失败后，`failed_count >= MAX_ATTEMPTS` 将 `locked_until` 设置为当前时间 + 15 分钟。后续尝试在密码验证前就收到 423 `account-locked`。
 
 ---
@@ -247,7 +247,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 ### ATK-04 — 竞争条件：在失败阈值处并发登录尝试 🚫 BLOCKED
 
 **攻击**：当 `failed_count` 为 4 时，同时发送两个请求以绕过锁定。
-**结果**：BLOCKED——`UPDATE account_states` 在数据库层面是原子操作。SQLite WAL 序列化并发写入；MySQL 使用行级锁。两次更新都成功；`locked_until` 被正确设置。
+**结果**：BLOCKED——`UPDATE account_states` 在数据库层面是原子操作。SQLite WAL 序列化并发写入；MySQL 使用行级锁。两次更新都会成功，最终的 `locked_until` 也会被正确设置。
 
 ---
 
@@ -261,7 +261,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 ### ATK-06 — 通过邮箱字段进行 SQL 注入 🚫 BLOCKED
 
 **攻击**：发送 `{"email": "' OR '1'='1' --", "password": "x"}`。
-**结果**：BLOCKED——所有查询使用参数化语句（`WHERE email = ?`）。注入的字符串被作为字面量邮箱值处理。
+**结果**：BLOCKED——所有查询使用参数化语句（`WHERE email = ?`）。注入的字符串只会被当作普通的邮箱值处理。
 
 ---
 
@@ -302,7 +302,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 ### ATK-12 — 持续锁定受害者（可用性攻击） 🚫 BLOCKED（已缓解）
 
-**攻击**：恶意用户反复对受害者邮箱提交错误密码，以维持永久锁定。
+**攻击**：恶意用户反复对受害者邮箱提交错误密码，使账户无限期处于锁定状态。
 **结果**：已缓解——锁定是基于时间的（15 分钟）。它会自动解除；没有永久封禁。持续攻击可以让这 15 分钟的锁定不断续期，但无法永久禁用账户。生产环境加固措施：CAPTCHA、基于 IP 的速率限制、通过邮件通知用户。
 
 ---
@@ -333,9 +333,9 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 | 反模式 | 风险 |
 |---|---|
-| 在密码验证后检查锁定 | 为锁定账户浪费 Argon2id CPU；锁定时序侧信道 |
-| 对账户锁定返回 429 | 语义错误——429 是速率限制，423 是锁定资源 |
-| 失败后实施永久锁定 | 攻击者可以对任何已知邮箱的用户永久拒绝服务 |
+| 在密码验证后检查锁定 | 对已锁定的账户白白消耗 Argon2id 的 CPU 时间；并产生时序侧信道 |
+| 对账户锁定返回 429 | 语义错误——429 表示请求受到速率限制，423 表示资源已被锁定 |
+| 失败后实施永久锁定 | 攻击者只要知道用户的邮箱，就能让该用户永久无法使用服务 |
 | 为不存在的邮箱记录失败 | 攻击者在用户注册前预先创建锁定状态 |
 | 不对邮箱长度进行验证 | 100KB+ 的邮箱字符串导致慢查询或内存压力 |
 | 在内存/会话中存储锁定状态 | 服务器重启后状态丢失；多应用实例间无法共享 |

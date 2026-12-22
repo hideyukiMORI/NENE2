@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT238（`NENE2-FT/contactlog`）——联系人管理 API
 
-演示一个联系人管理 API，具有所有者范围的 CRUD、多对多联系人分组系统、`LIKE` 全文搜索结合 `EXISTS` 分组过滤，以及通过处理 `DatabaseConstraintException` 实现的幂等分组成员操作。
+本指南演示一个联系人管理 API，包括按所有者限定范围的 CRUD、多对多联系人分组系统、结合 `EXISTS` 分组过滤的 `LIKE` 子串搜索，以及通过处理 `DatabaseConstraintException` 实现的幂等分组成员操作。
 
 ---
 
@@ -19,7 +19,7 @@
 | `PUT` | `/owners/{ownerId}/contacts/{contactId}/groups/{groupId}` | 将联系人添加到分组 |
 | `DELETE` | `/owners/{ownerId}/contacts/{contactId}/groups/{groupId}` | 从分组中移除联系人 |
 
-`{ownerId}` 将所有操作范围限定到一个所有者——一个所有者创建的联系人和分组对其他人不可见。
+`{ownerId}` 将所有操作的范围限定为单个所有者——某个所有者创建的联系人和分组对其他所有者不可见。
 
 ---
 
@@ -76,7 +76,7 @@ public function findById(int $id, string $ownerId): ?Contact
 }
 ```
 
-请求 `/owners/alice/contacts/5`，而联系人 5 属于 `bob` 时，返回 `null` → `404 Not Found`。调用者无法区分"不存在"和"不是你的"——从而防止调用者确认某个 ID 是否存在。
+请求 `/owners/alice/contacts/5` 时，如果联系人 5 属于 `bob`，则返回 `null` → `404 Not Found`。调用者无法区分"不存在"和"不是你的"——从而防止调用者确认某个 ID 是否存在。
 
 ---
 
@@ -114,13 +114,13 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 使用的模式：
 - **动态条件累积**：从必填条件（`owner_id`）开始，追加可选条件。`implode(' AND ', $conditions)` 安全地连接它们。
 - **`LIKE ? OR LIKE ?`**：参数化 LIKE——无 SQL 注入风险。`%` 通配符在 PHP 字符串中，而非用户输入中。但如果 `$query` 本身包含 `%` 或 `_`，这些字符会被 SQLite 解释为 LIKE 通配符——如果需要字面匹配，请用 `str_replace(['%', '_'], ['\\%', '\\_'], $query)` 转义。
-- **`EXISTS (SELECT 1 ...)`**：关联子查询过滤属于给定分组的联系人，无需 JOIN（避免一个联系人属于多个分组时出现重复行）。
+- **`EXISTS (SELECT 1 ...)`**：用关联子查询筛选出属于给定分组的联系人，无需 JOIN（避免一个联系人属于多个分组时出现重复行）。
 
 ---
 
 ## 创建分组：重复名称 → 409
 
-`groups` 上的 `UNIQUE(owner_id, name)` 使同一所有者内的重复分组名称成为约束错误。仓库捕获该错误并返回 `null`：
+`groups` 上的 `UNIQUE(owner_id, name)` 使同一所有者下的重复分组名称触发约束错误。仓库捕获该错误并返回 `null`：
 
 ```php
 public function createGroup(string $ownerId, string $name): ?array
@@ -182,7 +182,7 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
 
 复合 `PRIMARY KEY (contact_id, group_id)` 在数据库层面强制唯一性。捕获并忽略的模式使操作可以多次安全调用——从调用者角度看，已存在的成员关系不是错误。
 
-`contact` 和 `group` 在插入成员关系前都会验证属于 `$ownerId`。跨所有者的成员关系（将 alice 的联系人添加到 bob 的分组）是被禁止的。
+该方法在插入成员关系前会验证 `contact` 和 `group` 都属于 `$ownerId`。跨所有者的成员关系（将 alice 的联系人添加到 bob 的分组）是被禁止的。
 
 ---
 
@@ -207,7 +207,7 @@ public function removeFromGroup(int $contactId, int $groupId, string $ownerId): 
 }
 ```
 
-成员关系不存在时返回 `false` 导致 `404`，这是正确的：调用者尝试删除一个不存在的东西。
+成员关系不存在时返回 `false`，最终得到 `404`，这是正确的：调用者试图移除的成员关系并不存在。
 
 ---
 

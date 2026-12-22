@@ -1,6 +1,6 @@
 # 操作指南：服务状态页 API
 
-> **NENE2 字段试验 185** — 组件健康状态跟踪、故障生命周期管理、
+> **NENE2 实地试验 185** — 组件健康状态跟踪、故障生命周期管理、
 > 使用 `V::secret()` + `hash_equals()` 的管理员密钥保护。
 
 ---
@@ -12,7 +12,7 @@
 2. **故障生命周期** — investigating → identified → monitoring → resolved
 3. **不可变性防护** — 已解决的故障不能再修改（防止重新开启）
 4. **管理员密钥保护** — `V::secret()` 强制写操作使用恒定时间比较
-5. **状态枚举强制** — `V::enum()` 白名单防止注入未知值
+5. **强制状态枚举** — `V::enum()` 白名单防止注入未知值
 
 ---
 
@@ -23,7 +23,7 @@
 | `GET` | `/components` | — | 列出所有组件（公开） |
 | `POST` | `/components` | X-Admin-Key | 创建组件 |
 | `PATCH` | `/components/{id}` | X-Admin-Key | 更新组件状态 |
-| `GET` | `/incidents` | — | 列出故障（公开，`?open=1` 仅活跃） |
+| `GET` | `/incidents` | — | 列出故障（公开，`?open=1` 只返回活跃故障） |
 | `GET` | `/incidents/{id}` | — | 故障详情及更新时间线 |
 | `POST` | `/incidents` | X-Admin-Key | 创建故障 |
 | `PATCH` | `/incidents/{id}` | X-Admin-Key | 更新故障状态 |
@@ -74,7 +74,7 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 
 **为什么枚举强制很重要：**
 - 没有它，任意字符串会进入数据库
-- 阻止 SQL `ORDER BY status` 注入向量
+- 有了它，就能阻止 SQL `ORDER BY status` 注入向量
 - 白名单就是枚举自身的 case——始终保持同步
 
 ---
@@ -96,7 +96,7 @@ enum IncidentStatus: string
 }
 ```
 
-**每个写处理器中的转换守护：**
+**每个写处理器中的状态转换检查：**
 ```php
 $incident = $this->repository->findIncidentById($id);
 
@@ -111,7 +111,7 @@ if ($incident->status->isResolved()) {
 
 **为什么用 409（冲突）而不是 422（不可处理）：**
 - 请求在语法上是有效的
-- 冲突发生在资源的当前状态上
+- 请求与资源的当前状态相冲突
 - 409 传达的是"有效请求，时机不对"
 
 ---
@@ -214,12 +214,12 @@ PHP CS Fixer — 干净
 
 | 模式 | 规则 |
 |---|---|
-| 管理员密钥认证 | `V::secret()` — 恒定时间 `hash_equals()`，守护空密钥 |
+| 管理员密钥认证 | `V::secret()` — 恒定时间 `hash_equals()`，防止接受空密钥 |
 | 枚举校验 | `V::enum($raw, EnumClass::class)` — 返回类型化枚举或 null |
-| 转换守护 | 应用变更前检查当前状态——已解决时返回 409 |
+| 状态转换检查 | 应用变更前检查当前状态——已解决时返回 409 |
 | `resolved_at` | 服务器设置的时间戳，绝不从请求体获取 |
-| 整数 ID | `ctype_digit()` + `> 0` 守护——拒绝字符串、负数、零 |
+| 整数 ID | `ctype_digit()` + `> 0` 检查——拒绝字符串、负数、零 |
 | 公开读取 | GET 端点无需认证——状态页本来就是公开的 |
-| 不可变历史 | 故障更新是仅追加的——不支持编辑/删除 |
+| 不可变历史 | 故障更新只能追加——不支持编辑/删除 |
 
 完整示例：[`../NENE2-FT/statuslog/`](https://github.com/hideyukiMORI/NENE2-examples)（示例仓库）。

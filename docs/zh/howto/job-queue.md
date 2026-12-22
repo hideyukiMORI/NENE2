@@ -1,6 +1,6 @@
 # 带重试和幂等性的后台任务队列
 
-本指南介绍如何在 NENE2 应用程序中实现持久化后台任务队列。该模式支持优先级队列、带退避计数器的自动重试以及幂等性任务创建。
+本指南介绍如何在 NENE2 应用程序中实现持久化后台任务队列。该模式支持优先级队列、带重试计数器的自动重试以及幂等的任务创建。
 
 ## 核心概念
 
@@ -42,7 +42,7 @@ POST /jobs/{id}/fail        → pending (retry_count+1) 如果还有重试次数
 
 ## 重试逻辑
 
-当 worker 调用 `fail` 时，数据仓库决定是重新入队还是永久失败：
+当 worker 调用 `fail` 时，由仓储决定是将任务重新入队，还是标记为永久失败：
 
 ```php
 public function fail(int $id, string $error, string $now): ?Job
@@ -113,7 +113,7 @@ ORDER BY priority DESC, created_at ASC
 LIMIT 1
 ```
 
-优先级级别（存储整数值，暴露人类可读标签）：
+优先级（以整数值存储，对外显示为人类可读的标签）：
 
 | 标签 | 值 |
 |------|----|
@@ -124,7 +124,7 @@ LIMIT 1
 
 ## Worker 模式
 
-Workers 是无状态进程，循环执行：认领 → 执行 → 完成或失败。
+Worker 是无状态进程，循环执行：认领 → 执行 → 完成或失败。
 
 ```
 loop:
@@ -138,11 +138,11 @@ loop:
     POST /jobs/{job.id}/fail { error: error.message }
 ```
 
-Workers 用 `worker_id` 标识自己，运维人员可以看到哪个 worker 持有某个任务并诊断卡住的 workers。
+Worker 用 `worker_id` 标识自己，以便运维人员查看哪个 worker 持有某个任务，并诊断卡住的 worker。
 
 ## 卡住任务检测
 
-`running` 状态且 `claimed_at` 时间戳超过阈值的任务是卡住的（worker 崩溃了）。维护进程应检测并重新入队：
+`running` 状态且 `claimed_at` 时间戳超过阈值的任务会被视为卡住（worker 很可能已崩溃）。维护进程应检测并重新入队：
 
 ```sql
 UPDATE jobs
@@ -165,8 +165,8 @@ WHERE status = 'running'
 
 ## 设计决策
 
-**为什么将重试逻辑放在数据仓库而不是 worker 中？** 是否重新入队的决定是数据层的不变量（retry_count < max_retries），而非业务逻辑。放在数据仓库中可让 workers 保持简单，并避免因各 worker 实现检查的方式不同而导致不一致。
+**为什么将重试逻辑放在仓储而不是 worker 中？** 是否重新入队的决定是数据层的不变量（retry_count < max_retries），而非业务逻辑。放在仓储中可让 worker 保持简单，并避免因各 worker 实现检查的方式不同而导致不一致。
 
 **为什么在 DB 层面对 idempotency_key 添加 UNIQUE 约束？** 应用层检查在并发请求下存在竞态条件。DB 约束是权威性保障；应用层检查是避免依赖异常处理的优化。
 
-**为什么将优先级存储为整数？** 允许以后添加中间优先级别而无需更改模式。人类可读标签是派生的，而非存储的。
+**为什么将优先级存储为整数？** 这样以后可以添加中间优先级，而无需更改数据库结构。人类可读标签是派生的，而非存储的。

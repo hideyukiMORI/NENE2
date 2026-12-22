@@ -1,6 +1,6 @@
 # 操作指南：JWT 刷新令牌轮换
 
-本指南介绍如何实现短期访问令牌与长期刷新令牌的组合。关键属性是**轮换**：每次使用刷新令牌时立即撤销它并颁发一个新的。重用已撤销的刷新令牌会触发该用户所有令牌的撤销。
+本指南介绍如何实现短期访问令牌与长期刷新令牌的组合。关键特性是**轮换**：每次使用刷新令牌时立即撤销它并颁发一个新的。重用已撤销的刷新令牌会触发该用户所有令牌的撤销。
 
 ---
 
@@ -119,13 +119,13 @@ private function refresh(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**重用检测**：如果已撤销的刷新令牌到达 `/auth/refresh` 端点，这意味着用户在重放旧令牌（不寻常）或攻击者盗取了它。`revokeAllForUser()` 强制每个会话重新认证，限制爆炸半径。
+**重用检测**：如果已撤销的刷新令牌到达 `/auth/refresh` 端点，这意味着要么是用户在重放旧令牌（不常见），要么是攻击者盗取了该令牌。`revokeAllForUser()` 强制每个会话重新认证，从而限制影响范围。
 
 ---
 
 ## 登出：始终返回 204
 
-根据刷新令牌是否有效返回不同的状态码会允许攻击者探测令牌是否仍然活跃：
+切勿根据刷新令牌是否有效返回不同的状态码，否则攻击者就能探测令牌是否仍然有效：
 
 ```php
 private function logout(ServerRequestInterface $request): ResponseInterface
@@ -143,7 +143,7 @@ private function logout(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-这也意味着双重登出（用相同令牌两次调用登出）两次都返回 204——客户端始终可以安全调用登出而无需担心令牌状态。
+这也意味着重复登出（用同一个令牌调用两次登出）时，两次都返回 204——客户端始终可以安全调用登出而无需担心令牌状态。
 
 ---
 
@@ -191,7 +191,7 @@ $authMiddleware = new BearerTokenMiddleware(
 }
 ```
 
-`expires_in`（秒）让客户端在访问令牌过期前安排主动刷新，避免失败请求后再刷新。
+`expires_in`（秒）让客户端在访问令牌过期前安排主动刷新，避免先请求失败再刷新。
 
 ---
 

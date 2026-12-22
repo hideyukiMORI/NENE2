@@ -1,6 +1,6 @@
 # 嵌套评论
 
-实现带深度限制和软删除的自引用评论线程。
+实现带深度限制和软删除的自引用评论讨论串。
 
 ## 概述
 
@@ -64,7 +64,7 @@ public function softDelete(int $id): void
 }
 ```
 
-树形获取返回带 `[deleted]` body 的已删除评论，使线程结构保持连贯——读者看到删除评论所在位置的占位符，其子评论仍然可见。
+获取评论树时，已删除的评论仍会返回，其 body 为 `[deleted]`，使讨论串结构保持连贯——读者会在被删除评论的位置看到占位符，其子评论仍然可见。
 
 尝试回复已删除评论返回 409：
 
@@ -104,7 +104,7 @@ return $this->buildTree($roots, $rowMap, $childIds);
 
 在递归组装 readonly 值对象树时，PHPStan 需要清晰的类型边界。有效的模式：
 
-1. **第一遍** — 从原始行构建 `array<int, array<string, mixed>> $rowMap` 和 `array<int, int[]> $childIds`。还不创建值对象。
+1. **第一遍** — 从原始行构建 `array<int, array<string, mixed>> $rowMap` 和 `array<int, int[]> $childIds`。此时还不创建值对象。
 2. **第二遍** — `buildTree()` 只接受 `int[]` ID 和两个映射，递归处理，并用组装完整的子节点数组对 `Comment` 对象进行水合（hydrate）。
 
 这避免了在同一个数组中混合 `Comment` 对象和 `int` ID，否则会产生 PHPStan 无法收窄的联合类型。
@@ -124,5 +124,5 @@ return $this->buildTree($roots, $rowMap, $childIds);
 
 - `depth` 存储在行中（反规范化），以避免每次插入时进行递归祖先查询。
 - `ORDER BY id ASC` 保证在加载扁平列表时父评论出现在子评论之前。
-- 软删除保留线程结构——硬删除会使子评论成为孤儿。
-- 回复已删除的评论被阻止（409），以防止出现幽灵线程。
+- 软删除保留讨论串结构——硬删除会使子评论成为孤儿。
+- 系统会阻止回复已删除的评论（409），以防止在已删除的评论下继续新增回复。

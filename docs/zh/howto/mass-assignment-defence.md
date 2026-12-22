@@ -3,7 +3,7 @@
 > **FT 参考**：FT256（`NENE2-FT/masslog`）——带显式 DTO 白名单的批量赋值防御模式
 > **ATK**：FT256——破解者思维攻击测试（ATK-01 至 ATK-12）
 
-演示如何使用只允许调用者设置特定字段的显式只读 DTO 来防止批量赋值漏洞。服务端控制的字段（`role`、`is_active`、`created_at`、`id`）被排除在 DTO 之外，并在数据仓库中硬编码。包含完整的破解者思维攻击评估。
+演示如何使用显式的只读 DTO 防止批量赋值漏洞；该 DTO 只包含允许调用者设置的字段。服务端控制的字段（`role`、`is_active`、`created_at`、`id`）被排除在 DTO 之外，并在数据仓库中硬编码。包含完整的破解者思维攻击评估。
 
 ---
 
@@ -58,10 +58,10 @@ DTO 只有两个字段——`name` 和 `email`。没有 `role`、`is_active`、`
 | 方法 | 安全模型 | 失效模式 |
 |------|----------|----------|
 | 显式白名单（DTO） | 默认忽略未知字段 | 安全——新字段必须显式添加 |
-| 黑名单（`unset($body['role'])`） | 阻止已知危险字段 | 不安全——新的敏感字段会被遗忘 |
-| `array_intersect_key` | 过滤到已知键 | 可接受——如果键完整则与白名单等效 |
+| 黑名单（`unset($body['role'])`） | 阻止已知危险字段 | 不安全——新的敏感字段很容易被遗漏 |
+| `array_intersect_key` | 只保留已知键 | 可接受——如果键完整则与白名单等效 |
 
-显式 DTO 即使出错也是安全的：在模式中添加新的敏感列不会自动暴露它——开发者必须显式将其添加到 DTO 中。
+显式 DTO 在失效时仍保持安全：在数据库结构中添加新的敏感列不会自动暴露它——开发者必须显式将其添加到 DTO 中。
 
 ---
 
@@ -141,7 +141,7 @@ public function create(CreateUserInput $input): User
 {"name": "Attacker", "email": "attacker@example.com", "role": "admin"}
 ```
 
-**观察结果**：`role` 不是 `CreateUserInput` 的字段。控制器只从 `$body` 读取 `name` 和 `email`。额外的键被静默丢弃。创建的用户有 `role = 'user'`。
+**观察结果**：`role` 不是 `CreateUserInput` 的字段。控制器只从 `$body` 读取 `name` 和 `email`。额外的键被静默丢弃。所创建的用户被设为 `role = 'user'`。
 
 **结论**：🚫 BLOCKED——显式 DTO 字段白名单防止权限提升。
 
@@ -149,21 +149,21 @@ public function create(CreateUserInput $input): User
 
 ### ATK-02 — 账户状态操控：注入 `is_active: false`
 
-**攻击**：创建 `is_active = false` 的用户以创建禁用账户或测试字段是否可写。
+**攻击**：发送 `is_active = false`，以创建禁用账户，或测试该字段是否可写。
 
 ```json
 {"name": "Bob", "email": "bob@example.com", "is_active": false}
 ```
 
-**观察结果**：`is_active` 不在 `CreateUserInput` 中。创建的用户有 `is_active = true`（在 INSERT 中硬编码）。
+**观察结果**：`is_active` 不在 `CreateUserInput` 中。所创建的用户被设为 `is_active = true`（在 INSERT 中硬编码）。
 
-**结论**：🚫 BLOCKED——`is_active` 从不从请求中读取。
+**结论**：🚫 BLOCKED——`is_active` 绝不会从请求中读取。
 
 ---
 
 ### ATK-03 — 时间戳操控：注入 `created_at`
 
-**攻击**：将用户的创建时间戳往前回溯。
+**攻击**：将用户的创建时间戳改为更早的时间。
 
 ```json
 {"name": "Carol", "email": "carol@example.com", "created_at": "2000-01-01 00:00:00"}
@@ -183,7 +183,7 @@ public function create(CreateUserInput $input): User
 {"name": "Dave", "email": "dave@example.com", "id": 9999}
 ```
 
-**观察结果**：`id` 不在 `CreateUserInput` 中。INSERT 使用 `AUTOINCREMENT`——`id` 由 SQLite 分配，不来自任何用户提供的值。
+**观察结果**：`id` 不在 `CreateUserInput` 中。INSERT 不包含 `id`，且该列为 `AUTOINCREMENT`——`id` 由 SQLite 分配，不来自任何用户提供的值。
 
 **结论**：🚫 BLOCKED——主键分配始终在服务端进行。
 
@@ -197,7 +197,7 @@ public function create(CreateUserInput $input): User
 {"name": "'; DROP TABLE users; --", "email": "sql@example.com"}
 ```
 
-**观察结果**：两个字段都作为参数化 `?` 占位符绑定到 INSERT 中。注入载荷以字面文本存储。
+**观察结果**：两个字段都绑定到 INSERT 中的参数化 `?` 占位符。注入载荷以字面文本存储。
 
 **结论**：🚫 BLOCKED——参数化查询防止 SQL 注入。
 
@@ -211,7 +211,7 @@ public function create(CreateUserInput $input): User
 {"name": "Eve", "email": "ADMIN@EXAMPLE.COM"}
 ```
 
-**观察结果**：控制器在传入 DTO 之前应用 `strtolower()`。`ADMIN@EXAMPLE.COM` 和 `admin@example.com` 都规范化为 `admin@example.com`。`UNIQUE` 约束防止第二次注册。
+**观察结果**：控制器在传入 DTO 之前应用 `strtolower()`。`ADMIN@EXAMPLE.COM` 和 `admin@example.com` 都规范化为 `admin@example.com`。`UNIQUE` 约束会阻止第二次注册。
 
 **结论**：🚫 BLOCKED——大小写规范化 + UNIQUE 约束防止重复账户。
 
@@ -226,9 +226,9 @@ public function create(CreateUserInput $input): User
 {"name": "FrankDuplicate", "email": "frank@example.com"}
 ```
 
-**观察结果**：第一个请求以 `201` 成功。第二个请求触发 SQLite `UNIQUE` 约束违反。当前实现未捕获此异常——它作为未处理错误传播。
+**观察结果**：第一个请求成功，返回 `201`。第二个请求触发 SQLite `UNIQUE` 约束违反。当前实现未捕获此异常——它会作为未处理的错误向上抛出。
 
-**结论**：⚠️ EXPOSED——捕获唯一约束违反并返回结构化的 `409 Conflict` 或 `422 Unprocessable Entity` 响应。泄露原始 DB 错误是安全和 UX 问题。
+**结论**：⚠️ EXPOSED——捕获唯一约束违反并返回结构化的 `409 Conflict` 或 `422 Unprocessable Entity` 响应。泄露原始 DB 错误既是安全问题，也是用户体验问题。
 
 ---
 
@@ -242,7 +242,7 @@ public function create(CreateUserInput $input): User
 
 **观察结果**：内容原样存储并在 JSON 中原样返回。API 不对输出进行 HTML 编码。
 
-**结论**：ACCEPTED BY DESIGN——JSON API 返回原始内容。渲染层在插入 HTML 之前必须进行消毒。
+**结论**：ACCEPTED BY DESIGN——JSON API 返回原始内容。渲染层在将内容插入 HTML 之前必须先进行净化处理。
 
 ---
 
@@ -256,9 +256,9 @@ public function create(CreateUserInput $input): User
 {}
 ```
 
-**观察结果**：每个都返回带有结构化 `errors` 数组的 `422 Unprocessable Entity`，按名称标识缺失字段。
+**观察结果**：每个请求都返回 `422 Unprocessable Entity`，并附带结构化的 `errors` 数组，按名称指明缺失的字段。
 
-**结论**：🚫 BLOCKED——对每个必填字段进行显式存在检查。
+**结论**：🚫 BLOCKED——对每个必填字段进行显式的存在性检查。
 
 ---
 
@@ -270,7 +270,7 @@ public function create(CreateUserInput $input): User
 {"name": 12345, "email": "typed@example.com"}
 ```
 
-**观察结果**：`is_string($body['name'])` 对整数值返回 `false`。请求以 `name is required` 的 `422` 返回。
+**观察结果**：`is_string($body['name'])` 对整数值返回 `false`。请求返回 `422`，错误消息为 `name is required`。
 
 **结论**：🚫 BLOCKED——`is_string()` 拒绝非字符串类型。
 
@@ -284,9 +284,9 @@ public function create(CreateUserInput $input): User
 {"name": "aaaa...aaaa（10000 字符）", "email": "x@example.com"}
 ```
 
-**观察结果**：请求以 `201` 成功。未对 `name` 或 `email` 应用长度校验。SQLite 存储 TEXT 没有固有长度限制。
+**观察结果**：请求成功，返回 `201`。未对 `name` 或 `email` 进行长度校验。SQLite 存储 TEXT 没有固有长度限制。
 
-**结论**：⚠️ EXPOSED——添加长度校验（例如 `mb_strlen($name) > 255 → 422`）。依赖请求大小中间件作为外部限制。
+**结论**：⚠️ EXPOSED——添加长度校验（例如 `mb_strlen($name) > 255 → 422`）。由请求大小中间件提供最外层的限制。
 
 ---
 
@@ -298,7 +298,7 @@ public function create(CreateUserInput $input): User
 {"name": "Grace", "email": "grace@example.com", "role": ["admin", "superuser"]}
 ```
 
-**观察结果**：`role` 根本不从 `$body` 读取。它是字符串、数组还是 null 对创建的用户没有影响。
+**观察结果**：`role` 根本不从 `$body` 读取。无论它是字符串、数组还是 null，对创建的用户都没有影响。
 
 **结论**：🚫 BLOCKED——DTO 完全排除 `role`；其类型无关紧要。
 
@@ -315,14 +315,14 @@ public function create(CreateUserInput $input): User
 | ATK-05 | 通过 name/email 的 SQL 注入 | 🚫 BLOCKED |
 | ATK-06 | 邮箱大小写绕过（`ADMIN@EXAMPLE.COM`） | 🚫 BLOCKED |
 | ATK-07 | 重复邮箱（无优雅错误处理） | ⚠️ EXPOSED |
-| ATK-08 | name 中的 XSS 载荷 | ACCEPTED BY DESIGN |
+| ATK-08 | name 或 email 中的 XSS 载荷 | ACCEPTED BY DESIGN |
 | ATK-09 | 缺少必填字段 | 🚫 BLOCKED |
 | ATK-10 | 类型混淆（name 为整数） | 🚫 BLOCKED |
 | ATK-11 | 超长 name 或 email（无长度限制） | ⚠️ EXPOSED |
 | ATK-12 | role 为数组 | 🚫 BLOCKED |
 
 **生产前需修复的真实漏洞**：
-1. **ATK-07** — 捕获 UNIQUE 约束违反；返回带用户友好消息的 `409 Conflict`
+1. **ATK-07** — 捕获 UNIQUE 约束违反；返回 `409 Conflict` 并附上面向用户的消息
 2. **ATK-11** — 为 `name` 和 `email` 添加 `mb_strlen` 长度校验
 
 ---
@@ -330,6 +330,6 @@ public function create(CreateUserInput $input): User
 ## 相关操作指南
 
 - [`mass-assignment.md`](mass-assignment.md) — 批量赋值防御模式概述
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — 所有权范围查询以防止 IDOR
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — 使用限定所有权范围的查询防止 IDOR
 - [`rbac.md`](rbac.md) — 基于 JWT 声明的角色访问控制
 - [`user-profile-management.md`](user-profile-management.md) — 带字段白名单的个人资料更新

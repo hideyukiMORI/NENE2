@@ -2,7 +2,7 @@
 
 **FT178 — patchlog**
 
-实现 PATCH（RFC 7396 JSON Merge Patch）和 PUT 语义，并结合基于 ETag 的乐观锁、不可变字段保护和 V.php 集成。
+本指南介绍如何实现 PATCH（RFC 7396 JSON Merge Patch）和 PUT 语义，并结合基于 ETag 的乐观锁、不可变字段保护和 V.php 集成。
 
 ---
 
@@ -10,11 +10,11 @@
 
 `PUT` 替换整个资源。客户端必须发送所有字段，即使是未更改的字段。这导致：
 
-- **竞态条件**：并发读者都看到版本 1，都进行 PUT，最后一个胜出并静默丢弃另一个的更改。
+- **竞态条件**：两个客户端都读取了版本 1，并都发送 PUT；后写入的一方生效，并静默丢弃另一方的更改。
 - **带宽浪费**：即使只改了一个字段也要发送完整载荷。
-- **权限混乱**：写入客户端不拥有的字段。
+- **权限混乱**：客户端不得不写入不属于自己的字段。
 
-带 **JSON Merge Patch（RFC 7396）** 的 `PATCH` 解决了前两个问题；`ETag` / `If-Match` 为 PATCH 和 PUT 都解决了竞态条件。
+带 **JSON Merge Patch（RFC 7396）** 的 `PATCH` 解决了后两个问题；`ETag` / `If-Match` 为 PATCH 和 PUT 都解决了竞态条件。
 
 ---
 
@@ -117,7 +117,7 @@ SET title = ?, version = version + 1, updated_at = ?
 WHERE id = ? AND version = ?
 ```
 
-`WHERE version = ?` 子句在 DB 层面双重检查乐观锁，防止并发写入在我们读写之间悄悄插入。
+`WHERE version = ?` 子句在 DB 层面双重检查乐观锁，防止并发写入在读取与写入之间悄悄插入。
 
 ---
 
@@ -160,7 +160,7 @@ if ($rawText !== null) {
 
 `V::str(null, ...)` 返回 `null`，因为 `null` 不是字符串。
 `V::str(too_long_string, 10000)` 也返回 `null`。
-使用 `?? ''` 会将两种情况都折叠为空字符串——静默接受超长输入。
+使用 `?? ''` 会将两种情况都变成空字符串——静默接受超长输入。
 
 ---
 
@@ -189,7 +189,7 @@ $id = Router::param($request, 'id');  // 从 nene2.route.parameters 读取
 | ATK-05 | 非所有者 PATCH | 404——IDOR 保护 |
 | ATK-06 | If-Match 带过期 ETag | 412——乐观锁冲突 |
 | ATK-07 | PUT 缺少必填 title | 422 |
-| ATK-08 | PATCH 空 `{}` | 200——有效无操作（RFC 7396 §3） |
+| ATK-08 | PATCH 空 `{}` | 200——有效的无操作（RFC 7396 §3） |
 | ATK-09 | PATCH `{"status": null}` | 200——重置为默认 `draft` |
 | ATK-10 | PATCH `{"status": 2}`（类型混淆） | 422——V::enum 拒绝非字符串 |
 | ATK-11 | PATCH `{"__proto__": {...}}` | 200——未知键被忽略，不崩溃 |

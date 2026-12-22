@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT301（`NENE2-FT/contentlog`）——JSON API 内容协商：无论 `Accept` 头是什么都始终返回 `application/json`，错误时使用 `application/problem+json`（404/422/405），POST 请求使用非 JSON `Content-Type` 时返回 415，16 个测试 / 28 个断言全部通过。
 
-本指南介绍 NENE2 运行时如何处理 JSON API 的 HTTP 内容协商——接受哪些 `Accept` 头值、何时 `Content-Type` 重要，以及错误响应如何使用 `application/problem+json`。
+本指南介绍 NENE2 运行时如何处理 JSON API 的 HTTP 内容协商——接受哪些 `Accept` 头值、`Content-Type` 在什么情况下起作用，以及错误响应如何使用 `application/problem+json`。
 
 ## 始终返回 JSON——忽略 Accept 头
 
@@ -19,7 +19,7 @@ NENE2 JSON API 的成功响应始终返回 `application/json`，无论客户端�
 | `application/xml` | `application/json` |
 | `text/plain` | `application/json` |
 
-这对于纯 API 服务是有意为之的：服务器是纯 API 端点，而非支持内容协商的多格式服务器。发送 `Accept: text/html` 的客户端仍会收到 JSON。
+这对于纯 API 服务是有意为之的：服务器只生成 JSON，不在多种格式之间进行协商。发送 `Accept: text/html` 的客户端仍会收到 JSON。
 
 ## 错误响应——application/problem+json
 
@@ -46,7 +46,7 @@ return $this->problems->create($request, 'not-found', 'Article Not Found', 404, 
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-如果请求有明确的 `Content-Type: text/plain` 或类似的非 JSON 类型，解析器可能返回空数组。但如果请求体是有效 JSON 而根本没有 `Content-Type` 头，解析器会接受它：
+如果请求有明确的 `Content-Type: text/plain` 或类似的非 JSON 类型，解析器可能返回空数组。但如果请求体是有效 JSON，且请求完全没有 `Content-Type` 头，解析器会接受它：
 
 ```
 POST /articles（无 Content-Type，JSON 请求体）→ 201 Created ✅
@@ -93,7 +93,7 @@ $router->get('/articles', $this->listArticles(...));
 $router->get('/articles/{id}', $this->getArticle(...));
 ```
 
-`GET /articles`（列表）在 `GET /articles/{id}`（单个）之前注册——不过在这种情况下，两者都是 GET 但路径不同，所以顺序不会造成捕获冲突。列表路由使用静态路径；单个路由使用 `{id}` 动态捕获。
+`GET /articles`（列表）在 `GET /articles/{id}`（单个）之前注册——不过这里的顺序并不重要，因为两条路径不同，任何一个路由都不会捕获另一个路由的请求。列表路由使用静态路径；单篇文章的路由使用 `{id}` 动态捕获。
 
 ---
 

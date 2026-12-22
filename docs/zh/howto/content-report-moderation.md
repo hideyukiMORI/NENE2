@@ -124,7 +124,7 @@ $id = (int) $request->getAttribute('id');
 $id = $this->repository->createReport($actorId, $articleId, $reason, $details, date('c'));
 ```
 
-设置 `reporter_id` 时会忽略请求体中的 `reporter_id` 字段，改用已认证的 `X-User-Id`。这防止冒充其他用户。
+设置 `reporter_id` 时会忽略请求体中的 `reporter_id` 字段，改用已认证的 `X-User-Id`。这样可以防止冒充其他用户。
 
 ## POST /reports 响应示例
 

@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT295（`NENE2-FT/bookmarklog`）——书签管理：`UNIQUE(user_id, item_id)` 防止重复书签，带可选过滤的集合分组，用户范围访问（IDOR 防护），重复时返回 409，22 个测试 / 64 个断言全部通过。
 
-本指南展示如何构建一个书签 API，让用户可以将条目保存到命名集合中，具有去重和用户范围访问控制。
+本指南展示如何构建一个书签 API，让用户可以将条目保存到命名集合中，并支持去重和按用户限定范围的访问控制。
 
 ## 数据库结构
 
@@ -84,7 +84,7 @@ $collection = isset($query['collection']) && is_string($query['collection']) && 
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-不带 `?collection=` 时返回所有书签。带 `?collection=favorites` 时只返回该集合。空的集合查询参数被视为"无过滤"。
+不带 `?collection=` 时返回所有书签。带 `?collection=favorites` 时只返回该集合。空的 `collection` 查询参数会被视为"无过滤"。
 
 ## 用户范围——IDOR 防护
 

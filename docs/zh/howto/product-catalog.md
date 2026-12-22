@@ -1,13 +1,13 @@
 # 操作指南：商品目录 API（ATK-01~12）
 
-本指南演示带管理员专属写操作、关键词搜索和软删除的商品目录 API，涵盖 ATK-01~12 攻击向量。
+本指南演示一个商品目录 API，支持仅限管理员的写操作、关键词搜索和软删除，并涵盖 ATK-01~12 攻击向量。
 
 ## 模式概述
 
-- 目录读取操作公开开放；写操作（创建、删除）需要管理员权限（`X-Admin-Key`）。
-- SKU 为大写字母数字加连字符格式（`/\A[A-Z0-9\-]{1,32}\z/`）。
+- 目录的读取操作对外公开；写操作（创建、删除）需要管理员权限（`X-Admin-Key`）。
+- SKU 由大写字母、数字和连字符组成（`/\A[A-Z0-9\-]{1,32}\z/`）。
 - 软删除（`active = 0`）隐藏商品而不丢失历史数据。
-- 关键词搜索使用带长度限制的 `LIKE`，防止关键词炸弹攻击。
+- 关键词搜索使用带长度限制的 `LIKE`，防止过长的搜索模式。
 
 ## 数据库结构
 
@@ -61,7 +61,7 @@ if (!ctype_digit($raw) || strlen($raw) > 18) {
 
 ## ATK-04：负数 ID
 
-`ctype_digit()` 对 `-1` 失败（含非数字字符）→ 返回 404。
+`ctype_digit()` 对 `-1` 返回 `false`（含非数字字符）→ 返回 404。
 
 ## ATK-05：浮点价格
 
@@ -75,11 +75,11 @@ if (!is_int($priceCents) || $priceCents < 0) {
 
 ## ATK-06：SKU 注入
 
-SKU 正则 `/\A[A-Z0-9\-]{1,32}\z/` 拒绝 `; DROP TABLE`、引号、空格和小写字母。只接受精确匹配的格式。
+SKU 正则 `/\A[A-Z0-9\-]{1,32}\z/` 拒绝 `; DROP TABLE`、引号、空格和小写字母。只接受完全符合该格式的值。
 
 ## ATK-07：通配符搜索注入
 
-搜索关键词中的 `%` 被视为 SQL LIKE 通配符——匹配所有内容。这是有意为之的（用户可以搜索全部）。LIKE 是参数化的，因此 `%; DROP TABLE products; --` 不会作为 SQL 执行：
+搜索关键词中的 `%` 被视为 SQL LIKE 通配符——匹配所有内容。这是有意为之的（用户可以列出所有商品）。LIKE 是参数化的，因此 `%; DROP TABLE products; --` 不会作为 SQL 执行：
 
 ```sql
 WHERE name LIKE '%%; DROP TABLE products; --%'
@@ -89,7 +89,7 @@ WHERE name LIKE '%%; DROP TABLE products; --%'
 
 ## ATK-08：重复删除
 
-仓储层的 `delete()` 方法首先调用 `findById()`（仅限 active=1）。软删除的商品返回 null → 第二次删除时返回 404。
+仓储层的 `delete()` 方法首先调用 `findById()`（仅限 active=1）。对于已软删除的商品，`findById()` 返回 null，因此第二次删除会返回 404。
 
 ## ATK-09：SKU 过长
 
@@ -97,7 +97,7 @@ WHERE name LIKE '%%; DROP TABLE products; --%'
 
 ## ATK-10：错误的管理员密钥
 
-无论有多少字符匹配，`hash_equals()` 比较始终耗时相同。
+无论有多少字符匹配，`hash_equals()` 的比较耗时始终相同。
 
 ## 关键词长度限制
 
@@ -107,7 +107,7 @@ if ($keyword !== null && strlen($keyword) > 100) {
 }
 ```
 
-防止向数据库发送 10 MB 的 LIKE 模式。
+这可以防止客户端向数据库发送 10 MB 的 LIKE 模式。
 
 ## 软删除
 
@@ -115,7 +115,7 @@ if ($keyword !== null && strlen($keyword) > 100) {
 $this->pdo->prepare('UPDATE products SET active = 0 WHERE id = :id')->execute([':id' => $id]);
 ```
 
-所有读取操作均包含 `WHERE active = 1`。删除的商品在不物理删除的情况下变得不可见。
+所有读取操作均包含 `WHERE active = 1`。已删除的商品会变为不可见，但不会被物理删除。
 
 ## 路由
 
@@ -130,4 +130,4 @@ DELETE /products/{id} 软删除商品（仅管理员）
 
 - FT212 源码：`../NENE2-FT/productlog/`
 - 相关：[`inventory-management.md`](inventory-management.md)（FT203，基于 SKU 的库存）
-- 相关：[`session-token-management.md`](session-token-management.md)（FT208，也含 ATK）
+- 相关：[`session-token-management.md`](session-token-management.md)（FT208，同样涵盖 ATK 测试）

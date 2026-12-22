@@ -1,6 +1,6 @@
 # 限流
 
-> **FT 参考**：FT284（`NENE2-FT/throttlelog`）——`ThrottleMiddleware` 限流：基于 IP 的固定窗口、自定义密钥提取器（用户/API 密钥）、`X-RateLimit-*` 头、带 `Retry-After` 的 429 Problem Details、用于测试的 `InMemoryRateLimitStorage`，9 个测试 / 33 个断言全部通过。
+> **FT 参考**：FT284（`NENE2-FT/throttlelog`）——`ThrottleMiddleware` 限流：基于 IP 的固定窗口、自定义键提取器（用户/API 密钥）、`X-RateLimit-*` 头、带 `Retry-After` 的 429 Problem Details、用于测试的 `InMemoryRateLimitStorage`，9 个测试 / 33 个断言全部通过。
 >
 > **ATK 评估**：文档末尾包含 ATK-01 到 ATK-12。
 
@@ -81,7 +81,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-这可以防止共享 IP 环境（公司 NAT）不公平地共享同一个桶，并允许对未认证请求应用更严格的限制。
+这可以避免共享 IP（例如公司 NAT）后面的用户不公平地共用同一个桶，并允许对未认证请求应用更严格的限制。
 
 ### 自定义：API 密钥头
 
@@ -111,7 +111,7 @@ $throttle = new ThrottleMiddleware(
 
 ## 生产环境：使用共享存储
 
-`InMemoryRateLimitStorage` 将计数器保存在普通 PHP 数组中。PHP-FPM 运行多个工作进程；**每个工作进程有自己的数组，因此计数器不共享**。在生产环境中，10 个工作进程加上限制 60 意味着真实限制约为 600。
+`InMemoryRateLimitStorage` 将计数器保存在普通 PHP 数组中。PHP-FPM 运行多个工作进程；**每个工作进程有自己的数组，因此计数器不共享**。在生产环境中，如果有 10 个工作进程、每个进程限制为 60，实际限制就约为 600。
 
 对于生产环境，实现由共享存储支持的 `RateLimitStorageInterface`：
 
@@ -178,8 +178,8 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ## 代码审查清单
 
 - [ ] `InMemoryRateLimitStorage` **不**用于生产代码
-- [ ] 在生产环境中通过 `RateLimitStorageInterface` 注入共享存储（Redis、Memcached 或数据库支持）
-- [ ] `keyExtractor` 使用正确的粒度：IP、用户或 API 密钥（不总是 `REMOTE_ADDR`）
+- [ ] 在生产环境中通过 `RateLimitStorageInterface` 注入共享存储（Redis、Memcached 或基于数据库的存储）
+- [ ] `keyExtractor` 使用正确的粒度：IP、用户或 API 密钥（不要一律使用 `REMOTE_ADDR`）
 - [ ] 在反向代理后：`X-Forwarded-For` 只从受信任的代理读取，不从任意客户端头读取
 - [ ] `limit` 和 `windowSeconds` 适合端点的预期流量（登录端点：更严格；只读 API：更宽松）
 - [ ] 使用 `RuntimeApplicationFactory` 时使用命名参数 `throttleMiddleware`（不是 `middlewares`）
@@ -191,28 +191,28 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-01 — 耗尽限流以阻塞合法用户（DoS）🚫 BLOCKED（按设计）
 
-**攻击**：攻击者从其 IP 每分钟发送 60 个请求以阻塞自己（或探测限制）。
-**结果**：🚫 BLOCKED（按设计）——限制适用于攻击者自己的 IP/密钥。其他客户端不受影响（独立的桶）。429 响应包含 `Retry-After`，攻击者知道何时重试。这是预期行为；限流旨在阻止单个客户端的滥用，同时不影响对其他客户端的服务。
+**攻击**：攻击者从自己的 IP 每分钟发送 60 个请求，企图阻塞其他客户端（或探测限制）。
+**结果**：🚫 BLOCKED（按设计）——限制适用于攻击者自己的 IP/键。其他客户端不受影响（独立的桶）。429 响应包含 `Retry-After`，攻击者知道何时重试。这是预期行为；限流旨在阻止单个客户端的滥用，同时不影响对其他客户端的服务。
 
 ---
 
 ### ATK-02 — 使用不同 IP 地址绕过按 IP 限制 🚫 BLOCKED（已缓解）
 
 **攻击**：攻击者使用多个 IP（僵尸网络、VPN 轮换）从每个 IP 发送低于限制的请求。
-**结果**：🚫 BLOCKED（已缓解）——每个 IP 有自己的桶；单个 IP 受到限流。单节点限流无法阻止来自多个 IP 的分布式攻击。生产环境中的缓解措施：CAPTCHA、WAF、CDN 层限流或认证限流。
+**结果**：🚫 BLOCKED（已缓解）——每个 IP 有自己的桶；单个 IP 受到限流。单节点限流无法阻止来自多个 IP 的分布式攻击。生产环境中的缓解措施：CAPTCHA、WAF、CDN 层限流或基于认证身份的限流。
 
 ---
 
 ### ATK-03 — 伪造 X-Forwarded-For 绕过基于 IP 的限制 🚫 BLOCKED（设计说明）
 
-**攻击**：攻击者在每个请求中发送 `X-Forwarded-For: 10.0.0.1` 以显示为不同的 IP。
+**攻击**：攻击者在每个请求中发送 `X-Forwarded-For: 10.0.0.1` 以伪装成不同的 IP。
 **结果**：🚫 BLOCKED（正确配置时）——默认键使用 `REMOTE_ADDR`（服务器设置），而非客户端提供的头。如果使用 `X-Forwarded-For` 作为键，只能从受信任的代理读取。**将不受信任的客户端头用作限流键是反模式——见"不应做的事"。**
 
 ---
 
 ### ATK-04 — 窗口边界突发 🚫 BLOCKED（设计限制）
 
-**攻击**：在 :59 发送 60 个请求，在 :00（新窗口）发送 60 个请求，在 2 秒内发送 120 个请求。
+**攻击**：在 :59 发送 60 个请求，再在 :00（新窗口）发送 60 个请求，从而在 2 秒内共发送 120 个请求。
 **结果**：🚫 BLOCKED（在固定窗口设计内）——每个 60 秒窗口是独立的。固定窗口按设计允许在边界突发。要实现更严格的控制，使用滑动窗口或令牌桶 `RateLimitStorageInterface` 实现。
 
 ---
@@ -220,7 +220,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-05 — 发送格式错误的 `X-RateLimit-Remaining` 头影响限制 🚫 BLOCKED
 
 **攻击**：客户端发送 `X-RateLimit-Remaining: 999` 头，希望服务器信任它。
-**结果**：🚫 BLOCKED——`X-RateLimit-*` 头是服务器设置的**响应**头。服务器从请求读取 `REMOTE_ADDR`（或配置的密钥），而非这些头。客户端提供的 `X-RateLimit-*` 值被忽略。
+**结果**：🚫 BLOCKED——`X-RateLimit-*` 头是服务器设置的**响应**头。服务器从请求读取 `REMOTE_ADDR`（或配置的键），而非这些头。客户端提供的 `X-RateLimit-*` 值被忽略。
 
 ---
 
@@ -241,7 +241,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-08 — 探测限流时序推断系统负载 🚫 BLOCKED（无关）
 
 **攻击**：测量 `Retry-After` 以确定服务器负载或请求模式。
-**结果**：🚫 BLOCKED（无关）——`Retry-After` 返回剩余窗口时间（固定），而非系统负载。它揭示窗口何时重置，但不泄露内部指标。
+**结果**：🚫 BLOCKED（无关）——`Retry-After` 返回的是固定窗口的剩余时间，而非系统负载。它揭示窗口何时重置，但不泄露内部指标。
 
 ---
 
@@ -255,21 +255,21 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-10 — 伪造 API 密钥获取无限桶 🚫 BLOCKED（按设计）
 
 **攻击**：使用基于 API 密钥的限流时，提供伪造的密钥如 `X-Api-Key: unlimited`。
-**结果**：🚫 BLOCKED（按设计）——每个 API 密钥获得自己的桶。密钥 `unlimited` 与其他密钥有相同的 `limit`。未知/伪造的密钥没有特殊待遇。如果密钥映射到用户，无效密钥应在到达限流器之前通过认证失败。
+**结果**：🚫 BLOCKED（按设计）——每个 API 密钥获得自己的桶。密钥 `unlimited` 与其他密钥有相同的 `limit`。未知/伪造的密钥没有特殊待遇。如果密钥映射到用户，无效密钥应在到达限流器之前就因认证失败而被拒绝。
 
 ---
 
 ### ATK-11 — 发送空限流密钥将所有流量合并到一个桶 🚫 BLOCKED
 
 **攻击**：从服务器参数中删除 `REMOTE_ADDR` 以强制使用空键，希望所有流量共享一个桶。
-**结果**：🚫 BLOCKED——如果 `REMOTE_ADDR` 不存在，键变为 `ip:`（以 IP 为前缀的空字符串）。这为所有未知 IP 创建一个共享桶——在生产中不是你想要的，但不是对限制本身的绕过。
+**结果**：🚫 BLOCKED——如果 `REMOTE_ADDR` 不存在，键变为 `ip:`（前缀后接空字符串）。这为所有未知 IP 创建一个共享桶——在生产环境中并不理想，但并没有绕过限制本身。
 
 ---
 
 ### ATK-12 — 在生产中使用 InMemoryRateLimitStorage 按进程隔离 🚫 BLOCKED（设计警告）
 
 **攻击**：运维在生产中部署了 `InMemoryRateLimitStorage`（例如意外部署）。每个 PHP-FPM 工作进程有自己的数组，所以 10 个工作进程实际上将限制乘以 10。
-**结果**：🚫 BLOCKED（通过文档警告）——这是上面记录的已知反模式。代码审查清单明确标记了它。生产部署必须使用共享存储（Redis、DB 支持）。
+**结果**：🚫 BLOCKED（通过文档警告）——这是上面记录的已知反模式。代码审查清单明确标记了它。生产部署必须使用共享存储（Redis 或基于 DB 的存储）。
 
 ---
 
@@ -277,7 +277,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 | ID | 攻击 | 结果 |
 |----|--------|--------|
-| ATK-01 | 耗尽限制 DoS 自己 | 🚫 BLOCKED（按设计） |
+| ATK-01 | 耗尽限制以阻塞合法用户（DoS） | 🚫 BLOCKED（按设计） |
 | ATK-02 | 多个 IP 绕过按 IP 限制 | 🚫 BLOCKED（已缓解） |
 | ATK-03 | 伪造 X-Forwarded-For | 🚫 BLOCKED（设计说明） |
 | ATK-04 | 窗口边界突发 | 🚫 BLOCKED（设计限制） |
@@ -287,11 +287,11 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ATK-08 | 从 Retry-After 推断系统负载 | 🚫 BLOCKED（无关） |
 | ATK-09 | 缺少 Retry-After 导致重试循环 | 🚫 BLOCKED |
 | ATK-10 | 伪造 API 密钥获取无限桶 | 🚫 BLOCKED（按设计） |
-| ATK-11 | 空密钥合并所有流量 | 🚫 BLOCKED |
-| ATK-12 | InMemoryStorage 在生产中乘以限制 | 🚫 BLOCKED（已记录） |
+| ATK-11 | 空键合并所有流量 | 🚫 BLOCKED |
+| ATK-12 | InMemoryStorage 在生产中使限制成倍放大 | 🚫 BLOCKED（已记录） |
 
 **12 BLOCKED / MITIGATED，0 EXPOSED**
-独立的按 IP 桶、默认 REMOTE_ADDR 密钥和强制的 `Retry-After` 头防止了所有测试的攻击向量。
+独立的按 IP 桶、基于 REMOTE_ADDR 的默认键以及强制返回的 `Retry-After` 头，抵御了所有已测试的攻击向量。
 
 ---
 
@@ -300,9 +300,9 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | 反模式 | 风险 |
 |---|---|
 | 在生产中使用 `InMemoryRateLimitStorage` | PHP-FPM 工作进程不共享内存；有效限制 = 配置限制 × 工作进程数 |
-| 从不受信任的客户端使用 `X-Forwarded-For` 作为键 | 攻击者伪造任意 IP；限流被绕过 |
-| 对所有客户端使用一个全局桶 | 一个客户端的限流阻塞了所有其他客户端 |
+| 将来自不受信任客户端的 `X-Forwarded-For` 用作键 | 攻击者伪造任意 IP；限流被绕过 |
+| 对所有客户端使用一个全局桶 | 一个客户端触达限制就会阻塞所有其他客户端 |
 | 限流时返回 403 而非 429 | 客户端无法区分"禁止"和"请求过多"；缺少 `Retry-After` |
 | 429 时没有 `Retry-After` 头 | 客户端立即重试；窗口重置时发生惊群效应 |
 | 对敏感端点设置过高的 `limit` | limit=10000 的登录端点实际上没有保护 |
-| 登录/密码重置端点没有限流 | 没有锁定或限流，暴力破解攻击成功 |
+| 登录/密码重置端点没有限流 | 没有锁定或限流时，暴力破解攻击会得逞 |

@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT292（`NENE2-FT/deduplog`）——幂等性密钥去重：UNIQUE(idempotency_key) DB 约束，24 小时 TTL（过期后可重新处理），缓存响应带 `replayed: true` 标志，参数化查询防注入，ATK-01~12 全部 BLOCKED，24 个测试 / 57 个断言全部通过。
 
-本指南展示如何实现幂等性密钥——一种基于请求头的机制，确保重复请求（重试、网络故障）在不产生重复副作用的情况下得到相同的结果。
+本指南展示如何实现幂等性密钥——一种基于请求头的机制，确保重复请求（例如网络故障后的重试）在不产生重复副作用的情况下得到相同的结果。
 
 ## 数据库结构
 
@@ -68,7 +68,7 @@ private function getCachedResponse(
 }
 ```
 
-过期的密钥返回 `null`——请求会像新请求一样重新处理。这允许在 TTL 过期后安全重试，而不会产生永久性的去重效果。
+对于过期的密钥，查找会返回 `null`，请求会像新请求一样重新处理。这样，密钥在 TTL 过期后可以重新使用，而不会被永久去重。
 
 ## 缓存存储——TTL 计算
 
@@ -90,7 +90,7 @@ private function cacheResponse(
 }
 ```
 
-TTL 以 UTC 计算。`DateTimeImmutable::modify()` 能安全处理夏令时转换和午夜跨越。
+TTL 以 UTC 计算。`DateTimeImmutable::modify()` 能安全处理夏令时切换和跨午夜的情况。
 
 ## `replayed: true` 信号
 
@@ -117,7 +117,7 @@ UNIQUE(idempotency_key)
 ### ATK-01 — Idempotency-Key 请求头 SQL 注入 🚫 BLOCKED
 
 **攻击**：发送 `Idempotency-Key: '; DROP TABLE idempotency_keys; --`。
-**结果**：BLOCKED — 所有查询均使用参数化语句。注入字符串以字面量密钥值存储或查找。
+**结果**：BLOCKED — 所有查询均使用参数化语句。注入字符串只会作为密钥的字面量值被存储或查找。
 
 ---
 
@@ -158,7 +158,7 @@ UNIQUE(idempotency_key)
 
 ### ATK-07 — 订单中的负数数量 🚫 BLOCKED
 
-**攻击**：发送 `{ "quantity": -5 }` 以创建负数量的订单。
+**攻击**：发送 `{ "quantity": -5 }` 以创建数量为负数的订单。
 **结果**：BLOCKED — 数量校验：`$quantity <= 0` → 422。只接受正整数。
 
 ---
@@ -186,7 +186,7 @@ UNIQUE(idempotency_key)
 
 ### ATK-11 — NULL 金额 🚫 BLOCKED
 
-**攻击**：发送 `{ "amount": null }` 期望 null 绕过校验。
+**攻击**：发送 `{ "amount": null }`，期望 null 能绕过校验。
 **结果**：BLOCKED — `!is_int(null)` 为 true，`ctype_digit(null)` 为 false → 422。
 
 ---
@@ -213,7 +213,7 @@ UNIQUE(idempotency_key)
 | ATK-09 | 并发重复密钥 | 🚫 BLOCKED |
 | ATK-10 | 金额整数溢出 | 🚫 BLOCKED（设计说明） |
 | ATK-11 | NULL 金额 | 🚫 BLOCKED |
-| ATK-12 | 不泄露内部信息 | 🚫 BLOCKED |
+| ATK-12 | 错误响应泄露内部信息 | 🚫 BLOCKED |
 
 **12 BLOCKED，0 EXPOSED**
 参数化查询、严格类型校验、`UNIQUE(idempotency_key)` 和 TTL 过期机制覆盖了所有关键的去重攻击向量。
@@ -225,11 +225,11 @@ UNIQUE(idempotency_key)
 | 反模式 | 风险 |
 |--------|------|
 | 无 `UNIQUE(idempotency_key)` 约束 | 并发重试创建重复记录；去重竞态条件 |
-| 无 TTL / 永久去重 | 旧密钥填满表；1 天后的合法重试会失败 |
+| 无 TTL / 永久去重 | 旧密钥填满表；超过 1 天后合法地重用密钥，仍会返回旧响应 |
 | 无 `replayed: true` 标志 | 客户端无法区分首次响应与缓存重放 |
 | 检查过期但从不重新处理过期密钥 | TTL 后的重试仍返回缓存的（可能过期的）响应 |
 | 接受仅含空白字符的密钥 | `"   "` 被视为有效密钥；不同客户端可能交替使用 `""` 和 `"   "` |
-| 无密钥长度限制 | 存储和查找中的超大密钥降低性能 |
+| 无密钥长度限制 | 存储和查找数 MB 大小的密钥会降低性能 |
 | 重复时返回 409 | 重放应返回原始状态码（创建返回 201），而非冲突 |
-| 不严格校验金额类型 | `"1000"` 字符串通过宽松检查；使用 `is_int()` 进行严格 JSON 整数检查 |
-| 无金额上限 | 整数溢出或荒谬金额被接受，缺少业务校验 |
+| 不严格校验金额类型 | 字符串 `"1000"` 能通过宽松检查；应使用 `is_int()` 要求值必须是 JSON 整数 |
+| 无金额上限 | 未经业务校验就接受溢出的整数或离谱的金额 |

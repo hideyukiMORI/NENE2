@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT250（`NENE2-FT/tagfilterlog`）——多值查询参数标签过滤
 
-演示在帖子 API 上使用规范化的 M:N 连接表进行多标签过滤。支持 AND 语义（包含**所有**给定标签的帖子）和 OR 语义（包含**任意**给定标签的帖子），以及两种客户端查询格式：逗号分隔（`?tags=php,api`）和 PHP 风格数组（`?tags[]=php&tags[]=api`）。
+演示在帖子 API 上使用规范化的 M:N 连接表进行多标签过滤。支持 AND 语义（包含**所有**给定标签的帖子）和 OR 语义（包含**任意**给定标签的帖子），以及两种查询字符串格式：逗号分隔（`?tags=php,api`）和 PHP 风格数组（`?tags[]=php&tags[]=api`）。
 
 ---
 
@@ -35,11 +35,11 @@ CREATE TABLE IF NOT EXISTS post_tags (
 CREATE INDEX IF NOT EXISTS idx_post_tags_tag ON post_tags(tag);
 ```
 
-`PRIMARY KEY(post_id, tag)` 是一个复合主键——它既强制唯一性，又作为 `(post_id, tag)` 上的索引。仅针对 `tag` 的单独索引支持高效的 `WHERE tag IN (...)` 查找，无论 `post_id` 如何。
+`PRIMARY KEY(post_id, tag)` 是一个复合主键——它既强制唯一性，又作为 `(post_id, tag)` 上的索引。仅针对 `tag` 的单独索引支持高效的 `WHERE tag IN (...)` 查找，且与 `post_id` 无关。
 
 **替代方案：JSON 列方式**
 
-标签也可以用 JSON 数组的形式存储在 `posts` 表的 TEXT 列中：`tags TEXT NOT NULL DEFAULT '[]'`。这更简单（无需 JOIN），但不支持索引标签查找，并且过滤需要 `json_each()` 或 `json_extract()`。当标签搜索性能重要时，推荐 M:N 连接表。
+标签也可以用 JSON 数组的形式存储在 `posts` 表的 TEXT 列中：`tags TEXT NOT NULL DEFAULT '[]'`。这更简单（无需 JOIN），但不支持通过索引查找标签，并且过滤需要 `json_each()` 或 `json_extract()`。如果标签搜索性能很重要，推荐使用 M:N 连接表。
 
 ---
 
@@ -53,7 +53,7 @@ $tags    = array_values(array_filter(array_map(
 ), static fn (string $s): bool => $s !== ''));
 ```
 
-从请求中提取标签，去除空白，并过滤为非空字符串。非字符串值（数字、null）被强制转换为空字符串并丢弃。
+从请求中提取标签，去除空白，并只保留非空字符串。非字符串值（数字、null）被强制转换为空字符串并丢弃。
 
 在事务中：
 
@@ -76,9 +76,9 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-`array_unique()` + `sort()` 在写入前在 PHP 中去重并按字母排序。`INSERT OR IGNORE` 是第二层防御——如果复合主键约束触发（例如并发写入），插入被跳过而不是抛出异常。
+`array_unique()` + `sort()` 在写入前在 PHP 中去重并按字母排序。`INSERT OR IGNORE` 是第二层防御——如果复合主键约束触发（例如并发写入），则跳过该插入，而不是抛出异常。
 
-响应以排序顺序返回标签，使调用者始终看到稳定的列表。
+响应按排序后的顺序返回标签，使调用者始终看到稳定的列表。
 
 ---
 
@@ -106,9 +106,9 @@ public function findByAllTags(array $tags): array
 }
 ```
 
-`WHERE pt.tag IN (...)` 缩小到至少有一个匹配标签的行。`GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` 只选择匹配**所有** N 个标签的帖子。
+`WHERE pt.tag IN (...)` 将结果缩小到至少有一个匹配标签的行。`GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` 只选择匹配**所有** N 个标签的帖子。
 
-**`CAST(? AS INTEGER)` 是必需的**：PDO 默认将所有参数绑定为字符串。在 SQLite 中，将 `COUNT(...)`（整数）与 `'2'`（字符串）比较在简单情况下可以正常工作，但显式转型更安全并记录了意图。
+**`CAST(? AS INTEGER)` 是必需的**：PDO 默认将所有参数绑定为字符串。在 SQLite 中，将 `COUNT(...)`（整数）与 `'2'`（字符串）比较在简单情况下可以正常工作，但显式类型转换更安全，也能表明意图。
 
 ---
 
@@ -134,7 +134,7 @@ public function findByAnyTag(array $tags): array
 }
 ```
 
-`SELECT DISTINCT` 防止帖子匹配 IN 列表中多个标签时出现重复行。不需要 `HAVING` 子句——任何单个匹配标签都可以使帖子符合条件。
+`SELECT DISTINCT` 防止帖子匹配 IN 列表中多个标签时出现重复行。不需要 `HAVING` 子句——只要有一个标签匹配，帖子就符合条件。
 
 ---
 
@@ -142,7 +142,7 @@ public function findByAnyTag(array $tags): array
 
 列表端点接受两种格式的标签，以适应不同客户端：
 
-| 格式 | 示例 | 来源 |
+| 格式 | 示例 | 解析方式 |
 |--------|---------|--------|
 | 逗号分隔 | `?tags=php,api` | `QueryStringParser::commaSeparated()` |
 | PHP 数组风格 | `?tags[]=php&tags[]=api` | PSR-7 `getQueryParams()` |
@@ -176,9 +176,9 @@ private function extractTags(ServerRequestInterface $request): array
 }
 ```
 
-`QueryStringParser::commaSeparated()` 处理 `?tags=php,api`，参数缺失时返回 `null`。当为 `null` 时，回退检查 `getQueryParams()['tags']`，PSR-7 实现将其从 `?tags[]=php&tags[]=api` 解析为 PHP 数组。
+`QueryStringParser::commaSeparated()` 处理 `?tags=php,api`，参数缺失时返回 `null`。返回 `null` 时，回退逻辑会检查 `getQueryParams()['tags']`，PSR-7 实现将其从 `?tags[]=php&tags[]=api` 解析为 PHP 数组。
 
-模式参数选择 AND 或 OR：
+模式参数用于选择 AND 或 OR 语义：
 
 ```php
 $mode  = QueryStringParser::string($request, 'mode') ?? 'all'; // 'all' = AND，'any' = OR
@@ -213,7 +213,7 @@ private function hydrateWithTags(array $row): Post
 }
 ```
 
-这对每个帖子执行一条额外查询来加载其标签。对于小数据集这是可接受的。对于大结果集，用单个 `GROUP_CONCAT` 或 `json_group_array` 查询替代：
+这会为每个帖子额外执行一条查询来加载其标签。对于小数据集，这是可以接受的。对于大结果集，请改用单条 `GROUP_CONCAT` 或 `json_group_array` 查询：
 
 ```sql
 SELECT p.*, GROUP_CONCAT(pt.tag ORDER BY pt.tag) AS tags_csv
@@ -229,7 +229,7 @@ ORDER BY p.created_at DESC
 
 ## AND 与 OR 比较
 
-| 模式 | SQL 模式 | 标签为 `[php, api]`、`[php]`、`[js]` 的帖子 |
+| 模式 | SQL 写法 | 标签为 `[php, api]`、`[php]`、`[js]` 的帖子 |
 |------|-------------|-----------------------------------------------|
 | AND（`mode=all`） | `HAVING COUNT(DISTINCT tag) = N` | 只有 `[php, api]` 匹配 `?tags=php,api` |
 | OR（`mode=any`） | `SELECT DISTINCT` | `[php, api]` 和 `[php]` 都匹配 `?tags=php,api` |
@@ -241,7 +241,7 @@ ORDER BY p.created_at DESC
 
 ## 相关操作指南
 
-- [`tagging-system.md`](tagging-system.md) — 带实体范围 M:N 关系的标签/标记管理
+- [`tagging-system.md`](tagging-system.md) — 使用按实体限定的 M:N 关系进行标签管理
 - [`tag-label-api.md`](tag-label-api.md) — 带标签实体 CRUD 和列表过滤的标签分类
-- [`note-management-with-tags.md`](note-management-with-tags.md) — 带所有者范围的笔记标签
+- [`note-management-with-tags.md`](note-management-with-tags.md) — 按所有者限定范围的笔记标签
 - [`cursor-pagination.md`](cursor-pagination.md) — 将游标分页与标签过滤结合

@@ -40,7 +40,7 @@ private function listByOffset(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-**为何 OFFSET 越来越慢**：数据库必须扫描并丢弃偏移量之前的所有行。对于 `OFFSET 5000`，引擎读取 5001 行并丢弃前 5000 行。可用 SQLite 验证：
+**为何 OFFSET 越来越慢**：数据库必须扫描并丢弃偏移量之前的所有行。对于 `OFFSET 5000` 且 limit 为 20 的查询，引擎会读取 5020 行并丢弃前 5000 行。可用 SQLite 验证：
 
 ```sql
 EXPLAIN QUERY PLAN
@@ -51,7 +51,7 @@ SELECT * FROM articles ORDER BY id DESC LIMIT 20 OFFSET 5000;
 
 ## 游标分页
 
-游标是最后一条可见行的 `id`。每页使用 `WHERE id < cursor` 获取游标之前的行（降序），这通过索引查找来完成——游标之前的行不会被触碰。
+游标是上一页最后一行的 `id`。每页使用 `WHERE id < cursor` 获取排在游标"之前"的行（按降序排列），并通过索引查找直接定位——前面各页的行完全不会被读取。
 
 ```php
 private function listByCursor(ServerRequestInterface $request): ResponseInterface
@@ -96,8 +96,8 @@ private function listByCursor(ServerRequestInterface $request): ResponseInterfac
 
 1. 请求 `limit + 1` 条记录。
 2. 如果结果超过 `limit` 条，则存在下一页。
-3. 返回前丢弃最后一条记录（`array_pop`）。
-4. 使用最后剩余记录的 `id` 作为 `next_cursor`。
+3. 如果存在下一页，则在返回前丢弃多取的最后一条记录（`array_pop`）。
+4. 使用剩余记录中最后一条的 `id` 作为 `next_cursor`。
 
 这样可以避免额外的查询，代价是每次都要多取一条记录。
 
@@ -122,7 +122,7 @@ GET /articles/cursor?limit=20&after=22
 $limit = max(1, min(100, QueryStringParser::int($request, 'limit', 20) ?? 20));
 ```
 
-接受 `1–100` 范围，参数缺失时默认为 `20`。
+这会将值限制在 `1–100` 范围内，参数缺失时默认为 `20`。
 
 ## 何时从 OFFSET 切换到游标
 
@@ -143,7 +143,7 @@ CREATE INDEX idx_articles_id_desc ON articles (id DESC);
 
 ## 在相同位置比较结果
 
-从 OFFSET 迁移到游标时，通过两种方式获取相同的"窗口"行来验证正确性：
+从 OFFSET 迁移到游标时，用两种方式获取同一"窗口"内的行，以验证正确性：
 
 ```php
 // OFFSET：第 11–20 行（0 索引 offset=10）

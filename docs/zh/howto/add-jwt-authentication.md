@@ -2,7 +2,7 @@
 
 本指南介绍如何为 NENE2 应用程序添加 JWT Bearer 认证——用户注册、登录（令牌签发）和受保护端点。
 
-**前提条件**：您已有一个运行中的 NENE2 应用程序，至少包含一个路由。
+**前提条件**：您已有一个可运行的 NENE2 应用程序，至少包含一个路由。
 如果没有，请先阅读[添加自定义路由](./add-custom-route.md)。
 
 ---
@@ -15,8 +15,8 @@ NENE2 提供所需的中间件和接口；您的应用程序提供具体的 JWT 
 |---|---|
 | `TokenIssuerInterface` | 签发已签名 JWT 的契约 |
 | `TokenVerifierInterface` | 验证 JWT 并返回 Claims 的契约 |
-| `LocalBearerTokenVerifier` | 仅用于开发的 HS256 实现（实现两个接口） |
-| `BearerTokenMiddleware` | 在请求上强制执行 Bearer 令牌的 PSR-15 中间件 |
+| `LocalBearerTokenVerifier` | 仅用于开发的 HS256 实现（同时实现上述两个接口） |
+| `BearerTokenMiddleware` | 强制要求请求携带 Bearer 令牌的 PSR-15 中间件 |
 | `RuntimeApplicationFactory` | 接受任何 `MiddlewareInterface` 作为 `$authMiddleware` |
 
 ---
@@ -137,7 +137,7 @@ $app = (new RuntimeApplicationFactory(
 | 白名单 | `$protectedPaths` | 只有固定且已知的一组路由需要认证 |
 | 前缀白名单 | `$protectedPathPrefixes` | 整个路径子树都需要认证（例如 `/me/`、`/admin/`） |
 
-**前缀白名单示例** —— 保护 `/me/` 下的所有路径，无需逐一列举：
+**前缀白名单示例**——保护 `/me/` 下的所有路径，无需逐一列举：
 
 ```php
 $authMiddleware = new BearerTokenMiddleware(
@@ -163,7 +163,7 @@ $userId = (int) ($claims['sub'] ?? 0);
 
 ## 第 5 步 — 对其他用户的资源返回 403
 
-所有权检查应在用例中进行，而非中间件：
+所有权检查应在用例中进行，而不是在中间件中进行：
 
 ```php
 if ($task->userId !== $requestingUserId) {
@@ -178,7 +178,7 @@ if ($task->userId !== $requestingUserId) {
 ## 生产环境：使用 JWT 库
 
 使用 `firebase/php-jwt` 等 JWT 库实现 `TokenVerifierInterface` 和 `TokenIssuerInterface`，
-替换 `LocalBearerTokenVerifier` 注入即可，其他应用代码无需修改。
+并用它替换注入的 `LocalBearerTokenVerifier` 即可，其他应用代码无需修改。
 
 ---
 

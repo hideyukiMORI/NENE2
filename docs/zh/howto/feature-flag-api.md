@@ -38,8 +38,8 @@ CREATE TABLE flag_overrides (
 | `PUT` | `/flags/{key}` | 创建或更新标志 |
 | `GET` | `/flags` | 列出所有标志（可选 `?environment=`） |
 | `GET` | `/flags/{key}/evaluate` | 为用户评估标志（`?user_id=`） |
-| `PUT` | `/flags/{key}/overrides/{userId}` | 设置按用户覆盖 |
-| `DELETE` | `/flags/{key}/overrides/{userId}` | 删除按用户覆盖 |
+| `PUT` | `/flags/{key}/overrides/{userId}` | 设置针对单个用户的覆盖 |
+| `DELETE` | `/flags/{key}/overrides/{userId}` | 删除针对单个用户的覆盖 |
 
 ## 标志 Upsert——PUT /flags/{key}
 
@@ -170,4 +170,4 @@ DELETE /flags/my_flag/overrides/alice
 | 无环境分隔 | staging 标志影响 production；金丝雀部署失效 |
 | evaluate 时不检查 `user_id` | `crc32(null)` 或空字符串给出确定性但错误的分桶结果 |
 | 对不存在的标志 evaluate 返回 200 | 调用方误以为标志存在；静默地将其视为禁用而非触发告警 |
-| 内存/缓存中的全局标志状态无 TTL | 修改发布百分比后仍使用陈旧的标志值；变更未传播 |
+| 内存/缓存中的全局标志状态无 TTL | 修改发布百分比后仍使用陈旧的标志值；变更不会传播 |

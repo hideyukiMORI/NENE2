@@ -50,11 +50,11 @@ public function findOrCreate(string $name): array
 }
 ```
 
-`attachTag` 处理器也使用查找或创建，因此客户端无需单独的创建步骤即可附加标签。
+`attachTag` 处理器也采用"查找或创建"模式，因此客户端无需单独的创建步骤即可附加标签。
 
 ## 标签名称验证
 
-标签名称规范化为小写，并通过严格格式正则进行验证：
+标签名称会先规范化为小写，再用严格的格式正则表达式进行验证：
 
 ```php
 private const string TAG_PATTERN = '/\A[a-z0-9-]{1,50}\z/';
@@ -65,11 +65,11 @@ if (!preg_match(self::TAG_PATTERN, $name)) {
 }
 ```
 
-空格、大写字母、下划线和特殊字符均被拒绝。
+大写字母会转换为小写，首尾空白会被去除；中间的空格、下划线和其他特殊字符均会被拒绝。
 
 ## 反向查找（标签 → 实体）
 
-`GET /tags/{tag}/entities` 在数据库中标签不存在时返回 404，标签存在但未被使用时返回空数组：
+`GET /tags/{tag}/entities` 在数据库中不存在该标签时返回 404，标签存在但未被使用时返回空数组：
 
 ```php
 if ($this->repo->findByName($tag) === null) {
@@ -97,7 +97,7 @@ return $this->json([...], $attached ? 201 : 200);
 
 ## 实体 ID 验证
 
-实体 ID 使用 `ctype_digit()` 验证，以避免 ReDoS 并确保非负整数：
+实体 ID 使用 `ctype_digit()` 验证，以避免 ReDoS，并且只接受正整数：
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {

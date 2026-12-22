@@ -3,7 +3,7 @@
 > **FT 参考**：FT243（`NENE2-FT/statslog`）——事件分析 API
 > **VULN**：FT243——漏洞评估（V-01 至 V-10）
 
-演示一个事件采集和聚合 API：原始分析事件以 JSON `properties` blob 记录，通过 SQLite `json_extract()` 查询，并聚合为每日/每类型/唯一用户统计数据。包含对无认证设计的完整漏洞评估。
+演示一个事件采集和聚合 API：原始分析事件连同 JSON `properties` blob 一起记录，通过 SQLite `json_extract()` 查询，并聚合为每日/每类型/唯一用户统计数据。包含对无认证设计的完整漏洞评估。
 
 ---
 
@@ -62,7 +62,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 - `properties` 必须是 JSON 对象（`is_array()` 检查）——标量值回退到 `'{}'`。
 - `occurred_at` 由调用者提供或默认为当前时间——服务端不强制其在有效范围内。
-- `JSON_THROW_ON_ERROR` 确保格式错误的中间 JSON 立即抛出异常，而非产生 `false`。
+- `JSON_THROW_ON_ERROR` 确保编码失败时立即抛出异常，而非产生 `false`。
 
 读取时的反序列化：
 ```php
@@ -84,7 +84,7 @@ $rows = $this->executor->fetchAll(
 
 `json_extract(properties, '$.page')` 从 JSON blob 中提取 `page` 字段。路径 `'$.' . $propertyKey` 通过拼接构建，**不**将路径本身参数化——SQLite 的 `json_extract()` 只接受字面路径字符串，而非路径表达式的绑定参数。键来自查询字符串但未进一步校验（见 V-05）。
 
-`= ?` 将提取的值与提供的 `$propertyValue` 进行参数化绑定比较——通过值注入的 SQL 注入被阻断。路径拼接是需要审计的边界。
+`= ?` 将提取的值与提供的 `$propertyValue` 进行参数化绑定比较——通过该值进行的 SQL 注入会被阻断。路径拼接是需要审计的边界。
 
 ---
 
@@ -147,7 +147,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 }
 ```
 
-宽泛的默认值（`2000-01-01` 到 `2100-01-01`）确保没有日期范围的统计包含所有事件。在生产环境中，将默认范围限制在合理窗口内（例如最近 30 天），以避免对大数据集进行全表扫描。
+宽泛的默认值（`2000-01-01` 到 `2100-01-01`）确保未指定日期范围的统计包含所有事件。在生产环境中，将默认范围限制在合理窗口内（例如最近 30 天），以避免对大数据集进行全表扫描。
 
 ---
 
@@ -175,13 +175,13 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 ### V-03 — `user_id` 由用户提供：无身份验证
 
-**风险**：`user_id` 直接从请求体获取，无需任何调用者拥有该身份的证明。
+**风险**：`user_id` 直接从请求体获取，不要求调用者证明其拥有该身份。
 
 ```json
 {"event_type": "login", "user_id": "alice", "occurred_at": "2026-01-01T00:00:00Z"}
 ```
 
-**影响**：攻击者可以为任意用户 ID 伪造活动，操纵每用户统计和唯一用户计数。
+**影响**：攻击者可以为任意用户 ID 伪造活动，操纵按用户的统计数据和唯一用户计数。
 
 **结论**：**EXPOSED**——在认证上下文中，应从令牌/会话中的已验证身份派生 `user_id`，而非从请求体获取。
 
@@ -189,15 +189,15 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 ### V-04 — `occurred_at` 由用户提供：事件可被回溯或提前日期
 
-**风险**：`occurred_at` 字段从调用者接受，无范围校验。
+**风险**：`occurred_at` 字段直接接受调用者提供的值，不做范围校验。
 
 ```json
 {"event_type": "purchase", "user_id": "alice", "occurred_at": "2020-01-01T00:00:00Z"}
 ```
 
-**影响**：攻击者可以将事件插入任意历史时间段（回溯）或遥远的未来，扭曲时间序列统计。
+**影响**：攻击者可以将事件插入任意历史时间段（倒填时间）或遥远的未来，扭曲时间序列统计。
 
-**结论**：**EXPOSED**——校验 `occurred_at` 落在可接受的窗口内（例如最近 24 小时到 +5 分钟），并拒绝超出范围的时间戳。
+**结论**：**EXPOSED**——校验 `occurred_at` 落在可接受的窗口内（例如从 24 小时前到 5 分钟后），并拒绝超出范围的时间戳。
 
 ---
 
@@ -213,7 +213,7 @@ GET /events/by-property?key=x%22%5D+OR+1%3D1+--&value=y
 
 **观察**：`json_extract()` 将整个第二个参数视为路径表达式。格式错误的路径（`$.x"] OR 1=1 --`）对每一行返回 `NULL`——没有 SQL 注入。但该行为依赖于 SQLite 的 JSON 实现——纵深防御方法是用 `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)` 验证 `$propertyKey`。
 
-**结论**：**部分 BLOCKED**——SQLite 的 `json_extract()` 沙盒化路径参数。添加显式键校验（`[a-zA-Z_][a-zA-Z0-9_]*`）以实现纵深防御。
+**结论**：**部分 BLOCKED**——SQLite 的 `json_extract()` 会将路径参数隔离在沙盒中。添加显式键校验（`[a-zA-Z_][a-zA-Z0-9_]*`）以实现纵深防御。
 
 ---
 
@@ -241,7 +241,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **观察**：`$from` 和 `$to` 都作为参数化值绑定（`?` 占位符）。SQL 引擎将它们视为字面字符串，而非 SQL 片段。
 
-**结论**：**BLOCKED**——参数化查询防止通过日期参数的 SQL 注入。
+**结论**：**BLOCKED**——参数化查询可防止通过日期参数进行 SQL 注入。
 
 ---
 
@@ -255,7 +255,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **影响**：每个大型事件消耗大量存储。批量插入大型事件可能耗尽磁盘空间。
 
-**结论**：**EXPOSED**——对原始 `properties` 值添加大小检查（例如 `strlen($raw) > 65535 → 422`）。依靠请求大小中间件作为外部限制。
+**结论**：**EXPOSED**——对原始 `properties` 值添加大小检查（例如 `strlen($raw) > 65535 → 422`）。以请求大小中间件作为外层限制。
 
 ---
 
@@ -275,7 +275,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **影响**：没有认证，这会泄露每日活跃用户数——这是敏感的商业指标。
 
-**结论**：**EXPOSED**（与 V-02 根本原因相同）。限制或要求认证才能访问统计端点。
+**结论**：**EXPOSED**（与 V-02 根本原因相同）。应限制对统计端点的访问，或要求认证。
 
 ---
 

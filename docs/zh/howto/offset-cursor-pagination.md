@@ -74,7 +74,7 @@ GET /articles/cursor?limit=10&after=5
 → {"items": [...], "has_more": false, "next_cursor": null}
 ```
 
-游标是最后返回条目的 `id`：`WHERE id < $after ORDER BY id DESC LIMIT $limit + 1`（多读一条以判断 `has_more`）。
+游标是返回的最后一个条目的 `id`：`WHERE id < $after ORDER BY id DESC LIMIT $limit + 1`（多读一条以判断 `has_more`）。
 
 ## 分类过滤
 
@@ -85,9 +85,9 @@ GET /articles/by-category?category=tech&limit=5
 
 ## 偏移量与游标——何时使用
 
-| 标准 | 偏移量 | 游标 |
+| 比较项 | 偏移量 | 游标 |
 |-----------|--------|--------|
-| 随机页面跳转 | ✅ `?offset=50` | ❌ 必须逐页遍历 |
+| 跳转到任意页 | ✅ `?offset=50` | ❌ 必须逐页遍历 |
 | 需要总数 | ✅ 始终包含 | ❌ 代价高昂 |
 | 插入时结果一致性 | ❌ 新行会使页面偏移 | ✅ 稳定 |
 | 大数据集性能 | ❌ `OFFSET N` 扫描 N 行 | ✅ `WHERE id < X` 使用索引 |
@@ -102,4 +102,4 @@ GET /articles/by-category?category=tech&limit=5
 | 最后一页也返回 `next_offset` | 客户端发出多余的空请求 |
 | 对百万行表使用 `OFFSET N` | DB 在返回结果前扫描 N 行；大数据请使用游标 |
 | 游标响应中省略 `has_more` | 客户端无法知道是否还有下一页 |
-| 使用时间戳作为游标 | 重复时间戳导致跳过或重复行；使用唯一整数 id |
+| 使用时间戳作为游标 | 重复的时间戳会导致某些行被跳过或重复返回；使用唯一整数 id |

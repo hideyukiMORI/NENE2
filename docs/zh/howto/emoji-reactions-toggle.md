@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT263（`NENE2-FT/reactionlog`）——表情符号反应：切换（添加/移除）、分组计数、每用户反应列表
 
-演示一个反应 API，每个用户可以对任何目标（帖子、评论等）使用任意表情或反应类型做出反应。单个 `PUT` 端点实现切换：不存在时添加，已存在时移除。按反应类型的分组计数通过汇总查询返回。复合 `UNIQUE` 约束强制每用户每类型只能有一个反应，`DatabaseConstraintException` 处理并发切换竞争。
+演示一个反应 API，每个用户可以对任何目标（帖子、评论等）使用任意表情或反应类型做出反应。单个 `PUT` 端点实现切换：不存在时添加，已存在时移除。按反应类型的分组计数通过汇总查询返回。复合 `UNIQUE` 约束确保每个用户对每个目标的每种类型只能有一个反应，`DatabaseConstraintException` 处理并发切换竞争。
 
 ---
 
@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_reactions_target ON reactions (target_id, target_
 CREATE INDEX IF NOT EXISTS idx_reactions_user   ON reactions (user_id);
 ```
 
-`UNIQUE(target_id, target_type, reaction_type, user_id)` 强制每个唯一（目标、用户、反应）组合只有一条记录。尝试插入重复记录会触发约束违反，应用层将其捕获为 `DatabaseConstraintException`。
+`UNIQUE(target_id, target_type, reaction_type, user_id)` 确保每个（目标、用户、反应）组合只有一条记录。尝试插入重复记录会触发约束违反，应用层将其捕获为 `DatabaseConstraintException`。
 
 `target_type` 允许同一反应系统服务多种实体类型（`post`、`comment`、`message`），无需单独的表。
 
@@ -73,9 +73,9 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
 1. `SELECT` 检查反应是否存在。
 2. 若存在：`DELETE` → 返回 `false`（已移除）。
 3. 若不存在：`INSERT` → 返回 `true`（已添加）。
-4. 若 `INSERT` 因 UNIQUE 违反失败（`DatabaseConstraintException`）：在 `SELECT` 和 `INSERT` 之间，并发请求插入了相同的行。视为"已移除"（并发切换胜出）→ 返回 `false`。
+4. 若 `INSERT` 因违反 UNIQUE 约束而失败（`DatabaseConstraintException`）：在 `SELECT` 和 `INSERT` 之间，并发请求插入了相同的行。视为"已移除"（并发切换胜出）→ 返回 `false`。
 
-**为什么用 `SELECT` 再 `INSERT`？** 另一种方式是 `INSERT OR IGNORE` 并通过检查 `changes() == 0` 来检测行已存在的情况。显式 `SELECT` 方式意图更清晰，且无需额外查询即可产生干净的返回值（添加与移除）。
+**为什么先 `SELECT` 再 `INSERT`？** 另一种方式是 `INSERT OR IGNORE` 并通过检查 `changes() == 0` 来检测行已存在的情况。显式 `SELECT` 方式意图更清晰，且无需额外查询即可得到清晰的返回值（已添加或已移除）。
 
 ---
 
@@ -135,7 +135,7 @@ public function summary(string $targetId, string $targetType, ?string $userId): 
 
 两个查询：
 1. 分组计数：`GROUP BY reaction_type ORDER BY cnt DESC`——最受欢迎的优先。
-2. 每用户反应（如果提供 `$userId`）：该用户已应用了哪些反应类型。
+2. 用户的反应（如果提供 `$userId`）：该用户已添加了哪些反应类型。
 
 `ORDER BY cnt DESC` 将使用最多的反应排在最前，符合典型的显示优先级。
 
@@ -159,7 +159,7 @@ public function summary(string $targetId, string $targetType, ?string $userId): 
 }
 ```
 
-`counts` 是从反应类型到计数的映射。`user_reactions` 是 `alice` 已应用的反应列表。客户端可以高亮 `👍` 来表示 alice 的活跃反应。
+`counts` 是从反应类型到计数的映射。`user_reactions` 是 `alice` 已添加的反应列表。客户端可以高亮 `👍` 来表示 Alice 当前的反应。
 
 ---
 
@@ -176,7 +176,7 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 }
 ```
 
-`DELETE /reactions/{targetType}/{targetId}/{reactionType}` 请求体中携带 `user_id`，不带切换语义地移除特定反应。适用于客户端希望无论当前状态如何都移除特定反应类型的场景。
+`DELETE /reactions/{targetType}/{targetId}/{reactionType}` 在请求体中携带 `user_id`，直接移除特定反应，不涉及切换语义。适用于客户端希望无论当前状态如何都移除特定反应类型的场景。
 
 未找到匹配反应时返回 404（`$count == 0`）。
 
@@ -200,7 +200,7 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 | 切换端点 | `PUT` | 语义上合适；幂等 |
 | 反应标识 | 4 列复合键 | 无需单独的反应类型表 |
 | `target_type` | 路径参数 | 允许一个端点服务多种实体类型 |
-| 请求体中的 `user_id` | 必填字段 | 本 FT 避免要求认证中间件 |
+| 请求体中的 `user_id` | 必填字段 | 使本 FT 无需依赖认证中间件 |
 | 摘要中的 `user_id` | 查询参数 | 可选——摘要是公开的；按用户的详情需显式请求才返回 |
 
 ---

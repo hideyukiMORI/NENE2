@@ -55,7 +55,7 @@ MCP 服务器是 stdio 进程。它不是 HTTP 服务器——需要由 MCP 客�
 
 ## 本地冒烟检查
 
-使用冒烟辅助脚本无需样板代码即可运行完整的 JSON-RPC 序列。
+使用冒烟检查辅助脚本，无需编写样板代码即可运行完整的 JSON-RPC 序列。
 
 首先需要启动 app 服务：
 
@@ -92,7 +92,7 @@ printf '%s\n' \
   | docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
 ```
 
-响应应包含来自文档化本地 HTTP API 的结构化内容，并可能包含 request id 元数据。
+响应应包含来自文档化本地 HTTP API 的结构化内容，并可能包含请求 ID 元数据。
 
 ## 可用工具
 
@@ -119,7 +119,7 @@ docker compose run --rm app composer mcp
 {"name": "getItemsByYear", "arguments": {"year": 2026}}
 ```
 
-错误（当模式指定 `integer` 时会被拒绝）：
+错误（当 schema 指定 `integer` 时会被拒绝）：
 
 ```json
 {"name": "getItemsByYear", "arguments": {"year": "2026"}}
@@ -148,5 +148,5 @@ docker compose run --rm app composer mcp
 - 本地 MCP 服务器指南：`docs/integrations/local-mcp-server.md`
 - MCP 工具策略：`docs/integrations/mcp-tools.md`
 - MCP 目录：`docs/mcp/tools.json`
-- 客户端项目启动指南：`docs/development/client-project-start.md`
+- 客户项目起步指南：`docs/development/client-project-start.md`
 - 认证边界：`docs/development/authentication-boundary.md`

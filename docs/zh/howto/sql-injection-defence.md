@@ -88,9 +88,9 @@ public function search(string $query = '', string $sortField = 'id', string $sor
 }
 ```
 
-`ORDER BY` 不能使用参数化占位符——列名必须被插入。正确的防御是显式白名单：只有 `ALLOWED_SORT_FIELDS` 中的值才可以出现在 SQL 字符串中。任何其他值都抛出异常（控制器中返回 400）。
+`ORDER BY` 不能使用参数化占位符——列名只能直接拼接到 SQL 字符串中。正确的防御是显式白名单：只有 `ALLOWED_SORT_FIELDS` 中的值才可以出现在 SQL 字符串中。任何其他值都抛出异常（控制器中返回 400）。
 
-`sortDir` 被精确映射到 `'ASC'` 或 `'DESC'`——用户输入永远不会直接插入。
+`sortDir` 被精确映射到 `'ASC'` 或 `'DESC'`——用户输入永远不会被直接拼接到 SQL 中。
 
 ---
 
@@ -160,7 +160,7 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 GET /products?order=DESC;%20DROP%20TABLE%20products;--
 ```
 
-**观察结果**：`strtolower($sortDir) === 'desc'` 对注入值为 `false`。方向降级为 `'ASC'`。注入的 SQL 永远不会被插入。返回 200，商品按 ASC 排序。
+**观察结果**：`strtolower($sortDir) === 'desc'` 对注入值为 `false`。方向回退为 `'ASC'`。注入的 SQL 永远不会被插入。返回 200，商品按 ASC 排序。
 
 **结论**：**BLOCKED** — 方向被精确映射到 `'ASC'` 或 `'DESC'`，永远不直接插入。
 
@@ -234,7 +234,7 @@ GET /products?q=%25   （URL 解码后：%）
 
 **观察结果**：`$q = '%'` 作为 LIKE 参数绑定。`LIKE '%' || '%' || '%'` = `LIKE '%%%'`，匹配每一行。所有商品都被返回。
 
-**结论**：**EXPOSED** — 用户输入中的 `%` 和 `_` 未被转义。搜索 `%` 匹配所有内容；搜索 `_` 匹配任意单个字符。转义 LIKE 元字符，或将此行为记录为有意为之。
+**结论**：**EXPOSED** — 用户输入中的 `%` 和 `_` 未被转义。搜索 `%` 匹配所有内容；搜索 `_` 匹配任何非空值。转义 LIKE 元字符，或将此行为记录为有意为之。
 
 ---
 
@@ -246,7 +246,7 @@ GET /products?q=%25   （URL 解码后：%）
 GET /products?q=widget%00extra
 ```
 
-**观察结果**：PHP 的 `?` 绑定将包含空字节的原始字符串传递给 SQLite 的参数化查询。SQLite 将空字节视为字符串的一部分。`LIKE '%widget\0extra%'` 不匹配正常商品名称。不发生注入。
+**观察结果**：PDO 的 `?` 绑定将包含空字节的原始字符串传递给 SQLite 的参数化查询。SQLite 将空字节视为字符串的一部分。`LIKE '%widget\0extra%'` 不匹配正常商品名称。不发生注入。
 
 **结论**：**BLOCKED** — 参数化查询将空字节作为字面字符串内容处理。
 
@@ -260,7 +260,7 @@ GET /products?q=widget%00extra
 GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 ```
 
-**观察结果**：PDO 每次 `query()`/`prepare()` 调用只执行一条语句——默认不支持堆叠查询。即使 PDO 允许多条语句，值也作为参数绑定（不插入）。注入的 INSERT 作为字面 LIKE 搜索文本存储。
+**观察结果**：PDO 每次 `query()`/`prepare()` 调用只执行一条语句——默认不支持堆叠查询。即使 PDO 允许多条语句，值也是作为参数绑定的（不会拼接到 SQL 中）。注入的 INSERT 只会被当作字面的 LIKE 搜索文本处理。
 
 **结论**：**BLOCKED** — 参数化绑定 + PDO 单语句模式防止堆叠查询。
 
@@ -283,7 +283,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 | ATK-11 | 空字节注入 | BLOCKED |
 | ATK-12 | 堆叠查询 | BLOCKED |
 
-**生产前需修复的真实漏洞**：
+**投入生产前需修复的真实漏洞**：
 1. **ATK-10** — 绑定前转义 LIKE 元字符（`%`、`_`、`\`），防止通配符洪水。
 
 ---
@@ -294,7 +294,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 |---|---|---|
 | WHERE 中的值 | `WHERE id = {$id}` | `WHERE id = ?` 配合 `[$id]` |
 | LIKE 搜索 | `WHERE name LIKE '%{$q}%'` | `WHERE name LIKE '%' \|\| ? \|\| '%'` |
-| ORDER BY 列 | `ORDER BY {$sortField}` | `in_array($sortField, ALLOWED, true)` + 通过后插值 |
+| ORDER BY 列 | `ORDER BY {$sortField}` | `in_array($sortField, ALLOWED, true)` + 通过后拼接到 SQL 中 |
 | ORDER BY 方向 | `ORDER BY col {$dir}` | `$dir === 'desc' ? 'DESC' : 'ASC'` |
 | 路径参数 ID | `WHERE id = {$id}` | `(int) $id` + 参数化 |
 

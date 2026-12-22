@@ -1,6 +1,6 @@
 # 部署到生产环境
 
-本指南涵盖在生产环境中运行基于 NENE2 的应用程序的最低步骤：构建生产镜像、安全管理环境变量以及在应用前面部署反向代理。
+本指南涵盖在生产环境中运行基于 NENE2 的应用程序所需的最基本步骤：构建生产镜像、安全管理环境变量以及在应用前面部署反向代理。
 
 **前提条件**：您的应用程序可通过 `docker compose up -d app` 在本地正常运行。
 
@@ -77,7 +77,7 @@ docker push my-registry/my-app:latest
 
 ## 3. 在前端放置反向代理
 
-NENE2 的 Apache 容器不适合直接面对互联网。请在它前面部署 Nginx、Caddy 或云负载均衡器。
+NENE2 的 Apache 容器并非为直接暴露在互联网上而设计。请在它前面部署 Nginx、Caddy 或云负载均衡器。
 
 ### Nginx 示例
 
@@ -147,7 +147,7 @@ curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 
 ## 7. Problem Details 类型 URI
 
-NENE2 使用 `https://nene2.dev/problems/...` 作为框架官方域名。内置错误类型页面会自动解析到该域名，标准错误集无需任何配置。
+NENE2 的错误响应包含形如 `https://nene2.dev/problems/...` 的 `type` URI，其中的域名是 NENE2 框架的注册域名。内置错误类型的页面会自动在该域名下解析，标准错误集无需任何配置。
 
 如果您的项目定义了**自定义问题类型**（例如 `payment-failed`），并希望这些 URI 解析到您自己的域名，请在 `.env` 中设置 `PROBLEM_DETAILS_BASE_URL`：
 

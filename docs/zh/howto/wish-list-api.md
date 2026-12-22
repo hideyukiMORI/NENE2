@@ -1,6 +1,6 @@
 # 操作指南：愿望清单 API（VULN-A~L 安全评估）
 
-本指南演示一个具有完整 CRUD、管理员覆盖以及涵盖 VULN-A 至 VULN-L 的安全加固的个人愿望清单 API。
+本指南演示一个个人愿望清单 API，它支持完整的 CRUD 和管理员特权访问，并进行了涵盖 VULN-A 至 VULN-L 的安全加固。
 
 ## 模式概述
 
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_wishes_user ON wishes (user_id, priority DESC, id
 
 ## VULN-A：SQL 注入
 
-所有查询使用带命名占位符的 PDO 参数化语句。标题 `'; DROP TABLE wishes; --` 被原样存储而不造成任何破坏：
+所有查询使用带命名占位符的 PDO 预处理语句。标题 `'; DROP TABLE wishes; --` 被原样存储而不造成任何破坏：
 
 ```php
 $this->pdo->prepare(
@@ -66,7 +66,7 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 
 ## VULN-D：管理员 Fail-Closed
 
-空 `adminKey` 永远不授予管理员权限。没有此守卫，未配置的部署会将每个 `X-Admin-Key: ` 头部视为有效：
+空 `adminKey` 永远不授予管理员权限。没有此守卫，未配置的部署会将缺失或为空的 `X-Admin-Key: ` 头部视为有效：
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -128,7 +128,7 @@ GET    /users/{userId}/wishes  列出用户的愿望（所有者或管理员）
 | `title` | 非空，最多 200 字符 |
 | `url` | 可选，最多 500 字符 |
 | `priority` | 整数 0–100（非字符串/浮点数）；默认 0 |
-| `fulfilled` | 在 PATCH 中仅布尔值（非 1/0） |
+| `fulfilled` | PATCH 时仅接受布尔值（非 1/0） |
 | `{id}` 路径参数 | `ctype_digit`，最多 18 字符，>0；否则 404 |
 
 ## 另请参阅

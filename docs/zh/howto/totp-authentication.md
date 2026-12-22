@@ -3,7 +3,7 @@
 ## 概述
 
 本指南说明如何使用 NENE2 实现 RFC 6238 TOTP（基于时间的一次性密码）双因素认证。
-提供与 Google Authenticator、Authy 兼容的密钥生成、代码验证、重放攻击防护和暴力破解锁定。
+提供与 Google Authenticator、Authy 兼容的密钥生成、验证码校验、重放攻击防护和暴力破解锁定。
 
 ---
 
@@ -31,7 +31,7 @@ CREATE TABLE used_totp_steps (
 );
 ```
 
-`used_totp_steps` 表是**重放攻击防护**的核心。记录已使用的时间步骤。
+`used_totp_steps` 表是**重放攻击防护**的核心。该表记录已使用的时间步。
 
 ---
 
@@ -40,9 +40,9 @@ CREATE TABLE used_totp_steps (
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | POST | `/users/{id}/totp/setup` | 生成 TOTP 密钥（返回后注册到 Authenticator 应用） |
-| POST | `/users/{id}/totp/enable` | 验证代码并启用 2FA |
-| POST | `/users/{id}/totp/verify` | 验证代码（登录流程） |
-| DELETE | `/users/{id}/totp` | 禁用 2FA（需要有效代码） |
+| POST | `/users/{id}/totp/enable` | 校验验证码并启用 2FA |
+| POST | `/users/{id}/totp/verify` | 校验验证码（登录流程） |
+| DELETE | `/users/{id}/totp` | 禁用 2FA（需要有效的验证码） |
 | GET | `/users/{id}/totp` | 获取 2FA 状态 |
 
 ---
@@ -51,7 +51,7 @@ CREATE TABLE used_totp_steps (
 
 自 v1.5 起，风险较高的加密部分可直接使用框架提供的 `Nene2\Auth\TotpAuthenticator` 和
 `Nene2\Auth\RecoveryCodes`（ADR 0009 的稳定公开 API）。无需在每个应用中重新实现
-RFC 6238 计算、Base32 和常量时间比较。
+RFC 6238 计算、Base32 和恒定时间比较。
 与 `SecureTokenHelper` 相同的分工：风险较高的加密由框架提供唯一实现，而注册/挑战的 HTTP 流程、
 强制策略、密钥的静态加密以及重放防护的持久化则由应用负责。
 
@@ -129,7 +129,7 @@ class TotpGenerator
 
 ### 重放攻击防护
 
-TOTP 代码在 30 秒内有效。相同代码被使用两次就可能被冒用。
+TOTP 验证码在 30 秒内有效。如果同一验证码可以使用两次，攻击者就可能冒充用户。
 通过 `used_totp_steps` 表记录已使用的 time_step，拒绝重复使用。
 
 ```php
@@ -148,7 +148,7 @@ $this->repo->markStepUsed($userId, $matchedStep, $now);
 
 ### 时序攻击防护
 
-TOTP 代码的比较使用 `hash_equals()`。`===` 或 `strcmp()` 会提前终止字符串比较，导致从响应时间推断出匹配位数。
+比较 TOTP 验证码时使用 `hash_equals()`。`===` 或 `strcmp()` 会提前终止字符串比较，攻击者因此可以从响应时间推断出匹配的位数。
 
 ```php
 // 不安全：易受时序攻击
@@ -160,14 +160,14 @@ if (hash_equals($expected, $inputCode)) { ... }
 
 ### 时间窗口（时钟偏差容忍）
 
-`window = 1` 允许当前步骤 ± 1（= ±30 秒）。
+`window = 1` 允许当前时间步 ± 1（= ±30 秒）。
 智能手机的时钟偏差几乎都在此范围内。
 扩大窗口会降低安全性，推荐值为 1。
 
 ### 暴力破解锁定
 
 3 次失败后锁定 15 分钟（423 Locked）。
-锁定期间即使输入正确代码也会被拒绝（防止时序预言机，即 timing oracle）：
+锁定期间即使输入正确的验证码也会被拒绝（防止时序预言机，即 timing oracle）：
 
 ```php
 if ($this->repo->isLocked($userId, $now)) {
@@ -179,8 +179,8 @@ if ($this->repo->isLocked($userId, $now)) {
 
 1. `POST /users/{id}/totp/setup` 生成密钥
 2. 将响应中的 `secret`（Base32）或 `otpauth_uri` 注册到 Authenticator 应用
-3. `POST /users/{id}/totp/enable` 验证首次代码并激活
-4. 激活前密钥保存在 DB 中但 `is_enabled = false`
+3. `POST /users/{id}/totp/enable` 校验首个验证码并启用 2FA
+4. 启用前，密钥虽已保存在 DB 中，但 `is_enabled = false`
 
 ```
 otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&digits=6&period=30
@@ -189,7 +189,7 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 ### 重新设置使旧密钥失效
 
 再次调用 `POST /users/{id}/totp/setup` 会覆盖旧密钥，
-`used_totp_steps` 也会被删除。旧密钥生成的代码将无法认证。
+`used_totp_steps` 也会被删除。旧密钥生成的验证码将无法通过认证。
 
 ---
 
@@ -199,14 +199,14 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 |---|---|---|
 | A | 重放攻击 | 通过 `used_totp_steps` 记录已使用的 time_step |
 | B | 暴力破解 | 3 次失败后锁定 15 分钟（423） |
-| C | 锁定期间的正确代码 | 优先进行锁定判断，完全不执行代码验证 |
-| D | 非法禁用 2FA | DELETE 也需要有效代码 |
-| E | 非法启用 2FA | enable 必须进行代码验证 |
-| F | 旧密钥被利用 | 重新设置时删除旧密钥和已使用步骤 |
-| G | IDOR | 代码使用每个用户独立的 secret 进行验证 |
+| C | 锁定期间的正确验证码 | 优先进行锁定判断，完全不执行验证码校验 |
+| D | 非法禁用 2FA | DELETE 也需要有效的验证码 |
+| E | 非法启用 2FA | enable 必须校验验证码 |
+| F | 旧密钥被利用 | 重新设置时删除旧密钥和已使用的时间步 |
+| G | IDOR | 验证码使用每个用户独立的 secret 进行校验 |
 | H | 密钥泄露 | verify/enable 响应中不包含 secret |
-| I | 格式错误的代码 | 不匹配 → 401（格式验证可选） |
-| J | 空代码 | required 验证返回 422 |
+| I | 格式错误的验证码 | 不匹配 → 401（格式验证可选） |
+| J | 空验证码 | required 验证返回 422 |
 | K | 未启用时进行 verify | 通过 `is_enabled` 检查返回 409 |
 | L | 不存在的用户 | findUser() → null → 404 |
 
@@ -214,8 +214,8 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 
 ## 测试注意事项
 
-由于 TOTP 代码依赖时间，连续使用相同 time_step 的代码会被视为重放。
-测试中使用 `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` 生成不同步骤的代码：
+由于 TOTP 验证码依赖时间，连续使用相同 time_step 的验证码会被视为重放。
+测试中使用 `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` 生成不同时间步的验证码：
 
 ```php
 $enableCode  = $gen->computeCode($secret, $gen->currentTimeStep());     // 用于 enable

@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南说明如何使用 NENE2 实现支付 Webhook 接收 API。提供 HMAC-SHA256 签名验证、幂等处理（event_id UNIQUE 约束）以及状态转换守护。
+本指南说明如何使用 NENE2 实现支付 Webhook 接收 API。内容涵盖 HMAC-SHA256 签名验证、幂等处理（event_id UNIQUE 约束）以及状态转换检查。
 
 ---
 
@@ -174,4 +174,4 @@ private function signedReq(string $path, array $body): ResponseInterface
 
 ## 参考实现
 
-`../NENE2-FT/paymentlog/` — FT163 实地试验（18 个测试、签名验证、幂等处理、转换守护）
+`../NENE2-FT/paymentlog/` — FT163 实地试验（18 个测试、签名验证、幂等处理、转换检查）

@@ -7,7 +7,7 @@
 - 管理员通过 `POST /notifications`（仅管理员）向指定用户发送通知。
 - 用户通过 `GET`、`POST /read`、`DELETE` 接收和管理自己的通知。
 - 每次列表响应都返回 `unread_count`。
-- `?unread=1` 过滤为仅未读通知。
+- `?unread=1` 只返回未读通知。
 - 标记为已读是幂等的（已读通知返回 200，而非错误）。
 
 ## 数据库结构
@@ -62,7 +62,7 @@ if ($unreadOnly === true) {
 }
 ```
 
-查询参数 `?unread=1` 激活此路径；任何其他值列出所有通知。
+查询参数 `?unread=1` 启用此路径；传入任何其他值都会列出所有通知。
 
 ## IDOR：用户范围限制
 
@@ -98,7 +98,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 | 请求体 `type` | 以下之一：info、warning、error、success |
 | 请求体 `title` | 非空，最多 200 字符 |
 | `X-User-Id` 请求头 | 读取/删除必填；`ctype_digit`，> 0 |
-| `X-Admin-Key` 请求头 | 发送必填；为空时故障关闭 |
+| `X-Admin-Key` 请求头 | 发送必填；为空时一律拒绝（故障关闭） |
 
 ## 路由
 

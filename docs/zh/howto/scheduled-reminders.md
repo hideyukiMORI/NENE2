@@ -50,17 +50,17 @@ public static function userId(string $header): ?int
 ```
 
 关键属性：
-- `ctype_digit()` — 免疫 ReDoS，拒绝 `0`、`-1`、`1.5`、`abc`、空字符串。
+- `ctype_digit()` — 免疫 ReDoS，拒绝 `-1`、`1.5`、`abc` 和空字符串。
 - `strlen > 18` — `(int)` 转换前的溢出检查（`PHP_INT_MAX` 是 19 位数字）。
 - `$id > 0` — 拒绝解析后的整数零。
 
-在生产环境中，替换为 JWT 或 session 校验。`X-User-Id` 模式适用于上游网关已认证用户并转发其 ID 的内部服务。
+在生产环境中，请将其替换为 JWT 或 session 校验。`X-User-Id` 模式适用于上游网关已认证用户并转发其 ID 的内部服务。
 
 ---
 
 ## 未来日期时间校验（时区感知）
 
-`remind_at` 必须是带有明确时区偏移的有效 ISO 8601 日期时间，**并且**相对于当前时间必须严格在未来：
+`remind_at` 必须是带有明确时区偏移的有效 ISO 8601 日期时间，**并且**必须严格晚于当前时间：
 
 ```php
 $now      = (new DateTimeImmutable())->format(DATE_ATOM);
@@ -118,7 +118,7 @@ public static function isoDatetime(mixed $raw): ?string
 }
 ```
 
-`DateTimeImmutable` 对象比较（`>`）在比较前将两侧都转换为 UTC——因此 `2026-06-01T09:00:00+09:00`（UTC 00:00）与 `2026-06-01T01:00:00+01:00`（UTC 00:00）被正确比较为相等。
+`DateTimeImmutable` 对象比较（`>`）在比较前将两侧都转换为 UTC——因此 `2026-06-01T09:00:00+09:00`（UTC 00:00）与 `2026-06-01T01:00:00+01:00`（UTC 00:00）会被正确判定为相等。
 
 ---
 
@@ -137,7 +137,7 @@ public function findForUser(int $id, int $userId): ?Reminder
 }
 ```
 
-如果提醒属于另一个用户，`findForUser()` 返回 `null`——调用者收到 `404 Not Found`，与"提醒不存在"无法区分。返回 `403 Forbidden` 会确认 ID 存在，泄露枚举信息。
+如果提醒属于另一个用户，`findForUser()` 返回 `null`——调用者收到 `404 Not Found`，与"提醒不存在"无法区分。返回 `403 Forbidden` 则会确认该 ID 存在，使 ID 枚举成为可能。
 
 ---
 
@@ -177,7 +177,7 @@ public function cancel(int $id, int $userId): bool
 }
 ```
 
-UPDATE 中的 `WHERE status = 'pending'` 确保竞态条件（两个并发取消请求）只导致一行被更新。
+UPDATE 中的 `WHERE status = 'pending'` 确保即使出现竞态条件（两个并发的取消请求），也只会更新一行。
 
 ---
 
@@ -236,11 +236,11 @@ CREATE INDEX idx_reminders_user   ON reminders (user_id, id);
 CREATE INDEX idx_reminders_status ON reminders (status, id);
 ```
 
-`remind_at` 存储为带提交者时区偏移的原始 ISO 8601 字符串（例如 `2026-06-01T09:00:00+09:00`）。DB 不规范化为 UTC——应用负责正确比较（见 `V::futureDatetime()`）。
+`remind_at` 存储为带提交者时区偏移的原始 ISO 8601 字符串（例如 `2026-06-01T09:00:00+09:00`）。DB 不会将其规范化为 UTC——由应用负责正确比较（见 `V::futureDatetime()`）。
 
 两个索引：
-- `(user_id, id)` — 覆盖按用户列表和取消查找
-- `(status, id)` — 覆盖轮询器查询，获取应触发的 `pending` 提醒
+- `(user_id, id)` — 覆盖按用户列出提醒和取消提醒时的查找
+- `(status, id)` — 覆盖轮询器获取到期 `pending` 提醒的查询
 
 ---
 
@@ -255,7 +255,7 @@ enum ReminderStatus: string
 }
 ```
 
-只有 `pending` 提醒可以取消（否则返回 `409`）。`triggered` 由后台任务在提醒触发时设置——此 API 不包含触发端点，触发端点应在 HTTP 服务器之外的定时任务上运行。
+只有 `pending` 提醒可以取消（否则返回 `409`）。`triggered` 由后台任务在提醒触发时设置——此 API 不包含触发端点，该端点应作为定时任务在 HTTP 服务器之外运行。
 
 ---
 

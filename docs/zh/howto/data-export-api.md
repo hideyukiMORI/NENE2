@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT312（`NENE2-FT/exportlog`）——数据导出（GDPR 风格）：通过基于令牌的下载实现的异步 `pending→ready` 状态机，通过 `toPublicArray()` 排除 PII（password_hash 和 phone 从不出现在 GET 响应或导出载荷中），ARGON2ID 密码哈希，64 位十六进制导出令牌，过期导出返回 410 Gone，待处理时尝试下载返回 409，19 个测试 / 32 个断言全部通过。
 
-本指南展示如何构建用户数据导出系统（GDPR 第 20 条可移植性），其中导出是异步的，通过令牌保护，且 PII 敏感字段从不泄露。
+本指南展示如何构建用户数据导出系统（GDPR 第 20 条可移植性），其中导出异步执行并受令牌保护，敏感的 PII 字段绝不会泄露。
 
 ## 数据库结构
 
@@ -35,7 +35,7 @@ CREATE TABLE data_exports (
 | 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/users` | 注册用户 |
-| `GET` | `/users/{id}` | 获取用户（排除 PII） |
+| `GET` | `/users/{id}` | 获取用户（不含 `phone` 和 `password_hash`） |
 | `POST` | `/users/{id}/export` | 请求数据导出 → 202 |
 | `POST` | `/exports/{token}/process` | 处理导出（异步 worker） |
 | `GET` | `/exports/{token}` | 下载已完成的导出 |
@@ -58,7 +58,7 @@ final class User
 }
 ```
 
-`GET /users/{id}` 响应调用 `toPublicArray()`——从不使用完整数组。`phone` 和 `password_hash` 存储但从不通过 API 返回。
+`GET /users/{id}` 的处理器返回 `toPublicArray()` 的结果，从不返回完整数组。`phone` 和 `password_hash` 会存储在数据库中，但绝不会通过 API 返回。
 
 导出载荷也应用相同的排除：导出从 `toPublicArray()`（或等效方法）构建，而非直接来自原始数据库行。
 
@@ -68,7 +68,7 @@ final class User
 $passwordHash = password_hash($password, PASSWORD_ARGON2ID);
 ```
 
-ARGON2ID 是推荐的现代算法（内存硬化，抵抗 GPU 攻击）。`PASSWORD_BCRYPT` 可以接受，但对 GPU 破解抵抗力较弱。
+ARGON2ID 是推荐的现代算法（内存困难型，可抵抗 GPU 攻击）。`PASSWORD_BCRYPT` 可以接受，但对 GPU 破解抵抗力较弱。
 
 ## 异步导出——pending → ready
 
@@ -88,7 +88,7 @@ GET /exports/{token}  →  200 OK（下载）
 $token = bin2hex(random_bytes(32)); // 64 位十六进制字符
 ```
 
-**处理处理器：**
+**处理导出的处理器：**
 ```php
 if ($export->status === 'ready') {
     return 200; // 已处理，幂等
@@ -115,9 +115,9 @@ if ($export->status !== 'ready') {
 
 | 状态 | 下载响应 |
 |------|---------|
-| `pending` | 409 Conflict |
+| `pending`（未过期） | 409 Conflict |
 | `ready`（未过期） | 200 OK 附载荷 |
-| `ready`（已过期） | 410 Gone |
+| `pending` 或 `ready`（已过期） | 410 Gone |
 
 410 Gone 用于已过期的资源（GDPR：导出数据不应无限期保留）。
 
@@ -127,7 +127,7 @@ if ($export->status !== 'ready') {
 
 | 反模式 | 风险 |
 |---|---|
-| GET 响应中包含 `password_hash` | 密码哈希暴露；支持离线破解 |
+| GET 响应中包含 `password_hash` | 密码哈希暴露；使离线破解成为可能 |
 | 无认证情况下 GET 响应包含 `phone` | PII 泄露；任何知道用户 ID 的人都能获取电话号码 |
 | 导出载荷包含 `password_hash` | GDPR 违规；导出是面向用户的数据可移植性文档 |
 | 使用 `PASSWORD_MD5` 或 `PASSWORD_DEFAULT` | 弱密码哈希；升级到 ARGON2ID |

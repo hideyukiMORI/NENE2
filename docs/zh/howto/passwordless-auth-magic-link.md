@@ -100,7 +100,7 @@ if ($link['used_at'] !== null) {
 $this->repository->markMagicLinkUsed($linkId, $now);
 ```
 
-同一个 Magic Link 不能被使用两次。防止被拦截链接的重用。
+同一个 Magic Link 不能被使用两次。这样可防止被截获的链接遭到重用。
 
 ### 会话使失效（注销）
 
@@ -112,7 +112,7 @@ if ($session !== null && $session['revoked_at'] === null) {
 return $this->responseFactory->createEmpty(204);
 ```
 
-`/me` 端点如果 `revoked_at !== null` 则返回 401。
+当 `revoked_at !== null` 时，`/me` 端点返回 401。
 
 ## 会话验证流程
 
@@ -169,7 +169,7 @@ public function findOrCreateUser(string $email, string $now): int
 ## Magic Link 有效期
 
 - **Magic Link**：15 分钟（900 秒）——给用户留出打开邮件并点击链接的时间
-- **Session Token**：24 小时（86400 秒）——常规 API 会话
+- **会话令牌**：24 小时（86400 秒）——常规 API 会话
 
 ```php
 $expiresAt = date('c', time() + 900);    // magic link：15 分钟

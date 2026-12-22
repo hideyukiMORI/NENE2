@@ -5,7 +5,7 @@
 ## 核心组件
 
 - **端点注册表**：每个订阅者存储 URL、事件过滤器和经过哈希的 secret。
-- **投递队列**：每个（端点、事件）对一条记录，跟踪尝试次数和状态。
+- **投递队列**：每个（端点，事件）组合对应一条记录，跟踪尝试次数和状态。
 - **签名器**：生成接收方可以验证的 HMAC-SHA256 签名。
 - **URL 验证器**：在存储端点之前阻断 SSRF 目标。
 
@@ -62,7 +62,7 @@ public function sign(string $rawSecret, string $body, string $timestamp): string
 
 ## SSRF 防护
 
-在存储之前验证每个 webhook URL。至少阻断：
+在存储之前验证每个 webhook URL。至少应执行以下检查：
 
 ```php
 final class UrlValidator
@@ -107,7 +107,7 @@ public function toArray(): array
 }
 ```
 
-适用于：GET /webhooks/{id}、列出端点，以及任何记录端点元数据的审计日志。
+这适用于 GET /webhooks/{id} 响应、列表响应，以及任何记录端点元数据的审计日志。
 
 ## 重试逻辑
 
@@ -131,7 +131,7 @@ Worker 应实现指数退避（例如 `2^attempt_count` 秒）以避免持续冲
 
 ## 停用
 
-在分发时，停用端点（`active = 0`）被排除在扇出查询之外：
+在分发时，已停用的端点（`active = 0`）会被排除在扇出查询之外：
 
 ```sql
 SELECT * FROM webhook_endpoints WHERE event_type = ? AND active = 1
@@ -145,10 +145,10 @@ SELECT * FROM webhook_endpoints WHERE event_type = ? AND active = 1
 如果 DB 被攻破，攻击者无法提取 secret 来伪造发送给接收方的 webhook 签名。原始 secret 在创建时一次性返回，必须由调用方安全存储。
 
 **为什么在签名中包含时间戳？**
-没有时间戳的签名可以无限期重放。在 HMAC 中包含 `{timestamp}.{body}` 意味着拦截 webhook 的攻击者无法重新发送它——接收方可以拒绝 ±5 分钟窗口之外的时间戳。
+没有时间戳的签名可以无限期重放。在 HMAC 中包含 `{timestamp}.{body}` 意味着拦截到 webhook 的攻击者无法在事后重新发送它——接收方可以拒绝 ±5 分钟窗口之外的时间戳。
 
 **为什么使用 `hash_equals()` 而不是 `===`？**
-PHP 的 `===` 是短路比较：一旦两个字符不同就停止。攻击者可以测量比较两个字符串所需的时间，推断有多少前导字符匹配，从而实现时序预言攻击，逐字节暴力破解 secret。`hash_equals()` 无论字符串在哪里不同都以恒定时间运行。
+PHP 的 `===` 是短路比较：一旦两个字符不同就停止。攻击者可以测量比较两个字符串所需的时间，推断有多少前导字符匹配，从而实现时序预言机攻击，逐字节还原出预期签名。`hash_equals()` 无论字符串在哪里不同都以恒定时间运行。
 
 **为什么在注册时而不是分发时验证 URL？**
-在注册时阻断无效 URL 可以立即向订阅者反馈，并防止错误数据进入投递队列。DNS 重绑定攻击还需要在分发时进行额外验证。
+在注册时阻断无效 URL 可以立即向订阅者反馈，并防止错误数据进入投递队列。要防范 DNS 重绑定攻击，还需要在分发时进行额外验证。

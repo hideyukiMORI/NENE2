@@ -1,11 +1,11 @@
 # 内容收藏集
 
-文章策划收藏集（公开/私有）系统的实现指南。讲解公开设置、IDOR 防护（隐藏资源是否存在）、幂等添加以及位置的连续重排。
+精选文章收藏集（公开/私有）系统的实现指南。讲解公开设置、IDOR 防护（隐藏资源是否存在）、幂等添加以及位置的连续重排。
 
 ## 概述
 
 - 用户创建命名收藏集（列表）
-- 每个收藏集中添加文章（最多 50 篇）
+- 可向每个收藏集添加文章（最多 50 篇）
 - `is_public` 标志：公开收藏集任何人都可以浏览
 - 私有收藏集对非所有者返回 404（隐藏存在性模式）
 - 添加文章是幂等的（已存在返回 200，新增返回 201）
@@ -20,7 +20,7 @@
 | `PUT` | `/collections/{id}` | 更改收藏集名称/公开设置 |
 | `DELETE` | `/collections/{id}` | 删除收藏集 |
 | `POST` | `/collections/{id}/items` | 添加文章（幂等） |
-| `DELETE` | `/collections/{id}/items/{articleId}` | 删除文章 |
+| `DELETE` | `/collections/{id}/items/{articleId}` | 从收藏集中移除文章 |
 
 ## 数据库设计
 
@@ -74,7 +74,7 @@ $this->repository->addItem($id, $articleId, date('c'));
 return $this->responseFactory->create(['message' => 'article added', 'article_id' => $articleId], 201);
 ```
 
-上限检查仅在"尚未添加的文章"情况下执行。已添加的文章不影响上限（幂等调用）。
+仅对尚未添加的文章执行上限检查。已添加的文章不影响上限（幂等调用）。
 
 ## 删除条目后的位置整合
 

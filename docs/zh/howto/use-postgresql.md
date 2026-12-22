@@ -4,7 +4,7 @@ NENE2 的 `PdoConnectionFactory` 原生支持 `pgsql` 适配器。本指南涵�
 
 ## Docker Compose 配置
 
-添加 `postgres` 服务并为 `app` 服务设置环境变量：
+添加一个使用 `postgres` 镜像的服务，并为 `app` 服务设置环境变量：
 
 ```yaml
 # compose.yaml
@@ -79,9 +79,9 @@ Phinx 会自动将其列类型映射到 PostgreSQL 类型。常用映射：
 
 ## INSERT 后获取 ID——使用 RETURNING id
 
-`DatabaseQueryExecutorInterface::lastInsertId()` 在 PostgreSQL 上返回 `0`，因为 `PDO::lastInsertId()` 需要一个 NENE2 不跟踪的序列名参数。
+`DatabaseQueryExecutorInterface::lastInsertId()` 在 PostgreSQL 上返回 `0`，因为 `PDO::lastInsertId()` 需要传入序列名参数，而 NENE2 并不跟踪序列名。
 
-在 INSERT SQL 中使用 `RETURNING id` 配合 `fetchOne()` 在单次往返中获取生成的主键：
+在 INSERT SQL 中使用 `RETURNING id`，并配合 `fetchOne()`，即可在单次往返中获取生成的主键：
 
 ```php
 // ✓ PostgreSQL 兼容模式
@@ -92,7 +92,7 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` 是标准 PostgreSQL SQL，SQLite ≥ 3.35（2021）也支持。MySQL/MariaDB **不**支持该语法——如果需要同时兼容两者，请针对不同数据库分别编写 repository 实现。
+`RETURNING id` 是标准的 PostgreSQL 语法，SQLite ≥ 3.35（2021）也支持。MySQL/MariaDB **不**支持该语法——如果需要同时支持 PostgreSQL 和 MySQL/MariaDB，请针对不同数据库分别编写 repository 实现。
 
 ### 为什么不用 lastInsertId()？
 
@@ -100,7 +100,7 @@ PostgreSQL 序列默认命名为 `{table}_{column}_seq`（例如 `reviews_id_seq
 
 ## 在测试间重置测试数据
 
-测试隔离需要在每个测试用例之间重置表。不同适配器的正确 SQL 有所不同：
+为保证测试隔离，需要在各测试用例之间重置表。不同适配器的正确 SQL 有所不同：
 
 ```php
 protected function setUp(): void

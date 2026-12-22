@@ -2,7 +2,7 @@
 
 > **FT 参考**：`NENE2-FT/softdelete` — 通过 `deleted_at` 时间戳实现软删除，恢复（只有软删除的笔记才能恢复），永久硬删除（只有软删除的笔记才能永久删除），14 tests 全部 PASS。
 
-本指南展示如何实现三种删除状态：活跃、软删除（可恢复）和永久删除（不可恢复）。可与 `docs/howto/soft-delete-trash-restore.md`（FT340 softdeletelog）对照阅读，该文档添加了专用回收站视图和批量清除功能。
+本指南展示如何实现三种记录状态：活跃、软删除（可恢复）和永久删除（不可恢复）。可与 `docs/howto/soft-delete-trash-restore.md`（FT340 softdeletelog）对照阅读，该文档添加了专用回收站视图和批量清除功能。
 
 ## 数据库结构
 
@@ -155,7 +155,7 @@ DELETE FROM notes WHERE id = ? AND deleted_at IS NOT NULL
 
 | 反模式 | 风险 |
 |---|---|
-| 允许永久删除活跃笔记 | 跳过软删除安全网；数据消失无恢复窗口 |
+| 允许永久删除活跃笔记 | 跳过软删除安全网；数据直接消失，没有恢复窗口 |
 | 恢复活跃笔记时返回 200 | 调用者无法判断恢复是否必要；用 404 表示"不在回收站" |
 | `deleted_at` 无索引 | 每次列表查询全表扫描；无索引时 `WHERE deleted_at IS NULL` 很慢 |
 | `DELETE /notes/{id}` 立即硬删除 | 无法恢复；先使用软删除 |

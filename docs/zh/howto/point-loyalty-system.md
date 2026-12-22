@@ -114,7 +114,7 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 
 ## 访问控制
 
-只有本人可以查看自己的余额和历史。管理员可以查看和操作所有用户。
+只有本人可以查看自己的余额和历史。管理员可以查看和操作所有用户的积分。
 
 ```php
 if ($targetUserId !== $actorId && !$this->isAdmin($request)) {

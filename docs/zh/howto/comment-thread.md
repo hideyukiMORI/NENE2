@@ -1,6 +1,6 @@
 # 操作指南：评论线程 API
 
-本指南演示按资源划分的评论线程，包含分页、仅作者可删除以及管理员越权删除。
+本指南演示按资源划分的评论线程，包含分页、仅作者可删除，以及管理员可删除任意评论。
 
 ## 模式概述
 
@@ -34,7 +34,7 @@ $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
 $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
 ```
 
-响应包含 `total`（该资源的所有评论数）、`limit` 和 `offset`，方便客户端构建分页控件：
+响应包含 `total`（该资源的评论总数）、`limit` 和 `offset`，方便客户端构建分页控件：
 
 ```json
 {
@@ -74,7 +74,7 @@ if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
 
 ## 资源隔离
 
-所有查询都包含 `WHERE resource_id = :rid`，确保资源 1 的评论不会与资源 2 混淆。
+所有列表查询都包含 `WHERE resource_id = :rid`，确保资源 1 的评论不会与资源 2 的评论混在一起。
 
 ## 校验规则
 
@@ -82,9 +82,9 @@ if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
 |------|------|
 | `X-User-Id` | POST/DELETE 必填；`ctype_digit`，>0 |
 | `body` | 非空，最多 2000 个字符 |
-| `{resourceId}` 路径 | `ctype_digit`，最多 18 个字符，>0；否则返回 404 |
-| `limit` 查询 | 整数 1–100；默认 20 |
-| `offset` 查询 | 非负整数；默认 0 |
+| `{resourceId}` 路径参数 | `ctype_digit`，最多 18 个字符，>0；否则返回 404 |
+| `limit` 查询参数 | 整数 1–100；默认 20 |
+| `offset` 查询参数 | 非负整数；默认 0 |
 
 ## 路由
 
@@ -98,4 +98,4 @@ DELETE /comments/{id}                   删除评论（作者或管理员）
 
 - FT211 源码：`../NENE2-FT/commentlog/`
 - 相关：`docs/howto/note-taking.md`（FT202，笔记 CRUD）
-- 相关：`docs/howto/leaderboard-ranking.md`（FT206，资源范围数据）
+- 相关：`docs/howto/leaderboard-ranking.md`（FT206，按资源划分的数据）

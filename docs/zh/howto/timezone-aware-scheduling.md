@@ -6,7 +6,7 @@
 
 ## 为什么存储 UTC？
 
-UTC 是通用参考基准。本地时间存在歧义（夏令时变化、时区规则变更），且因客户端位置而异。通过存储 UTC：
+UTC 是通用参考基准。本地时间存在歧义（夏令时变化、时区规则变更），且因客户端位置而异。以 UTC 存储时间时：
 - 排序和比较始终正确
 - 客户端可以在其本地时区显示
 - 夏令时转换不会在历史数据中产生歧义
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS events (
 );
 ```
 
-`start_utc` 和 `start_local` 都存储。`start_utc` 是权威值；`start_local` 是创建者时区的便利缓存。
+`start_utc` 和 `start_local` 都存储。`start_utc` 是权威值；`start_local` 是为方便使用而缓存的创建者本地时间。
 
 ## 端点
 
@@ -67,7 +67,7 @@ final class TimezoneConverter
 }
 ```
 
-`DateTimeZone::listIdentifiers()` 返回 PHP 编译时内置的 IANA 标识符列表。非 IANA 字符串（如 `EST`、`GMT+5`）会被拒绝。
+`DateTimeZone::listIdentifiers()` 返回 PHP 内置的 IANA 标识符列表。非 IANA 字符串（如 `EST`、`GMT+5`）会被拒绝。
 
 ## 创建事件：本地时间 → UTC
 
@@ -148,11 +148,11 @@ UTC：     2026-01-20T15:00:00Z
 
 | 反模式 | 风险 |
 |---|---|
-| 不带时区列存储本地时间 | 无法在事后转换为 UTC；夏令时变更后历史数据变得模糊 |
-| 接受 `EST`、`PST`、`GMT+5` 作为时区 | 模糊的缩写；有些对应多个 IANA 时区；`DateTimeZone::listIdentifiers()` 拒绝这些 |
+| 不带时区列存储本地时间 | 无法在事后转换为 UTC；夏令时变更后历史数据会产生歧义 |
+| 接受 `EST`、`PST`、`GMT+5` 作为时区 | 缩写有歧义；有些对应多个 IANA 时区；`DateTimeZone::listIdentifiers()` 拒绝这些 |
 | 使用 `new DateTimeZone($tz)` 而不检查 `listIdentifiers()` | PHP 会静默接受某些无效或已废弃的标识符；标准验证能捕获它们 |
 | 存储 UTC 偏移量（`+09:00`）而非 IANA 名称 | 仅靠偏移量无法处理夏令时；`Asia/Tokyo` 始终是 +9，但 `America/New_York` 会变化 |
 | 按 `start_local` 排序事件 | 本地时间的字典序排序忽略时区差异；始终按 `start_utc` 排序 |
-| 每次查询都转换时区 | 大型数据集代价高昂；考虑缓存或预计算常用视图时区 |
+| 每次查询都转换时区 | 对大型数据集而言代价高昂；考虑缓存或预计算常用视图时区 |
 | GET 请求中无效的 `?timezone=` 返回 422 | 只读查询应优雅降级；回退到 UTC 而不是报错 |
 | 使用 `date()` 代替 `DateTimeImmutable` | `date()` 使用服务器的默认时区；带显式时区的 `DateTimeImmutable` 更可预测 |

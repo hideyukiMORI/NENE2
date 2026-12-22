@@ -4,7 +4,7 @@
 
 ## 概述
 
-事件溯源存储**发生了什么**（事件），而不是**当前是什么**（当前状态）。账户余额不被存储；它通过重放所有存款和取款事件来计算。事件是不可变的——永远不会被更新或删除。
+事件溯源存储**发生了什么**（事件），而不是**当前是什么**（当前状态）。账户余额并不存储，而是通过重放所有存款和取款事件计算得出。事件是不可变的——永远不会被更新或删除。
 
 ## 数据库结构
 
@@ -29,7 +29,7 @@ CREATE TABLE events (
 
 ## 事件类型
 
-将事件类型定义为常量以防止拼写错误并启用静态分析：
+将事件类型定义为常量以防止拼写错误并便于静态分析：
 
 ```php
 public const string TYPE_ACCOUNT_CREATED = 'account_created';
@@ -114,7 +114,7 @@ $event = $this->repo->appendEvent($id, DomainEvent::TYPE_WITHDRAWN, ['amount' =>
 
 ## 事件隔离
 
-事件通过 `aggregate_id` 限定于其聚合。重放账户 A 的事件永远不会影响账户 B：
+事件通过 `aggregate_id` 限定在各自的聚合范围内。重放账户 A 的事件永远不会影响账户 B：
 
 ```sql
 SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
@@ -138,5 +138,5 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 | `POST` | `/accounts` | 创建账户 |
 | `POST` | `/accounts/{id}/deposit` | 追加存款事件 |
 | `POST` | `/accounts/{id}/withdraw` | 追加取款事件（检查余额） |
-| `GET` | `/accounts/{id}/balance` | 从事件重放余额 |
+| `GET` | `/accounts/{id}/balance` | 通过重放事件计算余额 |
 | `GET` | `/accounts/{id}/events` | 列出账户的所有事件 |

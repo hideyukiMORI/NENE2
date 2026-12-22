@@ -56,7 +56,7 @@ if ($article['status'] !== 'published') {
 | `POST` | `/articles` | `X-User-Id` | 创建文章（初始为草稿） |
 | `GET` | `/articles` | — | 仅列出已发布文章 |
 | `GET` | `/articles/{id}` | `X-User-Id` | 获取文章（带可见性检查） |
-| `PUT` | `/articles/{id}` | `X-User-Id`（作者） | 更新草稿（仅草稿可编辑） |
+| `PUT` | `/articles/{id}` | `X-User-Id`（作者） | 更新文章（仅限草稿状态） |
 | `POST` | `/articles/{id}/publish` | `X-User-Id`（作者） | 发布 |
 | `POST` | `/articles/{id}/archive` | `X-User-Id`（作者） | 归档 |
 
@@ -67,7 +67,7 @@ $id = $this->repo->create($actorId, $title, $body);
 return $this->responseFactory->create(['id' => $id, 'status' => 'draft'], 201);
 ```
 
-`status` 在创建时始终为 `'draft'`，无论请求体中是否有其他值。客户端无法选择初始状态。
+`status` 在创建时始终为 `'draft'`，无论请求体中包含什么字段。客户端无法选择初始状态。
 
 ## 可见性——非作者只能看到已发布内容
 
@@ -80,7 +80,7 @@ if ($article['status'] !== 'published' && (int) $article['author_id'] !== $actor
 
 未发布的文章（草稿或已归档）对非作者返回 404。这可以防止：
 - 其他用户读取未发布的草稿
-- 泄露文章是否已被归档
+- 其他用户得知文章是否已被归档
 
 ## 已发布文章不可编辑
 
@@ -103,7 +103,7 @@ if ((int) $article['author_id'] !== $actorId) {
 $articles = $this->repo->listPublished();
 ```
 
-列表端点仅过滤 `status = 'published'`。草稿和已归档文章从不出现在公开列表中。
+列表端点只返回 `status = 'published'` 的文章。草稿和已归档文章从不出现在公开列表中。
 
 ## 仅作者可执行写操作
 
@@ -121,9 +121,9 @@ if ((int) $article['author_id'] !== $actorId) {
 
 | 反模式 | 风险 |
 |--------|------|
-| 允许在创建请求体中指定状态 | 客户端绕过审核工作流直接将文章设为 `'published'` |
-| 非作者访问草稿时返回 403 | 泄露文章存在；应用 404 隐藏未发布内容 |
-| 允许编辑已发布文章 | 事后修改已上线内容；违背读者信任 |
+| 允许在创建请求体中指定状态 | 客户端可绕过发布步骤，直接创建状态为 `'published'` 的文章 |
+| 非作者访问草稿时返回 403 | 泄露文章的存在；应返回 404 以隐藏未发布内容 |
+| 允许编辑已发布文章 | 事后修改已上线内容；损害读者信任 |
 | 允许 archived → published 转换 | 已归档文章意外重新出现 |
 | 在公开列表中展示草稿 | 未准备好的内容在发布前被暴露 |
 | 无 `CHECK (status IN (...))` | 直接 DB 插入可设置任意状态字符串 |

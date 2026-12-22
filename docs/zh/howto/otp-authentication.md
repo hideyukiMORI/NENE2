@@ -47,7 +47,7 @@ CREATE TABLE otp_sessions (
 
 | 方法 | 路径 | 认证 | 描述 |
 |--------|------|------|-------------|
-| `POST` | `/otp/request` | 无 | 请求 OTP（如需则创建用户） |
+| `POST` | `/otp/request` | 无 | 请求 OTP（必要时创建用户） |
 | `POST` | `/otp/verify` | 无 | 验证 OTP，接收会话令牌 |
 | `GET` | `/otp/session` | `Bearer <token>` | 获取会话信息 |
 | `DELETE` | `/otp/session` | `Bearer <token>` | 注销（吊销会话） |
@@ -65,7 +65,7 @@ $codeHash = hash('sha256', $rawCode);
 $this->repository->createOtp($userId, $codeHash, $now);
 ```
 
-`str_pad` 确保前导零（例如 `random_int(0, 999999)` 返回 `42` → `'000042'`）。原始验证码发送到用户邮箱，只有哈希值存入数据库。`random_int()` 是密码学安全的。
+`str_pad` 会为位数不足的数字补上前导零（例如 `random_int(0, 999999)` 返回 `42` → `'000042'`）。原始验证码发送到用户邮箱，只有哈希值存入数据库。`random_int()` 是密码学安全的。
 
 ## 用户枚举防护——始终返回 202
 
@@ -205,7 +205,7 @@ if ($session !== null && $session['revoked_at'] === null) {
 return $this->responseFactory->create(['message' => 'logged out'], 200);
 ```
 
-注销始终返回 200——不透露令牌是否有效。这防止攻击者通过注销端点探测令牌有效性。
+注销始终返回 200——不透露令牌是否有效。这样可以防止攻击者通过注销端点探测令牌的有效性。
 
 ---
 
@@ -220,7 +220,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 
 ### ATK-02 — 重放攻击（重用已使用的 OTP）🚫 BLOCKED
 
-**攻击**：捕获有效的 OTP，在已使用后再次提交。
+**攻击**：截获有效的 OTP，在其已被使用后再次提交。
 **结论**：🚫 BLOCKED——首次成功验证时设置 `used_at`。第二次尝试发现 `used_at !== null` → 401。
 
 ---
@@ -228,14 +228,14 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 ### ATK-03 — 通过 /otp/request 进行用户枚举 🚫 BLOCKED
 
 **攻击**：用已知和未知邮箱探测 `/otp/request` 以发现哪些账户存在。
-**结论**：🚫 BLOCKED——已存在和不存在的邮箱始终返回带相同响应体的 `202 Accepted`。
+**结论**：🚫 BLOCKED——无论邮箱是否已注册，请求始终返回响应体相同的 `202 Accepted`。
 
 ---
 
 ### ATK-04 — 为不存在的用户验证 🚫 BLOCKED
 
 **攻击**：用没有账户的邮箱调用 `/otp/verify`。
-**结论**：🚫 BLOCKED——返回 401（`invalid code`），而非 404 或 500。响应中无堆栈跟踪或账户存在性信号。
+**结论**：🚫 BLOCKED——返回 401（`invalid code`），而非 404 或 500。响应中既没有堆栈跟踪，也不会透露账户是否存在。
 
 ---
 
@@ -248,7 +248,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 
 ### ATK-06 — 5 位验证码（太短）🚫 BLOCKED
 
-**攻击**：提交 5 个字符的验证码以绕过 OTP 格式检查。
+**攻击**：提交 5 位验证码以绕过 OTP 格式检查。
 **结论**：🚫 BLOCKED——`/^\d{6}$/` 要求恰好 6 位数字。返回 422。
 
 ---
@@ -256,7 +256,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 ### ATK-07 — 7 位验证码（太长）🚫 BLOCKED
 
 **攻击**：提交 7 位验证码以绕过格式校验。
-**结论**：🚫 BLOCKED——相同的正则表达式拒绝不恰好为 6 位的验证码。返回 422。
+**结论**：🚫 BLOCKED——相同的正则表达式拒绝位数不是 6 位的验证码。返回 422。
 
 ---
 
@@ -269,7 +269,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 
 ### ATK-09 — 随机令牌猜测 🚫 BLOCKED
 
-**攻击**：提交随机的 64 个十六进制字符的字符串作为 Bearer 令牌。
+**攻击**：提交由 64 个十六进制字符组成的随机字符串作为 Bearer 令牌。
 **结论**：🚫 BLOCKED——随机令牌的 SHA-256 哈希不匹配任何 `session_token_hash`。返回 401。令牌空间为 2^256。
 
 ---
@@ -290,8 +290,8 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 
 ### ATK-12 — 新 OTP 请求使旧验证码失效 🚫 BLOCKED（设计如此）
 
-**攻击**：获取有效的 OTP，让受害者请求新的，然后提交原始验证码。
-**结论**：🚫 BLOCKED——`findLatestOtpForUser()` 只检索 `ORDER BY id DESC LIMIT 1`。旧 OTP 被取代；提交它返回 401（最新 OTP 的验证码哈希不匹配）。
+**攻击**：获取有效的 OTP，等受害者请求新的 OTP 后，再提交原来的验证码。
+**结论**：🚫 BLOCKED——`findLatestOtpForUser()` 只检索最新的一行（`ORDER BY id DESC LIMIT 1`）。旧 OTP 被取代；提交它返回 401（最新 OTP 的验证码哈希不匹配）。
 
 ---
 
@@ -325,10 +325,10 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 | 无暴力破解锁定 | 6 位 OTP 有 10^6 种组合——无锁定时数秒内可被暴力破解 |
 | 验证时对未知邮箱返回 404 | 暴露哪些邮箱拥有账户（用户枚举） |
 | /request 对已知和未知邮箱返回不同状态 | 同样的枚举风险；始终返回 202 |
-| 无 `used_at` 标志 | OTP 可被无限重放直到过期 |
+| 无 `used_at` 标志 | OTP 在过期前可被无限次重放 |
 | 接受字母或非 6 位验证码 | 绕过格式契约；添加 `/^\d{6}$/` 检查 |
 | 在 DB 中存储原始会话令牌 | DB 被攻破时暴露所有会话；只存储 SHA-256 哈希 |
 | 注销时删除会话记录 | 无法检测已吊销的令牌；使用 `revoked_at` 软吊销 |
 | 根据令牌有效性透露注销成功/失败 | 攻击者通过注销端点探测令牌有效性；始终返回 200 |
-| 使用 `findAllOtpsForUser()` 并选择有效的 | 多个活跃 OTP 导致状态混乱；使用 `ORDER BY id DESC LIMIT 1` |
+| 使用 `findAllOtpsForUser()` 并从中挑选一个有效的 OTP | 多个活跃 OTP 导致状态混乱；使用 `ORDER BY id DESC LIMIT 1` |
 | 无邮箱长度限制 | RFC 5321 最大 254 个字符；超长输入导致 DB/邮件问题 |

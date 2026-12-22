@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT246（`NENE2-FT/timelog`）— 时间追踪 API
 
-演示一个秒表式时间追踪 API：计时条目有 `start_time` 和可为空的 `end_time`（`NULL` = 运行中，非 `NULL` = 已停止），同一时间只能运行一个计时器，时长通过 SQLite 的 `strftime('%s', ...)` 计算，每日汇总按日历日聚合追踪的总秒数。
+本指南演示一个秒表式时间追踪 API：计时条目有 `start_time` 和可为空的 `end_time`（`NULL` = 运行中，非 `NULL` = 已停止），同一时间只能运行一个计时器，时长通过 SQLite 的 `strftime('%s', ...)` 计算，每日汇总按日历日聚合追踪的总秒数。
 
 ---
 
@@ -18,7 +18,7 @@
 | `GET` | `/timers/{id}` | 获取单个计时条目 |
 | `DELETE` | `/timers/{id}` | 删除计时条目（`204 No Content`） |
 
-> **静态路由优先**：`/timers/start`、`/timers/stop`、`/timers/running`、`/timers/summary` 都在 `/timers/{id}` 之前注册，以防止字面路径被捕获为参数化段。
+> **静态路由优先**：`/timers/start`、`/timers/stop`、`/timers/running`、`/timers/summary` 都在 `/timers/{id}` 之前注册，以防止字面路径被当作参数化路径段捕获。
 
 ---
 
@@ -140,7 +140,7 @@ SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
 
 `strftime('%s', ...)` 解析 ISO datetime 字符串（包括 `±HH:MM` 偏移量，会归一化为 UTC）并返回整数 epoch 秒数。两者相减得到精确的秒数差，与 PHP 端的 `getTimestamp()` 差值一致。
 
-> **陷阱 — 不要用 `julianday()` 做秒级精度计算。** 一个诱人的公式是 `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)`，但 `julianday` 差值是略低于整秒的浮点数，所以 `CAST(... AS INTEGER)` 截断会把 60 秒的条目变成 **59 秒**。改用 `strftime('%s', ...)`（整数 epoch 秒）才是精确的。（由 FT246 `timelog` 示例的 PHPUnit 测试发现）
+> **陷阱 — 不要用 `julianday()` 做秒级精度计算。** 一个诱人的公式是 `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)`，但 `julianday` 差值是浮点数，可能略低于整秒，因此 `CAST(... AS INTEGER)` 截断可能会把 60 秒的条目变成 **59 秒**。改用 `strftime('%s', ...)`（整数 epoch 秒）才是精确的。（由 FT246 `timelog` 示例的 PHPUnit 测试发现）
 
 `SUM(...)` 汇总当天所有已完成的条目。`WHERE end_time IS NOT NULL` 从汇总中过滤掉正在运行的计时器。
 
@@ -152,7 +152,7 @@ $end   = new \DateTimeImmutable($this->endTime);
 return (int) $end->getTimestamp() - (int) $start->getTimestamp();
 ```
 
-对于 UTC 时间戳，两种方法产生相同结果。SQL 方法用于聚合（避免获取所有行来求和）；PHP 方法用于单个条目序列化。
+两种方法产生相同的结果。SQL 方法用于聚合（避免获取所有行来求和）；PHP 方法用于单个条目序列化。
 
 ---
 
@@ -204,7 +204,7 @@ if ($label !== null) {
 
 ## `GET /timers/running` 响应契约
 
-运行端点无论计时器是否活跃都返回一致的结构：
+无论是否有计时器正在运行，该端点都返回一致的结构：
 
 ```php
 if ($entry === null) {

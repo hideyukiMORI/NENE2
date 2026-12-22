@@ -3,7 +3,7 @@
 > **FT 参考**：FT236（`NENE2-FT/quotalog`）——配额管理 API
 > **ATK**：FT236——破解者思维攻击测试（ATK-01 到 ATK-12）
 
-演示配额管理 API：每个用户/资源对有可配置的速率策略（按小时或按天），使用量在以窗口开始时间为键的独立表中追踪，`consume` 端点在超出限制时强制执行 `429 Too Many Requests`。`check`（只读）和 `consume`（变更）是独立操作。
+演示配额管理 API：每个用户/资源对都有可配置的配额策略（按小时或按天），使用量在以窗口开始时间为键的独立表中追踪，`consume` 端点负责强制执行限制，超出时返回 `429 Too Many Requests`。`check`（只读）和 `consume`（会修改数据）是独立操作。
 
 ---
 
@@ -126,7 +126,7 @@ $httpStatus = $status->allowed ? 200 : 429;
 return $this->json->create($status->toArray(), $httpStatus);
 ```
 
-`429` 对于配额耗尽在语义上是正确的。在生产环境中应包含指向窗口重置时间的 `Retry-After` 头。
+`429` 对于配额耗尽在语义上是正确的。在生产环境中应包含 `Retry-After` 头，以指明窗口何时重置。
 
 ---
 
@@ -156,7 +156,7 @@ private function incrementUsage(string $userId, string $resource, string $window
 }
 ```
 
-`usage = usage + 1` 是原子的 DB 层递增——应用代码中没有读-改-写。`(user_id, resource, window_start)` 上的 `UNIQUE` 约束防止两个并发首次使用插入之间的竞态条件。
+`usage = usage + 1` 是原子的 DB 层递增——应用代码中没有读-改-写。`(user_id, resource, window_start)` 上的 `UNIQUE` 约束可防止两个并发的首次使用插入产生重复行。
 
 ---
 
@@ -185,7 +185,7 @@ if ($limitCount < 1) {
 
 ### ATK-01 — 无认证 ⚠️ EXPOSED
 
-**攻击**：无凭证即为任意用户创建配额策略或消耗配额。
+**攻击**：在没有凭证的情况下，为任意用户创建配额策略或消耗配额。
 
 ```bash
 curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
@@ -195,7 +195,7 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
 
 **结果**：`200 OK`——无需令牌。任何人都可以设置或耗尽任意用户的配额。
 
-**裁定**：**EXPOSED**（FT236 演示版本按设计如此）。添加认证；策略管理仅限管理员角色，消耗操作仅限所属用户的令牌。
+**裁定**：**EXPOSED**（FT236 演示版本有意如此设计）。添加认证；策略管理仅限管理员角色，消耗操作仅限所属用户的令牌。
 
 ---
 
@@ -225,7 +225,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 **结果**：`$limitCount < 1` 检查触发 → `422 Unprocessable Entity`，带有 `limit_count` 的结构化错误。
 
-**裁定**：🚫 **BLOCKED**——在应用层强制执行最小 `limit_count` 为 1。
+**裁定**：🚫 **BLOCKED**——在应用层强制要求 `limit_count` 至少为 1。
 
 ---
 
@@ -282,7 +282,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **结果**：`is_int()` 通过（PHP 将其表示为 `int`）；`< 1` 检查通过。值被存储并用于比较，没有问题。不存在上限。
 
-**裁定**：⚠️ **EXPOSED**——未强制执行最大 `limit_count`。非常大的限制实际上等同于"无限制"。添加：
+**裁定**：⚠️ **EXPOSED**——未对 `limit_count` 设置上限。非常大的限制实际上等同于"无限制"。添加：
 ```php
 if ($limitCount > 1_000_000) {
     $errors[] = ['field' => 'limit_count', 'code' => 'too_large', 'message' => 'limit_count must not exceed 1 000 000.'];
@@ -311,7 +311,7 @@ COMMIT;
 
 ### ATK-09 — 未知或任意 `{resource}` 名称 🚫 BLOCKED
 
-**攻击**：使用从未打算使用的资源名称。
+**攻击**：使用预期之外的资源名称。
 
 ```
 PUT /quotas/user-1/../../../../etc/passwd
@@ -327,7 +327,7 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 
 ### ATK-10 — 重置其他用户的配额 ⚠️ EXPOSED
 
-**攻击**：重置不同用户的配额计数器以绕过其限流。
+**攻击**：重置其他用户的配额计数器，以绕过对该用户的限流。
 
 ```bash
 curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
@@ -360,11 +360,11 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 ### ATK-12 — 通过时钟漂移操纵 `window_start` 🚫 BLOCKED
 
-**攻击**：如果调用方可以影响 `$now`，可以移动窗口开始时间来人为延长或重启窗口。
+**攻击**：如果调用方能够影响 `$now`，就可以移动窗口开始时间，从而人为延长或重启窗口。
 
 **结果**：`$now` 在控制器内通过 `new \DateTimeImmutable()` 计算——不是用户提供的。调用方无法影响窗口计算。
 
-**裁定**：🚫 **BLOCKED**——服务器时钟是唯一的时间源。对于有多个节点的分布式系统，确保所有节点使用 UTC 并同步 NTP。
+**裁定**：🚫 **BLOCKED**——服务器时钟是唯一的时间源。对于有多个节点的分布式系统，应确保所有节点使用 UTC，并通过 NTP 同步时间。
 
 ---
 

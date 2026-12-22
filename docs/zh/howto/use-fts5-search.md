@@ -86,7 +86,7 @@ full text   ← 正确：AND 查询（同时匹配含"full"和"text"的文档）
 "full text" ← 正确：短语查询（精确的连续顺序）
 ```
 
-此错误会以 `DatabaseConnectionException` 的形式传播，若不先清理输入则会导致 500 响应。
+此错误会以 `DatabaseConnectionException` 的形式传播，若不先净化输入，则会导致 500 响应。
 
 **在传递给 FTS5 之前净化用户输入：**
 
@@ -98,7 +98,7 @@ private function sanitizeFtsQuery(string $query): string
 }
 ```
 
-或用双引号转义以进行短语匹配：
+或者用双引号将查询括起来，以进行短语匹配：
 
 ```php
 private function sanitizeFtsQuery(string $query): string
@@ -111,7 +111,7 @@ private function sanitizeFtsQuery(string $query): string
 
 ### 3.2 默认不进行词干还原
 
-默认的 `unicode61` 分词器不进行词干处理。`framework` 不匹配 `frameworks`，`run` 不匹配 `running`。
+默认的 `unicode61` 分词器不进行词干还原。`framework` 不匹配 `frameworks`，`run` 不匹配 `running`。
 
 选项：
 
@@ -139,7 +139,7 @@ CREATE VIRTUAL TABLE articles_fts USING fts5(
 );
 ```
 
-> `porter` 分词器仅在 SQLite 编译时支持 FTS5 的情况下可用（标准构建包含它）。适用于英语文本；对于其他语言，考虑在建索引前进行外部词干处理。
+> `porter` 分词器仅当 SQLite 编译时启用了 FTS5 支持才可用（标准构建均已包含）。适用于英语文本；对于其他语言，可考虑在建索引前用外部工具进行词干还原。
 
 ### 3.3 AND / OR / NOT 运算符
 

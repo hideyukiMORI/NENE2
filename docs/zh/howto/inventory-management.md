@@ -96,6 +96,6 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 
 - **管理员故障关闭**：在 `hash_equals()` 之前执行 `if ($this->adminKey === '') return false;`
 - **`is_int()` 严格检查**：price_cents、quantity、delta——拒绝来自 JSON 的浮点数
-- **`ctype_digit()`**：路径 ID 的 ReDoS 安全整数校验
+- **`ctype_digit()`**：路径 ID 的整数校验，无 ReDoS 风险
 - **SKU 模式**：`/\A[A-Z0-9\-]{1,32}\z/` 拦截 SQL 注入尝试
 - **原子性操作**：更新 + 日志插入按顺序执行（在单个连接内）

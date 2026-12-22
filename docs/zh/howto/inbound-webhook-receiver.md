@@ -43,7 +43,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 }
 ```
 
-调用顺序：**先验证签名**，再检查幂等性，最后存储：
+调用顺序：**先验证签名**，再检查幂等性，最后存储事件：
 
 ```php
 if (!$this->verifySignature($rawBody, $sigHeader, $source['secret'])) {
@@ -62,7 +62,7 @@ if ($existing !== null) {
 }
 ```
 
-`UNIQUE(source_id, event_id)` 约束是 DB 层面的最终保障。上面的 PHP 检查避免了首次重复时走异常路径。
+`UNIQUE(source_id, event_id)` 约束是 DB 层面的最终保障。上面的 PHP 检查可避免普通（非并发）的重复请求走异常路径。
 
 ## 绝不暴露密钥
 
@@ -82,7 +82,7 @@ if (!(bool) $source['active']) {
 
 ## MySQL 注意事项
 
-MySQL 中的 `UNIQUE KEY uq_source_event (source_id, event_id)` 约束效果相同。对索引文本列使用 `VARCHAR(191)` 以保持在 InnoDB 的键长度限制内。
+MySQL 中的 `UNIQUE KEY uq_source_event (source_id, event_id)` 约束效果相同。对建有索引的文本列使用 `VARCHAR(191)`，以免超出 InnoDB 的键长度限制。
 
 ### 运行 MySQL 集成测试
 
@@ -104,6 +104,6 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 ## 安全说明
 
-- `hash_equals()` 防止签名比较的时序攻击。
+- `hash_equals()` 防止针对签名比较的时序攻击。
 - 原始 JSON 请求体原样存储；在签名验证之前不要解析。
 - 来自两个不同来源的相同 `event_id` 会创建各自独立的记录——UNIQUE 约束是 `(source_id, event_id)`，而非仅 `event_id`。

@@ -1,8 +1,8 @@
 # 操作指南：Webhook 投递系统
 
-> **FT 参考**：FT308（`NENE2-FT/webhookdeliverylog`）— Webhook 投递系统：通过 UrlValidator 实现 SSRF 防护（仅 HTTPS、私有 IP 黑名单、CRLF 注入防护）、带时间戳绑定的 HMAC-SHA256 签名、secret 以 SHA-256 哈希存储（从不明文）、GET 响应不返回 secret、已停用端点跳过投递、事件类型隔离，ATK-01〜12 全部 BLOCKED，31 tests / 47 assertions 全部 PASS。
+> **FT 参考**：FT308（`NENE2-FT/webhookdeliverylog`）— Webhook 投递系统：通过 UrlValidator 实现 SSRF 防护（仅 HTTPS、私有 IP 黑名单、CRLF 注入防护）、带时间戳绑定的 HMAC-SHA256 签名、secret 以 SHA-256 哈希存储（绝不以明文存储）、GET 响应不返回 secret、已停用端点跳过投递、事件类型隔离，ATK-01 至 ATK-12 全部 BLOCKED，31 tests / 47 assertions 全部 PASS。
 
-本指南展示如何构建 Webhook 投递系统，其中 webhook secret 受到保护，URL 经过 SSRF 攻击验证，payload 使用时间戳签名以防止重放攻击。
+本指南展示如何构建 Webhook 投递系统，其中 webhook secret 受到保护，URL 经过针对 SSRF 攻击的校验，payload 使用时间戳签名以防止重放攻击。
 
 ## 数据库结构
 
@@ -88,7 +88,7 @@ final class UrlValidator
 }
 ```
 
-验证阻断：
+验证会阻断以下内容：
 1. **CRLF/空字节注入** — 防止向 webhook URL 的 HTTP 请求中注入头部
 2. **非 HTTPS scheme** — `http://`、`file://`、`ftp://`、`gopher://` 全部阻断
 3. **回环地址** — `127.0.0.0/8`、`::1`
@@ -155,7 +155,7 @@ if (!(bool) $endpoint['active']) {
 }
 ```
 
-已停用端点不接收新投递。这允许禁用 webhook 而不删除端点或其投递历史。
+已停用端点不接收新投递。这样就可以禁用 webhook，而无需删除端点或其投递历史。
 
 ## 事件类型隔离
 
@@ -252,7 +252,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 ### ATK-12 — 使用错误 Secret 伪造签名 🚫 BLOCKED
 
 **攻击**：用猜测/不同的 secret 计算 HMAC，作为有效签名提交。
-**结果**：BLOCKED — 接收方用存储的 secret 哈希验证；伪造的 HMAC 不匹配。
+**结果**：BLOCKED — 接收方使用共享的原始 secret 重新计算 HMAC；伪造的 HMAC 不匹配。
 
 ---
 
@@ -282,7 +282,7 @@ UrlValidator 阻断所有 SSRF 向量。时间戳绑定的 HMAC 防止重放。S
 
 | 反模式 | 风险 |
 |---|---|
-| 在 DB 中存储原始 webhook secret | DB 泄露暴露所有 secret；SHA-256 哈希是单向的 |
+| 在 DB 中存储原始 webhook secret | DB 泄露会暴露所有 secret；SHA-256 哈希是单向的 |
 | 在 GET 响应中返回 secret | 任何管理 API 泄露都会暴露所有 webhook secret |
 | 仅对 body 计算 HMAC（无时间戳） | 重放攻击：捕获的签名可以无限期重用 |
 | 允许 `http://` webhook URL | Webhook payload 在传输中被窃听 |

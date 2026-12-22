@@ -2,11 +2,11 @@
 
 窗口函数在*与当前行相关的*一组行上计算一个值，而不会像 `GROUP BY` 那样把它们折叠成单个分组。它们是处理**排名**、**累计求和**和**同比/环比对比**的正确工具——这三种模式在事后用 PHP 来做既别扭又慢。
 
-SQLite 从 **3.25.0**（2018）起支持窗口函数。NENE2 随附 PHP 内置的 SQLite，版本远高于此；MySQL 8.0+ 和 PostgreSQL 也支持相同的语法，因此这些查询可以在 NENE2 所面向的三种适配器之间移植。
+SQLite 从 **3.25.0**（2018）起支持窗口函数。NENE2 使用 PHP 内置的 SQLite 库，其版本远高于此；MySQL 8.0+ 和 PostgreSQL 也支持相同的语法，因此这些查询可以在 NENE2 所面向的三种适配器之间移植。
 
-你像运行任何其他读查询一样，通过 `DatabaseQueryExecutorInterface::fetchAll()` 来运行它们——无需接入任何特殊的框架支持。
+与其他读查询一样，通过 `DatabaseQueryExecutorInterface::fetchAll()` 运行即可——无需接入任何特殊的框架支持。
 
-**前提条件**：你有一个由 `DatabaseQueryExecutorInterface` 支撑的 repository。参见[添加数据库支撑的端点](add-database-endpoint.md)。
+**前提条件**：你已有一个基于 `DatabaseQueryExecutorInterface` 的 repository。参见[添加数据库端点](add-database-endpoint.md)。
 
 ---
 
@@ -16,10 +16,10 @@ SQLite 从 **3.25.0**（2018）起支持窗口函数。NENE2 随附 PHP 内置�
 ROW_NUMBER() OVER (PARTITION BY game ORDER BY points DESC)
 ```
 
-- `PARTITION BY game` — 为每个 game 重启窗口（省略则把所有行当作一个窗口）。
+- `PARTITION BY game` — 为每个 game 重新开始一个窗口（省略则把所有行当作一个窗口）。
 - `ORDER BY points DESC` — 在分区*内部*排序；这定义了"第一"和"上一个"的含义。
 
-当多个列复用同一个窗口时，用 `WINDOW` 子句给它命名一次：
+当多个列复用同一个窗口时，只需用 `WINDOW` 子句为其命名一次：
 
 ```sql
 SELECT player, game, points,
@@ -35,7 +35,7 @@ ORDER BY game, points DESC;
 
 ## 2. 排名：`ROW_NUMBER` vs `RANK` vs `DENSE_RANK`
 
-三者只在如何处理并列上有区别。给定 `chess` 中两名并列 150 分的玩家：
+三者只在如何处理并列上有区别。假设 `chess` 中有两名玩家并列 150 分：
 
 | player | game  | points | `ROW_NUMBER` | `RANK` | `DENSE_RANK` |
 |--------|-------|--------|--------------|--------|--------------|
@@ -44,10 +44,10 @@ ORDER BY game, points DESC;
 | a      | chess | 100    | 3            | 3      | 2            |
 
 - **`ROW_NUMBER`** — 始终唯一（1、2、3）。用于稳定的分页游标或"每组恰好挑选一个"。
-- **`RANK`** — 并列共享一个排名，然后跳过（1、1、3）。用于"并列第 1"有意义的排行榜。
-- **`DENSE_RANK`** — 并列共享一个排名，无间隙（1、1、2）。用于"层级" / 等级分桶。
+- **`RANK`** — 并列者共享同一排名，其后的排名会跳过（1、1、3）。用于"并列第 1"有意义的排行榜。
+- **`DENSE_RANK`** — 并列者共享同一排名，排名连续不跳号（1、1、2）。用于"层级" / 等级分桶。
 
-> 刻意地选择排名函数。一个显示两个"排名 2"玩家而没有"排名 1"的排行榜，几乎总是 `RANK`/`ROW_NUMBER` 用混了。
+> 请慎重选择排名函数。一个显示两个"排名 2"玩家而没有"排名 1"的排行榜，几乎总是 `RANK`/`ROW_NUMBER` 用混了。
 
 在一个 repository 方法中：
 
@@ -72,7 +72,7 @@ public function topRankedByGame(string $game): array
 
 ## 3. 累计求和：作为窗口的聚合
 
-任何聚合（`SUM`、`AVG`、`COUNT`……）在被赋予 `OVER (...)` 子句和一个帧时，都会变成*累计*聚合：
+任何聚合（`SUM`、`AVG`、`COUNT`……）在加上 `OVER (...)` 子句和窗口帧（frame）后，都会变成*累计*聚合：
 
 ```sql
 SELECT created_at, points,
@@ -88,7 +88,7 @@ ORDER BY created_at;
 | 2026-01-03 | 150    | 400           |
 | 2026-01-04 | 90     | 490           |
 
-`ROWS UNBOUNDED PRECEDING` 的意思是"从分区起始到当前行的每一行"。如果没有显式的帧，默认值（`RANGE UNBOUNDED PRECEDING`）会把**所有在 `ORDER BY` 值上并列的行**汇入同一步——这是当时间戳冲突时一个微妙的错误总计来源。当你想要真正的逐行累计求和时，请明确使用 `ROWS`。
+`ROWS UNBOUNDED PRECEDING` 的意思是"从分区起始到当前行的每一行"。如果没有显式的帧，默认值（`RANGE UNBOUNDED PRECEDING`）会把**所有在 `ORDER BY` 值上并列的行**累加到同一步中——当时间戳相同时，这很容易造成不易察觉的总计错误。当你想要真正的逐行累计求和时，请明确使用 `ROWS`。
 
 ---
 
@@ -110,7 +110,7 @@ ORDER BY created_at;
 | 2026-01-03 | 150    | 0     |
 | 2026-01-04 | 90     | −60   |
 
-第一行的 `delta` 是 `NULL`，因为没有上一行。提供一个默认值以避免下游处理 null：`LAG(points, 1, 0)` 对第一行返回 `0` 而不是 `NULL`。在你的 DTO 中把 `NULL` 映射为一个有类型的值，而不是让它泄漏到 JSON 响应中。
+第一行的 `delta` 是 `NULL`，因为没有上一行。提供一个默认值以避免下游处理 null：`LAG(points, 1, 0)` 对第一行返回 `0` 而不是 `NULL`。否则，请在你的 DTO 中把 `NULL` 映射为一个有类型的值，而不是让它泄漏到 JSON 响应中。
 
 ---
 
@@ -189,4 +189,4 @@ SQLite 通过 PDO 把所有列值返回为字符串，因此要在映射器内�
 
 - [使用数据库事务](use-transactions.md) — 原子的多步写入
 - [排行榜排名](leaderboard-ranking.md) — 基于排名构建的产品方案
-- [添加数据库支撑的端点](add-database-endpoint.md) — repository + executor 接线
+- [添加数据库端点](add-database-endpoint.md) — repository + executor 接线

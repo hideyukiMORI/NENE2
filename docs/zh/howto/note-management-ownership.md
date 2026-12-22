@@ -3,7 +3,7 @@
 > **FT 参考**：FT240（`NENE2-FT/noteslog`）——笔记管理 API
 > **ATK**：FT240——破解者思维攻击测试（ATK-01 至 ATK-12）
 
-演示一个带所有者范围操作的笔记管理 API，使用 `X-Auth-User` 请求头标识身份，通过 `WHERE id = ? AND owner_id = ?` 防止 IDOR，以及保留未指定字段的字段合并更新。
+演示一个操作限定在所有者范围内的笔记管理 API，使用 `X-Auth-User` 请求头标识身份，通过 `WHERE id = ? AND owner_id = ?` 防止 IDOR，以及保留未指定字段的字段合并更新。
 
 ---
 
@@ -34,7 +34,7 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 
 `trim()` 去除首尾空白。修剪后为空的请求头 → `null` → `401 Unauthorized`。任何非空字符串都被接受为有效用户 ID——没有令牌验证。
 
-这是演示目的下有意为之的弱认证。在生产环境中，请替换为已验证的 JWT 声明或基于会话 cookie 的会话。
+这是演示目的下有意为之的弱认证。在生产环境中，请替换为已验证的 JWT 声明或基于 cookie 的会话。
 
 ---
 
@@ -70,7 +70,7 @@ if ($note === null) {
 }
 ```
 
-返回 `403 Forbidden` 会确认资源存在——`404` 方式防止枚举攻击。调用者对其他用户的笔记一无所知。
+返回 `403 Forbidden` 会确认资源存在——`404` 方式防止枚举攻击。调用者无法从中得知其他用户笔记的任何信息。
 
 ---
 
@@ -121,9 +121,9 @@ curl -s -X GET http://localhost:8200/notes \
   -H 'X-Auth-User: bob'
 ```
 
-**观察结果**：每个请求返回请求头中用户 ID 所拥有的笔记。任何调用者都可以通过知道或猜测用户 ID 字符串来冒充任何用户。
+**观察结果**：每个请求返回请求头中用户 ID 所拥有的笔记。任何调用者只要知道或猜到用户 ID 字符串，就可以冒充任意用户。
 
-**结论**：⚠️ EXPOSED——请求头不携带任何加密身份证明。生产认证请使用签名 JWT 令牌或会话 cookie。
+**结论**：⚠️ EXPOSED——请求头不携带任何密码学意义上的身份证明。生产认证请使用签名 JWT 令牌或会话 cookie。
 
 ---
 
@@ -137,7 +137,7 @@ X-Auth-User: alice\r\nX-Injected: evil
 
 **观察结果**：PSR-7（Nyholm）去除或拒绝无效的请求头字符。请求头值是普通字符串——HTTP 层的 CRLF 注入在到达应用之前由服务器（Swoole、Apache、Nginx）处理。`trim()` 去除首尾空白，但不对嵌入的控制字符提供进一步防御。
 
-**结论**：🚫 BLOCKED（实际上）——HTTP 服务器在请求头到达应用层之前拒绝格式错误的请求头。
+**结论**：🚫 BLOCKED（在实践中）——HTTP 服务器在请求头到达应用层之前拒绝格式错误的请求头。
 
 ---
 
@@ -152,7 +152,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 
 **观察结果**：`findByIdAndOwner(1, 'bob')` 找不到匹配 `id = 1 AND owner_id = 'bob'` 的行 → 返回 `null` → `404 Not Found`。Bob 无法确定笔记 1 是否存在。
 
-**结论**：🚫 BLOCKED——所有权范围查询 + 404 防止 IDOR。
+**结论**：🚫 BLOCKED——限定所有权的查询 + 404 可防止 IDOR。
 
 ---
 
@@ -164,7 +164,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 {"title": "'; DROP TABLE notes; --", "body": "\" OR \"1\"=\"1"}
 ```
 
-**观察结果**：值作为参数化 `?` 值存储——不与 SQL 进行字符串拼接。注入载荷以字面文本存储。
+**观察结果**：值绑定到 `?` 占位符——不与 SQL 进行字符串拼接。注入载荷以字面文本存储。
 
 **结论**：🚫 BLOCKED——参数化查询防止所有通过请求体字段的 SQL 注入。
 
@@ -179,7 +179,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 {"title": ""}
 ```
 
-**观察结果**：`trim($body['title'])` 将两者都减为 `""`。`title === ''` 检查触发 → `422 Unprocessable Entity`。
+**观察结果**：`trim($body['title'])` 将两者都变为 `""`。`title === ''` 检查触发 → `422 Unprocessable Entity`。
 
 **结论**：🚫 BLOCKED——`trim()` + 空字符串检查处理仅含空白的输入。
 
@@ -193,7 +193,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 curl -s http://localhost:8200/notes
 ```
 
-**观察结果**：`getHeaderLine('X-Auth-User')` 返回 `""`。`trim()` 之后仍然是 `""`。`$userId !== ''` 失败 → `resolveAuthUser()` 返回 `null` → `401 Unauthorized`，带结构化 Problem Details 响应。
+**观察结果**：`getHeaderLine('X-Auth-User')` 返回 `""`。`trim()` 之后仍然是 `""`。`$userId !== ''` 不成立 → `resolveAuthUser()` 返回 `null` → `401 Unauthorized`，带结构化 Problem Details 响应。
 
 **结论**：🚫 BLOCKED——缺少请求头被视为未认证。
 
@@ -213,7 +213,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 **观察结果**：`201 Created`——笔记以 `owner_id = 'admin'` 创建。任何字符串都被接受为调用者身份。
 
-**结论**：⚠️ EXPOSED（与 ATK-01 根源相同）。没有加密认证，就无法区分真正的管理员和知道字符串 `"admin"` 的攻击者。
+**结论**：⚠️ EXPOSED（与 ATK-01 根源相同）。没有基于密码学的认证，就无法区分真正的管理员和知道字符串 `"admin"` 的攻击者。
 
 ---
 
@@ -227,13 +227,13 @@ curl -s -X POST http://localhost:8200/notes \
 
 **观察结果**：内容原样存储并在 JSON 中原样返回。JSON API 不对输出进行 HTML 编码。
 
-**结论**：ACCEPTED BY DESIGN——JSON API 返回原始内容。渲染层在插入 HTML 之前必须进行消毒。为 API 消费者记录此预期。
+**结论**：ACCEPTED BY DESIGN——JSON API 返回原始内容。渲染层在将内容插入 HTML 之前必须先进行净化处理。请在文档中向 API 使用方说明这一点。
 
 ---
 
 ### ATK-09 — 局部更新意外丢失字段
 
-**攻击**：通过从更新中省略 `body` 尝试将其清空。
+**攻击**：尝试通过在更新中省略 `body` 来将其清空。
 
 ```json
 {"title": "New title"}
@@ -242,7 +242,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 **观察结果**：字段合并逻辑在请求中不存在 `body` 时保留它：`$noteBody = isset($body['body']) ? $body['body'] : $note->body`。body 不变——这对于合并更新 API 来说符合预期，但可能让期望完全替换（`PUT` 语义）的调用者感到意外。
 
-**结论**：ACCEPTED BY DESIGN——已记录的合并更新行为。如果需要严格的 `PUT` 语义，要求所有字段。
+**结论**：ACCEPTED BY DESIGN——已记录的合并更新行为。如果需要严格的 `PUT` 语义，应要求提供所有字段。
 
 ---
 
@@ -259,7 +259,7 @@ GET /notes/1.5
 - `abc` → `findByIdAndOwner(0, ...)` → 无行 → `404 Not Found`。
 - `1.5` → `findByIdAndOwner(1, ...)` → 如果笔记 1 属于调用者，则返回。
 
-**结论**：⚠️ PARTIALLY BLOCKED——非数字字符串映射为 404。浮点数被静默截断。添加 `ctype_digit()` 守护以进行严格校验。
+**结论**：⚠️ PARTIALLY BLOCKED——非数字字符串映射为 404。浮点数被静默截断。添加 `ctype_digit()` 检查以进行严格校验。
 
 ---
 
@@ -275,7 +275,7 @@ curl -s -X DELETE http://localhost:8200/notes/1    -H 'X-Auth-User: eve'
 
 **观察结果**：数据仓库运行 `DELETE FROM notes WHERE id = ? AND owner_id = ?`。如果没有行匹配（不存在或所有者不匹配），`$deleted = false` → `404 Not Found`。Eve 的尝试与笔记不存在时返回相同的 404。
 
-**结论**：🚫 BLOCKED——所有者范围 DELETE + 404 响应防止跨用户删除。
+**结论**：🚫 BLOCKED——限定所有者的 DELETE + 404 响应可防止跨用户删除。
 
 ---
 
@@ -288,7 +288,7 @@ X-Auth-User:
 X-Auth-User: \t
 ```
 
-**观察结果**：`trim('   ')` = `""` → `$userId !== ''` 失败 → `401 Unauthorized`。
+**观察结果**：`trim('   ')` = `""` → `$userId !== ''` 不成立 → `401 Unauthorized`。
 
 **结论**：🚫 BLOCKED——`trim()` 将仅含空白的请求头规范化为空字符串。
 
@@ -298,7 +298,7 @@ X-Auth-User: \t
 
 | # | 攻击向量 | 结论 |
 |---|---------------|---------|
-| ATK-01 | X-Auth-User 轻易可伪造 | ⚠️ EXPOSED |
+| ATK-01 | X-Auth-User 可轻易伪造 | ⚠️ EXPOSED |
 | ATK-02 | X-Auth-User 换行注入 | 🚫 BLOCKED |
 | ATK-03 | IDOR：读取他人笔记 | 🚫 BLOCKED |
 | ATK-04 | 通过 title/body 的 SQL 注入 | 🚫 BLOCKED |
@@ -313,7 +313,7 @@ X-Auth-User: \t
 
 **生产前需修复的真实漏洞**：
 1. **ATK-01 / ATK-07** — 将 `X-Auth-User` 替换为签名 JWT 或会话验证
-2. **ATK-10** — 为 ID 路径参数添加 `ctype_digit()` 守护
+2. **ATK-10** — 为 ID 路径参数添加 `ctype_digit()` 检查
 
 ---
 

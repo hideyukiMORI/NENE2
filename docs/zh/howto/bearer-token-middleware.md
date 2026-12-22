@@ -1,6 +1,6 @@
 # 操作指南：Bearer Token 中间件（JWT 认证边界情况）
 
-> **FT 参考**：FT273（`NENE2-FT/authlog`）——BearerTokenMiddleware JWT 认证：alg=none 拒绝，签名篡改检测，exp/nbf 强制执行，WWW-Authenticate 请求头，按 sub 的数据隔离，IDOR → 404，18 个测试 / 26 个断言全部通过。
+> **FT 参考**：FT273（`NENE2-FT/authlog`）——BearerTokenMiddleware JWT 认证：alg=none 拒绝，签名篡改检测，exp/nbf 强制执行，WWW-Authenticate 响应头，按 sub 的数据隔离，IDOR → 404，18 个测试 / 26 个断言全部通过。
 >
 > **漏洞评估**：V-01 至 V-10 包含在本文档末尾。
 
@@ -43,7 +43,7 @@ private function resolveOwnerId(ServerRequestInterface $request): string
 ## WWW-Authenticate 请求头
 
 在 401 时，中间件发出 `WWW-Authenticate: Bearer realm="api"`。
-对于过期令牌，请求头包含 `error="invalid_token"`：
+对于过期令牌，该响应头包含 `error="invalid_token"`：
 
 ```
 WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="..."
@@ -64,14 +64,14 @@ WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="
 
 ### V-02 — 签名篡改 ✅ SAFE
 
-**风险**：攻击者拦截有效的 JWT 并修改载荷（例如，将 `sub` 改为 `admin`），同时保留请求头和原始签名。
+**风险**：攻击者拦截有效的 JWT 并修改载荷（例如，将 `sub` 改为 `admin`），同时保留 JWT 头部和原始签名。
 **结论**：SAFE——HMAC-HS256 签名覆盖 `header.payload`。任何修改都会使 MAC 无效；`testTamperedPayloadReturns401` 确认返回 401。
 
 ---
 
 ### V-03 — 过期令牌重放 ✅ SAFE
 
-**风险**：在会话应该无效之后重放过期令牌。
+**风险**：在会话本应结束之后重放过期令牌。
 **结论**：SAFE——`exp` 声明经过验证；`exp < time()` 的令牌被拒绝。`testExpiredTokenReturns401` 确认返回 401，`WWW-Authenticate` 中带有 `invalid_token`。
 
 ---
@@ -92,7 +92,7 @@ WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="
 
 ### V-06 — 格式错误的令牌结构 ✅ SAFE
 
-**风险**：攻击者发送只有 2 部分、4 部分、非 base64 载荷或随机字符串的令牌以探测错误处理。
+**风险**：攻击者发送由 2 个或 4 个部分组成的令牌、载荷非 base64 的令牌或随机字符串，以探测错误处理。
 **结论**：SAFE——所有格式错误的变体都返回 401。非 3 部分的令牌和无效的 base64 在任何声明提取之前就被拒绝。
 
 ---
@@ -121,7 +121,7 @@ WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="
 ### V-10 — 无 exp 声明的令牌 ✅ SAFE（可接受）
 
 **风险**：签发没有 `exp` 声明的令牌，使其实际上永不过期。
-**结论**：SAFE（设计如此）——`LocalBearerTokenVerifier` 只在声明存在时验证 `exp`。没有 `exp` 的令牌被接受。这是服务间场景的有意权衡；如果需要，生产部署应通过更严格的验证器强制 `exp`。
+**结论**：SAFE（设计如此）——`LocalBearerTokenVerifier` 只在声明存在时验证 `exp`。没有 `exp` 的令牌被接受。这是服务间场景的有意权衡；如果需要，生产部署应通过更严格的验证器强制要求 `exp`。
 
 ---
 
@@ -141,7 +141,7 @@ WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="
 | V-10 | 无 exp 声明的令牌 | ✅ SAFE（设计如此） |
 
 **10 项 SAFE，0 项 EXPOSED**
-无关键漏洞。`BearerTokenMiddleware` 处理所有标准 JWT 攻击向量；应用代码只需使用 `sub` 声明进行所有权范围限定。
+无严重漏洞。`BearerTokenMiddleware` 处理所有标准 JWT 攻击向量；应用代码只需使用 `sub` 声明进行所有权范围限定。
 
 ---
 
@@ -151,7 +151,7 @@ WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="
 |---|---|
 | 接受 `alg=none` 令牌 | 攻击者可以通过省略签名来伪造任何身份 |
 | 跳过 `exp` 验证 | 被盗令牌永久有效 |
-| IDOR 时返回 403 | 透露资源存在并属于某人 |
+| IDOR 时返回 403 | 透露资源存在且属于他人 |
 | 使用 `X-User-Id` 请求头代替 JWT `sub` | 请求头极易伪造；JWT 声明是密码学绑定的 |
 | 在不同环境间共享签名密钥 | 开发环境泄露会危及生产令牌 |
 | 使用小于 2048 位的 `RS256` 密钥 | 易受因式分解攻击 |

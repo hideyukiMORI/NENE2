@@ -1,11 +1,11 @@
 # 等待列表管理
 
-基于位置的等待列表（顺序等待）实现指南。
+基于位置的等待列表（排队等候）实现指南。
 涵盖动态位置计算、状态机、IDOR 防护和管理员专用端点。
 
 ## 概述
 
-- 用户加入等待列表（可附带可选备注）
+- 用户加入等待列表（可附带备注）
 - **动态位置计算**：不在 DB 中存储位置，每次通过 `COUNT(*)` 动态计算
 - 状态机：`waiting` → `approved` / `declined`（单向，不可撤销）
 - 只有等待中的用户才能离开（`approved`/`declined` 后不可）
@@ -185,8 +185,8 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | 管理员密钥嗅探 | `hash_equals()` 恒定时间比较 |
 | 整数溢出 | `strlen > 18` 守卫 |
 | 重复加入 | `UNIQUE(user_id)` 约束 → 409 |
-| 非法状态转换 | `isTerminal()` 禁止终止状态后的变更 |
-| SQL 注入 | PDO 参数化语句 |
+| 非法状态转换 | `isTerminal()` 禁止在进入终止状态后再变更 |
+| SQL 注入 | PDO 预处理语句 |
 
 ## 响应示例
 
@@ -218,4 +218,4 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 - [系统公告管理](system-announcement-management.md) — 管理员密钥认证模式（同样使用 `hash_equals()`）
 - [隐私同意管理](privacy-consent-management.md) — UPSERT 与幂等操作
 - [软删除](soft-delete.md) — 删除标志模式（离开是物理删除）
-- [防止预订重复](prevent-double-booking.md) — 通过 UNIQUE 约束防止竞争
+- [防止重复预订](prevent-double-booking.md) — 通过 UNIQUE 约束防止竞争

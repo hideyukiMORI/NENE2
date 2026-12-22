@@ -8,7 +8,7 @@
 - **创建用户** — 基于邮箱的用户注册（每用户一个档案）
 - **创建档案** — 初始档案设置（非幂等：已存在则返回 409）
 - **获取档案** — 获取当前档案数据
-- **更新档案** — 替换档案字段（强制所有权）
+- **更新档案** — 替换档案字段（强制检查所有权）
 
 ## 数据库结构
 
@@ -34,7 +34,7 @@ CREATE TABLE profiles (
 
 ## 处理重复邮件
 
-捕获 `DatabaseConstraintException` 返回 409，而非泄露 500 错误：
+捕获 `DatabaseConstraintException` 并返回 409，而不是泄露 500 错误：
 
 ```php
 try {
@@ -66,7 +66,7 @@ private function isValidAvatarUrl(string $url): bool
 }
 ```
 
-空字符串允许（未设置头像）。`MAX_AVATAR_URL_LENGTH = 2048` 的限制防止存储滥用。
+允许空字符串（表示未设置头像）。`MAX_AVATAR_URL_LENGTH = 2048` 的限制防止存储滥用。
 
 ## 字段长度限制
 
@@ -82,7 +82,7 @@ final readonly class UserProfile
 }
 ```
 
-使用 `mb_strlen()` 而非 `strlen()` 以保证多字节（UTF-8）的正确性。
+使用 `mb_strlen()` 而非 `strlen()` 以正确计算多字节（UTF-8）字符数。
 
 ## 所有权检查
 

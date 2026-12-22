@@ -1,13 +1,13 @@
 # 操作指南：添加一次性演示
 
-本指南展示如何为您的产品添加一个**发票风格的一次性演示（disposable demo）**：访问者打开
-`GET /demo/{template}`，应用即时创建一个全新的临时组织，用真实感的行业数据进行填充，
+本指南展示如何为您的产品添加一个**一次性演示（disposable demo）**：访问者打开
+`GET /demo/{template}`，应用即时创建一个全新的临时组织，填充贴近真实的行业数据，
 建立已认证会话，并 302 重定向进入这个新租户。cron 清扫器会在 TTL 到期后销毁演示组织。
 "重置演示"就是再次访问该 URL——每次都会得到一个新组织。
 
 框架模块为 `Nene2\Demo`。它负责与产品无关的编排流程
 （门控 → 节流/容量 → 带冲突重试的 slug 分配 → 创建 → 数据填充 → 建立会话）
-以及清扫决策（TTL + 超量）。您需要实现四个小型接口，承载所有产品特定的部分。
+以及清扫决策（TTL + 超量）。您需要实现五个小型接口，承载所有产品特定的部分。
 
 **前提条件**：一个可运行的 NENE2 应用，具有多租户组织模型
 （组织由 slug 标识），并且已有创建和删除组织的方式。
@@ -40,12 +40,12 @@ DEMO_MODE=1            # 严格解析：只有 1/true/yes 会启用；默认关�
 # DEMO_SLUG_ATTEMPTS=5
 ```
 
-当 `DEMO_MODE` 未设置时，端点返回普通的 404——您可以让接线代码以休眠状态随版本发布，
+当 `DEMO_MODE` 未设置时，端点返回普通的 404——您可以让这部分装配代码随版本发布但保持未启用，
 按部署环境单独启用。
 
 ## 2. 定义模板键
 
-一个 string-backed 枚举，列出您可填充的行业预设：
+一个 string-backed 枚举，列出可用于填充演示数据的行业预设：
 
 ```php
 enum DemoTemplate: string implements DemoTemplateKeyInterface
@@ -70,7 +70,7 @@ enum DemoTemplate: string implements DemoTemplateKeyInterface
 对您已有的"创建组织"用例做一层薄封装。slug 被占用时抛出
 `SlugConflictException`（处理器会用新的随机 slug 重试），
 在内部生成临时管理员凭据，并返回管理员的 id——
-框架从不通过角色字面量去查找管理员：
+框架从不通过硬编码的角色名来查找管理员：
 
 ```php
 final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInterface
@@ -102,7 +102,7 @@ final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInter
 填充内容完全由您决定。有两条硬性规则：
 
 - **通过唯一一个注入的连接写入**——即请求已经在使用的那个 executor。
-  对同一数据库开第二个 PDO 会在 SQLite 下死锁（`database is locked`）。
+  对同一数据库再打开一个 PDO 连接，会在 SQLite 下造成死锁（`database is locked`）。
 - **每一行都带上显式的 `$orgId`**——演示路由在入口处没有组织上下文，因此
   填充是一次刻意的跨租户写入，目标是您刚创建的组织。这里绝不能依赖
   请求作用域的租户 holder。
@@ -123,8 +123,8 @@ final class DemoDataSeeder implements DemoDataSeederInterface
 }
 ```
 
-将填充数据的日期锚定到注入的时钟（相对的"本月"日期能让演示始终显得新鲜），
-并将历史事件钳制到今天为止。
+将填充数据的日期锚定到注入的时钟（相对的"本月"日期能让演示数据看起来始终是最新的），
+并确保历史事件的日期不晚于今天。
 
 ## 5. 实现 seater（会话就座器）
 
@@ -152,12 +152,12 @@ final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
 ## 6. 实现 reaper（销毁器）
 
 > **警告**：典型的"删除组织"用例**不会**级联到子表——
-> 只删除组织行会让孤儿子数据永远滞留。reaper 负责完整的清除，
+> 只删除组织行会永久留下孤立的子表记录。reaper 负责完整的清除，
 > 框架刻意不去猜测您的表结构。
 
 先删除子行（包括只能通过父级到达的孙级数据），然后删除组织，
 最后清理数据库之外的残留（文件戳、缓存）。`reap()` 必须**幂等**：
-组织已被并发运行清扫过也算成功，而不是错误——
+组织已被并发执行的清扫任务清除，也算成功，而不是错误——
 `DisposableDemoSweeper` 依赖这一点，且不会捕获您的异常。
 
 ```php
@@ -207,22 +207,22 @@ $handler = new StartDisposableDemoHandler(
 ```
 
 该端点在设计上是公开且无组织上下文的（它的职责就是*创建*组织）。如果您的产品有
-租户解析中间件，请将 `/demo/...` 从组织解析中豁免。
+租户解析中间件，请让 `/demo/...` 跳过组织解析。
 
 > **警告**：[添加速率限制](add-rate-limiting.md)中的注意事项同样适用于
 > 该守卫的节流：`InMemoryRateLimitStorage` 不在 PHP-FPM worker 之间共享状态
 > （生产环境请使用 Redis/Memcached/DB），并且在反向代理之后要注入一个
-> 读取您可信的转发 IP 响应头的 `keyExtractor`——否则所有客户端
+> 读取可信的转发 IP 请求头的 `keyExtractor`——否则所有客户端
 > 会共享同一个桶。
 
 守卫节流的默认值是**每个客户端 IP 每小时 30 次演示启动**。调整 `throttleLimit` 时请记住：
-这种演示在设计上是一次性的——「重置演示」就是重新点击链接，每次点击都消耗一次启动——
+这种演示在设计上是一次性的——"重置演示"就是重新点击链接，每次点击都会消耗一次启动额度——
 而且办公室和移动运营商的 NAT 会把许多合法访客聚合在同一个 IP 之后。
-10 次/小时的限制在生产环境中曾导致正常使用的额度被耗尽；不要设得这么低。
+在生产环境中，10 次/小时的限制曾导致合法访客被拦截；不要设得这么低。
 
 ## 8. 可选：为浏览器错误页面加上品牌
 
-演示启动路由是唯一一条真实的人会在**浏览器**中打开的路由（销售潜在客户点击推荐链接）。
+演示启动路由是唯一一条会由真人在**浏览器**中打开的路由（销售潜在客户点击推荐链接）。
 因此处理器会对其错误进行内容协商：当请求的 `Accept` 头包含 `text/html` 时，
 4xx/5xx 的 Problem Details JSON 会被替换为您注入的 `DemoErrorPageRendererInterface`
 生成的 HTML 页面。默认是随附的 `MinimalDemoErrorPageRenderer`——一张极简、无品牌的
@@ -243,8 +243,8 @@ $handler = new StartDisposableDemoHandler(
 );
 ```
 
-无论接入哪个渲染器，框架都会强制执行传输不变量：页面保留原始错误状态和原始
-`Retry-After` 头（429），并被加上 `X-Robots-Tag: noindex`。API 客户端（`Accept` 中
+无论接入哪个渲染器，框架都会强制保证以下传输层约束：页面保留原始错误状态和原始
+`Retry-After` 头（429），并被加上 `X-Robots-Tag: noindex`。返回给 API 客户端的响应（请求的 `Accept` 中
 不含 `text/html`）和成功重定向保持逐字节不变。
 
 自定义渲染器的两条硬性规则：
@@ -252,7 +252,7 @@ $handler = new StartDisposableDemoHandler(
 - **绝不把请求输入放进页面。** 接口刻意只接收状态码和重试秒数——所有文案必须由固定文本
   加服务器端计算的数字组成，否则错误页面会变成 XSS 载体。同时要包含
   `<meta name="robots" content="noindex">`，并且不引用任何外部资源。
-- **注意 Content-Security-Policy。** 您的应用几乎肯定运行着带有全应用
+- **注意 Content-Security-Policy。** 您的应用几乎肯定启用了带有全局
   `default-src 'self'` 的 `SecurityHeadersMiddleware`，它会**阻止自包含错误页面所需的
   内联 `<style>`/`<script>`**——页面会显示为无样式的裸文本。该中间件只添加缺失的响应头，
   因此请在渲染器的响应上携带页面专用的 CSP：
@@ -264,7 +264,7 @@ $handler = new StartDisposableDemoHandler(
   只有当页面确实带有脚本（例如重试倒计时）时才添加 `script-src 'unsafe-inline'`。
   内联许可在这里之所以安全，恰恰是因为页面不包含任何请求输入。随附的渲染器已经带有这个 CSP。
 
-如果您需要的不只是换一个错误页面——额外的关卡、日志、响应后处理——
+如果您需要的不只是换一个错误页面——额外的门控、日志、响应后处理——
 `DemoRouteRegistrar` 接受任何 PSR-15 `RequestHandlerInterface`，因此您可以用装饰器包装
 `StartDisposableDemoHandler`，而不必重新实现路由注册。
 
@@ -289,8 +289,8 @@ $report = $sweeper->sweep(array_map(
 echo count($report->reapedOrgIds) . " demo orgs swept\n";
 ```
 
-两个条件组合生效：超过 `DEMO_TTL_HOURS` 的组织过期，且无论年龄如何，只有最新的
-`DEMO_MAX_ORGS` 个组织能存活（防失控保险）。清扫器只会看到您传给它的记录——
+两个条件组合生效：存在时间超过 `DEMO_TTL_HOURS` 的组织会过期；此外，在其余组织中，只有最新的
+`DEMO_MAX_ORGS` 个组织会被保留（防止数量失控增长）。清扫器只会看到您传给它的记录——
 您查询中的 `LIKE 'demo-%'` 过滤才是保护真实组织的关键，因此绝不要放宽它。
 
 ---
@@ -299,7 +299,7 @@ echo count($report->reapedOrgIds) . " demo orgs swept\n";
 
 | 场景 | 响应 |
 |---|---|
-| `DEMO_MODE` 关闭 | 404 `not-found`（与不存在路由无法区分） |
+| `DEMO_MODE` 关闭 | 404 `not-found`（与不存在的路由无法区分） |
 | 未知 `{template}` | 404 `not-found` |
 | 超过按 IP 节流限制 | 429 `too-many-requests` + `Retry-After` |
 | 达到演示组织上限 | 503 `demo-capacity-exceeded` |

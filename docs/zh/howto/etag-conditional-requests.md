@@ -4,12 +4,12 @@
 
 ETag 让客户端避免重新下载未更改的内容，并在写入前检测过期状态。NENE2 为最常见的模式提供了两个辅助工具。
 
-| 场景 | 请求头 | 辅助工具 | 匹配时 |
+| 场景 | 请求头 | 辅助工具 | 结果 |
 |------|--------|---------|--------|
 | 条件 GET | `If-None-Match` | `ConditionalGetHelper` | 304 Not Modified |
 | 条件写入 | `If-Match` | `ConditionalWriteHelper` | 允许写入继续 |
-| 无头部的写入 | — | `ConditionalWriteHelper` | 428 Precondition Required |
-| 过期写入 ETag | `If-Match` | `ConditionalWriteHelper` | 412 Precondition Failed |
+| 不带该请求头的写入 | — | `ConditionalWriteHelper` | 428 Precondition Required |
+| 使用过期 ETag 的写入 | `If-Match` | `ConditionalWriteHelper` | 412 Precondition Failed |
 
 ## ETag 生成
 
@@ -57,11 +57,11 @@ private function get(ServerRequestInterface $request): ResponseInterface
 - `If-None-Match`：精确 ETag 匹配 → 304
 - `If-Modified-Since`：字符串比较 `$ifModifiedSince >= $lastModified` → 304
 
-始终在 `check()` 调用和 `withHeader('ETag', $etag)` 调用中使用相同的 `$etag` 值。分别生成它们有漂移的风险。
+始终在 `check()` 调用和 `withHeader('ETag', $etag)` 调用中使用相同的 `$etag` 值。分别生成可能导致两者不一致。
 
 ### Last-Modified 格式
 
-`If-Modified-Since` 检查是**字符串比较**，而非解析日期比较。使用能按字典序正确排序的格式——推荐 ISO 8601：
+`If-Modified-Since` 检查是**字符串比较**，而非解析成日期后再比较。使用能按字典序正确排序的格式——推荐 ISO 8601：
 
 ```php
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
@@ -105,7 +105,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### 使 If-Match 可选
 
-默认情况（`$require = true`），缺少 `If-Match` 返回 428。要允许不带前置条件头的写入：
+默认情况下（`$require = true`），缺少 `If-Match` 时返回 428。要允许不带前置条件头的写入：
 
 ```php
 ConditionalWriteHelper::check($request, $this->problems, $article->etag(), require: false);
@@ -159,7 +159,7 @@ return $this->json->create($this->serialize($article), 201)
 
 ## 代码审查清单
 
-- [ ] ETag 字符串包含周围的双引号（`'"' . md5(...) . '"'`）
+- [ ] ETag 字符串包含首尾的双引号（`'"' . md5(...) . '"'`）
 - [ ] ETag 生成集中在一处（实体方法），不在各处理器中重复
 - [ ] 在构建 200 响应之前调用 `ConditionalGetHelper::check()`
 - [ ] 同一 `$etag` 值传递给 `check()` 和 `withHeader('ETag', $etag)`

@@ -29,7 +29,7 @@ CREATE INDEX idx_categories_parent ON categories(parent_id);
 | `GET` | `/categories/{id}` | 获取单个分类 |
 | `GET` | `/categories/{id}/children` | 仅直接子节点 |
 | `GET` | `/categories/{id}/ancestors` | 从根到节点的路径（面包屑） |
-| `GET` | `/categories/{id}/descendants` | 所有子树节点（任意深度） |
+| `GET` | `/categories/{id}/descendants` | 子树中的所有节点（任意深度） |
 | `DELETE` | `/categories/{id}` | 仅删除叶节点（有子节点时返回 409） |
 
 ## 创建分类
@@ -94,7 +94,7 @@ GET /categories
 }
 ```
 
-仅返回 `WHERE parent_id IS NULL` 的分类——不包含子分类。
+仅返回满足 `WHERE parent_id IS NULL` 的分类——不包含子分类。
 
 ## 列出直接子节点
 
@@ -137,7 +137,7 @@ GET /categories/1/ancestors
 → 200  {"items": [], "total": 0}
 ```
 
-按 `depth ASC` 排序 → 根节点在前（自然面包屑顺序）。
+按 `depth ASC` 排序 → 根节点在前（自然的面包屑顺序）。
 
 ### 祖先递归 CTE
 
@@ -266,7 +266,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-03 — 删除非叶节点以移除整个子树 🚫 BLOCKED
 
 **攻击**：攻击者发送 `DELETE /categories/1`（有很多子节点的根节点）以清除整个子树。
-**结果**：BLOCKED——`hasChildren()` 检查返回 true → `HasChildrenException` → 409。`ON DELETE RESTRICT` 也在数据库层面强制执行；即使应用逻辑被绕过，外键约束也会阻止删除。
+**结果**：BLOCKED——`hasChildren()` 检查返回 true → `HasChildrenException` → 409。`ON DELETE RESTRICT` 也在数据库层面强制执行这一限制；即使应用逻辑被绕过，外键约束也会阻止删除。
 
 ---
 
@@ -286,21 +286,21 @@ DELETE FROM categories WHERE id = ?
 
 ### ATK-06 — 通过循环引用的递归 CTE 无限循环 🚫 BLOCKED
 
-**攻击**：攻击者试图创建 ancestor_cte 无限循环的场景（A 是 B 的父节点，B 是 A 的父节点）。
-**结果**：BLOCKED——`parent_id` 创建后不可变。创建 `parent_id=B` 的 A 需要 B 先存在；此时 A 不存在，所以 B 不可能以 `parent_id=A` 创建。顺序创建约束使循环不可能发生。
+**攻击**：攻击者试图制造一种让 ancestor_cte 无限循环的情形（A 是 B 的父节点，B 是 A 的父节点）。
+**结果**：BLOCKED——`parent_id` 创建后不可变。要以 `parent_id=B` 创建 A，B 必须先存在；而那时 A 尚不存在，所以 B 不可能是以 `parent_id=A` 创建的。顺序创建约束使循环不可能发生。
 
 ---
 
 ### ATK-07 — 深层链 CTE 深度炸弹 ✅ SAFE
 
 **攻击**：攻击者创建 1000+ 层深的链来耗尽 CTE 递归限制。
-**结果**：SAFE——SQLite 的 CTE 默认递归限制为 1000。非常长的链可能触发此限制。实际上，频率限制和每个请求只能创建一个节点的成本使此操作不切实际。在生产部署中添加 `MAX_DEPTH` 保护（例如，拒绝 `depth > 20`）。
+**结果**：SAFE——SQLite 的 CTE 默认递归限制为 1000。非常长的链可能触发此限制。实际上，速率限制和每个请求只能创建一个节点的成本使此操作不切实际。在生产部署中，应在插入时添加 `MAX_DEPTH` 保护（例如，拒绝 `depth > 20`）。
 
 ---
 
 ### ATK-08 — 通过 GET /categories/{id} 枚举 ID 🚫 BLOCKED
 
-**攻击**：攻击者迭代整数 ID 来枚举所有分类，包括他们不应该看到的。
+**攻击**：攻击者遍历整数 ID 来枚举所有分类，包括其无权查看的分类。
 **结果**：BLOCKED——如果分类是按用户或租户隔离的，授权检查（JWT 租户声明/所有权）保护每一个单独的 GET 请求。treelog 演示了公开读访问作为基准；访问范围限制应由授权层负责。
 
 ---
@@ -329,7 +329,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-12 — hasChildren 检查和子节点插入之间的竞争条件 🚫 BLOCKED
 
 **攻击**：两个并发请求：一个检查 `hasChildren()`（返回 false）并继续删除；另一个在删除执行前创建新子节点。
-**结果**：BLOCKED——数据库层面的 `ON DELETE RESTRICT` 外键约束在提交时如果存在子行则阻止删除。即使应用层的 `hasChildren()` 检查发生竞争，数据库约束是最后的防线。
+**结果**：BLOCKED——数据库层面的 `ON DELETE RESTRICT` 外键约束在提交时如果存在子行则阻止删除。即使应用层的 `hasChildren()` 检查发生竞争，数据库约束仍是最后的防线。
 
 ---
 
@@ -346,11 +346,11 @@ DELETE FROM categories WHERE id = ?
 | ATK-07 | 深层链 CTE 深度炸弹 | ✅ SAFE（添加 MAX_DEPTH 保护） |
 | ATK-08 | 通过 GET 枚举 ID | 🚫 BLOCKED |
 | ATK-09 | 子节点端点意外暴露子树 | ✅ SAFE |
-| ATK-10 | 大 name 字段内存耗尽 | ✅ SAFE（大小限制中间件） |
+| ATK-10 | 超大 name 字段导致内存耗尽 | ✅ SAFE（大小限制中间件） |
 | ATK-11 | 顺序子树修剪 | ✅ SAFE（有效操作） |
 | ATK-12 | hasChildren + 子节点插入竞争条件 | 🚫 BLOCKED |
 
-**8 BLOCKED，4 SAFE，0 EXPOSED** — 无严重发现。在生产部署中添加插入时的 `MAX_DEPTH` 保护。
+**8 BLOCKED，4 SAFE，0 EXPOSED** — 无严重发现。在生产部署中，应在插入时添加 `MAX_DEPTH` 保护。
 
 ---
 
@@ -358,9 +358,9 @@ DELETE FROM categories WHERE id = ?
 
 | 反模式 | 风险 |
 |---|---|
-| 每次请求都通过统计祖先数量来计算 depth | O(depth) N+1 查询；使用存储的 `depth` 列 |
+| 每次请求都通过统计祖先数量来计算 depth | 每个分类会产生 O(depth) 次额外查询；应使用已存储的 `depth` 列 |
 | 允许更新 parent_id（重新关联父节点）而不重新计算子树深度 | 整个子树的存储 `depth` 值变得过时/错误 |
-| 父外键无 `ON DELETE RESTRICT` | 应用 bug 静默产生孤儿子行 |
-| 不存在的分类祖先/后代返回 200 空列表 | 调用者无法区分"无祖先"和"分类不存在" |
+| 父外键无 `ON DELETE RESTRICT` | 应用程序的 bug 会在没有任何提示的情况下使子行变成孤儿记录 |
+| 查询不存在的分类的祖先/后代时返回 200 和空列表 | 调用者无法区分"无祖先"和"分类不存在" |
 | 接受客户端输入的 `depth` | 攻击者将深子节点的 `depth` 设为 0，破坏树的不变量 |
 | 无 CTE 递归限制或插入时的 MAX_DEPTH 上限 | 深层链触发 SQLite 1000 级 CTE 限制 |

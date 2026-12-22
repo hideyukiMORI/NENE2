@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT348（`NENE2-FT/webhooklog`）— 带 URL/secret/事件过滤的 Webhook 注册、带每订阅者投递日志的事件分发、secret 掩码、重试机制、成功/失败状态跟踪，18 tests 全部 PASS。
 
-本指南展示如何构建 Webhook 投递系统：注册端点订阅者、将事件分发到匹配的钩子、记录每次投递尝试，以及重试失败的投递。
+本指南展示如何构建 Webhook 投递系统：注册 webhook 端点、将事件分发到匹配的 webhook、记录每次投递尝试，以及重试失败的投递。
 
 ## 数据库结构
 
@@ -226,27 +226,27 @@ POST /deliveries/9999/retry
 ### ATK-02 — 注册包含内部/私有 URL 的 Webhook（SSRF）⚠️ EXPOSED
 
 **攻击**：攻击者注册 `url: "http://169.254.169.254/latest/meta-data"`（AWS 元数据端点）或 `http://localhost:8200/admin`。事件分发时，服务器请求内部 URL。
-**结果**：EXPOSED — webhooklog FT 对已注册 URL 没有实现 URL 验证或 SSRF 阻断。在生产环境中，注册前应验证 URL 解析到公开 IP（非回环、私有 RFC1918、链路本地或元数据服务）。SSRF 阻断模式参见 `docs/howto/url-shortener-ssrf-prevention.md`。
+**结果**：EXPOSED — webhooklog FT 对已注册 URL 没有实现 URL 验证或 SSRF 阻断。在生产环境中，注册前应验证 URL 解析到公网 IP（而不是回环、RFC 1918 私有、链路本地或元数据服务地址）。SSRF 阻断模式参见 `docs/howto/url-shortener-ssrf-prevention.md`。
 
 ---
 
 ### ATK-03 — 向非活跃 Webhook 分发事件 🚫 BLOCKED
 
 **攻击**：攻击者删除 webhook 后分发事件，希望投递仍发送到缓存的端点。
-**结果**：BLOCKED — 分发查询过滤 `WHERE is_active = 1`。已删除的 webhook 从表中移除（`ON DELETE CASCADE`），因此从不出现在匹配查询中。
+**结果**：BLOCKED — 分发查询过滤 `WHERE is_active = 1`。已删除的 webhook 会从表中移除（其投递记录也通过 `ON DELETE CASCADE` 一并删除），因此不会出现在匹配查询中。
 
 ---
 
 ### ATK-04 — 通过 event_type 字段注入 SQL 🚫 BLOCKED
 
 **攻击**：攻击者发送 `{"event_type": "'; DROP TABLE webhooks; --", "payload": {}}` 以破坏 webhook 注册。
-**结果**：BLOCKED — `LIKE '%"' || ? || '"%'` 匹配查询对 `event_type` 使用绑定参数。PDO 参数化语句防止 SQL 注入。恶意字符串按原样存储/匹配。
+**结果**：BLOCKED — `LIKE '%"' || ? || '"%'` 匹配查询对 `event_type` 使用绑定参数。PDO 预处理语句可防止 SQL 注入。恶意字符串按原样存储/匹配。
 
 ---
 
 ### ATK-05 — 通过精心构造的 events 数组订阅所有事件 🚫 BLOCKED
 
-**攻击**：攻击者发送 `{"events": null}` 或 `{"events": "all"}`，希望在不使用文档化空数组约定的情况下订阅所有事件。
+**攻击**：攻击者发送 `{"events": null}` 或 `{"events": "all"}`，希望在不使用文档所述空数组约定的情况下订阅所有事件。
 **结果**：BLOCKED — `events` 被验证为 JSON 数组。非数组值返回 422。只有字面 `[]` 才触发"订阅所有"路径。
 
 ---
@@ -267,7 +267,7 @@ POST /deliveries/9999/retry
 
 ### ATK-08 — 枚举投递 ID 以访问其他 Webhook 的日志 🚫 BLOCKED
 
-**攻击**：攻击者通过 `GET /deliveries/{id}` 迭代投递 ID 以读取其不拥有的 webhook 的投递日志。
+**攻击**：攻击者通过 `GET /deliveries/{id}` 遍历投递 ID 以读取其不拥有的 webhook 的投递日志。
 **结果**：BLOCKED — 不存在 `GET /deliveries/{id}` 端点；投递只能通过 `GET /webhooks/{id}/deliveries` 在特定 webhook 范围内访问。webhook 的 404 检查起到访问控制的作用。
 
 ---
@@ -275,21 +275,21 @@ POST /deliveries/9999/retry
 ### ATK-09 — 溢出 events 数组耗尽内存 ✅ SAFE
 
 **攻击**：攻击者发送 `{"events": [... 10,000 个事件类型 ...]}` 以在 JSON 解析或存储时耗尽内存。
-**结果**：SAFE — 请求大小限制中间件（默认 1 MB）拒绝超大请求体。应用层数组长度验证（例如，`max: 50 个事件`）提供第二层守卫。
+**结果**：SAFE — 请求大小限制中间件（默认 1 MB）拒绝超大请求体。应用层数组长度验证（例如，`max: 50 个事件`）提供第二层防护。
 
 ---
 
 ### ATK-10 — 注册重复 URL 以触发多次投递 ✅ SAFE
 
 **攻击**：攻击者注册相同 URL 100 次以接收每个事件的 100 份副本。
-**结果**：SAFE — 允许多次注册相同 URL（例如，用于不同的事件子集）。注册端点上的限流和认证是防止滥用的守卫。在生产环境中，添加 `UNIQUE(url)` 约束或每用户 webhook 限制。
+**结果**：SAFE — 允许多次注册相同 URL（例如，用于不同的事件子集）。注册端点上的限流和认证是防止滥用的手段。在生产环境中，应添加 `UNIQUE(url)` 约束或限制每个用户的 webhook 数量。
 
 ---
 
 ### ATK-11 — 通过 ID 删除其他用户的 Webhook 🚫 BLOCKED
 
 **攻击**：攻击者猜测整数 webhook ID 并调用 `DELETE /webhooks/{id}` 删除其他用户的 webhook。
-**结果**：BLOCKED — 授权（通过 JWT/session 进行所有权检查）守卫删除操作。本 FT 演示机制；认证在生产中是必需层。
+**结果**：BLOCKED — 删除操作受授权检查（通过 JWT/session 检查所有权）保护。本 FT 演示机制；在生产环境中，认证是必不可少的一层。
 
 ---
 
@@ -309,15 +309,15 @@ POST /deliveries/9999/retry
 | ATK-03 | 向非活跃/已删除 webhook 分发 | 🚫 BLOCKED |
 | ATK-04 | 通过 event_type 进行 SQL 注入 | 🚫 BLOCKED |
 | ATK-05 | 通过非数组 events 订阅所有事件 | 🚫 BLOCKED |
-| ATK-06 | 投递到无效 TLS 证书 | ✅ SAFE |
+| ATK-06 | 投递到 TLS 证书无效的端点 | ✅ SAFE |
 | ATK-07 | 通过重试重放 | 🚫 BLOCKED |
 | ATK-08 | 跨 webhook 枚举投递 ID | 🚫 BLOCKED |
-| ATK-09 | 溢出 events 数组耗尽内存 | ✅ SAFE |
+| ATK-09 | 通过超大 events 数组耗尽内存 | ✅ SAFE |
 | ATK-10 | 重复 URL 注册 | ✅ SAFE |
 | ATK-11 | 删除其他用户的 webhook | 🚫 BLOCKED |
 | ATK-12 | Payload 中的原型污染/模板注入 | ✅ SAFE |
 
-**8 BLOCKED, 3 SAFE, 1 EXPOSED** — ATK-02（通过 webhook URL 的 SSRF）需要生产环境缓解措施：存储前根据私有 IP 黑名单验证已注册 URL。参见 `docs/howto/url-shortener-ssrf-prevention.md`。
+**7 BLOCKED, 4 SAFE, 1 EXPOSED** — ATK-02（通过 webhook URL 的 SSRF）需要生产环境缓解措施：存储前根据私有 IP 黑名单验证已注册 URL。参见 `docs/howto/url-shortener-ssrf-prevention.md`。
 
 ---
 

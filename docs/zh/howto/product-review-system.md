@@ -1,6 +1,6 @@
 # 商品评价与评分系统
 
-在 NENE2 中实现商品评价与评分系统的方法。包含每用户每商品限一条评价的约束、评分聚合（平均值与分布），以及完整的 CRUD 操作。
+本指南介绍如何在 NENE2 中实现商品评价与评分系统，内容包括每用户每商品限一条评价的约束、评分聚合（平均值与分布），以及完整的 CRUD 操作。
 
 ---
 
@@ -37,7 +37,7 @@ CREATE TABLE reviews (
 
 ## 每用户每商品限一条评价
 
-通过 `UNIQUE(product_id, user_id)` 约束从数据层防止重复评价。
+通过 `UNIQUE(product_id, user_id)` 约束在数据层防止重复评价。
 
 应用层也进行预检查，并返回 409 Conflict：
 
@@ -47,7 +47,7 @@ if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
 }
 ```
 
-删除后可重新提交评价（UNIQUE 约束随之解除）。
+删除后可重新提交评价（原记录已删除，不会再触发 UNIQUE 约束）。
 
 ---
 
@@ -117,7 +117,7 @@ if ((int) $review['user_id'] !== $userId) {
 }
 ```
 
-通过 `product_id` 交叉校验，当指定其他商品的评价 ID 时也返回 404。
+由于会对 `product_id` 做交叉校验，指定其他商品的评价 ID 时同样返回 404。
 
 ---
 

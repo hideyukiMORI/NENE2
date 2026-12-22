@@ -33,13 +33,13 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-在 Express 中这是 `app.get('/items', (req, res) => res.json(...))`。模式完全相同——路由、处理器、响应。
+在 Express 中，对应的写法是 `app.get('/items', (req, res) => res.json(...))`。模式完全相同——路由、处理器、响应。
 
 ---
 
 ## 添加路径参数
 
-在路由路径中使用 `{name}` 语法。在处理器中，从 `Router::PARAMETERS_ATTRIBUTE` 请求属性读取所有路径参数——它们存储为命名数组，而非单独的属性。
+在路由路径中使用 `{name}` 语法。在处理器中，从 `Router::PARAMETERS_ATTRIBUTE` 请求属性读取所有路径参数——它们存储在一个以参数名为键的数组中，而不是各自作为单独的属性。
 
 ```php
 use Nene2\Routing\Router;
@@ -56,7 +56,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $req) use ($
 > **常见错误**：`$req->getAttribute('id')` 总是返回 `null`。
 > 请始终使用 `$req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id']`。
 
-在 Express 中是 `req.params.id`，在 FastAPI 中是类型化函数参数。在 NENE2 中是显式数组读取——更冗长但不可能与查询字符串参数混淆。
+在 Express 中是 `req.params.id`，在 FastAPI 中是类型化函数参数。在 NENE2 中则需要显式读取数组——写法更冗长，但绝不会与查询字符串参数混淆。
 
 ### 多个参数
 
@@ -133,7 +133,7 @@ routeRegistrars: [
 
 > **路由注册顺序**：路由器按**注册顺序**匹配。当静态路由与带参数的路由共享同一前缀时，
 > **务必先注册静态路由**。如果先注册 `GET /items/{id}` 再注册 `GET /items/summary`，
-> 那么对 `/items/summary` 的请求会以 `id = "summary"` 匹配到 `{id}` 路由 —
+> 那么对 `/items/summary` 的请求会以 `id = "summary"` 匹配到 `{id}` 路由——
 > 返回的是令人困惑的领域相关 404，而不是路由错误。
 >
 > ```php
@@ -150,7 +150,7 @@ routeRegistrars: [
 
 ## 动作端点（非 CRUD 操作）
 
-有些操作不符合标准 CRUD 形态 —— 归档、发布、审批、恢复。
+有些操作不符合标准 CRUD 形态——归档、发布、审批、恢复。
 这类操作请使用 `POST /resource/{id}/action`，响应为 `200 OK`，正文是更新后的资源。
 
 ```php
@@ -177,7 +177,7 @@ $router->post('/items/{id}/restore', static function (ServerRequestInterface $re
 ### 带可选正文的动作端点
 
 有些动作接受可选的 JSON 正文（例如带可选 `reason` 的 `reject` 动作）。
-`JsonRequestBodyParser::parse()` 在正文为空时会抛出 400，因此调用解析器之前请先检查正文是否为空：
+`JsonRequestBodyParser::parse()` 在正文为空时会抛出异常，导致返回 400 响应，因此调用解析器之前请先检查正文是否为空：
 
 ```php
 $router->post('/items/{id}/reject', static function (ServerRequestInterface $req) use ($repo, $json): ResponseInterface {
@@ -218,7 +218,7 @@ $router->post('/items/{id}/reject', static function (ServerRequestInterface $req
 
 | 路径 | 方法 | 说明 |
 |---|---|---|
-| `/` | GET | 框架冒烟端点（名称、描述、状态） |
+| `/` | GET | 框架冒烟测试端点（名称、描述、状态） |
 | `/health` | GET | 健康检查 |
 | `/machine/health` | GET | 机器客户端健康检查（需要 API 密钥） |
 | `/examples/ping` | GET | 示例 ping |

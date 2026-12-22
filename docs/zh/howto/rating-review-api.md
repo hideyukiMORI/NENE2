@@ -19,7 +19,7 @@ CREATE TABLE ratings (
 );
 ```
 
-`UNIQUE(item_id, rater_id)` 强制每个评分者对每个条目只能评一次。`item_id` 和 `rater_id` 是不透明的字符串标识符——不需要外键约束。
+`UNIQUE(item_id, rater_id)` 确保每个评分者对每个条目只能有一条评分。`item_id` 和 `rater_id` 是不透明的字符串标识符——不需要外键约束。
 
 ## 端点
 
@@ -118,7 +118,7 @@ DELETE /items/product-1/ratings/nobody
 → 404
 ```
 
-删除后，下次请求时汇总会立即重新计算。
+删除后，汇总会在下次请求时重新计算。
 
 ```php
 // 之前：alice(5) + bob(1)，average=3.0
@@ -136,27 +136,27 @@ GET /items/product-1/ratings/summary
 ### V-01 — 评分冒充（raterId 的 IDOR）⚠️ EXPOSED
 
 **风险**：任何客户端都可以使用任意 `raterId` 路径段提交或删除评分。
-**发现**：EXPOSED——URL 中的 `raterId` 没有与已认证的操作者身份进行核对。攻击者可以以 `raterId: "competitor"` 提交 1 星评价或删除其他用户的评价。缓解措施：认证评分者（session、JWT 或 `X-User-Id` 头）并拒绝已认证身份与路径 `raterId` 不匹配的请求。
+**发现**：EXPOSED——URL 中的 `raterId` 没有与已认证的操作者身份进行核对。攻击者可以用 `raterId: "competitor"` 提交 1 星评价或删除其他用户的评价。缓解措施：认证评分者（session、JWT 或 `X-User-Id` 头）并拒绝已认证身份与路径 `raterId` 不匹配的请求。
 
 ---
 
 ### V-02 — 分数范围绕过 ✅ SAFE
 
 **风险**：攻击者提交 `score: 0` 或 `score: 6` 以产生无效数据或扭曲平均值。
-**发现**：✅ SAFE——在任何 DB 写入之前，score 已校验为 `[1, 5]`。超出范围的值返回 422。DB 层的 `CHECK (score BETWEEN 1 AND 5)` 提供二级防护。
+**发现**：✅ SAFE——在任何 DB 写入之前，都会校验 score 是否在 `[1, 5]` 范围内。超出范围的值返回 422。DB 层的 `CHECK (score BETWEEN 1 AND 5)` 提供二级防护。
 
 ---
 
 ### V-03 — 通过大量虚假评分污染平均值 ⚠️ EXPOSED
 
 **风险**：攻击者注册数千个用户 ID 并提交 1 星评分，使产品平均分下降。
-**发现**：EXPOSED——评分端点没有强制执行限流或账户验证。缓解措施：在评分前要求账户年龄/邮箱验证；应用按 IP 和按用户的限流；检测统计异常（低分的突然激增）。
+**发现**：EXPOSED——评分端点没有强制执行限流或账户验证。缓解措施：评分前要求账户注册达到一定时长或通过邮箱验证；应用按 IP 和按用户的限流；检测统计异常（低分的突然激增）。
 
 ---
 
 ### V-04 — 通过评价文本的 XSS ✅ SAFE
 
-**风险**：攻击者在 `review` 中存储 `<script>alert(1)</script>`，在渲染评价 HTML 的客户端上执行 JavaScript。
+**风险**：攻击者在 `review` 中存储 `<script>alert(1)</script>`，从而在将评价作为 HTML 渲染的客户端上执行 JavaScript。
 **发现**：✅ SAFE——API 返回 `application/json`。JSON 编码对 HTML 特殊字符进行转义（`<`、`>`、`&`）。只要客户端将 JSON 值解析并渲染为文本（而非 `innerHTML`），就能防止存储型 XSS。建议在服务器端进行 HTML 编码作为额外防护层。
 
 ---
@@ -184,7 +184,7 @@ GET /items/product-1/ratings/summary
 
 ### V-08 — 分布键缺失（客户端崩溃）✅ SAFE
 
-**风险**：如果 `distribution` 省略零评分数的键，访问 `distribution[1]` 的客户端会崩溃并出现 `undefined`。
+**风险**：如果 `distribution` 省略评分数量为零的键，访问 `distribution[1]` 的客户端会得到 `undefined`，并可能因此崩溃。
 **发现**：✅ SAFE——API 始终返回所有五个键（`1`–`5`），初始化为 `0`。客户端不需要防御性的 null 检查。
 
 ---
@@ -226,9 +226,9 @@ GET /items/product-1/ratings/summary
 
 | 反模式 | 风险 |
 |---|---|
-| 信任路径中的 `raterId` 而不认证 | 任何客户端都可以以任意用户身份评分或删除 |
+| 信任路径中的 `raterId` 而不认证 | 任何客户端都可以冒用任意用户的身份评分或删除评分 |
 | 评价文本没有 `max_length` | 存储炸弹——单个请求向 DB 写入几 GB 数据 |
 | 对零计数的分布键返回 `null` | 访问 `distribution[2]` 的客户端代码崩溃 |
 | 在 PHP 中用 `array_sum` 重新计算平均值 | 大数据集上的有损浮点运算；让 DB 执行 `AVG()` |
-| 没有按用户限流 | 大量虚假账户毒化产品平均分 |
+| 没有按用户限流 | 大量虚假账户污染产品平均分 |
 | 使用 `SELECT * FROM ratings` 而没有 `WHERE item_id` | 跨条目数据泄露 |

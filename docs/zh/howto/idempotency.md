@@ -1,10 +1,10 @@
 # 操作指南：幂等性密钥模式
 
-> **FT 参考**：FT276（`NENE2-FT/csrflog`）——状态变更请求的 Idempotency-Key 请求头：UNIQUE DB 约束，重放返回原始结果（200），重放时忽略请求体变更，竞态条件由 DatabaseConstraintException 处理，15 个测试 / 30 个断言全部通过。
+> **FT 参考**：FT276（`NENE2-FT/csrflog`）——状态变更请求的 Idempotency-Key 请求头：UNIQUE DB 约束，重放返回原始结果（200），重放时忽略请求体变更，通过捕获 DatabaseConstraintException 处理竞态条件，15 个测试 / 30 个断言全部通过。
 >
 > **ATK 评估**：ATK-01 至 ATK-12 包含在本文档末尾。
 
-通过要求客户端在每个状态变更请求上提供 `Idempotency-Key` 请求头，防止因网络重试导致的重复订单或重复资源创建。
+通过要求客户端在每个状态变更请求上提供 `Idempotency-Key` 请求头，防止网络重试导致重复创建订单或其他资源。
 
 ## 为什么这很重要
 
@@ -14,7 +14,7 @@ Stripe、GitHub 以及许多其他生产 API 都使用这一模式。
 
 ## 数据库结构
 
-在幂等性密钥列上添加 `UNIQUE` 约束。这个单一约束处理了下面描述的竞态条件。
+在幂等性密钥列上添加 `UNIQUE` 约束。仅凭这一个约束就能处理下文所述的竞态条件。
 
 ```sql
 CREATE TABLE orders (
@@ -93,7 +93,7 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 
 ### 重放返回 200 而非 201
 
-第二个请求是重放，不是创建。使用 `200 OK` 告知客户端"你之前见过这个"，避免对创建内容产生困惑。
+第二个请求是重放，不是创建。使用 `200 OK` 告知客户端该请求此前已处理过，而不会让人误以为创建了新资源。
 
 ### 重放忽略请求体
 
@@ -132,7 +132,7 @@ const response = await fetch('/orders', {
 
 ## 读取请求头
 
-PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`getHeaderLine('idempotency-key')` 和 `getHeaderLine('IDEMPOTENCY-KEY')` 返回相同的值。NENE2 使用正确实现了此规范的 Nyholm/PSR-7。
+PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`getHeaderLine('idempotency-key')` 和 `getHeaderLine('IDEMPOTENCY-KEY')` 返回相同的值。NENE2 使用的 Nyholm/PSR-7 正确实现了这一点。
 
 ---
 
@@ -155,7 +155,7 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 ### ATK-03 — 用修改后的请求体重放以更改订单内容 🚫 BLOCKED
 
 **攻击**：用密钥 `uuid-abc` 和 `{quantity: 1}` 发送 `POST /orders`。重放时使用相同密钥但 `{quantity: 99}`。
-**结果**：BLOCKED — 服务端通过 `idempotency_key` 找到已有记录并立即返回，甚至在读取请求体之前。新请求体从未被处理。
+**结果**：BLOCKED — 服务端通过 `idempotency_key` 找到已有记录，并在读取请求体之前就立即返回。新请求体从未被处理。
 
 ---
 
@@ -240,4 +240,4 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 | ATK-12 | 通过密钥请求头的 SQL 注入 | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE，0 EXPOSED**
-幂等性密钥模式、参数化查询和严格的 `is_int()` 校验防御了所有测试的攻击向量。
+幂等性密钥模式、参数化查询和严格的 `is_int()` 校验防御了所有已测试的攻击向量。
