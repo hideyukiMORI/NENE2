@@ -7,7 +7,7 @@ Ce tutoriel vous guide de zéro à une API JSON fonctionnelle avec NENE2.
 - un endpoint `/hello` qui retourne du JSON
 - une compréhension du flux des requêtes à travers le framework
 
-**Pour qui** : Les développeurs qui connaissent JavaScript ou Python mais n'ont jamais utilisé PHP. Si vous avez utilisé Express ou FastAPI, les concepts s'y mappent directement.
+**Pour qui** : Les développeurs qui connaissent JavaScript ou Python mais n'ont jamais utilisé PHP. Si vous avez utilisé Express ou FastAPI, les concepts se transposent directement.
 
 **Durée** : environ 10 minutes.
 
@@ -116,10 +116,10 @@ http_response_code($response->getStatusCode());
 echo $response->getBody();
 ```
 
-**Ce que ça fait** (ligne par ligne) :
+**Ce que ça fait** (lignes clés) :
 
 - `require .../vendor/autoload.php` — charge tous les paquets installés, comme `import` en JS
-- `$psr17 = new Psr17Factory()` — crée des factories d'objets HTTP (pensez : constructeurs de requêtes/réponses)
+- `$psr17 = new Psr17Factory()` — crée des factories d'objets HTTP (en somme, des constructeurs de requêtes/réponses)
 - `RuntimeApplicationFactory` — assemble le pipeline middleware complet
 - `routeRegistrars` — là où vous ajoutez vos propres routes (voir les docs HOWTO)
 - `$router->get('/hello', ...)` — enregistre une route GET, comme `app.get('/hello', ...)` dans Express
@@ -173,7 +173,7 @@ curl http://localhost:8080/health
 }
 ```
 
-C'est votre première API en fonctionnement. Voyons ce qui est inclus d'autre.
+C'est votre première API en fonctionnement. Voyons ce qui est également inclus.
 
 ---
 

@@ -68,7 +68,7 @@ interface ProductRepositoryInterface
 }
 ```
 
-L'interface déclare *ce qui peut être fait*, pas *comment*. Cela vous permet de remplacer une vraie base de données par un faux en mémoire dans les tests.
+L'interface déclare *ce qui peut être fait*, pas *comment*. Cela vous permet de remplacer une vraie base de données par une implémentation factice en mémoire dans les tests.
 
 ### 3 — Définir le use case
 
@@ -92,7 +92,7 @@ final readonly class GetProductByIdUseCase
 }
 ```
 
-Le use case ne sait rien sur HTTP ou SQL. Il reçoit un repository et l'appelle. Cela facilite les tests sans base de données.
+Le use case ne sait rien de HTTP ni de SQL. Il reçoit un repository et l'appelle. Cela facilite les tests sans base de données.
 
 ### 4 — Implémenter le repository avec PDO
 
@@ -197,7 +197,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## Tester le use case sans base de données
 
-Comme `GetProductByIdUseCase` dépend de `ProductRepositoryInterface` (pas de `PdoProductRepository`), vous pouvez le tester avec un simple faux en mémoire :
+Comme `GetProductByIdUseCase` dépend de `ProductRepositoryInterface` (pas de `PdoProductRepository`), vous pouvez le tester avec une simple implémentation factice en mémoire :
 
 ```php
 final class InMemoryProductRepository implements ProductRepositoryInterface
@@ -219,7 +219,7 @@ $result  = $useCase->execute(1);
 assert($result->name === 'Widget');
 ```
 
-C'est le même pattern que de mocker un service dans Jest ou d'utiliser un test double dans pytest.
+C'est le même principe que lorsqu'on mocke un service dans Jest ou qu'on utilise une doublure de test dans pytest.
 
 ---
 

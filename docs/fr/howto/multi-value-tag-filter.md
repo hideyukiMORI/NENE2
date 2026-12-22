@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT250 (`NENE2-FT/tagfilterlog`) — Filtrage de tags par paramètre de requête multi-valeurs
 
-Démontre le filtrage multi-tags sur une API de posts utilisant une table de jointure M:N normalisée. Supporte la sémantique AND (posts qui ont **tous** les tags donnés) et la sémantique OR (posts qui ont **l'un quelconque** des tags donnés), avec deux formats de requête côté client : séparé par virgule (`?tags=php,api`) et style tableau PHP (`?tags[]=php&tags[]=api`).
+Démontre le filtrage multi-tags sur une API de posts utilisant une table de jointure M:N normalisée. Supporte la sémantique AND (posts qui ont **tous** les tags donnés) et la sémantique OR (posts qui ont **au moins un** des tags donnés), avec deux formats de requête côté client : séparé par virgule (`?tags=php,api`) et style tableau PHP (`?tags[]=php&tags[]=api`).
 
 ---
 
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS post_tags (
 CREATE INDEX IF NOT EXISTS idx_post_tags_tag ON post_tags(tag);
 ```
 
-`PRIMARY KEY(post_id, tag)` est une clé primaire composite — elle applique à la fois l'unicité et sert d'index sur `(post_id, tag)`. Un index séparé sur `tag` seul permet des recherches `WHERE tag IN (...)` efficaces quelle que soit la `post_id`.
+`PRIMARY KEY(post_id, tag)` est une clé primaire composite — elle applique à la fois l'unicité et sert d'index sur `(post_id, tag)`. Un index séparé sur `tag` seul permet des recherches `WHERE tag IN (...)` efficaces quel que soit le `post_id`.
 
 **Alternative : approche colonne JSON**
 
@@ -53,7 +53,7 @@ $tags    = array_values(array_filter(array_map(
 ), static fn (string $s): bool => $s !== ''));
 ```
 
-Les tags sont extraits de la requête, épurés et filtrés aux chaînes non-vides. Les valeurs non-string (nombres, nulls) sont coercées en chaînes vides et supprimées.
+Les tags sont extraits de la requête, débarrassés des espaces superflus, puis filtrés pour ne garder que les chaînes non vides. Les valeurs non-string (nombres, nulls) sont converties en chaînes vides et supprimées.
 
 Dans une transaction :
 
@@ -106,7 +106,7 @@ public function findByAllTags(array $tags): array
 }
 ```
 
-`WHERE pt.tag IN (...)` réduit aux lignes qui ont au moins un tag correspondant. `GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` sélectionne uniquement les posts qui correspondent à **tous** les N tags.
+`WHERE pt.tag IN (...)` ne conserve que les lignes qui ont au moins un tag correspondant. `GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` sélectionne uniquement les posts qui correspondent à **tous** les N tags.
 
 **`CAST(? AS INTEGER)` est requis** : PDO lie tous les paramètres comme chaînes par défaut. Dans SQLite, comparer `COUNT(...)` (un entier) à `'2'` (une chaîne) fonctionne à l'exécution pour les cas simples, mais le cast explicite est plus sûr et documente l'intention.
 
@@ -140,7 +140,7 @@ public function findByAnyTag(array $tags): array
 
 ## Format dual des paramètres de requête
 
-L'endpoint de liste accepte les tags dans deux formats pour accommoder différents clients :
+L'endpoint de liste accepte les tags dans deux formats pour s'adapter à différents clients :
 
 | Format | Exemple | Source |
 |--------|---------|--------|
@@ -187,7 +187,7 @@ $posts = $mode === 'any'
     : $this->repository->findByAllTags($tags);
 ```
 
-Les valeurs `mode` inconnues passent au AND (le défaut plus sûr — moins de résultats).
+Les valeurs `mode` inconnues sont traitées comme AND (le comportement par défaut le plus sûr — moins de résultats).
 
 ---
 
@@ -232,7 +232,7 @@ Puis découper `tags_csv` avec `explode(',', ...)` en PHP. Notez que `GROUP_CONC
 | Mode | Pattern SQL | Posts avec `[php, api]` vs `[php]` vs `[js]` |
 |------|-------------|-----------------------------------------------|
 | AND (`mode=all`) | `HAVING COUNT(DISTINCT tag) = N` | Seul `[php, api]` correspond à `?tags=php,api` |
-| OR (`mode=any`) | `SELECT DISTINCT` | Les deux `[php, api]` et `[php]` correspondent à `?tags=php,api` |
+| OR (`mode=any`) | `SELECT DISTINCT` | `[php, api]` et `[php]` correspondent tous les deux à `?tags=php,api` |
 | Pas de tags | Pas de filtre | Tous les posts retournés |
 
 La liste de tags vide (`tags=[]` ou `tags` absent) retourne toujours tous les posts dans les deux modes.

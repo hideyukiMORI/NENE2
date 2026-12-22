@@ -12,8 +12,8 @@ Montre la ségrégation de responsabilités entre commandes et requêtes (CQRS) 
 |---------|-------------|
 | **Command** | Une intention de changer l'état — `PlaceOrderCommand`, `UpdateOrderStatusCommand` |
 | **Query** | Une demande de données — `GetOrderSummaryQuery`, `ListOrderSummariesQuery` |
-| **CommandHandler** | Exécute une commande contre le modèle d'écriture (tables normalisées) |
-| **QueryHandler** | Exécute une requête contre le modèle de lecture (vue dénormalisée) |
+| **CommandHandler** | Exécute une commande sur le modèle d'écriture (tables normalisées) |
+| **QueryHandler** | Exécute une requête sur le modèle de lecture (vue dénormalisée) |
 | **Modèle d'écriture** | Tables normalisées optimisées pour les écritures transactionnelles |
 | **Modèle de lecture** | Vue dénormalisée optimisée pour la forme de sortie des requêtes |
 
@@ -99,7 +99,7 @@ final readonly class OrderCommandHandler
 }
 ```
 
-Le gestionnaire retourne des valeurs primitives (`int` orderId, `bool` success) — pas des objets du modèle de lecture. Après qu'une commande réussit, le contrôleur ré-interroge le côté lecture pour obtenir la forme de réponse.
+Le gestionnaire retourne des valeurs primitives (`int` orderId, `bool` success) — pas des objets du modèle de lecture. Une fois qu'une commande a réussi, le contrôleur ré-interroge le côté lecture pour obtenir la forme de réponse.
 
 ---
 
@@ -229,7 +229,7 @@ Le modèle d'écriture est normalisé : `orders` + `order_items` dans une relati
 
 ## Contrôleur : câbler commandes et requêtes
 
-Après qu'une commande d'écriture réussit, le contrôleur utilise le côté lecture pour construire la réponse :
+Une fois qu'une commande d'écriture a réussi, le contrôleur utilise le côté lecture pour construire la réponse :
 
 ```php
 private function placeOrder(ServerRequestInterface $request): ResponseInterface
@@ -274,7 +274,7 @@ CQRS ajoute une charge structurelle. L'utiliser quand :
 - Les formes de données lecture et écriture divergent significativement (ex. la liste nécessite des agrégats que le modèle d'écriture ne stocke pas)
 - La charge de lecture dépasse largement celle d'écriture et l'on veut les faire monter en charge indépendamment
 - Le domaine a des invariants d'écriture complexes (transactions, validation, événements de domaine) qui devraient être isolés des optimisations de lecture
-- On construit vers l'event sourcing (CQRS se couple naturellement avec les modèles d'écriture event-sourcés)
+- Vous vous orientez vers l'event sourcing (CQRS se couple naturellement avec les modèles d'écriture event-sourcés)
 
 Éviter CQRS quand :
 - Les formes de lecture et d'écriture sont identiques (un endpoint CRUD simple)

@@ -1,6 +1,6 @@
 # How-to : API de réservation et de disponibilité
 
-> **Référence FT** : FT336 (`NENE2-FT/reservelog`) — Système de réservation de ressources avec détection de chevauchement par intervalle semi-ouvert, requête de disponibilité tenant compte des statuts, sémantique annulation-et-réservation, et évaluation d'attaque mentalité cracker ATK, 16 tests / 30+ assertions PASS.
+> **Référence FT** : FT336 (`NENE2-FT/reservelog`) — Système de réservation de ressources avec détection de chevauchement par intervalle semi-ouvert, requête de disponibilité tenant compte des statuts, sémantique annulation-et-réservation, et évaluation d'attaques ATK dans l'état d'esprit d'un cracker, 16 tests / 30+ assertions PASS.
 
 Ce guide montre comment construire une API de réservation sans état où les réservations ont un cycle de vie (`active` → `cancelled`) et la vue de disponibilité filtre par plage de dates et statut.
 
@@ -124,7 +124,7 @@ DELETE /reservations/999
 → 404
 ```
 
-**L'annulation est douce** : l'enregistrement est conservé avec `status = 'cancelled'`. Les créneaux annulés sont libérés pour re-réservation.
+**L'annulation est une suppression logique** : l'enregistrement est conservé avec `status = 'cancelled'`. Les créneaux annulés sont libérés pour re-réservation.
 
 ```php
 // Après annulation, le même créneau peut être re-réservé
@@ -164,14 +164,14 @@ GET /resources/1/availability
 ### ATK-02 — Double réservation via course annulation + re-réservation rapide 🚫 BLOCKED
 
 **Attaque** : L'attaquant annule une réservation et la soumet simultanément pour tenir le créneau exclusivement tandis que les autres sont bloqués.
-**Résultat** : BLOCKED — L'annulation définit `status = 'cancelled'` et la requête de chevauchement filtre sur `status = 'active'`. Le verrouillage de ligne DB prévient que l'annulation+réservation concurrente voie un état incohérent. Le créneau est proprement libéré avant que la prochaine réservation puisse réussir.
+**Résultat** : BLOCKED — L'annulation définit `status = 'cancelled'` et la requête de chevauchement filtre sur `status = 'active'`. Le verrouillage de ligne DB empêche qu'une annulation et une réservation concurrentes voient un état incohérent. Le créneau est proprement libéré avant que la prochaine réservation puisse réussir.
 
 ---
 
 ### ATK-03 — Injecter un chevauchement pour expirer une autre réservation 🚫 BLOCKED
 
-**Attaque** : L'attaquant soumet une réservation avec `starts_at` conçue pour correspondre exactement à une limite de réservation existante, espérant "absorber" les créneaux adjacents.
-**Résultat** : BLOCKED — La sémantique d'intervalles semi-ouverts est stricte. `starts_at == existant.ends_at` est adjacent, pas chevauchant. L'injection de chevauchement partiel est capturée par la requête de conflit SQL.
+**Attaque** : L'attaquant soumet une réservation avec un `starts_at` conçu pour correspondre exactement à une limite de réservation existante, espérant "absorber" les créneaux adjacents.
+**Résultat** : BLOCKED — La sémantique d'intervalles semi-ouverts est stricte. `starts_at == existant.ends_at` est adjacent, pas chevauchant. Tout chevauchement partiel injecté est détecté par la requête de conflit SQL.
 
 ---
 
@@ -192,7 +192,7 @@ GET /resources/1/availability
 ### ATK-06 — Annuler une réservation déjà annulée pour causer une confusion d'état 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `DELETE /reservations/1` deux fois, espérant que le deuxième appel réactive la réservation ou corrompt le statut.
-**Résultat** : BLOCKED — Le deuxième annulation retourne 409 Conflict. L'application vérifie `status = 'active'` avant d'annuler ; les enregistrements `status = 'cancelled'` ne sont pas modifiés.
+**Résultat** : BLOCKED — La deuxième annulation retourne 409 Conflict. L'application vérifie `status = 'active'` avant d'annuler ; les enregistrements `status = 'cancelled'` ne sont pas modifiés.
 
 ---
 
@@ -219,7 +219,7 @@ GET /resources/1/availability
 
 ### ATK-10 — Disponibilité pour une ressource inexistante 🚫 BLOCKED
 
-**Attaque** : L'attaquant interroge `GET /resources/9999/availability?from=...&to=...` espérant fuiter des données ou contourner l'auth.
+**Attaque** : L'attaquant interroge `GET /resources/9999/availability?from=...&to=...` espérant faire fuiter des données ou contourner l'auth.
 **Résultat** : BLOCKED — L'existence de la ressource est vérifiée ; ressource inconnue → 404.
 
 ---
@@ -234,7 +234,7 @@ GET /resources/1/availability
 ### ATK-12 — Multiples annulations pour libérer des créneaux pour une attaque de réservation flash 🚫 BLOCKED
 
 **Attaque** : L'attaquant pré-annule plusieurs réservations simultanément et les re-réserve rapidement pour monopoliser une ressource.
-**Résultat** : BLOCKED — Chaque paire annulation + re-réservation doit réussir la requête de chevauchement. La DB sérialise les écritures par ligne ; les tentatives concurrentes ne peuvent pas toutes les deux réussir pour le même créneau.
+**Résultat** : BLOCKED — Chaque paire annulation + re-réservation doit passer la vérification de chevauchement. La DB sérialise les écritures par ligne ; les tentatives concurrentes ne peuvent pas toutes les deux réussir pour le même créneau.
 
 ---
 

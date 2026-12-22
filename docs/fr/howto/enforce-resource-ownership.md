@@ -64,7 +64,7 @@ public function delete(int $id, string $ownerId): bool
 **Pourquoi le niveau SQL est meilleur que le niveau applicatif :**
 - Une vérification au niveau applicatif peut être contournée si un développeur oublie de l'appeler
 - Une vérification au niveau SQL ne peut pas être ignorée — la ligne du mauvais propriétaire ne sera simplement pas retournée
-- Retourner `null` pour "introuvable" et "mauvais propriétaire" empêche l'appelant de brancher accidentellement sur un cas qu'il ne devrait pas connaître
+- Retourner `null` pour "introuvable" et "mauvais propriétaire" empêche l'appelant de créer accidentellement une branche pour un cas qu'il ne devrait pas connaître
 
 ---
 
@@ -104,7 +104,7 @@ public function listByOwner(string $ownerId): array
 }
 ```
 
-Ne jamais récupérer toutes les lignes et filtrer en PHP. Cela fuit les données d'autres utilisateurs si la logique de filtrage est incorrecte, et c'est aussi un problème N+1.
+Ne jamais récupérer toutes les lignes et filtrer en PHP. Cela fait fuiter les données d'autres utilisateurs si la logique de filtrage est incorrecte, et c'est aussi un problème N+1.
 
 ---
 

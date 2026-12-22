@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 Ce guide explique comment implémenter la recherche plein texte et les endpoints d'autocomplétion avec NENE2.
-Fournit la recherche multi-champs avec LIKE, le scoring de pertinence et la complétion par préfixe comme API REST.
+Il fournit la recherche multi-champs avec LIKE, le scoring de pertinence et la complétion par préfixe sous forme d'API REST.
 
 ---
 
@@ -164,7 +164,7 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ### Échappement des caractères spéciaux LIKE
 
-`%` et `_` sont des wildcards SQL LIKE. Passer l'entrée utilisateur directement peut causer des correspondances complètes non intentionnelles ou un comportement similaire à l'injection SQL.
+`%` et `_` sont des wildcards SQL LIKE. Passer l'entrée utilisateur directement peut causer une correspondance involontaire avec tous les enregistrements ou un comportement similaire à l'injection SQL.
 
 ```php
 // NG : si l'utilisateur saisit "%_", tout correspond
@@ -202,7 +202,7 @@ Les paramètres sont passés dans l'ordre `[$lq (chaîne de correspondance exact
 ### L'autocomplétion utilise uniquement la correspondance de préfixe
 
 La recherche (`%query%`) et l'autocomplétion (`query%`) ont des objectifs différents.
-Retourner les résultats "contient" pour l'autocomplétion rend la prédiction non naturelle.
+Retourner les résultats "contient" pour l'autocomplétion donne une saisie prédictive peu naturelle.
 
 ```php
 // Correspondance de préfixe uniquement : "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]

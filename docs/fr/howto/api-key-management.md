@@ -21,7 +21,7 @@ nk_Vf3aB2cX9dJkQmHpNrTsUvWxYzAeBfCg
 préfixe de type (identifiable dans les logs)
 ```
 
-`random_bytes(32)` donne 256 bits d'entropie. C'est informatiquement impossible à forcer par brute-force indépendamment de la vitesse de hachage, donc SHA-256 (rapide, monopurpose) est approprié — contrairement aux mots de passe, les clés API ne sont pas attaquables par dictionnaire.
+`random_bytes(32)` donne 256 bits d'entropie. Une telle clé est impossible à trouver par force brute avec les moyens de calcul actuels, quelle que soit la vitesse de hachage, donc SHA-256 (rapide, conçu pour un seul usage) est approprié — contrairement aux mots de passe, les clés API ne sont pas attaquables par dictionnaire.
 
 ## Schéma
 

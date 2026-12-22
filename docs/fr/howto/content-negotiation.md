@@ -35,7 +35,7 @@ Content-Type: application/problem+json
 
 Cela signifie :
 - Un corps JSON valide sans `Content-Type` est accepté — politique d'entrée libérale.
-- Un corps encodé en formulaire (`name=Alice&age=30`) résulte en 400 Bad Request (échec d'analyse JSON), pas 415 Unsupported Media Type.
+- Un corps encodé en formulaire (`name=Alice&age=30`) provoque une réponse 400 Bad Request (échec d'analyse JSON), pas 415 Unsupported Media Type.
 
 ## Si vous avez besoin de réponses 406 ou 415
 
@@ -87,4 +87,4 @@ new RuntimeApplicationFactory(
 );
 ```
 
-> **Note :** `authMiddleware` est évalué avant le routage. Placer l'application du type de contenu ici si vous voulez qu'elle s'applique globalement.
+> **Note :** `authMiddleware` est évalué avant le routage. Placez-y le contrôle du type de contenu si vous voulez qu'il s'applique globalement.

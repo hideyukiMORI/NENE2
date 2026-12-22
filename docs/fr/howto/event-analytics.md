@@ -33,7 +33,7 @@ $body = [
 ];
 ```
 
-`properties` est stocké comme une chaîne JSON. En sortie, il est décodé en retour en objet :
+`properties` est stocké comme une chaîne JSON. En sortie, il est reconverti en objet :
 
 ```php
 'properties' => json_decode($event->properties, true, 512, JSON_THROW_ON_ERROR),
@@ -51,7 +51,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ## Ordre des routes : statiques avant paramétrisées
 
-Le routeur correspond les routes dans l'ordre d'enregistrement. Un chemin statique comme `/events/by-property` doit être enregistré **avant** le paramétrisé `/events/{id}`, sinon le segment `by-property` serait capturé comme `{id}` :
+Le routeur évalue les routes dans l'ordre d'enregistrement. Un chemin statique comme `/events/by-property` doit être enregistré **avant** le paramétrisé `/events/{id}`, sinon le segment `by-property` serait capturé comme `{id}` :
 
 ```php
 public function register(Router $router): void
@@ -122,7 +122,7 @@ ORDER BY day ASC
 
 ## user_id de type chaîne
 
-`user_id` est stocké comme `TEXT NOT NULL`, pas comme clé étrangère entière. Cette conception accommode :
+`user_id` est stocké comme `TEXT NOT NULL`, pas comme clé étrangère entière. Cette conception permet d'utiliser :
 
 - UUID (`usr_01HQ...`)
 - Identifiants de chaîne opaques d'un fournisseur d'identité
@@ -141,7 +141,7 @@ $from = QueryStringParser::string($request, 'from') ?? '2000-01-01T00:00:00Z';
 $to   = QueryStringParser::string($request, 'to')   ?? '2100-01-01T00:00:00Z';
 ```
 
-C'est pratique pour l'usage de démonstration mais pourrait être coûteux sur un grand ensemble de données en production. En production, exiger des plages de dates explicites et plafonner la durée maximale.
+C'est pratique pour l'usage de démonstration mais pourrait être coûteux sur un grand ensemble de données en production. En production, exiger des plages de dates explicites et plafonner la durée maximale (voir [`shift-management.md`](shift-management.md) pour un pattern de plafonnement).
 
 ---
 

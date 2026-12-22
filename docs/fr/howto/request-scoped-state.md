@@ -40,7 +40,7 @@ $id = $this->teamId->get();  // lire — lève LogicException si le middleware n
 
 ## Pourquoi pas les attributs de requête PSR-7 ?
 
-Les attributs de requête PSR-7 sont immuables — chaque appel `withAttribute()` retourne une nouvelle instance. Pour passer un attribut d'un middleware vers un handler, vous devez faire passer le nouvel objet de requête dans toute la chaîne d'appel, ce que le dispatcher NENE2 fait déjà. Utiliser `withAttribute()` est bien quand le code en aval reçoit directement `$request`.
+Les requêtes PSR-7 sont immuables — chaque appel `withAttribute()` retourne une nouvelle instance. Pour passer un attribut d'un middleware vers un handler, vous devez faire passer le nouvel objet de requête dans toute la chaîne d'appel, ce que le dispatcher NENE2 fait déjà. Utiliser `withAttribute()` est bien quand le code en aval reçoit directement `$request`.
 
 `RequestScopedHolder` est le bon outil quand le consommateur en aval ne reçoit **pas** le `$request` — par exemple, un repository qui ne connaît que vos types de domaine et ne peut pas accepter une requête PSR-7 comme dépendance.
 
@@ -63,11 +63,11 @@ Les deux middlewares partagent la même position dans le pipeline (après la lim
 
 ## Sécurité : modèle PHP sans partage
 
-Dans PHP-FPM et CLI, chaque requête s'exécute dans un processus frais. La valeur `RequestScopedHolder` définie pendant la requête A n'est jamais visible pour la requête B parce que chaque processus se termine après avoir traité une requête. Le holder est sûr à utiliser tel quel sous ce modèle.
+Dans PHP-FPM et CLI, chaque requête s'exécute dans un nouveau processus. La valeur `RequestScopedHolder` définie pendant la requête A n'est jamais visible pour la requête B parce que chaque processus se termine après avoir traité une requête. Le holder est sûr à utiliser tel quel sous ce modèle.
 
 ### Runtimes asynchrones (Swoole, ReactPHP, mode worker FrankenPHP)
 
-Quand plusieurs requêtes partagent le même processus PHP, un holder écrit pendant la requête A conservera sa valeur dans la requête B sauf si explicitement effacé. Appelez `reset()` au début (ou à la fin) de chaque cycle de requête :
+Quand plusieurs requêtes partagent le même processus PHP, un holder écrit pendant la requête A conservera sa valeur dans la requête B sauf s'il est explicitement effacé. Appelez `reset()` au début (ou à la fin) de chaque cycle de requête :
 
 ```php
 // Exemple de handler de requête Swoole

@@ -80,7 +80,7 @@ docker compose down
 
 ## Optionnel : Configuration de la base de données MySQL
 
-La suite de tests par défaut utilise SQLite en mémoire. Pour vérifier l'adaptateur MySQL ou exécuter des tests de fumée sur les opérations d'écriture :
+La suite de tests par défaut utilise SQLite en mémoire. Pour vérifier l'adaptateur MySQL ou exécuter des tests de fumée sur les opérations d'écriture avec un vrai service de base de données :
 
 ```bash
 docker compose up -d mysql
@@ -100,6 +100,8 @@ L'endpoint `/machine/health` nécessite une clé API. Pour le tester localement 
 curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 ```
 
+Voir `docs/development/machine-client-smoke.md` pour le workflow complet de smoke test machine-client.
+
 ## Optionnel : Configuration du frontend
 
 ```bash
@@ -107,15 +109,19 @@ npm install --prefix frontend
 npm run dev --prefix frontend
 ```
 
+Le serveur de développement frontend relaie les appels d'API vers le conteneur `app`. Voir `docs/development/frontend-integration.md`.
+
 ## Optionnel : Serveur MCP local
 
 ```bash
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
 ```
 
+Voir `docs/integrations/local-mcp-server.md` pour la configuration du client MCP.
+
 ## Optionnel : Vérifier le Request ID dans les logs
 
-Chaque requête génère un `X-Request-Id` retourné dans l'en-tête de réponse et attaché à chaque enregistrement Monolog.
+Chaque requête génère un `X-Request-Id` retourné dans l'en-tête de réponse et attaché à chaque enregistrement Monolog sous `extra.request_id`. Pour vérifier que cela fonctionne :
 
 1. Démarrer l'app : `docker compose up -d app`
 2. Envoyer une requête :
@@ -147,4 +153,7 @@ ports:
 ```
 
 **Connexion MySQL refusée pendant les migrations**
-Le conteneur `mysql` prend quelques secondes pour être prêt. Attendez un moment et réessayez.
+Le conteneur `mysql` prend quelques secondes pour être prêt après `docker compose up -d mysql`. Attendez un moment et réessayez.
+
+**La valeur par défaut de `DB_HOST` est `127.0.0.1`, mais la connexion est refusée dans Docker**
+`.env.example` définit `DB_HOST=127.0.0.1` pour les exécutions côté hôte. Dans le conteneur `app`, `compose.yaml` injecte `DB_HOST=mysql` — vérifiez que votre `.env` ne rétablit pas `127.0.0.1` lorsque vous utilisez `docker compose up`.

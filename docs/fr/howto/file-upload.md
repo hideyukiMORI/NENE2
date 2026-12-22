@@ -143,7 +143,7 @@ final class FileValidator
 }
 ```
 
-Brancher dans le gestionnaire de route :
+L'intégrer au gestionnaire de route :
 
 ```php
 $body     = JsonRequestBodyParser::parse($request);

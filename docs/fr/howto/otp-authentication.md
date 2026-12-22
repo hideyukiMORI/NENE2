@@ -161,7 +161,7 @@ public function findLatestOtpForUser(int $userId): ?array
 }
 ```
 
-Plusieurs demandes d'OTP créent plusieurs lignes, mais seule la dernière est utilisée pour la vérification. Les anciens OTPs sont effectivement invalidés — les soumettre retourne 401.
+Plusieurs demandes d'OTP créent plusieurs lignes, mais seule la dernière est utilisée pour la vérification. Les anciens OTPs sont de fait invalidés — les soumettre retourne 401.
 
 ## Token de session — SHA-256 + Révocation
 
@@ -313,7 +313,7 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 | ATK-12 | Ancien OTP invalidé par nouvelle demande | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Le stockage basé sur le hash, le blocage par brute force, le garde de replay `used_at`, la validation de format et la prévention d'énumération toujours-202 couvrent tous les vecteurs d'attaque OTP critiques.
+Le stockage basé sur le hash, le blocage par brute force, la protection anti-replay `used_at`, la validation de format et la prévention de l'énumération par une réponse toujours 202 couvrent tous les vecteurs d'attaque OTP critiques.
 
 ---
 
@@ -321,14 +321,14 @@ Le stockage basé sur le hash, le blocage par brute force, le garde de replay `u
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker le code OTP brut en DB | La compromission DB expose tous les OTPs actifs ; toujours SHA-256 hacher |
+| Stocker le code OTP brut en DB | La compromission DB expose tous les OTPs actifs ; toujours les hacher avec SHA-256 |
 | Pas de blocage par brute force | Un OTP à 6 chiffres a 10^6 combinaisons — brute-forçable en secondes sans blocage |
 | Retourner 404 pour email inconnu sur verify | Révèle quels emails ont des comptes (énumération d'utilisateurs) |
 | Retourner un statut différent pour email connu/inconnu sur /request | Même risque d'énumération ; toujours retourner 202 |
 | Pas de flag `used_at` | L'OTP peut être rejoué indéfiniment jusqu'à son expiration |
 | Accepter des codes alphabétiques ou non-6-chiffres | Contourne le contrat de format ; ajouter une vérification `/^\d{6}$/` |
 | Stocker le token de session brut en DB | Une fuite DB expose toutes les sessions ; stocker uniquement le hash SHA-256 |
-| Supprimer la ligne de session à la déconnexion | Impossible de détecter les tokens révoqués ; utiliser `revoked_at` pour révoquer de manière douce |
+| Supprimer la ligne de session à la déconnexion | Impossible de détecter les tokens révoqués ; utiliser `revoked_at` pour une révocation logique (soft revoke) |
 | Révéler le succès/échec de la déconnexion selon la validité du token | Les attaquants sondent la validité des tokens via la déconnexion ; toujours retourner 200 |
 | Utiliser `findAllOtpsForUser()` et choisir le valide | Plusieurs OTPs actifs créent de la confusion ; utiliser `ORDER BY id DESC LIMIT 1` |
-| Pas de limite de longueur d'email | RFC 5321 max est 254 caractères ; une entrée surdimensionnée cause des problèmes DB/email |
+| Pas de limite de longueur d'email | la RFC 5321 fixe le maximum à 254 caractères ; une entrée surdimensionnée cause des problèmes DB/email |

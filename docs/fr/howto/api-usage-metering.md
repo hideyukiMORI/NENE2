@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT321 (`NENE2-FT/meterlog`) — Gestion des quotas journaliers par utilisateur, enregistrement d'utilisation protégé par clé machine, répartition par endpoint, protection IDOR, garantie remaining-jamais-négatif, 24 tests / 92 assertions PASS.
 
-Ce guide montre comment construire un système de métrologie d'utilisation qui trace les appels API par utilisateur par jour et applique des quotas journaliers configurables.
+Ce guide montre comment construire un système de mesure de l'utilisation qui suit les appels API par utilisateur par jour et applique des quotas journaliers configurables.
 
 ## Schéma
 
@@ -178,7 +178,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-07 — IDOR sur la répartition ✅ SAFE
 
 **Risque** : L'utilisateur lit les patterns d'utilisation des endpoints d'un autre utilisateur.
-**Résultat** : SAFE — `X-User-Id` comparé au `{id}` du chemin. Incompatibilité → 403. L'admin contourne.
+**Résultat** : SAFE — `X-User-Id` comparé au `{id}` du chemin. Non-concordance → 403. L'admin contourne.
 
 ---
 
@@ -226,7 +226,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 | Anti-pattern | Risque |
 |---|---|
-| Laisser `remaining` devenir négatif | Nombres négatifs déroutants ; la logique de portail se casse |
+| Laisser `remaining` devenir négatif | Nombres négatifs déroutants ; la logique de contrôle d'accès se casse |
 | Pas de clé machine sur l'enregistrement d'utilisation | N'importe quel client gonfle/dégonfle le quota d'un autre utilisateur |
 | Pas de vérification IDOR sur la répartition | Les patterns d'utilisation des endpoints fuient vers des utilisateurs non autorisés |
 | Enregistrer l'utilisation avant la vérification du quota | Les appels rejetés consomment quand même du quota |

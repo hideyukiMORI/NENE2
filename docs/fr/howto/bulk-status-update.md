@@ -125,7 +125,7 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 }
 ```
 
-`implode(',', array_fill(0, count($ids), '?'))` génère le bon nombre de placeholders `?` — sûr, paramétrisé.
+`implode(',', array_fill(0, count($ids), '?'))` génère le bon nombre de placeholders `?` — sûr, paramétré.
 
 ---
 
@@ -143,7 +143,7 @@ enum TaskStatus: string
 }
 ```
 
-`TaskStatus::tryFrom($string)` retourne `null` pour les valeurs de statut inconnues, que le gestionnaire en lot mappe à un échec par élément. Le schéma ajoute `CHECK(status IN (...))` comme filet de sécurité au niveau DB.
+`TaskStatus::tryFrom($string)` retourne `null` pour les valeurs de statut inconnues, que le gestionnaire de lot traduit en un échec pour l'élément concerné. Le schéma ajoute `CHECK(status IN (...))` comme filet de sécurité au niveau DB.
 
 ---
 
@@ -208,7 +208,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Observé** : La chaîne `"1; DROP TABLE tasks; --"` est rejetée par le filtre `is_int()` dans `array_filter()`. Seuls les entiers atteignent la clause `IN`. Le pattern `implode` + `array_fill` génère le bon nombre de placeholders `?` — pas de concaténation de données utilisateur.
 
-**Verdict** : **BLOQUÉ** — filtre `is_int()` + clause `IN` paramétrisée empêche l'injection.
+**Verdict** : **BLOQUÉ** — le filtre `is_int()` et la clause `IN` paramétrée empêchent l'injection.
 
 ---
 
@@ -306,7 +306,7 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 **Observé** : Les deux instructions UPDATE s'exécutent sur la DB. Le verrouillage au niveau ligne de SQLite signifie qu'un UPDATE se termine en premier, puis le second UPDATE s'exécute sur des lignes déjà en `done`. Les deux réponses retournent les IDs `updated` (puisque les lignes existent toujours avec `status = done`).
 
-**Verdict** : **BLOQUÉ** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les IDs définis à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes utilisent last-write-wins.
+**Verdict** : **BLOQUÉ** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les IDs définis à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes suivent la règle last-write-wins.
 
 ---
 

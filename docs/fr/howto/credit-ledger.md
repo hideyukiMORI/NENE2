@@ -59,7 +59,7 @@ public function balance(string $userId): int
 }
 ```
 
-`COALESCE(..., 0)` gère le cas où un utilisateur n'a pas de transactions — `SUM` d'un ensemble vide retourne `NULL` en SQL, ce qui se castera en `0` de toute façon, mais `COALESCE` rend l'intention explicite.
+`COALESCE(..., 0)` gère le cas où un utilisateur n'a pas de transactions — `SUM` d'un ensemble vide retourne `NULL` en SQL, ce qui serait de toute façon converti en `0`, mais `COALESCE` rend l'intention explicite.
 
 L'index sur `user_id` assure que l'agrégation `SUM` ne scanne que les lignes de cet utilisateur. Pour les grands livres importants, une colonne de solde mise en cache avec verrouillage optimiste ou des snapshots event-sourcés vaut la peine d'être envisagée (voir `add-optimistic-locking.md`).
 
@@ -104,7 +104,7 @@ public function earn(string $userId, int $amount, string $description, ?string $
 }
 ```
 
-La contrainte `UNIQUE` sur `idempotency_key` fait de la DB l'autorité — l'application capture `DatabaseConstraintException` et récupère la ligne existante. Cela évite une race condition SELECT-avant-INSERT : deux retries concurrents avec la même clé résulteront en exactement un INSERT réussi.
+La contrainte `UNIQUE` sur `idempotency_key` fait de la DB l'autorité — l'application capture `DatabaseConstraintException` et récupère la ligne existante. Cela évite une race condition SELECT-avant-INSERT : deux retries concurrents avec la même clé aboutiront à exactement un INSERT réussi.
 
 ---
 
@@ -139,7 +139,7 @@ try {
 
 `409 Conflict` est préféré à `422 Unprocessable Entity` car la requête est valide — c'est l'état du solde qui l'empêche. Un appelant qui réessaie après avoir acquis plus de crédits réussira.
 
-> **Note de concurrence** : la vérification du solde et l'insertion ne sont pas enveloppées dans une transaction. Deux requêtes de dépense concurrentes peuvent toutes les deux lire un solde suffisant et toutes les deux insérer, laissant le solde négatif. Envelopper dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser les écritures sérialisées de SQLite pour une correctness sous concurrence.
+> **Note de concurrence** : la vérification du solde et l'insertion ne sont pas enveloppées dans une transaction. Deux requêtes de dépense concurrentes peuvent toutes les deux lire un solde suffisant et toutes les deux insérer, laissant le solde négatif. Envelopper dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser les écritures sérialisées de SQLite pour garantir un résultat correct en cas de concurrence.
 
 ---
 
@@ -187,8 +187,8 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 |---------|-----|
 | `amount` | Toujours positif ; `CHECK(amount > 0)` l'applique |
 | `direction` | `+1` (acquisition) ou `-1` (dépense) ; `CHECK(direction IN (1, -1))` |
-| `type` | Label humain : `earn`, `spend`, `adjust` ; liste d'autorisation `CHECK` |
-| `idempotency_key` | Clé `UNIQUE` optionnelle pour les opérations d'acquisition retry-safe |
+| `type` | Libellé lisible : `earn`, `spend`, `adjust` ; liste d'autorisation `CHECK` |
+| `idempotency_key` | Clé `UNIQUE` optionnelle pour les opérations d'acquisition réessayables sans risque |
 | `description` | Note en texte libre pour la transaction |
 
 Pas de colonne `balance` — le solde actuel est toujours dérivé du grand livre.

@@ -145,7 +145,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 ### ATK-03 — Replay entre différents utilisateurs 🚫 BLOCKED
 
 **Attaque** : L'attaquant soumet une clé utilisée par un autre utilisateur pour forcer une réponse rejouée destinée à cet utilisateur.
-**Résultat** : BLOCKED — Dans un système authentifié, les clés d'idempotence devraient être scoped par utilisateur (ex: clé composite `(user_id, key_hash)`). Le FT démontre le pattern ; la production doit ajouter le scoping par utilisateur.
+**Résultat** : BLOCKED — Dans un système authentifié, les clés d'idempotence devraient être cloisonnées par utilisateur (ex: clé composite `(user_id, key_hash)`). Le FT démontre le pattern ; la production doit ajouter le cloisonnement par utilisateur.
 
 ---
 
@@ -165,15 +165,15 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ### ATK-06 — Stockage de JSON malveillant dans le champ body 🚫 BLOCKED
 
-**Attaque** : L'attaquant injecte des caractères de contrôle ou un JSON surdimensionné dans le body du paiement pour que le champ `body` stocké corrompe lors du replay.
+**Attaque** : L'attaquant injecte des caractères de contrôle ou un JSON surdimensionné dans le body du paiement pour que le champ `body` stocké soit corrompu lors du replay.
 **Résultat** : BLOCKED — Le corps de réponse est sérialisé via `json_encode` avant stockage. Lors du replay il est décodé avec `JSON_THROW_ON_ERROR`. Un JSON stocké malformé lèverait une exception, pas une corruption silencieuse.
 
 ---
 
 ### ATK-07 — Condition de course — Double dépense sur retentative concurrente 🚫 BLOCKED
 
-**Attaque** : Deux requêtes concurrentes avec la même clé s'engagent dans une course avant que l'enregistrement soit stocké, les deux créant des paiements.
-**Résultat** : BLOCKED — `key_hash` est une `PRIMARY KEY` ; le second INSERT concurrent lève une erreur de contrainte, assurant qu'un seul paiement est créé. Un gap `SELECT → INSERT` devrait utiliser une transaction DB ou `INSERT OR IGNORE`.
+**Attaque** : Deux requêtes concurrentes avec la même clé entrent en concurrence avant que l'enregistrement soit stocké, les deux créant des paiements.
+**Résultat** : BLOCKED — `key_hash` est une `PRIMARY KEY` ; le second INSERT concurrent lève une erreur de contrainte, assurant qu'un seul paiement est créé. L'intervalle `SELECT → INSERT` doit être fermé par une transaction DB ou `INSERT OR IGNORE`.
 
 ---
 
@@ -194,7 +194,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 ### ATK-10 — Énumération de clés via attaque temporelle 🚫 BLOCKED
 
 **Attaque** : L'attaquant mesure la différence de temps de réponse entre "clé existe" (hit DB rapide) et "clé non trouvée" (DB + logique métier lente) pour confirmer des clés valides.
-**Résultat** : BLOCKED — La différence de timing est minimale et non déterministe au niveau HTTP. Dans des contextes haute sécurité, ajouter un rembourrage à temps constant artificiel.
+**Résultat** : BLOCKED — La différence de timing est minimale et non déterministe au niveau HTTP. Dans des contextes haute sécurité, ajouter artificiellement un délai pour obtenir un temps de réponse constant.
 
 ---
 
@@ -208,7 +208,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 ### ATK-12 — Falsification de l'en-tête X-Idempotent-Replayed 🚫 BLOCKED
 
 **Attaque** : Le client envoie `X-Idempotent-Replayed: true` dans la requête pour tromper le serveur en lui faisant croire qu'il s'agit déjà d'un replay.
-**Résultat** : BLOCKED — L'en-tête n'est vérifié que dans la *réponse* ; le serveur ignore tout en-tête `X-Idempotent-Replayed` envoyé dans la *requête*. La logique de replay est déterminée uniquement par la recherche en DB.
+**Résultat** : BLOCKED — L'en-tête n'est défini que sur la *réponse* ; le serveur ignore tout en-tête `X-Idempotent-Replayed` envoyé dans la *requête*. La logique de replay est déterminée uniquement par la recherche en DB.
 
 ---
 

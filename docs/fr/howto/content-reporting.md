@@ -93,7 +93,7 @@ pending ──→ resolved (action du modérateur)
        └──→ dismissed (action du modérateur)
 ```
 
-Une fois résolu ou rejeté, un signalement ne peut plus transitionner. Tenter de modifier un signalement non-pending retourne 422 :
+Une fois résolu ou rejeté, un signalement ne peut plus changer de statut. Tenter de modifier un signalement non-pending retourne 422 :
 
 ```php
 if ($report['status'] !== 'pending') {
@@ -146,10 +146,10 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 |---|---|
 | Accepter des chaînes de raison libres | Fautes de frappe, injection, catégories infinies ; utiliser une liste d'autorisation d'enum |
 | Pas de `UNIQUE(reporter_id, article_id)` | Le même utilisateur soumet des dizaines de signalements pour le même article ; file d'attente gonflée |
-| Retourner 409 sur un signalement en doublon | Idempotence sûre au retry : doublon → 200 avec signalement existant, pas une erreur |
+| Retourner 409 sur un signalement en doublon | Idempotence sûre en cas de nouvelle tentative : doublon → 200 avec signalement existant, pas une erreur |
 | Autoriser la transition depuis resolved/dismissed | Signalement résolu réouvert ; piste d'audit devient peu fiable |
 | Pas de vérification du rôle modérateur sur list/resolve | N'importe quel utilisateur lit tous les signalements ; violation de confidentialité + contournement d'audit |
-| Retourner le signalement d'un autre utilisateur | IDOR — vérifier toujours signalant === acteur ou acteur est modérateur |
+| Retourner le signalement d'un autre utilisateur | IDOR — toujours vérifier que signalant === acteur ou que l'acteur est modérateur |
 | Pas de champ `resolution_note` | Les modérateurs ne peuvent pas communiquer pourquoi un signalement a été rejeté vs résolu |
 | Pas de champ `resolved_by` | Impossible d'auditer quel modérateur a agi |
 | CHECK DB uniquement, pas de validation applicative | La DB lance une exception sur une raison invalide ; l'utilisateur reçoit 500 au lieu de 422 |

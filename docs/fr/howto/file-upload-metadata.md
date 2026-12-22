@@ -96,7 +96,7 @@ Les tailles zéro et négatives sont rejetées.
 | Champ | Règle |
 |---|---|
 | `X-User-Id` | Requis pour POST/DELETE ; `ctype_digit`, > 0 |
-| `filename` | Non vide, max 255 chars, pas de `/`, `\`, `..` |
+| `filename` | Non vide, 255 caractères max, pas de `/`, `\`, `..` |
 | `mime_type` | Chaîne ; doit être dans la liste blanche |
 | `size_bytes` | Entier 1–104 857 600 (100 MiB) |
 | `is_public` | Booléen uniquement |

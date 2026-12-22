@@ -73,7 +73,7 @@ L'UPDATE ferme tout palier ouvert dont `effective_from <= newEffectiveFrom`. Cel
 - **Nouveau effective_from dans le passé** : antédate la fermeture de l'ancien palier et ouvre un nouveau palier historique.
 - **effective_from dupliqué** : ferme l'ancien palier au même instant où il a commencé (durée nulle), puis ouvre le nouveau.
 
-> **Mise en garde de concurrence** : l'UPDATE et l'INSERT ne sont pas enveloppés dans une transaction. Deux appels `setPrice` concurrents avec le même `effective_from` peuvent tous deux passer la phase UPDATE et tous deux insérer, laissant deux paliers ouverts (`effective_to IS NULL`). Les requêtes utilisent `ORDER BY effective_from DESC LIMIT 1`, donc le dernier insert gagne, mais l'historique est corrompu. Envelopper dans `transactional()` pour la correction sous concurrence.
+> **Mise en garde de concurrence** : l'UPDATE et l'INSERT ne sont pas enveloppés dans une transaction. Deux appels `setPrice` concurrents avec le même `effective_from` peuvent tous deux passer la phase UPDATE et tous deux insérer, laissant deux paliers ouverts (`effective_to IS NULL`). Les requêtes utilisent `ORDER BY effective_from DESC LIMIT 1`, donc le dernier insert gagne, mais l'historique est corrompu. Envelopper dans `transactional()` pour garantir l'exactitude en cas d'accès concurrents.
 
 ---
 
@@ -188,7 +188,7 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 {"amount": -100, "currency": "USD", "effective_from": "2026-05-27T00:00:00Z"}
 ```
 
-**Observé** : `422 Unprocessable Entity` — la vérification `$amount < 0` retourne false.
+**Observé** : `422 Unprocessable Entity` — la vérification `$amount < 0` est vraie.
 
 **Verdict** : **BLOCKED** — les montants négatifs sont rejetés au niveau applicatif.
 
@@ -299,7 +299,7 @@ POST /products/99999/prices
 
 ### ATK-12 — IDs de chemin non numériques
 
-**Attaque** : Passer des chaînes non chiffres comme `{id}`.
+**Attaque** : Passer des chaînes non numériques comme `{id}`.
 
 ```http
 GET /products/abc
@@ -323,7 +323,7 @@ POST /products/0/prices
 | ATK-04 | Prix à montant zéro | ACCEPTÉ PAR CONCEPTION |
 | ATK-05 | Montant négatif | BLOCKED |
 | ATK-06 | Injection de code de devise (pas d'allowlist) | EXPOSED |
-| ATK-07 | Montant extrêmement large | BLOCKED |
+| ATK-07 | Montant extrêmement élevé | BLOCKED |
 | ATK-08 | Format datetime invalide | PARTIELLEMENT EXPOSED |
 | ATK-09 | `effective_from` futur (prix programmé) | ACCEPTÉ PAR CONCEPTION |
 | ATK-10 | Condition de course setPrice concurrent | EXPOSED |

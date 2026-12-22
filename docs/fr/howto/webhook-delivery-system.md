@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` stocke le hash SHA-256 du secret brut — jamais le secret lui-même. Le flag `active` permet de désactiver doucement un endpoint sans supprimer l'historique de livraison.
+`secret_hash` stocke le hash SHA-256 du secret brut — jamais le secret lui-même. Le flag `active` permet de désactiver logiquement un endpoint sans supprimer l'historique de livraison.
 
 ## Protection SSRF — UrlValidator
 

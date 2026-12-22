@@ -1,6 +1,6 @@
 # How-to : Clé d'idempotence (déduplication de requêtes)
 
-> **Référence FT** : FT292 (`NENE2-FT/deduplog`) — Déduplication par clé d'idempotence : contrainte DB `UNIQUE(idempotency_key)`, TTL 24h avec expiry re-traitable, flag `replayed: true` sur les réponses mises en cache, requêtes paramétrées prévenant l'injection, ATK-01~12 tous BLOCKED, 24 tests / 57 assertions PASS.
+> **Référence FT** : FT292 (`NENE2-FT/deduplog`) — Déduplication par clé d'idempotence : contrainte DB `UNIQUE(idempotency_key)`, TTL 24h avec retraitement après expiration, flag `replayed: true` sur les réponses mises en cache, requêtes paramétrées prévenant l'injection, ATK-01~12 tous BLOCKED, 24 tests / 57 assertions PASS.
 
 Ce guide montre comment implémenter les clés d'idempotence — un mécanisme basé sur les en-têtes qui garantit que les requêtes répétées (retentatives, échecs réseau) produisent le même résultat sans effets secondaires dupliqués.
 
@@ -41,7 +41,7 @@ if ($key === '') {
 }
 ```
 
-La clé est requise et doit être non vide après trimming. Les clés uniquement composées d'espaces blancs sont rejetées avec 400.
+La clé est requise et doit être non vide après suppression des espaces de début et de fin. Les clés uniquement composées d'espaces blancs sont rejetées avec 400.
 
 ## Recherche en cache — Vérification d'expiry
 
@@ -68,7 +68,7 @@ private function getCachedResponse(
 }
 ```
 
-Les clés expirées retournent `null` — la requête est re-traitée comme si elle était nouvelle. Cela permet une retentative sûre après l'expiry du TTL sans déduplication permanente.
+Les clés expirées retournent `null` — la requête est re-traitée comme si elle était nouvelle. Cela permet une retentative sûre après l'expiration du TTL sans déduplication permanente.
 
 ## Stockage en cache — Calcul du TTL
 
@@ -180,7 +180,7 @@ Si deux requêtes concurrentes avec la même clé passent toutes les deux la vé
 ### ATK-10 — Débordement d'entier dans le montant 🚫 BLOCKED (note de conception)
 
 **Attaque** : Envoyer `{ "amount": 9999999999999999999 }` (au-delà de PHP_INT_MAX).
-**Résultat** : BLOCKED (note de conception) — PHP convertit silencieusement les très grands entiers JSON en float. `is_int()` passe pour les entiers dans la plage. En production, ajouter une vérification de borne supérieure (ex: amount > 10_000_000 → 422).
+**Résultat** : BLOCKED (note de conception) — PHP convertit silencieusement les très grands entiers JSON en float. `is_int()` rejette ces floats et n'accepte que les entiers dans la plage. En production, ajouter une vérification de borne supérieure (ex: amount > 10_000_000 → 422).
 
 ---
 
@@ -216,7 +216,7 @@ Si deux requêtes concurrentes avec la même clé passent toutes les deux la vé
 | ATK-12 | Aucune fuite d'informations internes | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Les requêtes paramétrées, la validation stricte du type, `UNIQUE(idempotency_key)` et l'expiry du TTL couvrent tous les vecteurs d'attaque critiques de déduplication.
+Les requêtes paramétrées, la validation stricte du type, `UNIQUE(idempotency_key)` et l'expiration du TTL couvrent tous les vecteurs d'attaque critiques de déduplication.
 
 ---
 
@@ -227,7 +227,7 @@ Les requêtes paramétrées, la validation stricte du type, `UNIQUE(idempotency_
 | Pas de contrainte `UNIQUE(idempotency_key)` | Les retentatives concurrentes créent des enregistrements dupliqués ; condition de course de déduplication |
 | Pas de TTL / dédup permanente | Les vieilles clés remplissent la table ; les retentatives légitimes après 1+ jours échouent |
 | Pas de flag `replayed: true` | Le client ne peut pas distinguer la première réponse du replay mis en cache |
-| Vérifier l'expiry mais ne jamais re-traiter les clés expirées | La retentative après TTL retourne toujours la réponse mise en cache (possiblement périmée) |
+| Vérifier l'expiration mais ne jamais re-traiter les clés expirées | La retentative après TTL retourne toujours la réponse mise en cache (possiblement périmée) |
 | Accepter les clés uniquement composées d'espaces blancs | `"   "` traitée comme clé valide ; différents clients peuvent utiliser `""` et `"   "` de façon interchangeable |
 | Pas de limite de longueur de clé | Les clés multi-Mo en stockage et recherche dégradent les performances |
 | Retourner 409 sur les doublons | Le replay devrait retourner le statut original (201), pas Conflict |

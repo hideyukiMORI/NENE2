@@ -188,7 +188,7 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 
 ### V-02 — Injection SQL via slug dans l'URL ✅ SAFE
 
-**Risque** : `GET /articles/by-slug/' OR '1'='1` fuite tous les articles.
+**Risque** : `GET /articles/by-slug/' OR '1'='1` fait fuiter tous les articles.
 **Constat** : SAFE — Le slug est passé comme paramètre lié dans `WHERE slug = ?`. L'injection SQL est impossible quelle que soit la valeur du slug.
 
 ---
@@ -216,7 +216,7 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 
 ### V-06 — Abus de collision de slug (épuisement du compteur séquentiel) ⚠️ EXPOSED
 
-**Risque** : L'attaquant crée des milliers d'articles intitulés "popular" pour réserver "popular-2" à "popular-9999", puis les supprime — ou pour forcer un scan de compteur coûteux.
+**Risque** : L'attaquant crée des milliers d'articles intitulés "popular" soit pour réserver "popular-2" à "popular-9999" (puis les supprimer), soit pour forcer un scan de compteur coûteux.
 **Constat** : EXPOSED — Pas de limitation de débit sur la création d'articles. Le scan de compteur `makeUnique` est O(n) requêtes DB. Atténuation : limiter le débit de POST /articles par utilisateur ; plafonner le compteur de slug à une limite raisonnable (ex. 99) ; utiliser un suffixe aléatoire après le seuil.
 
 ---
@@ -238,13 +238,13 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 ### V-09 — XSS via titre stocké dans le slug ✅ SAFE
 
 **Risque** : Le titre `<script>alert(1)</script>` produit le slug `script-alert-1-script` — sortie alphanumérique sûre.
-**Constat** : SAFE — `SlugHelper::fromTitle()` supprime tous les caractères non alphanumériques en `-`. La sortie du slug est toujours `[a-z0-9-]`, rendant l'injection HTML impossible via le slug.
+**Constat** : SAFE — `SlugHelper::fromTitle()` remplace tous les caractères non alphanumériques par `-`. La sortie du slug est toujours `[a-z0-9-]`, rendant l'injection HTML impossible via le slug.
 
 ---
 
 ### V-10 — La recherche d'ancien slug révèle le contenu renommé ⚠️ EXPOSED
 
-**Risque** : Article renommé de "secret-plan-v1" à "public-announcement" ; l'attaquant utilise l'ancien slug pour découvrir le titre original via le `canonical_slug` de la réponse de redirection.
+**Risque** : Article renommé de "secret-plan-v1" à "public-announcement" ; l'attaquant utilise l'ancien slug pour découvrir le nouveau titre via le `canonical_slug` de la réponse de redirection.
 **Constat** : EXPOSED — La réponse 301 expose le nouveau slug canonique, qui peut révéler le contenu renommé. L'endpoint d'historique des slugs révèle également tous les anciens noms. Pour les renommages sensibles, mettre les anciens slugs en tombstone sans révéler le nouvel emplacement ; ou utiliser des slugs opaques.
 
 ---
@@ -273,8 +273,8 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 | Anti-pattern | Risque |
 |---|---|
 | Interpoler le slug directement dans SQL | Injection SQL via le paramètre de chemin slug |
-| Supprimer physiquement l'historique des slugs à la suppression d'article | Les anciennes URLs retournent 404 au lieu de 301 ; pourrissement des liens et SEO |
+| Supprimer physiquement l'historique des slugs à la suppression d'article | Les anciennes URLs retournent 404 au lieu de 301 ; liens morts et dégradation du SEO |
 | Pas de contrainte `UNIQUE` sur `articles.slug` | Les insertions concurrentes créent des slugs dupliqués |
-| Retourner l'ancien slug inchangé lors de la mise à jour du titre | Dérive du slug — l'URL ne reflète plus le contenu |
+| Conserver l'ancien slug inchangé lors de la mise à jour du titre | Dérive du slug — l'URL ne reflète plus le contenu |
 | Pas de plafond du compteur dans `makeUnique` | L'attaquant épuise le compteur via des créations en masse |
 | Utiliser `!==` pour comparer les slugs existants | Surprises de coercition de type ; toujours utiliser `===` pour la comparaison de slugs |

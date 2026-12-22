@@ -101,7 +101,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### If-Match: * wildcard
 
-Un client peut envoyer `If-Match: *` pour dire "procéder si la ressource existe". `ConditionalWriteHelper` passe cela inconditionnellement. **L'appelant est responsable de retourner 404 quand la ressource n'existe pas** — récupérer l'enregistrement en premier et protéger avec un 404.
+Un client peut envoyer `If-Match: *` pour dire "procéder si la ressource existe". `ConditionalWriteHelper` laisse passer cette valeur sans condition. **L'appelant est responsable de retourner 404 quand la ressource n'existe pas** — récupérer l'enregistrement en premier et protéger avec un 404.
 
 ### Rendre If-Match optionnel
 
@@ -167,4 +167,4 @@ Ils peuvent être utilisés ensemble : ETag pour la mise en cache HTTP, version 
 - [ ] Le corps de réponse 304 est vide (utiliser directement la réponse du helper)
 - [ ] Les valeurs `Last-Modified` utilisent le format ISO 8601 (ordre lexicographique requis)
 - [ ] Chaque réponse (201, 200) inclut `ETag` pour que le client ait toujours une valeur fraîche
-- [ ] Les tests couvrent : 200 sans `If-None-Match`, 304 en correspondance, 200 sur ETag périmé, 428 sans `If-Match`, 412 sur `If-Match` périmé, 200 sur `If-Match` correct, `If-Match: *`
+- [ ] Les tests couvrent : 200 sans `If-None-Match`, 304 en cas de correspondance, 200 sur ETag périmé, 428 sans `If-Match`, 412 sur `If-Match` périmé, 200 sur `If-Match` correct, `If-Match: *`

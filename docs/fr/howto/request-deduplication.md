@@ -71,7 +71,7 @@ if (!is_int($rawAmount) && !(is_string($rawAmount) && ctype_digit($rawAmount))) 
 
 ## TTL et expiration
 
-Les clés expirent après 24 heures (86400 secondes). Les entrées expirées sont traitées comme nouvelles — la même clé peut être réutilisée après expiration :
+Les clés expirent après 24 heures (86400 secondes). Une requête dont la clé a expiré est traitée comme nouvelle — la même clé peut être réutilisée après expiration :
 
 ```php
 private const int TTL_SECONDS = 86400;
@@ -85,6 +85,6 @@ $expiresAt = (new \DateTimeImmutable($now, new \DateTimeZone('UTC')))
 
 - **Injection SQL via l'en-tête de clé** : les requêtes paramétrées stockent les clés malveillantes comme littéraux.
 - **Flood de rejeu** : 10 requêtes identiques créent exactement 1 enregistrement dans la table métier.
-- **Clé composée uniquement d'espaces** : `trim()` avant la vérification vide prévient `"   "` comme clé valide.
+- **Clé composée uniquement d'espaces** : `trim()` avant la vérification vide empêche que `"   "` soit acceptée comme clé valide.
 - **Injection de type dans les champs numériques** : la vérification `ctype_digit()` rejette les chaînes partiellement entières.
 - **Pas de fuites internes** : les réponses 400/422 ne contiennent que les champs `error` ou `errors` — pas de chemins, traces de pile ou détails du moteur.

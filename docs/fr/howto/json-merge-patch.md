@@ -14,7 +14,7 @@ Implémentation de PATCH (RFC 7396 JSON Merge Patch) et sémantique PUT avec ver
 - **Gaspillage de bande passante** : payload complet même pour un changement d'un seul champ.
 - **Confusion de permissions** : écriture de champs que le client ne possède pas.
 
-`PATCH` avec **JSON Merge Patch (RFC 7396)** résout les deux premiers ; `ETag` / `If-Match` résout la condition de course pour PATCH et PUT.
+`PATCH` avec **JSON Merge Patch (RFC 7396)** résout les deux derniers ; `ETag` / `If-Match` résout la condition de course pour PATCH et PUT.
 
 ---
 
@@ -103,7 +103,7 @@ if ($ifMatch !== '' && $ifMatch !== $doc->etag()) {
 }
 ```
 
-**If-Match absent** : mise à jour optimiste sans vérification de conflit (dernier-écrit-gagne).
+**If-Match absent** : mise à jour sans vérification de conflit (dernier-écrit-gagne).
 **If-Match présent et correspondant** : mise à jour concurrente sûre.
 **If-Match présent mais périmé** : 412 — le client doit re-récupérer et retenter.
 
@@ -160,7 +160,7 @@ if ($rawText !== null) {
 
 `V::str(null, ...)` retourne `null` car `null` n'est pas une chaîne.
 `V::str(chaîne_trop_longue, 10000)` retourne aussi `null`.
-Utiliser `?? ''` effondre les deux cas en chaîne vide — acceptant silencieusement l'entrée trop longue.
+Utiliser `?? ''` ramène les deux cas à une chaîne vide — acceptant silencieusement l'entrée trop longue.
 
 ---
 

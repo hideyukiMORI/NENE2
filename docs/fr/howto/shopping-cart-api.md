@@ -54,7 +54,7 @@ Choix de conception clés :
 - `UNIQUE (user_id, product_id)` — une ligne par paire (utilisateur, produit). Re-ajouter le même produit accumule la quantité plutôt que d'insérer une ligne dupliquée.
 - `price INTEGER` — stocké dans la plus petite unité monétaire (ex. centimes). Ne jamais utiliser `FLOAT` pour les montants.
 - `quantity INTEGER CHECK (quantity > 0)` — les lignes à quantité zéro sont supprimées, pas stockées.
-- Pas de FK sur `cart_items.price` — le prix est lu depuis `products.price` au moment de la requête (JOIN), pas stocké dans le panier. Si le prix du produit change, le panier reflète le nouveau prix.
+- Pas de colonne `cart_items.price` — le prix est lu depuis `products.price` au moment de la requête (JOIN), pas stocké dans le panier. Si le prix du produit change, le panier reflète le nouveau prix.
 
 ---
 
@@ -296,7 +296,7 @@ $res = $this->req('GET', '/cart', ['X-User-Id' => '2']);
 $this->assertSame(0, $this->json($res)['count']);
 ```
 
-> **Mise en garde SQLite FK** : `PdoConnectionFactory` définit `PRAGMA foreign_keys = ON`. Lors de l'ensemencement des données de test via une instance PDO séparée, définir le même pragma sur cette connexion — sinon les JOINs suppriment silencieusement les lignes dont les cibles FK ont été insérées via un autre handle de connexion.
+> **Mise en garde SQLite FK** : `PdoConnectionFactory` définit `PRAGMA foreign_keys = ON`. Lors de l'ensemencement des données de test via une instance PDO séparée, définir le même pragma sur cette connexion — sinon les JOINs excluent silencieusement les lignes dont les cibles FK ont été insérées via un autre handle de connexion.
 
 ---
 
@@ -307,6 +307,6 @@ $this->assertSame(0, $this->json($res)['count']);
 | Stocker `price` dans `cart_items` au moment de l'ajout | Prix périmé si le prix du produit change ; litiges de remboursement / surfacturation |
 | Utiliser `FLOAT` pour le prix | Erreurs d'arrondi en virgule flottante dans les totaux financiers |
 | Utiliser `X-User-Id` dans une API publique | Trivialement falsifiable ; utiliser JWT/session à la place |
-| Autoriser `quantity: 0` à stocker une ligne zéro | Viole `CHECK (quantity > 0)` ; sémantique confuse |
-| Utiliser `INSERT OR REPLACE` pour l'upsert | Réinitialise `id` et `added_at` ; casse le tri par ordre de préservation |
+| Autoriser `quantity: 0` à stocker une ligne à quantité nulle | Viole `CHECK (quantity > 0)` ; sémantique confuse |
+| Utiliser `INSERT OR REPLACE` pour l'upsert | Réinitialise `id` et `added_at` ; casse le tri qui préserve l'ordre d'ajout |
 | Pas de contrainte `UNIQUE (user_id, product_id)` | La condition de concurrence crée des lignes de panier dupliquées |

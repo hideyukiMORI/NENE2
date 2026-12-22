@@ -87,7 +87,7 @@ GET /articles/by-category?category=tech&limit=5
 
 | Critère | Offset | Curseur |
 |---------|--------|---------|
-| Saut aléatoire de page | ✅ `?offset=50` | ❌ Doit traverser |
+| Accès direct à une page quelconque | ✅ `?offset=50` | ❌ Parcours séquentiel obligatoire |
 | Total nécessaire | ✅ Toujours inclus | ❌ Coûteux |
 | Résultats cohérents lors d'insertions | ❌ Nouvelle ligne décale la page | ✅ Stable |
 | Performance sur grands datasets | ❌ `OFFSET N` scanne N lignes | ✅ `WHERE id < X` utilise l'index |

@@ -37,7 +37,7 @@ CREATE TABLE file_shares (
 
 **Points de conception**
 
-- `visibility CHECK (visibility IN ('private', 'public'))` — contrainte des valeurs valides au niveau DB
+- `visibility CHECK (visibility IN ('private', 'public'))` — restreint les valeurs valides au niveau DB
 - `can_edit CHECK (can_edit IN (0, 1))` — les booléens SQLite sont des INTEGER 0/1
 - `UNIQUE (file_id, shared_with_user_id)` — empêche le double partage avec le même utilisateur
 
@@ -175,7 +175,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | VULN-C | IDOR : mise à jour de fichiers d'autres utilisateurs | Pass (retourne 404) |
 | VULN-D | Escalade de privilèges : utilisateur view-share effectue une opération edit | Pass (retourne 403) |
 | VULN-E | Injection de propriété : user_id dans le corps | Pass (ignoré) |
-| VULN-F | Usurpation de suppression de partage : la personne partagée supprime son propre partage | Pass (retourne 404) |
+| VULN-F | Usurpation de suppression de partage : le destinataire du partage supprime son propre partage | Pass (retourne 404) |
 | VULN-G | Injection SQL : champ nom de fichier | Pass (requêtes paramétrées) |
 | VULN-H | Nom trop long : 300 caractères | Pass (retourne 422) |
 | VULN-I | Confusion de type : float pour size | Pass (retourne 422) |
@@ -199,7 +199,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | ATK-08 | Injection SQL : champ mime_type | Pass (requêtes paramétrées) |
 | ATK-09 | Envoi de description ultra-longue (10000 chars) | Pass (stocké sans troncature, name > 255 → 422) |
 | ATK-10 | Utilisateur edit-share escalade visibility vers public | Pass (ignoré) |
-| ATK-11 | La personne partagée tente de supprimer son partage | Pass (retourne 404) |
+| ATK-11 | Le destinataire du partage tente de supprimer son partage | Pass (retourne 404) |
 | ATK-12 | Sondage d'existence : deviner l'ID de fichier d'un autre | Pass (retourne 404) |
 
 ---

@@ -15,10 +15,10 @@ journal d'historique d'audit.
 |---------|--------|-------------|
 | `POST` | `/workflows` | Définir un nouveau workflow |
 | `GET` | `/workflows/{id}` | Obtenir le workflow avec ses étapes |
-| `POST` | `/workflows/{id}/steps` | Ajouter une étape à un workflow (ordonné automatiquement) |
+| `POST` | `/workflows/{id}/steps` | Ajouter une étape à un workflow (ordonnée automatiquement) |
 | `POST` | `/runs` | Démarrer une exécution d'un workflow (échoue si le workflow n'a pas d'étapes) |
 | `GET` | `/runs/{id}` | Obtenir le statut d'exécution avec l'historique des actions |
-| `POST` | `/runs/{id}/approve` | Approuver l'étape actuelle (avance à l'étape suivante ou complète) |
+| `POST` | `/runs/{id}/approve` | Approuver l'étape actuelle (passe à l'étape suivante ou termine l'exécution) |
 | `POST` | `/runs/{id}/reject` | Rejeter l'étape actuelle (termine l'exécution comme rejetée) |
 
 ---

@@ -85,7 +85,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## Plusieurs health checks
 
-Passez autant de checks que nécessaire. Tout échec dégrade le statut global.
+Passez autant de checks que nécessaire. Chacun s'exécute indépendamment ; tout échec dégrade le statut global.
 
 ```php
 $app = (new RuntimeApplicationFactory(
@@ -103,7 +103,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## Gérer les exceptions dans les checks
 
-Si `check()` lève une exception, le framework la traite comme `false` — le statut devient `"degraded"`,
+Si `check()` lève une exception, le framework la traite comme un retour de `HealthStatus::Error` — le statut devient `"degraded"`,
 le check affiche `"error"`. Vous n'avez pas besoin de capturer les exceptions dans `check()`.
 
 ---

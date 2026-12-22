@@ -1,9 +1,9 @@
 # Registre FT
 
 Registre FT numéro → nom du projet → fichier howto.
-Utilisé pour retrouver "C'était quoi FT268 ?" en remontant en arrière.
+Utilisé quand on remonte l'historique et qu'on se demande « C'était quoi FT268 ? ».
 
-> **Conseil auto-généré** : Extrait depuis l'en-tête `FT reference` de `docs/howto/`.
+> **Conseil auto-généré** : Extrait de l'en-tête `FT reference` de `docs/howto/`.
 > Quand un nouveau FT est ajouté, ajouter la ligne correspondante à ce fichier.
 
 ---

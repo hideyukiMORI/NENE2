@@ -228,4 +228,4 @@ Les deux versions requièrent `title`. V1 accepte `content` comme champ de corps
 | Pas d'en-tête `Link` avec successeur | Les clients dépréciés ne savent pas où migrer |
 | Renommer la colonne DB `body` → `content` pour V1 | Tout le code V2 doit changer ; utiliser le transformateur de réponse pour renommer, pas le schéma |
 | Coder en dur la date Sunset dans les tests | Les tests échouent après la date Sunset ; utiliser une constante future ou une valeur de config |
-| Exposer les `tags` V1 dans la réponse | Les clients V1 reçoivent un champ qu'ils ne comprennent pas ; les contrats de forme se cassent silencieusement |
+| Exposer `tags` dans la réponse V1 | Les clients V1 reçoivent un champ qu'ils ne comprennent pas ; les contrats de forme se cassent silencieusement |

@@ -106,7 +106,7 @@ Quand plusieurs articles sont publiés dans la même seconde, `ORDER BY publishe
 SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC
 ```
 
-Un `id` plus élevé signifie créé plus tard, ce qui effectivement trie par ordre d'insertion dans la même seconde.
+Un `id` plus élevé signifie créé plus tard, ce qui revient à trier par ordre d'insertion dans la même seconde.
 
 ---
 

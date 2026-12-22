@@ -1,6 +1,6 @@
 # How-to : API Event Sourcing & CQRS
 
-> **Référence FT** : `NENE2-FT/eventstore` — Journal d'événements append-only avec numéros de séquence par agrégat, types d'événements sur liste blanche, projection de modèle de lecture reconstruit depuis les événements, suivi de solde, 17 tests PASS.
+> **Référence FT** : `NENE2-FT/eventstore` — Journal d'événements append-only avec numéros de séquence par agrégat, types d'événements sur liste blanche, projection de modèle de lecture reconstruite depuis les événements, suivi de solde, 17 tests PASS.
 
 Ce guide montre comment implémenter l'event sourcing : stocker chaque changement d'état comme un événement immuable, calculer l'état courant depuis le journal d'événements, et exposer une projection de modèle de lecture.
 

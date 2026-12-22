@@ -70,7 +70,7 @@ if (!in_array($status, $allowed, true)) {
 
 ## Attribution déterministe de variante
 
-Les utilisateurs doivent toujours atterrir dans la même variante — utilisez `crc32` pour un seau reproductible et sans état :
+Les utilisateurs doivent toujours atterrir dans la même variante — utilisez `crc32` pour un compartiment reproductible et sans état :
 
 ```php
 class VariantAssigner
@@ -94,7 +94,7 @@ class VariantAssigner
 }
 ```
 
-La DB stocke l'attribution au premier appel ; les appels suivants retournent la variante stockée — déterminisme + vérité DB.
+La DB stocke l'attribution au premier appel ; les appels suivants retournent la variante stockée : l'attribution reste ainsi déterministe et la base de données demeure la source de vérité.
 
 ## Attribution idempotente
 
@@ -147,6 +147,6 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 | Pas de `UNIQUE(experiment_id, user_id)` | Les attributions concurrentes créent des lignes en doublon ; l'utilisateur se retrouve dans plusieurs variantes |
 | Autoriser l'attribution en statut `draft` ou `stopped` | Les expériences en draft n'ont pas de variantes valides ; les expériences arrêtées ne doivent pas collecter de nouvelles données |
 | Autoriser les transitions de statut inverses | `stopped → active` rouvre une expérience fermée ; données historiques contaminées |
-| Pas de validation du poids (autoriser 0) | Un poids total de zéro cause une division par zéro dans le calcul du seau |
+| Pas de validation du poids (autoriser 0) | Un poids total de zéro cause une division par zéro dans le calcul du compartiment |
 | Calculer le CVR dans l'application avec toutes les lignes | Récupérer toutes les lignes puis boucler ; utiliser l'agrégation SQL `GROUP BY` à la place |
 | Pas de validation événement → attribution | Les événements sans attribution valide faussent les taux de conversion par variante |

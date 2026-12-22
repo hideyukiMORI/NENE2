@@ -19,7 +19,7 @@ Montre une API de gestion de contacts avec un CRUD scopé par propriétaire, un 
 | `PUT` | `/owners/{ownerId}/contacts/{contactId}/groups/{groupId}` | Ajouter un contact à un groupe |
 | `DELETE` | `/owners/{ownerId}/contacts/{contactId}/groups/{groupId}` | Retirer un contact d'un groupe |
 
-`{ownerId}` scope toutes les opérations à un propriétaire — les contacts et groupes créés par un propriétaire sont invisibles aux autres.
+`{ownerId}` limite toutes les opérations à un propriétaire — les contacts et groupes créés par un propriétaire sont invisibles aux autres.
 
 ---
 
@@ -182,7 +182,7 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
 
 La `PRIMARY KEY (contact_id, group_id)` composite applique l'unicité au niveau DB. Le pattern capture-et-ignore rend l'opération sûre à appeler plusieurs fois — une appartenance déjà existante n'est pas une erreur du point de vue de l'appelant.
 
-Le `contact` et le `group` sont tous deux vérifiés pour appartenir à `$ownerId` avant d'insérer l'appartenance. L'appartenance inter-propriétaires (le contact d'Alice ajouté au groupe de Bob) est ainsi empêchée.
+Avant d'insérer l'appartenance, on vérifie que le `contact` et le `group` appartiennent tous deux à `$ownerId`. L'appartenance inter-propriétaires (le contact d'Alice ajouté au groupe de Bob) est ainsi empêchée.
 
 ---
 
@@ -207,7 +207,7 @@ public function removeFromGroup(int $contactId, int $groupId, string $ownerId): 
 }
 ```
 
-Retourner `false` quand l'appartenance n'existe pas résulte en `404`, ce qui est correct : l'appelant a tenté de supprimer quelque chose qui n'est pas là.
+Retourner `false` quand l'appartenance n'existe pas entraîne un `404`, ce qui est correct : l'appelant a tenté de supprimer quelque chose qui n'est pas là.
 
 ---
 

@@ -262,7 +262,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | ATK-11 | Titre trop long | ⚠️ EXPOSED |
 | ATK-12 | Inondation d'épingles | ⚠️ EXPOSED |
 
-**7 BLOCKED, 2 SAFE, 3 EXPOSED** — Critique : authentifier la purge et la scoper aux données de l'acteur ; ajouter des limites de longueur pour le titre/body ; limiter le nombre de notes épinglées par utilisateur.
+**5 BLOCKED, 4 SAFE, 3 EXPOSED** — Critique : authentifier la purge et la scoper aux données de l'acteur ; ajouter des limites de longueur pour le titre/body ; limiter le nombre de notes épinglées par utilisateur.
 
 ---
 

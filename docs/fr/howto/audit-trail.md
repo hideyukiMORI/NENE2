@@ -171,13 +171,13 @@ private function actorId(ServerRequestInterface $request): ?int
 ```
 
 `nene2.auth.claims` est défini par `BearerTokenMiddleware` après validation du token.
-Un client ne peut pas fournir un faux `actor_id` dans le corps de la requête et l'avoir enregistré.
+Un client ne peut pas fournir un faux `actor_id` dans le corps de la requête et le faire enregistrer.
 
 ---
 
 ## Exclusion des champs sensibles
 
-**Ne jamais mettre des mots de passe, tokens ou IDs internes dans le payload.**
+**Ne jamais mettre de mots de passe, de tokens ou d'IDs internes dans le payload.**
 
 ```php
 // ❌ Divulgue des données sensibles et est redondant
@@ -279,7 +279,7 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 
 ## Évaluation ATK (FT268)
 
-Test d'attaque par esprit de cracker contre `NENE2-FT/auditlog`. La surface : CRUD de tâches authentifié par JWT + lecture de journal d'audit non authentifiée.
+Test d'attaque mené dans l'état d'esprit d'un cracker contre `NENE2-FT/auditlog`. La surface : CRUD de tâches authentifié par JWT + lecture de journal d'audit non authentifiée.
 
 ### ATK-01 — Attaque JWT Algorithme None 🚫 BLOQUÉ
 
@@ -310,7 +310,7 @@ Signature: (vide)
 ### ATK-04 — IDOR : Accéder à la tâche d'un autre utilisateur via ID ✅ BLOQUÉ
 
 **Attaque** : S'authentifier en tant qu'Utilisateur A (sub=1), puis appeler `PUT /tasks/3` où la tâche 3 appartient à l'Utilisateur B (sub=2).
-**Résultat** : Le gestionnaire de route de tâche lit `task->actorId` et compare avec `actorId` depuis les claims JWT. L'incompatibilité retourne → **404 Not Found** (l'existence de la ressource n'est pas confirmée à l'attaquant).
+**Résultat** : Le gestionnaire de route de tâche lit `task->actorId` et compare avec `actorId` depuis les claims JWT. Une non-concordance retourne → **404 Not Found** (l'existence de la ressource n'est pas confirmée à l'attaquant).
 
 ---
 
@@ -343,7 +343,7 @@ Signature: (vide)
 
 **Attaque** : `GET /audit?actor_id=2` (ou énumérer 1..N) — lit toutes les entrées d'audit pour n'importe quel actor_id.
 **Résultat** : Pas de vérification d'autorisation sur le filtre `actor_id`. L'attaquant énumère tous les IDs utilisateur et récupère leur historique d'audit complet. Chaîné depuis ATK-07 (accès non authentifié).
-**Recommandation** : Si l'audit est restreint aux utilisateurs authentifiés seulement (pas admin), filtrer par le `sub` de l'utilisateur authentifié — les appelants ne peuvent pas interroger les logs d'autres acteurs. Les admins voient tout.
+**Recommandation** : Si le journal d'audit est ouvert à tout utilisateur authentifié (pas seulement aux admins), filtrer par le `sub` de l'utilisateur authentifié afin que les appelants ne puissent pas interroger les logs d'autres acteurs. Les admins voient tout.
 
 ---
 
@@ -403,6 +403,6 @@ if (!in_array($status, $validStatuses, true)) {
 | ATK-11 | Brute-force de connexion (pas de limitation de débit) | ⚠️ EXPOSÉ |
 | ATK-12 | Injection de valeur de statut arbitraire | ⚠️ EXPOSÉ |
 
-**9 BLOQUÉS / SÛRS, 4 EXPOSÉS** (ATK-07, 08 chaînés depuis la même lacune de lecture d'audit non authentifiée).
+**8 BLOQUÉS / SÛRS, 4 EXPOSÉS** (ATK-07, 08 chaînés depuis la même lacune de lecture d'audit non authentifiée).
 
 Le résultat critique est **ATK-07** : les endpoints du journal d'audit n'ont aucune garde d'authentification, exposant l'historique complet de l'activité des acteurs à tout appelant non authentifié. ATK-12 (allowlist de statut) et ATK-11 (limitation de débit) sont des lacunes de renforcement standard. Aucun vecteur d'injection SQL ou de falsification JWT n'a été trouvé.

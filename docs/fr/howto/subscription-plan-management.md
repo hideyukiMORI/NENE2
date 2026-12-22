@@ -147,7 +147,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-04 — Double souscription pour contourner le paiement 🚫 BLOCKED
 
 **Attaque** : Soumettre deux requêtes `POST /subscribe` rapides en espérant que l'une arrive avant la contrainte UNIQUE.
-**Résultat** : BLOCKED — `UNIQUE(user_id)` sur la table subscriptions empêche les lignes dupliquées. Le second insert lève la contrainte → 409.
+**Résultat** : BLOCKED — `UNIQUE(user_id)` sur la table subscriptions empêche les lignes dupliquées. Le second insert provoque une violation de la contrainte → 409.
 
 ---
 
@@ -196,7 +196,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-11 — Souscrire au même plan (attaque no-op) 🚫 BLOCKED
 
 **Attaque** : PUT avec le même slug de plan actuel pour déclencher un événement de facturation.
-**Résultat** : BLOCKED — Le changement vers le même plan retourne 200 (no-op ou autorisé par conception) ; aucun événement de facturation n'est déclenché pour un plan identique.
+**Résultat** : BLOCKED — Le changement vers le même plan retourne 200 (un no-op intentionnel) ; aucun événement de facturation n'est déclenché pour un plan identique.
 
 ---
 
@@ -235,4 +235,4 @@ GET /users/1/subscription  X-Actor-Id: 1
 | Autoriser PUT sur un abonnement annulé | L'attaquant réactive sans paiement |
 | Pas de contrainte UNIQUE sur user_id | Les souscriptions concurrentes créent plusieurs lignes |
 | Retourner 404 au lieu de 403 pour le cross-utilisateur | 404 masque l'existence mais aussi l'échec d'autorisation ; utiliser 403 explicitement |
-| Suppression physique de l'abonnement à l'annulation | Perdre la piste d'audit ; utiliser `status: cancelled` + `cancelled_at` |
+| Suppression physique de l'abonnement à l'annulation | Perte de la piste d'audit ; utiliser `status: cancelled` + `cancelled_at` |

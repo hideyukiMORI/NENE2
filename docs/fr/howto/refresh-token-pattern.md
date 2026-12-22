@@ -6,7 +6,7 @@ Ce guide montre comment implémenter le pattern de token de rafraîchissement �
 
 ## Pourquoi c'est important
 
-Les JWTs sont sans état. Une fois émis, ils ne peuvent pas être révoqués jusqu'à leur expiration. Une TTL de 5 minutes limite l'exposition si un token est volé. Les tokens de rafraîchissement étendent les sessions sans invites de mot de passe répétées, et peuvent être tournés (révoqués et réémis) à chaque utilisation pour détecter les vols.
+Les JWTs sont sans état. Une fois émis, ils ne peuvent pas être révoqués jusqu'à leur expiration. Une TTL de 5 minutes limite l'exposition si un token est volé. Les tokens de rafraîchissement étendent les sessions sans invites de mot de passe répétées, et peuvent faire l'objet d'une rotation (révocation et réémission) à chaque utilisation pour détecter les vols.
 
 ## Schéma
 
@@ -21,14 +21,14 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 ```
 
-`token_hash` stocke le SHA-256 du token brut — jamais la valeur brute. `revoked` est un flag de suppression douce (vs suppression physique pour la détection de rejeu).
+`token_hash` stocke le SHA-256 du token brut — jamais la valeur brute. `revoked` est un flag de suppression douce (utilisé à la place d'une suppression physique afin de pouvoir détecter les rejeux).
 
 ## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
 | `POST` | `/auth/login` | Aucune | Email + mot de passe → token d'accès + token de rafraîchissement |
-| `POST` | `/auth/refresh` | Token de rafraîchissement dans le body | Tourner le token de rafraîchissement, émettre une nouvelle paire |
+| `POST` | `/auth/refresh` | Token de rafraîchissement dans le body | Effectuer la rotation du token de rafraîchissement, émettre une nouvelle paire |
 | `POST` | `/auth/logout` | Token de rafraîchissement dans le body | Révoquer le token de rafraîchissement |
 | `GET` | `/auth/me` | Token d'accès Bearer | Obtenir les informations de l'utilisateur actuel |
 
@@ -95,7 +95,7 @@ $this->refreshTokens->revoke($stored->id);      // révoquer l'ancien
 return $this->json->create($this->issueTokenPair($user));  // émettre une nouvelle paire
 ```
 
-Chaque rafraîchissement tourne le token. L'ancien token devient immédiatement invalide, donc un token de rafraîchissement volé ne peut être utilisé qu'une seule fois avant que la rotation l'invalide.
+Chaque rafraîchissement effectue une rotation du token. L'ancien token devient immédiatement invalide, donc un token de rafraîchissement volé ne peut être utilisé qu'une seule fois avant que la rotation l'invalide.
 
 ## Détection d'attaque par rejeu
 
@@ -111,7 +111,7 @@ if ($stored === null || !$stored->isValid()) {
 }
 ```
 
-Si un attaquant vole un token de rafraîchissement, l'utilise, et le client légitime essaie ensuite de l'utiliser (maintenant révoqué) — le système détecte cela et révoque toutes les sessions de l'utilisateur, forçant une re-authentification.
+Si un attaquant vole un token de rafraîchissement, l'utilise, et que le client légitime essaie ensuite de l'utiliser (maintenant révoqué) — le système détecte cela et révoque toutes les sessions de l'utilisateur, forçant une re-authentification.
 
 ## La déconnexion retourne toujours 204
 
@@ -129,7 +129,7 @@ private function logout(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Retourner 401 pour un token déjà révoqué à la déconnexion permettrait à un attaquant de sonder s'il a été déconnecté.
+Retourner 401 pour un token déjà révoqué à la déconnexion permettrait à un attaquant de sonder si un token a déjà été révoqué.
 
 ## Vérification de validité du token
 
@@ -154,7 +154,7 @@ La révocation et l'expiration sont toutes deux vérifiées. Les tokens expirés
 | Stockage des tokens | Hash SHA-256 uniquement ; valeur brute jamais stockée |
 | Rotation de token | Ancien token révoqué à chaque rafraîchissement réussi |
 | Détection de rejeu | Réutilisation de token révoqué → révoquer toutes les sessions utilisateur |
-| Déconnexion | Toujours 204 (ne jamais fuiter la validité du token) |
+| Déconnexion | Toujours 204 (ne jamais divulguer la validité du token) |
 | Claim `jti` | Unique par token (suivi de révocation futur) |
 
 ---
@@ -166,8 +166,8 @@ La révocation et l'expiration sont toutes deux vérifiées. Les tokens expirés
 | Stocker le token de rafraîchissement brut en DB | Une fuite DB expose toutes les sessions actives |
 | Utiliser la suppression physique à la révocation | Impossible de détecter les attaques par rejeu (besoin de `revoked = 1` pour savoir que le token existait) |
 | TTL de token d'accès longue (heures/jours) | Un token volé fournit un accès à long terme ; annule l'utilité des tokens de rafraîchissement |
-| Retourner 401 à la déconnexion avec token invalide | L'attaquant peut sonder s'il est encore connecté |
+| Retourner 401 à la déconnexion avec token invalide | L'attaquant peut sonder si un token est encore valide |
 | Pas de `jti` dans le token d'accès | Impossible de suivre les tokens individuels pour les listes de révocation futures |
 | Token unique (accès seul, pas de rafraîchissement) | L'utilisateur doit se re-authentifier toutes les 5 minutes, ou utiliser des TTL dangereusement longues |
 | MD5 ou SHA-1 pour le hash de token | Hash faible ; utiliser SHA-256 ou mieux |
-| Pas d'expiration sur les tokens de rafraîchissement | Les tokens de rafraîchissement vivent indéfiniment ; un token volé fournit un accès indefini |
+| Pas d'expiration sur les tokens de rafraîchissement | Les tokens de rafraîchissement vivent indéfiniment ; un token volé fournit un accès indéfini |

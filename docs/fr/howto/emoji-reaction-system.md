@@ -102,7 +102,7 @@ if (mb_strlen($emoji) > 8) {
 }
 ```
 
-`mb_strlen` compte les points de code Unicode, pas les octets. Un seul emoji comme 🧑‍💻 (personne : technologiste) représente 3 points de code ; une limite de 8 caractères accommode la plupart des séquences emoji. Ajuster selon vos besoins.
+`mb_strlen` compte les points de code Unicode, pas les octets. Un seul emoji comme 🧑‍💻 (personne : technologiste) représente 3 points de code ; une limite de 8 caractères convient à la plupart des séquences emoji. Ajuster selon vos besoins.
 
 ---
 
@@ -118,7 +118,7 @@ $this->pdo->exec('DROP TABLE IF EXISTS users');
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 ```
 
-Le schéma MySQL utilise `VARCHAR(32)` pour les emojis (pas `TEXT`) pour permettre la colonne dans une clé UNIQUE sans longueur de préfixe. `VARCHAR(32)` stocke jusqu'à 32 caractères, ce qui couvre toutes les séquences emoji.
+Le schéma MySQL utilise `VARCHAR(32)` pour les emojis (pas `TEXT`) pour pouvoir inclure la colonne dans une clé UNIQUE sans longueur de préfixe. `VARCHAR(32)` stocke jusqu'à 32 caractères, ce qui couvre toutes les séquences emoji.
 
 ---
 

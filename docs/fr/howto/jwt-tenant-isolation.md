@@ -61,7 +61,7 @@ POST /auth/login
 }
 ```
 
-La claim `tenant_id` est la source faisant autorité pour l'identité de tenant — ne jamais faire confiance à `tenant_id` du corps de requête ou des en-têtes.
+La claim `tenant_id` est la source faisant autorité pour l'identité de tenant — ne jamais faire confiance à un `tenant_id` provenant du corps de la requête ou des en-têtes.
 
 ### Vérification
 

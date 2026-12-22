@@ -1,6 +1,6 @@
 # How-to : API de fil d'actualité / timeline
 
-> **Référence FT** : FT277 (`NENE2-FT/feedlog`) — Fil d'actualité : événements avec allowlist de types (9 types), payload JSON par événement, fil scopé par utilisateur avec IDOR → 404, limitation de pagination (max 100), admin fail-closed, 24 tests / 37 assertions PASS.
+> **Référence FT** : FT277 (`NENE2-FT/feedlog`) — Fil d'actualité : événements avec allowlist de types (9 types), payload JSON par événement, fil scopé par utilisateur avec IDOR → 404, bornage de la pagination (max 100), admin fail-closed, 24 tests / 37 assertions PASS.
 >
 > Également validé dans FT219 (`NENE2-FT/feedlog` précurseur) — évaluation VULN sur le même pattern.
 
@@ -121,6 +121,6 @@ Les types inconnus dans le paramètre `?type=` sont silencieusement ignorés (nu
 | Accepter une chaîne de type d'événement libre | Les types non contrôlés polluent le fil ; difficile de construire des requêtes spécifiques par type |
 | Stocker le payload en TEXT sans validation JSON | `is_array($payload)` assure un objet JSON ; les scalaires/tableaux cassent les consommateurs en aval |
 | Faire confiance au `limit` brut de la chaîne de requête | Pas de borne supérieure → scan de table complète sur les grands ensembles de données |
-| Utiliser `in_array($type, TYPES)` sans `true` | Comparaison lâche ; `0 == 'post_created'` dans certaines versions de PHP |
-| Retourner 403 pour l'accès au fil d'un mauvais utilisateur | Révèle l'existence de l'utilisateur ; utiliser 404 pour masquer l'énumération d'utilisateurs |
+| Utiliser `in_array($type, TYPES)` sans `true` | Comparaison lâche ; `0 == 'post_created'` vaut true dans certaines versions de PHP |
+| Retourner 403 pour l'accès au fil d'un mauvais utilisateur | Révèle l'existence de l'utilisateur ; utiliser 404 pour empêcher l'énumération d'utilisateurs |
 | Indexer uniquement sur `user_id` | L'absence de `id DESC` dans l'index composite cause un ORDER BY lent sur les grands fils |

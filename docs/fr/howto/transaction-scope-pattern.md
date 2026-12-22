@@ -130,8 +130,8 @@ public function decrement(int $productId, int $qty): void
 ```
 
 Le pattern lire-puis-écrire (`getStock()` + `UPDATE`) n'est pas atomique par lui-même —
-une requête concurrente pourrait lire le même stock et les deux réussir. En production,
-enveloppez ceci dans un `SELECT ... FOR UPDATE` (MySQL) ou utilisez `UPDATE ... WHERE stock >= ?`
+une requête concurrente pourrait lire le même stock et les deux pourraient réussir. En production,
+verrouillez la ligne avec `SELECT ... FOR UPDATE` (MySQL) ou utilisez `UPDATE ... WHERE stock >= ?`
 comme vérification optimiste :
 
 ```sql
@@ -140,7 +140,7 @@ UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
 ```
 
 SQLite ne supporte pas `SELECT FOR UPDATE`, donc la contrainte `CHECK(stock >= 0)` capture les
-courses concurrentes au niveau DB — la deuxième mise à jour lèverait une violation de contrainte,
+situations de concurrence au niveau DB — la deuxième mise à jour lèverait une violation de contrainte,
 qui se propage comme une exception et déclenche l'annulation.
 
 ---
@@ -185,8 +185,8 @@ try {
 }
 ```
 
-`transactional()` capture l'exception, appelle `ROLLBACK`, puis la relève. L'appelant
-capture l'exception relevée et la mappe à une réponse Problem Details.
+`transactional()` capture l'exception, appelle `ROLLBACK`, puis la relance. L'appelant
+capture l'exception relancée et la mappe à une réponse Problem Details.
 
 ---
 

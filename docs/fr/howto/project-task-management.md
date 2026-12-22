@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 
 `status` est contraint au niveau DB avec `CHECK(status IN (...))` — un filet de sécurité
 contre les valeurs invalides qui passeraient. `ON DELETE CASCADE` signifie que supprimer un projet
-supprime automatiquement toutes ses tâches. `priority` vaut par défaut `0` ; des valeurs plus élevées se trient en premier.
+supprime automatiquement toutes ses tâches. `priority` vaut par défaut `0` ; les valeurs les plus élevées sont triées en premier.
 
 ---
 
@@ -72,7 +72,7 @@ private function listTasks(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ProjectNotFoundException` est enregistrée comme gestionnaire d'exception qui correspond à
+`ProjectNotFoundException` est associée par un gestionnaire d'exceptions enregistré à
 `404 Not Found`. Cela signifie que `/projects/99/tasks` retourne `404` quand le projet 99 n'existe
 pas — le même statut qu'une tâche manquante. Les appelants ne peuvent pas distinguer "projet
 manquant" de "tâche manquante" sans lire le champ `detail` du Problem Details.
@@ -158,8 +158,8 @@ public function update(int $projectId, int $taskId, ?string $title, ?string $sta
 ```
 
 L'opérateur null-coalescing `??` fusionne les valeurs fournies avec l'enregistrement existant. Un seul
-`UPDATE` s'exécute toujours (pas besoin d'une liste de colonnes dynamique) — la valeur existante se
-remplace simplement quand un champ est absent.
+`UPDATE` s'exécute toujours (pas besoin d'une liste de colonnes dynamique) — la valeur existante est
+simplement réécrite à l'identique quand un champ est absent.
 
 ---
 
@@ -178,7 +178,7 @@ if (isset($body['priority'])) {
 }
 ```
 
-`is_numeric()` accepterait `"1"` et `1.0` — utiliser `is_int()` pour une validation stricte entier uniquement.
+`is_numeric()` accepterait `"1"` et `1.0` — utiliser `is_int()` pour une validation stricte qui n'accepte que les entiers.
 Note : `priority` est optionnel à la création (vaut par défaut `0`) ; pour PATCH, la
 même vérification s'applique à l'intérieur du bloc `array_key_exists('priority', $body)`.
 

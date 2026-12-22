@@ -78,7 +78,7 @@ if ($role !== Role::Admin) {
 
 ## Pattern `requireAuth()` / `requireRole()`
 
-Une paire d'helpers réutilisables dans le registraire de routes :
+Une paire de helpers réutilisables dans la classe d'enregistrement des routes :
 
 ```php
 use Nene2\Auth\TokenVerificationException;
@@ -174,7 +174,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 // Pour POST /posts (chemin /posts) — exclu → le handler doit appeler requireAuth() manuellement.
 ```
 
-L'helper `requireAuth()` ci-dessus gère cela de manière transparente : il lit `nene2.auth.claims` depuis l'attribut middleware s'il est présent, et se replie sur l'analyse de l'en-tête `Authorization` directement sinon.
+Le helper `requireAuth()` ci-dessus gère cela de manière transparente : il lit `nene2.auth.claims` depuis l'attribut middleware s'il est présent, et se replie sur l'analyse de l'en-tête `Authorization` directement sinon.
 
 **Alternative** : utiliser des préfixes de chemin distincts pour éviter l'ambiguïté entièrement :
 - `GET /public/posts` — pas d'auth
@@ -227,7 +227,7 @@ return $this->json->createEmpty(204);
 - [ ] Le claim `role` est décodé avec `Role::tryFrom()` (pas `Role::from()` — lève une exception sur les valeurs inconnues)
 - [ ] 403 est retourné pour les permissions insuffisantes, 401 pour non authentifié (pas les deux en 401)
 - [ ] `requireRole()` appelle aussi `requireAuth()` — pas de vérifications auth dupliquées nécessaires
-- [ ] L'exclusion `BearerTokenMiddleware` est comprise : les chemins exclus contournent l'attribut claims
+- [ ] L'exclusion `BearerTokenMiddleware` est comprise : les chemins exclus ne reçoivent pas l'attribut claims
 - [ ] Les handlers sur les chemins exclus appellent `requireAuth()` avec la vérification manuelle de token
 - [ ] Les réponses 204 utilisent `createEmpty(204)` pas `create(null, 204)`
 - [ ] La mise en cache du rôle JWT est comprise : les changements de rôle ne prennent effet qu'après l'expiration du token

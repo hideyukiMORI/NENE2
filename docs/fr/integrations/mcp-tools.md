@@ -4,12 +4,12 @@ Les outils MCP de NENE2 doivent exposer les fonctionnalités applicatives via de
 
 ## Position
 
-L'intégration MCP est une couche d'intégration compatible API.
+L'intégration MCP est une couche d'intégration orientée API.
 
 Direction par défaut :
 
 - Dériver la forme des outils depuis OpenAPI lorsque c'est pratique
-- Commencer par des outils d'inspection en lecture seule
+- Commencer par des outils d'inspection en lecture seule, puis ajouter des outils d'écriture avec des contrôles d'authentification explicites
 - Séparer les outils de développement local des outils de production
 - Exiger une autorisation et une politique d'audit explicites avant les outils de mutation
 - Éviter l'accès direct à la base de données depuis les outils MCP par défaut
@@ -28,7 +28,7 @@ Sources recommandées pour les définitions d'outils :
 
 Le premier catalogue d'outils MCP lisible par machine se trouve dans `docs/mcp/tools.json`.
 
-Il contient des métadonnées d'outils read-only correspondant aux opérations OpenAPI livrées. Le catalogue est validé par :
+Il contient des métadonnées d'outils correspondant aux opérations OpenAPI livrées : **6 outils de lecture** (list/get Note et Tag) et **6 outils d'écriture** (create/update/delete Note et Tag). Les outils d'écriture nécessitent un JWT Bearer valide lorsque `NENE2_LOCAL_JWT_SECRET` est défini. Le catalogue est validé par :
 
 ```bash
 docker compose run --rm app composer mcp
@@ -46,6 +46,8 @@ Chaque outil MCP doit être classifié avant implémentation :
 - `destructive` : supprime des données ou effectue des opérations irréversibles
 
 Les premiers outils MCP doivent être des outils `read`.
+
+Le catalogue MCP local livré inclut déjà des outils `write` protégés par JWT. Les nouveaux outils doivent néanmoins rester `read` par défaut, sauf s'il existe une conception explicite de l'authentification et de l'audit.
 
 Les outils `write`, `admin` et `destructive` nécessitent :
 
@@ -91,7 +93,7 @@ Avant d'activer un outil de production, documentez :
 
 Lorsqu'un outil se mappe à une opération API HTTP :
 
-- Utiliser le summary et schéma de l'opération OpenAPI comme point de départ
+- Utiliser le summary et le schéma de l'opération OpenAPI comme point de départ
 - Faire correspondre les noms de paramètres au contrat API
 - Conserver le comportement d'erreur Problem Details
 - Inclure le request id dans les logs et métadonnées retournées lorsque c'est utile
@@ -118,11 +120,11 @@ Les clients LLM doivent envoyer les paramètres de chemin entiers comme nombres 
 {"name": "getItemsByYear", "arguments": {"year": 2026}}
 ```
 
-Envoyer une chaîne (`"2026"`) sera rejeté par la validation de l'adaptateur si le schéma spécifie `"type": "integer"`.
+Envoyer une chaîne (`"2026"`) sera rejeté par la validation de l'adaptateur si le schéma spécifie `"type": "integer"`. Cela s'applique à tout paramètre de chemin dont le schéma OpenAPI utilise `type: integer` ou `type: number`.
 
 ## Non-objectifs
 
-- Fournir des outils de base de données de production directe comme premier milestone MCP.
+- Fournir des outils d'accès direct à la base de données de production comme premier jalon MCP.
 - Comportement métier MCP-only contournant les tests HTTP/API.
 - Stocker des credentials MCP dans le dépôt.
 - Exposer des outils destructifs avant que les politiques d'authentification, autorisation et audit existent.

@@ -72,7 +72,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` nécessite `is_int()` — la chaîne JSON `"5"` est rejetée. La contrainte `UNIQUE` dans la DB capture les courses ; le repository devrait capturer la violation de contrainte et retourner 409.
+`item_id` nécessite `is_int()` — la chaîne JSON `"5"` est rejetée. La contrainte `UNIQUE` dans la DB intercepte les race conditions ; le repository devrait capturer la violation de contrainte et retourner 409.
 
 ## Filtre de collection sur la liste
 
@@ -84,7 +84,7 @@ $collection = isset($query['collection']) && is_string($query['collection']) && 
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-Sans `?collection=`, tous les marque-pages sont retournés. Avec `?collection=favorites`, seule cette collection est retournée. Le paramètre de requête de collection vide est traité comme "pas de filtre".
+Sans `?collection=`, tous les marque-pages sont retournés. Avec `?collection=favorites`, seule cette collection est retournée. Un paramètre de requête `collection` vide est traité comme "pas de filtre".
 
 ## Scope utilisateur — Prévention IDOR
 

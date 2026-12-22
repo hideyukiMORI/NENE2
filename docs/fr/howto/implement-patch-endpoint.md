@@ -1,6 +1,6 @@
 # How-to : Implémenter un endpoint PATCH
 
-PATCH est pour les **mises à jour partielles** : seuls les champs que le client envoie doivent changer.
+PATCH sert aux **mises à jour partielles** : seuls les champs que le client envoie doivent changer.
 Cela nécessite de distinguer trois états pour chaque champ :
 
 | État | Signification |

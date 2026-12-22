@@ -1,8 +1,8 @@
 # How-to : API de collections (Listes curatives utilisateur)
 
-> **Référence FT** : FT299 (`NENE2-FT/collectionlog`) — Collections d'articles curatives utilisateur : visibilité is_public/private (404 aux non-propriétaires pour les collections privées), déduplication UNIQUE(collection_id, article_id), ordre par position, accès en écriture propriétaire uniquement, 20 tests / 34 assertions PASS.
+> **Référence FT** : FT299 (`NENE2-FT/collectionlog`) — Collections d'articles composées par les utilisateurs : visibilité is_public/private (404 aux non-propriétaires pour les collections privées), déduplication UNIQUE(collection_id, article_id), ordre par position, accès en écriture propriétaire uniquement, 20 tests / 34 assertions PASS.
 
-Ce guide montre comment construire une API de collections curatives où les utilisateurs créent des listes nommées, y ajoutent des articles et contrôlent la visibilité public/privé.
+Ce guide montre comment construire une API de collections personnalisées où les utilisateurs créent des listes nommées, y ajoutent des articles et contrôlent la visibilité public/privé.
 
 ## Schéma
 
@@ -40,7 +40,7 @@ CREATE TABLE collection_items (
 | `PUT` | `/collections/{id}` | `X-User-Id` (propriétaire) | Mettre à jour le nom/visibilité |
 | `DELETE` | `/collections/{id}` | `X-User-Id` (propriétaire) | Supprimer une collection |
 | `POST` | `/collections/{id}/items` | `X-User-Id` (propriétaire) | Ajouter un article |
-| `DELETE` | `/collections/{id}/items/{articleId}` | `X-User-Id` (propriétaire) | Supprimer un article |
+| `DELETE` | `/collections/{id}/items/{articleId}` | `X-User-Id` (propriétaire) | Retirer un article |
 
 ## Visibilité — 404 pour les collections privées
 
@@ -63,7 +63,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Les opérations d'ajout, suppression, mise à jour et suppression nécessitent que l'acteur soit le propriétaire de la collection. Contrairement à la visibilité, les échecs d'accès en écriture retournent 403 (l'existence de la collection est déjà connue à ce stade).
+Les opérations d'ajout, de retrait, de mise à jour et de suppression nécessitent que l'acteur soit le propriétaire de la collection. Contrairement à la visibilité, les échecs d'accès en écriture retournent 403 (l'existence de la collection est déjà connue à ce stade).
 
 ## UNIQUE(collection_id, article_id) — Déduplication
 
@@ -83,7 +83,7 @@ $this->repository->addItem($id, $articleId, date('c'));
 $isPublic = isset($body['is_public']) && $body['is_public'] === true;
 ```
 
-`is_public` est stocké comme INTEGER (0/1) dans SQLite. En lecture : `(bool) $collection['is_public']`. En écriture : vérification stricte `=== true` empêche la chaîne `"true"` d'activer l'accès public.
+`is_public` est stocké comme INTEGER (0/1) dans SQLite. En lecture : `(bool) $collection['is_public']`. En écriture : une vérification stricte `=== true` empêche la chaîne `"true"` d'activer l'accès public.
 
 ## Forme de la réponse
 

@@ -6,9 +6,9 @@ C'est une commodité de développement, pas une porte dérobée de production.
 
 ## Position
 
-Le serveur MCP local peut exposer des outils d'inspection en lecture seule et des commandes de validation sûres sur le checkout NENE2 local du développeur.
+Un serveur MCP local peut exposer des outils de lecture et d'écriture alignés sur le catalogue OpenAPI livré. Les outils d'écriture nécessitent un JWT lorsque `NENE2_LOCAL_JWT_SECRET` est défini.
 
-Utilise :
+Il doit utiliser :
 
 - L'API HTTP publique locale
 - La documentation versionnée
@@ -29,7 +29,7 @@ Par défaut, il appelle l'API locale sur `http://localhost:8200`. Remplacez l'UR
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://localhost:8200 app php tools/local-mcp-server.php
 ```
 
-Lors de l'exécution du serveur dans Docker contre le service `app` Compose :
+Lors de l'exécution du serveur dans Docker contre le service `app` Compose, utilisez le nom du service comme URL de base de l'API :
 
 ```bash
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
@@ -46,17 +46,19 @@ docker compose up -d mysql
 docker compose run --rm app composer migrations:migrate
 ```
 
+Sans cette étape, les appels aux outils d'écriture retournent HTTP 500 sans autre détail. Si un outil d'écriture retourne 500, vérifiez que MySQL est en cours d'exécution et que les migrations sont appliquées avant de chercher plus loin.
+
 Le serveur supporte les méthodes :
 
 - `initialize`
 - `tools/list`
 - `tools/call`
 
-Les outils sont chargés depuis `docs/mcp/tools.json`. Les outils OpenAPI-correspondants en lecture seule (`safety: read`) et en écriture (`safety: write`) sont exposés.
+Les outils sont chargés depuis `docs/mcp/tools.json`. Les outils alignés sur OpenAPI sont exposés, en lecture seule (`safety: read`) comme en écriture (`safety: write`).
 
 Les outils Read (`getHealth`, `getFrameworkSmoke`, `listExampleNotes`, `getExampleNoteById`) se mappent aux GET HTTP. Les arguments deviennent des paramètres de chemin ou de chaîne de requête.
 
-Les outils Write (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) se mappent respectivement aux HTTP POST, PUT et DELETE.
+Les outils Write (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) se mappent respectivement aux HTTP POST, PUT et DELETE. Les paramètres de chemin sont interpolés à partir des arguments ; les arguments restants sont envoyés comme corps de requête JSON.
 
 ## Ce qu'il ne faut pas utiliser
 
@@ -85,7 +87,7 @@ Métadonnées recommandées :
 - Si l'outil appelle HTTP
 - Si l'outil retourne des métadonnées request id
 
-Les outils `admin` et `destructive` sont hors scope du guidance serveur MCP local actuel.
+Les outils `admin` et `destructive` sont hors du périmètre des recommandations actuelles sur le serveur MCP local.
 
 ### Paramètres de chemin entiers
 

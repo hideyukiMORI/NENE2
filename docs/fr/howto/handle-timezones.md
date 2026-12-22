@@ -87,7 +87,7 @@ SQLite `strftime()` suit les conventions C :
 | `%H` | Heure (00-23) | — |
 | `%M` | Minute (00-59) | — |
 | `%S` | Seconde (00-59) | — |
-| `%W` | Semaine ISO (commence dimanche) | Commence le **dimanche**, pas lundi |
+| `%W` | Numéro de semaine (commence le dimanche) | Commence le **dimanche**, pas lundi |
 | `%j` | Jour de l'année (001-366) | — |
 
 `%W` compte les semaines commençant le **dimanche**. Pour des semaines commençant le lundi (standard ISO 8601), utiliser une logique PHP côté application.

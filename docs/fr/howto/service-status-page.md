@@ -12,7 +12,7 @@ Une API de page de statut de service nécessite :
 2. **Cycle de vie des incidents** — investigating → identified → monitoring → resolved
 3. **Garde d'immuabilité** — les incidents résolus ne peuvent pas être mis à jour (empêche la réouverture)
 4. **Protection par clé admin** — `V::secret()` impose la comparaison en temps constant pour les opérations d'écriture
-5. **Enforcement d'enum de statut** — la liste blanche `V::enum()` empêche l'injection de valeurs inconnues
+5. **Contrôle strict de l'enum de statut** — la liste blanche `V::enum()` empêche l'injection de valeurs inconnues
 
 ---
 
@@ -47,7 +47,7 @@ if (!$this->requireAdmin($request)) {
 ```
 
 **Pourquoi `V::secret()` et non `=== $key` :**
-- `===` est court-circuit : le timing varie selon la longueur de correspondance → oracle de timing
+- `===` court-circuite : le timing varie selon la longueur de correspondance → oracle de timing
 - `hash_equals()` est en temps constant quel que soit l'endroit où les chaînes diffèrent
 - La garde `$expected !== ''` empêche d'accepter accidentellement des clés vides
 
@@ -72,9 +72,9 @@ if (!$statusEnum instanceof ComponentStatus) {
 $component = $this->repository->updateComponentStatus($id, $statusEnum);
 ```
 
-**Pourquoi l'enforcement d'enum est important :**
+**Pourquoi le contrôle strict de l'enum est important :**
 - Sans lui, des chaînes arbitraires atteignent la DB
-- Les vecteurs d'injection via `ORDER BY status` SQL sont bloqués
+- Les vecteurs d'injection SQL via `ORDER BY status` sont bloqués
 - La liste blanche est constituée des cas de l'enum lui-même — toujours synchronisée
 
 ---
@@ -214,7 +214,7 @@ PHP CS Fixer — propre
 
 | Pattern | Règle |
 |---|---|
-| Auth par clé admin | `V::secret()` — `hash_equals()` en temps constant, garde la clé vide |
+| Auth par clé admin | `V::secret()` — `hash_equals()` en temps constant, protège contre la clé vide |
 | Validation d'enum | `V::enum($raw, EnumClass::class)` — retourne l'enum typé ou null |
 | Garde de transition | Vérifier l'état actuel avant d'appliquer le changement — 409 pour résolu |
 | `resolved_at` | Timestamp défini côté serveur, jamais depuis le body de la requête |

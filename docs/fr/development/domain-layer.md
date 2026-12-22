@@ -1,6 +1,6 @@
 # Politique de couche domaine
 
-NENE2 sépare l'infrastructure framework (runtime HTTP, DI, config, adaptateurs de base de données) de la logique applicative (cas d'utilisation, dépôts, règles domaine). Ce document définit les conventions pour la couche applicative qui se situe entre les handlers HTTP et les adaptateurs de base de données.
+NENE2 sépare l'infrastructure du framework (runtime HTTP, DI, config, adaptateurs de base de données) de la logique applicative (cas d'utilisation, dépôts, règles du domaine). Ce document définit les conventions pour la couche applicative qui se situe entre les handlers HTTP et les adaptateurs de base de données.
 
 ## Position
 
@@ -13,11 +13,11 @@ HTTP handler (fin)
       → PdoRepositoryAdapter (détail de persistance)
 ```
 
-L'infrastructure framework vit dans `src/`. Les cas d'utilisation et interfaces de dépôt spécifiques à l'application doivent vivre dans un namespace contrôlé par le projet client. NENE2 fournit des conventions et des exemples de travail minimaux ; il ne force pas un namespace sur le code applicatif.
+L'infrastructure du framework vit dans `src/`. Les cas d'utilisation et interfaces de dépôt spécifiques à l'application doivent vivre dans un namespace contrôlé par le projet client. NENE2 fournit des conventions et des exemples fonctionnels minimaux ; il n'impose aucun namespace au code applicatif.
 
 ## Convention UseCase
 
-Un cas d'utilisation exprime une opération applicative. Il reçoit un DTO d'entrée readonly, applique les invariants métier et retourne une sortie typée.
+Un cas d'usage exprime une opération applicative. Il reçoit un DTO d'entrée readonly, applique les invariants métier et retourne une sortie typée.
 
 ### Forme de l'interface
 
@@ -33,7 +33,7 @@ Règles :
 - Une méthode par interface de cas d'utilisation, toujours nommée `execute`.
 - L'entrée et la sortie sont des DTO readonly typés, jamais des tableaux bruts ou des objets PSR-7.
 - L'interface vit à côté ou au-dessus de ses adaptateurs, pas dans un répertoire framework.
-- Les cas d'utilisation peuvent lancer des exceptions spécifiques au domaine pour les violations d'invariants.
+- Les cas d'utilisation peuvent lancer des exceptions spécifiques au domaine pour les violations d'invariants sur lesquelles les appelants doivent agir.
 - Les cas d'utilisation ne connaissent pas HTTP, les sessions, les templates ou les queues.
 - Les cas d'utilisation n'appellent pas directement le conteneur PSR-11.
 
@@ -68,8 +68,8 @@ final readonly class CreateItemOutput
 }
 ```
 
-- Ne portez que ce dont les appelants ont besoin.
-- Retournez une sortie typée même pour les opérations à effets secondaires.
+- Ne transportez que ce dont les appelants ont besoin. N'exposez pas les identifiants de persistance ni l'état interne, sauf si l'appelant en a besoin.
+- Retournez une sortie typée même pour les opérations à effets de bord ; les appelants ne doivent pas aller chercher le résultat dans les dépôts.
 
 ### Implémentation
 
@@ -96,7 +96,7 @@ final class CreateItemUseCase implements CreateItemUseCaseInterface
 
 - Injection par constructeur uniquement.
 - Pas d'appels `new` pour les dépendances testables.
-- Les transactions de base de données appartiennent à l'adaptateur ou au service gestionnaire de transactions.
+- Pas de transactions de base de données ici, sauf si le cas d'utilisation est responsable de la frontière ; les transactions ont leur place dans l'adaptateur ou dans un service gestionnaire de transactions.
 
 ## Convention d'interface de dépôt
 
@@ -117,7 +117,7 @@ Règles :
 
 - Les méthodes utilisent des termes domaine, pas des verbes SQL. `findById`, pas `selectById`.
 - Les types de retour utilisent des objets domaine ou des primitives, pas des lignes PDO ou des tableaux bruts.
-- Retour nullable (`?Item`) plutôt que lancer une exception pour "non trouvé" quand l'absence est un cas valide.
+- Retour nullable (`?Item`) plutôt que lancer une exception pour "non trouvé" quand l'absence est un cas valide ; ne lancez une exception que si l'absence signale une erreur de programmation.
 - Les interfaces vivent dans le namespace applicatif, pas dans `src/Database/`.
 
 ### Objet domaine
@@ -135,7 +135,7 @@ final readonly class Item
 ```
 
 - `id` est nullable avant la persistance.
-- Gardez les objets domaine libres d'annotations ORM ou de couplage base de données.
+- Gardez les objets domaine exempts d'annotations ORM et de tout couplage à la base de données.
 
 ### Adaptateur PDO
 
@@ -169,9 +169,9 @@ final class PdoItemRepository implements ItemRepositoryInterface
 ```
 
 - Utilisez `DatabaseQueryExecutorInterface` de `src/Database/`, pas PDO brut.
-- Tout le SQL reste dans l'adaptateur.
-- Castez les valeurs des lignes de base de données en valeurs PHP typées en sortie.
-- Préfixe de nom de classe adaptateur : `Pdo` (ex. `PdoItemRepository`).
+- Tout le SQL reste dans l'adaptateur. Les cas d'utilisation et les objets du domaine ne contiennent pas de SQL.
+- En sortie, convertissez les valeurs des lignes de la base de données en valeurs PHP typées.
+- Préfixe du nom des classes d'adaptateur : `Pdo` (ex. `PdoItemRepository`).
 
 ## Frontière Handler (Contrôleur)
 
@@ -205,9 +205,9 @@ final class CreateItemHandler
 Règles :
 
 - Les handlers ne contiennent pas de logique métier.
-- La validation de format et la construction du DTO se font ici.
+- La validation de format et la construction du DTO se font ici ; les invariants métier restent dans le cas d'utilisation.
 - Les handlers n'appellent pas directement les dépôts.
-- Les handlers reçoivent le cas d'utilisation par injection constructeur, typé à l'interface.
+- Les handlers reçoivent le cas d'utilisation par injection constructeur, typé par l'interface.
 
 ## Organisation du code
 
@@ -225,7 +225,7 @@ src/
     CreateItemHandler.php
 ```
 
-Groupez par concept domaine, pas par type de couche.
+Groupez par concept du domaine, pas par type de couche. Évitez les répertoires de premier niveau `UseCases/`, `Repositories/`, `Handlers/`, qui dispersent un même concept dans des répertoires sans lien.
 
 ## Câblage du conteneur PSR-11
 
@@ -281,21 +281,21 @@ docker compose run --rm app composer test:database:mysql
 
 ## Gestion des erreurs
 
-- Lancez des exceptions domaine nommées pour les violations d'invariants métier.
-- Mappez les exceptions domaine aux Problem Details à la frontière d'erreur HTTP.
+- Lancez des exceptions de domaine nommées pour les violations d'invariants métier.
+- Convertissez les exceptions de domaine en Problem Details à la frontière d'erreur HTTP, et non dans les cas d'utilisation.
 - N'exposez pas les erreurs SQL, les traces de pile ou les identifiants internes dans les réponses d'erreur.
 
 ## Non-objectifs
 
-- Active record ou modèles style Eloquent.
+- Active record ou modèles de style Eloquent.
 - Génération automatique de code depuis OpenAPI ou schémas de base de données.
-- CQRS, event sourcing ou patterns saga au premier passage.
+- CQRS, event sourcing ou patterns saga dans un premier temps.
 - Injection de dépendances par réflexion ou annotation.
 - Appels de service locator dans les cas d'utilisation ou objets domaine.
 
 ## Documentation associée
 
-- Standards de codage : `docs/development/coding-standards.md`
+- Standards de code : `docs/development/coding-standards.md`
 - Stratégie de test de base de données : `docs/development/test-database-strategy.md`
 - Workflow d'échafaudage d'endpoint : `docs/development/endpoint-scaffold.md`
 - Guide de démarrage projet client : `docs/development/client-project-start.md`

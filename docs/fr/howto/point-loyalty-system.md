@@ -38,7 +38,7 @@ CREATE TABLE point_transactions (
 ```
 
 La contrainte CHECK `balance_after >= 0` prévient un solde négatif au niveau DB.
-La contrainte CHECK `amount > 0` rejette les transactions nulles ou inférieures au niveau DB.
+La contrainte CHECK `amount > 0` rejette les transactions nulles ou négatives au niveau DB.
 
 ## Calcul du solde
 

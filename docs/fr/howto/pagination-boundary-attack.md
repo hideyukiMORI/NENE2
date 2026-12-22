@@ -10,15 +10,15 @@ prévenant les dumps de DB, les dépassements, la confusion de types et les ReDo
 ## La surface d'attaque
 
 Tout endpoint de pagination expose au moins deux paramètres entiers (`limit`, `page` / `after`).
-Les attaquants sondent routinièrement ces paramètres avec :
+Les attaquants sondent couramment ces paramètres avec :
 
 | Attaque | Exemple | Risque |
 |---------|---------|--------|
 | Limite surdimensionnée | `limit=999999` | Dump de table complète |
-| Zéro/négatif | `limit=0`, `limit=-1` | OFFSET négatif → erreur DB ou enroulement |
+| Zéro/négatif | `limit=0`, `limit=-1` | OFFSET négatif → erreur DB ou débordement |
 | Injection float | `limit=10.5`, `limit=1e2` | Cast silencieux : `(int)"10.5" === 10` |
-| Padded / signé | `limit=+10`, `limit= 10` | Trim silencieux : `(int)" 10" === 10` |
-| Dépassement entier | `limit=99999999999999999999` | Enroulement 64 bits vers négatif |
+| Avec espaces / signé | `limit=+10`, `limit= 10` | Trim silencieux : `(int)" 10" === 10` |
+| Dépassement entier | `limit=99999999999999999999` | Débordement 64 bits vers une valeur négative |
 | Non numérique | `limit=abc`, `limit=1;DROP TABLE` | Erreur de type ou injection |
 | Hex / octal | `limit=0x10`, `limit=010` | `0x` → échoue ctype ; `010` passe ! |
 | Paramètre dupliqué | `?limit=5&limit=1000` | La dernière valeur masque celle validée |
@@ -66,7 +66,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 | Validateur | Résistant ReDoS ? | Rejette `010` ? | Rejette `+10` ? |
 |------------|------------------|-----------------|-----------------|
 | `/^\d+$/` | ❌ exponentiel sur `111...1x` | ✅ | ❌ |
-| `ctype_digit()` | ✅ O(n) | ✅ (préfixe `0` : passe — mais capé par plage) | ✅ |
+| `ctype_digit()` | ✅ O(n) | ✅ (préfixe `0` : passe — mais borné par la plage autorisée) | ✅ |
 | `is_numeric()` | ✅ | ❌ | ❌ |
 | `filter_var(FILTER_VALIDATE_INT)` | ✅ | ✅ | ❌ (`+10` passe !) |
 
@@ -111,7 +111,7 @@ private const int NO_CURSOR = PHP_INT_MAX;
 ## Pagination par offset — garde page zéro
 
 `page=0` produit `OFFSET = (0-1) * limit = -limit` — un OFFSET négatif est une erreur SQL
-dans certaines bases de données (MySQL le rejette) ou s'enroule silencieusement dans d'autres.
+dans certaines bases de données (MySQL le rejette) ou déborde silencieusement dans d'autres.
 
 ```php
 $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
@@ -122,14 +122,14 @@ $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
 
 ## Garde contre le dépassement d'entier
 
-Le cast `(int)` de PHP sur une chaîne de 20 chiffres s'enroule silencieusement :
+Le cast `(int)` de PHP sur une chaîne de 20 chiffres déborde silencieusement :
 
 ```php
 (int)'99999999999999999999'  // === -1 sur PHP 64 bits
 ```
 
-La garde `strlen($raw) > 18` prévient cela avant le cast. 18 chiffres couvre en toute sécurité
-`PHP_INT_MAX` (19 chiffres) avec une marge pour que le cast soit toujours sûr.
+La garde `strlen($raw) > 18` prévient cela avant le cast. Toute valeur d'au plus 18 chiffres est inférieure à
+`PHP_INT_MAX` (19 chiffres), le cast est donc toujours sûr.
 
 ---
 
@@ -140,7 +140,7 @@ La garde `strlen($raw) > 18` prévient cela avant le cast. 18 chiffres couvre en
 | VULN-A | `limit` au-dessus de MAX (100) | 422 — rejet explicite, pas troncature silencieuse |
 | VULN-B | `limit=0`, `limit=-1` | 422 — `0` échoue min=1 ; `-` échoue ctype_digit |
 | VULN-C | Chaîne float `10.5`, `1e2`, `1.0` | 422 — `.` et `e` échouent ctype_digit |
-| VULN-D | Padded `%2010`, `10%20`, `%2B10` | 422 — espace/`+` échouent ctype_digit |
+| VULN-D | Avec espaces `%2010`, `10%20`, `%2B10` | 422 — espace/`+` échouent ctype_digit |
 | VULN-E | Dépassement `9999...` (20 chiffres) | 422 — garde strlen > 18 |
 | VULN-F | Non numérique, hex `0x10`, injection SQL | 422 — ctype_digit rejette tout |
 | VULN-G | `page=0` (pagination par offset) | 422 — garde min=1 |

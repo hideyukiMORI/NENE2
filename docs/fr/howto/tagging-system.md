@@ -97,7 +97,7 @@ Cela retourne `array<int, Tag[]>` indexé par ID de post. Deux requêtes au tota
 
 ## Unicité des tags
 
-Les tags ont une contrainte `UNIQUE` sur `name`. La création dupliquée retourne 409 :
+Les tags ont une contrainte `UNIQUE` sur `name`. La création d'un doublon retourne 409 :
 
 ```php
 public function createTag(string $name, string $now): ?Tag

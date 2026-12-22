@@ -1,9 +1,9 @@
 # How-to : API de gestion des quotas
 
 > **Référence FT** : FT236 (`NENE2-FT/quotalog`) — API de gestion des quotas
-> **ATK** : FT236 — test d'attaque mentalité cracker (ATK-01 à ATK-12)
+> **ATK** : FT236 — test d'attaque dans l'état d'esprit d'un cracker (ATK-01 à ATK-12)
 
-Démontre une API de gestion des quotas où chaque paire utilisateur/ressource possède une politique de taux configurable (horaire ou journalière), l'utilisation est suivie dans une table séparée clé par le début de la fenêtre, et un endpoint `consume` applique la limite avec `429 Too Many Requests` en cas de dépassement. `check` (lecture seule) et `consume` (mutation) sont des opérations séparées.
+Démontre une API de gestion des quotas où chaque paire utilisateur/ressource possède une politique de taux configurable (horaire ou journalière), l'utilisation est suivie dans une table séparée, indexée par le début de la fenêtre, et un endpoint `consume` applique la limite avec `429 Too Many Requests` en cas de dépassement. `check` (lecture seule) et `consume` (mutation) sont des opérations séparées.
 
 ---
 
@@ -83,7 +83,7 @@ Séparer les politiques de l'utilisation signifie :
 
 ## check vs consume
 
-`check` est en lecture seule — il calcule le reste sans aucune mutation :
+`check` est en lecture seule — il calcule le quota restant sans aucune mutation :
 
 ```php
 public function check(string $userId, string $resource, string $now): ?QuotaStatus
@@ -156,7 +156,7 @@ private function incrementUsage(string $userId, string $resource, string $window
 }
 ```
 
-`usage = usage + 1` est un incrément atomique au niveau DB — pas de lecture-modification-écriture dans le code applicatif. La contrainte `UNIQUE` sur `(user_id, resource, window_start)` prévient une condition de course entre deux insertions concurrentes de première utilisation.
+`usage = usage + 1` est un incrément atomique au niveau DB — pas de lecture-modification-écriture dans le code applicatif. La contrainte `UNIQUE` sur `(user_id, resource, window_start)` empêche deux insertions concurrentes lors de la première utilisation de créer des lignes en double.
 
 ---
 
@@ -177,7 +177,7 @@ if ($limitCount < 1) {
 }
 ```
 
-La vérification stricte `is_int()` rejette les floats et les chaînes JSON. `limitCount < 1` requiert au moins 1 — les valeurs zéro et négatives sont rejetées.
+La vérification stricte `is_int()` rejette les floats et les chaînes JSON. La vérification `limitCount < 1` requiert au moins 1 — les valeurs zéro et négatives sont rejetées.
 
 ---
 
@@ -195,7 +195,7 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
 
 **Observé** : `200 OK` — pas de token requis. N'importe qui peut définir ou épuiser le quota de n'importe quel utilisateur.
 
-**Verdict** : **EXPOSED** (par conception pour la démo FT236). Ajouter une authentification ; sécuriser la gestion des politiques derrière un rôle admin, et `consume` derrière le token de l'utilisateur propriétaire.
+**Verdict** : **EXPOSED** (par conception pour la démo FT236). Ajouter une authentification ; réserver la gestion des politiques à un rôle admin, et `consume` au token de l'utilisateur propriétaire.
 
 ---
 
@@ -266,7 +266,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 {"window": "daily", "limit_count": 9.9}
 ```
 
-**Observé** : `is_int(9.9)` = `false` en PHP — la valeur décodée comme float depuis JSON (`float` type) échoue la vérification. `$limitCount` vaut par défaut `-1` → la garde `< 1` se déclenche → `422`.
+**Observé** : `is_int(9.9)` = `false` en PHP — la valeur décodée comme float depuis JSON (`float` type) ne passe pas la vérification. `$limitCount` vaut par défaut `-1` → la garde `< 1` se déclenche → `422`.
 
 **Verdict** : **BLOCKED** — la vérification de type stricte `is_int()` rejette les floats JSON.
 
@@ -319,7 +319,7 @@ PUT /quotas/user-1/system::admin
 POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 ```
 
-**Observé** : La traversée de chemin (`../`) est décodée par URL avant le routage ; le routeur les voit comme des chemins multi-segments et ne correspond pas à la route `{resource}`. Les caractères spéciaux sont stockés comme chaînes littérales via des requêtes paramétrées (voir ATK-02).
+**Observé** : La traversée de chemin (`../`) subit un décodage d'URL avant le routage ; le routeur voit ces requêtes comme des chemins multi-segments et ne les fait pas correspondre à la route `{resource}`. Les caractères spéciaux sont stockés comme chaînes littérales via des requêtes paramétrées (voir ATK-02).
 
 **Verdict** : **BLOCKED** en pratique — le routeur rejette la traversée de chemin, SQL est sûr. Envisager d'ajouter une allowlist de noms de ressources ou une vérification de format si les noms de ressources doivent être restreints à des valeurs connues.
 
@@ -333,9 +333,9 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 ```
 
-**Observé** : `200 OK` — pas de vérification de propriété. N'importe quel appelant peut réinitialiser l'utilisation du quota de n'importe quel utilisateur, re-activant immédiatement leur accès.
+**Observé** : `200 OK` — pas de vérification de propriété. N'importe quel appelant peut réinitialiser l'utilisation du quota de n'importe quel utilisateur, réactivant immédiatement leur accès.
 
-**Verdict** : **EXPOSED** — même cause racine que ATK-01. Sécuriser `reset` derrière un rôle admin.
+**Verdict** : **EXPOSED** — même cause racine que ATK-01. Réserver `reset` à un rôle admin.
 
 ---
 

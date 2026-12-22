@@ -1,6 +1,6 @@
 # How-to : Ajouter une démo jetable
 
-Ce guide montre comment doter votre produit d'une **démo jetable façon facturation** : un visiteur
+Ce guide montre comment doter votre produit d'une **démo jetable à la manière d'une application de facturation** : un visiteur
 ouvre `GET /demo/{template}`, l'application provisionne une toute nouvelle organisation éphémère,
 la remplit avec des données sectorielles réalistes, installe une session authentifiée et redirige
 en 302 vers le tenant fraîchement créé. Un balayeur cron détruit les organisations de démo après un
@@ -43,12 +43,12 @@ DEMO_MODE=1            # analyse stricte : seuls 1/true/yes l'activent ; désact
 # DEMO_SLUG_ATTEMPTS=5
 ```
 
-Avec `DEMO_MODE` non défini, l'endpoint répond un simple 404 — vous pouvez livrer le câblage
+Avec `DEMO_MODE` non défini, l'endpoint répond par un simple 404 — vous pouvez livrer le câblage
 dormant et l'activer par déploiement.
 
 ## 2. Définir la clé de template
 
-Un enum adossé à des chaînes de vos préréglages sectoriels seedables :
+Un enum à valeurs de chaîne listant vos préréglages sectoriels seedables :
 
 ```php
 enum DemoTemplate: string implements DemoTemplateKeyInterface
@@ -70,7 +70,7 @@ enum DemoTemplate: string implements DemoTemplateKeyInterface
 
 ## 3. Implémenter le provisioner
 
-Une fine enveloppe autour de votre use case « créer une organisation » existant. Lancez
+Une fine enveloppe autour de votre use case « créer une organisation » existant. Levez
 `SlugConflictException` sur un slug déjà pris (le handler réessaie avec un nouveau slug aléatoire),
 générez les identifiants admin éphémères en interne et retournez l'id de l'admin — le
 framework ne recherche jamais l'admin par un littéral de rôle :
@@ -158,7 +158,7 @@ fuir dans l'orchestration.
 
 > **Avertissement** : le use case « supprimer une organisation » typique ne cascade **pas** vers
 > les tables enfants — supprimer uniquement la ligne d'organisation laisse des enfants orphelins
-> pour toujours. Le reaper détient le démantèlement complet, et le framework s'abstient
+> pour toujours. Le reaper est responsable du démantèlement complet, et le framework s'abstient
 > délibérément de deviner votre schéma.
 
 Supprimez d'abord les lignes enfants (y compris les petits-enfants accessibles uniquement via un
@@ -225,7 +225,7 @@ Le throttle du guard vaut par défaut **30 démarrages de démo par heure et par
 Si vous ajustez `throttleLimit`, gardez à l'esprit que ce style de démo est à usage unique
 par conception — « réinitialiser la démo » signifie recliquer sur le lien, et chaque clic
 consomme un démarrage — et que le NAT des bureaux et des opérateurs mobiles place de
-nombreux visiteurs légitimes derrière une seule IP. Une limite de 10/h a asséché l'usage
+nombreux visiteurs légitimes derrière une seule IP. Une limite de 10/h a étouffé l'usage
 normal en production ; ne descendez pas plus bas.
 
 ## 8. Optionnel : personnaliser la page d'erreur navigateur

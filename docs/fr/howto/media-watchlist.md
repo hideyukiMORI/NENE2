@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT59 (`NENE2-FT/watchlog`) — API Media Watch List
 
-Démontre une liste de surveillance média personnelle avec des enums de chaîne backed pour le statut et le type, des champs nullable optionnels utilisant `array_key_exists`, l'archivage/restauration via des endpoints d'action POST, et une note entière de 1 à 5. Toute la validation de statut et de type utilise `BackedEnum::tryFrom()` de PHP pour garantir que seules les valeurs connues sont acceptées.
+Démontre une liste de surveillance média personnelle avec des enums backed de type `string` pour le statut et le type, des champs nullable optionnels utilisant `array_key_exists`, l'archivage/restauration via des endpoints d'action POST, et une note entière de 1 à 5. Toute la validation de statut et de type utilise `BackedEnum::tryFrom()` de PHP pour garantir que seules les valeurs connues sont acceptées.
 
 ---
 
@@ -126,7 +126,7 @@ private function restore(ServerRequestInterface $request): ResponseInterface
 
 `archive()` définit `archived_at` à l'horodatage courant ; `restore()` le remet à `null`. L'endpoint de liste cache les entrées archivées par défaut (`include_archived=false`).
 
-Pourquoi `POST` et pas `DELETE` pour l'archivage ? `DELETE` implique une suppression permanente. L'archivage est un changement d'état doux — l'entrée reste dans la DB et est récupérable. Nommer les endpoints d'après l'action (`/archive`, `/restore`) rend l'intention explicite.
+Pourquoi `POST` et pas `DELETE` pour l'archivage ? `DELETE` implique une suppression permanente. L'archivage est un changement d'état réversible — l'entrée reste dans la DB et est récupérable. Nommer les endpoints d'après l'action (`/archive`, `/restore`) rend l'intention explicite.
 
 ---
 
@@ -151,7 +151,7 @@ Les contraintes `CHECK` DB reflètent les cases d'enum — si un nouveau statut 
 
 `rating CHECK(rating IS NULL OR ...)` autorise correctement la colonne à être `NULL` tout en appliquant la plage 1–5 quand une valeur est présente.
 
-`archived_at TEXT` (nullable) agit comme indicateur d'archivage : `NULL` = actif, non-null = archivé. C'est le pattern d'archive douce minimal — pas besoin d'une colonne `is_archived BOOLEAN` séparée.
+`archived_at TEXT` (nullable) agit comme indicateur d'archivage : `NULL` = actif, non-null = archivé. C'est le pattern minimal d'archivage logique — pas besoin d'une colonne `is_archived BOOLEAN` séparée.
 
 ---
 
@@ -186,7 +186,7 @@ private function serialize(WatchEntry $entry): array
 }
 ```
 
-`->value` sur un enum backed retourne la valeur de chaîne du case (ex: `'want-to-watch'`). Sérialiser les enums de cette façon plutôt qu'en appelant `->name` — le name est l'identifiant PHP (`WantToWatch`), pas la valeur du contrat API.
+`->value` sur un enum backed retourne la valeur de chaîne du case (ex: `'want-to-watch'`). Sérialiser les enums de cette façon plutôt qu'en appelant `->name` — le nom est l'identifiant PHP (`WantToWatch`), pas la valeur du contrat API.
 
 ---
 

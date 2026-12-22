@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Ce guide couvre la construction d'une API de système de sondage en direct avec NENE2, incluant la création de sondage gérée par admin, la déduplication de vote par utilisateur, la gestion du cycle de vie du sondage et l'agrégation des résultats.
+Ce guide couvre la construction d'une API de système de sondage en direct avec NENE2, incluant la création de sondages réservée à l'admin, la déduplication de vote par utilisateur, la gestion du cycle de vie du sondage et l'agrégation des résultats.
 
 **Implémentation de référence** : `../NENE2-FT/polllog/`
 
@@ -57,7 +57,7 @@ Contraintes clés :
 
 ## Pattern d'authentification admin
 
-Passer un secret partagé dans l'en-tête `X-Admin-Key`. Utiliser la logique à défaut fermé :
+Passer un secret partagé dans l'en-tête `X-Admin-Key`. Utiliser une logique fermée par défaut :
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -178,7 +178,7 @@ ORDER BY po.id ASC
 
 ## Notes de sécurité
 
-- **Clé admin à défaut fermé** : clé vide signifie que personne n'est admin.
+- **Clé admin fermée par défaut** : clé vide signifie que personne n'est admin.
 - **Utiliser `hash_equals()`** pour prévenir les attaques temporelles sur la comparaison de clé admin.
 - **La contrainte UNIQUE** est la garde faisant autorité contre les votes dupliqués — une vérification niveau application seule n'est pas suffisante sous charge concurrente.
 - **Vérification de propriété d'option** empêche de voter avec une option d'un sondage différent.

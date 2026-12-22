@@ -172,7 +172,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-L'appelant passe l'en-tête `X-Current-Session`. Les deux conditions `user_id` et d'exclusion sont imposées dans la requête unique.
+L'appelant passe l'en-tête `X-Current-Session`. La condition sur `user_id` et la condition d'exclusion sont toutes deux imposées dans la requête unique.
 
 ---
 
@@ -229,7 +229,7 @@ Couverture VULN-A~L :
 | C | Injection SQL dans le token | `testVulnCSqlInjectionToken` |
 | D | limit négatif/flottant/hex | `testVulnDNegativeLimitRejected` |
 | E | Révocation IDOR | `testVulnECannotRevokeOtherUsersSession` |
-| F | Long limit style ReDoS | `testVulnFVeryLongLimitRejected` |
+| F | limit très longue de type ReDoS | `testVulnFVeryLongLimitRejected` |
 | H | Oracle de timing | `testVulnHSameResponseForAlreadyRevokedAndCrossUser` |
 | I | Token vide/court/traversal | `testVulnIEmptyTokenSegmentNotMatched` |
 | L | Mass assignment | `testVulnLTokenFromBodyIsIgnored` |

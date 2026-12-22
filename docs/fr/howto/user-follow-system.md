@@ -40,7 +40,7 @@ CREATE TABLE follows (
 );
 ```
 
-Deux contraintes font le travail lourd au niveau DB :
+Deux contraintes font l'essentiel du travail au niveau DB :
 
 - `UNIQUE (follower_id, followee_id)` — empêche les lignes de suivi en double
 - `CHECK (follower_id != followee_id)` — empêche l'auto-suivi au niveau DB (l'application valide également ceci)
@@ -270,7 +270,7 @@ final class AppFactory
 
 ## Stratégie de test
 
-Chaque test s'exécute contre un fichier SQLite en mémoire fraîchement créé dans `setUp()` et supprimé dans `tearDown()`.
+Chaque test s'exécute contre un fichier de base de données SQLite fraîchement créé dans `setUp()` et supprimé dans `tearDown()`.
 
 Cas clés :
 
@@ -327,7 +327,7 @@ public function testMutualFollow(): void
 
 ## Convention de tri
 
-Les deux `listFollowers` et `listFollowing` utilisent `ORDER BY f.id DESC` — l'utilisateur suivi le plus récemment apparaît en premier. Cela reflète le comportement de l'onglet "followers" de Twitter/Instagram.
+`listFollowers` et `listFollowing` utilisent tous deux `ORDER BY f.id DESC` — l'utilisateur suivi le plus récemment apparaît en premier. Cela reflète le comportement de l'onglet "followers" de Twitter/Instagram.
 
 ---
 

@@ -5,7 +5,7 @@ Ce guide démontre la construction d'une API de leaderboard où les joueurs soum
 ## Vue d'ensemble du pattern
 
 - Les joueurs soumettent des scores via `POST /scores` (identifiés par l'en-tête `X-User-Id`).
-- Chaque soumission est stockée ; le meilleur personnel (score le plus élevé jamais) est retourné.
+- Chaque soumission est stockée ; le meilleur personnel (le score le plus élevé jamais obtenu) est retourné.
 - `GET /leaderboard?game=<nom>` retourne les top-N joueurs classés par leur meilleur personnel.
 - `GET /scores/{userId}?game=<nom>` liste tous les scores bruts pour un joueur spécifique.
 - Les jeux sont entièrement isolés — les scores dans "tetris" n'affectent jamais "snake".
@@ -103,7 +103,7 @@ Réponse :
 
 Les scores chaînes (`"100"`) sont rejetés avec 422 car `is_int()` retourne false pour les chaînes même quand la valeur est numérique.
 
-Zéro est un score valide — utile pour les jeux où un joueur peut ne pas scorer du tout.
+Zéro est un score valide — utile pour les jeux où un joueur peut ne marquer aucun point.
 
 ## Routes
 
@@ -115,7 +115,7 @@ GET    /scores/{userId}     Tous les scores pour un joueur (?game= requis)
 
 ## Isolation des jeux
 
-La colonne `game` agit comme espace de noms. Toujours inclure `WHERE game = :game` dans chaque requête. Un joueur qui score dans "tetris" n'apparaîtra jamais sur le leaderboard "snake".
+La colonne `game` agit comme espace de noms. Toujours inclure `WHERE game = :game` dans chaque requête. Un joueur qui marque des points dans "tetris" n'apparaîtra jamais sur le leaderboard "snake".
 
 ## Voir aussi
 

@@ -6,7 +6,7 @@ SQLite prend en charge les fonctions de fenêtre depuis la **3.25.0** (2018). NE
 
 Vous les exécutez via `DatabaseQueryExecutorInterface::fetchAll()` comme n'importe quelle autre requête de lecture — il n'y a aucun support spécial du framework à câbler.
 
-**Prérequis** : Vous avez un repository soutenu par `DatabaseQueryExecutorInterface`. Voir [Add a database-backed endpoint](add-database-endpoint.md).
+**Prérequis** : Vous avez un repository soutenu par `DatabaseQueryExecutorInterface`. Voir [Ajouter un endpoint soutenu par une base de données](add-database-endpoint.md).
 
 ---
 
@@ -136,7 +136,7 @@ Cette forme « top-N-par-groupe » est l'usage réel le plus courant ; privilég
 
 ## 6. La retourner comme réponse typée
 
-Gardez le SQL dans le repository et mappez vers un DTO readonly avant qu'il n'atteigne le contrôleur — ne passez pas le `array` brut à travers la frontière :
+Gardez le SQL dans le repository et mappez vers un DTO readonly avant qu'il n'atteigne le contrôleur — ne passez pas le tableau `array` brut à travers la frontière :
 
 ```php
 final readonly class GameRanking
@@ -187,6 +187,6 @@ SQLite retourne toutes les valeurs de colonne comme des chaînes via PDO, donc c
 
 ## Guides associés
 
-- [Use database transactions](use-transactions.md) — écritures multi-étapes atomiques
+- [Utiliser les transactions de base de données](use-transactions.md) — écritures multi-étapes atomiques
 - [Leaderboard ranking](leaderboard-ranking.md) — une recette produit construite sur le classement
-- [Add a database-backed endpoint](add-database-endpoint.md) — câblage repository + executor
+- [Ajouter un endpoint soutenu par une base de données](add-database-endpoint.md) — câblage repository + executor

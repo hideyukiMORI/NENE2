@@ -22,7 +22,7 @@ CREATE TABLE follows (
 );
 ```
 
-La contrainte `UNIQUE (follower_id, followee_id)` applique l'idempotence des relations de suivi au niveau DB.
+La contrainte `UNIQUE (follower_id, followee_id)` n'autorise qu'une seule ligne par relation de suivi au niveau DB, ce qui rend le suivi idempotent.
 
 ## Endpoints
 
@@ -154,5 +154,5 @@ Les suivis mutuels sont juste deux lignes de suivi séparées — pas de table n
 | Autoriser l'auto-suivi | Corrompt les stats (`followers_count` gonflé par l'auto-suivi) ; les fils semblent incorrects |
 | Pas de contrainte UNIQUE sur (follower_id, followee_id) | La condition de course sur des clics de suivi concurrents crée des lignes dupliquées |
 | DELETE d'un suivi inexistant retourne 204 | Le client ne peut pas distinguer "désabonné" de "jamais suivi" ; utiliser 404 |
-| Ordonner par nom ou ID au lieu de la récence | Les followers/followings les plus récents se perdent dans une longue liste ; l'attente UX est "qui m'a suivi récemment" |
+| Ordonner par nom ou ID au lieu de la récence | Les followers/followings les plus récents se perdent dans une longue liste ; les utilisateurs s'attendent à voir "qui m'a suivi récemment" |
 | Compteurs de suivi partagés entre utilisateurs | Les compteurs de followers se répercutent entre utilisateurs non liés ; toujours limiter par user_id |

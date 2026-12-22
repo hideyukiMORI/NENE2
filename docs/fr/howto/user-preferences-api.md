@@ -1,6 +1,6 @@
 # How-to : API de préférences utilisateur
 
-> **Référence FT** : FT329 (`NENE2-FT/preflog`) — Dépôt de préférences par utilisateur avec validation de valeur typée, fallback par défaut, rejet de clé inconnue, mutation réservée au propriétaire, 20 tests / 70 assertions PASS.
+> **Référence FT** : FT329 (`NENE2-FT/preflog`) — Dépôt de préférences par utilisateur avec validation de valeur typée, repli sur la valeur par défaut, rejet de clé inconnue, mutation réservée au propriétaire, 20 tests / 70 assertions PASS.
 
 Ce guide montre comment construire un système de préférences utilisateur où les paramètres ont des domaines typés, des valeurs par défaut, et des flags `is_default` pour distinguer les valeurs personnalisées des valeurs par défaut.
 

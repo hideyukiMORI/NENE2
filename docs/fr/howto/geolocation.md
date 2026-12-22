@@ -1,6 +1,6 @@
 # Comment ajouter la recherche géolocalisée
 
-Stocker des points latitude/longitude et effectuer des recherches par proximité (rayon nearby) ou boîte englobante.
+Stocker des points latitude/longitude et effectuer des recherches par proximité (dans un rayon) ou par boîte englobante.
 
 ## Schéma
 
@@ -108,7 +108,7 @@ if ($vals['min_lng'] > $vals['max_lng']) { throw new ValidationException([...]);
 
 ## Notes de sécurité
 
-- Toutes les entrées de coordonnées validées comme numériques et dans la plage — prévient l'injection SQL via les requêtes paramétrées.
+- Toutes les entrées de coordonnées sont validées comme numériques et dans la plage, et les requêtes sont paramétrées pour prévenir l'injection SQL.
 - Rayon plafonné à `MAX_RADIUS_KM` (20 000 km) pour éviter les boîtes englobantes dégénérées.
 - Rayon négatif rejeté (422) avant l'exécution de la requête.
 - Chaînes NaN / non numériques rejetées par la vérification `is_numeric()`.

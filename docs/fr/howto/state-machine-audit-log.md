@@ -4,7 +4,7 @@
 > **VULN** : FT237 — audit de sécurité / vulnérabilité (V-01 à V-10)
 
 Démontre une API de machine à états où chaque transition est enregistrée dans une table de journal
-d'audit immuable. Le statut actuel vit sur la commande ; l'historique complet vit dans une
+d'audit immuable. Le statut actuel est stocké dans la commande ; l'historique complet est conservé dans une
 table `order_transitions` séparée. `InvalidTransitionException` fournit des réponses 409 structurées
 avec le contexte `from` et `to`.
 
@@ -216,7 +216,7 @@ chaque commande à son propriétaire.
 **Observé** : `OrderStatus::tryFrom('hacked')` = `null` → `422` avec une erreur listant
 tous les statuts valides.
 
-**Verdict** : **BLOCKED** — `tryFrom()` d'enum backed rejette les valeurs inconnues.
+**Verdict** : **BLOCKED** — le `tryFrom()` d'une enum backed rejette les valeurs inconnues.
 
 ---
 
@@ -314,9 +314,9 @@ POST /orders/1/transitions {"status":"rejected"}  // requête concurrente B
 ```
 
 **Observé** : Les deux requêtes récupèrent la commande (statut = `submitted`) avant qu'aucun
-UPDATE ne s'exécute. Les deux voient `canTransitionTo()` = true. Les deux UPDATE — le second UPDATE
+UPDATE ne s'exécute. Les deux voient `canTransitionTo()` = true. Les deux exécutent l'UPDATE — le second UPDATE
 écrase le premier. Un enregistrement de journal de transition par requête est inséré, mais la commande
-se termine dans le statut qui s'est exécuté en dernier. L'historique montre les deux transitions, ce qui est
+se termine dans le statut écrit en dernier. L'historique montre les deux transitions, ce qui est
 incohérent (ex. `submitted → approved`, puis `submitted → rejected`).
 
 **Verdict** : **EXPOSED** — envelopper la séquence `findById` + `canTransitionTo` + `UPDATE` +

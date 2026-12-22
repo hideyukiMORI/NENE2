@@ -1,8 +1,8 @@
 # How-to : Authentification par magic link
 
-> **Référence FT** : FT309 (`NENE2-FT/magiclog`) — Authentification passwordless par magic link : token stocké comme hash SHA-256 (jamais en clair), TTL 15 minutes, `used_at` empêche la réutilisation, expiration vérifiée avant `used_at`, session token 64+ caractères hex stocké en SHA-256, sessions révoquées/expirées refusées, 202 toujours sur /auth/request (prévention de l'énumération d'utilisateurs), Bearer token requis (en-tête X-User-Id ignoré), VULN-A〜L tous SAFE, 43 tests / 91 assertions PASS.
+> **Référence FT** : FT309 (`NENE2-FT/magiclog`) — Authentification passwordless par magic link : token stocké comme hash SHA-256 (jamais en clair), TTL 15 minutes, `used_at` empêche la réutilisation, expiration vérifiée avant `used_at`, token de session de 64+ caractères hex stocké en SHA-256, sessions révoquées/expirées refusées, 202 toujours sur /auth/request (prévention de l'énumération d'utilisateurs), Bearer token requis (en-tête X-User-Id ignoré), VULN-A〜L tous SAFE, 43 tests / 91 assertions PASS.
 
-Ce guide montre comment construire un système d'authentification passwordless par magic link où la sécurité repose sur l'entropie du token, le stockage par hash, un TTL court et l'application à usage unique.
+Ce guide montre comment construire un système d'authentification passwordless par magic link où la sécurité repose sur l'entropie du token, le stockage par hash, un TTL court et l'usage unique imposé.
 
 ## Schéma
 
@@ -73,7 +73,7 @@ $this->repo->createSession($userId, $sessionTokenHash, $sessionExpiry);
 return ['session_token' => $rawSessionToken]; // retourné une fois, puis hash uniquement
 ```
 
-Token de session : 64 caractères hexadécimaux = 256 bits d'entropie. Stocké comme hash SHA-256. Minimum 64 caractères appliqué par la source d'entropie (`bin2hex(random_bytes(32))`).
+Token de session : 64 caractères hexadécimaux = 256 bits d'entropie. Stocké comme hash SHA-256. La longueur de 64 caractères est garantie par la source d'entropie (`bin2hex(random_bytes(32))`).
 
 ## Vérification — L'ordre des contrôles est important
 
@@ -160,7 +160,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ### V-01 — Token expiré rejeté avant vérification used ✅ SAFE
 
-**Risque** : Token expiré mais pas encore utilisé ; un attaquant essaie de l'utiliser et obtient l'erreur "already used" révélant l'ordre des contrôles.
+**Risque** : Token à la fois expiré et utilisé ; un attaquant qui l'essaie obtient l'erreur "already used" révélant qu'il a été utilisé.
 **Résultat** : SAFE — l'expiration est vérifiée en premier. Les tokens expirés+utilisés retournent "expired".
 
 ---
@@ -268,7 +268,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 | Anti-pattern | Risque |
 |---|---|
 | Stocker le token magic link brut en DB | Une fuite DB permet à un attaquant de s'authentifier comme n'importe quel utilisateur |
-| Stocker le token de session brut en DB | Une fuite DB invalide toutes les sessions |
+| Stocker le token de session brut en DB | Une fuite DB permet à un attaquant de détourner toutes les sessions actives |
 | Vérifier used_at avant expires_at | Fuite temporelle révélant si le token a été utilisé |
 | Retourner une erreur pour un email inexistant | Un attaquant énumère les emails enregistrés |
 | Pas de TTL sur les magic links | Tokens valides indéfiniment ; attaque par interception différée |

@@ -46,7 +46,7 @@ $rows = $db->fetchAll('SELECT * FROM products WHERE id = ?', [$id]);
 
 Le placeholder `?` de PDO lie la valeur comme un paramètre typé. La valeur n'est jamais interpolée
 dans la chaîne SQL. Un attaquant qui envoie `id = "1; DROP TABLE products; --"` voit
-toute son entrée stockée comme une liaison de chaîne littérale — le SQL n'est pas modifié.
+toute son entrée liée comme une chaîne littérale — le SQL n'est pas modifié.
 
 ### 2. Injection de wildcard LIKE : wildcards paramétrés
 
@@ -171,7 +171,7 @@ GET /products?order=DESC;%20DROP%20TABLE%20products;--
 ```
 
 **Observé** : `strtolower($sortDir) === 'desc'` est `false` pour la valeur injectée. La direction
-passe en `'ASC'`. Le SQL injecté n'est jamais interpolé. 200 retourné avec les produits
+retombe par défaut sur `'ASC'`. Le SQL injecté n'est jamais interpolé. 200 retourné avec les produits
 ordonnés ASC.
 
 **Verdict** : **BLOCKED** — la direction est mappée exactement à `'ASC'` ou `'DESC'`, jamais interpolée.
@@ -218,7 +218,7 @@ GET /products?q=' AND '1'='2
 ```
 
 **Observé** : Les deux chaînes sont liées comme paramètres LIKE. Les deux retournent des produits dont le nom ou
-la description contient le texte littéral `' AND '1'='1`. Ni l'une ni l'autre ne modifie la logique SQL WHERE.
+la description contient cette chaîne littérale (`' AND '1'='1` pour la première requête). Ni l'une ni l'autre ne modifie la logique SQL WHERE.
 Les deux retournent le même ensemble de résultats (vide).
 
 **Verdict** : **BLOCKED** — la liaison paramétrée prévient l'injection booléenne.
@@ -285,7 +285,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 
 **Observé** : PDO n'exécute qu'une instruction par appel `query()`/`prepare()` — les requêtes empilées
 ne sont pas supportées par défaut. Même si PDO autorisait plusieurs instructions, la valeur est liée comme
-paramètre (pas interpolée). L'INSERT injecté est stocké comme texte de recherche LIKE littéral.
+paramètre (pas interpolée). L'INSERT injecté est traité comme un texte de recherche LIKE littéral.
 
 **Verdict** : **BLOCKED** — liaison paramétrée + mode instruction unique PDO préviennent les requêtes empilées.
 

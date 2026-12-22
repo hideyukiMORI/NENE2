@@ -1,6 +1,6 @@
 # How-to : API de classement (leaderboard)
 
-> **Référence FT** : FT332 (`NENE2-FT/ranklog`) — Leaderboard avec suivi du meilleur score personnel par utilisateur, classement descendant, consultation de son propre rang, suppression de score, et évaluation d'attaque cracker-mindset ATK, 19 tests / 50+ assertions PASS.
+> **Référence FT** : FT332 (`NENE2-FT/ranklog`) — Leaderboard avec suivi du meilleur score personnel par utilisateur, classement descendant, consultation de son propre rang, suppression de score, et évaluation d'attaques ATK avec un état d'esprit de cracker, 19 tests / 50+ assertions PASS.
 
 Ce guide montre comment construire un système de classement multi-leaderboard qui stocke seulement le meilleur score personnel par utilisateur, retourne les positions de rang et permet la suppression de score en libre-service.
 
@@ -27,7 +27,7 @@ CREATE TABLE scores (
 );
 ```
 
-`UNIQUE(leaderboard_id, user_id)` applique une entrée par utilisateur — les nouvelles soumissions écrasent seulement quand le score est plus élevé.
+`UNIQUE(leaderboard_id, user_id)` applique une entrée par utilisateur — une nouvelle soumission n'écrase l'ancienne que si le score est plus élevé.
 
 ## Endpoints
 
@@ -139,7 +139,7 @@ GET /leaderboards/1/rankings/me
 → 400
 ```
 
-L'en-tête `X-User-Id` identifie l'utilisateur demandant. En-tête manquant ou invalide → 400.
+L'en-tête `X-User-Id` identifie l'utilisateur à l'origine de la requête. En-tête manquant ou invalide → 400.
 
 ## Supprimer un score
 
@@ -163,7 +163,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 ### ATK-01 — Soumettre un score pour un autre utilisateur (IDOR corps) ⚠️ EXPOSED
 
 **Attaque** : L'attaquant envoie `{"user_id": 2, "score": 999999}` pour pousser un autre utilisateur en tête du classement.
-**Résultat** : EXPOSED — L'endpoint utilise `user_id` du corps de requête sans vérifier que l'acteur correspond. Une vérification d'autorisation (`X-User-Id == body.user_id`) prévient cela. Pour les leaderboards compétitifs, dériver `user_id` depuis `X-User-Id` et ignorer entièrement le champ corps.
+**Résultat** : EXPOSED — L'endpoint utilise `user_id` du corps de requête sans vérifier que l'acteur correspond. Une vérification d'autorisation (`X-User-Id == body.user_id`) préviendrait cela. Pour les leaderboards compétitifs, dériver `user_id` depuis `X-User-Id` et ignorer entièrement le champ corps.
 
 ---
 
@@ -183,7 +183,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 
 ### ATK-04 — Injection de score float 🚫 BLOCKED
 
-**Attaque** : L'attaquant envoie `{"score": 999.9}` espérant qu'un float trie au-dessus des scores entiers.
+**Attaque** : L'attaquant envoie `{"score": 999.9}` espérant qu'un float soit classé au-dessus des scores entiers.
 **Résultat** : BLOCKED — Le score est validé comme entier strict. `999.9` est rejeté avec 422 Unprocessable Entity avant d'atteindre la DB.
 
 ---
@@ -233,14 +233,14 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 ### ATK-11 — Rejouer un score plus bas après suppression 🚫 BLOCKED
 
 **Attaque** : L'attaquant supprime son score, puis resoumet une valeur gonflée pour réinitialiser la garde du meilleur score personnel.
-**Résultat** : BLOCKED — Après suppression la ligne est supprimée ; la soumission suivante est une nouvelle entrée (`new_best: true`). C'est le comportement attendu. Si l'immuabilité historique est requise, utiliser le soft-delete (`deleted_at`) et conserver le précédent meilleur pour bloquer la re-soumission.
+**Résultat** : BLOCKED — Après la suppression, la ligne n'existe plus ; la soumission suivante est une nouvelle entrée (`new_best: true`). C'est le comportement attendu. Si l'immuabilité historique est requise, utiliser le soft-delete (`deleted_at`) et conserver le précédent meilleur pour bloquer la re-soumission.
 
 ---
 
 ### ATK-12 — Soumissions de score concurrentes (condition de course) 🚫 BLOCKED
 
 **Attaque** : Deux requêtes soumettent simultanément un score pour le même utilisateur avant que l'une ne se commit.
-**Résultat** : BLOCKED — `UNIQUE(leaderboard_id, user_id)` et un `INSERT OR REPLACE` / `UPDATE WHERE score < new_score` atomique assurent qu'un seul gagnant au niveau DB. SQLite sérialise les écritures ; MySQL/PostgreSQL utilisent le verrouillage au niveau ligne.
+**Résultat** : BLOCKED — `UNIQUE(leaderboard_id, user_id)` et un `INSERT OR REPLACE` / `UPDATE WHERE score < new_score` atomique garantissent qu'il n'y a qu'un seul gagnant au niveau DB. SQLite sérialise les écritures ; MySQL/PostgreSQL utilisent le verrouillage au niveau ligne.
 
 ---
 

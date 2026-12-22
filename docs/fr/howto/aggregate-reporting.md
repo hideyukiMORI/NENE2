@@ -85,7 +85,7 @@ $rows = $this->db->fetchAll(
 ```
 
 `substr(created_at, 1, 10)` extrait les 10 premiers caractères (`YYYY-MM-DD`) de la
-chaîne datetime ISO, regroupant tous les événements du même jour calendaire. C'est une
+chaîne datetime ISO, regroupant toutes les commandes du même jour calendaire. C'est une
 alternative à `strftime('%Y-%m-%d', created_at)` de SQLite pour les chaînes de timestamp au
 format ISO 8601 avec un préfixe fixe.
 
@@ -125,7 +125,7 @@ $rows = $this->db->fetchAll(
 ```
 
 `ORDER BY revenue DESC LIMIT ?` — `LIMIT` paramétré sélectionne les N meilleurs articles par
-revenu total. Le paramètre de chemin `limit` est limité côté serveur :
+revenu total. Le paramètre de requête `limit` est limité côté serveur :
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -187,7 +187,7 @@ private function isValidDate(string $date): bool
 Validation en deux étapes :
 1. `preg_match` — rejette rapidement les formats non correspondants sans surcharge d'objet date.
 2. `createFromFormat` + `format()` en aller-retour — détecte les dates sémantiquement invalides comme
-   `2026-02-30` (que PHP déborderait vers `2026-03-02` si validé uniquement par regex).
+   `2026-02-30` (qui passe la regex, et que PHP ferait silencieusement déborder vers `2026-03-02`).
 
 La direction de la plage est également validée :
 ```php

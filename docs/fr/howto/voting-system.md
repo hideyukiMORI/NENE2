@@ -127,7 +127,7 @@ $current = $this->repo->getCurrentVote($userId, $itemId);
 return ['vote' => $current !== null ? $current->value : null];
 ```
 
-Retourne `null` quand l'utilisateur n'a pas voté (ou a désactivé son vote par bascule).
+Retourne `null` quand l'utilisateur n'a pas voté (ou a annulé son vote en votant de nouveau dans le même sens).
 
 ## Propriétés de sécurité
 

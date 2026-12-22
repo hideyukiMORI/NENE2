@@ -75,7 +75,7 @@ Aucune gestion d'erreur supplémentaire n'est nécessaire dans le handler.
 
 ## Étape 4 — Utiliser `PaginationResponse` pour standardiser l'envelope
 
-`PaginationResponse` est un DTO readonly qui construit l'envelope de liste standard :
+`PaginationResponse` est un DTO readonly qui construit l'enveloppe de liste standard. Utilisez-le au lieu de construire le tableau à la main :
 
 ```php
 use Nene2\Http\PaginationResponse;
@@ -91,7 +91,7 @@ return $this->response->create(
 
 ## Étape 5 — Inclure le nombre total d'enregistrements (optionnel)
 
-Passez `total` quand le repository supporte une requête COUNT :
+Passez `total` quand le repository supporte une requête COUNT. Les clients s'en servent pour déterminer la dernière page sans requête supplémentaire :
 
 ```php
 $total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...
@@ -103,7 +103,7 @@ return $this->response->create(
 
 Quand `total` est `null` (défaut), la clé est omise de la réponse.
 
-> **Compromis** : `COUNT(*)` ajoute une requête par appel. Omettez `total` si l'overhead est
+> **Compromis** : `COUNT(*)` ajoute une requête par appel. Omettez `total` si la collection est volumineuse et que le surcoût est
 > inacceptable et laissez les clients détecter la dernière page avec `items.length < limit`.
 
 ## Étape 6 — Analyser d'autres paramètres de requête avec `QueryStringParser`
@@ -137,5 +137,5 @@ est absente ou si la valeur n'est pas un tableau.
 - `src/Example/Tag/ListTagsHandler.php` — deuxième exemple
 - `Nene2\Http\PaginationQuery` — DTO readonly
 - `Nene2\Http\PaginationQueryParser` — la classe parseur
-- `Nene2\Http\PaginationResponse` — le DTO envelope de liste
+- `Nene2\Http\PaginationResponse` — le DTO d'enveloppe de liste
 - `Nene2\Http\QueryStringParser` — helpers typés pour les autres paramètres de requête

@@ -110,7 +110,7 @@ POST /resources/9999/book  X-User-Id: 101  {...}
 
 ## Prévention du chevauchement — Intervalles semi-ouverts
 
-Les créneaux sont **semi-ouverts** : `[starts_at, ends_at)`. La fin d'une réservation et le début de la suivante sont égaux mais pas chevauchants.
+Les créneaux sont **semi-ouverts** : `[starts_at, ends_at)`. La fin d'une réservation peut coïncider avec le début de la suivante sans que les deux se chevauchent.
 
 ```php
 // Réserver 09:00–10:00

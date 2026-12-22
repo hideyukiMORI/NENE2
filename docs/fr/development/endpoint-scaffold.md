@@ -1,8 +1,8 @@
 # Workflow d'échafaudage d'endpoint
 
-Ce workflow aligne un nouvel endpoint JSON NENE2 sur l'ensemble du code runtime, OpenAPI, tests et métadonnées MCP optionnelles.
+Ce workflow maintient la cohérence des nouveaux endpoints JSON de NENE2 entre le code runtime, OpenAPI, les tests et les métadonnées MCP optionnelles.
 
-Intentionnellement manuel pour le moment. L'objectif est de clarifier les étapes avant d'ajouter des générateurs.
+Il est volontairement manuel pour le moment. L'objectif est de clarifier les étapes avant d'ajouter des générateurs.
 
 ## Position
 
@@ -27,7 +27,7 @@ Un endpoint n'est complet que lorsque son comportement est visible dans tous les
 
 ## Route runtime
 
-Dans le runtime minimal actuel, les routes d'exemple sont décrites dans `RuntimeApplicationFactory`.
+Dans le runtime minimal actuel, les routes d'exemple se trouvent dans `RuntimeApplicationFactory`.
 
 Exemple d'échafaudage :
 
@@ -44,7 +44,7 @@ Réponse retournée :
 }
 ```
 
-Cet endpoint existe pour pratiquer le workflow. Au fur et à mesure que le comportement augmente, les endpoints applicatifs doivent migrer vers des handlers fins qui délèguent aux cas d'utilisation.
+Cet endpoint existe pour pratiquer le workflow. À mesure que le comportement s'enrichit, les endpoints applicatifs doivent migrer vers des handlers fins qui délèguent aux cas d'utilisation.
 
 ### Paramètres de chemin
 
@@ -68,7 +68,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 Chaque endpoint JSON livré doit inclure :
 
 - un `operationId` stable
-- un court summary et une description sûre
+- un résumé court et une description sûre
 - un schéma de réponse `200` et un exemple `ok`
 - des réponses Problem Details appropriées (`401`, `413`, `500`, etc.)
 - des exigences de sécurité uniquement si le middleware correspondant existe
@@ -102,11 +102,11 @@ Si un nouvel endpoint devient un outil MCP :
 1. Ajouter d'abord l'opération OpenAPI.
 2. Ajouter une entrée read-only dans `docs/mcp/tools.json` uniquement si l'outil peut appeler la frontière API publique en toute sécurité.
 3. Exécuter `docker compose run --rm app composer mcp`.
-4. Les outils de mutation, admin et destructifs restent hors scope jusqu'à ce que l'authentification, l'autorisation et le comportement d'audit soient documentés et implémentés.
+4. Les outils de mutation, admin et destructifs restent hors périmètre jusqu'à ce que l'authentification, l'autorisation et le comportement d'audit soient documentés et implémentés.
 
 ## Non-objectifs
 
-- Générer automatiquement des fichiers d'endpoint avant que le workflow manuel soit prouvé utile.
+- Générer automatiquement des fichiers d'endpoint avant que le workflow manuel ait prouvé son utilité.
 - Cacher le comportement des routes avec une détection magique de contrôleurs.
 - Mettre à jour le catalogue MCP pour tous les endpoints par défaut.
 - Exiger la validation OpenAPI runtime avant que les patterns de routes et schémas soient stables.

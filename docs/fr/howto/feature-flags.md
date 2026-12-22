@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT270 (`NENE2-FT/featureflaglog`) — API de drapeaux de fonctionnalités : évaluation en chaîne de priorité (cible utilisateur → cible tenant → globally_enabled → hash rollout_pct), attribution déterministe de bucket par crc32, kill switches utilisateur/tenant, contrainte UNIQUE sur le nom du drapeau, 21 tests / 31 assertions PASS.
 
-Les drapeaux de fonctionnalités permettent de basculer des fonctionnalités en production sans déployer du code. Les décisions clés sont : où stocker l'état (DB vs config), comment évaluer la priorité quand plusieurs règles s'appliquent, et comment gérer les pourcentages de déploiement sans suivi par utilisateur.
+Les drapeaux de fonctionnalités permettent de basculer des fonctionnalités en production sans déployer de code. Les décisions clés sont : où stocker l'état (DB vs config), comment évaluer la priorité quand plusieurs règles s'appliquent, et comment gérer les pourcentages de déploiement sans suivi par utilisateur.
 
 ---
 
@@ -23,7 +23,7 @@ Les drapeaux de fonctionnalités permettent de basculer des fonctionnalités en 
 ## Composants principaux
 
 - **Registre de drapeaux** : une ligne par drapeau avec un nom, un interrupteur global on/off, et un pourcentage de déploiement.
-- **Cibles de drapeaux** : remplacements par utilisateur ou tenant qui gagnent sur l'état global.
+- **Cibles de drapeaux** : remplacements par utilisateur ou tenant qui l'emportent sur l'état global.
 - **Évaluateur** : applique la chaîne de priorité et retourne un booléen pour un utilisateur donné.
 
 ## Schéma

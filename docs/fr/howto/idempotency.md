@@ -4,11 +4,11 @@
 >
 > **ATK assessment** : ATK-01 à ATK-12 inclus à la fin de ce document.
 
-Prévenir les commandes dupliquées ou la création de ressources causées par les retentatives réseau en exigeant des clients qu'ils fournissent un en-tête `Idempotency-Key` sur chaque requête de mutation.
+Prévenir les commandes dupliquées ou la création de ressources causées par les nouvelles tentatives réseau en exigeant des clients qu'ils fournissent un en-tête `Idempotency-Key` sur chaque requête de mutation.
 
 ## Pourquoi c'est important
 
-Quand un client envoie `POST /orders` et que le réseau tombe avant de recevoir une réponse, il va retenter. Sans idempotence, cette retentative crée une deuxième commande. Avec un `Idempotency-Key`, le serveur peut détecter la retentative et retourner le résultat original au lieu de créer un doublon.
+Quand un client envoie `POST /orders` et que le réseau tombe avant de recevoir une réponse, il va retenter. Sans idempotence, cette nouvelle tentative crée une deuxième commande. Avec un `Idempotency-Key`, le serveur peut détecter la retentative et retourner le résultat original au lieu de créer un doublon.
 
 Stripe, GitHub et beaucoup d'autres APIs de production utilisent exactement ce pattern.
 

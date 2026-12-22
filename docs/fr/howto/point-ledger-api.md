@@ -322,7 +322,7 @@ Pas de résultats critiques. La chaîne auth (401→403), la validation des mont
 | Pas de plafond MAX_EARN | L'attaquant gagne INT_MAX points en une seule requête |
 | Pas de vérification de découvert avant spend | Le solde devient négatif ; CHECK DB est le dernier recours, pas la garde principale |
 | Pas d'idempotence `reference_id` | Un réessai réseau double les crédits ou les charges |
-| Espace `reference_id` partagé entre utilisateurs | `order-1` de l'utilisateur A bloque l'utilisateur B d'utiliser la même référence |
+| Espace `reference_id` partagé entre utilisateurs | `order-1` de l'utilisateur A empêche l'utilisateur B d'utiliser la même référence |
 | `getBalance()` via agrégation SUM sur grandes tables | Scan de table complet par requête ; utiliser le total courant `balance_after` à la place |
 | Ajustement admin sans vérification de rôle en premier | Un non-admin soumet un grand ajustement ; vérifier le rôle avant toute logique métier |
-| Retourner 200 sur doublon sans même corps de transaction | Le client ne peut pas vérifier l'idempotence ; doit retourner la transaction originale |
+| Retourner 200 sur doublon sans le même corps de transaction | Le client ne peut pas vérifier l'idempotence ; doit retourner la transaction originale |

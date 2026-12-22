@@ -1,6 +1,6 @@
 # How-to : Délégations d'accès
 
-> **Référence FT** : FT282 (`NENE2-FT/grantlog`) — Délégations d'accès : accès ressource limité dans le temps et scopé (read/write/admin), UNIQUE(grantor, grantee, resource) + CHECK(grantor != grantee), IDOR → 404, révocation soft-delete, suivi use-count, hiérarchie GrantScope.satisfies(), 23 tests / 71 assertions PASS.
+> **Référence FT** : FT282 (`NENE2-FT/grantlog`) — Délégations d'accès : accès aux ressources limité dans le temps et scopé (read/write/admin), UNIQUE(grantor, grantee, resource) + CHECK(grantor != grantee), IDOR → 404, révocation soft-delete, suivi use-count, hiérarchie GrantScope.satisfies(), 23 tests / 71 assertions PASS.
 >
 > Aussi validé en FT176 — implémentation originale.
 
@@ -10,7 +10,7 @@ Délégation d'accès par utilisateur, limitée dans le temps, révocable — un
 
 ## Vue d'ensemble
 
-Les délégations d'accès permettent à un utilisateur (`grantor`) de donner à un autre utilisateur (`grantee`) un accès limité dans le temps et scopé à un identifiant de ressource. Pensez "partager document:42 en lecture seule avec l'utilisateur 7, expire dans 24 heures, révocable à tout moment."
+Les délégations d'accès permettent à un utilisateur (`grantor`) de donner à un autre utilisateur (`grantee`) un accès limité dans le temps et scopé à un identifiant de ressource. Par exemple : "partager document:42 en lecture seule avec l'utilisateur 7, expire dans 24 heures, révocable à tout moment."
 
 Propriétés clés :
 
@@ -97,7 +97,7 @@ Vérifier **révoqué en premier**, puis l'expiration — les deux chemins retou
 | Champ | Règle |
 |-------|-------|
 | `grantee_id` | Doit être un **entier JSON** > 0 ; la chaîne `"2"`, null, booléen, float rejetés |
-| `resource` | Chaîne non vide ; ≤ 500 caractères UTF-8 ; stocké verbatim (opaque) |
+| `resource` | Chaîne non vide ; ≤ 500 caractères UTF-8 ; stockée verbatim (opaque) |
 | `scope` | Doit être l'un de `read` / `write` / `admin` |
 | `expires_at` | ISO 8601 valide ; doit être dans le futur ; ≤ 30 jours à partir de maintenant |
 | Auto-délégation | `grantee_id == grantor X-User-Id` → 422 |
@@ -180,10 +180,10 @@ Même pattern s'applique à `POST /grants/{id}/use` — retourner 404 si l'appel
 | ATK-06 | `expires_at` passé à la création | `strtotime($expiresAt) <= strtotime($now)` → 422 |
 | ATK-07 | Confusion de type sur `grantee_id` | Vérification stricte `is_int()` ; rejette `"2"`, `null`, `true`, `2.5` |
 | ATK-08 | Path traversal dans `resource` | Stockage opaque ; pas d'accès filesystem |
-| ATK-09 | Injection SQL dans `resource`/`scope` | Requêtes paramétrisées ; enum scope rejette la valeur injectée |
+| ATK-09 | Injection SQL dans `resource`/`scope` | Requêtes paramétrées ; enum scope rejette la valeur injectée |
 | ATK-10 | Unicode/BIDI dans `resource` | Stocké verbatim ; homoglyphes et BIDI sont des ressources distinctes |
-| ATK-11 | Double révocation (machine à états) | 409 sur seconde révocation ; `revoked_at` immuable après le premier |
-| ATK-12 | Le grantor utilise sa propre délégation comme grantee | 404 — rôles de partie strictement imposés |
+| ATK-11 | Double révocation (machine à états) | 409 sur seconde révocation ; `revoked_at` immuable après la première |
+| ATK-12 | Le grantor utilise sa propre délégation comme grantee | 404 — rôles des parties strictement appliqués |
 
 ---
 
@@ -204,7 +204,7 @@ Même pattern s'applique à `POST /grants/{id}/use` — retourner 404 si l'appel
 | Suppression physique lors de la révocation | Perd l'historique d'audit ; impossible de dire quand l'accès a été supprimé ou combien de fois il a été utilisé |
 | Retourner 403 au lieu de 404 pour la vérification de propriété | Révèle l'existence de la délégation aux appelants non autorisés ; surface d'énumération IDOR |
 | Pas de `CHECK (grantor_id != grantee_id)` | Défense en profondeur manquante ; les auto-délégations pourraient passer si la vérification niveau applicatif est contournée |
-| Accepter une chaîne libre pour le scope | Les fautes de frappe se retrouvent silencieusement à `read` ; utiliser `GrantScope::tryFrom()` pour rejeter les valeurs inconnues |
+| Accepter une chaîne libre pour le scope | Les fautes de frappe sont silencieusement ramenées à `read` ; utiliser `GrantScope::tryFrom()` pour rejeter les valeurs inconnues |
 | Vérification de scope sans hiérarchie `satisfies()` | Un utilisateur `write` doit passer séparément les vérifications `read` ; utiliser la hiérarchie pour vérifier tous les niveaux inférieurs |
 | Pas de TTL maximum sur `expires_at` | Le grantor crée des délégations de 100 ans ; accès effectivement permanent sans révision |
 | Pas de limite de longueur sur resource | Une chaîne resource de 10 Mo cause des recherches d'index lentes et une allocation mémoire |

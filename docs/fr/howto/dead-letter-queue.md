@@ -21,7 +21,7 @@ enqueue ──▶ pending ──claim──▶ processing
 |--------|-------------|
 | `pending` | Prêt à être réclamé (ou en attente jusqu'à `retry_after`) |
 | `processing` | Réclamé par un worker, en cours de traitement |
-| `succeeded` | Complété avec succès |
+| `succeeded` | Terminé avec succès |
 | `dead` | A épuisé toutes les retentatives — dans la file d'attente de messages morts |
 
 ---
@@ -50,7 +50,7 @@ $body = [
 ];
 ```
 
-`max_retries` est validé pour être entre 1 et 10 :
+La validation impose que `max_retries` soit compris entre 1 et 10 :
 
 ```php
 $maxRetries = isset($body['max_retries']) && is_int($body['max_retries']) ? $body['max_retries'] : 3;
@@ -66,7 +66,7 @@ if ($maxRetries < 1 || $maxRetries > 10) {
 
 ## Réclamer le prochain message pending
 
-Un worker appelle `POST /queues/{queue}/claim` pour dé-queuer un message de façon atomique :
+Un worker appelle `POST /queues/{queue}/claim` pour retirer un message de la file de façon atomique :
 
 ```php
 public function claim(string $queue, string $now): ?Message
@@ -95,7 +95,7 @@ public function claim(string $queue, string $now): ?Message
 
 `retry_after <= now` filtre les messages qui attendent entre les retentatives. Les messages sont réclamés dans l'ordre FIFO (`ORDER BY created_at ASC`).
 
-> **Note sur l'atomicité** : Sans transaction, deux workers concurrents peuvent réclamer le même message s'ils lisent tous les deux la même ligne avant qu'un UPDATE s'exécute. Envelopper le SELECT + UPDATE dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser `UPDATE ... WHERE status = 'pending' RETURNING id` pour un claim véritablement atomique.
+> **Note sur l'atomicité** : Sans transaction, deux workers concurrents peuvent réclamer le même message s'ils lisent tous les deux la même ligne avant qu'un UPDATE s'exécute. Envelopper le SELECT + UPDATE dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser `UPDATE ... WHERE status = 'pending' RETURNING id` pour une réclamation véritablement atomique.
 
 ---
 
@@ -189,7 +189,7 @@ POST /queues/notifications/messages
 POST /queues/webhooks/messages
 ```
 
-Toutes les requêtes filtrent par `queue = ?`, donc chaque file est isolée. Aucune étape d'enregistrement de file n'est nécessaire — les files sont créées implicitement au premier enqueue.
+Toutes les requêtes filtrent par `queue = ?`, donc chaque file est isolée. Aucune étape d'enregistrement de file n'est nécessaire — les files sont créées implicitement à la première mise en file.
 
 ---
 
@@ -219,7 +219,7 @@ Choix de conception clés :
 
 ## Pattern worker
 
-Un worker poll et traite un message à la fois :
+Un worker interroge la file et traite un message à la fois :
 
 ```php
 // Boucle worker (pseudo-code)

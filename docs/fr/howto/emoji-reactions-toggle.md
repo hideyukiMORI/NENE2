@@ -95,7 +95,7 @@ return $this->json->create([
 
 `201 Created` quand la réaction est ajoutée ; `200 OK` quand elle est supprimée. Le champ `added` dans le corps de la réponse permet aux clients de distinguer les deux cas sans vérifier le code de statut.
 
-**Pourquoi `PUT` pour la bascule ?** `PUT` est idempotent par sémantique HTTP. Une bascule mono-utilisateur est idempotente en effet (deux `PUT` identiques reviennent à l'état original). Alternativement, `POST` est acceptable pour une bascule non idempotente ; le choix dépend de la convention d'équipe.
+**Pourquoi `PUT` pour la bascule ?** `PUT` est idempotent par sémantique HTTP. Une bascule mono-utilisateur est idempotente dans ses effets (deux `PUT` identiques reviennent à l'état original). Alternativement, `POST` est acceptable pour une bascule non idempotente ; le choix dépend de la convention d'équipe.
 
 ---
 
@@ -159,7 +159,7 @@ Deux requêtes :
 }
 ```
 
-`counts` est une map du type de réaction au compteur. `user_reactions` est la liste des réactions qu'`alice` a appliquées. Le client peut mettre en évidence `👍` pour indiquer la réaction active d'alice.
+`counts` est une map qui associe à chaque type de réaction son compteur. `user_reactions` est la liste des réactions qu'`alice` a appliquées. Le client peut mettre en évidence `👍` pour indiquer la réaction active d'alice.
 
 ---
 
@@ -186,7 +186,7 @@ Retourne 404 si aucune réaction correspondante n'a été trouvée (`$count == 0
 
 La contrainte `UNIQUE(target_id, target_type, reaction_type, user_id)` :
 - **Imposition primaire** : empêche les réactions en double au niveau DB.
-- **Bénéfice secondaire** : capture les races qui passent malgré la vérification `SELECT`.
+- **Bénéfice secondaire** : intercepte les conditions de concurrence qui échappent à la vérification `SELECT`.
 - **Logique applicative** : `toggle()` capture `DatabaseConstraintException` et le traite comme une suppression.
 
 Sans la contrainte, une race entre deux requêtes `PUT` concurrentes du même utilisateur insérerait deux lignes identiques. La contrainte + le gestionnaire d'exception maintient l'invariant (une ligne par utilisateur par type de réaction) même sous concurrence.

@@ -42,7 +42,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` doit être un timestamp Unix (int).** Passer une chaîne de date (`'2026-06-01'`) ignore silencieusement l'application de l'expiry car `LocalBearerTokenVerifier` vérifie `is_int($claims['exp'])` avant de comparer.
+**`exp` doit être un timestamp Unix (int).** Passer une chaîne de date (`'2026-06-01'`) désactive silencieusement le contrôle d'expiration car `LocalBearerTokenVerifier` vérifie `is_int($claims['exp'])` avant de comparer.
 
 ---
 
@@ -108,7 +108,7 @@ new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']
 Token algorithm must be HS256.
 ```
 
-Cela prévient le contournement classique `alg: none` où un attaquant crée un token sans en-tête avec aucune signature. Lors de l'implémentation d'un vérificateur personnalisé, toujours appliquer explicitement l'algorithme attendu.
+Cela prévient le contournement classique `alg: none` où un attaquant crée un token non signé. Lors de l'implémentation d'un vérificateur personnalisé, toujours appliquer explicitement l'algorithme attendu.
 
 ---
 
@@ -169,7 +169,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 - [ ] La claim `exp` est un timestamp Unix (int), pas une chaîne de date
 - [ ] Le secret JWT est lu depuis une variable d'environnement (pas codé en dur)
 - [ ] `LocalBearerTokenVerifier` n'est pas utilisé en production (utiliser une implémentation de bibliothèque)
-- [ ] L'attribut `nene2.auth.claims` est vérifié null avant utilisation
+- [ ] L'attribut `nene2.auth.claims` est comparé à null avant utilisation
 - [ ] Le choix du mode `excludedPaths` / `protectedPaths` correspond à l'intention
 - [ ] La réponse de token ne contient pas `password_hash` ni d'autres secrets
 - [ ] L'en-tête `Authorization` n'est pas enregistré dans les logs
@@ -213,7 +213,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 **Risque** : Si `NENE2_LOCAL_JWT_SECRET` est vide ou faible (`secret`, `test`), les tokens HMAC-HS256 peuvent être brute-forcés ou devinés. Un token falsifié avec des claims admin serait accepté.
 
-**Verdict** : **EXPOSED** — vérification de démarrage à défaut fermé :
+**Verdict** : **EXPOSED** — vérification au démarrage, fermée par défaut :
 ```php
 if (strlen($jwtSecret) < 32) {
     throw new \RuntimeException('NENE2_LOCAL_JWT_SECRET must be at least 32 random bytes.');
@@ -224,7 +224,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-03 — Pas de révocation de token
 
-**Risque** : Les JWT émis restent valides jusqu'à `exp`. Les tokens volés, ou les tokens appartenant à des utilisateurs supprimés, restent acceptés pendant jusqu'à 1 heure.
+**Risque** : Les JWT émis restent valides jusqu'à `exp`. Les tokens volés, ou les tokens appartenant à des utilisateurs supprimés, restent acceptés pendant une durée pouvant atteindre 1 heure.
 
 **Verdict** : **EXPOSED** — implémenter une liste de blocage de tokens (ex: `revoked_tokens(jti TEXT PK, revoked_at TEXT)`) ou utiliser des tokens de courte durée (15 min) avec des tokens de rafraîchissement.
 
@@ -232,7 +232,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-04 — Pas d'endpoint d'inscription
 
-**Risque** : Pas de route `POST /auth/register` n'existe. Les utilisateurs de test nécessitent une insertion directe en DB, contournant la politique de hachage de mot de passe appliquée par l'application.
+**Risque** : Aucune route `POST /auth/register` n'existe. Les utilisateurs de test nécessitent une insertion directe en DB, contournant la politique de hachage de mot de passe appliquée par l'application.
 
 **Verdict** : **LACUNE DE CONCEPTION** — ajouter `POST /auth/register` avec validation d'email et hachage Argon2id.
 
@@ -258,7 +258,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Risque** : L'appel `issue()` inclut seulement `sub`, `email`, `iat`, `exp`.
 
-**Verdict** : **SAFE** — les claims sont minimaux. Même si un token est décodé (base64, non chiffré), aucune donnée interne sensible n'est exposée.
+**Verdict** : **SAFE** — les claims sont minimales. Même si un token est décodé (base64, non chiffré), aucune donnée interne sensible n'est exposée.
 
 ---
 
@@ -307,7 +307,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Corrections critiques avant production** :
 1. **V-01** — `ThrottleMiddleware` sur `POST /auth/login` (5 req/min/IP)
-2. **V-02** — Validation du secret JWT à défaut fermé au démarrage (`strlen >= 32`)
+2. **V-02** — Validation du secret JWT, fermée par défaut, au démarrage (`strlen >= 32`)
 3. **V-03** — Liste de révocation de tokens ou TTL court + tokens de rafraîchissement
 4. **V-05** — Normaliser l'email en minuscules à l'inscription et au login
 5. **V-09** — `filter_var($email, FILTER_VALIDATE_EMAIL)` à l'inscription

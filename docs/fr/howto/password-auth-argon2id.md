@@ -101,7 +101,7 @@ $hash = password_hash($plaintext, PASSWORD_ARGON2ID);
 `password_hash(PASSWORD_ARGON2ID)` de PHP :
 - Génère automatiquement un sel aléatoire par hash
 - Stocke l'algorithme, les paramètres, le sel et le condensé dans une seule chaîne
-- Résiste au brute force GPU (résistant à la mémoire)
+- Résiste au brute force GPU (coûteux en mémoire)
 
 ### Vérification — Temps constant
 
@@ -150,8 +150,8 @@ Appliquer `toPublic()` à chaque réponse : inscription 201, connexion 200, et t
 |---|---|
 | Retourner 404 pour email inconnu à la connexion | Énumération d'utilisateurs : l'attaquant découvre quels emails sont enregistrés |
 | Retourner un message `detail` différent pour mauvais mot de passe vs email inconnu | Révèle quelle condition a échoué |
-| Stocker le mot de passe en MD5 ou SHA-1 | Attaque par table arc-en-ciel casse tous les mots de passe en quelques heures |
+| Stocker le mot de passe en MD5 ou SHA-1 | Une attaque par table arc-en-ciel casse tous les mots de passe en quelques heures |
 | Stocker le mot de passe en bcrypt sans chemin de migration | Impossible de passer à un algorithme plus fort sans réinitialisation forcée |
 | Retourner `password_hash` dans n'importe quelle réponse | Le hash peut être utilisé pour un brute force hors ligne |
 | Ignorer `password_needs_rehash()` à la connexion | Les hashes faibles hérités persistent indéfiniment même après la mise à niveau d'algorithme |
-| Utiliser `===` pour comparer les hashes | Attaque de timing révèle les octets du hash ; toujours utiliser `password_verify()` |
+| Utiliser `===` pour comparer les hashes | Une attaque de timing révèle les octets du hash ; toujours utiliser `password_verify()` |

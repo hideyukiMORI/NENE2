@@ -1,7 +1,7 @@
 # How-to : API de contenu multilingue
 
 > **Référence FT** : FT232 (`NENE2-FT/i18nlog`) — API de contenu multilingue
-> **ATK** : FT232 — test d'attaque mentalité cracker (ATK-01 à ATK-12)
+> **ATK** : FT232 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
 Démontre une API d'articles multilingues où le contenu est stocké sous forme de traductions indexées par locale séparées de l'enregistrement article lui-même. Supporte la validation de locale BCP 47, la sémantique upsert pour les traductions, le fallback de locale pour la négociation de contenu, et l'état publié/brouillon par article.
 
@@ -42,7 +42,7 @@ if (!preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $defaultLocale)) {
 }
 ```
 
-`$body['published'] === true` (égalité stricte) signifie que JSON `true` définit le flag — toute autre valeur (chaîne `"true"`, entier `1`, absent) laisse l'article en brouillon.
+`$body['published'] === true` (égalité stricte) signifie que seul le `true` JSON active le flag — toute autre valeur (chaîne `"true"`, entier `1`, absent) laisse l'article en brouillon.
 
 ---
 
@@ -209,7 +209,7 @@ PUT /articles/1/translations/../admin
 PUT /articles/1/translations/%2F%2Fetc
 ```
 
-**Observé** : La regex BCP 47 `/^[a-z]{2}(-[A-Z]{2})?$/` rejette tous ces cas — aucun ne correspond à deux lettres minuscules (optionnellement suivi d'un tiret et deux lettres majuscules). Réponse : `422 Unprocessable Entity`.
+**Observé** : La regex BCP 47 `/^[a-z]{2}(-[A-Z]{2})?$/` rejette tous ces cas — aucun ne correspond à deux lettres minuscules (éventuellement suivies d'un tiret et deux lettres majuscules). Réponse : `422 Unprocessable Entity`.
 
 **Verdict** : **BLOCKED** — regex stricte ancrée avec `^` et `$` rejette les séquences de traversée.
 
@@ -313,10 +313,10 @@ PUT /articles/1/translations/fra       → code ISO 639-2 à trois lettres
 ```
 
 **Observé** : Tous rejetés par `/^[a-z]{2}(-[A-Z]{2})?$/` :
-- `EN` — échoue `[a-z]`
-- `en_US` — `_` échoue `(-[A-Z]{2})?`
-- `en-us` — `us` échoue `[A-Z]`
-- `fra` — trois caractères échouent `{2}` exactement
+- `EN` — ne satisfait pas `[a-z]`
+- `en_US` — `_` ne satisfait pas `(-[A-Z]{2})?`
+- `en-us` — `us` ne satisfait pas `[A-Z]`
+- `fra` — trois caractères ne correspondent pas à `{2}`, qui en exige exactement deux
 
 **Verdict** : **BLOCKED** — la regex est précise ; seules les formes BCP 47 exactes `ll` ou `ll-RR` passent.
 

@@ -229,7 +229,7 @@ Le masquage par défaut, l'audit d'accesseur obligatoire, la vérification stric
 | Anti-pattern | Risque |
 |---|---|
 | Retourner les PII brutes par défaut | Tout utilisateur authentifié lit l'email/téléphone/nom complet |
-| Vérification de rôle insensible à la casse (`strtolower`) sans allowlist explicite | `ADMIN`, `Admin`, `aDmIn` — accepter uniquement la chaîne exacte attendue |
+| Vérification de rôle insensible à la casse (`strtolower`) sans allowlist explicite | `ADMIN`, `Admin`, `aDmIn` passeraient tous ; accepter uniquement la chaîne exacte attendue |
 | Permettre l'accès admin sans X-Accessor | Pas de piste d'audit ; échec de conformité RGPD |
 | Journal d'audit mutable | Les admins suppriment leurs propres entrées ; la piste forensique est peu fiable |
 | Exposer le journal d'audit aux non-admins | Les utilisateurs découvrent qui (quels employés) a accédé à leurs données |

@@ -6,7 +6,7 @@ Stocker et mettre à jour les données de profil visibles par l'utilisateur : no
 
 Une API de gestion de profil implique :
 - **Créer un utilisateur** — inscription d'utilisateur basée sur l'email (un profil par utilisateur)
-- **Créer un profil** — configuration initiale du profil (résistant à l'idempotence : 409 si déjà existant)
+- **Créer un profil** — configuration initiale du profil (non idempotent : 409 si le profil existe déjà)
 - **Obtenir un profil** — récupérer les données de profil actuelles
 - **Mettre à jour un profil** — remplacer les champs du profil (propriété appliquée)
 
@@ -86,7 +86,7 @@ Utiliser `mb_strlen()` et non `strlen()` pour la correction multi-octets (UTF-8)
 
 ## Vérification de propriété
 
-L'endpoint `PUT /users/{userId}/profile` utilise un en-tête `X-User-Id` pour identifier l'acteur demandant. En production, remplacer par un claim JWT :
+L'endpoint `PUT /users/{userId}/profile` utilise un en-tête `X-User-Id` pour identifier l'auteur de la requête. En production, remplacer par un claim JWT :
 
 ```php
 private function resolveActorId(ServerRequestInterface $request): int

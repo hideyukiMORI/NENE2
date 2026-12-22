@@ -256,13 +256,13 @@ Mapper vers les codes de statut HTTP appropriés dans le gestionnaire d'erreurs 
 | Table de fermeture | O(1) JOIN | O(n²) mise à jour | Illimitée |
 | Ensembles imbriqués | O(1) `left BETWEEN` | O(n) renumération | Illimitée |
 
-Le chemin matérialisé est le meilleur compromis pour les hiérarchies à faibles mouvements avec des lectures fréquentes de sous-arbres.
+Le chemin matérialisé est le meilleur compromis pour les hiérarchies où les déplacements sont rares, avec des lectures fréquentes de sous-arbres.
 
 ## À ne pas faire
 
 | Anti-pattern | Risque |
 |---|---|
-| Utiliser `parent_id` seul (adjacency list) | Les requêtes de sous-arbre nécessitent une récursion N niveaux profonds |
+| Utiliser `parent_id` seul (adjacency list) | Les requêtes de sous-arbre nécessitent une récursion sur N niveaux |
 | `path` sans index UNIQUE | Chemins dupliqués ; sous-arbres corrompus |
 | Mettre à jour `path` sans cascade vers les descendants | Les descendants ont des chemins invalides après déplacement |
 | Pas de garde de profondeur max | Les hiérarchies profondes causent des chemins extrêmement longs |

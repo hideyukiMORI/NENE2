@@ -1,6 +1,6 @@
 # Collection de contenu
 
-Guide d'implémentation d'un système de collections curatives d'articles (publiques/privées).
+Guide d'implémentation d'un système de collections d'articles sélectionnés (publiques/privées).
 Explique la visibilité, la prévention IDOR (existence non divulguée), l'ajout idempotent et la cohérence de position après suppression.
 
 ## Vue d'ensemble

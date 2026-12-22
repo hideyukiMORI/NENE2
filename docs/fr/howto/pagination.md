@@ -116,7 +116,7 @@ GET /articles/cursor?limit=20&after=22
 
 ## Limitation de la plage de limite
 
-Toujours limiter la plage de limite à une valeur raisonnable pour éviter les requêtes non bornées :
+Toujours borner la limite à une plage raisonnable pour éviter les requêtes non bornées :
 
 ```php
 $limit = max(1, min(100, QueryStringParser::int($request, 'limit', 20) ?? 20));
@@ -143,7 +143,7 @@ CREATE INDEX idx_articles_id_desc ON articles (id DESC);
 
 ## Comparaison des résultats à la même position
 
-Lors de la migration de OFFSET vers curseur, vérifiez la correction en récupérant la même "fenêtre" de lignes des deux façons :
+Lors de la migration de OFFSET vers curseur, vérifiez l'exactitude en récupérant la même "fenêtre" de lignes des deux façons :
 
 ```php
 // OFFSET : lignes 11–20 (offset=10 à base 0)

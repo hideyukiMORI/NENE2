@@ -113,7 +113,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 }
 ```
 
-Les repositories sont instanciés **à l'intérieur** du closure de transaction avec l'exécuteur `$tx` — cela assure que toutes les lectures et écritures partagent la même connexion et frontière de transaction. Si une étape lance une exception, toute la transaction est annulée.
+Les repositories sont instanciés **à l'intérieur** de la closure de transaction avec l'exécuteur `$tx` — cela assure que toutes les lectures et écritures partagent la même connexion et frontière de transaction. Si une étape lance une exception, toute la transaction est annulée.
 
 La garde de même compte est dans le contrôleur :
 ```php
@@ -241,7 +241,7 @@ curl -X POST /accounts/1/transactions \
 {"amount": 1.9, "type": "income", "category": "x"}
 ```
 
-**Observé** : `(int) $body['amount']` tronque `1.9` en `1`. Le montant `1.9` est silencieusement accepté et stocké comme `1`. Un appelant s'attendant à ce que `1.9` soit rejeté serait surpris.
+**Observé** : `(int) $body['amount']` tronque `1.9` en `1`. Le montant `1.9` est silencieusement accepté et stocké comme `1`. Un appelant s'attendant à ce que `1.9` soit rejeté (ou arrondi à `2`) serait surpris.
 
 **Verdict** : **PARTIELLEMENT BLOQUÉ** — les floats non entiers sont acceptés et silencieusement tronqués. Utiliser `is_int($body['amount'])` pour rejeter explicitement les types non entiers, retournant `422` pour `1.9`.
 
@@ -300,7 +300,7 @@ curl -X POST /accounts/1/transactions \
 3. Thread A enregistre une dépense de 80 → écrit `balance = 20`
 4. Thread B enregistre une dépense de 80 → écrit `balance = 20` (devrait être -60)
 
-La colonne `balance` se retrouve à `20` au lieu du correct `-60` — mais plus critiquement, la contrainte métier (solde non négatif) n'est jamais du tout appliquée pour les transactions directes, permettant à ce chemin de contourner même la lecture-puis-mise-à-jour.
+La colonne `balance` se retrouve à `20` au lieu du correct `-60` — mais plus critiquement, la contrainte métier (solde non négatif) n'est jamais du tout appliquée pour les transactions directes, de sorte que ce chemin peut mettre un compte à découvert même sans race condition.
 
 **Verdict** : **EXPOSÉ** — le chemin `createTransaction` n'a aucune garde de solde ni enveloppe de transaction. Corriger en : (1) ajoutant `if ($type === 'expense' && $account->balance < $amount) → 422`, et (2) enveloppant la lecture-puis-mise-à-jour dans une transaction DB.
 

@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT258 (`NENE2-FT/bulklog`) — Création en lot / suppression en lot avec sémantique de succès partiel et HTTP 207 Multi-Status
 
-Montre comment gérer les opérations d'API en lot où certains éléments peuvent réussir et d'autres échouer. Chaque élément est traité indépendamment — un échec de validation pour l'élément N n'interrompt pas les éléments N+1 et suivants. La réponse porte deux tableaux : `created` (réussis) et `errors` (échoués avec raisons). HTTP 207 Multi-Status est retourné quand il y a un mélange ; 201 Created quand tous réussissent.
+Montre comment gérer les opérations d'API en lot où certains éléments peuvent réussir et d'autres échouer. Chaque élément est traité indépendamment — un échec de validation pour l'élément N n'interrompt pas les éléments N+1 et suivants. La réponse porte deux tableaux : `created` (réussis) et `errors` (échoués avec raisons). HTTP 207 Multi-Status est retourné quand au moins un élément échoue ; 201 Created quand tous réussissent.
 
 ---
 
@@ -129,7 +129,7 @@ public function bulkDelete(array $ids): array
 }
 ```
 
-Les IDs introuvables sont suivis mais n'interrompent pas l'opération. La réponse permet à l'appelant d'auditer quels IDs ont été effectivement supprimés et lesquels étaient déjà absents. Retourner 200 (pas 207) est raisonnable ici car toutes les suppressions demandées ont soit réussi, soit étaient déjà absentes — il n'y a pas d'état "erreur".
+Les IDs introuvables sont suivis mais n'interrompent pas l'opération. La réponse permet à l'appelant d'auditer quels IDs ont été effectivement supprimés et lesquels étaient déjà absents. Retourner 200 (pas 207) est raisonnable ici car chaque élément demandé a été supprimé ou était déjà absent — il n'y a pas d'état "erreur".
 
 ---
 

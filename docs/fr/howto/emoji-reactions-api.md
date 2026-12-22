@@ -94,10 +94,10 @@ return $this->responseFactory->create([
 
 | Anti-pattern | Risque |
 |---|---|
-| `UNIQUE(post_id, user_id)` (sans colonne emoji) | Un utilisateur peut seulement jamais utiliser un emoji par post |
+| `UNIQUE(post_id, user_id)` (sans colonne emoji) | Un utilisateur ne peut jamais utiliser qu'un seul emoji par post |
 | `strlen()` pour la vérification de longueur d'emoji | Les emojis multi-octets comme `🎉` (4 octets) seraient comptés incorrectement |
 | Pas de `urldecode()` sur l'emoji du chemin | `👍` comme `%F0%9F%91%8D` ne correspond jamais au `👍` stocké |
-| Retourner 404 pour une réaction en double | Cache la sémantique 409 — les réactions en double sont des conflits, pas des ressources manquantes |
+| Retourner 404 pour une réaction en double | Masque la sémantique du 409 — les réactions en double sont des conflits, pas des ressources manquantes |
 | Pas de limite de longueur d'emoji | Des chaînes de longueur arbitraire stockées comme colonne emoji |
-| `user_reactions` vide quand pas d'acteur, mais inclure quand même la clé | Omettre ou retourner `[]` — les deux sont corrects, mais documenter le comportement |
+| Laisser non documenté le comportement de `user_reactions` en l'absence d'acteur | Omettre ou retourner `[]` — les deux sont corrects, mais documenter le comportement |
 | `trim()` après la vérification vide | Un emoji `"  "` uniquement composé d'espaces passerait comme valide |

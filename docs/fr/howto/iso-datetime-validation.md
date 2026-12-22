@@ -198,7 +198,7 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 
 ## Références
 
-- FT181 — reminderlog : Validation Datetime ISO 8601 & API avec conscience du fuseau horaire
+- FT181 — reminderlog : Validation Datetime ISO 8601 & API tenant compte du fuseau horaire
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Date et Heure sur Internet
 - [Base de données de fuseaux horaires IANA](https://www.iana.org/time-zones) — Référence d'offset UTC
 - `docs/howto/json-merge-patch.md` — utilise aussi isoDatetime pour created_at

@@ -26,7 +26,7 @@ Montre la pagination basée sur curseur (keyset) comme alternative à la paginat
 | Nombre total | Nécessite une requête `COUNT(*)` séparée | Pas de total nécessaire (utiliser l'indicateur `has_more`) |
 | Type de curseur | Offset entier (basé sur la position) | Valeur d'identité de ligne (basé sur l'ID) |
 
-La pagination par curseur est préférable pour les flux haute densité et en temps réel où le décalage par offset (nouvelles lignes insérées entre pages) cause des lignes en doublon ou manquantes.
+La pagination par curseur est préférable pour les flux à fort volume et en temps réel où le décalage par offset (nouvelles lignes insérées entre pages) cause des lignes en doublon ou manquantes.
 
 ---
 
@@ -89,7 +89,7 @@ public function paginate(?int $afterCursor, int $limit): CursorPage
 ```
 
 Étapes clés :
-1. **Limiter le limit** : `max(1, min(100, $limit))` — prévient les requêtes à 0 lignes ou incontrôlées.
+1. **Borner la limite** : `max(1, min(100, $limit))` — prévient les requêtes à 0 lignes ou incontrôlées.
 2. **Récupérer `limit + 1`** : Si plus de `$limit` lignes reviennent, une page suivante existe.
 3. **Supprimer l'extra** : `array_pop($rows)` supprime la (limit+1)-ième ligne utilisée uniquement pour la détection.
 4. **Calculer `nextCursor`** : L'`id` du dernier élément devient le curseur que l'appelant envoie ensuite.
@@ -191,7 +191,7 @@ La limitation se produit dans le repository plutôt que dans le contrôleur, gar
 
 ## Comparaison avec la pagination par offset
 
-Les built-ins `PaginationQueryParser` / `PaginationResponse` de NENE2 utilisent `LIMIT ? OFFSET ?`. Les utiliser quand :
+Les classes intégrées `PaginationQueryParser` / `PaginationResponse` de NENE2 utilisent `LIMIT ? OFFSET ?`. Les utiliser quand :
 - L'accès aléatoire à une page est requis (`?page=5`).
 - Le nombre total d'éléments est affiché à l'utilisateur.
 - L'ensemble de données est petit et croît rarement pendant la traversée.

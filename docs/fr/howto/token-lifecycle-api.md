@@ -95,7 +95,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## Application de la portée
 
-`TokenScope` est un enum PHP backed ; `tryFrom()` rejette les valeurs inconnues avant tout accès à la DB :
+`TokenScope` est un backed enum PHP ; `tryFrom()` rejette les valeurs inconnues avant tout accès à la DB :
 
 ```php
 enum TokenScope: string
@@ -168,7 +168,7 @@ if ($token['revoked']) {
 ### ATK-01 — Rejeu de token après révocation 🚫 BLOCKED
 
 **Attack**: Révoquer un token, puis utiliser la même valeur de token brut sur `/tokens/verify`.
-**Result**: BLOCKED — `verifyToken()` consulte `revoked_at` dans la ligne ; un `revoked_at` non-NULL provoque `valid: false`. Le token révoqué n'est pas supprimé, donc il se résout mais retourne `{valid: false}`.
+**Result**: BLOCKED — `verifyToken()` consulte `revoked_at` dans la ligne ; un `revoked_at` non-NULL provoque `valid: false`. Le token révoqué n'est pas supprimé, il est donc bien trouvé, mais la réponse est `{valid: false}`.
 
 ---
 
@@ -210,7 +210,7 @@ if ($token['revoked']) {
 ### ATK-07 — Extraction du texte brut du token depuis la DB 🚫 BLOCKED
 
 **Attack**: Si un attaquant obtient un accès en lecture à la table `tokens`, peut-il obtenir des tokens fonctionnels ?
-**Result**: BLOCKED — seul `token_hash` (SHA-256) est stocké. L'inversion de SHA-256 est infaisable sur le plan informatique. Le token brut est retourné une fois à l'émission et rejeté côté serveur.
+**Result**: BLOCKED — seul `token_hash` (SHA-256) est stocké. L'inversion de SHA-256 est infaisable sur le plan informatique. Le token brut est retourné une fois à l'émission et n'est pas conservé côté serveur.
 
 ---
 
@@ -267,7 +267,7 @@ if ($token['revoked']) {
 | ATK-12 | Dégradation de portée via le corps verify | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
-Aucune découverte critique. Le stockage uniquement du hash, l'application de l'enum de portée et les doubles vérifications IDOR forment une surface de défense robuste.
+Aucun problème critique relevé. Le stockage uniquement du hash, l'application de l'enum de portée et les doubles vérifications IDOR forment une surface de défense robuste.
 
 ---
 
@@ -275,7 +275,7 @@ Aucune découverte critique. Le stockage uniquement du hash, l'application de l'
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker le token brut en DB | Une fuite de lecture de DB expose tous les tokens ; les tokens ne peuvent pas être tournés sans action de l'utilisateur |
+| Stocker le token brut en DB | Une fuite de lecture de DB expose tous les tokens ; les tokens ne peuvent pas être renouvelés sans action de l'utilisateur |
 | Utiliser MD5/SHA-1 pour le hash du token | Attaques par collision ; préférer SHA-256 ou BLAKE2 |
 | Accepter des chaînes de portée arbitraires | Sans validation `tryFrom()`, des portées `superadmin` peuvent être émises |
 | Pas de vérification de propriété sur la révocation | N'importe quel utilisateur authentifié peut révoquer n'importe quel token (IDOR) |

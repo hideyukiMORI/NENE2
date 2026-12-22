@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS posts (
 
 ## Connexion avec protection contre les attaques de timing
 
-L'astuce du hash factice assure que la connexion prend toujours le même temps que l'email existe ou non :
+L'astuce du hash factice assure que la connexion prend toujours le même temps, que l'email existe ou non :
 
 ```php
 $user = $this->users->findByEmail(trim($body['email']));
@@ -97,7 +97,7 @@ private function requireRole(ServerRequestInterface $request, Role $required): a
 }
 ```
 
-`Role::tryFrom()` mappe en toute sécurité le claim de chaîne vers l'enum — les chaînes de rôle invalides deviennent `null`, ce qui échoue la vérification.
+`Role::tryFrom()` mappe en toute sécurité le claim de chaîne vers l'enum — les chaînes de rôle invalides deviennent `null`, ce qui fait échouer la vérification.
 
 ## Distinction 401 vs 403
 
@@ -197,7 +197,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-07 — Confusion 401 vs 403 (fuite d'information) 🛡️ SAFE
 
-**Menace** : L'utilisation incorrecte 401/403 révèle si une ressource existe ou si l'utilisateur est authentifié.
+**Menace** : Une utilisation incorrecte de 401/403 révèle si une ressource existe ou si l'utilisateur est authentifié.
 **Défense** : Le système retourne 401 pour les accès non authentifiés (token absent/invalide) et 403 pour les accès authentifiés avec rôle insuffisant. La distinction est sémantiquement correcte et ne révèle pas l'existence de ressources au-delà de l'exigence de rôle.
 **Résultat** : SAFE — sémantique 401/403 correcte ; les tests `test401MeansNotAuthenticated` et `test403MeansAuthenticatedButForbidden` passent tous les deux.
 

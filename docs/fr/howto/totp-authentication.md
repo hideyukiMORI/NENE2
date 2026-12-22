@@ -39,7 +39,7 @@ La table `used_totp_steps` est le cœur de la **prévention des attaques par rej
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| POST | `/users/{id}/totp/setup` | Générer un secret TOTP (à enregistrer dans l'application après retour) |
+| POST | `/users/{id}/totp/setup` | Générer un secret TOTP (à enregistrer dans l'application une fois renvoyé) |
 | POST | `/users/{id}/totp/enable` | Vérifier le code et activer la 2FA |
 | POST | `/users/{id}/totp/verify` | Vérifier le code (flux de connexion) |
 | DELETE | `/users/{id}/totp` | Désactiver la 2FA (code valide requis) |
@@ -167,7 +167,7 @@ if (hash_equals($expected, $inputCode)) { ... }
 ### Largeur de fenêtre (tolérance de décalage horaire)
 
 `window = 1` autorise l'étape courante ± 1 (= ±30 secondes).
-Le décalage horaire des smartphones entre presque toujours dans cette plage.
+La dérive d'horloge des smartphones reste presque toujours dans cette plage.
 Augmenter la fenêtre réduit la sécurité, donc 1 est recommandé.
 
 ### Verrouillage en cas de force brute
