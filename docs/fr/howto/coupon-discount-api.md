@@ -52,7 +52,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` empêche les attaques par canal auxiliaire de timing sur la comparaison de clé. Si `adminKey` est une chaîne vide (mal configuré), `isAdmin()` retourne false — échec fermé.
+`hash_equals()` empêche les attaques par canal auxiliaire de timing sur la comparaison de clé. Si `adminKey` est une chaîne vide (mal configuré), `isAdmin()` retourne false — refus par défaut (fail closed).
 
 ## Format du code coupon — CODE_PATTERN
 
@@ -77,7 +77,7 @@ if (!preg_match(self::CODE_PATTERN, $code)) {
 }
 ```
 
-Un utilisateur envoyant `"summer50"` obtient le même coupon que `"SUMMER50"` — le système normalise automatiquement en majuscules. `pathCode()` normalise aussi les paramètres de chemin en majuscules, donc `GET /coupons/summer50` et `GET /coupons/SUMMER50` résolvent vers le même coupon.
+Un utilisateur envoyant `"summer50"` obtient le même coupon que `"SUMMER50"` — le système normalise automatiquement en majuscules. `pathCode()` normalise aussi les paramètres de chemin en majuscules, donc `GET /coupons/summer50` et `GET /coupons/SUMMER50` désignent le même coupon.
 
 ## Validation de création de coupon
 
@@ -154,7 +154,7 @@ Plusieurs utilisateurs différents peuvent racheter le même coupon (jusqu'à `m
 | Recherche de code sensible à la casse | `"summer50"` et `"SUMMER50"` traités comme des coupons différents |
 | `discount` sans `is_int()` | Float `9.99` accepté ; centimes fractionnaires corrompent le grand livre |
 | 422 pour expiré/épuisé | Ce sont des conflits d'état métier, pas des erreurs de validation — utiliser 409 |
-| Pas de UNIQUE(coupon_id, user_id) | Race condition permet au même utilisateur de racheter deux fois simultanément |
+| Pas de UNIQUE(coupon_id, user_id) | Une race condition permet au même utilisateur de racheter deux fois simultanément |
 | Pas de borne supérieure sur `max_uses` | L'attaquant crée un coupon avec `max_uses: 999999999` pour une remise effectivement illimitée |
 | Ignorer `strlen > N` sur l'ID utilisateur | Les très grandes chaînes d'entiers débordent silencieusement le cast `(int)` |
 | Pas d'index sur la colonne `code` | Scan complet de table sur chaque recherche de coupon |

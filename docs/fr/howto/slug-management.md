@@ -132,7 +132,7 @@ if ($newSlug !== $article->slug) {
 
 ### Gestion des collisions lors de la mise à jour
 
-Lors du calcul du nouveau slug pour un article mis à jour, exclure le slug **actuel** de l'article de la vérification "exists" — sinon il s'incrémenterait inutilement à `-2` :
+Lors du calcul du nouveau slug pour un article mis à jour, exclure le slug **actuel** de l'article de la vérification "exists" — sinon il recevrait inutilement le suffixe `-2` :
 
 ```php
 $newSlug = SlugHelper::makeUnique(
@@ -164,7 +164,7 @@ $newSlug = SlugHelper::makeUnique(
 | Troisième "Hello World" | `hello-world-3` |
 | Article renommé de `hello` vers un slug déjà pris | `taken-slug-2` |
 | Même titre, pas de changement de slug | Pas d'entrée dans l'historique, slug inchangé |
-| Ancien slug correspond à une entrée historique | Réponse de redirection 301 |
+| Le slug demandé correspond à une entrée de l'historique | Réponse de redirection 301 |
 
 ---
 

@@ -114,7 +114,7 @@ public function findRunning(): ?TimeEntry
 ```
 
 `WHERE end_time IS NULL` — comparaison SQL standard avec `NULL` (pas `= NULL`). `LIMIT 1`
-protège contre le retour de plusieurs lignes si l'invariant est jamais violé.
+protège contre le retour de plusieurs lignes si jamais l'invariant est violé.
 
 ---
 
@@ -173,7 +173,7 @@ $end   = new \DateTimeImmutable($this->endTime);
 return (int) $end->getTimestamp() - (int) $start->getTimestamp();
 ```
 
-Les deux approches produisent le même résultat pour les timestamps UTC. L'approche SQL est
+Les deux approches produisent le même résultat. L'approche SQL est
 utilisée pour l'agrégation (elle évite de récupérer toutes les lignes pour les additionner) ;
 l'approche PHP est utilisée pour la sérialisation des entrées individuelles.
 

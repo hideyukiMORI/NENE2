@@ -1,8 +1,8 @@
 # Guide de démarrage projet client
 
-Ce guide explique comment adapter NENE2 en un petit projet API style client.
+Ce guide explique comment adapter NENE2 pour en faire un petit projet d'API de type client.
 
-Intentionnellement pratique et manuel. L'objectif est de rendre le premier transfert de projet crédible avant d'ajouter des générateurs ou des couches de commodité framework élargies.
+Il est volontairement pratique et manuel. L'objectif est de rendre crédible la première livraison du projet avant d'ajouter des générateurs ou de vastes couches de confort au niveau du framework.
 
 ## Point de départ
 
@@ -16,20 +16,20 @@ Utilisez ce guide lorsqu'un projet a besoin de :
 - une authentification machine-client basique
 - un chemin de vérification de base de données basé sur Docker
 
-NENE2 est une fondation `v1.x`. Le runtime HTTP, le middleware et les limites de configuration sont stables (voir [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Le code d'exemple sous `src/Example/` est une référence uniquement.
+NENE2 est une fondation `v1.x`. Le runtime HTTP, le middleware et les frontières de configuration sont stables (voir [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Le code d'exemple sous `src/Example/` est fourni uniquement à titre de référence.
 
 ## Sandbox de référence pour essais sur le terrain publics (optionnel)
 
 Après le premier milestone local, il peut être utile d'inspecter une **démo publique complète** qui est restée sur le chemin d'échafaudage documenté :
 
 - Dépôt : [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) (basé sur NENE2 **`v0.1.1`**).
-- Contenu : APIs JSON en lecture seule, OpenAPI, PHPUnit, outils MCP locaux et notes d'essai sur le terrain.
+- Contenu : APIs JSON en lecture seule modélisées sur une exposition, OpenAPI, PHPUnit, outils MCP locaux et notes d'essai sur le terrain.
 
-Ce n'est **pas** un dépôt de produit officiel. **Données sandbox fictives** — lisez le `README.md` et `SECURITY.md` de ce projet avant de traiter les noms ou années comme des faits.
+Ce n'est **pas** un dépôt de produit officiel et il **n'implique aucune approbation** d'une quelconque exposition réelle. Toutes les données sont des **données de sandbox fictives** — lisez le `README.md` et `SECURITY.md` de ce projet avant de traiter les noms ou années comme des faits.
 
 ## Démarrage depuis `composer require`
 
-Si vous démarrez un nouveau projet depuis zéro plutôt que de forker le dépôt NENE2 :
+Si vous démarrez un nouveau projet depuis zéro plutôt que de forker le dépôt NENE2, installez NENE2 comme dépendance Composer :
 
 ```bash
 mkdir my-project && cd my-project
@@ -74,7 +74,7 @@ php -S localhost:8080 -t public
 
 ### Ajout de routes personnalisées
 
-Passez des routes personnalisées via `$routeRegistrars` :
+Passez des routes personnalisées via `$routeRegistrars` — une `list<callable(Router): void>` facultative acceptée par `RuntimeApplicationFactory` :
 
 ```php
 use Nene2\Http\RuntimeApplicationFactory;
@@ -96,7 +96,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## Premier setup local
 
-Commencez depuis un clone propre :
+Partez d'un clone propre :
 
 ```bash
 docker compose build
@@ -105,7 +105,7 @@ docker compose run --rm app composer check
 docker compose up -d app
 ```
 
-Confirmez l'API et les docs locaux :
+Vérifiez l'API et la documentation en local :
 
 ```bash
 curl -i http://localhost:8080/health
@@ -119,7 +119,7 @@ URLs navigateur utiles :
 
 ## Renommage de la frontière du projet
 
-Avant d'ajouter du comportement applicatif, mettez à jour les métadonnées orientées projet :
+Avant d'ajouter du comportement applicatif, décidez de ce qui est propre au projet et de ce qui reste le socle du framework. Mettez d'abord à jour les métadonnées propres au projet :
 
 - Description du projet dans `README.md`
 - Nom et description du package dans `composer.json`
@@ -139,9 +139,9 @@ Utilisez `docs/development/endpoint-scaffold.md` pour chaque endpoint JSON livr�
 
 ## Garder OpenAPI comme contrat de transfert
 
-OpenAPI doit être mis à jour dans le même PR que le comportement de l'endpoint.
+OpenAPI doit être mis à jour dans la même PR que le comportement de l'endpoint.
 
-Avant d'envoyer le transfert :
+Avant de livrer le projet :
 
 ```bash
 docker compose run --rm app composer openapi
@@ -153,7 +153,7 @@ docker compose run --rm app composer check
 1. Ajouter ou confirmer l'opération OpenAPI.
 2. Ajouter une entrée read-only dans `docs/mcp/tools.json`.
 3. Exécuter `docker compose run --rm app composer mcp`.
-4. Tester en fumée le serveur MCP local uniquement contre des APIs locales.
+4. Effectuer un smoke test du serveur MCP local, uniquement avec des API locales.
 
 ## Protéger les chemins machine-client
 
@@ -162,12 +162,12 @@ NENE2_MACHINE_API_KEY=local-dev-key docker compose up -d app
 curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
 ```
 
-Ne commitez pas les vraies clés API, secrets générés ou fichiers `.env` locaux.
+Ne committez pas de vraies clés API, de secrets générés ni de fichiers `.env` locaux.
 
 ## Configurer un Dockerfile pour le projet client
 
 Si le projet client utilise `php:8.4-cli` comme image Docker de base, il faut installer
-manuellement Composer et les extensions PHP nécessaires.
+manuellement Composer et les extensions PHP nécessaires, car ils ne sont pas inclus dans l'image `-cli`.
 
 ```dockerfile
 FROM php:8.4-cli
@@ -223,6 +223,6 @@ Avant de transférer un projet style client, confirmez :
 
 - Politique de couche domaine : `docs/development/domain-layer.md`
 - Workflow d'échafaudage d'endpoint : `docs/development/endpoint-scaffold.md`
-- Guidance serveur MCP local : `docs/integrations/local-mcp-server.md`
+- Recommandations pour le serveur MCP local : `docs/integrations/local-mcp-server.md`
 - Politique d'authentification : `docs/development/authentication-boundary.md`
 - Stratégie de test de base de données : `docs/development/test-database-strategy.md`

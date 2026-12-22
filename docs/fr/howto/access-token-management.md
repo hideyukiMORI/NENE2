@@ -4,7 +4,7 @@ Ce guide explique comment construire un système de tokens d'accès personnels (
 
 **Field Trial** : FT136  
 **Version NENE2** : ^1.5  
-**Sujets couverts** : hachage de tokens, enums de scope, application de la propriété, idempotence de révocation, endpoint de vérification
+**Sujets couverts** : hachage de tokens, enums de scope, contrôle de la propriété, idempotence de révocation, endpoint de vérification
 
 ---
 
@@ -100,7 +100,7 @@ public function verifyToken(string $rawToken): ?array
 }
 ```
 
-**Pourquoi `!isset($arr['revoked_at'])` et pas `=== null` ?** Après que `isset()` retourne true, PHPStan élimine `null` du type — comparer à `null` serait `identical.alwaysFalse`. Utilisez `isset()` seul pour vérifier la valeur null.
+**Pourquoi `!isset($arr['revoked_at'])` et pas `=== null` ?** Une fois que `isset()` a retourné true, PHPStan élimine `null` du type — comparer à `null` serait `identical.alwaysFalse`. Utilisez `isset()` seul pour vérifier la valeur null.
 
 L'endpoint de vérification retourne toujours 200 avec `{ "valid": false }` pour les tokens inconnus ou révoqués — jamais 404. Cela empêche l'énumération de tokens.
 
@@ -152,7 +152,7 @@ La garde `WHERE revoked_at IS NULL` signifie que l'UPDATE est sans effet si le t
 
 ## Lister les tokens — ne jamais inclure le token brut
 
-La réponse de listing inclut `id`, `scope`, `label`, `created_at`, `revoked` (bool). Le token brut n'est jamais retourné après l'appel d'émission initial.
+La réponse de la liste inclut `id`, `scope`, `label`, `created_at`, `revoked` (bool). Le token brut n'est jamais retourné après l'appel d'émission initial.
 
 ---
 
@@ -184,7 +184,7 @@ La réponse de listing inclut `id`, `scope`, `label`, `created_at`, `revoked` (b
 | ATK-04 : Révoquer le token d'un autre utilisateur via son propre chemin | 403 | Pass |
 | ATK-05 : Scope invalide (`superuser`) | 422 | Pass |
 | ATK-06 : Utiliser un token révoqué pour la vérification | valid=false | Pass |
-| ATK-07 : Forcer un token aléatoire par brute-force | valid=false | Pass |
+| ATK-07 : Deviner un token aléatoire par brute-force | valid=false | Pass |
 | ATK-08 : Injection SQL dans le corps de vérification | valid=false | Pass |
 | ATK-09 : X-User-Id non numérique (`admin`) | pas 201 | Pass |
 | ATK-10 : ID utilisateur négatif | 404 | Pass |

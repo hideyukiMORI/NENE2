@@ -57,7 +57,7 @@ if ($endsAt <= $startsAt) {
 }
 ```
 
-Trois vérifications au niveau DB soutenues par la validation au niveau applicatif :
+Trois règles appliquées par la validation au niveau applicatif (les deux premières aussi par des contraintes DB `CHECK`) :
 - `price >= 0` — les ventes gratuites sont autorisées (`0`), pas les prix négatifs
 - `quantity > 0` — les ventes à quantité zéro ne peuvent pas être créées
 - `ends_at > starts_at` — l'inversion temporelle est rejetée
@@ -225,7 +225,7 @@ if ($user === null) {
 | ATK-12 | Dates de vente inversées | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-La vérification de fenêtre temporelle côté serveur, le garde de comptage de stock, la contrainte UNIQUE et la validation stricte des entrées préviennent tous les vecteurs d'attaque connus.
+La vérification de fenêtre temporelle côté serveur, le contrôle du décompte du stock, la contrainte UNIQUE et la validation stricte des entrées préviennent tous les vecteurs d'attaque connus.
 
 ---
 
@@ -236,9 +236,9 @@ La vérification de fenêtre temporelle côté serveur, le garde de comptage de 
 | Faire confiance à l'horodatage fourni par le client pour la vérification temporelle | Les clients envoient des horodatages passés/futurs pour contourner la fenêtre |
 | Pas de `UNIQUE(sale_id, user_id)` | Les requêtes concurrentes permettent au même utilisateur d'acheter deux fois sous charge |
 | Vérifier le stock sans garde contre les conditions de course | Entre la vérification du stock et l'insertion, une autre requête peut épuiser le stock |
-| Accepter la création de vente avec `quantity: 0` | La vente à quantité zéro ne peut jamais être achetée ; cas limite confus |
+| Accepter la création de vente avec `quantity: 0` | La vente à quantité zéro ne peut jamais être achetée ; cas limite déroutant |
 | Accepter `price: -999` | L'achat à prix négatif crédite l'acheteur au lieu de le facturer |
 | Pas de vérification d'existence utilisateur | Les ID utilisateur fantômes (pas en DB) contournent les pistes d'audit |
-| `$endsAt >= $startsAt` (autoriser égaux) | Début/fin égaux crée une fenêtre de durée zéro — immédiatement expirée |
+| `$endsAt >= $startsAt` (autoriser égaux) | Un début et une fin identiques créent une fenêtre de durée zéro — immédiatement expirée |
 | X-User-Id non numérique accepté | La chaîne `"admin"` castée en `(int)` devient `0` ; contourne l'auth |
 | Retourner 409 pour les erreurs de fenêtre temporelle | Les violations temporelles sont des échecs de validation métier (422), pas des conflits d'état |

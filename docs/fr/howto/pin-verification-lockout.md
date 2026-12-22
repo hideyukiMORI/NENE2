@@ -129,7 +129,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-Si `adminKey` est une chaîne vide, retourner inconditionnellement `false` (empêche de devenir administrateur ouvert si la variable d'environnement n'est pas définie).
+Si `adminKey` est une chaîne vide, retourner inconditionnellement `false` (évite que l'accès administrateur soit ouvert à tous si la variable d'environnement n'est pas définie).
 
 ## Validation de l'ID (VULN-A / ATK-07)
 
@@ -148,7 +148,7 @@ private function resolveId(ServerRequestInterface $request): ?int
 }
 ```
 
-La garde `strlen($raw) > 18` prévient le dépassement d'entier 64 bits (`PHP_INT_MAX` a 19 chiffres mais avec marge de sécurité).
+La garde `strlen($raw) > 18` prévient le dépassement d'entier 64 bits (`PHP_INT_MAX` a 19 chiffres ; la limite de 18 laisse une marge de sécurité).
 
 ## Validation du PIN (VULN-D)
 
@@ -236,7 +236,7 @@ public function toAdminArray(): array
 | Injection SQL (ID) | ATK-06 / VULN-B | Garde `ctype_digit + strlen > 18` → 422 |
 | Dépassement d'entier | ATK-07 / VULN-A / VULN-J | Garde `strlen > 18` |
 | Contournement du blocage | ATK-08 | Vérification du blocage avant la tentative, persistance DB |
-| Re-attaque après déblocage | ATK-09 | Remise à 0 de `attempts` après déblocage (comportement normal) |
+| Nouvelle attaque après déblocage | ATK-09 | Remise à 0 de `attempts` après déblocage (comportement normal) |
 | Injection de corps | ATK-10 / VULN-I | N'accepter que les champs explicites |
 | Timing de la clé admin | ATK-11 | Comparaison à temps constant `hash_equals()` |
 | Labels BIDI/Unicode | ATK-12 / VULN-L | Vérification de longueur avec `mb_strlen`, stockage sûr avec PDO |

@@ -16,7 +16,7 @@ CREATE TABLE documents (
 );
 ```
 
-`version` est le jeton de concurrence autoritatif. L'ETag est `"v{version}"`.
+`version` est le jeton de concurrence qui fait foi. L'ETag est `"v{version}"`.
 
 ## Endpoints
 
@@ -134,7 +134,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-01 — Brute force d'ETag pour contourner la précondition ✅ SAFE
 
-**Attaque** : L'attaquant cycle `"v1"`, `"v2"`, `"v3"` jusqu'à trouver la version courante pour forcer une mise à jour.
+**Attaque** : L'attaquant essaie successivement `"v1"`, `"v2"`, `"v3"` jusqu'à trouver la version courante pour forcer une mise à jour.
 **Résultat** : SAFE — Le brute force d'ETag est possible sur un compteur séquentiel simple, mais la mise à jour reste une écriture légitime. La réponse 412 ne révèle rien sur la version courante ; l'attaquant doit faire un GET pour confirmer. Dans les scénarios à haute valeur, utiliser des ETags opaques (ex. `hash('sha256', $version . $secret)`).
 
 ---
@@ -243,6 +243,6 @@ private function update(ServerRequestInterface $request): ResponseInterface
 |---|---|
 | Autoriser PUT/DELETE sans If-Match | Toute écriture sans jeton de verrou cause des mises à jour perdues |
 | Retourner 200 sur ETag périmé (écrasement silencieux) | Mise à jour perdue : dernier qui écrit gagne, éditions concurrentes silencieusement ignorées |
-| Utiliser ETag mutable (ex. horodatage `Last-Modified`) | Décalage d'horloge cause des 412 spurieux ou des correspondances fausses |
+| Utiliser ETag mutable (ex. horodatage `Last-Modified`) | Un décalage d'horloge cause des 412 intempestifs ou de fausses correspondances |
 | Ne pas supporter le wildcard `*` de If-Match | Casse les outils admin et la conformité RFC 7232 |
 | Pas de vérification de version au niveau DB dans la clause WHERE | La vérification applicative passe mais une écriture DB concurrente passe à travers |

@@ -60,8 +60,8 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
     : (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z');
 ```
 
-- `properties` doit être un objet JSON (vérification `is_array()`) — les valeurs scalaires reviennent à `'{}'`.
-- `occurred_at` est fourni par l'appelant ou se défaut sur maintenant — pas d'imposition côté serveur qu'il tombe dans une plage valide.
+- `properties` doit être un objet JSON (vérification `is_array()`) — les valeurs scalaires sont remplacées par `'{}'`.
+- `occurred_at` est fourni par l'appelant ou prend par défaut l'instant présent — pas d'imposition côté serveur qu'il tombe dans une plage valide.
 - `JSON_THROW_ON_ERROR` garantit que le JSON intermédiaire malformé lève immédiatement plutôt que de produire `false`.
 
 Désérialisation à la lecture :
@@ -82,7 +82,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-`json_extract(properties, '$.page')` extrait le champ `page` du blob JSON. Le chemin `'$.' . $propertyKey` est construit par concaténation, **pas** paramétrisé car le chemin lui-même — le `json_extract()` de SQLite accepte uniquement une chaîne de chemin littérale, pas un paramètre lié pour l'expression de chemin. La clé vient d'une chaîne de requête mais n'est pas validée davantage (voir V-05).
+`json_extract(properties, '$.page')` extrait le champ `page` du blob JSON. Le chemin `'$.' . $propertyKey` est construit par concaténation, **pas** paramétrisé en tant que chemin — le `json_extract()` de SQLite accepte uniquement une chaîne de chemin littérale, pas un paramètre lié pour l'expression de chemin. La clé vient d'une chaîne de requête mais n'est pas validée davantage (voir V-05).
 
 `= ?` compare la valeur extraite avec le `$propertyValue` fourni comme binding paramétrisé — l'injection SQL via la valeur est bloquée. La concaténation de chemin est la frontière à auditer.
 
@@ -227,7 +227,7 @@ Devient : `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite interprète l
 
 **Impact** : Cardinalité non bornée dans `GROUP BY event_type` peut causer une pression mémoire. Gonflement du stockage par des chaînes très longues.
 
-**Verdict** : **EXPOSÉ** — ajouter une vérification de longueur maximale (ex. 100 caractères) et optionnellement une liste blanche de types d'événements ou une limite de longueur.
+**Verdict** : **EXPOSÉ** — ajouter une vérification de longueur maximale (ex. 100 caractères) et optionnellement une liste blanche de types d'événements.
 
 ---
 
@@ -273,7 +273,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **Risque** : `GET /stats/unique-users` retourne le compte des IDs utilisateur distincts par jour.
 
-**Impact** : Sans authentification, cela fuit les compteurs d'utilisateurs actifs quotidiens — une métrique métier sensible.
+**Impact** : Sans authentification, cela divulgue les compteurs d'utilisateurs actifs quotidiens — une métrique métier sensible.
 
 **Verdict** : **EXPOSÉ** (même racine que V-02). Restreindre ou authentifier les endpoints de statistiques.
 
@@ -292,7 +292,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 | V-07 | Injection SQL via les paramètres de plage de dates | BLOQUÉ |
 | V-08 | Pas de limite de taille sur le blob JSON `properties` | EXPOSÉ |
 | V-09 | Pas de limitation de débit sur POST /events | EXPOSÉ |
-| V-10 | Le compteur d'utilisateurs uniques fuit les métriques DAU | EXPOSÉ |
+| V-10 | Le compteur d'utilisateurs uniques divulgue les métriques DAU | EXPOSÉ |
 
 **Corrections critiques avant la production** :
 1. **V-01 / V-02 / V-10** — Ajouter l'authentification (clé API ou JWT) aux endpoints d'écriture et de statistiques
@@ -308,6 +308,6 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 ## Guides associés
 
 - [`event-sourcing.md`](event-sourcing.md) — pattern de journal d'événements immuable
-- [`api-usage-metering.md`](api-usage-metering.md) — API mesuré avec imposition de quota
+- [`api-usage-metering.md`](api-usage-metering.md) — API mesurée avec imposition de quota
 - [`quota-management.md`](quota-management.md) — quota par ressource avec QuotaWindow
 - [`cursor-pagination.md`](cursor-pagination.md) — pagination efficace pour les flux d'événements à fort volume

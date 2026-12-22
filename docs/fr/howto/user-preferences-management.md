@@ -5,7 +5,7 @@ Permet de stocker, mettre à jour et réinitialiser des valeurs de configuration
 
 ## Vue d'ensemble
 
-- Les clés de préférence sont gérées par enum (les clés inconnues retournent 422)
+- Les clés de préférence sont gérées par un enum (les clés inconnues retournent 422)
 - Les valeurs sont validées par type selon la clé
 - La modification des préférences d'autres utilisateurs retourne 403 (vérification de propriété)
 - Les clés non définies retournent la valeur par défaut (`is_default: true`)

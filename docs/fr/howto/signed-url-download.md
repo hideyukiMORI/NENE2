@@ -20,7 +20,7 @@ CREATE TABLE files (
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `POST` | `/files` | Enregistrer un enregistrement de fichier |
+| `POST` | `/files` | Créer un enregistrement de fichier |
 | `POST` | `/files/{id}/sign` | Générer une URL de téléchargement signée |
 | `GET` | `/download?token=...` | Télécharger en utilisant le token signé |
 
@@ -171,9 +171,9 @@ $signer->verify($token, $now);  // null — HMAC non correspondant
 
 | Anti-pattern | Risque |
 |---|---|
-| Utiliser `===` au lieu de `hash_equals()` pour la comparaison HMAC | L'attaque temporelle fuite le HMAC octet par octet |
+| Utiliser `===` au lieu de `hash_equals()` pour la comparaison HMAC | L'attaque temporelle fait fuiter le HMAC octet par octet |
 | Vérifier l'expiration avant de vérifier le HMAC | L'attaquant sonde l'expiration sur des tokens forgés pour apprendre l'horloge serveur |
-| Inclure uniquement user_id dans le payload du token, pas file_id | Le token pour l'utilisateur 1 fichier 1 réutilisable pour accéder à l'utilisateur 1 fichier 2 |
+| Inclure uniquement user_id dans le payload du token, pas file_id | Le token de l'utilisateur 1 pour le fichier 1 est réutilisable pour accéder au fichier 2 de l'utilisateur 1 |
 | Utiliser `md5()` ou `sha1()` au lieu de HMAC-SHA256 | Hash avec clé requis ; le hash sans clé est trivialement falsifiable |
 | Retourner 401 pour les tokens expirés | 410 dit au client "le token était réel mais périmé" ; permet le bon flux de re-signature |
 | Journaliser la valeur du token dans les logs d'accès | Le token accorde l'accès — le traiter comme un mot de passe ; masquer ou omettre dans les logs |

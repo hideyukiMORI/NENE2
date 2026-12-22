@@ -2,7 +2,7 @@
 
 Ce guide explique comment connecter un client MCP local au serveur MCP stdio de NENE2.
 
-Réservé au développement local uniquement. Ne réutilisez pas cette configuration pour les déploiements MCP de production.
+Réservé au développement local. Ne réutilisez pas cette configuration pour les déploiements MCP de production.
 
 ## Prérequis
 
@@ -49,9 +49,9 @@ Pourquoi utiliser `http://app` :
 
 - Le processus serveur MCP fonctionne dans le conteneur `app` Docker Compose
 - Le service web cible est accessible par nom de service Compose
-- `localhost` dans ce conteneur référence le conteneur MCP ponctuel, pas le service web en cours d'exécution
+- `localhost` dans ce conteneur désigne le conteneur MCP ponctuel, pas le service web en cours d'exécution
 
-Ne commitez pas de secrets dans les configurations de client MCP versionnées.
+Ne commitez pas de secrets dans les configurations de client MCP versionnées. Si un futur outil local a besoin d'un identifiant, indiquez uniquement le nom de la variable d'environnement dans la documentation et définissez sa valeur en dehors du dépôt.
 
 ## Smoke check local
 
@@ -76,7 +76,7 @@ bash tools/mcp-smoke.sh getHealth '{}'
 bash tools/mcp-smoke.sh getExhibitionWorkByYearAndId '{"year":2026,"workId":20260101}'
 ```
 
-Remplacez l'URL de base API si nécessaire :
+Le script transmet les messages au serveur MCP stdio, qui appelle le service `app` en cours d'exécution à l'adresse `http://app` sur le réseau Compose. Remplacez l'URL de base de l'API si nécessaire :
 
 ```bash
 NENE2_LOCAL_API_BASE_URL=http://my-api bash tools/mcp-smoke.sh getHealth '{}'
@@ -143,7 +143,7 @@ Opérations interdites pour le client MCP local :
 
 ## Documentation associée
 
-- Guidance serveur MCP local : `docs/integrations/local-mcp-server.md`
+- Recommandations pour le serveur MCP local : `docs/integrations/local-mcp-server.md`
 - Politique des outils MCP : `docs/integrations/mcp-tools.md`
 - Catalogue MCP : `docs/mcp/tools.json`
 - Guide de démarrage projet client : `docs/development/client-project-start.md`

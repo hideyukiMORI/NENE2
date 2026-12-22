@@ -143,14 +143,14 @@ GET /items/product-1/ratings/summary
 ### V-02 — Contournement de plage de score 🛡️ SAFE
 
 **Risque** : L'attaquant soumet `score: 0` ou `score: 6` pour produire des données invalides ou biaiser les moyennes.
-**Résultat** : SAFE — Le score est validé à `[1, 5]` avant tout écriture DB. Les valeurs hors plage retournent 422. Le `CHECK (score BETWEEN 1 AND 5)` au niveau DB fournit une garde secondaire.
+**Résultat** : SAFE — Le score est validé à `[1, 5]` avant toute écriture DB. Les valeurs hors plage retournent 422. Le `CHECK (score BETWEEN 1 AND 5)` au niveau DB fournit une garde secondaire.
 
 ---
 
 ### V-03 — Empoisonnement de moyenne via de fausses évaluations en masse ⚠️ EXPOSED
 
 **Risque** : L'attaquant enregistre des milliers d'ID utilisateurs et soumet des évaluations 1 étoile pour faire chuter la moyenne d'un produit.
-**Résultat** : EXPOSED — Pas de limitation de débit ni de vérification de compte appliquées à l'endpoint d'évaluation. Atténuation : exiger l'âge du compte / la vérification email avant d'évaluer ; appliquer des limites de débit par IP et par utilisateur ; détecter les anomalies statistiques (burst soudain de scores bas).
+**Résultat** : EXPOSED — Pas de limitation de débit ni de vérification de compte appliquées à l'endpoint d'évaluation. Atténuation : exiger une ancienneté minimale du compte / la vérification email avant d'évaluer ; appliquer des limites de débit par IP et par utilisateur ; détecter les anomalies statistiques (burst soudain de scores bas).
 
 ---
 
@@ -199,7 +199,7 @@ GET /items/product-1/ratings/summary
 ### V-10 — Score float pour contourner la validation d'entier 🛡️ SAFE
 
 **Risque** : L'attaquant envoie `score: 4.9` (arrondi à 5) ou `score: 5.1` (arrondi à 5 ou 6) pour contourner la vérification de plage.
-**Résultat** : SAFE — Le score est validé comme entier strict. Un float JSON échoue la validation de type et retourne 422 avant toute vérification de plage.
+**Résultat** : SAFE — Le score est validé comme entier strict. Un float JSON ne passe pas la validation de type et retourne 422 avant toute vérification de plage.
 
 ---
 

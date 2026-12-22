@@ -97,7 +97,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-La clause `WHERE version = ?` dans la requête UPDATE est le garde atomique contre les écritures concurrentes.
+La clause `WHERE version = ?` dans la requête UPDATE est le garde-fou atomique contre les écritures concurrentes.
 
 ## Version vs ETag
 
@@ -117,4 +117,4 @@ La clause `WHERE version = ?` dans la requête UPDATE est le garde atomique cont
 | Accepter PUT sans champ `version` | Mises à jour perdues : dernier qui écrit gagne silencieusement |
 | Retourner 200 sur version périmée | Écrasement silencieux des changements concurrents |
 | Vérifier la version uniquement dans le code applicatif (pas dans la clause WHERE) | Condition de course entre lecture et écriture |
-| Ne pas inclure `current_version` dans la réponse 409 | Le client doit re-GET pour récupérer ; l'inclure pour une réessai plus rapide |
+| Ne pas inclure `current_version` dans la réponse 409 | Le client doit re-GET pour récupérer ; l'inclure pour un réessai plus rapide |

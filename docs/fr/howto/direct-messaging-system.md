@@ -1,13 +1,13 @@
 # How-to : Construire un système de messagerie directe avec NENE2
 
-> **Référence FT** : FT278 (`NENE2-FT/messagelog`) — Messagerie directe : threading de conversation, UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id), contrôle d'accès participant uniquement, recherche agnostique au sens, démarrage de conversation idempotent, 31 tests / 96 assertions PASS.
+> **Référence FT** : FT278 (`NENE2-FT/messagelog`) — Messagerie directe : threading de conversation, UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id), contrôle d'accès réservé aux participants, recherche indépendante de la direction, démarrage de conversation idempotent, 31 tests / 96 assertions PASS.
 >
 > Aussi validé en FT135 — implémentation originale.
 
-Ce guide décrit la construction d'un système de messages directs (DM) style Twitter/Instagram — les utilisateurs démarrent des conversations entre eux, envoient des messages, et seuls les participants peuvent lire ou envoyer dans une conversation.
+Ce guide décrit la construction d'un système de messages directs (DM) de style Twitter/Instagram — les utilisateurs démarrent des conversations entre eux, envoient des messages, et seuls les participants peuvent lire ou envoyer dans une conversation.
 
 **Version NENE2** : ^1.5
-**Sujets couverts** : threading de conversation, contrôle d'accès participant, recherche de conversation agnostique au sens, démarrage de conversation idempotent
+**Sujets couverts** : threading de conversation, contrôle d'accès des participants, recherche de conversation indépendante de la direction, démarrage de conversation idempotent
 
 ---
 
@@ -221,7 +221,7 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 
 ## Ordre des messages
 
-Les messages utilisent `ORDER BY id ASC` — le plus ancien en premier, correspondant aux conventions UI de chat. Les listes follow/notification utilisent `ORDER BY id DESC` (le plus récent en premier). Choisir en fonction des attentes de l'interface.
+Les messages utilisent `ORDER BY id ASC` — le plus ancien en premier, correspondant aux conventions UI de chat. Les listes d'abonnements et de notifications utilisent `ORDER BY id DESC` (le plus récent en premier). Choisir en fonction des attentes de l'interface.
 
 ---
 
@@ -253,7 +253,7 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 | Piège | Correction |
 |-------|-----------|
 | Appeler `JsonRequestBodyParser::parse()` sur les requêtes GET | L'appeler uniquement pour les gestionnaires POST/PUT/PATCH qui attendent un corps |
-| `UNIQUE (initiator_id, recipient_id)` n'empêche pas A→B et B→A comme deux conversations | Chercher de façon agnostique au sens avec une requête OR avant INSERT |
+| `UNIQUE (initiator_id, recipient_id)` n'empêche pas A→B et B→A comme deux conversations | Chercher indépendamment de la direction avec une requête OR avant INSERT |
 | Vérifier le participant après la validité du contenu | Vérifier le participant *avant* le contenu pour éviter de fuiter des infos |
 | Accepter tout entier non zéro comme actorID sans vérifier l'existence de l'utilisateur | Toujours vérifier `findUserById(actorId)` avant de vérifier la participation |
 
@@ -263,13 +263,13 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker les conversations comme `(user_a, user_b)` avec sens — deux lignes séparées pour A→B et B→A | Les deux mêmes utilisateurs accumulent des conversations en double ; la recherche agnostique au sens échoue |
+| Stocker les conversations comme `(user_a, user_b)` avec sens — deux lignes séparées pour A→B et B→A | Les deux mêmes utilisateurs accumulent des conversations en double ; la recherche indépendante de la direction échoue |
 | Pas de contrainte `CHECK (initiator_id != recipient_id)` | Les utilisateurs peuvent se envoyer des messages à eux-mêmes, créant des auto-conversations confuses |
 | Pas de contrainte `UNIQUE (initiator_id, recipient_id)` | Les requêtes de démarrage de conversation concurrentes créent des lignes en double pour la même paire |
-| Retourner 404 au lieu de 403 sur l'accès non-participant | Révèle l'existence de l'ID de conversation aux non-participants |
+| Retourner 404 au lieu de 403 en cas d'accès par un non-participant | Révèle l'existence de l'ID de conversation aux non-participants |
 | Appeler `JsonRequestBodyParser::parse()` sur GET `/conversations/{id}/messages` | Les requêtes GET n'ont pas de corps ; le parser retourne 400 |
 | Vérifier la validité du contenu avant la vérification du participant | Fuite d'informations — l'attaquant peut sonder les IDs de conversation valides en envoyant du contenu vide et en observant 403 vs 422 |
 | Utiliser `is_numeric()` sans cast vers `int` puis `> 0` | `is_numeric("0")` est true ; l'ID utilisateur 0 serait traité comme valide |
 | Sauter la vérification d'existence utilisateur après la vérification de participant | `isParticipant()` vérifie uniquement les FK — les utilisateurs supprimés ou inexistants peuvent toujours apparaître si la DB n'a pas de cascade |
 | Autoriser n'importe quel utilisateur à lister les conversations d'un autre | IDOR — toujours vérifier `actorId === targetUserId` avant de retourner la liste de conversations |
-| Indexer uniquement sur `conversation_id` pour les messages | Index `id ASC` manquant cause un ORDER BY lent sur de grands historiques de messages |
+| Indexer uniquement sur `conversation_id` pour les messages | L'absence de `id ASC` dans l'index ralentit l'ORDER BY sur de grands historiques de messages |

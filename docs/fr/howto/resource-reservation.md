@@ -55,7 +55,7 @@ Deux plages horaires `[A.start, A.end)` et `[B.start, B.end)` se chevauchent si 
 A.start < B.end AND A.end > B.start
 ```
 
-Cela gère correctement tous les cas de chevauchement (contient, chevauche, identique) tout en permettant les créneaux adjacents (A.end = B.start est OK — sémantique d'intervalle semi-ouvert).
+Cela gère correctement tous les cas de chevauchement (inclusion, chevauchement partiel, plages identiques) tout en permettant les créneaux adjacents (A.end = B.start est OK — sémantique d'intervalle semi-ouvert).
 
 ```sql
 SELECT COUNT(*) FROM bookings
@@ -142,7 +142,7 @@ public function cancel(int $id, int $userId): string
 
 ## Évaluation VULN + ATK (FT216)
 
-Ce FT passe les évaluations VULN-A à VULN-L et ATK-01 à ATK-12 complètes :
+Ce FT passe l'intégralité des évaluations VULN-A à VULN-L et ATK-01 à ATK-12 :
 
 - **VULN-B** : Pas de mass assignment — les champs resource/booking sont explicitement liés
 - **VULN-C** : L'annulation retourne 403 pour le mauvais propriétaire ; les recherches resource/booking utilisent des IDs typés

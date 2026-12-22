@@ -1,6 +1,6 @@
 # Flux de réinitialisation de mot de passe
 
-Implémenter une réinitialisation de mot de passe sécurisée basée sur un token : demande → vérification → complétion.
+Implémenter une réinitialisation de mot de passe sécurisée basée sur un token : demande → vérification → finalisation.
 
 ## Vue d'ensemble
 
@@ -67,7 +67,7 @@ Retourner 404 pour les emails inconnus permettrait à un attaquant d'énumérer 
 
 ## Usage unique
 
-Définir `used_at` quand la réinitialisation se complète. Rejeter tout token qui a `used_at IS NOT NULL` :
+Définir `used_at` quand la réinitialisation est finalisée. Rejeter tout token qui a `used_at IS NOT NULL` :
 
 ```php
 if ($reset->isUsed()) {
@@ -86,7 +86,7 @@ public function isUsed(): bool
 
 ## Expiration
 
-Appliquer l'expiration à la fois au GET (vérification de statut) et au POST (complétion). Toujours vérifier l'expiration avant de vérifier `isUsed()` :
+Appliquer l'expiration à la fois au GET (vérification de statut) et au POST (finalisation). Toujours vérifier l'expiration avant de vérifier `isUsed()` :
 
 ```php
 if ($reset->isExpired($now)) {
@@ -127,7 +127,7 @@ public function toArray(): array
 }
 ```
 
-Exposer `user_id` lierait le token de réinitialisation à un ID de compte utilisateur, ce qui est inutile puisque le token lui-même est la credential d'autorisation.
+Exposer `user_id` lierait le token de réinitialisation à un ID de compte utilisateur, ce qui est inutile puisque le token lui-même constitue la preuve d'autorisation.
 
 ## Propriétés de sécurité
 
@@ -137,7 +137,7 @@ Exposer `user_id` lierait le token de réinitialisation à un ID de compte utili
 | Stockage du token | Hash SHA-256 uniquement — token brut jamais en DB |
 | Énumération d'utilisateurs | Toujours 202 depuis `POST /password-reset` |
 | Expiration | 1 heure ; vérifié au GET et au POST |
-| Usage unique | `used_at` défini à la complétion ; 409 à la réutilisation |
+| Usage unique | `used_at` défini à la finalisation ; 409 à la réutilisation |
 | Invalidation des anciens tokens | Tokens non utilisés précédents définis comme utilisés à la nouvelle demande |
 | Fuite de réponse | `user_id` et `token_hash` exclus de toutes les réponses |
 | Hachage du mot de passe | Argon2id |

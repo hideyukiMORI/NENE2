@@ -2,11 +2,11 @@
 
 > **Référence FT** : FT283 (`NENE2-FT/invitelog`) — Système de codes d'invitation : token hex 32 caractères (entropie 128 bits), validation datetime ISO 8601, cycle de vie statut pending→used, mapping de statut avec expression match, liste d'invitations protégée IDOR, 23 tests / 47 assertions PASS.
 
-Ce guide montre comment construire un système d'invitation sécurisé — générer des tokens à usage unique qui accordent l'accès lors du rachat.
+Ce guide montre comment construire un système d'invitation sécurisé — générer des tokens à usage unique qui accordent l'accès lorsqu'ils sont utilisés.
 
 ## Cas d'usage
 
-Un utilisateur crée un lien d'invitation (token) et le partage. Le destinataire rachète le token pour rejoindre. Chaque token est à usage unique et limité dans le temps.
+Un utilisateur crée un lien d'invitation (token) et le partage. Le destinataire utilise le token pour rejoindre. Chaque token est à usage unique et limité dans le temps.
 
 ## Schéma
 
@@ -28,9 +28,9 @@ CREATE INDEX IF NOT EXISTS idx_invitations_inviter ON invitations (inviter_id, i
 
 Points clés :
 - `token TEXT UNIQUE` — applique un token par ligne au niveau DB
-- `invitee_id` est `NULL` jusqu'au rachat
+- `invitee_id` est `NULL` jusqu'à l'utilisation
 - `status` — `'pending'` | `'used'`
-- `used_at` — défini lors du rachat, fournit un horodatage d'audit
+- `used_at` — défini lors de l'utilisation, fournit un horodatage d'audit
 
 ## Endpoints
 
@@ -38,7 +38,7 @@ Points clés :
 |---------|--------|------|-------------|
 | `POST` | `/invitations` | `X-User-Id` | Créer une invitation |
 | `GET` | `/invitations/{token}` | Aucune | Rechercher une invitation par token |
-| `POST` | `/invitations/{token}/use` | `X-User-Id` | Racheter une invitation |
+| `POST` | `/invitations/{token}/use` | `X-User-Id` | Utiliser une invitation |
 | `GET` | `/users/{userId}/invitations` | `X-User-Id` (soi-même seulement) | Lister les invitations de l'utilisateur |
 
 ## Génération de token
@@ -71,7 +71,7 @@ Le regex valide uniquement le format. La gestion du fuseau horaire (UTC vs local
 pending → used (unidirectionnel, irréversible)
 ```
 
-Seules les invitations `pending` peuvent être rachetées. Une fois utilisée, l'invitation est définitivement consommée.
+Seules les invitations `pending` peuvent être utilisées. Une fois utilisée, l'invitation est définitivement consommée.
 
 ## Rachat avec expression match
 
@@ -115,7 +115,7 @@ public function use(string $token, int $inviteeId): string
 }
 ```
 
-La séquence vérification-puis-mise-à-jour est une possible condition de course TOCTOU pour les rachats concurrents du même token. Pour la production, utiliser une transaction DB ou `UPDATE WHERE status = 'pending'` et vérifier les lignes affectées.
+La séquence vérification-puis-mise-à-jour est une possible condition de course TOCTOU pour les utilisations concurrentes du même token. Pour la production, utiliser une transaction DB ou `UPDATE WHERE status = 'pending'` et vérifier les lignes affectées.
 
 ## IDOR — Liste d'invitations
 
@@ -153,11 +153,11 @@ private function uid(ServerRequestInterface $req): ?int
 | Anti-pattern | Risque |
 |---|---|
 | Utiliser un token court/séquentiel (PIN à 4 chiffres) | Brute-forceable en millisecondes ; utiliser ≥128 bits aléatoires |
-| Stocker le token sans contrainte `UNIQUE` | La collision de token dupliqué cause une confusion de rachat |
+| Stocker le token sans contrainte `UNIQUE` | La collision de token dupliqué cause une confusion lors de l'utilisation |
 | Vérifier `status === 'pending'` avec comparaison laxiste | PHP `'0' == false` ; toujours utiliser `===` strict |
-| Pas de validation d'expiry lors du rachat | Les invitations expirées restent rachetables indéfiniment |
-| Retourner 403 sur la vérification IDOR de liste d'invitations | Révèle que l'utilisateur cible existe ; utiliser 404 pour masquer l'énumération |
-| Rachat atomique sans transaction | Les requêtes concurrentes peuvent toutes deux voir `pending` et toutes deux réussir — double rachat |
+| Pas de validation d'expiration lors de l'utilisation | Les invitations expirées restent utilisables indéfiniment |
+| Retourner 403 sur la vérification IDOR de liste d'invitations | Révèle que l'utilisateur cible existe ; utiliser 404 pour empêcher l'énumération |
+| Utilisation sans transaction | Les requêtes concurrentes peuvent toutes deux voir `pending` et toutes deux réussir — double utilisation |
 | Soft delete (`deleted_at`) au lieu de colonne de statut | La colonne de statut est auto-documentée ; `pending`/`used` est plus clair que null/non-null |
 | Accepter n'importe quelle chaîne comme `expires_at` | Injectable en SQL si non paramétrée ; utiliser une requête paramétrée + validation de format |
 | Remettre le statut à `pending` pour un token expiré | Permet la réutilisation de tokens qui étaient légitimement expirés |

@@ -119,7 +119,7 @@ GET /articles?limit=5&limit=1000
 // PHP prend la dernière valeur : 1000 → dépasse MAX_LIMIT → 422
 ```
 
-La plupart des implémentations PSR-7 prennent la dernière occurrence. Soit 422 (dernière valeur au-dessus de MAX) soit 200 avec la valeur valide est acceptable — ne jamais utiliser silencieusement 1000.
+La plupart des implémentations PSR-7 prennent la dernière occurrence. Un 422 (dernière valeur au-dessus de MAX) ou un 200 utilisant la valeur valide sont tous deux acceptables — ne jamais utiliser silencieusement 1000.
 
 ## Grand numéro de page
 
@@ -136,9 +136,9 @@ Une énorme page qui dépasse le total est valide — elle retourne des données
 
 | Anti-pattern | Risque |
 |---|---|
-| `(int) $raw` sans `ctype_digit` | `-1`, `1.5`, `" 10"` se castent tous silencieusement en entiers |
+| `(int) $raw` sans `ctype_digit` | `-1`, `1.5`, `" 10"` sont tous silencieusement convertis en entiers |
 | Regex `/^\d+$/` pour la validation d'entier | Retour arrière catastrophique (ReDoS) sur les longues entrées mixtes |
-| Pas de plafond MAX_LIMIT | `limit=999999` vide la table entière en une seule requête |
+| Pas de plafond MAX_LIMIT | `limit=999999` extrait la table entière en une seule requête |
 | Permettre `page=0` | `OFFSET = (0-1)*limit = -limit` corrompt ou génère une erreur dans la requête SQL |
 | Garde de dépassement par strlen uniquement | `"1.5"` fait 3 caractères — assez court pour passer mais pas un entier valide |
 | Pas de vérification minimum sur `author_id` | `author_id=0` retourne un résultat vide silencieusement ; sémantiquement invalide |

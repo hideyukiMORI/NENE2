@@ -21,7 +21,7 @@ if (!password_verify($inputPassword, $user->passwordHash)) {
 
 ## Algorithme : toujours utiliser `PASSWORD_ARGON2ID`
 
-`PASSWORD_DEFAULT` est toujours `bcrypt` à partir de PHP 8.4. Argon2id est résistant à la mémoire et résiste aux attaques GPU/ASIC.
+`PASSWORD_DEFAULT` reste `bcrypt` en PHP 8.4. Argon2id est coûteux en mémoire et résiste aux attaques GPU/ASIC.
 
 ```php
 // ❌ PASSWORD_DEFAULT = bcrypt — plus vulnérable au brute force GPU

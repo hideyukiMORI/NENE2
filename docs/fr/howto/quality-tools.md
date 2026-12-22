@@ -48,7 +48,7 @@ Ou définissez-la dans la section `scripts` de `composer.json` pour qu'elle s'ap
 
 ### Supprimer les faux positifs
 
-Si PHPStan émet un faux positif qui ne peut pas être corrigé (ex. une incompatibilité PHPDoc dans une classe vendor), utilisez une ignorance en ligne :
+Si PHPStan émet un faux positif qui ne peut pas être corrigé (ex. une incompatibilité PHPDoc dans une classe vendor), utilisez une directive d'exclusion en ligne :
 
 ```php
 /** @phpstan-ignore-next-line */

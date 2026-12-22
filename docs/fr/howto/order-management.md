@@ -129,6 +129,6 @@ return match ($result) {
 | Accepter des chaînes SKU libres | Surface d'injection ; allowlist avec regex (ex. `[A-Z0-9\-]{1,32}`) |
 | Pas de limite max d'articles | L'attaquant envoie un tableau de 10 000 articles causant une boucle INSERT lente |
 | Calculer le total côté client | Le client peut envoyer n'importe quel total ; toujours dériver de `quantity × unit_cents` |
-| Retourner 403 sur accès commande mauvais utilisateur | Révèle que la commande existe ; utiliser 404 pour cacher la propriété |
+| Retourner 403 lorsqu'un utilisateur accède à la commande d'un autre | Révèle que la commande existe ; utiliser 404 pour cacher la propriété |
 | Permettre l'annulation des commandes livrées | Les commandes traitées doivent être immuables ; utiliser une machine à états |
 | Omettre `ON DELETE CASCADE` sur order_items | Supprimer une commande laisse des articles orphelins |

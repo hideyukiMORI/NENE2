@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT348 (`NENE2-FT/webhooklog`) — Enregistrement de webhook avec filtres URL/secret/événement, dispatch d'événements avec journalisation de livraison par abonné, masquage du secret, mécanisme de retry, suivi du statut success/failed, 18 tests PASS.
 
-Ce guide montre comment construire un système de livraison de webhooks : enregistrer des abonnés d'endpoints, dispatcher des événements vers les hooks correspondants, journaliser chaque tentative de livraison, et relancer les échecs.
+Ce guide montre comment construire un système de livraison de webhooks : enregistrer des endpoints abonnés, dispatcher des événements vers les hooks correspondants, journaliser chaque tentative de livraison, et relancer les échecs.
 
 ## Schéma
 
@@ -296,7 +296,7 @@ POST /deliveries/9999/retry
 ### ATK-12 — Injection de payload pour exfiltrer des données côté serveur ✅ SAFE
 
 **Attack** : L'attaquant dispatche un événement avec `{"payload": {"__proto__": {"admin": true}}}` espérant que la pollution de prototype ou l'injection de template atteigne la livraison.
-**Result** : SAFE — `payload` est stocké comme une chaîne JSON et transmis verbatim à l'abonné. Le JSON PHP n'a pas de pollution de prototype ; l'injection de template nécessite un moteur de template explicite. Le payload est des données opaques.
+**Result** : SAFE — `payload` est stocké comme une chaîne JSON et transmis verbatim à l'abonné. Le JSON PHP n'a pas de pollution de prototype ; l'injection de template nécessite un moteur de template explicite. Le payload est une donnée opaque.
 
 ---
 

@@ -56,7 +56,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $req) use ($
 > **Erreur fréquente** : `$req->getAttribute('id')` retourne toujours `null`.
 > Utilisez toujours `$req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id']` à la place.
 
-Dans Express c'est `req.params.id`. Dans FastAPI c'est un argument de fonction typé. Dans NENE2 c'est une lecture explicite de tableau — plus verbeux mais impossible de confondre avec les paramètres de query string.
+Dans Express c'est `req.params.id`. Dans FastAPI c'est un argument de fonction typé. Dans NENE2 c'est une lecture explicite de tableau — plus verbeux mais impossible à confondre avec les paramètres de query string.
 
 ### Paramètres multiples
 
@@ -129,13 +129,13 @@ routeRegistrars: [
 ],
 ```
 
-Ou répartissez sur plusieurs fonctions registrar pour plus de clarté quand la liste de routes devient longue.
+Ou répartissez-les sur plusieurs fonctions registrar pour plus de clarté quand la liste de routes devient longue.
 
 > **Ordre d'enregistrement des routes** : le routeur effectue la correspondance dans l'**ordre
 > d'enregistrement**. Enregistrez **toujours les routes statiques avant les routes paramétrées**
 > lorsqu'elles partagent le même préfixe. Si vous enregistrez `GET /items/{id}` puis
 > `GET /items/summary`, une requête vers `/items/summary` correspondra à la route `{id}` avec
-> `id = "summary"` — produisant un 404 spécifique au domaine déroutant plutôt qu'une erreur de routage.
+> `id = "summary"` — produisant un 404 métier déroutant plutôt qu'une erreur de routage.
 >
 > ```php
 > // INCORRECT — /items/summary correspond à {id} avec id="summary"
@@ -224,7 +224,7 @@ jamais, car les routes du framework sont vérifiées en premier.
 
 | Chemin | Méthode | Description |
 |---|---|---|
-| `/` | GET | Endpoint de smoke du framework (nom, description, statut) |
+| `/` | GET | Endpoint de smoke test du framework (nom, description, statut) |
 | `/health` | GET | Vérification de santé |
 | `/machine/health` | GET | Vérification de santé pour clients machine (clé API requise) |
 | `/examples/ping` | GET | Exemple de ping |

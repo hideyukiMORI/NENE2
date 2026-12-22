@@ -64,13 +64,13 @@ $row = $this->executor->fetchOne(
 );
 ```
 
-`LEFT JOIN ... AND dv.is_current = 1` — la condition de jointure filtre uniquement sur la version actuelle. Un document sans versions retourne une ligne JOIN `NULL`, hydrée comme `currentVersion: null`.
+`LEFT JOIN ... AND dv.is_current = 1` — la condition de jointure filtre uniquement sur la version actuelle. Pour un document sans versions, les colonnes jointes valent `NULL`, ce qui est hydraté en `currentVersion: null`.
 
 ---
 
 ## Ajouter une version : transaction en trois étapes
 
-Ajouter une version nécessite trois opérations en séquence, enveloppées dans une transaction :
+Ajouter une version nécessite quatre opérations en séquence, enveloppées dans une transaction :
 
 ```php
 public function addVersion(int $documentId, string $content, string $now): Document
@@ -96,7 +96,7 @@ public function addVersion(int $documentId, string $content, string $now): Docum
 }
 ```
 
-`DatabaseTransactionManagerInterface::transactional()` enveloppe la closure dans une transaction. Si une étape lève une exception, la transaction est annulée. Le paramètre `$tx` est l'exécuteur scopé à la transaction — pas de connexion séparée nécessaire.
+`DatabaseTransactionManagerInterface::transactional()` enveloppe la closure dans une transaction. Si une étape lève une exception, la transaction est annulée. Le paramètre `$tx` est l'exécuteur limité à la transaction — pas de connexion séparée nécessaire.
 
 ---
 

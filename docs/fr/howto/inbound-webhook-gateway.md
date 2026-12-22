@@ -114,7 +114,7 @@ POST /sources/1/receive  {"event_id": "evt-dup", "event_type": "order.created"}
 → 200  {"status": "already_processed", "id": 5}
 ```
 
-`UNIQUE(source_id, event_id)` dans la DB applique cela au niveau stockage.
+`UNIQUE(source_id, event_id)` dans la DB garantit cela au niveau du stockage.
 
 ## Interrogation des événements
 
@@ -138,5 +138,5 @@ GET /events/9999
 | Retourner `secret` dans la réponse source | Divulgue la clé de signature à tout client pouvant lire la réponse API |
 | Utiliser `===` au lieu de `hash_equals()` pour la signature | L'attaque temporelle révèle le HMAC octet par octet |
 | Pas de déduplication par `event_id` | Les retentatives du provider causent un double traitement (double facturation, emails dupliqués) |
-| Vérifier la signature après le parsing JSON | L'attaquant peut créer un corps qui passe le parsing JSON mais échoue HMAC ; toujours vérifier les octets bruts d'abord |
+| Vérifier la signature après le parsing JSON | L'attaquant peut créer un corps qui passe le parsing JSON mais échoue à la vérification HMAC ; toujours vérifier les octets bruts d'abord |
 | Secret global unique pour toutes les sources | La compromission d'une intégration expose toutes les autres |

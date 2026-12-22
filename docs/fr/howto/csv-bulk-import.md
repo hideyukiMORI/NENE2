@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 Ce guide explique comment implémenter une API d'import CSV en masse avec NENE2.
-Propose la validation ligne par ligne, le succès partiel, la collecte d'erreurs et la gestion de l'historique d'import en tant qu'API REST.
+L'API REST fournit la validation ligne par ligne, le succès partiel, la collecte d'erreurs et la gestion de l'historique d'import.
 
 ---
 
@@ -147,7 +147,7 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ### PHP 8.4 : obligation du paramètre $escape dans str_getcsv()
 
-En PHP 8.4, le paramètre `$escape` de `str_getcsv()` est devenu obligatoire (période de transition vers un changement de valeur par défaut). Ne pas le spécifier génère une deprecation.
+En PHP 8.4, le paramètre `$escape` de `str_getcsv()` est devenu obligatoire (période de transition vers un changement de valeur par défaut). Ne pas le spécifier génère un avertissement de dépréciation.
 
 ```php
 // Incorrect : deprecation PHP 8.4
@@ -157,7 +157,7 @@ $fields = str_getcsv($line);
 $fields = str_getcsv($line, ',', '"', '\\');
 ```
 
-De plus, `str_getcsv()` peut retourner `null` pour les champs vides. En PHP 8.4, `trim(null)` génère aussi une deprecation — le traiter explicitement :
+De plus, `str_getcsv()` peut retourner `null` pour les champs vides. En PHP 8.4, `trim(null)` génère aussi un avertissement de dépréciation — le traiter explicitement :
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
@@ -197,7 +197,7 @@ if (isset($seenEmails[$email])) {
 $seenEmails[$email] = true;
 ```
 
-Capturer les erreurs de contrainte DB rend ambigu si la ligne a été insérée ou non, et les messages d'erreur sont opaques. La détection en amont est plus explicite et offre une meilleure UX.
+Quand on capture les erreurs de contrainte DB, on ne sait plus clairement si la ligne a été insérée ou non, et les messages d'erreur sont opaques. La détection en amont est plus explicite et offre une meilleure UX.
 
 ### Gestion des sauts de ligne CRLF
 

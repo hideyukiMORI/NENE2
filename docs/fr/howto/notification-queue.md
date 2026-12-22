@@ -98,7 +98,7 @@ Le `user_id` cible est spécifié dans le corps de la requête, validé comme `i
 | `type` corps | Un de : info, warning, error, success |
 | `title` corps | Non-vide, max 200 caractères |
 | En-tête `X-User-Id` | Requis pour lecture/suppression ; `ctype_digit`, >0 |
-| En-tête `X-Admin-Key` | Requis pour l'envoi ; à défaut fermé quand vide |
+| En-tête `X-Admin-Key` | Requis pour l'envoi ; accès refusé si vide (fail-closed) |
 
 ## Routes
 

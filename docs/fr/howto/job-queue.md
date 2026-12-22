@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 ```
 
-`idempotency_key UNIQUE` est appliqué au niveau base de données, pas juste niveau application. Cela prévient les conditions de course où deux requêtes HTTP concurrentes passent toutes deux la vérification application et tentent toutes deux un INSERT.
+`idempotency_key UNIQUE` est appliqué au niveau de la base de données, pas seulement au niveau de l'application. Cela prévient les conditions de course où deux requêtes HTTP concurrentes passent toutes deux la vérification application et tentent toutes deux un INSERT.
 
 ## Cycle de vie du travail
 
@@ -73,7 +73,7 @@ Le champ `error` stocke la raison du dernier échec même lors de la remise en f
 
 ## Idempotence
 
-Passer une `idempotency_key` lors de la création d'un travail pour rendre l'opération sûre à retenter depuis le client HTTP :
+Passer une `idempotency_key` lors de la création d'un travail pour que le client HTTP puisse réessayer l'opération sans risque :
 
 ```http
 POST /jobs
@@ -165,7 +165,7 @@ Le premier appel `fail` transite immédiatement le travail à `failed`.
 
 ## Décisions de conception
 
-**Pourquoi la logique de relance dans le repository, pas le worker ?** La décision de remettre en file est un invariant de couche données (retry_count < max_retries), pas de la logique métier. La placer dans le repository garde les workers simples et prévient l'incohérence des workers qui implémentent la vérification différemment.
+**Pourquoi la logique de relance dans le repository, pas le worker ?** La décision de remettre en file est un invariant de couche données (retry_count < max_retries), pas de la logique métier. La placer dans le repository garde les workers simples et évite les incohérences dues à des workers qui implémenteraient la vérification différemment.
 
 **Pourquoi la contrainte UNIQUE sur idempotency_key au niveau DB ?** Les vérifications niveau application ont des conditions de course sous des requêtes concurrentes. La contrainte DB est la garde faisant autorité ; la vérification niveau application est une optimisation pour éviter de dépendre de la gestion d'exceptions.
 

@@ -112,7 +112,7 @@ public function logAccess(int $customerId, string $accessor, string $now): void
 ## Propriétés de sécurité
 
 - **Masqué par défaut** : toutes les réponses GET masquent les PII sauf si `X-Role: admin` est présent.
-- **Accesseur forcé** : le démasquage admin nécessite `X-Accessor` ; 403 si absent — pas d'accès admin anonyme.
+- **Accesseur obligatoire** : le démasquage admin nécessite `X-Accessor` ; 403 si absent — pas d'accès admin anonyme.
 - **Audit immuable** : aucune route ne supprime ou met à jour les entrées d'audit.
-- **Stockage paramétrisé** : les PII sont stockées via des instructions préparées — les tentatives d'injection SQL sont stockées comme des littéraux.
+- **Stockage paramétré** : les PII sont stockées via des instructions préparées — les tentatives d'injection SQL sont stockées comme des littéraux.
 - **Précision de rôle** : seule la valeur exacte `admin` accorde le démasquage ; `ADMIN`, `superuser`, etc. sont traités comme des utilisateurs normaux.

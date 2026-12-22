@@ -9,7 +9,7 @@ Couvre le calcul dynamique de position, la machine d'états, la prévention IDOR
 - **Calcul de position dynamique** : la position n'est pas stockée en DB, elle est calculée à la demande avec `COUNT(*)`
 - Machine d'états : `waiting` → `approved` / `declined` (à sens unique, non annulable)
 - Seuls les utilisateurs en attente peuvent partir (`approved`/`declined` ne peuvent plus partir)
-- Les administrateurs peuvent lister, approuver et refuser tous les entrées (`X-Admin-Key`)
+- Les administrateurs peuvent lister, approuver et refuser toutes les entrées (`X-Admin-Key`)
 - Ne pas inclure `user_id` dans les réponses côté utilisateur (prévention IDOR)
 
 ## Endpoints
@@ -77,7 +77,7 @@ waiting ──→ approved
         └─→ declined
 ```
 
-- `waiting` ne peut transitionner qu'en `approved` ou `declined`
+- `waiting` ne peut passer qu'à l'état `approved` ou `declined`
 - Une fois en état terminal, aucun changement possible (déterminé par `isTerminal()`)
 - Seuls les utilisateurs en attente peuvent partir avec `DELETE /waitlist/me`
 

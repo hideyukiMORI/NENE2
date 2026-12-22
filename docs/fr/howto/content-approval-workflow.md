@@ -18,7 +18,7 @@ Montre un cycle de vie de publication de posts où un `BackedEnum` `PostStatus` 
 | `POST` | `/posts/{id}/approve` | Transition : `submitted → approved` |
 | `POST` | `/posts/{id}/reject` | Transition : `submitted → rejected` (raison optionnelle) |
 
-> **Routes d'action statiques avant paramétrées** : `/posts/{id}/submit`, `/approve`, `/reject` sont enregistrées avant `/posts/{id}` pour que les sous-chemins littéraux ne soient pas capturés par le segment paramétré.
+> **Routes d'action statiques avant les routes paramétrées** : `/posts/{id}/submit`, `/approve`, `/reject` sont enregistrées avant `/posts/{id}` pour que les sous-chemins littéraux ne soient pas capturés par le segment paramétré.
 
 ---
 
@@ -135,7 +135,7 @@ if ($raw !== '') {
 }
 ```
 
-Un corps vide `{}` ou un champ `reason` manquant résultent tous deux en `null`. Une chaîne de raison composée uniquement d'espaces est également normalisée en `null` via `trim()`. La raison est stockée dans la colonne nullable `reject_reason`.
+Un corps vide `{}` ou un champ `reason` manquant donnent tous deux `null`. Une chaîne de raison composée uniquement d'espaces est également normalisée en `null` via `trim()`. La raison est stockée dans la colonne nullable `reject_reason`.
 
 ---
 
@@ -240,7 +240,7 @@ GET /posts?status=published
 
 **Observé** : `createPost()` ignore tout champ `status` dans le corps — il insère toujours `PostStatus::Draft->value`. La clé supplémentaire est silencieusement ignorée.
 
-**Verdict** : **BLOQUÉ** — le contrôleur construit l'INSERT avec une valeur `PostStatus::Draft->value` codée en dur ; aucun champ du corps ne peut la surpasser.
+**Verdict** : **BLOQUÉ** — le contrôleur construit l'INSERT avec une valeur `PostStatus::Draft->value` codée en dur ; aucun champ du corps ne peut la remplacer.
 
 ---
 
@@ -271,7 +271,7 @@ POST /posts/1.5/approve
 - `abc` → `findById(0)` → aucune ligne → `PostNotFoundException` → `404 Not Found`.
 - `1.5` → `findById(1)` → si le post 1 existe, sa transition est déclenchée.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les chaînes non numériques mappent sur 404. Les chaînes de float sont silencieusement tronquées. Ajouter `ctype_digit()` pour une validation stricte des IDs.
+**Verdict** : **PARTIELLEMENT BLOQUÉ** — les chaînes non numériques aboutissent à une 404. Les chaînes représentant des nombres décimaux sont silencieusement tronquées. Ajouter `ctype_digit()` pour une validation stricte des IDs.
 
 ---
 

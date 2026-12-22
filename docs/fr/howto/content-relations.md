@@ -13,7 +13,7 @@ Liez des articles (ou n'importe quelle ressource) entre eux en utilisant une **t
 | Les ressources se lient entre elles avec des arêtes typées | Vous n'avez besoin que de liens "related" non typés |
 | Des arêtes asymétriques sont nécessaires (A est une suite de B) | Un simple système de tags est suffisant |
 | Les requêtes bidirectionnelles doivent rester rapides | La traversée de graphe sur plusieurs sauts est requise |
-| Le type de relation conduit le comportement UI ("Voir les suites") | — |
+| Le type de relation pilote le comportement de l'interface ("Voir les suites") | — |
 
 ---
 
@@ -174,7 +174,7 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 DELETE /articles/1/relations/2?type=sequel
 ```
 
-Le paramètre de requête `type` est **requis** — une paire peut avoir plusieurs types de relation simultanément, donc le type désambiguïse quelle arête supprimer.
+Le paramètre de requête `type` est **requis** — une paire peut avoir plusieurs types de relation simultanément, donc le type permet de déterminer quelle arête supprimer.
 
 ---
 

@@ -1,10 +1,10 @@
 # How-to : Verrou distribué
 
-> **Référence FT** : FT288 (`NENE2-FT/distlocklog`) — Verrou distribué : contrainte DB UNIQUE(resource), vérification de propriétaire, expiration basée sur TTL, re-acquisition de verrou expiré par conception, enum ReleaseResult (Released/NotFound/Forbidden), 403 sur incompatibilité de propriétaire, 16 tests / 27 assertions PASS.
+> **Référence FT** : FT288 (`NENE2-FT/distlocklog`) — Verrou distribué : contrainte DB UNIQUE(resource), vérification de propriétaire, expiration basée sur TTL, re-acquisition de verrou expiré par conception, enum ReleaseResult (Released/NotFound/Forbidden), 403 en cas de non-concordance du propriétaire, 16 tests / 27 assertions PASS.
 >
 > **Évaluation ATK** : ATK-01 à ATK-12 inclus à la fin de ce document.
 
-Ce guide montre comment implémenter une API de verrou distribué — empêcher les opérations concurrentes sur la même ressource en émettant des verrous avec bail.
+Ce guide montre comment implémenter une API de verrou distribué — qui empêche les opérations concurrentes sur la même ressource en émettant des verrous avec bail.
 
 ## Qu'est-ce qu'un verrou distribué ?
 
@@ -115,21 +115,21 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 ### ATK-02 — Libérer un verrou appartenant à un autre 🚫 BLOCKED
 
 **Attack**: L'attaquant envoie `DELETE /locks/payment:42` avec `{ "owner": "attacker" }` pour libérer de force un verrou.
-**Result**: BLOCKED — le repository vérifie `lock.owner === $body_owner`. Incompatibilité → `ReleaseResult::Forbidden` → 403.
+**Result**: BLOCKED — le repository vérifie `lock.owner === $body_owner`. Non-concordance → `ReleaseResult::Forbidden` → 403.
 
 ---
 
 ### ATK-03 — Voler le verrou après expiration 🚫 BLOCKED (par conception)
 
 **Attack**: L'attaquant attend l'expiration du verrou, puis l'acquiert.
-**Result**: BLOCKED (par conception) — les verrous expirés peuvent être re-acquis par n'importe quel propriétaire. C'est le comportement prévu : l'expiration basée sur TTL est comment les détenteurs plantés perdent leurs verrous. Réduire les attaques basées sur TTL nécessite une coordination (renouvellement par heartbeat).
+**Result**: BLOCKED (par conception) — les verrous expirés peuvent être re-acquis par n'importe quel propriétaire. C'est le comportement prévu : c'est par l'expiration basée sur le TTL que les détenteurs plantés perdent leurs verrous. Réduire le risque d'attaques basées sur le TTL nécessite une coordination (renouvellement par heartbeat).
 
 ---
 
 ### ATK-04 — Renouveler un verrou appartenant à un autre 🚫 BLOCKED
 
 **Attack**: L'attaquant envoie `POST /locks/payment:42/renew` avec `{ "owner": "attacker", "ttl_seconds": 3600 }`.
-**Result**: BLOCKED — le renouvellement vérifie `lock.owner === $body_owner`. Incompatibilité → 403 Forbidden.
+**Result**: BLOCKED — le renouvellement vérifie `lock.owner === $body_owner`. Non-concordance → 403 Forbidden.
 
 ---
 
@@ -207,7 +207,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 | ATK-12 | Nom de ressource extrêmement long | ⚠️ NOTE DE CONCEPTION |
 
 **11 BLOCKED, 1 NOTE DE CONCEPTION, 0 EXPOSED**
-La vérification de propriétaire, la protection contre les races `UNIQUE(resource)`, la validation TTL et les requêtes paramétrisées préviennent tous les vecteurs d'attaque critiques.
+La vérification de propriétaire, la protection `UNIQUE(resource)` contre les conditions de concurrence, la validation TTL et les requêtes paramétrisées préviennent tous les vecteurs d'attaque critiques.
 
 ---
 
@@ -217,10 +217,10 @@ La vérification de propriétaire, la protection contre les races `UNIQUE(resour
 |---|---|
 | Pas de contrainte `UNIQUE(resource)` | Race condition : deux propriétaires acquièrent tous les deux ; vulnérabilité TOCTOU |
 | Libération sans vérification de propriétaire | N'importe quel processus peut libérer n'importe quel verrou ; aucune garantie d'exclusivité |
-| Pas de TTL sur les verrous | Le verrou du détenteur planté persiste indéfiniment ; deadlock système |
+| Pas de TTL sur les verrous | Le verrou d'un détenteur planté persiste indéfiniment ; deadlock système |
 | Accepter un TTL de 0 ou négatif | Le verrou est déjà expiré à la création ; immédiatement re-acquérable |
-| Retourner 404 sur incompatibilité de propriétaire (libération) | L'attaquant ne peut pas distinguer "le verrou n'existe pas" de "mauvais propriétaire" ; utiliser 403 |
-| Accepter chaîne/float comme TTL | `"3600"` semble valide mais `is_int` échoue ; vérification de type stricte prévient les bugs subtils |
+| Retourner 404 en cas de non-concordance du propriétaire (libération) | L'attaquant ne peut pas distinguer "le verrou n'existe pas" de "mauvais propriétaire" ; utiliser 403 |
+| Accepter chaîne/float comme TTL | `"3600"` semble valide mais `is_int` échoue ; une vérification stricte du type prévient les bugs subtils |
 | Stocker le propriétaire sans validation | Un propriétaire vide contourne la propriété ; toujours valider non vide |
 | Pas de limite de longueur sur resource | La limite de chemin du serveur web est la seule garde ; ajouter une validation explicite |
 | Renouveler les verrous expirés | Un verrou expiré n'appartient à personne ; re-acquérir plutôt que renouveler |

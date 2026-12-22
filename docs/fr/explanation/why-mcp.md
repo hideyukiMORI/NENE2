@@ -23,7 +23,7 @@ L'agent IA n'atteint jamais directement la base de données. Toute opération pa
 
 ### 1. Le contrat API est la source de vérité
 
-Le document OpenAPI décrit quelles opérations existent, quelles entrées elles acceptent et quelles sorties elles retournent. Les requêtes SQL contournent ce contrat.
+Le document OpenAPI décrit quelles opérations existent, quelles entrées elles acceptent et quelles sorties elles retournent. Les requêtes SQL contournent ce contrat. Un agent qui écrit du SQL peut toucher silencieusement des données hors du périmètre prévu d'une opération.
 
 ### 2. L'autorisation vit au niveau API
 
@@ -31,17 +31,37 @@ L'authentification par clé API, la politique CORS et les limites de taille de r
 
 ### 3. Les erreurs structurées aident les agents à se rétablir
 
-Quand un appel API échoue, l'agent reçoit une réponse Problem Details avec un `type` lisible par machine et des `errors` structurés.
+Quand un appel API échoue, l'agent reçoit une réponse Problem Details avec un `type` lisible par machine et des `errors` structurés. Une requête SQL en échec renvoie une chaîne d'erreur de base de données que l'agent doit analyser ou ignorer.
 
 ### 4. Les mêmes endpoints servent tous les clients
 
-Le serveur MCP appelle les mêmes routes qu'un navigateur, une suite de tests ou une commande curl.
+Le serveur MCP appelle les mêmes routes qu'un navigateur, une suite de tests ou une commande curl. Cela signifie que :
+
+- Les tests OpenAPI valident le comportement accessible via MCP.
+- La journalisation des requêtes capture les opérations MCP au même titre que les requêtes humaines.
+- Aucune surface de test de base de données distincte n'est nécessaire pour les chemins MCP.
+
+## Pourquoi MCP en particulier ?
+
+MCP est un protocole ouvert doté d'un écosystème croissant de clients (Claude, Cursor, Zed, VS Code, …). Implémenter MCP plutôt qu'une intégration IA propriétaire permet au même `local-mcp-server.php` de fonctionner avec différents clients sans modification.
+
+Le serveur MCP est aussi un processus stdio, et non un serveur HTTP. Il n'a donc aucun port ouvert et ne peut pas être atteint accidentellement depuis l'extérieur de la machine de développement.
 
 ## Niveaux de sécurité des outils
+
+Les outils MCP de NENE2 portent un niveau de sécurité explicite :
 
 | Niveau | Exemples | Exigences |
 |-------|----------|-----------|
 | `read` | `getHealth`, `getNote` | Clé API uniquement |
 | `write` | `createNote`, `updateNote` | Identique |
-| `admin` | Modifications de rôles | Étape de confirmation |
-| `destructive` | Suppressions en masse | Hors périmètre local |
+| `admin` | Modifications de rôles (hypothétiques) | Étape de confirmation explicite |
+| `destructive` | Suppressions en masse | Hors périmètre en développement local |
+
+Commencer par les outils `read` et n'ajouter des outils `write` que sur périmètre explicite réduit le risque qu'un agent modifie l'état sans intention.
+
+## Pour aller plus loin
+
+- `docs/integrations/mcp-tools.md` — politique du catalogue d'outils
+- `docs/integrations/local-mcp-server.md` — exécution du serveur local
+- `docs/mcp/tools.json` — définitions actuelles des outils

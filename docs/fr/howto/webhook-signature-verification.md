@@ -3,7 +3,7 @@
 > **Référence FT** : FT260 (`NENE2-FT/hmaclog`) — Vérification de signature de webhook : HMAC-SHA256, comparaison à temps constant, prévention des attaques de rejeu
 > **ATK** : FT260 — test d'attaque cracker-mindset (ATK-01 à ATK-12)
 
-Démontre comment vérifier les requêtes de webhook entrants en utilisant une signature HMAC-SHA256 style Stripe.
+Démontre comment vérifier les requêtes de webhook entrantes en utilisant une signature HMAC-SHA256 style Stripe.
 L'en-tête de signature lie un timestamp au corps de la requête, empêchant à la fois la falsification et les attaques de rejeu.
 `hash_equals()` est utilisé pour une comparaison à temps constant afin de prévenir les attaques temporelles.
 
@@ -43,7 +43,7 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 
 Le timestamp est inclus dans le calcul HMAC. Cela signifie :
 - Une signature valide n'est valide que pour le corps sur lequel elle a été calculée (la modification du corps invalide la sig).
-- Une signature valide n'est valide qu'au moment de sa génération (rejouer une ancienne signature valide échoue au contrôle du timestamp même si le HMAC est correct).
+- Une signature valide n'est acceptée que dans une courte fenêtre autour du moment de sa génération (rejouer une ancienne signature valide échoue au contrôle du timestamp même si le HMAC est correct).
 
 ---
 
@@ -202,7 +202,7 @@ X-Webhook-Signature: t=<timestamp-from-10-minutes-ago>,v1=<valid-hmac>
 **Observed** : `checkTimestamp($timestamp)` calcule `abs(time() - $timestamp)`.
 10 minutes = 600 secondes > tolérance de 300 secondes. `SignatureException` levée. 401 retourné.
 
-**Verdict** : **BLOCKED** — les attaques de rejeu sont défaites par la tolérance de timestamp de 300 secondes.
+**Verdict** : **BLOCKED** — les attaques de rejeu sont déjouées par la tolérance de timestamp de 300 secondes.
 
 ---
 
@@ -246,7 +246,7 @@ X-Webhook-Signature: v1=<some-hmac>
 
 **Observed** : `parseHeader()` vérifie `isset($parts['t'], $parts['v1'])`. `t` manquant lève `SignatureException('Malformed X-Webhook-Signature header.')`. 401 retourné.
 
-**Verdict** : **BLOCKED** — le parseur d'en-tête applique les champs obligatoires.
+**Verdict** : **BLOCKED** — le parseur d'en-tête impose la présence des champs obligatoires.
 
 ---
 
@@ -290,7 +290,7 @@ X-Webhook-Signature: t=1234abc,v1=<some-hmac>
 
 **Observed** : `parseHeader()` vérifie `ctype_digit($parts['t'])`. Les caractères non-numériques causent `SignatureException('Malformed X-Webhook-Signature header.')`. 401 retourné.
 
-**Verdict** : **BLOCKED** — `ctype_digit()` applique que le timestamp est une chaîne d'entier pur.
+**Verdict** : **BLOCKED** — `ctype_digit()` impose que le timestamp soit une chaîne d'entier pur.
 
 ---
 
@@ -356,7 +356,7 @@ Si la signature était `HMAC(body)` uniquement, un attaquant qui capture une req
 
 ### Pourquoi `hash_equals()` au lieu de `===` ?
 
-Le `===` de PHP est une comparaison court-circuit : il s'arrête dès que deux caractères diffèrent. Un attaquant qui peut faire des milliers de requêtes et mesurer les temps de réponse peut apprendre combien de caractères de début de la signature attendue correspond à sa tentative — un octet à la fois — et forcer brutalement le secret. `hash_equals()` s'exécute en temps constant quelle que soit la divergence des chaînes.
+Le `===` de PHP est une comparaison court-circuit : il s'arrête dès que deux caractères diffèrent. Un attaquant qui peut faire des milliers de requêtes et mesurer les temps de réponse peut apprendre combien de caractères de début de la signature attendue correspondent à sa tentative — un octet à la fois — et retrouver le secret par force brute. `hash_equals()` s'exécute en temps constant quelle que soit la divergence des chaînes.
 
 ---
 

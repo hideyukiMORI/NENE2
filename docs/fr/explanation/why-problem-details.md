@@ -22,20 +22,32 @@ Content-Type: application/problem+json
 
 ### 1. Les clients peuvent gérer les erreurs de façon générique
 
-Un client qui connaît RFC 9457 peut afficher `title` et `status` pour toute erreur de toute API RFC 9457, sans connaître l'application spécifique.
+Un client qui connaît RFC 9457 peut afficher `title` et `status` pour toute erreur de toute API RFC 9457, sans connaître l'application spécifique. Les champs propres à l'application, comme `errors`, sont des extensions additives : ils ajoutent des détails sans casser les handlers génériques.
 
 ### 2. `Content-Type: application/problem+json` est lisible par machine
 
-Quand une réponse porte `application/problem+json`, un client sait qu'il a reçu un objet d'erreur. Cette distinction importe pour les outils MCP et autres clients machine.
+Quand une réponse porte `application/problem+json`, un client sait qu'il a reçu un objet d'erreur, et non un succès partiel. Cette distinction importe pour les outils MCP et les autres clients machine qui inspectent le Content-Type avant de désérialiser.
 
 ### 3. L'URI `type` donne aux erreurs une identité stable
 
-Chaque type de problème a une URI comme `https://nene2.dev/problems/validation-failed`. Cette URI est stable, documentable et utilisable pour du pattern matching côté client.
+Chaque type de problème a une URI comme `https://nene2.dev/problems/validation-failed`. Cette URI est :
+
+- Stable — elle identifie toujours l'erreur même lorsque différentes erreurs partagent le même code de statut HTTP
+- Documentable — l'URI peut pointer vers une documentation lisible par un humain
+- Exploitable côté client — un client peut aiguiller sur la chaîne `type` plutôt que d'analyser le `title`
 
 ### 4. C'est un standard publié
 
-RFC 9457 (successeur de RFC 7807) est un standard IETF publié. L'utiliser signifie que le format d'erreur n'est pas une invention maison qui nécessite une documentation pour chaque consommateur d'API.
+RFC 9457 (successeur de RFC 7807) est un standard IETF publié. L'utiliser signifie que le format d'erreur n'est pas une invention maison qu'il faudrait expliquer à chaque consommateur d'API.
+
+## Compromis
+
+| Bénéfice | Coût |
+|---------|------|
+| Type d'erreur lisible par machine | Exige de choisir un schéma d'URI `type` |
+| Contrats client stables | Plus verbeux que `{"error": "..."}` |
+| Modèle d'extension additif | Les clients doivent comprendre le standard de base |
 
 ## Les URIs `nene2.dev`
 
-Les URIs `type` de NENE2 utilisent actuellement `https://nene2.dev/problems/...` comme domaine de substitution. Avant la mise en production, le déployeur doit soit enregistrer ce domaine, soit remplacer l'URL de base dans `ProblemDetailsResponseFactory`.
+Les URIs `type` de NENE2 utilisent actuellement `https://nene2.dev/problems/...` comme domaine de substitution. Avant la mise en production, le déployeur doit soit enregistrer `nene2.dev` et y héberger la documentation des problèmes, soit remplacer l'URL de base par un domaine propre au projet dans `ProblemDetailsResponseFactory`. Cette décision est suivie dans le cadre de la phase 26 (Production Deployment Guide).

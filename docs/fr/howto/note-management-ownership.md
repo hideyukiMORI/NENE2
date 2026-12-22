@@ -1,7 +1,7 @@
 # How-to : Gestion de notes avec propriété
 
 > **Référence FT** : FT240 (`NENE2-FT/noteslog`) — API de gestion de notes
-> **ATK** : FT240 — test d'attaque mentalité cracker (ATK-01 à ATK-12)
+> **ATK** : FT240 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
 Démontre une API de gestion de notes avec opérations scopées par propriétaire, identification par en-tête `X-Auth-User`, prévention IDOR via `WHERE id = ? AND owner_id = ?`, et mises à jour par fusion de champs qui préservent les champs non spécifiés.
 
@@ -21,7 +21,7 @@ Démontre une API de gestion de notes avec opérations scopées par propriétair
 
 ## Identification par en-tête `X-Auth-User`
 
-L'API utilise un en-tête minimal de chaîne `X-Auth-User` comme identité de l'appelant :
+L'API utilise un simple en-tête textuel `X-Auth-User` comme identité de l'appelant :
 
 ```php
 private function resolveAuthUser(ServerRequestInterface $request): ?string
@@ -32,9 +32,9 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 }
 ```
 
-`trim()` supprime les espaces en début/fin. Un en-tête vide-après-trim → `null` → `401 Unauthorized`. Toute chaîne non-vide est acceptée comme ID utilisateur valide — il n'y a pas de vérification de token.
+`trim()` supprime les espaces en début/fin. Un en-tête vide après trim → `null` → `401 Unauthorized`. Toute chaîne non-vide est acceptée comme ID utilisateur valide — il n'y a pas de vérification de token.
 
-C'est intentionnellement faible à des fins de démonstration. En production, remplacer par des claims JWT vérifiés ou des sessions basées sur cookie de session.
+C'est intentionnellement faible à des fins de démonstration. En production, remplacer par des claims JWT vérifiés ou des sessions adossées à un cookie.
 
 ---
 
@@ -259,7 +259,7 @@ GET /notes/1.5
 - `abc` → `findByIdAndOwner(0, ...)` → pas de ligne → `404 Not Found`.
 - `1.5` → `findByIdAndOwner(1, ...)` → si la note 1 appartient à l'appelant, elle est retournée.
 
-**Verdict** : **PARTIELLEMENT BLOCKED** — les chaînes non numériques correspondent à 404. Les floats sont silencieusement tronqués. Ajouter un garde `ctype_digit()` pour une validation stricte.
+**Verdict** : **PARTIELLEMENT BLOCKED** — les chaînes non numériques aboutissent à un 404. Les floats sont silencieusement tronqués. Ajouter un garde `ctype_digit()` pour une validation stricte.
 
 ---
 

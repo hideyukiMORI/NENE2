@@ -123,7 +123,7 @@ if ($code === '') {
 ## Patterns de sécurité
 
 - **Admin fail-closed** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
-- **Pattern de code** : équivalent `ctype_digit()` pour les codes — regex `/\A[A-Z0-9]{4,32}\z/`
+- **Pattern de code** : la regex `/\A[A-Z0-9]{4,32}\z/` joue pour les codes le rôle que `ctype_digit()` joue pour les ID numériques
 - **`is_int()`** : vérification de type stricte pour `discount` et `max_uses` — rejette les floats
 - **Expiration ISO 8601** : validation par regex + comparaison lexicographique (chaînes UTC)
 - **Incrément atomique** : `UPDATE SET used_count = used_count + 1` empêche les race conditions

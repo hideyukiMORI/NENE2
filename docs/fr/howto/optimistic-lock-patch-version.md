@@ -108,8 +108,8 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-01 — Brute force de version pour écraser ✅ SAFE
 
-**Attaque** : L'attaquant cycle la version `1, 2, 3…` jusqu'à ce qu'une réussisse, écrasant le contenu courant.
-**Résultat** : SAFE — Le brute force trouve éventuellement la version courante mais c'est une écriture légitime, pas une escalade de privilèges. L'autorisation de propriété (non montrée) prévient les écritures non autorisées.
+**Attaque** : L'attaquant essaie successivement les versions `1, 2, 3…` jusqu'à ce que l'une réussisse, écrasant le contenu courant.
+**Résultat** : SAFE — Le brute force finit par trouver la version courante mais c'est une écriture légitime, pas une escalade de privilèges. L'autorisation de propriété (non montrée) prévient les écritures non autorisées.
 
 ---
 
@@ -157,7 +157,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-08 — Version zéro 🚫 BLOCKED
 
-**Attaque** : Envoyer `"version": 0` pour saper la version minimale.
+**Attaque** : Envoyer `"version": 0` pour passer sous la version minimale.
 **Résultat** : BLOCKED — La version commence à 1. `0 !== 1` → conflit 409.
 
 ---

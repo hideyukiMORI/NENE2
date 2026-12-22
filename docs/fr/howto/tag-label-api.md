@@ -50,11 +50,11 @@ public function findOrCreate(string $name): array
 }
 ```
 
-Le handler `attachTag` utilise aussi find-or-create pour que les clients puissent attacher des tags sans une étape de création séparée.
+Le handler `attachTag` utilise aussi find-or-create pour que les clients puissent attacher des tags sans étape de création séparée.
 
 ## Validation du nom de tag
 
-Les noms de tags sont normalisés en minuscules et validés avec un regex de format strict :
+Les noms de tags sont normalisés en minuscules et validés avec une regex de format strict :
 
 ```php
 private const string TAG_PATTERN = '/\A[a-z0-9-]{1,50}\z/';

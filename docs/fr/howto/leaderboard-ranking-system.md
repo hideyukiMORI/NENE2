@@ -13,7 +13,7 @@ Ce guide explique comment construire un leaderboard où les utilisateurs soumett
 - `POST /leaderboards` — créer un leaderboard
 - `POST /leaderboards/{id}/scores` — soumettre un score (conservé seulement si c'est un nouveau meilleur personnel)
 - `GET /leaderboards/{id}/rankings` — top N classements (score descendant, `?limit=N`)
-- `GET /leaderboards/{id}/rankings/me` — rang et score propre à l'appelant
+- `GET /leaderboards/{id}/rankings/me` — rang et score de l'appelant
 - `DELETE /leaderboards/{id}/scores/{userId}` — supprimer son propre score (propriétaire seulement)
 
 ---
@@ -97,7 +97,7 @@ public function getUserRank(int $leaderboardId, int $userId): ?int
 }
 ```
 
-Si 0 utilisateurs ont un score plus élevé, le rang est 1. Si 5 utilisateurs ont un score plus élevé, le rang est 6. Les ex aequo obtiennent le même rang.
+Si aucun utilisateur n'a un score plus élevé, le rang est 1. Si 5 utilisateurs ont un score plus élevé, le rang est 6. Les ex aequo obtiennent le même rang.
 
 ---
 
@@ -123,7 +123,7 @@ if ($limit <= 0 || $limit > 100) {
 }
 ```
 
-Plafonner la limite pour prévenir `?limit=99999` de scanner toute la table.
+Plafonner la limite pour empêcher `?limit=99999` de parcourir toute la table.
 
 ---
 
@@ -152,8 +152,8 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 
 | Piège | Correction |
 |-------|------------|
-| Stocker toutes les scores soumis au lieu du meilleur | Vérification `findScore()` avant INSERT ; UPDATE si plus élevé |
+| Stocker tous les scores soumis au lieu du meilleur | Vérification `findScore()` avant INSERT ; UPDATE si plus élevé |
 | Utiliser RANK() qui peut ne pas exister dans SQLite | `COUNT(*) WHERE score > ?` donne un rang équivalent |
 | IDOR sur la suppression de score | Vérifier `$actorId !== $userId` → 403 |
 | Paramètre de limite non plafonné cause un scan de table | Plafonner `limit` à la plage 1-100 |
-| Score float/chaîne contourne `is_int()` | `!is_int($score)` rejette les floats et chaînes dans le décodage JSON PHP 8 |
+| Score float/chaîne accepté sans vérification `is_int()` | `!is_int($score)` rejette les floats et chaînes issus du décodage JSON en PHP 8 |

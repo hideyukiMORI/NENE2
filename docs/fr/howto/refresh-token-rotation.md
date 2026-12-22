@@ -126,8 +126,8 @@ private function refresh(ServerRequestInterface $request): ResponseInterface
 ```
 
 **Détection de réutilisation** : si un token de rafraîchissement révoqué arrive à l'endpoint `/auth/refresh`,
-cela signifie soit que l'utilisateur relit un ancien token (inhabituel) soit qu'un attaquant l'a volé.
-`revokeAllForUser()` force chaque session à se re-authentifier, limitant le rayon d'explosion.
+cela signifie soit que l'utilisateur rejoue un ancien token (inhabituel), soit qu'un attaquant l'a volé.
+`revokeAllForUser()` force chaque session à se re-authentifier, limitant l'étendue des dégâts.
 
 ---
 
@@ -170,7 +170,7 @@ public function isValid(): bool
 }
 ```
 
-La comparaison de chaînes fonctionne pour les dates ISO-8601 triées lexicographiquement. Si vous stockez
+La comparaison de chaînes fonctionne pour les dates ISO-8601 de même format et de même fuseau horaire, car elles se trient lexicographiquement. Si vous stockez
 les timestamps comme entiers Unix, comparez avec `time()` à la place.
 
 ---
@@ -215,7 +215,7 @@ expire, évitant une requête échouée suivie d'un rafraîchissement.
 4. La déconnexion retourne toujours 204 — pas de 401/404 conditionnel
 5. La TTL du token d'accès est courte (≤ 15 minutes)
 6. Le claim `jti` est présent dans les tokens d'accès
-7. Les tests couvrent la rotation croisée de tokens (ancien token invalide après rafraîchissement) et la détection de réutilisation
+7. Les tests couvrent la rotation de tokens (ancien token invalide après rafraîchissement) et la détection de réutilisation
 
 ---
 

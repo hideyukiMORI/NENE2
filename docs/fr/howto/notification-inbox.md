@@ -1,6 +1,6 @@
 # How-to : API de boîte de réception de notifications
 
-> **Référence FT** : FT271 (`NENE2-FT/notificationlog`) — Boîte de réception de notifications : création de notification avec liste blanche de types, protection IDOR par utilisateur (404 pas 403), pattern admin à défaut fermé, marquage en masse comme lu, idempotence de is_read, limitation de pagination avec liaison PDO::PARAM_INT, 31 tests / 98 assertions PASS.
+> **Référence FT** : FT271 (`NENE2-FT/notificationlog`) — Boîte de réception de notifications : création de notification avec liste blanche de types, protection IDOR par utilisateur (404 pas 403), pattern admin fail-closed (refus par défaut), marquage en masse comme lu, idempotence de is_read, bornage de la pagination avec liaison PDO::PARAM_INT, 31 tests / 98 assertions PASS.
 >
 > Également validé dans FT222 (`NENE2-FT/notificationlog`) — évaluation VULN sur le même pattern.
 
@@ -13,7 +13,7 @@ Ce guide montre comment construire un système de boîte de réception de notifi
 - Marquage comme lu unitaire et en masse avec vérification de propriété
 - Nombre de non-lus retourné à chaque listage
 - Filtre de non-lus uniquement optionnel et pagination
-- Admin à défaut fermé
+- Admin fail-closed (refus par défaut)
 
 ## Schéma
 
@@ -111,7 +111,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## Pagination
 
-`limit` et `offset` sont limités dans le repository — jamais approuvés bruts depuis le client :
+`limit` et `offset` sont bornés dans le repository — les valeurs brutes du client ne sont jamais acceptées telles quelles :
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -151,7 +151,7 @@ Le gestionnaire de route retourne 200 pour `ok` et `already_read` — rendant l'
 | **Liste blanche de types** | `in_array($type, ALLOWED_TYPES, true)` — correspondance stricte |
 | **IDOR → 404** | Retourner 404 (pas 403) pour cacher l'existence utilisateur/notification |
 | **Vérification de propriété** | Récupérer la notification, vérifier `user_id` avant de marquer comme lu |
-| **Admin à défaut fermé** | `if ($this->adminKey === '') return false;` |
+| **Admin fail-closed** | `if ($this->adminKey === '') return false;` |
 | **`ctype_digit()`** | Validation de l'ID du paramètre de chemin — sûr contre le ReDoS |
 | **Limitation de pagination** | `max(1, min(100, $limit))` + liaison `PDO::PARAM_INT` |
 | **`is_int()` + `> 0`** | Vérification stricte user_id — rejette les floats, chaînes, négatifs |
@@ -165,6 +165,6 @@ Le gestionnaire de route retourne 200 pour `ok` et `already_read` — rendant l'
 | Accepter des chaînes `type` en forme libre | Les types non validés polluent la boîte de réception ; impossible de filtrer par catégories significatives |
 | Retourner 403 sur l'accès non autorisé à une notification | Révèle si la notification ou l'utilisateur existe — fuite d'information IDOR |
 | Retourner 404 lors du marquage comme lu avant la vérification de propriété | Un attaquant apprend que la notification existe et appartient à quelqu'un |
-| Permettre à `adminKey` vide de signifier "admin autorisé" | À défaut ouvert ; toute requête devient admin si aucune clé n'est configurée |
+| Permettre à `adminKey` vide de signifier "admin autorisé" | Fail-open (accès accordé par défaut) ; toute requête devient admin si aucune clé n'est configurée |
 | Faire confiance au `limit` brut de la chaîne de requête | Une requête avec `limit=999999` cause un scan de table complet |
 | Utiliser l'interpolation de chaîne dans LIMIT/OFFSET | `"LIMIT {$limit}"` avec entrée non validée permet l'injection SQL |

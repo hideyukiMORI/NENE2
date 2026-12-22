@@ -2,7 +2,7 @@
 
 > **Scénarios connexes** : DX Scénario 03, 18, 22, 25, 29, 30, 33, 37, 38, 41, 47, 48 — le howto manquant le plus fréquemment cité sur 50 scénarios DX.
 
-De nombreux endpoints de liste acceptent des paramètres de requête optionnels qui se traduisent en conditions SQL. Le défi clé : quand un paramètre est absent (`null`), la condition doit être **totalement ignorée** — pas comparée contre `NULL` en SQL.
+De nombreux endpoints de liste acceptent des paramètres de requête optionnels qui se traduisent en conditions SQL. Le défi clé : quand un paramètre est absent (`null`), la condition doit être **totalement ignorée** — pas comparée à `NULL` en SQL.
 
 Ce guide montre le pattern canonique utilisé dans les howtos NENE2.
 
@@ -64,7 +64,7 @@ if ($status !== null) {
 }
 ```
 
-Cela fonctionne aussi. L'approche par tableau `$conditions` est préférée car elle sépare clairement les fragments SQL de leurs bindings et est plus facile à tester chaque condition isolément.
+Cela fonctionne aussi. L'approche par tableau `$conditions` est préférée car elle sépare clairement les fragments SQL de leurs bindings et permet de tester plus facilement chaque condition isolément.
 
 ---
 
@@ -248,7 +248,7 @@ public function paginatedSearch(
 }
 ```
 
-Construire `$bindings` pour les conditions de filtre en premier, puis les répandre dans la requête `COUNT` et la requête de données. Ajouter `$limit` et `$offset` uniquement à la requête de données.
+Construire `$bindings` pour les conditions de filtre en premier, puis les déployer (spread) dans la requête `COUNT` et la requête de données. Ajouter `$limit` et `$offset` uniquement à la requête de données.
 
 ---
 
@@ -279,7 +279,7 @@ Tous les helpers retournent `null` quand le paramètre est absent ou ne peut pas
 | `WHERE 1=1` sans condition requise | Fuite de toutes les lignes si tous les params optionnels sont absents et qu'il n'y a pas de filtre tenant/owner | Toujours inclure au moins une condition requise (tenant, owner, deleted_at) |
 | Interpoler `$status` directement | Injection SQL | Toujours utiliser le paramètre de binding `?` |
 | `IN (implode(',', $ids))` | Injection SQL | Utiliser `array_fill` + placeholders `?` |
-| Ajouter `LIMIT`/`OFFSET` à `$bindings` avant `COUNT(*)` | COUNT obtient des résultats incorrects | Construire `$bindings` de filtre en premier ; répandre dans COUNT, puis ajouter LIMIT/OFFSET pour la requête de données |
+| Ajouter `LIMIT`/`OFFSET` à `$bindings` avant `COUNT(*)` | COUNT obtient des résultats incorrects | Construire `$bindings` de filtre en premier ; déployer (spread) dans COUNT, puis ajouter LIMIT/OFFSET pour la requête de données |
 
 ---
 

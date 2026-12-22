@@ -195,7 +195,7 @@ $intIndex = (int) $index;
 Le succès partiel crée un scénario écriture-puis-erreur. Si le client réessaie le lot complet après une défaillance réseau, les éléments précédemment créés peuvent être dupliqués. Options :
 
 - **Clé d'idempotence** : inclure un UUID généré par le client par lot ; le serveur le stocke et déduplique.
-- **Déduplication client** : le client trace quels index ont réussi et ne resoume que les éléments échoués.
+- **Déduplication client** : le client trace quels index ont réussi et ne resoumet que les éléments échoués.
 - **Unicité naturelle** : utiliser une contrainte unique (ex. ID externe) et traiter les erreurs de clé dupliquée comme un succès.
 
 Le FT `batchlog` utilise l'approche la plus simple (pas de clé d'idempotence) pour la clarté. Les API de lot en production devraient implémenter l'une des stratégies ci-dessus.

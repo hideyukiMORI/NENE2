@@ -7,7 +7,7 @@ Ce guide démontre une API de liste de souhaits personnelle avec CRUD complet, o
 - Les utilisateurs gèrent des listes de souhaits privées via `POST /wishes`, `GET /wishes/{id}`, `PATCH /wishes/{id}`, `DELETE /wishes/{id}`.
 - `GET /users/{userId}/wishes` liste les souhaits d'un utilisateur (propriétaire ou admin uniquement).
 - IDOR : les non-propriétaires reçoivent toujours 404 (pas 403) pour éviter de révéler l'existence des ressources.
-- Les admins identifiés par l'en-tête `X-Admin-Key` ; fail-closed quand la clé est vide.
+- Les admins sont identifiés par l'en-tête `X-Admin-Key` ; fail-closed quand la clé est vide.
 
 ## Schéma
 

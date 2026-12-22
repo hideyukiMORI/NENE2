@@ -222,9 +222,9 @@ Envelopper les deux insertions/suppressions dans une transaction — si l'une é
 
 | Anti-pattern | Risque |
 |---|---|
-| Insérer une relation sans vérifier l'existence de l'article | Violation FK ou insertion silencieuse de 0 ligne ; toujours 404 sur les IDs inconnus |
+| Insérer une relation sans vérifier l'existence de l'article | Violation FK ou insertion silencieuse de 0 ligne ; toujours renvoyer 404 pour les IDs inconnus |
 | Pas de transaction autour de l'insertion directe + inverse | Un échec partiel laisse des données asymétriques (A→B existe mais B→A n'existe pas) |
 | Pas de `UNIQUE(article_id, related_id, relation_type)` | Les arêtes en doublon gonflent les compteurs de liste |
 | Autoriser les auto-relations | Cycles dans la traversée des relations ; `sequel` de lui-même n'a aucun sens |
 | Supposer que tous les types sont symétriques | `sequel`→`sequel` (incorrect) au lieu de `prequel` |
-| Supprimer uniquement l'arête directe | L'inverse orphelin reste ; B "voit" toujours A comme un prequel après la suppression de A |
+| Supprimer uniquement l'arête directe | L'inverse orphelin reste ; B "voit" toujours A comme un prequel après la suppression de la relation A→B |

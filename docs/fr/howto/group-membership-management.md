@@ -13,7 +13,7 @@ Ce guide explique comment construire un système de groupe où les utilisateurs 
 - `POST /groups` — créer un groupe (le créateur devient propriétaire)
 - `GET /groups/{groupId}/members` — lister les membres (membres uniquement)
 - `POST /groups/{groupId}/members` — ajouter un membre (owner/admin uniquement, rôle : member ou admin)
-- `DELETE /groups/{groupId}/members/{userId}` — supprimer un membre (owner/admin peut supprimer les autres ; n'importe qui peut s'auto-départ)
+- `DELETE /groups/{groupId}/members/{userId}` — supprimer un membre (owner/admin peut supprimer les autres ; chacun peut quitter le groupe de lui-même)
 - `PUT /groups/{groupId}/members/{userId}/role` — changer le rôle (owner uniquement)
 
 ---
@@ -123,7 +123,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ## Gestionnaire d'ajout de membre — validation du rôle
 
-Le rôle `owner` ne peut pas être attribué via l'API add-member. Pattern `TokenScope::tryFrom()` appliqué à `MemberRole::tryFrom()` :
+Le rôle `owner` ne peut pas être attribué via l'API add-member. Le même pattern que pour `TokenScope::tryFrom()` s'applique à `MemberRole::tryFrom()` :
 
 ```php
 $role = MemberRole::tryFrom($roleValue);
@@ -137,7 +137,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ## Supprimer un membre — auto-départ et suppression par admin
 
-Un membre peut quitter son propre groupe (auto-départ) sans droits admin. Les admins peuvent supprimer les autres. Le propriétaire ne peut jamais être supprimé :
+Un membre peut quitter son propre groupe (auto-départ) sans droits admin. Les propriétaires et les admins peuvent supprimer les autres membres. Le propriétaire ne peut jamais être supprimé :
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -157,7 +157,7 @@ if ($targetRole === MemberRole::Owner) {
 
 ## Démontage FK MySQL — l'ordre est important
 
-Lors de la réinitialisation MySQL dans les tests, supprimer les tables dépendantes de FK d'abord avec `FOREIGN_KEY_CHECKS = 0` :
+Lors de la réinitialisation MySQL dans les tests, définir `FOREIGN_KEY_CHECKS = 0` et supprimer d'abord les tables dépendantes par FK :
 
 ```php
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');

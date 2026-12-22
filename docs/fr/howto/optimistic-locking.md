@@ -83,7 +83,7 @@ $this->executor->execute('UPDATE ... SET version = ? ...', [$newVersion, $id, $e
 $this->executor->execute('UPDATE ... SET version = version + 1 ...', [$id, $expectedVersion]);
 ```
 
-La vérification `WHERE version = $expectedVersion` est le garde ; `version = version + 1` garantit que la nouvelle valeur est exactement une de plus que ce qui a passé le garde.
+La vérification `WHERE version = $expectedVersion` est le garde-fou ; `version = version + 1` garantit que la nouvelle valeur dépasse d'exactement une unité celle qui l'a franchi.
 
 ## Intégration dans le Controller
 
@@ -160,7 +160,7 @@ private function serialize(Article $article): array
 |---|---|---|
 | Mécanisme | `WHERE version = ?` + vérification 0 lignes | `SELECT ... FOR UPDATE` |
 | Blocage en lecture | Aucun | Bloque les autres lecteurs |
-| Taux de conflit | Faible (la plupart des mises à jour réussissent) | Haute contention OK |
+| Taux de conflit | Faible (la plupart des mises à jour réussissent) | Élevé (la contention est acceptable) |
 | Coût de réessai | Le client réessaie sur 409 | Attend la libération du verrou |
 | Support SQLite | ✅ | ❌ (non supporté) |
 | Idéal pour | Conflits rares, réessais pilotés par UX | Haute contention, opérations devant réussir |

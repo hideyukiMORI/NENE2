@@ -16,7 +16,7 @@ Closed ──(N échecs consécutifs)──▶ Open ──(timeout écoulé)─�
 | État | Comportement |
 |---|---|
 | **Closed** | Normal — les appels passent. Le compteur d'échecs s'incrémente à chaque erreur. |
-| **Open** | Les appels sont immédiatement rejetés avec 503. S'ouvre pour `timeout_seconds` après `failure_threshold` échecs consécutifs. |
+| **Open** | Les appels sont immédiatement rejetés avec 503. Reste ouvert pendant `timeout_seconds` après `failure_threshold` échecs consécutifs. |
 | **Half-Open** | Un seul appel sonde autorisé. Succès → Closed (réinitialisation). Échec → Open à nouveau. |
 
 ## Schéma
@@ -80,7 +80,7 @@ public function isCallAllowed(string $now): bool
 
 ## Timing Half-Open
 
-La transition `Open → Half-Open` est paresseuse : elle se produit la prochaine fois que `maybeTransitionToHalfOpen()` est appelé après que `open_until` soit écoulé. C'est intentionnel — cela évite les minuteries en arrière-plan et garde les changements d'état liés aux requêtes entrantes.
+La transition `Open → Half-Open` est paresseuse : elle se produit la prochaine fois que `maybeTransitionToHalfOpen()` est appelé une fois `open_until` écoulé. C'est intentionnel — cela évite les minuteries en arrière-plan et garde les changements d'état liés aux requêtes entrantes.
 
 ## Réglage du seuil d'échec et du timeout
 
@@ -121,7 +121,7 @@ Les clients et équilibreurs de charge qui respectent `503` peuvent arrêter le 
 
 **Pourquoi un état stocké en DB plutôt qu'en mémoire ?** L'état en mémoire est perdu au redémarrage et n'est pas partagé entre les workers PHP-FPM. L'état DB est cohérent entre tous les workers et survive aux redémarrages, au coût d'une requête DB supplémentaire par appel protégé. Pour les chemins à haut débit, envisager Redis avec des opérations d'incrément atomique.
 
-**Pourquoi une transition Half-Open paresseuse ?** Les transitions en arrière-plan proactives nécessitent un planificateur ou un daemon. Les transitions paresseuses sont plus simples, sans état du point de vue du planificateur, et suffisantes pour la plupart des API web où le volume de requêtes assure que la vérification s'exécute rapidement.
+**Pourquoi une transition Half-Open paresseuse ?** Les transitions en arrière-plan proactives nécessitent un planificateur ou un daemon. Les transitions paresseuses sont plus simples, ne nécessitent aucun planificateur et sont suffisantes pour la plupart des API web où le volume de requêtes assure que la vérification s'exécute rapidement.
 
 **Pourquoi `failure_count` se réinitialise-t-il sur n'importe quel succès ?** C'est la sémantique des "échecs consécutifs". Une alternative est le "taux d'échec sur une fenêtre glissante" (ex. >50% d'échecs dans les 60 dernières secondes). La fenêtre glissante est plus précise pour les services avec un trafic faible mais régulier ; les échecs consécutifs sont plus simples et suffisants pour les services qui sont soit opérationnels soit hors service.
 
@@ -135,7 +135,7 @@ Les clients et équilibreurs de charge qui respectent `503` peuvent arrêter le 
 | Pas de timeout sur le circuit ouvert | Le circuit reste ouvert pour toujours après le dépassement du seuil |
 | Pas d'état half_open | Le circuit passe directement ouvert → fermé ; pas de sonde-puis-vérification |
 | Retourner 200 quand le circuit est ouvert | Les appelants pensent que l'appel a réussi ; les erreurs en aval sont cachées |
-| Pas de `open_until` dans la réponse 503 | Les appelants réessaient immédiatement (troupeau tonnerreux) ; inclure le timing de reprise |
+| Pas de `open_until` dans la réponse 503 | Les appelants réessaient immédiatement (effet « thundering herd ») ; inclure le timing de reprise |
 | Accepter la chaîne `"true"` comme succès | Confusion de type JSON ; utiliser `is_bool()` strictement |
 | Vérifier `isCallAllowed()` sans `maybeTransitionToHalfOpen()` d'abord | Le circuit ouvert ne devient jamais half_open ; bloqué en permanence |
 | État en mémoire uniquement | État perdu au redémarrage du worker ; pas de partage entre les workers PHP-FPM |

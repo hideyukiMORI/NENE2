@@ -151,7 +151,7 @@ Syntaxe de requête FTS5 :
 | `un OR deux` | OR : l'un ou l'autre doit être présent |
 | `un NOT deux` | NOT : premier présent, second absent |
 | `"un deux"` | Phrase : ordre consécutif exact |
-| `un*` | Préfixe : correspond à `un`, `uns`, `uni` (préfixe sur `un`) |
+| `un*` | Préfixe : correspond à `un`, `uns`, `uni` et tout autre terme commençant par `un` |
 | `title:requête` | Filtre de colonne : restreindre la correspondance à la colonne `title` |
 
 > **Note** : `NOT` doit être en majuscules. Le `not` minuscule est traité comme un terme de recherche.

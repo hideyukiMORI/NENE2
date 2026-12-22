@@ -68,7 +68,7 @@ La même exclusion s'applique au payload d'export : l'export est construit depui
 $passwordHash = password_hash($password, PASSWORD_ARGON2ID);
 ```
 
-ARGON2ID est l'algorithme moderne recommandé (résistant à la mémoire, résistant aux attaques GPU). `PASSWORD_BCRYPT` est acceptable mais plus faible contre le crackage GPU.
+ARGON2ID est l'algorithme moderne recommandé (gourmand en mémoire (memory-hard), résistant aux attaques GPU). `PASSWORD_BCRYPT` est acceptable mais plus faible contre le crackage GPU.
 
 ## Export async — pending → ready
 

@@ -24,7 +24,7 @@ if (!hash_equals($expectedSig, $receivedSig)) {
 }
 ```
 
-**Pourquoi `===` est dangereux :** Le `===` de PHP court-circuite au premier caractère non correspondant. Un attaquant qui peut faire des milliers de requêtes et mesurer les temps de réponse peut apprendre combien de caractères de la signature attendue correspond à sa tentative — un octet à la fois — et forcer brutalement le secret. C'est une attaque temporelle.
+**Pourquoi `===` est dangereux :** Le `===` de PHP court-circuite au premier caractère non correspondant. Un attaquant qui peut faire des milliers de requêtes et mesurer les temps de réponse peut apprendre combien de caractères de la signature attendue correspondent à sa tentative — un octet à la fois — et retrouver le secret par force brute. C'est une attaque temporelle.
 
 `hash_equals()` compare toujours tous les caractères quelle que soit la divergence des chaînes, donc le temps de réponse ne révèle rien sur le secret. Elle est présente en PHP depuis la version 5.6.
 

@@ -57,3 +57,5 @@ NENE2 utilise **Nyholm PSR-7** pour les objets de message et **Relay** pour le d
 | Middleware interopérable | Plus verbeux qu'une API fluide personnalisée |
 | Messages immuables réduisant les bugs | Création d'objets à chaque appel `with*` |
 | Testable sans serveur | Nécessite de comprendre les interfaces PSR |
+
+Pour un petit framework d'API JSON, les avantages en matière d'interopérabilité et de testabilité l'emportent sur le coût de la verbosité.

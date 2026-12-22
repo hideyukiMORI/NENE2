@@ -65,7 +65,7 @@ if ($file['visibility'] === 'private') {
 }
 ```
 
-Les fichiers privés retournent 404 aux non-propriétaires et non-partagés. Retourner 403 révélerait que le fichier existe. Les fichiers publics retournent 200 à tous les utilisateurs authentifiés.
+Les fichiers privés retournent 404 aux utilisateurs qui ne sont ni propriétaires ni destinataires d'un partage. Retourner 403 révélerait que le fichier existe. Les fichiers publics retournent 200 à tous les utilisateurs authentifiés.
 
 ## Propriété depuis l'en-tête — Ignorer user_id du corps
 
@@ -130,7 +130,7 @@ if ((int) $file['user_id'] !== $userId) {
 }
 ```
 
-L'utilisateur partagé ne peut pas se retirer lui-même de la liste de partage — seul le propriétaire peut gérer les partages. Les non-propriétaires reçoivent 404 (pas 403) pour cacher l'existence du fichier (VULN-F).
+L'utilisateur bénéficiaire du partage ne peut pas se retirer lui-même de la liste de partage — seul le propriétaire peut gérer les partages. Les non-propriétaires reçoivent 404 (pas 403) pour cacher l'existence du fichier (VULN-F).
 
 ## Validation de l'ID utilisateur — Rejeter zéro et négatif
 
@@ -185,7 +185,7 @@ if ($userId <= 0) {
 
 ### V-06 — Suppression de partage par un non-propriétaire ✅ SAFE
 
-**Risque** : L'utilisateur partagé se retire lui-même de la liste de partage.
+**Risque** : L'utilisateur bénéficiaire du partage se retire lui-même de la liste de partage.
 **Constatation** : SAFE — l'endpoint de suppression de partage vérifie la propriété du fichier ; le non-propriétaire reçoit 404.
 
 ---
@@ -260,9 +260,9 @@ Le pattern 404 pour fichier privé, la propriété par en-tête uniquement, les 
 |---|---|
 | Retourner 403 pour un fichier privé à un non-propriétaire | Révèle l'existence du fichier aux utilisateurs non autorisés |
 | Accepter `user_id` du corps de la requête pour la propriété | Tout utilisateur authentifié revendique la propriété de n'importe quel fichier |
-| Permettre au view-share d'appeler PUT | Les visionneuses partagées peuvent modifier les métadonnées du fichier |
-| Permettre à l'edit-share de changer la visibilité | Les éditeurs partagés exposent les fichiers privés au public |
-| Permettre à l'utilisateur partagé de supprimer son propre partage | Les utilisateurs peuvent révoquer la gestion d'accès du propriétaire |
+| Permettre au view-share d'appeler PUT | Les lecteurs bénéficiaires d'un partage peuvent modifier les métadonnées du fichier |
+| Permettre à l'edit-share de changer la visibilité | Les éditeurs bénéficiaires d'un partage exposent les fichiers privés au public |
+| Permettre au bénéficiaire d'un partage de supprimer son propre partage | Les bénéficiaires d'un partage peuvent retirer au propriétaire la maîtrise des accès |
 | Accepter `size: 1.5` (flottant) | Confusion de type ; les tailles de fichier non entières corrompent le suivi de taille |
 | Pas de limite de longueur pour `name` | Les noms de fichier longs peuvent causer un dépassement de colonne DB ou des problèmes mémoire |
 | `X-User-Id: 0` accepté comme valide | L'ID utilisateur 0 peut correspondre à des lignes non initialisées ou contourner les vérifications de propriété |

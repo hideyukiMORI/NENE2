@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 Ce guide explique comment implémenter le versionnage de contenu avec NENE2 (conservation de tout l'historique, référence à une version spécifique, rollback).
-Les modifications d'articles sont conservées en mode append-only avec tous les versions, et un rollback vers n'importe quelle révision est possible.
+Les modifications d'articles sont conservées en mode append-only avec toutes les versions, et un rollback vers n'importe quelle révision est possible.
 
 ---
 
@@ -42,7 +42,7 @@ CREATE TABLE article_versions (
 |---------|--------|-------------|
 | POST | `/articles` | Créer un article (commit initial en v1) |
 | GET | `/articles/{id}` | Obtenir la dernière version |
-| PUT | `/articles/{id}` | Mettre à jour (appender une nouvelle version) |
+| PUT | `/articles/{id}` | Mettre à jour (ajouter une nouvelle version) |
 | GET | `/articles/{id}/versions` | Liste des versions |
 | GET | `/articles/{id}/versions/{version}` | Obtenir une version spécifique |
 | POST | `/articles/{id}/rollback` | Rollback vers la version indiquée |
@@ -53,7 +53,7 @@ CREATE TABLE article_versions (
 
 ### Versionnage append-only
 
-Les deux opérations update et rollback **appendenent une nouvelle version**. L'existant n'est pas écrasé :
+Les deux opérations update et rollback **ajoutent une nouvelle version**. L'existant n'est pas écrasé :
 
 ```php
 public function update(int $id, string $title, string $body, string $now): bool
@@ -78,7 +78,7 @@ public function update(int $id, string $title, string $body, string $now): bool
 ### Rollback = Sauvegardé comme nouvelle version
 
 Le rollback est l'opération "créer une nouvelle version avec le contenu d'une version spécifique".
-Cela permet que **le rollback lui-même reste dans l'historique**, utilisable pour les audits :
+Ainsi, **le rollback lui-même reste dans l'historique**, utilisable pour les audits :
 
 ```
 v1: Titre original
@@ -111,7 +111,7 @@ GET /articles/{id}/versions/1 → {version: 1, title: "...", body: "...", create
 
 ### PHPStan : cohérence entre valeur de retour nullable et vérification null
 
-Lors du rappel de `find()` après un rollback, PHPStan peut considérer la vérification null comme "toujours vraie".
+Lors d'un nouvel appel à `find()` après un rollback, PHPStan peut considérer la vérification null comme "toujours vraie".
 Concevoir `formatArticle(?array)` pour accepter null évite d'avoir besoin d'assert :
 
 ```php

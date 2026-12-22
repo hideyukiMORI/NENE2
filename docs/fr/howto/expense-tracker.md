@@ -89,7 +89,7 @@ public function findAll(
 ): array
 ```
 
-Les filtres sont optionnels — omettre pour les requêtes sur toute la période. Les dates sont comparées lexicographiquement (les chaînes ISO 8601 sont triables en UTC).
+Les filtres sont optionnels — les les omettre pour les requêtes sur toute la période. Les dates sont comparées lexicographiquement (les chaînes ISO 8601 sont triables en UTC).
 
 ## Requête de résumé mensuel
 

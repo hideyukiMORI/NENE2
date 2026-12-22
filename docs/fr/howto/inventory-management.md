@@ -84,17 +84,17 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **ATK-01** : Injection SQL dans l'ID de chemin → bloqué par `ctype_digit()` (404)
 - **ATK-02** : Débordement d'entier dans `price_cents` → float rejeté par `is_int()` (422)
 - **ATK-03** : ID de chemin surdimensionné → garde `strlen > 18` (404)
-- **ATK-04** : Limite drain-to-zero → autorisé (quantité = 0 est valide)
+- **ATK-04** : Cas limite de mise à zéro du stock → autorisé (quantité = 0 est valide)
 - **ATK-05** : `quantity` surdimensionnée (> 1 000 000) → rejeté (422)
-- **ATK-06** : Clé admin incorrecte/vide → 403 (échec fermé)
-- **ATK-09** : Attaque de sur-drain → `insufficient_stock` → 409, stock inchangé
+- **ATK-06** : Clé admin incorrecte/vide → 403 (fermé par défaut)
+- **ATK-09** : Attaque par retrait excessif → `insufficient_stock` → 409, stock inchangé
 - **ATK-10** : `delta` float → rejeté par `is_int()` (422)
 - **ATK-11** : Requête sans corps → 400 (corps JSON requis)
 - **ATK-12** : Les réponses d'erreur ne contiennent ni SQLSTATE, ni traces de pile, ni chemins internes
 
 ## Patterns de sécurité
 
-- **Admin à défaut fermé** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
+- **Admin fermé par défaut** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
 - **Vérifications strictes `is_int()`** : price_cents, quantity, delta — rejette les floats du JSON
 - **`ctype_digit()`** : Validation d'entier sûre contre ReDoS pour les IDs de chemin
 - **Pattern SKU** : `/\A[A-Z0-9\-]{1,32}\z/` bloque les tentatives d'injection SQL

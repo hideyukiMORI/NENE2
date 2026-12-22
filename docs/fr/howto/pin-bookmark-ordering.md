@@ -149,11 +149,11 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-03 — Contournement de la limite d'épingles ✅ SAFE
 
 **Risque** : L'attaquant soumet des requêtes d'épinglage concurrentes pour dépasser la limite de 10 épingles.
-**Résultat** : SAFE — `UNIQUE(user_id, article_id)` prévient les doublons. Le nombre d'épingles est vérifié avant l'insertion. Les insertions concurrentes s'affrontent sur la contrainte unique.
+**Résultat** : SAFE — `UNIQUE(user_id, article_id)` prévient les doublons. Le nombre d'épingles est vérifié avant l'insertion. Les insertions concurrentes se heurtent à la contrainte unique.
 
 ### V-04 — Épingler un article inexistant ✅ SAFE
 
-**Risque** : L'attaquant épingle `article_id=999999` pour insérer une référence FK suspendue.
+**Risque** : L'attaquant épingle `article_id=999999` pour insérer une référence FK orpheline.
 **Résultat** : SAFE — vérification d'existence effectuée avant l'insertion. Un article inexistant retourne 404.
 
 ### V-05 — Épingler les articles d'un autre utilisateur ✅ SAFE
@@ -186,7 +186,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 | Anti-pattern | Risque |
 |---|---|
 | Pas de limite max d'épingles | La liste non bornée dégrade les performances des requêtes et l'UX |
-| Laisser des lacunes de position après suppression | Le tri client par position casse ; nécessite une renumérotation côté client |
-| Pas de vérification d'existence de l'article lors de l'épinglage | Les références suspendues créent de la confusion lors du rendu des listes d'épingles |
+| Laisser des lacunes de position après suppression | Les clients qui attendent des positions contiguës dysfonctionnent et doivent les renuméroter |
+| Pas de vérification d'existence de l'article lors de l'épinglage | Les références orphelines créent de la confusion lors du rendu des listes d'épingles |
 | Faire confiance à l'en-tête `X-User-Id` en production | N'importe quel client peut le définir ; utiliser une authentification signée (JWT, session) |
 | Pas de `UNIQUE(user_id, article_id)` | Les épingles dupliquées gonflent le compteur et créent de la confusion dans la logique de réorganisation |

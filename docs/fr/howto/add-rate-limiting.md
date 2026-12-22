@@ -11,8 +11,8 @@ en utilisant `ThrottleMiddleware` et `RateLimitStorageInterface`.
 
 > **Avertissement** : `InMemoryRateLimitStorage` (utilisé dans le démarrage rapide ci-dessous)
 > **ne convient pas à la production**. PHP-FPM lance plusieurs processus worker, et chaque
-> processus possède son propre stockage en mémoire. Un client qui atteint 10 workers
-> simultanément ne sera compté qu'une fois par worker — contournant de fait la limite.
+> processus possède son propre stockage en mémoire. Un client dont les requêtes sont réparties entre 10 workers
+> est compté séparément par chaque worker — contournant de fait la limite.
 > Utilisez un backend de stockage partagé (Redis, Memcached ou une base de données) dans
 > tout déploiement multi-processus ou multi-serveur.
 >

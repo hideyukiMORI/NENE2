@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS idx_entries_currency ON entries(currency);
 CREATE INDEX IF NOT EXISTS idx_entries_created  ON entries(created_at);
 ```
 
-`CHECK(amount_cents > 0)` applique les montants positifs au niveau DB — filet de sécurité pour les bugs ou l'accès direct à la DB. `CHECK(length(currency) = 3)` applique le format ISO 4217. `CHECK(type IN ('credit', 'debit'))` prévient les états invalides.
+`CHECK(amount_cents > 0)` applique les montants positifs au niveau DB — filet de sécurité pour les bugs ou l'accès direct à la DB. `CHECK(length(currency) = 3)` impose la longueur de trois caractères des codes ISO 4217. `CHECK(type IN ('credit', 'debit'))` prévient les états invalides.
 
 ---
 
@@ -95,7 +95,7 @@ enum EntryType: string
 
 `EntryType::from('credit')` dans l'hydratation convertit la chaîne DB en enum. Si la DB contient une valeur inattendue, `from()` lève une exception — pas de corruption silencieuse.
 
-`EntryType::tryFrom($value)` dans le contrôleur retourne `null` pour les valeurs inconnues, que la vérification d'erreur de validation capture ensuite :
+`EntryType::tryFrom($value)` dans le contrôleur retourne `null` pour les valeurs inconnues, que la validation intercepte ensuite :
 
 ```php
 $type = $typeValue !== null ? EntryType::tryFrom($typeValue) : null;

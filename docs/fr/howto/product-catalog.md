@@ -7,7 +7,7 @@ Ce guide présente une API de catalogue de produits avec des opérations d'écri
 - Les lectures du catalogue sont publiques ; les écritures (créer, supprimer) nécessitent un admin (`X-Admin-Key`).
 - Les SKUs sont alphanumériques en majuscules avec des tirets (`/\A[A-Z0-9\-]{1,32}\z/`).
 - La suppression douce (`active = 0`) masque les produits sans perdre l'historique.
-- La recherche par mot-clé utilise `LIKE` avec une garde de longueur pour prévenir les attaques par mot-clé.
+- La recherche par mot-clé utilise `LIKE` avec une garde de longueur pour prévenir les « keyword bombs » (mots-clés démesurés).
 
 ## Schéma
 
@@ -75,7 +75,7 @@ if (!is_int($priceCents) || $priceCents < 0) {
 
 ## ATK-06 : Injection de SKU
 
-Le regex de SKU `/\A[A-Z0-9\-]{1,32}\z/` rejette `; DROP TABLE`, les guillemets, les espaces et les minuscules. Seul le format exact est accepté.
+La regex de SKU `/\A[A-Z0-9\-]{1,32}\z/` rejette `; DROP TABLE`, les guillemets, les espaces et les minuscules. Seul le format exact est accepté.
 
 ## ATK-07 : Injection de wildcard dans la recherche
 

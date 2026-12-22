@@ -1,6 +1,6 @@
 # How-to : API de workflow à machine à états
 
-> **Référence FT** : FT349 (`NENE2-FT/workflowlog`) — Instances de workflow à machine à états avec carte de transitions codée en dur, `allowed_next` dans les réponses, journal d'historique des transitions, enforcement de l'état terminal, filtre d'état sur la liste, 13 tests PASS.
+> **Référence FT** : FT349 (`NENE2-FT/workflowlog`) — Instances de workflow à machine à états avec carte de transitions codée en dur, `allowed_next` dans les réponses, journal d'historique des transitions, application stricte des états terminaux, filtre d'état sur la liste, 13 tests PASS.
 
 Ce guide montre comment construire un moteur de workflow avec une machine à états : définir les transitions d'état autorisées, créer des instances de workflow, les faire progresser à travers les états avec attribution d'acteur, et journaliser l'historique complet des transitions.
 
@@ -52,7 +52,7 @@ draft ──┬──► submitted ──┬──► approved ──► fulfill
 | `POST` | `/workflows/{workflow}/instances` | Créer une instance de workflow |
 | `GET` | `/workflows/{workflow}/instances` | Lister les instances |
 | `GET` | `/workflows/{workflow}/instances/{id}` | Obtenir l'instance avec l'historique |
-| `POST` | `/workflows/{workflow}/instances/{id}/transition` | Conduire une transition d'état |
+| `POST` | `/workflows/{workflow}/instances/{id}/transition` | Déclencher une transition d'état |
 
 ## Créer une instance
 
@@ -257,6 +257,6 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 | Stocker `allowed_next` en DB | Données périmées si la carte de transitions change ; toujours calculer depuis l'état actuel |
 | Permettre un `to_state` libre sans vérification de liste blanche | L'attaquant peut définir l'état à n'importe quelle valeur, contournant la logique du workflow |
 | Omettre la journalisation des transitions | Pas de piste d'audit ; impossible de reconstruire l'historique du workflow ou déboguer les instances bloquées |
-| Retourner les états terminaux dans `allowed_next` | Induit les appelants en erreur ; les états terminaux ont toujours `allowed_next` vide |
-| Retourner 404 pour une transition invalide | 404 masque la distinction entre "instance non trouvée" et "transition non autorisée" ; utiliser 409 pour ce dernier |
+| Retourner un `allowed_next` non vide pour les états terminaux | Induit les appelants en erreur ; les états terminaux ont toujours `allowed_next` vide |
+| Retourner 404 pour une transition invalide | 404 masque la distinction entre "instance non trouvée" et "transition non autorisée" ; utiliser 409 pour le second cas |
 | Pas de champ `workflow` dans la table instances | Impossible de distinguer les instances de différents types de workflow ; pas de requête cross-workflow possible |

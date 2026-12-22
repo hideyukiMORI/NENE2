@@ -16,7 +16,7 @@ Explique le RBAC (contrôle d'accès basé sur les rôles), la prévention IDOR,
 |---------|--------|-------------|
 | `POST` | `/reports` | Signaler un article (idempotent) |
 | `GET` | `/reports` | Liste des signalements (modérateur uniquement) |
-| `GET` | `/reports/{id}` | Détail du signalement (son propre ou modérateur) |
+| `GET` | `/reports/{id}` | Détail du signalement (auteur du signalement ou modérateur) |
 | `PUT` | `/reports/{id}/resolve` | Résoudre un signalement (modérateur uniquement) |
 | `PUT` | `/reports/{id}/dismiss` | Rejeter un signalement (modérateur uniquement) |
 
@@ -92,7 +92,7 @@ if (!$isModerator && !$isReporter) {
 }
 ```
 
-`GET /reports/{id}` n'est accessible qu'à "son propre signalement" ou aux modérateurs.
+`GET /reports/{id}` n'est consultable que par l'auteur du signalement ou par un modérateur.
 `reporter_id` n'est jamais récupéré depuis le corps de la requête — il est toujours défini depuis l'en-tête `X-User-Id`.
 
 ## Transition de statut (à sens unique)
@@ -106,7 +106,7 @@ if ($report['status'] !== 'pending') {
 }
 ```
 
-Un signalement qui a déjà transitionné vers `resolved` ou `dismissed` ne peut plus être modifié.
+Un signalement qui est déjà passé à `resolved` ou `dismissed` ne peut plus être modifié.
 La contrainte `CHECK` de la DB constitue un filet de sécurité pour les oublis de validation côté application.
 
 ## Récupération des paramètres de chemin

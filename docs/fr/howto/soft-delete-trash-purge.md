@@ -86,7 +86,7 @@ La valeur par défaut (`includeTrashed: false`) applique le filtre `deleted_at I
 
 Un paramètre booléen nommé est auto-documenté au site d'appel :
 - `findById($id)` — clairement actif uniquement
-- `findById($id, includeTrashed: true)` — clairement aware de la corbeille
+- `findById($id, includeTrashed: true)` — tient clairement compte de la corbeille
 
 Une méthode séparée dupliquerait la logique d'hydratation ou nécessiterait un helper interne partagé.
 
@@ -135,7 +135,7 @@ public function softDelete(int $id, string $now): ?Note
 }
 ```
 
-`findById($id)` sans `includeTrashed` signifie que l'appel de `DELETE /notes/{id}` sur une note déjà dans la corbeille retourne `null` → 404. Cela prévient la confusion de double-suppression : un client ne peut pas savoir d'un 404 si la note était active et manquante, ou déjà dans la corbeille.
+`findById($id)` sans `includeTrashed` signifie que l'appel de `DELETE /notes/{id}` sur une note déjà dans la corbeille retourne `null` → 404. Cela prévient la confusion de double-suppression : un 404 ne permet pas au client de savoir si la note n'a jamais existé ou si elle était déjà dans la corbeille.
 
 ---
 
@@ -159,7 +159,7 @@ public function restore(int $id): ?Note
 ```
 
 `includeTrashed: true` est requis ici — la note EST supprimée, donc le filtre par défaut la cacherait.
-La garde `!$note->isDeleted()` rejette une note active : appeler restore sur une note active retourne `null` → 404. Cela rend restore idempotent dans le chemin "déjà restauré" : un client qui appelle restore deux fois obtient 200 au premier appel et 404 au second.
+La garde `!$note->isDeleted()` rejette une note active : appeler restore sur une note active retourne `null` → 404. Un appel répété à restore est ainsi sans conséquence : un client qui appelle restore deux fois obtient 200 au premier appel et 404 au second.
 
 ---
 

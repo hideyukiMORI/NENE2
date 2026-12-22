@@ -1,6 +1,6 @@
 # Verrouillage distribué
 
-Un verrou distribué empêche les processus concurrents d'exécuter une section critique en même temps. Les verrous soutenus par DB échangent le débit contre la simplicité — pas de Redis requis, et la même DB qui contient vos données contient vos verrous.
+Un verrou distribué empêche les processus concurrents d'exécuter une section critique en même temps. Les verrous adossés à la base de données sacrifient du débit au profit de la simplicité — pas de Redis requis, et la même DB qui contient vos données contient vos verrous.
 
 ## Concepts clés
 
@@ -59,7 +59,7 @@ Conventions de valeur de retour :
 
 ## Libération imposée par le propriétaire
 
-Seul le propriétaire peut libérer. Retourner 403 (pas 404) quand le propriétaire ne correspond pas dit à l'appelant que le verrou existe mais qu'il ne le détient pas :
+Seul le propriétaire peut libérer. Le fait de retourner 403 (et non 404) quand le propriétaire ne correspond pas indique à l'appelant que le verrou existe mais qu'il ne le détient pas :
 
 ```php
 return match ($result) {
@@ -99,13 +99,13 @@ Cela signifie que `GET /locks/{resource}` retourne 404 pour les verrous expirés
 ## Décisions de conception
 
 **Pourquoi pas Redis SETNX ?**
-Redis donne un SETNX atomique avec TTL en une seule commande et est le standard de production pour le verrouillage à haut débit. Le verrouillage soutenu par DB est plus simple à déployer (pas de service supplémentaire), cohérent avec le reste de vos données transactionnelles, et suffisant pour les scénarios de contention faible à moyenne (jobs en arrière-plan, génération de rapport, traitement par lot).
+Redis donne un SETNX atomique avec TTL en une seule commande et est le standard de production pour le verrouillage à haut débit. Le verrouillage adossé à la base de données est plus simple à déployer (pas de service supplémentaire), cohérent avec le reste de vos données transactionnelles, et suffisant pour les scénarios de contention faible à moyenne (jobs en arrière-plan, génération de rapport, traitement par lot).
 
 **Pourquoi pas DELETE+INSERT lors de la re-acquisition ?**
 UPDATE préserve l'ID de ligne et est atomique. DELETE+INSERT créerait une brève fenêtre où aucune ligne de verrou n'existe, permettant à un processus concurrent d'INSERTer et de voler le verrou.
 
 **Pourquoi séparer `acquired_at` de `expires_at` ?**
-`acquired_at` est l'horodatage quand la propriété a été établie pour la dernière fois (utile pour l'audit). `expires_at` change au renouvellement. Les garder séparés évite l'ambiguïté.
+`acquired_at` est l'horodatage du moment où la propriété a été établie pour la dernière fois (utile pour l'audit). `expires_at` change au renouvellement. Les garder séparés évite l'ambiguïté.
 
 **Non-bloquant par conception**
 L'endpoint de verrou retourne immédiatement avec `acquired: false` plutôt que de bloquer jusqu'à ce que le verrou soit disponible. Les appelants implémentent leur propre stratégie de retentative (backoff exponentiel, file de messages morts, etc.) selon leurs exigences de délai.

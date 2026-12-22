@@ -19,7 +19,7 @@ $stmt->execute([$column, $direction]);
 ```
 
 Un attaquant envoyant `?sort=SLEEP(5)` ou `?sort=(SELECT password FROM users LIMIT 1)` peut
-causer des attaques basées sur le temps, des fuites d'informations, ou des erreurs révélant les détails du schéma.
+mener des attaques basées sur le temps, provoquer des fuites d'informations ou des erreurs révélant les détails du schéma.
 
 ---
 
@@ -33,7 +33,7 @@ public const array SORT_DIRS    = ['asc', 'desc'];
 $sql = "SELECT * FROM articles ORDER BY {$sortCol} {$sortDir} LIMIT ?";
 ```
 
-Les valeurs de la liste blanche sont des **chaînes codées en dur** que vous contrôlez. Seules ces valeurs atteignent jamais le SQL.
+Les valeurs de la liste blanche sont des **chaînes codées en dur** que vous contrôlez. Seules ces valeurs peuvent atteindre le SQL.
 
 ---
 
@@ -133,7 +133,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 | Injection DROP TABLE | `?sort='; DROP TABLE articles--` | 422 — pas dans la liste blanche |
 | Exfiltration UNION SELECT | `?sort=1; SELECT password` | 422 — pas dans la liste blanche |
 | Extraction par sous-requête | `?sort=(SELECT name FROM sqlite_master)` | 422 — pas dans la liste blanche |
-| Blind basé sur le temps | `?sort=SLEEP(5)` | 422 — pas dans la liste blanche |
+| Injection aveugle basée sur le temps | `?sort=SLEEP(5)` | 422 — pas dans la liste blanche |
 | Injection d'index de colonne | `?sort=1` | 422 — pas dans la liste blanche |
 | Colonne inconnue | `?sort=password` | 422 — pas dans la liste blanche |
 | Contournement par casse/commentaire | `?sort=CREATED_AT--` | 422 — sensible à la casse |
@@ -153,7 +153,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 2. **`in_array($value, $allowlist, true)`** : Le troisième argument `true` active la comparaison stricte
    (sûre au niveau des types). Sans lui, `in_array(0, ['id', 'created_at'])` retourne `true`
-   car PHP force les chaînes en entiers.
+   car PHP convertit les chaînes en entiers.
 
 3. **Vérification sensible à la casse** : Les noms de colonnes doivent être en minuscules et correspondre exactement. Ne jamais
    utiliser `strcasecmp` ou `strtolower` avant la vérification de liste blanche — `CREATED_AT` n'est pas

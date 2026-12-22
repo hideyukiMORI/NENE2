@@ -3,9 +3,9 @@
 Les systèmes de réservation ont deux modes de défaillance distincts qui doivent être traités séparément :
 
 1. **Réservation dupliquée** — le même utilisateur essaie de réserver le même créneau deux fois
-2. **Surcharge de capacité** — le nombre de réservations dépasserait la limite du créneau
+2. **Dépassement de capacité** — le nombre de réservations dépasserait la limite du créneau
 
-Les deux résultent en un INSERT rejeté, mais nécessitent des réponses d'erreur différentes.
+Les deux aboutissent à un INSERT rejeté, mais nécessitent des réponses d'erreur différentes.
 Ce guide montre comment les distinguer et se protéger contre les conflits concurrents.
 
 ---
@@ -37,7 +37,7 @@ La contrainte `UNIQUE(slot_id, user_id)` est le filet de sécurité — elle pr�
 
 ## 2. Distinguer doublon de surcharge avec une vérification explicite
 
-`DatabaseConstraintException` ne porte pas d'information au niveau colonne sur quelle contrainte a été déclenchée. Pour retourner des réponses 409 différentes, vérifier chaque condition avant l'INSERT :
+`DatabaseConstraintException` ne porte pas d'information au niveau colonne permettant de savoir quelle contrainte a été déclenchée. Pour retourner des réponses 409 différentes, vérifier chaque condition avant l'INSERT :
 
 ```php
 public function reserve(int $slotId, string $userId): ?Reservation
@@ -169,6 +169,6 @@ public function testCancelFreesCapacity(): void
 ## Notes
 
 - La contrainte UNIQUE est une **garde de dernier recours** — elle attrape les bugs dans la logique applicative.
-  Ne jamais s'appuyer dessus comme principal appliqueur de capacité, car elle ne peut pas distinguer utilisateur-dupliqué de sur-capacité.
-- **Annuler et re-réserver** : quand un utilisateur annule, supprimer de `reservations`. Le comptage de capacité décrémente automatiquement via la requête `COUNT(r.id)`. Pas besoin d'une mise à jour explicite "libérer le créneau".
+  Ne jamais s'appuyer dessus comme mécanisme principal de contrôle de la capacité, car elle ne peut pas distinguer un doublon d'utilisateur d'un dépassement de capacité.
+- **Annuler et re-réserver** : quand un utilisateur annule, supprimer de `reservations`. Le comptage de capacité diminue automatiquement via la requête `COUNT(r.id)`. Pas besoin d'une mise à jour explicite "libérer le créneau".
 - **Annulation idempotente** : `DELETE WHERE slot_id = ? AND user_id = ?` retourne 0 lignes si la réservation n'existe pas — mapper cela à 404, pas 500.

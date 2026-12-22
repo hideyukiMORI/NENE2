@@ -1,8 +1,8 @@
 # How-to : Suivi des habitudes
 
-> **Référence FT** : FT24 / ATK FT224 — Suivi des habitudes : fréquences allowlistées (daily/weekly/monthly), calcul de streak en arrière à partir d'aujourd'hui, `UNIQUE(habit_id, completed_on)` pour la déduplication, `ON DELETE CASCADE` pour le nettoyage des compléments.
+> **Référence FT** : FT24 / ATK FT224 — Suivi des habitudes : fréquences allowlistées (daily/weekly/monthly), calcul de streak en arrière à partir d'aujourd'hui, `UNIQUE(habit_id, completed_on)` pour la déduplication, `ON DELETE CASCADE` pour le nettoyage des complétions.
 
-Ce guide montre comment construire un tracker d'habitudes avec suivi de streak, fréquences validées et dates de complétion déduplicatées.
+Ce guide montre comment construire un tracker d'habitudes avec suivi de streak, fréquences validées et dates de complétion dédupliquées.
 
 ## Schéma
 
@@ -26,7 +26,7 @@ CREATE TABLE habit_completions (
 );
 ```
 
-`UNIQUE(habit_id, completed_on)` empêche les doublons si un utilisateur marque la même habitude deux fois le même jour. `ON DELETE CASCADE` supprime automatiquement toutes les compléments quand une habitude est supprimée.
+`UNIQUE(habit_id, completed_on)` empêche les doublons si un utilisateur marque la même habitude deux fois le même jour. `ON DELETE CASCADE` supprime automatiquement toutes les complétions quand une habitude est supprimée.
 
 ## Endpoints
 
@@ -37,7 +37,7 @@ CREATE TABLE habit_completions (
 | `GET`      | `/habits/{id}`                           | Obtenir une habitude                |
 | `DELETE`   | `/habits/{id}`                           | Supprimer une habitude              |
 | `POST`     | `/habits/{id}/completions`               | Marquer comme complété              |
-| `GET`      | `/habits/{id}/completions`               | Lister les compléments              |
+| `GET`      | `/habits/{id}/completions`               | Lister les complétions              |
 | `GET`      | `/habits/{id}/streak`                    | Obtenir la streak actuelle          |
 
 ## Allowlist de fréquence
@@ -56,7 +56,7 @@ if (!in_array($frequency, self::VALID_FREQUENCIES, strict: true)) {
 }
 ```
 
-Utiliser `strict: true` avec `in_array()` empêche les correspondances de type (`"0"` ≠ `0`).
+Utiliser `strict: true` avec `in_array()` empêche les correspondances par conversion de type (`"0"` ≠ `0`).
 
 ## Format de date de complétion
 
@@ -259,5 +259,5 @@ Les 4 expositions (ATK-01~04) sont des lacunes de validation acceptables pour un
 | Pas de `UNIQUE(habit_id, completed_on)` | Doublons de complétion ; streak gonflée |
 | Calculer la streak à partir de la première complétion | Streak continue même avec des jours manqués |
 | Stocker `completed_at` avec heure | Déduplication difficile ; complétion AM/PM compte comme deux jours |
-| Pas de `ON DELETE CASCADE` | Complétion orphelines restent après suppression de l'habitude |
+| Pas de `ON DELETE CASCADE` | Des complétions orphelines restent après suppression de l'habitude |
 | Pas de vérification de propriété | N'importe quel utilisateur peut lire/supprimer les habitudes d'un autre (IDOR) |

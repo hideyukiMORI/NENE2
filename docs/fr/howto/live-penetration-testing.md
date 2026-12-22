@@ -32,7 +32,7 @@ NENE2_MACHINE_API_KEY=pentest-key docker compose up -d app
 # Available on :8200 (see port registry in CLAUDE.md §8)
 ```
 
-Contrôle de fumée de base :
+Smoke test de base :
 
 ```bash
 curl -si http://localhost:8299/
@@ -310,7 +310,7 @@ Ces garanties ont tenu sur l'ensemble des 150+ cas de test :
 
 ## 5. Exécuter la suite de tests
 
-Répétition minimale viable des contrôles clés (< 5 minutes) :
+Reprise minimale des contrôles clés (< 5 minutes) :
 
 ```bash
 TARGET=http://localhost:8299

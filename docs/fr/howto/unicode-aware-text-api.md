@@ -212,8 +212,8 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 
 ### V-02 — Débordement de comptage d'octets via caractères multi-octets ✅ SAFE
 
-**Risk**: Si `strlen()` est utilisé pour les limites, un champ avec 50 caractères japonais (150 octets) est rejeté comme "trop long" alors qu'il devrait passer.
-**Finding**: SAFE — `mb_strlen($value, 'UTF-8')` compte les codepoints, pas les octets. 50 caractères japonais = 50 codepoints → passe `max: 50`. 51 caractères japonais = 51 → rejeté. Les emojis (4 octets chacun) comptés correctement comme 1 codepoint chacun.
+**Risk**: Si `strlen()` est utilisé pour les limites, un champ avec 50 caractères japonais (150 octets) est rejeté comme "trop long" alors qu'il devrait passer. Pire, une chaîne ASCII de 50 octets qui s'encode sur 150 octets dans un certain encodage pourrait contourner une vérification de limite en octets.
+**Finding**: SAFE — `mb_strlen($value, 'UTF-8')` compte les codepoints, pas les octets. 50 caractères japonais = 50 codepoints → passe `max: 50`. 51 caractères japonais = 51 → rejeté. Les emojis (4 octets chacun) sont correctement comptés comme 1 codepoint chacun.
 
 ---
 
@@ -227,7 +227,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 ### V-04 — Injection SQL via payload Unicode ✅ SAFE
 
 **Risk**: L'attaquant envoie des mots-clés SQL ou des chaînes d'injection comme noms/bio/tags Unicode, espérant que la normalisation ou le décodage d'encodage change la chaîne en quelque chose de dangereux.
-**Finding**: SAFE — Toutes les requêtes utilisent des instructions préparées PDO. Le test `"'; DROP TABLE profiles; --"` est stocké verbatim comme chaîne, pas interprété comme SQL. SQLite existe toujours et retourne 200 après une telle écriture.
+**Finding**: SAFE — Toutes les requêtes utilisent des instructions préparées PDO. Le test `"'; DROP TABLE profiles; --"` est stocké verbatim comme chaîne, pas interprété comme SQL. La table existe toujours et les requêtes retournent toujours 200 après une telle écriture.
 
 ---
 
@@ -254,7 +254,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 
 ### V-08 — Contournement de longueur par séquence ZWJ ✅ SAFE
 
-**Risk**: L'attaquant empile de nombreux graphèmes dans un nom que `mb_strlen` compte comme de nombreux codepoints, espérant que la limite est plus haute que la représentation visuelle.
+**Risk**: L'attaquant compose un nom à partir de graphèmes contenant chacun plusieurs codepoints, en espérant que la limite ne compte que les caractères visibles.
 **Finding**: SAFE — `mb_strlen` compte les codepoints, pas les graphèmes. `👨‍👩‍👧` (séquence ZWJ de 5 codepoints) compte comme 5, pas 1. Un nom de 10 caractères visuels utilisant des séquences ZWJ peut consommer 50+ codepoints et atteindre la limite comme prévu.
 
 ---
@@ -300,5 +300,5 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 | Pas de vérification d'octet null | `"Alice\x00Bob"` peut être stocké comme `"Alice"` dans les contextes de chaînes C ; contourne les vérifications d'unicité |
 | `preg_match('/^\w+$/', $name)` pour les noms Unicode | `\w` est uniquement ASCII en PHP sans le flag `u` ; rejette toutes les entrées non-ASCII |
 | Ignorer les séquences ZWJ dans la longueur | Les séquences ZWJ comptent comme plusieurs codepoints ; comportement attendu avec `mb_strlen` |
-| Stocker les tags comme chaîne séparée par des virgules | Impossible de diviser de façon fiable les tags avec des virgules dans les valeurs de tags ; utiliser un tableau JSON |
+| Stocker les tags comme chaîne séparée par des virgules | Impossible de découper de façon fiable des tags dont la valeur contient des virgules ; utiliser un tableau JSON |
 | Retourner les tags comme chaîne JSON, pas comme tableau | Les clients doivent double-décoder ; toujours décoder le JSON stocké avant de le retourner dans la réponse |

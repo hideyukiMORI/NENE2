@@ -2,7 +2,7 @@
 
 Ce guide couvre les étapes minimales pour exécuter une application basée sur NENE2 en production : construction d'une image de production, gestion sécurisée des variables d'environnement, et placement d'un proxy inverse.
 
-**Prérequis**: Votre application fonctionne localement avec `docker compose up -d app`.
+**Prérequis** : Votre application fonctionne localement avec `docker compose up -d app`.
 
 ---
 
@@ -70,8 +70,8 @@ Ne jamais inclure un fichier `.env` dans une image de production. Injectez les v
 | `APP_ENV` | `production` |
 | `APP_DEBUG` | `false` |
 | `DB_HOST` | Votre hôte de base de données géré |
-| `DB_PASSWORD` | Depuis le gestionnaire de secrets |
-| `NENE2_MACHINE_API_KEY` | Depuis le gestionnaire de secrets |
+| `DB_PASSWORD` | Depuis le gestionnaire de secrets — ne jamais coder en dur |
+| `NENE2_MACHINE_API_KEY` | Depuis le gestionnaire de secrets — ne jamais coder en dur |
 
 ---
 
@@ -131,11 +131,11 @@ api.example.com {
 
 - [ ] `APP_ENV=production` — désactive les détails d'erreur de développement
 - [ ] `APP_DEBUG=false` — supprime les traces de pile dans les réponses HTTP
-- [ ] Identifiants de base de données depuis un gestionnaire de secrets
+- [ ] Identifiants de base de données depuis un gestionnaire de secrets, et non depuis un `.env` dans l'image
 - [ ] `NENE2_MACHINE_API_KEY` valeur aléatoire forte (≥ 32 caractères)
 - [ ] JWT : `LocalBearerTokenVerifier` remplacé par une bibliothèque de production (voir §4 ci-dessus)
 - [ ] `NENE2_LOCAL_JWT_SECRET` n'est **pas** défini en production
-- [ ] Port du conteneur lié à l'adresse de bouclage uniquement
+- [ ] Port du conteneur lié à l'adresse de bouclage (`127.0.0.1:8080`) ou à un réseau privé, pas à `0.0.0.0`
 - [ ] TLS terminé au niveau du proxy inverse
 
 ---

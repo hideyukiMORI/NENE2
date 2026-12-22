@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT235 (`NENE2-FT/reminderlog`) — API de rappels programmés
 
-Démontre une API de planification de rappels avec validation de datetime future tenant compte des fuseaux horaires, identification légère par utilisateur via en-tête, prévention IDOR via requêtes scopées par propriété, et distinction 404/409 lors de l'annulation d'un rappel.
+Démontre une API de planification de rappels avec validation de datetime future tenant compte des fuseaux horaires, identification légère par utilisateur via en-tête, prévention IDOR via requêtes filtrées par propriétaire, et distinction 404/409 lors de l'annulation d'un rappel.
 
 ---
 
@@ -119,8 +119,8 @@ public static function isoDatetime(mixed $raw): ?string
 ```
 
 La comparaison d'objets `DateTimeImmutable` (`>`) convertit les deux côtés en UTC avant
-de comparer — donc `2026-06-01T09:00:00+09:00` (00:00 UTC) est correctement comparé à
-`2026-06-01T01:00:00+01:00` (00:00 UTC) comme égaux.
+de comparer — donc `2026-06-01T09:00:00+09:00` (00:00 UTC) est correctement traité comme égal à
+`2026-06-01T01:00:00+01:00` (00:00 UTC).
 
 ---
 
@@ -246,7 +246,7 @@ CREATE INDEX idx_reminders_status ON reminders (status, id);
 
 Deux index :
 - `(user_id, id)` — couvre la liste par utilisateur et les recherches d'annulation
-- `(status, id)` — couvre une requête de scruteur qui récupère les rappels `pending` prêts à se déclencher
+- `(status, id)` — couvre une requête d'interrogation périodique qui récupère les rappels `pending` prêts à se déclencher
 
 ---
 
@@ -263,7 +263,7 @@ enum ReminderStatus: string
 
 Seuls les rappels `pending` peuvent être annulés (`409` sinon). `triggered` est défini par
 un job en arrière-plan quand le rappel se déclenche — cette API n'inclut pas l'endpoint de déclenchement,
-qui s'exécuterait sur une tâche planifiée en dehors du serveur HTTP.
+qui s'exécuterait en tant que tâche planifiée en dehors du serveur HTTP.
 
 ---
 

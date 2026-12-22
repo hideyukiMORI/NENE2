@@ -27,7 +27,7 @@ La réponse retourne le nombre créé et les éléments créés :
 
 ## 2. Route
 
-Enregistrer la route de masse **avant** la route de ressource unique paramétrée pour éviter l'ombrage (voir [add-custom-route.md](add-custom-route.md)) :
+Enregistrer la route de masse **avant** la route de ressource unique paramétrée pour éviter qu'elle ne soit masquée (voir [add-custom-route.md](add-custom-route.md)) :
 
 ```php
 $router->post('/scores/bulk', $this->bulkSubmit(...)); // statique en premier

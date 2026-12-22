@@ -94,7 +94,7 @@ private function parseTags(mixed $raw): ?array
 
 ## Pattern IDOR / Propriété
 
-Toutes les opérations de lecture et d'écriture sont scopées à `user_id`. Retourner 404 (pas 403) sur les lectures pour éviter de révéler l'existence ; retourner 403 sur les écritures pour que l'utilisateur sache que la ressource existe mais qu'il manque la permission :
+Toutes les opérations de lecture et d'écriture sont scopées à `user_id`. Retourner 404 (pas 403) sur les lectures pour éviter de révéler l'existence ; retourner 403 sur les écritures pour que l'utilisateur sache que la ressource existe mais qu'il n'a pas la permission :
 
 ```php
 // Lecture : 404 pour prévenir la divulgation d'information
@@ -112,7 +112,7 @@ if ((int) $note['user_id'] !== $userId) {
 
 ## Mise à jour partielle (PUT)
 
-Accepter `null` pour tout champ signifiant "pas de changement" :
+Pour tout champ, accepter que `null` signifie "pas de changement" :
 
 ```php
 $title    = isset($body['title']) ? trim((string) $body['title']) : null;

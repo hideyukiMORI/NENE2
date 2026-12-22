@@ -83,7 +83,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-`isExpired` compare directement les chaînes de timestamp actuelles — les chaînes datetime SQLite se trient lexicographiquement quand elles sont stockées comme `Y-m-d H:i:s` :
+`isExpired` compare directement la chaîne du timestamp actuel — les chaînes datetime SQLite se trient lexicographiquement quand elles sont stockées comme `Y-m-d H:i:s` :
 
 ```php
 public function isExpired(string $now): bool
@@ -99,7 +99,7 @@ public function isPending(): bool
 
 ## Annuler une invitation
 
-La propriété est appliquée en utilisant `inviter_id` depuis le corps de la requête (car il n'y a pas de middleware de session/JWT dans cet exemple minimal). En production, dériver l'acteur depuis un token authentifié à la place :
+La vérification du propriétaire s'appuie sur le champ `inviter_id` du corps de la requête (car il n'y a pas de middleware de session/JWT dans cet exemple minimal). En production, dériver l'acteur depuis un token authentifié à la place :
 
 ```php
 if ($invite->inviterId !== $inviterId) {
@@ -111,7 +111,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-Retourner 403 (pas 404) quand la vérification de propriété échoue — masquer l'existence de l'invitation cacherait le fait que l'attaquant a trouvé un vrai token, mais 403 est la sémantique correcte ici puisque la ressource a été trouvée mais l'action est interdite.
+Retourner 403 (pas 404) quand la vérification de propriété échoue — renvoyer 404 masquerait le fait que l'attaquant a trouvé un vrai token, mais 403 est la sémantique correcte ici puisque la ressource a été trouvée mais l'action est interdite.
 
 ## Machine d'états
 
@@ -128,9 +128,9 @@ Une fois qu'une invitation quitte `pending`, aucune transition ultérieure n'est
 |-----------|----------------|
 | Entropie du token | `bin2hex(random_bytes(32))` — 256 bits |
 | Unicité du token | Contrainte UNIQUE sur `invitations.token` |
-| Expiration à la lecture | Vérifiée dans le handler avant tout écriture |
+| Expiration à la lecture | Vérifiée dans le handler avant toute écriture |
 | Prévention de réutilisation | Garde `isPending()` avant accept/cancel |
-| Application du propriétaire | Vérification d'égalité `inviter_id` → 403 |
+| Contrôle du propriétaire | Vérification d'égalité `inviter_id` → 403 |
 | Pas de fuite de PII email | Le corps 409 n'expose pas l'email invité |
 | Injection SQL | Requêtes PDO paramétrées partout |
 

@@ -151,7 +151,7 @@ protected function tearDown(): void
 | Un marque-page par utilisateur par élément | Contrainte DB `UNIQUE (user_id, item_id)` |
 | Race condition à l'ajout | Capture `DatabaseConstraintException` → retourner l'existant |
 | Isolation des utilisateurs | Toutes les requêtes filtrent par `user_id` |
-| Suppression d'un inexistant | Retourne 404 (pas silencieux) |
+| Suppression d'un marque-page inexistant | Retourne 404 (pas silencieux) |
 
 ## Résumé des routes
 

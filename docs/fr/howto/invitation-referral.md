@@ -1,15 +1,15 @@
 # How-to : API d'invitation / parrainage
 
-Ce guide montre comment construire un système d'invitation basé sur les tokens avec expiry et utilisation unique avec NENE2.
+Ce guide montre comment construire un système d'invitation basé sur les tokens avec expiration et utilisation unique avec NENE2.
 Pattern démontré par le field trial **invitelog** (FT221).
 
 ## Fonctionnalités
 
 - Générer des tokens d'invitation (`bin2hex(random_bytes(16))` = 32 caractères hex minuscules)
-- Définir une date d'expiry par invitation (ISO 8601)
+- Définir une date d'expiration par invitation (ISO 8601)
 - Accepter/utiliser l'invitation (utilisation unique, suivi de l'invité)
-- Liste d'invitations scoped par utilisateur (IDOR : seul soi-même peut voir)
-- Cycle de vie du statut : `pending → used` (expired détecté lors de l'utilisation)
+- Liste d'invitations propre à chaque utilisateur (protection IDOR : chacun ne peut voir que la sienne)
+- Cycle de vie du statut : `pending → used` (expiration détectée lors de l'utilisation)
 
 ## Schéma
 
@@ -70,7 +70,7 @@ public function use(string $token, int $inviteeId): string
 
 ## Protection IDOR
 
-L'endpoint de liste d'invitations applique un accès réservé à soi-même :
+L'endpoint de liste d'invitations réserve l'accès à l'utilisateur lui-même :
 
 ```php
 $callerUid = $this->uid($req);
@@ -86,5 +86,5 @@ L'endpoint `GET /invitations/{token}` utilise le token lui-même comme secret �
 - **`bin2hex(random_bytes(16))`** : Token cryptographiquement sécurisé, entropie 128 bits
 - **Validation de pattern de token** : `/\A[0-9a-f]{32}\z/` — bloque l'injection SQL, les tokens surdimensionnés
 - **`ctype_digit()`** : Validation d'entier sûre contre ReDoS pour les paramètres de chemin d'ID utilisateur
-- **Validation d'expiry ISO 8601** : Pattern regex + comparaison lexicographique (UTC)
-- **Expiry vérifiée lors de l'utilisation** : Pas pré-filtrée — la recherche de token retourne le résultat, puis l'expiry est vérifiée
+- **Validation d'expiration ISO 8601** : Pattern regex + comparaison lexicographique (UTC)
+- **Expiration vérifiée lors de l'utilisation** : Pas pré-filtrée — la recherche de token retourne le résultat, puis l'expiration est vérifiée

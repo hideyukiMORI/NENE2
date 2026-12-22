@@ -25,7 +25,7 @@ Exigences de sécurité :
 | `POST` | `/secrets` | X-User-Id | Créer un secret à usage unique |
 | `GET` | `/secrets` | X-User-Id | Lister ses propres secrets (métadonnées uniquement, pas de message) |
 | `GET` | `/secrets/{token}` | — | Lire + consommer (le token EST le credential) |
-| `DELETE` | `/secrets/{token}` | X-User-Id | Annuler avant lecture (doit posséder) |
+| `DELETE` | `/secrets/{token}` | X-User-Id | Annuler avant lecture (réservé au propriétaire) |
 
 ---
 
@@ -91,7 +91,7 @@ $token = bin2hex(random_bytes(32)); // 64 caractères hex = 32 octets = 256 bits
 ```
 
 - `random_bytes()` utilise le CSPRNG de l'OS (équivalent à `/dev/urandom`)
-- 2^256 tokens à 10^12 suppositions/seconde ≈ 10^60 ans pour brute forcer
+- 2^256 tokens à 10^12 essais/seconde ≈ 10^60 ans de brute force
 - Les tokens sont uniques dans la DB (contrainte `UNIQUE`)
 
 ---
@@ -212,6 +212,6 @@ PHP CS Fixer — propre
 | Mass assignment | Token, consumed, created_at — côté serveur uniquement, jamais depuis le corps |
 | Timing du mot de passe | `hash_equals()` pour comparaison à temps constant |
 | Mauvais mot de passe | 404 pas 403 — évite de confirmer l'existence du secret |
-| Liste de métadonnées | Omettre le message de l'endpoint de liste — lecture uniquement à la consommation |
+| Liste de métadonnées | Omettre le message de l'endpoint de liste — il n'est retourné qu'à la consommation |
 
 Exemple complet : [`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples) dans le repository d'exemples.

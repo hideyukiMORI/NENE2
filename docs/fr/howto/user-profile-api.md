@@ -49,7 +49,7 @@ if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
 }
 ```
 
-Sur email dupliqué, `DatabaseConstraintException` est capturée et mappée à 409 :
+En cas d'email en double, `DatabaseConstraintException` est capturée et mappée à 409 :
 
 ```php
 try {

@@ -150,7 +150,7 @@ Ne jamais utiliser `!==` pour les comparaisons de secrets — utiliser `hash_equ
 | Injection d'ID d'auteur via le corps | `authorId` pris uniquement depuis l'en-tête `X-User-Id` |
 | Injection de statut via le corps | Le champ `status` dans le corps PUT est ignoré ; transitions via des endpoints d'action dédiés |
 | Attaque par timing sur la clé admin | `hash_equals()` au lieu de `!==` |
-| Énumération d'articles non publiés | Le listing public filtre toujours par `status = published` ; non-publié nécessite auth + ses propres articles uniquement |
+| Énumération d'articles non publiés | Le listing public filtre toujours par `status = published` ; lister les non-publiés nécessite auth et ne retourne que ses propres articles |
 | Édition après publication | PUT rejette les articles non-draft/scheduled avec 422 |
 | Double archivage | La garde de transition retourne 409 pour les transitions invalides |
 
@@ -164,13 +164,13 @@ Ne jamais utiliser `!==` pour les comparaisons de secrets — utiliser `hash_equ
   -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
-Pour des workloads à plus grand volume, passer à une file de jobs (voir [job-queue.md](./job-queue.md)) et laisser le worker de file appeler `publishDue()`.
+Pour de plus gros volumes, passer à une file de jobs (voir [job-queue.md](./job-queue.md)) et laisser le worker de file appeler `publishDue()`.
 
 ---
 
 ## Voir aussi
 
-- [Cycle de vie de brouillon de contenu](./content-draft-lifecycle.md) — draft/actif/archivé sans planification
+- [Cycle de vie de brouillon de contenu](./content-draft-lifecycle.md) — draft/publié/archivé sans planification
 - [File de jobs](./job-queue.md) — traitement en arrière-plan pour les déclencheurs de publication à grand volume
 - [Suppression douce](./soft-delete.md) — complément à l'archivage
 - [Piste d'audit](./audit-trail.md) — enregistrer qui a publié quoi et quand

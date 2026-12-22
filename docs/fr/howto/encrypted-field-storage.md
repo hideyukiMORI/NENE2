@@ -13,10 +13,10 @@
 Stocker des champs sensibles (nom, email, NSS, carte de crédit) chiffrés au repos tout en les rendant recherchables :
 
 1. **AES-256-GCM** — chiffrement authentifié ; chaque enregistrement obtient son propre nonce
-2. **Index aveugle** — HMAC-SHA256 de la valeur du champ active `WHERE email_idx = ?` sans déchiffrement
-3. **Détection de falsification AEAD** — incompatibilité de tag cause `\RuntimeException`, pas 400
+2. **Index aveugle** — HMAC-SHA256 de la valeur du champ permet `WHERE email_idx = ?` sans déchiffrement
+3. **Détection de falsification AEAD** — une non-concordance du tag provoque une `\RuntimeException`, pas une 400
 4. **Texte chiffré jamais dans les réponses API** — la couche VO / toArray() retourne toujours le texte clair
-5. **Prévention IDOR** — toutes les lectures/écritures scopent `WHERE id AND user_id`
+5. **Prévention IDOR** — toutes les lectures/écritures sont restreintes par `WHERE id AND user_id`
 
 ---
 
@@ -225,7 +225,7 @@ $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 chars hex → 32 octets
 
 **Deux clés séparées :**
 - `encKey` — AES-256-GCM. Rotatable : re-chiffrer les lignes avec la nouvelle clé, mettre à jour le préfixe de version.
-- `indexKey` — HMAC-SHA256. Impossible de faire pivoter sans re-hacher tous les index.
+- `indexKey` — HMAC-SHA256. Rotation impossible sans re-hacher tous les index.
 
 ---
 
@@ -244,7 +244,7 @@ PHP CS Fixer — propre
 | Isolation du texte chiffré | `name_enc`, `email_enc`, `email_idx`, `notes_enc` pas dans la réponse |
 | Prévention IDOR | get/update/delete cross-user retournent tous 404 |
 | Mass assignment | `name_enc`, `email_idx`, `user_id` du corps ignorés |
-| Validation | name, email, notes, limite manquants/longs/type-erroné |
+| Validation | name, email, notes, limit manquants, trop longs ou de type erroné |
 | Ré-indexation de l'index aveugle | la mise à jour d'email maintient l'index synchronisé |
 
 ---
@@ -271,8 +271,8 @@ PHP CS Fixer — propre
 
 ### V-03 — Vérification du tag d'authentification ✅ BLOCKED
 
-**Menace** : La falsification de texte chiffré passe inaperçue ; l'attaquant retourne des bits pour manipuler le texte clair déchiffré.
-**Mitigation** : `openssl_decrypt()` vérifie le tag d'authentification GCM de 16 octets avant de retourner le texte clair. Toute modification d'un seul bit retourne `false`, que `FieldCrypto::decrypt()` convertit en `\RuntimeException` lancée. L'application la capture et retourne `500` ; aucun texte clair partiel n'est exposé.
+**Menace** : La falsification de texte chiffré passe inaperçue ; l'attaquant inverse des bits pour manipuler le texte clair déchiffré.
+**Mitigation** : `openssl_decrypt()` vérifie le tag d'authentification GCM de 16 octets avant de retourner le texte clair. Toute modification d'un seul bit retourne `false`, que `FieldCrypto::decrypt()` convertit en `\RuntimeException` levée. L'application la capture et retourne `500` ; aucun texte clair partiel n'est exposé.
 **Résultat** : Sûr.
 
 ---
@@ -289,7 +289,7 @@ PHP CS Fixer — propre
 
 **Menace** : L'attaquant construit un dictionnaire de valeurs `blindIndex(candidat)` hors ligne et compare contre la colonne `email_idx`.
 **Mitigation** : HMAC-SHA256 avec une clé secrète de 256 bits. Sans `VAULT_INDEX_KEY`, précalculer toute valeur d'index est infaisable computationnellement. L'index aveugle supporte uniquement la correspondance exacte (`WHERE email_idx = ?`) ; la recherche par joker ou sous-chaîne n'est pas possible.
-**Résiduel** : Si `VAULT_INDEX_KEY` est compromis, tous les index aveugles d'email deviennent force-brutables pour une liste d'emails connus finie. La confidentialité des clés est essentielle.
+**Résiduel** : Si `VAULT_INDEX_KEY` est compromis, tous les index aveugles d'email deviennent vulnérables à la force brute pour une liste d'emails connus finie. La confidentialité des clés est essentielle.
 
 ---
 
@@ -304,7 +304,7 @@ PHP CS Fixer — propre
 
 ### V-07 — IDOR sur Update / Delete ✅ BLOCKED
 
-**Menace** : Un utilisateur authentifié-mais-erroné modifie l'enregistrement chiffré d'un autre utilisateur.
+**Menace** : Un utilisateur authentifié, mais qui n'est pas le bon, modifie l'enregistrement chiffré d'un autre utilisateur.
 **Mitigation** : Toutes les requêtes d'écriture incluent `AND user_id = :user_id`. Si l'enregistrement appartient à un utilisateur différent, `rowCount()` retourne 0 et le contrôleur retourne 404. L'attaquant apprend seulement que l'enregistrement n'existe pas (pour lui).
 **Résultat** : Sûr, en supposant que l'authentification est présente (voir V-06).
 
@@ -312,7 +312,7 @@ PHP CS Fixer — propre
 
 ### V-08 — Écart de rotation de clé / Re-chiffrement ⚠️ EXPOSED
 
-**Menace** : Quand `VAULT_ENC_KEY` est pivoté, l'ancien texte chiffré sous la clé précédente ne peut pas être déchiffré. Il n'y a pas de stratégie de migration de re-chiffrement.
+**Menace** : Quand `VAULT_ENC_KEY` fait l'objet d'une rotation, l'ancien texte chiffré sous la clé précédente ne peut pas être déchiffré. Il n'y a pas de stratégie de migration de re-chiffrement.
 **Résultat** : Pas de versionnement de clé, pas d'utilitaire de re-chiffrement, et aucune migration documentée.
 **Recommandation** : Préfixer chaque blob chiffré avec un octet de version de clé (ex. `v1:<base64>`). Au déchiffrement, lire la version, sélectionner la clé. Fournir un script de migration qui déchiffre sous l'ancienne clé et re-chiffre sous la nouvelle clé dans une transaction.
 
@@ -349,7 +349,7 @@ PHP CS Fixer — propre
 | V-06 | Pas d'authentification sur les endpoints | ⚠️ EXPOSED |
 | V-07 | IDOR sur update/delete | ✅ BLOCKED |
 | V-08 | Écart rotation de clé / re-chiffrement | ⚠️ EXPOSED |
-| V-09 | Comparaison temporelle d'index aveugle | ✅ BLOCKED |
+| V-09 | Attaque temporelle sur la comparaison d'index aveugle | ✅ BLOCKED |
 | V-10 | Données déchiffrées dans journaux/exceptions | ⚠️ EXPOSED |
 
 **Score** : 6 BLOCKED, 4 EXPOSED.

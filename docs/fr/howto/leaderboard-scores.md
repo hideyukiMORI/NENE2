@@ -61,7 +61,7 @@ Retourne le meilleur personnel mis à jour sur 201 :
 
 ## Requête de classement top-N
 
-Classement meilleur-par-utilisateur avec assignation de rang dense en PHP :
+Classement meilleur-par-utilisateur avec attribution séquentielle des rangs en PHP :
 
 ```php
 public function leaderboard(string $game, int $limit): array
@@ -88,7 +88,7 @@ public function leaderboard(string $game, int $limit): array
 ```
 
 - `MAX(score) GROUP BY user_id` — une ligne par utilisateur, leur meilleur personnel
-- `ORDER BY best_score DESC` — le plus grand scorer en premier
+- `ORDER BY best_score DESC` — le meilleur score en premier
 - Liaison `PDO::PARAM_INT` pour LIMIT — protégé contre l'injection SQL
 
 Exemple de réponse :
@@ -111,7 +111,7 @@ if ($limit < 1 || $limit > 100) {
 }
 ```
 
-Les limites invalides ou hors-plage se remettent silencieusement à 10 — ne jamais faire confiance aux entiers fournis par le client pour LIMIT.
+Les limites invalides ou hors-plage sont silencieusement remplacées par 10 — ne jamais faire confiance aux entiers fournis par le client pour LIMIT.
 
 ## Patterns de validation
 

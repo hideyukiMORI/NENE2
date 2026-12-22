@@ -37,4 +37,6 @@ Chaque réponse JSON suit les schémas définis dans `docs/openapi/openapi.yaml`
 |---|---|---|---|---|
 | `GET` | `/examples/protected` | `X-NENE2-API-Key` ou `Bearer` | `200` JSON | `401` |
 
+Les requêtes vers l'endpoint protégé doivent inclure un en-tête `Authorization: Bearer <token>` valide avec un JWT signé avec `NENE2_LOCAL_JWT_SECRET`.
+
 Les erreurs suivent [RFC 9457 Problem Details](./problem-details-types).

@@ -73,9 +73,9 @@ $rows         = $this->db->fetchAll(
 
 | Type d'entrée | Méthode sûre |
 |---|---|
-| Valeur filtre (`WHERE col = ?`) | Placeholder `?` dans `$parameters` |
+| Valeur de filtre (`WHERE col = ?`) | Placeholder `?` dans `$parameters` |
 | Valeur LIKE | `'%' \|\| ? \|\| '%'` — valeur dans `$parameters` |
 | Colonne ORDER BY | Liste blanche `in_array` + interpoler seulement après validation |
 | Direction ORDER | Normaliser en littéral `'ASC'` ou `'DESC'` |
-| Liste IN | Construire les placeholders `?` depuis `count()`, répandre le tableau comme params |
+| Liste IN | Construire les placeholders `?` depuis `count()`, décomposer le tableau en paramètres |
 | Nom de table/colonne | Liste blanche uniquement — jamais accepter depuis l'entrée utilisateur |

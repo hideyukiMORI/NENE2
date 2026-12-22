@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT259 (`NENE2-FT/scorelog`) — Soumission de score de jeu avec insertion en masse (max 100, tout-ou-rien), classement par joueur avec agrégation `best_score` et `play_count`, prévention des scores négatifs, pagination, 20 tests PASS.
 
-Ce guide montre comment construire un système de notation de jeu : enregistrer des scores individuels, importer des résultats en masse et calculer des classements par jeu.
+Ce guide montre comment construire un système de scores pour des jeux : enregistrer des scores individuels, importer des résultats en masse et calculer des classements par jeu.
 
 ## Schéma
 
@@ -212,7 +212,7 @@ ORDER BY best_score DESC
 LIMIT ?
 ```
 
-`RANK() OVER (ORDER BY MAX(score) DESC)` attribue le même rang aux joueurs à égalité (avec des lacunes dans les rangs suivants). Pour des rangs sans lacune, utiliser `DENSE_RANK()`.
+`RANK() OVER (ORDER BY MAX(score) DESC)` attribue le même rang aux joueurs à égalité (avec des sauts dans les rangs suivants). Pour des rangs sans saut, utiliser `DENSE_RANK()`.
 
 ---
 
@@ -220,8 +220,8 @@ LIMIT ?
 
 | Anti-pattern | Risque |
 |---|---|
-| Autoriser les scores négatifs uniquement au niveau applicatif | La contrainte DB `CHECK(score >= 0)` est la garde finale ; la validation applicative peut être contournée |
-| Insérer les entrées en masse une par une sans transaction | Un échec partiel laisse la moitié du lot en DB ; impossible de distinguer commis de non commis |
+| Rejeter les scores négatifs uniquement au niveau applicatif | La contrainte DB `CHECK(score >= 0)` est la garde finale ; la validation applicative peut être contournée |
+| Insérer les entrées en masse une par une sans transaction | Un échec partiel laisse la moitié du lot en DB ; impossible de distinguer les données validées (commit) des autres |
 | Valider les entrées en masse dans la boucle d'insertion | Les premières N entrées sont insérées avant que la validation échoue ; données partielles en DB |
 | Utiliser `score = MAX(score)` sans GROUP BY | Agrège toute la table sans groupement par joueur ; mauvais résultats de classement |
 | Retourner tous les joueurs dans le classement sans LIMIT | Scan et tri complet de table sans plafond ; risque DoS pour les grandes tables de scores |

@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Ce guide couvre la construction d'une API de réservation de ressources avec NENE2. Les fonctionnalités incluent l'application de capacité, la prévention des doubles réservations, l'isolation IDOR par utilisateur et l'annulation admin.
+Ce guide couvre la construction d'une API de réservation de ressources avec NENE2. Les fonctionnalités incluent le respect de la capacité maximale, la prévention des doubles réservations, l'isolation IDOR par utilisateur et l'annulation admin.
 
 **Implémentation de référence** : `../NENE2-FT/bookinglog/`
 
@@ -151,5 +151,5 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | H | Pas de X-User-Id | 400 avec message |
 | I | Annuler la réservation d'un autre utilisateur | vérification de propriété `user_id` → 403 |
 | J | La liste fuit les données d'un autre utilisateur | `WHERE user_id = :uid` |
-| K | L'admin annule n'importe quelle réservation | contournement de propriété `isAdmin` |
+| K | L'admin annule n'importe quelle réservation | `isAdmin` contourne la vérification de propriété |
 | L | slot_hour = 24 (hors plage) | `$hour > 23` → 422 |

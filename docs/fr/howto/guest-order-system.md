@@ -121,7 +121,7 @@ public function addToCart(int $userId, int $productId, int $quantity, string $no
 
 ## Validation du stock avant la passation de commande
 
-Vérifier tous les articles avant de décrémenter tout stock. Le rollback de décrémentation partielle est complexe — valider d'abord, puis agir :
+Vérifier tous les articles avant de décrémenter tout stock. Annuler une décrémentation partielle est complexe — valider d'abord, puis agir :
 
 ```php
 // Valider tous les articles

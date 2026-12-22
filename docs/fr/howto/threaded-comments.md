@@ -4,7 +4,7 @@ Implémenter des fils de commentaires auto-référencés avec limites de profond
 
 ## Vue d'ensemble
 
-Un système de commentaires en fil a une table qui se référence elle-même. Chaque commentaire connaît son `parent_id` (null pour le niveau supérieur), sa `depth` (base 0), et son `status`. Les réponses s'imbriquent dans leur parent dans l'arbre de réponse.
+Un système de commentaires en fil a une table qui se référence elle-même. Chaque commentaire connaît son `parent_id` (null pour le niveau supérieur), sa `depth` (base 0), et son `status`. Les réponses s'imbriquent dans leur parent dans l'arbre renvoyé par l'API.
 
 ## Schéma de base de données
 
@@ -23,7 +23,7 @@ CREATE TABLE comments (
 );
 ```
 
-`depth` est dénormalisé dans la ligne pour éviter les requêtes ancestrales récursives à chaque insertion.
+`depth` est dénormalisé dans la ligne pour éviter les requêtes récursives sur les ancêtres à chaque insertion.
 
 ## Profondeur maximale
 
@@ -122,7 +122,7 @@ Cela évite de mélanger des objets `Comment` et des IDs `int` dans le même tab
 
 ## Notes de conception
 
-- `depth` est stocké dans la ligne (dénormalisé) pour éviter les requêtes ancestrales récursives à chaque insertion.
+- `depth` est stocké dans la ligne (dénormalisé) pour éviter les requêtes récursives sur les ancêtres à chaque insertion.
 - `ORDER BY id ASC` garantit que les parents apparaissent avant leurs enfants lors du chargement de la liste plate.
-- La suppression douce préserve la structure du fil — la suppression physique orpheliserait les commentaires enfants.
+- La suppression douce préserve la structure du fil — la suppression physique rendrait orphelins les commentaires enfants.
 - Répondre à un commentaire supprimé est bloqué (409) pour prévenir les fils fantômes.

@@ -31,7 +31,7 @@ draft ──publier──► published ──archiver──► archived
   └───────────────────┘
 ```
 
-Uniquement les transitions autorisées — les transitions invalides retournent 409.
+Seules les transitions indiquées ci-dessus sont autorisées ; toute autre transition retourne 409.
 
 ## Endpoints
 

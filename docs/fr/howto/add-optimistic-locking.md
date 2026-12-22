@@ -107,9 +107,9 @@ public function updateIfMatch(int $id, string $title, int $expectedVersion): ?Do
 }
 ```
 
-La clause `WHERE version = ?` est le garde-verrou au niveau de la base de données. Si la version de la ligne
+La clause `WHERE version = ?` est la protection par verrouillage au niveau de la base de données. Si la version de la ligne
 a déjà été avancée par un écrivain concurrent, `execute()` retourne `0` (aucune ligne mise à jour) et
-l'appelant peut retourner une seconde réponse 412.
+l'appelant peut, dans ce cas aussi, retourner une réponse 412.
 
 ---
 

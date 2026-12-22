@@ -62,7 +62,7 @@ if (!preg_match('/\A[A-Z0-9_-]{1,32}\z/', $sku)) {
 
 ### Entrée de stock
 
-Toujours sûre — juste incrémenter :
+Toujours sûre — il suffit d'incrémenter :
 
 ```php
 $this->pdo->prepare('UPDATE items SET stock = stock + :qty, updated_at = :now WHERE id = :id')
@@ -92,7 +92,7 @@ if (!is_int($qty) || $qty <= 0) {
 }
 ```
 
-Cela capture à la fois `"50"` (chaîne) et `-1` (négatif).
+Cela intercepte à la fois `"50"` (chaîne) et `-1` (négatif).
 
 ---
 

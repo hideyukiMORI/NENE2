@@ -67,7 +67,7 @@ enum ApprovalStatus: string
 ```
 
 `canTransitionTo()` est la source unique de vérité pour savoir si une transition est valide.
-Ajouter une nouvelle transition autorisée signifie mettre à jour uniquement cette méthode.
+Ajouter une nouvelle transition autorisée signifie mettre à jour uniquement `allowedTransitions()`.
 
 ---
 
@@ -161,7 +161,7 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Rejeter sans raison est rejeté (422). Approuver sans note est autorisé — le champ `note`
+Un rejet sans raison renvoie 422. Approuver sans note est autorisé — le champ `note`
 est optionnel pour les approbations.
 
 ---
@@ -201,7 +201,7 @@ CREATE TABLE requests (
 );
 ```
 
-Les colonnes nullable (`reviewer`, `review_note`, `submitted_at`, `reviewed_at`) sont remises à
+Les colonnes nullable (`reviewer`, `review_note`, `reviewed_at`, mais pas `submitted_at`) sont remises à
 `NULL` au retravail, gardant le schéma propre sans ajouter une colonne `rework_count`.
 
 > **Amélioration** : ajouter un `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))`
@@ -246,7 +246,7 @@ Pour ajouter un état `cancelled` atteignable depuis n'importe quel état non te
 5. Mettre à jour la contrainte `CHECK` du schéma (si ajoutée).
 
 L'enum est la source unique de vérité — aucun autre fichier n'a besoin de changer pour ajouter
-le garde de transition.
+la garde de transition.
 
 ---
 

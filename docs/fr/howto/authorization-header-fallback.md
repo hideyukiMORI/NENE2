@@ -72,7 +72,7 @@ $request = AuthorizationHeaderFallbackMiddleware::apply($request);
 
 Activer le fallback rend `X-Authorization` équivalent à `Authorization` en tant
 qu'identifiant. C'est exactement ce qu'il faut sur les hôtes qui suppriment l'en-tête
-*accidentellement* — et exactement l'inverse quand un amont le supprime *délibérément* :
+*accidentellement* — et exactement l'inverse quand un composant en amont le supprime *délibérément* :
 
 - une passerelle qui effectue elle-même l'authentification et transmet une identité de
   confiance ;

@@ -1,6 +1,6 @@
 # Comment implémenter la gestion du consentement vie privée
 
-> **Pattern prouvé par FT189 consentlog** — Suivi du consentement style GDPR avec historique immuable, prévention IDOR et résistance à l'énumération d'utilisateurs. VULN-A〜L tout en succès.
+> **Pattern éprouvé par FT189 consentlog** — Suivi du consentement de type RGPD avec historique immuable, prévention IDOR et résistance à l'énumération d'utilisateurs. VULN-A〜L tous réussis.
 
 ---
 
@@ -17,7 +17,7 @@ Garanties de sécurité :
 
 | Préoccupation | Technique |
 |---|---|
-| IDOR — consentements d'un autre utilisateur | Toutes les requêtes scopent `WHERE user_id = :user_id` |
+| IDOR — consentements d'un autre utilisateur | Toutes les requêtes sont limitées par `WHERE user_id = :user_id` |
 | Mass assignment (champ granted) | `granted` est contrôlé par le serveur ; le body ne peut pas le remplacer |
 | Injection SQL dans purpose | `ctype_alnum()` — alphanumérique uniquement |
 | ReDoS dans purpose | `ctype_alnum()` O(n) — pas de regex |
@@ -196,7 +196,7 @@ L'endpoint lui-même détermine la valeur de `granted`. Un champ dans le body ne
 | E | Réécriture directe de l'état de consentement | grant/withdraw sont des endpoints indépendants |
 | F | Énumération d'utilisateurs | user_id inconnu retourne un tableau vide 200 |
 | G | Confusion de type (purpose comme int/array/null) | `is_string()` + `ctype_alnum()` |
-| H | Rejeu de consentement | history est append-only, le re-grant crée une nouvelle entrée |
+| H | Rejeu de consentement | l'historique est en ajout seul, un nouvel octroi crée une nouvelle entrée |
 | I | ReDoS dans purpose | `ctype_alnum()` O(n) |
 | J | Dépassement d'entier dans X-User-Id | garde strlen > 18 |
 | K | Condition de course grant+withdraw simultané | Atomicité UPSERT `UNIQUE(user_id, purpose)` |

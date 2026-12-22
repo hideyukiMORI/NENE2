@@ -167,7 +167,7 @@ Supprimer un remplacement inexistant → 404.
 |---|---|
 | Autoriser un format de clé arbitraire (ex. traits d'union, majuscules) | Clés incohérentes entre équipes ; difficile à grep/référencer dans le code |
 | Pourcentage de déploiement > 100 | Erreur logique ; un déploiement à 110% signifie toujours activé même quand prévu comme progressif |
-| Pas de séparation d'environnement | Les drapeaux staging se répercutent en production ; les déploiements canary se cassent |
+| Pas de séparation d'environnement | Les drapeaux staging se répercutent en production ; les déploiements canary sont compromis |
 | Évaluer sans vérification de `user_id` | `crc32(null)` ou chaîne vide donne un bucketing déterministe mais incorrect |
 | Retourner 200 pour l'évaluation d'un drapeau manquant | L'appelant suppose que le drapeau existe ; traite silencieusement comme désactivé plutôt que de déclencher une alerte |
 | État global des drapeaux en mémoire/cache sans TTL | Drapeaux périmés après changement du pourcentage de déploiement ; les changements ne se propagent pas |

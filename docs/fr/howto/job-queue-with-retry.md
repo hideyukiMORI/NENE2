@@ -3,7 +3,7 @@
 > **Référence FT** : FT255 (`NENE2-FT/queuelog`) — File de travaux en arrière-plan avec relance et idempotence
 > **VULN** : FT255 — évaluation des vulnérabilités (V-01 à V-10)
 
-Démontre une file de travaux persistante s'appuyant sur SQLite. Les travaux ont des niveaux de priorité, transitent à travers une machine à états `pending → running → completed|failed`, et supportent la relance automatique sur échec avec une limite de relance configurable. Une clé d'idempotence prévient la création de travaux dupliqués. Inclut une évaluation complète des vulnérabilités.
+Démontre une file de travaux persistante s'appuyant sur SQLite. Les travaux ont des niveaux de priorité, passent par une machine à états `pending → running → completed|failed`, et supportent la relance automatique sur échec avec une limite de relance configurable. Une clé d'idempotence prévient la création de travaux dupliqués. Inclut une évaluation complète des vulnérabilités.
 
 ---
 
@@ -96,7 +96,7 @@ public function claim(string $workerId, string $now): ?Job
 
 `ORDER BY priority DESC, created_at ASC` choisit le travail de plus haute priorité, et parmi les travaux de priorité égale, le plus ancien (FIFO). `LIMIT 1` assure qu'un seul travail est sélectionné.
 
-Ce claim est **non-atomique** (voir V-06). Pour une configuration mono-worker c'est acceptable. Pour des workers concurrents, utiliser `BEGIN IMMEDIATE` de SQLite + `SELECT … LIMIT 1 FOR UPDATE` (MySQL) ou un UPDATE conditionnel `status = 'pending' AND id = ?` avec vérification de `changes()`.
+Ce claim est **non-atomique** (voir V-06). Pour une configuration mono-worker c'est acceptable. Pour des workers concurrents, utiliser `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE` (MySQL) ou un UPDATE conditionnel `status = 'pending' AND id = ?` avec vérification de `changes()`.
 
 ---
 
@@ -130,6 +130,8 @@ public function fail(int $id, string $error, string $now): ?Job
 ```
 
 `retry_count < max_retries` vérifie si le travail a des relances restantes. Si oui, le travail retourne à `pending` (avec `claimed_at`/`worker_id` effacés) et peut être réclamé à nouveau. Si épuisé, il transite vers l'état terminal `failed`.
+
+Lors de la remise en file, la mise à jour définit `claimed_at = NULL` et `worker_id = NULL`, de sorte que le travail apparaît comme un nouveau travail pending au prochain worker qui le réclame.
 
 ---
 
@@ -181,7 +183,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 **Risque** : `type` accepte n'importe quelle chaîne non vide. Un attaquant peut mettre en file des travaux de types que le système ne gère pas (ex: `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
 
-**Impact** : Si le worker dispatche basé sur `type` (ex: `match($job->type) { ... }`), les types inconnus sont silencieusement ignorés ou déclenchent des gestionnaires par défaut inattendus.
+**Impact** : Si le worker répartit les travaux selon `type` (ex: `match($job->type) { ... }`), les types inconnus sont silencieusement ignorés ou déclenchent des gestionnaires par défaut inattendus.
 
 **Verdict** : **EXPOSED** — valider `type` contre une allowlist de types de travaux connus. Retourner `422` pour les types inconnus.
 
@@ -197,7 +199,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 **Observé** : La requête réussit avec `201`. Le travail spam est maintenant en tête de file et est réclamé avant tout travail légitime haute priorité.
 
-**Verdict** : **EXPOSED** — restreindre qui peut définir des niveaux de priorité élevés. Les producteurs sans confiance élevée devraient être limités à `low` ou `medium`. Rejeter `critical` des appelants non authentifiés.
+**Verdict** : **EXPOSED** — restreindre qui peut définir des niveaux de priorité élevés. Les producteurs ne bénéficiant pas d'un niveau de confiance élevé devraient être limités à `low` ou `medium`. Rejeter `critical` des appelants non authentifiés.
 
 ---
 

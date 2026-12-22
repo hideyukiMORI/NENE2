@@ -102,7 +102,7 @@ Chaque compte a son propre `aggregate_id`. `replayBalance()` filtre par `aggrega
 |---|---|
 | Stocker une colonne `balance` plutôt que rejouer | L'état mutable peut se désynchroniser ; les événements sont la vérité |
 | Autoriser la suppression d'événements | Supprimer des événements rend le calcul du solde incorrect rétroactivement |
-| Accepter un `amount` flottant | Les montants fractionnaires dans le payload corrompent le rejeu entier |
+| Accepter un `amount` flottant | Les montants fractionnaires dans le payload corrompent le rejeu en nombres entiers |
 | Pas de vérification de découvert au niveau applicatif | Solde négatif possible car les événements n'ont pas de contrainte de solde |
 | Table d'événements partagée sans filtre `aggregate_id` | Tous les comptes partagent le même flux d'événements |
 | Rejouer les événements de tous les comptes pour un solde | Scan complet de table au lieu d'un filtre par compte |

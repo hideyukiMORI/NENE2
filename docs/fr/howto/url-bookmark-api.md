@@ -123,7 +123,7 @@ public function create(string $url, ...): Link
 }
 ```
 
-Le repository capture la `DatabaseConnectionException` générique (levée par le framework quand une exception PDO survient), inspecte le message de l'exception précédente pour `UNIQUE constraint failed`, et relève comme `DuplicateUrlException` spécifique au domaine. Cela garde le langage du domaine (`DuplicateUrlException`) séparé du détail d'infrastructure (`PDOException`).
+Le repository capture la `DatabaseConnectionException` générique (levée par le framework quand une exception PDO survient), inspecte le message de l'exception précédente pour `UNIQUE constraint failed`, et la relance sous la forme d'une `DuplicateUrlException` propre au domaine. Cela garde le langage du domaine (`DuplicateUrlException`) séparé du détail d'infrastructure (`PDOException`).
 
 Le middleware `DuplicateUrlExceptionHandler` capture `DuplicateUrlException` et retourne un Problem Details 409 Conflict :
 
@@ -143,7 +143,7 @@ if ($search !== null) {
 }
 ```
 
-La requête de recherche est appliquée aux colonnes `title` et `url`. Un seul binding `$search` est répété pour les deux colonnes. Comme pour le filtrage par tags, le joker `%` est un littéral SQL dans la chaîne de requête, pas depuis l'entrée utilisateur — le terme de recherche de l'utilisateur est lié comme paramètre.
+La requête de recherche est appliquée aux colonnes `title` et `url`. Un seul binding `$search` est répété pour les deux colonnes. Comme pour le filtrage par tags, le joker `%` est ajouté par le code de l'application et ne provient pas de l'entrée utilisateur — le terme de recherche de l'utilisateur est lié comme paramètre.
 
 ---
 
@@ -151,7 +151,7 @@ La requête de recherche est appliquée aux colonnes `title` et `url`. Un seul b
 
 **Requête** : `GET /links?tags=php,api`
 
-Correspond aux liens qui ont BOTH `php` AND `api` dans leur colonne `tags` :
+Correspond aux liens qui ont à la fois `php` et `api` dans leur colonne `tags` :
 - `"php,api"` ✓ (php : correspondance préfixe, api : correspondance suffixe)
 - `"rest,php,api"` ✓ (php : correspondance milieu, api : correspondance suffixe)
 - `"php"` ✗ (manque `api`)

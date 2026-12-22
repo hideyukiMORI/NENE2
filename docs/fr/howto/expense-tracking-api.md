@@ -125,7 +125,7 @@ Tous les paramètres de filtre sont optionnels. Null signifie "pas de filtre sur
 
 | Anti-pattern | Risque |
 |---|---|
-| Enregistrer `/expenses/{id}` avant `/expenses/summary` | `"summary"` correspond comme `id` ; endpoint summary inaccessible |
+| Enregistrer `/expenses/{id}` avant `/expenses/summary` | `"summary"` est interprété comme `id` ; endpoint summary inaccessible |
 | Stocker `amount` comme FLOAT | Précision virgule flottante : `0.1 + 0.2 ≠ 0.3` ; utiliser des centimes entiers |
 | Accepter n'importe quelle chaîne de date (ISO 8601 avec heure) | Comparaison de dates incohérente dans les clauses WHERE |
 | Enum de catégories fermé | Les nouvelles catégories nécessitent une migration de schéma |

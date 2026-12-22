@@ -99,7 +99,7 @@ Créez `docs/mcp/tools.json`. Chaque entrée dans `tools` correspond à un endpo
 | `admin` | Actions d'administration — à utiliser avec précaution |
 | `destructive` | Supprime définitivement des données — confirmation explicite requise |
 
-Commencez avec uniquement des outils `read`, ajoutez les outils `write` une fois l'authentification en place.
+Commencez uniquement avec des outils `read`, puis ajoutez progressivement les outils `write` une fois l'authentification en place.
 
 ---
 

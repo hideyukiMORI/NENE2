@@ -172,7 +172,7 @@ un contenu potentiellement volumineux dans la réponse de liste.
 
 ### V-01 — Pas d'authentification : n'importe quel appelant peut mettre à jour ou supprimer n'importe quel article
 
-**Risque** : Tous les endpoints ne sont pas authentifiés.
+**Risque** : Aucun endpoint n'est authentifié.
 
 **Impact** : Un attaquant peut écraser n'importe quel article, revenir à une version précédente de son contenu,
 ou énumérer tout l'historique des versions.
@@ -215,7 +215,7 @@ Aucune transaction ni verrou de ligne n'enveloppe la séquence lecture-écriture
 **Attaque** : Deux requêtes `PUT /articles/1` concurrentes lisent toutes les deux `current_version = 3`.
 Les deux calculent `nextVersion = 4`. L'une réussit (insère la version 4) ; l'autre échoue
 à la contrainte `UNIQUE(article_id, version)` — mais l'`UPDATE articles` peut avoir
-déjà réussi, définissant `current_version = 4` pour les deux, avec seulement un enregistrement de version
+déjà réussi pour les deux requêtes, chacune définissant `current_version = 4`, avec seulement un enregistrement de version
 dans l'historique.
 
 **Verdict** : **EXPOSÉ** — envelopper `find` + `UPDATE` + `INSERT` dans une transaction DB.
@@ -231,7 +231,7 @@ Utiliser `UPDATE articles SET current_version = current_version + 1` pour un inc
 {"title": "'; DROP TABLE articles; --", "body": "x"}
 ```
 
-**Observé** : Les valeurs sont liées comme paramètres `?` paramétrés. L'injection est stockée
+**Observé** : Les valeurs sont liées comme paramètres `?`. L'injection est stockée
 comme texte littéral.
 
 **Verdict** : **BLOQUÉ** — les requêtes paramétrées empêchent l'injection SQL.
@@ -303,7 +303,7 @@ S'appuyer sur le middleware de taille de requête comme limite externe.
 ```
 
 **Observé** : `(int) $body['version']` accepte n'importe quel entier. `findVersion($id, 0)` et
-`findVersion($id, -1)` retournent `null` (pas une telle version) → `404 Not Found`. Aucune version 0
+`findVersion($id, -1)` retournent `null` (aucune version correspondante) → `404 Not Found`. Aucune version 0
 n'est jamais stockée (les versions commencent à 1).
 
 **Verdict** : **BLOQUÉ** — `findVersion` retourne `null` pour les versions inexistantes ;

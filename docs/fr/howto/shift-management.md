@@ -167,7 +167,7 @@ les contrôleurs du boilerplate `try/catch`.
 // GET /summary/overtime?from=2026-05-19&to=2026-05-25&threshold=40
 ```
 
-Le seuil des heures supplémentaires est par défaut 40 heures :
+Le seuil des heures supplémentaires est de 40 heures par défaut :
 
 ```php
 $threshold = (float) (QueryStringParser::int($request, 'threshold') ?? 40);
@@ -258,7 +258,7 @@ Ajouter une vérification de rôle manager/admin avant la suppression, ou lier l
 {"starts_at": "2026-01-01' OR '1'='1", "ends_at": "2026-01-02", "employee_id": 1}
 ```
 
-**Observé** : L'employé est créé avec la chaîne d'injection comme nom. `starts_at` du horaire est
+**Observé** : L'employé est créé avec la chaîne d'injection comme nom. `starts_at` de l'horaire est
 utilisé dans une requête paramétrée, donc aucune injection SQL ne se produit.
 
 **Verdict** : **BLOCKED** — toutes les requêtes utilisent des requêtes paramétrées PDO. La chaîne stockée
@@ -272,8 +272,8 @@ est inoffensive dans la DB ; le seul risque serait si elle était rendue comme H
 pour le même employé.
 
 **Observé** : La vérification de chevauchement s'exécute à l'intérieur de `transactional()`. SQLite sérialise
-les écritures avec le verrouillage WAL-mode ; MySQL/PostgreSQL utilisent l'isolation `REPEATABLE READ` ou `SERIALIZABLE`
-quand le gestionnaire de transaction est correctement configuré. Les deux insertions concurrentes ne peuvent pas toutes deux
+les écritures avec le verrouillage du mode WAL ; MySQL/PostgreSQL utilisent l'isolation `REPEATABLE READ` ou `SERIALIZABLE`
+quand le gestionnaire de transaction est correctement configuré. Les deux requêtes concurrentes ne peuvent pas toutes deux
 passer la vérification de chevauchement.
 
 **Verdict** : **BLOCKED** — la vérification de chevauchement transactionnelle prévient la double réservation sous

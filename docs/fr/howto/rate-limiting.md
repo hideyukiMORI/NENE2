@@ -68,7 +68,7 @@ Par défaut la clé est `ip:<REMOTE_ADDR>`. Chaque IP client obtient son propre 
 
 ### Personnalisé : utilisateur authentifié
 
-Après que le middleware d'authentification a défini un attribut utilisateur, clé par ID utilisateur :
+Après que le middleware d'authentification a défini un attribut utilisateur, utilisez l'ID utilisateur comme clé :
 
 ```php
 $throttle = new ThrottleMiddleware(
@@ -81,7 +81,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-Cela prévient les environnements IP partagées (NAT de bureau) de partager injustement un compartiment, et permet d'appliquer des limites plus strictes aux requêtes non authentifiées.
+Cela évite que les utilisateurs derrière une adresse IP partagée (comme un NAT de bureau) ne partagent injustement un compartiment, et permet d'appliquer des limites plus strictes aux requêtes non authentifiées.
 
 ### Personnalisé : en-tête de clé API
 
@@ -192,14 +192,14 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-01 — Épuiser la limite pour bloquer les utilisateurs légitimes (DoS) 🚫 BLOCKED (par conception)
 
 **Attaque** : L'attaquant envoie 60 requêtes par minute depuis son IP pour se bloquer lui-même (ou sonder les limites).
-**Résultat** : BLOCKED (par conception) — la limite s'applique à la propre IP/clé de l'attaquant. Les autres clients ne sont pas affectés (compartiments séparés). La réponse 429 inclut `Retry-After` pour que l'attaquant sache quand réessayer. C'est le comportement prévu ; la limitation de débit est conçue pour bloquer les abus, pas prévenir les DoS contre d'autres.
+**Résultat** : BLOCKED (par conception) — la limite s'applique à la propre IP/clé de l'attaquant. Les autres clients ne sont pas affectés (compartiments séparés). La réponse 429 inclut `Retry-After` pour que l'attaquant sache quand réessayer. C'est le comportement prévu ; la limitation de débit est conçue pour bloquer les abus d'un client sans refuser le service aux autres.
 
 ---
 
 ### ATK-02 — Contourner la limite par IP en utilisant différentes adresses IP 🚫 BLOCKED (atténué)
 
 **Attaque** : L'attaquant utilise plusieurs IPs (botnet, rotation VPN) pour envoyer des requêtes sous la limite depuis chaque IP.
-**Résultat** : ATTÉNUÉ — chaque IP a son propre compartiment ; les IPs individuelles sont limitées. Les attaques distribuées depuis de nombreuses IPs ne peuvent pas être arrêtées par une limitation de débit à nœud unique. Atténuation en production : CAPTCHA, WAF, limitation de débit au niveau CDN, ou limites par taux authentifié.
+**Résultat** : ATTÉNUÉ — chaque IP a son propre compartiment ; les IPs individuelles sont limitées. Les attaques distribuées depuis de nombreuses IPs ne peuvent pas être arrêtées par une limitation de débit à nœud unique. Atténuation en production : CAPTCHA, WAF, limitation de débit au niveau CDN, ou limites de débit pour les requêtes authentifiées.
 
 ---
 
@@ -234,7 +234,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-07 — Condition de course pour dépasser la limite 🚫 BLOCKED
 
 **Attaque** : Envoyer 61 requêtes concurrentes quand le compte restant est à 1 pour dépasser la limite.
-**Résultat** : BLOCKED — `InMemoryRateLimitStorage` utilise le traitement de requête séquentiel PHP dans un seul processus. Pour les déploiements production multi-processus, des opérations d'incrément atomiques (Redis `INCR`) sont nécessaires. La conception du middleware requiert que les implémentations de stockage gèrent la concurrence.
+**Résultat** : BLOCKED — `InMemoryRateLimitStorage` s'appuie sur le traitement séquentiel des requêtes par PHP dans un seul processus. Pour les déploiements production multi-processus, des opérations d'incrément atomiques (Redis `INCR`) sont nécessaires. La conception du middleware requiert que les implémentations de stockage gèrent la concurrence.
 
 ---
 
@@ -247,7 +247,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-09 — En-tête `Retry-After` manquant sur la réponse 429 🚫 BLOCKED
 
-**Attaque** : Se base sur l'ignorance du 429 par le client parce que `Retry-After` est absent, causant des boucles de retry infinies.
+**Attaque** : L'attaquant compte sur le fait que les clients ignorent le 429 parce que `Retry-After` est absent, ce qui provoque des boucles de retry infinies.
 **Résultat** : BLOCKED — `ThrottleMiddleware` inclut toujours à la fois `Retry-After` et `X-RateLimit-Reset` dans les réponses 429. Les clients bien implémentés respectent ces en-têtes.
 
 ---
@@ -300,9 +300,9 @@ Les compartiments séparés par IP, la clé REMOTE_ADDR par défaut et l'en-têt
 | Anti-pattern | Risque |
 |---|---|
 | Utiliser `InMemoryRateLimitStorage` en production | Les workers PHP-FPM ne partagent pas la mémoire ; limite effective = limite configurée × nombre de workers |
-| Clé sur `X-Forwarded-For` de clients non fiables | Les attaquants usurpent n'importe quelle IP ; la limitation de débit devient contournable |
-| Utiliser un compartiment global unique pour tous les clients | La limitation d'un client bloque tous les autres clients |
+| Utiliser comme clé le `X-Forwarded-For` de clients non fiables | Les attaquants usurpent n'importe quelle IP ; la limitation de débit devient contournable |
+| Utiliser un compartiment global unique pour tous les clients | Un seul client qui atteint la limite bloque tous les autres clients |
 | Retourner 403 au lieu de 429 pour la limitation | Le client ne peut pas distinguer "interdit" de "trop de requêtes" ; `Retry-After` est absent |
-| Pas d'en-tête `Retry-After` sur 429 | Les clients réessaient immédiatement ; effet de troupeau tonifiant à la réinitialisation de fenêtre |
+| Pas d'en-tête `Retry-After` sur 429 | Les clients réessaient immédiatement ; effet « thundering herd » à la réinitialisation de fenêtre |
 | Définir `limit` trop haut pour les endpoints sensibles | Endpoint de connexion avec limit=10000 est effectivement non protégé |
 | Pas de limitation sur les endpoints login/réinitialisation de mot de passe | Les attaques par force brute réussissent sans verrouillage ni limitation |

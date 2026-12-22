@@ -2,7 +2,7 @@
 
 > **Scénarios associés** : DX Scénario 10, 23, 32, 36, 40, 43, 44, 50 — la source la plus fréquemment citée d'erreurs de précision silencieuses dans les scénarios financiers.
 
-Les montants monétaires stockés comme virgule flottante (`REAL` / `float`) accumulent des erreurs d'arrondi. `1001 * 0.05` en IEEE 754 produit `50.049999999999997`, pas `50.05`. L'approche correcte est de stocker et calculer les montants comme des **entiers dans la plus petite unité monétaire** (yen pour JPY, centimes pour USD/EUR).
+Les montants monétaires stockés en virgule flottante (`REAL` / `float`) accumulent des erreurs d'arrondi. `1001 * 0.05` en IEEE 754 produit `50.049999999999997`, pas `50.05`. L'approche correcte est de stocker et calculer les montants comme des **entiers dans la plus petite unité monétaire** (yen pour JPY, centimes pour USD/EUR).
 
 ---
 
@@ -41,7 +41,7 @@ Lors de la division d'entiers, il faut décider comment gérer le reste. **Déci
 | Fonction | Comportement | Exemple : `intdiv(1, 3)` | Quand l'utiliser |
 |----------|--------------|--------------------------|------------------|
 | `intdiv($a, $b)` | Tronquer vers zéro | `0` | Frais de plateforme (le payeur garde le reste) |
-| `(int) round($a / $b)` | Arrondir à la moitié supérieure | `0` (arrondit à 0) | Partage de factures, arrondi générique |
+| `(int) round($a / $b)` | Arrondir au plus proche (la moitié vers le haut) | `0` (arrondit à 0) | Partage de factures, arrondi générique |
 | `(int) ceil($a / $b)` | Arrondir vers le haut (plafond) | `1` | Calcul de taxe (toujours arrondir vers le haut pour l'État) |
 | `(int) floor($a / $b)` | Arrondir vers le bas (plancher) | `0` | Identique à intdiv pour les valeurs positives |
 
@@ -130,7 +130,7 @@ SELECT 5.0 / 100;   -- → 0.05 (division réelle)
 SELECT 5 * 100 / 100;  -- → 5 (multiplier d'abord, puis diviser — OK)
 ```
 
-**En PHP** avec PDO, toutes les valeurs liées sont envoyées comme chaînes. SQLite les contraint, mais :
+**En PHP** avec PDO, toutes les valeurs liées sont envoyées comme chaînes. SQLite les convertit, mais l'ordre des opérations reste important :
 
 ```php
 // Sûr : multiplier d'abord pour éviter la troncation
@@ -210,7 +210,7 @@ Avant d'écrire tout calcul monétaire, répondre à ces questions :
    → `1000` pour 10%, `800` pour 8%, jamais `0.10` ou `0.08`.
 
 5. **Cumulatif ou par transaction** : accumuler la taxe par poste ou par total de facture ?
-   → Par transaction (simple `intdiv`) est le standard pour les factures JPY.
+   → Par transaction (un seul `intdiv`) est le standard pour les factures JPY.
 
 ---
 

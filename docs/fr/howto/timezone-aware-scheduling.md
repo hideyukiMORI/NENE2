@@ -154,5 +154,5 @@ UTC :   2026-01-20T15:00:00Z
 | Stocker le décalage UTC (`+09:00`) au lieu du nom IANA | Le décalage seul ne peut pas gérer le changement d'heure ; `Asia/Tokyo` est toujours +9 mais `America/New_York` varie |
 | Trier les événements par `start_local` | Le tri lexicographique sur les heures locales ignore les différences de fuseau horaire ; toujours trier par `start_utc` |
 | Convertir le fuseau horaire à chaque requête | Coûteux pour les grands datasets ; envisager la mise en cache ou le précalcul des fuseaux horaires de vue courants |
-| Retourner 422 pour `?timezone=` invalide dans GET | Les requêtes en lecture seule doivent se dégrader gracieusement ; revenir en UTC plutôt qu'en erreur |
+| Retourner 422 pour `?timezone=` invalide dans GET | Les requêtes en lecture seule doivent se dégrader gracieusement ; se rabattre sur UTC plutôt que de renvoyer une erreur |
 | Utiliser `date()` au lieu de `DateTimeImmutable` | `date()` utilise le fuseau horaire par défaut du serveur ; `DateTimeImmutable` avec des zones explicites est prévisible |

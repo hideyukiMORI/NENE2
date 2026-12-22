@@ -1,6 +1,6 @@
 # Export de données personnelles
 
-Un export de données style RGPD permet aux utilisateurs de télécharger toutes leurs données personnelles. Les préoccupations principales sont : l'exclusion de champs sensibles du payload d'export, les tokens de téléchargement sécurisés et l'application de l'expiration.
+Un export de données de type RGPD permet aux utilisateurs de télécharger toutes leurs données personnelles. Les préoccupations principales sont : l'exclusion de champs sensibles du payload d'export, les tokens de téléchargement sécurisés et l'application de l'expiration.
 
 ## Composants principaux
 
@@ -90,7 +90,7 @@ pending ──(process appelé, non expiré)──▶ ready ──(download appe
 ## Décisions de conception
 
 **Pourquoi une étape `process` séparée plutôt qu'une génération synchrone ?**
-Les payloads d'export peuvent être volumineux (des années de données d'activité). Générer de façon synchrone dans le gestionnaire HTTP risque les timeouts et mobilise un worker. Le pattern asynchrone permet à l'utilisateur de demander et de vérifier plus tard. Pour ce FT, l'étape de traitement est exposée comme une API pour simuler l'invocation d'un worker.
+Les payloads d'export peuvent être volumineux (des années de données d'activité). Générer de façon synchrone dans le gestionnaire HTTP risque de provoquer des timeouts et mobilise un worker. Le pattern asynchrone permet à l'utilisateur de demander et de vérifier plus tard. Pour ce FT, l'étape de traitement est exposée comme une API pour simuler l'invocation d'un worker.
 
 **Pourquoi utiliser le token comme URL de téléchargement plutôt que l'ID d'export ?**
 Un ID entier séquentiel est vulnérable aux IDOR — l'utilisateur 1 pourrait télécharger l'export de l'utilisateur 2 en incrémentant l'ID. Un token aléatoire opaque rend l'URL de téléchargement impossible à deviner.

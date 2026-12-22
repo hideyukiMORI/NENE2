@@ -1,6 +1,6 @@
 # Comment construire la gestion des annonces système
 
-> **Pattern prouvé par FT190 announcelog** — Annonces système basées sur le temps avec authentification par clé admin, refus par utilisateur, et ordonnancement par priorité. 38 tests / 93 assertions PASS.
+> **Pattern prouvé par FT190 announcelog** — Annonces système basées sur le temps avec authentification par clé admin, rejet par utilisateur, et ordonnancement par priorité. 38 tests / 93 assertions PASS.
 
 ---
 
@@ -70,7 +70,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-**Pourquoi pas `===` :** La comparaison de chaîne court-circuite au premier non-concordance. Un attaquant peut mesurer les différences de timing pour trouver des correspondances de préfixe partiel, puis faire du brute-force caractère par caractère. `hash_equals()` prend un temps constant quelle que soit la position de la non-concordance.
+**Pourquoi pas `===` :** La comparaison de chaîne court-circuite à la première non-concordance. Un attaquant peut mesurer les différences de timing pour trouver des correspondances de préfixe partiel, puis faire du brute-force caractère par caractère. `hash_equals()` prend un temps constant quelle que soit la position de la non-concordance.
 
 **Fail-closed :** Une configuration `adminKey` vide retourne toujours `false` — il n'y a pas de mode "admin ouvert" accidentel.
 
@@ -135,7 +135,7 @@ if ($body['ends_at'] <= $body['starts_at']) {
 }
 ```
 
-Une annonce avec `ends_at <= starts_at` est invisible immédiatement à la création — valider et rejeter plutôt qu'accepter silencieusement des données brisées.
+Une annonce avec `ends_at <= starts_at` n'est jamais visible, pas même juste après sa création — valider et rejeter plutôt qu'accepter silencieusement des données incohérentes.
 
 ---
 

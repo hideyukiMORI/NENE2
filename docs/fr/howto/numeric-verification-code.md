@@ -8,7 +8,7 @@
 
 Un flux de vérification de contact (email ou téléphone) :
 
-1. **Demander un code** — le serveur génère un code aléatoire à 6 chiffres, le livre hors bande
+1. **Demander un code** — le serveur génère un code aléatoire à 6 chiffres, l'envoie hors bande
 2. **Soumettre le code** — l'utilisateur soumet le code ; 3 tentatives max avant verrouillage
 3. **Vérification du statut** — vérifier si une vérification a été complétée
 
@@ -71,7 +71,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` utilise CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` assure les zéros initiaux (ex: `000042`).
+`random_int(0, 999999)` utilise CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` conserve les zéros en tête (ex: `000042`).
 
 ---
 
@@ -84,7 +84,7 @@ return ['verification' => $v, 'plainCode' => $plainCode];
 $valid = hash_equals($v->codeHash, hash('sha256', $submittedCode));
 ```
 
-**Pourquoi pas `===` :** `===` court-circuite à la première discordance — un attaquant peut mesurer les différences de timing entre "premier byte erroné" et "tous les bytes erronés" pour affiner le code correct caractère par caractère. `hash_equals()` est à temps constant quelle que soit la discordance.
+**Pourquoi pas `===` :** `===` court-circuite à la première discordance — un attaquant peut mesurer les différences de timing entre "premier octet erroné" et "tous les octets erronés" pour affiner le code correct caractère par caractère. `hash_equals()` est à temps constant quelle que soit la discordance.
 
 ---
 
@@ -115,7 +115,7 @@ public function check(int $id, string $submittedCode): string
 }
 ```
 
-Incrémenter les tentatives **avant** la comparaison garantit qu'une course concurrente pour vérifier le même code ne peut pas contourner la limite.
+Incrémenter les tentatives **avant** la comparaison garantit que des requêtes concurrentes vérifiant le même code ne peuvent pas contourner la limite.
 
 ---
 

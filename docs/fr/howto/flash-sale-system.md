@@ -1,6 +1,6 @@
 # Comment construire un système de vente flash avec NENE2
 
-Ce guide explique comment construire un système de vente flash à durée limitée et quantité contrainte où les utilisateurs peuvent acheter un produit à un prix réduit pendant une fenêtre de vente.
+Ce guide explique comment construire un système de vente flash à durée et à quantité limitées où les utilisateurs peuvent acheter un produit à un prix réduit pendant une fenêtre de vente.
 
 **Essai sur le terrain** : FT140  
 **Version NENE2** : ^1.5  
@@ -12,7 +12,7 @@ Ce guide explique comment construire un système de vente flash à durée limit�
 
 - `POST /products` — créer un produit
 - `POST /sales` — créer une vente flash (product_id, price, quantity, starts_at, ends_at)
-- `GET /sales/{saleId}` — voir les détails de la vente avec le compte restant et le statut
+- `GET /sales/{saleId}` — voir les détails de la vente avec la quantité restante et le statut
 - `POST /sales/{saleId}/purchase` — acheter pendant la fenêtre active (un par utilisateur)
 - `GET /sales/{saleId}/purchases` — lister tous les acheteurs
 
@@ -160,9 +160,9 @@ Les 12 tests d'attaque passent.
 
 | Piège | Correction |
 |-------|------------|
-| Colonne `remaining` mutable dérive sous la concurrence | Compter depuis la table `purchases`, dériver `remaining` au moment de la lecture |
+| Une colonne `remaining` mutable dérive en cas d'accès concurrents | Compter depuis la table `purchases`, dériver `remaining` au moment de la lecture |
 | Autoriser quantity=0 via l'API | Valider `$quantity > 0` dans le gestionnaire ; aussi `CHECK (quantity > 0)` dans le schéma |
 | Le prix négatif passe à travers | Valider `$price >= 0` ; aussi `CHECK (price >= 0)` dans le schéma |
 | L'utilisateur achète la même vente deux fois | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
 | Comparaison temporelle sur des chaînes non-ISO | Utiliser ISO 8601 (ex. `date('c')`) — l'ordre lexicographique est correct |
-| `ends_at` inversé avec `starts_at` | Valider `$starts_at < $ends_at` avant INSERT |
+| `ends_at` antérieur à `starts_at` | Valider `$starts_at < $ends_at` avant INSERT |

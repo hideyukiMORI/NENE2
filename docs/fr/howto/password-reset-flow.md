@@ -118,7 +118,7 @@ $this->repo->markUsed($tokenHash, $now);  // définit used_at = $now
 return $this->json->create(['status' => 'completed'], 200);
 ```
 
-Les deux opérations devraient être dans une transaction en production. Si `updatePasswordHash` réussit mais que `markUsed` échoue, l'utilisateur est réinitialisé mais le token reste réutilisable.
+Les deux opérations devraient être dans une transaction en production. Si `updatePasswordHash` réussit mais que `markUsed` échoue, le mot de passe est réinitialisé mais le token reste réutilisable.
 
 ## Validation du mot de passe
 
@@ -147,7 +147,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 ### V-02 — Brute force de token 🛡️ SAFE
 
 **Menace** : L'attaquant devine des valeurs de token et les soumet pour réinitialiser n'importe quel compte.
-**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 suppositions/seconde, le brute force prendrait ~10^65 ans. La comparaison de hash SHA-256 prévient l'extension de longueur et l'oracle de timing.
+**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 suppositions/seconde, le brute force prendrait ~10^65 ans. La comparaison de hash SHA-256 prévient les attaques par extension de longueur et les oracles de timing.
 **Résultat** : SAFE — l'entropie de 256 bits est impossible à deviner.
 
 ---
@@ -156,7 +156,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 
 **Menace** : L'attaquant intercepte un token de réinitialisation et l'utilise après que l'utilisateur légitime a déjà réinitialisé son mot de passe.
 **Défense** : `markUsed()` définit `used_at` après la réinitialisation. Les tentatives suivantes vérifient `isUsed()` → 409 Conflict.
-**Résultat** : SAFE — l'application à usage unique prévient le replay.
+**Résultat** : SAFE — l'usage unique imposé empêche le replay.
 
 ---
 
@@ -202,9 +202,9 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 
 ### V-09 — Soumission de nouveau mot de passe faible (< 8 caractères) lors de la réinitialisation 🛡️ SAFE
 
-**Menace** : L'attaquant réinitialise un compte à un mot de passe facilement devinable comme `aa`.
+**Menace** : L'attaquant réinitialise un compte avec un mot de passe facilement devinable comme `aa`.
 **Défense** : `strlen($newPassword) < 8` → erreur de validation 422 avant toute opération DB.
-**Résultat** : SAFE — longueur minimale appliquée sur le chemin de réinitialisation (même qu'à l'inscription).
+**Résultat** : SAFE — longueur minimale appliquée sur le chemin de réinitialisation (comme à l'inscription).
 
 ---
 
@@ -232,7 +232,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 | V-10 | État du token révèle les infos utilisateur | 🛡️ SAFE |
 
 **10 SAFE, 0 EXPOSED**
-La prévention de l'énumération d'utilisateurs, l'entropie de token de 256 bits, le stockage de hash SHA-256, le hachage Argon2id des mots de passe et l'application à usage unique préviennent tous les vecteurs de vulnérabilité testés.
+La prévention de l'énumération d'utilisateurs, l'entropie de token de 256 bits, le stockage de hash SHA-256, le hachage Argon2id des mots de passe et l'usage unique imposé préviennent tous les vecteurs de vulnérabilité testés.
 
 ---
 
@@ -243,9 +243,9 @@ La prévention de l'énumération d'utilisateurs, l'entropie de token de 256 bit
 | Retourner 404 pour email non enregistré, 202 pour enregistré | Énumération d'utilisateurs — l'attaquant cartographie les comptes enregistrés |
 | Stocker le token brut en DB | Une fuite DB expose tous les tokens de réinitialisation actifs ; prise de contrôle de compte massive |
 | Envoyer le token dans le corps de la réponse HTTP (production) | Token intercepté par les logs du navigateur, proxies ou JS ; envoyer uniquement par email |
-| Pas d'expiration sur les tokens de réinitialisation | Les anciens tokens restent valides indéfiniment ; les tokens volés utilisables des mois plus tard |
+| Pas d'expiration sur les tokens de réinitialisation | Les anciens tokens restent valides indéfiniment ; les tokens volés restent utilisables des mois plus tard |
 | Permettre la réutilisation du token après la réinitialisation du mot de passe | Attaque par replay de token après interception d'email |
 | Pas de longueur minimale de mot de passe | Les utilisateurs définissent `aa` comme nouveau mot de passe |
 | Retourner 200 pour GET `/password-reset/{token}` sur token utilisé | Le client ne peut pas distinguer valide de déjà utilisé |
 | Utiliser MD5/SHA-1 pour le hash de token | Des tables arc-en-ciel précalculées existent ; utiliser SHA-256 ou mieux |
-| Pas de transaction pour `updatePasswordHash` + `markUsed` | Condition de course : mot de passe mis à jour mais token reste réutilisable |
+| Pas de transaction pour `updatePasswordHash` + `markUsed` | Condition de course : mot de passe mis à jour mais le token reste réutilisable |

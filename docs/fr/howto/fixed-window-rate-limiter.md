@@ -42,7 +42,7 @@ $this->executor->execute(
 );
 ```
 
-La première requête pour une paire `(key, windowStart)` insère `count = 1`. Les requêtes suivantes dans la même fenêtre s'incrémentent atomiquement via `DO UPDATE SET count = count + 1`. Pas de `SELECT` avant l'`INSERT` nécessaire — l'upsert est atomique dans SQLite.
+La première requête pour une paire `(key, windowStart)` insère `count = 1`. Les requêtes suivantes dans la même fenêtre incrémentent le compteur de façon atomique via `DO UPDATE SET count = count + 1`. Pas de `SELECT` avant l'`INSERT` nécessaire — l'upsert est atomique dans SQLite.
 
 Après l'upsert, le compteur est lu pour détecter si la limite a été dépassée :
 
@@ -141,10 +141,10 @@ public function handle(Throwable $exception, ServerRequestInterface $request): R
 $key = $request->getHeaderLine('X-Client-Key') ?: '127.0.0.1';
 ```
 
-Chaque client est identifié par son en-tête `X-Client-Key`. L'en-tête manquant utilise `'127.0.0.1'` comme repli — tous les clients non authentifiés partagent un compteur. En production :
+Chaque client est identifié par son en-tête `X-Client-Key`. L'en-tête manquant utilise `'127.0.0.1'` comme repli — tous les clients qui omettent l'en-tête partagent le même compteur. En production :
 
 - Utiliser un ID utilisateur vérifié ou une clé API extraite d'une session authentifiée — pas un en-tête que le client peut falsifier.
-- Utiliser `$_SERVER['REMOTE_ADDR']` (après suppression du proxy) pour la limitation par IP.
+- Utiliser `$_SERVER['REMOTE_ADDR']` (après retrait des adresses de proxy) pour la limitation par IP.
 - Ne jamais utiliser `X-Forwarded-For` directement — un client peut l'usurper pour contourner les limites.
 
 ---

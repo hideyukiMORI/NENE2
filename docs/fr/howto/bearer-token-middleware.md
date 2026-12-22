@@ -93,7 +93,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 ### V-06 — Structure de token malformée ✅ SAFE
 
 **Risque** : L'attaquant envoie des tokens avec 2 parties, 4 parties, payload non-base64 ou des chaînes aléatoires pour sonder la gestion des erreurs.
-**Résultat** : SAFE — toutes les variantes malformées retournent 401. Les tokens non à 3 parties et le base64 invalide sont rejetés avant toute extraction de claim.
+**Résultat** : SAFE — toutes les variantes malformées retournent 401. Les tokens qui ne comportent pas 3 parties et le base64 invalide sont rejetés avant toute extraction de claim.
 
 ---
 

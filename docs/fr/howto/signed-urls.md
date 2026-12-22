@@ -63,7 +63,7 @@ final readonly class HmacSigner
 }
 ```
 
-`hash_equals()` est non négociable. Une comparaison par égalité de chaîne sort dès la première non-correspondance, fuitant combien de caractères du HMAC correspondent. Un attaquant peut exploiter cela pour forger des signatures octet par octet. `hash_equals()` compare toujours tous les caractères.
+`hash_equals()` est non négociable. Une comparaison par égalité de chaîne sort dès la première non-correspondance, révélant combien de caractères du HMAC correspondent. Un attaquant peut exploiter cela pour forger des signatures octet par octet. `hash_equals()` compare toujours tous les caractères.
 
 ## 410 Gone vs 401 Unauthorized pour les tokens expirés
 
@@ -135,9 +135,9 @@ public function verifyWithRotation(string $token, string $now, array $secrets): 
 Ce pattern est **sans état** — le serveur ne suit pas les tokens émis. C'est le principal avantage (pas de recherche DB à chaque téléchargement), mais cela signifie :
 
 - Vous ne pouvez pas révoquer une URL signée avant qu'elle expire.
-- Si le secret est pivoté, tous les tokens précédemment émis sont immédiatement invalidés.
+- Si le secret fait l'objet d'une rotation, tous les tokens précédemment émis sont immédiatement invalidés.
 
-Pour les tokens révocables, maintenir une table de liste de blocage (`revoked_tokens`) et la vérifier lors de la vérification. Cela échange le bénéfice sans état contre la révocabilité.
+Pour les tokens révocables, maintenir une table de liste de blocage (`revoked_tokens`) et la vérifier lors de la vérification. On renonce ainsi à l'avantage du « sans état » pour gagner la révocabilité.
 
 ## Ce qu'il ne faut PAS faire
 
@@ -147,5 +147,5 @@ Pour les tokens révocables, maintenir une table de liste de blocage (`revoked_t
 | Signer uniquement `resource_id` sans expiration | Les tokens sont permanents — ne peuvent pas expirer |
 | Signer uniquement `expires_at` sans resource_id | Un token accorde l'accès à toutes les ressources |
 | Utiliser l'expiration pour distinguer "altéré" vs "expiré" | Permet une attaque oracle sur le HMAC |
-| Intégrer la clé brute dans le token | Annule le but — le token doit être opaque |
+| Intégrer la clé brute dans le token | Va à l'encontre du but recherché — le token doit être opaque |
 | TTL longs (jours/semaines) | Augmente la fenêtre d'exposition si le token est fuité |

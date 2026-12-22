@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id UNIQUE` applique une entrée par utilisateur au niveau DB — aucune vérification applicative n'est nécessaire pour les conditions de concurrence.
+`user_id UNIQUE` applique une entrée par utilisateur au niveau DB — aucune vérification applicative n'est nécessaire pour se prémunir contre les conditions de concurrence.
 
 ## Endpoints
 
@@ -88,7 +88,7 @@ $position = $this->repository->positionOf($entry);
 // SELECT COUNT(*) FROM waitlist_entries WHERE status = 'waiting' AND id <= ?
 ```
 
-La position est le rang 1-based dans la file `waiting`. Les entrées approuvées/refusées ne comptent pas. Cela donne aux utilisateurs une place significative dans la file.
+La position est le rang dans la file `waiting`, numéroté à partir de 1. Les entrées approuvées/refusées ne comptent pas. Cela donne aux utilisateurs une place significative dans la file.
 
 ## Transition admin avec match
 
@@ -119,7 +119,7 @@ return match ($result) {
 };
 ```
 
-Une fois approuvé ou refusé, un utilisateur ne peut plus partir — sa décision est enregistrée. Cela empêche de contourner le système (approuver puis partir pour éviter le suivi).
+Une fois approuvé ou refusé, un utilisateur ne peut plus partir — la décision prise sur son entrée reste enregistrée. Cela empêche de contourner le système (se faire approuver puis partir pour éviter le suivi).
 
 ## Authentification admin
 

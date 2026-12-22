@@ -60,7 +60,7 @@ CREATE TRIGGER IF NOT EXISTS posts_au AFTER UPDATE ON posts BEGIN
 END;
 ```
 
-**`content='posts'`** déclare `posts_fts` comme table de contenu — elle stocke les tokens FTS
+**`content='posts'`** déclare `posts_fts` comme table à contenu externe — elle stocke les tokens FTS
 mais délègue le stockage réel du texte à `posts`. Cela évite de dupliquer le texte complet.
 
 **`content_rowid='id'`** indique à FTS5 quelle colonne dans `posts` est le rowid à utiliser pour les jointures.
@@ -129,7 +129,7 @@ Le placeholder `?` est une valeur paramétrée — la chaîne de requête n'est 
 dans le SQL, donc elle ne peut pas altérer la structure de la requête.
 
 `fts.rank` est un flottant négatif — les valeurs inférieures (plus négatives) indiquent une pertinence plus élevée.
-`ORDER BY fts.rank` trie les meilleures correspondances en premier (ascendant, ce qui est le plus pertinent en premier).
+`ORDER BY fts.rank` trie par ordre croissant, de sorte que les meilleures correspondances arrivent en premier.
 
 ---
 
@@ -150,6 +150,9 @@ FTS5 supporte un langage de requête riche passé comme valeur MATCH :
 
 La recherche de phrase (`"..."`) correspond aux séquences exactes de tokens.
 La recherche scopée par colonne (`title:php`) limite la correspondance à une colonne.
+
+> **Piège** : l'opérateur par défaut de FTS5 entre des termes nus est **AND**, et non OR — `php api`
+> exige les *deux* termes. Utiliser l'opérateur explicite `OR` (`php OR api`) pour une sémantique OR.
 
 ---
 

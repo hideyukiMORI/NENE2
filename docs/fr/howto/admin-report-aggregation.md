@@ -1,6 +1,6 @@
 # How-to : Ajouter l'agrégation de rapports admin
 
-Construire des endpoints d'agrégation de type tableau de bord avec des filtres de plage de dates, des regroupements et une limitation du paramètre limit.
+Construire des endpoints d'agrégation de type tableau de bord avec des filtres de plage de dates, des regroupements et un plafonnement du paramètre limit.
 
 ## Schéma
 
@@ -105,4 +105,4 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 - Tous les paramètres de requête validés avant utilisation — l'injection SQL via `from`/`to`/`limit` est rejetée avec 422.
 - Les noms d'articles et IDs clients stockés via des requêtes paramétrées — les caractères spéciaux et les tentatives d'injection sont des chaînes littérales.
 - `COALESCE(SUM(...), 0)` empêche les NULL dans les résumés quand aucune ligne ne correspond.
-- Le limit est limité à `MAX_LIMIT` — empêche l'épuisement des ressources par des valeurs `LIMIT` énormes.
+- La valeur de limit est plafonnée à `MAX_LIMIT` — empêche l'épuisement des ressources par des valeurs `LIMIT` énormes.

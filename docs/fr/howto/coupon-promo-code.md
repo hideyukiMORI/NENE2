@@ -128,7 +128,7 @@ public function recordUse(int $couponId, int $userId, string $now): int
 }
 ```
 
-L'incrémentation de `use_count` s'exécute dans la même transaction que l'INSERT.
+L'incrémentation de `use_count` s'exécute dans le même traitement que l'INSERT.
 Sur MySQL, `use_count = use_count + 1` fonctionne de façon atomique lors d'accès concurrents.
 
 ## Validation de discount_pct

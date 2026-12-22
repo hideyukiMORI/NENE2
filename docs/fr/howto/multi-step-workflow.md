@@ -54,7 +54,7 @@ in_progress --approve (étape finale)--> completed
 in_progress --reject (toute étape)-----> rejected
 ```
 
-Les runs complétés et rejetés retournent 409 sur une approbation/rejet ultérieur.
+Les runs complétés et rejetés retournent 409 sur toute demande ultérieure d'approbation ou de rejet.
 
 ## Ordonnancement automatique des étapes
 
@@ -114,7 +114,7 @@ ORDER BY wa.id ASC
 
 ## Décisions de design clés
 
-- **Étapes ajout-uniquement** : `step_order` est monotone ; pas de réordonnancement après création.
+- **Étapes en ajout seul** : `step_order` est monotone ; pas de réordonnancement après création.
 - **Le rejet termine immédiatement** : le rejet d'une étape quelconque met fin au run (pas d'approbation partielle).
 - **`current_step_id = NULL`** sur les runs complétés/rejetés — utiliser `status` pour distinguer.
 - **Démarrer un run nécessite au moins une étape** : retourner 409 si le workflow n'a pas d'étapes.

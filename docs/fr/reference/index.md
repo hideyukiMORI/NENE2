@@ -6,5 +6,5 @@ Utilisez ces pages comme référence rapide lorsque vous savez ce que vous cherc
 | Page | Contenu |
 |---|---|
 | [Variables d'environnement](./environment-variables) | Toutes les variables d'environnement avec types, valeurs par défaut et descriptions |
-| [Endpoints HTTP](./http-endpoints) | Liste complète des endpoints, méthodes et codes de réponse |
+| [Endpoints HTTP](./http-endpoints) | Liste complète des endpoints d'exemple, méthodes et codes de réponse |
 | [Types Problem Details](./problem-details-types) | Catalogue des types d'erreur pour les réponses `application/problem+json` |

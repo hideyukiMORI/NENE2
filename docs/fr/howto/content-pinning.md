@@ -8,7 +8,7 @@ Explique l'épinglage ordonné, la gestion des limites, l'ajout idempotent et la
 - Les utilisateurs épinglent des articles (maximum 10)
 - La colonne `position` gère l'ordre (commence à 1)
 - Ajout idempotent (200 si déjà présent, 201 si nouveau)
-- La position est automatiquement recalculée après dés-épinglage
+- La position est automatiquement recalculée après désépinglage
 - L'ordre peut être librement modifié via `PUT /pins/order`
 
 ## Endpoints
@@ -16,7 +16,7 @@ Explique l'épinglage ordonné, la gestion des limites, l'ajout idempotent et la
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/pins` | Épingler un article (idempotent) |
-| `DELETE` | `/pins/{articleId}` | Dés-épingler |
+| `DELETE` | `/pins/{articleId}` | Désépingler |
 | `GET` | `/pins` | Liste des épingles (ordonnée) |
 | `PUT` | `/pins/order` | Modifier l'ordre des épingles |
 
@@ -131,4 +131,4 @@ Trié par `position` ascendante. Récupéré avec JOIN et `ORDER BY p.position A
 10 épingles → DELETE /pins/{id} → 9 épingles → POST /pins permet d'ajouter
 ```
 
-La limite est évaluée dynamiquement sur le comptage actuel, donc un nouvel épinglage est immédiatement possible après un dés-épinglage.
+La limite est évaluée dynamiquement sur le comptage actuel, donc un nouvel épinglage est immédiatement possible après un désépinglage.

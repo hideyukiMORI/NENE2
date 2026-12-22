@@ -1,6 +1,6 @@
 # How-to : Gestion des membres de groupe
 
-> **Référence FT** : FT291 (`NENE2-FT/grouplog`) — Appartenance au groupe : enum MemberRole (owner/admin/member), UNIQUE(group_id, user_id), garde owner-ne-peut-pas-être-supprimé, prévention IDOR inter-groupe, hiérarchie de rôles canManageMembers()/canChangeRoles(), VULN-A à L tous SAFE, 38 tests / 101 assertions PASS.
+> **Référence FT** : FT291 (`NENE2-FT/grouplog`) — Appartenance au groupe : enum MemberRole (owner/admin/member), UNIQUE(group_id, user_id), garde empêchant la suppression du owner, prévention IDOR inter-groupe, hiérarchie de rôles canManageMembers()/canChangeRoles(), VULN-A à L tous SAFE, 38 tests / 101 assertions PASS.
 
 Ce guide montre comment construire un système de gestion de groupe avec contrôle des membres basé sur les rôles — propriétaires, admins et membres avec des permissions graduées.
 
@@ -64,7 +64,7 @@ enum MemberRole: string
 Capacités des rôles :
 - **Owner** : peut ajouter/supprimer des membres, changer les rôles, ne peut pas être supprimé
 - **Admin** : peut ajouter/supprimer des membres, ne peut pas changer les rôles
-- **Member** : peut seulement quitter (se supprimer lui-même)
+- **Member** : peut seulement quitter le groupe (se supprimer lui-même)
 
 ## Résolution de l'acteur
 

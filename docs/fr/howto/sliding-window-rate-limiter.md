@@ -22,7 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_rate_events_user_endpoint
     ON rate_events (user_id, endpoint, created_at);
 ```
 
-L'index sur `(user_id, endpoint, created_at)` rend la requête COUNT rapide à l'échelle.
+L'index sur `(user_id, endpoint, created_at)` rend la requête COUNT rapide à grande échelle.
 
 ---
 

@@ -56,7 +56,7 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-Le suffixe `ForTenant` oblige les appelants à fournir l'ID de tenant. Il rend aussi la revue de code directe : toute méthode sans ce suffixe est candidate à une revue IDOR.
+Le suffixe `ForTenant` oblige les appelants à fournir l'ID de tenant. Il facilite aussi la revue de code : toute méthode sans ce suffixe est candidate à une revue IDOR.
 
 ---
 
@@ -97,7 +97,7 @@ private function tenantId(ServerRequestInterface $request): ?int
 
 ## Retourner 404 pour l'accès cross-tenant (pas 403)
 
-Retourner 403 Forbidden révèle que la ressource existe mais que l'appelant n'a pas la permission — information qui franchit les frontières tenant. Toujours retourner 404 :
+Retourner 403 Forbidden révèle que la ressource existe mais que l'appelant n'a pas la permission — information qui franchit les frontières entre tenants. Toujours retourner 404 :
 
 ```php
 // ❌ 403 fuit des informations cross-tenant
@@ -149,7 +149,7 @@ return $this->json->create([
 
 ## PHPStan : `assertIsList()` pour les types de retour `list<>`
 
-`json_decode()` retourne `mixed`. Après `assertIsArray()`, PHPStan réduit le type à `array<mixed>`, mais cela ne satisfait pas `list<array<string, mixed>>`. Ajouter `assertIsList()` pour réduire davantage :
+`json_decode()` retourne `mixed`. Après `assertIsArray()`, PHPStan restreint le type à `array<mixed>`, mais cela ne satisfait pas `list<array<string, mixed>>`. Ajouter `assertIsList()` pour le restreindre davantage :
 
 ```php
 /** @return list<array<string, mixed>> */
@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-Chaque table scopée par tenant porte une clé étrangère `tenant_id NOT NULL`. Cela est appliqué au niveau DB en plus des filtres au niveau application.
+Chaque table scopée par tenant porte une clé étrangère `tenant_id NOT NULL`. Cette contrainte est imposée au niveau DB, en plus des filtres au niveau application.
 
 ---
 
@@ -206,7 +206,7 @@ Lors de la revue de code multi-tenant, vérifier :
 2. `tenant_id` est issu du claim JWT, pas d'un paramètre URL ou du corps de requête
 3. L'accès cross-tenant retourne 404, pas 403
 4. Les réponses n'incluent pas `tenant_id`
-5. Aucun `JOIN` ne franchit les frontières tenant sans filtre tenant
+5. Aucun `JOIN` ne franchit les frontières entre tenants sans filtre tenant
 6. La vérification de type `is_int($claims['tenant_id'])` est présente
 
 ---
@@ -250,7 +250,7 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 }
 ```
 
-Les tests happy-path vérifient uniquement que les données de votre propre tenant fonctionnent. Les tests cross-tenant sont le seul moyen de détecter les échecs d'isolation.
+Les tests happy-path vérifient uniquement que tout fonctionne avec les données de votre propre tenant. Les tests cross-tenant sont le seul moyen de détecter les échecs d'isolation.
 
 ---
 

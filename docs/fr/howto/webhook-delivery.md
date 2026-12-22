@@ -6,7 +6,7 @@ Les webhooks sortants notifient les systèmes tiers lorsque des événements se 
 
 - **Registre des endpoints** : stocke l'URL, le filtre d'événements et un secret hashé par abonné.
 - **File de livraison** : un enregistrement par paire (endpoint, événement), suivant le nombre de tentatives et le statut.
-- **Signer** : génère des signatures HMAC-SHA256 que le destinataire peut vérifier.
+- **Module de signature** : génère des signatures HMAC-SHA256 que le destinataire peut vérifier.
 - **Validateur d'URL** : bloque les cibles SSRF avant de stocker les endpoints.
 
 ## Schéma
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Seul le hash SHA-256 du secret est stocké. Le secret brut n'est jamais persisté — si la base de données est compromise, les hashes ne peuvent pas être inversés pour forger des signatures (SHA-256 sans HMAC n'est pas réversible pour un secret aléatoire de 32 octets).
+Seul le hash SHA-256 du secret est stocké. Le secret brut n'est jamais persisté — si la base de données est compromise, les hashes ne peuvent pas être inversés pour forger des signatures (en pratique, le hash SHA-256 d'un secret aléatoire de 32 octets ne peut pas être inversé).
 
 ## Format de signature
 
@@ -91,7 +91,7 @@ Noms d'hôte à bloquer : `localhost`, `*.local`, `*.internal`, `*.test`, `*.inv
 
 IPv6 : `::1`, `fc00::/7` (ULA), `fe80::/10` (lien-local).
 
-**DNS rebinding** : valider l'URL à l'enregistrement n'est pas suffisant — l'enregistrement DNS pourrait changer entre l'enregistrement et la livraison pour pointer vers une IP interne. En production, valider également l'IP résolue au moment de la livraison avant d'ouvrir la connexion TCP.
+**DNS rebinding** : valider l'URL à l'enregistrement n'est pas suffisant — l'entrée DNS pourrait changer entre l'inscription du webhook et la livraison pour pointer vers une IP interne. En production, valider également l'IP résolue au moment de la livraison avant d'ouvrir la connexion TCP.
 
 ## Filtrage des réponses — ne jamais exposer les secrets
 

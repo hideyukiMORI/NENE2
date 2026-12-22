@@ -1,6 +1,6 @@
 # How-to : API de fil de commentaires
 
-Ce guide montre comment créer des fils de commentaires scopés à une ressource avec pagination, suppression par l'auteur uniquement et accès administrateur.
+Ce guide montre comment créer des fils de commentaires scopés à une ressource avec pagination, suppression par l'auteur uniquement et dérogation pour les administrateurs.
 
 ## Vue d'ensemble du pattern
 
@@ -47,7 +47,7 @@ La réponse inclut `total` (nombre de tous les commentaires pour la ressource), 
 
 ## Limitation de la plage
 
-Les valeurs de limit/offset invalides ou hors plage sont silencieusement ramenées aux valeurs par défaut sûres :
+Les valeurs de limit/offset invalides sont silencieusement remplacées par les valeurs par défaut, et les valeurs hors plage sont ramenées aux bornes autorisées :
 
 ```php
 private function clampInt(string $raw, int $default, int $min, int $max): int
@@ -60,7 +60,7 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 }
 ```
 
-`ctype_digit()` est utilisé pour éviter les ReDoS sur la chaîne de requête.
+`ctype_digit()` est utilisé à la place d'une expression régulière pour éviter les ReDoS sur la chaîne de requête.
 
 ## IDOR : Suppression par l'auteur uniquement
 

@@ -197,7 +197,7 @@ POST /links
 → 201  {"click_count": 0, "created_at": "2026-..."}  // champs ignorés
 ```
 
-Mettre uniquement `original_url`, `slug`, `expires_at` en liste blanche depuis le corps de la requête. Ne jamais lire `click_count`, `created_at` ou `user_id` depuis le corps.
+N'accepter que `original_url`, `slug` et `expires_at` depuis le corps de la requête. Ne jamais lire `click_count`, `created_at` ou `user_id` depuis le corps.
 
 ## Validation de date ISO 8601
 
@@ -253,5 +253,5 @@ Le lien existe mais la recherche est scopée à `WHERE slug = ? AND user_id = ?`
 | Autoriser le schéma `file://` | Le serveur lit `/etc/passwd` si le raccourcisseur récupère l'URL à la création |
 | Accepter `click_count` depuis le corps de la requête | L'attaquant gonfle les métriques de clics |
 | Pas de restriction de longueur/charset sur le slug | `slug = "' OR 1=1--"` passe la validation, atteint SQL |
-| Utiliser regex `/^\d+$/` pour la validation de limite | ReDoS sur de longs payloads chiffres-mixtes |
-| Retourner `created_at` depuis le corps de la requête | L'usurpation de temps corrompt la piste d'audit |
+| Utiliser regex `/^\d+$/` pour la validation de limite | ReDoS sur de longs payloads mêlant chiffres et autres caractères |
+| Accepter `created_at` depuis le corps de la requête | L'usurpation de temps corrompt la piste d'audit |

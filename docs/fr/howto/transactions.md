@@ -64,7 +64,7 @@ C'est un échec silencieux : le code compile, PHPStan ne peut pas le détecter, 
 
 ## Comportement d'annulation
 
-`transactional()` capture `Throwable`, annule, puis relève. L'appelant reçoit l'exception originale.
+`transactional()` capture `Throwable`, annule, puis relance l'exception. L'appelant reçoit l'exception originale.
 
 ```php
 try {
@@ -118,7 +118,7 @@ public function placeOrder(array $items): int
 ```
 
 **Compromis :**
-- La lecture en Phase 1 ne fait pas partie de la transaction, donc une requête concurrente peut épuiser le stock entre la Phase 1 et la Phase 2. La contrainte `CHECK (stock >= 0)` de la base de données (ou `decrement()` levant une exception sur un stock négatif) capture cette race.
+- La lecture en Phase 1 ne fait pas partie de la transaction, donc une requête concurrente peut épuiser le stock entre la Phase 1 et la Phase 2. La contrainte `CHECK (stock >= 0)` de la base de données (ou `decrement()` levant une exception sur un stock négatif) intercepte cette situation de concurrence.
 - Pour la plupart des applications, c'est acceptable. Pour une exactitude stricte, utilisez `SELECT ... FOR UPDATE` ou un niveau d'isolation sérialisable (non disponible dans SQLite).
 
 ---
@@ -142,7 +142,7 @@ assertSame(10, $this->inventory->getStock(1), 'Widget doit être annulé à 10')
 assertSame(0, $this->orders->count(), 'Aucune commande créée');
 ```
 
-Les tests unitaires qui mockent les repositories ne peuvent pas détecter cette classe de bugs — seuls les tests d'intégration qui partagent la même connexion SQLite/MySQL peuvent vérifier la correction de l'annulation.
+Les tests unitaires qui mockent les repositories ne peuvent pas détecter cette classe de bugs — seuls les tests d'intégration qui s'exécutent sur une vraie base SQLite/MySQL peuvent vérifier que l'annulation est correcte.
 
 ---
 

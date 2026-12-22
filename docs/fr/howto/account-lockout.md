@@ -1,6 +1,6 @@
 # Verrouillage de compte (Protection contre le brute-force)
 
-> **Référence FT** : FT280 (`NENE2-FT/lockoutlog`) — Verrouillage de compte : 5 tentatives échouées déclenchent un verrouillage de 15 minutes (423 Locked), mot de passe correct bloqué pendant le verrouillage, succès réinitialise le compteur, vérification de mot de passe Argon2id, tests d'intégration MySQL, 27 tests passent / 5 ignorés (MySQL), 44 assertions PASS.
+> **Référence FT** : FT280 (`NENE2-FT/lockoutlog`) — Verrouillage de compte : 5 tentatives échouées déclenchent un verrouillage de 15 minutes (423 Locked), mot de passe correct bloqué pendant le verrouillage, un succès réinitialise le compteur, vérification de mot de passe Argon2id, tests d'intégration MySQL, 27 tests passent / 5 ignorés (MySQL), 44 assertions PASS.
 >
 > **Évaluation ATK** : ATK-01 à ATK-12 inclus à la fin de ce document.
 
@@ -8,7 +8,7 @@ Protégez les endpoints de connexion contre les attaques par brute-force en verr
 
 ## Vue d'ensemble
 
-Le verrouillage de compte trace les tentatives de connexion échouées par adresse email et définit un horodatage `locked_until` lorsque le seuil d'échec est dépassé. Le verrou est appliqué à chaque tentative de connexion — même un mot de passe correct est rejeté pendant le verrouillage du compte. Le verrou expire automatiquement après une période de refroidissement.
+Le verrouillage de compte trace les tentatives de connexion échouées par adresse email et définit un horodatage `locked_until` lorsque le seuil d'échec est atteint. Le verrou est appliqué à chaque tentative de connexion — même un mot de passe correct est rejeté pendant le verrouillage du compte. Le verrou expire automatiquement après une période de refroidissement.
 
 ## Schéma de base de données
 
@@ -106,7 +106,7 @@ $this->executor->execute(
 );
 ```
 
-Une authentification réussie réinitialise `failed_count` et `locked_until`. Un utilisateur qui réussit avant le verrouillage obtient un compteur d'échec vierge.
+Une authentification réussie réinitialise `failed_count` et `locked_until`. Un utilisateur qui réussit avant le verrouillage repart avec un compteur d'échecs à zéro.
 
 ## Prévention de l'énumération d'utilisateurs
 
@@ -246,7 +246,7 @@ Pour la plupart des applications, le compromis favorise la protection brute-forc
 
 ### ATK-04 — Condition de course : tentatives de connexion concurrentes au seuil d'échec 🚫 BLOQUÉ
 
-**Attaque** : Envoyer deux requêtes simultanément quand `failed_count` est à 4 pour dépasser le verrouillage.
+**Attaque** : Envoyer deux requêtes simultanément quand `failed_count` est à 4 pour passer avant que le verrouillage ne soit appliqué.
 **Résultat** : BLOQUÉ — `UPDATE account_states` est atomique au niveau DB. SQLite WAL sérialise les écritures concurrentes ; MySQL utilise le verrouillage au niveau ligne. Les deux mises à jour réussissent ; le `locked_until` final est correctement défini.
 
 ---
@@ -254,7 +254,7 @@ Pour la plupart des applications, le compromis favorise la protection brute-forc
 ### ATK-05 — L'endpoint de statut révèle l'état de verrouillage 🚫 BLOQUÉ (par conception)
 
 **Attaque** : `GET /auth/status/{email}` pour découvrir si un email a été ciblé par un verrouillage.
-**Résultat** : PAR CONCEPTION — l'endpoint de statut est prévu pour l'UX client ("réessayez dans 15 min"). En production, cela devrait être limité par le débit ou nécessiter une authentification. Il révèle la durée du verrouillage mais pas les informations de mot de passe.
+**Résultat** : PAR CONCEPTION — l'endpoint de statut est prévu pour l'UX client ("réessayez dans 15 min"). En production, il faudrait lui appliquer une limitation de débit ou exiger une authentification. Il révèle la durée du verrouillage mais pas les informations de mot de passe.
 
 ---
 
@@ -302,8 +302,8 @@ Pour la plupart des applications, le compromis favorise la protection brute-forc
 
 ### ATK-12 — Verrouillage soutenu d'une victime (attaque de disponibilité) 🚫 BLOQUÉ (atténué)
 
-**Attaque** : Un utilisateur malveillant échoue répétitivement à la connexion pour l'email de la victime afin de maintenir un verrouillage permanent.
-**Résultat** : ATTÉNUÉ — le verrouillage est basé sur le temps (15 minutes). Il expire automatiquement ; pas d'interdiction permanente. Une attaque soutenue maintient la fenêtre de 15 minutes mais ne peut pas désactiver le compte de façon permanente. Renforcement en production : CAPTCHA, limitation de débit par IP, notifier l'utilisateur par email.
+**Attaque** : Un utilisateur malveillant provoque de manière répétée des échecs de connexion sur l'email de la victime afin de maintenir un verrouillage permanent.
+**Résultat** : ATTÉNUÉ — le verrouillage est basé sur le temps (15 minutes). Il expire automatiquement ; pas d'interdiction permanente. Une attaque soutenue peut renouveler sans cesse le verrouillage de 15 minutes mais ne peut pas désactiver le compte de façon permanente. Renforcement en production : CAPTCHA, limitation de débit par IP, notifier l'utilisateur par email.
 
 ---
 
@@ -333,10 +333,10 @@ Verrouillage vérifié avant la vérification du mot de passe, requêtes paramé
 
 | Anti-pattern | Risque |
 |---|---|
-| Vérifier le verrouillage après la vérification du mot de passe | Gaspille du CPU Argon2id pour les comptes verrouillés ; canal secondaire de timing du verrouillage |
+| Vérifier le verrouillage après la vérification du mot de passe | Gaspille du CPU Argon2id pour les comptes verrouillés ; canal auxiliaire temporel révélant le verrouillage |
 | Retourner 429 pour le verrouillage de compte | Mauvaise sémantique — 429 est la limitation de débit, 423 est la ressource verrouillée |
-| Implémenter un verrouillage permanent en cas d'échec | L'attaquant peut nier définitivement le service pour tout utilisateur avec un email connu |
+| Implémenter un verrouillage permanent en cas d'échec | L'attaquant peut priver définitivement de service tout utilisateur dont l'email est connu |
 | Enregistrer les échecs pour les emails inexistants | L'attaquant pré-crée des états de verrouillage avant que les utilisateurs s'inscrivent |
 | Pas de validation de longueur d'email | Les chaînes email de 100 Ko+ causent des requêtes lentes ou une pression mémoire |
 | Stocker l'état de verrouillage en mémoire/session | État perdu au redémarrage du serveur ; non partagé entre plusieurs instances d'application |
-| Même erreur pour verrouillé vs mauvais mot de passe | Difficile à distinguer en UX — utiliser 423 pour verrouillé, 401 pour mauvais identifiants |
+| Même erreur pour un compte verrouillé et un mauvais mot de passe | Les utilisateurs ne peuvent pas distinguer les deux cas — utiliser 423 pour verrouillé, 401 pour mauvais identifiants |

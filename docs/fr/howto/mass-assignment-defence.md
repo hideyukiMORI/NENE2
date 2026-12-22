@@ -1,9 +1,9 @@
 # How-to : Défense contre la mass assignment avec DTO explicite
 
 > **Référence FT** : FT256 (`NENE2-FT/masslog`) — Pattern de défense contre la mass assignment avec liste blanche explicite par DTO
-> **ATK** : FT256 — test d'attaque mentalité cracker (ATK-01 à ATK-12)
+> **ATK** : FT256 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Démontre comment prévenir les vulnérabilités de mass assignment en utilisant un DTO readonly explicite qui liste en blanc uniquement les champs que les appelants sont autorisés à définir. Les champs contrôlés par le serveur (`role`, `is_active`, `created_at`, `id`) sont exclus du DTO et codés en dur dans le repository. Inclut une évaluation complète avec une mentalité de cracker.
+Démontre comment prévenir les vulnérabilités de mass assignment en utilisant un DTO readonly explicite qui ne place sur liste blanche que les champs que les appelants sont autorisés à définir. Les champs contrôlés par le serveur (`role`, `is_active`, `created_at`, `id`) sont exclus du DTO et codés en dur dans le repository. Inclut une évaluation complète avec une mentalité de cracker.
 
 ---
 
@@ -57,8 +57,8 @@ Le DTO a exactement deux champs — `name` et `email`. Il n'y a pas de champ `ro
 
 | Approche | Modèle de sécurité | Mode d'échec |
 |---|---|---|
-| Liste blanche explicite (DTO) | Rejeter l'inconnu par défaut | Sûr — les nouveaux champs doivent être explicitement ajoutés |
-| Liste noire (`unset($body['role'])`) | Bloquer le connu-mauvais | Dangereux — les nouveaux champs sensibles sont oubliés |
+| Liste blanche explicite (DTO) | Ignorer l'inconnu par défaut | Sûr — les nouveaux champs doivent être explicitement ajoutés |
+| Liste noire (`unset($body['role'])`) | Bloquer ce qui est connu comme dangereux | Dangereux — les nouveaux champs sensibles sont oubliés |
 | `array_intersect_key` | Filtrer aux clés connues | Acceptable — équivalent à la liste blanche si les clés sont complètes |
 
 Un DTO explicite échoue de façon sécurisée : ajouter une nouvelle colonne sensible au schéma ne l'expose pas automatiquement — le développeur doit l'ajouter explicitement au DTO.
@@ -127,7 +127,7 @@ public function create(CreateUserInput $input): User
 }
 ```
 
-`'user'` et `1` sont des valeurs littérales dans l'INSERT. Il est impossible pour les données utilisateur d'influencer `role` ou `is_active`. La signature de type `CreateUserInput` du DTO l'applique au niveau du type PHP.
+`'user'` et `1` sont des valeurs littérales dans l'INSERT. Il est impossible pour les données utilisateur d'influencer `role` ou `is_active`. La signature de type du DTO `CreateUserInput` l'impose au niveau du typage PHP.
 
 ---
 
@@ -197,7 +197,7 @@ public function create(CreateUserInput $input): User
 {"name": "'; DROP TABLE users; --", "email": "sql@example.com"}
 ```
 
-**Observé** : Les deux champs sont liés comme des placeholders paramétrés `?` dans l'INSERT. Le payload d'injection est stocké comme texte littéral.
+**Observé** : Les deux champs sont liés à des placeholders paramétrés `?` dans l'INSERT. Le payload d'injection est stocké comme texte littéral.
 
 **Verdict** : **BLOCKED** — les requêtes paramétrées préviennent l'injection SQL.
 

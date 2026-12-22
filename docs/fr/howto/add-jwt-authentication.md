@@ -18,7 +18,7 @@ l'implémentation concrète du JWT issuer, le câblage du verifier et la logique
 | `TokenIssuerInterface` | Contrat pour émettre un JWT signé |
 | `TokenVerifierInterface` | Contrat pour vérifier un JWT et retourner les claims |
 | `LocalBearerTokenVerifier` | Implémentation HS256 de développement (les deux interfaces) |
-| `BearerTokenMiddleware` | Middleware PSR-15 qui enforce le Bearer token sur les requêtes |
+| `BearerTokenMiddleware` | Middleware PSR-15 qui impose le Bearer token sur les requêtes |
 | `RuntimeApplicationFactory` | Accepte tout `MiddlewareInterface` en tant que `$authMiddleware` |
 
 ---
@@ -151,7 +151,7 @@ $authMiddleware = new BearerTokenMiddleware(
 );
 ```
 
-Une requête vers `/me/favorites/42` correspond au préfixe et exige un jeton Bearer valide.
+Une requête vers `/me/favorites/42` correspond au préfixe et exige un token Bearer valide.
 Une requête vers `/products/1` ne correspond pas et passe sans authentification.
 
 ---
