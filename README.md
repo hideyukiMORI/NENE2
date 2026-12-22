@@ -9,6 +9,8 @@ PHP micro-framework: JSON APIs first, minimal server HTML, easy React starter in
 
 **[OpenAPI contract](https://raw.githubusercontent.com/hideyukiMORI/NENE2/main/docs/openapi/openapi.yaml)** — machine-readable API spec (OpenAPI 3.1). Live Swagger UI at `http://localhost:8200/docs/` after `docker compose up -d app`.
 
+**[Documentation](https://ayane.co.jp/en/docs/nene2/)** — tutorials, how-to guides, explanation and reference in English, 日本語, Français, Deutsch, 中文 and Português (Brasil).
+
 NENE2 is a small, modern PHP framework foundation designed for projects that want to ship JSON APIs quickly, keep server-rendered HTML thin, and add a React frontend starter without turning the backend into frontend build glue.
 
 The `v1.x` foundation covers full Note/Tag CRUD, Bearer JWT auth, pagination helpers, and a six-language VitePress documentation site, with opt-in rate limiting and database health checks as production-ready opt-in features. A maintainer can clone the repository, run a local API, share an OpenAPI contract, expose safe MCP tools through the API boundary, and verify database behavior in Docker Compose.

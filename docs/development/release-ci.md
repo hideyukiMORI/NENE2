@@ -117,7 +117,7 @@ To avoid duplicate runs while keeping the merge gate safe:
 |---|---|---|
 | Backend (`.github/workflows/backend.yml`) | `pull_request`, `workflow_dispatch` | Merge gate: `Composer Check` |
 | Frontend (`.github/workflows/frontend.yml`) | `pull_request`, `workflow_dispatch` | Merge gate: `npm Check` |
-| Docs (`.github/workflows/docs.yml`) | `push` to `main`, `workflow_dispatch` | VitePress build + GitHub Pages deploy |
+| Docs (`.github/workflows/docs.yml`) | `push` to `main`, `workflow_dispatch` | VitePress build, then GitHub Pages deploy of redirect pages (`tools/pages-redirect.mjs`) — the docs are published at https://ayane.co.jp/en/docs/nene2/ |
 
 Backend and Frontend do **not** re-run on `main` push after merge. Branch protection required checks on the PR are sufficient.
 
