@@ -17,7 +17,7 @@ Do not require a check before the workflow has run successfully on pull requests
 
 Backend and Frontend workflows run on **pull requests only** (plus `workflow_dispatch`). They do not re-run on `main` push after merge — branch protection required checks on the PR are the merge gate.
 
-The Docs workflow runs on **`main` push only** to build and deploy GitHub Pages.
+The Docs workflow runs on **`main` push only** to build the docs and deploy GitHub Pages, which now only redirects to https://ayane.co.jp/en/docs/nene2/.
 
 Both Backend and Frontend use `concurrency` with `cancel-in-progress: true` so only the latest commit on a PR branch is checked.
 
@@ -56,7 +56,7 @@ Decision:
 - Require `Composer Check` and `npm Check` as status checks on pull requests.
 - Block force pushes and branch deletion on `main`.
 - Keep merge commits as the default history policy.
-- Backend/Frontend CI runs on PR only; Docs CI runs on `main` push for GitHub Pages deploy.
+- Backend/Frontend CI runs on PR only; Docs CI runs on `main` push for the GitHub Pages redirect deploy.
 - Avoid bypass except for documented emergencies.
 
 Reason:

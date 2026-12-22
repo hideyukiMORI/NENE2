@@ -47,6 +47,10 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=12288
 
+      - name: Replace site with redirects to ayane.co.jp
+
+        run: node tools/pages-redirect.mjs .vitepress/dist nene2 /NENE2/
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
