@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook 配信システム: UrlValidator による SSRF 保護（HTTPS のみ、プライベート IP ブロックリスト、CRLF インジェクション防止）、タイムスタンプバインドによる HMAC-SHA256 署名、SHA-256 ハッシュとして保存されるシークレット（平文なし）、GET レスポンスでシークレットを返さない、非アクティブエンドポイントの配信スキップ、イベントタイプの分離、ATK-01〜12 すべて BLOCKED、31 テスト / 47 アサーション PASS。
 
-このガイドでは、Webhook シークレットが保護され、URL が SSRF 攻撃に対してバリデーションされ、ペイロードがタイムスタンプ付きで署名されてリプレイ攻撃を防ぐ Webhook 配信システムの構築方法を説明します。
+このガイドでは、Webhook シークレットを保護し、URL を検証して SSRF 攻撃を防ぎ、ペイロードにタイムスタンプ付きで署名してリプレイ攻撃を防ぐ Webhook 配信システムの構築方法を説明します。
 
 ## スキーマ
 
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` は生のシークレットの SHA-256 ハッシュを保存します — シークレット自体は保存しません。`active` フラグは配信履歴を削除せずにエンドポイントをソフト無効化できます。
+`secret_hash` は生のシークレットの SHA-256 ハッシュを保存します — シークレット自体は保存しません。`active` フラグを使うと、配信履歴を削除せずにエンドポイントを無効化できます。
 
 ## SSRF 保護 — UrlValidator
 
@@ -114,7 +114,7 @@ final class WebhookSigner
 }
 ```
 
-署名フォーマット `sha256=<hex>` は GitHub Webhook で使用されているのと同じパターンです。**タイムスタンプは署名コンテンツに含まれています**（`timestamp.body`）— これによりリプレイ攻撃を防ぎます: 時刻 T でキャプチャされた署名は時刻 T+1h に再生できません。
+署名フォーマット `sha256=<hex>` は GitHub Webhook で使用されているのと同じパターンです。**タイムスタンプは署名対象に含まれています**（`timestamp.body`）— これによりリプレイ攻撃を防ぎます: 時刻 T にキャプチャされた署名を時刻 T+1h に再生することはできません。
 
 ## シークレットの保存 — ハッシュ、平文は絶対に保存しない
 
@@ -131,7 +131,7 @@ return $this->json->create([
 ]);
 ```
 
-生のシークレットは作成時に**1 回だけ**呼び出し元に返されます。それ以降の `GET /endpoints/{id}` レスポンスには `secret` または `secret_hash` は含まれません。
+生のシークレットは作成時に**1 回だけ**呼び出し元に返されます。それ以降の `GET /endpoints/{id}` レスポンスには `secret` も `secret_hash` も含まれません。
 
 ```php
 // GET エンドポイントレスポンス — シークレットは含まない
@@ -237,7 +237,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 
 ### ATK-10 — ディスパッチレスポンス経由のシークレット漏洩 🚫 BLOCKED
 
-**Attack**: ディスパッチレスポンスボディでシークレット素材を検査する。
+**Attack**: ディスパッチレスポンスのボディにシークレット情報が含まれていないか調べる。
 **Result**: BLOCKED — ディスパッチレスポンスには配信メタデータのみが含まれ、シークレットフィールドはない。
 
 ---
@@ -252,7 +252,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 ### ATK-12 — 誤ったシークレットによる署名偽造 🚫 BLOCKED
 
 **Attack**: 推測した/異なるシークレットで HMAC を計算し、有効な署名として送信する。
-**Result**: BLOCKED — 受信者は保存されたシークレットハッシュで検証する。偽造された HMAC はマッチしない。
+**Result**: BLOCKED — 受信者は共有された生のシークレットで HMAC を再計算する。偽造された HMAC は一致しない。
 
 ---
 
@@ -267,7 +267,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 | ATK-05 | HTTP スキームのダウングレード | 🚫 BLOCKED |
 | ATK-06 | file:// スキーム | 🚫 BLOCKED |
 | ATK-07 | URL への CRLF インジェクション | 🚫 BLOCKED |
-| ATK-08 | URL へのヌルバイト | 🚫 BLOCKED |
+| ATK-08 | URL 内のヌルバイト | 🚫 BLOCKED |
 | ATK-09 | GET 経由のシークレット漏洩 | 🚫 BLOCKED |
 | ATK-10 | ディスパッチ経由のシークレット漏洩 | 🚫 BLOCKED |
 | ATK-11 | リプレイ攻撃 | 🚫 BLOCKED |
@@ -286,7 +286,7 @@ UrlValidator がすべての SSRF ベクターをブロックします。タイ�
 | GET レスポンスでシークレットを返す | 管理者 API の漏洩ですべての Webhook シークレットが露出する |
 | ボディのみの HMAC（タイムスタンプなし） | リプレイ攻撃: キャプチャされた署名が無期限に再利用される |
 | `http://` Webhook URL を許可する | Webhook ペイロードの通信傍受 |
-| URL に SSRF バリデーションなし | Webhook システムを使って内部ネットワークをプローブされる |
+| URL に SSRF バリデーションなし | Webhook システムが内部ネットワークの探索に悪用される |
 | Webhook URL に `127.x`、`10.x` を許可する | サーバーが自身の内部サービスにリクエストを送る |
 | CRLF チェックなし | `\r\n` を含む URL が外向き HTTP リクエストにヘッダーを注入する |
 | 非アクティブなエンドポイントに配信する | 非アクティブなエンドポイントがトラフィックを受け続ける |

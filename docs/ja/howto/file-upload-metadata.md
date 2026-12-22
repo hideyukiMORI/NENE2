@@ -1,10 +1,10 @@
 # ハウツー: ファイルアップロードメタデータ API（VULN-A〜L）
 
-このガイドでは VULN-A〜L をカバーする安全なファイルアップロードメタデータ管理を実演します。
+このガイドでは、VULN-A〜L のチェックリストから選んだ項目を取り上げながら、ファイルアップロードのメタデータを安全に管理する方法を示します。
 
 ## パターン概要
 
-このAPIはファイルを保存しません — メタデータ（ファイル名、MIME タイプ、サイズ）のみを記録します。実際のファイル転送は別途処理されます（例: S3 直接転送）。これはアップロード履歴を追跡し制約を強制するための一般的なパターンです。
+この API はファイルを保存しません — メタデータ（ファイル名、MIME タイプ、サイズ）のみを記録します。実際のファイル転送は別途処理されます（例: S3 直接転送）。これはアップロード履歴を追跡し制約を強制するための一般的なパターンです。
 
 ## スキーマ
 
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS uploads (
 
 ## VULN-B: マスアサインメント + MIME 許可リスト
 
-明示的な MIME タイプ許可リストのみが受け付けられます:
+明示的な許可リストにある MIME タイプのみを受け付けます:
 
 ```php
 private const array ALLOWED_MIMES = [
@@ -39,7 +39,7 @@ private const array ALLOWED_MIMES = [
 
 ## VULN-C: IDOR
 
-管理者以外のユーザーは自分のアップロードのみにアクセスできます。他のユーザーのアップロードは 404（403 ではなく）を返します:
+管理者以外のユーザーは自分のアップロードにのみアクセスできます。他のユーザーのアップロードは 404（403 ではなく）を返します:
 
 ```php
 if (!$isAdmin && (int) $upload['user_id'] !== $uid) {
@@ -69,7 +69,7 @@ if (str_contains($filename, '/') || str_contains($filename, '\\') || str_contain
 }
 ```
 
-これにより `../etc/passwd`、`C:\Windows\cmd.exe`、`subdir/evil.php` のようなファイル名を防止します。
+これにより `../etc/passwd`、`C:\Windows\cmd.exe`、`subdir/evil.php` のようなファイル名を拒否します。
 
 ## VULN-G: ReDoS
 
@@ -87,16 +87,16 @@ if (!is_int($sizeBytes) || $sizeBytes < 1 || $sizeBytes > self::MAX_SIZE) {
 
 ## VULN-J: 型混乱
 
-- `mime_type` は `is_string()` でなければならない — 整数 `123` は拒否される。
-- `size_bytes` は `is_int()` でなければならない — 文字列 `"1024"` と浮動小数点 `100.5` は拒否される。
-- `is_public` は `is_bool()` でなければならない — 文字列 `"true"` と整数 `1` は拒否される。
+- `mime_type` は `is_string()` のチェックを通過しなければならない — 整数 `123` は拒否される。
+- `size_bytes` は `is_int()` のチェックを通過しなければならない — 文字列 `"1024"` と浮動小数点 `100.5` は拒否される。
+- `is_public` は `is_bool()` のチェックを通過しなければならない — 文字列 `"true"` と整数 `1` は拒否される。
 
 ## バリデーションまとめ
 
 | フィールド | ルール |
 |---|---|
 | `X-User-Id` | POST/DELETE に必須。`ctype_digit`、>0 |
-| `filename` | 空でない、最大 255 文字、`/`、`\`、`..` なし |
+| `filename` | 空でない、最大 255 文字、`/`、`\`、`..` を含まない |
 | `mime_type` | 文字列。許可リストに含まれる必要がある |
 | `size_bytes` | 整数 1〜104,857,600（100 MiB） |
 | `is_public` | ブール値のみ |
@@ -113,4 +113,4 @@ GET    /users/{userId}/uploads  ユーザーのアップロードを一覧表示
 ## 参照
 
 - FT210 ソース: `../NENE2-FT/uploadlog/`
-- 関連: `docs/howto/wish-list-api.md`（FT207、VULN も含む）
+- 関連: `docs/howto/wish-list-api.md`（FT207、VULN アセスメントも含む）

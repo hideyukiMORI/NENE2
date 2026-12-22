@@ -7,7 +7,7 @@
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)（または Docker Engine + Compose プラグイン）
 - Git
 
-ホスト側への PHP・Node.js・MySQL のインストールは不要です。すべてのランタイム依存関係は Docker 内で動作します。
+ホスト側への PHP・MySQL のインストールは不要です。バックエンドのランタイム依存関係はすべて Docker 内で動作します。ホスト側に Node.js が必要になるのは、オプションのフロントエンドをセットアップする場合だけです。
 
 ## 1. クローンと設定
 
@@ -68,7 +68,7 @@ curl -i http://localhost:8200/health
 | `http://localhost:8200/` | フレームワーク情報 |
 | `http://localhost:8200/health` | ヘルスチェック |
 | `http://localhost:8200/examples/ping` | Ping サンプル |
-| `http://localhost:8200/examples/notes/{id}` | Note 取得（DB 必要） |
+| `http://localhost:8200/examples/notes/{id}` | Note 取得（DB が必要） |
 | `http://localhost:8200/openapi.php`         | 生の OpenAPI JSON    |
 | `http://localhost:8200/docs/` | Swagger UI |
 
@@ -111,7 +111,7 @@ npm install --prefix frontend
 npm run dev --prefix frontend
 ```
 
-フロントエンド開発サーバーは API コールを `app` コンテナーにプロキシします。詳細は `docs/development/frontend-integration.md` を参照してください。
+フロントエンド開発サーバーは API コールを `app` コンテナにプロキシします。詳細は `docs/development/frontend-integration.md` を参照してください。
 
 ## オプション: ローカル MCP サーバー
 
@@ -123,7 +123,7 @@ MCP クライアントの設定については `docs/integrations/local-mcp-serv
 
 ## オプション: ログで Request ID を確認する
 
-リクエストごとに `X-Request-Id` が割り当てられ、レスポンスヘッダーに返され、Monolog の全ログレコードに `extra.request_id` として付与されます。動作確認の手順:
+リクエストごとに `X-Request-Id` が割り当てられ、レスポンスヘッダーで返されるほか、Monolog の全ログレコードに `extra.request_id` として付与されます。動作確認の手順:
 
 1. アプリを起動する: `docker compose up -d app`
 2. リクエストを送信する:
@@ -156,7 +156,7 @@ ports:
 ```
 
 **マイグレーション実行時に MySQL 接続が拒否される**
-`docker compose up -d mysql` 後、`mysql` コンテナーが起動するまで数秒かかります。少し待ってから再試行してください。
+`docker compose up -d mysql` 後、`mysql` コンテナの準備が整うまで数秒かかります。少し待ってから再試行してください。
 
-**`DB_HOST` のデフォルトは `127.0.0.1` だが接続が拒否される**
-`.env.example` はホスト側での実行用に `DB_HOST=127.0.0.1` を設定しています。`app` コンテナー内では `compose.yaml` が `DB_HOST=mysql` を注入するため、`docker compose up` を使う場合は、`.env` がこの値を `127.0.0.1` に上書きしていないか確認してください。
+**`DB_HOST` のデフォルトは `127.0.0.1` だが、Docker 内で接続が拒否される**
+`.env.example` はホスト側での実行用に `DB_HOST=127.0.0.1` を設定しています。`app` コンテナ内では `compose.yaml` が `DB_HOST=mysql` を注入するため、`docker compose up` を使う場合は、`.env` がこの値を `127.0.0.1` に上書きしていないか確認してください。

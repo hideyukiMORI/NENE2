@@ -87,7 +87,7 @@ final class UserRepository
 
 ## ユーザー列挙防止（タイミング攻撃）
 
-メールが見つからない場合に即座に 401 を返すと、タイミング差によってメールが存在するかどうかが明かされます — 見つからない場合は即座に返り、パスワード不正の場合は Argon2id の計算時間全体がかかります。
+メールが見つからない場合に即座に 401 を返すと、タイミングの差から、メールが存在するかどうかがわかってしまいます。見つからない場合は即座にレスポンスが返り、パスワードが間違っている場合は Argon2id の計算時間がそのままかかるためです。
 
 ```php
 // ❌ タイミング漏洩 — 見つからない場合が測定可能なほど速い
@@ -121,7 +121,7 @@ if (!password_verify($password, $hashToCheck) || $user === null) {
 $result = password_verify($plaintext, $storedHash); // 常に正確
 ```
 
-ログイン成功時に `password_needs_rehash()` を使ってレガシーハッシュを透明にアップグレードしてください:
+ログイン成功時に `password_needs_rehash()` を使ってレガシーハッシュを透過的にアップグレードしてください:
 
 ```php
 if (password_verify($password, $user->passwordHash)) {
@@ -137,7 +137,7 @@ if (password_verify($password, $user->passwordHash)) {
 
 ## レスポンスに `password_hash` を絶対に含めない
 
-`toArray()` や類似のヘルパーはすべてのカラムを含む場合があります。返すつもりのフィールドのみを明示的にリストしてください。
+`toArray()` や類似のヘルパーはすべてのカラムを含む場合があります。返すつもりのフィールドのみを明示的に列挙してください。
 
 ```php
 // ❌ $user が toArray() メソッドを持つ場合に password_hash が漏洩する可能性
@@ -174,7 +174,7 @@ private function handleRegister(...) { ... }
 - [ ] `PASSWORD_ARGON2ID` で `password_hash()` を使う（MD5、SHA-1、bcrypt、または `PASSWORD_DEFAULT` ではない）
 - [ ] 比較に `password_verify()` を使う（`===`、`hash_equals()`、またはカスタム比較ではない）
 - [ ] ユーザーが見つからない場合でも `password_verify()` が実行される（ダミーハッシュパターン）
-- [ ] 重複メール/ユーザー名の検出に `DatabaseConstraintException` がキャッチされる
+- [ ] 重複メール/ユーザー名を検出するために `DatabaseConstraintException` をキャッチしている
 - [ ] `password_hash` / `password` フィールドがすべての API レスポンスから除外される
 - [ ] ログインは不明なメールに 401（404 ではない）を返す — メールが存在するかどうかを絶対に明かさない
 - [ ] 平文パスワードがログに書き込まれない

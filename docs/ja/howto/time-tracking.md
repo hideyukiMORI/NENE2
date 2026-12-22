@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT246 (`NENE2-FT/timelog`) — タイムトラッキング API
 
-タイマーエントリが `start_time` と nullable な `end_time`（`NULL` = 実行中、非 `NULL` = 停止済み）を持ち、一度に 1 つのタイマーしか実行できず、SQLite の `strftime('%s', ...)` で時間が計算され、日次サマリーがカレンダー日ごとの合計トラッキング秒数を集計するストップウォッチスタイルのタイムトラッキング API を実演します。
+ストップウォッチスタイルのタイムトラッキング API の実装例を示します。タイマーエントリは `start_time` と nullable な `end_time`（`NULL` = 実行中、非 `NULL` = 停止済み）を持ち、一度に実行できるタイマーは 1 つだけです。経過時間は SQLite の `strftime('%s', ...)` で計算し、日次サマリーではカレンダー日ごとの合計トラッキング秒数を集計します。
 
 ---
 
@@ -34,13 +34,13 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` は nullable です — `NULL` はタイマーがまだ実行中であることを意味します。`NOT NULL` は停止済みであることを意味します。別の `status` カラムはありません。`end_time` の有無が実行状態をエンコードします。
+`end_time` は nullable です — `NULL` はタイマーがまだ実行中であることを意味します。`NOT NULL` の値は停止済みであることを意味します。別の `status` カラムはありません。`end_time` の有無が実行状態を表します。
 
 ---
 
 ## 実行状態: `end_time IS NULL`
 
-タイマーの実行状態は `end_time` カラムから純粋に検出されます:
+タイマーの実行状態は `end_time` カラムだけで判定されます:
 
 ```php
 final readonly class TimeEntry
@@ -62,7 +62,7 @@ final readonly class TimeEntry
 }
 ```
 
-`isRunning()` は `endTime` が `null` のとき `true` を返します。`durationSeconds()` は実行中のタイマーに対して `null` を返します — タイマーが停止するまで時間を計算できません。レスポンスにはアクティブなエントリに対して `"running": true` と `"duration_seconds": null` が含まれます。
+`isRunning()` は `endTime` が `null` のとき `true` を返します。`durationSeconds()` は実行中のタイマーに対して `null` を返します — タイマーが停止するまで経過時間を計算できません。レスポンスにはアクティブなエントリに対して `"running": true` と `"duration_seconds": null` が含まれます。
 
 ---
 
@@ -88,7 +88,7 @@ public function start(string $label, string $startTime, string $createdAt): Time
 ```
 
 タイマーがすでに実行中の場合、`TimerAlreadyRunningException` がスローされます → `409 Conflict`。
-`end_time` はリテラルの `NULL` SQL 値として挿入されます。
+`end_time` は SQL のリテラル `NULL` として挿入されます。
 
 実行中のタイマーの検索:
 
@@ -103,7 +103,7 @@ public function findRunning(): ?TimeEntry
 }
 ```
 
-`WHERE end_time IS NULL` — 標準的な SQL の `NULL` 比較（`= NULL` ではなく）。`LIMIT 1` は不変条件が違反された場合に複数行が返されるのを防ぎます。
+`WHERE end_time IS NULL` — 標準的な SQL の `NULL` 比較（`= NULL` ではなく）。`LIMIT 1` は不変条件が破られた場合に複数行が返されるのを防ぎます。
 
 ---
 
@@ -126,13 +126,13 @@ public function stop(string $endTime): TimeEntry
 }
 ```
 
-`stop()` は実行中のタイマーを見つけ、`end_time` を設定し、計算された時間付きの更新されたエントリを返します。タイマーが実行中でない場合、`NoRunningTimerException` がスローされます → `409 Conflict`。
+`stop()` は実行中のタイマーを見つけ、`end_time` を設定し、計算した経過時間を含む更新後のエントリを返します。タイマーが実行中でない場合、`NoRunningTimerException` がスローされます → `409 Conflict`。
 
 ---
 
 ## 時間計算: SQL での `strftime('%s', ...)`
 
-集計サマリーの場合、時間は SQLite の `strftime('%s', ...)` 関数を使って SQL で計算されます。この関数は日時文字列の Unix エポック秒を整数で返します:
+集計サマリーの場合、経過時間は SQLite の `strftime('%s', ...)` 関数を使って SQL で計算されます。この関数は日時文字列の Unix エポック秒を整数で返します:
 
 ```sql
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
@@ -140,11 +140,11 @@ SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
 
 `strftime('%s', ...)` は ISO 日時文字列（`±HH:MM` オフセットがあれば UTC に正規化）を解析し、整数のエポック秒を返します。2 つを引くと正確な秒数の差が得られ、PHP 側の `getTimestamp()` の差分と一致します。
 
-> **落とし穴 — 秒精度に `julianday()` を使わないこと。** `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)` という式を使いたくなりますが、`julianday` の差はちょうどの秒数をわずかに下回る浮動小数点値のため、`CAST(... AS INTEGER)` の切り捨てで 60 秒のエントリが **59 秒**になります。整数エポック秒を返す `strftime('%s', ...)` を使えば正確です。（FT246 `timelog` example の PHPUnit で発見）
+> **落とし穴 — 秒精度に `julianday()` を使わないこと。** `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)` という式を使いたくなりますが、`julianday` の差は浮動小数点値で、ちょうどの秒数をわずかに下回ることがあるため、`CAST(... AS INTEGER)` の切り捨てで 60 秒のエントリが **59 秒**になることがあります。整数エポック秒を返す `strftime('%s', ...)` を使えば正確です。（FT246 `timelog` サンプルの PHPUnit スイートで発見）
 
-`SUM(...)` はその日のすべての完了エントリを合計します。`WHERE end_time IS NOT NULL` はサマリーからまだ実行中のタイマーをフィルタリングします。
+`SUM(...)` はその日のすべての完了エントリを合計します。`WHERE end_time IS NOT NULL` はまだ実行中のタイマーをサマリーから除外します。
 
-個別エントリに対する PHP サイドの計算:
+個別エントリに対する PHP 側の計算:
 
 ```php
 $start = new \DateTimeImmutable($this->startTime);
@@ -152,7 +152,7 @@ $end   = new \DateTimeImmutable($this->endTime);
 return (int) $end->getTimestamp() - (int) $start->getTimestamp();
 ```
 
-どちらのアプローチも UTC タイムスタンプに対して同じ結果を生成します。SQL アプローチは集計に使用されます（すべての行を取得して合計するのを避けるため）、PHP アプローチは個別エントリのシリアライゼーションに使用されます。
+どちらのアプローチでも同じ結果になります。合計のためだけに全行を取得しなくて済むように、集計には SQL アプローチを使用し、個別エントリのシリアライズには PHP アプローチを使用します。
 
 ---
 
@@ -170,7 +170,7 @@ $sql = 'SELECT date(start_time) AS day,
 
 `date(start_time)` は `start_time` ISO 文字列からカレンダー日付を抽出します。`GROUP BY day` は同じ日のすべての完了エントリをグループ化します。`ORDER BY day DESC` は最新の日を最初に返します。
 
-`$where` 句は常に `['end_time IS NOT NULL']` から始まり実行中のタイマーを除外し、次に日付範囲フィルター用に `date(start_time) >= ?` と `date(start_time) <= ?` をオプションで追加します。
+`$where` 句は常に `['end_time IS NOT NULL']` から始まり、実行中のタイマーを除外します。その後、必要に応じて日付範囲フィルター用の `date(start_time) >= ?` と `date(start_time) <= ?` を追加します。
 
 ---
 
@@ -204,7 +204,7 @@ if ($label !== null) {
 
 ## `GET /timers/running` レスポンス契約
 
-実行中のエンドポイントはタイマーがアクティブかどうかに関わらず一貫した形状を返します:
+running エンドポイントは、タイマーがアクティブかどうかにかかわらず、同じ構造のレスポンスを返します:
 
 ```php
 if ($entry === null) {
@@ -213,10 +213,10 @@ if ($entry === null) {
 return $this->json->create(['running' => true, 'entry' => $this->serialize($entry)]);
 ```
 
-`running: false, entry: null` — タイマーなし。
+`running: false, entry: null` — アクティブなタイマーなし。
 `running: true, entry: {...}` — `end_time: null` と `duration_seconds: null` を持つアクティブなタイマー。
 
-これにより「実行中のタイマーがない」に対して `404` を避けられます — `404` はリソースが存在しないことを示しますが、「実行中のタイマー」の概念は常に存在します（ただし空です）。`running: false` を使う方が意味的にすっきりしています。
+これにより、「実行中のタイマーがない」場合に `404` を返さずに済みます — `404` はリソースが存在しないことを示しますが、「実行中のタイマー」の概念は常に存在します（中身が空であるだけです）。`running: false` を使う方が意味的にすっきりしています。
 
 ---
 

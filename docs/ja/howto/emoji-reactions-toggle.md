@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT263 (`NENE2-FT/reactionlog`) — 絵文字リアクション: トグル（追加/削除）、グループ化カウント、ユーザーごとのリアクション一覧
 
-ユーザーが任意のターゲット（投稿、コメントなど）に任意の絵文字やリアクションタイプでリアクションできるリアクション API を実演します。単一の `PUT` エンドポイントがリアクションをトグルします: 未存在なら追加し、既に存在すれば削除します。リアクションタイプごとのグループ化カウントがサマリークエリで返されます。複合 `UNIQUE` 制約がユーザーごと・タイプごとにリアクションを 1 件に制限し、`DatabaseConstraintException` が並行トグル競合を処理します。
+ユーザーが任意のターゲット（投稿、コメントなど）に任意の絵文字やリアクションタイプでリアクションできる API の例を示します。単一の `PUT` エンドポイントがリアクションをトグルします: 存在しなければ追加し、既に存在すれば削除します。リアクションタイプごとのグループ化カウントがサマリークエリで返されます。複合 `UNIQUE` 制約が、ターゲットごと・ユーザーごと・タイプごとにリアクションを 1 件に制限し、`DatabaseConstraintException` が並行トグル競合を処理します。
 
 ---
 
@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_reactions_target ON reactions (target_id, target_
 CREATE INDEX IF NOT EXISTS idx_reactions_user   ON reactions (user_id);
 ```
 
-`UNIQUE(target_id, target_type, reaction_type, user_id)` は一意な（ターゲット、ユーザー、リアクション）の組み合わせごとに 1 レコードを強制します。重複の挿入は制約違反を発生させ、アプリケーションは `DatabaseConstraintException` としてキャッチします。
+`UNIQUE(target_id, target_type, reaction_type, user_id)` により、（ターゲット、ユーザー、リアクション）の組み合わせごとに 1 レコードに制限されます。重複の挿入は制約違反を発生させ、アプリケーションは `DatabaseConstraintException` としてキャッチします。
 
 `target_type` により同じリアクションシステムが別々のテーブルなしに複数のエンティティタイプ（`post`、`comment`、`message`）を扱えます。
 
@@ -73,7 +73,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
 1. `SELECT` でリアクションが存在するか確認する。
 2. 見つかった場合: `DELETE` → `false` を返す（削除された）。
 3. 見つからない場合: `INSERT` → `true` を返す（追加された）。
-4. `INSERT` が UNIQUE 違反（`DatabaseConstraintException`）で失敗した場合: `SELECT` と `INSERT` の間に並行リクエストが同じ行を挿入した。「削除された」として扱う（並行トグルが優先）→ `false` を返す。
+4. `INSERT` が UNIQUE 違反（`DatabaseConstraintException`）で失敗した場合: `SELECT` と `INSERT` の間に並行リクエストが同じ行を挿入した。「削除された」として扱う（並行したトグルが先に成立したため）→ `false` を返す。
 
 **なぜ `SELECT` してから `INSERT` するか?** 代替案は `INSERT OR IGNORE` を使い、`changes() == 0` を確認して行が既に存在していたケースを検出する方法です。明示的な `SELECT` アプローチは意図をより明確にし、後続クエリなしでクリーンな戻り値（追加か削除か）を生成します。
 
@@ -135,9 +135,9 @@ public function summary(string $targetId, string $targetType, ?string $userId): 
 
 2 つのクエリ:
 1. グループ化カウント: `GROUP BY reaction_type ORDER BY cnt DESC` — 最も人気のものを先に。
-2. ユーザーごとのリアクション（`$userId` が提供されている場合）: このユーザーが適用したリアクションタイプ。
+2. ユーザーごとのリアクション（`$userId` が提供されている場合）: このユーザーが付けたリアクションタイプ。
 
-`ORDER BY cnt DESC` は最もよく使われるリアクションを先に並べ、典型的な表示優先度に一致します。
+`ORDER BY cnt DESC` は最もよく使われるリアクションを先に並べ、一般的な表示の優先順位に合っています。
 
 ---
 
@@ -159,7 +159,7 @@ public function summary(string $targetId, string $targetType, ?string $userId): 
 }
 ```
 
-`counts` はリアクションタイプからカウントへのマップです。`user_reactions` は `alice` が適用したリアクションのリストです。クライアントは `👍` をハイライトして alice のアクティブなリアクションを示せます。
+`counts` はリアクションタイプからカウントへのマップです。`user_reactions` は `alice` が付けたリアクションのリストです。クライアントは `👍` をハイライトして alice のアクティブなリアクションを示せます。
 
 ---
 
@@ -176,7 +176,7 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 }
 ```
 
-ボディの `user_id` を持つ `DELETE /reactions/{targetType}/{targetId}/{reactionType}` は、トグルセマンティクスなしに特定のリアクションを削除します。現在の状態に関わらず特定のリアクションタイプを削除したいクライアントに便利です。
+ボディに `user_id` を含む `DELETE /reactions/{targetType}/{targetId}/{reactionType}` は、トグルセマンティクスなしに特定のリアクションを削除します。現在の状態に関わらず特定のリアクションタイプを削除したいクライアントに便利です。
 
 一致するリアクションが見つからない場合は 404 を返します（`$count == 0`）。
 
@@ -185,11 +185,11 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 ## 安全策としての複合 UNIQUE 制約
 
 `UNIQUE(target_id, target_type, reaction_type, user_id)` 制約:
-- **主な強制**: DB レベルで重複リアクションを防止する。
+- **主な役割**: DB レベルで重複リアクションを防止する。
 - **副次的な利点**: `SELECT` チェックをすり抜けた競合状態をキャッチする。
 - **アプリケーションロジック**: `toggle()` は `DatabaseConstraintException` をキャッチし、削除として扱う。
 
-制約なしでは、同じユーザーからの 2 つの並行する `PUT` リクエストが同一の行を 2 つ挿入してしまいます。制約 + 例外ハンドラーにより、並行性下でも不変条件（ユーザーごとにリアクションタイプ 1 行）が保たれます。
+制約なしでは、同じユーザーからの 2 つの並行する `PUT` リクエストが同一の行を 2 つ挿入してしまいます。制約 + 例外ハンドラーにより、並行実行時でも不変条件（ユーザーごとにリアクションタイプ 1 行）が保たれます。
 
 ---
 
@@ -199,7 +199,7 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 |---|---|---|
 | トグルエンドポイント | `PUT` | セマンティクス的に適切。冪等 |
 | リアクション識別子 | 4 カラム複合キー | 別のリアクションタイプテーブル不要 |
-| `target_type` | PATH パラメーター | 1 つのエンドポイントで複数のエンティティタイプを扱える |
+| `target_type` | パスパラメーター | 1 つのエンドポイントで複数のエンティティタイプを扱える |
 | リクエストボディの `user_id` | 必須フィールド | この FT では認証ミドルウェアを不要にする |
 | サマリーの `user_id` | クエリパラメーター | オプション — サマリーはパブリック。ユーザーごとの詳細はオプトイン |
 

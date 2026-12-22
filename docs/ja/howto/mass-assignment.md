@@ -72,14 +72,14 @@ public function create(CreateUserInput $input): User
 }
 ```
 
-攻撃者が `role=admin` を送信しても、`$input` には `name` と `email` のみがあります — 余分なフィールドは INSERT に到達しません。
+攻撃者が `role=admin` を送信しても、`$input` には `name` と `email` しか含まれません — 余分なフィールドは INSERT に到達しません。
 
 ## 対象攻撃シナリオ
 
 | フィールド | 攻撃意図 | 防御 |
 |---------|--------|------|
 | `role=admin` | 権限昇格 | `role` は `CreateUserInput` にない; リポジトリで常に `'user'` に設定 |
-| `is_active=false` | 無効なアカウントを作成またはユーザーをロック | `is_active` は DTO にない; 常に `1` に設定 |
+| `is_active=false` | 無効なアカウントの作成、またはユーザーのロック | `is_active` は DTO にない; 常に `1` に設定 |
 | `id=9999` | 主キーを上書き | `id` は DTO にない; SQLite によって自動割り当て |
 | `created_at=2000-01-01` | 監査タイムスタンプを偽造 | `created_at` は DTO にない; 常に現在時刻に設定 |
 
@@ -100,7 +100,7 @@ return $this->json->create([
 ], 201);
 ```
 
-機密フィールドの不在をテストしてください:
+機密フィールドが含まれていないことをテストしてください:
 
 ```php
 $this->assertArrayNotHasKey('password_hash', $data);
@@ -123,7 +123,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-この DTO は呼び出し元のアイデンティティを既に確認したコードパス（例: マシン API キー、内部サービス認証）からのみ呼び出してください。`AdminCreateUserInput` を直接受け付ける公開 HTTP エンドポイントを設けないでください。
+この DTO は、呼び出し元の身元を確認済みのコードパス（例: マシン API キー、内部サービス認証）でのみ使用してください。`AdminCreateUserInput` を直接受け付ける公開 HTTP エンドポイントを設けないでください。
 
 ## レスポンスの `create()` vs `createList()`
 
@@ -145,4 +145,4 @@ return $this->json->create(['id' => $user->id, ...], 201);
 - [ ] DTO にはユーザーが提供を許可されているフィールドのみが含まれている
 - [ ] サーバー制御フィールド（`role`、`is_active`、タイムスタンプ、主キー）はリポジトリで設定され、`$body` から読み取られない
 - [ ] レスポンスでは返すフィールドを明示的に列挙する。ワイルドカードの `SELECT *` や、行をそのまま JSON にシリアライズする方法は使わない
-- [ ] テストが余分なリクエストフィールドが無視され、永続化された値に影響しないことを確認している
+- [ ] 余分なリクエストフィールドが無視され、永続化された値に影響しないことをテストで確認している

@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT255 (`NENE2-FT/queuelog`) — リトライと冪等性を備えたバックグラウンドジョブキュー
 > **VULN**: FT255 — 脆弱性評価（V-01 〜 V-10）
 
-SQLite をバックエンドとした永続ジョブキューを実証します。ジョブには優先度レベルがあり、`pending → running → completed|failed` というステートマシンを経て遷移し、設定可能なリトライ上限付きの自動リトライをサポートします。冪等性キーにより重複ジョブの作成を防止します。完全な脆弱性評価も含みます。
+このガイドでは、SQLite をバックエンドとする永続ジョブキューの実装例を示します。ジョブには優先度レベルがあり、`pending → running → completed|failed` というステートマシンに沿って遷移し、設定可能なリトライ上限付きの自動リトライをサポートします。冪等性キーにより重複ジョブの作成を防止します。完全な脆弱性評価も含みます。
 
 ---
 
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 ```
 
-`idempotency_key TEXT UNIQUE` は DB レベルで一意性を強制します。`claimed_at`、`worker_id`、`error` は Nullable で、ジョブが `running` または `failed` に入ったときのみ設定されます。
+`idempotency_key TEXT UNIQUE` は DB レベルで一意性を強制します。`claimed_at`、`worker_id`、`error` は NULL を許容します。`claimed_at` と `worker_id` はジョブが `running` になったときに、`error` は試行が失敗したとき（再エンキューされる場合も `failed` になる場合も）に設定されます。
 
 ---
 
@@ -67,7 +67,7 @@ enum JobPriority: int
 }
 ```
 
-数値は `ORDER BY priority DESC` による直接ソートを可能にします。文字列 enum では `CASE` 式または優先度ルックアップテーブルが必要になります。値の間隔（0, 10, 20, 30）により、将来の優先度レベルを番号を振り直さずに挿入できます。
+数値であれば、`ORDER BY priority DESC` で直接ソートできます。文字列 enum では `CASE` 式または優先度ルックアップテーブルが必要になります。値の間隔（0, 10, 20, 30）により、番号を振り直さずに、後から優先度レベルを追加できます。
 
 ---
 
@@ -94,7 +94,7 @@ public function claim(string $workerId, string $now): ?Job
 }
 ```
 
-`ORDER BY priority DESC, created_at ASC` は最高優先度のジョブを選択し、同一優先度のジョブ間では最も古いもの（FIFO）を選択します。`LIMIT 1` で 1 つのジョブのみが選択されることを保証します。
+`ORDER BY priority DESC, created_at ASC` は最高優先度のジョブを選択し、同一優先度のジョブ間では最も古いもの（FIFO）を選択します。`LIMIT 1` により、選択されるジョブは必ず 1 つだけになります。
 
 このクレームは**非アトミック**です（V-06 を参照）。単一ワーカー構成では許容されます。並行ワーカーには、`BEGIN IMMEDIATE`（SQLite）、`SELECT … LIMIT 1 FOR UPDATE`（MySQL）、または `status = 'pending' AND id = ?` の条件付き UPDATE と `changes()` チェックを使用してください。
 
@@ -129,9 +129,9 @@ public function fail(int $id, string $error, string $now): ?Job
 }
 ```
 
-`retry_count < max_retries` でジョブにリトライが残っているかチェックします。残っている場合、ジョブは `pending` に戻り（`claimed_at`/`worker_id` をクリア）、次のワーカーが再クレームできます。使い果たした場合、終端状態の `failed` に遷移します。
+`retry_count < max_retries` でジョブにリトライが残っているかチェックします。残っている場合、ジョブは `pending` に戻り（`claimed_at`/`worker_id` をクリア）、次のワーカーが再クレームできます。リトライを使い果たした場合、終端状態の `failed` に遷移します。
 
-再エンキュー時に `claimed_at = NULL` と `worker_id = NULL` がクリアされ、次にクレームするワーカーにとって新しい pending ジョブとして見えるようになります。
+再エンキュー時には `claimed_at = NULL` と `worker_id = NULL` が設定され、次にクレームするワーカーからは新しい pending ジョブに見えるようになります。
 
 ---
 
@@ -149,7 +149,7 @@ $job = $this->repo->create($type, ..., $idempotencyKey, $maxRetries);
 return $this->json->create($job->toArray(), 201);
 ```
 
-同じ `idempotency_key` を持つジョブが既に存在する場合、重複を作成せずに既存のジョブが `200 OK` で返されます。新しいジョブは `201 Created` を返します。`idempotency_key` の `UNIQUE` 制約が競合状態に対する第 2 レベルのガードを提供します。
+同じ `idempotency_key` を持つジョブが既に存在する場合、重複を作成せずに既存のジョブが `200 OK` で返されます。新しいジョブの場合は `201 Created` を返します。`idempotency_key` の `UNIQUE` 制約は、競合状態に対する 2 段目の防御になります。
 
 ---
 
@@ -163,7 +163,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (終�
                         └──(fail, リトライ使い果たし)──→ failed (終端)
 ```
 
-`complete()` と `fail()` はどちらも遷移を適用する前に `status = Running` をチェックします。どちらからの `null` 返却も、ジョブが見つからないか正しい状態でなかったことを示し、コントローラーにより `409 Conflict` にマップされます。
+`complete()` と `fail()` はどちらも遷移を適用する前に `status = Running` をチェックします。どちらかが `null` を返した場合は、ジョブが見つからないか正しい状態でなかったことを示し、コントローラーはこれを `409 Conflict` にマップします。
 
 ---
 
@@ -171,7 +171,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (終�
 
 ### V-01 — 認証なし: 任意の呼び出し元がジョブのエンキュー、クレーム、完了を実行できる
 
-**リスク**: すべてのエンドポイントが認証なし。
+**リスク**: すべてのエンドポイントに認証がありません。
 
 **影響**: 攻撃者は任意のタイプとペイロードで任意のジョブをエンキューし、正規のジョブをクレームして実際のワーカーの処理を妨害し、実際の作業を実行せずにジョブを完了または失敗としてマークできます。
 
@@ -197,7 +197,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 ### V-03 — 優先度操作: 攻撃者が `critical` 優先度を設定する
 
-**攻撃**: `"priority": "critical"` でジョブをエンキューして、既存のジョブすべてを追い越す。
+**攻撃**: `"priority": "critical"` でジョブをエンキューして、それより優先度の低い pending ジョブをすべて追い越す。
 
 ```json
 {"type": "spam", "payload": {}, "priority": "critical"}
@@ -230,13 +230,13 @@ POST /jobs/1/complete
 
 **観察結果**: `complete()` は `status = Running` のみチェックします。呼び出し元がジョブをクレームしたワーカーであるかを検証する所有権チェックがありません。
 
-**判定**: ⚠️ EXPOSED — `complete()` と `fail()` に `WHERE worker_id = $requestWorkerId` 条件を追加してください。ワーカーがジョブを所有しない場合は `409` を返してください。
+**判定**: ⚠️ EXPOSED — `complete()` と `fail()` に `WHERE worker_id = $requestWorkerId` 条件を追加してください。ワーカーがそのジョブを所有していない場合は `409` を返してください。
 
 ---
 
 ### V-06 — クレームの競合状態: 非アトミックな SELECT + UPDATE
 
-**リスク**: `claim()` は `SELECT … LIMIT 1` の後に `UPDATE … WHERE id = ?` を実行します。2 つの並行ワーカーが同じジョブをどちらか更新する前に選択できます。
+**リスク**: `claim()` は `SELECT … LIMIT 1` の後に `UPDATE … WHERE id = ?` を実行します。2 つの並行ワーカーが、どちらかが更新する前に同じジョブを選択してしまう可能性があります。
 
 **攻撃**: 2 つのワーカーがジョブ 1 を `pending` として参照し、両方が `running` に更新し、両方がジョブを実行します。2 番目の更新が `worker_id` カラムを上書きしますが、ジョブは 2 回実行されます。
 
@@ -268,7 +268,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 {"type": "'; DROP TABLE jobs; --", "payload": {}}
 ```
 
-**観察結果**: 値はパラメーター化された `?` プレースホルダーとしてバインドされます。インジェクションはデータベースにリテラルテキストとして保存されます。SQL は実行されません。
+**観察結果**: 値はパラメーター化クエリの `?` プレースホルダーにバインドされます。インジェクションはデータベースにリテラルテキストとして保存されます。SQL は実行されません。
 
 **判定**: 🚫 BLOCKED — パラメーター化クエリが SQL インジェクションを防止します。
 
@@ -278,9 +278,9 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 
 **攻撃**: 正規の呼び出し元の冪等性キーを推測または列挙し、異なるペイロードで同じジョブを送信する。
 
-**観察結果**: 既存のジョブは変更されずに返されます。攻撃者のリクエストは新しいジョブを作成しません — `UNIQUE` 制約とアプリケーションレベルのチェックの両方が防止します。攻撃者は返された `200` を通じてジョブが存在することを知りますが、変更はできません。
+**観察結果**: 既存のジョブは変更されずに返されます。攻撃者のリクエストは新しいジョブを作成しません — `UNIQUE` 制約とアプリケーションレベルのチェックの両方がこれを防ぎます。攻撃者は返された `200` を通じてジョブが存在することを知りますが、変更はできません。
 
-**判定**: PARTIALLY BLOCKED — 重複作成はブロックされます。ただし、攻撃者は冪等性キーをプローブしてジョブの存在を列挙できます。列挙を実行不可能にするために長いランダムキー（例: UUID v4）を使用してください。一致したキーへのレスポンスはジョブが存在することとそのステータスを漏洩します。
+**判定**: PARTIALLY BLOCKED — 重複作成はブロックされます。ただし、攻撃者は冪等性キーをプローブしてジョブの存在を列挙できます。列挙を現実的に不可能にするため、長いランダムキー（例: UUID v4）を使用してください。一致したキーへのレスポンスからは、ジョブの存在とそのステータスの両方が漏洩します。
 
 ---
 
@@ -312,9 +312,9 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 **本番前の重要な修正**:
 1. **V-01** — プロデューサーとワーカーに認証を追加する（別々の認証レベル）
 2. **V-02** — 既知の許可リストに対して `type` をバリデーションする
-3. **V-03 / V-04 / V-05** — 認証済みセッションからワーカーアイデンティティを導出する; `worker_id` 所有権チェックを追加する
+3. **V-03 / V-04 / V-05** — 認証済みセッションからワーカーのアイデンティティを導出し、`worker_id` の所有権チェックを追加する
 4. **V-06** — アトミッククレームを使用する（`UPDATE … WHERE … AND status='pending'` + `changes() = 1`）
-5. **V-10** — 保存前にワーカーエラーメッセージをサニタイズする; 可視性を制限する
+5. **V-10** — 保存前にワーカーのエラーメッセージをサニタイズし、可視性を制限する
 
 ---
 
@@ -323,4 +323,4 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 - [`notification-queue.md`](notification-queue.md) — 通知キュー API（notiflog FT214）
 - [`idempotency.md`](idempotency.md) — POST リクエストの冪等性キーパターン
 - [`dead-letter-queue.md`](dead-letter-queue.md) — リトライ付きデッドレターキュー（deadletterlog FT72）
-- [`transactions.md`](transactions.md) — トランザクションでのキュー操作のラッピング
+- [`transactions.md`](transactions.md) — キュー操作をトランザクションでラップする

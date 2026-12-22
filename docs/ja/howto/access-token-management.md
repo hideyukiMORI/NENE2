@@ -1,17 +1,17 @@
 # NENE2 でアクセストークン管理を構築する方法
 
-このガイドでは、パーソナルアクセストークン（PAT）システムの構築方法を説明します — ユーザーが自分の API トークンを発行・一覧表示・失効でき、それぞれにスコープ（`read`/`write`/`admin`）が付きます。トークンは平文で保存されず、SHA-256 ハッシュのみが保存されます。
+このガイドでは、パーソナルアクセストークン（PAT）システムの構築方法を説明します。ユーザーは自分の API トークンを発行し、一覧表示し、失効させることができます。各トークンにはスコープ（`read`/`write`/`admin`）が付きます。トークンは平文で保存されず、SHA-256 ハッシュのみが保存されます。
 
 **フィールドトライアル**: FT136  
 **NENE2 バージョン**: ^1.5  
-**対象トピック**: トークンハッシュ化、スコープ列挙型、所有権の強制、失効の冪等性、検証エンドポイント
+**対象トピック**: トークンハッシュ化、スコープ列挙型、所有権の強制、失効済みトークンの扱い、検証エンドポイント
 
 ---
 
 ## 構築するもの
 
 - `POST /users/{id}/tokens` — トークンを発行する（所有者のみ、生トークンを一度だけ返す）
-- `GET /users/{id}/tokens` — トークンを一覧表示する（所有者のみ、レスポンスに生トークンなし）
+- `GET /users/{id}/tokens` — トークンを一覧表示する（所有者のみ、レスポンスに生トークンは含めない）
 - `DELETE /users/{id}/tokens/{tokenId}` — トークンを失効させる（所有者のみ、すでに失効済みの場合は 409）
 - `POST /tokens/verify` — 生トークンを検証する（有効/無効とスコープを返す）
 
@@ -33,8 +33,8 @@ CREATE TABLE tokens (
 );
 ```
 
-- `token_hash` — 生トークンの SHA-256；生トークンは保存しない
-- `revoked_at` — NULL 許容のタイムスタンプ；`NULL` = アクティブ、非 null = 失効済み
+- `token_hash` — 生トークンの SHA-256。生トークンは保存しない
+- `revoked_at` — NULL 許容のタイムスタンプ。`NULL` = アクティブ、非 null = 失効済み
 - `CHECK (scope IN (...))` — 多層防御としての DB レベルのスコープ制約
 
 ---
@@ -100,7 +100,7 @@ public function verifyToken(string $rawToken): ?array
 }
 ```
 
-**なぜ `!isset($arr['revoked_at'])` であって `=== null` ではないのか？** `isset()` が true を返した後、PHPStan は型から `null` を除去します — `null` との比較は `identical.alwaysFalse` として報告されます。null チェックには `isset()` のみを使用してください。
+**なぜ `=== null` ではなく `!isset($arr['revoked_at'])` を使うのか？** `isset()` が true を返した後、PHPStan は型から `null` を除去します — `null` との比較は `identical.alwaysFalse` として報告されます。null チェックには `isset()` のみを使用してください。
 
 検証エンドポイントは未知または失効済みトークンに対して常に 200 と `{ "valid": false }` を返します — 404 は返しません。これによりトークンの列挙を防止します。
 
@@ -108,7 +108,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## 所有権の強制
 
-すべての変更エンドポイントで、認証済みアクターがリソース所有者と一致することを確認します:
+ユーザー単位のすべてのエンドポイントで、認証済みアクターがリソース所有者と一致することを確認します:
 
 ```php
 $actorId = $this->resolveActorId($request); // X-User-Id ヘッダーから
@@ -118,7 +118,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-失効の場合、トークン自体に対する 2 回目の所有権チェックがあります:
+失効の場合は、トークン自体に対しても所有権チェックを行います:
 
 ```php
 $token = $this->repo->findTokenById($tokenId);
@@ -146,13 +146,13 @@ public function revokeToken(int $tokenId, string $now): bool
 }
 ```
 
-`WHERE revoked_at IS NULL` ガードにより、トークンがすでに失効済みの場合 UPDATE は何もしません。ハンドラーは `$count === 0` を 409 Conflict にマップします。
+`WHERE revoked_at IS NULL` ガードにより、トークンがすでに失効済みの場合 UPDATE は何もしません。`$count === 0` の場合、メソッドは `false` を返し、ハンドラーはそれを 409 Conflict にマップします。
 
 ---
 
 ## トークン一覧 — 生トークンは含めない
 
-一覧レスポンスには `id`、`scope`、`label`、`created_at`、`revoked`（真偽値）が含まれます。生トークンは初回発行レスポンス以降は返されません。
+一覧レスポンスには `id`、`scope`、`label`、`created_at`、`revoked`（真偽値）が含まれます。生トークンを返すのは発行時のレスポンスだけで、それ以降は返しません。
 
 ---
 
@@ -191,7 +191,7 @@ public function revokeToken(int $tokenId, string $now): bool
 | ATK-11: 10KB のスコープ文字列 | 422 | 合格 |
 | ATK-12: 空または空白のみのトークン | 422 | 合格 |
 
-12 件の攻撃テストすべてが合格。
+12 件の攻撃テストはすべて合格しました。
 
 ---
 

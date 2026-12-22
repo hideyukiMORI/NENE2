@@ -22,7 +22,7 @@ CREATE TABLE articles (
 |--------|------|-------------|
 | `POST`  | `/articles` | 作成する（version=1） |
 | `GET`   | `/articles/{id}` | バージョン付きで取得する |
-| `PATCH` | `/articles/{id}` | 更新する（バージョンを整数で必須） |
+| `PATCH` | `/articles/{id}` | 更新する（整数のバージョンが必須） |
 
 ## 作成 & 読み取り
 
@@ -109,7 +109,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-01 — バージョンブルートフォースで上書き ✅ SAFE
 
 **攻撃**: 攻撃者がバージョン `1, 2, 3…` を順に試し、成功するものを見つけて現在のコンテンツを上書きする。
-**結果**: SAFE — ブルートフォースは最終的に現在のバージョンを見つけますが、これは正当な書き込みであり、権限昇格ではありません。オーナーシップ認可（ここでは省略）が無許可の書き込みを防ぎます。
+**結果**: SAFE — ブルートフォースを続ければいずれ現在のバージョンに一致しますが、その結果の更新は正当な書き込みであり、権限昇格ではありません。オーナーシップ認可（ここでは省略）が無許可の書き込みを防ぎます。
 
 ---
 
@@ -123,7 +123,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-03 — Float バージョン（`"version": 1.0`） 🚫 BLOCKED
 
 **攻撃**: 緩い比較でマッチさせるために `"version": 1.0` を送信する。
-**結果**: BLOCKED — PHP では `is_int(1.0)` は false です（float です）。400 を返します。
+**結果**: BLOCKED — PHP では `is_int(1.0)` は false です（float のため）。400 を返します。
 
 ---
 
@@ -136,14 +136,14 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-05 — 負のバージョン 🚫 BLOCKED
 
-**攻撃**: バージョン比較で潜在的な off-by-one エラーを悪用するために `"version": -1` を送信する。
-**結果**: BLOCKED — バージョンは 1 から始まり、インクリメントのみです。`-1 !== 1` → 409 conflict。
+**攻撃**: バージョン比較に潜む off-by-one エラーを悪用するために `"version": -1` を送信する。
+**結果**: BLOCKED — バージョンは 1 から始まり、増加しかしません。`-1 !== 1` → 409 conflict。
 
 ---
 
 ### ATK-06 — 409 の current_version を使った競合状態 🚫 BLOCKED
 
-**攻撃**: 攻撃者が 409 から `current_version` を読み取り、すぐに送信して正当な再試行と競合する。
+**攻撃**: 攻撃者が 409 から `current_version` を読み取り、すぐに更新を送信して、正当な再試行と競合させる。
 **結果**: BLOCKED — `WHERE version = $current` のアトミックな UPDATE により、バージョンごとに 1 つの並行ライターのみが成功できます。もう一方は再び 409 を受け取ります。これは楽観的ロックの意図した動作です。
 
 ---
@@ -164,7 +164,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-09 — リクエストボディでの current_version 偽造 🚫 BLOCKED
 
-**攻撃**: 攻撃者がサーバーがそれを使うことを期待して PATCH ボディに `"current_version": 999` を含める。
+**攻撃**: サーバーに使われることを期待して、攻撃者が PATCH ボディに `"current_version": 999` を含める。
 **結果**: BLOCKED — `current_version` は*レスポンス*にのみあります。サーバーは未知のリクエストフィールドを無視します。バージョンは `$body['version']` からのみ取得されます。
 
 ---
@@ -179,14 +179,14 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-11 — 成功したバージョンをリプレイして再実行 🚫 BLOCKED
 
 **攻撃**: 成功した PATCH（バージョン N → N+1）を記録し、同じリクエストを再送する。
-**結果**: BLOCKED — 更新後、記事はバージョン N+1 にあります。`version: N` を再送すると 409 が返ります。
+**結果**: BLOCKED — 更新後、記事のバージョンは N+1 になっています。`version: N` を再送すると 409 が返ります。
 
 ---
 
 ### ATK-12 — 並行書き込みで両方が成功 🚫 BLOCKED
 
 **攻撃**: 同じ `version` を持つ 2 つの同一 PATCH リクエストを同時に送信する。
-**結果**: BLOCKED — `UPDATE … WHERE version = ?` はアトミックです。DB は並行書き込みをシリアライズします。2 番目の UPDATE は 0 行にマッチ → アプリケーションが検出して 409 を返します。
+**結果**: BLOCKED — `UPDATE … WHERE version = ?` はアトミックです。DB は並行書き込みをシリアライズします。2 番目の UPDATE はどの行にもマッチしないため、アプリケーションがこれを検出して 409 を返します。
 
 ---
 
@@ -215,7 +215,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 | アンチパターン | リスク |
 |---|---|
-| `"version": "1"`（文字列）を受け付ける | PHP の緩い比較 `"1" == 1` は true; 型の混乱攻撃 |
-| 409 から `current_version` を省略する | クライアントは追加の GET が必要; 競合時にレイテンシが増加しリクエストが増える |
+| `"version": "1"`（文字列）を受け付ける | PHP の緩い比較 `"1" == 1` は true になり、型の混乱攻撃を受ける |
+| 409 から `current_version` を省略する | クライアントに追加の GET が必要になり、競合時のレイテンシとリクエスト数が増える |
 | アプリケーションレベルのチェックのみ使用（WHERE 句なし） | バージョン読み取りと書き込みの間の競合状態 |
-| バージョンなしに 200 を返す | 無条件の上書き — ロストアップデート |
+| バージョンのないリクエストに 200 を返す | 無条件の上書き — ロストアップデート |

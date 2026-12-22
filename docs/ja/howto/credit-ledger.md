@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT234 (`NENE2-FT/creditslog`) — クレジット台帳 API
 
-残高を直接保存せず、クエリ時に `SUM(amount * direction)` として計算する追記専用クレジット台帳を実演します。クレジットの獲得、オーバードラフトガード付きの消費、ユニークキーによる冪等な獲得、フィルタリング可能なトランザクション履歴をサポートします。
+残高を直接保存せず、クエリ時に `SUM(amount * direction)` として計算する追記専用クレジット台帳の実装例を示します。クレジットの獲得、オーバードラフトガード付きの消費、ユニークキーによる冪等な獲得、フィルタリング可能なトランザクション履歴をサポートします。
 
 ---
 
@@ -38,7 +38,7 @@ CREATE INDEX IF NOT EXISTS idx_credit_transactions_user ON credit_transactions (
 `direction` カラムパターンの利点:
 - `CHECK(amount > 0)` は生の金額が常に正であることを強制します — 挿入時に誤って符号を二重に反転させるバグを防ぎます。
 - `CHECK(direction IN (1, -1))` は乗数を 2 つの有効な値に制限します。
-- 残高の計算式は一様です: `SUM(amount * direction)` — 集計に条件分岐なし。
+- 残高の計算式は常に同じです: `SUM(amount * direction)` — 集計に条件分岐なし。
 - `adjust` 型は手動修正（例: 払い戻し、管理者付与）のためにどちらの direction でも使用できます。
 
 ---
@@ -68,7 +68,7 @@ public function balance(string $userId): int
 
 ## オプションの冪等キーを使った獲得
 
-`idempotency_key` を指定すると、獲得操作が安全に再試行できます — 重複キーは新しいレコードを挿入する代わりに元のトランザクションを返します:
+`idempotency_key` を指定すると、獲得操作を安全に再試行できます — キーが重複した場合は、新しいレコードを挿入せずに元のトランザクションを返します:
 
 ```php
 public function earn(string $userId, int $amount, string $description, ?string $idempotencyKey): CreditTransaction
@@ -105,7 +105,7 @@ public function earn(string $userId, int $amount, string $description, ?string $
 }
 ```
 
-`idempotency_key` の `UNIQUE` 制約により DB が権威となります — アプリケーションは `DatabaseConstraintException` をキャッチして既存の行を再フェッチします。これにより SELECT-before-INSERT の競合状態を回避します: 同じキーでの 2 つの並行リトライのうち、正確に 1 つの INSERT のみが成功します。
+`idempotency_key` の `UNIQUE` 制約により、DB が最終的な判定を担います — アプリケーションは `DatabaseConstraintException` をキャッチして既存の行を再フェッチします。これにより SELECT-before-INSERT の競合状態を回避します: 同じキーで 2 つのリトライが並行しても、成功する INSERT は 1 つだけです。
 
 ---
 
@@ -138,9 +138,9 @@ try {
 }
 ```
 
-リクエストは有効で、残高の状態が妨げているため、`422 Unprocessable Entity` より `409 Conflict` が適切です。より多くのクレジットを獲得した後に再試行した呼び出し元は成功します。
+リクエスト自体は有効で、成功を妨げているのは現在の残高であるため、`422 Unprocessable Entity` より `409 Conflict` が適切です。呼び出し元は、クレジットをさらに獲得してから再試行すれば成功します。
 
-> **並行性の注意**: 残高チェックと挿入はトランザクションでラップされていません。2 つの並行する消費リクエストが両方とも十分な残高を読み取り、両方とも挿入して残高を負にする可能性があります。並行性下での正確さのために、`SELECT ... FOR UPDATE`（MySQL/PostgreSQL）を使ったトランザクションでラップするか、SQLite のシリアル化書き込みを使用してください。
+> **並行性の注意**: 残高チェックと挿入はトランザクションでラップされていません。2 つの並行する消費リクエストが両方とも十分な残高を読み取り、両方とも挿入して残高を負にする可能性があります。並行実行時の正確さを確保するには、`SELECT ... FOR UPDATE`（MySQL/PostgreSQL）を使ったトランザクションでラップするか、SQLite の直列化された書き込みを利用してください。
 
 ---
 
@@ -155,7 +155,7 @@ if ($amount <= 0) {
 }
 ```
 
-`is_int()` 厳格チェックは JSON の浮動小数点（`1.5`）と文字列（`"10"`）を拒否します。DB レベルの `CHECK(amount > 0)` がバックストップとして機能しますが、アプリケーション層での拒否により DB エラーの代わりに構造化された Problem Details レスポンスが返されます。
+`is_int()` 厳格チェックは JSON の浮動小数点（`1.5`）と文字列（`"10"`）を拒否します。DB レベルの `CHECK(amount > 0)` が最後の安全網として機能しますが、アプリケーション層での拒否により DB エラーの代わりに構造化された Problem Details レスポンスが返されます。
 
 ---
 
@@ -178,7 +178,7 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-`?type=earn` または `?type=spend` でリストを絞り込みます。型の値にはバリデーションを行いません — 未知の型（例: `?type=refund`）はエラーではなく空のリストを返します。これはフィルターパラメーターとして許容されます。
+`?type=earn` または `?type=spend` でリストを絞り込みます。type の値にはバリデーションを行いません — 未知の値（例: `?type=refund`）はエラーではなく空のリストを返します。これはフィルターパラメーターとして許容されます。
 
 ---
 
@@ -189,7 +189,7 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 | `amount` | 常に正; `CHECK(amount > 0)` で強制 |
 | `direction` | `+1`（獲得）または `-1`（消費）; `CHECK(direction IN (1, -1))` |
 | `type` | 人間向けラベル: `earn`、`spend`、`adjust`; `CHECK` 許可リスト |
-| `idempotency_key` | リトライセーフな獲得操作のオプション `UNIQUE` キー |
+| `idempotency_key` | 獲得操作をリトライセーフにするための任意の `UNIQUE` キー |
 | `description` | トランザクションの自由形式メモ |
 
 `balance` カラムなし — 現在の残高は常に台帳から導出されます。
@@ -202,4 +202,4 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 - [`multi-currency-wallet.md`](multi-currency-wallet.md) — 多通貨残高管理
 - [`point-loyalty-system.md`](point-loyalty-system.md) — ティアレベル付きのポイント獲得/利用
 - [`add-optimistic-locking.md`](add-optimistic-locking.md) — バージョンガード付きキャッシュ残高
-- [`transactions.md`](transactions.md) — トランザクションでの残高チェックと挿入のラップ
+- [`transactions.md`](transactions.md) — 残高チェックと挿入をトランザクションで囲む方法

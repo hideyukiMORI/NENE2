@@ -4,7 +4,7 @@
 
 **フィールドトライアル**: FT140  
 **NENE2 バージョン**: ^1.5  
-**対象トピック**: タイムウィンドウバリデーション、COUNT(*) を使った在庫カウント、ユーザーごとに 1 回の購入のための UNIQUE 制約、ステータスのための `match` 式、クラッカーマインドセット攻撃テスト
+**対象トピック**: タイムウィンドウバリデーション、COUNT(*) を使った在庫カウント、1 ユーザー 1 回の購入を保証する UNIQUE 制約、ステータス判定の `match` 式、クラッカーの視点による攻撃テスト
 
 ---
 
@@ -13,7 +13,7 @@
 - `POST /products` — 商品を作成する
 - `POST /sales` — フラッシュセールを作成する（product_id、price、quantity、starts_at、ends_at）
 - `GET /sales/{saleId}` — 残数とステータスを含むセール詳細を表示する
-- `POST /sales/{saleId}/purchase` — アクティブウィンドウ内に購入する（ユーザーごとに 1 回）
+- `POST /sales/{saleId}/purchase` — セール期間中に購入する（ユーザーごとに 1 回）
 - `GET /sales/{saleId}/purchases` — すべての購入者を一覧表示する
 
 ---
@@ -45,7 +45,7 @@ CREATE TABLE purchases (
 );
 ```
 
-`UNIQUE (sale_id, user_id)` は、並行リクエスト下でもユーザーが同じセールを 2 回購入することを防ぎます。
+`UNIQUE (sale_id, user_id)` は、並行リクエスト下でもユーザーが同じセールで 2 回購入することを防ぎます。
 
 ---
 
@@ -93,7 +93,7 @@ if ($purchased >= $sale['quantity']) {
 }
 ```
 
-`remaining` は読み込み時に導出されます: `$sale['quantity'] - $purchased`。負の表示を避けるために `max(0, $remaining)` でクランプしてください。
+`remaining` は読み込み時に導出されます: `$sale['quantity'] - $purchased`。負の数が表示されるのを避けるために `max(0, $remaining)` でクランプしてください。
 
 ---
 
@@ -145,7 +145,7 @@ $status = match (true) {
 | ATK-04 | URL の負の saleId | 201 でない | Pass |
 | ATK-05 | セール開始前に購入 | 422 | Pass |
 | ATK-06 | セール終了後に購入 | 422 | Pass |
-| ATK-07 | 同じセールを二重購入 | 2 番目に 409 | Pass |
+| ATK-07 | 同じセールを二重購入 | 2 回目は 409 | Pass |
 | ATK-08 | 在庫を使い切ってから購入        | 422 sold out        | Pass |
 | ATK-09 | quantity=0 のセール作成 | 422 | Pass |
 | ATK-10 | 負の価格のセール作成 | 422 | Pass |
@@ -163,6 +163,6 @@ $status = match (true) {
 | 変更可能な `remaining` カラムが並行アクセス時にずれる | `purchases` テーブルからカウントし、読み込み時に `remaining` を導出する             |
 | API で quantity=0 を許可する | ハンドラーで `$quantity > 0` をバリデーション。スキーマに `CHECK (quantity > 0)` も |
 | 負の価格が通り抜ける | `$price >= 0` をバリデーション。スキーマに `CHECK (price >= 0)` も |
-| ユーザーが同じセールを 2 回購入 | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
+| ユーザーが同じセールで 2 回購入 | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
 | 非 ISO 文字列での時刻比較                             | ISO 8601 を使用（例: `date('c')`） — 辞書順がそのまま時刻順になる                   |
 | `ends_at` と `starts_at` が逆転 | INSERT 前に `$starts_at < $ends_at` をバリデーションする |

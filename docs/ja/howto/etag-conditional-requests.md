@@ -1,10 +1,10 @@
 # ETag と条件付きリクエスト
 
-> **FT リファレンス**: FT307 (`NENE2-FT/etaglog`) — ETag 条件付きリクエスト: `If-None-Match`→304、`If-Modified-Since`→304、`If-Match`→412 stale / 428 absent、ワイルドカード `If-Match: *` は通過、ETag は更新ごとに変更、15 テスト PASS。
+> **FT リファレンス**: FT307 (`NENE2-FT/etaglog`) — ETag 条件付きリクエスト: `If-None-Match`→304、`If-Modified-Since`→304、`If-Match`→412（ETag が古い）/ 428（ヘッダーなし）、ワイルドカード `If-Match: *` は通過、ETag は更新ごとに変更、15 テスト PASS。
 
-ETag はクライアントが変更のないコンテンツの再ダウンロードを避け、書き込み前に古い状態を検知できるようにします。NENE2 は最も一般的なパターンのために 2 つのヘルパーを提供します。
+ETag を使うと、クライアントは変更のないコンテンツの再ダウンロードを避け、書き込み前に古い状態を検知できます。NENE2 は最も一般的なパターンのために 2 つのヘルパーを提供します。
 
-| シナリオ | ヘッダー | ヘルパー | 一致時 |
+| シナリオ | ヘッダー | ヘルパー | 結果 |
 |---|---|---|---|
 | 条件付き GET | `If-None-Match` | `ConditionalGetHelper` | 304 Not Modified |
 | 条件付き書き込み | `If-Match` | `ConditionalWriteHelper` | 書き込みを実行 |
@@ -61,7 +61,7 @@ private function get(ServerRequestInterface $request): ResponseInterface
 
 ### Last-Modified フォーマット
 
-`If-Modified-Since` チェックは**文字列比較**であり、解析された日付比較ではありません。辞書的にソートできるフォーマットを使用してください — ISO 8601 を推奨します:
+`If-Modified-Since` チェックは**文字列比較**であり、日付として解析して比較するわけではありません。辞書的にソートできるフォーマットを使用してください — ISO 8601 を推奨します:
 
 ```php
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
@@ -105,13 +105,13 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### If-Match をオプションにする
 
-デフォルト（`$require = true`）では、`If-Match` が不在の場合に 428 を返します。事前条件ヘッダーなしの書き込みを許可するには:
+デフォルト（`$require = true`）では、`If-Match` がない場合に 428 を返します。事前条件ヘッダーなしの書き込みを許可するには:
 
 ```php
 ConditionalWriteHelper::check($request, $this->problems, $article->etag(), require: false);
 ```
 
-これを緩和するのは、リソースに対してオプティミスティックロッキングが本当にオプションの場合のみにしてください。
+これを緩和するのは、リソースに対して楽観的ロックが本当にオプションの場合のみにしてください。
 
 ## クライアントフロー
 
@@ -138,7 +138,7 @@ PATCH /articles/1         → 200 { ... }
 
 ## すべてのレスポンスに ETag を含める
 
-POST、GET、PATCH レスポンスに `ETag`（と `Last-Modified`）を返すことで、クライアントは追加のラウンドトリップなしに常に新しい値を持てます:
+POST、GET、PATCH レスポンスに `ETag`（と `Last-Modified`）を返すことで、クライアントは追加のラウンドトリップなしに常に最新の値を保持できます:
 
 ```php
 return $this->json->create($this->serialize($article), 201)
@@ -153,7 +153,7 @@ return $this->json->create($this->serialize($article), 201)
 | チェック場所 | HTTP ヘッダー | リクエストボディ |
 | 粒度 | コンテンツハッシュ | 整数カウンター |
 | クライアントが追跡する必要があるもの | ETag 値 | バージョン番号 |
-| 最適な用途 | HTTP キャッシング + オプティミスティックロッキング | API レベルの競合検知 |
+| 最適な用途 | HTTP キャッシング + 楽観的ロック | API レベルの競合検知 |
 
 両方を併用できます: HTTP キャッシング用の ETag と DB レベルの競合検知用のバージョン（[optimistic-locking.md](optimistic-locking.md) 参照）。
 
@@ -165,6 +165,6 @@ return $this->json->create($this->serialize($article), 201)
 - [ ] 同じ `$etag` 値が `check()` と `withHeader('ETag', $etag)` の両方に渡されている
 - [ ] `ConditionalWriteHelper::check()` が書き込みの前に呼び出されている
 - [ ] 304 レスポンスのボディが空（ヘルパーのレスポンスを直接使用）
-- [ ] `Last-Modified` 値が ISO 8601 フォーマットを使用（辞書的順序付けが必要）
-- [ ] すべてのレスポンス（201、200）に `ETag` が含まれており、クライアントが常に新しい値を持てる
+- [ ] `Last-Modified` 値が ISO 8601 フォーマットを使用（辞書順でソートできる必要があるため）
+- [ ] すべてのレスポンス（201、200）に `ETag` が含まれており、クライアントが常に最新の値を保持できる
 - [ ] テストがカバーしている: `If-None-Match` なしの 200、一致時の 304、古い ETag での 200、`If-Match` なしの 428、古い `If-Match` での 412、正しい `If-Match` での 200、`If-Match: *`

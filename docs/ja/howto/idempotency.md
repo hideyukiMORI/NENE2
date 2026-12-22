@@ -1,20 +1,20 @@
 # ハウツー: 冪等性キーパターン
 
-> **FT リファレンス**: FT276 (`NENE2-FT/csrflog`) — 状態変更リクエストのための Idempotency-Key ヘッダー: UNIQUE DB 制約、リプレイがオリジナル結果を返す（200）、リプレイ時のボディ変更は無視される、DatabaseConstraintException による競合状態処理、15 テスト / 30 アサーション PASS。
+> **FT リファレンス**: FT276 (`NENE2-FT/csrflog`) — 状態変更リクエストのための Idempotency-Key ヘッダー: UNIQUE DB 制約、リプレイ時は元の結果を返す（200）、リプレイ時のボディ変更は無視される、DatabaseConstraintException による競合状態処理、15 テスト / 30 アサーション PASS。
 >
-> **ATK アセスメント**: ATK-01〜ATK-12 をこのドキュメントの末尾に含む。
+> **ATK アセスメント**: ATK-01〜ATK-12 をこのドキュメントの末尾に記載。
 
-クライアントにすべての状態変更リクエストで `Idempotency-Key` ヘッダーを提供するよう要求することで、ネットワーク再試行による重複注文やリソース作成を防止します。
+すべての状態変更リクエストに `Idempotency-Key` ヘッダーを付けるようクライアントに要求することで、ネットワークの再試行によって注文などのリソースが重複して作成されるのを防ぎます。
 
 ## なぜ重要か
 
-クライアントが `POST /orders` を送信してレスポンスを受け取る前にネットワークが切断された場合、再試行します。冪等性がなければ、その再試行で 2 番目の注文が作成されます。`Idempotency-Key` があれば、サーバーは再試行を検出して重複を作成する代わりに元の結果を返すことができます。
+クライアントが `POST /orders` を送信してレスポンスを受け取る前にネットワークが切断された場合、クライアントは通常、再試行します。冪等性がなければ、その再試行で 2 件目の注文が作成されます。`Idempotency-Key` があれば、サーバーは再試行を検出して重複を作成する代わりに元の結果を返すことができます。
 
-Stripe、GitHub、その他多くの本番 API がこの正確なパターンを使用しています。
+Stripe、GitHub、その他多くの本番 API がまさにこのパターンを使用しています。
 
 ## データベーススキーマ
 
-冪等性キーカラムに `UNIQUE` 制約を追加してください。この単一の制約が後述の競合状態を処理します。
+冪等性キーカラムに `UNIQUE` 制約を追加してください。この制約だけで、後述の競合状態に対処できます。
 
 ```sql
 CREATE TABLE orders (
@@ -93,11 +93,11 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 
 ### リプレイは 201 ではなく 200 を返す
 
-2 番目のリクエストはリプレイで、作成ではありません。`200 OK` を使うことで、何が作成されたかについての混乱なしに「このリクエストは処理済みです」とクライアントに伝えます。
+2 番目のリクエストはリプレイであり、作成ではありません。`200 OK` を使うことで、新しいリソースが作成されたと誤解させることなく、「このリクエストは処理済みです」とクライアントに伝えます。
 
 ### リプレイはボディを無視する
 
-クライアントが異なるボディで同じ `Idempotency-Key` を送信した場合、**元の**結果が返されます。サーバーはキーの一致をリクエストが既に処理済みであることの証明として扱い、ボディが何を言っているかに関わらずそうします。
+クライアントが異なるボディで同じ `Idempotency-Key` を送信した場合、**元の**結果が返されます。サーバーは、ボディの内容に関わらず、キーの一致をリクエストが既に処理済みであることの証拠として扱います。
 
 ```
 POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 1, price: 9.99}
@@ -111,7 +111,7 @@ POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 99, price: 0.01}
 
 ### UNIQUE 制約を競合状態ガードとして使う
 
-同じキーを持つ 2 つの並行リクエストが競合します。DB の `UNIQUE` 制約により 1 つの INSERT のみが成功します。敗者は `DatabaseConstraintException` をキャッチして勝者の行を取得します。
+同じキーを持つ 2 つの並行リクエストが競合します。DB の `UNIQUE` 制約により 1 つの INSERT のみが成功します。競合に負けた側は `DatabaseConstraintException` をキャッチし、先に成功した側の行を取得します。
 
 ## クライアントがキーとして何を使うべきか
 
@@ -141,7 +141,7 @@ PSR-7 ヘッダー名は大文字小文字を区別しません。`getHeaderLine
 ### ATK-01 — 重複チェックをバイパスするための Idempotency-Key の省略 🚫 BLOCKED
 
 **攻撃**: `Idempotency-Key` ヘッダーなしで `POST /orders` を送信する。
-**結果**: BLOCKED — `trim($request->getHeaderLine('Idempotency-Key')) === ''` → `missing-idempotency-key` Problem Detail 付きで 422。注文は作成されない。
+**結果**: BLOCKED — `trim($request->getHeaderLine('Idempotency-Key')) === ''` → `missing-idempotency-key` Problem Details 付きで 422。注文は作成されない。
 
 ---
 
@@ -161,7 +161,7 @@ PSR-7 ヘッダー名は大文字小文字を区別しません。`getHeaderLine
 
 ### ATK-04 — 異なるキーで 2 つの注文を作成する 🚫 BLOCKED（意図的）
 
-**攻撃**: 2 つの異なる `Idempotency-Key` 値を使って合法的に 2 つの注文を作成する。
+**攻撃**: 2 つの異なる `Idempotency-Key` 値を使って正当に 2 つの注文を作成する。
 **結果**: SAFE（設計上） — 異なるキーは異なるリクエスト。両方の注文が作成される。これが意図した動作: 冪等性はキーごとで、ボディごとではない。
 
 ---
@@ -169,7 +169,7 @@ PSR-7 ヘッダー名は大文字小文字を区別しません。`getHeaderLine
 ### ATK-05 — 競合状態: 同じキーを持つ 2 つの並行リクエスト 🚫 BLOCKED
 
 **攻撃**: 2 つの同一リクエストをどちらかが完了する前に並行して送信する。
-**結果**: BLOCKED — 両方のリクエストが `findByIdempotencyKey` チェックを通過するが（まだ既存の行がない）、1 つの INSERT のみが成功する。敗者は `DatabaseConstraintException` をキャッチして勝者の行を取得し 200 で返す。UNIQUE 制約が競合ガード。
+**結果**: BLOCKED — 両方のリクエストが `findByIdempotencyKey` チェックを通過するが（まだ既存の行がない）、1 つの INSERT のみが成功する。競合に負けた側は `DatabaseConstraintException` をキャッチし、先に成功した側の行を取得して 200 で返す。UNIQUE 制約が競合ガードとなる。
 
 ---
 
@@ -197,7 +197,7 @@ PSR-7 ヘッダー名は大文字小文字を区別しません。`getHeaderLine
 ### ATK-09 — クロスオリジンブラウザリクエスト経由の CSRF 🚫 BLOCKED（設計）
 
 **攻撃**: 悪意あるウェブサイトがブラウザからクロスオリジンの `POST /orders` リクエストを行う。
-**結果**: BLOCKED（設計上） — JSON API は `Content-Type: application/json` を要求する。ブラウザの CSRF 攻撃がプリフライトなしで `<form>` 経由で送信できるのは、フォームエンコードまたはプレーンテキストのボディのみである。JSON ボディは CORS プリフライトをトリガーする。サーバーの CORS ポリシーがクロスオリジン書き込みを許可するかどうかを決定する。さらに、`Idempotency-Key` を要求することで追加の保護を提供する（偽造リクエストはユニークなキーを予測できない）。
+**結果**: BLOCKED（設計上） — JSON API は `Content-Type: application/json` を要求する。ブラウザの CSRF 攻撃がプリフライトなしで `<form>` 経由で送信できるのは、フォームエンコードまたはプレーンテキストのボディのみである。JSON ボディは CORS プリフライトをトリガーする。クロスオリジン書き込みを許可するかどうかは、サーバーの CORS ポリシーで決まる。さらに、`Idempotency-Key` を要求することも追加の保護になる（偽造リクエストはユニークなキーを予測できない）。
 
 ---
 
@@ -210,15 +210,15 @@ PSR-7 ヘッダー名は大文字小文字を区別しません。`getHeaderLine
 
 ### ATK-11 — 浮動小数点/文字列数量の強制変換 🚫 BLOCKED
 
-**攻撃**: `{quantity: "1"}` または `{quantity: 1.5}`（文字列または浮動小数点）を送信する。
-**結果**: BLOCKED — `is_int($body['quantity'])` が文字列と浮動小数点を拒否。`1.5` は float → 422。
+**攻撃**: `{quantity: "1"}` または `{quantity: 1.5}`（文字列または浮動小数点数）を送信する。
+**結果**: BLOCKED — `is_int($body['quantity'])` が文字列と浮動小数点数を拒否。`1.5` は浮動小数点数 → 422。
 
 ---
 
 ### ATK-12 — Idempotency-Key 経由の SQL インジェクション 🚫 BLOCKED
 
 **攻撃**: `Idempotency-Key: '; DROP TABLE orders; --` を送信する。
-**結果**: BLOCKED — キーはパラメーター化クエリのみで使用される（`WHERE idempotency_key = ?`）。ヘッダー値経由の SQL インジェクションは不可能。
+**結果**: BLOCKED — キーはパラメーター化クエリでのみ使用される（`WHERE idempotency_key = ?`）。ヘッダー値経由の SQL インジェクションは不可能。
 
 ---
 
@@ -236,8 +236,8 @@ PSR-7 ヘッダー名は大文字小文字を区別しません。`getHeaderLine
 | ATK-08 | ボディフィールドの欠如 | 🚫 BLOCKED |
 | ATK-09 | クロスオリジン POST 経由の CSRF | 🚫 BLOCKED |
 | ATK-10 | 負の価格 | 🚫 BLOCKED |
-| ATK-11 | 浮動小数点/文字列数量の強制変換 | 🚫 BLOCKED |
+| ATK-11 | 数量の型強制変換（浮動小数点数/文字列） | 🚫 BLOCKED |
 | ATK-12 | キーヘッダー経由の SQL インジェクション | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE、0 EXPOSED**
-Idempotency-Key パターン、パラメーター化クエリ、厳格な `is_int()` バリデーションがテストされたすべての攻撃ベクターを防止します。
+Idempotency-Key パターン、パラメーター化クエリ、厳格な `is_int()` バリデーションにより、テストしたすべての攻撃ベクターを防ぎます。

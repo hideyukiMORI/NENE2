@@ -2,22 +2,22 @@
 
 ローカル MCP サーバー統合は、エージェントが文書化された境界を通じて NENE2 を検査・検証できるようにします。
 
-これは開発の利便性であり、本番環境のバックドアではありません。
+これは開発を便利にするための仕組みであり、本番環境へのバックドアではありません。
 
 ## ポジション
 
-ローカル MCP サーバーは、出荷済みの OpenAPI カタログに対応した read ツールと write ツールを公開できます。`NENE2_LOCAL_JWT_SECRET` が設定されている場合、write ツールには JWT が必要です。
+ローカル MCP サーバーは、提供済みの OpenAPI カタログに対応した read ツールと write ツールを公開できます。`NENE2_LOCAL_JWT_SECRET` が設定されている場合、write ツールには JWT が必要です。
 
-使用するもの:
+使用すべきもの:
 
-- パブリックのローカル HTTP API
+- 公開されているローカル HTTP API
 - コミットされたドキュメント
 - `docs/mcp/tools.json`
 - 文書化された安全なローカルコマンド
 
 ## 最初のローカルサーバー
 
-NENE2 にはローカル専用の stdio MCP サーバーが含まれています:
+NENE2 には、最初の実装としてローカル専用の stdio MCP サーバーが含まれています:
 
 ```bash
 docker compose run --rm app php tools/local-mcp-server.php
@@ -37,16 +37,16 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/loc
 
 ### write ツールの DB 前提条件
 
-Read ツール（`getHealth`・`listExampleNotes`・`getExampleNoteById` 等）は `app` コンテナーのみ必要です。
+read ツール（`getHealth`・`listExampleNotes`・`getExampleNoteById` 等）に必要なのは `app` コンテナーだけです。
 
-Write ツール（`createExampleNote`・`updateExampleNoteById`・`deleteExampleNoteById`）はデータベースに永続化するエンドポイントを呼び出します。write ツールを呼び出す前に、MySQL を起動してマイグレーションを適用してください:
+write ツール（`createExampleNote`・`updateExampleNoteById`・`deleteExampleNoteById`）は、データをデータベースに永続化するエンドポイントを呼び出します。write ツールを呼び出す前に、MySQL を起動してマイグレーションを適用してください:
 
 ```bash
 docker compose up -d mysql
 docker compose run --rm app composer migrations:migrate
 ```
 
-この手順を省略すると、write ツールの呼び出しは詳細情報なしに HTTP 500 を返します。write ツールが 500 を返す場合は、詳細調査の前に MySQL が起動しておりマイグレーションが適用済みであることを確認してください。
+この手順を省略すると、write ツールを呼び出しても、詳細情報のない HTTP 500 が返るだけです。write ツールが 500 を返す場合は、詳しく調べる前に、MySQL が起動していて、マイグレーションが適用済みであることを確認してください。
 
 サーバーがサポートするメソッド:
 
@@ -56,9 +56,9 @@ docker compose run --rm app composer migrations:migrate
 
 ツールは `docs/mcp/tools.json` から読み込まれます。read-only（`safety: read`）と write（`safety: write`）の両方の OpenAPI 対応ツールが公開されます。
 
-Read ツール（`getHealth`・`getFrameworkSmoke`・`listExampleNotes`・`getExampleNoteById`）は HTTP GET にマッピングされます。引数はパスパラメーターまたはクエリ文字列の値になります。
+read ツール（`getHealth`・`getFrameworkSmoke`・`listExampleNotes`・`getExampleNoteById`）は HTTP GET にマッピングされます。引数はパスパラメーターまたはクエリ文字列の値になります。
 
-Write ツール（`createExampleNote`・`updateExampleNoteById`・`deleteExampleNoteById`）はそれぞれ HTTP POST・PUT・DELETE にマッピングされます。パスパラメーターは引数から補間され、残りの引数は JSON リクエストボディとして送信されます。
+write ツール（`createExampleNote`・`updateExampleNoteById`・`deleteExampleNoteById`）はそれぞれ HTTP POST・PUT・DELETE にマッピングされます。パスパラメーターには引数の値が埋め込まれ、残りの引数は JSON リクエストボディとして送信されます。
 
 サーバーは stdio 上の改行区切り JSON-RPC メッセージで通信します。ローカル MCP クライアントと開発スモークチェック向けであり、ブラウザで直接使用するものではありません。
 
@@ -67,9 +67,9 @@ Write ツール（`createExampleNote`・`updateExampleNoteById`・`deleteExample
 使用してはいけないもの:
 
 - 本番データベースへの直接アクセス
-- 生の `.env` シークレット読み取り
+- `.env` にあるシークレットの生の値の読み取り
 - ユーザーの非公開ファイルシステムパス
-- 通常の境界でテストできない隠れたアプリケーション動作
+- 通常の境界を通してはテストできない隠れたアプリケーション動作
 
 ## ローカルの責任範囲
 
@@ -78,14 +78,14 @@ Write ツール（`createExampleNote`・`updateExampleNoteById`・`deleteExample
 - コミットされた MCP カタログを読み取る
 - `http://localhost:8200/` と他の文書化されたローカル API ルートを呼び出す
 - HTTP レスポンスの `X-Request-Id` メタデータを返す
-- `docs/integrations/local-ai-commands.md` の文書化された検証コマンドを実行する
+- `docs/integrations/local-ai-commands.md` に記載された検証コマンドを実行する
 - コミットされたプロジェクトドキュメントを読み取ってプロジェクト構造に関する質問に答える
 
-ローカル MCP サーバーはツールを小さく見直しやすく保つ必要があります。ツールにビジネス動作が必要な場合は、まずアプリケーション API の追加または文書化を優先します。
+ローカル MCP サーバーはツールを小さく、レビューしやすい状態に保つ必要があります。ツールにビジネスロジックが必要な場合は、まずアプリケーション API の追加または文書化を優先します。
 
 ## 認証情報
 
-ローカル MCP サーバーの設定は環境変数名を記載できますが、認証情報の値をコミットしてはなりません。
+ローカル MCP サーバーの設定には環境変数名を記載できますが、認証情報の値を含めてはなりません。
 
 許可される例:
 
@@ -100,13 +100,13 @@ NENE2_LOCAL_MCP_API_KEY=<リポジトリ外で設定する>
 
 ## ツールの形
 
-ローカルツールは実用的な場合に既存のカタログまたは OpenAPI オペレーションにマッピングする必要があります。
+ローカルツールは、可能な範囲で既存のカタログまたは OpenAPI オペレーションにマッピングする必要があります。
 
 推奨メタデータ:
 
 - ツール名
 - 安全レベル（`read`・`write`・`admin`・`destructive`）
-- ソースオペレーションまたはコマンド
+- 元になるオペレーションまたはコマンド
 - 必要なスコープ（ある場合）
 - ツールが HTTP を呼び出すかどうか
 - ツールが request id メタデータを返すかどうか
@@ -126,7 +126,7 @@ NENE2_LOCAL_MCP_API_KEY=<リポジトリ外で設定する>
 - 設定されたローカル API ベース URL を使用する
 - JSON API には `Accept: application/json` を送信する
 - Problem Details エラーを無関係な形に書き換えず保持する
-- 存在する場合は `X-Request-Id` レスポンスヘッダーを返すかログに記録する
+- `X-Request-Id` レスポンスヘッダーがある場合は、それを返すか、ログに記録する
 - 返されるメタデータに認証情報を含めない
 
 ## 安全なコマンド
@@ -140,15 +140,15 @@ npm run check --prefix frontend
 git diff --check
 ```
 
-依存関係のインストール・データベースの変更・リリースのタグ付け・PR のマージ・git 履歴の変更を行うコマンドは、フォーカスされた Issue と明示的なユーザーの意図が必要です。
+依存関係のインストール・データベースの変更・リリースのタグ付け・PR のマージ・git 履歴の変更を行うコマンドは、目的を絞った Issue と、ユーザーの明示的な意思表示が必要です。
 
 ## 本番環境の境界
 
-本番 MCP ツールは、認証・認可・監査・運用上の所有権を持つプロダクト機能として設計する必要があります。
+本番 MCP ツールは、認証・認可・監査・運用責任の体制を備えたプロダクト機能として設計する必要があります。
 
 ローカル MCP サーバーの設定を本番設定として再利用しないでください。
 
-本番 MCP 統合が存在する前に、以下を文書化してください:
+本番 MCP 統合を導入する前に、以下を文書化してください:
 
 - 所有者
 - 許可される環境

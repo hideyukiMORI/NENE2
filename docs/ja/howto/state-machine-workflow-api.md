@@ -36,7 +36,7 @@ draft ──┬──► submitted ──┬──► approved ──► fulfill
         （終端）
 ```
 
-| From State  | 許可された次の状態 |
+| 遷移元の状態  | 許可された次の状態 |
 |-------------|------------------------------|
 | `draft`     | `submitted`, `cancelled`     |
 | `submitted` | `approved`, `cancelled`, `rejected` |
@@ -52,7 +52,7 @@ draft ──┬──► submitted ──┬──► approved ──► fulfill
 | `POST` | `/workflows/{workflow}/instances`                 | ワークフローインスタンスを作成する |
 | `GET`  | `/workflows/{workflow}/instances`                 | インスタンスを一覧表示する        |
 | `GET`  | `/workflows/{workflow}/instances/{id}`            | インスタンスを履歴付きで取得する  |
-| `POST` | `/workflows/{workflow}/instances/{id}/transition` | ステートトランジションを駆動する  |
+| `POST` | `/workflows/{workflow}/instances/{id}/transition` | ステートトランジションを実行する  |
 
 ## インスタンスの作成
 
@@ -123,7 +123,7 @@ GET /workflows/order/instances/1
 }
 ```
 
-`history` は常に時系列順（`occurred_at` の ASC）で返されます。一覧エンドポイントはパフォーマンスのために `history` を省略します。
+`history` は常に時系列順（`occurred_at` の昇順）で返されます。一覧エンドポイントはパフォーマンスのために `history` を省略します。
 
 ## トランジションの駆動
 
@@ -255,8 +255,8 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 | アンチパターン | リスク |
 |---|---|
 | `allowed_next` を DB に保存する | トランジションマップが変わると古くなる; 常に現在の状態から計算すること |
-| allowlist チェックなしで自由形式の `to_state` を許可する | 攻撃者がワークフローロジックをバイパスして任意の値に状態を設定できる |
+| allowlist チェックなしで自由形式の `to_state` を許可する | 攻撃者がワークフローロジックをバイパスして状態を任意の値に設定できる |
 | トランジションログをスキップする | 監査証跡がない; ワークフロー履歴を再構築できず、スタックしたインスタンスをデバッグできない |
 | 終端状態で空でない `allowed_next` を返す                 | 呼び出し元を誤解させる; 終端状態は常に空の `allowed_next` を持つ                                                |
-| 無効なトランジションに 404 を返す | 404 は "インスタンスが見つからない" と "トランジションが許可されていない" の区別を隠す; 後者には 409 を使うこと |
-| インスタンステーブルに `workflow` フィールドがない | 異なるワークフロータイプのインスタンスを区別できない; クロスワークフロークエリが不可能 |
+| 無効なトランジションに 404 を返す | 404 では「インスタンスが見つからない」のか「トランジションが許可されていない」のかを区別できない; 後者には 409 を使うこと |
+| インスタンステーブルに `workflow` フィールドがない | 異なるワークフロータイプのインスタンスを区別できない; ワークフローをまたぐクエリもできない |

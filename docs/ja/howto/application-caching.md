@@ -3,7 +3,7 @@
 ## 概要
 
 このガイドでは NENE2 を使ってアプリケーションキャッシュを実装する方法を説明します。
-Cache-Aside（ルックアサイド）パターン・TTL ベース期限・書き込み時無効化・統計を REST API として提供します。
+Cache-Aside（ルックアサイド）パターン・TTL ベースの有効期限・書き込み時無効化・統計を REST API として提供します。
 
 ---
 
@@ -87,7 +87,7 @@ class InMemoryCache implements CacheInterface
 
 ### Cache-Aside パターン
 
-読み取り時にキャッシュを確認し、ミスなら DB から取得してキャッシュに保存する:
+読み取り時にキャッシュを確認し、ミスなら DB から取得してキャッシュに保存します:
 
 ```php
 public function handleGet(int $id): ResponseInterface
@@ -111,7 +111,7 @@ public function handleGet(int $id): ResponseInterface
 
 ### 書き込み時無効化
 
-create/update/delete 後は関連キャッシュを削除して次の読み取りで DB から新鮮なデータを取得させる:
+作成・更新・削除の後は関連するキャッシュを削除し、次の読み取りで DB から最新のデータを取得させます:
 
 ```php
 // POST /products
@@ -135,11 +135,11 @@ $this->cache->delete('products:list');
 | フィルター付き | `products:category:3:page:2` |
 | ユーザースコープ | `user:7:cart` |
 
-コレクションキャッシュは **書き込みが多い場合は TTL を短めに** 設定するか、**書き込み時に削除** する方針を選ぶ。
+コレクションキャッシュは **書き込みが多い場合は TTL を短めに** 設定するか、**書き込み時に削除** する方針を選びます。
 
 ### TTL 設計指針
 
-| データ性質 | 推奨 TTL |
+| データの性質 | 推奨 TTL |
 |---|---|
 | 静的マスター（カテゴリ等） | 5〜60 分 |
 | 在庫・価格（更新頻度中程度） | 30〜60 秒 |
@@ -148,7 +148,7 @@ $this->cache->delete('products:list');
 
 ### テスト: クロック注入で TTL をシミュレート
 
-実際の `time()` に依存せず、インジェクトしたクロックで時刻を制御できる:
+実際の `time()` に依存せず、注入したクロックで時刻を制御できます:
 
 ```php
 $time  = time();
@@ -163,7 +163,7 @@ $res = $this->req('GET', '/products/1');
 $this->assertFalse($data['cached']); // expired → cache miss
 ```
 
-PHP の `static fn()` は参照キャプチャに非対応なため `function () use (&$time)` を使う。
+PHP の `static fn()` は参照キャプチャに非対応なため `function () use (&$time)` を使います。
 
 ### キャッシュ統計でオブザーバビリティ
 
@@ -173,7 +173,7 @@ GET /cache/stats
 ```
 
 ヒット率 = hits / (hits + misses)。本番では Prometheus/StatsD にエクスポートすることで
-キャッシュ効果を継続的に測定できる。
+キャッシュ効果を継続的に測定できます。
 
 ---
 
@@ -211,4 +211,4 @@ GET /cache/stats
 
 ## 参照実装
 
-`../NENE2-FT/cachelog/` — FT161 フィールドトライアル（20 テスト・TTL 期限・書き込み無効化・統計）
+`../NENE2-FT/cachelog/` — FT161 フィールドトライアル（20 テスト・TTL 有効期限・書き込み時無効化・統計）

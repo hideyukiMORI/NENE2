@@ -24,9 +24,9 @@ Draft ──submit──▶ Submitted ──review──▶ UnderReview
 | `submitted` | レビュー割り当て待ち |
 | `under_review` | レビュアーが割り当てられてレビュー中 |
 | `approved` | 最終承認済み |
-| `rejected` | 必須の理由とともに却下済み |
+| `rejected` | 却下済み（理由の記載は必須） |
 
-却下されたリクエストは修正のために再作業（`draft` に戻す）して再提出できます。承認済みリクエストはそれ以上の遷移がありません。
+却下されたリクエストは修正のために再作業（`draft` に戻す）して再提出できます。承認済みのリクエストは、それ以上遷移しません。
 
 ---
 
@@ -62,7 +62,7 @@ enum ApprovalStatus: string
 }
 ```
 
-`canTransitionTo()` が遷移が有効かどうかの唯一の情報源です。新しい許可済み遷移を追加するには `allowedTransitions()` のみを更新します。
+遷移が有効かどうかについては、`canTransitionTo()` が唯一の情報源です。許可する遷移を新たに追加するには `allowedTransitions()` のみを更新します。
 
 ---
 
@@ -160,7 +160,7 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 
 ## 再作業: レビュー状態のクリア
 
-却下されたリクエストが再作業される際、次のレビュアーが新鮮な状態で始められるよう、レビュアーとレビューメモがクリアされます:
+却下されたリクエストが再作業される際、次のレビュアーがまっさらな状態から始められるよう、レビュアーとレビューメモがクリアされます:
 
 ```php
 // リポジトリ: 再作業（Rejected → Draft）
@@ -170,7 +170,7 @@ $this->db->execute(
 );
 ```
 
-`submitted_at` タイムスタンプは保持されます — これは現在のサイクルではなく、リクエストが最初に提出されたときを記録します。
+`submitted_at` タイムスタンプは保持されます — これは現在のサイクルの提出日時ではなく、リクエストが最初に提出された日時を記録します。
 
 ---
 
@@ -193,7 +193,7 @@ CREATE TABLE requests (
 
 NULL 可のレビュー用カラム（`reviewer`、`review_note`、`reviewed_at`。`submitted_at` は対象外）は再作業時に `NULL` にクリアされ、`rework_count` カラムを追加せずにスキーマをクリーンに保ちます。
 
-> **改善点**: enum 値と一致させるために DB レベルのバックストップとして `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))` を追加する。
+> **改善点**: enum 値に対応する DB レベルの安全策として `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))` を追加する。
 
 ---
 
@@ -217,13 +217,13 @@ private function list(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ApprovalStatus::tryFrom()` は未知のステータス文字列に `null` を返します → 422。`$statusRaw === null`（フィルターなし）の場合はすべてのリクエストが返されます。
+`ApprovalStatus::tryFrom()` は未知のステータス文字列に対して `null` を返すため、レスポンスは 422 になります。`$statusRaw === null`（フィルターなし）の場合はすべてのリクエストが返されます。
 
 ---
 
 ## 新しい遷移を追加する
 
-任意の非終端状態から到達できる `cancelled` 状態を追加するには:
+承認または却下より前の任意の状態から到達できる `cancelled` 状態を追加するには:
 
 1. `ApprovalStatus` に `case Cancelled = 'cancelled';` を追加する。
 2. `Draft`、`Submitted`、`UnderReview` の `allowedTransitions()` を更新して `self::Cancelled` を含める。
@@ -237,7 +237,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 
 ## 関連ハウツー
 
-- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — draft → publish ライフサイクル（シンプルなステートマシン）
+- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — draft → publish ライフサイクル（よりシンプルなステートマシン）
 - [`media-watchlist.md`](media-watchlist.md) — `tryFrom()` による backed enum バリデーション
 - [`add-custom-route.md`](add-custom-route.md) — POST アクションエンドポイントパターン
 - [`multi-step-workflow.md`](multi-step-workflow.md) — 汎用的な多段階ワークフローパターン

@@ -1,7 +1,7 @@
 # ハウツー: PATCH エンドポイントの実装
 
-PATCH は**部分更新**のためのものです: クライアントが送信したフィールドのみが変更されるべきです。
-これにはすべてのフィールドについて 3 つの状態を区別する必要があります:
+PATCH は**部分更新**のためのものです。変更されるのは、クライアントが送信したフィールドだけです。
+そのためには、すべてのフィールドについて次の 3 つの状態を区別する必要があります:
 
 | 状態 | 意味 |
 |---|---|
@@ -9,7 +9,7 @@ PATCH は**部分更新**のためのものです: クライアントが送信�
 | キーがあり、値が非 null | 新しい値に更新する |
 | キーがあり、値が `null` | フィールドをクリアする（null に設定） |
 
-`isset()` は「存在しない」と「明示的な null」を区別できません — どちらも `false` を返します。
+`isset()` は「存在しない」と「明示的な null」を区別できません。どちらの場合も `false` を返します。
 代わりに `array_key_exists()` を使用してください。
 
 ---
@@ -86,7 +86,7 @@ $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 
 ## 4. PATCH フィールドのバリデーション
 
-**存在する**フィールドのみをバリデーションしてください。存在しないフィールドのバリデーションはスキップしてください — それらは変更されません。意図を明示的にするために repository のシグネチャで nullable パラメーターを使用してください:
+**存在する**フィールドのみをバリデーションしてください。存在しないフィールドのバリデーションはスキップしてください — それらは変更されません。意図を明示するために、repository のシグネチャで nullable パラメーターを使用してください:
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);
@@ -143,13 +143,13 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 }
 ```
 
-> **なぜ `array_key_exists` で `isset` でないか？** `isset($body['field'])` はキーが欠如している場合と `null` 値のキーが存在する場合の両方で `false` を返します。PATCH では、その区別が重要です: 「送信されていない」は「既存の値を保持する」を意味し、`null` は「このフィールドをクリアする」を意味する場合があります。PATCH フィールド検出には常に `array_key_exists` を使用してください。
+> **なぜ `isset` ではなく `array_key_exists` なのか？** `isset($body['field'])` はキーが存在しない場合と、キーが存在して値が `null` の場合の両方で `false` を返します。PATCH では、その区別が重要です: 「送信されていない」は「既存の値を保持する」を意味し、`null` は「このフィールドをクリアする」を意味する場合があります。PATCH フィールド検出には常に `array_key_exists` を使用してください。
 
 ---
 
 ## 5. Repository コントラクト
 
-repository の `update()` は渡されたフィールドのみを受け付け、更新されたエンティティ（見つからない場合は `null`）を返すべきです:
+repository の `update()` は渡されたフィールドのみを変更し、更新されたエンティティ（見つからない場合は `null`）を返すようにします:
 
 ```php
 /** @param array<string, mixed> $fields */
@@ -176,4 +176,4 @@ public function update(int $id, array $fields): ?Entry
 ## 5. 関連ハウツー
 
 - [`add-pagination.md`](add-pagination.md) — `PaginationQueryParser` による GET
-- [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 欠如リソースの 404 ハンドラー
+- [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 存在しないリソース用の 404 ハンドラー

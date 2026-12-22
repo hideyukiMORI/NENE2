@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT295 (`NENE2-FT/bookmarklog`) — ブックマーク管理: `UNIQUE(user_id, item_id)` による重複ブックマーク防止、オプションフィルター付きのコレクショングループ化、ユーザースコープアクセス（IDOR 防止）、重複時は 409、22 テスト / 64 アサーション PASS。
 
-このガイドでは、ユーザーが重複排除とユーザースコープアクセス制御付きで名前付きコレクションにアイテムを保存できるブックマーク API の構築方法を説明します。
+このガイドでは、ユーザーが名前付きコレクションにアイテムを保存でき、重複排除とユーザー単位のアクセス制御を備えたブックマーク API の構築方法を説明します。
 
 ## スキーマ
 
@@ -72,7 +72,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` は `is_int()` を要求します — JSON 文字列 `"5"` は拒否されます。DB の `UNIQUE` 制約はレース条件をキャッチします。リポジトリは制約違反をキャッチして 409 を返す必要があります。
+`item_id` は `is_int()` を要求します — JSON 文字列 `"5"` は拒否されます。DB の `UNIQUE` 制約は競合状態を検出します。リポジトリは制約違反をキャッチして 409 を返す必要があります。
 
 ## 一覧でのコレクションフィルター
 
@@ -84,11 +84,11 @@ $collection = isset($query['collection']) && is_string($query['collection']) && 
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-`?collection=` なしではすべてのブックマークが返されます。`?collection=favorites` ではそのコレクションのみが返されます。空のコレクションクエリパラメーターは「フィルターなし」として扱われます。
+`?collection=` なしではすべてのブックマークが返されます。`?collection=favorites` ではそのコレクションのみが返されます。空の `collection` クエリパラメーターは「フィルターなし」として扱われます。
 
 ## ユーザースコープ — IDOR 防止
 
-すべてのエンドポイントはデータを返す前に `userId` を DB に対してバリデーションします:
+すべてのエンドポイントはデータを返す前に `userId` を DB に照らして検証します:
 
 ```php
 if ($userId <= 0 || !$this->repo->findUserById($userId)) {
@@ -104,10 +104,10 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 
 | アンチパターン | リスク |
 |---|---|
-| `UNIQUE(user_id, item_id)` なし               | ユーザーが同じアイテムを複数回ブックマークする。混乱する重複                          |
+| `UNIQUE(user_id, item_id)` なし               | ユーザーが同じアイテムを複数回ブックマークでき、紛らわしい重複が生じる                          |
 | 重複ブックマークに 200 を返す                 | クライアントが「追加済み」と「すでに存在する」を区別できない。409 を使用する          |
 | ボディから `item_id` を文字列として受け入れる | JSON 型の混乱: `"5"` ≠ `5`。`is_int()` を使用する                                     |
 | `/{itemId}` を `/count` より前に登録する | `GET /users/1/bookmarks/count` が `itemId = "count"` に解決される（誤ったハンドラー） |
 | ユーザー存在チェックなし | 存在しない userId が 404 ではなく空リストを返す |
-| クエリでユーザースコープなし | ユーザー A がユーザー B のブックマークを見る（IDOR） |
+| クエリでユーザースコープなし | ユーザー A にユーザー B のブックマークが見えてしまう（IDOR） |
 | コレクションデフォルトなし | `collection` フィールドの欠落でクラッシュするか DB に `NULL` が残る |

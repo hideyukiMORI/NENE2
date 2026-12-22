@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT247 (`NENE2-FT/stepflowlog`) — ステップワークフロー承認 API
 
-再利用可能なワークフロー定義が順序付きのステップリストを持ち、ワークフロー実行がその定義のインスタンスとして approve/reject アクションを通じてステップを進む 2 レベルのワークフローシステムを実演します。各アクションは監査履歴ログに記録されます。
+2 レベルのワークフローシステムの実装例を示します。再利用可能なワークフロー定義が順序付きのステップリストを持ち、その定義のインスタンスであるワークフロー実行が、approve/reject アクションによってステップを進みます。各アクションは監査ログに記録されます。
 
 ---
 
@@ -60,8 +60,8 @@ CREATE TABLE IF NOT EXISTS workflow_actions (
 );
 ```
 
-`UNIQUE(workflow_id, step_order)` はワークフロー内での重複順序を防ぎます。
-`current_step_id` は nullable です — `NULL` は実行が `completed` または `rejected`（アクティブなステップなし）であることを意味します。`action` は DB レベルで `approve`/`reject` の `CHECK` を持ちます。
+`UNIQUE(workflow_id, step_order)` はワークフロー内で順序が重複するのを防ぎます。
+`current_step_id` は nullable です — `NULL` は実行が `completed` または `rejected`（アクティブなステップなし）であることを意味します。`action` には、`approve`/`reject` のみを許可する DB レベルの `CHECK` があります。
 
 ---
 
@@ -81,7 +81,7 @@ $stepOrder = $maxOrder + 1;
 $stepId    = $this->repo->addStep($id, $name, $stepOrder);
 ```
 
-`step_order` は `1` から始まり、新しいステップごとに `1` ずつ増加します。`UNIQUE` 制約により 2 つのステップが同じ順序を共有できません。ステップは常に順序通りに返されます:
+`step_order` は `1` から始まり、新しいステップごとに `1` ずつ増加します。`UNIQUE` 制約により、2 つのステップが同じ順序になることはありません。ステップは常に順序通りに返されます:
 
 ```php
 $this->db->fetchAll(
@@ -94,7 +94,7 @@ $this->db->fetchAll(
 
 ## 実行の開始: 最初のステップの初期化
 
-実行はワークフローの最初のステップを `current_step_id` として初期化されます:
+実行は、ワークフローの最初のステップを `current_step_id` に設定して初期化されます:
 
 ```php
 $steps = $this->repo->findSteps($workflowId);
@@ -106,7 +106,7 @@ $firstStep = $steps[0];
 $runId = $this->repo->createRun($workflowId, $title, (int) $firstStep['id'], $now);
 ```
 
-ワークフローにステップがない場合は `409 Conflict` が返されます — ステップのないワークフローでは実行が進めません。最初のステップ（最小の `step_order`）がアクティブなステップになります。
+ワークフローにステップがない場合は `409 Conflict` が返されます — ステップのないワークフローでは実行を進められません。最初のステップ（最小の `step_order`）がアクティブなステップになります。
 
 ---
 
@@ -154,7 +154,7 @@ $this->repo->recordAction($id, $currentStepId, 'reject', $actor, $comment, $this
 $this->repo->updateRun($id, 'rejected', null, $this->now());
 ```
 
-拒否時に `current_step_id` は `null` に設定されます — アクティブなステップは残りません。実行は終端です: `status !== 'in_progress'` のため、それ以降の `approve`/`reject` 呼び出しは `409` を返します。
+拒否時に `current_step_id` は `null` に設定されます — アクティブなステップは残りません。実行は終端状態になります: `status !== 'in_progress'` のため、それ以降の `approve`/`reject` 呼び出しは `409` を返します。
 
 ---
 
@@ -179,7 +179,7 @@ $this->db->fetchAll(
 );
 ```
 
-`ORDER BY wa.id ASC` は監査証跡の時系列挿入順序を保持します。
+`ORDER BY wa.id ASC` により、監査証跡は挿入された順（時系列順）に並びます。
 
 ---
 
@@ -208,7 +208,7 @@ $this->db->fetchAll(
 
 ## `LEFT JOIN` を使った `current_step_name` 付きの `findRun`
 
-実行は現在のステップ名を含むために `LEFT JOIN` で取得されます:
+現在のステップ名を含めるため、実行は `LEFT JOIN` で取得されます:
 
 ```php
 $this->db->fetchOne(
@@ -220,7 +220,7 @@ $this->db->fetchOne(
 );
 ```
 
-`LEFT JOIN`（`INNER JOIN` ではなく）— `current_step_id` が `null`（completed/rejected の実行）の場合、`ws.*` カラムは `null` になり、行が消えることはありません。
+`LEFT JOIN`（`INNER JOIN` ではなく）が必要です。`current_step_id` が `null`（completed/rejected の実行）の場合でも、`ws.*` カラムが `null` になるだけで、行は返されます。
 
 ---
 

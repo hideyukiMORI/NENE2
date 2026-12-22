@@ -1,6 +1,6 @@
 # ポイント・ロイヤルティシステム
 
-ポイント付与・消費・残高管理・admin 調整を備えたロイヤルティシステムの実装ガイド。
+ポイント付与・消費・残高管理・admin 調整を備えたロイヤルティシステムの実装ガイドです。
 冪等トランザクション（reference_id）・残高下限保護・admin RBAC を解説します。
 
 ## 概要
@@ -9,11 +9,11 @@
 - admin のみポイントを直接調整（adjust: add/subtract）できます
 - 残高はトランザクションの `balance_after` を積み上げて管理します
 - `reference_id` による冪等トランザクション（二重付与・二重消費防止）
-- `max_uses` ではなく上限金額（MAX_EARN_PER_TRANSACTION）でバルク不正付与を防ぎます
+- `max_uses` ではなく 1 トランザクションあたりの上限ポイント数（MAX_EARN_PER_TRANSACTION）で、大量の不正付与を防ぎます
 
 ## エンドポイント
 
-| Method | Path | 説明 | 権限 |
+| メソッド | パス | 説明 | 権限 |
 |---|---|---|---|
 | `GET` | `/users/{userId}/points` | 残高取得 | 本人 or admin |
 | `GET` | `/users/{userId}/points/history` | 履歴取得 | 本人 or admin |
@@ -37,7 +37,7 @@ CREATE TABLE point_transactions (
 );
 ```
 
-`balance_after >= 0` の CHECK 制約が残高マイナスを DB レベルで防ぎます。
+`balance_after >= 0` の CHECK 制約により、残高がマイナスになるのを DB レベルで防ぎます。
 `amount > 0` の CHECK 制約が 0 以下のトランザクションを DB レベルで拒否します。
 
 ## 残高計算
@@ -54,7 +54,7 @@ public function getBalance(int $userId): int
 ```
 
 最新トランザクションの `balance_after` が現在残高です。
-別テーブルに残高を保持しないため、トランザクション履歴が唯一の真実源（SSOT）となります。
+別テーブルに残高を保持しないため、トランザクション履歴が信頼できる唯一の情報源（SSOT）となります。
 
 ## 冪等トランザクション（reference_id）
 
@@ -69,7 +69,7 @@ if ($referenceId !== null) {
 ```
 
 `reference_id` が既に存在する場合は既存トランザクションを返します（200）。
-二重クレジット・二重デビットを防ぎます。
+二重付与・二重消費を防ぎます。
 
 ## ポイント消費の残高チェック
 
@@ -85,7 +85,7 @@ if ($balance < $amount) {
 $balanceAfter = $balance - $amount;  // 必ず >= 0
 ```
 
-アプリ層で残高チェックを行い、DB の CHECK 制約と二重防御します。
+アプリ層の残高チェックと DB の CHECK 制約で二重に防御します。
 
 ## admin 調整（adjust）
 
@@ -117,7 +117,7 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 
 ## アクセス制御
 
-自分の残高・履歴は本人のみ参照可能です。admin は全ユーザーを参照・操作できます。
+残高・履歴を参照できるのは本人と admin のみです。admin は全ユーザーを参照・操作できます。
 
 ```php
 if ($targetUserId !== $actorId && !$this->isAdmin($request)) {

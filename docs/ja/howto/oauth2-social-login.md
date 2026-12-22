@@ -3,7 +3,7 @@
 ## 概要
 
 このガイドでは NENE2 を使って OAuth2 Authorization Code Flow による Social Login を実装する方法を説明します。
-CSRF 防止（state パラメータ）・コードリプレイ防止・セッション無効化・クラッカー攻撃試験（ATK-01〜12）を含みます。
+CSRF 防止（state パラメーター）・コードリプレイ防止・セッション無効化・クラッカー攻撃試験（ATK-01〜12）を含みます。
 
 ---
 
@@ -45,7 +45,7 @@ CREATE TABLE used_oauth_codes (
 );
 ```
 
-`oauth_states.used_at` と `used_oauth_codes` が**CSRF・コードリプレイ攻撃防止**の核心。
+`oauth_states.used_at` と `used_oauth_codes` が**CSRF・コードリプレイ攻撃防止**の核心です。
 
 ---
 
@@ -87,8 +87,8 @@ Client                 Server                   OAuth Provider
 
 ### CSRF 防止（state パラメータ）
 
-OAuth2 コールバックは URL パラメータで届くため、攻撃者が被害者を悪意あるコールバック URL に誘導できる（CSRF）。
-`state` で防ぐ:
+OAuth2 コールバックは URL パラメーターで届くため、攻撃者は被害者を悪意あるコールバック URL に誘導できます（CSRF）。
+これを `state` で防ぎます:
 
 1. `/auth/oauth/start` でランダムな state を DB に保存
 2. コールバックで state を照合
@@ -102,8 +102,8 @@ if (!$this->repo->isStateValid($state, $now)) {
 
 ### コードリプレイ防止
 
-Authorization Code は 1 回のみ使用可能（RFC 6749 §4.1.2）。
-`used_oauth_codes` テーブルで使用済みコードを記録し再利用を拒否:
+Authorization Code は 1 回のみ使用できます（RFC 6749 §4.1.2）。
+`used_oauth_codes` テーブルで使用済みコードを記録し、再利用を拒否します:
 
 ```php
 if ($this->repo->isCodeUsed($code)) {
@@ -115,8 +115,8 @@ $this->repo->markCodeUsed($code, $now);
 
 ### state と code の消費順序
 
-state 検証 → code 検証 → **プロバイダーに問い合わせ → state と code を同時に使用済みマーク**。
-プロバイダーが失敗した場合、state も code も消費しない（やり直しができる）。
+state 検証 → code 検証 → **プロバイダーに問い合わせ → state と code を同時に使用済みにする**、という順序で処理します。
+プロバイダーが失敗した場合、state も code も消費しません（やり直しができます）。
 
 ### Bearer トークン認証
 
@@ -133,7 +133,7 @@ private function bearerToken(ServerRequestInterface $request): ?string
 
 ### ユーザーの upsert
 
-同一プロバイダーの同一 subject が再ログインした場合、既存ユーザーを更新する:
+同一プロバイダーの同一 subject が再ログインした場合、既存ユーザーを更新します:
 
 ```php
 public function upsertUser(array $info, string $now): int
@@ -153,7 +153,7 @@ public function upsertUser(array $info, string $now): int
 
 ### state の有効期限
 
-state は 5 分間有効。期限切れ state は `expires_at > $now` チェックで拒否:
+state は 5 分間有効です。期限切れの state は `expires_at > $now` チェックで拒否します:
 
 ```php
 public function isStateValid(string $state, string $now): bool
@@ -170,17 +170,17 @@ public function isStateValid(string $state, string $now): bool
 
 | # | 攻撃シナリオ | 対策 | 期待ステータス |
 |---|---|---|---|
-| ATK-01 | CSRF: state パラメータ欠落 | required バリデーション | 422 |
+| ATK-01 | CSRF: state パラメーター欠落 | required バリデーション | 422 |
 | ATK-02 | CSRF: 偽造 state 値 | DB 照合 → 不明 state は拒否 | 400 |
 | ATK-03 | 使用済み state の再利用 | `used_at` 記録後は再使用不可 | 400 |
 | ATK-04 | 正規 state の横取り再利用 | 1 回使用後に即座に失効 | 400 |
 | ATK-05 | 認可コードのリプレイ | `used_oauth_codes` で記録 | 400 |
 | ATK-06 | 不正な認可コード | モックプロバイダーが null 返却 | 401 |
-| ATK-07 | オープンリダイレクト注入 | start は redirect_uri を受け付けない | auth_url に evil ドメイン不含 |
+| ATK-07 | オープンリダイレクト注入 | start は redirect_uri を受け付けない | auth_url に攻撃者のドメインが含まれない |
 | ATK-08 | ログアウト後のセッション再利用 | `revoked_at` セット → findSession 失敗 | 401 |
 | ATK-09 | 不正なセッショントークン | DB 照合 → 未登録 token は拒否 | 401 |
 | ATK-10 | 認証なしで /me アクセス | Bearer 未設定 → 401 | 401 |
-| ATK-11 | state パラメータに SQL インジェクション | prepared statement で無効化 | 400/422 |
+| ATK-11 | state パラメーターへの SQL インジェクション | prepared statement で無効化 | 400/422 |
 | ATK-12 | 異なるユーザーのセッションで /me | token は user_id に紐付き | 異なる user.id |
 
 ---
