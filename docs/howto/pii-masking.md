@@ -157,7 +157,7 @@ The audit log has no delete or update route. Entries are permanent; only admins 
 ### V-05 — Role escalation: arbitrary X-Role header ✅ SAFE
 
 **Risk**: Send `X-Role: superuser` or `X-Role: ADMIN` to bypass masking.
-**Finding**: SAFE — only the exact string `'admin'` grants raw access: `if ($role === 'admin')`. Any other value falls through to masked response.
+**Finding**: SAFE — only the exact string `'admin'` grants raw access: `if ($role === 'admin')`. Any other value falls through to the masked response.
 
 ---
 
@@ -199,7 +199,7 @@ The audit log has no delete or update route. Entries are permanent; only admins 
 ### V-11 — Masked response never reveals full PII ✅ SAFE
 
 **Risk**: Masked response contains enough data to reconstruct the original PII.
-**Finding**: SAFE — email: only first char + domain; phone: only last 4 digits; name: only first char per word. Cannot reconstruct original.
+**Finding**: SAFE — email: only first char + domain; phone: only last 4 digits; name: only first char per word. The original cannot be reconstructed.
 
 ---
 
@@ -237,7 +237,7 @@ Default masking, mandatory accessor audit, strict role check, and immutable log 
 | Anti-pattern | Risk |
 |---|---|
 | Return raw PII by default | Any authenticated user reads full email/phone/name |
-| Case-insensitive role check (`strtolower`) without explicit allowlist | `ADMIN`, `Admin`, `aDmIn` — only accept the exact expected string |
+| Case-insensitive role check (`strtolower`) without explicit allowlist | `ADMIN`, `Admin`, `aDmIn` would all pass; accept only the exact expected string |
 | Allow admin access without X-Accessor | No audit trail; GDPR compliance failure |
 | Mutable audit log | Admins delete their own entries; forensic trail is unreliable |
 | Expose audit log to non-admin | Users discover who (which employees) accessed their data |

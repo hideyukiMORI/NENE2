@@ -15,7 +15,7 @@ This guide demonstrates a product catalog API with admin-only write operations, 
 - Catalog reads are public; writes (create, delete) require admin (`X-Admin-Key`).
 - SKUs are uppercase alphanumeric with hyphens (`/\A[A-Z0-9\-]{1,32}\z/`).
 - Soft delete (`active = 0`) hides products without losing history.
-- Keyword search uses `LIKE` with length guard to prevent keyword bombs.
+- Keyword search uses `LIKE` with a length guard to prevent keyword bombs.
 
 ## Schema
 
@@ -97,7 +97,7 @@ The result is just a broader LIKE match, not an injection.
 
 ## ATK-08: Double Delete
 
-The repository's `delete()` checks `findById()` (active=1 only) first. A soft-deleted product returns null → 404 on second delete.
+The repository's `delete()` first calls `findById()` (active=1 only). A soft-deleted product returns null → 404 on second delete.
 
 ## ATK-09: SKU Too Long
 

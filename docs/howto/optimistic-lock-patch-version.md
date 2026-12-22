@@ -117,7 +117,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-01 — Version Brute Force to Overwrite ✅ SAFE
 
 **Attack**: Attacker cycles version `1, 2, 3…` until one succeeds, overwriting the current content.
-**Result**: SAFE — Brute force eventually finds the current version but this is a legitimate write, not privilege escalation. Ownership authorization (not shown) prevents unauthorized writes.
+**Result**: SAFE — Brute force eventually finds the current version, but the resulting update is a legitimate write, not privilege escalation. Ownership authorization (not shown) prevents unauthorized writes.
 
 ---
 
@@ -137,7 +137,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-04 — Missing Version → Force Blind Write 🚫 BLOCKED
 
-**Attack**: Omit `version` field, hoping server defaults to accepting the update.
+**Attack**: Omit the `version` field, hoping the server defaults to accepting the update.
 **Result**: BLOCKED — Missing `version` (null) fails `is_int()` check. Returns 400.
 
 ---
@@ -172,7 +172,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-09 — Forged current_version in Request Body 🚫 BLOCKED
 
-**Attack**: Attacker includes `"current_version": 999` in the PATCH body hoping server uses it.
+**Attack**: Attacker includes `"current_version": 999` in the PATCH body hoping the server uses it.
 **Result**: BLOCKED — `current_version` is only in the *response*. Server ignores unknown request fields; version is taken only from `$body['version']`.
 
 ---

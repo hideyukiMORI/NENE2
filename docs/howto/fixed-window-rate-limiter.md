@@ -11,8 +11,8 @@ ft: FT251
 
 > **FT reference**: FT251 (`NENE2-FT/ratelimitlog`) — Fixed-window rate limiting with SQLite upsert
 
-Demonstrates a fixed-window rate limiter stored in SQLite. Each `(key, window_start)` pair
-accumulates a request count. When the count exceeds the configured limit the request is
+This guide demonstrates a fixed-window rate limiter stored in SQLite. Each `(key, window_start)` pair
+accumulates a request count. When the count exceeds the configured limit, the request is
 rejected with `429 Too Many Requests` and a `Retry-After` header.
 
 ---
@@ -162,8 +162,8 @@ It is computed as `windowEnd - now`, clamped to `>= 0`.
 $key = $request->getHeaderLine('X-Client-Key') ?: '127.0.0.1';
 ```
 
-Each client is identified by its `X-Client-Key` header. Missing header falls back to
-`'127.0.0.1'` — all unauthenticated clients share one counter. In production:
+Each client is identified by its `X-Client-Key` header. A missing header falls back to
+`'127.0.0.1'` — all clients that omit the header share one counter. In production:
 
 - Use a verified user ID or API key extracted from an authenticated session — not a
   header the client can forge.

@@ -62,7 +62,7 @@ in_progress --approve (final step)--> completed
 in_progress --reject (any step)-----> rejected
 ```
 
-Completed and rejected runs return 409 on further approve/reject.
+Completed and rejected runs return 409 on further approve/reject requests.
 
 ## Step Auto-ordering
 
@@ -125,4 +125,4 @@ ORDER BY wa.id ASC
 - **Append-only steps**: `step_order` is monotonic; no reordering after creation.
 - **Reject terminates immediately**: any step rejection ends the run (no partial approval).
 - **`current_step_id = NULL`** on completed/rejected runs — use `status` to distinguish.
-- **Start run requires at least one step**: return 409 if workflow has no steps.
+- **Starting a run requires at least one step**: return 409 if the workflow has no steps.

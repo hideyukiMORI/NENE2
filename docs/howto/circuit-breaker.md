@@ -8,7 +8,7 @@ related: [job-queue, dead-letter-queue]
 
 # How-to: Circuit Breaker
 
-> **FT reference**: FT298 (`NENE2-FT/circuitlog`) — Circuit breaker pattern: closed/open/half_open three-state machine, configurable failure threshold, timeout-based automatic half_open transition, 503 Service Unavailable on open circuit, `isCallAllowed()` readonly check, 15 tests / 28 assertions PASS.
+> **FT reference**: FT298 (`NENE2-FT/circuitlog`) — Circuit breaker pattern: closed/open/half_open three-state machine, configurable failure threshold, timeout-based automatic half_open transition, 503 Service Unavailable on open circuit, `isCallAllowed()` read-only check, 15 tests / 28 assertions PASS.
 
 The circuit breaker pattern prevents cascading failures when calling external services. Instead of letting slow or failed calls pile up, the circuit trips open and immediately rejects calls until the dependency recovers.
 
@@ -24,7 +24,7 @@ Closed ──(N consecutive failures)──▶ Open ──(timeout elapsed)─�
 | State | Behavior |
 |---|---|
 | **Closed** | Normal — calls pass through. Failure count increments on each error. |
-| **Open** | Calls immediately rejected with 503. Opens for `timeout_seconds` after `failure_threshold` consecutive failures. |
+| **Open** | Calls immediately rejected with 503. Stays open for `timeout_seconds` after `failure_threshold` consecutive failures. |
 | **Half-Open** | Single probe call allowed. Success → Closed (reset). Failure → Open again. |
 
 ## Schema
@@ -58,7 +58,7 @@ $this->repo->recordFailure($circuitName, $now, timeoutSeconds: 30);
 `recordFailure()` decides the transition:
 - If `failure_count + 1 >= failure_threshold` → set state to `open`, compute `open_until = now + timeout`.
 - If still below threshold → increment `failure_count`, stay `closed`.
-- If in `half_open` state → any failure immediately reopens.
+- If in `half_open` state → any failure immediately reopens the circuit.
 
 ## Checking if a call is allowed
 
@@ -127,11 +127,11 @@ Clients and load balancers that respect `503` can stop routing to this instance 
 
 ## Design decisions
 
-**Why DB-backed state instead of in-memory?** In-memory state is lost on restart and doesn't share across PHP-FPM workers. DB state is consistent across all workers and survives restarts, at the cost of one extra DB query per protected call. For high-throughput paths, consider Redis with atomic increment operations.
+**Why DB-backed state instead of in-memory?** In-memory state is lost on restart and isn't shared across PHP-FPM workers. DB state is consistent across all workers and survives restarts, at the cost of one extra DB query per protected call. For high-throughput paths, consider Redis with atomic increment operations.
 
-**Why lazy Half-Open transition?** Proactive background transitions require a scheduler or daemon. Lazy transitions are simpler, stateless from the scheduler's perspective, and sufficient for most web APIs where request volume ensures the check runs promptly.
+**Why lazy Half-Open transition?** Proactive background transitions require a scheduler or daemon. Lazy transitions are simpler, need no scheduler, and are sufficient for most web APIs, where request volume ensures the check runs promptly.
 
-**Why `failure_count` resets on any success?** This is "consecutive failures" semantics. An alternative is "failure rate over a sliding window" (e.g., >50% failures in the last 60 seconds). The sliding window is more accurate for services with low but steady traffic; consecutive failures is simpler and sufficient for services that are either up or down.
+**Why does `failure_count` reset on any success?** This is "consecutive failures" semantics. An alternative is "failure rate over a sliding window" (e.g., >50% failures in the last 60 seconds). The sliding window is more accurate for services with low but steady traffic; consecutive failures is simpler and sufficient for services that are either up or down.
 
 ---
 

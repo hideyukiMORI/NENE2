@@ -131,8 +131,8 @@ PATCH /documents/1  {"body": [1,2]}  → 422  // array instead of string
 
 | Anti-pattern | Risk |
 |---|---|
-| Treat missing field same as `null` | Caller cannot clear a field; `undefined` ≠ `null` in Merge Patch |
+| Treat a missing field the same as `null` | Caller cannot clear a field; `undefined` ≠ `null` in Merge Patch |
 | Allow patching `owner_id` | Ownership transfer via API without authorization flow |
-| Return 403 for cross-owner access | Reveals existence of document; return 404 instead |
-| Replace entire document on PATCH | Overwrites fields client didn't intend to change |
+| Return 403 for cross-owner access | Reveals that the document exists; return 404 instead |
+| Replace entire document on PATCH | Overwrites fields the client didn't intend to change |
 | Accept immutable fields silently (no-op) | Client believes they changed `id`; silent failure causes confusion |

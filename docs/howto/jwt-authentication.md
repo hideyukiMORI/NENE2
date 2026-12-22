@@ -117,7 +117,7 @@ new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']
 Token algorithm must be HS256.
 ```
 
-This prevents the classic `alg: none` bypass where an attacker crafts a header-less token with no signature. When implementing a custom verifier, always enforce the expected algorithm explicitly.
+This prevents the classic `alg: none` bypass where an attacker crafts an unsigned token. When implementing a custom verifier, always enforce the expected algorithm explicitly.
 
 ---
 

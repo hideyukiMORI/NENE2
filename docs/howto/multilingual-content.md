@@ -54,7 +54,7 @@ if (!preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $defaultLocale)) {
 }
 ```
 
-`$body['published'] === true` (strict equality) means JSON `true` sets the flag — any
+`$body['published'] === true` (strict equality) means that only JSON `true` sets the flag — any
 other value (string `"true"`, integer `1`, omitted) leaves the article as a draft.
 
 ---
@@ -349,7 +349,7 @@ PUT /articles/1/translations/fra       → three-letter ISO 639-2 code
 - `EN` — fails `[a-z]`
 - `en_US` — `_` fails `(-[A-Z]{2})?`
 - `en-us` — `us` fails `[A-Z]`
-- `fra` — three chars fail `{2}` exactly
+- `fra` — three characters do not match `{2}`, which requires exactly two
 
 **Verdict**: **BLOCKED** — the regex is precise; only exact BCP 47 `ll` or `ll-RR` forms pass.
 
@@ -383,7 +383,7 @@ before processing the body.
 **Observed**: `201 Created` — `published: true` is accepted immediately. No draft review
 or approval gate exists; any caller can publish.
 
-**Verdict**: **EXPOSED** (same root as ATK-01). A publish action should require at
+**Verdict**: **EXPOSED** (same root cause as ATK-01). A publish action should require at
 minimum a writer role. Separate the `published` flag from the create payload — require
 an explicit `POST /articles/{id}/publish` action guarded by authorisation.
 
@@ -455,7 +455,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 **Real vulnerabilities to fix before production**:
 1. **ATK-01 / ATK-04 / ATK-10** — Add authentication, ownership checks, and a separate publish action
 2. **ATK-07** — Add title and body length limits
-3. **ATK-12** — Add `ctype_digit()` guard for ID parameters
+3. **ATK-12** — Add a `ctype_digit()` guard for ID parameters
 
 ---
 

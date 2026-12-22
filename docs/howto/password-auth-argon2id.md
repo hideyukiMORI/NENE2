@@ -84,7 +84,7 @@ POST /login  {"email": "ghost@example.com", "password": "any"}
 → 401  {"type": ".../invalid-credentials", "detail": "Invalid email or password"}
 ```
 
-**Both cases return the same 401 with the identical `detail` message.** Returning 404 for unknown email would let attackers probe the user database.
+**Both cases return the same 401 with the identical `detail` message.** Returning 404 for an unknown email would let attackers probe the user database.
 
 ```php
 // Test: same detail string
@@ -159,7 +159,7 @@ Apply `toPublic()` to every response: register 201, login 200, and any profile e
 | Return 404 for unknown email on login | User enumeration: attacker discovers which emails are registered |
 | Return different `detail` message for wrong password vs unknown email | Leaks which condition failed |
 | Store password as MD5 or SHA-1 | Rainbow table attack breaks all passwords within hours |
-| Store password as bcrypt without migration path | Cannot upgrade to stronger algorithm without forced reset |
+| Store password as bcrypt without a migration path | Cannot upgrade to a stronger algorithm without a forced reset |
 | Return `password_hash` in any response | Hash can be used for offline brute-force |
-| Skip `password_needs_rehash()` on login | Legacy weak hashes persist forever even after algorithm upgrade |
+| Skip `password_needs_rehash()` on login | Legacy weak hashes persist forever even after an algorithm upgrade |
 | Use `===` to compare hashes | Timing attack reveals hash bytes; always use `password_verify()` |

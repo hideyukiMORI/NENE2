@@ -16,7 +16,7 @@ Protect login endpoints against brute-force attacks by locking an account after 
 
 ## Overview
 
-Account lockout tracks failed login attempts per email address and sets a `locked_until` timestamp when the failure threshold is exceeded. The lock is enforced on every login attempt — even a correct password is rejected while the account is locked. The lock expires automatically after a cooldown period.
+Account lockout tracks failed login attempts per email address and sets a `locked_until` timestamp when the failure threshold is reached. The lock is enforced on every login attempt — even a correct password is rejected while the account is locked. The lock expires automatically after a cooldown period.
 
 ## Database Schema
 
@@ -311,7 +311,7 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 ### ATK-12 — Sustained lockout of victim (availability attack) 🚫 BLOCKED (mitigated)
 
 **Attack**: Malicious user repeatedly fails login for victim's email to sustain permanent lockout.
-**Result**: MITIGATED — lockout is time-based (15 minutes). It expires automatically; no permanent ban. Sustained attack sustains the 15-minute window but cannot permanently disable the account. Production hardening: CAPTCHA, IP-based rate limiting, notify user by email.
+**Result**: MITIGATED — lockout is time-based (15 minutes). It expires automatically; no permanent ban. A sustained attack can keep renewing the 15-minute lockout but cannot permanently disable the account. Production hardening: CAPTCHA, IP-based rate limiting, and email notification to the user.
 
 ---
 
@@ -343,8 +343,8 @@ Lockout checked before password verification, parameterized queries, input lengt
 |---|---|
 | Check lockout after password verification | Wastes Argon2id CPU for locked accounts; lockout timing side-channel |
 | Return 429 for account lockout | Wrong semantics — 429 is rate limiting, 423 is locked resource |
-| Implement permanent lockout on failure | Attacker can permanently deny service for any user with known email |
+| Implement permanent lockout on failure | Attacker can permanently deny service to any user whose email is known |
 | Record failures for nonexistent emails | Attacker pre-creates lockout states before users sign up |
 | No email length validation | 100KB+ email strings cause slow queries or memory pressure |
 | Store lockout state in memory/session | State lost on server restart; not shared across multiple app instances |
-| Same error for locked vs wrong password | Hard to distinguish UX — use 423 for locked, 401 for wrong credentials |
+| Same error for locked vs wrong password | Users cannot tell the two cases apart — use 423 for locked, 401 for wrong credentials |

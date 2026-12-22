@@ -12,7 +12,7 @@ This guide demonstrates a subscription management API where users subscribe to p
 
 ## Pattern Overview
 
-- Seed plans are inserted at schema time (`free`, `starter`, `pro`, `annual`).
+- Seed plans are inserted when the schema is created (`free`, `starter`, `pro`, `annual`).
 - Users subscribe via `POST /subscriptions` with a `plan_id`.
 - Each (user, plan) pair can have at most one active subscription.
 - Cancellation changes status to `'cancelled'`; cancelled subscriptions cannot be cancelled again.

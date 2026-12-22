@@ -117,7 +117,7 @@ public function updateIfMatch(int $id, string $title, int $expectedVersion): ?Do
 
 The `WHERE version = ?` clause is the database-level lock guard. If the row's version was
 already advanced by a concurrent writer, `execute()` returns `0` (no rows updated) and the
-caller can return a second 412 response.
+caller can return a 412 response in this case too.
 
 ---
 

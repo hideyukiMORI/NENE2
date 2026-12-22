@@ -63,7 +63,7 @@ Two time ranges `[A.start, A.end)` and `[B.start, B.end)` overlap iff:
 A.start < B.end AND A.end > B.start
 ```
 
-This correctly handles all overlap cases (contains, overlaps, identical) while allowing
+This correctly handles all overlap cases (containment, partial overlap, identical ranges) while allowing
 adjacent slots (A.end = B.start is OK — half-open interval semantics).
 
 ```sql
@@ -86,7 +86,7 @@ public function book(int $resourceId, int $userId, string $startsAt, string $end
 
 ## Value Objects
 
-Using readonly value objects for domain clarity:
+Readonly value objects are used for domain clarity:
 
 ```php
 final readonly class Booking
@@ -128,7 +128,7 @@ return $this->responseFactory->create([
 ```
 
 Cancel returns 403 (not 404) when a user tries to cancel someone else's booking,
-since the booking ID is already visible (not hidden existence):
+since the booking ID is already visible (its existence is not hidden):
 
 ```php
 /** @return 'cancelled'|'not_found'|'not_owner' */
@@ -152,7 +152,7 @@ public function cancel(int $id, int $userId): string
 
 ## VULN + ATK Assessment (FT216)
 
-This FT passes full VULN-A through VULN-L and ATK-01 through ATK-12 evaluations:
+This FT passes the full VULN-A through VULN-L and ATK-01 through ATK-12 evaluations:
 
 - **VULN-B**: No mass assignment — resource/booking fields are explicitly bound
 - **VULN-C**: Cancel returns 403 for wrong owner; resource/booking lookups use typed IDs

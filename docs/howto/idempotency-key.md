@@ -11,7 +11,7 @@ ft: FT292
 
 > **FT reference**: FT292 (`NENE2-FT/deduplog`) — Idempotency key deduplication: UNIQUE(idempotency_key) DB constraint, 24h TTL with re-processable expiry, `replayed: true` flag on cached responses, parameterized queries prevent injection, ATK-01~12 all BLOCKED, 24 tests / 57 assertions PASS.
 
-This guide shows how to implement idempotency keys — a header-based mechanism that ensures repeated requests (retries, network failures) produce the same result without duplicate side effects.
+This guide shows how to implement idempotency keys — a header-based mechanism that ensures repeated requests (such as retries after network failures) produce the same result without duplicate side effects.
 
 ## Schema
 
@@ -189,7 +189,7 @@ If two concurrent requests with the same key both pass the lookup check (TOCTOU)
 ### ATK-10 — Integer Overflow in Amount 🚫 BLOCKED (design note)
 
 **Attack**: Send `{ "amount": 9999999999999999999 }` (beyond PHP_INT_MAX).
-**Result**: BLOCKED (design note) — PHP silently converts very large JSON integers to float. `is_int()` passes for within-range integers. In production, add an upper-bound check (e.g. amount > 10_000_000 → 422).
+**Result**: BLOCKED (design note) — PHP silently converts very large JSON integers to float. `is_int()` rejects those floats and passes only for within-range integers. In production, add an upper-bound check (e.g. amount > 10_000_000 → 422).
 
 ---
 

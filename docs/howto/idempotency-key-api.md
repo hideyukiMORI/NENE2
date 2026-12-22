@@ -182,7 +182,7 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 ### ATK-07 — Race Condition — Double Spend on Concurrent Retry 🚫 BLOCKED
 
 **Attack**: Two concurrent requests with the same key race before the record is stored, both creating payments.
-**Result**: BLOCKED — `key_hash` is a `PRIMARY KEY`; the second concurrent INSERT raises a constraint error, ensuring only one payment is created. A `SELECT → INSERT` gap should use a DB transaction or `INSERT OR IGNORE`.
+**Result**: BLOCKED — `key_hash` is a `PRIMARY KEY`; the second concurrent INSERT raises a constraint error, ensuring only one payment is created. Close the `SELECT → INSERT` gap with a DB transaction or `INSERT OR IGNORE`.
 
 ---
 
@@ -195,7 +195,7 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 
 ### ATK-09 — Replay 422 Error Response 🚫 BLOCKED
 
-**Attack**: Attacker sends an invalid first request (intentionally 422) with a key, then sends valid payload later with the same key, expecting the stored 422 to be replayed and the payment to be silently rejected.
+**Attack**: Attacker sends an invalid first request (intentionally 422) with a key, then sends a valid payload later with the same key, expecting the stored 422 to be replayed and the payment to be silently rejected.
 **Result**: BLOCKED — The implementation only stores the record after a successful creation. A 422 branch returns immediately without saving, so subsequent valid calls create a fresh payment.
 
 ---
@@ -216,8 +216,8 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 
 ### ATK-12 — Forging X-Idempotent-Replayed Header 🚫 BLOCKED
 
-**Attack**: Client sends `X-Idempotent-Replayed: true` in the request to trick the server into thinking it is already replayed.
-**Result**: BLOCKED — The header is only checked in the *response*; the server ignores any `X-Idempotent-Replayed` header sent in the *request*. Replay logic is determined solely by DB lookup.
+**Attack**: Client sends `X-Idempotent-Replayed: true` in the request to trick the server into treating the request as a replay.
+**Result**: BLOCKED — The header is only set on the *response*; the server ignores any `X-Idempotent-Replayed` header sent in the *request*. Replay logic is determined solely by DB lookup.
 
 ---
 

@@ -60,7 +60,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` prevents timing-side-channel attacks on the key comparison. If `adminKey` is empty string (misconfigured), `isAdmin()` returns false — fail closed.
+`hash_equals()` prevents timing-side-channel attacks on the key comparison. If `adminKey` is an empty string (misconfigured), `isAdmin()` returns false — fail closed.
 
 ## Coupon Code Format — CODE_PATTERN
 
@@ -164,6 +164,6 @@ Multiple different users can redeem the same coupon (up to `max_uses`). Only the
 | 422 for expired/exhausted | These are business-state conflicts, not validation errors — use 409 |
 | No UNIQUE(coupon_id, user_id) | Race condition allows same user to redeem twice concurrently |
 | No `max_uses` upper bound | Attacker creates coupon with `max_uses: 999999999` for effectively unlimited discount |
-| `strlen > N` skip on user ID | Very large integer strings overflow `(int)` cast silently |
+| Skipping the `strlen > N` check on user ID | Very large integer strings overflow `(int)` cast silently |
 | No index on `code` column | Full table scan on every coupon lookup |
 | Return redemption list to non-admin | Reveals which user IDs have redeemed — privacy leak |

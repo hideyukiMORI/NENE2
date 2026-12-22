@@ -182,7 +182,7 @@ if ($amount <= 0) {
 }
 ```
 
-`is_int()` strict check rejects JSON floats (`1.5`) and strings (`"10"`). The DB-level
+The strict `is_int()` check rejects JSON floats (`1.5`) and strings (`"10"`). The DB-level
 `CHECK(amount > 0)` acts as a backstop, but rejecting at the application layer gives
 a structured Problem Details response instead of a DB error.
 

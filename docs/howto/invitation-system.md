@@ -11,7 +11,7 @@ ft: FT283
 
 > **FT reference**: FT283 (`NENE2-FT/invitelog`) — Invitation code system: 32-char hex token (128-bit entropy), ISO 8601 datetime validation, pending→used status lifecycle, match expression status mapping, IDOR-protected invitation list, 23 tests / 47 assertions PASS.
 
-This guide shows how to build a secure invitation system — generate one-time use tokens that grant access when redeemed.
+This guide shows how to build a secure invitation system — generate one-time-use tokens that grant access when redeemed.
 
 ## Use case
 
@@ -59,7 +59,7 @@ public const string TOKEN_PATTERN = '/\A[0-9a-f]{32}\z/';
 $token = bin2hex(random_bytes(16));
 ```
 
-`random_bytes(16)` generates 128-bit cryptographically secure random data. The hex representation is 32 characters. This is the same entropy level as UUID v4 (122 bits usable).
+`random_bytes(16)` generates 128-bit cryptographically secure random data. The hex representation is 32 characters. This is comparable to the entropy of UUID v4 (122 random bits).
 
 ## expires_at Validation
 
@@ -95,7 +95,7 @@ return match ($result) {
 };
 ```
 
-`match` is exhaustive (unlike `switch`): no fall-through, must handle all cases. The repository returns a string result type; the handler maps it to HTTP responses cleanly.
+`match` is exhaustive (unlike `switch`): there is no fall-through, and all cases must be handled. The repository returns a string result type; the handler maps it to HTTP responses cleanly.
 
 ## Repository — Atomic Redemption
 
@@ -165,8 +165,8 @@ private function uid(ServerRequestInterface $req): ?int
 | Store token without `UNIQUE` constraint | Duplicate token collision causes redemption confusion |
 | Check `status === 'pending'` with loose comparison | PHP `'0' == false`; always use strict `===` |
 | No expiry validation on redemption | Expired invitations remain redeemable forever |
-| Return 403 on invitation list IDOR check | Reveals target user exists; use 404 to hide enumeration |
-| Atomic redemption without transaction | Concurrent requests can both see `pending` and both succeed — double redemption |
+| Return 403 on invitation list IDOR check | Reveals target user exists; use 404 to prevent enumeration |
+| Redemption without a transaction | Concurrent requests can both see `pending` and both succeed — double redemption |
 | Soft delete (`deleted_at`) instead of status column | Status column is self-documenting; `pending`/`used` is clearer than null/non-null |
 | Accept any string as `expires_at` | SQL-injectable if not parameterized; use parameterized query + format validation |
 | Reset status to `pending` on expired token | Allows reuse of tokens that were legitimately expired |

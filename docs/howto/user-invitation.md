@@ -12,7 +12,7 @@ Invite new users by email, enforce expiry, and prevent abuse with token-based in
 
 ## Overview
 
-An invitation system lets existing users sponsor new account creation. The key invariants are:
+An invitation system lets existing users sponsor the creation of new accounts. The key invariants are:
 
 - Tokens are cryptographically random and non-guessable.
 - Expiry is checked at both read and write time.
@@ -119,7 +119,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-Return 403 (not 404) when the ownership check fails — obscuring the invitation's existence would hide the fact that the attacker found a real token, but 403 is the correct semantic here since the resource was found but the action is forbidden.
+Return 403 (not 404) when the ownership check fails — returning 404 would hide the fact that the attacker found a real token, but 403 is the correct semantic here since the resource was found but the action is forbidden.
 
 ## Status Machine
 

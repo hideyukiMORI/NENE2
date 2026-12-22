@@ -161,8 +161,8 @@ if ($search !== null) {
 ```
 
 The search query is applied to both `title` and `url` columns. A single `$search` binding
-is repeated for both columns. As with tag filtering, the wildcard `%` is a SQL literal in
-the query string, not from user input — the user's search term is bound as a parameter.
+is repeated for both columns. As with tag filtering, the wildcard `%` is added by
+the application code, not supplied by user input — the user's search term is bound as a parameter.
 
 ---
 

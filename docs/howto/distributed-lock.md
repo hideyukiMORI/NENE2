@@ -12,7 +12,7 @@ related: [distributed-locking, prevent-double-booking, optimistic-locking]
 >
 > **ATK assessment**: ATK-01 through ATK-12 included at the end of this document.
 
-This guide shows how to implement a distributed lock API — prevent concurrent operations on the same resource by issuing leased locks.
+This guide shows how to implement a distributed lock API that prevents concurrent operations on the same resource by issuing leased locks.
 
 ## What is a Distributed Lock?
 
@@ -130,7 +130,7 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 ### ATK-03 — Steal lock after expiry 🚫 BLOCKED (by design)
 
 **Attack**: Attacker waits for lock to expire, then acquires it.
-**Result**: BLOCKED (by design) — expired locks can be re-acquired by any owner. This is the intended behavior: TTL-based expiry is how crashed holders lose their locks. Reducing TTL-based attacks requires coordination (heartbeat renewal).
+**Result**: BLOCKED (by design) — expired locks can be re-acquired by any owner. This is the intended behavior: TTL-based expiry is how crashed holders lose their locks. Reducing the risk of TTL-based attacks requires coordination (heartbeat renewal).
 
 ---
 
@@ -231,4 +231,4 @@ Owner verification, `UNIQUE(resource)` race protection, TTL validation, and para
 | Accept string/float as TTL | `"3600"` looks valid but `is_int` fails; strict type check prevents subtle bugs |
 | Store owner without validation | Empty owner bypasses ownership; always validate non-empty |
 | No resource length limit | Web server path limit is the only guard; add explicit validation |
-| Renew expired locks | Expired lock belongs to no one; re-acquire instead of renew |
+| Renew expired locks | Expired lock belongs to no one; re-acquire instead of renewing |

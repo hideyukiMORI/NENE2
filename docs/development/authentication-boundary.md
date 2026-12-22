@@ -2,7 +2,7 @@
 
 NENE2 treats authentication as an explicit application boundary, not hidden framework magic.
 
-This policy defines the first API-key and token direction for machine clients, MCP tools, and future authentication middleware.
+This policy defines the initial direction for API keys and tokens used by machine clients, MCP tools, and future authentication middleware.
 
 ## Position
 
@@ -24,7 +24,7 @@ X-NENE2-API-Key
 
 The key value is loaded from `NENE2_MACHINE_API_KEY` when configured. Leave it unset for public-only local development, and set it outside the repository when testing protected routes.
 
-Local smoke workflow for the first protected path is documented in `docs/development/machine-client-smoke.md`.
+The local smoke workflow for the first protected path is documented in `docs/development/machine-client-smoke.md`.
 
 ## API Keys
 
@@ -43,7 +43,7 @@ API keys should have:
 - a scope list
 - creation time
 - last-used time when storage exists
-- rotation or revocation path
+- a rotation or revocation path
 
 Do not put raw API keys in OpenAPI examples, MCP tool catalogs, logs, screenshots, or committed configuration.
 
@@ -140,7 +140,7 @@ Local tooling must not:
 - read `.env` values through MCP tools
 - print credentials in command output
 - depend on a developer's private credential storage
-- bypass authentication in a way that resembles production behavior
+- bypass authentication in a way that could be mistaken for production behavior
 
 ## Production Expectations
 
@@ -190,4 +190,4 @@ When added, OpenAPI should describe:
 
 MCP metadata should reference required scopes, not raw credentials.
 
-Write, admin, and destructive MCP tools require authentication, authorization, audit, request id propagation, and confirmation behavior before implementation.
+Write, admin, and destructive MCP tools must not be implemented until authentication, authorization, audit, request id propagation, and confirmation behavior are in place.

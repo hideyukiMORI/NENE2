@@ -42,7 +42,7 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 }
 ```
 
-`trim()` strips leading/trailing whitespace. An empty-after-trim header → `null` →
+`trim()` strips leading/trailing whitespace. A header that is empty after trimming → `null` →
 `401 Unauthorized`. Any non-empty string is accepted as a valid user ID — there is
 no token verification.
 
@@ -102,7 +102,7 @@ $updated = new Note($note->id, $note->ownerId, $title, $noteBody, $note->created
 ```
 
 If only `title` is provided, `body` keeps its current value — and vice versa. This
-differs from a full replacement (`PUT` semantics) — it behaves closer to `PATCH`. For
+differs from a full replacement (`PUT` semantics) — it behaves more like `PATCH`. For
 strict `PUT` semantics, require both fields and return `422` if either is absent.
 
 ---
@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS notes (
 CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 ```
 
-`body` defaults to `''` — no nullable column for the text body. `owner_id` is a free
+`body` defaults to `''` — no nullable column for the text body. `owner_id` is a free-form
 string (the `X-Auth-User` value); no foreign key to a users table exists.
 
 ---
@@ -158,7 +158,7 @@ X-Auth-User: alice\r\nX-Injected: evil
 **Observed**: PSR-7 (Nyholm) strips or rejects invalid header characters. The header
 value is a plain string — CRLF injection at the HTTP layer is handled by the server
 (Swoole, Apache, Nginx) before it reaches the application. `trim()` removes leading/
-trailing whitespace but does not add a further defense against embedded control chars.
+trailing whitespace but does not add a further defence against embedded control chars.
 
 **Verdict**: **BLOCKED** in practice — HTTP servers reject malformed headers before
 they reach the application layer.
@@ -243,7 +243,7 @@ curl -s -X POST http://localhost:8200/notes \
 **Observed**: `201 Created` — the note is created with `owner_id = 'admin'`. Any
 string is accepted as the caller's identity.
 
-**Verdict**: **EXPOSED** (same root as ATK-01). Without cryptographic auth, there is
+**Verdict**: **EXPOSED** (same root cause as ATK-01). Without cryptographic auth, there is
 no way to distinguish a real admin from an attacker who knows the string `"admin"`.
 
 ---
@@ -297,7 +297,7 @@ GET /notes/1.5
 - `1.5` → `findByIdAndOwner(1, ...)` → if note 1 is owned by caller, returns it.
 
 **Verdict**: **PARTIALLY BLOCKED** — non-numeric strings map to 404. Floats are
-silently truncated. Add `ctype_digit()` guard for strict validation.
+silently truncated. Add a `ctype_digit()` guard for strict validation.
 
 ---
 
@@ -353,7 +353,7 @@ X-Auth-User: \t
 
 **Real vulnerabilities to fix before production**:
 1. **ATK-01 / ATK-07** — Replace `X-Auth-User` with signed JWT or session verification
-2. **ATK-10** — Add `ctype_digit()` guard for ID path parameters
+2. **ATK-10** — Add a `ctype_digit()` guard for ID path parameters
 
 ---
 

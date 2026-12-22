@@ -8,7 +8,7 @@ related: [credit-ledger, multi-currency-money-ledger, point-ledger-api]
 
 # How-to: Money and Integer Arithmetic
 
-> **Related scenarios**: DX Scenario 10, 23, 32, 36, 40, 43, 44, 50 — the most frequently cited source of silent precision bugs across financial scenarios.
+> **Related scenarios**: DX Scenario 10, 23, 32, 36, 40, 43, 44, 50 — money arithmetic is the most frequently cited source of silent precision bugs across financial scenarios.
 
 Monetary amounts stored as floating-point (`REAL` / `float`) accumulate rounding errors.
 `1001 * 0.05` in IEEE 754 produces `50.049999999999997`, not `50.05`.
@@ -90,7 +90,7 @@ $total = array_sum(array_map(fn($p) => (int)round($p * 1.1), $items)); // may di
 ```
 
 If storing a `tax_rate`, store it as **basis points** (integer, 1/10000):
-`10% = 1000 bps`. Avoids floating-point in rate storage itself.
+`10% = 1000 bps`. This avoids floating-point values in rate storage itself.
 
 ```sql
 tax_rate_bps INTEGER NOT NULL DEFAULT 1000  -- 10.00%
@@ -144,7 +144,7 @@ SELECT 5.0 / 100;   -- → 0.05 (real division)
 SELECT 5 * 100 / 100;  -- → 5 (multiply first, then divide — OK)
 ```
 
-**In PHP** with PDO, all bound values are sent as strings. SQLite coerces them, but:
+**In PHP** with PDO, all bound values are sent as strings. SQLite coerces them, but the order of operations still matters:
 
 ```php
 // Safe: multiply first to avoid truncation
@@ -227,7 +227,7 @@ Before writing any monetary calculation, answer these questions:
 4. **Tax rate storage**: basis points (`INTEGER`) not percent (`REAL`)?
    → `1000` for 10%, `800` for 8%, never `0.10` or `0.08`.
 
-5. **Cumulative or per-transaction**: accumulate tax per line item or per invoice total?
+5. **Cumulative or per-transaction**: calculate tax per line item or on the invoice total?
    → Per-transaction (single `intdiv`) is standard for JPY invoices.
 
 ---

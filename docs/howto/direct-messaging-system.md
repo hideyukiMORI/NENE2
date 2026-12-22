@@ -189,7 +189,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Order of checks**: conversation exists → sender exists → sender is participant → content valid. Existence checks before access checks prevents information leakage about conversation IDs.
+**Order of checks**: conversation exists → sender exists → sender is participant → content valid. Running existence checks before access checks prevents information leakage about conversation IDs.
 
 ---
 
@@ -229,7 +229,7 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 
 ## Message ordering
 
-Messages use `ORDER BY id ASC` — oldest first, matching chat UI conventions. Follow/notification lists use `ORDER BY id DESC` (newest first). Choose based on UI expectation.
+Messages use `ORDER BY id ASC` — oldest first, matching chat UI conventions. Follow/notification lists use `ORDER BY id DESC` (newest first). Choose based on UI expectations.
 
 ---
 

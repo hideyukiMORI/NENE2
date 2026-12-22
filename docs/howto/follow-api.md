@@ -31,7 +31,7 @@ CREATE TABLE follows (
 );
 ```
 
-The `UNIQUE (follower_id, followee_id)` constraint enforces the idempotency of follow relationships at the DB level.
+The `UNIQUE (follower_id, followee_id)` constraint allows only one row per follow relationship at the DB level, which makes following idempotent.
 
 ## Endpoints
 
@@ -159,9 +159,9 @@ Mutual follows are just two separate follow rows — no special table or logic n
 
 | Anti-pattern | Risk |
 |---|---|
-| Return 409 for duplicate follow | Client retry logic breaks; idempotent operations should return 200, not error |
+| Return 409 for duplicate follow | Client retry logic breaks; idempotent operations should return 200, not an error |
 | Allow self-follow | Corrupts stats (`followers_count` inflated by self); feeds look wrong |
 | No UNIQUE constraint on (follower_id, followee_id) | Race condition on concurrent follow clicks creates duplicate rows |
-| DELETE non-existing follow returns 204 | Client can't distinguish "unfollowed" from "never followed"; use 404 |
-| Order by name or ID instead of recency | Most recent followers/following lost in long list; UX expectation is "who followed me recently" |
+| DELETE of a non-existent follow returns 204 | Client can't distinguish "unfollowed" from "never followed"; use 404 |
+| Order by name or ID instead of recency | Most recent followers/following get lost in a long list; users expect to see "who followed me recently" |
 | Shared follow counts across users | Follower counts bleed between unrelated users; always scope by user_id |

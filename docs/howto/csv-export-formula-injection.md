@@ -139,7 +139,7 @@ Keep the neutralization in the export layer (a small `CsvWriter` value object), 
 ### V-04 — Leading `+`, `-`, `@` triggers ✅ SAFE
 
 **Risk**: Excel also evaluates cells beginning with `+`, `-`, and `@`.
-**Finding**: SAFE — all four are in the `$dangerous` set; `+budget` → `'+budget`, `@home` → `'@home`.
+**Finding**: SAFE — all three are in the `$dangerous` set; `+budget` → `'+budget`, `@home` → `'@home`.
 
 ---
 

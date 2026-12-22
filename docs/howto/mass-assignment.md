@@ -131,7 +131,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-Call this DTO only from code paths that have already verified the caller's identity (e.g., machine API key, internal service auth). Never expose a public HTTP endpoint that accepts `AdminCreateUserInput` directly.
+Use this DTO only in code paths that have already verified the caller's identity (e.g., machine API key, internal service auth). Never expose a public HTTP endpoint that accepts `AdminCreateUserInput` directly.
 
 ## `create()` vs `createList()` for Responses
 

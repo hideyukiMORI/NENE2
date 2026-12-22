@@ -139,7 +139,7 @@ public function decrement(int $productId, int $qty): void
 
 The read-then-write pattern (`getStock()` + `UPDATE`) is not atomic on its own —
 a concurrent request could read the same stock and both succeed. For production use,
-wrap this in a `SELECT ... FOR UPDATE` (MySQL) or use `UPDATE ... WHERE stock >= ?`
+lock the row with `SELECT ... FOR UPDATE` (MySQL) or use `UPDATE ... WHERE stock >= ?`
 as an optimistic check:
 
 ```sql

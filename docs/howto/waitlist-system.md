@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id UNIQUE` enforces one entry per user at the DB level — no application-layer check needed for race conditions.
+`user_id UNIQUE` enforces one entry per user at the DB level — no application-layer check is needed to guard against race conditions.
 
 ## Endpoints
 
@@ -85,7 +85,7 @@ if ($entry === null) {
 }
 ```
 
-The repository returns `null` when `user_id` already exists (caught from `DatabaseConstraintException`). The response is 409 Conflict.
+The repository returns `null` when `user_id` already exists (detected by catching `DatabaseConstraintException`). The response is 409 Conflict.
 
 ## Position Tracking
 
@@ -127,7 +127,7 @@ return match ($result) {
 };
 ```
 
-Once approved or declined, a user cannot leave — their decision is recorded. This prevents gaming the system (approve then leave to avoid tracking).
+Once approved or declined, a user cannot leave — the decision on their entry stays on record. This prevents gaming the system (getting approved and then leaving to avoid being tracked).
 
 ## Admin Authentication
 

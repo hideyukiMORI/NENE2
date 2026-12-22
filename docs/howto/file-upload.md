@@ -8,7 +8,7 @@ related: [file-upload-metadata, file-sharing-api]
 
 # File upload (base64 JSON)
 
-NENE2 is a JSON-first framework. It does not have built-in multipart/form-data parsing. The recommended pattern for file upload in a JSON API is to receive files as base64-encoded strings in the JSON request body.
+NENE2 is a JSON-first framework. It does not have built-in multipart/form-data parsing. The recommended pattern for file uploads in a JSON API is to receive files as base64-encoded strings in the JSON request body.
 
 ## requestMaxBodyBytes — the first thing to set
 
@@ -151,7 +151,7 @@ final class FileValidator
 }
 ```
 
-Wire in the route handler:
+Wire it into the route handler:
 
 ```php
 $body     = JsonRequestBodyParser::parse($request);

@@ -82,7 +82,7 @@ GET /articles/cursor?limit=10&after=5
 → {"items": [...], "has_more": false, "next_cursor": null}
 ```
 
-Cursor is the `id` of the last returned item: `WHERE id < $after ORDER BY id DESC LIMIT $limit + 1` (peek one extra to determine `has_more`).
+The cursor is the `id` of the last returned item: `WHERE id < $after ORDER BY id DESC LIMIT $limit + 1` (peek one extra to determine `has_more`).
 
 ## Category Filter
 
@@ -107,7 +107,7 @@ GET /articles/by-category?category=tech&limit=5
 
 | Anti-pattern | Risk |
 |---|---|
-| Return `next_offset` even on last page | Client makes extra empty request |
+| Return `next_offset` even on the last page | Client makes extra empty request |
 | Use `OFFSET N` on tables with millions of rows | DB scans N rows before returning results; use cursor for large data |
 | Omit `has_more` from cursor response | Client cannot know whether to fetch next page |
 | Use timestamp as cursor | Duplicate timestamps cause skipped or repeated rows; use unique integer id |

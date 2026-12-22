@@ -13,7 +13,7 @@ related: [job-queue-with-retry, job-queue, notification-queue]
 Demonstrates a reliable message queue with exponential backoff retries and a dead letter
 queue. Failed messages are automatically rescheduled with increasing delays; after
 exhausting all retries they move to a `dead` state where they can be inspected and
-replayed. Supports multiple named queues via path parameter.
+replayed. Supports multiple named queues via a path parameter.
 
 ---
 

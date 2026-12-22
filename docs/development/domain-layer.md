@@ -247,7 +247,7 @@ src/
     CreateItemHandler.php
 ```
 
-Group by domain concept, not by layer type. Avoid `UseCases/`, `Repositories/`, `Handlers/` top-level directories that scatter a single concept across unrelated files.
+Group by domain concept, not by layer type. Avoid `UseCases/`, `Repositories/`, `Handlers/` top-level directories that scatter a single concept across unrelated directories.
 
 ## PSR-11 Container Wiring
 
@@ -278,7 +278,7 @@ final class ItemServiceProvider implements ServiceProviderInterface
 
 Rules:
 
-- Bind interfaces, not concrete classes, as service identifiers where test substitution matters.
+- Use interfaces, not concrete classes, as service identifiers where test substitution matters.
 - Keep providers small and grouped by domain concept.
 - Do not use the container as a service locator inside use cases or domain objects.
 - Register the provider in `src/Http/RuntimeContainerFactory.php` or the equivalent bootstrap path.

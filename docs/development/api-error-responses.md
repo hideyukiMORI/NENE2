@@ -14,7 +14,7 @@ The standard direction is:
 - Use a structured `errors` array for validation details.
 - Avoid leaking secrets, stack traces, SQL, file paths, or private identifiers.
 
-This Issue defines the policy only. OpenAPI schemas and runtime implementation should be added in later Issues.
+This document defines only the policy. OpenAPI schemas and runtime implementation should be added in later Issues.
 
 ## Base Shape
 

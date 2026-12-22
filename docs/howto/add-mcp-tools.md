@@ -11,7 +11,7 @@ related: [add-database-endpoint, add-health-check]
 This guide shows how to expose your NENE2 application's API endpoints as MCP tools,
 allowing AI assistants (Claude, Cursor, etc.) to call your API through the Model Context Protocol.
 
-**Prerequisite**: You have a working NENE2 application with at least one route and an
+**Prerequisite**: You have a working NENE2 application with at least one route and a
 `docs/openapi/openapi.yaml` file. If not, start with [Add a custom route](./add-custom-route.md).
 
 ---
@@ -330,7 +330,7 @@ a call with `{ "id": 42 }` becomes `GET /notes/42`.
 - The catalog is intentionally separate from the OpenAPI spec so that not every API
   endpoint is exposed to AI tools by default — you opt in explicitly.
 - `safety: "read"` tools call your API without authentication. Ensure public GET endpoints
-  do not expose sensitive data before exposing them as MCP tools.
+  do not expose sensitive data before you list them as MCP tools.
 
 ---
 

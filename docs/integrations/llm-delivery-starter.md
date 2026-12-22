@@ -52,7 +52,7 @@ NENE2 should keep these constraints:
 - Do not expose MCP tools that bypass the documented API or service boundary.
 - Do not treat direct production database access as a first-class AI integration.
 - Do not make frontend tooling part of the backend runtime contract.
-- Do not promise `1.0.0` style public API stability while the framework is still proving its shape.
+- Do not promise `1.0.0`-style public API stability while the framework is still proving its shape.
 - Do not add broad framework features unless they help real delivery workflows.
 
 ## Success Signals

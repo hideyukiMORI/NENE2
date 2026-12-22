@@ -9,7 +9,7 @@ related: [numeric-verification-code, otp-authentication, secret-vault]
 # How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test
 
 > **NENE2 Field Trial 184** — Cracker Attack Test Cycle (ATK-01~12).
-> Token IS the credential. Atomic consumption prevents race conditions.
+> The token IS the credential. Atomic consumption prevents race conditions.
 
 ---
 
@@ -21,7 +21,7 @@ After the first successful read, the secret is permanently consumed.
 Security requirements:
 1. **256-bit token entropy** — brute force is computationally infeasible
 2. **Atomic consumption** — `UPDATE WHERE consumed=0` prevents double-read race conditions
-3. **IDOR prevention** — delete requires both token + user ownership
+3. **IDOR prevention** — delete requires both the token and user ownership
 4. **Mass assignment blocked** — consumed/token/created_at are server-side only
 5. **Type safety** — V::str() / V::userId() / V::queryInt() reject non-string inputs
 
@@ -89,7 +89,7 @@ if ($update->rowCount() === 0) {
 return Secret::fromRow($secret);
 ```
 
-**Why this works:** SQLite and most RDBMS guarantee that `UPDATE WHERE consumed=0` is atomic.
+**Why this works:** SQLite and most RDBMSs guarantee that `UPDATE WHERE consumed=0` is atomic.
 Only one concurrent writer can change `consumed` from 0→1. The loser's `rowCount()` returns 0.
 
 ---
@@ -222,6 +222,6 @@ PHP CS Fixer — clean
 | Mass assignment | Token, consumed, created_at — server-side only, never from body |
 | Password timing | `hash_equals()` for constant-time comparison |
 | Wrong password | 404 not 403 — avoids confirming the secret exists |
-| Metadata list | Omit message from list endpoint — read only on consume |
+| Metadata list | Omit the message from the list endpoint — it is returned only on consume |
 
 Full example: [`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples) in the examples repository.

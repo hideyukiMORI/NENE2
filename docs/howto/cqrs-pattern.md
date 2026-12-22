@@ -193,7 +193,7 @@ final readonly class OrderQueryHandler
 
 `OrderSummary` is a read model DTO — it is never written to; it only represents a
 query result. Keeping it separate from any write-side `Order` entity prevents
-read-side concerns leaking into the write model.
+read-side concerns from leaking into the write model.
 
 ---
 
@@ -287,7 +287,7 @@ foreach ($rawItems as $item) {
 }
 ```
 
-`is_int()` strict check on `quantity` and `unit_price` rejects floats and strings from
+The strict `is_int()` check on `quantity` and `unit_price` rejects floats and strings from
 JSON. `unit_price >= 0` allows zero (free items); `quantity > 0` requires at least one.
 
 ---

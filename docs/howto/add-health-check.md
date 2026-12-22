@@ -124,7 +124,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Response when database is healthy but cache is degraded:
+Response when the database is healthy but the cache check fails:
 
 ```json
 {

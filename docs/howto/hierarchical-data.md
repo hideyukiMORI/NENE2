@@ -134,7 +134,7 @@ foreach ($this->subtree($id) as $desc) {
 | `GET` | `/categories/{id}/subtree` | Get all descendants |
 | `PUT` | `/categories/{id}` | Rename a category |
 | `PATCH` | `/categories/{id}/move` | Move to a new parent (`parent_id: null` for root) |
-| `DELETE` | `/categories/{id}` | Delete a leaf (reject if has children → 409) |
+| `DELETE` | `/categories/{id}` | Delete a leaf (rejected with 409 if it has children) |
 
 ---
 

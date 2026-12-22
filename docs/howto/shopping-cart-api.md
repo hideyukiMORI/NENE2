@@ -62,7 +62,7 @@ Key design choices:
 - `UNIQUE (user_id, product_id)` — one row per (user, product) pair. Re-adding the same product accumulates quantity rather than inserting a duplicate row.
 - `price INTEGER` — stored in smallest currency unit (e.g., cents). Never use `FLOAT` for money.
 - `quantity INTEGER CHECK (quantity > 0)` — zero-quantity rows are deleted, not stored.
-- No FK on `cart_items.price` — the price is read from `products.price` at query time (JOIN), not stored in the cart. If product price changes, the cart reflects the new price.
+- No `cart_items.price` column — the price is read from `products.price` at query time (JOIN), not stored in the cart. If the product price changes, the cart reflects the new price.
 
 ---
 
@@ -96,7 +96,7 @@ public function addItem(int $userId, int $productId, int $quantity, string $now)
 
 The SELECT-then-INSERT/UPDATE pattern avoids `INSERT OR REPLACE` (which changes the `id` and `added_at`) and avoids `ON CONFLICT DO UPDATE` (not portable across all DB engines). The `UNIQUE (user_id, product_id)` constraint still guards against a race-condition duplicate INSERT.
 
-Response status: `201 Created` if the item was new; `200 OK` if quantity was accumulated on an existing item.
+Response status: `201 Created` if the item was new; `200 OK` if the quantity was added to an existing item.
 
 ---
 

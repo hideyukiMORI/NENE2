@@ -163,7 +163,7 @@ PUT /flags/global_flag/overrides/bob  {"enabled": false}
 DELETE /flags/my_flag/overrides/alice
 ```
 
-Override requires `enabled` field (boolean). Missing field → 422.
+An override requires an `enabled` field (boolean). Missing field → 422.
 Override on non-existent flag → 404.
 Delete non-existent override → 404.
 
@@ -175,7 +175,7 @@ Delete non-existent override → 404.
 |---|---|
 | Allow arbitrary key format (e.g. hyphens, uppercase) | Inconsistent keys across teams; hard to grep/reference in code |
 | Rollout percent > 100 | Logic error; 110% rollout means always enabled even when intended as gradual |
-| No environment separation | staging flags bleed into production; canary deploys break |
+| No environment separation | Staging flags bleed into production; canary deploys break |
 | Evaluate without `user_id` check | `crc32(null)` or empty string gives deterministic but wrong bucketing |
-| Return 200 for evaluate on missing flag | Caller assumes flag exists; silently treats as disabled instead of raising alert |
+| Return 200 for evaluate on missing flag | Caller assumes flag exists; silently treats it as disabled instead of raising an alert |
 | Global flag state in memory/cache without TTL | Stale flags after rollout percent change; changes don't propagate |

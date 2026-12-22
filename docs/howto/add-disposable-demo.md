@@ -109,7 +109,7 @@ final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInter
 
 ## 4. Implement the seeder
 
-Seed content is yours entirely. Two hard rules:
+The seed content is entirely yours. Two hard rules:
 
 - **Write through ONE injected connection** — the same executor the request already uses.
   A second PDO to the same database deadlocks under SQLite (`database is locked`).
@@ -230,7 +230,7 @@ The guard's throttle defaults to **30 demo starts per hour per client IP**. If y
 `throttleLimit`, keep in mind that this style of demo is one-shot by design — "reset the
 demo" means re-clicking the link, and every click consumes a start — and that office and
 mobile-carrier NAT puts many legitimate visitors behind a single IP. A limit of 10/h
-starved normal use in production; do not go lower.
+starved normal use in production; do not go that low.
 
 ## 8. Optional: brand the browser error page
 

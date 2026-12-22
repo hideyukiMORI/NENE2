@@ -14,7 +14,7 @@ The standard direction is:
 - Commands should be predictable and documented before they become required in CI.
 - Framework users may replace the frontend stack, but NENE2's own starter and examples should use the documented baseline.
 
-This Issue defines the policy only. Tool installation and configuration should be added in focused follow-up Issues.
+This document defines the policy only. Tool installation and configuration should be added in focused follow-up Issues.
 
 ## Backend PHP Baseline
 
@@ -22,7 +22,7 @@ Adopted tools:
 
 - PHPUnit for automated tests.
 - PHPStan for static analysis.
-- PHP-CS-Fixer for PSR-12 oriented formatting and style checks.
+- PHP-CS-Fixer for PSR-12-oriented formatting and style checks.
 
 Planned tools:
 
@@ -114,7 +114,7 @@ This script is NENE2-internal tooling and is not distributed to consumer project
 
 `composer i18n:check` (`tools/i18n-freshness.php`) compares each English document under `docs/howto/`, `docs/tutorial/`, `docs/reference/`, and `docs/explanation/` against its five translations (`ja`, `de`, `fr`, `zh`, `pt-br`).
 
-`composer howto:index` already makes a *missing* translation a red build, because the regenerated locale index loses a row. This check covers the other failure mode: a translation that still exists, so every index is complete, while the English original moved on underneath it.
+`composer howto:index` already turns the build red when a translation is *missing*, because the regenerated locale index loses a row. This check covers the other failure mode: a translation that still exists, so every index is complete, while the English original moved on underneath it.
 
 Each pair is recorded in `translations.baseline.json` (root, same shape and placement as `conformance.baseline.json`) as two hashes of the English body — the frontmatter is deliberately excluded, so `composer howto:frontmatter` owns that and this check never overlaps it:
 
@@ -131,7 +131,7 @@ Each pair is recorded in `translations.baseline.json` (root, same shape and plac
 | `unmanaged` — pair absent from the baseline | error |
 | `stale-prose` — only `content` differs | warning |
 
-Prose-only edits are a warning on purpose: making one typo fix in English block every unrelated PR until five translations catch up costs more than it buys.
+Prose-only edits are a warning on purpose: letting a single English typo fix block every unrelated PR until five translations catch up would cost more than it is worth.
 
 After updating a translation, run `composer i18n:baseline` to re-record it. That rewrite is an explicit, reviewable diff — it cannot quietly erase a finding.
 
@@ -142,9 +142,9 @@ php tools/i18n-freshness.php --write-baseline \
   --only=howto/add-health-check.md --only=reference/environment-variables.md
 ```
 
-Comparing commit dates instead of hashes does not work here. Measured on this repository it flagged 248 of 273 `ja` pairs, and 245 of those came from two bulk commits that added frontmatter to every guide without touching any prose.
+Comparing commit dates instead of hashes does not work here. When measured on this repository, that approach flagged 248 of 273 `ja` pairs, and 245 of those came from two bulk commits that added frontmatter to every guide without touching any prose.
 
-> **Current state: 37 of 1,355 pairs are `stale-structure`** across 9 documents (started at 52 across 12). These are known and are being updated batch by batch; see issue #1628. `composer i18n:check` is therefore **not yet part of `composer check`** — it is wired into the standard check path only once that backlog is clear, so the gate starts from a green baseline rather than a permanently red one.
+> **Current state: 37 of 1,355 pairs are `stale-structure`** across 9 documents (started at 52 across 12). These are known and are being updated batch by batch; see issue #1628. `composer i18n:check` is therefore **not yet part of `composer check`** — it will be wired into the standard check path only once that backlog is clear, so the gate starts from a green baseline rather than a permanently red one.
 
 `docs/development/` and `docs/integrations/` are English-only by policy (see `language-policy.md`) and are not in scope; walking every English file blindly would report 43 phantom omissions per locale. Scope, locales, and exclusions live in the baseline file as data so that changing them is a reviewable diff.
 
@@ -190,7 +190,7 @@ Larger projects may need `1G`. Avoid setting an unlimited value (`-1`) in shared
 
 Some PHP-CS-Fixer rules are classified as **risky** because they change code behaviour in
 edge cases (e.g. `declare_strict_types` adds strict type declarations, which affects how PHP
-coerces arguments). They are disabled by default and must be explicitly opted in.
+coerces arguments). They are disabled by default and must be explicitly enabled.
 
 If your `.php-cs-fixer.php` uses any risky rule and you run the fixer without `--allow-risky=yes`,
 PHP-CS-Fixer exits with an error:

@@ -179,7 +179,7 @@ GET /resources/1/availability
 ### ATK-03 — Inject Overlap to Expire Another Booking 🚫 BLOCKED
 
 **Attack**: Attacker submits a booking with `starts_at` crafted to exactly match an existing booking boundary, hoping to "absorb" adjacent slots.
-**Result**: BLOCKED — Half-open interval semantics are strict. `starts_at == existing.ends_at` is adjacent, not overlapping. Injecting partial overlap is caught by the SQL conflict query.
+**Result**: BLOCKED — Half-open interval semantics are strict. `starts_at == existing.ends_at` is adjacent, not overlapping. Any injected partial overlap is caught by the SQL conflict query.
 
 ---
 
@@ -241,8 +241,8 @@ GET /resources/1/availability
 
 ### ATK-12 — Multiple Cancels to Free Slots for Flash Booking Attack 🚫 BLOCKED
 
-**Attack**: Attacker pre-cancels many reservations simultaneously and rapidly rebooking them to monopolize a resource.
-**Result**: BLOCKED — Each cancel + rebook pair must succeed the overlap query. The DB serializes writes per row; concurrent attempts cannot both succeed for the same slot.
+**Attack**: Attacker pre-cancels many reservations simultaneously and rapidly rebooks them to monopolize a resource.
+**Result**: BLOCKED — Each cancel + rebook pair must pass the overlap check. The DB serializes writes per row; concurrent attempts cannot both succeed for the same slot.
 
 ---
 
@@ -272,7 +272,7 @@ GET /resources/1/availability
 | Anti-pattern | Risk |
 |---|---|
 | No auth on DELETE /reservations/{id} | Any client can cancel any booking |
-| Hard-delete cancelled reservations | Slot history is lost; availability gaps appear in audit log |
+| Hard-delete cancelled reservations | Slot history is lost; availability gaps appear in the audit log |
 | No status filter in overlap query | Cancelled slots block new bookings |
 | Closed intervals in overlap check | Adjacent slots (end = start) are falsely rejected as conflicts |
 | No maximum date range on availability | Large range causes full-table scan |

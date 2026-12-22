@@ -10,7 +10,7 @@ related: [use-bearer-auth, bearer-token-middleware, deploy-production]
 
 Some shared-hosting front proxies remove the standard `Authorization` header before the
 request ever reaches PHP (observed in production on HETEML-class hosting). Custom headers
-pass through, `Authorization` does not — so the usual recovery tricks fail too:
+pass through but `Authorization` does not — so the usual recovery tricks fail too:
 
 - `.htaccess` `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` — useless,
   Apache never sees the header;

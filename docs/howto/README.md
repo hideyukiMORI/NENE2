@@ -34,9 +34,9 @@ Three ways to find a guide:
 | Add JWT authentication | [jwt-authentication.md](jwt-authentication.md) |
 | Add multi-tenant isolation (per-tenant data separation) | [jwt-tenant-isolation.md](jwt-tenant-isolation.md) |
 | Hash passwords and verify on login | [password-auth-argon2id.md](password-auth-argon2id.md) |
-| Add leaderboard / ranking | [game-score-leaderboard-api.md](game-score-leaderboard-api.md) |
+| Add a leaderboard / ranking | [game-score-leaderboard-api.md](game-score-leaderboard-api.md) |
 | Upload and serve files securely | [file-upload.md](file-upload.md) |
-| Full-text search | [sqlite-fts5-search.md](sqlite-fts5-search.md) |
+| Implement full-text search | [sqlite-fts5-search.md](sqlite-fts5-search.md) |
 | Use database transactions (wrap multiple writes atomically) | [use-transactions.md](use-transactions.md) |
 | Soft-delete (hide without permanently removing) | [soft-delete.md](soft-delete.md) |
 | Send a webhook when something happens | [webhook-delivery-api.md](webhook-delivery-api.md) |

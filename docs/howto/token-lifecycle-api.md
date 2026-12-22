@@ -183,7 +183,7 @@ if ($token['revoked']) {
 ### ATK-02 — Brute-force token guessing 🚫 BLOCKED
 
 **Attack**: Submit random 64-char hex strings to `/tokens/verify` hoping to match a valid token hash.
-**Result**: BLOCKED — tokens are `bin2hex(random_bytes(32))` = 256 bits of entropy. Probability of a successful guess is `1 / 2^256`. No rate limiting is in this FT, but the entropy alone makes brute-force computationally infeasible.
+**Result**: BLOCKED — tokens are `bin2hex(random_bytes(32))` = 256 bits of entropy. Probability of a successful guess is `1 / 2^256`. This FT has no rate limiting, but the entropy alone makes brute-force computationally infeasible.
 
 ---
 

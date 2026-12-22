@@ -70,7 +70,7 @@ if ($existing !== null) {
 }
 ```
 
-The `UNIQUE(source_id, event_id)` constraint is the DB-level backstop. The PHP check above avoids the exception path on first duplicate.
+The `UNIQUE(source_id, event_id)` constraint is the DB-level backstop. The PHP check above avoids the exception path on the first duplicate.
 
 ## Never Expose the Secret
 

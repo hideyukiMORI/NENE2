@@ -50,8 +50,8 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 **Signed payload**: `"<timestamp>.<raw-body>"`
 
 The timestamp is included in the HMAC computation. This means:
-- A valid signature is only valid for the body it was computed over (body tampering breaks the sig).
-- A valid signature is only valid at the moment it was generated (replaying an old, valid signature
+- A signature is valid only for the body it was computed over (body tampering breaks the sig).
+- A signature is accepted only within a short window around the time it was generated (replaying an old, valid signature
   fails the timestamp check even if the HMAC is correct).
 
 ---
@@ -183,7 +183,7 @@ X-Webhook-Signature: t=<valid-ts>,v1=<valid-hmac-but-one-char-wrong>
 **Observed**: `hash_equals($expectedSig, $receivedSig)` returns `false`. 401 is returned.
 The comparison is constant-time — response time does not vary with how many characters match.
 
-**Verdict**: **BLOCKED** — `hash_equals()` prevents timing oracle while rejecting tampered sigs.
+**Verdict**: **BLOCKED** — `hash_equals()` prevents a timing oracle while rejecting tampered signatures.
 
 ---
 

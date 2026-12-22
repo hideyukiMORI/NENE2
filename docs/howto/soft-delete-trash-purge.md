@@ -152,7 +152,7 @@ public function softDelete(int $id, string $now): ?Note
 
 `findById($id)` without `includeTrashed` means that calling `DELETE /notes/{id}` on an already-trashed
 note returns `null` → 404. This prevents double-delete confusion: a client cannot tell from a 404
-whether the note was active and missing, or already trashed.
+whether the note never existed or was already trashed.
 
 ---
 
@@ -177,7 +177,7 @@ public function restore(int $id): ?Note
 
 `includeTrashed: true` is required here — the note IS deleted, so the default filter would hide it.
 The `!$note->isDeleted()` guard rejects an active note: calling restore on an active note returns `null`
-→ 404. This makes restore idempotent in the "already restored" path: a client that calls restore twice
+→ 404. This makes a repeated restore harmless: a client that calls restore twice
 gets 200 on the first call and 404 on the second.
 
 ---
@@ -263,7 +263,7 @@ is more explicit and avoids leaking the internal column name in the API contract
 
 ## Design comparison
 
-| Approach | Active filter | Deletedmarker | Restore | Purge |
+| Approach | Active filter | Deleted marker | Restore | Purge |
 |---|---|---|---|---|
 | `deleted_at` timestamp | `WHERE deleted_at IS NULL` | Timestamp + audit trail | `SET deleted_at = NULL` | Physical `DELETE` |
 | `is_deleted` boolean | `WHERE is_deleted = 0` | Boolean only | `SET is_deleted = 0` | Physical `DELETE` |

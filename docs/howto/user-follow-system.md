@@ -21,8 +21,8 @@ This guide walks through building a Twitter/Instagram-style social follow system
 A REST API that lets users:
 
 - Follow and unfollow other users (idempotent follow, 204 unfollow)
-- Query follower/following lists (ordered by most-recent-first)
-- Check follower/following counts in one stat call
+- Query follower/following lists (ordered most recent first)
+- Check follower/following counts in a single stats call
 - Check if a specific user is following another
 
 ---
@@ -278,7 +278,7 @@ final class AppFactory
 
 ## Testing strategy
 
-Each test runs against a fresh in-memory SQLite file, created in `setUp()` and deleted in `tearDown()`.
+Each test runs against a fresh SQLite database file, created in `setUp()` and deleted in `tearDown()`.
 
 Key cases:
 

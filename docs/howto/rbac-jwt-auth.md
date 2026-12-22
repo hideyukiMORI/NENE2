@@ -158,7 +158,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-01 — Role elevation via forged JWT claim 🛡️ SAFE
 
 **Threat**: Attacker creates a JWT with `"role": "admin"` and signs it with a random secret.
-**Defense**: `LocalBearerTokenVerifier` validates HMAC-HS256 signature against the server secret. A mismatched secret causes `TokenVerificationException` → 401.
+**Defense**: `LocalBearerTokenVerifier` validates the HMAC-HS256 signature against the server secret. A mismatched secret causes `TokenVerificationException` → 401.
 **Result**: SAFE — signature verification prevents claim forgery.
 
 ---
@@ -174,7 +174,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-03 — Expired token accepted as valid 🛡️ SAFE
 
 **Threat**: Attacker reuses a captured JWT after it expires.
-**Defense**: `LocalBearerTokenVerifier` checks `exp` claim against `time()`. Expired tokens throw `TokenVerificationException` → 401.
+**Defense**: `LocalBearerTokenVerifier` checks the `exp` claim against `time()`. Expired tokens throw `TokenVerificationException` → 401.
 **Result**: SAFE — `exp` check is enforced.
 
 ---
@@ -222,7 +222,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-09 — SQL injection via email field on login 🛡️ SAFE
 
 **Threat**: Attacker sends `{"email": "' OR '1'='1", "password": "anything"}`.
-**Defense**: `findByEmail()` uses parameterized query (`WHERE email = ?`). The injected string is treated as a literal value, not SQL.
+**Defense**: `findByEmail()` uses a parameterized query (`WHERE email = ?`). The injected string is treated as a literal value, not SQL.
 **Result**: SAFE — parameterized queries prevent SQL injection.
 
 ---
@@ -231,7 +231,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 **Threat**: If the DB is breached, passwords are readable.
 **Defense**: `password_hash($password, PASSWORD_ARGON2ID)` with cost parameters `m=65536,t=4,p=1`. Only the Argon2id hash is stored; the plaintext password is never persisted.
-**Result**: SAFE — Argon2id is the current recommended algorithm (RFC 9106); PBKDF2/bcrypt/scrypt would also pass.
+**Result**: SAFE — Argon2id is the currently recommended algorithm (RFC 9106); PBKDF2/bcrypt/scrypt would also pass.
 
 ---
 

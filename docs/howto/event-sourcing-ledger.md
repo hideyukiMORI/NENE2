@@ -94,7 +94,7 @@ if ($amount > $balance) {
 $this->repo->appendEvent($id, 'AccountWithdrawn', ['amount' => $amount], date('c'));
 ```
 
-Replay balance before accepting a withdrawal. The overdraft check happens at the application layer — not DB constraints (the event row has no notion of "balance after").
+Replay balance before accepting a withdrawal. The overdraft check happens at the application layer — not through DB constraints (the event row has no notion of "balance after").
 
 ## Account Isolation
 
@@ -113,4 +113,4 @@ Each account has its own `aggregate_id`. `replayBalance()` filters by `aggregate
 | Accept float `amount` | Fractional amounts in event payload corrupt integer replay |
 | No overdraft check at application level | Negative balance possible since events have no balance constraint |
 | Shared event table without `aggregate_id` filter | All accounts share the same event stream |
-| Replay all accounts' events for one balance | Full table scan instead of filtered by account |
+| Replay all accounts' events for one balance | Full table scan instead of a query filtered by account |

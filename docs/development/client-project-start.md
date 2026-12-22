@@ -16,7 +16,7 @@ Use this guide when a project needs:
 - basic machine-client authentication
 - a Docker-based database verification path
 
-NENE2 is a `v1.x` foundation. Core HTTP runtime, middleware, and config boundaries are stable (see [ADR 0009](../adr/0009-v1.0-public-api-scope.md)). Example Note/Tag code under `src/Example/` is reference-only.
+NENE2 is a `v1.x` foundation. The core HTTP runtime, middleware, and config boundaries are stable (see [ADR 0009](../adr/0009-v1.0-public-api-scope.md)). Example Note/Tag code under `src/Example/` is reference-only.
 
 ## Public field trial reference sandbox (optional)
 
@@ -25,7 +25,7 @@ After the first local milestone, it can help to inspect a **completed public dem
 - Repository: [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) (based on NENE2 **`v0.1.1`**).
 - Contents: read-only exhibition-shaped JSON APIs, OpenAPI, PHPUnit, local MCP tools, and Markdown field-trial notes.
 
-It is **not** an official product repository and **does not imply endorsement** of any real exhibition. **Fictional sandbox data** — read that project’s `README.md` and `SECURITY.md` before treating names or years as facts.
+It is **not** an official product repository and **does not imply endorsement** of any real exhibition. All data is **fictional sandbox data** — read that project’s `README.md` and `SECURITY.md` before treating names or years as facts.
 
 ## Starting from `composer require`
 
@@ -183,7 +183,7 @@ docker compose run --rm app composer check
 
 ## Add MCP Only Through API Boundaries
 
-Start with public or read-only API behavior first. Add MCP metadata only after the endpoint exists in OpenAPI.
+Start with public or read-only API behavior. Add MCP metadata only after the endpoint exists in OpenAPI.
 
 If an endpoint should become a local MCP tool:
 
@@ -249,7 +249,7 @@ repository as a reference.
 
 ## Set Up Quality Tools in the Client Project
 
-When setting up PHP-CS-Fixer with `declare_strict_types` in `.php-cs-fixer.php`, the fixer is
+If you enable `declare_strict_types` in `.php-cs-fixer.php` when setting up PHP-CS-Fixer, the fixer is
 classified as `risky` and requires the `--allow-risky=yes` flag. Add it to your `composer.json`
 scripts to avoid forgetting it:
 
@@ -267,7 +267,7 @@ actual style violations.
 
 ## Verify Database Behavior
 
-Default database adapter tests use SQLite and run through the standard check path.
+By default, database adapter tests use SQLite and run as part of the standard check.
 
 Use MySQL verification only when behavior should be checked against a service database:
 

@@ -16,7 +16,7 @@ The standard direction is:
 - Keep metrics and error tracking as adapters or integrations, not core dependencies.
 - Never log secrets, tokens, passwords, cookies, authorization headers, or private payloads.
 
-This Issue defines the policy only. Packages and implementation should be added in later Issues.
+This document defines the policy only. Packages and implementation should be added in later Issues.
 
 ## PSR-3 Boundary
 
@@ -67,7 +67,7 @@ Request id handling belongs in middleware.
 Policy:
 
 - Accept an incoming `X-Request-Id` only when it passes safety checks.
-- Generate a request id when missing or invalid.
+- Generate a request id when one is missing or invalid.
 - Add the request id to the response header.
 - Include the request id in log context.
 - Make the request id available to error handling and future metrics adapters.
@@ -189,7 +189,7 @@ If payload logging is needed for a local debugging tool, it must be opt-in, envi
 
 Public error responses use Problem Details. Logs may include internal diagnostic context, but public responses must not expose stack traces, SQL, file paths, secrets, or private identifiers.
 
-When an exception becomes a public Problem Details response, logs should be able to correlate:
+When an exception becomes a public Problem Details response, it should be possible to correlate the following in the logs:
 
 - request id
 - HTTP status

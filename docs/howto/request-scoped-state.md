@@ -51,7 +51,7 @@ $id = $this->teamId->get();  // read — throws LogicException if middleware did
 
 ## Why not PSR-7 request attributes?
 
-PSR-7 request attributes are immutable — each `withAttribute()` call returns a new instance. To
+PSR-7 requests are immutable — each `withAttribute()` call returns a new request instance. To
 pass an attribute from middleware to a handler you must thread the new request object through the
 entire call chain, which NENE2's dispatcher already does. Using `withAttribute()` is fine when the
 downstream code receives the `$request` directly.

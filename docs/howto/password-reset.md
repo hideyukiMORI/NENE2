@@ -15,7 +15,7 @@ Implement a secure token-based password reset: request → verify → complete.
 A password reset flow has three steps:
 1. User requests a reset — a time-limited token is generated and sent (e.g., via email).
 2. User verifies the token is still valid before presenting the reset form.
-3. User submits a new password — token is consumed and password is updated.
+3. User submits a new password — the token is consumed and the password is updated.
 
 ## Database Schema
 
@@ -146,7 +146,7 @@ Exposing `user_id` would link the reset token to a user account ID, which is unn
 | User enumeration | Always 202 from `POST /password-reset` |
 | Expiry | 1 hour; checked at GET and POST |
 | One-time use | `used_at` set on completion; 409 on reuse |
-| Old token invalidation | Previous unused tokens set to used on new request |
+| Old token invalidation | Previous unused tokens are marked as used on a new request |
 | Response leakage | `user_id` and `token_hash` excluded from all responses |
 | Password hashing | Argon2id |
 

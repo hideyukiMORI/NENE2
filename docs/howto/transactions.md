@@ -150,7 +150,7 @@ assertSame(10, $this->inventory->getStock(1), 'Widget must be rolled back to 10'
 assertSame(0, $this->orders->count(), 'No order created');
 ```
 
-Unit tests that mock repositories cannot catch this class of bug — only integration tests that share the same SQLite/MySQL connection can verify rollback correctness.
+Unit tests that mock repositories cannot catch this class of bug — only integration tests that run against a real SQLite/MySQL database can verify rollback correctness.
 
 ---
 

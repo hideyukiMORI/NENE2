@@ -70,7 +70,7 @@ This is the first `0.x` foundation release and does not promise long-term public
 
 ## Migration Notes
 
-None for existing released users.
+None. There are no users of earlier releases.
 
 ## Verification
 

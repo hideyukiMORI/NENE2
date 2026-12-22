@@ -27,7 +27,7 @@ NENE2 JSON APIs return `application/json` for success responses regardless of th
 | `application/xml` | `application/json` |
 | `text/plain` | `application/json` |
 
-This is intentional for pure API services: the server is an API-only endpoint, not a content negotiating multi-format server. Clients that send `Accept: text/html` still receive JSON.
+This is intentional for pure API services: the server is API-only, not a content-negotiating, multi-format server. Clients that send `Accept: text/html` still receive JSON.
 
 ## Error Responses — application/problem+json
 
@@ -44,7 +44,7 @@ Error responses use `application/problem+json` (RFC 9457) regardless of the `Acc
 return $this->problems->create($request, 'not-found', 'Article Not Found', 404, '');
 ```
 
-Clients can detect errors by either the HTTP status code or by checking for `Content-Type: application/problem+json`.
+Clients can detect errors either by the HTTP status code or by checking for `Content-Type: application/problem+json`.
 
 ## Request Content-Type — POST Bodies
 
@@ -73,7 +73,7 @@ if ($title === '') {
 }
 ```
 
-After `trim()`, an empty string is treated the same as a missing field. The validation error returns a structured `errors` array with `field`, `code`, and `message` keys — standard RFC 9457 extension.
+After `trim()`, an empty string is treated the same as a missing field. The validation error returns a structured `errors` array with `field`, `code`, and `message` keys — a standard RFC 9457 extension.
 
 ## Response Shape
 
@@ -101,7 +101,7 @@ $router->get('/articles', $this->listArticles(...));
 $router->get('/articles/{id}', $this->getArticle(...));
 ```
 
-`GET /articles` (list) is registered before `GET /articles/{id}` (single) — though in this case both are GET with different paths so order doesn't create a capture conflict. The list route uses a static path; the single route uses `{id}` dynamic capture.
+`GET /articles` (list) is registered before `GET /articles/{id}` (single) — though in this case both are GET routes with different paths, so registration order doesn't create a capture conflict. The list route uses a static path; the single route uses `{id}` dynamic capture.
 
 ---
 
@@ -112,6 +112,6 @@ $router->get('/articles/{id}', $this->getArticle(...));
 | Return 406 for unsupported `Accept` headers | API-only services should serve JSON to all clients, not refuse |
 | Use `text/json` instead of `application/json` | Non-standard MIME type; some clients won't recognize it |
 | Return plain `application/json` for error responses | Clients can't distinguish errors from success by Content-Type; use `application/problem+json` |
-| Skip validation error `errors` array | Clients can't show field-level error messages to users |
+| Omit the `errors` array from validation errors | Clients can't show field-level error messages to users |
 | Accept `Content-Type: text/plain` for JSON bodies | Ambiguous input; be explicit about what content types are accepted |
 | Trim after validation | `trim()` must come before the empty-string check; `" "` would pass if you check before trimming |

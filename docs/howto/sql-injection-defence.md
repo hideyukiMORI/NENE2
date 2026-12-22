@@ -56,7 +56,7 @@ $rows = $db->fetchAll('SELECT * FROM products WHERE id = ?', [$id]);
 
 PDO's `?` placeholder binds the value as a typed parameter. The value is never interpolated
 into the SQL string. An attacker who sends `id = "1; DROP TABLE products; --"` has their
-entire input stored as a literal string binding — the SQL is not modified.
+entire input bound as a literal string — the SQL is not modified.
 
 ### 2. LIKE wildcard injection: parameterized wildcards
 
@@ -228,7 +228,7 @@ GET /products?q=' AND '1'='2
 ```
 
 **Observed**: Both strings are bound as LIKE parameters. Both return products whose name or
-description contains the literal text `' AND '1'='1`. Neither query modifies the SQL WHERE
+description contains that literal string (`' AND '1'='1` for the first query). Neither query modifies the SQL WHERE
 logic. Both return the same (empty) result set.
 
 **Verdict**: **BLOCKED** — parameterized binding prevents boolean injection.
@@ -254,7 +254,7 @@ as a string value, never executed as SQL.
 
 ### ATK-10 — LIKE metacharacter flood: `%` search
 
-**Attack**: Send `?q=%` to match all products, bypassing a intended empty-search default.
+**Attack**: Send `?q=%` to match all products, bypassing an intended empty-search default.
 
 ```
 GET /products?q=%25   (URL-decoded: %)
@@ -295,7 +295,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 
 **Observed**: PDO executes only one statement per `query()`/`prepare()` call — stacked queries
 are not supported by default. Even if PDO allowed multiple statements, the value is bound as a
-parameter (not interpolated). The injected INSERT is stored as literal LIKE search text.
+parameter (not interpolated). The injected INSERT is treated as literal LIKE search text.
 
 **Verdict**: **BLOCKED** — parameterized binding + PDO single-statement mode prevent stacked queries.
 

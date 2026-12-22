@@ -116,7 +116,7 @@ expose a sequence-name parameter. `RETURNING id` is cleaner and avoids the coupl
 
 ## Resetting test data between tests
 
-Test isolation requires resetting the table between each test case. The correct SQL differs by
+Test isolation requires resetting the table between test cases. The correct SQL differs by
 adapter:
 
 ```php

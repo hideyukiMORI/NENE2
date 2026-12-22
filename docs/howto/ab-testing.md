@@ -78,7 +78,7 @@ if (!in_array($status, $allowed, true)) {
 
 ## Deterministic Variant Assignment
 
-Users must always land in the same variant — use `crc32` for a reproducible, stateless bucket:
+Each user must always land in the same variant — use `crc32` for a reproducible, stateless bucket:
 
 ```php
 class VariantAssigner
@@ -102,7 +102,7 @@ class VariantAssigner
 }
 ```
 
-The DB stores the assignment on first call; subsequent calls return the stored variant — determinism + DB truth.
+The DB stores the assignment on first call; subsequent calls return the stored variant, so assignment is deterministic and the database remains the source of truth.
 
 ## Idempotent Assignment
 
@@ -154,7 +154,7 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 | Random (non-deterministic) assignment | Same user gets different variants on each call; inconsistent experience |
 | No `UNIQUE(experiment_id, user_id)` | Concurrent assignments create duplicate rows; user ends up in multiple variants |
 | Allow assignment in `draft` or `stopped` status | Draft experiments have no valid variants; stopped experiments should not collect new data |
-| Allow backward status transitions | `stopped → active` re-opens a closed experiment; historical data contaminated |
+| Allow backward status transitions | `stopped → active` re-opens a closed experiment; contaminates historical data |
 | No weight validation (allow 0) | Zero total weight causes division-by-zero in bucket calculation |
-| Compute CVR in application with all rows | Fetch all rows then loop; use `GROUP BY` SQL aggregation instead |
-| No event → assignment validation | Events without valid assignment skew per-variant conversion rates |
+| Compute CVR in the application from all rows | Fetch all rows then loop; use `GROUP BY` SQL aggregation instead |
+| No event → assignment validation | Events without a valid assignment skew per-variant conversion rates |

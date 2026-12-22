@@ -129,9 +129,9 @@ The name `public_html` is intentionally compatible with common hosting terminolo
 
 `frontend/` is for optional frontend source code. NENE2's first framework-maintained starter should use React, TypeScript, and Vite. Its build output may be written to `public_html/assets/`, but source files and `node_modules/` must stay outside the document root.
 
-NENE2 should not force React at the framework consumer level. This layout keeps Vue, Nuxt, Next, plain TypeScript, and other frontend stacks replaceable for applications built with NENE2.
+NENE2 should not force React on framework consumers. This layout lets applications built with NENE2 swap in Vue, Nuxt, Next, plain TypeScript, or another frontend stack.
 
-The official starter uses npm, active Node.js LTS, and committed `package-lock.json` for reproducible frontend development. See `docs/development/frontend-integration.md`.
+The official starter uses npm, the Active LTS release of Node.js, and a committed `package-lock.json` for reproducible frontend development. See `docs/development/frontend-integration.md`.
 
 ## Future Extension Points
 

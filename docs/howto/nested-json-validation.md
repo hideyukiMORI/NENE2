@@ -181,4 +181,4 @@ final class OrderValidator
 | Flat error path `"product_id"` for nested items | Client cannot identify which item (index 0, 1, ...) failed |
 | Accept `unit_price: 0` silently | Zero-price items corrupt order totals |
 | Validate items only after top-level passes | Delays feedback; collect all errors in one pass |
-| Stop validation on first item error | Mask further errors in remaining items |
+| Stop validation on first item error | Masks further errors in remaining items |

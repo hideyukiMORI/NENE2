@@ -13,7 +13,7 @@ related: [product-catalog, money-integer-arithmetic]
 
 Demonstrates a price-history API where each product maintains a timeline of price tiers
 (effective periods). The current price and the price at any given point in time can be
-queried. ATK section documents twelve attack vectors with pass/fail verdicts.
+queried. The ATK section documents twelve attack vectors with pass/fail verdicts.
 
 ---
 
@@ -213,7 +213,7 @@ If zero-price is not valid for your domain, change `$amount < 0` to `$amount <= 
 {"amount": -100, "currency": "USD", "effective_from": "2026-05-27T00:00:00Z"}
 ```
 
-**Observed**: `422 Unprocessable Entity` — the check `$amount < 0` returns false.
+**Observed**: `422 Unprocessable Entity` — the check `$amount < 0` is true.
 
 **Verdict**: **BLOCKED** — negative amounts rejected at the application layer.
 
@@ -373,7 +373,7 @@ ID 9 would match. Use `ctype_digit()` for strict path validation when needed.
 **Real vulnerabilities to fix before production**:
 1. **ATK-01** — Add authentication/authorisation
 2. **ATK-02** — Restrict backdating to admin callers (or disallow entirely)
-3. **ATK-06** — Validate `currency` against ISO 4217 allowlist
+3. **ATK-06** — Validate `currency` against an ISO 4217 allowlist
 4. **ATK-08** — Validate `?datetime=` format before DB query
 5. **ATK-10** — Wrap `setPrice` UPDATE+INSERT in a transaction
 

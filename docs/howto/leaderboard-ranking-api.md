@@ -172,7 +172,7 @@ After deletion, `GET /rankings/me` for that user returns 404.
 ### ATK-01 — Submit Score for Another User (Body IDOR) ⚠️ EXPOSED
 
 **Attack**: Attacker sends `{"user_id": 2, "score": 999999}` to push another user to the top of the leaderboard.
-**Result**: EXPOSED — The endpoint uses `user_id` from the request body without verifying the actor matches. An authorization check (`X-User-Id == body.user_id`) prevents this. For competitive leaderboards, derive `user_id` from `X-User-Id` and ignore the body field entirely.
+**Result**: EXPOSED — The endpoint uses `user_id` from the request body without verifying the actor matches. An authorization check (`X-User-Id == body.user_id`) would prevent this. For competitive leaderboards, derive `user_id` from `X-User-Id` and ignore the body field entirely.
 
 ---
 

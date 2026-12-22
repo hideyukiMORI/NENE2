@@ -11,11 +11,11 @@ The standard direction is:
 - Store task-specific checklists in `docs/review/`.
 - Keep checklists short and linked to the source policy docs.
 - Use checklists before pushing, opening a PR, or merging.
-- Mark non-applicable items as `N/A` in judgment, not by deleting the rule.
+- Use your judgment to treat non-applicable items as `N/A`; do not delete the rule.
 - Record which checklist was used in PR descriptions when practical.
 - Use checklists as a safety net, not as a replacement for policy docs.
 
-This Issue defines the policy and first checklist set only. Checklists should evolve as implementation work reveals missing review points.
+This document defines only the policy and the first set of checklists. Checklists should evolve as implementation work reveals missing review points.
 
 ## Goals
 
@@ -24,7 +24,7 @@ Self-review checklists should:
 - reduce missed mandatory rules
 - make AI and human review more consistent
 - connect scattered policy documents to concrete work types
-- keep PR descriptions more honest about verification
+- make PR descriptions more honest about verification
 - help future contributors know what "done" means for each kind of change
 
 ## Non-Goals

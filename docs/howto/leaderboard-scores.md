@@ -71,7 +71,7 @@ Returns the updated personal best on 201:
 
 ## Top-N Ranking Query
 
-Best-per-user ranking with dense rank assignment in PHP:
+Best-per-user ranking with sequential rank assignment in PHP:
 
 ```php
 public function leaderboard(string $game, int $limit): array

@@ -8,7 +8,7 @@ related: [notification-inbox, notification-queue]
 
 # How to Build System Announcement Management
 
-> **Pattern proven by FT190 announcelog** — Time-based system announcements with admin key authentication, per-user dismissal, and priority ordering. 38 tests / 93 assertions PASS。
+> **Pattern proven by FT190 announcelog** — Time-based system announcements with admin key authentication, per-user dismissal, and priority ordering. 38 tests / 93 assertions PASS.
 
 ---
 
@@ -95,7 +95,7 @@ WHERE starts_at <= :now AND ends_at > :now
 ORDER BY priority DESC, id DESC
 ```
 
-ISO 8601 strings in UTC lexicographically sort correctly — `'2025-06-01T...' > '2025-05-01T...'`. Always use UTC in the database.
+ISO 8601 strings in UTC sort correctly in lexicographic order — `'2025-06-01T...' > '2025-05-01T...'`. Always use UTC in the database.
 
 The `ends_at > :now` (strict greater-than) means an announcement expires precisely at `ends_at`, not one second after.
 
@@ -143,7 +143,7 @@ if ($body['ends_at'] <= $body['starts_at']) {
 }
 ```
 
-An announcement with `ends_at <= starts_at` is invisible immediately upon creation — validate and reject rather than silently accept broken data.
+An announcement with `ends_at <= starts_at` is never visible, not even right after creation — validate and reject rather than silently accept broken data.
 
 ---
 

@@ -37,7 +37,7 @@ CREATE TABLE memberships (
 );
 ```
 
-`UNIQUE(group_id, user_id)` prevents duplicate memberships. `CHECK(role IN ...)` blocks invalid roles at DB level.
+`UNIQUE(group_id, user_id)` prevents duplicate memberships. `CHECK(role IN ...)` blocks invalid roles at the DB level.
 
 ## Endpoints
 
@@ -71,7 +71,7 @@ enum MemberRole: string
 ```
 
 Role capabilities:
-- **Owner**: can add/remove members, change roles, cannot be removed
+- **Owner**: can add/remove members and change roles; cannot be removed
 - **Admin**: can add/remove members, cannot change roles
 - **Member**: can only leave (remove self)
 
@@ -276,6 +276,6 @@ Membership check before every operation, `canManageMembers()`/`canChangeRoles()`
 | Skip `canManageMembers()` check | Regular members add/remove anyone |
 | Allow owner removal | Group loses its governing user |
 | No `UNIQUE(group_id, user_id)` | Same user added twice; duplicate membership records |
-| `is_numeric()` check only for X-User-Id | `"1.5"` passes `is_numeric`; use `(int)` cast + validate against DB |
+| Only an `is_numeric()` check for X-User-Id | `"1.5"` passes `is_numeric`; use `(int)` cast + validate against DB |
 | Check membership in actor's own group (not target group) | Cross-group IDOR: owner of group A modifies group B |
 | Allow admin to change roles | Admin self-promotes to owner; role hierarchy bypass |

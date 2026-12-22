@@ -29,7 +29,7 @@ nk_Vf3aB2cX9dJkQmHpNrTsUvWxYzAeBfCg
 type prefix (identifiable in logs)
 ```
 
-`random_bytes(32)` gives 256 bits of entropy. This is computationally infeasible to brute-force regardless of hash speed, so SHA-256 (fast, single-purpose) is appropriate — unlike passwords, API keys are not dictionary-attackable.
+`random_bytes(32)` gives 256 bits of entropy. A key with this much entropy is computationally infeasible to brute-force regardless of hash speed, so SHA-256 (fast, single-purpose) is appropriate — unlike passwords, API keys are not dictionary-attackable.
 
 ## Schema
 
@@ -158,7 +158,7 @@ private function requireScope(ServerRequestInterface $request, ApiKeyScope $requ
 }
 ```
 
-Return `401` for unauthenticated, `403` for authenticated but insufficient scope — never leak whether the key exists.
+Return `401` for unauthenticated requests and `403` for authenticated requests with insufficient scope — never leak whether the key exists.
 
 ## Response filtering
 

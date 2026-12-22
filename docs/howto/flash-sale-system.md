@@ -174,4 +174,4 @@ All 12 attack tests pass.
 | Negative price slips through | Validate `$price >= 0`; also `CHECK (price >= 0)` in schema |
 | User buying same sale twice | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
 | Time comparison on non-ISO strings | Use ISO 8601 (e.g. `date('c')`) — lexicographic ordering is correct |
-| `ends_at` inverted with `starts_at` | Validate `$starts_at < $ends_at` before INSERT |
+| `ends_at` earlier than `starts_at` | Validate `$starts_at < $ends_at` before INSERT |

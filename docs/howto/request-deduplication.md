@@ -79,7 +79,7 @@ if (!is_int($rawAmount) && !(is_string($rawAmount) && ctype_digit($rawAmount))) 
 
 ## TTL and Expiry
 
-Keys expire after 24 hours (86400 seconds). Expired entries are treated as fresh — the same key can be reused after expiry:
+Keys expire after 24 hours (86400 seconds). A request whose key has expired is treated as new — the same key can be reused after expiry:
 
 ```php
 private const int TTL_SECONDS = 86400;
@@ -93,6 +93,6 @@ $expiresAt = (new \DateTimeImmutable($now, new \DateTimeZone('UTC')))
 
 - **SQL injection via key header**: parameterized queries store malicious keys as literals.
 - **Replay flood**: 10 identical requests create exactly 1 record in the business table.
-- **Whitespace-only key**: `trim()` before empty check prevents `"   "` as a valid key.
-- **Type injection in numeric fields**: `ctype_digit()` check rejects partial-integer strings.
+- **Whitespace-only key**: `trim()` before the empty check prevents `"   "` from being accepted as a valid key.
+- **Type injection in numeric fields**: the `ctype_digit()` check rejects partial-integer strings.
 - **No internal leaks**: 400/422 responses contain only the `error` or `errors` fields — no paths, stack traces, or engine details.

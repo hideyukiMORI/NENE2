@@ -84,6 +84,6 @@ $rows         = $this->db->fetchAll(
 | Filter value (`WHERE col = ?`) | `?` placeholder in `$parameters` |
 | LIKE value | `'%' \|\| ? \|\| '%'` — value in `$parameters` |
 | ORDER BY column | Whitelist `in_array` + interpolate only after passing |
-| ORDER direction | Normalize to literal `'ASC'` or `'DESC'` |
+| ORDER BY direction | Normalize to literal `'ASC'` or `'DESC'` |
 | IN list | Build `?` placeholders from `count()`, spread array as params |
 | Table/column name | Whitelist only — never accept from user input |

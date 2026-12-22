@@ -14,7 +14,7 @@ Store and update user-facing profile data: display name, bio, and avatar URL. Pr
 
 A profile management API involves:
 - **Create user** — email-based user registration (one profile per user)
-- **Create profile** — initial profile setup (idempotent-resistant: 409 if already exists)
+- **Create profile** — initial profile setup (not idempotent: returns 409 if a profile already exists)
 - **Get profile** — retrieve current profile data
 - **Update profile** — replace profile fields (ownership enforced)
 
@@ -109,11 +109,11 @@ if ($actorId !== $userId) {
 }
 ```
 
-Non-numeric or missing header resolves to `0`, which never matches a real user ID → 403.
+A non-numeric or missing header resolves to `0`, which never matches a real user ID → 403.
 
 ## Duplicate Profile Prevention
 
-Check for existing profile before inserting and return 409:
+Check for an existing profile before inserting and return 409:
 
 ```php
 if ($this->repo->findByUserId($userId) !== null) {

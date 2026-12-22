@@ -37,7 +37,7 @@ Query params (all reports): `from=YYYY-MM-DD`, `to=YYYY-MM-DD`
 
 ## Date-Range Filter (Safe Parameterized)
 
-Build the WHERE clause dynamically, pass values as bound parameters — never interpolate:
+Build the WHERE clause dynamically and pass values as bound parameters — never interpolate them:
 
 ```php
 private function dateFilter(?string $from, ?string $to): array
@@ -110,7 +110,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## Security Notes
 
-- All query parameters validated before use — SQL injection via `from`/`to`/`limit` is rejected with 422.
-- Item names and customer IDs stored via parameterized queries — special chars and injection attempts are literal strings.
+- All query parameters are validated before use, so SQL injection attempts via `from`/`to`/`limit` are rejected with 422.
+- Item names and customer IDs are stored via parameterized queries, so special characters and injection attempts remain literal strings.
 - `COALESCE(SUM(...), 0)` prevents NULL in summaries when no rows match.
 - Limit clamped to `MAX_LIMIT` — prevents resource exhaustion from huge `LIMIT` values.

@@ -93,7 +93,7 @@ The initial application config includes:
   - `DEMO_TTL_HOURS`: hours a demo org lives before the sweeper expires it. Default: `3`.
   - `DEMO_MAX_ORGS`: instance-wide ceiling on concurrently existing demo orgs,
     enforced both at creation time (capacity guard) and by the sweeper. Default: `200`.
-  - `DEMO_SLUG_ATTEMPTS`: random slug candidates tried before a conflict is fatal. Default: `5`.
+  - `DEMO_SLUG_ATTEMPTS`: number of random slug candidates to try before a conflict becomes fatal. Default: `5`.
 
 `.env.example` documents safe local defaults. Raw environment access stays inside `ConfigLoader`; application and infrastructure code should receive `AppConfig` and focused nested config objects such as `DatabaseConfig`.
 

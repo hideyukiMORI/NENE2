@@ -71,7 +71,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Add, remove, update, and delete operations require the actor to be the collection owner. Unlike visibility, write-access failures return 403 (the collection's existence is already known at this point).
+Add, remove, update, and delete operations require the actor to be the collection owner. Unlike visibility failures, write-access failures return 403 (the collection's existence is already known at this point).
 
 ## UNIQUE(collection_id, article_id) — Deduplication
 
@@ -91,7 +91,7 @@ $this->repository->addItem($id, $articleId, date('c'));
 $isPublic = isset($body['is_public']) && $body['is_public'] === true;
 ```
 
-`is_public` is stored as INTEGER (0/1) in SQLite. On read: `(bool) $collection['is_public']`. On write: strict `=== true` check prevents string `"true"` from enabling public access.
+`is_public` is stored as INTEGER (0/1) in SQLite. On read: `(bool) $collection['is_public']`. On write: a strict `=== true` check prevents string `"true"` from enabling public access.
 
 ## Response Shape
 

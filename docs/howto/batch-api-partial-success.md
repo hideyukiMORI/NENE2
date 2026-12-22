@@ -13,8 +13,6 @@ related: [bulk-operations-partial-success, implement-bulk-endpoint, bulk-status-
 > **FT precursor**: FT182 (first batchlog coverage).
 
 When clients submit an array of items in a single request, some items may be
-
-When clients submit an array of items in a single request, some items may be
 valid and others invalid. Rejecting the whole batch on any error wastes the
 valid items; silently skipping errors hides bugs. The _partial success_ pattern
 accepts what it can and reports what it cannot — per item, by index.
@@ -227,9 +225,9 @@ Partial success creates a write-then-error scenario. If the client retries the
 full batch after a network failure, previously created items may be duplicated.
 Options:
 
-- **Idempotency key**: include a client-generated UUID per batch; server stores
+- **Idempotency key**: include a client-generated UUID per batch; the server stores
   it and deduplicates.
-- **Client deduplication**: client tracks which indices succeeded and only
+- **Client deduplication**: the client tracks which indices succeeded and only
   re-submits failed items.
 - **Natural uniqueness**: use a unique constraint (e.g., external ID) and treat
   duplicate-key errors as success.
@@ -243,7 +241,7 @@ Production batch APIs should implement one of the above strategies.
 
 - **V::bodyInt() for all numeric fields** — reject strings, floats, bools, null
   in JSON body.
-- **V::str() for string fields** — rejects non-string, trims, checks length;
+- **V::str() for string fields** — rejects non-strings, trims, checks length;
   check `=== ''` for required fields after trim.
 - **User scoping** — each item is bound to the authenticated user ID from the
   header (`V::userId()`), never from the request body.

@@ -92,7 +92,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
    request inserted the same row between our `SELECT` and `INSERT`. Treat this as "removed"
    (the concurrent toggle won) → return `false`.
 
-**Why `SELECT` then `INSERT`?** An alternative is `INSERT OR IGNORE` and checking `changes() == 0`
+**Why `SELECT` then `INSERT`?** An alternative is to use `INSERT OR IGNORE` and check `changes() == 0`
 to detect the case where the row already existed. The explicit `SELECT` approach makes the intent
 clearer and produces a cleaner return value (added vs removed) without requiring a subsequent query.
 
@@ -226,7 +226,7 @@ would insert two identical rows. The constraint + exception handler keeps the in
 |---|---|---|
 | Toggle endpoint | `PUT` | Semantically appropriate; idempotent |
 | Reaction identity | 4-column composite key | No separate reaction type table needed |
-| `target_type` | PATH parameter | Allows one endpoint to serve multiple entity types |
+| `target_type` | Path parameter | Allows one endpoint to serve multiple entity types |
 | `user_id` in request body | Required field | Avoids requiring auth middleware for this FT |
 | `user_id` in summary | Query parameter | Optional — summary is public; per-user detail is opt-in |
 

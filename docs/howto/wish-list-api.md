@@ -15,7 +15,7 @@ This guide demonstrates a personal wish list API with full CRUD, admin override,
 - Users manage private wish lists via `POST /wishes`, `GET /wishes/{id}`, `PATCH /wishes/{id}`, `DELETE /wishes/{id}`.
 - `GET /users/{userId}/wishes` lists a user's wishes (owner or admin only).
 - IDOR: non-owners always get 404 (not 403) to avoid revealing resource existence.
-- Admins identified by `X-Admin-Key` header; fail-closed when key is empty.
+- Admins are identified by the `X-Admin-Key` header; the check fails closed when the key is empty.
 
 ## Schema
 

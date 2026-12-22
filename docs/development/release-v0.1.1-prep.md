@@ -6,7 +6,7 @@ It does not create a tag.
 
 ## Decision
 
-`v0.1.1` is a good checkpoint release candidate after the completed LLM Delivery Starter and Client Delivery Hardening increments.
+`v0.1.1` is a good checkpoint release candidate now that the LLM Delivery Starter and Client Delivery Hardening increments are complete.
 
 Reason:
 

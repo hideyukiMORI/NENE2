@@ -23,7 +23,7 @@ The response carries reason codes only — never raw database names, hosts, or r
 | `app_identity` | `not_evaluated` \| `match` \| `mismatch` \| `absent`. |
 | `tenant` | `not_applicable` \| `match` \| `mismatch`. |
 
-`ahead`, `foreign`, an `app_identity: mismatch`, and a `tenant: mismatch` all refuse automatically.
+`ahead`, `foreign`, an `app_identity: mismatch`, and a `tenant: mismatch` all produce an automatic refusal.
 
 ## Application identity
 
@@ -79,6 +79,6 @@ After backfilling, subsequent preflights report `app_identity: match`. Only a ma
 
 ## Scope
 
-Identity and tenant matching are the marker comparison only — richer tenant resolution belongs in an
+Identity and tenant matching consist only of the marker comparison — richer tenant resolution belongs in an
 application-specific `DatabaseCandidateInspector`. Applying a database switch, hot-swapping live
 connections, and running migrations are out of scope for this endpoint; it is read-only diagnosis.

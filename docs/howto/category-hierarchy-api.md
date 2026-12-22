@@ -267,7 +267,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-02 — Non-existent Parent ID on Create 🚫 BLOCKED
 
 **Attack**: Attacker sends `{"name": "Orphan", "parent_id": 9999}` to create a dangling category.
-**Result**: BLOCKED — Repository looks up parent before insert; missing parent throws `CategoryNotFoundException` → 404. No orphan row is created.
+**Result**: BLOCKED — The repository looks up the parent before the insert; a missing parent throws `CategoryNotFoundException` → 404. No orphan row is created.
 
 ---
 
@@ -302,14 +302,14 @@ DELETE FROM categories WHERE id = ?
 ### ATK-07 — Deep Chain CTE Depth Bomb ✅ SAFE
 
 **Attack**: Attacker creates a 1000+-level deep chain to exhaust the CTE recursion limit.
-**Result**: SAFE — SQLite's default recursion limit for CTEs is 1000. A very long chain could trigger this limit. In practice, rate limiting and per-request node creation cost make this impractical. Add a `MAX_DEPTH` guard on insert (e.g., reject `depth > 20`) for production deployments.
+**Result**: SAFE — SQLite's default recursion limit for CTEs is 1000. A very long chain could trigger this limit. In practice, rate limiting and the cost of creating one node per request make this impractical. Add a `MAX_DEPTH` guard on insert (e.g., reject `depth > 20`) for production deployments.
 
 ---
 
 ### ATK-08 — ID Enumeration via GET /categories/{id} 🚫 BLOCKED
 
 **Attack**: Attacker iterates integer IDs to enumerate all categories including those they should not see.
-**Result**: BLOCKED — If categories are per-user or per-tenant, authorization checks (JWT tenant claim / ownership) guard individual GET. The treelog demonstrates public read access as a baseline; scope restriction is an authorization layer concern.
+**Result**: BLOCKED — If categories are per-user or per-tenant, authorization checks (JWT tenant claim / ownership) guard each individual GET request. The treelog example demonstrates public read access as a baseline; scope restriction is an authorization layer concern.
 
 ---
 
@@ -358,7 +358,7 @@ DELETE FROM categories WHERE id = ?
 | ATK-11 | Sequential subtree pruning | ✅ SAFE (valid operation) |
 | ATK-12 | Race condition hasChildren + child insert | 🚫 BLOCKED |
 
-**6 BLOCKED, 4 SAFE, 0 EXPOSED** — No critical findings. Add `MAX_DEPTH` guard on insert for production deployments.
+**8 BLOCKED, 4 SAFE, 0 EXPOSED** — No critical findings. Add a `MAX_DEPTH` guard on insert for production deployments.
 
 ---
 
@@ -367,7 +367,7 @@ DELETE FROM categories WHERE id = ?
 | Anti-pattern | Risk |
 |---|---|
 | Compute depth by counting ancestors on each request | O(depth) N+1 queries; use stored `depth` column |
-| Allow parent_id update (reparenting) without recomputing subtree depths | Stored `depth` values for entire subtree become stale/wrong |
+| Allow parent_id update (reparenting) without recomputing subtree depths | Stored `depth` values for the entire subtree become stale/wrong |
 | No `ON DELETE RESTRICT` on parent FK | Application bug silently orphans child rows |
 | Return 200 with empty list for non-existent category ancestors/descendants | Callers cannot distinguish "no ancestors" from "category not found" |
 | Accept `depth` from client input | Attacker sets `depth=0` on a deep child, breaking tree invariants |

@@ -47,7 +47,7 @@ Local AI and MCP commands must:
 
 Local AI and MCP commands must not:
 
-- run production credentials or production database URLs
+- use production credentials or production database URLs
 - modify databases outside documented test or migration commands
 - bypass application authorization in a way that resembles production behavior
 - commit generated build output unless a release policy explicitly requires it

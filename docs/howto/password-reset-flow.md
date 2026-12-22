@@ -36,7 +36,7 @@ CREATE TABLE password_resets (
 );
 ```
 
-`token_hash TEXT UNIQUE` — stores SHA-256 of the raw token. Raw token is sent to client and never stored.
+`token_hash TEXT UNIQUE` — stores SHA-256 of the raw token. The raw token is sent to the client and never stored.
 
 ## Endpoints
 
@@ -88,7 +88,7 @@ $tokenHash = hash('sha256', $rawToken);
 $reset     = $this->repo->findByTokenHashOrNull($tokenHash);
 ```
 
-The raw token arrives in the request path. The server hashes it and queries the DB. SHA-256 is deterministic — same raw token always produces the same hash.
+The raw token arrives in the request path. The server hashes it and queries the DB. SHA-256 is deterministic — the same raw token always produces the same hash.
 
 ## Token Lifecycle States
 
@@ -126,7 +126,7 @@ $this->repo->markUsed($tokenHash, $now);  // set used_at = $now
 return $this->json->create(['status' => 'completed'], 200);
 ```
 
-Both operations should be in a transaction in production. If `updatePasswordHash` succeeds but `markUsed` fails, the user is reset but the token remains reusable.
+Both operations should be in a transaction in production. If `updatePasswordHash` succeeds but `markUsed` fails, the password is reset but the token remains reusable.
 
 ## Password Validation
 
@@ -155,7 +155,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 ### V-02 — Token brute-force 🛡️ SAFE
 
 **Threat**: Attacker guesses token values and submits them to reset any account.
-**Defense**: `bin2hex(random_bytes(32))` generates 256-bit entropy (64 hex chars). At 10,000 guesses/second, brute-forcing would take ~10^65 years. SHA-256 hash comparison prevents length-extension and timing oracle.
+**Defense**: `bin2hex(random_bytes(32))` generates 256-bit entropy (64 hex chars). At 10,000 guesses/second, brute-forcing would take ~10^65 years. SHA-256 hash comparison prevents length-extension attacks and timing oracles.
 **Result**: SAFE — 256-bit entropy is unguessable.
 
 ---
@@ -170,7 +170,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 
 ### V-04 — Expired token accepted 🛡️ SAFE
 
-**Threat**: Attacker saves a token, waits for user to log in, then uses the old token.
+**Threat**: Attacker saves a token, waits for the user to log in, then uses the old token.
 **Defense**: `isExpired($now)` checks `expires_at`. Tokens expire after 1 hour → 410 Gone.
 **Result**: SAFE — time-bounded tokens prevent delayed attacks.
 
@@ -180,7 +180,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 
 **Threat**: Submit `'; DROP TABLE password_resets; --` as the token.
 **Defense**: `hash('sha256', $rawToken)` produces a 64-char hex string regardless of input. The hash is used in a parameterized query (`WHERE token_hash = ?`). SQL injection via path parameter is not possible.
-**Result**: SAFE — hashing + parameterized query double-blocks injection.
+**Result**: SAFE — hashing and the parameterized query each block injection.
 
 ---
 
@@ -203,7 +203,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 ### V-08 — Account takeover by creating duplicate reset token 🛡️ SAFE
 
 **Threat**: Attacker predicts or collides with another user's token hash.
-**Defense**: `token_hash TEXT UNIQUE` — duplicate hashes are rejected by DB. With 256-bit entropy, collision probability is negligible (birthday bound ~2^128 attempts for 50% collision probability).
+**Defense**: `token_hash TEXT UNIQUE` — duplicate hashes are rejected by the DB. With 256-bit entropy, collision probability is negligible (birthday bound ~2^128 attempts for 50% collision probability).
 **Result**: SAFE — UNIQUE constraint + 256-bit entropy prevent collision.
 
 ---

@@ -136,12 +136,12 @@ If a domain exception produces a **500 Internal Server Error** instead of the ex
 
 1. **Handler not added to `domainExceptionHandlers`** — double-check that the handler
    class is included in the array passed to `RuntimeApplicationFactory`.
-2. **`supports()` method mismatch** — ensure `supports()` checks for the exact exception
+2. **`supports()` method mismatch** — ensure `supports()` checks for the right exception
    class that is actually thrown. If the thrown exception is a subclass and `supports()`
    uses `instanceof ExactClass`, child-class exceptions will still match. But if the
    class hierarchy is inverted (handler checks a parent, exception is a different branch),
    no handler will match.
-3. **Handler registered but wrong order** — handlers are tried in order. If a catch-all
+3. **Handler registered but in the wrong order** — handlers are tried in order. If a catch-all
    handler appears first and its `supports()` is too broad, it may swallow exceptions
    that a later handler should handle.
 

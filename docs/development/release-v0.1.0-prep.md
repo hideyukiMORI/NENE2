@@ -25,7 +25,7 @@ The release should still be described as early `0.x` framework foundation work. 
 
 Potential release highlights:
 
-- JSON API first runtime with `/` and `/health` endpoints.
+- JSON API-first runtime with `/` and `/health` endpoints.
 - Internal router with full-segment path parameters.
 - PSR-15 middleware pipeline foundation with request id, security, CORS, and request size policies.
 - RFC 9457 Problem Details response policy and shared OpenAPI schemas.

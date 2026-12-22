@@ -22,7 +22,7 @@ $now = new \DateTimeImmutable('now');
 $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 ```
 
-For stored timestamps, format as ISO8601 UTC:
+For stored timestamps, format as ISO 8601 UTC:
 
 ```php
 $now->format('Y-m-d\TH:i:s\Z') // → "2026-05-20T15:00:00Z"
@@ -173,7 +173,7 @@ SELECT * FROM logs WHERE STRFTIME('%Y-%m', created_at) = '2026-05';
 ### The trap: "today" differs by timezone
 
 If your users are in JST (UTC+9), "today" in JST starts 9 hours before "today" in UTC.
-`DATE('now')` in SQLite returns the UTC date — this is a mismatch.
+`DATE('now')` in SQLite returns the UTC date, so the two can differ.
 
 ```php
 // Wrong: SQLite DATE('now') = UTC date, not user's local date
@@ -202,7 +202,7 @@ SELECT * FROM cards WHERE next_review_at <= DATE('now');
 SELECT DATE('now', '+' || interval_days || ' days') AS next_date FROM cards;
 ```
 
-This is useful in a `UPDATE` statement when advancing a schedule:
+This is useful in an `UPDATE` statement when advancing a schedule:
 
 ```php
 $this->db->execute(

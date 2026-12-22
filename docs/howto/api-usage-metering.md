@@ -157,7 +157,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ### V-03 — Non-Positive daily_limit ✅ SAFE
 
-**Risk**: `daily_limit=0` or `-1` permanently locks out user.
+**Risk**: `daily_limit=0` or `-1` permanently locks out the user.
 **Finding**: SAFE — 422 for `daily_limit <= 0`.
 
 ---

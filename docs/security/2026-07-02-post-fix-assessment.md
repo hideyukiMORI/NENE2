@@ -79,7 +79,7 @@ Every `EXPOSED` finding from #1441 was confirmed remediated.
 
 Confirmed intact (evidence in the run above and the audit report on #1441):
 
-- Parameterized SQL end-to-end; no dynamic SQL reaches user input.
+- Parameterized SQL end-to-end; no user input reaches dynamic SQL.
 - Constant-time secret comparison (`hash_equals`) for API keys, JWT signatures,
   TOTP codes, and recovery codes.
 - Strict HS256-only JWT verification with mandatory `exp`.
@@ -104,7 +104,7 @@ than as defects:
   could mislead an LLM client.
 - **`InMemoryRateLimitStorage`** is non-atomic and single-process — documented as
   dev-only; production deployments must use a shared atomic store.
-- **Front controller** has no bootstrap-level `try/catch`; leak safety before the
+- **Front controller** has no bootstrap-level `try/catch`; protection against leaks before the
   pipeline depends on `display_errors=Off` (set in the shipped image).
 - **Docs toolchain** (`esbuild`/`vite`/`vitepress`) carries dev-server-only
   advisories with no upstream fix; not part of the production runtime.
@@ -113,7 +113,7 @@ than as defects:
 
 NENE2 at v1.5.332 withstands the full ATK battery with **zero exposed findings**.
 All previously identified issues are remediated and regression-verified, and the
-core security controls hold. The remaining items are low-severity hardening
+core security controls hold. The remaining items are informational hardening
 opportunities, not exploitable defects.
 
 ---

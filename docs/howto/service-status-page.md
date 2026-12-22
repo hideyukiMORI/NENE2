@@ -55,7 +55,7 @@ if (!$this->requireAdmin($request)) {
 ```
 
 **Why `V::secret()` not `=== $key`:**
-- `===` is short-circuit: timing varies with match length → timing oracle
+- `===` short-circuits: timing varies with match length → timing oracle
 - `hash_equals()` is constant-time regardless of where strings differ
 - The `$expected !== ''` guard prevents accidentally accepting empty keys
 

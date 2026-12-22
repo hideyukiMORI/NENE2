@@ -118,7 +118,7 @@ CREATE TABLE bookmarks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-For MySQL integration tests, `SET FOREIGN_KEY_CHECKS = 0` before dropping tables to avoid FK dependency order issues.
+For MySQL integration tests, run `SET FOREIGN_KEY_CHECKS = 0` before dropping tables to avoid FK dependency order issues.
 
 ## MySQL Integration Test Pattern
 

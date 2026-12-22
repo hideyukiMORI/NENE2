@@ -36,7 +36,7 @@ CREATE TABLE data_exports (
 );
 ```
 
-`token` is a 64-character hex string for download URL. `payload` is null until the export is processed.
+`token` is a 64-character hex string used in the download URL. `payload` is null until the export is processed.
 
 ## Endpoints
 
@@ -136,7 +136,7 @@ if ($export->status !== 'ready') {
 | Anti-pattern | Risk |
 |---|---|
 | Include `password_hash` in GET response | Password hash exposed; enables offline cracking |
-| Include `phone` in GET response without auth | PII leak; phone numbers exposed to anyone who knows user ID |
+| Include `phone` in GET response without auth | PII leak; phone numbers exposed to anyone who knows the user ID |
 | Include `password_hash` in export payload | GDPR violation; export is a user-facing data portability document |
 | Use `PASSWORD_MD5` or `PASSWORD_DEFAULT` | Weak password hashing; upgrade to ARGON2ID |
 | Return 404 for expired exports (not 410) | 404 hides the distinction between "never existed" and "expired" |

@@ -136,7 +136,7 @@ if ($token['user_id'] !== $userId) {
 }
 ```
 
-This prevents ATK-04 — Bob using his own user path but revoking Alice's token ID.
+This prevents ATK-04 — Bob using his own user path but trying to revoke Alice's token by its ID.
 
 ---
 

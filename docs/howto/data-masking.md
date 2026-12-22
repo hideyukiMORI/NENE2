@@ -86,7 +86,7 @@ Examples:
 
 ## Role-Based Unmask
 
-The handler checks the `X-Role` header. Admin access requires `X-Accessor` to enforce audit trail:
+The handler checks the `X-Role` header. Admin access requires `X-Accessor` to enforce an audit trail:
 
 ```php
 $role     = $request->getHeaderLine('X-Role');
@@ -123,4 +123,4 @@ public function logAccess(int $customerId, string $accessor, string $now): void
 - **Forced accessor**: admin unmask requires `X-Accessor`; 403 if absent — no anonymous admin access.
 - **Immutable audit**: no route deletes or updates audit entries.
 - **Parameterized storage**: PII is stored via prepared statements — SQL injection attempts are stored as literals.
-- **Role precision**: only exact `admin` value grants unmask; `ADMIN`, `superuser`, etc. are treated as regular users.
+- **Role precision**: only the exact `admin` value grants unmask; `ADMIN`, `superuser`, etc. are treated as regular users.

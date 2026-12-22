@@ -26,7 +26,7 @@ CREATE TABLE places (
 );
 ```
 
-`REAL` type stores IEEE 754 double-precision floats. No DB-level coordinate constraints — validation is enforced in the application layer.
+The `REAL` type stores IEEE 754 double-precision floats. No DB-level coordinate constraints — validation is enforced in the application layer.
 
 ## Endpoints
 
@@ -92,7 +92,7 @@ class GeoCalculator
 }
 ```
 
-The Haversine formula computes great-circle distance in km. Accurate for small and large distances.
+The Haversine formula computes great-circle distance in km. It is accurate for both short and long distances.
 
 ## Nearby Search — Bounding Box Pre-filter + Haversine Post-filter
 
@@ -119,7 +119,7 @@ Two-phase search:
 1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — fast pre-filter using the index.
 2. PHP Haversine for exact distance check — filters out corners of the bounding box.
 
-`clampRadius()` limits to 20,000 km (half Earth's circumference) — no crash on arbitrarily large radius.
+`clampRadius()` limits to 20,000 km (half Earth's circumference), so an arbitrarily large radius cannot cause a crash.
 
 ## Radius Validation
 
@@ -266,7 +266,7 @@ Inverted bounding boxes (min > max) are rejected. An inverted bbox would return 
 |---|---|
 | No coordinate range validation | `latitude=999` accepted; Haversine returns NaN or meaningless distance |
 | Accept `"NaN"` string as coordinate | `is_numeric("NaN")` is false in PHP but `(float)"NaN"` is `NAN`; always check `is_numeric()` first |
-| No max radius limit | `radius_km=999999999` runs full table scan; DoS via expensive bounding-box query |
+| No max radius limit | `radius_km=999999999` runs a full table scan; DoS via expensive bounding-box query |
 | Skip bounding-box pre-filter | Haversine runs on all rows; O(n) for every nearby query |
 | Allow inverted bounding box | `min_lat > max_lat` returns empty results silently or crashes SQL |
 | Register `/{id}` before `/nearby` and `/bbox` | `GET /places/nearby` captured by `{id}` → 404 or wrong handler |

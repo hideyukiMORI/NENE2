@@ -14,7 +14,7 @@ The standard direction is:
 - Small NENE2 helpers and adapters around PSR interfaces.
 - Explicit routing and dispatch rules that remain easy for humans and AI agents to trace.
 
-This Issue defines the policy and directories only. Runtime packages and implementations should be added in a later Issue.
+This document defines only the policy and directories. Runtime packages and implementations should be added in a later Issue.
 
 ## Standard Directories
 

@@ -102,7 +102,7 @@ if ((int) $article['author_id'] !== $actorId) {
 }
 ```
 
-Once published, the article content is frozen. The author must unpublish (which is not supported here) to edit — in this design, publish is a one-way gate.
+Once published, the article content is frozen. Editing would require unpublishing, which is not supported here — in this design, publishing is a one-way gate.
 
 ## List Endpoint — Published Only
 
@@ -129,10 +129,10 @@ if ((int) $article['author_id'] !== $actorId) {
 
 | Anti-pattern | Risk |
 |---|---|
-| Allow status in create body | Client starts article as `'published'` bypassing review workflow |
+| Allow status in create body | Client creates an article as `'published'`, bypassing the review workflow |
 | Return 403 for non-author draft GET | Reveals the article exists; use 404 to hide unpublished content |
 | Allow editing published articles | Retroactively changes live content; violates reader trust |
 | Allow archive → published transition | Archived articles reappear unexpectedly |
-| List drafts in public listing | Unpublished content is exposed before ready |
+| List drafts in public listing | Unpublished content is exposed before it is ready |
 | No `CHECK (status IN (...))` | Direct DB inserts can set arbitrary status strings |
-| archived articles return 200 to non-authors | Tells non-authors that content existed and was archived |
+| Return 200 to non-authors for archived articles | Tells non-authors that content existed and was archived |

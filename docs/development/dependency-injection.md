@@ -14,7 +14,7 @@ The standard direction is:
 - Keep framework core separate from application service definitions.
 - Make dependency graphs readable to humans and AI agents.
 
-This Issue defines the policy and directories only. Container packages and implementations should be added in a later Issue.
+This document defines only the policy and directories. Container packages and implementations should be added in a later Issue.
 
 ## Standard Directories
 

@@ -55,7 +55,7 @@ The response includes `total` (count of all comments for the resource), `limit`,
 
 ## Limit Clamping
 
-Invalid or out-of-range limit/offset values are silently clamped to safe defaults:
+Invalid limit/offset values silently fall back to the defaults, and out-of-range values are clamped to the allowed bounds:
 
 ```php
 private function clampInt(string $raw, int $default, int $min, int $max): int
@@ -68,7 +68,7 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 }
 ```
 
-`ctype_digit()` is used to avoid ReDoS on the query string.
+`ctype_digit()` is used instead of a regular expression to avoid ReDoS on the query string.
 
 ## IDOR: Author-Only Deletion
 
@@ -82,7 +82,7 @@ if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
 
 ## Resource Isolation
 
-All queries include `WHERE resource_id = :rid`, ensuring comments for resource 1 are never mixed with resource 2.
+All queries include `WHERE resource_id = :rid`, ensuring comments for resource 1 are never mixed with those for resource 2.
 
 ## Validation Rules
 

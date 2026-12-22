@@ -17,7 +17,7 @@ Pattern demonstrated by the **polllog** field trial (FT217).
 - Public and private polls (private: admin-only access)
 - One vote per user per poll (enforced by UNIQUE constraint)
 - Live result aggregation with per-option vote counts
-- Total vote sum across all options
+- Total vote count across all options
 
 ## Schema
 
@@ -147,5 +147,5 @@ if (!(bool) $poll['is_public'] && !$this->isAdmin($req)) {
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` before `hash_equals()`
 - **`is_int()`**: Strict type check for `option_id` — rejects floats/strings
 - **`ctype_digit()`**: ReDoS-safe integer validation for path IDs
-- **Cross-poll option injection**: `WHERE id = :oid AND poll_id = :pid` prevents using option from different poll
+- **Cross-poll option injection**: `WHERE id = :oid AND poll_id = :pid` prevents using an option from a different poll
 - **`is_bool()`**: Strict check for `is_public` flag — rejects `1`/`0`/`"true"` etc.

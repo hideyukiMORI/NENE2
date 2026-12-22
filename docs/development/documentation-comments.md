@@ -14,7 +14,7 @@ The standard direction is:
 - Keep file headers minimal.
 - Use repository-level license metadata as the source of truth.
 
-This Issue defines the policy only. Automated documentation generation can be decided later.
+This document defines only the policy. Automated documentation generation can be decided later.
 
 ## PHPDoc
 
@@ -111,7 +111,7 @@ import type { Example } from './example';
 
 The repository-level `LICENSE`, `composer.json`, and future `package.json` license fields are the source of truth for licensing.
 
-SPDX file headers are allowed only when a future distribution or compliance need requires them. If adopted, they should be introduced consistently through tooling instead of manually added case by case.
+SPDX file headers are allowed only when a future distribution or compliance need requires them. If adopted, they should be introduced consistently through tooling instead of being added manually case by case.
 
 Example if required later:
 

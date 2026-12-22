@@ -114,7 +114,7 @@ if ($ids === []) {
 }
 ```
 
-Non-integer values are silently filtered via `array_filter(..., is_int(...))`. After
+Non-integer values are silently filtered out via `array_filter(..., is_int(...))`. After
 filtering, if the result is empty, a 422 is returned.
 
 ```php
@@ -189,7 +189,7 @@ CREATE TABLE tasks (
 
 **Observed**: `200 OK` — no token required.
 
-**Verdict**: **EXPOSED** (by design for FT85 demo). Add authentication and authorisation
+**Verdict**: **EXPOSED** (by design for the FT85 demo). Add authentication and authorisation
 in production. Restrict bulk mutations to the task owner or an admin role.
 
 ---
@@ -229,7 +229,7 @@ in `array_filter()`. Only integers reach the `IN` clause. The `implode` + `array
 pattern generates the correct number of `?` placeholders — no string concatenation of
 user data.
 
-**Verdict**: **BLOCKED** — `is_int()` filter + parameterised `IN` clause prevents injection.
+**Verdict**: **BLOCKED** — the `is_int()` filter and the parameterised `IN` clause prevent injection.
 
 ---
 
@@ -290,7 +290,7 @@ user data.
 up as `cancelled`. No deduplication occurs.
 
 **Verdict**: **ACCEPTED BY DESIGN** — last-write-wins semantics are consistent for
-simple task management. If conflicts should be rejected, deduplicate `ids` before
+simple task management. If conflicts should be rejected, check `ids` for duplicates before
 processing and return an error on duplicates.
 
 ---

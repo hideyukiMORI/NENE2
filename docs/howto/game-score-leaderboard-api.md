@@ -221,7 +221,7 @@ ORDER BY best_score DESC
 LIMIT ?
 ```
 
-`RANK() OVER (ORDER BY MAX(score) DESC)` assigns the same rank to tied players (gaps in subsequent ranks). If you prefer no gaps, use `DENSE_RANK()`.
+`RANK() OVER (ORDER BY MAX(score) DESC)` assigns the same rank to tied players, leaving gaps in subsequent ranks. If you prefer no gaps, use `DENSE_RANK()`.
 
 ---
 
@@ -229,7 +229,7 @@ LIMIT ?
 
 | Anti-pattern | Risk |
 |---|---|
-| Allow negative scores at application layer only | `CHECK(score >= 0)` DB constraint is the final guard; application validation can be bypassed |
+| Reject negative scores at the application layer only | `CHECK(score >= 0)` DB constraint is the final guard; application validation can be bypassed |
 | Insert bulk entries one by one without transaction | Partial failure leaves half the batch in DB; impossible to distinguish committed from uncommitted |
 | Validate bulk entries inside the insert loop | First N entries are inserted before validation fails; partial data in DB |
 | Use `score = MAX(score)` without GROUP BY | Aggregates entire table without player grouping; wrong leaderboard results |

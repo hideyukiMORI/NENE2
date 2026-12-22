@@ -8,7 +8,7 @@ related: [rbac-jwt-auth, add-jwt-authentication, bearer-token-middleware]
 
 # How-To: Role-Based Access Control (RBAC)
 
-Implementing role-based access control with JWT claims and `BearerTokenMiddleware`.
+This guide shows how to implement role-based access control with JWT claims and `BearerTokenMiddleware`.
 
 ---
 
@@ -41,7 +41,7 @@ if ($actualRole !== Role::Admin) {
 
 | Approach | Pro | Con |
 |---|---|---|
-| Role in JWT claims | No DB query per request | Role changes take effect only after token expires |
+| Role in JWT claims | No DB query per request | Role changes take effect only after the token expires |
 | DB lookup per request | Immediate role changes | Extra query on every authenticated request |
 
 For most applications the JWT approach is appropriate. For high-security contexts (medical, financial, admin privilege revocation) add a DB lookup on sensitive operations.
@@ -235,7 +235,7 @@ return $this->json->createEmpty(204);
 - [ ] `role` claim is decoded with `Role::tryFrom()` (not `Role::from()` — throws on unknown values)
 - [ ] 403 is returned for insufficient permissions, 401 for unauthenticated (not both as 401)
 - [ ] `requireRole()` also calls `requireAuth()` — no duplicate auth checks needed
-- [ ] `BearerTokenMiddleware` exclusion is understood: excluded paths bypass claims attribute
+- [ ] `BearerTokenMiddleware` exclusion is understood: excluded paths do not get the claims attribute
 - [ ] Handlers on excluded paths call `requireAuth()` with manual token verification
 - [ ] 204 responses use `createEmpty(204)` not `create(null, 204)`
 - [ ] JWT role caching is understood: role changes take effect only after token expiry

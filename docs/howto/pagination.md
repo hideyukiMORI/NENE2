@@ -59,7 +59,7 @@ SELECT * FROM articles ORDER BY id DESC LIMIT 20 OFFSET 5000;
 
 ## Cursor pagination
 
-The cursor is the `id` of the last-seen row. Each page fetches rows "before" the cursor (for descending order) using `WHERE id < cursor`, which the index services with a seek — no rows before the cursor are touched.
+The cursor is the `id` of the last-seen row. Each page fetches rows "before" the cursor (for descending order) using `WHERE id < cursor`, which the index serves with a seek — no rows before the cursor are touched.
 
 ```php
 private function listByCursor(ServerRequestInterface $request): ResponseInterface

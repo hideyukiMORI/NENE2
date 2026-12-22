@@ -17,7 +17,7 @@ Pattern demonstrated by the **invitelog** field trial (FT221).
 - Generate invitation tokens (`bin2hex(random_bytes(16))` = 32 lowercase hex chars)
 - Set per-invitation expiry date (ISO 8601)
 - Accept/use invitation (one-time, tracks invitee)
-- User-scoped invitation list (IDOR: only self can view)
+- User-scoped invitation list (IDOR protection: users can view only their own list)
 - Status lifecycle: `pending → used` (expired detected on use)
 
 ## Schema
@@ -96,4 +96,4 @@ The `GET /invitations/{token}` endpoint uses the token itself as the secret — 
 - **Token pattern validation**: `/\A[0-9a-f]{32}\z/` — blocks SQL injection, oversized tokens
 - **`ctype_digit()`**: ReDoS-safe integer validation for user ID path params
 - **ISO 8601 expiry validation**: Regex pattern + lexicographic comparison (UTC)
-- **Expiry checked on use**: Not pre-filtered — token lookup returns result, then expiry is checked
+- **Expiry checked on use**: Not pre-filtered — the token lookup returns a result, then expiry is checked

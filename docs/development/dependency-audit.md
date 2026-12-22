@@ -5,7 +5,7 @@ when a fix is genuinely unreachable.
 
 ## Why this exists
 
-NENE2 is the framework the other products build on, so a hole here is not one project's hole.
+NENE2 is the framework the other products build on, so a hole here is not just one project's hole.
 Until 2026-08, this repository had no npm dependency audit at all: no `audit-ci.jsonc`, no
 `npm audit` in any workflow, and no `audit` script. An empty allowlist looked like strictness;
 it was absence.
@@ -44,7 +44,7 @@ advisory lookup silently attached to it.
 | Allowlist | empty | empty |
 
 Both gates report nothing at high/critical
-today — **that is the intended state, not a reason to drop it.** It is what stops the frontend
+today — **that is the intended state, not a reason to drop the frontend gate.** That gate is what stops the frontend
 tree from falling behind unnoticed; a gate that only exists where problems are already known
 cannot catch the next one.
 

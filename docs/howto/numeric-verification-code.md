@@ -79,7 +79,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` uses CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` ensures leading zeros (e.g., `000042`).
+`random_int(0, 999999)` uses a CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` ensures leading zeros (e.g., `000042`).
 
 ---
 
@@ -123,7 +123,7 @@ public function check(int $id, string $submittedCode): string
 }
 ```
 
-Incrementing attempts **before** the comparison ensures a concurrent race to check the same code cannot bypass the limit.
+Incrementing attempts **before** the comparison ensures that concurrent requests checking the same code cannot bypass the limit.
 
 ---
 

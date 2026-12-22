@@ -165,4 +165,4 @@ All 12 vulnerability tests pass. No vulnerabilities found.
 | Using RANK() which may not exist in SQLite | `COUNT(*) WHERE score > ?` gives equivalent rank |
 | IDOR on score DELETE | Check `$actorId !== $userId` → 403 |
 | Unclamped limit parameter causes table scan | Clamp `limit` to 1–100 range |
-| Float/string score bypasses `is_int()` | `!is_int($score)` rejects floats and strings in PHP 8 JSON decode |
+| Float/string score accepted without an `is_int()` check | `!is_int($score)` rejects floats and strings produced by JSON decoding in PHP 8 |
