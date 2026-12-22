@@ -55,7 +55,7 @@ Every request should have a request id.
 
 Policy:
 
-- Accept a safe incoming request id header when configured.
+- Accept a safe incoming request id header.
 - Generate one when missing.
 - Add it to response headers.
 - Include it in logs once logging is implemented.

@@ -94,7 +94,7 @@ if ($purchaseCount >= $sale['quantity']) {
 }
 ```
 
-Count existing purchases against the sale's `quantity` before inserting. If sold out, return 422 with `"error": "sold out"`.
+Count existing purchases against the sale's `quantity` before inserting. If sold out, return 422 with `"error": "sold out"`. On its own, this check can still race with a concurrent purchase; run the check and the insert in one write-locking transaction.
 
 ## UNIQUE(sale_id, user_id) — Double-Purchase Prevention
 
@@ -126,7 +126,7 @@ if ($user === null) {
 ```
 
 - Missing or non-numeric `X-User-Id` → 400
-- Non-existent user ID → 404 (IDOR prevention — cannot purchase as a non-existent user)
+- Non-existent user ID → 404 (existence check — cannot purchase as a non-existent user)
 
 ---
 
@@ -234,7 +234,7 @@ if ($user === null) {
 | ATK-12 | Inverted sale dates | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-The server-side time-window check, stock count guard, UNIQUE constraint, and strict input validation prevent all known attack vectors.
+The server-side time-window check, stock count guard, UNIQUE constraint, and strict input validation prevent all the attacks tested above.
 
 ---
 

@@ -192,7 +192,7 @@ The audit log has no delete or update route. Entries are permanent; only admins 
 ### V-10 — XSS payload stored as literal ✅ SAFE
 
 **Risk**: `"name": "<script>alert(1)</script>"` is executed in a browser.
-**Finding**: SAFE — API returns `application/json`; JSON encoding escapes `<` and `>`. No HTML rendering in the API layer.
+**Finding**: SAFE — API returns `application/json`, which browsers do not render as HTML. JSON encoding does not escape `<` and `>`. No HTML rendering in the API layer.
 
 ---
 

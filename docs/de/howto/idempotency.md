@@ -159,7 +159,7 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ---
 
-### ATK-04 — Zwei Bestellungen mit unterschiedlichen Keys erstellen ✅ SAFE (beabsichtigt)
+### ATK-04 — Zwei Bestellungen mit unterschiedlichen Keys erstellen 🚫 BLOCKED (beabsichtigt)
 
 **Angriff**: Zwei verschiedene `Idempotency-Key`-Werte verwenden, um legitim zwei Bestellungen zu erstellen.
 **Ergebnis**: SAFE (by design) — verschiedene Keys sind verschiedene Anfragen. Beide Bestellungen werden erstellt. Dies ist das beabsichtigte Verhalten: Idempotenz gilt pro Key, nicht pro Body.

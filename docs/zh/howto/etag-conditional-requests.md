@@ -1,6 +1,6 @@
 # ETag 与条件请求
 
-> **FT 参考**：FT307（`NENE2-FT/etaglog`）——ETag 条件请求：`If-None-Match`→304，`If-Modified-Since`→304，`If-Match`→412（过期）/ 428（缺失），通配符 `If-Match: *` 通过，每次更新后 ETag 变化，15 个测试全部通过。
+> **FT 参考**：FT307（`NENE2-FT/etaglog`）——ETag 条件请求：`If-None-Match`→304，`If-Modified-Since`→304，`If-Match`→412（过期）/ 428（缺失），通配符 `If-Match: *` 通过，每次更新后 ETag 变化，15 个测试 PASS。
 
 ETag 让客户端避免重新下载未更改的内容，并在写入前检测过期状态。NENE2 为最常见的模式提供了两个辅助工具。
 

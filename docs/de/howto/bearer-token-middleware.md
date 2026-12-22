@@ -1,6 +1,6 @@
 # How-to: Bearer-Token-Middleware (JWT-Auth-Randfälle)
 
-> **FT-Referenz**: FT273 (`NENE2-FT/authlog`) — BearerTokenMiddleware JWT-Auth: alg=none-Ablehnung, Erkennung manipulierter Signaturen, exp/nbf-Durchsetzung, WWW-Authenticate-Header, Datenisolation pro `sub`-Claim, IDOR → 404, 18 Tests / 26 Assertions bestanden.
+> **FT-Referenz**: FT273 (`NENE2-FT/authlog`) — BearerTokenMiddleware JWT-Auth: alg=none-Ablehnung, Erkennung manipulierter Signaturen, exp/nbf-Durchsetzung, WWW-Authenticate-Header, Datenisolation pro `sub`-Claim, IDOR → 404, 18 Tests / 26 Assertions PASS.
 >
 > **VULN-Bewertung**: V-01 bis V-10 am Ende dieses Dokuments.
 

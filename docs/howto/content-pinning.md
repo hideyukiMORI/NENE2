@@ -8,66 +8,66 @@ related: [pin-bookmark-ordering, bookmark-api, content-collection]
 
 # Content Pinning
 
-コンテンツ（記事）のピン留め機能の実装ガイド。
-順序付きピン留め・上限管理・冪等追加・位置の自動整合を解説する。
+Implementation guide for pinning content (articles).
+It covers ordered pins, limit enforcement, idempotent adds, and automatic position realignment.
 
-## 概要
+## Overview
 
-- ユーザーが記事をピン留め（最大 10 件）
-- `position` カラムで順序管理（1 始まり）
-- 冪等追加（既存なら 200、新規なら 201）
-- unpin 後に position が自動的に詰まる
-- 順序は `PUT /pins/order` で任意に変更可能
+- Users pin articles (up to 10)
+- Order is managed with the `position` column (starting at 1)
+- Idempotent add (200 if already pinned, 201 if new)
+- Positions close up automatically after an unpin
+- The order can be changed freely with `PUT /pins/order`
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| `POST` | `/pins` | 記事をピン留め（冪等） |
-| `DELETE` | `/pins/{articleId}` | ピン解除 |
-| `GET` | `/pins` | ピン留め一覧（順序付き） |
-| `PUT` | `/pins/order` | ピン留め順序変更 |
+| `POST` | `/pins` | Pin an article (idempotent) |
+| `DELETE` | `/pins/{articleId}` | Unpin an article |
+| `GET` | `/pins` | List pins (ordered) |
+| `PUT` | `/pins/order` | Change the pin order |
 
-## データベース設計
+## Database Schema
 
 ```sql
 CREATE TABLE pins (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     article_id INTEGER NOT NULL,
-    position INTEGER NOT NULL,    -- 1 始まり、連続整数
+    position INTEGER NOT NULL,    -- starts at 1, contiguous integers
     pinned_at TEXT NOT NULL,
-    UNIQUE (user_id, article_id), -- ユーザーごとに記事を一度だけピン
+    UNIQUE (user_id, article_id), -- each user can pin an article only once
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (article_id) REFERENCES articles(id)
 );
 ```
 
-## 冪等ピン追加
+## Idempotent Pin Add
 
 ```php
 public function pin(int $userId, int $articleId, string $now): bool
 {
     $existing = $this->findPin($userId, $articleId);
     if ($existing !== null) {
-        return false;  // 既存: false = 200
+        return false;  // already pinned: false = 200
     }
     $nextPosition = $this->maxPosition($userId) + 1;
     $this->executor->execute('INSERT INTO pins ...', [$userId, $articleId, $nextPosition, $now]);
-    return true;  // 新規: true = 201
+    return true;  // new: true = 201
 }
 ```
 
-戻り値 `true` → 201 Created、`false` → 200 OK（呼び出し元がステータスを決定）。
+Return value `true` → 201 Created, `false` → 200 OK (the caller decides the status).
 
-## Unpin 後の位置詰め
+## Closing Position Gaps after Unpin
 
 ```php
 public function unpin(int $userId, int $articleId): bool
 {
     $removedPosition = (int) $existing['position'];
     $this->executor->execute('DELETE FROM pins WHERE user_id = ? AND article_id = ?', [...]);
-    // 削除した位置より後ろを1つ前にシフト
+    // shift everything after the removed position forward by one
     $this->executor->execute(
         'UPDATE pins SET position = position - 1 WHERE user_id = ? AND position > ?',
         [$userId, $removedPosition]
@@ -76,9 +76,9 @@ public function unpin(int $userId, int $articleId): bool
 }
 ```
 
-位置にギャップが生まれないよう自動整合する。
+Positions are realigned automatically so that no gaps appear.
 
-## 上限チェック
+## Limit Check
 
 ```php
 if ($this->repository->countPins($actorId) >= $this->repository->maxPins()) {
@@ -92,9 +92,9 @@ if ($this->repository->countPins($actorId) >= $this->repository->maxPins()) {
 }
 ```
 
-既存の記事を再ピン（冪等）する場合は上限チェックをスキップする。
+Re-pinning an already pinned article (idempotent) skips the limit check.
 
-## 順序変更（reorder）
+## Changing the Order (reorder)
 
 ```php
 public function reorder(int $userId, array $orderedArticleIds): bool
@@ -105,7 +105,7 @@ public function reorder(int $userId, array $orderedArticleIds): bool
     $sortedInput = $orderedArticleIds;
     sort($sortedInput);
     if ($currentIds !== $sortedInput) {
-        return false;  // 現在のピン一覧と一致しない
+        return false;  // does not match the current pin list
     }
     foreach ($orderedArticleIds as $position => $articleId) {
         $this->executor->execute(
@@ -117,10 +117,10 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 }
 ```
 
-`article_ids` が現在のピン一覧（順不同）と完全一致しないと 422。
-追加・削除なしで順序変更のみを受け付ける。
+If `article_ids` does not exactly match the current pin list (in any order), the response is 422.
+Only reordering is accepted, with no additions or removals.
 
-## GET /pins レスポンス
+## GET /pins Response
 
 ```json
 {
@@ -132,12 +132,12 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 }
 ```
 
-`position` 昇順でソート。`ORDER BY p.position ASC` で JOIN して取得。
+Sorted by `position` ascending. Fetched via a JOIN with `ORDER BY p.position ASC`.
 
-## 上限解放（unpin して新規ピン可能に）
+## Freeing Up the Limit (unpin to allow a new pin)
 
 ```
-10件ピン → DELETE /pins/{id} → 9件 → POST /pins で追加可能
+10 pins → DELETE /pins/{id} → 9 pins → POST /pins can add again
 ```
 
-上限は現在のカウントで動的に判定するため、unpin 直後に新規ピンできる。
+The limit is evaluated dynamically against the current count, so a new pin is possible immediately after an unpin.

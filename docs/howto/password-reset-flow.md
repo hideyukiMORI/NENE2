@@ -147,7 +147,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 ### V-01 — User enumeration via reset response timing/content 🛡️ SAFE
 
 **Threat**: Attacker sends reset requests for many emails to identify registered ones.
-**Defense**: Both registered and unregistered emails return `202 { "status": "pending" }` with the same status code and response body. No timing difference (no password hash verification needed for reset request).
+**Defense**: Both registered and unregistered emails return `202 { "status": "pending" }` with the same status code and response body. Only a small timing difference remains (creating and storing the token; no password hash verification is needed for a reset request).
 **Result**: SAFE — enumeration is impossible from the API response.
 
 ---
@@ -155,7 +155,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 ### V-02 — Token brute-force 🛡️ SAFE
 
 **Threat**: Attacker guesses token values and submits them to reset any account.
-**Defense**: `bin2hex(random_bytes(32))` generates a token with 256 bits of entropy (64 hex chars). At 10,000 guesses/second, brute-forcing would take ~10^65 years. SHA-256 hash comparison prevents length-extension attacks and timing oracles.
+**Defense**: `bin2hex(random_bytes(32))` generates a token with 256 bits of entropy (64 hex chars). At 10,000 guesses/second, brute-forcing would take ~10^65 years. Looking up the token by its SHA-256 hash also avoids a timing oracle on the raw token.
 **Result**: SAFE — a token with 256 bits of entropy is unguessable.
 
 ---

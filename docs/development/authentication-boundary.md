@@ -65,7 +65,7 @@ The framework should not prescribe one token format before an authentication ada
 
 NENE2 provides `BearerTokenMiddleware`, a PSR-15 middleware that reads `Authorization: Bearer <token>` and delegates verification to a `TokenVerifierInterface`.
 
-The framework ships **no concrete JWT verifier**. Applications wire their preferred library through the interface. The recommended starting point is `firebase/php-jwt`:
+The framework ships **no production JWT verifier** (`LocalBearerTokenVerifier` is for local development and tests only). Applications wire their preferred library through the interface. The recommended starting point is `firebase/php-jwt`:
 
 ```bash
 composer require firebase/php-jwt

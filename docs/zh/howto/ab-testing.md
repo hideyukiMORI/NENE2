@@ -1,6 +1,6 @@
 # 操作指南：A/B 测试框架
 
-> **FT 参考**：FT293（`NENE2-FT/ablog`）——A/B 实验框架：通过 crc32 种子实现加权确定性变体分配，draft→active→stopped 状态机，UNIQUE(experiment_id, user_id) 幂等分配，在 SQL 中聚合 CVR，16 个测试 / 26 个断言全部通过。
+> **FT 参考**：FT293（`NENE2-FT/ablog`）——A/B 实验框架：通过 crc32 种子实现加权确定性变体分配，draft→active→stopped 状态机，UNIQUE(experiment_id, user_id) 幂等分配，在 SQL 中聚合 CVR，16 个测试 / 26 个断言 PASS。
 
 将用户分配到不同变体并收集转化事件，以此开展对照实验。
 

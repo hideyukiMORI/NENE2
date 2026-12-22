@@ -1,6 +1,6 @@
 # 操作指南：幂等性密钥模式
 
-> **FT 参考**：FT276（`NENE2-FT/csrflog`）——状态变更请求的 Idempotency-Key 请求头：UNIQUE DB 约束，重放返回原始结果（200），重放时忽略请求体变更，通过捕获 DatabaseConstraintException 处理竞态条件，15 个测试 / 30 个断言全部通过。
+> **FT 参考**：FT276（`NENE2-FT/csrflog`）——状态变更请求的 Idempotency-Key 请求头：UNIQUE DB 约束，重放返回原始结果（200），重放时忽略请求体变更，通过捕获 DatabaseConstraintException 处理竞态条件，15 个测试 / 30 个断言 PASS。
 >
 > **ATK 评估**：ATK-01 至 ATK-12 包含在本文档末尾。
 
@@ -159,7 +159,7 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 
 ---
 
-### ATK-04 — 用不同密钥创建两个订单 ✅ SAFE（预期行为）
+### ATK-04 — 用不同密钥创建两个订单 🚫 BLOCKED（预期行为）
 
 **攻击**：使用两个不同的 `Idempotency-Key` 值合法地创建两个订单。
 **结果**：SAFE（符合设计）— 不同密钥是不同的请求。两个订单都被创建。这是预期行为：幂等性以密钥为单位，而非以请求体为单位。

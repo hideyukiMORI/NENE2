@@ -281,7 +281,7 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 
 Test d'attaque mené dans l'état d'esprit d'un cracker contre `NENE2-FT/auditlog`. La surface d'attaque comprend le CRUD de tâches authentifié par JWT et la lecture du journal d'audit sans authentification.
 
-### ATK-01 — Attaque JWT Algorithme None 🚫 BLOQUÉ
+### ATK-01 — Attaque JWT Algorithme None 🚫 BLOCKED
 
 **Attaque** : Forger un JWT avec `"alg":"none"`, sans signature et avec un claim `sub` arbitraire.
 ```
@@ -293,42 +293,42 @@ Signature: (vide)
 
 ---
 
-### ATK-02 — Falsification de signature JWT 🚫 BLOQUÉ
+### ATK-02 — Falsification de signature JWT 🚫 BLOCKED
 
 **Attaque** : Prendre un JWT valide, remplacer la valeur du champ `sub` par l'ID d'un autre utilisateur (ex. `1` → `2`), ré-encoder sans re-signer.
 **Résultat** : La signature HMAC-HS256 ne correspond plus au payload modifié. `LocalBearerTokenVerifier` rejette le token. → **401 Unauthorized**
 
 ---
 
-### ATK-03 — Rejeu de token JWT expiré 🚫 BLOQUÉ
+### ATK-03 — Rejeu de token JWT expiré 🚫 BLOCKED
 
 **Attaque** : Rejouer un JWT capturé après que son horodatage `exp` est passé.
 **Résultat** : `BearerTokenMiddleware` / `LocalBearerTokenVerifier` vérifie `exp`. Les tokens expirés sont rejetés. → **401 Unauthorized**
 
 ---
 
-### ATK-04 — IDOR : Accéder à la tâche d'un autre utilisateur via ID ✅ BLOQUÉ
+### ATK-04 — IDOR : Accéder à la tâche d'un autre utilisateur via ID ✅ BLOCKED
 
 **Attaque** : S'authentifier en tant qu'Utilisateur A (sub=1), puis appeler `PUT /tasks/3` où la tâche 3 appartient à l'Utilisateur B (sub=2).
 **Résultat** : Le gestionnaire de route de tâche lit `task->actorId` et le compare à l'`actorId` issu des claims JWT. En cas de non-concordance, la réponse est **404 Not Found** (l'existence de la ressource n'est pas confirmée à l'attaquant).
 
 ---
 
-### ATK-05 — IDOR : Supprimer la tâche d'un autre utilisateur ✅ BLOQUÉ
+### ATK-05 — IDOR : Supprimer la tâche d'un autre utilisateur ✅ BLOCKED
 
 **Attaque** : S'authentifier en tant qu'Utilisateur A, appeler `DELETE /tasks/7` où la tâche 7 appartient à l'Utilisateur B.
 **Résultat** : Même garde de propriété qu'ATK-04. `task->actorId !== $actorId` → **404 Not Found**.
 
 ---
 
-### ATK-06 — Injection d'ID d'acteur via le corps de la requête ✅ BLOQUÉ
+### ATK-06 — Injection d'ID d'acteur via le corps de la requête ✅ BLOCKED
 
 **Attaque** : `POST /tasks` avec le corps `{"title":"Injected","actor_id":999}`.
 **Résultat** : Le contrôleur ignore complètement `body['actor_id']`. L'enregistrement d'audit utilise l'`actorId` issu de `nene2.auth.claims['sub']` (JWT). La tâche est créée sous l'acteur authentifié — `actor_id:999` n'a aucun effet.
 
 ---
 
-### ATK-07 — Lecture de journal d'audit non authentifiée ⚠️ EXPOSÉ
+### ATK-07 — Lecture de journal d'audit non authentifiée ⚠️ EXPOSED
 
 **Attaque** : `GET /audit` sans en-tête Authorization.
 **Résultat** : Les endpoints de lecture du journal d'audit (`GET /audit`, `GET /audit/{type}/{id}`) **ne sont pas protégés par `BearerTokenMiddleware`**. Le middleware exclut seulement `/auth/login` ; cependant, le registrar de routes d'audit attache des routes sans exiger d'authentification. N'importe quel appelant non authentifié peut lire l'historique complet de tous les acteurs et toutes les ressources.
@@ -339,7 +339,7 @@ Signature: (vide)
 
 ---
 
-### ATK-08 — Énumération cross-acteur du journal d'audit via ?actor_id ⚠️ EXPOSÉ
+### ATK-08 — Énumération cross-acteur du journal d'audit via ?actor_id ⚠️ EXPOSED
 
 **Attaque** : `GET /audit?actor_id=2` (ou énumérer 1..N) — lit toutes les entrées d'audit pour n'importe quel actor_id.
 **Résultat** : Pas de vérification d'autorisation sur le filtre `actor_id`. L'attaquant énumère tous les IDs utilisateur et récupère leur historique d'audit complet. Découle d'ATK-07 (accès non authentifié).
@@ -347,21 +347,21 @@ Signature: (vide)
 
 ---
 
-### ATK-09 — Injection SQL dans les paramètres de recherche d'audit 🚫 BLOQUÉ
+### ATK-09 — Injection SQL dans les paramètres de recherche d'audit 🚫 BLOCKED
 
 **Attaque** : `GET /audit?action=deleted';DROP TABLE audit_log;--&resource_type=task`
 **Résultat** : `$action` et `$resourceType` sont liés comme paramètres `?` dans la requête SQL. Pas d'interpolation de chaîne. SQLite reçoit `WHERE action = ?` avec la chaîne injectée littérale comme valeur — ce qui retourne simplement 0 ligne. La table reste intacte. → **200 OK (vide)**
 
 ---
 
-### ATK-10 — Limite -1 / Grande limite DoS ✅ BLOQUÉ
+### ATK-10 — Limite -1 / Grande limite DoS ✅ BLOCKED
 
 **Attaque** : `GET /audit?limit=-1` ou `GET /audit?limit=99999`.
 **Résultat** : `max(1, min((int) ($q['limit'] ?? 50), 100))` borne la valeur à `[1, 100]`. Les limites négatives ou trop grandes sont silencieusement ramenées dans cet intervalle. → **200 OK (max 100 entrées)**
 
 ---
 
-### ATK-11 — Brute-force de connexion (pas de limitation de débit) ⚠️ EXPOSÉ
+### ATK-11 — Brute-force de connexion (pas de limitation de débit) ⚠️ EXPOSED
 
 **Attaque** : Tentatives `POST /auth/login` séquentielles rapides avec le même email et différents mots de passe.
 **Résultat** : Pas de limitation de débit, pas de blocage, pas de CAPTCHA. Un attaquant peut essayer des mots de passe indéfiniment. Le KDF Argon2id ralentit chaque tentative à ~180ms, rendant le brute-force impraticable pour les mots de passe forts mais toujours faisable pour les faibles.
@@ -369,7 +369,7 @@ Signature: (vide)
 
 ---
 
-### ATK-12 — Injection de valeur de statut arbitraire ⚠️ EXPOSÉ
+### ATK-12 — Injection de valeur de statut arbitraire ⚠️ EXPOSED
 
 **Attaque** : `PUT /tasks/1` avec le corps `{"status":"<script>alert(1)</script>"}` ou `{"status":"admin_override"}`.
 **Résultat** : Le gestionnaire accepte n'importe quelle chaîne non vide comme `status`. Le repository l'écrit telle quelle. La tâche est mise à jour avec `status="<script>alert(1)</script>"`. Pas de validation d'enum, pas d'allowlist.
@@ -390,19 +390,19 @@ if (!in_array($status, $validStatuses, true)) {
 
 | ID | Attaque | Résultat |
 |----|--------|--------|
-| ATK-01 | JWT `alg:none` | 🚫 BLOQUÉ |
-| ATK-02 | Falsification de signature JWT | 🚫 BLOQUÉ |
-| ATK-03 | Rejeu de JWT expiré | 🚫 BLOQUÉ |
-| ATK-04 | IDOR : accès à la tâche d'un autre utilisateur | ✅ BLOQUÉ |
-| ATK-05 | IDOR : suppression de la tâche d'un autre utilisateur | ✅ BLOQUÉ |
-| ATK-06 | Injection d'ID d'acteur via le corps | ✅ BLOQUÉ |
-| ATK-07 | Lecture de journal d'audit non authentifiée | ⚠️ EXPOSÉ |
-| ATK-08 | Énumération d'audit cross-acteur | ⚠️ EXPOSÉ |
-| ATK-09 | Injection SQL dans la recherche d'audit | 🚫 BLOQUÉ |
-| ATK-10 | Limite -1 / limite surdimensionnée DoS | ✅ BLOQUÉ |
-| ATK-11 | Brute-force de connexion (pas de limitation de débit) | ⚠️ EXPOSÉ |
-| ATK-12 | Injection de valeur de statut arbitraire | ⚠️ EXPOSÉ |
+| ATK-01 | JWT `alg:none` | 🚫 BLOCKED |
+| ATK-02 | Falsification de signature JWT | 🚫 BLOCKED |
+| ATK-03 | Rejeu de JWT expiré | 🚫 BLOCKED |
+| ATK-04 | IDOR : accès à la tâche d'un autre utilisateur | ✅ BLOCKED |
+| ATK-05 | IDOR : suppression de la tâche d'un autre utilisateur | ✅ BLOCKED |
+| ATK-06 | Injection d'ID d'acteur via le corps | ✅ BLOCKED |
+| ATK-07 | Lecture de journal d'audit non authentifiée | ⚠️ EXPOSED |
+| ATK-08 | Énumération d'audit cross-acteur | ⚠️ EXPOSED |
+| ATK-09 | Injection SQL dans la recherche d'audit | 🚫 BLOCKED |
+| ATK-10 | Limite -1 / limite surdimensionnée DoS | ✅ BLOCKED |
+| ATK-11 | Brute-force de connexion (pas de limitation de débit) | ⚠️ EXPOSED |
+| ATK-12 | Injection de valeur de statut arbitraire | ⚠️ EXPOSED |
 
-**8 BLOQUÉS / SÛRS, 4 EXPOSÉS** (ATK-07 et ATK-08 découlent de la même faille de lecture non authentifiée du journal d'audit).
+**8 BLOCKED / SAFE, 4 EXPOSED** (ATK-07 et ATK-08 découlent de la même faille de lecture non authentifiée du journal d'audit).
 
 Le résultat critique est **ATK-07** : les endpoints du journal d'audit n'ont aucune garde d'authentification, exposant l'historique complet de l'activité des acteurs à tout appelant non authentifié. ATK-12 (allowlist de statut) et ATK-11 (limitation de débit) sont des lacunes de renforcement standard. Aucun vecteur d'injection SQL ou de falsification JWT n'a été trouvé.

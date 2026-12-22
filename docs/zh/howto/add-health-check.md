@@ -23,6 +23,8 @@
 
 ## 快速开始
 
+实现 `HealthCheckInterface`，并将其传递给 `RuntimeApplicationFactory`：
+
 ```php
 use Nene2\Http\HealthCheckInterface;
 use Nene2\Http\HealthStatus;
@@ -43,6 +45,7 @@ final class CacheHealthCheck implements HealthCheckInterface
 }
 
 $psr17 = new Psr17Factory();
+
 $app = (new RuntimeApplicationFactory(
     $psr17,
     $psr17,
@@ -50,14 +53,26 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-正常响应（200 OK）：
+**正常响应**（`200 OK`）：
+
 ```json
-{ "service": "NENE2", "status": "ok", "timestamp": "...", "checks": { "cache": "ok" } }
+{
+  "service": "NENE2",
+  "status": "ok",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": { "cache": "ok" }
+}
 ```
 
-降级响应（503 Service Unavailable）：
+**降级响应**（`503 Service Unavailable`）：
+
 ```json
-{ "service": "NENE2", "status": "degraded", "timestamp": "...", "checks": { "cache": "error" } }
+{
+  "service": "NENE2",
+  "status": "degraded",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": { "cache": "error" }
+}
 ```
 
 ---
@@ -76,6 +91,8 @@ $app = (new RuntimeApplicationFactory(
     healthChecks: [new DatabaseHealthCheck($pdoConnection)],
 ))->create();
 ```
+
+该检查执行 `SELECT 1`，成功时返回 `HealthStatus::Ok`，发生任何异常时返回 `HealthStatus::Error`。
 
 > **注意**：`DatabaseHealthCheck` 位于 `src/Example/` 中——这是一个参考实现，
 > 并非稳定的 API 接口。请将其复制到您的应用中并根据需要进行调整。
@@ -98,11 +115,26 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
+数据库正常但缓存检查失败时的响应：
+
+```json
+{
+  "service": "NENE2",
+  "status": "degraded",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": {
+    "database": "ok",
+    "cache": "error",
+    "external-api": "ok"
+  }
+}
+```
+
 ---
 
 ## 处理检查中的异常
 
-如果 `check()` 抛出异常，框架会将其视同返回 `HealthStatus::Error`——状态变为 `"degraded"`，检查显示 `"error"`。
+如果 `check()` 抛出异常，`RuntimeApplicationFactory` 会将其视同返回 `HealthStatus::Error`——状态变为 `"degraded"`，检查显示 `"error"`。
 您无需在 `check()` 内部捕获异常。
 
 ---

@@ -182,39 +182,55 @@ public function appendEvent(string $aggregateId, string $eventType, array $paylo
         );
 
         // Projektion aktualisieren
-        $this->applyEventToProjection($aggregateId, $eventType, $payload, $sequence, $now);
+        $this->applyProjection($aggregateId, $eventType, $payload, $sequence, $now);
 
         $this->tx->commit();
     } catch (\Throwable $e) {
         $this->tx->rollback();
         throw $e;
     }
-    ...
+
+    return $this->db->fetchOne('SELECT * FROM domain_events WHERE id = ?', [$id]);
 }
 ```
 
-## Projektion-Anwendungslogik
+### Projektion-Anwendungslogik
 
 ```php
-private function applyEventToProjection(string $aggregateId, string $eventType, array $payload, int $sequence, \DateTimeImmutable $now): void
-{
+private function applyProjection(
+    string $aggregateId,
+    string $eventType,
+    array $payload,
+    int $sequence,
+    \DateTimeImmutable $now,
+): void {
+    $ts = $now->format('Y-m-d H:i:s');
     match ($eventType) {
+        'AccountOpened' => $this->db->execute(
+            'INSERT INTO account_projections (account_id, owner, balance_cents, is_open, last_sequence, updated_at)
+             VALUES (?, ?, 0, 1, ?, ?)',
+            [$aggregateId, $payload['owner'] ?? '', $sequence, $ts],
+        ),
         'MoneyDeposited' => $this->db->execute(
-            'UPDATE account_projections SET balance_cents = balance_cents + ?, last_sequence = ?, updated_at = ? WHERE account_id = ?',
-            [(int) ($payload['amount_cents'] ?? 0), $sequence, $now->format('Y-m-d H:i:s'), $aggregateId],
+            'UPDATE account_projections SET balance_cents = balance_cents + ?, last_sequence = ?, updated_at = ?
+             WHERE account_id = ?',
+            [$payload['amount_cents'], $sequence, $ts, $aggregateId],
         ),
         'MoneyWithdrawn' => $this->db->execute(
-            'UPDATE account_projections SET balance_cents = balance_cents - ?, last_sequence = ?, updated_at = ? WHERE account_id = ?',
-            [(int) ($payload['amount_cents'] ?? 0), $sequence, $now->format('Y-m-d H:i:s'), $aggregateId],
+            'UPDATE account_projections SET balance_cents = balance_cents - ?, last_sequence = ?, updated_at = ?
+             WHERE account_id = ?',
+            [$payload['amount_cents'], $sequence, $ts, $aggregateId],
         ),
         'AccountClosed' => $this->db->execute(
             'UPDATE account_projections SET is_open = 0, last_sequence = ?, updated_at = ? WHERE account_id = ?',
-            [$sequence, $now->format('Y-m-d H:i:s'), $aggregateId],
+            [$sequence, $ts, $aggregateId],
         ),
         default => null,
     };
 }
 ```
+
+---
 
 ## Was NICHT zu tun ist
 
@@ -222,6 +238,7 @@ private function applyEventToProjection(string $aggregateId, string $eventType, 
 |---|---|
 | Zeilen in `domain_events` per UPDATE oder DELETE ändern | Zerstört den Audit-Trail; Projektionen passen nicht mehr zur Historie |
 | Kein `UNIQUE(aggregate_id, sequence)` | Doppelte Events verfälschen die Projektion bei der Wiedergabe |
-| Event anhängen, ohne die Projektion in derselben Transaktion zu aktualisieren | Zeitfenster, in dem Event-Log und Read-Model nicht übereinstimmen |
-| Beliebige Event-Typen erlauben | Projektionslogik hat keinen Handler → stiller No-op oder Absturz |
 | Berechneten Kontostand in `domain_events` speichern | Abgeleiteter Zustand gehört in die Projektion, nicht ins Event-Log |
+| Beliebige Event-Typen erlauben | Projektionslogik hat keinen Handler → stiller No-op oder Absturz |
+| Event anhängen, ohne die Projektion in derselben Transaktion zu aktualisieren | Zeitfenster, in dem Event-Log und Read-Model nicht übereinstimmen |
+| Kein Sequenzzähler pro Aggregat | Lücken bei der Wiedergabe und Konflikte durch gleichzeitige Schreibvorgänge sind nicht erkennbar |

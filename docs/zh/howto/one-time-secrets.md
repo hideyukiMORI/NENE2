@@ -46,7 +46,7 @@
 | ATK-11 | 利用竞态条件重复读取 | `UPDATE WHERE consumed=0` + rowCount 检查 | ✅ PASS |
 | ATK-12 | X-User-Id 中的请求头注入 | `V::userId()` 强制 `ctype_digit()` | ✅ PASS |
 
-**12/12：全部通过**
+**12/12：PASS**
 
 ---
 
@@ -194,7 +194,7 @@ private function secretToMetadata(Secret $secret): array
 ## 测试结果
 
 ```
-85 个测试 / 209 个断言——全部通过
+85 个测试 / 209 个断言——全部 PASS
 PHPStan level 8——无错误
 PHP CS Fixer——干净
 ```

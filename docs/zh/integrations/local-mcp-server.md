@@ -17,7 +17,7 @@
 
 ## 首个本地服务器
 
-NENE2 包含一个仅限本地的 stdio MCP 服务器：
+NENE2 包含一个初始的、仅限本地的 stdio MCP 服务器：
 
 ```bash
 docker compose run --rm app php tools/local-mcp-server.php
@@ -64,7 +64,7 @@ docker compose run --rm app composer migrations:migrate
 
 具体的本地 MCP 客户端配置示例见 `docs/integrations/local-mcp-client-configuration.md`。
 
-## 不应使用的内容
+服务器不得使用：
 
 - 直接访问生产数据库
 - 直接读取 `.env` 中的密钥
@@ -72,6 +72,8 @@ docker compose run --rm app composer migrations:migrate
 - 无法通过正常边界测试的隐藏应用行为
 
 ## 本地工具允许的操作
+
+本地 MCP 服务器可以：
 
 - 读取已提交的 MCP 目录
 - 调用 `http://localhost:8200/` 和其他文档化的本地 API 路由
@@ -81,7 +83,20 @@ docker compose run --rm app composer migrations:migrate
 
 本地 MCP 服务器应让工具保持小巧、易于评审。如果某个工具需要业务行为，应优先添加应用 API 或为其编写文档。
 
-凭据：本地 MCP 服务器配置可以写出环境变量名，但不得包含凭据值。凭据应遵循 `docs/development/authentication-boundary.md`。不需要认证的本地工具不应假装需要凭据；需要凭据的工具应记录所需的权限范围（scope），而不是原始密钥值。
+## 凭据
+
+本地 MCP 服务器配置可以写出环境变量名，但不得包含凭据值。
+
+允许的示例：
+
+```text
+NENE2_LOCAL_API_BASE_URL=http://localhost:8200
+NENE2_LOCAL_MCP_API_KEY=<set outside the repository>
+```
+
+凭据应遵循 `docs/development/authentication-boundary.md`。
+
+不需要认证的本地工具不应假装需要凭据；需要凭据的工具应记录所需的权限范围（scope），而不是原始密钥值。
 
 ## 工具形式
 
@@ -100,7 +115,9 @@ docker compose run --rm app composer migrations:migrate
 
 ### 整数路径参数
 
-如果工具映射到具有 `{year}` 或 `{id}` 等整数参数的 OpenAPI 路径，则在 `inputSchema` 中将其声明为 `"type": "integer"`，并在 `tools/call` 参数中以 JSON 数字形式传递。如果 schema 指定为整数类型，`"2026"` 之类的字符串值会在适配器校验时被拒绝。完整的路径参数策略见 `docs/integrations/mcp-tools.md`。
+如果工具映射到具有 `{year}` 或 `{id}` 等整数参数的 OpenAPI 路径，则在 `inputSchema` 中将其声明为 `"type": "integer"`，并在 `tools/call` 参数中以 JSON 数字形式传递。
+
+如果 schema 指定为整数类型，`"2026"` 之类的字符串值会在适配器校验时被拒绝。完整的路径参数策略见 `docs/integrations/mcp-tools.md`。
 
 ## HTTP 行为
 
@@ -131,4 +148,11 @@ git diff --check
 
 不要将本地 MCP 服务器配置重用为生产配置。
 
-在引入生产 MCP 集成之前，应先在文档中写明：所有者、允许的环境、凭据和权限范围（scope）、审计字段、速率限制或防滥用措施、失败与回滚行为。
+在引入生产 MCP 集成之前，应先在文档中写明：
+
+- 所有者
+- 允许的环境
+- 凭据和权限范围（scope）
+- 审计字段
+- 速率限制或防滥用措施
+- 失败与回滚行为

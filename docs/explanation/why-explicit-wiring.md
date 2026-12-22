@@ -21,7 +21,7 @@ With autowiring, "how is this class constructed?" requires understanding the con
 
 ### 2. Mistakes fail at startup, not at runtime
 
-An explicit binding that references a missing class fails when the container is built. An autowiring mistake may only surface when a specific code path is exercised in production.
+An explicit binding that references a missing class is visible to static analysis and fails when the service is resolved; the front controller resolves the runtime and its routes before it dispatches a request. An autowiring mistake may only surface when a specific code path is exercised in production.
 
 ### 3. AI agents and static analysis can follow the graph
 
@@ -44,6 +44,6 @@ NENE2 targets small, focused API projects where the number of explicit bindings 
 
 ## What this means in practice
 
-Service providers are grouped by concern (`RuntimeServiceProvider`, `DatabaseServiceProvider`). Each provider registers a small set of related services. The provider files are the authoritative record of what the container knows about.
+Service providers are grouped by concern (`RuntimeServiceProvider`, `NoteServiceProvider`). Each provider registers a small set of related services. The provider files are the authoritative record of what the container knows about.
 
 See `docs/development/endpoint-scaffold.md` for the step-by-step pattern when adding a new endpoint.

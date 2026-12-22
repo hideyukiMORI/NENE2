@@ -174,8 +174,8 @@ timing attacks.
 
 ```bash
 # /etc/cron.d/publish-due
-* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due \
-  -H "X-Admin-Key: $ADMIN_KEY"
+ADMIN_KEY=<your admin key>
+* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
 For higher-volume workloads, move to a job queue (see

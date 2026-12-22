@@ -109,7 +109,7 @@ Priority order (highest wins):
 
 `crc32($userId . '.' . $flagName) % 100` produces a stable bucket per (user, flag) pair. The same user always lands in the same bucket, so their experience is consistent across requests. Appending the flag name ensures that different flags at `pct = 10` do not all roll out to the same users.
 
-Important: `crc32()` can return negative values on 64-bit systems — use `abs()`.
+Important: `crc32()` can return negative values on 32-bit systems — use `abs()`.
 
 ## Targets as overrides
 
@@ -125,7 +125,7 @@ $repo->upsertTarget($flag->id, 'tenant', 'beta-tenant', true);
 
 ## Upsert pattern for targets
 
-Targets use `INSERT OR REPLACE` / upsert semantics — calling the same endpoint twice with different `enabled` values updates the existing row rather than creating a duplicate:
+Targets use upsert semantics — calling the same endpoint twice with different `enabled` values updates the existing row rather than creating a duplicate:
 
 ```php
 $existing = $this->executor->fetchOne(
@@ -221,7 +221,7 @@ A flag system without kill switches is incomplete. `enabled = false` is the safe
 | Anti-pattern | Risk |
 |---|---|
 | Use a new random number for rollout on each request | Same user flips between enabled/disabled across requests — inconsistent UX |
-| Forget `abs()` on `crc32()` | crc32 can return negative values on 64-bit PHP — modulo gives wrong bucket |
+| Forget `abs()` on `crc32()` | crc32 can return negative values on 32-bit PHP — modulo gives wrong bucket |
 | Allow arbitrary `target_type` values | Uncontrolled enum makes evaluation logic unbounded; restrict to `'user'` and `'tenant'` |
 | No `UNIQUE (flag_id, target_type, target_id)` | Duplicate targets make evaluation ambiguous — first row wins arbitrarily |
 | Use flag name as `target_id` | Flag name can change; use stable IDs for user/tenant targeting |

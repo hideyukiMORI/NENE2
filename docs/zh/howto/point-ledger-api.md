@@ -1,6 +1,6 @@
 # 操作指南：积分账本 API
 
-> **FT 参考**：FT300（`NENE2-FT/pointlog`）——积分账本 API：赚取/消费/调整/过期交易、余额追踪、透支防护（CHECK balance_after >= 0）、仅管理员调整、reference_id 幂等性、MAX_EARN=10000 / MAX_ADJUST=100000 上限，ATK-01~12 全部 BLOCKED，30 个测试 / 66 个断言全部通过。
+> **FT 参考**：FT300（`NENE2-FT/pointlog`）——积分账本 API：赚取/消费/调整/过期交易、余额追踪、透支防护（CHECK balance_after >= 0）、仅管理员调整、reference_id 幂等性、MAX_EARN=10000 / MAX_ADJUST=100000 上限，ATK-01 至 ATK-12 全部 BLOCKED，30 个测试 / 66 个断言 PASS。
 
 本指南展示如何构建忠诚度积分账本，用户可以赚取和消费积分，管理员可以调整余额，reference ID 防止重复交易。
 
@@ -128,7 +128,7 @@ if ($balance < $amount) {
 }
 ```
 
-消费前检查当前余额。在错误中返回当前余额和所需金额，帮助客户端向用户显示有意义的消息。
+扣除积分前先检查当前余额。在错误中返回当前余额和所需金额，帮助客户端向用户显示有意义的消息。
 
 ## 管理员调整
 
@@ -170,9 +170,10 @@ if ($referenceId !== null) {
 ## 余额计算
 
 ```php
-// 仓储：最近一条交易的 balance_after，若无则为 0
+// 仓储：汇总所有 earn/adjust-add 交易，减去 spend/adjust-subtract/expire
 public function getBalance(int $userId): int
 {
+    // 通常：取最近一条交易的 balance_after，若无则为 0
     $row = $this->executor->fetchOne(
         'SELECT balance_after FROM point_transactions WHERE user_id = ? ORDER BY id DESC LIMIT 1',
         [$userId]
@@ -182,6 +183,24 @@ public function getBalance(int $userId): int
 ```
 
 每条交易上的 `balance_after` 列存储累计余额。获取当前余额只需一次 `ORDER BY id DESC LIMIT 1` 查询——不需要 SUM 聚合。
+
+## 响应结构
+
+```php
+private function formatTransaction(array $t): array
+{
+    return [
+        'id'           => isset($t['id'])           ? (int)    $t['id']           : null,
+        'user_id'      => isset($t['user_id'])       ? (int)    $t['user_id']       : null,
+        'type'         => $t['type']         ?? null,
+        'amount'       => isset($t['amount'])        ? (int)    $t['amount']        : null,
+        'balance_after'=> isset($t['balance_after']) ? (int)    $t['balance_after'] : null,
+        'description'  => $t['description']  ?? null,
+        'reference_id' => $t['reference_id'] ?? null,
+        'created_at'   => $t['created_at']   ?? null,
+    ];
+}
+```
 
 ---
 

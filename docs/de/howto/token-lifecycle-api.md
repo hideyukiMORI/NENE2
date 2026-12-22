@@ -1,6 +1,6 @@
 # Anleitung: API-Token-Lifecycle-Verwaltung
 
-> **FT-Referenz**: FT272 (`NENE2-FT/tokenlog`) — API-Token-Lebenszyklus: SHA-256-Hash-Speicherung (Klartext wird nie gespeichert), Scope-Enum (read/write/admin) mit DB-CHECK-Bedingung, IDOR-Guard (actorId muss userId entsprechen), Soft-Revoke via revoked_at, Verifizierungs-Endpunkt gibt valid/user_id/scope zurück, 29 Tests / 70 Assertions BESTANDEN.
+> **FT-Referenz**: FT272 (`NENE2-FT/tokenlog`) — API-Token-Lebenszyklus: SHA-256-Hash-Speicherung (Klartext wird nie gespeichert), Scope-Enum (read/write/admin) mit DB-CHECK-Bedingung, IDOR-Guard (actorId muss userId entsprechen), Soft-Revoke via revoked_at, Verifizierungs-Endpunkt gibt valid/user_id/scope zurück, 29 Tests / 70 Assertions PASS.
 >
 > **ATK-Assessment**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 

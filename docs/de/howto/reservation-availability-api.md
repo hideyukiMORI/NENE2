@@ -1,6 +1,6 @@
 # How-to: Reservierungs- und Verfügbarkeits-API
 
-> **FT-Referenz**: FT336 (`NENE2-FT/reservelog`) — Ressourcenreservierungssystem mit Überlappungserkennung für halboffene Intervalle, statusbewusster Verfügbarkeitsabfrage, Semantik für Stornieren und erneutes Buchen sowie ATK-Assessment (Cracker-Mindset-Angriffstest), 16 Tests / 30+ Assertions bestanden.
+> **FT-Referenz**: FT336 (`NENE2-FT/reservelog`) — Ressourcenreservierungssystem mit Überlappungserkennung für halboffene Intervalle, statusbewusster Verfügbarkeitsabfrage, Semantik für Stornieren und erneutes Buchen sowie ATK-Assessment (Cracker-Mindset-Angriffstest), 16 Tests / 30+ Assertions PASS.
 
 Diese Anleitung zeigt, wie eine zustandslose Reservierungs-API gebaut wird, bei der Buchungen einen Lebenszyklus haben (`active` → `cancelled`) und die Verfügbarkeitsansicht nach Datumsbereich und Status filtert.
 

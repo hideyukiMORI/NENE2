@@ -1,27 +1,27 @@
 ---
-title: "OAuth2 Social Login の実装ガイド"
+title: "OAuth2 Social Login Implementation Guide"
 category: auth
 tags: [oauth2, social-login, authorization-code-flow, jwt]
 difficulty: advanced
 related: [add-jwt-authentication, delegated-access-grants]
 ---
 
-# OAuth2 Social Login の実装ガイド
+# OAuth2 Social Login Implementation Guide
 
-## 概要
+## Overview
 
-このガイドでは NENE2 を使って OAuth2 Authorization Code Flow による Social Login を実装する方法を説明します。
-CSRF 防止（state パラメータ）・コードリプレイ防止・セッション無効化・クラッカー攻撃試験（ATK-01〜12）を含みます。
+This guide explains how to implement social login with NENE2 using the OAuth2 Authorization Code Flow.
+It covers CSRF prevention (the state parameter), code replay prevention, session revocation, and cracker attack tests (ATK-01 to ATK-12).
 
 ---
 
-## DB スキーマ
+## Database Schema
 
 ```sql
 CREATE TABLE users (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     provider   TEXT    NOT NULL,
-    subject    TEXT    NOT NULL,  -- OAuth プロバイダが発行するユーザー識別子
+    subject    TEXT    NOT NULL,  -- user identifier issued by the OAuth provider
     name       TEXT    NOT NULL,
     email      TEXT,
     created_at TEXT    NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE oauth_states (
     state      TEXT    NOT NULL UNIQUE,
     created_at TEXT    NOT NULL,
     expires_at TEXT    NOT NULL,
-    used_at    TEXT    -- NULL = 未使用, NOT NULL = 使用済み（再利用不可）
+    used_at    TEXT    -- NULL = unused, NOT NULL = used (cannot be reused)
 );
 
 CREATE TABLE sessions (
@@ -42,7 +42,7 @@ CREATE TABLE sessions (
     token      TEXT    NOT NULL UNIQUE,
     created_at TEXT    NOT NULL,
     expires_at TEXT    NOT NULL,
-    revoked_at TEXT,   -- NULL = 有効, NOT NULL = ログアウト済み
+    revoked_at TEXT,   -- NULL = active, NOT NULL = logged out
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
@@ -53,18 +53,18 @@ CREATE TABLE used_oauth_codes (
 );
 ```
 
-`oauth_states.used_at` と `used_oauth_codes` が**CSRF・コードリプレイ攻撃防止**の核心。
+`oauth_states.used_at` and `used_oauth_codes` are the core of the **protection against CSRF and code replay attacks**.
 
 ---
 
-## エンドポイント設計
+## Endpoints
 
-| メソッド | パス | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| POST | `/auth/oauth/start` | state 生成・認可 URL 返却 |
-| POST | `/auth/oauth/callback` | state/code 検証・ユーザー作成・セッション発行 |
-| POST | `/auth/logout` | セッション無効化 |
-| GET | `/me` | 認証済みユーザー情報取得 |
+| POST | `/auth/oauth/start` | Generate state and return the authorization URL |
+| POST | `/auth/oauth/callback` | Verify state/code, create the user, and issue a session |
+| POST | `/auth/logout` | Revoke the session |
+| GET | `/me` | Get the authenticated user's information |
 
 ---
 
@@ -76,7 +76,7 @@ Client                 Server                   OAuth Provider
   |-- POST /start -----→ |                            |
   |← {state, auth_url} --|                            |
   |                      |                            |
-  |-- ユーザーが auth_url にアクセス →→→→→→→→→→→→→→→|
+  |-- User visits auth_url →→→→→→→→→→→→→→→→→→→→→→→→→→→|
   |←←←←←←←←←←←←←←←←←←← redirect with ?code=XXX&state=YYY |
   |                      |                            |
   |-- POST /callback ──→ |                            |
@@ -91,16 +91,16 @@ Client                 Server                   OAuth Provider
 
 ---
 
-## 設計のポイント
+## Design Notes
 
-### CSRF 防止（state パラメータ）
+### CSRF Prevention (state Parameter)
 
-OAuth2 コールバックは URL パラメータで届くため、攻撃者が被害者を悪意あるコールバック URL に誘導できる（CSRF）。
-`state` で防ぐ:
+Because the OAuth2 callback arrives as URL parameters, an attacker can lure a victim to a malicious callback URL (CSRF).
+`state` prevents this:
 
-1. `/auth/oauth/start` でランダムな state を DB に保存
-2. コールバックで state を照合
-3. **使用済み state を再利用不可にする**（`used_at` を記録）
+1. `/auth/oauth/start` stores a random state in the DB
+2. The callback checks the state against it
+3. **A used state cannot be reused** (`used_at` is recorded)
 
 ```php
 if (!$this->repo->isStateValid($state, $now)) {
@@ -108,25 +108,25 @@ if (!$this->repo->isStateValid($state, $now)) {
 }
 ```
 
-### コードリプレイ防止
+### Code Replay Prevention
 
-Authorization Code は 1 回のみ使用可能（RFC 6749 §4.1.2）。
-`used_oauth_codes` テーブルで使用済みコードを記録し再利用を拒否:
+An authorization code can be used only once (RFC 6749 §4.1.2).
+The `used_oauth_codes` table records used codes and rejects reuse:
 
 ```php
 if ($this->repo->isCodeUsed($code)) {
     return $this->json->create(['error' => 'Authorization code already used'], 400);
 }
-// ... プロバイダー検証 ...
+// ... provider verification ...
 $this->repo->markCodeUsed($code, $now);
 ```
 
-### state と code の消費順序
+### Order of Consuming state and code
 
-state 検証 → code 検証 → **プロバイダーに問い合わせ → state と code を同時に使用済みマーク**。
-プロバイダーが失敗した場合、state も code も消費しない（やり直しができる）。
+Verify state → verify code → **query the provider → mark state and code as used together**.
+If the provider fails, neither the state nor the code is consumed (the user can retry).
 
-### Bearer トークン認証
+### Bearer Token Authentication
 
 ```php
 private function bearerToken(ServerRequestInterface $request): ?string
@@ -139,9 +139,9 @@ private function bearerToken(ServerRequestInterface $request): ?string
 }
 ```
 
-### ユーザーの upsert
+### User Upsert
 
-同一プロバイダーの同一 subject が再ログインした場合、既存ユーザーを更新する:
+When the same subject from the same provider logs in again, the existing user is updated:
 
 ```php
 public function upsertUser(array $info, string $now): int
@@ -151,7 +151,7 @@ public function upsertUser(array $info, string $now): int
         [$info['provider'], $info['subject']],
     );
     if ($row !== null) {
-        // 名前・メールは最新に更新
+        // update name and email to the latest values
         $this->db->insert('UPDATE users SET name = ?, email = ? WHERE id = ?', [...]);
         return (int) $row['id'];
     }
@@ -159,9 +159,9 @@ public function upsertUser(array $info, string $now): int
 }
 ```
 
-### state の有効期限
+### State Expiry
 
-state は 5 分間有効。期限切れ state は `expires_at > $now` チェックで拒否:
+A state is valid for 5 minutes. Expired states are rejected by the `expires_at > $now` check:
 
 ```php
 public function isStateValid(string $state, string $now): bool
@@ -174,38 +174,38 @@ public function isStateValid(string $state, string $now): bool
 
 ---
 
-## クラッカー攻撃試験 ATK-01〜12（全 Pass）
+## Cracker Attack Tests ATK-01 to ATK-12 (All Pass)
 
-| # | 攻撃シナリオ | 対策 | 期待ステータス |
+| # | Attack scenario | Countermeasure | Expected status |
 |---|---|---|---|
-| ATK-01 | CSRF: state パラメータ欠落 | required バリデーション | 422 |
-| ATK-02 | CSRF: 偽造 state 値 | DB 照合 → 不明 state は拒否 | 400 |
-| ATK-03 | 使用済み state の再利用 | `used_at` 記録後は再使用不可 | 400 |
-| ATK-04 | 正規 state の横取り再利用 | 1 回使用後に即座に失効 | 400 |
-| ATK-05 | 認可コードのリプレイ | `used_oauth_codes` で記録 | 400 |
-| ATK-06 | 不正な認可コード | モックプロバイダーが null 返却 | 401 |
-| ATK-07 | オープンリダイレクト注入 | start は redirect_uri を受け付けない | auth_url に evil ドメイン不含 |
-| ATK-08 | ログアウト後のセッション再利用 | `revoked_at` セット → findSession 失敗 | 401 |
-| ATK-09 | 不正なセッショントークン | DB 照合 → 未登録 token は拒否 | 401 |
-| ATK-10 | 認証なしで /me アクセス | Bearer 未設定 → 401 | 401 |
-| ATK-11 | state パラメータに SQL インジェクション | prepared statement で無効化 | 400/422 |
-| ATK-12 | 異なるユーザーのセッションで /me | token は user_id に紐付き | 異なる user.id |
+| ATK-01 | CSRF: missing state parameter | required validation | 422 |
+| ATK-02 | CSRF: forged state value | DB lookup → unknown state is rejected | 400 |
+| ATK-03 | Reuse of a used state | Cannot be reused once `used_at` is recorded | 400 |
+| ATK-04 | Hijacking and reusing a legitimate state | Invalidated immediately after one use | 400 |
+| ATK-05 | Authorization code replay | Recorded in `used_oauth_codes` | 400 |
+| ATK-06 | Invalid authorization code | Mock provider returns null | 401 |
+| ATK-07 | Open redirect injection | start does not accept redirect_uri | auth_url does not contain the evil domain |
+| ATK-08 | Session reuse after logout | `revoked_at` set → findSession fails | 401 |
+| ATK-09 | Invalid session token | DB lookup → unregistered token is rejected | 401 |
+| ATK-10 | Accessing /me without authentication | Bearer not set → 401 | 401 |
+| ATK-11 | SQL injection in the state parameter | Neutralized by prepared statements | 400/422 |
+| ATK-12 | /me with a different user's session | The token is bound to user_id | Different user.id |
 
 ---
 
-## テスト構成
+## Test Structure
 
 ```
 tests/
   OAuth/
-    OAuthTest.php   — 機能テスト 10 件
-    AttackTest.php  — クラッカー攻撃試験 12 件 (ATK-01〜12)
+    OAuthTest.php   — 10 functional tests
+    AttackTest.php  — 12 cracker attack tests (ATK-01 to ATK-12)
 ```
 
-合計 22 テスト / 36 アサーション。
+22 tests / 36 assertions in total.
 
 ---
 
-## 参照実装
+## Reference Implementation
 
-`../NENE2-FT/oauthlog/` — FT160 フィールドトライアル（22 テスト + クラッカー攻撃試験 12 件）
+`../NENE2-FT/oauthlog/` — FT160 field trial (22 tests + 12 cracker attack tests)

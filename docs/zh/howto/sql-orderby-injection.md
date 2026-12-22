@@ -22,7 +22,7 @@ $stmt->execute([$column, $direction]);
 ## 唯一安全方案：显式白名单
 
 ```php
-// ✅ 安全——白名单 + in_array 严格模式
+// ✅ SAFE——白名单 + in_array 严格模式
 public const array SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
 public const array SORT_DIRS    = ['asc', 'desc'];
 

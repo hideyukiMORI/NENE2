@@ -40,11 +40,16 @@ RUN apt-get update \
 
 WORKDIR /var/www/html
 
+# Anwendungsquellcode kopieren
 COPY public_html/ public_html/
 COPY src/         src/
 COPY config/      config/
 COPY templates/   templates/
+
+# Produktions-Vendor aus Stage 1 kopieren
 COPY --from=vendor /app/vendor vendor/
+
+# Composer-Dateien kopieren (für den Autoloader erforderlich)
 COPY composer.json composer.lock ./
 
 EXPOSE 80
@@ -69,9 +74,47 @@ Fügen Sie niemals eine `.env`-Datei in ein Produktions-Image ein. Injizieren Si
 |----------|----------------|
 | `APP_ENV` | `production` |
 | `APP_DEBUG` | `false` |
-| `DB_HOST` | Ihr verwalteter Datenbankhost |
+| `DB_ADAPTER` | `mysql` |
+| `DB_HOST` | Hostname Ihrer verwalteten Datenbank |
+| `DB_PORT` | `3306` |
+| `DB_NAME` | Ihr Datenbankname |
+| `DB_USER` | Ihr Datenbankbenutzer |
 | `DB_PASSWORD` | Aus dem Secret Store — niemals hartcodieren |
 | `NENE2_MACHINE_API_KEY` | Aus dem Secret Store — niemals hartcodieren |
+
+### Beispiel: Docker Compose mit Secrets-Datei
+
+```yaml
+# compose.prod.yaml
+services:
+  app:
+    image: my-registry/my-app:latest
+    env_file:
+      - .env.production     # nicht committet — von CI/CD oder Secret-Manager injiziert
+    ports:
+      - "127.0.0.1:8080:80"   # nur an Loopback binden — Nginx davor
+    restart: unless-stopped
+```
+
+```bash
+# .env.production (auf dem Server, nicht in Git)
+APP_ENV=production
+APP_DEBUG=false
+DB_HOST=db.internal
+DB_NAME=myapp
+DB_USER=myapp
+DB_PASSWORD=<aus dem Secret-Manager>
+NENE2_MACHINE_API_KEY=<aus dem Secret-Manager>
+```
+
+### Plattformspezifische Injektion
+
+| Plattform | Methode |
+|----------|--------|
+| Docker Swarm | `docker secret create` + `secrets:` in Compose |
+| Kubernetes | `Secret`-Ressource + `envFrom` |
+| AWS ECS | Secrets in der Task-Definition aus Parameter Store / Secrets Manager |
+| Railway / Render / Fly.io | Einstellungen für Umgebungsvariablen im Dashboard |
 
 ---
 
@@ -86,12 +129,23 @@ server {
     listen 443 ssl http2;
     server_name api.example.com;
 
+    ssl_certificate     /etc/ssl/certs/api.example.com.crt;
+    ssl_certificate_key /etc/ssl/private/api.example.com.key;
+
     location / {
         proxy_pass         http://127.0.0.1:8080;
         proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
         proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
     }
+}
+
+server {
+    listen 80;
+    server_name api.example.com;
+    return 301 https://$host$request_uri;
 }
 ```
 
@@ -102,6 +156,8 @@ api.example.com {
     reverse_proxy localhost:8080
 }
 ```
+
+Caddy stellt TLS-Zertifikate automatisch über Let's Encrypt bereit.
 
 ---
 
@@ -129,6 +185,8 @@ api.example.com {
 
 ## 5. Produktions-Sicherheits-Checkliste
 
+Prüfen Sie, bevor Sie Traffic annehmen:
+
 - [ ] `APP_ENV=production` — deaktiviert Entwicklungs-Fehlerdetails
 - [ ] `APP_DEBUG=false` — unterdrückt Stack-Traces in HTTP-Antworten
 - [ ] Datenbank-Zugangsdaten stammen aus einem Secret Store, nicht aus einer `.env` im Image
@@ -137,24 +195,52 @@ api.example.com {
 - [ ] `NENE2_LOCAL_JWT_SECRET` ist in Produktion **nicht** gesetzt
 - [ ] Container-Port nur an Loopback (`127.0.0.1:8080`) oder ein privates Netzwerk gebunden, nicht an `0.0.0.0`
 - [ ] TLS am Reverse-Proxy terminiert
+- [ ] Die Header `X-Forwarded-For` / `X-Real-IP` werden ausschließlich vom Proxy gesetzt
+- [ ] Apache `ServerTokens` und `ServerSignature` sind auf `Off` gesetzt (in `Dockerfile.prod` ergänzen)
 
 ---
 
 ## 6. Nach dem Deployment verifizieren
 
 ```bash
+# Health Check
 curl -fsS https://api.example.com/health
+
+# Smoke-Check für Machine-Clients
 curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
+```
+
+Erwartete Antworten:
+
+```json
+{ "status": "ok", "service": "NENE2" }
 ```
 
 ---
 
 ## 7. Problem Details Typ-URIs
 
-NENE2 verwendet für die `type`-URIs seiner Fehlerantworten `https://nene2.dev/problems/...` unter der registrierten Framework-Domain. Die eingebauten Fehlertyp-Seiten werden dort automatisch aufgelöst — für die Standardfehlertypen ist keine Konfiguration erforderlich.
+NENE2-Fehlerantworten enthalten eine `type`-URI wie:
+
+```
+https://nene2.dev/problems/validation-failed
+```
+
+`nene2.dev` ist die registrierte Domain des NENE2-Frameworks. Die eingebauten Fehlertyp-Seiten werden dort automatisch aufgelöst — für die Standardfehlertypen ist keine Konfiguration erforderlich.
 
 Wenn Ihr Projekt **eigene Problemtypen** definiert (z.B. `payment-failed`) und diese URIs unter Ihrer eigenen Domain auflösen sollen, setzen Sie `PROBLEM_DETAILS_BASE_URL` in `.env`:
 
 ```ini
 PROBLEM_DETAILS_BASE_URL=https://problems.example.com/
 ```
+
+Die `type`-URI sollte stabil sein. Wird sie nach dem Start geändert, funktionieren Clients nicht mehr, die anhand des `type`-Werts verzweigen.
+
+---
+
+## Weiterführende Dokumentation
+
+- [Tutorial: Ihre erste API](../tutorial/first-api.md)
+- [HOWTO: Datenbankendpunkt hinzufügen](add-database-endpoint.md)
+- [Entwicklung: Einrichtungsanleitung](../development/setup.md)
+- [Erklärung: Warum Problem Details?](../explanation/why-problem-details.md)

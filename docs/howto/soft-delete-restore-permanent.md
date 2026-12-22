@@ -10,7 +10,7 @@ related: [soft-delete, soft-delete-trash-purge, soft-delete-trash-restore]
 
 > **FT reference**: `NENE2-FT/softdelete` — Soft delete via `deleted_at` timestamp, restore (only soft-deleted notes can be restored), permanent hard delete (only soft-deleted notes can be permanently deleted), 14 tests PASS.
 
-This guide shows how to implement three record states: active, soft-deleted (recoverable), and permanently deleted (gone). Compare with `docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog), which adds a dedicated trash view and bulk purge.
+This guide shows how to implement three record states: active, soft-deleted (recoverable), and permanently deleted (gone). Compare with `docs/howto/soft-delete-trash-restore.md` (FT340 softlog), which adds a dedicated trash view and bulk purge.
 
 ## Schema
 

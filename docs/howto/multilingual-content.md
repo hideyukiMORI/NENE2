@@ -70,7 +70,7 @@ Accepts:
 - Two lowercase + hyphen + two uppercase: `fr-FR`, `zh-TW`, `pt-BR`
 
 Rejects:
-- Wrong case: `EN`, `en_US`, `En`
+- Wrong case: `EN`, `en-us`, `En`
 - Underscores: `en_US` (BCP 47 uses hyphens)
 - Subtags beyond region: `zh-Hant-TW`
 - Path traversal: `../../etc/passwd`
@@ -346,7 +346,7 @@ PUT /articles/1/translations/fra       → three-letter ISO 639-2 code
 ```
 
 **Observed**: All rejected by `/^[a-z]{2}(-[A-Z]{2})?$/`:
-- `EN` — fails `[a-z]`
+- `EN`, `EN-us` — fail `[a-z]`
 - `en_US` — `_` fails `(-[A-Z]{2})?`
 - `en-us` — `us` fails `[A-Z]`
 - `fra` — three characters do not match `{2}`, which requires exactly two

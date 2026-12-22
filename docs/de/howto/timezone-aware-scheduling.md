@@ -1,6 +1,6 @@
 # Anleitung: Zeitzonen-bewusste Ereignisplanung
 
-> **FT-Referenz**: FT286 (`NENE2-FT/schedulelog`) — Zeitzonenbewusste Planung: UTC-Speicherung + Lokalzeit-Konvertierung, IANA-Zeitzonen-Validierung via DateTimeZone::listIdentifiers(), InvalidTimezoneException, dynamischer ?timezone-Abfrageparameter, 19 Tests / 39 Assertions BESTANDEN.
+> **FT-Referenz**: FT286 (`NENE2-FT/schedulelog`) — Zeitzonenbewusste Planung: UTC-Speicherung + Lokalzeit-Konvertierung, IANA-Zeitzonen-Validierung via DateTimeZone::listIdentifiers(), InvalidTimezoneException, dynamischer ?timezone-Abfrageparameter, 19 Tests / 39 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Ereignisplanungs-API gebaut wird, die Zeiten in UTC speichert und sie in jeder Zeitzone darstellt, die der Client anfordert.
 

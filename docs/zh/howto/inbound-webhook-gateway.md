@@ -1,6 +1,6 @@
 # 操作指南：入站 Webhook 网关
 
-> **FT 参考**：FT317（`NENE2-FT/inboundlog`）——按来源进行 HMAC-SHA256 签名验证的入站 Webhook 网关，基于 event_id 的幂等性去重，密钥从不在响应中暴露，17 个测试 / 18 个断言全部通过。
+> **FT 参考**：FT317（`NENE2-FT/inboundlog`）——按来源进行 HMAC-SHA256 签名验证的入站 Webhook 网关，基于 event_id 的幂等性去重，密钥从不在响应中暴露，17 个测试 / 18 个断言 PASS。
 
 本指南展示如何构建多来源入站 Webhook 接收器，在处理前验证请求真实性。
 

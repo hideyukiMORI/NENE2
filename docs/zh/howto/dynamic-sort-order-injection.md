@@ -1,6 +1,6 @@
 # 操作指南：动态排序与过滤——ORDER BY 注入防护
 
-> **FT 参考**：FT341（`NENE2-FT/sortlog`）——通过白名单防止 SQL ORDER BY 注入的动态排序/过滤 API，状态过滤白名单，ReDoS 免疫的 O(n) 校验，40+ 个测试覆盖 VULN-A 至 VULN-L 及 ATK-01 至 ATK-12，全部通过。
+> **FT 参考**：FT341（`NENE2-FT/sortlog`）——通过白名单防止 SQL ORDER BY 注入的动态排序/过滤 API，状态过滤白名单，ReDoS 免疫的 O(n) 校验，40+ 个测试覆盖 VULN-A 至 VULN-L 及 ATK-01 至 ATK-12，全部 PASS。
 
 本指南演示如何安全地实现可排序、可过滤的列表端点。由于 SQL 中的 `ORDER BY` 不能使用参数化占位符，列名和排序方向必须在插值前针对严格白名单进行校验。
 

@@ -81,7 +81,7 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 The UPDATE closes any open tier whose `effective_from <= newEffectiveFrom`. This correctly
 handles three scenarios:
 - **New effective_from in the future**: closes the current tier at the future date.
-- **New effective_from in the past**: backdates the old tier's close and opens a new historical tier.
+- **New effective_from in the past**: backdates the old tier's close if that tier started on or before the new date, and opens a new historical tier.
 - **Duplicate effective_from**: closes the old tier at the same instant it started (zero-duration), then opens the new one.
 
 > **Concurrency caveat**: the UPDATE and INSERT are not wrapped in a transaction. Two
@@ -115,8 +115,8 @@ This works correctly **only when all datetimes use the same format and timezone*
 all UTC `2026-05-27 09:00:00`). Mixing formats or timezone offsets produces wrong results.
 
 **Example**: If `effective_from` is stored as `"2026-05-27T09:00:00+09:00"` (JST) and
-`?datetime=2026-05-27T00:30:00Z` (UTC, same instant), the string comparison sees them
-as different and may return the wrong tier. Normalise all datetimes to UTC at write time.
+`?datetime=2026-05-27T00:30:00Z` (UTC, 30 minutes later), the string comparison sorts it
+before the tier start and may return the wrong tier. Normalise all datetimes to UTC at write time.
 
 ---
 
@@ -165,7 +165,7 @@ Gate price mutations behind an admin role or API key in production.
 {"amount": 0, "currency": "USD", "effective_from": "2020-01-01T00:00:00Z"}
 ```
 
-**Observed**: `201 Created`. The UPDATE closes any existing open tier at `2020-01-01`,
+**Observed**: `201 Created`. The UPDATE closes, at `2020-01-01`, any open tier that started on or before that date,
 and a new zero-price tier spanning from 2020 onward is inserted. Historical queries
 (`priceAt`) now return the backdated price for past dates.
 
@@ -183,7 +183,7 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 ```
 
 **Observed**: `404 Not Found` — the injected string is used as a parameterised value,
-so the literal string is compared against `effective_from`, which matches nothing.
+so the literal string is only compared against `effective_from` and never runs as SQL.
 
 **Verdict**: **BLOCKED** — PDO parameterised statements prevent SQL injection.
 

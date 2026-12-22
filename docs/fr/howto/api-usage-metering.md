@@ -218,7 +218,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 | V-09 | Quota restant négatif | ✅ SAFE |
 | V-10 | Chaîne d'endpoint vide | ✅ SAFE |
 
-**10 SAFE, 0 EXPOSÉS** — Aucun résultat critique.
+**10 SAFE, 0 EXPOSED** — Aucun résultat critique.
 
 ---
 

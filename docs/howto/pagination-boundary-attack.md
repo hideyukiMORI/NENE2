@@ -23,10 +23,10 @@ Attackers routinely probe these with:
 | Attack | Example | Risk |
 |--------|---------|------|
 | Oversized limit | `limit=999999` | Full-table dump |
-| Zero/negative | `limit=0`, `limit=-1` | Negative OFFSET → DB error or wrap |
+| Zero/negative | `limit=0`, `limit=-1` | Negative LIMIT → DB error or unlimited rows |
 | Float injection | `limit=10.5`, `limit=1e2` | Silent cast: `(int)"10.5" === 10` |
 | Padded / signed | `limit=+10`, `limit= 10` | Silent trim: `(int)" 10" === 10` |
-| Integer overflow | `limit=99999999999999999999` | 64-bit wrap to negative |
+| Integer overflow | `limit=99999999999999999999` | Silently becomes `PHP_INT_MAX` |
 | Non-numeric | `limit=abc`, `limit=1;DROP TABLE` | Type error or injection |
 | Hex / octal | `limit=0x10`, `limit=010` | `0x` → fails ctype; `010` passes! |
 | Duplicate param | `?limit=5&limit=1000` | The last value shadows the validated one |
@@ -54,7 +54,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
         return null;  // signal: caller must return 422
     }
 
-    // Prevent PHP silent overflow: (int)"99999999999999999999" wraps
+    // Prevent PHP silent overflow: (int)"99999999999999999999" becomes PHP_INT_MAX
     if (strlen($raw) > 18) {
         return null;
     }
@@ -73,7 +73,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 
 | Validator | ReDoS safe? | Rejects `010`? | Rejects `+10`? |
 |-----------|------------|----------------|----------------|
-| `/^\d+$/` | ❌ exponential on `111...1x` | ✅ | ❌ |
+| `/^\d+$/` | ✅ linear | ❌ | ✅ |
 | `ctype_digit()` | ✅ O(n) | ❌ (`0` prefix passes, but the value is still range-checked) | ✅ |
 | `is_numeric()` | ✅ | ❌ | ❌ |
 | `filter_var(FILTER_VALIDATE_INT)` | ✅ | ✅ | ❌ (`+10` passes!) |
@@ -130,10 +130,10 @@ $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
 
 ## Integer overflow guard
 
-PHP's `(int)` cast on a 20-digit string silently wraps:
+PHP's `(int)` cast on a 20-digit string silently saturates at `PHP_INT_MAX`:
 
 ```php
-(int)'99999999999999999999'  // === -1 on 64-bit PHP
+(int)'99999999999999999999'  // === PHP_INT_MAX on 64-bit PHP
 ```
 
 The `strlen($raw) > 18` guard prevents this before the cast.  Any value of up to 18 digits is smaller than

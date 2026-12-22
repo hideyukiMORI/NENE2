@@ -88,7 +88,7 @@ if (!$this->isAdmin($req)) {
 
 ## Creating Polls with Options
 
-Validate that there are at least 2 options, then insert the poll and its options in a transaction:
+Validate that there are at least 2 options, then insert the poll and its options (wrap the inserts in a transaction in production):
 
 ```php
 public function create(string $question, array $options): array

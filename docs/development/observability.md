@@ -201,7 +201,7 @@ When an exception becomes a public Problem Details response, it should be possib
 Observability tests should verify:
 
 - request id is generated when missing
-- safe incoming request id is preserved when configured
+- safe incoming request id is preserved
 - invalid incoming request id is replaced
 - response contains `X-Request-Id`
 - logs contain request id context

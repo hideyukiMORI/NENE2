@@ -216,7 +216,7 @@ Enqueueing should be restricted to authenticated producers.
 the system does not handle (e.g., `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
 
 **Impact**: If the worker dispatches based on `type` (e.g., `match($job->type) { ... }`),
-unknown types are silently skipped or trigger unexpected default handlers.
+unknown types throw an `UnhandledMatchError` or trigger unexpected default handlers.
 
 **Verdict**: **EXPOSED** — validate `type` against an allowlist of known job types.
 Return `422` for unknown types. Example:
@@ -291,7 +291,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
   AND status = 'pending'
 ```
 Then check `changes() = 1`. On SQLite, wrapping the claim in `BEGIN IMMEDIATE` prevents
-concurrent reads from seeing the same pending row.
+a second worker from starting its own claim until the first one commits.
 
 ---
 
@@ -369,7 +369,7 @@ details). Limit `error` field visibility to admin roles in the list/get response
 **Critical fixes before production**:
 1. **V-01** — Add authentication for producers and workers (separate auth levels)
 2. **V-02** — Validate `type` against a known allowlist
-3. **V-03 / V-04 / V-05** — Derive worker identity from an authenticated session; add a `worker_id` ownership check
+3. **V-03 / V-04 / V-05** — Restrict who can set high priority levels; derive worker identity from an authenticated session; add a `worker_id` ownership check
 4. **V-06** — Use atomic claim (`UPDATE … WHERE … AND status='pending'` + `changes() = 1`)
 5. **V-10** — Sanitize worker error messages before storage; restrict visibility
 

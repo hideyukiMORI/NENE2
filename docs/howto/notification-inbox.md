@@ -54,7 +54,7 @@ No separate `users` table — the API trusts the `X-User-Id` header (replace wit
 
 ## Type Allowlist
 
-Free-form type strings are rejected to prevent injection and enumeration attacks:
+Free-form type strings are rejected to keep unknown categories out of the inbox:
 
 ```php
 public const array ALLOWED_TYPES = [
@@ -175,7 +175,7 @@ multiple times without additional side effects.
 |---|---|
 | Accept free-form `type` string | Unvalidated types pollute the inbox; no way to filter by meaningful categories |
 | Return 403 on unauthorized notification access | Reveals whether the notification or user exists — IDOR information leak |
-| Return 404 from mark-as-read before ownership check | An attacker learns the notification exists and belongs to someone |
+| Return different responses for "not found" and "not the owner" in mark-as-read | An attacker learns the notification exists and belongs to someone |
 | Allow empty `adminKey` to mean "admin allowed" | Fail-open; any request becomes admin if no key is configured |
 | Trust raw `limit` from query string | A request with `limit=999999` causes a full table scan |
 | Use string interpolation in LIMIT/OFFSET | `"LIMIT {$limit}"` with unvalidated input enables SQL injection |

@@ -161,18 +161,18 @@ Der Handler ordnet diese den HTTP-Statuscodes zu.
 
 | Prüfung | Test | Ergebnis |
 |---|---|---|
-| VULN-A | SQL-Injection in Key-Param / Body | BESTANDEN — Key-Validierung lehnt die Eingabe vor der Abfrage ab |
-| VULN-B | IDOR: Benutzer liest/löscht Key eines anderen | BESTANDEN — 404 bei benutzerübergreifendem Zugriff |
-| VULN-C | Liste gibt nur eigene Einträge zurück | BESTANDEN — durch WHERE user_id eingeschränkt |
-| VULN-D | Admin-Key Brute-Force / Bypass | BESTANDEN — hash_equals + fail-closed |
-| VULN-E | XSS im Wert | BESTANDEN — unverändert gespeichert, JSON-Antwort, kein HTML |
-| VULN-F | Key-Upsert-Idempotenz | BESTANDEN — letzter Schreibvorgang gewinnt, keine Duplikate |
-| VULN-G | Path-Traversal im Key | BESTANDEN — Muster lehnt `..` und Schrägstriche ab |
-| VULN-H | Negative Benutzer-ID / Benutzer-ID 0 | BESTANDEN — ctype_digit + > 0 Guard |
-| VULN-I | Sehr große Benutzer-ID (Überlauf) | BESTANDEN — strlen > 18 Guard |
-| VULN-J | Null-Byte im Pfad | BESTANDEN — Router / Muster lehnen ab |
-| VULN-K | Überlanger Key im Body | BESTANDEN — Validierung liefert 422 |
-| VULN-L | Leeres HMAC-Secret (kein Absturz) | BESTANDEN — deterministischer HMAC mit leerem Key, kein Absturz |
+| VULN-A | SQL-Injection in Key-Param / Body | PASS — Key-Validierung lehnt die Eingabe vor der Abfrage ab |
+| VULN-B | IDOR: Benutzer liest/löscht Key eines anderen | PASS — 404 bei benutzerübergreifendem Zugriff |
+| VULN-C | Liste gibt nur eigene Einträge zurück | PASS — durch WHERE user_id eingeschränkt |
+| VULN-D | Admin-Key Brute-Force / Bypass | PASS — hash_equals + fail-closed |
+| VULN-E | XSS im Wert | PASS — unverändert gespeichert, JSON-Antwort, kein HTML |
+| VULN-F | Key-Upsert-Idempotenz | PASS — letzter Schreibvorgang gewinnt, keine Duplikate |
+| VULN-G | Path-Traversal im Key | PASS — Muster lehnt `..` und Schrägstriche ab |
+| VULN-H | Negative Benutzer-ID / Benutzer-ID 0 | PASS — ctype_digit + > 0 Guard |
+| VULN-I | Sehr große Benutzer-ID (Überlauf) | PASS — strlen > 18 Guard |
+| VULN-J | Null-Byte im Pfad | PASS — Router / Muster lehnen ab |
+| VULN-K | Überlanger Key im Body | PASS — Validierung liefert 422 |
+| VULN-L | Leeres HMAC-Secret (kein Absturz) | PASS — deterministischer HMAC mit leerem Key, kein Absturz |
 
 ---
 

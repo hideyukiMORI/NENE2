@@ -71,7 +71,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Add, remove, update, and delete operations require the actor to be the collection owner. Unlike visibility failures, write-access failures return 403 (the collection's existence is already known at this point).
+Add, remove, update, and delete operations require the actor to be the collection owner. Unlike visibility failures, write-access failures return 403. For a private collection, this tells a non-owner that it exists; return 404 here too if that matters.
 
 ## UNIQUE(collection_id, article_id) — Deduplication
 
@@ -125,7 +125,7 @@ private function formatCollection(array $collection, array $items): array
 | Return 403 for private collection access | Reveals existence of the collection to non-owners (information disclosure) |
 | Allow any user to add items to any collection | Non-owners inject content into others' collections |
 | No `UNIQUE(collection_id, article_id)` | Same article added twice; confusing duplicate entries |
-| Accept `"true"` string for `is_public` | Type confusion: any string is truthy in loose comparison |
+| Accept `"true"` string for `is_public` | Type confusion: almost any non-empty string, even `"false"`, is truthy in loose comparison |
 | No position field | Items always appear in insertion order; no reordering possible |
 | DELETE collection without ownership check | Any user can delete any collection |
 | Expose `item_count` without including items | Reveals collection size even to non-owners of private collections |

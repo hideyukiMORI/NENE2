@@ -280,7 +280,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 
 **Beobachtet**: Der vorhandene Job wird unverändert zurückgegeben. Die Anfrage des Angreifers erstellt KEINEN neuen Job — sowohl der `UNIQUE`-Constraint als auch die Prüfung auf Anwendungsebene verhindern dies. Der Angreifer erfährt, dass der Job existiert (über die zurückgegebene `200`), kann ihn aber nicht modifizieren.
 
-**Urteil**: **TEILWEISE BLOCKIERT** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
+**Urteil**: **PARTIALLY BLOCKED** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
 
 ---
 
@@ -306,7 +306,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 | V-06 | Race Condition beim Claim (nicht-atomar) | EXPOSED |
 | V-07 | Payload-Größe: kein Limit | EXPOSED |
 | V-08 | SQL-Injection über type/payload | BLOCKED |
-| V-09 | Idempotenz-Key-Kollision / Enumeration | TEILWEISE BLOCKIERT |
+| V-09 | Idempotenz-Key-Kollision / Enumeration | PARTIALLY BLOCKED |
 | V-10 | Fehlermeldungs-Offenlegung in Liste | EXPOSED |
 
 **Kritische Korrekturen vor Produktionseinsatz**:

@@ -72,7 +72,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-Store `starts_at` / `ends_at` as ISO 8601 strings. String comparison works correctly for ISO 8601 because the format is lexicographically ordered.
+Store `starts_at` / `ends_at` as ISO 8601 strings. String comparison works correctly for ISO 8601 as long as all values use the same UTC offset, because the format is then lexicographically ordered.
 
 ---
 

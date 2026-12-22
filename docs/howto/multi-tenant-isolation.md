@@ -67,8 +67,8 @@ public function delete(int $id, int $tenantId): bool
 ```
 
 The `ForTenant` suffix signals that callers must supply the tenant ID. It also makes
-code review straightforward: any method without that suffix is a candidate for
-IDOR review.
+code review straightforward: any method without that suffix or an explicit
+`$tenantId` parameter is a candidate for IDOR review.
 
 ---
 
@@ -90,7 +90,7 @@ $token = $this->issuer->issue([
 ```
 
 Extract and validate the claim in handlers. Use `is_int()` — `is_string()` alone
-is not safe; MySQL/PostgreSQL may reject string-to-int comparisons silently:
+is not safe; databases handle string-to-int comparisons differently (implicit conversion or an error):
 
 ```php
 private function tenantId(ServerRequestInterface $request): ?int

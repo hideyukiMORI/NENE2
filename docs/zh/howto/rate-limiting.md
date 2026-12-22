@@ -1,6 +1,6 @@
 # 限流
 
-> **FT 参考**：FT284（`NENE2-FT/throttlelog`）——`ThrottleMiddleware` 限流：基于 IP 的固定窗口、自定义键提取器（用户/API 密钥）、`X-RateLimit-*` 头、带 `Retry-After` 的 429 Problem Details、用于测试的 `InMemoryRateLimitStorage`，9 个测试 / 33 个断言全部通过。
+> **FT 参考**：FT284（`NENE2-FT/throttlelog`）——`ThrottleMiddleware` 限流：基于 IP 的固定窗口、自定义键提取器（用户/API 密钥）、`X-RateLimit-*` 头、带 `Retry-After` 的 429 Problem Details、用于测试的 `InMemoryRateLimitStorage`，9 个测试 / 33 个断言 PASS。
 >
 > **ATK 评估**：文档末尾包含 ATK-01 到 ATK-12。
 
@@ -199,7 +199,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-02 — 使用不同 IP 地址绕过按 IP 限制 🚫 BLOCKED（已缓解）
 
 **攻击**：攻击者使用多个 IP（僵尸网络、VPN 轮换）从每个 IP 发送低于限制的请求。
-**结果**：🚫 BLOCKED（已缓解）——每个 IP 有自己的桶；单个 IP 受到限流。单节点限流无法阻止来自多个 IP 的分布式攻击。生产环境中的缓解措施：CAPTCHA、WAF、CDN 层限流或基于认证身份的限流。
+**结果**：MITIGATED——每个 IP 有自己的桶；单个 IP 受到限流。单节点限流无法阻止来自多个 IP 的分布式攻击。生产环境中的缓解措施：CAPTCHA、WAF、CDN 层限流或基于认证身份的限流。
 
 ---
 
@@ -241,7 +241,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-08 — 探测限流时序推断系统负载 🚫 BLOCKED（无关）
 
 **攻击**：测量 `Retry-After` 以确定服务器负载或请求模式。
-**结果**：🚫 BLOCKED（无关）——`Retry-After` 返回的是固定窗口的剩余时间，而非系统负载。它揭示窗口何时重置，但不泄露内部指标。
+**结果**：IRRELEVANT（无关）——`Retry-After` 返回的是固定窗口的剩余时间，而非系统负载。它揭示窗口何时重置，但不泄露内部指标。
 
 ---
 

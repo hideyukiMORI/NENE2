@@ -213,7 +213,7 @@ Validierungsebene — die Validierung auf Anwendungsebene muss 422 zurückgeben,
 ## VULN — Sicherheitsbewertung (FT225)
 
 Jeder Befund dokumentiert den Angriffsvektor, das beobachtete Ergebnis und das Urteil:
-**BLOCKIERT** (sicher), **EXPONIERT** (echte Schwachstelle), **TEILWEISE EXPONIERT**
+**BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle), **PARTIALLY EXPOSED**
 oder **BY DESIGN AKZEPTIERT**.
 
 ### V-01 — Keine Authentifizierung auf einem beliebigen Endpunkt
@@ -229,7 +229,7 @@ DELETE /shifts/1
 
 **Beobachtet**: Beide Anfragen sind erfolgreich. Kein Token, keine Session und kein API-Key ist erforderlich.
 
-**Urteil**: **EXPONIERT** (by design für die FT43-Demo).
+**Urteil**: **EXPOSED** (by design für die FT43-Demo).
 Produktive Planungssysteme MÜSSEN Mutationen durch Authentifizierung absichern.
 `MachineApiKeyMiddleware` (env: `NENE2_MACHINE_API_KEY`) oder JWT-Bearer-Authentifizierung verwenden.
 
@@ -245,7 +245,7 @@ DELETE /shifts/1   # gelingt für jeden authentifizierten oder nicht-authentifiz
 
 **Beobachtet**: `204 No Content` unabhängig von der Identität des Aufrufers.
 
-**Urteil**: **EXPONIERT** (by design für die FT43-Demo).
+**Urteil**: **EXPOSED** (by design für die FT43-Demo).
 Vor dem Löschen eine Prüfung auf die Manager-/Admin-Rolle hinzufügen oder jede Schicht einem Benutzer zuordnen und nur diesem das Löschen erlauben.
 
 ---
@@ -262,7 +262,7 @@ Vor dem Löschen eine Prüfung auf die Manager-/Admin-Rolle hinzufügen oder jed
 **Beobachtet**: Der Mitarbeiter wird mit der Injection-Zeichenkette als Namen erstellt. `starts_at` der Schicht
 wird in einer parametrisierten Abfrage verwendet, so dass keine SQL-Injection stattfindet.
 
-**Urteil**: **BLOCKIERT** — alle Abfragen verwenden PDO-parametrisierte Statements. Die gespeicherte
+**Urteil**: **BLOCKED** — alle Abfragen verwenden PDO-parametrisierte Statements. Die gespeicherte
 Zeichenkette ist in der DB harmlos; das einzige Risiko wäre, wenn sie später als HTML gerendert würde.
 
 ---
@@ -277,7 +277,7 @@ Schreibvorgänge mit WAL-Mode-Locking; MySQL/PostgreSQL verwenden `REPEATABLE RE
 Isolation, wenn der Transaktions-Manager korrekt konfiguriert ist. Die zwei gleichzeitigen Anfragen
 können nicht beide die Überschneidungsprüfung bestehen.
 
-**Urteil**: **BLOCKIERT** — transaktionale Überschneidungsprüfung verhindert Doppelbuchungen bei
+**Urteil**: **BLOCKED** — transaktionale Überschneidungsprüfung verhindert Doppelbuchungen bei
 gleichzeitigen Zugriffen. Prüfen, ob die Isolationsstufe zur DB-Engine passt; der WAL-Standardmodus von
 SQLite ist für Single-Node-Deployments ausreichend.
 
@@ -295,7 +295,7 @@ SQLite ist für Single-Node-Deployments ausreichend.
 **Beobachtet**: `422 Unprocessable Entity` — die Anwendung vergleicht Zeichenketten (`$endsAt <= $startsAt`)
 vor dem Einfügen. Das DB-`CHECK(ends_at > starts_at)` ist eine Absicherung.
 
-**Urteil**: **BLOCKIERT** — zweistufige Validierung (Anwendung + DB-Constraint).
+**Urteil**: **BLOCKED** — zweistufige Validierung (Anwendung + DB-Constraint).
 
 ---
 
@@ -315,7 +315,7 @@ vor dem Einfügen. Das DB-`CHECK(ends_at > starts_at)` ist eine Absicherung.
   das eine DB-Exception auslöst. Ohne einen expliziten Handler wird daraus ein 500.
 - String `"free"`: `is_numeric()` gibt false zurück, daher wird dies mit 422 abgelehnt.
 
-**Urteil**: **TEILWEISE EXPONIERT** — Validierung auf Anwendungsebene vor dem DB-Insert hinzufügen:
+**Urteil**: **PARTIALLY EXPOSED** — Validierung auf Anwendungsebene vor dem DB-Insert hinzufügen:
 ```php
 if (!isset($body['hourly_rate'])
     || !is_numeric($body['hourly_rate'])
@@ -338,7 +338,7 @@ if (!isset($body['hourly_rate'])
 jedoch nicht. `DateTimeImmutable` normalisiert `2026-02-30` stillschweigend auf `2026-03-02`,
 was den gespeicherten Wert verfälscht.
 
-**Urteil**: **EXPONIERT** — einen Round-Trip-Check für `starts_at` und `ends_at` hinzufügen:
+**Urteil**: **EXPOSED** — einen Round-Trip-Check für `starts_at` und `ends_at` hinzufügen:
 ```php
 $dt = DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $raw);
 if ($dt === false || $dt->format(DateTimeInterface::ATOM) !== $raw) {
@@ -360,7 +360,7 @@ GET /summary/weekly?from=1900-01-01&to=2099-12-31
 **Beobachtet**: Die Abfrage läuft über alle Zeilen in der Tabelle. Bei einem großen Datensatz
 kann dies zu übermäßigem Speicherverbrauch oder einer Antwortzeit von mehreren Sekunden führen.
 
-**Urteil**: **EXPONIERT** — den maximal erlaubten Bereich (z.B. 90 Tage) auf Controller-Ebene begrenzen:
+**Urteil**: **EXPOSED** — den maximal erlaubten Bereich (z.B. 90 Tage) auf Controller-Ebene begrenzen:
 ```php
 $maxDays = 90;
 $diff    = (new DateTimeImmutable($to))->diff(new DateTimeImmutable($from));
@@ -381,7 +381,7 @@ if ($diff->days > $maxDays) {
 
 **Beobachtet**: `201 Created` — SQLite TEXT ist unbegrenzt; die Zeile wird eingefügt.
 
-**Urteil**: **EXPONIERT** — `mb_strlen()`-Prüfungen hinzufügen und 422 zurückgeben:
+**Urteil**: **EXPOSED** — `mb_strlen()`-Prüfungen hinzufügen und 422 zurückgeben:
 ```php
 if (mb_strlen($name) > 100) {
     $errors[] = new ValidationError('name', 'name must not exceed 100 characters.', 'max_length');
@@ -400,7 +400,7 @@ if (mb_strlen($name) > 100) {
 
 **Beobachtet**: `201 Created` — es wird kein Längenlimit erzwungen.
 
-**Urteil**: **EXPONIERT** — `mb_strlen($location) <= 200`-Prüfung hinzufügen.
+**Urteil**: **EXPOSED** — `mb_strlen($location) <= 200`-Prüfung hinzufügen.
 
 ---
 
@@ -434,7 +434,7 @@ DELETE /employees/0
 mit der ID 0 oder einer negativen ID existiert, also wirft `findShiftById(0)` `ShiftNotFoundException`,
 die der Handler auf 404 abbildet.
 
-**Urteil**: **BLOCKIERT** in der Praxis. Hinweis: `(int) "9abc"` = `9` — wenn ein Datensatz mit
+**Urteil**: **BLOCKED** in der Praxis. Hinweis: `(int) "9abc"` = `9` — wenn ein Datensatz mit
 ID 9 existiert, wird er zurückgegeben. `ctype_digit()` für strikte Pfad-ID-Validierung verwenden,
 wenn der Unterschied wichtig ist.
 
@@ -444,18 +444,18 @@ wenn der Unterschied wichtig ist.
 
 | # | Angriffsvektor | Urteil |
 |---|----------------|--------|
-| V-01 | Keine Authentifizierung | EXPONIERT (by design) |
-| V-02 | Keine Autorisierung / jede Schicht löschbar | EXPONIERT (by design) |
-| V-03 | SQL-Injection | BLOCKIERT |
-| V-04 | Überschneidungs-Race-Condition | BLOCKIERT |
-| V-05 | ends_at ≤ starts_at | BLOCKIERT |
-| V-06 | Negativer hourly_rate umgeht App-Prüfung | TEILWEISE EXPONIERT |
-| V-07 | Semantisch ungültige ISO-8601-Datetime | EXPONIERT |
-| V-08 | Unbegrenzter Datumsbereich in Aggregatabfragen | EXPONIERT |
-| V-09 | Unbegrenzte Länge von Mitarbeitername/Rolle | EXPONIERT |
-| V-10 | Unbegrenzte Standort-Zeichenkette | EXPONIERT |
+| V-01 | Keine Authentifizierung | EXPOSED (by design) |
+| V-02 | Keine Autorisierung / jede Schicht löschbar | EXPOSED (by design) |
+| V-03 | SQL-Injection | BLOCKED |
+| V-04 | Überschneidungs-Race-Condition | BLOCKED |
+| V-05 | ends_at ≤ starts_at | BLOCKED |
+| V-06 | Negativer hourly_rate umgeht App-Prüfung | PARTIALLY EXPOSED |
+| V-07 | Semantisch ungültige ISO-8601-Datetime | EXPOSED |
+| V-08 | Unbegrenzter Datumsbereich in Aggregatabfragen | EXPOSED |
+| V-09 | Unbegrenzte Länge von Mitarbeitername/Rolle | EXPOSED |
+| V-10 | Unbegrenzte Standort-Zeichenkette | EXPOSED |
 | V-11 | XSS-Payload-Speicherung | BY DESIGN AKZEPTIERT |
-| V-12 | Nicht-numerische Pfad-IDs | BLOCKIERT |
+| V-12 | Nicht-numerische Pfad-IDs | BLOCKED |
 
 **Echte Schwachstellen, die vor dem Produktiveinsatz zu beheben sind**:
 1. **V-01/02** — Authentifizierung und rollenbasierte Autorisierung hinzufügen

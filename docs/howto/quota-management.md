@@ -338,7 +338,7 @@ SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
 UPDATE quota_usage SET usage = usage + 1 WHERE ...;
 COMMIT;
 ```
-Or use `UPDATE ... SET usage = CASE WHEN usage < ? THEN usage + 1 ELSE usage END RETURNING usage` on PostgreSQL.
+Or, on PostgreSQL, use `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage`; if no row is returned, the quota is exceeded.
 
 ---
 

@@ -1,6 +1,6 @@
 # How-to: Webhook-Zustellungs-API
 
-> **FT-Referenz**: FT348 (`NENE2-FT/webhooklog`) — Webhook-Registrierung mit URL/Secret/Event-Filter, Event-Dispatch mit Zustellungsprotokoll pro Subscriber, Secret-Maskierung, Wiederholungsmechanismus, Erfolgs-/Fehlerstatus-Verfolgung, 18 Tests BESTANDEN.
+> **FT-Referenz**: FT348 (`NENE2-FT/webhooklog`) — Webhook-Registrierung mit URL/Secret/Event-Filter, Event-Dispatch mit Zustellungsprotokoll pro Subscriber, Secret-Maskierung, Wiederholungsmechanismus, Erfolgs-/Fehlerstatus-Verfolgung, 18 Tests PASS.
 
 Diese Anleitung zeigt, wie ein Webhook-Zustellungssystem aufgebaut wird: Webhook-Endpunkte registrieren, Events an passende Hooks weiterleiten, jeden Zustellversuch protokollieren und fehlgeschlagene Zustellungen wiederholen.
 

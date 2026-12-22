@@ -1,6 +1,6 @@
 # 操作指南：带部分成功的批量 API
 
-> **FT 参考**：FT294（`NENE2-FT/batchlog`）——支持部分成功的批量 INSERT：MAX_BATCH=50 限制，带索引追踪的逐项独立验证，混合 created/errors 响应（始终返回 200），数据库 CHECK 约束，通过 `is_int()` 的严格 JSON 类型验证，36 个测试 / 79 个断言全部通过。
+> **FT 参考**：FT294（`NENE2-FT/batchlog`）——支持部分成功的批量 INSERT：MAX_BATCH=50 限制，带索引追踪的逐项独立验证，混合 created/errors 响应（始终返回 200），数据库 CHECK 约束，通过 `is_int()` 的严格 JSON 类型验证，36 个测试 / 79 个断言 PASS。
 >
 > **FT 前身**：FT182（首次 batchlog 覆盖）。
 

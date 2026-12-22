@@ -89,7 +89,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-This prevents users behind a shared IP address (such as an office NAT) from unfairly sharing one bucket, and lets you apply tighter limits to unauthenticated requests.
+This prevents users behind a shared IP address (such as an office NAT) from unfairly sharing one bucket, and makes all unauthenticated requests share a single bucket.
 
 ### Custom: API key header
 

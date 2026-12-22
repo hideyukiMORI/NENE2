@@ -25,7 +25,7 @@ CREATE TABLE places (
 
 ## Haversine Distance (GeoCalculator)
 
-SQLite has no trigonometric functions, so compute distance in PHP after a bounding-box SQL pre-filter.
+SQLite's trigonometric functions are not available in every build, so compute distance in PHP after a bounding-box SQL pre-filter.
 
 ```php
 class GeoCalculator

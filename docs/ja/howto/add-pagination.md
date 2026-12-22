@@ -88,16 +88,42 @@ return $this->response->create(
 );
 ```
 
+`toArray()` は `['items' => ..., 'limit' => ..., 'offset' => ...]` を返します。
+
 ## ステップ 5 — 総件数を含める（オプション）
 
 リポジトリがカウントクエリをサポートする場合、`PaginationResponse` に `total` を渡します。クライアントはこれを使い、追加のリクエストなしで最終ページを判定できます:
 
 ```php
-$total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...
+// リポジトリ:
+public function countAll(): int
+{
+    $rows = $this->query->select('SELECT COUNT(*) AS n FROM widgets', []);
+    return (int) ($rows[0]['n'] ?? 0);
+}
+
+// ハンドラー:
+$total = $this->repository->countAll();
 
 return $this->response->create(
-    (new PaginationResponse(items: /* ... */, limit: $output->limit, offset: $output->offset, total: $total))->toArray(),
+    (new PaginationResponse(
+        items:  /* ... */,
+        limit:  $output->limit,
+        offset: $output->offset,
+        total:  $total,
+    ))->toArray(),
 );
+```
+
+レスポンスは次のようになります:
+
+```json
+{
+    "items":  [ /* ... */ ],
+    "limit":  20,
+    "offset": 0,
+    "total":  42
+}
 ```
 
 `total` が `null`（デフォルト）の場合、レスポンスにこのキーは含まれません。

@@ -40,11 +40,16 @@ RUN apt-get update \
 
 WORKDIR /var/www/html
 
+# アプリケーションのソースをコピー
 COPY public_html/ public_html/
 COPY src/         src/
 COPY config/      config/
 COPY templates/   templates/
+
+# Stage 1 から本番用の vendor をコピー
 COPY --from=vendor /app/vendor vendor/
+
+# composer ファイルをコピー（オートローダーに必要）
 COPY composer.json composer.lock ./
 
 EXPOSE 80
@@ -101,6 +106,15 @@ DB_USER=myapp
 DB_PASSWORD=<シークレットマネージャーから>
 NENE2_MACHINE_API_KEY=<シークレットマネージャーから>
 ```
+
+### プラットフォーム別の注入方法
+
+| プラットフォーム | 方法 |
+|----------|--------|
+| Docker Swarm | `docker secret create` + compose の `secrets:` |
+| Kubernetes | `Secret` リソース + `envFrom` |
+| AWS ECS | タスク定義のシークレット（Parameter Store / Secrets Manager から取得） |
+| Railway / Render / Fly.io | ダッシュボードの環境変数設定 |
 
 ---
 
@@ -172,7 +186,7 @@ Caddy は Let's Encrypt 経由で TLS 証明書を自動発行します。
 
 - [ ] `APP_ENV=production` — 開発用エラー詳細を無効化
 - [ ] `APP_DEBUG=false` — HTTP レスポンスのスタックトレースを抑制
-- [ ] データベース認証情報はシークレットストアから取得（イメージに含めない）
+- [ ] データベース認証情報はシークレットストアから取得（イメージ内の `.env` からではない）
 - [ ] `NENE2_MACHINE_API_KEY` は強力なランダム値（32 文字以上）
 - [ ] JWT: `LocalBearerTokenVerifier` を本番用ライブラリに置き換え済み（上記 §4 参照）
 - [ ] `NENE2_LOCAL_JWT_SECRET` が本番環境に設定されて**いない**

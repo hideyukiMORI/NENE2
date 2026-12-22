@@ -24,7 +24,7 @@ Set them in `.env` (loaded by phpdotenv) or export them before starting the serv
 
 | Variable | Type | Default | Description |
 |---|---|---|---|
-| `NENE2_LOCAL_API_BASE_URL` | string | *(required)* | Base URL the local MCP server uses to proxy API calls (e.g. `http://app`). Required when running the MCP server in Docker Compose. |
+| `NENE2_LOCAL_API_BASE_URL` | string | `http://localhost:8200` | Base URL the local MCP server uses to proxy API calls (e.g. `http://app`). Required when running the MCP server in Docker Compose. |
 
 ## Database
 

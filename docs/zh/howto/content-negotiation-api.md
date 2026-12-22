@@ -1,6 +1,6 @@
 # 操作指南：内容协商——JSON API
 
-> **FT 参考**：FT301（`NENE2-FT/contentlog`）——JSON API 内容协商：无论 `Accept` 头是什么都始终返回 `application/json`，错误时使用 `application/problem+json`（404/422/405），POST 请求使用非 JSON `Content-Type` 时返回 415，16 个测试 / 28 个断言全部通过。
+> **FT 参考**：FT301（`NENE2-FT/contentlog`）——JSON API 内容协商：无论 `Accept` 头是什么都始终返回 `application/json`，错误时使用 `application/problem+json`（404/422/405），POST 请求使用非 JSON `Content-Type` 时返回 415，16 个测试 / 28 个断言 PASS。
 
 本指南介绍 NENE2 运行时如何处理 JSON API 的 HTTP 内容协商——接受哪些 `Accept` 头值、`Content-Type` 在什么情况下起作用，以及错误响应如何使用 `application/problem+json`。
 

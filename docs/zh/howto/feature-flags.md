@@ -1,6 +1,6 @@
 # 操作指南：功能标志 API
 
-> **FT 参考**：FT270（`NENE2-FT/featureflaglog`）——功能标志 API：优先级链评估（用户目标 → 租户目标 → globally_enabled → rollout_pct 哈希），基于 crc32 的确定性分桶，用户/租户终止开关，标志名称 UNIQUE 约束，21 个测试 / 31 个断言全部通过。
+> **FT 参考**：FT270（`NENE2-FT/featureflaglog`）——功能标志 API：优先级链评估（用户目标 → 租户目标 → globally_enabled → rollout_pct 哈希），基于 crc32 的确定性分桶，用户/租户终止开关，标志名称 UNIQUE 约束，21 个测试 / 31 个断言 PASS。
 
 功能标志让你无需部署代码即可在运行时切换功能。核心决策在于：状态存储位置（DB vs 配置文件）、多条规则同时适用时的评估优先级，以及如何在不逐个跟踪用户的情况下处理发布百分比。
 

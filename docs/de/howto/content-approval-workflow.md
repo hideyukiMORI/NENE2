@@ -152,7 +152,7 @@ curl -X POST http://localhost:8200/posts/1/reject
 
 **Beobachtet**: Beide gelingen mit `200 OK`. Jeder Aufrufer kann jeden Post durch jeden erlaubten Übergang schieben.
 
-**Urteil**: **EXPONIERT** — Authentifizierung und rollenbasierte Autorisierung hinzufügen. Nur eigens dafür bestimmte Prüfer sollten genehmigen/ablehnen können. Zum Einreichen sollte der Autor des Posts authentifiziert sein müssen.
+**Urteil**: **EXPOSED** — Authentifizierung und rollenbasierte Autorisierung hinzufügen. Nur eigens dafür bestimmte Prüfer sollten genehmigen/ablehnen können. Zum Einreichen sollte der Autor des Posts authentifiziert sein müssen.
 
 ---
 
@@ -167,7 +167,7 @@ curl -X POST http://localhost:8200/posts/1/approve
 
 **Beobachtet**: `canTransitionTo(Approved)` gibt für `Draft` den Wert `false` zurück → `InvalidTransitionException` → `409 Conflict` mit Ausgangs- und Zielstatus in der Antwort.
 
-**Urteil**: **BLOCKIERT** — der im Enum definierte Übergangsgraph verhindert illegale Zustandssprünge.
+**Urteil**: **BLOCKED** — der im Enum definierte Übergangsgraph verhindert illegale Zustandssprünge.
 
 ---
 
@@ -183,7 +183,7 @@ curl -X POST http://localhost:8200/posts/1/approve  # zweite Genehmigung
 
 **Beobachtet**: Dritte Anfrage: `canTransitionTo(Approved)` von `Approved` → `false` → `409 Conflict`. Der Post verbleibt im `Approved`-Status.
 
-**Urteil**: **BLOCKIERT** — `Approved` ist ein terminaler Zustand; das Enum gibt explizit `false` für alle Übergänge von terminalen Zuständen zurück.
+**Urteil**: **BLOCKED** — `Approved` ist ein terminaler Zustand; das Enum gibt explizit `false` für alle Übergänge von terminalen Zuständen zurück.
 
 ---
 
@@ -197,7 +197,7 @@ curl -X POST http://localhost:8200/posts/1/approve  # zweite Genehmigung
 
 **Beobachtet**: Werte werden über parametrisierte `?`-Platzhalter gebunden. Der Injection-Payload wird als literaler Text gespeichert.
 
-**Urteil**: **BLOCKIERT** — Parametrisierte Abfragen verhindern SQL-Injection.
+**Urteil**: **BLOCKED** — Parametrisierte Abfragen verhindern SQL-Injection.
 
 ---
 
@@ -212,7 +212,7 @@ GET /posts?status=published
 
 **Beobachtet**: `PostStatus::tryFrom('hacked')` gibt `null` zurück → `ValidationException` → `422 Unprocessable Entity` mit der Liste gültiger Status.
 
-**Urteil**: **BLOCKIERT** — `BackedEnum::tryFrom()` + explizite Null-Prüfung lehnt unbekannte Status-Werte ab.
+**Urteil**: **BLOCKED** — `BackedEnum::tryFrom()` + explizite Null-Prüfung lehnt unbekannte Status-Werte ab.
 
 ---
 
@@ -226,7 +226,7 @@ GET /posts?status=published
 
 **Beobachtet**: `201 Created` — das `author`-Feld wird ohne Verifizierung wörtlich aus dem Request-Body übernommen. Jeder String wird akzeptiert.
 
-**Urteil**: **EXPONIERT** — `author` wird vom Benutzer angegeben und ist nicht kryptografisch gebunden. In der Produktion `author` aus der authentifizierten Sitzung/dem Token ableiten, niemals aus dem Request-Body.
+**Urteil**: **EXPOSED** — `author` wird vom Benutzer angegeben und ist nicht kryptografisch gebunden. In der Produktion `author` aus der authentifizierten Sitzung/dem Token ableiten, niemals aus dem Request-Body.
 
 ---
 
@@ -240,7 +240,7 @@ GET /posts?status=published
 
 **Beobachtet**: `createPost()` ignoriert jedes `status`-Feld im Body — es fügt immer `PostStatus::Draft->value` ein. Der zusätzliche Schlüssel wird stillschweigend verworfen.
 
-**Urteil**: **BLOCKIERT** — Der Controller erstellt das INSERT mit einem fest codierten `PostStatus::Draft->value`-Wert; kein Body-Feld kann ihn überschreiben.
+**Urteil**: **BLOCKED** — Der Controller erstellt das INSERT mit einem fest codierten `PostStatus::Draft->value`-Wert; kein Body-Feld kann ihn überschreiben.
 
 ---
 
@@ -271,7 +271,7 @@ POST /posts/1.5/approve
 - `abc` → `findById(0)` → keine Zeile → `PostNotFoundException` → `404 Not Found`.
 - `1.5` → `findById(1)` → wenn Post 1 existiert, wird dessen Übergang ausgelöst.
 
-**Urteil**: **TEILWEISE BLOCKIERT** — Nicht-numerische Strings werden auf 404 abgebildet. Float-Strings werden stillschweigend abgeschnitten. `ctype_digit()` für strikte ID-Validierung hinzufügen.
+**Urteil**: **PARTIALLY BLOCKED** — Nicht-numerische Strings werden auf 404 abgebildet. Float-Strings werden stillschweigend abgeschnitten. `ctype_digit()` für strikte ID-Validierung hinzufügen.
 
 ---
 
@@ -287,7 +287,7 @@ POST /posts/1.5/approve
 
 **Beobachtet**: Die Prüfungen `trim($body['title']) === ''` und `trim($body['author']) === ''` greifen → `ValidationException` → `422`.
 
-**Urteil**: **BLOCKIERT** — trim und die Prüfung auf leere Strings decken sowohl leere Werte als auch solche ab, die nur aus Leerzeichen bestehen.
+**Urteil**: **BLOCKED** — trim und die Prüfung auf leere Strings decken sowohl leere Werte als auch solche ab, die nur aus Leerzeichen bestehen.
 
 ---
 
@@ -319,7 +319,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # zweite Ablehnung
 
 **Beobachtet**: `canTransitionTo(Rejected)` von `Rejected` → `false` → `409 Conflict`.
 
-**Urteil**: **BLOCKIERT** — `Rejected` ist ein terminaler Zustand; das Enum gibt explizit `false` für alle Übergänge von terminalen Zuständen zurück.
+**Urteil**: **BLOCKED** — `Rejected` ist ein terminaler Zustand; das Enum gibt explizit `false` für alle Übergänge von terminalen Zuständen zurück.
 
 ---
 
@@ -327,18 +327,18 @@ curl -X POST http://localhost:8200/posts/1/reject  # zweite Ablehnung
 
 | # | Angriffsvektor | Urteil |
 |---|---------------|--------|
-| ATK-01 | Keine Authentifizierung bei approve/reject | EXPONIERT |
-| ATK-02 | Ungültiger Übergang (Entwurf genehmigen) | BLOCKIERT |
-| ATK-03 | Doppelte Genehmigung | BLOCKIERT |
-| ATK-04 | SQL-Injection über Titel/Body | BLOCKIERT |
-| ATK-05 | Ungültiger Status-Filterwert | BLOCKIERT |
-| ATK-06 | Vortäuschen einer fremden Autorenidentität | EXPONIERT |
-| ATK-07 | Mass Assignment von Status bei Erstellung | BLOCKIERT |
+| ATK-01 | Keine Authentifizierung bei approve/reject | EXPOSED |
+| ATK-02 | Ungültiger Übergang (Entwurf genehmigen) | BLOCKED |
+| ATK-03 | Doppelte Genehmigung | BLOCKED |
+| ATK-04 | SQL-Injection über Titel/Body | BLOCKED |
+| ATK-05 | Ungültiger Status-Filterwert | BLOCKED |
+| ATK-06 | Vortäuschen einer fremden Autorenidentität | EXPOSED |
+| ATK-07 | Mass Assignment von Status bei Erstellung | BLOCKED |
 | ATK-08 | XSS-Payload in Inhalt | ACCEPTED BY DESIGN |
-| ATK-09 | Nicht-numerische Post-ID | TEILWEISE BLOCKIERT |
-| ATK-10 | Leerer Titel oder leerer Autor | BLOCKIERT |
+| ATK-09 | Nicht-numerische Post-ID | PARTIALLY BLOCKED |
+| ATK-10 | Leerer Titel oder leerer Autor | BLOCKED |
 | ATK-11 | Ablehnen ohne Grund (optional) | ACCEPTED BY DESIGN |
-| ATK-12 | Doppelte Ablehnung | BLOCKIERT |
+| ATK-12 | Doppelte Ablehnung | BLOCKED |
 
 **Echte Schwachstellen, die vor dem Produktionseinsatz zu beheben sind**:
 1. **ATK-01** — Authentifizierung und rollenbasierte Autorisierung hinzufügen (Prüfer-Rolle für approve/reject)

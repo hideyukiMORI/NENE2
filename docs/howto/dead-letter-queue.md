@@ -163,8 +163,8 @@ public function fail(int $id, string $error, string $now): ?Message
 | 4th failure | 16 s | 2^4 |
 | 5th failure | → dead | retries exhausted |
 
-`min(2 ** $newRetryCount, 3600)` caps the maximum backoff at 1 hour. For large retry
-counts this prevents multi-day delays while still giving the service time to recover.
+`min(2 ** $newRetryCount, 3600)` caps the maximum backoff at 1 hour. With `max_retries`
+limited to 10 the backoff never exceeds 512 seconds, so the cap only matters if you raise that limit.
 
 ---
 

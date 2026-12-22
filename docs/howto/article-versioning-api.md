@@ -118,7 +118,7 @@ The version number is read, incremented in PHP, then written back. Without a
 transaction, concurrent updates can produce duplicate version numbers — the
 `UNIQUE(article_id, version)` constraint will catch this, but the `UPDATE` to
 `articles` may succeed before the `INSERT` to `article_versions` fails, leaving
-the article's `current_version` ahead of its history.
+the article's content out of step with its history.
 
 ---
 
@@ -274,15 +274,15 @@ the count of `article_versions` rows, or an article may exist with no version re
 
 ### V-08 — Rollback to a version of another article
 
-**Attack**: Submit a rollback with a `version` number that exists for a different
+**Attack**: Submit a rollback with a `version` number that exists only for a different
 article.
 
 ```bash
-# Article 1 has versions 1-3; Article 2 has version 1
-POST /articles/1/rollback  {"version": 1}
+# Article 1 has versions 1-3; Article 2 has versions 1-5
+POST /articles/1/rollback  {"version": 5}
 ```
 
-**Observed**: `findVersion(articleId=1, version=1)` uses `WHERE article_id = ? AND version = ?`
+**Observed**: `findVersion(articleId=1, version=5)` uses `WHERE article_id = ? AND version = ?`
 — it only finds versions belonging to article 1. A version that exists for article 2
 is not returned.
 

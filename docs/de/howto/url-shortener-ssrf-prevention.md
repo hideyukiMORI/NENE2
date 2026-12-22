@@ -1,6 +1,6 @@
 # Anleitung: URL-Verkürzer mit SSRF-Prävention
 
-> **FT-Referenz**: FT337 (`NENE2-FT/shortlog`) — URL-Verkürzer mit SSRF-Blocking (private IPs, Loopback, Link-Local, gefährliche Schemata), Slug-Validierung, Mass-Assignment-Prävention, ISO 8601-Datumsvalidierung, ReDoS-sicheres Limit-Parsing, 50+ Tests BESTANDEN.
+> **FT-Referenz**: FT337 (`NENE2-FT/shortlog`) — URL-Verkürzer mit SSRF-Blocking (private IPs, Loopback, Link-Local, gefährliche Schemata), Slug-Validierung, Mass-Assignment-Prävention, ISO 8601-Datumsvalidierung, ReDoS-sicheres Limit-Parsing, 50+ Tests PASS.
 
 Diese Anleitung zeigt, wie ein URL-Verkürzer gebaut wird, der nur sichere öffentliche URLs akzeptiert, Slugs validiert, Mass Assignment verhindert und vor Server-Side Request Forgery (SSRF) schützt.
 

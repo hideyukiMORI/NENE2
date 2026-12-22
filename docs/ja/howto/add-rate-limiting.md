@@ -150,7 +150,12 @@ $throttle = new ThrottleMiddleware(
 
 ## 設計の判断について
 
-固定ウィンドウアルゴリズムの選択、IP アドレスをデフォルトのキーとすること、ヘッダー規約（`X-RateLimit-*`、`Retry-After`）、`RateLimitStorageInterface` による抽象化の境界の根拠は [ADR 0010](/adr/0010-rate-limiting) を参照してください。
+以下の判断の根拠は [ADR 0010](/adr/0010-rate-limiting) を参照してください:
+
+- 固定ウィンドウアルゴリズムの選択
+- IP アドレスをデフォルトのキーとすること
+- ヘッダー規約（`X-RateLimit-*`、`Retry-After`）
+- `RateLimitStorageInterface` による抽象化の境界
 
 ---
 

@@ -1,6 +1,6 @@
 # Ein Direktnachrichten-System mit NENE2 aufbauen
 
-> **FT-Referenz**: FT278 (`NENE2-FT/messagelog`) — Direktnachrichten: Konversations-Threading, UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id), Teilnehmer-Zugriffskontrolle, richtungsunabhängige Suche, idempotenter Konversationsstart, 31 Tests / 96 Assertions bestanden.
+> **FT-Referenz**: FT278 (`NENE2-FT/messagelog`) — Direktnachrichten: Konversations-Threading, UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id), Teilnehmer-Zugriffskontrolle, richtungsunabhängige Suche, idempotenter Konversationsstart, 31 Tests / 96 Assertions PASS.
 >
 > Auch in FT135 validiert — ursprüngliche Implementierung.
 

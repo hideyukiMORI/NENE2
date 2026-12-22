@@ -65,7 +65,7 @@ EXPOSE 80
 Build and push:
 
 ```bash
-docker build -f docker/php/Dockerfile.prod -t my-app:latest .
+docker build -f docker/php/Dockerfile.prod -t my-registry/my-app:latest .
 docker push my-registry/my-app:latest
 ```
 
@@ -107,7 +107,9 @@ services:
 # .env.production (on the server, not in git)
 APP_ENV=production
 APP_DEBUG=false
+DB_ADAPTER=mysql
 DB_HOST=db.internal
+DB_PORT=3306
 DB_NAME=myapp
 DB_USER=myapp
 DB_PASSWORD=<from secret manager>
@@ -170,7 +172,7 @@ Caddy automatically provisions TLS certificates via Let's Encrypt.
 
 ## 4. JWT authentication in production
 
-> **Warning**: `LocalBearerTokenVerifier` (the built-in HMAC-HS256 implementation) is intended
+> **Warning**: `LocalBearerTokenVerifier` (the built-in HS256 implementation) is intended
 > **for local development and testing only**. It uses no external library and lacks the security
 > hardening required for production JWT validation (key rotation, RS256 asymmetric keys, revocation,
 > clock-skew tolerance beyond basic `exp`/`nbf` checks, etc.).
@@ -178,7 +180,7 @@ Caddy automatically provisions TLS certificates via Let's Encrypt.
 > Before deploying an application that uses Bearer JWT authentication:
 >
 > 1. Implement `TokenVerifierInterface` and `TokenIssuerInterface` using a production-grade library
->    such as [`firebase/php-jwt`](https://github.com/firebase/php-jwt) or [`lcobuzi/jwt`](https://github.com/lcobuzi/jwt).
+>    such as [`firebase/php-jwt`](https://github.com/firebase/php-jwt) or [`lcobucci/jwt`](https://github.com/lcobucci/jwt).
 > 2. Use asymmetric keys (RS256 or ES256) so the API can verify tokens without holding the signing key.
 > 3. Keep `NENE2_LOCAL_JWT_SECRET` out of your production environment — it should only appear in
 >    development `.env` files.
@@ -200,7 +202,7 @@ Before accepting traffic, verify:
 - [ ] The container port is bound to loopback (`127.0.0.1:8080`) or a private network, not `0.0.0.0`
 - [ ] TLS is terminated at the reverse proxy
 - [ ] `X-Forwarded-For` / `X-Real-IP` headers are set by the proxy only
-- [ ] Apache `ServerTokens` and `ServerSignature` are set to `Off` (add to `Dockerfile.prod`)
+- [ ] Apache `ServerTokens` is set to `Prod` and `ServerSignature` to `Off` (add to `Dockerfile.prod`)
 
 ---
 
@@ -214,7 +216,7 @@ curl -fsS https://api.example.com/health
 curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 ```
 
-Expected responses:
+Expected response from `/health`:
 
 ```json
 { "status": "ok", "service": "NENE2" }

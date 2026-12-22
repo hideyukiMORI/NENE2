@@ -8,7 +8,7 @@ related: [otp-authentication, pin-verification-lockout, one-time-secrets]
 
 # How to Build Numeric Verification Code
 
-> **Pattern proven by FT188 verifylog** — 6-digit SMS/email verification code with brute-force protection, constant-time comparison, and replay prevention. ATK-01〜12 全 Pass。
+> **Pattern proven by FT188 verifylog** — 6-digit SMS/email verification code with brute-force protection, constant-time comparison, and replay prevention. ATK-01 to 12 all Pass.
 
 ---
 
@@ -185,22 +185,22 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 ---
 
-## ATK-01〜12 全 Pass
+## ATK-01 to 12 All Pass
 
-| ATK | 攻撃 | 防御 |
+| ATK | Attack | Defense |
 |---|---|---|
-| 01 | SQL injection in `{id}` | `ctype_digit()` + strlen > 18 ガード |
-| 02 | IDOR — 他者の verification ID で check | 同一 404 — ownership oracle なし |
-| 03 | Mass assignment (code_hash/verified_at から body) | サーバー側のみ設定 |
-| 04 | XSS in contact | JSON output のみ — HTML 非レンダリング。contact をレスポンスに返さない |
-| 05 | Brute force 6桁コード | 3回失敗で 429 Locked |
-| 06 | Auth bypass | verified_at はサーバーのみ設定 |
+| 01 | SQL injection in `{id}` | `ctype_digit()` + strlen > 18 guard |
+| 02 | IDOR — check with another user's verification ID | Same 404 — no ownership oracle |
+| 03 | Mass assignment (code_hash/verified_at from the body) | Set only on the server side |
+| 04 | XSS in contact | JSON output only — not rendered as HTML. contact is not returned in responses |
+| 05 | Brute force of the 6-digit code | 429 Locked after 3 failures |
+| 06 | Auth bypass | verified_at is set only by the server |
 | 07 | Type confusion (code as int/bool/array) | `is_string()` + `ctype_digit()` |
 | 08 | Integer overflow in `{id}` | strlen > 18 guard |
 | 09 | ReDoS-style code input | `ctype_digit()` O(n) |
-| 10 | Timing attack on code comparison | `hash_equals()` 定数時間 |
+| 10 | Timing attack on code comparison | `hash_equals()` constant time |
 | 11 | Code replay after success | 410 Gone |
-| 12 | CRLF injection in headers | PSR-7 が HTTP 層で拒否 |
+| 12 | CRLF injection in headers | Rejected by PSR-7 at the HTTP layer |
 
 ---
 
@@ -210,7 +210,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 48 tests / 103 assertions — all PASS
 PHPStan level 8 — no errors
 PHP CS Fixer — clean
-ATK-01〜12 全 Pass
+ATK-01 to 12 all Pass
 ```
 
 Source: [`../NENE2-FT/verifylog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/verifylog)

@@ -184,6 +184,24 @@ public function getBalance(int $userId): int
 
 Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. Für den aktuellen Saldo genügt eine einzelne `ORDER BY id DESC LIMIT 1`-Abfrage — keine SUM-Aggregation nötig.
 
+## Antwortstruktur
+
+```php
+private function formatTransaction(array $t): array
+{
+    return [
+        'id'           => isset($t['id'])           ? (int)    $t['id']           : null,
+        'user_id'      => isset($t['user_id'])       ? (int)    $t['user_id']       : null,
+        'type'         => $t['type']         ?? null,
+        'amount'       => isset($t['amount'])        ? (int)    $t['amount']        : null,
+        'balance_after'=> isset($t['balance_after']) ? (int)    $t['balance_after'] : null,
+        'description'  => $t['description']  ?? null,
+        'reference_id' => $t['reference_id'] ?? null,
+        'created_at'   => $t['created_at']   ?? null,
+    ];
+}
+```
+
 ---
 
 ## ATK Assessment — Cracker-Mindset-Angriffstest

@@ -108,7 +108,7 @@ function validateUnicodeField(string $value, string $field, int $maxChars): void
 ### Emoji 和 ZWJ 序列
 
 ```php
-// 每个 emoji 是 1 个码位（4 字节）。50 个 emoji = 200 字节，mb_strlen = 50 → 通过
+// 每个 emoji 是 1 个码位（4 字节）。50 个 emoji = 200 字节，mb_strlen = 50 → PASS
 $name = str_repeat('🎉', 50);
 → 201 Created
 

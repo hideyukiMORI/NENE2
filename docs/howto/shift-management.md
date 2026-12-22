@@ -126,7 +126,7 @@ lexicographically in SQL. This works correctly **only when all times use the sam
 timezone offset or UTC**. Mixed-offset comparisons can produce wrong results:
 
 ```
-"2026-05-27T09:00:00+09:00" < "2026-05-27T01:00:00Z"  → wrong (same instant)
+"2026-05-27T09:00:00+09:00" < "2026-05-27T01:00:00Z"  → false as strings, but 00:00Z is before 01:00Z
 ```
 
 **Recommendation**: Normalize all datetimes to UTC before storage:
@@ -258,7 +258,7 @@ Add a manager/admin role check before deletion, or tie each shift to a user and 
 
 ---
 
-### V-03 — SQL injection via parameterized queries
+### V-03 — SQL injection via request body fields
 
 **Attack**: Inject SQL through `name`, `role`, `starts_at`, or `location`.
 
@@ -281,12 +281,12 @@ string is harmless in the DB; the only risk would be if it were later rendered a
 same employee.
 
 **Observed**: The overlap check runs inside `transactional()`. SQLite serializes writes
-with WAL-mode locking; MySQL/PostgreSQL use `REPEATABLE READ` or `SERIALIZABLE` isolation
+with file locking; MySQL/PostgreSQL use `REPEATABLE READ` or `SERIALIZABLE` isolation
 when the transaction manager is configured correctly. The two concurrent requests cannot both
 pass the overlap check.
 
 **Verdict**: **BLOCKED** — transactional overlap check prevents double-booking under
-concurrency. Verify that the isolation level matches the DB engine; SQLite's WAL default is
+concurrency. Verify that the isolation level matches the DB engine; SQLite's write locking is
 sufficient for single-node deployments.
 
 ---
@@ -343,8 +343,8 @@ if (!isset($body['hourly_rate'])
 ```
 
 **Observed**: Accepted and stored. The application checks `trim() === ''` but does not
-parse the date. `DateTimeImmutable` silently normalizes `2026-02-30` to `2026-03-02`,
-corrupting the stored value.
+parse the date. Any later code that parses it with `DateTimeImmutable` silently gets
+`2026-03-02` instead of `2026-02-30`.
 
 **Verdict**: **EXPOSED** — add a round-trip check on both `starts_at` and `ends_at`:
 ```php
@@ -436,7 +436,7 @@ Document the contract in the OpenAPI spec.
 ```http
 GET /shifts/abc
 GET /shifts/-1
-DELETE /employees/0
+DELETE /shifts/0
 ```
 
 **Observed**: `404 Not Found` in each case. `(int) "abc"` = `0`; no shift/employee

@@ -1,6 +1,6 @@
 # 操作指南：优惠券折扣码 API
 
-> **FT 参考**：FT302（`NENE2-FT/couponlog`）——优惠券折扣码 API：仅限管理员通过 `X-Admin-Key`（hash_equals）创建，CODE_PATTERN `[A-Z0-9]{4,32}` 自动规范化为大写，`UNIQUE(coupon_id, user_id)` 防止重复兑换，已过期/已耗尽/重复 → 409，26 个测试 / 50 个断言全部通过。
+> **FT 参考**：FT302（`NENE2-FT/couponlog`）——优惠券折扣码 API：仅限管理员通过 `X-Admin-Key`（hash_equals）创建，CODE_PATTERN `[A-Z0-9]{4,32}` 自动规范化为大写，`UNIQUE(coupon_id, user_id)` 防止重复兑换，已过期/已耗尽/重复 → 409，26 个测试 / 50 个断言 PASS。
 
 本指南展示如何构建优惠券系统，管理员创建折扣码，用户在使用次数限制和有效期范围内兑换。
 

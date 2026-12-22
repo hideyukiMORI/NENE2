@@ -228,7 +228,7 @@ final class AuthRouteRegistrar
 }
 ```
 
-> Handlers must return a `ResponseInterface`. Use `JsonResponseFactory::create($data)` to build a JSON response.
+> Handlers must return a `ResponseInterface`. The sample above is simplified: in real code, wrap each result with `JsonResponseFactory::create($data)` to build a JSON response.
 
 ---
 

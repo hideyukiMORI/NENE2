@@ -228,7 +228,7 @@ private function formatTransaction(array $t): array
 
 ---
 
-### ATK-03 — Self-Grant to Other User 🚫 BLOCKED
+### ATK-03 — Granting Points to Another User 🚫 BLOCKED
 
 **Attack**: `POST /users/3/points/earn` with `X-User-Id: 2` and `amount: 99999`.
 **Result**: BLOCKED — actor (2) != target (3) and not admin → 403. Target balance stays 0.

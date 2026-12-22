@@ -1,6 +1,6 @@
 # How-to: Verteilte Sperre
 
-> **FT-Referenz**: FT288 (`NENE2-FT/distlocklog`) — Verteilte Sperre: UNIQUE(resource)-DB-Constraint, Eigentümerverifizierung, TTL-basierter Ablauf, beabsichtigter erneuter Erwerb abgelaufener Sperren, ReleaseResult-Enum (Released/NotFound/Forbidden), 403 bei Eigentümer-Nichtübereinstimmung, 16 Tests / 27 Assertions bestanden.
+> **FT-Referenz**: FT288 (`NENE2-FT/distlocklog`) — Verteilte Sperre: UNIQUE(resource)-DB-Constraint, Eigentümerverifizierung, TTL-basierter Ablauf, beabsichtigter erneuter Erwerb abgelaufener Sperren, ReleaseResult-Enum (Released/NotFound/Forbidden), 403 bei Eigentümer-Nichtübereinstimmung, 16 Tests / 27 Assertions PASS.
 >
 > **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 
@@ -164,7 +164,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 ### ATK-09 — Gleicher Eigentümer erwirbt mehrfach 🚫 BLOCKED (by design)
 
 **Angriff**: Derselbe Eigentümer erwirbt eine von ihm gehaltene Sperre erneut, um sie ohne `/renew` zu verlängern.
-**Ergebnis**: ERLAUBT (by design) — `$existing->owner === $owner` → UPDATE (erneut erwerben/verlängern). Der erneute Erwerb durch denselben Eigentümer ist idempotent und sicher; er aktualisiert `expires_at` und `acquired_at`.
+**Ergebnis**: ALLOWED (by design) — `$existing->owner === $owner` → UPDATE (erneut erwerben/verlängern). Der erneute Erwerb durch denselben Eigentümer ist idempotent und sicher; er aktualisiert `expires_at` und `acquired_at`.
 
 ---
 

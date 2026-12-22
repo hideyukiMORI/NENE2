@@ -1,35 +1,35 @@
 ---
-title: "Application Caching の実装ガイド"
+title: "Application Caching Implementation Guide"
 category: infrastructure
 tags: [caching, cache-aside, ttl, invalidation, performance]
 difficulty: intermediate
 related: [circuit-breaker, add-database-endpoint]
 ---
 
-# Application Caching の実装ガイド
+# Application Caching Implementation Guide
 
-## 概要
+## Overview
 
-このガイドでは NENE2 を使ってアプリケーションキャッシュを実装する方法を説明します。
-Cache-Aside（ルックアサイド）パターン・TTL ベース期限・書き込み時無効化・統計を REST API として提供します。
+This guide explains how to implement application caching with NENE2.
+It exposes the Cache-Aside (look-aside) pattern, TTL-based expiry, invalidation on write, and cache statistics through a REST API.
 
 ---
 
-## エンドポイント設計
+## Endpoints
 
-| メソッド | パス | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/products` | 商品一覧（キャッシュあり） |
-| GET | `/products/{id}` | 商品詳細（キャッシュあり） |
-| POST | `/products` | 商品作成（一覧キャッシュを無効化） |
-| PUT | `/products/{id}` | 商品更新（個別＋一覧を無効化） |
-| DELETE | `/products/{id}` | 商品削除（個別＋一覧を無効化） |
-| POST | `/cache/clear` | 全キャッシュクリア |
-| GET | `/cache/stats` | ヒット数・ミス数・エントリ数 |
+| GET | `/products` | List products (cached) |
+| GET | `/products/{id}` | Get a product (cached) |
+| POST | `/products` | Create a product (invalidates the list cache) |
+| PUT | `/products/{id}` | Update a product (invalidates the item and list caches) |
+| DELETE | `/products/{id}` | Delete a product (invalidates the item and list caches) |
+| POST | `/cache/clear` | Clear the entire cache |
+| GET | `/cache/stats` | Hit count, miss count, and entry count |
 
 ---
 
-## キャッシュインターフェース
+## Cache Interface
 
 ```php
 interface CacheInterface
@@ -45,7 +45,7 @@ interface CacheInterface
 
 ---
 
-## InMemoryCache（TTL 付きキャッシュ）
+## InMemoryCache (Cache with TTL)
 
 ```php
 class InMemoryCache implements CacheInterface
@@ -57,7 +57,7 @@ class InMemoryCache implements CacheInterface
 
     public function __construct(
         private readonly int $defaultTtl = 60,
-        private readonly ?\Closure $clock = null, // テスト用クロック注入
+        private readonly ?\Closure $clock = null, // clock injection for tests
     ) {}
 
     public function get(string $key): mixed
@@ -91,11 +91,11 @@ class InMemoryCache implements CacheInterface
 
 ---
 
-## 設計のポイント
+## Design Notes
 
-### Cache-Aside パターン
+### Cache-Aside Pattern
 
-読み取り時にキャッシュを確認し、ミスなら DB から取得してキャッシュに保存する:
+On read, check the cache first; on a miss, fetch from the DB and store the result in the cache:
 
 ```php
 public function handleGet(int $id): ResponseInterface
@@ -117,9 +117,9 @@ public function handleGet(int $id): ResponseInterface
 }
 ```
 
-### 書き込み時無効化
+### Invalidation on Write
 
-create/update/delete 後は関連キャッシュを削除して次の読み取りで DB から新鮮なデータを取得させる:
+After a create, update, or delete, remove the related cache entries so that the next read fetches fresh data from the DB:
 
 ```php
 // POST /products
@@ -134,29 +134,29 @@ $this->cache->delete("product:{$id}");
 $this->cache->delete('products:list');
 ```
 
-### キャッシュキー設計
+### Cache Key Design
 
-| パターン | キー例 |
+| Pattern | Example key |
 |---|---|
-| 単一リソース | `product:42` |
-| コレクション | `products:list` |
-| フィルター付き | `products:category:3:page:2` |
-| ユーザースコープ | `user:7:cart` |
+| Single resource | `product:42` |
+| Collection | `products:list` |
+| Filtered | `products:category:3:page:2` |
+| User-scoped | `user:7:cart` |
 
-コレクションキャッシュは **書き込みが多い場合は TTL を短めに** 設定するか、**書き込み時に削除** する方針を選ぶ。
+For collection caches, either **use a shorter TTL when writes are frequent** or **delete the entry on write**.
 
-### TTL 設計指針
+### TTL Guidelines
 
-| データ性質 | 推奨 TTL |
+| Nature of the data | Recommended TTL |
 |---|---|
-| 静的マスター（カテゴリ等） | 5〜60 分 |
-| 在庫・価格（更新頻度中程度） | 30〜60 秒 |
-| ユーザーセッション系 | 必要に応じてセッション有効期限まで |
-| リアルタイム性が必要なデータ | キャッシュしない |
+| Static master data (categories, etc.) | 5–60 minutes |
+| Stock and prices (moderate update frequency) | 30–60 seconds |
+| User session data | Up to the session expiry, as needed |
+| Data that must be real-time | Do not cache |
 
-### テスト: クロック注入で TTL をシミュレート
+### Testing: Simulating TTL with Clock Injection
 
-実際の `time()` に依存せず、インジェクトしたクロックで時刻を制御できる:
+An injected clock lets you control time without depending on the real `time()`:
 
 ```php
 $time  = time();
@@ -171,23 +171,23 @@ $res = $this->req('GET', '/products/1');
 $this->assertFalse($data['cached']); // expired → cache miss
 ```
 
-PHP の `static fn()` は参照キャプチャに非対応なため `function () use (&$time)` を使う。
+PHP's `static fn()` does not support capture by reference, so use `function () use (&$time)` instead.
 
-### キャッシュ統計でオブザーバビリティ
+### Observability through Cache Statistics
 
 ```php
 GET /cache/stats
 → {"hits": 42, "misses": 8, "size": 5}
 ```
 
-ヒット率 = hits / (hits + misses)。本番では Prometheus/StatsD にエクスポートすることで
-キャッシュ効果を継続的に測定できる。
+Hit rate = hits / (hits + misses). In production, export these values to Prometheus/StatsD
+to measure cache effectiveness continuously.
 
 ---
 
-## レスポンス例
+## Response Examples
 
-### GET /products（1回目 — キャッシュミス）
+### GET /products (first request — cache miss)
 
 ```json
 {
@@ -196,7 +196,7 @@ GET /cache/stats
 }
 ```
 
-### GET /products（2回目 — キャッシュヒット）
+### GET /products (second request — cache hit)
 
 ```json
 {
@@ -217,6 +217,6 @@ GET /cache/stats
 
 ---
 
-## 参照実装
+## Reference Implementation
 
-`../NENE2-FT/cachelog/` — FT161 フィールドトライアル（20 テスト・TTL 期限・書き込み無効化・統計）
+`../NENE2-FT/cachelog/` — FT161 field trial (20 tests; TTL expiry, invalidation on write, statistics)

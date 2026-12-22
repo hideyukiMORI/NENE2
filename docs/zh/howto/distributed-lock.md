@@ -1,6 +1,6 @@
 # 操作指南：分布式锁
 
-> **FT 参考**：FT288（`NENE2-FT/distlocklog`）——分布式锁：UNIQUE(resource) DB 约束，所有者验证，基于 TTL 的过期机制，已过期的锁可重新获取（设计如此），ReleaseResult 枚举（Released/NotFound/Forbidden），所有者不匹配时返回 403，16 个测试 / 27 个断言全部通过。
+> **FT 参考**：FT288（`NENE2-FT/distlocklog`）——分布式锁：UNIQUE(resource) DB 约束，所有者验证，基于 TTL 的过期机制，已过期的锁可重新获取（设计如此），ReleaseResult 枚举（Released/NotFound/Forbidden），所有者不匹配时返回 403，16 个测试 / 27 个断言 PASS。
 >
 > **ATK 评估**：本文末尾包含 ATK-01 到 ATK-12。
 

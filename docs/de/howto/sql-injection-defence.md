@@ -117,7 +117,7 @@ GET /products?q=' OR '1'='1
 `' OR '1'='1` wird als wörtlicher Textwert behandelt, nach dem gesucht wird. Es werden keine
 zusätzlichen Zeilen zurückgegeben.
 
-**Urteil**: **BLOCKIERT** — parametrisiertes LIKE verhindert Wert-Injection.
+**Urteil**: **BLOCKED** — parametrisiertes LIKE verhindert Wert-Injection.
 
 ---
 
@@ -132,7 +132,7 @@ GET /products?q='; DROP TABLE products; --
 **Beobachtet**: Der Payload wird als LIKE-Parameterwert gebunden. `'; DROP TABLE products; --` wird
 als wörtlicher Text gesucht. Die Tabelle wird nicht gelöscht.
 
-**Urteil**: **BLOCKIERT** — parametrisierte Abfragen können keine eingeschleusten Anweisungen ausführen.
+**Urteil**: **BLOCKED** — parametrisierte Abfragen können keine eingeschleusten Anweisungen ausführen.
 
 ---
 
@@ -147,7 +147,7 @@ GET /products?sort=password
 **Beobachtet**: `in_array('password', self::ALLOWED_SORT_FIELDS, true)` gibt `false` zurück.
 `InvalidSortFieldException` wird geworfen. Der Controller fängt sie und gibt 400 zurück.
 
-**Urteil**: **BLOCKIERT** — Spalten-Allowlist lehnt unbekannte Spaltennamen ab.
+**Urteil**: **BLOCKED** — Spalten-Allowlist lehnt unbekannte Spaltennamen ab.
 
 ---
 
@@ -162,7 +162,7 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 **Beobachtet**: Der dekodierte Wert `(SELECT name FROM users LIMIT 1)` ist nicht in `ALLOWED_SORT_FIELDS`.
 `InvalidSortFieldException` wird geworfen, und es wird 400 zurückgegeben.
 
-**Urteil**: **BLOCKIERT** — Allowlist lehnt jeden Wert ab, der nicht in der bekannten Spaltenliste steht, einschließlich Unterabfragen.
+**Urteil**: **BLOCKED** — Allowlist lehnt jeden Wert ab, der nicht in der bekannten Spaltenliste steht, einschließlich Unterabfragen.
 
 ---
 
@@ -178,7 +178,7 @@ GET /products?order=DESC;%20DROP%20TABLE%20products;--
 fällt auf `'ASC'` zurück. Das eingeschleuste SQL wird nie interpoliert. Die Antwort ist 200 mit Produkten in
 aufsteigender Reihenfolge.
 
-**Urteil**: **BLOCKIERT** — Richtung wird genau auf `'ASC'` oder `'DESC'` abgebildet, nie interpoliert.
+**Urteil**: **BLOCKED** — Richtung wird genau auf `'ASC'` oder `'DESC'` abgebildet, nie interpoliert.
 
 ---
 
@@ -194,7 +194,7 @@ GET /products?q=' UNION SELECT id,name,email,password,'' FROM users --
 `UNION SELECT` wird als wörtlicher Text in den Spalten `name` und `description` gesucht. Es werden
 keine Benutzerdaten zurückgegeben.
 
-**Urteil**: **BLOCKIERT** — parametrisierte Abfrage verhindert UNION-Injection.
+**Urteil**: **BLOCKED** — parametrisierte Abfrage verhindert UNION-Injection.
 
 ---
 
@@ -210,7 +210,7 @@ GET /products/1;%20DROP%20TABLE%20products;
 wird zu `WHERE id = 1` — das Injection-Suffix wird durch den Cast abgeschnitten. Die Tabelle wird
 nicht gelöscht.
 
-**Urteil**: **BLOCKIERT** — `(int)`-Cast schneidet beim ersten Nicht-Ziffer-Zeichen ab.
+**Urteil**: **BLOCKED** — `(int)`-Cast schneidet beim ersten Nicht-Ziffer-Zeichen ab.
 
 ---
 
@@ -227,7 +227,7 @@ GET /products?q=' AND '1'='2
 deren Name oder Beschreibung den jeweiligen wörtlichen Text enthält (`' AND '1'='1` bei der ersten Abfrage). Keine der Abfragen ändert
 die SQL-WHERE-Logik. Beide geben dasselbe (leere) Ergebnisset zurück.
 
-**Urteil**: **BLOCKIERT** — parametrisierte Bindung verhindert boolesche Injection.
+**Urteil**: **BLOCKED** — parametrisierte Bindung verhindert boolesche Injection.
 
 ---
 
@@ -244,7 +244,7 @@ GET /products
 gespeichert. Die `SELECT *`- und `LIKE`-Abfragen sind ebenfalls parametrisiert. Der Payload
 wird als Zeichenkettenwert zurückgegeben, nie als SQL ausgeführt.
 
-**Urteil**: **BLOCKIERT** — alle Lese- und Schreibpfade verwenden parametrisierte Abfragen.
+**Urteil**: **BLOCKED** — alle Lese- und Schreibpfade verwenden parametrisierte Abfragen.
 
 ---
 
@@ -259,7 +259,7 @@ GET /products?q=%25   (URL-dekodiert: %)
 **Beobachtet**: `$q = '%'` wird als LIKE-Parameter gebunden. `LIKE '%' || '%' || '%'` = `LIKE '%%%'`
 trifft jede Zeile. Alle Produkte werden zurückgegeben.
 
-**Urteil**: **EXPONIERT** — `%` und `_` in Benutzereingaben werden nicht escaped. Eine Suche nach `%`
+**Urteil**: **EXPOSED** — `%` und `_` in Benutzereingaben werden nicht escaped. Eine Suche nach `%`
 trifft alles; eine Suche nach `_` trifft jeden nicht leeren Wert. LIKE-Metazeichen escapen oder
 das Verhalten als beabsichtigt dokumentieren.
 
@@ -277,7 +277,7 @@ GET /products?q=widget%00extra
 SQLites parametrisierte Abfrage. SQLite behandelt das Null-Byte als Teil der Zeichenkette. `LIKE '%widget\0extra%'`
 trifft keine normalen Produktnamen. Es findet keine Injection statt.
 
-**Urteil**: **BLOCKIERT** — parametrisierte Abfragen behandeln Null-Bytes als wörtlichen Zeichenketteninhalt.
+**Urteil**: **BLOCKED** — parametrisierte Abfragen behandeln Null-Bytes als wörtlichen Zeichenketteninhalt.
 
 ---
 
@@ -293,7 +293,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 werden standardmäßig nicht unterstützt. Selbst wenn PDO mehrere Anweisungen erlaubte, würde der Wert als
 Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wörtlicher LIKE-Suchtext behandelt.
 
-**Urteil**: **BLOCKIERT** — parametrisierte Bindung + PDO-Single-Statement-Modus verhindern gestapelte Abfragen.
+**Urteil**: **BLOCKED** — parametrisierte Bindung + PDO-Single-Statement-Modus verhindern gestapelte Abfragen.
 
 ---
 
@@ -301,18 +301,18 @@ Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wör
 
 | # | Angriffsvektor | Urteil |
 |---|---|---|
-| ATK-01 | Klassische SELECT-Injection via `?q=` | BLOCKIERT |
-| ATK-02 | DROP TABLE via Suche | BLOCKIERT |
-| ATK-03 | Unbekannte Spalte in ORDER BY | BLOCKIERT |
-| ATK-04 | Unterabfrage-Injection in ORDER BY | BLOCKIERT |
-| ATK-05 | Sortierrichtungs-Injection | BLOCKIERT |
-| ATK-06 | UNION SELECT via Suche | BLOCKIERT |
-| ATK-07 | ID-Injection via Pfadparameter | BLOCKIERT |
-| ATK-08 | Boolean-basierte blinde Injection | BLOCKIERT |
-| ATK-09 | Second-Order-Injection | BLOCKIERT |
-| ATK-10 | LIKE-Metazeichen-Flut (`%`) | EXPONIERT |
-| ATK-11 | Null-Byte-Injection | BLOCKIERT |
-| ATK-12 | Gestapelte Abfragen | BLOCKIERT |
+| ATK-01 | Klassische SELECT-Injection via `?q=` | BLOCKED |
+| ATK-02 | DROP TABLE via Suche | BLOCKED |
+| ATK-03 | Unbekannte Spalte in ORDER BY | BLOCKED |
+| ATK-04 | Unterabfrage-Injection in ORDER BY | BLOCKED |
+| ATK-05 | Sortierrichtungs-Injection | BLOCKED |
+| ATK-06 | UNION SELECT via Suche | BLOCKED |
+| ATK-07 | ID-Injection via Pfadparameter | BLOCKED |
+| ATK-08 | Boolean-basierte blinde Injection | BLOCKED |
+| ATK-09 | Second-Order-Injection | BLOCKED |
+| ATK-10 | LIKE-Metazeichen-Flut (`%`) | EXPOSED |
+| ATK-11 | Null-Byte-Injection | BLOCKED |
+| ATK-12 | Gestapelte Abfragen | BLOCKED |
 
 **Echte Schwachstellen, die vor dem Produktiveinsatz zu beheben sind**:
 1. **ATK-10** — LIKE-Metazeichen (`%`, `_`, `\`) vor der Bindung escapen, um eine Wildcard-Flut zu verhindern.

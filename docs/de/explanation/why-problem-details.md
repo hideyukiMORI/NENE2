@@ -30,7 +30,11 @@ Wenn eine Antwort den Content-Type `application/problem+json` hat, weiß ein Cli
 
 ### 3. Die `type`-URI gibt Fehlern eine stabile Identität
 
-Jeder Problemtyp hat eine URI wie `https://nene2.dev/problems/validation-failed`. Diese URI ist stabil (sie identifiziert den Fehler auch dann, wenn verschiedene Fehler denselben HTTP-Statuscode haben), dokumentierbar (sie kann auf eine für Menschen lesbare Dokumentation verweisen) und auswertbar (ein Client kann anhand des `type`-Strings verzweigen, statt den `title` zu parsen).
+Jeder Problemtyp hat eine URI wie `https://nene2.dev/problems/validation-failed`. Diese URI ist:
+
+- Stabil — sie identifiziert den Fehler auch dann, wenn verschiedene Fehler denselben HTTP-Statuscode haben
+- Dokumentierbar — sie kann auf eine für Menschen lesbare Dokumentation verweisen
+- Auswertbar — ein Client kann anhand des `type`-Strings verzweigen, statt den `title` zu parsen
 
 ### 4. Es ist ein veröffentlichter Standard
 
@@ -46,4 +50,9 @@ RFC 9457 (Nachfolger von RFC 7807) ist ein veröffentlichter IETF-Standard. Wer 
 
 ## Die `nene2.dev`-URIs
 
-Die `type`-URIs in NENE2 verwenden derzeit `https://nene2.dev/problems/...` als Platzhalter für die Basis-URL. Bevor ein Projekt in Produktion geht, sollten die Verantwortlichen für das Deployment entweder `nene2.dev` registrieren und dort die Problemdokumentation hosten oder die Basis-URL in `ProblemDetailsResponseFactory` durch eine projektspezifische Domain ersetzen. Diese Entscheidung wird im Rahmen von Phase 26 (Production Deployment Guide) verfolgt.
+Die `type`-URIs in NENE2 verwenden `https://nene2.dev/problems/...` als Standard-Basis-URL. Bevor ein Projekt in Produktion geht, sollten die Verantwortlichen für das Deployment entweder:
+
+- den Standardwert beibehalten, der auf die Fehlertyp-Seiten des Frameworks verweist, oder
+- die Basis-URL über `PROBLEM_DETAILS_BASE_URL` durch eine projektspezifische Domain ersetzen.
+
+Diese Entscheidung wird im Rahmen von Phase 26 (Production Deployment Guide) verfolgt.

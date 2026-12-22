@@ -1,6 +1,6 @@
 # 操作指南：乐观并发控制（版本字段）
 
-> **FT 参考**：FT323（`NENE2-FT/optimisticlog`）——在 PUT 请求体中使用 version 字段的文档 API，过期版本时返回 409，防止丢失更新，18 个测试 / 34 个断言全部通过。
+> **FT 参考**：FT323（`NENE2-FT/optimisticlog`）——在 PUT 请求体中使用 version 字段的文档 API，过期版本时返回 409，防止丢失更新，18 个测试 / 34 个断言 PASS。
 
 本指南展示如何通过在请求体中传递 `version` 字段实现乐观并发控制，作为 HTTP ETag/If-Match 请求头的替代方案。
 

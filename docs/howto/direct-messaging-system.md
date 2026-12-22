@@ -189,7 +189,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Order of checks**: conversation exists → sender exists → sender is participant → content valid. Running existence checks before access checks prevents information leakage about conversation IDs.
+**Order of checks**: conversation exists → sender exists → sender is participant → content valid. Note that this order lets a non-participant tell an existing conversation (403) from a missing one (404).
 
 ---
 

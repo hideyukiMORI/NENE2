@@ -24,6 +24,8 @@ Wenn Sie `HealthCheckInterface`-Implementierungen registrieren, fügt der Endpun
 
 ## Schnellstart
 
+Implementieren Sie `HealthCheckInterface` und übergeben Sie die Implementierung an `RuntimeApplicationFactory`:
+
 ```php
 use Nene2\Http\HealthCheckInterface;
 use Nene2\Http\HealthStatus;
@@ -44,6 +46,7 @@ final class CacheHealthCheck implements HealthCheckInterface
 }
 
 $psr17 = new Psr17Factory();
+
 $app = (new RuntimeApplicationFactory(
     $psr17,
     $psr17,
@@ -51,14 +54,26 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Antwort bei fehlerfreiem Zustand (200 OK):
+**Antwort bei fehlerfreiem Zustand** (`200 OK`):
+
 ```json
-{ "service": "NENE2", "status": "ok", "timestamp": "...", "checks": { "cache": "ok" } }
+{
+  "service": "NENE2",
+  "status": "ok",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": { "cache": "ok" }
+}
 ```
 
-Antwort bei eingeschränktem Zustand (503 Service Unavailable):
+**Antwort bei eingeschränktem Zustand** (`503 Service Unavailable`):
+
 ```json
-{ "service": "NENE2", "status": "degraded", "timestamp": "...", "checks": { "cache": "error" } }
+{
+  "service": "NENE2",
+  "status": "degraded",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": { "cache": "error" }
+}
 ```
 
 ---
@@ -77,6 +92,8 @@ $app = (new RuntimeApplicationFactory(
     healthChecks: [new DatabaseHealthCheck($pdoConnection)],
 ))->create();
 ```
+
+Der Check führt `SELECT 1` aus und gibt bei Erfolg `HealthStatus::Ok` und bei jeder Ausnahme `HealthStatus::Error` zurück.
 
 > **Hinweis**: `DatabaseHealthCheck` befindet sich in `src/Example/` — es handelt sich um eine Referenzimplementierung,
 > nicht um eine stabile API. Kopieren Sie ihn in Ihre Anwendung und passen Sie ihn an Ihre Bedürfnisse an.
@@ -99,11 +116,26 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
+Antwort, wenn die Datenbank fehlerfrei ist, der Cache-Check aber fehlschlägt:
+
+```json
+{
+  "service": "NENE2",
+  "status": "degraded",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": {
+    "database": "ok",
+    "cache": "error",
+    "external-api": "ok"
+  }
+}
+```
+
 ---
 
 ## Ausnahmen in Checks behandeln
 
-Wenn `check()` eine Ausnahme wirft, behandelt das Framework sie wie die Rückgabe von `HealthStatus::Error` — der Status wird zu `"degraded"`,
+Wenn Ihre `check()`-Methode eine Ausnahme wirft, behandelt `RuntimeApplicationFactory` sie wie die Rückgabe von `HealthStatus::Error` — der Status wird zu `"degraded"`,
 der Check zeigt `"error"`. Sie müssen keine Ausnahmen innerhalb von `check()` abfangen.
 
 ---

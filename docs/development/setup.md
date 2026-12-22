@@ -26,7 +26,7 @@ Key environment variables:
 | `APP_ENV` | `local` | Runtime environment |
 | `NENE2_MACHINE_API_KEY` | *(empty)* | Leave empty to disable machine-client auth in local dev |
 | `DB_ADAPTER` | `mysql` | `sqlite` or `mysql` |
-| `DB_HOST` | `mysql` | Matches the Docker Compose service name |
+| `DB_HOST` | `127.0.0.1` | Host-side default; set it to `mysql` (the Docker Compose service name) to reach MySQL from inside the `app` container |
 
 ## 2. Build and Install
 
@@ -41,7 +41,7 @@ docker compose run --rm app composer install
 docker compose run --rm app composer check
 ```
 
-This runs PHPUnit, PHPStan, PHP-CS-Fixer, OpenAPI validation, and MCP catalog validation in sequence. All should pass on a clean clone.
+This runs PHPUnit, PHPStan, PHP-CS-Fixer, OpenAPI validation, MCP catalog validation, the conformance check, and the version check in sequence. All should pass on a clean clone.
 
 ## 4. Start the Web Server
 
@@ -69,7 +69,7 @@ Other useful local endpoints:
 | `http://localhost:8200/health` | Health check |
 | `http://localhost:8200/examples/ping` | Ping example |
 | `http://localhost:8200/examples/notes/{id}` | Note by ID (requires DB) |
-| `http://localhost:8200/openapi.php` | Raw OpenAPI JSON |
+| `http://localhost:8200/openapi.php` | Raw OpenAPI YAML |
 | `http://localhost:8200/docs/` | Swagger UI |
 
 ## 5. Stop the Server
@@ -159,4 +159,4 @@ ports:
 The `mysql` container takes a few seconds to become ready after `docker compose up -d mysql`. Wait a moment and retry.
 
 **`DB_HOST` defaults to `127.0.0.1`, but connections are refused inside Docker**
-`.env.example` sets `DB_HOST=127.0.0.1` for host-side runs. Inside the `app` container, `compose.yaml` injects `DB_HOST=mysql` — make sure that your `.env` does not override it with `127.0.0.1` when you use `docker compose up`.
+`.env.example` sets `DB_HOST=127.0.0.1` for host-side runs. Inside the `app` container, `compose.yaml` injects `DB_HOST=mysql` only when `.env` does not set `DB_HOST` — make sure that your `.env` does not override it with `127.0.0.1` when you use `docker compose up`.

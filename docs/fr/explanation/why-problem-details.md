@@ -50,4 +50,9 @@ RFC 9457 (successeur de RFC 7807) est un standard IETF publié. L'utiliser signi
 
 ## Les URIs `nene2.dev`
 
-Les URI `type` de NENE2 utilisent actuellement `https://nene2.dev/problems/...` comme URL de base provisoire. Avant la mise en production, la personne chargée du déploiement doit soit enregistrer `nene2.dev` et y héberger la documentation des problèmes, soit remplacer l'URL de base par un domaine propre au projet dans `ProblemDetailsResponseFactory`. Cette décision est suivie dans le cadre de la phase 26 (Production Deployment Guide).
+Les URI `type` de NENE2 utilisent `https://nene2.dev/problems/...` comme URL de base par défaut. Avant la mise en production, la personne chargée du déploiement doit :
+
+- soit conserver la valeur par défaut, qui pointe vers les pages de types d'erreurs du framework,
+- soit remplacer l'URL de base par un domaine propre au projet via `PROBLEM_DETAILS_BASE_URL`.
+
+Cette décision est suivie dans le cadre de la phase 26 (Production Deployment Guide).

@@ -159,7 +159,7 @@ Des valeurs par défaut larges (`2000-01-01` à `2100-01-01`) garantissent que l
 
 **Impact** : Un attaquant peut polluer le jeu de données analytiques avec des millions de faux événements, biaiser les statistiques, et usurper n'importe quel ID utilisateur.
 
-**Verdict** : **EXPOSÉ** — ajouter une authentification par clé API ou JWT pour l'endpoint d'écriture. Les statistiques en lecture seule peuvent rester publiques, mais l'ingestion doit être authentifiée.
+**Verdict** : **EXPOSED** — ajouter une authentification par clé API ou JWT pour l'endpoint d'écriture. Les statistiques en lecture seule peuvent rester publiques, mais l'ingestion doit être authentifiée.
 
 ---
 
@@ -169,7 +169,7 @@ Des valeurs par défaut larges (`2000-01-01` à `2100-01-01`) garantissent que l
 
 **Impact** : Des concurrents ou des crawlers peuvent surveiller les tendances d'utilisation des produits, les utilisateurs actifs quotidiens, et l'adoption des fonctionnalités.
 
-**Verdict** : **EXPOSÉ** — restreindre les endpoints de statistiques aux rôles authentifiés (admin, observateur analytique). Si les statistiques sont intentionnellement publiques, documenter cela comme décision de conception.
+**Verdict** : **EXPOSED** — restreindre les endpoints de statistiques aux rôles authentifiés (admin, observateur analytique). Si les statistiques sont intentionnellement publiques, documenter cela comme décision de conception.
 
 ---
 
@@ -183,7 +183,7 @@ Des valeurs par défaut larges (`2000-01-01` à `2100-01-01`) garantissent que l
 
 **Impact** : Un attaquant peut fabriquer de l'activité pour n'importe quel ID utilisateur, manipulant les statistiques par utilisateur et les compteurs d'utilisateurs uniques.
 
-**Verdict** : **EXPOSÉ** — pour les contextes authentifiés, dériver `user_id` de l'identité vérifiée dans le token/session, jamais du corps de la requête.
+**Verdict** : **EXPOSED** — pour les contextes authentifiés, dériver `user_id` de l'identité vérifiée dans le token/session, jamais du corps de la requête.
 
 ---
 
@@ -197,7 +197,7 @@ Des valeurs par défaut larges (`2000-01-01` à `2100-01-01`) garantissent que l
 
 **Impact** : Les attaquants peuvent insérer des événements dans n'importe quel créneau historique (antidater) ou loin dans le futur, ce qui fausse les statistiques temporelles.
 
-**Verdict** : **EXPOSÉ** — valider que `occurred_at` se situe dans une fenêtre acceptable (ex. de 24 heures dans le passé à 5 minutes dans le futur) et rejeter les horodatages hors plage.
+**Verdict** : **EXPOSED** — valider que `occurred_at` se situe dans une fenêtre acceptable (ex. de 24 heures dans le passé à 5 minutes dans le futur) et rejeter les horodatages hors plage.
 
 ---
 
@@ -213,7 +213,7 @@ Devient : `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite interprète l
 
 **Observé** : `json_extract()` traite tout le deuxième argument comme une expression de chemin. Les chemins malformés (`$.x"] OR 1=1 --`) retournent `NULL` pour chaque ligne — pas d'injection SQL. Cependant, le comportement dépend de l'implémentation JSON de SQLite — une approche de défense en profondeur validerait `$propertyKey` avec `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)`.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — le `json_extract()` de SQLite isole l'argument de chemin. Ajouter une validation explicite de clé (`[a-zA-Z_][a-zA-Z0-9_]*`) pour la défense en profondeur.
+**Verdict** : **PARTIALLY BLOCKED** — le `json_extract()` de SQLite isole l'argument de chemin. Ajouter une validation explicite de clé (`[a-zA-Z_][a-zA-Z0-9_]*`) pour la défense en profondeur.
 
 ---
 
@@ -227,7 +227,7 @@ Devient : `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite interprète l
 
 **Impact** : Une cardinalité non bornée dans `GROUP BY event_type` peut causer une pression mémoire. Des chaînes très longues gonflent aussi le stockage.
 
-**Verdict** : **EXPOSÉ** — ajouter une vérification de longueur maximale (ex. 100 caractères) et optionnellement une liste blanche de types d'événements.
+**Verdict** : **EXPOSED** — ajouter une vérification de longueur maximale (ex. 100 caractères) et optionnellement une liste blanche de types d'événements.
 
 ---
 
@@ -241,7 +241,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **Observé** : `$from` et `$to` sont tous les deux liés comme valeurs paramétrées (placeholders `?`). Le moteur SQL les traite comme des chaînes littérales, pas des fragments SQL.
 
-**Verdict** : **BLOQUÉ** — les requêtes paramétrées empêchent l'injection SQL via les paramètres de plage de dates.
+**Verdict** : **BLOCKED** — les requêtes paramétrées empêchent l'injection SQL via les paramètres de plage de dates.
 
 ---
 
@@ -255,7 +255,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **Impact** : Chaque grand événement consomme un espace de stockage important. L'insertion en masse de grands événements peut épuiser l'espace disque.
 
-**Verdict** : **EXPOSÉ** — ajouter une vérification de taille sur la valeur brute `properties` (ex. `strlen($raw) > 65535 → 422`). S'appuyer sur le middleware de taille de requête comme limite externe.
+**Verdict** : **EXPOSED** — ajouter une vérification de taille sur la valeur brute `properties` (ex. `strlen($raw) > 65535 → 422`). S'appuyer sur le middleware de taille de requête comme limite externe.
 
 ---
 
@@ -265,7 +265,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **Impact** : Un seul client peut soumettre des millions d'événements par seconde, submergeant la base de données et le stockage.
 
-**Verdict** : **EXPOSÉ** — appliquer `ThrottleMiddleware` ou une limitation de débit par IP / par clé API sur l'endpoint d'écriture.
+**Verdict** : **EXPOSED** — appliquer `ThrottleMiddleware` ou une limitation de débit par IP / par clé API sur l'endpoint d'écriture.
 
 ---
 
@@ -275,7 +275,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 **Impact** : Sans authentification, cela divulgue le nombre d'utilisateurs actifs quotidiens — une métrique métier sensible.
 
-**Verdict** : **EXPOSÉ** (même cause que V-02). Restreindre ou authentifier les endpoints de statistiques.
+**Verdict** : **EXPOSED** (même cause que V-02). Restreindre ou authentifier les endpoints de statistiques.
 
 ---
 
@@ -283,16 +283,16 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 | # | Vulnérabilité | Verdict |
 |---|---------------|---------|
-| V-01 | Pas d'authentification sur l'endpoint d'écriture | EXPOSÉ |
-| V-02 | Endpoints de statistiques lisibles par tous | EXPOSÉ |
-| V-03 | `user_id` non vérifié (usurpation d'identité) | EXPOSÉ |
-| V-04 | `occurred_at` fourni par l'utilisateur (antidatage/post-datage) | EXPOSÉ |
-| V-05 | Concaténation de chemin `json_extract()` | PARTIELLEMENT BLOQUÉ |
-| V-06 | `event_type` sans liste blanche / limite de longueur | EXPOSÉ |
-| V-07 | Injection SQL via les paramètres de plage de dates | BLOQUÉ |
-| V-08 | Pas de limite de taille sur le blob JSON `properties` | EXPOSÉ |
-| V-09 | Pas de limitation de débit sur POST /events | EXPOSÉ |
-| V-10 | Le compteur d'utilisateurs uniques divulgue les métriques DAU | EXPOSÉ |
+| V-01 | Pas d'authentification sur l'endpoint d'écriture | EXPOSED |
+| V-02 | Endpoints de statistiques lisibles par tous | EXPOSED |
+| V-03 | `user_id` non vérifié (usurpation d'identité) | EXPOSED |
+| V-04 | `occurred_at` fourni par l'utilisateur (antidatage/post-datage) | EXPOSED |
+| V-05 | Concaténation de chemin `json_extract()` | PARTIALLY BLOCKED |
+| V-06 | `event_type` sans liste blanche / limite de longueur | EXPOSED |
+| V-07 | Injection SQL via les paramètres de plage de dates | BLOCKED |
+| V-08 | Pas de limite de taille sur le blob JSON `properties` | EXPOSED |
+| V-09 | Pas de limitation de débit sur POST /events | EXPOSED |
+| V-10 | Le compteur d'utilisateurs uniques divulgue les métriques DAU | EXPOSED |
 
 **Corrections critiques avant la production** :
 1. **V-01 / V-02 / V-10** — Ajouter l'authentification (clé API ou JWT) aux endpoints d'écriture et de statistiques

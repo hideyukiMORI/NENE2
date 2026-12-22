@@ -14,7 +14,7 @@ The standard direction is:
 - Commands should be predictable and documented before they become required in CI.
 - Framework users may replace the frontend stack, but NENE2's own starter and examples should use the documented baseline.
 
-This document defines the policy only. Tool installation and configuration should be added in focused follow-up Issues.
+This document defines the policy and describes the adopted tools. Further tool installation and configuration should be added in focused follow-up Issues.
 
 ## Backend PHP Baseline
 
@@ -23,28 +23,32 @@ Adopted tools:
 - PHPUnit for automated tests.
 - PHPStan for static analysis.
 - PHP-CS-Fixer for PSR-12-oriented formatting and style checks.
+- OpenAPI validation for public API contracts.
 
 Planned tools:
 
-- OpenAPI validation for public API contracts.
 - Rector for modernization only when a focused migration need exists.
 
 PHP-CS-Fixer is the preferred first formatter because it gives a simple check/fix workflow and fits the project's "easy to repair" development style.
 
-Composer scripts:
+Composer scripts (excerpt):
 
 ```json
 {
   "scripts": {
-    "test": "phpunit",
+    "test": "phpunit --testsuite NENE2,Database",
     "test:database": "phpunit --testsuite Database",
-    "analyse": "phpstan analyse",
-    "cs": "php-cs-fixer fix --dry-run --diff",
-    "cs:fix": "php-cs-fixer fix",
+    "analyse": "phpstan analyse --memory-limit 512M",
+    "cs": "php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.php",
+    "cs:fix": "php-cs-fixer fix --config=.php-cs-fixer.php",
     "check": [
       "@test",
       "@analyse",
-      "@cs"
+      "@cs",
+      "@openapi",
+      "@mcp",
+      "@conformance",
+      "@version:check"
     ]
   }
 }
@@ -226,9 +230,9 @@ return (new PhpCsFixer\Config())
 }
 ```
 
-Both changes are needed: `setRiskyAllowed(true)` tells the config object that risky rules are
-intentional; `--allow-risky=yes` tells the CLI to honour them. Omitting either one causes the
-error above.
+Either change is enough: `setRiskyAllowed(true)` tells the config object that risky rules are
+intentional; `--allow-risky=yes` allows them on the command line and overrides the config value.
+Omitting both causes the error above.
 
 ## Non-Goals
 

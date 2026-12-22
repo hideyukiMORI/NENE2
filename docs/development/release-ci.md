@@ -20,7 +20,7 @@ The standard direction is:
 - Defer Packagist publication until the Composer package contracts are more stable.
 - Start dependency update automation with Dependabot before introducing heavier automation.
 
-This document defines the policy only. GitHub Actions workflow files should be added in a focused follow-up Issue.
+This document defines the policy. The GitHub Actions workflow files live in `.github/workflows/`.
 
 ## Versioning
 
@@ -115,8 +115,8 @@ To avoid duplicate runs while keeping the merge gate safe:
 
 | Workflow | Triggers | Purpose |
 |---|---|---|
-| Backend (`.github/workflows/backend.yml`) | `pull_request`, `workflow_dispatch` | Merge gate: `Composer Check` |
-| Frontend (`.github/workflows/frontend.yml`) | `pull_request`, `workflow_dispatch` | Merge gate: `npm Check` |
+| Backend (`.github/workflows/backend.yml`) | `pull_request`, weekly `schedule`, `workflow_dispatch` | Merge gate: `Composer Check` |
+| Frontend (`.github/workflows/frontend.yml`) | `pull_request`, weekly `schedule`, `workflow_dispatch` | Merge gate: `npm Check` |
 | Docs (`.github/workflows/docs.yml`) | `push` to `main`, `workflow_dispatch` | GitHub Pages deploy of redirect pages generated from the Markdown (`tools/pages-redirect.mjs`) — the docs themselves are built and published at https://ayane.co.jp/en/docs/nene2/ |
 
 Backend and Frontend do **not** re-run on the push to `main` after a merge. The checks that branch protection requires on the PR are sufficient.

@@ -80,8 +80,8 @@ limiting). The first item in the list processes the request before the second.
 
 ## Safety: PHP shared-nothing model
 
-In PHP-FPM and CLI, every request runs in a fresh process. The `RequestScopedHolder` value set
-during request A is never visible to request B because each process exits after handling one
+In PHP-FPM and CLI, every request starts with fresh PHP state. The `RequestScopedHolder` value set
+during request A is never visible to request B because PHP discards all userland state after each
 request. The holder is safe to use as-is under this model.
 
 ### Async runtimes (Swoole, ReactPHP, FrankenPHP worker mode)

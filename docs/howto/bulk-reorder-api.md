@@ -112,7 +112,7 @@ if ($updated !== count($orderedIds)) {
 
 This single check blocks most of the attacks below: any id that belongs to another board, or does not exist, simply does not match `WHERE`, so the count comes up short and the whole reorder is rejected.
 
-> Wrap the count check and `UPDATE` in `transactional()` if you also mutate related rows; the single `UPDATE` itself is already atomic. See [Use transactions](use-transactions.md).
+> Wrap the `UPDATE` and the count check in `transactional()` so that a failed check rolls the `UPDATE` back; the single `UPDATE` is atomic, but it has already been applied when the check runs. See [Use transactions](use-transactions.md).
 
 ---
 
@@ -158,7 +158,7 @@ Target: `PUT /boards/{boardId}/order` with body `{ "ids": [...] }`, authenticate
 ### ATK-06 — Duplicate ids to corrupt positions 🚫 BLOCKED
 
 **Attack**: `ids: [5, 5, 5]` so one row gets several `CASE` arms.
-**Result**: BLOCKED — the DTO validates id uniqueness; SQLite would in any case apply the last matching `WHEN`, and the count check (`distinct ids` vs board size) fails first.
+**Result**: BLOCKED — the DTO validates id uniqueness; SQLite would in any case apply only the first matching `WHEN`, and the count check would fail (one affected row for three submitted ids).
 
 ---
 
@@ -193,7 +193,7 @@ Target: `PUT /boards/{boardId}/order` with body `{ "ids": [...] }`, authenticate
 ### ATK-11 — Empty order to wipe positions 🚫 BLOCKED
 
 **Attack**: `ids: []`.
-**Result**: BLOCKED — empty arrays fail validation (`min 1`), and an empty `IN ()` would be a syntax error that never executes.
+**Result**: BLOCKED — empty arrays fail validation (`min 1`), and an empty id list would produce `CASE END`, a syntax error that never executes.
 
 ---
 

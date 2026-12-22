@@ -51,7 +51,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` must be a Unix timestamp (int).** Passing a date string (`'2026-06-01'`) silently skips expiry enforcement because `LocalBearerTokenVerifier` checks `is_int($claims['exp'])` before comparing.
+**`exp` must be a Unix timestamp (int).** Passing a date string (`'2026-06-01'`) is rejected with 401, because `LocalBearerTokenVerifier` requires `exp` to be present and to be an integer.
 
 ---
 

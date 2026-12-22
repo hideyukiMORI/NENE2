@@ -21,9 +21,10 @@ Un endpoint n'est complet que lorsque son comportement est visible dans tous les
 2. Ajouter ou mettre à jour la route runtime dans la frontière de handler appropriée la plus restreinte.
 3. Ajouter le chemin OpenAPI avec `operationId`, exemples, schéma de succès et réponses Problem Details.
 4. Ajouter ou mettre à jour les tests proches du comportement.
-5. Exécuter d'abord les tests ciblés, puis `docker compose run --rm app composer check`.
-6. Si l'endpoint est accessible via Docker, exécuter un smoke check HTTP local.
-7. Mettre à jour `nene-origin/internal-docs/nene2/todo/current.md`, les documents de jalon ou le catalogue MCP uniquement si l'endpoint a une incidence sur les travaux en cours.
+5. **Lorsqu'une nouvelle entité introduit une nouvelle table de base de données** : ajouter une migration Phinx dans `database/migrations/` et un snapshot du schéma dans `database/schema/`. Exécuter `composer migrations:migrate` avant les smoke tests HTTP.
+6. Exécuter d'abord les tests ciblés, puis `docker compose run --rm app composer check`.
+7. Si l'endpoint est accessible via Docker, exécuter un smoke check HTTP local.
+8. Mettre à jour `nene-origin/internal-docs/nene2/todo/current.md`, les documents de jalon ou le catalogue MCP uniquement si l'endpoint a une incidence sur les travaux en cours.
 
 ## Route runtime
 
@@ -57,11 +58,25 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
     $params = $request->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);
     $id = (int) ($params['id'] ?? 0);
 
+    // $id contient maintenant la valeur extraite du segment d'URL
     return $json->create(['id' => $id]);
 });
 ```
 
-Un appel à `$request->getAttribute('id')` retourne `null`. Lisez toujours depuis `Router::PARAMETERS_ATTRIBUTE`. Voir `src/Example/Note/GetNoteByIdHandler.php` pour un exemple d'utilisation complet.
+Un appel à `$request->getAttribute('id')` retourne `null`. Lisez toujours depuis `Router::PARAMETERS_ATTRIBUTE`.
+
+Voir `src/Example/Note/GetNoteByIdHandler.php` pour un exemple d'utilisation complet.
+
+### Quand introduire un cas d'utilisation
+
+Ajoutez un cas d'utilisation lorsque le handler contiendrait sinon de la logique métier :
+
+- filtrage par propriétaire ou par compte
+- vérification de l'unicité ou de préconditions
+- application de règles de transition d'état
+- coordination de plusieurs repositories
+
+Gardez les endpoints de smoke test et de santé sous forme de handlers simples, sans cas d'utilisation.
 
 ## Exigences OpenAPI
 

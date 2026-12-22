@@ -1,6 +1,6 @@
 # How-to: Geplante Artikel-Veröffentlichung
 
-> **FT-Referenz**: FT330 (`NENE2-FT/pubschedulelog`) — Artikel-Lebenszyklus (Entwurf/Planung/Veröffentlichung/Archivierung), Entwurfszugriff nur für Eigentümer, öffentlich zugängliche veröffentlichte Artikel, geplanter Veröffentlichungsauslöser, 34 Tests / 95 Assertions bestanden.
+> **FT-Referenz**: FT330 (`NENE2-FT/pubschedulelog`) — Artikel-Lebenszyklus (Entwurf/Planung/Veröffentlichung/Archivierung), Entwurfszugriff nur für Eigentümer, öffentlich zugängliche veröffentlichte Artikel, geplanter Veröffentlichungsauslöser, 34 Tests / 95 Assertions PASS.
 
 Diese Anleitung zeigt, wie man ein Artikelverwaltungssystem mit verzögerter Veröffentlichung aufbaut: Autoren schreiben Entwürfe, planen sie für einen zukünftigen Zeitpunkt, und ein Hintergrundjob (oder API-Aufruf) veröffentlicht sie.
 

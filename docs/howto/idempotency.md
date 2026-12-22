@@ -19,7 +19,7 @@ Prevent network retries from creating duplicate orders or other resources by req
 
 When a client sends `POST /orders` and the network drops before the response arrives, the client will typically retry. Without idempotency, that retry creates a second order. With an `Idempotency-Key`, the server can detect the retry and return the original result instead of creating a duplicate.
 
-Stripe, GitHub, and many other production APIs use this exact pattern.
+Stripe and many other production APIs use this exact pattern.
 
 ## Database schema
 
@@ -168,7 +168,7 @@ PSR-7 header names are case-insensitive. `getHeaderLine('Idempotency-Key')`, `ge
 
 ---
 
-### ATK-04 — Create two orders with different keys 🚫 BLOCKED (intended)
+### ATK-04 — Create two orders with different keys ✅ SAFE (intended)
 
 **Attack**: Use two different `Idempotency-Key` values to legitimately create two orders.
 **Result**: SAFE (by design) — different keys are different requests. Both orders are created. This is the intended behavior: idempotency is per-key, not per-body.
@@ -206,7 +206,7 @@ PSR-7 header names are case-insensitive. `getHeaderLine('Idempotency-Key')`, `ge
 ### ATK-09 — CSRF via cross-origin browser request 🚫 BLOCKED (design)
 
 **Attack**: A malicious website makes a cross-origin `POST /orders` request from a browser.
-**Result**: BLOCKED (by design) — JSON APIs require `Content-Type: application/json`. Without triggering a preflight, browser CSRF attacks can only send form-encoded or plain-text bodies via `<form>`. A JSON body triggers a CORS preflight; the server's CORS policy determines whether cross-origin writes are allowed. Additionally, requiring `Idempotency-Key` provides secondary protection since forged requests cannot predict a unique key.
+**Result**: BLOCKED (by design) — JSON APIs require `Content-Type: application/json`. Without triggering a preflight, browser CSRF attacks can only send form-encoded or plain-text bodies via `<form>`. A JSON body triggers a CORS preflight; the server's CORS policy determines whether cross-origin writes are allowed. Additionally, requiring the custom `Idempotency-Key` header provides secondary protection, since a cross-origin request with a custom header also triggers a preflight.
 
 ---
 

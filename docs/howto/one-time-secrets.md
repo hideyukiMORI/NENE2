@@ -15,7 +15,7 @@ related: [numeric-verification-code, otp-authentication, secret-vault]
 
 ## What This Trial Proves
 
-A one-time secret stores an encrypted message that can only be read once.
+A one-time secret stores a message that can only be read once.
 After the first successful read, the secret is permanently consumed.
 
 Security requirements:
@@ -101,7 +101,7 @@ $token = bin2hex(random_bytes(32)); // 64 hex chars = 32 bytes = 256 bits
 ```
 
 - `random_bytes()` uses the OS CSPRNG (equivalent to `/dev/urandom`)
-- 2^256 tokens at 10^12 guesses/second ≈ 10^60 years to brute force
+- 2^256 tokens at 10^12 guesses/second ≈ 10^57 years to brute force
 - Tokens are unique in the DB (`UNIQUE` constraint)
 
 ---

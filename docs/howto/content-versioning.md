@@ -1,21 +1,21 @@
 ---
-title: "Content Versioning の実装ガイド"
+title: "Content Versioning Implementation Guide"
 category: product
 tags: [versioning, append-only, rollback, history, content]
 difficulty: intermediate
 related: [document-versioning, article-versioning-api, draft-publish-workflow]
 ---
 
-# Content Versioning の実装ガイド
+# Content Versioning Implementation Guide
 
-## 概要
+## Overview
 
-このガイドでは NENE2 を使ってコンテンツバージョニング（全履歴保存・特定バージョン参照・ロールバック）を実装する方法を説明します。
-記事の変更を append-only で全バージョン保持し、任意のリビジョンへのロールバックを提供します。
+This guide explains how to implement content versioning with NENE2: full history retention, access to specific versions, and rollback.
+Every version of an article is kept append-only, and the article can be rolled back to any revision.
 
 ---
 
-## DB スキーマ
+## Database Schema
 
 ```sql
 CREATE TABLE articles (
@@ -39,29 +39,29 @@ CREATE TABLE article_versions (
 );
 ```
 
-`articles` は現在の最新バージョンを持つ親テーブル。
-`article_versions` は **append-only** でコンテンツ変更履歴を積み上げる。
+`articles` is the parent table and holds the current, latest version.
+`article_versions` accumulates the content change history **append-only**.
 
 ---
 
-## エンドポイント設計
+## Endpoints
 
-| メソッド | パス | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| POST | `/articles` | 記事作成（v1 として初回コミット） |
-| GET | `/articles/{id}` | 最新バージョン取得 |
-| PUT | `/articles/{id}` | 更新（新バージョンを append） |
-| GET | `/articles/{id}/versions` | バージョン一覧 |
-| GET | `/articles/{id}/versions/{version}` | 特定バージョン取得 |
-| POST | `/articles/{id}/rollback` | 指定バージョンへロールバック |
+| POST | `/articles` | Create an article (initial commit as v1) |
+| GET | `/articles/{id}` | Get the latest version |
+| PUT | `/articles/{id}` | Update (appends a new version) |
+| GET | `/articles/{id}/versions` | List versions |
+| GET | `/articles/{id}/versions/{version}` | Get a specific version |
+| POST | `/articles/{id}/rollback` | Roll back to the specified version |
 
 ---
 
-## 設計のポイント
+## Design Notes
 
-### Append-Only バージョニング
+### Append-Only Versioning
 
-update/rollback の両方が**新バージョンを append する**。既存行を上書きしない:
+Both update and rollback **append a new version**. Existing rows are never overwritten:
 
 ```php
 public function update(int $id, string $title, string $body, string $now): bool
@@ -81,60 +81,60 @@ public function update(int $id, string $title, string $body, string $now): bool
 }
 ```
 
-**利点**: 任意のバージョンが常に参照可能。DB ロールバックと論理ロールバックが独立する。
+**Benefits**: any version can be read at any time. DB rollback and logical rollback are independent of each other.
 
-### ロールバック = 新バージョンとして保存
+### Rollback = Saved as a New Version
 
-ロールバックは「特定バージョンの内容で新しいバージョンを作る」操作。
-これにより **ロールバック自体が履歴に残り**、監査に使える:
+A rollback is the operation of creating a new version from the content of a specific version.
+As a result, **the rollback itself stays in the history** and can be used for auditing:
 
 ```
 v1: Original title
 v2: Modified title
-v3: Original title  ← rollback to v1 はここに新バージョンとして保存
+v3: Original title  ← rollback to v1 is saved here as a new version
 ```
 
 ```php
 public function rollback(int $id, int $version, string $now): bool
 {
-    $target      = $this->findVersion($id, $version);   // 巻き戻し対象
+    $target      = $this->findVersion($id, $version);   // version to roll back to
     $article     = $this->find($id);
     $nextVersion = (int) $article['current_version'] + 1;
 
-    // 対象バージョンの内容を新バージョンとして保存
+    // save the target version's content as a new version
     $this->db->insert('UPDATE articles SET title = ?, body = ?, current_version = ? ...', [...]);
     $this->db->insert('INSERT INTO article_versions ...', [$id, $nextVersion, $target['title'], $target['body'], $now]);
     return true;
 }
 ```
 
-### バージョン一覧は本文を除く
+### Exclude the Body from the Version List
 
-一覧 API では `body` を除いてメタデータのみ返す。個別取得時に `body` を含める:
+The list API omits `body` and returns metadata only. `body` is included when fetching a single version:
 
 ```
 GET /articles/{id}/versions → [{version: 1, title: "...", created_at: "..."}, ...]
 GET /articles/{id}/versions/1 → {version: 1, title: "...", body: "...", created_at: "..."}
 ```
 
-### PHPStan: nullable 戻り値と null チェックの整合
+### PHPStan: Reconciling Nullable Return Values with Null Checks
 
-ロールバック後に `find()` を再呼び出しするとき、PHPStan が null チェックを「常に真」と見なす場合がある。
-`formatArticle(?array)` が null を受け入れるよう設計することで assert を不要にできる:
+When `find()` is called again after a rollback, PHPStan may treat the null check as "always true".
+Designing `formatArticle(?array)` to accept null makes the assert unnecessary:
 
 ```php
-// NG: assert が PHPStan に「常に真」と見なされる
+// NG: PHPStan treats the assert as "always true"
 $article = $this->repo->find($id);
 assert($article !== null);
 return $this->json->create($this->formatArticle($article));
 
-// OK: formatArticle が null を受け入れる設計にする
+// OK: design formatArticle to accept null
 return $this->json->create(array_merge($this->formatArticle($this->repo->find($id)), ['rolled_back_from' => $version]));
 ```
 
 ---
 
-## レスポンス例
+## Response Examples
 
 ### POST /articles
 
@@ -174,6 +174,6 @@ return $this->json->create(array_merge($this->formatArticle($this->repo->find($i
 
 ---
 
-## 参照実装
+## Reference Implementation
 
-`../NENE2-FT/contentvlog/` — FT162 フィールドトライアル（18 テスト・append-only 履歴・ロールバック）
+`../NENE2-FT/contentvlog/` — FT162 field trial (18 tests; append-only history, rollback)

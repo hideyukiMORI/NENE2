@@ -229,7 +229,7 @@ POST /payments  {"amount_cents": -100}       → 422  // 正の値でなけれ�
 | ATK-11 | 再実行を強制するためのレコード削除 | 🚫 BLOCKED |
 | ATK-12 | X-Idempotent-Replayed ヘッダーの偽造 | 🚫 BLOCKED |
 
-**12 BLOCKED / SAFE、0 EXPOSED** — 重大な問題は見つかりませんでした。
+**12 BLOCKED、0 EXPOSED** — 重大な問題は見つかりませんでした。
 
 ---
 

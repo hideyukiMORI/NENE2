@@ -232,7 +232,7 @@ $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 Hex-Zeichen → 32 Bytes
 ## Testergebnisse (FT187)
 
 ```
-51 Tests / 110 Assertions — alle bestanden
+51 Tests / 110 Assertions — alle PASS
 PHPStan Level 8 — keine Fehler
 PHP CS Fixer — sauber
 ```
@@ -246,6 +246,8 @@ PHP CS Fixer — sauber
 | Mass-Assignment | `name_enc`, `email_idx`, `user_id` aus Body ignoriert |
 | Validierung | fehlende, zu lange oder typfalsche Werte für name, email, notes, limit |
 | Blind-Index-Neuindizierung | E-Mail-Update hält Index synchron |
+
+Quelle: [`../NENE2-FT/encryptlog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/encryptlog)
 
 ---
 
@@ -354,4 +356,4 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` anhand des Bedrohungsmodells für
 
 **Bewertung**: 6 BLOCKED, 4 EXPOSED.
 
-Die vier als EXPOSED eingestuften Punkte betreffen Schlüsselrotationsstrategie (V-08), Authentifizierung (V-06, absichtlicher FT-Umfang), Fehlerdetail-Leak (V-04) und Log-Hygiene (V-10). Keiner davon stellt einen Fehler im kryptografischen Design von AES-256-GCM oder Blind-Index dar — es sind Lücken in Betrieb und Integration, die vor der Produktionsnutzung behoben werden müssen.
+Die vier offenen Punkte betreffen Schlüsselrotationsstrategie (V-08), Authentifizierung (V-06, absichtlicher FT-Umfang), Fehlerdetail-Leak (V-04) und Log-Hygiene (V-10). Keiner davon stellt einen Fehler im kryptografischen Design von AES-256-GCM oder Blind-Index dar — es sind Lücken in Betrieb und Integration, die vor der Produktionsnutzung behoben werden müssen.

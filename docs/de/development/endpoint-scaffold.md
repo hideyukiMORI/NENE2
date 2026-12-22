@@ -21,9 +21,10 @@ Ein Endpoint ist erst vollständig, wenn sein Verhalten an allen relevanten Stel
 2. Die Laufzeitroute an der kleinsten geeigneten Handler-Grenze hinzufügen oder aktualisieren.
 3. Den OpenAPI-Pfad mit `operationId`, Beispielen, Erfolgsschema und Problem-Details-Antworten hinzufügen.
 4. Tests nahe am Verhalten hinzufügen oder aktualisieren.
-5. Zuerst die gezielten Tests ausführen, dann `docker compose run --rm app composer check`.
-6. Wenn der Endpoint über Docker erreichbar ist, einen lokalen HTTP-Smoke-Check ausführen.
-7. `nene-origin/internal-docs/nene2/todo/current.md`, Milestone-Dokumente oder den MCP-Katalog nur aktualisieren, wenn der Endpoint die aktuelle Arbeit betrifft.
+5. **Wenn eine neue Entität eine neue Datenbanktabelle einführt**: eine Phinx-Migration in `database/migrations/` und einen Schema-Snapshot in `database/schema/` hinzufügen. Vor den HTTP-Smoke-Tests `composer migrations:migrate` ausführen.
+6. Zuerst die gezielten Tests ausführen, dann `docker compose run --rm app composer check`.
+7. Wenn der Endpoint über Docker erreichbar ist, einen lokalen HTTP-Smoke-Check ausführen.
+8. `nene-origin/internal-docs/nene2/todo/current.md`, Milestone-Dokumente oder den MCP-Katalog nur aktualisieren, wenn der Endpoint die aktuelle Arbeit betrifft.
 
 ## Laufzeitroute
 
@@ -57,11 +58,25 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
     $params = $request->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);
     $id = (int) ($params['id'] ?? 0);
 
+    // $id enthält nun den ermittelten Wert aus dem URL-Segment
     return $json->create(['id' => $id]);
 });
 ```
 
-Ein Aufruf von `$request->getAttribute('id')` gibt `null` zurück. Lesen Sie immer aus `Router::PARAMETERS_ATTRIBUTE`. Ein vollständiges Beispiel finden Sie in `src/Example/Note/GetNoteByIdHandler.php`.
+Ein Aufruf von `$request->getAttribute('id')` gibt `null` zurück. Lesen Sie immer aus `Router::PARAMETERS_ATTRIBUTE`.
+
+Ein vollständiges Beispiel finden Sie in `src/Example/Note/GetNoteByIdHandler.php`.
+
+### Wann ein Use-Case eingeführt werden sollte
+
+Fügen Sie einen Use-Case hinzu, wenn der Handler sonst Geschäftslogik enthalten würde:
+
+- Filtern nach Eigentümer oder Konto
+- Prüfen von Eindeutigkeit oder Vorbedingungen
+- Anwenden von Regeln für Zustandsübergänge
+- Koordinieren mehrerer Repositories
+
+Belassen Sie Smoke- und Health-Endpoints als einfache Handler ohne Use-Case.
 
 ## OpenAPI-Anforderungen
 

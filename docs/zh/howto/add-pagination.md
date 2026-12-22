@@ -88,16 +88,42 @@ return $this->response->create(
 );
 ```
 
+`toArray()` 返回 `['items' => ..., 'limit' => ..., 'offset' => ...]`。
+
 ## 第 5 步 — 包含总记录数（可选）
 
 当仓库支持计数查询时，向 `PaginationResponse` 传入 `total`，客户端无需额外请求即可判断最后一页：
 
 ```php
-$total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...
+// 在仓库中：
+public function countAll(): int
+{
+    $rows = $this->query->select('SELECT COUNT(*) AS n FROM widgets', []);
+    return (int) ($rows[0]['n'] ?? 0);
+}
+
+// 在处理器中：
+$total = $this->repository->countAll();
 
 return $this->response->create(
-    (new PaginationResponse(items: /* ... */, limit: $output->limit, offset: $output->offset, total: $total))->toArray(),
+    (new PaginationResponse(
+        items:  /* ... */,
+        limit:  $output->limit,
+        offset: $output->offset,
+        total:  $total,
+    ))->toArray(),
 );
+```
+
+返回的响应：
+
+```json
+{
+    "items":  [ /* ... */ ],
+    "limit":  20,
+    "offset": 0,
+    "total":  42
+}
 ```
 
 当 `total` 为 `null`（默认）时，响应中不包含该键。

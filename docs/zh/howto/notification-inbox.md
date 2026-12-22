@@ -1,6 +1,6 @@
 # 操作指南：通知收件箱 API
 
-> **FT 参考**：FT271（`NENE2-FT/notificationlog`）——通知收件箱：带类型允许列表的通知创建，按用户的 IDOR 保护（404 而非 403），管理员故障关闭模式，批量标记为已读，is_read 幂等性，带 PDO::PARAM_INT 绑定的分页钳制，31 个测试 / 98 个断言全部通过。
+> **FT 参考**：FT271（`NENE2-FT/notificationlog`）——通知收件箱：带类型允许列表的通知创建，按用户的 IDOR 保护（404 而非 403），管理员故障关闭模式，批量标记为已读，is_read 幂等性，带 PDO::PARAM_INT 绑定的分页钳制，31 个测试 / 98 个断言 PASS。
 >
 > 同样在 FT222（`NENE2-FT/notificationlog`）中验证——对相同模式的 VULN 评估。
 

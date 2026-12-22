@@ -26,7 +26,7 @@ mener des attaques basées sur le temps, provoquer des fuites d'informations ou 
 ## La seule solution sûre : liste blanche explicite
 
 ```php
-// ✅ SÛR — liste blanche + in_array strict
+// ✅ SAFE — liste blanche + in_array strict
 public const array SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
 public const array SORT_DIRS    = ['asc', 'desc'];
 

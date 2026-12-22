@@ -182,7 +182,7 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 ### ATK-07 — Race Condition — Double Spend on Concurrent Retry 🚫 BLOCKED
 
 **Attack**: Two concurrent requests with the same key race before the record is stored, both creating payments.
-**Result**: BLOCKED — `key_hash` is a `PRIMARY KEY`; the second concurrent INSERT raises a constraint error, ensuring only one payment is created. Close the `SELECT → INSERT` gap with a DB transaction or `INSERT OR IGNORE`.
+**Result**: BLOCKED — `key_hash` is a `PRIMARY KEY`; the second concurrent INSERT raises a constraint error, so only one idempotency record is stored. The payment itself is created before the record, so run both inserts in one DB transaction; the constraint error then rolls the second payment back.
 
 ---
 

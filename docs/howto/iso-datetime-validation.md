@@ -26,7 +26,7 @@ Validates a datetime string with a `±HH:MM` offset:
 ✅ 2024-01-15T12:30:00+09:00   (JST)
 ✅ 2024-06-01T00:00:00+00:00   (UTC)
 ✅ 2024-12-31T23:59:59-05:00   (EST)
-✅ 2026-06-15T09:00:00-14:00   (UTC−14, Howland Island)
+✅ 2026-06-15T09:00:00-14:00   (UTC−14, lower limit; not used by any real time zone)
 ✅ 2026-06-15T09:00:00+14:00   (UTC+14, Kiribati)
 
 ❌ 2024-01-15                   (date only, no time)
@@ -214,4 +214,4 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 - FT181 — reminderlog: ISO 8601 Datetime Validation & Timezone-Aware API  
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Date and Time on the Internet  
 - [IANA Time Zone Database](https://www.iana.org/time-zones) — UTC offset reference  
-- `docs/howto/json-merge-patch.md` — also uses isoDatetime for created_at
+- `docs/howto/json-merge-patch.md` — related PATCH and validation patterns

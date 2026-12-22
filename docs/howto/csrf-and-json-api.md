@@ -92,7 +92,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 }
 ```
 
-Register it after CORS in the middleware stack (see CLAUDE.md section 5 for ordering).
+Register it after CORS in the middleware stack (see the middleware ordering section of `CLAUDE.md`).
 
 ### Option 3: CSRF token
 

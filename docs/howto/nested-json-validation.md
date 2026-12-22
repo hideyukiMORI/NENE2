@@ -107,7 +107,7 @@ POST /orders
 
 | Field | Rule |
 |-------|------|
-| `customer` | Required, non-blank, max 200 chars |
+| `customer` | Required, non-blank, max 200 bytes (`strlen()`) |
 | `items` | Required, non-empty array |
 | `items[].product_id` | Integer, ≥ 1 |
 | `items[].quantity` | Integer, ≥ 1 |

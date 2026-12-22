@@ -108,7 +108,7 @@ Response:
 | `game` body/query | Required, non-empty, max 64 chars |
 | `score` body | Integer ≥ 0 only (`is_int($score) && $score >= 0`) |
 | `userId` path param | `ctype_digit`, max 18 chars, value > 0; else 404 |
-| `limit` query | 1–100, default 10; invalid values silently clamped |
+| `limit` query | 1–100, default 10; invalid values silently fall back to 10 |
 
 String scores (`"100"`) are rejected with 422 because `is_int()` returns false for strings even when the value is numeric.
 

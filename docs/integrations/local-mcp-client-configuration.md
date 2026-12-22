@@ -96,7 +96,7 @@ The response should include structured content from the documented local HTTP AP
 
 ## Available Tools
 
-The first local server loads read-only tools from `docs/mcp/tools.json`.
+The local server loads read and write tools from `docs/mcp/tools.json`.
 
 Current examples:
 

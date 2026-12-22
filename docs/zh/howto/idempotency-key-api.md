@@ -1,6 +1,6 @@
 # 操作指南：幂等性密钥 API
 
-> **FT 参考**：FT316（`NENE2-FT/idempotencylog`）——支付 API 的幂等性密钥模式：SHA-256 密钥哈希，X-Idempotent-Replayed 响应头，重复操作防护，15 个测试 / 25 个断言全部通过。
+> **FT 参考**：FT316（`NENE2-FT/idempotencylog`）——支付 API 的幂等性密钥模式：SHA-256 密钥哈希，X-Idempotent-Replayed 响应头，重复操作防护，15 个测试 / 25 个断言 PASS。
 
 本指南展示如何使用 `X-Idempotency-Key` 请求头模式实现幂等变更端点，防止客户端在网络故障后重试时产生重复操作。
 
@@ -229,7 +229,7 @@ POST /payments  {"amount_cents": -100}       → 422  // 必须为正数
 | ATK-11 | 删除记录强制重新执行 | 🚫 BLOCKED |
 | ATK-12 | 伪造 X-Idempotent-Replayed 请求头 | 🚫 BLOCKED |
 
-**12 BLOCKED / SAFE，0 EXPOSED** — 无重大发现。
+**12 BLOCKED，0 EXPOSED** — 无重大发现。
 
 ---
 

@@ -61,6 +61,56 @@ Bearer 令牌是在 `Authorization` 请求头中发送的请求凭证。
 
 在认证适配器出现之前，框架不应限定某一种令牌格式。JWT、不透明令牌或外部身份提供商的令牌日后可由适配器支持。
 
+## JWT 认证（ADR 0008）
+
+NENE2 提供 `BearerTokenMiddleware`，这是一个 PSR-15 中间件，它读取 `Authorization: Bearer <token>`，并将验证委托给 `TokenVerifierInterface`。
+
+框架**不附带任何具体的 JWT 验证器**。应用通过该接口接入自己偏好的库。推荐从 `firebase/php-jwt` 开始：
+
+```bash
+composer require firebase/php-jwt
+```
+
+### 装配示例
+
+```php
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+use Nene2\Auth\BearerTokenMiddleware;
+use Nene2\Auth\TokenVerificationException;
+use Nene2\Auth\TokenVerifierInterface;
+
+$verifier = new class ($secret) implements TokenVerifierInterface {
+    public function __construct(private readonly string $secret) {}
+
+    public function verify(string $token): array
+    {
+        try {
+            $decoded = JWT::decode($token, new Key($this->secret, 'HS256'));
+            return (array) $decoded;
+        } catch (\Exception $e) {
+            throw new TokenVerificationException($e->getMessage(), previous: $e);
+        }
+    }
+};
+
+// 管道位置 6——CORS 之后、路由之前
+$pipeline->pipe(new BearerTokenMiddleware($problemDetails, $verifier));
+```
+
+### 成功时设置的请求属性
+
+| 属性 | 值 |
+|-----------|-------|
+| `nene2.auth.credential_type` | `"bearer"` |
+| `nene2.auth.claims` | `array<string, mixed>`——解码后的 JWT 载荷 |
+
+### 失败响应
+
+令牌缺失或无效时，返回带有 `application/problem+json` 和 `WWW-Authenticate: Bearer` 质询头（RFC 6750）的 HTTP 401。
+
+完整的决策记录见 `docs/adr/0008-jwt-authentication.md`。
+
 ## 范围
 
 范围描述允许的能力。

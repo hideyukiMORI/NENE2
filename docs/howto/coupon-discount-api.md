@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 ```
 
-`UNIQUE(coupon_id, user_id)` prevents the same user from redeeming the same coupon twice. The index on `code` speeds up lookups by code string.
+`UNIQUE(coupon_id, user_id)` prevents the same user from redeeming the same coupon twice. The `UNIQUE` constraint on `code` already creates an index for lookups by code string, so `idx_coupons_code` is redundant.
 
 ## Endpoints
 
@@ -145,7 +145,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 Returns `null` → 400 Bad Request if the header is missing or malformed.
 
-## UNIQUE(coupon_id, user_id) — Idempotent Redemption
+## UNIQUE(coupon_id, user_id) — One Redemption per User
 
 The DB constraint prevents double-redemption at the storage level. The application also checks via the repository before inserting, returning `'already_redeemed'` rather than relying on a DB exception.
 

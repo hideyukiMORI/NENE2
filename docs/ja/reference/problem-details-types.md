@@ -47,6 +47,42 @@ NENE2 はすべてのエラーレスポンスを `application/problem+json` で�
 }
 ```
 
+**400 Invalid JSON:**
+
+```json
+{
+  "type": "https://nene2.dev/problems/invalid-json",
+  "title": "Invalid JSON",
+  "status": 400,
+  "detail": "Request body must be a JSON object, got array.",
+  "instance": "/examples/notes"
+}
+```
+
+**405 Method Not Allowed:**
+
+```json
+{
+  "type": "https://nene2.dev/problems/method-not-allowed",
+  "title": "Method Not Allowed",
+  "status": 405,
+  "detail": "The requested resource does not support this HTTP method.",
+  "instance": "/examples/notes"
+}
+```
+
+**429 Too Many Requests:**
+
+```json
+{
+  "type": "https://nene2.dev/problems/too-many-requests",
+  "title": "Too Many Requests",
+  "status": 429,
+  "detail": "Rate limit exceeded. Try again in 42 seconds.",
+  "instance": "/examples/notes"
+}
+```
+
 ## カスタム型の追加
 
 1. ドメイン例外クラスを作成します（例: `ProductNotFoundException`）。

@@ -1,27 +1,27 @@
 ---
-title: "Payment Webhook 受信の実装ガイド"
+title: "Receiving Payment Webhooks Implementation Guide"
 category: infrastructure
 tags: [webhook, payment, signature-verification, idempotency]
 difficulty: intermediate
 related: [webhook-delivery, inbound-webhook-receiver, webhook-signature-verification]
 ---
 
-# Payment Webhook 受信の実装ガイド
+# Receiving Payment Webhooks Implementation Guide
 
-## 概要
+## Overview
 
-このガイドでは NENE2 を使って Payment Webhook 受信 API を実装する方法を説明します。
-HMAC-SHA256 署名検証・冪等処理（event_id UNIQUE 制約）・ステータス遷移ガードを提供します。
+This guide explains how to implement an API that receives payment webhooks with NENE2.
+It provides HMAC-SHA256 signature verification, idempotent processing (a UNIQUE constraint on event_id), and status transition guards.
 
 ---
 
-## DB スキーマ
+## Database Schema
 
 ```sql
 CREATE TABLE payments (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     external_id TEXT    NOT NULL UNIQUE,
-    amount      INTEGER NOT NULL,               -- 最小通貨単位（円・セント）
+    amount      INTEGER NOT NULL,               -- smallest currency unit (yen, cents)
     currency    TEXT    NOT NULL DEFAULT 'usd',
     status      TEXT    NOT NULL DEFAULT 'pending'
                         CHECK (status IN ('pending', 'succeeded', 'failed', 'refunded')),
@@ -31,35 +31,35 @@ CREATE TABLE payments (
 
 CREATE TABLE webhook_events (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    event_id     TEXT    NOT NULL UNIQUE,   -- 冪等キー
+    event_id     TEXT    NOT NULL UNIQUE,   -- idempotency key
     event_type   TEXT    NOT NULL,
     payload      TEXT    NOT NULL,          -- JSON
     processed_at TEXT    NOT NULL
 );
 ```
 
-`webhook_events.event_id` が**冪等処理**の核心。同じ event_id を 2 回受け取っても 1 回のみ処理する。
+`webhook_events.event_id` is the core of **idempotent processing**. Even if the same event_id is received twice, it is processed only once.
 
 ---
 
-## エンドポイント設計
+## Endpoint Design
 
-| メソッド | パス | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| POST | `/webhooks/payment` | Webhook イベント受信・処理 |
-| GET | `/payments` | 決済一覧 |
-| GET | `/payments/{id}` | 決済詳細 |
+| POST | `/webhooks/payment` | Receive and process a webhook event |
+| GET | `/payments` | List payments |
+| GET | `/payments/{id}` | Payment details |
 
 ---
 
-## ステータス遷移
+## Status Transitions
 
 ```
 [created] → pending → succeeded → refunded
                     ↘ failed
 ```
 
-遷移テーブルで管理:
+Transitions are managed in a table:
 
 ```php
 private const array VALID_TRANSITIONS = [
@@ -69,15 +69,15 @@ private const array VALID_TRANSITIONS = [
 ];
 ```
 
-不正な遷移（failed → succeeded 等）は 409 Conflict を返す。
+Invalid transitions (such as failed → succeeded) return 409 Conflict.
 
 ---
 
-## 設計のポイント
+## Design Notes
 
-### HMAC-SHA256 署名検証
+### HMAC-SHA256 Signature Verification
 
-リクエストボディ全体を HMAC-SHA256 で検証する。Stripe 互換の `X-Webhook-Signature: sha256=<hex>` ヘッダーを使用:
+Verify the entire request body with HMAC-SHA256, using the Stripe-compatible `X-Webhook-Signature: sha256=<hex>` header:
 
 ```php
 private function verifySignature(string $body, string $header): bool
@@ -87,49 +87,49 @@ private function verifySignature(string $body, string $header): bool
     }
     $provided = substr($header, 7);
     $expected = hash_hmac('sha256', $body, $this->webhookSecret);
-    return hash_equals($expected, $provided); // タイミング攻撃防止
+    return hash_equals($expected, $provided); // prevents timing attacks
 }
 ```
 
-`hash_equals()` で定時間比較する。`===` や `strcmp()` は早期終了するため脆弱。
+`hash_equals()` compares in constant time. `===` and `strcmp()` exit early and are therefore vulnerable.
 
-### 冪等処理
+### Idempotent Processing
 
-Webhook プロバイダーはリトライする。`event_id` で重複を排除:
+Webhook providers retry deliveries. Use `event_id` to eliminate duplicates:
 
 ```php
-// 処理前に確認
+// Check before processing
 if ($this->repo->isEventProcessed($eventId)) {
     return $this->json->create(['status' => 'already_processed']);
 }
 
-// 処理後に記録
+// Record after processing
 $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 ```
 
-### 処理順序
+### Processing Order
 
 ```
-1. 署名検証 → 401
-2. event_id の重複確認 → 200 already_processed
-3. イベントタイプ別処理
-4. webhook_events に記録
-5. 200 processed を返す
+1. Verify the signature → 401
+2. Check for a duplicate event_id → 200 already_processed
+3. Process according to event type
+4. Record in webhook_events
+5. Return 200 processed
 ```
 
-**署名検証を最初に行う**ことで、攻撃者が event_id テーブルを汚染できないようにする。
+**Verifying the signature first** prevents an attacker from polluting the event_id table.
 
-### 不明なイベントタイプは 200 で返す
+### Return 200 for Unknown Event Types
 
-プロバイダーが新しいイベントタイプを追加したとき、4xx を返すとリトライが発生する。
-不明なタイプは静かに 200 で返して記録する:
+When a provider adds a new event type, returning a 4xx triggers retries.
+Silently acknowledge unknown types with 200 and record them:
 
 ```php
 // Unknown event type — acknowledge without processing
 return null; // → 200 processed
 ```
 
-### テスト: 署名をインジェクトした SECRET で生成
+### Testing: Generate Signatures with an Injected SECRET
 
 ```php
 private const string SECRET = 'test-webhook-secret';
@@ -142,11 +142,11 @@ private function signedReq(string $path, array $body): ResponseInterface
 }
 ```
 
-`AppFactory::createSqlite($dbFile, self::SECRET)` で同じシークレットをアプリに渡す。
+Pass the same secret to the app with `AppFactory::createSqlite($dbFile, self::SECRET)`.
 
 ---
 
-## イベントペイロード例
+## Example Event Payloads
 
 ### payment.created
 
@@ -168,13 +168,13 @@ private function signedReq(string $path, array $body): ResponseInterface
 }
 ```
 
-### レスポンス（成功）
+### Response (success)
 
 ```json
 {"status": "processed", "event_type": "payment.succeeded"}
 ```
 
-### レスポンス（冪等再送）
+### Response (idempotent redelivery)
 
 ```json
 {"status": "already_processed"}
@@ -182,6 +182,6 @@ private function signedReq(string $path, array $body): ResponseInterface
 
 ---
 
-## 参照実装
+## Reference Implementation
 
-`../NENE2-FT/paymentlog/` — FT163 フィールドトライアル（18 テスト・署名検証・冪等処理・遷移ガード）
+`../NENE2-FT/paymentlog/` — FT163 field trial (18 tests, signature verification, idempotent processing, transition guards)

@@ -1,6 +1,6 @@
 # How-to: Refresh-Token-Muster
 
-> **FT-Referenz**: FT281 (`NENE2-FT/refreshlog`) — Refresh-Token-Muster: kurzlebiges Access-Token (JWT, 5 Min.) + langlebiges Refresh-Token (7 Tage), SHA-256-Hash-Speicherung, Token-Rotation bei Verwendung, Erkennung von Replay-Angriffen (widerrufenes Token → alle Tokens widerrufen), Logout gibt immer 204 zurück, 15 Tests / 63 Assertions bestanden.
+> **FT-Referenz**: FT281 (`NENE2-FT/refreshlog`) — Refresh-Token-Muster: kurzlebiges Access-Token (JWT, 5 Min.) + langlebiges Refresh-Token (7 Tage), SHA-256-Hash-Speicherung, Token-Rotation bei Verwendung, Erkennung von Replay-Angriffen (widerrufenes Token → alle Tokens widerrufen), Logout gibt immer 204 zurück, 15 Tests / 63 Assertions PASS.
 
 Diese Anleitung zeigt, wie man das Refresh-Token-Muster implementiert — kurzlebige Access-Tokens für Sicherheit, Refresh-Tokens für Sitzungskontinuität.
 
@@ -39,6 +39,8 @@ private const int ACCESS_TOKEN_TTL_SECONDS = 300; // 5 Minuten — kurz für Sic
 // Refresh-Tokens: 7 Tage (RefreshTokenRepository::TTL_DAYS)
 ```
 
+Kurzlebige Access-Tokens begrenzen den Schaden bei Diebstahl. Langlebige Refresh-Tokens ermöglichen es Benutzern, über Sitzungen hinweg angemeldet zu bleiben, ohne ihr Passwort erneut einzugeben.
+
 ## Token-Paar ausstellen
 
 ```php
@@ -46,7 +48,7 @@ private function issueTokenPair(User $user): array
 {
     $now         = time();
     $accessToken = $this->issuer->issue([
-        'jti'   => bin2hex(random_bytes(8)),  // eindeutige Token-ID
+        'jti'   => bin2hex(random_bytes(8)),  // eindeutige Token-ID — ermöglicht künftige Nachverfolgung von Widerrufen
         'sub'   => $user->id,
         'email' => $user->email,
         'iat'   => $now,
@@ -74,6 +76,12 @@ public function issue(int $userId): string
     // INSERT token_hash = $hash ...
 
     return $raw;  // ← roh an Client zurückgeben; niemals gespeichert
+}
+
+public function findByRaw(string $raw): ?RefreshToken
+{
+    $hash = hash('sha256', $raw);
+    // SELECT WHERE token_hash = $hash
 }
 ```
 
@@ -122,6 +130,20 @@ private function logout(ServerRequestInterface $request): ResponseInterface
 ```
 
 Würde der Logout für ein bereits widerrufenes Token 401 zurückgeben, könnte ein Angreifer herausfinden, ob ein Token bereits widerrufen wurde.
+
+## Prüfung der Token-Gültigkeit
+
+```php
+public function isValid(): bool
+{
+    if ($this->revoked) {
+        return false;
+    }
+    return $this->expiresAt > (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z');
+}
+```
+
+Sowohl Widerruf als auch Ablauf werden geprüft. Tokens, die abgelaufen, aber nicht widerrufen sind, werden ebenfalls abgelehnt.
 
 ## Sicherheitseigenschaften-Zusammenfassung
 

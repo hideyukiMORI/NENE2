@@ -90,7 +90,7 @@ public function parseStatus(?string $status): ?string
 
 **Why `in_array()` instead of regex:**
 - `in_array($v, $list, true)` is O(n) — immune to ReDoS
-- Regex `/^[a-z_]+$/` on attacker-controlled 50-char payloads can cause catastrophic backtracking
+- A regex such as `/^[a-z_]+$/` checks only the characters, so it accepts unknown column names like `password`; a more complex regex on attacker-controlled payloads can also cause catastrophic backtracking
 - The third argument (`true`) enables strict, type-safe comparison
 
 ### Case Sensitivity
@@ -189,9 +189,9 @@ Every rejection is instantaneous (<100ms). The allowlist check uses `in_array()`
 | Anti-pattern | Risk |
 |---|---|
 | Interpolate `?sort=` directly: `ORDER BY $sort` | SQL injection — attacker controls `ORDER BY` clause entirely |
-| Validate with regex `/^[a-z_]+$/` only | ReDoS on 50+ char payloads; allows unknown column names like `password` |
+| Validate with regex `/^[a-z_]+$/` only | Allows unknown column names like `password` |
 | Case-insensitive comparison (`strcasecmp`) | `ORDER BY CREATED_AT` is valid SQL but bypasses case-sensitive tests |
 | Parameterize `ORDER BY $sort` as a bind value | Most DB drivers silently treat it as a literal or throw an error |
 | Allowlist only `sort`, not `order` direction | `order=asc; UNION SELECT ...` bypasses the column check |
 | Trust `sort[]` array after PSR-7 parsing | `implode(', ', $sort)` with array injection produces multi-column ORDER BY |
-| Omit `status` filter allowlist | `status=admin' OR '1'='1` becomes `WHERE status = 'admin' OR '1'='1'` |
+| Omit `status` filter allowlist | If the value is interpolated, `status=admin' OR '1'='1` becomes `WHERE status = 'admin' OR '1'='1'` |

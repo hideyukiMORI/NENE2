@@ -262,7 +262,7 @@ frequency allowlist blocks injection via that field at the application layer.
 
 ```json
 {"completed_on": "2026-02-30"}
-{"completed_on": "2026-13-01"}
+{"completed_on": "2026-04-31"}
 {"completed_on": "0000-00-00"}
 ```
 
@@ -292,7 +292,7 @@ GET  /habits/1.5
 ```
 
 **Observed**: All return `404 Not Found`. `(int) "abc"` = `0`, `(int) "-1"` = `-1`,
-`(int) "1.5"` = `1`. No habit exists at those IDs, so `findById()` returns `null`.
+`(int) "1.5"` = `1`. No habit exists with ID 0 or -1, so `findById()` returns `null`; `/habits/1.5` returns 404 only when habit 1 does not exist.
 
 **Verdict**: **BLOCKED** in practice (no habit with ID ≤ 0 exists). However,
 `(int) "9abc"` = `9` — if a habit with ID 9 exists, it will be returned. Use

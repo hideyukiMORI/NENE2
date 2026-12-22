@@ -69,7 +69,7 @@ $this->repo->resetState($email, $now);
 return 200;
 ```
 
-The lockout check happens **before** password verification. The lockout state is written only for **existing users** — unknown emails return 401 without creating an `account_state` row (prevents storage exhaustion).
+The lockout check happens **before** password verification. Failures are recorded only for **existing users** — unknown emails return 401 without incrementing a failure count.
 
 ## Lockout Check
 
@@ -129,7 +129,7 @@ if ($user === null || !$user->verifyPassword($pass)) {
 }
 ```
 
-An attacker cannot distinguish "no account" from "wrong password" via the HTTP response.
+Before lockout, an attacker cannot distinguish "no account" from "wrong password" via the HTTP response. After five failures, however, only an existing account returns 423.
 
 ## MySQL Schema
 
@@ -248,7 +248,7 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 ### ATK-03 — Probe nonexistent email to avoid lockout on real accounts 🚫 BLOCKED (by design)
 
 **Attack**: Use a nonexistent email to probe without triggering lockout on real accounts.
-**Result**: BLOCKED (by design) — nonexistent emails do not accumulate failures, protecting storage. Real accounts are protected by their own lockout state. Probing fake emails reveals nothing about real accounts.
+**Result**: BLOCKED (by design) — nonexistent emails do not accumulate failures. Real accounts are protected by their own lockout state. Probing fake emails does not affect real accounts.
 
 ---
 
@@ -333,7 +333,7 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 | ATK-12 | Sustained lockout of victim | 🚫 BLOCKED (mitigated) |
 
 **12 BLOCKED / MITIGATED, 0 EXPOSED**
-Checking the lockout before password verification, parameterized queries, input length validation, and time-based expiry prevent all tested attack vectors.
+Checking the lockout before password verification, parameterized queries, input length validation, and time-based expiry stop or mitigate the other tested attack vectors.
 
 ---
 

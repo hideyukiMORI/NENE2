@@ -68,6 +68,21 @@ public function issue(int $userId): string
 }
 ```
 
+So wird ein Token anhand des vom Client gelieferten Werts nachgeschlagen:
+
+```php
+public function findByRaw(string $raw): ?RefreshToken
+{
+    $hash = hash('sha256', $raw);
+
+    $row = $this->executor->fetchOne(
+        'SELECT ... FROM refresh_tokens WHERE token_hash = ?',
+        [$hash],
+    );
+    // ...
+}
+```
+
 ---
 
 ## Token-Rotation
@@ -161,6 +176,8 @@ $authMiddleware = new BearerTokenMiddleware(
 );
 ```
 
+Der Endpunkt `/auth/me` (und jeder andere geschützte Pfad) bleibt durch die Middleware geschützt.
+
 ---
 
 ## Antwort-Form
@@ -226,3 +243,4 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 
 - `docs/howto/jwt-authentication.md` — JWT-Ausstellung, BearerTokenMiddleware, `nene2.auth.claims`
 - `docs/howto/password-hashing.md` — Argon2id, Dummy-Hash-Muster zum Schutz vor Benutzer-Enumeration
+- `docs/field-trials/2026-05-field-trial-113.md` — Field Trial zur Refresh-Token-Rotation

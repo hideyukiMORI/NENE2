@@ -26,8 +26,8 @@ Diese Anleitung demonstriert eine Habit-Tracking-REST-API mit Streak-Berechnung,
 ```php
 // POST /habits
 $body = [
-    'name'        => 'Morgenläufe',     // erforderlich, nicht leerer String
-    'description' => '5 km laufen',     // optional
+    'name'        => 'Morning Run',     // erforderlich, nicht leerer String
+    'description' => 'Run 5 km',        // optional
     'frequency'   => 'daily',           // 'daily' | 'weekly' | 'monthly'
 ];
 ```
@@ -179,7 +179,7 @@ CREATE TABLE completions (
 
 ## ATK — Cracker-Angriffstest (FT224)
 
-Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis und das Urteil: **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle) oder **ACCEPTED BY DESIGN** (bewusster, dokumentierter Kompromiss).
+Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis und das Urteil: **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle), **PARTIALLY EXPOSED** (einige Fälle nicht behandelt) oder **ACCEPTED BY DESIGN** (bewusster, dokumentierter Kompromiss).
 
 ### ATK-01 — Keine Authentifizierung auf einem Endpunkt
 
@@ -189,7 +189,7 @@ Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis u
 POST /habits
 Content-Type: application/json
 
-{"name": "Angreifer-Habit", "frequency": "daily"}
+{"name": "Attacker habit", "frequency": "daily"}
 ```
 
 **Beobachtet**: `201 Created` — Erfolg ohne Token, Session oder Key.
@@ -343,7 +343,7 @@ GET /habits/1/streak?today=not-a-date
 
 **Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft bei dem fehlerhaften Wert intern eine Exception (die der Standard-Fehlerhandler in eine 500-Antwort umwandelt).
 
-**Urteil**: **TEILWEISE EXPOSED** — `today` mit einer Regex- oder Roundtrip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
+**Urteil**: **PARTIALLY EXPOSED** — `today` mit einer Regex- oder Roundtrip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
 ```php
 $today = QueryStringParser::string($req, 'today') ?? date('Y-m-d');
 $dt    = DateTimeImmutable::createFromFormat('Y-m-d', $today);
@@ -397,7 +397,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-07 | XSS-Payload-Speicherung | ACCEPTED BY DESIGN |
 | ATK-08 | Unbegrenzte Namenslänge | EXPOSED |
 | ATK-09 | Nur-Leerzeichen-Name | BLOCKED |
-| ATK-10 | `?today=`-Manipulation | TEILWEISE EXPOSED |
+| ATK-10 | `?today=`-Manipulation | PARTIALLY EXPOSED |
 | ATK-11 | Abschluss eines nicht-existierenden Habits | BLOCKED |
 | ATK-12 | Path Traversal / Injection in QS | BLOCKED |
 

@@ -1,6 +1,6 @@
 # 操作指南：群组成员管理
 
-> **FT 参考**：FT291（`NENE2-FT/grouplog`）——群组成员资格：MemberRole 枚举（owner/admin/member），UNIQUE(group_id, user_id)，禁止移除所有者的防护，跨群组 IDOR 防护，`canManageMembers()`/`canChangeRoles()` 角色层级，V-01 至 V-12 全部 SAFE，38 个测试 / 101 个断言全部通过。
+> **FT 参考**：FT291（`NENE2-FT/grouplog`）——群组成员资格：MemberRole 枚举（owner/admin/member），UNIQUE(group_id, user_id)，禁止移除所有者的防护，跨群组 IDOR 防护，`canManageMembers()`/`canChangeRoles()` 角色层级，V-01 至 V-12 全部 SAFE，38 个测试 / 101 个断言 PASS。
 
 本指南展示如何构建基于角色的群组成员管理系统——所有者、管理员和成员具有不同级别的权限。
 

@@ -1,6 +1,6 @@
 # How-to : API de vente flash
 
-> **Référence FT** : FT304 (`NENE2-FT/salelog`) — API de vente flash : validation de fenêtre temporelle (vente non commencée → 422, terminée → 422), UNIQUE(sale_id, user_id) empêche les achats en double, vérification du stock épuisé, prix négatif/quantité zéro → 422, dates inversées rejetées, ATK-01 à ATK-12 tous BLOQUÉS, 29 tests / 42 assertions PASS.
+> **Référence FT** : FT304 (`NENE2-FT/salelog`) — API de vente flash : validation de fenêtre temporelle (vente non commencée → 422, terminée → 422), UNIQUE(sale_id, user_id) empêche les achats en double, vérification du stock épuisé, prix négatif/quantité zéro → 422, dates inversées rejetées, ATK-01 à ATK-12 tous BLOCKED, 29 tests / 42 assertions PASS.
 
 Ce guide montre comment construire un système de vente flash où les utilisateurs achètent des produits en stock limité dans une fenêtre temporelle, avec protection contre les conditions de course et prévention des attaques.
 

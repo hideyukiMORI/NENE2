@@ -1,35 +1,35 @@
 ---
-title: "クーポン・プロモコード管理"
+title: "Coupon and Promo Code Management"
 category: product
 tags: [coupon, promo-code, rbac, discount, expiry]
 difficulty: intermediate
 related: [coupon-discount-api, coupon-redemption]
 ---
 
-# クーポン・プロモコード管理
+# Coupon and Promo Code Management
 
-admin RBAC・ユーザーごとの利用追跡・有効期限・上限制御を備えたクーポンシステムの実装ガイド。
+Implementation guide for a coupon system with admin RBAC, per-user usage tracking, expiry, and usage limits.
 
-## 概要
+## Overview
 
-- admin ロールのみクーポン作成・無効化・利用履歴閲覧が可能
-- 一般ユーザーは 1 クーポン 1 回のみ利用可能（`UNIQUE (coupon_id, user_id)`）
-- `discount_pct`: 1〜100 の整数（バリデーション必須）
-- `max_uses = 0` は上限なし
-- `expires_at` は ISO 8601 文字列（NULL = 無期限）
-- user_id は **X-User-Id ヘッダーのみ**から取得（ボディ注入不可）
+- Only the admin role can create coupons, deactivate them, and view usage history
+- Regular users can use each coupon only once (`UNIQUE (coupon_id, user_id)`)
+- `discount_pct`: integer from 1 to 100 (validation required)
+- `max_uses = 0` means no limit
+- `expires_at` is an ISO 8601 string (NULL = no expiry)
+- user_id is taken **only from the X-User-Id header** (it cannot be injected through the body)
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 説明 | 権限 |
+| Method | Path | Description | Access |
 |---|---|---|---|
-| `POST` | `/coupons` | クーポン作成 | admin |
-| `GET` | `/coupons/{code}` | クーポン情報取得 | 誰でも |
-| `POST` | `/coupons/{code}/use` | クーポン利用（1ユーザー1回） | 認証済み |
-| `GET` | `/coupons/{code}/uses` | 利用履歴一覧 | admin |
-| `DELETE` | `/coupons/{code}` | クーポン無効化 | admin |
+| `POST` | `/coupons` | Create a coupon | admin |
+| `GET` | `/coupons/{code}` | Get coupon information | Anyone |
+| `POST` | `/coupons/{code}/use` | Use a coupon (once per user) | Authenticated |
+| `GET` | `/coupons/{code}/uses` | List usage history | admin |
+| `DELETE` | `/coupons/{code}` | Deactivate a coupon | admin |
 
-## データベース設計
+## Database Schema
 
 ```sql
 CREATE TABLE users (
@@ -64,9 +64,9 @@ CREATE TABLE coupon_uses (
 );
 ```
 
-`UNIQUE (coupon_id, user_id)` が同一ユーザーによる二重利用を DB レベルで防止する。
+`UNIQUE (coupon_id, user_id)` prevents the same user from using a coupon twice at the DB level.
 
-## admin チェックパターン
+## Admin Check Pattern
 
 ```php
 private function requireUserId(ServerRequestInterface $request): ?int
@@ -80,7 +80,7 @@ private function isAdmin(ServerRequestInterface $request): bool
     return $request->getHeaderLine('X-User-Role') === 'admin';
 }
 
-// handleCreate / handleDeactivate / handleListUses の冒頭
+// at the top of handleCreate / handleDeactivate / handleListUses
 $actorId = $this->requireUserId($request);
 if ($actorId === null) {
     return $this->responseFactory->create(['error' => 'authentication required'], 401);
@@ -90,36 +90,36 @@ if (!$this->isAdmin($request)) {
 }
 ```
 
-## クーポン利用チェック順序
+## Order of Checks When Using a Coupon
 
 ```php
-// 1. 認証チェック
+// 1. Authentication check
 if ($actorId === null) { return 401; }
 
-// 2. クーポン存在確認
+// 2. Coupon existence check
 $coupon = $this->repository->findByCode($code);
 if ($coupon === null) { return 404; }
 
-// 3. is_active チェック
+// 3. is_active check
 if (!(bool) $coupon['is_active']) { return 422 'not active'; }
 
-// 4. 有効期限チェック
+// 4. Expiry check
 $now = date('c');
 if ($coupon['expires_at'] !== null && $now > $coupon['expires_at']) { return 422 'expired'; }
 
-// 5. max_uses チェック（0 は無制限）
+// 5. max_uses check (0 means unlimited)
 if ($maxUses > 0 && $coupon['use_count'] >= $maxUses) { return 422 'limit reached'; }
 
-// 6. ユーザー重複チェック（UNIQUE 制約のアプリ層確認）
+// 6. Per-user duplicate check (application-layer check of the UNIQUE constraint)
 $existing = $this->repository->findUse($coupon['id'], $actorId);
 if ($existing !== null) { return 422 'already used'; }
 
-// 7. 利用記録 + use_count インクリメント
+// 7. Record the use + increment use_count
 $this->repository->recordUse($coupon['id'], $actorId, $now);
 return 201;
 ```
 
-## クーポン利用記録
+## Recording Coupon Use
 
 ```php
 public function recordUse(int $couponId, int $userId, string $now): int
@@ -136,10 +136,10 @@ public function recordUse(int $couponId, int $userId, string $now): int
 }
 ```
 
-`use_count` のインクリメントは INSERT と同じ処理で実行する。
-MySQL では並行アクセス時に `use_count = use_count + 1` がアトミックに機能する。
+The `use_count` increment runs in the same operation as the INSERT.
+On MySQL, `use_count = use_count + 1` works atomically under concurrent access.
 
-## discount_pct バリデーション
+## discount_pct Validation
 
 ```php
 $discountPct = isset($body['discount_pct']) && is_int($body['discount_pct']) ? $body['discount_pct'] : null;
@@ -148,12 +148,12 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 }
 ```
 
-`CHECK (discount_pct >= 1 AND discount_pct <= 100)` は DB 側でも保証するが、
-アプリ層でも先に拒否して適切な 422 を返す。
+`CHECK (discount_pct >= 1 AND discount_pct <= 100)` also guarantees this on the DB side,
+but the application layer rejects invalid values first and returns a proper 422.
 
-## レスポンス例
+## Response Examples
 
-### POST /coupons（作成）
+### POST /coupons (create)
 ```json
 {
   "id": 1,
@@ -168,7 +168,7 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 }
 ```
 
-### POST /coupons/{code}/use（利用）
+### POST /coupons/{code}/use (use)
 ```json
 {
   "id": 42,
@@ -180,13 +180,13 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 }
 ```
 
-## user_id 注入防止
+## Preventing user_id Injection
 
-user_id は必ず `X-User-Id` ヘッダーから取得する。
-リクエストボディの `user_id` フィールドは無視する。
+Always take user_id from the `X-User-Id` header.
+Ignore any `user_id` field in the request body.
 
 ```php
-// NG: $userId = (int) $body['user_id'];  // 攻撃者に操作される
+// NG: $userId = (int) $body['user_id'];  // attacker-controlled
 // OK:
-$actorId = $this->requireUserId($request);  // X-User-Id ヘッダーのみ
+$actorId = $this->requireUserId($request);  // X-User-Id header only
 ```

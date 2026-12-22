@@ -25,7 +25,7 @@ CREATE TABLE plans (
 
 CREATE TABLE subscriptions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id      INTEGER NOT NULL UNIQUE,  -- one active subscription per user
+    user_id      INTEGER NOT NULL UNIQUE,  -- one row per user; POST reactivates a cancelled one
     plan_slug    TEXT    NOT NULL REFERENCES plans(slug),
     status       TEXT    NOT NULL DEFAULT 'active',  -- 'active' | 'cancelled'
     cancelled_at TEXT,
@@ -154,7 +154,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-04 — Double Subscribe to Bypass Payment 🚫 BLOCKED
 
-**Attack**: Submit two rapid `POST /subscribe` requests hoping both are inserted before the UNIQUE constraint takes effect.
+**Attack**: Submit two rapid `POST /users/1/subscription` requests hoping both are inserted before the UNIQUE constraint takes effect.
 **Result**: BLOCKED — `UNIQUE(user_id)` on the subscriptions table prevents duplicate rows. The second insert violates the constraint → 409.
 
 ---
@@ -197,7 +197,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-10 — Enumerate Plan Slugs via Trial-and-Error 🚫 BLOCKED
 
 **Attack**: Try `{"plan": "internal"}`, `{"plan": "vip"}`, etc. to discover hidden plans.
-**Result**: BLOCKED — Unknown plan → 404. No side effects occur. Rate limiting protects against enumeration at scale.
+**Result**: BLOCKED — Unknown plan → 404. No side effects occur. Add rate limiting to protect against enumeration at scale.
 
 ---
 

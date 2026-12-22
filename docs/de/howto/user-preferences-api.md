@@ -1,6 +1,6 @@
 # How-to: Benutzereinstellungen-API
 
-> **FT-Referenz**: FT329 (`NENE2-FT/preflog`) — Benutzerspezifischer Einstellungsspeicher mit typisierter Wertvalidierung, Standard-Fallback, Ablehnung unbekannter Schlüssel, Änderung nur durch den Eigentümer, 20 Tests / 70 Assertions BESTANDEN.
+> **FT-Referenz**: FT329 (`NENE2-FT/preflog`) — Benutzerspezifischer Einstellungsspeicher mit typisierter Wertvalidierung, Standard-Fallback, Ablehnung unbekannter Schlüssel, Änderung nur durch den Eigentümer, 20 Tests / 70 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Benutzereinstellungssystem aufgebaut wird, bei dem Einstellungen typisierte Wertebereiche, Standardwerte und `is_default`-Flags haben, um angepasste von Standardwerten zu unterscheiden.
 

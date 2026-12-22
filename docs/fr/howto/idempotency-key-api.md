@@ -229,7 +229,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 | ATK-11 | Supprimer l'enregistrement pour forcer la ré-exécution | 🚫 BLOCKED |
 | ATK-12 | Falsification de X-Idempotent-Replayed | 🚫 BLOCKED |
 
-**12 BLOCKED / SAFE, 0 EXPOSED** — Aucun constat critique.
+**12 BLOCKED, 0 EXPOSED** — Aucun constat critique.
 
 ---
 

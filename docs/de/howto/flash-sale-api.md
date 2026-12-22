@@ -1,6 +1,6 @@
 # How-to: Flash Sale API
 
-> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash Sale API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions bestanden.
+> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash Sale API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Flash-Sale-System aufgebaut wird, bei dem Benutzer Produkte mit begrenztem Lagerbestand innerhalb eines Zeitfensters kaufen können, mit Race-Condition-Schutz und Angriffsprävention.
 

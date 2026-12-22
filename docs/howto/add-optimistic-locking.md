@@ -154,6 +154,6 @@ public function testLostUpdatePrevented(): void
   the version. The caller must still return 404 when the resource is absent.
 - **428 Precondition Required** (RFC 6585 §3): the correct status when `If-Match` is required
   but absent. Use it instead of 400 or 422 — the request is well-formed; the precondition is missing.
-- **TOCTOU window**: the `findById()` + conditional UPDATE pattern has a brief race window on
-  multi-writer databases. Under SQLite's write serialization this is harmless. On PostgreSQL
-  under high concurrency, wrap both operations in a `SERIALIZABLE` transaction.
+- **TOCTOU window**: another writer can change the row between `findById()` and the conditional UPDATE.
+  The `version = ?` condition covers this gap: the UPDATE then affects 0 rows and the caller returns 412.
+  No `SERIALIZABLE` transaction is needed, on PostgreSQL either.

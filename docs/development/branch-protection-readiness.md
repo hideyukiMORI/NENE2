@@ -15,7 +15,7 @@ Do not require a check until its workflow has run successfully on a pull request
 
 ## CI Trigger Policy
 
-Backend and Frontend workflows run on **pull requests only** (plus `workflow_dispatch`). They do not re-run on pushes to `main` after a merge — the checks that branch protection requires on the PR are the merge gate.
+Backend and Frontend workflows run on **pull requests** and on a weekly schedule (plus `workflow_dispatch`). They do not re-run on pushes to `main` after a merge — the checks that branch protection requires on the PR are the merge gate.
 
 The Docs workflow runs only on **pushes to `main`** to build the docs and deploy GitHub Pages, which now only redirects to https://ayane.co.jp/en/docs/nene2/.
 

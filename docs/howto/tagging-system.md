@@ -43,7 +43,7 @@ The composite primary key on `(post_id, tag_id)` enforces uniqueness at the DB l
 
 ## Setting Tags Atomically
 
-The `PUT /posts/{id}/tags` endpoint replaces all tags for a post in one operation. Delete first, then insert:
+The `PUT /posts/{id}/tags` endpoint replaces all tags for a post. Delete first, then insert, and run both inside a transaction to make the replacement atomic:
 
 ```php
 public function setPostTags(int $postId, array $tagNames): array

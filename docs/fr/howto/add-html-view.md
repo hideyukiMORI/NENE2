@@ -97,6 +97,7 @@ final readonly class AppServiceProvider implements ServiceProviderInterface
             ->set(
                 NativePhpViewRenderer::class,
                 static function (ContainerInterface $container): NativePhpViewRenderer {
+                    // Résoudre la racine des templates par rapport à la racine de votre projet.
                     return new NativePhpViewRenderer(dirname(__DIR__) . '/templates');
                 },
             )
@@ -155,7 +156,8 @@ public function create(
 ## 4. Enregistrer les routes
 
 ```php
-$router->get('/', new HomeHandler($container->get(HtmlResponseFactory::class)));
+// Dans le callable d'enregistrement des routes passé à RuntimeApplicationFactory :
+$router->get('/home', new HomeHandler($container->get(HtmlResponseFactory::class)));
 $router->get('/notes', new NoteListHandler($container->get(HtmlResponseFactory::class)));
 ```
 
@@ -182,7 +184,7 @@ final readonly class TemplateNotFoundExceptionHandler implements DomainException
 {
     public function __construct(private ProblemDetailsResponseFactory $problemDetails) {}
 
-    public function handles(\Throwable $exception): bool
+    public function supports(\Throwable $exception): bool
     {
         return $exception instanceof TemplateNotFoundException;
     }
@@ -194,9 +196,22 @@ final readonly class TemplateNotFoundExceptionHandler implements DomainException
 }
 ```
 
+Passez-le à `RuntimeApplicationFactory` :
+
+```php
+$app = (new RuntimeApplicationFactory(
+    $psr17,
+    $psr17,
+    domainExceptionHandlers: [new TemplateNotFoundExceptionHandler($problemDetails)],
+    routeRegistrars: [$registerRoutes],
+))->create();
+```
+
 ---
 
 ## 6. Mélanger des endpoints HTML et JSON
+
+Les endpoints JSON et HTML coexistent sur le même `Router`. Aucune configuration particulière n'est nécessaire :
 
 ```php
 $registerRoutes = static function (Router $router) use ($container): void {
@@ -205,7 +220,7 @@ $registerRoutes = static function (Router $router) use ($container): void {
     $router->post('/api/notes',    $container->get(NoteCreateHandler::class));
 
     // Vues HTML
-    $router->get('/',              $container->get(HomeHandler::class));
+    $router->get('/home',          $container->get(HomeHandler::class));
     $router->get('/notes',         $container->get(NoteListHtmlHandler::class));
     $router->get('/notes/{id}',    $container->get(NoteShowHtmlHandler::class));
 };
@@ -214,6 +229,8 @@ $registerRoutes = static function (Router $router) use ($container): void {
 ---
 
 ## 7. Tester les handlers HTML
+
+Testez la réponse complète sans mocker le renderer — il suffit de fournir un vrai répertoire de templates :
 
 ```php
 use Nene2\View\HtmlResponseFactory;
@@ -256,6 +273,6 @@ Pour les garanties d'API stable de `Nene2\View\*`, consultez [ADR 0009](../adr/0
 
 ## Étapes suivantes
 
-- [Ajouter une route personnalisée](./add-custom-route.md)
-- [Ajouter la limitation de débit](./add-rate-limiting.md)
-- [Ajouter l'authentification JWT](./add-jwt-authentication.md)
+- [Ajouter une route personnalisée](./add-custom-route.md) — câbler des handlers dans le routeur
+- [Ajouter la limitation de débit](./add-rate-limiting.md) — protéger les endpoints HTML contre les abus
+- [Ajouter l'authentification JWT](./add-jwt-authentication.md) — réserver des pages HTML aux utilisateurs authentifiés

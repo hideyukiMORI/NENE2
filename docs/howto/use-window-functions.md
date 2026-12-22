@@ -55,7 +55,7 @@ The three differ only in how they treat ties. Given two players tied at 150 in `
 - **`RANK`** — ties share a rank, and the following ranks are skipped (1, 1, 3). Use it for leaderboards where "joint 1st" is meaningful.
 - **`DENSE_RANK`** — ties share a rank, no gap (1, 1, 2). Use it for "tier" / grade buckets.
 
-> Pick the rank function deliberately. A leaderboard that shows two "rank 2" players and no "rank 1" is almost always a `RANK`/`ROW_NUMBER` mix-up.
+> Pick the rank function deliberately. A leaderboard that gives tied players different ranks is almost always a `RANK`/`ROW_NUMBER` mix-up.
 
 In a repository method:
 
@@ -179,7 +179,7 @@ public function topRankedByGame(string $game): array
 }
 ```
 
-SQLite returns all column values as strings over PDO, so cast (`(int)`, `(float)`) inside the mapper — the window function result (`rank`, `running_total`) is no exception.
+PDO may return column values as strings, depending on the driver and the column type, so cast (`(int)`, `(float)`) inside the mapper — the window function result (`rank`, `running_total`) is no exception.
 
 ---
 

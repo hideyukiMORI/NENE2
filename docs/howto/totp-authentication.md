@@ -1,21 +1,21 @@
 ---
-title: "TOTP 二要素認証の実装ガイド"
+title: "TOTP Two-Factor Authentication Implementation Guide"
 category: auth
 tags: [totp, two-factor, otp, authentication]
 difficulty: advanced
 related: [otp-authentication, numeric-verification-code]
 ---
 
-# TOTP 二要素認証の実装ガイド
+# TOTP Two-Factor Authentication Implementation Guide
 
-## 概要
+## Overview
 
-このガイドでは NENE2 を使って RFC 6238 TOTP（Time-based One-Time Password）二要素認証を実装する方法を説明します。
-Google Authenticator・Authy 互換のシークレット生成・コード検証・リプレイ攻撃防止・ブルートフォースロックアウトを提供します。
+This guide explains how to implement RFC 6238 TOTP (Time-based One-Time Password) two-factor authentication with NENE2.
+It provides secret generation compatible with Google Authenticator and Authy, code verification, replay attack prevention, and brute-force lockout.
 
 ---
 
-## DB スキーマ
+## Database Schema
 
 ```sql
 CREATE TABLE totp_secrets (
@@ -39,30 +39,30 @@ CREATE TABLE used_totp_steps (
 );
 ```
 
-`used_totp_steps` テーブルが**リプレイ攻撃防止**の核心。使用済みの時間ステップを記録する。
+The `used_totp_steps` table is the core of **replay attack prevention**. It records the time steps that have already been used.
 
 ---
 
-## エンドポイント設計
+## Endpoint Design
 
-| メソッド | パス | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| POST | `/users/{id}/totp/setup` | TOTP シークレット生成（返却後にアプリへ登録） |
-| POST | `/users/{id}/totp/enable` | コード検証して 2FA 有効化 |
-| POST | `/users/{id}/totp/verify` | コード検証（ログインフロー） |
-| DELETE | `/users/{id}/totp` | 2FA 無効化（有効コード必須） |
-| GET | `/users/{id}/totp` | 2FA ステータス取得 |
+| POST | `/users/{id}/totp/setup` | Generate a TOTP secret (register it in the app after it is returned) |
+| POST | `/users/{id}/totp/enable` | Verify a code and enable 2FA |
+| POST | `/users/{id}/totp/verify` | Verify a code (login flow) |
+| DELETE | `/users/{id}/totp` | Disable 2FA (valid code required) |
+| GET | `/users/{id}/totp` | Get 2FA status |
 
 ---
 
-## フレームワーク組み込みプリミティブ（推奨）
+## Built-in Framework Primitives (Recommended)
 
-v1.5 以降、危険な暗号部分は framework が提供する `Nene2\Auth\TotpAuthenticator` と
-`Nene2\Auth\RecoveryCodes` をそのまま使える（ADR 0009 の安定 public API）。
-RFC 6238 の計算・Base32・定数時間比較を各アプリで再実装する必要はない。
-`SecureTokenHelper` と同じく「危険な暗号は framework の1実装、enroll/challenge の
-HTTP フロー・enforce ポリシー・シークレットの at-rest 暗号化・リプレイ防止の永続化は
-アプリの責務」という分担。
+Since v1.5, the dangerous cryptographic parts can be handled directly by `Nene2\Auth\TotpAuthenticator` and
+`Nene2\Auth\RecoveryCodes`, which the framework provides (stable public API under ADR 0009).
+There is no need for each app to reimplement the RFC 6238 computation, Base32, or constant-time comparison.
+As with `SecureTokenHelper`, the division of responsibility is that "the dangerous cryptography is a single implementation in the framework, while the enroll/challenge
+HTTP flow, the enforcement policy, at-rest encryption of secrets, and persistence for replay prevention are
+the application's responsibility".
 
 ```php
 use Nene2\Auth\TotpAuthenticator;
@@ -70,41 +70,41 @@ use Nene2\Auth\RecoveryCodes;
 
 $totp = new TotpAuthenticator();          // digits=6 / period=30 / sha1 / window=1
 
-// 登録: シークレット生成 → QR 用 otpauth URI
+// Enrollment: generate a secret → otpauth URI for the QR code
 $secret = $totp->generateSecret();
 $uri    = $totp->provisioningUri($secret, 'alice@example.com', 'NENE2');
 
-// 検証: 一致した time_step が返る（null なら無効）。リプレイ防止は step を永続化して判定。
+// Verification: returns the matching time_step (null means invalid). Persist the step to detect replays.
 $step = $totp->verify($secret, $submittedCode);
 if ($step === null || $repo->isStepUsed($userId, $step)) {
-    // 無効 or リプレイ
+    // invalid or replayed
 } else {
-    $repo->markStepUsed($userId, $step);  // 使用済み step を記録（1回限り）
+    $repo->markStepUsed($userId, $step);  // record the used step (one-time use)
 }
 
-// リカバリコード: 生成して一度だけ表示、hash のみ保存、redeem 時に verify → consume
-$codes = RecoveryCodes::generate();       // 例: ["3f9ac-1b0e7-8d2f4-0a6c1", ...]（既定 80bit）
+// Recovery codes: generate and display once, store only the hash, then verify → consume on redemption
+$codes = RecoveryCodes::generate();       // e.g. ["3f9ac-1b0e7-8d2f4-0a6c1", ...] (80 bits by default)
 $repo->storeRecoveryHash($userId, RecoveryCodes::hash($codes[0]));
 ```
 
-次節以降は、このプリミティブが内部で行っている計算とセキュリティ設計の解説。
-自前実装や理解のための参考として残す。
+The following sections explain the computation these primitives perform internally and the security design.
+They are kept as a reference for writing your own implementation or understanding how it works.
 
 ---
 
-## RFC 6238 TOTP の実装
+## Implementing RFC 6238 TOTP
 
 ```php
 class TotpGenerator
 {
     private const int DIGITS = 6;
-    private const int PERIOD = 30; // 秒
+    private const int PERIOD = 30; // seconds
 
     public function computeCode(string $base32Secret, int $timeStep): string
     {
         $secret = $this->base32Decode($base32Secret);
 
-        // 時間ステップを 8 バイト big-endian にパック
+        // Pack the time step into 8 bytes, big-endian
         $msg = pack('N*', 0) . pack('N*', $timeStep);
         $hash = hash_hmac('sha1', $msg, $secret, true);
 
@@ -124,7 +124,7 @@ class TotpGenerator
         for ($offset = -$window; $offset <= $window; $offset++) {
             $step = $t + $offset;
             $expected = $this->computeCode($base32Secret, $step);
-            if (hash_equals($expected, $code)) {   // タイミング攻撃防止
+            if (hash_equals($expected, $code)) {   // prevents timing attacks
                 return $step;
             }
         }
@@ -135,106 +135,106 @@ class TotpGenerator
 
 ---
 
-## 設計のポイント
+## Design Notes
 
-### リプレイ攻撃防止
+### Replay Attack Prevention
 
-TOTP コードは 30 秒間有効。同じコードを 2 回使われるとなりすましが可能。
-`used_totp_steps` テーブルで使用済み time_step を記録し、再利用を拒否する。
+A TOTP code is valid for 30 seconds. If the same code can be used twice, impersonation is possible.
+Record used time_steps in the `used_totp_steps` table and reject reuse.
 
 ```php
 $matchedStep = $this->totp->verify($secret, $code);
 if ($matchedStep === null) {
-    // コードが無効
+    // the code is invalid
     return 401;
 }
 if ($this->repo->isStepUsed($userId, $matchedStep)) {
-    // 同じ time_step のコードが既に使用済み → リプレイ攻撃
+    // a code for the same time_step has already been used → replay attack
     return 401;
 }
-// 使用済みとして記録
+// Record it as used
 $this->repo->markStepUsed($userId, $matchedStep, $now);
 ```
 
-### タイミング攻撃防止
+### Timing Attack Prevention
 
-TOTP コードの比較には `hash_equals()` を使う。`===` や `strcmp()` は文字列比較を早期終了するため、応答時間から一致桁数が推測できる。
+Use `hash_equals()` to compare TOTP codes. `===` and `strcmp()` end the string comparison early, so the number of matching digits can be inferred from the response time.
 
 ```php
-// NG: タイミング攻撃に脆弱
+// NG: vulnerable to timing attacks
 if ($expected === $inputCode) { ... }
 
-// OK: 定時間比較
+// OK: constant-time comparison
 if (hash_equals($expected, $inputCode)) { ... }
 ```
 
-### window 幅（時刻ずれ対応）
+### Window Size (Handling Clock Drift)
 
-`window = 1` で現在ステップ ± 1（= ±30 秒）を許容する。
-スマートフォンの時刻ずれはほぼこの範囲に収まる。
-window を広げるとセキュリティが下がるため 1 を推奨。
+`window = 1` accepts the current step ± 1 (= ±30 seconds).
+Clock drift on smartphones almost always falls within this range.
+Widening the window lowers security, so 1 is recommended.
 
-### ブルートフォースロックアウト
+### Brute-Force Lockout
 
-3 回失敗で 15 分ロック（423 Locked）。
-ロック中は正しいコードでも拒否する（timing oracle 防止）:
+Three failures trigger a 15-minute lock (423 Locked).
+While locked, even a correct code is rejected (prevents a timing oracle):
 
 ```php
 if ($this->repo->isLocked($userId, $now)) {
-    return 423; // ロック中 — 正しいコードか確認しない
+    return 423; // locked — do not check whether the code is correct
 }
 ```
 
-### セットアップフロー
+### Setup Flow
 
-1. `POST /users/{id}/totp/setup` でシークレット生成
-2. レスポンスの `secret`（Base32）または `otpauth_uri` を Authenticator アプリに登録
-3. `POST /users/{id}/totp/enable` で初回コードを検証して有効化
-4. 有効化前はシークレットが DB に保存されるが `is_enabled = false`
+1. Generate a secret with `POST /users/{id}/totp/setup`
+2. Register the `secret` (Base32) or `otpauth_uri` from the response in an authenticator app
+3. Verify the first code with `POST /users/{id}/totp/enable` to enable 2FA
+4. Before it is enabled, the secret is stored in the database but `is_enabled = false`
 
 ```
 otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&digits=6&period=30
 ```
 
-### 再セットアップで旧シークレット失効
+### Re-running Setup Revokes the Old Secret
 
-`POST /users/{id}/totp/setup` を再度呼ぶと旧シークレットが上書きされ、
-`used_totp_steps` も削除される。旧シークレットのコードは認証不可になる。
+Calling `POST /users/{id}/totp/setup` again overwrites the old secret and
+also deletes the `used_totp_steps` records. Codes from the old secret can no longer authenticate.
 
 ---
 
-## セキュリティチェックリスト（脆弱性診断 12 件全 Pass）
+## Security Checklist (Vulnerability Assessment: All 12 Items Pass)
 
-| # | 確認項目 | 対策 |
+| # | Item | Countermeasure |
 |---|---|---|
-| A | リプレイ攻撃 | `used_totp_steps` で使用済み time_step を記録 |
-| B | ブルートフォース | 3 回失敗で 15 分ロック（423） |
-| C | ロック中の正規コード | ロック判定を先に行い、コード検証を一切しない |
-| D | 不正な 2FA 無効化 | DELETE にも有効コードを要求 |
-| E | 不正な 2FA 有効化 | enable にコード検証必須 |
-| F | 旧シークレット悪用 | 再セットアップで旧シークレット・使用済みステップを削除 |
-| G | IDOR | コードはユーザーごとに独立した secret で検証 |
-| H | シークレット露出 | verify/enable レスポンスに secret を含めない |
-| I | 不正形式コード | 非一致 → 401（format バリデーションは任意） |
-| J | 空コード | required バリデーションで 422 |
-| K | 未有効化での verify | `is_enabled` チェックで 409 |
-| L | 存在しないユーザー | findUser() → null → 404 |
+| A | Replay attack | Record used time_steps in `used_totp_steps` |
+| B | Brute force | 15-minute lock after 3 failures (423) |
+| C | Correct code while locked | Check the lock first and perform no code verification at all |
+| D | Unauthorized 2FA disabling | DELETE also requires a valid code |
+| E | Unauthorized 2FA enabling | enable requires code verification |
+| F | Abuse of an old secret | Re-running setup deletes the old secret and used steps |
+| G | IDOR | Codes are verified against a separate secret for each user |
+| H | Secret exposure | verify/enable responses do not include the secret |
+| I | Malformed code | No match → 401 (format validation is optional) |
+| J | Empty code | 422 from required validation |
+| K | verify before enabling | 409 from the `is_enabled` check |
+| L | Nonexistent user | findUser() → null → 404 |
 
 ---
 
-## テスト上の注意
+## Testing Notes
 
-TOTP コードは時刻依存のため、同じ time_step のコードを続けて使うとリプレイ扱いになる。
-テストでは `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` で異なるステップのコードを生成して使い分ける:
+TOTP codes are time-dependent, so using a code for the same time_step twice in a row is treated as a replay.
+In tests, use `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` to generate codes for different steps:
 
 ```php
-$enableCode  = $gen->computeCode($secret, $gen->currentTimeStep());     // enable に使用
-$verifyCode  = $gen->computeCode($secret, $gen->currentTimeStep() + 1); // verify に使用
-$disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // disable に使用
+$enableCode  = $gen->computeCode($secret, $gen->currentTimeStep());     // used for enable
+$verifyCode  = $gen->computeCode($secret, $gen->currentTimeStep() + 1); // used for verify
+$disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // used for disable
 ```
 
 ---
 
-## 参照実装
+## Reference Implementation
 
-`../NENE2-FT/totplog/` — FT159 フィールドトライアル（21 テスト + 脆弱性診断 12 件 = 32 テスト）
+`../NENE2-FT/totplog/` — FT159 field trial (21 tests + 12 vulnerability assessment items = 32 tests)

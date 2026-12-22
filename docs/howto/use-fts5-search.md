@@ -82,14 +82,14 @@ $rows = $this->executor->fetchAll(
 
 **This is the most common source of bugs when accepting user input.**
 
-FTS5 interprets `word-other` as a column filter: it searches the column named `word` for the term `other`. If `word` is not a column in the FTS5 table, SQLite throws an error:
+FTS5 does not read `word-other` as one word: it takes the hyphen as column-filter syntax and `other` as a column name. If `other` is not a column in the FTS5 table, SQLite throws an error (here for `full-text`):
 
 ```
 General error: 1 no such column: text
 ```
 
 ```
-full-text   ← ERROR: "search column 'full' for 'text'" — but 'full' is not a column
+full-text   ← ERROR: 'text' is read as a column name — but it is not a column
 full text   ← OK: AND query (matches docs with both "full" AND "text")
 "full text" ← OK: phrase query (exact consecutive order)
 ```
@@ -162,7 +162,7 @@ FTS5 query syntax:
 | `one*` | Prefix: matches `one`, `ones`, and any other term starting with `one` |
 | `title:query` | Column filter: restrict match to the `title` column |
 
-> **Note**: `NOT` must be uppercase. Lowercase `not` is treated as a search term.
+> **Note**: `AND`, `OR`, and `NOT` must be uppercase. Their lowercase forms are treated as search terms.
 
 ---
 

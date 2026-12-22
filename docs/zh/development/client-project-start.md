@@ -67,6 +67,8 @@ $response  = $container->get(RequestHandlerInterface::class)->handle($request);
 $container->get(ResponseEmitter::class)->emit($response);
 ```
 
+> **注意：** `RuntimeContainerFactory` 会装配完整的 NENE2 运行时，其中包括 Note CRUD 示例路由（`/examples/notes/*`）。这些路由无害，但对外可见。如果只想使用自己的路由，请手动装配整个技术栈（见下文）。
+
 使用 PHP 内置服务器在本地运行：
 ```bash
 php -S localhost:8080 -t public
@@ -77,8 +79,14 @@ php -S localhost:8080 -t public
 通过 `$routeRegistrars` 传递自定义路由，它是 `RuntimeApplicationFactory` 接受的可选 `list<callable(Router): void>`：
 
 ```php
+use Nene2\Http\JsonResponseFactory;
 use Nene2\Http\RuntimeApplicationFactory;
 use Nene2\Routing\Router;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Psr\Http\Message\ServerRequestInterface;
+
+$psr17 = new Psr17Factory();
+$json  = new JsonResponseFactory($psr17, $psr17);
 
 $app = (new RuntimeApplicationFactory(
     $psr17,
@@ -86,6 +94,7 @@ $app = (new RuntimeApplicationFactory(
     routeRegistrars: [
         static function (Router $router) use ($json): void {
             $router->get('/items/{id}', static function (ServerRequestInterface $req) use ($json) {
+                // 路径参数存储在 Router::PARAMETERS_ATTRIBUTE 下，而不是作为单独的属性。
                 $params = $req->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);
                 return $json->create(['id' => (int) ($params['id'] ?? 0)]);
             });
@@ -93,6 +102,8 @@ $app = (new RuntimeApplicationFactory(
     ],
 ))->create();
 ```
+
+路由注册器在框架内置路由注册之后运行。访问路径参数时，请始终从 `Router::PARAMETERS_ATTRIBUTE` 读取。详情见 `docs/development/endpoint-scaffold.md`。
 
 ## 首次本地设置
 
@@ -128,9 +139,19 @@ curl -i http://localhost:8080/examples/ping
 - OpenAPI 的 `info.title`、`info.description` 和 `info.version`
 - 不应再描述 NENE2 本身的默认示例
 
+除非应用确实拥有以下内容，否则请保持不变：
+
+- `src/` 中的底层框架命名空间
+- Problem Details 的结构
+- 请求 ID 行为
+- 端点脚手架工作流
+- 测试和静态分析命令
+
 ## 添加第一个应用端点
 
 对每个已发布的 JSON 端点使用 `docs/development/endpoint-scaffold.md`。
+
+对于第一个客户端点：
 
 1. 创建或复用一个范围明确的 GitHub Issue。
 2. 在尽可能小且清晰的运行时边界处添加路由。
@@ -139,9 +160,19 @@ curl -i http://localhost:8080/examples/ping
 5. 让 `tests/OpenApi/RuntimeContractTest.php` 验证文档中记录的成功示例。
 6. 通过 Docker 运行本地 HTTP 冒烟检查。
 
+早期端点应保持精简。当路由超出简单的运行时演示时，将行为移至用例或小型服务。UseCase → RepositoryInterface → PDO 适配器的约定以及容器装配模式见 `docs/development/domain-layer.md`。
+
 ## 将 OpenAPI 作为移交契约
 
 OpenAPI 应与端点行为在同一 PR 中更新。
+
+每个端点应包含：
+
+- 稳定的 `operationId`
+- 简明的摘要和描述
+- 成功响应的 schema 和示例
+- 相关的 Problem Details 响应
+- 安全要求（仅当存在对应的中间件时）
 
 移交项目之前，请运行：
 
@@ -152,12 +183,24 @@ docker compose run --rm app composer check
 
 ## 仅通过 API 边界添加 MCP
 
+从公开或只读的 API 行为开始。只有当端点已存在于 OpenAPI 中之后，才添加 MCP 元数据。
+
+如果某个端点需要成为本地 MCP 工具：
+
 1. 添加或确认 OpenAPI 操作。
 2. 将只读工具的条目添加到 `docs/mcp/tools.json`。
 3. 运行 `docker compose run --rm app composer mcp`。
 4. 对本地 MCP 服务器进行冒烟测试，且仅针对本地 API。
 
+本地 MCP 指南位于 `docs/integrations/local-mcp-server.md`。
+
+不要通过 MCP 工具暴露直接的数据库、文件系统或仅限生产环境的行为。
+
 ## 保护机器客户端路径
+
+现有的 `X-NENE2-API-Key` 头仅用于机器客户端路径。
+
+本地测试：
 
 ```bash
 NENE2_MACHINE_API_KEY=local-dev-key docker compose up -d app
@@ -165,6 +208,9 @@ curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
 ```
 
 不要提交真实 API 密钥、生成的机密或本地 `.env` 文件。
+
+认证策略位于 `docs/development/authentication-boundary.md`。
+本地受保护路由的冒烟测试工作流位于 `docs/development/machine-client-smoke.md`。
 
 ## 为客户项目设置 Dockerfile
 
@@ -186,6 +232,18 @@ RUN composer install --no-dev --optimize-autoloader
 COPY . .
 ```
 
+扩展和软件包说明：
+
+| 扩展 | 何时需要 |
+|---|---|
+| `pdo` | 始终需要（PDO 基础） |
+| `pdo_sqlite` | `DB_ADAPTER=sqlite` |
+| `pdo_mysql` | `DB_ADAPTER=mysql` |
+| `libsqlite3-dev` | `pdo_sqlite` 的构建依赖 |
+| `libonig-dev` | `mbstring` 的构建依赖（部分 NENE2 依赖会用到） |
+
+包含 MySQL 服务的完整 Docker Compose 设置，可参考 NENE2 仓库中的 `compose.yaml`。
+
 ## 设置质量工具
 
 如果在 `.php-cs-fixer.php` 中启用 `declare_strict_types` 规则，请注意该规则被归类为 `risky`，需要 `--allow-risky=yes` 标志。请将该标志添加到 `composer.json` 的脚本中，以免遗漏：
@@ -199,12 +257,20 @@ COPY . .
 }
 ```
 
+如果没有 `--allow-risky=yes`，即使实际上没有任何风格违规，检查命令也会报错退出。
+
 ## 验证数据库行为
+
+默认情况下，数据库适配器测试使用 SQLite，并作为标准检查的一部分运行。
+
+仅当需要针对服务数据库检查行为时，才使用 MySQL 验证：
 
 ```bash
 docker compose up -d mysql
 docker compose run --rm app composer test:database:mysql
 ```
+
+数据库策略位于 `docs/development/test-database-strategy.md`。
 
 ## 移交清单
 
@@ -217,6 +283,7 @@ docker compose run --rm app composer test:database:mysql
 - 受保护路由的文档说明了所需凭证，且未暴露机密值。
 - MCP 工具（如有）仅调用有文档记录的 API 边界。
 - `docker compose run --rm app composer check` 通过。
+- 当 React starter 属于移交内容时，前端检查通过。
 - 推迟的工作可在 `nene-origin/internal-docs/nene2/todo/current.md` 或项目专用的跟踪工具中查到。
 
 ## 有用的后续文档
@@ -224,5 +291,11 @@ docker compose run --rm app composer test:database:mysql
 - 领域层策略：`docs/development/domain-layer.md`
 - 端点脚手架工作流：`docs/development/endpoint-scaffold.md`
 - 本地 MCP 服务器指南：`docs/integrations/local-mcp-server.md`
+- 本地 MCP 客户端配置：`docs/integrations/local-mcp-client-configuration.md`
+- MCP 工具策略：`docs/integrations/mcp-tools.md`
 - 认证边界：`docs/development/authentication-boundary.md`
+- 机器客户端冒烟测试工作流：`docs/development/machine-client-smoke.md`
 - 测试数据库策略：`docs/development/test-database-strategy.md`
+- 发布策略：`docs/development/release-v0.1.x-policy.md`
+- 当前里程碑：`docs/milestones/2026-05-client-delivery-hardening.md`
+- GitHub Issue：`#150`

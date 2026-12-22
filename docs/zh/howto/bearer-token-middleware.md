@@ -1,6 +1,6 @@
 # 操作指南：Bearer Token 中间件（JWT 认证边界情况）
 
-> **FT 参考**：FT273（`NENE2-FT/authlog`）——BearerTokenMiddleware JWT 认证：alg=none 拒绝，签名篡改检测，exp/nbf 强制执行，WWW-Authenticate 响应头，按 sub 的数据隔离，IDOR → 404，18 个测试 / 26 个断言全部通过。
+> **FT 参考**：FT273（`NENE2-FT/authlog`）——BearerTokenMiddleware JWT 认证：alg=none 拒绝，签名篡改检测，exp/nbf 强制执行，WWW-Authenticate 响应头，按 sub 的数据隔离，IDOR → 404，18 个测试 / 26 个断言 PASS。
 >
 > **漏洞评估**：V-01 至 V-10 包含在本文档末尾。
 

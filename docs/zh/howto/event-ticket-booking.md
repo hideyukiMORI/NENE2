@@ -13,4 +13,4 @@
 | 取消时的 IDOR | `user_id` 所有权检查 → 不匹配时返回 403 |
 | 管理员密钥 | `hash_equals()` 故障关闭（fail-closed） |
 
-## ATK-01~12 结果：全部通过
+## ATK-01~12 结果：全部 PASS

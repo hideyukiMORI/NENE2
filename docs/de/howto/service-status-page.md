@@ -42,7 +42,7 @@ private function requireAdmin(ServerRequestInterface $request): bool
 
 // Verwendung in jedem Schreib-Handler:
 if (!$this->requireAdmin($request)) {
-    return $this->responseFactory->create(['error' => 'X-Admin-Key ist erforderlich.'], 401);
+    return $this->responseFactory->create(['error' => 'X-Admin-Key is required.'], 401);
 }
 ```
 
@@ -63,7 +63,7 @@ $statusEnum = V::enum($body['status'] ?? null, ComponentStatus::class);
 
 if (!$statusEnum instanceof ComponentStatus) {
     return $this->responseFactory->create(
-        ['error' => 'status muss eines sein von: ' . implode(', ', ComponentStatus::values()) . '.'],
+        ['error' => 'status must be one of: ' . implode(', ', ComponentStatus::values()) . '.'],
         422,
     );
 }
@@ -103,7 +103,7 @@ $incident = $this->repository->findIncidentById($id);
 // Aufgelöste Incidents sind unveränderlich — versehentliche Wiedereröffnung verhindern
 if ($incident->status->isResolved()) {
     return $this->responseFactory->create(
-        ['error' => 'Aufgelöste Incidents können nicht aktualisiert werden.'],
+        ['error' => 'Resolved incidents cannot be updated.'],
         409,
     );
 }
@@ -163,7 +163,7 @@ private function parseId(ServerRequestInterface $request, string $param): ?int
 
     $id = (int) $raw;
 
-    return $id > 0 ? $id : null; // lehnt auch null ab
+    return $id > 0 ? $id : null; // lehnt auch 0 ab
 }
 ```
 
@@ -190,11 +190,11 @@ if ($openOnly) {
 
 ```
 POST /incidents          → 201 {status: "investigating", impact: "major"}
-POST /incidents/1/updates → 201 {message: "Grundursache identifiziert."}
+POST /incidents/1/updates → 201 {message: "Root cause identified."}
 PATCH /incidents/1       → 200 {status: "identified"}
 PATCH /incidents/1       → 200 {status: "monitoring"}
 PATCH /incidents/1       → 200 {status: "resolved", resolved_at: "2026-05-26T..."}
-PATCH /incidents/1       → 409 Aufgelöste Incidents können nicht aktualisiert werden.
+PATCH /incidents/1       → 409 Resolved incidents cannot be updated.
 GET /incidents?open=1    → 200 {count: 0}  — aufgelöste nicht mehr angezeigt
 ```
 
@@ -203,7 +203,7 @@ GET /incidents?open=1    → 200 {count: 0}  — aufgelöste nicht mehr angezeig
 ## Testergebnisse
 
 ```
-46 Tests / 93 Assertions — alle bestanden
+46 Tests / 93 Assertions — alle PASS
 PHPStan Level 8 — keine Fehler
 PHP CS Fixer — sauber
 ```

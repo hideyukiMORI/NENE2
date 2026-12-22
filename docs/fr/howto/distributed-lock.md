@@ -164,7 +164,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 ### ATK-09 — Acquérir plusieurs fois avec le même propriétaire 🚫 BLOCKED (par conception)
 
 **Attaque** : Le même propriétaire réacquiert un verrou qu'il détient pour le prolonger sans utiliser `/renew`.
-**Résultat** : AUTORISÉ (par conception) — `$existing->owner === $owner` → UPDATE (re-acquisition/extension). La re-acquisition par le même propriétaire est idempotente et sûre ; elle met à jour `expires_at` et `acquired_at`.
+**Résultat** : ALLOWED (par conception) — `$existing->owner === $owner` → UPDATE (re-acquisition/extension). La re-acquisition par le même propriétaire est idempotente et sûre ; elle met à jour `expires_at` et `acquired_at`.
 
 ---
 
@@ -185,7 +185,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 ### ATK-12 — Nom de ressource extrêmement long pour causer un DoS 🚫 BLOCKED (note de conception)
 
 **Attaque** : Envoyer `{ "resource": "<chaîne 10Mo>" }` comme paramètre de chemin resource.
-**Résultat** : PARTIELLEMENT BLOQUÉ — la ressource provient du chemin de l'URL ; sa longueur est donc plafonnée par la limite de longueur d'URL du serveur web (généralement 8 Ko). Pas de validation explicite de longueur au niveau applicatif dans ce FT. En production, ajouter `if (strlen($resource) > 255)` → 422. La DB stocke tout ce que l'application lui transmet.
+**Résultat** : PARTIALLY BLOCKED — la ressource provient du chemin de l'URL ; sa longueur est donc plafonnée par la limite de longueur d'URL du serveur web (généralement 8 Ko). Pas de validation explicite de longueur au niveau applicatif dans ce FT. En production, ajouter `if (strlen($resource) > 255)` → 422. La DB stocke tout ce que l'application lui transmet.
 
 ---
 

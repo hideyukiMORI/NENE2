@@ -177,7 +177,7 @@ un contenu potentiellement volumineux dans la réponse de liste.
 **Impact** : Un attaquant peut écraser n'importe quel article, revenir à une version précédente de son contenu,
 ou énumérer tout l'historique des versions.
 
-**Verdict** : **EXPOSÉ** — ajouter l'authentification (clé API, JWT ou session). La mise à jour/retour arrière
+**Verdict** : **EXPOSED** — ajouter l'authentification (clé API, JWT ou session). La mise à jour/retour arrière
 devrait exiger que l'appelant soit authentifié en tant que propriétaire de l'article.
 
 ---
@@ -190,7 +190,7 @@ peut mettre à jour l'article de n'importe quel autre utilisateur.
 **Impact** : Sans `WHERE id = ? AND owner_id = ?`, les articles sont énumérables et
 modifiables par quiconque a un token valide.
 
-**Verdict** : **EXPOSÉ** — ajouter une colonne `owner_id` à `articles`. Vérifier la propriété
+**Verdict** : **EXPOSED** — ajouter une colonne `owner_id` à `articles`. Vérifier la propriété
 avec `WHERE id = ? AND owner_id = ?` dans toutes les opérations d'écriture.
 
 ---
@@ -202,7 +202,7 @@ avec `WHERE id = ? AND owner_id = ?` dans toutes les opérations d'écriture.
 **Impact** : Un attaquant peut énumérer l'historique des brouillons que l'auteur n'avait peut-être pas
 l'intention de rendre public.
 
-**Verdict** : **EXPOSÉ** — limiter toutes les lectures au propriétaire : seul le propriétaire de l'article (ou les rôles
+**Verdict** : **EXPOSED** — limiter toutes les lectures au propriétaire : seul le propriétaire de l'article (ou les rôles
 avec une permission de lecture explicite) devrait voir l'historique des versions.
 
 ---
@@ -218,7 +218,7 @@ sur la contrainte `UNIQUE(article_id, version)` — mais l'`UPDATE articles` peu
 déjà réussi pour les deux requêtes, chacune définissant `current_version = 4`, avec un seul enregistrement de version
 dans l'historique.
 
-**Verdict** : **EXPOSÉ** — envelopper `find` + `UPDATE` + `INSERT` dans une transaction DB.
+**Verdict** : **EXPOSED** — envelopper `find` + `UPDATE` + `INSERT` dans une transaction DB.
 Utiliser `UPDATE articles SET current_version = current_version + 1` pour un incrément atomique.
 
 ---
@@ -234,7 +234,7 @@ Utiliser `UPDATE articles SET current_version = current_version + 1` pour un inc
 **Observé** : Les valeurs sont liées comme paramètres `?`. L'injection est stockée
 comme texte littéral.
 
-**Verdict** : **BLOQUÉ** — les requêtes paramétrées empêchent l'injection SQL.
+**Verdict** : **BLOCKED** — les requêtes paramétrées empêchent l'injection SQL.
 
 ---
 
@@ -246,7 +246,7 @@ pagination ni limite.
 **Impact** : Pour un article comptant des milliers de versions, l'endpoint retourne toutes les lignes dans une seule réponse,
 ce qui entraîne une forte consommation de mémoire et des requêtes lentes.
 
-**Verdict** : **EXPOSÉ** — ajouter la pagination (`LIMIT ? OFFSET ?`) à l'endpoint de liste
+**Verdict** : **EXPOSED** — ajouter la pagination (`LIMIT ? OFFSET ?`) à l'endpoint de liste
 des versions. Envisager de plafonner le nombre maximum de versions par article.
 
 ---
@@ -260,7 +260,7 @@ transaction DB englobante.
 le système se retrouve dans un état incohérent : `articles.current_version` peut différer du
 nombre de lignes de `article_versions`, ou un article peut exister sans enregistrement de version.
 
-**Verdict** : **EXPOSÉ** — envelopper les écritures appariées dans `DatabaseTransactionManagerInterface::transactional()`.
+**Verdict** : **EXPOSED** — envelopper les écritures appariées dans `DatabaseTransactionManagerInterface::transactional()`.
 
 ---
 
@@ -278,7 +278,7 @@ POST /articles/1/rollback  {"version": 1}
 — il ne trouve que les versions appartenant à l'article 1. Une version qui existe pour l'article 2
 n'est pas retournée.
 
-**Verdict** : **BLOQUÉ** — la recherche de version est scopée par `article_id`.
+**Verdict** : **BLOCKED** — la recherche de version est scopée par `article_id`.
 
 ---
 
@@ -288,7 +288,7 @@ n'est pas retournée.
 
 **Impact** : Les corps de plusieurs mégaoctets consomment du stockage et de la mémoire à chaque lecture.
 
-**Verdict** : **EXPOSÉ** — ajouter une vérification de longueur de corps (ex. `strlen($body) > 1_000_000 → 422`).
+**Verdict** : **EXPOSED** — ajouter une vérification de longueur de corps (ex. `strlen($body) > 1_000_000 → 422`).
 S'appuyer sur le middleware de taille de requête comme limite externe.
 
 ---
@@ -306,7 +306,7 @@ S'appuyer sur le middleware de taille de requête comme limite externe.
 `findVersion($id, -1)` retournent `null` (aucune version correspondante) → `404 Not Found`. Aucune version 0
 n'est jamais stockée (les versions commencent à 1).
 
-**Verdict** : **BLOQUÉ** — `findVersion` retourne `null` pour les versions inexistantes ;
+**Verdict** : **BLOCKED** — `findVersion` retourne `null` pour les versions inexistantes ;
 aucun cas particulier n'est nécessaire.
 
 ---
@@ -315,16 +315,16 @@ aucun cas particulier n'est nécessaire.
 
 | # | Vulnérabilité | Verdict |
 |---|---------------|---------|
-| V-01 | Pas d'authentification, quel que soit l'endpoint | EXPOSÉ |
-| V-02 | Pas de vérification de propriété (n'importe quel utilisateur peut modifier n'importe quel article) | EXPOSÉ |
-| V-03 | IDOR sur l'historique des versions | EXPOSÉ |
-| V-04 | Condition de course sur l'incrément du numéro de version | EXPOSÉ |
-| V-05 | Injection SQL via title/body | BLOQUÉ |
-| V-06 | Liste de versions non limitée (pas de pagination) | EXPOSÉ |
-| V-07 | Écritures appariées non transactionnelles | EXPOSÉ |
-| V-08 | Retour arrière vers la version d'un autre article | BLOQUÉ |
-| V-09 | Pas de limite de taille pour le body | EXPOSÉ |
-| V-10 | Retour arrière vers la version 0 / négative | BLOQUÉ |
+| V-01 | Pas d'authentification, quel que soit l'endpoint | EXPOSED |
+| V-02 | Pas de vérification de propriété (n'importe quel utilisateur peut modifier n'importe quel article) | EXPOSED |
+| V-03 | IDOR sur l'historique des versions | EXPOSED |
+| V-04 | Condition de course sur l'incrément du numéro de version | EXPOSED |
+| V-05 | Injection SQL via title/body | BLOCKED |
+| V-06 | Liste de versions non limitée (pas de pagination) | EXPOSED |
+| V-07 | Écritures appariées non transactionnelles | EXPOSED |
+| V-08 | Retour arrière vers la version d'un autre article | BLOCKED |
+| V-09 | Pas de limite de taille pour le body | EXPOSED |
+| V-10 | Retour arrière vers la version 0 / négative | BLOCKED |
 
 **Corrections critiques avant la production** :
 1. **V-01 / V-02 / V-03** — Ajouter l'authentification et la vérification de propriété via `owner_id`

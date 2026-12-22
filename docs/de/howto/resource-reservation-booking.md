@@ -1,6 +1,6 @@
 # How-to: Ressourcenreservierungs- und Buchungs-API
 
-> **FT-Referenz**: FT335 (`NENE2-FT/reservationlog`) — Ressourcen-Zeitfenster-Buchung mit Überlappungsprävention für halboffene Intervalle, user_id aus öffentlichen Antworten ausgeschlossen, IDOR-Schutz beim Stornieren (403), zweistufiger Zugriff (Admin/Benutzer), 30 Tests / 70+ Assertions bestanden.
+> **FT-Referenz**: FT335 (`NENE2-FT/reservationlog`) — Ressourcen-Zeitfenster-Buchung mit Überlappungsprävention für halboffene Intervalle, user_id aus öffentlichen Antworten ausgeschlossen, IDOR-Schutz beim Stornieren (403), zweistufiger Zugriff (Admin/Benutzer), 30 Tests / 70+ Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Buchungssystem für Räume und Ressourcen gebaut wird: buchbare Ressourcen erstellen (Admin), Zeitfenster buchen (Benutzer), Überlappungen atomar verhindern und die Privatsphäre der Benutzer in öffentlichen Antworten schützen.
 

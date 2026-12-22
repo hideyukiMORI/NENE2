@@ -199,7 +199,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-02 — Contourner la limite par IP en utilisant différentes adresses IP 🚫 BLOCKED (atténué)
 
 **Attaque** : L'attaquant utilise plusieurs IPs (botnet, rotation VPN) pour envoyer des requêtes sous la limite depuis chaque IP.
-**Résultat** : ATTÉNUÉ — chaque IP a son propre compartiment ; les IPs individuelles sont limitées. Les attaques distribuées depuis de nombreuses IPs ne peuvent pas être arrêtées par une limitation de débit à nœud unique. Atténuation en production : CAPTCHA, WAF, limitation de débit au niveau CDN, ou limites de débit pour les requêtes authentifiées.
+**Résultat** : MITIGATED — chaque IP a son propre compartiment ; les IPs individuelles sont limitées. Les attaques distribuées depuis de nombreuses IPs ne peuvent pas être arrêtées par une limitation de débit à nœud unique. Atténuation en production : CAPTCHA, WAF, limitation de débit au niveau CDN, ou limites de débit pour les requêtes authentifiées.
 
 ---
 
@@ -290,7 +290,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ATK-11 | Clé vide fusionne tout le trafic | 🚫 BLOCKED |
 | ATK-12 | InMemoryStorage multiplie la limite en production | 🚫 BLOCKED (documenté) |
 
-**12 BLOCKED / ATTÉNUÉS, 0 EXPOSED**
+**12 BLOCKED / MITIGATED, 0 EXPOSED**
 Les compartiments séparés par IP, la clé REMOTE_ADDR par défaut et l'en-tête `Retry-After` obligatoire neutralisent tous les vecteurs d'attaque testés.
 
 ---

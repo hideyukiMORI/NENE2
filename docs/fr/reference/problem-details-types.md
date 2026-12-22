@@ -17,6 +17,71 @@ NENE2 retourne `application/problem+json` pour toutes les réponses d'erreur, co
 
 Préfixe URI de base : `https://nene2.dev/problems/`
 
+## Exemples de réponses
+
+**404 Not Found :**
+
+```json
+{
+  "type": "https://nene2.dev/problems/not-found",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "The requested resource was not found.",
+  "instance": "/examples/notes/99"
+}
+```
+
+**422 Validation Failed :**
+
+```json
+{
+  "type": "https://nene2.dev/problems/validation-failed",
+  "title": "Validation Failed",
+  "status": 422,
+  "detail": "The request contains invalid values.",
+  "instance": "/examples/notes",
+  "errors": [
+    { "field": "title", "message": "Title must not be empty.", "code": "required" }
+  ]
+}
+```
+
+**400 Invalid JSON :**
+
+```json
+{
+  "type": "https://nene2.dev/problems/invalid-json",
+  "title": "Invalid JSON",
+  "status": 400,
+  "detail": "Request body must be a JSON object, got array.",
+  "instance": "/examples/notes"
+}
+```
+
+**405 Method Not Allowed :**
+
+```json
+{
+  "type": "https://nene2.dev/problems/method-not-allowed",
+  "title": "Method Not Allowed",
+  "status": 405,
+  "detail": "The requested resource does not support this HTTP method.",
+  "instance": "/examples/notes"
+}
+```
+
+**429 Too Many Requests :**
+
+```json
+{
+  "type": "https://nene2.dev/problems/too-many-requests",
+  "title": "Too Many Requests",
+  "status": 429,
+  "detail": "Rate limit exceeded. Try again in 42 seconds.",
+  "instance": "/examples/notes"
+}
+```
+
 ## Ajouter un type personnalisé
 
 1. Créez une classe d'exception de domaine (ex. `ProductNotFoundException`).

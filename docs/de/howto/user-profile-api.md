@@ -1,6 +1,6 @@
 # How-to: Benutzerprofil-API
 
-> **FT-Referenz**: FT275 (`NENE2-FT/profilelog`) — Benutzerprofil: ein Profil pro Benutzer (UNIQUE user_id), E-Mail validiert mit FILTER_VALIDATE_EMAIL, Feldlängenbeschränkungen (display_name 100 / bio 500 / avatar_url 2048), Nur-HTTPS-Avatar-URL, DatabaseConstraintException → 409, Eigentümerguard via X-User-Id, 32 Tests BESTANDEN.
+> **FT-Referenz**: FT275 (`NENE2-FT/profilelog`) — Benutzerprofil: ein Profil pro Benutzer (UNIQUE user_id), E-Mail validiert mit FILTER_VALIDATE_EMAIL, Feldlängenbeschränkungen (display_name 100 / bio 500 / avatar_url 2048), Nur-HTTPS-Avatar-URL, DatabaseConstraintException → 409, Eigentümerguard via X-User-Id, 32 Tests PASS.
 
 Demonstriert ein System mit 1:1-Beziehung zwischen Benutzer und Profil: einen Benutzer (mit eindeutiger E-Mail-Adresse) erstellen und anschließend dessen Profil erstellen, abrufen und aktualisieren. Für die Profilfelder gelten feste Längenbeschränkungen und eine Sicherheitsbeschränkung für URLs.
 

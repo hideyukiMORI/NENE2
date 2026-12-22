@@ -50,9 +50,9 @@ RFC 9457 (successor to RFC 7807) is a published IETF standard. Using it means th
 
 ## The `nene2.dev` URIs
 
-The `type` URIs in NENE2 currently use `https://nene2.dev/problems/...` as a placeholder base URL. Before a project goes to production, the deployer should either:
+The `type` URIs in NENE2 use `https://nene2.dev/problems/...` as the default base URL. Before a project goes to production, the deployer should either:
 
-- Register `nene2.dev` and host the problem documentation there, or
-- Replace the base URL with a project-specific domain in `ProblemDetailsResponseFactory`.
+- Keep the default, which points to the framework's own error type pages, or
+- Replace the base URL with a project-specific domain through `PROBLEM_DETAILS_BASE_URL`.
 
 This decision is tracked as part of Phase 26 (Production Deployment Guide).

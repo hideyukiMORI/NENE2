@@ -8,28 +8,28 @@ related: [magic-link-authentication, otp-authentication, one-time-secrets]
 
 # Passwordless Auth (Magic Link)
 
-パスワードレス認証（Magic Link）の実装ガイド。メールアドレスだけで認証できる
-ワンタイムリンクシステムのセキュアな設計パターンを解説する。
+Implementation guide for passwordless authentication (Magic Link). It explains secure design patterns
+for a one-time link system that authenticates users with only an email address.
 
-## 概要
+## Overview
 
-Magic Link 認証は以下のフローで動作する:
+Magic Link authentication works as follows:
 
-1. ユーザーがメールアドレスを送信する
-2. サーバーがワンタイムトークン（Magic Link）を生成し、メールで送る
-3. ユーザーがトークンを送信してセッショントークンを取得する
-4. セッショントークンで API にアクセスする
+1. The user submits their email address
+2. The server generates a one-time token (Magic Link) and sends it by email
+3. The user submits the token and receives a session token
+4. The user accesses the API with the session token
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| `POST` | `/auth/request` | メールアドレス提示 → Magic Link 生成（常に 202） |
-| `POST` | `/auth/verify` | Magic Link トークン検証 → セッショントークン発行 |
-| `POST` | `/auth/logout` | セッション無効化（常に 204） |
-| `GET` | `/me` | 認証済みユーザー情報取得 |
+| `POST` | `/auth/request` | Submit an email address → generate a Magic Link (always 202) |
+| `POST` | `/auth/verify` | Verify the Magic Link token → issue a session token |
+| `POST` | `/auth/logout` | Revoke the session (always 204) |
+| `GET` | `/me` | Get the authenticated user's information |
 
-## データベース設計
+## Database Schema
 
 ```sql
 CREATE TABLE users (
@@ -41,9 +41,9 @@ CREATE TABLE users (
 CREATE TABLE magic_links (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
-    token_hash TEXT NOT NULL UNIQUE,  -- SHA-256 ハッシュ保存（生値は保存しない）
-    expires_at TEXT NOT NULL,          -- 15 分の有効期限
-    used_at TEXT,                      -- 一回限り使用（NULL = 未使用）
+    token_hash TEXT NOT NULL UNIQUE,  -- stored as a SHA-256 hash (the raw value is never stored)
+    expires_at TEXT NOT NULL,          -- expires after 15 minutes
+    used_at TEXT,                      -- single use (NULL = unused)
     created_at TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
@@ -51,79 +51,79 @@ CREATE TABLE magic_links (
 CREATE TABLE auth_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
-    session_token_hash TEXT NOT NULL UNIQUE,  -- SHA-256 ハッシュ保存
-    expires_at TEXT NOT NULL,                  -- 24 時間の有効期限
-    revoked_at TEXT,                           -- logout で設定
+    session_token_hash TEXT NOT NULL UNIQUE,  -- stored as a SHA-256 hash
+    expires_at TEXT NOT NULL,                  -- expires after 24 hours
+    revoked_at TEXT,                           -- set on logout
     created_at TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 ```
 
-## セキュリティ設計
+## Security Design
 
-### トークンは SHA-256 ハッシュで保存
+### Store Tokens as SHA-256 Hashes
 
 ```php
-// 生成: 256-bit ランダム → hex 文字列（64文字）
+// Generate: 256-bit random → hex string (64 characters)
 $rawToken = bin2hex(random_bytes(32));
 $tokenHash = hash('sha256', $rawToken);
 
-// DB には tokenHash だけ保存
-// rawToken だけがメールで送られる（DB 漏洩時の安全性）
+// Store only tokenHash in the DB
+// Only rawToken is sent by email (safe if the DB leaks)
 ```
 
-DB が漏洩してもハッシュからトークンを復元できない。パスワードハッシュと同じ原理。
+Even if the DB leaks, the token cannot be recovered from the hash. This is the same principle as password hashing.
 
-### ユーザー列挙防止
+### Preventing User Enumeration
 
 ```php
-// POST /auth/request は常に 202 を返す
-// 登録済み / 未登録メールで応答を変えない
+// POST /auth/request always returns 202
+// The response is the same for registered and unregistered emails
 return $this->responseFactory->create([
     'message' => 'if this email is registered, a magic link has been sent',
 ], 202);
 ```
 
-攻撃者がメールアドレスの有効性を確認できない。
+Attackers cannot confirm whether an email address is valid.
 
-### expiry チェックは used_at チェックより先
+### Check Expiry before used_at
 
 ```php
-// expiry を先にチェックする
+// check expiry first
 if ($now > (string) $link['expires_at']) {
     return $this->responseFactory->create(['error' => 'token has expired'], 401);
 }
 
-// その後で used_at を確認
+// then check used_at
 if ($link['used_at'] !== null) {
     return $this->responseFactory->create(['error' => 'token has already been used'], 401);
 }
 ```
 
-期限切れトークンが「使用済み」かどうかを知られない（タイミング情報の漏洩防止）。
+This avoids revealing whether an expired token had been used (prevents leaking timing information).
 
-### 一回限り使用（リプレイ攻撃防止）
+### Single Use (Replay Attack Prevention)
 
 ```php
-// verify 成功時に immediately used_at をセット
+// set used_at immediately on successful verify
 $this->repository->markMagicLinkUsed($linkId, $now);
 ```
 
-同じ Magic Link を二度使えない。傍受されたリンクの再利用を防ぐ。
+The same Magic Link cannot be used twice. This prevents reuse of an intercepted link.
 
-### セッション無効化（logout）
+### Session Revocation (logout)
 
 ```php
-// logout は常に 204 — セッション存在を漏らさない
+// logout always returns 204 — does not leak whether the session exists
 if ($session !== null && $session['revoked_at'] === null) {
     $this->repository->revokeSession((int) $session['id'], date('c'));
 }
 return $this->responseFactory->createEmpty(204);
 ```
 
-`/me` では `revoked_at !== null` なら 401 を返す。
+`/me` returns 401 if `revoked_at !== null`.
 
-## セッション検証フロー
+## Session Verification Flow
 
 ```php
 private function handleMe(ServerRequestInterface $request): ResponseInterface
@@ -144,7 +144,7 @@ private function handleMe(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-## Bearer トークン抽出
+## Bearer Token Extraction
 
 ```php
 private function extractBearerToken(ServerRequestInterface $request): string
@@ -157,9 +157,9 @@ private function extractBearerToken(ServerRequestInterface $request): string
 }
 ```
 
-`X-User-Id` ヘッダーは認証に使用しない。`Authorization: Bearer <token>` のみ。
+The `X-User-Id` header is not used for authentication. Only `Authorization: Bearer <token>` is.
 
-## 新規ユーザー自動作成
+## Automatic User Creation
 
 ```php
 public function findOrCreateUser(string $email, string $now): int
@@ -173,24 +173,24 @@ public function findOrCreateUser(string $email, string $now): int
 }
 ```
 
-初回ログインでユーザーを自動作成。パスワードレス認証の特性。
+The user is created automatically on first login. This is characteristic of passwordless authentication.
 
-## Magic Link の有効期限
+## Magic Link Expiry
 
-- **Magic Link**: 15 分（900 秒）— メールの開封・クリックまでの余裕
-- **Session Token**: 24 時間（86400 秒）— 通常の API セッション
+- **Magic Link**: 15 minutes (900 seconds) — allows time to open the email and click
+- **Session Token**: 24 hours (86400 seconds) — a typical API session
 
 ```php
 $expiresAt = date('c', time() + 900);    // magic link: 15 min
 $sessionExpiresAt = date('c', time() + 86400);  // session: 24h
 ```
 
-## 本番環境での考慮事項
+## Production Considerations
 
-- **メール送信**: 本 FT では `token` をレスポンスに含めている（テスト用）。
-  本番では SMTP でユーザーのメールアドレスに送信し、レスポンスから削除する。
-- **レートリミット**: `/auth/request` へのリクエストを IP / email でレート制限する。
-- **古い未使用リンクの無効化**: 同じメールで `/auth/request` を複数回呼んだとき、
-  古い未使用リンクを明示的に無効化することを検討する。
-- **HTTPS 必須**: Magic Link トークンは URL パラメーターに含まれるため
-  HTTPS が必須（中間者攻撃防止）。
+- **Email delivery**: this FT includes `token` in the response (for testing).
+  In production, send it to the user's email address over SMTP and remove it from the response.
+- **Rate limiting**: rate-limit requests to `/auth/request` by IP / email.
+- **Invalidating old unused links**: when `/auth/request` is called several times with the same email,
+  consider explicitly invalidating the old unused links.
+- **HTTPS required**: the Magic Link token is included in a URL parameter,
+  so HTTPS is mandatory (prevents man-in-the-middle attacks).

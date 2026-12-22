@@ -93,7 +93,7 @@ $dt = \DateTimeImmutable::createFromFormat(
 // → 05:30 UTC (EDT = UTC-4), not 06:30 UTC (EST = UTC-5)
 ```
 
-This matches the IANA standard. If your application needs to distinguish the two occurrences (e.g., for calendar systems), you must handle this at the application level — PHP does not expose an API for selecting the second occurrence.
+This is PHP's own behavior. If your application needs to distinguish the two occurrences (e.g., for calendar systems), you must handle this at the application level — PHP does not expose an API for selecting the second occurrence.
 
 ## Complete local→UTC conversion pattern
 
@@ -145,14 +145,14 @@ if ($viewTz !== null) {
 
 ## SQLite-specific: `datetime('now')` always returns UTC
 
-SQLite's built-in date/time functions always operate in **UTC**, regardless of the server's
+SQLite's built-in date/time functions operate in **UTC** by default, regardless of the server's
 OS timezone or PHP's `date.timezone` setting.
 
 ```sql
 SELECT datetime('now');          -- → "2026-05-27 11:30:00"  (UTC)
 SELECT date('now');              -- → "2026-05-27"            (UTC date)
 SELECT date('now', '+1 day');    -- → "2026-05-28"            (UTC + 1 day)
-SELECT datetime('now', '-9 hours'); -- → local JST approximate (manual offset — avoid this)
+SELECT datetime('now', '+9 hours'); -- → local JST approximate (manual offset — avoid this)
 ```
 
 **This is usually what you want**: store timestamps as UTC TEXT and compare in UTC.
@@ -180,10 +180,10 @@ If your users are in JST (UTC+9), "today" in JST starts 9 hours before "today" i
 $rows = $this->db->fetchAll("SELECT * FROM tasks WHERE DATE(due_date) = DATE('now')");
 
 // Correct: compute the user's "today" in PHP and pass it as a parameter
-$todayUtc = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+$today = (new \DateTimeImmutable('now', new \DateTimeZone($userTimezone)))->format('Y-m-d');
 $rows = $this->db->fetchAll(
     "SELECT * FROM tasks WHERE DATE(due_date) = ?",
-    [$todayUtc],
+    [$today],
 );
 ```
 
@@ -195,7 +195,7 @@ features, compute the boundary in PHP using the user's timezone and pass it as a
 SQLite allows combining `date()` with a string built from a column value:
 
 ```sql
--- Records where next_review_at = today based on interval_days column
+-- Records whose next_review_at is today or earlier
 SELECT * FROM cards WHERE next_review_at <= DATE('now');
 
 -- Computing next review date dynamically (store result, don't rely on this in SELECT)
@@ -217,12 +217,12 @@ $this->db->execute(
 |---------|--------|-----|
 | `%Y-%m-%d` | `2026-05-27` | Full date |
 | `%Y-%m` | `2026-05` | Year-month grouping |
-| `%Y-%W` | `2026-22` | Year + **Sunday-starting** week number (0–53) |
+| `%Y-%W` | `2026-21` | Year + **Monday-starting** week number (00–53) |
 | `%H:%M:%S` | `11:30:00` | Time only |
 | `%s` | Unix timestamp | Integer seconds since epoch |
 
-**`%W` is Sunday-starting**, not ISO 8601 (Monday-starting). For Monday-starting week
-numbers, compute the week boundary in PHP:
+**`%W` weeks start on Monday, but the numbering is not ISO 8601.** For ISO
+weeks, compute the week boundary in PHP:
 
 ```php
 // Get the Monday of the current ISO week

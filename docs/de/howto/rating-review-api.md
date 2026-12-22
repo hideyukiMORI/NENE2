@@ -1,6 +1,6 @@
 # How-to: Bewertungs- und Rezensions-API
 
-> **FT-Referenz**: FT333 (`NENE2-FT/ratinglog`) — Bewertungssystem pro Artikel und Benutzer mit Score-Validierung (1–5), Upsert-Semantik, Zusammenfassung mit Verteilungsübersicht und Schwachstellenbewertung, 16 Tests / 40+ Assertions bestanden.
+> **FT-Referenz**: FT333 (`NENE2-FT/ratinglog`) — Bewertungssystem pro Artikel und Benutzer mit Score-Validierung (1–5), Upsert-Semantik, Zusammenfassung mit Verteilungsübersicht und Schwachstellenbewertung, 16 Tests / 40+ Assertions PASS.
 
 Diese Anleitung zeigt, wie man ein Bewertungssystem aufbaut, bei dem Benutzer numerische Scores mit optionalen Textrezensionen einreichen und die API aggregierte Zusammenfassungen live berechnet.
 
@@ -35,12 +35,12 @@ CREATE TABLE ratings (
 
 ```php
 PUT /items/product-1/ratings/alice
-{"score": 5, "review": "Ausgezeichnet!"}
-→ 200  {"rater_id": "alice", "score": 5, "review": "Ausgezeichnet!", ...}
+{"score": 5, "review": "Excellent!"}
+→ 200  {"rater_id": "alice", "score": 5, "review": "Excellent!", ...}
 
 // Vorhandene Bewertung aktualisieren
 PUT /items/product-1/ratings/alice
-{"score": 3, "review": "Ich habe meine Meinung geändert."}
+{"score": 3, "review": "Changed my mind."}
 → 200  {"score": 3}
 ```
 
@@ -50,7 +50,7 @@ PUT /items/product-1/ratings/alice
 
 ```php
 // Fehlender Score
-PUT /items/product-1/ratings/alice  {"review": "Gut"}
+PUT /items/product-1/ratings/alice  {"review": "Nice"}
 → 422
 
 // Außerhalb des Bereichs
@@ -70,7 +70,7 @@ GET /items/product-1/ratings
 → 200
 {
   "ratings": [
-    {"rater_id": "alice", "score": 5, "review": "Ausgezeichnet!"},
+    {"rater_id": "alice", "score": 5, "review": "Excellent!"},
     {"rater_id": "bob",   "score": 3, "review": ""}
   ]
 }
@@ -120,77 +120,86 @@ DELETE /items/product-1/ratings/nobody
 
 Nach dem Löschen wird die Zusammenfassung bei der nächsten Anfrage neu berechnet.
 
+```php
+// Vorher: alice(5) + bob(1), average=3.0
+DELETE /items/product-1/ratings/bob
+
+// Nachher: nur alice(5)
+GET /items/product-1/ratings/summary
+→ 200  {"count": 1, "average": 5.0}
+```
+
 ---
 
 ## Schwachstellenbewertung
 
-### V-01 — Bewertungsimitation (IDOR auf raterId) ⚠️ EXPONIERT
+### V-01 — Bewertungsimitation (IDOR auf raterId) ⚠️ EXPOSED
 
 **Risiko**: Jeder Client kann eine Bewertung mit einem beliebigen `raterId`-Pfadsegment einreichen oder löschen.
-**Befund**: EXPONIERT — `raterId` in der URL wird nicht gegen einen authentifizierten Akteur validiert. Ein Angreifer kann als `raterId: "competitor"` eine 1-Stern-Rezension abgeben oder die Rezension eines anderen Benutzers löschen. Gegenmaßnahme: den Bewerter authentifizieren (Session, JWT oder `X-User-Id`-Header) und Anfragen ablehnen, bei denen die authentifizierte Identität nicht mit der `raterId` im Pfad übereinstimmt.
+**Befund**: EXPOSED — `raterId` in der URL wird nicht gegen einen authentifizierten Akteur validiert. Ein Angreifer kann als `raterId: "competitor"` eine 1-Stern-Rezension abgeben oder die Rezension eines anderen Benutzers löschen. Gegenmaßnahme: den Bewerter authentifizieren (Session, JWT oder `X-User-Id`-Header) und Anfragen ablehnen, bei denen die authentifizierte Identität nicht mit der `raterId` im Pfad übereinstimmt.
 
 ---
 
-### V-02 — Score-Bereichsumgehung 🛡️ SICHER
+### V-02 — Score-Bereichsumgehung 🛡️ SAFE
 
 **Risiko**: Angreifer sendet `score: 0` oder `score: 6`, um ungültige Daten zu erzeugen oder Durchschnittswerte zu verfälschen.
-**Befund**: SICHER — Score wird auf `[1, 5]` validiert, bevor in die DB geschrieben wird. Werte außerhalb des Bereichs ergeben 422; der `CHECK`-Constraint in der DB ist eine zweite Absicherung.
+**Befund**: SAFE — Score wird auf `[1, 5]` validiert, bevor in die DB geschrieben wird. Werte außerhalb des Bereichs ergeben 422. Auf DB-Ebene bietet `CHECK (score BETWEEN 1 AND 5)` eine zweite Absicherung.
 
 ---
 
-### V-03 — Durchschnittsvergiftung via Massen-Fake-Bewertungen ⚠️ EXPONIERT
+### V-03 — Durchschnittsvergiftung via Massen-Fake-Bewertungen ⚠️ EXPOSED
 
 **Risiko**: Angreifer registriert Tausende von Benutzer-IDs und sendet 1-Stern-Bewertungen, um den Durchschnitt eines Produkts zu drücken.
-**Befund**: EXPONIERT — keine Ratenbegrenzung oder Kontoverifizierung beim Bewertungsendpunkt. Gegenmaßnahme: Kontoalter bzw. E-Mail-Verifizierung vor dem Bewerten verlangen, Limits pro IP und pro Benutzer anwenden und statistische Anomalien erkennen (plötzliche Häufung niedriger Scores).
+**Befund**: EXPOSED — keine Ratenbegrenzung oder Kontoverifizierung beim Bewertungsendpunkt. Gegenmaßnahme: Kontoalter bzw. E-Mail-Verifizierung vor dem Bewerten verlangen, Limits pro IP und pro Benutzer anwenden und statistische Anomalien erkennen (plötzliche Häufung niedriger Scores).
 
 ---
 
-### V-04 — XSS via Rezensionstext ✅ SICHER
+### V-04 — XSS via Rezensionstext ✅ SAFE
 
 **Risiko**: Angreifer speichert `<script>alert(1)</script>` in `review`, um JavaScript in Clients auszuführen, die die Rezension als HTML rendern.
-**Befund**: SICHER — die API gibt `application/json` zurück. JSON-Kodierung maskiert HTML-Sonderzeichen. Gespeichertes XSS wird verhindert, solange Clients den JSON-Wert als Text rendern (nicht per `innerHTML`). Zusätzliches serverseitiges HTML-Encoding wird empfohlen.
+**Befund**: SAFE — die API gibt `application/json` zurück. JSON-Kodierung maskiert HTML-Sonderzeichen (`<`, `>`, `&`). Gespeichertes XSS wird verhindert, solange Clients den JSON-Wert als Text rendern (nicht per `innerHTML`). Zusätzliches serverseitiges HTML-Encoding wird empfohlen.
 
 ---
 
-### V-05 — SQL-Injection via itemId / raterId 🛡️ SICHER
+### V-05 — SQL-Injection via itemId / raterId 🛡️ SAFE
 
-**Risiko**: Angreifer sendet `item_id = "x' OR '1'='1"`.
-**Befund**: SICHER — alle Abfragen verwenden parametrisierte Anweisungen (`?`-Platzhalter). Pfadsegmente werden als gebundene Werte übergeben und nie in SQL-Strings interpoliert.
+**Risiko**: Angreifer sendet `item_id = "x' OR '1'='1"` oder `rater_id = "'; DROP TABLE ratings--"`, um die Abfrage zu manipulieren.
+**Befund**: SAFE — alle Abfragen verwenden parametrisierte Anweisungen (`?`-Platzhalter). Pfadsegmente werden als gebundene Werte übergeben und nie in SQL-Strings interpoliert.
 
 ---
 
-### V-06 — Unbegrenzter Rezensionstext (Speichermissbrauch) ⚠️ EXPONIERT
+### V-06 — Unbegrenzter Rezensionstext (Speichermissbrauch) ⚠️ EXPOSED
 
 **Risiko**: Angreifer sendet einen 100 MB großen Rezensionstext, um Datenbank- oder Speicherressourcen zu erschöpfen.
-**Befund**: EXPONIERT — keine `max_length`-Prüfung für `review`. Gegenmaßnahme: eine Konstante `MAX_REVIEW_LENGTH` (z. B. 2000 Zeichen) einführen und bei Überschreitung 422 zurückgeben. Eine Middleware zur Begrenzung der Request-Größe bietet zusätzlichen Schutz.
+**Befund**: EXPOSED — keine `max_length`-Prüfung für `review`. Gegenmaßnahme: eine Konstante `MAX_REVIEW_LENGTH` (z. B. 2000 Zeichen) einführen und bei Überschreitung 422 zurückgeben. Eine Middleware zur Begrenzung der Request-Größe bietet zusätzlichen Schutz.
 
 ---
 
-### V-07 — Durchschnitt Integer-Trunkierung 🛡️ SICHER
+### V-07 — Durchschnitt Integer-Trunkierung 🛡️ SAFE
 
 **Risiko**: Bei der Durchschnittsberechnung von 3 Bewertungen (5+3+4=12, 12/3=4,0) könnte in manchen DB-Engines Präzision verloren gehen.
-**Befund**: SICHER — `AVG()` in SQLite gibt einen Float zurück. PHP castet das Ergebnis vor dem Kodieren auf `float`; eine Trunkierung nach dem Muster `(int)(5+3)/2` findet nicht statt.
+**Befund**: SAFE — `AVG()` in SQLite gibt einen Float zurück. PHP castet das Ergebnis vor dem Kodieren auf `float`; eine Trunkierung nach dem Muster `(int)(5+3)/2` findet nicht statt.
 
 ---
 
-### V-08 — Fehlende Verteilungsschlüssel (Client-Absturz) 🛡️ SICHER
+### V-08 — Fehlende Verteilungsschlüssel (Client-Absturz) 🛡️ SAFE
 
 **Risiko**: Wenn `distribution` Schlüssel für Scores ohne Bewertungen weglässt, erhalten Clients beim Zugriff auf `distribution[1]` den Wert `undefined` und können abstürzen.
-**Befund**: SICHER — die API gibt immer alle fünf Schlüssel (`1`–`5`) zurück, mit `0` initialisiert. Clients benötigen keine defensiven `null`-Prüfungen.
+**Befund**: SAFE — die API gibt immer alle fünf Schlüssel (`1`–`5`) zurück, mit `0` initialisiert. Clients benötigen keine defensiven `null`-Prüfungen.
 
 ---
 
-### V-09 — Artikelübergreifendes Datenleck 🛡️ SICHER
+### V-09 — Artikelübergreifendes Datenleck 🛡️ SAFE
 
 **Risiko**: `GET /items/product-1/ratings` gibt Bewertungen von `product-2` zurück.
-**Befund**: SICHER — alle Abfragen enthalten `WHERE item_id = ?`. Der Isolationstest prüft ausdrücklich, dass eine Bewertung für `product-2` nicht in der Liste von `product-1` erscheint.
+**Befund**: SAFE — alle Abfragen enthalten `WHERE item_id = ?`. Der Isolationstest prüft ausdrücklich, dass eine Bewertung für `product-2` nicht in der Liste von `product-1` erscheint.
 
 ---
 
-### V-10 — Gleitkomma-Score zur Umgehung der Integer-Validierung 🛡️ SICHER
+### V-10 — Gleitkomma-Score zur Umgehung der Integer-Validierung 🛡️ SAFE
 
 **Risiko**: Angreifer sendet `score: 4.9` (wird auf 5 gerundet) oder `score: 5.1` (wird auf 5 oder 6 gerundet), um die Bereichsprüfung zu umgehen.
-**Befund**: SICHER — der Score wird strikt als Integer validiert. Ein JSON-Float besteht die Typprüfung nicht und führt noch vor der Bereichsprüfung zu 422.
+**Befund**: SAFE — der Score wird strikt als Integer validiert. Ein JSON-Float besteht die Typprüfung nicht und führt noch vor der Bereichsprüfung zu 422.
 
 ---
 
@@ -198,18 +207,18 @@ Nach dem Löschen wird die Zusammenfassung bei der nächsten Anfrage neu berechn
 
 | ID | Schwachstelle | Befund |
 |----|--------------|--------|
-| V-01 | Bewerten unter fremder Identität (IDOR auf raterId) | ⚠️ EXPONIERT |
-| V-02 | Umgehung des Score-Bereichs | 🛡️ SICHER |
-| V-03 | Verfälschung des Durchschnitts durch massenhafte Fake-Bewertungen | ⚠️ EXPONIERT |
-| V-04 | XSS via Rezensionstext | 🛡️ SICHER |
-| V-05 | SQL-Injection via itemId / raterId | 🛡️ SICHER |
-| V-06 | Unbegrenzter Rezensionstext (Speichermissbrauch) | ⚠️ EXPONIERT |
-| V-07 | Integer-Trunkierung beim Durchschnitt | 🛡️ SICHER |
-| V-08 | Fehlende Verteilungsschlüssel | 🛡️ SICHER |
-| V-09 | Artikelübergreifendes Datenleck | 🛡️ SICHER |
-| V-10 | Gleitkomma-Score zur Umgehung der Integer-Validierung | 🛡️ SICHER |
+| V-01 | Bewerten unter fremder Identität (IDOR auf raterId) | ⚠️ EXPOSED |
+| V-02 | Umgehung des Score-Bereichs | 🛡️ SAFE |
+| V-03 | Verfälschung des Durchschnitts durch massenhafte Fake-Bewertungen | ⚠️ EXPOSED |
+| V-04 | XSS via Rezensionstext | 🛡️ SAFE |
+| V-05 | SQL-Injection via itemId / raterId | 🛡️ SAFE |
+| V-06 | Unbegrenzter Rezensionstext (Speichermissbrauch) | ⚠️ EXPOSED |
+| V-07 | Integer-Trunkierung beim Durchschnitt | 🛡️ SAFE |
+| V-08 | Fehlende Verteilungsschlüssel | 🛡️ SAFE |
+| V-09 | Artikelübergreifendes Datenleck | 🛡️ SAFE |
+| V-10 | Gleitkomma-Score zur Umgehung der Integer-Validierung | 🛡️ SAFE |
 
-**7 SICHER, 3 EXPONIERT** — Kritisch: `raterId` authentifizieren; `review`-Längenbegrenzung hinzufügen; Ratenbegrenzung gegen Massen-Fake-Bewertungen anwenden.
+**7 SAFE, 3 EXPOSED** — Kritisch: `raterId` authentifizieren; `review`-Längenbegrenzung hinzufügen; Ratenbegrenzung gegen Massen-Fake-Bewertungen anwenden.
 
 ---
 

@@ -1,6 +1,6 @@
 # How-to : API de géolocalisation
 
-> **Référence FT** : FT296 (`NENE2-FT/geoloclog`) — API de géolocalisation : calcul de distance par formule de Haversine, validation des coordonnées (lat ±90, lng ±180), recherche de proximité avec pré-filtre par boîte englobante, plafonnement du rayon maximal (20 000 km), protection contre les boîtes englobantes inversées, ATK-01 à ATK-12 tous BLOQUÉS, 25 tests / 40 assertions PASS.
+> **Référence FT** : FT296 (`NENE2-FT/geoloclog`) — API de géolocalisation : calcul de distance par formule de Haversine, validation des coordonnées (lat ±90, lng ±180), recherche de proximité avec pré-filtre par boîte englobante, plafonnement du rayon maximal (20 000 km), protection contre les boîtes englobantes inversées, ATK-01 à ATK-12 tous BLOCKED, 25 tests / 40 assertions PASS.
 
 Ce guide montre comment construire une API de lieux/localisation avec validation des coordonnées, recherche de proximité (nearby) et recherche par boîte englobante.
 

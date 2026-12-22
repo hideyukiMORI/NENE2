@@ -181,7 +181,7 @@ public function filterByCategories(array $categoryIds): array
 }
 ```
 
-`array_fill(0, count($ids), '?')` generates the correct number of `?` placeholders.
+`array_fill(0, count($categoryIds), '?')` generates the correct number of `?` placeholders.
 Never use `implode(',', $categoryIds)` to build an `IN (1,2,3)` string — that allows SQL injection.
 
 For AND semantics (items that match **all** given tags), see [`multi-value-tag-filter.md`](multi-value-tag-filter.md).
@@ -290,7 +290,7 @@ conditions where the value is `null`.
 
 | Mistake | Problem | Fix |
 |---------|---------|-----|
-| `WHERE status = ?` with `null` binding | SQLite evaluates `status = NULL` → always false (should be `IS NULL`) | Skip condition when value is `null`; use `IS NULL` only when you explicitly want NULL rows |
+| `WHERE status = ?` with `null` binding | SQLite evaluates `status = NULL` → never true (should be `IS NULL`) | Skip condition when value is `null`; use `IS NULL` only when you explicitly want NULL rows |
 | `WHERE 1=1` with no required condition | Leaks all rows if all optional params are absent and there's no tenant/owner filter | Always include at least one required condition (tenant, owner, deleted_at) |
 | Interpolating `$status` directly | SQL injection | Always use `?` bind parameter |
 | `IN (implode(',', $ids))` | SQL injection | Use `array_fill` + `?` placeholders |

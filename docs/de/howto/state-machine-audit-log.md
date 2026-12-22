@@ -199,7 +199,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 **Beobachtet**: `200 OK` — kein Token erforderlich. Jeder kann jeden Auftrag genehmigen oder stornieren.
 
-**Urteil**: **EXPONIERT** (für die FT237-Demo beabsichtigt). Authentifizierung und Autorisierung hinzufügen:
+**Urteil**: **EXPOSED** (für die FT237-Demo beabsichtigt). Authentifizierung und Autorisierung hinzufügen:
 Übergänge hinter einer Rolle absichern (Einreicher vs. Prüfer) und jeden Auftrag auf seinen Eigentümer beschränken.
 
 ---
@@ -216,7 +216,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 **Beobachtet**: `OrderStatus::tryFrom('hacked')` = `null` → `422` mit einem Fehler, der alle
 gültigen Status auflistet.
 
-**Urteil**: **BLOCKIERT** — `tryFrom()` des Backed Enums lehnt unbekannte Werte ab.
+**Urteil**: **BLOCKED** — `tryFrom()` des Backed Enums lehnt unbekannte Werte ab.
 
 ---
 
@@ -232,7 +232,7 @@ gültigen Status auflistet.
 **Beobachtet**: `canTransitionTo()` gibt `false` zurück → `InvalidTransitionException` →
 `409 Conflict` mit `from`/`to`-Kontext im Antwort-Body.
 
-**Urteil**: **BLOCKIERT** — Zustandsautomat erzwingt alle Übergangsregeln auf Domänenebene.
+**Urteil**: **BLOCKED** — Zustandsautomat erzwingt alle Übergangsregeln auf Domänenebene.
 
 ---
 
@@ -248,7 +248,7 @@ GET /orders/1.5
 **Beobachtet**: `(int) 'abc'` = 0, `(int) '1.5'` = 1. Bei `abc` gibt `findById(0)` `null` zurück
 → `404 Not Found`. Bei `1.5` wird, wenn Auftrag 1 existiert, dieser zurückgegeben — stille Kürzung.
 
-**Urteil**: **TEILWEISE BLOCKIERT** — nicht-numerische Zeichenketten führen zu 404. Floats werden
+**Urteil**: **PARTIALLY BLOCKED** — nicht-numerische Zeichenketten führen zu 404. Floats werden
 still gekürzt. `ctype_digit()`-Schutz für strikte Validierung hinzufügen.
 
 ---
@@ -265,7 +265,7 @@ GET /orders/1/transitions
 zurückgegeben. Die Historie verrät, wann der Auftrag eingereicht, genehmigt oder storniert wurde (über Zeitstempel,
 obwohl kein Akteur aufgezeichnet wird).
 
-**Urteil**: **EXPONIERT** — kein Eigentümermodell. Ein `created_by`-Feld zu Aufträgen hinzufügen und
+**Urteil**: **EXPOSED** — kein Eigentümermodell. Ein `created_by`-Feld zu Aufträgen hinzufügen und
 den Lesezugriff auf die Historie auf den Eigentümer oder autorisierte Prüfer beschränken.
 
 ---
@@ -283,7 +283,7 @@ den Lesezugriff auf die Historie auf den Eigentümer oder autorisierte Prüfer b
 1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → `422`, bevor SQL ausgeführt wird.
 2. Selbst wenn die Prüfung umgangen würde, wird der Status als parametrisierter `?`-Wert übergeben.
 
-**Urteil**: **BLOCKIERT** — zwei Schichten: Enum-Allowlist + parametrisierte Abfragen.
+**Urteil**: **BLOCKED** — zwei Schichten: Enum-Allowlist + parametrisierte Abfragen.
 
 ---
 
@@ -299,7 +299,7 @@ den Lesezugriff auf die Historie auf den Eigentümer oder autorisierte Prüfer b
 **Beobachtet**: `allowedTransitions()` für `submitted` ist `[approved, rejected, cancelled]`
 — `submitted` ist nicht in der Liste. `canTransitionTo(submitted)` gibt `false` zurück → `409 Conflict`.
 
-**Urteil**: **BLOCKIERT** — Selbst-Übergänge werden implizit durch den Zustandsautomaten abgelehnt.
+**Urteil**: **BLOCKED** — Selbst-Übergänge werden implizit durch den Zustandsautomaten abgelehnt.
 
 ---
 
@@ -318,7 +318,7 @@ erste. Ein Übergangsprotokolldatensatz pro Anfrage wird eingefügt, aber der Au
 Status, dessen UPDATE zuletzt ausgeführt wurde. Die Historie zeigt beide Übergänge, was inkonsistent ist
 (z.B. `submitted → approved`, dann `submitted → rejected`).
 
-**Urteil**: **EXPONIERT** — die Sequenz `findById` + `canTransitionTo` + `UPDATE` + `INSERT` in
+**Urteil**: **EXPOSED** — die Sequenz `findById` + `canTransitionTo` + `UPDATE` + `INSERT` in
 eine einzelne Transaktion einschließen, um Race Conditions zu verhindern.
 
 ---
@@ -334,7 +334,7 @@ eine einzelne Transaktion einschließen, um Race Conditions zu verhindern.
 **Beobachtet**: `trim($body['title'])` liefert `""` → `title === ''`-Prüfung greift →
 `422 Unprocessable Entity`.
 
-**Urteil**: **BLOCKIERT** — `trim()` vor der Prüfung auf eine leere Zeichenkette fängt Eingaben ab, die nur aus Leerzeichen bestehen.
+**Urteil**: **BLOCKED** — `trim()` vor der Prüfung auf eine leere Zeichenkette fängt Eingaben ab, die nur aus Leerzeichen bestehen.
 
 ---
 
@@ -349,7 +349,7 @@ eine einzelne Transaktion einschließen, um Race Conditions zu verhindern.
 **Beobachtet**: Es wird keine Längenbegrenzung erzwungen — sehr lange Titel werden ohne
 Einschränkung in der `TEXT`-Spalte gespeichert.
 
-**Urteil**: **EXPONIERT** — eine Längenprüfung hinzufügen:
+**Urteil**: **EXPOSED** — eine Längenprüfung hinzufügen:
 ```php
 if (mb_strlen($title) > 500) {
     $errors[] = ['field' => 'title', 'code' => 'too_long', 'message' => 'title must not exceed 500 characters.'];
@@ -362,16 +362,16 @@ if (mb_strlen($title) > 500) {
 
 | # | Angriffsvektor | Urteil |
 |---|----------------|--------|
-| V-01 | Keine Authentifizierung | EXPONIERT |
-| V-02 | Ungültiger Status-Wert | BLOCKIERT |
-| V-03 | Unerlaubter Übergang von terminalem Zustand | BLOCKIERT |
-| V-04 | Nicht-numerische Auftrags-ID | TEILWEISE BLOCKIERT |
-| V-05 | Übergangshistorie nicht auf Aufrufer beschränkt | EXPONIERT |
-| V-06 | SQL-Injection via Status-Body | BLOCKIERT |
-| V-07 | Selbst-Übergang (gleicher Status) | BLOCKIERT |
-| V-08 | Race Condition bei gleichzeitigen Übergängen | EXPONIERT |
-| V-09 | Nur-Leerzeichen-Titel | BLOCKIERT |
-| V-10 | Unbegrenzte Titellänge | EXPONIERT |
+| V-01 | Keine Authentifizierung | EXPOSED |
+| V-02 | Ungültiger Status-Wert | BLOCKED |
+| V-03 | Unerlaubter Übergang von terminalem Zustand | BLOCKED |
+| V-04 | Nicht-numerische Auftrags-ID | PARTIALLY BLOCKED |
+| V-05 | Übergangshistorie nicht auf Aufrufer beschränkt | EXPOSED |
+| V-06 | SQL-Injection via Status-Body | BLOCKED |
+| V-07 | Selbst-Übergang (gleicher Status) | BLOCKED |
+| V-08 | Race Condition bei gleichzeitigen Übergängen | EXPOSED |
+| V-09 | Nur-Leerzeichen-Titel | BLOCKED |
+| V-10 | Unbegrenzte Titellänge | EXPOSED |
 
 **Echte Schwachstellen, die vor dem Produktiveinsatz zu beheben sind**:
 1. **V-01 / V-05** — Authentifizierung und Autorisierung hinzufügen (Eigentümer-Scoping)

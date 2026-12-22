@@ -249,87 +249,87 @@ DELETE FROM categories WHERE id = ?
 
 ## ATK Assessment — Cracker-Mindset Attack Test
 
-### ATK-01 — Manipulation der Parent-ID zur Erstellung einer zirkulären Referenz 🚫 BLOCKIERT
+### ATK-01 — Manipulation der Parent-ID zur Erstellung einer zirkulären Referenz 🚫 BLOCKED
 
 **Angriff**: Der Angreifer erstellt eine Kette A→B→C und weist B dann C als neuen Elternknoten zu, um einen Zyklus zu erzeugen, der eine unendliche CTE-Rekursion verursacht.
-**Ergebnis**: BLOCKIERT — `parent_id` wird nur bei der Erstellung gesetzt; es gibt keinen PATCH/PUT-Endpunkt zur Neuzuweisung von Elternknoten. Die Tiefe wird einmalig beim Einfügen aus der verifizierten Tiefe des Elternknotens berechnet. Zyklen sind bei unveränderlicher Eltern-Kind-Beziehung strukturell unmöglich.
+**Ergebnis**: BLOCKED — `parent_id` wird nur bei der Erstellung gesetzt; es gibt keinen PATCH/PUT-Endpunkt zur Neuzuweisung von Elternknoten. Die Tiefe wird einmalig beim Einfügen aus der verifizierten Tiefe des Elternknotens berechnet. Zyklen sind bei unveränderlicher Eltern-Kind-Beziehung strukturell unmöglich.
 
 ---
 
-### ATK-02 — Nicht vorhandene Parent-ID beim Erstellen 🚫 BLOCKIERT
+### ATK-02 — Nicht vorhandene Parent-ID beim Erstellen 🚫 BLOCKED
 
 **Angriff**: Der Angreifer sendet `{"name": "Orphan", "parent_id": 9999}`, um eine verwaiste Kategorie zu erstellen.
-**Ergebnis**: BLOCKIERT — Das Repository sucht den Elternknoten vor dem Einfügen; ein fehlender Elternknoten löst `CategoryNotFoundException` aus → 404. Es wird keine verwaiste Zeile erstellt.
+**Ergebnis**: BLOCKED — Das Repository sucht den Elternknoten vor dem Einfügen; ein fehlender Elternknoten löst `CategoryNotFoundException` aus → 404. Es wird keine verwaiste Zeile erstellt.
 
 ---
 
-### ATK-03 — Nicht-Blattknoten löschen, um den Subtree zu entfernen 🚫 BLOCKIERT
+### ATK-03 — Nicht-Blattknoten löschen, um den Subtree zu entfernen 🚫 BLOCKED
 
 **Angriff**: Der Angreifer sendet `DELETE /categories/1` (Root mit vielen Kindern), um den gesamten Subtree zu löschen.
-**Ergebnis**: BLOCKIERT — Die `hasChildren()`-Prüfung gibt true zurück → `HasChildrenException` → 409. `ON DELETE RESTRICT` erzwingt dies auch auf DB-Ebene; selbst wenn die Anwendungslogik umgangen würde, verhinderte der FK-Constraint das Löschen.
+**Ergebnis**: BLOCKED — Die `hasChildren()`-Prüfung gibt true zurück → `HasChildrenException` → 409. `ON DELETE RESTRICT` erzwingt dies auch auf DB-Ebene; selbst wenn die Anwendungslogik umgangen würde, verhinderte der FK-Constraint das Löschen.
 
 ---
 
-### ATK-04 — CTE-Traversierung für nicht vorhandene Kategorie 🚫 BLOCKIERT
+### ATK-04 — CTE-Traversierung für nicht vorhandene Kategorie 🚫 BLOCKED
 
 **Angriff**: Der Angreifer fragt `/categories/9999/ancestors` oder `/categories/9999/descendants` für eine nicht existierende ID ab, um auszuloten, ob Daten vorhanden sind.
-**Ergebnis**: BLOCKIERT — Das Repository prüft vor dem Ausführen des CTE, ob die Kategorie existiert. Fehlende Kategorie → `CategoryNotFoundException` → 404. Kein Datenleck.
+**Ergebnis**: BLOCKED — Das Repository prüft vor dem Ausführen des CTE, ob die Kategorie existiert. Fehlende Kategorie → `CategoryNotFoundException` → 404. Kein Datenleck.
 
 ---
 
-### ATK-05 — SQL-Injection über Kategorienname 🚫 BLOCKIERT
+### ATK-05 — SQL-Injection über Kategorienname 🚫 BLOCKED
 
 **Angriff**: Der Angreifer sendet `{"name": "'; DROP TABLE categories; --"}`, um SQL zu injizieren.
-**Ergebnis**: BLOCKIERT — Alle Abfragen verwenden PDO-Prepared-Statements mit gebundenen Parametern. Der Name wird wörtlich als String gespeichert und nie in SQL interpoliert.
+**Ergebnis**: BLOCKED — Alle Abfragen verwenden PDO-Prepared-Statements mit gebundenen Parametern. Der Name wird wörtlich als String gespeichert und nie in SQL interpoliert.
 
 ---
 
-### ATK-06 — Rekursive CTE-Endlosschleife durch Zyklus 🚫 BLOCKIERT
+### ATK-06 — Rekursive CTE-Endlosschleife durch Zyklus 🚫 BLOCKED
 
 **Angriff**: Der Angreifer versucht, eine Situation zu schaffen, in der `ancestor_cte` unendlich läuft (A Elternknoten von B, B Elternknoten von A).
-**Ergebnis**: BLOCKIERT — `parent_id` ist nach der Erstellung unveränderlich. Das Erstellen von A mit `parent_id=B` erfordert, dass B zuerst existiert; zu diesem Zeitpunkt existiert A nicht, sodass B nicht mit `parent_id=A` erstellt worden sein kann. Die sequenzielle Erstellungsreihenfolge macht Zyklen unmöglich.
+**Ergebnis**: BLOCKED — `parent_id` ist nach der Erstellung unveränderlich. Das Erstellen von A mit `parent_id=B` erfordert, dass B zuerst existiert; zu diesem Zeitpunkt existiert A nicht, sodass B nicht mit `parent_id=A` erstellt worden sein kann. Die sequenzielle Erstellungsreihenfolge macht Zyklen unmöglich.
 
 ---
 
-### ATK-07 — Tiefe Kette als CTE-Tiefenbombe ✅ SICHER
+### ATK-07 — Tiefe Kette als CTE-Tiefenbombe ✅ SAFE
 
 **Angriff**: Der Angreifer erstellt eine über 1000 Ebenen tiefe Kette, um das CTE-Rekursionslimit zu erschöpfen.
-**Ergebnis**: SICHER — SQLites Standard-Rekursionslimit für CTEs beträgt 1000. Eine sehr lange Kette könnte dieses Limit erreichen. In der Praxis machen Rate Limiting und der Aufwand, für jeden Knoten eine eigene Anfrage zu senden, dies unpraktikabel. Für Produktionsumgebungen einen `MAX_DEPTH`-Schutz beim Einfügen hinzufügen (z. B. `depth > 20` ablehnen).
+**Ergebnis**: SAFE — SQLites Standard-Rekursionslimit für CTEs beträgt 1000. Eine sehr lange Kette könnte dieses Limit erreichen. In der Praxis machen Rate Limiting und der Aufwand, für jeden Knoten eine eigene Anfrage zu senden, dies unpraktikabel. Für Produktionsumgebungen einen `MAX_DEPTH`-Schutz beim Einfügen hinzufügen (z. B. `depth > 20` ablehnen).
 
 ---
 
-### ATK-08 — ID-Enumeration via GET /categories/{id} 🚫 BLOCKIERT
+### ATK-08 — ID-Enumeration via GET /categories/{id} 🚫 BLOCKED
 
 **Angriff**: Der Angreifer iteriert über ganzzahlige IDs, um alle Kategorien aufzulisten, auch solche, die er nicht sehen sollte.
-**Ergebnis**: BLOCKIERT — Wenn Kategorien einzelnen Benutzern oder Mandanten zugeordnet sind, schützen Autorisierungsprüfungen (JWT-Mandanten-Claim / Eigentümerschaft) jede einzelne GET-Anfrage. Das treelog-Beispiel demonstriert öffentlichen Lesezugriff als Basis; Scope-Einschränkungen sind eine Aufgabe der Autorisierungsschicht.
+**Ergebnis**: BLOCKED — Wenn Kategorien einzelnen Benutzern oder Mandanten zugeordnet sind, schützen Autorisierungsprüfungen (JWT-Mandanten-Claim / Eigentümerschaft) jede einzelne GET-Anfrage. Das treelog-Beispiel demonstriert öffentlichen Lesezugriff als Basis; Scope-Einschränkungen sind eine Aufgabe der Autorisierungsschicht.
 
 ---
 
-### ATK-09 — Children-Endpunkt gibt Enkeltknoten zurück ✅ SICHER
+### ATK-09 — Children-Endpunkt gibt Enkeltknoten zurück ✅ SAFE
 
 **Angriff**: Der Angreifer erwartet, dass `/children` unbeabsichtigt mehrstufige Subtree-Daten exponiert.
-**Ergebnis**: SICHER — `/children` gibt nur unmittelbare Kinder zurück (`WHERE parent_id = ?`). Enkelknoten müssen ausdrücklich über `/descendants` abgefragt werden. Keine unbeabsichtigte Datenexposition über den Children-Endpunkt.
+**Ergebnis**: SAFE — `/children` gibt nur unmittelbare Kinder zurück (`WHERE parent_id = ?`). Enkelknoten müssen ausdrücklich über `/descendants` abgefragt werden. Keine unbeabsichtigte Datenexposition über den Children-Endpunkt.
 
 ---
 
-### ATK-10 — Großes Namensfeld erschöpft Arbeitsspeicher ✅ SICHER
+### ATK-10 — Großes Namensfeld erschöpft Arbeitsspeicher ✅ SAFE
 
 **Angriff**: Der Angreifer sendet einen 10-MB-`name`-Wert im Payload der Erstellungsanfrage.
-**Ergebnis**: SICHER — Die Request-Size-Limit-Middleware (Standard 1 MB) lehnt zu große Bodys ab, bevor sie den Handler erreichen. Eine anwendungsseitige `name`-Längenvalidierung (z. B. `max: 255`) bietet einen zweiten Schutz.
+**Ergebnis**: SAFE — Die Request-Size-Limit-Middleware (Standard 1 MB) lehnt zu große Bodys ab, bevor sie den Handler erreichen. Eine anwendungsseitige `name`-Längenvalidierung (z. B. `max: 255`) bietet einen zweiten Schutz.
 
 ---
 
-### ATK-11 — Sequenzielles Subtree-Beschneiden zum Löschen eines geschützten Knotens ✅ SICHER
+### ATK-11 — Sequenzielles Subtree-Beschneiden zum Löschen eines geschützten Knotens ✅ SAFE
 
 **Angriff**: Der Angreifer löscht alle Kinder einzeln, um einen geschützten mittleren Knoten zu einem Blattknoten zu machen, und löscht ihn dann.
-**Ergebnis**: SICHER — Dies ist eine zulässige Abfolge von Operationen. Das schrittweise Beschneiden von Kindern ist der korrekte Weg, einen Subtree zu entfernen. Die Autorisierung (Eigentümerprüfung) verhindert, dass unautorisierte Benutzer Kategorien anderer löschen.
+**Ergebnis**: SAFE — Dies ist eine zulässige Abfolge von Operationen. Das schrittweise Beschneiden von Kindern ist der korrekte Weg, einen Subtree zu entfernen. Die Autorisierung (Eigentümerprüfung) verhindert, dass unautorisierte Benutzer Kategorien anderer löschen.
 
 ---
 
-### ATK-12 — Race Condition: hasChildren-Prüfung vor Kind-Einfügung 🚫 BLOCKIERT
+### ATK-12 — Race Condition: hasChildren-Prüfung vor Kind-Einfügung 🚫 BLOCKED
 
 **Angriff**: Zwei gleichzeitige Anfragen: Eine prüft `hasChildren()` (gibt false zurück) und fährt mit dem Löschen fort; eine andere erstellt kurz vor der Ausführung des Deletes ein neues Kind.
-**Ergebnis**: BLOCKIERT — Der FK-Constraint `ON DELETE RESTRICT` auf DB-Ebene verhindert das Löschen, wenn zum Commit-Zeitpunkt eine Kind-Zeile existiert. Selbst wenn bei der anwendungsseitigen `hasChildren()`-Prüfung eine Race Condition auftritt, ist der DB-Constraint die letzte Schutzlinie.
+**Ergebnis**: BLOCKED — Der FK-Constraint `ON DELETE RESTRICT` auf DB-Ebene verhindert das Löschen, wenn zum Commit-Zeitpunkt eine Kind-Zeile existiert. Selbst wenn bei der anwendungsseitigen `hasChildren()`-Prüfung eine Race Condition auftritt, ist der DB-Constraint die letzte Schutzlinie.
 
 ---
 
@@ -337,20 +337,20 @@ DELETE FROM categories WHERE id = ?
 
 | ID | Angriff | Ergebnis |
 |----|---------|----------|
-| ATK-01 | Manipulation der Parent-ID / zirkuläre Referenz | 🚫 BLOCKIERT |
-| ATK-02 | Nicht vorhandene Parent-ID beim Erstellen | 🚫 BLOCKIERT |
-| ATK-03 | Nicht-Blattknoten löschen, um Subtree zu entfernen | 🚫 BLOCKIERT |
-| ATK-04 | CTE-Traversierung für nicht vorhandenen Knoten | 🚫 BLOCKIERT |
-| ATK-05 | SQL-Injection über Namensfeld | 🚫 BLOCKIERT |
-| ATK-06 | Rekursiver CTE-Zyklus / Endlosschleife | 🚫 BLOCKIERT |
-| ATK-07 | Tiefe Kette als CTE-Tiefenbombe | ✅ SICHER (MAX_DEPTH-Schutz hinzufügen) |
-| ATK-08 | ID-Enumeration via GET | 🚫 BLOCKIERT |
-| ATK-09 | Children-Endpunkt mit unbeabsichtigter Subtree-Exposition | ✅ SICHER |
-| ATK-10 | Großes Namensfeld erschöpft Arbeitsspeicher | ✅ SICHER (Size-Limit-Middleware) |
-| ATK-11 | Sequenzielles Subtree-Beschneiden | ✅ SICHER (gültige Operation) |
-| ATK-12 | Race Condition hasChildren + Kind-Einfügung | 🚫 BLOCKIERT |
+| ATK-01 | Manipulation der Parent-ID / zirkuläre Referenz | 🚫 BLOCKED |
+| ATK-02 | Nicht vorhandene Parent-ID beim Erstellen | 🚫 BLOCKED |
+| ATK-03 | Nicht-Blattknoten löschen, um Subtree zu entfernen | 🚫 BLOCKED |
+| ATK-04 | CTE-Traversierung für nicht vorhandenen Knoten | 🚫 BLOCKED |
+| ATK-05 | SQL-Injection über Namensfeld | 🚫 BLOCKED |
+| ATK-06 | Rekursiver CTE-Zyklus / Endlosschleife | 🚫 BLOCKED |
+| ATK-07 | Tiefe Kette als CTE-Tiefenbombe | ✅ SAFE (MAX_DEPTH-Schutz hinzufügen) |
+| ATK-08 | ID-Enumeration via GET | 🚫 BLOCKED |
+| ATK-09 | Children-Endpunkt mit unbeabsichtigter Subtree-Exposition | ✅ SAFE |
+| ATK-10 | Großes Namensfeld erschöpft Arbeitsspeicher | ✅ SAFE (Size-Limit-Middleware) |
+| ATK-11 | Sequenzielles Subtree-Beschneiden | ✅ SAFE (gültige Operation) |
+| ATK-12 | Race Condition hasChildren + Kind-Einfügung | 🚫 BLOCKED |
 
-**8 BLOCKIERT, 4 SICHER, 0 EXPONIERT** — Keine kritischen Befunde. `MAX_DEPTH`-Schutz beim Einfügen für Produktionsumgebungen hinzufügen.
+**8 BLOCKED, 4 SAFE, 0 EXPOSED** — Keine kritischen Befunde. `MAX_DEPTH`-Schutz beim Einfügen für Produktionsumgebungen hinzufügen.
 
 ---
 

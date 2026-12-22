@@ -1,6 +1,6 @@
 # 操作指南：RBAC + JWT 认证
 
-> **FT 参考**：FT279（`NENE2-FT/rbaclog`）——基于角色的访问控制与 JWT：带时序攻击防护的 Argon2id 密码哈希、JWT 中的角色声明、401 与 403 的区分、带手动回退的 `BearerTokenMiddleware`，14 个测试 / 48 个断言全部通过。
+> **FT 参考**：FT279（`NENE2-FT/rbaclog`）——基于角色的访问控制与 JWT：带时序攻击防护的 Argon2id 密码哈希、JWT 中的角色声明、401 与 403 的区分、带手动回退的 `BearerTokenMiddleware`，14 个测试 / 48 个断言 PASS。
 >
 > **VULN 评估**：文档末尾包含 V-01 到 V-10。
 

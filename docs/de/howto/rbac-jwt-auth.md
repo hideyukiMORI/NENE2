@@ -1,6 +1,6 @@
 # How-to: RBAC + JWT-Authentifizierung
 
-> **FT-Referenz**: FT279 (`NENE2-FT/rbaclog`) — Rollenbasierte Zugriffskontrolle mit JWT: Argon2id-Passwort-Hashing mit Schutz vor Timing-Angriffen, Rollen-Claim im JWT, Unterscheidung 401 vs. 403, BearerTokenMiddleware mit manuellem Fallback, 14 Tests / 48 Assertions bestanden.
+> **FT-Referenz**: FT279 (`NENE2-FT/rbaclog`) — Rollenbasierte Zugriffskontrolle mit JWT: Argon2id-Passwort-Hashing mit Schutz vor Timing-Angriffen, Rollen-Claim im JWT, Unterscheidung 401 vs. 403, BearerTokenMiddleware mit manuellem Fallback, 14 Tests / 48 Assertions PASS.
 >
 > **VULN-Assessment**: V-01 bis V-10 am Ende dieses Dokuments enthalten.
 

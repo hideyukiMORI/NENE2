@@ -1,6 +1,6 @@
 # How-to: Gruppenmitglieder-Verwaltung
 
-> **FT-Referenz**: FT291 (`NENE2-FT/grouplog`) — Gruppenmitgliedschaft: MemberRole-Enum (owner/admin/member), UNIQUE(group_id, user_id), Guard gegen das Entfernen des Owners, Cross-Group-IDOR-Prävention, canManageMembers()/canChangeRoles()-Rollenhierarchie, V-01 bis V-12 alle SAFE, 38 Tests / 101 Assertions bestanden.
+> **FT-Referenz**: FT291 (`NENE2-FT/grouplog`) — Gruppenmitgliedschaft: MemberRole-Enum (owner/admin/member), UNIQUE(group_id, user_id), Guard gegen das Entfernen des Owners, Cross-Group-IDOR-Prävention, canManageMembers()/canChangeRoles()-Rollenhierarchie, V-01 bis V-12 alle SAFE, 38 Tests / 101 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Gruppenverwaltungssystem mit rollenbasierter Mitgliedschaftskontrolle aufgebaut wird — Owner, Admins und Mitglieder mit abgestuften Berechtigungen.
 

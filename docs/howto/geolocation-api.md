@@ -116,7 +116,7 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 ```
 
 Two-phase search:
-1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — fast pre-filter using the index.
+1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — fast pre-filter (add an index on the coordinate columns for large tables).
 2. PHP Haversine for exact distance check — filters out corners of the bounding box.
 
 `clampRadius()` limits the radius to 20,000 km (half of Earth's circumference), so an arbitrarily large radius cannot cause a crash.
@@ -265,7 +265,7 @@ Inverted bounding boxes (min > max) are rejected. An inverted bbox would return 
 | Anti-pattern | Risk |
 |---|---|
 | No coordinate range validation | `latitude=999` accepted; Haversine returns NaN or meaningless distance |
-| Accept `"NaN"` string as coordinate | `is_numeric("NaN")` is false in PHP but `(float)"NaN"` is `NAN`; always check `is_numeric()` first |
+| Accept `"NaN"` string as coordinate | `is_numeric("NaN")` is false in PHP but `(float)"NaN"` is `0.0`, which looks like a valid coordinate; always check `is_numeric()` first |
 | No max radius limit | `radius_km=999999999` runs a full table scan; DoS via expensive bounding-box query |
 | Skip bounding-box pre-filter | Haversine runs on all rows; O(n) for every nearby query |
 | Allow inverted bounding box | `min_lat > max_lat` silently returns empty results or causes unexpected behavior |

@@ -21,7 +21,7 @@
 
 ## QuotaWindow：计算窗口开始时间
 
-`QuotaWindow` 是带有 `windowStart()` 方法的回退枚举（backed enum），将当前时间戳向下取整到窗口边界：
+`QuotaWindow` 是带有 `windowStart()` 方法的带底层值枚举（backed enum），将当前时间戳向下取整到窗口边界：
 
 ```php
 enum QuotaWindow: string
@@ -240,7 +240,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 **结果**：`QuotaWindow::tryFrom('weekly')` 返回 `null` → `422`，带有 `window` 的结构化错误。
 
-**裁定**：🚫 **BLOCKED**——回退枚举的 `tryFrom()` 拒绝未知窗口值。
+**裁定**：🚫 **BLOCKED**——backed enum 的 `tryFrom()` 拒绝未知窗口值。
 
 ---
 
@@ -321,7 +321,7 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 
 **结果**：路径遍历（`../`）在路由之前被 URL 解码；路由器将其视为多段路径，不匹配 `{resource}` 路由。特殊字符通过参数化查询作为字面字符串存储（见 ATK-02）。
 
-**裁定**：🚫 **BLOCKED**——路由器拒绝路径遍历，SQL 是安全的。如果资源名称应限制为已知值，考虑添加资源名称白名单或格式检查。
+**裁定**：🚫 实际上 **BLOCKED**——路由器拒绝路径遍历，SQL 是安全的。如果资源名称应限制为已知值，考虑添加资源名称白名单或格式检查。
 
 ---
 

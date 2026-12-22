@@ -8,7 +8,7 @@ related: [wishlist-management, media-watchlist]
 
 # How-to: Wish List API (VULN-A~L Security Assessment)
 
-This guide demonstrates a personal wish list API with full CRUD, admin override, and security hardening covering VULN-A through VULN-L.
+This guide demonstrates a personal wish list API with full CRUD, admin override, and security hardening covering selected checks from VULN-A through VULN-L.
 
 ## Pattern Overview
 
@@ -56,7 +56,7 @@ foreach ($allowed as $field) {
 
 ## VULN-C: IDOR
 
-Reads and deletes by non-owners return 404 (not 403) to hide resource existence:
+Reads, updates, and deletes by non-owners return 404 (not 403) to hide resource existence:
 
 ```php
 if (!$isAdmin && (int) $wish['user_id'] !== $uid) {

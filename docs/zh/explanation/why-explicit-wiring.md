@@ -11,6 +11,8 @@ $container->bind(NoteRepositoryInterface::class, function (ContainerInterface $c
 });
 ```
 
+相比之下，自动装配由容器检查构造函数的类型提示并自动解析依赖。
+
 ## 选择显式注入的理由
 
 ### 1. 注入关系总是可以找到
@@ -19,7 +21,7 @@ $container->bind(NoteRepositoryInterface::class, function (ContainerInterface $c
 
 ### 2. 错误在启动时失败，而非运行时
 
-引用了不存在的类的显式绑定在容器构建时就会失败。自动装配的错误可能只在生产环境中特定代码路径被执行时才会出现。
+引用了不存在的类的显式绑定可以被静态分析发现，并且会在解析该服务时失败；前端控制器会在分派请求之前解析运行时及其路由。自动装配的错误可能只在生产环境中特定代码路径被执行时才会出现。
 
 ### 3. AI 代理和静态分析可以追踪依赖图
 
@@ -37,3 +39,11 @@ $container->bind(NoteRepositoryInterface::class, function (ContainerInterface $c
 | 启动时快速失败 | 便于快速搭建脚手架 |
 | 无魔法 | 需要学习容器规则 |
 | 类较多时代码冗长 | 可随规模自动适应 |
+
+NENE2 面向小型、专注的 API 项目，这类项目中显式绑定的数量始终可控。如果项目规模超出了手写服务提供者所能承载的范围，这就是一个信号：应重新评估 NENE2 是否仍是合适的基础，而不是去添加自动装配。
+
+## 在实践中意味着什么
+
+服务提供者按关注点分组（`RuntimeServiceProvider`、`NoteServiceProvider`）。每个提供者注册一小组相关的服务。提供者文件是容器所知内容的权威记录。
+
+添加新端点时的分步模式请参见 `docs/development/endpoint-scaffold.md`。

@@ -1,6 +1,6 @@
 # How-to: Idempotency Key (Request-Deduplizierung)
 
-> **FT-Referenz**: FT292 (`NENE2-FT/deduplog`) — Idempotency-Key-Deduplizierung: UNIQUE(idempotency_key)-DB-Constraint, 24h TTL, nach deren Ablauf ein Key erneut verarbeitet werden kann, `replayed: true`-Flag in gecachten Antworten, parametrisierte Abfragen verhindern Injection, ATK-01–12 alle BLOCKED, 24 Tests / 57 Assertions bestanden.
+> **FT-Referenz**: FT292 (`NENE2-FT/deduplog`) — Idempotency-Key-Deduplizierung: UNIQUE(idempotency_key)-DB-Constraint, 24h TTL, nach deren Ablauf ein Key erneut verarbeitet werden kann, `replayed: true`-Flag in gecachten Antworten, parametrisierte Abfragen verhindern Injection, ATK-01–12 alle BLOCKED, 24 Tests / 57 Assertions PASS.
 
 Diese Anleitung zeigt, wie Idempotency-Keys implementiert werden — ein header-basierter Mechanismus, der sicherstellt, dass wiederholte Anfragen (etwa Retries nach Netzwerkausfällen) dasselbe Ergebnis ohne doppelte Nebeneffekte erzeugen.
 

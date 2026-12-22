@@ -22,7 +22,9 @@ Der erste implementierte Middleware-Pfad ist eine API-Schlüssel-Prüfung für E
 X-NENE2-API-Key
 ```
 
-Der Schlüsselwert wird von `NENE2_MACHINE_API_KEY` geladen, sofern er konfiguriert ist. Lassen Sie die Variable für die rein öffentliche lokale Entwicklung ungesetzt und setzen Sie sie außerhalb des Repositorys, wenn Sie geschützte Routen testen. Der lokale Smoke-Ablauf für den ersten geschützten Pfad ist in `docs/development/machine-client-smoke.md` dokumentiert.
+Der Schlüsselwert wird von `NENE2_MACHINE_API_KEY` geladen, sofern er konfiguriert ist. Lassen Sie die Variable für die rein öffentliche lokale Entwicklung ungesetzt und setzen Sie sie außerhalb des Repositorys, wenn Sie geschützte Routen testen.
+
+Der lokale Smoke-Ablauf für den ersten geschützten Pfad ist in `docs/development/machine-client-smoke.md` dokumentiert.
 
 ## API-Schlüssel
 
@@ -58,6 +60,56 @@ Verwenden Sie Bearer-Tokens für:
 Bearer-Tokens sollten auch bei kurzer Lebensdauer als Secrets behandelt werden.
 
 Das Framework sollte kein Token-Format vorschreiben, bevor ein Authentifizierungs-Adapter existiert. JWT, opake Tokens oder Tokens externer Identity Provider können später durch Adapter unterstützt werden.
+
+## JWT-Authentifizierung (ADR 0008)
+
+NENE2 stellt `BearerTokenMiddleware` bereit, eine PSR-15-Middleware, die `Authorization: Bearer <token>` liest und die Verifikation an ein `TokenVerifierInterface` delegiert.
+
+Das Framework liefert **keinen konkreten JWT-Verifier** mit. Anwendungen binden die Bibliothek ihrer Wahl über das Interface ein. Als Ausgangspunkt wird `firebase/php-jwt` empfohlen:
+
+```bash
+composer require firebase/php-jwt
+```
+
+### Beispiel für die Einbindung
+
+```php
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+use Nene2\Auth\BearerTokenMiddleware;
+use Nene2\Auth\TokenVerificationException;
+use Nene2\Auth\TokenVerifierInterface;
+
+$verifier = new class ($secret) implements TokenVerifierInterface {
+    public function __construct(private readonly string $secret) {}
+
+    public function verify(string $token): array
+    {
+        try {
+            $decoded = JWT::decode($token, new Key($this->secret, 'HS256'));
+            return (array) $decoded;
+        } catch (\Exception $e) {
+            throw new TokenVerificationException($e->getMessage(), previous: $e);
+        }
+    }
+};
+
+// Pipeline-Position 6 — nach CORS, vor dem Routing
+$pipeline->pipe(new BearerTokenMiddleware($problemDetails, $verifier));
+```
+
+### Bei Erfolg gesetzte Request-Attribute
+
+| Attribut | Wert |
+|-----------|-------|
+| `nene2.auth.credential_type` | `"bearer"` |
+| `nene2.auth.claims` | `array<string, mixed>` — dekodierter JWT-Payload |
+
+### Fehlerantworten
+
+Fehlende oder ungültige Tokens führen zu HTTP 401 mit `application/problem+json` und einem `WWW-Authenticate: Bearer`-Challenge-Header (RFC 6750).
+
+Den vollständigen Entscheidungsnachweis finden Sie in `docs/adr/0008-jwt-authentication.md`.
 
 ## Scopes
 

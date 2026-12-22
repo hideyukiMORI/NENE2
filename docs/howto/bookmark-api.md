@@ -104,7 +104,7 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 }
 ```
 
-Requesting `/users/999/bookmarks` as a different user returns 404 (not the other user's bookmarks). All queries are scoped to the path's `userId`.
+Requesting `/users/999/bookmarks` returns 404 when user 999 does not exist. All queries are scoped to the path's `userId`. The sample does not check who is calling, so in production also compare `userId` with the authenticated user.
 
 ---
 

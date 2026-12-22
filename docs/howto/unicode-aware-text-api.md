@@ -42,7 +42,7 @@ CREATE TABLE profiles (
 |--------|------------------------------|
 | `name` | 1–50 Unicode codepoints      |
 | `bio`  | 0–500 Unicode codepoints     |
-| `tags` | 0–10 items, each 1–30 codepoints |
+| `tags` | 0–10 items, each up to 30 codepoints |
 
 ## Create Profile
 
@@ -156,7 +156,7 @@ POST /profiles  {"name": "Valid", "bio": "", "tags": [... 11 tags ...]}
 // Tag too long (max 30 Unicode chars)
 POST /profiles  {"name": "Valid", "bio": "", "tags": ["あ" × 31]}
 → 422
-{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters"}]}
+{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters per tag"}]}
 
 // Non-string tag value
 POST /profiles  {"name": "Valid", "bio": "", "tags": [42]}
@@ -195,7 +195,7 @@ $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
 ## JSON Response Encoding
 
-NENE2's `JsonResponseFactory` uses `json_encode()` without `JSON_UNESCAPED_UNICODE` by default. This means the raw response body contains `\uXXXX` escape sequences for non-ASCII characters — but the decoded values are identical.
+NENE2's `JsonResponseFactory` uses `json_encode()` with `JSON_UNESCAPED_UNICODE`. This means the raw response body contains non-ASCII characters as literal UTF-8, not as `\uXXXX` escape sequences — the decoded values are identical either way.
 
 ```php
 // Raw response body:
@@ -205,7 +205,7 @@ NENE2's `JsonResponseFactory` uses `json_encode()` without `JSON_UNESCAPED_UNICO
 ["name" => "田中太郎", ...]  // ← correct
 ```
 
-Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX` encoding is valid per RFC 8259.
+Clients using standard JSON parsers see the correct Unicode values. Both forms are valid per RFC 8259.
 
 ---
 
@@ -220,7 +220,7 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 
 ### V-02 — Byte-Count Overflow via Multi-byte Characters ✅ SAFE
 
-**Risk**: If `strlen()` is used for limits, a field with 50 Japanese characters (150 bytes) is rejected as "too long" when it should pass. Worse, a 50-byte ASCII string that encodes to 150 bytes in some encoding might bypass a byte-limit check.
+**Risk**: If `strlen()` is used for limits, a field with 50 Japanese characters (150 bytes) is rejected as "too long" when it should pass. Conversely, raising the byte limit to 150 to compensate would let a 150-character ASCII string through.
 **Finding**: SAFE — `mb_strlen($value, 'UTF-8')` counts codepoints, not bytes. 50 Japanese chars = 50 codepoints → passes `max: 50`. 51 Japanese chars = 51 → rejected. Emoji (4 bytes each) are correctly counted as 1 codepoint each.
 
 ---
@@ -256,7 +256,7 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 ### V-07 — JSON Response Encoding Leak ✅ SAFE
 
 **Risk**: If the JSON encoder emits literal non-ASCII bytes without a proper Content-Type charset declaration, some clients may misinterpret the encoding.
-**Finding**: SAFE — Response has `Content-Type: application/json` (charset implied as UTF-8 per RFC 8259). `\uXXXX`-escaped output is valid JSON and unambiguous. Clients using standard parsers always get correct Unicode values.
+**Finding**: SAFE — Response has `Content-Type: application/json; charset=utf-8`, so the literal UTF-8 output is unambiguous. Clients using standard parsers always get correct Unicode values.
 
 ---
 
@@ -270,7 +270,7 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 ### V-09 — Right-to-Left Override (RTLO) Injection ✅ SAFE
 
 **Risk**: Attacker embeds Unicode control characters (U+202E, U+200F) in a name to reverse the displayed text and mislead users of the UI.
-**Finding**: SAFE — The API stores text verbatim; display-layer sanitization is the responsibility of the frontend. Validation rejects null bytes but not other Unicode control characters. For admin UIs, strip or escape U+202E, U+200F, U+2066–U+2069 (directional overrides) before rendering.
+**Finding**: SAFE — The API stores text verbatim; display-layer sanitization is the responsibility of the frontend. Validation rejects null bytes but not other Unicode control characters. For admin UIs, strip or escape U+202E, U+200F, U+2066–U+2069 (directional formatting characters) before rendering.
 
 ---
 

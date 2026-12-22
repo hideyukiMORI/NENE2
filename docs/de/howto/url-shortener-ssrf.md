@@ -150,7 +150,7 @@ $validator = new UrlValidator($stubResolver);
 20-stellige und 19-stellige Strings werden vor dem `(int)`-Cast abgelehnt.
 
 ```
-✅ BESTANDEN — Überlaufschutz verhindert stillen PHP_INT_MAX-Wrap
+✅ PASS — Überlaufschutz verhindert stillen PHP_INT_MAX-Wrap
 ```
 
 ### VULN-B — Typverwirrung (URL / Slug aus JSON-Body)
@@ -163,7 +163,7 @@ V::str($body['slug'] ?? null, 20)            // → null für Nicht-String
 ```
 
 ```
-✅ BESTANDEN — String-Typ vor jeder URL- oder Slug-Validierung durchgesetzt
+✅ PASS — String-Typ vor jeder URL- oder Slug-Validierung durchgesetzt
 ```
 
 ### VULN-C — SQL-Injection
@@ -180,7 +180,7 @@ bevor die DB erreicht wird. Selbst wenn der String die DB erreichen würde, verh
 die Ausführung.
 
 ```
-✅ BESTANDEN — parametrisierte Abfragen + Slug-Allowlist
+✅ PASS — parametrisierte Abfragen + Slug-Allowlist
 ```
 
 ### VULN-D — Parameter-Pollution
@@ -190,7 +190,7 @@ Wert für doppelte Schlüssel nimmt. `?limit=10&limit=999999` senden → `limit=
 was an der `V::queryInt()`-Bereichsprüfung scheitert (> MAX_LIMIT).
 
 ```
-✅ BESTANDEN — Bereichsprüfung fängt jeden einzelnen Wert; kein Absturz
+✅ PASS — Bereichsprüfung fängt jeden einzelnen Wert; kein Absturz
 ```
 
 ### VULN-E — IDOR (benutzerübergreifender Link-Zugriff)
@@ -205,7 +205,7 @@ DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 (die Zeile wird nicht gelöscht; sie erfüllt einfach die WHERE-Klausel nicht).
 
 ```
-✅ BESTANDEN — Eigentümerschaft auf DB-Ebene durchgesetzt; 404 vermeidet Aufzählung
+✅ PASS — Eigentümerschaft auf DB-Ebene durchgesetzt; 404 vermeidet Aufzählung
 ```
 
 ### VULN-F — ReDoS-Immunität
@@ -215,7 +215,7 @@ Slug-Validierung verwendet einen einfachen verankerten Regex ohne verschachtelte
 `V::queryInt()` verwendet `ctype_digit()` (O(n), immun gegen Backtracking).
 
 ```
-✅ BESTANDEN — kein exponentieller-Backtracking-Regex auf nicht-vertrauenswürdiger Eingabe
+✅ PASS — kein exponentieller-Backtracking-Regex auf nicht-vertrauenswürdiger Eingabe
 ```
 
 ### VULN-G — Pfad-Traversal
@@ -233,7 +233,7 @@ sich die Strings unterscheiden. Dies vermeidet einen vorzeitig abbrechenden Stri
 über das Timing preisgeben würde.
 
 ```
-✅ BESTANDEN — hash_equals() verhindert Timing-Oracle
+✅ PASS — hash_equals() verhindert Timing-Oracle
 ```
 
 ### VULN-I — Leeres-erwartetes-Geheimnis-Bypass
@@ -245,7 +245,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 ```
 
 ```
-✅ BESTANDEN — leeres Erwartetes gibt immer false zurück
+✅ PASS — leeres Erwartetes gibt immer false zurück
 ```
 
 ### VULN-J — ISO 8601-Datums-Überlauf in `expires_at`
@@ -257,7 +257,7 @@ der neu formatierte String entspricht nicht der Eingabe → null.
 Offset `+25:00`: wird von der expliziten Bereichsprüfung `$tzHours > 14` abgefangen (ohne die Prüfung akzeptiert PHP den Wert stillschweigend, und auch der Round-Trip besteht – die explizite Prüfung ist also zwingend).
 
 ```
-✅ BESTANDEN — Round-Trip fängt Überlauf-Daten; explizite Offset-Bereichsprüfung fängt +25:00
+✅ PASS — Round-Trip fängt Überlauf-Daten; explizite Offset-Bereichsprüfung fängt +25:00
 ```
 
 ### VULN-K — SSRF
@@ -282,7 +282,7 @@ Mit `UrlValidator`:
 | `ftp://example.com/` | Schema nicht in Allowlist |
 
 ```
-✅ BESTANDEN — Schema-Allowlist + IP-Bereichsfilter blockiert alle SSRF-Vektoren
+✅ PASS — Schema-Allowlist + IP-Bereichsfilter blockiert alle SSRF-Vektoren
 ```
 
 ### VULN-L — Mass Assignment
@@ -292,7 +292,7 @@ Request-Body-Schlüssel `click_count: 999999` und `created_at: "2000-01-01..."` 
 einfach ignoriert — der Controller liest sie nie.
 
 ```
-✅ BESTANDEN — serverseitige Felder im Repository gesetzt, nie aus dem Request-Body
+✅ PASS — serverseitige Felder im Repository gesetzt, nie aus dem Request-Body
 ```
 
 ---
@@ -301,20 +301,20 @@ einfach ignoriert — der Controller liest sie nie.
 
 | ID | Schwachstelle | Status |
 |----|---------------|--------|
-| VULN-A | Integer-Überlauf | ✅ BESTANDEN |
-| VULN-B | Typverwirrung | ✅ BESTANDEN |
-| VULN-C | SQL-Injection | ✅ BESTANDEN |
-| VULN-D | Parameter-Pollution | ✅ BESTANDEN |
-| VULN-E | IDOR | ✅ BESTANDEN |
-| VULN-F | ReDoS | ✅ BESTANDEN |
+| VULN-A | Integer-Überlauf | ✅ PASS |
+| VULN-B | Typverwirrung | ✅ PASS |
+| VULN-C | SQL-Injection | ✅ PASS |
+| VULN-D | Parameter-Pollution | ✅ PASS |
+| VULN-E | IDOR | ✅ PASS |
+| VULN-F | ReDoS | ✅ PASS |
 | VULN-G | Pfad-Traversal | N/A |
-| VULN-H | Timing-Angriffe | ✅ BESTANDEN |
-| VULN-I | Umgehung durch leeres Geheimnis | ✅ BESTANDEN |
-| VULN-J | DateTime-Überlauf | ✅ BESTANDEN |
-| VULN-K | SSRF | ✅ BESTANDEN |
-| VULN-L | Mass Assignment | ✅ BESTANDEN |
+| VULN-H | Timing-Angriffe | ✅ PASS |
+| VULN-I | Umgehung durch leeres Geheimnis | ✅ PASS |
+| VULN-J | DateTime-Überlauf | ✅ PASS |
+| VULN-K | SSRF | ✅ PASS |
+| VULN-L | Mass Assignment | ✅ PASS |
 
-**Alle anwendbaren Schwachstellen: BESTANDEN (11/11)**
+**Alle anwendbaren Schwachstellen: PASS (11/11)**
 
 ---
 

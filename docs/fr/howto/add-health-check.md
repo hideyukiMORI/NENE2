@@ -24,6 +24,8 @@ Lorsque vous enregistrez des implémentations de `HealthCheckInterface`, l'endpo
 
 ## Démarrage rapide
 
+Implémentez `HealthCheckInterface` et passez-la à `RuntimeApplicationFactory` :
+
 ```php
 use Nene2\Http\HealthCheckInterface;
 use Nene2\Http\HealthStatus;
@@ -51,14 +53,26 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Réponse lorsque tous les checks réussissent (200 OK) :
+**Réponse saine** (`200 OK`) :
+
 ```json
-{ "service": "NENE2", "status": "ok", "timestamp": "...", "checks": { "cache": "ok" } }
+{
+  "service": "NENE2",
+  "status": "ok",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": { "cache": "ok" }
+}
 ```
 
-Réponse dégradée (503 Service Unavailable) :
+**Réponse dégradée** (`503 Service Unavailable`) :
+
 ```json
-{ "service": "NENE2", "status": "degraded", "timestamp": "...", "checks": { "cache": "error" } }
+{
+  "service": "NENE2",
+  "status": "degraded",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": { "cache": "error" }
+}
 ```
 
 ---
@@ -66,7 +80,7 @@ Réponse dégradée (503 Service Unavailable) :
 ## Utiliser l'implémentation de référence DatabaseHealthCheck
 
 `src/Example/Health/DatabaseHealthCheck` est un check prêt à l'emploi pour la connectivité PDO.
-Il fait partie de `src/Example/` — copiez-le et adaptez-le à votre propre projet. Le check exécute `SELECT 1` et retourne `HealthStatus::Ok` en cas de succès et `HealthStatus::Error` en cas d'exception.
+Il fait partie de `src/Example/` — copiez-le et adaptez-le à votre propre projet.
 
 ```php
 use Nene2\Example\Health\DatabaseHealthCheck;
@@ -77,6 +91,8 @@ $app = (new RuntimeApplicationFactory(
     healthChecks: [new DatabaseHealthCheck($pdoConnection)],
 ))->create();
 ```
+
+Le check exécute `SELECT 1` et retourne `HealthStatus::Ok` en cas de succès et `HealthStatus::Error` en cas d'exception.
 
 > **Remarque** : `DatabaseHealthCheck` se trouve dans `src/Example/` — c'est une implémentation de référence,
 > pas une surface d'API stable. Copiez-la dans votre application et adaptez-la à vos besoins.
@@ -97,6 +113,21 @@ $app = (new RuntimeApplicationFactory(
         new ExternalApiHealthCheck($httpClient),
     ],
 ))->create();
+```
+
+Réponse lorsque la base de données est saine mais que le check du cache échoue :
+
+```json
+{
+  "service": "NENE2",
+  "status": "degraded",
+  "timestamp": "2026-05-18T12:00:00+00:00",
+  "checks": {
+    "database": "ok",
+    "cache": "error",
+    "external-api": "ok"
+  }
+}
 ```
 
 ---

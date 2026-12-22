@@ -195,10 +195,10 @@ Catching it and returning `400 Bad Request` prevents a `500` from leaking to the
 
 ## Case insensitivity
 
-FTS5 is case-insensitive by default for ASCII characters. A search for `php` matches
-posts containing `PHP`, `Php`, or `php`. Non-ASCII case folding requires a custom
-tokenizer (`unicode61` or `ascii`). The default `porter` tokenizer applies stemming
-for English words.
+FTS5 is case-insensitive by default. A search for `php` matches
+posts containing `PHP`, `Php`, or `php`. The default tokenizer, `unicode61`, also folds the case of
+non-ASCII characters. Stemming for English words requires the optional `porter` tokenizer
+(`tokenize='porter'`).
 
 ---
 
@@ -236,7 +236,7 @@ Lower (more negative) `rank` = higher relevance.
 | Relevance ranking | ✅ (`rank`) | ❌ |
 | Multi-word search | ✅ (natural) | ❌ (requires multiple LIKE) |
 | Phrase search | ✅ (`"..."`) | Partial (`%quick brown%`) |
-| Case insensitive | ✅ (ASCII) | ✅ (with NOCASE) |
+| Case insensitive | ✅ (Unicode) | ✅ (ASCII only) |
 | Prefix search | ✅ (`php*`) | ✅ (`php%`) |
 | Column-scoped | ✅ (`title:php`) | ❌ |
 | Setup cost | FTS virtual table + triggers | None |

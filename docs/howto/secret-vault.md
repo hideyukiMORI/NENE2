@@ -19,7 +19,7 @@ Field trial: FT195 (`../NENE2-FT/vaultlog/`). Includes a VULN-A through VULN-L s
 |---|---|
 | User isolation | `WHERE user_id = :uid` on every query — IDOR impossible |
 | Admin never sees values | Admin endpoints return only `user_id + key` |
-| HMAC integrity | `HMAC-SHA256(userId|key|value, secret)` stored per entry |
+| HMAC integrity | `HMAC-SHA256(userId\|key\|value, secret)` stored per entry |
 | Key validation | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — safe, no ReDoS risk |
 | User ID validation | `ctype_digit()` + length guard + `> 0` check |
 | Admin key | `hash_equals()` constant-time, fail-closed on empty key |

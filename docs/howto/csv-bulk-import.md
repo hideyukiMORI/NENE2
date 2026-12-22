@@ -1,21 +1,21 @@
 ---
-title: "CSV バルクインポート API の実装ガイド"
+title: "CSV Bulk Import API Implementation Guide"
 category: api-design
 tags: [csv, bulk-import, partial-success, validation, history]
 difficulty: intermediate
 related: [bulk-operations-partial-success, batch-api-partial-success]
 ---
 
-# CSV バルクインポート API の実装ガイド
+# CSV Bulk Import API Implementation Guide
 
-## 概要
+## Overview
 
-このガイドでは NENE2 を使って CSV バルクインポート API を実装する方法を説明します。
-行単位バリデーション・部分成功・エラー収集・インポート履歴管理を REST API として提供します。
+This guide explains how to implement a CSV bulk import API with NENE2.
+It provides row-level validation, partial success, error collection, and import history management as a REST API.
 
 ---
 
-## DB スキーマ
+## Database Schema
 
 ```sql
 CREATE TABLE import_jobs (
@@ -43,15 +43,15 @@ CREATE TABLE imported_records (
 
 ---
 
-## エンドポイント設計
+## Endpoints
 
-| メソッド | パス | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| POST | `/imports` | CSV をインポート（同期処理、部分成功対応） |
-| GET | `/imports` | インポートジョブ一覧 |
-| GET | `/imports/{importId}` | インポート結果＋レコード取得 |
+| POST | `/imports` | Import a CSV (synchronous, supports partial success) |
+| GET | `/imports` | List import jobs |
+| GET | `/imports/{importId}` | Get the import result and its records |
 
-### リクエスト形式
+### Request Format
 
 ```json
 POST /imports
@@ -61,13 +61,13 @@ POST /imports
 }
 ```
 
-CSV は JSON ボディの `csv` フィールドに文字列として送る。これにより標準的な JSON API フローでテストしやすい。
+The CSV is sent as a string in the `csv` field of the JSON body. This makes it easy to test with the standard JSON API flow.
 
 ---
 
-## 実装
+## Implementation
 
-### CsvImporter（純粋パーサー）
+### CsvImporter (Pure Parser)
 
 ```php
 class CsvImporter
@@ -81,14 +81,14 @@ class CsvImporter
         // ...
 
         foreach ($lines as $i => $line) {
-            // PHP 8.4: $escape パラメータを明示しないと deprecation
+            // PHP 8.4: omitting the $escape parameter triggers a deprecation
             $fields = str_getcsv($line, ',', '"', '\\');
             $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
 
             if ($i === 0) {
                 continue; // skip header
             }
-            // ... バリデーションと収集
+            // ... validation and collection
         }
     }
 
@@ -107,7 +107,7 @@ class CsvImporter
 }
 ```
 
-### RouteRegistrar（抜粋）
+### RouteRegistrar (Excerpt)
 
 ```php
 private function handleCreateImport(ServerRequestInterface $request): ResponseInterface
@@ -151,38 +151,38 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ---
 
-## 設計のポイント
+## Design Notes
 
-### PHP 8.4: str_getcsv() の $escape 必須化
+### PHP 8.4: str_getcsv() Requires $escape
 
-PHP 8.4 で `str_getcsv()` の `$escape` パラメータが必須になった（デフォルト値変更への移行期間）。
-明示しないと deprecation が発生する。
+In PHP 8.4 the `$escape` parameter of `str_getcsv()` became required (a transition period ahead of a change to its default value).
+Omitting it triggers a deprecation.
 
 ```php
 // NG: PHP 8.4 deprecation
 $fields = str_getcsv($line);
 
-// OK: $escape を明示する（RFC 4180 互換）
+// OK: pass $escape explicitly (RFC 4180 compatible)
 $fields = str_getcsv($line, ',', '"', '\\');
 ```
 
-また、`str_getcsv()` は空フィールドに `null` を返すことがある。PHP 8.4 では `trim(null)` も deprecation になるため明示的に処理する:
+In addition, `str_getcsv()` can return `null` for empty fields. In PHP 8.4 `trim(null)` is also deprecated, so handle it explicitly:
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
 ```
 
-### 部分成功パターン
+### Partial Success Pattern
 
-バルクインポートでは「全行成功か全行失敗か」ではなく **有効行のみインポート + 無効行のエラー収集** が実用的:
+For bulk imports, **importing only the valid rows and collecting errors for the invalid ones** is more practical than all-or-nothing:
 
 ```php
 $parsed = $this->importer->parse($csv);
-// $parsed['rows'] = 有効行リスト → INSERT
+// $parsed['rows'] = list of valid rows → INSERT
 // $parsed['errors'] = [{row: 3, value: "bad@", error: "invalid email format"}, ...]
 ```
 
-レスポンスで `imported_rows` / `failed_rows` / `errors` を返す:
+The response returns `imported_rows` / `failed_rows` / `errors`:
 
 ```json
 {
@@ -192,10 +192,10 @@ $parsed = $this->importer->parse($csv);
 }
 ```
 
-### バッチ内重複メール検知
+### Detecting Duplicate Emails within a Batch
 
-同じ CSV ファイルに同一メールが複数行含まれていても DB 制約に頼るのではなく、
-インポーター側でハッシュマップを使って先行して検知する:
+When the same email appears on several rows of one CSV file, do not rely on a DB constraint;
+detect it up front in the importer with a hash map:
 
 ```php
 $seenEmails = [];
@@ -207,36 +207,36 @@ if (isset($seenEmails[$email])) {
 $seenEmails[$email] = true;
 ```
 
-DB 制約エラーをキャッチする方法は、行が INSERT されたかどうかが不明になり、
-エラーメッセージも不明瞭になる。先行検知の方が明示的で UX が良い。
+Catching DB constraint errors leaves it unclear whether a row was INSERTed,
+and the error messages are unclear too. Detecting duplicates up front is more explicit and gives a better UX.
 
-### CRLF 対応
+### CRLF Support
 
-Windows 生成 CSV は `\r\n` で改行される。`preg_split('/\r\n|\r|\n/', ...)` で統一処理:
+CSV files generated on Windows use `\r\n` line breaks. `preg_split('/\r\n|\r|\n/', ...)` handles all variants uniformly:
 
 ```php
 $lines = preg_split('/\r\n|\r|\n/', trim($csv));
 ```
 
-### errors フィールドの JSON 永続化
+### Persisting the errors Field as JSON
 
-`errors` は DB の TEXT 列に JSON 文字列として保存し、取得時にデコードする:
+`errors` is stored as a JSON string in a DB TEXT column and decoded on read:
 
 ```php
-// 保存
+// save
 json_encode($errors)
 
-// 取得・フォーマット
+// read and format
 $errors = json_decode((string) $job['errors'], true) ?? [];
 ```
 
-SQLite に JSON 型はないため TEXT で代用する。MySQL も同様（JSON 型を使っても良いが互換性のため TEXT にした）。
+SQLite has no JSON type, so TEXT is used instead. The same applies to MySQL (its JSON type would also work, but TEXT was chosen for compatibility).
 
 ---
 
-## レスポンス例
+## Response Examples
 
-### POST /imports（部分成功）
+### POST /imports (partial success)
 
 ```json
 {
@@ -254,7 +254,7 @@ SQLite に JSON 型はないため TEXT で代用する。MySQL も同様（JSON
 }
 ```
 
-### GET /imports/{id}（レコード含む）
+### GET /imports/{id} (with records)
 
 ```json
 {
@@ -274,22 +274,22 @@ SQLite に JSON 型はないため TEXT で代用する。MySQL も同様（JSON
 
 ---
 
-## MySQL 統合テスト
+## MySQL Integration Tests
 
-MySQL 環境では `MYSQL_HOST` 環境変数を設定して統合テストを実行する:
+In a MySQL environment, set the `MYSQL_HOST` environment variable to run the integration tests:
 
 ```bash
 MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_DATABASE=ft_test \
   MYSQL_USER=ft_user MYSQL_PASSWORD=ft_pass phpunit
 ```
 
-統合テストで検証すること:
-- 100 行バルクインポートが正しく全件 INSERT されること
-- 部分成功で有効行のみが DB に保存されること
-- バッチ内重複メールが検知・除外されること
+The integration tests verify that:
+- A 100-row bulk import INSERTs every row correctly
+- With partial success, only the valid rows are saved to the DB
+- Duplicate emails within a batch are detected and excluded
 
 ---
 
-## 参照実装
+## Reference Implementation
 
-`../NENE2-FT/importlog/` — FT158 フィールドトライアル（22 テスト + MySQL 統合テスト 5 件）
+`../NENE2-FT/importlog/` — FT158 field trial (22 tests + 5 MySQL integration tests)

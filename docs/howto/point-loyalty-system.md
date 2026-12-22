@@ -1,35 +1,35 @@
 ---
-title: "ポイント・ロイヤルティシステム"
+title: "Point and Loyalty System"
 category: product
 tags: [points, loyalty, idempotency, rbac, balance]
 difficulty: intermediate
 related: [point-ledger-api, credit-ledger]
 ---
 
-# ポイント・ロイヤルティシステム
+# Point and Loyalty System
 
-ポイント付与・消費・残高管理・admin 調整を備えたロイヤルティシステムの実装ガイド。
-冪等トランザクション（reference_id）・残高下限保護・admin RBAC を解説する。
+An implementation guide to a loyalty system with point earning, spending, balance management, and admin adjustments.
+It covers idempotent transactions (reference_id), balance floor protection, and admin RBAC.
 
-## 概要
+## Overview
 
-- ユーザーがポイントを獲得（earn）・消費（spend）できる
-- admin のみポイントを直接調整（adjust: add/subtract）できる
-- 残高はトランザクションの `balance_after` を積み上げて管理
-- `reference_id` による冪等トランザクション（二重付与・二重消費防止）
-- `max_uses` ではなく上限金額（MAX_EARN_PER_TRANSACTION）でバルク不正付与を防ぐ
+- Users can earn and spend points
+- Only admins can adjust points directly (adjust: add/subtract)
+- The balance is managed by accumulating each transaction's `balance_after`
+- Idempotent transactions via `reference_id` (prevents double earning and double spending)
+- An amount cap (MAX_EARN_PER_TRANSACTION), rather than `max_uses`, prevents fraudulent bulk earning
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 説明 | 権限 |
+| Method | Path | Description | Permission |
 |---|---|---|---|
-| `GET` | `/users/{userId}/points` | 残高取得 | 本人 or admin |
-| `GET` | `/users/{userId}/points/history` | 履歴取得 | 本人 or admin |
-| `POST` | `/users/{userId}/points/earn` | ポイント付与 | 本人 or admin |
-| `POST` | `/users/{userId}/points/spend` | ポイント消費 | 本人 or admin |
-| `POST` | `/users/{userId}/points/adjust` | ポイント調整 | admin のみ |
+| `GET` | `/users/{userId}/points` | Get balance | Owner or admin |
+| `GET` | `/users/{userId}/points/history` | Get history | Owner or admin |
+| `POST` | `/users/{userId}/points/earn` | Earn points | Owner or admin |
+| `POST` | `/users/{userId}/points/spend` | Spend points | Owner or admin |
+| `POST` | `/users/{userId}/points/adjust` | Adjust points | Admin only |
 
-## データベース設計
+## Database Design
 
 ```sql
 CREATE TABLE point_transactions (
@@ -45,10 +45,10 @@ CREATE TABLE point_transactions (
 );
 ```
 
-`balance_after >= 0` の CHECK 制約が残高マイナスを DB レベルで防ぐ。
-`amount > 0` の CHECK 制約が 0 以下のトランザクションを DB レベルで拒否する。
+The `balance_after >= 0` CHECK constraint prevents a negative balance at the database level.
+The `amount > 0` CHECK constraint rejects transactions of zero or less at the database level.
 
-## 残高計算
+## Balance Calculation
 
 ```php
 public function getBalance(int $userId): int
@@ -61,10 +61,10 @@ public function getBalance(int $userId): int
 }
 ```
 
-最新トランザクションの `balance_after` が現在残高。
-別テーブルに残高を保持しないため、トランザクション履歴が唯一の真実源（SSOT）。
+The `balance_after` of the latest transaction is the current balance.
+Because no separate table holds the balance, the transaction history is the single source of truth (SSOT).
 
-## 冪等トランザクション（reference_id）
+## Idempotent Transactions (reference_id)
 
 ```php
 if ($referenceId !== null) {
@@ -73,13 +73,13 @@ if ($referenceId !== null) {
         return $this->responseFactory->create($this->formatTransaction($existing), 200);
     }
 }
-// ... 新規トランザクション処理
+// ... process a new transaction
 ```
 
-`reference_id` が既に存在する場合は既存トランザクションを返す（200）。
-二重クレジット・二重デビットを防ぐ。
+If the `reference_id` already exists, the existing transaction is returned (200).
+This prevents double credits and double debits.
 
-## ポイント消費の残高チェック
+## Balance Check When Spending Points
 
 ```php
 $balance = $this->repository->getBalance($targetUserId);
@@ -90,12 +90,12 @@ if ($balance < $amount) {
         'required' => $amount,
     ], 422);
 }
-$balanceAfter = $balance - $amount;  // 必ず >= 0
+$balanceAfter = $balance - $amount;  // always >= 0
 ```
 
-アプリ層で残高チェックを行い、DB の CHECK 制約と二重防御。
+The balance is checked in the application layer, which together with the database CHECK constraint gives two layers of defense.
 
-## admin 調整（adjust）
+## Admin Adjustment (adjust)
 
 ```php
 // adjust_type: 'add' (default) or 'subtract'
@@ -108,7 +108,7 @@ if ($adjustType === 'subtract') {
 $this->repository->addTransaction($userId, 'adjust', $amount, $balanceAfter, $description, null, $now);
 ```
 
-## 上限制御（MAX_EARN_PER_TRANSACTION）
+## Cap Control (MAX_EARN_PER_TRANSACTION)
 
 ```php
 private const int MAX_EARN_PER_TRANSACTION = 10000;
@@ -121,11 +121,11 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 }
 ```
 
-1 回のトランザクションで大量ポイントを不正付与する攻撃を防ぐ。
+This prevents attacks that fraudulently grant a large number of points in a single transaction.
 
-## アクセス制御
+## Access Control
 
-自分の残高・履歴は本人のみ参照可能。admin は全ユーザーを参照・操作可能。
+Only the owner can view their own balance and history. Admins can view and operate on all users.
 
 ```php
 if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
@@ -133,9 +133,9 @@ if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
 }
 ```
 
-earn/spend は自分のポイントのみ操作可能（他人のポイントを自分で増やせない）。
+earn/spend can only operate on your own points (you cannot increase another user's points yourself).
 
-## レスポンス例
+## Example Responses
 
 ### POST /users/2/points/earn
 ```json

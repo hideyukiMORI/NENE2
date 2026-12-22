@@ -56,8 +56,8 @@ CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 ```
 
 A descending index on `id` supports `ORDER BY id DESC` efficiently. SQLite's
-`INTEGER PRIMARY KEY` is already an alias for `rowid`, so the explicit index speeds up
-range queries beyond what the primary key alone provides.
+`INTEGER PRIMARY KEY` is already an alias for `rowid`, so the primary key alone already
+serves these range queries, and the explicit index adds little.
 
 ---
 

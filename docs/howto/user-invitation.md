@@ -71,7 +71,7 @@ Returning 409 when inviting a registered email reveals registration status to th
 
 ## Accepting an Invitation
 
-Check expiry **before** checking status — a pending-but-expired invitation must return 410, not 409:
+Check expiry **before** checking status — an expired invitation must return 410, not 409, whatever its status:
 
 ```php
 $invite = $this->repo->findByTokenOrNull($token);
@@ -128,7 +128,7 @@ pending ──accept──► accepted
 pending ──cancel──► cancelled
 ```
 
-Once an invitation leaves `pending`, no further transitions are allowed. Attempting to accept an `accepted` or `cancelled` invitation returns 409.
+Once an invitation leaves `pending`, no further transitions are allowed. Attempting to accept an `accepted` or `cancelled` invitation returns 409, or 410 if it has also expired.
 
 ## Security Properties
 

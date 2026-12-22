@@ -111,11 +111,15 @@ npm install --prefix frontend
 npm run dev --prefix frontend
 ```
 
+前端开发服务器会将 API 调用代理到 `app` 容器。参见 `docs/development/frontend-integration.md`。
+
 ## 可选：本地 MCP 服务器
 
 ```bash
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
 ```
+
+MCP 客户端配置参见 `docs/integrations/local-mcp-server.md`。
 
 ## 可选：在日志中验证 Request ID
 
@@ -136,6 +140,7 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/loc
 你也可以提供自己的 ID：
 ```bash
 curl -i -H 'X-Request-Id: my-trace-id' http://localhost:8200/health
+# 同一 ID 会出现在响应头和 docker compose logs 中
 ```
 
 ## 故障排除
@@ -152,3 +157,6 @@ ports:
 
 **迁移时 MySQL 连接被拒绝**
 `mysql` 容器在 `docker compose up -d mysql` 后需要几秒才能就绪。等待片刻后重试。
+
+**`DB_HOST` 默认为 `127.0.0.1`，但在 Docker 内连接被拒绝**
+`.env.example` 为宿主机侧运行设置了 `DB_HOST=127.0.0.1`。在 `app` 容器内，`compose.yaml` 会注入 `DB_HOST=mysql`——使用 `docker compose up` 时，请确保你的 `.env` 没有用 `127.0.0.1` 覆盖它。

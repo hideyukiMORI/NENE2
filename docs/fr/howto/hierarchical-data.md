@@ -1,8 +1,20 @@
 # How-to : Données hiérarchiques avec chemin matérialisé
 
-> **Référence FT** : FT171 — Données hiérarchiques : chemin matérialisé `/1/3/7/`, INSERT puis UPDATE du chemin, sous-arbre via `WHERE path LIKE ? AND id != ?`, ancêtres obtenus par analyse du chemin, déplacement avec cascade vers les descendants, validations (profondeur max, circulaire, feuille seulement).
+> **Référence FT** : FT171 (`NENE2-FT/hierarchylog`) — Catégories hiérarchiques avec FK auto-référentielle et chemin matérialisé pour des requêtes de sous-arbre O(1).
 
-Ce guide montre comment construire une API de catégories hiérarchiques avec le pattern chemin matérialisé — stockage de la hiérarchie sous forme de chaîne de chemin (ex. `/1/3/7/`) pour des requêtes de sous-arbre O(1).
+Stocker un arbre de catégories (ou toute autre hiérarchie) dans une seule table SQL à l'aide d'une **clé étrangère auto-référentielle** (`parent_id`) et d'un **chemin matérialisé** (`/1/3/7/`), afin de permettre des requêtes de sous-arbre O(1).
+
+---
+
+## Quand utiliser ce pattern
+
+| À utiliser quand… | Envisager des alternatives quand… |
+|---|---|
+| La profondeur est bornée (≤ 5–10 niveaux) | La profondeur est illimitée et les changements de parent sont fréquents |
+| Les lectures de sous-arbres sont courantes | L'arbre subit beaucoup d'écritures, avec de nombreux déplacements |
+| Une solution à base de données unique est préférée | Les relations forment un graphe (plusieurs parents) |
+
+---
 
 ## Schéma
 
@@ -10,261 +22,169 @@ Ce guide montre comment construire une API de catégories hiérarchiques avec le
 CREATE TABLE categories (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     name       TEXT    NOT NULL,
-    parent_id  INTEGER,
-    path       TEXT    NOT NULL UNIQUE,
-    depth      INTEGER NOT NULL DEFAULT 0,
+    parent_id  INTEGER,                      -- NULL = nœud racine
+    path       TEXT    NOT NULL UNIQUE,      -- chemin matérialisé : "/1/", "/1/3/", "/1/3/7/"
+    depth      INTEGER NOT NULL DEFAULT 0,  -- 0 = racine
     created_at TEXT    NOT NULL,
     FOREIGN KEY (parent_id) REFERENCES categories(id)
 );
 ```
 
-`path` stocke le chemin complet depuis la racine : `/1/` pour un nœud racine, `/1/3/` pour un enfant, `/1/3/7/` pour un petit-enfant. `UNIQUE` sur `path` empêche les doublons.
+### Convention de chemin
 
-## Convention de chemin
+- Nœud racine : `/1/` (correspond à `/{id}/`)
+- Enfant de la racine, niveau 1 : `/1/3/`
+- Petit-enfant, niveau 2 : `/1/3/7/`
+- Commence et se termine toujours par `/`.
+- Après l'INSERT, calculer `path = parentPath . newId . '/'` et mettre à jour la ligne par un UPDATE.
 
-```
-Racine   :  /1/
-Enfant   :  /1/3/
-Petit-fils:  /1/3/7/
-```
+---
 
-- Commence et se termine par `/`
-- Chaque segment est l'`id` du nœud à ce niveau
-- La profondeur = le nombre de segments - 1
+## Opérations principales
 
-## Création d'un nœud — INSERT puis UPDATE
-
-SQLite (comme la plupart des DB) ne permet pas d'utiliser l'ID auto-généré dans le même INSERT. Utiliser une valeur temporaire puis mettre à jour :
+### Création (avec calcul du chemin)
 
 ```php
-public function create(string $name, ?int $parentId, string $now): int
-{
-    // 1. Insérer avec chemin temporaire
-    $this->executor->execute(
-        'INSERT INTO categories (name, parent_id, path, depth, created_at) VALUES (?, ?, ?, ?, ?)',
-        [$name, $parentId, '__tmp__', 0, $now],
-    );
-
-    $id = (int) $this->executor->lastInsertId();
-
-    // 2. Construire le vrai chemin
-    if ($parentId === null) {
-        $path  = '/' . $id . '/';
-        $depth = 0;
-    } else {
-        $parent = $this->findById($parentId);
-        $path   = $parent['path'] . $id . '/';
-        $depth  = $parent['depth'] + 1;
-    }
-
-    // 3. Mettre à jour avec le vrai chemin
-    $this->executor->execute(
-        'UPDATE categories SET path = ?, depth = ? WHERE id = ?',
-        [$path, $depth, $id],
-    );
-
-    return $id;
-}
+// 1. INSERT avec une valeur temporaire
+$id = $this->db->insert(
+    'INSERT INTO categories (name, parent_id, path, depth, created_at) VALUES (?, ?, ?, ?, ?)',
+    [$name, $parentId, '__tmp__', $depth, $now],
+);
+// 2. Corriger le chemin maintenant que l'id est connu
+$path = $parentPath . $id . '/';
+$this->db->execute('UPDATE categories SET path = ? WHERE id = ?', [$path, $id]);
 ```
 
-## Requête de sous-arbre — O(1) avec LIKE sur index
-
-Tous les descendants ont un chemin qui **commence par** le chemin du nœud parent :
+### Requête de sous-arbre (O(1) sur la colonne path indexée)
 
 ```php
-public function getSubtree(int $id): array
-{
-    $node = $this->findById($id);
-    if ($node === null) {
-        return [];
-    }
-
-    return $this->executor->fetchAll(
-        'SELECT * FROM categories WHERE path LIKE ? AND id != ? ORDER BY path',
-        [$node['path'] . '%', $id],
-    );
-}
+// Tous les descendants du nœud de chemin "/1/3/"
+$rows = $this->db->fetchAll(
+    "SELECT * FROM categories WHERE path LIKE ? AND id != ? ORDER BY path",
+    [$root->path . '%', $rootId],
+);
 ```
 
-`path LIKE '/1/3/%'` retourne tous les descendants de `/1/3/`. Exclure le nœud lui-même avec `AND id != ?`.
-
-## Ancêtres depuis l'analyse du chemin
-
-Les ancêtres sont encodés dans le chemin — pas besoin de requête récursive :
+### Ancêtres
 
 ```php
-public function getAncestors(int $id): array
-{
-    $node = $this->findById($id);
-    if ($node === null) {
-        return [];
-    }
-
-    // "/1/3/7/" → ["1", "3", "7"] → [1, 3, 7] → exclure l'ID propre
-    $segments  = array_filter(explode('/', $node['path']));
-    $ancestorIds = array_map('intval', array_filter(
-        $segments,
-        fn(string $s) => (int) $s !== $id,
-    ));
-
-    if (empty($ancestorIds)) {
-        return [];
-    }
-
-    $placeholders = implode(',', array_fill(0, count($ancestorIds), '?'));
-    return $this->executor->fetchAll(
-        "SELECT * FROM categories WHERE id IN ($placeholders) ORDER BY depth",
-        $ancestorIds,
-    );
-}
+// Chemin "/1/3/7/" → ids des ancêtres [1, 3]
+$parts = array_filter(explode('/', $node->path));
+$ancestorIds = array_filter(
+    array_map('intval', $parts),
+    fn(int $pid) => $pid !== $node->id,
+);
 ```
 
-## Déplacement d'un nœud — Cascade vers les descendants
-
-Déplacer un nœud nécessite de mettre à jour son propre chemin et celui de tous ses descendants :
+### Déplacement (cascade vers les descendants)
 
 ```php
-public function move(int $id, ?int $newParentId): void
-{
-    $node = $this->findById($id);
-    $oldPath = $node['path'];
+$oldPath = $node->path;
+$newPath = $newParentPath . $id . '/';
 
-    // Calculer le nouveau chemin
-    if ($newParentId === null) {
-        $newPath  = '/' . $id . '/';
-        $newDepth = 0;
-    } else {
-        $parent   = $this->findById($newParentId);
-        $newPath  = $parent['path'] . $id . '/';
-        $newDepth = $parent['depth'] + 1;
-    }
-
-    $depthDelta = $newDepth - $node['depth'];
-
-    // Mettre à jour le nœud lui-même
-    $this->executor->execute(
-        'UPDATE categories SET path = ?, depth = ?, parent_id = ? WHERE id = ?',
-        [$newPath, $newDepth, $newParentId, $id],
-    );
-
-    // Mettre à jour tous les descendants (remplacer le préfixe de chemin)
-    $descendants = $this->executor->fetchAll(
-        'SELECT * FROM categories WHERE path LIKE ? AND id != ?',
-        [$oldPath . '%', $id],
-    );
-
-    foreach ($descendants as $desc) {
-        $updatedPath  = $newPath . substr($desc['path'], strlen($oldPath));
-        $updatedDepth = $desc['depth'] + $depthDelta;
-        $this->executor->execute(
-            'UPDATE categories SET path = ?, depth = ? WHERE id = ?',
-            [$updatedPath, $updatedDepth, $desc['id']],
-        );
-    }
-}
-```
-
-## Validations
-
-### Profondeur maximale
-
-```php
-private const int MAX_DEPTH = 10;
-
-if ($parentDepth + 1 > self::MAX_DEPTH) {
-    throw new CategoryDepthException("Max depth of " . self::MAX_DEPTH . " exceeded");
-}
-```
-
-### Référence circulaire (déplacement)
-
-Un nœud ne peut pas être déplacé dans son propre sous-arbre :
-
-```php
-$targetNode = $this->findById($newParentId);
-
-// Vérifier si le nouvel ancêtre est le nœud lui-même ou un de ses descendants
-if ($targetNode['path'] === $node['path'] ||
-    str_starts_with($targetNode['path'], $node['path'])) {
-    throw new CategoryCircularException("Cannot move a node into its own subtree");
-}
-```
-
-### Suppression — Feuille seulement
-
-```php
-$children = $this->executor->fetchAll(
-    'SELECT id FROM categories WHERE parent_id = ?',
-    [$id],
+// Mettre à jour le nœud lui-même
+$this->db->execute(
+    'UPDATE categories SET parent_id = ?, path = ?, depth = ? WHERE id = ?',
+    [$newParentId, $newPath, $newDepth, $id],
 );
 
-if (!empty($children)) {
-    throw new CategoryHasChildrenException("Cannot delete a category with children");
+// Répercuter en cascade sur tous les descendants
+foreach ($this->subtree($id) as $desc) {
+    $updatedPath  = $newPath . substr($desc->path, strlen($oldPath));
+    $updatedDepth = $desc->depth - $node->depth + $newDepth;
+    $this->db->execute(
+        'UPDATE categories SET path = ?, depth = ? WHERE id = ?',
+        [$updatedPath, $updatedDepth, $desc->id],
+    );
 }
 ```
+
+---
+
+## Règles de validation
+
+| Règle | Implémentation |
+|---|---|
+| Profondeur max | `if ($parent->depth >= MAX_DEPTH - 1) throw CategoryDepthException` |
+| Circulaire (déplacement sur soi-même) | `if ($newParentId === $id) throw CategoryCircularException` |
+| Circulaire (descendant) | `if (str_starts_with($newParent->path, $node->path)) throw CategoryCircularException` |
+| Suppression des feuilles seulement | `if ($children !== []) throw CategoryHasChildrenException` |
+| Dépassement de profondeur au déplacement | Vérifier `$newDepth + maxSubtreeRelativeDepth >= MAX_DEPTH` avant de déplacer |
+
+---
 
 ## Endpoints
 
-| Méthode    | Chemin                          | Description                              |
-|------------|---------------------------------|------------------------------------------|
-| `POST`     | `/categories`                   | Créer une catégorie                      |
-| `GET`      | `/categories`                   | Lister les catégories racines            |
-| `GET`      | `/categories/{id}`              | Obtenir une catégorie avec ancêtres      |
-| `DELETE`   | `/categories/{id}`              | Supprimer une catégorie (feuille seulement) |
-| `GET`      | `/categories/{id}/subtree`      | Obtenir le sous-arbre                    |
-| `GET`      | `/categories/{id}/ancestors`    | Obtenir les ancêtres                     |
-| `POST`     | `/categories/{id}/move`         | Déplacer un nœud                        |
+| Méthode | Chemin | Description |
+|---|---|---|
+| `GET` | `/categories` | Lister les catégories racines (`?parent_id=N` pour les enfants) |
+| `POST` | `/categories` | Créer une catégorie |
+| `GET` | `/categories/{id}` | Obtenir une catégorie avec sa chaîne d'ancêtres |
+| `GET` | `/categories/{id}/subtree` | Obtenir tous les descendants |
+| `PUT` | `/categories/{id}` | Renommer une catégorie |
+| `PATCH` | `/categories/{id}/move` | Déplacer vers un nouveau parent (`parent_id: null` pour la racine) |
+| `DELETE` | `/categories/{id}` | Supprimer une feuille (rejeté avec 409 si elle a des enfants) |
 
-## Forme de réponse
+---
 
-`GET /categories/{id}` inclut le tableau `ancestors` :
+## Formes de réponse
+
+### Objet catégorie
 
 ```json
 {
-    "id": 7,
-    "name": "Électronique mobile",
-    "parent_id": 3,
-    "path": "/1/3/7/",
-    "depth": 2,
-    "ancestors": [
-        { "id": 1, "name": "Racine", "depth": 0 },
-        { "id": 3, "name": "Électronique", "depth": 1 }
-    ]
+  "id": 7,
+  "name": "PHP Frameworks",
+  "parent_id": 3,
+  "path": "/1/3/7/",
+  "depth": 2,
+  "created_at": "2026-01-01T00:00:00+00:00"
 }
 ```
 
-## Exceptions de domaine
+### GET /categories/{id} avec ancêtres
 
-```php
-class CategoryNotFoundException extends DomainException {}
-class CategoryDepthException extends DomainException {}
-class CategoryCircularException extends DomainException {}
-class CategoryHasChildrenException extends DomainException {}
+```json
+{
+  "data": { ... },
+  "ancestors": [
+    { "id": 1, "name": "Technology", "depth": 0, ... },
+    { "id": 3, "name": "Programming", "depth": 1, ... }
+  ]
+}
 ```
 
-Les associer aux codes de statut HTTP appropriés dans le gestionnaire d'erreurs :
-- `CategoryNotFoundException` → 404
-- `CategoryDepthException` → 422
-- `CategoryCircularException` → 422
-- `CategoryHasChildrenException` → 409
+---
 
-## Compromis
+## Structure de la couche domaine
 
-| Approche | Requête de sous-arbre | Déplacement | Profondeur |
-|----------|----------------------|-------------|------------|
-| **Chemin matérialisé** | O(1) LIKE sur index | O(n) mise à jour des descendants | Limitée par la longueur de chaîne |
-| Table de fermeture | O(1) JOIN | O(sous-arbre × ancêtres) mise à jour | Illimitée |
-| Ensembles imbriqués | O(1) `left BETWEEN` | O(n) renumérotation | Illimitée |
+```
+src/Category/
+├── Category.php                    # entité readonly
+├── CategoryRepository.php          # opérations sur l'arbre (create / list / subtree / ancestors / move / delete)
+├── RouteRegistrar.php              # relie les handlers HTTP au Router
+├── CategoryNotFoundException.php
+├── CategoryDepthException.php
+├── CategoryCircularException.php
+└── CategoryHasChildrenException.php
+```
 
-Le chemin matérialisé est le meilleur compromis pour les hiérarchies où les déplacements sont rares, avec des lectures fréquentes de sous-arbres.
+---
 
-## À ne pas faire
+## Compromis face aux ensembles imbriqués / tables de fermeture
 
-| Anti-pattern | Risque |
-|---|---|
-| Utiliser `parent_id` seul (liste d'adjacence) | Les requêtes de sous-arbre nécessitent une récursion sur N niveaux |
-| `path` sans index UNIQUE | Chemins dupliqués ; sous-arbres corrompus |
-| Mettre à jour `path` sans cascade vers les descendants | Les descendants ont des chemins invalides après déplacement |
-| Pas de garde de profondeur max | Les hiérarchies profondes causent des chemins extrêmement longs |
-| Permettre la suppression des nœuds non-feuilles | Les enfants orphelins restent avec des chemins corrompus |
-| Pas de vérification de circularité dans le déplacement | Déplacer `/1/3/` dans `/1/3/7/` crée une boucle infinie |
+| Approche | Lecture de sous-arbre | Insertion | Déplacement |
+|---|---|---|---|
+| **Chemin matérialisé** (ce guide) | Rapide (`LIKE`) | O(1) | O(taille du sous-arbre) |
+| Table de fermeture | Rapide (jointure) | O(ancêtres) | O(sous-arbre × ancêtres) |
+| Ensembles imbriqués | Rapide (`BETWEEN`) | O(table) | O(table) |
+
+Le chemin matérialisé est le meilleur compromis pour les arbres de profondeur bornée où les déplacements sont rares. Utiliser une table de fermeture quand les requêtes d'ancêtres doivent se faire uniquement sur l'index et que les déplacements sont fréquents.
+
+---
+
+## Voir aussi
+
+- [Ajouter un endpoint avec base de données](./add-database-endpoint.md)
+- [Ajouter la pagination](./add-pagination.md)
+- [Suppression logique](./soft-delete.md)

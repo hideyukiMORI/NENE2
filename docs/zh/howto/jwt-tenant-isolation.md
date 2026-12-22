@@ -1,6 +1,6 @@
 # 操作指南：JWT 多租户隔离
 
-> **FT 参考**：FT342（`NENE2-FT/tenantlog`）——带 JWT Bearer 认证的多租户笔记 API，tenant_id 嵌入令牌声明，严格按租户限定查询范围，跨租户 IDOR 以 404 阻断，tenant_id 从不在响应中暴露，13 个测试 / 30+ 个断言全部通过。
+> **FT 参考**：FT342（`NENE2-FT/tenantlog`）——带 JWT Bearer 认证的多租户笔记 API，tenant_id 嵌入令牌声明，严格按租户限定查询范围，跨租户 IDOR 以 404 阻断，tenant_id 从不在响应中暴露，13 个测试 / 30+ 个断言 PASS。
 
 本指南展示如何使用 JWT 令牌携带 `tenant_id` 声明，将所有查询限定在已认证的租户范围内，并防止跨租户数据访问。
 

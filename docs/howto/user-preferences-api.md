@@ -35,7 +35,7 @@ Default values live in application code, not the DB.
 | `language` | enum | `"en"` | `en`, `ja`, `fr` |
 | `notifications_enabled` | boolean string | `"true"` | `"true"`, `"false"` |
 | `items_per_page` | integer string | `"20"` | `"5"` – `"100"` |
-| `timezone` | string | `"UTC"` | any IANA timezone |
+| `timezone` | string | `"UTC"` | any string (IANA timezone expected, not checked) |
 
 ## Endpoints
 

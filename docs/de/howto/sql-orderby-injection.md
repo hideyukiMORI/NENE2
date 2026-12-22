@@ -26,7 +26,7 @@ zeitbasierte Angriffe durchführen, Informationen abgreifen oder Fehler provozie
 ## Die einzige sichere Lösung: Explizite Allowlist
 
 ```php
-// ✅ SICHER — Allowlist + in_array strict
+// ✅ SAFE — Allowlist + in_array strict
 public const array SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
 public const array SORT_DIRS    = ['asc', 'desc'];
 

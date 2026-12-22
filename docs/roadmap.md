@@ -520,7 +520,7 @@ Goal: consolidate Phase 44–46 additions into a versioned release.
 
 Tracked by `docs/milestones/2026-05-v1.1.md`.
 
-## Phase 48: JsonRequestBodyParser — 400/422 分離 (#354)
+## Phase 48: JsonRequestBodyParser — 400/422 Separation (#354)
 
 Goal: make the boundary between malformed JSON (400) and structurally valid but semantically
 invalid JSON (422) explicit, so clients can distinguish parse errors from validation errors.
@@ -614,7 +614,7 @@ Goal: fix nav/sidebar links that send users back to the English site when they n
 Goal: validate that the v1.4.0 scaffold workflow is sufficient to build a third domain entity
 from scratch without leaning on the existing Note/Tag implementation as a crutch.
 
-Project: **hoplog** — クラフトビールテイスティングノート JSON API (`hideyukimori/nene2: ^1.4`,
+Project: **hoplog** — craft beer tasting notes JSON API (`hideyukimori/nene2: ^1.4`,
 PHP 8.4, 3 domains / 15 routes, PHPUnit 18/18, PHPStan level 8, CS-Fixer clean).
 
 - Implemented Brewery / Beer / TastingNote domains with full CRUD + list pagination
@@ -645,20 +645,20 @@ client-specific custom problem types also point to `nene2.dev`.
 
 Goal: address the highest-impact documentation gaps and one design fix found in Field Trial 10.
 
-- #423: `Router::PARAMETERS_ATTRIBUTE` をハンドラリファレンスに追記（F-2 高）
-- #424: SQLite アダプター使用時の環境変数ドキュメント追記（F-4 docs 高）
-- #425: SQLite アダプター時に `DB_HOST` / `DB_USER` / `DB_CHARSET` バリデーション免除（F-4 design 高）
-- #427: `ContainerBuilder::set()` 後勝ちルール・`ValidationException` 構築例・PHP-CS-Fixer `--allow-risky=yes` 追記（F-1/F-7/F-9）
-- #428: php:8.4-cli ベースの推奨 Dockerfile を How-to に掲載（F-3）
+- #423: Add `Router::PARAMETERS_ATTRIBUTE` to the handler reference (F-2 high)
+- #424: Add documentation on environment variables when using the SQLite adapter (F-4 docs high)
+- #425: Exempt `DB_HOST` / `DB_USER` / `DB_CHARSET` from validation with the SQLite adapter (F-4 design high)
+- #427: Add the last-wins rule of `ContainerBuilder::set()`, a `ValidationException` construction example, and PHP-CS-Fixer `--allow-risky=yes` (F-1/F-7/F-9)
+- #428: Publish a recommended Dockerfile based on php:8.4-cli in the How-to (F-3)
 
 ## Phase 61: FT10 Follow-up — Feature Improvements (#426, #429)
 
 Goal: address the feature-level improvements found in Field Trial 10.
 
-- #426: `APP_DEBUG=true` 時に例外メッセージを `detail` またはデバッグログに出力（F-5 高）
-- #429: ページネーションレスポンスの `total` フィールド対応を設計・実装（F-8）
+- #426: Output the exception message to `detail` or the debug log when `APP_DEBUG=true` (F-5 high)
+- #429: Design and implement support for a `total` field in pagination responses (F-8)
 
-## Phase 62: Field Trial 11 — JWT 認証フローの AI 実装可能性検証 (#434) ✅
+## Phase 62: Field Trial 11 — Verifying AI Implementability of the JWT Authentication Flow (#434) ✅
 
 Goal: validate that Claude can implement a full JWT authentication flow using only NENE2
 documentation, and record friction points in the authentication ergonomics area.
@@ -666,7 +666,7 @@ documentation, and record friction points in the authentication ergonomics area.
 Theme: **Authentication Ergonomics** — JWT Bearer setup, middleware wiring, user-scoped
 resource access, and 401/403 response patterns.
 
-App: **tasklog** — タスク管理 API (`composer require hideyukimori/nene2:^1.4` から 0 構築)
+App: **tasklog** — task management API (built from zero with `composer require hideyukimori/nene2:^1.4`)
 
 - [x] User domain: register, login, JWT issuance
 - [x] Task domain: CRUD + pagination, protected by Bearer middleware
@@ -674,7 +674,7 @@ App: **tasklog** — タスク管理 API (`composer require hideyukimori/nene2:^
 - [x] Open follow-up Issues: #440 (F-1), #441 (F-2), #442 (F-3), #443 (F-4)
 - Result: PHPUnit 12/12, PHPStan level 8 clean, PHP-CS-Fixer clean
 
-## Phase 63: FT11 フォローアップ — BearerTokenMiddleware パスマッチング改善 (#440, #441)
+## Phase 63: FT11 Follow-up — BearerTokenMiddleware Path Matching Improvements (#440, #441)
 
 Goal: address the highest-impact friction points from Field Trial 11.
 
@@ -682,7 +682,7 @@ Goal: address the highest-impact friction points from Field Trial 11.
 - #441: Relax RuntimeApplicationFactory auth parameter type to MiddlewareInterface
 - Optional: add-jwt-authentication.md how-to guide (covers workarounds for F-1 to F-3)
 
-## Phase 65: Field Trial 12-A — 多対多リレーションの AI 実装可能性検証 (#453) ✓
+## Phase 65: Field Trial 12-A — Verifying AI Implementability of Many-to-Many Relations (#453) ✓
 
 Goal: validate that Claude can implement many-to-many relationships using only NENE2
 documentation, and record friction points in the relational data design area.
@@ -690,14 +690,14 @@ documentation, and record friction points in the relational data design area.
 Theme: **Relational Data Ergonomics** — JOIN queries, cascade deletes, M:N pagination,
 and tag-based filtering.
 
-App: **tagmark** — ブックマーク管理 API (`composer require hideyukimori/nene2:^1.4` から 0 構築)
+App: **tagmark** — bookmark management API (built from zero with `composer require hideyukimori/nene2:^1.4`)
 
 - [x] User domain (reuse FT11 JWT auth pattern)
 - [x] Bookmark / Tag domains with M:N join table
 - [x] Tag assignment/removal, tag-based filtering, cascade deletes (19 tests, 45 assertions)
 - [x] 7 friction points recorded (F-1 to F-7); F-1/F-2/F-7 resolved in v1.4.1; follow-up Issue #457
 
-## Phase 66: Field Trial 12-B — MCP ファースト（Knowledge Base API）(#454) ✓
+## Phase 66: Field Trial 12-B — MCP First (Knowledge Base API) (#454) ✓
 
 Goal: validate MCP tool authoring ergonomics — docs/mcp/tools.json authoring, safety levels,
 and the read/write tool workflow.
@@ -708,7 +708,7 @@ App: **knowledgelog** — FAQ / document knowledge base API
 - [x] 7 MCP tools (3 read + 4 write), OpenAPI spec, MCP validation passes
 - [x] 5 friction points recorded (F-1 to F-5); F-2/F-3 resolved in PR #464; follow-up Issues #459–#463
 
-## Phase 67: Field Trial 12-C — 公開 + 管理者の二層アクセス（Product Catalog API）(#455) ✓
+## Phase 67: Field Trial 12-C — Two-Tier Public + Admin Access (Product Catalog API) (#455) ✓
 
 Goal: validate multi-auth ergonomics — API key + JWT Bearer + public access coexisting
 in one application.
@@ -719,25 +719,25 @@ App: **shoplog** — product catalog API with 3-tier access model
 - [x] MultiAuthMiddleware pattern: Bearer for /me/*, WriteApiKeyMiddleware for writes
 - [x] 6 friction points recorded (F-1 to F-6); F-2/F-5 resolved in PR #470; follow-up Issues #466–#469
 
-## Phase 68: Field Trial 13 — MySQL + Phinx マイグレーション（Event Management API）(#472) ✓
+## Phase 68: Field Trial 13 — MySQL + Phinx Migrations (Event Management API) (#472) ✓
 
 Goal: validate database ergonomics — MySQL setup, Phinx migration authoring,
 DatabaseConfig wiring, and a production-like environment, all from a consumer project.
 
-App: **eventlog** — イベント管理 API (MySQL + Phinx + M:N + Multi-Auth)
+App: **eventlog** — event management API (MySQL + Phinx + M:N + Multi-Auth)
 
-Result: 14/14 PHPUnit, PHPStan level 8, PHP-CS-Fixer 全通過。摩擦 5 件（F-1〜F-5）。
-F-2/F-3/F-4 フォローアップ Issues #474–#476 → docs PR で解消。
+Result: 14/14 PHPUnit, PHPStan level 8, PHP-CS-Fixer all passing. 5 friction points (F-1 to F-5).
+F-2/F-3/F-4 follow-up Issues #474–#476 → resolved in docs PRs.
 
-## Phase 69: Field Trial 14 — CompositeAuthMiddleware + M:N + 3 層アクセスモデル（postboard）(#479) ✓
+## Phase 69: Field Trial 14 — CompositeAuthMiddleware + M:N + 3-Tier Access Model (postboard) (#479) ✓
 
 Goal: validate `CompositeAuthMiddleware` ergonomics in a real consumer project.
 Three-tier auth (public / Bearer / API key), M:N (Post ↔ Tag), SQLite.
 
-App: **postboard** — 投稿ボード API (CompositeAuthMiddleware + M:N + JWT + API Key)
+App: **postboard** — message board API (CompositeAuthMiddleware + M:N + JWT + API Key)
 
-Result: 31/31 PHPUnit, PHPStan level 8, PHP-CS-Fixer 全通過。摩擦 4 件（F-1〜F-4）。
-F-1 最重要: CompositeAuthMiddleware が v1.4.1 未収録 → v1.4.2 リリースで解消（Issue #481）。
+Result: 31/31 PHPUnit, PHPStan level 8, PHP-CS-Fixer all passing. 4 friction points (F-1 to F-4).
+F-1 most important: CompositeAuthMiddleware was not included in v1.4.1 → resolved with the v1.4.2 release (Issue #481).
 
 ## Phase 70: Howto Library Sprint — Phase I: Documentation Catch-up ✓
 
@@ -793,25 +793,25 @@ Goal: make the library of 100+ guides navigable and publish it as a reference co
 - VitePress documentation site updated with all new howto pages
 - Sidebar / nav restructured around pattern categories
   (Auth, Security, Database, API Design, Social, E-commerce, System Patterns)
-- VitePress 全ロケールで howto 全 256 件を動的サイドバー生成（#1302）
+- Dynamic sidebar generation for all 256 howtos in every VitePress locale (#1302)
 - Tag the library milestone as **Howto Library v1**
-- **Result**: 256 howto guides, 6 locales (en/ja/fr/zh/de/pt-br) で完全同期
+- **Result**: 256 howto guides, fully synchronized across 6 locales (en/ja/fr/zh/de/pt-br)
 
 ## Phase 74: DX Trial Improvements v1.5.x ✅
 
-Goal: convert the friction collected from DX Trial 01〜26 (78 試験) into shipped
+Goal: convert the friction collected from DX Trial 01 to 26 (78 trials) into shipped
 public APIs, ADRs, and howto callouts so the next FT loop does not run into the
 same gotchas.
 
-- IMP-04 `DatabaseConfig::sqlite($path)` ファクトリ追加（#1304）
-- IMP-07 `DatabaseConstraintException` の Packagist 公開状態確認 + TODO 整理（#1306）
-- IMP-14 `Nene2\Testing\DatabaseTestKit` 新規 stable public API + ADR 0012（#1308）
-- IMP-01 `Router::param()` を ADR 0009 stable API に正式記載（#1318）
-- IMP-09/19/15/12/20/02/11/16: `add-database-endpoint.md` 一括追記（#1310）
-- IMP-18/10/05: `use-transactions.md` 追記（#1312）
-- IMP-13/17: PSR-15 namespace + `withParsedBody` バイパス trap（#1314）
-- IMP-03/21: SQLite `FOR UPDATE` 不可 + PHP regex `$` デリミタ干渉（#1316）
-- **Result**: 全 14 IMP 完了、ADR 0009 stable API 表に 3 surface 追加、新規 ADR 0012
+- IMP-04 Add the `DatabaseConfig::sqlite($path)` factory (#1304)
+- IMP-07 Confirm the Packagist publication status of `DatabaseConstraintException` + clean up TODOs (#1306)
+- IMP-14 `Nene2\Testing\DatabaseTestKit` new stable public API + ADR 0012 (#1308)
+- IMP-01 Formally document `Router::param()` in the ADR 0009 stable API (#1318)
+- IMP-09/19/15/12/20/02/11/16: Batch additions to `add-database-endpoint.md` (#1310)
+- IMP-18/10/05: Additions to `use-transactions.md` (#1312)
+- IMP-13/17: PSR-15 namespace + `withParsedBody` bypass trap (#1314)
+- IMP-03/21: SQLite `FOR UPDATE` not supported + PHP regex `$` delimiter interference (#1316)
+- **Result**: All 14 IMPs completed, 3 surfaces added to the ADR 0009 stable API table, new ADR 0012
 
 ## Phase 75: Framework Hardening — Installer, Fail-Closed Auth, Audit (v1.6.0–v1.7.0) ✅
 

@@ -135,7 +135,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
 
     // VULN-I: ungültiges Format → sofort 404 (keine DB-Abfrage)
     if ($rawToken === null || !preg_match('/^[0-9a-f]{64}$/', $rawToken)) {
-        return $this->responseFactory->create(['error' => 'Sitzung nicht gefunden.'], 404);
+        return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
     // IDOR-Guard: revokeForUser gibt false zurück wenn:
@@ -146,7 +146,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
     $revoked = $this->repository->revokeForUser($rawToken, $userId);
 
     if (!$revoked) {
-        return $this->responseFactory->create(['error' => 'Sitzung nicht gefunden.'], 404);
+        return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
     return $this->responseFactory->create([], 204);
@@ -185,7 +185,7 @@ $limit = V::queryInt($params, 'limit', 1, self::MAX_LIMIT, self::DEFAULT_LIMIT);
 
 if ($limit === null) {
     return $this->responseFactory->create(
-        ['error' => sprintf('limit muss zwischen 1 und %d liegen.', self::MAX_LIMIT)],
+        ['error' => sprintf('limit must be between 1 and %d.', self::MAX_LIMIT)],
         422,
     );
 }
@@ -204,7 +204,7 @@ private const TOKEN_PATTERN = '/^[0-9a-f]{64}$/';
 
 // Im Handler:
 if ($rawToken === null || !preg_match(self::TOKEN_PATTERN, $rawToken)) {
-    return $this->responseFactory->create(['error' => 'Sitzung nicht gefunden.'], 404);
+    return $this->responseFactory->create(['error' => 'Session not found.'], 404);
 }
 ```
 
@@ -215,9 +215,9 @@ Das blockiert SQL-Injection-Strings, Path-Traversal-Versuche und Tokens falscher
 ## Testergebnisse (FT186)
 
 ```
-54 Tests / 116 Assertions — alle bestanden
-PHPStan Level 8 — keine Fehler
-PHP CS Fixer — sauber
+54 tests / 116 assertions — all PASS
+PHPStan level 8 — no errors
+PHP CS Fixer — clean
 ```
 
 Abdeckung von VULN-A bis VULN-L:

@@ -234,7 +234,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Risque** : Aucune route `POST /auth/register` n'existe. Les utilisateurs de test doivent être insérés directement en DB, ce qui contourne la politique de hachage de mot de passe appliquée par l'application.
 
-**Verdict** : **LACUNE DE CONCEPTION** — ajouter `POST /auth/register` avec validation d'email et hachage Argon2id.
+**Verdict** : **DESIGN GAP** — ajouter `POST /auth/register` avec validation d'email et hachage Argon2id.
 
 ---
 
@@ -250,11 +250,11 @@ if (strlen($jwtSecret) < 32) {
 
 **Risque** : `TOKEN_TTL_SECONDS = 3600`. Les tokens volés restent valides jusqu'à une heure.
 
-**Verdict** : **CONSIDÉRATION DE CONCEPTION** — 1 heure est acceptable pour la plupart des API. Pour les opérations sensibles, utiliser des TTL plus courts (5–15 min) avec des tokens de rafraîchissement. Rendre le TTL configurable.
+**Verdict** : **DESIGN CONSIDERATION** — 1 heure est acceptable pour la plupart des API. Pour les opérations sensibles, utiliser des TTL plus courts (5–15 min) avec des tokens de rafraîchissement. Rendre le TTL configurable.
 
 ---
 
-### V-07 — `password_hash` n'est pas dans les claims JWT ✅ SAFE
+### V-07 — `password_hash` n'est pas dans les claims JWT
 
 **Risque** : L'appel `issue()` n'inclut que `sub`, `email`, `iat`, `exp`.
 
@@ -262,7 +262,7 @@ if (strlen($jwtSecret) < 32) {
 
 ---
 
-### V-08 — Injection SQL via email 🚫 BLOCKED
+### V-08 — Injection SQL via email
 
 **Attaque** : `{"email": "' OR '1'='1", "password": "x"}`
 
@@ -297,9 +297,9 @@ if (strlen($jwtSecret) < 32) {
 | V-01 | Pas de protection contre le brute-force | EXPOSED |
 | V-02 | Force du secret JWT (dépend de l'env) | EXPOSED |
 | V-03 | Pas de révocation de token | EXPOSED |
-| V-04 | Pas d'endpoint d'inscription | LACUNE DE CONCEPTION |
+| V-04 | Pas d'endpoint d'inscription | DESIGN GAP |
 | V-05 | Sensibilité à la casse de l'email / pas de normalisation | EXPOSED |
-| V-06 | TTL token 1 heure | CONSIDÉRATION DE CONCEPTION |
+| V-06 | TTL token 1 heure | DESIGN CONSIDERATION |
 | V-07 | password_hash pas dans les claims JWT | SAFE |
 | V-08 | Injection SQL via email | BLOCKED |
 | V-09 | Pas de validation du format de l'email | EXPOSED |

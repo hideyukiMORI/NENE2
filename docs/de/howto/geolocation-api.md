@@ -1,6 +1,6 @@
 # How-to: Geolocation API
 
-> **FT-Referenz**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine-Distanzberechnung, Koordinatenvalidierung (lat ±90, lng ±180), Nearby-Suche mit Bounding-Box-Vorfilter, Begrenzung auf den maximalen Radius (20.000 km), Guard gegen invertierte Bounding Boxes, ATK-01–12 alle BLOCKED, 25 Tests / 40 Assertions bestanden.
+> **FT-Referenz**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine-Distanzberechnung, Koordinatenvalidierung (lat ±90, lng ±180), Nearby-Suche mit Bounding-Box-Vorfilter, Begrenzung auf den maximalen Radius (20.000 km), Guard gegen invertierte Bounding Boxes, ATK-01–12 alle BLOCKED, 25 Tests / 40 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Orts-/Standort-API mit Koordinatenvalidierung, Proximity-Suche (nearby) und Bounding-Box-Suche aufgebaut wird.
 

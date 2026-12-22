@@ -29,7 +29,7 @@ nk_Vf3aB2cX9dJkQmHpNrTsUvWxYzAeBfCg
 type prefix (identifiable in logs)
 ```
 
-`random_bytes(32)` gives 256 bits of entropy. A key with this much entropy is computationally infeasible to brute-force regardless of hash speed, so SHA-256 (fast, single-purpose) is appropriate — unlike passwords, API keys are not dictionary-attackable.
+`random_bytes(32)` gives 256 bits of entropy. A key with this much entropy is computationally infeasible to brute-force regardless of hash speed, so SHA-256 (fast, general-purpose) is appropriate — unlike passwords, API keys are not dictionary-attackable.
 
 ## Schema
 
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
 );
 ```
 
-The `prefix` column stores the **first 16 characters of the raw key** (not the type prefix `nk`). This gives ~78 bits of differentiation, making each prefix effectively unique and enabling O(1) index lookup.
+The `prefix` column stores the **first 16 characters of the raw key** (not the type prefix `nk`). This gives ~78 bits of differentiation, making each prefix effectively unique and enabling a fast index lookup once the column is indexed (`CREATE INDEX idx_api_keys_prefix ON api_keys (prefix)`).
 
 **Critical**: Do NOT use the type prefix (`nk`) as the DB lookup prefix. All keys share the same type prefix, so `WHERE prefix = 'nk'` would scan the entire table — O(n) lookup and a timing channel proportional to the number of keys.
 
@@ -234,7 +234,7 @@ The authentication flow passes `$now` as a parameter, making the logic testable 
 | Store raw key in DB | Full exposure on DB breach |
 | Use `===` for hash comparison | Timing attack leaks how many leading hash characters match |
 | Use type prefix (`nk`) as DB lookup index | O(n) table scan; timing channel |
-| Return `key_hash` in list/detail responses | Offline dictionary attack on hashes |
+| Return `key_hash` in list/detail responses | Exposes the hashes to offline analysis for no benefit |
 | Revoke old key before creating new key in rotation | Owner lockout on DB error |
 | Return different errors for "key not found" vs "key expired" | Oracle for key existence |
 | Log `X-Api-Key` header | Key leaks into log storage |

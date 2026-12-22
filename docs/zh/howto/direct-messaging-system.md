@@ -1,6 +1,6 @@
 # 操作指南：使用 NENE2 构建私信系统
 
-> **FT 参考**：FT278（`NENE2-FT/messagelog`）——私信系统：会话线程化，UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id)，仅参与者可访问，方向无关的查找，幂等会话创建，31 个测试 / 96 个断言全部通过。
+> **FT 参考**：FT278（`NENE2-FT/messagelog`）——私信系统：会话线程化，UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id)，仅参与者可访问，方向无关的查找，幂等会话创建，31 个测试 / 96 个断言 PASS。
 >
 > 该模式也在 FT135（最初的实现）中得到验证。
 

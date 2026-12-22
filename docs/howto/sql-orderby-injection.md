@@ -160,8 +160,8 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
    through the allowlist check.
 
 2. **`in_array($value, $allowlist, true)`**: The third argument `true` enables strict
-   (type-safe) comparison. Without it, `in_array(0, ['id', 'created_at'])` returns `true`
-   because PHP coerces strings to integers.
+   (type-safe) comparison. Without it, `in_array(true, ['id', 'created_at'])` returns `true`
+   because PHP coerces strings to booleans.
 
 3. **Case-sensitive check**: Column names should be lowercase and matched exactly. Never
    use `strcasecmp` or `strtolower` before the allowlist check — `CREATED_AT` is not the

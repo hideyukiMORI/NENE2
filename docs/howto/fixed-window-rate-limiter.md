@@ -40,7 +40,7 @@ CREATE INDEX IF NOT EXISTS idx_rl_key_window ON rate_limit_windows(key, window_s
 ```
 
 `PRIMARY KEY(key, window_start)` uniquely identifies a counter for each `(client, window)` pair.
-The index makes the upsert lookup fast. A separate `api_calls` log table records each
+The primary key already gives the upsert lookup an index, so `idx_rl_key_window` is redundant. A separate `api_calls` log table records each
 successful request for audit purposes.
 
 ---
@@ -96,9 +96,9 @@ private function truncateToWindow(string $now): string
 window start timestamp. For a 60-second window at `2026-01-01T00:00:45Z`:
 
 ```
-ts     = 1751328045  (Unix timestamp)
+ts     = 1767225645  (Unix timestamp)
 ts % 60 = 45
-bucket = 1751328045 - 45 = 1751328000  → 2026-01-01T00:00:00Z
+bucket = 1767225645 - 45 = 1767225600  → 2026-01-01T00:00:00Z
 ```
 
 All requests from `:00` to `:59` share the same `window_start = 2026-01-01T00:00:00Z`.
@@ -210,7 +210,7 @@ Old windows accumulate over time. `pruneExpired()` deletes rows older than two w
 durations (the current and previous windows are kept; older ones are removed).
 
 Run `pruneExpired()` from a background task or after each request (with sampling —
-e.g., `rand(0, 99) === 0` to run on ~1% of requests):
+e.g., `random_int(0, 99) === 0` to run on ~1% of requests):
 
 ```php
 if (random_int(0, 99) === 0) {
@@ -227,7 +227,7 @@ $limiter = new SqliteRateLimiter($executor, limit: 3, windowSeconds: 60);
 ```
 
 `limit` and `windowSeconds` are injected at construction. Different endpoints can use
-different limiter instances with different configurations:
+different limiter instances with different configurations (use distinct keys for each, because they share one table):
 
 ```php
 $globalLimiter = new SqliteRateLimiter($executor, limit: 100, windowSeconds: 60);

@@ -122,6 +122,8 @@ Règles :
 
 ### Objet domaine
 
+Utilisez une petite classe readonly pour la racine d'agrégat lorsque les détails de persistance doivent rester dans l'adaptateur :
+
 ```php
 final readonly class Item
 {
@@ -197,7 +199,7 @@ final class CreateItemHandler
 
         $output = $this->useCase->execute($input);
 
-        return $this->response->ok(['id' => $output->id, 'name' => $output->name, 'year' => $output->year]);
+        return $this->response->create(['id' => $output->id, 'name' => $output->name, 'year' => $output->year]);
     }
 }
 ```
@@ -210,6 +212,26 @@ Règles :
 - Les handlers reçoivent le cas d'utilisation via l'injection par constructeur, typé par l'interface.
 
 ## Organisation du code
+
+L'infrastructure du framework se trouve dans `src/`, sous les namespaces du framework :
+
+```
+src/
+  Database/     Frontières d'adaptateur DB (interfaces + implémentations PDO)
+  DependencyInjection/
+  Config/
+  Http/
+  Middleware/
+  Routing/
+  Validation/
+  Error/
+  View/
+  Mcp/
+```
+
+Le code spécifique à l'application (cas d'utilisation, dépôts, objets du domaine) doit se trouver dans un répertoire et un namespace adaptés au projet client. Le code d'exemple de NENE2 se trouve sous `src/Example/`.
+
+Organisation suggérée pour un projet client qui étend NENE2 :
 
 ```
 src/
@@ -228,6 +250,8 @@ src/
 Groupez par concept du domaine, pas par type de couche. Évitez les répertoires de premier niveau `UseCases/`, `Repositories/`, `Handlers/`, qui dispersent un même concept dans des répertoires sans lien.
 
 ## Câblage du conteneur PSR-11
+
+Enregistrez les cas d'utilisation et les dépôts dans un service provider ciblé :
 
 ```php
 final class ItemServiceProvider implements ServiceProviderInterface
@@ -252,9 +276,18 @@ final class ItemServiceProvider implements ServiceProviderInterface
 }
 ```
 
+Règles :
+
+- Utilisez des interfaces, et non des classes concrètes, comme identifiants de service lorsque la substitution dans les tests est importante.
+- Gardez les providers petits et groupés par concept du domaine.
+- N'utilisez pas le conteneur comme service locator dans les cas d'utilisation ou les objets du domaine.
+- Enregistrez le provider dans `src/Http/RuntimeContainerFactory.php` ou dans le chemin d'amorçage équivalent.
+
 ## Tests
 
 ### Tests unitaires de cas d'utilisation
+
+Les tests de cas d'utilisation s'exécutent sans base de données. Injectez une doublure de test qui implémente l'interface de dépôt.
 
 ```php
 final class CreateItemUseCaseTest extends TestCase
@@ -268,21 +301,43 @@ final class CreateItemUseCaseTest extends TestCase
 
         $useCase->execute(new CreateItemInput(name: 'duplicate', year: 2026));
     }
+
+    public function test_returns_output_with_new_id(): void
+    {
+        $items = new InMemoryItemRepository([]);
+        $useCase = new CreateItemUseCase($items);
+
+        $output = $useCase->execute(new CreateItemInput(name: 'new-item', year: 2026));
+
+        $this->assertSame('new-item', $output->name);
+    }
 }
 ```
 
+Un `InMemoryItemRepository` implémente `ItemRepositoryInterface` et utilise un tableau en mémoire. Il se trouve dans `tests/` et n'est jamais livré avec le code de production.
+
 ### Tests d'intégration d'adaptateurs de dépôt
+
+Les tests d'adaptateur exécutent du vrai SQL sur la base de données de test. Utilisez la commande dédiée aux tests de base de données :
 
 ```bash
 docker compose run --rm app composer test:database
+```
+
+Pour les tests d'adaptateur qui nécessitent un service de base de données :
+
+```bash
 docker compose up -d mysql
 docker compose run --rm app composer test:database:mysql
 ```
 
+Les classes de test d'adaptateur étendent la classe de cas de test de base de données du projet (voir `docs/development/test-database-strategy.md`). Elles vérifient l'exactitude du SQL, la conversion des types et les cas limites que les doublures en mémoire ne peuvent pas couvrir.
+
 ## Gestion des erreurs
 
-- Lancez des exceptions de domaine nommées pour les violations d'invariants métier.
+- Lancez des exceptions de domaine nommées pour les violations d'invariants métier (`ItemAlreadyExistsException`, `ItemNotFoundException`).
 - Convertissez les exceptions de domaine en Problem Details à la frontière d'erreur HTTP, et non dans les cas d'utilisation.
+- Ajoutez une entrée de correspondance dans `src/Error/ErrorHandlerMiddleware.php` ou dans le gestionnaire d'erreurs équivalent.
 - N'exposez pas les erreurs SQL, les traces d'appels ou les identifiants internes dans les réponses d'erreur.
 
 ## Non-objectifs
@@ -292,10 +347,15 @@ docker compose run --rm app composer test:database:mysql
 - CQRS, event sourcing ou patterns saga dans un premier temps.
 - Injection de dépendances par réflexion ou annotation.
 - Appels de service locator dans les cas d'utilisation ou les objets du domaine.
+- Logique métier dans les middlewares ou les callbacks du routeur.
 
 ## Documentation associée
 
 - Standards de code : `docs/development/coding-standards.md`
+- Politique de validation des requêtes : `docs/development/request-validation.md`
+- Frontières d'adaptateur de base de données : `src/Database/`
 - Stratégie de test de base de données : `docs/development/test-database-strategy.md`
+- Politique d'injection de dépendances : `docs/development/dependency-injection.md`
 - Workflow d'échafaudage d'endpoint : `docs/development/endpoint-scaffold.md`
 - Guide de démarrage d'un projet client : `docs/development/client-project-start.md`
+- Issue GitHub : `#182`

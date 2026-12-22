@@ -58,9 +58,13 @@ Les outils sont chargés depuis `docs/mcp/tools.json`. Les outils alignés sur O
 
 Les outils de lecture (`getHealth`, `getFrameworkSmoke`, `listExampleNotes`, `getExampleNoteById`) correspondent à des requêtes HTTP GET. Les arguments deviennent des paramètres de chemin ou de chaîne de requête.
 
-Les outils d'écriture (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) correspondent respectivement à des requêtes HTTP POST, PUT et DELETE. Les paramètres de chemin sont interpolés à partir des arguments ; les arguments restants sont envoyés comme corps de requête JSON. Le serveur communique sur stdio par messages JSON-RPC délimités par des sauts de ligne ; il est destiné aux clients MCP locaux et aux vérifications de développement, pas à une utilisation directe depuis un navigateur. Des exemples concrets de configuration de client MCP local se trouvent dans `docs/integrations/local-mcp-client-configuration.md`.
+Les outils d'écriture (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) correspondent respectivement à des requêtes HTTP POST, PUT et DELETE. Les paramètres de chemin sont interpolés à partir des arguments ; les arguments restants sont envoyés comme corps de requête JSON.
 
-## Ce qu'il ne faut pas utiliser
+Le serveur communique sur stdio par messages JSON-RPC délimités par des sauts de ligne ; il est destiné aux clients MCP locaux et aux vérifications de développement, pas à une utilisation directe depuis un navigateur.
+
+Des exemples concrets de configuration de client MCP local se trouvent dans `docs/integrations/local-mcp-client-configuration.md`.
+
+Le serveur ne doit pas utiliser :
 
 - Accès direct à la base de données de production
 - Lecture brute des secrets `.env`
@@ -69,10 +73,30 @@ Les outils d'écriture (`createExampleNote`, `updateExampleNoteById`, `deleteExa
 
 ## Opérations autorisées pour les outils locaux
 
-- Lire le catalogue MCP versionné ainsi que la documentation versionnée du projet, pour répondre aux questions sur sa structure
+Un serveur MCP local peut :
+
+- Lire le catalogue MCP versionné
 - Appeler `http://localhost:8200/` et les autres routes d'API locales documentées
 - Retourner les métadonnées `X-Request-Id` des réponses HTTP
 - Exécuter les commandes de vérification documentées dans `docs/integrations/local-ai-commands.md`
+- Lire la documentation versionnée du projet pour répondre aux questions sur sa structure
+
+Un serveur MCP local doit garder des outils petits et faciles à relire. Si un outil a besoin d'un comportement métier, préférez d'abord ajouter ou documenter une API applicative.
+
+## Identifiants
+
+La configuration du serveur MCP local peut nommer des variables d'environnement, mais elle ne doit pas contenir les valeurs des identifiants.
+
+Exemples autorisés :
+
+```text
+NENE2_LOCAL_API_BASE_URL=http://localhost:8200
+NENE2_LOCAL_MCP_API_KEY=<set outside the repository>
+```
+
+Les identifiants doivent respecter `docs/development/authentication-boundary.md`.
+
+Les outils locaux qui n'ont pas besoin d'authentification ne doivent pas laisser croire qu'ils exigent des identifiants. Les outils qui en exigent doivent documenter les portées requises, et non les valeurs brutes des secrets.
 
 ## Forme des outils
 
@@ -81,7 +105,7 @@ Les outils locaux doivent, autant que possible, correspondre à des opérations 
 Métadonnées recommandées :
 
 - Nom de l'outil
-- Niveau de sécurité (`read`, `write`, `admin`, `destructive`)
+- Niveau de sécurité (`read`, `write`, `admin` ou `destructive`)
 - Opération source ou commande
 - Portées requises (s'il y en a)
 - Indication précisant si l'outil effectue des appels HTTP
@@ -91,7 +115,9 @@ Les outils `admin` et `destructive` sont hors du périmètre des recommandations
 
 ### Paramètres de chemin entiers
 
-Si un outil correspond à un chemin OpenAPI comportant des paramètres entiers, comme `{year}` ou `{id}`, déclarez-les comme `"type": "integer"` dans `inputSchema` et passez-les comme nombres JSON dans les arguments `tools/call`. Les chaînes telles que `"2026"` sont rejetées par la validation de l'adaptateur lorsque le schéma spécifie un type entier. Consultez `docs/integrations/mcp-tools.md` pour la politique complète sur les paramètres de chemin.
+Si un outil correspond à un chemin OpenAPI comportant des paramètres entiers, comme `{year}` ou `{id}`, déclarez-les comme `"type": "integer"` dans l'`inputSchema` de l'outil et passez-les comme nombres JSON dans les arguments `tools/call`.
+
+Les chaînes telles que `"2026"` sont rejetées par la validation de l'adaptateur lorsque le schéma spécifie un type entier. Consultez `docs/integrations/mcp-tools.md` pour la politique complète sur les paramètres de chemin.
 
 ## Comportement HTTP
 
@@ -99,7 +125,7 @@ Lorsqu'un outil MCP local appelle une API HTTP :
 
 - Utiliser l'URL de base configurée pour l'API locale
 - Envoyer `Accept: application/json` pour les API JSON
-- Conserver les erreurs Problem Details sans réécriture
+- Conserver les erreurs Problem Details au lieu de les réécrire dans des formes sans rapport
 - Retourner ou journaliser l'en-tête de réponse `X-Request-Id` s'il existe
 - Ne pas inclure d'identifiants dans les métadonnées retournées
 
@@ -120,4 +146,13 @@ Les commandes qui installent des dépendances, modifient des bases de données, 
 
 Les outils MCP de production doivent être conçus comme des fonctionnalités produit avec authentification, autorisation, audit et responsabilité opérationnelle.
 
-Ne réutilisez pas la configuration du serveur MCP local comme configuration de production. Avant toute intégration MCP de production, documentez le responsable, les environnements autorisés, les identifiants et les portées, les champs d'audit, les limites de débit ou mesures anti-abus, ainsi que le comportement en cas d'échec et de rollback.
+Ne réutilisez pas la configuration du serveur MCP local comme configuration de production.
+
+Avant toute intégration MCP de production, documentez :
+
+- Le responsable
+- Les environnements autorisés
+- Les identifiants et les portées
+- Les champs d'audit
+- Les limites de débit ou mesures anti-abus
+- Le comportement en cas d'échec et de rollback

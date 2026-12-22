@@ -23,7 +23,7 @@ $stmt->execute([$column, $direction]);
 ## 唯一の安全な解決策: 明示的な allowlist
 
 ```php
-// ✅ 安全 — allowlist + in_array 厳密チェック
+// ✅ SAFE — allowlist + in_array 厳密チェック
 public const array SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
 public const array SORT_DIRS    = ['asc', 'desc'];
 

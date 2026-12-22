@@ -16,7 +16,7 @@ NENE2's database methods (`execute`, `insert`, `fetchOne`, `fetchAll`) use PDO p
 // All values go through PDO binding — injection-safe regardless of content
 $product = $this->db->fetchOne(
     'SELECT * FROM products WHERE id = ?',
-    [$userId],
+    [$productId],
 );
 
 // LIKE search — wildcard in SQL literal, value bound separately

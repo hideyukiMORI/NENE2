@@ -53,8 +53,8 @@ NENE2 MCP tools carry an explicit safety level:
 
 | Level | Examples | Requirements |
 |-------|----------|-------------|
-| `read` | `getHealth`, `getNote` | None beyond API key |
-| `write` | `createNote`, `updateNote` | Same as above |
+| `read` | `getHealth`, `getExampleNoteById` | None beyond API key |
+| `write` | `createExampleNote`, `updateExampleNoteById` | A Bearer token (`NENE2_LOCAL_JWT_SECRET`) |
 | `admin` | Hypothetical role changes | Explicit confirmation step |
 | `destructive` | Batch deletes | Out of scope for local dev |
 

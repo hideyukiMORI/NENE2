@@ -152,7 +152,7 @@ curl -X POST http://localhost:8200/posts/1/reject
 
 **Observé** : Les deux réussissent avec `200 OK`. N'importe quel appelant peut faire passer n'importe quel post par n'importe quelle transition autorisée.
 
-**Verdict** : **EXPOSÉ** — ajouter une authentification et une autorisation basée sur les rôles. Seuls les reviewers désignés devraient pouvoir approuver/rejeter. La soumission devrait nécessiter l'authentification de l'auteur du post.
+**Verdict** : **EXPOSED** — ajouter une authentification et une autorisation basée sur les rôles. Seuls les reviewers désignés devraient pouvoir approuver/rejeter. La soumission devrait nécessiter l'authentification de l'auteur du post.
 
 ---
 
@@ -167,7 +167,7 @@ curl -X POST http://localhost:8200/posts/1/approve
 
 **Observé** : `canTransitionTo(Approved)` retourne `false` pour `Draft` → `InvalidTransitionException` → `409 Conflict` avec les statuts source et cible dans la réponse.
 
-**Verdict** : **BLOQUÉ** — le graphe de transition défini par l'enum empêche les sauts d'état illégaux.
+**Verdict** : **BLOCKED** — le graphe de transition défini par l'enum empêche les sauts d'état illégaux.
 
 ---
 
@@ -183,7 +183,7 @@ curl -X POST http://localhost:8200/posts/1/approve  # deuxième approbation
 
 **Observé** : Troisième requête : `canTransitionTo(Approved)` depuis `Approved` → `false` → `409 Conflict`. Le post reste dans l'état `Approved`.
 
-**Verdict** : **BLOQUÉ** — `Approved` est un état terminal ; l'enum retourne explicitement `false` pour toutes les transitions depuis les états terminaux.
+**Verdict** : **BLOCKED** — `Approved` est un état terminal ; l'enum retourne explicitement `false` pour toutes les transitions depuis les états terminaux.
 
 ---
 
@@ -197,7 +197,7 @@ curl -X POST http://localhost:8200/posts/1/approve  # deuxième approbation
 
 **Observé** : Les valeurs sont liées via des placeholders `?` paramétrés. Le payload d'injection est stocké comme texte littéral.
 
-**Verdict** : **BLOQUÉ** — les requêtes paramétrées empêchent l'injection SQL.
+**Verdict** : **BLOCKED** — les requêtes paramétrées empêchent l'injection SQL.
 
 ---
 
@@ -212,7 +212,7 @@ GET /posts?status=published
 
 **Observé** : `PostStatus::tryFrom('hacked')` retourne `null` → `ValidationException` → `422 Unprocessable Entity` avec la liste des statuts valides.
 
-**Verdict** : **BLOQUÉ** — `BackedEnum::tryFrom()`, associé à une vérification explicite de null, rejette les valeurs de statut inconnues.
+**Verdict** : **BLOCKED** — `BackedEnum::tryFrom()`, associé à une vérification explicite de null, rejette les valeurs de statut inconnues.
 
 ---
 
@@ -226,7 +226,7 @@ GET /posts?status=published
 
 **Observé** : `201 Created` — le champ `author` est repris tel quel du corps de la requête, sans vérification. N'importe quelle chaîne est acceptée.
 
-**Verdict** : **EXPOSÉ** — `author` est fourni par l'utilisateur sans liaison cryptographique. En production, dériver `author` depuis la session/token authentifié, jamais depuis le corps de la requête.
+**Verdict** : **EXPOSED** — `author` est fourni par l'utilisateur sans liaison cryptographique. En production, dériver `author` depuis la session/token authentifié, jamais depuis le corps de la requête.
 
 ---
 
@@ -240,7 +240,7 @@ GET /posts?status=published
 
 **Observé** : `createPost()` ignore tout champ `status` dans le corps — il insère toujours `PostStatus::Draft->value`. La clé supplémentaire est silencieusement ignorée.
 
-**Verdict** : **BLOQUÉ** — le contrôleur construit l'INSERT avec une valeur `PostStatus::Draft->value` codée en dur ; aucun champ du corps ne peut la remplacer.
+**Verdict** : **BLOCKED** — le contrôleur construit l'INSERT avec une valeur `PostStatus::Draft->value` codée en dur ; aucun champ du corps ne peut la remplacer.
 
 ---
 
@@ -254,7 +254,7 @@ GET /posts?status=published
 
 **Observé** : Le contenu est stocké tel quel et retourné mot pour mot en JSON. L'API n'applique pas d'encodage HTML à la sortie.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — les API JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML.
+**Verdict** : **ACCEPTED BY DESIGN** — les API JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML.
 
 ---
 
@@ -271,7 +271,7 @@ POST /posts/1.5/approve
 - `abc` → `findById(0)` → aucune ligne → `PostNotFoundException` → `404 Not Found`.
 - `1.5` → `findById(1)` → si le post 1 existe, sa transition est déclenchée.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les chaînes non numériques aboutissent à un 404. Les chaînes représentant des nombres décimaux sont silencieusement tronquées. Ajouter `ctype_digit()` pour une validation stricte des IDs.
+**Verdict** : **PARTIALLY BLOCKED** — les chaînes non numériques aboutissent à un 404. Les chaînes représentant des nombres décimaux sont silencieusement tronquées. Ajouter `ctype_digit()` pour une validation stricte des IDs.
 
 ---
 
@@ -287,7 +287,7 @@ POST /posts/1.5/approve
 
 **Observé** : Les vérifications `trim($body['title']) === ''` et `trim($body['author']) === ''` se déclenchent → `ValidationException` → `422`.
 
-**Verdict** : **BLOQUÉ** — trim + vérifications de chaîne vide couvrent les valeurs vides et celles composées uniquement d'espaces.
+**Verdict** : **BLOCKED** — trim + vérifications de chaîne vide couvrent les valeurs vides et celles composées uniquement d'espaces.
 
 ---
 
@@ -303,7 +303,7 @@ curl -X POST http://localhost:8200/posts/1/reject -d '{"reason": ""}'
 
 **Observé** : Les trois cas produisent `null` pour `reject_reason`. Le rejet sans raison est accepté — la colonne est nullable.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — `reject_reason` est optionnel. Pour les workflows de production qui exigent une raison de rejet, ajouter `if ($reason === null) → 422`.
+**Verdict** : **ACCEPTED BY DESIGN** — `reject_reason` est optionnel. Pour les workflows de production qui exigent une raison de rejet, ajouter `if ($reason === null) → 422`.
 
 ---
 
@@ -319,7 +319,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # deuxième rejet
 
 **Observé** : `canTransitionTo(Rejected)` depuis `Rejected` → `false` → `409 Conflict`.
 
-**Verdict** : **BLOQUÉ** — `Rejected` est un état terminal ; l'enum retourne explicitement `false` pour toutes les transitions depuis les états terminaux.
+**Verdict** : **BLOCKED** — `Rejected` est un état terminal ; l'enum retourne explicitement `false` pour toutes les transitions depuis les états terminaux.
 
 ---
 
@@ -327,18 +327,18 @@ curl -X POST http://localhost:8200/posts/1/reject  # deuxième rejet
 
 | # | Vecteur d'attaque | Verdict |
 |---|-------------------|---------|
-| ATK-01 | Pas d'authentification sur approve/reject | EXPOSÉ |
-| ATK-02 | Transition invalide (approuver un draft) | BLOQUÉ |
-| ATK-03 | Double approbation | BLOQUÉ |
-| ATK-04 | Injection SQL via titre/corps | BLOQUÉ |
-| ATK-05 | Valeur de filtre de statut invalide | BLOQUÉ |
-| ATK-06 | Usurpation d'auteur | EXPOSÉ |
-| ATK-07 | Affectation massive du statut à la création | BLOQUÉ |
-| ATK-08 | Payload XSS dans le contenu | ACCEPTÉ PAR CONCEPTION |
-| ATK-09 | ID de post non numérique | PARTIELLEMENT BLOQUÉ |
-| ATK-10 | Titre ou auteur vide | BLOQUÉ |
-| ATK-11 | Rejet sans raison (optionnel) | ACCEPTÉ PAR CONCEPTION |
-| ATK-12 | Double rejet | BLOQUÉ |
+| ATK-01 | Pas d'authentification sur approve/reject | EXPOSED |
+| ATK-02 | Transition invalide (approuver un draft) | BLOCKED |
+| ATK-03 | Double approbation | BLOCKED |
+| ATK-04 | Injection SQL via titre/corps | BLOCKED |
+| ATK-05 | Valeur de filtre de statut invalide | BLOCKED |
+| ATK-06 | Usurpation d'auteur | EXPOSED |
+| ATK-07 | Affectation massive du statut à la création | BLOCKED |
+| ATK-08 | Payload XSS dans le contenu | ACCEPTED BY DESIGN |
+| ATK-09 | ID de post non numérique | PARTIALLY BLOCKED |
+| ATK-10 | Titre ou auteur vide | BLOCKED |
+| ATK-11 | Rejet sans raison (optionnel) | ACCEPTED BY DESIGN |
+| ATK-12 | Double rejet | BLOCKED |
 
 **Vraies vulnérabilités à corriger avant la production** :
 1. **ATK-01** — Ajouter authentification et autorisation basée sur les rôles (rôle reviewer pour approve/reject)

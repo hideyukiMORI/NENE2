@@ -126,7 +126,7 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 ```
 
 - `size`: `is_int()` rejects floats like `1.5` (V-09)
-- `name`: max 255 characters — prevents crashes caused by oversized input (V-08)
+- `name`: max 255 bytes — prevents crashes caused by oversized input (V-08)
 - `visibility`: `in_array($value, ['private', 'public'], true)` strict allowlist
 
 ## Share Removal — Owner Only

@@ -100,7 +100,7 @@ $tagsStr = (string) $row['tags'];
 $tags    = $tagsStr === '' ? [] : array_values(array_filter(explode(',', $tagsStr)));
 ```
 
-`array_filter()` removes any empty strings created by leading/trailing commas or double commas.
+`array_filter()` removes any empty strings created by leading/trailing commas or double commas (and also a tag named `0`).
 `array_values()` reindexes to a `list<string>`.
 
 **Tag query parsing**: `?tags=php,api` → split on comma → `['php', 'api']`
@@ -162,7 +162,7 @@ if ($search !== null) {
 
 The search query is applied to both the `title` and `url` columns. The same `$search` value
 is repeated for both columns. As with tag filtering, the wildcard `%` is added by
-the application code, not supplied by user input — the user's search term is bound as a parameter.
+the application code, and the user's search term is bound as a parameter (any `%` or `_` in it also acts as a wildcard).
 
 ---
 

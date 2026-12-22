@@ -301,8 +301,8 @@ DELETE FROM categories WHERE id = ?
 
 ### ATK-07 — Deep Chain CTE Depth Bomb ✅ SAFE
 
-**Attack**: Attacker creates a chain more than 1000 levels deep to exhaust the CTE recursion limit.
-**Result**: SAFE — SQLite's default recursion limit for CTEs is 1000. A very long chain could trigger this limit. In practice, rate limiting and the cost of creating one node per request make this impractical. Add a `MAX_DEPTH` guard on insert (e.g., reject `depth > 20`) for production deployments.
+**Attack**: Attacker creates a chain more than 1000 levels deep to make recursive CTE queries expensive.
+**Result**: SAFE — SQLite sets no default recursion limit for CTEs, so a very long chain only makes each traversal slower. In practice, rate limiting and the cost of creating one node per request make this impractical. Add a `MAX_DEPTH` guard on insert (e.g., reject `depth > 20`) for production deployments.
 
 ---
 
@@ -330,14 +330,14 @@ DELETE FROM categories WHERE id = ?
 ### ATK-11 — Sequential Subtree Pruning to Delete Protected Node ✅ SAFE
 
 **Attack**: Attacker deletes all children individually to make a protected mid-tree node a leaf, then deletes it.
-**Result**: SAFE — This is a valid operation sequence. Pruning children one by one is the correct way to remove a subtree. Authorization (ownership check) prevents unauthorized users from deleting others' categories.
+**Result**: SAFE — This is a valid operation sequence. Pruning children one by one is the correct way to remove a subtree. If categories have owners, add an ownership check so that users cannot delete others' categories.
 
 ---
 
 ### ATK-12 — Race Condition: hasChildren Check Before Child Insert 🚫 BLOCKED
 
 **Attack**: Two concurrent requests: one checks `hasChildren()` (returns false) and proceeds to delete; another creates a new child just before the delete executes.
-**Result**: BLOCKED — The `ON DELETE RESTRICT` FK constraint at the DB level prevents the delete if a child row exists at commit time. Even if the application-layer `hasChildren()` check races, the DB constraint is the final guard.
+**Result**: BLOCKED — The `ON DELETE RESTRICT` FK constraint at the DB level prevents the delete if a child row exists when the `DELETE` runs. Even if the application-layer `hasChildren()` check races, the DB constraint is the final guard.
 
 ---
 
@@ -371,4 +371,4 @@ DELETE FROM categories WHERE id = ?
 | No `ON DELETE RESTRICT` on parent FK | Application bug silently orphans child rows |
 | Return 200 with an empty list for the ancestors/descendants of a non-existent category | Callers cannot distinguish "no ancestors" from "category not found" |
 | Accept `depth` from client input | Attacker sets `depth=0` on a deep child, breaking tree invariants |
-| No CTE recursion limit or MAX_DEPTH cap on insert | Deep chains hit SQLite's 1000-level CTE limit |
+| No CTE recursion limit or MAX_DEPTH cap on insert | Deep chains make every recursive CTE query slower |

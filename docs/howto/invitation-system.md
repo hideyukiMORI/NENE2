@@ -95,9 +95,9 @@ return match ($result) {
 };
 ```
 
-`match` is exhaustive (unlike `switch`): there is no fall-through, and all cases must be handled. The repository returns a string result code, and the handler maps it cleanly to an HTTP response.
+`match` is exhaustive (unlike `switch`): there is no fall-through, and an unhandled value throws an `UnhandledMatchError` unless there is a `default` arm. The repository returns a string result code, and the handler maps it cleanly to an HTTP response.
 
-## Repository — Atomic Redemption
+## Repository — Redemption
 
 ```php
 /** @return 'ok'|'not_found'|'already_used'|'expired' */

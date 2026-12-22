@@ -174,7 +174,7 @@ CREATE TABLE tasks (
 
 **Observé** : `200 OK` — aucun token requis.
 
-**Verdict** : **EXPOSÉ** (par conception pour la démo FT85). Ajouter l'authentification et l'autorisation en production. Restreindre les mutations en lot au propriétaire de la tâche ou à un rôle admin.
+**Verdict** : **EXPOSED** (par conception pour la démo FT85). Ajouter l'authentification et l'autorisation en production. Restreindre les mutations en lot au propriétaire de la tâche ou à un rôle admin.
 
 ---
 
@@ -188,7 +188,7 @@ CREATE TABLE tasks (
 
 **Observé** : Traité en boucle — chaque élément exécute un `UPDATE` individuel. Pour 100 000 éléments, cela exécute à la chaîne 100 000 instructions SQL individuelles, sans limite de taille de lot.
 
-**Verdict** : **EXPOSÉ** — fixer une taille maximale de lot :
+**Verdict** : **EXPOSED** — fixer une taille maximale de lot :
 ```php
 $maxBatchSize = 500;
 if (count($updates) > $maxBatchSize) {
@@ -208,7 +208,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Observé** : La chaîne `"1; DROP TABLE tasks; --"` est rejetée par le filtre `is_int()` dans `array_filter()`. Seuls les entiers atteignent la clause `IN`. Le pattern `implode` + `array_fill` génère le bon nombre de placeholders `?` — pas de concaténation de données utilisateur.
 
-**Verdict** : **BLOQUÉ** — le filtre `is_int()` et la clause `IN` paramétrée empêchent l'injection.
+**Verdict** : **BLOCKED** — le filtre `is_int()` et la clause `IN` paramétrée empêchent l'injection.
 
 ---
 
@@ -222,7 +222,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Observé** : Les deux éléments sont ajoutés à `$failed` avec `'error' => 'id must be an integer'`. `is_int()` rejette les chaînes et `null`.
 
-**Verdict** : **BLOQUÉ** — vérification de type `is_int()` stricte par élément.
+**Verdict** : **BLOCKED** — vérification de type `is_int()` stricte par élément.
 
 ---
 
@@ -237,7 +237,7 @@ if (count($updates) > $maxBatchSize) {
 **Observé** : Élément ajouté à `$failed` avec `'error' => 'invalid status value'`.
 `TaskStatus::tryFrom("hacked")` retourne `null`.
 
-**Verdict** : **BLOQUÉ** — `tryFrom()` de l'enum backed rejette les valeurs inconnues.
+**Verdict** : **BLOCKED** — `tryFrom()` de l'enum backed rejette les valeurs inconnues.
 
 ---
 
@@ -252,7 +252,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Observé** : Les deux retournent `422 Unprocessable Entity` avec un message d'erreur.
 
-**Verdict** : **BLOQUÉ** — vérification de tableau vide avant traitement.
+**Verdict** : **BLOCKED** — vérification de tableau vide avant traitement.
 
 ---
 
@@ -266,7 +266,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Observé** : Les deux mises à jour réussissent. Le second UPDATE écrase le premier — la tâche finit en `cancelled`. Aucune déduplication n'a lieu.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — la sémantique last-write-wins est acceptable pour une gestion de tâches simple. Si les conflits doivent être rejetés, rechercher les doublons dans les `ids` avant le traitement et retourner une erreur s'il y en a.
+**Verdict** : **ACCEPTED BY DESIGN** — la sémantique last-write-wins est acceptable pour une gestion de tâches simple. Si les conflits doivent être rejetés, rechercher les doublons dans les `ids` avant le traitement et retourner une erreur s'il y en a.
 
 ---
 
@@ -282,7 +282,7 @@ if (count($updates) > $maxBatchSize) {
 L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune ligne. Réponse :
 `{"requested": 2, "updated": 0, "ids": []}`.
 
-**Verdict** : **BLOQUÉ** en pratique (aucune ligne affectée). Aucune erreur n'est retournée pour les IDs inexistants — c'est cohérent avec le pattern de succès partiel. Ajouter une vérification d'entier positif si les IDs négatifs doivent être rejetés avec 422.
+**Verdict** : **BLOCKED** en pratique (aucune ligne affectée). Aucune erreur n'est retournée pour les IDs inexistants — c'est cohérent avec le pattern de succès partiel. Ajouter une vérification d'entier positif si les IDs négatifs doivent être rejetés avec 422.
 
 ---
 
@@ -296,7 +296,7 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 **Observé** : `{"requested": 2, "updated": 0, "ids": []}` — pas d'erreur, pas d'indication que les tâches n'existent pas.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — modèle de succès partiel. Documenter ce comportement dans la spécification de l'API. Si les appelants ont besoin de distinguer "tâche inexistante" de "tâche déjà dans le statut cible", la réponse peut inclure une liste `not_found`.
+**Verdict** : **ACCEPTED BY DESIGN** — modèle de succès partiel. Documenter ce comportement dans la spécification de l'API. Si les appelants ont besoin de distinguer "tâche inexistante" de "tâche déjà dans le statut cible", la réponse peut inclure une liste `not_found`.
 
 ---
 
@@ -306,7 +306,7 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 **Observé** : Les deux instructions UPDATE s'exécutent sur la DB. Le verrouillage au niveau ligne de SQLite signifie qu'un UPDATE se termine en premier, puis le second UPDATE s'exécute sur des lignes déjà passées à `done`. Les deux réponses retournent les IDs `updated` (puisque les lignes existent toujours avec `status = done`).
 
-**Verdict** : **BLOQUÉ** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les IDs passent à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes suivent la règle last-write-wins.
+**Verdict** : **BLOCKED** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les IDs passent à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes suivent la règle last-write-wins.
 
 ---
 
@@ -314,16 +314,16 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 | # | Vecteur d'attaque | Verdict |
 |---|-------------------|---------|
-| V-01 | Pas d'authentification | EXPOSÉ (par conception) |
-| V-02 | DoS de mise à jour massive (tableau énorme) | EXPOSÉ |
-| V-03 | Injection SQL via la clause `IN` | BLOQUÉ |
-| V-04 | IDs non entiers | BLOQUÉ |
-| V-05 | Valeur de statut invalide | BLOQUÉ |
-| V-06 | Tableau vide | BLOQUÉ |
-| V-07 | IDs en double dans le lot | ACCEPTÉ PAR CONCEPTION |
-| V-08 | IDs négatifs/zéro | BLOQUÉ |
-| V-09 | Tâches inexistantes ignorées silencieusement | ACCEPTÉ PAR CONCEPTION |
-| V-10 | Mises à jour en lot concurrentes | BLOQUÉ |
+| V-01 | Pas d'authentification | EXPOSED (par conception) |
+| V-02 | DoS de mise à jour massive (tableau énorme) | EXPOSED |
+| V-03 | Injection SQL via la clause `IN` | BLOCKED |
+| V-04 | IDs non entiers | BLOCKED |
+| V-05 | Valeur de statut invalide | BLOCKED |
+| V-06 | Tableau vide | BLOCKED |
+| V-07 | IDs en double dans le lot | ACCEPTED BY DESIGN |
+| V-08 | IDs négatifs/zéro | BLOCKED |
+| V-09 | Tâches inexistantes ignorées silencieusement | ACCEPTED BY DESIGN |
+| V-10 | Mises à jour en lot concurrentes | BLOCKED |
 
 **Vulnérabilités réelles à corriger avant la production** :
 1. **V-01** — Ajouter l'authentification et l'autorisation

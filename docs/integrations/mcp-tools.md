@@ -30,7 +30,7 @@ Avoid creating MCP-only behavior that cannot be exercised or verified through no
 
 The first machine-readable MCP tool catalog lives at `docs/mcp/tools.json`.
 
-It contains tool metadata aligned with shipped OpenAPI operations: **6 read tools** (list/get Note and Tag) and **6 write tools** (create/update/delete Note and Tag). Write tools require a valid Bearer JWT when `NENE2_LOCAL_JWT_SECRET` is set. The catalog is validated by:
+It contains tool metadata aligned with shipped OpenAPI operations: **9 read tools** (list/get Note and Tag, plus health, smoke, ping, protected, and database preflight checks) and **6 write tools** (create/update/delete Note and Tag). Write tools require a valid Bearer JWT and are available only when `NENE2_LOCAL_JWT_SECRET` is set. The catalog is validated by:
 
 ```bash
 docker compose run --rm app composer mcp

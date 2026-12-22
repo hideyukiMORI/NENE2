@@ -140,7 +140,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 | V-09 | Isolation des données par utilisateur | ✅ SAFE |
 | V-10 | Token sans claim exp | ✅ SAFE (par conception) |
 
-**10 SAFE, 0 EXPOSÉS**
+**10 SAFE, 0 EXPOSED**
 Aucune vulnérabilité critique. Le `BearerTokenMiddleware` gère tous les vecteurs d'attaque JWT standard ; il suffit au code applicatif d'utiliser la claim `sub` pour limiter l'accès au propriétaire.
 
 ---

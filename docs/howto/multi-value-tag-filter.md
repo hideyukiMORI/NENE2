@@ -130,8 +130,8 @@ public function findByAllTags(array $tags): array
 **all** N tags.
 
 **`CAST(? AS INTEGER)` is required**: PDO binds all parameters as strings by default.
-In SQLite, comparing `COUNT(...)` (an integer) to `'2'` (a string) works at runtime
-for simple cases, but the explicit cast is safer and documents the intent.
+In SQLite, `COUNT(...)` (an integer) is never equal to `'2'` (a string), so without the
+cast the filter returns no rows.
 
 ---
 
@@ -217,7 +217,7 @@ Unknown `mode` values fall through to AND (the safer default — fewer results).
 
 ---
 
-## Hydration: N+1 query per post
+## Hydration: one extra query per post (N+1)
 
 ```php
 private function hydrateWithTags(array $row): Post
@@ -253,7 +253,7 @@ ORDER BY p.created_at DESC
 
 Then split `tags_csv` with `explode(',', ...)` in PHP. Note that SQLite's
 `GROUP_CONCAT` does not guarantee order without `ORDER BY` inside the aggregate
-(SQLite 3.39+ supports `ORDER BY` in `GROUP_CONCAT`).
+(SQLite 3.44+ supports `ORDER BY` in `GROUP_CONCAT`).
 
 ---
 

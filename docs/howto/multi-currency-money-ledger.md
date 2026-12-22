@@ -10,7 +10,7 @@ related: [multi-currency-wallet, point-ledger-api, money-integer-arithmetic]
 
 > **FT reference**: FT262 (`NENE2-FT/moneylog`) — Multi-currency ledger API using integer minor units (cents) and a `Money` value object
 
-Demonstrates a double-entry-style ledger API that stores monetary amounts as integer minor units
+Demonstrates a credit/debit ledger API that stores monetary amounts as integer minor units
 (cents, yen, pence) to avoid floating-point precision errors. A `Money` value object enforces
 the invariants: a positive amount and a 3-character ISO 4217 currency code. Per-currency balance is
 computed with `SUM(CASE WHEN type = 'credit' ...)` in a single SQL query.

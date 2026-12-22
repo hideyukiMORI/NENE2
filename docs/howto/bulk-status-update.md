@@ -290,7 +290,7 @@ user data.
 up as `cancelled`. No deduplication occurs.
 
 **Verdict**: **ACCEPTED BY DESIGN** — last-write-wins semantics are acceptable for
-simple task management. If conflicts should be rejected, check `ids` for duplicates before
+simple task management. If conflicts should be rejected, check the `id` values in `updates` for duplicates before
 processing and return an error if any are found.
 
 ---
@@ -334,9 +334,9 @@ target state", the response can include a `not_found` list.
 
 **Attack**: Send two simultaneous `PATCH /tasks/done` requests for the same set of IDs.
 
-**Observed**: Both UPDATE statements run on the DB. SQLite's row-level locking means
+**Observed**: Both UPDATE statements run on the DB. SQLite's database-level write lock means
 one UPDATE completes first, then the second UPDATE runs on already-`done` rows. Both
-responses return `updated` IDs (since the rows still exist with `status = done`).
+responses return the same `ids` (since the rows still exist with `status = done`).
 
 **Verdict**: **BLOCKED** — idempotent writes. Both requests produce the same result
 (all IDs set to `done`). For `status` updates where the target status differs per

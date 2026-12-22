@@ -1,6 +1,6 @@
 # Anleitung: Upvote-/Downvote-API
 
-> **FT-Referenz**: FT347 (`NENE2-FT/votelog`) — Upvote/Downvote pro Benutzer mit Toggle-Off (zweimal dieselbe Richtung entfernt die Stimme), Richtungswechsel (up→down, atomar), Score-Aggregation (Upvotes − Downvotes), UNIQUE(user_id, item_id)-Bedingung, 15 Tests BESTANDEN.
+> **FT-Referenz**: FT347 (`NENE2-FT/votelog`) — Upvote/Downvote pro Benutzer mit Toggle-Off (zweimal dieselbe Richtung entfernt die Stimme), Richtungswechsel (up→down, atomar), Score-Aggregation (Upvotes − Downvotes), UNIQUE(user_id, item_id)-Bedingung, 15 Tests PASS.
 
 Diese Anleitung zeigt, wie ein Abstimmungssystem im Stil von Reddit/Stack Overflow implementiert wird: Jeder Benutzer kann eine Stimme pro Element abgeben, sie durch erneute Abstimmung in derselben Richtung zurücknehmen oder die Richtung ändern.
 

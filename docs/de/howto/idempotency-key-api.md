@@ -1,6 +1,6 @@
 # How-to: Idempotency Key API
 
-> **FT-Referenz**: FT316 (`NENE2-FT/idempotencylog`) — Idempotency-Key-Muster für eine Zahlungs-API: SHA-256-Key-Hashing, X-Idempotent-Replayed-Header, Duplikatprävention, 15 Tests / 25 Assertions bestanden.
+> **FT-Referenz**: FT316 (`NENE2-FT/idempotencylog`) — Idempotency-Key-Muster für eine Zahlungs-API: SHA-256-Key-Hashing, X-Idempotent-Replayed-Header, Duplikatprävention, 15 Tests / 25 Assertions PASS.
 
 Diese Anleitung zeigt, wie idempotente Mutations-Endpunkte mit dem `X-Idempotency-Key`-Header-Muster implementiert werden, das doppelte Operationen bei Netzwerk-Retries verhindert.
 
@@ -159,7 +159,7 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 ### ATK-05 — Übergroßer Key-Header DoS 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet einen 1 MB großen `X-Idempotency-Key`-Header, um beim Hashing den Speicher zu erschöpfen.
-**Ergebnis**: BLOCKED — `hash('sha256', ...)` verarbeitet den String, aber die Request-Size-Middleware von NENE2 begrenzt die Gesamtanfragegröße. Keys sollten im Produktivbetrieb zusätzlich auf ihre Länge geprüft werden (z. B. ≤ 255 Zeichen).
+**Ergebnis**: BLOCKED — `hash('sha256', ...)` verarbeitet zwar den gesamten String, aber die Request-Size-Middleware von NENE2 begrenzt die Gesamtanfragegröße. Keys sollten im Produktivbetrieb zusätzlich auf ihre Länge geprüft werden (z. B. ≤ 255 Zeichen).
 
 ---
 
@@ -229,7 +229,7 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 | ATK-11 | Eintrag löschen für Neuausführung | 🚫 BLOCKED |
 | ATK-12 | X-Idempotent-Replayed-Header fälschen | 🚫 BLOCKED |
 
-**12 BLOCKED / SAFE, 0 EXPOSED** — Keine kritischen Befunde.
+**12 BLOCKED, 0 EXPOSED** — Keine kritischen Befunde.
 
 ---
 

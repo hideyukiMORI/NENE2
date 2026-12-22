@@ -1,6 +1,6 @@
 # How-to: Dynamisches Sortieren & Filtern mit ORDER-BY-Injection-Prävention
 
-> **FT-Referenz**: FT341 (`NENE2-FT/sortlog`) — Dynamische Sortier-/Filter-API mit SQL-ORDER-BY-Injection-Prävention via Allowlist, Status-Filter-Allowlist, ReDoS-immune O(n)-Validierung, 40+ Tests für VULN-A bis VULN-L und ATK-01 bis ATK-12, alle bestanden.
+> **FT-Referenz**: FT341 (`NENE2-FT/sortlog`) — Dynamische Sortier-/Filter-API mit SQL-ORDER-BY-Injection-Prävention via Allowlist, Status-Filter-Allowlist, ReDoS-immune O(n)-Validierung, 40+ Tests für VULN-A bis VULN-L und ATK-01 bis ATK-12, alle PASS.
 
 Diese Anleitung zeigt, wie ein sortierbarer, filterbarer List-Endpunkt sicher implementiert wird. Da `ORDER BY` in SQL keine parametrisierten Platzhalter verwenden kann, müssen Spalte und Richtung gegen eine strikte Allowlist validiert werden, bevor sie interpoliert werden.
 
