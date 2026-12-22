@@ -8,7 +8,7 @@ related: [feature-flag-api, ab-testing]
 
 # How-to: Feature Flags API
 
-> **FT reference**: FT270 (`NENE2-FT/featureflaglog`) — Feature flag API: priority-chain evaluation (user target → tenant target → globally_enabled → rollout_pct hash), crc32-based deterministic bucket assignment, user/tenant kill switches, flag UNIQUE name constraint, 21 tests / 31 assertions PASS.
+> **FT reference**: FT270 (`NENE2-FT/featureflaglog`) — Feature flag API: priority-chain evaluation (user target → tenant target → globally_enabled → rollout_pct hash), crc32-based deterministic bucket assignment, user/tenant kill switches, UNIQUE constraint on the flag name, 21 tests / 31 assertions PASS.
 
 Feature flags let you toggle functionality at runtime without deploying code. The core decisions are: where to store state (DB vs config), how to evaluate priority when multiple rules apply, and how to handle rollout percentages without per-user tracking.
 
@@ -107,7 +107,7 @@ Priority order (highest wins):
 
 ## Rollout percentage — deterministic bucket
 
-`crc32($userId . '.' . $flagName) % 100` produces a stable bucket per (user, flag) pair. The same user always lands in the same bucket, so their experience is consistent across requests. Appending the flag name prevents all flags from rolling out to the same users at `pct = 10`.
+`crc32($userId . '.' . $flagName) % 100` produces a stable bucket per (user, flag) pair. The same user always lands in the same bucket, so their experience is consistent across requests. Appending the flag name ensures that different flags at `pct = 10` do not all roll out to the same users.
 
 Important: `crc32()` can return negative values on 64-bit systems — use `abs()`.
 
@@ -156,10 +156,10 @@ try {
 
 ## Design decisions
 
-**Why DB-backed rather than config-file?**
+**Why DB-backed rather than config-file-based?**
 Config files require a deploy to change a flag. DB-backed flags can be toggled live without touching code or restarting processes.
 
-**Why deterministic hash for rollout rather than random?**
+**Why use a deterministic hash for rollout rather than random selection?**
 Random selection means the same user flips between enabled/disabled across requests. A stable hash gives each user a consistent experience for the lifetime of the flag.
 
 **Why allow `enabled = false` targets?**
@@ -220,9 +220,9 @@ A flag system without kill switches is incomplete. `enabled = false` is the safe
 
 | Anti-pattern | Risk |
 |---|---|
-| Use random number for rollout per request | Same user flips between enabled/disabled across requests — inconsistent UX |
+| Use a new random number for rollout on each request | Same user flips between enabled/disabled across requests — inconsistent UX |
 | Forget `abs()` on `crc32()` | crc32 can return negative values on 64-bit PHP — modulo gives wrong bucket |
 | Allow arbitrary `target_type` values | Uncontrolled enum makes evaluation logic unbounded; restrict to `'user'` and `'tenant'` |
 | No `UNIQUE (flag_id, target_type, target_id)` | Duplicate targets make evaluation ambiguous — first row wins arbitrarily |
 | Use flag name as `target_id` | Flag name can change; use stable IDs for user/tenant targeting |
-| Return 500 on duplicate flag name | The name uniqueness violation is a domain error, not a server error; map to 409 Conflict |
+| Return 500 on duplicate flag name | A name-uniqueness violation is a domain error, not a server error; map to 409 Conflict |

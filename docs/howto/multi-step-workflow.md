@@ -123,6 +123,6 @@ ORDER BY wa.id ASC
 ## Key Design Decisions
 
 - **Append-only steps**: `step_order` is monotonic; no reordering after creation.
-- **Reject terminates immediately**: any step rejection ends the run (no partial approval).
-- **`current_step_id = NULL`** on completed/rejected runs — use `status` to distinguish.
+- **Reject terminates immediately**: rejecting any step ends the run (no partial approval).
+- **`current_step_id = NULL`** on completed/rejected runs — use `status` to tell them apart.
 - **Starting a run requires at least one step**: return 409 if the workflow has no steps.

@@ -12,7 +12,7 @@ Attach tags to posts using a many-to-many join table, with atomic tag replacemen
 
 ## Overview
 
-A tagging system has three tables: `posts`, `tags`, and `post_tags` (the join table). Posts and tags have an M:N relationship — one post has many tags, one tag belongs to many posts.
+A tagging system has three tables: `posts`, `tags`, and `post_tags` (the join table). Posts and tags have an M:N relationship — one post can have many tags, and one tag can belong to many posts.
 
 ## Database Schema
 
@@ -101,7 +101,7 @@ private function findTagsByPostIds(array $postIds): array
 }
 ```
 
-This returns `array<int, Tag[]>` keyed by post ID. Two queries total regardless of the number of posts.
+This returns `array<int, Tag[]>` keyed by post ID. Loading the posts and their tags takes two queries in total, regardless of the number of posts.
 
 ## Tag Uniqueness
 
@@ -146,7 +146,7 @@ Then batch-load tags for the result set with the `IN` query above.
 | `POST` | `/tags` | Create a tag (duplicate → 409) |
 | `GET` | `/tags` | List all tags (alphabetically) |
 | `PUT` | `/posts/{id}/tags` | Replace all tags on a post |
-| `GET` | `/tags/{name}/posts` | List posts tagged with a tag |
+| `GET` | `/tags/{name}/posts` | List posts with a given tag |
 
 ## Design Notes
 

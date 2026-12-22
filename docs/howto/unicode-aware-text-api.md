@@ -195,7 +195,7 @@ $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
 ## JSON Response Encoding
 
-NENE2's `JsonResponseFactory` uses `json_encode()` without `JSON_UNESCAPED_UNICODE` by default. This means the raw response body contains `\uXXXX` escape sequences for non-ASCII characters — but decoded values are identical.
+NENE2's `JsonResponseFactory` uses `json_encode()` without `JSON_UNESCAPED_UNICODE` by default. This means the raw response body contains `\uXXXX` escape sequences for non-ASCII characters — but the decoded values are identical.
 
 ```php
 // Raw response body:
@@ -221,7 +221,7 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 ### V-02 — Byte-Count Overflow via Multi-byte Characters ✅ SAFE
 
 **Risk**: If `strlen()` is used for limits, a field with 50 Japanese characters (150 bytes) is rejected as "too long" when it should pass. Worse, a 50-byte ASCII string that encodes to 150 bytes in some encoding might bypass a byte-limit check.
-**Finding**: SAFE — `mb_strlen($value, 'UTF-8')` counts codepoints, not bytes. 50 Japanese chars = 50 codepoints → passes `max: 50`. 51 Japanese chars = 51 → rejected. Emoji (4 bytes each) counted correctly as 1 codepoint each.
+**Finding**: SAFE — `mb_strlen($value, 'UTF-8')` counts codepoints, not bytes. 50 Japanese chars = 50 codepoints → passes `max: 50`. 51 Japanese chars = 51 → rejected. Emoji (4 bytes each) are correctly counted as 1 codepoint each.
 
 ---
 
@@ -235,14 +235,14 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 ### V-04 — SQL Injection via Unicode Payload ✅ SAFE
 
 **Risk**: Attacker sends SQL keywords or injection strings as Unicode names/bio/tags, hoping encoding normalization or decoding changes the string to something dangerous.
-**Finding**: SAFE — All queries use PDO prepared statements. The test `"'; DROP TABLE profiles; --"` is stored verbatim as a string, not interpreted as SQL. The table still exists, and requests still return 200 after such a write.
+**Finding**: SAFE — All queries use PDO prepared statements. The test string `"'; DROP TABLE profiles; --"` is stored verbatim, not interpreted as SQL. The table still exists, and requests still return 200 after such a write.
 
 ---
 
 ### V-05 — Homograph Attack via Unicode Lookalikes ⚠️ EXPOSED
 
 **Risk**: Attacker creates a profile with a name visually identical to an existing user (e.g., `аdmin` with Cyrillic `а` instead of Latin `a`). Humans reading the name may be deceived.
-**Finding**: EXPOSED — The API stores and returns names verbatim without Unicode normalization (NFC/NFD) or confusable detection. Two profiles with visually identical but codepoint-different names can coexist. For high-trust contexts (admin usernames, reserved names), add `Normalizer::normalize($name, Normalizer::FORM_C)` before storage and check for confusable characters via ICU or a dedicated library.
+**Finding**: EXPOSED — The API stores and returns names verbatim without Unicode normalization (NFC/NFD) or confusable detection. Two profiles whose names look identical but use different codepoints can coexist. For high-trust contexts (admin usernames, reserved names), add `Normalizer::normalize($name, Normalizer::FORM_C)` before storage and check for confusable characters via ICU or a dedicated library.
 
 ---
 
@@ -255,7 +255,7 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 
 ### V-07 — JSON Response Encoding Leak ✅ SAFE
 
-**Risk**: If the JSON encoder emits literal non-ASCII bytes without proper content-type charset declaration, some clients may misinterpret encoding.
+**Risk**: If the JSON encoder emits literal non-ASCII bytes without a proper Content-Type charset declaration, some clients may misinterpret the encoding.
 **Finding**: SAFE — Response has `Content-Type: application/json` (charset implied as UTF-8 per RFC 8259). `\uXXXX`-escaped output is valid JSON and unambiguous. Clients using standard parsers always get correct Unicode values.
 
 ---
@@ -263,13 +263,13 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 ### V-08 — ZWJ Sequence Length Bypass ✅ SAFE
 
 **Risk**: Attacker builds a name from grapheme clusters that each contain several codepoints, hoping the limit counts only visible characters.
-**Finding**: SAFE — `mb_strlen` counts codepoints, not grapheme clusters. `👨‍👩‍👧` (ZWJ sequence of 5 codepoints) counts as 5, not 1. A 10-character visual name using ZWJ sequences might consume 50+ codepoints and hit the limit as expected.
+**Finding**: SAFE — `mb_strlen` counts codepoints, not grapheme clusters. `👨‍👩‍👧` (ZWJ sequence of 5 codepoints) counts as 5, not 1. A name that looks 10 characters long but uses ZWJ sequences might consume 50+ codepoints and hit the limit, as expected.
 
 ---
 
 ### V-09 — Right-to-Left Override (RTLO) Injection ✅ SAFE
 
-**Risk**: Attacker embeds Unicode control characters (U+202E, U+200F) in a name to reverse displayed text, creating visual deception in UI.
+**Risk**: Attacker embeds Unicode control characters (U+202E, U+200F) in a name to reverse the displayed text and mislead users of the UI.
 **Finding**: SAFE — The API stores text verbatim; display-layer sanitization is the responsibility of the frontend. Validation rejects null bytes but not other Unicode control characters. For admin UIs, strip or escape U+202E, U+200F, U+2066–U+2069 (directional overrides) before rendering.
 
 ---
@@ -277,7 +277,7 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 ### V-10 — Unicode Normalization Collision ✅ SAFE
 
 **Risk**: Two names that look identical but differ in normalization form (NFC vs NFD) could be treated as different users, creating account confusion.
-**Finding**: SAFE — The API does not enforce NFC normalization; it stores whatever it receives. For use cases requiring canonical uniqueness (email-equivalent fields), normalize to NFC before storage and unique-index on the normalized form. Profile names are display-only in this FT, so collision is not a security issue.
+**Finding**: SAFE — The API does not enforce NFC normalization; it stores whatever it receives. For use cases requiring canonical uniqueness (email-equivalent fields), normalize to NFC before storage and add a unique index on the normalized form. Profile names are display-only in this FT, so collision is not a security issue.
 
 ---
 
@@ -304,9 +304,9 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 
 | Anti-pattern | Risk |
 |---|---|
-| `strlen($name) > 50` for character limit | Rejects valid 50-char Japanese input (150 bytes); allows 150-char ASCII (under byte limit) |
+| `strlen($name) > 50` for character limit | Rejects valid 50-char Japanese input (150 bytes); raising the limit to 150 bytes to compensate would allow 150-char ASCII |
 | No null byte check | `"Alice\x00Bob"` may be stored as `"Alice"` in C-string contexts; bypasses uniqueness checks |
 | `preg_match('/^\w+$/', $name)` for Unicode names | `\w` is ASCII-only in PHP without the `u` flag; rejects all non-ASCII input |
-| Ignore ZWJ sequences in length | ZWJ sequences count as multiple codepoints; expected behaviour with `mb_strlen` |
-| Store tags as comma-separated string | Cannot reliably split tags with commas in tag values; use JSON array |
+| Assume that a ZWJ sequence counts as one character | `mb_strlen` counts each ZWJ sequence as multiple codepoints; this is expected behaviour |
+| Store tags as comma-separated string | Cannot reliably split the string when tag values contain commas; use a JSON array |
 | Return tags as JSON string, not array | Clients must double-decode; always decode stored JSON before returning in response |

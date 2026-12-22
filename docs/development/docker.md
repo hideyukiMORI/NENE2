@@ -55,7 +55,7 @@ docker compose down
 
 ## MySQL (Optional)
 
-The `app` service defaults to **MySQL** (`DB_ADAPTER=mysql` in `.env.example`). The `compose.yaml` `app` service sets `DB_HOST=mysql` so the container reaches the bundled MySQL service. PHPUnit uses SQLite in-memory by default — no MySQL container required for `composer test` or CI.
+The `app` service defaults to **MySQL** (`DB_ADAPTER=mysql` in `.env.example`). In `compose.yaml`, the `app` service sets `DB_HOST=mysql` so the container reaches the bundled MySQL service. PHPUnit uses in-memory SQLite by default, so no MySQL container is required for `composer test` or CI.
 
 The `mysql` service exists for verifying real database adapter behavior — migrations, write operations, and `lastInsertId()` across adapters.
 
@@ -82,12 +82,12 @@ docker compose stop mysql
 
 | | SQLite | MySQL |
 |---|---|---|
-| When to use | Default development and CI | Adapter verification, production-like schema testing |
+| When to use | Default tests and CI | Adapter verification, production-like schema testing |
 | Requires separate container | No | Yes (`docker compose up -d mysql`) |
 | Migration needed | No (in-memory per test) | Yes (`composer migrations:migrate`) |
 | Test command | `composer test:database` | `composer test:database:mysql` |
 
-The framework's lazy PDO connection means starting the `app` service without MySQL does not cause errors — a connection is only opened when the first query runs.
+Because the framework opens its PDO connection lazily, starting the `app` service without MySQL does not cause errors — a connection is only opened when the first query runs.
 
 ## Runtime Boundary
 

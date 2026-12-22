@@ -81,7 +81,7 @@ return $this->json->create([
 ]);
 ```
 
-Month parameter format: `YYYY-MM`. Aggregates all expenses in that month, grouped by category.
+Month parameter format: `YYYY-MM`. The query aggregates all expenses in that month, grouped by category.
 
 ## Pagination — Offset-Based
 

@@ -54,7 +54,7 @@ CREATE TABLE purchases (
 );
 ```
 
-`UNIQUE (sale_id, user_id)` prevents a user from purchasing the same sale twice, even under concurrent requests.
+`UNIQUE (sale_id, user_id)` prevents a user from purchasing in the same sale twice, even under concurrent requests.
 
 ---
 
@@ -102,7 +102,7 @@ if ($purchased >= $sale['quantity']) {
 }
 ```
 
-`remaining` is derived at read time: `$sale['quantity'] - $purchased`. Clamp to `max(0, $remaining)` to avoid negative display.
+`remaining` is derived at read time: `$sale['quantity'] - $purchased`. Clamp it with `max(0, $remaining)` to avoid displaying a negative number.
 
 ---
 
@@ -148,7 +148,7 @@ Three states: `upcoming`, `active`, `ended`. The `match` expression is exhaustiv
 
 | ID | Attack | Expected | Result |
 |----|--------|----------|--------|
-| ATK-01 | SQL injection in product name | 201 (verbatim stored) | Pass |
+| ATK-01 | SQL injection in product name | 201 (stored verbatim) | Pass |
 | ATK-02 | Purchase without X-User-Id | 400 | Pass |
 | ATK-03 | Non-numeric X-User-Id | not 201 | Pass |
 | ATK-04 | Negative saleId in URL | not 201 | Pass |

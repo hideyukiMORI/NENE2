@@ -10,7 +10,7 @@ related: [bookmark-api, bookmark-system]
 
 > **FT reference**: FT265 (`NENE2-FT/linklog`) — URL Bookmark API: UNIQUE URL constraint, comma-separated tag storage, LIKE-based tag matching
 
-Demonstrates a bookmark API that stores URLs with tags as a comma-separated TEXT column.
+Demonstrates a bookmark API that stores URLs with their tags in a comma-separated TEXT column.
 Duplicate URLs are detected via a `UNIQUE` constraint and surfaced as a `DuplicateUrlException`
 mapped to 409 Conflict. Tag filtering uses four LIKE patterns to match a tag regardless of
 its position in the comma-separated string.
@@ -81,10 +81,10 @@ if ($tags !== null) {
 }
 ```
 
-All four patterns are ANDed per tag: a link must match all requested tags. This implements
+The four patterns are ORed for each tag, and the per-tag groups are ANDed: a link must match all requested tags. This implements
 an AND filter across tags. Each `?` is a parameterized binding — no injection risk.
 
-**Limitation**: A query for tag `ph` would NOT match a stored tag of `php` because the
+**Note**: A query for the tag `ph` does NOT match a stored tag of `php` because the
 patterns check for exact delimiters (`,` or string boundaries). Tags are matched by exact
 string value, not substring.
 
@@ -138,7 +138,7 @@ public function create(string $url, ...): Link
 
 The repository catches the generic `DatabaseConnectionException` (thrown by the framework when
 a PDO exception occurs), inspects the previous exception's message for `UNIQUE constraint failed`,
-and re-throws as a domain-specific `DuplicateUrlException`. This keeps the domain language
+and re-throws it as a domain-specific `DuplicateUrlException`. This keeps the domain language
 (`DuplicateUrlException`) separate from the infrastructure detail (`PDOException`).
 
 The `DuplicateUrlExceptionHandler` middleware catches `DuplicateUrlException` and returns
@@ -160,7 +160,7 @@ if ($search !== null) {
 }
 ```
 
-The search query is applied to both `title` and `url` columns. A single `$search` binding
+The search query is applied to both the `title` and `url` columns. The same `$search` value
 is repeated for both columns. As with tag filtering, the wildcard `%` is added by
 the application code, not supplied by user input — the user's search term is bound as a parameter.
 

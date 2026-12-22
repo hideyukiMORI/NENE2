@@ -10,7 +10,7 @@ related: [content-negotiation, api-versioning]
 
 > **FT reference**: FT301 (`NENE2-FT/contentlog`) — JSON API content negotiation: always returns `application/json` regardless of `Accept` header, `application/problem+json` for errors (404/422/405), 415 on non-JSON `Content-Type` for POST, 16 tests / 28 assertions PASS.
 
-This guide covers how NENE2's runtime handles HTTP content negotiation for JSON APIs — what `Accept` header values are accepted, when `Content-Type` matters, and how error responses use `application/problem+json`.
+This guide covers how NENE2's runtime handles HTTP content negotiation for JSON APIs — which `Accept` header values are accepted, when `Content-Type` matters, and how error responses use `application/problem+json`.
 
 ## Always JSON — Ignoring Accept Header
 
@@ -27,7 +27,7 @@ NENE2 JSON APIs return `application/json` for success responses regardless of th
 | `application/xml` | `application/json` |
 | `text/plain` | `application/json` |
 
-This is intentional for pure API services: the server is API-only, not a content-negotiating, multi-format server. Clients that send `Accept: text/html` still receive JSON.
+This is intentional for pure API services: the server produces only JSON and does not negotiate between formats. Clients that send `Accept: text/html` still receive JSON.
 
 ## Error Responses — application/problem+json
 
@@ -54,7 +54,7 @@ For `POST` requests with a JSON body, NENE2 uses `JsonRequestBodyParser::parse()
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-If the request has an explicit `Content-Type: text/plain` or similar non-JSON type, the parser may return an empty array. However, if the body is valid JSON without a `Content-Type` header at all, the parser accepts it:
+If the request has an explicit `Content-Type: text/plain` or similar non-JSON type, the parser may return an empty array. However, if the body is valid JSON and the request has no `Content-Type` header at all, the parser accepts it:
 
 ```
 POST /articles (no Content-Type, JSON body) → 201 Created ✅
@@ -101,7 +101,7 @@ $router->get('/articles', $this->listArticles(...));
 $router->get('/articles/{id}', $this->getArticle(...));
 ```
 
-`GET /articles` (list) is registered before `GET /articles/{id}` (single) — though in this case both are GET routes with different paths, so registration order doesn't create a capture conflict. The list route uses a static path; the single route uses `{id}` dynamic capture.
+`GET /articles` (list) is registered before `GET /articles/{id}` (single) — though the order does not matter here, because the two paths differ and neither route can capture the other's requests. The list route uses a static path; the single-article route captures `{id}` dynamically.
 
 ---
 
@@ -109,7 +109,7 @@ $router->get('/articles/{id}', $this->getArticle(...));
 
 | Anti-pattern | Risk |
 |---|---|
-| Return 406 for unsupported `Accept` headers | API-only services should serve JSON to all clients, not refuse |
+| Return 406 for unsupported `Accept` headers | API-only services should serve JSON to all clients rather than refuse the request |
 | Use `text/json` instead of `application/json` | Non-standard MIME type; some clients won't recognize it |
 | Return plain `application/json` for error responses | Clients can't distinguish errors from success by Content-Type; use `application/problem+json` |
 | Omit the `errors` array from validation errors | Clients can't show field-level error messages to users |

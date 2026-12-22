@@ -80,7 +80,7 @@ public function isLocked(string $now): bool
 }
 ```
 
-`$now` is a `Y-m-d H:i:s` string. Lexicographic comparison works correctly for ISO 8601 datetime strings.
+`$now` is a `Y-m-d H:i:s` string. Lexicographic comparison works correctly for datetime strings in this fixed-width format.
 
 ## Recording Failure
 
@@ -114,11 +114,11 @@ $this->executor->execute(
 );
 ```
 
-Successful authentication resets both `failed_count` and `locked_until`. A user who succeeds before lockout gets a fresh failure counter.
+Successful authentication resets both `failed_count` and `locked_until`. A user who logs in successfully before being locked out starts again with a failure count of zero.
 
 ## User Enumeration Prevention
 
-Return the same HTTP status (401) for both wrong password and unknown email:
+Return the same HTTP status (401) for both a wrong password and an unknown email:
 
 ```php
 if ($user === null || !$user->verifyPassword($pass)) {
@@ -177,7 +177,7 @@ protected function setUp(): void
 }
 ```
 
-Run against the shared FT MySQL container (port 3308, persistent volume):
+Start the shared FT MySQL container (port 3308, persistent volume):
 
 ```bash
 docker compose -f ../NENE2-FT/docker-compose.yml up -d mysql
@@ -217,7 +217,7 @@ Mitigations (not implemented here, but available):
 - **Notification email** when lockout is triggered
 - **Admin unlock endpoint**
 
-For most applications, the trade-off favors brute-force protection. The lockout self-expires after 15 minutes.
+For most applications, the trade-off favors brute-force protection. The lockout expires automatically after 15 minutes.
 
 ## Route Summary
 
@@ -234,14 +234,14 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 ### ATK-01 — Brute-force until lockout 🚫 BLOCKED
 
 **Attack**: Send 5+ failed login attempts with wrong passwords for a known email.
-**Result**: BLOCKED — after 5 failures, `failed_count >= MAX_ATTEMPTS` sets `locked_until = now + 15 min`. Subsequent attempts receive 423 `account-locked` before password is checked.
+**Result**: BLOCKED — after 5 failures, `failed_count >= MAX_ATTEMPTS` sets `locked_until = now + 15 min`. Subsequent attempts receive 423 `account-locked` before the password is checked.
 
 ---
 
 ### ATK-02 — Submit correct password after lockout 🚫 BLOCKED
 
 **Attack**: Lock the account, then immediately submit the correct password.
-**Result**: BLOCKED — lockout check happens before `findUserByEmail()`. Even with the correct password, 423 is returned while locked.
+**Result**: BLOCKED — the lockout check happens before `findUserByEmail()`. Even with the correct password, 423 is returned while locked.
 
 ---
 
@@ -261,7 +261,7 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 
 ### ATK-05 — Status endpoint reveals lockout state 🚫 BLOCKED (by design)
 
-**Attack**: `GET /auth/status/{email}` to discover if an email has been targeted for lockout.
+**Attack**: `GET /auth/status/{email}` to discover whether an email address is locked out.
 **Result**: BY DESIGN — the status endpoint is intended for client UX ("try again in 15 min"). In production, this should be rate-limited or require authentication. It reveals lockout timing but not password information.
 
 ---
@@ -282,7 +282,7 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 
 ### ATK-08 — Missing email or password fields 🚫 BLOCKED
 
-**Attack**: Send `{}` or `{"email": "x@x.com"}` without password.
+**Attack**: Send `{}` or `{"email": "x@x.com"}` without a password.
 **Result**: BLOCKED — `if ($email === '' || $pass === '')` → 422 `validation-failed`.
 
 ---
@@ -310,8 +310,8 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 
 ### ATK-12 — Sustained lockout of victim (availability attack) 🚫 BLOCKED (mitigated)
 
-**Attack**: Malicious user repeatedly fails login for victim's email to sustain permanent lockout.
-**Result**: MITIGATED — lockout is time-based (15 minutes). It expires automatically; no permanent ban. A sustained attack can keep renewing the 15-minute lockout but cannot permanently disable the account. Production hardening: CAPTCHA, IP-based rate limiting, and email notification to the user.
+**Attack**: A malicious user repeatedly fails to log in with the victim's email to keep the account locked indefinitely.
+**Result**: MITIGATED — lockout is time-based (15 minutes). It expires automatically; there is no permanent ban. A sustained attack can keep renewing the 15-minute lockout but cannot permanently disable the account. Production hardening: CAPTCHA, IP-based rate limiting, and email notification to the user.
 
 ---
 
@@ -333,7 +333,7 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 | ATK-12 | Sustained lockout of victim | 🚫 BLOCKED (mitigated) |
 
 **12 BLOCKED / MITIGATED, 0 EXPOSED**
-Lockout checked before password verification, parameterized queries, input length validation, and time-based expiry prevent all tested attack vectors.
+Checking the lockout before password verification, parameterized queries, input length validation, and time-based expiry prevent all tested attack vectors.
 
 ---
 
@@ -341,10 +341,10 @@ Lockout checked before password verification, parameterized queries, input lengt
 
 | Anti-pattern | Risk |
 |---|---|
-| Check lockout after password verification | Wastes Argon2id CPU for locked accounts; lockout timing side-channel |
-| Return 429 for account lockout | Wrong semantics — 429 is rate limiting, 423 is locked resource |
+| Check lockout after password verification | Wastes CPU time on Argon2id for locked accounts; opens a timing side channel |
+| Return 429 for account lockout | Wrong semantics — 429 means rate-limited; 423 means the resource is locked |
 | Implement permanent lockout on failure | Attacker can permanently deny service to any user whose email is known |
 | Record failures for nonexistent emails | Attacker pre-creates lockout states before users sign up |
 | No email length validation | 100KB+ email strings cause slow queries or memory pressure |
 | Store lockout state in memory/session | State lost on server restart; not shared across multiple app instances |
-| Same error for locked vs wrong password | Users cannot tell the two cases apart — use 423 for locked, 401 for wrong credentials |
+| Same error for a locked account and a wrong password | Users cannot tell the two cases apart — use 423 for locked, 401 for wrong credentials |

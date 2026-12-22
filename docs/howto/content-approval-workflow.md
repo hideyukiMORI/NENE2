@@ -11,9 +11,9 @@ related: [approval-workflow, content-draft-lifecycle, step-workflow-approval]
 > **FT reference**: FT248 (`NENE2-FT/flowlog`) — Content Approval Workflow API
 > **ATK**: FT248 — cracker-mindset attack test (ATK-01 through ATK-12)
 
-Demonstrates a post publication lifecycle where a `PostStatus` `BackedEnum` owns
+This guide demonstrates a publication lifecycle for posts, where a `PostStatus` `BackedEnum` owns
 the transition graph via `canTransitionTo()`, invalid transitions throw
-`InvalidTransitionException → 409`, and rejection carries an optional reason. Includes
+`InvalidTransitionException → 409`, and rejection carries an optional reason. It also includes
 a full cracker-mindset attack assessment.
 
 ---
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS posts (
 
 `status` has a DB-level `CHECK` constraint as a safety net; the application validates
 via `PostStatus::canTransitionTo()` before any write. `reject_reason` is nullable —
-only set on rejection.
+it is set only on rejection.
 
 ---
 
@@ -155,7 +155,7 @@ if ($raw !== '') {
 }
 ```
 
-An empty body `{}` and a missing `reason` field both result in `null`. A whitespace-only
+An empty body and a JSON body without a `reason` field (such as `{}`) both result in `null`. A whitespace-only
 reason string is also normalized to `null` via `trim()`. The reason is stored in the
 nullable `reject_reason` column.
 
@@ -191,7 +191,7 @@ curl -X POST http://localhost:8200/posts/1/approve
 ```
 
 **Observed**: `canTransitionTo(Approved)` returns `false` for `Draft` → `InvalidTransitionException`
-→ `409 Conflict` with from/to context in the response.
+→ `409 Conflict` with the source and target statuses in the response.
 
 **Verdict**: **BLOCKED** — enum-owned transition graph prevents illegal state jumps.
 
@@ -208,7 +208,7 @@ curl -X POST http://localhost:8200/posts/1/approve  # second approve
 ```
 
 **Observed**: Third request: `canTransitionTo(Approved)` from `Approved` → `false`
-→ `409 Conflict`. The post remains in `Approved` state.
+→ `409 Conflict`. The post remains in the `Approved` state.
 
 **Verdict**: **BLOCKED** — `Approved` is a terminal state; the enum explicitly returns
 `false` for all transitions from terminal states.
@@ -242,7 +242,7 @@ GET /posts?status=published
 **Observed**: `PostStatus::tryFrom('hacked')` returns `null` → `ValidationException`
 → `422 Unprocessable Entity` with the list of valid statuses.
 
-**Verdict**: **BLOCKED** — `BackedEnum::tryFrom()` + explicit null check rejects
+**Verdict**: **BLOCKED** — `BackedEnum::tryFrom()` plus an explicit null check rejects
 unknown status values.
 
 ---
@@ -316,7 +316,7 @@ are silently truncated. Add `ctype_digit()` for strict ID validation.
 
 ### ATK-10 — Empty title or empty author
 
-**Attack**: Submit with blank fields.
+**Attack**: Create a post with blank fields.
 
 ```json
 {"title": "", "author": "x"}
@@ -346,7 +346,7 @@ curl -X POST http://localhost:8200/posts/1/reject -d '{"reason": ""}'
 reason is accepted — the column is nullable.
 
 **Verdict**: **ACCEPTED BY DESIGN** — `reject_reason` is optional. For production
-workflows requiring a mandatory rejection reason, add `if ($reason === null) → 422`.
+workflows that require a rejection reason, add `if ($reason === null) → 422`.
 
 ---
 
@@ -386,14 +386,14 @@ curl -X POST http://localhost:8200/posts/1/reject  # second reject
 
 **Real vulnerabilities to fix before production**:
 1. **ATK-01** — Add authentication and role-based authorization (reviewer role for approve/reject)
-2. **ATK-06** — Derive `author` from verified identity, never from request body
-3. **ATK-09** — Add `ctype_digit()` guard for ID path parameters
+2. **ATK-06** — Derive `author` from verified identity, never from the request body
+3. **ATK-09** — Add a `ctype_digit()` guard for ID path parameters
 
 ---
 
 ## Related howtos
 
-- [`state-machine-audit-log.md`](state-machine-audit-log.md) — state transition with audit history and InvalidTransitionException
-- [`approval-workflow.md`](approval-workflow.md) — approval request with multiple approvers
+- [`state-machine-audit-log.md`](state-machine-audit-log.md) — state transitions with audit history and InvalidTransitionException
+- [`approval-workflow.md`](approval-workflow.md) — approval requests with multiple approvers
 - [`step-workflow-approval.md`](step-workflow-approval.md) — multi-step workflow with ordered steps
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — draft/publish lifecycle patterns

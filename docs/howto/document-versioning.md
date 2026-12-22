@@ -11,7 +11,7 @@ related: [content-versioning, article-versioning-api, draft-publish-workflow]
 > **FT reference**: FT239 (`NENE2-FT/doclog`) — Document Versioning API
 
 Demonstrates an append-only document versioning system where the current version is
-tracked with an `is_current` flag, revert creates a new version (non-destructive),
+tracked with an `is_current` flag, reverting creates a new version (non-destructive),
 and all multi-step writes are wrapped in transactions via `DatabaseTransactionManagerInterface`.
 
 ---
@@ -59,7 +59,7 @@ most one row per document should have `is_current = 1`. `UNIQUE(document_id, ver
 prevents duplicate version numbers for the same document.
 
 **Comparison with `current_version` integer**: the `is_current` flag approach avoids
-the need to update a column on the parent `documents` table every time the version
+the need to update a version pointer on the parent `documents` table every time the version
 changes. The flag is toggled on the `document_versions` table directly in the same
 transaction that inserts the new version.
 
@@ -82,7 +82,7 @@ $row = $this->executor->fetchOne(
 ```
 
 `LEFT JOIN ... AND dv.is_current = 1` — the join condition filters to the current
-version only. For a document with no versions, the joined columns are `NULL`, which is hydrated as
+version only. For a document with no versions, the joined columns are `NULL` and are hydrated as
 `currentVersion: null`.
 
 ---
@@ -169,7 +169,7 @@ history as a new entry. It is impossible to "lose" history.
 
 ## VersionNotFoundException with structured context
 
-`VersionNotFoundException` carries both the document ID and version number:
+`VersionNotFoundException` includes both the document ID and the version number in its message:
 
 ```php
 final class VersionNotFoundException extends \RuntimeException

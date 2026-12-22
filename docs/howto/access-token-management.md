@@ -12,7 +12,7 @@ This guide walks through building a personal access token (PAT) system — users
 
 **Field Trial**: FT136  
 **NENE2 version**: ^1.5  
-**Covered topics**: token hashing, scope enums, ownership enforcement, revoke idempotency, verify endpoint
+**Covered topics**: token hashing, scope enums, ownership enforcement, handling of already-revoked tokens, verify endpoint
 
 ---
 
@@ -108,7 +108,7 @@ public function verifyToken(string $rawToken): ?array
 }
 ```
 
-**Why `!isset($arr['revoked_at'])` and not `=== null`?** After `isset()` returns true, PHPStan eliminates `null` from the type — comparing to `null` would be `identical.alwaysFalse`. Use `isset()` alone to check for null.
+**Why `!isset($arr['revoked_at'])` and not `=== null`?** After `isset()` returns true, PHPStan eliminates `null` from the type — comparing it to `null` would trigger the `identical.alwaysFalse` error. Use `isset()` alone to check for null.
 
 The verify endpoint always returns 200 with `{ "valid": false }` for unknown or revoked tokens — never 404. This prevents token enumeration.
 
@@ -116,7 +116,7 @@ The verify endpoint always returns 200 with `{ "valid": false }` for unknown or 
 
 ## Ownership enforcement
 
-Every mutating endpoint checks that the authenticated actor matches the resource owner:
+Every user-scoped endpoint checks that the authenticated actor matches the resource owner:
 
 ```php
 $actorId = $this->resolveActorId($request); // from X-User-Id header
@@ -126,7 +126,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-For revoke, there's a second ownership check on the token itself:
+For revocation, there's a second ownership check on the token itself:
 
 ```php
 $token = $this->repo->findTokenById($tokenId);
@@ -136,7 +136,7 @@ if ($token['user_id'] !== $userId) {
 }
 ```
 
-This prevents ATK-04 — Bob using his own user path but trying to revoke Alice's token by its ID.
+This prevents ATK-04, in which Bob uses his own user path to try to revoke Alice's token by its ID.
 
 ---
 
@@ -154,13 +154,13 @@ public function revokeToken(int $tokenId, string $now): bool
 }
 ```
 
-The `WHERE revoked_at IS NULL` guard means the UPDATE is a no-op if the token is already revoked. The handler maps `$count === 0` to 409 Conflict.
+The `WHERE revoked_at IS NULL` guard means the UPDATE is a no-op if the token is already revoked. When `$count === 0`, the method returns `false`, which the handler maps to 409 Conflict.
 
 ---
 
 ## List tokens — never include raw token
 
-The list response includes `id`, `scope`, `label`, `created_at`, `revoked` (bool). The raw token is never returned after the initial issue call.
+The list response includes `id`, `scope`, `label`, `created_at`, and `revoked` (bool). The raw token is never returned after the initial issue call.
 
 ---
 

@@ -10,7 +10,7 @@ related: [tenant-isolation-idor, jwt-tenant-isolation, enforce-resource-ownershi
 
 **FT179 — isolationlog**
 
-Preventing cross-tenant data leakage in multi-tenant APIs —
+This guide shows how to prevent cross-tenant data leakage in multi-tenant APIs with
 scoped SQL queries, header-based identity, and body injection prevention.
 
 ---
@@ -87,7 +87,7 @@ private function resolveTenantUser(ServerRequestInterface $request): array
 - Zero (`id <= 0`)
 - Negative (`'-'` fails `ctype_digit`)
 - Float string (`'1.5'` fails `ctype_digit`)
-- 20+ digit overflow (strlen > 18 guard)
+- Overflow: 19 or more digits (strlen > 18 guard)
 - SQL injection attempts (`'1 OR 1=1'` fails `ctype_digit`)
 
 ---
@@ -124,7 +124,7 @@ if (!$this->tenants->exists($tenantId)) {
 }
 ```
 
-Without this check, notes would be created for ghost tenant IDs that don't
+Without this check, notes would be created for tenant IDs that don't
 exist in the tenants table, breaking referential integrity.
 
 ---
@@ -150,9 +150,9 @@ exist in the tenants table, breaking referential integrity.
 
 ## Response strategy: 404 not 403
 
-When a cross-tenant IDOR is detected, return **404** — not 403 Forbidden.
+For cross-tenant access attempts, return **404** — not 403 Forbidden.
 
 - `403` leaks existence: "the resource exists but you can't access it"
 - `404` reveals nothing: "no such resource for this tenant"
 
-This prevents tenant enumeration attacks.
+This prevents attackers from enumerating other tenants' resources.

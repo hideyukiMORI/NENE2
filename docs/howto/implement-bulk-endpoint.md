@@ -27,7 +27,7 @@ The request body wraps items in a named array key so the envelope can carry meta
 }
 ```
 
-The response returns the created count and the created items:
+The response contains the number of items created and the items themselves:
 
 ```json
 { "created": 2, "scores": [ /* ... */ ] }
@@ -178,7 +178,7 @@ public function bulkCreate(array $entries, string $now): array
 }
 ```
 
-> **Atomicity**: The loop above inserts one row at a time. Wrap in
+> **Atomicity**: The loop above inserts one row at a time. Wrap it in
 > `DatabaseTransactionManagerInterface::transactional()` if you need all-or-nothing
 > behaviour — see [use-transactions.md](use-transactions.md).
 

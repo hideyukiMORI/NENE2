@@ -36,7 +36,7 @@ This is the same separation you get in FastAPI with a service layer, or in Node.
 
 Before you work through the example below, get the autoload mapping right. NENE2 (and any
 Composer package) maps a **namespace prefix** to a **filesystem directory** via PSR-4.
-If you mismatch them, PHP reports the class as "not found" at runtime even though the file
+If they do not match, PHP reports the class as "not found" at runtime even though the file
 exists.
 
 ```jsonc
@@ -71,7 +71,7 @@ Two traps to avoid:
   require either `"MyApp\\": "src/"` (one directory level) or keeping files inside
   the mapped subdirectory.
 - **Don't repeat the prefix in the namespace.** `src/MyApp/Service.php` with
-  `namespace MyApp\MyApp;` is a common typo; the PSR-4 loader looks for
+  `namespace MyApp\MyApp;` is a common mistake; the PSR-4 loader looks for
   `src/MyApp/MyApp/Service.php` and reports the class as missing.
 
 After editing `composer.json`, run `composer dump-autoload` so the loader picks up
@@ -248,7 +248,7 @@ $app = (new RuntimeApplicationFactory(
 > and inject typed config objects instead of raw PDO connection strings.
 > See `src/DependencyInjection/` and `docs/development/domain-layer.md` for the full pattern.
 
-> **Path parameters**: Route parameters like `{id}` are stored under a named constant, not as
+> **Path parameters**: Route parameters like `{id}` are stored together in one array attribute, not as
 > individual request attributes. Always use `Router::PARAMETERS_ATTRIBUTE` to extract them:
 >
 > ```php
@@ -308,7 +308,7 @@ an empty `stdClass` makes `json_encode()` emit `{}`.
 
 PHP silently converts numeric string array keys to `int` (`['1' => 'a']` becomes
 `[1 => 'a']`), so PHPStan flags a `@var array<string, int>` declaration as wrong
-when one of the keys is `'1'`. Common in aggregations like rating distributions:
+when one of the keys is `'1'`. This is common in aggregations like rating distributions:
 
 ```php
 /** @var array<int|string, int> $distribution */
@@ -332,12 +332,12 @@ $request = $request
 PSR-7's `withParsedBody()` is for frameworks that pre-parse form-encoded
 bodies; NENE2 parses JSON on demand inside the handler via
 `JsonRequestBodyParser::parse($request)`, which inspects the raw stream and the
-`Content-Type` header. The pre-parsed cache is ignored.
+`Content-Type` header. Any pre-parsed body is ignored.
 
-**4. PSR-7 lives at `Psr\Http\Message`, PSR-15 lives at `Psr\Http\Server`.**
+**4. PSR-7 lives in `Psr\Http\Message`, and PSR-15 lives in `Psr\Http\Server`.**
 
 The two namespaces are easy to mix up because both contain types with similar
-names. The compiler catches it, but the error message points at the wrong
+names. PHP reports an error, but the message points at the wrong
 namespace, which can stall less experienced contributors:
 
 ```php
@@ -520,7 +520,7 @@ the down path is explicit and predictable.
 
 ## Initialize a SQLite database
 
-When using SQLite (`DB_ADAPTER=sqlite`), there is no server to create the database; the `.db`
+When using SQLite (`DB_ADAPTER=sqlite`), there is no database server; the `.db`
 file is created on demand. You are responsible for applying the schema before the first request.
 Two common patterns:
 
@@ -546,7 +546,7 @@ Add a script to `composer.json`:
 }
 ```
 
-Run once before starting the server:
+Run it once before starting the server:
 
 ```bash
 DB_NAME=./myapp.db composer db:init
@@ -554,7 +554,7 @@ DB_NAME=./myapp.db composer db:init
 
 ### Pattern B — Auto-initialize in the front controller
 
-For small projects, check whether the file exists inside `public_html/index.php` before
+For small projects, have `public_html/index.php` check whether the database file exists before
 creating the application:
 
 ```php
@@ -587,7 +587,7 @@ CREATE TABLE IF NOT EXISTS post_tags (
 );
 ```
 
-Enable cascade deletes in SQLite by adding `PRAGMA foreign_keys = ON` after opening the connection:
+Enable cascade deletes in SQLite by running `PRAGMA foreign_keys = ON` after opening the connection:
 
 ```php
 $pdo = new PDO('sqlite::memory:');
@@ -609,7 +609,7 @@ interface PostRepositoryInterface
 }
 ```
 
-Implement with `INSERT OR IGNORE` for idempotent attach and a plain `DELETE` for detach:
+Implement them with `INSERT OR IGNORE` for an idempotent attach and a plain `DELETE` for detach:
 
 ```php
 public function attachTag(int $postId, int $tagId): void
@@ -675,7 +675,7 @@ Or use `INSERT ... ON DUPLICATE KEY UPDATE` for the same idempotent effect.
 
 Since **v1.5.23**, `PdoDatabaseQueryExecutor` automatically detects constraint violations (UNIQUE,
 FK, NOT NULL, CHECK) and throws `DatabaseConstraintException` instead of the generic
-`DatabaseConnectionException`. Catch it by type — no message string inspection needed:
+`DatabaseConnectionException`. Catch it by type — there is no need to inspect the message string:
 
 ```php
 use Nene2\Database\DatabaseConstraintException;
@@ -779,7 +779,7 @@ $id = $this->executor->insert(
 $product = $this->findById($id);
 ```
 
-`insert()` is equivalent to calling `execute()` then `lastInsertId()` separately:
+`insert()` is equivalent to calling `execute()` and then `lastInsertId()` separately:
 
 ```php
 $this->executor->execute(
@@ -859,7 +859,7 @@ Omit it for exact-word matching.
 
 ## Aggregate queries with HAVING and PDO parameters (SQLite)
 
-When filtering aggregated results with `HAVING` and a bound `?` parameter in SQLite, PDO
+When you filter aggregated results with `HAVING` and a bound `?` parameter in SQLite, PDO
 binds the value as a **string**. SQLite then performs a text comparison, which gives
 incorrect results for multi-digit numbers:
 
@@ -978,14 +978,14 @@ public function decrementStock(int $productId, int $quantity): int
 > **No `SELECT ... FOR UPDATE` on SQLite.** SQLite does not support row-level
 > pessimistic locking. A `SELECT ... FOR UPDATE` parses on MySQL/PostgreSQL but
 > raises a syntax error on SQLite. The atomic `UPDATE ... WHERE` pattern above
-> is the cross-database alternative: the row whose stock is sufficient is
+> is the cross-database alternative: only a row with sufficient stock is
 > updated, and the affected-row count tells you whether you won the race.
 > Apply the same shape to "claim one of N", "reserve a slot", or "consume a
 > token" use cases.
 
 ### Injecting `DatabaseTransactionManagerInterface`
 
-Register it in your service provider:
+Register the use case in your service provider:
 
 ```php
 $container->bind(
@@ -1014,9 +1014,9 @@ path on separate connections.
 | INSERT + INSERT (two tables) | **Yes** — must succeed or fail together |
 | INSERT + UPDATE (e.g., order + stock) | **Yes** |
 | Read-only SELECT queries | No |
-| UPDATE with a preceding SELECT for validation | **Yes** — prevents race between check and update |
+| UPDATE with a preceding SELECT for validation | **Yes** — prevents a race between the check and the update |
 
-For a deeper guide including rollback testing, see [`use-transactions.md`](use-transactions.md).
+For a deeper guide, including rollback testing, see [`use-transactions.md`](use-transactions.md).
 
 ---
 

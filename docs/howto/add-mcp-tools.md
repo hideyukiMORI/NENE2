@@ -114,10 +114,10 @@ Create `docs/mcp/tools.json`. Each entry in `tools` corresponds to one API endpo
 |---|---|---|
 | `name` | Yes | Unique camelCase identifier |
 | `title` | Yes | Human-readable label |
-| `description` | Yes | Shown to AI assistants to explain purpose |
+| `description` | Yes | Shown to AI assistants to explain the tool's purpose |
 | `safety` | Yes | `read` / `write` / `admin` / `destructive` |
 | `source.operationId` | Yes | Must match an `operationId` in your OpenAPI spec |
-| `source.method` | Yes | HTTP method (case-insensitive, stored uppercase) |
+| `source.method` | Yes | HTTP method (case-insensitive, stored in uppercase) |
 | `source.path` | Yes | URL path, with `{param}` for path parameters |
 | `inputSchema` | Yes | JSON Schema for the tool's arguments |
 | `responseSchemaRef` | No | `$ref` to an OpenAPI component schema, or `null` |
@@ -126,7 +126,7 @@ Create `docs/mcp/tools.json`. Each entry in `tools` corresponds to one API endpo
 
 | Level | Meaning |
 |---|---|
-| `read` | Safe to call without side effects (GET requests) |
+| `read` | Safe to call; has no side effects (GET requests) |
 | `write` | Creates or modifies data (POST / PUT / PATCH) |
 | `admin` | Administrative action — use with care |
 | `destructive` | Permanently deletes data — requires explicit confirmation |
@@ -155,7 +155,7 @@ Fix any reported errors before starting the MCP server.
 ## 4. Add write tools
 
 Write tools call `POST`, `PUT`, `PATCH`, or `DELETE` endpoints. Add them to the catalog the
-same way — only the `safety` level and `inputSchema` change:
+same way — the main differences are the `safety` level, the HTTP method, and `inputSchema`:
 
 ```json
 {
@@ -196,7 +196,7 @@ arguments in the path (e.g. `{id}`) are interpolated into the URL.
 NENE2_LOCAL_JWT_SECRET=your-local-secret
 ```
 
-Without this variable, write tool calls return an MCP error rather than forwarding the request.
+Without this variable, write tool calls return an MCP error instead of being forwarded to your API.
 
 In your application, protect the corresponding endpoints with `BearerTokenMiddleware`:
 
@@ -327,7 +327,7 @@ a call with `{ "id": 42 }` becomes `GET /notes/42`.
 - `LocalMcpServer` and `LocalMcpToolCatalog` track the MCP specification. If the MCP
   protocol introduces a breaking change, NENE2 will adapt and document it as an exception
   to the API stability rule (see ADR 0009, section 5).
-- The catalog is intentionally separate from the OpenAPI spec so that not every API
+- The catalog is intentionally separate from the OpenAPI spec so that no API
   endpoint is exposed to AI tools by default — you opt in explicitly.
 - `safety: "read"` tools call your API without authentication. Ensure public GET endpoints
   do not expose sensitive data before you list them as MCP tools.

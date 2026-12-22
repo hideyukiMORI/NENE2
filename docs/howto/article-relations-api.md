@@ -32,7 +32,7 @@ CREATE TABLE article_relations (
 );
 ```
 
-`UNIQUE(article_id, related_id, relation_type)` prevents duplicate relation edges for the same type. Different types between the same pair are allowed.
+`UNIQUE(article_id, related_id, relation_type)` prevents duplicate relation edges of the same type. Different types between the same pair are allowed.
 
 ## Relation Types & Inverses
 
@@ -52,7 +52,7 @@ When A→B is `sequel`, the server atomically inserts B→A as `prequel`. Deleti
 | `POST` | `/articles` | Create article |
 | `GET`  | `/articles/{id}` | Get article with embedded relations |
 | `POST` | `/articles/{id}/relations` | Add a relation |
-| `GET`  | `/articles/{id}/relations` | List relations (optional ?type=) |
+| `GET`  | `/articles/{id}/relations` | List relations (optional `?type=` filter) |
 | `DELETE` | `/articles/{id}/relations/{relatedId}?type=` | Remove a relation (and its inverse) |
 
 ## Create Article
@@ -140,7 +140,7 @@ POST /articles/1/relations  {"related_id": 2, "relation_type": "not-a-type"}
 
 ### Multiple Types Between Same Pair
 
-The same pair can have multiple different relation types:
+The same pair can have multiple relation types:
 
 ```php
 POST /articles/1/relations  {"related_id": 2, "relation_type": "related"}   → 201
@@ -233,6 +233,6 @@ Wrap each pair of inserts or deletes in a transaction — if one fails, neither 
 | Insert relation without checking article existence | FK violation or silent 0-row insert; always return 404 for unknown IDs |
 | No transaction around forward + inverse insert | Partial failure leaves asymmetric data (A→B exists but B→A does not) |
 | No `UNIQUE(article_id, related_id, relation_type)` | Duplicate edges inflate list counts |
-| Allow self-relations | Cycles in relation traversal; `sequel` of itself has no meaning |
-| Hardcode the assumption that all types are symmetric | `sequel`→`sequel` (wrong) instead of `prequel` |
-| Delete only the forward edge | Inverse orphan remains; B still "sees" A as a prequel after the A→B relation is deleted |
+| Allow self-relations | Cycles in relation traversal; an article cannot meaningfully be a `sequel` of itself |
+| Hardcode the assumption that all types are symmetric | The inverse of `sequel` is stored as `sequel` instead of `prequel` |
+| Delete only the forward edge | An orphaned inverse remains; B still "sees" A as a prequel after the A→B relation is deleted |

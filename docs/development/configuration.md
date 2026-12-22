@@ -10,7 +10,7 @@ The standard direction is:
 
 - Use typed config objects at runtime.
 - Keep raw arrays and environment variables at the loading boundary.
-- Use `vlucas/phpdotenv` as the first local/test dotenv candidate.
+- Use `vlucas/phpdotenv` for local and test dotenv loading.
 - Prefer real environment variables in production.
 - Never commit secrets.
 
@@ -65,7 +65,7 @@ Production should rely on real environment variables or platform secrets. Produc
 
 ## Dotenv Policy
 
-`vlucas/phpdotenv` is the first candidate for local and test `.env` loading because it is common, small, and predictable.
+`vlucas/phpdotenv` is used for local and test `.env` loading because it is common, small, and predictable.
 
 Dotenv loading should happen only during bootstrap. Domain, use-case, and adapter code should receive typed config values rather than reading `.env` directly.
 
@@ -76,7 +76,7 @@ The first implementation uses `vlucas/phpdotenv` for optional local `.env` loadi
 The initial application config includes:
 
 - `APP_ENV`: `local`, `test`, or `production`. **Secure by default**: when unset or
-  empty it resolves to `production` (the most restrictive environment), so a forgotten
+  empty, it resolves to `production` (the most restrictive environment), so a forgotten
   `APP_ENV` in a deployment never silently enables `local`-tier behaviour such as the
   development-secret path. Development must set `APP_ENV=local` explicitly.
 - `APP_DEBUG`: boolean value
@@ -89,7 +89,7 @@ The initial application config includes:
     (including typos) leaves it off, because the endpoint creates organizations
     without authentication. Default: off.
   - `DEMO_SLUG_PREFIX`: slug namespace separating disposable demo orgs from real
-    ones (sweeper selection and capacity count key off it). Default: `demo-`.
+    ones (the sweeper and the capacity count both use it to identify demo orgs). Default: `demo-`.
   - `DEMO_TTL_HOURS`: hours a demo org lives before the sweeper expires it. Default: `3`.
   - `DEMO_MAX_ORGS`: instance-wide ceiling on concurrently existing demo orgs,
     enforced both at creation time (capacity guard) and by the sweeper. Default: `200`.
@@ -120,7 +120,7 @@ Typed config objects should:
 - expose narrow values, not raw config arrays
 - avoid mixing unrelated config groups
 
-Examples of future config groups:
+Examples of config groups:
 
 - app/runtime
 - HTTP

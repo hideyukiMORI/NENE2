@@ -84,7 +84,7 @@ final class ApiKeyGenerator
 }
 ```
 
-`hash_equals()` is mandatory. Using `===` or `==` for hash comparison leaks timing information: a 64-char hex string compared with `===` exits on first mismatch, revealing how many leading characters match.
+`hash_equals()` is mandatory. Using `===` or `==` for hash comparison leaks timing information: a 64-char hex string compared with `===` exits on the first mismatch, revealing how many leading characters match.
 
 ## Authentication flow
 
@@ -113,7 +113,7 @@ The two-step approach:
 1. Index lookup by prefix (fast DB query)
 2. `hash_equals()` verification against stored hash
 
-Return the same `null` and `401` for all failure cases (not found, wrong hash, expired, revoked) — callers must not distinguish between them.
+Return the same `null` and `401` for all failure cases (not found, wrong hash, expired, revoked) — callers must not be able to distinguish between them.
 
 ## Scope hierarchy
 
@@ -207,11 +207,11 @@ public function rotate(int $oldId, int $ownerId, string $now): ?ApiKeyCreateResu
 }
 ```
 
-Revoke-then-create is dangerous: if CREATE fails after REVOKE, the owner is permanently locked out. The reverse (create-then-revoke) means the worst case is two active keys temporarily — observable and recoverable.
+Revoke-then-create is dangerous: if CREATE fails after REVOKE, the owner is permanently locked out. With the reverse order (create-then-revoke), the worst case is that two keys are temporarily active, which is observable and recoverable.
 
 ## Expiry
 
-Store `expires_at` as an ISO datetime string. Check in `isActive()`:
+Store `expires_at` as an ISO datetime string. Check it in `isActive()`:
 
 ```php
 public function isActive(string $now): bool
@@ -232,7 +232,7 @@ The authentication flow passes `$now` as a parameter, making the logic testable 
 | Anti-pattern | Risk |
 |---|---|
 | Store raw key in DB | Full exposure on DB breach |
-| Use `===` for hash comparison | Timing attack leaks hash prefix length |
+| Use `===` for hash comparison | Timing attack leaks how many leading hash characters match |
 | Use type prefix (`nk`) as DB lookup index | O(n) table scan; timing channel |
 | Return `key_hash` in list/detail responses | Offline dictionary attack on hashes |
 | Revoke old key before creating new key in rotation | Owner lockout on DB error |

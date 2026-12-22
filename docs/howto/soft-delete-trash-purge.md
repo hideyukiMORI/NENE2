@@ -10,7 +10,7 @@ related: [soft-delete, soft-delete-restore-permanent, soft-delete-trash-restore]
 
 > **FT reference**: FT257 (`NENE2-FT/softdeletelog`) — Soft delete / trash bin / permanent purge pattern with `deleted_at` column
 
-Demonstrates a three-stage lifecycle for records: active → soft-deleted (trash) → permanently purged.
+This guide demonstrates a three-stage lifecycle for records: active → soft-deleted (trash) → permanently purged.
 Active lists exclude deleted records automatically. A dedicated trash endpoint lists only deleted records.
 Restore returns a record from trash to active. Purge physically removes the record from the database
 (only allowed while in trash).
@@ -151,7 +151,7 @@ public function softDelete(int $id, string $now): ?Note
 ```
 
 `findById($id)` without `includeTrashed` means that calling `DELETE /notes/{id}` on an already-trashed
-note returns `null` → 404. This prevents double-delete confusion: a client cannot tell from a 404
+note returns `null` → 404. A second delete therefore has no effect, and a client cannot tell from the 404
 whether the note never existed or was already trashed.
 
 ---
@@ -222,8 +222,8 @@ endpoint — a client must explicitly soft-delete before it can purge.
           [gone — physical DELETE]
 ```
 
-`active → trash` is reversible. `trash → gone` is irreversible. There is no direct path from
-`active → gone`: purge requires a prior soft-delete step.
+`active → trash` is reversible. `trash → gone` is irreversible. There is no direct
+`active → gone` transition: purge requires a prior soft-delete step.
 
 ---
 
@@ -257,7 +257,7 @@ empty body instead of the trash list.
 | Purge         | `DELETE` | Client intends permanent removal                               |
 
 `PATCH /notes/{id}` with `{"deleted_at": null}` is an alternative for restore, but `POST /restore`
-is more explicit and avoids leaking the internal column name in the API contract.
+is more explicit and avoids leaking the internal column name into the API contract.
 
 ---
 

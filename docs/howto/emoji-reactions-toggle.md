@@ -12,8 +12,8 @@ related: [emoji-reactions-api, emoji-reaction-system, upvote-downvote-api]
 
 Demonstrates a reaction API where each user can react to any target (post, comment, etc.) with
 any emoji or reaction type. A single `PUT` endpoint toggles the reaction: adds it if not present,
-removes it if already present. Grouped counts per reaction type are returned in a summary query.
-A composite `UNIQUE` constraint enforces one-reaction-per-user-per-type, and
+removes it if already present. Grouped counts per reaction type are returned by a summary query.
+A composite `UNIQUE` constraint enforces one reaction per user per type on each target, and
 `DatabaseConstraintException` handles concurrent toggle races.
 
 ---
@@ -182,7 +182,7 @@ Two queries:
 ```
 
 `counts` is a map from reaction type to count. `user_reactions` is the list of reactions
-`alice` has applied. The client can highlight `👍` to indicate alice's active reaction.
+`alice` has applied. The client can highlight `👍` to indicate Alice's active reaction.
 
 ---
 
@@ -200,10 +200,10 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 ```
 
 `DELETE /reactions/{targetType}/{targetId}/{reactionType}` with `user_id` in the body removes
-a specific reaction without toggle semantics. Useful when the client wants to remove a specific
+a specific reaction without toggle semantics. This is useful when the client wants to remove a specific
 reaction type regardless of current state.
 
-Returns 404 if no matching reaction was found (`$count == 0`).
+The endpoint returns 404 if no matching reaction was found (`$count == 0`).
 
 ---
 

@@ -62,7 +62,7 @@ public function list(string $sortField, string $sortDir): array
 }
 ```
 
-The same principle applies to any SQL structural element: table names, column names in `GROUP BY`, `HAVING`, `INSERT INTO ... (col1, col2)` — none of these can be bound as PDO parameters. Whitelist-validate before interpolating.
+The same principle applies to any SQL structural element: table names, and column names in `GROUP BY`, `HAVING`, or `INSERT INTO ... (col1, col2)` — none of these can be bound as PDO parameters. Validate them against a whitelist before interpolating.
 
 ## IN clause with variable length
 
@@ -83,7 +83,7 @@ $rows         = $this->db->fetchAll(
 |---|---|
 | Filter value (`WHERE col = ?`) | `?` placeholder in `$parameters` |
 | LIKE value | `'%' \|\| ? \|\| '%'` — value in `$parameters` |
-| ORDER BY column | Whitelist `in_array` + interpolate only after passing |
+| ORDER BY column | Whitelist `in_array` + interpolate only after the check passes |
 | ORDER BY direction | Normalize to literal `'ASC'` or `'DESC'` |
-| IN list | Build `?` placeholders from `count()`, spread array as params |
-| Table/column name | Whitelist only — never accept from user input |
+| IN list | Build `?` placeholders from `count()`, pass the array as the parameters |
+| Table/column name | Whitelist only — never interpolate raw user input |

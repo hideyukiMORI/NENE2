@@ -2,12 +2,12 @@
 
 This tutorial walks you from zero to a running JSON API using NENE2.
 
-By the end you will have:
+By the end, you will have:
 - a local API that responds to HTTP requests
 - a `/hello` endpoint that returns JSON
 - an understanding of how requests flow through the framework
 
-**Who this is for**: Developers who know JavaScript or Python but have not used PHP before. If you have used Express or FastAPI, the concepts here map directly.
+**Who this is for**: Developers who know JavaScript or Python but have not used PHP before. If you have used Express or FastAPI, the concepts here map directly to what you already know.
 
 **Time**: about 10 minutes.
 
@@ -32,7 +32,7 @@ By the end you will have:
 mkdir my-api && cd my-api
 ```
 
-Think of this as `mkdir my-app && cd my-app` in a Node.js project.
+This is the same first step as `mkdir my-app && cd my-app` in a Node.js project.
 
 ---
 
@@ -45,7 +45,7 @@ composer require hideyukimori/nene2:^0.4
 
 `composer require` is the PHP equivalent of `npm install`. It downloads NENE2 and its dependencies into `vendor/`.
 
-After this your directory looks like:
+After this, your directory looks like this:
 
 ```
 my-api/
@@ -67,7 +67,7 @@ DB_ADAPTER=sqlite
 EOF
 ```
 
-`.env` works the same as in Node.js. The framework reads it automatically at startup.
+`.env` works the same way as in Node.js. The framework reads it automatically at startup.
 
 ---
 
@@ -173,7 +173,7 @@ curl http://localhost:8080/health
 }
 ```
 
-Your first API is now running. Let us look at what else is included.
+Your first API is now running. Let's look at what else is included.
 
 ---
 
@@ -247,7 +247,7 @@ services:
     working_dir: /var/www/html
 ```
 
-Then install Composer inside the container:
+Then install Composer and NENE2 inside the container:
 
 ```bash
 docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^0.4"

@@ -106,7 +106,7 @@ Runtime response validation belongs to later contract test work.
 - `CHANGELOG.md` — the most recent released version heading
 - `README.md` — a version claimed as the current one
 
-The README check looks only at `X.Y.Z` literals on a line that also says "current" or "latest", so historical references ("forked from `v0.1.1`", "available since v1.6.0") are left alone. It exists because that one line is edited by hand and had drifted twice by the time it was machine-checked; a release-checklist step would have been a second thing to remember.
+The README check looks only at `X.Y.Z` literals on a line that also says "current" or "latest", so historical references ("forked from `v0.1.1`", "available since v1.6.0") are left alone. The check exists because that one line is edited by hand and had already drifted twice before the check was added; a release-checklist step would have been a second thing to remember.
 
 This script is NENE2-internal tooling and is not distributed to consumer projects (see ADR 0009 §5), unlike `tools/conformance.php` and `tools/validate-mcp-tools.php`.
 
@@ -114,9 +114,9 @@ This script is NENE2-internal tooling and is not distributed to consumer project
 
 `composer i18n:check` (`tools/i18n-freshness.php`) compares each English document under `docs/howto/`, `docs/tutorial/`, `docs/reference/`, and `docs/explanation/` against its five translations (`ja`, `de`, `fr`, `zh`, `pt-br`).
 
-`composer howto:index` already turns the build red when a translation is *missing*, because the regenerated locale index loses a row. This check covers the other failure mode: a translation that still exists, so every index is complete, while the English original moved on underneath it.
+`composer howto:index` already turns the build red when a translation is *missing*, because the regenerated locale index loses a row. This check covers the other failure mode: a translation that still exists, so every index is complete, while the English original has moved on underneath it.
 
-Each pair is recorded in `translations.baseline.json` (root, same shape and placement as `conformance.baseline.json`) as two hashes of the English body — the frontmatter is deliberately excluded, so `composer howto:frontmatter` owns that and this check never overlaps it:
+Each pair is recorded in `translations.baseline.json` (in the repository root, with the same shape and placement as `conformance.baseline.json`) as two hashes of the English body — the frontmatter is deliberately excluded because `composer howto:frontmatter` covers it, so the two checks never overlap:
 
 | Hash | Covers | A change means |
 |---|---|---|
@@ -135,7 +135,7 @@ Prose-only edits are a warning on purpose: letting a single English typo fix blo
 
 After updating a translation, run `composer i18n:baseline` to re-record it. That rewrite is an explicit, reviewable diff — it cannot quietly erase a finding.
 
-A plain rewrite covers every pair, which is wrong while a burn-down is in progress: it would also bless the documents that PR never touched. Narrow it to what you actually updated:
+A plain rewrite covers every pair, which is wrong while a burn-down is in progress: it would also mark documents that your PR never touched as up to date. Narrow it to what you actually updated:
 
 ```bash
 php tools/i18n-freshness.php --write-baseline \
@@ -159,7 +159,7 @@ npm run check --prefix frontend
 
 Docker remains the standard backend runtime. Frontend commands may run on the host or in a future Node container, but the chosen approach must be documented before CI depends on it.
 
-CI should start with backend `composer check` and expand only after each tool has committed configuration and local verification commands. See `docs/development/release-ci.md`.
+CI should start with backend `composer check` and expand only after each tool has a committed configuration and local verification commands. See `docs/development/release-ci.md`.
 
 Safe local AI and MCP command usage is documented in `docs/integrations/local-ai-commands.md`.
 
@@ -173,7 +173,7 @@ Out of memory (Reached memory limit of 128 MB)
 Increase your memory limit in php.ini or run PHPStan with --memory-limit CLI option.
 ```
 
-Pass `--memory-limit 512M` directly in your `composer.json` analyse script:
+pass `--memory-limit 512M` directly in the `analyse` script of your `composer.json`:
 
 ```json
 {
@@ -183,13 +183,13 @@ Pass `--memory-limit 512M` directly in your `composer.json` analyse script:
 }
 ```
 
-The `512M` figure is sufficient for most NENE2 consumer projects up to ~200 source files.
+The `512M` figure is sufficient for most NENE2 consumer projects with up to about 200 source files.
 Larger projects may need `1G`. Avoid setting an unlimited value (`-1`) in shared environments.
 
 ## PHP-CS-Fixer Risky Fixers in Consumer Projects
 
 Some PHP-CS-Fixer rules are classified as **risky** because they change code behaviour in
-edge cases (e.g. `declare_strict_types` adds strict type declarations, which affects how PHP
+edge cases (e.g. `declare_strict_types` adds a strict-types declaration, which affects how PHP
 coerces arguments). They are disabled by default and must be explicitly enabled.
 
 If your `.php-cs-fixer.php` uses any risky rule and you run the fixer without `--allow-risky=yes`,

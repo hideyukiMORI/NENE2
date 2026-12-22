@@ -12,7 +12,7 @@ related: [multi-currency-wallet, point-ledger-api, money-integer-arithmetic]
 
 Demonstrates a double-entry-style ledger API that stores monetary amounts as integer minor units
 (cents, yen, pence) to avoid floating-point precision errors. A `Money` value object enforces
-the invariants: positive amount and 3-character ISO 4217 currency code. Per-currency balance is
+the invariants: a positive amount and a 3-character ISO 4217 currency code. Per-currency balance is
 computed with `SUM(CASE WHEN type = 'credit' ...)` in a single SQL query.
 
 ---
@@ -44,7 +44,7 @@ CREATE INDEX IF NOT EXISTS idx_entries_currency ON entries(currency);
 CREATE INDEX IF NOT EXISTS idx_entries_created  ON entries(created_at);
 ```
 
-`CHECK(amount_cents > 0)` enforces positive amounts at the DB level — a safety net for bugs
+`CHECK(amount_cents > 0)` enforces positive amounts at the DB level — a safety net against bugs
 or direct DB access. `CHECK(length(currency) = 3)` enforces the three-character length of ISO 4217 codes.
 `CHECK(type IN ('credit', 'debit'))` prevents invalid state.
 
@@ -66,7 +66,7 @@ exact. Display conversion (`$cents / 100.0`) only happens at serialization, not 
 
 **Caveat**: `JPY` and similar zero-decimal currencies store whole units as "cents"
 (i.e., ¥1000 = 1000 cents). `formatDecimal()` in this FT always uses two decimal places;
-a production implementation should look up the currency's decimal places.
+a production implementation should look up the currency's number of decimal places.
 
 ---
 
@@ -222,7 +222,7 @@ EUR balance: 500.00 − 200.00 = 300.00 EUR. USD balance: 1500.00 − 750.00 = 7
 | `FLOAT`/`REAL` | Lossy | Never use for money — rounding errors accumulate |
 | `TEXT` ("10.50") | N/A | Sort and sum require casting; no arithmetic in SQL |
 
-SQLite's `INTEGER` with cents is the simplest safe approach for SQLite-backed APIs.
+Storing cents as `INTEGER` is the simplest safe approach for SQLite-backed APIs.
 For MySQL/PostgreSQL, `DECIMAL(19,4)` is more conventional.
 
 ---

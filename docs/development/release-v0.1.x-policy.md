@@ -1,6 +1,6 @@
 # v0.1.x Patch Release Policy
 
-This document records how NENE2 should handle small `v0.1.x` releases after the first `v0.1.0` foundation release.
+This document records how NENE2 should handle small `v0.1.x` releases after the `v0.1.0` foundation release.
 
 It does not create a tag.
 
@@ -41,7 +41,7 @@ The `v0.1.1` checkpoint decision and candidate scope are recorded in `docs/devel
 
 Before tagging a `v0.1.x` release:
 
-1. Confirm all included Issues and PRs are merged to `main`.
+1. Confirm that all included PRs are merged to `main` and their Issues are closed.
 2. Confirm Backend and Frontend GitHub Actions pass on the release commit.
 3. Run the manual release checklist in `docs/development/release-checklist.md`.
 4. Draft short GitHub Release notes with highlights, verification, related Issues, and known follow-up work.

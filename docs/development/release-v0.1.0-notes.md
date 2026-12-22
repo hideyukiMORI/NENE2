@@ -1,6 +1,6 @@
 # v0.1.0 Release Notes Draft
 
-These notes are a draft for the first `v0.1.0` GitHub Release.
+These notes are a draft for the first GitHub Release, `v0.1.0`.
 
 Do not publish them until the release checklist has been completed and the `v0.1.0` tag exists on `main`.
 
@@ -20,7 +20,7 @@ It establishes a small, explicit PHP framework base for:
 
 ## Runtime and API
 
-- Added PSR-7 / PSR-15 / PSR-17 HTTP runtime direction and implementation foundation.
+- Defined the direction for a PSR-7 / PSR-15 / PSR-17 HTTP runtime and added its implementation foundation.
 - Added explicit route dispatch with full-segment path parameters.
 - Added request id, security header, CORS, request size, and request logging boundaries.
 - Added RFC 9457 Problem Details policy and OpenAPI shared error schemas.
@@ -41,7 +41,7 @@ It establishes a small, explicit PHP framework base for:
 
 ## Frontend Starter
 
-- Added React + TypeScript + Vite starter direction.
+- Chose React + TypeScript + Vite as the starter direction.
 - Added npm metadata, lockfile, ESLint, Prettier, TypeScript, and frontend check scripts.
 - Added a typed `/health` fetch wrapper and Vite proxy path for local backend integration.
 - Added frontend GitHub Actions checks.
@@ -52,15 +52,15 @@ It establishes a small, explicit PHP framework base for:
 - Added read-only MCP tool catalog aligned with OpenAPI operations.
 - Added local AI/MCP safe command policy and local MCP server guidance.
 - Added API key and token boundary policy for future MCP and machine clients.
-- Added request-id based AI debugging guidance.
-- Added OpenAPI-to-MCP catalog generation direction.
+- Added request-id-based AI debugging guidance.
+- Defined the direction for OpenAPI-to-MCP catalog generation.
 
 ## Quality and Release
 
 - Added backend Composer checks and frontend npm checks in GitHub Actions.
 - Added Dependabot configuration for Composer, GitHub Actions, and npm.
 - Added branch protection readiness checklist and current branch protection decision.
-- Added first `v0.1.0` release preparation notes.
+- Added preparation notes for the first release, `v0.1.0`.
 
 ## Breaking Changes
 
@@ -76,7 +76,7 @@ None. There are no users of earlier releases.
 
 Release-candidate verification is recorded in `docs/development/release-v0.1.0-verification.md`.
 
-Before publishing this release, verify or reuse the recorded result:
+Before publishing this release, run these verification commands or reuse the recorded result:
 
 ```bash
 git switch main

@@ -49,7 +49,7 @@ Local AI and MCP commands must not:
 
 - use production credentials or production database URLs
 - modify databases outside documented test or migration commands
-- bypass application authorization in a way that resembles production behavior
+- bypass application authorization in a way that could be mistaken for production behavior
 - commit generated build output unless a release policy explicitly requires it
 - install new dependencies without a focused Issue and reviewable diff
 
@@ -61,4 +61,4 @@ Before a command becomes part of AI or MCP automation:
 - define whether it is read-only, write, admin, or destructive
 - verify it locally
 - add it to CI only after its configuration is committed
-- update `nene-origin/internal-docs/nene2/todo/current.md` or the related Issue when it changes current workflow
+- update `nene-origin/internal-docs/nene2/todo/current.md` or the related Issue when the command changes the current workflow

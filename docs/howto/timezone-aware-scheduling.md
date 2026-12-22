@@ -14,9 +14,9 @@ This guide shows how to build an event scheduling API that stores times in UTC a
 
 ## Why Store in UTC?
 
-UTC is the universal reference point. Local times are ambiguous (DST changes, timezone rule changes) and vary by client location. By storing in UTC:
+UTC is the universal reference point. Local times are ambiguous (DST changes, timezone rule changes) and vary by client location. When times are stored in UTC:
 - Sorting and comparison are always correct
-- Clients can display in their local timezone
+- Clients can display times in their local timezone
 - DST transitions don't create ambiguity in historical data
 
 ## Schema
@@ -75,7 +75,7 @@ final class TimezoneConverter
 }
 ```
 
-`DateTimeZone::listIdentifiers()` returns the PHP-compiled list of IANA identifiers. Non-IANA strings (like `EST`, `GMT+5`) are rejected.
+`DateTimeZone::listIdentifiers()` returns PHP's built-in list of IANA identifiers. Non-IANA strings (like `EST`, `GMT+5`) are rejected.
 
 ## Create Event: Local → UTC
 
@@ -131,7 +131,7 @@ public static function formatUtc(\DateTimeImmutable $dt): string
 }
 ```
 
-The `Z` suffix explicitly indicates UTC (per ISO 8601 / RFC 3339). Using `+00:00` or omitting the offset are acceptable alternatives, but `Z` is more compact and universally recognized.
+The `Z` suffix explicitly indicates UTC (per ISO 8601 / RFC 3339). Using `+00:00` or omitting the offset is an acceptable alternative, but `Z` is more compact and universally recognized.
 
 ## DST-Safe Conversion
 
@@ -162,5 +162,5 @@ UTC:   2026-01-20T15:00:00Z
 | Store UTC offset (`+09:00`) instead of IANA name | Offset alone cannot handle DST; `Asia/Tokyo` is always +9, but `America/New_York` varies |
 | Sort events by `start_local` | Lexicographic sort on local times ignores timezone differences; always sort by `start_utc` |
 | Convert timezone on every query | Expensive for large datasets; consider caching or pre-computing common view timezones |
-| Return 422 for invalid `?timezone=` in GET | Read-only queries should degrade gracefully; fall back to UTC rather than error |
+| Return 422 for invalid `?timezone=` in GET | Read-only queries should degrade gracefully; fall back to UTC rather than returning an error |
 | Use `date()` instead of `DateTimeImmutable` | `date()` uses the server's default timezone; `DateTimeImmutable` with explicit zones is predictable |

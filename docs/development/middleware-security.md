@@ -1,6 +1,6 @@
 # Middleware and Security Baseline Policy
 
-NENE2 uses PSR-15 middleware as the standard HTTP cross-cutting boundary.
+NENE2 uses PSR-15 middleware as the standard boundary for cross-cutting HTTP concerns.
 
 ## Position
 
@@ -10,11 +10,11 @@ The standard direction is:
 
 - Use PSR-15 for middleware and request handlers.
 - Keep middleware order explicit.
-- Include API-oriented security baseline policies early.
+- Include API-oriented baseline security policies early.
 - Keep authentication, authorization, rate limiting, and CSRF as clear extension points.
 - Keep local development easy while requiring explicit production configuration.
 
-This document defines only the policy. Middleware implementations should be added in later Issues.
+This document defines the policy. Some of the middleware is already implemented, as noted below.
 
 ## Baseline Scope
 
@@ -89,7 +89,7 @@ Policy:
 
 - local: allow common localhost origins when configured
 - test: use deterministic configured origins
-- production: reject cross-origin requests unless origin is allowlisted
+- production: reject cross-origin requests unless the origin is allowlisted
 - credentials must be disabled unless explicitly configured
 
 CORS should be config-driven, not hard-coded in middleware.
@@ -98,7 +98,7 @@ CORS should be config-driven, not hard-coded in middleware.
 headers advertised in `Access-Control-Allow-Headers` as `corsAllowedHeaders` (default:
 `Content-Type`, `Authorization`, `X-Request-Id` — `CorsMiddleware::DEFAULT_ALLOWED_HEADERS`).
 Cross-origin clients that send additional custom request headers fail the browser preflight
-unless those headers are listed here.
+unless those headers are listed in `corsAllowedHeaders`.
 
 ## Request Size
 
@@ -108,9 +108,9 @@ The first policy should define:
 
 - default max body size
 - behavior for missing or invalid `Content-Length`
-- Problem Details response for payload too large
+- Problem Details response for oversized payloads
 
-The exact defaults belong to the config implementation Issue.
+The exact defaults belong in the config implementation Issue.
 
 ## Authentication and Authorization
 
@@ -118,7 +118,7 @@ Authentication and authorization are extension points, not mandatory core behavi
 
 API-key and token boundary policy is defined in `docs/development/authentication-boundary.md`.
 
-Planned schemes:
+Supported and planned schemes:
 
 - API key for machine clients and MCP tools
 - bearer token for user or service authentication
@@ -134,10 +134,10 @@ Some shared-hosting front proxies strip the standard `Authorization` header befo
 
 Policy:
 
-- **Opt-in, never on by default.** Enable via `RuntimeApplicationFactory(enableAuthorizationHeaderFallback: true)` only on deployments whose proxy strips `Authorization` accidentally. Gateways that strip it *deliberately* (delegated auth, WAF credential filtering) must not enable it — the mirror would become a client-controlled bypass.
+- **Opt-in, never on by default.** Enable via `RuntimeApplicationFactory(enableAuthorizationHeaderFallback: true)` only on deployments whose proxy strips `Authorization` accidentally. Deployments behind gateways that strip it *deliberately* (delegated auth, WAF credential filtering) must not enable the fallback — the mirror would become a client-controlled bypass.
 - The header name is fixed (`X-Authorization`) — a fleet-wide wiring contract with the frontend client, not a tuning knob.
-- Enabling the fallback also appends `X-Authorization` to the CORS `Access-Control-Allow-Headers` allowlist (case-insensitive, no duplicate when already listed in `corsAllowedHeaders`). Without it, a frontend on a different origin fails the preflight on every authenticated request because the client sends the mirror unconditionally.
-- When enabled it runs at the start of the auth stage (before the API-key check and any injected auth middleware). The documented middleware order is unchanged.
+- Enabling the fallback also appends `X-Authorization` to the CORS `Access-Control-Allow-Headers` allowlist (case-insensitive, no duplicate when already listed in `corsAllowedHeaders`). Without that entry, a frontend on a different origin fails the preflight on every authenticated request because the client sends the mirror unconditionally.
+- When enabled, the fallback runs at the start of the auth stage (before the API-key check and any injected auth middleware). The documented middleware order is unchanged.
 - Treat `X-Authorization` with the same confidentiality as `Authorization` in proxies and logs.
 
 See ADR 0019 for the full decision record.
@@ -148,13 +148,13 @@ CSRF protection should not be globally forced for JSON APIs.
 
 Policy:
 
-- state-changing browser form routes may require CSRF
-- token or API-key based JSON APIs usually do not use CSRF
+- state-changing browser form routes may require CSRF protection
+- token-based or API-key-based JSON APIs usually do not need CSRF protection
 - session-based browser routes should document CSRF expectations
 
 ## Rate Limiting
 
-Rate limiting should be an adapter-driven middleware, not a hard dependency of framework core.
+Rate limiting should be adapter-driven middleware, not a hard dependency of the framework core.
 
 Future implementation should decide:
 
@@ -177,6 +177,6 @@ Do not document aspirational security behavior before middleware implements it.
 
 - Built-in user system.
 - Mandatory session handling.
-- Global CSRF for all JSON APIs.
+- Global CSRF protection for all JSON APIs.
 - Production rate limiter before an adapter decision.
 - Hard-coded production CORS origins.

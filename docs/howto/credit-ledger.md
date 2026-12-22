@@ -10,9 +10,9 @@ related: [event-sourcing-ledger, multi-currency-money-ledger, point-ledger-api]
 
 > **FT reference**: FT234 (`NENE2-FT/creditslog`) — Credit Ledger API
 
-Demonstrates an append-only credit ledger where balances are never stored directly —
-they are computed at query time as `SUM(amount * direction)`. Supports earning credits,
-spending credits with an overdraft guard, idempotent earn via a unique key, and a
+This guide demonstrates an append-only credit ledger where balances are never stored directly —
+they are computed at query time as `SUM(amount * direction)`. It supports earning credits,
+spending credits with an overdraft guard, idempotent earning via a unique key, and a
 filterable transaction history.
 
 ---
@@ -161,12 +161,12 @@ try {
 ```
 
 `409 Conflict` is preferred over `422 Unprocessable Entity` because the request is
-valid — the balance state is what prevents it. A caller that retries after earning
+valid — the current balance is what prevents it from succeeding. A caller that retries after earning
 more credits will succeed.
 
 > **Concurrency note**: the balance check and insert are not wrapped in a transaction.
 > Two concurrent spend requests can both read a sufficient balance and both insert,
-> leaving the balance negative. Wrap in a transaction with `SELECT ... FOR UPDATE`
+> leaving the balance negative. Wrap them in a transaction with `SELECT ... FOR UPDATE`
 > (MySQL/PostgreSQL) or use SQLite's serialized writes for correctness under concurrency.
 
 ---

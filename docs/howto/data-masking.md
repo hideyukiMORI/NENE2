@@ -8,7 +8,7 @@ related: [pii-masking, data-export-api, encrypted-field-storage]
 
 # How to Add Data Masking
 
-Mask PII fields (email, phone, name) in API responses by default, with an audited admin unmask path.
+Mask PII fields (email, phone, name) in API responses by default, with an audited way for admins to unmask them.
 
 ## Schema
 
@@ -105,7 +105,7 @@ return $this->json->create($this->masker->applyMask($customer));  // masked
 
 ## Audit Log
 
-Every admin unmask writes to `mask_audit_log`. The audit log has no DELETE or UPDATE route — it is append-only by design.
+Every time an admin unmasks a record, an entry is written to `mask_audit_log`. The audit log has no DELETE or UPDATE route — it is append-only by design.
 
 ```php
 public function logAccess(int $customerId, string $accessor, string $now): void
@@ -123,4 +123,4 @@ public function logAccess(int $customerId, string $accessor, string $now): void
 - **Forced accessor**: admin unmask requires `X-Accessor`; 403 if absent — no anonymous admin access.
 - **Immutable audit**: no route deletes or updates audit entries.
 - **Parameterized storage**: PII is stored via prepared statements — SQL injection attempts are stored as literals.
-- **Role precision**: only the exact `admin` value grants unmask; `ADMIN`, `superuser`, etc. are treated as regular users.
+- **Role precision**: only the exact `admin` value grants unmasked access; `ADMIN`, `superuser`, etc. are treated as regular users.

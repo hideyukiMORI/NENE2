@@ -43,4 +43,4 @@ Use the body when the reason is not obvious from the subject. Explain why the ch
 
 ## Breaking Changes
 
-Use `!` or a `BREAKING CHANGE:` footer when public API, configuration, CLI, or documented behavior changes incompatibly.
+Use `!` or a `BREAKING CHANGE:` footer when the public API, configuration, CLI, or documented behavior changes in an incompatible way.

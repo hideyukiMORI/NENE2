@@ -9,7 +9,7 @@ ft: FT292
 
 # How-to: Idempotency Key (Request Deduplication)
 
-> **FT reference**: FT292 (`NENE2-FT/deduplog`) — Idempotency key deduplication: UNIQUE(idempotency_key) DB constraint, 24h TTL with re-processable expiry, `replayed: true` flag on cached responses, parameterized queries prevent injection, ATK-01~12 all BLOCKED, 24 tests / 57 assertions PASS.
+> **FT reference**: FT292 (`NENE2-FT/deduplog`) — Idempotency key deduplication: UNIQUE(idempotency_key) DB constraint, 24h TTL after which a key can be processed again, `replayed: true` flag on cached responses, parameterized queries prevent injection, ATK-01 to ATK-12 all BLOCKED, 24 tests / 57 assertions PASS.
 
 This guide shows how to implement idempotency keys — a header-based mechanism that ensures repeated requests (such as retries after network failures) produce the same result without duplicate side effects.
 
@@ -77,7 +77,7 @@ private function getCachedResponse(
 }
 ```
 
-Expired keys return `null` — the request is re-processed as if it were new. This allows safe retry after TTL expiry without permanent deduplication.
+For expired keys, the lookup returns `null` and the request is re-processed as if it were new. This allows a key to be reused after its TTL expires instead of being deduplicated permanently.
 
 ## Cache Store — TTL Calculation
 
@@ -133,7 +133,7 @@ If two concurrent requests with the same key both pass the lookup check (TOCTOU)
 ### ATK-02 — SQL Injection in Amount Field 🚫 BLOCKED
 
 **Attack**: Send `{ "amount": "1; DROP TABLE payments;" }`.
-**Result**: BLOCKED — amount validation requires integer type. String values fail `is_int()` check → 422. No DB query executed.
+**Result**: BLOCKED — amount validation requires integer type. String values fail the `is_int()` check → 422. No DB query executed.
 
 ---
 
@@ -222,7 +222,7 @@ If two concurrent requests with the same key both pass the lookup check (TOCTOU)
 | ATK-09 | Concurrent duplicate keys | 🚫 BLOCKED |
 | ATK-10 | Integer overflow in amount | 🚫 BLOCKED (design note) |
 | ATK-11 | NULL amount | 🚫 BLOCKED |
-| ATK-12 | No internal info leak | 🚫 BLOCKED |
+| ATK-12 | Internal info leak in error responses | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
 Parameterized queries, strict type validation, `UNIQUE(idempotency_key)`, and TTL expiry cover all critical deduplication attack vectors.
@@ -234,11 +234,11 @@ Parameterized queries, strict type validation, `UNIQUE(idempotency_key)`, and TT
 | Anti-pattern | Risk |
 |---|---|
 | No `UNIQUE(idempotency_key)` constraint | Concurrent retries create duplicate records; deduplication race condition |
-| No TTL / permanent dedup | Old keys fill the table; legitimate retries after 1+ days fail |
+| No TTL / permanent dedup | Old keys fill the table; legitimate reuse of a key after 1+ days returns the old response |
 | No `replayed: true` flag | Client cannot distinguish first response from cached replay |
 | Check expiry but never re-process expired keys | Retry after TTL still returns cached (possibly stale) response |
 | Accept whitespace-only keys | `"   "` treated as a valid key; different clients may use `""` vs `"   "` interchangeably |
-| No key length limit | Multi-MB keys in storage and lookup degrade performance |
+| No key length limit | Storing and looking up multi-MB keys degrades performance |
 | Return 409 on duplicate | Replay should return original status (201), not Conflict |
-| Not validating amount type strictly | `"1000"` string passes loose checks; use `is_int()` for strict JSON integer |
+| Not validating amount type strictly | `"1000"` string passes loose checks; use `is_int()` to require a JSON integer |
 | No upper bound on amount | Integer overflow or absurd amounts accepted without business validation |

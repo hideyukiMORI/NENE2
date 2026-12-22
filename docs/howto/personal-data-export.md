@@ -8,12 +8,12 @@ related: [pii-masking, data-export-api]
 
 # Personal Data Export
 
-A GDPR-style data export lets users download all their personal data. The primary concerns are sensitive field exclusion from the export payload, secure download tokens, and expiry enforcement.
+A GDPR-style data export lets users download all their personal data. The primary concerns are excluding sensitive fields from the export payload, securing download tokens, and enforcing expiry.
 
 ## Core components
 
 - **Export job**: a record linking a user to an opaque download token, with status (pending → ready) and an expiry timestamp.
-- **Process step**: a worker-side operation that builds the payload and marks the job ready.
+- **Process step**: a worker-side operation that builds the payload and marks the job as ready.
 - **Download**: fetches the payload by token, checking expiry before serving.
 
 ## Schema
@@ -33,7 +33,7 @@ CREATE TABLE data_exports (
 
 ## Token generation
 
-Use `bin2hex(random_bytes(32))` — 64 hex characters, 256 bits of entropy. Sequential IDs, timestamps, or MD5-based tokens are guessable and must not be used for download tokens.
+Use `bin2hex(random_bytes(32))` — 64 hex characters, 256 bits of entropy. Sequential IDs, timestamps, and MD5-based tokens are guessable and must not be used for download tokens.
 
 ```php
 $token = bin2hex(random_bytes(32));
@@ -41,7 +41,7 @@ $token = bin2hex(random_bytes(32));
 
 ## Sensitive field exclusion
 
-The export payload must never contain credentials or fields the user did not explicitly consent to export. Exclude at the repository level, not the HTTP layer:
+The export payload must never contain credentials or fields the user did not explicitly consent to export. Exclude them at the repository level, not the HTTP layer:
 
 ```php
 public function processExport(string $token, User $user, array $activities, string $now): DataExport
@@ -93,14 +93,14 @@ pending ──(process called, not expired)──▶ ready ──(download calle
 ## Download: 410 Gone vs 404 Not Found
 
 - **404**: the token does not exist in the database.
-- **410 Gone**: the token exists but has expired. This is the correct status — the resource existed and has since been removed. Clients can use this signal to prompt the user to request a new export.
+- **410 Gone**: the token exists but has expired. This is the correct status — the resource existed but is no longer available. Clients can use this signal to prompt the user to request a new export.
 
 ## Design decisions
 
 **Why a separate `process` step rather than synchronous generation?**
-Export payloads can be large (years of activity data). Generating synchronously in the HTTP handler risks timeouts and ties up a worker. The async pattern lets the user request an export and check back later. For this FT, the process step is exposed as an API to simulate worker invocation.
+Export payloads can be large (years of activity data). Generating them synchronously in the HTTP handler risks timeouts and ties up a worker. The async pattern lets the user request an export and check back later. In this field trial (FT), the process step is exposed as an API to simulate worker invocation.
 
-**Why use the token as the download URL rather than the export ID?**
+**Why use the token in the download URL rather than the export ID?**
 A sequential integer ID is IDOR-vulnerable — user 1 could download user 2's export by incrementing the ID. An opaque random token makes the download URL unguessable.
 
 **Should `process` be a public endpoint?**

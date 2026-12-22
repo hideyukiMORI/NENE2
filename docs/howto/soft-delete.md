@@ -10,7 +10,7 @@ related: [soft-delete-restore-permanent, soft-delete-trash-purge, soft-delete-tr
 
 Soft delete keeps a record in the database but marks it as deleted by setting a `deleted_at` timestamp. This enables:
 - Undo / restore functionality
-- Audit trails (who deleted what, when)
+- Audit trails (what was deleted, and when)
 - Referential integrity (records can still be referenced until purged)
 
 ## Schema
@@ -30,7 +30,7 @@ CREATE TABLE articles (
 
 ## The Critical Rule: Always Filter deleted_at
 
-**Every query that should return only active records must include `AND deleted_at IS NULL`.** Missing this filter is the most common mistake — the code works but deleted data leaks into API responses.
+**Every query that should return only active records must include `AND deleted_at IS NULL`.** Missing this filter is the most common mistake — the code works, but deleted data leaks into API responses.
 
 ```php
 // ❌ Missing filter — returns deleted records too

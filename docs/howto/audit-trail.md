@@ -107,7 +107,7 @@ final readonly class AuditRepository
 }
 ```
 
-> **`ORDER BY id DESC` not `occurred_at DESC`:** `occurred_at` is second-precision.
+> **`ORDER BY id DESC`, not `occurred_at DESC`:** `occurred_at` has only second-level precision.
 > Two operations in the same second get identical timestamps, making the sort order unpredictable.
 > The auto-increment `id` preserves insertion order reliably.
 
@@ -115,7 +115,7 @@ final readonly class AuditRepository
 
 ## Recording audits in the handler
 
-Record audit events in the handler (UseCase equivalent), not in the Repository.
+Record audit events in the handler (which plays the UseCase role here), not in the Repository.
 Recording in the Repository loses the business context ("what operation triggered this?").
 
 ### Create — record the initial snapshot
@@ -259,8 +259,8 @@ GET /audit?limit=20&offset=40
 |---|---|
 | Audit log deletion | No DELETE endpoint. Table-level: deny DELETE permission to the app DB user if possible |
 | Actor spoofing | Actor is always from `nene2.auth.claims`, never from the request body |
-| Sensitive payload | Exclude passwords, tokens, internal keys from payload explicitly |
-| IDOR (cross-user audit reads) | Restrict `GET /audit` to admin roles (combine with RBAC); or filter by actor_id of the requester |
+| Sensitive payload | Explicitly exclude passwords, tokens, and internal keys from the payload |
+| IDOR (cross-user audit reads) | Restrict `GET /audit` to admin roles (combine with RBAC); or filter by the requester's `actor_id` |
 | Timing attack / user enumeration | Use a real pre-computed Argon2id hash as the dummy, not a malformed string |
 | `LIMIT -1` DoS | Clamp: `max(1, min((int) $limit, 100))` |
 
@@ -287,11 +287,11 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 
 ## ATK Assessment (FT268)
 
-Cracker-mindset attack test against `NENE2-FT/auditlog`. The surface: JWT-authenticated task CRUD + unauthenticated audit log read.
+Cracker-mindset attack test against `NENE2-FT/auditlog`. The attack surface is JWT-authenticated task CRUD plus an unauthenticated audit log read.
 
 ### ATK-01 — JWT None Algorithm Attack 🚫 BLOCKED
 
-**Attack**: Forge a JWT with `"alg":"none"` and no signature, arbitrary `sub` claim.
+**Attack**: Forge a JWT with `"alg":"none"`, no signature, and an arbitrary `sub` claim.
 ```
 Header: {"alg":"none","typ":"JWT"}
 Payload: {"sub":1,"email":"admin@x.com","iat":9999999999,"exp":9999999999}
@@ -303,7 +303,7 @@ Signature: (empty)
 
 ### ATK-02 — JWT Signature Tampering 🚫 BLOCKED
 
-**Attack**: Take a valid JWT, modify the `sub` field to another user's ID (e.g., `1` → `2`), re-encode without re-signing.
+**Attack**: Take a valid JWT, modify the `sub` field to another user's ID (e.g., `1` → `2`), and re-encode it without re-signing.
 **Result**: HMAC-HS256 signature no longer matches the modified payload. `LocalBearerTokenVerifier` rejects the token. → **401 Unauthorized**
 
 ---
@@ -318,7 +318,7 @@ Signature: (empty)
 ### ATK-04 — IDOR: Access Another User's Task via ID ✅ BLOCKED
 
 **Attack**: Authenticate as User A (sub=1), then call `PUT /tasks/3` where task 3 belongs to User B (sub=2).
-**Result**: Task route handler reads `task->actorId` and compares against `actorId` from JWT claims. A mismatch returns **404 Not Found** (resource existence not confirmed to the attacker).
+**Result**: The task route handler reads `task->actorId` and compares it with the `actorId` from the JWT claims. A mismatch returns **404 Not Found** (resource existence not confirmed to the attacker).
 
 ---
 
@@ -341,9 +341,9 @@ Signature: (empty)
 **Attack**: `GET /audit` with no Authorization header.
 **Result**: The audit log read endpoints (`GET /audit`, `GET /audit/{type}/{id}`) are **not protected by `BearerTokenMiddleware`**. The middleware excludes only `/auth/login`; however, the audit route registrar attaches routes without requiring auth. Any unauthenticated caller can read the full audit history of all actors and all resources.
 
-**Impact**: Full disclosure of: who did what, when, to which resource, including before/after payload snapshots. For a multi-tenant app this is a critical information disclosure.
+**Impact**: Full disclosure of who did what, when, and to which resource, including before/after payload snapshots. For a multi-tenant app this is a critical information disclosure.
 
-**Recommendation**: Restrict audit endpoints to admin-scoped JWT (e.g., `claims['role'] === 'admin'`), or at minimum require any valid JWT. Add the audit prefix to `BearerTokenMiddleware` protected routes.
+**Recommendation**: Restrict audit endpoints to admin-scoped JWTs (e.g., `claims['role'] === 'admin'`), or at minimum require any valid JWT. Add the audit prefix to the routes protected by `BearerTokenMiddleware`.
 
 ---
 
@@ -411,6 +411,6 @@ if (!in_array($status, $validStatuses, true)) {
 | ATK-11 | Login brute force (no rate limit) | ⚠️ EXPOSED |
 | ATK-12 | Arbitrary status value injection | ⚠️ EXPOSED |
 
-**8 BLOCKED / SAFE, 4 EXPOSED** (ATK-07, 08 chain from the same unauthenticated audit-read gap).
+**8 BLOCKED / SAFE, 4 EXPOSED** (ATK-07 and ATK-08 stem from the same unauthenticated audit-read gap).
 
 The critical finding is **ATK-07**: the audit log endpoints have no authentication guard, exposing full actor activity history to any unauthenticated caller. ATK-12 (status allowlist) and ATK-11 (rate limiting) are standard hardening gaps. No SQL injection or JWT forgery vectors were found.

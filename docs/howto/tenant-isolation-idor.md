@@ -151,7 +151,7 @@ POST /notes  X-Tenant-Id: 9999  X-User-Id: 1
 |---|---|
 | Trust `tenant_id` from request body | Attacker assigns notes to any tenant |
 | Return 403 instead of 404 on IDOR | 403 reveals the resource exists; 404 prevents enumeration |
-| Cast header directly: `(int) $header` without ctype_digit | `-1`, `+1`, `1.5`, overflow all produce unexpected integers |
+| Cast header directly: `(int) $header` without ctype_digit | `-1`, `+1`, `1.5`, and overflowing values all produce unexpected integers |
 | No `WHERE tenant_id = ?` in list queries | Full cross-tenant data leak |
-| Share admin key in client responses | Admin key must stay server-side only |
+| Include the admin key in client responses | The admin key must stay server-side |
 | Allow `X-Tenant-Id: 0` | Zero is often a default/unset state; accept only positive integers |

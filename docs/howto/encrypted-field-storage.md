@@ -20,10 +20,10 @@ related: [data-masking, pii-masking, secret-vault]
 
 Storing sensitive fields (name, email, SSN, credit card) encrypted at rest while keeping them searchable:
 
-1. **AES-256-GCM** — authenticated encryption; every record gets its own nonce
-2. **Blind index** — HMAC-SHA256 of field value enables `WHERE email_idx = ?` without decryption
-3. **AEAD tamper detection** — tag mismatch causes `\RuntimeException`, not 400
-4. **Ciphertext never in API responses** — the VO / toArray() layer always returns plaintext
+1. **AES-256-GCM** — authenticated encryption; every encrypted value gets its own nonce
+2. **Blind index** — an HMAC-SHA256 of the field value enables `WHERE email_idx = ?` without decryption
+3. **AEAD tamper detection** — a tag mismatch throws `\RuntimeException` and results in a 500, not a 400
+4. **Ciphertext never in API responses** — the value object / toArray() layer always returns plaintext
 5. **IDOR prevention** — all reads/writes are scoped with `WHERE id AND user_id`
 
 ---
@@ -233,7 +233,7 @@ $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 hex chars → 32 bytes
 
 **Two separate keys:**
 - `encKey` — AES-256-GCM. Rotatable: re-encrypt rows with new key, update version prefix.
-- `indexKey` — HMAC-SHA256. Cannot rotate without rehashing all indexes.
+- `indexKey` — HMAC-SHA256. Cannot be rotated without recomputing all indexes.
 
 ---
 
@@ -252,7 +252,7 @@ PHP CS Fixer — clean
 | Ciphertext isolation | `name_enc`, `email_enc`, `email_idx`, `notes_enc` not in response |
 | IDOR prevention | cross-user get/update/delete all return 404 |
 | Mass assignment | `name_enc`, `email_idx`, `user_id` from body ignored |
-| Validation | missing/long/type-wrong name, email, notes, limit |
+| Validation | missing, overlong, or wrong-type name, email, notes, limit |
 | Blind index reindex | email update keeps index in sync |
 
 Source: [`../NENE2-FT/encryptlog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/encryptlog)
@@ -282,7 +282,7 @@ Security assessment of `NENE2-FT/encryptlog` under the field-encryption threat m
 ### V-03 — Authentication Tag Verification ✅ BLOCKED
 
 **Threat**: Ciphertext tampering passes undetected; attacker flips bits to manipulate decrypted plaintext.
-**Mitigation**: `openssl_decrypt()` verifies the 16-byte GCM authentication tag before returning plaintext. Any single-bit modification returns `false`, which `FieldCrypto::decrypt()` converts to a thrown `\RuntimeException`. The application catches it and returns `500`; no partial plaintext is exposed.
+**Mitigation**: `openssl_decrypt()` verifies the 16-byte GCM authentication tag before returning plaintext. Any single-bit modification makes it return `false`, which `FieldCrypto::decrypt()` turns into a `\RuntimeException`. The application catches it and returns `500`; no partial plaintext is exposed.
 **Finding**: Safe.
 
 ---
@@ -297,7 +297,7 @@ Security assessment of `NENE2-FT/encryptlog` under the field-encryption threat m
 
 ### V-05 — Blind Index Collision / Offline Dictionary ✅ BLOCKED
 
-**Threat**: Attacker builds a dictionary of `blindIndex(candidate)` values offline and compares against the `email_idx` column.
+**Threat**: Attacker builds a dictionary of `blindIndex(candidate)` values offline and compares them against the `email_idx` column.
 **Mitigation**: HMAC-SHA256 with a 256-bit secret key. Without `VAULT_INDEX_KEY`, precomputing any index value is computationally infeasible. The blind index only supports exact-match (`WHERE email_idx = ?`); wildcard or substring search is not possible.
 **Residual**: If `VAULT_INDEX_KEY` is compromised, all email blind indexes become brute-forceable against a finite list of known email addresses. Key confidentiality is essential.
 
@@ -314,7 +314,7 @@ Security assessment of `NENE2-FT/encryptlog` under the field-encryption threat m
 
 ### V-07 — IDOR on Update / Delete ✅ BLOCKED
 
-**Threat**: Authenticated-but-wrong-user modifies another user's encrypted record.
+**Threat**: An authenticated user modifies another user's encrypted record.
 **Mitigation**: All write queries include `AND user_id = :user_id`. If the record belongs to a different user, `rowCount()` returns 0 and the controller returns 404. The attacker learns only that the record does not exist (for them).
 **Finding**: Safe, assuming authentication is present (see V-06).
 
@@ -324,7 +324,7 @@ Security assessment of `NENE2-FT/encryptlog` under the field-encryption threat m
 
 **Threat**: When `VAULT_ENC_KEY` is rotated, old ciphertext encrypted under the previous key cannot be decrypted. There is no re-encryption migration strategy.
 **Finding**: No key versioning, no re-encryption utility, and no migration documented.
-**Recommendation**: Prefix each encrypted blob with a key-version byte (e.g., `v1:<base64>`). When decrypting, read the version and select the matching key. Provide a migration script that decrypts under the old key and re-encrypts under the new key in a transaction.
+**Recommendation**: Prefix each encrypted blob with a key-version identifier (e.g., `v1:<base64>`). When decrypting, read the version and select the matching key. Provide a migration script that decrypts under the old key and re-encrypts under the new key in a transaction.
 
 ---
 

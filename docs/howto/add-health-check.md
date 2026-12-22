@@ -101,7 +101,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-The check executes `SELECT 1` and returns `HealthStatus::Ok` on success, `HealthStatus::Error` on any exception.
+The check executes `SELECT 1` and returns `HealthStatus::Ok` on success and `HealthStatus::Error` on any exception.
 
 > **Note**: `DatabaseHealthCheck` is in `src/Example/` — it is a reference implementation,
 > not a stable API surface. Copy it into your application and adapt it to your needs.
@@ -152,4 +152,4 @@ as returning `HealthStatus::Error` — the status becomes `"degraded"` and the c
 ## Next step
 
 See [HTTP endpoints](../reference/http-endpoints.md) for the full `/health` response schema,
-or [Add rate limiting](./add-rate-limiting.md) for request rate protection.
+or [Add rate limiting](./add-rate-limiting.md) to protect against excessive requests.

@@ -10,7 +10,7 @@ related: [soft-delete, soft-delete-trash-purge, soft-delete-trash-restore]
 
 > **FT reference**: `NENE2-FT/softdelete` — Soft delete via `deleted_at` timestamp, restore (only soft-deleted notes can be restored), permanent hard delete (only soft-deleted notes can be permanently deleted), 14 tests PASS.
 
-This guide shows how to implement three deletion states: active, soft-deleted (recoverable), and permanently deleted (gone). Compare with `docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog) which adds a dedicated trash view and bulk purge.
+This guide shows how to implement three record states: active, soft-deleted (recoverable), and permanently deleted (gone). Compare with `docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog), which adds a dedicated trash view and bulk purge.
 
 ## Schema
 
@@ -62,7 +62,7 @@ GET /notes
 → 200  {"items": [{...active notes...}], "total": 2}
 ```
 
-Only returns notes with `deleted_at IS NULL`. Soft-deleted notes are invisible here.
+Returns only notes with `deleted_at IS NULL`. Soft-deleted notes are invisible here.
 
 ## Soft Delete
 
@@ -103,7 +103,7 @@ POST /notes/2/restore   // note 2 was never deleted
 → 404
 ```
 
-Only soft-deleted notes can be restored. Active notes return 404 on restore.
+Only soft-deleted notes can be restored. Restoring an active note returns 404.
 
 ```sql
 UPDATE notes SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL
@@ -155,7 +155,7 @@ Soft-deleted
 Active      Gone (hard deleted)
 ```
 
-**The key invariant**: permanent delete requires a prior soft delete. This prevents accidental hard deletes from active state.
+**The key invariant**: permanent delete requires a prior soft delete. This prevents accidental hard deletes from the active state.
 
 ---
 
@@ -163,7 +163,7 @@ Active      Gone (hard deleted)
 
 | Anti-pattern | Risk |
 |---|---|
-| Allow permanent delete of active note | Skips the soft-delete safety net; data is gone without recovery window |
+| Allow permanent delete of active note | Skips the soft-delete safety net; data is gone with no recovery window |
 | Return 200 on restore of active note | Callers cannot tell if the restore was needed; use 404 to signal "not in trash" |
 | No index on `deleted_at` | Full table scan for every list query; `WHERE deleted_at IS NULL` is slow without index |
 | Hard delete immediately on `DELETE /notes/{id}` | No recovery possible; use soft delete first |

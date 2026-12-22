@@ -53,7 +53,7 @@ CREATE TRIGGER articles_ad AFTER DELETE ON articles BEGIN
 END;
 ```
 
-> **Why triggers?** FTS5 with `content=` does not automatically track changes — you must maintain the index with triggers. The `INSERT INTO fts(fts, rowid, ...) VALUES ('delete', ...)` pattern is FTS5's way to remove a row from the index.
+> **Why triggers?** FTS5 with `content=` does not automatically track changes — you must maintain the index with triggers. The `INSERT INTO fts(fts, rowid, ...) VALUES ('delete', ...)` pattern is FTS5's way of removing a row from the index.
 
 ---
 
@@ -71,7 +71,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-- `rank` is a virtual column exposed by FTS5. Lower (more negative) values are more relevant. `ORDER BY rank` puts best matches first.
+- `rank` is a virtual column exposed by FTS5. Lower (more negative) values are more relevant. `ORDER BY rank` puts the best matches first.
 - `snippet(table, column_index, open, close, ellipsis, token_count)` returns a highlighted fragment. Column index is 0-based: `0` = title, `1` = body.
 
 ---
@@ -96,7 +96,7 @@ full text   ← OK: AND query (matches docs with both "full" AND "text")
 
 This error propagates as a `DatabaseConnectionException` and results in a 500 response unless you sanitise the input first.
 
-**Sanitise user input before passing to FTS5:**
+**Sanitise user input before passing it to FTS5:**
 
 ```php
 private function sanitizeFtsQuery(string $query): string
@@ -106,7 +106,7 @@ private function sanitizeFtsQuery(string $query): string
 }
 ```
 
-Or escape with double-quotes for a phrase match:
+Or wrap the query in double quotes for a phrase match:
 
 ```php
 private function sanitizeFtsQuery(string $query): string

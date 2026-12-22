@@ -55,7 +55,7 @@ PUT /documents/1
 → 200  {"id": 1, "title": "Updated", "version": 2}
 ```
 
-Version increments on every successful update.
+The version increments on every successful update.
 
 ## Stale Version — 409 Conflict
 
@@ -113,8 +113,8 @@ The `WHERE version = ?` clause in the UPDATE query is the atomic guard against c
 |--------|---------------------------|-----------------------------------------------------|
 | Protocol | Body field | HTTP header |
 | Client UX | Explicit `"version": N` in JSON | `If-Match: "vN"` header |
-| 409 payload | Can return `current_version` | 412 — no standard body |
-| Missing check | 422 (missing `version`) | 428 (missing `If-Match`) |
+| Conflict response | Can return `current_version` | 412 — no standard body |
+| Missing version or `If-Match` | 422 (missing `version`) | 428 (missing `If-Match`) |
 
 ---
 

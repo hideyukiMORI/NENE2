@@ -20,7 +20,7 @@ This guide shows how to build an activity feed system with typed events, user sc
 - JSON payload storage (arbitrary metadata per event type)
 - User-scoped feed with IDOR protection (returns 404 for unauthorized access)
 - Event type filtering via query parameter
-- Timestamp-descending pagination (newest-first)
+- Pagination in reverse chronological order (newest first)
 - Admin can post events on behalf of users
 
 ## Schema
@@ -108,15 +108,15 @@ Unknown types in the `?type=` parameter are silently ignored (null = no filter a
 
 - **VULN-B**: `in_array(..., strict: true)` prevents any unlisted event type
 - **VULN-C**: IDOR returns 404 to hide feed existence from unauthorized callers
-- **VULN-D**: Admin fail-closed — empty admin key always returns false
+- **VULN-D**: Admin fail-closed — if the admin key is empty, the admin check always returns false
 - **VULN-F**: `is_array($payload)` ensures payload is always a JSON object, not a scalar
-- **VULN-G**: `ctype_digit()` guards `userId` path parameter
+- **VULN-G**: `ctype_digit()` guards the `userId` path parameter
 - **VULN-I**: `clampInt()` bounds `limit` (1–100) and `offset` (0–MAX_INT)
 
 ## Security Patterns
 
 - **`ctype_digit()`**: ReDoS-safe integer validation for path params
-- **`is_array()`**: Payload must be a JSON object (array in PHP) — not string, number, null
+- **`is_array()`**: Payload must be a JSON object (array in PHP) — not a string, number, or null
 - **Parameterized queries**: All SQL uses `:named` parameters — no string concatenation
 - **`in_array(..., true)`**: Strict comparison prevents type-coercion bypass
 
@@ -131,4 +131,4 @@ Unknown types in the `?type=` parameter are silently ignored (null = no filter a
 | Trust raw `limit` from query string | No upper bound → full table scan on large datasets |
 | Use `in_array($type, TYPES)` without `true` | Loose comparison; `0 == 'post_created'` is true in some PHP versions |
 | Return 403 on feed access for wrong user | Reveals the user exists; use 404 to prevent user enumeration |
-| Index only on `user_id` | Missing `id DESC` in composite index causes slow ORDER BY on large feeds |
+| Index only on `user_id` | Without `id DESC` in a composite index, ORDER BY is slow on large feeds |

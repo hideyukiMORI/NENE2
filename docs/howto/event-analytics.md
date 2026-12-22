@@ -64,7 +64,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 ## Route ordering: static before parameterised
 
 The router matches routes in registration order. A static path like `/events/by-property`
-must be registered **before** the parameterised `/events/{id}`, otherwise the segment
+must be registered **before** the parameterised `/events/{id}`; otherwise, the segment
 `by-property` would be captured as `{id}`:
 
 ```php
@@ -83,8 +83,8 @@ public function register(Router $router): void
 }
 ```
 
-**Rule**: always register any concrete path segments before wildcard segments at the
-same depth level.
+**Rule**: always register routes with concrete path segments before routes with wildcard segments at the
+same depth.
 
 ---
 
@@ -150,11 +150,11 @@ a stable external identifier (UUID, hashed device ID, etc.).
 `user_id` is stored as `TEXT NOT NULL`, not as an integer foreign key. This design
 accommodates:
 
-- UUID (`usr_01HQ...`)
+- UUIDs (`usr_01HQ...`)
 - Opaque string identifiers from an identity provider
 - Anonymous session tokens before account creation
 
-Because the field is free-form text, the analytics layer does not couple to the user
+Because the field is free-form text, the analytics layer is not coupled to the user
 data model. There is no `REFERENCES users(id)` foreign key — events can be recorded
 before or after a user account is created.
 
@@ -162,7 +162,7 @@ before or after a user account is created.
 
 ## Default date range fallback
 
-Aggregate endpoints accept `?from=` and `?to=` query parameters. When omitted, defaults
+Aggregate endpoints accept `?from=` and `?to=` query parameters. When they are omitted, the defaults
 span a very wide range:
 
 ```php
@@ -198,7 +198,7 @@ Three indexes cover the three main query shapes:
 - `idx_events_type` — type filter (`WHERE event_type = ?`)
 - `idx_events_user` — user history lookup (`WHERE user_id = ?`)
 
-`json_extract()` queries on `properties` are not index-supported in SQLite without a
+`json_extract()` queries on `properties` cannot use an index in SQLite without a
 generated column. For high-volume property filtering, consider adding a generated column:
 
 ```sql
@@ -219,8 +219,8 @@ $properties = isset($body['properties']) && is_array($body['properties'])
 ```
 
 `is_array($body['properties'])` rejects JSON scalars and arrays (which would decode
-to a PHP array but are not an object). Passing `JSON_THROW_ON_ERROR` ensures encode
-failures surface as exceptions rather than silent `false`.
+to a PHP array but are not an object). Passing `JSON_THROW_ON_ERROR` ensures that encoding
+failures surface as exceptions rather than as a silent `false`.
 
 On serialisation, properties are decoded back to a PHP array and embedded as a nested
 object in the response:

@@ -12,7 +12,7 @@ related: [rbac, add-jwt-authentication, bearer-token-middleware]
 >
 > **VULN assessment**: V-01 through V-10 included at the end of this document.
 
-This guide shows how to build a role-based access control (RBAC) system using JWT tokens with NENE2.
+This guide shows how to build a role-based access control (RBAC) system using JWTs with NENE2.
 
 ## Features
 
@@ -70,7 +70,7 @@ Without the dummy hash, a timing attack can detect valid email addresses by meas
 
 ## Role Claim in JWT
 
-Role is stored in the JWT payload to avoid a DB round-trip on every request:
+The role is stored in the JWT payload to avoid a DB round-trip on every request:
 
 ```php
 $token = $this->issuer->issue([
@@ -166,7 +166,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-02 — Timing attack via email enumeration on login 🛡️ SAFE
 
 **Threat**: Attacker sends login requests for unknown vs known emails and measures response time to enumerate valid accounts.
-**Defense**: For unknown emails, `password_verify()` is called against a dummy Argon2id hash (same cost parameters). Both paths take ~200ms. Login failure message is identical for wrong email and wrong password.
+**Defense**: For unknown emails, `password_verify()` is called against a dummy Argon2id hash (same cost parameters). Both paths take ~200ms. The login failure message is identical for an unknown email and a wrong password.
 **Result**: SAFE — timing is equalized; error message is generic.
 
 ---
@@ -181,9 +181,9 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-04 — Role downgrade by modifying JWT payload (without re-signing) 🛡️ SAFE
 
-**Threat**: Attacker base64-decodes the JWT payload, changes `"role": "user"` to `"role": "admin"`, re-encodes, and submits with original signature.
+**Threat**: Attacker base64-decodes the JWT payload, changes `"role": "user"` to `"role": "admin"`, re-encodes it, and submits it with the original signature.
 **Defense**: JWT signature covers the header + payload. Modifying the payload invalidates the signature → `TokenVerificationException` → 401.
-**Result**: SAFE — payload tamper detected by HMAC.
+**Result**: SAFE — payload tampering is detected by the HMAC.
 
 ---
 
@@ -206,16 +206,16 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-07 — 401 vs 403 confusion (information leakage) 🛡️ SAFE
 
 **Threat**: Incorrect 401/403 usage reveals whether a resource exists or whether the user is authenticated.
-**Defense**: System returns 401 for unauthenticated access (no/invalid token) and 403 for authenticated access with insufficient role. The distinction is semantically correct and does not reveal resource existence beyond the role requirement.
+**Defense**: The system returns 401 for unauthenticated access (no/invalid token) and 403 for authenticated access with an insufficient role. The distinction is semantically correct and reveals only the role requirement, not whether the resource exists.
 **Result**: SAFE — 401/403 semantics are correct; tests `test401MeansNotAuthenticated` and `test403MeansAuthenticatedButForbidden` both pass.
 
 ---
 
 ### V-08 — Invalid role string in JWT bypass 🛡️ SAFE
 
-**Threat**: Attacker crafts a JWT (with valid secret, e.g., compromised secret scenario) and sets `role` to an unknown value like `"superadmin"`.
+**Threat**: Attacker crafts a JWT (signed with the valid secret, e.g., after the secret has been compromised) and sets `role` to an unknown value like `"superadmin"`.
 **Defense**: `Role::tryFrom((string) ($claims['role'] ?? ''))` returns `null` for unknown strings → `null !== Role::Admin` → 403.
-**Result**: SAFE — `tryFrom()` is null-safe; unknown roles are treated as insufficient.
+**Result**: SAFE — `tryFrom()` returns `null` instead of throwing; unknown roles are treated as insufficient.
 
 ---
 
@@ -240,9 +240,9 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | ID | Threat | Result |
 |----|--------|--------|
 | V-01 | Role elevation via forged JWT | 🛡️ SAFE |
-| V-02 | Timing attack via email enumeration | 🛡️ SAFE |
+| V-02 | Email enumeration via timing attack | 🛡️ SAFE |
 | V-03 | Expired token accepted | 🛡️ SAFE |
-| V-04 | JWT payload tamper without re-signing | 🛡️ SAFE |
+| V-04 | JWT payload tampering without re-signing | 🛡️ SAFE |
 | V-05 | Admin endpoint with user role token | 🛡️ SAFE |
 | V-06 | Unauthenticated access to protected endpoint | 🛡️ SAFE |
 | V-07 | 401 vs 403 confusion | 🛡️ SAFE |
@@ -251,7 +251,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | V-10 | Password stored in plaintext | 🛡️ SAFE |
 
 **10 SAFE, 0 EXPOSED**
-Argon2id hashing, HMAC-signed JWT, `Role::tryFrom()` guard, and parameterized queries prevent all tested vulnerability vectors.
+Argon2id hashing, HMAC-signed JWTs, the `Role::tryFrom()` guard, and parameterized queries prevent all tested vulnerability vectors.
 
 ---
 
@@ -265,6 +265,6 @@ Argon2id hashing, HMAC-signed JWT, `Role::tryFrom()` guard, and parameterized qu
 | Return 401 for wrong-role access | Client may attempt re-login instead of showing "access denied" |
 | Skip dummy hash in login | Timing attack reveals valid email addresses |
 | Store passwords as MD5/SHA1/plaintext | Brute-force or rainbow table attacks expose all passwords in a DB breach |
-| Embed permissions in JWT (not roles) | Permission set changes require token reissuance; roles are stable, permissions change |
+| Embed permissions instead of roles in the JWT | Permission set changes require token reissuance; roles are stable, permissions change |
 | Allow `alg: none` JWT | Attacker can forge tokens by removing signature entirely |
 | Use `str_contains($role, 'admin')` instead of enum check | `"not-admin"` or `"superadmin"` might match unexpectedly |

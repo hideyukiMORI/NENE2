@@ -232,8 +232,8 @@ Both versions require `title`. V1 accepts `content` as the body field; V2 accept
 | Anti-pattern | Risk |
 |---|---|
 | Different DB tables per version | Cross-version reads break; data migrates poorly when versions share no state |
-| Return `Deprecation: true` on V2 | Clients cannot distinguish which version is current |
-| No `Link` header with successor | Deprecated clients don't know where to migrate to |
+| Return `Deprecation: true` on V2 | Clients cannot tell which version is current |
+| No `Link` header with successor | Clients of the deprecated version don't know where to migrate |
 | Rename DB column `body` → `content` for V1 | All V2 code must change; use response transformer to rename, not schema |
-| Hard-code Sunset date in tests | Tests fail after the sunset date; use a future constant or config value |
-| Expose V1 `tags` in response | V1 clients receive a field they don't understand; shape contracts break silently |
+| Hard-code Sunset date in tests | Tests fail after the sunset date; use a constant set far in the future or a config value |
+| Expose `tags` in V1 responses | V1 clients receive a field they don't understand; shape contracts break silently |

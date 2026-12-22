@@ -30,7 +30,7 @@ All routes require the `X-User-Id` header.
 
 ## Lightweight user identification via header
 
-Rather than Bearer JWT, this API uses an `X-User-Id` integer header as a minimal
+Rather than a Bearer JWT, this API uses an `X-User-Id` integer header as a minimal
 authentication/identification mechanism:
 
 ```php
@@ -61,11 +61,11 @@ public static function userId(string $header): ?int
 ```
 
 Key properties:
-- `ctype_digit()` — ReDoS-immune, rejects `0`, `-1`, `1.5`, `abc`, empty string.
+- `ctype_digit()` — ReDoS-immune; rejects `-1`, `1.5`, `abc`, and the empty string.
 - `strlen > 18` — overflow guard before `(int)` cast (PHP_INT_MAX is 19 digits).
 - `$id > 0` — rejects the parsed integer zero.
 
-For production, replace with JWT or session validation. The `X-User-Id` pattern is
+For production, replace this with JWT or session validation. The `X-User-Id` pattern is
 suitable for internal services where the upstream gateway has already authenticated
 the user and forwards their ID.
 
@@ -74,7 +74,7 @@ the user and forwards their ID.
 ## Future datetime validation (timezone-aware)
 
 `remind_at` must be a valid ISO 8601 datetime with an explicit timezone offset **and**
-must be strictly in the future relative to now:
+must be strictly in the future:
 
 ```php
 $now      = (new DateTimeImmutable())->format(DATE_ATOM);
@@ -155,7 +155,7 @@ public function findForUser(int $id, int $userId): ?Reminder
 
 If the reminder belongs to another user, `findForUser()` returns `null` — the caller
 receives `404 Not Found`, indistinguishable from "reminder does not exist". Returning
-`403 Forbidden` would confirm that the ID exists, leaking enumeration information.
+`403 Forbidden` would confirm that the ID exists, enabling ID enumeration.
 
 ---
 
@@ -203,7 +203,7 @@ cancel requests) results in only one row being updated.
 
 ## Query parameter validation (`?limit=` and `?status=`)
 
-`limit` uses `V::queryInt()` which distinguishes an absent key (use default) from an invalid
+`limit` uses `V::queryInt()`, which distinguishes an absent key (use default) from an invalid
 value (return 422):
 
 ```php

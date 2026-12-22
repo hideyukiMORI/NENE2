@@ -118,7 +118,7 @@ public function handle(ServerRequestInterface $request): ResponseInterface
 
 ### 4 — Route registrar
 
-This is the key integration point. Instead of adding parameters to `RuntimeApplicationFactory`, create a `__invoke`-able class:
+This is the key integration point. Instead of adding parameters to `RuntimeApplicationFactory`, create an invokable class (one that defines `__invoke`):
 
 ```php
 // src/Example/Product/ProductRouteRegistrar.php
@@ -267,4 +267,4 @@ Pass only the registrar you need — no other entity routes are loaded.
 
 ## Adding an MCP tool
 
-Once the endpoint is live, add an entry to `docs/mcp/tools.json` and run `composer mcp` to validate. See the [MCP tools policy](../integrations/mcp-tools.md) for the `safety` field guidance — write tools require `NENE2_LOCAL_JWT_SECRET` to be set.
+Once the endpoint is live, add an entry to `docs/mcp/tools.json` and run `composer mcp` to validate. See the [MCP tools policy](../integrations/mcp-tools.md) for guidance on the `safety` field — write tools require `NENE2_LOCAL_JWT_SECRET` to be set.

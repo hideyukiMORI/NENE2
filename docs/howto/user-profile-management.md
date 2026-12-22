@@ -56,7 +56,7 @@ Without this catch, a duplicate email causes an unhandled exception that exposes
 
 ## Avatar URL Validation
 
-Only allow `https://` URLs to prevent `javascript:`, `data:`, `file://`, and `http://` schemes:
+Allow only `https://` URLs, to block the `javascript:`, `data:`, `file://`, and `http://` schemes:
 
 ```php
 private function isValidAvatarUrl(string $url): bool
@@ -74,7 +74,7 @@ private function isValidAvatarUrl(string $url): bool
 }
 ```
 
-Empty string is allowed (no avatar set). The `MAX_AVATAR_URL_LENGTH = 2048` limit prevents storage abuse.
+An empty string is allowed (no avatar set). The `MAX_AVATAR_URL_LENGTH = 2048` limit prevents storage abuse.
 
 ## Field Length Limits
 
@@ -90,7 +90,7 @@ final readonly class UserProfile
 }
 ```
 
-Use `mb_strlen()` not `strlen()` for multibyte (UTF-8) correctness.
+Use `mb_strlen()`, not `strlen()`, to count multibyte (UTF-8) characters correctly.
 
 ## Ownership Check
 
@@ -121,7 +121,7 @@ if ($this->repo->findByUserId($userId) !== null) {
 }
 ```
 
-This prevents a second `POST /users/{userId}/profile` from overwriting an existing profile silently.
+This prevents a second `POST /users/{userId}/profile` from silently overwriting an existing profile.
 
 ## Security Properties
 

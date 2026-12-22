@@ -91,7 +91,7 @@ public function parseStatus(?string $status): ?string
 **Why `in_array()` instead of regex:**
 - `in_array($v, $list, true)` is O(n) — immune to ReDoS
 - Regex `/^[a-z_]+$/` on attacker-controlled 50-char payloads can cause catastrophic backtracking
-- Strict third argument (`true`) enables type-safe comparison
+- The third argument (`true`) enables strict, type-safe comparison
 
 ### Case Sensitivity
 
@@ -175,7 +175,7 @@ GET /articles?limit=50                         → 200
 
 ## Timing Safety
 
-Every rejection is instantaneous (<100ms). The allowlist check uses `in_array()` which short-circuits on first non-match — no regex backtracking:
+Every rejection is instantaneous (<100ms). The allowlist check uses `in_array()`, which makes at most one comparison per allowlist entry — no regex backtracking:
 
 ```php
 // ReDoS payload: "aaaa...a!" (50 a's + '!')

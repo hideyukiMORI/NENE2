@@ -64,7 +64,7 @@ public function check(int $userId, string $endpoint): string
 }
 ```
 
-**Sliding window**: every `check()` looks back exactly `WINDOW_SECONDS` from the current moment, so old events naturally fall out of scope.
+**Sliding window**: every `check()` looks back exactly `WINDOW_SECONDS` from the current moment, so old events naturally drop out of the window.
 
 ---
 
@@ -94,7 +94,7 @@ DELETE FROM rate_events WHERE user_id = :uid AND endpoint = :ep
 
 ## Path Parameter Extraction (no Router::param())
 
-When `Router::param()` is not available in the installed version, use the attribute directly:
+When `Router::param()` is not available in the installed version, read the request attribute directly:
 
 ```php
 /** @var array<string, string> $params */
@@ -152,6 +152,6 @@ $raw    = $params['userId'] ?? '';
 
 ## Notes
 
-- **Concurrency**: The sliding window has a small TOCTOU window. For high-concurrency production use, consider atomic counters (Redis INCR + EXPIRE) or database-level locking.
-- **Clock skew**: All timestamps should use UTC to avoid DST or timezone surprises.
+- **Concurrency**: The check-then-record sequence has a small TOCTOU race window. For high-concurrency production use, consider atomic counters (Redis INCR + EXPIRE) or database-level locking.
+- **Timezones**: All timestamps should use UTC to avoid DST or timezone surprises.
 - **Storage growth**: Old events accumulate. Add a periodic cleanup job: `DELETE FROM rate_events WHERE created_at < :cutoff`.

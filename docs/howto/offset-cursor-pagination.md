@@ -60,7 +60,7 @@ GET /articles/offset?limit=10&offset=100
 → {"items": [], "has_more": false}
 ```
 
-`next_offset = offset + limit` when `has_more`, else `null`.
+`next_offset = offset + limit` when `has_more` is true, otherwise `null`.
 
 ## Cursor Pagination
 
@@ -82,7 +82,7 @@ GET /articles/cursor?limit=10&after=5
 → {"items": [...], "has_more": false, "next_cursor": null}
 ```
 
-The cursor is the `id` of the last returned item: `WHERE id < $after ORDER BY id DESC LIMIT $limit + 1` (peek one extra to determine `has_more`).
+The cursor is the `id` of the last returned item: `WHERE id < $after ORDER BY id DESC LIMIT $limit + 1` (fetch one extra row to determine `has_more`).
 
 ## Category Filter
 

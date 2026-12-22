@@ -18,7 +18,7 @@ related: [state-machine-audit-log, content-approval-workflow]
 A service status page API needs:
 1. **Component status tracking** — operational / degraded / partial_outage / major_outage
 2. **Incident lifecycle** — investigating → identified → monitoring → resolved
-3. **Immutability guard** — resolved incidents cannot be updated (prevent reopening)
+3. **Immutability guard** — resolved incidents cannot be updated (prevents reopening)
 4. **Admin key protection** — `V::secret()` enforces constant-time comparison for write operations
 5. **Status enum enforcement** — `V::enum()` allowlist prevents unknown value injection
 
@@ -54,7 +54,7 @@ if (!$this->requireAdmin($request)) {
 }
 ```
 
-**Why `V::secret()` not `=== $key`:**
+**Why `V::secret()` and not `=== $key`:**
 - `===` short-circuits: timing varies with match length → timing oracle
 - `hash_equals()` is constant-time regardless of where strings differ
 - The `$expected !== ''` guard prevents accidentally accepting empty keys
@@ -82,7 +82,7 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 
 **Why enum enforcement matters:**
 - Without it, arbitrary strings reach the DB
-- SQL `ORDER BY status` injection vectors are blocked
+- With it, SQL `ORDER BY status` injection vectors are blocked
 - The allowlist is the enum's own cases — always in sync
 
 ---
@@ -117,7 +117,7 @@ if ($incident->status->isResolved()) {
 }
 ```
 
-**Why 409 (Conflict) not 422 (Unprocessable):**
+**Why 409 (Conflict) and not 422 (Unprocessable):**
 - The request is syntactically valid
 - The conflict is with the resource's current state
 - 409 communicates "valid request, wrong timing"
@@ -222,7 +222,7 @@ PHP CS Fixer — clean
 
 | Pattern | Rule |
 |---|---|
-| Admin key auth | `V::secret()` — constant-time `hash_equals()`, guards empty key |
+| Admin key auth | `V::secret()` — constant-time `hash_equals()`, guards against an empty key |
 | Enum validation | `V::enum($raw, EnumClass::class)` — returns typed enum or null |
 | Transition guard | Check current state before applying change — 409 for resolved |
 | `resolved_at` | Server-set timestamp, never from request body |

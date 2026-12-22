@@ -106,7 +106,7 @@ if ($amount <= 0 || $amount > 1_000_000_000) {
 
 ## Insufficient Funds
 
-Check balance before appending a withdrawal event:
+Check the balance before appending a withdrawal event:
 
 ```php
 $balance = $this->repo->replayBalance($id);

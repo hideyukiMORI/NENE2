@@ -36,7 +36,7 @@ CREATE TABLE password_resets (
 );
 ```
 
-`token_hash TEXT UNIQUE` — stores SHA-256 of the raw token. The raw token is sent to the client and never stored.
+`token_hash TEXT UNIQUE` — stores the SHA-256 hash of the raw token. The raw token is sent to the client and never stored.
 
 ## Endpoints
 
@@ -62,7 +62,7 @@ $rawToken = bin2hex(random_bytes(32));
 return $this->json->create(['status' => 'pending', 'token' => $rawToken], 202);
 ```
 
-Both valid and invalid emails return identical 202 responses. An attacker cannot determine which emails are registered.
+Requests for registered and unregistered emails return identical 202 responses. An attacker cannot determine which emails are registered.
 
 > **Production note**: The token is returned in the API response here for testability. In production, send the token via email only — never include it in the API response.
 
@@ -78,7 +78,7 @@ $this->repo->createReset($user->id, $tokenHash, $expiresAt, $now);
 return $this->json->create(['status' => 'pending', 'token' => $rawToken], 202);
 ```
 
-The database stores only the SHA-256 hash. The raw token is sent to the user (by email in production) and never stored. A DB breach reveals hashes — useless without the raw tokens.
+The database stores only the SHA-256 hash. The raw token is sent to the user (by email in production) and never stored. A DB breach reveals only hashes, which are useless without the raw tokens.
 
 ## Token Validation
 
@@ -147,22 +147,22 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 ### V-01 — User enumeration via reset response timing/content 🛡️ SAFE
 
 **Threat**: Attacker sends reset requests for many emails to identify registered ones.
-**Defense**: Both registered and unregistered emails return `202 { "status": "pending" }` with identical response body and status code. No timing difference (no password hash verification needed for reset request).
-**Result**: SAFE — enumeration impossible from API response.
+**Defense**: Both registered and unregistered emails return `202 { "status": "pending" }` with the same status code and response body. No timing difference (no password hash verification needed for reset request).
+**Result**: SAFE — enumeration is impossible from the API response.
 
 ---
 
 ### V-02 — Token brute-force 🛡️ SAFE
 
 **Threat**: Attacker guesses token values and submits them to reset any account.
-**Defense**: `bin2hex(random_bytes(32))` generates 256-bit entropy (64 hex chars). At 10,000 guesses/second, brute-forcing would take ~10^65 years. SHA-256 hash comparison prevents length-extension attacks and timing oracles.
-**Result**: SAFE — 256-bit entropy is unguessable.
+**Defense**: `bin2hex(random_bytes(32))` generates a token with 256 bits of entropy (64 hex chars). At 10,000 guesses/second, brute-forcing would take ~10^65 years. SHA-256 hash comparison prevents length-extension attacks and timing oracles.
+**Result**: SAFE — a token with 256 bits of entropy is unguessable.
 
 ---
 
 ### V-03 — Token replay after use 🛡️ SAFE
 
-**Threat**: Attacker intercepts a reset token and uses it after the legitimate user already reset their password.
+**Threat**: Attacker intercepts a reset token and uses it after the legitimate user has already reset their password.
 **Defense**: `markUsed()` sets `used_at` after reset. Subsequent attempts check `isUsed()` → 409 Conflict.
 **Result**: SAFE — single-use enforcement prevents replay.
 
@@ -179,7 +179,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 ### V-05 — SQL injection via token path parameter 🛡️ SAFE
 
 **Threat**: Submit `'; DROP TABLE password_resets; --` as the token.
-**Defense**: `hash('sha256', $rawToken)` produces a 64-char hex string regardless of input. The hash is used in a parameterized query (`WHERE token_hash = ?`). SQL injection via path parameter is not possible.
+**Defense**: `hash('sha256', $rawToken)` produces a 64-char hex string regardless of input. The hash is used in a parameterized query (`WHERE token_hash = ?`). SQL injection via the path parameter is not possible.
 **Result**: SAFE — hashing and the parameterized query each block injection.
 
 ---
@@ -240,7 +240,7 @@ Minimum 8 characters; enforced on both registration and reset. The new password 
 | V-10 | Token state reveals user info | 🛡️ SAFE |
 
 **10 SAFE, 0 EXPOSED**
-User enumeration prevention, 256-bit token entropy, SHA-256 hash storage, Argon2id password hashing, and single-use enforcement prevent all tested vulnerability vectors.
+User enumeration prevention, 256-bit token entropy, SHA-256 hash storage, Argon2id password hashing, and single-use enforcement block all tested attack vectors.
 
 ---
 
@@ -250,10 +250,10 @@ User enumeration prevention, 256-bit token entropy, SHA-256 hash storage, Argon2
 |---|---|
 | Return 404 for unregistered email, 202 for registered | User enumeration — attacker maps registered accounts |
 | Store raw token in DB | DB breach exposes all active reset tokens; mass account takeover |
-| Send token in HTTP response body (production) | Token intercepted by browser logs, proxies, or JS; send only via email |
+| Send token in HTTP response body (production) | Token can leak through browser logs, proxies, or JS; send only via email |
 | No expiry on reset tokens | Old tokens remain valid forever; stolen tokens usable months later |
 | Allow token reuse after password reset | Token replay attack after email interception |
 | No minimum password length | Users set `aa` as their new password |
 | Return 200 for GET `/password-reset/{token}` on used token | Client cannot distinguish valid from already-used |
 | Use MD5/SHA-1 for token hash | Precomputed rainbow tables exist; use SHA-256 or better |
-| No transaction for `updatePasswordHash` + `markUsed` | Race condition: password updated but token remains reusable |
+| No transaction for `updatePasswordHash` + `markUsed` | Partial failure: password updated but token remains reusable |

@@ -8,13 +8,13 @@ related: [refresh-token-rotation, add-jwt-authentication, session-management]
 
 # How-to: Refresh Token Pattern
 
-> **FT reference**: FT281 (`NENE2-FT/refreshlog`) — Refresh token pattern: short-lived access token (5 min JWT) + long-lived refresh token (7 days), SHA-256 hash storage, token rotation on use, replay attack detection (revoked token → revoke all), logout returns 204 always, 15 tests / 63 assertions PASS.
+> **FT reference**: FT281 (`NENE2-FT/refreshlog`) — Refresh token pattern: short-lived access token (5 min JWT) + long-lived refresh token (7 days), SHA-256 hash storage, token rotation on use, replay attack detection (revoked token → revoke all), logout always returns 204, 15 tests / 63 assertions PASS.
 
 This guide shows how to implement the refresh token pattern — short-lived access tokens for security, refresh tokens for session continuity.
 
 ## Why it matters
 
-JWTs are stateless. Once issued, they cannot be revoked until they expire. A 5-minute TTL limits exposure if a token is stolen. Refresh tokens extend sessions without repeated password prompts, and can be rotated (revoked and re-issued) on each use to detect theft.
+JWTs are stateless. Once issued, they cannot be revoked and remain valid until they expire. A 5-minute TTL limits exposure if a token is stolen. Refresh tokens extend sessions without repeated password prompts, and can be rotated (revoked and re-issued) on each use to detect theft.
 
 ## Schema
 
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 ```
 
-`token_hash` stores SHA-256 of the raw token — never the raw value. `revoked` is a soft-delete flag (used instead of a hard delete so that replays can be detected).
+`token_hash` stores the SHA-256 hash of the raw token — never the raw value. `revoked` is a soft-delete flag (used instead of a hard delete so that replays can be detected).
 
 ## Endpoints
 
@@ -47,7 +47,7 @@ private const int ACCESS_TOKEN_TTL_SECONDS = 300; // 5 minutes — short for sec
 // Refresh tokens: 7 days (RefreshTokenRepository::TTL_DAYS)
 ```
 
-Short access tokens limit exposure if stolen. Long refresh tokens allow users to stay logged in across sessions without re-entering passwords.
+Short-lived access tokens limit exposure if stolen. Long-lived refresh tokens allow users to stay logged in across sessions without re-entering passwords.
 
 ## Issuing the Token Pair
 
@@ -119,7 +119,7 @@ if ($stored === null || !$stored->isValid()) {
 }
 ```
 
-If an attacker steals a refresh token, uses it, and the legitimate client then tries to use it (now revoked), the system detects this and revokes all sessions for the user, forcing re-authentication.
+If an attacker steals and uses a refresh token, and the legitimate client then tries to use the same (now revoked) token, the system detects the reuse and revokes all sessions for the user, forcing re-authentication.
 
 ## Logout Always Returns 204
 
@@ -151,7 +151,7 @@ public function isValid(): bool
 }
 ```
 
-Both revocation and expiry are checked. Expired but not-revoked tokens are also rejected.
+Both revocation and expiry are checked. Tokens that have expired but have not been revoked are also rejected.
 
 ## Security Properties Summary
 
@@ -176,6 +176,6 @@ Both revocation and expiry are checked. Expired but not-revoked tokens are also 
 | Long access token TTL (hours/days) | Stolen token provides long-term access; defeats the purpose of refresh tokens |
 | Return 401 on logout with invalid token | Attacker can probe whether a token is still valid |
 | No `jti` in access token | Cannot track individual tokens for future revocation lists |
-| Single token (access only, no refresh) | User must re-authenticate every 5 minutes, or use dangerously long TTLs |
+| Single token (access only, no refresh) | Users must re-authenticate every 5 minutes, or the access token needs a dangerously long TTL |
 | MD5 or SHA-1 for token hash | Weak hash; use SHA-256 or better |
 | No expiry on refresh tokens | Refresh tokens live forever; a stolen token provides indefinite access |

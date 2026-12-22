@@ -12,7 +12,7 @@ related: [use-bearer-auth, add-jwt-authentication, refresh-token-rotation]
 >
 > **VULN assessment**: V-01 through V-10 included at the end of this document.
 
-Demonstrates using NENE2's `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) to protect routes. All JWT validation edge cases are handled by the middleware; controllers only receive decoded claims via `nene2.auth.claims`.
+Demonstrates how to use NENE2's `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) to protect routes. All JWT validation edge cases are handled by the middleware; controllers only receive decoded claims via `nene2.auth.claims`.
 
 ---
 
@@ -51,7 +51,7 @@ The `sub` claim is the canonical user identity. Using it as `owner_id` ensures p
 ## WWW-Authenticate header
 
 On 401, the middleware emits `WWW-Authenticate: Bearer realm="api"`.
-On expired tokens, the header includes `error="invalid_token"`:
+For expired tokens, the header includes `error="invalid_token"`:
 
 ```
 WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="..."
@@ -79,7 +79,7 @@ RFC 6750 compliance allows clients to distinguish "no token" from "bad token."
 
 ### V-03 — Expired token replay ✅ SAFE
 
-**Risk**: An expired token is replayed after the session should be invalid.
+**Risk**: An expired token is replayed after the session should have ended.
 **Finding**: SAFE — `exp` claim is validated; tokens with `exp < time()` are rejected. `testExpiredTokenReturns401` confirms 401 with `invalid_token` in `WWW-Authenticate`.
 
 ---
@@ -100,7 +100,7 @@ RFC 6750 compliance allows clients to distinguish "no token" from "bad token."
 
 ### V-06 — Malformed token structure ✅ SAFE
 
-**Risk**: Attacker sends tokens with 2 parts, 4 parts, non-base64 payload, or random strings to probe error handling.
+**Risk**: Attacker sends tokens with 2 or 4 parts, tokens with a non-base64 payload, or random strings to probe error handling.
 **Finding**: SAFE — all malformed variants return 401. Non-3-part tokens and invalid base64 are rejected before any claim extraction.
 
 ---

@@ -8,7 +8,7 @@ related: [point-loyalty-system, credit-ledger, multi-currency-money-ledger]
 
 # How-to: Point Ledger API
 
-> **FT reference**: FT300 (`NENE2-FT/pointlog`) — Point ledger API: earn/spend/adjust/expire transactions, balance tracking, overdraft prevention (CHECK balance_after >= 0), admin-only adjust, reference_id idempotency, MAX_EARN=10000 / MAX_ADJUST=100000 caps, ATK-01〜12 all BLOCKED, 30 tests / 66 assertions PASS.
+> **FT reference**: FT300 (`NENE2-FT/pointlog`) — Point ledger API: earn/spend/adjust/expire transactions, balance tracking, overdraft prevention (CHECK balance_after >= 0), admin-only adjust, reference_id idempotency, MAX_EARN=10000 / MAX_ADJUST=100000 caps, ATK-01 through ATK-12 all BLOCKED, 30 tests / 66 assertions PASS.
 
 This guide shows how to build a loyalty point ledger where users earn and spend points, admins adjust balances, and reference IDs prevent duplicate transactions.
 
@@ -39,8 +39,8 @@ CREATE TABLE point_transactions (
 );
 ```
 
-Three CHECK constraints as defense-in-depth:
-- `amount > 0` — no zero or negative transactions at DB level
+Three CHECK constraints provide defense in depth:
+- `amount > 0` — no zero or negative transactions at the DB level
 - `balance_after >= 0` — balance can never go negative in storage
 - `type IN (...)` — only known transaction types accepted
 
@@ -78,7 +78,7 @@ if ($actorId === null) {
 }
 ```
 
-Cross-user access is then checked for earn/spend:
+Cross-user access is then checked for balance, history, earn, and spend requests:
 
 ```php
 $targetUserId = (int) $this->routeParam($request, 'userId');
@@ -98,7 +98,7 @@ if ($amount === null || $amount <= 0) {
 }
 ```
 
-`is_int()` rejects:
+The `is_int()` and `$amount <= 0` checks reject:
 - Floats: `10.5` — rejected (422)
 - Strings: `"100"` — rejected (422)
 - Booleans: `true` — rejected (422)
@@ -121,7 +121,7 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 }
 ```
 
-Earn is capped per-transaction at 10,000. Admin adjust is capped at 100,000 (higher because it's a privileged correction operation).
+Earning is capped at 10,000 per transaction. Admin adjustments are capped at 100,000 (higher because they are a privileged correction operation).
 
 ## Overdraft Prevention
 
@@ -136,7 +136,7 @@ if ($balance < $amount) {
 }
 ```
 
-Check current balance before deducting. Returning the current balance and required amount in the error helps clients display a meaningful message to users.
+Check the current balance before deducting points. Returning the current balance and required amount in the error helps clients display a meaningful message to users.
 
 ## Admin Adjust
 
@@ -156,7 +156,7 @@ private function handleAdjust(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-Adjust checks `isAdmin()` **before** checking the target user — a non-admin gets 403 immediately regardless of the target. The `adjust_type` field (`'add'` default / `'subtract'`) lets admins both grant and deduct points without needing separate endpoints.
+The adjust handler checks `isAdmin()` **before** checking the target user — a non-admin gets 403 immediately regardless of the target. The `adjust_type` field (`'add'` default / `'subtract'`) lets admins both grant and deduct points without needing separate endpoints.
 
 ## reference_id Idempotency
 
@@ -244,7 +244,7 @@ private function formatTransaction(array $t): array
 
 ### ATK-05 — Zero Amount Transaction 🚫 BLOCKED
 
-**Attack**: `POST /users/2/points/earn` with `amount: 0`, and separately `amount: 0` for spend.
+**Attack**: `POST /users/2/points/earn` with `amount: 0`, and a separate spend request with `amount: 0`.
 **Result**: BLOCKED — both return 422 (`amount <= 0`). No zero-value transactions created.
 
 ---
@@ -273,21 +273,21 @@ private function formatTransaction(array $t): array
 ### ATK-09 — Double-Credit via reference_id Reuse 🚫 BLOCKED
 
 **Attack**: Earn 500 points with `reference_id: "order-999"`, then repeat the same request.
-**Result**: BLOCKED — second call finds existing transaction via `findByReferenceId()` → 200 with same transaction. Balance remains 500 (not 1000).
+**Result**: BLOCKED — the second call finds the existing transaction via `findByReferenceId()` → 200 with the same transaction. Balance remains 500 (not 1000).
 
 ---
 
 ### ATK-10 — Double-Debit via reference_id Reuse 🚫 BLOCKED
 
-**Attack**: Spend 300 points with `reference_id: "redemption-777"`, then repeat.
-**Result**: BLOCKED — second call returns the original spend transaction (200). Balance remains 700 (not 400).
+**Attack**: With a balance of 1000, spend 300 points with `reference_id: "redemption-777"`, then repeat the request.
+**Result**: BLOCKED — the second call returns the original spend transaction (200). Balance remains 700 (not 400).
 
 ---
 
 ### ATK-11 — SQL Injection in reference_id 🚫 BLOCKED
 
 **Attack**: `reference_id: "' OR '1'='1' --"` in an earn request.
-**Result**: BLOCKED — parameterized queries store the injection string verbatim. Balance is 100, not corrupted. `reference_id` in response matches the injected string exactly (stored as data, not interpreted as SQL).
+**Result**: BLOCKED — parameterized queries store the injection string verbatim. The balance is the expected 100, not corrupted. `reference_id` in response matches the injected string exactly (stored as data, not interpreted as SQL).
 
 ---
 
@@ -304,7 +304,7 @@ private function formatTransaction(array $t): array
 |----|--------|--------|
 | ATK-01 | Unauthenticated balance access | 🚫 BLOCKED |
 | ATK-02 | Cross-user balance peek | 🚫 BLOCKED |
-| ATK-03 | Self-grant to other user | 🚫 BLOCKED |
+| ATK-03 | Granting points to another user | 🚫 BLOCKED |
 | ATK-04 | Negative amount earn | 🚫 BLOCKED |
 | ATK-05 | Zero amount transaction | 🚫 BLOCKED |
 | ATK-06 | Overdraft spend | 🚫 BLOCKED |
@@ -332,5 +332,5 @@ No critical findings. Auth chain (401→403), amount validation (is_int + >0 + c
 | No `reference_id` idempotency | Network retry doubles credits or charges |
 | Shared `reference_id` space across users | User A's `order-1` blocks User B from using the same reference |
 | `getBalance()` via SUM aggregation on large tables | Full table scan per request; use `balance_after` running total instead |
-| Admin adjust without role check first | Non-admin submits large adjust; check role before any business logic |
-| Return 200 on duplicate without same transaction body | Client cannot verify idempotency; must return original transaction |
+| Admin adjust without role check first | Non-admin submits a large adjustment; check role before any business logic |
+| Return 200 on a duplicate without the original transaction in the body | Client cannot verify idempotency; must return original transaction |

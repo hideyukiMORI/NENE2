@@ -11,7 +11,7 @@ ft: FT178
 
 **FT178 — patchlog**
 
-Implementing PATCH (RFC 7396 JSON Merge Patch) and PUT semantics with
+This guide shows how to implement PATCH (RFC 7396 JSON Merge Patch) and PUT semantics with
 optimistic locking via ETag, immutable field protection, and V.php integration.
 
 ---
@@ -21,10 +21,10 @@ optimistic locking via ETag, immutable field protection, and V.php integration.
 `PUT` replaces the entire resource. Clients must send every field, even those
 they didn't change. This creates:
 
-- **Race conditions**: concurrent readers both see version 1, both PUT, last one
+- **Race conditions**: two clients read version 1 and both send a PUT; the last one
   wins and silently discards the other's changes.
 - **Bandwidth waste**: full payload even for a one-field change.
-- **Permission confusion**: writing fields the client doesn't own.
+- **Permission confusion**: the client has to write fields it doesn't own.
 
 `PATCH` with **JSON Merge Patch (RFC 7396)** solves the last two; `ETag` /
 `If-Match` solves the race condition for both PATCH and PUT.
@@ -122,7 +122,7 @@ if ($ifMatch !== '' && $ifMatch !== $doc->etag()) {
 
 ### Version increment in SQL
 
-Use the database to atomically increment version:
+Use the database to increment the version atomically:
 
 ```sql
 UPDATE documents
@@ -202,7 +202,7 @@ $id = Router::param($request, 'id');  // reads from nene2.route.parameters
 | ATK-03 | PATCH `{"version": 999}` | 422 — immutable field |
 | ATK-04 | PATCH `{"title": 42}` (type confusion) | 422 — V::str rejects non-string |
 | ATK-05 | PATCH by non-owner | 404 — IDOR protection |
-| ATK-06 | If-Match stale ETag | 412 — optimistic lock conflict |
+| ATK-06 | If-Match with a stale ETag | 412 — optimistic lock conflict |
 | ATK-07 | PUT missing required title | 422 |
 | ATK-08 | PATCH empty `{}` | 200 — valid no-op (RFC 7396 §3) |
 | ATK-09 | PATCH `{"status": null}` | 200 — reset to default `draft` |

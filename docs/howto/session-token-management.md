@@ -8,7 +8,7 @@ related: [session-management, access-token-management, token-lifecycle-api]
 
 # How-to: Session / Token Management API (ATK-01~12)
 
-This guide demonstrates a secure session token API covering all ATK-01~12 cracker-mindset attack vectors.
+This guide demonstrates a secure session token API that covers all 12 cracker-mindset attack vectors (ATK-01 through ATK-12).
 
 ## Pattern Overview
 
@@ -73,10 +73,10 @@ $stmt->execute([':token' => $token]);
 
 ## ATK-02~04: Token Format Attacks
 
-All rejected by the regex `/\A[0-9a-f]{64}\z/`:
+The regex `/\A[0-9a-f]{64}\z/` rejects all of these:
 - Empty string (length 0 ≠ 64)
 - Oversized string (256 chars ≠ 64)
-- Non-hex chars (`g`, `A`–`F` uppercase, special chars)
+- Disallowed chars (`g`, uppercase `A`–`F`, special chars)
 - Wrong length (63 or 65 chars)
 
 ## ATK-05: Integer Overflow in X-User-Id
@@ -116,11 +116,11 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## ATK-08: Auth Bypass via X-User-Id: 0
 
-`uid()` returns `null` for ID=0 → 400, not 200.
+For ID 0, `uid()` returns `null`, so the response is 400, not 200.
 
 ## ATK-09: Non-Numeric User ID in List Path
 
-`ctype_digit()` rejects `abc`, `1.5`, `-1`:
+`ctype_digit()` rejects `abc`, `1.5`, and `-1`:
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {
@@ -152,11 +152,11 @@ Already-revoked sessions cannot be "un-revoked" by re-sending a DELETE.
 
 ## ATK-12: Brute-Force Token Format Rejection
 
-Any token not matching exactly 64 lowercase hex chars is rejected with 404 before touching the database. Brute-force attempts hit the regex wall, not the DB.
+Any token that is not exactly 64 lowercase hex characters is rejected with 404 before it reaches the database. Brute-force attempts hit the regex wall, not the DB.
 
 ## IDOR: Owner vs Admin
 
-- Non-owners revoking or listing another user's sessions get 404 (not 403).
+- Non-owners who try to revoke or list another user's sessions get 404 (not 403).
 - Admins use the `X-Admin-Key` header; admin access fails closed when the key is unconfigured.
 
 ## See Also

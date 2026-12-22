@@ -12,9 +12,9 @@ Some shared-hosting front proxies remove the standard `Authorization` header bef
 request ever reaches PHP (observed in production on HETEML-class hosting). Custom headers
 pass through but `Authorization` does not — so the usual recovery tricks fail too:
 
-- `.htaccess` `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` — useless,
+- `.htaccess` `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` — useless because
   Apache never sees the header;
-- `CGIPassAuth on` — same reason.
+- `CGIPassAuth on` — useless for the same reason.
 
 The result is that every Bearer-protected endpoint answers 401 `missing_token` even though
 the browser sent a perfectly valid token.
@@ -25,7 +25,7 @@ NENE2 ships a standard two-part fix (see ADR 0019):
    `X-Authorization: Bearer <token>` on every request, alongside the standard header.
 2. **Backend**: `Nene2\Middleware\AuthorizationHeaderFallbackMiddleware` adopts the mirror
    **only when `Authorization` is absent or empty**. Hosts that deliver the standard
-   header are byte-for-byte unaffected.
+   header are completely unaffected.
 
 ---
 
@@ -46,8 +46,8 @@ When enabled, the fallback runs at the start of the auth stage — before the ma
 API-key check and before any injected auth middleware — so every credential-reading
 middleware sees the restored header. It is method- and path-independent.
 
-When the frontend and the API live on **different origins**, the browser preflight must
-also accept the mirror header. Enabling the flag takes care of that: `X-Authorization` is
+When the frontend and the API live on **different origins**, the CORS preflight response must
+also allow the mirror header. Enabling the flag takes care of that: `X-Authorization` is
 appended to the built-in CORS `Access-Control-Allow-Headers` allowlist automatically, so
 the `allowedOrigins` you already pass to the factory is all the CORS setup you need. To
 allow further custom request headers, pass the full list via `corsAllowedHeaders`.

@@ -74,7 +74,7 @@ final class SlugHelper
 ### Uniqueness Check — Include Both Tables
 
 When checking whether a slug is "taken", check **both** `articles.slug` and
-`slug_history.old_slug`. Otherwise a new article could claim a slug that is
+`slug_history.old_slug`. Otherwise, a new article could claim a slug that is
 still in active use as a redirect source:
 
 ```php
@@ -146,7 +146,7 @@ if ($newSlug !== $article->slug) {
 ### Collision Handling on Update
 
 When computing the new slug for an updated article, exclude the article's own
-**current** slug from the "exists" check — otherwise it would unnecessarily
+**current** slug from the "exists" check — otherwise the slug would unnecessarily
 increment to `-2`:
 
 ```php

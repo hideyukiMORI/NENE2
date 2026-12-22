@@ -17,7 +17,7 @@ This requires distinguishing three states for every field:
 | Key present, value non-null | Update to the new value |
 | Key present, value `null` | Clear the field (set to null) |
 
-`isset()` cannot tell apart "absent" and "explicit null" — both return `false`.
+`isset()` cannot distinguish "absent" from "explicit null" — it returns `false` for both.
 Use `array_key_exists()` instead.
 
 ---
@@ -36,7 +36,7 @@ if (array_key_exists('is_read', $body)) {
 }
 ```
 
-Pass `$fields` to your repository's `update()` method. If `$fields` is empty the
+Pass `$fields` to your repository's `update()` method. If `$fields` is empty, the
 call is still valid — respond with the current state of the resource.
 
 ---
@@ -90,7 +90,7 @@ In test helpers, pass `new \stdClass()` as the body:
 $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 ```
 
-This is because `JsonRequestBodyParser` rejects JSON arrays (see the `JsonBodyParseException`
+This is necessary because `JsonRequestBodyParser` rejects JSON arrays (see the `JsonBodyParseException`
 message for details). An empty PHP array `[]` encodes to the JSON array `[]`, not the
 JSON object `{}`.
 
@@ -165,7 +165,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 
 ## 5. Repository contract
 
-Your repository's `update()` should accept only the fields passed in and return
+Your repository's `update()` should change only the fields passed in and return
 the updated entity (or `null` when not found):
 
 ```php

@@ -10,7 +10,7 @@ related: [soft-delete, soft-delete-trash-purge, soft-delete-restore-permanent]
 
 > **FT reference**: FT340 (`NENE2-FT/softlog`) — Notes API with soft delete (deleted_at), trash view, restore, permanent hard delete, bulk purge, pinned-first ordering, and ATK cracker-mindset attack assessment, 26 tests / 60+ assertions PASS.
 
-This guide shows how to implement a two-stage deletion lifecycle: items are first soft-deleted (moved to trash) and can be restored, then permanently erased via explicit hard delete or bulk purge.
+This guide shows how to implement a two-stage deletion lifecycle: items are first soft-deleted (moved to trash), and from there they can be either restored or permanently erased via an explicit hard delete or a bulk purge.
 
 ## Schema
 
@@ -179,7 +179,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-02 — Access Soft-Deleted Note via Direct GET ✅ SAFE
 
 **Attack**: Attacker knows note ID 5 was soft-deleted and calls `GET /notes/5` hoping to read protected content.
-**Result**: SAFE — `GET /notes/{id}` queries `WHERE id = ? AND deleted_at IS NULL`. Soft-deleted notes return 404 identically to unknown notes — no existence hint.
+**Result**: SAFE — `GET /notes/{id}` queries `WHERE id = ? AND deleted_at IS NULL`. Soft-deleted notes return the same 404 as unknown notes, with no hint that they exist.
 
 ---
 
@@ -200,7 +200,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-05 — Restore Active Note (Corrupt State) 🚫 BLOCKED
 
 **Attack**: Attacker calls `POST /notes/1/restore` on an active (non-deleted) note to force `deleted_at = null` unconditionally.
-**Result**: BLOCKED — `restore` queries `WHERE id = ? AND deleted_at IS NOT NULL`. Active notes do not match → 404. Idempotent: restoring an already-active note is a no-op 404.
+**Result**: BLOCKED — `restore` queries `WHERE id = ? AND deleted_at IS NOT NULL`. Active notes do not match → 404. Idempotent: restoring an already-active note changes nothing and returns 404.
 
 ---
 
@@ -213,14 +213,14 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ### ATK-07 — Overflow Note ID to Skip Validation 🚫 BLOCKED
 
-**Attack**: Attacker sends `GET /notes/99999999999999999999` (20-digit) to overflow PHP integer and reach unintended IDs.
+**Attack**: Attacker sends `GET /notes/99999999999999999999` (20 digits) to overflow PHP's integer type and reach unintended IDs.
 **Result**: BLOCKED — Note IDs are validated with `ctype_digit` + `strlen <= 18` before conversion. Overflow values → 422.
 
 ---
 
 ### ATK-08 — Update Deleted Note (Write to Ghost) 🚫 BLOCKED
 
-**Attack**: Attacker holds a stale session reference to a deleted note and submits PUT to modify it.
+**Attack**: Attacker holds a stale session reference to a deleted note and sends a PUT request to modify it.
 **Result**: BLOCKED — `PUT /notes/{id}` queries `WHERE id = ? AND deleted_at IS NULL`. Soft-deleted notes fail this check → 404. The update is rejected.
 
 ---
@@ -270,7 +270,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | ATK-11 | Title too long | ⚠️ EXPOSED |
 | ATK-12 | Pin flood | ⚠️ EXPOSED |
 
-**5 BLOCKED, 4 SAFE, 3 EXPOSED** — Critical: authenticate purge and scope to the actor's own data; add title/body length caps; cap pinned note count per user.
+**5 BLOCKED, 4 SAFE, 3 EXPOSED** — Critical: authenticate purge and scope it to the actor's own data; add title/body length caps; cap pinned note count per user.
 
 ---
 

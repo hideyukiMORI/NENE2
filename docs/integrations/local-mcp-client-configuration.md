@@ -48,10 +48,10 @@ Use this shape in MCP clients that accept a command, arguments, and environment 
 Why `http://app`:
 
 - the MCP server process runs inside a Docker Compose `app` container
-- the target web service is reachable by Compose service name
+- the target web service is reachable by its Compose service name
 - `localhost` from inside that container would refer to the one-off MCP container, not the running web service
 
-Do not put secrets in committed MCP client configuration. If a future local tool needs a credential, pass only the environment variable name in docs and set the value outside the repository.
+Do not put secrets in committed MCP client configuration. If a future local tool needs a credential, document only the environment variable name and set the value outside the repository.
 
 ## Local Smoke Check
 

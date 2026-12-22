@@ -7,7 +7,7 @@ This guide walks through setting up NENE2 locally from a fresh clone to a runnin
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Compose plugin)
 - Git
 
-No host PHP, Node.js, or MySQL installation required. All runtime dependencies run inside Docker.
+You do not need to install PHP or MySQL on the host; all backend runtime dependencies run inside Docker. Node.js is needed on the host only for the optional frontend setup.
 
 ## 1. Clone and Configure
 
@@ -80,7 +80,7 @@ docker compose down
 
 ## Optional: MySQL Database Setup
 
-The default test suite uses SQLite in-memory. If you want to verify the MySQL adapter or run write-operation smoke tests against a real database service:
+The default test suite uses SQLite in-memory. To verify the MySQL adapter or run write-operation smoke tests against a real database service, run:
 
 ```bash
 docker compose up -d mysql
@@ -158,5 +158,5 @@ ports:
 **MySQL connection refused during migrations**
 The `mysql` container takes a few seconds to become ready after `docker compose up -d mysql`. Wait a moment and retry.
 
-**`DB_HOST` default is `127.0.0.1` but I get connection refused inside Docker**
-`.env.example` sets `DB_HOST=127.0.0.1` for host-side runs. Inside the `app` container, `compose.yaml` injects `DB_HOST=mysql` — verify your `.env` is not overriding that back to `127.0.0.1` when using `docker compose up`.
+**`DB_HOST` defaults to `127.0.0.1`, but connections are refused inside Docker**
+`.env.example` sets `DB_HOST=127.0.0.1` for host-side runs. Inside the `app` container, `compose.yaml` injects `DB_HOST=mysql` — make sure that your `.env` does not override it with `127.0.0.1` when you use `docker compose up`.

@@ -145,7 +145,7 @@ GET /events/9999
 | Anti-pattern | Risk |
 |---|---|
 | Return `secret` in source response | Leaks signing key to any client that can read the API response |
-| Use `===` instead of `hash_equals()` for signature | Timing attack reveals HMAC byte-by-byte |
+| Use `===` instead of `hash_equals()` for signature | Timing attack reveals the HMAC byte by byte |
 | No `event_id` dedup | Provider retries cause double processing (double charges, duplicate emails) |
-| Verify signature after parsing JSON | An attacker can craft a body that passes JSON parsing but fails HMAC; always verify raw bytes first |
-| Single global secret for all sources | Compromise of one integration exposes all |
+| Verify signature after parsing JSON | Unauthenticated input reaches the JSON parser; always verify the raw bytes first |
+| Single global secret for all sources | Compromise of one integration exposes all of them |

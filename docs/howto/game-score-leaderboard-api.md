@@ -230,7 +230,7 @@ LIMIT ?
 | Anti-pattern | Risk |
 |---|---|
 | Reject negative scores at the application layer only | `CHECK(score >= 0)` DB constraint is the final guard; application validation can be bypassed |
-| Insert bulk entries one by one without transaction | Partial failure leaves half the batch in DB; impossible to distinguish committed from uncommitted |
+| Insert bulk entries one by one without a transaction | A partial failure leaves part of the batch in the DB; impossible to distinguish committed entries from uncommitted ones |
 | Validate bulk entries inside the insert loop | First N entries are inserted before validation fails; partial data in DB |
 | Use `score = MAX(score)` without GROUP BY | Aggregates entire table without player grouping; wrong leaderboard results |
 | Return all players in leaderboard without LIMIT | Full table scan and sort with no cap; DoS risk for large score tables |

@@ -8,7 +8,7 @@ related: [numeric-verification-code, otp-authentication, secret-vault]
 
 # How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test
 
-> **NENE2 Field Trial 184** — Cracker Attack Test Cycle (ATK-01~12).
+> **NENE2 Field Trial 184** — Cracker Attack Test Cycle (ATK-01 to ATK-12).
 > The token IS the credential. Atomic consumption prevents race conditions.
 
 ---
@@ -23,7 +23,7 @@ Security requirements:
 2. **Atomic consumption** — `UPDATE WHERE consumed=0` prevents double-read race conditions
 3. **IDOR prevention** — delete requires both the token and user ownership
 4. **Mass assignment blocked** — consumed/token/created_at are server-side only
-5. **Type safety** — V::str() / V::userId() / V::queryInt() reject non-string inputs
+5. **Type safety** — V::str() / V::userId() / V::queryInt() reject inputs of the wrong type or format
 
 ---
 
@@ -34,7 +34,7 @@ Security requirements:
 | `POST` | `/secrets` | X-User-Id | Create a one-time secret |
 | `GET` | `/secrets` | X-User-Id | List own secrets (metadata only, no message) |
 | `GET` | `/secrets/{token}` | — | Read + consume (token IS the credential) |
-| `DELETE` | `/secrets/{token}` | X-User-Id | Cancel before reading (must own) |
+| `DELETE` | `/secrets/{token}` | X-User-Id | Cancel before it is read (owner only) |
 
 ---
 
@@ -51,7 +51,7 @@ Security requirements:
 | ATK-07 | Message/password as non-string | `V::str()` enforces `is_string()` | ✅ PASS |
 | ATK-08 | 20-digit overflow in limit/offset | `V::queryInt()` strlen > 18 guard | ✅ PASS |
 | ATK-09 | ReDoS in limit parameter | `ctype_digit()` — O(n), no backtracking | ✅ PASS |
-| ATK-10 | Brute force token | `random_bytes(32)` = 2^256 entropy | ✅ PASS |
+| ATK-10 | Brute force token | `random_bytes(32)` = 256 bits of entropy | ✅ PASS |
 | ATK-11 | Race condition double-read | `UPDATE WHERE consumed=0` + rowCount check | ✅ PASS |
 | ATK-12 | Header injection in X-User-Id | `V::userId()` enforces `ctype_digit()` | ✅ PASS |
 
@@ -177,8 +177,8 @@ if (!hash_equals($secret->passwordHash, hash('sha256', $submittedPassword))) {
 }
 ```
 
-> **Note:** Wrong password returns 404 (not 403) to prevent oracle attacks.
-> The secret is NOT consumed on wrong password — only the correct password consumes it.
+> **Note:** A wrong password returns 404 (not 403) to prevent oracle attacks.
+> The secret is NOT consumed when the password is wrong — only the correct password consumes it.
 
 ---
 
@@ -215,13 +215,13 @@ PHP CS Fixer — clean
 
 | Pattern | Rule |
 |---|---|
-| Atomic consumption | `UPDATE WHERE consumed=0` + `rowCount()` check — not SELECT then UPDATE |
+| Atomic consumption | `UPDATE WHERE consumed=0` + `rowCount()` check — not a SELECT check followed by an unconditional UPDATE |
 | Token entropy | `random_bytes(32)` minimum (256 bits) — never sequential IDs |
 | Token format | Allowlist regex anchored at both ends (`/^[0-9a-f]{64}$/`) |
-| IDOR | All write operations scope by `token AND user_id` |
+| IDOR | Deletes are scoped by `token AND user_id` |
 | Mass assignment | Token, consumed, created_at — server-side only, never from body |
 | Password timing | `hash_equals()` for constant-time comparison |
 | Wrong password | 404 not 403 — avoids confirming the secret exists |
-| Metadata list | Omit the message from the list endpoint — it is returned only on consume |
+| Metadata list | Omit the message from the list endpoint — it is returned only when the secret is consumed |
 
 Full example: [`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples) in the examples repository.

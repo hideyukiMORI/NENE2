@@ -12,7 +12,7 @@ related: [notification-inbox, comment-thread]
 >
 > Also validated in FT135 — original implementation.
 
-This guide walks through building a Twitter/Instagram-style direct message (DM) system — users start conversations with each other, send messages, and only participants can read or send in a conversation.
+This guide walks through building a Twitter/Instagram-style direct message (DM) system — users start conversations with each other and send messages, and only participants can read or send messages in a conversation.
 
 **NENE2 version**: ^1.5  
 **Covered topics**: conversation threading, participant access control, direction-agnostic conversation lookup, idempotent conversation start
@@ -23,7 +23,7 @@ This guide walks through building a Twitter/Instagram-style direct message (DM) 
 
 A REST API where:
 
-- Any two users can start a conversation (idempotent — re-starting returns the existing one)
+- Any two users can start a conversation (idempotent — starting it again returns the existing one)
 - Only participants can send messages or read a conversation's messages
 - A user can list their own conversations (but not another user's)
 - Messages are ordered oldest-first within a conversation
@@ -121,7 +121,7 @@ public function findOrCreateConversation(int $initiatorId, int $recipientId, str
 
 ## Participant check
 
-Before reading messages or sending, verify the caller is in the conversation:
+Before reading or sending messages, verify that the caller is a participant in the conversation:
 
 ```php
 public function isParticipant(int $conversationId, int $userId): bool
@@ -138,7 +138,7 @@ public function isParticipant(int $conversationId, int $userId): bool
 
 ## Actor identity — X-User-Id header
 
-Protected endpoints use a simple `X-User-Id` header to identify the caller. Production systems would use a JWT claim instead.
+Protected GET endpoints use a simple `X-User-Id` header to identify the caller. Production systems would use a JWT claim instead.
 
 ```php
 private function resolveActorId(ServerRequestInterface $request): int
@@ -235,7 +235,7 @@ Messages use `ORDER BY id ASC` — oldest first, matching chat UI conventions. F
 
 ## Vulnerability assessment (FT135)
 
-Twelve vulnerability tests verify:
+Twelve vulnerability tests cover the following attacks:
 
 | ID | Attack | Expected | Result |
 |----|--------|----------|--------|
@@ -261,8 +261,8 @@ All 12 vulnerability tests pass. No vulnerabilities found.
 | Pitfall | Fix |
 |---------|-----|
 | Calling `JsonRequestBodyParser::parse()` on GET requests | Only call it for POST/PUT/PATCH handlers that expect a body |
-| `UNIQUE (initiator_id, recipient_id)` doesn't prevent A→B and B→A as two conversations | Look up direction-agnostic with OR query before INSERT |
-| Checking participant after checking content validity | Check participant *before* content to avoid leaking info |
+| `UNIQUE (initiator_id, recipient_id)` doesn't prevent A→B and B→A from being stored as two conversations | Do a direction-agnostic lookup with an OR query before the INSERT |
+| Checking participation after checking content validity | Check participant *before* content to avoid leaking info |
 | Accepting any non-zero integer as actor ID without user existence check | Always verify `findUserById(actorId)` before checking participation |
 
 ---
@@ -277,7 +277,7 @@ All 12 vulnerability tests pass. No vulnerabilities found.
 | Return 404 instead of 403 on non-participant access | Reveals conversation ID existence to non-participants |
 | Call `JsonRequestBodyParser::parse()` on GET `/conversations/{id}/messages` | GET requests have no body; parser returns 400 |
 | Check content validity before participant check | Leaks info — attacker can probe valid conversation IDs by sending empty content and watching for 403 vs 422 |
-| Use `is_numeric()` without cast to `int` then `> 0` | `is_numeric("0")` is true; user ID 0 would be treated as valid |
-| Skip user existence check after participant check | `isParticipant()` only checks FK — deleted or non-existent users can still appear if DB has no cascade |
+| Use `is_numeric()` without casting to `int` and checking `> 0` | `is_numeric("0")` is true; user ID 0 would be treated as valid |
+| Skip the user existence check before the participant check | `isParticipant()` only checks FK — deleted or non-existent users can still appear if DB has no cascade |
 | Allow any user to list another user's conversations | IDOR — always verify `actorId === targetUserId` before returning conversation list |
 | Index only on `conversation_id` for messages | Missing `id ASC` in index causes slow ORDER BY on large message histories |

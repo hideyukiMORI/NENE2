@@ -9,7 +9,7 @@ related: [voting-system, live-poll-system, feedback-collection]
 # How-to: Poll / Survey API
 
 This guide shows how to build a poll and survey system with duplicate vote prevention using NENE2.
-Pattern demonstrated by the **polllog** field trial (FT217).
+The pattern is demonstrated by the **polllog** field trial (FT217).
 
 ## Features
 
@@ -133,7 +133,7 @@ return $this->json([
 
 ## Private Poll Access Control
 
-Private polls return 404 for non-admin users (existence hiding):
+Private polls return 404 for non-admin users (to hide their existence):
 
 ```php
 // GET /polls/{id}

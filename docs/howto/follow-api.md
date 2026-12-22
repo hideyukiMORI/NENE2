@@ -9,7 +9,7 @@ ft: FT314
 
 # How-to: Follow / Unfollow API
 
-> **FT reference**: FT314 (`NENE2-FT/followlog`) — Social follow graph: idempotent follow (POST 201 first time, 200 on repeat), self-follow prevention (422), unfollow (DELETE 204), followers/following counts via stats, paginated lists ordered by most-recent-first, is-following check, mutual follow support, 20 tests / 72 assertions PASS.
+> **FT reference**: FT314 (`NENE2-FT/followlog`) — Social follow graph: idempotent follow (POST 201 first time, 200 on repeat), self-follow prevention (422), unfollow (DELETE 204), followers/following counts via stats, paginated lists ordered most recent first, is-following check, mutual follow support, 20 tests / 72 assertions PASS.
 
 This guide shows how to build a social follow system where users can follow and unfollow each other, with follower/following counts and list endpoints.
 
@@ -42,7 +42,7 @@ The `UNIQUE (follower_id, followee_id)` constraint allows only one row per follo
 | `DELETE` | `/users/{id}/follow/{followeeId}` | Unfollow |
 | `GET` | `/users/{id}/stats` | Get follower/following counts |
 | `GET` | `/users/{id}/followers` | List followers (most recent first) |
-| `GET` | `/users/{id}/following` | List following (most recent first) |
+| `GET` | `/users/{id}/following` | List followed users (most recent first) |
 | `GET` | `/users/{id}/is-following/{targetId}` | Check if following |
 
 ## Idempotent Follow
@@ -92,7 +92,7 @@ DELETE /users/1/follow/2  // when not following
 → 404 Not Found
 ```
 
-Unfollow-then-refollow cycle works correctly: DELETE → POST returns 201 again.
+Unfollowing and then following again works correctly: DELETE → POST returns 201 again.
 
 ## Stats
 
@@ -163,5 +163,5 @@ Mutual follows are just two separate follow rows — no special table or logic n
 | Allow self-follow | Corrupts stats (`followers_count` inflated by self); feeds look wrong |
 | No UNIQUE constraint on (follower_id, followee_id) | Race condition on concurrent follow clicks creates duplicate rows |
 | DELETE of a non-existent follow returns 204 | Client can't distinguish "unfollowed" from "never followed"; use 404 |
-| Order by name or ID instead of recency | Most recent followers/following get lost in a long list; users expect to see "who followed me recently" |
-| Shared follow counts across users | Follower counts bleed between unrelated users; always scope by user_id |
+| Order by name or user ID instead of recency | The most recent follows get lost in a long list; users expect to see "who followed me recently" |
+| Share follow counts across users | Follower counts bleed between unrelated users; always scope by user_id |

@@ -8,7 +8,7 @@ related: [event-sourcing, event-sourcing-cqrs-api, credit-ledger]
 
 # How-to: Event Sourcing Ledger
 
-> **FT reference**: FT310 (`NENE2-FT/eventsourcelog`) — Event sourcing account ledger: immutable event log (append-only), `replayBalance()` replays all events to compute current balance, deposit/withdraw events never deleted, `is_int()` strict amount validation, max amount 1,000,000,000, separate accounts don't share balance, 17 tests / 24 assertions PASS.
+> **FT reference**: FT310 (`NENE2-FT/eventsourcelog`) — Event sourcing account ledger: immutable event log (append-only), `replayBalance()` replays all events to compute current balance, deposit/withdraw events never deleted, `is_int()` strict amount validation, max amount 1,000,000,000, separate accounts don't share a balance, 17 tests / 24 assertions PASS.
 
 This guide shows how to implement an account ledger using event sourcing: the current balance is not stored directly — it's derived by replaying all past events.
 
@@ -40,7 +40,7 @@ CREATE TABLE events (
 | `POST` | `/accounts` | Create account |
 | `GET` | `/accounts/{id}/balance` | Get current balance (replayed) |
 | `POST` | `/accounts/{id}/deposit` | Append deposit event |
-| `POST` | `/accounts/{id}/withdraw` | Append withdraw event |
+| `POST` | `/accounts/{id}/withdraw` | Append withdrawal event |
 | `GET` | `/accounts/{id}/events` | List all events |
 
 ## Balance — Replay from Events
@@ -80,8 +80,8 @@ $this->repo->appendEvent($id, 'AccountDeposited', ['amount' => $amount], date('c
 ```
 
 - `is_int()` rejects floats, strings, null
-- `> 0` rejects zero and negative
-- `<= 1_000_000_000` caps single-transaction amount
+- `> 0` rejects zero and negative values
+- `<= 1_000_000_000` caps the amount of a single transaction
 
 ## Withdraw — Check Replay Balance First
 
@@ -94,7 +94,7 @@ if ($amount > $balance) {
 $this->repo->appendEvent($id, 'AccountWithdrawn', ['amount' => $amount], date('c'));
 ```
 
-Replay balance before accepting a withdrawal. The overdraft check happens at the application layer — not through DB constraints (the event row has no notion of "balance after").
+Replay the balance before accepting a withdrawal. The overdraft check happens at the application layer — not through DB constraints (the event row has no notion of "balance after").
 
 ## Account Isolation
 

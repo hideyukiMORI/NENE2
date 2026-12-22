@@ -247,7 +247,7 @@ X-User-Id: 2
 → 404  // NOT 403 — prevents enumeration
 ```
 
-The link exists but the lookup is scoped to `WHERE slug = ? AND user_id = ?`. A mismatch returns 404 as if the link doesn't exist.
+The link exists, but the lookup is scoped to `WHERE slug = ? AND user_id = ?`. A mismatch returns 404, as if the link didn't exist.
 
 ---
 
@@ -256,8 +256,8 @@ The link exists but the lookup is scoped to `WHERE slug = ? AND user_id = ?`. A 
 | Anti-pattern | Risk |
 |---|---|
 | Allow `http://localhost` or `http://127.0.0.1` | Server fetches its own admin endpoint via the short link |
-| Skip DNS resolution check | Attacker registers `evil.example.com` → A record `10.0.0.1` to bypass IP literal check |
-| Allow `javascript:` scheme | XSS via shortlink in any browser that opens the redirect |
+| Skip DNS resolution check | Attacker points the A record of `evil.example.com` to `10.0.0.1` to bypass the IP literal check |
+| Allow `javascript:` scheme | XSS via the short link in any browser that opens the redirect |
 | Allow `file://` scheme | Server reads `/etc/passwd` if the shortener fetches the URL on creation |
 | Accept `click_count` from request body | Attacker inflates click metrics |
 | No slug length/charset restriction | `slug = "' OR 1=1--"` passes validation, reaches SQL |

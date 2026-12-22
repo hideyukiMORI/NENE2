@@ -74,7 +74,7 @@ constructor simply doesn't accept them.
 | Approach | Security model | Failure mode |
 |---|---|---|
 | Explicit allowlist (DTO) | Ignore unknown by default | Safe — new fields must be explicitly added |
-| Blocklist (`unset($body['role'])`) | Block known-bad | Unsafe — new sensitive fields are forgotten |
+| Blocklist (`unset($body['role'])`) | Block known-bad | Unsafe — new sensitive fields are easily forgotten |
 | `array_intersect_key` | Filter to known keys | Acceptable — same as allowlist if keys are complete |
 
 An explicit DTO fails safely: adding a new sensitive column to the schema does not
@@ -172,8 +172,8 @@ has `role = 'user'`.
 
 ### ATK-02 — Account state manipulation: inject `is_active: false`
 
-**Attack**: Create a user with `is_active = false` to create a disabled account or
-test if the field is writable.
+**Attack**: Send `is_active = false` to create a disabled account or
+to test whether the field is writable.
 
 ```json
 {"name": "Bob", "email": "bob@example.com", "is_active": false}
@@ -210,8 +210,8 @@ known ID.
 {"name": "Dave", "email": "dave@example.com", "id": 9999}
 ```
 
-**Observed**: `id` is not in `CreateUserInput`. The INSERT uses `AUTOINCREMENT` — the
-`id` is assigned by SQLite, not from any user-supplied value.
+**Observed**: `id` is not in `CreateUserInput`. The INSERT omits `id`, and the column is `AUTOINCREMENT` — the
+`id` is assigned by SQLite, not taken from any user-supplied value.
 
 **Verdict**: **BLOCKED** — primary key assignment is always server-side.
 
@@ -225,7 +225,7 @@ known ID.
 {"name": "'; DROP TABLE users; --", "email": "sql@example.com"}
 ```
 
-**Observed**: Both fields are bound as parameterized `?` placeholders in the INSERT.
+**Observed**: Both fields are bound to parameterized `?` placeholders in the INSERT.
 The injection payload is stored as literal text.
 
 **Verdict**: **BLOCKED** — parameterized queries prevent SQL injection.
@@ -240,7 +240,7 @@ The injection payload is stored as literal text.
 {"name": "Eve", "email": "ADMIN@EXAMPLE.COM"}
 ```
 
-**Observed**: The controller applies `strtolower()` before passing to the DTO. Both
+**Observed**: The controller applies `strtolower()` before passing the email to the DTO. Both
 `ADMIN@EXAMPLE.COM` and `admin@example.com` normalize to `admin@example.com`. The
 `UNIQUE` constraint prevents a second registration.
 
@@ -279,7 +279,7 @@ security and UX issue.
 HTML-encode output.
 
 **Verdict**: **ACCEPTED BY DESIGN** — JSON APIs return raw content. The rendering
-layer must sanitize before inserting into HTML.
+layer must sanitize the content before inserting it into HTML.
 
 ---
 
@@ -352,12 +352,12 @@ or null has no effect on the created user.
 |---|---------------|---------|
 | ATK-01 | Role escalation via `role: "admin"` | BLOCKED |
 | ATK-02 | Account state manipulation via `is_active: false` | BLOCKED |
-| ATK-03 | Timestamp backdate via `created_at` | BLOCKED |
+| ATK-03 | Timestamp backdating via `created_at` | BLOCKED |
 | ATK-04 | ID hijacking via `id: 9999` | BLOCKED |
 | ATK-05 | SQL injection via name/email | BLOCKED |
 | ATK-06 | Email case bypass (`ADMIN@EXAMPLE.COM`) | BLOCKED |
 | ATK-07 | Duplicate email (no graceful error) | EXPOSED |
-| ATK-08 | XSS payload in name | ACCEPTED BY DESIGN |
+| ATK-08 | XSS payload in name or email | ACCEPTED BY DESIGN |
 | ATK-09 | Missing required fields | BLOCKED |
 | ATK-10 | Type confusion (name as integer) | BLOCKED |
 | ATK-11 | Very long name or email (no length limit) | EXPOSED |

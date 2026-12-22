@@ -10,7 +10,7 @@ related: [bookmark-api, content-pinning, bookmark-system]
 
 > **FT reference**: FT327 (`NENE2-FT/pinlog`) — Per-user article pins with sequential positions, max-pin limit, gap-free recompaction on delete, reorder via PUT, user isolation, VULN assessment, 19 tests / 26 assertions PASS.
 
-This guide shows how to build a pinned-article feature where users maintain an ordered list of up to 10 bookmarks with drag-reorder support.
+This guide shows how to build a pinned-article feature where users maintain an ordered list of up to 10 bookmarks with drag-and-drop reordering.
 
 ## Schema
 
@@ -34,7 +34,7 @@ CREATE TABLE pins (
 | `GET`   | `/pins` | List user's pins in order |
 | `PUT`   | `/pins/order` | Reorder pins |
 
-All endpoints require the `X-User-Id` header. Missing → 401.
+All endpoints require the `X-User-Id` header. A missing header returns 401.
 
 ## Pin Article
 
@@ -79,7 +79,7 @@ DELETE /pins/3  X-User-Id: 1  → 404  // already removed
 
 ### Position Compaction After Delete
 
-Deleting a pin recompacts positions — no gaps:
+Deleting a pin compacts the remaining positions, leaving no gaps:
 
 ```
 Before: [1→Art1, 2→Art2, 3→Art3]
@@ -152,7 +152,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-02 — IDOR on Reorder ✅ SAFE
 
 **Risk**: User 2 reorders User 1's pin list.
-**Finding**: SAFE — Reorder validates that all `article_ids` are in the authenticated user's pin list. Foreign IDs return 422.
+**Finding**: SAFE — Reorder validates that all `article_ids` are in the authenticated user's pin list. Article IDs outside that list return 422.
 
 ### V-03 — Pin Limit Bypass ✅ SAFE
 
@@ -162,7 +162,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-04 — Pin Non-Existent Article ✅ SAFE
 
 **Risk**: Attacker pins `article_id=999999` to insert a dangling FK reference.
-**Finding**: SAFE — An existence check is performed before the insert. Non-existent article returns 404.
+**Finding**: SAFE — An existence check is performed before the insert. A non-existent article returns 404.
 
 ### V-05 — Pin Other User's Articles ✅ SAFE
 
@@ -172,7 +172,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-06 — Position Gap After Delete Exposes Ordering ✅ SAFE
 
 **Risk**: Gaps in positions (`1, 3`) reveal that a delete occurred; attacker infers deletion history.
-**Finding**: SAFE — Positions are compacted immediately on delete. External observers cannot detect deletion order.
+**Finding**: SAFE — Positions are compacted immediately on delete. External observers cannot detect that a deletion occurred.
 
 ### VULN Summary
 
@@ -194,7 +194,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 | Anti-pattern | Risk |
 |---|---|
 | No max-pin limit | Unbounded list degrades query performance and UX |
-| Leave position gaps after delete | Clients that expect contiguous positions break and must renumber them |
+| Leave position gaps after delete | Clients that expect contiguous positions break or have to renumber the list themselves |
 | Skip article existence check on pin | Dangling references confuse clients rendering pin lists |
 | Trust `X-User-Id` header in production | Any client can set it; use signed authentication (JWT, session) |
 | No `UNIQUE(user_id, article_id)` | Duplicate pins inflate count and confuse reorder logic |

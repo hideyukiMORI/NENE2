@@ -27,7 +27,7 @@ Results:
 
 - Composer metadata is valid.
 - PHPUnit, PHPStan, PHP-CS-Fixer, OpenAPI validation, and MCP catalog validation passed through `composer check`.
-- Frontend TypeScript, ESLint, Prettier, and Vite production build passed.
+- The frontend TypeScript, ESLint, and Prettier checks and the Vite production build passed.
 - Whitespace diff check passed.
 
 ## GitHub Actions

@@ -105,7 +105,7 @@ public function start(string $label, string $startTime, string $createdAt): Time
 ```
 
 If a timer is already running, `TimerAlreadyRunningException` is thrown → `409 Conflict`.
-`end_time` is inserted as the literal `NULL` SQL value.
+`end_time` is inserted as a literal SQL `NULL`.
 
 The running timer lookup:
 
@@ -169,8 +169,8 @@ filters out any still-running timers from the summary.
 
 > **Pitfall — do not use `julianday()` for second precision.** A tempting formula is
 > `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)`. But the
-> `julianday` difference is a floating-point value a hair below the whole second, so
-> the `CAST(... AS INTEGER)` truncation turns a 60-second entry into **59**. Use
+> `julianday` difference is a floating-point value that can fall slightly below the whole second, so
+> the `CAST(... AS INTEGER)` truncation can turn a 60-second entry into **59**. Use
 > `strftime('%s', ...)` (integer epoch seconds) instead — it is exact. (Found by the
 > FT246 `timelog` example's PHPUnit suite.)
 
@@ -183,7 +183,7 @@ return (int) $end->getTimestamp() - (int) $start->getTimestamp();
 ```
 
 Both approaches produce the same result. The SQL approach is used for aggregation (it
-avoids fetching all rows to sum); the PHP approach is used for individual entry
+avoids fetching all rows just to sum them); the PHP approach is used for individual entry
 serialization.
 
 ---
@@ -202,7 +202,7 @@ $sql = 'SELECT date(start_time) AS day,
 
 `date(start_time)` extracts the calendar date from the `start_time` ISO string.
 `GROUP BY day` groups all completed entries for the same day.
-`ORDER BY day DESC` returns most-recent days first.
+`ORDER BY day DESC` returns the most recent days first.
 
 The `$where` clause always starts with `['end_time IS NOT NULL']` to exclude running
 timers, then optionally adds `date(start_time) >= ?` and `date(start_time) <= ?` for
@@ -257,7 +257,7 @@ return $this->json->create(['running' => true, 'entry' => $this->serialize($entr
 `running: true, entry: {...}` — active timer with `end_time: null` and `duration_seconds: null`.
 
 This avoids a `404` for "no running timer" — `404` implies the resource doesn't exist,
-but the concept of "running timer" always exists (it's just empty). Using `running: false`
+but the concept of a "running timer" always exists (it's just empty). Using `running: false`
 is semantically cleaner.
 
 ---

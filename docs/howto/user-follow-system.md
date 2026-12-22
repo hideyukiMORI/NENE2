@@ -140,7 +140,7 @@ final class FollowRepository
 }
 ```
 
-The `follow()` method returns `bool` to signal new-vs-existing so the handler can emit the correct HTTP status without an extra query.
+The `follow()` method returns a `bool` that signals whether the follow is new, so the handler can emit the correct HTTP status without an extra query.
 
 ---
 
@@ -182,7 +182,7 @@ private function followUser(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Why validate before the self-follow check?** The 404 checks come first so that `POST /users/9999/follow` with `followee_id: 9999` returns 404 (user doesn't exist) rather than 422 (self-follow). Existence errors take priority.
+**Why check that both users exist before the self-follow check?** The 404 checks come first so that `POST /users/9999/follow` with `followee_id: 9999` returns 404 (user doesn't exist) rather than 422 (self-follow). Existence errors take priority.
 
 ---
 
@@ -335,7 +335,7 @@ public function testMutualFollow(): void
 
 ## Order-by convention
 
-Both `listFollowers` and `listFollowing` use `ORDER BY f.id DESC` — the most recently followed user appears first. This mirrors Twitter/Instagram's "followers" tab behaviour.
+Both `listFollowers` and `listFollowing` use `ORDER BY f.id DESC` — the most recent follow appears first. This mirrors Twitter/Instagram's "followers" tab behaviour.
 
 ---
 

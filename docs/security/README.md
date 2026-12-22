@@ -5,7 +5,7 @@ Security posture, policy, and assessment records for NENE2.
 ## Policy and process
 
 - **[ADR 0011 — Security review policy](../adr/0011-security-review-policy.md)** —
-  when and how security review happens.
+  when and how security reviews happen.
 - **[Middleware & security self-review checklist](../review/middleware-security.md)** —
   the per-change checklist for auth, logging, CORS, and headers.
 
@@ -21,6 +21,6 @@ review). Each is a snapshot of the version tested.
 ## Reporting a vulnerability
 
 Security issues are tracked as GitHub issues in this repository. For a
-maintainer-run assessment, follow the ATK/verification methodology described in
+maintainer-run assessment, follow the live-attack (ATK) and verification methodology described in
 the latest report above: exercise the running application in a disposable
 container, never against production data or credentials.

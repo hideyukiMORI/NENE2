@@ -65,7 +65,7 @@ Goal: make API behavior explicit and client-friendly.
 
 ## Phase 2.5: Database Adapter Foundation
 
-Goal: support database-backed applications without making framework core database-dependent.
+Goal: support database-backed applications without making the framework core database-dependent.
 
 - choose a migration runner, with Phinx as the first candidate
 - define database config and environment variables
@@ -182,7 +182,7 @@ Goal: centralize domain exception → HTTP response mapping in the middleware la
 
 - `DomainExceptionHandlerInterface` with `supports()` and `handle()`
 - `ErrorHandlerMiddleware` accepts `list<DomainExceptionHandlerInterface>`
-- `NoteNotFoundExceptionHandler` as the first registered domain mapper
+- `NoteNotFoundExceptionHandler` as the first registered domain exception handler
 - handlers (`GetNoteByIdHandler`, `DeleteNoteHandler`) no longer catch domain exceptions
 - `RuntimeServiceProvider` wires domain handlers explicitly
 
@@ -192,7 +192,7 @@ Tracked by `docs/milestones/2026-05-error-handler-systemization.md`.
 
 Goal: close the gap between unit-level use case tests and HTTP-level integration by adding end-to-end tests for the Note endpoints through the middleware stack.
 
-- `HttpRuntimeTest` (or dedicated `NoteHttpTest`) covers all Note endpoint behaviors
+- `HttpRuntimeTest` (or a dedicated `NoteHttpTest`) covers all Note endpoint behaviors
 - GET with valid id → 200
 - GET with missing note → 404 via `DomainExceptionHandlerInterface`
 - GET with invalid id (≤ 0) → 404 via `DomainExceptionHandlerInterface`
@@ -227,7 +227,7 @@ Goal: validate the full CRUD domain layer pattern in a second client-style proje
 
 - start from the latest `v0.1.x` checkpoint
 - scaffold at least one new domain entity using documented patterns
-- connect local MCP client and verify tool calls against new endpoints
+- connect a local MCP client and verify tool calls against the new endpoints
 - record friction and open follow-up Issues
 
 ## Phase 16: v0.2.0 Readiness ✓
@@ -237,7 +237,7 @@ Goal: stabilize the public surface enough to make an intentional `v0.2.0` decisi
 - [x] decide whether `src/Example/` stays in core or ships as a separate repository → stays in core through v0.2.x (ADR 0006)
 - [x] decide Packagist publication timeline → deferred to v0.3.0+ (ADR 0006)
 - [x] create `CHANGELOG.md` covering v0.1.0–v0.1.3
-- [x] tag `v0.1.3` as stable checkpoint before v0.2.0 work begins
+- [x] tag `v0.1.3` as a stable checkpoint before v0.2.0 work begins
 
 ## Phase 17: Full Note CRUD + v0.2.0 ✓
 
@@ -291,7 +291,7 @@ Tracked by `docs/milestones/2026-05-phase21-field-trial-5.md`.
 
 Goal: make NENE2 accessible to developers who know JavaScript or Python but have not used PHP before, by producing Markdown documentation structured around the Diátaxis framework.
 
-- Tutorial: "Your first API in 10 minutes" — `composer require` to running JSON endpoint
+- Tutorial: "Your first API in 10 minutes" — from `composer require` to a running JSON endpoint
 - HOWTO: "Add a custom route" — registrar pattern with path parameters
 - HOWTO: "Add a database-backed endpoint" — UseCase → Repository → Handler walkthrough
 - `docs/` index updated to surface the new entry points
@@ -307,7 +307,7 @@ Goal: close the Node.js 20 deprecation gap in CI before the June 2026 EOL, and s
 - Upgrade `actions/setup-node` to Node.js 22 LTS in `docs.yml`
 - Add a dedicated `backend.yml` CI workflow running `composer check` (PHPUnit + PHPStan + CS + OpenAPI + MCP)
 - Add a `frontend.yml` CI workflow running `npm run check`
-- Confirm all workflows pass on clean `main` push
+- Confirm that all workflows pass on a clean push to `main`
 
 ## Phase 24: Diátaxis Explanation Pages
 
@@ -317,7 +317,7 @@ Goal: add the missing fourth Diátaxis pillar — Explanation — so developers 
 - `docs/explanation/why-explicit-wiring.md` — why explicit DI over autowiring or Laravel-style magic
 - `docs/explanation/why-problem-details.md` — why RFC 9457 for API errors
 - `docs/explanation/why-mcp.md` — why MCP as the AI integration boundary
-- Update `docs/README.md` index to surface Explanation section
+- Update `docs/README.md` index to surface the Explanation section
 - Add Explanation nav/sidebar entry to VitePress config
 
 ## Phase 25: Second Domain Entity Example
@@ -339,7 +339,7 @@ Goal: document a minimal, secure path from development Docker Compose to a produ
 - `docs/howto/deploy-production.md` — Docker production image, env file management, secret injection
 - Nginx / Caddy reverse proxy configuration example
 - Security checklist: disable debug mode, set `APP_ENV=production`, remove dev endpoints
-- Health endpoint verification in production context
+- Health endpoint verification in a production context
 - Note on `nene2.dev` Problem Details type URIs — confirm or replace placeholder domain before production use
 
 ## Phase 27: Frontend Starter Content
@@ -348,19 +348,19 @@ Goal: move the React + TypeScript starter beyond a skeleton so adopters have a w
 
 - At least one real API-connected component (`NoteList`, `NoteForm`, or equivalent)
 - Typed fetch wrapper in `frontend/src/api/` for Note endpoints
-- Basic CSS or Tailwind baseline (adopter can replace)
+- Basic CSS or Tailwind baseline (adopters can replace it)
 - `npm run dev` demo that renders live Note data from the backend
 - Update frontend HOWTO or Tutorial section to reference the working example
 - Score target: frontend evaluation ≥ 70/100
 
 ## Phase 28: Authentication Expansion
 
-Goal: document the JWT and OAuth2 direction so client projects adopting NENE2 have a clear path beyond the current API-key-only machine client.
+Goal: document the JWT and OAuth2 direction so client projects adopting NENE2 have a clear path beyond the current API-key-only authentication for machine clients.
 
 - ADR 0008: JWT authentication direction (library selection, token validation boundary, PSR-15 middleware placement)
 - `docs/development/authentication-boundary.md` extended with JWT and OAuth2 sections
-- Example `BearerTokenMiddleware` stub with interface for pluggable validation
-- Decision on whether `nene2.dev` domain will be registered or replaced in Problem Details type URIs
+- Example `BearerTokenMiddleware` stub with an interface for pluggable validation
+- Decision on whether the `nene2.dev` domain will be registered or replaced in Problem Details type URIs
 - Update self-review checklist with JWT/OAuth2 checkpoints
 
 ## Phase 29: v0.5.0 Readiness
@@ -375,7 +375,7 @@ Goal: consolidate Phase 23–28 additions into a versioned release so adopters g
 
 Goal: fully integrate `BearerTokenMiddleware` into the OpenAPI contract with a concrete local demo.
 
-- Add `bearerAuth` `securitySchemes` entry to OpenAPI document
+- Add a `bearerAuth` entry under `securitySchemes` in the OpenAPI document
 - Add `LocalBearerTokenVerifier` (HMAC-HS256) for local development wiring
 - Wire `BearerTokenMiddleware` + `LocalBearerTokenVerifier` to a new `GET /examples/protected` endpoint
 - Add `security: [bearerAuth]` to the protected endpoint's OpenAPI path
@@ -393,7 +393,7 @@ Goal: add JWT/OAuth2 checkpoints to `docs/review/middleware-security.md` so PRs 
 
 Goal: validate `BearerTokenMiddleware` + `LocalBearerTokenVerifier` in a realistic project scenario.
 
-- Start MCP client against NENE2 with a protected endpoint
+- Connect an MCP client to a NENE2 app that has a protected endpoint
 - Issue a local JWT and verify the tool call succeeds
 - Record friction and open follow-up Issues
 
@@ -410,13 +410,13 @@ Goal: make the framework easier to extend by eliminating the growing-constructor
 Goal: consolidate Phase 33 changes and complete the multi-entity documentation started in Phase 25.
 
 - `docs/howto/add-second-entity.md` — HOWTO for adding a second domain entity using the RouteRegistrar pattern, in 6 languages
-- VitePress HOWTO sidebar updated with fourth entry
+- VitePress HOWTO sidebar updated with a fourth entry
 - CHANGELOG.md v0.6.0 section
 - `v0.6.0` tag
 
 ## Phase 35: Tag CRUD Completion (#304)
 
-Goal: restore Note/Tag symmetry by completing Tag full CRUD and closing the MCP tool coverage gap.
+Goal: restore Note/Tag symmetry by completing full CRUD for Tag and closing the MCP tool coverage gap.
 
 - `PUT /examples/tags/{id}` and `DELETE /examples/tags/{id}` endpoints
 - `UpdateTagUseCase`, `UpdateTagHandler`, `DeleteTagUseCase`, `DeleteTagHandler` + supporting DTOs and interfaces
@@ -432,7 +432,7 @@ Goal: validate Tag CRUD and the MCP write auth guard end-to-end, and record fric
 - MCP write auth guard confirmed (blocks writes without JWT secret)
 - All 5 Tag MCP tools validated
 - Missing migration discovered and fixed (`CreateTagsTable`)
-- Scaffold checklist updated with migration step
+- Scaffold checklist updated with a migration step
 
 ## Phase 37: v0.7.0 Release
 
@@ -599,15 +599,15 @@ Goal: validate the new v1.3.0 features in a Docker environment.
 
 ## Phase 57: VitePress i18n Link Fix (#380)
 
-Goal: fix nav/sidebar links that return users to English when navigating from a non-English locale.
+Goal: fix nav/sidebar links that send users back to the English site when they navigate from a non-English locale.
 
-- Root cause: VitePress does not auto-prefix locale path on relative `link:` values in nav/sidebar; the
-  links were resolving to root (English) instead of the active locale
+- Root cause: VitePress does not automatically add the locale prefix to relative `link:` values in nav/sidebar; the
+  links were resolving to the root (English) locale instead of the active locale
 - `nav()` and `sidebar()` functions extended with a `p: string = ''` locale-prefix parameter
 - All `link:` values rewritten as absolute paths using `${p}/...`
 - Each locale call passes its prefix (`'/ja'`, `'/fr'`, `'/zh'`, `'/pt-br'`, `'/de'`); English uses `''`
-- ADR cross-references in 5 locale `add-rate-limiting.md` files changed from broken relative path
-  `../adr/0010-rate-limiting.md` to absolute `/adr/0010-rate-limiting` (ADRs are English-only per language policy)
+- ADR cross-references in 5 locale `add-rate-limiting.md` files changed from the broken relative path
+  `../adr/0010-rate-limiting.md` to the absolute path `/adr/0010-rate-limiting` (ADRs are English-only per language policy)
 
 ## Phase 58: Field Trial 10 — New Domain Entity from Scratch (#404)
 
@@ -620,14 +620,14 @@ PHP 8.4, 3 domains / 15 routes, PHPUnit 18/18, PHPStan level 8, CS-Fixer clean).
 - Implemented Brewery / Beer / TastingNote domains with full CRUD + list pagination
 - All quality checks passed (`composer check`)
 - Recorded 9 friction points in `docs/field-trials/2026-05-field-trial-10.md`
-- Opened follow-up Issues #423–#429 for each friction point
+- Opened follow-up Issues #423–#429 to cover the friction points
 
 Tracked by `docs/milestones/2026-05-field-trial-10.md`.
 
 ## Phase 59: Problem Details Base URL Configurability (#409)
 
 Goal: allow client projects to use their own domain for custom Problem Details `type` URIs,
-while keeping `nene2.dev` as the default for all framework built-in error types.
+while keeping `nene2.dev` as the default for all built-in framework error types.
 
 Background: `nene2.dev` is the registered framework domain (confirmed). Built-in framework
 problem types (`not-found`, `validation-failed`, etc.) resolve correctly under this domain.
@@ -670,7 +670,7 @@ App: **tasklog** — タスク管理 API (`composer require hideyukimori/nene2:^
 
 - [x] User domain: register, login, JWT issuance
 - [x] Task domain: CRUD + pagination, protected by Bearer middleware
-- [x] Record all friction points (F-1〜F-4): hideyukiMORI/tasklog docs/field-trial-report.md
+- [x] Record all friction points (F-1 to F-4): hideyukiMORI/tasklog docs/field-trial-report.md
 - [x] Open follow-up Issues: #440 (F-1), #441 (F-2), #442 (F-3), #443 (F-4)
 - Result: PHPUnit 12/12, PHPStan level 8 clean, PHP-CS-Fixer clean
 
@@ -680,7 +680,7 @@ Goal: address the highest-impact friction points from Field Trial 11.
 
 - #440: Add prefix-match or excluded-paths option to BearerTokenMiddleware
 - #441: Relax RuntimeApplicationFactory auth parameter type to MiddlewareInterface
-- Optional: add-jwt-authentication.md how-to guide (covers F-1〜F-3 workarounds)
+- Optional: add-jwt-authentication.md how-to guide (covers workarounds for F-1 to F-3)
 
 ## Phase 65: Field Trial 12-A — 多対多リレーションの AI 実装可能性検証 (#453) ✓
 
@@ -695,7 +695,7 @@ App: **tagmark** — ブックマーク管理 API (`composer require hideyukimor
 - [x] User domain (reuse FT11 JWT auth pattern)
 - [x] Bookmark / Tag domains with M:N join table
 - [x] Tag assignment/removal, tag-based filtering, cascade deletes (19 tests, 45 assertions)
-- [x] 7 friction points recorded (F-1〜F-7); F-1/F-2/F-7 resolved in v1.4.1; follow-up Issue #457
+- [x] 7 friction points recorded (F-1 to F-7); F-1/F-2/F-7 resolved in v1.4.1; follow-up Issue #457
 
 ## Phase 66: Field Trial 12-B — MCP ファースト（Knowledge Base API）(#454) ✓
 
@@ -706,7 +706,7 @@ App: **knowledgelog** — FAQ / document knowledge base API
 
 - [x] Article / Category domains, API key protection, 8 endpoints (10 tests, 30 assertions)
 - [x] 7 MCP tools (3 read + 4 write), OpenAPI spec, MCP validation passes
-- [x] 5 friction points recorded (F-1〜F-5); F-2/F-3 resolved in PR #464; follow-up Issues #459–#463
+- [x] 5 friction points recorded (F-1 to F-5); F-2/F-3 resolved in PR #464; follow-up Issues #459–#463
 
 ## Phase 67: Field Trial 12-C — 公開 + 管理者の二層アクセス（Product Catalog API）(#455) ✓
 
@@ -717,12 +717,12 @@ App: **shoplog** — product catalog API with 3-tier access model
 
 - [x] Product / Category / Favorite domains, 3-tier access model, 12 endpoints (29 tests)
 - [x] MultiAuthMiddleware pattern: Bearer for /me/*, WriteApiKeyMiddleware for writes
-- [x] 6 friction points recorded (F-1〜F-6); F-2/F-5 resolved in PR #470; follow-up Issues #466–#469
+- [x] 6 friction points recorded (F-1 to F-6); F-2/F-5 resolved in PR #470; follow-up Issues #466–#469
 
 ## Phase 68: Field Trial 13 — MySQL + Phinx マイグレーション（Event Management API）(#472) ✓
 
 Goal: validate database ergonomics — MySQL setup, Phinx migration authoring,
-DatabaseConfig wiring, and production-like environment from a consumer project.
+DatabaseConfig wiring, and a production-like environment, all from a consumer project.
 
 App: **eventlog** — イベント管理 API (MySQL + Phinx + M:N + Multi-Auth)
 
@@ -749,14 +749,14 @@ the sprint formally began, to ensure every field trial has a self-contained guid
   optimistic locking, ETag, rate limiting, soft delete, password hashing, JWT auth, RBAC,
   multi-tenant isolation, JWT refresh token rotation, audit trail, API versioning,
   background job queue, API key management, signed URLs, circuit breaker, outbound webhook delivery
-- Each guide links to field trial report and reference implementation
+- Each guide links to its field trial report and reference implementation
 
 Tracked by `docs/milestones/2026-05-howto-library-sprint.md`.
 
 ## Phase 71: Howto Library Sprint — Phase II: Implementation Sprint ✓
 
 Goal: run 36 full field trial implementations (FT121–FT156) with code, tests, and howto guides,
-maintaining security cadence throughout.
+maintaining the security-testing cadence throughout.
 
 - Feature flags, distributed locking, personal data export, user invitation, tagging (M:N),
   password reset, threaded comments, account lockout, event sourcing, notification inbox,
@@ -766,7 +766,7 @@ maintaining security cadence throughout.
   content pinning, content reporting/moderation, OTP auth, content collections, coupon management,
   wishlist, points/loyalty, activity feed, product reviews, shopping cart, file metadata sharing
 - Reached **100 howto guides** and **v1.5.104**
-- Security coverage: 13 vulnerability assessments + 12 cracker attack tests + 8 MySQL test sessions
+- Security coverage: 13 vulnerability assessments + 12 attack tests + 8 MySQL test sessions
 
 Tracked by `docs/milestones/2026-05-howto-library-sprint.md`.
 
@@ -779,7 +779,7 @@ reaching ~100 self-contained guides with full test coverage and security assessm
   application caching, content versioning, payment webhook, geolocation queries, A/B testing,
   multi-step workflow (state machine), inbound webhook receiver, admin report aggregation,
   data masking (PII), request deduplication
-- Security cadence: vuln assessment at FT159/FT169, cracker attack at FT160/FT164/FT168/FT170
+- Security cadence: vulnerability assessments at FT159/FT169, attack tests at FT160/FT164/FT168/FT170
 - MySQL integration tests at FT158/FT167
 - **Completed** — v1.5.104, 100 howto guides
 
@@ -787,7 +787,7 @@ Tracked by `docs/milestones/2026-05-howto-library-sprint.md`.
 
 ## Phase 73: Howto Library Consolidation ✅
 
-Goal: make the 100+ guide library navigable and publish it as a reference corpus.
+Goal: make the library of 100+ guides navigable and publish it as a reference corpus.
 
 - `docs/howto/README.md` full index with categories, search tags, and cross-links
 - VitePress documentation site updated with all new howto pages
@@ -800,7 +800,7 @@ Goal: make the 100+ guide library navigable and publish it as a reference corpus
 ## Phase 74: DX Trial Improvements v1.5.x ✅
 
 Goal: convert the friction collected from DX Trial 01〜26 (78 試験) into shipped
-public APIs, ADRs, and howto callouts so the next FT loop does not re-hit the
+public APIs, ADRs, and howto callouts so the next FT loop does not run into the
 same gotchas.
 
 - IMP-04 `DatabaseConfig::sqlite($path)` ファクトリ追加（#1304）
@@ -828,7 +828,7 @@ until wired, without baking product-specific assumptions into the core.
   so password inputs are never echoed back to the page.
 - **Unreleased** — audit logging base `Nene2\Audit` (ADR 0014): `AuditEvent` / `AuditQuery`
   value objects, append-only `AuditEventRepositoryInterface`, and a default recorder that binds
-  audit rows into the same transaction as the business mutation they describe. Product-side
+  audit rows to the same transaction as the business mutation they describe. Product-side
   migration off hand-rolled audit logs is deferred to separate PRs.
 - **Result**: shipped v1.6.0 and v1.7.0; audit base landed on `main` (Unreleased).
 
@@ -838,10 +838,10 @@ Goal: review the friction and gaps accumulated across FT96–FT352 and decide
 what moves into the framework core and what remains as howto-only patterns.
 
 - Collect top-friction patterns from field trial reports
-- ADR for each framework-level change candidate
+- Write an ADR for each candidate framework-level change
 - Identify stable surface additions that the FT loop has validated
 - Draft v2.0 breaking change scope (if any)
-- Consumer project validation using `composer require hideyukimori/nene2:^2.0`
+- Validate in a consumer project using `composer require hideyukimori/nene2:^2.0`
 
 ## Non-Goals
 

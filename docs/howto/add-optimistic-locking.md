@@ -115,7 +115,7 @@ public function updateIfMatch(int $id, string $title, int $expectedVersion): ?Do
 }
 ```
 
-The `WHERE version = ?` clause is the database-level lock guard. If the row's version was
+The `WHERE version = ?` clause is the database-level guard against concurrent writes. If the row's version was
 already advanced by a concurrent writer, `execute()` returns `0` (no rows updated) and the
 caller can return a 412 response in this case too.
 
@@ -150,7 +150,7 @@ public function testLostUpdatePrevented(): void
   Content-hash ETags (`'"' . md5($body) . '"'`) are more robust for content-addressable resources
   but harder to predict in tests without pre-computing the hash.
 - **Wildcard `If-Match: *`**: RFC 9110 defines `*` to mean "succeed if the resource has any
-  current representation" — i.e., it exists. Useful for "update-if-exists" without knowing
+  current representation" — i.e., it exists. This is useful for "update-if-exists" requests without knowing
   the version. The caller must still return 404 when the resource is absent.
 - **428 Precondition Required** (RFC 6585 §3): the correct status when `If-Match` is required
   but absent. Use it instead of 400 or 422 — the request is well-formed; the precondition is missing.

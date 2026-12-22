@@ -30,7 +30,7 @@ CREATE TABLE distributed_locks (
 );
 ```
 
-`resource TEXT UNIQUE` — one row per resource. Acquiring inserts or updates this row.
+`resource TEXT UNIQUE` — one row per resource. Acquiring a lock inserts or updates this row.
 
 ## Endpoints
 
@@ -129,7 +129,7 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 
 ### ATK-03 — Steal lock after expiry 🚫 BLOCKED (by design)
 
-**Attack**: Attacker waits for lock to expire, then acquires it.
+**Attack**: Attacker waits for the lock to expire, then acquires it.
 **Result**: BLOCKED (by design) — expired locks can be re-acquired by any owner. This is the intended behavior: TTL-based expiry is how crashed holders lose their locks. Reducing the risk of TTL-based attacks requires coordination (heartbeat renewal).
 
 ---
@@ -165,7 +165,7 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 ### ATK-08 — Non-integer TTL to bypass type validation 🚫 BLOCKED
 
 **Attack**: Send `{ "ttl_seconds": "3600" }` (string) or `{ "ttl_seconds": 60.5 }` (float).
-**Result**: BLOCKED — `is_int($body['ttl_seconds'])` rejects strings and floats. Only JSON integer type accepted.
+**Result**: BLOCKED — `is_int($body['ttl_seconds'])` rejects strings and floats. Only JSON integers are accepted.
 
 ---
 
@@ -185,7 +185,7 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 
 ### ATK-11 — GET non-existent or expired lock 🚫 BLOCKED
 
-**Attack**: Call `GET /locks/nonexistent` or wait for lock to expire then call GET.
+**Attack**: Call `GET /locks/nonexistent` or wait for the lock to expire and then call GET.
 **Result**: BLOCKED — `if ($lock === null || $lock->isExpired($now)) return 404`. Expired locks return 404 (not the stale lock data).
 
 ---
@@ -193,7 +193,7 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 ### ATK-12 — Extremely long resource name to cause DoS 🚫 BLOCKED (design note)
 
 **Attack**: Send `{ "resource": "<10MB string>" }` as the resource path parameter.
-**Result**: PARTIALLY BLOCKED — the resource comes from the URL path, limited by web server path length (typically 8KB). No explicit application-level length validation is present in this FT. In production, add `if (strlen($resource) > 255)` → 422. The DB stores whatever the application passes.
+**Result**: PARTIALLY BLOCKED — the resource comes from the URL path, so its length is capped by the web server's URL length limit (typically 8KB). No explicit application-level length validation is present in this FT. In production, add `if (strlen($resource) > 255)` → 422. The DB stores whatever the application passes.
 
 ---
 
@@ -226,9 +226,9 @@ Owner verification, `UNIQUE(resource)` race protection, TTL validation, and para
 | No `UNIQUE(resource)` constraint | Race condition: two owners both acquire; TOCTOU vulnerability |
 | Release without owner check | Any process can release any lock; no exclusivity guarantee |
 | No TTL on locks | Crashed holder's lock persists forever; system deadlock |
-| Accept TTL of 0 or negative | Lock is already expired on creation; immediately re-acquirable |
-| Return 404 on owner mismatch (release) | Attacker cannot distinguish "lock doesn't exist" from "wrong owner"; use 403 |
-| Accept string/float as TTL | `"3600"` looks valid but `is_int` fails; strict type check prevents subtle bugs |
-| Store owner without validation | Empty owner bypasses ownership; always validate non-empty |
+| Accept a zero or negative TTL | Lock is already expired on creation; immediately re-acquirable |
+| Return 404 on owner mismatch (release) | Caller cannot distinguish "lock doesn't exist" from "wrong owner"; use 403 |
+| Accept string/float as TTL | `"3600"` looks valid but fails `is_int`; a strict type check prevents subtle bugs |
+| Store owner without validation | An empty owner bypasses the ownership check; always validate that the owner is non-empty |
 | No resource length limit | Web server path limit is the only guard; add explicit validation |
 | Renew expired locks | Expired lock belongs to no one; re-acquire instead of renewing |

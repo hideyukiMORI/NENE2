@@ -96,7 +96,7 @@ return (new PhpCsFixer\Config())
 
 ### Common formatting issues
 
-**Constructor body expansion**: `@PSR12` requires constructor bodies to span multiple lines even when empty. CS-Fixer automatically expands:
+**Constructor body expansion**: `@PSR12` requires constructor bodies to span multiple lines even when empty. CS-Fixer expands them automatically:
 
 ```php
 // Before (written by hand)

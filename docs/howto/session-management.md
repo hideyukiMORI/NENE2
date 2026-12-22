@@ -25,7 +25,7 @@ Security guarantees demonstrated:
 
 | Concern | Technique |
 |---|---|
-| IDOR prevention | All mutations scope `WHERE token = ? AND user_id = ?` |
+| IDOR prevention | All mutations are scoped with `WHERE token = ? AND user_id = ?` |
 | Mass assignment | `token`, `user_id`, `created_at`, `revoked_at` set server-side only |
 | Timing oracle | Generic 404 for all failures — no ownership leak |
 | Integer overflow | `V::queryInt()` 18-digit strlen guard |
@@ -50,7 +50,7 @@ CREATE TABLE sessions (
 );
 ```
 
-`revoked_at IS NULL` is the active-session predicate. Soft delete avoids losing audit history.
+`revoked_at IS NULL` is the active-session predicate. Soft deletion preserves the audit history.
 
 ---
 
@@ -82,7 +82,7 @@ public function create(int $userId, ?string $deviceName, ?string $ipAddress): Se
 }
 ```
 
-`bin2hex(random_bytes(32))` produces 64 lowercase hex characters from a cryptographically secure source. Never accept tokens from user input.
+`bin2hex(random_bytes(32))` produces 64 lowercase hex characters from a cryptographically secure source. Never accept client-supplied values for new tokens.
 
 ---
 
@@ -105,7 +105,7 @@ public function revokeForUser(string $token, int $userId): bool
 }
 ```
 
-`rowCount() > 0` returns `false` when the token exists but belongs to another user — the handler responds with a generic 404 (see timing oracle section).
+`rowCount() > 0` evaluates to `false` when the token exists but belongs to another user — the handler responds with a generic 404 (see the timing oracle section).
 
 ---
 
@@ -180,7 +180,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-The caller passes the `X-Current-Session` header. Both `user_id` and the exclusion condition are enforced in the single query.
+The caller passes the current session token in the `X-Current-Session` header. Both `user_id` and the exclusion condition are enforced in a single query.
 
 ---
 
@@ -199,13 +199,13 @@ if ($limit === null) {
 }
 ```
 
-`V::queryInt()` rejects negative numbers, floats, hex strings (`0x10`), and numbers > 18 digits.
+`V::queryInt()` rejects negative numbers, floats, hex strings (`0x10`), and numbers longer than 18 digits.
 
 ---
 
 ## Route Token Validation
 
-Always validate the token format at the route layer before querying the DB:
+Always validate the token format in the route handler before querying the DB:
 
 ```php
 private const TOKEN_PATTERN = '/^[0-9a-f]{64}$/';
@@ -216,7 +216,7 @@ if ($rawToken === null || !preg_match(self::TOKEN_PATTERN, $rawToken)) {
 }
 ```
 
-This blocks SQL injection strings, path traversal attempts, and short/long tokens before any database interaction.
+This blocks SQL injection strings, path traversal attempts, and tokens of the wrong length before any database interaction.
 
 ---
 
@@ -228,7 +228,7 @@ PHPStan level 8 — no errors
 PHP CS Fixer — clean
 ```
 
-VULN-A~L coverage:
+VULN-A through VULN-L coverage:
 
 | Vuln | Pattern | Test |
 |---|---|---|

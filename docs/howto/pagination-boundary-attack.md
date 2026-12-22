@@ -10,7 +10,7 @@ related: [pagination-limit-injection, pagination, offset-cursor-pagination]
 
 **FT177 — limitlog**
 
-Bullet-proof integer parameter validation for offset and cursor-based pagination —
+Bulletproof integer parameter validation for offset and cursor-based pagination —
 preventing DB dumps, overflows, type confusion, and ReDoS.
 
 ---
@@ -29,7 +29,7 @@ Attackers routinely probe these with:
 | Integer overflow | `limit=99999999999999999999` | 64-bit wrap to negative |
 | Non-numeric | `limit=abc`, `limit=1;DROP TABLE` | Type error or injection |
 | Hex / octal | `limit=0x10`, `limit=010` | `0x` → fails ctype; `010` passes! |
-| Duplicate param | `?limit=5&limit=1000` | Last-value shadows validated one |
+| Duplicate param | `?limit=5&limit=1000` | The last value shadows the validated one |
 | ReDoS payload | `limit=111...1x` | Exponential regex backtracking |
 
 ---
@@ -74,7 +74,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 | Validator | ReDoS safe? | Rejects `010`? | Rejects `+10`? |
 |-----------|------------|----------------|----------------|
 | `/^\d+$/` | ❌ exponential on `111...1x` | ✅ | ❌ |
-| `ctype_digit()` | ✅ O(n) | ✅ (`0` prefix: passes — but capped by range) | ✅ |
+| `ctype_digit()` | ✅ O(n) | ❌ (`0` prefix passes, but the value is still range-checked) | ✅ |
 | `is_numeric()` | ✅ | ❌ | ❌ |
 | `filter_var(FILTER_VALIDATE_INT)` | ✅ | ✅ | ❌ (`+10` passes!) |
 
@@ -118,8 +118,8 @@ private const int NO_CURSOR = PHP_INT_MAX;
 
 ## Offset pagination — page zero guard
 
-`page=0` produces `OFFSET = (0-1) * limit = -limit` — a negative OFFSET is an SQL error
-in some databases (MySQL rejects it) or silently wraps in others.
+`page=0` produces `OFFSET = (0-1) * limit = -limit` — a negative OFFSET causes an SQL error
+in some databases (MySQL rejects it) and silently wraps in others.
 
 ```php
 $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
@@ -152,7 +152,7 @@ The `strlen($raw) > 18` guard prevents this before the cast.  Any value of up to
 | VULN-E | Overflow `9999...` (20 digits) | 422 — strlen > 18 guard |
 | VULN-F | Non-numeric, hex `0x10`, SQL injection | 422 — ctype_digit rejects all |
 | VULN-G | `page=0` (offset pagination) | 422 — min=1 guard |
-| VULN-H | Cursor boundary: `after=0` valid, overflow cursor 422 | Mixed |
+| VULN-H | Cursor boundary: `after=0` is valid; an overflowing cursor returns 422 | Mixed |
 | VULN-I | `author_id=0`, `-1`, `abc`, `1.5` | 422 |
 | VULN-J | Very large page (page=999999) | 200 empty — must not crash |
 | VULN-K | Duplicate param `?limit=5&limit=1000` | 200 (safe) or 422 — never > MAX |
@@ -164,7 +164,7 @@ The `strlen($raw) > 18` guard prevents this before the cast.  Any value of up to
 
 These look contradictory but serve different goals:
 
-- **VULN-A**: `limit=999999` → **422** — reject unreasonably large row count
+- **VULN-A**: `limit=999999` → **422** — reject an unreasonably large row count
 - **VULN-J**: `page=999999&limit=10` → **200 empty** — a valid page that happens to have no data
 
 The server must not crash or error on a semantically valid but practically empty page.

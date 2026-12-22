@@ -7,7 +7,7 @@ Every error response includes a `type` URI, `title`, `status`, `detail`, and `in
 
 | `type` | HTTP status | `title` | Produced by |
 |---|---|---|---|
-| `…/not-found` | 404 | Not Found | Route not found; Note or Tag with given id not found |
+| `…/not-found` | 404 | Not Found | Route not found; Note or Tag with the given id not found |
 | `…/method-not-allowed` | 405 | Method Not Allowed | Wrong HTTP method for a known route; `Allow` header lists valid methods |
 | `…/invalid-json` | 400 | Invalid JSON | Request body is empty, syntactically invalid, or not a JSON object |
 | `…/validation-failed` | 422 | Validation Failed | Invalid request body or missing required fields |
@@ -86,7 +86,7 @@ Base URI prefix: `https://nene2.dev/problems/`
 ## Adding a custom type
 
 1. Create a domain exception class (e.g. `ProductNotFoundException`).
-2. Implement `DomainExceptionHandlerInterface` — call `ProblemDetailsResponseFactory::create()` with your type slug.
+2. Implement `DomainExceptionHandlerInterface`, calling `ProblemDetailsResponseFactory::create()` with your type slug.
 3. Register the handler in `RuntimeServiceProvider`.
 
 See `NoteNotFoundExceptionHandler` and `TagNotFoundExceptionHandler` for concrete examples.

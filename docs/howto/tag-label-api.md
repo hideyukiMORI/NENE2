@@ -62,7 +62,7 @@ The `attachTag` handler also uses find-or-create so clients can attach tags with
 
 ## Tag Name Validation
 
-Tag names are normalized to lowercase and validated with a tight format regex:
+Tag names are normalized to lowercase and validated against a strict format regex:
 
 ```php
 private const string TAG_PATTERN = '/\A[a-z0-9-]{1,50}\z/';
@@ -73,7 +73,7 @@ if (!preg_match(self::TAG_PATTERN, $name)) {
 }
 ```
 
-Spaces, uppercase, underscores, and special characters are all rejected.
+Uppercase letters are converted to lowercase and surrounding whitespace is trimmed; inner spaces, underscores, and other special characters are rejected.
 
 ## Reverse Lookup (Tag → Entities)
 
@@ -105,7 +105,7 @@ Detaching a tag that is not attached returns 404.
 
 ## Entity ID Validation
 
-Entity IDs are validated with `ctype_digit()` to avoid ReDoS and ensure non-negative integers:
+Entity IDs are validated with `ctype_digit()` to avoid ReDoS, and only positive integers are accepted:
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {

@@ -10,10 +10,10 @@ related: [multi-step-workflow, approval-workflow, content-approval-workflow]
 
 > **FT reference**: FT247 (`NENE2-FT/stepflowlog`) — Step Workflow Approval API
 
-Demonstrates a two-level workflow system where a reusable workflow definition
+This guide demonstrates a two-level workflow system where a reusable workflow definition
 holds an ordered list of steps, and a workflow run is an instance of that definition
 progressing through steps via approve/reject actions. Each action is recorded in an
-audit history log.
+audit log.
 
 ---
 
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS workflow_actions (
 
 `UNIQUE(workflow_id, step_order)` prevents duplicate ordering within a workflow.
 `current_step_id` is nullable — `NULL` means the run is `completed` or `rejected`
-(no active step). `action` has a DB-level `CHECK` for `approve`/`reject`.
+(no active step). `action` has a DB-level `CHECK` that allows only `approve`/`reject`.
 
 ---
 
@@ -240,8 +240,8 @@ $this->db->fetchOne(
 );
 ```
 
-`LEFT JOIN` (not `INNER JOIN`) — when `current_step_id` is `null` (completed/rejected
-run), `ws.*` columns are `null` rather than causing the row to disappear.
+`LEFT JOIN` (not `INNER JOIN`) is required: when `current_step_id` is `null` (completed/rejected
+run), the `ws.*` columns are `null` and the row is still returned.
 
 ---
 

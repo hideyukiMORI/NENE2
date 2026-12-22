@@ -8,7 +8,7 @@ related: [credit-ledger, multi-currency-money-ledger, point-ledger-api]
 
 # How-to: Money and Integer Arithmetic
 
-> **Related scenarios**: DX Scenario 10, 23, 32, 36, 40, 43, 44, 50 — money arithmetic is the most frequently cited source of silent precision bugs across financial scenarios.
+> **Related scenarios**: DX Scenarios 10, 23, 32, 36, 40, 43, 44, and 50 — money arithmetic is the most frequently cited source of silent precision bugs across financial scenarios.
 
 Monetary amounts stored as floating-point (`REAL` / `float`) accumulate rounding errors.
 `1001 * 0.05` in IEEE 754 produces `50.049999999999997`, not `50.05`.
@@ -53,7 +53,7 @@ every historical record.
 
 | Function | Behavior | Example: `intdiv(1, 3)` | When to use |
 |----------|----------|------------------------|-------------|
-| `intdiv($a, $b)` | Truncate toward zero | `0` | Platform fees (payer keeps remainder) |
+| `intdiv($a, $b)` | Truncate toward zero | `0` | Platform fees (the fee payer keeps the remainder) |
 | `(int) round($a / $b)` | Round half-up | `0` (rounds to 0) | Split bills, generic rounding |
 | `(int) ceil($a / $b)` | Round up (ceiling) | `1` | Tax calculation (always round up for government) |
 | `(int) floor($a / $b)` | Round down (floor) | `0` | Same as intdiv for positive values |
@@ -90,7 +90,7 @@ $total = array_sum(array_map(fn($p) => (int)round($p * 1.1), $items)); // may di
 ```
 
 If storing a `tax_rate`, store it as **basis points** (integer, 1/10000):
-`10% = 1000 bps`. This avoids floating-point values in rate storage itself.
+`10% = 1000 bps`. This avoids floating-point values in the stored rate itself.
 
 ```sql
 tax_rate_bps INTEGER NOT NULL DEFAULT 1000  -- 10.00%
@@ -159,7 +159,7 @@ $fee = $this->db->fetchOne(
 ```
 
 The safest approach: **do the arithmetic in PHP with `intdiv()`**, store the result,
-and only use SQL arithmetic for summation (`SUM`, `COUNT`), not for per-row computation.
+and use SQL only for aggregation (`SUM`, `COUNT`), not for per-row computation.
 
 ---
 
@@ -206,7 +206,7 @@ final readonly class MoneyResponse
 }
 ```
 
-Store `amountYen` (integer) for further computation; `displayAmount` (string) for the UI.
+Store `amountYen` (integer) for further computation; use `displayAmount` (string) only for the UI.
 Never store formatted strings — they cannot be summed.
 
 ---
@@ -224,10 +224,10 @@ Before writing any monetary calculation, answer these questions:
 3. **Who gets the remainder**: when splitting, who absorbs the rounding difference?
    → Distribute the remainder explicitly (see `splitEvenly` above).
 
-4. **Tax rate storage**: basis points (`INTEGER`) not percent (`REAL`)?
+4. **Tax rate storage**: basis points (`INTEGER`), not a decimal fraction (`REAL`)?
    → `1000` for 10%, `800` for 8%, never `0.10` or `0.08`.
 
-5. **Cumulative or per-transaction**: calculate tax per line item or on the invoice total?
+5. **Per line item or per transaction**: calculate tax on each line item or on the invoice total?
    → Per-transaction (single `intdiv`) is standard for JPY invoices.
 
 ---

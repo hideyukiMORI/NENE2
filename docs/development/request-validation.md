@@ -92,7 +92,7 @@ DTOs should:
 - be small and named after the use case or operation
 - use native PHP types
 - avoid depending on PSR-7 or superglobals
-- represent already parsed request values
+- represent already-parsed request values
 - include PHPDoc only when it explains public semantics that types cannot express
 
 DTO construction may happen in controllers, handlers, or focused mapper/factory classes when mapping becomes non-trivial.

@@ -10,7 +10,7 @@ related: [webhook-delivery-system, webhook-delivery, webhook-signature-verificat
 
 > **FT reference**: FT348 (`NENE2-FT/webhooklog`) — Webhook registration with URL/secret/event filters, event dispatch with per-subscriber delivery logging, secret masking, retry mechanism, success/failed status tracking, 18 tests PASS.
 
-This guide shows how to build a webhook delivery system: register endpoint subscribers, dispatch events to matching hooks, log every delivery attempt, and retry failures.
+This guide shows how to build a webhook delivery system: register webhook endpoints, dispatch events to matching hooks, log every delivery attempt, and retry failures.
 
 ## Schema
 
@@ -234,14 +234,14 @@ POST /deliveries/9999/retry
 ### ATK-02 — Register Webhook with Internal/Private URL (SSRF) ⚠️ EXPOSED
 
 **Attack**: Attacker registers `url: "http://169.254.169.254/latest/meta-data"` (AWS metadata endpoint) or `http://localhost:8200/admin`. When an event is dispatched, the server fetches the internal URL.
-**Result**: EXPOSED — The webhooklog FT does not implement URL validation or SSRF blocking on registered URLs. In production, validate that the URL resolves to a public IP (not loopback, private RFC1918, link-local, or metadata services) before registering. See `docs/howto/url-shortener-ssrf-prevention.md` for the SSRF blocking pattern.
+**Result**: EXPOSED — The webhooklog FT does not implement URL validation or SSRF blocking on registered URLs. In production, validate that the URL resolves to a public IP (not a loopback, RFC 1918 private, link-local, or metadata-service address) before registering it. See `docs/howto/url-shortener-ssrf-prevention.md` for the SSRF blocking pattern.
 
 ---
 
 ### ATK-03 — Dispatch to Inactive Webhook 🚫 BLOCKED
 
 **Attack**: Attacker deletes a webhook then dispatches an event, hoping delivery still occurs to a cached endpoint.
-**Result**: BLOCKED — Dispatch query filters `WHERE is_active = 1`. Deleted webhooks are removed from the table (`ON DELETE CASCADE`), so they never appear in the matching query.
+**Result**: BLOCKED — Dispatch query filters `WHERE is_active = 1`. Deleted webhooks are removed from the table (along with their deliveries, via `ON DELETE CASCADE`), so they never appear in the matching query.
 
 ---
 
@@ -317,15 +317,15 @@ POST /deliveries/9999/retry
 | ATK-03 | Dispatch to inactive/deleted webhook | 🚫 BLOCKED |
 | ATK-04 | SQL injection via event_type | 🚫 BLOCKED |
 | ATK-05 | Subscribe to all via non-array events | 🚫 BLOCKED |
-| ATK-06 | Delivery to invalid TLS certificate | ✅ SAFE |
+| ATK-06 | Delivery to an endpoint with an invalid TLS certificate | ✅ SAFE |
 | ATK-07 | Replay via retry | 🚫 BLOCKED |
 | ATK-08 | Enumerate delivery IDs cross-webhook | 🚫 BLOCKED |
-| ATK-09 | Overflow events array memory exhaustion | ✅ SAFE |
+| ATK-09 | Memory exhaustion via an oversized events array | ✅ SAFE |
 | ATK-10 | Duplicate URL registration | ✅ SAFE |
 | ATK-11 | Delete other user's webhook | 🚫 BLOCKED |
 | ATK-12 | Prototype pollution / template injection in payload | ✅ SAFE |
 
-**8 BLOCKED, 3 SAFE, 1 EXPOSED** — ATK-02 (SSRF via webhook URL) requires production mitigation: validate registered URLs against a private-IP blocklist before storage. See `docs/howto/url-shortener-ssrf-prevention.md`.
+**7 BLOCKED, 4 SAFE, 1 EXPOSED** — ATK-02 (SSRF via webhook URL) requires production mitigation: validate registered URLs against a private-IP blocklist before storage. See `docs/howto/url-shortener-ssrf-prevention.md`.
 
 ---
 

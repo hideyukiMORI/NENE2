@@ -10,7 +10,7 @@ related: [job-queue-with-retry, job-queue, notification-queue]
 
 > **FT reference**: FT72 (`NENE2-FT/deadletterlog`) — Dead Letter Queue API
 
-Demonstrates a reliable message queue with exponential backoff retries and a dead letter
+This guide demonstrates a reliable message queue with exponential backoff retries and a dead letter
 queue. Failed messages are automatically rescheduled with increasing delays; after
 exhausting all retries they move to a `dead` state where they can be inspected and
 replayed. Supports multiple named queues via a path parameter.
@@ -77,7 +77,7 @@ if ($maxRetries < 1 || $maxRetries > 10) {
 
 ## Claiming the next pending message
 
-A worker calls `POST /queues/{queue}/claim` to dequeue one message atomically:
+A worker calls `POST /queues/{queue}/claim` to dequeue one message:
 
 ```php
 public function claim(string $queue, string $now): ?Message
@@ -110,14 +110,14 @@ are claimed in FIFO order (`ORDER BY created_at ASC`).
 > **Atomicity note**: Without a transaction, two concurrent workers can claim the same
 > message if they both read the same row before either UPDATE runs. Wrap the SELECT +
 > UPDATE in a transaction with `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) or use
-> `UPDATE ... WHERE status = 'pending' RETURNING id` for true atomic claim.
+> `UPDATE ... WHERE status = 'pending' RETURNING id` for a truly atomic claim.
 
 ---
 
 ## Failure handling with exponential backoff
 
 When a worker reports failure (`POST .../fail`), the repository either schedules a retry
-or promotes the message to the dead letter queue:
+or moves the message to the dead letter queue:
 
 ```php
 public function fail(int $id, string $error, string $now): ?Message
@@ -233,7 +233,7 @@ CREATE TABLE messages (
 Key design choices:
 - `payload` is an opaque string — the queue does not inspect or validate message content.
 - `last_error` stores the most recent failure message for debugging.
-- `retry_after` is `NULL` for new messages and cleared on replay, allowing `retry_after <= now` to work without special-casing.
+- `retry_after` is `NULL` for new messages and cleared on replay; the claim query treats `NULL` as ready to claim, in addition to `retry_after <= now`.
 
 ---
 
@@ -259,8 +259,8 @@ while (true) {
 }
 ```
 
-Keep claim-to-succeed/fail cycles short. Long-running processing without timeouts
-leaves messages in `processing` state forever if the worker crashes. Add a
+Minimize the time between claiming a message and marking it as succeeded or failed. Long-running processing without timeouts
+leaves messages in the `processing` state forever if the worker crashes. Add a
 `processing_timeout` column and a reaper job to reclaim timed-out messages.
 
 ---

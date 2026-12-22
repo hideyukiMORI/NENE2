@@ -10,8 +10,8 @@ ft: FT206
 # How-to: Leaderboard & Score Tracking API
 
 This guide shows how to build a leaderboard system with score submission, top-N rankings using
-best-per-user aggregation, and personal score history using NENE2.
-Pattern demonstrated by the **leaderboardlog** field trial (FT206).
+best-per-user aggregation, and personal score history with NENE2.
+This pattern is demonstrated by the **leaderboardlog** field trial (FT206).
 
 ## Features
 
@@ -19,7 +19,7 @@ Pattern demonstrated by the **leaderboardlog** field trial (FT206).
 - Top-N leaderboard: best score per user ranked descending (`MAX(score) GROUP BY user_id`)
 - Personal score history for any user/game combination
 - Personal best score query
-- Configurable limit (clamped 1–100)
+- Configurable limit (1–100; out-of-range values default to 10)
 
 ## Schema
 
@@ -60,10 +60,10 @@ if (!is_int($score) || $score < 0) {
 
 Key points:
 - `is_int($score)` — strict check; rejects floats (`1.5`) and strings from JSON
-- Game name capped at 64 chars — prevents oversized game name DoS
-- Score non-negative — prevents negative score injection
+- Game name capped at 64 chars — prevents DoS via oversized game names
+- Score must be non-negative — prevents negative score injection
 
-Returns the updated personal best on 201:
+On success (201), the endpoint returns the updated personal best:
 
 ```json
 { "message": "Score recorded.", "best_score": 9800 }
@@ -99,7 +99,7 @@ public function leaderboard(string $game, int $limit): array
 
 - `MAX(score) GROUP BY user_id` — one row per user, their personal best
 - `ORDER BY best_score DESC` — highest scorer first
-- `PDO::PARAM_INT` binding for LIMIT — SQL injection safe
+- `PDO::PARAM_INT` binding for LIMIT — prevents SQL injection
 
 Example response:
 
@@ -129,5 +129,5 @@ Invalid or out-of-range limits silently default to 10 — never trust client-sup
 |-------|-------|--------|
 | `score` | `is_int($score) && $score >= 0` | Rejects floats, strings, negatives |
 | `game` | `strlen($game) <= 64` | Prevents oversized input |
-| `limit` | `ctype_digit()` + range clamp | ReDoS-safe, bounded |
+| `limit` | `ctype_digit()` + range check | ReDoS-safe, bounded |
 | `userId` (path) | `ctype_digit()` + `> 0` | Validates before DB query |

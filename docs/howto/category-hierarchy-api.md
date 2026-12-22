@@ -102,7 +102,7 @@ GET /categories
 }
 ```
 
-Returns only `WHERE parent_id IS NULL` — no child categories included.
+Returns only rows that match `WHERE parent_id IS NULL`; child categories are not included.
 
 ## List Immediate Children
 
@@ -259,8 +259,8 @@ DELETE FROM categories WHERE id = ?
 
 ### ATK-01 — Parent ID Manipulation to Create Circular Reference 🚫 BLOCKED
 
-**Attack**: Attacker creates a chain A→B→C and then re-assigns B's parent to C to create a cycle that causes infinite CTE recursion.
-**Result**: BLOCKED — `parent_id` is set only at create-time; there is no PATCH/PUT endpoint to reassign parents. Depth is computed once at insertion from the parent's verified depth. Cycles are structurally impossible with immutable parentage.
+**Attack**: Attacker creates a chain A→B→C and then reassigns B's parent to C to create a cycle that causes infinite CTE recursion.
+**Result**: BLOCKED — `parent_id` is set only at creation time; there is no PATCH/PUT endpoint to reassign parents. Depth is computed once at insertion from the parent's verified depth. Cycles are structurally impossible with immutable parentage.
 
 ---
 
@@ -274,13 +274,13 @@ DELETE FROM categories WHERE id = ?
 ### ATK-03 — Delete Non-leaf to Remove Subtree 🚫 BLOCKED
 
 **Attack**: Attacker sends `DELETE /categories/1` (root with many children) to wipe the entire subtree.
-**Result**: BLOCKED — `hasChildren()` check returns true → `HasChildrenException` → 409. `ON DELETE RESTRICT` also enforces this at the DB layer; even if application logic were bypassed, the FK constraint prevents the delete.
+**Result**: BLOCKED — The `hasChildren()` check returns true → `HasChildrenException` → 409. `ON DELETE RESTRICT` also enforces this at the DB layer; even if application logic were bypassed, the FK constraint prevents the delete.
 
 ---
 
 ### ATK-04 — CTE Traversal on Non-existent Category 🚫 BLOCKED
 
-**Attack**: Attacker requests `/categories/9999/ancestors` or `/categories/9999/descendants` for a non-existent ID to probe data.
+**Attack**: Attacker requests `/categories/9999/ancestors` or `/categories/9999/descendants` for a non-existent ID to probe for data.
 **Result**: BLOCKED — The repository verifies the category exists before running the CTE. Missing category → `CategoryNotFoundException` → 404. No data leaks.
 
 ---
@@ -301,15 +301,15 @@ DELETE FROM categories WHERE id = ?
 
 ### ATK-07 — Deep Chain CTE Depth Bomb ✅ SAFE
 
-**Attack**: Attacker creates a 1000+-level deep chain to exhaust the CTE recursion limit.
+**Attack**: Attacker creates a chain more than 1000 levels deep to exhaust the CTE recursion limit.
 **Result**: SAFE — SQLite's default recursion limit for CTEs is 1000. A very long chain could trigger this limit. In practice, rate limiting and the cost of creating one node per request make this impractical. Add a `MAX_DEPTH` guard on insert (e.g., reject `depth > 20`) for production deployments.
 
 ---
 
 ### ATK-08 — ID Enumeration via GET /categories/{id} 🚫 BLOCKED
 
-**Attack**: Attacker iterates integer IDs to enumerate all categories including those they should not see.
-**Result**: BLOCKED — If categories are per-user or per-tenant, authorization checks (JWT tenant claim / ownership) guard each individual GET request. The treelog example demonstrates public read access as a baseline; scope restriction is an authorization layer concern.
+**Attack**: Attacker iterates integer IDs to enumerate all categories, including those they should not see.
+**Result**: BLOCKED — If categories are per-user or per-tenant, authorization checks (JWT tenant claim / ownership) guard each individual GET request. The treelog example demonstrates public read access as a baseline; scope restriction is an authorization-layer concern.
 
 ---
 
@@ -323,7 +323,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-10 — Large Name Field Memory Exhaustion ✅ SAFE
 
 **Attack**: Attacker sends a 10 MB `name` value in the create payload.
-**Result**: SAFE — Request size limit middleware (default 1 MB) rejects oversized bodies before reaching the handler. Application-level `name` length validation (e.g., `max: 255`) provides a second guard.
+**Result**: SAFE — Request size limit middleware (default 1 MB) rejects oversized bodies before they reach the handler. Application-level `name` length validation (e.g., `max: 255`) provides a second guard.
 
 ---
 
@@ -337,7 +337,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-12 — Race Condition: hasChildren Check Before Child Insert 🚫 BLOCKED
 
 **Attack**: Two concurrent requests: one checks `hasChildren()` (returns false) and proceeds to delete; another creates a new child just before the delete executes.
-**Result**: BLOCKED — `ON DELETE RESTRICT` FK constraint at the DB level prevents the delete if a child row exists at commit time. Even if the application-layer `hasChildren()` check races, the DB constraint is the final guard.
+**Result**: BLOCKED — The `ON DELETE RESTRICT` FK constraint at the DB level prevents the delete if a child row exists at commit time. Even if the application-layer `hasChildren()` check races, the DB constraint is the final guard.
 
 ---
 
@@ -366,9 +366,9 @@ DELETE FROM categories WHERE id = ?
 
 | Anti-pattern | Risk |
 |---|---|
-| Compute depth by counting ancestors on each request | O(depth) N+1 queries; use stored `depth` column |
+| Compute depth by counting ancestors on each request | O(depth) extra queries per category; use the stored `depth` column |
 | Allow parent_id update (reparenting) without recomputing subtree depths | Stored `depth` values for the entire subtree become stale/wrong |
 | No `ON DELETE RESTRICT` on parent FK | Application bug silently orphans child rows |
-| Return 200 with empty list for non-existent category ancestors/descendants | Callers cannot distinguish "no ancestors" from "category not found" |
+| Return 200 with an empty list for the ancestors/descendants of a non-existent category | Callers cannot distinguish "no ancestors" from "category not found" |
 | Accept `depth` from client input | Attacker sets `depth=0` on a deep child, breaking tree invariants |
 | No CTE recursion limit or MAX_DEPTH cap on insert | Deep chains hit SQLite's 1000-level CTE limit |

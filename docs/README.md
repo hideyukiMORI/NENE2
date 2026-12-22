@@ -18,7 +18,7 @@ Documentation for NENE2 — a minimal PHP 8.4 JSON API framework.
 
 ## Tutorials
 
-Step-by-step guides that get you from zero to a working result. Follow in order.
+Step-by-step guides that get you from zero to a working result. Follow them in order.
 
 - [Your first API in 10 minutes](tutorial/first-api.md) — `composer require` → running JSON endpoint
 

@@ -58,7 +58,7 @@ CREATE TABLE article_versions (
 The `current_version` column stores the version number of the current content.
 `UNIQUE(article_id, version)` prevents duplicate version numbers for the same article.
 
-**Comparison with `is_current` flag approach** (see `document-versioning.md`):
+**Comparison with the `is_current` flag approach** (see `document-versioning.md`):
 
 | Approach | `current_version` integer | `is_current` flag |
 |---|---|---|
@@ -186,7 +186,7 @@ potentially large content in the list response.
 version, or enumerate all version history.
 
 **Verdict**: **EXPOSED** — add authentication (API key, JWT, or session). Update/rollback
-should require the article's owner to be authenticated.
+should require the caller to be authenticated as the article's owner.
 
 ---
 
@@ -195,7 +195,7 @@ should require the article's owner to be authenticated.
 **Risk**: Even with authentication, there is no ownership-scoped query. Any authenticated
 user can update any other user's article.
 
-**Impact**: Without `WHERE id = ? AND owner_id = ?`, article IDs are enumerable and
+**Impact**: Without `WHERE id = ? AND owner_id = ?`, articles are enumerable and
 modifiable by anyone with a valid token.
 
 **Verdict**: **EXPOSED** — add an `owner_id` column to `articles`. Enforce ownership
@@ -210,14 +210,14 @@ with `WHERE id = ? AND owner_id = ?` in all write operations.
 **Impact**: An attacker can enumerate draft content history that the author may not
 have intended to make public.
 
-**Verdict**: **EXPOSED** — ownership-scope all reads: only the article owner (or roles
+**Verdict**: **EXPOSED** — scope all reads by owner: only the article owner (or roles
 with explicit read permission) should see version history.
 
 ---
 
 ### V-04 — Race condition on version number increment
 
-**Risk**: `update()` reads `current_version`, increments in PHP, then writes back.
+**Risk**: `update()` reads `current_version`, increments it in PHP, then writes it back.
 No transaction or row lock wraps the read-write sequence.
 
 **Attack**: Two concurrent `PUT /articles/1` requests both read `current_version = 3`.
@@ -239,7 +239,7 @@ Use `UPDATE articles SET current_version = current_version + 1` for atomic incre
 {"title": "'; DROP TABLE articles; --", "body": "x"}
 ```
 
-**Observed**: Values are bound as parameterized `?` placeholders. Injection is stored
+**Observed**: Values are bound to `?` placeholders. The injection payload is stored
 as literal text.
 
 **Verdict**: **BLOCKED** — parameterized queries prevent SQL injection.
@@ -251,11 +251,11 @@ as literal text.
 **Risk**: `GET /articles/{id}/versions` returns the full version history with no
 pagination or limit.
 
-**Impact**: An article with thousands of versions returns all rows in a single response,
+**Impact**: For an article with thousands of versions, the endpoint returns all rows in a single response,
 causing memory pressure and slow queries.
 
 **Verdict**: **EXPOSED** — add pagination (`LIMIT ? OFFSET ?`) to the version list
-endpoint. Consider capping maximum versions per article.
+endpoint. Consider capping the number of versions per article.
 
 ---
 
@@ -323,7 +323,7 @@ no special case is needed.
 
 | # | Vulnerability | Verdict |
 |---|---------------|---------|
-| V-01 | No authentication on write endpoints | EXPOSED |
+| V-01 | No authentication on any endpoint | EXPOSED |
 | V-02 | No ownership check (any user can modify any article) | EXPOSED |
 | V-03 | IDOR on version history | EXPOSED |
 | V-04 | Race condition on version number increment | EXPOSED |

@@ -12,7 +12,7 @@ ft: FT261
 > **FT reference**: FT261 (`NENE2-FT/jwtlog`) — JWT Authentication with Argon2id password hashing and BearerTokenMiddleware
 > **VULN**: FT261 — vulnerability assessment (V-01 through V-10)
 
-Issuing and verifying JWT Bearer tokens with `LocalBearerTokenVerifier` and `BearerTokenMiddleware`.
+This guide covers issuing and verifying JWT Bearer tokens with `LocalBearerTokenVerifier` and `BearerTokenMiddleware`.
 
 ---
 
@@ -84,12 +84,12 @@ Also available: `$request->getAttribute('nene2.auth.credential_type')` returns `
 
 ## Path protection modes
 
-`BearerTokenMiddleware` supports three modes — the first non-empty configuration wins:
+`BearerTokenMiddleware` supports three modes, plus a protect-all default — the first non-empty configuration wins:
 
 | Configuration | Behaviour | When to use |
 |---|---|---|
-| `protectedPaths: ['/me', '/admin']` | Only listed exact paths are protected | Public paths are the majority |
-| `protectedPathPrefixes: ['/api/']` | Paths starting with prefix are protected | Protecting a whole sub-tree |
+| `protectedPaths: ['/me', '/admin']` | Only the exact paths listed are protected | Public paths are the majority |
+| `protectedPathPrefixes: ['/api/']` | Paths starting with a listed prefix are protected | Protecting a whole sub-tree |
 | `excludedPaths: ['/login', '/register']` | All paths except listed ones are protected | Public paths are the minority |
 | (default — all arrays empty) | Every path is protected | Fully private API |
 
@@ -129,7 +129,7 @@ This prevents the classic `alg: none` bypass where an attacker crafts an unsigne
 WWW-Authenticate: Bearer realm="NENE2", error="missing_token", error_description="No Bearer token was provided."
 ```
 
-Possible `error` values: `missing_token` (no header), `invalid_token` (bad scheme, bad signature, expired, `nbf` in future, malformed).
+Possible `error` values: `missing_token` (no header), `invalid_token` (bad scheme, bad signature, expired, `nbf` in the future, malformed).
 
 ---
 
@@ -146,7 +146,7 @@ $secret   = (string) (getenv('NENE2_LOCAL_JWT_SECRET') ?: throw new \RuntimeExce
 $verifier = new LocalBearerTokenVerifier($secret);
 ```
 
-Use a strong random secret in all environments. For production, use a library-backed implementation (`firebase/php-jwt`, `lcobucci/jwt`) instead of `LocalBearerTokenVerifier` — the "Local" prefix signals its scope.
+Use a strong random secret in all environments. For production, use a library-backed implementation (`firebase/php-jwt`, `lcobucci/jwt`) instead of `LocalBearerTokenVerifier` — the "Local" prefix signals that it is intended only for local use.
 
 ---
 
@@ -154,7 +154,7 @@ Use a strong random secret in all environments. For production, use a library-ba
 
 JWT is stateless — there is no built-in revocation. Tokens remain valid until `exp`. If you need immediate revocation (e.g., logout, password change):
 
-- Store a token blocklist in Redis with TTL matching `exp`
+- Store a token blocklist in Redis with a TTL matching `exp`
 - Or use short-lived tokens (15 minutes) with refresh tokens
 
 ---
@@ -223,10 +223,10 @@ Return 429 with `Retry-After`.
 
 ### V-02 — JWT secret strength is environment-dependent
 
-**Risk**: If `NENE2_LOCAL_JWT_SECRET` is empty or weak (`secret`, `test`), HMAC-HS256 tokens
+**Risk**: If `NENE2_LOCAL_JWT_SECRET` is empty or weak (`secret`, `test`), the HS256 signing secret
 can be brute-forced or guessed. A forged token with admin claims would be accepted.
 
-**Verdict**: **EXPOSED** — fail-closed startup check:
+**Verdict**: **EXPOSED** — add a fail-closed startup check:
 ```php
 if (strlen($jwtSecret) < 32) {
     throw new \RuntimeException('NENE2_LOCAL_JWT_SECRET must be at least 32 random bytes.');
@@ -257,7 +257,7 @@ the password hashing policy enforced by the application.
 ### V-05 — Email case sensitivity: no normalization
 
 **Risk**: `WHERE email = ?` is case-sensitive. `USER@EXAMPLE.COM` and `user@example.com` are
-different lookups. Two accounts with different cases can co-exist.
+different lookups. Two accounts whose emails differ only in case can coexist.
 
 **Verdict**: **EXPOSED** — normalize email to lowercase (`strtolower()`) at registration and login.
 
@@ -306,7 +306,7 @@ string. No user is found; 401 is returned.
 
 **Risk**: JWT tokens and passwords are transmitted in plaintext over HTTP.
 
-**Verdict**: **EXPOSED** — enforce HTTPS in production. Add `Strict-Transport-Security` header via
+**Verdict**: **EXPOSED** — enforce HTTPS in production. Add the `Strict-Transport-Security` header via
 `SecurityHeadersMiddleware`.
 
 ---
@@ -331,7 +331,7 @@ string. No user is found; 401 is returned.
 2. **V-02** — Fail-closed JWT secret validation at startup (`strlen >= 32`)
 3. **V-03** — Token revocation list or short TTL + refresh tokens
 4. **V-05** — Normalize email to lowercase at registration and login
-5. **V-09** — `filter_var($email, FILTER_VALIDATE_EMAIL)` at registration
+5. **V-09** — `filter_var($email, FILTER_VALIDATE_EMAIL)` at registration and login
 
 ---
 
@@ -340,4 +340,4 @@ string. No user is found; 401 is returned.
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — brute-force lockout for PIN verification
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — rate limiting middleware
 - [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + timing-safe comparison
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explicit DTO whitelisting
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explicit DTO allowlisting

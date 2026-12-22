@@ -16,7 +16,7 @@ related: [otp-authentication, pin-verification-lockout, one-time-secrets]
 
 A contact verification flow (email or phone):
 
-1. **Request code** — server generates a random 6-digit code, delivers it out-of-band
+1. **Request code** — server generates a random 6-digit code and delivers it out-of-band
 2. **Submit code** — user submits the code; 3 attempts max before lockout
 3. **Status check** — check if a verification has been completed
 
@@ -24,7 +24,7 @@ Security guarantees:
 
 | Concern | Technique |
 |---|---|
-| Brute force | 3 max attempts → 429 Locked |
+| Brute force | 3 attempts max → 429 (locked) |
 | Timing attack | `hash_equals()` constant-time comparison |
 | Code replay | Verified code returns 410 Gone |
 | User enumeration | `POST /verifications` always returns 202 |
@@ -79,7 +79,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` uses a CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` ensures leading zeros (e.g., `000042`).
+`random_int(0, 999999)` uses a CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` preserves leading zeros (e.g., `000042`).
 
 ---
 
@@ -147,7 +147,7 @@ private function handleRequest(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-A 404 or 422 for an unknown contact leaks "this contact is not registered." Always 202.
+A 404 or 422 for an unknown contact leaks "this contact is not registered." Always return 202 for any non-empty contact.
 
 ---
 

@@ -8,7 +8,7 @@ related: [shopping-cart-api, nested-json-validation, inventory-management]
 
 # How-to: Order Management API
 
-> **FT reference**: FT274 (`NENE2-FT/orderlog`) — Order management: SKU-validated line items, total_cents auto-calculation, status lifecycle (pending→confirmed→shipped→delivered→cancelled), IDOR → 404, admin override, cancel conflict detection, 36 tests PASS.
+> **FT reference**: FT274 (`NENE2-FT/orderlog`) — Order management: SKU-validated line items, total_cents auto-calculation, status lifecycle (pending→confirmed→shipped→delivered, or cancelled before delivery), IDOR → 404, admin override, cancel conflict detection, 36 tests PASS.
 >
 > Also validated in FT215 (`NENE2-FT/orderlog` precursor) — same pattern, earlier implementation.
 
@@ -19,9 +19,9 @@ This guide shows how to build a multi-item order management API with NENE2.
 - Create orders with line items (SKU + quantity + unit price)
 - Automatic total calculation from items
 - Status lifecycle: `pending → confirmed → shipped → delivered → cancelled`
-- User-scoped IDOR protection (returns 404, not 403, to hide existence)
+- User-scoped IDOR protection (returns 404, not 403, to hide that the order exists)
 - Admin override for cross-user operations
-- Atomic cancel with conflict detection (cannot cancel `cancelled` or `delivered`)
+- Atomic cancel with conflict detection (orders already `cancelled` or `delivered` cannot be cancelled)
 
 ## Schema
 
@@ -125,7 +125,7 @@ return match ($result) {
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` before `hash_equals()`
 - **`ctype_digit()`**: ReDoS-safe integer validation for path and header IDs
 - **`is_int()`**: Strict type check — rejects floats (e.g., `1.5`) passed as JSON
-- **Max items guard**: Limits to 50 items to prevent oversized payloads
+- **Max items guard**: Limits each order to 50 items to prevent oversized payloads
 
 ---
 
@@ -137,6 +137,6 @@ return match ($result) {
 | Accept free-form SKU strings | Injection surface; allowlist with regex (e.g., `[A-Z0-9\-]{1,32}`) |
 | No max items limit | Attacker sends a 10,000-item array, causing a slow INSERT loop |
 | Calculate total client-side | Client can send any total; always derive from `quantity × unit_cents` |
-| Return 403 on wrong-user order access | Reveals the order exists; use 404 to hide ownership |
-| Allow cancel of delivered orders | Fulfilled orders should be immutable; use a state machine |
-| Omit `ON DELETE CASCADE` on order_items | Deleting an order leaves orphan items |
+| Return 403 on wrong-user order access | Reveals that the order exists; use 404 to hide its existence |
+| Allow delivered orders to be cancelled | Fulfilled orders should be immutable; use a state machine |
+| Omit `ON DELETE CASCADE` on order_items | Deleting an order leaves orphaned items |

@@ -50,7 +50,7 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 **Signed payload**: `"<timestamp>.<raw-body>"`
 
 The timestamp is included in the HMAC computation. This means:
-- A signature is valid only for the body it was computed over (body tampering breaks the sig).
+- A signature is valid only for the body it was computed over (tampering with the body invalidates the signature).
 - A signature is accepted only within a short window around the time it was generated (replaying an old, valid signature
   fails the timestamp check even if the HMAC is correct).
 
@@ -196,7 +196,7 @@ X-Webhook-Signature: t=<now>,v1=<hmac-with-wrong-secret>
 ```
 
 **Observed**: `computeSignature()` uses the server's secret. The attacker's HMAC (computed with
-a different secret) produces a different hex string. `hash_equals()` fails. 401 returned.
+a different secret) is a different hex string. `hash_equals()` fails. 401 returned.
 
 **Verdict**: **BLOCKED** — without the secret, a valid signature cannot be forged.
 
@@ -213,7 +213,7 @@ X-Webhook-Signature: t=<timestamp-from-10-minutes-ago>,v1=<valid-hmac>
 **Observed**: `checkTimestamp($timestamp)` computes `abs(time() - $timestamp)`.
 10 minutes = 600 seconds > 300-second tolerance. `SignatureException` is thrown. 401 returned.
 
-**Verdict**: **BLOCKED** — replay attacks are defeated by the 300-second timestamp tolerance.
+**Verdict**: **BLOCKED** — replays sent outside the 300-second timestamp tolerance are rejected.
 
 ---
 
@@ -318,12 +318,12 @@ X-Webhook-Signature: t=1234abc,v1=<some-hmac>
 X-Webhook-Signature: t=<now>,v1=abc,def
 ```
 
-**Observed**: `parseHeader()` uses `explode('=', $chunk, 2)` with limit 2. The header is
+**Observed**: `parseHeader()` calls `explode('=', $chunk, 2)` on each chunk. The header is
 split on `,` first (producing `['t=<now>', 'v1=abc', 'def']`), then each chunk is split on
 `=` with limit 2. The `def` chunk becomes `['def', '']` and overwrites nothing critical.
 The `v1` value is `abc`, which is not a valid HMAC hex. `hash_equals()` fails. 401 returned.
 
-**Verdict**: **BLOCKED** — parser robustness + HMAC length check prevent injection manipulation.
+**Verdict**: **BLOCKED** — the parser ignores the stray chunk, and `hash_equals()` rejects the truncated signature.
 
 ---
 
@@ -336,7 +336,7 @@ The `v1` value is `abc`, which is not a valid HMAC hex. `hash_equals()` fails. 4
 No explicit size limit is applied at the verifier level. A 100 MB body would be accepted if
 the signature is valid and the timestamp is fresh.
 
-**Verdict**: **EXPOSED** — no request size limit at the webhook endpoint. Add a request-size
+**Verdict**: **EXPOSED** — no request size limit at the webhook endpoint. Add request-size
 middleware (e.g., 1 MB limit) upstream to prevent resource exhaustion. The verifier should
 not be responsible for size limits — that is a concern for an outer middleware layer.
 
@@ -375,14 +375,14 @@ knows the secret AND that the body has not been modified — body integrity is b
 ### Why bind the timestamp to the HMAC payload?
 
 If the signature were `HMAC(body)` only, an attacker who captures a valid request could replay it
-indefinitely. By signing `"<timestamp>.<body>"`, each signature is only valid within the 300-second
+indefinitely. Because the HMAC covers `"<timestamp>.<body>"`, each signature is valid only within the 300-second
 window and for the exact body it was computed over.
 
 ### Why `hash_equals()` instead of `===`?
 
 PHP's `===` is a short-circuit comparison: it stops as soon as two characters differ. An attacker
 can measure the time taken to compare two strings and infer how many leading characters match,
-enabling a timing oracle attack to brute-force the secret one byte at a time. `hash_equals()` runs
+enabling a timing oracle attack that recovers the expected signature one byte at a time. `hash_equals()` runs
 in constant time regardless of where the strings diverge.
 
 ---

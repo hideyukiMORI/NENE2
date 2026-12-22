@@ -38,7 +38,7 @@ CREATE TABLE account_projections (
 );
 ```
 
-`UNIQUE(aggregate_id, sequence)` prevents duplicate event insertion. The projection is always derived from the event log — it can be rebuilt at any time by replaying.
+`UNIQUE(aggregate_id, sequence)` prevents duplicate event insertion. The projection is always derived from the event log — it can be rebuilt at any time by replaying the events.
 
 ## Event Types (Allowlist)
 

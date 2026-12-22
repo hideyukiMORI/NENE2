@@ -116,7 +116,7 @@ public function listByOwner(string $ownerId): array
 }
 ```
 
-Never fetch all rows and filter in PHP. It leaks other users' data if filtering logic is wrong
+Never fetch all rows and filter in PHP. Doing so leaks other users' data if the filtering logic is wrong
 and is also an N+1 problem.
 
 ---
@@ -153,7 +153,7 @@ public function testListDoesNotLeakCrossTenantData(): void
 
 ## Notes
 
-- **Why 404 feels wrong**: Returning 404 for a resource you can see in the URL feels "dishonest".
+- **Why 404 feels wrong**: Returning 404 for a resource that actually exists feels "dishonest".
   It is — but OWASP explicitly recommends it to prevent ID enumeration attacks. The tradeoff
   is accepted security practice.
 - **Admin bypass**: If you have admin routes that can see any resource, keep those on a separate

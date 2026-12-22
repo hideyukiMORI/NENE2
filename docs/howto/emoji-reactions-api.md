@@ -94,7 +94,7 @@ return $this->responseFactory->create([
 ]);
 ```
 
-`user_reactions` is empty when no `X-User-Id` header is provided — this field shows the current viewer's reactions to help frontends highlight their active reactions.
+`user_reactions` is empty when no `X-User-Id` header is provided — this field lists the current viewer's reactions so that frontends can highlight them.
 
 ---
 
@@ -105,7 +105,7 @@ return $this->responseFactory->create([
 | `UNIQUE(post_id, user_id)` (no emoji column) | One user can only ever use one emoji per post |
 | `strlen()` for emoji length check | Multi-byte emoji like `🎉` (4 bytes) would be counted incorrectly |
 | No `urldecode()` on path emoji | `👍` as `%F0%9F%91%8D` never matches stored `👍` |
-| Return 404 for duplicate reaction | Hides the 409 semantic — duplicate reactions are conflicts, not missing resources |
-| No emoji length limit | Arbitrary-length strings stored as emoji column |
+| Return 404 for duplicate reaction | Hides the 409 semantics — duplicate reactions are conflicts, not missing resources |
+| No emoji length limit | Arbitrary-length strings can be stored in the emoji column |
 | Leaving `user_reactions` behavior undocumented when there is no actor | Omit or return `[]` — both are fine, but document the behavior |
 | `trim()` after empty check | Whitespace-only `"  "` emoji passes as valid |

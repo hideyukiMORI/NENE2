@@ -1,6 +1,6 @@
 # Domain Layer Policy
 
-NENE2 separates framework infrastructure (HTTP runtime, DI, config, database adapters) from application logic (use cases, repositories, domain rules). This document defines the conventions for the application layer that sits between HTTP handlers and database adapters.
+NENE2 separates framework infrastructure (HTTP runtime, DI, config, database adapters) from application logic (use cases, repositories, domain rules). This document defines the conventions for the domain layer, which sits between HTTP handlers and database adapters.
 
 ## Position
 
@@ -32,7 +32,7 @@ Rules:
 
 - One method per use case interface, always named `execute`.
 - Input and output are typed readonly DTOs, never raw arrays or PSR-7 objects.
-- The interface lives next to or above its adapters, not inside a framework directory.
+- The interface lives next to or above its implementation, not inside a framework directory.
 - Use cases may throw domain-specific exceptions for invariant violations that callers must act on.
 - Use cases do not know about HTTP, sessions, templates, or queues.
 - Use cases do not call the PSR-11 container directly.
@@ -96,7 +96,7 @@ final class CreateItemUseCase implements CreateItemUseCaseInterface
 
 - Constructor injection only.
 - No `new` calls for dependencies that need to be testable.
-- No database transactions here unless the use case owns the boundary; transactions belong in the adapter or a transaction manager service.
+- No database transactions here unless the use case owns the transaction boundary; transactions belong in the adapter or a transaction manager service.
 
 ## Repository Interface Convention
 
@@ -115,9 +115,9 @@ interface ItemRepositoryInterface
 
 Rules:
 
-- Methods use domain terms, not SQL verbs. `findById`, not `selectById`.
+- Method names use domain terms, not SQL verbs: `findById`, not `selectById`.
 - Return types use domain objects or primitives, not PDO result rows or raw arrays.
-- Nullable return (`?Item`) instead of throwing for "not found" when absence is a valid case; throw only when absence signals a programming error.
+- Use a nullable return type (`?Item`) instead of throwing for "not found" when absence is a valid case; throw only when absence signals a programming error.
 - Interfaces live in the application namespace, not in `src/Database/`.
 
 ### Domain object
@@ -136,8 +136,8 @@ final readonly class Item
 }
 ```
 
-- `id` is nullable before persistence.
-- Keep domain objects free of ORM annotations or database coupling.
+- `id` is null until the object is persisted.
+- Keep domain objects free of ORM annotations and database coupling.
 
 ### PDO Adapter
 
@@ -247,7 +247,7 @@ src/
     CreateItemHandler.php
 ```
 
-Group by domain concept, not by layer type. Avoid `UseCases/`, `Repositories/`, `Handlers/` top-level directories that scatter a single concept across unrelated directories.
+Group by domain concept, not by layer type. Avoid top-level directories such as `UseCases/`, `Repositories/`, and `Handlers/`, which scatter a single concept across unrelated directories.
 
 ## PSR-11 Container Wiring
 

@@ -10,7 +10,7 @@ related: [user-profile-management]
 
 > **FT reference**: FT275 (`NENE2-FT/profilelog`) — User profile: one-profile-per-user (UNIQUE user_id), email validated with FILTER_VALIDATE_EMAIL, field length limits (display_name 100 / bio 500 / avatar_url 2048), https-only avatar URL, DatabaseConstraintException → 409, ownership guard via X-User-Id, 32 tests PASS.
 
-Demonstrates a 1:1 user-to-profile system: create a user (email unique), create/get/update their profile. Profile fields have enforced length limits and a URL security constraint.
+Demonstrates a 1:1 user-to-profile system: create a user (with a unique email), then create, get, and update their profile. Profile fields have enforced length limits and a URL security constraint.
 
 ---
 
@@ -131,7 +131,7 @@ if ($actorId !== $userId) {
 | No email format validation | Invalid emails stored; downstream sends fail silently |
 | No UNIQUE on `user_id` in profiles | Duplicate profiles possible; GET returns an unpredictable row |
 | Use `strlen()` for display_name limit | Multi-byte characters (emoji, CJK) counted incorrectly |
-| Allow `http://` avatar URLs | Passive mixed-content and potential clickjacking surface |
+| Allow `http://` avatar URLs | Passive mixed content and a potential clickjacking surface |
 | Allow `javascript:` or `data:` URIs | XSS if avatar URL is rendered as an `<a href>` or `<img src>` |
 | Skip `DatabaseConstraintException` catch | UNIQUE violation becomes a 500 instead of 409 |
 | Allow any user to update any profile | IDOR — always check actor = owner before write |

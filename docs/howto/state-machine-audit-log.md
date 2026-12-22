@@ -11,7 +11,7 @@ related: [state-machine-workflow-api, content-draft-lifecycle, multi-step-workfl
 > **FT reference**: FT237 (`NENE2-FT/statemachinelog`) — State Machine with Audit Log
 > **VULN**: FT237 — security / vulnerability assessment (V-01 through V-10)
 
-Demonstrates a state machine API where every transition is recorded in an immutable
+This guide demonstrates a state machine API where every transition is recorded in an immutable
 audit log table. The current status lives on the order; the full history lives in a
 separate `order_transitions` table. `InvalidTransitionException` provides structured
 409 responses with `from` and `to` context.
@@ -67,7 +67,7 @@ cannot transition further.
 ## InvalidTransitionException → 409 with context
 
 When a caller requests an illegal transition, the exception carries the from and to
-states as structured data for the error response:
+states in its message:
 
 ```php
 final class InvalidTransitionException extends \RuntimeException
@@ -81,7 +81,7 @@ final class InvalidTransitionException extends \RuntimeException
 }
 ```
 
-The controller includes `from` and `to` in the Problem Details extension:
+The controller includes `from` and `to` as Problem Details extension members:
 
 ```php
 try {
@@ -117,7 +117,7 @@ parsing the `detail` string.
 
 ## Transition audit log: two-write pattern
 
-Every successful transition updates the order status AND inserts a log record atomically:
+Every successful transition updates the order status AND inserts a log record:
 
 ```php
 public function transition(int $orderId, OrderStatus $targetStatus, string $now): Order
@@ -145,7 +145,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 ```
 
 > **Atomicity note**: Without a wrapping transaction, a failure between the UPDATE and
-> INSERT leaves the order in the new state with no log record. Wrap both statements in a
+> the INSERT leaves the order in the new state with no log record. Wrap both statements in a
 > transaction for true atomicity. SQLite's WAL mode makes this safe under concurrent access.
 
 ---
@@ -206,7 +206,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 **Observed**: `200 OK` — no token required. Anyone can approve or cancel any order.
 
-**Verdict**: **EXPOSED** (by design for FT237 demo). Add authentication and
+**Verdict**: **EXPOSED** (by design for the FT237 demo). Add authentication and
 authorisation: gate transitions behind a role (submitter vs reviewer), and restrict
 each order to its owner.
 
@@ -257,7 +257,7 @@ GET /orders/1.5
 `null` → `404 Not Found`. For `1.5`, if order 1 exists it is returned — silent truncation.
 
 **Verdict**: **PARTIALLY BLOCKED** — non-numeric strings resolve to 404. Floats are
-silently truncated. Add `ctype_digit()` guard for strict validation.
+silently truncated. Add a `ctype_digit()` guard for strict validation.
 
 ---
 
@@ -270,7 +270,7 @@ GET /orders/1/transitions
 ```
 
 **Observed**: `200 OK` — full history returned without any ownership or authentication
-check. The history reveals who submitted, approved, or cancelled the order (via
+check. The history reveals when the order was submitted, approved, or cancelled (via
 timestamps, though no actor is recorded).
 
 **Verdict**: **EXPOSED** — no ownership model. Add a `created_by` field to orders and
@@ -291,7 +291,7 @@ restrict history reads to the owner or authorised reviewers.
 1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → `422` before any SQL.
 2. Even if the check were bypassed, the status is passed as a parameterised `?` value.
 
-**Verdict**: **BLOCKED** — dual layer: enum allowlist + parameterised queries.
+**Verdict**: **BLOCKED** — two layers: enum allowlist + parameterised queries.
 
 ---
 
@@ -324,7 +324,7 @@ POST /orders/1/transitions {"status":"rejected"}  // concurrent request B
 **Observed**: Both requests fetch the order (status = `submitted`) before either
 UPDATE runs. Both see `canTransitionTo()` = true. Both run the UPDATE — the second UPDATE
 overwrites the first. One transition log record per request is inserted, but the order
-ends in whichever status ran last. The history shows both transitions, which is
+ends in whichever status was written last. The history shows both transitions, which is
 inconsistent (e.g., `submitted → approved`, then `submitted → rejected`).
 
 **Verdict**: **EXPOSED** — wrap the `findById` + `canTransitionTo` + `UPDATE` +
@@ -340,7 +340,7 @@ inconsistent (e.g., `submitted → approved`, then `submitted → rejected`).
 {"title": "   "}
 ```
 
-**Observed**: `trim($body['title'])` reduces to `""` → `title === ''` check fires →
+**Observed**: `trim($body['title'])` returns `""` → `title === ''` check fires →
 `422 Unprocessable Entity`.
 
 **Verdict**: **BLOCKED** — `trim()` before empty-string check handles whitespace-only input.
@@ -384,9 +384,9 @@ if (mb_strlen($title) > 500) {
 
 **Real vulnerabilities to fix before production**:
 1. **V-01 / V-05** — Add authentication and authorisation (ownership scoping)
-2. **V-08** — Wrap transition in a transaction
-3. **V-10** — Add title length limit
-4. **V-04** — Add `ctype_digit()` guard for ID parameters
+2. **V-08** — Wrap the transition sequence in a transaction
+3. **V-10** — Add a title length limit
+4. **V-04** — Add a `ctype_digit()` guard for ID parameters
 
 ---
 

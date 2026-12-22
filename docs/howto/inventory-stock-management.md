@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 
 ## SKU Validation
 
-Restrict SKU format to prevent injection and ensure canonical form:
+Restrict the SKU format to prevent injection and ensure canonical form:
 
 ```php
 if (!preg_match('/\A[A-Z0-9_-]{1,32}\z/', $sku)) {
@@ -113,7 +113,7 @@ This catches both `"50"` (string) and `-1` (negative).
 | Item / history found | 200 |
 | Missing or empty field | 422 |
 | Invalid SKU format | 422 |
-| Non-integer or negative quantity | 422 |
+| Non-integer or non-positive quantity | 422 |
 | Item not found | 404 |
 | Duplicate SKU | 409 |
 | Insufficient stock | 409 |

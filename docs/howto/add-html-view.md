@@ -23,7 +23,7 @@ NENE2 ships a minimal, zero-dependency HTML rendering layer:
 | Class | Role |
 |---|---|
 | `NativePhpViewRenderer` | Renders `.php` templates in an isolated scope |
-| `HtmlEscaper` | Escapes values for safe HTML output (`htmlspecialchars` / UTF-8 / full quotes) |
+| `HtmlEscaper` | Escapes values for safe HTML output (`htmlspecialchars` / UTF-8 / single and double quotes) |
 | `HtmlResponseFactory` | Wraps rendered HTML in a `text/html; charset=utf-8` PSR-7 response |
 | `TemplateNotFoundException` | Thrown when a template file is missing or the path is invalid |
 
@@ -82,7 +82,7 @@ Each template receives:
 </html>
 ```
 
-> **Security**: always call `$e(...)` around any value that originated from user input,
+> **Security**: always use `$e(...)` to escape any value that originated from user input,
 > a database, or an external system. Omitting it introduces XSS vulnerabilities.
 
 ---
@@ -90,7 +90,7 @@ Each template receives:
 ## 2. Wire the renderer in your ServiceProvider
 
 Register `NativePhpViewRenderer` and `HtmlResponseFactory` in your application's
-`ServiceProviderInterface`:
+`ServiceProviderInterface` implementation:
 
 ```php
 use Nene2\DependencyInjection\ContainerBuilder;
@@ -224,7 +224,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## 6. Mix HTML and JSON endpoints
 
-JSON and HTML endpoints coexist on the same `Router`. There is no special configuration:
+JSON and HTML endpoints coexist on the same `Router`. No special configuration is needed:
 
 ```php
 $registerRoutes = static function (Router $router) use ($container): void {

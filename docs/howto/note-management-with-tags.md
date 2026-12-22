@@ -10,7 +10,7 @@ related: [note-management-ownership, tagging-system]
 
 ## Overview
 
-This guide covers building a tagged note management API with NENE2. Features include per-user isolation, tag-based filtering, full-text keyword search, and ownership-enforced CRUD.
+This guide covers building a tagged note management API with NENE2. Features include per-user isolation, tag-based filtering, keyword search, and ownership-enforced CRUD.
 
 **Reference implementation**: `../NENE2-FT/notelog/`
 
@@ -68,7 +68,7 @@ ORDER BY n.id DESC
 
 ## Keyword Search
 
-Full-text search across title and body using `LIKE`:
+Keyword search across title and body using `LIKE`:
 
 ```sql
 SELECT * FROM notes
@@ -76,13 +76,13 @@ WHERE user_id = :uid AND (title LIKE :kw OR body LIKE :kw)
 ORDER BY id DESC
 ```
 
-The `:kw` placeholder is `'%' . $keyword . '%'`. Parameterized queries prevent SQL injection.
+The `:kw` placeholder is bound to `'%' . $keyword . '%'`. Parameterized queries prevent SQL injection.
 
 ---
 
 ## Tag Parsing
 
-Tags must be an array of strings; normalize to lowercase:
+Tags must be an array of strings; normalize them to lowercase:
 
 ```php
 private function parseTags(mixed $raw): ?array
@@ -102,7 +102,7 @@ private function parseTags(mixed $raw): ?array
 
 ## IDOR / Ownership Pattern
 
-All read and write operations are scoped to `user_id`. Return 404 (not 403) on reads to avoid revealing existence; return 403 on writes so the user knows the resource exists but they lack permission:
+All read and write operations are scoped to `user_id`. Return 404 (not 403) on reads to avoid revealing that the note exists; return 403 on writes to tell the user that the note exists but that they lack permission to change it:
 
 ```php
 // Read: 404 to prevent information disclosure
@@ -120,7 +120,7 @@ if ((int) $note['user_id'] !== $userId) {
 
 ## Partial Update (PUT)
 
-Accept `null` for any field to mean "no change":
+Treat an omitted or `null` field as "no change":
 
 ```php
 $title    = isset($body['title']) ? trim((string) $body['title']) : null;
@@ -137,10 +137,10 @@ In the repository, only update fields that are non-null.
 | Situation | Status |
 |-----------|--------|
 | Note created | 201 |
-| Note retrieved / list | 200 |
+| Note retrieved / notes listed | 200 |
 | Note updated / deleted | 200 |
 | No X-User-Id | 400 |
 | Empty title | 422 |
 | Non-string tag values | 422 |
-| Note not found (or IDOR) | 404 |
+| Note not found (or read of another user's note) | 404 |
 | Update/delete another user's note | 403 |

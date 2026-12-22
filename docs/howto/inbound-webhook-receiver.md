@@ -51,7 +51,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 }
 ```
 
-Call order: **validate signature first**, then idempotency check, then store:
+Call order: **validate the signature first**, then check idempotency, then store the event:
 
 ```php
 if (!$this->verifySignature($rawBody, $sigHeader, $source['secret'])) {
@@ -70,7 +70,7 @@ if ($existing !== null) {
 }
 ```
 
-The `UNIQUE(source_id, event_id)` constraint is the DB-level backstop. The PHP check above avoids the exception path on the first duplicate.
+The `UNIQUE(source_id, event_id)` constraint is the DB-level backstop. The PHP check above avoids the exception path for ordinary (non-concurrent) duplicates.
 
 ## Never Expose the Secret
 
@@ -90,7 +90,7 @@ if (!(bool) $source['active']) {
 
 ## MySQL Notes
 
-The `UNIQUE KEY uq_source_event (source_id, event_id)` constraint works the same in MySQL. Use `VARCHAR(191)` for indexed text columns to stay within InnoDB's key length limit.
+The `UNIQUE KEY uq_source_event (source_id, event_id)` constraint works the same way in MySQL. Use `VARCHAR(191)` for indexed text columns to stay within InnoDB's key length limit.
 
 ### Running MySQL Integration Tests
 
@@ -113,5 +113,5 @@ Without `MYSQL_HOST`, the MySQL tests are automatically skipped (`markTestSkippe
 ## Security Notes
 
 - `hash_equals()` prevents timing attacks on signature comparison.
-- Raw JSON body is stored as-is; do not parse before signature verification.
-- Same `event_id` from two different sources creates separate records — the UNIQUE constraint is `(source_id, event_id)`, not just `event_id`.
+- The raw JSON body is stored as-is; do not parse it before signature verification.
+- The same `event_id` from two different sources creates separate records — the UNIQUE constraint is `(source_id, event_id)`, not just `event_id`.

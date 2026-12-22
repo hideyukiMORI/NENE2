@@ -8,8 +8,8 @@ Types should carry the shape of the code. Documentation comments should explain 
 
 The standard direction is:
 
-- Write PHPDoc for framework public APIs and extension points.
-- Write TSDoc for frontend starter public utilities and exported types.
+- Write PHPDoc for public framework APIs and extension points.
+- Write TSDoc for the frontend starter's public utilities and exported types.
 - Avoid comments that only repeat native types.
 - Keep file headers minimal.
 - Use repository-level license metadata as the source of truth.
@@ -109,9 +109,9 @@ import type { Example } from './example';
 
 ## License Metadata
 
-The repository-level `LICENSE`, `composer.json`, and future `package.json` license fields are the source of truth for licensing.
+The repository-level `LICENSE` file and the license fields in `composer.json` and any future `package.json` are the source of truth for licensing.
 
-SPDX file headers are allowed only when a future distribution or compliance need requires them. If adopted, they should be introduced consistently through tooling instead of being added manually case by case.
+SPDX file headers are allowed only when a future distribution or compliance need requires them. If adopted, they should be introduced consistently through tooling instead of being added by hand on a case-by-case basis.
 
 Example if required later:
 

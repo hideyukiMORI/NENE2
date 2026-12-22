@@ -8,15 +8,15 @@ related: [add-rate-limiting, add-custom-route, multi-tenant-isolation]
 
 # Add a Disposable Demo
 
-This guide shows how to give your product an **invoice-style disposable demo**: a visitor
+This guide shows how to give your product a **disposable demo**: a visitor
 opens `GET /demo/{template}`, the app provisions a brand-new throwaway organization, seeds
-it with realistic industry data, seats an authenticated session, and 302-redirects into the
+it with realistic industry data, sets up ("seats") an authenticated session, and 302-redirects into the
 fresh tenant. A cron sweeper destroys demo orgs after a TTL. "Reset the demo" is simply
 hitting the URL again — a new org every time.
 
 The framework module is `Nene2\Demo`. It owns the product-independent orchestration
 (gate → throttle/capacity → slug allocation with conflict retry → provision → seed → seat)
-and the sweep decision (TTL + overflow). You implement four small interfaces that carry
+and the sweep decision (TTL + overflow). You implement five small interfaces that carry
 everything product-specific.
 
 **Prerequisite**: a working NENE2 application with a multi-tenant organization model
@@ -50,7 +50,7 @@ DEMO_MODE=1            # strictly parsed: only 1/true/yes enable it; off by defa
 # DEMO_SLUG_ATTEMPTS=5
 ```
 
-With `DEMO_MODE` unset the endpoint answers a plain 404 — you can ship the wiring dormant
+With `DEMO_MODE` unset, the endpoint returns a plain 404 — you can ship the wiring dormant
 and enable it per deployment.
 
 ## 2. Define the template key
@@ -78,9 +78,9 @@ enum DemoTemplate: string implements DemoTemplateKeyInterface
 ## 3. Implement the provisioner
 
 A thin wrapper over your existing "create organization" use case. Throw
-`SlugConflictException` on a taken slug (the handler retries with a fresh random slug),
+`SlugConflictException` if the slug is already taken (the handler retries with a fresh random slug),
 generate throwaway admin credentials internally, and return the admin's id — the
-framework never looks the admin up by role literal:
+framework never looks up the admin by a hard-coded role name:
 
 ```php
 final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInterface
@@ -112,7 +112,7 @@ final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInter
 The seed content is entirely yours. Two hard rules:
 
 - **Write through ONE injected connection** — the same executor the request already uses.
-  A second PDO to the same database deadlocks under SQLite (`database is locked`).
+  A second PDO connection to the same database deadlocks under SQLite (`database is locked`).
 - **Every row carries the explicit `$orgId`** — the demo route is org-less at entry, so
   seeding is a deliberate cross-tenant write into the org you just created. Never rely on
   a request-scoped tenant holder here.
@@ -139,8 +139,8 @@ looking current) and clamp historical events to today.
 ## 5. Implement the seater
 
 This is where your product's authentication lives, fully isolated. A cookie-session
-product issues its login cookies scoped to the new tenant and 302s into the SPA; a
-JWT-bearer product lands the SPA its own way:
+product issues its login cookies scoped to the new tenant and 302-redirects into the SPA; a
+JWT-bearer product hands off to the SPA in its own way:
 
 ```php
 final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
@@ -157,18 +157,18 @@ final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
 }
 ```
 
-Keep product-specific session semantics (e.g. a one-shot cookie where reloading drops to
+Keep product-specific session semantics (e.g. a one-shot cookie where reloading the page returns the user to
 the login screen) inside this class — they must not leak into the orchestration.
 
 ## 6. Implement the reaper
 
 > **Warning**: the typical "delete organization" use case does **not** cascade to child
-> tables — deleting only the org row strands orphan children forever. The reaper owns the
+> tables — deleting only the org row leaves orphaned child rows behind forever. The reaper owns the
 > full teardown, and the framework deliberately does not try to guess your schema.
 
 Delete child rows first (including grandchildren reachable only through a parent), then
 the org, then any residue outside the database (file stamps, caches). `reap()` must be
-**idempotent**: an org already swept by a concurrent run is success, not an error —
+**idempotent**: finding an org already swept by a concurrent run counts as success, not an error —
 `DisposableDemoSweeper` relies on this and does not catch your exceptions.
 
 ```php
@@ -222,7 +222,7 @@ tenant-resolution middleware, exempt `/demo/...` from org resolution.
 
 > **Warning**: the same caveats as [Add Rate Limiting](add-rate-limiting.md) apply to the
 > guard's throttle: `InMemoryRateLimitStorage` does not share state across PHP-FPM workers
-> (use Redis/Memcached/DB in production), and behind a reverse proxy inject a
+> (use Redis/Memcached/DB in production), and if you run behind a reverse proxy, inject a
 > `keyExtractor` that reads your trusted forwarded-IP header — otherwise every client
 > shares one bucket.
 
@@ -230,7 +230,7 @@ The guard's throttle defaults to **30 demo starts per hour per client IP**. If y
 `throttleLimit`, keep in mind that this style of demo is one-shot by design — "reset the
 demo" means re-clicking the link, and every click consumes a start — and that office and
 mobile-carrier NAT puts many legitimate visitors behind a single IP. A limit of 10/h
-starved normal use in production; do not go that low.
+blocked legitimate visitors in production; do not go that low.
 
 ## 8. Optional: brand the browser error page
 
@@ -258,8 +258,8 @@ $handler = new StartDisposableDemoHandler(
 ```
 
 The framework enforces the transport invariants no matter which renderer is wired: the
-page keeps the original error status, the original `Retry-After` header (429), and gets
-`X-Robots-Tag: noindex`. API clients (no `text/html` in `Accept`) and the success
+page keeps the original error status and the original `Retry-After` header (429), and it gets
+`X-Robots-Tag: noindex`. Responses to API clients (no `text/html` in `Accept`) and the success
 redirect stay byte-for-byte unchanged.
 
 Two hard rules for custom renderers:
@@ -278,7 +278,7 @@ Two hard rules for custom renderers:
   Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'
   ```
 
-  Add `script-src 'unsafe-inline'` only if the page really carries a script (e.g. a
+  Add `script-src 'unsafe-inline'` only if the page actually contains a script (e.g. a
   retry countdown). Inline allowances are safe here precisely because the page contains
   no request input. The bundled renderer already ships this CSP.
 
@@ -309,7 +309,7 @@ echo count($report->reapedOrgIds) . " demo orgs swept\n";
 ```
 
 Two criteria combine: orgs older than `DEMO_TTL_HOURS` expire, and only the newest
-`DEMO_MAX_ORGS` survive regardless of age (runaway insurance). The sweeper only ever sees
+`DEMO_MAX_ORGS` of the rest are kept, as a safeguard against runaway growth. The sweeper only ever sees
 the records you pass it — your query's `LIKE 'demo-%'` filter is what protects real
 organizations, so never widen it.
 
@@ -319,7 +319,7 @@ organizations, so never widen it.
 
 | Situation | Response |
 |---|---|
-| `DEMO_MODE` off | 404 `not-found` (indistinguishable from no route) |
+| `DEMO_MODE` off | 404 `not-found` (indistinguishable from a nonexistent route) |
 | Unknown `{template}` | 404 `not-found` |
 | Per-IP throttle exceeded | 429 `too-many-requests` + `Retry-After` |
 | Demo org ceiling reached | 503 `demo-capacity-exceeded` |

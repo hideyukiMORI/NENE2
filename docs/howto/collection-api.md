@@ -8,7 +8,7 @@ related: [bookmark-api, content-collection, content-pinning]
 
 # How-to: Collection API (User Curated Lists)
 
-> **FT reference**: FT299 (`NENE2-FT/collectionlog`) — User-curated article collections: is_public/private visibility (404 to non-owners for private), UNIQUE(collection_id, article_id) deduplication, position ordering, owner-only write access, 20 tests / 34 assertions PASS.
+> **FT reference**: FT299 (`NENE2-FT/collectionlog`) — User-curated article collections: public/private visibility (non-owners get 404 for private collections), UNIQUE(collection_id, article_id) deduplication, position ordering, owner-only write access, 20 tests / 34 assertions PASS.
 
 This guide shows how to build a user-curated collection API where users create named lists, add articles to them, and control public/private visibility.
 
@@ -37,7 +37,7 @@ CREATE TABLE collection_items (
 );
 ```
 
-`UNIQUE(collection_id, article_id)` prevents the same article appearing twice in a collection. `position` enables ordered display.
+`UNIQUE(collection_id, article_id)` prevents the same article from appearing twice in a collection. `position` enables ordered display.
 
 ## Endpoints
 
@@ -61,7 +61,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-Non-owners trying to access a private collection receive 404 — not 403. This prevents disclosing the existence of private collections.
+Non-owners trying to access a private collection receive 404 — not 403. This avoids disclosing the existence of private collections.
 
 ## Owner-Only Write Access
 
@@ -91,7 +91,7 @@ $this->repository->addItem($id, $articleId, date('c'));
 $isPublic = isset($body['is_public']) && $body['is_public'] === true;
 ```
 
-`is_public` is stored as INTEGER (0/1) in SQLite. On read: `(bool) $collection['is_public']`. On write: a strict `=== true` check prevents string `"true"` from enabling public access.
+`is_public` is stored as INTEGER (0/1) in SQLite. On read: `(bool) $collection['is_public']`. On write: a strict `=== true` check prevents the string `"true"` from enabling public access.
 
 ## Response Shape
 
@@ -127,5 +127,5 @@ private function formatCollection(array $collection, array $items): array
 | No `UNIQUE(collection_id, article_id)` | Same article added twice; confusing duplicate entries |
 | Accept `"true"` string for `is_public` | Type confusion: any string is truthy in loose comparison |
 | No position field | Items always appear in insertion order; no reordering possible |
-| DELETE collection without ownership check | Any user deletes any collection |
+| DELETE collection without ownership check | Any user can delete any collection |
 | Expose `item_count` without including items | Reveals collection size even to non-owners of private collections |

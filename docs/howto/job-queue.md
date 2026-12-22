@@ -8,7 +8,7 @@ related: [job-queue-with-retry, dead-letter-queue, notification-queue]
 
 # Background Job Queue with Retry and Idempotency
 
-This guide covers implementing a persistent background job queue in NENE2 applications. The pattern supports priority queues, automatic retry with backoff counters, and idempotent job creation.
+This guide covers implementing a persistent background job queue in NENE2 applications. The pattern supports priority queues, automatic retry with a retry counter, and idempotent job creation.
 
 ## Core concepts
 
@@ -50,7 +50,7 @@ POST /jobs/{id}/fail        → pending (retry_count+1) if retries remain
 
 ## Retry logic
 
-When a worker calls `fail`, the repository decides whether to requeue or permanently fail:
+When a worker calls `fail`, the repository decides whether to requeue the job or mark it as permanently failed:
 
 ```php
 public function fail(int $id, string $error, string $now): ?Job
@@ -77,7 +77,7 @@ public function fail(int $id, string $error, string $now): ?Job
 }
 ```
 
-The `error` field stores the **most recent** failure reason even on requeue, giving operators a diagnostic trail on the job record.
+The `error` field stores the **most recent** failure reason even on requeue, giving operators diagnostic information on the job record.
 
 ## Idempotency
 
@@ -150,7 +150,7 @@ Workers identify themselves with `worker_id` so operators can see which worker h
 
 ## Stalled job detection
 
-Jobs in `running` status with a `claimed_at` timestamp older than a threshold are stalled (worker crashed). A maintenance process should detect and requeue them:
+Jobs in `running` status with a `claimed_at` timestamp older than a threshold are considered stalled (the worker has probably crashed). A maintenance process should detect and requeue them:
 
 ```sql
 UPDATE jobs
@@ -163,7 +163,7 @@ WHERE status = 'running'
 
 ## max_retries=0 for non-retryable jobs
 
-Some jobs must not be retried (e.g., payments, external webhooks where replay would cause harm). Set `max_retries: 0` when creating:
+Some jobs must not be retried (e.g., payments, external webhooks where replay would cause harm). Set `max_retries: 0` when creating the job:
 
 ```json
 { "type": "charge-card", "max_retries": 0, "idempotency_key": "charge-order-99" }
@@ -173,8 +173,8 @@ The first `fail` call immediately transitions the job to `failed`.
 
 ## Design decisions
 
-**Why retry logic in the repository, not the worker?** The decision to requeue is a data-layer invariant (retry_count < max_retries), not business logic. Placing it in the repository keeps workers simple and prevents inconsistency from workers that implement the check differently.
+**Why retry logic in the repository, not the worker?** The decision to requeue is a data-layer invariant (retry_count < max_retries), not business logic. Placing it in the repository keeps workers simple and prevents inconsistencies caused by workers that implement the check differently.
 
-**Why UNIQUE constraint on idempotency_key at DB level?** Application-level checks have race conditions under concurrent requests. The DB constraint is the authoritative guard; the application-layer check is an optimization to avoid relying on exception handling.
+**Why a UNIQUE constraint on idempotency_key at the DB level?** Application-level checks have race conditions under concurrent requests. The DB constraint is the authoritative guard; the application-layer check is an optimization to avoid relying on exception handling.
 
-**Why store priority as an integer?** Allows adding intermediate priority levels later without schema changes. The human-readable label is derived, not stored.
+**Why store priority as an integer?** This allows intermediate priority levels to be added later without schema changes. The human-readable label is derived, not stored.

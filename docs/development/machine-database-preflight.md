@@ -1,8 +1,8 @@
 # Machine database preflight
 
-`POST /machine/database/preflight` lets an application inspect a *candidate* database read-only and
+`POST /machine/database/preflight` lets an application inspect a *candidate* database in read-only mode and
 answer one question: **"is this candidate database legitimate for me?"** Use it before pointing an
-application at an existing database — environment clones, restores/migrations, moving between DB
+application at an existing database — for example, when cloning an environment, restoring or migrating data, or moving between DB
 servers.
 
 The endpoint is auth-gated (`X-NENE2-API-Key`), strictly read-only, and resolves the candidate from
@@ -11,7 +11,7 @@ request body. See the OpenAPI operation `machineDatabasePreflight` for the reque
 
 ## The verdict
 
-The response carries reason codes only — never raw database names, hosts, or row data:
+The response carries only status values and reason codes — never raw database names, hosts, or row data:
 
 | Field | Meaning |
 |---|---|
@@ -62,8 +62,8 @@ $inspector = new DefaultDatabaseCandidateInspector(
 ## Backfilling an existing database
 
 The most important case — restoring or adopting a database that predates the identity marker — would
-fail closed if a missing marker were treated as "foreign". It is not. **An absent marker never
-refuses**: the verdict reports `app_identity: absent` with the `identity_unverified` reason code and
+fail closed if a missing marker were treated as "foreign". It is not treated that way. **An absent marker never
+causes a refusal**: the verdict reports `app_identity: absent` with the `identity_unverified` reason code and
 keeps the migration-based recommendation (so a compatible candidate stays `safe`/`needs_migration`).
 
 To adopt such a database, confirm the verdict is otherwise acceptable, then stamp it once:
@@ -75,10 +75,10 @@ $marker->stamp(new ApplicationIdentity('orders-prod'));
 ```
 
 After backfilling, subsequent preflights report `app_identity: match`. Only a marker that names a
-*different* application produces `mismatch` (and refuses).
+*different* application produces `mismatch` (and a refusal).
 
 ## Scope
 
 Identity and tenant matching consist only of the marker comparison — richer tenant resolution belongs in an
 application-specific `DatabaseCandidateInspector`. Applying a database switch, hot-swapping live
-connections, and running migrations are out of scope for this endpoint; it is read-only diagnosis.
+connections, and running migrations are out of scope for this endpoint; it performs read-only diagnosis only.

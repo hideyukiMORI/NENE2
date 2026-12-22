@@ -84,7 +84,7 @@ POST /login  {"email": "ghost@example.com", "password": "any"}
 → 401  {"type": ".../invalid-credentials", "detail": "Invalid email or password"}
 ```
 
-**Both cases return the same 401 with the identical `detail` message.** Returning 404 for an unknown email would let attackers probe the user database.
+**Both cases return the same 401 with an identical `detail` message.** Returning 404 for an unknown email would let attackers probe the user database.
 
 ```php
 // Test: same detail string
@@ -108,7 +108,7 @@ $hash = password_hash($plaintext, PASSWORD_ARGON2ID);
 
 PHP's `password_hash(PASSWORD_ARGON2ID)` automatically:
 - Generates a random salt per hash
-- Stores algorithm, parameters, salt and digest in one string
+- Stores the algorithm, parameters, salt, and digest in one string
 - Resists GPU brute force (memory-hard)
 
 ### Verification — Constant-Time

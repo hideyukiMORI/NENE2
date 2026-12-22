@@ -10,9 +10,9 @@ related: [use-fts5-search, search-autocomplete, dynamic-filter-query]
 
 > **FT reference**: FT254 (`NENE2-FT/ftslog`) — Full-text search with SQLite FTS5
 
-Demonstrates full-text search (FTS) using SQLite's built-in FTS5 extension. A virtual
+This guide demonstrates full-text search (FTS) using SQLite's built-in FTS5 extension. A virtual
 `posts_fts` table mirrors the `posts` table and is kept in sync via triggers.
-Searching uses `MATCH` with relevance-ranked results via `fts.rank`.
+Searches use `MATCH`, and results are ranked by relevance via `fts.rank`.
 
 ---
 
@@ -71,9 +71,9 @@ END;
 **`content='posts'`** declares `posts_fts` as an external content table — it stores FTS tokens
 but delegates actual text storage to `posts`. This avoids duplicating the full text.
 
-**`content_rowid='id'`** tells FTS5 which column in `posts` is the rowid to use for joining.
+**`content_rowid='id'`** tells FTS5 which column in `posts` to use as the rowid for joining.
 
-**Triggers** keep the FTS index in sync. Without them, inserts and updates to `posts`
+**Triggers** keep the FTS index in sync. Without them, inserts, updates, and deletes on `posts`
 would not be reflected in `posts_fts`. The delete trigger uses the special
 `'delete'` command syntax to remove a row from the FTS index.
 
@@ -223,7 +223,7 @@ GET /posts/search?q=php
 }
 ```
 
-`rank` is included in each result for client-side display or sorting purposes.
+`rank` is included in each result for client-side display or sorting.
 Lower (more negative) `rank` = higher relevance.
 
 ---

@@ -6,7 +6,7 @@ It is a development convenience, not a production backdoor.
 
 ## Position
 
-A local MCP server may expose read and write tools aligned with the shipped OpenAPI catalog. Write tools require JWT when `NENE2_LOCAL_JWT_SECRET` is set.
+A local MCP server may expose read and write tools aligned with the shipped OpenAPI catalog. Write tools require a JWT when `NENE2_LOCAL_JWT_SECRET` is set.
 
 It should use:
 
@@ -17,7 +17,7 @@ It should use:
 
 ## First Local Server
 
-NENE2 includes a first local-only stdio MCP server:
+NENE2 includes an initial local-only stdio MCP server:
 
 ```bash
 docker compose run --rm app php tools/local-mcp-server.php
@@ -58,9 +58,9 @@ Tools are loaded from `docs/mcp/tools.json`. Both read-only (`safety: read`) and
 
 Read tools (`getHealth`, `getFrameworkSmoke`, `listExampleNotes`, `getExampleNoteById`) map to HTTP GET. Arguments become path parameters or query string values.
 
-Write tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) map to HTTP POST, PUT, and DELETE respectively. Path parameters are interpolated from arguments; remaining arguments are sent as a JSON request body.
+Write tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) map to HTTP POST, PUT, and DELETE, respectively. Path parameters are interpolated from arguments; remaining arguments are sent as a JSON request body.
 
-The server communicates over newline-delimited JSON-RPC messages on stdio. It is intended for local MCP clients and development smoke checks, not direct browser use.
+The server communicates using newline-delimited JSON-RPC messages over stdio. It is intended for local MCP clients and development smoke checks, not direct browser use.
 
 Concrete local MCP client configuration examples live in `docs/integrations/local-mcp-client-configuration.md`.
 
@@ -85,7 +85,7 @@ A local MCP server should keep tools small and reviewable. If a tool needs busin
 
 ## Credentials
 
-Local MCP server configuration may name environment variables, but it must not commit credential values.
+Local MCP server configuration may name environment variables, but it must not contain credential values.
 
 Allowed examples:
 

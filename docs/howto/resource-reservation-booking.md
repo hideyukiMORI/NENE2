@@ -223,7 +223,7 @@ GET /resources/1/bookings  (no admin key)  → 401
 GET /resources/9999/bookings  X-Admin-Key: key  → 404
 ```
 
-Admin receives `user_id` in the response; public user endpoints never return `user_id`.
+Admins receive `user_id` in the response; user-facing endpoints never return `user_id`.
 
 ---
 
@@ -234,6 +234,6 @@ Admin receives `user_id` in the response; public user endpoints never return `us
 | Overlap check: `new.starts_at < existing.ends_at AND new.ends_at > existing.starts_at` (closed intervals) | Adjacent slots (end of A = start of B) are rejected as overlapping |
 | Return `user_id` in public booking responses | Exposes who owns each booking, enabling user enumeration |
 | Return 404 for wrong-user cancel | Attacker confirms the booking exists; use 403 to acknowledge ownership mismatch |
-| Accept `starts_at >= ends_at` | Zero or negative duration bookings corrupt availability calculations |
+| Accept `starts_at >= ends_at` | Zero- or negative-duration bookings corrupt availability calculations |
 | No resource_id scoping in overlap query | User A's booking on Resource 1 blocks Resource 2 (false conflict) |
 | Trust `user_id` from request body | Attacker makes bookings on behalf of any user; always read identity from `X-User-Id` header |

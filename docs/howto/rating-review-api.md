@@ -126,7 +126,7 @@ DELETE /items/product-1/ratings/nobody
 → 404
 ```
 
-After deletion, the summary re-computes immediately on the next request.
+After deletion, the summary is recomputed on the next request.
 
 ```php
 // Before: alice(5) + bob(1), average=3.0
@@ -164,7 +164,7 @@ GET /items/product-1/ratings/summary
 
 ### V-04 — XSS via Review Text ✅ SAFE
 
-**Risk**: Attacker stores `<script>alert(1)</script>` in `review` to execute JavaScript on clients that render the review HTML.
+**Risk**: Attacker stores `<script>alert(1)</script>` in `review` to execute JavaScript on clients that render the review as HTML.
 **Finding**: SAFE — The API returns `application/json`. JSON encoding escapes HTML special characters (`<`, `>`, `&`). As long as clients parse and render the JSON value as text (not `innerHTML`), stored XSS is prevented. Server-side HTML-encoding as an additional layer is recommended.
 
 ---
@@ -186,13 +186,13 @@ GET /items/product-1/ratings/summary
 ### V-07 — Summary Average Integer Truncation 🛡️ SAFE
 
 **Risk**: Averaging 3 ratings (5+3+4=12, 12/3=4.0) could lose precision on some DB engines.
-**Finding**: SAFE — `AVG()` in SQLite returns a float. PHP casts the result to `float` before encoding. `(int)(5+3)/2` style truncation is not used.
+**Finding**: SAFE — `AVG()` in SQLite returns a float. PHP casts the result to `float` before encoding. `(int)(5+3)/2`-style truncation is not used.
 
 ---
 
 ### V-08 — Distribution Missing Keys (Client Crash) 🛡️ SAFE
 
-**Risk**: If `distribution` omits keys for scores with zero ratings, clients that access `distribution[1]` crash with `undefined`.
+**Risk**: If `distribution` omits keys for scores with zero ratings, clients that access `distribution[1]` get `undefined` and may crash.
 **Finding**: SAFE — The API always returns all five keys (`1`–`5`) initialized to `0`. Clients do not need defensive null-checks.
 
 ---
@@ -200,13 +200,13 @@ GET /items/product-1/ratings/summary
 ### V-09 — Cross-Item Data Leak 🛡️ SAFE
 
 **Risk**: `GET /items/product-1/ratings` returns ratings from `product-2`.
-**Finding**: SAFE — All queries include `WHERE item_id = ?`. The isolation test explicitly verifies that rating `product-2` does not appear in `product-1`'s list.
+**Finding**: SAFE — All queries include `WHERE item_id = ?`. The isolation test explicitly verifies that a rating for `product-2` does not appear in `product-1`'s list.
 
 ---
 
 ### V-10 — Float Score to Bypass Integer Validation 🛡️ SAFE
 
-**Risk**: Attacker sends `score: 4.9` (rounds to 5) or `score: 5.1` (rounds to 5 or 6) to bypass range check.
+**Risk**: Attacker sends `score: 4.9` (rounds to 5) or `score: 5.1` (rounds to 5 or 6) to bypass the range check.
 **Finding**: SAFE — Score is validated as a strict integer. A JSON float fails type validation and returns 422 before any range check.
 
 ---
@@ -218,7 +218,7 @@ GET /items/product-1/ratings/summary
 | V-01 | Rating impersonation (IDOR on raterId) | ⚠️ EXPOSED |
 | V-02 | Score range bypass | 🛡️ SAFE |
 | V-03 | Average poisoning via bulk fake ratings | ⚠️ EXPOSED |
-| V-04 | XSS via review text | ✅ SAFE |
+| V-04 | XSS via review text | 🛡️ SAFE |
 | V-05 | SQL injection via itemId / raterId | 🛡️ SAFE |
 | V-06 | Unbounded review text (storage abuse) | ⚠️ EXPOSED |
 | V-07 | Summary average integer truncation | 🛡️ SAFE |

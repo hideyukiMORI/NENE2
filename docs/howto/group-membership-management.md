@@ -22,8 +22,8 @@ This guide walks through building a group system where users create groups, invi
 - `POST /groups` — create a group (creator becomes owner)
 - `GET /groups/{groupId}/members` — list members (members only)
 - `POST /groups/{groupId}/members` — add a member (owner/admin only, role: member or admin)
-- `DELETE /groups/{groupId}/members/{userId}` — remove member (owner/admin can remove others; anyone can self-leave)
-- `PUT /groups/{groupId}/members/{userId}/role` — change role (owner only)
+- `DELETE /groups/{groupId}/members/{userId}` — remove a member (owner/admin can remove others; anyone except the owner can self-leave)
+- `PUT /groups/{groupId}/members/{userId}/role` — change a member's role (owner only)
 
 ---
 
@@ -132,7 +132,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ## Add member handler — role validation
 
-The `owner` role cannot be assigned via the add-member API. This applies the same pattern as `TokenScope::tryFrom()` to `MemberRole::tryFrom()`:
+The `owner` role cannot be assigned via the add-member API. The handler validates the role with `MemberRole::tryFrom()`, the same pattern as `TokenScope::tryFrom()`:
 
 ```php
 $role = MemberRole::tryFrom($roleValue);
@@ -146,7 +146,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ## Remove member — self-leave and admin remove
 
-A member can leave their own group (self-leave) without admin rights. Owners and admins can remove others. The owner can never be removed:
+A member can leave a group (self-leave) without admin rights. Owners and admins can remove others. The owner can never be removed:
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -195,7 +195,7 @@ Twelve vulnerability tests verify the following:
 | VULN-I | SQL injection in group name | 201 (verbatim) | Pass |
 | VULN-J | Cross-group member operation | 403 | Pass |
 | VULN-K | Negative group ID | 404 | Pass |
-| VULN-L | Admin cannot change roles | 403 | Pass |
+| VULN-L | Admin tries to change roles | 403 | Pass |
 
 All 12 vulnerability tests pass. No vulnerabilities found.
 

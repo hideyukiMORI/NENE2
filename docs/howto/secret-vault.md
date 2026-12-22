@@ -9,7 +9,7 @@ related: [encrypted-field-storage, one-time-secrets, data-masking]
 # How-To: Personal Secret Vault API
 
 Demonstrates per-user key-value storage with HMAC integrity, IDOR prevention, and admin-only metadata access.
-Field trial: FT195 (`../NENE2-FT/vaultlog/`). Includes VULN-A~L security audit.
+Field trial: FT195 (`../NENE2-FT/vaultlog/`). Includes a VULN-A through VULN-L security audit.
 
 ---
 
@@ -76,7 +76,7 @@ if (!$this->repo->verifyIntegrity($entry)) {
 }
 ```
 
-This detects direct DB tampering (e.g., a compromised DBA changing values without going through the API).
+This detects direct DB tampering (e.g., a compromised DBA account changing values without going through the API).
 
 ---
 
@@ -88,7 +88,7 @@ Every query includes `user_id = :uid`:
 SELECT * FROM vault_entries WHERE user_id = :uid AND key_name = :key
 ```
 
-User 200 querying key `private-key` owned by user 100 gets a 404 — identical to "not found",
+User 200 querying key `private-key` owned by user 100 gets a 404 — the same response as for a key that does not exist,
 preventing enumeration of which keys exist for other users.
 
 Admin endpoints never return `value`:
@@ -116,13 +116,13 @@ private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';
 ```
 
 `\A` and `\z` anchors prevent partial matches. The character class is minimal:
-lowercase alphanumeric, dash, underscore. Length is bounded `{1,64}` — no backtracking amplification.
+lowercase alphanumeric, dash, underscore. Length is bounded by `{1,64}` — no backtracking amplification.
 
 This rejects:
 - Uppercase letters (`UPPER_CASE`)
 - Spaces or special characters
 - Path traversal fragments (`../etc/passwd`)
-- SQL-injectable strings (`' OR '1'='1`)
+- SQL injection strings (`' OR '1'='1`)
 - Empty string or strings > 64 chars
 
 ---
@@ -169,16 +169,16 @@ The handler maps these to HTTP status codes.
 
 | Check | Test | Result |
 |---|---|---|
-| VULN-A | SQL injection in key param / body | PASS — key validation rejects before query |
-| VULN-B | IDOR: user reads/deletes other user's key | PASS — 404 on cross-user access |
+| VULN-A | SQL injection in key param / body | PASS — key validation rejects the input before the query runs |
+| VULN-B | IDOR: user reads/deletes another user's key | PASS — 404 on cross-user access |
 | VULN-C | List returns only own entries | PASS — WHERE user_id scoped |
 | VULN-D | Admin key brute force / bypass | PASS — hash_equals + fail-closed |
-| VULN-E | XSS in value | PASS — stored as-is, JSON response not HTML |
+| VULN-E | XSS in value | PASS — stored as-is; the response is JSON, not HTML |
 | VULN-F | Key upsert idempotency | PASS — last write wins, no duplicates |
 | VULN-G | Path traversal in key | PASS — pattern rejects `..` and slashes |
 | VULN-H | Negative / zero user-id | PASS — ctype_digit + > 0 guard |
 | VULN-I | Very large user-id (overflow) | PASS — strlen > 18 guard |
-| VULN-J | Null byte in path | PASS — router / pattern reject |
+| VULN-J | Null byte in path | PASS — rejected by the router or the key pattern |
 | VULN-K | Overlong key in body | PASS — 422 validation |
 | VULN-L | Empty HMAC secret (no panic) | PASS — deterministic HMAC with empty key, no crash |
 

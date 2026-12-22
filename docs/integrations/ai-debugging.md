@@ -52,13 +52,13 @@ Do not include:
 - tokens, API keys, session ids, cookies, or `Authorization` headers
 - raw request bodies that may contain private data
 - database DSNs or credentials
-- private filesystem paths unless they are already part of committed repository paths
+- private filesystem paths unless they already appear in the committed repository
 
 ## MCP Tooling Direction
 
 Read-only MCP tools should return request id metadata when they call HTTP APIs and the response includes `X-Request-Id`.
 
-Mutation, admin, and destructive MCP tools must define audit behavior before implementation. The audit record should include request id when the tool maps to HTTP behavior.
+Mutation, admin, and destructive MCP tools must define audit behavior before implementation. The audit record should include the request id when the tool maps to HTTP behavior.
 
 ## Logging Relationship
 
@@ -68,4 +68,4 @@ AI debugging should use those structured fields as correlation points. It should
 
 ## Local Commands
 
-Use the safe command policy in `docs/integrations/local-ai-commands.md` before running local checks during debugging.
+Follow the safe command policy in `docs/integrations/local-ai-commands.md` when running local checks during debugging.

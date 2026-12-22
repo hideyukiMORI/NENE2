@@ -66,7 +66,7 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-The `ForTenant` suffix forces callers to supply the tenant ID. It also makes
+The `ForTenant` suffix signals that callers must supply the tenant ID. It also makes
 code review straightforward: any method without that suffix is a candidate for
 IDOR review.
 
@@ -219,7 +219,7 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-Every tenant-scoped table carries a `tenant_id NOT NULL` foreign key. This is
+Every tenant-scoped table carries a `tenant_id NOT NULL` foreign key. This constraint is
 enforced at the DB level in addition to the application-level filters.
 
 ---
@@ -277,7 +277,7 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 }
 ```
 
-Happy-path tests only verify that your own tenant's data works. Cross-tenant
+Happy-path tests only verify that access to your own tenant's data works. Cross-tenant
 tests are the only way to catch isolation failures.
 
 ---

@@ -67,7 +67,7 @@ enum ReportReason: string
 }
 ```
 
-`ReportReason::tryFrom($reasonStr)` rejects unknown values. The handler returns valid reasons in the error response:
+`ReportReason::tryFrom($reasonStr)` rejects unknown values. The handler returns the list of valid reasons in the error response:
 
 ```php
 $reason = ReportReason::tryFrom($reasonStr);
@@ -101,7 +101,7 @@ pending ──→ resolved (moderator action)
        └──→ dismissed (moderator action)
 ```
 
-Once resolved or dismissed, a report cannot transition. Attempting to change a non-pending report returns 422:
+Once resolved or dismissed, a report cannot change status again. Attempting to change a non-pending report returns 422:
 
 ```php
 if ($report['status'] !== 'pending') {
@@ -121,7 +121,7 @@ if ($actor === null || $actor['role'] !== 'moderator') {
 }
 ```
 
-Role is stored in the `users` table and checked on every privileged operation. A DB-level `CHECK (role IN ('user', 'moderator'))` prevents invalid roles from being inserted.
+The role is stored in the `users` table and checked on every privileged operation. A DB-level `CHECK (role IN ('user', 'moderator'))` prevents invalid roles from being inserted.
 
 ## Access Control: Reporter vs Moderator
 
@@ -136,7 +136,7 @@ if (!$isModerator && !$isReporter) {
 }
 ```
 
-Reporters can view their own reports to track status. Moderators see all reports.
+Reporters can view their own reports to track their status. Moderators see all reports.
 
 ## Resolution with Audit Trail
 
@@ -154,10 +154,10 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 |---|---|
 | Accept free-form reason string | Typos, injection, infinite categories; use enum allowlist |
 | No `UNIQUE(reporter_id, article_id)` | Same user submits dozens of reports for same article; bloated queue |
-| Return 409 on duplicate report | Retry-safe idempotency: duplicate → 200 with existing report, not error |
+| Return 409 on duplicate report | Breaks retry-safe idempotency; a duplicate should return 200 with the existing report, not an error |
 | Allow transition from resolved/dismissed | Resolved report re-opened; audit trail becomes unreliable |
 | No moderator role check on list/resolve | Any user reads all reports; privacy violation + audit bypass |
 | Return a reporter's report to another user | IDOR — always check reporter === actor or actor is moderator |
-| No `resolution_note` field | Moderators cannot communicate why a report was dismissed vs resolved |
+| No `resolution_note` field | Moderators cannot communicate why a report was dismissed rather than resolved |
 | No `resolved_by` field | Cannot audit which moderator took action |
 | DB CHECK only, no app validation | DB throws exception on invalid reason; user gets 500 instead of 422 |

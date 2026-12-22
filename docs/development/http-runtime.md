@@ -32,7 +32,7 @@ src/
 
 NENE2 should accept and return PSR-7 messages at the HTTP boundary.
 
-Controllers and handlers should not depend on superglobals directly. The front controller can translate server state into a PSR-7 server request through a PSR-17 compatible factory.
+Controllers and handlers should not depend on superglobals directly. The front controller can translate server state into a PSR-7 server request through a PSR-17-compatible factory.
 
 ### PSR-15
 
@@ -52,7 +52,7 @@ Logging and observability should use PSR-3, request id propagation, and adapter-
 
 ### PSR-17
 
-Response and stream creation should go through factories rather than direct implementation classes. This keeps the concrete PSR-7 implementation replaceable.
+Response and stream creation should go through factories rather than by instantiating implementation classes directly. This keeps the concrete PSR-7 implementation replaceable.
 
 ## Routing Policy
 
@@ -60,7 +60,7 @@ Routing should be explicit and small:
 
 - method and path matching are the first required features
 - route handlers should be callables, invokable classes, or request handlers
-- path parameters use `{name}` full path segments and are exposed as request attributes
+- path parameters occupy full path segments, written as `{name}`, and are exposed as request attributes
 - route groups and middleware attachment can be added incrementally
 - attribute routing is not a default requirement
 
@@ -84,7 +84,7 @@ The current direct smoke endpoint can remain until the first runtime skeleton is
 
 JSON APIs are the primary response surface. HTML responses are supported for thin pages, Swagger UI, SPA shells, and small operational screens.
 
-OpenAPI should describe public JSON responses. HTML responses should stay minimal and documented when they become stable behavior.
+OpenAPI should describe public JSON responses. HTML responses should stay minimal and should be documented once their behavior is stable.
 
 ## Error Handling Policy
 
@@ -93,11 +93,11 @@ Error handling should be centralized in `src/Error/`.
 The first implementation should distinguish:
 
 - domain/application exceptions that map to stable public responses
-- not found and method not allowed routing failures
+- not-found and method-not-allowed routing failures
 - validation failures
 - unexpected exceptions that become generic server errors
 
-The public JSON error shape will be defined in the Problem Details Issue.
+The public JSON error shape is defined in the API error response policy.
 
 NENE2 uses RFC 9457 Problem Details as the standard public JSON API error shape. See `docs/development/api-error-responses.md`.
 

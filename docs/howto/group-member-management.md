@@ -9,7 +9,7 @@ ft: FT291
 
 # How-to: Group Member Management
 
-> **FT reference**: FT291 (`NENE2-FT/grouplog`) — Group membership: MemberRole enum (owner/admin/member), UNIQUE(group_id, user_id), owner-cannot-be-removed guard, cross-group IDOR prevention, canManageMembers()/canChangeRoles() role hierarchy, VULN-A~L all SAFE, 38 tests / 101 assertions PASS.
+> **FT reference**: FT291 (`NENE2-FT/grouplog`) — Group membership: MemberRole enum (owner/admin/member), UNIQUE(group_id, user_id), owner-cannot-be-removed guard, cross-group IDOR prevention, canManageMembers()/canChangeRoles() role hierarchy, V-01 to V-12 all SAFE, 38 tests / 101 assertions PASS.
 
 This guide shows how to build a group management system with role-based membership control — owners, admins, and members with graduated permissions.
 
@@ -73,7 +73,7 @@ enum MemberRole: string
 Role capabilities:
 - **Owner**: can add/remove members and change roles; cannot be removed
 - **Admin**: can add/remove members, cannot change roles
-- **Member**: can only leave (remove self)
+- **Member**: can list members and leave (remove self); cannot manage others
 
 ## Actor Resolution
 
@@ -85,7 +85,7 @@ private function resolveActorId(ServerRequestInterface $request): int
 }
 ```
 
-Non-numeric headers return 0 (invalid). Every privileged operation validates the actor against the DB before proceeding.
+For non-numeric headers, the method returns 0 (invalid). Every privileged operation validates the actor against the DB before proceeding.
 
 ## Membership Check Before Any Operation
 
@@ -115,7 +115,7 @@ if ($role === null || $role === MemberRole::Owner) {
 }
 ```
 
-`owner` role cannot be assigned via the API — it is set only at group creation.
+The `owner` role cannot be assigned via the API — it is set only at group creation.
 
 ## Owner Cannot Be Removed
 
@@ -184,7 +184,7 @@ Only the owner can promote/demote members. The `owner` role cannot be assigned (
 ### V-04 — Privilege Escalation: admin promotes to owner ✅ SAFE
 
 **Risk**: Admin tries to assign `role = 'owner'` via add-member or change-role endpoints.
-**Finding**: SAFE — both endpoints reject `MemberRole::Owner` as a valid assignable role → 422.
+**Finding**: SAFE — neither endpoint accepts `MemberRole::Owner` as an assignable role → 422.
 
 ---
 
@@ -259,7 +259,7 @@ Only the owner can promote/demote members. The `owner` role cannot be assigned (
 | V-09 | SQL injection in group name | ✅ SAFE |
 | V-10 | Cross-group IDOR (owner of other group) | ✅ SAFE |
 | V-11 | Negative group ID | ✅ SAFE |
-| V-12 | Admin cannot change roles | ✅ SAFE |
+| V-12 | Privilege escalation: admin changes roles | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
 Membership check before every operation, `canManageMembers()`/`canChangeRoles()` role hierarchy, and owner-removal guard prevent all privilege escalation and IDOR vectors.
@@ -273,7 +273,7 @@ Membership check before every operation, `canManageMembers()`/`canChangeRoles()`
 | No membership check before listing members | Non-members enumerate all group users (IDOR) |
 | Allow `owner` role assignment via add-member | Any admin can silently take ownership |
 | Allow `owner` role assignment via change-role | Same — ownership theft with one request |
-| Skip `canManageMembers()` check | Regular members add/remove anyone |
+| Skip `canManageMembers()` check | Regular members can add or remove anyone |
 | Allow owner removal | Group loses its governing user |
 | No `UNIQUE(group_id, user_id)` | Same user added twice; duplicate membership records |
 | Only an `is_numeric()` check for X-User-Id | `"1.5"` passes `is_numeric`; use `(int)` cast + validate against DB |

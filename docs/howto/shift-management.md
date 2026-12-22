@@ -11,7 +11,7 @@ related: [reservation-availability-api, state-machine-audit-log, prevent-double-
 > **FT reference**: FT43 (`NENE2-FT/shiftlog`) — Employee Shift Scheduling API
 > **VULN**: FT225 — security / vulnerability assessment (V-01 through V-12)
 
-Demonstrates an employee shift scheduling API with overlap detection, transaction-scoped
+This guide demonstrates an employee shift scheduling API with overlap detection, transaction-scoped
 checks, ISO 8601 date comparisons, and custom exception handlers for domain errors.
 The VULN section systematically assesses every attack surface and records each finding.
 
@@ -45,7 +45,7 @@ $body = [
 ];
 ```
 
-`is_int()` / `is_string()` strict JSON type checks are applied. Empty strings are
+Strict JSON type checks (`is_int()` / `is_string()`) are applied. Empty strings are
 rejected after `trim()`.
 
 ```php
@@ -97,14 +97,14 @@ The overlap condition `starts_at < $endsAt AND ends_at > $startsAt` correctly ha
 four overlap configurations (partial from left, partial from right, contained, and containing).
 
 **Why transactional?** Without a transaction, two concurrent requests can both pass the
-overlap check simultaneously and create conflicting shifts. The transaction serialises
+overlap check simultaneously and create conflicting shifts. The transaction serializes
 the read-check-write sequence.
 
 ---
 
 ## ends_at > starts_at validation
 
-The application validates time ordering before the DB:
+The application validates the time order before the data reaches the DB:
 
 ```php
 if ($endsAt <= $startsAt) {
@@ -129,7 +129,7 @@ timezone offset or UTC**. Mixed-offset comparisons can produce wrong results:
 "2026-05-27T09:00:00+09:00" < "2026-05-27T01:00:00Z"  → wrong (same instant)
 ```
 
-**Recommendation**: Normalise all datetimes to UTC before storage:
+**Recommendation**: Normalize all datetimes to UTC before storage:
 
 ```php
 $utc      = new \DateTimeZone('UTC');
@@ -237,15 +237,15 @@ DELETE /shifts/1
 
 **Observed**: Both succeed. No token, session, or API key is required.
 
-**Verdict**: **EXPOSED** (by design for FT43 demo).
+**Verdict**: **EXPOSED** (by design for the FT43 demo).
 Production scheduling systems MUST gate mutations behind authentication.
-Use `MachineApiKeyMiddleware` (env: `NENE2_MACHINE_API_KEY`) or JWT Bearer.
+Use `MachineApiKeyMiddleware` (env: `NENE2_MACHINE_API_KEY`) or JWT bearer authentication.
 
 ---
 
 ### V-02 — No authorization: anyone can delete any shift
 
-**Attack**: Delete a shift that belongs to another employee without any ownership check.
+**Attack**: Delete a shift that belongs to another employee; no ownership check is performed.
 
 ```http
 DELETE /shifts/1   # succeeds for any authenticated or unauthenticated caller
@@ -253,8 +253,8 @@ DELETE /shifts/1   # succeeds for any authenticated or unauthenticated caller
 
 **Observed**: `204 No Content` regardless of caller identity.
 
-**Verdict**: **EXPOSED** (by design for FT43 demo).
-Add a manager/admin role check before deletion, or tie shifts to a requesting user.
+**Verdict**: **EXPOSED** (by design for the FT43 demo).
+Add a manager/admin role check before deletion, or tie each shift to a user and allow only that user to delete it.
 
 ---
 
@@ -267,7 +267,7 @@ Add a manager/admin role check before deletion, or tie shifts to a requesting us
 {"starts_at": "2026-01-01' OR '1'='1", "ends_at": "2026-01-02", "employee_id": 1}
 ```
 
-**Observed**: Employee created with the injection string as name. Shift `starts_at` is
+**Observed**: The employee is created with the injection string as the name. Shift `starts_at` is
 used in a parameterized query, so no SQL injection occurs.
 
 **Verdict**: **BLOCKED** — all queries use PDO parameterized statements. The stored
@@ -280,7 +280,7 @@ string is harmless in the DB; the only risk would be if it were later rendered a
 **Attack**: Send two concurrent `POST /shifts` requests with overlapping windows for the
 same employee.
 
-**Observed**: The overlap check runs inside `transactional()`. SQLite serialises writes
+**Observed**: The overlap check runs inside `transactional()`. SQLite serializes writes
 with WAL-mode locking; MySQL/PostgreSQL use `REPEATABLE READ` or `SERIALIZABLE` isolation
 when the transaction manager is configured correctly. The two concurrent requests cannot both
 pass the overlap check.
@@ -319,7 +319,7 @@ before inserting. The DB `CHECK(ends_at > starts_at)` is a backstop.
 
 **Observed**:
 - Negative/zero: The application does NOT validate `hourly_rate > 0` at the controller
-  layer. A negative value bypasses the app check and hits the DB `CHECK(hourly_rate > 0)`,
+  layer. A negative or zero value therefore reaches the DB `CHECK(hourly_rate > 0)`,
   which raises a DB exception. Without an explicit handler, this becomes a 500.
 - String `"free"`: `is_numeric()` returns false, so this is rejected with 422.
 
@@ -343,7 +343,7 @@ if (!isset($body['hourly_rate'])
 ```
 
 **Observed**: Accepted and stored. The application checks `trim() === ''` but does not
-parse the date. `DateTimeImmutable` silently normalises `2026-02-30` to `2026-03-02`,
+parse the date. `DateTimeImmutable` silently normalizes `2026-02-30` to `2026-03-02`,
 corrupting the stored value.
 
 **Verdict**: **EXPOSED** — add a round-trip check on both `starts_at` and `ends_at`:
@@ -365,7 +365,7 @@ or cause a slow query.
 GET /summary/weekly?from=1900-01-01&to=2099-12-31
 ```
 
-**Observed**: Query runs on all rows in the table. With a large dataset this can cause
+**Observed**: The query runs over all rows in the table. With a large dataset this can cause
 excessive memory use or a multi-second response.
 
 **Verdict**: **EXPOSED** — cap the maximum allowed range (e.g. 90 days) at the
@@ -409,7 +409,7 @@ if (mb_strlen($name) > 100) {
 
 **Observed**: `201 Created` — no length limit is enforced.
 
-**Verdict**: **EXPOSED** — add `mb_strlen($location) <= 200` check.
+**Verdict**: **EXPOSED** — add an `mb_strlen($location) <= 200` check.
 
 ---
 
@@ -440,11 +440,11 @@ DELETE /employees/0
 ```
 
 **Observed**: `404 Not Found` in each case. `(int) "abc"` = `0`; no shift/employee
-with ID 0 or negative exists, so `findShiftById(0)` throws `ShiftNotFoundException`,
+with a zero or negative ID exists, so `findShiftById(0)` throws `ShiftNotFoundException`,
 which the handler maps to 404.
 
 **Verdict**: **BLOCKED** in practice. Note: `(int) "9abc"` = `9` — if a record with
-ID 9 exists it would be returned. Use `ctype_digit()` for strict path-ID validation
+ID 9 exists, it is returned. Use `ctype_digit()` for strict path-ID validation
 when the difference matters.
 
 ---

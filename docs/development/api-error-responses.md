@@ -10,7 +10,7 @@ The standard direction is:
 
 - Use RFC 9457 Problem Details for public JSON API errors.
 - Keep internal exceptions separate from public error responses.
-- Add OpenAPI shared schemas before shipping stable error behavior.
+- Add shared OpenAPI schemas before shipping stable error behavior.
 - Use a structured `errors` array for validation details.
 - Avoid leaking secrets, stack traces, SQL, file paths, or private identifiers.
 
@@ -54,7 +54,7 @@ Canonical pattern:
 https://nene2.dev/problems/{problem-name}
 ```
 
-`nene2.dev` is the canonical NENE2 problem type domain. Stable problem type pages are served from `public_html/problems/{problem-name}/` and should be available at `https://nene2.dev/problems/{problem-name}` when the public domain is deployed.
+`nene2.dev` is the canonical NENE2 problem type domain. Stable problem type pages are served from `public_html/problems/{problem-name}/` and should be available at `https://nene2.dev/problems/{problem-name}` once the public domain is live.
 
 Do not change canonical problem type URIs after clients depend on them unless the change is treated as a public API compatibility decision.
 
@@ -128,4 +128,4 @@ Error response tests should verify:
 - safe `title` and `detail`
 - validation `errors` structure when applicable
 
-Avoid asserting full stack traces or environment-specific details.
+Avoid asserting on full stack traces or environment-specific details.

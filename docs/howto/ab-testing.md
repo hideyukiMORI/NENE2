@@ -102,7 +102,7 @@ class VariantAssigner
 }
 ```
 
-The DB stores the assignment on first call; subsequent calls return the stored variant, so assignment is deterministic and the database remains the source of truth.
+The database stores the assignment on the first call, and subsequent calls return the stored variant, so each user's assignment stays the same and the database remains the source of truth.
 
 ## Idempotent Assignment
 
@@ -151,10 +151,10 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 
 | Anti-pattern | Risk |
 |---|---|
-| Random (non-deterministic) assignment | Same user gets different variants on each call; inconsistent experience |
+| Random (non-deterministic) assignment | The same user may get a different variant on each call, which makes the experience inconsistent |
 | No `UNIQUE(experiment_id, user_id)` | Concurrent assignments create duplicate rows; user ends up in multiple variants |
 | Allow assignment in `draft` or `stopped` status | Draft experiments have no valid variants; stopped experiments should not collect new data |
 | Allow backward status transitions | `stopped → active` re-opens a closed experiment; contaminates historical data |
-| No weight validation (allow 0) | Zero total weight causes division-by-zero in bucket calculation |
-| Compute CVR in the application from all rows | Fetch all rows then loop; use `GROUP BY` SQL aggregation instead |
-| No event → assignment validation | Events without a valid assignment skew per-variant conversion rates |
+| No weight validation (allow 0) | A total weight of zero causes a division by zero in the bucket calculation |
+| Compute CVR in the application from all rows | Requires fetching every row and looping over it; use SQL `GROUP BY` aggregation instead |
+| No check that each event has a valid assignment | Events without a valid assignment skew per-variant conversion rates |

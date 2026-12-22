@@ -53,7 +53,7 @@ Only the transitions shown above are allowed; any other transition returns 409.
 | `POST`  | `/articles/{id}/unschedule` | Return to draft |
 | `POST`  | `/articles/{id}/archive` | Archive published article |
 | `GET`   | `/articles` | List (with `?status=` filter) |
-| `POST`  | `/publish-due` | Trigger scheduled articles past publish_at |
+| `POST`  | `/publish-due` | Publish scheduled articles whose publish_at has passed |
 
 ## Create Draft
 
@@ -107,7 +107,7 @@ POST /articles/1/unschedule  X-User-Id: 1
 
 ## Trigger Scheduled Articles
 
-A cron job or admin endpoint transitions all scheduled articles with `publish_at <= now`:
+A cron job or admin endpoint transitions all scheduled articles with `publish_at <= now` to published:
 
 ```php
 POST /publish-due
@@ -129,6 +129,6 @@ GET /articles?status=draft  X-User-Id: 1  → 200  // only own drafts
 |---|---|
 | Show draft to unauthenticated user | Leaks unpublished content |
 | Allow scheduling in the past | Article would publish "immediately" via the trigger job, bypassing review |
-| Use wall-clock now() in tests for the schedule trigger | Tests become time-dependent; use force-insert with a past `publish_at` in tests |
-| Hard-delete on archive | Lose audit trail; use status field |
+| Use wall-clock now() in tests for the schedule trigger | Tests become time-dependent; insert a scheduled article with a past `publish_at` directly in tests |
+| Hard-delete on archive | The audit trail is lost; use the status field instead |
 | Allow transition from archived → published | Brings back removed content; require explicit re-publish |

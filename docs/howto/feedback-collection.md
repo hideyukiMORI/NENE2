@@ -10,7 +10,7 @@ related: [rating-review-api, product-review-system]
 
 ## Overview
 
-A feedback system where users submit a score (1-5) and a comment for a target entity. Admins can list all feedback; a public stats endpoint shows aggregate averages.
+This guide describes a feedback system where users submit a score (1-5) and a comment for a target entity. Admins can list all feedback; a public stats endpoint shows aggregate averages.
 
 **Reference implementation**: `../NENE2-FT/feedbacklog/`
 
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 
 ## Duplicate Prevention
 
-`UNIQUE (user_id, target)` enforces one-feedback-per-user-per-target at the DB level. An application-level check runs first:
+`UNIQUE (user_id, target)` enforces one feedback entry per user per target at the DB level. An application-level check runs first:
 
 ```php
 $stmt = $this->pdo->prepare('SELECT id FROM feedback WHERE user_id = :uid AND target = :tgt');
@@ -60,7 +60,7 @@ if (!is_int($score) || $score < 1 || $score > 5) {
 SELECT COUNT(*) AS cnt, AVG(score) AS avg FROM feedback WHERE target = :tgt
 ```
 
-Return `null` average when count is zero to avoid `NaN` in JSON.
+Return `null` for the average when the count is zero to avoid `NaN` in JSON.
 
 ## HTTP Status Codes
 

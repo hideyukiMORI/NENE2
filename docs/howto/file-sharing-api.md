@@ -8,7 +8,7 @@ related: [file-metadata-sharing, enforce-resource-ownership, signed-url-download
 
 # How-to: File Sharing API
 
-> **FT reference**: FT303 (`NENE2-FT/filelog`) — File sharing API: private files return 404 (not 403) to non-owners, owner-only delete/visibility-change, view-share vs edit-share permission tiers, body `user_id` ignored (ownership from header), name length limit 255, size `is_int()` strict, VULN-A〜L all SAFE, 59 tests / 82 assertions PASS.
+> **FT reference**: FT303 (`NENE2-FT/filelog`) — File sharing API: private files return 404 (not 403) to non-owners, owner-only delete/visibility-change, view-share vs edit-share permission tiers, body `user_id` ignored (ownership from header), name length limit 255, size `is_int()` strict, V-01 to V-12 all SAFE, 59 tests / 82 assertions PASS.
 
 This guide shows how to build a file metadata API where users own files, control visibility, and share access with other users at view or edit level.
 
@@ -73,7 +73,7 @@ if ($file['visibility'] === 'private') {
 }
 ```
 
-Private files return 404 to non-owners and non-sharers. Returning 403 would reveal the file exists. Public files return 200 to all authenticated users.
+Private files return 404 to anyone who is neither the owner nor a share recipient. Returning 403 would reveal that the file exists. Public files return 200 to all authenticated users.
 
 ## Ownership From Header — Ignore Body user_id
 
@@ -83,7 +83,7 @@ $userId = $this->requireUserId($request);
 $id = $this->repo->create($userId, $name, $size, $mimeType, $description, $visibility, $now);
 ```
 
-The file's `user_id` is always taken from the `X-User-Id` header. Any `user_id` in the request body is silently ignored. This prevents ownership injection attacks (VULN-E).
+The file's `user_id` is always taken from the `X-User-Id` header. Any `user_id` in the request body is silently ignored. This prevents ownership injection attacks (V-05).
 
 ## View-Share vs Edit-Share — Two Tiers
 
@@ -125,8 +125,8 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 }
 ```
 
-- `size`: `is_int()` rejects floats like `1.5` (VULN-I)
-- `name`: max 255 characters — prevents oversized input crash (VULN-H)
+- `size`: `is_int()` rejects floats like `1.5` (V-09)
+- `name`: max 255 characters — prevents crashes caused by oversized input (V-08)
 - `visibility`: `in_array($value, ['private', 'public'], true)` strict allowlist
 
 ## Share Removal — Owner Only
@@ -138,7 +138,7 @@ if ((int) $file['user_id'] !== $userId) {
 }
 ```
 
-The shared-with user cannot remove themselves from a share — only the owner can manage shares. Non-owners get 404 (not 403) to hide the file's existence (VULN-F).
+A user the file is shared with cannot remove themselves from the share — only the owner can manage shares. Non-owners get 404 (not 403) to hide the file's existence (V-06).
 
 ## User ID Validation — Reject Zero and Negative
 
@@ -150,7 +150,7 @@ if ($userId <= 0) {
 }
 ```
 
-`X-User-Id: 0` and `X-User-Id: -1` return 401 (VULN-L). Only positive integers are valid user IDs.
+`X-User-Id: 0` and `X-User-Id: -1` return 401 (V-12). Only positive integers are valid user IDs.
 
 ---
 
@@ -180,7 +180,7 @@ if ($userId <= 0) {
 ### V-04 — Privilege escalation: view-share attempts edit ✅ SAFE
 
 **Risk**: User with view-only share calls PUT to modify the file.
-**Finding**: SAFE — edit check requires `can_edit = 1`; view-share returns 403.
+**Finding**: SAFE — edit check requires `can_edit = 1`; a view-share user gets 403.
 
 ---
 
@@ -194,7 +194,7 @@ if ($userId <= 0) {
 ### V-06 — Share removal by non-owner ✅ SAFE
 
 **Risk**: Shared user removes themselves from the share list.
-**Finding**: SAFE — share delete endpoint checks file ownership; non-owner returns 404.
+**Finding**: SAFE — share delete endpoint checks file ownership; a non-owner gets 404.
 
 ---
 
@@ -222,7 +222,7 @@ if ($userId <= 0) {
 ### V-10 — Edit-share escalates visibility to public ✅ SAFE
 
 **Risk**: Edit-share user sets `"visibility": "public"` to expose a private file.
-**Finding**: SAFE — visibility changes are owner-only; edit-share's visibility field in PUT body is silently ignored.
+**Finding**: SAFE — visibility changes are owner-only; the visibility field in an edit-share user's PUT body is silently ignored.
 
 ---
 
@@ -269,7 +269,7 @@ Private-file 404 pattern, header-only ownership, two-tier share permissions, str
 | Return 403 for private file to non-owner | Reveals file existence to unauthorized users |
 | Accept `user_id` from request body for ownership | Any authenticated user can claim ownership of any file |
 | Allow view-share to call PUT | Shared viewers can modify file metadata |
-| Allow edit-share to change visibility | Shared editors expose private files to public |
+| Allow edit-share to change visibility | Shared editors can expose private files to the public |
 | Allow shared user to remove their own share | Shared users can take access management out of the owner's hands |
 | Accept `size: 1.5` (float) | Type confusion; non-integer file sizes corrupt size tracking |
 | No `name` length limit | Long filenames can cause DB column overflow or memory issues |

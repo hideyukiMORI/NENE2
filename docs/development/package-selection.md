@@ -51,7 +51,7 @@ Prefer packages that:
 Avoid packages that:
 
 - require hidden global containers
-- depend on heavy framework runtime assumptions
+- assume a heavy framework runtime
 - force unrelated conventions into NENE2 core
 - require broad magic or code generation before the project needs it
 - make public API behavior hard to trace
@@ -89,7 +89,7 @@ Examples:
 
 When adding a package:
 
-- use the latest stable compatible major by default
+- use the latest stable, compatible major version by default
 - document intentional lag behind current stable releases
 - avoid unstable pre-release packages unless the feature explicitly requires them
 - commit lockfile updates when the package manager uses a lockfile

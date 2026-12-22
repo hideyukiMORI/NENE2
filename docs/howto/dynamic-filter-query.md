@@ -8,7 +8,7 @@ related: [dynamic-sort-order-injection, multi-value-tag-filter]
 
 # How-to: Dynamic Filter Query (Dynamic WHERE Clause)
 
-> **Related scenarios**: DX Scenario 03, 18, 22, 25, 29, 30, 33, 37, 38, 41, 47, 48 — the most frequently cited missing howto across 50 DX scenarios.
+> **Related scenarios**: DX Scenarios 03, 18, 22, 25, 29, 30, 33, 37, 38, 41, 47, 48 — the most frequently cited missing howto across 50 DX scenarios.
 
 Many list endpoints accept optional query parameters that translate into SQL conditions.
 The key challenge: when a parameter is absent (`null`), the condition must be **skipped entirely** — not compared against `NULL` in SQL.
@@ -62,7 +62,7 @@ public function search(
 
 ## Anti-pattern: `WHERE 1=1`
 
-A common alternative is `WHERE 1=1` as the seed condition, then always appending `AND`:
+A common alternative is to use `WHERE 1=1` as the seed condition and then always append `AND`:
 
 ```php
 // Works, but less clear:
@@ -134,7 +134,7 @@ provide only one bound (e.g., "price up to 5M, no lower limit").
 
 ## Enum / allowlist filter
 
-When a parameter value must come from a fixed set, validate before adding to `$conditions`:
+When a parameter value must come from a fixed set, validate it before adding the condition to `$conditions`:
 
 ```php
 private const VALID_STATUSES = ['draft', 'published', 'archived'];
@@ -182,7 +182,7 @@ public function filterByCategories(array $categoryIds): array
 ```
 
 `array_fill(0, count($ids), '?')` generates the correct number of `?` placeholders.
-Never use `implode(',', $categoryIds)` to build an `IN (1,2,3)` string — that is SQL injection.
+Never use `implode(',', $categoryIds)` to build an `IN (1,2,3)` string — that allows SQL injection.
 
 For AND semantics (items that match **all** given tags), see [`multi-value-tag-filter.md`](multi-value-tag-filter.md).
 
@@ -280,7 +280,7 @@ $sortBy     = QueryStringParser::string($request, 'sort');       // ?string
 $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 ```
 
-All helpers return `null` when the parameter is absent or cannot be parsed to the target type.
+All helpers return `null` when the parameter is absent or cannot be parsed as the target type.
 Pass these values, which may be `null`, directly to the repository method — the method skips
 conditions where the value is `null`.
 

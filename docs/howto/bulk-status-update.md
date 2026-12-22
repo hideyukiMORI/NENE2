@@ -11,9 +11,9 @@ related: [bulk-operations-partial-success, batch-api-partial-success, implement-
 > **FT reference**: FT85 (`NENE2-FT/bulkupdatelog`) — Bulk Status Update API
 > **VULN**: FT231 — security / vulnerability assessment (V-01 through V-10)
 
-Demonstrates two patterns for bulk status mutation: per-item updates (each item gets its
-own target status) and homogeneous bulk update (all items get the same status). Both
-support partial success — the response reports which IDs succeeded and which failed.
+This guide demonstrates two patterns for updating statuses in bulk: per-item updates (each item gets its
+own target status) and homogeneous bulk updates (all items get the same status). Both
+support partial success — the response reports which IDs succeeded, and the per-item endpoint also reports which failed.
 
 ---
 
@@ -94,7 +94,7 @@ public function bulkUpdateStatus(array $items, string $now): BulkUpdateResult
 }
 ```
 
-HTTP status is always `200 OK` — even when all items fail. The caller must inspect
+Once the request passes validation, the HTTP status is always `200 OK` — even when all items fail. The caller must inspect
 `failed` to detect per-item errors.
 
 ---
@@ -138,7 +138,7 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 ```
 
 `implode(',', array_fill(0, count($ids), '?'))` generates the correct number of `?`
-placeholders — safe, parameterised.
+placeholders, so the query stays safely parameterised.
 
 ---
 
@@ -203,10 +203,10 @@ in production. Restrict bulk mutations to the task owner or an admin role.
 ```
 
 **Observed**: Processed in a loop — each item runs one `UPDATE` query. For 100,000
-items, this executes 100,000 individual SQL statements in a tight loop without a batch
+items, this executes 100,000 individual SQL statements in a tight loop with no batch
 size limit.
 
-**Verdict**: **EXPOSED** — add a maximum batch size limit:
+**Verdict**: **EXPOSED** — add a maximum batch size:
 ```php
 $maxBatchSize = 500;
 if (count($updates) > $maxBatchSize) {
@@ -224,7 +224,7 @@ if (count($updates) > $maxBatchSize) {
 {"ids": ["1; DROP TABLE tasks; --", 1, 2]}
 ```
 
-**Observed**: The string `"1; DROP TABLE tasks; --"` is rejected by the `is_int()` filter
+**Observed**: The string `"1; DROP TABLE tasks; --"` is dropped by the `is_int()` filter
 in `array_filter()`. Only integers reach the `IN` clause. The `implode` + `array_fill`
 pattern generates the correct number of `?` placeholders — no string concatenation of
 user data.
@@ -256,7 +256,7 @@ user data.
 {"updates": [{"id": 1, "status": "hacked"}]}
 ```
 
-**Observed**: Item added to `$failed` with `'error' => 'invalid status value'`. 
+**Observed**: The item is added to `$failed` with `'error' => 'invalid status value'`. 
 `TaskStatus::tryFrom("hacked")` returns `null`.
 
 **Verdict**: **BLOCKED** — backed enum `tryFrom()` rejects unknown values.
@@ -289,9 +289,9 @@ user data.
 **Observed**: Both updates succeed. The second UPDATE overwrites the first — the task ends
 up as `cancelled`. No deduplication occurs.
 
-**Verdict**: **ACCEPTED BY DESIGN** — last-write-wins semantics are consistent for
+**Verdict**: **ACCEPTED BY DESIGN** — last-write-wins semantics are acceptable for
 simple task management. If conflicts should be rejected, check `ids` for duplicates before
-processing and return an error on duplicates.
+processing and return an error if any are found.
 
 ---
 
@@ -340,7 +340,7 @@ responses return `updated` IDs (since the rows still exist with `status = done`)
 
 **Verdict**: **BLOCKED** — idempotent writes. Both requests produce the same result
 (all IDs set to `done`). For `status` updates where the target status differs per
-caller, concurrent writes use last-write-wins.
+caller, concurrent writes follow last-write-wins semantics.
 
 ---
 
@@ -361,12 +361,12 @@ caller, concurrent writes use last-write-wins.
 
 **Real vulnerabilities to fix before production**:
 1. **V-01** — Add authentication and authorisation
-2. **V-02** — Add a maximum batch size limit (e.g. 500 items)
+2. **V-02** — Add a maximum batch size (e.g. 500 items)
 
 ---
 
 ## Related howtos
 
 - [`implement-bulk-endpoint.md`](implement-bulk-endpoint.md) — bulk create with per-item errors
-- [`batch-api-partial-success.md`](batch-api-partial-success.md) — partial success patterns
-- [`approval-workflow.md`](approval-workflow.md) — status transitions with enum guard
+- [`batch-api-partial-success.md`](batch-api-partial-success.md) — partial-success patterns
+- [`approval-workflow.md`](approval-workflow.md) — status transitions with an enum guard

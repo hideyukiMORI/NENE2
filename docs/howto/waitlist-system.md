@@ -114,7 +114,7 @@ private function handleTransition(int $id, WaitlistStatus $newStatus): ResponseI
 }
 ```
 
-`match` is exhaustive — the `default` case catches any unexpected return values from the repository.
+The `default` arm makes the `match` exhaustive: it catches any unexpected return value from the repository.
 
 ## Leave (Only While Waiting)
 
@@ -127,7 +127,7 @@ return match ($result) {
 };
 ```
 
-Once approved or declined, a user cannot leave — the decision on their entry stays on record. This prevents gaming the system (getting approved and then leaving to avoid being tracked).
+Once approved or declined, a user cannot leave — the decision on their entry stays on record. This prevents users from gaming the system (getting approved and then leaving to avoid being tracked).
 
 ## Admin Authentication
 
@@ -141,7 +141,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-`hash_equals()` prevents timing attacks. Empty admin key always returns false (fail-closed).
+`hash_equals()` prevents timing attacks. If the admin key is empty, the check always returns false (fail-closed).
 
 ## Note Validation
 
@@ -157,7 +157,7 @@ private function resolveNote(mixed $raw): ?string
 }
 ```
 
-Notes are optional (null if absent/empty), max 500 characters, truncated (not rejected) if too long.
+Notes are optional (null if absent or empty), limited to 500 characters, and truncated (not rejected) if too long.
 
 ---
 
@@ -172,5 +172,5 @@ Notes are optional (null if absent/empty), max 500 characters, truncated (not re
 | Return position based on `id ASC` counting all entries | Counts approved/declined users; position number is misleading |
 | Store admin key in DB | Key rotation requires DB update; use env var instead |
 | Use `==` instead of `hash_equals()` for admin key | Timing attack reveals key one character at a time |
-| No admin fail-closed | Empty key in env allows unauthenticated admin access |
+| No fail-closed check for the admin key | Empty key in env allows unauthenticated admin access |
 | Reject note if over limit | UX: truncating is friendlier than rejecting for soft metadata like notes |

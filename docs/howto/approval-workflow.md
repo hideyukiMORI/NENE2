@@ -209,11 +209,11 @@ CREATE TABLE requests (
 );
 ```
 
-Nullable review columns (`reviewer`, `review_note`, `reviewed_at`, but not `submitted_at`) are cleared
+The nullable review columns (`reviewer`, `review_note`, and `reviewed_at`, but not `submitted_at`) are cleared
 to `NULL` on rework, keeping the schema clean without adding a `rework_count` column.
 
 > **Enhancement**: add a `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))`
-> as a DB-level backstop to match the enum values.
+> as a DB-level backstop that matches the enum values.
 
 ---
 
@@ -237,19 +237,19 @@ private function list(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ApprovalStatus::tryFrom()` returns `null` for unknown status strings → 422. When
+`ApprovalStatus::tryFrom()` returns `null` for unknown status strings, which results in a 422 response. When
 `$statusRaw === null` (no filter), all requests are returned.
 
 ---
 
 ## Adding a new transition
 
-To add a `cancelled` state that can be reached from any non-terminal state:
+To add a `cancelled` state that can be reached from any state before approval or rejection:
 
 1. Add `case Cancelled = 'cancelled';` to `ApprovalStatus`.
 2. Update `allowedTransitions()` for `Draft`, `Submitted`, and `UnderReview` to
    include `self::Cancelled`.
-3. Add `POST /requests/{id}/cancel` route and handler.
+3. Add a `POST /requests/{id}/cancel` route and handler.
 4. Write the DB UPDATE in the repository.
 5. Update the schema `CHECK` constraint (if added).
 

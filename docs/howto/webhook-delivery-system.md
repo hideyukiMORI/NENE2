@@ -8,7 +8,7 @@ related: [webhook-delivery-api, webhook-delivery, webhook-signature-verification
 
 # How-to: Webhook Delivery System
 
-> **FT reference**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook delivery system: SSRF protection via UrlValidator (HTTPS-only, private IP blocklist, CRLF injection prevention), HMAC-SHA256 signature with timestamp binding, secret stored as SHA-256 hash (never plaintext), secret not returned in GET responses, deactivated endpoints skip delivery, event type isolation, ATK-01〜12 all BLOCKED, 31 tests / 47 assertions PASS.
+> **FT reference**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook delivery system: SSRF protection via UrlValidator (HTTPS-only, private IP blocklist, CRLF injection prevention), HMAC-SHA256 signature with timestamp binding, secret stored as SHA-256 hash (never plaintext), secret not returned in GET responses, deactivated endpoints skip delivery, event type isolation, ATK-01 to ATK-12 all BLOCKED, 31 tests / 47 assertions PASS.
 
 This guide shows how to build a webhook delivery system where webhook secrets are protected, URLs are validated against SSRF attacks, and payloads are signed with timestamps to prevent replay attacks.
 
@@ -163,7 +163,7 @@ if (!(bool) $endpoint['active']) {
 }
 ```
 
-Deactivated endpoints receive no new deliveries. This allows disabling a webhook without deleting the endpoint or its delivery history.
+Deactivated endpoints receive no new deliveries. This lets you disable a webhook without deleting the endpoint or its delivery history.
 
 ## Event Type Isolation
 
@@ -260,7 +260,7 @@ An endpoint subscribed to `order.created` does not receive `order.cancelled` eve
 ### ATK-12 — Forged Signature with Wrong Secret 🚫 BLOCKED
 
 **Attack**: Compute HMAC with a guessed/different secret, submit as valid signature.
-**Result**: BLOCKED — receiver validates with stored secret hash; forged HMAC doesn't match.
+**Result**: BLOCKED — receiver recomputes the HMAC with the shared raw secret; forged HMAC doesn't match.
 
 ---
 

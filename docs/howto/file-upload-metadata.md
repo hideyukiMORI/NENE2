@@ -8,7 +8,7 @@ related: [file-upload, file-metadata-sharing, file-sharing-api]
 
 # How-to: File Upload Metadata API (VULN-A~L)
 
-This guide demonstrates secure file upload metadata management covering VULN-A through VULN-L.
+This guide demonstrates how to manage file upload metadata securely, covering selected items from the VULN-A through VULN-L checklist.
 
 ## Pattern Overview
 
@@ -34,7 +34,7 @@ All queries use PDO prepared statements. Filenames and MIME types submitted by u
 
 ## VULN-B: Mass Assignment + MIME Allowlist
 
-Only an explicit allowlist of MIME types is accepted:
+Only MIME types on an explicit allowlist are accepted:
 
 ```php
 private const array ALLOWED_MIMES = [
@@ -77,11 +77,11 @@ if (str_contains($filename, '/') || str_contains($filename, '\\') || str_contain
 }
 ```
 
-This prevents filenames like `../etc/passwd`, `C:\Windows\cmd.exe`, or `subdir/evil.php`.
+This blocks filenames like `../etc/passwd`, `C:\Windows\cmd.exe`, or `subdir/evil.php`.
 
 ## VULN-G: ReDoS
 
-IDs in path params are validated with `ctype_digit()`, never regex.
+IDs in path params are validated with `ctype_digit()`, never with a regex.
 
 ## VULN-I: Negative / Zero Values
 
@@ -95,9 +95,9 @@ Zero and negative sizes are rejected.
 
 ## VULN-J: Type Confusion
 
-- `mime_type` must be `is_string()` — integer `123` is rejected.
-- `size_bytes` must be `is_int()` — string `"1024"` and float `100.5` are rejected.
-- `is_public` must be `is_bool()` — string `"true"` and integer `1` are rejected.
+- `mime_type` must pass `is_string()` — integer `123` is rejected.
+- `size_bytes` must pass `is_int()` — string `"1024"` and float `100.5` are rejected.
+- `is_public` must pass `is_bool()` — string `"true"` and integer `1` are rejected.
 
 ## Validation Summary
 
@@ -121,4 +121,4 @@ GET    /users/{userId}/uploads  List user's uploads (owner or admin)
 ## See Also
 
 - FT210 source: `../NENE2-FT/uploadlog/`
-- Related: `docs/howto/wish-list-api.md` (FT207, also VULN)
+- Related: `docs/howto/wish-list-api.md` (FT207, which also includes a VULN assessment)

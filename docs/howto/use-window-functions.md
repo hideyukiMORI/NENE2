@@ -10,7 +10,7 @@ related: [use-transactions, leaderboard-ranking, add-database-endpoint]
 
 Window functions compute a value across a set of rows *related to the current row* without collapsing them into a single group (the way `GROUP BY` does). They are the right tool for **ranking**, **running totals**, and **period-over-period comparison** — three patterns that are awkward and slow to do in PHP after the fact.
 
-SQLite has supported window functions since **3.25.0** (2018). NENE2 ships with PHP's bundled SQLite, which is well past that; MySQL 8.0+ and PostgreSQL also support the same syntax, so these queries port across the three adapters NENE2 targets.
+SQLite has supported window functions since **3.25.0** (2018). NENE2 uses the SQLite library bundled with PHP, which is well past that version; MySQL 8.0+ and PostgreSQL also support the same syntax, so these queries port across the three adapters NENE2 targets.
 
 You run them through `DatabaseQueryExecutorInterface::fetchAll()` like any other read query — there is no special framework support to wire up.
 
@@ -52,7 +52,7 @@ The three differ only in how they treat ties. Given two players tied at 150 in `
 | a      | chess | 100    | 3            | 3      | 2            |
 
 - **`ROW_NUMBER`** — always unique (1, 2, 3). Use it for stable pagination cursors or "pick exactly one per group".
-- **`RANK`** — ties share a rank, then it skips (1, 1, 3). Use it for leaderboards where "joint 1st" is meaningful.
+- **`RANK`** — ties share a rank, and the following ranks are skipped (1, 1, 3). Use it for leaderboards where "joint 1st" is meaningful.
 - **`DENSE_RANK`** — ties share a rank, no gap (1, 1, 2). Use it for "tier" / grade buckets.
 
 > Pick the rank function deliberately. A leaderboard that shows two "rank 2" players and no "rank 1" is almost always a `RANK`/`ROW_NUMBER` mix-up.
@@ -118,7 +118,7 @@ ORDER BY created_at;
 | 2026-01-03 | 150    | 0     |
 | 2026-01-04 | 90     | −60   |
 
-The first row's `delta` is `NULL` because there is no previous row. Supply a default to avoid null-handling downstream: `LAG(points, 1, 0)` returns `0` instead of `NULL` for the first row. Map `NULL` to a typed value in your DTO rather than leaking it into the JSON response.
+The first row's `delta` is `NULL` because there is no previous row. Supply a default to avoid null-handling downstream: `LAG(points, 1, 0)` returns `0` instead of `NULL` for the first row. Otherwise, map `NULL` to a typed value in your DTO rather than leaking it into the JSON response.
 
 ---
 

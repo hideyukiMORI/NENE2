@@ -1,6 +1,6 @@
 # View Rendering Policy
 
-NENE2 is API first. HTML output exists, but it should stay thin and optional.
+NENE2 is API-first. HTML output exists, but it should stay thin and optional.
 
 ## Position
 
@@ -11,7 +11,7 @@ The standard NENE2 approach is:
 - JSON APIs are the primary interface.
 - Rich UI belongs in optional React/Vue frontends.
 - Server HTML is for thin pages, SPA shells, API docs, small error pages, and simple operational screens.
-- Native PHP templates and static HTML are enough for the first standard path.
+- Native PHP templates and static HTML are enough for the initial standard approach.
 - Template engines such as Twig can be added later as adapters.
 
 ## Standard Directories
@@ -63,7 +63,7 @@ The first renderer implementation should define a small escape function or helpe
 
 View tests should focus on behavior:
 
-- rendered status code and content type
+- response status code and content type
 - template variables passed correctly
 - escaping behavior for untrusted input
 - integration with response objects

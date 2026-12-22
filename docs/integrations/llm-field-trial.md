@@ -2,8 +2,8 @@
 
 > **Status (2026-07): historical direction.** This document captured the next practical
 > step at the `v0.1.1` delivery-starter checkpoint. The first field trial has since been
-> run and the field-trial loop grew to FT352; on 2026-07-04 the field-trial loop was demoted (no fixed
-> deadline) in favour of the installer toolkit and business lanes. For current work see
+> run, and the field-trial loop has grown to FT352; on 2026-07-04 the loop was given lower priority (no fixed
+> deadline) in favor of the installer toolkit and business lanes. For current work see
 > `nene-origin/internal-docs/nene2/todo/current.md`; for the loop mechanics see `nene-origin/internal-docs/nene2/todo/ft-loop-workflow.md`.
 
 This document records the next practical step after the `v0.1.1` delivery-starter checkpoint.
@@ -26,9 +26,9 @@ The most useful next evidence is:
 
 ## Why This Matters
 
-Until this happens, NENE2 is still mostly a well-prepared starter.
+Until the field trial happens, NENE2 is still mostly a well-prepared starter.
 
-After this happens, NENE2 has evidence that:
+After the field trial, NENE2 will have evidence that:
 
 - its docs are usable outside the original implementation chat
 - its MCP integration works in an actual LLM-assisted workflow
@@ -48,7 +48,7 @@ Recommended scenario:
 3. Add one new read-only endpoint using `docs/development/endpoint-scaffold.md`.
 4. Update OpenAPI and tests in the same change.
 5. Connect a local MCP client using `docs/integrations/local-mcp-client-configuration.md`.
-6. Call at least one MCP tool such as `getHealth` through the local server.
+6. Call at least one MCP tool, such as `getHealth`, through the local server.
 7. Record the request id, command or client action, result, and any friction.
 8. Write a short field-trial report before expanding the framework.
 
@@ -81,7 +81,7 @@ Do not record:
 
 NENE2 may become a useful differentiator for PHP projects that need LLM-assisted API delivery.
 
-Avoid documenting unsupported claims such as being the only PHP framework with MCP support unless there is a maintained comparison and clear evidence.
+Avoid documenting unsupported claims, such as NENE2 being the only PHP framework with MCP support, unless there is a maintained comparison and clear evidence.
 
 Prefer claims like:
 

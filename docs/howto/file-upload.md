@@ -12,7 +12,7 @@ NENE2 is a JSON-first framework. It does not have built-in multipart/form-data p
 
 ## requestMaxBodyBytes — the first thing to set
 
-base64 encoding increases payload size by approximately 33%. A 2 MiB file becomes ~2.7 MiB of base64 characters before JSON envelope overhead.
+Base64 encoding increases payload size by approximately 33%. A 2 MiB file becomes ~2.7 MiB of base64 characters before JSON envelope overhead.
 
 NENE2's default `requestMaxBodyBytes` is **1 MiB**. This means files larger than ~750 KB will be rejected with `413 Request Entity Too Large` before your route handler is called.
 
@@ -36,7 +36,7 @@ new RuntimeApplicationFactory(
 
 ## MIME type detection — never trust the client
 
-Always detect MIME type from the actual decoded bytes using `finfo_buffer()`. Never rely on the client-supplied `Content-Type` header or the file extension — both can be spoofed.
+Always detect the MIME type from the actual decoded bytes using `finfo_buffer()`. Never rely on the client-supplied `Content-Type` header or the file extension — both can be spoofed.
 
 ```php
 $bytes = base64_decode($base64Content, strict: true);
@@ -105,7 +105,7 @@ file_put_contents($storageDir . '/' . $stored, $bytes);
 
 ## PHP exception property name collision
 
-When extending a built-in exception class, do not declare a readonly property named `$code`, `$message`, `$file`, or `$line` — these are non-readonly on the base class and PHP will throw a fatal error:
+When extending a built-in exception class, do not declare a readonly property named `$code`, `$message`, `$file`, or `$line` — these properties are not readonly in the base class, so PHP raises a fatal error:
 
 ```php
 // Fatal error: Cannot redeclare non-readonly property Exception::$code
