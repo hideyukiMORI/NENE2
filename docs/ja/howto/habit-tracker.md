@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT24 (`NENE2-FT/habitlog`) — ストリーク計算付き習慣トラッキング API
 > **ATK**: FT224 — クラッカーマインドセット攻撃テスト（ATK-01〜ATK-12）
 
-ストリーク計算、重複完了保護（409 Conflict）、頻度の許可リストを備えた習慣トラッキング REST API を実演します。ATK セクションは、クラッカーマインドセットが発見するすべての攻撃面を記録し、各々が防御されているか露出しているかを示します。
+ストリーク計算、重複完了保護（409 Conflict）、頻度の許可リストを備えた習慣トラッキング REST API を実演します。ATK セクションは、クラッカーの視点で発見したすべての攻撃面を記録し、それぞれが防御されているか露出しているかを示します。
 
 ---
 
@@ -15,7 +15,7 @@
 | `POST`   | `/habits`                     | 習慣を作成する |
 | `GET`    | `/habits/{id}`                | 1 件の習慣を取得する |
 | `DELETE` | `/habits/{id}`                | 習慣を削除する（カスケード） |
-| `POST`   | `/habits/{id}/completions`    | 完了を記録する（日付レベルで冪等） |
+| `POST`   | `/habits/{id}/completions` | 完了を記録する（1 日につき 1 件）       |
 | `GET`    | `/habits/{id}/completions`    | 習慣の完了一覧を表示する |
 | `GET`    | `/habits/{id}/streak`         | 現在のストリーク（`?today=YYYY-MM-DD`） |
 
@@ -157,7 +157,7 @@ if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
 $id = (int) ($req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id'] ?? 0);
 ```
 
-数値でない文字列は `0` になります。`id = 0` の習慣は存在しないため、ハンドラーは `null` チェックに移行して 404 を返します。ここでは `ctype_digit()` が不要ですが、`(int) "9abc"` が `9` になることに注意してください — 非数値パスを厳密に拒否する必要があるルートでは `ctype_digit()` を使用してください。
+数値でない文字列は `0` になります。`id = 0` の習慣は存在しないため、ハンドラーは後続の `null` チェックで 404 を返します。そのためここでは `ctype_digit()` は不要ですが、`(int) "9abc"` が `9` になることに注意してください — 非数値パスを厳密に拒否する必要があるルートでは `ctype_digit()` を使用してください。
 
 ---
 
@@ -266,7 +266,7 @@ GET  /habits/1.5
 
 **観察結果**: すべて `404 Not Found` を返す。`(int) "abc"` = `0`、`(int) "-1"` = `-1`、`(int) "1.5"` = `1`。これらの ID の習慣は存在しないため、`findById()` は `null` を返す。
 
-**判定**: **BLOCKED**（実際には、ID ≤ 0 の習慣が存在しない）。ただし `(int) "9abc"` = `9` — ID 9 の習慣が存在すれば返される。違いが重要な場合は厳密なパス ID バリデーションに `ctype_digit()` を使用してください。
+**判定**: **BLOCKED**（ID ≤ 0 の習慣は存在しないため、実質的に）。ただし `(int) "9abc"` = `9` — ID 9 の習慣が存在すれば返される。違いが重要な場合は厳密なパス ID バリデーションに `ctype_digit()` を使用してください。
 
 ---
 
@@ -379,9 +379,9 @@ GET /habits?frequency=../../../etc/passwd
 GET /habits?frequency='; DROP TABLE habits; --
 ```
 
-**観察結果**: どちらも空の `habits` 配列で `200 OK` を返す。`frequency` 値は保存された値に対する厳密な `===` 比較で `array_filter` のみで使用される。そこから SQL クエリは構築されない。
+**観察結果**: どちらも空の `habits` 配列で `200 OK` を返す。`frequency` 値は、保存された値と厳密な `===` で比較する `array_filter` でのみ使用される。そこから SQL クエリは構築されない。
 
-**判定**: **BLOCKED** — フィルター-クエリパラメーターは生の SQL `WHERE` 句としてではなく PHP メモリで適用される。ファイル I/O やシェル実行はトリガーされない。
+**判定**: **BLOCKED** — フィルター用のクエリパラメーターは、生の SQL `WHERE` 句としてではなく PHP のメモリ上で適用される。ファイル I/O やシェル実行はトリガーされない。
 
 ---
 
@@ -396,7 +396,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-05 | 数値でないパス ID | BLOCKED |
 | ATK-06 | 重複完了 | BLOCKED |
 | ATK-07 | XSS ペイロード保存 | ACCEPTED BY DESIGN |
-| ATK-08 | 名前長さ無制限 | EXPOSED |
+| ATK-08 | 名前の長さが無制限                       | EXPOSED            |
 | ATK-09 | 空白のみの名前 | BLOCKED |
 | ATK-10 | `?today=` 操作 | PARTIALLY EXPOSED |
 | ATK-11 | 存在しない習慣の完了 | BLOCKED |

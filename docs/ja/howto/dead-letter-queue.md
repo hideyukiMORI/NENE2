@@ -95,7 +95,7 @@ public function claim(string $queue, string $now): ?Message
 
 `retry_after <= now` はリトライ待機中のメッセージをフィルタリングします。メッセージは FIFO 順（`ORDER BY created_at ASC`）でクレームされます。
 
-> **アトミック性の注意**: トランザクションなしでは、2 つの並行ワーカーが UPDATE が実行される前に同じ行を読み取ると、同じメッセージをクレームできます。真のアトミッククレームのために、`SELECT ... FOR UPDATE`（MySQL/PostgreSQL）を使ったトランザクションでラップするか、`UPDATE ... WHERE status = 'pending' RETURNING id` を使用してください。
+> **アトミック性の注意**: トランザクションなしでは、2 つの並行ワーカーがどちらも UPDATE の実行前に同じ行を読み取ると、同じメッセージをクレームできます。真のアトミッククレームのために、`SELECT ... FOR UPDATE`（MySQL/PostgreSQL）を使ったトランザクションでラップするか、`UPDATE ... WHERE status = 'pending' RETURNING id` を使用してください。
 
 ---
 
@@ -173,7 +173,7 @@ public function replay(int $id, string $now): ?Message
 }
 ```
 
-`retry_count` は 0 にリセットされるため、メッセージは再び `max_retries` の全バジェットを取得します。元の `max_retries` 値は保持されます。
+`retry_count` は 0 にリセットされるため、メッセージは再び `max_retries` 回分のリトライをすべて使えます。元の `max_retries` 値は保持されます。
 
 > **ベストプラクティス**: 再実行する前に失敗の根本原因を修正してください。壊れたシステムへの再実行は DLQ を再び埋めるだけです。
 
@@ -239,7 +239,7 @@ while (true) {
 }
 ```
 
-クレームから succeed/fail のサイクルを短く保ってください。タイムアウトなしの長時間処理はワーカーがクラッシュした場合にメッセージを永遠に `processing` 状態に残します。タイムアウトしたメッセージを回収するための `processing_timeout` カラムとリーパージョブを追加してください。
+クレームから succeed/fail までのサイクルを短く保ってください。タイムアウトなしの長時間処理はワーカーがクラッシュした場合にメッセージを永遠に `processing` 状態に残します。タイムアウトしたメッセージを回収するための `processing_timeout` カラムとリーパージョブを追加してください。
 
 ---
 

@@ -78,7 +78,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 
 `array_unique()` + `sort()` は書き込み前に PHP で重複排除とアルファベット順化を行います。`INSERT OR IGNORE` は第 2 層の防御です — 複合 PK 制約が発火した場合（例: 並行書き込み）、例外をスローせずに挿入をスキップします。
 
-レスポンスはタグをソート済みの順序で返すため、呼び出し元は常に安定したリストを見ます。
+レスポンスはタグをソート済みの順序で返すため、呼び出し元には常に順序の安定したリストが返されます。
 
 ---
 
@@ -134,7 +134,7 @@ public function findByAnyTag(array $tags): array
 }
 ```
 
-`SELECT DISTINCT` は投稿が IN リストの複数タグにマッチした場合の重複行を防止します。`HAVING` 句は不要です — 単一のマッチするタグで投稿が条件を満たします。
+`SELECT DISTINCT` は投稿が IN リストの複数タグにマッチした場合の重複行を防止します。`HAVING` 句は不要です — 一致するタグが 1 つでもあれば、その投稿は条件を満たします。
 
 ---
 

@@ -168,7 +168,7 @@ $actions = $this->repo->findActions($id);
 return $this->json->create(array_merge($run, ['history' => $actions]));
 ```
 
-アクションはステップ名で各行を充実させるために `JOIN` を使って取得されます:
+アクションは各行にステップ名を付加するために `JOIN` を使って取得されます:
 
 ```php
 $this->db->fetchAll(

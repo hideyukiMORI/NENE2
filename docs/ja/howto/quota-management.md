@@ -41,7 +41,7 @@ enum QuotaWindow: string
 }
 ```
 
-`setTime(H, 0, 0)` は現在の時間に切り下げ; `setTime(0, 0, 0)` は UTC 深夜に切り下げます。結果は使用量テーブルの `window_start` キーとして保存されます — 同じウィンドウ内のすべてのリクエストが同じ `window_start` 値を共有します。
+`setTime(H, 0, 0)` は現在の時間に切り下げ、`setTime(0, 0, 0)` は UTC 深夜に切り下げます。結果は使用量テーブルの `window_start` キーとして保存されます — 同じウィンドウ内のすべてのリクエストが同じ `window_start` 値を共有します。
 
 ---
 
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS quota_usage (
 
 ポリシーと使用量を分離することで:
 - ポリシーはウィンドウをまたいで持続します — 各期間に再作成する必要はありません。
-- 使用量行は `window_start` で自動的にパーティション分割されます。古いウィンドウはテーブルに蓄積されます; バックグラウンドジョブで刈り込めます。
+- 使用量行は `window_start` で自動的にパーティション分割されます。古いウィンドウはテーブルに蓄積されていくため、バックグラウンドジョブで削除できます。
 - ポリシーの `UNIQUE(user_id, resource)` は重複した設定を防ぎます。
 - 使用量の `UNIQUE(user_id, resource, window_start)` はウィンドウごとに 1 つのカウンターを保証します。
 
@@ -156,7 +156,7 @@ private function incrementUsage(string $userId, string $resource, string $window
 }
 ```
 
-`usage = usage + 1` は原子的な DB レベルのインクリメントです — アプリケーションコードでの read-modify-write はありません。`(user_id, resource, window_start)` の `UNIQUE` 制約が 2 つの並行した初回使用インサートのレースコンディションを防ぎます。
+`usage = usage + 1` は原子的な DB レベルのインクリメントです — アプリケーションコードでの read-modify-write はありません。`(user_id, resource, window_start)` の `UNIQUE` 制約が、並行する 2 つの初回 INSERT が重複行を作成するのを防ぎます。
 
 ---
 
@@ -319,9 +319,9 @@ PUT /quotas/user-1/system::admin
 POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 ```
 
-**Observed**: パストラバーサル（`../`）はルーティング前に URL デコードされ、ルーターは複数セグメントのパスとして見なして `{resource}` ルートにマッチしません。特殊文字はパラメーター化クエリ経由でリテラル文字列として保存されます（ATK-02 参照）。
+**Observed**: パストラバーサル（`../`）はルーティング前に URL デコードされ、ルーターはそれを複数セグメントのパスとみなすため、`{resource}` ルートにマッチしません。特殊文字はパラメーター化クエリ経由でリテラル文字列として保存されます（ATK-02 参照）。
 
-**Verdict**: 事実上 **BLOCKED** — ルーターがパストラバーサルを拒否し、SQL は安全です。リソース名が既知の値に制限すべき場合はリソース名の許可リストまたはフォーマットチェックの追加を検討してください。
+**Verdict**: 事実上 **BLOCKED** — ルーターがパストラバーサルを拒否し、SQL は安全です。リソース名を既知の値に制限すべき場合はリソース名の許可リストまたはフォーマットチェックの追加を検討してください。
 
 ---
 

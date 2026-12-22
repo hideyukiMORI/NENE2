@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 ```
 
-`status` は安全ネットとして DB レベルで `CHECK` によって制約されます。`amount` は整数で保存されます（最小通貨単位）。`created_at` は ISO 文字列で — 日付の比較は `YYYY-MM-DD` フォーマットの文字列順序を使用し、これは辞書順が時系列順と一致します。
+`status` は安全ネットとして DB レベルで `CHECK` によって制約されます。`amount` は整数で保存されます（最小通貨単位）。`created_at` は ISO 文字列です。日付の比較には `YYYY-MM-DD` フォーマットの文字列順序を使います。この形式では辞書順が時系列順と一致します。
 
 ---
 
@@ -51,9 +51,9 @@ $row = $this->db->fetchOne(
 );
 ```
 
-`COALESCE(SUM(amount), 0)` — テーブルに一致する行がない場合 `NULL` の代わりに `0` を返します。`SUM()` と `AVG()` は空のセットで `NULL` を返します；`COALESCE` がこれを安全なゼロに変換します。
+`COALESCE(SUM(amount), 0)` — テーブルに一致する行がない場合 `NULL` の代わりに `0` を返します。`SUM()` と `AVG()` は空のセットで `NULL` を返します。`COALESCE` がこれを安全なゼロに変換します。
 
-`COUNT(CASE WHEN status = 'completed' THEN 1 END)` — サブクエリや二重スキャンなしに `status = 'completed'` の行のみをカウントします。`CASE WHEN` は非一致行に `NULL` を返し；`COUNT` は `NULL` を無視するため、完了した注文のみがカウントされます。
+`COUNT(CASE WHEN status = 'completed' THEN 1 END)` — サブクエリや二重スキャンなしに `status = 'completed'` の行のみをカウントします。`CASE WHEN` は非一致行に `NULL` を返し、`COUNT` は `NULL` を無視するため、完了した注文のみがカウントされます。
 
 これはフィルタリングされた `COUNT` と同等ですが、単一スキャンで実行されるため、各ステータスの個別クエリよりも効率的です。
 
@@ -73,7 +73,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`substr(created_at, 1, 10)` は ISO 日時文字列から最初の 10 文字（`YYYY-MM-DD`）を抽出し、同じ暦日のすべてのイベントをグループ化します。これは固定プレフィックスの ISO 8601 フォーマットのタイムスタンプ文字列に対する SQLite の `strftime('%Y-%m-%d', created_at)` の代替です。
+`substr(created_at, 1, 10)` は ISO 日時文字列から最初の 10 文字（`YYYY-MM-DD`）を抽出し、同じ暦日のすべての注文をグループ化します。これは固定プレフィックスの ISO 8601 フォーマットのタイムスタンプ文字列に対する SQLite の `strftime('%Y-%m-%d', created_at)` の代替です。
 
 `GROUP BY date` はエイリアスを使用します — SQLite は `GROUP BY` でのエイリアスをサポートします（式の繰り返しを要求する一部のデータベースとは異なります）。
 
@@ -108,7 +108,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`ORDER BY revenue DESC LIMIT ?` — パラメータ化された `LIMIT` で総収益による上位 N 件のアイテムを選択します。`limit` パスパラメーターはサーバー側でクランプされます:
+`ORDER BY revenue DESC LIMIT ?` — パラメータ化された `LIMIT` で総収益による上位 N 件のアイテムを選択します。`limit` クエリパラメーターはサーバー側でクランプされます:
 
 ```php
 private const int MAX_LIMIT = 100;

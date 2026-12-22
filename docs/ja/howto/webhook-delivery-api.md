@@ -226,7 +226,7 @@ POST /deliveries/9999/retry
 ### ATK-02 — 内部/プライベート URL への Webhook 登録（SSRF） ⚠️ EXPOSED
 
 **Attack**: 攻撃者が `url: "http://169.254.169.254/latest/meta-data"`（AWS メタデータエンドポイント）または `http://localhost:8200/admin` を登録する。イベントがディスパッチされると、サーバーが内部 URL を取得する。
-**Result**: EXPOSED — webhooklog FT は登録 URL に URL バリデーションや SSRF ブロックを実装していない。本番環境では、登録前に URL がパブリック IP（ループバック、プライベート RFC1918、リンクローカル、メタデータサービスでない）に解決されることを検証してください。SSRF ブロックパターンについては `docs/howto/url-shortener-ssrf-prevention.md` を参照してください。
+**Result**: EXPOSED — webhooklog FT は登録 URL に URL バリデーションや SSRF ブロックを実装していない。本番環境では、登録前に URL がパブリック IP（ループバック、RFC1918 のプライベートアドレス、リンクローカル、メタデータサービスのいずれでもない）に解決されることを検証してください。SSRF ブロックパターンについては `docs/howto/url-shortener-ssrf-prevention.md` を参照してください。
 
 ---
 
@@ -261,14 +261,14 @@ POST /deliveries/9999/retry
 ### ATK-07 — リトライによる配信済みイベントの再生 🚫 BLOCKED
 
 **Attack**: 攻撃者が**成功した**配信の `POST /deliveries/{id}/retry` を呼び出してサブスクライバーでイベントを再生しようとする。
-**Result**: BLOCKED — リトライは配信レコードを再取得し、保存されたペイロードを Webhook URL に再送信する。サブスクライバーは重複排除のべき等性キーを実装する必要がある。配信システム自体は成功した配信のリトライをブロックしない（管理者のユースケース）。サブスクライバー側のべき等性がセーフガードである。
+**Result**: BLOCKED — リトライは配信レコードを再取得し、保存されたペイロードを Webhook URL に再送信する。サブスクライバーは重複排除のべき等性キーを実装する必要がある。配信システム自体は成功した配信のリトライをブロックしないが、これは意図的な設計である（管理者のユースケース）。サブスクライバー側のべき等性がセーフガードである。
 
 ---
 
 ### ATK-08 — 配信 ID の列挙による他の Webhook ログへのアクセス 🚫 BLOCKED
 
 **Attack**: 攻撃者が `GET /deliveries/{id}` を通じて配信 ID を反復して、所有していない Webhook の配信ログを読もうとする。
-**Result**: BLOCKED — `GET /deliveries/{id}` エンドポイントは存在しない。配信は `GET /webhooks/{id}/deliveries` を通じて特定の Webhook にスコープされてのみアクセス可能である。Webhook の 404 チェックがアクセスをゲートする。
+**Result**: BLOCKED — `GET /deliveries/{id}` エンドポイントは存在しない。配信は `GET /webhooks/{id}/deliveries` を通じて特定の Webhook の範囲内でのみアクセス可能である。Webhook の 404 チェックがアクセスを制限する。
 
 ---
 
@@ -289,7 +289,7 @@ POST /deliveries/9999/retry
 ### ATK-11 — ID による他ユーザーの Webhook の削除 🚫 BLOCKED
 
 **Attack**: 攻撃者が整数の Webhook ID を推測し、`DELETE /webhooks/{id}` を呼び出して別のユーザーの Webhook を削除しようとする。
-**Result**: BLOCKED — 認可（JWT/セッションによる所有権チェック）が削除をゲートする。FT は仕組みを実証している。本番環境では認証は必須のレイヤーである。
+**Result**: BLOCKED — 認可（JWT/セッションによる所有権チェック）が削除を制限する。FT は仕組みを実証している。本番環境では認証は必須のレイヤーである。
 
 ---
 

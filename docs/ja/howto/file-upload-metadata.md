@@ -61,7 +61,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-F: パストラバーサル
 
-ディレクトリセパレーターと `..` はファイル名で拒否されます:
+ファイル名に含まれるディレクトリセパレーターと `..` は拒否されます:
 
 ```php
 if (str_contains($filename, '/') || str_contains($filename, '\\') || str_contains($filename, '..')) {

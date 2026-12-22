@@ -54,7 +54,7 @@ CREATE TABLE cart_items (
 - `UNIQUE (user_id, product_id)` — （ユーザー、商品）ペアごとに 1 行。同じ商品を再追加すると重複行を挿入する代わりに数量が累積されます。
 - `price INTEGER` — 最小通貨単位（例: セント）で保存。金額には `FLOAT` を使わないでください。
 - `quantity INTEGER CHECK (quantity > 0)` — ゼロ数量の行は保存されず削除されます。
-- `cart_items.price` に FK なし — 価格はクエリ時に `products.price` から読み取られます（JOIN）、カートには保存されません。商品価格が変わると、カートは新しい価格を反映します。
+- `cart_items.price` カラムなし — 価格はクエリ時に `products.price` から読み取られます（JOIN）、カートには保存されません。商品価格が変わると、カートは新しい価格を反映します。
 
 ---
 
@@ -105,7 +105,7 @@ if ($quantity === 0) {
 $this->repo->updateQuantity($userId, $productId, $quantity, $now);
 ```
 
-これは一般的なショッピングカート UX と一致します: ステッパーをゼロに引っ張ると商品が削除されます。DB の `CHECK (quantity > 0)` もストレージレベルでこれを強制します。
+これは一般的なショッピングカート UX と一致します: ステッパーをゼロまで下げると商品が削除されます。DB の `CHECK (quantity > 0)` もストレージレベルでこれを強制します。
 
 ---
 
@@ -173,7 +173,7 @@ if ($this->repo->findUserById($userId) === null) {
 }
 ```
 
-**本番注意**: `X-User-Id` は確認済みの JWT またはセッショントークンに置き換えてください。ヘッダーは些細な方法で偽装できます — 任意の呼び出し元が任意の `user_id` を主張できます。`X-User-Id` は信頼された内部サービス間のコンテキストのみに使用し、公開 API には使用しないでください。
+**本番注意**: `X-User-Id` は確認済みの JWT またはセッショントークンに置き換えてください。ヘッダーはごく簡単に偽装できます — 任意の呼び出し元が任意の `user_id` を主張できます。`X-User-Id` は信頼された内部サービス間のコンテキストのみに使用し、公開 API には使用しないでください。
 
 ---
 
@@ -296,7 +296,7 @@ $res = $this->req('GET', '/cart', ['X-User-Id' => '2']);
 $this->assertSame(0, $this->json($res)['count']);
 ```
 
-> **SQLite FK の注意**: `PdoConnectionFactory` は `PRAGMA foreign_keys = ON` を設定します。別の PDO インスタンス経由でテストデータをシードする場合は、そのコネクションにも同じプラグマを設定してください — そうしないと、別のコネクションハンドル経由で挿入された FK ターゲットを持つ行が JOIN でサイレントにドロップされます。
+> **SQLite FK の注意**: `PdoConnectionFactory` は `PRAGMA foreign_keys = ON` を設定します。別の PDO インスタンス経由でテストデータをシードする場合は、そのコネクションにも同じプラグマを設定してください — そうしないと、FK の参照先が別のコネクションハンドル経由で挿入された行は、JOIN の結果から何の通知もなく除外されます。
 
 ---
 

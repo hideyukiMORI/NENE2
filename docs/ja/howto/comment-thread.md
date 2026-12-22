@@ -47,7 +47,7 @@ $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
 
 ## limit のクランプ
 
-無効または範囲外の limit/offset 値は静かに安全なデフォルト値にクランプされます:
+無効な limit/offset 値は通知なしにデフォルト値に置き換えられ、範囲外の値は許容範囲内にクランプされます:
 
 ```php
 private function clampInt(string $raw, int $default, int $min, int $max): int
@@ -60,7 +60,7 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 }
 ```
 
-クエリ文字列での ReDoS を避けるため `ctype_digit()` を使用しています。
+クエリ文字列での ReDoS を避けるため、正規表現ではなく `ctype_digit()` を使用しています。
 
 ## IDOR: 著者のみの削除
 

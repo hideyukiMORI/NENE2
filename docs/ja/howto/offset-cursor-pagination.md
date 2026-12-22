@@ -52,7 +52,7 @@ GET /articles/offset?limit=10&offset=100
 → {"items": [], "has_more": false}
 ```
 
-`has_more` の場合は `next_offset = offset + limit`、そうでない場合は `null`。
+`has_more` が true の場合は `next_offset = offset + limit`、そうでない場合は `null`。
 
 ## カーソルページネーション
 

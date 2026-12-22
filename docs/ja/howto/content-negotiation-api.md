@@ -19,7 +19,7 @@ NENE2 の JSON API は、クライアントが送る `Accept` ヘッダーに関
 | `application/xml` | `application/json` |
 | `text/plain` | `application/json` |
 
-これは純粋な API サービスに対する意図的な設計です。サーバーは API 専用エンドポイントであり、複数フォーマットをネゴシエートするサーバーではありません。`Accept: text/html` を送るクライアントも JSON を受け取ります。
+これは純粋な API サービスに対する意図的な設計です。サーバーは API 専用であり、複数フォーマットをネゴシエートするサーバーではありません。`Accept: text/html` を送るクライアントも JSON を受け取ります。
 
 ## エラーレスポンス — application/problem+json
 

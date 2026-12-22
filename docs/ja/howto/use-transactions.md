@@ -2,7 +2,7 @@
 
 このガイドでは、NENE2 の `DatabaseTransactionManagerInterface` を使用してアトミックなマルチステップ操作を実行する方法を説明します。
 
-**前提条件**: `DatabaseQueryExecutorInterface` にバックされたリポジトリがあること。
+**前提条件**: `DatabaseQueryExecutorInterface` を利用するリポジトリがあること。
 ない場合は [データベースバックエンドエンドポイントの追加](./add-database-endpoint.md) から始めてください。
 
 > **🚫 SQLite の `:memory:` は `transactional()` と併用できません。**
@@ -30,7 +30,7 @@
 public function transactional(callable $callback): mixed;
 ```
 
-コールバックは開いているトランザクションにバインドされた**新鮮な** `DatabaseQueryExecutorInterface` を受け取ります。**このエグゼキューターはコンストラクション時に注入したものとは異なります。**
+コールバックは開いているトランザクションにバインドされた**新しい** `DatabaseQueryExecutorInterface` を受け取ります。**このエグゼキューターはコンストラクション時に注入したものとは異なります。**
 
 ---
 
@@ -42,7 +42,7 @@ public function transactional(callable $callback): mixed;
 >
 > このミスはコンパイルされ、テストが通過する場合があります — バグは並行書き込みやロールバック動作に依存するときにのみ現れます。
 
-コールバックが独自のエグゼキューターを提供するため、コールバックが提供するエグゼキューターを使用して**コールバック内でリポジトリクラスをインスタンス化する必要があります**。
+コールバックが独自のエグゼキューターを提供するため、そのエグゼキューターを使用して**コールバック内でリポジトリクラスをインスタンス化する必要があります**。
 
 ```php
 <?php
@@ -89,7 +89,7 @@ final class CreateOrderUseCase
 
 `PdoDatabaseTransactionManager::transactional()` は `DatabaseConnectionFactoryInterface::create()` を通じて**新しい接続**を開き、その上でトランザクションを開始します。コールバックのエグゼキューターはその特定の接続にバインドされています。
 
-注入された `SqliteProductRepository` は、最初の使用時に独自の接続を遅延オープンする別の `PdoDatabaseQueryExecutor` を持っています。注入されたリポジトリを通じたクエリはその別の接続で実行されます — トランザクション外で — つまりロールバックはそれらを元に戻さず、注入されたリポジトリを通じた挿入はコールバックからの未コミット行を見えない可能性があります。
+注入された `SqliteProductRepository` は、最初の使用時に独自の接続を遅延オープンする別の `PdoDatabaseQueryExecutor` を持っています。注入されたリポジトリを通じたクエリはその別の接続で実行されます — トランザクション外で — つまりロールバックはそれらを元に戻さず、注入されたリポジトリを通じた挿入はコールバックからの未コミット行が見えない可能性があります。
 
 ---
 
@@ -118,7 +118,7 @@ $createOrder = new CreateOrderUseCase($txManager);   // 内部で $tx を使用
 
 ## ファイルベースの SQLite データベースでのテスト
 
-インメモリ SQLite（`sqlite::memory:`）は**接続ごとに別のデータベース**を作成するため、`PdoDatabaseTransactionManager`（`transactional()` 呼び出しごとに新しい接続を開く）は `PdoDatabaseQueryExecutor` が書き込んだ行を見えず、その逆も同様です。
+インメモリ SQLite（`sqlite::memory:`）は**接続ごとに別のデータベース**を作成するため、`PdoDatabaseTransactionManager`（`transactional()` 呼び出しごとに新しい接続を開く）からは `PdoDatabaseQueryExecutor` が書き込んだ行が見えず、その逆も同様です。
 
 代わりに**テンポラリファイル**を使用してください。`Nene2\Testing\DatabaseTestKit` は
 エグゼキューターとトランザクションマネージャーを同じファイルに 1 行で配線します:

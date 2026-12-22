@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT244 (`NENE2-FT/budgetlog`) — 予算追跡 API
 > **ATK**: FT244 — クラッカー視点の攻撃テスト（ATK-01 から ATK-12）
 
-`income`/`expense`/`transfer` トランザクション種別、DB トランザクション内での残高チェックを持つ `TransferFundsUseCase`、`QueryStringParser` による複数フィルターのトランザクション一覧表示、カテゴリ集計を備えた多アカウント予算追跡 API を示します。
+`income`/`expense`/`transfer` トランザクション種別、DB トランザクション内での残高チェックを持つ `TransferFundsUseCase`、`QueryStringParser` による複数フィルターのトランザクション一覧表示、カテゴリ集計を備えた複数アカウント対応の予算追跡 API を示します。
 
 ---
 
@@ -292,7 +292,7 @@ curl -X POST /accounts/1/transactions \
 
 ### ATK-09 — 直接支出トランザクションでのレース条件
 
-**攻撃**: 残高チェックをどちらも通過する（チェックがない）が、合計で残高を超える 2 つの同時支出リクエストを送信する。
+**攻撃**: それぞれは残高チェックを通過するはずである（現状はチェック自体がない）ものの、合計では残高を超える 2 つの同時支出リクエストを送信する。
 
 **観測結果**: `createTransaction` はトランザクションなしに読み取り後更新パターンを使用します:
 1. スレッド A が `balance = 100` を読み取る
@@ -300,7 +300,7 @@ curl -X POST /accounts/1/transactions \
 3. スレッド A が 80 の支出を記録 → `balance = 20` を書き込む
 4. スレッド B が 80 の支出を記録 → `balance = 20` を書き込む（本来は -60 であるべき）
 
-`balance` カラムは正しい `-60` ではなく `20` で終わります — しかしより重要なのは、ビジネス制約（非負の残高）が直接トランザクションに対して全く強制されず、このパスが読み取り後更新をバイパスすることさえできる点です。
+`balance` カラムは正しい `-60` ではなく `20` で終わります — しかしより重要なのは、ビジネス制約（非負の残高）が直接トランザクションに対して全く強制されず、このパスではレースがなくても残高を超える引き出しができる点です。
 
 **判定**: **EXPOSED** — `createTransaction` パスには残高ガードもトランザクションラッピングもありません。修正方法: (1) `if ($type === 'expense' && $account->balance < $amount) → 422` を追加、(2) 読み取り後更新を DB トランザクションでラップする。
 
@@ -330,7 +330,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 {"amount": 1, "type": "income", "category": "x", "recurring": 0}
 ```
 
-**観測結果**: `(bool) $body['recurring']` が `"yes"` → `true`、`1` → `true`、`0` → `false` に強制します。任意の真値文字列が `recurring = true` に設定されます。厳密な `is_bool()` チェックがありません。
+**観測結果**: `(bool) $body['recurring']` が `"yes"` → `true`、`1` → `true`、`0` → `false` に強制します。真値と評価される文字列はどれも `recurring = true` になります。厳密な `is_bool()` チェックがありません。
 
 **判定**: **PARTIALLY BLOCKED** — 非ブール型がサイレントに強制されます。厳密な型強制のために `is_bool($body['recurring'])` を使用し、非ブール入力に `422` を返してください。
 

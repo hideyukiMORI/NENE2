@@ -74,7 +74,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 
 ## ステップ 4 — `PaginationResponse` でエンベロープを標準化する
 
-`PaginationResponse` は標準的なリストエンベロープを構築する readonly DTO です:
+`PaginationResponse` は標準的なリストエンベロープを構築する readonly DTO です。配列を手動で組み立てる代わりにこれを使います:
 
 ```php
 use Nene2\Http\PaginationResponse;
@@ -90,7 +90,7 @@ return $this->response->create(
 
 ## ステップ 5 — 総件数を含める（オプション）
 
-リポジトリがカウントクエリをサポートする場合、`total` を渡します:
+リポジトリがカウントクエリをサポートする場合、`PaginationResponse` に `total` を渡します。クライアントはこれを使い、追加のリクエストなしで最終ページを判定できます:
 
 ```php
 $total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...

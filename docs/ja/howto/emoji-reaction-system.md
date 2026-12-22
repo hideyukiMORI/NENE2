@@ -11,7 +11,7 @@
 ## 構築するもの
 
 - `POST /posts` — 投稿を作成する
-- `POST /posts/{id}/reactions` — リアクションを追加する（絵文字文字列、ユーザーごとに絵文字 1 つ）
+- `POST /posts/{id}/reactions` — リアクションを追加する（絵文字文字列、ユーザーごとに同じ絵文字は 1 つまで）
 - `DELETE /posts/{id}/reactions/{emoji}` — リアクションを削除する（自分のもののみ）
 - `GET /posts/{id}/reactions` — リアクションカウントと現在のユーザーのリアクションを取得する
 
@@ -32,7 +32,7 @@ CREATE TABLE reactions (
 );
 ```
 
-`UNIQUE (post_id, user_id, emoji)` — 1 人のユーザーが 1 つの投稿に 1 絵文字につき 1 行。同じユーザーが異なる絵文字でリアクションできます（👍 と ❤️ = 2 行）。複数のユーザーが同じ絵文字を使えます（それぞれが自分の行を持ちます）。
+`UNIQUE (post_id, user_id, emoji)` — 投稿・ユーザー・絵文字の組み合わせごとに 1 行。同じユーザーが異なる絵文字でリアクションできます（👍 と ❤️ = 2 行）。複数のユーザーが同じ絵文字を使えます（それぞれが自分の行を持ちます）。
 
 ---
 
@@ -128,6 +128,6 @@ MySQL スキーマは絵文字に `TEXT` ではなく `VARCHAR(32)` を使用し
 |---------|-----|
 | 重複した絵文字リアクションを許可する | `UNIQUE (post_id, user_id, emoji)` + `DatabaseConstraintException` をキャッチ |
 | 絵文字の長さに `strlen()` を使用 | `mb_strlen()` を使用する — 絵文字はマルチバイト Unicode |
-| 変更可能なカウントカラムが同期を失う | `reactions` テーブルから `GROUP BY emoji` でカウントする |
-| MySQL 絵文字サポートが欠如 | `utf8mb4` 文字セットと絵文字カラムに `VARCHAR`（`CHAR` ではなく）を使用 |
+| 変更可能なカウントカラムが実データとずれる         | `reactions` テーブルから `GROUP BY emoji` でカウントする                          |
+| MySQL で絵文字に対応できていない                   | `utf8mb4` 文字セットと絵文字カラムに `VARCHAR`（`CHAR` ではなく）を使用           |
 | `fetchAll` 結果の `is_array()` チェックが常に true | チェックをスキップ。`fetchAll` はすでに `array<int, array<string, mixed>>` を返す |

@@ -125,10 +125,10 @@ $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 
 | アンチパターン | リスク |
 |---|---|
-| `/expenses/{id}` より前に `/expenses/summary` を登録しない | `"summary"` が `id` としてマッチする。summary エンドポイントに到達できない |
+| `/expenses/summary` より前に `/expenses/{id}` を登録する | `"summary"` が `id` としてマッチする。summary エンドポイントに到達できない |
 | `amount` を FLOAT として保存する | 浮動小数点精度: `0.1 + 0.2 ≠ 0.3`。整数セントを使用する |
 | 任意の日付文字列を受け付ける（時刻付き ISO 8601） | WHERE 句での不整合な日付比較 |
 | クローズドカテゴリー enum | 新しいカテゴリーにスキーママイグレーションが必要 |
 | PATCH に `isset($body['field'])` を使用 | `isset()` は `null` に対して false を返す。`array_key_exists()` を使用する |
-| 一覧と同じフィルターなしの COUNT クエリ | ページネーションの合計が実際のフィルタリングされたカウントと一致しない |
+| 一覧と同じフィルターを適用しない COUNT クエリ            | ページネーションの合計が実際のフィルタリングされたカウントと一致しない     |
 | date/category のインデックスなし | フィルタリングされたすべての一覧リクエストでフルテーブルスキャン |

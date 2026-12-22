@@ -6,7 +6,7 @@
 すべて無効です:
 
 - `.htaccess` の `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` —
-  Apache 自体がヘッダを受け取れないので無意味;
+  Apache 自体がヘッダを受け取れないので無意味。
 - `CGIPassAuth on` — 同じ理由で無効。
 
 その結果、ブラウザは完全に有効なトークンを送っているのに、Bearer 保護された
@@ -71,7 +71,7 @@ $request = AuthorizationHeaderFallbackMiddleware::apply($request);
 等価になります。ヘッダが*偶発的に*剥がされるホストではまさに正解ですが、上流が
 *意図的に*剥がしている構成ではまさに誤りです:
 
-- ゲートウェイ自身が認証を行い、信頼済みの identity を後段へ渡す構成;
+- ゲートウェイ自身が認証を行い、信頼済みの identity を後段へ渡す構成。
 - 信頼できないクライアントからの資格情報を WAF がフィルタする構成。
 
 こうした構成ではミラーがクライアント制御のバイパスになります。フラグを off のまま
@@ -84,7 +84,7 @@ $request = AuthorizationHeaderFallbackMiddleware::apply($request);
 
 - ヘッダ名は**固定**です（`AuthorizationHeaderFallbackMiddleware::FALLBACK_HEADER`、
   `X-Authorization`）。フロントエンドクライアントとのフリート全体の配線契約であり、
-  調整用のノブではありません。
+  調整用の設定項目ではありません。
 - ミラー値はそのまま採用されます（`Bearer <token>` を含む）。トークン検証は従来どおり
   認証ミドルウェアの仕事です — 不正なミラーは不正な標準ヘッダとまったく同じように
   失敗します。

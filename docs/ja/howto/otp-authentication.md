@@ -40,7 +40,7 @@ CREATE TABLE otp_sessions (
 - `code_hash` は OTP の SHA-256 を保存します — 生のコードは保存しません。
 - `attempt_count` + `locked_until` は OTP 行ごとのブルートフォースロックアウトを実装します。
 - `used_at` はリプレイ攻撃を防ぎます（OTP は 1 回だけ使用できます）。
-- `session_token_hash` はセッショントークンの SHA-256 を保存します; `UNIQUE` は衝突を防ぎます。
+- `session_token_hash` はセッショントークンの SHA-256 を保存します。`UNIQUE` は衝突を防ぎます。
 - `revoked_at` は行を削除せずに明示的なログアウトを可能にします。
 
 ## エンドポイント
@@ -65,7 +65,7 @@ $codeHash = hash('sha256', $rawCode);
 $this->repository->createOtp($userId, $codeHash, $now);
 ```
 
-`str_pad` は先頭ゼロを保証します（例: `random_int(0, 999999)` が `42` を返す → `'000042'`）。生のコードはユーザーのメールに送信されます; ハッシュのみが保存されます。`random_int()` は暗号学的にセキュアです。
+`str_pad` は先頭ゼロを保証します（例: `random_int(0, 999999)` が `42` を返す → `'000042'`）。生のコードはユーザーのメールに送信されます。ハッシュのみが保存されます。`random_int()` は暗号学的にセキュアです。
 
 ## ユーザー列挙防止 — 常に 202
 
@@ -147,7 +147,7 @@ public function incrementAttempt(int $otpId, string $now): void
 }
 ```
 
-`MAX_ATTEMPTS`（3 回）の間違ったコードの後、`locked_until` は将来の 10 分後に設定されます。ロックアウトチェックはコード比較の前に行われるため、ロックアウト中の試行はタイマーをリセットしません。
+`MAX_ATTEMPTS`（3 回）の間違ったコードの後、`locked_until` には 10 分後の時刻が設定されます。ロックアウトチェックはコード比較の前に行われるため、ロックアウト中の試行はタイマーをリセットしません。
 
 ## 最新 OTP のみ — 新しいリクエストが古いものを上書き
 
@@ -214,7 +214,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 ### ATK-01 — OTP ブルートフォース 🚫 BLOCKED
 
 **Attack**: `000000`〜`999999` のすべての組み合わせを順に試す。
-**Result**: BLOCKED — `MAX_ATTEMPTS`（3 回）の間違ったコードの後、`locked_until` は将来の 10 分後に設定されます。ロックアウトが切れるまで以降の試行は 429 を返します。
+**Result**: BLOCKED — `MAX_ATTEMPTS`（3 回）の間違ったコードの後、`locked_until` には 10 分後の時刻が設定されます。ロックアウトが切れるまで以降の試行は 429 を返します。
 
 ---
 
@@ -227,8 +227,8 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 
 ### ATK-03 — /otp/request を通じたユーザー列挙 🚫 BLOCKED
 
-**Attack**: 既知と未知のメールで `/otp/request` を調査して、どのアカウントが存在するかを発見する。
-**Result**: BLOCKED — 既存と非存在の両方のメールは常に同一のレスポンスボディで `202 Accepted` を返します。
+**Attack**: 既知と未知のメールで `/otp/request` を探って、どのアカウントが存在するかを発見する。
+**Result**: BLOCKED — 登録済みと未登録のどちらのメールでも、常に同一のレスポンスボディで `202 Accepted` が返されます。
 
 ---
 
@@ -284,7 +284,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 ### ATK-11 — アルファベットコード（非数値） 🚫 BLOCKED
 
 **Attack**: OTP コードとして `abcdef` を送信する。
-**Result**: BLOCKED — `/^\d{6}$/` は 10 進数のみを要求します。DB インタラクションの前に 422 を返します。
+**Result**: BLOCKED — `/^\d{6}$/` は数字（0〜9）のみを受け付けます。DB インタラクションの前に 422 を返します。
 
 ---
 
@@ -325,7 +325,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 | ブルートフォースロックアウトなし | 6 桁の OTP には 10^6 の組み合わせがある — ロックアウトなしでは数秒でブルートフォース可能 |
 | 検証で不明なメールに 404 を返す | どのメールにアカウントがあるかを明かす（ユーザー列挙） |
 | /request で既知と未知のメールに異なるステータスを返す | 同じ列挙リスク; 常に 202 を返す |
-| `used_at` フラグなし | OTP は期限切れになるまで無期限にリプレイできる |
+| `used_at` フラグなし                                    | OTP は期限切れになるまで何度でもリプレイできる                                           |
 | アルファベットや 6 桁以外のコードを受け付ける | フォーマット契約をバイパスする; `/^\d{6}$/` チェックを追加する |
 | DB に生のセッショントークンを保存する | DB 漏洩ですべてのセッションが公開される; SHA-256 ハッシュのみ保存する |
 | ログアウト時にセッション行を削除する | 無効化されたトークンを検出できない; `revoked_at` でソフト無効化する |

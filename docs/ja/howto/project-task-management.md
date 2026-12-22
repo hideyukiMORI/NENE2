@@ -67,7 +67,7 @@ private function listTasks(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ProjectNotFoundException` は `404 Not Found` にマップする例外ハンドラーとして登録されています。つまり、プロジェクト 99 が存在しない場合に `/projects/99/tasks` は `404` を返します — 存在しないタスクと同じステータスです。呼び出し元は Problem Details の `detail` フィールドを読まないと「プロジェクト欠如」と「タスク欠如」を区別できません。
+`ProjectNotFoundException` は、登録された例外ハンドラーによって `404 Not Found` にマップされます。つまり、プロジェクト 99 が存在しない場合に `/projects/99/tasks` は `404` を返します — 存在しないタスクと同じステータスです。呼び出し元は Problem Details の `detail` フィールドを読まないと「プロジェクトがない」のか「タスクがない」のかを区別できません。
 
 タスクリポジトリも SQL レベルでプロジェクトスコープを強制します:
 
@@ -145,7 +145,7 @@ public function update(int $projectId, int $taskId, ?string $title, ?string $sta
 }
 ```
 
-null 合体演算子 `??` が提供された値と既存レコードをマージします。単一の `UPDATE` が常に実行されます（動的カラムリスト不要）— フィールドが省略された場合は単に既存の値に置き換わります。
+null 合体演算子 `??` が提供された値と既存レコードをマージします。単一の `UPDATE` が常に実行されます（動的カラムリスト不要）— フィールドが省略された場合は、既存の値がそのまま書き戻されます。
 
 ---
 
@@ -163,7 +163,7 @@ if (isset($body['priority'])) {
 }
 ```
 
-`is_numeric()` は `"1"` と `1.0` を通過させます — 厳密な整数のみのバリデーションには `is_int()` を使ってください。注意: `priority` は作成時にオプション（デフォルト `0`）; PATCH では同じチェックが `array_key_exists('priority', $body)` ブロック内に適用されます。
+`is_numeric()` は `"1"` と `1.0` を通過させます — 厳密な整数のみのバリデーションには `is_int()` を使ってください。注意: `priority` は作成時には省略可能です（デフォルト `0`）。PATCH では同じチェックが `array_key_exists('priority', $body)` ブロック内に適用されます。
 
 ---
 

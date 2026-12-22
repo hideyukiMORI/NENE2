@@ -62,7 +62,7 @@ if ($existing !== null) {
 }
 ```
 
-`UNIQUE(source_id, event_id)` 制約は DB レベルのバックストップです。上記の PHP チェックは最初の重複で例外パスを避けます。
+`UNIQUE(source_id, event_id)` 制約は DB レベルのバックストップです。上記の PHP チェックにより、最初の重複は例外パスを通らずに処理されます。
 
 ## シークレットを絶対に公開しない
 

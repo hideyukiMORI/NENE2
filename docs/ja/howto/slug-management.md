@@ -62,7 +62,7 @@ final class SlugHelper
 
 ### 一意性チェック — 両方のテーブルを含める
 
-スラグが「使用済み」かどうかを確認する際は、`articles.slug` と `slug_history.old_slug` の**両方**を確認してください。そうしないと、新しい記事がまだリダイレクトソースとして使用中のスラグを主張できます:
+スラグが「使用済み」かどうかを確認する際は、`articles.slug` と `slug_history.old_slug` の**両方**を確認してください。そうしないと、新しい記事がまだリダイレクトソースとして使用中のスラグを取得できてしまいます:
 
 ```php
 private function slugExists(string $slug): bool
@@ -164,7 +164,7 @@ $newSlug = SlugHelper::makeUnique(
 | 3 番目の "Hello World" | `hello-world-3` |
 | 記事をすでに使用済みのスラグに改名 | `taken-slug-2` |
 | 同じタイトル、スラグに変更なし | 履歴エントリなし、スラグ変更なし |
-| 古いスラグが履歴エントリに一致 | 301 リダイレクトレスポンス |
+| リクエストされたスラグが履歴エントリに一致 | 301 リダイレクトレスポンス       |
 
 ---
 

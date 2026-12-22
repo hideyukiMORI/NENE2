@@ -53,7 +53,7 @@ if ($statusRaw === null) {
 }
 ```
 
-2 段階チェックは「フィールドなし」（required）と「フィールドあるが無効」（invalid_value）を区別し、より良いエラーメッセージを生成します。
+2 段階チェックは「フィールドなし」（required）と「フィールドはあるが無効」（invalid_value）を区別し、より良いエラーメッセージを生成します。
 
 ---
 
@@ -70,7 +70,7 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-このパターン（パース、enum 変換を試みる、バリデーション）はルーティングロジックをドメインコードから外に出します。リポジトリは `?WatchStatus` と `?MediaType` を受け取り、それに応じてフィルタリングします。
+このパターン（パース、enum 変換を試みる、バリデーション）はルーティングロジックがドメインコードに入り込むのを防ぎます。リポジトリは `?WatchStatus` と `?MediaType` を受け取り、それに応じてフィルタリングします。
 
 **サポートされるフィルター**:
 - `?status=watching` — ステータスでフィルタリング
@@ -102,7 +102,7 @@ if ($rating !== null) {
 
 ## POST アクションエンドポイントによるアーカイブ/リストア
 
-アーカイブとリストアは変異操作（状態を変更してタイムスタンプを記録）なので、`DELETE` や `PATCH` ではなく `POST` を使います。これはアクションエンドポイントパターンに従っています:
+アーカイブとリストアは更新操作（状態を変更してタイムスタンプを記録）なので、`DELETE` や `PATCH` ではなく `POST` を使います。これはアクションエンドポイントパターンに従っています:
 
 ```php
 // POST /watch/{id}/archive
@@ -126,7 +126,7 @@ private function restore(ServerRequestInterface $request): ResponseInterface
 
 `archive()` は `archived_at` を現在のタイムスタンプに設定します。`restore()` は `null` に戻します。一覧エンドポイントはデフォルトでアーカイブ済みエントリーを隠します（`include_archived=false`）。
 
-なぜアーカイブに `DELETE` ではなく `POST` なのか？`DELETE` は永続的な削除を意味します。アーカイブはソフトな状態変化 — エントリーは DB に残り、回復可能です。エンドポイントをアクション後に名付ける（`/archive`、`/restore`）ことで意図が明確になります。
+なぜアーカイブに `DELETE` ではなく `POST` なのか？`DELETE` は永続的な削除を意味します。アーカイブはソフトな状態変化 — エントリーは DB に残り、回復可能です。エンドポイントにアクション名を付ける（`/archive`、`/restore`）ことで意図が明確になります。
 
 ---
 
@@ -147,7 +147,7 @@ CREATE TABLE watch_entries (
 );
 ```
 
-DB の `CHECK` 制約は enum の case を反映しています — `CHECK` を更新せずに enum に新しいステータスを追加すると、DB 層で挿入が失敗します。両方を同期して保ってください: enum に新しい case を追加し、`CHECK` と任意のマイグレーションにも追加してください。
+DB の `CHECK` 制約は enum の case を反映しています — `CHECK` を更新せずに enum に新しいステータスを追加すると、DB 層で挿入が失敗します。両方を同期して保ってください: enum に新しい case を追加し、`CHECK` と関連するすべてのマイグレーションにも追加してください。
 
 `rating CHECK(rating IS NULL OR ...)` は、値が存在する場合に 1〜5 の範囲を強制しつつ、カラムが `NULL` になることを正しく許可します。
 
@@ -186,7 +186,7 @@ private function serialize(WatchEntry $entry): array
 }
 ```
 
-backed enum の `->value` は文字列ケース値を返します（例: `'want-to-watch'`）。`->name` を呼び出さずにこの方法で enum をシリアライズしてください — name は PHP 識別子（`WantToWatch`）であり、API 契約の値ではありません。
+backed enum の `->value` は case の文字列値を返します（例: `'want-to-watch'`）。`->name` を呼び出さずにこの方法で enum をシリアライズしてください — name は PHP 識別子（`WantToWatch`）であり、API 契約の値ではありません。
 
 ---
 

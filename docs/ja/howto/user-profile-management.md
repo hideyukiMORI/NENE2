@@ -34,7 +34,7 @@ CREATE TABLE profiles (
 
 ## 重複メールの処理
 
-`DatabaseConstraintException` をキャッチして 500 を漏洩させずに 409 を返してください:
+`DatabaseConstraintException` をキャッチして 500 エラーにせず 409 を返してください:
 
 ```php
 try {
@@ -70,7 +70,7 @@ private function isValidAvatarUrl(string $url): bool
 
 ## フィールド長の制限
 
-唯一の情報源のために、バリューオブジェクトの定数として制限を定義してください:
+定義元を一か所にまとめるため、制限はバリューオブジェクトの定数として定義してください:
 
 ```php
 final readonly class UserProfile
@@ -86,7 +86,7 @@ final readonly class UserProfile
 
 ## 所有権チェック
 
-`PUT /users/{userId}/profile` エンドポイントは `X-User-Id` ヘッダーを使ってリクエストアクターを識別します。本番環境では、これを JWT クレームに置き換えてください:
+`PUT /users/{userId}/profile` エンドポイントは `X-User-Id` ヘッダーを使ってリクエストの実行者を識別します。本番環境では、これを JWT クレームに置き換えてください:
 
 ```php
 private function resolveActorId(ServerRequestInterface $request): int

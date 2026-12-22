@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` は nullable です — `NULL` はタイマーがまだ実行中であることを意味します。`NOT NULL` は停止済みであることを意味します。別の `status` カラムはありません; `end_time` の有無が実行状態をエンコードします。
+`end_time` は nullable です — `NULL` はタイマーがまだ実行中であることを意味します。`NOT NULL` は停止済みであることを意味します。別の `status` カラムはありません。`end_time` の有無が実行状態をエンコードします。
 
 ---
 
@@ -152,7 +152,7 @@ $end   = new \DateTimeImmutable($this->endTime);
 return (int) $end->getTimestamp() - (int) $start->getTimestamp();
 ```
 
-どちらのアプローチも UTC タイムスタンプに対して同じ結果を生成します。SQL アプローチは集計に使用されます（すべての行を取得して合計するのを避けるため）; PHP アプローチは個別エントリのシリアライゼーションに使用されます。
+どちらのアプローチも UTC タイムスタンプに対して同じ結果を生成します。SQL アプローチは集計に使用されます（すべての行を取得して合計するのを避けるため）、PHP アプローチは個別エントリのシリアライゼーションに使用されます。
 
 ---
 

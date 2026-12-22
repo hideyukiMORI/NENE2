@@ -22,7 +22,7 @@ CREATE TABLE follows (
 );
 ```
 
-`UNIQUE (follower_id, followee_id)` 制約が DB レベルでフォロー関係の冪等性を強制します。
+`UNIQUE (follower_id, followee_id)` 制約により、DB レベルでフォロー関係 1 件につき 1 行しか作れないため、フォローが冪等になります。
 
 ## エンドポイント
 

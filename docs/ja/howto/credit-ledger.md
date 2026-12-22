@@ -36,7 +36,7 @@ CREATE INDEX IF NOT EXISTS idx_credit_transactions_user ON credit_transactions (
 ```
 
 `direction` カラムパターンの利点:
-- `CHECK(amount > 0)` は生の金額が常に正であることを強制します — 挿入時の誤った二重否定バグなし。
+- `CHECK(amount > 0)` は生の金額が常に正であることを強制します — 挿入時に誤って符号を二重に反転させるバグを防ぎます。
 - `CHECK(direction IN (1, -1))` は乗数を 2 つの有効な値に制限します。
 - 残高の計算式は一様です: `SUM(amount * direction)` — 集計に条件分岐なし。
 - `adjust` 型は手動修正（例: 払い戻し、管理者付与）のためにどちらの direction でも使用できます。
@@ -59,7 +59,7 @@ public function balance(string $userId): int
 }
 ```
 
-`COALESCE(..., 0)` はユーザーにトランザクションがない場合を処理します — SQL の空集合の `SUM` は `NULL` を返すため `0` にキャストされますが、`COALESCE` によって意図が明示されます。
+`COALESCE(..., 0)` はユーザーにトランザクションがない場合を処理します — SQL では空集合の `SUM` は `NULL` を返します。これはキャストすればいずれにせよ `0` になりますが、`COALESCE` を使うことで意図が明示されます。
 
 `user_id` のインデックスにより、`SUM` 集計はそのユーザーの行のみをスキャンします。
 大規模な台帳では、楽観的ロックを使ったキャッシュ残高カラムやイベントソースのスナップショットが検討に値します（`add-optimistic-locking.md` を参照）。

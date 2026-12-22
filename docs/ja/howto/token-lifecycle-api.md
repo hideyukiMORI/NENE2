@@ -68,7 +68,7 @@ public function issueToken(int $userId, TokenScope $scope, string $label, string
 }
 ```
 
-verify 時、呼び出し元は生のトークンを提供し; ハッシュが再計算されて検索されます:
+verify 時、呼び出し元は生のトークンを提供し、ハッシュが再計算されて検索されます:
 
 ```php
 public function verifyToken(string $rawToken): ?array
@@ -95,7 +95,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## スコープ強制
 
-`TokenScope` は PHP のバックド enum です; `tryFrom()` は DB アクセス前に不明な値を拒否します:
+`TokenScope` は PHP のバックド enum です。`tryFrom()` は DB アクセス前に不明な値を拒否します:
 
 ```php
 enum TokenScope: string
@@ -140,7 +140,7 @@ if ($token['user_id'] !== $userId) {
 
 ## 失効
 
-ソフト失効は `revoked_at` を設定します; UPDATE は `revoked_at IS NULL` の場合のみ適用されます:
+ソフト失効は `revoked_at` を設定します。UPDATE は `revoked_at IS NULL` の場合のみ適用されます:
 
 ```php
 public function revokeToken(int $tokenId, string $now): bool
@@ -168,7 +168,7 @@ if ($token['revoked']) {
 ### ATK-01 — 失効後のトークンリプレイ 🚫 BLOCKED
 
 **攻撃**: トークンを失効させてから、同じ生のトークン値で `/tokens/verify` を使用する。
-**結果**: BLOCKED — `verifyToken()` は行の `revoked_at` を検索する; 非 NULL の `revoked_at` は `valid: false` を引き起こす。失効したトークンは削除されないため、解決されるが `{valid: false}` を返す。
+**結果**: BLOCKED — `verifyToken()` は行の `revoked_at` を参照し、`revoked_at` が非 NULL であれば `valid: false` になる。失効したトークンは削除されないため、検索ではヒットするが `{valid: false}` を返す。
 
 ---
 

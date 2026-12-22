@@ -2,7 +2,7 @@
 
 このガイドでは、NENE2 を小規模なクライアントスタイルの API プロジェクトに適応する方法を説明します。
 
-意図的に実践的で手動です。目的は、ジェネレーターや広範なフレームワーク便利レイヤーを追加する前に、最初のプロジェクト引き継ぎを信頼できるものにすることです。
+あえて、実践的な手作業の手順にしています。目的は、ジェネレーターや広範なフレームワーク便利レイヤーを追加する前に、最初のプロジェクト引き継ぎを信頼できるものにすることです。
 
 ## 開始点
 
@@ -16,16 +16,16 @@
 - 基本的なマシンクライアント認証
 - Docker ベースのデータベース検証パス
 
-NENE2 は `v1.x` の基盤です。HTTP ランタイム・ミドルウェア・設定境界は安定しています（[ADR 0009](../../adr/0009-v1.0-public-api-scope.md) 参照）。`src/Example/` のコードは参照実装のみです。
+NENE2 は `v1.x` の基盤です。HTTP ランタイム・ミドルウェア・設定境界は安定しています（[ADR 0009](../../adr/0009-v1.0-public-api-scope.md) 参照）。`src/Example/` の Note/Tag サンプルコードは参照用にすぎません。
 
 ## 公開フィールドトライアル参照サンドボックス（オプション）
 
 最初のローカルマイルストーン後、文書化されたスキャフォールドパスに沿った**完成した公開デモ**を検査するのに役立つ場合があります:
 
 - リポジトリ: [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial)（NENE2 **`v0.1.1`** ベース）。
-- 内容: read-only の展覧会シェイプ JSON API・OpenAPI・PHPUnit・ローカル MCP ツール・Markdown フィールドトライアルノート。
+- 内容: 展覧会を題材にした読み取り専用の JSON API・OpenAPI・PHPUnit・ローカル MCP ツール・Markdown フィールドトライアルノート。
 
-これは**公式プロダクトリポジトリではなく**、実際の展覧会の**推薦を意味しません**。**架空のサンドボックスデータ** — 名前や年を事実として扱う前に、そのプロジェクトの `README.md` と `SECURITY.md` を読んでください。
+これは**公式プロダクトリポジトリではなく**、実在の展覧会を**推奨するものでもありません**。データはすべて**架空のサンドボックスデータ**です。名前や年を事実として扱う前に、そのプロジェクトの `README.md` と `SECURITY.md` を読んでください。
 
 ## `composer require` から始める
 
@@ -69,14 +69,14 @@ $container->get(ResponseEmitter::class)->emit($response);
 
 > **注意:** `RuntimeContainerFactory` は Note CRUD サンプルルート（`/examples/notes/*`）を含む完全な NENE2 ランタイムをワイヤリングします。これらは無害ですが表示されます。独自のルートのみを使用するには、スタックを手動でワイヤリングしてください（以下を参照）。
 
-PHP 組み込みサーバーでローカルに提供:
+PHP の組み込みサーバーを使ってローカルで配信します:
 ```bash
 php -S localhost:8080 -t public
 ```
 
 ### カスタムルートの追加
 
-`RuntimeApplicationFactory` で受け付けるオプションの `list<callable(Router): void>` である `$routeRegistrars` でカスタムルートを渡します:
+カスタムルートは `$routeRegistrars` で渡します。これは `RuntimeApplicationFactory` が受け付けるオプションの `list<callable(Router): void>` です:
 
 ```php
 use Nene2\Http\JsonResponseFactory;
@@ -103,7 +103,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-ルートレジストラーは組み込みフレームワークルートが登録された後に実行されます。パスパラメーターアクセスには、常に `Router::PARAMETERS_ATTRIBUTE` から読み取ってください。詳細は `docs/development/endpoint-scaffold.md` を参照してください。
+ルートレジストラーは組み込みフレームワークルートが登録された後に実行されます。パスパラメーターは、常に `Router::PARAMETERS_ATTRIBUTE` から読み取ってください。詳細は `docs/development/endpoint-scaffold.md` を参照してください。
 
 ## 最初のローカルセットアップ
 
@@ -139,7 +139,7 @@ curl -i http://localhost:8080/examples/ping
 - OpenAPI の `info.title`・`info.description`・`info.version`
 - NENE2 自体を記述するデフォルトの例
 
-アプリケーションが真に所有しない限り、これらは変更しないでください:
+アプリケーション側で本当に管理する必要がない限り、以下は変更しないでください:
 
 - `src/` の低レベルフレームワーク名前空間
 - Problem Details の形
@@ -153,14 +153,14 @@ curl -i http://localhost:8080/examples/ping
 
 最初のクライアントエンドポイントについて:
 
-1. フォーカスされた GitHub Issue を作成または再利用する。
+1. 範囲を絞った GitHub Issue を作成または再利用する。
 2. 最も小さく明確なランタイム境界でルートを追加する。
 3. OpenAPI パス・`operationId`・スキーマ・例を追加する。
 4. エンドポイント動作に近いランタイムテストを追加する。
 5. `tests/OpenApi/RuntimeContractTest.php` で文書化された成功例を検証させる。
 6. Docker を通じてローカル HTTP スモークチェックを実行する。
 
-早期のエンドポイントを薄く保つ。ルートが単純なランタイムデモ以上に成長したら、ユースケースや小さなサービスに動作を移す。UseCase → RepositoryInterface → PDO アダプター規約とコンテナーワイヤリングパターンについては `docs/development/domain-layer.md` を参照してください。
+初期のエンドポイントは薄く保ちます。ルートが単純なランタイムデモ以上に成長したら、ユースケースや小さなサービスに動作を移す。UseCase → RepositoryInterface → PDO アダプター規約とコンテナーワイヤリングパターンについては `docs/development/domain-layer.md` を参照してください。
 
 ## 引き継ぎ契約として OpenAPI を保つ
 
@@ -198,7 +198,7 @@ docker compose run --rm app composer check
 
 ## マシンクライアントパスの保護
 
-マシンクライアントパスのみに既存の `X-NENE2-API-Key` 方向を使用します。
+既存の `X-NENE2-API-Key` 方式は、マシンクライアント向けのパスにのみ使用します。
 
 ローカルテスト用:
 
@@ -215,7 +215,7 @@ curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
 ## クライアントプロジェクト用 Dockerfile のセットアップ
 
 クライアントプロジェクトが `php:8.4-cli` を Docker のベースイメージとして使用する場合、
-Composer と必要な PHP 拡張を手動でインストールする必要があります。
+Composer と必要な PHP 拡張は `-cli` イメージに含まれていないため、手動でインストールする必要があります。
 
 ```dockerfile
 FROM php:8.4-cli
@@ -241,7 +241,7 @@ COPY . .
 | `pdo_sqlite` | `DB_ADAPTER=sqlite` |
 | `pdo_mysql` | `DB_ADAPTER=mysql` |
 | `libsqlite3-dev` | `pdo_sqlite` のビルド依存関係 |
-| `libonig-dev` | `mbstring` のビルド依存関係 |
+| `libonig-dev`    | `mbstring` のビルド依存関係（NENE2 の一部の依存パッケージが使用） |
 
 ## クライアントプロジェクトの品質ツールセットアップ
 
@@ -280,7 +280,7 @@ docker compose run --rm app composer test:database:mysql
 - `docs/openapi/openapi.yaml` が出荷された JSON 動作と一致している。
 - Swagger UI がローカルで読み込まれる。
 - 新しいエンドポイントにランタイムテストと OpenAPI 例がある。
-- 保護されたルートがシークレット値を公開せずに必要な認証情報を文書化している。
+- 保護されたルートについて、必要な認証情報がシークレット値を公開せずに文書化されている。
 - MCP ツールがある場合、文書化された API 境界のみを呼び出している。
 - `docker compose run --rm app composer check` が通る。
 - React スターターが引き継ぎの一部の場合、フロントエンドチェックが通る。

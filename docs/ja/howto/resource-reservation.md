@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_resource_time
 A.start < B.end AND A.end > B.start
 ```
 
-これにより、すべての重複ケース（内包、重複、同一）を正しく処理しながら、隣接スロット（A.end = B.start は OK — 半開区間セマンティクス）を許可します。
+これにより、すべての重複ケース（内包、部分的な重複、同一）を正しく処理しながら、隣接スロット（A.end = B.start は OK — 半開区間セマンティクス）を許可します。
 
 ```sql
 SELECT COUNT(*) FROM bookings
@@ -101,7 +101,7 @@ final readonly class Booking
 
 ## IDOR 防止
 
-予約は異なるフィールドを持つ公開ビューと管理者ビューを公開します:
+予約には、含まれるフィールドが異なる公開ビューと管理者ビューがあります:
 
 ```php
 // ユーザー: GET /bookings — 公開ビュー（user_id なし）

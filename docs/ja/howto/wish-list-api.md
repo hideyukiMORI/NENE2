@@ -80,7 +80,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G: ReDoS
 
-パスパラメーターの ID は ReDoS に対象となる可能性があるパターンではなく `ctype_digit()` でバリデーションされます:
+パスパラメーターの ID は ReDoS の対象となり得る正規表現パターンではなく `ctype_digit()` でバリデーションされます:
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {

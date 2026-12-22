@@ -1,6 +1,6 @@
 # コンテンツリレーション — 型付き M:N 自己参照リンク
 
-**リレーション型カラム**を持つ結合テーブルを使って、記事（または任意のリソース）を相互にリンクします。非対称型（sequel ↔ prequel）には自動逆挿入をサポートし、対称型（related、reference）にも同じ逆挿入ロジックを適用します。
+**リレーション型カラム**を持つ結合テーブルを使って、記事（または任意のリソース）を相互にリンクします。非対称型（sequel ↔ prequel）は自動逆挿入でサポートし、対称型（related、reference）にも同じ逆挿入ロジックを適用します。
 
 **参照実装:** `FT173 relatedlog` in
 [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
@@ -46,7 +46,7 @@ CREATE TABLE article_relations (
 
 - `UNIQUE (article_id, related_id, relation_type)` 制約により、同じ型の重複エッジが防止されます。同じペアでも**複数**の型を持てます（例: A → B を `related` かつ `reference` として）。
 - `CHECK (article_id != related_id)` はデータベースレベルで自己ループを防止します。
-- **両方向を保存**: `A → B (sequel)` を追加すると `B → A (prequel)` も挿入されます。これにより、JOIN なしでも記事ごとのクエリが簡単になります（`WHERE article_id = ?`）。
+- **両方向を保存**: `A → B (sequel)` を追加すると `B → A (prequel)` も挿入されます。これにより、記事ごとのクエリは JOIN なしで簡単に書けます（`WHERE article_id = ?`）。
 
 ---
 

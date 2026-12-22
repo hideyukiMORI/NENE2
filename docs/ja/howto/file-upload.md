@@ -6,7 +6,7 @@ NENE2 は JSON ファースト フレームワークです。multipart/form-data
 
 base64 エンコードはペイロードサイズを約 33% 増加させます。2 MiB のファイルは JSON エンベロープのオーバーヘッド前に約 2.7 MiB の base64 文字列になります。
 
-NENE2 のデフォルト `requestMaxBodyBytes` は **1 MiB** です。これは約 750 KB 以上のファイルは、ルートハンドラーが呼ばれる前に `413 Request Entity Too Large` で拒否されることを意味します。
+NENE2 のデフォルト `requestMaxBodyBytes` は **1 MiB** です。つまり、約 750 KB を超えるファイルは、ルートハンドラーが呼ばれる前に `413 Request Entity Too Large` で拒否されます。
 
 **`requestMaxBodyBytes` には常に意図したファイルサイズ制限の少なくとも 1.4 倍を設定してください:**
 
@@ -45,7 +45,7 @@ if (!in_array($mime, $allowed, true)) {
 }
 ```
 
-これにより `avatar.jpg` としてアップロードされた PHP スクリプトを正しく拒否します — `finfo` はファイル名ではなく実際のバイト列を読みます。
+これにより `avatar.jpg` としてアップロードされた PHP スクリプトを正しく拒否できます — `finfo` はファイル名ではなく実際のバイト列を読みます。
 
 ## ファイルサイズバリデーション
 
@@ -143,7 +143,7 @@ final class FileValidator
 }
 ```
 
-ルートハンドラーでの接続:
+ルートハンドラーへの組み込み:
 
 ```php
 $body     = JsonRequestBodyParser::parse($request);

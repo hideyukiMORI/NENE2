@@ -51,7 +51,7 @@ SELECT * FROM articles ORDER BY id DESC LIMIT 20 OFFSET 5000;
 
 ## カーソルページネーション
 
-カーソルは最後に見た行の `id` です。各ページは（降順の場合）`WHERE id < cursor` を使ってカーソル「前」の行を取得します。これによりインデックスがシーク付きでサービスします — カーソル前の行は一切触れません。
+カーソルは最後に見た行の `id` です。各ページは（降順の場合）`WHERE id < cursor` を使ってカーソル「前」の行を取得します。この条件はインデックスシークで処理されるため、カーソル前の行には一切アクセスしません。
 
 ```php
 private function listByCursor(ServerRequestInterface $request): ResponseInterface
@@ -95,11 +95,11 @@ private function listByCursor(ServerRequestInterface $request): ResponseInterfac
 `COUNT(*)` を発行せずに次のページがあるかを知るには:
 
 1. `limit + 1` 行をリクエストします。
-2. 結果が `limit` より多い行を持つ場合、次のページがあります。
+2. 結果の行数が `limit` を超えた場合、次のページがあります。
 3. 返す前に最後の行を破棄します（`array_pop`）。
 4. 残った最後の行の `id` を `next_cursor` として使います。
 
-これは常に 1 行余分に取得するコストで追加クエリを回避します。
+常に 1 行余分に取得する代わりに、追加のクエリを避けられます。
 
 ### クライアントの使用方法
 

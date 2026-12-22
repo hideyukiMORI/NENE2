@@ -56,7 +56,7 @@ public function check(int $userId, string $endpoint): string
 }
 ```
 
-**スライディングウィンドウ**: 各 `check()` は現在の時刻から正確に `WINDOW_SECONDS` さかのぼって確認するため、古いイベントは自然にスコープ外に落ちます。
+**スライディングウィンドウ**: 各 `check()` は現在の時刻から正確に `WINDOW_SECONDS` さかのぼって確認するため、古いイベントは自然に対象外になります。
 
 ---
 

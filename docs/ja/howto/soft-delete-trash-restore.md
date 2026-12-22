@@ -164,7 +164,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-01 — ソフトデリートなしのハードデリート 🚫 BLOCKED
 
 **攻撃**: 攻撃者がアクティブな（まだソフトデリートされていない）ノートに `DELETE /notes/1/permanent` を呼び出す。
-**結果**: BLOCKED — `DELETE /notes/{id}/permanent` は処理を進める前に `deleted_at IS NOT NULL` を確認します。アクティブなノートは永続デリートエンドポイントに 404 を返します; ゴミ箱のアイテムのみハードデリートできます。
+**結果**: BLOCKED — `DELETE /notes/{id}/permanent` は処理を進める前に `deleted_at IS NOT NULL` を確認します。完全削除エンドポイントはアクティブなノートに対して 404 を返します; ゴミ箱のアイテムのみハードデリートできます。
 
 ---
 
@@ -185,7 +185,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-04 — 二重ソフトデリートで deleted_at を破損 ✅ SAFE
 
 **攻撃**: 攻撃者が `DELETE /notes/1` を 2 回送信し、2 回目の呼び出しが `deleted_at` を後のタイムスタンプにリセットすることを望む。
-**結果**: SAFE — 最初の削除が `deleted_at` を設定します。2 回目の削除は `deleted_at IS NULL = false` を見つけるため、ルックアップが 0 行を返します → 404。タイムスタンプは変更されません。
+**結果**: SAFE — 最初の削除が `deleted_at` を設定します。2 回目の削除では `deleted_at IS NULL = false` となるため、ルックアップが 0 行を返します → 404。タイムスタンプは変更されません。
 
 ---
 
@@ -262,7 +262,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | ATK-11 | タイトルが長すぎる | ⚠️ EXPOSED |
 | ATK-12 | ピンフラッド | ⚠️ EXPOSED |
 
-**7 BLOCKED、2 SAFE、3 EXPOSED** — 重大: パージを認証してアクターのデータにスコープする; タイトル/ボディの長さ制限を追加する; ユーザーごとのピン付きノート数をキャップする。
+**5 BLOCKED、4 SAFE、3 EXPOSED** — 重大: パージに認証を必須とし、対象をアクター自身のデータに限定する; タイトル/ボディの長さ制限を追加する; ユーザーごとのピン付きノート数をキャップする。
 
 ---
 

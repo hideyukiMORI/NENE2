@@ -94,7 +94,7 @@ $app = (new RuntimeApplicationFactory(
 このチェックは `SELECT 1` を実行し、成功すれば `HealthStatus::Ok`、例外があれば `HealthStatus::Error` を返します。
 
 > **注意**: `DatabaseHealthCheck` は `src/Example/` にあり、参照実装です（安定 API 保証外）。
-> アプリケーションにコピーして用途に合わせて適応させてください。
+> アプリケーションにコピーして用途に合わせて調整してください。
 
 ---
 

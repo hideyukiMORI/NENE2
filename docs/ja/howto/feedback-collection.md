@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 
 ## 重複防止
 
-`UNIQUE (user_id, target)` は DB レベルでユーザーごとのターゲットに 1 件のフィードバックを強制します。アプリケーションレベルでも先にチェックします:
+`UNIQUE (user_id, target)` は DB レベルでユーザーとターゲットの組み合わせごとに 1 件のフィードバックを強制します。アプリケーションレベルでも先にチェックします:
 
 ```php
 $stmt = $this->pdo->prepare('SELECT id FROM feedback WHERE user_id = :uid AND target = :tgt');

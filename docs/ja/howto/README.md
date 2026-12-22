@@ -32,7 +32,7 @@ NENE2 で構築するためのタスク指向ガイド集。各ガイドは自�
 | パスワードをハッシュ化してログイン時に検証する | [password-auth-argon2id.md](password-auth-argon2id.md) |
 | リーダーボード/ランキングを追加する | [game-score-leaderboard-api.md](game-score-leaderboard-api.md) |
 | ファイルを安全にアップロード・提供する | [file-upload.md](file-upload.md) |
-| 全文検索 | [sqlite-fts5-search.md](sqlite-fts5-search.md) |
+| 全文検索を実装する                                                                      | [sqlite-fts5-search.md](sqlite-fts5-search.md)                     |
 | データベーストランザクションを使用する（複数の書き込みをアトミックにラップ） | [use-transactions.md](use-transactions.md) |
 | ソフト削除（完全に削除せずに非表示） | [soft-delete.md](soft-delete.md) |
 | 何かが起きたときに Webhook を送信する | [webhook-delivery-api.md](webhook-delivery-api.md) |
@@ -133,7 +133,7 @@ NENE2 で構築するためのタスク指向ガイド集。各ガイドは自�
 | [Webhook 配信](webhook-delivery.md) | アウトバウンド SSRF セーフ、署名付き、リトライ |
 | [イベントソーシング](event-sourcing.md) | 追記のみログ、リプレイ |
 | [フィーチャーフラグ](feature-flags.md) | ロールアウト %、ターゲティング、キルスイッチ |
-| [分散ロック](distributed-locking.md) | オーナー強制、古いクレーム |
+| [分散ロック](distributed-locking.md)         | 所有者の強制、失効したロックの扱い             |
 | [監査証跡](audit-trail.md) | 変更前後スナップショット、不変ログ |
 | [ファイルアップロード](file-upload.md) | Base64、MIME 検出、パストラバーサル |
 | [MCP ツールを追加する](add-mcp-tools.md) | API を MCP ツールとして公開する |
@@ -163,10 +163,10 @@ NENE2 で構築するためのタスク指向ガイド集。各ガイドは自�
 | [コンテンツモデレーション](content-report-moderation.md) | RBAC、冪等な報告、ステートマシン |
 | [リーダーボード](leaderboard-ranking-system.md) | ベストスコア、COUNT ランク、カーソル |
 | [ポイント/ロイヤルティシステム](point-loyalty-system.md) | 台帳モデル、reference_id 冪等性 |
-| [フラッシュセール](flash-sale-system.md) | 在庫競合、UNIQUE 防止 |
+| [フラッシュセール](flash-sale-system.md)                       | 在庫の競合、UNIQUE 制約による重複防止                                 |
 | [ゲスト注文](guest-order-system.md) | 価格スナップショット、カート、在庫チェック |
 | [サブスクリプションプラン](subscription-plan-management.md) | プランライフサイクル、再サブスクリプション |
-| [ユーザー招待](user-invitation.md) | トークン、有効期限、キャンセルオーナーシップ |
+| [ユーザー招待](user-invitation.md)                             | トークン、有効期限、キャンセル権限の確認                              |
 | [グループメンバーシップ](group-membership-management.md) | ロール、オーナー自動参加、自己退出 |
 | [クーポン/プロモコード](coupon-promo-code.md) | 管理者 RBAC、ユーザーごとの制限 |
 | [商品レビュー](product-review-system.md) | 1 ユーザー 1 商品、レーティング集計 |

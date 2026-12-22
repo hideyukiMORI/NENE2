@@ -30,7 +30,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-名前付きパラメーターは `throttleMiddleware` であり、`middlewares` ではありません — `RuntimeApplicationFactory` にはこのミドルウェア専用のスロットがあり、パイプライン内で正しい位置（認証後、ユーザーごとの制限が可能）に配置されます。
+名前付きパラメーターは `throttleMiddleware` であり、`middlewares` ではありません — `RuntimeApplicationFactory` にはこのミドルウェア専用のスロットがあり、パイプライン内で正しい位置（認証の後なので、ユーザーごとの制限が可能）に配置されます。
 
 ## レスポンスヘッダー
 
@@ -81,7 +81,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-これにより、共有 IP 環境（オフィス NAT）が 1 つのバケットを不公平に共有するのを防ぎ、未認証リクエストにより厳しい制限を適用できます。
+これにより、共有 IP アドレス（オフィスの NAT など）の背後にいるユーザー同士が 1 つのバケットを不公平に共有するのを防ぎ、未認証リクエストにより厳しい制限を適用できます。
 
 ### カスタム: API キーヘッダー
 
@@ -111,7 +111,7 @@ $throttle = new ThrottleMiddleware(
 
 ## 本番: 共有ストレージを使用する
 
-`InMemoryRateLimitStorage` はカウンターを通常の PHP 配列に保持します。PHP-FPM は複数のワーカープロセスを実行します; **各ワーカーは独自の配列を持つため、カウンターは共有されません**。本番で制限 60 の 10 ワーカーでは、実際の制限は約 600 になります。
+`InMemoryRateLimitStorage` はカウンターを通常の PHP 配列に保持します。PHP-FPM は複数のワーカープロセスを実行し、**各ワーカーは独自の配列を持つため、カウンターは共有されません**。本番で制限が 60、ワーカーが 10 個の場合、実際の制限は約 600 になります。
 
 本番では、共有ストアを使った `RateLimitStorageInterface` の実装を使ってください:
 
@@ -192,13 +192,13 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-01 — レート制限を枯渇させて正規ユーザーをブロックする（DoS）🚫 BLOCKED（設計上）
 
 **Attack**: 攻撃者が自分の IP から 1 分あたり 60 リクエストを送信して自身をブロックする（または制限を調査する）。
-**Result**: BLOCKED（設計上）— 制限は攻撃者自身の IP/キーに適用されます。他のクライアントは影響を受けません（別々のバケット）。429 レスポンスに `Retry-After` が含まれるため、攻撃者はいつリトライできるかを知れます。これは意図した動作であり、レート制限は悪用をブロックするために設計されており、他者への DoS を防ぐためではありません。
+**Result**: BLOCKED（設計上）— 制限は攻撃者自身の IP/キーに適用されます。他のクライアントは影響を受けません（別々のバケット）。429 レスポンスに `Retry-After` が含まれるため、攻撃者はいつリトライできるかを知れます。これは意図した動作です。レート制限は、他のクライアントへのサービスを妨げることなく、1 つのクライアントによる悪用をブロックするように設計されています。
 
 ---
 
 ### ATK-02 — 異なる IP アドレスを使用して IP ごとの制限を回避する 🚫 BLOCKED（緩和済み）
 
-**Attack**: 攻撃者が複数の IP（ボットネット、VPN ローテーション）を使用して各 IP からの制限以下のリクエストを送信する。
+**Attack**: 攻撃者が複数の IP（ボットネット、VPN ローテーション）を使用し、各 IP からは制限を下回る数のリクエストを送信する。
 **Result**: MITIGATED — 各 IP は独自のバケットを持ちます; 個々の IP がレート制限されます。多くの IP からの分散攻撃は単一ノードのレート制限では阻止できません。本番での緩和: CAPTCHA、WAF、CDN レベルのレート制限、または認証済みレート制限。
 
 ---
@@ -234,7 +234,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-07 — 制限を超えるためのレースコンディション 🚫 BLOCKED
 
 **Attack**: 残りカウントが 1 の時に 61 の並行リクエストを送信して制限を超える。
-**Result**: BLOCKED — `InMemoryRateLimitStorage` は単一プロセス内で PHP のシーケンシャルリクエスト処理を使用します。マルチプロセス本番デプロイメントでは、原子的なインクリメント操作（Redis の `INCR`）が必要です。ミドルウェアの設計では、ストレージ実装が並行性を処理することを要求します。
+**Result**: BLOCKED — `InMemoryRateLimitStorage` は単一プロセス内で PHP のシーケンシャルなリクエスト処理に依存しています。マルチプロセス本番デプロイメントでは、原子的なインクリメント操作（Redis の `INCR`）が必要です。ミドルウェアの設計では、ストレージ実装が並行性を処理することを要求します。
 
 ---
 
@@ -247,7 +247,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-09 — 429 レスポンスに `Retry-After` ヘッダーがない 🚫 BLOCKED
 
-**Attack**: クライアントが `Retry-After` が存在しないために 429 を無視し、無限リトライループを引き起こすことに依存する。
+**Attack**: 攻撃者は、`Retry-After` がないためにクライアントが 429 を無視し、無限リトライループに陥ることを当てにする。
 **Result**: BLOCKED — `ThrottleMiddleware` は 429 レスポンスに常に `Retry-After` と `X-RateLimit-Reset` の両方を含みます。適切に実装されたクライアントはこれらのヘッダーを尊重します。
 
 ---
@@ -269,7 +269,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-12 — 本番で InMemoryRateLimitStorage を使用してプロセスごとの分離を得る 🚫 BLOCKED（設計上の警告）
 
 **Attack**: オペレーターが本番で `InMemoryRateLimitStorage` をデプロイする（例: 誤って）。各 PHP-FPM ワーカーは独自の配列を持つため、10 ワーカーでは実効的に制限が 10 倍になります。
-**Result**: BLOCKED（ドキュメントの警告により）— これは上記で文書化された既知のアンチパターンです。コードレビューチェックリストが明示的にフラグを立てます。本番デプロイメントは共有ストレージ（Redis、DB バック）を使用する必要があります。
+**Result**: BLOCKED（ドキュメントの警告により）— これは上記で文書化された既知のアンチパターンです。コードレビューチェックリストでも明示的に指摘しています。本番デプロイメントは共有ストレージ（Redis、DB バック）を使用する必要があります。
 
 ---
 

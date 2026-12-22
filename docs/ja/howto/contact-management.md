@@ -79,7 +79,7 @@ public function findById(int $id, string $ownerId): ?Contact
 
 連絡先 5 が `bob` に属している場合、`/owners/alice/contacts/5` へのリクエストは
 `null` を返し → `404 Not Found` になります。呼び出し側は「存在しない」と「あなたのものではない」を
-区別できません — これにより ID 存在確認を防ぎます。
+区別できません — これにより、呼び出し側は ID が存在するかどうかを確かめられません。
 
 ---
 
@@ -118,7 +118,7 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 - **動的な条件の蓄積**: 必須条件（`owner_id`）から始め、オプション条件を追加します。
   `implode(' AND ', $conditions)` が安全に結合します。
 - **`LIKE ? OR LIKE ?`**: パラメーター化された LIKE — SQL インジェクションなし。`%` ワイルドカードは
-  PHP 文字列内にあり、ユーザー入力にはありません。ただし `$query` 自体が `%` や `_` を含む場合、
+  PHP 文字列内にあり、ユーザー入力に由来するものではありません。ただし `$query` 自体が `%` や `_` を含む場合、
   SQLite はそれらの文字を LIKE ワイルドカードとして解釈します — リテラルマッチが必要な場合は
   `str_replace(['%', '_'], ['\\%', '\\_'], $query)` でエスケープしてください。
 - **`EXISTS (SELECT 1 ...)`**: 相関サブクエリにより、JOIN なしで指定グループに属する連絡先を
@@ -190,7 +190,7 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
 ```
 
 複合 `PRIMARY KEY (contact_id, group_id)` が DB レベルで一意性を強制します。
-catch-and-ignore パターンにより操作を複数回安全に呼べるようになります — すでに存在するメンバーシップは
+catch-and-ignore パターンにより操作を何度呼び出しても安全になります — すでに存在するメンバーシップは
 呼び出し側視点ではエラーではありません。
 
 メンバーシップ挿入前に `contact` と `group` の両方が `$ownerId` に属することを検証します。

@@ -270,7 +270,7 @@ final class AppFactory
 
 ## テスト戦略
 
-各テストは `setUp()` で作成され `tearDown()` で削除される新鮮なインメモリ SQLite ファイルに対して実行されます。
+各テストは `setUp()` で作成され `tearDown()` で削除される新しい SQLite データベースファイルに対して実行されます。
 
 主要なケース:
 

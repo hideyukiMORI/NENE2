@@ -54,7 +54,7 @@ enum OrderStatus: string
 
 ## InvalidTransitionException → コンテキスト付き 409
 
-呼び出し元が不正なトランジションを要求した場合、例外は from と to の状態を構造化データとしてエラーレスポンスに含めます:
+呼び出し元が不正なトランジションを要求した場合、例外は、エラーレスポンス用の構造化データとして from と to の状態を保持します:
 
 ```php
 final class InvalidTransitionException extends \RuntimeException
@@ -246,7 +246,7 @@ GET /orders/1.5
 GET /orders/1/transitions
 ```
 
-**観察**: `200 OK` — 所有権や認証チェックなしで完全な履歴が返される。履歴は誰が提出、承認、またはキャンセルしたかを明かす（タイムスタンプを通じて、アクターは記録されていないが）。
+**観察**: `200 OK` — 所有権や認証チェックなしで完全な履歴が返される。履歴は誰が提出、承認、またはキャンセルしたかを明かす（アクターは記録されていないが、タイムスタンプを通じて分かる）。
 
 **判定**: **EXPOSED** — 所有権モデルがない。オーダーに `created_by` フィールドを追加し、履歴の読み取りを所有者または認可されたレビュアーに制限してください。
 
@@ -307,7 +307,7 @@ POST /orders/1/transitions {"status":"rejected"}  // 同時リクエスト B
 {"title": "   "}
 ```
 
-**観察**: `trim($body['title'])` が `""` に削減される → `title === ''` チェックが実行される → `422 Unprocessable Entity`。
+**観察**: `trim($body['title'])` の結果が `""` になり → `title === ''` チェックが実行される → `422 Unprocessable Entity`。
 
 **判定**: **BLOCKED** — 空文字列チェックの前に `trim()` することで空白のみの入力を処理する。
 

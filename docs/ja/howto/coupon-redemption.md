@@ -97,7 +97,7 @@ public function redeem(string $code, int $userId): string
 }
 ```
 
-ルートハンドラーは `match` 式を使って分岐をクリーンにします:
+ルートハンドラーは `match` 式を使って分岐を簡潔に記述します:
 
 ```php
 return match ($result) {
@@ -123,7 +123,7 @@ if ($code === '') {
 ## セキュリティパターン
 
 - **管理者フェイルクローズ**: `hash_equals()` の前に `if ($this->adminKey === '') return false;`
-- **コードパターン**: コード用の `ctype_digit()` 相当 — 正規表現 `/\A[A-Z0-9]{4,32}\z/`
+- **コードパターン**: 正規表現 `/\A[A-Z0-9]{4,32}\z/` が、数値 ID に対する `ctype_digit()` の役割をコードに対して果たす
 - **`is_int()`**: `discount` と `max_uses` の厳格な型チェック — 浮動小数点を拒否
 - **ISO 8601 有効期限**: 正規表現バリデーション + 辞書順比較（UTC 文字列）
 - **アトミックインクリメント**: `UPDATE SET used_count = used_count + 1` で競合状態を防止
