@@ -6,7 +6,7 @@
     "audit": "audit-ci --config audit-ci.jsonc"
   },
   "devDependencies": {
-    "audit-ci": "^7.1.0"
+    "audit-ci": "^8.0.1"
   },
   "engines": {
     "node": ">=22 <25"
