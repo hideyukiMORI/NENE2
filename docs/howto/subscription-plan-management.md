@@ -34,7 +34,7 @@ CREATE TABLE subscriptions (
 );
 ```
 
-Pre-seeded plans: `free` (0), `pro` (980), `enterprise` (9800).
+Pre-seeded plans, with prices in cents: `free` (0), `pro` (980), `enterprise` (9800).
 
 ## Auth Model
 
@@ -154,8 +154,8 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-04 — Double Subscribe to Bypass Payment 🚫 BLOCKED
 
-**Attack**: Submit two rapid `POST /subscribe` requests hoping one lands before the UNIQUE constraint.
-**Result**: BLOCKED — `UNIQUE(user_id)` on subscriptions table prevents duplicate rows. Second insert raises constraint → 409.
+**Attack**: Submit two rapid `POST /subscribe` requests hoping both are inserted before the UNIQUE constraint takes effect.
+**Result**: BLOCKED — `UNIQUE(user_id)` on the subscriptions table prevents duplicate rows. The second insert violates the constraint → 409.
 
 ---
 
@@ -169,14 +169,14 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-06 — Reuse Cancelled Subscription via PUT 🚫 BLOCKED
 
 **Attack**: After cancelling, attacker sends PUT to reactivate without re-subscribing (skipping payment).
-**Result**: BLOCKED — PUT on a cancelled subscription returns 409. Must subscribe fresh (POST), which can enforce payment checks.
+**Result**: BLOCKED — PUT on a cancelled subscription returns 409. The user must create a new subscription (POST), where payment checks can be enforced.
 
 ---
 
 ### ATK-07 — Subscribe for Non-Existent User 🚫 BLOCKED
 
 **Attack**: `POST /users/9999/subscription  X-Actor-Id: 9999`.
-**Result**: BLOCKED — User existence validated before subscription creation. 404 returned.
+**Result**: BLOCKED — User existence is validated before the subscription is created. 404 is returned.
 
 ---
 
@@ -190,20 +190,20 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-09 — Path/Actor ID Type Confusion 🚫 BLOCKED
 
 **Attack**: `X-Actor-Id: 1abc` or `X-Actor-Id: 1.0` to confuse integer comparison.
-**Result**: BLOCKED — Actor ID validated as positive integer. Non-digits → 401.
+**Result**: BLOCKED — The actor ID is validated as a positive integer. Non-digits → 401.
 
 ---
 
 ### ATK-10 — Enumerate Plan Slugs via Trial-and-Error 🚫 BLOCKED
 
 **Attack**: Try `{"plan": "internal"}`, `{"plan": "vip"}`, etc. to discover hidden plans.
-**Result**: BLOCKED — Unknown plan → 404. No side effect created. Rate limiting protects against enumeration at scale.
+**Result**: BLOCKED — Unknown plan → 404. No side effects occur. Rate limiting protects against enumeration at scale.
 
 ---
 
 ### ATK-11 — Subscribe Same Plan (No-Op Attack) 🚫 BLOCKED
 
-**Attack**: PUT with same current plan slug to trigger billing event.
+**Attack**: Send a PUT with the current plan's slug to trigger a billing event.
 **Result**: BLOCKED — Change to the same plan returns 200 (an intentional no-op); no billing event is triggered for an identical plan.
 
 ---
@@ -220,7 +220,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 | ID | Attack | Result |
 |----|--------|--------|
 | ATK-01 | Subscribe to another user | 🚫 BLOCKED |
-| ATK-02 | Cancel another user's sub | 🚫 BLOCKED |
+| ATK-02 | Cancel another user's subscription | 🚫 BLOCKED |
 | ATK-03 | Downgrade another user | 🚫 BLOCKED |
 | ATK-04 | Double subscribe bypass | 🚫 BLOCKED |
 | ATK-05 | Invalid plan slug injection | ✅ SAFE |
@@ -243,4 +243,4 @@ GET /users/1/subscription  X-Actor-Id: 1
 | Allow PUT on cancelled subscription | Attacker reactivates without payment |
 | No UNIQUE constraint on user_id | Concurrent subscribes create multiple rows |
 | Return 404 instead of 403 for cross-user | 404 hides existence but also hides authorization failure; use 403 explicitly |
-| Hard-delete subscription on cancel | Lose audit trail; use `status: cancelled` + `cancelled_at` |
+| Hard-delete subscription on cancel | Loses the audit trail; use `status: cancelled` + `cancelled_at` |

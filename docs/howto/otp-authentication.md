@@ -8,7 +8,7 @@ related: [numeric-verification-code, pin-verification-lockout, passwordless-auth
 
 # How-to: OTP Authentication System
 
-> **FT reference**: FT290 (`NENE2-FT/otplog`) — OTP authentication: 6-digit numeric code with SHA-256 hash storage, brute-force lockout (3 attempts → 10 min), OTP TTL (5 min), replay attack prevention via `used_at`, session token with SHA-256 + revocation, user enumeration prevention via always-202 request endpoint, ATK-01~12 PASS, 35 tests / 44 assertions PASS.
+> **FT reference**: FT290 (`NENE2-FT/otplog`) — OTP authentication: 6-digit numeric code with SHA-256 hash storage, brute-force lockout (3 attempts → 10 min), OTP TTL (5 min), replay attack prevention via `used_at`, session token with SHA-256 + revocation, user enumeration prevention via always-202 request endpoint, ATK-01 through ATK-12 PASS, 35 tests / 44 assertions PASS.
 
 This guide shows how to build a passwordless OTP (One-Time Password) authentication system where users receive a 6-digit code and exchange it for a session token.
 
@@ -45,10 +45,10 @@ CREATE TABLE otp_sessions (
 ```
 
 Key design points:
-- `code_hash` stores SHA-256 of the OTP, never the raw code.
+- `code_hash` stores the SHA-256 hash of the OTP, never the raw code.
 - `attempt_count` + `locked_until` implement brute-force lockout per OTP row.
 - `used_at` prevents replay attacks (OTP can only be used once).
-- `session_token_hash` stores SHA-256 of the session token; `UNIQUE` prevents collisions.
+- `session_token_hash` stores the SHA-256 hash of the session token; `UNIQUE` prevents collisions.
 - `revoked_at` enables explicit logout without deleting the row.
 
 ## Endpoints
@@ -73,7 +73,7 @@ $codeHash = hash('sha256', $rawCode);
 $this->repository->createOtp($userId, $codeHash, $now);
 ```
 
-`str_pad` ensures leading zeros (e.g. `random_int(0, 999999)` returning `42` → `'000042'`). The raw code is sent to the user's email; only the hash is stored. `random_int()` is cryptographically secure.
+`str_pad` pads short numbers with leading zeros (e.g. `random_int(0, 999999)` returning `42` → `'000042'`). The raw code is sent to the user's email; only the hash is stored. `random_int()` is cryptographically secure.
 
 ## User Enumeration Prevention — Always 202
 
@@ -104,7 +104,7 @@ public function findOrCreateUser(string $email, string $now): int
 }
 ```
 
-Users are created implicitly on the first OTP request — no separate registration step required. The `UNIQUE(email)` constraint prevents duplicates on concurrent inserts.
+Users are created implicitly on the first OTP request — no separate registration step is required. The `UNIQUE(email)` constraint prevents duplicates on concurrent inserts.
 
 ## OTP Verification — Ordered Checks
 
@@ -155,7 +155,7 @@ public function incrementAttempt(int $otpId, string $now): void
 }
 ```
 
-After `MAX_ATTEMPTS` (3) wrong codes, `locked_until` is set 10 minutes in the future. The lockout check happens before any code comparison, so attempts during lockout do not reset the timer.
+After `MAX_ATTEMPTS` (3) wrong codes, `locked_until` is set to 10 minutes in the future. The lockout check happens before any code comparison, so attempts during lockout do not reset the timer.
 
 ## Latest OTP Only — New Request Supersedes Old
 
@@ -185,7 +185,7 @@ return $this->responseFactory->create([
 ], 200);
 ```
 
-Only the SHA-256 hash is stored. If the DB is compromised, raw tokens are never exposed.
+Only the SHA-256 hash is stored. Even if the DB is compromised, the raw tokens are not exposed.
 
 ## Bearer Token Extraction
 
@@ -200,7 +200,7 @@ private function extractBearerToken(ServerRequestInterface $request): string
 }
 ```
 
-An empty string after `Bearer ` (e.g. `Authorization: Bearer `) is treated as missing — returns 401.
+An empty string after `Bearer ` (e.g. `Authorization: Bearer `) is treated as a missing token and returns 401.
 
 ## Logout — Silent Success
 
@@ -222,21 +222,21 @@ Logout always returns 200 — it does not reveal whether the token was valid. Th
 ### ATK-01 — Brute-force OTP 🚫 BLOCKED
 
 **Attack**: Try all `000000`–`999999` combinations sequentially.
-**Result**: BLOCKED — after `MAX_ATTEMPTS` (3) wrong codes, `locked_until` is set 10 minutes in the future. Subsequent attempts return 429 until the lockout expires.
+**Result**: BLOCKED — after `MAX_ATTEMPTS` (3) wrong codes, `locked_until` is set to 10 minutes in the future. Subsequent attempts return 429 until the lockout expires.
 
 ---
 
 ### ATK-02 — Replay Attack (reuse used OTP) 🚫 BLOCKED
 
 **Attack**: Capture a valid OTP and submit it a second time after it has already been used.
-**Result**: BLOCKED — `used_at` is set on first successful verification. A second attempt finds `used_at !== null` → 401.
+**Result**: BLOCKED — `used_at` is set on the first successful verification. A second attempt finds `used_at !== null` → 401.
 
 ---
 
 ### ATK-03 — User Enumeration via /otp/request 🚫 BLOCKED
 
 **Attack**: Probe `/otp/request` with known and unknown emails to discover which accounts exist.
-**Result**: BLOCKED — both existing and non-existing emails always return `202 Accepted` with identical response bodies.
+**Result**: BLOCKED — requests for both registered and unregistered emails always return `202 Accepted` with identical response bodies.
 
 ---
 
@@ -256,7 +256,7 @@ Logout always returns 200 — it does not reveal whether the token was valid. Th
 
 ### ATK-06 — 5-Digit Code (too short) 🚫 BLOCKED
 
-**Attack**: Submit a 5-character code to bypass the OTP format check.
+**Attack**: Submit a 5-digit code to bypass the OTP format check.
 **Result**: BLOCKED — `/^\d{6}$/` requires exactly 6 digits. Returns 422.
 
 ---
@@ -264,7 +264,7 @@ Logout always returns 200 — it does not reveal whether the token was valid. Th
 ### ATK-07 — 7-Digit Code (too long) 🚫 BLOCKED
 
 **Attack**: Submit a 7-digit code to bypass format validation.
-**Result**: BLOCKED — same regex rejects codes that are not exactly 6 digits. Returns 422.
+**Result**: BLOCKED — the same regex rejects codes that are not exactly 6 digits. Returns 422.
 
 ---
 
@@ -277,29 +277,29 @@ Logout always returns 200 — it does not reveal whether the token was valid. Th
 
 ### ATK-09 — Random Token Guessing 🚫 BLOCKED
 
-**Attack**: Submit a random 64-hex string as a Bearer token.
-**Result**: BLOCKED — SHA-256 hash of the random token does not match any `session_token_hash`. Returns 401. Token space is 2^256.
+**Attack**: Submit a random 64-character hex string as a Bearer token.
+**Result**: BLOCKED — the SHA-256 hash of the random token does not match any `session_token_hash`. Returns 401. Token space is 2^256.
 
 ---
 
 ### ATK-10 — Empty Bearer Token 🚫 BLOCKED
 
-**Attack**: Send `Authorization: Bearer ` (empty after Bearer prefix).
-**Result**: BLOCKED — `trim(substr($header, 7))` returns empty string → `if ($token === '') return 401`.
+**Attack**: Send `Authorization: Bearer ` (nothing after the Bearer prefix).
+**Result**: BLOCKED — `trim(substr($header, 7))` returns an empty string → `if ($token === '') return 401`.
 
 ---
 
 ### ATK-11 — Alphabetic Code (non-numeric) 🚫 BLOCKED
 
 **Attack**: Submit `abcdef` as the OTP code.
-**Result**: BLOCKED — `/^\d{6}$/` requires decimal digits only. Returns 422 before any DB interaction.
+**Result**: BLOCKED — `/^\d{6}$/` accepts decimal digits only. Returns 422 before any DB interaction.
 
 ---
 
 ### ATK-12 — New OTP Request Invalidates Old Code 🚫 BLOCKED (by design)
 
-**Attack**: Get a valid OTP, let victim request a new one, then submit the original code.
-**Result**: BLOCKED — `findLatestOtpForUser()` retrieves only `ORDER BY id DESC LIMIT 1`. The old OTP is superseded; submitting it returns 401 (wrong code hash for the latest OTP).
+**Attack**: Get a valid OTP, let the victim request a new one, then submit the original code.
+**Result**: BLOCKED — `findLatestOtpForUser()` retrieves only the latest row (`ORDER BY id DESC LIMIT 1`). The old OTP is superseded; submitting it returns 401 (wrong code hash for the latest OTP).
 
 ---
 
@@ -329,14 +329,14 @@ Hash-based storage, brute-force lockout, `used_at` replay guard, format validati
 
 | Anti-pattern | Risk |
 |---|---|
-| Store raw OTP code in DB | DB compromise exposes all active OTPs; always SHA-256 hash |
-| No brute-force lockout | 6-digit OTP has 10^6 combinations — can be brute-forced in seconds with no lockout |
+| Store raw OTP code in DB | DB compromise exposes all active OTPs; always store a SHA-256 hash |
+| No brute-force lockout | 6-digit OTP has 10^6 combinations — can be brute-forced in seconds without a lockout |
 | Return 404 for unknown email on verify | Reveals which emails have accounts (user enumeration) |
 | Return different status for known vs unknown email on /request | Same enumeration risk; always return 202 |
-| No `used_at` flag | OTP can be replayed indefinitely until it expires |
+| No `used_at` flag | OTP can be replayed any number of times until it expires |
 | Accept alphabetic or non-6-digit codes | Bypasses format contract; add `/^\d{6}$/` check |
 | Store raw session token in DB | DB breach exposes all sessions; store SHA-256 hash only |
 | Delete session row on logout | Cannot detect revoked tokens; use `revoked_at` to soft-revoke |
 | Reveal logout success/failure based on token validity | Attackers probe token validity via logout; always return 200 |
-| Use `findAllOtpsForUser()` and pick a valid one | Multiple active OTPs confuse state; use `ORDER BY id DESC LIMIT 1` |
+| Use `findAllOtpsForUser()` and pick a valid one | Multiple active OTPs make the state ambiguous; use `ORDER BY id DESC LIMIT 1` |
 | No email length limit | RFC 5321 max is 254 chars; oversized input causes DB/email issues |

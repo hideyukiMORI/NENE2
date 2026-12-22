@@ -12,10 +12,10 @@ ft: FT255
 > **FT reference**: FT255 (`NENE2-FT/queuelog`) — Background Job Queue with Retry and Idempotency
 > **VULN**: FT255 — vulnerability assessment (V-01 through V-10)
 
-Demonstrates a persistent job queue backed by SQLite. Jobs have priority levels,
+This guide demonstrates a persistent job queue backed by SQLite. Jobs have priority levels,
 move through a `pending → running → completed|failed` state machine, and support
 automatic retry on failure with a configurable retry limit. An idempotency key
-prevents duplicate job creation. Includes a full vulnerability assessment.
+prevents duplicate job creation. The guide also includes a full vulnerability assessment.
 
 ---
 
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 ```
 
 `idempotency_key TEXT UNIQUE` enforces uniqueness at the DB level. `claimed_at`,
-`worker_id`, and `error` are nullable — set only when a job enters `running` or `failed`.
+`worker_id`, and `error` are nullable — the first two are set when a job enters `running`, and `error` is set when an attempt fails (whether the job is requeued or becomes `failed`).
 
 ---
 
@@ -115,7 +115,7 @@ equal-priority jobs, the oldest one (FIFO). `LIMIT 1` ensures only one job is se
 
 This claim is **non-atomic** (see V-06). For a single-worker setup this is acceptable.
 For concurrent workers, use `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE`
-(MySQL) or a `status = 'pending' AND id = ?` conditional UPDATE with `changes()` check.
+(MySQL), or a conditional UPDATE (`status = 'pending' AND id = ?`) with a `changes()` check.
 
 ---
 
@@ -150,7 +150,7 @@ public function fail(int $id, string $error, string $now): ?Job
 
 `retry_count < max_retries` checks whether the job has retries remaining. If yes,
 the job returns to `pending` (with `claimed_at`/`worker_id` cleared) and can be claimed again.
-If exhausted, it transitions to the terminal `failed` state.
+If the retries are exhausted, the job transitions to the terminal `failed` state.
 
 On requeue, the update sets `claimed_at = NULL` and `worker_id = NULL` so the job appears
 as a fresh pending job to the next worker that claims it.
@@ -173,7 +173,7 @@ return $this->json->create($job->toArray(), 201);
 
 If a job with the same `idempotency_key` already exists, the existing job is returned
 with `200 OK` instead of creating a duplicate. A new job returns `201 Created`.
-The `UNIQUE` constraint on `idempotency_key` provides a second-level guard against
+The `UNIQUE` constraint on `idempotency_key` provides a second layer of protection against
 race conditions.
 
 ---
@@ -231,7 +231,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 ### V-03 — Priority manipulation: attacker sets `critical` priority
 
-**Attack**: Enqueue a job with `"priority": "critical"` to preempt all existing jobs.
+**Attack**: Enqueue a job with `"priority": "critical"` to jump ahead of all lower-priority pending jobs.
 
 ```json
 {"type": "spam", "payload": {}, "priority": "critical"}
@@ -240,7 +240,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 **Observed**: The request succeeds with `201`. The spam job is now at the front of the
 queue and is claimed before any legitimate high-priority jobs.
 
-**Verdict**: **EXPOSED** — restrict who can set high-priority levels. Producers without
+**Verdict**: **EXPOSED** — restrict who can set high priority levels. Producers without
 elevated trust should be limited to `low` or `medium`. Reject `critical` from
 unauthenticated callers.
 
@@ -281,7 +281,7 @@ that the caller is the worker that claimed the job.
 concurrent workers could select the same job before either updates it.
 
 **Attack**: Two workers both see job 1 as `pending`, both update it to `running`,
-both execute the job. The second update wins the `worker_id` column, but the job
+and both execute the job. The second update determines the final `worker_id` value, but the job
 runs twice.
 
 **Verdict**: **EXPOSED** — use an atomic claim pattern:
@@ -290,7 +290,7 @@ UPDATE jobs SET status='running', worker_id=?, claimed_at=?
 WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, created_at ASC LIMIT 1)
   AND status = 'pending'
 ```
-Then check `changes() = 1`. On SQLite, wrapping in `BEGIN IMMEDIATE` prevents
+Then check `changes() = 1`. On SQLite, wrapping the claim in `BEGIN IMMEDIATE` prevents
 concurrent reads from seeing the same pending row.
 
 ---
@@ -315,7 +315,7 @@ Rely on request-size middleware as the outer limit.
 {"type": "'; DROP TABLE jobs; --", "payload": {}}
 ```
 
-**Observed**: Values are bound as parameterized `?` placeholders. The injection is
+**Observed**: Values are bound to `?` placeholders in parameterized queries. The injection is
 stored as literal text in the database; the SQL is never executed.
 
 **Verdict**: **BLOCKED** — parameterized queries prevent SQL injection.
@@ -334,7 +334,7 @@ The attacker learns the job exists (via the returned `200`) but cannot modify it
 **Verdict**: **PARTIALLY BLOCKED** — duplicate creation is blocked. However, the
 attacker can enumerate job existence by probing idempotency keys. Use long random keys
 (e.g., UUID v4) to make enumeration infeasible. The response to a matched key leaks
-that the job exists and its status.
+both the job's existence and its status.
 
 ---
 
@@ -369,7 +369,7 @@ details). Limit `error` field visibility to admin roles in the list/get response
 **Critical fixes before production**:
 1. **V-01** — Add authentication for producers and workers (separate auth levels)
 2. **V-02** — Validate `type` against a known allowlist
-3. **V-03 / V-04 / V-05** — Derive worker identity from authenticated session; add `worker_id` ownership check
+3. **V-03 / V-04 / V-05** — Derive worker identity from an authenticated session; add a `worker_id` ownership check
 4. **V-06** — Use atomic claim (`UPDATE … WHERE … AND status='pending'` + `changes() = 1`)
 5. **V-10** — Sanitize worker error messages before storage; restrict visibility
 

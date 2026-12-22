@@ -13,7 +13,7 @@ Reservation systems have two distinct failure modes that must be handled separat
 1. **Duplicate reservation** — the same user tries to book the same slot twice
 2. **Over-capacity** — the number of reservations would exceed the slot's limit
 
-Both result in a rejected INSERT, but they require different error responses.
+Both requests must be rejected, but they require different error responses.
 This guide shows how to distinguish them and guard against concurrent conflicts.
 
 ---
@@ -78,7 +78,7 @@ public function reserve(int $slotId, string $userId): ?Reservation
 ```
 
 Use a **domain exception** (`AlreadyReservedException`) for the user-facing business rule,
-not `DatabaseConstraintException` — which signals a database-layer event, not a business condition.
+not `DatabaseConstraintException`, which signals a database-layer event, not a business condition.
 
 ---
 
@@ -128,7 +128,7 @@ two concurrent requests can both pass the capacity check and then both try to in
 | Database | Behaviour |
 |---|---|
 | **SQLite** | Per-database write serialization: only one write runs at a time. The second INSERT hits the UNIQUE constraint and throws `DatabaseConstraintException`. Safe. |
-| **PostgreSQL** under high concurrency | Two requests with different `user_id` can both pass the `available > 0` check and both INSERT, briefly exceeding capacity by 1. The UNIQUE constraint does not fire (different users). |
+| **PostgreSQL** under high concurrency | Two requests with different `user_id` values can both pass the `available > 0` check and both INSERT, exceeding capacity by 1. The UNIQUE constraint does not fire (different users). |
 
 **Fix for PostgreSQL**: wrap the check and INSERT in a `SERIALIZABLE` transaction, or use
 `SELECT ... FOR UPDATE` on the slot row to lock it before reading:
@@ -147,7 +147,7 @@ For SQLite, the UNIQUE constraint alone is sufficient protection.
 
 ## 6. Test concurrent-style scenarios
 
-Sequential tests cannot reproduce true concurrency, but they can verify the intent:
+Sequential tests cannot reproduce true concurrency, but they can verify the intended outcome:
 
 ```php
 public function testLostUpdateSimulation(): void
@@ -181,9 +181,9 @@ public function testCancelFreesCapacity(): void
 ## Notes
 
 - The UNIQUE constraint is a **last-resort guard** — it catches bugs in application logic.
-  Never rely on it as the primary capacity enforcer, because it cannot distinguish duplicate-user
+  Never rely on it as the primary capacity enforcer, because it cannot distinguish a duplicate reservation
   from over-capacity.
-- **Cancel and re-reserve**: when a user cancels, delete from `reservations`. The capacity count
+- **Cancel and re-reserve**: when a user cancels, delete the row from `reservations`. The reserved count
   decrements automatically via the `COUNT(r.id)` query. No explicit "free slot" update is needed.
-- **Idempotent cancellation**: `DELETE WHERE slot_id = ? AND user_id = ?` returns 0 rows if
+- **Idempotent cancellation**: `DELETE WHERE slot_id = ? AND user_id = ?` affects 0 rows if
   the reservation does not exist — map this to 404, not 500.

@@ -14,7 +14,7 @@ The standard direction is:
 - Keep framework core separate from application service definitions.
 - Make dependency graphs readable to humans and AI agents.
 
-This document defines only the policy and directories. Container packages and implementations should be added in a later Issue.
+This document defines the policy and directories and describes the initial container implementation.
 
 ## Standard Directories
 
@@ -60,7 +60,7 @@ The internal container is intentionally limited:
 - services are registered explicitly with factories or values
 - resolved entries are cached
 - service providers group related registrations
-- missing entries and resolution failures use PSR-11 compatible exceptions
+- missing entries and resolution failures use PSR-11-compatible exceptions
 
 NENE2 does not adopt a full external container package or autowiring as the initial default. If richer container behavior becomes necessary, it should be added through an adapter or a later ADR.
 
@@ -80,7 +80,7 @@ If autowiring is introduced later:
 
 Service providers should be small and focused.
 
-Recommended responsibilities:
+They should:
 
 - register related services
 - bind interfaces to factories
@@ -103,7 +103,7 @@ The default front controller builds a PSR-11 container through `RuntimeContainer
 - PSR-15 request handler
 - response emitter
 
-Container integration can continue to grow at these edges:
+Container integration can be extended at these points:
 
 - route handler resolution
 - middleware construction

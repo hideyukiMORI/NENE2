@@ -10,7 +10,7 @@ related: [offset-cursor-pagination, add-pagination]
 
 > **FT reference**: FT242 (`NENE2-FT/cursorlog`) — Cursor-Based Pagination API
 
-Demonstrates cursor-based (keyset) pagination as an alternative to offset pagination.
+This guide demonstrates cursor-based (keyset) pagination as an alternative to offset pagination.
 Items are fetched using an ID-based cursor (`WHERE id < ?`), a `limit+1` trick detects
 `has_more` without a COUNT query, and the response carries a `next_cursor` value the
 caller passes in the next request.
@@ -107,10 +107,10 @@ Key steps:
 2. **Fetch `limit + 1`**: If more than `$limit` rows come back, a next page exists.
 3. **Pop the extra**: `array_pop($rows)` discards the (limit+1)-th row used only for detection.
 4. **Compute `nextCursor`**: The last item's `id` becomes the cursor the caller sends next.
-5. **`$hasMore = false`** when `$nextCursor === null` — no further pages.
+5. **`$nextCursor === null`** when `$hasMore = false` — no further pages.
 
-The first page has no cursor (`$afterCursor === null`), returning the most-recent posts.
-Each subsequent request sends `?cursor=<nextCursor>` to continue from where it left off.
+The first page has no cursor (`$afterCursor === null`), so it returns the most recent posts.
+Each subsequent request sends `?cursor=<nextCursor>` to continue from where the previous page left off.
 
 ---
 
@@ -171,7 +171,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 ```
 
 `ctype_digit($cursorRaw)` validates the cursor string before casting to `int`:
-- `ctype_digit()` returns `false` for empty strings, negative signs, floats, and
+- `ctype_digit()` returns `false` for empty strings, negative numbers, decimals, and
   non-numeric strings — all treated as "no cursor" (first page).
 - An invalid cursor falls back to the first page rather than returning an error —
   callers that pass a stale or garbage cursor see the first page, not a `400`.
@@ -217,8 +217,8 @@ a default of `10` when absent.
 NENE2's `PaginationQueryParser` / `PaginationResponse` built-ins use `LIMIT ? OFFSET ?`.
 Use them when:
 - Random page access is required (`?page=5`).
-- Total item count is displayed to the user.
-- Data set is small and rarely grows during traversal.
+- The total item count is displayed to the user.
+- The data set is small and rarely grows during traversal.
 
 Use cursor pagination when:
 - Feed data grows continuously (chat, activity streams, logs).

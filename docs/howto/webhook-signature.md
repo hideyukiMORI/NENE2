@@ -8,7 +8,7 @@ related: [webhook-signature-verification, inbound-webhook-receiver]
 
 # Webhook Signature Verification
 
-When receiving webhooks from external services (Stripe, GitHub, etc.), always verify the signature before processing the payload. This proves the webhook came from the expected sender and the body has not been tampered with.
+When receiving webhooks from external services (Stripe, GitHub, etc.), always verify the signature before processing the payload. This proves the webhook came from the expected sender and that the body has not been tampered with.
 
 ## Signature Header Format
 
@@ -32,9 +32,9 @@ if (!hash_equals($expectedSig, $receivedSig)) {
 }
 ```
 
-**Why `===` is dangerous:** PHP's `===` short-circuits on the first mismatched character. An attacker who can make thousands of requests and measure response times can learn how many characters of the expected signature their guess matches — one byte at a time — and brute-force the secret. This is a timing attack.
+**Why `===` is dangerous:** PHP's `===` short-circuits on the first mismatched character. An attacker who can make thousands of requests and measure response times can learn how many leading characters of their guess match the expected signature and so recover that signature one byte at a time. This is a timing attack.
 
-`hash_equals()` always compares all characters regardless of where strings diverge, so response time reveals nothing about the secret. It has been in PHP since 5.6.
+`hash_equals()` always compares all characters regardless of where the strings diverge, so response time reveals nothing about the expected signature. It has been available since PHP 5.6.
 
 This bug is undetectable by PHPStan, other static analysis tools, or standard tests. Code review is the only gate.
 
@@ -157,7 +157,7 @@ The 5-minute timestamp window (`TOLERANCE_SECONDS = 300`) means:
 
 ## Secret Rotation
 
-During a secret rotation, accept signatures from both the old and new secrets for a transition period:
+During a secret rotation, accept signatures made with either the old or the new secret for a transition period:
 
 ```php
 final class RotatingWebhookVerifier
@@ -225,7 +225,7 @@ public function testTamperedPayloadReturns401(): void
 - [ ] Timestamp is included in the signed payload (`"<t>.<body>"`), not just in the header
 - [ ] Timestamp window is enforced (`abs(time() - $timestamp) > TOLERANCE`)
 - [ ] Raw body is read before parsing; signature is verified against the raw bytes
-- [ ] Webhook secret comes from environment variables, not hardcoded
+- [ ] Webhook secret comes from an environment variable and is not hardcoded
 - [ ] 401 is returned for signature failures (not 403 or 400)
 - [ ] Error messages do not expose the secret or expected signature value
 - [ ] Tests cover: valid signature, wrong secret, tampered body, expired timestamp, missing header

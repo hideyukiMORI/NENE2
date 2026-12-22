@@ -11,7 +11,7 @@ related: [batch-api-partial-success, bulk-status-update, implement-bulk-endpoint
 > **FT reference**: FT258 (`NENE2-FT/bulklog`) — Bulk create / bulk delete with partial-success semantics and HTTP 207 Multi-Status
 
 Demonstrates how to handle bulk API operations where some items may succeed and others may fail.
-Each item is processed independently — a validation failure for item N does not abort items N+1 onwards.
+Each item is processed independently — a validation failure for item N does not stop items N+1 onwards from being processed.
 The response carries two arrays: `created` (succeeded) and `errors` (failed with reasons).
 HTTP 207 Multi-Status is returned when any item fails; 201 Created when all succeed.
 
@@ -23,8 +23,8 @@ HTTP 207 Multi-Status is returned when any item fails; 201 Created when all succ
 |----------|---------------|-----------------------------------------------|
 | `POST`   | `/items`      | Create a single item                          |
 | `GET`    | `/items/{id}` | Get a single item                             |
-| `POST`   | `/items/bulk` | Bulk create items (partial-success)           |
-| `DELETE` | `/items/bulk` | Bulk delete items by ID (partial-success)     |
+| `POST`   | `/items/bulk` | Bulk create items (partial success)           |
+| `DELETE` | `/items/bulk` | Bulk delete items by ID (partial success)     |
 
 > **Route order**: `/items/bulk` must be registered before `/items/{id}` so the literal
 > segment `bulk` is not captured as a path parameter.
@@ -183,7 +183,7 @@ private function bulkCreate(ServerRequestInterface $request): ResponseInterface
 | No `items` array | `422 Unprocessable Entity` | Malformed request |
 
 `207` signals to the client: _do not assume success — inspect the body_. A client that sees `201`
-can assume all items were processed; a client that sees `207` must check `errors`.
+can assume all items were created; a client that sees `207` must check `errors`.
 
 **Why not 422 for partial failure?** `422` means the entire request is rejected. Partial-success
 bulk endpoints do process some inputs successfully, so `422` would be misleading.
@@ -269,10 +269,10 @@ each error back to the original input without scanning the payload.
 | Approach | Behaviour | When to use |
 |---|---|---|
 | All-or-nothing | Roll back all if any fails | Financial, inventory — consistency required |
-| Partial success (this pattern) | Process each independently | Import/export, data ingestion |
+| Partial success (this pattern) | Process each item independently | Import/export, data ingestion |
 | Fire-and-forget queue | Async processing, deferred results | Large batches, background jobs |
 
-Partial-success is appropriate when items are independent of each other. If item A's success
+Partial success is appropriate when items are independent of each other. If item A's success
 depends on item B's success (e.g., transferring stock between items), use an all-or-nothing
 transaction instead.
 

@@ -8,7 +8,7 @@ related: [order-management, patch-partial-update]
 
 # How-to: Nested JSON Validation
 
-> **FT reference**: FT322 (`NENE2-FT/nestedlog`) — Order API with nested items validation, `items.N.field` error paths, multi-error single response, error codes, total calculation, 19 tests / 43 assertions PASS.
+> **FT reference**: FT322 (`NENE2-FT/nestedlog`) — Order API with nested items validation, `items.N.field` error paths, multiple errors in a single response, error codes, total calculation, 19 tests / 43 assertions PASS.
 
 This guide shows how to validate nested JSON arrays (e.g. order line items) and return structured error paths that identify exactly which nested field failed.
 
@@ -180,5 +180,5 @@ final class OrderValidator
 | Return only first error | Client must submit, get error, fix, resubmit N times — terrible UX for batch forms |
 | Flat error path `"product_id"` for nested items | Client cannot identify which item (index 0, 1, ...) failed |
 | Accept `unit_price: 0` silently | Zero-price items corrupt order totals |
-| Validate items only after top-level passes | Delays feedback; collect all errors in one pass |
+| Validate items only after top-level validation passes | Delays feedback; collect all errors in one pass |
 | Stop validation on first item error | Masks further errors in remaining items |

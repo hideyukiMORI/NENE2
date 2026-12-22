@@ -26,10 +26,10 @@ as read-only with user 7, expires in 24 hours, revocable at any time."
 Key properties:
 
 - **Multi-party** — grantor and grantee are always different users; self-grants are rejected.
-- **State machine** — active → revoked (one-way); expired state is computed from `expires_at`.
+- **State machine** — active → revoked (one-way); the expired state is computed from `expires_at`.
 - **Opaque resource** — `resource` is a free-form string; the server stores it verbatim.
-- **Idempotent uniqueness** — one unique grant per `(grantor_id, grantee_id, resource)`.
-- **IDOR-safe** — all ownership checks return 404, not 403, to prevent existence enumeration.
+- **Uniqueness** — at most one grant per `(grantor_id, grantee_id, resource)`.
+- **IDOR-safe** — all failed ownership checks return 404, not 403, to prevent existence enumeration.
 
 ---
 
@@ -52,8 +52,8 @@ CREATE TABLE grants (
 );
 ```
 
-The `CHECK (grantor_id != grantee_id)` is a defence-in-depth measure —
-self-grant must also be rejected at the application layer for a clear error response.
+The `CHECK (grantor_id != grantee_id)` constraint is a defense-in-depth measure —
+self-grants must also be rejected at the application layer so that the caller gets a clear error response.
 
 ---
 
@@ -166,7 +166,7 @@ if ($grant === null || $grant->grantorId !== $callerId) {
 }
 ```
 
-Same pattern applies to `POST /grants/{id}/use` — return 404 if caller is not the grantee.
+The same pattern applies to `POST /grants/{id}/use` — return 404 if the caller is not the grantee.
 
 ---
 
@@ -176,7 +176,7 @@ Same pattern applies to `POST /grants/{id}/use` — return 404 if caller is not 
 |----------|----------|
 | Grantor calls `POST /grants/{id}/use` (own grant) | 404 — grantor is not the grantee |
 | Grantee calls `DELETE /grants/{id}` | 404 — grantee is not the grantor |
-| User 3 calls either on a grant between user 1 and 2 | 404 — IDOR |
+| User 3 calls either endpoint on a grant between users 1 and 2 | 404 — IDOR |
 | `X-User-Id: 0` or `X-User-Id: -1` | 401 — non-positive IDs rejected |
 | Missing `X-User-Id` | 401 |
 
@@ -194,8 +194,8 @@ Same pattern applies to `POST /grants/{id}/use` — return 404 if caller is not 
 | ATK-06 | Past `expires_at` on creation | `strtotime($expiresAt) <= strtotime($now)` → 422 |
 | ATK-07 | Type confusion on `grantee_id` | `is_int()` strict check; rejects `"2"`, `null`, `true`, `2.5` |
 | ATK-08 | Path traversal in `resource` | Opaque storage; no filesystem access |
-| ATK-09 | SQL injection in `resource`/`scope` | Parameterised queries; scope enum rejects injected value |
-| ATK-10 | Unicode/BIDI in `resource` | Stored verbatim; homoglyph and BIDI are distinct resources |
+| ATK-09 | SQL injection in `resource`/`scope` | Parameterized queries; scope enum rejects injected value |
+| ATK-10 | Unicode/BIDI in `resource` | Stored verbatim; homoglyph and BIDI variants are distinct resources |
 | ATK-11 | Double revoke (state-machine) | 409 on second revoke; `revoked_at` immutable after first |
 | ATK-12 | Grantor uses own grant as grantee | 404 — party roles enforced strictly |
 
@@ -204,11 +204,11 @@ Same pattern applies to `POST /grants/{id}/use` — return 404 if caller is not 
 ## Testing approach
 
 - **ATK-01, ATK-02**: Force DB state directly (`UPDATE grants SET expires_at/revoked_at`)
-  to simulate time-travel without sleeping.
+  to simulate the passage of time without sleeping.
 - **ATK-07**: Test `"2"` (string), `null`, `true`, `2.5` (float) — not `2.0` (indistinguishable
   from int after PHP json_encode).
 - **ATK-10**: Use `"\u{202E}"` (BIDI override) and Cyrillic homoglyphs to confirm verbatim storage.
-- **ATK-11**: Assert `revoked_at` value is unchanged in DB after second revoke attempt.
+- **ATK-11**: Assert that the `revoked_at` value is unchanged in the DB after the second revoke attempt.
 
 ---
 

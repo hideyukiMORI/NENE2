@@ -1,6 +1,6 @@
 # Frontend Integration Policy
 
-NENE2 provides a React + TypeScript starter direction without making the framework depend on React.
+NENE2 provides a React + TypeScript starter without making the framework depend on React.
 
 ## Position
 
@@ -20,13 +20,13 @@ The initial starter implementation lives in `frontend/`.
 
 ## Framework Boundary
 
-React is the official starter direction for framework-maintained examples and validation.
+React is the official starter choice for framework-maintained examples and validation.
 
 Applications built with NENE2 may still use:
 
 - Vue
 - Nuxt
-- Next
+- Next.js
 - plain TypeScript
 - server-rendered PHP templates only
 - another frontend stack
@@ -53,8 +53,8 @@ NENE2 should target the active Node.js LTS line for frontend starter development
 
 Policy:
 
-- Do not require the latest current Node.js release just because it exists.
-- Use active LTS as the minimum modern baseline.
+- Do not require the latest Current Node.js release just because it exists.
+- Use the active LTS line as the minimum modern baseline.
 - Allow the next major when it is compatible and useful.
 - Define `engines` in `frontend/package.json`.
 - Define `packageManager` in `frontend/package.json`.
@@ -115,7 +115,7 @@ Build output may be written to:
 public_html/assets/
 ```
 
-Build output should be treated as generated output unless a future release process requires committed assets for a specific distribution target.
+Treat build output as generated files, not committed source, unless a future release process requires committed assets for a specific distribution target.
 
 The default repository policy is:
 
@@ -180,6 +180,6 @@ React SPA shell behavior and thin server-rendered HTML should stay separate:
 
 - Forcing React on applications built with NENE2.
 - Supporting multiple official starters before the first one is stable.
-- Requiring yarn or pnpm for framework development.
+- Requiring Yarn or pnpm for framework development.
 - Requiring the latest Current Node.js releases outside the LTS line.
 - Committing `node_modules/` or generated frontend build output by default.

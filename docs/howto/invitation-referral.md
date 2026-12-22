@@ -9,16 +9,16 @@ ft: FT221
 
 # How-to: Invitation / Referral API
 
-This guide shows how to build a token-based invitation system with expiry and one-time use using NENE2.
-Pattern demonstrated by the **invitelog** field trial (FT221).
+This guide shows how to use NENE2 to build a token-based invitation system with expiry and one-time use.
+This pattern is demonstrated by the **invitelog** field trial (FT221).
 
 ## Features
 
 - Generate invitation tokens (`bin2hex(random_bytes(16))` = 32 lowercase hex chars)
-- Set per-invitation expiry date (ISO 8601)
+- Set a per-invitation expiry date (ISO 8601)
 - Accept/use invitation (one-time, tracks invitee)
 - User-scoped invitation list (IDOR protection: users can view only their own list)
-- Status lifecycle: `pending → used` (expired detected on use)
+- Status lifecycle: `pending → used` (expiry is detected on use)
 
 ## Schema
 
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS invitations (
 $token = bin2hex(random_bytes(16)); // 32 lowercase hex chars, cryptographically secure
 ```
 
-Token pattern validated in path params:
+The token in the path is validated against this pattern:
 
 ```php
 /** Token: 32 lowercase hex chars (16 random bytes) */
@@ -93,7 +93,7 @@ The `GET /invitations/{token}` endpoint uses the token itself as the secret — 
 ## Security Patterns
 
 - **`bin2hex(random_bytes(16))`**: Cryptographically secure, 128-bit entropy token
-- **Token pattern validation**: `/\A[0-9a-f]{32}\z/` — blocks SQL injection, oversized tokens
+- **Token pattern validation**: `/\A[0-9a-f]{32}\z/` — blocks SQL injection and oversized tokens
 - **`ctype_digit()`**: ReDoS-safe integer validation for user ID path params
 - **ISO 8601 expiry validation**: Regex pattern + lexicographic comparison (UTC)
-- **Expiry checked on use**: Not pre-filtered — the token lookup returns a result, then expiry is checked
+- **Expiry checked on use**: The token lookup does not filter out expired invitations; expiry is checked after the invitation is found

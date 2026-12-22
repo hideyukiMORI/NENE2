@@ -12,7 +12,7 @@ related: [admin-report-aggregation, api-usage-metering, event-analytics]
 
 Demonstrates a multi-dimensional aggregate reporting API where a single orders table
 is sliced into summary totals, daily breakdown, status distribution, and top items —
-all with optional date-range filtering, `COALESCE` for zero-safe aggregations, and
+all with optional date-range filtering, `COALESCE` for `NULL`-safe aggregations, and
 `COUNT(CASE WHEN...)` for conditional counts without subqueries.
 
 ---
@@ -65,11 +65,11 @@ $row = $this->db->fetchOne(
 );
 ```
 
-`COALESCE(SUM(amount), 0)` — returns `0` instead of `NULL` when the table has no
+`COALESCE(SUM(amount), 0)` returns `0` instead of `NULL` when the table has no
 matching rows. `SUM()` and `AVG()` return `NULL` on empty sets; `COALESCE` converts
 this to a safe zero.
 
-`COUNT(CASE WHEN status = 'completed' THEN 1 END)` — counts only rows where `status =
+`COUNT(CASE WHEN status = 'completed' THEN 1 END)` counts only rows where `status =
 'completed'`, without a subquery or second pass. `CASE WHEN` returns `NULL` for
 non-matching rows; `COUNT` ignores `NULL`, so only completed orders are counted.
 
@@ -93,12 +93,12 @@ $rows = $this->db->fetchAll(
 ```
 
 `substr(created_at, 1, 10)` extracts the first 10 characters (`YYYY-MM-DD`) from the
-ISO datetime string, grouping all orders from the same calendar day. This is an
+ISO datetime string, so that `GROUP BY` puts all orders from the same calendar day in one group. This is an
 alternative to SQLite's `strftime('%Y-%m-%d', created_at)` for timestamp strings in
 ISO 8601 format with a fixed prefix.
 
-`GROUP BY date` uses the alias — SQLite supports aliasing in `GROUP BY` (unlike some
-other databases that require repeating the expression).
+`GROUP BY date` uses the alias — SQLite supports column aliases in `GROUP BY` (unlike some
+other databases, which require you to repeat the expression).
 
 ---
 
@@ -132,7 +132,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`ORDER BY revenue DESC LIMIT ?` — parameterized `LIMIT` selects the top N items by
+In `ORDER BY revenue DESC LIMIT ?`, the parameterized `LIMIT` selects the top N items by
 total revenue. The `limit` query parameter is clamped server-side:
 
 ```php
@@ -172,7 +172,7 @@ private function dateFilter(?string $from, ?string $to): array
 
 When both `from` and `to` are `null`, `$where` is `''` — the full table is scanned.
 The caller embeds `{$where}` into the SQL string before the query is executed. The
-actual values are still parameterized (`?`) — only the `WHERE` keyword is interpolated.
+actual values are still parameterized (`?`) — only the `WHERE` clause text, including its placeholders, is interpolated.
 
 ---
 
@@ -193,9 +193,9 @@ private function isValidDate(string $date): bool
 ```
 
 Two-step validation:
-1. `preg_match` — quickly rejects a non-matching format without the overhead of creating a date object.
+1. `preg_match` — quickly rejects strings that do not match the format, without the overhead of creating a date object.
 2. `createFromFormat` + round-trip `format()` — detects semantically invalid dates like
-   `2026-02-30` (which passes the regex, and which PHP would silently overflow to `2026-03-02`).
+   `2026-02-30` (which passes the regex, and which PHP would silently roll over to `2026-03-02`).
 
 The range direction is also validated:
 ```php

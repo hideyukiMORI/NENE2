@@ -9,9 +9,9 @@ ft: FT316
 
 # How-to: Idempotency Key API
 
-> **FT reference**: FT316 (`NENE2-FT/idempotencylog`) — Idempotency key pattern for payment API: SHA-256 key hashing, X-Idempotent-Replayed header, duplicate prevention, 15 tests / 25 assertions PASS.
+> **FT reference**: FT316 (`NENE2-FT/idempotencylog`) — Idempotency key pattern for a payment API: SHA-256 key hashing, X-Idempotent-Replayed header, duplicate prevention, 15 tests / 25 assertions PASS.
 
-This guide shows how to implement idempotent mutation endpoints using the `X-Idempotency-Key` header pattern, preventing duplicate operations on network retry.
+This guide shows how to implement idempotent mutation endpoints using the `X-Idempotency-Key` header pattern, preventing duplicate operations when a client retries after a network failure.
 
 ## Schema
 
@@ -110,7 +110,7 @@ private function createPayment(ServerRequestInterface $request): ResponseInterfa
 
 | Scenario | Behaviour |
 |----------|-----------|
-| No key sent | New payment created each call |
+| No key sent | New payment created on each call |
 | Key, first call | Payment created; record stored |
 | Key, retry (same body) | Stored response replayed; `X-Idempotent-Replayed: true` |
 | Different keys | Separate payments created |
@@ -168,14 +168,14 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 ### ATK-05 — Oversized Key Header DoS 🚫 BLOCKED
 
 **Attack**: Attacker sends a 1 MB `X-Idempotency-Key` header to exhaust memory during hashing.
-**Result**: BLOCKED — `hash('sha256', ...)` processes the string but NENE2 request size middleware limits total request size. Keys should additionally be length-validated (e.g. ≤ 255 chars) in production.
+**Result**: BLOCKED — `hash('sha256', ...)` processes the whole string, but NENE2's request-size middleware limits the total request size. Keys should additionally be length-validated (e.g. ≤ 255 chars) in production.
 
 ---
 
 ### ATK-06 — Storing Malicious JSON in Body Field 🚫 BLOCKED
 
-**Attack**: Attacker injects control characters or oversized JSON in the payment body so the stored `body` field corrupts on replay.
-**Result**: BLOCKED — Response body is serialised via `json_encode` before storage. On replay it is decoded with `JSON_THROW_ON_ERROR`. Malformed stored JSON would throw, not silently corrupt.
+**Attack**: Attacker injects control characters or oversized JSON in the payment body so that the stored `body` field is corrupted on replay.
+**Result**: BLOCKED — Response body is serialised via `json_encode` before storage. On replay it is decoded with `JSON_THROW_ON_ERROR`. Malformed stored JSON would throw an exception instead of silently corrupting the response.
 
 ---
 
@@ -196,20 +196,20 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 ### ATK-09 — Replay 422 Error Response 🚫 BLOCKED
 
 **Attack**: Attacker sends an invalid first request (intentionally 422) with a key, then sends a valid payload later with the same key, expecting the stored 422 to be replayed and the payment to be silently rejected.
-**Result**: BLOCKED — The implementation only stores the record after a successful creation. A 422 branch returns immediately without saving, so subsequent valid calls create a fresh payment.
+**Result**: BLOCKED — The implementation only stores the record after a successful creation. The 422 branch returns immediately without saving, so a subsequent valid call creates a fresh payment.
 
 ---
 
 ### ATK-10 — Key Enumeration via Timing Attack 🚫 BLOCKED
 
-**Attack**: Attacker measures response time difference between "key exists" (fast DB hit) and "key not found" (slow DB + business logic) to confirm valid keys.
-**Result**: BLOCKED — Timing difference is minimal and non-deterministic at HTTP level. In high-security contexts, add artificial constant-time padding.
+**Attack**: Attacker measures the response time difference between "key exists" (fast DB hit) and "key not found" (slow DB + business logic) to confirm valid keys.
+**Result**: BLOCKED — The timing difference is minimal and non-deterministic at the HTTP level. In high-security contexts, add artificial constant-time padding.
 
 ---
 
 ### ATK-11 — Delete Idempotency Record to Force Re-execution 🚫 BLOCKED
 
-**Attack**: Attacker with DB write access deletes the `idempotency_records` row to force a re-payment on the next retry.
+**Attack**: Attacker with DB write access deletes the `idempotency_records` row to force a second payment on the next retry.
 **Result**: BLOCKED — DB write access requires separate authentication. API consumers cannot delete idempotency records via the payment API.
 
 ---
@@ -238,7 +238,7 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 | ATK-11 | Delete record to force re-execution | 🚫 BLOCKED |
 | ATK-12 | Forging X-Idempotent-Replayed header | 🚫 BLOCKED |
 
-**12 BLOCKED / SAFE, 0 EXPOSED** — No critical findings.
+**12 BLOCKED, 0 EXPOSED** — No critical findings.
 
 ---
 

@@ -70,7 +70,7 @@ CREATE TABLE flag_overrides (
 }
 ```
 
-The same endpoint creates or updates (UPSERT by `key + environment`). Sending `PUT` twice with different values updates the flag.
+The same endpoint creates or updates a flag (UPSERT by `key + environment`). Sending `PUT` twice with different values updates the flag.
 
 ## Key Validation
 
@@ -164,8 +164,8 @@ DELETE /flags/my_flag/overrides/alice
 ```
 
 An override requires an `enabled` field (boolean). Missing field → 422.
-Override on non-existent flag → 404.
-Delete non-existent override → 404.
+Override on a non-existent flag → 404.
+Deleting a non-existent override → 404.
 
 ---
 

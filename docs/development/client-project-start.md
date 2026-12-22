@@ -23,7 +23,7 @@ NENE2 is a `v1.x` foundation. The core HTTP runtime, middleware, and config boun
 After the first local milestone, it can help to inspect a **completed public demo** that stayed on the documented scaffold path:
 
 - Repository: [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) (based on NENE2 **`v0.1.1`**).
-- Contents: read-only exhibition-shaped JSON APIs, OpenAPI, PHPUnit, local MCP tools, and Markdown field-trial notes.
+- Contents: read-only, exhibition-themed JSON APIs, OpenAPI, PHPUnit, local MCP tools, and Markdown field-trial notes.
 
 It is **not** an official product repository and **does not imply endorsement** of any real exhibition. All data is **fictional sandbox data** — read that project’s `README.md` and `SECURITY.md` before treating names or years as facts.
 
@@ -67,7 +67,7 @@ $response  = $container->get(RequestHandlerInterface::class)->handle($request);
 $container->get(ResponseEmitter::class)->emit($response);
 ```
 
-> **Note:** `RuntimeContainerFactory` wires the full NENE2 runtime including the Note CRUD example routes (`/examples/notes/*`). These are harmless but visible. To use only your own routes, wire the stack manually (see below).
+> **Note:** `RuntimeContainerFactory` wires the full NENE2 runtime, including the Note CRUD example routes (`/examples/notes/*`). These are harmless but visible. To use only your own routes, wire the stack manually (see below).
 
 Serve locally with PHP's built-in server:
 ```bash
@@ -130,7 +130,7 @@ Useful browser URLs:
 
 ## Rename the Project Boundary
 
-Before adding application behavior, decide what is project-specific and what stays framework foundation.
+Before adding application behavior, decide what is project-specific and what remains part of the framework foundation.
 
 Update project-facing metadata first:
 
@@ -160,7 +160,7 @@ For the first client endpoint:
 5. Let `tests/OpenApi/RuntimeContractTest.php` verify documented success examples.
 6. Run a local HTTP smoke check through Docker.
 
-Keep early endpoints thin. Move behavior toward use cases or small services once a route grows beyond simple runtime demonstration. See `docs/development/domain-layer.md` for the UseCase → RepositoryInterface → PDO adapter convention and container wiring pattern.
+Keep early endpoints thin. Move behavior toward use cases or small services once a route grows beyond a simple runtime demonstration. See `docs/development/domain-layer.md` for the UseCase → RepositoryInterface → PDO adapter convention and container wiring pattern.
 
 ## Keep OpenAPI as the Handoff Contract
 
@@ -174,7 +174,7 @@ Each endpoint should include:
 - relevant Problem Details responses
 - security requirements only when matching middleware exists
 
-Before sending the handoff, run:
+Before handing off the project, run:
 
 ```bash
 docker compose run --rm app composer openapi
@@ -188,7 +188,7 @@ Start with public or read-only API behavior. Add MCP metadata only after the end
 If an endpoint should become a local MCP tool:
 
 1. Add or confirm the OpenAPI operation.
-2. Add a read-only entry to `docs/mcp/tools.json`.
+2. Add an entry for a read-only tool to `docs/mcp/tools.json`.
 3. Run `docker compose run --rm app composer mcp`.
 4. Smoke test the local MCP server only against local APIs.
 
@@ -198,7 +198,7 @@ Do not expose direct database, filesystem, or production-only behavior through M
 
 ## Protect Machine-Client Paths
 
-Use the existing `X-NENE2-API-Key` direction for machine-client paths only.
+Use the existing `X-NENE2-API-Key` header for machine-client paths only.
 
 For local testing:
 
@@ -234,7 +234,7 @@ RUN composer install --no-dev --optimize-autoloader
 COPY . .
 ```
 
-Extension notes:
+Extension and package notes:
 
 | Extension | Required when |
 |---|---|
@@ -249,7 +249,7 @@ repository as a reference.
 
 ## Set Up Quality Tools in the Client Project
 
-If you enable `declare_strict_types` in `.php-cs-fixer.php` when setting up PHP-CS-Fixer, the fixer is
+If you enable the `declare_strict_types` rule in `.php-cs-fixer.php` when setting up PHP-CS-Fixer, note that the rule is
 classified as `risky` and requires the `--allow-risky=yes` flag. Add it to your `composer.json`
 scripts to avoid forgetting it:
 

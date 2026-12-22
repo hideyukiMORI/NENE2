@@ -44,7 +44,7 @@ if ($actualRole !== Role::Admin) {
 | Role in JWT claims | No DB query per request | Role changes take effect only after the token expires |
 | DB lookup per request | Immediate role changes | Extra query on every authenticated request |
 
-For most applications the JWT approach is appropriate. For high-security contexts (medical, financial, admin privilege revocation) add a DB lookup on sensitive operations.
+For most applications the JWT approach is appropriate. For high-security contexts (medical, financial, admin privilege revocation), add a DB lookup on sensitive operations.
 
 ```php
 // Login — embed role in claims
@@ -182,7 +182,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 // For POST /posts (path /posts) — excluded → handler must call requireAuth() manually.
 ```
 
-The `requireAuth()` helper above handles this transparently: it reads `nene2.auth.claims` from the middleware attribute if present, and falls back to parsing the `Authorization` header directly if not.
+The `requireAuth()` helper above handles this transparently: it reads the `nene2.auth.claims` request attribute set by the middleware if present, and falls back to parsing the `Authorization` header directly if not.
 
 **Alternative**: use distinct path prefixes to avoid the ambiguity entirely:
 - `GET /public/posts` — no auth
@@ -232,10 +232,10 @@ return $this->json->createEmpty(204);
 
 ## Code review checklist
 
-- [ ] `role` claim is decoded with `Role::tryFrom()` (not `Role::from()` — throws on unknown values)
-- [ ] 403 is returned for insufficient permissions, 401 for unauthenticated (not both as 401)
+- [ ] `role` claim is decoded with `Role::tryFrom()` (not `Role::from()`, which throws on unknown values)
+- [ ] 403 is returned for insufficient permissions, 401 for unauthenticated requests (not 401 for both)
 - [ ] `requireRole()` also calls `requireAuth()` — no duplicate auth checks needed
 - [ ] `BearerTokenMiddleware` exclusion is understood: excluded paths do not get the claims attribute
 - [ ] Handlers on excluded paths call `requireAuth()` with manual token verification
-- [ ] 204 responses use `createEmpty(204)` not `create(null, 204)`
+- [ ] 204 responses use `createEmpty(204)`, not `create(null, 204)`
 - [ ] JWT role caching is understood: role changes take effect only after token expiry

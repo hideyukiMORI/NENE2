@@ -31,7 +31,7 @@ Use English for:
 - package metadata
 - release notes intended for public users
 
-English public docs make the framework easier to share, index, translate, and inspect with external tooling.
+Public docs in English make the framework easier to share, index, translate, and inspect with external tooling.
 
 ## Japanese Allowed
 
@@ -41,13 +41,13 @@ Japanese is allowed for:
 - local TODO and handoff notes when they are primarily for the current maintainers
 - GitHub Issues and PR bodies when the audience is the current project team
 - AI collaboration notes
-- comments in chat or review discussion
+- comments in chat or review discussions
 
 When a Japanese local note introduces a durable technical policy, update the English source-of-truth document as part of the same work.
 
 ## Source of Truth
 
-Policy source-of-truth documents should be English.
+Policy source-of-truth documents should be in English.
 
 Cursor rules may summarize the policy in Japanese, but they should not become the only place where a durable technical rule exists.
 
@@ -55,7 +55,7 @@ If a Japanese rule and an English policy conflict, update the English policy fir
 
 ## Public Error and API Text
 
-Public API text should be stable and English:
+Public API text should be stable and written in English:
 
 - Problem Details `title`
 - validation `code`
@@ -67,7 +67,7 @@ Applications built with NENE2 may localize user-facing UI or application message
 
 ## Non-Goals
 
-- Forcing every local project note to be English.
+- Forcing every local project note to be in English.
 - Translating all historical Issues or chat summaries.
 - Blocking Japanese discussion during design.
 - Allowing local Japanese notes to override public English policy docs.

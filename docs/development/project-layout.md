@@ -41,7 +41,7 @@ NENE2/
 
 NENE2 is a PHP framework project first, so `composer.json` belongs at the repository root.
 
-This keeps the project natural for Composer, Packagist, static analysis, and test tools:
+This keeps the layout conventional for Composer, Packagist, static analysis, and test tools:
 
 - `src/` is the framework package source.
 - `tests/` is the package test suite.
@@ -58,7 +58,7 @@ Do not place the primary Composer project inside `backend/` unless NENE2 later b
 - HTTP abstractions
 - routing and dispatch
 - middleware pipeline
-- exception to response mapping
+- exception-to-response mapping
 - dependency injection and wiring helpers
 - application/service boundaries
 - configuration loading
@@ -69,9 +69,9 @@ Do not place the primary Composer project inside `backend/` unless NENE2 later b
 
 Application-specific examples can be added later under `examples/` if needed, but should not be mixed into the framework core.
 
-HTTP runtime follows PSR-7 / PSR-15 / PSR-17 first. See `docs/development/http-runtime.md`.
+The HTTP runtime takes a PSR-first approach based on PSR-7 / PSR-15 / PSR-17. See `docs/development/http-runtime.md`.
 
-Dependency injection follows PSR-11 with explicit wiring first. See `docs/development/dependency-injection.md`.
+Dependency injection follows PSR-11 and prefers explicit wiring. See `docs/development/dependency-injection.md`.
 
 Configuration uses typed config objects at runtime and keeps raw `.env` access at the loading boundary. See `docs/development/configuration.md`.
 
@@ -94,9 +94,9 @@ Future typed config objects and loaders belong in `src/Config/`.
 
 ### `database/` Contains Application Schema Work
 
-`database/` contains migrations, seeds, and schema documentation for applications built with NENE2. Framework core should stay database-independent.
+`database/` contains migrations, seeds, and schema documentation for applications built with NENE2. The framework core should stay database-independent.
 
-The first migration tool candidate is Phinx, but no runner is adopted until the database adapter layer is introduced. See `docs/development/database-migrations.md`.
+The first migration tool candidate is Phinx, but no runner will be adopted until the database adapter layer is introduced. See `docs/development/database-migrations.md`.
 
 ### `templates/` Contains Thin Server HTML Source
 
@@ -123,7 +123,7 @@ It should not contain:
 - tests
 - private config
 
-The name `public_html` is intentionally compatible with common hosting terminology, but NENE2 still follows the modern rule: expose only the document root, keep the project root private.
+The name `public_html` is intentionally compatible with common hosting terminology, but NENE2 still follows the modern rule: expose only the document root and keep the project root private.
 
 ### `frontend/` Contains Source, Not Public Files
 

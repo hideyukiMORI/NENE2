@@ -103,7 +103,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## Scope enforcement
 
-`TokenScope` is a PHP-backed enum; `tryFrom()` rejects unknown values before any DB access:
+`TokenScope` is a string-backed PHP enum; `tryFrom()` rejects unknown values before any DB access:
 
 ```php
 enum TokenScope: string
@@ -136,7 +136,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-Revocation also verifies that the token belongs to `userId`, not just any token:
+Revocation also verifies that the token belongs to `userId`, not merely that it exists:
 
 ```php
 if ($token['user_id'] !== $userId) {
@@ -183,7 +183,7 @@ if ($token['revoked']) {
 ### ATK-02 — Brute-force token guessing 🚫 BLOCKED
 
 **Attack**: Submit random 64-char hex strings to `/tokens/verify` hoping to match a valid token hash.
-**Result**: BLOCKED — tokens are `bin2hex(random_bytes(32))` = 256 bits of entropy. Probability of a successful guess is `1 / 2^256`. This FT has no rate limiting, but the entropy alone makes brute-force computationally infeasible.
+**Result**: BLOCKED — tokens are `bin2hex(random_bytes(32))` = 256 bits of entropy. The probability of a successful guess is `1 / 2^256`. This FT has no rate limiting, but the entropy alone makes brute-force computationally infeasible.
 
 ---
 
@@ -204,7 +204,7 @@ if ($token['revoked']) {
 ### ATK-05 — Cross-owner token revocation (shared token ID) 🚫 BLOCKED
 
 **Attack**: As user 2, call `DELETE /users/2/tokens/{tokenId}` where `tokenId` belongs to user 1.
-**Result**: BLOCKED — after the IDOR check passes (actorId = userId = 2), `findTokenById` returns the token, then `$token['user_id'] !== $userId` → 403. Double ownership check prevents cross-user revocation.
+**Result**: BLOCKED — after the IDOR check passes (actorId = userId = 2), `findTokenById` returns the token, then `$token['user_id'] !== $userId` → 403. The double ownership check prevents cross-user revocation.
 
 ---
 
@@ -225,7 +225,7 @@ if ($token['revoked']) {
 ### ATK-08 — Verify with empty/malformed token 🚫 BLOCKED
 
 **Attack**: POST `/tokens/verify` with `{"token": ""}` or `{"token": null}`.
-**Result**: BLOCKED — empty string check: `if ($token === '') → 422`. `null` is rejected by `is_string()` check. The SHA-256 of an empty string would not match any stored hash anyway.
+**Result**: BLOCKED — empty string check: `if ($token === '') → 422`. `null` is rejected by the `is_string()` check. The SHA-256 of an empty string would not match any stored hash anyway.
 
 ---
 
@@ -239,14 +239,14 @@ if ($token['revoked']) {
 ### ATK-10 — Double-revoke (idempotency) 🚫 BLOCKED
 
 **Attack**: Revoke the same token twice in rapid succession.
-**Result**: BLOCKED — `revokeToken` uses `WHERE revoked_at IS NULL`; the second call returns 0 rows affected. The route handler reads `$token['revoked'] === true` before calling the repo → 409 Conflict. No race-condition window for double-revoke to succeed.
+**Result**: BLOCKED — `revokeToken` uses `WHERE revoked_at IS NULL`; the second call affects 0 rows. The route handler reads `$token['revoked'] === true` before calling the repo → 409 Conflict. There is no race window in which a double revoke could succeed.
 
 ---
 
 ### ATK-11 — Negative or string userId in path 🚫 BLOCKED
 
 **Attack**: `GET /users/-1/tokens` or `GET /users/abc/tokens`.
-**Result**: BLOCKED — `is_numeric($params['userId'])` → `(int)` cast. `-1` becomes -1; `findUserById(-1)` returns false → 404. `abc` is not numeric → `userId = 0` → 404.
+**Result**: BLOCKED — `is_numeric($params['userId'])` → `(int)` cast. The string `-1` is cast to the integer -1; `findUserById(-1)` returns false → 404. `abc` is not numeric → `userId = 0` → 404.
 
 ---
 
@@ -272,10 +272,10 @@ if ($token['revoked']) {
 | ATK-09 | Token issuance for non-existent user | 🚫 BLOCKED |
 | ATK-10 | Double-revoke race condition | 🚫 BLOCKED |
 | ATK-11 | Negative/string userId in path | 🚫 BLOCKED |
-| ATK-12 | Scope downgrade via verify body | 🚫 BLOCKED |
+| ATK-12 | Scope escalation via verify body | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
-No critical findings. The hash-only storage, scope enum enforcement, and dual IDOR checks form a robust defence surface.
+No critical findings. The hash-only storage, scope enum enforcement, and dual IDOR checks form a robust defence.
 
 ---
 

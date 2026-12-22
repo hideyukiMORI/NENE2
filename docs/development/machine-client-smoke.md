@@ -76,7 +76,7 @@ Expected result:
 
 ## Cleanup
 
-Unset the shell variable when the smoke check is done:
+If you exported the key in your shell, unset it when the smoke check is done:
 
 ```bash
 unset NENE2_MACHINE_API_KEY
@@ -93,7 +93,7 @@ docker compose up -d app
 - Use placeholder values such as `local-dev-key` only for local smoke checks.
 - Do not add real credentials to `.env.example`, committed docs, screenshots, logs, or MCP metadata.
 - Do not reuse the local smoke key in production.
-- Production machine-client authentication needs an explicit policy for owner, scope, rotation, storage, and audit before use.
+- Production machine-client authentication needs an explicit policy covering ownership, scope, rotation, storage, and auditing before use.
 
 ## Related Work
 

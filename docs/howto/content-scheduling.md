@@ -9,8 +9,8 @@ related: [draft-publish-workflow, content-versioning, scheduled-publish-article]
 # Content Scheduling — Time-Based Publish with Lifecycle States
 
 Schedule content to publish at a future datetime using a `publish_at` column,
-a status machine (`draft → scheduled → published → archived`), and a
-**publish-due trigger** endpoint that a cron job calls to flip due articles.
+a state machine (`draft → scheduled → published → archived`), and a
+**publish-due trigger** endpoint that a cron job calls to publish articles that are due.
 
 **Reference implementation:** `FT172 pubschedulelog` in
 [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
@@ -59,7 +59,7 @@ CREATE TABLE articles (
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | `POST` | `/articles` | X-User-Id | Create a draft |
-| `GET` | `/articles` | optional | List (`?status=published` is public; other statuses require auth + own articles only) |
+| `GET` | `/articles` | optional | List (`?status=published` is public; other statuses require auth and return only the caller's own articles) |
 | `GET` | `/articles/{id}` | optional | Get one article (published = public, draft/scheduled = owner only) |
 | `PUT` | `/articles/{id}` | X-User-Id | Update title/body (draft or scheduled only) |
 | `POST` | `/articles/{id}/schedule` | X-User-Id | Set `publish_at` → moves to `scheduled` |
@@ -128,13 +128,13 @@ public function publishDue(string $now): array
 }
 ```
 
-Call this from a cron job every minute. Idempotent: re-running it immediately finds
-no new due articles since `publish_at` is cleared to `NULL` on publish.
+Call this from a cron job every minute. It is idempotent: an immediate re-run finds
+no further due articles, because `publish_at` is cleared to `NULL` on publish.
 
 ### IDOR Prevention
 
 Draft and scheduled articles are **owner-only** — return 404 (not 403) to
-avoid leaking existence:
+avoid revealing that they exist:
 
 ```php
 if ($article->authorId !== $actorId) {
@@ -160,12 +160,12 @@ timing attacks.
 | Risk | Mitigation |
 |---|---|
 | Past `publish_at` injection | `strtotime($publishAt) <= strtotime($now)` → 422 |
-| Cross-user state mutation | Ownership check before every transition; 404 not 403 |
+| Cross-user state mutation | Ownership check before every transition; 404, not 403 |
 | Author ID injection via body | `authorId` taken from `X-User-Id` header only |
 | Status injection via body | `status` field in PUT body is ignored; transitions via dedicated action endpoints |
 | Timing attack on admin key | `hash_equals()` instead of `!==` |
 | Enumeration of unpublished articles | Public listing always filters by `status = published`; non-published listings require auth and return own articles only |
-| Edit after publish | PUT rejects non-draft/scheduled articles with 422 |
+| Edit after publish | PUT returns 422 unless the article is a draft or scheduled |
 | Double archive | Transition guard returns 409 for invalid transitions |
 
 ---

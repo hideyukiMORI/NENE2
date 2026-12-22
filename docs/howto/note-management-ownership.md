@@ -42,12 +42,12 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 }
 ```
 
-`trim()` strips leading/trailing whitespace. A header that is empty after trimming → `null` →
+`trim()` strips leading/trailing whitespace. A header that is empty after trimming yields `null`, which results in
 `401 Unauthorized`. Any non-empty string is accepted as a valid user ID — there is
 no token verification.
 
-This is intentionally weak for demo purposes. In production, replace with verified
-JWT claims or session-cookie-backed sessions.
+This is intentionally weak for demo purposes. In production, replace it with verified
+JWT claims or cookie-backed sessions.
 
 ---
 
@@ -189,7 +189,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 {"title": "'; DROP TABLE notes; --", "body": "\" OR \"1\"=\"1"}
 ```
 
-**Observed**: The values are stored as parameterised `?` values — no string
+**Observed**: The values are bound to `?` placeholders — no string
 concatenation with SQL. The injection payloads are stored as literal text.
 
 **Verdict**: **BLOCKED** — parameterised queries prevent all SQL injection via body fields.
@@ -230,7 +230,7 @@ with a structured Problem Details response.
 
 ### ATK-07 — Impersonation via arbitrary `X-Auth-User` value
 
-**Attack**: Create notes as a privileged user ID string.
+**Attack**: Create notes using a privileged user's ID string.
 
 ```bash
 # Assuming 'admin' is a special user
@@ -260,13 +260,13 @@ no way to distinguish a real admin from an attacker who knows the string `"admin
 not HTML-encode output.
 
 **Verdict**: **ACCEPTED BY DESIGN** — JSON APIs return raw content. The rendering layer
-must sanitise before inserting into HTML. Document this expectation for API consumers.
+must sanitise the content before inserting it into HTML. Document this expectation for API consumers.
 
 ---
 
 ### ATK-09 — Partial update loses unintended fields
 
-**Attack**: Attempt to overwrite `body` to empty by omitting it from the update.
+**Attack**: Attempt to clear `body` by omitting it from the update.
 
 ```json
 {"title": "New title"}
@@ -275,7 +275,7 @@ must sanitise before inserting into HTML. Document this expectation for API cons
 
 **Observed**: The field-merge logic preserves `body` if absent from the request:
 `$noteBody = isset($body['body']) ? $body['body'] : $note->body`. The body is
-unchanged — this matches intent for a merge-update API but may surprise callers
+unchanged — this matches the intent of a merge-update API but may surprise callers
 expecting full replacement (`PUT` semantics).
 
 **Verdict**: **ACCEPTED BY DESIGN** — documented merge-update behaviour. If strict
@@ -294,7 +294,7 @@ GET /notes/1.5
 
 **Observed**: `(int) 'abc'` = 0, `(int) '1.5'` = 1.
 - `abc` → `findByIdAndOwner(0, ...)` → no row → `404 Not Found`.
-- `1.5` → `findByIdAndOwner(1, ...)` → if note 1 is owned by caller, returns it.
+- `1.5` → `findByIdAndOwner(1, ...)` → if note 1 is owned by the caller, it is returned.
 
 **Verdict**: **PARTIALLY BLOCKED** — non-numeric strings map to 404. Floats are
 silently truncated. Add a `ctype_digit()` guard for strict validation.

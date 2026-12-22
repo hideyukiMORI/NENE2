@@ -100,7 +100,7 @@ Error codes in `WWW-Authenticate`:
 
 | Threat | Protection |
 |--------|-----------|
-| Signature forgery | HMAC-HS256, constant-time `hash_equals` |
+| Signature forgery | HMAC-SHA256 (HS256), constant-time `hash_equals` |
 | Algorithm substitution (`alg:none`) | Only `HS256` accepted |
 | Expired token | `exp` claim checked |
 | Not-yet-valid token | `nbf` claim checked |

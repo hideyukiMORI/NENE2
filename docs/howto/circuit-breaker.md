@@ -88,7 +88,7 @@ public function isCallAllowed(string $now): bool
 
 ## Half-Open timing
 
-The `Open → Half-Open` transition is lazy: it happens the next time `maybeTransitionToHalfOpen()` is called after `open_until` has elapsed. This is intentional — it avoids background timers and keeps state changes tied to incoming requests.
+The `Open → Half-Open` transition is lazy: it happens the next time `maybeTransitionToHalfOpen()` is called after `open_until` has passed. This is intentional — it avoids background timers and keeps state changes tied to incoming requests.
 
 ## Failure threshold and timeout tuning
 
@@ -98,7 +98,7 @@ The `Open → Half-Open` transition is lazy: it happens the next time `maybeTran
 | External API | 5–10 | 30–60s |
 | Non-critical service | 10–20 | 60–120s |
 
-Higher thresholds reduce false positives (temporary blips). Longer timeouts give dependencies more recovery time but extend customer-visible degradation.
+Higher thresholds reduce false positives caused by temporary blips. Longer timeouts give dependencies more recovery time but extend customer-visible degradation.
 
 ## Multiple circuits per service
 
@@ -131,7 +131,7 @@ Clients and load balancers that respect `503` can stop routing to this instance 
 
 **Why lazy Half-Open transition?** Proactive background transitions require a scheduler or daemon. Lazy transitions are simpler, need no scheduler, and are sufficient for most web APIs, where request volume ensures the check runs promptly.
 
-**Why does `failure_count` reset on any success?** This is "consecutive failures" semantics. An alternative is "failure rate over a sliding window" (e.g., >50% failures in the last 60 seconds). The sliding window is more accurate for services with low but steady traffic; consecutive failures is simpler and sufficient for services that are either up or down.
+**Why does `failure_count` reset on any success?** This gives the breaker "consecutive failures" semantics. An alternative is "failure rate over a sliding window" (e.g., >50% failures in the last 60 seconds). The sliding window is more accurate for services with low but steady traffic; counting consecutive failures is simpler and sufficient for services that are either up or down.
 
 ---
 

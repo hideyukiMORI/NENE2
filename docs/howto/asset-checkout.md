@@ -8,7 +8,7 @@ related: [audit-trail, resource-reservation, optimistic-locking]
 
 # How-To: Asset Check-out / Check-in Management
 
-Demonstrates exclusive asset hold tracking with an append-only audit log.
+Demonstrates how to track exclusive asset holds with an append-only audit log.
 Field trial: FT194 (`../NENE2-FT/assetlog/`).
 
 ---
@@ -83,7 +83,7 @@ public function checkout(int $assetId, int $userId): string
 ```
 
 The `WHERE holder_id IS NULL` guard prevents double-checkout even under concurrent requests
-(SQLite serialises writes; MySQL/PgSQL need a transaction or `SELECT FOR UPDATE`).
+(SQLite serialises writes; MySQL and PostgreSQL need a transaction or `SELECT FOR UPDATE`).
 
 ---
 
@@ -157,4 +157,4 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 - `AppFactory::create(?PDO, ?string)` accepts in-memory SQLite for unit tests.
 - `withParsedBody($body)` must be called on test requests — Nyholm PSR-7 does not auto-parse JSON.
 - Public list / get assertions verify that the `holder_id` key is absent (`assertArrayNotHasKey`).
-- Lifecycle test: checkout → conflict → checkin → re-checkout by different user.
+- Lifecycle test: checkout → conflict → checkin → re-checkout by a different user.

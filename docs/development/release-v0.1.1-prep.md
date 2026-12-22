@@ -8,7 +8,7 @@ It does not create a tag.
 
 `v0.1.1` is a good checkpoint release candidate now that the LLM Delivery Starter and Client Delivery Hardening increments are complete.
 
-Reason:
+Reasons:
 
 - the changes improve the existing `v0.1.0` foundation without broadening the public framework surface
 - the work is mostly local delivery readiness, docs, verification, and safe machine-client workflow hardening

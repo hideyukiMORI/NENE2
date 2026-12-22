@@ -12,7 +12,7 @@ NENE2 stores and returns strings as UTF-8. This guide covers the pitfalls of Uni
 
 ## Use `mb_strlen` for character-count limits
 
-`strlen` counts bytes, not characters. Japanese, Arabic, and emoji use multiple bytes per character.
+`strlen` counts bytes, not characters. Japanese characters, Arabic characters, and emoji each take multiple bytes in UTF-8.
 
 ```php
 strlen('あ')              // 3 (bytes)
@@ -106,7 +106,7 @@ private function validateName(string $raw): ?string
 
 Always write tests for:
 
-- Exactly `MAX` characters (should pass) — use a Unicode character to verify byte/char difference:
+- Exactly `MAX` characters (should pass) — use a multibyte character to verify that the limit counts characters, not bytes:
 
   ```php
   $name50 = str_repeat('あ', 50); // 150 bytes, 50 chars — should pass

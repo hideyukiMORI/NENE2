@@ -10,11 +10,11 @@ related: [expense-tracking-api, budget-tracking, time-tracking]
 
 This guide shows how to build a personal expense tracking system with category-based filtering,
 date-range queries, monthly summary aggregation, and full CRUD using NENE2.
-Pattern demonstrated by the **expenselog** field trial (FT223).
+This pattern is demonstrated by the **expenselog** field trial (FT223).
 
 ## Features
 
-- Create, read, update, delete expenses (date, amount, category, note)
+- Create, read, update, and delete expenses (date, amount, category, note)
 - List with date-range filter (`?from=` / `?to=`) and category filter
 - Monthly summary aggregation (total per category per month)
 - Pagination with total count
@@ -70,7 +70,7 @@ if (!$date || $date->format('Y-m-d') !== $dateStr) {
 }
 ```
 
-Round-trip validation: parse then reformat — guarantees the string was canonical.
+Round-trip validation (parse, reformat, and compare) guarantees that the string is in canonical form.
 
 ### Category Allowlist
 
@@ -97,8 +97,8 @@ public function findAll(
 ): array
 ```
 
-Filters are optional — omit for all-time queries. Dates are compared lexicographically (ISO 8601
-strings are sortable in UTC).
+Filters are optional — omit them for all-time queries. Dates are compared lexicographically (ISO 8601
+date strings sort chronologically).
 
 ## Monthly Summary Query
 
@@ -143,6 +143,6 @@ if (isset($body['amount'])) {
 | Field | Check | Reason |
 |-------|-------|--------|
 | `amount` | `is_int() && > 0` | Rejects floats, zero, negatives |
-| `date` | Roundtrip `Y-m-d` parse | Canonical ISO 8601 only |
+| `date` | Round-trip `Y-m-d` parse | Canonical ISO 8601 only |
 | `category` | `in_array(strict: true)` | Prevents typos and injection |
 | `limit` / `offset` | `max(1, min(100, $limit))` | Prevents DoS and SQL injection |

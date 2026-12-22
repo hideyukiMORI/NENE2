@@ -67,7 +67,7 @@ $token     = bin2hex(random_bytes(32));
 $invite    = $this->repo->createInvitation($inviterId, $email, $token, $expiresAt, $now);
 ```
 
-Returning 409 when inviting a registered email reveals registration status to the inviter. This is acceptable in invite-only systems where inviters are trusted users. In fully public systems, consider unifying the response to 202.
+Returning 409 when inviting a registered email reveals registration status to the inviter. This is acceptable in invite-only systems where inviters are trusted users. In fully public systems, consider returning the same 202 response in both cases.
 
 ## Accepting an Invitation
 
@@ -91,7 +91,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-`isExpired` compares the current timestamp string directly — SQLite datetime strings sort lexicographically when stored as `Y-m-d H:i:s`:
+`isExpired` compares the timestamp strings directly — datetime strings in `Y-m-d H:i:s` format sort chronologically when compared lexicographically:
 
 ```php
 public function isExpired(string $now): bool
@@ -119,7 +119,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-Return 403 (not 404) when the ownership check fails — returning 404 would hide the fact that the attacker found a real token, but 403 is the correct semantic here since the resource was found but the action is forbidden.
+Return 403 (not 404) when the ownership check fails. Returning 404 would hide the fact that the attacker found a real token, but 403 is semantically correct here because the resource exists and the action is forbidden.
 
 ## Status Machine
 

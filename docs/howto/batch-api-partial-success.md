@@ -38,7 +38,7 @@ kills the whole batch) or over-acceptance (bad items silently ignored).
 | Scenario | Status | Body |
 |---|---|---|
 | Batch-level error (missing key, wrong type, empty, oversized) | `422` | `{"error": "..."}` |
-| Item-level errors only / mixed success+error | `200` | `{created, errors, total_created, total_errors}` |
+| Some items valid, some invalid | `200` | `{created, errors, total_created, total_errors}` |
 | All items valid | `200` | `{created: [...], errors: [], ...}` |
 | All items invalid | `200` | `{created: [], errors: [...], ...}` |
 
@@ -69,7 +69,7 @@ The critical difference from query strings: `V::queryInt()` accepts the string
 `"5"` (because query parameters are always strings), while `V::bodyInt()`
 requires a PHP `int` (because JSON distinguishes `5` from `"5"`).
 
-**ATK-07 type confusion attack** — sending `{"quantity": "5"}` instead of
+**Type confusion attack** — sending `{"quantity": "5"}` instead of
 `{"quantity": 5}` must fail. `is_int()` is the only safe check.
 
 ---
@@ -140,7 +140,7 @@ return 200 with [
 
 ## array_is_list() — JSON Object vs JSON Array at Item Level
 
-PHP `json_decode` maps JSON objects to associative arrays and JSON arrays to
+PHP's `json_decode` maps JSON objects to associative arrays and JSON arrays to
 list arrays. Use `array_is_list()` to distinguish them at the item level:
 
 ```php
@@ -192,7 +192,7 @@ with the items they submitted, even when the array indices are non-sequential
 ```
 
 Always cast the index to `int` explicitly — `foreach` keys can be `string` when
-the PHP array was built from non-sequential JSON:
+the PHP array was built from a JSON object rather than a JSON array:
 
 ```php
 $intIndex = (int) $index;
@@ -239,8 +239,8 @@ Production batch APIs should implement one of the above strategies.
 
 ## Security Notes
 
-- **V::bodyInt() for all numeric fields** — reject strings, floats, bools, null
-  in JSON body.
+- **V::bodyInt() for all numeric fields** — rejects strings, floats, bools, and null
+  in the JSON body.
 - **V::str() for string fields** — rejects non-strings, trims, checks length;
   check `=== ''` for required fields after trim.
 - **User scoping** — each item is bound to the authenticated user ID from the
@@ -256,6 +256,6 @@ Production batch APIs should implement one of the above strategies.
 | Batch-level error | 422 — whole request rejected |
 | Item-level error | 200 — report index + message in `errors[]` |
 | Type confusion in JSON | `V::bodyInt()` / `is_int()` — not `is_numeric()` |
-| JSON object vs array | `!is_array() \|\| array_is_list()` — reject both |
+| JSON object vs array | `!is_array() \|\| array_is_list()` — reject scalars and lists |
 | Size DoS | `count($items) > MAX_BATCH` → 422 before iteration |
 | Error correlation | Preserve original `$index` in error response |

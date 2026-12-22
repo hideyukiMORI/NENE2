@@ -9,14 +9,14 @@ ft: FT220
 
 # How-to: Inventory Management API
 
-This guide shows how to build an inventory / stock management API with stock adjustments and history tracking using NENE2.
-Pattern demonstrated by the **inventorylog** field trial (FT220, ATK cracker attack test).
+This guide shows how to use NENE2 to build an inventory / stock management API with stock adjustments and history tracking.
+This pattern is demonstrated by the **inventorylog** field trial (FT220, ATK cracker attack test).
 
 ## Features
 
 - Create inventory items with SKU, name, price, and initial quantity (admin only)
 - Get item details (public)
-- Adjust stock with signed delta (positive = restock, negative = consume)
+- Adjust stock with a signed delta (positive = restock, negative = consume)
 - Insufficient stock detection → 409 Conflict
 - Full adjustment history log
 

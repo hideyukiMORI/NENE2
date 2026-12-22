@@ -20,7 +20,7 @@ the two most important traps: **PHP silently accepting invalid timezone offsets*
 V::isoDatetime(mixed $raw): ?string
 ```
 
-Validates a datetime string in `±HH:MM` offset format:
+Validates a datetime string with a `±HH:MM` offset:
 
 ```
 ✅ 2024-01-15T12:30:00+09:00   (JST)
@@ -189,14 +189,14 @@ $reminder->remindAt  // → '2026-06-15T09:00:00+09:00'
 ```
 
 This respects the user's intent and avoids implicit timezone conversion. If your application
-needs UTC normalisation for ordering/comparison in SQL, add a separate `remind_at_utc` column
+needs UTC normalization for ordering/comparison in SQL, add a separate `remind_at_utc` column
 computed at write time.
 
 ---
 
 ## Validated Inputs → Safe SQL
 
-After `V::isoDatetime()` / `V::futureDatetime()`, the string is safe to insert via a
+Once a string has passed `V::isoDatetime()` or `V::futureDatetime()`, it is safe to insert via a
 parameterized query. Never interpolate raw datetime strings into SQL.
 
 ```php

@@ -12,8 +12,8 @@ The standard direction is:
 - Use numbered Markdown files.
 - Keep ADRs short and decision-focused.
 - Record only decisions that affect architecture, public contracts, dependencies, releases, or long-term maintenance.
-- Keep day-to-day task detail in Issues, PRs, roadmap, and TODO files.
-- Supersede old ADRs instead of editing history to hide previous context.
+- Keep day-to-day task details in Issues, PRs, the roadmap, and TODO files.
+- Supersede old ADRs instead of rewriting them, so that the previous context is preserved.
 
 This document defines only the policy and template. Existing foundation decisions do not need to be backfilled immediately.
 
@@ -94,7 +94,7 @@ Required sections:
 - Consequences
 - Related
 
-Keep ADRs concise. A good ADR should usually fit on one screen or two.
+Keep ADRs concise. A good ADR should usually fit on one or two screens.
 
 ## First ADR Candidates
 
@@ -108,9 +108,9 @@ Good first candidates when implementation starts:
 - frontend starter implementation strategy
 - first release / Packagist publication decision
 
-Each concrete package selection should get an ADR in the same PR as the selection. Do not defer ADR creation until after implementation unless the PR is explicitly investigative only.
+Each concrete package selection should get an ADR in the same PR as the selection. Do not defer ADR creation until after implementation unless the PR is explicitly investigative.
 
-The already documented foundation policies remain valid in `docs/development/` until a concrete decision needs ADR-level traceability.
+The foundation policies already documented in `docs/development/` remain valid until a concrete decision needs ADR-level traceability.
 
 ## Non-Goals
 

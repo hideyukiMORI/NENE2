@@ -24,7 +24,7 @@ multi-filter transaction listing with `QueryStringParser`, and category aggregat
 | `GET`  | `/accounts`                       | List all accounts                                    |
 | `POST` | `/accounts`                       | Create an account (optional initial balance)         |
 | `GET`  | `/accounts/{id}`                  | Get a single account                                 |
-| `POST` | `/accounts/{id}/transactions`     | Record income or expense transaction                 |
+| `POST` | `/accounts/{id}/transactions`     | Record an income or expense transaction              |
 | `GET`  | `/accounts/{id}/transactions`     | List transactions (filterable, paginated)            |
 | `GET`  | `/accounts/{id}/summary`          | Balance + income/expense by category                 |
 | `POST` | `/transfers`                      | Transfer funds between two accounts                  |
@@ -84,7 +84,7 @@ $delta = $type === 'income' ? $amount : -$amount;
 $this->accounts->updateBalance($id, $account->balance + $delta);
 ```
 
-The balance is read first (`findById`), delta applied in PHP, then written back
+The balance is read first (`findById`), the delta is applied in PHP, and the result is written back
 (`updateBalance`). This is **not atomic** — concurrent requests can create a race
 condition (see ATK-09).
 
@@ -154,7 +154,7 @@ $maxAmount = QueryStringParser::int($req, 'max_amount');
 $recurring = QueryStringParser::bool($req, 'recurring');
 ```
 
-`QueryStringParser::int()` returns `null` when the parameter is absent — no filter.
+`QueryStringParser::int()` returns `null` when the parameter is absent, so no filter is applied.
 `QueryStringParser::bool()` returns `null` when absent, `true` for `"true"/"1"`, `false`
 for `"false"/"0"`.
 
@@ -171,7 +171,7 @@ if ($recurring !== null) { $where[] = 'recurring = ?'; $params[] = (int) $recurr
 
 ## Category summary aggregation
 
-`GET /accounts/{id}/summary` returns balance and totals grouped by category:
+`GET /accounts/{id}/summary` returns the balance and the totals grouped by category:
 
 ```php
 return $this->json->create([
@@ -229,7 +229,7 @@ endpoints. Accounts should be user-scoped.
 
 ### ATK-03 — Expense drives account balance negative
 
-**Attack**: Record an expense larger than the account balance via direct transaction.
+**Attack**: Record an expense larger than the account balance via a direct transaction.
 
 ```bash
 # Account has balance 100
@@ -237,7 +237,7 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**Observed**: The `createTransaction` handler reads the balance then subtracts without
+**Observed**: The `createTransaction` handler reads the balance and then subtracts the amount without
 checking sufficiency. `100 - 99999 = -99899` — the balance is written as a negative
 integer.
 
@@ -256,7 +256,7 @@ checks `if ($from->balance < $amount)`. Add a balance sufficiency check in
 {"amount": 1, "type": "income", "category": "'; DROP TABLE transactions; --"}
 ```
 
-**Observed**: All values are bound as parameterized `?` values. No string concatenation
+**Observed**: All values are bound to `?` placeholders. No string concatenation
 with SQL occurs. The injection payload is stored as literal text.
 
 **Verdict**: **BLOCKED** — parameterized queries prevent SQL injection.
@@ -336,8 +336,8 @@ transaction. Rollback ensures atomicity.
 **Observed**: `createTransaction` uses a read-then-update pattern without a transaction:
 1. Thread A reads `balance = 100`
 2. Thread B reads `balance = 100`
-3. Thread A records expense of 80 → writes `balance = 20`
-4. Thread B records expense of 80 → writes `balance = 20` (should be -60)
+3. Thread A records an expense of 80 → writes `balance = 20`
+4. Thread B records an expense of 80 → writes `balance = 20` (should be -60)
 
 The `balance` column ends at `20` instead of the correct `-60` — but more critically,
 the business constraint (non-negative balance) is never enforced at all for direct
@@ -360,7 +360,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 **Observed**: The endpoint returns all transactions for account 2 without any ownership
 check. Since there is no authentication, any caller can read any account.
 
-**Verdict**: **EXPOSED** (same root as ATK-01). Accounts must be scoped to an
+**Verdict**: **EXPOSED** (same root cause as ATK-01). Accounts must be scoped to an
 authenticated user — `WHERE account_id = ? AND owner_id = ?`.
 
 ---

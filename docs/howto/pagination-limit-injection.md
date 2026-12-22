@@ -127,7 +127,7 @@ GET /articles?limit=5&limit=1000
 // PHP takes last value: 1000 → exceeds MAX_LIMIT → 422
 ```
 
-Most PSR-7 implementations take the last occurrence. Either a 422 (last value over MAX) or a 200 that uses the valid value is acceptable, but never silently use 1000.
+Most PSR-7 implementations take the last occurrence. Either a 422 (last value over MAX) or a 200 that uses the valid value is acceptable, but the server must never silently use 1000.
 
 ## Large Page Number
 
@@ -147,6 +147,6 @@ A huge page number past the last page is still valid — it returns empty data, 
 | `(int) $raw` without `ctype_digit` | `-1`, `1.5`, `" 10"` all cast to integers silently |
 | Regex `/^\d+$/` for integer validation | Catastrophic backtracking (ReDoS) on long mixed inputs |
 | No MAX_LIMIT cap | `limit=999999` dumps entire table in one request |
-| Allow `page=0` | `OFFSET = (0-1)*limit = -limit` corrupts or errors the SQL query |
+| Allow `page=0` | `OFFSET = (0-1)*limit = -limit` breaks the SQL query or causes an error |
 | strlen-only overflow guard | `"1.5"` is 3 chars — short enough to pass but not a valid integer |
-| No minimum check on `author_id` | `author_id=0` returns empty result silently; invalid semantically |
+| No minimum check on `author_id` | `author_id=0` is semantically invalid but silently returns an empty result |

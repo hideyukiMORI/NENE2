@@ -4,7 +4,7 @@ NENE2 MCP tools should expose application capabilities through documented bounda
 
 ## Position
 
-MCP integration is an API-facing integration layer.
+MCP is an API-facing integration layer.
 
 NENE2's LLM-assisted delivery direction is documented in `docs/integrations/llm-delivery-starter.md`.
 
@@ -13,7 +13,7 @@ The default direction is:
 - derive tool shape from OpenAPI where practical
 - start with read-only inspection tools, then add write tools with explicit auth gates
 - keep local development tools separate from production tools
-- require explicit authorization and audit policy before mutation tools
+- require an explicit authorization and audit policy before adding mutation tools
 - avoid direct database access from MCP tools by default
 
 ## Tool Sources
@@ -79,7 +79,7 @@ Local tools may:
 Local tools must not:
 
 - read `.env` secrets
-- bypass application authorization in a way that resembles production behavior
+- bypass application authorization in a way that could be mistaken for production behavior
 - mutate databases outside documented test or migration commands
 - depend on a developer's private filesystem layout
 
@@ -103,7 +103,7 @@ When a tool maps to an HTTP API operation:
 - use the OpenAPI operation summary and schema as the starting point
 - keep parameter names aligned with the API contract
 - preserve Problem Details error behavior
-- include request id in logs and returned metadata where useful
+- include the request id in logs and returned metadata where useful
 
 AI-assisted debugging guidance for request id handling lives in `docs/integrations/ai-debugging.md`.
 
@@ -129,7 +129,7 @@ LLM clients must send integer path parameters as JSON numbers, not strings:
 {"name": "getItemsByYear", "arguments": {"year": 2026}}
 ```
 
-Sending a string (`"2026"`) will be rejected by adapter validation when the schema specifies `"type": "integer"`. This applies to any path parameter whose OpenAPI schema uses `type: integer` or `type: number`.
+A string value (`"2026"`) will be rejected by adapter validation when the schema specifies `"type": "integer"`. This applies to any path parameter whose OpenAPI schema uses `type: integer` or `type: number`.
 
 ## Non-Goals
 

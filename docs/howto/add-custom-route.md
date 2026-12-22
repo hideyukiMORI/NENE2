@@ -187,7 +187,7 @@ $router->post('/items/{id}/restore', static function (ServerRequestInterface $re
 ### Action endpoints with an optional body
 
 Some actions accept an optional JSON body (e.g., a `reject` action with an optional `reason`).
-`JsonRequestBodyParser::parse()` throws a 400 if the body is empty — check for an empty body
+`JsonRequestBodyParser::parse()` throws an exception that results in a 400 response if the body is empty, so check for an empty body
 before calling the parser:
 
 ```php
@@ -234,7 +234,7 @@ framework's routes are checked first.
 | `/health` | GET | Health check |
 | `/machine/health` | GET | Machine-client health check (requires API key) |
 | `/examples/ping` | GET | Example ping |
-| `/examples/protected` | GET | Example protected endpoint (when JWT configured) |
+| `/examples/protected` | GET | Example protected endpoint (when JWT is configured) |
 
 If your application needs a home page, use a different path (e.g. `/welcome`, `/home`)
 or serve the HTML via the framework's smoke response by registering a health check.

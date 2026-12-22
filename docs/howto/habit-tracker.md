@@ -12,9 +12,9 @@ ft: FT24
 > **FT reference**: FT24 (`NENE2-FT/habitlog`) — Habit Tracking API with streak calculation
 > **ATK**: FT224 — cracker-mindset attack test (ATK-01 through ATK-12)
 
-Demonstrates a habit-tracking REST API with streak calculation, duplicate-completion
+This guide demonstrates a habit-tracking REST API with streak calculation, duplicate-completion
 protection (409 Conflict), and frequency allowlisting. The ATK section documents
-every attack surface found with a cracker mindset and records whether each is
+every attack surface found by thinking like an attacker and records whether each is
 defended or exposed.
 
 ---
@@ -75,7 +75,7 @@ private function createHabit(ServerRequestInterface $req): mixed
 ## Recording completions with duplicate protection
 
 Completions are keyed by `(habit_id, completed_on)` via a `UNIQUE` constraint. A second
-POST for the same date returns **409 Conflict** without touching the database row.
+POST for the same date returns **409 Conflict** without modifying the existing row.
 
 ```sql
 -- schema.sql
@@ -167,7 +167,7 @@ if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
 
 ## Path parameter safety
 
-Path `{id}` is cast to `int` with a zero fallback:
+The `{id}` path parameter is cast to `int` with a zero fallback:
 
 ```php
 $id = (int) ($req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id'] ?? 0);
@@ -200,8 +200,8 @@ Enable foreign-key enforcement with `PRAGMA foreign_keys = ON` when using SQLite
 ## ATK — Cracker attack test (FT224)
 
 Each finding below documents an attack vector, the observed result, and the
-verdict: **BLOCKED** (secure), **EXPOSED** (real vulnerability), or
-**ACCEPTED BY DESIGN** (intentional trade-off documented).
+verdict: **BLOCKED** (secure), **EXPOSED** (real vulnerability), **PARTIALLY EXPOSED** (some cases not handled), or
+**ACCEPTED BY DESIGN** (an intentional, documented trade-off).
 
 ### ATK-01 — No authentication on any endpoint
 
@@ -267,7 +267,7 @@ frequency allowlist blocks injection via that field at the application layer.
 ```
 
 **Observed**: `201 Created` — regex `^\d{4}-\d{2}-\d{2}$` passes; PDO stores
-the string verbatim; `DateTimeImmutable` silently normalises it (e.g.
+the string verbatim; `DateTimeImmutable` silently normalizes it (e.g.
 `2026-02-30` becomes `2026-03-02`), corrupting streak counts.
 
 **Verdict**: **EXPOSED** — add a round-trip check:
@@ -294,8 +294,8 @@ GET  /habits/1.5
 **Observed**: All return `404 Not Found`. `(int) "abc"` = `0`, `(int) "-1"` = `-1`,
 `(int) "1.5"` = `1`. No habit exists at those IDs, so `findById()` returns `null`.
 
-**Verdict**: **BLOCKED** in practice (no habit with ID ≤ 0 exists). However
-`(int) "9abc"` = `9` — if a habit with ID 9 exists it would be returned. Use
+**Verdict**: **BLOCKED** in practice (no habit with ID ≤ 0 exists). However,
+`(int) "9abc"` = `9` — if a habit with ID 9 exists, it will be returned. Use
 `ctype_digit()` for strict path-ID validation when the difference matters.
 
 ---
@@ -338,7 +338,7 @@ fields. Document this contract clearly in the API spec.
 ### ATK-08 — Extremely long habit name
 
 **Attack**: Send a name with tens of thousands of characters to exhaust storage
-or cause slow serialisation.
+or cause slow serialization.
 
 ```php
 'name' => str_repeat('A', 50_000)
@@ -383,10 +383,10 @@ GET /habits/1/streak?today=not-a-date
 
 **Observed**: `today=2099-12-31` → streak = 0 (no completions in the future).
 `today=not-a-date` → PHP `DateTimeImmutable` throws an internal exception on
-the malformed value (becomes a 500 in the default error handler).
+the malformed value (which the default error handler turns into a 500).
 
 **Verdict**: **PARTIALLY EXPOSED** — validate `today` with a regex or round-trip
-check before passing to `currentStreak()`:
+check before passing it to `currentStreak()`:
 ```php
 $today = QueryStringParser::string($req, 'today') ?? date('Y-m-d');
 $dt    = DateTimeImmutable::createFromFormat('Y-m-d', $today);
@@ -415,7 +415,7 @@ returns the not-found response before attempting the INSERT.
 
 ### ATK-12 — Path traversal / injection in query parameters
 
-**Attack**: Inject path-traversal or shell-injection strings via `frequency` filter.
+**Attack**: Inject path-traversal or shell-injection strings via the `frequency` filter.
 
 ```http
 GET /habits?frequency=../../../etc/passwd
@@ -426,7 +426,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 value is used only in `array_filter` with a strict `===` comparison against stored
 values. No DB query is constructed from it.
 
-**Verdict**: **BLOCKED** — the query-parameter filter is applied in PHP memory, not
+**Verdict**: **BLOCKED** — the query-parameter filter is applied in memory by PHP, not
 as a raw SQL `WHERE` clause. No file I/O or shell execution is triggered.
 
 ---
@@ -452,7 +452,7 @@ as a raw SQL `WHERE` clause. No file I/O or shell execution is triggered.
 1. **ATK-01/02** — Add authentication and ownership
 2. **ATK-04** — Add semantic date validation (round-trip via `DateTimeImmutable`)
 3. **ATK-08** — Add `mb_strlen()` max-length check on `name`/`note`
-4. **ATK-10** — Validate `?today=` before passing to business logic
+4. **ATK-10** — Validate `?today=` before passing it to business logic
 
 ---
 

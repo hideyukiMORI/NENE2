@@ -12,7 +12,7 @@ This guide demonstrates resource-scoped comment threads with pagination, author-
 
 ## Pattern Overview
 
-- Comments belong to a resource (identified by integer ID).
+- Comments belong to a resource (identified by an integer ID).
 - Any authenticated user can post a comment on any resource.
 - Comments are publicly readable (no auth required to list).
 - Authors can delete their own comments; admins can delete any.
@@ -82,7 +82,7 @@ if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
 
 ## Resource Isolation
 
-All queries include `WHERE resource_id = :rid`, ensuring comments for resource 1 are never mixed with those for resource 2.
+All list queries include `WHERE resource_id = :rid`, ensuring comments for resource 1 are never mixed with those for resource 2.
 
 ## Validation Rules
 

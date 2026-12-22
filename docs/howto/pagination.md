@@ -48,7 +48,7 @@ private function listByOffset(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-**Why OFFSET gets slower**: The database must scan and discard all rows before the offset. For `OFFSET 5000`, the engine reads 5001 rows and throws away the first 5000. You can verify with SQLite:
+**Why OFFSET gets slower**: The database must scan and discard all rows before the offset. For `OFFSET 5000` with a limit of 20, the engine reads 5020 rows and throws away the first 5000. You can verify this with SQLite:
 
 ```sql
 EXPLAIN QUERY PLAN
@@ -59,7 +59,7 @@ SELECT * FROM articles ORDER BY id DESC LIMIT 20 OFFSET 5000;
 
 ## Cursor pagination
 
-The cursor is the `id` of the last-seen row. Each page fetches rows "before" the cursor (for descending order) using `WHERE id < cursor`, which the index serves with a seek — no rows before the cursor are touched.
+The cursor is the `id` of the last-seen row. Each page fetches rows "before" the cursor (for descending order) using `WHERE id < cursor`, which the index serves with a seek — the rows from earlier pages are never read.
 
 ```php
 private function listByCursor(ServerRequestInterface $request): ResponseInterface
@@ -104,7 +104,7 @@ To know whether there is a next page without issuing a `COUNT(*)`:
 
 1. Request `limit + 1` rows.
 2. If the result has more than `limit` rows, there is a next page.
-3. Discard the last row (`array_pop`) before returning.
+3. If there is one, discard the extra last row (`array_pop`) before returning.
 4. Use the last remaining row's `id` as `next_cursor`.
 
 This avoids an extra query at the cost of always fetching one extra row.
@@ -130,7 +130,7 @@ Always clamp the limit to a sensible range to prevent unbounded queries:
 $limit = max(1, min(100, QueryStringParser::int($request, 'limit', 20) ?? 20));
 ```
 
-This accepts `1–100` and defaults to `20` when the parameter is absent.
+This clamps the value to `1–100` and defaults to `20` when the parameter is absent.
 
 ## When to switch from OFFSET to cursor
 
@@ -139,7 +139,7 @@ A rough guideline based on table size and typical page depth:
 | Rows | Typical depth | Recommendation |
 |---|---|---|
 | < 10,000 | Any | Either works; OFFSET is simpler |
-| 10,000–100,000 | Shallow (page 1–5) | Either; add an index on the sort column |
+| 10,000–100,000 | Shallow (pages 1–5) | Either; add an index on the sort column |
 | 10,000–100,000 | Deep (page 10+) | Cursor preferred |
 | > 100,000 | Any | Cursor strongly recommended |
 

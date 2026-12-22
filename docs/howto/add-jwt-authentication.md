@@ -433,7 +433,7 @@ Without a valid token:
 
 `LocalBearerTokenVerifier` uses no external library and is intentionally limited to
 local development. For production, implement `TokenVerifierInterface` and
-`TokenIssuerInterface` backed by a JWT library:
+`TokenIssuerInterface` using a JWT library:
 
 ```php
 use Firebase\JWT\JWT;
@@ -471,7 +471,7 @@ final class FirebaseJwtService implements TokenVerifierInterface, TokenIssuerInt
 ```
 
 Inject it wherever `TokenVerifierInterface` / `TokenIssuerInterface` are required — no
-other application code changes.
+other application code needs to change.
 
 ---
 

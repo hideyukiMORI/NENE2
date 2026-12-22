@@ -8,14 +8,14 @@ related: [url-shortener-ssrf-prevention]
 
 # URL Shortener API & SSRF Prevention
 
-**FT183** — `shortlog` field trial (脆弱性診断 VULN-A〜L).
+**FT183** — `shortlog` field trial (vulnerability assessment, VULN-A to VULN-L).
 
 A URL shortener lets users submit arbitrary URLs as redirect targets. If the
 redirect is followed server-side (e.g., for link preview or analytics) without
 validation, attackers can point it at internal services — this is a **Server-Side
 Request Forgery (SSRF)** attack.
 
-This guide covers SSRF prevention alongside the full VULN-A〜L security audit
+This guide covers SSRF prevention alongside the full VULN-A to VULN-L security audit
 run against the shortlog implementation.
 
 ---
@@ -55,7 +55,7 @@ if (!in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
 }
 ```
 
-`parse_url()` is not a regex — it cannot be ReDoS-exploited (VULN-F).
+`parse_url()` is not a regex — it cannot be exploited for ReDoS (VULN-F).
 
 ### Step 2 — Host / IP validation
 
@@ -155,8 +155,8 @@ $validator = new UrlValidator($stubResolver);
 
 ### VULN-A — Integer overflow (`limit` query parameter)
 
-`V::queryInt()` uses `ctype_digit()` + `strlen() > 18` guard.
-20-digit and 19-digit strings are rejected before `(int)` cast.
+`V::queryInt()` uses `ctype_digit()` and a `strlen() > 18` guard.
+20-digit and 19-digit strings are rejected before the `(int)` cast.
 
 ```
 ✅ PASS — overflow guard prevents silent PHP_INT_MAX wrap
@@ -186,7 +186,7 @@ All queries use PDO parameterized statements:
 
 `'; DROP TABLE links; --'` fails at slug format validation (SLUG_PATTERN)
 before reaching the DB. Even if it reached the DB, parameterized queries
-prevent execution.
+would prevent it from being executed.
 
 ```
 ✅ PASS — parameterized queries + slug allowlist
@@ -194,9 +194,9 @@ prevent execution.
 
 ### VULN-D — Parameter pollution
 
-PSR-7 `getQueryParams()` calls PHP's `parse_str()` which takes the _last_
+PSR-7 `getQueryParams()` calls PHP's `parse_str()`, which takes the _last_
 value for duplicate keys. Sending `?limit=10&limit=999999` → `limit=999999`
-which fails `V::queryInt()` range check (> MAX_LIMIT).
+which fails the `V::queryInt()` range check (> MAX_LIMIT).
 
 ```
 ✅ PASS — range check catches any single value; no crash
@@ -220,7 +220,7 @@ User B's `DELETE /links/user-a-slug` with their own `X-User-Id` returns 404
 ### VULN-F — ReDoS immunity
 
 URL validation uses `parse_url()` (C extension, no backtracking).
-Slug validation uses a simple anchored regex with no alternation groups.
+Slug validation uses a simple anchored regex with no nested quantifiers.
 `V::queryInt()` uses `ctype_digit()` (O(n), immune to backtracking).
 
 ```
@@ -238,7 +238,7 @@ N/A
 ### VULN-H — Timing attacks on secret comparison
 
 `V::secret()` delegates to `hash_equals()` — constant-time regardless of where
-strings differ. Avoids early-exit string comparison that leaks length/prefix
+strings differ. This avoids an early-exit string comparison, which would leak length/prefix
 information via timing.
 
 ```
@@ -261,7 +261,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 
 `V::isoDatetime()` uses `DateTimeImmutable::createFromFormat(DATE_ATOM, ...)` +
 round-trip comparison. `2024-02-30T00:00:00+00:00` rolls over to Mar 1 in PHP;
-the re-formatted string doesn't match input → null.
+the re-formatted string doesn't match the input → null.
 
 `+25:00` offset: caught by explicit `$tzHours > 14` range check (PHP silently
 accepts it without the check, and the round-trip also passes — making the explicit
@@ -273,7 +273,7 @@ check mandatory).
 
 ### VULN-K — SSRF
 
-Without URL validation: `http://127.0.0.1/admin`, `http://169.254.169.254/`,
+Without URL validation, `http://127.0.0.1/admin`, `http://169.254.169.254/`,
 `http://10.0.0.1/`, `javascript:alert(1)`, `file:///etc/passwd` would all be
 stored and potentially fetched.
 

@@ -21,7 +21,7 @@ NENE2 is a JSON-first framework. It does not implement content negotiation — a
 | `Accept: application/xml` | `application/json; charset=utf-8` |
 | `Accept: text/html;q=1.0, application/json;q=0.9` | `application/json; charset=utf-8` |
 
-**NENE2 never returns `406 Not Acceptable`.** RFC 7231 §6.5.6 says the server SHOULD return 406 when no acceptable type is available, but this is a SHOULD (not MUST). For a JSON-only API server, always returning JSON is the simplest and most common choice.
+**NENE2 never returns `406 Not Acceptable`.** RFC 7231 §6.5.6 says the server SHOULD return 406 when no acceptable type is available, but this is a SHOULD, not a MUST. For a JSON-only API server, always returning JSON is the simplest and most common choice.
 
 Error responses use `application/problem+json` (RFC 9457) regardless of `Accept`:
 
@@ -42,12 +42,12 @@ Content-Type: application/problem+json
 ```
 
 This means:
-- A valid JSON body without `Content-Type` is accepted — liberal input policy.
+- A valid JSON body without `Content-Type` is accepted — a liberal input policy.
 - A form-encoded body (`name=Alice&age=30`) results in a 400 Bad Request (JSON parse failure), not a 415 Unsupported Media Type.
 
 ## If you need 406 or 415 responses
 
-Add a middleware that inspects the `Accept` and `Content-Type` headers before the route handler:
+Add a middleware that inspects the `Accept` and `Content-Type` headers before the route handler runs:
 
 ```php
 use Psr\Http\Message\ResponseInterface;

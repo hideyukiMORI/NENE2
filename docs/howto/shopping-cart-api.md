@@ -12,7 +12,7 @@ related: [product-catalog, money-integer-arithmetic, order-management]
 >
 > Also validated in FT155 (`NENE2-FT/cartlog` precursor) — same cart pattern, SQLite, PHP 8.4.
 
-Demonstrates a stateful per-user shopping cart: add items (with quantity accumulation on re-add), update quantities, remove items, and view a running total. All prices are stored as integers (cents or base units) — never floats.
+This guide demonstrates a stateful per-user shopping cart: add items (with quantity accumulation on re-add), update quantities, remove items, and view a running total. All prices are stored as integers (cents or base units) — never floats.
 
 ---
 
@@ -59,8 +59,8 @@ CREATE TABLE cart_items (
 ```
 
 Key design choices:
-- `UNIQUE (user_id, product_id)` — one row per (user, product) pair. Re-adding the same product accumulates quantity rather than inserting a duplicate row.
-- `price INTEGER` — stored in smallest currency unit (e.g., cents). Never use `FLOAT` for money.
+- `UNIQUE (user_id, product_id)` — one row per (user, product) pair. Re-adding the same product increases the quantity rather than inserting a duplicate row.
+- `price INTEGER` — stored in the smallest currency unit (e.g., cents). Never use `FLOAT` for money.
 - `quantity INTEGER CHECK (quantity > 0)` — zero-quantity rows are deleted, not stored.
 - No `cart_items.price` column — the price is read from `products.price` at query time (JOIN), not stored in the cart. If the product price changes, the cart reflects the new price.
 
@@ -68,7 +68,7 @@ Key design choices:
 
 ## Upsert add-item pattern
 
-Adding an item that already exists in the cart accumulates quantity:
+Adding an item that is already in the cart increases its quantity:
 
 ```php
 public function addItem(int $userId, int $productId, int $quantity, string $now): void
@@ -94,7 +94,7 @@ public function addItem(int $userId, int $productId, int $quantity, string $now)
 }
 ```
 
-The SELECT-then-INSERT/UPDATE pattern avoids `INSERT OR REPLACE` (which changes the `id` and `added_at`) and avoids `ON CONFLICT DO UPDATE` (not portable across all DB engines). The `UNIQUE (user_id, product_id)` constraint still guards against a race-condition duplicate INSERT.
+The SELECT-then-INSERT/UPDATE pattern avoids `INSERT OR REPLACE` (which changes the `id` and `added_at`) and avoids `ON CONFLICT DO UPDATE` (not portable across all DB engines). The `UNIQUE (user_id, product_id)` constraint still guards against duplicate INSERTs caused by a race condition.
 
 Response status: `201 Created` if the item was new; `200 OK` if the quantity was added to an existing item.
 
@@ -113,7 +113,7 @@ if ($quantity === 0) {
 $this->repo->updateQuantity($userId, $productId, $quantity, $now);
 ```
 
-This matches common shopping cart UX: dragging the stepper to zero removes the item. The DB `CHECK (quantity > 0)` also enforces this at the storage level.
+This matches common shopping cart UX: setting the stepper to zero removes the item. The DB `CHECK (quantity > 0)` also prevents zero-quantity rows at the storage level.
 
 ---
 
@@ -284,7 +284,7 @@ class AppFactory
 }
 ```
 
-Using `RuntimeApplicationFactory` automatically provides: validation-exception → 422 mapping, error handling, and security headers.
+Using `RuntimeApplicationFactory` automatically provides validation-exception → 422 mapping, error handling, and security headers.
 
 ---
 
@@ -315,6 +315,6 @@ $this->assertSame(0, $this->json($res)['count']);
 | Store `price` in `cart_items` at add time | Stale price if product price changes; refund / overcharge disputes |
 | Use `FLOAT` for price | Floating-point rounding errors in financial totals |
 | Use `X-User-Id` in a public API | Trivially spoofable; use JWT/session instead |
-| Allow `quantity: 0` to store a zero row | Violates `CHECK (quantity > 0)`; confusing semantics |
+| Allow `quantity: 0` to store a zero-quantity row | Violates `CHECK (quantity > 0)`; confusing semantics |
 | Use `INSERT OR REPLACE` for upsert | Resets `id` and `added_at`; breaks order-preserving sort |
 | No `UNIQUE (user_id, product_id)` constraint | Race condition creates duplicate cart rows |

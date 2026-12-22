@@ -21,7 +21,7 @@ and their writes are **not** rolled back if the transaction fails.
 
 | Method | Path      | Description                        |
 |--------|-----------|------------------------------------|
-| `POST` | `/orders` | Place an order (atomic inventory deduction + order create) |
+| `POST` | `/orders` | Place an order (atomic inventory deduction + order creation) |
 
 ---
 
@@ -115,8 +115,8 @@ final class OrderService
 }
 ```
 
-The transaction-scoped `$executor` passed by `transactional()` shares the same PDO
-connection and transaction context. Creating repositories inside the callback with
+The transaction-scoped `$executor` passed by `transactional()` is bound to the transaction's PDO
+connection. Creating repositories inside the callback with
 this executor ensures all their writes participate in the same atomic transaction.
 
 ---
@@ -138,7 +138,7 @@ public function decrement(int $productId, int $qty): void
 ```
 
 The read-then-write pattern (`getStock()` + `UPDATE`) is not atomic on its own —
-a concurrent request could read the same stock and both succeed. For production use,
+two concurrent requests could read the same stock value and both succeed. For production use,
 lock the row with `SELECT ... FOR UPDATE` (MySQL) or use `UPDATE ... WHERE stock >= ?`
 as an optimistic check:
 
@@ -148,7 +148,7 @@ UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
 ```
 
 SQLite does not support `SELECT FOR UPDATE`, so the `CHECK(stock >= 0)` constraint
-catches concurrent races at the DB level — the second update would throw a constraint
+catches race conditions at the DB level — the second update would throw a constraint
 violation, which propagates as an exception and triggers rollback.
 
 ---
@@ -175,7 +175,7 @@ $this->assertSame(0, $orders->count());          // No order created
 
 ## Exception → rollback → 422 mapping
 
-The exception thrown inside `transactional()` propagates to the caller:
+An exception thrown inside `transactional()` propagates to the caller:
 
 ```php
 try {
@@ -241,6 +241,6 @@ Use `is_numeric()` only for query string parameters (which are always strings).
 
 - [`transactions.md`](transactions.md) — `DatabaseTransactionManagerInterface` API reference
 - [`use-transactions.md`](use-transactions.md) — adding transactions to an existing endpoint
-- [`budget-tracking.md`](budget-tracking.md) — transfer funds with transaction (two-account balance update)
+- [`budget-tracking.md`](budget-tracking.md) — transferring funds in a transaction (two-account balance update)
 - [`order-management.md`](order-management.md) — full order lifecycle (create, status, cancel)
 - [`optimistic-locking.md`](optimistic-locking.md) — race condition prevention without transactions

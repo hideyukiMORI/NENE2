@@ -10,8 +10,8 @@ related: [add-second-entity, note-management-ownership]
 
 > **FT reference**: FT238 (`NENE2-FT/contactlog`) — Contact Management API
 
-Demonstrates a contact management API with owner-scoped CRUD, a many-to-many contact
-group system, `LIKE` full-text search combined with `EXISTS` group filtering, and
+This guide demonstrates a contact management API with owner-scoped CRUD, a many-to-many contact
+group system, `LIKE` substring search combined with `EXISTS` group filtering, and
 idempotent group membership operations backed by `DatabaseConstraintException` handling.
 
 ---
@@ -69,7 +69,7 @@ Key design choices:
   be at most one row per (contact, group) pair. Attempting to insert a duplicate raises
   a constraint error.
 - `groups.UNIQUE(owner_id, name)` prevents duplicate group names within one owner.
-- `email`, `phone`, `notes` default to `''` — no NULL handling needed for optional fields.
+- `email`, `phone`, and `notes` default to `''` — no NULL handling needed for optional fields.
 
 ---
 
@@ -133,7 +133,7 @@ Patterns used:
   in the PHP string, not in user input. However, if `$query` itself contains `%` or `_`,
   those characters are interpreted as LIKE wildcards by SQLite — escape them with
   `str_replace(['%', '_'], ['\\%', '\\_'], $query)` if literal matching is required.
-- **`EXISTS (SELECT 1 ...)`**: correlated subquery filters contacts that belong to a
+- **`EXISTS (SELECT 1 ...)`**: a correlated subquery selects contacts that belong to a
   given group without a JOIN (avoids duplicate rows when a contact belongs to multiple
   groups).
 
@@ -141,7 +141,7 @@ Patterns used:
 
 ## Group creation: duplicate name → 409
 
-`UNIQUE(owner_id, name)` on `groups` makes a duplicate group name for the same owner a
+`UNIQUE(owner_id, name)` on `groups` turns a duplicate group name for the same owner into a
 constraint error. The repository catches it and returns `null`:
 
 ```php
@@ -204,9 +204,9 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
 
 The composite `PRIMARY KEY (contact_id, group_id)` enforces uniqueness at the DB level.
 The catch-and-ignore pattern makes the operation safe to call multiple times — an
-already-existing membership is not an error from the caller's perspective.
+existing membership is not an error from the caller's perspective.
 
-Both `contact` and `group` are verified to belong to `$ownerId` before inserting the
+The method verifies that both `contact` and `group` belong to `$ownerId` before inserting the
 membership. Cross-owner membership (alice's contact added to bob's group) is prevented.
 
 ---

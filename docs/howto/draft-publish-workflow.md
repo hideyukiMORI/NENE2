@@ -8,7 +8,7 @@ related: [content-scheduling, content-draft-lifecycle, content-versioning]
 
 # How-to: Draft → Publish → Archive Workflow
 
-> **FT reference**: FT305 (`NENE2-FT/draftlog`) — Article lifecycle state machine: draft→published→archived one-way transitions, author-only write access, non-authors see only published articles (drafts return 404), cannot edit published articles, published list excludes drafts and archived, 20 tests / 28 assertions PASS.
+> **FT reference**: FT305 (`NENE2-FT/draftlog`) — Article lifecycle state machine: draft→published→archived one-way transitions, author-only write access, non-authors see only published articles (drafts return 404), published articles cannot be edited, published list excludes draft and archived articles, 20 tests / 28 assertions PASS.
 
 This guide shows how to implement a content lifecycle where articles start as drafts, are published to become visible, and can be archived to remove them from public listings.
 
@@ -64,7 +64,7 @@ if ($article['status'] !== 'published') {
 | `POST` | `/articles` | `X-User-Id` | Create article (starts as draft) |
 | `GET` | `/articles` | — | List published articles only |
 | `GET` | `/articles/{id}` | `X-User-Id` | Get article (visibility check) |
-| `PUT` | `/articles/{id}` | `X-User-Id` (author) | Update draft (only if draft) |
+| `PUT` | `/articles/{id}` | `X-User-Id` (author) | Update article (only if draft) |
 | `POST` | `/articles/{id}/publish` | `X-User-Id` (author) | Publish |
 | `POST` | `/articles/{id}/archive` | `X-User-Id` (author) | Archive |
 
@@ -88,7 +88,7 @@ if ($article['status'] !== 'published' && (int) $article['author_id'] !== $actor
 
 Unpublished articles (draft or archived) return 404 to non-authors. This prevents:
 - Other users reading unpublished drafts
-- Revealing whether an article was archived
+- Other users finding out whether an article was archived
 
 ## Cannot Edit Published Articles
 
@@ -129,7 +129,7 @@ if ((int) $article['author_id'] !== $actorId) {
 
 | Anti-pattern | Risk |
 |---|---|
-| Allow status in create body | Client creates an article as `'published'`, bypassing the review workflow |
+| Allow status in create body | Client creates an article as `'published'`, bypassing the publish step |
 | Return 403 for non-author draft GET | Reveals the article exists; use 404 to hide unpublished content |
 | Allow editing published articles | Retroactively changes live content; violates reader trust |
 | Allow archive → published transition | Archived articles reappear unexpectedly |

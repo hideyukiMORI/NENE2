@@ -5,12 +5,12 @@ when a fix is genuinely unreachable.
 
 ## Why this exists
 
-NENE2 is the framework the other products build on, so a hole here is not just one project's hole.
+NENE2 is the framework the other products build on, so a vulnerability here affects more than one project.
 Until 2026-08, this repository had no npm dependency audit at all: no `audit-ci.jsonc`, no
 `npm audit` in any workflow, and no `audit` script. An empty allowlist looked like strictness;
-it was absence.
+in reality, there was no audit at all.
 
-Two properties of the setup make that easy to miss, and both are addressed here:
+Two properties of the setup made that easy to miss, and both are addressed here:
 
 - **No workflow ran on `push: main`, and none was scheduled.** Every check fired on pull
   requests only, so after a merge nothing was ever re-evaluated. An advisory published against
@@ -56,7 +56,7 @@ either tree reaches them.
 
 That bounds *who* is exposed by an npm advisory here — the maintainers of this repository — but
 it does not make one harmless, and it is not a reason to skip the audit. It is the reason an
-unreachable npm fix can be allowlisted with an argument instead of blocking a release.
+npm advisory with no reachable fix can be allowlisted with a written justification instead of blocking a release.
 
 ## Weekly re-run
 
@@ -100,7 +100,7 @@ evidence that it would go red.
 
 ## Writing an exception
 
-`allowlist` is per advisory (GHSA id), never per severity — the level is not lowered. Anything
+`allowlist` is per advisory (GHSA id), never per severity — the severity threshold is never lowered. Anything
 high or critical that is not listed fails the build.
 
 **Prefer the fix.** Reach for an exception only when the fix is unreachable, and say why with a
@@ -137,7 +137,7 @@ stopped being true afterwards:
 **An expiry date catches an entry that runs out; it does not catch an entry that stops being
 true.** While an id sits in the allowlist the gate is silent about it, so *CI is green* and *we
 are not exposed* are different statements. **Re-read the advisory from the primary source
-(`gh api /advisories/<id>`) whenever you touch the file — not at expiry.**
+(`gh api /advisories/<id>`) whenever you touch the file — not only at expiry.**
 
-An expired entry is a task, not a renewal: re-check it, do not extend it by reflex. An entry
+An expired entry is a task, not a renewal: re-check it; do not extend it by reflex. An entry
 that is no longer needed is deleted rather than carried.

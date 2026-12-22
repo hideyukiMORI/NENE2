@@ -139,7 +139,7 @@ Authorization: Bearer <bob_token>
 → 404  // NOT 403 — prevents cross-tenant existence enumeration
 ```
 
-**Return 404, not 403, for cross-tenant access.** A 403 reveals the resource exists in another tenant.
+**Return 404, not 403, for cross-tenant access.** A 403 reveals that the resource exists in another tenant.
 
 ### Delete Note
 
@@ -192,7 +192,7 @@ Authorization: Bearer $fakeToken
 → 401  // signature verification fails
 ```
 
-The server rejects any token whose HMAC-SHA256 signature doesn't match the server secret.
+The server rejects any token whose HMAC-SHA256 signature cannot be verified with the server secret.
 
 ---
 
@@ -203,6 +203,6 @@ The server rejects any token whose HMAC-SHA256 signature doesn't match the serve
 | Read `tenant_id` from request body or query params | Attacker sets `tenant_id=2` to access another tenant's data |
 | Return 403 for cross-tenant access | Confirms the resource exists in another tenant — info leak |
 | Include `tenant_id` in note responses | Exposes internal tenant topology; unnecessary for the client |
-| Skip `AND tenant_id = ?` in queries | Cross-tenant leak — attacker with valid token sees all tenants' data |
-| Store JWT secret in config alongside data | Secret compromise allows forging tokens for any tenant |
+| Skip `AND tenant_id = ?` in queries | Cross-tenant leak — an attacker with a valid token sees all tenants' data |
+| Store JWT secret in config alongside data | A compromised secret lets an attacker forge tokens for any tenant |
 | Trust `tenant_id` from `X-Tenant-Id` header | Header can be set by any client; only trust verified JWT claims |

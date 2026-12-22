@@ -5,23 +5,23 @@ NENE2 uses GitHub Issues for work tracking and local Markdown files for project 
 ## Standard Flow
 
 1. Create or reuse a focused GitHub Issue.
-2. Confirm related local context in `docs/roadmap.md`, `docs/milestones/`, and `nene-origin/internal-docs/nene2/todo/current.md`.
-3. Create a branch from `main` named like `type/issue-number-summary`.
+2. Check the related local context in `docs/roadmap.md`, `docs/milestones/`, and `nene-origin/internal-docs/nene2/todo/current.md`.
+3. Create a branch from `main`, using the name format `type/issue-number-summary`.
 4. Implement the smallest useful change.
-5. Update docs, roadmap, milestone, or TODO files when the decision or state changes.
-6. Review the relevant self-review checklist in `docs/review/`.
+5. Update docs, roadmap, milestone, or TODO files when a decision or the project state changes.
+6. Work through the relevant self-review checklist in `docs/review/`.
 7. Run the narrowest meaningful verification available.
-8. Commit with Conventional Commits and include the Issue number.
+8. Commit using the Conventional Commits format and include the Issue number.
 9. Push the branch and create a PR linked to the Issue.
 10. Merge after review and checks.
-11. Return local `main` to the merged, clean state.
+11. Update local `main` to the merged state and leave the working tree clean.
 
 Release, versioning, and CI policy is defined in `docs/development/release-ci.md`.
 Branch protection readiness is tracked in `docs/development/branch-protection-readiness.md`.
 
 ## Branch Names
 
-Use Conventional Commit style as the prefix:
+Use a Conventional Commits type as the prefix:
 
 - `docs/1-initial-governance`
 - `feat/12-openapi-router-contract`
@@ -39,7 +39,7 @@ Every PR should include:
 - related Issue, preferably `Closes #number`
 - remaining risks or follow-up work
 
-Public release work should happen from `main` tags after required checks pass. Do not tag unmerged PR branches.
+Public releases should be made from tags on `main` after the required checks pass. Do not tag unmerged PR branches.
 
 ## Local Project Memory
 
@@ -61,9 +61,9 @@ AI agents should manage the normal lifecycle when asked to complete work:
 - create or reuse the Issue
 - create the Issue branch
 - edit only relevant files
-- review relevant self-review checklists
+- work through the relevant self-review checklists
 - verify the change
 - commit, push, open a PR, merge, and sync `main`
 - update local docs that describe project state
 
-If a user explicitly says investigation only, no commit, no PR, or another narrower scope, follow that instruction.
+If a user explicitly asks for a narrower scope, such as investigation only, no commit, or no PR, follow that instruction.

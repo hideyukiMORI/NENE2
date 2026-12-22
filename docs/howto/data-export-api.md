@@ -10,7 +10,7 @@ related: [data-masking, personal-data-export, privacy-consent-management]
 
 > **FT reference**: FT312 (`NENE2-FT/exportlog`) — Data export (GDPR-style): async `pending→ready` state machine via token-based download, PII exclusion via `toPublicArray()` (password_hash and phone never in GET response or export payload), ARGON2ID password hashing, 64-hex-char export token, 410 Gone for expired exports, 409 for pending download attempt, 19 tests / 32 assertions PASS.
 
-This guide shows how to build a user data export system (GDPR Article 20 portability) where exports are async, protected by tokens, and PII-sensitive fields are never leaked.
+This guide shows how to build a user data export system (GDPR Article 20 portability) where exports are async and protected by tokens, and sensitive PII fields are never leaked.
 
 ## Schema
 
@@ -43,7 +43,7 @@ CREATE TABLE data_exports (
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/users` | Register user |
-| `GET` | `/users/{id}` | Get user (PII excluded) |
+| `GET` | `/users/{id}` | Get user (`phone` and `password_hash` excluded) |
 | `POST` | `/users/{id}/export` | Request data export → 202 |
 | `POST` | `/exports/{token}/process` | Process export (async worker) |
 | `GET` | `/exports/{token}` | Download completed export |
@@ -66,7 +66,7 @@ final class User
 }
 ```
 
-The `GET /users/{id}` response calls `toPublicArray()` — never the full array. `phone` and `password_hash` are stored but never returned via API.
+The `GET /users/{id}` handler returns the result of `toPublicArray()`, never the full array. `phone` and `password_hash` are stored but never returned via the API.
 
 The same exclusion applies to the export payload: the export is built from `toPublicArray()` (or equivalent), not from a raw DB row.
 
@@ -123,9 +123,9 @@ if ($export->status !== 'ready') {
 
 | State | Download response |
 |---|---|
-| `pending` | 409 Conflict |
+| `pending` (not expired) | 409 Conflict |
 | `ready` (not expired) | 200 OK with payload |
-| `ready` (expired) | 410 Gone |
+| `pending` or `ready` (expired) | 410 Gone |
 
 410 Gone is used for expired resources (GDPR: export data shouldn't persist indefinitely).
 

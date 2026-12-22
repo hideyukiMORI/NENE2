@@ -11,7 +11,7 @@ The standard direction is:
 - Store task-specific checklists in `docs/review/`.
 - Keep checklists short and linked to the source policy docs.
 - Use checklists before pushing, opening a PR, or merging.
-- Use your judgment to treat non-applicable items as `N/A`; do not delete the rule.
+- Use your judgment to mark non-applicable items as `N/A`; do not delete them.
 - Record which checklist was used in PR descriptions when practical.
 - Use checklists as a safety net, not as a replacement for policy docs.
 
@@ -108,7 +108,7 @@ AI agents should use the relevant checklist before finalizing code or documentat
 For normal lifecycle work, an agent should:
 
 - pick one or more relevant checklist files
-- verify checklist-specific policy risks
+- check for the policy risks covered by the checklist
 - run available checks
 - include the checklist names and verification result in the PR body
 - avoid claiming a checklist item passed when it was not checked

@@ -19,8 +19,8 @@ This guide shows how to protect your NENE2 application with request rate limitin
 
 > **Warning**: `InMemoryRateLimitStorage` (shown below in the quick start) is **not suitable for
 > production**. PHP-FPM spawns multiple worker processes, and each process has its own in-memory
-> store. A client whose requests are spread across 10 workers is counted separately by each worker —
-> effectively bypassing the limit. Use a shared storage backend (Redis, Memcached, or a
+> store. A client whose requests are spread across 10 workers is counted separately by each worker, so
+> the limit is effectively bypassed. Use a shared storage backend (Redis, Memcached, or a
 > database) in any multi-process or multi-server deployment.
 >
 > See [Swap the storage backend](#swap-the-storage-backend) for a Redis implementation.
@@ -58,7 +58,7 @@ $app = (new RuntimeApplicationFactory(
 ```
 
 `ThrottleMiddleware` sits at position 8 in the middleware stack — after authentication,
-so you can key limits per authenticated user if you choose (see [Custom key extractor](#custom-key-extractor) below).
+so you can key limits by authenticated user if you choose (see [Custom key extractor](#custom-key-extractor) below).
 
 ---
 
@@ -68,8 +68,8 @@ For every request, the middleware:
 
 1. Computes a key for the client (default: `REMOTE_ADDR`).
 2. Increments the counter in the storage backend.
-3. If the counter is **at or below** the limit — passes the request through and adds rate limit headers.
-4. If the counter **exceeds** the limit — returns `429 Too Many Requests` with Problem Details.
+3. If the counter is **at or below** the limit, passes the request through and adds rate limit headers.
+4. If the counter **exceeds** the limit, returns `429 Too Many Requests` with Problem Details.
 
 ### Response headers
 
@@ -99,7 +99,7 @@ Every response (including 429) carries these headers:
 ## Custom key extractor
 
 By default the key is the client IP address (`REMOTE_ADDR`). Pass a `Closure` to key limits
-per authenticated user, API key, or any other dimension.
+by authenticated user, API key, or any other dimension.
 
 ```php
 $throttle = new ThrottleMiddleware(
@@ -118,7 +118,7 @@ $throttle = new ThrottleMiddleware(
 
 ## Swap the storage backend
 
-`InMemoryRateLimitStorage` stores counters in the PHP process memory. This memory is reset on every
+`InMemoryRateLimitStorage` stores counters in PHP process memory. This memory is reset on every
 request in FPM deployments and is **not shared between processes**. For production you need a
 shared store such as Redis.
 
@@ -176,4 +176,4 @@ See [ADR 0010](../adr/0010-rate-limiting.md) for the rationale behind:
 ## Next step
 
 See [Problem Details types](../reference/problem-details-types.md) for the full `429` error shape,
-or [Add a health check](./add-health-check.md) for the complementary observability feature.
+or [Add a health check](./add-health-check.md) for a complementary observability feature.

@@ -9,7 +9,7 @@ ft: FT304
 
 # How-to: Flash Sale API
 
-> **FT reference**: FT304 (`NENE2-FT/salelog`) — Flash sale API: time-window validation (sale not started → 422, ended → 422), UNIQUE(sale_id, user_id) prevents double-purchase, sold-out stock check, negative price/zero quantity → 422, inverted dates rejected, ATK-01〜12 all BLOCKED, 29 tests / 42 assertions PASS.
+> **FT reference**: FT304 (`NENE2-FT/salelog`) — Flash sale API: time-window validation (sale not started → 422, ended → 422), UNIQUE(sale_id, user_id) prevents double-purchase, sold-out stock check, negative price/zero quantity → 422, inverted dates rejected, ATK-01 to ATK-12 all BLOCKED, 29 tests / 42 assertions PASS.
 
 This guide shows how to build a flash sale system where users purchase limited-stock products within a time window, with race-condition protection and attack prevention.
 
@@ -40,7 +40,7 @@ CREATE TABLE purchases (
 );
 ```
 
-`CHECK (quantity > 0)` and `CHECK (price >= 0)` enforce business rules at the DB level. `UNIQUE(sale_id, user_id)` prevents the same user from buying the same sale twice — even under concurrent requests.
+`CHECK (quantity > 0)` and `CHECK (price >= 0)` enforce business rules at the DB level. `UNIQUE(sale_id, user_id)` prevents the same user from purchasing in the same sale twice — even under concurrent requests.
 
 ## Endpoints
 
@@ -66,10 +66,10 @@ if ($endsAt <= $startsAt) {
 }
 ```
 
-Three rules enforced by application-level validation (the first two also by DB `CHECK` constraints):
-- `price >= 0` — free sales allowed (`0`), negative prices are not
+Three rules are enforced by application-level validation (the first two also by DB `CHECK` constraints):
+- `price >= 0` — free sales (`0`) are allowed; negative prices are not
 - `quantity > 0` — zero-quantity sales cannot be created
-- `ends_at > starts_at` — time inversion rejected
+- `ends_at > starts_at` — inverted or equal times are rejected
 
 ## Purchase — Time Window Check
 
@@ -108,7 +108,7 @@ try {
 }
 ```
 
-The DB `UNIQUE(sale_id, user_id)` constraint is the final guard against race conditions. The first purchase succeeds (201); any duplicate returns 409 Conflict.
+The DB `UNIQUE(sale_id, user_id)` constraint is the final guard against concurrent duplicate purchases. The first purchase succeeds (201); any duplicate returns 409 Conflict.
 
 ## User ID Validation
 
@@ -126,7 +126,7 @@ if ($user === null) {
 ```
 
 - Missing or non-numeric `X-User-Id` → 400
-- Non-existent user ID → 404 (IDOR prevention — cannot purchase as ghost user)
+- Non-existent user ID → 404 (IDOR prevention — cannot purchase as a non-existent user)
 
 ---
 
@@ -149,14 +149,14 @@ if ($user === null) {
 ### ATK-03 — Non-Numeric X-User-Id Header 🚫 BLOCKED
 
 **Attack**: `X-User-Id: admin` (string value).
-**Result**: BLOCKED — `ctype_digit()` check rejects non-numeric values; not 201.
+**Result**: BLOCKED — `ctype_digit()` check rejects non-numeric values → 400.
 
 ---
 
 ### ATK-04 — Negative Sale ID in URL 🚫 BLOCKED
 
 **Attack**: `POST /sales/-1/purchase`.
-**Result**: BLOCKED — negative ID resolves to no sale found; not 201.
+**Result**: BLOCKED — a negative ID matches no sale, so the purchase is rejected (not 201).
 
 ---
 
@@ -234,7 +234,7 @@ if ($user === null) {
 | ATK-12 | Inverted sale dates | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Time-window server-side check, stock count guard, UNIQUE constraint, and strict input validation prevent all known attack vectors.
+The server-side time-window check, stock count guard, UNIQUE constraint, and strict input validation prevent all known attack vectors.
 
 ---
 
@@ -249,5 +249,5 @@ Time-window server-side check, stock count guard, UNIQUE constraint, and strict 
 | Accept `price: -999` | Negative-price purchase credits the buyer instead of charging |
 | No user existence check | Ghost user IDs (not in DB) bypass audit trails |
 | `$endsAt >= $startsAt` (allow equal) | Equal start/end creates a zero-duration window — immediately expired |
-| Non-numeric X-User-Id accepted | `"admin"` string cast to `(int)` becomes `0`; bypasses auth |
+| Non-numeric X-User-Id accepted | The string `"admin"` cast with `(int)` becomes `0` and bypasses auth |
 | Return 409 for time-window errors | Time violations are business validation failures (422), not state conflicts |

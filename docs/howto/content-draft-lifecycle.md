@@ -8,11 +8,11 @@ related: [draft-publish-workflow, content-approval-workflow, article-versioning-
 
 # How to Build a Content Draft Lifecycle (Draft → Published → Archived) with NENE2
 
-This guide walks through building an article management system with a draft/publish/archive state machine, where only the author can transition states and only published articles are visible to readers.
+This guide walks through building an article management system with a draft/publish/archive state machine, where only the author can trigger state transitions and only published articles are visible to readers.
 
 **Field Trial**: FT142  
 **NENE2 version**: ^1.5  
-**Covered topics**: status machine with enum, transition guards, author ownership check, status-filtered public list, same-second sort stability
+**Covered topics**: state machine with an enum, transition guards, author ownership check, status-filtered public list, same-second sort stability
 
 ---
 
@@ -20,8 +20,8 @@ This guide walks through building an article management system with a draft/publ
 
 - `POST /articles` — create an article (always starts as `draft`)
 - `GET /articles` — list published articles only
-- `GET /articles/{id}` — get article (author sees any status; others see only `published`)
-- `PUT /articles/{id}` — edit article (draft only, author only)
+- `GET /articles/{id}` — get an article (the author sees any status; others see only `published`)
+- `PUT /articles/{id}` — edit an article (draft only, author only)
 - `POST /articles/{id}/publish` — transition `draft → published` (author only)
 - `POST /articles/{id}/archive` — transition `published → archived` (author only)
 
@@ -94,7 +94,7 @@ Valid transitions:
 
 ## Author visibility — draft hidden from others
 
-Non-authors cannot read drafts. Return 404 (not 403) to avoid leaking that the article exists:
+Non-authors cannot read drafts or archived articles. Return 404 (not 403) to avoid leaking that the article exists:
 
 ```php
 if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
@@ -102,7 +102,7 @@ if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
 }
 ```
 
-Returning 403 would confirm the article exists. 404 is the correct choice for content that is not yet public.
+Returning 403 would confirm the article exists. 404 is the correct choice for content that is not public.
 
 ---
 
@@ -114,7 +114,7 @@ When multiple articles are published within the same second, `ORDER BY published
 SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC
 ```
 
-Higher `id` means created later, so this effectively sorts by insertion order within the same second.
+A higher `id` means the article was created later, so this effectively sorts by reverse insertion order (newest first) within the same second.
 
 ---
 
@@ -122,8 +122,8 @@ Higher `id` means created later, so this effectively sorts by insertion order wi
 
 | Pitfall | Fix |
 |---------|-----|
-| Returning 403 for non-author draft reads | Return 404 — prevents content existence leakage |
+| Returning 403 for non-author draft reads | Return 404 — avoids revealing that the article exists |
 | Allowing `published → draft` re-open | `canEdit()` returns false unless `Draft`; no "unpublish" endpoint |
 | Publishing an already-published article | `canPublish()` returns false for `Published` → 422 |
 | Archiving a draft | `canArchive()` returns false unless `Published` → 422 |
-| Non-deterministic list order at same timestamp | Add `id DESC` as secondary sort |
+| Non-deterministic list order for identical timestamps | Add `id DESC` as secondary sort |

@@ -46,7 +46,7 @@ Default values live in application code, not the DB.
 
 ## Get All Preferences
 
-Returns all 5 keys — stored value if set, otherwise default:
+Returns all 5 keys — the stored value if set, otherwise the default:
 
 ```php
 GET /users/1/preferences

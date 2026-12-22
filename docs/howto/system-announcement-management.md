@@ -16,9 +16,9 @@ related: [notification-inbox, notification-queue]
 
 A system announcement API for broadcasting maintenance notices, feature updates, and alerts:
 
-1. **Create/Update/Delete** — admin-only operations via constant-time key comparison
-2. **List active** — UTC time-filtered by `starts_at` / `ends_at`
-3. **Dismiss** — per-user opt-out persisted as idempotent UPSERT
+1. **Create/Update/Delete** — admin-only operations, protected by a constant-time key comparison
+2. **List active** — filtered by `starts_at` / `ends_at`, compared in UTC
+3. **Dismiss** — per-user opt-out persisted with an idempotent UPSERT
 
 ---
 
@@ -78,7 +78,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-**Why not `===`:** String comparison short-circuits on first mismatch. An attacker can measure timing differences to find partial prefix matches, then brute-force character-by-character. `hash_equals()` takes constant time regardless of where the mismatch is.
+**Why not `===`:** String comparison short-circuits on the first mismatch. An attacker can measure timing differences to find partial prefix matches, then brute-force the key character by character. `hash_equals()` takes constant time regardless of where the mismatch is.
 
 **Fail-closed:** An empty `adminKey` configuration always returns `false` — there is no accidental "open admin" mode.
 
@@ -97,7 +97,7 @@ ORDER BY priority DESC, id DESC
 
 ISO 8601 strings in UTC sort correctly in lexicographic order — `'2025-06-01T...' > '2025-05-01T...'`. Always use UTC in the database.
 
-The `ends_at > :now` (strict greater-than) means an announcement expires precisely at `ends_at`, not one second after.
+The `ends_at > :now` (strict greater-than) means an announcement expires precisely at `ends_at`, not one second later.
 
 ---
 
@@ -110,7 +110,7 @@ VALUES (:user_id, :announcement_id, :now)
 ON CONFLICT(user_id, announcement_id) DO NOTHING
 ```
 
-A user calling `POST /announcements/5/dismiss` twice is safe — the second call succeeds silently. The client never needs to check first.
+Calling `POST /announcements/5/dismiss` twice is safe — the second call succeeds silently. The client never needs to check first.
 
 ---
 

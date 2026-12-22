@@ -84,7 +84,7 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## Route Registration Order
 
-Register fixed paths **before** pattern paths to prevent `nearby`/`bbox` being parsed as `{id}`:
+Register fixed paths **before** pattern paths to prevent `nearby`/`bbox` from being parsed as `{id}`:
 
 ```php
 $router->get('/places/nearby', $this->handleNearby(...));  // fixed — register first

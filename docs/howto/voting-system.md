@@ -14,8 +14,8 @@ Allow users to upvote or downvote items. Each user can cast at most one vote per
 
 A voting system involves:
 - **Cast vote**: upvote or downvote an item
-- **Toggle**: casting the same direction twice removes the vote
-- **Switch**: casting the opposite direction replaces the current vote
+- **Toggle**: voting in the same direction twice removes the vote
+- **Switch**: voting in the opposite direction replaces the current vote
 - **Score**: upvotes − downvotes, returned with every vote response
 - **Current vote**: retrieve a user's current vote for an item (for UI highlighting)
 
@@ -48,7 +48,7 @@ enum VoteDirection: string
 }
 ```
 
-Parse with `VoteDirection::tryFrom($dirStr)` — returns `null` for invalid input, enabling clean 422 handling without a match/switch.
+Parse with `VoteDirection::tryFrom($dirStr)`, which returns `null` for invalid input and enables clean 422 handling without a match/switch.
 
 ## Toggle and Switch Logic
 
@@ -123,7 +123,7 @@ public function getScore(int $itemId): ItemScore
 }
 ```
 
-`score = upvotes - downvotes`. Zero is the initial state before any votes are cast.
+`score = upvotes - downvotes`. The score is zero until a vote is cast.
 
 ## User Vote State
 

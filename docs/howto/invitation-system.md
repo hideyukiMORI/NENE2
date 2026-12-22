@@ -11,7 +11,7 @@ ft: FT283
 
 > **FT reference**: FT283 (`NENE2-FT/invitelog`) — Invitation code system: 32-char hex token (128-bit entropy), ISO 8601 datetime validation, pending→used status lifecycle, match expression status mapping, IDOR-protected invitation list, 23 tests / 47 assertions PASS.
 
-This guide shows how to build a secure invitation system — generate one-time-use tokens that grant access when redeemed.
+This guide shows how to build a secure invitation system that generates one-time-use tokens, which grant access when redeemed.
 
 ## Use case
 
@@ -36,10 +36,10 @@ CREATE INDEX IF NOT EXISTS idx_invitations_inviter ON invitations (inviter_id, i
 ```
 
 Key points:
-- `token TEXT UNIQUE` — enforces one-token-per-row at DB level
+- `token TEXT UNIQUE` — guarantees at the DB level that no two rows share a token
 - `invitee_id` is `NULL` until redeemed
 - `status` — `'pending'` | `'used'`
-- `used_at` — set when redeemed, provides audit timestamp
+- `used_at` — set when redeemed; provides an audit timestamp
 
 ## Endpoints
 
@@ -59,7 +59,7 @@ public const string TOKEN_PATTERN = '/\A[0-9a-f]{32}\z/';
 $token = bin2hex(random_bytes(16));
 ```
 
-`random_bytes(16)` generates 128-bit cryptographically secure random data. The hex representation is 32 characters. This is comparable to the entropy of UUID v4 (122 random bits).
+`random_bytes(16)` generates 128 bits of cryptographically secure random data. The hex representation is 32 characters. This is comparable to the entropy of a UUID v4 (122 random bits).
 
 ## expires_at Validation
 
@@ -72,7 +72,7 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 }
 ```
 
-The regex validates format only. Time zone handling (UTC vs local) is the application's responsibility — using a consistent timezone (e.g., UTC) avoids edge cases.
+The regex validates format only. Timezone handling (UTC vs local) is the application's responsibility — using a consistent timezone (e.g., UTC) avoids edge cases.
 
 ## Status Lifecycle
 
@@ -95,7 +95,7 @@ return match ($result) {
 };
 ```
 
-`match` is exhaustive (unlike `switch`): there is no fall-through, and all cases must be handled. The repository returns a string result type; the handler maps it to HTTP responses cleanly.
+`match` is exhaustive (unlike `switch`): there is no fall-through, and all cases must be handled. The repository returns a string result code, and the handler maps it cleanly to an HTTP response.
 
 ## Repository — Atomic Redemption
 
@@ -124,11 +124,11 @@ public function use(string $token, int $inviteeId): string
 }
 ```
 
-The check-then-update sequence is a potential TOCTOU race for concurrent redemptions of the same token. For production, use a DB-level transaction or `UPDATE WHERE status = 'pending'` and check affected rows.
+The check-then-update sequence is a potential TOCTOU race for concurrent redemptions of the same token. For production, use a DB-level transaction, or run `UPDATE WHERE status = 'pending'` and check the number of affected rows.
 
 ## IDOR — Invitation List
 
-Only the inviter can view their own invitations:
+Users can view only the invitations they created:
 
 ```php
 $callerUid = $this->uid($req);
@@ -153,7 +153,7 @@ private function uid(ServerRequestInterface $req): ?int
 }
 ```
 
-`ctype_digit()` is ReDoS-safe; `strlen > 18` prevents PHP int overflow on 64-bit; `> 0` rejects user ID 0.
+`ctype_digit()` is ReDoS-safe; `strlen > 18` prevents PHP int overflow on 64-bit systems; `> 0` rejects user ID 0.
 
 ---
 
@@ -161,12 +161,12 @@ private function uid(ServerRequestInterface $req): ?int
 
 | Anti-pattern | Risk |
 |---|---|
-| Use short/sequential token (4-digit PIN) | Brute-forceable in milliseconds; use ≥128-bit random |
-| Store token without `UNIQUE` constraint | Duplicate token collision causes redemption confusion |
-| Check `status === 'pending'` with loose comparison | PHP `'0' == false`; always use strict `===` |
+| Use short/sequential token (4-digit PIN) | Brute-forceable in milliseconds; use ≥128 bits of randomness |
+| Store token without `UNIQUE` constraint | Duplicate tokens make it ambiguous which invitation is redeemed |
+| Use loose comparison instead of `status === 'pending'` | PHP `'0' == false`; always use strict `===` |
 | No expiry validation on redemption | Expired invitations remain redeemable forever |
-| Return 403 on invitation list IDOR check | Reveals target user exists; use 404 to prevent enumeration |
+| Return 403 on invitation list IDOR check | Reveals that the target user exists; use 404 to prevent enumeration |
 | Redemption without a transaction | Concurrent requests can both see `pending` and both succeed — double redemption |
 | Soft delete (`deleted_at`) instead of status column | Status column is self-documenting; `pending`/`used` is clearer than null/non-null |
 | Accept any string as `expires_at` | SQL-injectable if not parameterized; use parameterized query + format validation |
-| Reset status to `pending` on expired token | Allows reuse of tokens that were legitimately expired |
+| Reset status to `pending` on expired token | Allows reuse of tokens that have already expired |

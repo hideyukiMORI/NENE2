@@ -8,7 +8,7 @@ related: [optimistic-concurrency-version, optimistic-locking-etag, add-optimisti
 
 # Optimistic Locking
 
-Optimistic locking prevents the **lost-update problem** — when two concurrent writers both read the same record, make independent changes, and the second writer silently overwrites the first writer's changes.
+Optimistic locking prevents the **lost-update problem** — which occurs when two concurrent writers read the same record and make independent changes, and the second writer silently overwrites the first writer's changes.
 
 Use optimistic locking when:
 - Conflicts are infrequent (most updates succeed)
@@ -91,7 +91,7 @@ $this->executor->execute('UPDATE ... SET version = ? ...', [$newVersion, $id, $e
 $this->executor->execute('UPDATE ... SET version = version + 1 ...', [$id, $expectedVersion]);
 ```
 
-The `WHERE version = $expectedVersion` check is the guard; `version = version + 1` ensures the new value is exactly one more than what passed the guard.
+The `WHERE version = $expectedVersion` check is the guard; `version = version + 1` ensures the new value is exactly one more than the version that passed the guard.
 
 ## Controller Integration
 
@@ -146,7 +146,7 @@ Including `current_version` in the 409 response lets the client retry without an
 
 ## Response Payload
 
-Always include `version` in every response so clients always have the latest value:
+Include `version` in every response so clients always have the latest value:
 
 ```php
 /** @return array<string, mixed> */
@@ -168,7 +168,7 @@ private function serialize(Article $article): array
 |---|---|---|
 | Mechanism | `WHERE version = ?` + 0-rows check | `SELECT ... FOR UPDATE` |
 | Read blocking | None | Blocks other readers |
-| Conflict rate | Low (most updates succeed) | High (contention is acceptable) |
+| Suitable conflict rate | Low (most updates succeed) | High (contention is acceptable) |
 | Retry cost | Client retries on 409 | Waits for lock release |
 | SQLite support | ✅ | ❌ (not supported) |
 | Best for | Infrequent conflicts, UX-driven retries | High contention, must-succeed operations |
@@ -179,7 +179,7 @@ private function serialize(Article $article): array
 - [ ] `execute()` return value (affected rows) is checked — 0 means conflict or not found
 - [ ] 0-rows case distinguishes "not found" from "version conflict" (extra `findById` on the conflict path)
 - [ ] `version = version + 1` is computed in SQL, not in PHP application code
-- [ ] Every response payload includes `version` so the client always has the latest
-- [ ] 409 response includes `current_version` for client retry without extra GET
+- [ ] Every response payload includes `version` so the client always has the latest value
+- [ ] 409 response includes `current_version` so the client can retry without an extra GET
 - [ ] `version` in request body is validated as `int`, not `string` (`is_int()` check)
 - [ ] Tests cover: successful update, successive updates, concurrent conflict, retry after conflict, 404, missing version

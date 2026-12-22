@@ -8,7 +8,7 @@ related: [personal-data-export, data-masking, audit-trail]
 
 # How-to: PII Masking API
 
-> **FT reference**: FT297 (`NENE2-FT/masklog`) — PII masking: email/phone/name partial masking, role-based raw data access (admin only) with mandatory X-Accessor audit trail, immutable audit log, VULN-A~L all SAFE, 24 tests / 49 assertions PASS.
+> **FT reference**: FT297 (`NENE2-FT/masklog`) — PII masking: email/phone/name partial masking, role-based raw data access (admin only) with mandatory X-Accessor audit trail, immutable audit log, V-01 through V-12 all SAFE, 24 tests / 49 assertions PASS.
 
 This guide shows how to build a customer data API that masks PII (Personally Identifiable Information) by default and grants full access only to authorized roles with an audit trail.
 
@@ -105,8 +105,8 @@ private function handleGet(ServerRequestInterface $request): ResponseInterface
 ```
 
 - **Non-admin (default)**: always receives masked data.
-- **Admin with `X-Accessor`**: receives raw data and the access is logged.
-- **Admin without `X-Accessor`**: 403 — the audit trail cannot be blank.
+- **Admin with `X-Accessor`**: receives raw data, and the access is logged.
+- **Admin without `X-Accessor`**: 403 — the accessor in the audit trail cannot be blank.
 
 ## Audit Log — Append Only
 
@@ -163,7 +163,7 @@ The audit log has no delete or update route. Entries are permanent; only admins 
 
 ### V-06 — Admin without X-Accessor header ✅ SAFE
 
-**Risk**: Admin accesses raw data without X-Accessor to avoid audit trail.
+**Risk**: Admin accesses raw data without X-Accessor to avoid the audit trail.
 **Finding**: SAFE — `if ($accessor === '') return 403`. Admin access requires a non-empty accessor identifier.
 
 ---
@@ -171,7 +171,7 @@ The audit log has no delete or update route. Entries are permanent; only admins 
 ### V-07 — Audit log not accessible to non-admin ✅ SAFE
 
 **Risk**: Non-admin reads `GET /customers/1/audit` to discover who accessed their data.
-**Finding**: SAFE — audit endpoint checks `X-Role: admin`. Non-admin → 403.
+**Finding**: SAFE — the audit endpoint checks for `X-Role: admin`. Non-admin → 403.
 
 ---
 
@@ -185,7 +185,7 @@ The audit log has no delete or update route. Entries are permanent; only admins 
 ### V-09 — Extremely long input does not crash ✅ SAFE
 
 **Risk**: 10,000-character name causes DB error or memory exhaustion.
-**Finding**: SAFE — SQLite TEXT has no length limit; the application stores and masks without crashing. In production, add a length limit (e.g. 500 chars).
+**Finding**: SAFE — SQLite TEXT has no length limit; the application stores and masks the value without crashing. In production, add a length limit (e.g. 500 chars).
 
 ---
 
@@ -205,7 +205,7 @@ The audit log has no delete or update route. Entries are permanent; only admins 
 
 ### V-12 — Audit log is immutable ✅ SAFE
 
-**Risk**: Admin deletes their own audit log entries to cover tracks.
+**Risk**: Admin deletes their own audit log entries to cover their tracks.
 **Finding**: SAFE — no `DELETE /customers/{id}/audit` route exists. Log entries are append-only.
 
 ---
@@ -228,7 +228,7 @@ The audit log has no delete or update route. Entries are permanent; only admins 
 | V-12 | Audit log mutability | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-Default masking, mandatory accessor audit, strict role check, and immutable log prevent all PII exposure and audit bypass vectors.
+Default masking, mandatory accessor audit, strict role check, and immutable log block all PII exposure and audit bypass vectors.
 
 ---
 
@@ -240,7 +240,7 @@ Default masking, mandatory accessor audit, strict role check, and immutable log 
 | Case-insensitive role check (`strtolower`) without explicit allowlist | `ADMIN`, `Admin`, `aDmIn` would all pass; accept only the exact expected string |
 | Allow admin access without X-Accessor | No audit trail; GDPR compliance failure |
 | Mutable audit log | Admins delete their own entries; forensic trail is unreliable |
-| Expose audit log to non-admin | Users discover who (which employees) accessed their data |
+| Expose audit log to non-admin | Users discover which employees accessed their data |
 | Hash masking (show hash instead of real data) | Hash of PII is still sensitive — attackers can brute-force short values |
-| No masking on create response | New customer creation response exposes the just-stored PII |
+| No masking on create response | New customer creation response exposes the PII that was just stored |
 | No input length limit | Very long inputs consume storage; add explicit length caps in production |

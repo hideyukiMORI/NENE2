@@ -6,7 +6,7 @@ These notes are not a broad product pivot. They clarify how NENE2 should be usef
 
 ## Position
 
-NENE2 is most useful when treated as a small starter kit for client delivery that needs:
+NENE2 is most useful when treated as a small starter kit for client projects that need:
 
 - a working JSON API foundation
 - an OpenAPI contract that can be shared early
@@ -66,7 +66,7 @@ This direction is working when a new client-style project can quickly produce:
 - basic machine-client authentication
 - clear handoff docs that explain what exists and what is deferred
 
-After the `v0.1.1` checkpoint, the next stronger signal is a first field trial: use NENE2 in a real or realistic client-style project and record an LLM/MCP tool call through the documented API boundary.
+After the `v0.1.1` checkpoint, the next, stronger signal is a first field trial: use NENE2 in a real or realistic client-style project and record an LLM/MCP tool call through the documented API boundary.
 
 Field-trial guidance lives in `docs/integrations/llm-field-trial.md`.
 

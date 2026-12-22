@@ -10,7 +10,7 @@ related: [poll-survey, voting-system]
 
 ## Overview
 
-This guide covers building a live poll system API with NENE2, including admin-gated poll creation, per-user vote deduplication, poll lifecycle management, and result aggregation.
+This guide covers building a live poll API with NENE2, including admin-gated poll creation, per-user vote deduplication, poll lifecycle management, and result aggregation.
 
 **Reference implementation**: `../NENE2-FT/polllog/`
 
@@ -88,7 +88,7 @@ if (!$this->isAdmin($req)) {
 
 ## Creating Polls with Options
 
-Validate at least 2 options; insert in a transaction:
+Validate that there are at least 2 options, then insert the poll and its options in a transaction:
 
 ```php
 public function create(string $question, array $options): array
@@ -180,13 +180,13 @@ ORDER BY po.id ASC
 - `option_id`: must be `is_int()` (reject strings like `'1'`)
 - `X-User-Id`: `ctype_digit()` + positive integer
 - Poll must exist before voting or closing
-- Option must belong to the target poll (cross-poll injection)
+- Option must belong to the target poll (prevents cross-poll injection)
 
 ---
 
 ## Security Notes
 
-- **Admin key fail-closed**: empty key means no-one is admin.
+- **Admin key fail-closed**: an empty key means that no one is an admin.
 - **Use `hash_equals()`** to prevent timing attacks on the admin key comparison.
-- **UNIQUE constraint** is the authoritative duplicate-vote guard — application-level check alone is not sufficient under concurrent load.
+- **UNIQUE constraint** is the authoritative duplicate-vote guard — an application-level check alone is not sufficient under concurrent load.
 - **Option ownership check** prevents voting with an option from a different poll.

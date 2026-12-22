@@ -20,7 +20,7 @@ This guide walks through building an e-commerce ordering flow where users add pr
 ## What we're building
 
 - `POST /products` — create a product (name, price, stock)
-- `POST /cart` — add a product to cart (accumulates quantity if already present)
+- `POST /cart` — add a product to the cart (accumulates quantity if already present)
 - `GET /cart` — view cart contents with total (X-User-Id identifies the user)
 - `DELETE /cart/{productId}` — remove an item from the cart
 - `POST /orders` — place an order (validates stock, decrements stock, clears cart)
@@ -130,7 +130,7 @@ public function addToCart(int $userId, int $productId, int $quantity, string $no
 
 ## Stock validation before order placement
 
-Check all items before decrementing any stock. Partial-decrement rollback is complex — validate first, then act:
+Check all items before decrementing any stock. Rolling back a partial decrement is complex — validate first, then act:
 
 ```php
 // Validate all items

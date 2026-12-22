@@ -163,7 +163,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
    (type-safe) comparison. Without it, `in_array(0, ['id', 'created_at'])` returns `true`
    because PHP coerces strings to integers.
 
-3. **Case-sensitive check**: Column names should be lower-case and matched exactly. Never
+3. **Case-sensitive check**: Column names should be lowercase and matched exactly. Never
    use `strcasecmp` or `strtolower` before the allowlist check — `CREATED_AT` is not the
    same token as `created_at` from a trust perspective.
 

@@ -12,7 +12,7 @@ related: [rate-limiting, sliding-window-rate-limiter, fixed-window-rate-limiter]
 > **ATK**: FT236 — cracker-mindset attack test (ATK-01 through ATK-12)
 
 Demonstrates a quota management API where each user/resource pair has a configurable
-rate policy (hourly or daily), usage is tracked in a separate table keyed by window
+quota policy (hourly or daily), usage is tracked in a separate table keyed by window
 start, and a `consume` endpoint enforces the limit with `429 Too Many Requests` when
 exceeded. `check` (read-only) and `consume` (mutating) are separate operations.
 
@@ -142,7 +142,7 @@ return $this->json->create($status->toArray(), $httpStatus);
 ```
 
 `429` is semantically correct for quota exhaustion. Include a `Retry-After` header in
-production pointing to the window reset time.
+production to indicate when the window resets.
 
 ---
 
@@ -180,7 +180,7 @@ prevents two concurrent first-use inserts from creating duplicate rows.
 
 ## Policy upsert via `PUT`
 
-`PUT /quotas/{userId}/{resource}` is idempotent — it creates or updates:
+`PUT /quotas/{userId}/{resource}` is idempotent — it creates or updates the policy:
 
 ```php
 $window     = QuotaWindow::tryFrom($windowRaw);
@@ -214,8 +214,8 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
 
 **Observed**: `200 OK` — no token required. Anyone can set or exhaust any user's quota.
 
-**Verdict**: **EXPOSED** (by design for FT236 demo). Add authentication; gate policy
-management behind an admin role, and consume behind the owning user's token.
+**Verdict**: **EXPOSED** (by design for the FT236 demo). Add authentication; gate policy
+management behind an admin role, and the consume endpoint behind the owning user's token.
 
 ---
 
@@ -292,7 +292,7 @@ before consuming.
 {"window": "daily", "limit_count": 9.9}
 ```
 
-**Observed**: `is_int(9.9)` = `false` in PHP — the float-decoded-from-JSON value
+**Observed**: `is_int(9.9)` = `false` in PHP — the value decoded from JSON
 (`float` type) fails the check. `$limitCount` defaults to `-1` → the `< 1` guard
 fires → `422`.
 
@@ -302,7 +302,7 @@ fires → `422`.
 
 ### ATK-07 — Extremely large `limit_count`
 
-**Attack**: Set a limit_count of `PHP_INT_MAX` or `9999999999`.
+**Attack**: Set `limit_count` to `PHP_INT_MAX` or `9999999999`.
 
 ```json
 {"window": "daily", "limit_count": 9223372036854775807}
@@ -327,7 +327,7 @@ if ($limitCount > 1_000_000) {
 
 **Observed**: Both requests read `usage = limit - 1` before either increment runs. Both
 see `usage < limitCount` → both call `incrementUsage()`. Both succeed — usage ends at
-`limit + 1`, both responses return `allowed: true`.
+`limit + 1`, and both responses return `allowed: true`.
 
 **Verdict**: **EXPOSED** — the check-then-increment pattern is not atomic. Fix with a
 transaction:
@@ -356,7 +356,7 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 such requests as multi-segment paths and does not match the `{resource}` route. Special
 characters are stored as literal strings via parameterised queries (see ATK-02).
 
-**Verdict**: **BLOCKED** in effect — router rejects path traversal, SQL is safe.
+**Verdict**: **BLOCKED** in effect — the router rejects path traversal, and the SQL is safe.
 Consider adding a resource name allowlist or format check if resource names should
 be restricted to known values.
 
@@ -406,7 +406,7 @@ artificially extend or restart a window.
 it is not user-supplied. The caller cannot influence the window calculation.
 
 **Verdict**: **BLOCKED** — server clock is the only time source. For distributed
-systems with multiple nodes, ensure all nodes use UTC and are NTP-synchronized.
+systems with multiple nodes, ensure all nodes use UTC and are NTP-synchronised.
 
 ---
 

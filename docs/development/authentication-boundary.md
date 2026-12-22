@@ -34,15 +34,15 @@ Use API keys for:
 
 - local MCP tools that call local HTTP APIs
 - service-to-service inspection tools
-- machine clients that need stable scoped access
+- machine clients that need stable, scoped access
 
 API keys should have:
 
 - an owner
 - an environment
 - a scope list
-- creation time
-- last-used time when storage exists
+- a creation time
+- a last-used time when storage exists
 - a rotation or revocation path
 
 Do not put raw API keys in OpenAPI examples, MCP tool catalogs, logs, screenshots, or committed configuration.
@@ -53,17 +53,17 @@ Bearer tokens are request credentials sent in the `Authorization` header.
 
 Use bearer tokens for:
 
-- short-lived user tokens
-- service tokens with explicit scopes
+- short-lived user authentication
+- service authentication with explicit scopes
 - future OAuth or first-party token flows
 
 Bearer tokens should be treated as secrets even when they are short-lived.
 
-The framework should not prescribe one token format before an authentication adapter exists. JWT, opaque tokens, or external identity provider tokens can be supported by adapters later.
+The framework should not prescribe one token format before an authentication adapter exists. Adapters can later support JWTs, opaque tokens, and external identity provider tokens.
 
 ## JWT Authentication (ADR 0008)
 
-NENE2 provides `BearerTokenMiddleware` as a PSR-15 middleware that reads `Authorization: Bearer <token>` and delegates verification to a `TokenVerifierInterface`.
+NENE2 provides `BearerTokenMiddleware`, a PSR-15 middleware that reads `Authorization: Bearer <token>` and delegates verification to a `TokenVerifierInterface`.
 
 The framework ships **no concrete JWT verifier**. Applications wire their preferred library through the interface. The recommended starting point is `firebase/php-jwt`:
 

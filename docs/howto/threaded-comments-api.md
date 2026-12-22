@@ -202,7 +202,7 @@ WHERE id = ? AND deleted = 0
 | Anti-pattern | Risk |
 |---|---|
 | Hard-delete parent comment | Replies become orphans; thread structure breaks |
-| Allow unlimited nesting depth | Deep chains create recursive SQL queries or stack overflows |
+| Allow unlimited nesting depth | Deep chains require recursive SQL queries and can cause stack overflows |
 | Return 404 for reply-to-deleted | Hiding parent state confuses clients; 409 with a clear `detail` is better |
 | No `post_id` scope in queries | Comments from other posts appear in the list |
 | Check depth client-side only | Attacker bypasses the check by sending direct API requests |

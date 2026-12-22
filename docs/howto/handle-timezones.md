@@ -53,7 +53,7 @@ Without the `listIdentifiers()` check, `"EST"`, `"PST"`, and similar abbreviatio
 
 ## Parse local datetime strings with `createFromFormat`
 
-When accepting a local datetime from user input (without timezone offset), use `createFromFormat` with the explicit format and timezone:
+When accepting a local datetime from user input (without a timezone offset), use `createFromFormat` with an explicit format and timezone:
 
 ```php
 $tz    = new \DateTimeZone('Asia/Tokyo');
@@ -125,7 +125,7 @@ function localToUtc(string $localDatetime, string $ianaTimezone): \DateTimeImmut
 
 ## Multi-timezone list queries
 
-When listing events stored in UTC, convert to a viewer's timezone on the way out:
+When listing events stored in UTC, convert them to the viewer's timezone on output:
 
 ```php
 $viewTz = QueryStringParser::string($request, 'timezone');

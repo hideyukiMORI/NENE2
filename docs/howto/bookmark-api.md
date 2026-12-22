@@ -27,7 +27,7 @@ CREATE TABLE bookmarks (
 );
 ```
 
-`UNIQUE(user_id, item_id)` ensures each user can bookmark an item exactly once. The `collection` field groups bookmarks into named lists (default: `'default'`).
+`UNIQUE(user_id, item_id)` ensures each user can bookmark an item at most once. The `collection` field groups bookmarks into named lists (default: `'default'`).
 
 ## Endpoints
 
@@ -41,7 +41,7 @@ CREATE TABLE bookmarks (
 
 ## Route Registration Order
 
-`/users/{userId}/bookmarks/count` must be registered **before** `/users/{userId}/bookmarks/{itemId}` to prevent `count` being captured as `{itemId}`:
+`/users/{userId}/bookmarks/count` must be registered **before** `/users/{userId}/bookmarks/{itemId}` to prevent `count` from being captured as `{itemId}`:
 
 ```php
 $router->get('/users/{userId}/bookmarks', $this->listBookmarks(...));
@@ -80,7 +80,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` requires `is_int()` — JSON string `"5"` is rejected. The `UNIQUE` constraint in the DB catches races; the repository should catch the constraint violation and return 409.
+`item_id` requires `is_int()` — the JSON string `"5"` is rejected. The `UNIQUE` constraint in the DB catches races; the repository should catch the constraint violation and return 409.
 
 ## Collection Filter on List
 

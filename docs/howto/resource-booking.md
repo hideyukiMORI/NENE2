@@ -87,7 +87,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ## IDOR Isolation
 
-Users can only read/cancel their own bookings. Return 404 (not 403) to avoid revealing existence:
+Users can only read/cancel their own bookings. Return 404 (not 403) to avoid revealing that the booking exists:
 
 ```php
 if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {
@@ -99,7 +99,7 @@ if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {
 
 ## Admin Cancel Without X-User-Id
 
-Admin can cancel any booking without providing their own user ID:
+An admin can cancel any booking without providing their own user ID:
 
 ```php
 $isAdmin = $this->isAdmin($req);
@@ -134,12 +134,12 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | No X-User-Id | 400 |
 | Invalid field type | 422 |
 | Invalid date format | 422 |
-| slot_hour out of 0–23 | 422 |
+| slot_hour outside 0–23 | 422 |
 | Resource not found | 404 |
 | Booking not found | 404 |
 | No admin key | 403 |
 | Cancel own booking | 200 |
-| Cancel other's booking | 403 |
+| Cancel another user's booking | 403 |
 | Double booking | 409 |
 | Capacity full | 409 |
 
@@ -149,7 +149,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 
 | VULN | Pattern | Defence |
 |------|---------|---------|
-| A | IDOR: user sees other's booking | `WHERE user_id = :uid` + 404 |
+| A | IDOR: user sees another user's booking | `WHERE user_id = :uid` + 404 |
 | B | Negative resource_id | `is_int() + > 0` check |
 | C | Zero slot_hour (midnight) | 0-23 range allows 0 |
 | D | SQL injection in slot_date | Regex validation + parameterized query |
@@ -157,7 +157,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | F | Double booking | Existence check before INSERT |
 | G | Capacity overflow | COUNT vs capacity check |
 | H | No X-User-Id | 400 with message |
-| I | Cancel other user's booking | `user_id` ownership check → 403 |
-| J | List leaks other user's data | `WHERE user_id = :uid` |
+| I | Cancel another user's booking | `user_id` ownership check → 403 |
+| J | List leaks other users' data | `WHERE user_id = :uid` |
 | K | Admin cancels any booking | `isAdmin` bypasses the ownership check |
 | L | slot_hour = 24 (out of range) | `$hour > 23` → 422 |

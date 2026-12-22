@@ -10,7 +10,7 @@ related: [signed-urls, file-upload, file-sharing-api]
 
 > **FT reference**: FT338 (`NENE2-FT/signedlog`) — HMAC-SHA256 signed URL generation with TTL, tamper detection (401), expiry (410 Gone), resource-bound tokens, and wrong-secret rejection, 16 tests / 40+ assertions PASS.
 
-This guide shows how to generate time-limited signed URLs that allow unauthenticated download of private files — without exposing long-lived credentials.
+This guide shows how to generate time-limited signed URLs that allow unauthenticated downloads of private files — without exposing long-lived credentials.
 
 ## Schema
 
@@ -30,7 +30,7 @@ CREATE TABLE files (
 |--------|------|-------------|
 | `POST` | `/files` | Register a file record |
 | `POST` | `/files/{id}/sign` | Generate a signed download URL |
-| `GET`  | `/download?token=...` | Download using signed token |
+| `GET`  | `/download?token=...` | Download using a signed token |
 
 ## Register File
 
@@ -155,7 +155,7 @@ class HmacSigner
 
 ### Resource Binding
 
-Each token encodes the `file_id`. Tokens for different files produce different HMAC digests:
+Each token encodes the `file_id`. Tokens for different files have different HMAC digests:
 
 ```php
 $token1 = $signer->sign(1, $future);
@@ -165,7 +165,7 @@ $token2 = $signer->sign(2, $future);
 
 ### Wrong Secret
 
-A token signed with a different secret returns null on `verify()`:
+For a token signed with a different secret, `verify()` returns null:
 
 ```php
 $otherSigner = new HmacSigner('different-secret');
@@ -179,9 +179,9 @@ $signer->verify($token, $now);  // null — HMAC mismatch
 
 | Anti-pattern | Risk |
 |---|---|
-| Use `===` instead of `hash_equals()` for HMAC comparison | Timing attack leaks HMAC byte-by-byte |
+| Use `===` instead of `hash_equals()` for HMAC comparison | Timing attack leaks the HMAC byte by byte |
 | Check expiry before verifying HMAC | Attacker probes expiry on forged tokens to learn server clock |
-| Include only user_id in the token payload, not file_id | Token for user 1 file 1 reusable to access user 1 file 2 |
+| Include only user_id in the token payload, not file_id | A token for user 1's file 1 can be reused to access user 1's file 2 |
 | Use `md5()` or `sha1()` instead of HMAC-SHA256 | Keyed hash required; unkeyed hash is trivially forgeable |
 | Return 401 for expired tokens | 410 tells the client "token was real but stale"; allows proper re-sign flow |
 | Log token value in access logs | Token grants access — treat it like a password; mask or omit it in logs |

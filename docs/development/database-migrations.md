@@ -29,7 +29,7 @@ Phinx is the first migration runner for NENE2 because it is small, framework-ind
 
 Doctrine Migrations remains a valid option if NENE2 later adopts Doctrine DBAL or needs stronger schema abstraction.
 
-Do not build a custom migration runner first. Migration ordering, rollback, multi-environment state, and failed deployments are areas where it is easy to create long-term risk.
+Do not start by building a custom migration runner. Migration ordering, rollback, multi-environment state, and failed deployments are areas where it is easy to create long-term risk.
 
 ## Commands
 
@@ -44,7 +44,7 @@ docker compose run --rm app composer migrations:seed
 
 `composer check` does not run migrations because it should not require a configured database.
 
-For real MySQL adapter verification without running migrations:
+To verify the adapter against a real MySQL database without running migrations:
 
 ```bash
 docker compose up -d mysql

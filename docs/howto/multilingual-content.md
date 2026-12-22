@@ -38,7 +38,7 @@ negotiation, and publish/draft state per article.
 }
 ```
 
-`default_locale` sets the fallback language when a requested locale is unavailable.
+`default_locale` sets the fallback language used when a requested locale is unavailable.
 `published` controls list visibility — only published articles appear in `GET /articles`.
 
 ```php
@@ -77,7 +77,7 @@ Rejects:
 - Empty string: `""`
 
 This regex is sufficient for the common `language` and `language-REGION` forms. For
-full BCP 47 support (script codes, variant tags) a dedicated library is needed.
+full BCP 47 support (script codes, variant tags), a dedicated library is needed.
 
 ---
 
@@ -111,9 +111,9 @@ public function upsertTranslation(int $articleId, string $locale, string $title,
 
 The `UNIQUE(article_id, locale)` constraint in the schema acts as a backstop; the
 application-level SELECT-then-INSERT/UPDATE avoids silent conflict resolution and
-enables explicit return of the persisted row.
+lets the method return the persisted row explicitly.
 
-Body validation rejects empty title or body:
+Request body validation rejects an empty title or body:
 
 ```php
 $title = isset($body['title']) && is_string($body['title']) ? trim($body['title']) : '';
@@ -165,7 +165,7 @@ public function toArray(?string $locale = null): array
 ```
 
 The `locale` field in the response tells the caller which locale was actually served —
-useful when fallback occurred (`?locale=zh` → article serves `en` translation because
+useful when a fallback occurs (`?locale=zh` → the `en` translation is served because
 no Chinese translation exists yet).
 
 ---
@@ -216,7 +216,7 @@ curl -s -X POST http://localhost:8200/articles \
 **Observed**: `201 Created` — no token required. Any caller can create, translate, or
 publish articles.
 
-**Verdict**: **EXPOSED** (by design for FT232 demo). Add authentication and authorisation
+**Verdict**: **EXPOSED** (by design for the FT232 demo). Add authentication and authorisation
 for production. Gate `POST /articles` and `PUT .../translations/{locale}` behind a
 writer or admin role.
 
@@ -252,9 +252,9 @@ PUT /articles/1/translations/en" OR "1"="1
 
 **Observed**:
 1. The BCP 47 regex immediately rejects these strings → `422` before any SQL runs.
-2. Even if the regex were bypassed, the locale is passed as a parameterised `?` value — no string concatenation with SQL.
+2. Even if the regex were bypassed, the locale is bound to a `?` placeholder — no string concatenation with SQL.
 
-**Verdict**: **BLOCKED** — dual layer: regex allowlist + parameterised queries.
+**Verdict**: **BLOCKED** — two layers: regex allowlist + parameterised queries.
 
 ---
 
@@ -272,7 +272,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 **Observed**: `200 OK` — translation is accepted and overwrites any existing French
 translation. No ownership check exists.
 
-**Verdict**: **EXPOSED** — no ownership model. Add a `created_by` column and compare
+**Verdict**: **EXPOSED** — no ownership model. Add a `created_by` column and compare it
 against the authenticated caller before allowing writes.
 
 ---
@@ -368,7 +368,7 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 **Observed**: `findById(99999)` returns `null`. The handler returns `404 Not Found`
 before processing the body.
 
-**Verdict**: **BLOCKED** — article existence is verified before translation is written.
+**Verdict**: **BLOCKED** — article existence is verified before the translation is written.
 
 ---
 
@@ -442,7 +442,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-01 | No authentication | EXPOSED |
 | ATK-02 | Path traversal in locale | BLOCKED |
 | ATK-03 | SQL injection via locale | BLOCKED |
-| ATK-04 | IDOR: translate another article | EXPOSED |
+| ATK-04 | IDOR: translate another user's article | EXPOSED |
 | ATK-05 | Whitespace-only title/body | BLOCKED |
 | ATK-06 | XSS in title/body | ACCEPTED BY DESIGN |
 | ATK-07 | Unbounded title/body length | EXPOSED |
@@ -461,6 +461,6 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 
 ## Related howtos
 
-- [`approval-workflow.md`](approval-workflow.md) — state machine for content review before publish
+- [`approval-workflow.md`](approval-workflow.md) — state machine for content review before publishing
 - [`bulk-status-update.md`](bulk-status-update.md) — bulk mutation patterns with partial success
 - [`media-watchlist.md`](media-watchlist.md) — enum-backed status and optional nullable fields

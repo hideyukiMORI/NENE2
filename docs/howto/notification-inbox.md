@@ -10,9 +10,9 @@ related: [notification-queue, activity-feed]
 
 > **FT reference**: FT271 (`NENE2-FT/notificationlog`) — Notification inbox: type-allowlisted notification creation, per-user IDOR protection (404 not 403), admin fail-closed pattern, bulk mark-as-read, is_read idempotency, pagination clamping with PDO::PARAM_INT binding, 31 tests / 98 assertions PASS.
 >
-> Also validated in FT222 (`NENE2-FT/notificationlog`) — VULN assessment on the same pattern.
+> Also validated in FT222 (`NENE2-FT/notificationlog`) — VULN assessment of the same pattern.
 
-This guide shows how to build a notification inbox system with type-allowlisted push notifications,
+This guide shows how to build a notification inbox system with type-allowlisted notifications,
 per-user IDOR protection, and bulk mark-as-read using NENE2.
 
 ## Features
@@ -22,7 +22,7 @@ per-user IDOR protection, and bulk mark-as-read using NENE2.
 - Single and bulk mark-as-read with ownership verification
 - Unread count returned on every listing
 - Optional unread-only filter and pagination
-- Admin fail-closed
+- Fail-closed admin check (no admin access if the key is not configured)
 
 ## Schema
 
@@ -121,7 +121,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## Pagination
 
-`limit` and `offset` are clamped in the repository — never trusted raw from the client:
+`limit` and `offset` are clamped in the repository — raw client values are never trusted:
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -153,7 +153,7 @@ public function markAsRead(int $id): string
 ```
 
 The route handler returns 200 for both `ok` and `already_read` — making the endpoint safe to call
-multiple times without side effects.
+multiple times without additional side effects.
 
 ## Security Patterns
 

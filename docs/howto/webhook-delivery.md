@@ -45,7 +45,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Only the SHA-256 hash of the secret is stored. The raw secret is never persisted — if the database is compromised, hashes cannot be reversed to forge signatures (a SHA-256 hash of a random 32-byte secret cannot practically be reversed).
+Only the SHA-256 hash of the secret is stored. The raw secret is never persisted — if the database is compromised, an attacker cannot use the hashes to forge signatures, because the SHA-256 hash of a random 32-byte secret cannot practically be reversed.
 
 ## Signature format
 
@@ -70,7 +70,7 @@ Including the timestamp in the signed content prevents replay attacks: an attack
 
 ## SSRF prevention
 
-Validate every webhook URL before storing it. At minimum, block:
+Validate every webhook URL before storing it. At minimum, perform these checks:
 
 ```php
 final class UrlValidator
@@ -115,7 +115,7 @@ public function toArray(): array
 }
 ```
 
-This applies to: GET /webhooks/{id}, list endpoints, and any audit log that records endpoint metadata.
+This applies to GET /webhooks/{id} responses, list responses, and any audit log that records endpoint metadata.
 
 ## Retry logic
 
@@ -149,11 +149,11 @@ This gives subscribers a way to pause delivery without deleting their registrati
 
 ## Design decisions
 
-**Why store `secret_hash` instead of raw secret?**
-If the DB is compromised, the attacker cannot extract secrets to forge webhook signatures sent to receivers. The raw secret is returned once at creation time and must be stored securely by the caller.
+**Why store `secret_hash` instead of the raw secret?**
+If the DB is compromised, the attacker cannot extract the secrets and use them to forge signatures on webhooks sent to receivers. The raw secret is returned once at creation time and must be stored securely by the caller.
 
 **Why include the timestamp in the signature?**
-Signatures without timestamps are replayable indefinitely. Including `{timestamp}.{body}` in the HMAC means an attacker who intercepts a webhook cannot resend it — receivers can reject timestamps outside a ±5 minute window.
+Signatures without timestamps are replayable indefinitely. Including `{timestamp}.{body}` in the HMAC means an attacker who intercepts a webhook cannot resend it later — receivers can reject timestamps outside a ±5-minute window.
 
 **Why validate the URL at registration, not at dispatch?**
-Blocking invalid URLs at registration gives immediate feedback to the subscriber and prevents bad data from entering the delivery queue. DNS rebinding attacks require additional validation at dispatch time.
+Blocking invalid URLs at registration gives immediate feedback to the subscriber and prevents bad data from entering the delivery queue. Preventing DNS rebinding attacks requires additional validation at dispatch time.

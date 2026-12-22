@@ -8,7 +8,7 @@ related: [mass-assignment-defence, enforce-resource-ownership]
 
 # Mass Assignment Defence
 
-Mass assignment is a vulnerability where an attacker adds extra fields to a request body — such as `role=admin` or `is_active=false` — and the server persists them without intending to.
+Mass assignment is a vulnerability where an attacker adds extra fields to a request body — such as `role=admin` or `is_active=false` — and the server unintentionally persists them.
 
 NENE2 has no `create($body)` magic method that would make this easy to trigger accidentally. Even so, the DTO whitelist pattern is the correct and explicit defence.
 
@@ -34,7 +34,7 @@ An attacker sends:
 }
 ```
 
-Because `$body['role']` is read from the request, the attacker receives `role=admin` in the database.
+Because `$body['role']` is read from the request, the attacker's account is stored with `role=admin` in the database.
 
 ## The Defence: Explicit DTO Whitelist
 
@@ -131,7 +131,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-Use this DTO only in code paths that have already verified the caller's identity (e.g., machine API key, internal service auth). Never expose a public HTTP endpoint that accepts `AdminCreateUserInput` directly.
+Use this DTO only in code paths that have already verified the caller's identity (e.g., by a machine API key or internal service auth). Never expose a public HTTP endpoint that accepts `AdminCreateUserInput` directly.
 
 ## `create()` vs `createList()` for Responses
 

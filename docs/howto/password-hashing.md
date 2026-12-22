@@ -45,7 +45,7 @@ Argon2id requires PHP 7.3+. NENE2 requires PHP 8.4, so it is always available.
 
 ## Detecting UNIQUE violations: `DatabaseConstraintException`
 
-NENE2's `PdoDatabaseQueryExecutor` wraps all constraint violations (UNIQUE, FK, NOT NULL) into `DatabaseConstraintException` before rethrowing. Catching `\PDOException` directly does **not** work.
+NENE2's `PdoDatabaseQueryExecutor` wraps all constraint violations (UNIQUE, FK, NOT NULL) in `DatabaseConstraintException` before rethrowing. Catching `\PDOException` directly does **not** work.
 
 ```php
 use Nene2\Database\DatabaseConstraintException;
@@ -116,7 +116,7 @@ if (!password_verify($password, $hashToCheck) || $user === null) {
 }
 ```
 
-The dummy hash **must** be a valid Argon2id format string starting with `$argon2id$`. If it is not, `password_verify()` short-circuits and returns `false` immediately, recreating the timing leak.
+The dummy hash **must** be a string in valid Argon2id format, starting with `$argon2id$`. If it is not, `password_verify()` short-circuits and returns `false` immediately, recreating the timing leak.
 
 ---
 

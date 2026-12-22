@@ -2,7 +2,7 @@
 
 Use this checklist for manual `v0.x.y` releases until release automation is introduced.
 
-Preparation notes for the first `v0.1.0` release live in `docs/development/release-v0.1.0-prep.md`.
+Preparation notes for the first release, `v0.1.0`, live in `docs/development/release-v0.1.0-prep.md`.
 Patch release criteria for `v0.1.x` live in `docs/development/release-v0.1.x-policy.md`.
 Preparation notes for the `v0.1.1` checkpoint candidate live in `docs/development/release-v0.1.1-prep.md`.
 
@@ -11,7 +11,7 @@ Preparation notes for the `v0.1.1` checkpoint candidate live in `docs/developmen
 - The release is created from `main`.
 - `main` is up to date with `origin/main`.
 - The working tree is clean.
-- Relevant Issues and PRs are merged or explicitly deferred.
+- Relevant Issues are closed and relevant PRs are merged, or they are explicitly deferred.
 - `nene-origin/internal-docs/nene2/todo/current.md` reflects the actual project state.
 - Public behavior changes are documented in source-of-truth docs and OpenAPI when applicable.
 
@@ -36,7 +36,7 @@ If Docker is unavailable, run the equivalent Composer commands in a PHP `8.4` en
 - Use a minor version for meaningful framework surface changes.
 - Use a patch version for small fixes or documentation corrections.
 - Use a `v0.1.x` patch version for small completed delivery-starter increments only when they do not broaden the public framework surface.
-- Do not describe `0.x.y` releases as long-term public API stability promises.
+- Do not describe `0.x.y` releases as promising long-term public API stability.
 
 ## Tagging
 
@@ -54,7 +54,7 @@ Do not tag unmerged PR branches or local-only commits.
 ## GitHub Release
 
 **Create a GitHub Release for every tag.** Pushing a git tag alone does not reliably trigger the
-Packagist webhook — the release creation fires the event that Packagist picks up.
+Packagist webhook — creating the release fires the event that Packagist picks up.
 
 ```bash
 gh release create vX.Y.Z \
@@ -105,4 +105,4 @@ Release notes should include:
 - Confirm Packagist reflects the new version.
 - Confirm `nene-origin/internal-docs/nene2/todo/current.md` does not list the release as incomplete if it is done.
 - Open follow-up Issues for deferred release work.
-- Sync the profile README ([github.com/hideyukiMORI/hideyukiMORI](https://github.com/hideyukiMORI/hideyukiMORI)) with the released version and status: update the relevant rows in At a glance / Runtimes / What shipped recently.
+- Sync the profile README ([github.com/hideyukiMORI/hideyukiMORI](https://github.com/hideyukiMORI/hideyukiMORI)) with the released version and status: update the relevant rows in the "At a glance", "Runtimes", and "What shipped recently" sections.

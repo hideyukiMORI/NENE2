@@ -11,8 +11,8 @@ related: [sql-orderby-injection, dynamic-sort-order-injection, mass-assignment-d
 > **FT reference**: FT264 (`NENE2-FT/injectionlog`) — SQL injection defence: parameterized queries, LIKE injection, ORDER BY allowlist
 > **ATK**: FT264 — cracker-mindset attack test (ATK-01 through ATK-12)
 
-Demonstrates the three main SQL injection vectors in a PHP API — value injection, LIKE wildcard
-injection, and ORDER BY column injection — and the correct defence for each. Includes a full
+This guide demonstrates the three main SQL injection vectors in a PHP API — value injection, LIKE wildcard
+injection, and ORDER BY column injection — and the correct defence for each. It also includes a full
 cracker-mindset attack assessment.
 
 ---
@@ -72,9 +72,9 @@ $rows = $db->fetchAll(
 ```
 
 `'%' || ? || '%'` is standard SQL string concatenation (SQLite, PostgreSQL). The `?` value
-is bound as a parameter — the `%` wildcards are literals in the SQL string, not from user input.
+is bound as a parameter — the `%` wildcards are literals in the SQL string and do not come from user input.
 
-**LIKE metacharacter escape**: `%` and `_` within the user input `$q` are NOT escaped in this
+**LIKE metacharacter escaping**: `%` and `_` within the user input `$q` are NOT escaped in this
 implementation. A search for `%` would match everything. For production, escape LIKE metacharacters:
 
 ```php
@@ -136,7 +136,7 @@ GET /products?q='; DROP TABLE products; --
 ```
 
 **Observed**: The payload is bound as a LIKE pattern. `'; DROP TABLE products; --` is searched
-as literal text. The table is not dropped.
+for as literal text. The table is not dropped.
 
 **Verdict**: **BLOCKED** — parameterized queries cannot execute injected statements.
 
@@ -166,7 +166,7 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 ```
 
 **Observed**: The decoded value `(SELECT name FROM users LIMIT 1)` is not in `ALLOWED_SORT_FIELDS`.
-`InvalidSortFieldException` thrown. 400 returned.
+`InvalidSortFieldException` is thrown, and 400 is returned.
 
 **Verdict**: **BLOCKED** — allowlist rejects any value not in the known column list, including subqueries.
 
@@ -181,8 +181,8 @@ GET /products?order=DESC;%20DROP%20TABLE%20products;--
 ```
 
 **Observed**: `strtolower($sortDir) === 'desc'` is `false` for the injected value. The direction
-falls through to `'ASC'`. The injected SQL is never interpolated. 200 returned with products
-ordered ASC.
+falls through to `'ASC'`. The injected SQL is never interpolated. The response is 200, with products
+in ascending order.
 
 **Verdict**: **BLOCKED** — direction is mapped to exactly `'ASC'` or `'DESC'`, never interpolated.
 
@@ -197,7 +197,7 @@ GET /products?q=' UNION SELECT id,name,email,password,'' FROM users --
 ```
 
 **Observed**: The full injection string is bound as a LIKE parameter value. The `UNION SELECT`
-is searched as literal text in the `name` and `description` columns. No user data is returned.
+is searched for as literal text in the `name` and `description` columns. No user data is returned.
 
 **Verdict**: **BLOCKED** — parameterized query prevents UNION injection.
 
@@ -212,7 +212,7 @@ GET /products/1;%20DROP%20TABLE%20products;
 ```
 
 **Observed**: The path parameter `{id}` is cast to `int` by `(int) $params['id']`. The SQL
-becomes `WHERE id = 1` — the injection suffix is truncated by the cast. The table is not dropped.
+becomes `WHERE id = 1` — the injection suffix is dropped by the cast. The table is not dropped.
 
 **Verdict**: **BLOCKED** — `(int)` cast truncates at the first non-digit character.
 
@@ -227,7 +227,7 @@ GET /products?q=' AND '1'='1
 GET /products?q=' AND '1'='2
 ```
 
-**Observed**: Both strings are bound as LIKE parameters. Both return products whose name or
+**Observed**: Both strings are bound as LIKE parameters. Each query returns only products whose name or
 description contains that literal string (`' AND '1'='1` for the first query). Neither query modifies the SQL WHERE
 logic. Both return the same (empty) result set.
 
@@ -245,7 +245,7 @@ GET /products
 ```
 
 **Observed**: The `INSERT` uses parameterized `?` — the injection payload is stored as literal
-text. The `SELECT *` and `LIKE` queries also use parameterized queries. The payload is returned
+text. The `SELECT *` and `LIKE` queries are also parameterized. The payload is returned
 as a string value, never executed as SQL.
 
 **Verdict**: **BLOCKED** — all read and write paths use parameterized queries.
@@ -260,11 +260,11 @@ as a string value, never executed as SQL.
 GET /products?q=%25   (URL-decoded: %)
 ```
 
-**Observed**: `$q = '%'` is bound as a LIKE parameter. `LIKE '%' || '%' || '%'` = `LIKE '%%%'`
+**Observed**: `$q = '%'` is bound as a LIKE parameter. `LIKE '%' || '%' || '%'` = `LIKE '%%%'`,
 which matches every row. All products are returned.
 
 **Verdict**: **EXPOSED** — `%` and `_` in user input are not escaped. A search for `%` matches
-everything; a search for `_` matches any single character. Escape LIKE metacharacters or document
+everything; a search for `_` matches any non-empty value. Escape LIKE metacharacters or document
 the behaviour as intentional.
 
 ---
@@ -277,7 +277,7 @@ the behaviour as intentional.
 GET /products?q=widget%00extra
 ```
 
-**Observed**: PHP's `?` binding passes the raw string including the null byte to SQLite's
+**Observed**: PDO's `?` binding passes the raw string including the null byte to SQLite's
 parameterized query. SQLite treats the null byte as part of the string. `LIKE '%widget\0extra%'`
 does not match normal product names. No injection occurs.
 
@@ -337,6 +337,6 @@ parameter (not interpolated). The injected INSERT is treated as literal LIKE sea
 
 ## Related howtos
 
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explicit DTO whitelisting as a broader defence pattern
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explicit DTO allowlisting as a broader defence pattern
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5 as an alternative to LIKE for full-text search
 - [`jwt-authentication.md`](jwt-authentication.md) — VULN assessment including SQL injection (V-08)

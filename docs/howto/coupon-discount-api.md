@@ -10,7 +10,7 @@ related: [coupon-promo-code, coupon-redemption]
 
 > **FT reference**: FT302 (`NENE2-FT/couponlog`) — Coupon discount code API: admin-only creation with `X-Admin-Key` (hash_equals), CODE_PATTERN `[A-Z0-9]{4,32}` auto-normalize to uppercase, UNIQUE(coupon_id, user_id) prevents double-redeem, expired/exhausted/duplicate → 409, 26 tests / 50 assertions PASS.
 
-This guide shows how to build a coupon system where admins create discount codes and users redeem them against usage limits and expiry dates.
+This guide shows how to build a coupon system where admins create discount codes and users redeem them, subject to usage limits and expiry dates.
 
 ## Schema
 
@@ -60,7 +60,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` prevents timing-side-channel attacks on the key comparison. If `adminKey` is an empty string (misconfigured), `isAdmin()` returns false — fail closed.
+`hash_equals()` prevents timing side-channel attacks on the key comparison. If `adminKey` is an empty string (misconfigured), `isAdmin()` returns false, so the check fails closed.
 
 ## Coupon Code Format — CODE_PATTERN
 
@@ -70,7 +70,7 @@ private const string CODE_PATTERN = '/\A[A-Z0-9]{4,32}\z/';
 
 - Uppercase alphanumeric only
 - 4–32 characters
-- `\A` / `\z` anchors (whole-string match, not just substring)
+- `\A` / `\z` anchors (whole-string match, not just a substring)
 
 Input codes are normalized to uppercase before validation:
 
@@ -107,7 +107,7 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 
 - `discount`: strict `is_int()` — floats like `9.99` are rejected
 - `max_uses`: defaults to `1` if not provided
-- `expires_at`: must match `\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}` ISO 8601 prefix
+- `expires_at`: must match the ISO 8601 prefix `\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}`
 
 ## Redeem — Four Failure Modes
 
@@ -123,7 +123,7 @@ return match ($result) {
 };
 ```
 
-All business-rule failures return **409 Conflict** (not 422). The `match` expression is exhaustive — the default branch only fires on a successful `'redeemed'` string from the repository.
+All business-rule failures return **409 Conflict** (not 422). The `match` expression is exhaustive — the default branch runs only when the repository returns the success string `'redeemed'`.
 
 ## User ID Validation
 
@@ -139,9 +139,9 @@ private function uid(ServerRequestInterface $req): ?int
 }
 ```
 
-- `ctype_digit()` — only pure digit strings accepted (no `-`, `+`, spaces)
+- `ctype_digit()` — only pure digit strings accepted (no `-`, `+`, or spaces)
 - `strlen > 18` — prevents integer overflow on 64-bit PHP (`PHP_INT_MAX` is 19 digits)
-- `$id > 0` — zero ID not valid
+- `$id > 0` — an ID of zero is not valid
 
 Returns `null` → 400 Bad Request if the header is missing or malformed.
 
@@ -149,7 +149,7 @@ Returns `null` → 400 Bad Request if the header is missing or malformed.
 
 The DB constraint prevents double-redemption at the storage level. The application also checks via the repository before inserting, returning `'already_redeemed'` rather than relying on a DB exception.
 
-Multiple different users can redeem the same coupon (up to `max_uses`). Only the same user trying the same coupon twice is blocked.
+Different users can redeem the same coupon (up to `max_uses`). Only a second redemption by the same user is blocked.
 
 ---
 

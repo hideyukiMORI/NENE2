@@ -26,8 +26,8 @@ docker compose run --rm app composer test:database
 
 Database adapter tests should:
 
-- create schema inside the test
-- use tiny deterministic data
+- create the schema inside the test
+- use small, deterministic data sets
 - avoid production-like credentials
 - avoid relying on migration state unless the test is specifically about migrations
 - prefer typed config objects over raw environment variables

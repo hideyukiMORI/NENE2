@@ -33,7 +33,7 @@ Three ways to find a guide:
 | Handle timezones and UTC storage | [handle-timezones.md](handle-timezones.md) |
 | Add JWT authentication | [jwt-authentication.md](jwt-authentication.md) |
 | Add multi-tenant isolation (per-tenant data separation) | [jwt-tenant-isolation.md](jwt-tenant-isolation.md) |
-| Hash passwords and verify on login | [password-auth-argon2id.md](password-auth-argon2id.md) |
+| Hash passwords and verify them on login | [password-auth-argon2id.md](password-auth-argon2id.md) |
 | Add a leaderboard / ranking | [game-score-leaderboard-api.md](game-score-leaderboard-api.md) |
 | Upload and serve files securely | [file-upload.md](file-upload.md) |
 | Implement full-text search | [sqlite-fts5-search.md](sqlite-fts5-search.md) |
@@ -44,7 +44,7 @@ Three ways to find a guide:
 | Manage points, credits, or a balance ledger | [point-ledger-api.md](point-ledger-api.md) |
 | Manage coupons and discounts | [coupon-discount-api.md](coupon-discount-api.md) |
 | Implement rate limiting | [add-rate-limiting.md](add-rate-limiting.md) |
-| Build a subscription / membership | [subscription-plan-management.md](subscription-plan-management.md) |
+| Build a subscription / membership system | [subscription-plan-management.md](subscription-plan-management.md) |
 
 ---
 

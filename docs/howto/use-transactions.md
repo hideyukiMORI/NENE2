@@ -26,7 +26,7 @@ If not, start with [Add a database-backed endpoint](./add-database-endpoint.md).
 > Use a **file-based SQLite** database in tests (see "[Test with a file-based
 > SQLite database](#test-with-a-file-based-sqlite-database)" below).
 > `Nene2\Testing\DatabaseTestKit::sqlite(':memory:')` rejects `:memory:` with
-> `InvalidArgumentException` to make this fail-fast.
+> `InvalidArgumentException` so that this mistake fails fast.
 
 ---
 
@@ -55,7 +55,7 @@ transaction. **This executor is different from the one you inject at constructio
 > outside the transaction: rollbacks will not undo those changes, and uncommitted
 > rows written inside the callback may not be visible to them.
 >
-> This mistake compiles and tests may pass — the bug only surfaces under concurrent
+> Code with this mistake compiles, and tests may pass — the bug only surfaces under concurrent
 > writes or when you rely on rollback behaviour.
 
 Because the callback provides its own executor, you must **instantiate repository classes
@@ -111,7 +111,7 @@ The callback's executor is bound to that specific connection.
 An injected `SqliteProductRepository` holds a separate `PdoDatabaseQueryExecutor` that
 lazily opens its own connection on first use. Queries through the injected repository
 run on that other connection — outside the transaction — so a rollback will not undo
-them, and an insert through the injected repository may not see uncommitted rows from
+them, and a read through the injected repository may not see uncommitted rows from
 the callback.
 
 ---
@@ -179,7 +179,7 @@ wires `PdoConnectionFactory` + `PdoDatabaseQueryExecutor` +
 `PdoDatabaseTransactionManager` internally, all sharing the same file, so
 tests do not need to reference any `@internal` class by name. Both
 `DatabaseTestKit::sqlite(':memory:')` and the equivalent underlying configuration
-combinations are blocked at the factory.
+combinations are rejected by the factory.
 
 > **`DatabaseConfig::sqlite(string $path)`** is the equivalent shortcut when
 > you want to keep wiring explicit (e.g. to inject your own subclass of
@@ -263,5 +263,5 @@ callback, which means the use case knows about the repository implementation
 (`SqliteProductRepository`) rather than its interface. This is a known limitation.
 
 A `RepositoryFactory` abstraction — an interface accepted by use cases that can produce
-a repository for a given executor — would restore full interface-only dependency.
+a repository for a given executor — would let use cases depend only on interfaces again.
 This is tracked for consideration in a future NENE2 version.

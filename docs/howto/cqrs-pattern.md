@@ -10,10 +10,10 @@ related: [event-sourcing, event-sourcing-cqrs-api, event-sourcing-ledger]
 
 > **FT reference**: FT233 (`NENE2-FT/cqrslog`) — CQRS Pattern API
 
-Demonstrates Command Query Responsibility Segregation (CQRS): the write side accepts
+This guide demonstrates Command Query Responsibility Segregation (CQRS): the write side accepts
 Commands and mutates the write model; the read side accepts Queries and reads from a
 denormalised read model (SQL VIEW). The two sides share the same SQLite database but
-have separate handler classes, separate model objects, and no shared state.
+have separate handler classes, separate model objects, and no shared in-memory state.
 
 ---
 
@@ -134,14 +134,14 @@ final readonly class ListOrderSummariesQuery
 ```
 
 Wrapping query parameters in objects makes the query handler's contract explicit and
-avoids primitive-obsession across handler signatures.
+avoids primitive obsession across handler signatures.
 
 ---
 
 ## Query handler (read model)
 
 `OrderQueryHandler` reads from `order_summary`, a SQL VIEW that denormalises the
-join at the DB layer:
+joined data at the DB layer:
 
 ```php
 final readonly class OrderQueryHandler
@@ -199,7 +199,7 @@ read-side concerns from leaking into the write model.
 
 ## Read model: SQL VIEW as denormalised projection
 
-The read model is a SQLite `VIEW` that pre-computes the join and aggregation:
+The read model is a SQLite `VIEW` that encapsulates the join and aggregation:
 
 ```sql
 CREATE VIEW IF NOT EXISTS order_summary AS
@@ -219,8 +219,8 @@ The view provides a stable query surface — the query handler doesn't need to k
 about the normalised `orders`/`order_items` join. If the write model changes its
 table structure, only the view definition needs updating, not the query handler.
 
-`total_cents` stores monetary amounts as integer cents (no floating-point rounding
-errors). `?? 0` guards against `NULL` when no items exist.
+`total_cents` expresses the monetary total in integer cents (no floating-point rounding
+errors). The `?? 0` in `hydrate()` guards against `NULL` when no items exist.
 
 ---
 
@@ -244,7 +244,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 ```
 
-Write model is normalised: `orders` + `order_items` in a 1:N relationship. No
+The write model is normalised: `orders` + `order_items` in a 1:N relationship. It has no
 computed columns — the read projection is in the view.
 
 ---
@@ -270,7 +270,7 @@ This "command then query" pattern keeps the write side ignorant of response shap
 ensures the response always reflects the view's projection (including computed fields
 like `total_cents`).
 
-Item validation before the command:
+Items are validated before the command is created:
 
 ```php
 foreach ($rawItems as $item) {
@@ -296,7 +296,7 @@ JSON. `unit_price >= 0` allows zero (free items); `quantity > 0` requires at lea
 
 CQRS adds structural overhead. Use it when:
 
-- The read and write data shapes diverge significantly (e.g. list needs aggregates the
+- The read and write data shapes diverge significantly (e.g. the list needs aggregates the
   write model doesn't store)
 - Read load far exceeds write load and you want to scale them independently
 - The domain has complex write invariants (transactions, validation, domain events) that
@@ -307,7 +307,7 @@ CQRS adds structural overhead. Use it when:
 Avoid CQRS when:
 - The read and write shapes are identical (a simple CRUD endpoint)
 - The codebase is small and the indirection outweighs the clarity benefit
-- The team is unfamiliar with the pattern (introduces cognitive overhead)
+- The team is unfamiliar with the pattern (it introduces cognitive overhead)
 
 ---
 

@@ -1,13 +1,13 @@
 # Release, Versioning, and CI Policy
 
-NENE2 uses SemVer, small release steps, and GitHub Actions as the standard CI direction.
+NENE2 uses SemVer and small release steps, with GitHub Actions as the standard CI platform.
 
 ## Position
 
 Release and CI policy should keep the framework safe to change while the public API is still forming.
 
 Manual release steps are tracked in `docs/development/release-checklist.md`.
-The first release preparation notes live in `docs/development/release-v0.1.0-prep.md`.
+Preparation notes for the first release live in `docs/development/release-v0.1.0-prep.md`.
 Post-`v0.1.0` patch release criteria live in `docs/development/release-v0.1.x-policy.md`.
 
 The standard direction is:
@@ -17,7 +17,7 @@ The standard direction is:
 - Use Git tags as the release source.
 - Use GitHub Releases for release notes.
 - Add CI checks incrementally as tools become part of the documented `check` commands.
-- Keep Packagist publication as a later step after Composer package contracts are more stable.
+- Defer Packagist publication until the Composer package contracts are more stable.
 - Start dependency update automation with Dependabot before introducing heavier automation.
 
 This document defines the policy only. GitHub Actions workflow files should be added in a focused follow-up Issue.
@@ -34,7 +34,7 @@ During early framework development, use `0.x.y` versions:
 - `v0.1.x` patch releases can also bundle small completed LLM Delivery Starter increments when they improve the existing foundation without broadening the public framework surface.
 - Avoid `1.0.0` until HTTP runtime, DI, config, validation, error responses, and OpenAPI contract conventions are stable enough for users.
 
-After `1.0.0`, these changes are breaking changes and require a major version:
+After `1.0.0`, the following are breaking changes and require a major version:
 
 - incompatible public PHP API changes
 - incompatible configuration changes
@@ -117,11 +117,11 @@ To avoid duplicate runs while keeping the merge gate safe:
 |---|---|---|
 | Backend (`.github/workflows/backend.yml`) | `pull_request`, `workflow_dispatch` | Merge gate: `Composer Check` |
 | Frontend (`.github/workflows/frontend.yml`) | `pull_request`, `workflow_dispatch` | Merge gate: `npm Check` |
-| Docs (`.github/workflows/docs.yml`) | `push` to `main`, `workflow_dispatch` | GitHub Pages deploy of redirect pages generated from the Markdown (`tools/pages-redirect.mjs`) — the docs are built and published at https://ayane.co.jp/en/docs/nene2/ |
+| Docs (`.github/workflows/docs.yml`) | `push` to `main`, `workflow_dispatch` | GitHub Pages deploy of redirect pages generated from the Markdown (`tools/pages-redirect.mjs`) — the docs themselves are built and published at https://ayane.co.jp/en/docs/nene2/ |
 
-Backend and Frontend do **not** re-run on `main` push after merge. Branch protection required checks on the PR are sufficient.
+Backend and Frontend do **not** re-run on the push to `main` after a merge. The checks that branch protection requires on the PR are sufficient.
 
-Both PR workflows use `concurrency` with `cancel-in-progress: true` so intermediate pushes cancel stale runs.
+Both PR workflows use `concurrency` with `cancel-in-progress: true` so that newer pushes cancel stale runs.
 
 The docs are built and published on ayane.co.jp, not in this repository; the Markdown can be previewed on GitHub. Docs-only changes are not built in CI here.
 
@@ -129,7 +129,7 @@ The docs are built and published on ayane.co.jp, not in this repository; the Mar
 
 `main` should be protected before releases become public.
 
-Readiness details and the current required check candidates live in `docs/development/branch-protection-readiness.md`.
+Readiness details and the current candidates for required checks live in `docs/development/branch-protection-readiness.md`.
 
 Recommended branch protection:
 
@@ -143,7 +143,7 @@ Merge commits are acceptable because they preserve the Issue and PR lifecycle cl
 
 ## Packagist
 
-Packagist publication is a goal, but not required before the framework surface is useful.
+Packagist publication is a goal, but it is not required until the framework surface is useful.
 
 Before Packagist publication:
 

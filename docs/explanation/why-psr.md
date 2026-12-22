@@ -44,7 +44,7 @@ This means:
 
 - Any PSR-15 middleware can slot into any PSR-15 pipeline.
 - The pipeline order is explicit code, not a hidden framework lifecycle.
-- Unit-testing a middleware only needs a mock `RequestHandlerInterface`, not a running server.
+- Unit-testing middleware requires only a mock `RequestHandlerInterface`, not a running server.
 
 ## Concrete package choice
 

@@ -75,7 +75,7 @@ Returning 404 for unknown emails would let an attacker enumerate registered acco
 
 ## One-Time Use
 
-Set `used_at` when the reset completes. Reject any token that has `used_at IS NOT NULL`:
+Set `used_at` when the reset completes. Reject any token where `used_at IS NOT NULL`:
 
 ```php
 if ($reset->isUsed()) {
@@ -94,7 +94,7 @@ public function isUsed(): bool
 
 ## Expiry
 
-Enforce expiry at both GET (status check) and POST (complete). Always check expiry before checking `isUsed()`:
+Enforce expiry at both GET (status check) and POST (completion). Always check expiry before checking `isUsed()`:
 
 ```php
 if ($reset->isExpired($now)) {

@@ -67,7 +67,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G: ReDoS
 
-Path IDs use `ctype_digit()` + length limit. Non-numeric paths (`/subscriptions/abc`) return 404 immediately.
+Path IDs are validated with `ctype_digit()` and a length limit. Non-numeric paths (`/subscriptions/abc`) return 404 immediately.
 
 ## VULN-J: Type Confusion
 
@@ -88,11 +88,11 @@ $stmt = $this->pdo->prepare(
 );
 ```
 
-Attempting to subscribe to an already-active plan returns 409.
+Attempting to subscribe to a plan for which the user already has an active subscription returns 409.
 
 ## Cancel Idempotency
 
-The `cancel()` method checks status before updating. A second cancel attempt on a `'cancelled'` subscription returns `'already_cancelled'` → 409 (not 204).
+The `cancel()` method checks status before updating. A second attempt to cancel a `'cancelled'` subscription returns `'already_cancelled'` → 409 (not 204).
 
 ## JOIN for Rich Response
 
@@ -117,5 +117,5 @@ GET    /users/{userId}/subscriptions    List user's subscriptions (owner or admi
 ## See Also
 
 - FT213 source: `../NENE2-FT/subscriptionlog/`
-- Related: `docs/howto/coupon-redemption.md` (FT204, also stateful per-user limits)
+- Related: `docs/howto/coupon-redemption.md` (FT204, which also covers stateful per-user limits)
 - Related: `docs/howto/wish-list-api.md` (FT207, VULN pattern)

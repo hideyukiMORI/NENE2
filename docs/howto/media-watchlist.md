@@ -9,7 +9,7 @@ ft: FT59
 
 # How-to: Media Watchlist API
 
-> **FT reference**: FT59 (`NENE2-FT/watchlog`) — Media Watch List API
+> **FT reference**: FT59 (`NENE2-FT/watchlog`) — Media Watchlist API
 
 Demonstrates a personal media watchlist with backed string enums for status and type,
 optional nullable fields using `array_key_exists`, archive/restore via POST action
@@ -34,8 +34,8 @@ endpoints, and a 1–5 integer rating. All status and type validation uses PHP's
 
 ## Backed enum validation
 
-Status and media type are validated with `BackedEnum::tryFrom()`. The enum also
-doubles as the type in serialisation, so the string value written to the DB and
+Status and media type are validated with `BackedEnum::tryFrom()`. The enum
+doubles as the type used in serialisation, so the string value written to the DB and
 the string value in the JSON response stay in sync automatically.
 
 ```php
@@ -85,7 +85,7 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-This pattern — parse, attempt enum conversion, validate — keeps routing logic
+This pattern — parse, attempt enum conversion, validate — keeps query-parsing logic
 out of domain code. The repository accepts `?WatchStatus` and `?MediaType` and
 filters accordingly.
 
@@ -171,7 +171,7 @@ CREATE TABLE watch_entries (
 ```
 
 DB `CHECK` constraints mirror the enum cases — if a new status is added to the enum
-without updating the `CHECK`, the insert fails at the DB layer. Keep both in sync:
+without updating the `CHECK`, any insert that uses it fails at the DB layer. Keep both in sync:
 add the new case to the enum, the `CHECK`, and any migration.
 
 `rating CHECK(rating IS NULL OR ...)` correctly allows the column to be `NULL` while
@@ -191,7 +191,7 @@ CREATE INDEX idx_watch_archived_at ON watch_entries (archived_at);
 ```
 
 `idx_watch_archived_at` supports the common `WHERE archived_at IS NULL` filter
-(active entries). SQLite can use this index for `IS NULL` conditions via a partial
+(active entries). SQLite can use this index for `IS NULL` conditions. You could also use a partial
 index pattern, but a plain index is sufficient for most watchlists.
 
 ---
@@ -216,7 +216,7 @@ private function serialize(WatchEntry $entry): array
 }
 ```
 
-`->value` on a backed enum returns the string case value (e.g. `'want-to-watch'`).
+`->value` on a backed enum returns the case's string value (e.g. `'want-to-watch'`).
 Serialise enums this way rather than calling `->name` — the name is the PHP identifier
 (`WantToWatch`), not the API contract value.
 

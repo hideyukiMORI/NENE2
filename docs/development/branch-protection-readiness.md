@@ -11,13 +11,13 @@ The current required check candidates are:
 - `Composer Check` from `.github/workflows/backend.yml`
 - `npm Check` from `.github/workflows/frontend.yml`
 
-Do not require a check before the workflow has run successfully on pull requests at least once.
+Do not require a check until its workflow has run successfully on a pull request at least once.
 
 ## CI Trigger Policy
 
 Backend and Frontend workflows run on **pull requests only** (plus `workflow_dispatch`). They do not re-run on pushes to `main` after a merge — the checks that branch protection requires on the PR are the merge gate.
 
-The Docs workflow runs on **`main` push only** to build the docs and deploy GitHub Pages, which now only redirects to https://ayane.co.jp/en/docs/nene2/.
+The Docs workflow runs only on **pushes to `main`** to build the docs and deploy GitHub Pages, which now only redirects to https://ayane.co.jp/en/docs/nene2/.
 
 Both Backend and Frontend use `concurrency` with `cancel-in-progress: true` so only the latest commit on a PR branch is checked.
 
@@ -28,11 +28,11 @@ Recommended `main` protection:
 - require pull requests before merging
 - require the latest `Composer Check`
 - require the latest `npm Check`
-- require branches to be up to date before merging when GitHub reports stale checks clearly
+- require branches to be up to date before merging when GitHub clearly reports stale checks
 - block force pushes
 - block branch deletion
 - keep merge commits unless the project deliberately changes history policy
-- avoid allowing bypasses except for repository administrators during documented emergencies
+- allow bypasses only for repository administrators during documented emergencies
 
 ## Readiness Checklist
 
@@ -56,13 +56,13 @@ Decision:
 - Require `Composer Check` and `npm Check` as status checks on pull requests.
 - Block force pushes and branch deletion on `main`.
 - Keep merge commits as the default history policy.
-- Backend/Frontend CI runs on PR only; Docs CI runs on `main` push for the GitHub Pages redirect deploy.
-- Avoid bypass except for documented emergencies.
+- Backend/Frontend CI runs on PRs only; Docs CI runs on pushes to `main` to deploy the GitHub Pages redirect.
+- Avoid bypasses except in documented emergencies.
 
 Reason:
 
 - Workflows pass reliably on pull requests.
-- Duplicate Backend/Frontend runs on every `main` push were removed to reduce CI usage.
+- Duplicate Backend/Frontend runs on every push to `main` were removed to reduce CI usage.
 - Branch protection ensures that nothing is merged without passing PR checks.
 
 ## Rollout Notes
@@ -85,4 +85,4 @@ If an emergency change bypasses the normal PR path:
 - record the reason in an Issue
 - run the normal verification after the change
 - open a follow-up PR if docs, tests, or workflow files need cleanup
-- confirm `main` returns to passing CI
+- confirm that `main` passes CI again

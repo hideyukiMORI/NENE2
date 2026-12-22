@@ -113,7 +113,7 @@ Keeping raw rows and `int[]` child-ID lists separate from `Comment` value object
 When assembling a tree of readonly value objects recursively, PHPStan needs clean type boundaries. The pattern that works:
 
 1. **Pass 1** — build `array<int, array<string, mixed>> $rowMap` and `array<int, int[]> $childIds` from raw rows. No value objects yet.
-2. **Pass 2** — `buildTree()` takes only `int[]` IDs and the two maps, recurses, and hydrates `Comment` objects with fully-assembled children arrays.
+2. **Pass 2** — `buildTree()` takes only `int[]` IDs and the two maps, recurses, and hydrates `Comment` objects with fully assembled children arrays.
 
 This avoids mixing `Comment` objects and `int` IDs in the same array, which would cause a union type that PHPStan cannot narrow.
 
@@ -133,4 +133,4 @@ This avoids mixing `Comment` objects and `int` IDs in the same array, which woul
 - `depth` is stored in the row (denormalized) to avoid recursive ancestor queries on each insert.
 - `ORDER BY id ASC` guarantees parents appear before their children when loading the flat list.
 - Soft delete preserves thread structure — hard delete would orphan child comments.
-- Replying to a deleted comment is blocked (409) to prevent ghost threads.
+- Replying to a deleted comment is blocked (409) to prevent new replies from being added under deleted comments.

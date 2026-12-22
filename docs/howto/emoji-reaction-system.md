@@ -8,7 +8,7 @@ related: [emoji-reactions-api, emoji-reactions-toggle, upvote-downvote-api]
 
 # How to Build an Emoji Reaction System with NENE2
 
-This guide walks through building a reaction system where users react to posts with emojis, with grouped counts and per-user reaction tracking.
+This guide walks through building a system that lets users react to posts with emojis and provides grouped counts and per-user reaction tracking.
 
 **Field Trial**: FT143  
 **NENE2 version**: ^1.5  
@@ -19,7 +19,7 @@ This guide walks through building a reaction system where users react to posts w
 ## What we're building
 
 - `POST /posts` — create a post
-- `POST /posts/{id}/reactions` — add a reaction (emoji string, one per emoji per user)
+- `POST /posts/{id}/reactions` — add a reaction (emoji string; one reaction per emoji per user)
 - `DELETE /posts/{id}/reactions/{emoji}` — remove a reaction (own only)
 - `GET /posts/{id}/reactions` — get reaction counts and current user's reactions
 
@@ -110,7 +110,7 @@ if (mb_strlen($emoji) > 8) {
 }
 ```
 
-`mb_strlen` counts Unicode code points, not bytes. A single emoji like 🧑‍💻 (person: technologist) is 3 code points; an 8-char limit accommodates most emoji sequences. Adjust to your requirements.
+`mb_strlen` counts Unicode code points, not bytes. A single emoji like 🧑‍💻 (person: technologist) is 3 code points; a limit of 8 code points accommodates most emoji sequences. Adjust to your requirements.
 
 ---
 
@@ -126,7 +126,7 @@ $this->pdo->exec('DROP TABLE IF EXISTS users');
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 ```
 
-MySQL schema uses `VARCHAR(32)` for emoji (not `TEXT`) to allow the column in a UNIQUE key without a prefix length. `VARCHAR(32)` stores up to 32 characters, which covers all emoji sequences.
+The MySQL schema uses `VARCHAR(32)` for emoji (not `TEXT`) so that the column can be part of a UNIQUE key without a prefix length. `VARCHAR(32)` stores up to 32 characters, which covers all emoji sequences.
 
 ---
 

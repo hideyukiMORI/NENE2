@@ -15,7 +15,7 @@ This guide demonstrates building a leaderboard API where players submit scores p
 
 - Players submit scores via `POST /scores` (identified by `X-User-Id` header).
 - Each submission is stored; the personal best (highest score ever) is returned.
-- `GET /leaderboard?game=<name>` returns top-N players ranked by their personal best.
+- `GET /leaderboard?game=<name>` returns the top N players ranked by their personal best.
 - `GET /scores/{userId}?game=<name>` lists all raw scores for a specific player.
 - Games are fully isolated — scores in "tetris" never affect "snake".
 
@@ -124,7 +124,7 @@ GET    /scores/{userId}     All scores for a player (?game= required)
 
 ## Game Isolation
 
-The `game` column acts as a namespace. Always include `WHERE game = :game` in every query. A player who scores in "tetris" will never appear on the "snake" leaderboard.
+The `game` column acts as a namespace. Include `WHERE game = :game` in every query. A player who has scores only in "tetris" will never appear on the "snake" leaderboard.
 
 ## See Also
 

@@ -9,7 +9,7 @@ related: [resource-reservation-booking, reservation-availability-api, prevent-do
 # How-to: Resource Reservation / Time Slot Booking API
 
 This guide shows how to build a time-slot booking system with overlap prevention using NENE2.
-Pattern demonstrated by the **reservationlog** field trial (FT216).
+The pattern is demonstrated by the **reservationlog** field trial (FT216).
 
 ## Features
 
@@ -148,7 +148,7 @@ public function cancel(int $id, int $userId): string
 - **`ctype_digit()`**: ReDoS-safe integer validation for path IDs
 - **ISO 8601 validation**: Regex pattern + lexicographic comparison (works in UTC)
 - **Note length guard**: `mb_strlen($note) > 500` returns 422
-- **Cascade delete**: `ON DELETE CASCADE` ensures bookings are removed with resource
+- **Cascade delete**: `ON DELETE CASCADE` ensures bookings are removed along with their resource
 
 ## VULN + ATK Assessment (FT216)
 

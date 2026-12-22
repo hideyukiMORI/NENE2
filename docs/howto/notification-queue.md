@@ -13,9 +13,9 @@ This guide demonstrates a notification queue where admins send targeted notifica
 ## Pattern Overview
 
 - Admins send notifications to specific users via `POST /notifications` (admin-only).
-- Users receive and manage their own notifications via `GET`, `POST /read`, `DELETE`.
+- Users receive and manage their own notifications via `GET`, `POST /read`, and `DELETE`.
 - `unread_count` is returned with every list response.
-- `?unread=1` filters to unread-only notifications.
+- `?unread=1` returns only unread notifications.
 - Marking as read is idempotent (already-read notifications return 200, not an error).
 
 ## Schema
@@ -96,7 +96,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 }
 ```
 
-The target `user_id` is specified in the request body, validated as `is_int() && >= 1`.
+The target `user_id` is specified in the request body and validated as `is_int() && >= 1`.
 
 ## Validation Summary
 

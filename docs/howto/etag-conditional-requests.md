@@ -12,16 +12,16 @@ related: [optimistic-locking-etag, optimistic-lock-patch-version, optimistic-loc
 
 ETags let clients avoid re-downloading unchanged content and detect stale state before writing. NENE2 provides two helpers for the most common patterns.
 
-| Scenario | Header | Helper | On match |
+| Scenario | Header | Helper | Result |
 |---|---|---|---|
 | Conditional GET | `If-None-Match` | `ConditionalGetHelper` | 304 Not Modified |
 | Conditional write | `If-Match` | `ConditionalWriteHelper` | write proceeds |
 | Write without header | — | `ConditionalWriteHelper` | 428 Precondition Required |
-| Stale write ETag | `If-Match` | `ConditionalWriteHelper` | 412 Precondition Failed |
+| Write with stale ETag | `If-Match` | `ConditionalWriteHelper` | 412 Precondition Failed |
 
 ## ETag Generation
 
-Generate a strong ETag from the resource content as a double-quoted MD5:
+Generate a strong ETag from the resource content as a double-quoted MD5 hash:
 
 ```php
 final readonly class Article
@@ -109,11 +109,11 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### If-Match: * wildcard
 
-A client can send `If-Match: *` to mean "proceed if the resource exists at all". `ConditionalWriteHelper` passes this unconditionally. **The caller is responsible for returning 404 when the resource does not exist** — fetch the record first and guard with a 404.
+A client can send `If-Match: *` to mean "proceed if the resource exists at all". `ConditionalWriteHelper` always accepts this value. **The caller is responsible for returning 404 when the resource does not exist** — fetch the record first and guard with a 404.
 
 ### Making If-Match optional
 
-By default (`$require = true`), missing `If-Match` returns 428. To allow writes without a precondition header:
+By default (`$require = true`), a missing `If-Match` header returns 428. To allow writes without a precondition header:
 
 ```php
 ConditionalWriteHelper::check($request, $this->problems, $article->etag(), require: false);

@@ -35,9 +35,9 @@ curl -X POST https://api.example.com/orders \
 
 Classic CSRF exploits HTML forms (`<form method="POST">`). Browsers send form submissions with `Content-Type: application/x-www-form-urlencoded` or `multipart/form-data` — and include session cookies automatically.
 
-A request with `Content-Type: application/json` is **not a "simple request"** under the CORS spec. The browser sends a preflight `OPTIONS` first. If your CORS configuration doesn't list the attacker's origin, the browser blocks the preflight — the actual request never arrives.
+A request with `Content-Type: application/json` is **not a "simple request"** under the CORS spec. The browser sends a preflight `OPTIONS` first. If your CORS configuration doesn't list the attacker's origin, the preflight fails and the browser never sends the actual request.
 
-However, **this only protects against browser-based attacks**. A server or a `fetch()` call with explicit headers can send `Content-Type: application/json` to your API without restriction. CORS preflights are enforced by browsers, not servers.
+However, **this only protects against browser-based attacks**. A server or a server-side `fetch()` call can send `Content-Type: application/json` to your API without restriction. CORS preflights are enforced by browsers, not servers.
 
 ## The real protection: Bearer JWT
 
@@ -49,7 +49,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 
 CSRF attacks work by abusing cookies — the browser attaches them automatically to cross-site requests. The `Authorization` header is **never** sent automatically. A malicious page cannot include a victim's JWT because JavaScript on `https://evil.example.com` cannot read the token from `https://app.example.com`.
 
-If you use Bearer JWT authentication and never put tokens in cookies, you are not vulnerable to CSRF by design. No additional CSRF token or `SameSite` attribute is needed.
+If you use Bearer JWT authentication and never put tokens in cookies, your API is, by design, not vulnerable to CSRF. No additional CSRF token or `SameSite` attribute is needed.
 
 ## If you use cookie-based sessions
 
@@ -61,7 +61,7 @@ If your application uses `Set-Cookie` for session management (instead of Bearer 
 Set-Cookie: session=...; SameSite=Strict; Secure; HttpOnly
 ```
 
-`SameSite=Strict` prevents the browser from including the cookie on cross-site requests. `SameSite=Lax` is also a reasonable default that still blocks cross-site `POST`.
+`SameSite=Strict` prevents the browser from including the cookie on cross-site requests. `SameSite=Lax` is also a reasonable default that still withholds the cookie from cross-site `POST` requests.
 
 ### Option 2: Origin header validation middleware
 

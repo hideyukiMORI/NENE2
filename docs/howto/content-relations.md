@@ -151,10 +151,10 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/articles` | Create an article |
-| `GET` | `/articles/{id}` | Get article with embedded related stubs |
-| `POST` | `/articles/{id}/relations` | Add a relation (+ auto-inserts inverse) |
+| `GET` | `/articles/{id}` | Get an article with embedded stubs of related articles |
+| `POST` | `/articles/{id}/relations` | Add a relation (also inserts the inverse automatically) |
 | `GET` | `/articles/{id}/relations` | List relations (`?type=sequel` to filter) |
-| `DELETE` | `/articles/{id}/relations/{relatedId}` | Remove relation (`?type=sequel` required) |
+| `DELETE` | `/articles/{id}/relations/{relatedId}` | Remove a relation (`?type=sequel` required) |
 
 ---
 
@@ -217,7 +217,7 @@ src/Article/
 | Same pair with different type | 201 — valid, stored as separate rows |
 | Remove non-existent relation | 404 |
 | Remove without `type` param | 422 |
-| Missing articles | 404 for each invalid ID |
+| Missing articles | 404 if either article ID does not exist |
 
 ---
 

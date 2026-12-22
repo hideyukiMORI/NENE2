@@ -28,7 +28,7 @@ An endpoint is complete only when its behavior is visible in all relevant places
 
 ## Runtime Route
 
-For the current small runtime, example routes live in `RuntimeApplicationFactory`.
+In the current small runtime, example routes live in `RuntimeApplicationFactory`.
 
 The scaffold example is:
 
@@ -63,7 +63,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 });
 ```
 
-Writing `$request->getAttribute('id')` returns `null`. Always read from `Router::PARAMETERS_ATTRIBUTE`.
+Calling `$request->getAttribute('id')` returns `null`. Always read from `Router::PARAMETERS_ATTRIBUTE`.
 
 See `src/Example/Note/GetNoteByIdHandler.php` for a complete usage example.
 
@@ -115,7 +115,7 @@ curl -i http://localhost:8200/examples/ping
 If a new endpoint should become an MCP tool:
 
 1. Add the OpenAPI operation first.
-2. Add a read-only entry to `docs/mcp/tools.json` only when the tool can safely call the public API boundary.
+2. Add an entry for a read-only tool to `docs/mcp/tools.json` only when the tool can safely call the public API boundary.
 3. Run `docker compose run --rm app composer mcp`.
 4. Keep mutation, admin, and destructive tools out of scope until authentication, authorization, and audit behavior are documented and implemented.
 

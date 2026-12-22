@@ -16,7 +16,7 @@ NENE2 should feel modern, small, and predictable. These rules are the source of 
 ## Architecture
 
 - Keep use cases independent from HTTP, database, templates, CLI, and frontend assets.
-- Depend on interfaces at infrastructure boundaries when it reduces coupling.
+- Depend on interfaces at infrastructure boundaries when doing so reduces coupling.
 - Select concrete packages using the documented package selection criteria and ADR triggers. See `docs/development/package-selection.md`.
 - Prefer constructor injection for required dependencies.
 - Use typed config objects at runtime instead of passing raw arrays through the application.
@@ -38,7 +38,7 @@ NENE2 should feel modern, small, and predictable. These rules are the source of 
 - Use PSR-17 for factories.
 - Keep routing explicit and route tables readable.
 - Keep middleware order explicit and documented.
-- Treat CORS, security headers, request id, and request size limits as API baseline middleware concerns.
+- Treat CORS, security headers, request ids, and request size limits as baseline API middleware concerns.
 - Keep `public_html/index.php` as the front controller.
 - Do not introduce controller resolver magic before the DI policy is settled.
 - See `docs/development/http-runtime.md`.
@@ -48,11 +48,11 @@ NENE2 should feel modern, small, and predictable. These rules are the source of 
 
 - JSON APIs are the primary product surface.
 - OpenAPI should describe public request, response, and error shapes.
-- Request validation should use layered validation and readonly DTOs before calling use cases.
+- Validate requests in layers and map them to readonly DTOs before calling use cases.
 - Server HTML should stay minimal and easy to replace with a SPA shell.
 - Native PHP templates are the first standard HTML path; full template engines are optional adapters.
 - Keep server HTML source in `templates/` and view abstractions in `src/View/`.
-- React is the first framework-maintained frontend starter direction.
+- React is the choice for the first framework-maintained frontend starter.
 - React/Vue integration should remain optional for framework consumers and isolated from backend domain logic.
 
 ## Error Handling and Logging
@@ -79,7 +79,7 @@ Testing is part of the design.
 - Add integration tests around adapters and persistence only when they prove important contracts.
 - Add HTTP or contract tests for public API behavior.
 - Keep tests deterministic and small.
-- Prefer test data builders or fixtures over large hidden setup.
+- Prefer test data builders or fixtures over large, hidden setup code.
 
 ## Database
 
@@ -93,7 +93,7 @@ Testing is part of the design.
 ## Configuration
 
 - Commit only non-secret config examples and defaults.
-- Ignore local `.env` files and commit only `.env.example` when environment shape needs documentation.
+- Ignore local `.env` files and commit only `.env.example` when the environment shape needs documentation.
 - Prefer `vlucas/phpdotenv` as the first local/test dotenv candidate, but adopt it only when the config loader is implemented.
 - Production should use real environment variables or platform secrets.
 - See `docs/development/configuration.md`.
@@ -120,7 +120,7 @@ See `docs/development/quality-tools.md`.
 - Write PHPDoc for public framework APIs, interfaces, extension points, middleware, typed config objects, and behavior that users depend on.
 - Write TSDoc for exported frontend starter utilities, hooks, types, and API client helpers.
 - Do not use PHPDoc or TSDoc to repeat native types or obvious implementation details.
-- Keep licensing metadata at repository level through `LICENSE`, `composer.json`, and future frontend package metadata.
+- Keep licensing metadata at the repository level through `LICENSE`, `composer.json`, and future frontend package metadata.
 - See `docs/development/documentation-comments.md`.
 
 ## AI Readability
@@ -130,4 +130,4 @@ See `docs/development/quality-tools.md`.
 - Prefer explicit return types and simple data shapes.
 - Record architecture decisions in `docs/` when they affect future implementation.
 - Use ADRs for major decisions that need long-term traceability. See `docs/development/adr.md`.
-- Use self-review checklists before push or PR when a task matches a checklist. See `docs/development/self-review.md`.
+- If a self-review checklist matches the task, use it before pushing or opening a PR. See `docs/development/self-review.md`.

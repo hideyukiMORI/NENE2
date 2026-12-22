@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS idx_wishes_user ON wishes (user_id, priority DESC, id
 
 ## VULN-A: SQL Injection
 
-All queries use PDO prepared statements with named placeholders. The title `'; DROP TABLE wishes; --` is stored verbatim with no damage:
+All queries use PDO prepared statements with named placeholders. The title `'; DROP TABLE wishes; --` is stored verbatim and does no damage:
 
 ```php
 $this->pdo->prepare(
@@ -74,7 +74,7 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 
 ## VULN-D: Admin Fail-Closed
 
-An empty `adminKey` never grants admin privileges. Without this guard, an unconfigured deployment would treat every `X-Admin-Key: ` header as valid:
+An empty `adminKey` never grants admin privileges. Without this guard, an unconfigured deployment would treat a missing or empty `X-Admin-Key: ` header as valid:
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool

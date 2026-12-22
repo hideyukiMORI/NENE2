@@ -32,7 +32,7 @@ CREATE TABLE reservations (
 );
 ```
 
-`status` tracks whether a slot is active or cancelled. Only `active` reservations block future bookings.
+`status` tracks whether a reservation is active or cancelled. Only `active` reservations block future bookings.
 
 ## Endpoints
 
@@ -83,7 +83,7 @@ POST /reservations
 
 ### Overlap Prevention
 
-Overlap check uses **half-open intervals**: `[starts_at, ends_at)`.
+The overlap check uses **half-open intervals**: `[starts_at, ends_at)`.
 
 ```php
 // Existing: 09:00–10:00
@@ -172,7 +172,7 @@ GET /resources/1/availability
 ### ATK-02 — Double-Booking via Rapid Cancel + Rebook Race 🚫 BLOCKED
 
 **Attack**: Attacker cancels a reservation and simultaneously resubmits it to hold the slot exclusively while others are blocked.
-**Result**: BLOCKED — Cancel sets `status = 'cancelled'` and the overlap query filters to `status = 'active'`. DB row locking prevents concurrent cancel+book from seeing inconsistent state. The slot is cleanly freed before the next booking can succeed.
+**Result**: BLOCKED — Cancel sets `status = 'cancelled'` and the overlap query filters on `status = 'active'`. DB row locking prevents concurrent cancel+book from seeing inconsistent state. The slot is cleanly freed before the next booking can succeed.
 
 ---
 
@@ -206,7 +206,7 @@ GET /resources/1/availability
 
 ### ATK-07 — Availability Query with Massive Date Range (DoS) ⚠️ EXPOSED
 
-**Attack**: Attacker sends `GET /resources/1/availability?from=2000-01-01&to=2099-12-31` to return a hundred-year dump.
+**Attack**: Attacker sends `GET /resources/1/availability?from=2000-01-01&to=2099-12-31` to retrieve a hundred years of data.
 **Result**: EXPOSED — No maximum range cap is enforced. A large date range returns all reservations in that window, potentially causing a slow DB scan. Mitigation: cap the `to - from` window (e.g. 31 days) and return 422 if exceeded.
 
 ---

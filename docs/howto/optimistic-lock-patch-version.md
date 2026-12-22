@@ -54,7 +54,7 @@ Version must be a **JSON integer** — a string `"1"` is rejected.
 
 ## 409 Includes current_version
 
-When a conflict is detected, the response includes `current_version` so the client can retry without a re-GET:
+When a conflict is detected, the response includes `current_version` so the client can retry without another GET:
 
 ```php
 // Version 1 already bumped to 2 by another writer
@@ -116,14 +116,14 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-01 — Version Brute Force to Overwrite ✅ SAFE
 
-**Attack**: Attacker cycles version `1, 2, 3…` until one succeeds, overwriting the current content.
+**Attack**: Attacker cycles through versions `1, 2, 3…` until one succeeds, overwriting the current content.
 **Result**: SAFE — Brute force eventually finds the current version, but the resulting update is a legitimate write, not privilege escalation. Ownership authorization (not shown) prevents unauthorized writes.
 
 ---
 
 ### ATK-02 — String Version Bypass (`"version": "1"`) 🚫 BLOCKED
 
-**Attack**: Attacker sends `"version": "1"` (JSON string) hoping PHP type-coercion treats it as integer.
+**Attack**: Attacker sends `"version": "1"` (JSON string) hoping PHP type coercion treats it as an integer.
 **Result**: BLOCKED — `is_int($version)` returns false for strings. Returns 400.
 
 ---
@@ -138,28 +138,28 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-04 — Missing Version → Force Blind Write 🚫 BLOCKED
 
 **Attack**: Omit the `version` field, hoping the server defaults to accepting the update.
-**Result**: BLOCKED — Missing `version` (null) fails `is_int()` check. Returns 400.
+**Result**: BLOCKED — A missing `version` (null) fails the `is_int()` check. Returns 400.
 
 ---
 
 ### ATK-05 — Negative Version 🚫 BLOCKED
 
-**Attack**: Send `"version": -1` to exploit potential off-by-one in version comparison.
+**Attack**: Send `"version": -1` to exploit a potential off-by-one error in the version comparison.
 **Result**: BLOCKED — Version starts at 1 and only increments. `-1 !== 1` → 409 conflict.
 
 ---
 
 ### ATK-06 — current_version from 409 Used to Race 🚫 BLOCKED
 
-**Attack**: Attacker reads `current_version` from 409 and immediately submits, racing the legitimate retry.
-**Result**: BLOCKED — The `WHERE version = $current` atomic UPDATE means only one concurrent writer can succeed per version. The other gets 409 again. This is the intended optimistic locking behaviour.
+**Attack**: Attacker reads `current_version` from the 409 response and immediately submits an update, racing the legitimate retry.
+**Result**: BLOCKED — The atomic UPDATE with `WHERE version = $current` means that only one concurrent writer can succeed per version. The other gets 409 again. This is the intended optimistic locking behaviour.
 
 ---
 
 ### ATK-07 — Overflow Version Number 🚫 BLOCKED
 
-**Attack**: Send `"version": 9999999999999999999` to overflow int.
-**Result**: BLOCKED — JSON large integers may decode as float in PHP; `is_int()` returns false. Returns 400.
+**Attack**: Send `"version": 9999999999999999999` to overflow the integer type.
+**Result**: BLOCKED — Large JSON integers may decode as floats in PHP; `is_int()` returns false. Returns 400.
 
 ---
 
@@ -180,7 +180,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-10 — SQL Injection via version Field 🚫 BLOCKED
 
 **Attack**: `"version": "1; DROP TABLE articles; --"`.
-**Result**: BLOCKED — Rejected at `is_int()` check before reaching DB. Returns 400.
+**Result**: BLOCKED — Rejected by the `is_int()` check before reaching the DB. Returns 400.
 
 ---
 
@@ -193,8 +193,8 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-12 — Concurrent Writes Cause Both to Succeed 🚫 BLOCKED
 
-**Attack**: Two identical PATCH requests sent simultaneously with the same `version`.
-**Result**: BLOCKED — `UPDATE … WHERE version = ?` is atomic. DB serialises concurrent writes; second UPDATE matches 0 rows → application detects and returns 409.
+**Attack**: Send two identical PATCH requests simultaneously with the same `version`.
+**Result**: BLOCKED — `UPDATE … WHERE version = ?` is atomic. The DB serialises concurrent writes; the second UPDATE matches 0 rows, so the application detects this and returns 409.
 
 ---
 

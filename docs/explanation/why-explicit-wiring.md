@@ -40,7 +40,7 @@ Some DI containers use `#[Inject]` attributes or `@inject` docblock annotations 
 | No magic | Requires learning container rules |
 | Verbose for large class counts | Scales automatically |
 
-NENE2 targets small, focused API projects where the explicit binding count stays manageable. If a project outgrows a hand-written service provider, that is the signal to evaluate whether NENE2 remains the right foundation — not to add autowiring.
+NENE2 targets small, focused API projects where the number of explicit bindings stays manageable. If a project outgrows a hand-written service provider, that is the signal to evaluate whether NENE2 remains the right foundation — not to add autowiring.
 
 ## What this means in practice
 

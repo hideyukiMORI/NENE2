@@ -24,7 +24,7 @@ CREATE TABLE documents (
 );
 ```
 
-`version` is the authoritative concurrency token. ETag is `"v{version}"`.
+`version` is the authoritative concurrency token. The ETag is `"v{version}"`.
 
 ## Endpoints
 
@@ -143,7 +143,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-01 — ETag Brute Force to Bypass Precondition ✅ SAFE
 
 **Attack**: Attacker cycles through `"v1"`, `"v2"`, `"v3"` until they find the current version to force an update.
-**Result**: SAFE — ETag brute force is possible on a simple sequential counter, but the update is still a legitimate write. The 412 response reveals nothing about the current version; the attacker must GET to confirm. In high-value scenarios, use opaque ETags (e.g. `hash('sha256', $version . $secret)`).
+**Result**: SAFE — Brute-forcing the ETag is possible with a simple sequential counter, but the update is still a legitimate write. The 412 response reveals nothing about the current version; the attacker must GET to confirm. In high-value scenarios, use opaque ETags (e.g. `hash('sha256', $version . $secret)`).
 
 ---
 
@@ -157,14 +157,14 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-03 — Wildcard If-Match: * to Bypass Version Check 🚫 BLOCKED
 
 **Attack**: Attacker sends `If-Match: *` to unconditionally overwrite, ignoring concurrency.
-**Result**: BLOCKED — Wildcard is accepted by design (matches any existing version) but the document must exist (404 if not). This is per HTTP spec: `*` means "exists"; it is acceptable for admin operations. For user-facing mutation, restrict wildcard to admin roles.
+**Result**: BLOCKED — Wildcard is accepted by design (matches any existing version) but the document must exist (404 if not). This follows the HTTP spec: `*` means "exists"; it is acceptable for admin operations. For user-facing mutations, restrict the wildcard to admin roles.
 
 ---
 
 ### ATK-04 — Race Condition — Concurrent Writes with Same ETag 🚫 BLOCKED
 
 **Attack**: Two clients simultaneously send PUT with `"v1"`. Both pass the ETag check before either updates.
-**Result**: BLOCKED — The DB UPDATE uses `WHERE version = $expectedVersion`. The second write finds version already incremented and updates 0 rows → returns 412. Atomic at the DB level.
+**Result**: BLOCKED — The DB UPDATE uses `WHERE version = $expectedVersion`. The second write finds the version already incremented, updates 0 rows, and returns 412. Atomic at the DB level.
 
 ---
 
@@ -177,7 +177,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-06 — Header Injection via If-Match 🚫 BLOCKED
 
-**Attack**: Attacker sends `If-Match: "v1"\r\nX-Admin: true` to inject response headers.
+**Attack**: Attacker sends `If-Match: "v1"\r\nX-Admin: true` to inject an extra request header.
 **Result**: BLOCKED — PSR-7 header parsing strips CR/LF from header values. The injected header never reaches the application layer.
 
 ---
@@ -219,7 +219,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-12 — No If-Match on DELETE to Delete Without Lock 🚫 BLOCKED
 
-**Attack**: Attacker sends DELETE without `If-Match`, relying on a server that doesn't enforce the precondition.
+**Attack**: Attacker sends DELETE without `If-Match`, hoping the server doesn't enforce the precondition.
 **Result**: BLOCKED — DELETE, like PUT, returns 428 when `If-Match` is absent.
 
 ---
@@ -249,8 +249,8 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 | Anti-pattern | Risk |
 |---|---|
-| Allow PUT/DELETE without If-Match | Any write without a lock token causes lost updates |
+| Allow PUT/DELETE without If-Match | Any write without a lock token can cause lost updates |
 | Return 200 on stale ETag (silent overwrite) | Lost update: last writer wins, concurrent edits silently discarded |
-| Use mutable ETag (e.g. `Last-Modified` timestamp) | Clock skew causes spurious 412 or false matches |
+| Use a timestamp-based ETag (e.g. a `Last-Modified` value) | Clock skew causes spurious 412 or false matches |
 | Skip wildcard `*` If-Match support | Breaks admin tooling and RFC 7232 compliance |
 | No DB-level version check in WHERE clause | Application check passes but concurrent DB write races through |

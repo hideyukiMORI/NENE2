@@ -11,7 +11,7 @@ related: [product-catalog, money-integer-arithmetic]
 > **FT reference**: FT67 (`NENE2-FT/pricelog`) — Product Price History API
 > **ATK**: FT228 — cracker-mindset attack test (ATK-01 through ATK-12)
 
-Demonstrates a price-history API where each product maintains a timeline of price tiers
+This guide demonstrates a price-history API where each product maintains a timeline of price tiers
 (effective periods). The current price and the price at any given point in time can be
 queried. The ATK section documents twelve attack vectors with pass/fail verdicts.
 
@@ -87,8 +87,8 @@ handles three scenarios:
 > **Concurrency caveat**: the UPDATE and INSERT are not wrapped in a transaction. Two
 > concurrent `setPrice` calls with the same `effective_from` can both pass the UPDATE
 > phase and both INSERT, leaving two open tiers (`effective_to IS NULL`). The queries use
-> `ORDER BY effective_from DESC LIMIT 1`, so the last insert wins, but history is corrupted.
-> Wrap in `transactional()` for correctness under concurrency.
+> `ORDER BY effective_from DESC LIMIT 1`, so which tier is returned is non-deterministic, and history is corrupted.
+> Wrap both statements in `transactional()` for correctness under concurrency.
 
 ---
 
@@ -110,13 +110,13 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 }
 ```
 
-The comparison is lexicographic string comparison on ISO 8601 datetimes stored as TEXT.
+The comparison is a lexicographic string comparison on ISO 8601 datetimes stored as TEXT.
 This works correctly **only when all datetimes use the same format and timezone** (e.g.
 all UTC `2026-05-27 09:00:00`). Mixing formats or timezone offsets produces wrong results.
 
 **Example**: If `effective_from` is stored as `"2026-05-27T09:00:00+09:00"` (JST) and
 `?datetime=2026-05-27T00:30:00Z` (UTC, same instant), the string comparison sees them
-as different and may return a wrong tier. Normalise all datetimes to UTC at write time.
+as different and may return the wrong tier. Normalise all datetimes to UTC at write time.
 
 ---
 
@@ -169,7 +169,7 @@ Gate price mutations behind an admin role or API key in production.
 and a new zero-price tier spanning from 2020 onward is inserted. Historical queries
 (`priceAt`) now return the backdated price for past dates.
 
-**Verdict**: **EXPOSED** — without authentication there is no owner to authorize backdating.
+**Verdict**: **EXPOSED** — without authentication there is no owner to authorise backdating.
 With auth, require that `effective_from >= now()` unless the caller is an admin.
 
 ---
@@ -200,14 +200,14 @@ so the literal string is compared against `effective_from`, which matches nothin
 **Observed**: `201 Created`.
 
 **Verdict**: **ACCEPTED BY DESIGN** — `amount === 0` is intentionally permitted
-(trial plans, promotions). Document that `amount` means cents and 0 means free.
+(trial plans, promotions). Document that `amount` is in cents and that 0 means free.
 If zero-price is not valid for your domain, change `$amount < 0` to `$amount <= 0`.
 
 ---
 
 ### ATK-05 — Negative amount
 
-**Attack**: Set a negative price (refund attack?).
+**Attack**: Set a negative price (for example, as a refund attack).
 
 ```json
 {"amount": -100, "currency": "USD", "effective_from": "2026-05-27T00:00:00Z"}
@@ -255,7 +255,7 @@ if (!in_array($currency, $validCurrencies, true)) {
 (2^63 - 1 on 64-bit). `is_int($body['amount'])` returns false for a float → 422.
 
 **Verdict**: **BLOCKED** — `is_int()` correctly rejects JSON integers that overflow
-to PHP float. Values within `PHP_INT_MAX` are stored correctly as SQLite integers.
+to a PHP float. Values up to `PHP_INT_MAX` are stored correctly as SQLite integers.
 
 ---
 
@@ -382,6 +382,6 @@ ID 9 would match. Use `ctype_digit()` for strict path validation when needed.
 ## Related howtos
 
 - [`expense-tracker.md`](expense-tracker.md) — `is_int()` amount validation and ISO 8601 date round-trip
-- [`habit-tracker.md`](habit-tracker.md) — ATK-01〜12 pattern (previous ATK cycle)
+- [`habit-tracker.md`](habit-tracker.md) — ATK-01 through ATK-12 pattern (previous ATK cycle)
 - [`prevent-double-booking.md`](prevent-double-booking.md) — transactional read-check-write
 - [`iso-datetime-validation.md`](iso-datetime-validation.md) — strict ISO 8601 validation

@@ -16,7 +16,7 @@ A bookmark system involves:
 - **Add bookmark** — save an item to a user's collection (idempotent)
 - **Remove bookmark** — delete a saved bookmark (404 if not found)
 - **List bookmarks** — all bookmarks for a user, optionally filtered by collection
-- **Count bookmarks** — lightweight badge counter
+- **Count bookmarks** — a lightweight count (e.g., for a UI badge)
 - **Get bookmark** — check whether a specific item is bookmarked
 
 ## Database Schema
@@ -81,7 +81,7 @@ $collection = isset($query['collection']) && $query['collection'] !== ''
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-`null` collection returns all bookmarks; a non-empty string filters to that collection.
+A `null` collection returns all bookmarks; a non-empty string filters to that collection.
 
 ## Remove Returns 204 vs 404
 
@@ -159,7 +159,7 @@ protected function tearDown(): void
 | One bookmark per user per item | `UNIQUE (user_id, item_id)` DB constraint |
 | Race condition on add | `DatabaseConstraintException` catch → return existing |
 | User isolation | All queries filter by `user_id` |
-| Remove non-existent | Returns 404 (not silent) |
+| Removing a non-existent bookmark | Returns 404 (not silent) |
 
 ## Route Summary
 

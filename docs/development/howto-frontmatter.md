@@ -21,7 +21,7 @@ ft: FT102
 
 | Field | Required | Type | Rule |
 |---|---|---|---|
-| `title` | yes | string | Human-readable title; mirror the page `# H1`. |
+| `title` | yes | string | Human-readable title; mirror the page's `# H1`. |
 | `category` | yes | enum | Exactly one of the categories below. |
 | `tags` | yes | list of strings | 1–6 lowercase kebab-case tags (`[a-z0-9-]+`). |
 | `difficulty` | yes | enum | `beginner` \| `intermediate` \| `advanced`. |
@@ -32,7 +32,7 @@ Unknown keys are rejected to keep the schema tight.
 
 ## Category values
 
-The seven categories mirror the manual sections in `docs/howto/README.md`:
+The seven categories mirror the sections in `docs/howto/README.md`:
 
 | Slug | README section |
 |---|---|

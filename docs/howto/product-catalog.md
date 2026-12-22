@@ -12,10 +12,10 @@ This guide demonstrates a product catalog API with admin-only write operations, 
 
 ## Pattern Overview
 
-- Catalog reads are public; writes (create, delete) require admin (`X-Admin-Key`).
+- Catalog reads are public; writes (create, delete) require admin access (`X-Admin-Key`).
 - SKUs are uppercase alphanumeric with hyphens (`/\A[A-Z0-9\-]{1,32}\z/`).
 - Soft delete (`active = 0`) hides products without losing history.
-- Keyword search uses `LIKE` with a length guard to prevent keyword bombs.
+- Keyword search uses `LIKE` with a length guard to prevent oversized search patterns.
 
 ## Schema
 
@@ -87,7 +87,7 @@ The SKU regex `/\A[A-Z0-9\-]{1,32}\z/` rejects `; DROP TABLE`, quotes, spaces, a
 
 ## ATK-07: Wildcard Search Injection
 
-`%` in a search keyword is treated as a SQL LIKE wildcard — it matches everything. This is intentional (users can search all). The LIKE is parameterized so `%; DROP TABLE products; --` is not executed as SQL:
+`%` in a search keyword is treated as a SQL LIKE wildcard — it matches everything. This is intentional (users can list all products). The LIKE pattern is parameterized, so `%; DROP TABLE products; --` is not executed as SQL:
 
 ```sql
 WHERE name LIKE '%%; DROP TABLE products; --%'
@@ -97,11 +97,11 @@ The result is just a broader LIKE match, not an injection.
 
 ## ATK-08: Double Delete
 
-The repository's `delete()` first calls `findById()` (active=1 only). A soft-deleted product returns null → 404 on second delete.
+The repository's `delete()` first calls `findById()` (active=1 only). For a soft-deleted product, `findById()` returns null, so a second delete returns 404.
 
 ## ATK-09: SKU Too Long
 
-Regex quantifier `{1,32}` rejects SKUs longer than 32 chars before reaching the DB.
+The regex quantifier `{1,32}` rejects SKUs longer than 32 chars before reaching the DB.
 
 ## ATK-10: Wrong Admin Key
 
@@ -115,7 +115,7 @@ if ($keyword !== null && strlen($keyword) > 100) {
 }
 ```
 
-Prevents sending a 10 MB LIKE pattern to the database.
+This prevents a client from sending a 10 MB LIKE pattern to the database.
 
 ## Soft Delete
 
@@ -138,4 +138,4 @@ DELETE /products/{id} Soft-delete product (admin only)
 
 - FT212 source: `../NENE2-FT/productlog/`
 - Related: `docs/howto/inventory-management.md` (FT203, SKU-based stock)
-- Related: `docs/howto/session-token-management.md` (FT208, also ATK)
+- Related: `docs/howto/session-token-management.md` (FT208, also covers ATK tests)

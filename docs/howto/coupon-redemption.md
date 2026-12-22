@@ -9,7 +9,7 @@ related: [coupon-discount-api, coupon-promo-code]
 # How-to: Coupon / Discount Code Redemption API
 
 This guide shows how to build a coupon redemption system with usage limits and expiry using NENE2.
-Pattern demonstrated by the **couponlog** field trial (FT218).
+The pattern is demonstrated by the **couponlog** field trial (FT218).
 
 ## Features
 

@@ -4,7 +4,7 @@ NENE2 keeps observability explicit and adapter-driven.
 
 ## Position
 
-Framework core should make runtime behavior traceable without depending on one logging backend, metrics system, or error tracking service.
+The framework core should make runtime behavior traceable without depending on one logging backend, metrics system, or error tracking service.
 
 The standard direction is:
 
@@ -103,7 +103,7 @@ Adapters may receive:
 
 Adapters must not receive raw secrets or private request payloads by default.
 
-Error tracking adapters should classify expected client failures separately from server failures. Validation errors, `404`, and `405` responses should not be reported as unhandled exceptions unless an application explicitly opts in.
+Error tracking adapters should classify expected client failures separately from server failures. Validation errors and `404` or `405` responses should not be reported as unhandled exceptions unless an application explicitly opts in.
 
 ## Error Tracking Adapter Safety
 
@@ -111,12 +111,12 @@ Error tracking integrations must stay optional and environment-aware.
 
 Policy:
 
-- Default framework runtime must work without an error tracking package.
+- The default framework runtime must work without an error tracking package.
 - SaaS SDKs belong in adapters or application wiring, not framework core.
 - Adapter configuration must make DSNs, tokens, and environment names explicit.
 - Reports must include `request_id` when available.
 - Reports must not include `Authorization`, cookies, raw request bodies, uploaded files, database DSNs, or local file paths by default.
-- Local development should prefer disabled or test transports unless explicitly configured.
+- Local development should prefer disabled or test transports unless explicitly configured otherwise.
 
 ## Metrics
 
@@ -131,7 +131,7 @@ Future metrics adapters may expose:
 - validation failure count
 - rate limit events when rate limiting exists
 
-Prometheus, StatsD, OpenTelemetry, Datadog, or another backend should be optional integrations, not required core dependencies.
+Prometheus, StatsD, OpenTelemetry, Datadog, and other backends should be optional integrations, not required core dependencies.
 
 The first metrics boundary should model framework events, not backend-specific metric names.
 
@@ -160,7 +160,7 @@ Metrics adapters should translate framework events into backend-specific counter
 
 Policy:
 
-- Framework core may expose event context, but should not depend on Prometheus, OpenTelemetry, Datadog, StatsD, or another backend by default.
+- The framework core may expose event context, but it should not depend on Prometheus, OpenTelemetry, Datadog, StatsD, or any other backend by default.
 - Adapters should decide how to bucket durations and status codes.
 - Applications should be able to disable metrics without changing HTTP behavior.
 - Metrics failures should not break request handling unless an application explicitly chooses strict behavior.

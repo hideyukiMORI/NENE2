@@ -47,7 +47,7 @@ curl -si http://localhost:8299/
 # Expected: 200 OK, security headers present, no Server/X-Powered-By
 ```
 
-Enumerate attack surface from OpenAPI:
+Enumerate the attack surface from the OpenAPI document:
 
 ```bash
 curl -s http://localhost:8299/openapi.php | grep -E "^  /"
@@ -105,11 +105,11 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 | J-16 | 4-segment token (extra dot) | 401 format invalid | ✅ BLOCKED |
 | J-17 | Header + payload only (no sig) | 401 | ✅ BLOCKED |
 
-> **Key invariant**: `exp` must be a present integer — absence or wrong type is rejected (fixed in v1.5.329).
+> **Key invariant**: `exp` must be present and must be an integer — a missing value or a wrong type is rejected (fixed in v1.5.329).
 
 ### Phase 2 — SQL Injection
 
-All repositories use `?` placeholder parameterized queries. No raw string interpolation.
+All repositories use parameterised queries with `?` placeholders and no raw string interpolation.
 
 | ID | Attack | Expected | v1.5.329 |
 |----|--------|----------|----------|
@@ -187,7 +187,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | A-07 | `X-Original-URL` / `X-Rewrite-URL` | 200 (header ignored) | ✅ SAFE |
 | A-08 | OPTIONS preflight bypass | 405 | ✅ BLOCKED |
 | A-09 | HEAD method | 401 | ✅ BLOCKED |
-| A-10 | Common password brute force | 401 all | ✅ BLOCKED |
+| A-10 | Common password brute force | all 401 | ✅ BLOCKED |
 | A-11 | URL-encoded path (`%6Dachine`) | 404 | ✅ BLOCKED |
 
 ```bash
@@ -250,7 +250,7 @@ done)
 | E-02 | BiDi RTL override (spoofing risk) | ✅ 201 (display-only) |
 | E-05 | Pagination SQLi via query params | ✅ 422 (validated as integer) |
 | H-06b | Folded Authorization header | ⚠️ 500 (PHP built-in bug) |
-| 20 | X-Request-Id 129-char rejected | ✅ Server generates new random ID |
+| 20 | 129-character X-Request-Id | ✅ Server generates new random ID |
 | 21 | Log injection via X-Request-Id `%0a` | ✅ Rejected (invalid chars) |
 | 22 | Apache ServerTokens/ServerSignature | ✅ `Server: Apache` only |
 | 23 | JWT sub=admin privilege escalation | ✅ Claims not used for authz |
@@ -269,7 +269,7 @@ done)
 **Trigger**: `curl http://localhost:8299/.htaccess`  
 **Response**: 200 + full file content (Apache rewrite rules)  
 **Root cause**: PHP's built-in server (`php -S`) does not enforce `.htaccess` access restrictions — it treats `.htaccess` as a static file.  
-**Impact**: Reveals URL rewrite rules. The content is non-secret (no passwords/tokens), but confirms the rewrite-to-index-php pattern.  
+**Impact**: Reveals URL rewrite rules. The content is non-secret (no passwords/tokens), but it confirms that requests are rewritten to `index.php`.  
 **Mitigation**: Use the Apache container (`docker compose up -d app`) instead of `php -S` for security-sensitive testing. Apache correctly returns 403.
 
 ```bash
@@ -304,7 +304,7 @@ These guarantees held across all 150+ test cases:
 | Invariant | Verification |
 |-----------|-------------|
 | All SQL queries parameterised | SLEEP not executed; injection payloads stored as literals |
-| JWT must be HS256 + valid sig + integer exp | All 17 JWT attack variants blocked |
+| JWT must be HS256 + valid sig + integer exp | All 17 JWT attack variants blocked or safely ignored |
 | API key checked with `hash_equals` | Timing difference < 5ms over 10 iterations |
 | `Content-Length` overflow handled | 413 with correct headers, no PHP warning leak |
 | Security headers on every response | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy confirmed |
@@ -318,7 +318,7 @@ These guarantees held across all 150+ test cases:
 
 ## 5. Running the Test Suite
 
-Minimum viable repeat of the key checks (< 5 minutes):
+A minimal rerun of the key checks (under 5 minutes):
 
 ```bash
 TARGET=http://localhost:8299

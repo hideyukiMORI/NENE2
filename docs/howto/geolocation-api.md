@@ -9,7 +9,7 @@ ft: FT296
 
 # How-to: Geolocation API
 
-> **FT reference**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine distance calculation, coordinate validation (lat ±90, lng ±180), nearby search with bounding-box pre-filter, max radius clamp (20,000 km), inverted bounding-box guard, ATK-01~12 all BLOCKED, 25 tests / 40 assertions PASS.
+> **FT reference**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine distance calculation, coordinate validation (lat ±90, lng ±180), nearby search with bounding-box pre-filter, max radius clamp (20,000 km), inverted bounding-box guard, ATK-01 to ATK-12 all BLOCKED, 25 tests / 40 assertions PASS.
 
 This guide shows how to build a place/location API with coordinate validation, proximity search (nearby), and bounding-box search.
 
@@ -39,7 +39,7 @@ The `REAL` type stores IEEE 754 double-precision floats. No DB-level coordinate 
 | `GET` | `/places/nearby` | Find places within radius |
 | `GET` | `/places/bbox` | Find places in bounding box |
 
-Static paths (`/places/nearby`, `/places/bbox`) are registered **before** the dynamic path `/places/{id}` to prevent `nearby` and `bbox` being captured as `{id}`.
+Static paths (`/places/nearby`, `/places/bbox`) are registered **before** the dynamic path `/places/{id}` to prevent `nearby` and `bbox` from being captured as `{id}`.
 
 ## Coordinate Validation
 
@@ -119,7 +119,7 @@ Two-phase search:
 1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — fast pre-filter using the index.
 2. PHP Haversine for exact distance check — filters out corners of the bounding box.
 
-`clampRadius()` limits to 20,000 km (half Earth's circumference), so an arbitrarily large radius cannot cause a crash.
+`clampRadius()` limits the radius to 20,000 km (half of Earth's circumference), so an arbitrarily large radius cannot cause a crash.
 
 ## Radius Validation
 
@@ -170,7 +170,7 @@ Inverted bounding boxes (min > max) are rejected. An inverted bbox would return 
 
 ### ATK-03 — Latitude Overflow (+91) 🚫 BLOCKED
 
-**Attack**: Send `{ "latitude": 91 }` to bypass coordinate range.
+**Attack**: Send `{ "latitude": 91 }` to bypass the coordinate range check.
 **Result**: BLOCKED — `$lat > 90.0` → ValidationException → 422.
 
 ---
@@ -268,7 +268,7 @@ Inverted bounding boxes (min > max) are rejected. An inverted bbox would return 
 | Accept `"NaN"` string as coordinate | `is_numeric("NaN")` is false in PHP but `(float)"NaN"` is `NAN`; always check `is_numeric()` first |
 | No max radius limit | `radius_km=999999999` runs a full table scan; DoS via expensive bounding-box query |
 | Skip bounding-box pre-filter | Haversine runs on all rows; O(n) for every nearby query |
-| Allow inverted bounding box | `min_lat > max_lat` returns empty results silently or crashes SQL |
+| Allow inverted bounding box | `min_lat > max_lat` silently returns empty results or causes unexpected behavior |
 | Register `/{id}` before `/nearby` and `/bbox` | `GET /places/nearby` captured by `{id}` → 404 or wrong handler |
 | Store coordinates as TEXT | Bounding box SQL `BETWEEN` requires numeric comparison; TEXT comparison is lexicographic |
 | `cos(deg2rad($lat))` without `max(..., 0.001)` | Division by zero at poles (lat = ±90) |

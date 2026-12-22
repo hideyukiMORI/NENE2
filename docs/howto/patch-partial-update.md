@@ -10,7 +10,7 @@ related: [implement-patch-endpoint, json-merge-patch, optimistic-lock-patch-vers
 
 > **FT reference**: FT326 (`NENE2-FT/patchlog`) — JSON Merge Patch (RFC 7396) partial update: null field reset, immutable field rejection, ETag/If-Match, owner-only mutation, 42 tests / 141 assertions PASS.
 
-This guide shows how to implement a `PATCH` endpoint following JSON Merge Patch semantics: only provided fields are updated, `null` resets to default, and immutable fields are rejected.
+This guide shows how to implement a `PATCH` endpoint following JSON Merge Patch semantics: only provided fields are updated, `null` resets a field to its default, and immutable fields are rejected.
 
 ## Schema
 
@@ -132,7 +132,7 @@ PATCH /documents/1  {"body": [1,2]}  → 422  // array instead of string
 | Anti-pattern | Risk |
 |---|---|
 | Treat a missing field the same as `null` | Caller cannot clear a field; `undefined` ≠ `null` in Merge Patch |
-| Allow patching `owner_id` | Ownership transfer via API without authorization flow |
+| Allow patching `owner_id` | Ownership transfer via API without an authorization flow |
 | Return 403 for cross-owner access | Reveals that the document exists; return 404 instead |
 | Replace entire document on PATCH | Overwrites fields the client didn't intend to change |
 | Accept immutable fields silently (no-op) | Client believes they changed `id`; silent failure causes confusion |

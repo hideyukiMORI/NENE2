@@ -12,7 +12,7 @@ the setup steps and PostgreSQL-specific patterns that differ from the MySQL and 
 
 ## Docker compose setup
 
-Add a `postgres` service and set the environment variables for the `app` service:
+Add a service that uses the `postgres` image and set the environment variables for the `app` service:
 
 ```yaml
 # compose.yaml
@@ -104,9 +104,9 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` is standard PostgreSQL SQL and is also supported by SQLite ≥ 3.35 (2021). It is
+`RETURNING id` is standard PostgreSQL syntax and is also supported by SQLite ≥ 3.35 (2021). It is
 **not** supported by MySQL/MariaDB — keep your repository implementations DB-specific if you need
-to target both.
+to target both PostgreSQL and MySQL/MariaDB.
 
 ### Why not lastInsertId()?
 

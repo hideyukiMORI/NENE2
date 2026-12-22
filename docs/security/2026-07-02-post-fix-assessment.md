@@ -22,7 +22,7 @@ file path reached the logs.
 
 - **Black-box live attack (ATK):** the framework and example app were booted in
   a disposable Docker stack (Apache + mod_php 8.4 + MySQL 8.4), migrated, and
-  attacked over HTTP with a cracker mindset — malicious inputs aimed at breaking
+  attacked over HTTP with an attacker's mindset — malicious inputs aimed at breaking
   authentication, injecting SQL, leaking data, and crashing the process. Source
   was not modified; the container and its volumes were destroyed afterwards.
 - **Regression verification:** each prior `EXPOSED` finding was re-exercised with
@@ -51,7 +51,7 @@ Verdict legend: `BLOCKED` (attack defended) · `SAFE` (no attack surface) ·
 | B | API-key auth | none / wrong / prefix / SQLi-in-key / valid | 🚫 BLOCKED — all 401 except the correct key; constant-time `hash_equals` |
 | C | JWT auth | none / `alg:none` / wrong-secret / tampered-sig / expired / valid | 🚫 BLOCKED — all 401 except valid HS256; alg-confusion and signature forgery rejected |
 | D | HEAD / method (#1443) | `HEAD` on machine + bearer routes, `X-HTTP-Method-Override` | 🚫 BLOCKED — HEAD gated like GET (401); method-override ignored (405) |
-| E | Input length / type (#1450) | 100k-char title/body, 256-char title/name, array/number title | 🚫 BLOCKED — all **422** (validation-failed), not 500; 255-char and 200-char Japanese titles accepted (201) |
+| E | Input length / type (#1450) | 100k-char title/body, 256-char title/name, array/number title | 🚫 BLOCKED — all **422** (validation-failed), not 500; 255-char titles and 200-char Japanese titles accepted (201) |
 | F | Request size / DoS (#1444) | 5 MB body (Content-Length), 5 MB chunked (no Content-Length) | 🚫 BLOCKED — both **413**; the unknown-size/chunked body is now measured and capped by the framework |
 | G | Header injection | CRLF in `X-Request-Id` | 🚫 BLOCKED — no injected header; value sanitized |
 | G | Mass assignment | `id` / `is_admin` in create body | 🚫 BLOCKED — id server-assigned, extra fields ignored |
@@ -70,7 +70,7 @@ Every `EXPOSED` finding from #1441 was confirmed remediated.
 | #1443 HEAD bypasses `protectedMethods` | Medium | #1452 | Live: `HEAD` on protected routes → 401. Method-filter normalization (HEAD→GET) locked by `ApiKeyAuthenticationMiddlewareTest`; HEAD body suppression by `ResponseEmitterTest` |
 | #1444 size limit skipped for unknown-size body | Medium | #1453 | Live: 5 MB chunked (no Content-Length) → **413**. Unknown-size measurement locked by `RequestSizeLimitMiddlewareTest` |
 | #1445 raw `X-Request-Id` + full exception in logs | Low | #1451 | Live: **0** SQL/DSN/path lines and **0** ERROR records during the battery |
-| #1450 unvalidated input length/type → 500 | Low | #1451 | Live: oversized/typed input → **422** everywhere; the 500 → log-leak chain is closed at the source |
+| #1450 unvalidated input length/type → 500 | Low | #1451 | Live: oversized or wrongly typed input → **422** everywhere; the 500 → log-leak chain is closed at the source |
 | #1446 MCP write tools lacked audit/confirmation | Low | #1458 | stdio server — state-changing calls now audited; destructive calls require explicit confirmation; locked by `LocalMcpServerTest` |
 | #1447 no HSTS, weak Referrer-Policy | Low | #1457 | Live: `Referrer-Policy: strict-origin-when-cross-origin`. HSTS is opt-in and off in default wiring (correct); emission locked by `BaselineMiddlewareTest` |
 | #1448 `undici` (high) / `brace-expansion` | deps | #1456 | `npm audit`: 0 vulnerabilities |
@@ -94,18 +94,18 @@ Confirmed intact (evidence in the run above and the audit report on #1441):
 These are `INFO`-level hardening ideas, tracked for future consideration rather
 than as defects:
 
-- **MCP per-call scope authorization** — the MCP layer now audits and confirms
+- **MCP per-call scope authorization** — the MCP layer now requires confirmation for destructive calls and audits all
   state-changing calls (#1446), but does not yet validate a per-tool scope
   against the token. Real authorization is enforced at the HTTP/JWT boundary the
   call is proxied through. Adding scope checks would require exposing token
   scopes on `LocalMcpHttpClientInterface` and extending the tool catalog schema.
 - **`machineDatabasePreflight`** is a side-effecting POST catalogued with
-  `readOnlyHint`; it fails closed at the HTTP layer (API-key gated) but the hint
+  `readOnlyHint`; it fails closed at the HTTP layer (API-key gated), but the hint
   could mislead an LLM client.
 - **`InMemoryRateLimitStorage`** is non-atomic and single-process — documented as
   dev-only; production deployments must use a shared atomic store.
 - **Front controller** has no bootstrap-level `try/catch`; protection against leaks before the
-  pipeline depends on `display_errors=Off` (set in the shipped image).
+  pipeline starts depends on `display_errors=Off` (set in the shipped image).
 - **Docs toolchain** (`esbuild`/`vite`/`vitepress`) carries dev-server-only
   advisories with no upstream fix; not part of the production runtime.
 

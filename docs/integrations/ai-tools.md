@@ -23,7 +23,7 @@ For normal code or documentation work, an AI agent should:
 4. Make focused changes only.
 5. Update documentation when behavior or policy changes.
 6. Run the narrowest useful verification.
-7. Commit, push, open a PR, merge, and sync `main` unless the user narrowed the scope.
+7. Commit, push, open a PR, merge, and sync `main` unless the user has narrowed the scope.
 
 ## Design for AI Readability
 
@@ -60,7 +60,7 @@ If you encounter a `403` error on GitHub MCP operations such as `create_pull_req
 Use one of these token types:
 
 - **Classic PAT**: `repo` scope. If the repository belongs to an organization with SSO, also authorize the token for that organization after creation.
-- **Fine-grained PAT**: grant `Contents` (read) and `Pull requests` (read and write) permissions on the target repository, plus any other scopes the MCP operations require.
+- **Fine-grained PAT**: grant `Contents` (read) and `Pull requests` (read and write) permissions on the target repository, plus any other permissions the MCP operations require.
 
 ### Where to update the token
 

@@ -56,10 +56,10 @@ $this->executor->execute(
 ```
 
 The first request for a `(key, windowStart)` pair inserts `count = 1`. Subsequent requests
-within the same window increment atomically via `DO UPDATE SET count = count + 1`.
+within the same window increment the count atomically via `DO UPDATE SET count = count + 1`.
 No `SELECT` before the `INSERT` is needed — the upsert is atomic in SQLite.
 
-After the upsert, the counter is read to detect if the limit was exceeded:
+After the upsert, the counter is read to check whether the limit was exceeded:
 
 ```php
 $row   = $this->executor->fetchOne(
@@ -75,7 +75,7 @@ if ($count > $this->limit) {
 ```
 
 The check fires **after** the increment. This means the (limit+1)th request is counted
-before being rejected — the counter reaches `limit + 1` for over-limit requests.
+before being rejected — the counter goes past `limit` for over-limit requests.
 This is intentional: the count accurately reflects total attempts, not just allowed ones.
 
 ---
@@ -110,7 +110,7 @@ At `:60` a new window starts and the counter resets.
 |---|---|---|
 | Implementation | Single upsert per request | Multiple reads/writes across buckets |
 | Memory | 1 row per (key, window) | N rows per key (sub-buckets) |
-| Burst at boundary | Yes — 2× limit possible at window edge | No — smoothly limits across time |
+| Burst at boundary | Yes — 2× limit possible at window edge | No — limits requests smoothly over time |
 | Common use | Simple APIs, internal tools | Public-facing APIs, strict fairness |
 
 ---
@@ -167,7 +167,7 @@ Each client is identified by its `X-Client-Key` header. A missing header falls b
 
 - Use a verified user ID or API key extracted from an authenticated session — not a
   header the client can forge.
-- Use `$_SERVER['REMOTE_ADDR']` (after proxy stripping) for IP-based limiting.
+- Use `$_SERVER['REMOTE_ADDR']` (after resolving the real client IP behind trusted proxies) for IP-based limiting.
 - Never use `X-Forwarded-For` directly — a client can spoof it to bypass limits.
 
 ---
@@ -188,7 +188,7 @@ public function currentCount(string $key, string $now): int
 ```
 
 `GET /status?key=xxx` returns the current counter without incrementing it.
-This is used for monitoring dashboards or client-side backoff logic.
+This is useful for monitoring dashboards or client-side backoff logic.
 
 ---
 
@@ -207,7 +207,7 @@ public function pruneExpired(string $now): int
 ```
 
 Old windows accumulate over time. `pruneExpired()` deletes rows older than two window
-durations ago (current window + previous window are kept; older ones are removed).
+durations (the current and previous windows are kept; older ones are removed).
 
 Run `pruneExpired()` from a background task or after each request (with sampling —
 e.g., `rand(0, 99) === 0` to run on ~1% of requests):

@@ -9,15 +9,15 @@ ft: FT276
 
 # How-to: Idempotency-Key Pattern
 
-> **FT reference**: FT276 (`NENE2-FT/csrflog`) — Idempotency-Key header for state-changing requests: UNIQUE DB constraint, replay returns original result (200), body changes on replay are ignored, race condition handled by DatabaseConstraintException, 15 tests / 30 assertions PASS.
+> **FT reference**: FT276 (`NENE2-FT/csrflog`) — Idempotency-Key header for state-changing requests: UNIQUE DB constraint, replay returns original result (200), body changes on replay are ignored, race condition handled by catching DatabaseConstraintException, 15 tests / 30 assertions PASS.
 >
 > **ATK assessment**: ATK-01 through ATK-12 included at the end of this document.
 
-Prevent duplicate orders or resource creation caused by network retries by requiring clients to supply an `Idempotency-Key` header on every state-changing request.
+Prevent network retries from creating duplicate orders or other resources by requiring clients to supply an `Idempotency-Key` header on every state-changing request.
 
 ## Why it matters
 
-When a client sends `POST /orders` and the network drops before it receives a response, it will retry. Without idempotency, that retry creates a second order. With an `Idempotency-Key`, the server can detect the retry and return the original result instead of creating a duplicate.
+When a client sends `POST /orders` and the network drops before the response arrives, the client will typically retry. Without idempotency, that retry creates a second order. With an `Idempotency-Key`, the server can detect the retry and return the original result instead of creating a duplicate.
 
 Stripe, GitHub, and many other production APIs use this exact pattern.
 
@@ -102,7 +102,7 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 
 ### Replay returns 200, not 201
 
-The second request is a replay, not a creation. Using `200 OK` tells the client "you've seen this before" without creating confusion about what was created.
+The second request is a replay, not a creation. Using `200 OK` tells the client that this request was already processed, without implying that a new resource was created.
 
 ### Replay ignores the body
 
@@ -141,7 +141,7 @@ const response = await fetch('/orders', {
 
 ## Reading the header
 
-PSR-7 header names are case-insensitive. `getHeaderLine('Idempotency-Key')`, `getHeaderLine('idempotency-key')`, and `getHeaderLine('IDEMPOTENCY-KEY')` all return the same value. NENE2 uses Nyholm/PSR-7 which implements this correctly.
+PSR-7 header names are case-insensitive. `getHeaderLine('Idempotency-Key')`, `getHeaderLine('idempotency-key')`, and `getHeaderLine('IDEMPOTENCY-KEY')` all return the same value. NENE2 uses Nyholm/PSR-7, which implements this correctly.
 
 ---
 
@@ -150,7 +150,7 @@ PSR-7 header names are case-insensitive. `getHeaderLine('Idempotency-Key')`, `ge
 ### ATK-01 — Omit Idempotency-Key to bypass duplicate check 🚫 BLOCKED
 
 **Attack**: Send `POST /orders` without the `Idempotency-Key` header.
-**Result**: BLOCKED — `trim($request->getHeaderLine('Idempotency-Key')) === ''` → 422 with `missing-idempotency-key` problem detail. No order is created.
+**Result**: BLOCKED — `trim($request->getHeaderLine('Idempotency-Key')) === ''` → 422 with a `missing-idempotency-key` problem detail. No order is created.
 
 ---
 
@@ -198,15 +198,15 @@ PSR-7 header names are case-insensitive. `getHeaderLine('Idempotency-Key')`, `ge
 
 ### ATK-08 — Missing required body fields 🚫 BLOCKED
 
-**Attack**: Send `{quantity: 1}` without `item` field.
+**Attack**: Send `{quantity: 1}` without the `item` field.
 **Result**: BLOCKED — `if ($item === '')` → 422 validation error.
 
 ---
 
 ### ATK-09 — CSRF via cross-origin browser request 🚫 BLOCKED (design)
 
-**Attack**: Malicious website makes a cross-origin `POST /orders` request from a browser.
-**Result**: BLOCKED (by design) — JSON APIs require `Content-Type: application/json`. Browser CSRF attacks can only send form-encoded or plain-text bodies via `<form>` without a preflight. A JSON body triggers a CORS preflight; the server's CORS policy determines whether cross-origin writes are allowed. Additionally, requiring `Idempotency-Key` provides secondary protection since forged requests cannot predict a unique key.
+**Attack**: A malicious website makes a cross-origin `POST /orders` request from a browser.
+**Result**: BLOCKED (by design) — JSON APIs require `Content-Type: application/json`. Without triggering a preflight, browser CSRF attacks can only send form-encoded or plain-text bodies via `<form>`. A JSON body triggers a CORS preflight; the server's CORS policy determines whether cross-origin writes are allowed. Additionally, requiring `Idempotency-Key` provides secondary protection since forged requests cannot predict a unique key.
 
 ---
 
@@ -220,14 +220,14 @@ PSR-7 header names are case-insensitive. `getHeaderLine('Idempotency-Key')`, `ge
 ### ATK-11 — Float/string quantity coercion 🚫 BLOCKED
 
 **Attack**: Send `{quantity: "1"}` or `{quantity: 1.5}` (string or float).
-**Result**: BLOCKED — `is_int($body['quantity'])` rejects strings and floats; `1.5` is float → 422.
+**Result**: BLOCKED — `is_int($body['quantity'])` rejects strings and floats; `1.5` is a float → 422.
 
 ---
 
 ### ATK-12 — SQL injection via Idempotency-Key 🚫 BLOCKED
 
 **Attack**: Send `Idempotency-Key: '; DROP TABLE orders; --`.
-**Result**: BLOCKED — the key is used only in parameterized queries (`WHERE idempotency_key = ?`). SQL injection via header value is not possible.
+**Result**: BLOCKED — the key is used only in parameterized queries (`WHERE idempotency_key = ?`). SQL injection via the header value is not possible.
 
 ---
 

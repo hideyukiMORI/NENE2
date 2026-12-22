@@ -25,7 +25,7 @@ Security guarantees:
 
 | Concern | Technique |
 |---|---|
-| IDOR — another user's consents | All queries scope `WHERE user_id = :user_id` |
+| IDOR — another user's consents | All queries are scoped with `WHERE user_id = :user_id` |
 | Mass assignment (granted field) | `granted` is server-controlled; body cannot override |
 | SQL injection in purpose | `ctype_alnum()` — alphanumeric only |
 | ReDoS in purpose | `ctype_alnum()` O(n) — no regex |
@@ -58,7 +58,7 @@ CREATE TABLE consent_history (
 );
 ```
 
-`UNIQUE(user_id, purpose)` enables atomic upsert. `consent_history` is append-only — never updated.
+`UNIQUE(user_id, purpose)` enables an atomic UPSERT. `consent_history` is append-only — never updated.
 
 ---
 
@@ -89,7 +89,7 @@ ON CONFLICT(user_id, purpose) DO UPDATE
 SET granted = 0, updated_at = :now
 ```
 
-UPSERT on `UNIQUE(user_id, purpose)` is atomic — prevents race conditions where simultaneous grant+withdraw could create a duplicate row.
+UPSERT on `UNIQUE(user_id, purpose)` is atomic, which prevents race conditions where simultaneous grant and withdraw requests could create a duplicate row.
 
 ---
 
@@ -150,7 +150,7 @@ public function listForUser(int $userId): array
 }
 ```
 
-Returning 404 for an unknown user leaks "this user_id does not exist." Always return 200 with empty data.
+Returning 404 for an unknown user reveals that the user ID does not exist. Always return 200 with empty data.
 
 ---
 
@@ -162,7 +162,7 @@ Returning 404 for an unknown user leaks "this user_id does not exist." Always re
 WHERE user_id = :user_id AND purpose = :purpose
 ```
 
-No cross-user query ever touches another user's record.
+No query ever touches another user's record.
 
 ---
 
@@ -189,7 +189,7 @@ The endpoint itself determines the `granted` value. A body field can never overr
 | History | 200 | `{data: [{id, purpose, granted, created_at}, ...], total: N}` |
 | Unknown user | 200 | `{data: [], total: 0}` — not 404 |
 
-`user_id` is **never** included in any response — it is implicit from `X-User-Id`.
+`user_id` is **never** included in any response — it is implied by `X-User-Id`.
 
 ---
 

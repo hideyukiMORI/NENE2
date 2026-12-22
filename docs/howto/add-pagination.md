@@ -52,7 +52,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `$defaultLimit` | `20` | Returned when `?limit=` is absent |
+| `$defaultLimit` | `20` | Used when `?limit=` is absent |
 | `$maxLimit` | `100` | Maximum allowed value; returns 422 if exceeded |
 
 ## Step 3 — Handle the 422 error
@@ -83,7 +83,7 @@ No additional error handling is needed in the handler.
 
 `PaginationQueryParser::parse()` reads `getQueryParams()` from the PSR-7 request, casts values to
 `int`, validates them, and returns a `PaginationQuery` DTO. Non-numeric values are coerced to `0`
-(PHP's `(int)` casting behaviour) and then caught by the `limit < 1` check.
+(PHP's `(int)` casting behaviour); a non-numeric `limit` is then caught by the `limit < 1` check.
 
 ## Step 4 — Use `PaginationResponse` to standardise the envelope
 
@@ -107,7 +107,7 @@ return $this->response->create(
 ## Step 5 — Include the total record count (optional)
 
 Pass `total` to `PaginationResponse` when the repository supports a count query. Clients use
-this to determine the last page without an extra request.
+the total to determine the last page without an extra request.
 
 ```php
 // In the repository:
@@ -169,7 +169,7 @@ $tags = QueryStringParser::array($request, 'tags'); // list<string>|null
 when the parameter is absent or produces an empty list after filtering.
 
 `array()` handles PHP-style repeated keys (`?key[]=v1&key[]=v2`). PSR-7 implementations parse
-these into `['key' => ['v1', 'v2']]` in `getQueryParams()`. Returns `null` when the key is absent
+these into `['key' => ['v1', 'v2']]` in `getQueryParams()`. The method returns `null` when the key is absent
 or the value is not an array.
 
 ## See also

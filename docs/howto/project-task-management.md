@@ -12,7 +12,7 @@ related: [add-second-entity, implement-patch-endpoint, add-pagination]
 
 Demonstrates a two-level nested resource API where tasks are owned by projects,
 with parent existence validation, selective PATCH updates via `array_key_exists()`,
-status allowlist via CHECK constraint, priority as an integer, and `204 No Content`
+a status allowlist enforced by a CHECK constraint, priority as an integer, and `204 No Content`
 for DELETE responses.
 
 ---
@@ -165,7 +165,7 @@ public function update(int $projectId, int $taskId, ?string $title, ?string $sta
 }
 ```
 
-The null-coalescing `??` merges provided values with the existing record. A single
+The null-coalescing operator (`??`) merges the provided values with the existing record. A single
 `UPDATE` always runs (no dynamic column list needed) — the existing value simply
 replaces itself when a field is absent.
 
@@ -186,7 +186,7 @@ if (isset($body['priority'])) {
 }
 ```
 
-`is_numeric()` would pass `"1"` and `1.0` — use `is_int()` for strict integer-only
+`is_numeric()` would accept `"1"` and `1.0` — use `is_int()` for strict integer-only
 validation. Note: `priority` is optional on creation (defaults to `0`); on PATCH, the
 same check applies inside the `array_key_exists('priority', $body)` block.
 
@@ -226,7 +226,7 @@ if ($status !== null && !in_array($status, $validStatuses, true)) {
 }
 ```
 
-`QueryStringParser::string()` returns `null` when the parameter is absent — no filter
+`QueryStringParser::string()` returns `null` when the parameter is absent, so no filter is
 applied. An invalid value returns `422 Unprocessable Entity` rather than silently
 returning an empty list.
 
@@ -287,7 +287,7 @@ public function delete(int $projectId, int $taskId): void
 ```
 
 If the task does not exist (or belongs to a different project), `TaskNotFoundException`
-is thrown → `404 Not Found` before any DELETE executes.
+is thrown before any DELETE executes, and the client receives `404 Not Found`.
 
 ---
 
@@ -298,11 +298,11 @@ is thrown → `404 Not Found` before any DELETE executes.
 | `PaginationQueryParser::parse()` | Reads `?limit=` and `?offset=` with safe defaults |
 | `PaginationResponse` | Produces `{ items, total, limit, offset }` envelope |
 | `ValidationException` / `ValidationError` | Structured `422` with `errors` array |
-| `QueryStringParser::string()` | Reads a named query string parameter, returns `null` if absent |
+| `QueryStringParser::string()` | Reads a named query string parameter; returns `null` if absent |
 | `JsonRequestBodyParser::parse()` | Decodes JSON body |
 | `JsonResponseFactory::create()` | Encodes JSON response |
 | `JsonResponseFactory::createEmpty()` | Produces body-less response (e.g. `204`) |
-| `Router::PARAMETERS_ATTRIBUTE` | Retrieves path parameters from the request |
+| `Router::PARAMETERS_ATTRIBUTE` | Request attribute key used to read the path parameters |
 
 ---
 

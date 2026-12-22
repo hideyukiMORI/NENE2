@@ -8,7 +8,7 @@ related: [add-rate-limiting, quota-management, admin-report-aggregation]
 
 # How-to: API Usage Metering & Quota Management
 
-> **FT reference**: FT321 (`NENE2-FT/meterlog`) — Per-user daily quota management, machine-key protected usage recording, per-endpoint breakdown, IDOR protection, remaining-never-negative guarantee, 24 tests / 92 assertions PASS.
+> **FT reference**: FT321 (`NENE2-FT/meterlog`) — Per-user daily quota management, machine-key-protected usage recording, per-endpoint breakdown, IDOR protection, remaining-never-negative guarantee, 24 tests / 92 assertions PASS.
 
 This guide shows how to build a usage metering system that tracks API calls per user per day and enforces configurable daily quotas.
 
@@ -235,7 +235,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 | Anti-pattern | Risk |
 |---|---|
 | Let `remaining` go negative | Confusing negative numbers; gate logic breaks |
-| No machine-key on usage recording | Any client inflates/deflates another user's quota |
+| No machine key on usage recording | Any client can inflate another user's usage and exhaust their quota |
 | No IDOR check on breakdown | Endpoint usage patterns leak to unauthorized users |
 | Record usage before quota check | Rejected calls still consume quota |
-| Allow `daily_limit=0` | User permanently locked out from start |
+| Allow `daily_limit=0` | User permanently locked out from the start |

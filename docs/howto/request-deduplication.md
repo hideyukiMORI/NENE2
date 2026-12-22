@@ -8,7 +8,7 @@ related: [idempotency-key, idempotency, idempotency-key-api]
 
 # How to Add Request Deduplication
 
-Prevent duplicate processing from network retries or double-clicks using an `Idempotency-Key` header. The server caches responses per key and replays them on subsequent identical requests.
+Use an `Idempotency-Key` header to prevent duplicate processing caused by network retries or double-clicks. The server caches responses per key and replays them for subsequent requests that use the same key.
 
 ## Schema
 
@@ -29,8 +29,8 @@ CREATE TABLE idempotency_keys (
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/payments` | Process payment (idempotency-key required) |
-| `POST` | `/orders` | Create order (idempotency-key required) |
+| `POST` | `/payments` | Process payment (`Idempotency-Key` required) |
+| `POST` | `/orders` | Create order (`Idempotency-Key` required) |
 
 ## Handler Pattern
 
@@ -94,5 +94,5 @@ $expiresAt = (new \DateTimeImmutable($now, new \DateTimeZone('UTC')))
 - **SQL injection via key header**: parameterized queries store malicious keys as literals.
 - **Replay flood**: 10 identical requests create exactly 1 record in the business table.
 - **Whitespace-only key**: `trim()` before the empty check prevents `"   "` from being accepted as a valid key.
-- **Type injection in numeric fields**: the `ctype_digit()` check rejects partial-integer strings.
+- **Type injection in numeric fields**: the `ctype_digit()` check rejects strings that are only partly numeric.
 - **No internal leaks**: 400/422 responses contain only the `error` or `errors` fields — no paths, stack traces, or engine details.

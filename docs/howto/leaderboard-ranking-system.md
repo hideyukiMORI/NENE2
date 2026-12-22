@@ -48,7 +48,7 @@ CREATE TABLE scores (
 );
 ```
 
-`UNIQUE (leaderboard_id, user_id)` — one score row per user per leaderboard; updates replace it.
+`UNIQUE (leaderboard_id, user_id)` — one score row per user per leaderboard; a new personal best overwrites it.
 
 ---
 
@@ -79,7 +79,7 @@ public function submitScore(int $leaderboardId, int $userId, int $score, string 
 }
 ```
 
-Returns `true` when the score is a new personal best (useful for UI feedback), `false` when ignored.
+Returns `true` when the score is a new personal best (useful for UI feedback) and `false` when the submission is ignored.
 
 ---
 
@@ -106,7 +106,7 @@ public function getUserRank(int $leaderboardId, int $userId): ?int
 }
 ```
 
-If 0 users have a higher score, rank is 1. If 5 users are higher, rank is 6. Ties get the same rank.
+If no users have a higher score, the rank is 1. If 5 users have a higher score, the rank is 6. Ties get the same rank.
 
 ---
 
@@ -132,7 +132,7 @@ if ($limit <= 0 || $limit > 100) {
 }
 ```
 
-Cap the limit to prevent `?limit=99999` from scanning the entire table.
+Falling back to the default for out-of-range values prevents `?limit=99999` from scanning the entire table.
 
 ---
 
@@ -142,7 +142,7 @@ Cap the limit to prevent `?limit=99999` from scanning the entire table.
 |----|--------|----------|--------|
 | VULN-A | IDOR: delete another user's score | 403 | Pass |
 | VULN-B | Submit score for another user | 200 (allowed) | Pass |
-| VULN-C | SQL injection in leaderboard name | 201 (verbatim) | Pass |
+| VULN-C | SQL injection in leaderboard name | 201 (stored verbatim) | Pass |
 | VULN-D | Missing X-User-Id on /rankings/me | 400 | Pass |
 | VULN-E | Non-numeric X-User-Id | not 200 | Pass |
 | VULN-F | Negative leaderboard ID | not 200 | Pass |
@@ -161,8 +161,8 @@ All 12 vulnerability tests pass. No vulnerabilities found.
 
 | Pitfall | Fix |
 |---------|-----|
-| Storing all submitted scores instead of best | `findScore()` check before INSERT; UPDATE if higher |
-| Using RANK() which may not exist in SQLite | `COUNT(*) WHERE score > ?` gives equivalent rank |
+| Storing all submitted scores instead of only the best | `findScore()` check before INSERT; UPDATE if higher |
+| Using RANK(), which may not exist in older SQLite versions | `COUNT(*) WHERE score > ?` gives equivalent rank |
 | IDOR on score DELETE | Check `$actorId !== $userId` → 403 |
 | Unclamped limit parameter causes table scan | Clamp `limit` to 1–100 range |
 | Float/string score accepted without an `is_int()` check | `!is_int($score)` rejects floats and strings produced by JSON decoding in PHP 8 |

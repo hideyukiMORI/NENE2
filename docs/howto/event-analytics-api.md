@@ -78,7 +78,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 - `properties` must be a JSON object (`is_array()` check) — scalar values fall back to `'{}'`.
 - `occurred_at` is caller-supplied or defaults to now — no server-side enforcement that
   it falls within a valid range.
-- `JSON_THROW_ON_ERROR` ensures malformed intermediate JSON throws immediately rather
+- `JSON_THROW_ON_ERROR` ensures that an encoding failure throws immediately rather
   than producing `false`.
 
 Deserialization at read time:
@@ -127,7 +127,7 @@ $rows = $this->executor->fetchAll(
 ```
 
 `strftime('%Y-%m-%d', occurred_at)` truncates the timestamp to a date. `GROUP BY`
-on the same expression groups all events in the same day together. Both `$from` and
+on the same expression groups all events on the same day together. Both `$from` and
 `$to` are parameterized — no string concatenation into the SQL.
 
 ### Per-type event count
@@ -143,7 +143,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-`ORDER BY count DESC` shows the most-frequent event types first.
+`ORDER BY count DESC` shows the most frequent event types first.
 
 ### Unique users per day
 
@@ -235,7 +235,7 @@ verified identity in the token/session, never from the request body.
 far in the future, distorting time-series statistics.
 
 **Verdict**: **EXPOSED** — validate that `occurred_at` falls within an acceptable
-window (e.g., last 24 hours to +5 minutes) and reject out-of-range timestamps.
+window (e.g., from 24 hours ago to 5 minutes from now) and reject out-of-range timestamps.
 
 ---
 
@@ -255,7 +255,7 @@ return `NULL`, so the query returns no rows rather than all rows.
 
 **Observed**: `json_extract()` treats the entire second argument as a path expression.
 Malformed paths (`$.x"] OR 1=1 --`) return `NULL` for every row — no SQL injection.
-However, the behaviour depends on SQLite's JSON implementation — a defense-in-depth
+However, the behavior depends on SQLite's JSON implementation — a defense-in-depth
 approach would validate `$propertyKey` with `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)`.
 
 **Verdict**: **PARTIALLY BLOCKED** — SQLite's `json_extract()` sandboxes the path
@@ -273,7 +273,7 @@ types inflate the `countPerType` result set.
 ```
 
 **Impact**: Unbounded cardinality in `GROUP BY event_type` can cause memory pressure.
-Storage bloat from very long strings.
+Very long strings also bloat storage.
 
 **Verdict**: **EXPOSED** — add a max-length check (e.g., 100 characters) and optionally
 an event-type allowlist.
@@ -331,7 +331,7 @@ limiting on the write endpoint.
 **Impact**: Without authentication, this leaks daily active user counts — a sensitive
 business metric.
 
-**Verdict**: **EXPOSED** (same root as V-02). Restrict or authenticate stats endpoints.
+**Verdict**: **EXPOSED** (same root cause as V-02). Restrict or authenticate stats endpoints.
 
 ---
 
@@ -353,7 +353,7 @@ business metric.
 **Critical fixes before production**:
 1. **V-01 / V-02 / V-10** — Add authentication (API key or JWT) to write and stats endpoints
 2. **V-03** — Derive `user_id` from verified identity, not request body
-3. **V-04** — Validate `occurred_at` falls within an acceptable time window
+3. **V-04** — Validate that `occurred_at` falls within an acceptable time window
 4. **V-05** — Add `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)` validation
 5. **V-06** — Add `event_type` max-length check (e.g., 100 chars)
 6. **V-08** — Add `properties` size limit (e.g., 64 KB)

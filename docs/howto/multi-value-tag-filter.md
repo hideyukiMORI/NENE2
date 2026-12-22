@@ -12,7 +12,7 @@ related: [dynamic-filter-query, tagging-system, tag-label-api]
 
 Demonstrates multi-tag filtering on a posts API using a normalized M:N join table.
 Supports AND semantics (posts that have **all** given tags) and OR semantics
-(posts that have **any** given tag), with two client-side query formats:
+(posts that have **any** given tag), with two query-string formats:
 comma-separated (`?tags=php,api`) and PHP-style array (`?tags[]=php&tags[]=api`).
 
 ---
@@ -21,7 +21,7 @@ comma-separated (`?tags=php,api`) and PHP-style array (`?tags[]=php&tags[]=api`)
 
 | Method | Path          | Description                                       |
 |--------|---------------|---------------------------------------------------|
-| `POST` | `/posts`      | Create a post with optional tags array            |
+| `POST` | `/posts`      | Create a post with an optional tags array         |
 | `GET`  | `/posts`      | List posts (filterable by tags, AND or OR)        |
 | `GET`  | `/posts/{id}` | Get a single post with its tags                   |
 
@@ -166,7 +166,7 @@ No `HAVING` clause is needed — any single matching tag qualifies the post.
 
 The list endpoint accepts tags in two formats to accommodate different clients:
 
-| Format | Example | Source |
+| Format | Example | Parsed by |
 |--------|---------|--------|
 | Comma-separated | `?tags=php,api` | `QueryStringParser::commaSeparated()` |
 | PHP array style | `?tags[]=php&tags[]=api` | PSR-7 `getQueryParams()` |
@@ -201,10 +201,10 @@ private function extractTags(ServerRequestInterface $request): array
 ```
 
 `QueryStringParser::commaSeparated()` handles `?tags=php,api` and returns `null` if
-the parameter is absent. When `null`, the fallback checks `getQueryParams()['tags']`,
+the parameter is absent. If it returns `null`, the fallback checks `getQueryParams()['tags']`,
 which PSR-7 implementations parse from `?tags[]=php&tags[]=api` as a PHP array.
 
-The mode parameter selects AND vs OR:
+The mode parameter selects AND or OR semantics:
 
 ```php
 $mode  = QueryStringParser::string($request, 'mode') ?? 'all'; // 'all' = AND, 'any' = OR
@@ -240,7 +240,7 @@ private function hydrateWithTags(array $row): Post
 ```
 
 This performs one extra query per post to load its tags. For small datasets this is
-acceptable. For large result sets, replace with a single `GROUP_CONCAT` or
+acceptable. For large result sets, replace this with a single `GROUP_CONCAT` or
 `json_group_array` query:
 
 ```sql
@@ -274,4 +274,4 @@ An empty tag list (`tags=[]` or absent `tags`) always returns all posts in both 
 - [`tagging-system.md`](tagging-system.md) — tag/label management with entity-scoped M:N relationships
 - [`tag-label-api.md`](tag-label-api.md) — tag taxonomy with tag entity CRUD and list filtering
 - [`note-management-with-tags.md`](note-management-with-tags.md) — note tags with owner scoping
-- [`cursor-pagination.md`](cursor-pagination.md) — combining cursor pagination with tag filter
+- [`cursor-pagination.md`](cursor-pagination.md) — combining cursor pagination with tag filtering
