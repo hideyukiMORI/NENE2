@@ -184,7 +184,7 @@ public function register(Router $router): void
 ### V-10 — XSS ペイロードがリテラルとして保存される ✅ SAFE
 
 **リスク**: `"name": "<script>alert(1)</script>"` がブラウザで実行される。
-**判定**: SAFE — API は `application/json` を返します。JSON エンコードが `<` と `>` をエスケープします。API 層に HTML レンダリングはありません。
+**判定**: SAFE — API は `application/json` を返し、ブラウザはこれを HTML としてレンダリングしません。JSON エンコードは `<` と `>` をエスケープしません。API 層に HTML レンダリングはありません。
 
 ---
 

@@ -54,7 +54,7 @@ seine gesamte Eingabe als wörtliche Zeichenkette gebunden — das SQL wird nich
 ### 2. LIKE-Wildcard-Injection: parametrisierte Wildcards
 
 ```php
-// ❌ Interpoliertes LIKE — injizierbar UND wildcard-escapiert
+// ❌ Interpoliertes LIKE — injizierbar, und Wildcards werden nicht escapiert
 $rows = $db->fetchAll("SELECT * FROM products WHERE name LIKE '%{$q}%'");
 
 // ✅ Parametrisierte Wildcard — der ?-Wert wird nach der ||-Konkatenation gebunden
@@ -71,8 +71,8 @@ wird als Parameter gebunden — die `%`-Wildcards sind Literale im SQL-String, n
 NICHT escaped. Eine Suche nach `%` würde alles treffen. Für den Produktiveinsatz LIKE-Metazeichen escapen:
 
 ```php
-$escaped = str_replace(['%', '_', '\\'], ['\\%', '\\_', '\\\\'], $q);
-$rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped, $escaped]);
+$escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+$rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped]);
 ```
 
 ### 3. ORDER BY-Injection: Spalten-Allowlist
@@ -231,7 +231,7 @@ die SQL-WHERE-Logik. Beide geben dasselbe (leere) Ergebnisset zurück.
 
 ---
 
-### ATK-09 — Second-Order Injection: gespeicherter Payload wird später abgerufen
+### ATK-09 — Second-Order-Injection: gespeicherter Payload wird später abgerufen
 
 **Angriff**: Produkt mit SQL im Namen erstellen, dann alle Produkte abrufen.
 
@@ -289,8 +289,8 @@ trifft keine normalen Produktnamen. Es findet keine Injection statt.
 GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 ```
 
-**Beobachtet**: PDO führt nur eine Anweisung pro `query()`/`prepare()`-Aufruf aus — gestapelte Abfragen
-werden standardmäßig nicht unterstützt. Selbst wenn PDO mehrere Anweisungen erlaubte, würde der Wert als
+**Beobachtet**: Mit nativen Prepared Statements (NENE2 setzt `PDO::ATTR_EMULATE_PREPARES` auf `false`) führt PDO nur eine Anweisung pro `prepare()`-Aufruf aus — gestapelte Abfragen
+werden nicht unterstützt. Selbst wenn PDO mehrere Anweisungen erlaubte, würde der Wert als
 Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wörtlicher LIKE-Suchtext behandelt.
 
 **Urteil**: **BLOCKED** — parametrisierte Bindung + PDO-Single-Statement-Modus verhindern gestapelte Abfragen.

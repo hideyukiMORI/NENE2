@@ -235,7 +235,7 @@ private function parseAddBody(array $body): array
 
 ---
 
-## AppFactory 连接示例
+## AppFactory 装配示例
 
 为测试或轻量入口点启动应用：
 
@@ -296,7 +296,7 @@ $res = $this->req('GET', '/cart', ['X-User-Id' => '2']);
 $this->assertSame(0, $this->json($res)['count']);
 ```
 
-> **SQLite 外键注意事项**：`PdoConnectionFactory` 设置了 `PRAGMA foreign_keys = ON`。通过独立 PDO 实例填充测试数据时，同样要在那个连接上设置相同的 pragma——否则，如果某些行的外键目标是通过另一个连接句柄插入的，JOIN 会静默丢弃这些行。
+> **SQLite 外键注意事项**：`PdoConnectionFactory` 设置了 `PRAGMA foreign_keys = ON`。通过独立 PDO 实例填充测试数据时，同样要在那个连接上设置相同的 pragma——否则，外键目标不存在的行会被插入而不报错，随后 JOIN 会静默丢弃这些行。
 
 ---
 

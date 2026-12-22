@@ -116,7 +116,7 @@ Slots sind **halboffen**: `[starts_at, ends_at)`. Das Ende einer Buchung darf mi
 // 09:00–10:00 buchen
 POST /resources/1/book  {"starts_at": "09:00", "ends_at": "10:00"}  → 201
 
-// Überlappend — beginnt innerhalb bestehenden Slots
+// Angrenzend — beginnt genau dann, wenn der bestehende Slot endet
 POST /resources/1/book  {"starts_at": "10:00", "ends_at": "11:00"}  → 201  ✅ angrenzend, erlaubt
 
 // Überlappend — innen
@@ -162,7 +162,7 @@ X-User-Id: 101
 → 404
 ```
 
-**403 (nicht 404) bei Stornierung durch den falschen Benutzer zurückgeben** — 404 würde es Benutzern erlauben, die Buchungs-IDs anderer Benutzer zu erkunden. Die Buchung existiert; der Anfragende ist nicht der Eigentümer.
+**403 (nicht 404) bei Stornierung durch den falschen Benutzer zurückgeben** — die Buchung existiert; der Anfragende ist nicht der Eigentümer. Beachten Sie, dass 403 verrät, dass die Buchungs-ID existiert; geben Sie stattdessen 404 zurück, falls das relevant ist.
 
 ```php
 // Nach Stornierung ist Slot frei
@@ -225,7 +225,7 @@ Admins erhalten `user_id` in der Antwort; die Endpunkte für Benutzer geben `use
 |---|---|
 | Überlappungsprüfung: geschlossene Intervalle | Angrenzende Slots (Ende von A = Start von B) werden fälschlicherweise als überlappend abgelehnt |
 | `user_id` in öffentlichen Buchungsantworten zurückgeben | Gibt preis, wem welche Buchung gehört, und ermöglicht so Benutzer-Enumeration |
-| 404 bei Stornierung durch den falschen Benutzer zurückgeben | Angreifer bestätigt, dass die Buchung existiert; 403 verwenden, um die fehlende Eigentümerschaft anzuzeigen |
+| 404 bei Stornierung durch den falschen Benutzer zurückgeben | Verbirgt die fehlende Eigentümerschaft vor dem Client; 403 verwenden, um sie anzuzeigen |
 | `starts_at >= ends_at` akzeptieren | Buchungen mit einer Dauer von 0 oder mit negativer Dauer verfälschen Verfügbarkeitsberechnungen |
 | Kein resource_id-Scoping in Überlappungsabfrage | Buchung von Benutzer A auf Ressource 1 blockiert Ressource 2 (vermeintlicher Konflikt) |
 | `user_id` aus dem Request-Body vertrauen | Angreifer bucht im Namen beliebiger Benutzer; Identität immer aus dem `X-User-Id`-Header lesen |

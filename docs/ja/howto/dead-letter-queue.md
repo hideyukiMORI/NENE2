@@ -64,7 +64,7 @@ if ($maxRetries < 1 || $maxRetries > 10) {
 
 ---
 
-## 次の pending メッセージのクレーム
+## 次の pending メッセージの取得（claim）
 
 ワーカーは `POST /queues/{queue}/claim` を呼び出してメッセージを 1 件デキューします:
 
@@ -147,7 +147,7 @@ public function fail(int $id, string $error, string $now): ?Message
 | 4 回目の失敗 | 16 秒 | 2^4 |
 | 5 回目の失敗 | → dead | リトライ使い切り |
 
-`min(2 ** $newRetryCount, 3600)` はバックオフの上限を 1 時間に制限します。リトライ回数が多くても、遅延が何日にも及ぶのを防ぎながら、サービスが回復する時間を確保します。
+`min(2 ** $newRetryCount, 3600)` はバックオフの上限を 1 時間に制限します。`max_retries` は 10 に制限されているため、バックオフが 512 秒を超えることはありません。したがって、この上限が意味を持つのは `max_retries` の制限を引き上げた場合だけです。
 
 ---
 

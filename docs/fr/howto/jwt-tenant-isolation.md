@@ -73,7 +73,7 @@ $claims   = $verifier->verify($token);
 
 Un token altéré (signature invalide) → 401.
 
-## Endpoints scopés par tenant
+## Endpoints limités au tenant
 
 Toutes les opérations sur les notes nécessitent un token Bearer valide. Le `tenant_id` est extrait des claims JWT vérifiées.
 

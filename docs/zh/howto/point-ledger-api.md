@@ -115,7 +115,7 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 
 每笔赚取交易的上限为 10,000。管理员调整上限为 100,000（更高，因为这是特权修正操作）。
 
-## 超额提款防护
+## 透支防护
 
 ```php
 $balance = $this->repository->getBalance($targetUserId);
@@ -220,7 +220,7 @@ private function formatTransaction(array $t): array
 
 ---
 
-### ATK-03 — 向其他用户自赠 🚫 BLOCKED
+### ATK-03 — 向其他用户授予积分 🚫 BLOCKED
 
 **攻击**：`POST /users/3/points/earn`，带 `X-User-Id: 2` 和 `amount: 99999`。
 **结论**：🚫 BLOCKED——操作者（2）≠ 目标（3）且非管理员 → 403。目标余额保持为 0。
@@ -262,14 +262,14 @@ private function formatTransaction(array $t): array
 
 ---
 
-### ATK-09 — 通过重用 reference_id 双重信用 🚫 BLOCKED
+### ATK-09 — 通过重用 reference_id 重复入账 🚫 BLOCKED
 
 **攻击**：用 `reference_id: "order-999"` 赚取 500 积分，然后重复相同请求。
 **结论**：🚫 BLOCKED——第二次调用通过 `findByReferenceId()` 找到现有交易 → 200，返回相同交易。余额保持 500（而非 1000）。
 
 ---
 
-### ATK-10 — 通过重用 reference_id 双重扣除 🚫 BLOCKED
+### ATK-10 — 通过重用 reference_id 重复扣除 🚫 BLOCKED
 
 **攻击**：在余额为 1000 时，用 `reference_id: "redemption-777"` 消费 300 积分，然后重复该请求。
 **结论**：🚫 BLOCKED——第二次调用返回原始消费交易（200）。余额保持 700（而非 400）。

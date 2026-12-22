@@ -127,7 +127,7 @@ LIMIT ?
 GET /leaderboards/1/rankings/me
 X-User-Id: 1
 
-→ 200  {"rank": 2, "score": 300}
+→ 200  {"rank": 3, "score": 300}
 
 // Pas encore sur ce leaderboard
 GET /leaderboards/1/rankings/me
@@ -158,9 +158,9 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 
 ---
 
-## ATK Assessment — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
-### ATK-01 — Soumettre un score pour un autre utilisateur (IDOR corps) ⚠️ EXPOSED
+### ATK-01 — Soumettre un score pour un autre utilisateur (IDOR via le corps) ⚠️ EXPOSED
 
 **Attaque** : L'attaquant envoie `{"user_id": 2, "score": 999999}` pour pousser un autre utilisateur en tête du classement.
 **Résultat** : EXPOSED — L'endpoint utilise le `user_id` du corps de la requête sans vérifier qu'il correspond à l'acteur. Une vérification d'autorisation (`X-User-Id == body.user_id`) empêcherait cela. Pour les leaderboards compétitifs, dériver `user_id` depuis `X-User-Id` et ignorer entièrement le champ du corps.
@@ -177,7 +177,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 ### ATK-03 — Débordement d'entier de score 🚫 BLOCKED
 
 **Attaque** : L'attaquant soumet `{"score": 9999999999999999999999}` pour provoquer un débordement de l'entier stocké.
-**Résultat** : BLOCKED — Le parser JSON de PHP plafonne les grands nombres à `PHP_INT_MAX` (~9,2×10^18). La validation du type entier rejette les chaînes. Le stockage SQL `INTEGER` est 64 bits ; le débordement est infaisable en pratique.
+**Résultat** : BLOCKED — Le parser JSON de PHP décode les entiers supérieurs à `PHP_INT_MAX` (~9,2×10^18) comme des floats. La validation du type entier rejette les floats et les chaînes. Le stockage SQL `INTEGER` est 64 bits ; le débordement est infaisable en pratique.
 
 ---
 
@@ -230,7 +230,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 
 ---
 
-### ATK-11 — Rejouer un score plus bas après suppression 🚫 BLOCKED
+### ATK-11 — Rejouer un score après suppression 🚫 BLOCKED
 
 **Attaque** : L'attaquant supprime son score, puis resoumet une valeur gonflée pour réinitialiser la garde du meilleur score personnel.
 **Résultat** : BLOCKED — Après la suppression, la ligne n'existe plus ; la soumission suivante est une nouvelle entrée (`new_best: true`). C'est le comportement attendu. Si l'immuabilité historique est requise, utiliser le soft-delete (`deleted_at`) et conserver le meilleur score précédent pour bloquer toute nouvelle soumission.

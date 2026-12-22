@@ -267,7 +267,7 @@ public function testHomeReturnsHtml(): void
 - `HtmlEscaper` utilise `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5`. `"` et `'` sont tous deux échappés, et les séquences UTF-8 invalides sont substituées plutôt que supprimées.
 - La traversée de répertoire (`../`) est bloquée à l'étape de résolution de chemin. Aucun accès au système de fichiers n'a lieu avant cette vérification.
 
-Pour les garanties d'API stable de `Nene2\View\*`, consultez [ADR 0009](../adr/0009-v1.0-public-api-scope.md).
+Pour les garanties d'API stable de `Nene2\View\*`, consultez [ADR 0009](../../adr/0009-v1.0-public-api-scope.md).
 
 ---
 

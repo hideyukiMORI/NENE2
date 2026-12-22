@@ -170,7 +170,7 @@ $this->db->execute(
 );
 ```
 
-`submitted_at` 时间戳被保留——它记录请求首次提交的时间，而非当前这一轮的提交时间。
+`submitted_at` 时间戳不会被清除——它保留最近一次提交的时间，直到重新提交时被 `submit()` 覆盖。
 
 ---
 
@@ -226,7 +226,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 要添加一个可从批准或拒绝之前的任何状态到达的 `cancelled` 状态：
 
 1. 在 `ApprovalStatus` 中添加 `case Cancelled = 'cancelled';`。
-2. 在 `Draft`、`Submitted` 和 `UnderReview` 的 `allowedTransitions()` 中添加 `self::Cancelled`。
+2. 在 `Draft`、`Submitted` 和 `UnderReview` 的 `allowedTransitions()` 中添加 `self::Cancelled`，并添加一个 `self::Cancelled => []` 分支。
 3. 添加 `POST /requests/{id}/cancel` 路由和处理器。
 4. 在仓库中编写数据库 UPDATE。
 5. 更新数据库结构的 `CHECK` 约束（如果已添加）。

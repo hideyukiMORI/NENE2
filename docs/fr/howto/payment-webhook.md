@@ -34,7 +34,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## Design des endpoints
+## Conception des endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -47,8 +47,8 @@ CREATE TABLE webhook_events (
 ## Transitions d'état
 
 ```
-[créé] → pending → succeeded → refunded
-                 ↘ failed
+[created] → pending → succeeded → refunded
+                    ↘ failed
 ```
 
 Les transitions sont gérées avec une table :

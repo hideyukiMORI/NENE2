@@ -34,7 +34,7 @@ CREATE INDEX idx_scores_played_at ON scores (played_at);
 | `GET` | `/scores/{id}` | Einzelne Punktzahl abrufen |
 | `DELETE` | `/scores/{id}` | Punktzahl löschen |
 
-## Spielstand einreichen
+## Punktzahl einreichen
 
 ```php
 POST /scores
@@ -74,7 +74,7 @@ POST /scores  {"player": "Alice", "game": "tetris", "score": 0, "played_at": "20
 → 201  // score = 0 ist gültig
 ```
 
-## Spielstände auflisten
+## Punktzahlen auflisten
 
 ```php
 // Alle Spielstände

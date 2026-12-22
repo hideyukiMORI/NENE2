@@ -92,7 +92,7 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` は PostgreSQL の標準的な構文であり、SQLite ≥ 3.35（2021 年）でもサポートされています。MySQL/MariaDB では**サポートされていません** — PostgreSQL と MySQL/MariaDB の両方を対象にする場合は、リポジトリの実装を DB ごとに分けてください。
+`RETURNING id` は PostgreSQL の標準的な構文であり、SQLite ≥ 3.35（2021 年）でもサポートされています。MySQL では**サポートされていません**（MariaDB は 10.5 以降でサポート） — PostgreSQL と MySQL/MariaDB の両方を対象にする場合は、リポジトリの実装を DB ごとに分けてください。
 
 ### なぜ lastInsertId() を使わないのか?
 

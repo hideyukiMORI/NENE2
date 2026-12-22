@@ -1,4 +1,4 @@
-# Anleitung: Numerischen Verifizierungscode aufbauen
+# How-to: Numerischen Verifizierungscode implementieren
 
 > **In FT188 verifylog erprobtes Muster** — 6-stelliger SMS-/E-Mail-Verifizierungscode mit Brute-Force-Schutz, zeitkonstantem Vergleich und Replay-Prävention. ATK-01~12 alle Pass.
 
@@ -177,7 +177,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 ---
 
-## ATK-01~12 alle Pass
+## ATK-01 bis ATK-12: alle bestanden
 
 | ATK | Angriff | Verteidigung |
 |---|---|---|

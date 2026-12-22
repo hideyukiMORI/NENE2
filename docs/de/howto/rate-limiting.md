@@ -81,7 +81,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-Das verhindert, dass sich Benutzer hinter einer gemeinsamen IP-Adresse (z. B. Büro-NAT) unfairerweise einen Bucket teilen, und ermöglicht strengere Limits für nicht authentifizierte Anfragen.
+Das verhindert, dass sich Benutzer hinter einer gemeinsamen IP-Adresse (z. B. Büro-NAT) unfairerweise einen Bucket teilen, und sorgt dafür, dass sich alle nicht authentifizierten Anfragen einen einzigen Bucket teilen.
 
 ### Benutzerdefiniert: API-Schlüssel-Header
 
@@ -210,14 +210,14 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-04 — Fenstergrenz-Burst 🚫 BLOCKED (Designbeschränkung)
+### ATK-04 — Burst an der Fenstergrenze 🚫 BLOCKED (Designbeschränkung)
 
 **Angriff**: 60 Anfragen um :59 und 60 Anfragen um :00 (neues Fenster) senden, um so 120 Anfragen in 2 Sekunden zu erreichen.
 **Ergebnis**: BLOCKED (im Fixed-Window-Design) — jedes 60-Sekunden-Fenster ist unabhängig. Bursts an den Fenstergrenzen sind beim Fixed-Window-Verfahren prinzipbedingt möglich. Für strengere Kontrolle eine Sliding-Window- oder Token-Bucket-Implementierung von `RateLimitStorageInterface` verwenden.
 
 ---
 
-### ATK-05 — Fehlgeformten `X-RateLimit-Remaining`-Header senden 🚫 BLOCKED
+### ATK-05 — Fehlerhaften `X-RateLimit-Remaining`-Header senden, um das Limit zu beeinflussen 🚫 BLOCKED
 
 **Angriff**: Client sendet `X-RateLimit-Remaining: 999`-Header in der Hoffnung, dass der Server ihm vertraut.
 **Ergebnis**: BLOCKED — `X-RateLimit-*`-Header sind **Antwort**-Header, die vom Server gesetzt werden. Der Server liest `REMOTE_ADDR` (oder einen konfigurierten Schlüssel) aus der Anfrage, nicht diese Header. Vom Client gelieferte `X-RateLimit-*`-Werte werden ignoriert.
@@ -238,7 +238,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-08 — Ratenlimit-Timing sondieren, um Systemlast zu inferieren 🚫 BLOCKED (irrelevant)
+### ATK-08 — Ratenlimit-Timing sondieren, um die Systemlast abzuleiten 🚫 BLOCKED (irrelevant)
 
 **Angriff**: `Retry-After` messen, um Serverlast oder Anfragemuster zu bestimmen.
 **Ergebnis**: IRRELEVANT — `Retry-After` gibt die verbleibende Zeit im festen Fenster zurück, nicht die Systemlast. Der Wert verrät, wann das Fenster zurückgesetzt wird, aber keine internen Metriken.

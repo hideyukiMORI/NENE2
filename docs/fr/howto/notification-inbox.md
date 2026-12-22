@@ -45,7 +45,7 @@ Pas de table `users` séparée — l'API fait confiance à l'en-tête `X-User-Id
 
 ## Liste blanche de types
 
-Les types en texte libre sont rejetés pour prévenir les attaques d'injection et d'énumération :
+Les types en texte libre sont rejetés pour empêcher des catégories inconnues d'entrer dans la boîte de réception :
 
 ```php
 public const array ALLOWED_TYPES = [
@@ -96,7 +96,7 @@ if (!$this->isSelfOrAdmin($req, (int) $notification['user_id'])) {
 }
 ```
 
-## Admin à défaut fermé
+## Admin fail-closed
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -164,7 +164,7 @@ Le gestionnaire de route retourne 200 pour `ok` et `already_read` — l'endpoint
 |---|---|
 | Accepter des chaînes `type` en forme libre | Les types non validés polluent la boîte de réception ; impossible de filtrer par catégories significatives |
 | Retourner 403 en cas d'accès non autorisé à une notification | Révèle si la notification ou l'utilisateur existe — fuite d'information IDOR |
-| Retourner 404 lors du marquage comme lu avant la vérification de propriété | Un attaquant apprend que la notification existe et appartient à quelqu'un |
+| Retourner des réponses différentes pour « introuvable » et « pas le propriétaire » lors du marquage comme lu | Un attaquant apprend que la notification existe et appartient à quelqu'un |
 | Interpréter un `adminKey` vide comme "admin autorisé" | Fail-open (accès accordé par défaut) ; toute requête devient admin si aucune clé n'est configurée |
 | Faire confiance au `limit` brut de la chaîne de requête | Une requête avec `limit=999999` provoque un parcours complet de la table |
 | Utiliser l'interpolation de chaîne dans LIMIT/OFFSET | `"LIMIT {$limit}"` avec une entrée non validée permet l'injection SQL |

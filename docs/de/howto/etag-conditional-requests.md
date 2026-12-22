@@ -67,7 +67,7 @@ Die `If-Modified-Since`-Prüfung ist ein **String-Vergleich**, kein geparster Da
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
 ```
 
-Das HTTP-Standardformat `Sat, 21 May 2026 12:00:00 GMT` wird falsch sortiert — nicht mit diesem Helfer verwenden.
+Das HTTP-Standardformat `Thu, 21 May 2026 12:00:00 GMT` wird falsch sortiert — nicht mit diesem Helfer verwenden.
 
 ### 304 hat keinen Body
 

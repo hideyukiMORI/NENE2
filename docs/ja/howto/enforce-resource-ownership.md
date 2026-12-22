@@ -93,7 +93,7 @@ private function show(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## 4. 一覧: クエリでオーナーによるフィルタリング
+## 4. 一覧: クエリでオーナーを条件に絞り込む
 
 ```php
 public function listByOwner(string $ownerId): array
@@ -105,7 +105,7 @@ public function listByOwner(string $ownerId): array
 }
 ```
 
-全行を取得して PHP でフィルタリングしてはいけません。フィルタリングロジックに誤りがあると他のユーザーのデータが漏洩します。また、N+1 問題にもなります。
+全行を取得して PHP でフィルタリングしてはいけません。フィルタリングロジックに誤りがあると他のユーザーのデータが漏洩します。また、必要以上に多くの行を読み込むことになります。
 
 ---
 

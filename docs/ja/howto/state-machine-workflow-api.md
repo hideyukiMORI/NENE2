@@ -125,7 +125,7 @@ GET /workflows/order/instances/1
 
 `history` は常に時系列順（`occurred_at` の昇順）で返されます。一覧エンドポイントはパフォーマンスのために `history` を省略します。
 
-## トランジションの駆動
+## トランジションの実行
 
 ```php
 // 有効なトランジション
@@ -232,7 +232,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
         return false;  // → 409 無効または終端
     }
 
-    // アトミック: インスタンスを更新 + トランジションログを挿入
+    // インスタンスを更新 + トランジションログを挿入（アトミックにするには両方をトランザクションで囲む）
     $this->db->execute(
         'UPDATE instances SET current_state = ?, updated_at = ? WHERE id = ?',
         [$toState, $now, $id],

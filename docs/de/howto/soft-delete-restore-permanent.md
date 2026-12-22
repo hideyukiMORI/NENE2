@@ -6,7 +6,7 @@
 
 Diese Anleitung zeigt, wie drei Datensatzzustände implementiert werden: aktiv, soft-gelöscht
 (wiederherstellbar) und dauerhaft gelöscht (endgültig entfernt). Siehe zum Vergleich
-`docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog), das eine dedizierte
+`docs/howto/soft-delete-trash-restore.md` (FT340 softlog), das eine dedizierte
 Papierkorb-Ansicht und Massen-Purge hinzufügt.
 
 ## Schema
@@ -158,7 +158,7 @@ verhindert versehentliche Hard Deletes aus dem aktiven Zustand.
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

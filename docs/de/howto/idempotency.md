@@ -10,7 +10,7 @@ Verhindern, dass Wiederholungsversuche nach Netzwerkfehlern doppelte Bestellunge
 
 Wenn ein Client `POST /orders` sendet und die Netzwerkverbindung abbricht, bevor die Antwort eintrifft, wird er es in der Regel erneut versuchen. Ohne Idempotenz erstellt dieser Wiederholungsversuch eine zweite Bestellung. Mit einem `Idempotency-Key` kann der Server den Wiederholungsversuch erkennen und stattdessen das ursprüngliche Ergebnis zurückgeben.
 
-Stripe, GitHub und viele andere Produktions-APIs verwenden genau dieses Muster.
+Stripe und viele andere Produktions-APIs verwenden genau dieses Muster.
 
 ## Datenbankschema
 
@@ -136,7 +136,7 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — Idempotency-Key weglassen, um Duplikatprüfung zu umgehen 🚫 BLOCKED
 
@@ -159,7 +159,7 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ---
 
-### ATK-04 — Zwei Bestellungen mit unterschiedlichen Keys erstellen 🚫 BLOCKED (beabsichtigt)
+### ATK-04 — Zwei Bestellungen mit unterschiedlichen Keys erstellen ✅ SAFE (beabsichtigt)
 
 **Angriff**: Zwei verschiedene `Idempotency-Key`-Werte verwenden, um legitim zwei Bestellungen zu erstellen.
 **Ergebnis**: SAFE (by design) — verschiedene Keys sind verschiedene Anfragen. Beide Bestellungen werden erstellt. Dies ist das beabsichtigte Verhalten: Idempotenz gilt pro Key, nicht pro Body.
@@ -173,14 +173,14 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ---
 
-### ATK-06 — Negative Mengeninjektion 🚫 BLOCKED
+### ATK-06 — Injection einer negativen Menge 🚫 BLOCKED
 
 **Angriff**: `{item: "widget", quantity: -1, price: 9.99}` mit einem gültigen Key senden.
 **Ergebnis**: BLOCKED — `if ($quantity <= 0)` → 422 Validierungsfehler. Es wird keine Bestellung erstellt.
 
 ---
 
-### ATK-07 — Null-Mengeninjektion 🚫 BLOCKED
+### ATK-07 — Injection der Menge 0 🚫 BLOCKED
 
 **Angriff**: `{item: "widget", quantity: 0, price: 9.99}` senden.
 **Ergebnis**: BLOCKED — gleiche `quantity <= 0`-Prüfung → 422.
@@ -197,18 +197,18 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 ### ATK-09 — CSRF über ursprungsübergreifende Browser-Anfrage 🚫 BLOCKED (Design)
 
 **Angriff**: Eine bösartige Website sendet aus dem Browser eine ursprungsübergreifende `POST /orders`-Anfrage.
-**Ergebnis**: BLOCKED (by design) — JSON-APIs erfordern `Content-Type: application/json`. Browser-CSRF-Angriffe können über `<form>` nur formular-kodierte oder Nur-Text-Bodies ohne Preflight senden. Ein JSON-Body löst einen CORS-Preflight aus; die CORS-Richtlinie des Servers entscheidet, ob ursprungsübergreifende Schreibvorgänge erlaubt sind. Zusätzlich bietet der verpflichtende Header `Idempotency-Key` einen zweiten Schutz, da gefälschte Anfragen keinen eindeutigen Key vorhersagen können.
+**Ergebnis**: BLOCKED (by design) — JSON-APIs erfordern `Content-Type: application/json`. Browser-CSRF-Angriffe können über `<form>` nur formular-kodierte oder Nur-Text-Bodies ohne Preflight senden. Ein JSON-Body löst einen CORS-Preflight aus; die CORS-Richtlinie des Servers entscheidet, ob ursprungsübergreifende Schreibvorgänge erlaubt sind. Zusätzlich bietet der verpflichtende benutzerdefinierte Header `Idempotency-Key` einen zweiten Schutz, da auch eine ursprungsübergreifende Anfrage mit einem benutzerdefinierten Header einen Preflight auslöst.
 
 ---
 
-### ATK-10 — Negativer Preis-Injection 🚫 BLOCKED
+### ATK-10 — Injection eines negativen Preises 🚫 BLOCKED
 
 **Angriff**: `{item: "widget", quantity: 1, price: -100.0}` senden.
 **Ergebnis**: BLOCKED — `if ($price < 0)` → 422 Validierungsfehler.
 
 ---
 
-### ATK-11 — Float/String-Mengentypkoercion 🚫 BLOCKED
+### ATK-11 — Typumwandlung der Menge (Float/String) 🚫 BLOCKED
 
 **Angriff**: `{quantity: "1"}` oder `{quantity: 1.5}` (String oder Float) senden.
 **Ergebnis**: BLOCKED — `is_int($body['quantity'])` lehnt Strings und Floats ab; `1.5` ist ein Float → 422.
@@ -222,7 +222,7 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ---
 
-### ATK Summary
+### ATK-Zusammenfassung
 
 | ID | Angriff | Ergebnis |
 |----|---------|----------|

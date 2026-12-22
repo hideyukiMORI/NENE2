@@ -177,7 +177,7 @@ $this->db->execute(
 );
 ```
 
-Der `submitted_at`-Zeitstempel bleibt erhalten — er erfasst, wann die Anfrage erstmals eingereicht wurde, nicht den aktuellen Zyklus.
+Der `submitted_at`-Zeitstempel wird nicht gelöscht — er behält den Zeitpunkt der letzten Einreichung, bis `submit()` ihn bei der erneuten Einreichung überschreibt.
 
 ---
 
@@ -235,7 +235,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 Um einen `cancelled`-Zustand hinzuzufügen, der von jedem Zustand vor der Genehmigung oder Ablehnung aus erreicht werden kann:
 
 1. `case Cancelled = 'cancelled';` zu `ApprovalStatus` hinzufügen.
-2. `allowedTransitions()` für `Draft`, `Submitted` und `UnderReview` aktualisieren, um `self::Cancelled` einzuschließen.
+2. `allowedTransitions()` für `Draft`, `Submitted` und `UnderReview` aktualisieren, um `self::Cancelled` einzuschließen, und einen Zweig `self::Cancelled => []` hinzufügen.
 3. `POST /requests/{id}/cancel`-Route und Handler hinzufügen.
 4. Das DB-UPDATE im Repository schreiben.
 5. Den `CHECK`-Constraint im Schema aktualisieren (falls vorhanden).

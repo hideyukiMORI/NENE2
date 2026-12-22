@@ -170,7 +170,7 @@ public function filterByCategories(array $categoryIds): array
 }
 ```
 
-`array_fill(0, count($ids), '?')` génère le bon nombre de placeholders `?`.
+`array_fill(0, count($categoryIds), '?')` génère le bon nombre de placeholders `?`.
 Ne jamais utiliser `implode(',', $categoryIds)` pour construire une chaîne `IN (1,2,3)` — cela ouvre la porte à une injection SQL.
 
 Pour la sémantique AND (éléments qui correspondent à **tous** les tags donnés), voir [`multi-value-tag-filter.md`](multi-value-tag-filter.md).
@@ -275,7 +275,7 @@ Tous les helpers retournent `null` quand le paramètre est absent ou ne peut pas
 
 | Erreur | Problème | Correction |
 |--------|---------|-----------|
-| `WHERE status = ?` avec binding `null` | SQLite évalue `status = NULL` → toujours false (devrait être `IS NULL`) | Ignorer la condition quand la valeur est `null` ; utiliser `IS NULL` uniquement quand on veut explicitement des lignes NULL |
+| `WHERE status = ?` avec binding `null` | SQLite évalue `status = NULL` → jamais true (devrait être `IS NULL`) | Ignorer la condition quand la valeur est `null` ; utiliser `IS NULL` uniquement quand on veut explicitement des lignes NULL |
 | `WHERE 1=1` sans condition requise | Expose toutes les lignes si tous les paramètres optionnels sont absents et qu'il n'y a pas de filtre tenant/owner | Toujours inclure au moins une condition requise (tenant, owner, deleted_at) |
 | Interpoler `$status` directement | Injection SQL | Toujours utiliser le paramètre de binding `?` |
 | `IN (implode(',', $ids))` | Injection SQL | Utiliser `array_fill` + placeholders `?` |

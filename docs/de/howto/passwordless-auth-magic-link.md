@@ -96,7 +96,7 @@ So lässt sich nicht erkennen, ob ein abgelaufenes Token bereits „verwendet“
 ### Einmalige Verwendung (Replay-Angriffs-Prävention)
 
 ```php
-// Bei erfolgreicher Verifizierung immediately used_at setzen
+// Bei erfolgreicher Verifizierung sofort used_at setzen
 $this->repository->markMagicLinkUsed($linkId, $now);
 ```
 
@@ -150,7 +150,7 @@ private function extractBearerToken(ServerRequestInterface $request): string
 
 Den `X-User-Id`-Header nicht zur Authentifizierung verwenden, sondern nur `Authorization: Bearer <token>`.
 
-## Automatische Neubenutzererstellung
+## Neue Benutzer automatisch anlegen
 
 ```php
 public function findOrCreateUser(string $email, string $now): int

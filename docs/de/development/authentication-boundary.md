@@ -1,10 +1,10 @@
-# Authentifizierungsgrenz-Richtlinie
+# Richtlinie zur Authentifizierungsgrenze
 
 NENE2 behandelt Authentifizierung als explizite Anwendungsgrenze, nicht als versteckte Framework-Magie.
 
 Diese Richtlinie definiert die anfängliche Ausrichtung für API-Schlüssel und Tokens, die von Maschinen-Clients, MCP-Tools und künftiger Authentifizierungs-Middleware verwendet werden.
 
-## Position
+## Grundsatz
 
 Authentifizierung und Autorisierung sind explizite Middleware-Grenzen.
 
@@ -65,7 +65,7 @@ Das Framework sollte kein Token-Format vorschreiben, bevor ein Authentifizierung
 
 NENE2 stellt `BearerTokenMiddleware` bereit, eine PSR-15-Middleware, die `Authorization: Bearer <token>` liest und die Verifikation an ein `TokenVerifierInterface` delegiert.
 
-Das Framework liefert **keinen konkreten JWT-Verifier** mit. Anwendungen binden die Bibliothek ihrer Wahl über das Interface ein. Als Ausgangspunkt wird `firebase/php-jwt` empfohlen:
+Das Framework liefert **keinen produktionstauglichen JWT-Verifier** mit (`LocalBearerTokenVerifier` ist nur für lokale Entwicklung und Tests gedacht). Anwendungen binden die Bibliothek ihrer Wahl über das Interface ein. Als Ausgangspunkt wird `firebase/php-jwt` empfohlen:
 
 ```bash
 composer require firebase/php-jwt
@@ -158,7 +158,7 @@ Dokumentieren Sie vor dem Aktivieren von Anmeldedaten für die Produktion:
 
 Fehler bei der Validierung von Anmeldedaten sollten Problem-Details-Antworten verwenden und dürfen nicht preisgeben, ob ein Secret-Wert existiert.
 
-## Logging und Beobachtbarkeit
+## Logging und Observability
 
 Logs dürfen enthalten:
 

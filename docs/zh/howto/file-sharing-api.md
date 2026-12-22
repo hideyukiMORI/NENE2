@@ -118,7 +118,7 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 ```
 
 - `size`：`is_int()` 拒绝 `1.5` 这样的浮点数（V-09）
-- `name`：最多 255 字符——防止超大输入导致崩溃（V-08）
+- `name`：最多 255 字节——防止超大输入导致崩溃（V-08）
 - `visibility`：`in_array($value, ['private', 'public'], true)` 严格白名单
 
 ## 共享删除——仅所有者
@@ -169,7 +169,7 @@ if ($userId <= 0) {
 
 ---
 
-### V-04 — 权限提升：view 共享对象尝试编辑 ✅ SAFE
+### V-04 — 权限提升：view 共享用户尝试编辑 ✅ SAFE
 
 **风险**：仅有 view 共享权限的用户调用 PUT 修改文件。
 **结论**：SAFE — 编辑检查要求 `can_edit = 1`；view 共享用户会收到 403。

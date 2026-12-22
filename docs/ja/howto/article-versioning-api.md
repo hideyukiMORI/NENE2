@@ -57,7 +57,7 @@ CREATE TABLE article_versions (
 
 ---
 
-## 作成: 2 書き込みの初期化
+## 作成: 2 回の書き込みによる初期化
 
 記事を作成すると、両方のテーブルに書き込まれます:
 
@@ -99,7 +99,7 @@ public function update(int $id, string $title, string $body, string $now): bool
 }
 ```
 
-バージョン番号は読み取られ、PHP でインクリメントされてから書き戻されます。トランザクションなしでは、同時更新が重複バージョン番号を生成する可能性があります — `UNIQUE(article_id, version)` 制約がこれをキャッチしますが、`articles` への `UPDATE` が成功した後に `article_versions` への `INSERT` が失敗し、記事の `current_version` が履歴より先に進んだ状態になる可能性があります。
+バージョン番号は読み取られ、PHP でインクリメントされてから書き戻されます。トランザクションなしでは、同時更新が重複バージョン番号を生成する可能性があります — `UNIQUE(article_id, version)` 制約がこれをキャッチしますが、`articles` への `UPDATE` が成功した後に `article_versions` への `INSERT` が失敗し、記事の内容が履歴と食い違った状態になる可能性があります。
 
 ---
 
@@ -185,7 +185,7 @@ $this->db->fetchAll(
 
 ---
 
-### V-04 — バージョン番号インクリメントでのレース条件
+### V-04 — バージョン番号インクリメントでの競合状態
 
 **リスク**: `update()` が `current_version` を読み取り、PHP でインクリメントしてから書き戻します。読み取り-書き込みシーケンスをトランザクションや行ロックで囲んでいません。
 
@@ -219,7 +219,7 @@ $this->db->fetchAll(
 
 ---
 
-### V-07 — 非トランザクションな 2 書き込み操作
+### V-07 — トランザクションで囲まれていない 2 回の書き込み操作
 
 **リスク**: `create()` と `update()` はどちらも、DB トランザクションで囲まずに 2 つの書き込みを続けて行います。
 
@@ -231,14 +231,14 @@ $this->db->fetchAll(
 
 ### V-08 — 別の記事のバージョンへのロールバック
 
-**攻撃**: 異なる記事に存在する `version` 番号でロールバックを送信する。
+**攻撃**: 別の記事にしか存在しない `version` 番号でロールバックを送信する。
 
 ```bash
-# 記事 1 にはバージョン 1-3 がある；記事 2 にはバージョン 1 がある
-POST /articles/1/rollback  {"version": 1}
+# 記事 1 にはバージョン 1-3 がある；記事 2 にはバージョン 1-5 がある
+POST /articles/1/rollback  {"version": 5}
 ```
 
-**観測結果**: `findVersion(articleId=1, version=1)` は `WHERE article_id = ? AND version = ?` を使用します — 記事 1 に属するバージョンのみを見つけます。記事 2 に存在するバージョンは返されません。
+**観測結果**: `findVersion(articleId=1, version=5)` は `WHERE article_id = ? AND version = ?` を使用します — 記事 1 に属するバージョンのみを見つけます。記事 2 に存在するバージョンは返されません。
 
 **判定**: **BLOCKED** — バージョンルックアップは `article_id` でスコープされています。
 

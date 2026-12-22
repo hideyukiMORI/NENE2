@@ -90,7 +90,7 @@ Der Versuch, einen Plan zu abonnieren, für den der Benutzer bereits ein aktives
 Die `cancel()`-Methode prüft den Status vor dem Update. Ein zweiter Kündigungsversuch für ein
 `'cancelled'`-Abonnement gibt `'already_cancelled'` zurück → 409 (nicht 204).
 
-## JOIN für umfangreiche Antwort
+## JOIN für angereicherte Antwort
 
 Abonnement-Details enthalten Plan-Informationen via JOIN:
 

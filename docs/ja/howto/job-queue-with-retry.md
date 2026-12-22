@@ -183,7 +183,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (終�
 
 **リスク**: `type` は空でない任意の文字列を受け入れます。攻撃者はシステムが処理しないタイプのジョブをエンキューできます（例: `"DROP TABLE"`、`"shutdown"`、`"admin_task"`）。
 
-**影響**: ワーカーが `type` に基づいてディスパッチする場合（例: `match($job->type) { ... }`）、不明なタイプはサイレントにスキップされるか、予期しないデフォルトハンドラーをトリガーします。
+**影響**: ワーカーが `type` に基づいてディスパッチする場合（例: `match($job->type) { ... }`）、不明なタイプは `UnhandledMatchError` をスローするか、予期しないデフォルトハンドラーをトリガーします。
 
 **判定**: ⚠️ EXPOSED — `type` を既知のジョブタイプの許可リストに対してバリデーションしてください。不明なタイプには `422` を返してください。例:
 
@@ -246,7 +246,7 @@ UPDATE jobs SET status='running', worker_id=?, claimed_at=?
 WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, created_at ASC LIMIT 1)
   AND status = 'pending'
 ```
-次に `changes() = 1` を確認してください。SQLite では `BEGIN IMMEDIATE` でラップすることで、並行読み取りが同じ pending 行を参照することを防ぎます。
+次に `changes() = 1` を確認してください。SQLite では、クレーム処理を `BEGIN IMMEDIATE` でラップすることで、最初のワーカーがコミットするまで 2 番目のワーカーが自分のクレームを開始できなくなります。
 
 ---
 
@@ -312,13 +312,13 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 **本番前の重要な修正**:
 1. **V-01** — プロデューサーとワーカーに認証を追加する（別々の認証レベル）
 2. **V-02** — 既知の許可リストに対して `type` をバリデーションする
-3. **V-03 / V-04 / V-05** — 認証済みセッションからワーカーのアイデンティティを導出し、`worker_id` の所有権チェックを追加する
+3. **V-03 / V-04 / V-05** — 高い優先度を設定できるユーザーを制限する。認証済みセッションからワーカーのアイデンティティを導出し、`worker_id` の所有権チェックを追加する
 4. **V-06** — アトミッククレームを使用する（`UPDATE … WHERE … AND status='pending'` + `changes() = 1`）
 5. **V-10** — 保存前にワーカーのエラーメッセージをサニタイズし、可視性を制限する
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`notification-queue.md`](notification-queue.md) — 通知キュー API（notiflog FT214）
 - [`idempotency.md`](idempotency.md) — POST リクエストの冪等性キーパターン

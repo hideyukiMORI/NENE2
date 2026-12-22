@@ -60,7 +60,7 @@ Content-Type: application/problem+json
 }
 ```
 
-## 限流密钥
+## 限流键
 
 ### 默认：基于 IP（REMOTE_ADDR）
 
@@ -81,7 +81,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-这可以避免共享 IP（例如公司 NAT）后面的用户不公平地共用同一个桶，并允许对未认证请求应用更严格的限制。
+这可以避免共享 IP（例如公司 NAT）后面的用户不公平地共用同一个桶，并使所有未认证请求共享同一个桶。
 
 ### 自定义：API 密钥头
 
@@ -259,7 +259,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-11 — 发送空限流密钥将所有流量合并到一个桶 🚫 BLOCKED
+### ATK-11 — 发送空限流键将所有流量合并到一个桶 🚫 BLOCKED
 
 **攻击**：从服务器参数中删除 `REMOTE_ADDR` 以强制使用空键，希望所有流量共享一个桶。
 **结果**：🚫 BLOCKED——如果 `REMOTE_ADDR` 不存在，键变为 `ip:`（前缀后接空字符串）。这为所有未知 IP 创建一个共享桶——在生产环境中并不理想，但并没有绕过限制本身。

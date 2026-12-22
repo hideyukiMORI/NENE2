@@ -104,7 +104,7 @@ if ($updated !== count($orderedIds)) {
 
 Diese einzelne Prüfung wehrt den größten Teil der unten beschriebenen Angriffe ab: Jede ID, die zu einem anderen Board gehört oder nicht existiert, erfüllt die `WHERE`-Bedingung einfach nicht, sodass die Anzahl zu niedrig ausfällt und die gesamte Neusortierung abgelehnt wird.
 
-> Führen Sie die Anzahlprüfung und das `UPDATE` innerhalb von `transactional()` aus, wenn Sie auch zugehörige Zeilen ändern; das einzelne `UPDATE` selbst ist bereits atomar. Siehe [Transaktionen verwenden](use-transactions.md).
+> Führen Sie das `UPDATE` und die Anzahlprüfung innerhalb von `transactional()` aus, damit eine fehlgeschlagene Prüfung das `UPDATE` zurückrollt; das einzelne `UPDATE` ist atomar, aber zum Zeitpunkt der Prüfung bereits angewendet. Siehe [Transaktionen verwenden](use-transactions.md).
 
 ---
 
@@ -150,7 +150,7 @@ Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiz
 ### ATK-06 — Doppelte IDs, um Positionen zu beschädigen 🚫 BLOCKED
 
 **Angriff**: `ids: [5, 5, 5]`, sodass eine Zeile mehrere `CASE`-Zweige erhält.
-**Ergebnis**: BLOCKED — das DTO validiert die ID-Eindeutigkeit; SQLite würde ohnehin das letzte passende `WHEN` anwenden, und die Anzahlprüfung (`distinct ids` vs. Board-Größe) weist die Anfrage vorher ab.
+**Ergebnis**: BLOCKED — das DTO validiert die ID-Eindeutigkeit; SQLite würde ohnehin nur das erste passende `WHEN` anwenden, und die Anzahlprüfung würde fehlschlagen (eine betroffene Zeile bei drei übermittelten IDs).
 
 ---
 
@@ -185,7 +185,7 @@ Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiz
 ### ATK-11 — Leere Reihenfolge, um Positionen zu löschen 🚫 BLOCKED
 
 **Angriff**: `ids: []`.
-**Ergebnis**: BLOCKED — leere Arrays scheitern an der Validierung (`min 1`), und ein leeres `IN ()` wäre ein Syntaxfehler, der nie ausgeführt wird.
+**Ergebnis**: BLOCKED — leere Arrays scheitern an der Validierung (`min 1`), und eine leere ID-Liste würde `CASE END` ergeben, einen Syntaxfehler, der nie ausgeführt wird.
 
 ---
 

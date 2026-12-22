@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS rate_limit_windows (
 CREATE INDEX IF NOT EXISTS idx_rl_key_window ON rate_limit_windows(key, window_start);
 ```
 
-`PRIMARY KEY(key, window_start)` identifie de manière unique un compteur pour chaque paire `(client, fenêtre)`. L'index accélère la recherche effectuée par l'upsert. Une table de journal `api_calls` distincte enregistre chaque requête réussie à des fins d'audit.
+`PRIMARY KEY(key, window_start)` identifie de manière unique un compteur pour chaque paire `(client, fenêtre)`. La clé primaire fournit déjà un index à la recherche effectuée par l'upsert ; `idx_rl_key_window` est donc redondant. Une table de journal `api_calls` distincte enregistre chaque requête réussie à des fins d'audit.
 
 ---
 
@@ -63,7 +63,7 @@ La vérification se déclenche **après** l'incrément. Cela signifie que la (li
 
 ---
 
-## Troncature de fenêtre : limite fixe
+## Troncature de fenêtre : borne fixe
 
 ```php
 private function truncateToWindow(string $now): string
@@ -78,9 +78,9 @@ private function truncateToWindow(string $now): string
 `$ts % $windowSeconds` est le décalage dans la fenêtre courante. En le soustrayant, on obtient l'horodatage de début de fenêtre. Pour une fenêtre de 60 secondes à `2026-01-01T00:00:45Z` :
 
 ```
-ts     = 1751328045  (horodatage Unix)
+ts     = 1767225645  (horodatage Unix)
 ts % 60 = 45
-bucket = 1751328045 - 45 = 1751328000  → 2026-01-01T00:00:00Z
+bucket = 1767225645 - 45 = 1767225600  → 2026-01-01T00:00:00Z
 ```
 
 Toutes les requêtes de `:00` à `:59` partagent le même `window_start = 2026-01-01T00:00:00Z`. À `:60`, une nouvelle fenêtre commence et le compteur se réinitialise.
@@ -168,7 +168,7 @@ public function currentCount(string $key, string $now): int
 
 ---
 
-## Élagage d'expiration des fenêtres
+## Élagage des fenêtres expirées
 
 ```php
 public function pruneExpired(string $now): int
@@ -184,7 +184,7 @@ public function pruneExpired(string $now): int
 
 Les anciennes fenêtres s'accumulent avec le temps. `pruneExpired()` supprime les lignes plus anciennes que deux durées de fenêtre (la fenêtre courante + la précédente sont conservées ; les plus anciennes sont supprimées).
 
-Exécuter `pruneExpired()` depuis une tâche en arrière-plan ou après chaque requête (avec échantillonnage — ex. `rand(0, 99) === 0` pour l'exécuter sur ~1 % des requêtes) :
+Exécuter `pruneExpired()` depuis une tâche en arrière-plan ou après chaque requête (avec échantillonnage — ex. `random_int(0, 99) === 0` pour l'exécuter sur ~1 % des requêtes) :
 
 ```php
 if (random_int(0, 99) === 0) {
@@ -200,7 +200,7 @@ if (random_int(0, 99) === 0) {
 $limiter = new SqliteRateLimiter($executor, limit: 3, windowSeconds: 60);
 ```
 
-`limit` et `windowSeconds` sont injectés à la construction. Différents endpoints peuvent utiliser différentes instances de limiteur avec des configurations différentes :
+`limit` et `windowSeconds` sont injectés à la construction. Différents endpoints peuvent utiliser différentes instances de limiteur avec des configurations différentes (utiliser des clés distinctes pour chacune, car elles partagent une même table) :
 
 ```php
 $globalLimiter = new SqliteRateLimiter($executor, limit: 100, windowSeconds: 60);

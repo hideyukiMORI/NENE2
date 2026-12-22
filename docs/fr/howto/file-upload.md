@@ -58,7 +58,7 @@ if ($size > 2 * 1024 * 1024) {
 }
 ```
 
-## Assainissement du nom de fichier — liste de contrôle traversée de chemin
+## Assainissement du nom de fichier — liste de contrôle contre la traversée de chemin
 
 Ne jamais écrire un fichier en utilisant directement un nom de fichier fourni par l'utilisateur. Appliquer tous les points suivants :
 

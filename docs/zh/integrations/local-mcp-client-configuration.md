@@ -96,7 +96,7 @@ printf '%s\n' \
 
 ## 可用工具
 
-首个本地服务器从 `docs/mcp/tools.json` 加载只读工具。
+本地服务器从 `docs/mcp/tools.json` 加载读取和写入工具。
 
 当前示例：
 
@@ -150,3 +150,4 @@ docker compose run --rm app composer mcp
 - MCP 目录：`docs/mcp/tools.json`
 - 客户项目起步指南：`docs/development/client-project-start.md`
 - 认证边界：`docs/development/authentication-boundary.md`
+- GitHub Issue：`#152`

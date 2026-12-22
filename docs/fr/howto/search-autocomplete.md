@@ -1,4 +1,4 @@
-# Guide d'implémentation de recherche plein texte et d'autocomplétion API
+# Guide d'implémentation d'une API de recherche plein texte et d'autocomplétion
 
 ## Vue d'ensemble
 

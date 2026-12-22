@@ -96,7 +96,7 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 }
 ```
 
-Ein Aufruf von `/users/999/bookmarks` als anderer Benutzer gibt 404 zurück (nicht die Lesezeichen des anderen Benutzers). Alle Abfragen sind auf die `userId` aus dem Pfad beschränkt.
+Ein Aufruf von `/users/999/bookmarks` gibt 404 zurück, wenn Benutzer 999 nicht existiert. Alle Abfragen sind auf die `userId` aus dem Pfad beschränkt. Das Beispiel prüft nicht, wer den Aufruf ausführt; vergleichen Sie in der Produktion `userId` daher zusätzlich mit dem authentifizierten Benutzer.
 
 ---
 

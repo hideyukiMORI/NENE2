@@ -120,7 +120,7 @@ if ($targetRole === MemberRole::Owner) {
 
 Der Owner ist vor Entfernung geschützt. Eine Übertragung der Eigentümerschaft würde einen dedizierten Endpunkt erfordern.
 
-## Selbstverlassen vs. Admin-Entfernung
+## Self-Leave vs. Entfernung durch Admin
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -172,7 +172,7 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 
 ---
 
-### V-04 — Privilegienerweiterung: Admin befördert zum Owner ✅ SAFE
+### V-04 — Privilegienerweiterung: Admin befördert jemanden zum Owner ✅ SAFE
 
 **Risiko**: Admin versucht, `role = 'owner'` über die add-member- oder change-role-Endpunkte zuzuweisen.
 **Befund**: SAFE — keiner der beiden Endpunkte akzeptiert `MemberRole::Owner` als zuweisbare Rolle → 422.

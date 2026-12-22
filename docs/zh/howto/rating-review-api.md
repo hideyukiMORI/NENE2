@@ -157,7 +157,7 @@ GET /items/product-1/ratings/summary
 ### V-04 — 通过评价文本的 XSS ✅ SAFE
 
 **风险**：攻击者在 `review` 中存储 `<script>alert(1)</script>`，从而在将评价作为 HTML 渲染的客户端上执行 JavaScript。
-**发现**：✅ SAFE——API 返回 `application/json`。JSON 编码对 HTML 特殊字符进行转义（`<`、`>`、`&`）。只要客户端将 JSON 值解析并渲染为文本（而非 `innerHTML`），就能防止存储型 XSS。建议在服务器端进行 HTML 编码作为额外防护层。
+**发现**：✅ SAFE——API 返回 `application/json`。JSON 编码默认不会转义 HTML 特殊字符（`<`、`>`、`&`）。只要客户端将 JSON 值解析并渲染为文本（而非 `innerHTML`），就能防止存储型 XSS。建议在服务器端进行 HTML 编码作为额外防护层。
 
 ---
 
@@ -177,7 +177,7 @@ GET /items/product-1/ratings/summary
 
 ### V-07 — 汇总平均值整数截断 ✅ SAFE
 
-**风险**：计算 3 个评分的平均值（5+3+4=12，12/3=4.0）在某些 DB 引擎上可能损失精度。
+**风险**：计算整数评分的平均值（5+4=9，9/2=4.5）在某些 DB 引擎上可能丢失小数部分。
 **发现**：✅ SAFE——SQLite 中的 `AVG()` 返回浮点数。PHP 在编码前将结果转换为 `float`。不使用 `(int)(5+3)/2` 风格的截断。
 
 ---

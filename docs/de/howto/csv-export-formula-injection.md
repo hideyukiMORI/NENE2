@@ -101,7 +101,7 @@ return $responseFactory->createResponse(200)
 - **`filename`-Sanitisierung** — interpolieren Sie niemals einen benutzergesteuerten Namen, ohne `\r`, `\n` und `"` zu entfernen; andernfalls wird er zu einem Header-Injection-Vektor.
 - **BOM (`\u{FEFF}`)** — optional; sorgt dafür, dass Excel UTF-8 korrekt öffnet. Es hat keinen Einfluss auf die Injection-Abwehr.
 
-Halten Sie die Neutralisierung in der Exportschicht (ein kleines `CsvWriter`-Value-Object), nicht verstreut über die Handler — dieselbe Garantie deckt dann jeden Export-Endpunkt ab.
+Halten Sie die Neutralisierung in der Exportschicht (eine kleine `CsvWriter`-Klasse), nicht verstreut über die Handler — dieselbe Garantie deckt dann jeden Export-Endpunkt ab.
 
 ---
 
@@ -142,7 +142,7 @@ Halten Sie die Neutralisierung in der Exportschicht (ein kleines `CsvWriter`-Val
 
 ---
 
-### V-06 — Spaltenumbruch via Komma / Anführungszeichen / Zeilenumbruch ✅ SAFE
+### V-06 — Spaltenverschiebung via Komma / Anführungszeichen / Zeilenumbruch ✅ SAFE
 
 **Risiko**: Ein Wert wie `a,b` oder ein eingebettetes `"`/Zeilenumbruch verschiebt Daten in die falschen Spalten (strukturelle Injection).
 **Befund**: SAFE — `fputcsv(..., escape: '')` wendet RFC-4180-Quoting an (`"a,b"`, `"he said ""hi"""`).

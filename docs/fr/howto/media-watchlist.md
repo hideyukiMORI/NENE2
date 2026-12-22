@@ -1,4 +1,4 @@
-# How-to : API de liste de surveillance média
+# How-to : API de liste de visionnage
 
 > **Référence FT** : FT59 (`NENE2-FT/watchlog`) — API de liste de visionnage
 
@@ -82,7 +82,7 @@ Ce pattern — analyser, tenter la conversion en enum, valider — maintient la 
 
 ## Champs nullable avec `array_key_exists`
 
-`rating` et `note` sont nullable — les appelants peuvent les définir explicitement à `null` pour les effacer. Avec `isset()`, un `null` envoyé explicitement passerait inaperçu. Utiliser `array_key_exists()` :
+`rating` est nullable — les appelants peuvent le définir explicitement à `null` pour l'effacer. Avec `isset()`, un `null` envoyé explicitement passerait inaperçu. Utiliser `array_key_exists()` :
 
 ```php
 // ✓ Correct : distingue absent de null explicite
@@ -190,7 +190,7 @@ private function serialize(WatchEntry $entry): array
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — machine à états avec transitions de statut
 - [`soft-delete.md`](soft-delete.md) — suppression douce avec horodatage `deleted_at`

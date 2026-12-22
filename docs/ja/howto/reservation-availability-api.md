@@ -168,7 +168,7 @@ GET /resources/1/availability
 
 ---
 
-### ATK-03 — 重複インジェクションによる別の予約の吸収 🚫 BLOCKED
+### ATK-03 — 重複インジェクションによる隣接スロットの吸収 🚫 BLOCKED
 
 **Attack**: 攻撃者が `starts_at` を既存の予約境界と正確に一致するように調整して隣接スロットを「吸収」しようとする。
 **Result**: BLOCKED — 半開区間セマンティクスは厳密です。`starts_at == existing.ends_at` は隣接であり、重複ではありません。意図的に一部を重複させた予約も、SQL の競合クエリで検出されます。

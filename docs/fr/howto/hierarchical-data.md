@@ -1,8 +1,8 @@
 # How-to : Données hiérarchiques avec chemin matérialisé
 
-> **Référence FT** : FT171 (`NENE2-FT/hierarchylog`) — Catégories hiérarchiques avec FK auto-référentielle et chemin matérialisé pour des requêtes de sous-arbre O(1).
+> **Référence FT** : FT171 (`NENE2-FT/hierarchylog`) — Catégories hiérarchiques avec FK auto-référentielle et chemin matérialisé pour des requêtes de sous-arbre rapides.
 
-Stocker un arbre de catégories (ou toute autre hiérarchie) dans une seule table SQL à l'aide d'une **clé étrangère auto-référentielle** (`parent_id`) et d'un **chemin matérialisé** (`/1/3/7/`), afin de permettre des requêtes de sous-arbre O(1).
+Stocker un arbre de catégories (ou toute autre hiérarchie) dans une seule table SQL à l'aide d'une **clé étrangère auto-référentielle** (`parent_id`) et d'un **chemin matérialisé** (`/1/3/7/`), afin de permettre des requêtes de sous-arbre rapides.
 
 ---
 
@@ -55,7 +55,7 @@ $path = $parentPath . $id . '/';
 $this->db->execute('UPDATE categories SET path = ? WHERE id = ?', [$path, $id]);
 ```
 
-### Requête de sous-arbre (O(1) sur la colonne path indexée)
+### Requête de sous-arbre (parcours par préfixe sur la colonne path indexée)
 
 ```php
 // Tous les descendants du nœud de chemin "/1/3/"
@@ -179,7 +179,7 @@ src/Category/
 | Table de fermeture | Rapide (jointure) | O(ancêtres) | O(sous-arbre × ancêtres) |
 | Ensembles imbriqués | Rapide (`BETWEEN`) | O(table) | O(table) |
 
-Le chemin matérialisé est le meilleur compromis pour les arbres de profondeur bornée où les déplacements sont rares. Utiliser une table de fermeture quand les requêtes d'ancêtres doivent se faire uniquement sur l'index et que les déplacements sont fréquents.
+Le chemin matérialisé est le meilleur compromis pour les arbres de profondeur bornée où les déplacements sont rares. Utiliser une table de fermeture quand les requêtes d'ancêtres doivent se faire uniquement sur l'index.
 
 ---
 

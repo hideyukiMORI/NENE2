@@ -72,7 +72,7 @@ enum RelationType: string
 
 ---
 
-## 核心操作：带自动反向的添加关联
+## 核心操作：添加关联并自动插入反向关联
 
 ```php
 public function addRelation(int $articleId, int $relatedId, RelationType $type, string $now): ArticleRelation
@@ -110,7 +110,7 @@ public function addRelation(int $articleId, int $relatedId, RelationType $type, 
 }
 ```
 
-### 删除关联（级联反向）
+### 删除关联（级联删除反向关联）
 
 ```php
 public function removeRelation(int $articleId, int $relatedId, RelationType $type): bool

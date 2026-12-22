@@ -110,7 +110,7 @@ GET /accounts/acc-001
 {
   "account_id": "acc-001",
   "owner": "Alice",
-  "balance_cents": 60000,   // 50000 eingezahlt + 10000 eingezahlt
+  "balance_cents": 20000,   // 50000 eingezahlt - 30000 abgehoben
   "is_open": true,
   "last_sequence": 3
 }
@@ -194,7 +194,7 @@ public function appendEvent(string $aggregateId, string $eventType, array $paylo
 }
 ```
 
-### Projektion-Anwendungslogik
+### Projektionslogik
 
 ```php
 private function applyProjection(
@@ -232,7 +232,7 @@ private function applyProjection(
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

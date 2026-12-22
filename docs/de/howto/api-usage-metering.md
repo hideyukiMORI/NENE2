@@ -140,14 +140,14 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ---
 
-### V-02 — Groß-/Kleinschreibung/Varianten-Admin-Schlüssel-Bypass ✅ SAFE
+### V-02 — Umgehung des Admin-Schlüssels durch Groß-/Kleinschreibung oder Varianten ✅ SAFE
 
 **Risiko**: Angreifer versucht `ADMIN-SECRET`, `admin_secret`, `""`, um die Schlüsselprüfung zu umgehen.
 **Befund**: SAFE — Exakte `hash_equals()`-Übereinstimmung. Alle Varianten geben 401 zurück.
 
 ---
 
-### V-03 — Nicht-positiver daily_limit ✅ SAFE
+### V-03 — Nicht positives daily_limit ✅ SAFE
 
 **Risiko**: `daily_limit=0` oder `-1` sperrt Benutzer dauerhaft aus.
 **Befund**: SAFE — 422 für `daily_limit <= 0`.

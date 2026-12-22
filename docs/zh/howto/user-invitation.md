@@ -63,7 +63,7 @@ $invite    = $this->repo->createInvitation($inviterId, $email, $token, $expiresA
 
 ## 接受邀请
 
-在检查状态**之前**检查过期——待处理但已过期的邀请必须返回 410，而不是 409：
+在检查状态**之前**检查过期——已过期的邀请无论处于何种状态，都必须返回 410，而不是 409：
 
 ```php
 $invite = $this->repo->findByTokenOrNull($token);
@@ -120,7 +120,7 @@ pending ──accept──► accepted
 pending ──cancel──► cancelled
 ```
 
-一旦邀请离开 `pending` 状态，就不允许进一步转换。尝试接受 `accepted` 或 `cancelled` 的邀请返回 409。
+一旦邀请离开 `pending` 状态，就不允许进一步转换。尝试接受 `accepted` 或 `cancelled` 的邀请返回 409；如果该邀请同时已过期，则返回 410。
 
 ## 安全属性
 

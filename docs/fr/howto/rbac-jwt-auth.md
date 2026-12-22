@@ -150,12 +150,12 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-01 — Élévation de rôle via claim JWT forgé 🛡️ SAFE
 
 **Menace** : L'attaquant crée un JWT avec `"role": "admin"` et le signe avec un secret aléatoire.
-**Défense** : `LocalBearerTokenVerifier` vérifie la signature HMAC-HS256 à l'aide du secret du serveur. Un secret qui ne correspond pas provoque une `TokenVerificationException` → 401.
+**Défense** : `LocalBearerTokenVerifier` vérifie la signature HS256 à l'aide du secret du serveur. Un secret qui ne correspond pas provoque une `TokenVerificationException` → 401.
 **Résultat** : SAFE — la vérification de signature empêche la falsification des claims.
 
 ---
 
-### V-02 — Attaque de timing via énumération email à la connexion 🛡️ SAFE
+### V-02 — Énumération d'emails via une attaque de timing à la connexion 🛡️ SAFE
 
 **Menace** : L'attaquant envoie des requêtes de connexion pour des emails inconnus vs connus et mesure le temps de réponse pour énumérer les comptes valides.
 **Défense** : Pour les emails inconnus, `password_verify()` est appelé avec un hash Argon2id factice (mêmes paramètres de coût). Les deux chemins prennent ~200ms. Le message d'échec de connexion est identique pour un email inconnu et pour un mot de passe incorrect.
@@ -171,7 +171,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-04 — Dégradation de rôle en modifiant le payload JWT (sans re-signer) 🛡️ SAFE
+### V-04 — Élévation de rôle en modifiant le payload JWT (sans re-signer) 🛡️ SAFE
 
 **Menace** : L'attaquant décode le payload JWT en base64, change `"role": "user"` en `"role": "admin"`, re-encode et soumet avec la signature originale.
 **Défense** : La signature JWT couvre l'en-tête + le payload. Modifier le payload invalide la signature → `TokenVerificationException` → 401.
@@ -251,7 +251,7 @@ Le hachage Argon2id, les JWT signés par HMAC, la garde `Role::tryFrom()` et les
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker le rôle en DB et le rechercher à chaque requête | Requête DB supplémentaire à chaque requête HTTP ; les changements de rôle nécessitent une logique de révocation de token |
+| Stocker le rôle en DB et le rechercher à chaque requête | Requête DB supplémentaire à chaque requête HTTP (mais les changements de rôle prennent alors effet immédiatement) |
 | Utiliser `Role::from()` au lieu de `Role::tryFrom()` | Les chaînes de rôle inconnues lèvent `ValueError` — 500 au lieu de 403 |
 | Retourner 403 pour les requêtes non authentifiées | Induit les clients en erreur — 403 devrait signifier "authentifié mais interdit", pas "pas connecté" |
 | Retourner 401 pour l'accès avec mauvais rôle | Le client peut tenter une reconnexion au lieu d'afficher "accès refusé" |

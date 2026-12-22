@@ -3,7 +3,7 @@
 Benutzerspezifische Währungsguthaben mit Einzahlungs-/Abhebungs-/Überweisungsoperationen.
 Field Trial: FT198 (`../NENE2-FT/walletlog/`). Enthält ein Sicherheitsaudit (VULN-A bis VULN-L).
 
-## Schlüsselmuster
+## Wichtige Muster
 - Guthaben als Kleinsteinheiten (Cent) gespeichert — vermeidet Float-Präzisionsprobleme
 - Selbstüberweisung vor jedem DB-Vorgang abgelehnt (422)
 - Unzureichendes Guthaben vor UPDATE geprüft (409)

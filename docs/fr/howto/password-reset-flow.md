@@ -108,7 +108,7 @@ if ($reset->isUsed()) {
 
 `410 Gone` est sémantiquement plus correct que 404 pour les ressources expirées — le token existait mais n'est plus disponible.
 
-## Compléter la réinitialisation
+## Finaliser la réinitialisation
 
 ```php
 $newHash = password_hash($newPassword, PASSWORD_ARGON2ID);
@@ -139,7 +139,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 ### V-01 — Énumération d'utilisateurs via le timing/contenu de la réponse de réinitialisation 🛡️ SAFE
 
 **Menace** : L'attaquant envoie des demandes de réinitialisation pour de nombreux emails afin d'identifier les utilisateurs enregistrés.
-**Défense** : Les emails enregistrés et non enregistrés retournent `202 { "status": "pending" }` avec un corps de réponse et un code de statut identiques. Pas de différence de timing (pas de vérification de hash de mot de passe nécessaire pour la demande de réinitialisation).
+**Défense** : Les emails enregistrés et non enregistrés retournent `202 { "status": "pending" }` avec un corps de réponse et un code de statut identiques. Seule une faible différence de timing subsiste (création et stockage du token ; aucune vérification de hash de mot de passe n'est nécessaire pour une demande de réinitialisation).
 **Résultat** : SAFE — l'énumération est impossible à partir de la réponse API.
 
 ---
@@ -147,7 +147,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 ### V-02 — Brute force de token 🛡️ SAFE
 
 **Menace** : L'attaquant devine des valeurs de token et les soumet pour réinitialiser n'importe quel compte.
-**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 tentatives/seconde, le brute force prendrait ~10^65 ans. La comparaison de hash SHA-256 prévient les attaques par extension de longueur et les oracles de timing.
+**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 tentatives/seconde, le brute force prendrait ~10^65 ans. Rechercher le token par son hash SHA-256 évite aussi un oracle de timing sur le token brut.
 **Résultat** : SAFE — un token de 256 bits d'entropie est impossible à deviner.
 
 ---

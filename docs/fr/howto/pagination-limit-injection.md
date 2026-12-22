@@ -1,4 +1,4 @@
-# How-to : Prévention des bornes de pagination et injection de limite
+# How-to : Prévention des attaques sur les bornes de pagination et de l'injection de limite
 
 > **Référence FT** : FT319 (`NENE2-FT/limitlog`) — Pagination par offset et curseur avec validation stricte de limite/page, application du plafond MAX_LIMIT, validation ctype_digit résistante aux ReDoS, 20 tests / 384 assertions PASS.
 
@@ -97,7 +97,7 @@ function parseQueryInt(string $raw, int $min, int $max): int
 | `" 10"` | ❌ Rejette | l'espace n'est pas un chiffre |
 | `"0x10"` | ❌ Rejette | `x` n'est pas un chiffre |
 | `"10\x00"` | ❌ Rejette | l'octet nul n'est pas un chiffre |
-| Chaîne de 20 chiffres | ❌ Rejette | garde strlen > 18 |
+| Chaîne de 20 chiffres | ✅ Passe (ctype) | Rejetée par la garde `strlen > 18` |
 | Payload ReDoS `"1...1x"` | ❌ Rejette (rapide) | scan O(n), pas de retour arrière |
 
 ### Cas d'erreur

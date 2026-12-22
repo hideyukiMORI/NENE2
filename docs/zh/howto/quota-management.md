@@ -183,7 +183,7 @@ if ($limitCount < 1) {
 
 ## ATK——破解者思维攻击测试（FT236）
 
-### ATK-01 — 无认证 ⚠️ EXPOSED
+### ATK-01 — 无认证
 
 **攻击**：在没有凭证的情况下，为任意用户创建配额策略或消耗配额。
 
@@ -199,7 +199,7 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
 
 ---
 
-### ATK-02 — 通过 `{resource}` 路径参数的 SQL 注入 🚫 BLOCKED
+### ATK-02 — 通过 `{resource}` 路径参数的 SQL 注入
 
 **攻击**：在资源名称中嵌入 SQL 元字符。
 
@@ -214,7 +214,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 ---
 
-### ATK-03 — 负数或零 `limit_count` 🚫 BLOCKED
+### ATK-03 — 负数或零 `limit_count`
 
 **攻击**：将限制设为 0 或 -1 来禁用其他用户的访问。
 
@@ -229,7 +229,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 ---
 
-### ATK-04 — 无效的 `window` 值 🚫 BLOCKED
+### ATK-04 — 无效的 `window` 值
 
 **攻击**：发送不支持的窗口字符串。
 
@@ -244,7 +244,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 ---
 
-### ATK-05 — 无策略时消耗 🚫 BLOCKED
+### ATK-05 — 无策略时消耗
 
 **攻击**：对没有配置策略的用户/资源调用 `POST .../consume`。
 
@@ -258,7 +258,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 ---
 
-### ATK-06 — 浮点 `limit_count` 🚫 BLOCKED
+### ATK-06 — 浮点 `limit_count`
 
 **攻击**：发送浮点数而非整数。
 
@@ -272,7 +272,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 ---
 
-### ATK-07 — 极大的 `limit_count` ⚠️ EXPOSED
+### ATK-07 — 极大的 `limit_count`
 
 **攻击**：将 limit_count 设置为 `PHP_INT_MAX` 或 `9999999999`。
 
@@ -291,7 +291,7 @@ if ($limitCount > 1_000_000) {
 
 ---
 
-### ATK-08 — 并发消耗时的竞态条件 ⚠️ EXPOSED
+### ATK-08 — 并发消耗时的竞态条件
 
 **攻击**：当 `usage == limit - 1` 时同时发送两个 `POST .../consume` 请求。
 
@@ -305,11 +305,11 @@ SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
 UPDATE quota_usage SET usage = usage + 1 WHERE ...;
 COMMIT;
 ```
-或在 PostgreSQL 上使用 `UPDATE ... SET usage = CASE WHEN usage < ? THEN usage + 1 ELSE usage END RETURNING usage`。
+或在 PostgreSQL 上使用 `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage`；如果没有返回任何行，则表示已超出配额。
 
 ---
 
-### ATK-09 — 未知或任意 `{resource}` 名称 🚫 BLOCKED
+### ATK-09 — 未知或任意 `{resource}` 名称
 
 **攻击**：使用预期之外的资源名称。
 
@@ -325,7 +325,7 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 
 ---
 
-### ATK-10 — 重置其他用户的配额 ⚠️ EXPOSED
+### ATK-10 — 重置其他用户的配额
 
 **攻击**：重置其他用户的配额计数器，以绕过对该用户的限流。
 
@@ -339,7 +339,7 @@ curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 
 ---
 
-### ATK-11 — `{userId}` 和 `{resource}` 无长度限制 ⚠️ EXPOSED
+### ATK-11 — `{userId}` 和 `{resource}` 无长度限制
 
 **攻击**：发送极长的路径段值。
 
@@ -358,7 +358,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 ---
 
-### ATK-12 — 通过时钟漂移操纵 `window_start` 🚫 BLOCKED
+### ATK-12 — 通过时钟漂移操纵 `window_start`
 
 **攻击**：如果调用方能够影响 `$now`，就可以移动窗口开始时间，从而人为延长或重启窗口。
 

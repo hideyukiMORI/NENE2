@@ -35,7 +35,7 @@ Der zusammengesetzte Primärschlüssel auf `(post_id, tag_id)` erzwingt Eindeuti
 
 ## Tags atomar setzen
 
-Der `PUT /posts/{id}/tags`-Endpunkt ersetzt alle Tags für einen Beitrag in einer Operation. Erst löschen, dann einfügen:
+Der `PUT /posts/{id}/tags`-Endpunkt ersetzt alle Tags für einen Beitrag. Erst löschen, dann einfügen, und beides innerhalb einer Transaktion ausführen, um die Ersetzung atomar zu machen:
 
 ```php
 public function setPostTags(int $postId, array $tagNames): array

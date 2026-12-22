@@ -10,7 +10,7 @@ Empêcher les nouvelles tentatives réseau de créer des commandes ou d'autres r
 
 Quand un client envoie `POST /orders` et que le réseau tombe avant l'arrivée de la réponse, le client réessaie généralement. Sans idempotence, cette nouvelle tentative crée une deuxième commande. Avec une `Idempotency-Key`, le serveur peut détecter la nouvelle tentative et retourner le résultat original au lieu de créer un doublon.
 
-Stripe, GitHub et beaucoup d'autres API de production utilisent exactement ce pattern.
+Stripe et beaucoup d'autres API de production utilisent exactement ce pattern.
 
 ## Schéma de base de données
 
@@ -136,7 +136,7 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 
 ---
 
-## ATK Assessment — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Omettre Idempotency-Key pour contourner la vérification de doublon 🚫 BLOCKED
 
@@ -159,7 +159,7 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 
 ---
 
-### ATK-04 — Créer deux commandes avec des clés différentes 🚫 BLOCKED (intentionnel)
+### ATK-04 — Créer deux commandes avec des clés différentes ✅ SAFE (intentionnel)
 
 **Attaque** : Utiliser deux valeurs `Idempotency-Key` différentes pour créer légitimement deux commandes.
 **Résultat** : SAFE (par conception) — des clés différentes sont des requêtes différentes. Les deux commandes sont créées. C'est le comportement prévu : l'idempotence est par clé, pas par corps.
@@ -197,7 +197,7 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 ### ATK-09 — CSRF via requête navigateur cross-origin 🚫 BLOCKED (conception)
 
 **Attaque** : Un site malveillant fait une requête `POST /orders` cross-origin depuis un navigateur.
-**Résultat** : BLOCKED (par conception) — les API JSON exigent `Content-Type: application/json`. Sans déclencher de preflight, une attaque CSRF depuis un navigateur ne peut envoyer que des corps encodés en formulaire ou en texte brut via `<form>`. Un corps JSON déclenche un preflight CORS ; la politique CORS du serveur détermine si les écritures cross-origin sont autorisées. De plus, exiger `Idempotency-Key` fournit une protection secondaire car les requêtes falsifiées ne peuvent pas prédire une clé unique.
+**Résultat** : BLOCKED (par conception) — les API JSON exigent `Content-Type: application/json`. Sans déclencher de preflight, une attaque CSRF depuis un navigateur ne peut envoyer que des corps encodés en formulaire ou en texte brut via `<form>`. Un corps JSON déclenche un preflight CORS ; la politique CORS du serveur détermine si les écritures cross-origin sont autorisées. De plus, exiger l'en-tête personnalisé `Idempotency-Key` fournit une protection secondaire, car une requête cross-origin avec un en-tête personnalisé déclenche elle aussi un preflight.
 
 ---
 

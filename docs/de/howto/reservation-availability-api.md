@@ -161,14 +161,14 @@ GET /resources/1/availability
 
 ---
 
-### ATK-02 — Doppelbuchung via schnelles Stornieren + Wiederbuchungs-Race 🚫 BLOCKED
+### ATK-02 — Doppelbuchung durch eine Race Condition bei schnellem Stornieren und Wiederbuchen 🚫 BLOCKED
 
 **Angriff**: Angreifer storniert eine Reservierung und reicht sie gleichzeitig erneut ein, um den Slot exklusiv zu halten, während andere blockiert sind.
 **Ergebnis**: BLOCKED — Stornierung setzt `status = 'cancelled'` und die Überlappungsabfrage filtert nach `status = 'active'`. Zeilensperren in der DB verhindern, dass beim gleichzeitigen Stornieren und Buchen ein inkonsistenter Zustand gelesen wird. Der Slot wird sauber freigegeben, bevor die nächste Buchung erfolgreich sein kann.
 
 ---
 
-### ATK-03 — Überlappung injizieren um eine andere Buchung zu überschreiben 🚫 BLOCKED
+### ATK-03 — Überlappung injizieren, um angrenzende Slots zu vereinnahmen 🚫 BLOCKED
 
 **Angriff**: Angreifer übermittelt eine Buchung mit `starts_at`, das genau mit der Grenze einer bestehenden Buchung übereinstimmt, in der Hoffnung, angrenzende Slots "zu absorbieren".
 **Ergebnis**: BLOCKED — Die Semantik halboffener Intervalle ist strikt. `starts_at == existing.ends_at` ist angrenzend, nicht überlappend. Jede eingeschleuste Teilüberlappung wird durch die SQL-Konfliktabfrage erfasst.
@@ -182,14 +182,14 @@ GET /resources/1/availability
 
 ---
 
-### ATK-05 — Überlauf `resource_id` um nicht erreichbare Ressourcen zuzugreifen 🚫 BLOCKED
+### ATK-05 — `resource_id`-Überlauf, um auf nicht erreichbare Ressourcen zuzugreifen 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `resource_id: 9999999999999999999`, um die Validierung zu umgehen.
 **Ergebnis**: BLOCKED — `resource_id` wird als positive Ganzzahl validiert. Überlaufwerte → 422. Die Ressourcenexistenzprüfung gibt 404 für unbekannte IDs zurück, bevor die Buchungslogik ausgeführt wird.
 
 ---
 
-### ATK-06 — Bereits stornierte Reservierung stornieren um Zustandsverwirrung zu verursachen 🚫 BLOCKED
+### ATK-06 — Bereits stornierte Reservierung stornieren, um einen inkonsistenten Zustand zu verursachen 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `DELETE /reservations/1` zweimal, in der Hoffnung, dass der zweite Aufruf die Buchung reaktiviert oder den Status korrumpiert.
 **Ergebnis**: BLOCKED — Die zweite Stornierung gibt 409 Conflict zurück. Die Anwendung prüft `status = 'active'` vor dem Stornieren; `status = 'cancelled'`-Datensätze werden nicht modifiziert.
@@ -224,14 +224,14 @@ GET /resources/1/availability
 
 ---
 
-### ATK-11 — Zu langes Buchender-Feld (Speichermissbrauch) ⚠️ EXPOSED
+### ATK-11 — Zu langes `booker`-Feld (Speichermissbrauch) ⚠️ EXPOSED
 
 **Angriff**: Angreifer übermittelt einen 1-MB-`booker`-String, um Speicher zu erschöpfen.
 **Ergebnis**: EXPOSED — Für `booker` wird keine maximale Länge durchgesetzt. Abhilfe: Eine `MAX_BOOKER_LENGTH`-Konstante hinzufügen (z. B. 255 Zeichen) und 422 zurückgeben, wenn sie überschritten wird.
 
 ---
 
-### ATK-12 — Mehrfache Stornierungen um Slots für Flash-Buchungsangriff freizugeben 🚫 BLOCKED
+### ATK-12 — Mehrfache Stornierungen, um Slots für einen Flash-Buchungsangriff freizugeben 🚫 BLOCKED
 
 **Angriff**: Angreifer storniert vorab viele Reservierungen gleichzeitig und bucht sie schnell wieder, um eine Ressource zu monopolisieren.
 **Ergebnis**: BLOCKED — Jedes Paar aus Stornierung und erneuter Buchung muss die Überlappungsprüfung bestehen. Die DB serialisiert Schreibvorgänge pro Zeile; von gleichzeitigen Versuchen für denselben Slot kann nur einer gelingen.

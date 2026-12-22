@@ -72,7 +72,7 @@ mb_strlen('👨‍👩‍👧', 'UTF-8') // 5
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ```
 
-`JSON_UNESCAPED_UNICODE` がないと、保存値が `["タグ"]` ではなく `["タグ"]` になります。
+`JSON_UNESCAPED_UNICODE` がないと、保存値が `["タグ"]` ではなく `["\u30bf\u30b0"]` になります。
 
 ## 完全なバリデーション例
 

@@ -224,7 +224,7 @@ public function toAdminArray(): array
 { "unlocked": true }
 ```
 
-## Points de sécurité (VULN-A~L / ATK-01~12 tous Pass)
+## Points de sécurité (VULN-A à L / ATK-01 à 12 tous Pass)
 
 | Menace | Catégorie | Contre-mesure |
 |--------|-----------|--------------|

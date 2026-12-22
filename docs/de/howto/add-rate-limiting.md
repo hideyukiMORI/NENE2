@@ -168,5 +168,5 @@ Siehe [ADR 0010](/adr/0010-rate-limiting) für die Begründung folgender Entsche
 
 ## Nächster Schritt
 
-Siehe [Problem Details-Typen](../reference/problem-details-types.md) für die vollständige `429`-Fehlerstruktur
+Siehe [Problem-Details-Typen](../reference/problem-details-types.md) für die vollständige `429`-Fehlerstruktur
 oder [Health Check hinzufügen](./add-health-check.md) für eine ergänzende Observability-Funktion.

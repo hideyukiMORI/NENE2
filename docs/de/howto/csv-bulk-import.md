@@ -1,4 +1,4 @@
-# Implementierungsleitfaden für CSV-Massenimport-API
+# Implementierungsleitfaden für eine CSV-Massenimport-API
 
 ## Überblick
 
@@ -208,7 +208,7 @@ Unter Windows erzeugte CSV-Dateien verwenden `\r\n` als Zeilenumbruch. Mit `preg
 $lines = preg_split('/\r\n|\r|\n/', trim($csv));
 ```
 
-### errors-Feld JSON-Persistenz
+### JSON-Persistenz des errors-Felds
 
 `errors` wird als JSON-String in einer TEXT-Spalte der DB gespeichert und beim Abrufen dekodiert:
 

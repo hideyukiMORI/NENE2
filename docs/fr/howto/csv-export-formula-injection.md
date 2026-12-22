@@ -82,7 +82,7 @@ he said "hi"               → "he said ""hi"""
 
 ---
 
-## 4. La retourner comme réponse de téléchargement
+## 4. Retourner le CSV comme réponse de téléchargement
 
 Construisez la réponse PSR-7 dans le handler. Trois autres détails comptent :
 
@@ -101,11 +101,11 @@ return $responseFactory->createResponse(200)
 - **assainissement du `filename`** — n'interpolez jamais un nom contrôlé par l'utilisateur sans supprimer `\r`, `\n` et `"` ; sinon il devient un vecteur d'injection d'en-tête.
 - **BOM (`\u{FEFF}`)** — optionnel ; permet à Excel d'ouvrir correctement l'UTF-8. Cela n'affecte pas la défense contre l'injection.
 
-Gardez la neutralisation dans la couche d'export (un petit value object `CsvWriter`), et non dispersée dans les handlers — la même garantie couvre alors chaque endpoint d'export.
+Gardez la neutralisation dans la couche d'export (une petite classe `CsvWriter`), et non dispersée dans les handlers — la même garantie couvre alors chaque endpoint d'export.
 
 ---
 
-## Vulnerability Assessment
+## Évaluation des vulnérabilités
 
 ### V-01 — Injection de formule via `=` initial ✅ SAFE
 
@@ -163,7 +163,7 @@ Gardez la neutralisation dans la couche d'export (un petit value object `CsvWrit
 
 ---
 
-### V-09 — Nombres négatifs légitimes corrompus ✅ SAFE (correction)
+### V-09 — Nombres négatifs légitimes corrompus ✅ SAFE (exactitude)
 
 **Risque** : Une neutralisation trop zélée transforme `-50` en texte `'-50`, corrompant les sommes en aval.
 **Constat** : SAFE — la garde `!is_numeric()` laisse passer intacts les nombres bien formés (`-50`, `+1`, `-5e3`).
@@ -177,7 +177,7 @@ Gardez la neutralisation dans la couche d'export (un petit value object `CsvWrit
 
 ---
 
-### VULN Summary
+### Résumé VULN
 
 | ID | Vulnérabilité | Constat |
 |----|---------------|---------|

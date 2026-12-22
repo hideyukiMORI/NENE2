@@ -73,7 +73,7 @@ Aucune gestion d'erreur supplémentaire n'est nécessaire dans le handler.
 
 `PaginationQueryParser::parse()` lit `getQueryParams()` de la requête PSR-7, caste les valeurs en `int`, les valide et retourne un DTO `PaginationQuery`. Les valeurs non numériques sont castées en `0` (comportement du cast `(int)` de PHP) ; un `limit` non numérique est ensuite intercepté par la vérification `limit < 1`.
 
-## Étape 4 — Utiliser `PaginationResponse` pour standardiser l'envelope
+## Étape 4 — Utiliser `PaginationResponse` pour standardiser l'enveloppe
 
 `PaginationResponse` est un DTO readonly qui construit l'enveloppe de liste standard. Utilisez-le au lieu de construire le tableau à la main :
 

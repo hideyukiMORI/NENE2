@@ -150,12 +150,12 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-01 — 偽造 JWT クレームによるロール昇格 🛡️ SAFE
 
 **Threat**: 攻撃者が `"role": "admin"` を持つ JWT を作成し、ランダムなシークレットで署名する。
-**Defense**: `LocalBearerTokenVerifier` がサーバーのシークレットを使って HMAC-HS256 署名を検証します。シークレットが一致しない場合は `TokenVerificationException` → 401 になります。
+**Defense**: `LocalBearerTokenVerifier` がサーバーのシークレットを使って HS256 署名を検証します。シークレットが一致しない場合は `TokenVerificationException` → 401 になります。
 **Result**: SAFE — 署名検証がクレーム偽造を防ぎます。
 
 ---
 
-### V-02 — ログイン時のメール列挙によるタイミング攻撃 🛡️ SAFE
+### V-02 — ログイン時のタイミング攻撃によるメール列挙 🛡️ SAFE
 
 **Threat**: 攻撃者が未登録のメールアドレスと登録済みのメールアドレスでログインリクエストを送信し、レスポンス時間を測定して有効なアカウントを列挙する。
 **Defense**: 不明なメールの場合、`password_verify()` がダミーの Argon2id ハッシュ（同じコストパラメーター）に対して呼び出されます。両方のパスが約 200ms かかります。ログイン失敗時のメッセージは、メールアドレスが未登録の場合もパスワードが間違っている場合も同一です。
@@ -171,7 +171,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-04 — JWT ペイロードの変更（再署名なし）によるロールダウングレード 🛡️ SAFE
+### V-04 — JWT ペイロードの変更（再署名なし）によるロール昇格 🛡️ SAFE
 
 **Threat**: 攻撃者が JWT ペイロードを base64 デコードし、`"role": "user"` を `"role": "admin"` に変更し、再エンコードして元の署名で送信する。
 **Defense**: JWT の署名はヘッダー + ペイロードを対象としています。ペイロードを変更すると署名が無効になる → `TokenVerificationException` → 401。
@@ -251,7 +251,7 @@ Argon2id ハッシュ、HMAC 署名 JWT、`Role::tryFrom()` ガード、パラ�
 
 | アンチパターン | リスク |
 |---|---|
-| DB にロールを保存してリクエストごとに参照する | リクエストごとに追加の DB クエリ; ロール変更にトークン失効ロジックが必要 |
+| DB にロールを保存してリクエストごとに参照する | リクエストごとに追加の DB クエリ（ただしロール変更は即座に反映される） |
 | `Role::tryFrom()` の代わりに `Role::from()` を使用する | 不明なロール文字列で `ValueError` がスローされ、403 ではなく 500 になる |
 | 未認証リクエストに 403 を返す | クライアントを誤解させる — 403 が意味すべきなのは「認証済みだが禁止」であり、「ログインしていない」ではない |
 | ロールが不十分なアクセスに 401 を返す | クライアントが「アクセス拒否」を表示する代わりに再ログインを試みる |

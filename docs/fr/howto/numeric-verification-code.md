@@ -164,7 +164,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 ---
 
-## Design des réponses
+## Conception des réponses
 
 | Scénario | Statut | Corps |
 |----------|--------|-------|
@@ -177,7 +177,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 ---
 
-## ATK-01〜12 tous Pass
+## ATK-01 à ATK-12 tous Pass
 
 | ATK | Attaque | Défense |
 |-----|---------|---------|
@@ -202,7 +202,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 48 tests / 103 assertions — tous PASS
 PHPStan level 8 — pas d'erreurs
 PHP CS Fixer — propre
-ATK-01〜12 tous Pass
+ATK-01 à ATK-12 tous Pass
 ```
 
 Source : [`../NENE2-FT/verifylog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/verifylog)

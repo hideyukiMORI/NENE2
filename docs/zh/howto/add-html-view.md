@@ -156,7 +156,7 @@ public function create(
 
 ```php
 // 在传递给 RuntimeApplicationFactory 的路由注册回调中：
-$router->get('/', new HomeHandler($container->get(HtmlResponseFactory::class)));
+$router->get('/home', new HomeHandler($container->get(HtmlResponseFactory::class)));
 $router->get('/notes', new NoteListHandler($container->get(HtmlResponseFactory::class)));
 ```
 
@@ -183,7 +183,7 @@ final readonly class TemplateNotFoundExceptionHandler implements DomainException
 {
     public function __construct(private ProblemDetailsResponseFactory $problemDetails) {}
 
-    public function handles(\Throwable $exception): bool
+    public function supports(\Throwable $exception): bool
     {
         return $exception instanceof TemplateNotFoundException;
     }
@@ -219,7 +219,7 @@ $registerRoutes = static function (Router $router) use ($container): void {
     $router->post('/api/notes',    $container->get(NoteCreateHandler::class));
 
     // HTML 视图
-    $router->get('/',              $container->get(HomeHandler::class));
+    $router->get('/home',          $container->get(HomeHandler::class));
     $router->get('/notes',         $container->get(NoteListHtmlHandler::class));
     $router->get('/notes/{id}',    $container->get(NoteShowHtmlHandler::class));
 };
@@ -266,7 +266,7 @@ public function testHomeReturnsHtml(): void
 - `HtmlEscaper` 使用 `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5`——双引号和单引号都会被转义，无效的 UTF-8 序列会被静默替换，而不是被丢弃。
 - 目录遍历（`../`）在路径解析步骤中就会被阻止，在此检查之前不会访问文件系统。
 
-参见 [ADR 0009](../adr/0009-v1.0-public-api-scope.md) 了解 `Nene2\View\*` 的稳定性保证。
+参见 [ADR 0009](../../adr/0009-v1.0-public-api-scope.md) 了解 `Nene2\View\*` 的稳定性保证。
 
 ---
 

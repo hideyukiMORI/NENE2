@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 ```
 
-`id` の降順インデックスが `ORDER BY id DESC` を効率的にサポートします。SQLite の `INTEGER PRIMARY KEY` はすでに `rowid` のエイリアスですが、明示的なインデックスにより主キー単独より範囲クエリが高速化されます。
+`id` の降順インデックスが `ORDER BY id DESC` を効率的にサポートします。SQLite の `INTEGER PRIMARY KEY` はすでに `rowid` のエイリアスなので、主キーだけでこれらの範囲クエリに対応でき、明示的なインデックスの効果はほとんどありません。
 
 ---
 

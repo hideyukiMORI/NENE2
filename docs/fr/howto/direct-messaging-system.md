@@ -69,7 +69,7 @@ La contrainte `UNIQUE (initiator_id, recipient_id)` impose une conversation par 
 
 ---
 
-## Recherche de conversation agnostique au sens
+## Recherche de conversation indépendante de la direction
 
 Le défi clé : Alice démarre une conversation avec Bob (`initiator=Alice, recipient=Bob`). Plus tard, Bob en démarre aussi une avec Alice. Ils devraient obtenir la même conversation, et non deux conversations distinctes.
 
@@ -181,7 +181,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Ordre des vérifications** : la conversation existe → l'expéditeur existe → l'expéditeur est participant → contenu valide. Effectuer les vérifications d'existence avant les vérifications d'accès empêche la fuite d'informations sur les IDs de conversation.
+**Ordre des vérifications** : la conversation existe → l'expéditeur existe → l'expéditeur est participant → contenu valide. À noter : cet ordre permet à un non-participant de distinguer une conversation existante (403) d'une conversation inexistante (404).
 
 ---
 

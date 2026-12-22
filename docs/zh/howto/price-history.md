@@ -70,7 +70,7 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 
 UPDATE 关闭 `effective_from <= newEffectiveFrom` 的任何开放层级。这正确处理了三种场景：
 - **新 effective_from 在未来**：在未来日期关闭当前层级。
-- **新 effective_from 在过去**：回溯旧层级的关闭时间并开启新的历史层级。
+- **新 effective_from 在过去**：如果旧层级在新日期或之前开始，则回溯其关闭时间，并开启新的历史层级。
 - **重复的 effective_from**：在旧层级开始的同一时刻将其关闭（持续时间为零），然后开启新层级。
 
 > **并发注意**：UPDATE 和 INSERT 未包装在事务中。两个带相同 `effective_from` 的并发 `setPrice` 调用都可能通过 UPDATE 阶段并都 INSERT，留下两个开放层级（`effective_to IS NULL`）。查询使用 `ORDER BY effective_from DESC LIMIT 1`，因此返回哪个层级是不确定的，而且历史记录已损坏。为确保并发下的正确性，请将这两条语句包装在 `transactional()` 中。
@@ -97,11 +97,11 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 
 这里对以 TEXT 存储的 ISO 8601 日期时间按字典序进行字符串比较。这**只有在所有日期时间使用相同格式和时区时**才能正确工作（如全部 UTC `2026-05-27 09:00:00`）。混合格式或时区偏移会产生错误结果。
 
-**示例**：如果 `effective_from` 存储为 `"2026-05-27T09:00:00+09:00"`（JST），而 `?datetime=2026-05-27T00:30:00Z`（UTC，同一时刻），字符串比较会将其视为不同，可能返回错误的层级。在写入时将所有日期时间规范化为 UTC。
+**示例**：如果 `effective_from` 存储为 `"2026-05-27T09:00:00+09:00"`（JST），而 `?datetime=2026-05-27T00:30:00Z`（UTC，晚 30 分钟），字符串比较会将其排在层级开始时间之前，可能返回错误的层级。在写入时将所有日期时间规范化为 UTC。
 
 ---
 
-## 金额用分（整数）
+## 以分（整数）为单位的金额
 
 货币值以整数（分）存储，避免浮点舍入：
 
@@ -146,7 +146,7 @@ POST /products/1/prices
 {"amount": 0, "currency": "USD", "effective_from": "2020-01-01T00:00:00Z"}
 ```
 
-**实际结果**：`201 Created`。UPDATE 会在 `2020-01-01` 关闭现有的开放层级，并插入一个从 2020 年起生效的零价格新层级。此后，针对过去日期的历史查询（`priceAt`）会返回这个回溯设置的价格。
+**实际结果**：`201 Created`。UPDATE 会将在该日期或之前开始的所有开放层级于 `2020-01-01` 关闭，并插入一个从 2020 年起生效的零价格新层级。此后，针对过去日期的历史查询（`priceAt`）会返回这个回溯设置的价格。
 
 **结论**：**EXPOSED**——没有认证就没有所有者来授权回溯。有认证时，要求 `effective_from >= now()`，除非调用者是管理员。
 
@@ -160,7 +160,7 @@ POST /products/1/prices
 GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 ```
 
-**实际结果**：`404 Not Found`——注入的字符串作为参数化的值使用，因此只是以字面字符串与 `effective_from` 比较，不会匹配任何记录。
+**实际结果**：`404 Not Found`——注入的字符串作为参数化的值使用，因此该字面字符串只会与 `effective_from` 比较，绝不会作为 SQL 执行。
 
 **结论**：**BLOCKED**——PDO 参数化语句防止 SQL 注入。
 

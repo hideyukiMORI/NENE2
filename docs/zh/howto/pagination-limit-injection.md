@@ -97,7 +97,7 @@ function parseQueryInt(string $raw, int $min, int $max): int
 | `" 10"` | ❌ 拒绝 | 空格不是数字 |
 | `"0x10"` | ❌ 拒绝 | `x` 不是数字 |
 | `"10\x00"` | ❌ 拒绝 | 空字节不是数字 |
-| 20 位字符串 | ❌ 拒绝 | strlen > 18 检查 |
+| 20 位字符串 | ✅ 通过（ctype） | 被 `strlen > 18` 检查拒绝 |
 | ReDoS 载荷 `"1...1x"` | ❌ 快速拒绝 | O(n) 扫描，无回溯 |
 
 ### 错误情况

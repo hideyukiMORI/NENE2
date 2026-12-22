@@ -125,7 +125,7 @@ GET /workflows/order/instances/1
 
 `history` est toujours trié par ordre chronologique (`occurred_at` ASC). L'endpoint de liste omet `history` pour des raisons de performance.
 
-## Conduire des transitions
+## Déclencher des transitions
 
 ```php
 // Transition valide
@@ -232,7 +232,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
         return false;  // → 409 invalide ou terminal
     }
 
-    // Atomique : mettre à jour l'instance + insérer le journal de transition
+    // Mettre à jour l'instance + insérer le journal de transition (envelopper les deux dans une transaction pour les rendre atomiques)
     $this->db->execute(
         'UPDATE instances SET current_state = ?, updated_at = ? WHERE id = ?',
         [$toState, $now, $id],

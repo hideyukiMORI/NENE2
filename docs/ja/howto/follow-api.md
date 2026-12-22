@@ -85,7 +85,7 @@ DELETE /users/1/follow/2  // フォローしていない場合
 
 アンフォロー後に再フォローするサイクルは正しく動作します: DELETE → POST で再び 201 が返ります。
 
-## Stats
+## 統計
 
 ```php
 GET /users/1/stats

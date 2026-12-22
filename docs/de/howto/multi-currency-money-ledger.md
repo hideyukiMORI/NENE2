@@ -1,8 +1,8 @@
-# How-to: Mehrwährungs-Geldkonto mit Integer-Cent
+# How-to: Mehrwährungs-Kontobuch mit Integer-Cent
 
 > **FT-Referenz**: FT262 (`NENE2-FT/moneylog`) — Mehrwährungs-Kontobuch-API mit Integer-Kleinsteinheiten (Cent) und einem `Money`-Value-Object
 
-Demonstriert eine Kontobuch-API im Stil der doppelten Buchführung, die Geldbeträge als Integer-Kleinsteinheiten (Cent, Yen, Pence) speichert, um Fließkomma-Präzisionsfehler zu vermeiden. Ein `Money`-Value-Object erzwingt die Invarianten: positiver Betrag und dreistelliger ISO-4217-Währungscode. Der Saldo pro Währung wird mit `SUM(CASE WHEN type = 'credit' ...)` in einer einzelnen SQL-Abfrage berechnet.
+Demonstriert eine Kontobuch-API mit Gutschriften und Belastungen (Credit/Debit), die Geldbeträge als Integer-Kleinsteinheiten (Cent, Yen, Pence) speichert, um Fließkomma-Präzisionsfehler zu vermeiden. Ein `Money`-Value-Object erzwingt die Invarianten: positiver Betrag und dreistelliger ISO-4217-Währungscode. Der Saldo pro Währung wird mit `SUM(CASE WHEN type = 'credit' ...)` in einer einzelnen SQL-Abfrage berechnet.
 
 ---
 

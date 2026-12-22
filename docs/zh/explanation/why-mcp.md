@@ -21,7 +21,7 @@ AI 代理永远不会直接访问数据库。所有操作都通过有文档说�
 
 ## 为什么不让代理直接查询数据库？
 
-### 1. API 契约是真相的来源
+### 1. API 契约是权威依据
 
 OpenAPI 文档描述了有哪些操作、这些操作接受哪些输入、返回哪些输出。SQL 查询绕过了这个契约。编写 SQL 的代理可能在不知不觉中触及操作预期范围之外的数据。
 
@@ -33,7 +33,7 @@ API 密钥认证、CORS 策略和请求大小限制在 PSR-15 中间件中执行
 
 当 API 调用失败时，代理收到带有机器可读 `type` 和结构化 `errors` 的 Problem Details 响应。而失败的 SQL 查询只会返回一个数据库错误字符串，代理只能自行解析或忽略。
 
-### 4. 相同端点服务所有客户端
+### 4. 所有客户端共用同一组端点
 
 MCP 服务器调用与浏览器、测试套件或 curl 命令相同的路由。这意味着：
 
@@ -53,8 +53,8 @@ NENE2 的 MCP 工具带有明确的安全级别：
 
 | 级别 | 示例 | 要求 |
 |-----|------|------|
-| `read` | `getHealth`、`getNote` | 仅需 API 密钥 |
-| `write` | `createNote`、`updateNote` | 同上 |
+| `read` | `getHealth`、`getExampleNoteById` | 仅需 API 密钥 |
+| `write` | `createExampleNote`、`updateExampleNoteById` | Bearer 令牌（`NENE2_LOCAL_JWT_SECRET`） |
 | `admin` | 角色变更（假设示例） | 需要明确的确认步骤 |
 | `destructive` | 批量删除 | 超出本地开发范围 |
 

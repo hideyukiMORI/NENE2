@@ -1,8 +1,8 @@
-# Domain-Layer-Richtlinie
+# Richtlinie zur Domänenschicht
 
 NENE2 trennt Framework-Infrastruktur (HTTP-Laufzeit, DI, Konfiguration, Datenbankadapter) von Anwendungslogik (Use-Cases, Repositories, Domain-Regeln). Dieses Dokument definiert die Konventionen für den Domain-Layer, der zwischen HTTP-Handlern und Datenbankadaptern liegt.
 
-## Position
+## Grundsatz
 
 Der Domain-Layer ist die Menge von Use-Cases und Repository-Interfaces, die ausdrücken, was die Anwendung tut, unabhängig davon, wie Anfragen ankommen oder Daten gespeichert werden.
 
@@ -249,7 +249,7 @@ src/
 
 Nach Domain-Konzept gruppieren, nicht nach Layer-Typ. Top-Level-Verzeichnisse wie `UseCases/`, `Repositories/` oder `Handlers/` vermeiden, die ein einzelnes Konzept über unzusammenhängende Verzeichnisse verstreuen.
 
-## PSR-11-Container-Verkabelung
+## PSR-11-Container-Verdrahtung
 
 Registrieren Sie Use-Cases und Repositories in einem fokussierten Service Provider:
 

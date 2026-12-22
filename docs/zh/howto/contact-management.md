@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS contact_groups (
 
 ## IDOR 防护：所有查询都包含 owner_id
 
-所有读写操作的 `WHERE` 子句中都包含 `owner_id`：
+每个读取或修改联系人的查询，其 `WHERE` 子句中都包含 `owner_id`：
 
 ```php
 public function findById(int $id, string $ownerId): ?Contact
@@ -113,8 +113,8 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 
 使用的模式：
 - **动态条件累积**：从必填条件（`owner_id`）开始，追加可选条件。`implode(' AND ', $conditions)` 安全地连接它们。
-- **`LIKE ? OR LIKE ?`**：参数化 LIKE——无 SQL 注入风险。`%` 通配符在 PHP 字符串中，而非用户输入中。但如果 `$query` 本身包含 `%` 或 `_`，这些字符会被 SQLite 解释为 LIKE 通配符——如果需要字面匹配，请用 `str_replace(['%', '_'], ['\\%', '\\_'], $query)` 转义。
-- **`EXISTS (SELECT 1 ...)`**：用关联子查询筛选出属于给定分组的联系人，无需 JOIN（避免一个联系人属于多个分组时出现重复行）。
+- **`LIKE ? OR LIKE ?`**：参数化 LIKE——无 SQL 注入风险。`%` 通配符在 PHP 字符串中，而非用户输入中。但如果 `$query` 本身包含 `%` 或 `_`，这些字符会被 SQLite 解释为 LIKE 通配符——如果需要字面匹配，请用 `str_replace(['%', '_'], ['\\%', '\\_'], $query)` 转义，并为每个 `LIKE` 添加 `ESCAPE '\'`。
+- **`EXISTS (SELECT 1 ...)`**：用关联子查询筛选出属于给定分组的联系人，无需 JOIN，因此每个联系人最多出现一次。
 
 ---
 
@@ -152,7 +152,7 @@ if ($group === null) {
 
 ---
 
-## 分组成员管理：通过捕获约束的幂等添加
+## 分组成员管理：通过捕获约束异常实现幂等添加
 
 将联系人添加到分组是幂等的——重复调用不会报错：
 

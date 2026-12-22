@@ -12,7 +12,7 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 |---|---|
 | [ab-testing.md](ab-testing.md) | How-to : Framework de tests A/B |
 | [access-token-management.md](access-token-management.md) | How-to : Gestion des tokens d'accès avec NENE2 |
-| [account-lockout.md](account-lockout.md) | Verrouillage de compte (Protection contre le brute-force) |
+| [account-lockout.md](account-lockout.md) | Verrouillage de compte (protection contre les attaques par force brute) |
 | [activity-feed.md](activity-feed.md) | How-to : API de fil d'actualité / timeline |
 | [add-custom-route.md](add-custom-route.md) | Ajouter une route personnalisée |
 | [add-database-endpoint.md](add-database-endpoint.md) | Ajouter un endpoint avec base de données |
@@ -29,7 +29,7 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [admin-report-aggregation.md](admin-report-aggregation.md) | How-to : Ajouter l'agrégation de rapports admin |
 | [aggregate-reporting.md](aggregate-reporting.md) | How-to : API de rapports agrégés |
 | [api-key-management.md](api-key-management.md) | Gestion des clés API |
-| [api-usage-metering.md](api-usage-metering.md) | How-to : Métrologie d'utilisation d'API et gestion des quotas |
+| [api-usage-metering.md](api-usage-metering.md) | How-to : Mesure de l'utilisation d'API et gestion des quotas |
 | [api-versioning.md](api-versioning.md) | How-to : Versionnage d'API |
 | [application-caching.md](application-caching.md) | Guide d'implémentation du cache applicatif |
 | [approval-workflow.md](approval-workflow.md) | How-to : API de workflow d'approbation |
@@ -46,9 +46,9 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [bulk-operations-partial-success.md](bulk-operations-partial-success.md) | How-to : Opérations en lot avec sémantique de succès partiel |
 | [bulk-reorder-api.md](bulk-reorder-api.md) | How-to : API de réorganisation en masse (ordre par glisser-déposer) |
 | [bulk-status-update.md](bulk-status-update.md) | How-to : API de mise à jour de statut en lot |
-| [category-hierarchy-api.md](category-hierarchy-api.md) | How-to : API d'arbre de hiérarchie de catégories |
+| [category-hierarchy-api.md](category-hierarchy-api.md) | How-to : API d'arborescence de catégories |
 | [circuit-breaker.md](circuit-breaker.md) | How-to : Disjoncteur (Circuit Breaker) |
-| [collection-api.md](collection-api.md) | How-to : API de collections (Listes curatives utilisateur) |
+| [collection-api.md](collection-api.md) | How-to : API de collections (listes composées par les utilisateurs) |
 | [comment-thread.md](comment-thread.md) | How-to : API de fil de commentaires |
 | [contact-management.md](contact-management.md) | How-to : API de gestion des contacts |
 | [content-approval-workflow.md](content-approval-workflow.md) | How-to : Workflow d'approbation de contenu |
@@ -62,9 +62,9 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [content-reporting.md](content-reporting.md) | How-to : Système de signalement de contenu |
 | [content-scheduling.md](content-scheduling.md) | Planification de contenu — Publication temporisée avec états de cycle de vie |
 | [content-versioning.md](content-versioning.md) | Guide d'implémentation du versionnage de contenu |
-| [coupon-discount-api.md](coupon-discount-api.md) | How-to : API de codes de réduction coupon |
+| [coupon-discount-api.md](coupon-discount-api.md) | How-to : API de codes de réduction (coupons) |
 | [coupon-promo-code.md](coupon-promo-code.md) | Gestion des coupons et codes promo |
-| [coupon-redemption.md](coupon-redemption.md) | How-to : API de rachat de coupon / code de réduction |
+| [coupon-redemption.md](coupon-redemption.md) | How-to : API d'utilisation de coupons / codes de réduction |
 | [cqrs-pattern.md](cqrs-pattern.md) | How-to : Pattern CQRS |
 | [credit-ledger.md](credit-ledger.md) | How-to : API de grand livre de crédits |
 | [csrf-and-json-api.md](csrf-and-json-api.md) | CSRF et APIs JSON |
@@ -100,8 +100,8 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [expense-tracking-api.md](expense-tracking-api.md) | How-to : API de suivi des dépenses |
 | [feature-flag-api.md](feature-flag-api.md) | How-to : API de drapeaux de fonctionnalités |
 | [feature-flags.md](feature-flags.md) | How-to : API de drapeaux de fonctionnalités |
-| [feedback-collection.md](feedback-collection.md) | How-to : API de collecte de commentaires |
-| [file-metadata-sharing.md](file-metadata-sharing.md) | Guide d'implémentation de l'API de gestion et partage de métadonnées de fichiers |
+| [feedback-collection.md](feedback-collection.md) | How-to : API de collecte d'avis |
+| [file-metadata-sharing.md](file-metadata-sharing.md) | Guide d'implémentation de l'API de gestion et de partage de métadonnées de fichiers |
 | [file-sharing-api.md](file-sharing-api.md) | How-to : API de partage de fichiers |
 | [file-upload-metadata.md](file-upload-metadata.md) | How-to : API de métadonnées de téléversement de fichiers (VULN-A~L) |
 | [file-upload.md](file-upload.md) | Téléversement de fichier (base64 JSON) |
@@ -127,7 +127,7 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [inbound-webhook-gateway.md](inbound-webhook-gateway.md) | How-to : Passerelle de webhooks entrants |
 | [inbound-webhook-receiver.md](inbound-webhook-receiver.md) | Comment ajouter un récepteur de webhooks entrants |
 | [inventory-management.md](inventory-management.md) | How-to : API de gestion des stocks |
-| [inventory-stock-management.md](inventory-stock-management.md) | How-to : Gestion des stocks d'inventaire |
+| [inventory-stock-management.md](inventory-stock-management.md) | How-to : Gestion des stocks |
 | [invitation-referral.md](invitation-referral.md) | How-to : API d'invitation / parrainage |
 | [invitation-system.md](invitation-system.md) | How-to : Système d'invitation |
 | [iso-datetime-validation.md](iso-datetime-validation.md) | Comment valider les datetimes ISO 8601 avec fuseau horaire |
@@ -137,15 +137,15 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [jwt-authentication.md](jwt-authentication.md) | How-to : Authentification JWT |
 | [jwt-tenant-isolation.md](jwt-tenant-isolation.md) | How-to : Isolation multi-tenant JWT |
 | [leaderboard-ranking-api.md](leaderboard-ranking-api.md) | How-to : API de classement (leaderboard) |
-| [leaderboard-ranking-system.md](leaderboard-ranking-system.md) | Comment construire un classement (système de ranking) avec NENE2 |
+| [leaderboard-ranking-system.md](leaderboard-ranking-system.md) | Comment construire un leaderboard (système de classement) avec NENE2 |
 | [leaderboard-ranking.md](leaderboard-ranking.md) | How-to : API de classement de jeu |
 | [leaderboard-scores.md](leaderboard-scores.md) | How-to : API de suivi de scores et leaderboard |
-| [live-penetration-testing.md](live-penetration-testing.md) | How-to : Test de pénétration en conteneur live |
+| [live-penetration-testing.md](live-penetration-testing.md) | How-to : Test de pénétration sur un conteneur en fonctionnement |
 | [live-poll-system.md](live-poll-system.md) | How-to : Système de sondage en direct |
 | [magic-link-authentication.md](magic-link-authentication.md) | How-to : Authentification par magic link |
 | [mass-assignment-defence.md](mass-assignment-defence.md) | How-to : Défense contre la mass assignment avec DTO explicite |
 | [mass-assignment.md](mass-assignment.md) | Défense contre la mass assignment |
-| [media-watchlist.md](media-watchlist.md) | How-to : API de liste de surveillance média |
+| [media-watchlist.md](media-watchlist.md) | How-to : API de liste de visionnage |
 | [money-integer-arithmetic.md](money-integer-arithmetic.md) | How-to : Argent et arithmétique en entiers |
 | [multi-currency-money-ledger.md](multi-currency-money-ledger.md) | How-to : Grand livre multi-devises avec centimes entiers |
 | [multi-currency-wallet.md](multi-currency-wallet.md) | How-to : Portefeuille multi-devises |
@@ -169,7 +169,7 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [order-management.md](order-management.md) | How-to : API de gestion des commandes |
 | [otp-authentication.md](otp-authentication.md) | How-to : Système d'authentification OTP |
 | [pagination-boundary-attack.md](pagination-boundary-attack.md) | How-to : Attaque sur les bornes de pagination et injection de limite |
-| [pagination-limit-injection.md](pagination-limit-injection.md) | How-to : Prévention des bornes de pagination et injection de limite |
+| [pagination-limit-injection.md](pagination-limit-injection.md) | How-to : Prévention des attaques sur les bornes de pagination et de l'injection de limite |
 | [pagination.md](pagination.md) | Pagination |
 | [password-auth-argon2id.md](password-auth-argon2id.md) | How-to : Authentification par mot de passe avec Argon2id |
 | [password-hashing.md](password-hashing.md) | How-to : Hachage de mot de passe |
@@ -180,14 +180,14 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [payment-webhook.md](payment-webhook.md) | Guide d'implémentation de réception de Webhook de paiement |
 | [personal-data-export.md](personal-data-export.md) | Export de données personnelles |
 | [pii-masking.md](pii-masking.md) | How-to : API de masquage PII |
-| [pin-bookmark-ordering.md](pin-bookmark-ordering.md) | How-to : Épingle / Signet avec tri |
+| [pin-bookmark-ordering.md](pin-bookmark-ordering.md) | How-to : Épingles / signets avec ordre personnalisé |
 | [pin-verification-lockout.md](pin-verification-lockout.md) | Vérification PIN et blocage |
 | [point-ledger-api.md](point-ledger-api.md) | How-to : API de grand livre de points |
 | [point-loyalty-system.md](point-loyalty-system.md) | Système de fidélité par points |
 | [poll-survey.md](poll-survey.md) | How-to : API de sondage / enquête |
-| [prevent-double-booking.md](prevent-double-booking.md) | Comment prévenir la double réservation (réservation et application de capacité) |
+| [prevent-double-booking.md](prevent-double-booking.md) | Comment éviter les doubles réservations (réservation et contrôle de la capacité) |
 | [price-history.md](price-history.md) | How-to : API d'historique des prix de produit |
-| [privacy-consent-management.md](privacy-consent-management.md) | Comment implémenter la gestion du consentement vie privée |
+| [privacy-consent-management.md](privacy-consent-management.md) | Comment implémenter la gestion du consentement en matière de vie privée |
 | [product-catalog.md](product-catalog.md) | How-to : API de catalogue de produits (ATK-01~12) |
 | [product-review-system.md](product-review-system.md) | Système d'avis et d'évaluation de produits |
 | [project-task-management.md](project-task-management.md) | How-to : Gestion de projets et de tâches avec ressources imbriquées |
@@ -207,7 +207,7 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [resource-reservation.md](resource-reservation.md) | How-to : API de réservation de ressources / créneaux horaires |
 | [scheduled-publish-article.md](scheduled-publish-article.md) | How-to : Publication programmée d'articles |
 | [scheduled-reminders.md](scheduled-reminders.md) | How-to : API de rappels programmés |
-| [search-autocomplete.md](search-autocomplete.md) | Guide d'implémentation de recherche plein texte et d'autocomplétion API |
+| [search-autocomplete.md](search-autocomplete.md) | Guide d'implémentation d'une API de recherche plein texte et d'autocomplétion |
 | [secret-vault.md](secret-vault.md) | How-To : API de coffre-fort à secrets personnel |
 | [service-status-page.md](service-status-page.md) | How-To : API de page de statut de service |
 | [session-management.md](session-management.md) | Comment construire un gestionnaire de sessions multi-appareils |

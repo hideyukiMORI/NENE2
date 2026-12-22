@@ -129,9 +129,9 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 
 ---
 
-## 状态白名单（背后枚举）
+## 状态白名单（带底层值的枚举）
 
-`TaskStatus` 是一个带四个 case 的字符串回退枚举（backed enum）：
+`TaskStatus` 是一个以字符串为底层值、包含四个 case 的枚举（backed enum）：
 
 ```php
 enum TaskStatus: string
@@ -236,7 +236,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：项目被添加到 `$failed`，错误为 `'error' => 'invalid status value'`。`TaskStatus::tryFrom("hacked")` 返回 `null`。
 
-**结论**：**BLOCKED**——回退枚举的 `tryFrom()` 拒绝未知值。
+**结论**：**BLOCKED**——带底层值的枚举的 `tryFrom()` 拒绝未知值。
 
 ---
 
@@ -265,7 +265,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：两次更新都成功。第二次 UPDATE 覆盖第一次——任务最终为 `cancelled`。没有去重。
 
-**结论**：**ACCEPTED BY DESIGN**——对于简单的任务管理，最后写入优先的语义是可以接受的。如果应该拒绝冲突，处理前检查 `ids` 中是否有重复项，如有则返回错误。
+**结论**：**ACCEPTED BY DESIGN**——对于简单的任务管理，最后写入优先的语义是可以接受的。如果应该拒绝冲突，处理前检查 `updates` 中的 `id` 值是否有重复项，如有则返回错误。
 
 ---
 
@@ -301,7 +301,7 @@ if (count($updates) > $maxBatchSize) {
 
 **攻击**：对相同的 ID 集合同时发送两个 `PATCH /tasks/done` 请求。
 
-**观察结果**：两条 UPDATE 语句在数据库上运行。SQLite 的行级锁意味着一个 UPDATE 先完成，然后第二个 UPDATE 在已经是 `done` 的行上运行。两个响应都返回 `updated` ID（因为行仍然存在，且 `status = done`）。
+**观察结果**：两条 UPDATE 语句在数据库上运行。SQLite 的数据库级写锁意味着一个 UPDATE 先完成，然后第二个 UPDATE 在已经是 `done` 的行上运行。两个响应都返回相同的 `ids`（因为行仍然存在，且 `status = done`）。
 
 **结论**：**BLOCKED**——幂等写入。两个请求产生相同的结果（所有 ID 设置为 `done`）。对于目标状态因调用者而异的 `status` 更新，并发写入遵循最后写入优先的语义。
 

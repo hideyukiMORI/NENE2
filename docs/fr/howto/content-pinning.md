@@ -52,7 +52,7 @@ public function pin(int $userId, int $articleId, string $now): bool
 
 Valeur de retour : `true` → 201 Created, `false` → 200 OK (l'appelant décide du statut).
 
-## Cohérence de position après dés-épinglage
+## Cohérence des positions après désépinglage
 
 ```php
 public function unpin(int $userId, int $articleId): bool
@@ -125,7 +125,7 @@ Si `article_ids` ne correspond pas exactement à la liste d'épingles actuelle (
 
 Les épingles sont triées par `position` croissante et récupérées avec un JOIN et `ORDER BY p.position ASC`.
 
-## Libération de la limite (dés-épingler pour permettre un nouvel épinglage)
+## Libération de la limite (désépingler pour permettre un nouvel épinglage)
 
 ```
 10 épingles → DELETE /pins/{id} → 9 épingles → POST /pins permet d'ajouter

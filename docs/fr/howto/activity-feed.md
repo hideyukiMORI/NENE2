@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON events (type, id DESC);
 
 ## Allowlist de types d'événements (VULN-B)
 
-L'allowlist stricte des types d'événements empêche l'injection d'événements arbitraires et la mass assignment :
+L'allowlist stricte des types d'événements empêche l'injection d'événements arbitraires :
 
 ```php
 private const array ALLOWED_TYPES = [
@@ -101,14 +101,14 @@ Les types inconnus dans le paramètre `?type=` sont silencieusement ignorés (nu
 - **VULN-B** : `in_array(..., strict: true)` rejette tout type d'événement non listé
 - **VULN-C** : Une tentative d'IDOR reçoit un 404, ce qui masque l'existence du fil aux appelants non autorisés
 - **VULN-D** : Admin fail-closed — si la clé admin est vide, la vérification admin retourne toujours false
-- **VULN-F** : `is_array($payload)` garantit que le payload est toujours un objet JSON, pas un scalaire
+- **VULN-F** : `is_array($payload)` garantit que le payload est toujours un objet ou un tableau JSON, pas un scalaire
 - **VULN-G** : `ctype_digit()` protège le paramètre de chemin `userId`
 - **VULN-I** : `clampInt()` borne `limit` (1–100) et `offset` (0–MAX_INT)
 
 ## Patterns de sécurité
 
 - **`ctype_digit()`** : Validation d'entier sûre contre les ReDoS pour les paramètres de chemin
-- **`is_array()`** : Le payload doit être un objet JSON (array en PHP) — et non une chaîne, un nombre ou null
+- **`is_array()`** : Le payload doit être un objet ou un tableau JSON (tous deux sont des arrays en PHP) — et non une chaîne, un nombre ou null
 - **Requêtes paramétrées** : Tout le SQL utilise des paramètres `:named` — aucune concaténation de chaînes
 - **`in_array(..., true)`** : La comparaison stricte empêche le contournement par coercition de type
 
@@ -119,8 +119,8 @@ Les types inconnus dans le paramètre `?type=` sont silencieusement ignorés (nu
 | Anti-pattern | Risque |
 |---|---|
 | Accepter une chaîne quelconque comme type d'événement | Les types non contrôlés polluent le fil ; difficile de construire des requêtes propres à chaque type |
-| Stocker le payload en TEXT sans validation JSON | Les scalaires/tableaux cassent les consommateurs en aval ; `is_array($payload)` garantit un objet JSON |
+| Stocker le payload en TEXT sans validation JSON | Les scalaires cassent les consommateurs en aval ; `is_array($payload)` les rejette |
 | Faire confiance au `limit` brut de la chaîne de requête | Pas de borne supérieure → parcours complet de la table sur les grands ensembles de données |
-| Utiliser `in_array($type, TYPES)` sans `true` | Comparaison lâche ; `0 == 'post_created'` vaut true dans certaines versions de PHP |
+| Utiliser `in_array($type, TYPES)` sans `true` | Comparaison lâche ; `0 == 'post_created'` vaut true dans les versions de PHP antérieures à 8.0 |
 | Retourner 403 lorsqu'un utilisateur non autorisé accède au fil | Révèle l'existence de l'utilisateur ; utiliser 404 pour empêcher l'énumération d'utilisateurs |
 | Indexer uniquement sur `user_id` | L'absence de `id DESC` dans l'index composite cause un ORDER BY lent sur les grands fils |

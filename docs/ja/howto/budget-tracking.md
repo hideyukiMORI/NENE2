@@ -290,7 +290,7 @@ curl -X POST /accounts/1/transactions \
 
 ---
 
-### ATK-09 — 直接支出トランザクションでのレース条件
+### ATK-09 — 直接支出トランザクションでの競合状態
 
 **攻撃**: 単独なら残高チェックを通過するが（現状はチェック自体がない）、合計では残高を超える 2 つの支出リクエストを同時に送信する。
 
@@ -320,7 +320,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 ---
 
-### ATK-11 — `recurring` フィールド: 真値強制
+### ATK-11 — `recurring` フィールド: 真偽値への暗黙の型変換
 
 **攻撃**: `recurring` に非ブール値を送信する。
 

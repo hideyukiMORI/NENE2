@@ -145,7 +145,7 @@ public function isValid(): bool
 
 Sowohl Widerruf als auch Ablauf werden geprüft. Tokens, die abgelaufen, aber nicht widerrufen sind, werden ebenfalls abgelehnt.
 
-## Sicherheitseigenschaften-Zusammenfassung
+## Zusammenfassung der Sicherheitseigenschaften
 
 | Eigenschaft | Implementierung |
 |---|---|

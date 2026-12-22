@@ -1,4 +1,4 @@
-# 域层策略
+# 领域层策略
 
 NENE2 将框架基础设施（HTTP 运行时、DI、配置、数据库适配器）与应用逻辑（用例、仓储、领域规则）分离。本文档定义了领域层的约定，该层位于 HTTP 处理器和数据库适配器之间。
 
@@ -98,7 +98,7 @@ final class CreateItemUseCase implements CreateItemUseCaseInterface
 - 对需要可在测试中替换的依赖，不要用 `new` 直接创建。
 - 除非用例拥有事务边界，否则不要在这里处理数据库事务；事务属于适配器或事务管理器服务。
 
-## 仓库接口约定
+## 仓储接口约定
 
 仓储接口描述一个聚合或领域概念的数据访问契约。适配器实现它。
 
@@ -120,7 +120,7 @@ interface ItemRepositoryInterface
 - 当缺失是有效情况时，使用可空返回（`?Item`）而非抛出异常；只有当缺失意味着编程错误时才抛出异常。
 - 接口位于应用命名空间，而非 `src/Database/`。
 
-### 域对象
+### 领域对象
 
 当持久化细节应保留在适配器内部时，使用一个小型 readonly 类表示聚合根：
 
@@ -199,7 +199,7 @@ final class CreateItemHandler
 
         $output = $this->useCase->execute($input);
 
-        return $this->response->ok(['id' => $output->id, 'name' => $output->name, 'year' => $output->year]);
+        return $this->response->create(['id' => $output->id, 'name' => $output->name, 'year' => $output->year]);
     }
 }
 ```
@@ -229,7 +229,7 @@ src/
   Mcp/
 ```
 
-应用特定的代码（用例、仓储、领域对象）应放在适合客户项目的目录和命名空间中。在客户项目定义自己的命名空间之前，NENE2 示例代码直接使用 `src/`。
+应用特定的代码（用例、仓储、领域对象）应放在适合客户项目的目录和命名空间中。NENE2 示例代码位于 `src/Example/` 下。
 
 扩展 NENE2 的客户项目建议采用以下布局：
 
@@ -249,7 +249,7 @@ src/
 
 按领域概念分组，而非按层类型分组。避免使用 `UseCases/`、`Repositories/`、`Handlers/` 这类顶层目录，它们会把同一个概念分散到互不相关的目录中。
 
-## PSR-11 容器连线
+## PSR-11 容器装配
 
 在职责单一的服务提供者中注册用例和仓储：
 
@@ -316,7 +316,7 @@ final class CreateItemUseCaseTest extends TestCase
 
 `InMemoryItemRepository` 实现 `ItemRepositoryInterface`，并使用内存数组存储数据。它位于 `tests/` 中，绝不随生产代码一起发布。
 
-### 仓库适配器集成测试
+### 仓储适配器集成测试
 
 适配器测试针对测试数据库执行真实的 SQL。使用专门的数据库测试命令：
 

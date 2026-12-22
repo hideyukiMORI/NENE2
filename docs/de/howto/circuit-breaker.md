@@ -16,8 +16,8 @@ Closed ──(N aufeinanderfolgende Fehler)──▶ Open ──(Timeout abgelau
 | Zustand | Verhalten |
 |---------|-----------|
 | **Closed** | Normal — Aufrufe werden durchgelassen. Fehleranzahl erhöht sich bei jedem Fehler. |
-| **Open** | Aufrufe werden sofort mit 503 abgelehnt. Bleibt nach `failure_threshold` aufeinanderfolgenden Fehlern für `timeout_seconds` offen. |
-| **Half-Open** | Ein einzelner Probeaufruf wird erlaubt. Erfolg → Closed (Reset). Fehler → erneut Open. |
+| **Open** | Aufrufe werden sofort mit 503 abgelehnt. Bleibt nach `failure_threshold` aufeinanderfolgenden Fehlern für `timeoutSeconds` offen. |
+| **Half-Open** | Probeaufrufe werden erlaubt. Erfolg → Closed (Reset). Fehler → erneut Open. |
 
 ## Schema
 
@@ -82,7 +82,7 @@ public function isCallAllowed(string $now): bool
 
 Der `Open → Half-Open`-Übergang erfolgt lazy: Er findet beim nächsten Aufruf von `maybeTransitionToHalfOpen()` nach Ablauf von `open_until` statt. Dies ist beabsichtigt — es vermeidet Hintergrund-Timer und bindet Zustandsänderungen an eingehende Anfragen.
 
-## Fehlerschwellenwert und Timeout-Abstimmung
+## Abstimmung von Fehlerschwellenwert und Timeout
 
 | Abhängigkeitstyp | Empfohlener Schwellenwert | Empfohlener Timeout |
 |------------------|--------------------------|---------------------|
@@ -107,7 +107,7 @@ Dies verhindert, dass ein Fehler im Refund-Endpunkt Charge-Versuche blockiert.
 
 ## Antwort bei offenem Circuit
 
-`503 Service Unavailable` mit einem `Retry-After`-Header zurückgeben, der den Zeitpunkt `open_until` angibt:
+`503 Service Unavailable` mit `open_until` im Response-Body zurückgeben, damit Clients wissen, wann sie es erneut versuchen können:
 
 ```php
 return $problems->create($request, 'service-unavailable', 'Circuit is open.', 503, null, [
@@ -137,5 +137,5 @@ Clients und Load Balancer, die `503` respektieren, können das Routing zu dieser
 | 200 zurückgeben, wenn Circuit offen ist | Aufrufer glauben, der Aufruf war erfolgreich; nachgelagerte Fehler bleiben verborgen |
 | Kein `open_until` in 503-Antwort | Aufrufer versuchen es sofort erneut (Thundering Herd); Zeitpunkt für den nächsten Versuch mitgeben |
 | String `"true"` als Erfolg akzeptieren | JSON-Typverwechslung; strikt `is_bool()` verwenden |
-| `isCallAllowed()` ohne vorheriges `maybeTransitionToHalfOpen()` prüfen | Offener Circuit wird nie half_open; dauerhaft blockiert |
+| `isCallAllowed()` ohne vorheriges `maybeTransitionToHalfOpen()` prüfen | Offener Circuit wird nie half_open; Aufrufe werden nach `open_until` ohne Probezustand durchgelassen |
 | Nur In-Memory-Zustand | Zustand geht beim Worker-Neustart verloren und wird nicht zwischen PHP-FPM-Workern geteilt |

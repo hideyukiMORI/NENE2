@@ -43,7 +43,7 @@ NENE2_LOCAL_JWT_SECRET=your-local-dev-secret-at-least-32-chars
 
 ---
 
-## 第 2 步 — 创建 Auth 域
+## 第 2 步 — 创建 Auth 领域
 
 ### 2a — User 实体
 
@@ -460,6 +460,6 @@ final class FirebaseJwtService implements TokenVerifierInterface, TokenIssuerInt
 
 ## 参考资料
 
-- [ADR 0008 — JWT 认证](../adr/0008-jwt-authentication.md)
-- [ADR 0009 — 公共 API 范围](../adr/0009-v1.0-public-api-scope.md) — 稳定的 Auth 接口
+- [ADR 0008 — JWT 认证](../../adr/0008-jwt-authentication.md)
+- [ADR 0009 — 公共 API 范围](../../adr/0009-v1.0-public-api-scope.md) — 稳定的 Auth 接口
 - [添加速率限制](./add-rate-limiting.md) — 认证之后的按用户速率限制

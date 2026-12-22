@@ -93,12 +93,12 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: Refresh Token Pattern](refresh-token-pattern.md) | intermediate | `refresh-token` `jwt` `token-rotation` `replay-attack` |
 | [How-To: Role-Based Access Control (RBAC)](rbac.md) | intermediate | `rbac` `jwt` `bearer-token` `authorization` `roles` |
 | [How-to: Session / Token Management API (ATK-01~12)](session-token-management.md) | intermediate | `session` `token` `revocation` `attack-hardening` `opaque-token` |
-| [OAuth2 Social Login の実装ガイド](oauth2-social-login.md) | advanced | `oauth2` `social-login` `authorization-code-flow` `jwt` |
+| [OAuth2 Social Login Implementation Guide](oauth2-social-login.md) | advanced | `oauth2` `social-login` `authorization-code-flow` `jwt` |
 | [Password Reset Flow](password-reset.md) | beginner | `password-reset` `token` `email` `security` |
 | [Passwordless Auth (Magic Link)](passwordless-auth-magic-link.md) | intermediate | `passwordless` `magic-link` `one-time-token` `email-auth` |
-| [PIN 認証・ロックアウト](pin-verification-lockout.md) | intermediate | `pin` `lockout` `brute-force-protection` `verification` |
+| [PIN Verification and Lockout](pin-verification-lockout.md) | intermediate | `pin` `lockout` `brute-force-protection` `verification` |
 | [Recover Bearer Auth Behind Proxies That Strip Authorization](authorization-header-fallback.md) | intermediate | `authorization` `bearer` `middleware` `shared-hosting` `proxy` `security` |
-| [TOTP 二要素認証の実装ガイド](totp-authentication.md) | advanced | `totp` `two-factor` `otp` `authentication` |
+| [TOTP Two-Factor Authentication Implementation Guide](totp-authentication.md) | advanced | `totp` `two-factor` `otp` `authentication` |
 | [User Invitation System](user-invitation.md) | intermediate | `invitation` `token` `expiry` `email` |
 
 ### Security (36)
@@ -172,9 +172,10 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [Add pagination](add-pagination.md) | beginner | `pagination` `query-params` |
 | [Bulk Reorder (Drag-and-Drop Ordering) API](bulk-reorder-api.md) | intermediate | `ordering` `bulk-update` `case-when` `idor` `atomicity` |
 | [Content negotiation](content-negotiation.md) | beginner | `content-negotiation` `json` `accept-header` `problem-json` |
-| [CSV バルクインポート API の実装ガイド](csv-bulk-import.md) | intermediate | `csv` `bulk-import` `partial-success` `validation` `history` |
+| [CSV Bulk Import API Implementation Guide](csv-bulk-import.md) | intermediate | `csv` `bulk-import` `partial-success` `validation` `history` |
 | [ETag & Conditional Requests](etag-conditional-requests.md) | intermediate | `etag` `conditional-request` `cache` `optimistic-locking` `http` |
 | [File upload (base64 JSON)](file-upload.md) | beginner | `file-upload` `base64` `json-api` `request-body` |
+| [Full-Text Search and Autocomplete API Implementation Guide](search-autocomplete.md) | intermediate | `search` `autocomplete` `full-text-search` `like-query` |
 | [How to Add Geolocation Search](geolocation.md) | intermediate | `geolocation` `proximity-search` `coordinates` `bounding-box` |
 | [How to Add Request Deduplication](request-deduplication.md) | intermediate | `idempotency` `deduplication` `idempotency-key` `retry` |
 | [How to handle timezones](handle-timezones.md) | intermediate | `timezone` `datetime` `iso-8601` `validation` |
@@ -200,14 +201,13 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: PATCH Partial Update (JSON Merge Patch)](patch-partial-update.md) | intermediate | `patch` `json-merge-patch` `partial-update` `etag` `immutable-fields` |
 | [How-to: Timezone-aware Event Scheduling](timezone-aware-scheduling.md) | intermediate | `timezone` `utc` `scheduling` `datetime` `iana` |
 | [Pagination](pagination.md) | beginner | `pagination` `offset` `cursor` `keyset` |
-| [全文検索・オートコンプリート API の実装ガイド](search-autocomplete.md) | intermediate | `search` `autocomplete` `full-text-search` `like-query` |
 
 ### Background & Infrastructure (32)
 
 | Guide | Difficulty | Tags |
 |---|---|---|
 | [Add MCP Tools](add-mcp-tools.md) | intermediate | `mcp` `ai-integration` `tools` `api-exposure` |
-| [Application Caching の実装ガイド](application-caching.md) | intermediate | `caching` `cache-aside` `ttl` `invalidation` `performance` |
+| [Application Caching Implementation Guide](application-caching.md) | intermediate | `caching` `cache-aside` `ttl` `invalidation` `performance` |
 | [Background Job Queue with Retry and Idempotency](job-queue.md) | intermediate | `job-queue` `retry` `idempotency` `priority-queue` |
 | [Content Scheduling — Time-Based Publish with Lifecycle States](content-scheduling.md) | intermediate | `scheduling` `state-machine` `content` `cron` `publish` |
 | [Deploy to Production](deploy-production.md) | intermediate | `deploy` `docker` `production` `environment` `reverse-proxy` |
@@ -236,8 +236,8 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: Webhook Delivery API](webhook-delivery-api.md) | intermediate | `webhook` `delivery` `retry` `event-dispatch` |
 | [How-to: Webhook Delivery System](webhook-delivery-system.md) | advanced | `webhook` `ssrf` `hmac` `signature` `secret-hashing` |
 | [Outbound Webhook Delivery](webhook-delivery.md) | intermediate | `webhook` `outbound` `ssrf` `signature` |
-| [Payment Webhook 受信の実装ガイド](payment-webhook.md) | intermediate | `webhook` `payment` `signature-verification` `idempotency` |
 | [Rate Limiting](rate-limiting.md) | intermediate | `rate-limiting` `throttle` `fixed-window` `middleware` `http-429` |
+| [Receiving Payment Webhooks Implementation Guide](payment-webhook.md) | intermediate | `webhook` `payment` `signature-verification` `idempotency` |
 
 ### Product Features (107)
 
@@ -245,10 +245,13 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 |---|---|---|
 | [Add a Disposable Demo](add-disposable-demo.md) | advanced | `demo` `multi-tenant` `provisioning` `seeding` `rate-limiting` `cron` |
 | [Bookmark System](bookmark-system.md) | beginner | `bookmarks` `collections` `idempotent` `user-scoped` |
+| [Content Collections](content-collection.md) | intermediate | `collections` `visibility` `idor-prevention` `idempotent` `ordering` |
 | [Content Pinning](content-pinning.md) | intermediate | `pinning` `ordering` `idempotent` `position-management` |
 | [Content Relations — Typed M:N Self-Referential Links](content-relations.md) | intermediate | `relations` `self-referential` `many-to-many` `inverse` `typed-links` |
 | [Content Report & Moderation](content-report-moderation.md) | intermediate | `moderation` `reporting` `rbac` `idor-prevention` `state-machine` |
-| [Content Versioning の実装ガイド](content-versioning.md) | intermediate | `versioning` `append-only` `rollback` `history` `content` |
+| [Content Versioning Implementation Guide](content-versioning.md) | intermediate | `versioning` `append-only` `rollback` `history` `content` |
+| [Coupon and Promo Code Management](coupon-promo-code.md) | intermediate | `coupon` `promo-code` `rbac` `discount` `expiry` |
+| [File Metadata Management and Sharing API Implementation Guide](file-metadata-sharing.md) | intermediate | `file-sharing` `metadata` `permissions` `access-control` `visibility` |
 | [How to Add a Multi-step Workflow](multi-step-workflow.md) | intermediate | `workflow` `approval` `state-machine` `multi-step` |
 | [How to Add Admin Report Aggregation](admin-report-aggregation.md) | intermediate | `admin` `reporting` `aggregation` `dashboard` `date-range` |
 | [How to Build a Content Draft Lifecycle (Draft → Published → Archived) with NENE2](content-draft-lifecycle.md) | intermediate | `draft` `publish` `state-machine` `content` `lifecycle` |
@@ -337,6 +340,7 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: User Profile API](user-profile-api.md) | intermediate | `profile` `user` `ownership` `validation` `url-security` |
 | [How-to: Waitlist System](waitlist-system.md) | intermediate | `waitlist` `state-machine` `queue` `approval` |
 | [How-to: Wish List API (VULN-A~L Security Assessment)](wish-list-api.md) | advanced | `wishlist` `crud` `idor` `security-assessment` |
+| [Point and Loyalty System](point-loyalty-system.md) | intermediate | `points` `loyalty` `idempotency` `rbac` `balance` |
 | [Product Review & Rating System](product-review-system.md) | intermediate | `review` `rating` `cursor-pagination` `ownership` |
 | [Slug Management — Unique URL Slugs with Collision Resolution and History](slug-management.md) | intermediate | `slug` `url` `collision-resolution` `redirect` `history` |
 | [Tagging System (M:N)](tagging-system.md) | intermediate | `tagging` `many-to-many` `atomic-update` `n-plus-one` |
@@ -344,11 +348,7 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [User Preferences Management](user-preferences-management.md) | intermediate | `preferences` `settings` `typed-values` `ownership` |
 | [User Profile Management](user-profile-management.md) | beginner | `profile` `user` `bio` `avatar` |
 | [Voting System (Upvote / Downvote)](voting-system.md) | intermediate | `voting` `upvote` `downvote` `toggle` |
-| [ウィッシュリスト管理](wishlist-management.md) | intermediate | `wishlist` `priority` `visibility` `idor` |
-| [ウェイティングリスト管理](waitlist-management.md) | intermediate | `waitlist` `state-machine` `queue` `admin` |
-| [クーポン・プロモコード管理](coupon-promo-code.md) | intermediate | `coupon` `promo-code` `rbac` `discount` `expiry` |
-| [コンテンツコレクション](content-collection.md) | intermediate | `collections` `visibility` `idor-prevention` `idempotent` `ordering` |
-| [ファイルメタデータ管理・共有 API の実装ガイド](file-metadata-sharing.md) | intermediate | `file-sharing` `metadata` `permissions` `access-control` `visibility` |
-| [ポイント・ロイヤルティシステム](point-loyalty-system.md) | intermediate | `points` `loyalty` `idempotency` `rbac` `balance` |
+| [Waitlist Management](waitlist-management.md) | intermediate | `waitlist` `state-machine` `queue` `admin` |
+| [Wishlist Management](wishlist-management.md) | intermediate | `wishlist` `priority` `visibility` `idor` |
 
 <!-- AUTO-INDEX:END -->

@@ -2,7 +2,7 @@
 
 NENE2s `PdoConnectionFactory` unterstützt den `pgsql`-Adapter von Haus aus. Diese Anleitung behandelt die Einrichtungsschritte und PostgreSQL-spezifische Muster, die von den Standardvorgaben für MySQL und SQLite abweichen.
 
-## Docker Compose-Einrichtung
+## Docker-Compose-Einrichtung
 
 Einen Service mit dem `postgres`-Image hinzufügen und die Umgebungsvariablen für den `app`-Service setzen:
 
@@ -92,7 +92,7 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` ist Standardsyntax von PostgreSQL und wird auch von SQLite >= 3.35 (2021) unterstützt. Es wird von MySQL/MariaDB **nicht** unterstützt — Repository-Implementierungen DB-spezifisch halten, wenn sowohl PostgreSQL als auch MySQL/MariaDB unterstützt werden sollen.
+`RETURNING id` ist Standardsyntax von PostgreSQL und wird auch von SQLite >= 3.35 (2021) unterstützt. Es wird von MySQL **nicht** unterstützt (MariaDB unterstützt es seit 10.5) — Repository-Implementierungen DB-spezifisch halten, wenn sowohl PostgreSQL als auch MySQL/MariaDB unterstützt werden sollen.
 
 ### Warum nicht lastInsertId()?
 

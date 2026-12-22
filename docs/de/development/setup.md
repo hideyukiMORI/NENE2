@@ -26,7 +26,7 @@ Wichtige Umgebungsvariablen:
 | `APP_ENV` | `local` | Laufzeitumgebung |
 | `NENE2_MACHINE_API_KEY` | *(leer)* | Leer lassen, um Machine-Client-Auth in der lokalen Entwicklung zu deaktivieren |
 | `DB_ADAPTER` | `mysql` | `sqlite` oder `mysql` |
-| `DB_HOST` | `mysql` | Entspricht dem Docker-Compose-Service-Namen |
+| `DB_HOST` | `127.0.0.1` | Standardwert für den Host; auf `mysql` (den Docker-Compose-Service-Namen) setzen, um MySQL aus dem `app`-Container zu erreichen |
 
 ## 2. Erstellen und Installieren
 
@@ -41,7 +41,7 @@ docker compose run --rm app composer install
 docker compose run --rm app composer check
 ```
 
-Dieser Befehl führt PHPUnit, PHPStan, PHP-CS-Fixer, OpenAPI-Validierung und MCP-Katalog-Validierung sequenziell aus. Bei einem sauberen Klon sollten alle Prüfungen erfolgreich sein.
+Dieser Befehl führt PHPUnit, PHPStan, PHP-CS-Fixer, OpenAPI-Validierung, MCP-Katalog-Validierung, die Konformitätsprüfung und die Versionsprüfung sequenziell aus. Bei einem sauberen Klon sollten alle Prüfungen erfolgreich sein.
 
 ## 4. Webserver starten
 
@@ -69,7 +69,7 @@ Andere nützliche lokale Endpunkte:
 | `http://localhost:8200/health` | Health-Check |
 | `http://localhost:8200/examples/ping` | Ping-Beispiel |
 | `http://localhost:8200/examples/notes/{id}` | Notiz nach ID (benötigt DB) |
-| `http://localhost:8200/openapi.php` | Rohes OpenAPI-JSON |
+| `http://localhost:8200/openapi.php` | Rohes OpenAPI-YAML |
 | `http://localhost:8200/docs/` | Swagger UI |
 
 ## 5. Server stoppen
@@ -158,4 +158,4 @@ ports:
 Der `mysql`-Container benötigt nach `docker compose up -d mysql` einige Sekunden, bis er bereit ist. Warten Sie einen Moment und wiederholen Sie den Versuch.
 
 **`DB_HOST` steht standardmäßig auf `127.0.0.1`, aber in Docker wird die Verbindung abgelehnt**
-`.env.example` setzt `DB_HOST=127.0.0.1` für Ausführungen auf dem Host. Im `app`-Container setzt `compose.yaml` den Wert `DB_HOST=mysql` — stellen Sie sicher, dass Ihre `.env` ihn bei `docker compose up` nicht wieder mit `127.0.0.1` überschreibt.
+`.env.example` setzt `DB_HOST=127.0.0.1` für Ausführungen auf dem Host. Im `app`-Container setzt `compose.yaml` den Wert `DB_HOST=mysql` nur, wenn `.env` kein `DB_HOST` setzt — stellen Sie sicher, dass Ihre `.env` ihn bei `docker compose up` nicht wieder mit `127.0.0.1` überschreibt.

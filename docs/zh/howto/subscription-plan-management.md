@@ -17,7 +17,7 @@ CREATE TABLE plans (
 
 CREATE TABLE subscriptions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id      INTEGER NOT NULL UNIQUE,  -- 每个用户只有一个活跃订阅
+    user_id      INTEGER NOT NULL UNIQUE,  -- 每个用户一行；POST 会重新激活已取消的订阅
     plan_slug    TEXT    NOT NULL REFERENCES plans(slug),
     status       TEXT    NOT NULL DEFAULT 'active',  -- 'active' | 'cancelled'
     cancelled_at TEXT,
@@ -123,7 +123,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ## ATK 评估——破解者思维攻击测试
 
-### ATK-01 — 订阅他人账户 🚫 BLOCKED
+### ATK-01 — 为他人账户创建订阅 🚫 BLOCKED
 
 **攻击**：攻击者发送 `POST /users/1/subscription  X-Actor-Id: 2`，在受害者账户上创建订阅。
 **结果**：BLOCKED — 将 Actor ID 与路径中的用户 ID 进行比较。不匹配 → 403。
@@ -146,7 +146,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-04 — 双重订阅绕过支付 🚫 BLOCKED
 
-**攻击**：快速发送两个 `POST /subscribe` 请求，期望两个请求都能在 UNIQUE 约束生效前完成插入。
+**攻击**：快速发送两个 `POST /users/1/subscription` 请求，期望两个请求都能在 UNIQUE 约束生效前完成插入。
 **结果**：BLOCKED — 订阅表上的 `UNIQUE(user_id)` 防止重复行。第二次插入违反约束 → 409。
 
 ---
@@ -189,7 +189,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-10 — 通过试错枚举方案 slug 🚫 BLOCKED
 
 **攻击**：尝试 `{"plan": "internal"}`、`{"plan": "vip"}` 等，发现隐藏方案。
-**结果**：BLOCKED — 未知方案 → 404。不产生副作用。速率限制防止大规模枚举。
+**结果**：BLOCKED — 未知方案 → 404。不产生副作用。应添加速率限制以防止大规模枚举。
 
 ---
 

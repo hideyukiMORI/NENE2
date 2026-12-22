@@ -1,4 +1,4 @@
-# How-to: JWT Refresh-Token-Rotation
+# How-to: JWT-Refresh-Token-Rotation
 
 Diese Anleitung behandelt die Implementierung von kurzlebigen Access-Tokens kombiniert mit langlebigen Refresh-Tokens. Die entscheidende Eigenschaft ist die **Rotation**: Jede Verwendung eines Refresh-Tokens widerruft es sofort und stellt ein neues aus. Ein wiederverwendetes (bereits widerrufenes) Refresh-Token löst den Widerruf aller Tokens für diesen Benutzer aus.
 
@@ -180,7 +180,7 @@ Der Endpunkt `/auth/me` (und jeder andere geschützte Pfad) bleibt durch die Mid
 
 ---
 
-## Antwort-Form
+## Antwortformat
 
 ```json
 {

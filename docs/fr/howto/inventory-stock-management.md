@@ -1,4 +1,4 @@
-# How-to : Gestion des stocks d'inventaire
+# How-to : Gestion des stocks
 
 ## Vue d'ensemble
 

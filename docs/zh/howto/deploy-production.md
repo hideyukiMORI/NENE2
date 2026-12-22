@@ -58,7 +58,7 @@ EXPOSE 80
 构建并推送：
 
 ```bash
-docker build -f docker/php/Dockerfile.prod -t my-app:latest .
+docker build -f docker/php/Dockerfile.prod -t my-registry/my-app:latest .
 docker push my-registry/my-app:latest
 ```
 
@@ -100,7 +100,9 @@ services:
 # .env.production （位于服务器上，不在 git 中）
 APP_ENV=production
 APP_DEBUG=false
+DB_ADAPTER=mysql
 DB_HOST=db.internal
+DB_PORT=3306
 DB_NAME=myapp
 DB_USER=myapp
 DB_PASSWORD=<from secret manager>
@@ -118,7 +120,7 @@ NENE2_MACHINE_API_KEY=<from secret manager>
 
 ---
 
-## 3. 在前端放置反向代理
+## 3. 在应用前面部署反向代理
 
 NENE2 的 Apache 容器并非为直接暴露在互联网上而设计。请在它前面部署 Nginx、Caddy 或云负载均衡器。
 
@@ -163,19 +165,19 @@ Caddy 会通过 Let's Encrypt 自动配置 TLS 证书。
 
 ## 4. 生产环境中的 JWT 认证
 
-> **警告**：`LocalBearerTokenVerifier`（内置的 HMAC-HS256 实现）**仅供本地开发和测试使用**。
+> **警告**：`LocalBearerTokenVerifier`（内置的 HS256 实现）**仅供本地开发和测试使用**。
 > 它不使用任何外部库，也不具备生产环境 JWT 校验所需的安全加固（密钥轮换、RS256 非对称密钥、
 > 吊销、超出基本 `exp`/`nbf` 检查的时钟偏移容忍等）。
 >
 > 在部署使用 Bearer JWT 认证的应用之前：
 >
 > 1. 使用生产级库（如 [`firebase/php-jwt`](https://github.com/firebase/php-jwt) 或
->    [`lcobuzi/jwt`](https://github.com/lcobuzi/jwt)）实现 `TokenVerifierInterface` 和
+>    [`lcobucci/jwt`](https://github.com/lcobucci/jwt)）实现 `TokenVerifierInterface` 和
 >    `TokenIssuerInterface`。
 > 2. 使用非对称密钥（RS256 或 ES256），使 API 无需持有签名密钥即可验证令牌。
 > 3. 不要在生产环境中设置 `NENE2_LOCAL_JWT_SECRET` — 它只应出现在开发用的 `.env` 文件中。
 >
-> 完整理由参见 [ADR 0008](../adr/0008-jwt-authentication.md)。
+> 完整理由参见 [ADR 0008](../../adr/0008-jwt-authentication.md)。
 
 ---
 
@@ -192,7 +194,7 @@ Caddy 会通过 Let's Encrypt 自动配置 TLS 证书。
 - [ ] 容器端口绑定到回环地址（`127.0.0.1:8080`）或私有网络，而非 `0.0.0.0`
 - [ ] TLS 在反向代理处终止
 - [ ] `X-Forwarded-For` / `X-Real-IP` 头仅由代理设置
-- [ ] Apache 的 `ServerTokens` 和 `ServerSignature` 设置为 `Off`（添加到 `Dockerfile.prod`）
+- [ ] Apache 的 `ServerTokens` 设置为 `Prod`，`ServerSignature` 设置为 `Off`（添加到 `Dockerfile.prod`）
 
 ---
 
@@ -206,7 +208,7 @@ curl -fsS https://api.example.com/health
 curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 ```
 
-预期响应：
+`/health` 的预期响应：
 
 ```json
 { "status": "ok", "service": "NENE2" }

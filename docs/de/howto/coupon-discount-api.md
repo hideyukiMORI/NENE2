@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 ```
 
-`UNIQUE(coupon_id, user_id)` verhindert, dass derselbe Benutzer denselben Gutschein zweimal einlöst. Der Index auf `code` beschleunigt die Suche anhand des Codes.
+`UNIQUE(coupon_id, user_id)` verhindert, dass derselbe Benutzer denselben Gutschein zweimal einlöst. Der `UNIQUE`-Constraint auf `code` erzeugt bereits einen Index für die Suche anhand des Codes, daher ist `idx_coupons_code` redundant.
 
 ## Endpunkte
 
@@ -137,7 +137,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 Gibt `null` zurück → 400 Bad Request, wenn der Header fehlt oder fehlerhaft formatiert ist.
 
-## UNIQUE(coupon_id, user_id) — Idempotentes Einlösen
+## UNIQUE(coupon_id, user_id) — Eine Einlösung pro Benutzer
 
 Der DB-Constraint verhindert doppeltes Einlösen auf Storage-Ebene. Die Anwendung prüft dies vor dem Einfügen zusätzlich über das Repository und gibt `'already_redeemed'` zurück, anstatt auf eine DB-Exception zu warten.
 

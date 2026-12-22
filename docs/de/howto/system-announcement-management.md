@@ -100,7 +100,7 @@ nicht eine Sekunde danach.
 
 ---
 
-## Kernmuster: Pro-Benutzer-Ausblendung (Idempotent)
+## Kernmuster: Ausblendung pro Benutzer (idempotent)
 
 ```php
 // UNIQUE(user_id, announcement_id) ermöglicht sichere wiederholte Ausblende-Aufrufe

@@ -61,7 +61,7 @@ Die `current_version`-Spalte speichert die Versionsnummer des aktuellen Inhalts.
 
 ---
 
-## Erstellen: Zwei-Schreibvorgangs-Initialisierung
+## Erstellen: Initialisierung mit zwei Schreibvorgängen
 
 Das Erstellen eines Artikels schreibt in beide Tabellen:
 
@@ -108,8 +108,8 @@ public function update(int $id, string $title, string $body, string $now): bool
 Die Versionsnummer wird gelesen, in PHP inkrementiert und dann zurückgeschrieben. Ohne eine
 Transaktion können gleichzeitige Aktualisierungen doppelte Versionsnummern erzeugen — der
 `UNIQUE(article_id, version)`-Constraint fängt dies ab, aber das `UPDATE` in `articles` könnte
-bereits erfolgreich sein, bevor der `INSERT` in `article_versions` fehlschlägt, wodurch die
-`current_version` des Artikels dem Verlauf voraus wäre.
+bereits erfolgreich sein, bevor der `INSERT` in `article_versions` fehlschlägt, wodurch der
+Inhalt des Artikels nicht mehr zu seinem Verlauf passen würde.
 
 ---
 
@@ -178,7 +178,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 ---
 
-### V-02 — Kein Besitz: jeder authentifizierte Benutzer kann jeden Artikel ändern
+### V-02 — Keine Besitzprüfung: jeder authentifizierte Benutzer kann jeden Artikel ändern
 
 **Risiko**: Selbst mit Authentifizierung gibt es keine Abfrage, die auf den Besitzer eingeschränkt ist. Jeder authentifizierte Benutzer kann den Artikel eines anderen Benutzers aktualisieren.
 
@@ -237,7 +237,7 @@ gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nu
 
 ---
 
-### V-07 — Nicht-transaktionale Zwei-Schreibvorgangs-Operationen
+### V-07 — Nicht transaktionale Operationen mit zwei Schreibvorgängen
 
 **Risiko**: Sowohl `create()` als auch `update()` führen zwei sequenzielle Schreibvorgänge ohne umschließende DB-Transaktion durch.
 
@@ -249,14 +249,14 @@ gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nu
 
 ### V-08 — Rollback auf eine Version eines anderen Artikels
 
-**Angriff**: Einen Rollback mit einer `version`-Nummer einreichen, die für einen anderen Artikel existiert.
+**Angriff**: Einen Rollback mit einer `version`-Nummer einreichen, die nur für einen anderen Artikel existiert.
 
 ```bash
-# Artikel 1 hat Versionen 1-3; Artikel 2 hat Version 1
-POST /articles/1/rollback  {"version": 1}
+# Artikel 1 hat Versionen 1-3; Artikel 2 hat Versionen 1-5
+POST /articles/1/rollback  {"version": 5}
 ```
 
-**Beobachtet**: `findVersion(articleId=1, version=1)` verwendet `WHERE article_id = ? AND version = ?`
+**Beobachtet**: `findVersion(articleId=1, version=5)` verwendet `WHERE article_id = ? AND version = ?`
 — es findet nur Versionen, die zu Artikel 1 gehören. Eine Version, die für Artikel 2 existiert, wird nicht zurückgegeben.
 
 **Urteil**: **BLOCKED** — die Versionssuche ist auf `article_id` beschränkt.

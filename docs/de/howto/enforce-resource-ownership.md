@@ -105,7 +105,7 @@ public function listByOwner(string $ownerId): array
 }
 ```
 
-Niemals alle Zeilen abrufen und in PHP filtern. Das verrät Daten anderer Benutzer, wenn die Filterlogik falsch ist, und ist auch ein N+1-Problem.
+Niemals alle Zeilen abrufen und in PHP filtern. Das verrät Daten anderer Benutzer, wenn die Filterlogik falsch ist, und lädt außerdem weit mehr Zeilen als nötig.
 
 ---
 

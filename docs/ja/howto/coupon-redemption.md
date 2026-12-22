@@ -86,6 +86,7 @@ public function redeem(string $code, int $userId): string
     $stmt = $this->pdo->prepare(
         'SELECT id FROM redemptions WHERE coupon_id = :cid AND user_id = :uid'
     );
+    $stmt->execute([':cid' => $coupon['id'], ':uid' => $userId]);
     if ($stmt->fetch() !== false) return 'already_redeemed';
 
     // 記録 + カウンターインクリメント
@@ -126,5 +127,5 @@ if ($code === '') {
 - **コードパターン**: 正規表現 `/\A[A-Z0-9]{4,32}\z/` が、数値 ID に対する `ctype_digit()` の役割をコードに対して果たす
 - **`is_int()`**: `discount` と `max_uses` の厳格な型チェック — 浮動小数点を拒否
 - **ISO 8601 有効期限**: 正規表現バリデーション + 辞書順比較（UTC 文字列）
-- **アトミックインクリメント**: `UPDATE SET used_count = used_count + 1` で競合状態を防止
+- **アトミックインクリメント**: `UPDATE SET used_count = used_count + 1` でカウンターの更新の消失を防止（`max_uses` のチェックは別の SELECT のため、上限自体には競合が残る）
 - **UNIQUE 制約**: 重複防止のためのデータベースレベルのセーフティネット

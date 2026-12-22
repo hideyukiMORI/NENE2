@@ -93,7 +93,7 @@ Les chaînes ISO 8601 en UTC se trient correctement par ordre lexicographique �
 
 ---
 
-## Pattern principal : Rejet par utilisateur (idempotent)
+## Pattern principal : Masquage par utilisateur (idempotent)
 
 ```php
 // UNIQUE(user_id, announcement_id) permet les appels de rejet répétés en sécurité

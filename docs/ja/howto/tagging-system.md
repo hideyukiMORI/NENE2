@@ -35,7 +35,7 @@ CREATE TABLE post_tags (
 
 ## アトミックなタグ設定
 
-`PUT /posts/{id}/tags` エンドポイントは 1 回の操作で投稿のすべてのタグを置き換えます。最初に削除してから挿入します:
+`PUT /posts/{id}/tags` エンドポイントは投稿のすべてのタグを置き換えます。最初に削除してから挿入し、置き換えをアトミックにするために両方をトランザクション内で実行します:
 
 ```php
 public function setPostTags(int $postId, array $tagNames): array

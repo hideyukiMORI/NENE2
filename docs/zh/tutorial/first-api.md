@@ -40,7 +40,7 @@ mkdir my-api && cd my-api
 
 ```bash
 composer init --name="yourname/my-api" --no-interaction
-composer require hideyukimori/nene2:^0.4
+composer require hideyukimori/nene2:^1.5
 ```
 
 `composer require` 相当于 PHP 中的 `npm install`。它将 NENE2 及其依赖下载到 `vendor/`。
@@ -67,7 +67,7 @@ DB_ADAPTER=sqlite
 EOF
 ```
 
-`.env` 的工作方式与 Node.js 相同。框架在启动时自动读取它。
+`.env` 的工作方式与 Node.js 相同。NENE2 的配置加载器会读取它；第 4 步中的最小前端控制器尚未加载配置。
 
 ---
 
@@ -118,7 +118,7 @@ echo $response->getBody();
 
 **代码解释**（关键行）：
 
-- `require .../vendor/autoload.php` — 加载所有已安装的包，相当于 JS 中的 `import`
+- `require .../vendor/autoload.php` — 使所有已安装的包可用，类似于 JS 中的 `import`
 - `$psr17 = new Psr17Factory()` — 创建 HTTP 对象工厂（类似请求/响应构建器）
 - `RuntimeApplicationFactory` — 组装完整的中间件管道
 - `routeRegistrars` — 在此添加您自己的路由（详见 HOWTO 文档）
@@ -169,7 +169,7 @@ curl http://localhost:8080/health
 ```json
 {
     "status": "ok",
-    "service": "My API"
+    "service": "NENE2"
 }
 ```
 
@@ -190,7 +190,8 @@ curl http://localhost:8080/missing
     "type": "https://nene2.dev/problems/not-found",
     "title": "Not Found",
     "status": 404,
-    "instance": "/missing"
+    "instance": "/missing",
+    "detail": "The requested resource was not found."
 }
 ```
 
@@ -210,7 +211,7 @@ HTTP 请求
   → ErrorHandlerMiddleware   捕获未处理的异常
   → RequestSizeLimitMiddleware 拒绝过大的载荷
   → Router                   匹配 /hello → 您的处理器
-  → 您的处理器               返回 {"message": "Hello, world!"}
+  → 您的处理器               返回 {"message": "Hello, world!", "status": "ok"}
 HTTP 响应
 ```
 
@@ -222,7 +223,7 @@ HTTP 响应
 
 - **添加路径参数**（如 `/hello/{name}`）：参见 [添加自定义路由](../howto/add-custom-route.md)
 - **连接数据库**：参见 [添加数据库端点](../howto/add-database-endpoint.md)
-- **查看完整 API 文档**：启动服务器并打开 `http://localhost:8080/openapi.php`
+- **查看完整 API 文档**：克隆 NENE2 仓库，启动其服务器，并打开 `http://localhost:8200/openapi.php`
 
 ---
 
@@ -250,7 +251,7 @@ services:
 然后在容器内安装 Composer 和 NENE2：
 
 ```bash
-docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^0.4"
+docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^1.5"
 ```
 
 按照上述第 3-4 步创建 `.env` 和 `public/index.php`，然后：

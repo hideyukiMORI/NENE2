@@ -123,7 +123,7 @@ public static function formatUtc(\DateTimeImmutable $dt): string
 }
 ```
 
-Le suffixe `Z` indique explicitement UTC (selon ISO 8601 / RFC 3339). Utiliser `+00:00` ou omettre le décalage sont des alternatives acceptables, mais `Z` est plus compact et universellement reconnu.
+Le suffixe `Z` indique explicitement UTC (selon ISO 8601 / RFC 3339). Utiliser `+00:00` est une alternative acceptable, mais `Z` est plus compact et universellement reconnu.
 
 ## Conversion sécurisée pour le passage à l'heure d'été (DST)
 

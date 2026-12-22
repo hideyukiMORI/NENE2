@@ -36,7 +36,7 @@ selbst wenn die Anwendungslogik einen Fehler hat. Aber er kann nicht sagen, *war
 
 ---
 
-## 2. Duplikat von Überkapazität durch explizite Prüfung unterscheiden
+## 2. Duplikat und Kapazitätsüberschreitung durch explizite Prüfung unterscheiden
 
 `DatabaseConstraintException` enthält keine Informationen auf Spaltenebene darüber, welcher Constraint
 ausgelöst hat. Um unterschiedliche 409-Antworten zurückzugeben, vor dem INSERT jede Bedingung einzeln prüfen:
@@ -119,7 +119,7 @@ Zwei gleichzeitige Anfragen können beide die Kapazitätsprüfung bestehen und d
 
 | Datenbank | Verhalten |
 |---|---|
-| **SQLite** | Schreibvorgänge werden pro Datenbank serialisiert: Es läuft immer nur ein Schreibvorgang. Das zweite INSERT trifft den UNIQUE-Constraint und wirft `DatabaseConstraintException`. Sicher. |
+| **SQLite** | Schreibvorgänge werden pro Datenbank serialisiert: Es läuft immer nur ein Schreibvorgang. Beim selben Benutzer trifft das zweite INSERT den UNIQUE-Constraint und wirft `DatabaseConstraintException`. Bei verschiedenen Benutzern greift der Constraint nicht, daher benötigt die Kapazität weiterhin die unten gezeigte Transaktion. |
 | **PostgreSQL** unter hoher Nebenläufigkeit | Zwei Anfragen mit unterschiedlichen `user_id` können beide die `available > 0`-Prüfung bestehen und beide ein INSERT ausführen, wodurch die Kapazität um 1 überschritten wird. Der UNIQUE-Constraint löst nicht aus (verschiedene Benutzer). |
 
 **Fix für PostgreSQL**: Prüfung und INSERT in einer `SERIALIZABLE`-Transaktion kapseln, oder
@@ -133,11 +133,11 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-Für SQLite ist der UNIQUE-Constraint allein ausreichender Schutz.
+Für SQLite verhindert der UNIQUE-Constraint allein nur doppelte Reservierungen desselben Benutzers; auch dort Kapazitätsprüfung und INSERT in einer Transaktion ausführen.
 
 ---
 
-## 6. Gleichzeitigkeitsähnliche Szenarien testen
+## 6. Quasi-gleichzeitige Szenarien testen
 
 Sequentielle Tests können echte Nebenläufigkeit nicht reproduzieren, aber sie können das beabsichtigte Ergebnis verifizieren:
 

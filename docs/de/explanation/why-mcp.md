@@ -21,15 +21,15 @@ Der KI-Agent erreicht die Datenbank niemals direkt. Jede Operation läuft über 
 
 ## Warum Agenten nicht direkt die Datenbank abfragen lassen?
 
-### 1. Der API-Vertrag ist die Quelle der Wahrheit
+### 1. Der API-Vertrag ist die maßgebliche Quelle
 
 Das OpenAPI-Dokument beschreibt, welche Operationen existieren, welche Eingaben sie akzeptieren und welche Ausgaben sie zurückgeben. SQL-Abfragen umgehen diesen Vertrag. Ein Agent, der SQL schreibt, kann unbemerkt Daten außerhalb des vorgesehenen Umfangs einer Operation verändern oder lesen.
 
-### 2. Autorisierung lebt in der API-Schicht
+### 2. Die Autorisierung liegt in der API-Schicht
 
 API-Schlüssel-Authentifizierung, CORS-Richtlinie und Request-Größenlimits werden in PSR-15-Middleware durchgesetzt. Eine direkte Datenbankverbindung umgeht all das.
 
-### 3. Strukturierte Fehler helfen Agenten bei der Wiederherstellung
+### 3. Strukturierte Fehler helfen Agenten, auf Fehlschläge zu reagieren
 
 Wenn ein API-Aufruf fehlschlägt, erhält der Agent eine Problem-Details-Antwort mit maschinenlesbarem `type` und strukturierten `errors`. Eine fehlgeschlagene SQL-Abfrage liefert dagegen nur eine Fehlermeldung der Datenbank, die der Agent parsen oder ignorieren muss.
 
@@ -53,8 +53,8 @@ Jedes MCP-Tool von NENE2 hat eine explizite Sicherheitsstufe:
 
 | Stufe | Beispiele | Anforderungen |
 |-------|----------|---------------|
-| `read` | `getHealth`, `getNote` | Nur API-Schlüssel |
-| `write` | `createNote`, `updateNote` | Wie oben |
+| `read` | `getHealth`, `getExampleNoteById` | Nur API-Schlüssel |
+| `write` | `createExampleNote`, `updateExampleNoteById` | Ein Bearer-Token (`NENE2_LOCAL_JWT_SECRET`) |
 | `admin` | Hypothetische Rollenänderungen | Expliziter Bestätigungsschritt |
 | `destructive` | Batch-Löschungen | Für die lokale Entwicklung nicht vorgesehen |
 

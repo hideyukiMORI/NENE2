@@ -84,7 +84,7 @@ Private Dateien anderer Benutzer geben **404** zurück (nicht 403).
 if ((int) $file['user_id'] !== $userId) {
     $share = $this->repo->findShare($fileId, $userId);
     if ($share === null) {
-        return $this->json->create(['error' => 'File not found'], 404); // 403 statt 404 vermeiden
+        return $this->json->create(['error' => 'File not found'], 404); // 404, nicht 403
     }
 }
 ```

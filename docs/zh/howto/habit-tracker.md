@@ -238,7 +238,7 @@ DELETE /habits/1    → 无论谁创建都删除习惯 #1
 
 ```json
 {"completed_on": "2026-02-30"}
-{"completed_on": "2026-13-01"}
+{"completed_on": "2026-04-31"}
 {"completed_on": "0000-00-00"}
 ```
 
@@ -265,7 +265,7 @@ GET  /habits/0
 GET  /habits/1.5
 ```
 
-**观察**：全部返回 `404 Not Found`。`(int) "abc"` = `0`，`(int) "-1"` = `-1`，`(int) "1.5"` = `1`。不存在使用这些 ID 的习惯，所以 `findById()` 返回 `null`。
+**观察**：全部返回 `404 Not Found`。`(int) "abc"` = `0`，`(int) "-1"` = `-1`，`(int) "1.5"` = `1`。不存在 ID 为 0 或 -1 的习惯，所以 `findById()` 返回 `null`；`/habits/1.5` 仅在习惯 1 不存在时才返回 404。
 
 **判定**：**BLOCKED**（实际效果如此，因为不存在 ID ≤ 0 的习惯）。但 `(int) "9abc"` = `9`——如果 ID 为 9 的习惯存在，它会被返回。如果这种差异会造成影响，请使用 `ctype_digit()` 严格校验路径 ID。
 

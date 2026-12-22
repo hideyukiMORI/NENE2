@@ -1,4 +1,4 @@
-# How-to : Métrologie d'utilisation d'API et gestion des quotas
+# How-to : Mesure de l'utilisation d'API et gestion des quotas
 
 > **Référence FT** : FT321 (`NENE2-FT/meterlog`) — Gestion des quotas journaliers par utilisateur, enregistrement d'utilisation protégé par clé machine, répartition par endpoint, protection IDOR, garantie que `remaining` n'est jamais négatif, 24 tests / 92 assertions PASS.
 
@@ -97,7 +97,7 @@ POST /usage  X-Machine-Key: machine-secret
 // endpoint vide      → 422
 ```
 
-## Vérification de quota pré-vol
+## Vérification préalable du quota
 
 ```php
 POST /usage/check  X-Machine-Key: machine-secret

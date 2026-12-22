@@ -85,7 +85,7 @@ if ($purchaseCount >= $sale['quantity']) {
 }
 ```
 
-Comparer le nombre d'achats existants à la `quantity` de la vente avant l'insertion. Si le stock est épuisé, retourner 422 avec `"error": "sold out"`.
+Comparer le nombre d'achats existants à la `quantity` de la vente avant l'insertion. Si le stock est épuisé, retourner 422 avec `"error": "sold out"`. À elle seule, cette vérification reste sujette à une condition de course avec un achat concurrent ; exécuter la vérification et l'insertion dans une même transaction qui prend un verrou d'écriture.
 
 ## UNIQUE(sale_id, user_id) — Prévention des achats en double
 
@@ -117,7 +117,7 @@ if ($user === null) {
 ```
 
 - `X-User-Id` manquant ou non numérique → 400
-- ID utilisateur inexistant → 404 (prévention IDOR — impossible d'acheter en tant qu'utilisateur inexistant)
+- ID utilisateur inexistant → 404 (vérification d'existence — impossible d'acheter en tant qu'utilisateur inexistant)
 
 ---
 
@@ -165,7 +165,7 @@ if ($user === null) {
 
 ---
 
-### ATK-07 — Double achat de la même vente 🚫 BLOCKED
+### ATK-07 — Double achat dans la même vente 🚫 BLOCKED
 
 **Attaque** : Le même utilisateur achète deux fois coup sur coup dans la même vente.
 **Résultat** : BLOCKED — premier achat 201 ; deuxième achat 409 (contrainte UNIQUE ou vérification au niveau applicatif).
@@ -225,7 +225,7 @@ if ($user === null) {
 | ATK-12 | Dates de vente inversées | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-La vérification de fenêtre temporelle côté serveur, le contrôle du décompte du stock, la contrainte UNIQUE et la validation stricte des entrées bloquent tous les vecteurs d'attaque connus.
+La vérification de fenêtre temporelle côté serveur, le contrôle du décompte du stock, la contrainte UNIQUE et la validation stricte des entrées bloquent toutes les attaques testées ci-dessus.
 
 ---
 

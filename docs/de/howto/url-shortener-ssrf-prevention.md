@@ -128,7 +128,7 @@ POST /links  {"original_url": "http://169.254.169.254/latest/meta-data/"}  → 4
 POST /links  {"original_url": "https://8.8.8.8/"}            → 201  ✅
 ```
 
-### DNS-Rebinding-Prävention
+### Hostnamen, die auf private IPs auflösen
 
 Hostnamen, die auf private IPs aufgelöst werden, werden ebenfalls blockiert:
 
@@ -199,7 +199,7 @@ POST /links
 
 Aus dem Request-Body nur `original_url`, `slug` und `expires_at` akzeptieren. Niemals `click_count`, `created_at` oder `user_id` aus dem Body lesen.
 
-## ISO 8601-Datumsvalidierung
+## ISO-8601-Datumsvalidierung
 
 ```php
 // Ungültige Kalenderdaten
@@ -243,7 +243,7 @@ Der Link existiert, aber der Lookup ist auf `WHERE slug = ? AND user_id = ?` beg
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|
@@ -253,5 +253,5 @@ Der Link existiert, aber der Lookup ist auf `WHERE slug = ? AND user_id = ?` beg
 | `file://`-Schema erlauben | Server liest `/etc/passwd`, wenn der Verkürzer die URL bei der Erstellung abruft |
 | `click_count` aus dem Request-Body akzeptieren | Angreifer bläst Klick-Metriken auf |
 | Keine Slug-Längen-/Zeichensatz-Einschränkung | `slug = "' OR 1=1--"` besteht die Validierung und gelangt bis ins SQL |
-| Regex `/^\d+$/` für Limit-Validierung verwenden | ReDoS bei langen Payloads aus Ziffern und anderen Zeichen |
+| Regex `/^\d+$/` für Limit-Validierung verwenden | Akzeptiert beliebig lange Ziffernfolgen, die beim `(int)`-Cast überlaufen |
 | `created_at` aus dem Request-Body akzeptieren | Gefälschte Zeitangaben verfälschen den Prüfpfad |

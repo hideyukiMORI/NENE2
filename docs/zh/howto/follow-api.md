@@ -120,7 +120,7 @@ GET /users/1/followers
 - `GET /users/{id}/following` 具有相同结构。
 - 未知用户 → 404。
 
-## 是否关注检查
+## 检查是否关注
 
 ```php
 GET /users/1/is-following/2

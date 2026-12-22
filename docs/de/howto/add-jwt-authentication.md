@@ -220,7 +220,7 @@ final class AuthRouteRegistrar
 }
 ```
 
-> Handler müssen ein `ResponseInterface` zurückgeben. Verwenden Sie `JsonResponseFactory::create($data)`, um eine JSON-Antwort zu erstellen.
+> Handler müssen ein `ResponseInterface` zurückgeben. Das obige Beispiel ist vereinfacht: Umschließen Sie in echtem Code jedes Ergebnis mit `JsonResponseFactory::create($data)`, um eine JSON-Antwort zu erstellen.
 
 ---
 
@@ -470,6 +470,6 @@ weiterer Anwendungscode muss nicht geändert werden.
 
 ## Weiterführende Links
 
-- [ADR 0008 — JWT-Authentifizierung](../adr/0008-jwt-authentication.md)
-- [ADR 0009 — Umfang der öffentlichen API](../adr/0009-v1.0-public-api-scope.md) — stabile Auth-Interfaces
+- [ADR 0008 — JWT-Authentifizierung](../../adr/0008-jwt-authentication.md)
+- [ADR 0009 — Umfang der öffentlichen API](../../adr/0009-v1.0-public-api-scope.md) — stabile Auth-Interfaces
 - [Rate-Limiting hinzufügen](./add-rate-limiting.md) — Ratenlimits pro Benutzer nach der Authentifizierung

@@ -87,7 +87,7 @@ $tagsStr = (string) $row['tags'];
 $tags    = $tagsStr === '' ? [] : array_values(array_filter(explode(',', $tagsStr)));
 ```
 
-`array_filter()` supprime les chaînes vides créées par des virgules de début/fin ou des virgules doubles.
+`array_filter()` supprime les chaînes vides créées par des virgules de début/fin ou des virgules doubles (ainsi qu'un tag nommé `0`).
 `array_values()` réindexe en `list<string>`.
 
 **Parsing de requête de tag** : `?tags=php,api` → découper sur la virgule → `['php', 'api']`
@@ -143,7 +143,7 @@ if ($search !== null) {
 }
 ```
 
-La requête de recherche est appliquée aux colonnes `title` et `url`. La même valeur `$search` est répétée pour les deux colonnes. Comme pour le filtrage par tags, le joker `%` est ajouté par le code de l'application et ne provient pas de l'entrée utilisateur — le terme de recherche de l'utilisateur est lié comme paramètre.
+La requête de recherche est appliquée aux colonnes `title` et `url`. La même valeur `$search` est répétée pour les deux colonnes. Comme pour le filtrage par tags, le joker `%` est ajouté par le code de l'application, et le terme de recherche de l'utilisateur est lié comme paramètre (tout `%` ou `_` qu'il contient agit aussi comme joker).
 
 ---
 

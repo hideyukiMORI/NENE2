@@ -1,4 +1,4 @@
-# Comment prévenir la double réservation (réservation et application de capacité)
+# Comment éviter les doubles réservations (réservation et contrôle de la capacité)
 
 Les systèmes de réservation ont deux modes de défaillance distincts qui doivent être traités séparément :
 
@@ -35,7 +35,7 @@ La contrainte `UNIQUE(slot_id, user_id)` est le filet de sécurité — elle pr�
 
 ---
 
-## 2. Distinguer doublon de surcharge avec une vérification explicite
+## 2. Distinguer un doublon d'un dépassement de capacité avec une vérification explicite
 
 `DatabaseConstraintException` ne fournit aucune information au niveau des colonnes permettant de savoir quelle contrainte a été déclenchée. Pour retourner des réponses 409 différentes, vérifier chaque condition avant l'INSERT :
 
@@ -116,7 +116,7 @@ deux requêtes concurrentes peuvent toutes deux passer la vérification de capac
 
 | Base de données | Comportement |
 |----------------|-------------|
-| **SQLite** | Sérialisation des écritures par base de données : une seule écriture s'exécute à la fois. Le second INSERT heurte la contrainte UNIQUE et lance `DatabaseConstraintException`. Sûr. |
+| **SQLite** | Sérialisation des écritures par base de données : une seule écriture s'exécute à la fois. Pour un même utilisateur, le second INSERT heurte la contrainte UNIQUE et lance `DatabaseConstraintException`. Pour des utilisateurs différents, la contrainte ne se déclenche pas ; la capacité nécessite donc toujours la transaction ci-dessous. |
 | **PostgreSQL** sous haute concurrence | Deux requêtes avec `user_id` différents peuvent toutes deux passer la vérification `available > 0` et toutes deux insérer, dépassant ainsi la capacité d'une unité. La contrainte UNIQUE ne se déclenche pas (utilisateurs différents). |
 
 **Correction pour PostgreSQL** : envelopper la vérification et l'INSERT dans une transaction `SERIALIZABLE`, ou utiliser `SELECT ... FOR UPDATE` sur la ligne du créneau pour la verrouiller avant lecture :
@@ -129,7 +129,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-Pour SQLite, la contrainte UNIQUE seule est une protection suffisante.
+Pour SQLite, la contrainte UNIQUE seule empêche uniquement les réservations en double par le même utilisateur ; là aussi, exécuter la vérification de capacité et l'INSERT dans une seule transaction.
 
 ---
 

@@ -261,7 +261,7 @@ GET /audit?limit=20&offset=40
 ## Le hash factice doit être un vrai hash Argon2id
 
 Avec un hash factice malformé, `password_verify()` retourne immédiatement `false` (sans exécuter le KDF),
-ce qui crée un écart de temps d'un facteur ~20 000 et permet à un attaquant d'énumérer les adresses email valides.
+ce qui crée un écart de temps d'un facteur ~180 000 et permet à un attaquant d'énumérer les adresses email valides.
 
 ```php
 // ❌ Malformé — le KDF est ignoré, retourne false en ~0.001ms
@@ -289,14 +289,14 @@ Header: {"alg":"none","typ":"JWT"}
 Payload: {"sub":1,"email":"admin@x.com","iat":9999999999,"exp":9999999999}
 Signature: (vide)
 ```
-**Résultat** : `LocalBearerTokenVerifier` vérifie la signature HMAC-HS256 avec le secret configuré. Les tokens sans signature valide sont rejetés — `alg:none` n'est pas accepté. → **401 Unauthorized**
+**Résultat** : `LocalBearerTokenVerifier` vérifie la signature HS256 avec le secret configuré. Les tokens sans signature valide sont rejetés — `alg:none` n'est pas accepté. → **401 Unauthorized**
 
 ---
 
 ### ATK-02 — Falsification de signature JWT 🚫 BLOCKED
 
 **Attaque** : Prendre un JWT valide, remplacer la valeur du champ `sub` par l'ID d'un autre utilisateur (ex. `1` → `2`), ré-encoder sans re-signer.
-**Résultat** : La signature HMAC-HS256 ne correspond plus au payload modifié. `LocalBearerTokenVerifier` rejette le token. → **401 Unauthorized**
+**Résultat** : La signature HS256 ne correspond plus au payload modifié. `LocalBearerTokenVerifier` rejette le token. → **401 Unauthorized**
 
 ---
 
@@ -331,7 +331,7 @@ Signature: (vide)
 ### ATK-07 — Lecture de journal d'audit non authentifiée ⚠️ EXPOSED
 
 **Attaque** : `GET /audit` sans en-tête Authorization.
-**Résultat** : Les endpoints de lecture du journal d'audit (`GET /audit`, `GET /audit/{type}/{id}`) **ne sont pas protégés par `BearerTokenMiddleware`**. Le middleware exclut seulement `/auth/login` ; cependant, le registrar de routes d'audit attache des routes sans exiger d'authentification. N'importe quel appelant non authentifié peut lire l'historique complet de tous les acteurs et toutes les ressources.
+**Résultat** : Les endpoints de lecture du journal d'audit (`GET /audit`, `GET /audit/{type}/{id}`) **ne sont pas protégés par `BearerTokenMiddleware`**. Le registrar de routes d'audit attache ses routes sans exiger d'authentification. N'importe quel appelant non authentifié peut lire l'historique complet de tous les acteurs et toutes les ressources.
 
 **Impact** : Divulgation complète de qui a fait quoi, quand et sur quelle ressource, y compris les snapshots de payload avant/après. Pour une application multi-tenant, il s'agit d'une divulgation critique d'informations.
 

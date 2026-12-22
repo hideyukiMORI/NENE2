@@ -8,7 +8,7 @@ Diese Anleitung führt durch den Aufbau eines sozialen Follow-Systems nach dem V
 
 ---
 
-## Was wird gebaut
+## Was wir bauen
 
 Eine REST-API, die es Benutzern ermöglicht:
 

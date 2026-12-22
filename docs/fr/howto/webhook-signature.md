@@ -211,7 +211,7 @@ public function testTamperedPayloadReturns401(): void
 }
 ```
 
-## Checklist de révision de code
+## Checklist de revue de code
 
 - [ ] `hash_equals()` est utilisé pour la comparaison de signature, pas `===` ni `==`
 - [ ] Le timestamp est inclus dans le payload signé (`"<t>.<body>"`), pas seulement dans l'en-tête

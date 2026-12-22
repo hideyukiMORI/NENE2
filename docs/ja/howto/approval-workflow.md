@@ -170,7 +170,7 @@ $this->db->execute(
 );
 ```
 
-`submitted_at` タイムスタンプは保持されます — これは現在のサイクルの提出日時ではなく、リクエストが最初に提出された日時を記録します。
+`submitted_at` タイムスタンプはクリアされません — 再提出時に `submit()` が上書きするまで、最後の提出日時を保持します。
 
 ---
 
@@ -226,7 +226,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 承認または却下より前の任意の状態から到達できる `cancelled` 状態を追加するには:
 
 1. `ApprovalStatus` に `case Cancelled = 'cancelled';` を追加する。
-2. `Draft`、`Submitted`、`UnderReview` の `allowedTransitions()` を更新して `self::Cancelled` を含める。
+2. `Draft`、`Submitted`、`UnderReview` の `allowedTransitions()` を更新して `self::Cancelled` を含め、`self::Cancelled => []` のアームを追加する。
 3. `POST /requests/{id}/cancel` ルートとハンドラーを追加する。
 4. リポジトリに DB UPDATE を記述する。
 5. スキーマの `CHECK` 制約を更新する（追加した場合）。

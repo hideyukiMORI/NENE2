@@ -139,7 +139,7 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 ### V-01 — Benutzer-Enumeration via Reset-Antwort-Timing/Inhalt 🛡️ SAFE
 
 **Bedrohung**: Angreifer sendet Reset-Anfragen für viele E-Mails, um registrierte zu identifizieren.
-**Abwehr**: Für registrierte und nicht registrierte E-Mail-Adressen wird `202 { "status": "pending" }` mit identischem Response-Body und Statuscode zurückgegeben. Kein Timing-Unterschied (für die Reset-Anfrage ist keine Passwort-Hash-Prüfung nötig).
+**Abwehr**: Für registrierte und nicht registrierte E-Mail-Adressen wird `202 { "status": "pending" }` mit identischem Response-Body und Statuscode zurückgegeben. Es bleibt nur ein kleiner Timing-Unterschied (Erzeugen und Speichern des Tokens; für eine Reset-Anfrage ist keine Passwort-Hash-Prüfung nötig).
 **Ergebnis**: SAFE — Enumeration aus API-Antwort nicht möglich.
 
 ---
@@ -147,7 +147,7 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 ### V-02 — Token-Brute-Force 🛡️ SAFE
 
 **Bedrohung**: Angreifer errät Token-Werte und reicht sie ein, um ein beliebiges Konto zurückzusetzen.
-**Abwehr**: `bin2hex(random_bytes(32))` generiert ein Token mit 256 Bit Entropie (64 Hex-Zeichen). Bei 10.000 Versuchen/Sekunde würde Brute-Force ~10^65 Jahre dauern. Der SHA-256-Hash-Vergleich verhindert Length-Extension-Angriffe und Timing-Orakel.
+**Abwehr**: `bin2hex(random_bytes(32))` generiert ein Token mit 256 Bit Entropie (64 Hex-Zeichen). Bei 10.000 Versuchen/Sekunde würde Brute-Force ~10^65 Jahre dauern. Das Nachschlagen des Tokens über seinen SHA-256-Hash vermeidet zudem ein Timing-Orakel auf das rohe Token.
 **Ergebnis**: SAFE — ein Token mit 256 Bit Entropie ist nicht erratbar.
 
 ---

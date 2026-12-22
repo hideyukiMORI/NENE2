@@ -102,7 +102,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## Sicherheitshinweise
 
-- Alle Query-Parameter werden vor der Verwendung validiert — SQL-Injection-Versuche über `from`/`to`/`limit` werden daher mit 422 abgelehnt.
+- `from` und `to` werden vor der Verwendung validiert (422 bei Fehlern), und `limit` wird in eine Ganzzahl umgewandelt — SQL-Injection-Versuche über diese Parameter erreichen die Abfrage daher nie.
 - Artikelnamen und Kunden-IDs werden über parametrisierte Abfragen gespeichert — Sonderzeichen und Injection-Versuche bleiben reine Zeichenketten.
 - `COALESCE(SUM(...), 0)` verhindert NULL in Zusammenfassungen, wenn es keine passenden Zeilen gibt.
 - Das Limit wird auf `MAX_LIMIT` begrenzt — das verhindert Ressourcenerschöpfung durch große `LIMIT`-Werte.

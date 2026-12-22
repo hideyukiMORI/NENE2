@@ -85,6 +85,7 @@ public function redeem(string $code, int $userId): string
     $stmt = $this->pdo->prepare(
         'SELECT id FROM redemptions WHERE coupon_id = :cid AND user_id = :uid'
     );
+    $stmt->execute([':cid' => $coupon['id'], ':uid' => $userId]);
     if ($stmt->fetch() !== false) return 'already_redeemed';
 
     // 记录兑换 + 递增计数器
@@ -125,5 +126,5 @@ if ($code === '') {
 - **优惠码格式**：正则 `/\A[A-Z0-9]{4,32}\z/` 之于优惠码，相当于 `ctype_digit()` 之于数字 ID
 - **`is_int()`**：对 `discount` 和 `max_uses` 的严格类型检查——拒绝浮点数
 - **ISO 8601 有效期**：正则校验 + 字典序比较（UTC 字符串）
-- **原子递增**：`UPDATE SET used_count = used_count + 1` 防止竞争条件
+- **原子递增**：`UPDATE SET used_count = used_count + 1` 防止计数器丢失更新（`max_uses` 检查是单独的 SELECT，因此上限本身仍可能发生竞争）
 - **UNIQUE 约束**：数据库层面防止重复的安全网

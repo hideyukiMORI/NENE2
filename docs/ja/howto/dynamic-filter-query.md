@@ -171,7 +171,7 @@ public function filterByCategories(array $categoryIds): array
 }
 ```
 
-`array_fill(0, count($ids), '?')` が正しい数の `?` プレースホルダーを生成します。
+`array_fill(0, count($categoryIds), '?')` が正しい数の `?` プレースホルダーを生成します。
 `IN (1,2,3)` 文字列を構築するために `implode(',', $categoryIds)` を使わないでください — SQL インジェクションを許してしまいます。
 
 AND セマンティクス（**すべての**指定タグに一致するアイテム）については、[`multi-value-tag-filter.md`](multi-value-tag-filter.md) を参照してください。
@@ -277,7 +277,7 @@ $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 
 | 間違い | 問題 | 修正 |
 |---------|---------|-----|
-| `null` バインディングで `WHERE status = ?` | SQLite は `status = NULL` を評価 → 常に false（`IS NULL` を使うべき） | 値が `null` の場合は条件をスキップ。NULL 行が明示的に必要な場合のみ `IS NULL` を使用 |
+| `null` バインディングで `WHERE status = ?` | SQLite は `status = NULL` を評価 → 決して true にならない（`IS NULL` を使うべき） | 値が `null` の場合は条件をスキップ。NULL 行が明示的に必要な場合のみ `IS NULL` を使用 |
 | 必須条件なしの `WHERE 1=1` | オプションパラメーターが 1 つも指定されず、テナント/オーナーフィルターもない場合、全行が漏洩する | 常に少なくとも 1 つの必須条件を含める（テナント、オーナー、deleted_at） |
 | `$status` を直接補間 | SQL インジェクション | 常に `?` バインドパラメーターを使用 |
 | `IN (implode(',', $ids))` | SQL インジェクション | `array_fill` + `?` プレースホルダーを使用 |

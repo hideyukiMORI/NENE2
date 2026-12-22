@@ -88,7 +88,7 @@ GET /pins  X-User-Id: 1
   ], "count": 2}
 ```
 
-## 列出固定
+## 列出固定项
 
 ```php
 GET /pins  X-User-Id: 1

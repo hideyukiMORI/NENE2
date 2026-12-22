@@ -47,7 +47,7 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 
 ---
 
-## バリデーター
+## 検証クラス（Verifier）
 
 ```php
 final class WebhookVerifier
@@ -144,7 +144,7 @@ JSON を先に解析して再シリアライズすると、バイト内容が異
 
 ---
 
-## ATK — クラッカー思考攻撃テスト（FT260）
+## ATK — クラッカー視点の攻撃テスト（FT260）
 
 ### ATK-01 — 署名ヘッダーの欠如
 
@@ -252,7 +252,7 @@ X-Webhook-Signature: v1=<some-hmac>
 
 ---
 
-### ATK-08 — サーバーでの空のシークレット
+### ATK-08 — サーバー側のシークレットが空
 
 **Attack scenario**: サーバーが空の HMAC シークレット（`''`）で誤設定されている。
 

@@ -24,7 +24,7 @@ eine **Insecure Direct Object Reference (IDOR)** an der Mandantengrenze.
 
 ## Das Isolierungsmuster
 
-### 1. Alle Lesevorgänge auf SQL-Ebene scopen
+### 1. Alle Lesevorgänge auf SQL-Ebene auf den Mandanten beschränken
 
 Niemals nur nach ID abfragen. Immer `AND tenant_id = ?` hinzufügen:
 
@@ -39,7 +39,7 @@ Niemals nur nach ID abfragen. Immer `AND tenant_id = ?` hinzufügen:
 Bei mandantenübergreifendem Zugriff liefert dies `null`, woraus ein 404 wird.
 Der Angreifer erfährt nichts über Notiz 42 — nicht einmal, ob sie existiert.
 
-### 2. Listen-Abfragen sind immer gescoped
+### 2. Listen-Abfragen sind immer auf den Mandanten beschränkt
 
 ```php
 // ❌ FALSCH — könnte mit ?tenant_id=... Injektion ergänzt werden
@@ -140,7 +140,7 @@ Mandanten-Tabelle existieren, was die referenzielle Integrität verletzt.
 
 ---
 
-## Antwortstrategie: 404 nicht 403
+## Antwortstrategie: 404 statt 403
 
 Bei mandantenübergreifenden Zugriffsversuchen **404** zurückgeben — nicht 403 Forbidden.
 

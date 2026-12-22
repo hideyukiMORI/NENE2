@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 ```
 
-`id` 上的降序索引高效支持 `ORDER BY id DESC`。SQLite 的 `INTEGER PRIMARY KEY` 已经是 `rowid` 的别名，因此这个显式索引能让范围查询比仅靠主键时更快。
+`id` 上的降序索引高效支持 `ORDER BY id DESC`。SQLite 的 `INTEGER PRIMARY KEY` 已经是 `rowid` 的别名，因此仅靠主键就已经能支持这些范围查询，这个显式索引带来的收益很小。
 
 ---
 

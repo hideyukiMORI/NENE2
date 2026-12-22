@@ -129,7 +129,7 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 
 ---
 
-## Status-Allowlist (backed enum)
+## Status-Allowlist (Backed Enum)
 
 `TaskStatus` ist ein Backed Enum auf String-Basis mit vier Fällen:
 
@@ -164,7 +164,7 @@ CREATE TABLE tasks (
 
 ## VULN — Sicherheitsbewertung (FT231)
 
-### V-01 — Keine Authentifizierung auf einem Endpunkt
+### V-01 — Kein Endpunkt erfordert Authentifizierung
 
 **Angriff**: Ohne Anmeldedaten alle Aufgaben per Bulk-Update abbrechen.
 
@@ -265,11 +265,11 @@ if (count($updates) > $maxBatchSize) {
 
 **Beobachtet**: Beide Updates gelingen. Das zweite UPDATE überschreibt das erste — die Aufgabe hat am Ende den Status `cancelled`. Eine Deduplizierung findet nicht statt.
 
-**Urteil**: **ACCEPTED BY DESIGN** — Last-Write-Wins-Semantik ist für eine einfache Aufgabenverwaltung akzeptabel. Wenn Konflikte abgelehnt werden sollen, `ids` vor der Verarbeitung auf Duplikate prüfen und gegebenenfalls einen Fehler zurückgeben.
+**Urteil**: **ACCEPTED BY DESIGN** — Last-Write-Wins-Semantik ist für eine einfache Aufgabenverwaltung akzeptabel. Wenn Konflikte abgelehnt werden sollen, die `id`-Werte in `updates` vor der Verarbeitung auf Duplikate prüfen und gegebenenfalls einen Fehler zurückgeben.
 
 ---
 
-### V-08 — Negative und Null-IDs
+### V-08 — Negative IDs und ID 0
 
 **Angriff**: IDs `0` oder `-1` senden.
 
@@ -301,7 +301,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Angriff**: Zwei gleichzeitige `PATCH /tasks/done`-Anfragen für dieselben IDs senden.
 
-**Beobachtet**: Beide UPDATE-Anweisungen laufen auf der DB. SQLites Zeilen-Level-Locking sorgt dafür, dass ein UPDATE zuerst abgeschlossen wird und das zweite erst danach auf Zeilen angewendet wird, die bereits `done` sind. Beide Antworten geben `updated`-IDs zurück (da die Zeilen noch mit `status = done` existieren).
+**Beobachtet**: Beide UPDATE-Anweisungen laufen auf der DB. SQLites Schreibsperre auf Datenbankebene sorgt dafür, dass ein UPDATE zuerst abgeschlossen wird und das zweite erst danach auf Zeilen angewendet wird, die bereits `done` sind. Beide Antworten geben dieselben `ids` zurück (da die Zeilen noch mit `status = done` existieren).
 
 **Urteil**: **BLOCKED** — idempotente Schreibvorgänge. Beide Anfragen liefern dasselbe Ergebnis (alle IDs auf `done` gesetzt). Bei `status`-Updates, bei denen der Zielstatus pro Aufrufer unterschiedlich ist, gilt für gleichzeitige Schreibvorgänge Last-Write-Wins.
 

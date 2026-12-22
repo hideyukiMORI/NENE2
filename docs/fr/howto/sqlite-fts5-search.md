@@ -187,9 +187,10 @@ La capturer et retourner `400 Bad Request` évite de renvoyer un `500` au client
 
 ## Insensibilité à la casse
 
-FTS5 est insensible à la casse par défaut pour les caractères ASCII. Une recherche de `php` correspond à
-des posts contenant `PHP`, `Php`, ou `php`. La normalisation de la casse (case folding) hors ASCII nécessite un tokenizer personnalisé
-(`unicode61` ou `ascii`). Le tokenizer `porter` par défaut applique le stemming pour les mots anglais.
+FTS5 est insensible à la casse par défaut. Une recherche de `php` correspond à
+des posts contenant `PHP`, `Php`, ou `php`. Le tokenizer par défaut, `unicode61`, normalise aussi la casse
+(case folding) des caractères non-ASCII. Le stemming pour les mots anglais nécessite le tokenizer optionnel `porter`
+(`tokenize='porter'`).
 
 ---
 
@@ -227,7 +228,7 @@ Plus `rank` est bas (plus négatif), plus la pertinence est élevée.
 | Classement par pertinence | ✅ (`rank`) | ❌ |
 | Recherche multi-mots | ✅ (naturel) | ❌ (plusieurs LIKE requis) |
 | Recherche de phrase | ✅ (`"..."`) | Partiel (`%quick brown%`) |
-| Insensible à la casse | ✅ (ASCII) | ✅ (avec NOCASE) |
+| Insensible à la casse | ✅ (Unicode) | ✅ (ASCII uniquement) |
 | Recherche de préfixe | ✅ (`php*`) | ✅ (`php%`) |
 | Limité à une colonne | ✅ (`title:php`) | ❌ |
 | Coût de configuration | Table virtuelle FTS + triggers | Aucun |
@@ -237,7 +238,7 @@ suffisant pour les petites tables ou la simple autocomplétion par préfixe.
 
 ---
 
-## Howtos connexes
+## Guides associés
 
 - [`use-fts5-search.md`](use-fts5-search.md) — Ajouter FTS5 à une table existante
 - [`search-autocomplete.md`](search-autocomplete.md) — Autocomplétion par préfixe basée sur LIKE (searchlog FT157)

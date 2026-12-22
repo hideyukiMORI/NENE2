@@ -71,7 +71,7 @@ Les valeurs numériques permettent un tri direct `ORDER BY priority DESC`. Un en
 
 ---
 
-## Claim : FIFO haute-priorité
+## Claim : FIFO par priorité décroissante
 
 ```php
 public function claim(string $workerId, string $now): ?Job
@@ -183,7 +183,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 **Risque** : `type` accepte n'importe quelle chaîne non vide. Un attaquant peut mettre en file des travaux de types que le système ne gère pas (ex: `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
 
-**Impact** : Si le worker répartit les travaux selon `type` (ex: `match($job->type) { ... }`), les types inconnus sont silencieusement ignorés ou déclenchent des gestionnaires par défaut inattendus.
+**Impact** : Si le worker répartit les travaux selon `type` (ex: `match($job->type) { ... }`), les types inconnus lancent une `UnhandledMatchError` ou déclenchent des gestionnaires par défaut inattendus.
 
 **Verdict** : **EXPOSED** — valider `type` contre une allowlist de types de travaux connus. Retourner `422` pour les types inconnus. Exemple :
 
@@ -219,7 +219,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 ---
 
-### V-05 — Prise de contrôle de l'état du travail : tout appelant peut terminer/échouer n'importe quel travail en cours
+### V-05 — Prise de contrôle de l'état du travail : tout appelant peut marquer comme terminé ou échoué n'importe quel travail en cours
 
 **Attaque** : Marquer comme terminé ou échoué un travail réclamé par un autre worker.
 
@@ -246,7 +246,7 @@ UPDATE jobs SET status='running', worker_id=?, claimed_at=?
 WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, created_at ASC LIMIT 1)
   AND status = 'pending'
 ```
-Puis vérifier `changes() = 1`. Sur SQLite, envelopper le claim dans `BEGIN IMMEDIATE` empêche les lectures concurrentes de voir la même ligne en attente.
+Puis vérifier `changes() = 1`. Sur SQLite, envelopper le claim dans `BEGIN IMMEDIATE` empêche un second worker de commencer son propre claim tant que le premier n'a pas été validé (commit).
 
 ---
 
@@ -312,7 +312,7 @@ Puis vérifier `changes() = 1`. Sur SQLite, envelopper le claim dans `BEGIN IMME
 **Corrections critiques avant production** :
 1. **V-01** — Ajouter une authentification pour les producteurs et les workers (niveaux d'auth séparés)
 2. **V-02** — Valider `type` contre une allowlist connue
-3. **V-03 / V-04 / V-05** — Dériver l'identité du worker de la session authentifiée ; ajouter une vérification de propriété `worker_id`
+3. **V-03 / V-04 / V-05** — Restreindre qui peut définir des niveaux de priorité élevés ; dériver l'identité du worker de la session authentifiée ; ajouter une vérification de propriété `worker_id`
 4. **V-06** — Utiliser le claim atomique (`UPDATE … WHERE … AND status='pending'` + `changes() = 1`)
 5. **V-10** — Assainir les messages d'erreur des workers avant stockage ; restreindre la visibilité
 

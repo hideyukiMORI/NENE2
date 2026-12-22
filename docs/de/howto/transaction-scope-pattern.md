@@ -113,7 +113,7 @@ mit diesem Executor stellt sicher, dass alle ihre Schreibvorgänge an derselben 
 
 ---
 
-## Inventar-Dekrement mit Anwendungsebene-Prüfung
+## Bestandsabzug mit Prüfung auf Anwendungsebene
 
 ```php
 public function decrement(int $productId, int $qty): void
@@ -145,7 +145,7 @@ die als Exception weitergereicht wird und einen Rollback auslöst.
 
 ---
 
-## Multi-Element-Atomizität: Teilfehler löst vollständigen Rollback aus
+## Atomarität bei mehreren Elementen: Teilfehler löst vollständigen Rollback aus
 
 ```php
 foreach ($items as $item) {

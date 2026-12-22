@@ -72,7 +72,7 @@ um eine Zeile aus dem FTS-Index zu entfernen.
 
 ---
 
-## Tags als leerzeichen-getrennte Zeichenkette
+## Tags als leerzeichengetrennte Zeichenkette
 
 ```php
 $tags = isset($body['tags']) && is_string($body['tags']) ? trim($body['tags']) : '';
@@ -187,12 +187,12 @@ zum Client durchsickert.
 
 ---
 
-## Groß-/Kleinschreibungsunempfindlichkeit
+## Ignorieren der Groß-/Kleinschreibung
 
-FTS5 unterscheidet bei ASCII-Zeichen standardmäßig nicht zwischen Groß- und Kleinschreibung. Eine Suche nach `php`
-trifft Beiträge, die `PHP`, `Php` oder `php` enthalten. Die Angleichung der Groß-/Kleinschreibung bei Nicht-ASCII-Zeichen
-erfordert einen benutzerdefinierten Tokenizer (`unicode61` oder `ascii`). Der Standard-`porter`-Tokenizer
-wendet Stemming für englische Wörter an.
+FTS5 unterscheidet standardmäßig nicht zwischen Groß- und Kleinschreibung. Eine Suche nach `php`
+trifft Beiträge, die `PHP`, `Php` oder `php` enthalten. Der Standard-Tokenizer `unicode61` gleicht
+die Groß-/Kleinschreibung auch bei Nicht-ASCII-Zeichen an. Stemming für englische Wörter erfordert den optionalen
+`porter`-Tokenizer (`tokenize='porter'`).
 
 ---
 
@@ -230,7 +230,7 @@ Niedrigerer (negativerer) `rank` = höhere Relevanz.
 | Relevanzranking | ✅ (`rank`) | ❌ |
 | Mehrwort-Suche | ✅ (natürlich) | ❌ (mehrere LIKE erforderlich) |
 | Phrasensuche | ✅ (`"..."`) | Teilweise (`%quick brown%`) |
-| Ignoriert Groß-/Kleinschreibung | ✅ (ASCII) | ✅ (mit NOCASE) |
+| Ignoriert Groß-/Kleinschreibung | ✅ (Unicode) | ✅ (nur ASCII) |
 | Präfixsuche | ✅ (`php*`) | ✅ (`php%`) |
 | Spaltenbeschränkt | ✅ (`title:php`) | ❌ |
 | Einrichtungsaufwand | Virtuelle FTS-Tabelle + Trigger | Keiner |

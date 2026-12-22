@@ -186,7 +186,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ---
 
-### ATK-04 — Doppeltes Soft Delete korrumpiert deleted_at ✅ SAFE
+### ATK-04 — Doppelter Soft Delete korrumpiert deleted_at ✅ SAFE
 
 **Angriff**: Angreifer sendet `DELETE /notes/1` zweimal, in der Hoffnung, dass der zweite Aufruf `deleted_at` auf einen späteren Zeitstempel zurücksetzt.
 **Ergebnis**: SAFE — Der erste Delete setzt `deleted_at`. Der zweite Delete findet `deleted_at IS NULL = false`, also gibt die Suche 0 Zeilen zurück → 404. Der Zeitstempel wird nicht geändert.
@@ -207,7 +207,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ---
 
-### ATK-07 — Notiz-ID überlaufen um Validierung zu umgehen 🚫 BLOCKED
+### ATK-07 — Überlauf der Notiz-ID, um die Validierung zu umgehen 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `GET /notes/99999999999999999999` (20-stellig), um den Integer-Typ von PHP zum Überlauf zu bringen und unbeabsichtigte IDs zu erreichen.
 **Ergebnis**: BLOCKED — Notiz-IDs werden mit `ctype_digit` + `strlen <= 18` vor der Konvertierung validiert. Überlauf-Werte → 422.
@@ -221,14 +221,14 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ---
 
-### ATK-09 — Race: Wiederherstellen dann sofort Purge 🚫 BLOCKED
+### ATK-09 — Race: Wiederherstellen, dann sofort Purge 🚫 BLOCKED
 
 **Angriff**: Angreifer lässt `POST /notes/1/restore` und `POST /notes/trash/purge` gegeneinander laufen, um eine Notiz mitten im Wiederherstellen zu zerstören.
 **Ergebnis**: BLOCKED — Jede Operation ist eine einzelne atomare DB-Transaktion. Der Purge führt `DELETE WHERE deleted_at IS NOT NULL` aus; das Wiederherstellen setzt `deleted_at = NULL`. Eine der beiden Operationen gewinnt, und die Notiz befindet sich danach in einem konsistenten Zustand.
 
 ---
 
-### ATK-10 — Gleichzeitiges Soft Delete hinterlässt Waise ✅ SAFE
+### ATK-10 — Gleichzeitiger Soft Delete hinterlässt verwaisten Datensatz ✅ SAFE
 
 **Angriff**: Zwei Anfragen rufen gleichzeitig `DELETE /notes/1` auf. Beide prüfen `deleted_at IS NULL`, sehen null und versuchen, `deleted_at` zu setzen.
 **Ergebnis**: SAFE — Das erste Update gelingt. Das zweite findet `deleted_at IS NOT NULL` (oder 0 aktualisierte Zeilen) → 404. SQLite serialisiert Schreibvorgänge; der zweite Aufruf ist auf DB-Ebene idempotent.
@@ -242,7 +242,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ---
 
-### ATK-12 — Angepinnt-Überschwemmung (Angepinnte Notizen fluten) ⚠️ EXPOSED
+### ATK-12 — Pin-Überflutung (massenhaft angepinnte Notizen) ⚠️ EXPOSED
 
 **Angriff**: Angreifer erstellt Tausende angepinnter Notizen, um alle echten Notizen vom Anfang der aktiven Liste zu verdrängen.
 **Ergebnis**: EXPOSED — Keine Begrenzung der Anzahl angepinnter Notizen. Jede Notiz kann mit `is_pinned: true` erstellt werden. Abhilfe: maximale Anzahl angepinnter Notizen pro Benutzer begrenzen (z.B. 10); bei Überschreitung 422 zurückgeben.
@@ -270,7 +270,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

@@ -84,7 +84,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 }
 ```
 
-ミドルウェアスタックの CORS の後に登録してください（順序については CLAUDE.md セクション 5 を参照）。
+ミドルウェアスタックの CORS の後に登録してください（順序については `CLAUDE.md` のミドルウェア順序のセクションを参照）。
 
 ### オプション 3: CSRF トークン
 

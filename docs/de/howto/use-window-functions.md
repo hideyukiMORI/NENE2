@@ -47,7 +47,7 @@ Die drei unterscheiden sich nur darin, wie sie Gleichstände behandeln. Angenomm
 - **`RANK`** — Gleichplatzierte teilen sich einen Rang, die folgenden Ränge werden übersprungen (1, 1, 3). Verwenden Sie es für Bestenlisten, bei denen „gemeinsamer 1. Platz“ sinnvoll ist.
 - **`DENSE_RANK`** — Gleichplatzierte teilen sich einen Rang, ohne Lücke (1, 1, 2). Verwenden Sie es zur Einteilung in Stufen oder Noten.
 
-> Wählen Sie die Rang-Funktion bewusst. Zeigt eine Bestenliste zwei Spieler auf „Rang 2“ und keinen auf „Rang 1“, wurden fast immer `RANK` und `ROW_NUMBER` verwechselt.
+> Wählen Sie die Rang-Funktion bewusst. Gibt eine Bestenliste gleichplatzierten Spielern unterschiedliche Ränge, wurden fast immer `RANK` und `ROW_NUMBER` verwechselt.
 
 In einer Repository-Methode:
 
@@ -114,7 +114,7 @@ Das `delta` der ersten Zeile ist `NULL`, weil es keine vorherige Zeile gibt. Geb
 
 ---
 
-## 5. Filtern auf einem Fensterergebnis
+## 5. Nach einem Fensterergebnis filtern
 
 Sie können eine Fensterfunktion **nicht** in einer `WHERE`-Klausel verwenden — Fenster werden *nach* `WHERE` ausgewertet. Kapseln Sie die Abfrage in einer Unterabfrage (oder CTE) und filtern Sie nach dem Alias:
 
@@ -171,7 +171,7 @@ public function topRankedByGame(string $game): array
 }
 ```
 
-SQLite gibt alle Spaltenwerte über PDO als Zeichenketten zurück; casten Sie sie daher innerhalb des Mappers (`(int)`, `(float)`) — das Fensterfunktions-Ergebnis (`rank`, `running_total`) ist keine Ausnahme.
+PDO kann Spaltenwerte je nach Treiber und Spaltentyp als Zeichenketten zurückgeben; casten Sie sie daher innerhalb des Mappers (`(int)`, `(float)`) — das Fensterfunktions-Ergebnis (`rank`, `running_total`) ist keine Ausnahme.
 
 ---
 

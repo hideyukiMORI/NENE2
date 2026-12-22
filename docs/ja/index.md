@@ -27,7 +27,7 @@ features:
 
   - icon: 🤖
     title: MCP 対応
-    details: ローカル MCP サーバーが API をツールとして公開し、AI エージェント（Claude・Cursor）が直接呼び出せます。OpenAPI カタログを読み取るだけで、特別な統合作業は不要です。
+    details: ローカル MCP サーバーが API をツールとして公開し、AI エージェント（Claude・Cursor）が直接呼び出せます。OpenAPI 契約に対応したツールカタログを読み取るだけで、特別な統合作業は不要です。
 
   - icon: 🛡️
     title: RFC 9457 エラー
@@ -39,5 +39,5 @@ features:
 
   - icon: 🔬
     title: PHPStan レベル 8
-    details: 最高レベルの静的解析。PHPStan を通れば、実行時に驚かされません。PHPUnit・PHP-CS-Fixer とすぐに連携して動きます。
+    details: 厳格なレベルの静的解析。PHPStan を通れば、実行時に驚かされません。PHPUnit・PHP-CS-Fixer とすぐに連携して動きます。
 ---

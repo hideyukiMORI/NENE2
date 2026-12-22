@@ -82,7 +82,7 @@ enum ArticleStatus: string {
 }
 ```
 
-### スケジュール: 未来の日時のみバリデーション
+### スケジュール: 未来の日時のみを許可するバリデーション
 
 ```php
 $ts = strtotime($publishAt);
@@ -94,7 +94,7 @@ if ($ts <= strtotime($now)) {
 }
 ```
 
-### 公開デュートリガー（cron セーフ、冪等）
+### 期日到来分の公開トリガー（cron セーフ、冪等）
 
 ```php
 public function publishDue(string $now): array
@@ -161,8 +161,8 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 
 ```bash
 # /etc/cron.d/publish-due
-* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due \
-  -H "X-Admin-Key: $ADMIN_KEY"
+ADMIN_KEY=<your admin key>
+* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
 処理量が多い場合は、ジョブキュー（[job-queue.md](./job-queue.md) 参照）に移行し、キューワーカーから `publishDue()` を呼び出してください。

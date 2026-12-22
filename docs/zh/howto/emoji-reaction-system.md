@@ -83,7 +83,7 @@ foreach ($rows as $row) {
 
 ## 每用户反应（可选操作者）
 
-`GET /reactions` 端点接受可选的 `X-User-Id` 头。提供该请求头时，响应会包含调用者已使用的表情列表：
+`GET /posts/{id}/reactions` 端点接受可选的 `X-User-Id` 头。提供该请求头时，响应会包含调用者已使用的表情列表：
 
 ```php
 $actorId       = (int) $request->getHeaderLine('X-User-Id');
@@ -129,5 +129,5 @@ MySQL 表结构中表情列使用 `VARCHAR(32)`（而非 `TEXT`），以允许�
 | 允许重复表情反应 | `UNIQUE (post_id, user_id, emoji)` + 捕获 `DatabaseConstraintException` |
 | 对表情使用 `strlen()` | 使用 `mb_strlen()`——表情是多字节 Unicode |
 | 可变的计数列与实际数据不同步 | 通过 `GROUP BY emoji` 从 `reactions` 表实时计算 |
-| 缺少 MySQL 表情支持 | 使用 `utf8mb4` 字符集，表情列使用 `VARCHAR`（而非 `CHAR`） |
+| 缺少 MySQL 表情支持 | 使用 `utf8mb4` 字符集，表情列使用 `VARCHAR`（而非 `TEXT`） |
 | 对 `fetchAll` 结果使用 `is_array()` 始终为 true | 跳过该检查；`fetchAll` 已返回 `array<int, array<string, mixed>>` |

@@ -130,7 +130,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## ATK アセスメント — クラッカーマインド攻撃テスト
+## ATK アセスメント — クラッカー視点の攻撃テスト
 
 ### ATK-01 — ETag ブルートフォースで前提条件をバイパス ✅ SAFE
 
@@ -188,10 +188,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-09 — 以前に成功した ETag をリプレイ 🚫 BLOCKED
+### ATK-09 — 以前に成功した ETag をリプレイ ✅ SAFE
 
 **攻撃**: 成功した更新（`v1→v2`）の後、攻撃者が `If-Match: "v2"` を再送して別の更新をする。
-**結果**: BLOCKED — これ自体は正当な動作です。攻撃者は現在有効なトークンを持っているためです。問題になるのは、第三者が他のユーザーのトークンを使えてしまう場合です。それを防ぐのは認可（オーナーシップチェック）であり、ETag が防ぐのは並行更新の衝突だけです。
+**結果**: SAFE — これ自体は正当な動作です。攻撃者は現在有効なトークンを持っているためです。問題になるのは、第三者が他のユーザーのトークンを使えてしまう場合です。それを防ぐのは認可（オーナーシップチェック）であり、ETag が防ぐのは並行更新の衝突だけです。
 
 ---
 

@@ -63,7 +63,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## 安全性: PHP の shared-nothing モデル
 
-PHP-FPM と CLI では、すべてのリクエストが新しいプロセスで実行されます。リクエスト A 中に設定された `RequestScopedHolder` の値はリクエスト B には決して見えません。各プロセスが 1 つのリクエストを処理した後に終了するためです。ホルダーはこのモデルではそのまま安全に使用できます。
+PHP-FPM と CLI では、すべてのリクエストがまっさらな PHP の状態から始まります。リクエスト A 中に設定された `RequestScopedHolder` の値はリクエスト B には決して見えません。PHP が各リクエストの後にユーザーランドの状態をすべて破棄するためです。ホルダーはこのモデルではそのまま安全に使用できます。
 
 ### 非同期ランタイム（Swoole、ReactPHP、FrankenPHP ワーカーモード）
 

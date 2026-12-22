@@ -2,7 +2,7 @@
 
 > **Verwandte Szenarien**: DX-Szenarien 10, 23, 32, 36, 40, 43, 44 und 50 — Geldarithmetik ist in Finanzszenarien die am häufigsten genannte Quelle stiller Präzisionsfehler.
 
-Geldbeträge, die als Fließkommazahlen (`REAL` / `float`) gespeichert werden, akkumulieren Rundungsfehler. `1001 * 0.05` in IEEE 754 ergibt `50.049999999999997`, nicht `50.05`. Der korrekte Ansatz ist, Beträge als **Integer in der kleinsten Währungseinheit** zu speichern und zu berechnen (Yen für JPY, Cent für USD/EUR).
+Geldbeträge, die als Fließkommazahlen (`REAL` / `float`) gespeichert werden, akkumulieren Rundungsfehler. `1001 * 0.05` in IEEE 754 ergibt `50.050000000000004`, nicht `50.05`. Der korrekte Ansatz ist, Beträge als **Integer in der kleinsten Währungseinheit** zu speichern und zu berechnen (Yen für JPY, Cent für USD/EUR).
 
 ---
 
@@ -10,8 +10,8 @@ Geldbeträge, die als Fließkommazahlen (`REAL` / `float`) gespeichert werden, a
 
 ```php
 // ❌ Falsch — REAL/float akkumuliert Fehler
-$fee = $amount * 0.05;           // 1001 * 0.05 = 50.04999...
-$tax = $price * 1.10;            // 1000 * 1.10 = 1100.0000000000002
+$fee = $amount * 0.05;           // 1001 * 0.05 = 50.050000000000004
+$tax = $price * 1.10;            // 1300 * 1.10 = 1430.0000000000002
 
 // ✅ Korrekt — Integer-Arithmetik
 $fee = intdiv($amount * 5, 100); // 1001 * 5 / 100 = 50 (abgeschnitten)
@@ -38,11 +38,11 @@ CREATE TABLE orders (
 
 Beim Teilen von Integern muss entschieden werden, wie mit dem Rest umgegangen wird. **Diese Richtlinie vor dem Schreiben des Codes festlegen und dokumentieren** — eine spätere Änderung beeinflusst jeden historischen Datensatz.
 
-| Funktion | Verhalten | Beispiel: `intdiv(1, 3)` | Wann verwenden |
+| Funktion | Verhalten | Beispiel: `1 / 3` | Wann verwenden |
 |----------|----------|------------------------|-------------|
 | `intdiv($a, $b)` | Abschneiden in Richtung null | `0` | Plattformgebühren (Zahler behält Rest) |
-| `(int) round($a / $b)` | Kaufmännisches Runden | `0` (rundet auf 0) | Rechnungsaufteilung, allgemeines Runden |
-| `(int) ceil($a / $b)` | Aufrunden (Ceiling) | `1` | Steuerberechnung (immer aufrunden für den Staat) |
+| `(int) round($a / $b)` | Kaufmännisches Runden | `0` (rundet auf 0) | Allgemeines Runden |
+| `(int) ceil($a / $b)` | Aufrunden (Ceiling) | `1` | Steuerberechnung, sofern die Vorschriften Aufrunden verlangen |
 | `(int) floor($a / $b)` | Abrunden (Floor) | `0` | Für positive Werte identisch mit intdiv |
 
 ### Plattformgebühr (5 %) — wer behält den Rest?
@@ -64,7 +64,7 @@ Es gibt keine universell korrekte Antwort. **Die Entscheidung in der API-Spec do
 
 ## Steuerberechnung (japanische Verbrauchssteuer: 10 %)
 
-Die japanische Verbrauchssteuer erfordert **Abrunden** pro Transaktion (nicht pro Einzelposten):
+Die japanische Verbrauchssteuer wird üblicherweise **abgerundet**, und zwar einmal pro Transaktion (nicht pro Einzelposten):
 
 ```php
 // ✅ Abschneiden auf Transaktionsebene
@@ -119,7 +119,7 @@ Niemals `round($total / $n)` für jeden Teilnehmer verwenden — die Summe wird 
 
 ---
 
-## SQLite Integer-Divisions-Falle
+## SQLite-Falle bei der Integer-Division
 
 In SQLite führt die Division zweier Integer eine Integer-Division durch:
 
@@ -129,7 +129,7 @@ SELECT 5.0 / 100;   -- → 0.05 (reelle Division)
 SELECT 5 * 100 / 100;  -- → 5 (erst multiplizieren, dann dividieren — OK)
 ```
 
-**In PHP** mit PDO werden alle gebundenen Werte als Strings gesendet. SQLite konvertiert sie, aber die Reihenfolge der Operationen spielt trotzdem eine Rolle:
+**In PHP** mit PDO werden gebundene Werte standardmäßig als Strings gesendet. SQLite konvertiert sie, aber die Reihenfolge der Operationen spielt trotzdem eine Rolle:
 
 ```php
 // Sicher: erst multiplizieren, um Abschneiden zu vermeiden
@@ -162,7 +162,7 @@ $yearsElapsed = (int) floor(
 $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed);
 ```
 
-`intdiv` schneidet die jährliche Abschreibung ab, was bedeutet, dass pro Jahr etwas weniger abgeschrieben wird und der Rest im letzten Jahr als zusätzliche Abschreibung erscheint. Das ist das Standardverhalten für die japanische lineare Abschreibung.
+`intdiv` schneidet die jährliche Abschreibung ab, was bedeutet, dass pro Jahr etwas weniger abgeschrieben wird; der Rest muss zur Abschreibung des letzten Jahres addiert werden (der obige Code tut dies nicht). Das ist das Standardverhalten für die japanische lineare Abschreibung.
 
 ---
 
@@ -196,7 +196,7 @@ final readonly class MoneyResponse
 
 Vor dem Schreiben einer Geldberechnung diese Fragen beantworten:
 
-1. **Einheit**: Yen (keine Nachkommastellen), Cent (1/100) oder Micropenny (1/1000)?
+1. **Einheit**: Yen (keine Nachkommastellen), Cent (1/100) oder Mill (1/1000)?
    → Als Integer in dieser Einheit speichern; die Einheit im Spaltennamen dokumentieren (`amount_yen`, `price_cents`).
 
 2. **Rundungsrichtung**: `intdiv` (abschneiden), `ceil`, `floor` oder `round`?
@@ -215,6 +215,6 @@ Vor dem Schreiben einer Geldberechnung diese Fragen beantworten:
 
 ## Verwandte Anleitungen
 
-- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — Kontobuch mit doppelter Buchführung und `Money`-Value-Object
+- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — Credit/Debit-Kontobuch mit `Money`-Value-Object
 - [`point-ledger-api.md`](point-ledger-api.md) — Punkte-/Kreditsystem mit Integer-Beträgen
 - [`expense-tracking-api.md`](expense-tracking-api.md) — Ausgabenerfassung mit Integer-Yen

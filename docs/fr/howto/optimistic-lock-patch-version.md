@@ -104,7 +104,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## Évaluation ATK — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Brute force de version pour écraser ✅ SAFE
 
@@ -183,7 +183,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-12 — Écritures concurrentes causent les deux à réussir 🚫 BLOCKED
+### ATK-12 — Des écritures concurrentes réussissent toutes les deux 🚫 BLOCKED
 
 **Attaque** : Deux requêtes PATCH identiques envoyées simultanément avec la même `version`.
 **Résultat** : BLOCKED — `UPDATE … WHERE version = ?` est atomique. La DB sérialise les écritures concurrentes ; le second UPDATE ne correspond à aucune ligne, ce que l'application détecte avant de retourner 409.

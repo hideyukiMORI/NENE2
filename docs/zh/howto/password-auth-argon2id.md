@@ -116,7 +116,7 @@ if ($row === null || !password_verify($plaintext, $row['password_hash'])) {
 
 `password_verify()` 是恒定时间的，适用于所有算法族（bcrypt、Argon2id 等）。
 
-### 算法迁移重新哈希
+### 算法迁移时重新哈希
 
 从 bcrypt 升级到 Argon2id 时，在成功登录时重新哈希：
 

@@ -219,6 +219,8 @@ final class AuthRouteRegistrar
 }
 ```
 
+> ハンドラは `ResponseInterface` を返す必要があります。上のサンプルは簡略化したものです。実際のコードでは、各結果を `JsonResponseFactory::create($data)` で包んで JSON レスポンスを作ります。
+
 ---
 
 ## ステップ 4 — Bearer ミドルウェアの組み込み
@@ -463,8 +465,8 @@ final class FirebaseJwtService implements TokenVerifierInterface, TokenIssuerInt
 
 ---
 
-## 設計参照
+## 設計に関する参考資料
 
-- [ADR 0008 — JWT 認証](../adr/0008-jwt-authentication.md)
-- [ADR 0009 — 公開 API スコープ](../adr/0009-v1.0-public-api-scope.md) — 安定 Auth インターフェース
+- [ADR 0008 — JWT 認証](../../adr/0008-jwt-authentication.md)
+- [ADR 0009 — 公開 API スコープ](../../adr/0009-v1.0-public-api-scope.md) — 安定 Auth インターフェース
 - [レート制限の追加](./add-rate-limiting.md) — 認証後のユーザー単位レート制限

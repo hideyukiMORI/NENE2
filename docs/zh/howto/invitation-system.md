@@ -86,9 +86,9 @@ return match ($result) {
 };
 ```
 
-`match` 是穷举的（不像 `switch`）：不会发生穿透，且必须处理所有情况。仓储返回字符串形式的结果代码，处理器将其清晰地映射为 HTTP 响应。
+`match` 是穷举的（不像 `switch`）：不会发生穿透，且未处理的值会抛出 `UnhandledMatchError`，除非存在 `default` 分支。仓储返回字符串形式的结果代码，处理器将其清晰地映射为 HTTP 响应。
 
-## 数据仓库——原子兑换
+## 仓储——兑换
 
 ```php
 /** @return 'ok'|'not_found'|'already_used'|'expired' */

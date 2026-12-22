@@ -80,7 +80,7 @@ if (!$this->isAdmin($req)) {
 
 ## Création de sondages avec options
 
-Vérifier qu'il y a au moins 2 options, puis insérer le sondage et ses options dans une transaction :
+Vérifier qu'il y a au moins 2 options, puis insérer le sondage et ses options (envelopper les insertions dans une transaction en production) :
 
 ```php
 public function create(string $question, array $options): array
@@ -132,7 +132,7 @@ public function vote(int $pollId, int $optionId, int $userId): string
 
 ---
 
-## Agrégation des comptages de votes
+## Agrégation du nombre de votes
 
 Utiliser `LEFT JOIN` pour inclure les options sans votes :
 

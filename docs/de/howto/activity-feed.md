@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON events (type, id DESC);
 
 ## Event-Typ-Allowlist (VULN-B)
 
-Eine strikte Allowlist für Event-Typen verhindert Mass-Assignment und beliebige Event-Injection:
+Eine strikte Allowlist für Event-Typen verhindert beliebige Event-Injection:
 
 ```php
 private const array ALLOWED_TYPES = [
@@ -101,14 +101,14 @@ Unbekannte Typen im `?type=`-Parameter werden stillschweigend ignoriert (null = 
 - **VULN-B**: `in_array(..., strict: true)` verhindert jeden nicht gelisteten Event-Typ
 - **VULN-C**: Bei IDOR-Versuchen wird 404 zurückgegeben, um die Existenz des Feeds vor unberechtigten Aufrufern zu verbergen
 - **VULN-D**: Admin fail-closed — bei leerem Admin-Schlüssel gibt die Admin-Prüfung immer false zurück
-- **VULN-F**: `is_array($payload)` stellt sicher, dass der Payload immer ein JSON-Objekt ist, kein Skalar
+- **VULN-F**: `is_array($payload)` stellt sicher, dass der Payload immer ein JSON-Objekt oder -Array ist, kein Skalar
 - **VULN-G**: `ctype_digit()` schützt den `userId`-Pfadparameter
 - **VULN-I**: `clampInt()` begrenzt `limit` (1–100) und `offset` (0–MAX_INT)
 
 ## Sicherheitsmuster
 
 - **`ctype_digit()`**: ReDoS-sichere Ganzzahlvalidierung für Pfadparameter
-- **`is_array()`**: Payload muss ein JSON-Objekt (Array in PHP) sein — kein String, keine Zahl und nicht null
+- **`is_array()`**: Payload muss ein JSON-Objekt oder -Array sein (beides sind Arrays in PHP) — kein String, keine Zahl und nicht null
 - **Parametrisierte Abfragen**: Alle SQL-Abfragen verwenden `:named`-Parameter — keine String-Konkatenation
 - **`in_array(..., true)`**: Strikter Vergleich verhindert eine Umgehung durch Typumwandlung
 
@@ -119,8 +119,8 @@ Unbekannte Typen im `?type=`-Parameter werden stillschweigend ignoriert (null = 
 | Anti-Pattern | Risiko |
 |---|---|
 | Beliebigen Event-Typ-String akzeptieren | Unkontrollierte Typen verschmutzen den Feed; typspezifische Abfragen lassen sich nur schwer erstellen |
-| Payload als TEXT ohne JSON-Validierung speichern | Skalare/Arrays führen bei nachgelagerten Konsumenten zu Fehlern; `is_array($payload)` stellt ein JSON-Objekt sicher |
+| Payload als TEXT ohne JSON-Validierung speichern | Skalare führen bei nachgelagerten Konsumenten zu Fehlern; `is_array($payload)` lehnt sie ab |
 | Rohes `limit` aus dem Query-String übernehmen | Keine Obergrenze → Full-Table-Scan bei großen Datensätzen |
-| `in_array($type, TYPES)` ohne `true` verwenden | Loser Vergleich; `0 == 'post_created'` ist in einigen PHP-Versionen true |
+| `in_array($type, TYPES)` ohne `true` verwenden | Loser Vergleich; `0 == 'post_created'` ist in PHP-Versionen vor 8.0 true |
 | 403 bei Feed-Zugriff für falschen Benutzer zurückgeben | Verrät, dass der Benutzer existiert; 404 zur Verhinderung von Benutzer-Enumeration verwenden |
 | Nur nach `user_id` indizieren | Ohne `id DESC` in einem zusammengesetzten Index ist ORDER BY bei großen Feeds langsam |

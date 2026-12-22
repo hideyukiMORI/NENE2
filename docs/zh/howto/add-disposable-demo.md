@@ -126,7 +126,7 @@ final class DemoDataSeeder implements DemoDataSeederInterface
 将填充数据的日期锚定到注入的时钟（相对的"本月"日期能让演示数据看起来始终是最新的），
 并确保历史事件的日期不晚于今天。
 
-## 5. 实现 seater（会话就座器）
+## 5. 实现 seater（会话建立器）
 
 您产品的认证逻辑就在这里，完全隔离。cookie 会话型产品签发限定到新租户的
 登录 cookie 并 302 进入 SPA；JWT bearer 型产品则以自己的方式将用户带入 SPA：
@@ -178,7 +178,7 @@ final readonly class DemoOrgReaper implements DisposableOrgReaperInterface
 }
 ```
 
-## 7. 接线处理器和路由
+## 7. 装配处理器和路由
 
 ```php
 $config = $container->get(AppConfig::class);
@@ -295,7 +295,7 @@ echo count($report->reapedOrgIds) . " demo orgs swept\n";
 
 ---
 
-## HTTP 表面
+## HTTP 接口
 
 | 场景 | 响应 |
 |---|---|

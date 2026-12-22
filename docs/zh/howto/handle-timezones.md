@@ -68,7 +68,7 @@ $utc = $local->setTimezone(new \DateTimeZone('UTC'));
 
 始终在数据库中存储 UTC。将原始时区名称一并存储，以便在获取时重建本地时间。
 
-## 夏令时过渡：模糊的挂钟时间
+## 夏令时切换：有歧义的挂钟时间
 
 在时钟"回拨"期间（例如，`America/New_York` 在十一月的第一个周日），某些挂钟时间会出现两次：
 
@@ -85,7 +85,7 @@ $dt = \DateTimeImmutable::createFromFormat(
 // → 05:30 UTC（EDT = UTC-4），而非 06:30 UTC（EST = UTC-5）
 ```
 
-这符合 IANA 标准。如果应用程序需要区分两次出现（例如日历系统），必须在应用层处理——PHP 未提供选择第二次出现的 API。
+这是 PHP 自身的行为。如果应用程序需要区分两次出现（例如日历系统），必须在应用层处理——PHP 未提供选择第二次出现的 API。
 
 ## 完整的本地→UTC 转换模式
 
@@ -137,13 +137,13 @@ if ($viewTz !== null) {
 
 ## SQLite 特有：`datetime('now')` 始终返回 UTC
 
-SQLite 的内置日期/时间函数始终以 **UTC** 运行，不受服务器操作系统时区或 PHP 的 `date.timezone` 设置影响。
+SQLite 的内置日期/时间函数默认以 **UTC** 运行，不受服务器操作系统时区或 PHP 的 `date.timezone` 设置影响。
 
 ```sql
 SELECT datetime('now');          -- → "2026-05-27 11:30:00"  （UTC）
 SELECT date('now');              -- → "2026-05-27"            （UTC 日期）
 SELECT date('now', '+1 day');    -- → "2026-05-28"            （UTC + 1 天）
-SELECT datetime('now', '-9 hours'); -- → 近似 JST 本地时间（手动偏移——避免此方式）
+SELECT datetime('now', '+9 hours'); -- → 近似 JST 本地时间（手动偏移——避免此方式）
 ```
 
 **这通常是期望的效果**：将时间戳存储为 UTC TEXT，并以 UTC 进行比较。
@@ -170,10 +170,10 @@ SELECT * FROM logs WHERE STRFTIME('%Y-%m', created_at) = '2026-05';
 $rows = $this->db->fetchAll("SELECT * FROM tasks WHERE DATE(due_date) = DATE('now')");
 
 // 正确：在 PHP 中计算用户的"今天"并作为参数传入
-$todayUtc = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+$today = (new \DateTimeImmutable('now', new \DateTimeZone($userTimezone)))->format('Y-m-d');
 $rows = $this->db->fetchAll(
     "SELECT * FROM tasks WHERE DATE(due_date) = ?",
-    [$todayUtc],
+    [$today],
 );
 ```
 
@@ -184,7 +184,7 @@ $rows = $this->db->fetchAll(
 SQLite 允许将 `date()` 与从列值构建的字符串结合使用：
 
 ```sql
--- next_review_at = 基于 interval_days 列的今天
+-- next_review_at 为今天或更早的记录
 SELECT * FROM cards WHERE next_review_at <= DATE('now');
 
 -- 动态计算下次复习日期（存储结果，不要在 SELECT 中依赖此方式）
@@ -206,11 +206,11 @@ $this->db->execute(
 |------|------|------|
 | `%Y-%m-%d` | `2026-05-27` | 完整日期 |
 | `%Y-%m` | `2026-05` | 年月分组 |
-| `%Y-%W` | `2026-22` | 年 + **周日开始**的周数（0–53） |
+| `%Y-%W` | `2026-21` | 年 + **周一开始**的周数（00–53） |
 | `%H:%M:%S` | `11:30:00` | 仅时间 |
 | `%s` | Unix 时间戳 | 距 epoch 的整数秒数 |
 
-**`%W` 是周日开始**，而非 ISO 8601（周一开始）。如需以周一为起始的周数，请在 PHP 中计算每周的边界：
+**`%W` 的周从周一开始，但编号方式不是 ISO 8601**。如需 ISO 周，请在 PHP 中计算每周的边界：
 
 ```php
 // 获取当前 ISO 周的周一

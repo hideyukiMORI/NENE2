@@ -156,7 +156,7 @@ TOTP コードの比較には `hash_equals()` を使います。`===` や `strcm
 // NG: タイミング攻撃に脆弱
 if ($expected === $inputCode) { ... }
 
-// OK: 定時間比較
+// OK: 定数時間比較
 if (hash_equals($expected, $inputCode)) { ... }
 ```
 

@@ -85,7 +85,7 @@ Client                 Server                   OAuth Provider
 
 ## 設計のポイント
 
-### CSRF 防止（state パラメータ）
+### CSRF 防止（state パラメーター）
 
 OAuth2 コールバックは URL パラメーターで届くため、攻撃者は被害者を悪意あるコールバック URL に誘導できます（CSRF）。
 これを `state` で防ぎます:

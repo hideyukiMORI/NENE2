@@ -116,7 +116,7 @@ if ($row === null || !password_verify($plaintext, $row['password_hash'])) {
 
 `password_verify()` ist zeitkonstant und funktioniert über Algorithmenfamilien hinweg (bcrypt, Argon2id usw.).
 
-### Algorithmische Migrations-Rehash
+### Rehash bei Algorithmus-Migration
 
 Beim Umstieg von bcrypt auf Argon2id das Passwort nach erfolgreichem Login neu hashen:
 

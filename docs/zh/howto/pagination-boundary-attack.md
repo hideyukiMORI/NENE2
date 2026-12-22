@@ -13,10 +13,10 @@
 | 攻击 | 示例 | 风险 |
 |--------|---------|------|
 | 超大 limit | `limit=999999` | 全表转储 |
-| 零/负数 | `limit=0`、`limit=-1` | 负 OFFSET → DB 报错或回绕 |
+| 零/负数 | `limit=0`、`limit=-1` | 负 LIMIT → DB 报错或返回无限行数 |
 | 浮点数注入 | `limit=10.5`、`limit=1e2` | 静默转换：`(int)"10.5" === 10` |
 | 填充/带符号 | `limit=+10`、`limit= 10` | 静默裁剪：`(int)" 10" === 10` |
-| 整数溢出 | `limit=99999999999999999999` | 64 位回绕为负数 |
+| 整数溢出 | `limit=99999999999999999999` | 静默变为 `PHP_INT_MAX` |
 | 非数字 | `limit=abc`、`limit=1;DROP TABLE` | 类型错误或注入 |
 | 十六进制/八进制 | `limit=0x10`、`limit=010` | `0x` → ctype 失败；`010` 通过！ |
 | 重复参数 | `?limit=5&limit=1000` | 最后一个值遮蔽已校验的值 |
@@ -44,7 +44,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
         return null;  // 信号：调用者必须返回 422
     }
 
-    // 防止 PHP 静默溢出：(int)"99999999999999999999" 会回绕
+    // 防止 PHP 静默溢出：(int)"99999999999999999999" 会变为 PHP_INT_MAX
     if (strlen($raw) > 18) {
         return null;
     }
@@ -63,7 +63,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 
 | 校验器 | ReDoS 安全？ | 拒绝 `010`？ | 拒绝 `+10`？ |
 |-----------|------------|----------------|----------------|
-| `/^\d+$/` | ❌ 遇到 `111...1x` 时呈指数级 | ✅ | ❌ |
+| `/^\d+$/` | ✅ 线性 | ❌ | ✅ |
 | `ctype_digit()` | ✅ O(n) | ❌（`0` 前缀可以通过，但该值仍会接受范围检查） | ✅ |
 | `is_numeric()` | ✅ | ❌ | ❌ |
 | `filter_var(FILTER_VALIDATE_INT)` | ✅ | ✅ | ❌（`+10` 通过！） |
@@ -105,7 +105,7 @@ private const int NO_CURSOR = PHP_INT_MAX;
 
 ---
 
-## 偏移量分页——第零页守护
+## 偏移量分页——防范第 0 页
 
 `page=0` 产生 `OFFSET = (0-1) * limit = -limit`——负 OFFSET 在某些数据库中会导致 SQL 错误（MySQL 会拒绝），在另一些数据库中则会静默回绕。
 
@@ -116,12 +116,12 @@ $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
 
 ---
 
-## 整数溢出守护
+## 整数溢出防护
 
-PHP 的 `(int)` 转换对 20 位字符串会静默回绕：
+PHP 的 `(int)` 转换对 20 位字符串会静默饱和为 `PHP_INT_MAX`：
 
 ```php
-(int)'99999999999999999999'  // 在 64 位 PHP 上 === -1
+(int)'99999999999999999999'  // 在 64 位 PHP 上 === PHP_INT_MAX
 ```
 
 `strlen($raw) > 18` 检查会在转换之前阻止这种情况。任何不超过 18 位的数值都小于 `PHP_INT_MAX`（19 位），因此转换始终安全。

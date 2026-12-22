@@ -1,8 +1,8 @@
-# Hierarchische Daten — Selbstreferentielle FK + Materialized Path
+# Hierarchische Daten — Selbstreferentieller FK + Materialized Path
 
-> **FT-Referenz**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchische Kategorien mit selbstreferentiellem FK und materialisiertem Pfad für O(1)-Teilbaum-Abfragen.
+> **FT-Referenz**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchische Kategorien mit selbstreferentiellem FK und materialisiertem Pfad für schnelle Teilbaum-Abfragen.
 
-Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle speichern, indem ein **selbstreferentieller Fremdschlüssel** (`parent_id`) und ein **materialisierter Pfad** (`/1/3/7/`) verwendet werden, um O(1)-Teilbaum-Abfragen zu ermöglichen.
+Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle speichern, indem ein **selbstreferentieller Fremdschlüssel** (`parent_id`) und ein **materialisierter Pfad** (`/1/3/7/`) verwendet werden, um schnelle Teilbaum-Abfragen zu ermöglichen.
 
 ---
 
@@ -55,7 +55,7 @@ $path = $parentPath . $id . '/';
 $this->db->execute('UPDATE categories SET path = ? WHERE id = ?', [$path, $id]);
 ```
 
-### Teilbaum-Abfrage (O(1) auf indizierten Pfad-Spalte)
+### Teilbaum-Abfrage (Präfix-Scan auf indizierter Pfad-Spalte)
 
 ```php
 // Alle Nachkommen des Knotens mit Pfad "/1/3/"
@@ -127,7 +127,7 @@ foreach ($this->subtree($id) as $desc) {
 
 ---
 
-## Antwort-Formen
+## Antwortformate
 
 ### Kategorie-Objekt
 
@@ -179,7 +179,7 @@ src/Category/
 | Closure Table | Schnell (Join) | O(Vorfahren) | O(Teilbaum × Vorfahren) |
 | Nested Sets | Schnell (`BETWEEN`) | O(Tabelle) | O(Tabelle) |
 
-Materialized Path ist der Sweet Spot für tiefenbegrenzte Bäume, bei denen Verschiebungen selten sind. Closure Table verwenden, wenn Vorfahren-Abfragen allein über den Index laufen müssen und Verschiebungen häufig sind.
+Materialized Path ist der Sweet Spot für tiefenbegrenzte Bäume, bei denen Verschiebungen selten sind. Closure Table verwenden, wenn Vorfahren-Abfragen allein über den Index laufen müssen.
 
 ---
 

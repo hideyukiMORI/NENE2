@@ -70,7 +70,7 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 
 L'UPDATE ferme tout palier ouvert dont `effective_from <= newEffectiveFrom`. Cela gère correctement trois scénarios :
 - **Nouveau effective_from dans le futur** : ferme le palier actuel à la date future.
-- **Nouveau effective_from dans le passé** : antidate la fermeture de l'ancien palier et ouvre un nouveau palier historique.
+- **Nouveau effective_from dans le passé** : antidate la fermeture de l'ancien palier si celui-ci a commencé à la nouvelle date ou avant, et ouvre un nouveau palier historique.
 - **effective_from dupliqué** : ferme l'ancien palier au même instant où il a commencé (durée nulle), puis ouvre le nouveau.
 
 > **Mise en garde sur la concurrence** : l'UPDATE et l'INSERT ne sont pas enveloppés dans une transaction. Deux appels `setPrice` concurrents avec le même `effective_from` peuvent tous deux passer la phase UPDATE et tous deux insérer, laissant deux paliers ouverts (`effective_to IS NULL`). Les requêtes utilisent `ORDER BY effective_from DESC LIMIT 1`, donc le palier retourné est non déterministe, et l'historique est corrompu. Envelopper les deux instructions dans `transactional()` pour garantir l'exactitude en cas d'accès concurrents.
@@ -97,7 +97,7 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 
 Il s'agit d'une comparaison lexicographique de chaînes sur des datetimes ISO 8601 stockés en TEXT. Cela fonctionne correctement **uniquement quand tous les datetimes utilisent le même format et fuseau horaire** (ex. tous UTC `2026-05-27 09:00:00`). Mélanger les formats ou les décalages de fuseau horaire produit de mauvais résultats.
 
-**Exemple** : Si `effective_from` est stocké comme `"2026-05-27T09:00:00+09:00"` (JST) et `?datetime=2026-05-27T00:30:00Z` (UTC, même instant), la comparaison de chaînes les voit comme différents et peut retourner un mauvais palier. Normaliser tous les datetimes en UTC à l'écriture.
+**Exemple** : Si `effective_from` est stocké comme `"2026-05-27T09:00:00+09:00"` (JST) et `?datetime=2026-05-27T00:30:00Z` (UTC, 30 minutes plus tard), la comparaison de chaînes le classe avant le début du palier et peut retourner un mauvais palier. Normaliser tous les datetimes en UTC à l'écriture.
 
 ---
 
@@ -146,7 +146,7 @@ Protéger les mutations de prix derrière un rôle admin ou une clé API en prod
 {"amount": 0, "currency": "USD", "effective_from": "2020-01-01T00:00:00Z"}
 ```
 
-**Observé** : `201 Created`. L'UPDATE ferme tout palier ouvert existant à `2020-01-01`, et un nouveau palier à prix zéro couvrant la période à partir de 2020 est inséré. Les requêtes historiques (`priceAt`) retournent maintenant le prix antidaté pour les dates passées.
+**Observé** : `201 Created`. L'UPDATE ferme, à `2020-01-01`, tout palier ouvert ayant commencé à cette date ou avant, et un nouveau palier à prix zéro couvrant la période à partir de 2020 est inséré. Les requêtes historiques (`priceAt`) retournent maintenant le prix antidaté pour les dates passées.
 
 **Verdict** : **EXPOSED** — sans authentification, il n'y a pas de propriétaire pour autoriser l'antidatage. Avec une authentification, exiger que `effective_from >= now()` sauf si l'appelant est admin.
 
@@ -160,7 +160,7 @@ Protéger les mutations de prix derrière un rôle admin ou une clé API en prod
 GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 ```
 
-**Observé** : `404 Not Found` — la chaîne injectée est utilisée comme valeur paramétrée, donc la chaîne littérale est comparée à `effective_from`, ce qui ne correspond à rien.
+**Observé** : `404 Not Found` — la chaîne injectée est utilisée comme valeur paramétrée, donc la chaîne littérale est seulement comparée à `effective_from` et n'est jamais exécutée comme du SQL.
 
 **Verdict** : **BLOCKED** — les requêtes paramétrées PDO empêchent l'injection SQL.
 
@@ -216,7 +216,7 @@ if (!in_array($currency, $validCurrencies, true)) {
 
 ---
 
-### ATK-07 — Montant extrêmement large
+### ATK-07 — Montant extrêmement élevé
 
 **Attaque** : Soumettre un montant plus grand que ce que PHP/SQLite peut gérer.
 
@@ -339,7 +339,7 @@ POST /products/0/prices
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`expense-tracker.md`](expense-tracker.md) — validation de montant `is_int()` et aller-retour de date ISO 8601
 - [`habit-tracker.md`](habit-tracker.md) — pattern ATK-01 à ATK-12 (cycle ATK précédent)

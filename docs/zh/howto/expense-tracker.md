@@ -50,7 +50,7 @@ if (!is_int($amount) || $amount <= 0) {
 }
 ```
 
-使用 `is_int()` 拒绝来自 JSON 的浮点数（在 PHP 严格模式下 `1.5` 不是整数）。
+使用 `is_int()` 拒绝来自 JSON 的浮点数（`1.5` 会解码为 PHP 浮点数，而非整数）。
 
 ### 日期（ISO 8601 格式）
 
@@ -135,4 +135,4 @@ if (isset($body['amount'])) {
 | `amount` | `is_int() && > 0` | 拒绝浮点数、零、负数 |
 | `date` | 往返 `Y-m-d` 解析 | 仅允许规范的 ISO 8601 格式 |
 | `category` | `in_array(strict: true)` | 防止拼写错误和注入 |
-| `limit` / `offset` | `max(1, min(100, $limit))` | 防止 DoS 和 SQL 注入 |
+| `limit` | `max(1, min(100, $limit))` | 防止 DoS 和 SQL 注入 |

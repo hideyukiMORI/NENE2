@@ -1,4 +1,4 @@
-# Application Caching の実装ガイド
+# アプリケーションキャッシュの実装ガイド
 
 ## 概要
 
@@ -165,7 +165,7 @@ $this->assertFalse($data['cached']); // expired → cache miss
 
 PHP の `static fn()` は参照キャプチャに非対応なため `function () use (&$time)` を使います。
 
-### キャッシュ統計でオブザーバビリティ
+### キャッシュ統計による可観測性
 
 ```php
 GET /cache/stats

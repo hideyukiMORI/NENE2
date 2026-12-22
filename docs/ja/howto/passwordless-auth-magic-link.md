@@ -1,4 +1,4 @@
-# Passwordless Auth (Magic Link)
+# パスワードレス認証（マジックリンク）
 
 パスワードレス認証（Magic Link）の実装ガイド。メールアドレスだけで認証できる
 ワンタイムリンクシステムのセキュアな設計パターンを解説する。
@@ -78,7 +78,7 @@ return $this->responseFactory->create([
 
 これにより、攻撃者はメールアドレスが登録済みかどうかを確認できない。
 
-### expiry チェックは used_at チェックより先
+### 有効期限のチェックは used_at のチェックより先
 
 ```php
 // expiry を先にチェックする
@@ -97,7 +97,7 @@ if ($link['used_at'] !== null) {
 ### 一回限り使用（リプレイ攻撃防止）
 
 ```php
-// verify 成功時に immediately used_at をセット
+// verify 成功時に直ちに used_at をセット
 $this->repository->markMagicLinkUsed($linkId, $now);
 ```
 

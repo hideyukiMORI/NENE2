@@ -179,8 +179,8 @@ $this->db->execute(
 );
 ```
 
-L'horodatage `submitted_at` est préservé — il enregistre quand la demande a été soumise pour la première fois,
-pas le cycle actuel.
+L'horodatage `submitted_at` n'est pas effacé — il conserve l'heure de la dernière soumission jusqu'à ce que
+`submit()` l'écrase lors d'une nouvelle soumission.
 
 ---
 
@@ -240,7 +240,7 @@ Pour ajouter un état `cancelled` atteignable depuis n'importe quel état antér
 
 1. Ajouter `case Cancelled = 'cancelled';` à `ApprovalStatus`.
 2. Mettre à jour `allowedTransitions()` pour `Draft`, `Submitted` et `UnderReview` pour
-   inclure `self::Cancelled`.
+   inclure `self::Cancelled`, et ajouter une branche `self::Cancelled => []`.
 3. Ajouter la route `POST /requests/{id}/cancel` et son gestionnaire.
 4. Écrire l'UPDATE DB dans le repository.
 5. Mettre à jour la contrainte `CHECK` du schéma (si ajoutée).
@@ -250,7 +250,7 @@ la garde de transition.
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — cycle de vie draft → publication (machine à états plus simple)
 - [`media-watchlist.md`](media-watchlist.md) — validation d'enum backed avec `tryFrom()`

@@ -2,7 +2,7 @@
 
 NENE2 的 API 错误使用 RFC 9457 Problem Details 格式。本页解释这一选择。
 
-## Problem Details 的外观
+## Problem Details 的结构示例
 
 ```http
 HTTP/1.1 422 Unprocessable Entity
@@ -20,7 +20,7 @@ Content-Type: application/problem+json
 
 ## 为什么使用标准而非自定义格式？
 
-### 1. 客户端可以通用地处理错误
+### 1. 客户端可以用统一的方式处理错误
 
 支持 RFC 9457 的客户端可以显示任何 RFC 9457 API 所返回错误的 `title` 和 `status`，而无需了解具体的应用程序。`errors` 等应用特定字段属于附加扩展——它们补充细节，而不会破坏通用处理逻辑。
 
@@ -50,9 +50,9 @@ RFC 9457（取代了 RFC 7807）是已发布的 IETF 标准，无需为每个 AP
 
 ## `nene2.dev` URI 说明
 
-NENE2 的 `type` URI 目前使用 `https://nene2.dev/problems/...` 作为占位基础 URL。在项目投产前，部署者应选择以下其中一种做法：
+NENE2 的 `type` URI 使用 `https://nene2.dev/problems/...` 作为默认基础 URL。在项目投产前，部署者应选择以下其中一种做法：
 
-- 注册 `nene2.dev` 并在该域名上托管问题类型的说明文档，或
-- 在 `ProblemDetailsResponseFactory` 中将基础 URL 替换为项目特定域名。
+- 保留默认值，它指向框架自身的错误类型页面，或
+- 通过 `PROBLEM_DETAILS_BASE_URL` 将基础 URL 替换为项目特定域名。
 
 这一决定作为第 26 阶段（生产部署指南）的一部分进行跟踪。

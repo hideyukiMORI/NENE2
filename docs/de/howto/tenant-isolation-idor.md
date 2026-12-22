@@ -137,7 +137,7 @@ POST /notes  X-Tenant-Id: 9999  X-User-Id: 1
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

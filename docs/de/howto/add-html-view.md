@@ -208,7 +208,7 @@ $app = (new RuntimeApplicationFactory(
 
 ---
 
-## 6. HTML und JSON-Endpunkte mischen
+## 6. HTML- und JSON-Endpunkte mischen
 
 JSON- und HTML-Endpunkte koexistieren im gleichen `Router`. Eine spezielle Konfiguration ist nicht nötig:
 
@@ -270,7 +270,7 @@ public function testHomeReturnsHtml(): void
 - Verzeichnis-Traversal (`../`) wird bereits bei der Pfadauflösung blockiert; vor der Prüfung findet
   kein Dateisystemzugriff statt.
 
-Die Stabilitätsgarantie für `Nene2\View\*` finden Sie in [ADR 0009](../adr/0009-v1.0-public-api-scope.md).
+Die Stabilitätsgarantie für `Nene2\View\*` finden Sie in [ADR 0009](../../adr/0009-v1.0-public-api-scope.md).
 
 ---
 

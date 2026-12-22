@@ -58,7 +58,7 @@ EXPOSE 80
 Construisez et poussez l'image :
 
 ```bash
-docker build -f docker/php/Dockerfile.prod -t my-app:latest .
+docker build -f docker/php/Dockerfile.prod -t my-registry/my-app:latest .
 docker push my-registry/my-app:latest
 ```
 
@@ -100,7 +100,9 @@ services:
 # .env.production (sur le serveur, pas dans git)
 APP_ENV=production
 APP_DEBUG=false
+DB_ADAPTER=mysql
 DB_HOST=db.internal
+DB_PORT=3306
 DB_NAME=myapp
 DB_USER=myapp
 DB_PASSWORD=<from secret manager>
@@ -163,7 +165,7 @@ Caddy provisionne automatiquement les certificats TLS via Let's Encrypt.
 
 ## 4. Authentification JWT en production
 
-> **Avertissement** : `LocalBearerTokenVerifier` (l'implémentation HMAC-HS256 intégrée) est destiné
+> **Avertissement** : `LocalBearerTokenVerifier` (l'implémentation HS256 intégrée) est destiné
 > **au développement local et aux tests uniquement**. Il n'utilise aucune bibliothèque externe et
 > ne dispose pas du durcissement de sécurité requis pour la validation JWT en production (rotation
 > des clés, clés asymétriques RS256, révocation, tolérance au décalage d'horloge au-delà des
@@ -173,17 +175,17 @@ Caddy provisionne automatiquement les certificats TLS via Let's Encrypt.
 >
 > 1. Implémentez `TokenVerifierInterface` et `TokenIssuerInterface` avec une bibliothèque de
 >    qualité production telle que [`firebase/php-jwt`](https://github.com/firebase/php-jwt) ou
->    [`lcobuzi/jwt`](https://github.com/lcobuzi/jwt).
+>    [`lcobucci/jwt`](https://github.com/lcobucci/jwt).
 > 2. Utilisez des clés asymétriques (RS256 ou ES256) pour que l'API puisse vérifier les jetons sans
 >    détenir la clé de signature.
 > 3. Gardez `NENE2_LOCAL_JWT_SECRET` hors de votre environnement de production — il ne doit
 >    apparaître que dans les fichiers `.env` de développement.
 >
-> Voir [ADR 0008](../adr/0008-jwt-authentication.md) pour la justification complète.
+> Voir [ADR 0008](../../adr/0008-jwt-authentication.md) pour la justification complète.
 
 ---
 
-## 5. Liste de contrôle de sécurité production
+## 5. Liste de contrôle de sécurité pour la production
 
 Avant d'accepter du trafic, vérifiez :
 
@@ -196,7 +198,7 @@ Avant d'accepter du trafic, vérifiez :
 - [ ] Port du conteneur lié à l'adresse de bouclage (`127.0.0.1:8080`) ou à un réseau privé, pas à `0.0.0.0`
 - [ ] TLS terminé au niveau du proxy inverse
 - [ ] En-têtes `X-Forwarded-For` / `X-Real-IP` définis uniquement par le proxy
-- [ ] `ServerTokens` et `ServerSignature` d'Apache réglés sur `Off` (à ajouter à `Dockerfile.prod`)
+- [ ] `ServerTokens` d'Apache réglé sur `Prod` et `ServerSignature` sur `Off` (à ajouter à `Dockerfile.prod`)
 
 ---
 
@@ -210,7 +212,7 @@ curl -fsS https://api.example.com/health
 curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 ```
 
-Réponses attendues :
+Réponse attendue de `/health` :
 
 ```json
 { "status": "ok", "service": "NENE2" }

@@ -114,7 +114,7 @@ GET /articles/cursor?limit=20&after=22
 → { items: [...2 Artikel], has_more: false, next_cursor: null }
 ```
 
-## Limit-Klemmung
+## Limit begrenzen
 
 Das Limit immer auf einen sinnvollen Bereich begrenzen, um unbegrenzte Abfragen zu verhindern:
 

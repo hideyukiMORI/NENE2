@@ -10,7 +10,7 @@ Ce guide montre comment créer une API de gestion de commandes multi-articles av
 
 - Créer des commandes avec des articles (SKU + quantité + prix unitaire)
 - Calcul automatique du total depuis les articles
-- Cycle de vie du statut : `pending → confirmed → shipped → delivered → cancelled`
+- Cycle de vie du statut : `pending → confirmed → shipped → delivered`, avec `cancelled` accessible depuis tout état antérieur à `delivered`
 - Protection IDOR par utilisateur (retourne 404, pas 403, pour cacher l'existence de la commande)
 - Override admin pour les opérations inter-utilisateurs
 - Annulation atomique avec détection de conflit (impossible d'annuler une commande déjà `cancelled` ou `delivered`)

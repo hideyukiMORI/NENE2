@@ -142,7 +142,7 @@ composer mcp
 
 ## 4. 添加写入工具
 
-写入工具调用 `POST`、`PUT`、`PATCH` 或 `DELETE` 端点。以相同方式添加到目录，主要区别在于 `safety` 级别、HTTP 方法和 `inputSchema`：
+写入工具调用 `POST`、`PUT` 或 `PATCH` 端点（`DELETE` 请使用 `destructive`）。以相同方式添加到目录，主要区别在于 `safety` 级别、HTTP 方法和 `inputSchema`：
 
 ```json
 {
@@ -169,13 +169,13 @@ composer mcp
 }
 ```
 
-`LocalMcpServer` 将字符串类型的参数作为 JSON 请求体字段发送。路径中的整数类型参数（例如 `{id}`）会被插入到 URL 中。
+`LocalMcpServer` 将出现在路径中的参数（例如 `{id}`）插入到 URL 中，并将其余参数作为 JSON 请求体字段发送。
 
 ---
 
 ## 5. 用 JWT 保护写入工具
 
-`LocalMcpServer` 会在每次调用 `write`、`admin` 和 `destructive` 工具时检查 `Authorization: Bearer <token>` 请求头。在环境中设置 `NENE2_LOCAL_JWT_SECRET`：
+`LocalMcpServer` 要求每次调用 `write`、`admin` 和 `destructive` 工具时都进行 Bearer 认证。在其环境中设置 `NENE2_LOCAL_JWT_SECRET`：
 
 ```dotenv
 NENE2_LOCAL_JWT_SECRET=your-local-secret
@@ -195,8 +195,7 @@ $authMiddleware = $secret !== null
     ? new BearerTokenMiddleware(
         $problemDetails,
         new LocalBearerTokenVerifier($secret),
-        excludedPaths: ['/notes'],           // GET /notes 是公开的
-        protectedPathPrefixes: ['/notes/'],  // POST /notes 等受保护
+        protectedPathPrefixes: ['/notes'],  // /notes 和 /notes/{id} 上的所有方法都需要令牌
     )
     : null;
 
@@ -208,7 +207,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-为 AI 助手签发令牌，并在 MCP 服务器配置中传入（参见步骤 6）。
+MCP 服务器使用同一密钥自行签发令牌，因此启动它时请传入该密钥（参见步骤 6）。
 
 ---
 
@@ -235,7 +234,7 @@ php vendor/hideyukimori/nene2/tools/local-mcp-server.php
 
 ## 7. 配置 Claude Code 或 Claude Desktop
 
-### Claude Code（`~/.claude/claude_code_config.json`）
+### Claude Code（项目根目录下的 `.mcp.json`）
 
 ```json
 {
@@ -298,7 +297,7 @@ public function testCreateNoteToolIsWrite(): void
 
 ## 路径参数插值
 
-对于输入 schema 中的整数类型属性，如果其名称以 `{name}` 占位符的形式出现在路径中，`LocalMcpServer` 会将其值插入路径。未出现在路径中的字符串类型属性则作为查询参数（GET）或 JSON 请求体字段（POST / PUT / PATCH）发送。
+对于输入 schema 中的属性，如果其名称以 `{name}` 占位符的形式出现在路径中，`LocalMcpServer` 会将其值插入路径。未出现在路径中的属性则作为查询参数（GET）或 JSON 请求体字段（POST / PUT / PATCH）发送。
 
 示例：对于路径 `/notes/{id}` 和 `inputSchema` 属性 `"id": { "type": "integer" }`，使用 `{ "id": 42 }` 的调用会变为 `GET /notes/42`。
 
@@ -308,7 +307,7 @@ public function testCreateNoteToolIsWrite(): void
 
 - `LocalMcpServer` 和 `LocalMcpToolCatalog` 跟随 MCP 规范。如果 MCP 协议引入破坏性变更，NENE2 会进行适配，并将其记录为 API 稳定性规则的例外（参见 ADR 0009 第 5 节）。
 - 目录有意与 OpenAPI 规范分离，因此默认不会向 AI 工具公开任何 API 端点——您需要明确选择公开。
-- `safety: "read"` 工具在不经认证的情况下调用您的 API。将公开的 GET 端点列为 MCP 工具之前，请确保它们不会暴露敏感数据。
+- `safety: "read"` 工具不要求认证。将公开的 GET 端点列为 MCP 工具之前，请确保它们不会暴露敏感数据。
 
 ---
 

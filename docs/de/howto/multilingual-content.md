@@ -1,4 +1,4 @@
-# How-to: Mehrsprachige Inhalts-API
+# How-to: API für mehrsprachige Inhalte
 
 > **FT-Referenz**: FT232 (`NENE2-FT/i18nlog`) — Mehrsprachige Inhalts-API
 > **ATK**: FT232 — Cracker-Mindset-Angriffstests (ATK-01 bis ATK-12)
@@ -57,7 +57,7 @@ Akzeptiert:
 - Zwei Kleinbuchstaben + Bindestrich + zwei Großbuchstaben: `fr-FR`, `zh-TW`, `pt-BR`
 
 Lehnt ab:
-- Falsche Groß-/Kleinschreibung: `EN`, `en_US`, `En`
+- Falsche Groß-/Kleinschreibung: `EN`, `en-us`, `En`
 - Unterstriche: `en_US` (BCP 47 verwendet Bindestriche)
 - Subtags jenseits der Region: `zh-Hant-TW`
 - Pfad-Traversierung: `../../etc/passwd`
@@ -67,7 +67,7 @@ Dieser Regex ist für die gängigen `language`- und `language-REGION`-Formen aus
 
 ---
 
-## Übersetzung upserting
+## Upsert einer Übersetzung
 
 `PUT /articles/{id}/translations/{locale}` erstellt die Übersetzung, wenn sie nicht existiert, oder aktualisiert sie, wenn sie existiert — idempotent mit Last-Write-Wins-Semantik:
 
@@ -183,7 +183,7 @@ Wichtige Designentscheidungen:
 
 ## ATK — Cracker-Mindset-Angriffstests (FT232)
 
-### ATK-01 — Keine Authentifizierung bei irgendeinem Endpunkt
+### ATK-01 — Kein Endpunkt erfordert Authentifizierung
 
 **Angriff**: Artikel ohne Anmeldedaten erstellen oder ändern.
 
@@ -232,7 +232,7 @@ PUT /articles/1/translations/en" OR "1"="1
 
 ---
 
-### ATK-04 — IDOR: Übersetzung eines anderen Benutzers
+### ATK-04 — IDOR: Artikel eines anderen Benutzers übersetzen
 
 **Angriff**: Eine Übersetzung für einen Artikel schreiben, den der Angreifer nicht erstellt hat.
 
@@ -277,7 +277,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 
 ---
 
-### ATK-07 — Unbegrenzter Titel oder Body
+### ATK-07 — Unbegrenzte Länge von Titel oder Body
 
 **Angriff**: Einen mehrere Megabyte großen Titel oder Body senden.
 
@@ -313,7 +313,7 @@ PUT /articles/1/translations/fra       → Dreistelliger ISO-639-2-Code
 ```
 
 **Beobachtet**: Alle von `/^[a-z]{2}(-[A-Z]{2})?$/` abgelehnt:
-- `EN` — scheitert an `[a-z]`
+- `EN`, `EN-us` — scheitern an `[a-z]`
 - `en_US` — `_` scheitert an `(-[A-Z]{2})?`
 - `en-us` — `us` scheitert an `[A-Z]`
 - `fra` — drei Zeichen passen nicht zu `{2}`, das genau zwei verlangt

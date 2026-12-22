@@ -19,7 +19,7 @@
 |---|---|
 | IDOR 防护 | 所有变更操作都加上 `WHERE token = ? AND user_id = ?` |
 | 批量赋值 | `token`、`user_id`、`created_at`、`revoked_at` 只在服务器端设置 |
-| 时序预言机 | 所有失败均返回通用 404——不泄露所有权信息 |
+| 所有权预言机 | 所有失败均返回通用 404——不泄露所有权信息 |
 | 整数溢出 | `V::queryInt()` 18 位数字的长度检查 |
 | 类型混淆 | `V::str()` 拒绝非字符串的 `device_name`/`ip_address` |
 | 令牌熵 | `bin2hex(random_bytes(32))` — 256 位，64 个十六进制字符 |
@@ -101,7 +101,7 @@ public function revokeForUser(string $token, int $userId): bool
 
 ---
 
-## 核心模式：批量赋值守护
+## 核心模式：批量赋值防护
 
 ```php
 // POST /sessions 处理器——攻击者请求体：{"token": "custom", "user_id": 999, "revoked_at": "now"}
@@ -149,7 +149,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
         return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
-    return $this->responseFactory->create([], 204);
+    return $this->responseFactory->createEmpty(204);
 }
 ```
 
@@ -195,7 +195,7 @@ if ($limit === null) {
 
 ---
 
-## 路由层令牌校验
+## 路由令牌校验
 
 在查询 DB 之前，始终在路由处理器中校验令牌格式：
 
@@ -220,7 +220,7 @@ PHPStan level 8 — 无错误
 PHP CS Fixer — 干净
 ```
 
-VULN-A~L 覆盖：
+VULN-A~L 覆盖（此处未涵盖 G、J 和 K）：
 
 | 漏洞 | 模式 | 测试 |
 |---|---|---|

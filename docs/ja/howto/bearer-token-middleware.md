@@ -4,7 +4,7 @@
 >
 > **VULN アセスメント**: V-01 から V-10 がこのドキュメントの末尾に含まれています。
 
-NENE2 の `BearerTokenMiddleware` + `LocalBearerTokenVerifier`（HMAC-HS256）を使ってルートを保護する方法を示します。すべての JWT バリデーションのエッジケースはミドルウェアが処理し、コントローラーは `nene2.auth.claims` 経由でデコード済みのクレームのみを受け取ります。
+NENE2 の `BearerTokenMiddleware` + `LocalBearerTokenVerifier`（HS256）を使ってルートを保護する方法を示します。すべての JWT バリデーションのエッジケースはミドルウェアが処理し、コントローラーは `nene2.auth.claims` 経由でデコード済みのクレームのみを受け取ります。
 
 ---
 
@@ -42,11 +42,11 @@ private function resolveOwnerId(ServerRequestInterface $request): string
 
 ## WWW-Authenticate ヘッダー
 
-401 を返すとき、ミドルウェアは `WWW-Authenticate: Bearer realm="api"` を付与します。
+401 を返すとき、ミドルウェアは `WWW-Authenticate: Bearer realm="NENE2"` を `error` コード（トークンが送信されなかった場合は `missing_token`）付きで付与します。
 期限切れトークンの場合、ヘッダーに `error="invalid_token"` が含まれます:
 
 ```
-WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="..."
+WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description="..."
 ```
 
 RFC 6750 への準拠により、クライアントは「トークンなし」と「不正なトークン」を区別できます。
@@ -58,14 +58,14 @@ RFC 6750 への準拠により、クライアントは「トークンなし」�
 ### V-01 — alg=none アルゴリズム置換 ✅ SAFE
 
 **リスク**: 攻撃者が `"alg":"none"` と `sub: admin` を主張する署名なしのペイロードで JWT を作成する。
-**所見**: SAFE — `LocalBearerTokenVerifier` は HMAC-HS256 のみを受け入れます。`alg=none` トークンは署名検証で拒否されます。テスト `testWrongAlgorithmHeaderReturns401` で、401 が返ることを確認しています。
+**所見**: SAFE — `LocalBearerTokenVerifier` は HS256 のみを受け入れます。`alg=none` トークンはアルゴリズムのチェックで拒否されます。テスト `testWrongAlgorithmHeaderReturns401` で、401 が返ることを確認しています。
 
 ---
 
 ### V-02 — 署名の改ざん ✅ SAFE
 
 **リスク**: 攻撃者が有効な JWT を傍受し、ペイロードを変更（例: `sub` を `admin` に変更）してヘッダーと元の署名を維持したまま送信する。
-**所見**: SAFE — HMAC-HS256 署名は `header.payload` をカバーします。少しでも変更すると MAC が一致しなくなります。`testTamperedPayloadReturns401` で、401 が返ることを確認しています。
+**所見**: SAFE — HS256 署名は `header.payload` をカバーします。少しでも変更すると MAC が一致しなくなります。`testTamperedPayloadReturns401` で、401 が返ることを確認しています。
 
 ---
 

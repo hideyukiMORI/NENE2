@@ -1,4 +1,4 @@
-# How-to : Épingle / Signet avec tri
+# How-to : Épingles / signets avec ordre personnalisé
 
 > **Référence FT** : FT327 (`NENE2-FT/pinlog`) — Épingles d'articles par utilisateur avec positions séquentielles, limite max d'épingles, recompactage sans lacune à la suppression, réorganisation via PUT, isolation utilisateur, évaluation VULN, 19 tests / 26 assertions PASS.
 

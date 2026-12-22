@@ -4,7 +4,7 @@
 
 現時点では、あえて手作業にしています。コード生成を追加する前に手順を明確にすることが目的です。
 
-## ポジション
+## 位置づけ
 
 エンドポイントは、その振る舞いが関連するすべての箇所に反映されて初めて完成です:
 
@@ -21,9 +21,10 @@
 2. 最も小さい適切なハンドラー境界でランタイムルートを追加または更新する。
 3. `operationId`・例・成功スキーマ・Problem Details レスポンスを含む OpenAPI パスを追加する。
 4. 動作に近いテストを追加または更新する。
-5. まず対象を絞ったテストを実行し、次に `docker compose run --rm app composer check` を実行する。
-6. エンドポイントが Docker 経由で到達可能な場合は、ローカル HTTP スモークチェックを実行する。
-7. エンドポイントが現在の作業に影響する場合にのみ、`nene-origin/internal-docs/nene2/todo/current.md`・マイルストーンドキュメント・MCP カタログを更新する。
+5. **新しいエンティティが新しいデータベーステーブルを伴う場合**: `database/migrations/` に Phinx マイグレーションを、`database/schema/` にスキーマのスナップショットを追加する。HTTP スモークテストの前に `composer migrations:migrate` を実行する。
+6. まず対象を絞ったテストを実行し、次に `docker compose run --rm app composer check` を実行する。
+7. エンドポイントが Docker 経由で到達可能な場合は、ローカル HTTP スモークチェックを実行する。
+8. エンドポイントが現在の作業に影響する場合にのみ、`nene-origin/internal-docs/nene2/todo/current.md`・マイルストーンドキュメント・MCP カタログを更新する。
 
 ## ランタイムルート
 

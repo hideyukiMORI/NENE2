@@ -80,7 +80,7 @@ if (!$this->isAdmin($req)) {
 
 ## 创建带选项的投票
 
-校验至少有 2 个选项，然后在事务中插入投票及其选项：
+校验至少有 2 个选项，然后插入投票及其选项（生产环境中应将这些插入包裹在事务中）：
 
 ```php
 public function create(string $question, array $options): array

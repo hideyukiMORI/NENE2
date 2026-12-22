@@ -26,7 +26,7 @@ cp .env.example .env
 | `APP_ENV` | `local` | 実行環境 |
 | `NENE2_MACHINE_API_KEY` | _(空)_     | ローカル開発ではマシンクライアント認証を無効にするため空のままにする |
 | `DB_ADAPTER` | `mysql` | `sqlite` または `mysql` |
-| `DB_HOST` | `mysql` | Docker Compose のサービス名に対応 |
+| `DB_HOST` | `127.0.0.1` | ホスト側のデフォルト。`app` コンテナ内から MySQL に接続する場合は `mysql`（Docker Compose のサービス名）に設定 |
 
 ## 2. ビルドとインストール
 
@@ -41,7 +41,7 @@ docker compose run --rm app composer install
 docker compose run --rm app composer check
 ```
 
-PHPUnit・PHPStan・PHP-CS-Fixer・OpenAPI バリデーション・MCP カタログバリデーションを順番に実行します。クリーンなクローン直後はすべてパスするはずです。
+PHPUnit・PHPStan・PHP-CS-Fixer・OpenAPI バリデーション・MCP カタログバリデーション・適合性チェック・バージョンチェックを順番に実行します。クリーンなクローン直後はすべてパスするはずです。
 
 ## 4. Web サーバーの起動
 
@@ -69,7 +69,7 @@ curl -i http://localhost:8200/health
 | `http://localhost:8200/health` | ヘルスチェック |
 | `http://localhost:8200/examples/ping` | Ping サンプル |
 | `http://localhost:8200/examples/notes/{id}` | Note 取得（DB が必要） |
-| `http://localhost:8200/openapi.php`         | 生の OpenAPI JSON    |
+| `http://localhost:8200/openapi.php`         | 生の OpenAPI YAML    |
 | `http://localhost:8200/docs/` | Swagger UI |
 
 ## 5. サーバーの停止
@@ -121,7 +121,7 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/loc
 
 MCP クライアントの設定については `docs/integrations/local-mcp-server.md` を参照してください。
 
-## オプション: ログで Request ID を確認する
+## オプション: ログでリクエスト ID を確認する
 
 リクエストごとに `X-Request-Id` が割り当てられ、レスポンスヘッダーで返されるほか、Monolog の全ログレコードに `extra.request_id` として付与されます。動作確認の手順:
 
@@ -159,4 +159,4 @@ ports:
 `docker compose up -d mysql` 後、`mysql` コンテナの準備が整うまで数秒かかります。少し待ってから再試行してください。
 
 **`DB_HOST` のデフォルトは `127.0.0.1` だが、Docker 内で接続が拒否される**
-`.env.example` はホスト側での実行用に `DB_HOST=127.0.0.1` を設定しています。`app` コンテナ内では `compose.yaml` が `DB_HOST=mysql` を注入するため、`docker compose up` を使う場合は、`.env` がこの値を `127.0.0.1` に上書きしていないか確認してください。
+`.env.example` はホスト側での実行用に `DB_HOST=127.0.0.1` を設定しています。`app` コンテナ内では `.env` で `DB_HOST` が設定されていない場合に限り `compose.yaml` が `DB_HOST=mysql` を注入するため、`docker compose up` を使う場合は、`.env` がこの値を `127.0.0.1` に上書きしていないか確認してください。

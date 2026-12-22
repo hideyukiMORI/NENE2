@@ -97,7 +97,7 @@ POST /articles/1/unschedule  X-User-Id: 1
 → 200  {"status": "draft", "publish_at": null}
 ```
 
-## Geplante Artikel auslösen
+## Veröffentlichung geplanter Artikel auslösen
 
 Ein Cron-Job oder Admin-Endpunkt überführt alle geplanten Artikel mit `publish_at <= jetzt` in den Status "veröffentlicht":
 

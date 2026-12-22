@@ -90,8 +90,8 @@ $rows = $this->executor->fetchAll(
 ```
 
 `json_extract(properties, '$.page')` extrahiert das `page`-Feld aus dem JSON-Blob.
-Der Pfad `'$.' . $propertyKey` wird durch Konkatenation konstruiert, **nicht** als Pfad selbst parametrisiert
-— SQLites `json_extract()` akzeptiert nur einen Literal-Pfad-String, keinen gebundenen Parameter für den Pfadausdruck. Der Schlüssel kommt aus einem Query-String, wird aber nicht weiter validiert (siehe V-05).
+Der Pfad `'$.' . $propertyKey` wird in PHP durch Konkatenation konstruiert und dann als ein Parameter gebunden,
+sodass der Schlüssel kein SQL einschleusen, aber dennoch den JSON-Pfad verändern kann. Der Schlüssel kommt aus einem Query-String, wird aber nicht weiter validiert (siehe V-05).
 
 `= ?` vergleicht den extrahierten Wert mit dem bereitgestellten `$propertyValue` als parametrisiertem
 Binding — SQL-Injection über den Wert ist blockiert. Die Pfadkonkatenation ist die Stelle, die geprüft werden muss.
@@ -180,7 +180,7 @@ Read-only-Statistiken können öffentlich bleiben, aber die Aufnahme muss authen
 
 ---
 
-### V-02 — Keine Autorisierung für Statistiken: Statistiken sind weltweit lesbar
+### V-02 — Keine Autorisierung für Statistiken: Statistiken sind öffentlich lesbar
 
 **Risiko**: `GET /stats/per-day`, `/stats/per-type`, `/stats/unique-users` geben
 aggregierte Daten ohne Authentifizierung zurück.
@@ -264,7 +264,7 @@ eine Event-Typ-Allowlist.
 
 ---
 
-### V-07 — SQL-Injection über `from`/`to`-Datumparameter
+### V-07 — SQL-Injection über `from`/`to`-Datumsparameter
 
 **Angriff**: SQL-Metazeichen im Datumsbereich übergeben.
 

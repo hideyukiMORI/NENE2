@@ -73,7 +73,7 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 Das UPDATE schließt jede offene Stufe, für die `effective_from <= newEffectiveFrom` gilt. Damit werden
 drei Szenarien korrekt behandelt:
 - **Neues effective_from in der Zukunft**: schließt die aktuelle Stufe zum zukünftigen Datum.
-- **Neues effective_from in der Vergangenheit**: datiert das Ende der alten Stufe zurück und öffnet eine neue historische Stufe.
+- **Neues effective_from in der Vergangenheit**: datiert das Ende der alten Stufe zurück, sofern diese an oder vor dem neuen Datum begonnen hat, und öffnet eine neue historische Stufe.
 - **Doppeltes effective_from**: schließt die alte Stufe zum selben Zeitpunkt, zu dem sie begonnen hat (Dauer null), und öffnet dann die neue.
 
 > **Hinweis zur Nebenläufigkeit**: UPDATE und INSERT sind nicht in eine Transaktion eingeschlossen. Zwei
@@ -107,8 +107,8 @@ Er funktioniert **nur dann korrekt, wenn alle Zeitangaben dasselbe Format und di
 durchgehend UTC `2026-05-27 09:00:00`). Gemischte Formate oder Zeitzonen-Offsets führen zu falschen Ergebnissen.
 
 **Beispiel**: Ist `effective_from` als `"2026-05-27T09:00:00+09:00"` (JST) gespeichert und lautet die Anfrage
-`?datetime=2026-05-27T00:30:00Z` (UTC, derselbe Zeitpunkt), betrachtet der Zeichenkettenvergleich beide
-als verschieden und kann die falsche Stufe zurückgeben. Normalisieren Sie alle Zeitangaben beim Schreiben auf UTC.
+`?datetime=2026-05-27T00:30:00Z` (UTC, 30 Minuten später), ordnet der Zeichenkettenvergleich sie
+vor dem Beginn der Stufe ein und kann die falsche Stufe zurückgeben. Normalisieren Sie alle Zeitangaben beim Schreiben auf UTC.
 
 ---
 
@@ -157,7 +157,7 @@ Schützen Sie Preisänderungen in Produktion durch eine Admin-Rolle oder einen A
 {"amount": 0, "currency": "USD", "effective_from": "2020-01-01T00:00:00Z"}
 ```
 
-**Beobachtet**: `201 Created`. Das UPDATE schließt jede vorhandene offene Stufe zum `2020-01-01`,
+**Beobachtet**: `201 Created`. Das UPDATE schließt zum `2020-01-01` jede offene Stufe, die an oder vor diesem Datum begonnen hat,
 und eine neue Stufe mit Preis null, die ab 2020 gilt, wird eingefügt. Historische Abfragen
 (`priceAt`) geben für vergangene Daten nun den rückdatierten Preis zurück.
 
@@ -175,7 +175,7 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 ```
 
 **Beobachtet**: `404 Not Found` — die eingeschleuste Zeichenkette wird als parametrisierter Wert verwendet;
-verglichen wird also die wörtliche Zeichenkette mit `effective_from`, was keinen Treffer ergibt.
+die wörtliche Zeichenkette wird also nur mit `effective_from` verglichen und nie als SQL ausgeführt.
 
 **Urteil**: **BLOCKED** — parametrisierte PDO-Anweisungen verhindern SQL-Injection.
 

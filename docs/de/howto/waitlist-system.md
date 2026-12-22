@@ -153,7 +153,7 @@ Notizen sind optional (null, wenn sie fehlen oder leer sind), auf 500 Zeichen be
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |-------------|--------|

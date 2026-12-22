@@ -1,6 +1,6 @@
 # How-to : API de liste de souhaits (Évaluation de sécurité VULN-A~L)
 
-Ce guide présente une API de liste de souhaits personnelle avec CRUD complet, privilèges admin et durcissement de la sécurité couvrant VULN-A à VULN-L.
+Ce guide présente une API de liste de souhaits personnelle avec CRUD complet, privilèges admin et durcissement de la sécurité couvrant une sélection de vérifications de VULN-A à VULN-L.
 
 ## Vue d'ensemble du pattern
 
@@ -48,7 +48,7 @@ foreach ($allowed as $field) {
 
 ## VULN-C : IDOR
 
-Les lectures et suppressions par les non-propriétaires retournent 404 (pas 403) pour cacher l'existence des ressources :
+Les lectures, mises à jour et suppressions par les non-propriétaires retournent 404 (pas 403) pour cacher l'existence des ressources :
 
 ```php
 if (!$isAdmin && (int) $wish['user_id'] !== $uid) {

@@ -52,7 +52,7 @@ CREATE TABLE wishlist_items (
 Contrairement à la collection de contenu (FT149), il n'y a pas de colonne `position`.
 `UNIQUE (wishlist_id, product_id)` est la défense au niveau DB pour l'ajout idempotent.
 
-## Pattern d'existence non-divulguée
+## Pattern d'existence non divulguée
 
 ```php
 $isOwner = $actorId !== null && (int) $wishlist['user_id'] === $actorId;
@@ -63,7 +63,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-Seul GET retourne 404. PUT/DELETE/POST items retournent 403 pour informer le propriétaire d'une autorisation insuffisante.
+Seul GET retourne 404. PUT/DELETE/POST items retournent 403 pour indiquer explicitement que l'appelant n'a pas les droits du propriétaire.
 
 ## Ajout idempotent d'article
 

@@ -1,4 +1,4 @@
-# How-to: Multi-Gerät-Sitzungsverwaltung
+# How-to: Geräteübergreifende Sitzungsverwaltung
 
 > **Muster erprobt durch FT186 sessionlog** — Sitzungsverfolgung über mehrere Geräte, IDOR-Prävention, Mass-Assignment-Guard, Widerruf ohne Timing-Oracle.
 
@@ -19,7 +19,7 @@ Demonstrierte Sicherheitsgarantien:
 |---|---|
 | IDOR-Prävention | Alle Mutationen sind beschränkt auf `WHERE token = ? AND user_id = ?` |
 | Mass Assignment | `token`, `user_id`, `created_at`, `revoked_at` nur serverseitig gesetzt |
-| Timing-Oracle | Generisches 404 für alle Fehler — kein Rückschluss auf den Eigentümer |
+| Eigentümer-Oracle | Generisches 404 für alle Fehler — kein Rückschluss auf den Eigentümer |
 | Integer-Überlauf | `V::queryInt()` strlen-Guard mit maximal 18 Ziffern |
 | Typverwechslung | `V::str()` lehnt `device_name`/`ip_address` ab, wenn sie keine Strings sind |
 | Token-Entropie | `bin2hex(random_bytes(32))` — 256-Bit, 64 Hex-Zeichen |
@@ -149,7 +149,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
         return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
-    return $this->responseFactory->create([], 204);
+    return $this->responseFactory->createEmpty(204);
 }
 ```
 
@@ -157,7 +157,7 @@ In der Antwort niemals zwischen "nicht gefunden" und "falscher Benutzer" untersc
 
 ---
 
-## Kernmuster: Alle außer aktueller widerrufen
+## Kernmuster: Alle außer der aktuellen widerrufen
 
 ```php
 public function revokeAllExcept(int $userId, string $currentToken): int
@@ -220,7 +220,7 @@ PHPStan level 8 — no errors
 PHP CS Fixer — clean
 ```
 
-Abdeckung von VULN-A bis VULN-L:
+Abdeckung von VULN-A bis VULN-L (G, J und K werden hier nicht abgedeckt):
 
 | Vuln | Muster | Test |
 |---|---|---|

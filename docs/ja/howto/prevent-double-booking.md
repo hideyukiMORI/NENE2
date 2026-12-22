@@ -109,13 +109,13 @@ GROUP BY s.id
 
 ---
 
-## 5. 並行性: TOCTOU とその影響
+## 5. 並行性: TOCTOU と、それが問題になる場面
 
 明示的なチェック→挿入パターンには **TOCTOU（チェック時/使用時）ウィンドウ**があります: 2 つの並行リクエストが両方とも定員チェックを通過し、両方が挿入しようとする場合があります。
 
 | データベース | 動作 |
 |---|---|
-| **SQLite**              | 書き込みはデータベース単位で直列化され、一度に 1 つだけ実行されます。2 番目の INSERT は UNIQUE 制約に違反して `DatabaseConstraintException` をスローするため、安全です。                                    |
+| **SQLite**              | 書き込みはデータベース単位で直列化され、一度に 1 つだけ実行されます。同じユーザーの場合、2 番目の INSERT は UNIQUE 制約に違反して `DatabaseConstraintException` をスローします。異なるユーザーの場合は制約が発動しないため、定員については下記のトランザクションが必要です。 |
 | **PostgreSQL** 高並行時 | 異なる `user_id` を持つ 2 つのリクエストがどちらも `available > 0` チェックを通過してそれぞれ INSERT し、定員を 1 超過することがあります。UNIQUE 制約は発動しません（異なるユーザー）。 |
 
 **PostgreSQL での修正**: チェックと INSERT を `SERIALIZABLE` トランザクションでラップするか、スロット行を読む前に `SELECT ... FOR UPDATE` を使ってロックします:
@@ -128,7 +128,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-SQLite では UNIQUE 制約だけで十分な保護となります。
+SQLite では、UNIQUE 制約だけで防げるのは同じユーザーによる重複予約のみです。SQLite でも、定員チェックと INSERT を 1 つのトランザクションで実行してください。
 
 ---
 

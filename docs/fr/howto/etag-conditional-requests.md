@@ -67,7 +67,7 @@ La vérification `If-Modified-Since` est une **comparaison de chaîne**, pas une
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
 ```
 
-Le format standard HTTP `Sat, 21 May 2026 12:00:00 GMT` ne se trie pas correctement — ne pas l'utiliser avec ce helper.
+Le format standard HTTP `Thu, 21 May 2026 12:00:00 GMT` ne se trie pas correctement — ne pas l'utiliser avec ce helper.
 
 ### 304 n'a pas de corps
 
@@ -99,7 +99,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-### If-Match: * wildcard
+### Wildcard `If-Match: *`
 
 Un client peut envoyer `If-Match: *` pour dire "procéder si la ressource existe". `ConditionalWriteHelper` laisse passer cette valeur sans condition. **L'appelant est responsable de retourner 404 quand la ressource n'existe pas** — récupérer d'abord l'enregistrement et retourner un 404 s'il n'existe pas.
 
@@ -157,7 +157,7 @@ return $this->json->create($this->serialize($article), 201)
 
 Ils peuvent être utilisés ensemble : ETag pour la mise en cache HTTP, version pour la détection de conflit au niveau DB (voir [optimistic-locking.md](optimistic-locking.md)).
 
-## Liste de contrôle de révision de code
+## Liste de contrôle pour la revue de code
 
 - [ ] La chaîne ETag inclut les guillemets doubles qui l'entourent (`'"' . md5(...) . '"'`)
 - [ ] La génération d'ETag est en un seul endroit (méthode d'entité), pas dupliquée entre les gestionnaires

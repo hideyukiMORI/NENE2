@@ -15,10 +15,10 @@ Les attaquants sondent couramment ces paramètres avec :
 | Attaque | Exemple | Risque |
 |---------|---------|--------|
 | Limite excessive | `limit=999999` | Dump de la table entière |
-| Zéro/négatif | `limit=0`, `limit=-1` | OFFSET négatif → erreur DB ou débordement |
+| Zéro/négatif | `limit=0`, `limit=-1` | LIMIT négatif → erreur DB ou nombre de lignes illimité |
 | Injection float | `limit=10.5`, `limit=1e2` | Cast silencieux : `(int)"10.5" === 10` |
 | Avec espaces / signé | `limit=+10`, `limit= 10` | Trim silencieux : `(int)" 10" === 10` |
-| Dépassement entier | `limit=99999999999999999999` | Débordement 64 bits vers une valeur négative |
+| Dépassement entier | `limit=99999999999999999999` | Devient silencieusement `PHP_INT_MAX` |
 | Non numérique | `limit=abc`, `limit=1;DROP TABLE` | Erreur de type ou injection |
 | Hex / octal | `limit=0x10`, `limit=010` | `0x` → rejeté par ctype ; `010` passe ! |
 | Paramètre dupliqué | `?limit=5&limit=1000` | La dernière valeur masque celle validée |
@@ -46,7 +46,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
         return null;  // signal : l'appelant doit retourner 422
     }
 
-    // Prévenir le dépassement silencieux PHP : (int)"99999999999999999999" s'enroule
+    // Prévenir le dépassement silencieux PHP : (int)"99999999999999999999" devient PHP_INT_MAX
     if (strlen($raw) > 18) {
         return null;
     }
@@ -65,7 +65,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 
 | Validateur | Résistant ReDoS ? | Rejette `010` ? | Rejette `+10` ? |
 |------------|------------------|-----------------|-----------------|
-| `/^\d+$/` | ❌ exponentiel sur `111...1x` | ✅ | ❌ |
+| `/^\d+$/` | ✅ linéaire | ❌ | ✅ |
 | `ctype_digit()` | ✅ O(n) | ❌ (le préfixe `0` passe, mais la valeur reste soumise au contrôle de plage) | ✅ |
 | `is_numeric()` | ✅ | ❌ | ❌ |
 | `filter_var(FILTER_VALIDATE_INT)` | ✅ | ✅ | ❌ (`+10` passe !) |
@@ -122,10 +122,10 @@ $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
 
 ## Garde contre le dépassement d'entier
 
-Le cast `(int)` de PHP sur une chaîne de 20 chiffres déborde silencieusement :
+Le cast `(int)` de PHP sur une chaîne de 20 chiffres sature silencieusement à `PHP_INT_MAX` :
 
 ```php
-(int)'99999999999999999999'  // === -1 sur PHP 64 bits
+(int)'99999999999999999999'  // === PHP_INT_MAX sur PHP 64 bits
 ```
 
 La garde `strlen($raw) > 18` prévient cela avant le cast. Toute valeur d'au plus 18 chiffres est inférieure à

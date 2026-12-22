@@ -189,7 +189,7 @@ WHERE id = ? AND deleted = 0
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

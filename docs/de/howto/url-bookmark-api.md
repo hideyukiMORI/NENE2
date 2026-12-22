@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS links (
 
 ---
 
-## Tags: Komma-getrennte TEXT vs. M:N-Join-Tabelle
+## Tags: komma-getrennter TEXT vs. M:N-Join-Tabelle
 
 | Ansatz | Abfrage-Komplexität | Wann verwenden |
 |--------|---------------------|----------------|
@@ -82,7 +82,7 @@ Zeichenkettenwert verglichen, nicht als Teilzeichenkette.
 
 ---
 
-## Komma-getrennte Tag-Serialisierung und Deserialisierung
+## Serialisierung und Deserialisierung komma-getrennter Tags
 
 **Speichern**: `implode(',', $tags)` — `['php', 'api', 'rest']` → `'php,api,rest'`
 
@@ -92,7 +92,7 @@ $tagsStr = (string) $row['tags'];
 $tags    = $tagsStr === '' ? [] : array_values(array_filter(explode(',', $tagsStr)));
 ```
 
-`array_filter()` entfernt leere Strings, die durch führende/nachfolgende Kommas oder Doppelkommas entstehen.
+`array_filter()` entfernt leere Strings, die durch führende/nachfolgende Kommas oder Doppelkommas entstehen (und auch einen Tag namens `0`).
 `array_values()` indiziert das Array neu, sodass eine `list<string>` entsteht.
 
 **Tag-Abfrage-Parsing**: `?tags=php,api` → nach Komma aufteilen → `['php', 'api']`
@@ -154,7 +154,7 @@ if ($search !== null) {
 
 Die Suchanfrage wird sowohl auf die `title`- als auch auf die `url`-Spalte angewendet. Derselbe `$search`-Wert
 wird für beide Spalten wiederholt. Wie bei der Tag-Filterung wird die Wildcard `%` vom Anwendungscode
-hinzugefügt und stammt nicht aus Benutzereingaben — der Suchbegriff des Benutzers wird als Parameter gebunden.
+hinzugefügt, und der Suchbegriff des Benutzers wird als Parameter gebunden (darin enthaltene `%` oder `_` wirken ebenfalls als Wildcard).
 
 ---
 

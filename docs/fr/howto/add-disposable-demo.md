@@ -330,7 +330,7 @@ Les clients API reçoivent des Problem Details RFC 9457 ; les clients navigateur
 (`Accept` contenant `text/html`) reçoivent la page d'erreur de l'étape 8, avec le même
 statut et le même `Retry-After`.
 
-## Pourquoi garder à la création alors que le sweeper plafonne déjà le comptage ?
+## Pourquoi contrôler dès la création alors que le sweeper plafonne déjà le nombre d'organisations ?
 
 Le balayage seul plafonne le **régime permanent**. Entre deux balayages, un crawler ou un attaquant
 peut faire croître la table des tenants sans limite — chaque démarrage de démo écrit une organisation

@@ -1,4 +1,4 @@
-# How-to: Geplante Erinnerungs-API
+# How-to: API für geplante Erinnerungen
 
 > **FT-Referenz**: FT235 (`NENE2-FT/reminderlog`) — Geplante Erinnerungs-API
 
@@ -20,7 +20,7 @@ Alle Routen erfordern den `X-User-Id`-Header.
 
 ---
 
-## Leichte Benutzeridentifikation via Header
+## Leichtgewichtige Benutzeridentifikation via Header
 
 Statt eines Bearer-JWT verwendet diese API einen `X-User-Id`-Integer-Header als minimalen
 Authentifizierungs-/Identifikationsmechanismus:
@@ -130,7 +130,7 @@ um — `2026-06-01T09:00:00+09:00` (00:00 UTC) wird also korrekt als gleich
 
 ---
 
-## IDOR-Prävention: Eigentümerschafts-begrenzte Suche
+## IDOR-Prävention: Auf den Eigentümer beschränkte Suche
 
 Alle Operationen, die auf eine bestimmte Erinnerung zugreifen, verwenden `WHERE id = ? AND user_id = ?`:
 
@@ -151,7 +151,7 @@ zurückzugeben würde bestätigen, dass die ID existiert, und damit eine Enumera
 
 ---
 
-## 404 vs 409: Zuerst-Abrufen-Stornieren
+## 404 vs. 409: Erst abrufen, dann stornieren
 
 Der Handler zum Stornieren ruft die Erinnerung ab, bevor er den Status prüft. Dieser zweistufige Ansatz
 ermöglicht den korrekten HTTP-Status für jeden Fehlerfall:
@@ -277,7 +277,7 @@ Endpunkt, der als geplanter Task außerhalb des HTTP-Servers laufen würde.
 
 ---
 
-## Verwandte Handbücher
+## Verwandte Anleitungen
 
 - [`iso-datetime-validation.md`](iso-datetime-validation.md) — ISO 8601-Datetime-Validierungsmuster
 - [`content-scheduling.md`](content-scheduling.md) — geplante Veröffentlichung mit zukünftigem `publish_at`

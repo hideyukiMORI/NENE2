@@ -224,7 +224,7 @@ $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 位十六进制 → 32 字
 ```
 
 **两个独立密钥：**
-- `encKey`——AES-256-GCM。可轮换：用新密钥重新加密行，更新版本前缀。
+- `encKey`——AES-256-GCM。可轮换：用新密钥重新加密所有行。
 - `indexKey`——HMAC-SHA256。轮换时需要重新哈希所有索引，无法单独轮换。
 
 ---

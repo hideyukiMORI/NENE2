@@ -114,7 +114,7 @@ final class WebhookSigner
 }
 ```
 
-署名フォーマット `sha256=<hex>` は GitHub Webhook で使用されているのと同じパターンです。**タイムスタンプは署名対象に含まれています**（`timestamp.body`）— これによりリプレイ攻撃を防ぎます: 時刻 T にキャプチャされた署名を時刻 T+1h に再生することはできません。
+署名フォーマット `sha256=<hex>` は GitHub Webhook で使用されているのと同じパターンです。**タイムスタンプは署名対象に含まれています**（`timestamp.body`）— これにより受信側はリプレイ攻撃を防げます: 受信側が古いタイムスタンプを拒否すれば、時刻 T にキャプチャされた署名を時刻 T+1h に再生することはできません。
 
 ## シークレットの保存 — ハッシュ、平文は絶対に保存しない
 
@@ -170,7 +170,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 
 ---
 
-## ATK アセスメント — クラッカー思考攻撃テスト
+## ATK アセスメント — クラッカー視点の攻撃テスト
 
 ### ATK-01 — ループバック IPv4（127.x.x.x）による SSRF 🚫 BLOCKED
 
@@ -221,7 +221,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 
 ---
 
-### ATK-08 — URL へのヌルバイト 🚫 BLOCKED
+### ATK-08 — URL 内のヌルバイト 🚫 BLOCKED
 
 **Attack**: `url: "https://example.com/\0hidden"`。
 **Result**: BLOCKED — `str_contains($url, "\0")` チェック → 422。
@@ -245,7 +245,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 ### ATK-11 — リプレイ攻撃（キャプチャされた署名） 🚫 BLOCKED
 
 **Attack**: 署名済み Webhook をキャプチャして後で同じ署名で再生する。
-**Result**: BLOCKED — 署名は `HMAC(timestamp.body, secret)`。タイムスタンプは配信ごとに変わる。古い署名は新しいタイムスタンプとマッチしない。
+**Result**: BLOCKED — 署名は `HMAC(timestamp.body, secret)`。タイムスタンプは署名対象に含まれるため攻撃者は更新できず、古いタイムスタンプを拒否する受信側はリプレイを拒否する。
 
 ---
 
@@ -274,7 +274,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 | ATK-12 | 署名偽造 | 🚫 BLOCKED |
 
 **12 BLOCKED、0 EXPOSED**
-UrlValidator がすべての SSRF ベクターをブロックします。タイムスタンプバインド HMAC がリプレイを防ぎます。シークレットはハッシュとして保存され、作成後は返されません。
+UrlValidator が、上記でテストしたすべての SSRF ベクターをブロックします。タイムスタンプバインド HMAC により、受信側はリプレイを拒否できます。シークレットはハッシュとして保存され、作成後は返されません。
 
 ---
 

@@ -83,7 +83,7 @@ foreach ($rows as $row) {
 
 ## Réactions par utilisateur (acteur optionnel)
 
-L'endpoint `GET /reactions` accepte un en-tête optionnel `X-User-Id`. S'il est présent, la réponse inclut la liste des emojis que l'appelant a utilisés :
+L'endpoint `GET /posts/{id}/reactions` accepte un en-tête optionnel `X-User-Id`. S'il est présent, la réponse inclut la liste des emojis que l'appelant a utilisés :
 
 ```php
 $actorId       = (int) $request->getHeaderLine('X-User-Id');
@@ -129,5 +129,5 @@ Le schéma MySQL utilise `VARCHAR(32)` pour les emojis (pas `TEXT`) afin que la 
 | Autoriser les réactions emoji en double | `UNIQUE (post_id, user_id, emoji)` + capturer `DatabaseConstraintException` |
 | Utiliser `strlen()` pour la longueur d'emoji | Utiliser `mb_strlen()` — les emojis sont des caractères Unicode multi-octets |
 | La colonne de compteur mutable se désynchronise | Compter depuis la table `reactions` avec `GROUP BY emoji` |
-| Prise en charge des emojis absente dans MySQL | Utiliser le charset `utf8mb4` et `VARCHAR` (pas `CHAR`) pour la colonne emoji |
+| Prise en charge des emojis absente dans MySQL | Utiliser le charset `utf8mb4` et `VARCHAR` (pas `TEXT`) pour la colonne emoji |
 | `is_array()` sur le résultat `fetchAll` est toujours true | Omettre la vérification ; `fetchAll` retourne déjà `array<int, array<string, mixed>>` |

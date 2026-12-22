@@ -67,7 +67,7 @@ enum WaitlistStatus: string
 }
 ```
 
-## 重複時の 409 での参加
+## 参加（重複時は 409）
 
 ```php
 $entry = $this->repository->join($userId, $note);

@@ -120,7 +120,7 @@ $event = $this->repo->appendEvent($id, DomainEvent::TYPE_WITHDRAWN, ['amount' =>
 SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 ```
 
-## セキュリティプロパティ
+## セキュリティ特性
 
 | プロパティ | 実装 |
 |---|---|

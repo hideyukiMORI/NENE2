@@ -135,11 +135,11 @@ TOTP 验证码在 30 秒内有效。如果同一验证码可以使用两次，�
 ```php
 $matchedStep = $this->totp->verify($secret, $code);
 if ($matchedStep === null) {
-    // 代码无效
+    // 验证码无效
     return 401;
 }
 if ($this->repo->isStepUsed($userId, $matchedStep)) {
-    // 相同 time_step 的代码已被使用 → 重放攻击
+    // 相同 time_step 的验证码已被使用 → 重放攻击
     return 401;
 }
 // 记录为已使用
@@ -171,7 +171,7 @@ if (hash_equals($expected, $inputCode)) { ... }
 
 ```php
 if ($this->repo->isLocked($userId, $now)) {
-    return 423; // 已锁定 — 不检查代码是否正确
+    return 423; // 已锁定 — 不检查验证码是否正确
 }
 ```
 

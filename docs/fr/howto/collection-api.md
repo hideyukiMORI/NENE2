@@ -1,4 +1,4 @@
-# How-to : API de collections (Listes curatives utilisateur)
+# How-to : API de collections (listes composées par les utilisateurs)
 
 > **Référence FT** : FT299 (`NENE2-FT/collectionlog`) — Collections d'articles composées par les utilisateurs : visibilité publique/privée (404 renvoyé aux non-propriétaires pour les collections privées), déduplication UNIQUE(collection_id, article_id), ordre par position, accès en écriture réservé au propriétaire, 20 tests / 34 assertions PASS.
 
@@ -55,7 +55,7 @@ if (!$isOwner && !$isPublic) {
 
 Les non-propriétaires qui essaient d'accéder à une collection privée reçoivent 404 — pas 403. Cela évite de divulguer l'existence des collections privées.
 
-## Accès en écriture propriétaire uniquement
+## Accès en écriture réservé au propriétaire
 
 ```php
 if ((int) $collection['user_id'] !== $actorId) {
@@ -63,7 +63,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Les opérations d'ajout, de retrait, de mise à jour et de suppression nécessitent que l'acteur soit le propriétaire de la collection. Contrairement aux échecs de visibilité, les échecs d'accès en écriture retournent 403 (l'existence de la collection est déjà connue à ce stade).
+Les opérations d'ajout, de retrait, de mise à jour et de suppression nécessitent que l'acteur soit le propriétaire de la collection. Contrairement aux échecs de visibilité, les échecs d'accès en écriture retournent 403. Pour une collection privée, cela révèle son existence à un non-propriétaire ; retourner 404 ici aussi si cela a de l'importance.
 
 ## UNIQUE(collection_id, article_id) — Déduplication
 
@@ -117,7 +117,7 @@ private function formatCollection(array $collection, array $items): array
 | Retourner 403 pour l'accès à une collection privée | Révèle l'existence de la collection aux non-propriétaires (divulgation d'information) |
 | Permettre à n'importe quel utilisateur d'ajouter des éléments à n'importe quelle collection | Les non-propriétaires injectent du contenu dans les collections des autres |
 | Pas de `UNIQUE(collection_id, article_id)` | Même article ajouté deux fois ; entrées en doublon déroutantes |
-| Accepter la chaîne `"true"` pour `is_public` | Confusion de type : toute chaîne est vraie en comparaison lâche |
+| Accepter la chaîne `"true"` pour `is_public` | Confusion de type : presque toute chaîne non vide, même `"false"`, est vraie en comparaison lâche |
 | Pas de champ position | Les éléments apparaissent toujours dans l'ordre d'insertion ; pas de réordonnancement possible |
 | DELETE d'une collection sans vérification de propriété | N'importe quel utilisateur peut supprimer n'importe quelle collection |
 | Exposer `item_count` sans inclure les éléments | Révèle la taille de la collection même aux non-propriétaires des collections privées |

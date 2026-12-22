@@ -72,7 +72,7 @@ Bei einem eigenen `json_encode`-Aufruf anderswo (z. B. beim Speichern von Tags a
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ```
 
-Ohne `JSON_UNESCAPED_UNICODE` wäre der gespeicherte Wert `["タグ"]` statt `["タグ"]`.
+Ohne `JSON_UNESCAPED_UNICODE` wäre der gespeicherte Wert `["\u30bf\u30b0"]` statt `["タグ"]`.
 
 ## Vollständiges Validierungsbeispiel
 

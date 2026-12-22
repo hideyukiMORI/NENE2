@@ -108,7 +108,7 @@ du callback.
 
 ---
 
-## Le câbler dans votre front controller
+## Câbler le tout dans votre front controller
 
 Vous avez besoin de deux objets séparés :
 

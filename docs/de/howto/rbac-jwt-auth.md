@@ -147,15 +147,15 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ## VULN-Assessment — Schwachstellenanalyse
 
-### V-01 — Rollenerweiterung via gefälschtem JWT-Claim 🛡️ SAFE
+### V-01 — Rechteausweitung via gefälschtem JWT-Claim 🛡️ SAFE
 
 **Bedrohung**: Angreifer erstellt ein JWT mit `"role": "admin"` und signiert es mit einem zufälligen Secret.
-**Abwehr**: `LocalBearerTokenVerifier` validiert die HMAC-HS256-Signatur gegen das Server-Secret. Ein nicht übereinstimmendes Secret verursacht `TokenVerificationException` → 401.
+**Abwehr**: `LocalBearerTokenVerifier` validiert die HS256-Signatur gegen das Server-Secret. Ein nicht übereinstimmendes Secret verursacht `TokenVerificationException` → 401.
 **Ergebnis**: SAFE — Signaturverifizierung verhindert Claim-Fälschung.
 
 ---
 
-### V-02 — Timing-Angriff via E-Mail-Enumeration beim Login 🛡️ SAFE
+### V-02 — E-Mail-Enumeration via Timing-Angriff beim Login 🛡️ SAFE
 
 **Bedrohung**: Angreifer sendet Login-Anfragen für unbekannte vs. bekannte E-Mails und misst die Antwortzeit zur Enumeration gültiger Konten.
 **Abwehr**: Für unbekannte E-Mails wird `password_verify()` gegen einen Dummy-Argon2id-Hash aufgerufen (gleiche Kostenparameter). Beide Pfade dauern ~200ms. Die Login-Fehlermeldung ist bei unbekannter E-Mail-Adresse und bei falschem Passwort identisch.
@@ -171,7 +171,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-04 — Rollendegradierung durch Modifizieren des JWT-Payloads (ohne erneutes Signieren) 🛡️ SAFE
+### V-04 — Rollenerhöhung durch Modifizieren des JWT-Payloads (ohne erneutes Signieren) 🛡️ SAFE
 
 **Bedrohung**: Angreifer base64-dekodiert den JWT-Payload, ändert `"role": "user"` zu `"role": "admin"`, kodiert ihn erneut und sendet ihn mit der ursprünglichen Signatur.
 **Abwehr**: Die JWT-Signatur deckt Header + Payload ab. Das Modifizieren des Payloads macht die Signatur ungültig → `TokenVerificationException` → 401.
@@ -187,7 +187,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-06 — Nicht-authentifizierter Zugriff auf geschützten Endpunkt 🛡️ SAFE
+### V-06 — Nicht authentifizierter Zugriff auf geschützten Endpunkt 🛡️ SAFE
 
 **Bedrohung**: Angreifer sendet `POST /posts` oder `DELETE /posts/{id}` ohne Authorization-Header.
 **Abwehr**: `requireAuth()` prüft auf `Bearer `-Präfix; fehlender Header → 401 `unauthorized`.
@@ -203,7 +203,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-08 — Ungültiger Rollen-String im JWT-Bypass 🛡️ SAFE
+### V-08 — Bypass durch ungültigen Rollen-String im JWT 🛡️ SAFE
 
 **Bedrohung**: Angreifer erstellt ein JWT (mit dem gültigen Secret signiert, z. B. nachdem das Secret kompromittiert wurde) und setzt `role` auf einen unbekannten Wert wie `"superadmin"`.
 **Abwehr**: `Role::tryFrom((string) ($claims['role'] ?? ''))` gibt `null` für unbekannte Strings zurück → `null !== Role::Admin` → 403.
@@ -251,7 +251,7 @@ Argon2id-Hashing, HMAC-signiertes JWT, `Role::tryFrom()`-Guard und parametrisier
 
 | Anti-Muster | Risiko |
 |---|---|
-| Rolle in DB speichern und bei jeder Anfrage nachschlagen | Zusätzliche DB-Abfrage pro Anfrage; Rollenänderung erfordert Token-Widerruf-Logik |
+| Rolle in DB speichern und bei jeder Anfrage nachschlagen | Zusätzliche DB-Abfrage pro Anfrage (Rollenänderungen werden dann allerdings sofort wirksam) |
 | `Role::from()` statt `Role::tryFrom()` verwenden | Unbekannte Rollen-Strings werfen `ValueError` — 500 statt 403 |
 | 403 für nicht authentifizierte Anfragen zurückgeben | Führt Clients in die Irre — 403 sollte "authentifiziert, aber verboten" bedeuten, nicht "nicht angemeldet" |
 | 401 bei Zugriff mit falscher Rolle zurückgeben | Client versucht möglicherweise, sich erneut anzumelden, statt "Zugriff verweigert" anzuzeigen |

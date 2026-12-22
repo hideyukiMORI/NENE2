@@ -1,6 +1,6 @@
 # Wunschlisten-API (VULN-A~L-Sicherheitsbewertung)
 
-Dieser Leitfaden demonstriert eine persönliche Wunschlisten-API mit vollständigem CRUD, Admin-Override und Sicherheitshärtung, die VULN-A bis VULN-L abdeckt.
+Dieser Leitfaden demonstriert eine persönliche Wunschlisten-API mit vollständigem CRUD, Admin-Override und Sicherheitshärtung, die ausgewählte Prüfungen aus VULN-A bis VULN-L abdeckt.
 
 ## Muster-Überblick
 
@@ -48,7 +48,7 @@ foreach ($allowed as $field) {
 
 ## VULN-C: IDOR
 
-Lese- und Löschvorgänge durch Nicht-Eigentümer geben 404 (nicht 403) zurück, um zu verbergen, dass die Ressource existiert:
+Lese-, Aktualisierungs- und Löschvorgänge durch Nicht-Eigentümer geben 404 (nicht 403) zurück, um zu verbergen, dass die Ressource existiert:
 
 ```php
 if (!$isAdmin && (int) $wish['user_id'] !== $uid) {

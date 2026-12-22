@@ -138,12 +138,12 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 
 > **Atomizitätshinweis**: Ohne eine umschließende Transaktion hinterlässt ein Fehler zwischen dem
 > UPDATE und dem INSERT den Auftrag im neuen Zustand ohne Protokolldatensatz. Beide Anweisungen in
-> einer Transaktion kapseln, um echte Atomizität zu erreichen. Der WAL-Modus von SQLite macht dies unter
-> gleichzeitigem Zugriff sicher.
+> einer Transaktion kapseln, um echte Atomizität zu erreichen. Der WAL-Modus von SQLite
+> ersetzt diese Transaktion nicht.
 
 ---
 
-## Schema: Auftragsstatus + Überganghistorie
+## Schema: Auftragsstatus + Übergangshistorie
 
 ```sql
 CREATE TABLE IF NOT EXISTS orders (
@@ -169,7 +169,7 @@ dafür. Die vollständige Übergangshistorie wird für Audit-Zwecke aufbewahrt.
 
 ---
 
-## Überganghistorie-Antwort
+## Antwort mit der Übergangshistorie
 
 ```json
 {
@@ -187,7 +187,7 @@ Die Liste ist nach `id ASC` geordnet, sodass die Historie chronologisch ist.
 
 ## VULN — Sicherheitsbewertung (FT237)
 
-### V-01 — Keine Authentifizierung auf einem beliebigen Endpunkt
+### V-01 — Kein Endpunkt erfordert Authentifizierung
 
 **Angriff**: Aufträge erstellen und Übergänge ohne Anmeldedaten anwenden.
 
@@ -253,7 +253,7 @@ still gekürzt. `ctype_digit()`-Schutz für strikte Validierung hinzufügen.
 
 ---
 
-### V-05 — Überganghistorie ist nicht auf den Aufrufer beschränkt
+### V-05 — Übergangshistorie ist nicht auf den Aufrufer beschränkt
 
 **Angriff**: Übergangshistorie eines anderen Benutzers lesen.
 

@@ -94,7 +94,7 @@ printf '%s\n' \
 
 ## Outils disponibles
 
-Le premier serveur local charge des outils en lecture seule depuis `docs/mcp/tools.json`.
+Le serveur local charge des outils de lecture et d'écriture depuis `docs/mcp/tools.json`.
 
 Exemples actuels :
 
@@ -148,3 +148,4 @@ Opérations interdites pour le client MCP local :
 - Catalogue MCP : `docs/mcp/tools.json`
 - Guide de démarrage d'un projet client : `docs/development/client-project-start.md`
 - Frontière d'authentification : `docs/development/authentication-boundary.md`
+- Issue GitHub : `#152`

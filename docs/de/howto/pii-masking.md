@@ -70,7 +70,7 @@ final class MaskService
 }
 ```
 
-## Rollenbasierter Zugriff — Standardmäßig Maskiert
+## Rollenbasierter Zugriff — standardmäßig maskiert
 
 ```php
 private function handleGet(ServerRequestInterface $request): ResponseInterface
@@ -160,7 +160,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 
 ---
 
-### V-07 — Audit-Log für Nicht-Admin zugänglich ✅ SAFE
+### V-07 — Audit-Log für Nicht-Admin nicht zugänglich ✅ SAFE
 
 **Risiko**: Nicht-Admin liest `GET /customers/1/audit`, um herauszufinden, wer auf seine Daten zugegriffen hat.
 **Befund**: SAFE — Audit-Endpunkt prüft `X-Role: admin`. Nicht-Admin → 403.
@@ -174,7 +174,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 
 ---
 
-### V-09 — Extrem langer Input stürzt nicht ab ✅ SAFE
+### V-09 — Extrem lange Eingabe führt nicht zum Absturz ✅ SAFE
 
 **Risiko**: Ein Name mit 10.000 Zeichen verursacht DB-Fehler oder Speichererschöpfung.
 **Befund**: SAFE — SQLite TEXT hat kein Längenlimit; die Anwendung speichert und maskiert ohne Absturz. In der Produktion ein Längenlimit hinzufügen (z.B. 500 Zeichen).
@@ -184,7 +184,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 ### V-10 — XSS-Payload als Literal gespeichert ✅ SAFE
 
 **Risiko**: `"name": "<script>alert(1)</script>"` wird in einem Browser ausgeführt.
-**Befund**: SAFE — API gibt `application/json` zurück; JSON-Encoding escapet `<` und `>`. Kein HTML-Rendering in der API-Schicht.
+**Befund**: SAFE — API gibt `application/json` zurück, das Browser nicht als HTML rendern. JSON-Encoding escapet `<` und `>` nicht. Kein HTML-Rendering in der API-Schicht.
 
 ---
 

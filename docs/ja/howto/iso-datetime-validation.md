@@ -16,7 +16,7 @@ V::isoDatetime(mixed $raw): ?string
 ✅ 2024-01-15T12:30:00+09:00   (JST)
 ✅ 2024-06-01T00:00:00+00:00   (UTC)
 ✅ 2024-12-31T23:59:59-05:00   (EST)
-✅ 2026-06-15T09:00:00-14:00   (UTC−14, ハウランド島)
+✅ 2026-06-15T09:00:00-14:00   (UTC−14, 下限。実在のタイムゾーンでは使われていない)
 ✅ 2026-06-15T09:00:00+14:00   (UTC+14, キリバス)
 
 ❌ 2024-01-15                   (日付のみ、時刻なし)
@@ -201,4 +201,4 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 - FT181 — reminderlog: ISO 8601 Datetime Validation & Timezone-Aware API
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Date and Time on the Internet
 - [IANA Time Zone Database](https://www.iana.org/time-zones) — UTC オフセットリファレンス
-- `docs/howto/json-merge-patch.md` — created_at にも isoDatetime を使用
+- `docs/howto/json-merge-patch.md` — 関連する PATCH とバリデーションのパターン

@@ -123,7 +123,7 @@ public static function formatUtc(\DateTimeImmutable $dt): string
 }
 ```
 
-Das `Z`-Suffix zeigt explizit UTC an (gemäß ISO 8601 / RFC 3339). Auch `+00:00` oder das Weglassen des Offsets ist akzeptabel, aber `Z` ist kompakter und wird überall erkannt.
+Das `Z`-Suffix zeigt explizit UTC an (gemäß ISO 8601 / RFC 3339). Auch `+00:00` ist akzeptabel, aber `Z` ist kompakter und wird überall erkannt.
 
 ## DST-sichere Konvertierung
 
@@ -144,7 +144,7 @@ UTC:   2026-01-20T15:00:00Z
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

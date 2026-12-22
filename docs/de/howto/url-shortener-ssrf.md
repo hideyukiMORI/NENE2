@@ -19,7 +19,7 @@ ermöglicht es einem Angreifer:
 - Interne Dienste zu erreichen: `http://10.0.0.1/admin`, `http://192.168.1.1/`
 - Cloud-Metadaten abzurufen: `http://169.254.169.254/latest/meta-data/` (AWS IMDS)
 - Lokale Dateien zu lesen: `file:///etc/passwd`
-- Browser-Skripte auszuführen: `javascript:alert(1)`
+- Skripte im Browser des Besuchers auszuführen (eher XSS als SSRF): `javascript:alert(1)`
 - Auf Loopback-Dienste zuzugreifen: `http://127.0.0.1:8080/`
 
 **Die Lösung:** Das Schema der URL _und_ die Ziel-IP vor der Speicherung validieren.
@@ -31,7 +31,7 @@ ermöglicht es einem Angreifer:
 ### Schritt 1 — Schema-Allowlist
 
 `filter_var($url, FILTER_VALIDATE_URL)` allein ist **nicht ausreichend** — es akzeptiert
-`javascript:alert(1)` und `ftp://` als gültige URLs. `parse_url()` und eine
+`javascript://…`- und `ftp://…`-URLs als gültig. `parse_url()` und eine
 explizite Schema-Allowlist verwenden:
 
 ```php
@@ -142,7 +142,7 @@ $validator = new UrlValidator($stubResolver);
 
 ---
 
-## VULN-A～L-Assessment-Ergebnisse
+## Assessment-Ergebnisse VULN-A bis VULN-L
 
 ### VULN-A — Integer-Überlauf (`limit`-Query-Parameter)
 
@@ -236,7 +236,7 @@ sich die Strings unterscheiden. Dies vermeidet einen vorzeitig abbrechenden Stri
 ✅ PASS — hash_equals() verhindert Timing-Oracle
 ```
 
-### VULN-I — Leeres-erwartetes-Geheimnis-Bypass
+### VULN-I — Umgehung durch leeres erwartetes Geheimnis
 
 `V::secret('', '')` → `false`. Ein nicht konfigurierter API-Schlüssel gewährt niemals Zugriff:
 
@@ -333,8 +333,8 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 }
 ```
 
-Dieser einzelne Regex ist verankert und hat keine Alternationsgruppen mit überlappenden
-Match-Pfaden — er kann nicht für ReDoS ausgenutzt werden.
+Dieser einzelne Regex ist verankert und hat nur begrenzte, nicht verschachtelte
+Quantoren — er kann nicht für ReDoS ausgenutzt werden.
 
 **Abgelehnte Slugs**: `'; DROP TABLE links; --'` · `../../etc` · `MySlug`
 · `sl@g!` · `a` (zu kurz) · 21-Zeichen-String (zu lang)

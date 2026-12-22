@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 
 ---
 
-## Verschachtelte Ressourcen: Übergeordnete Existenzvalidierung
+## Verschachtelte Ressourcen: Existenzprüfung der übergeordneten Ressource
 
 Jede Aufgabenoperation prüft, ob das übergeordnete Projekt existiert, **bevor** auf die Aufgabe zugegriffen wird. Wenn die Projekt-ID unbekannt ist, wird sofort `ProjectNotFoundException` ausgelöst:
 
@@ -258,7 +258,7 @@ Wenn die Aufgabe nicht existiert (oder einem anderen Projekt gehört), wird `Tas
 
 ---
 
-## Verwendete NENE2-Einbauten
+## Verwendete integrierte NENE2-Komponenten
 
 | Komponente | Zweck |
 |---|---|

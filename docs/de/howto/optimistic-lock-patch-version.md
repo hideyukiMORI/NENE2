@@ -155,7 +155,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-08 — Null-Version 🚫 BLOCKED
+### ATK-08 — Version 0 🚫 BLOCKED
 
 **Angriff**: `"version": 0` senden, um die Mindestversion zu unterschreiten.
 **Ergebnis**: BLOCKED — Version beginnt bei 1. `0 !== 1` → 409 Conflict.
@@ -176,14 +176,14 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-11 — Erfolgreiche Version wiederholen 🚫 BLOCKED
+### ATK-11 — Erfolgreiche Anfrage erneut senden (Replay) 🚫 BLOCKED
 
 **Angriff**: Erfolgreichen PATCH (Version N → N+1) aufzeichnen, dann dieselbe Anfrage wiederholen.
 **Ergebnis**: BLOCKED — Nach dem Update steht der Artikel bei Version N+1. Wiederholung von `version: N` gibt 409 zurück.
 
 ---
 
-### ATK-12 — Gleichzeitige Schreibvorgänge beide erfolgreich 🚫 BLOCKED
+### ATK-12 — Beide gleichzeitigen Schreibvorgänge erfolgreich 🚫 BLOCKED
 
 **Angriff**: Zwei identische PATCH-Anfragen gleichzeitig mit derselben `version` senden.
 **Ergebnis**: BLOCKED — `UPDATE … WHERE version = ?` ist atomar. Die DB serialisiert gleichzeitige Schreibvorgänge; das zweite UPDATE betrifft 0 Zeilen, die Anwendung erkennt dies und gibt 409 zurück.

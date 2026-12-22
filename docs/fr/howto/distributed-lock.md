@@ -103,7 +103,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Acquérir un verrou détenu par un autre propriétaire 🚫 BLOCKED
 
@@ -161,7 +161,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 
 ---
 
-### ATK-09 — Acquérir plusieurs fois avec le même propriétaire 🚫 BLOCKED (par conception)
+### ATK-09 — Acquérir plusieurs fois avec le même propriétaire ✅ ALLOWED (par conception)
 
 **Attaque** : Le même propriétaire réacquiert un verrou qu'il détient pour le prolonger sans utiliser `/renew`.
 **Résultat** : ALLOWED (par conception) — `$existing->owner === $owner` → UPDATE (re-acquisition/extension). La re-acquisition par le même propriétaire est idempotente et sûre ; elle met à jour `expires_at` et `acquired_at`.
@@ -182,14 +182,14 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 
 ---
 
-### ATK-12 — Nom de ressource extrêmement long pour causer un DoS 🚫 BLOCKED (note de conception)
+### ATK-12 — Nom de ressource extrêmement long pour causer un DoS ⚠️ PARTIALLY BLOCKED (note de conception)
 
-**Attaque** : Envoyer `{ "resource": "<chaîne 10Mo>" }` comme paramètre de chemin resource.
+**Attaque** : Envoyer une chaîne de 10 Mo comme paramètre de chemin `{resource}`.
 **Résultat** : PARTIALLY BLOCKED — la ressource provient du chemin de l'URL ; sa longueur est donc plafonnée par la limite de longueur d'URL du serveur web (généralement 8 Ko). Pas de validation explicite de longueur au niveau applicatif dans ce FT. En production, ajouter `if (strlen($resource) > 255)` → 422. La DB stocke tout ce que l'application lui transmet.
 
 ---
 
-### ATK Summary
+### Résumé ATK
 
 | ID | Attaque | Résultat |
 |----|--------|--------|
@@ -201,12 +201,12 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 | ATK-06 | Injection SQL via chemin resource | 🚫 BLOCKED |
 | ATK-07 | Contournement par propriétaire vide | 🚫 BLOCKED |
 | ATK-08 | Contournement de la vérification de type par un TTL non entier | 🚫 BLOCKED |
-| ATK-09 | Re-acquisition par même propriétaire | 🚫 BLOCKED (intentionnel) |
+| ATK-09 | Re-acquisition par même propriétaire | ✅ ALLOWED (par conception) |
 | ATK-10 | Race condition lors d'acquisitions concurrentes | 🚫 BLOCKED |
 | ATK-11 | GET d'un verrou expiré/inexistant | 🚫 BLOCKED |
 | ATK-12 | Nom de ressource extrêmement long | ⚠️ NOTE DE CONCEPTION |
 
-**11 BLOCKED, 1 NOTE DE CONCEPTION, 0 EXPOSED**
+**10 BLOCKED, 1 ALLOWED (par conception), 1 NOTE DE CONCEPTION, 0 EXPOSED**
 La vérification de propriétaire, la protection `UNIQUE(resource)` contre les conditions de concurrence, la validation TTL et les requêtes paramétrées bloquent tous les vecteurs d'attaque critiques.
 
 ---

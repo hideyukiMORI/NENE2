@@ -83,7 +83,7 @@ $tagsStr = (string) $row['tags'];
 $tags    = $tagsStr === '' ? [] : array_values(array_filter(explode(',', $tagsStr)));
 ```
 
-`array_filter()` 移除由首尾逗号或连续逗号产生的任何空字符串。
+`array_filter()` 移除由首尾逗号或连续逗号产生的任何空字符串（也会移除名为 `0` 的标签）。
 `array_values()` 重新索引为 `list<string>`。
 
 **标签查询参数解析**：`?tags=php,api` → 按逗号分割 → `['php', 'api']`
@@ -139,7 +139,7 @@ if ($search !== null) {
 }
 ```
 
-搜索查询应用于 `title` 和 `url` 两列。同一个 `$search` 值会为两列各绑定一次。与标签过滤一样，通配符 `%` 由应用代码添加，而非来自用户输入——用户的搜索词作为参数绑定。
+搜索查询应用于 `title` 和 `url` 两列。同一个 `$search` 值会为两列各绑定一次。与标签过滤一样，通配符 `%` 由应用代码添加，用户的搜索词作为参数绑定（其中的任何 `%` 或 `_` 也会作为通配符生效）。
 
 ---
 

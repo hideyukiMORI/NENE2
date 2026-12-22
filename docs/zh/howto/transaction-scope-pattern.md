@@ -105,7 +105,7 @@ final class OrderService
 
 ---
 
-## 应用层检查的库存扣减
+## 带应用层检查的库存扣减
 
 ```php
 public function decrement(int $productId, int $qty): void

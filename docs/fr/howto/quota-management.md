@@ -181,7 +181,7 @@ La vérification stricte `is_int()` rejette les floats et les chaînes JSON. La 
 
 ---
 
-## ATK — Test d'attaque mentalité cracker (FT236)
+## ATK — Test d'attaque du point de vue d'un cracker (FT236)
 
 ### ATK-01 — Pas d'authentification
 
@@ -272,7 +272,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 ---
 
-### ATK-07 — `limit_count` extrêmement large
+### ATK-07 — `limit_count` extrêmement grand
 
 **Attaque** : Définir un limit_count à `PHP_INT_MAX` ou `9999999999`.
 
@@ -305,7 +305,7 @@ SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
 UPDATE quota_usage SET usage = usage + 1 WHERE ...;
 COMMIT;
 ```
-Ou utiliser `UPDATE ... SET usage = CASE WHEN usage < ? THEN usage + 1 ELSE usage END RETURNING usage` sur PostgreSQL.
+Ou, sur PostgreSQL, utiliser `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage` ; si aucune ligne n'est retournée, le quota est dépassé.
 
 ---
 
@@ -393,7 +393,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 ---
 
-## Howtos connexes
+## Guides associés
 
 - [`rate-limiting.md`](rate-limiting.md) — limitation de débit au niveau middleware
 - [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — compteur de fenêtre glissante

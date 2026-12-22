@@ -144,7 +144,7 @@ FTS5 は MATCH 値として渡される表現力の高いクエリ言語をサ�
 
 ---
 
-## 無効なクエリハンドリング: try-catch → 400
+## 無効なクエリのハンドリング: try-catch → 400
 
 FTS5 はクエリ構文が無効な場合に `PDOException`（またはそれをラップした例外）をスローします:
 
@@ -174,7 +174,7 @@ private function searchPosts(ServerRequestInterface $request): ResponseInterface
 
 ## 大文字小文字の区別なし
 
-FTS5 は ASCII 文字についてはデフォルトで大文字小文字を区別しません。`php` の検索は `PHP`、`Php`、または `php` を含む投稿にマッチします。非 ASCII の大文字小文字の統一にはカスタムトークナイザー（`unicode61` または `ascii`）が必要です。デフォルトの `porter` トークナイザーは英単語にステミングを適用します。
+FTS5 はデフォルトで大文字小文字を区別しません。`php` の検索は `PHP`、`Php`、または `php` を含む投稿にマッチします。デフォルトのトークナイザーである `unicode61` は、非 ASCII 文字の大文字小文字も統一します。英単語のステミングには、オプションの `porter` トークナイザー（`tokenize='porter'`）が必要です。
 
 ---
 
@@ -212,7 +212,7 @@ GET /posts/search?q=php
 | 関連度ランキング | ✅（`rank`） | ❌ |
 | 複数語検索 | ✅（標準で対応） | ❌（複数の LIKE 必要） |
 | フレーズ検索 | ✅（`"..."`） | 部分的（`%quick brown%`） |
-| 大文字小文字区別なし | ✅（ASCII） | ✅（NOCASE で） |
+| 大文字小文字区別なし | ✅（Unicode） | ✅（ASCII のみ） |
 | プレフィックス検索 | ✅（`php*`） | ✅（`php%`） |
 | カラムスコープ | ✅（`title:php`） | ❌ |
 | セットアップコスト | FTS 仮想テーブル + トリガー | なし |

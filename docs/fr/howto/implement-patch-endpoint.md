@@ -86,7 +86,7 @@ C'est nécessaire, car `JsonRequestBodyParser` rejette les tableaux JSON (voir l
 
 ## 4. Valider les champs PATCH
 
-Valider seulement les champs qui sont **présents**. Ignorer la validation pour les champs absents — ils ne seront pas touchés. Utiliser des paramètres nullable dans la signature du repository pour rendre l'intention explicite :
+Valider seulement les champs qui sont **présents**. Ignorer la validation pour les champs absents — ils ne seront pas touchés. Utiliser des paramètres nullable dans la signature du repository, où `null` signifie « conserver la valeur existante » (cette variante ne permet pas d'effacer un champ avec un `null` explicite) :
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);

@@ -56,7 +56,7 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-Das `ForTenant`-Suffix signalisiert, dass Aufrufer die Mandanten-ID angeben müssen. Außerdem vereinfacht es Code-Reviews: Jede Methode ohne dieses Suffix ist ein Kandidat für eine IDOR-Prüfung.
+Das `ForTenant`-Suffix signalisiert, dass Aufrufer die Mandanten-ID angeben müssen. Außerdem vereinfacht es Code-Reviews: Jede Methode ohne dieses Suffix oder einen expliziten `$tenantId`-Parameter ist ein Kandidat für eine IDOR-Prüfung.
 
 ---
 
@@ -75,7 +75,7 @@ $token = $this->issuer->issue([
 ]);
 ```
 
-Den Claim in Handlern extrahieren und validieren. `is_int()` verwenden — `is_string()` allein ist nicht sicher; MySQL/PostgreSQL können String-zu-Int-Vergleiche stillschweigend ablehnen:
+Den Claim in Handlern extrahieren und validieren. `is_int()` verwenden — `is_string()` allein ist nicht sicher; Datenbanken behandeln String-zu-Int-Vergleiche unterschiedlich (implizite Konvertierung oder ein Fehler):
 
 ```php
 private function tenantId(ServerRequestInterface $request): ?int
@@ -259,3 +259,4 @@ Happy-Path-Tests überprüfen nur, dass der Zugriff auf die Daten des eigenen Ma
 - [`jwt-authentication.md`](jwt-authentication.md) — JWT-Ausstellung und -Verifizierung
 - [`rbac.md`](rbac.md) — Rollenbasierte Zugriffskontrolle auf Basis von JWT
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — Eigentumsprüfungen pro Benutzer
+- `docs/field-trials/2026-05-field-trial-112.md` — Field Trial zur Multi-Tenant-Isolation

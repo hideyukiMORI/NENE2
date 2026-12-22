@@ -95,7 +95,7 @@ return $this->json->create([
 
 `201 Created`, wenn die Reaktion hinzugefügt wird; `200 OK`, wenn sie entfernt wird. Das `added`-Feld im Response-Body ermöglicht es Clients, die beiden Fälle ohne Prüfung des Statuscodes zu unterscheiden.
 
-**Warum `PUT` für Toggle?** `PUT` ist laut HTTP-Semantik idempotent. Ein Einzelbenutzer-Toggle ist in seiner Wirkung idempotent (zwei identische `PUT`s kehren zum Ursprungszustand zurück). Alternativ ist `POST` für einen nicht-idempotenten Toggle akzeptabel; die Wahl hängt von der Team-Konvention ab.
+**Warum `PUT` für Toggle?** `PUT` ist laut HTTP-Semantik idempotent, ein Toggle jedoch nicht: Zwei identische `PUT`s kehren zum Ursprungszustand zurück. `POST` ist daher die strengere Wahl für einen Toggle; hier `PUT` zu verwenden, ist eine Team-Konvention.
 
 ---
 
@@ -197,7 +197,7 @@ Ohne den Constraint würde ein Race zwischen zwei gleichzeitigen `PUT`-Anfragen 
 
 | Entscheidung | Wahl | Begründung |
 |---|---|---|
-| Toggle-Endpunkt | `PUT` | Semantisch angemessen; idempotent |
+| Toggle-Endpunkt | `PUT` | Team-Konvention; beachten, dass ein Toggle nicht idempotent ist |
 | Reaktionsidentität | 4-Spalten-Composite-Key | Keine separate Reaktionstyp-Tabelle erforderlich |
 | `target_type` | Pfadparameter | Ermöglicht einem Endpunkt, mehrere Entitätstypen zu bedienen |
 | `user_id` im Request-Body | Pflichtfeld | Vermeidet Auth-Middleware für dieses FT |

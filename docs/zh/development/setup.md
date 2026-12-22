@@ -26,7 +26,7 @@ cp .env.example .env
 | `APP_ENV` | `local` | 运行时环境 |
 | `NENE2_MACHINE_API_KEY` | *（空）* | 本地开发中留空以禁用机器客户端认证 |
 | `DB_ADAPTER` | `mysql` | `sqlite` 或 `mysql` |
-| `DB_HOST` | `mysql` | 与 Docker Compose 服务名称匹配 |
+| `DB_HOST` | `127.0.0.1` | 宿主机侧默认值；要从 `app` 容器内访问 MySQL，请设置为 `mysql`（Docker Compose 服务名称） |
 
 ## 2. 构建并安装
 
@@ -41,7 +41,7 @@ docker compose run --rm app composer install
 docker compose run --rm app composer check
 ```
 
-该命令依次运行 PHPUnit、PHPStan、PHP-CS-Fixer、OpenAPI 验证和 MCP 目录验证。全新克隆后应全部通过。
+该命令依次运行 PHPUnit、PHPStan、PHP-CS-Fixer、OpenAPI 验证、MCP 目录验证、一致性检查和版本检查。全新克隆后应全部通过。
 
 ## 4. 启动 Web 服务器
 
@@ -69,7 +69,7 @@ curl -i http://localhost:8200/health
 | `http://localhost:8200/health` | 健康检查 |
 | `http://localhost:8200/examples/ping` | Ping 示例 |
 | `http://localhost:8200/examples/notes/{id}` | 按 ID 获取笔记（需要数据库） |
-| `http://localhost:8200/openapi.php` | 原始 OpenAPI JSON |
+| `http://localhost:8200/openapi.php` | 原始 OpenAPI YAML |
 | `http://localhost:8200/docs/` | Swagger UI |
 
 ## 5. 停止服务器
@@ -159,4 +159,4 @@ ports:
 `mysql` 容器在 `docker compose up -d mysql` 后需要几秒才能就绪。等待片刻后重试。
 
 **`DB_HOST` 默认为 `127.0.0.1`，但在 Docker 内连接被拒绝**
-`.env.example` 为宿主机侧运行设置了 `DB_HOST=127.0.0.1`。在 `app` 容器内，`compose.yaml` 会注入 `DB_HOST=mysql`——使用 `docker compose up` 时，请确保你的 `.env` 没有用 `127.0.0.1` 覆盖它。
+`.env.example` 为宿主机侧运行设置了 `DB_HOST=127.0.0.1`。在 `app` 容器内，`compose.yaml` 仅在 `.env` 未设置 `DB_HOST` 时才会注入 `DB_HOST=mysql`——使用 `docker compose up` 时，请确保你的 `.env` 没有用 `127.0.0.1` 覆盖它。

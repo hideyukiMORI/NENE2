@@ -1,4 +1,4 @@
-# Guide de démarrage projet client
+# Guide de démarrage d'un projet client
 
 Ce guide explique comment adapter NENE2 pour en faire un petit projet d'API de type client.
 
@@ -18,7 +18,7 @@ Utilisez ce guide lorsqu'un projet a besoin de :
 
 NENE2 est une fondation `v1.x`. Le cœur du runtime HTTP, les middleware et les frontières de configuration sont stables (voir [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Le code d'exemple Note/Tag sous `src/Example/` est fourni uniquement à titre de référence.
 
-## Sandbox de référence pour essais sur le terrain publics (optionnel)
+## Sandbox de référence d'un essai sur le terrain public (facultatif)
 
 Après le premier jalon local, il peut être utile d'inspecter une **démo publique achevée** qui a suivi la procédure d'échafaudage documentée :
 
@@ -105,7 +105,7 @@ $app = (new RuntimeApplicationFactory(
 
 Les registrars de routes s'exécutent après l'enregistrement des routes intégrées du framework. Pour accéder aux paramètres de chemin, lisez toujours `Router::PARAMETERS_ATTRIBUTE`. Voir `docs/development/endpoint-scaffold.md` pour les détails.
 
-## Premier setup local
+## Première installation locale
 
 Partez d'un clone propre :
 
@@ -162,7 +162,7 @@ Pour le premier endpoint client :
 
 Gardez les premiers endpoints minces. Déplacez le comportement vers des use cases ou de petits services dès qu'une route dépasse la simple démonstration du runtime. Voir `docs/development/domain-layer.md` pour la convention UseCase → RepositoryInterface → adaptateur PDO et le pattern de câblage du conteneur.
 
-## Garder OpenAPI comme contrat de transfert
+## Garder OpenAPI comme contrat de livraison
 
 OpenAPI doit être mis à jour dans la même PR que le comportement de l'endpoint.
 
@@ -196,7 +196,7 @@ Les recommandations sur MCP en local se trouvent dans `docs/integrations/local-m
 
 N'exposez pas via des outils MCP un accès direct à la base de données ou au système de fichiers, ni un comportement réservé à la production.
 
-## Protéger les chemins machine-client
+## Protéger les chemins destinés aux clients machine
 
 Utilisez l'en-tête existant `X-NENE2-API-Key` uniquement pour les chemins destinés aux clients machine.
 
@@ -276,7 +276,7 @@ docker compose run --rm app composer test:database:mysql
 
 La stratégie de base de données se trouve dans `docs/development/test-database-strategy.md`.
 
-## Checklist de transfert
+## Liste de contrôle de livraison
 
 Avant de livrer un projet de type client, vérifiez les points suivants :
 
@@ -299,7 +299,7 @@ Avant de livrer un projet de type client, vérifiez les points suivants :
 - Politique des outils MCP : `docs/integrations/mcp-tools.md`
 - Frontière d'authentification : `docs/development/authentication-boundary.md`
 - Workflow de smoke test des clients machine : `docs/development/machine-client-smoke.md`
-- Stratégie de test de base de données : `docs/development/test-database-strategy.md`
+- Stratégie de base de données de test : `docs/development/test-database-strategy.md`
 - Politique de release : `docs/development/release-v0.1.x-policy.md`
 - Jalon actuel : `docs/milestones/2026-05-client-delivery-hardening.md`
 - Issue GitHub : `#150`

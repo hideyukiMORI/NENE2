@@ -108,7 +108,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 `owner` 角色无法通过 API 分配——仅在创建群组时设置。
 
-## 群主不可被移除
+## 所有者不可被移除
 
 ```php
 $targetRole = MemberRole::tryFrom($targetMembership['role']) ?? MemberRole::Member;
@@ -186,7 +186,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ---
 
-### V-06 — 移除群主 ✅ SAFE
+### V-06 — 移除所有者 ✅ SAFE
 
 **风险**：管理员尝试移除群组所有者。
 **结论**：SAFE — `if ($targetRole === MemberRole::Owner)` → 422。

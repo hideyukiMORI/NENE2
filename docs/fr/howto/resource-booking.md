@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 Contraintes clés :
 - `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — une seule réservation par utilisateur et par créneau.
-- Flag de suppression douce `cancelled` — préserve l'historique tout en permettant de réserver à nouveau.
+- Flag de suppression douce `cancelled` — préserve l'historique tout en permettant à d'autres utilisateurs de réserver à nouveau le créneau (la contrainte `UNIQUE` couvre aussi les lignes annulées, donc le même utilisateur ne le peut pas).
 - Capacité vérifiée au moment de la requête (en comparant le nombre de réservations actives à resource.capacity).
 
 ---
@@ -79,7 +79,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ## Isolation IDOR
 
-Les utilisateurs ne peuvent lire/annuler que leurs propres réservations. Retourner 404 (pas 403) pour ne pas révéler l'existence de la réservation :
+Les utilisateurs ne peuvent lire/annuler que leurs propres réservations. En lecture, retourner 404 (pas 403) pour ne pas révéler l'existence de la réservation (annuler la réservation d'un autre utilisateur retourne 403) :
 
 ```php
 if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {

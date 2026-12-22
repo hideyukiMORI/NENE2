@@ -106,7 +106,7 @@ L'endpoint de vérification retourne toujours 200 avec `{ "valid": false }` pour
 
 ---
 
-## Application de la propriété
+## Contrôle de la propriété
 
 Chaque endpoint propre à un utilisateur vérifie que l'acteur authentifié correspond au propriétaire de la ressource :
 
@@ -174,7 +174,7 @@ La réponse de la liste inclut `id`, `scope`, `label`, `created_at`, `revoked` (
 
 ---
 
-## Résultats du test d'attaque cracker (FT136)
+## Résultats des tests d'attaque de type cracker (FT136)
 
 | Attaque | Attendu | Résultat |
 |--------|----------|--------|

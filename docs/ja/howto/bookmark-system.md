@@ -75,7 +75,7 @@ $items = $this->repo->listByUser($userId, $collection);
 
 コレクションが `null` の場合はすべてのブックマークを返し、空でない文字列の場合はそのコレクションで絞り込みます。
 
-## 削除で 204 vs 404 を返す
+## 削除時は 204 または 404 を返す
 
 - `204 No Content` — ブックマークが存在して削除された
 - `404 Not Found` — ブックマークが存在しなかった
@@ -94,7 +94,7 @@ return $this->responseFactory->createEmpty(204);
 
 ## MySQL スキーマ
 
-MySQL では明示的な `ENGINE=InnoDB` と `AUTO_INCREMENT` 構文が必要です:
+MySQL では `AUTO_INCREMENT` キーワードを使います。`ENGINE=InnoDB`（デフォルトのエンジン）は、外部キーがこれに依存するため明示しています:
 
 ```sql
 CREATE TABLE bookmarks (

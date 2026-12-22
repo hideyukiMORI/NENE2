@@ -52,7 +52,7 @@ CREATE TABLE wishlist_items (
 与内容集合（FT149）不同，没有 `position` 列。
 `UNIQUE (wishlist_id, product_id)` 是幂等添加的 DB 层防御。
 
-## 存在隐藏模式
+## 隐藏资源存在性的模式
 
 ```php
 $isOwner = $actorId !== null && (int) $wishlist['user_id'] === $actorId;
@@ -63,7 +63,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-只有 GET 返回 404。PUT/DELETE/POST items 返回 403，向所有者明示权限不足。
+只有 GET 返回 404。PUT/DELETE/POST items 返回 403，以明确表明缺少所有者权限。
 
 ## 幂等商品添加
 

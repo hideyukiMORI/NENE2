@@ -181,7 +181,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**检查顺序**：会话存在 → 发送者存在 → 发送者是参与者 → 内容有效。存在性检查在访问控制检查之前，防止泄露会话 ID 相关信息。
+**检查顺序**：会话存在 → 发送者存在 → 发送者是参与者 → 内容有效。请注意，这一顺序会让非参与者能够区分会话存在（403）和会话不存在（404）。
 
 ---
 

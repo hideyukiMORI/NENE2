@@ -1,4 +1,4 @@
-# How-to: Event-Sourcing-Hauptbuch
+# How-to: Event-Sourcing-Kontobuch
 
 > **FT-Referenz**: FT310 (`NENE2-FT/eventsourcelog`) — Event-Sourcing-Kontobuch: unveränderliches Event-Log (Append-Only), `replayBalance()` gibt alle Events wieder, um den aktuellen Kontostand zu berechnen, Einzahlungs-/Abhebungs-Events werden niemals gelöscht, strenge Betragsvalidierung mit `is_int()`, max. Betrag 1.000.000.000, separate Konten teilen keinen Saldo, 17 Tests / 24 Assertions PASS.
 
@@ -59,7 +59,7 @@ public function replayBalance(int $aggregateId): int
 
 Der Kontostand wird nirgends gespeichert — er wird durch Wiedergabe aller Events frisch berechnet. Neue Konten starten bei 0 (keine Events). Das Event-Log ist die Quelle der Wahrheit.
 
-## Betragsvalidierung — `is_int()` ist zwingend erforderlich
+## Validierung von Einzahlungen
 
 ```php
 $amount = isset($body['amount']) && is_int($body['amount']) ? $body['amount'] : 0;
@@ -88,7 +88,7 @@ $this->repo->appendEvent($id, 'AccountWithdrawn', ['amount' => $amount], date('c
 
 Den Kontostand vor dem Annehmen einer Abhebung durch Wiedergabe berechnen. Die Überziehungsprüfung erfolgt auf Anwendungsebene — nicht über DB-Constraints (die Event-Zeile kennt keinen „Kontostand danach“).
 
-## Separate Konten teilen keinen Saldo
+## Isolation der Konten
 
 Jedes Konto hat seine eigene `aggregate_id`. `replayBalance()` filtert nach `aggregate_id`, daher gilt:
 - Einzahlungen auf Konto 1 beeinflussen den Kontostand von Konto 2 nicht
@@ -96,7 +96,7 @@ Jedes Konto hat seine eigene `aggregate_id`. `replayBalance()` filtert nach `agg
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

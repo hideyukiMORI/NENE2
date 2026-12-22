@@ -99,7 +99,7 @@ POST /orders
 
 | 字段 | 规则 |
 |-------|------|
-| `customer` | 必填，非空，最多 200 字符 |
+| `customer` | 必填，非空，最多 200 字节（`strlen()`） |
 | `items` | 必填，非空数组 |
 | `items[].product_id` | 整数，≥ 1 |
 | `items[].quantity` | 整数，≥ 1 |

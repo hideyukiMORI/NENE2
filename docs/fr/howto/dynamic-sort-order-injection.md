@@ -82,7 +82,7 @@ public function parseStatus(?string $status): ?string
 
 **Pourquoi `in_array()` plutôt qu'une regex :**
 - `in_array($v, $list, true)` est O(n) — insensible au ReDoS
-- La regex `/^[a-z_]+$/` sur des payloads de 50 caractères contrôlés par l'attaquant peut causer un backtracking catastrophique
+- Une regex telle que `/^[a-z_]+$/` ne vérifie que les caractères : elle accepte donc des noms de colonnes inconnus comme `password` ; une regex plus complexe sur des payloads contrôlés par l'attaquant peut aussi causer un backtracking catastrophique
 - Le troisième argument (`true`) active une comparaison stricte, qui tient compte des types
 
 ### Sensibilité à la casse
@@ -181,9 +181,9 @@ Chaque rejet est instantané (<100ms). La vérification de liste blanche utilise
 | Anti-pattern | Risque |
 |---|---|
 | Interpoler `?sort=` directement : `ORDER BY $sort` | Injection SQL — l'attaquant contrôle entièrement la clause `ORDER BY` |
-| Valider uniquement avec la regex `/^[a-z_]+$/` | ReDoS sur des payloads de 50+ caractères ; autorise les noms de colonnes inconnus comme `password` |
+| Valider uniquement avec la regex `/^[a-z_]+$/` | Autorise les noms de colonnes inconnus comme `password` |
 | Comparaison insensible à la casse (`strcasecmp`) | `ORDER BY CREATED_AT` est du SQL valide mais contourne les tests sensibles à la casse |
 | Paramétrer `ORDER BY $sort` comme valeur de binding | La plupart des drivers DB le traitent silencieusement comme un littéral ou lèvent une erreur |
 | Ne mettre en liste blanche que `sort`, pas la direction `order` | `order=asc; UNION SELECT ...` contourne la vérification de colonne |
 | Faire confiance au tableau `sort[]` après le parsing PSR-7 | `implode(', ', $sort)` avec injection de tableau produit un ORDER BY multi-colonnes |
-| Omettre la liste blanche du filtre `status` | `status=admin' OR '1'='1` devient `WHERE status = 'admin' OR '1'='1'` |
+| Omettre la liste blanche du filtre `status` | Si la valeur est interpolée, `status=admin' OR '1'='1` devient `WHERE status = 'admin' OR '1'='1'` |

@@ -235,12 +235,12 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ### V-08 — Unicode/Homograph-Slug-Angriff ⚠️ EXPOSED
 
-**Risiko**: Angreifer erstellt einen Artikel mit einem Unicode-Titel, der zu denselben Bytes wie ein vorhandener ASCII-Slug normalisiert wird (z.B. `café` → `caf-`), um eine visuell verwirrende URL zu erzeugen.
+**Risiko**: Angreifer erstellt einen Artikel mit einem Unicode-Titel, der zu denselben Bytes wie ein vorhandener ASCII-Slug normalisiert wird (z.B. `café` → `caf`), um eine visuell verwirrende URL zu erzeugen.
 **Befund**: EXPOSED — `SlugHelper::fromTitle()` verwendet `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`. Nicht-ASCII-Zeichen werden durch `-` ersetzt, was zu unerwarteten Kollisionen oder zu Slugs führen kann, die auf `untitled` zurückfallen. Abhilfe: Unicode vor der Slug-Generierung nach ASCII transliterieren (z.B. mit `iconv`); danach verbleibende Nicht-ASCII-Zeichen durch `-` ersetzen.
 
 ---
 
-### V-09 — XSS via im Slug gespeichertem Titel ✅ SAFE
+### V-09 — XSS via im Slug gespeicherten Titel ✅ SAFE
 
 **Risiko**: Titel `<script>alert(1)</script>` erzeugt Slug `script-alert-1-script` — sicherer alphanumerischer Output.
 **Befund**: SAFE — `SlugHelper::fromTitle()` ersetzt alle nicht-alphanumerischen Zeichen durch `-`. Der Slug-Output ist stets `[a-z0-9-]`, was HTML-Injection durch den Slug unmöglich macht.
@@ -273,7 +273,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|
@@ -282,4 +282,4 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 | Kein `UNIQUE`-Constraint auf `articles.slug` | Gleichzeitige Inserts erzeugen doppelte Slugs |
 | Alten Slug bei Titeländerung unverändert lassen | Slug-Drift — URL spiegelt Inhalt nicht mehr wider |
 | Kein Zähler-Limit in `makeUnique` | Angreifer erschöpft Zähler durch Massenerstellung |
-| `!==` zum Vergleichen vorhandener Slugs verwenden | Tücken der Typumwandlung; stets `===` für Slug-Vergleiche verwenden |
+| `!=` zum Vergleichen vorhandener Slugs verwenden | Tücken der Typumwandlung; stets `===` für Slug-Vergleiche verwenden |

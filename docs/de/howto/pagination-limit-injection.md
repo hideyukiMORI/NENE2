@@ -97,7 +97,7 @@ function parseQueryInt(string $raw, int $min, int $max): int
 | `" 10"` | ❌ Abgelehnt | Leerzeichen ist keine Ziffer |
 | `"0x10"` | ❌ Abgelehnt | `x` ist keine Ziffer |
 | `"10\x00"` | ❌ Abgelehnt | Null-Byte ist keine Ziffer |
-| 20-stelliger String | ❌ Abgelehnt | Schutz durch strlen > 18 |
+| 20-stelliger String | ✅ Besteht (ctype) | Wird durch den Schutz `strlen > 18` abgelehnt |
 | ReDoS-Payload `"1...1x"` | ❌ Abgelehnt (schnell) | O(n)-Scan, kein Backtracking |
 
 ### Fehlerfälle
@@ -112,7 +112,7 @@ GET /articles?page=0        → 422  // negativer OFFSET
 GET /articles/cursor?after=99999999999999999999  → 422  // Überlauf
 ```
 
-## Doppelter-Parameter-Angriff
+## Angriff mit doppeltem Parameter
 
 ```php
 GET /articles?limit=5&limit=1000

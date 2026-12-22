@@ -147,11 +147,11 @@ public function fail(int $id, string $error, string $now): ?Message
 | 4. Fehler | 16 s | 2^4 |
 | 5. Fehler | → dead | Retries erschöpft |
 
-`min(2 ** $newRetryCount, 3600)` begrenzt den maximalen Backoff auf 1 Stunde. Für große Retry-Zahlen verhindert dies mehrtägige Verzögerungen, gibt dem Dienst aber trotzdem Zeit zur Erholung.
+`min(2 ** $newRetryCount, 3600)` begrenzt den maximalen Backoff auf 1 Stunde. Da `max_retries` auf 10 begrenzt ist, überschreitet der Backoff nie 512 Sekunden; die Obergrenze spielt also nur eine Rolle, wenn Sie dieses Limit erhöhen.
 
 ---
 
-## Tote Nachrichten wiedergeben
+## Tote Nachrichten erneut einreihen
 
 Eine tote Nachricht kann erneut eingereiht werden, indem sie auf `pending` gesetzt und ihr Retry-Zustand geleert wird:
 

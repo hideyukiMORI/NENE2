@@ -20,7 +20,7 @@ Ce guide explique comment construire un système de groupe où les utilisateurs 
 
 ## Schéma de base de données — IMPORTANT : éviter `groups` comme nom de table
 
-`groups` est un **mot réservé en MySQL** (utilisé dans `GROUP BY`). Utiliser `user_groups` à la place.
+`groups` est un **mot réservé en MySQL** (depuis la version 8.0.2, utilisé dans les clauses de cadre de fenêtre). Utiliser `user_groups` à la place.
 
 ```sql
 -- SQLite

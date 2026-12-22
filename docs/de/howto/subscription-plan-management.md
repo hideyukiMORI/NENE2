@@ -19,7 +19,7 @@ CREATE TABLE plans (
 
 CREATE TABLE subscriptions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id      INTEGER NOT NULL UNIQUE,  -- ein aktives Abonnement pro Benutzer
+    user_id      INTEGER NOT NULL UNIQUE,  -- eine Zeile pro Benutzer; POST reaktiviert ein gekündigtes Abonnement
     plan_slug    TEXT    NOT NULL REFERENCES plans(slug),
     status       TEXT    NOT NULL DEFAULT 'active',  -- 'active' | 'cancelled'
     cancelled_at TEXT,
@@ -147,9 +147,9 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ---
 
-### ATK-04 — Doppeltes Abonnement zur Zahlung-Umgehung 🚫 BLOCKED
+### ATK-04 — Doppeltes Abonnement zur Umgehung der Zahlung 🚫 BLOCKED
 
-**Angriff**: Zwei schnelle `POST /subscribe`-Anfragen einreichen, in der Hoffnung, dass beide eingefügt werden, bevor der UNIQUE-Constraint greift.
+**Angriff**: Zwei schnelle `POST /users/1/subscription`-Anfragen einreichen, in der Hoffnung, dass beide eingefügt werden, bevor der UNIQUE-Constraint greift.
 **Ergebnis**: BLOCKED — `UNIQUE(user_id)` auf der Abonnement-Tabelle verhindert doppelte Zeilen. Das zweite Insert verletzt den Constraint → 409.
 
 ---
@@ -168,7 +168,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ---
 
-### ATK-07 — Für nicht-existierenden Benutzer abonnieren 🚫 BLOCKED
+### ATK-07 — Für nicht existierenden Benutzer abonnieren 🚫 BLOCKED
 
 **Angriff**: `POST /users/9999/subscription  X-Actor-Id: 9999`.
 **Ergebnis**: BLOCKED — Benutzer-Existenz wird vor der Abonnement-Erstellung validiert. 404 zurückgegeben.
@@ -192,7 +192,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-10 — Plan-Slugs via Trial-and-Error enumerieren 🚫 BLOCKED
 
 **Angriff**: `{"plan": "internal"}`, `{"plan": "vip"}` usw. ausprobieren, um verborgene Pläne zu entdecken.
-**Ergebnis**: BLOCKED — Unbekannter Plan → 404. Es entstehen keine Nebeneffekte. Ratenbegrenzung schützt vor Enumeration im großen Maßstab.
+**Ergebnis**: BLOCKED — Unbekannter Plan → 404. Es entstehen keine Nebeneffekte. Ratenbegrenzung hinzufügen, um vor Enumeration im großen Maßstab zu schützen.
 
 ---
 
@@ -231,7 +231,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

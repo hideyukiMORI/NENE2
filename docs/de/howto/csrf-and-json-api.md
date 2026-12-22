@@ -84,7 +84,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 }
 ```
 
-Nach CORS im Middleware-Stack registrieren (zur Reihenfolge siehe CLAUDE.md, Abschnitt 5).
+Nach CORS im Middleware-Stack registrieren (siehe den Abschnitt zur Middleware-Reihenfolge in `CLAUDE.md`).
 
 ### Option 3: CSRF-Token
 

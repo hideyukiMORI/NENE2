@@ -172,7 +172,7 @@ ORDER BY total DESC
 
 ---
 
-## ATK — Test d'attaque cracker-mindset (FT244)
+## ATK — Test d'attaque dans l'état d'esprit d'un cracker (FT244)
 
 ### ATK-01 — Pas d'authentification : comptes et transactions sont publics
 
@@ -247,7 +247,7 @@ curl -X POST /accounts/1/transactions \
 
 ---
 
-### ATK-06 — Montant zéro ou négatif
+### ATK-06 — Montant nul ou négatif
 
 **Attaque** : Soumettre `amount: 0` ou `amount: -100`.
 

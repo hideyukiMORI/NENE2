@@ -99,7 +99,7 @@ POST /orders
 
 | フィールド | ルール |
 |------------|--------|
-| `customer` | 必須、空白のみは不可、最大 200 文字 |
+| `customer` | 必須、空白のみは不可、最大 200 バイト（`strlen()`） |
 | `items` | 必須、空でない配列 |
 | `items[].product_id` | 整数、1 以上 |
 | `items[].quantity` | 整数、1 以上 |

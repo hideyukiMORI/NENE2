@@ -184,7 +184,7 @@ public function register(Router $router): void
 ### V-10 — XSS 载荷作为字面量存储 ✅ SAFE
 
 **风险**：`"name": "<script>alert(1)</script>"` 在浏览器中执行。
-**结论**：SAFE——API 返回 `application/json`；JSON 编码转义 `<` 和 `>`。API 层不渲染 HTML。
+**结论**：SAFE——API 返回 `application/json`，浏览器不会将其渲染为 HTML。JSON 编码不会转义 `<` 和 `>`。API 层不渲染 HTML。
 
 ---
 

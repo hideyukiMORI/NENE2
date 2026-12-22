@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS orders (
 
 `status` est contraint par un `CHECK` au niveau DB comme filet de sécurité. `amount` est
 stocké comme entier (plus petite unité monétaire). `created_at` est une chaîne ISO — les
-comparaisons de dates utilisent l'ordre des chaînes au format `YYYY-MM-DD`, qui est lexicographiquement
+comparaisons de dates utilisent l'ordre des chaînes au format ISO, qui est lexicographiquement
 cohérent avec l'ordre chronologique.
 
 ---
@@ -134,7 +134,7 @@ $limit = min((int) $q['limit'], self::MAX_LIMIT);
 ```
 
 `min(..., MAX_LIMIT)` empêche les clients de demander plus de 100 articles. Note :
-`is_numeric($q['limit'])` est utilisé ici (plutôt que `is_int`) car les valeurs issues de la chaîne de requête
+valider d'abord la valeur avec `is_numeric($q['limit'])` (plutôt que `is_int`), car les valeurs issues de la chaîne de requête
 sont toujours des chaînes — `is_int` échouerait toujours sur ces valeurs.
 
 ---
@@ -211,7 +211,7 @@ où l'ordre lexicographique correspond à l'ordre chronologique.
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`event-analytics-api.md`](event-analytics-api.md) — analyse de blobs JSON avec `json_extract()`, regroupement `COUNT(DISTINCT)`
 - [`cqrs-pattern.md`](cqrs-pattern.md) — Vue SQL comme modèle de lecture pour l'agrégation de commandes

@@ -116,7 +116,7 @@ final readonly class AppServiceProvider implements ServiceProviderInterface
 
 ---
 
-## 3. ハンドラで HtmlResponseFactory を使う
+## 3. ハンドラーで HtmlResponseFactory を使う
 
 `HtmlResponseFactory` をハンドラーに注入して `create()` を呼び出します:
 
@@ -227,7 +227,7 @@ $registerRoutes = static function (Router $router) use ($container): void {
 
 ---
 
-## 7. HTML ハンドラをテストする
+## 7. HTML ハンドラーをテストする
 
 レンダラーをモックせずに、レスポンス全体をテストします。実際のテンプレートディレクトリを用意するだけです:
 
@@ -266,7 +266,7 @@ public function testHomeReturnsHtml(): void
 - `HtmlEscaper` は `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5` を使用します。`"` と `'` の両方がエスケープされ、無効な UTF-8 シーケンスは破棄されるのではなく置換されます。
 - ディレクトリトラバーサル（`../`）はパス解決ステップでブロックされます。チェック前にファイルシステムアクセスは発生しません。
 
-`Nene2\View\*` の安定 API 保証については [ADR 0009](../adr/0009-v1.0-public-api-scope.md) を参照してください。
+`Nene2\View\*` の安定 API 保証については [ADR 0009](../../adr/0009-v1.0-public-api-scope.md) を参照してください。
 
 ---
 

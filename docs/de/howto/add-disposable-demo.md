@@ -288,7 +288,7 @@ Response-Nachbearbeitung —, akzeptiert `DemoRouteRegistrar` jedes
 PSR-15-`RequestHandlerInterface`; Sie können `StartDisposableDemoHandler` also in einen
 Decorator wickeln, statt die Routen-Registrierung neu zu implementieren.
 
-## 9. Per Cron sweepen
+## 9. Per Cron aufräumen
 
 ```php
 // tools/sweep-demo.php — stündlich ausführen
@@ -317,7 +317,7 @@ also niemals aus.
 
 ---
 
-## HTTP-Oberfläche
+## HTTP-Schnittstelle
 
 | Situation | Antwort |
 |---|---|

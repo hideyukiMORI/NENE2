@@ -145,7 +145,7 @@ private function resolveActorId(ServerRequestInterface $request): int
 
 ---
 
-## Nachricht-Senden-Handler
+## Handler zum Senden von Nachrichten
 
 ```php
 private function sendMessage(ServerRequestInterface $request): ResponseInterface
@@ -181,11 +181,11 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Reihenfolge der Prüfungen**: Konversation existiert → Absender existiert → Absender ist Teilnehmer → Inhalt gültig. Existenzprüfungen vor Zugriffsprüfungen verhindern Informationslecks über Konversations-IDs.
+**Reihenfolge der Prüfungen**: Konversation existiert → Absender existiert → Absender ist Teilnehmer → Inhalt gültig. Beachten Sie, dass ein Nicht-Teilnehmer durch diese Reihenfolge eine bestehende Konversation (403) von einer fehlenden (404) unterscheiden kann.
 
 ---
 
-## Nachrichten-Lesen-Handler — GET ohne Body
+## Handler zum Lesen von Nachrichten — GET ohne Body
 
 Für GET-Endpunkte, die Identität erfordern (`listMessages`, `listUserConversations`), kommt der Akteur aus dem `X-User-Id`-Header. **`JsonRequestBodyParser::parse()` darf nicht bei GET-Anfragen aufgerufen werden** — es gibt 400 zurück, weil GET-Anfragen keinen JSON-Body haben.
 

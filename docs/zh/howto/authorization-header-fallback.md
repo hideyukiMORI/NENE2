@@ -43,7 +43,7 @@ $app = (new RuntimeApplicationFactory(
 允许列表，因此传给 factory 的 `allowedOrigins` 就是全部所需的 CORS 配置。若还要允许其他
 自定义请求头，请通过 `corsAllowedHeaders` 传入完整列表。
 
-## 或者手动接线
+## 或者手动配置
 
 在手工组装的管道中，将它放在认证中间件之前的任意位置：
 

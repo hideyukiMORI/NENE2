@@ -102,7 +102,7 @@ $this->repository->markMagicLinkUsed($linkId, $now);
 
 同一个 Magic Link 不能被使用两次。这样可防止被截获的链接遭到重用。
 
-### 会话使失效（注销）
+### 使会话失效（注销）
 
 ```php
 // 注销始终返回 204 — 不泄露会话是否存在

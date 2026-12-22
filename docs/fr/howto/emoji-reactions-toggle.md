@@ -95,7 +95,7 @@ return $this->json->create([
 
 `201 Created` quand la réaction est ajoutée ; `200 OK` quand elle est supprimée. Le champ `added` dans le corps de la réponse permet aux clients de distinguer les deux cas sans vérifier le code de statut.
 
-**Pourquoi `PUT` pour la bascule ?** `PUT` est idempotent selon la sémantique HTTP. Une bascule mono-utilisateur est idempotente dans ses effets (deux `PUT` identiques reviennent à l'état original). Sinon, `POST` est acceptable pour une bascule non idempotente ; le choix dépend des conventions de l'équipe.
+**Pourquoi `PUT` pour la bascule ?** `PUT` est idempotent selon la sémantique HTTP, mais une bascule ne l'est pas : deux `PUT` identiques reviennent à l'état original. `POST` est donc le choix le plus strict pour une bascule ; utiliser `PUT` ici est une convention d'équipe.
 
 ---
 
@@ -197,7 +197,7 @@ Sans la contrainte, une condition de concurrence entre deux requêtes `PUT` conc
 
 | Décision | Choix | Justification |
 |---|---|---|
-| Endpoint de bascule | `PUT` | Sémantiquement approprié ; idempotent |
+| Endpoint de bascule | `PUT` | Convention d'équipe ; à noter qu'une bascule n'est pas idempotente |
 | Identité de réaction | Clé composite à 4 colonnes | Aucune table séparée de types de réaction n'est nécessaire |
 | `target_type` | Paramètre de chemin | Permet à un endpoint de servir plusieurs types d'entités |
 | `user_id` dans le corps de requête | Champ requis | Évite d'avoir besoin d'un middleware d'auth pour ce FT |

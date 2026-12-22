@@ -10,7 +10,7 @@
 |---|---|
 | 用户隔离 | 每个查询都有 `WHERE user_id = :uid`——不可能发生 IDOR |
 | 管理员永远看不到值 | 管理员端点只返回 `user_id + key` |
-| HMAC 完整性 | `HMAC-SHA256(userId|key|value, secret)` 按条目存储 |
+| HMAC 完整性 | `HMAC-SHA256(userId\|key\|value, secret)` 按条目存储 |
 | 密钥名称校验 | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)`——安全，无 ReDoS 风险 |
 | 用户 ID 校验 | `ctype_digit()` + 长度检查 + `> 0` 检查 |
 | 管理员密钥 | `hash_equals()` 恒定时间比较，密钥为空时一律拒绝（故障关闭） |
@@ -99,7 +99,7 @@ public function toAdminArray(): array
 
 ---
 
-## 密钥校验
+## 密钥名称校验
 
 ```php
 private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';

@@ -231,8 +231,7 @@ Routen des Frameworks zuerst geprüft werden.
 | `/examples/protected` | GET | Beispiel für einen geschützten Endpunkt (bei konfiguriertem JWT) |
 
 Wenn Ihre Anwendung eine Startseite benötigt, verwenden Sie einen anderen Pfad (z. B. `/welcome`,
-`/home`) oder liefern Sie das HTML über die Smoke-Antwort des Frameworks aus, indem Sie einen
-Health-Check registrieren.
+`/home`).
 
 ---
 

@@ -182,7 +182,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | Menace | Contre-mesure |
 |--------|---------------|
 | IDOR | `/waitlist/me` pour soi uniquement, ne pas inclure `user_id` dans la réponse |
-| Écoute de la clé admin | Comparaison en temps constant avec `hash_equals()` |
+| Interception de la clé admin | Comparaison en temps constant avec `hash_equals()` |
 | Débordement d'entier | Garde `strlen > 18` |
 | Double inscription | Contrainte `UNIQUE(user_id)` → 409 |
 | Transition d'état non autorisée | `isTerminal()` interdit les changements après l'état terminal |
@@ -213,7 +213,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## Guides liés
+## Guides associés
 
 - [Gestion des annonces système](system-announcement-management.md) — pattern d'authentification par clé admin (même usage de `hash_equals()`)
 - [Gestion du consentement de confidentialité](privacy-consent-management.md) — UPSERT et opérations idempotentes

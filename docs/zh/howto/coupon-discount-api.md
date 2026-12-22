@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 ```
 
-`UNIQUE(coupon_id, user_id)` 防止同一用户对同一优惠券兑换两次。`code` 上的索引加速按优惠码字符串的查找。
+`UNIQUE(coupon_id, user_id)` 防止同一用户对同一优惠券兑换两次。`code` 上的 `UNIQUE` 约束已经为按优惠码字符串的查找创建了索引，因此 `idx_coupons_code` 是多余的。
 
 ## 端点
 
@@ -137,7 +137,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 如果请求头缺失或格式错误，则返回 `null` → 400 Bad Request。
 
-## UNIQUE(coupon_id, user_id)——幂等兑换
+## UNIQUE(coupon_id, user_id)——每用户限兑一次
 
 数据库约束在存储层面防止重复兑换。应用在插入前也通过仓库检查，返回 `'already_redeemed'` 而非依赖数据库异常。
 

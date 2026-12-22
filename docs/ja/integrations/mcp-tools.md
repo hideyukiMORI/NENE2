@@ -2,7 +2,7 @@
 
 NENE2 の MCP ツールは、データベースやファイルシステムへの隠れたショートカットではなく、文書化された境界を通じてアプリケーション機能を公開する必要があります。
 
-## ポジション
+## 位置づけ
 
 MCP は、API を利用する側に位置する統合レイヤーです。
 
@@ -30,7 +30,7 @@ NENE2 の LLM 支援によるデリバリーの方向性は `docs/integrations/l
 
 最初の機械可読 MCP ツールカタログは `docs/mcp/tools.json` にあります。
 
-提供済みの OpenAPI オペレーションに対応したツールメタデータとして、**read ツール 6 個**（Note と Tag の一覧/取得）と **write ツール 6 個**（Note と Tag の作成/更新/削除）が含まれています。`NENE2_LOCAL_JWT_SECRET` が設定されている場合、write ツールには有効な Bearer JWT が必要です。カタログは以下で検証されます:
+提供済みの OpenAPI オペレーションに対応したツールメタデータとして、**read ツール 9 個**（Note と Tag の一覧/取得に加え、health、smoke、ping、protected、データベースプリフライトの各チェック）と **write ツール 6 個**（Note と Tag の作成/更新/削除）が含まれています。write ツールには有効な Bearer JWT が必要で、`NENE2_LOCAL_JWT_SECRET` が設定されている場合にのみ利用できます。カタログは以下で検証されます:
 
 ```bash
 docker compose run --rm app composer mcp

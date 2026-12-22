@@ -23,7 +23,7 @@ Inclut une évaluation des vulnérabilités de cette conception sans authentific
 
 ---
 
-## Schéma : colonne entière `current_version`
+## Schéma : colonne de type entier `current_version`
 
 ```sql
 CREATE TABLE articles (
@@ -110,7 +110,7 @@ Le numéro de version est lu, incrémenté en PHP, puis réécrit. Sans transact
 les mises à jour concurrentes peuvent produire des numéros de version en doublon — la
 contrainte `UNIQUE(article_id, version)` détectera cela, mais l'`UPDATE` de
 `articles` peut réussir avant que l'`INSERT` dans `article_versions` n'échoue, laissant
-le `current_version` de l'article en avance sur son historique.
+le contenu de l'article désynchronisé de son historique.
 
 ---
 
@@ -266,15 +266,15 @@ nombre de lignes de `article_versions`, ou un article peut exister sans enregist
 
 ### V-08 — Retour arrière vers une version d'un autre article
 
-**Attaque** : Soumettre un retour arrière avec un numéro de `version` qui existe pour un
+**Attaque** : Soumettre un retour arrière avec un numéro de `version` qui n'existe que pour un
 article différent.
 
 ```bash
-# L'article 1 a les versions 1-3 ; L'article 2 a la version 1
-POST /articles/1/rollback  {"version": 1}
+# L'article 1 a les versions 1-3 ; L'article 2 a les versions 1-5
+POST /articles/1/rollback  {"version": 5}
 ```
 
-**Observé** : `findVersion(articleId=1, version=1)` utilise `WHERE article_id = ? AND version = ?`
+**Observé** : `findVersion(articleId=1, version=5)` utilise `WHERE article_id = ? AND version = ?`
 — il ne trouve que les versions appartenant à l'article 1. Une version qui existe pour l'article 2
 n'est pas retournée.
 
@@ -334,7 +334,7 @@ aucun cas particulier n'est nécessaire.
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`document-versioning.md`](document-versioning.md) — approche du flag `is_current` avec `DatabaseTransactionManagerInterface`
 - [`content-versioning.md`](content-versioning.md) — versionnage de contenu avec des numéros de version linéaires

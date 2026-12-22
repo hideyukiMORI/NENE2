@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON events (type, id DESC);
 
 ## 事件类型白名单（VULN-B）
 
-严格的事件类型白名单可以防止批量赋值和任意事件注入：
+严格的事件类型白名单可以防止任意事件注入：
 
 ```php
 private const array ALLOWED_TYPES = [
@@ -101,14 +101,14 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 - **VULN-B**：`in_array(..., strict: true)` 阻止任何不在列表中的事件类型
 - **VULN-C**：IDOR 返回 404，向未授权调用者隐藏动态的存在
 - **VULN-D**：管理员校验 fail-closed（失败即拒绝）——管理员密钥为空时，校验始终返回 false
-- **VULN-F**：`is_array($payload)` 确保载荷始终是 JSON 对象，而非标量
+- **VULN-F**：`is_array($payload)` 确保载荷始终是 JSON 对象或数组，而非标量
 - **VULN-G**：`ctype_digit()` 保护 `userId` 路径参数
 - **VULN-I**：`clampInt()` 限制 `limit`（1–100）和 `offset`（0–MAX_INT）的范围
 
 ## 安全模式
 
 - **`ctype_digit()`**：对路径参数进行抗 ReDoS 的整数验证
-- **`is_array()`**：载荷必须是 JSON 对象（PHP 中的 array）——不能是字符串、数字或 null
+- **`is_array()`**：载荷必须是 JSON 对象或数组（两者在 PHP 中都是 array）——不能是字符串、数字或 null
 - **参数化查询**：所有 SQL 使用 `:named` 参数——不进行字符串拼接
 - **`in_array(..., true)`**：严格比较，防止利用类型强制转换绕过校验
 
@@ -119,8 +119,8 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 | 反模式 | 风险 |
 |---|---|
 | 接受自由格式的事件类型字符串 | 不受控的类型污染动态；难以构建针对特定类型的查询 |
-| 不经 JSON 验证直接以 TEXT 存储载荷 | 标量/数组会导致下游消费者出错；用 `is_array($payload)` 确保载荷是 JSON 对象 |
+| 不经 JSON 验证直接以 TEXT 存储载荷 | 标量会导致下游消费者出错；`is_array($payload)` 会拒绝标量 |
 | 信任查询字符串中的原始 `limit` | 无上限 → 大数据集上的全表扫描 |
-| 使用不带 `true` 的 `in_array($type, TYPES)` | 松散比较；某些 PHP 版本中 `0 == 'post_created'` 为真 |
+| 使用不带 `true` 的 `in_array($type, TYPES)` | 松散比较；在 PHP 8.0 之前的版本中 `0 == 'post_created'` 为真 |
 | 无权访问的用户请求动态时返回 403 | 会暴露该用户存在这一事实；应使用 404 防止用户枚举 |
 | 只在 `user_id` 上建索引 | 复合索引中缺少 `id DESC` 会导致动态数据量较大时 ORDER BY 变慢 |

@@ -101,7 +101,7 @@ GROUP BY strftime('%Y-%m-%d', occurred_at)
 ORDER BY day ASC
 ```
 
-`strftime('%Y-%m-%d', ...)` 将 ISO 8601 日期时间字符串截断为日期部分。当 `occurred_at` 以 UTC 存储时（例如 `2026-05-27T09:00:00Z`），这在 SQLite 中有效。带非 UTC 偏移量存储的时间会按原始字符串分桶，而非转换为本地时间——如果日期边界语义重要，写入时请规范化为 UTC。
+`strftime('%Y-%m-%d', ...)` 将 ISO 8601 日期时间字符串截断为日期部分。当 `occurred_at` 以 UTC 存储时（例如 `2026-05-27T09:00:00Z`），这在 SQLite 中有效。带非 UTC 偏移量存储的时间会在分桶前转换为 UTC，而非转换为本地时间——如果日期边界语义重要，写入时请规范化为 UTC。
 
 ---
 
@@ -170,7 +170,7 @@ CREATE INDEX idx_events_user     ON events(user_id);
 SQLite 中 `properties` 上的 `json_extract()` 查询在没有生成列的情况下无法使用索引。对于大数据量的属性过滤，考虑添加生成列：
 
 ```sql
-ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) STORED;
+ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) VIRTUAL;
 CREATE INDEX idx_events_prop_path ON events(prop_path);
 ```
 
@@ -186,7 +186,7 @@ $properties = isset($body['properties']) && is_array($body['properties'])
     : '{}';
 ```
 
-`is_array($body['properties'])` 拒绝 JSON 标量和数组（数组在 PHP 中解码为 array，但不是对象）。使用 `JSON_THROW_ON_ERROR` 确保编码失败抛出异常，而非静默返回 `false`。
+`is_array($body['properties'])` 拒绝 JSON 标量，但不拒绝 JSON 数组（数组在 PHP 中同样解码为 array）。使用 `JSON_THROW_ON_ERROR` 确保编码失败抛出异常，而非静默返回 `false`。
 
 序列化时，properties 解码回 PHP 数组，并作为嵌套对象嵌入响应：
 

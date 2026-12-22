@@ -82,7 +82,7 @@ if ($statusRaw !== null && $status === null) {
 
 ## 使用 `array_key_exists` 处理可空字段
 
-`rating` 和 `note` 是可空的——调用者可以显式将其设为 `null` 以清除值。使用 `isset()` 会遗漏显式发送的 `null`。应使用 `array_key_exists()`：
+`rating` 是可空的——调用者可以显式将其设为 `null` 以清除值。使用 `isset()` 会遗漏显式发送的 `null`。应使用 `array_key_exists()`：
 
 ```php
 // ✓ 正确：区分缺失与显式 null

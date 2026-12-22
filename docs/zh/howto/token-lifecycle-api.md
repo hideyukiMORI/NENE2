@@ -84,9 +84,9 @@ public function verifyToken(string $rawToken): ?array
     }
 
     return [
-        'valid'   => !isset($arr['revoked_at']),
-        'user_id' => (int) $arr['user_id'],
-        'scope'   => (string) $arr['scope'],
+        'valid'   => !isset($row['revoked_at']),
+        'user_id' => (int) $row['user_id'],
+        'scope'   => (string) $row['scope'],
     ];
 }
 ```
@@ -242,7 +242,7 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-12 — 通过 verify 响应降级 scope 🚫 BLOCKED
+### ATK-12 — 通过 verify 响应提升 scope 🚫 BLOCKED
 
 **攻击**：获取 `read` scope 的 token 后，尝试通过发送修改过的请求体，在 verify 响应中伪造 `scope: write`。
 **结果**：BLOCKED — `/tokens/verify` 只接受原始 token 字符串；scope 从 DB 行读取，不来自任何客户端提供的字段。客户端无法影响返回的 scope。

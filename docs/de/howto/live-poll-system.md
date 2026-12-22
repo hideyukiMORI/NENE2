@@ -80,7 +80,7 @@ if (!$this->isAdmin($req)) {
 
 ## Umfragen mit Optionen erstellen
 
-Prüfen, dass mindestens 2 Optionen vorhanden sind; dann die Umfrage und ihre Optionen in einer Transaktion einfügen:
+Prüfen, dass mindestens 2 Optionen vorhanden sind; dann die Umfrage und ihre Optionen einfügen (die Inserts in Produktion in eine Transaktion einschließen):
 
 ```php
 public function create(string $question, array $options): array

@@ -104,7 +104,7 @@ $category = array_key_exists('category', $body) ? $body['category'] : null;
 $note     = array_key_exists('note', $body)     ? $body['note']     : null;
 ```
 
-`array_key_exists()` 能区分"字段未提供"和"字段值为 null"。只有提供的字段才会被校验和更新。
+`array_key_exists()` 能区分"字段未提供"和"字段值为 null"；上面的代码把两种情况都映射为 `null`，因此如果字段可以用 `null` 清空，请保留它的结果。只有提供的字段才会被校验和更新。
 
 ## 日期范围过滤
 

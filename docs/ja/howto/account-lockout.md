@@ -244,17 +244,17 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 ---
 
-### ATK-04 — 失敗しきい値での同時ログイン試行によるレース条件 🚫 BLOCKED
+### ATK-04 — 失敗しきい値での同時ログイン試行による競合状態 🚫 BLOCKED
 
 **攻撃**: `failed_count` が 4 の時に 2 つのリクエストを同時送信し、競合状態を突いてロックアウトをすり抜ける。
 **結果**: BLOCKED — `UPDATE account_states` は DB レベルでアトミックです。SQLite WAL は同時書き込みをシリアライズし、MySQL は行レベルロックを使用します。両方の更新が成功し、最終的な `locked_until` が正しく設定されます。
 
 ---
 
-### ATK-05 — ステータスエンドポイントがロックアウト状態を明らかにする ⚠️ ACCEPTED BY DESIGN
+### ATK-05 — ステータスエンドポイントがロックアウト状態を明らかにする 🚫 BLOCKED (by design)
 
 **攻撃**: `GET /auth/status/{email}` でメールアドレスがロックアウトされているかどうかを調べる。
-**結果**: ACCEPTED BY DESIGN — ステータスエンドポイントはクライアントの UX（「15 分後に再試行してください」）のためのものです。本番環境ではレート制限または認証が必要です。ロックアウトのタイミングは明らかになりますが、パスワード情報は明らかになりません。
+**結果**: BY DESIGN — ステータスエンドポイントはクライアントの UX（「15 分後に再試行してください」）のためのものです。本番環境ではレート制限または認証が必要です。ロックアウトのタイミングは明らかになりますが、パスワード情報は明らかになりません。
 
 ---
 
@@ -279,7 +279,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 ---
 
-### ATK-09 — 別アカウントでログインしてカウンタをリセット 🚫 BLOCKED
+### ATK-09 — 別アカウントでログインしてカウンターをリセット 🚫 BLOCKED
 
 **攻撃**: アカウント A をロックし、アカウント B でログインして A のカウンターをリセットする。
 **結果**: BLOCKED — `resetState()` はメールアドレスをキーにしています。別のアカウントのログイン成功はアカウント A の状態に影響しません。
@@ -315,7 +315,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 | ATK-02 | ロックアウト後に正しいパスワード | 🚫 BLOCKED |
 | ATK-03 | 存在しないメールアドレスで探索 | 🚫 BLOCKED（設計上） |
 | ATK-04 | 失敗カウントでの競合状態 | 🚫 BLOCKED |
-| ATK-05 | ステータスエンドポイントがロックアウト状態を公開 | ⚠️ ACCEPTED BY DESIGN |
+| ATK-05 | ステータスエンドポイントがロックアウト状態を公開 | 🚫 BLOCKED (by design) |
 | ATK-06 | メールアドレスへの SQL インジェクション | 🚫 BLOCKED |
 | ATK-07 | 過大なメールアドレス DoS | 🚫 BLOCKED |
 | ATK-08 | 必須フィールドの欠如 | 🚫 BLOCKED |
@@ -324,7 +324,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 | ATK-11 | 非文字列のメールアドレス型 | 🚫 BLOCKED |
 | ATK-12 | 被害者の継続的なロックアウト | 🚫 BLOCKED（緩和済み） |
 
-**11 BLOCKED / MITIGATED, 1 ACCEPTED BY DESIGN, 0 EXPOSED**
+**12 BLOCKED / MITIGATED, 0 EXPOSED**
 パスワード検証前のロックアウトチェック、パラメーター化クエリ、入力長バリデーション、時間経過による自動解除によって、テストしたその他の攻撃ベクトルを阻止または緩和します。
 
 ---

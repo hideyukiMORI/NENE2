@@ -147,7 +147,7 @@ public function fail(int $id, string $error, string $now): ?Message
 | 第 4 次失败 | 16 秒 | 2^4 |
 | 第 5 次失败 | → dead | 重试已耗尽 |
 
-`min(2 ** $newRetryCount, 3600)` 将最大退避时间限制在 1 小时。当重试次数较多时，这可以避免长达数天的延迟，同时仍为服务留出恢复时间。
+`min(2 ** $newRetryCount, 3600)` 将最大退避时间限制在 1 小时。由于 `max_retries` 限制为 10，退避时间永远不会超过 512 秒，因此只有提高该限制时，这个上限才起作用。
 
 ---
 
@@ -179,7 +179,7 @@ public function replay(int $id, string $now): ?Message
 
 ---
 
-## 多具名队列
+## 多个具名队列
 
 `{queue}` 路径参数按名称路由消息。任何非空字符串均有效：
 

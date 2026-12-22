@@ -1,4 +1,4 @@
-# Verrouillage de compte (Protection contre le brute-force)
+# Verrouillage de compte (protection contre les attaques par force brute)
 
 > **Référence FT** : FT280 (`NENE2-FT/lockoutlog`) — Verrouillage de compte : 5 tentatives échouées déclenchent un verrouillage de 15 minutes (423 Locked), mot de passe correct bloqué pendant le verrouillage, un succès réinitialise le compteur, vérification de mot de passe Argon2id, tests d'intégration MySQL, 27 tests passent / 5 ignorés (MySQL), 44 assertions PASS.
 >
@@ -61,7 +61,7 @@ $this->repo->resetState($email, $now);
 return 200;
 ```
 
-La vérification du verrouillage a lieu **avant** celle du mot de passe. L'état de verrouillage n'est écrit que pour les **utilisateurs existants** — les emails inconnus retournent 401 sans créer de ligne `account_state` (ce qui évite d'épuiser l'espace de stockage).
+La vérification du verrouillage a lieu **avant** celle du mot de passe. Les échecs ne sont enregistrés que pour les **utilisateurs existants** — les emails inconnus retournent 401 sans incrémenter de compteur d'échecs.
 
 ## Vérification du verrouillage
 
@@ -121,7 +121,7 @@ if ($user === null || !$user->verifyPassword($pass)) {
 }
 ```
 
-Un attaquant ne peut pas distinguer « compte inexistant » de « mauvais mot de passe » via la réponse HTTP.
+Avant le verrouillage, un attaquant ne peut pas distinguer « compte inexistant » de « mauvais mot de passe » via la réponse HTTP. Après cinq échecs, en revanche, seul un compte existant retourne 423.
 
 ## Schéma MySQL
 
@@ -221,7 +221,7 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 
 ---
 
-## Évaluation ATK — Test d'attaque par esprit de cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Brute-force jusqu'au verrouillage 🚫 BLOCKED
 
@@ -240,7 +240,7 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 ### ATK-03 — Sonder un email inexistant pour éviter le verrouillage sur les vrais comptes 🚫 BLOCKED (par conception)
 
 **Attaque** : Utiliser un email inexistant pour sonder sans déclencher le verrouillage sur les vrais comptes.
-**Résultat** : BLOCKED (par conception) — les emails inexistants n'accumulent pas d'échecs, ce qui protège l'espace de stockage. Les vrais comptes sont protégés par leur propre état de verrouillage. Sonder de faux emails ne révèle rien sur les vrais comptes.
+**Résultat** : BLOCKED (par conception) — les emails inexistants n'accumulent pas d'échecs. Les vrais comptes sont protégés par leur propre état de verrouillage. Sonder de faux emails n'affecte pas les vrais comptes.
 
 ---
 
@@ -293,14 +293,14 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 
 ---
 
-### ATK-11 — Type d'email non-chaîne pour contourner la vérification is_string 🚫 BLOCKED
+### ATK-11 — Email d'un type autre que chaîne pour contourner la vérification is_string 🚫 BLOCKED
 
 **Attaque** : Envoyer `{"email": 12345, "password": "x"}` (email entier).
 **Résultat** : BLOCKED — vérification `is_string($body['email'])` → false → `$email = ''` → 422.
 
 ---
 
-### ATK-12 — Verrouillage soutenu d'une victime (attaque de disponibilité) 🚫 BLOCKED (atténué)
+### ATK-12 — Verrouillage prolongé d'une victime (attaque contre la disponibilité) 🚫 BLOCKED (atténué)
 
 **Attaque** : Un utilisateur malveillant provoque de manière répétée des échecs de connexion sur l'email de la victime afin de maintenir un verrouillage permanent.
 **Résultat** : MITIGATED — le verrouillage est basé sur le temps (15 minutes). Il expire automatiquement ; pas d'interdiction permanente. Une attaque soutenue peut renouveler sans cesse le verrouillage de 15 minutes mais ne peut pas désactiver le compte de façon permanente. Renforcement en production : CAPTCHA, limitation de débit par IP et notification de l'utilisateur par email.
@@ -325,7 +325,7 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 | ATK-12 | Verrouillage prolongé de la victime | 🚫 BLOCKED (atténué) |
 
 **12 BLOCKED / MITIGATED, 0 EXPOSED**
-La vérification du verrouillage avant celle du mot de passe, les requêtes paramétrées, la validation de la longueur des entrées et l'expiration automatique empêchent tous les vecteurs d'attaque testés.
+La vérification du verrouillage avant celle du mot de passe, les requêtes paramétrées, la validation de la longueur des entrées et l'expiration automatique bloquent ou atténuent les autres vecteurs d'attaque testés.
 
 ---
 

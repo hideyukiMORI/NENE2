@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS rate_limit_windows (
 CREATE INDEX IF NOT EXISTS idx_rl_key_window ON rate_limit_windows(key, window_start);
 ```
 
-`PRIMARY KEY(key, window_start)` は各（クライアント、ウィンドウ）ペアのカウンターを一意に識別します。インデックスは upsert 検索を高速にします。別の `api_calls` ログテーブルが監査目的で各成功リクエストを記録します。
+`PRIMARY KEY(key, window_start)` は各（クライアント、ウィンドウ）ペアのカウンターを一意に識別します。upsert 検索には主キーのインデックスがすでに使えるため、`idx_rl_key_window` は冗長です。別の `api_calls` ログテーブルが監査目的で各成功リクエストを記録します。
 
 ---
 
@@ -78,9 +78,9 @@ private function truncateToWindow(string $now): string
 `$ts % $windowSeconds` は現在のウィンドウ内のオフセットです。引き算するとウィンドウ開始タイムスタンプが得られます。`2026-01-01T00:00:45Z` での 60 秒ウィンドウの場合:
 
 ```
-ts     = 1751328045  （Unix タイムスタンプ）
+ts     = 1767225645  （Unix タイムスタンプ）
 ts % 60 = 45
-bucket = 1751328045 - 45 = 1751328000  → 2026-01-01T00:00:00Z
+bucket = 1767225645 - 45 = 1767225600  → 2026-01-01T00:00:00Z
 ```
 
 `:00` から `:59` までのすべてのリクエストが同じ `window_start = 2026-01-01T00:00:00Z` を共有します。`:60` で新しいウィンドウが開始し、カウンターがリセットされます。
@@ -184,7 +184,7 @@ public function pruneExpired(string $now): int
 
 古いウィンドウは時間とともに蓄積されます。`pruneExpired()` はウィンドウ 2 つ分の期間より古い行を削除します（現在のウィンドウと前のウィンドウは保持され、それより古いものは削除されます）。
 
-`pruneExpired()` は、バックグラウンドタスクから実行するか、各リクエストの後にサンプリングして（例: `rand(0, 99) === 0` でリクエストの約 1% だけ）実行してください:
+`pruneExpired()` は、バックグラウンドタスクから実行するか、各リクエストの後にサンプリングして（例: `random_int(0, 99) === 0` でリクエストの約 1% だけ）実行してください:
 
 ```php
 if (random_int(0, 99) === 0) {
@@ -200,7 +200,7 @@ if (random_int(0, 99) === 0) {
 $limiter = new SqliteRateLimiter($executor, limit: 3, windowSeconds: 60);
 ```
 
-`limit` と `windowSeconds` は構築時に注入されます。エンドポイントごとに、設定の異なるリミッターインスタンスを使用できます:
+`limit` と `windowSeconds` は構築時に注入されます。エンドポイントごとに、設定の異なるリミッターインスタンスを使用できます（1 つのテーブルを共有するため、それぞれ異なるキーを使ってください）:
 
 ```php
 $globalLimiter = new SqliteRateLimiter($executor, limit: 100, windowSeconds: 60);

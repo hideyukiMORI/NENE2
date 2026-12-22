@@ -209,7 +209,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 
 ---
 
-## ATK アセスメント — クラッカーマインド攻撃テスト
+## ATK アセスメント — クラッカー視点の攻撃テスト
 
 ### ATK-01 — OTP ブルートフォース 🚫 BLOCKED
 

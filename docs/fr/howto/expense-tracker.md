@@ -51,7 +51,7 @@ if (!is_int($amount) || $amount <= 0) {
 }
 ```
 
-L'utilisation de `is_int()` rejette les flottants provenant de JSON (`1.5` n'est pas un int en mode strict de PHP).
+L'utilisation de `is_int()` rejette les flottants provenant de JSON (`1.5` est décodé en float PHP, pas en int).
 
 ### Date (format ISO 8601)
 
@@ -136,4 +136,4 @@ if (isset($body['amount'])) {
 | `amount` | `is_int() && > 0` | Rejette les flottants, zéro et les valeurs négatives |
 | `date` | Analyse aller-retour `Y-m-d` | ISO 8601 canonique uniquement |
 | `category` | `in_array(strict: true)` | Prévient les fautes de frappe et l'injection |
-| `limit` / `offset` | `max(1, min(100, $limit))` | Empêche les attaques DoS et l'injection SQL |
+| `limit` | `max(1, min(100, $limit))` | Empêche les attaques DoS et l'injection SQL |

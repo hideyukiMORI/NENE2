@@ -41,7 +41,7 @@ CREATE TABLE articles (
 );
 ```
 
-## 数据仓库实现
+## 仓储实现
 
 ```php
 /**
@@ -159,7 +159,7 @@ private function serialize(Article $article): array
 | | 乐观锁 | 悲观锁 |
 |---|---|---|
 | 机制 | `WHERE version = ?` + 0 行检查 | `SELECT ... FOR UPDATE` |
-| 读取阻塞 | 无 | 阻塞其他读取者 |
+| 读取阻塞 | 无 | 阻塞其他加锁读取和写入 |
 | 适用的冲突率 | 低（大多数更新成功） | 高（可接受争用） |
 | 重试代价 | 客户端在 409 时重试 | 等待锁释放 |
 | SQLite 支持 | ✅ | ❌（不支持） |

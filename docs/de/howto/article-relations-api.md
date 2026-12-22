@@ -63,7 +63,7 @@ POST /articles  {"title": "No body"}
 → 422
 ```
 
-## GET-Artikel mit eingebetteten Beziehungen
+## Artikel mit eingebetteten Beziehungen abrufen
 
 ```php
 GET /articles/1
@@ -180,7 +180,7 @@ DELETE /articles/1/relations/2
 → 422
 ```
 
-## Implementierung — Atomare Inverse-Verwaltung
+## Implementierung — Atomare Verwaltung der inversen Beziehungen
 
 ```php
 private function addRelation(int $articleId, int $relatedId, string $type): void

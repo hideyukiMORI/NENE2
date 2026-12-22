@@ -118,7 +118,7 @@ in SQL lexikografisch verglichen. Dies funktioniert korrekt **nur, wenn alle Zei
 Zeitzonenversatz oder UTC verwenden**. Vergleiche mit gemischten Offsets können falsche Ergebnisse liefern:
 
 ```
-"2026-05-27T09:00:00+09:00" < "2026-05-27T01:00:00Z"  → falsch (identischer Zeitpunkt)
+"2026-05-27T09:00:00+09:00" < "2026-05-27T01:00:00Z"  → als Zeichenketten false, aber 00:00Z liegt vor 01:00Z
 ```
 
 **Empfehlung**: Alle Datetimes vor der Speicherung auf UTC normalisieren:
@@ -182,7 +182,7 @@ dann wird das Ergebnis auf `float` gecastet. Dies verhindert, dass `NaN` / `Infi
 
 ---
 
-## Schema: Kaskaden-Delete und DB-Ebene-Constraints
+## Schema: kaskadierendes Löschen und Constraints auf DB-Ebene
 
 ```sql
 CREATE TABLE employees (
@@ -216,7 +216,7 @@ Jeder Befund dokumentiert den Angriffsvektor, das beobachtete Ergebnis und das U
 **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle), **PARTIALLY EXPOSED**
 oder **BY DESIGN AKZEPTIERT**.
 
-### V-01 — Keine Authentifizierung auf einem beliebigen Endpunkt
+### V-01 — Kein Endpunkt erfordert Authentifizierung
 
 **Angriff**: Ohne Anmeldedaten Mitarbeiter erstellen sowie Schichten einplanen oder löschen.
 
@@ -250,7 +250,7 @@ Vor dem Löschen eine Prüfung auf die Manager-/Admin-Rolle hinzufügen oder jed
 
 ---
 
-### V-03 — SQL-Injection via parametrisierte Abfragen
+### V-03 — SQL-Injection via Request-Body-Felder
 
 **Angriff**: SQL über `name`, `role`, `starts_at` oder `location` einschleusen.
 
@@ -273,12 +273,12 @@ Zeichenkette ist in der DB harmlos; das einzige Risiko wäre, wenn sie später a
 denselben Mitarbeiter senden.
 
 **Beobachtet**: Die Überschneidungsprüfung läuft innerhalb von `transactional()`. SQLite serialisiert
-Schreibvorgänge mit WAL-Mode-Locking; MySQL/PostgreSQL verwenden `REPEATABLE READ` oder `SERIALIZABLE`-
+Schreibvorgänge mit Dateisperren; MySQL/PostgreSQL verwenden `REPEATABLE READ` oder `SERIALIZABLE`-
 Isolation, wenn der Transaktions-Manager korrekt konfiguriert ist. Die zwei gleichzeitigen Anfragen
 können nicht beide die Überschneidungsprüfung bestehen.
 
 **Urteil**: **BLOCKED** — transaktionale Überschneidungsprüfung verhindert Doppelbuchungen bei
-gleichzeitigen Zugriffen. Prüfen, ob die Isolationsstufe zur DB-Engine passt; der WAL-Standardmodus von
+gleichzeitigen Zugriffen. Prüfen, ob die Isolationsstufe zur DB-Engine passt; die Schreibsperre von
 SQLite ist für Single-Node-Deployments ausreichend.
 
 ---
@@ -299,7 +299,7 @@ vor dem Einfügen. Das DB-`CHECK(ends_at > starts_at)` ist eine Absicherung.
 
 ---
 
-### V-06 — hourly_rate Validierungslücke
+### V-06 — Validierungslücke bei hourly_rate
 
 **Angriff**: Einen negativen Wert, den Wert 0 oder einen String für `hourly_rate` einreichen.
 
@@ -335,8 +335,8 @@ if (!isset($body['hourly_rate'])
 ```
 
 **Beobachtet**: Wird akzeptiert und gespeichert. Die Anwendung prüft `trim() === ''`, parst das Datum
-jedoch nicht. `DateTimeImmutable` normalisiert `2026-02-30` stillschweigend auf `2026-03-02`,
-was den gespeicherten Wert verfälscht.
+jedoch nicht. Späterer Code, der es mit `DateTimeImmutable` parst, erhält stillschweigend
+`2026-03-02` statt `2026-02-30`.
 
 **Urteil**: **EXPOSED** — einen Round-Trip-Check für `starts_at` und `ends_at` hinzufügen:
 ```php
@@ -371,7 +371,7 @@ if ($diff->days > $maxDays) {
 
 ---
 
-### V-09 — Unbegrenzter Mitarbeitername / Rolle Länge
+### V-09 — Unbegrenzte Länge von Mitarbeitername / Rolle
 
 **Angriff**: Einen Mitarbeiter erstellen, dessen Name oder Rolle Zehntausende Zeichen lang ist.
 
@@ -427,7 +427,7 @@ Den Vertrag in der OpenAPI-Spezifikation dokumentieren.
 ```http
 GET /shifts/abc
 GET /shifts/-1
-DELETE /employees/0
+DELETE /shifts/0
 ```
 
 **Beobachtet**: `404 Not Found` in jedem Fall. `(int) "abc"` = `0`; keine Schicht/kein Mitarbeiter

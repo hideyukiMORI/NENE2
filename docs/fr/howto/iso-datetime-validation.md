@@ -16,7 +16,7 @@ Valide une chaîne datetime avec un offset `±HH:MM` :
 ✅ 2024-01-15T12:30:00+09:00   (JST)
 ✅ 2024-06-01T00:00:00+00:00   (UTC)
 ✅ 2024-12-31T23:59:59-05:00   (EST)
-✅ 2026-06-15T09:00:00-14:00   (UTC−14, île Howland)
+✅ 2026-06-15T09:00:00-14:00   (UTC−14, limite inférieure ; utilisé par aucun fuseau horaire réel)
 ✅ 2026-06-15T09:00:00+14:00   (UTC+14, Kiribati)
 
 ❌ 2024-01-15                   (date seule, pas d'heure)
@@ -74,7 +74,7 @@ $dt->format(DATE_ATOM); // → '2024-01-15T12:30:00+09:00' ✓
 
 ---
 
-## V::futureDatetime — Vérification futur entre fuseaux horaires
+## V::futureDatetime — Vérification d'une date future entre fuseaux horaires
 
 ```php
 V::futureDatetime(mixed $raw, string $now): ?string
@@ -201,4 +201,4 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 - FT181 — reminderlog : Validation Datetime ISO 8601 & API tenant compte du fuseau horaire
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Date et heure sur Internet
 - [Base de données de fuseaux horaires IANA](https://www.iana.org/time-zones) — Référence d'offset UTC
-- `docs/howto/json-merge-patch.md` — utilise aussi isoDatetime pour created_at
+- `docs/howto/json-merge-patch.md` — patterns associés de PATCH et de validation

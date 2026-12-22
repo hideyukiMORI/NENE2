@@ -85,7 +85,7 @@ $dt = \DateTimeImmutable::createFromFormat(
 // → 05:30 UTC (EDT = UTC-4)、06:30 UTC (EST = UTC-5) ではない
 ```
 
-これは IANA 標準に準拠しています。アプリケーションが 2 回現れる時刻を区別する必要がある場合（例: カレンダーシステム）、アプリケーションレベルで処理する必要があります — PHP は 2 回目の時刻を選択する API を公開していません。
+これは PHP 独自の動作です。アプリケーションが 2 回現れる時刻を区別する必要がある場合（例: カレンダーシステム）、アプリケーションレベルで処理する必要があります — PHP は 2 回目の時刻を選択する API を公開していません。
 
 ## 完全なローカル→UTC 変換パターン
 
@@ -137,18 +137,18 @@ if ($viewTz !== null) {
 
 ## SQLite 固有: `datetime('now')` は常に UTC を返す
 
-SQLite の組み込み日時関数は、サーバーの OS タイムゾーンや PHP の `date.timezone` 設定に関わらず、常に **UTC** で動作します。
+SQLite の組み込み日時関数は、サーバーの OS タイムゾーンや PHP の `date.timezone` 設定に関わらず、デフォルトでは **UTC** で動作します。
 
 ```sql
 SELECT datetime('now');          -- → "2026-05-27 11:30:00"  (UTC)
 SELECT date('now');              -- → "2026-05-27"            (UTC 日付)
 SELECT date('now', '+1 day');    -- → "2026-05-28"            (UTC + 1 日)
-SELECT datetime('now', '-9 hours'); -- → JST 近似（手動オフセット — これは避けること）
+SELECT datetime('now', '+9 hours'); -- → JST 近似（手動オフセット — これは避けること）
 ```
 
 **通常はこれが望ましい動作です**: タイムスタンプを UTC の TEXT として保存し、UTC で比較します。
 
-### UTC で「今日」のフィルタリング
+### UTC の「今日」でフィルタリングする
 
 ```sql
 -- 今日（UTC）作成されたレコード
@@ -171,10 +171,10 @@ SQLite の `DATE('now')` は UTC 日付を返すため、両者が一致しな�
 $rows = $this->db->fetchAll("SELECT * FROM tasks WHERE DATE(due_date) = DATE('now')");
 
 // 正しい: PHP でユーザーの「今日」を計算してパラメーターとして渡す
-$todayUtc = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+$today = (new \DateTimeImmutable('now', new \DateTimeZone($userTimezone)))->format('Y-m-d');
 $rows = $this->db->fetchAll(
     "SELECT * FROM tasks WHERE DATE(due_date) = ?",
-    [$todayUtc],
+    [$today],
 );
 ```
 
@@ -185,7 +185,7 @@ $rows = $this->db->fetchAll(
 SQLite では `date()` をカラム値から構築した文字列と組み合わせることができます:
 
 ```sql
--- interval_days カラムに基づいて next_review_at = 今日 のレコード
+-- next_review_at が今日以前のレコード
 SELECT * FROM cards WHERE next_review_at <= DATE('now');
 
 -- 次のレビュー日を動的に計算（結果を保存、SELECT で依存しない）
@@ -207,11 +207,11 @@ $this->db->execute(
 |---------|--------|-----|
 | `%Y-%m-%d` | `2026-05-27` | 完全な日付 |
 | `%Y-%m` | `2026-05` | 年月でのグループ化 |
-| `%Y-%W` | `2026-22` | 年 + **日曜始まり**週番号（0〜53） |
+| `%Y-%W` | `2026-21` | 年 + **月曜始まり**週番号（00〜53） |
 | `%H:%M:%S` | `11:30:00` | 時刻のみ |
 | `%s` | Unix タイムスタンプ | エポックからの経過秒数（整数） |
 
-**`%W` は日曜始まり**であり、ISO 8601（月曜始まり）ではありません。月曜始まりの週番号が必要な場合は、PHP で週の境界を計算してください:
+**`%W` の週は月曜始まりですが、番号の付け方は ISO 8601 とは異なります。** ISO 週が必要な場合は、PHP で週の境界を計算してください:
 
 ```php
 // 現在の ISO 週の月曜日を取得

@@ -123,7 +123,7 @@ $this->audit->record($actorId, 'created', 'task', $task->id, [
 ]);
 ```
 
-### Update — Vor/Nach für Diff-Sichtbarkeit aufzeichnen
+### Update — Vorher/Nachher aufzeichnen, um Änderungen sichtbar zu machen
 
 ```php
 $before = $this->tasks->findById($id);
@@ -261,7 +261,7 @@ GET /audit?limit=20&offset=40
 ## Dummy-Hash muss ein echter Argon2id-Hash sein
 
 Ein fehlerhafter Dummy-Hash bewirkt, dass `password_verify()` sofort `false` zurückgibt (ohne die KDF auszuführen),
-was einen ~20.000-fachen Zeitunterschied erzeugt, mit dem ein Angreifer gültige E-Mail-Adressen enumerieren kann.
+was einen ~180.000-fachen Zeitunterschied erzeugt, mit dem ein Angreifer gültige E-Mail-Adressen enumerieren kann.
 
 ```php
 // ❌ Fehlerhaft — KDF wird übersprungen, gibt in ~0,001ms false zurück
@@ -289,14 +289,14 @@ Header: {"alg":"none","typ":"JWT"}
 Payload: {"sub":1,"email":"admin@x.com","iat":9999999999,"exp":9999999999}
 Signatur: (leer)
 ```
-**Ergebnis**: `LocalBearerTokenVerifier` validiert mit HMAC-HS256 gegen das konfigurierte Secret. Tokens ohne gültige Signatur werden abgelehnt — `alg:none` wird nicht akzeptiert. → **401 Unauthorized**
+**Ergebnis**: `LocalBearerTokenVerifier` validiert mit HS256 gegen das konfigurierte Secret. Tokens ohne gültige Signatur werden abgelehnt — `alg:none` wird nicht akzeptiert. → **401 Unauthorized**
 
 ---
 
 ### ATK-02 — JWT-Signatur-Manipulation 🚫 BLOCKED
 
 **Angriff**: Ein gültiges JWT nehmen, das `sub`-Feld auf die ID eines anderen Benutzers ändern (z. B. `1` → `2`), ohne erneute Signierung neu kodieren.
-**Ergebnis**: Die HMAC-HS256-Signatur stimmt nicht mehr mit dem geänderten Payload überein. `LocalBearerTokenVerifier` lehnt das Token ab. → **401 Unauthorized**
+**Ergebnis**: Die HS256-Signatur stimmt nicht mehr mit dem geänderten Payload überein. `LocalBearerTokenVerifier` lehnt das Token ab. → **401 Unauthorized**
 
 ---
 
@@ -331,7 +331,7 @@ Signatur: (leer)
 ### ATK-07 — Unauthentifiziertes Audit-Log-Lesen ⚠️ EXPOSED
 
 **Angriff**: `GET /audit` ohne Authorization-Header.
-**Ergebnis**: Die Audit-Log-Lese-Endpunkte (`GET /audit`, `GET /audit/{type}/{id}`) sind **nicht durch `BearerTokenMiddleware`** geschützt. Die Middleware nimmt nur `/auth/login` aus; der Audit-Route-Registrar bindet die Routen jedoch ein, ohne Authentifizierung zu verlangen. Jeder unauthentifizierte Aufrufer kann die vollständige Audit-Historie aller Akteure und Ressourcen lesen.
+**Ergebnis**: Die Audit-Log-Lese-Endpunkte (`GET /audit`, `GET /audit/{type}/{id}`) sind **nicht durch `BearerTokenMiddleware`** geschützt. Der Audit-Route-Registrar bindet seine Routen ein, ohne Authentifizierung zu verlangen. Jeder unauthentifizierte Aufrufer kann die vollständige Audit-Historie aller Akteure und Ressourcen lesen.
 
 **Auswirkung**: Vollständige Offenlegung, wer was wann mit welcher Ressource getan hat, einschließlich Vorher/Nachher-Payload-Snapshots. Bei einer Multi-Tenant-Anwendung ist dies eine kritische Informationsoffenlegung.
 

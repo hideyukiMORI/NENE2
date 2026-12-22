@@ -15,7 +15,7 @@ Un raccourcisseur d'URL stocke et potentiellement récupère une URL contrôlée
 - Atteindre des services internes : `http://10.0.0.1/admin`, `http://192.168.1.1/`
 - Accéder aux métadonnées cloud : `http://169.254.169.254/latest/meta-data/` (AWS IMDS)
 - Lire des fichiers locaux : `file:///etc/passwd`
-- Exécuter des scripts navigateur : `javascript:alert(1)`
+- Exécuter des scripts dans le navigateur du visiteur (XSS plutôt que SSRF) : `javascript:alert(1)`
 - Accéder aux services loopback : `http://127.0.0.1:8080/`
 
 **La correction :** valider le schéma _et_ l'IP de destination de l'URL avant de la stocker.
@@ -27,7 +27,7 @@ Un raccourcisseur d'URL stocke et potentiellement récupère une URL contrôlée
 ### Étape 1 — Liste blanche de schémas
 
 `filter_var($url, FILTER_VALIDATE_URL)` seul est **insuffisant** — il accepte
-`javascript:alert(1)` et `ftp://` comme URLs valides. Utiliser `parse_url()` et une
+les URLs `javascript://…` et `ftp://…` comme valides. Utiliser `parse_url()` et une
 liste blanche de schémas explicite :
 
 ```php
@@ -327,7 +327,7 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 }
 ```
 
-Cette regex unique est ancrée et n'a pas de groupes d'alternance avec des chemins de correspondance qui se chevauchent — elle ne peut pas être exploitée pour ReDoS.
+Cette regex unique est ancrée et n'a que des quantificateurs bornés et non imbriqués — elle ne peut pas être exploitée pour ReDoS.
 
 **Slugs rejetés** : `'; DROP TABLE links; --'` · `../../etc` · `MySlug` · `sl@g!` · `a` (trop court) · chaîne de 21 caractères (trop long)
 

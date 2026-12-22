@@ -3,7 +3,7 @@
 Alle Endpunkte der NENE2-Beispielanwendung.
 Jede JSON-Antwort folgt den Schemas in `docs/openapi/openapi.yaml`.
 
-## Gesundheit und Diagnose
+## Systemzustand und Diagnose
 
 | Methode | Pfad | Auth | Antwort |
 |---|---|---|---|

@@ -19,9 +19,9 @@ Comparez avec l'autowiring, où le conteneur inspecte les types déclarés dans 
 
 Avec l'autowiring, répondre à « comment cette classe est-elle construite ? » nécessite de comprendre les règles de résolution du conteneur, de savoir quelles interfaces sont liées et si des décorateurs sont appliqués. Avec le câblage explicite, `grep -r 'NoteRepository'` dans les fichiers de service provider donne la réponse complète.
 
-### 2. Les erreurs échouent au démarrage, pas à l'exécution
+### 2. Les erreurs se manifestent au démarrage, pas à l'exécution
 
-Un binding explicite référençant une classe manquante échoue à la construction du conteneur. Une erreur d'autowiring peut n'apparaître que lorsqu'un chemin de code spécifique est exécuté en production.
+Un binding explicite référençant une classe manquante est visible pour l'analyse statique et échoue à la résolution du service ; le front controller résout le runtime et ses routes avant de dispatcher une requête. Une erreur d'autowiring peut n'apparaître que lorsqu'un chemin de code spécifique est exécuté en production.
 
 ### 3. Les agents IA et l'analyse statique peuvent suivre le graphe
 
@@ -44,6 +44,6 @@ NENE2 vise de petits projets d'API ciblés, où le nombre de bindings explicites
 
 ## Ce que cela signifie en pratique
 
-Les service providers sont regroupés par responsabilité (`RuntimeServiceProvider`, `DatabaseServiceProvider`). Chaque provider enregistre un petit ensemble de services liés. Les fichiers de providers font foi quant à ce que le conteneur connaît.
+Les service providers sont regroupés par responsabilité (`RuntimeServiceProvider`, `NoteServiceProvider`). Chaque provider enregistre un petit ensemble de services liés. Les fichiers de providers font foi quant à ce que le conteneur connaît.
 
 Voir `docs/development/endpoint-scaffold.md` pour la procédure pas à pas d'ajout d'un nouvel endpoint.

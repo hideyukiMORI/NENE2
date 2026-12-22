@@ -13,7 +13,7 @@ NENE2 est un framework JSON-first. Il n'implémente pas la négociation de conte
 | `Accept: application/xml` | `application/json; charset=utf-8` |
 | `Accept: text/html;q=1.0, application/json;q=0.9` | `application/json; charset=utf-8` |
 
-**NENE2 ne retourne jamais `406 Not Acceptable`.** La RFC 7231 §6.5.6 dit que le serveur DEVRAIT retourner 406 quand aucun type acceptable n'est disponible, mais c'est un DEVRAIT (pas un DOIT). Pour un serveur API JSON-only, toujours retourner du JSON est le choix le plus simple et le plus courant.
+**NENE2 ne retourne jamais `406 Not Acceptable`.** La RFC 9110 définit 406 pour le cas où aucun type acceptable n'est disponible (§15.5.7), mais elle permet aussi au serveur d'ignorer l'en-tête `Accept` (§12.5.1). Pour un serveur API JSON-only, toujours retourner du JSON est le choix le plus simple et le plus courant.
 
 Les réponses d'erreur utilisent `application/problem+json` (RFC 9457) quel que soit `Accept` :
 

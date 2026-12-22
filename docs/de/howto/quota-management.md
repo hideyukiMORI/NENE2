@@ -210,7 +210,7 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
 
 ---
 
-### ATK-02 — SQL-Injection via `{resource}` Pfadparameter
+### ATK-02 — SQL-Injection via `{resource}`-Pfadparameter
 
 **Angriff**: SQL-Metazeichen in den Ressourcennamen einbetten.
 
@@ -225,7 +225,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 ---
 
-### ATK-03 — Negatives oder null `limit_count`
+### ATK-03 — `limit_count` negativ oder 0
 
 **Angriff**: Limit von 0 oder -1 setzen, um den Zugang eines anderen Benutzers zu deaktivieren.
 
@@ -269,7 +269,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 ---
 
-### ATK-06 — Gleitkomma `limit_count`
+### ATK-06 — `limit_count` als Gleitkommazahl
 
 **Angriff**: Gleitkommazahl statt Integer senden.
 
@@ -316,7 +316,7 @@ SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
 UPDATE quota_usage SET usage = usage + 1 WHERE ...;
 COMMIT;
 ```
-Oder unter PostgreSQL `UPDATE ... SET usage = CASE WHEN usage < ? THEN usage + 1 ELSE usage END RETURNING usage` verwenden.
+Oder unter PostgreSQL `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage` verwenden; wird keine Zeile zurückgegeben, ist das Kontingent überschritten.
 
 ---
 
@@ -404,7 +404,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 ---
 
-## Verwandte Handbücher
+## Verwandte Anleitungen
 
 - [`rate-limiting.md`](rate-limiting.md) — Ratenbegrenzung auf Middleware-Ebene
 - [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — Zähler mit gleitendem Fenster

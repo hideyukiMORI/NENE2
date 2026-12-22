@@ -47,8 +47,8 @@ CREATE TABLE webhook_events (
 ## Status-Übergänge
 
 ```
-[erstellt] → pending → succeeded → refunded
-                     ↘ failed
+[created] → pending → succeeded → refunded
+                    ↘ failed
 ```
 
 Verwaltung über Übergangstabelle:
@@ -111,7 +111,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 
 **Signaturverifizierung zuerst durchführen**, um zu verhindern, dass Angreifer die event_id-Tabelle mit gefälschten Einträgen füllen.
 
-### Unbekannte Event-Typen mit 200 zurückgeben
+### Unbekannte Event-Typen mit 200 beantworten
 
 Wenn ein Provider einen neuen Event-Typ hinzufügt, führt eine 4xx-Antwort zu Wiederholungsversuchen.
 Unbekannte Typen stillschweigend mit 200 beantworten und aufzeichnen:

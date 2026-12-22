@@ -130,7 +130,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## Évaluation ATK — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Brute force d'ETag pour contourner la précondition ✅ SAFE
 
@@ -188,10 +188,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-09 — Replay du précédent ETag réussi 🚫 BLOCKED
+### ATK-09 — Replay du précédent ETag réussi ✅ SAFE
 
 **Attaque** : Après une mise à jour réussie (`v1→v2`), l'attaquant rejoue `If-Match: "v2"` pour faire une autre mise à jour.
-**Résultat** : BLOCKED — C'est un comportement valide — l'attaquant a un jeton courant. Le problème est qu'un tiers ne devrait pas pouvoir utiliser le jeton d'un autre utilisateur. L'autorisation (vérification de propriété) est le garde-fou ; l'ETag ne prévient que les collisions concurrentes.
+**Résultat** : SAFE — C'est un comportement valide — l'attaquant a un jeton courant. Le problème est qu'un tiers ne devrait pas pouvoir utiliser le jeton d'un autre utilisateur. L'autorisation (vérification de propriété) est le garde-fou ; l'ETag ne prévient que les collisions concurrentes.
 
 ---
 

@@ -179,7 +179,7 @@ mesurer en continu l'efficacité du cache.
 
 ## Exemples de réponse
 
-### GET /products (1ère fois — cache miss)
+### GET /products (1re fois — cache miss)
 
 ```json
 {
@@ -188,7 +188,7 @@ mesurer en continu l'efficacité du cache.
 }
 ```
 
-### GET /products (2ème fois — cache hit)
+### GET /products (2e fois — cache hit)
 
 ```json
 {

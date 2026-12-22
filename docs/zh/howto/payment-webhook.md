@@ -12,7 +12,7 @@
 CREATE TABLE payments (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     external_id TEXT    NOT NULL UNIQUE,
-    amount      INTEGER NOT NULL,               -- 最小货币单位（日元・分）
+    amount      INTEGER NOT NULL,               -- 最小货币单位（日元、分）
     currency    TEXT    NOT NULL DEFAULT 'usd',
     status      TEXT    NOT NULL DEFAULT 'pending'
                         CHECK (status IN ('pending', 'succeeded', 'failed', 'refunded')),
@@ -119,7 +119,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 return null; // → 200 processed
 ```
 
-### 测试：使用注入 SECRET 生成签名
+### 测试：使用注入的 SECRET 生成签名
 
 ```php
 private const string SECRET = 'test-webhook-secret';

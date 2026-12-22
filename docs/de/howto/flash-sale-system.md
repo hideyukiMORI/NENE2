@@ -63,7 +63,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-`starts_at` / `ends_at` als ISO-8601-Strings speichern. Ein String-Vergleich funktioniert bei ISO 8601 korrekt, da das Format lexikografisch geordnet ist.
+`starts_at` / `ends_at` als ISO-8601-Strings speichern. Ein String-Vergleich funktioniert bei ISO 8601 korrekt, solange alle Werte denselben UTC-Offset verwenden, da das Format dann lexikografisch geordnet ist.
 
 ---
 

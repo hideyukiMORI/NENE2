@@ -51,7 +51,7 @@ public function pin(int $userId, int $articleId, string $now): bool
 
 返回 `true` → 201 Created，`false` → 200 OK（由调用方决定状态码）。
 
-## 取消置顶后的位置整合
+## 取消置顶后的位置重排
 
 ```php
 public function unpin(int $userId, int $articleId): bool
@@ -124,7 +124,7 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 
 按 `position` 升序排序，通过带 `ORDER BY p.position ASC` 的 JOIN 查询获取。
 
-## 释放上限（取消置顶后可新增）
+## 释放名额（取消置顶后可新增）
 
 ```
 已置顶 10 篇 → DELETE /pins/{id} → 9 篇 → 可通过 POST /pins 新增

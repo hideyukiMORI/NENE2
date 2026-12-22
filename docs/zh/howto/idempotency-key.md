@@ -166,7 +166,7 @@ UNIQUE(idempotency_key)
 ### ATK-08 — 商品字段中的 XSS 以字面量存储 🚫 BLOCKED
 
 **攻击**：发送 `{ "item": "<script>alert(1)</script>" }`。
-**结果**：BLOCKED — 以 JSON 字符串值原样存储。API 返回 `application/json`；JSON 编码会转义 `<`、`>`。API 层不进行 HTML 渲染。
+**结果**：BLOCKED — 以 JSON 字符串值原样存储。API 返回 `application/json`；JSON 编码默认不转义 `<` 和 `>`，但 API 层不进行 HTML 渲染。
 
 ---
 

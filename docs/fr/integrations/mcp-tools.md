@@ -2,7 +2,7 @@
 
 Les outils MCP de NENE2 doivent exposer les fonctionnalités applicatives via des frontières documentées, et non via des raccourcis cachés vers la base de données ou le système de fichiers.
 
-## Position
+## Positionnement
 
 MCP est une couche d'intégration orientée API. L'orientation de NENE2 en matière de livraison assistée par LLM est décrite dans `docs/integrations/llm-delivery-starter.md`.
 
@@ -28,7 +28,7 @@ Sources recommandées pour les définitions d'outils :
 
 Le premier catalogue d'outils MCP lisible par machine se trouve dans `docs/mcp/tools.json`.
 
-Il contient des métadonnées d'outils correspondant aux opérations OpenAPI livrées : **6 outils de lecture** (list/get Note et Tag) et **6 outils d'écriture** (create/update/delete Note et Tag). Les outils d'écriture nécessitent un JWT Bearer valide lorsque `NENE2_LOCAL_JWT_SECRET` est défini. Le catalogue est validé par :
+Il contient des métadonnées d'outils correspondant aux opérations OpenAPI livrées : **9 outils de lecture** (list/get Note et Tag, plus les vérifications health, smoke, ping, protected et database preflight) et **6 outils d'écriture** (create/update/delete Note et Tag). Les outils d'écriture nécessitent un JWT Bearer valide et ne sont disponibles que lorsque `NENE2_LOCAL_JWT_SECRET` est défini. Le catalogue est validé par :
 
 ```bash
 docker compose run --rm app composer mcp
@@ -122,7 +122,7 @@ Les clients LLM doivent envoyer les paramètres de chemin de type entier sous fo
 
 Une valeur de type chaîne (`"2026"`) sera rejetée par la validation de l'adaptateur si le schéma spécifie `"type": "integer"`. Cela s'applique à tout paramètre de chemin dont le schéma OpenAPI utilise `type: integer` ou `type: number`.
 
-## Non-objectifs
+## Hors périmètre
 
 - Fournir des outils d'accès direct à la base de données de production comme premier jalon MCP.
 - Introduire un comportement métier propre à MCP qui contourne les tests HTTP/API.

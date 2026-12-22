@@ -170,7 +170,7 @@ public function filterByCategories(array $categoryIds): array
 }
 ```
 
-`array_fill(0, count($ids), '?')` generiert die korrekte Anzahl von `?`-Platzhaltern.
+`array_fill(0, count($categoryIds), '?')` generiert die korrekte Anzahl von `?`-Platzhaltern.
 Niemals `implode(',', $categoryIds)` verwenden, um einen `IN (1,2,3)`-String zu erstellen — das ermöglicht SQL-Injection.
 
 Zur AND-Semantik (Elemente, die **alle** angegebenen Tags haben) siehe [`multi-value-tag-filter.md`](multi-value-tag-filter.md).
@@ -275,7 +275,7 @@ Alle Helfer geben `null` zurück, wenn der Parameter fehlt oder nicht in den Zie
 
 | Fehler | Problem | Lösung |
 |---------|---------|-----|
-| `WHERE status = ?` mit `null`-Bindung | SQLite wertet `status = NULL` aus → immer false (sollte `IS NULL` sein) | Bedingung überspringen, wenn der Wert `null` ist; `IS NULL` nur verwenden, wenn explizit NULL-Zeilen gewünscht werden |
+| `WHERE status = ?` mit `null`-Bindung | SQLite wertet `status = NULL` aus → nie true (sollte `IS NULL` sein) | Bedingung überspringen, wenn der Wert `null` ist; `IS NULL` nur verwenden, wenn explizit NULL-Zeilen gewünscht werden |
 | `WHERE 1=1` ohne erforderliche Bedingung | Gibt alle Zeilen preis, wenn alle optionalen Parameter fehlen und kein Tenant/Owner-Filter vorhanden ist | Immer mindestens eine erforderliche Bedingung einschließen (Tenant, Owner, deleted_at) |
 | `$status` direkt interpolieren | SQL-Injection | Immer `?`-Bind-Parameter verwenden |
 | `IN (implode(',', $ids))` | SQL-Injection | `array_fill` + `?`-Platzhalter verwenden |

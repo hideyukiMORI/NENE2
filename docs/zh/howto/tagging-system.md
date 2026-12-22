@@ -35,7 +35,7 @@ CREATE TABLE post_tags (
 
 ## 原子性设置标签
 
-`PUT /posts/{id}/tags` 端点在一次操作中替换文章的所有标签。先删除后插入：
+`PUT /posts/{id}/tags` 端点替换文章的所有标签。先删除后插入，并将两者放在同一事务中执行，使替换具有原子性：
 
 ```php
 public function setPostTags(int $postId, array $tagNames): array

@@ -27,7 +27,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [add-rate-limiting.md](add-rate-limiting.md) | Rate-Limiting hinzufügen |
 | [add-second-entity.md](add-second-entity.md) | Eine zweite Domain-Entität hinzufügen |
 | [admin-report-aggregation.md](admin-report-aggregation.md) | Admin-Berichtsaggregation hinzufügen |
-| [aggregate-reporting.md](aggregate-reporting.md) | How-to: Aggregierte Berichts-API |
+| [aggregate-reporting.md](aggregate-reporting.md) | How-to: API für aggregierte Berichte |
 | [api-key-management.md](api-key-management.md) | API-Schlüsselverwaltung |
 | [api-usage-metering.md](api-usage-metering.md) | How-to: API-Nutzungsmessung & Kontingent-Verwaltung |
 | [api-versioning.md](api-versioning.md) | How-to: API-Versionierung |
@@ -48,7 +48,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [bulk-status-update.md](bulk-status-update.md) | How-to: Bulk-Status-Update-API |
 | [category-hierarchy-api.md](category-hierarchy-api.md) | How-to: Kategoriehierarchie-Tree-API |
 | [circuit-breaker.md](circuit-breaker.md) | How-to: Circuit Breaker |
-| [collection-api.md](collection-api.md) | How-to: Collection-API (Benutzerkuratierte Listen) |
+| [collection-api.md](collection-api.md) | How-to: Collection-API (benutzerkuratierte Listen) |
 | [comment-thread.md](comment-thread.md) | How-to: Kommentar-Thread-API |
 | [contact-management.md](contact-management.md) | How-to: Kontaktverwaltungs-API |
 | [content-approval-workflow.md](content-approval-workflow.md) | How-to: Content-Genehmigungsworkflow |
@@ -57,18 +57,18 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [content-negotiation-api.md](content-negotiation-api.md) | How-to: Content Negotiation — JSON API |
 | [content-negotiation.md](content-negotiation.md) | Content Negotiation |
 | [content-pinning.md](content-pinning.md) | Content Pinning |
-| [content-relations.md](content-relations.md) | Content Relations — Typisierte M:N-Selbstreferenzielle Verknüpfungen |
+| [content-relations.md](content-relations.md) | Content Relations — Typisierte selbstreferenzielle M:N-Verknüpfungen |
 | [content-report-moderation.md](content-report-moderation.md) | Content-Meldung und Moderation |
 | [content-reporting.md](content-reporting.md) | How-to: Inhalts-Meldesystem |
 | [content-scheduling.md](content-scheduling.md) | Content-Planung — Zeitbasiertes Veröffentlichen mit Lebenszyklus-Zuständen |
 | [content-versioning.md](content-versioning.md) | Implementierungsleitfaden für Content-Versionierung |
 | [coupon-discount-api.md](coupon-discount-api.md) | How-to: Gutschein-Rabattcode-API |
 | [coupon-promo-code.md](coupon-promo-code.md) | Gutschein- und Promo-Code-Verwaltung |
-| [coupon-redemption.md](coupon-redemption.md) | How-to: Gutschein / Rabattcode-Einlösungs-API |
+| [coupon-redemption.md](coupon-redemption.md) | How-to: Gutschein-/Rabattcode-Einlösungs-API |
 | [cqrs-pattern.md](cqrs-pattern.md) | How-to: CQRS-Muster |
 | [credit-ledger.md](credit-ledger.md) | How-to: Credit-Ledger-API |
 | [csrf-and-json-api.md](csrf-and-json-api.md) | CSRF und JSON-APIs |
-| [csv-bulk-import.md](csv-bulk-import.md) | Implementierungsleitfaden für CSV-Massenimport-API |
+| [csv-bulk-import.md](csv-bulk-import.md) | Implementierungsleitfaden für eine CSV-Massenimport-API |
 | [csv-export-formula-injection.md](csv-export-formula-injection.md) | How-to: CSV-/Tabellenkalkulations-Formel-Injection beim Export verhindern |
 | [cursor-pagination.md](cursor-pagination.md) | How-to: Cursor-basierte Paginierung |
 | [data-export-api.md](data-export-api.md) | How-to: Datenexport-API |
@@ -78,10 +78,10 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [deploy-production.md](deploy-production.md) | In Produktion deployen |
 | [direct-messaging-system.md](direct-messaging-system.md) | Ein Direktnachrichten-System mit NENE2 aufbauen |
 | [distributed-lock.md](distributed-lock.md) | How-to: Verteilte Sperre |
-| [distributed-locking.md](distributed-locking.md) | Verteilte Sperrung |
+| [distributed-locking.md](distributed-locking.md) | Verteilte Sperren |
 | [document-template-engine.md](document-template-engine.md) | How-To: Dokument-Template-Engine |
 | [document-versioning.md](document-versioning.md) | How-to: Dokumentversionierungs-API |
-| [draft-publish-workflow.md](draft-publish-workflow.md) | How-to: Entwurf → Veröffentlichen → Archivieren-Workflow |
+| [draft-publish-workflow.md](draft-publish-workflow.md) | How-to: Workflow „Entwurf → Veröffentlichen → Archivieren“ |
 | [dynamic-filter-query.md](dynamic-filter-query.md) | How-to: Dynamische Filter-Abfrage (Dynamische WHERE-Klausel) |
 | [dynamic-sort-order-injection.md](dynamic-sort-order-injection.md) | How-to: Dynamisches Sortieren & Filtern mit ORDER-BY-Injection-Prävention |
 | [emoji-reaction-system.md](emoji-reaction-system.md) | Ein Emoji-Reaktionssystem mit NENE2 aufbauen |
@@ -93,7 +93,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [event-analytics-api.md](event-analytics-api.md) | How-to: Event-Analytics-API |
 | [event-analytics.md](event-analytics.md) | How-to: Event-Analytics-API |
 | [event-sourcing-cqrs-api.md](event-sourcing-cqrs-api.md) | How-to: Event Sourcing & CQRS API |
-| [event-sourcing-ledger.md](event-sourcing-ledger.md) | How-to: Event-Sourcing-Hauptbuch |
+| [event-sourcing-ledger.md](event-sourcing-ledger.md) | How-to: Event-Sourcing-Kontobuch |
 | [event-sourcing.md](event-sourcing.md) | Event Sourcing (Grundlagen) |
 | [event-ticket-booking.md](event-ticket-booking.md) | How-to: Event-Ticket-Buchung |
 | [expense-tracker.md](expense-tracker.md) | How-to: Ausgaben-Tracker-API |
@@ -118,7 +118,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [guest-order-system.md](guest-order-system.md) | So bauen Sie ein Gastbestellungssystem (Warenkorb → Bestellung → Bestellpositionen) mit NENE2 |
 | [habit-tracker.md](habit-tracker.md) | How-to: Habit Tracker API |
 | [handle-timezones.md](handle-timezones.md) | So behandeln Sie Zeitzonen |
-| [hierarchical-data.md](hierarchical-data.md) | Hierarchische Daten — Selbstreferentielle FK + Materialized Path |
+| [hierarchical-data.md](hierarchical-data.md) | Hierarchische Daten — Selbstreferentieller FK + Materialized Path |
 | [idempotency-key-api.md](idempotency-key-api.md) | How-to: Idempotency Key API |
 | [idempotency-key.md](idempotency-key.md) | How-to: Idempotency Key (Request-Deduplizierung) |
 | [idempotency.md](idempotency.md) | How-to: Idempotency-Key-Muster |
@@ -130,10 +130,10 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [inventory-stock-management.md](inventory-stock-management.md) | How-to: Lagerbestandsverwaltung |
 | [invitation-referral.md](invitation-referral.md) | How-to: Einladungs-/Empfehlungs-API |
 | [invitation-system.md](invitation-system.md) | How-to: Einladungssystem |
-| [iso-datetime-validation.md](iso-datetime-validation.md) | How-to: ISO 8601-Datumszeit mit Zeitzone validieren |
+| [iso-datetime-validation.md](iso-datetime-validation.md) | How-to: ISO-8601-Datums- und Zeitangaben mit Zeitzone validieren |
 | [job-queue-with-retry.md](job-queue-with-retry.md) | How-to: Hintergrund-Job-Queue mit Retry und Idempotenz |
 | [job-queue.md](job-queue.md) | Hintergrund-Job-Queue mit Retry und Idempotenz |
-| [json-merge-patch.md](json-merge-patch.md) | How-to: JSON Merge Patch & ETag Conflict Detection |
+| [json-merge-patch.md](json-merge-patch.md) | How-to: JSON Merge Patch & ETag-Konflikterkennung |
 | [jwt-authentication.md](jwt-authentication.md) | How-to: JWT-Authentifizierung |
 | [jwt-tenant-isolation.md](jwt-tenant-isolation.md) | How-to: JWT-Multi-Mandanten-Isolation |
 | [leaderboard-ranking-api.md](leaderboard-ranking-api.md) | How-to: Bestenlisten-Ranking-API |
@@ -147,21 +147,21 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [mass-assignment.md](mass-assignment.md) | Mass-Assignment-Schutz |
 | [media-watchlist.md](media-watchlist.md) | How-to: Medien-Merklisten-API |
 | [money-integer-arithmetic.md](money-integer-arithmetic.md) | How-to: Geldbeträge und Integer-Arithmetik |
-| [multi-currency-money-ledger.md](multi-currency-money-ledger.md) | How-to: Mehrwährungs-Geldkonto mit Integer-Cent |
+| [multi-currency-money-ledger.md](multi-currency-money-ledger.md) | How-to: Mehrwährungs-Kontobuch mit Integer-Cent |
 | [multi-currency-wallet.md](multi-currency-wallet.md) | How-to: Mehrwährungs-Wallet |
 | [multi-step-workflow.md](multi-step-workflow.md) | How-to: Mehrstufigen Workflow hinzufügen |
 | [multi-tenant-isolation.md](multi-tenant-isolation.md) | How-to: Multi-Tenant-Isolation |
 | [multi-value-tag-filter.md](multi-value-tag-filter.md) | How-to: Multi-Wert-Tag-Filter-API |
-| [multilingual-content.md](multilingual-content.md) | How-to: Mehrsprachige Inhalts-API |
+| [multilingual-content.md](multilingual-content.md) | How-to: API für mehrsprachige Inhalte |
 | [nested-json-validation.md](nested-json-validation.md) | How-to: Verschachtelte JSON-Validierung |
 | [note-management-ownership.md](note-management-ownership.md) | How-to: Notizverwaltung mit Eigentümerschaft |
 | [note-management-with-tags.md](note-management-with-tags.md) | How-to: Notizverwaltung mit Tags |
-| [notification-inbox.md](notification-inbox.md) | How-to: Benachrichtigungs-Posteingang-API |
+| [notification-inbox.md](notification-inbox.md) | How-to: Benachrichtigungs-Posteingangs-API |
 | [notification-queue.md](notification-queue.md) | How-to: Benachrichtigungs-Warteschlangen-API |
-| [numeric-verification-code.md](numeric-verification-code.md) | Anleitung: Numerischen Verifizierungscode aufbauen |
+| [numeric-verification-code.md](numeric-verification-code.md) | How-to: Numerischen Verifizierungscode implementieren |
 | [oauth2-social-login.md](oauth2-social-login.md) | Implementierungsleitfaden: OAuth2 Social Login |
 | [offset-cursor-pagination.md](offset-cursor-pagination.md) | How-to: Offset- und Cursor-Paginierung |
-| [one-time-secrets.md](one-time-secrets.md) | How-to: Einmalige-Geheimnisse-API und ATK-01~12 Cracker-Angriffstest |
+| [one-time-secrets.md](one-time-secrets.md) | How-to: API für Einmal-Geheimnisse und Cracker-Angriffstest (ATK-01 bis ATK-12) |
 | [optimistic-concurrency-version.md](optimistic-concurrency-version.md) | How-to: Optimistische Nebenläufigkeitskontrolle (Versionsfeld) |
 | [optimistic-lock-patch-version.md](optimistic-lock-patch-version.md) | How-to: Optimistische Sperre mit PATCH + Versionsfeld |
 | [optimistic-locking-etag.md](optimistic-locking-etag.md) | How-to: Optimistic Locking mit ETag / If-Match |
@@ -178,13 +178,13 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [passwordless-auth-magic-link.md](passwordless-auth-magic-link.md) | Passwortlose Authentifizierung (Magic Link) |
 | [patch-partial-update.md](patch-partial-update.md) | How-to: PATCH-Teilaktualisierung (JSON Merge Patch) |
 | [payment-webhook.md](payment-webhook.md) | Implementierungsanleitung für Payment-Webhook-Empfang |
-| [personal-data-export.md](personal-data-export.md) | Persönlicher Daten-Export |
+| [personal-data-export.md](personal-data-export.md) | Export personenbezogener Daten |
 | [pii-masking.md](pii-masking.md) | How-to: PII-Maskierungs-API |
 | [pin-bookmark-ordering.md](pin-bookmark-ordering.md) | How-to: Pin / Lesezeichen mit Reihenfolge |
 | [pin-verification-lockout.md](pin-verification-lockout.md) | PIN-Verifizierung und Sperrung |
-| [point-ledger-api.md](point-ledger-api.md) | How-to: Punktkonto-API |
+| [point-ledger-api.md](point-ledger-api.md) | How-to: Punktekonto-API |
 | [point-loyalty-system.md](point-loyalty-system.md) | Punkte-Loyalitätssystem |
-| [poll-survey.md](poll-survey.md) | How-to: Umfrage / Poll-API |
+| [poll-survey.md](poll-survey.md) | How-to: Umfrage-/Poll-API |
 | [prevent-double-booking.md](prevent-double-booking.md) | Wie man Doppelbuchungen verhindert (Reservierungs- und Kapazitätsdurchsetzung) |
 | [price-history.md](price-history.md) | How-to: Produkt-Preishistorie-API |
 | [privacy-consent-management.md](privacy-consent-management.md) | How-to: Datenschutz-Einwilligungsverwaltung |
@@ -198,7 +198,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [rbac-jwt-auth.md](rbac-jwt-auth.md) | How-to: RBAC + JWT-Authentifizierung |
 | [rbac.md](rbac.md) | How-to: Rollenbasierte Zugriffskontrolle (RBAC) |
 | [refresh-token-pattern.md](refresh-token-pattern.md) | How-to: Refresh-Token-Muster |
-| [refresh-token-rotation.md](refresh-token-rotation.md) | How-to: JWT Refresh-Token-Rotation |
+| [refresh-token-rotation.md](refresh-token-rotation.md) | How-to: JWT-Refresh-Token-Rotation |
 | [request-deduplication.md](request-deduplication.md) | How-to: Anfrage-Deduplizierung |
 | [request-scoped-state.md](request-scoped-state.md) | How-to: Request-scoped State zwischen Middleware und Handlern weitergeben |
 | [reservation-availability-api.md](reservation-availability-api.md) | How-to: Reservierungs- und Verfügbarkeits-API |
@@ -206,17 +206,17 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [resource-reservation-booking.md](resource-reservation-booking.md) | How-to: Ressourcenreservierungs- und Buchungs-API |
 | [resource-reservation.md](resource-reservation.md) | How-to: Ressourcenreservierung / Zeitfenster-Buchungs-API |
 | [scheduled-publish-article.md](scheduled-publish-article.md) | How-to: Geplante Artikel-Veröffentlichung |
-| [scheduled-reminders.md](scheduled-reminders.md) | How-to: Geplante Erinnerungs-API |
+| [scheduled-reminders.md](scheduled-reminders.md) | How-to: API für geplante Erinnerungen |
 | [search-autocomplete.md](search-autocomplete.md) | Implementierungsleitfaden für Volltextsuche und Autovervollständigungs-API |
-| [secret-vault.md](secret-vault.md) | How-to: Persönliche Geheimnis-Tresor-API |
+| [secret-vault.md](secret-vault.md) | How-to: API für einen persönlichen Secret-Tresor |
 | [service-status-page.md](service-status-page.md) | How-to: Service-Status-Seiten-API |
-| [session-management.md](session-management.md) | How-to: Multi-Gerät-Sitzungsverwaltung |
+| [session-management.md](session-management.md) | How-to: Geräteübergreifende Sitzungsverwaltung |
 | [session-token-management.md](session-token-management.md) | How-to: Sitzungs- und Token-Management-API (ATK-01 bis 12) |
 | [shift-management.md](shift-management.md) | How-to: Schichtverwaltungs-API |
 | [shopping-cart-api.md](shopping-cart-api.md) | How-to: Warenkorb-API |
 | [signed-url-download.md](signed-url-download.md) | How-to: Signierte URLs für sichere Downloads |
 | [signed-urls.md](signed-urls.md) | Signierte URLs |
-| [sliding-window-rate-limiter.md](sliding-window-rate-limiter.md) | How-to: Gleitendes-Fenster-Ratenbegrenzer |
+| [sliding-window-rate-limiter.md](sliding-window-rate-limiter.md) | How-to: Ratenbegrenzer mit gleitendem Fenster |
 | [slug-management.md](slug-management.md) | Slug-Verwaltung — Eindeutige URL-Slugs mit Kollisionsauflösung und Verlauf |
 | [slug-url-history.md](slug-url-history.md) | How-to: Slug-URL-Verwaltung mit Verlauf |
 | [soft-delete-restore-permanent.md](soft-delete-restore-permanent.md) | How-to: Soft Delete, Wiederherstellen und dauerhaftes Löschen |
@@ -225,7 +225,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [soft-delete.md](soft-delete.md) | Soft Delete (Logisches Löschen) |
 | [sql-injection-defence.md](sql-injection-defence.md) | How-to: SQL-Injection-Abwehr |
 | [sql-injection.md](sql-injection.md) | SQL-Injection-Abwehr |
-| [sql-orderby-injection.md](sql-orderby-injection.md) | So verhindern Sie SQL ORDER BY-Injection |
+| [sql-orderby-injection.md](sql-orderby-injection.md) | So verhindern Sie SQL-ORDER-BY-Injection |
 | [sqlite-fts5-search.md](sqlite-fts5-search.md) | How-to: SQLite FTS5-Volltextsuche |
 | [state-machine-audit-log.md](state-machine-audit-log.md) | How-to: Zustandsautomat mit Audit-Protokoll |
 | [state-machine-workflow-api.md](state-machine-workflow-api.md) | How-to: Zustandsautomaten-Workflow-API |
@@ -242,7 +242,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [time-tracking.md](time-tracking.md) | Anleitung: Zeiterfassungs-API |
 | [timezone-aware-scheduling.md](timezone-aware-scheduling.md) | Anleitung: Zeitzonen-bewusste Ereignisplanung |
 | [token-lifecycle-api.md](token-lifecycle-api.md) | Anleitung: API-Token-Lifecycle-Verwaltung |
-| [totp-authentication.md](totp-authentication.md) | TOTP-Zwei-Faktor-Authentifizierung Implementierungsanleitung |
+| [totp-authentication.md](totp-authentication.md) | Implementierungsanleitung für die TOTP-Zwei-Faktor-Authentifizierung |
 | [transaction-scope-pattern.md](transaction-scope-pattern.md) | Anleitung: Transaktions-Scope-Muster |
 | [transactions.md](transactions.md) | Datenbanktransaktionen |
 | [unicode-aware-text-api.md](unicode-aware-text-api.md) | Anleitung: Unicode-bewusste Text-API |
@@ -251,7 +251,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [url-shortener-ssrf-prevention.md](url-shortener-ssrf-prevention.md) | Anleitung: URL-Verkürzer mit SSRF-Prävention |
 | [url-shortener-ssrf.md](url-shortener-ssrf.md) | URL-Verkürzer-API & SSRF-Prävention |
 | [use-bearer-auth.md](use-bearer-auth.md) | Bearer-Token-Authentifizierung verwenden |
-| [use-fts5-search.md](use-fts5-search.md) | SQLite FTS5 Volltextsuche verwenden |
+| [use-fts5-search.md](use-fts5-search.md) | SQLite-FTS5-Volltextsuche verwenden |
 | [use-postgresql.md](use-postgresql.md) | PostgreSQL verwenden |
 | [use-transactions.md](use-transactions.md) | Datenbanktransaktionen verwenden |
 | [use-window-functions.md](use-window-functions.md) | How-to: SQLite-Fensterfunktionen verwenden |

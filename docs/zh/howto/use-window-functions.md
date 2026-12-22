@@ -10,7 +10,7 @@ SQLite 从 **3.25.0**（2018）起支持窗口函数。NENE2 使用 PHP 内置�
 
 ---
 
-## 1. 窗口的剖析
+## 1. 窗口的构成
 
 ```sql
 ROW_NUMBER() OVER (PARTITION BY game ORDER BY points DESC)
@@ -47,7 +47,7 @@ ORDER BY game, points DESC;
 - **`RANK`** — 并列者共享同一排名，其后的排名会跳过（1、1、3）。用于"并列第 1"有意义的排行榜。
 - **`DENSE_RANK`** — 并列者共享同一排名，排名连续不跳号（1、1、2）。用于"层级" / 等级分桶。
 
-> 请慎重选择排名函数。一个显示两个"排名 2"玩家而没有"排名 1"的排行榜，几乎总是 `RANK`/`ROW_NUMBER` 用混了。
+> 请慎重选择排名函数。一个给并列玩家不同排名的排行榜，几乎总是 `RANK`/`ROW_NUMBER` 用混了。
 
 在一个 repository 方法中：
 
@@ -171,7 +171,7 @@ public function topRankedByGame(string $game): array
 }
 ```
 
-SQLite 通过 PDO 把所有列值返回为字符串，因此要在映射器内部转换类型（`(int)`、`(float)`）——窗口函数的结果（`rank`、`running_total`）也不例外。
+PDO 可能会把列值返回为字符串，具体取决于驱动和列类型，因此要在映射器内部转换类型（`(int)`、`(float)`）——窗口函数的结果（`rank`、`running_total`）也不例外。
 
 ---
 

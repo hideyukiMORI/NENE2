@@ -186,8 +186,8 @@ public function isStateValid(string $state, string $now): bool
 ```
 tests/
   OAuth/
-    OAuthTest.php   — 功能测试 10 件
-    AttackTest.php  — 破解者攻击测试 12 件（ATK-01〜12）
+    OAuthTest.php   — 10 项功能测试
+    AttackTest.php  — 12 项破解者攻击测试（ATK-01〜12）
 ```
 
 共 22 个测试 / 36 个断言。

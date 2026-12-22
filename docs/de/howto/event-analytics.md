@@ -101,7 +101,7 @@ besteht kein SQL-Injection-Risiko, auch wenn `$propertyKey` Sonderzeichen enthä
 
 ---
 
-## Datenaggregation mit `strftime()`
+## Datumsaggregation mit `strftime()`
 
 ```sql
 SELECT strftime('%Y-%m-%d', occurred_at) AS day,
@@ -114,7 +114,7 @@ ORDER BY day ASC
 
 `strftime('%Y-%m-%d', ...)` kürzt einen ISO-8601-Zeitstempel auf seine Datumskomponente.
 Dies funktioniert in SQLite, wenn `occurred_at` als UTC gespeichert ist (z. B. `2026-05-27T09:00:00Z`).
-Zeiten mit Nicht-UTC-Offsets werden nach ihrem rohen String gruppiert, nicht in Ortszeit umgerechnet —
+Zeiten mit Nicht-UTC-Offsets werden vor der Gruppierung in UTC umgerechnet, nicht in Ortszeit —
 zur Schreibzeit auf UTC normalisieren, wenn Tagesgrenzen-Semantik wichtig ist.
 
 ---
@@ -192,7 +192,7 @@ Drei Indizes decken die drei Haupt-Abfragemuster ab:
 Bei umfangreicher Property-Filterung eine generierte Spalte hinzufügen:
 
 ```sql
-ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) STORED;
+ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) VIRTUAL;
 CREATE INDEX idx_events_prop_path ON events(prop_path);
 ```
 
@@ -208,8 +208,8 @@ $properties = isset($body['properties']) && is_array($body['properties'])
     : '{}';
 ```
 
-`is_array($body['properties'])` lehnt JSON-Skalare und Arrays ab (die zu einem PHP-Array
-dekodiert würden, aber kein Objekt sind). `JSON_THROW_ON_ERROR` stellt sicher, dass Enkodierungsfehler
+`is_array($body['properties'])` lehnt JSON-Skalare ab, nicht aber JSON-Arrays (die ebenfalls zu einem PHP-Array
+dekodiert werden). `JSON_THROW_ON_ERROR` stellt sicher, dass Enkodierungsfehler
 als Exceptions auftauchen statt als stilles `false`.
 
 Bei der Serialisierung werden Properties wieder in ein PHP-Array dekodiert und als verschachteltes

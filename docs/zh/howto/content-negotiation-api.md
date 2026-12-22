@@ -46,7 +46,7 @@ return $this->problems->create($request, 'not-found', 'Article Not Found', 404, 
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-如果请求有明确的 `Content-Type: text/plain` 或类似的非 JSON 类型，解析器可能返回空数组。但如果请求体是有效 JSON，且请求完全没有 `Content-Type` 头，解析器会接受它：
+解析器本身不检查 `Content-Type`；是否以 415 拒绝 `text/plain` 等明确的非 JSON 类型由应用决定（中间件示例参见[内容协商](content-negotiation.md)）。如果请求体是有效 JSON，且请求完全没有 `Content-Type` 头，该请求会被接受：
 
 ```
 POST /articles（无 Content-Type，JSON 请求体）→ 201 Created ✅
@@ -65,7 +65,7 @@ if ($title === '') {
 }
 ```
 
-`trim()` 之后，空字符串与缺失字段同等对待。校验错误返回结构化的 `errors` 数组，包含 `field`、`code` 和 `message` 键——标准 RFC 9457 扩展。
+`trim()` 之后，空字符串与缺失字段同等对待。校验错误返回结构化的 `errors` 数组，包含 `field`、`code` 和 `message` 键——这是 RFC 9457 允许的扩展成员。
 
 ## 响应结构
 

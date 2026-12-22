@@ -77,7 +77,7 @@ try {
 
 ---
 
-## Vor-Validierung + Atomarer-Operations-Muster
+## Muster: Vorabvalidierung + atomare Operation
 
 Das obige Fail-fast-Muster stoppt beim ersten nicht vorrätigen Element und lässt den Client über andere Fehler im Unklaren.
 Wenn UX wichtig ist, zuerst alle Fehler sammeln, dann atomar ausführen:
@@ -119,7 +119,7 @@ public function placeOrder(array $items): int
 
 **Kompromisse:**
 - Das Lesen in Phase 1 ist nicht Teil der Transaktion, sodass eine gleichzeitige Anfrage den Bestand zwischen Phase 1 und Phase 2 erschöpfen kann. Die Datenbankbedingung `CHECK (stock >= 0)` (oder eine Exception, die `decrement()` bei negativem Bestand wirft) fängt diese Race Condition ab.
-- Für die meisten Anwendungen ist dies akzeptabel. Für strikte Korrektheit `SELECT ... FOR UPDATE` oder ein serialisierbares Isolationsniveau verwenden (nicht in SQLite verfügbar).
+- Für die meisten Anwendungen ist dies akzeptabel. Für strikte Korrektheit `SELECT ... FOR UPDATE` (nicht in SQLite verfügbar) oder ein serialisierbares Isolationsniveau verwenden.
 
 ---
 

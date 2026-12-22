@@ -16,8 +16,8 @@ Closed ──(N 回連続失敗)──▶ Open ──(タイムアウト経過)�
 | 状態 | 振る舞い |
 |---|---|
 | **Closed**    | 通常 — 呼び出しはそのまま通過します。エラーのたびに失敗カウントが増加します。                                     |
-| **Open** | 呼び出しは即座に 503 で拒否されます。`failure_threshold` 回連続で失敗すると、`timeout_seconds` の間 open のままになります。 |
-| **Half-Open** | 単一のプローブ呼び出しが許可されます。成功 → Closed（リセット）。失敗 → 再び Open。 |
+| **Open** | 呼び出しは即座に 503 で拒否されます。`failure_threshold` 回連続で失敗すると、`timeoutSeconds` の間 open のままになります。 |
+| **Half-Open** | プローブ呼び出しが許可されます。成功 → Closed（リセット）。失敗 → 再び Open。 |
 
 ## スキーマ
 
@@ -107,7 +107,7 @@ email-svc/marketing
 
 ## 回路が Open の時のレスポンス
 
-`open_until` を指す `Retry-After` ヘッダー付きで `503 Service Unavailable` を返します:
+クライアントがリトライの時期を判断できるように、レスポンスボディに `open_until` を含めて `503 Service Unavailable` を返します:
 
 ```php
 return $problems->create($request, 'service-unavailable', 'Circuit is open.', 503, null, [
@@ -137,5 +137,5 @@ return $problems->create($request, 'service-unavailable', 'Circuit is open.', 50
 | 回路 open 時に 200 を返す | 呼び出し側が成功と勘違いし、ダウンストリームエラーが隠れる |
 | 503 レスポンスに `open_until` がない | 呼び出し側が即座に再試行（thundering herd）。リトライタイミングを含めること |
 | 文字列 `"true"` を成功として受け入れる | JSON 型混同。`is_bool()` を厳密に使う |
-| `maybeTransitionToHalfOpen()` を先に呼ばずに `isCallAllowed()` をチェック | open 回路が half_open にならず、永久に open のままになる |
+| `maybeTransitionToHalfOpen()` を先に呼ばずに `isCallAllowed()` をチェック | open 回路が half_open にならず、`open_until` を過ぎるとプローブ状態を経ずに呼び出しが通過する |
 | インメモリ状態のみ | ワーカー再起動で状態消失。PHP-FPM ワーカー間で共有なし |

@@ -17,7 +17,7 @@ CREATE TABLE plans (
 
 CREATE TABLE subscriptions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id      INTEGER NOT NULL UNIQUE,  -- un abonnement actif par utilisateur
+    user_id      INTEGER NOT NULL UNIQUE,  -- une ligne par utilisateur ; POST réactive un abonnement annulé
     plan_slug    TEXT    NOT NULL REFERENCES plans(slug),
     status       TEXT    NOT NULL DEFAULT 'active',  -- 'active' | 'cancelled'
     cancelled_at TEXT,
@@ -121,9 +121,9 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ---
 
-## Évaluation ATK — Test d'attaque cracker-mindset
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
-### ATK-01 — Souscrire au compte d'un autre utilisateur 🚫 BLOCKED
+### ATK-01 — Souscrire sur le compte d'un autre utilisateur 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `POST /users/1/subscription  X-Actor-Id: 2` pour démarrer un abonnement sur le compte de la victime.
 **Résultat** : BLOCKED — L'ID d'acteur est comparé à l'ID utilisateur du chemin. Non-concordance → 403.
@@ -146,7 +146,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-04 — Double souscription pour contourner le paiement 🚫 BLOCKED
 
-**Attaque** : Soumettre coup sur coup deux requêtes `POST /subscribe` en espérant que les deux soient insérées avant que la contrainte UNIQUE ne s'applique.
+**Attaque** : Soumettre coup sur coup deux requêtes `POST /users/1/subscription` en espérant que les deux soient insérées avant que la contrainte UNIQUE ne s'applique.
 **Résultat** : BLOCKED — `UNIQUE(user_id)` sur la table subscriptions empêche les doublons. La seconde insertion viole la contrainte → 409.
 
 ---
@@ -189,7 +189,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-10 — Énumérer les slugs de plan par essai-erreur 🚫 BLOCKED
 
 **Attaque** : Essayer `{"plan": "internal"}`, `{"plan": "vip"}`, etc. pour découvrir des plans cachés.
-**Résultat** : BLOCKED — Plan inconnu → 404. Aucun effet de bord. La limitation de débit protège contre l'énumération à grande échelle.
+**Résultat** : BLOCKED — Plan inconnu → 404. Aucun effet de bord. Ajouter une limitation de débit pour se protéger contre l'énumération à grande échelle.
 
 ---
 

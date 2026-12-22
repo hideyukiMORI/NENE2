@@ -99,7 +99,7 @@ POST /orders
 
 | Feld | Regel |
 |------|-------|
-| `customer` | Pflichtfeld, nicht leer, max. 200 Zeichen |
+| `customer` | Pflichtfeld, nicht leer, max. 200 Bytes (`strlen()`) |
 | `items` | Pflichtfeld, nicht-leeres Array |
 | `items[].product_id` | Integer, ≥ 1 |
 | `items[].quantity` | Integer, ≥ 1 |

@@ -147,7 +147,7 @@ public function verifyWithRotation(string $token, string $now, array $secrets): 
 }
 ```
 
-## Zustandslos vs. zustandsbehaftet signierte URLs
+## Zustandslose vs. zustandsbehaftete signierte URLs
 
 Dieses Muster ist **zustandslos** — der Server verfolgt keine ausgestellten Tokens. Dies ist der
 Hauptvorteil (kein DB-Zugriff bei jedem Download), bedeutet jedoch:
@@ -158,7 +158,7 @@ Hauptvorteil (kein DB-Zugriff bei jedem Download), bedeutet jedoch:
 Für widerrufbare Tokens eine Sperrlisten-Tabelle (`revoked_tokens`) anlegen und diese während der
 Verifizierung prüfen. Damit wird der Vorteil der Zustandslosigkeit gegen Widerrufbarkeit eingetauscht.
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

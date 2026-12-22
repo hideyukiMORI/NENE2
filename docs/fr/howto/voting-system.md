@@ -135,7 +135,7 @@ Retourne `null` quand l'utilisateur n'a pas voté (ou a annulé son vote en vota
 |-----------|----------------|
 | Un vote par utilisateur et par élément | Contrainte DB `UNIQUE (user_id, item_id)` |
 | Direction invalide rejetée | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
-| Utilisateur/élément inconnu | Retourne 404 — pas de fuite d'existence de ressource |
+| Utilisateur/élément inconnu | Retourne 404 |
 | Sécurité de la bascule | Vérifie le vote actuel avant DELETE/UPDATE |
 
 ## Résumé des routes

@@ -112,7 +112,7 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — SQL-Injection im Idempotency-Key-Header 🚫 BLOCKED
 
@@ -121,7 +121,7 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 
 ---
 
-### ATK-02 — SQL-Injection im Betrag-Feld 🚫 BLOCKED
+### ATK-02 — SQL-Injection im Betragsfeld 🚫 BLOCKED
 
 **Angriff**: `{ "amount": "1; DROP TABLE payments;" }` senden.
 **Ergebnis**: BLOCKED — die Betragsvalidierung erfordert einen Integer-Typ. String-Werte scheitern an der `is_int()`-Prüfung → 422. Es wird keine DB-Abfrage ausgeführt.
@@ -166,7 +166,7 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 ### ATK-08 — XSS im Item-Feld als Literal gespeichert 🚫 BLOCKED
 
 **Angriff**: `{ "item": "<script>alert(1)</script>" }` senden.
-**Ergebnis**: BLOCKED — als JSON-String-Wert wörtlich gespeichert. Die API gibt `application/json` zurück; das JSON-Encoding maskiert `<` und `>`. Kein HTML-Rendering in der API-Schicht.
+**Ergebnis**: BLOCKED — als JSON-String-Wert wörtlich gespeichert. Die API gibt `application/json` zurück; das JSON-Encoding maskiert `<` und `>` standardmäßig nicht, aber in der API-Schicht findet kein HTML-Rendering statt.
 
 ---
 

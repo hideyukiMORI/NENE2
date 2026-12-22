@@ -74,8 +74,8 @@ public function checkout(int $assetId, int $userId): string
 }
 ```
 
-Der `WHERE holder_id IS NULL`-Guard verhindert Doppelausleihen selbst bei gleichzeitigen Anfragen
-(SQLite serialisiert Schreibvorgänge; MySQL und PostgreSQL benötigen eine Transaktion oder `SELECT FOR UPDATE`).
+Der `WHERE holder_id IS NULL`-Guard verhindert selbst bei gleichzeitigen Anfragen, dass ein zweiter Inhaber den ersten überschreibt.
+Prüfen Sie zusätzlich die Anzahl der betroffenen Zeilen: `0` bedeutet, dass eine andere Anfrage schneller war — geben Sie dann `unavailable` zurück und lassen Sie den Verlaufseintrag weg.
 
 ---
 

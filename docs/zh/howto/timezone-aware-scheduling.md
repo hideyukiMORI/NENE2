@@ -123,7 +123,7 @@ public static function formatUtc(\DateTimeImmutable $dt): string
 }
 ```
 
-`Z` 后缀明确表示 UTC（符合 ISO 8601 / RFC 3339）。使用 `+00:00` 或省略偏移量也是可接受的替代方案，但 `Z` 更简洁且被普遍识别。
+`Z` 后缀明确表示 UTC（符合 ISO 8601 / RFC 3339）。使用 `+00:00` 也是可接受的替代方案，但 `Z` 更简洁且被普遍识别。
 
 ## 夏令时安全转换
 

@@ -71,7 +71,7 @@ Numerische Werte ermöglichen direkte `ORDER BY priority DESC`-Sortierung. Ein S
 
 ---
 
-## Beanspruchen: Höchste-Priorität-FIFO
+## Beanspruchen: FIFO nach höchster Priorität
 
 ```php
 public function claim(string $workerId, string $now): ?Job
@@ -183,7 +183,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 **Risiko**: `type` akzeptiert beliebige nicht-leere Strings. Ein Angreifer kann Jobs mit Typen einreihen, die das System nicht behandelt (z.B. `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
 
-**Auswirkung**: Wenn der Worker basierend auf `type` dispatcht (z.B. `match($job->type) { ... }`), werden unbekannte Typen stillschweigend übersprungen oder lösen unerwartete Standard-Handler aus.
+**Auswirkung**: Wenn der Worker basierend auf `type` dispatcht (z.B. `match($job->type) { ... }`), werfen unbekannte Typen einen `UnhandledMatchError` oder lösen unerwartete Standard-Handler aus.
 
 **Urteil**: **EXPOSED** — `type` gegen eine Allowlist bekannter Job-Typen validieren. `422` für unbekannte Typen zurückgeben. Beispiel:
 
@@ -246,7 +246,7 @@ UPDATE jobs SET status='running', worker_id=?, claimed_at=?
 WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, created_at ASC LIMIT 1)
   AND status = 'pending'
 ```
-Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass gleichzeitige Reads dieselbe ausstehende Zeile sehen.
+Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass ein zweiter Worker seinen eigenen Claim beginnt, bevor der erste committet hat.
 
 ---
 
@@ -312,7 +312,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 **Kritische Korrekturen vor Produktionseinsatz**:
 1. **V-01** — Authentifizierung für Produzenten und Worker hinzufügen (separate Authentifizierungsebenen)
 2. **V-02** — `type` gegen eine bekannte Allowlist validieren
-3. **V-03 / V-04 / V-05** — Worker-Identität aus einer authentifizierten Session ableiten; `worker_id`-Eigentumsprüfung hinzufügen
+3. **V-03 / V-04 / V-05** — Einschränken, wer hohe Prioritätsstufen setzen darf; Worker-Identität aus einer authentifizierten Session ableiten; `worker_id`-Eigentumsprüfung hinzufügen
 4. **V-06** — Atomaren Claim verwenden (`UPDATE … WHERE … AND status='pending'` + `changes() = 1`)
 5. **V-10** — Worker-Fehlermeldungen vor Speicherung bereinigen; Sichtbarkeit einschränken
 

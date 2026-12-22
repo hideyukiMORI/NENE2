@@ -1,6 +1,6 @@
 # How-to: Produktkatalog-API (ATK-01 bis 12)
 
-Diese Anleitung demonstriert eine Produktkatalog-API mit Schreiboperationen nur für Admins, Stichwortsuche und Soft Delete — und deckt die Cracker-Angriffsvektoren ATK-01 bis ATK-12 ab.
+Diese Anleitung demonstriert eine Produktkatalog-API mit Schreiboperationen nur für Admins, Stichwortsuche und Soft Delete — und deckt die Cracker-Angriffsvektoren ATK-01 bis ATK-10 ab.
 
 ## Musterübersicht
 
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS products (
 );
 ```
 
-## ATK-01: SQL-Injection in der Such-Schlüsselwort
+## ATK-01: SQL-Injection im Suchbegriff
 
 ```php
 $kw   = '%' . $keyword . '%';
@@ -99,7 +99,7 @@ Der Regex-Quantor `{1,32}` lehnt SKUs mit mehr als 32 Zeichen ab, bevor die DB e
 
 Der `hash_equals()`-Vergleich benötigt immer gleich viel Zeit, unabhängig davon, wie viele Zeichen übereinstimmen.
 
-## Schlüsselwort-Längenguard
+## Längenbegrenzung für den Suchbegriff
 
 ```php
 if ($keyword !== null && strlen($keyword) > 100) {

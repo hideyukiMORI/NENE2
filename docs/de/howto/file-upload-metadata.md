@@ -75,7 +75,7 @@ Dies verhindert Dateinamen wie `../etc/passwd`, `C:\Windows\cmd.exe` oder `subdi
 
 IDs in Pfad-Parametern werden mit `ctype_digit()` validiert, niemals mit Regex.
 
-## VULN-I: Negative / Null-Werte
+## VULN-I: Negative Werte / Wert 0
 
 ```php
 if (!is_int($sizeBytes) || $sizeBytes < 1 || $sizeBytes > self::MAX_SIZE) {

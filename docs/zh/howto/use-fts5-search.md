@@ -74,14 +74,14 @@ $rows = $this->executor->fetchAll(
 
 **这是接受用户输入时最常见的 bug 来源。**
 
-FTS5 将 `word-other` 解释为列过滤：在名为 `word` 的列中搜索词 `other`。如果 `word` 不是 FTS5 表中的列，SQLite 会抛出错误：
+FTS5 不会将 `word-other` 当作一个单词：它把连字符视为列过滤语法，把 `other` 视为列名。如果 `other` 不是 FTS5 表中的列，SQLite 会抛出错误（此处以 `full-text` 为例）：
 
 ```
 General error: 1 no such column: text
 ```
 
 ```
-full-text   ← 错误：将"full"列中的"text"作为搜索目标——但"full"不是列名
+full-text   ← 错误："text"被当作列名——但它不是列
 full text   ← 正确：AND 查询（同时匹配含"full"和"text"的文档）
 "full text" ← 正确：短语查询（精确的连续顺序）
 ```
@@ -154,7 +154,7 @@ FTS5 查询语法：
 | `one*` | 前缀：匹配 `one`、`ones` 以及任何其他以 `one` 开头的词 |
 | `title:query` | 列过滤：将匹配限制在 `title` 列 |
 
-> **注意**：`NOT` 必须大写。小写的 `not` 会被当作搜索词处理。
+> **注意**：`AND`、`OR` 和 `NOT` 必须大写。它们的小写形式会被当作搜索词处理。
 
 ---
 

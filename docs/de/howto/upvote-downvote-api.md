@@ -180,7 +180,7 @@ WHERE item_id = ?
 
 `COALESCE(..., 0)` stellt sicher, dass 0 geliefert wird, wenn keine Stimmen existieren (SUM einer leeren Menge gibt NULL zurück).
 
-### Stimm-UPSERT-Muster
+### Schreibanweisungen für Stimmen
 
 ```sql
 -- Neue Stimme einfügen
@@ -219,7 +219,7 @@ GET /items/1/score
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|
@@ -228,4 +228,4 @@ GET /items/1/score
 | 409 bei Toggle-Off zurückgeben | Toggle-Off ist erwartetes Verhalten, kein Fehler; neuen (null) Stimm-Status zurückgeben |
 | Score in Anwendung durch Laden aller Stimmen berechnen | O(N) pro Anfrage; SQL-Aggregation mit einzelner Abfrage verwenden |
 | `direction: null` im Body zum Entfernen der Stimme erlauben | Mehrdeutig; Toggle-Muster (gleiche Richtung zweimal) oder separaten DELETE-Endpunkt verwenden |
-| `COALESCE` in Score-Aggregation weglassen | `SUM()` gibt `NULL` zurück, wenn keine Zeilen übereinstimmen; `null − null` führt zu Abstürzen oder liefert den falschen Typ |
+| `COALESCE` in Score-Aggregation weglassen | `SUM()` gibt `NULL` zurück, wenn keine Zeilen übereinstimmen; die API gibt `null` statt `0` zurück |

@@ -63,7 +63,7 @@ Les deux middlewares partagent la même position dans le pipeline (après la lim
 
 ## Sécurité : modèle PHP sans partage
 
-Dans PHP-FPM et CLI, chaque requête s'exécute dans un nouveau processus. La valeur `RequestScopedHolder` définie pendant la requête A n'est jamais visible pour la requête B parce que chaque processus se termine après avoir traité une requête. Avec ce modèle, le holder peut être utilisé tel quel en toute sécurité.
+Dans PHP-FPM et CLI, chaque requête démarre avec un état PHP vierge. La valeur `RequestScopedHolder` définie pendant la requête A n'est jamais visible pour la requête B parce que PHP supprime tout l'état userland après chaque requête. Avec ce modèle, le holder peut être utilisé tel quel en toute sécurité.
 
 ### Runtimes asynchrones (Swoole, ReactPHP, mode worker FrankenPHP)
 

@@ -65,7 +65,7 @@ Bearer 令牌是在 `Authorization` 请求头中发送的请求凭证。
 
 NENE2 提供 `BearerTokenMiddleware`，这是一个 PSR-15 中间件，它读取 `Authorization: Bearer <token>`，并将验证委托给 `TokenVerifierInterface`。
 
-框架**不附带任何具体的 JWT 验证器**。应用通过该接口接入自己偏好的库。推荐从 `firebase/php-jwt` 开始：
+框架**不附带任何生产级 JWT 验证器**（`LocalBearerTokenVerifier` 仅用于本地开发和测试）。应用通过该接口接入自己偏好的库。推荐从 `firebase/php-jwt` 开始：
 
 ```bash
 composer require firebase/php-jwt

@@ -42,7 +42,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` 必须是 Unix 时间戳（int）。** 传入日期字符串（`'2026-06-01'`）会静默跳过过期检查，因为 `LocalBearerTokenVerifier` 在比较前会检查 `is_int($claims['exp'])`。
+**`exp` 必须是 Unix 时间戳（int）。** 传入日期字符串（`'2026-06-01'`）会被以 401 拒绝，因为 `LocalBearerTokenVerifier` 要求 `exp` 必须存在且为整数。
 
 ---
 
@@ -177,7 +177,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ---
 
-## 时序攻击防护：用户枚举的虚拟哈希
+## 时序攻击防护：用虚拟哈希防止用户枚举
 
 当找不到邮箱时，`$user === null`。如果没有虚拟哈希，代码会完全跳过 `password_verify()`——使得未知邮箱的响应明显更快。
 
@@ -282,7 +282,7 @@ if (strlen($jwtSecret) < 32) {
 
 ---
 
-### V-10 — 无 HTTPS 强制
+### V-10 — 未强制使用 HTTPS
 
 **风险**：JWT 令牌和密码通过 HTTP 明文传输。
 

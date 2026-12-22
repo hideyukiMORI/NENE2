@@ -133,21 +133,21 @@ GET /items/product-1/ratings/summary
 
 ## Schwachstellenbewertung
 
-### V-01 — Bewertungsimitation (IDOR auf raterId) ⚠️ EXPOSED
+### V-01 — Bewerten unter fremder Identität (IDOR auf raterId) ⚠️ EXPOSED
 
 **Risiko**: Jeder Client kann eine Bewertung mit einem beliebigen `raterId`-Pfadsegment einreichen oder löschen.
 **Befund**: EXPOSED — `raterId` in der URL wird nicht gegen einen authentifizierten Akteur validiert. Ein Angreifer kann als `raterId: "competitor"` eine 1-Stern-Rezension abgeben oder die Rezension eines anderen Benutzers löschen. Gegenmaßnahme: den Bewerter authentifizieren (Session, JWT oder `X-User-Id`-Header) und Anfragen ablehnen, bei denen die authentifizierte Identität nicht mit der `raterId` im Pfad übereinstimmt.
 
 ---
 
-### V-02 — Score-Bereichsumgehung 🛡️ SAFE
+### V-02 — Umgehung des Score-Bereichs 🛡️ SAFE
 
 **Risiko**: Angreifer sendet `score: 0` oder `score: 6`, um ungültige Daten zu erzeugen oder Durchschnittswerte zu verfälschen.
 **Befund**: SAFE — Score wird auf `[1, 5]` validiert, bevor in die DB geschrieben wird. Werte außerhalb des Bereichs ergeben 422. Auf DB-Ebene bietet `CHECK (score BETWEEN 1 AND 5)` eine zweite Absicherung.
 
 ---
 
-### V-03 — Durchschnittsvergiftung via Massen-Fake-Bewertungen ⚠️ EXPOSED
+### V-03 — Verfälschung des Durchschnitts durch massenhafte Fake-Bewertungen ⚠️ EXPOSED
 
 **Risiko**: Angreifer registriert Tausende von Benutzer-IDs und sendet 1-Stern-Bewertungen, um den Durchschnitt eines Produkts zu drücken.
 **Befund**: EXPOSED — keine Ratenbegrenzung oder Kontoverifizierung beim Bewertungsendpunkt. Gegenmaßnahme: Kontoalter bzw. E-Mail-Verifizierung vor dem Bewerten verlangen, Limits pro IP und pro Benutzer anwenden und statistische Anomalien erkennen (plötzliche Häufung niedriger Scores).
@@ -157,7 +157,7 @@ GET /items/product-1/ratings/summary
 ### V-04 — XSS via Rezensionstext ✅ SAFE
 
 **Risiko**: Angreifer speichert `<script>alert(1)</script>` in `review`, um JavaScript in Clients auszuführen, die die Rezension als HTML rendern.
-**Befund**: SAFE — die API gibt `application/json` zurück. JSON-Kodierung maskiert HTML-Sonderzeichen (`<`, `>`, `&`). Gespeichertes XSS wird verhindert, solange Clients den JSON-Wert als Text rendern (nicht per `innerHTML`). Zusätzliches serverseitiges HTML-Encoding wird empfohlen.
+**Befund**: SAFE — die API gibt `application/json` zurück. JSON-Kodierung maskiert HTML-Sonderzeichen (`<`, `>`, `&`) standardmäßig nicht. Gespeichertes XSS wird verhindert, solange Clients den JSON-Wert als Text rendern (nicht per `innerHTML`). Zusätzliches serverseitiges HTML-Encoding wird empfohlen.
 
 ---
 
@@ -175,9 +175,9 @@ GET /items/product-1/ratings/summary
 
 ---
 
-### V-07 — Durchschnitt Integer-Trunkierung 🛡️ SAFE
+### V-07 — Integer-Trunkierung beim Durchschnitt 🛡️ SAFE
 
-**Risiko**: Bei der Durchschnittsberechnung von 3 Bewertungen (5+3+4=12, 12/3=4,0) könnte in manchen DB-Engines Präzision verloren gehen.
+**Risiko**: Bei der Durchschnittsberechnung ganzzahliger Bewertungen (5+4=9, 9/2=4,5) könnte in manchen DB-Engines der Nachkommaanteil verloren gehen.
 **Befund**: SAFE — `AVG()` in SQLite gibt einen Float zurück. PHP castet das Ergebnis vor dem Kodieren auf `float`; eine Trunkierung nach dem Muster `(int)(5+3)/2` findet nicht statt.
 
 ---

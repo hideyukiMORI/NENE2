@@ -84,7 +84,7 @@ return $this->json(['tag' => $tag, 'entity_ids' => $this->repo->entitiesForTag($
 SELECT entity_id FROM entity_tags WHERE tag_id = :tid ORDER BY entity_id ASC
 ```
 
-## 添付/切り離しの冪等性
+## タグ付け/タグ外しの冪等性
 
 同じエンティティに同じタグを 2 回付けると、201 ではなく 200 が `"attached": false` とともに返されます:
 

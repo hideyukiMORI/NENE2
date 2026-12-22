@@ -84,7 +84,7 @@ SQL pour la recherche inverse :
 SELECT entity_id FROM entity_tags WHERE tag_id = :tid ORDER BY entity_id ASC
 ```
 
-## Idempotence d'attacher / détacher
+## Idempotence de l'attachement et du détachement
 
 Attacher le même tag à la même entité deux fois retourne 200 (pas 201) avec `"attached": false` :
 

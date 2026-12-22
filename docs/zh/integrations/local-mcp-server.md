@@ -6,7 +6,7 @@
 
 ## 定位
 
-本地 MCP 服务器可以暴露与已发布 OpenAPI 目录对应的读取和写入工具。设置了 `NENE2_LOCAL_JWT_SECRET` 时，写入工具需要 JWT。
+本地 MCP 服务器可以暴露与已发布 OpenAPI 目录对应的读取和写入工具。写入工具需要 JWT，并且仅在设置了 `NENE2_LOCAL_JWT_SECRET` 时可用。
 
 应使用：
 
@@ -35,7 +35,7 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://localhost:8200 app ph
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
 ```
 
-### write 工具的数据库前提条件
+### 写入工具的数据库前提条件
 
 读取工具（`getHealth`、`listExampleNotes`、`getExampleNoteById` 等）仅需要 `app` 容器。
 
@@ -56,7 +56,7 @@ docker compose run --rm app composer migrations:migrate
 
 工具从 `docs/mcp/tools.json` 加载。与 OpenAPI 对应的只读（`safety: read`）工具和写入（`safety: write`）工具都会对外提供。
 
-读取工具（`getHealth`、`getFrameworkSmoke`、`listExampleNotes`、`getExampleNoteById`）映射到 HTTP GET。调用参数会成为路径参数或查询字符串值。
+读取工具（如 `getHealth`、`getFrameworkSmoke`、`listExampleNotes` 和 `getExampleNoteById`）映射到 HTTP GET，但 `machineDatabasePreflight` 除外，它映射到 POST。调用参数会成为路径参数或查询字符串值。
 
 写入工具（`createExampleNote`、`updateExampleNoteById`、`deleteExampleNoteById`）分别映射到 HTTP POST、PUT 和 DELETE。路径参数的值取自调用参数，其余参数作为 JSON 请求体发送。
 
@@ -71,7 +71,7 @@ docker compose run --rm app composer migrations:migrate
 - 用户的私有文件系统路径
 - 无法通过正常边界测试的隐藏应用行为
 
-## 本地工具允许的操作
+## 本地职责
 
 本地 MCP 服务器可以：
 

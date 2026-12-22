@@ -169,7 +169,7 @@ public function filterByCategories(array $categoryIds): array
 }
 ```
 
-`array_fill(0, count($ids), '?')` 生成正确数量的 `?` 占位符。
+`array_fill(0, count($categoryIds), '?')` 生成正确数量的 `?` 占位符。
 绝对不要使用 `implode(',', $categoryIds)` 来构建 `IN (1,2,3)` 字符串——那会导致 SQL 注入漏洞。
 
 关于 AND 语义（匹配**所有**给定标签的条目），请参见 [`multi-value-tag-filter.md`](multi-value-tag-filter.md)。
@@ -273,7 +273,7 @@ $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 
 | 错误 | 问题 | 修复方法 |
 |------|------|---------|
-| `WHERE status = ?` 绑定了 `null` | SQLite 会对 `status = NULL` 求值 → 结果始终为 false（应使用 `IS NULL`） | 值为 `null` 时跳过条件；仅在明确需要 NULL 行时使用 `IS NULL` |
+| `WHERE status = ?` 绑定了 `null` | SQLite 会对 `status = NULL` 求值 → 结果永远不为 true（应使用 `IS NULL`） | 值为 `null` 时跳过条件；仅在明确需要 NULL 行时使用 `IS NULL` |
 | 无必需条件的 `WHERE 1=1` | 所有可选参数缺失且无租户/所有者过滤时泄露所有行 | 始终包含至少一个必需条件（租户、所有者、deleted_at） |
 | 直接插值 `$status` | SQL 注入 | 始终使用 `?` 绑定参数 |
 | `IN (implode(',', $ids))` | SQL 注入 | 使用 `array_fill` + `?` 占位符 |

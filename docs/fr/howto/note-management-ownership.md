@@ -107,7 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ---
 
-## ATK — Test d'attaque mentalité cracker (FT240)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT240)
 
 ### ATK-01 — `X-Auth-User` est trivialement falsifiable
 
@@ -231,7 +231,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 ---
 
-### ATK-09 — Mise à jour partielle perd des champs non intentionnels
+### ATK-09 — Une mise à jour partielle conserve des champs que l'appelant voulait effacer
 
 **Attaque** : Tenter d'effacer `body` en l'omettant de la mise à jour.
 
@@ -317,7 +317,7 @@ X-Auth-User: \t
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`use-bearer-auth.md`](use-bearer-auth.md) — authentification par token Bearer signé
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — patterns de prévention IDOR

@@ -8,7 +8,7 @@ NENE2 のデータベースメソッド（`execute`、`insert`、`fetchOne`、`f
 // すべての値は PDO バインディングを経由 — コンテンツに関わらずインジェクション安全
 $product = $this->db->fetchOne(
     'SELECT * FROM products WHERE id = ?',
-    [$userId],
+    [$productId],
 );
 
 // LIKE 検索 — SQL リテラルのワイルドカード、値は別個にバインド

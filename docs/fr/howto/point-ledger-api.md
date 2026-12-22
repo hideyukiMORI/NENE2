@@ -204,7 +204,7 @@ private function formatTransaction(array $t): array
 
 ---
 
-## Évaluation ATK — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Accès au solde non authentifié 🚫 BLOCKED
 
@@ -220,7 +220,7 @@ private function formatTransaction(array $t): array
 
 ---
 
-### ATK-03 — Auto-crédit vers un autre utilisateur 🚫 BLOCKED
+### ATK-03 — Attribution de points à un autre utilisateur 🚫 BLOCKED
 
 **Attaque** : `POST /users/3/points/earn` avec `X-User-Id: 2` et `amount: 99999`.
 **Résultat** : BLOCKED — actor (2) != target (3) et pas admin → 403. Le solde de la cible reste 0.

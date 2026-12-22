@@ -25,7 +25,7 @@ L'agent IA n'atteint jamais directement la base de données. Toute opération pa
 
 Le document OpenAPI décrit quelles opérations existent, quelles entrées elles acceptent et quelles sorties elles retournent. Les requêtes SQL contournent ce contrat. Un agent qui écrit du SQL peut toucher silencieusement des données hors du périmètre prévu d'une opération.
 
-### 2. L'autorisation vit au niveau API
+### 2. L'autorisation se situe au niveau de l'API
 
 L'authentification par clé API, la politique CORS et les limites de taille de requête sont appliquées dans le middleware PSR-15. Une connexion directe à la base de données contourne tous ces contrôles.
 
@@ -53,8 +53,8 @@ Les outils MCP de NENE2 portent un niveau de sécurité explicite :
 
 | Niveau | Exemples | Exigences |
 |-------|----------|-----------|
-| `read` | `getHealth`, `getNote` | Clé API uniquement |
-| `write` | `createNote`, `updateNote` | Comme ci-dessus |
+| `read` | `getHealth`, `getExampleNoteById` | Clé API uniquement |
+| `write` | `createExampleNote`, `updateExampleNoteById` | Un jeton Bearer (`NENE2_LOCAL_JWT_SECRET`) |
 | `admin` | Modifications de rôles (hypothétiques) | Étape de confirmation explicite |
 | `destructive` | Suppressions en masse | Hors périmètre en développement local |
 

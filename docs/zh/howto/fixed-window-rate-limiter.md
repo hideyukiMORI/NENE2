@@ -29,7 +29,7 @@ CREATE INDEX IF NOT EXISTS idx_rl_key_window ON rate_limit_windows(key, window_s
 ```
 
 `PRIMARY KEY(key, window_start)` 唯一标识每个 `(客户端, 窗口)` 对的计数器。
-索引使 upsert 查找更快。另有一个 `api_calls` 日志表记录每次成功请求，用于审计目的。
+主键已经为 upsert 查找提供了索引，因此 `idx_rl_key_window` 是多余的。另有一个 `api_calls` 日志表记录每次成功请求，用于审计目的。
 
 ---
 
@@ -81,9 +81,9 @@ private function truncateToWindow(string $now): string
 `$ts % $windowSeconds` 是当前窗口内的偏移量。减去它即得到窗口起始时间戳。以 `2026-01-01T00:00:45Z` 的 60 秒窗口为例：
 
 ```
-ts     = 1751328045  (Unix 时间戳)
+ts     = 1767225645  (Unix 时间戳)
 ts % 60 = 45
-bucket = 1751328045 - 45 = 1751328000  → 2026-01-01T00:00:00Z
+bucket = 1767225645 - 45 = 1767225600  → 2026-01-01T00:00:00Z
 ```
 
 从 `:00` 到 `:59` 的所有请求共享相同的 `window_start = 2026-01-01T00:00:00Z`。
@@ -190,7 +190,7 @@ public function pruneExpired(string $now): int
 
 随着时间推移，旧窗口会不断积累。`pruneExpired()` 删除早于两个窗口时长的行（保留当前窗口和上一个窗口，删除更旧的行）。
 
-可在后台任务中调用 `pruneExpired()`，或在每次请求后调用（采用抽样方式——例如用 `rand(0, 99) === 0`，只在约 1% 的请求上运行）：
+可在后台任务中调用 `pruneExpired()`，或在每次请求后调用（采用抽样方式——例如用 `random_int(0, 99) === 0`，只在约 1% 的请求上运行）：
 
 ```php
 if (random_int(0, 99) === 0) {
@@ -206,7 +206,7 @@ if (random_int(0, 99) === 0) {
 $limiter = new SqliteRateLimiter($executor, limit: 3, windowSeconds: 60);
 ```
 
-`limit` 和 `windowSeconds` 在构造时注入。不同端点可以使用具有不同配置的限流器实例：
+`limit` 和 `windowSeconds` 在构造时注入。不同端点可以使用具有不同配置的限流器实例（请为每个实例使用不同的键，因为它们共用一张表）：
 
 ```php
 $globalLimiter = new SqliteRateLimiter($executor, limit: 100, windowSeconds: 60);

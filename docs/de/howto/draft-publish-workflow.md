@@ -1,4 +1,4 @@
-# How-to: Entwurf → Veröffentlichen → Archivieren-Workflow
+# How-to: Workflow „Entwurf → Veröffentlichen → Archivieren“
 
 > **FT-Referenz**: FT305 (`NENE2-FT/draftlog`) — Artikel-Lebenszyklus-Zustandsmaschine: draft→published→archived Einweg-Übergänge, Schreibzugriff nur für den Autor, Nicht-Autoren sehen nur veröffentlichte Artikel (Entwürfe geben 404 zurück), veröffentlichte Artikel können nicht bearbeitet werden, Liste der veröffentlichten Artikel schließt Entwürfe und archivierte Artikel aus, 20 Tests / 28 Assertions PASS.
 

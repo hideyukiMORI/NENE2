@@ -1,4 +1,4 @@
-# SQLite FTS5 Volltextsuche verwenden
+# SQLite-FTS5-Volltextsuche verwenden
 
 Die FTS5-Erweiterung von SQLite bietet Volltextsuche über einen invertierten Index. Diese Anleitung behandelt das Schema-Muster, triggerbasierte Synchronisation und die Fallstricke der Abfragesyntax bei der Verarbeitung von Benutzereingaben.
 
@@ -74,14 +74,14 @@ $rows = $this->executor->fetchAll(
 
 **Dies ist die häufigste Fehlerquelle bei der Verarbeitung von Benutzereingaben.**
 
-FTS5 interpretiert `word-other` als Spaltenfilter: Es sucht in der Spalte namens `word` nach dem Begriff `other`. Wenn `word` keine Spalte in der FTS5-Tabelle ist, wirft SQLite einen Fehler:
+FTS5 liest `word-other` nicht als ein Wort: Es interpretiert den Bindestrich als Spaltenfilter-Syntax und `other` als Spaltennamen. Wenn `other` keine Spalte in der FTS5-Tabelle ist, wirft SQLite einen Fehler (hier für `full-text`):
 
 ```
 General error: 1 no such column: text
 ```
 
 ```
-full-text   ← FEHLER: "Spalte 'full' nach 'text' durchsuchen" — aber 'full' ist keine Spalte
+full-text   ← FEHLER: 'text' wird als Spaltenname gelesen — ist aber keine Spalte
 full text   ← OK: UND-Abfrage (trifft Dokumente mit sowohl "full" ALS AUCH "text")
 "full text" ← OK: Phrasenabfrage (exakte aufeinanderfolgende Reihenfolge)
 ```
@@ -141,7 +141,7 @@ CREATE VIRTUAL TABLE articles_fts USING fts5(
 
 > Der `porter`-Tokenizer ist nur verfügbar, wenn SQLite mit FTS5-Unterstützung kompiliert wurde (in Standard-Builds ist sie enthalten). Er ist nützlich für englische Texte; für andere Sprachen externes Stemming vor der Indizierung in Betracht ziehen.
 
-### 3.3 AND / OR / NOT-Operatoren
+### 3.3 AND-, OR- und NOT-Operatoren
 
 FTS5-Abfragesyntax:
 
@@ -154,7 +154,7 @@ FTS5-Abfragesyntax:
 | `one*` | Präfix: findet `one`, `ones` und jeden anderen Begriff, der mit `one` beginnt |
 | `title:query` | Spaltenfilter: Suche auf die `title`-Spalte beschränken |
 
-> **Hinweis**: `NOT` muss großgeschrieben sein. Kleingeschriebenes `not` wird als Suchbegriff behandelt.
+> **Hinweis**: `AND`, `OR` und `NOT` müssen großgeschrieben sein. Ihre kleingeschriebenen Formen werden als Suchbegriffe behandelt.
 
 ---
 

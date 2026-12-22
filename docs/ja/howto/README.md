@@ -219,7 +219,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [api-key-management.md](api-key-management.md) | API キー管理 |
 | [api-usage-metering.md](api-usage-metering.md) | ハウツー: API 使用量計測 & クォータ管理 |
 | [api-versioning.md](api-versioning.md) | ハウツー: API バージョニング |
-| [application-caching.md](application-caching.md) | Application Caching の実装ガイド |
+| [application-caching.md](application-caching.md) | アプリケーションキャッシュの実装ガイド |
 | [approval-workflow.md](approval-workflow.md) | ハウツー: 承認ワークフロー API |
 | [article-relations-api.md](article-relations-api.md) | ハウツー: 記事リレーション API |
 | [article-versioning-api.md](article-versioning-api.md) | ハウツー: 記事バージョニング API |
@@ -236,7 +236,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [bulk-status-update.md](bulk-status-update.md) | ハウツー: バルクステータス更新 API |
 | [category-hierarchy-api.md](category-hierarchy-api.md) | How-to: カテゴリ階層ツリー API |
 | [circuit-breaker.md](circuit-breaker.md) | How-to: Circuit Breaker |
-| [collection-api.md](collection-api.md) | How-to: コレクション API（ユーザーキュレートリスト） |
+| [collection-api.md](collection-api.md) | ハウツー: コレクション API（ユーザーがキュレーションするリスト） |
 | [comment-thread.md](comment-thread.md) | How-to: コメントスレッド API |
 | [contact-management.md](contact-management.md) | How-to: 連絡先管理 API |
 | [content-approval-workflow.md](content-approval-workflow.md) | How-to: コンテンツ承認ワークフロー |
@@ -244,12 +244,12 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [content-draft-lifecycle.md](content-draft-lifecycle.md) | NENE2 でコンテンツ Draft ライフサイクル（Draft → Published → Archived）を構築する |
 | [content-negotiation-api.md](content-negotiation-api.md) | How-to: コンテンツネゴシエーション — JSON API |
 | [content-negotiation.md](content-negotiation.md) | コンテンツネゴシエーション |
-| [content-pinning.md](content-pinning.md) | Content Pinning |
+| [content-pinning.md](content-pinning.md) | コンテンツのピン留め |
 | [content-relations.md](content-relations.md) | コンテンツリレーション — 型付き M:N 自己参照リンク |
-| [content-report-moderation.md](content-report-moderation.md) | Content Report & Moderation |
+| [content-report-moderation.md](content-report-moderation.md) | コンテンツの通報とモデレーション |
 | [content-reporting.md](content-reporting.md) | ハウツー: コンテンツ通報システム |
 | [content-scheduling.md](content-scheduling.md) | コンテンツスケジューリング — ライフサイクル状態を持つ時刻ベース公開 |
-| [content-versioning.md](content-versioning.md) | Content Versioning の実装ガイド |
+| [content-versioning.md](content-versioning.md) | コンテンツバージョニングの実装ガイド |
 | [coupon-discount-api.md](coupon-discount-api.md) | ハウツー: クーポン割引コード API |
 | [coupon-promo-code.md](coupon-promo-code.md) | クーポン・プロモコード管理 |
 | [coupon-redemption.md](coupon-redemption.md) | ハウツー: クーポン / 割引コード利用 API |
@@ -315,7 +315,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [inbound-webhook-gateway.md](inbound-webhook-gateway.md) | ハウツー: インバウンド Webhook ゲートウェイ |
 | [inbound-webhook-receiver.md](inbound-webhook-receiver.md) | インバウンド Webhook レシーバーの追加方法 |
 | [inventory-management.md](inventory-management.md) | ハウツー: 在庫管理 API |
-| [inventory-stock-management.md](inventory-stock-management.md) | ハウツー: 在庫ストック管理 |
+| [inventory-stock-management.md](inventory-stock-management.md) | ハウツー: 在庫管理 |
 | [invitation-referral.md](invitation-referral.md) | ハウツー: 招待/紹介 API |
 | [invitation-system.md](invitation-system.md) | ハウツー: 招待システム |
 | [iso-datetime-validation.md](iso-datetime-validation.md) | ハウツー: タイムゾーン付き ISO 8601 日時のバリデーション |
@@ -363,7 +363,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [password-hashing.md](password-hashing.md) | ハウツー: パスワードハッシュ |
 | [password-reset-flow.md](password-reset-flow.md) | ハウツー: パスワードリセットフロー |
 | [password-reset.md](password-reset.md) | パスワードリセットフロー |
-| [passwordless-auth-magic-link.md](passwordless-auth-magic-link.md) | Passwordless Auth (Magic Link) |
+| [passwordless-auth-magic-link.md](passwordless-auth-magic-link.md) | パスワードレス認証（マジックリンク） |
 | [patch-partial-update.md](patch-partial-update.md) | ハウツー: PATCH 部分更新（JSON Merge Patch） |
 | [payment-webhook.md](payment-webhook.md) | Payment Webhook 受信の実装ガイド |
 | [personal-data-export.md](personal-data-export.md) | 個人データエクスポート |
@@ -446,7 +446,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [user-follow-system.md](user-follow-system.md) | ハウツー: NENE2 でユーザーフォローシステムを構築する |
 | [user-invitation.md](user-invitation.md) | ユーザー招待システム |
 | [user-preferences-api.md](user-preferences-api.md) | ハウツー: ユーザープリファレンス API |
-| [user-preferences-management.md](user-preferences-management.md) | User Preferences Management |
+| [user-preferences-management.md](user-preferences-management.md) | ユーザー設定管理 |
 | [user-profile-api.md](user-profile-api.md) | ハウツー: ユーザープロフィール API |
 | [user-profile-management.md](user-profile-management.md) | ユーザープロフィール管理 |
 | [validate-unicode-input.md](validate-unicode-input.md) | ハウツー: Unicode 入力のバリデーション |

@@ -1,4 +1,4 @@
-# Guide d'implémentation de l'API de gestion et partage de métadonnées de fichiers
+# Guide d'implémentation de l'API de gestion et de partage de métadonnées de fichiers
 
 ## Vue d'ensemble
 

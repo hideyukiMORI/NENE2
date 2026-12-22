@@ -470,6 +470,6 @@ autre code de l'application n'a besoin de changer.
 
 ## Références
 
-- [ADR 0008 — Authentification JWT](../adr/0008-jwt-authentication.md)
-- [ADR 0009 — Périmètre de l'API publique](../adr/0009-v1.0-public-api-scope.md) — interfaces Auth stables
+- [ADR 0008 — Authentification JWT](../../adr/0008-jwt-authentication.md)
+- [ADR 0009 — Périmètre de l'API publique](../../adr/0009-v1.0-public-api-scope.md) — interfaces Auth stables
 - [Ajouter la limitation de débit](./add-rate-limiting.md) — limites de débit par utilisateur après l'authentification

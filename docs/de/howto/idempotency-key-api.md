@@ -97,7 +97,7 @@ private function createPayment(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-## Schlüsselregeln
+## Regeln für Keys
 
 | Szenario | Verhalten |
 |----------|-----------|
@@ -126,7 +126,7 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — SHA-256-Pre-Image-Angriff auf Key 🚫 BLOCKED
 
@@ -135,7 +135,7 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 
 ---
 
-### ATK-02 — Key-Erraten zur Entführung der Zahlungsantwort 🚫 BLOCKED
+### ATK-02 — Erraten des Keys zum Abgreifen der Zahlungsantwort 🚫 BLOCKED
 
 **Angriff**: Angreifer errät einen kurzen oder vorhersehbaren Key (z. B. `pay-1`, `retry-001`), um eine gecachte Zahlungsantwort zu erhalten, die er nicht initiiert hat.
 **Ergebnis**: BLOCKED — Keys sind opake Tokens; das Erraten einer UUID oder eines hochentropischen Keys ist nicht durchführbar. Clients sollten `bin2hex(random_bytes(16))` oder UUID v4 verwenden.
@@ -173,7 +173,7 @@ POST /payments  {"amount_cents": -100}       → 422  // muss positiv sein
 ### ATK-07 — Race Condition — Doppelausgabe bei gleichzeitigem Retry 🚫 BLOCKED
 
 **Angriff**: Zwei gleichzeitige Anfragen mit demselben Key laufen in eine Race Condition, bevor der Eintrag gespeichert wird, und erstellen beide Zahlungen.
-**Ergebnis**: BLOCKED — `key_hash` ist ein `PRIMARY KEY`; das zweite gleichzeitige INSERT wirft einen Constraint-Fehler und stellt sicher, dass nur eine Zahlung erstellt wird. Die Lücke `SELECT → INSERT` mit einer DB-Transaktion oder `INSERT OR IGNORE` schließen.
+**Ergebnis**: BLOCKED — `key_hash` ist ein `PRIMARY KEY`; das zweite gleichzeitige INSERT wirft einen Constraint-Fehler, sodass nur ein Idempotenz-Eintrag gespeichert wird. Die Zahlung selbst wird vor dem Eintrag erstellt, daher beide Inserts in einer DB-Transaktion ausführen; der Constraint-Fehler rollt dann die zweite Zahlung zurück.
 
 ---
 

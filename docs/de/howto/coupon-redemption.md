@@ -1,4 +1,4 @@
-# How-to: Gutschein / Rabattcode-Einlösungs-API
+# How-to: Gutschein-/Rabattcode-Einlösungs-API
 
 Diese Anleitung zeigt, wie mit NENE2 ein Gutschein-Einlösungssystem mit Nutzungslimits und Ablaufdatum aufgebaut wird.
 Dieses Muster wird im Field Trial **couponlog** (FT218) demonstriert.
@@ -86,6 +86,7 @@ public function redeem(string $code, int $userId): string
     $stmt = $this->pdo->prepare(
         'SELECT id FROM redemptions WHERE coupon_id = :cid AND user_id = :uid'
     );
+    $stmt->execute([':cid' => $coupon['id'], ':uid' => $userId]);
     if ($stmt->fetch() !== false) return 'already_redeemed';
 
     // Aufzeichnen + Zähler inkrementieren
@@ -126,5 +127,5 @@ if ($code === '') {
 - **Code-Muster**: der Regex `/\A[A-Z0-9]{4,32}\z/` leistet für Codes, was `ctype_digit()` für numerische IDs leistet
 - **`is_int()`**: Strikter Typcheck für `discount` und `max_uses` — lehnt Floats ab
 - **ISO-8601-Ablauf**: Regex-Validierung + lexikografischer Vergleich (UTC-Strings)
-- **Atomares Inkrementieren**: `UPDATE SET used_count = used_count + 1` verhindert Race Conditions
+- **Atomares Inkrementieren**: `UPDATE SET used_count = used_count + 1` verhindert verlorene Aktualisierungen des Zählers (die `max_uses`-Prüfung ist ein separates SELECT, daher ist beim Limit selbst weiterhin eine Race Condition möglich)
 - **UNIQUE-Constraint**: Sicherheitsnetz auf DB-Ebene gegen Duplikate

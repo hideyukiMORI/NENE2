@@ -31,7 +31,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
     $existing = $this->findByResource($resource);
 
     if ($existing === null) {
-        // 无锁——INSERT（竞争时可能失败；调用者获得 null 后重试）
+        // 无锁——INSERT（发生竞争时 UNIQUE 约束会使其抛出异常；请捕获该异常并返回 null）
         $this->executor->execute(
             'INSERT INTO distributed_locks (resource, owner, expires_at, acquired_at) VALUES (?, ?, ?, ?)',
             [$resource, $owner, $expiresAt, $now],
@@ -57,7 +57,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
 - 成功时返回 `LockRecord`（API 响应中 `acquired: true`）
 - 锁被另一所有者持有时返回 `null`（`acquired: false`）
 
-## 强制所有者释放
+## 仅限所有者释放
 
 只有所有者可以释放。所有者不匹配时返回 403（而非 404），告知调用者锁存在，但并非由其持有：
 

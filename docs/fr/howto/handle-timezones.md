@@ -85,7 +85,7 @@ $dt = \DateTimeImmutable::createFromFormat(
 // → 05:30 UTC (EDT = UTC-4), pas 06:30 UTC (EST = UTC-5)
 ```
 
-Ce comportement est conforme au standard IANA. Si l'application doit distinguer les deux occurrences (ex. pour des systèmes de calendrier), il faut le gérer au niveau de l'application — PHP n'expose pas d'API pour choisir la seconde occurrence.
+Ce comportement est propre à PHP. Si l'application doit distinguer les deux occurrences (ex. pour des systèmes de calendrier), il faut le gérer au niveau de l'application — PHP n'expose pas d'API pour choisir la seconde occurrence.
 
 ## Pattern complet de conversion heure locale → UTC
 
@@ -137,13 +137,13 @@ if ($viewTz !== null) {
 
 ## Spécifique à SQLite : `datetime('now')` retourne toujours UTC
 
-Les fonctions de date/heure intégrées de SQLite opèrent toujours en **UTC**, quels que soient le fuseau horaire du système d'exploitation du serveur ou le paramètre `date.timezone` de PHP.
+Les fonctions de date/heure intégrées de SQLite opèrent par défaut en **UTC**, quels que soient le fuseau horaire du système d'exploitation du serveur ou le paramètre `date.timezone` de PHP.
 
 ```sql
 SELECT datetime('now');          -- → "2026-05-27 11:30:00"  (UTC)
 SELECT date('now');              -- → "2026-05-27"            (date UTC)
 SELECT date('now', '+1 day');    -- → "2026-05-28"            (UTC + 1 jour)
-SELECT datetime('now', '-9 hours'); -- → approximation de l'heure locale JST (offset manuel — à éviter)
+SELECT datetime('now', '+9 hours'); -- → approximation de l'heure locale JST (offset manuel — à éviter)
 ```
 
 **C'est généralement ce que l'on souhaite** : stocker les horodatages en TEXT UTC et comparer en UTC.
@@ -170,10 +170,10 @@ Si vos utilisateurs sont en JST (UTC+9), « aujourd'hui » en JST commence 9 heu
 $rows = $this->db->fetchAll("SELECT * FROM tasks WHERE DATE(due_date) = DATE('now')");
 
 // Correct : calculer le « aujourd'hui » de l'utilisateur en PHP et le passer en paramètre
-$todayUtc = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+$today = (new \DateTimeImmutable('now', new \DateTimeZone($userTimezone)))->format('Y-m-d');
 $rows = $this->db->fetchAll(
     "SELECT * FROM tasks WHERE DATE(due_date) = ?",
-    [$todayUtc],
+    [$today],
 );
 ```
 
@@ -184,7 +184,7 @@ Pour un service où « aujourd'hui » signifie UTC, `DATE('now')` convient. Pour
 SQLite permet de combiner `date()` avec une chaîne construite à partir d'une valeur de colonne :
 
 ```sql
--- Enregistrements où next_review_at = aujourd'hui d'après la colonne interval_days
+-- Enregistrements dont next_review_at est aujourd'hui ou antérieur
 SELECT * FROM cards WHERE next_review_at <= DATE('now');
 
 -- Calcul dynamique de la prochaine date de révision (stocker le résultat, ne pas s'appuyer dessus dans un SELECT)
@@ -206,11 +206,11 @@ $this->db->execute(
 |---------|--------|-------------|
 | `%Y-%m-%d` | `2026-05-27` | Date complète |
 | `%Y-%m` | `2026-05` | Regroupement par année-mois |
-| `%Y-%W` | `2026-22` | Année + numéro de semaine **commençant le dimanche** (0–53) |
+| `%Y-%W` | `2026-21` | Année + numéro de semaine **commençant le lundi** (00–53) |
 | `%H:%M:%S` | `11:30:00` | Heure seule |
 | `%s` | Timestamp Unix | Secondes entières depuis l'epoch |
 
-**`%W` commence le dimanche**, et ne suit pas ISO 8601 (qui commence le lundi). Pour des numéros de semaine commençant le lundi, calculer les limites de la semaine en PHP :
+**Les semaines de `%W` commencent le lundi, mais la numérotation ne suit pas ISO 8601.** Pour des semaines ISO, calculer les limites de la semaine en PHP :
 
 ```php
 // Obtenir le lundi de la semaine ISO courante

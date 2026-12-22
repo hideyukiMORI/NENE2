@@ -224,7 +224,7 @@ $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 chars hex → 32 octets
 ```
 
 **Deux clés séparées :**
-- `encKey` — AES-256-GCM. Rotation possible : rechiffrer les lignes avec la nouvelle clé, mettre à jour le préfixe de version.
+- `encKey` — AES-256-GCM. Rotation possible : rechiffrer toutes les lignes avec la nouvelle clé.
 - `indexKey` — HMAC-SHA256. Rotation impossible sans recalculer tous les index.
 
 ---
@@ -310,7 +310,7 @@ PHP CS Fixer — propre
 
 ---
 
-### V-08 — Écart de rotation de clé / Re-chiffrement ⚠️ EXPOSED
+### V-08 — Absence de rotation de clé / de rechiffrement ⚠️ EXPOSED
 
 **Menace** : Quand `VAULT_ENC_KEY` fait l'objet d'une rotation, les données chiffrées avec la clé précédente ne peuvent plus être déchiffrées. Il n'y a pas de stratégie de migration pour le rechiffrement.
 **Résultat** : Pas de versionnement de clé, pas d'utilitaire de re-chiffrement, et aucune migration documentée.

@@ -81,7 +81,7 @@ if ($raw === '' || !ctype_digit($raw) || strlen($raw) > 18) {
 
 Eine 19-stellige Ganzzahl überschreitet das 18-Zeichen-Limit und wird vor einem `(int)`-Cast abgelehnt.
 
-## ATK-06: Negative / Null-Benutzer-ID
+## ATK-06: Negative Benutzer-ID / Benutzer-ID 0
 
 ```php
 $id = (int) $raw;
@@ -110,7 +110,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 `uid()` gibt `null` für ID=0 zurück → 400, nicht 200.
 
-## ATK-09: Nicht-Numerische Benutzer-ID im Listen-Pfad
+## ATK-09: Nicht numerische Benutzer-ID im Listen-Pfad
 
 `ctype_digit()` lehnt `abc`, `1.5`, `-1` ab:
 

@@ -2,7 +2,7 @@
 
 NENE2-API-Fehler verwenden das Problem-Details-Format nach RFC 9457. Diese Seite erklärt die Wahl.
 
-## Wie Problem Details aussieht
+## Wie Problem Details aussehen
 
 ```http
 HTTP/1.1 422 Unprocessable Entity

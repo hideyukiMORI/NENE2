@@ -4,7 +4,7 @@ Dieser Workflow stellt sicher, dass ein neuer NENE2-JSON-Endpoint über Laufzeit
 
 Er ist derzeit bewusst manuell gehalten. Das Ziel ist es, die Schritte zu klären, bevor Generatoren hinzugefügt werden.
 
-## Position
+## Grundsatz
 
 Ein Endpoint ist erst vollständig, wenn sein Verhalten an allen relevanten Stellen sichtbar ist:
 

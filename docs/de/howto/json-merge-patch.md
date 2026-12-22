@@ -1,4 +1,4 @@
-# How-to: JSON Merge Patch & ETag Conflict Detection
+# How-to: JSON Merge Patch & ETag-Konflikterkennung
 
 **FT178 — patchlog**
 
@@ -22,7 +22,7 @@ nicht geändert haben. Das führt zu:
 
 ---
 
-## JSON Merge Patch-Semantik (RFC 7396)
+## JSON-Merge-Patch-Semantik (RFC 7396)
 
 Das Patch-Dokument beschreibt Änderungen nach einer einfachen Regel:
 
@@ -64,7 +64,7 @@ if ($violations !== []) {
 
 ### Leeres PATCH ist gültig (No-Op)
 
-RFC 7396 §3 erlaubt explizit einen leeren Patch `{}`:
+RFC 7396 erlaubt einen leeren Patch `{}`:
 
 ```php
 // Keine Schlüssel in $patch → UPDATE überspringen, aktuelles Dokument unverändert zurückgeben

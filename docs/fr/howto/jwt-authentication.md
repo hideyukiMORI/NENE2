@@ -42,7 +42,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` doit être un timestamp Unix (int).** Passer une chaîne de date (`'2026-06-01'`) désactive silencieusement le contrôle d'expiration car `LocalBearerTokenVerifier` vérifie `is_int($claims['exp'])` avant de comparer.
+**`exp` doit être un timestamp Unix (int).** Passer une chaîne de date (`'2026-06-01'`) entraîne un rejet avec 401, car `LocalBearerTokenVerifier` exige que `exp` soit présent et soit un entier.
 
 ---
 
@@ -177,7 +177,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ---
 
-## Protection contre les attaques temporelles : hash factice pour l'énumération d'utilisateurs
+## Protection contre les attaques temporelles : hash factice contre l'énumération d'utilisateurs
 
 Quand un email n'est pas trouvé, `$user === null`. Sans hash factice, le code n'exécuterait pas du tout `password_verify()`, ce qui rendrait la réponse sensiblement plus rapide pour les emails inconnus.
 
@@ -246,7 +246,7 @@ if (strlen($jwtSecret) < 32) {
 
 ---
 
-### V-06 — TTL du token : 1 heure peut être trop long pour les APIs sensibles
+### V-06 — TTL du token : 1 heure peut être trop long pour les API sensibles
 
 **Risque** : `TOKEN_TTL_SECONDS = 3600`. Les tokens volés restent valides jusqu'à une heure.
 
@@ -282,7 +282,7 @@ if (strlen($jwtSecret) < 32) {
 
 ---
 
-### V-10 — Pas d'application de HTTPS
+### V-10 — HTTPS non imposé
 
 **Risque** : Les tokens JWT et les mots de passe sont transmis en clair sur HTTP.
 

@@ -1,4 +1,4 @@
-# How-to: Aggregierte Berichts-API
+# How-to: API für aggregierte Berichte
 
 > **FT-Referenz**: FT245 (`NENE2-FT/agglog`) — API für aggregierte Berichte
 
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS orders (
 
 `status` wird auf DB-Ebene durch ein `CHECK` als Sicherheitsnetz eingeschränkt. `amount` wird
 als Ganzzahl gespeichert (kleinste Währungseinheit). `created_at` ist ein ISO-String — Datumsvergleiche
-nutzen die String-Ordnung im `YYYY-MM-DD`-Format, das lexikografisch konsistent mit der chronologischen
+nutzen die String-Ordnung im ISO-Format, das lexikografisch konsistent mit der chronologischen
 Reihenfolge ist.
 
 ---
@@ -111,7 +111,7 @@ so viele Zeilen, wie es unterschiedliche Statuswerte gibt (vier in diesem Schema
 
 ---
 
-## Top-Artikel: nach Umsatz eingestuft mit `LIMIT`
+## Top-Artikel: nach Umsatz sortiert mit `LIMIT`
 
 ```php
 $rows = $this->db->fetchAll(
@@ -134,7 +134,7 @@ $limit = min((int) $q['limit'], self::MAX_LIMIT);
 ```
 
 `min(..., MAX_LIMIT)` verhindert, dass Clients mehr als 100 Artikel anfordern. Hinweis:
-`is_numeric($q['limit'])` wird hier (statt `is_int`) verwendet, weil Query-String-Werte immer
+Validieren Sie den Wert zuerst mit `is_numeric($q['limit'])` (statt `is_int`), weil Query-String-Werte immer
 Strings sind — `is_int` würde bei Query-String-Eingaben immer fehlschlagen.
 
 ---
@@ -168,7 +168,7 @@ tatsächlichen Werte sind trotzdem parametrisiert (`?`) — nur der Text der `WH
 
 ---
 
-## Datumsvalidierung: `createFromFormat()`-Hin-und-Rückweg
+## Datumsvalidierung: Round-Trip mit `createFromFormat()`
 
 Werden `from` und `to` als YYYY-MM-DD-Strings akzeptiert, muss geprüft werden, ob das Datum
 sowohl wohlgeformt als auch semantisch gültig ist (z.B. wird `2026-02-30` abgelehnt):

@@ -45,7 +45,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, id 
 
 ## 类型允许列表
 
-自由格式的类型字符串被拒绝，以防止注入和枚举攻击：
+自由格式的类型字符串被拒绝，以避免未知类别进入收件箱：
 
 ```php
 public const array ALLOWED_TYPES = [
@@ -164,7 +164,7 @@ public function markAsRead(int $id): string
 |---|---|
 | 接受自由格式 `type` 字符串 | 未经校验的类型污染收件箱；无法按有意义的类别过滤 |
 | 未授权通知访问返回 403 | 暴露通知或用户是否存在——IDOR 信息泄露 |
-| 标记为已读接口在所有权检查之前就返回 404 | 攻击者知道通知存在并属于某人 |
+| 标记为已读接口对"不存在"和"非所有者"返回不同的响应 | 攻击者知道通知存在并属于某人 |
 | 允许空 `adminKey` 表示"允许管理员" | 故障开放；如果未配置密钥，任何请求都成为管理员 |
 | 直接信任查询字符串中的原始 `limit` | `limit=999999` 的请求导致全表扫描 |
 | 在 LIMIT/OFFSET 中使用字符串插值 | 带未校验输入的 `"LIMIT {$limit}"` 允许 SQL 注入 |

@@ -4,7 +4,7 @@ Ce workflow maintient la cohérence des nouveaux endpoints JSON de NENE2 entre l
 
 Il est volontairement manuel pour le moment. L'objectif est de clarifier les étapes avant d'ajouter des générateurs.
 
-## Position
+## Positionnement
 
 Un endpoint n'est complet que lorsque son comportement est visible dans tous les endroits concernés :
 
@@ -119,7 +119,7 @@ Si un nouvel endpoint devient un outil MCP :
 3. Exécuter `docker compose run --rm app composer mcp`.
 4. Laisser hors périmètre les outils de mutation, d'administration et destructifs jusqu'à ce que l'authentification, l'autorisation et le comportement d'audit soient documentés et implémentés.
 
-## Non-objectifs
+## Hors périmètre
 
 - Générer automatiquement des fichiers d'endpoint avant que le workflow manuel ait prouvé son utilité.
 - Cacher le comportement des routes avec une détection magique de contrôleurs.

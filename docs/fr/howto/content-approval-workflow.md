@@ -18,7 +18,7 @@ Ce guide présente un cycle de vie de publication de posts où un `BackedEnum` `
 | `POST` | `/posts/{id}/approve` | Transition : `submitted → approved` |
 | `POST` | `/posts/{id}/reject` | Transition : `submitted → rejected` (raison optionnelle) |
 
-> **Routes d'action statiques avant les routes paramétrées** : `/posts/{id}/submit`, `/approve`, `/reject` sont enregistrées avant `/posts/{id}` pour que les sous-chemins littéraux ne soient pas capturés par le segment paramétré.
+> **Routes d'action à côté de la route paramétrée** : `/posts/{id}/submit`, `/approve`, `/reject` ont un segment de chemin de plus que `/posts/{id}` ; le segment paramétré ne les capture donc jamais, quel que soit l'ordre d'enregistrement.
 
 ---
 

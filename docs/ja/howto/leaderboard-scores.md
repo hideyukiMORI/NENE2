@@ -102,7 +102,7 @@ public function leaderboard(string $game, int $limit): array
 }
 ```
 
-## 制限のクランプ
+## limit のクランプ
 
 ```php
 $limit = ctype_digit($limitRaw) ? (int) $limitRaw : 10;

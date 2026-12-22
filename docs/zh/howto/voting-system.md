@@ -1,4 +1,4 @@
-# 投票系统（点赞/踩票）
+# 投票系统（点赞/点踩）
 
 允许用户对条目点赞或点踩。每个用户对每个条目最多投一票。对同一方向投两次票会取消投票，投相反方向则切换方向。
 
@@ -42,7 +42,7 @@ enum VoteDirection: string
 
 使用 `VoteDirection::tryFrom($dirStr)` 解析——对无效输入返回 `null`，无需 match/switch 即可实现简洁的 422 处理。
 
-## 切换取消与切换方向逻辑
+## 取消投票与切换方向的逻辑
 
 这三种情况（取消投票、切换方向、新投票）都在 repository 中处理：
 
@@ -135,7 +135,7 @@ return ['vote' => $current !== null ? $current->value : null];
 |---|---|
 | 每用户每条目只投一票 | `UNIQUE (user_id, item_id)` DB 约束 |
 | 拒绝无效方向 | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
-| 未知用户/条目 | 返回 404——不泄露资源是否存在 |
+| 未知用户/条目 | 返回 404 |
 | 取消投票的安全性 | 在 DELETE/UPDATE 之前检查当前投票 |
 
 ## 路由概览

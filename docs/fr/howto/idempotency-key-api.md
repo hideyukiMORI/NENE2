@@ -126,7 +126,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ---
 
-## ATK Assessment — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Attaque par préimage SHA-256 sur la clé 🚫 BLOCKED
 
@@ -135,7 +135,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ---
 
-### ATK-02 — Devinette de clé pour détourner la réponse de paiement 🚫 BLOCKED
+### ATK-02 — Deviner une clé pour détourner la réponse de paiement 🚫 BLOCKED
 
 **Attaque** : L'attaquant devine une clé courte ou prévisible (ex. `pay-1`, `retry-001`) pour recevoir une réponse de paiement mise en cache qu'il n'a pas initiée.
 **Résultat** : BLOCKED — Les clés sont des tokens opaques ; deviner un UUID ou une clé à haute entropie est infaisable. Les clients devraient utiliser `bin2hex(random_bytes(16))` ou UUID v4.
@@ -173,7 +173,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 ### ATK-07 — Condition de course — Double dépense sur retentative concurrente 🚫 BLOCKED
 
 **Attaque** : Deux requêtes concurrentes avec la même clé entrent en concurrence avant que l'enregistrement soit stocké et créent chacune un paiement.
-**Résultat** : BLOCKED — `key_hash` est une `PRIMARY KEY` ; le second INSERT concurrent lève une erreur de contrainte, ce qui garantit qu'un seul paiement est créé. L'intervalle `SELECT → INSERT` doit être fermé par une transaction DB ou `INSERT OR IGNORE`.
+**Résultat** : BLOCKED — `key_hash` est une `PRIMARY KEY` ; le second INSERT concurrent lève une erreur de contrainte, donc un seul enregistrement d'idempotence est stocké. Le paiement lui-même est créé avant l'enregistrement ; exécuter donc les deux insertions dans une même transaction DB : l'erreur de contrainte annule alors le second paiement.
 
 ---
 

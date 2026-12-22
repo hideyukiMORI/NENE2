@@ -58,7 +58,7 @@ EXPOSE 80
 ビルドとプッシュ:
 
 ```bash
-docker build -f docker/php/Dockerfile.prod -t my-app:latest .
+docker build -f docker/php/Dockerfile.prod -t my-registry/my-app:latest .
 docker push my-registry/my-app:latest
 ```
 
@@ -100,7 +100,9 @@ services:
 # .env.production（サーバー上、git には含めない）
 APP_ENV=production
 APP_DEBUG=false
+DB_ADAPTER=mysql
 DB_HOST=db.internal
+DB_PORT=3306
 DB_NAME=myapp
 DB_USER=myapp
 DB_PASSWORD=<シークレットマネージャーから>
@@ -163,7 +165,7 @@ Caddy は Let's Encrypt 経由で TLS 証明書を自動発行します。
 
 ## 4. 本番環境での JWT 認証
 
-> **警告**: `LocalBearerTokenVerifier`（組み込みの HMAC-HS256 実装）は
+> **警告**: `LocalBearerTokenVerifier`（組み込みの HS256 実装）は
 > **ローカル開発とテスト専用**です。外部ライブラリを使用しておらず、本番の JWT 検証に必要な
 > セキュリティ強化（鍵のローテーション、RS256 非対称鍵、失効、基本的な `exp`/`nbf` チェックを
 > 超えるクロックスキュー許容など）を備えていません。
@@ -171,12 +173,12 @@ Caddy は Let's Encrypt 経由で TLS 証明書を自動発行します。
 > Bearer JWT 認証を使うアプリケーションをデプロイする前に:
 >
 > 1. [`firebase/php-jwt`](https://github.com/firebase/php-jwt) や
->    [`lcobuzi/jwt`](https://github.com/lcobuzi/jwt) などの本番品質のライブラリを使って
+>    [`lcobucci/jwt`](https://github.com/lcobucci/jwt) などの本番品質のライブラリを使って
 >    `TokenVerifierInterface` と `TokenIssuerInterface` を実装する。
 > 2. 非対称鍵（RS256 または ES256）を使い、API が署名鍵を保持せずにトークンを検証できるようにする。
 > 3. `NENE2_LOCAL_JWT_SECRET` を本番環境に置かない — 開発用の `.env` にのみ存在させる。
 >
-> 根拠の全文は [ADR 0008](../adr/0008-jwt-authentication.md) を参照してください。
+> 根拠の全文は [ADR 0008](../../adr/0008-jwt-authentication.md) を参照してください。
 
 ---
 
@@ -193,7 +195,7 @@ Caddy は Let's Encrypt 経由で TLS 証明書を自動発行します。
 - [ ] コンテナポートはループバック（`127.0.0.1:8080`）または内部ネットワークにバインド（`0.0.0.0` ではない）
 - [ ] TLS はリバースプロキシで終端
 - [ ] `X-Forwarded-For` / `X-Real-IP` ヘッダーはプロキシのみが設定
-- [ ] Apache の `ServerTokens` と `ServerSignature` を `Off` に設定（`Dockerfile.prod` に追加）
+- [ ] Apache の `ServerTokens` を `Prod` に、`ServerSignature` を `Off` に設定（`Dockerfile.prod` に追加）
 
 ---
 
@@ -207,7 +209,7 @@ curl -fsS https://api.example.com/health
 curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 ```
 
-期待されるレスポンス:
+`/health` の期待されるレスポンス:
 
 ```json
 { "status": "ok", "service": "NENE2" }

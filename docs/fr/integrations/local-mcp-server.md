@@ -4,9 +4,9 @@ L'intégration du serveur MCP local doit aider les agents à inspecter et à vé
 
 C'est une aide au développement, pas une porte dérobée vers la production.
 
-## Position
+## Positionnement
 
-Un serveur MCP local peut exposer des outils de lecture et d'écriture alignés sur le catalogue OpenAPI livré. Les outils d'écriture nécessitent un JWT lorsque `NENE2_LOCAL_JWT_SECRET` est défini.
+Un serveur MCP local peut exposer des outils de lecture et d'écriture alignés sur le catalogue OpenAPI livré. Les outils d'écriture nécessitent un JWT et ne sont disponibles que lorsque `NENE2_LOCAL_JWT_SECRET` est défini.
 
 Il doit utiliser :
 
@@ -35,7 +35,7 @@ Lorsque vous exécutez le serveur dans Docker en ciblant le service Compose `app
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
 ```
 
-### Prérequis DB pour les outils write
+### Prérequis de base de données pour les outils d'écriture
 
 Les outils de lecture (`getHealth`, `listExampleNotes`, `getExampleNoteById`, etc.) nécessitent uniquement le conteneur `app`.
 
@@ -56,7 +56,7 @@ Le serveur prend en charge les méthodes suivantes :
 
 Les outils sont chargés depuis `docs/mcp/tools.json`. Les outils alignés sur OpenAPI sont exposés, en lecture seule (`safety: read`) comme en écriture (`safety: write`).
 
-Les outils de lecture (`getHealth`, `getFrameworkSmoke`, `listExampleNotes`, `getExampleNoteById`) correspondent à des requêtes HTTP GET. Les arguments deviennent des paramètres de chemin ou de chaîne de requête.
+Les outils de lecture (tels que `getHealth`, `getFrameworkSmoke`, `listExampleNotes` et `getExampleNoteById`) correspondent à des requêtes HTTP GET, sauf `machineDatabasePreflight`, qui correspond à POST. Les arguments deviennent des paramètres de chemin ou de chaîne de requête.
 
 Les outils d'écriture (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) correspondent respectivement à des requêtes HTTP POST, PUT et DELETE. Les paramètres de chemin sont interpolés à partir des arguments ; les arguments restants sont envoyés comme corps de requête JSON.
 
@@ -113,7 +113,7 @@ Métadonnées recommandées :
 
 Les outils `admin` et `destructive` sont hors du périmètre des recommandations actuelles sur le serveur MCP local.
 
-### Paramètres de chemin entiers
+### Paramètres de chemin de type entier
 
 Si un outil correspond à un chemin OpenAPI comportant des paramètres entiers, comme `{year}` ou `{id}`, déclarez-les comme `"type": "integer"` dans l'`inputSchema` de l'outil et passez-les comme nombres JSON dans les arguments `tools/call`.
 

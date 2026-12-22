@@ -18,7 +18,7 @@ Diese Anleitung demonstriert einen Veröffentlichungslebenszyklus für Posts, be
 | `POST`  | `/posts/{id}/approve`      | Übergang: `submitted → approved`                            |
 | `POST`  | `/posts/{id}/reject`       | Übergang: `submitted → rejected` (optionaler Grund)         |
 
-> **Statische Aktionsrouten vor parametrisierten**: `/posts/{id}/submit`, `/approve`, `/reject` werden vor `/posts/{id}` registriert, damit literale Unterpfade nicht vom parametrisierten Segment erfasst werden.
+> **Aktionsrouten neben der parametrisierten Route**: `/posts/{id}/submit`, `/approve`, `/reject` haben ein Pfadsegment mehr als `/posts/{id}`, daher werden sie unabhängig von der Registrierungsreihenfolge nie vom parametrisierten Segment erfasst.
 
 ---
 
@@ -216,7 +216,7 @@ GET /posts?status=published
 
 ---
 
-### ATK-06 — Autor-Imitation
+### ATK-06 — Vortäuschen eines fremden Autors
 
 **Angriff**: Einen Post erstellen, der behauptet, ein privilegierter Autor zu sein.
 
@@ -291,7 +291,7 @@ POST /posts/1.5/approve
 
 ---
 
-### ATK-11 — Ablehnen ohne Grund angeben
+### ATK-11 — Ablehnen ohne Angabe eines Grundes
 
 **Angriff**: Mit leerem Body oder ohne `reason`-Feld ablehnen.
 

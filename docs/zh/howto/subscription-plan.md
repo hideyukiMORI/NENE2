@@ -45,7 +45,7 @@ if (!$isAdmin && (int) $sub['user_id'] !== $uid) {
 }
 ```
 
-## VULN-D：管理员失闭合
+## VULN-D：管理员校验故障关闭（fail-closed）
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool

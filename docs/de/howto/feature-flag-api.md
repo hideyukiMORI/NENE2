@@ -94,7 +94,7 @@ if ($rolloutPercent < 0 || $rolloutPercent > 100) {
 }
 ```
 
-## Pro-Umgebungs-Flags
+## Flags pro Umgebung
 
 ```php
 // Gleicher Schlüssel, unterschiedliche Umgebungen
@@ -142,7 +142,7 @@ Antwort:
 {"enabled": false, "override": false} // Override deaktiviert
 ```
 
-## Pro-Benutzer-Überschreibungen
+## Overrides pro Benutzer
 
 ```php
 // Für einen bestimmten Benutzer aktivieren (auch wenn Flag aus / Rollout 0%)
@@ -161,7 +161,7 @@ Nicht existierenden Override löschen → 404.
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

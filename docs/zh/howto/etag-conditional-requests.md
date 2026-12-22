@@ -67,7 +67,7 @@ private function get(ServerRequestInterface $request): ResponseInterface
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
 ```
 
-HTTP 标准格式 `Sat, 21 May 2026 12:00:00 GMT` 排序不正确——不要与此辅助工具一起使用。
+HTTP 标准格式 `Thu, 21 May 2026 12:00:00 GMT` 排序不正确——不要与此辅助工具一起使用。
 
 ### 304 无响应体
 

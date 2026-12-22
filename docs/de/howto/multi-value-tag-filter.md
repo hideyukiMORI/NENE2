@@ -108,7 +108,7 @@ public function findByAllTags(array $tags): array
 
 `WHERE pt.tag IN (...)` schränkt das Ergebnis auf Zeilen ein, die mindestens ein übereinstimmendes Tag haben. `GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` wählt nur Posts aus, die **alle** N Tags haben.
 
-**`CAST(? AS INTEGER)` ist erforderlich**: PDO bindet alle Parameter standardmäßig als Strings. In SQLite funktioniert der Vergleich von `COUNT(...)` (einem Integer) mit `'2'` (einem String) zur Laufzeit in einfachen Fällen, aber der explizite Cast ist sicherer und dokumentiert die Absicht.
+**`CAST(? AS INTEGER)` ist erforderlich**: PDO bindet alle Parameter standardmäßig als Strings. In SQLite ist `COUNT(...)` (ein Integer) niemals gleich `'2'` (einem String), sodass der Filter ohne den Cast keine Zeilen zurückgibt.
 
 ---
 
@@ -191,7 +191,7 @@ Unbekannte `mode`-Werte fallen auf AND zurück (der sicherere Standard — wenig
 
 ---
 
-## Hydration: N+1-Abfrage pro Post
+## Hydration: eine zusätzliche Abfrage pro Post (N+1)
 
 ```php
 private function hydrateWithTags(array $row): Post
@@ -223,11 +223,11 @@ GROUP BY p.id
 ORDER BY p.created_at DESC
 ```
 
-Dann `tags_csv` in PHP mit `explode(',', ...)` aufteilen. Hinweis: SQLites `GROUP_CONCAT` garantiert ohne `ORDER BY` im Aggregat keine Reihenfolge (SQLite 3.39+ unterstützt `ORDER BY` in `GROUP_CONCAT`).
+Dann `tags_csv` in PHP mit `explode(',', ...)` aufteilen. Hinweis: SQLites `GROUP_CONCAT` garantiert ohne `ORDER BY` im Aggregat keine Reihenfolge (SQLite 3.44+ unterstützt `ORDER BY` in `GROUP_CONCAT`).
 
 ---
 
-## AND vs. OR Vergleich
+## Vergleich: AND vs. OR
 
 | Modus | SQL-Muster | Posts mit `[php, api]` vs `[php]` vs `[js]` |
 |-------|------------|----------------------------------------------|

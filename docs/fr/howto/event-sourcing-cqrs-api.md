@@ -110,7 +110,7 @@ GET /accounts/acc-001
 {
   "account_id": "acc-001",
   "owner": "Alice",
-  "balance_cents": 60000,   // 50000 déposés + 10000 déposés
+  "balance_cents": 20000,   // 50000 déposés - 30000 retirés
   "is_open": true,
   "last_sequence": 3
 }

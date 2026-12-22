@@ -142,7 +142,7 @@ if ($session === null || (int) $session['revoked'] === 1) {
 
 Les sessions déjà révoquées ne peuvent pas être "dé-révoquées" en renvoyant un DELETE.
 
-## ATK-12 : Rejet du format de token par brute-force
+## ATK-12 : Rejet des tentatives de brute-force par le format du token
 
 Tout token ne correspondant pas exactement à 64 caractères hex minuscules est rejeté avec 404 avant d'atteindre la base de données. Les tentatives de brute-force se heurtent à la regex, pas à la DB.
 

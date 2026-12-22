@@ -27,7 +27,7 @@ if (mb_strlen($name, 'UTF-8') > self::NAME_MAX_CHARS) {
 
 **Pourquoi `strlen` est problématique :** Un nom japonais de 50 caractères fait 150 octets. `strlen(...) > 50` le rejetterait.
 
-## Rejeter les octets null explicitement
+## Rejeter explicitement les octets nuls
 
 Les colonnes SQLite TEXT acceptent les octets nuls (`\x00`). Les opérations de chaîne PHP les gèrent aussi — mais les octets nuls dans les entrées utilisateur sont presque toujours des tentatives d'injection ou des bugs d'encodage. Les rejeter tôt :
 
@@ -72,7 +72,7 @@ Si vous construisez un appel `json_encode` personnalisé ailleurs (ex. pour stoc
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ```
 
-Sans `JSON_UNESCAPED_UNICODE`, la valeur stockée serait `["タグ"]` au lieu de `["タグ"]`.
+Sans `JSON_UNESCAPED_UNICODE`, la valeur stockée serait `["\u30bf\u30b0"]` au lieu de `["タグ"]`.
 
 ## Exemple de validation complet
 

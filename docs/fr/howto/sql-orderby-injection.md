@@ -152,8 +152,8 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
    la vérification de liste blanche.
 
 2. **`in_array($value, $allowlist, true)`** : Le troisième argument `true` active la comparaison stricte
-   (sûre au niveau des types). Sans lui, `in_array(0, ['id', 'created_at'])` retourne `true`
-   car PHP convertit les chaînes en entiers.
+   (sûre au niveau des types). Sans lui, `in_array(true, ['id', 'created_at'])` retourne `true`
+   car PHP convertit les chaînes en booléens.
 
 3. **Vérification sensible à la casse** : Les noms de colonnes doivent être en minuscules et correspondre exactement. Ne jamais
    utiliser `strcasecmp` ou `strtolower` avant la vérification de liste blanche — `CREATED_AT` n'est pas
@@ -168,7 +168,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ---
 
-## Connexes
+## Voir aussi
 
 - FT180 — sortlog : injection SQL ORDER BY et sécurisation du tri/filtre dynamique
 - [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) — Encodage URI

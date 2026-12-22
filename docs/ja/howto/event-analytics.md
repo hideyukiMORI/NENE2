@@ -49,7 +49,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ---
 
-## ルート順序: パラメーター化の前に静的ルート
+## ルート順序: パラメーター化ルートより先に静的ルート
 
 ルーターは登録順序でルートをマッチングします。`/events/by-property` のような静的パスは、パラメーター化された `/events/{id}` の**前に**登録する必要があります。さもないと、`by-property` セグメントが `{id}` としてキャプチャされます:
 
@@ -101,7 +101,7 @@ GROUP BY strftime('%Y-%m-%d', occurred_at)
 ORDER BY day ASC
 ```
 
-`strftime('%Y-%m-%d', ...)` は ISO 8601 datetime 文字列を日付部分に切り詰めます。`occurred_at` が UTC として保存されている場合（例: `2026-05-27T09:00:00Z`）、SQLite で動作します。非 UTC オフセットで保存された時刻は、現地時刻に変換されずに生文字列でバケット化されます — 日付境界のセマンティクスが重要な場合は書き込み時に UTC に正規化してください。
+`strftime('%Y-%m-%d', ...)` は ISO 8601 datetime 文字列を日付部分に切り詰めます。`occurred_at` が UTC として保存されている場合（例: `2026-05-27T09:00:00Z`）、SQLite で動作します。非 UTC オフセットで保存された時刻は、現地時刻ではなく UTC に変換されてからバケット化されます — 日付境界のセマンティクスが重要な場合は書き込み時に UTC に正規化してください。
 
 ---
 
@@ -170,7 +170,7 @@ CREATE INDEX idx_events_user     ON events(user_id);
 `properties` の `json_extract()` クエリは生成カラムなしでは SQLite でインデックスを利用できません。大量のプロパティフィルタリングには、生成カラムの追加を検討してください:
 
 ```sql
-ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) STORED;
+ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) VIRTUAL;
 CREATE INDEX idx_events_prop_path ON events(prop_path);
 ```
 
@@ -186,7 +186,7 @@ $properties = isset($body['properties']) && is_array($body['properties'])
     : '{}';
 ```
 
-`is_array($body['properties'])` は JSON スカラーと配列を拒否します（PHP 配列にデコードされますが、オブジェクトではありません）。`JSON_THROW_ON_ERROR` を渡すと、エンコードの失敗が黙って `false` になるのではなく、例外として表面化します。
+`is_array($body['properties'])` は JSON スカラーを拒否しますが、JSON 配列は拒否しません（JSON 配列も PHP 配列にデコードされるため）。`JSON_THROW_ON_ERROR` を渡すと、エンコードの失敗が黙って `false` になるのではなく、例外として表面化します。
 
 シリアライズ時、properties は PHP 配列にデコードされ、レスポンスにネストされたオブジェクトとして埋め込まれます:
 

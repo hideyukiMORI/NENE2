@@ -117,7 +117,7 @@ lexicographiquement en SQL. Cela fonctionne correctement **uniquement quand tous
 décalage de fuseau horaire ou UTC**. Les comparaisons avec décalages mixtes peuvent produire des résultats incorrects :
 
 ```
-"2026-05-27T09:00:00+09:00" < "2026-05-27T01:00:00Z"  → incorrect (même instant)
+"2026-05-27T09:00:00+09:00" < "2026-05-27T01:00:00Z"  → faux en tant que chaînes, mais 00:00Z précède 01:00Z
 ```
 
 **Recommandation** : Normaliser tous les datetimes en UTC avant le stockage :
@@ -215,7 +215,7 @@ Chaque constat consigne le vecteur d'attaque, le résultat observé et le verdic
 **BLOCKED** (sécurisé), **EXPOSED** (vulnérabilité réelle), **PARTIALLY EXPOSED**,
 ou **ACCEPTED BY DESIGN**.
 
-### V-01 — Pas d'authentification sur aucun endpoint
+### V-01 — Aucune authentification sur les endpoints
 
 **Attaque** : Créer des employés, planifier des horaires, ou supprimer des horaires sans identifiants.
 
@@ -249,7 +249,7 @@ Ajouter une vérification de rôle manager/admin avant la suppression, ou associ
 
 ---
 
-### V-03 — Injection SQL via requêtes paramétrées
+### V-03 — Injection SQL via les champs du corps de requête
 
 **Attaque** : Injecter du SQL via `name`, `role`, `starts_at`, ou `location`.
 
@@ -272,12 +272,12 @@ est inoffensive dans la DB ; le seul risque serait qu'elle soit plus tard rendue
 pour le même employé.
 
 **Observé** : La vérification de chevauchement s'exécute à l'intérieur de `transactional()`. SQLite sérialise
-les écritures avec le verrouillage du mode WAL ; MySQL/PostgreSQL utilisent l'isolation `REPEATABLE READ` ou `SERIALIZABLE`
+les écritures avec le verrouillage de fichier ; MySQL/PostgreSQL utilisent l'isolation `REPEATABLE READ` ou `SERIALIZABLE`
 quand le gestionnaire de transaction est correctement configuré. Les deux requêtes concurrentes ne peuvent pas toutes deux
 passer la vérification de chevauchement.
 
 **Verdict** : **BLOCKED** — la vérification de chevauchement transactionnelle prévient la double réservation sous
-concurrence. Vérifier que le niveau d'isolation correspond au moteur DB ; le WAL par défaut de SQLite est
+concurrence. Vérifier que le niveau d'isolation correspond au moteur DB ; le verrouillage en écriture de SQLite est
 suffisant pour les déploiements mono-nœud.
 
 ---
@@ -334,8 +334,8 @@ if (!isset($body['hourly_rate'])
 ```
 
 **Observé** : Accepté et stocké. L'application vérifie `trim() === ''` mais ne parse pas la date.
-`DateTimeImmutable` normalise silencieusement `2026-02-30` en `2026-03-02`,
-corrompant la valeur stockée.
+Tout code ultérieur qui la parse avec `DateTimeImmutable` obtient silencieusement
+`2026-03-02` au lieu de `2026-02-30`.
 
 **Verdict** : **EXPOSED** — ajouter une vérification aller-retour sur `starts_at` et `ends_at` :
 ```php
@@ -390,7 +390,7 @@ if (mb_strlen($name) > 100) {
 
 ---
 
-### V-10 — Chaîne de location non bornée
+### V-10 — Champ location non borné
 
 **Attaque** : Planifier un horaire avec un lieu (champ location) de longueur arbitraire.
 
@@ -427,7 +427,7 @@ Documenter le contrat dans la spec OpenAPI.
 ```http
 GET /shifts/abc
 GET /shifts/-1
-DELETE /employees/0
+DELETE /shifts/0
 ```
 
 **Observé** : `404 Not Found` dans chaque cas. `(int) "abc"` = `0` ; aucun horaire/employé
@@ -466,7 +466,7 @@ quand la différence est importante.
 
 ---
 
-## Howtos connexes
+## Guides associés
 
 - [`notification-inbox.md`](notification-inbox.md) — Pattern de protection IDOR (404 sur lecture/écriture non autorisée)
 - [`prevent-double-booking.md`](prevent-double-booking.md) — Prévention transactionnelle de la double réservation

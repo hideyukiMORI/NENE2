@@ -118,7 +118,7 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 ```
 
 - `size`: `is_int()` lehnt Floats wie `1.5` ab (V-09)
-- `name`: max. 255 Zeichen — verhindert Abstürze durch übergroße Eingaben (V-08)
+- `name`: max. 255 Bytes — verhindert Abstürze durch übergroße Eingaben (V-08)
 - `visibility`: `in_array($value, ['private', 'public'], true)` strikte Allowlist
 
 ## Freigabe-Entfernung — Nur Eigentümer

@@ -18,7 +18,7 @@
 | `POST` | `/posts/{id}/approve` | 状态转换：`submitted → approved` |
 | `POST` | `/posts/{id}/reject` | 状态转换：`submitted → rejected`（可选原因） |
 
-> **静态动作路由优先于参数化路由**：`/posts/{id}/submit`、`/approve`、`/reject` 在 `/posts/{id}` 之前注册，这样字面子路径不会被参数化段捕获。
+> **动作路由与参数化路由并存**：`/posts/{id}/submit`、`/approve`、`/reject` 比 `/posts/{id}` 多一个路径段，因此无论注册顺序如何，参数化段都不会捕获它们。
 
 ---
 

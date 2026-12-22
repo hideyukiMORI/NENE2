@@ -56,7 +56,7 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-Le suffixe `ForTenant` signale aux appelants qu'ils doivent fournir l'ID de tenant. Il facilite aussi la revue de code : toute méthode sans ce suffixe est candidate à une revue IDOR.
+Le suffixe `ForTenant` signale aux appelants qu'ils doivent fournir l'ID de tenant. Il facilite aussi la revue de code : toute méthode sans ce suffixe ni paramètre `$tenantId` explicite est candidate à une revue IDOR.
 
 ---
 
@@ -75,7 +75,7 @@ $token = $this->issuer->issue([
 ]);
 ```
 
-Extraire et valider le claim dans les handlers. Utiliser `is_int()` — `is_string()` seul n'est pas sûr ; MySQL/PostgreSQL peuvent rejeter silencieusement les comparaisons entre chaîne et entier :
+Extraire et valider le claim dans les handlers. Utiliser `is_int()` — `is_string()` seul n'est pas sûr ; les bases de données traitent différemment les comparaisons entre chaîne et entier (conversion implicite ou erreur) :
 
 ```php
 private function tenantId(ServerRequestInterface $request): ?int

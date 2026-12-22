@@ -34,7 +34,7 @@ CREATE TABLE profiles (
 |------|------|
 | `name` | 1–50 个 Unicode 码位 |
 | `bio` | 0–500 个 Unicode 码位 |
-| `tags` | 0–10 个标签，每个 1–30 个码位 |
+| `tags` | 0–10 个标签，每个最多 30 个码位 |
 
 ## 创建档案
 
@@ -148,7 +148,7 @@ POST /profiles  {"name": "Valid", "bio": "", "tags": [... 11 个标签 ...]}
 // 标签过长（最多 30 个 Unicode 字符）
 POST /profiles  {"name": "Valid", "bio": "", "tags": ["あ" × 31]}
 → 422
-{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters"}]}
+{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters per tag"}]}
 
 // 非字符串标签值
 POST /profiles  {"name": "Valid", "bio": "", "tags": [42]}
@@ -187,7 +187,7 @@ $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
 ## JSON 响应编码
 
-NENE2 的 `JsonResponseFactory` 默认在调用 `json_encode()` 时不带 `JSON_UNESCAPED_UNICODE`。这意味着原始响应体中的非 ASCII 字符会以 `\uXXXX` 转义序列表示——但解码后的值是相同的。
+NENE2 的 `JsonResponseFactory` 在调用 `json_encode()` 时带有 `JSON_UNESCAPED_UNICODE`。这意味着原始响应体中的非 ASCII 字符是字面 UTF-8，而不是 `\uXXXX` 转义序列——无论哪种方式，解码后的值都是相同的。
 
 ```php
 // 原始响应体：
@@ -197,7 +197,7 @@ NENE2 的 `JsonResponseFactory` 默认在调用 `json_encode()` 时不带 `JSON_
 ["name" => "田中太郎", ...]  // ← 正确
 ```
 
-使用标准 JSON 解析器的客户端能看到正确的 Unicode 值。`\uXXXX` 编码符合 RFC 8259。
+使用标准 JSON 解析器的客户端能看到正确的 Unicode 值。两种形式都符合 RFC 8259。
 
 ---
 
@@ -212,7 +212,7 @@ NENE2 的 `JsonResponseFactory` 默认在调用 `json_encode()` 时不带 `JSON_
 
 ### V-02 — 多字节字符导致字节数溢出 ✅ SAFE
 
-**风险**：如果使用 `strlen()` 进行限制，含 50 个日语字符的字段（150 字节）会因"过长"而被拒绝，尽管它本应通过。更糟的是，一个 50 字节的 ASCII 字符串若在某种编码下变为 150 字节，可能会绕过字节数限制检查。
+**风险**：如果使用 `strlen()` 进行限制，含 50 个日语字符的字段（150 字节）会因"过长"而被拒绝，尽管它本应通过。反过来，如果为了弥补而将字节限制提高到 150，则会让 150 个字符的 ASCII 字符串通过。
 **结论**：SAFE — `mb_strlen($value, 'UTF-8')` 计算码位，而非字节。50 个日语字符 = 50 个码位 → 通过 `max: 50`。51 个日语字符 = 51 → 被拒绝。Emoji（每个 4 字节）被正确计为 1 个码位。
 
 ---
@@ -248,7 +248,7 @@ NENE2 的 `JsonResponseFactory` 默认在调用 `json_encode()` 时不带 `JSON_
 ### V-07 — JSON 响应编码泄露 ✅ SAFE
 
 **风险**：如果 JSON 编码器在没有适当 content-type charset 声明的情况下输出字面非 ASCII 字节，某些客户端可能会误判编码。
-**结论**：SAFE — 响应带有 `Content-Type: application/json`（根据 RFC 8259，charset 隐含为 UTF-8）。`\uXXXX` 转义输出是有效的 JSON 且无歧义。使用标准解析器的客户端始终获得正确的 Unicode 值。
+**结论**：SAFE — 响应带有 `Content-Type: application/json; charset=utf-8`，因此字面 UTF-8 输出没有歧义。使用标准解析器的客户端始终获得正确的 Unicode 值。
 
 ---
 
@@ -262,7 +262,7 @@ NENE2 的 `JsonResponseFactory` 默认在调用 `json_encode()` 时不带 `JSON_
 ### V-09 — 从右到左覆盖（RTLO）注入 ✅ SAFE
 
 **风险**：攻击者在名称中嵌入 Unicode 控制字符（U+202E、U+200F）以反转显示文本，在 UI 中制造视觉欺骗。
-**结论**：SAFE — API 原样存储文本；显示层清理是前端的责任。验证拒绝空字节，但不拒绝其他 Unicode 控制字符。对于管理员 UI，在渲染前剥离或转义 U+202E、U+200F、U+2066–U+2069（方向覆盖符）。
+**结论**：SAFE — API 原样存储文本；显示层清理是前端的责任。验证拒绝空字节，但不拒绝其他 Unicode 控制字符。对于管理员 UI，在渲染前剥离或转义 U+202E、U+200F、U+2066–U+2069（方向格式化字符）。
 
 ---
 

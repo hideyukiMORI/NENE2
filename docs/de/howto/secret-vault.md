@@ -1,4 +1,4 @@
-# How-to: Persönliche Geheimnis-Tresor-API
+# How-to: API für einen persönlichen Secret-Tresor
 
 Diese Anleitung demonstriert einen benutzerspezifischen Key-Value-Speicher mit HMAC-Integrität, IDOR-Prävention und Metadatenzugriff nur für Admins.
 Feldversuch: FT195 (`../NENE2-FT/vaultlog/`). Enthält eine Sicherheitsprüfung von VULN-A bis VULN-L.
@@ -11,7 +11,7 @@ Feldversuch: FT195 (`../NENE2-FT/vaultlog/`). Enthält eine Sicherheitsprüfung 
 |---|---|
 | Benutzerisolation | `WHERE user_id = :uid` bei jeder Abfrage — IDOR unmöglich |
 | Admin sieht niemals Werte | Admin-Endpunkte geben nur `user_id + key` zurück |
-| HMAC-Integrität | `HMAC-SHA256(userId|key|value, secret)` wird pro Eintrag gespeichert |
+| HMAC-Integrität | `HMAC-SHA256(userId\|key\|value, secret)` wird pro Eintrag gespeichert |
 | Key-Validierung | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — sicher, kein ReDoS-Risiko |
 | Benutzer-ID-Validierung | `ctype_digit()` + Längenprüfung + `> 0`-Prüfung |
 | Admin-Key | `hash_equals()` zeitkonstant, fail-closed bei leerem Key |
@@ -157,7 +157,7 @@ Der Handler ordnet diese den HTTP-Statuscodes zu.
 
 ---
 
-## VULN-A bis L Ergebnisse
+## Ergebnisse VULN-A bis VULN-L
 
 | Prüfung | Test | Ergebnis |
 |---|---|---|

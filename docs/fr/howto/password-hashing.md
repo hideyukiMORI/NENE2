@@ -112,7 +112,7 @@ Le hash factice **doit** être une chaîne au format Argon2id valide commençant
 
 ---
 
-## `password_verify()` est agnostique à l'algorithme
+## `password_verify()` est indépendant de l'algorithme
 
 `password_verify()` lit le préfixe du hash pour déterminer l'algorithme. Vous n'avez pas besoin de modifier le code de vérification lors de la migration de bcrypt vers Argon2id.
 

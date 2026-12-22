@@ -84,9 +84,9 @@ public function verifyToken(string $rawToken): ?array
     }
 
     return [
-        'valid'   => !isset($arr['revoked_at']),
-        'user_id' => (int) $arr['user_id'],
-        'scope'   => (string) $arr['scope'],
+        'valid'   => !isset($row['revoked_at']),
+        'user_id' => (int) $row['user_id'],
+        'scope'   => (string) $row['scope'],
     ];
 }
 ```
@@ -163,7 +163,7 @@ if ($token['revoked']) {
 
 ---
 
-## ATK-Assessment — Cracker-Mindset-Angrifftest
+## ATK-Assessment — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — Token-Replay nach Widerruf 🚫 BLOCKED
 
@@ -200,7 +200,7 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-06 — Ungültige Scope-Injektion 🚫 BLOCKED
+### ATK-06 — Injektion eines ungültigen Scopes 🚫 BLOCKED
 
 **Angriff**: POST `/users/{id}/tokens` mit `{"scope": "superadmin"}`.
 **Ergebnis**: BLOCKED — `TokenScope::tryFrom('superadmin')` gibt `null` zurück → 422. Die DB-CHECK-Bedingung würde es auch blockieren, wenn die Anwendungsschicht es irgendwie durchließe.
@@ -242,7 +242,7 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-12 — Scope-Herabstufung bei Verifizierungs-Antwort 🚫 BLOCKED
+### ATK-12 — Scope-Eskalation bei Verifizierungs-Antwort 🚫 BLOCKED
 
 **Angriff**: Nach Erhalt eines Tokens mit `read`-Scope versuchen, `scope: write` in der Verifizierungsantwort zu fälschen, indem ein modifizierter Request-Body gesendet wird.
 **Ergebnis**: BLOCKED — `/tokens/verify` akzeptiert nur einen Rohtoken-String; der Scope wird aus der DB-Zeile gelesen, nicht aus einem vom Client gelieferten Feld. Der Client kann den zurückgegebenen Scope nicht beeinflussen.
@@ -271,7 +271,7 @@ Keine kritischen Befunde. Die Nur-Hash-Speicherung, die Durchsetzung des Scope-E
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

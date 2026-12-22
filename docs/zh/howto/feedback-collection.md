@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 | `GET` | `/feedback` | 管理员 | 列出所有反馈 |
 | `GET` | `/feedback/stats` | 无 | 聚合统计 |
 
-## 重复提交防止
+## 防止重复提交
 
 `UNIQUE (user_id, target)` 在 DB 层面强制每个用户对每个目标只能提交一条反馈。应用层先进行检查：
 

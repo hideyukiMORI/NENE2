@@ -1,4 +1,4 @@
-# TOTP-Zwei-Faktor-Authentifizierung Implementierungsanleitung
+# Implementierungsanleitung für die TOTP-Zwei-Faktor-Authentifizierung
 
 ## Übersicht
 
@@ -198,7 +198,7 @@ und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses wer
 
 ---
 
-## Sicherheits-Checkliste (12 Schwachstellen-Diagnosen alle bestanden)
+## Sicherheits-Checkliste (alle 12 Schwachstellenprüfungen bestanden)
 
 | # | Prüfpunkt | Gegenmaßnahme |
 |---|-----------|---------------|

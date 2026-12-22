@@ -259,7 +259,7 @@ enum ReminderStatus: string
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`iso-datetime-validation.md`](iso-datetime-validation.md) — ISO 8601 日時バリデーションパターン
 - [`content-scheduling.md`](content-scheduling.md) — 将来の `publish_at` によるスケジュール公開

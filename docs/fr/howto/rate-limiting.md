@@ -81,7 +81,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-Cela évite que les utilisateurs derrière une adresse IP partagée (comme un NAT de bureau) ne partagent injustement un compartiment, et permet d'appliquer des limites plus strictes aux requêtes non authentifiées.
+Cela évite que les utilisateurs derrière une adresse IP partagée (comme un NAT de bureau) ne partagent injustement un compartiment, et fait partager un seul compartiment à toutes les requêtes non authentifiées.
 
 ### Personnalisé : en-tête de clé API
 
@@ -142,7 +142,7 @@ Puis injectez-le :
 $throttle = new ThrottleMiddleware($problemDetails, new RedisRateLimitStorage($redis), limit: 60);
 ```
 
-## Problème de burst fenêtre fixe
+## Problème de burst avec une fenêtre fixe
 
 `ThrottleMiddleware` utilise un algorithme à fenêtre fixe. Les clients peuvent doubler le débit effectif en envoyant des requêtes à la jonction de deux fenêtres :
 
@@ -187,7 +187,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-## Évaluation ATK — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Épuiser la limite pour bloquer les utilisateurs légitimes (DoS) 🚫 BLOCKED (par conception)
 
@@ -210,7 +210,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-04 — Burst à la limite de fenêtre 🚫 BLOCKED (limitation de conception)
+### ATK-04 — Burst à la jonction de deux fenêtres 🚫 BLOCKED (limitation de conception)
 
 **Attaque** : Envoyer 60 requêtes à :59 et 60 requêtes à :00 (nouvelle fenêtre) pour 120 requêtes en 2 secondes.
 **Résultat** : BLOCKED (dans la conception à fenêtre fixe) — chaque fenêtre de 60 secondes est indépendante. Par conception, la fenêtre fixe autorise les bursts à la jonction des fenêtres. Pour un contrôle plus strict, utilisez une implémentation de `RateLimitStorageInterface` à fenêtre glissante ou de type token bucket.

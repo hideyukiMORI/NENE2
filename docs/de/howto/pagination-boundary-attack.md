@@ -15,10 +15,10 @@ Angreifer sondieren diese routinemäßig mit:
 | Angriff | Beispiel | Risiko |
 |--------|---------|------|
 | Überdimensioniertes Limit | `limit=999999` | Vollständiger Tabellen-Dump |
-| Null/Negativ | `limit=0`, `limit=-1` | Negativer OFFSET → DB-Fehler oder Überlauf |
+| Null/Negativ | `limit=0`, `limit=-1` | Negatives LIMIT → DB-Fehler oder unbegrenzte Zeilen |
 | Float-Injection | `limit=10.5`, `limit=1e2` | Stiller Cast: `(int)"10.5" === 10` |
 | Mit Leerzeichen aufgefüllt / vorzeichenbehaftet | `limit=+10`, `limit= 10` | Stilles Trimmen: `(int)" 10" === 10` |
-| Integer-Überlauf | `limit=99999999999999999999` | 64-Bit-Überlauf zu negativem Wert |
+| Integer-Überlauf | `limit=99999999999999999999` | Wird stillschweigend zu `PHP_INT_MAX` |
 | Nicht-numerisch | `limit=abc`, `limit=1;DROP TABLE` | Typfehler oder Injection |
 | Hex / Oktal | `limit=0x10`, `limit=010` | `0x` → scheitert an ctype; `010` kommt durch! |
 | Doppelter Parameter | `?limit=5&limit=1000` | Der letzte Wert verdeckt den validierten |
@@ -46,7 +46,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
         return null;  // Signal: Aufrufer muss 422 zurückgeben
     }
 
-    // PHP-stillen Überlauf verhindern: (int)"99999999999999999999" läuft über
+    // PHP-stillen Überlauf verhindern: (int)"99999999999999999999" wird zu PHP_INT_MAX
     if (strlen($raw) > 18) {
         return null;
     }
@@ -65,7 +65,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 
 | Validator | ReDoS-sicher? | Lehnt `010` ab? | Lehnt `+10` ab? |
 |-----------|------------|----------------|----------------|
-| `/^\d+$/` | ❌ exponentiell bei `111...1x` | ✅ | ❌ |
+| `/^\d+$/` | ✅ linear | ❌ | ✅ |
 | `ctype_digit()` | ✅ O(n) | ❌ (`0`-Präfix kommt durch, der Wert wird aber weiterhin auf den Bereich geprüft) | ✅ |
 | `is_numeric()` | ✅ | ❌ | ❌ |
 | `filter_var(FILTER_VALIDATE_INT)` | ✅ | ✅ | ❌ (`+10` besteht!) |
@@ -97,7 +97,7 @@ if ($hasMore) {
 $nextCursor = $hasMore && count($rows) > 0 ? end($rows)->id : null;
 ```
 
-### Cursor-Sentinel für „erste Seite"
+### Cursor-Sentinel für „erste Seite“
 
 ```php
 private const int NO_CURSOR = PHP_INT_MAX;
@@ -122,10 +122,10 @@ $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
 
 ## Integer-Überlauf-Schutz
 
-PHPs `(int)`-Cast eines 20-stelligen Strings läuft stillschweigend über:
+PHPs `(int)`-Cast eines 20-stelligen Strings wird stillschweigend auf `PHP_INT_MAX` begrenzt:
 
 ```php
-(int)'99999999999999999999'  // === -1 auf 64-Bit-PHP
+(int)'99999999999999999999'  // === PHP_INT_MAX auf 64-Bit-PHP
 ```
 
 Der `strlen($raw) > 18`-Schutz verhindert dies vor dem Cast. Jeder Wert mit bis zu 18 Stellen ist kleiner als
@@ -133,7 +133,7 @@ Der `strlen($raw) > 18`-Schutz verhindert dies vor dem Cast. Jeder Wert mit bis 
 
 ---
 
-## VULN-A bis VULN-L Checkliste
+## Checkliste VULN-A bis VULN-L
 
 | # | Test | Erwartung |
 |---|------|-------------|

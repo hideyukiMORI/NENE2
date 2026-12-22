@@ -4,7 +4,7 @@ NENE2 traite l'authentification comme une frontière d'application explicite, et
 
 Cette politique définit l'orientation initiale concernant les clés API et les jetons utilisés par les clients machine, les outils MCP et les futurs middleware d'authentification.
 
-## Position
+## Positionnement
 
 L'authentification et l'autorisation sont des frontières de middleware explicites.
 

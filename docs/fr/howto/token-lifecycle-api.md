@@ -84,9 +84,9 @@ public function verifyToken(string $rawToken): ?array
     }
 
     return [
-        'valid'   => !isset($arr['revoked_at']),
-        'user_id' => (int) $arr['user_id'],
-        'scope'   => (string) $arr['scope'],
+        'valid'   => !isset($row['revoked_at']),
+        'user_id' => (int) $row['user_id'],
+        'scope'   => (string) $row['scope'],
     ];
 }
 ```
@@ -163,7 +163,7 @@ if ($token['revoked']) {
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Rejeu de token après révocation 🚫 BLOCKED
 
@@ -242,7 +242,7 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-12 — Dégradation de portée dans la réponse verify 🚫 BLOCKED
+### ATK-12 — Élévation de portée dans la réponse verify 🚫 BLOCKED
 
 **Attaque** : Après avoir obtenu un token de portée `read`, essayer de forger `scope: write` dans la réponse verify en envoyant un corps de requête modifié.
 **Résultat** : BLOCKED — `/tokens/verify` n'accepte qu'une chaîne de token brut ; la portée est lue depuis la ligne DB, pas depuis un champ fourni par le client. Le client ne peut pas influencer la portée retournée.

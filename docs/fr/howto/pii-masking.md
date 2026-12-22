@@ -184,7 +184,7 @@ Le journal d'audit n'a pas de route de suppression ou de mise à jour. Les entr�
 ### V-10 — Payload XSS stocké comme littéral ✅ SAFE
 
 **Risque** : `"name": "<script>alert(1)</script>"` est exécuté dans un navigateur.
-**Résultat** : SAFE — l'API retourne `application/json` ; l'encodage JSON échappe `<` et `>`. Pas de rendu HTML dans la couche API.
+**Résultat** : SAFE — l'API retourne `application/json`, que les navigateurs n'affichent pas comme du HTML. L'encodage JSON n'échappe pas `<` et `>`. Pas de rendu HTML dans la couche API.
 
 ---
 

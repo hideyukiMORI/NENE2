@@ -19,7 +19,7 @@
 |---|---|
 | IDOR 防止 | すべてのミューテーションを `WHERE token = ? AND user_id = ?` でスコープ |
 | マスアサインメント | `token`、`user_id`、`created_at`、`revoked_at` はサーバー側のみで設定 |
-| タイミングオラクル | すべての失敗に汎用 404 — 所有者に関する情報を漏らさない |
+| オーナーシップオラクル | すべての失敗に汎用 404 — 所有者に関する情報を漏らさない |
 | 整数オーバーフロー | `V::queryInt()` の 18 桁 strlen ガード |
 | 型混乱 | `V::str()` が非文字列の `device_name`/`ip_address` を拒否 |
 | トークンエントロピー | `bin2hex(random_bytes(32))` — 256 ビット、64 文字の 16 進数 |
@@ -149,7 +149,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
         return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
-    return $this->responseFactory->create([], 204);
+    return $this->responseFactory->createEmpty(204);
 }
 ```
 
@@ -220,7 +220,7 @@ PHPStan level 8 — エラーなし
 PHP CS Fixer — クリーン
 ```
 
-VULN-A〜L カバレッジ:
+VULN-A〜L カバレッジ（G、J、K はここでは扱いません）:
 
 | 脆弱性 | パターン | テスト |
 |---|---|---|

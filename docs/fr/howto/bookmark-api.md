@@ -96,7 +96,7 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 }
 ```
 
-Demander `/users/999/bookmarks` en tant qu'utilisateur différent retourne 404 (pas les marque-pages de l'autre utilisateur). Toutes les requêtes sont scopées au `userId` du chemin.
+Demander `/users/999/bookmarks` retourne 404 quand l'utilisateur 999 n'existe pas. Toutes les requêtes sont scopées au `userId` du chemin. L'exemple ne vérifie pas qui est l'appelant ; en production, comparer donc aussi `userId` à l'utilisateur authentifié.
 
 ---
 

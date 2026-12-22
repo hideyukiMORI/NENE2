@@ -10,7 +10,7 @@
 
 - ラインアイテム（SKU + 数量 + 単価）付きの注文作成
 - アイテムからの合計金額の自動計算
-- ステータスライフサイクル: `pending → confirmed → shipped → delivered → cancelled`
+- ステータスライフサイクル: `pending → confirmed → shipped → delivered`。`cancelled` には `delivered` より前のどの状態からも遷移可能
 - ユーザースコープの IDOR 保護（注文の存在を隠すために 403 ではなく 404 を返す）
 - 他のユーザーのリソースを操作するための管理者オーバーライド
 - 競合検出付きのアトミックなキャンセル（`cancelled` または `delivered` の注文はキャンセル不可）

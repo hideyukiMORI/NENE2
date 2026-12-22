@@ -51,7 +51,7 @@ toute son entrée liée comme une chaîne littérale — le SQL n'est pas modifi
 ### 2. Injection de wildcard LIKE : wildcards paramétrés
 
 ```php
-// ❌ LIKE interpolé — injectable ET échappé par wildcard
+// ❌ LIKE interpolé — injectable, et les wildcards ne sont pas échappés
 $rows = $db->fetchAll("SELECT * FROM products WHERE name LIKE '%{$q}%'");
 
 // ✅ Wildcard paramétré — la valeur ? est liée après la concaténation ||
@@ -68,8 +68,8 @@ est liée comme paramètre — les wildcards `%` sont des littéraux dans la cha
 implémentation. Une recherche de `%` correspondrait à tout. En production, échapper les métacaractères LIKE :
 
 ```php
-$escaped = str_replace(['%', '_', '\\'], ['\\%', '\\_', '\\\\'], $q);
-$rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped, $escaped]);
+$escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+$rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped]);
 ```
 
 ### 3. Injection ORDER BY : liste blanche de colonnes
@@ -208,7 +208,7 @@ devient `WHERE id = 1` — le suffixe d'injection est tronqué par le cast. La t
 
 ---
 
-### ATK-08 — Injection aveugle basée sur booléen via recherche
+### ATK-08 — Injection aveugle basée sur des booléens via la recherche
 
 **Attaque** : Faire fuiter des données via des conditions booléennes.
 
@@ -242,7 +242,7 @@ comme valeur de chaîne, jamais exécuté comme SQL.
 
 ---
 
-### ATK-10 — Inondation de métacaractère LIKE : recherche `%`
+### ATK-10 — Inondation de métacaractères LIKE : recherche `%`
 
 **Attaque** : Envoyer `?q=%` pour correspondre à tous les produits, en contournant le comportement par défaut prévu pour une recherche vide.
 
@@ -283,8 +283,8 @@ ne correspond pas aux noms de produits normaux. Aucune injection ne se produit.
 GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 ```
 
-**Observé** : PDO n'exécute qu'une instruction par appel `query()`/`prepare()` — les requêtes empilées
-ne sont pas supportées par défaut. Même si PDO autorisait plusieurs instructions, la valeur est liée comme
+**Observé** : Avec les requêtes préparées natives (NENE2 définit `PDO::ATTR_EMULATE_PREPARES` à `false`), PDO n'exécute qu'une instruction par appel `prepare()` — les requêtes empilées
+ne sont pas supportées. Même si PDO autorisait plusieurs instructions, la valeur est liée comme
 paramètre (pas interpolée). L'INSERT injecté est traité comme un texte de recherche LIKE littéral.
 
 **Verdict** : **BLOCKED** — liaison paramétrée + mode à instruction unique de PDO préviennent les requêtes empilées.
@@ -325,7 +325,7 @@ paramètre (pas interpolée). L'INSERT injecté est traité comme un texte de re
 
 ---
 
-## Howtos connexes
+## Guides associés
 
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — Liste blanche explicite via DTO comme pattern de défense plus large
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5 comme alternative à LIKE pour la recherche plein texte

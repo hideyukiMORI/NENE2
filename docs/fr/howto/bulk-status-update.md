@@ -164,7 +164,7 @@ CREATE TABLE tasks (
 
 ## VULN — Évaluation de sécurité (FT231)
 
-### V-01 — Pas d'authentification sur aucun endpoint
+### V-01 — Aucune authentification sur les endpoints
 
 **Attaque** : Annuler toutes les tâches en lot sans identifiants.
 
@@ -266,7 +266,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Observé** : Les deux mises à jour réussissent. Le second UPDATE écrase le premier — la tâche finit en `cancelled`. Aucune déduplication n'a lieu.
 
-**Verdict** : **ACCEPTED BY DESIGN** — la sémantique last-write-wins est acceptable pour une gestion de tâches simple. Si les conflits doivent être rejetés, rechercher les doublons dans les `ids` avant le traitement et retourner une erreur s'il y en a.
+**Verdict** : **ACCEPTED BY DESIGN** — la sémantique last-write-wins est acceptable pour une gestion de tâches simple. Si les conflits doivent être rejetés, rechercher les doublons parmi les valeurs `id` de `updates` avant le traitement et retourner une erreur s'il y en a.
 
 ---
 
@@ -304,7 +304,7 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 **Attaque** : Envoyer deux requêtes `PATCH /tasks/done` simultanées pour le même ensemble d'IDs.
 
-**Observé** : Les deux instructions UPDATE s'exécutent sur la DB. Le verrouillage au niveau ligne de SQLite signifie qu'un UPDATE se termine en premier, puis le second UPDATE s'exécute sur des lignes déjà passées à `done`. Les deux réponses retournent les IDs `updated` (puisque les lignes existent toujours avec `status = done`).
+**Observé** : Les deux instructions UPDATE s'exécutent sur la DB. Le verrou d'écriture de SQLite au niveau de la base de données signifie qu'un UPDATE se termine en premier, puis le second UPDATE s'exécute sur des lignes déjà passées à `done`. Les deux réponses retournent les mêmes `ids` (puisque les lignes existent toujours avec `status = done`).
 
 **Verdict** : **BLOCKED** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les IDs passent à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes suivent la règle last-write-wins.
 

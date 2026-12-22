@@ -58,7 +58,7 @@ EXPOSE 80
 Erstellen und pushen:
 
 ```bash
-docker build -f docker/php/Dockerfile.prod -t my-app:latest .
+docker build -f docker/php/Dockerfile.prod -t my-registry/my-app:latest .
 docker push my-registry/my-app:latest
 ```
 
@@ -100,7 +100,9 @@ services:
 # .env.production (auf dem Server, nicht in Git)
 APP_ENV=production
 APP_DEBUG=false
+DB_ADAPTER=mysql
 DB_HOST=db.internal
+DB_PORT=3306
 DB_NAME=myapp
 DB_USER=myapp
 DB_PASSWORD=<aus dem Secret-Manager>
@@ -163,7 +165,7 @@ Caddy stellt TLS-Zertifikate automatisch über Let's Encrypt bereit.
 
 ## 4. JWT-Authentifizierung in Produktion
 
-> **Warnung**: `LocalBearerTokenVerifier` (die eingebaute HMAC-HS256-Implementierung) ist
+> **Warnung**: `LocalBearerTokenVerifier` (die eingebaute HS256-Implementierung) ist
 > **ausschließlich für lokale Entwicklung und Tests** gedacht. Sie verwendet keine externe
 > Bibliothek und besitzt nicht die für die produktive JWT-Validierung erforderliche
 > Sicherheitshärtung (Schlüsselrotation, asymmetrische RS256-Schlüssel, Widerruf, Toleranz
@@ -173,13 +175,13 @@ Caddy stellt TLS-Zertifikate automatisch über Let's Encrypt bereit.
 >
 > 1. Implementieren Sie `TokenVerifierInterface` und `TokenIssuerInterface` mit einer
 >    produktionstauglichen Bibliothek wie [`firebase/php-jwt`](https://github.com/firebase/php-jwt)
->    oder [`lcobuzi/jwt`](https://github.com/lcobuzi/jwt).
+>    oder [`lcobucci/jwt`](https://github.com/lcobucci/jwt).
 > 2. Verwenden Sie asymmetrische Schlüssel (RS256 oder ES256), damit die API Token verifizieren
 >    kann, ohne den Signaturschlüssel zu besitzen.
 > 3. Halten Sie `NENE2_LOCAL_JWT_SECRET` aus Ihrer Produktionsumgebung heraus — die Variable gehört nur in
 >    `.env`-Dateien für die Entwicklung.
 >
-> Die vollständige Begründung finden Sie in [ADR 0008](../adr/0008-jwt-authentication.md).
+> Die vollständige Begründung finden Sie in [ADR 0008](../../adr/0008-jwt-authentication.md).
 
 ---
 
@@ -196,7 +198,7 @@ Prüfen Sie, bevor Sie Traffic annehmen:
 - [ ] Container-Port nur an Loopback (`127.0.0.1:8080`) oder ein privates Netzwerk gebunden, nicht an `0.0.0.0`
 - [ ] TLS am Reverse-Proxy terminiert
 - [ ] Die Header `X-Forwarded-For` / `X-Real-IP` werden ausschließlich vom Proxy gesetzt
-- [ ] Apache `ServerTokens` und `ServerSignature` sind auf `Off` gesetzt (in `Dockerfile.prod` ergänzen)
+- [ ] Apache `ServerTokens` ist auf `Prod` und `ServerSignature` auf `Off` gesetzt (in `Dockerfile.prod` ergänzen)
 
 ---
 
@@ -210,7 +212,7 @@ curl -fsS https://api.example.com/health
 curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 ```
 
-Erwartete Antworten:
+Erwartete Antwort von `/health`:
 
 ```json
 { "status": "ok", "service": "NENE2" }
@@ -218,7 +220,7 @@ Erwartete Antworten:
 
 ---
 
-## 7. Problem Details Typ-URIs
+## 7. Typ-URIs für Problem Details
 
 NENE2-Fehlerantworten enthalten eine `type`-URI wie:
 

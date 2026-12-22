@@ -31,7 +31,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
     $existing = $this->findByResource($resource);
 
     if ($existing === null) {
-        // ロックなし — INSERT（競合で失敗する可能性あり。呼び出し元は null を取得してリトライ）
+        // ロックなし — INSERT（競合時は UNIQUE 制約により例外が発生するため、キャッチして null を返す）
         $this->executor->execute(
             'INSERT INTO distributed_locks (resource, owner, expires_at, acquired_at) VALUES (?, ?, ?, ?)',
             [$resource, $owner, $expiresAt, $now],
@@ -57,7 +57,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
 - 成功した場合は `LockRecord` を返す（API レスポンスでは `acquired: true`）
 - 別のオーナーにロックされている場合は `null` を返す（`acquired: false`）
 
-## オーナー強制の解放
+## オーナーのみに許可される解放
 
 オーナーのみが解放できます。オーナーが一致しない場合に 404 ではなく 403 を返すことで、ロックは存在するものの、呼び出し元がそれを保持していないことを伝えます:
 

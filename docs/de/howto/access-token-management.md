@@ -39,7 +39,7 @@ CREATE TABLE tokens (
 
 ---
 
-## Token-Bereichs-Enum
+## Token-Scope-Enum
 
 ```php
 enum TokenScope: string
@@ -106,7 +106,7 @@ Der Verifizierungs-Endpunkt gibt immer 200 mit `{ "valid": false }` für unbekan
 
 ---
 
-## Besitz-Durchsetzung
+## Durchsetzung der Eigentümerschaft
 
 Jeder benutzerbezogene Endpunkt prüft, ob der authentifizierte Akteur mit dem Ressourcenbesitzer übereinstimmt:
 
@@ -156,7 +156,7 @@ Die Listenantwort enthält `id`, `scope`, `label`, `created_at`, `revoked` (bool
 
 ---
 
-## PHPStan Level 8 Fallstrick: isset + null-Vergleich
+## Fallstrick bei PHPStan Level 8: isset + null-Vergleich
 
 ```php
 // FALSCH — PHPStan meldet `notIdentical.alwaysTrue`
@@ -174,7 +174,7 @@ Die Listenantwort enthält `id`, `scope`, `label`, `created_at`, `revoked` (bool
 
 ---
 
-## Cracker-Angriffstestergebnisse (FT136)
+## Ergebnisse der Cracker-Angriffstests (FT136)
 
 | Angriff | Erwartet | Ergebnis |
 |--------|----------|--------|

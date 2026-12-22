@@ -1,4 +1,4 @@
-# 客户端项目启动指南
+# 客户项目启动指南
 
 本指南介绍如何将 NENE2 适配为面向客户交付的小型 API 项目。
 
@@ -119,14 +119,14 @@ docker compose up -d app
 确认本地 API 和文档：
 
 ```bash
-curl -i http://localhost:8080/health
-curl -i http://localhost:8080/examples/ping
+curl -i http://localhost:8200/health
+curl -i http://localhost:8200/examples/ping
 ```
 
 有用的浏览器 URL：
 
-- OpenAPI：`http://localhost:8080/openapi.php`
-- Swagger UI：`http://localhost:8080/docs/`
+- OpenAPI：`http://localhost:8200/openapi.php`
+- Swagger UI：`http://localhost:8200/docs/`
 
 ## 重命名项目边界
 
@@ -204,7 +204,7 @@ docker compose run --rm app composer check
 
 ```bash
 NENE2_MACHINE_API_KEY=local-dev-key docker compose up -d app
-curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
+curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 ```
 
 不要提交真实 API 密钥、生成的机密或本地 `.env` 文件。
@@ -214,7 +214,7 @@ curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
 
 ## 为客户项目设置 Dockerfile
 
-如果客户项目使用 `php:8.4-cli` 作为 Docker 基础镜像，需要手动安装 Composer 和所需的 PHP 扩展，因为 `-cli` 镜像不包含它们。
+如果客户项目使用 `php:8.4-cli` 作为 Docker 基础镜像，需要手动安装 Composer 和缺少的 PHP 扩展，因为 `-cli` 镜像并未包含全部所需内容。
 
 ```dockerfile
 FROM php:8.4-cli

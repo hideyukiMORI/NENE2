@@ -138,7 +138,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 
 > **Note sur l'atomicité** : Sans transaction englobante, une défaillance entre l'UPDATE et
 > l'INSERT laisse la commande dans le nouvel état sans enregistrement de journal. Envelopper les deux instructions dans une
-> transaction pour une vraie atomicité. Le mode WAL de SQLite rend l'opération sûre en cas d'accès concurrents.
+> transaction pour une vraie atomicité. Le mode WAL de SQLite ne remplace pas cette transaction.
 
 ---
 
@@ -186,7 +186,7 @@ La liste est triée par `id ASC` ; l'historique est donc chronologique.
 
 ## VULN — Audit de sécurité (FT237)
 
-### V-01 — Pas d'authentification sur aucun endpoint
+### V-01 — Aucune authentification sur les endpoints
 
 **Attaque** : Créer des commandes et appliquer des transitions sans s'authentifier.
 
@@ -253,7 +253,7 @@ silencieusement tronqués. Ajouter une garde `ctype_digit()` pour la validation 
 
 ---
 
-### V-05 — Historique de transitions non scopé à l'appelant
+### V-05 — Historique de transitions non limité à l'appelant
 
 **Attaque** : Lire l'historique de transitions d'un autre utilisateur.
 
@@ -382,7 +382,7 @@ if (mb_strlen($title) > 500) {
 
 ---
 
-## Howtos connexes
+## Guides associés
 
 - [`approval-workflow.md`](approval-workflow.md) — Machine à états basée sur enum avec endpoints d'action séparés
 - [`audit-trail.md`](audit-trail.md) — Patterns de journal d'audit append-only

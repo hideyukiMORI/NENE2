@@ -224,7 +224,7 @@ $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 Hex-Zeichen → 32 Bytes
 ```
 
 **Zwei separate Schlüssel:**
-- `encKey` — AES-256-GCM. Rotierbar: Zeilen mit neuem Schlüssel neu verschlüsseln, Versions-Präfix aktualisieren.
+- `encKey` — AES-256-GCM. Rotierbar: alle Zeilen mit dem neuen Schlüssel neu verschlüsseln.
 - `indexKey` — HMAC-SHA256. Kann nicht rotiert werden, ohne alle Indizes neu zu berechnen.
 
 ---

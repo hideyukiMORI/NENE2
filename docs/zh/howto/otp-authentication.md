@@ -149,7 +149,7 @@ public function incrementAttempt(int $otpId, string $now): void
 
 错误验证码达到 `MAX_ATTEMPTS`（3）次后，`locked_until` 被设置为 10 分钟后的时间。锁定检查发生在任何验证码比较之前，因此锁定期间的尝试不会重置计时器。
 
-## 最新 OTP 优先——新请求使旧 OTP 失效
+## 仅最新 OTP 有效——新请求使旧 OTP 失效
 
 ```php
 public function findLatestOtpForUser(int $userId): ?array

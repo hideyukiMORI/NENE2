@@ -82,7 +82,7 @@ enum ArticleStatus: string {
 }
 ```
 
-### Planen: Nur-Zukunft-Validierung
+### Planen: Nur zukünftige Zeitpunkte zulassen
 
 ```php
 $ts = strtotime($publishAt);
@@ -130,7 +130,7 @@ if ($article->authorId !== $actorId) {
 }
 ```
 
-### Admin-Schlüssel — Timing-sichere Vergleich
+### Admin-Schlüssel — Timing-sicherer Vergleich
 
 ```php
 if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
@@ -161,8 +161,8 @@ Für Secret-Vergleiche niemals `!==` verwenden, sondern `hash_equals()`, um Timi
 
 ```bash
 # /etc/cron.d/publish-due
-* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due \
-  -H "X-Admin-Key: $ADMIN_KEY"
+ADMIN_KEY=<your admin key>
+* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
 Bei höherem Aufkommen auf eine Job-Warteschlange umsteigen (siehe [job-queue.md](./job-queue.md)) und den Warteschlangen-Worker `publishDue()` aufrufen lassen.

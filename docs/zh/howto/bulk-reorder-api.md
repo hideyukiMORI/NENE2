@@ -104,11 +104,11 @@ if ($updated !== count($orderedIds)) {
 
 仅这一项检查就能阻止下文中的大部分攻击：任何属于另一个看板的 id，或者根本不存在的 id，都不会匹配 `WHERE`，因此计数会偏少，整个重排序都会被拒绝。
 
-> 如果你还要变更相关的行，请将计数检查和 `UPDATE` 包裹在 `transactional()` 中；单条 `UPDATE` 本身已经是原子的。参见[使用事务](use-transactions.md)。
+> 请将 `UPDATE` 和计数检查包裹在 `transactional()` 中，以便检查失败时回滚 `UPDATE`；单条 `UPDATE` 是原子的，但执行检查时它已经生效。参见[使用事务](use-transactions.md)。
 
 ---
 
-## ATK 评估 — 攻击者思维攻击测试
+## ATK 评估 — 破解者思维攻击测试
 
 目标：`PUT /boards/{boardId}/order`，请求体为 `{ "ids": [...] }`，已认证，`board_id` 限定在调用方自己的范围内。
 
@@ -119,7 +119,7 @@ if ($updated !== count($orderedIds)) {
 
 ---
 
-### ATK-02 — 把外部条目走私进顺序中 🚫 BLOCKED
+### ATK-02 — 在排序中夹带外部条目 🚫 BLOCKED
 
 **攻击**：包含一个来自不同看板的 `id`，以移动或泄露对应的条目。
 **结果**：BLOCKED — `WHERE board_id = ? AND id IN (...)` 排除了外部 id；受影响行数 < 请求规模 → `422`，无部分写入。
@@ -150,7 +150,7 @@ if ($updated !== count($orderedIds)) {
 ### ATK-06 — 用重复 id 破坏 position 🚫 BLOCKED
 
 **攻击**：`ids: [5, 5, 5]`，使同一行对应多个 `CASE` 分支。
-**结果**：BLOCKED — DTO 校验 id 唯一性；无论如何 SQLite 都会应用最后一个匹配的 `WHEN`，并且计数检查（`distinct ids` 对比看板规模）会先失败。
+**结果**：BLOCKED — DTO 校验 id 唯一性；无论如何 SQLite 都只会应用第一个匹配的 `WHEN`，并且计数检查会失败（提交了三个 id，却只有一行受影响）。
 
 ---
 
@@ -185,7 +185,7 @@ if ($updated !== count($orderedIds)) {
 ### ATK-11 — 用空顺序抹除 position 🚫 BLOCKED
 
 **攻击**：`ids: []`。
-**结果**：BLOCKED — 空数组校验失败（`min 1`），而且空的 `IN ()` 属于语法错误，根本不会执行。
+**结果**：BLOCKED — 空数组校验失败（`min 1`），而且空的 id 列表会产生 `CASE END`，这是语法错误，根本不会执行。
 
 ---
 

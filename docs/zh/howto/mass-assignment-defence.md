@@ -105,7 +105,7 @@ private function createUser(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## 数据仓库：服务端控制字段
+## 仓储：服务端控制字段
 
 ```php
 public function create(CreateUserInput $input): User

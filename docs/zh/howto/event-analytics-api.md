@@ -82,7 +82,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-`json_extract(properties, '$.page')` 从 JSON blob 中提取 `page` 字段。路径 `'$.' . $propertyKey` 通过拼接构建，**不**将路径本身参数化——SQLite 的 `json_extract()` 只接受字面路径字符串，而非路径表达式的绑定参数。键来自查询字符串但未进一步校验（见 V-05）。
+`json_extract(properties, '$.page')` 从 JSON blob 中提取 `page` 字段。路径 `'$.' . $propertyKey` 在 PHP 中通过拼接构建，然后作为一个参数绑定，因此键无法注入 SQL，但仍可能改变 JSON 路径。键来自查询字符串但未进一步校验（见 V-05）。
 
 `= ?` 将提取的值与提供的 `$propertyValue` 进行参数化绑定比较——通过该值进行的 SQL 注入会被阻断。路径拼接是需要审计的边界。
 
@@ -163,7 +163,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 ---
 
-### V-02 — 统计端点无授权：统计数据对全球可读
+### V-02 — 统计端点无授权：任何人都可读取统计数据
 
 **风险**：`GET /stats/per-day`、`/stats/per-type`、`/stats/unique-users` 在没有任何认证的情况下返回聚合数据。
 
@@ -187,7 +187,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 ---
 
-### V-04 — `occurred_at` 由用户提供：事件可被回溯或提前日期
+### V-04 — `occurred_at` 由用户提供：事件日期可被倒填或填为未来日期
 
 **风险**：`occurred_at` 字段直接接受调用者提供的值，不做范围校验。
 

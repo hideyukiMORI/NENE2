@@ -104,7 +104,7 @@ if ($updated !== count($orderedIds)) {
 
 このチェック 1 つで、以下に挙げる攻撃のほとんどを防げます: 別のボードに属する id、または存在しない id は単に `WHERE` にマッチしないため、件数が不足し、並べ替え全体が拒否されます。
 
-> 関連する行も変更する場合は、件数チェックと `UPDATE` を `transactional()` でラップしてください。単一の `UPDATE` 自体はすでにアトミックです。[トランザクションを使う](use-transactions.md) を参照してください。
+> `UPDATE` と件数チェックを `transactional()` でラップし、チェックに失敗したら `UPDATE` がロールバックされるようにしてください。単一の `UPDATE` はアトミックですが、チェックの実行時にはすでに適用されています。[トランザクションを使う](use-transactions.md) を参照してください。
 
 ---
 
@@ -119,7 +119,7 @@ if ($updated !== count($orderedIds)) {
 
 ---
 
-### ATK-02 — 外部アイテムを順序に密輸する 🚫 BLOCKED
+### ATK-02 — 他のボードのアイテムを並び順に混入させる 🚫 BLOCKED
 
 **Attack**: 別のボードの `id` を含めて、それを移動/漏洩させる。
 **Result**: BLOCKED — `WHERE board_id = ? AND id IN (...)` が他のボードの id を除外します。影響件数 < リクエストサイズ → `422`、部分的な書き込みなし。
@@ -150,7 +150,7 @@ if ($updated !== count($orderedIds)) {
 ### ATK-06 — 重複した id で位置を破壊する 🚫 BLOCKED
 
 **Attack**: `ids: [5, 5, 5]` で 1 つの行に複数の `CASE` 分岐が割り当てられるようにする。
-**Result**: BLOCKED — DTO が id の一意性を検証します。SQLite はいずれにせよ最後にマッチした `WHEN` を適用しますが、件数チェック（`distinct ids` vs ボードサイズ）が先に失敗します。
+**Result**: BLOCKED — DTO が id の一意性を検証します。仮に通過しても、SQLite は最初にマッチした `WHEN` だけを適用し、件数チェックが失敗します（送信された 3 つの id に対して影響行数は 1）。
 
 ---
 
@@ -185,7 +185,7 @@ if ($updated !== count($orderedIds)) {
 ### ATK-11 — 空の順序で位置を消去する 🚫 BLOCKED
 
 **Attack**: `ids: []`。
-**Result**: BLOCKED — 空配列はバリデーションに失敗します（`min 1`）。空の `IN ()` は構文エラーになるため、実行されることはありません。
+**Result**: BLOCKED — 空配列はバリデーションに失敗します（`min 1`）。空の id リストからは `CASE END` が生成され、構文エラーになるため、実行されることはありません。
 
 ---
 

@@ -84,7 +84,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 }
 ```
 
-在中间件栈中将其注册在 CORS 之后（顺序参见 CLAUDE.md 第 5 节）。
+在中间件栈中将其注册在 CORS 之后（参见 `CLAUDE.md` 的中间件顺序一节）。
 
 ### 方案三：CSRF 令牌
 

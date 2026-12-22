@@ -99,7 +99,7 @@ public function leaderboard(string $game, int $limit): array
 | `game` 请求体/查询 | 必填，非空，最多 64 字符 |
 | `score` 请求体 | 只接受 ≥ 0 的整数（`is_int($score) && $score >= 0`） |
 | `userId` 路径参数 | `ctype_digit`，最多 18 字符，值 > 0；否则 404 |
-| `limit` 查询 | 1–100，默认 10；无效值静默钳制 |
+| `limit` 查询 | 1–100，默认 10；无效值静默回退为 10 |
 
 字符串分数（`"100"`）以 422 拒绝，因为即使值是数字，`is_int()` 对字符串也返回 false。
 

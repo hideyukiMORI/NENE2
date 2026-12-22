@@ -68,7 +68,7 @@ $utc = $local->setTimezone(new \DateTimeZone('UTC'));
 
 Immer UTC in der Datenbank speichern. Den ursprünglichen Zeitzonennamen daneben speichern, damit die lokale Zeit beim Abrufen rekonstruiert werden kann.
 
-## DST-Übergang: Mehrdeutige Wanduhr-Zeiten
+## DST-Übergang: Mehrdeutige lokale Uhrzeiten
 
 Bei der Umstellung von Sommer- auf Winterzeit (z. B. `America/New_York` am ersten Sonntag im November) kommen manche lokalen Uhrzeiten zweimal vor:
 
@@ -85,7 +85,7 @@ $dt = \DateTimeImmutable::createFromFormat(
 // → 05:30 UTC (EDT = UTC-4), nicht 06:30 UTC (EST = UTC-5)
 ```
 
-Dies entspricht dem IANA-Standard. Wenn Ihre Anwendung zwischen den zwei Vorkommen unterscheiden muss (z. B. für Kalendersysteme), muss dies auf Anwendungsebene behandelt werden — PHP stellt keine API zur Auswahl des zweiten Vorkommens bereit.
+Dies ist PHPs eigenes Verhalten. Wenn Ihre Anwendung zwischen den zwei Vorkommen unterscheiden muss (z. B. für Kalendersysteme), muss dies auf Anwendungsebene behandelt werden — PHP stellt keine API zur Auswahl des zweiten Vorkommens bereit.
 
 ## Vollständiges lokal→UTC-Konvertierungsmuster
 
@@ -137,13 +137,13 @@ if ($viewTz !== null) {
 
 ## SQLite-spezifisch: `datetime('now')` gibt immer UTC zurück
 
-SQLites eingebaute Datum-/Zeitfunktionen arbeiten immer in **UTC**, unabhängig von der OS-Zeitzone des Servers oder PHPs `date.timezone`-Einstellung.
+SQLites eingebaute Datum-/Zeitfunktionen arbeiten standardmäßig in **UTC**, unabhängig von der OS-Zeitzone des Servers oder PHPs `date.timezone`-Einstellung.
 
 ```sql
 SELECT datetime('now');          -- → "2026-05-27 11:30:00"  (UTC)
 SELECT date('now');              -- → "2026-05-27"            (UTC-Datum)
 SELECT date('now', '+1 day');    -- → "2026-05-28"            (UTC + 1 Tag)
-SELECT datetime('now', '-9 hours'); -- → lokale JST-Annäherung (manualem Offset — vermeiden)
+SELECT datetime('now', '+9 hours'); -- → lokale JST-Annäherung (manualem Offset — vermeiden)
 ```
 
 **Das ist normalerweise das, was man will**: Timestamps als UTC TEXT speichern und in UTC vergleichen.
@@ -170,10 +170,10 @@ Wenn die Benutzer in JST (UTC+9) sind, beginnt "heute" in JST 9 Stunden vor "heu
 $rows = $this->db->fetchAll("SELECT * FROM tasks WHERE DATE(due_date) = DATE('now')");
 
 // Korrekt: "heute" des Benutzers in PHP berechnen und als Parameter übergeben
-$todayUtc = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+$today = (new \DateTimeImmutable('now', new \DateTimeZone($userTimezone)))->format('Y-m-d');
 $rows = $this->db->fetchAll(
     "SELECT * FROM tasks WHERE DATE(due_date) = ?",
-    [$todayUtc],
+    [$today],
 );
 ```
 
@@ -184,7 +184,7 @@ Für einen Dienst, bei dem "heute" UTC bedeutet, ist `DATE('now')` in Ordnung. B
 SQLite erlaubt die Kombination von `date()` mit einem aus einem Spaltenwert gebauten String:
 
 ```sql
--- Einträge, bei denen next_review_at = heute basierend auf der interval_days-Spalte
+-- Einträge, deren next_review_at heute oder früher ist
 SELECT * FROM cards WHERE next_review_at <= DATE('now');
 
 -- Nächstes Review-Datum dynamisch berechnen (Ergebnis speichern, nicht in SELECT darauf verlassen)
@@ -206,11 +206,11 @@ $this->db->execute(
 |--------|---------|------------|
 | `%Y-%m-%d` | `2026-05-27` | Vollständiges Datum |
 | `%Y-%m` | `2026-05` | Jahr-Monat-Gruppierung |
-| `%Y-%W` | `2026-22` | Jahr + **Sonntag-beginnende** Wochennummer (0–53) |
+| `%Y-%W` | `2026-21` | Jahr + **Montag-beginnende** Wochennummer (00–53) |
 | `%H:%M:%S` | `11:30:00` | Nur Zeit |
 | `%s` | Unix-Timestamp | Sekunden seit der Unix-Epoche (Ganzzahl) |
 
-**`%W` beginnt am Sonntag**, nicht ISO 8601 (Montag-beginnend). Für Wochennummern mit Wochenbeginn Montag die Wochengrenze in PHP berechnen:
+**`%W`-Wochen beginnen am Montag, aber die Nummerierung entspricht nicht ISO 8601.** Für ISO-Wochen die Wochengrenze in PHP berechnen:
 
 ```php
 // Den Montag der aktuellen ISO-Woche abrufen

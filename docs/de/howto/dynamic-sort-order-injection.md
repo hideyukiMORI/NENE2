@@ -82,7 +82,7 @@ public function parseStatus(?string $status): ?string
 
 **Warum `in_array()` statt Regex:**
 - `in_array($v, $list, true)` ist O(n) — immun gegen ReDoS
-- Regex `/^[a-z_]+$/` auf vom Angreifer kontrollierten 50-Zeichen-Payloads kann katastrophales Backtracking verursachen
+- Eine Regex wie `/^[a-z_]+$/` prüft nur die Zeichen und akzeptiert daher unbekannte Spaltennamen wie `password`; eine komplexere Regex auf vom Angreifer kontrollierten Payloads kann zudem katastrophales Backtracking verursachen
 - Das dritte Argument (`true`) aktiviert den strikten, typsicheren Vergleich
 
 ### Groß-/Kleinschreibungsempfindlichkeit
@@ -181,9 +181,9 @@ Jede Ablehnung ist augenblicklich (<100ms). Die Allowlist-Prüfung verwendet `in
 | Anti-Muster | Risiko |
 |---|---|
 | `?sort=` direkt interpolieren: `ORDER BY $sort` | SQL-Injection — Angreifer kontrolliert die `ORDER BY`-Klausel vollständig |
-| Nur mit Regex `/^[a-z_]+$/` validieren | ReDoS bei Payloads ab 50 Zeichen; erlaubt unbekannte Spaltennamen wie `password` |
+| Nur mit Regex `/^[a-z_]+$/` validieren | Erlaubt unbekannte Spaltennamen wie `password` |
 | Vergleich ohne Beachtung der Groß-/Kleinschreibung (`strcasecmp`) | `ORDER BY CREATED_AT` ist gültiges SQL, umgeht aber case-sensitive Tests |
 | `ORDER BY $sort` als Bind-Wert parametrisieren | Die meisten DB-Treiber behandeln es stillschweigend als Literal oder werfen einen Fehler |
 | Nur `sort` per Allowlist prüfen, nicht die `order`-Richtung | `order=asc; UNION SELECT ...` umgeht die Spaltenprüfung |
 | `sort[]`-Array nach PSR-7-Parsing vertrauen | `implode(', ', $sort)` mit Array-Injection produziert Multi-Spalten-ORDER-BY |
-| `status`-Filter-Allowlist weglassen | `status=admin' OR '1'='1` wird zu `WHERE status = 'admin' OR '1'='1'` |
+| `status`-Filter-Allowlist weglassen | Wird der Wert interpoliert, wird `status=admin' OR '1'='1` zu `WHERE status = 'admin' OR '1'='1'` |

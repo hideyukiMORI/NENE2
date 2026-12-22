@@ -247,7 +247,7 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — Manipulation der Parent-ID zur Erstellung einer zirkulären Referenz 🚫 BLOCKED
 
@@ -293,8 +293,8 @@ DELETE FROM categories WHERE id = ?
 
 ### ATK-07 — Tiefe Kette als CTE-Tiefenbombe ✅ SAFE
 
-**Angriff**: Der Angreifer erstellt eine über 1000 Ebenen tiefe Kette, um das CTE-Rekursionslimit zu erschöpfen.
-**Ergebnis**: SAFE — SQLites Standard-Rekursionslimit für CTEs beträgt 1000. Eine sehr lange Kette könnte dieses Limit erreichen. In der Praxis machen Rate Limiting und der Aufwand, für jeden Knoten eine eigene Anfrage zu senden, dies unpraktikabel. Für Produktionsumgebungen einen `MAX_DEPTH`-Schutz beim Einfügen hinzufügen (z. B. `depth > 20` ablehnen).
+**Angriff**: Der Angreifer erstellt eine über 1000 Ebenen tiefe Kette, um rekursive CTE-Abfragen teuer zu machen.
+**Ergebnis**: SAFE — SQLite setzt für CTEs kein Standard-Rekursionslimit, daher verlangsamt eine sehr lange Kette lediglich jede Traversierung. In der Praxis machen Rate Limiting und der Aufwand, für jeden Knoten eine eigene Anfrage zu senden, dies unpraktikabel. Für Produktionsumgebungen einen `MAX_DEPTH`-Schutz beim Einfügen hinzufügen (z. B. `depth > 20` ablehnen).
 
 ---
 
@@ -305,7 +305,7 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-### ATK-09 — Children-Endpunkt gibt Enkeltknoten zurück ✅ SAFE
+### ATK-09 — Children-Endpunkt gibt Enkelknoten zurück ✅ SAFE
 
 **Angriff**: Der Angreifer erwartet, dass `/children` unbeabsichtigt mehrstufige Subtree-Daten exponiert.
 **Ergebnis**: SAFE — `/children` gibt nur unmittelbare Kinder zurück (`WHERE parent_id = ?`). Enkelknoten müssen ausdrücklich über `/descendants` abgefragt werden. Keine unbeabsichtigte Datenexposition über den Children-Endpunkt.
@@ -322,14 +322,14 @@ DELETE FROM categories WHERE id = ?
 ### ATK-11 — Sequenzielles Subtree-Beschneiden zum Löschen eines geschützten Knotens ✅ SAFE
 
 **Angriff**: Der Angreifer löscht alle Kinder einzeln, um einen geschützten mittleren Knoten zu einem Blattknoten zu machen, und löscht ihn dann.
-**Ergebnis**: SAFE — Dies ist eine zulässige Abfolge von Operationen. Das schrittweise Beschneiden von Kindern ist der korrekte Weg, einen Subtree zu entfernen. Die Autorisierung (Eigentümerprüfung) verhindert, dass unautorisierte Benutzer Kategorien anderer löschen.
+**Ergebnis**: SAFE — Dies ist eine zulässige Abfolge von Operationen. Das schrittweise Beschneiden von Kindern ist der korrekte Weg, einen Subtree zu entfernen. Wenn Kategorien Eigentümer haben, eine Eigentümerprüfung hinzufügen, damit Benutzer keine Kategorien anderer löschen können.
 
 ---
 
 ### ATK-12 — Race Condition: hasChildren-Prüfung vor Kind-Einfügung 🚫 BLOCKED
 
 **Angriff**: Zwei gleichzeitige Anfragen: Eine prüft `hasChildren()` (gibt false zurück) und fährt mit dem Löschen fort; eine andere erstellt kurz vor der Ausführung des Deletes ein neues Kind.
-**Ergebnis**: BLOCKED — Der FK-Constraint `ON DELETE RESTRICT` auf DB-Ebene verhindert das Löschen, wenn zum Commit-Zeitpunkt eine Kind-Zeile existiert. Selbst wenn bei der anwendungsseitigen `hasChildren()`-Prüfung eine Race Condition auftritt, ist der DB-Constraint die letzte Schutzlinie.
+**Ergebnis**: BLOCKED — Der FK-Constraint `ON DELETE RESTRICT` auf DB-Ebene verhindert das Löschen, wenn bei der Ausführung des `DELETE` eine Kind-Zeile existiert. Selbst wenn bei der anwendungsseitigen `hasChildren()`-Prüfung eine Race Condition auftritt, ist der DB-Constraint die letzte Schutzlinie.
 
 ---
 
@@ -363,4 +363,4 @@ DELETE FROM categories WHERE id = ?
 | Kein `ON DELETE RESTRICT` auf Elternknoten-FK | Ein Bug in der Anwendung hinterlässt unbemerkt verwaiste Kind-Zeilen |
 | 200 mit leerer Liste für die Vorfahren/Nachfahren einer nicht vorhandenen Kategorie zurückgeben | Aufrufer können "keine Vorfahren" nicht von "Kategorie nicht gefunden" unterscheiden |
 | `depth` aus Client-Input akzeptieren | Angreifer setzt `depth=0` für einen tief verschachtelten Knoten und verletzt so die Invarianten des Baums |
-| Weder CTE-Rekursionslimit noch MAX_DEPTH-Obergrenze beim Einfügen | Tiefe Ketten stoßen an SQLites CTE-Limit von 1000 Ebenen |
+| Weder CTE-Rekursionslimit noch MAX_DEPTH-Obergrenze beim Einfügen | Tiefe Ketten verlangsamen jede rekursive CTE-Abfrage |

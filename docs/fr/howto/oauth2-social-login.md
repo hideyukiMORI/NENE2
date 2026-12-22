@@ -48,7 +48,7 @@ CREATE TABLE used_oauth_codes (
 
 ---
 
-## Design des endpoints
+## Conception des endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -82,7 +82,7 @@ Client                 Serveur                  Fournisseur OAuth
 
 ---
 
-## Points clés du design
+## Points clés de conception
 
 ### Prévention CSRF (paramètre state)
 
@@ -162,7 +162,7 @@ public function isStateValid(string $state, string $now): bool
 
 ---
 
-## Test d'attaque cracker ATK-01〜12 (tous Pass)
+## Tests d'attaque cracker ATK-01 à ATK-12 (tous Pass)
 
 | # | Scénario d'attaque | Contre-mesure | Statut attendu |
 |---|---|---|---|
@@ -187,7 +187,7 @@ public function isStateValid(string $state, string $now): bool
 tests/
   OAuth/
     OAuthTest.php   — 10 tests fonctionnels
-    AttackTest.php  — 12 tests d'attaque cracker (ATK-01〜12)
+    AttackTest.php  — 12 tests d'attaque cracker (ATK-01 à ATK-12)
 ```
 
 Total : 22 tests / 36 assertions.

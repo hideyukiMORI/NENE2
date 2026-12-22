@@ -30,7 +30,7 @@ Vermeiden Sie Verhalten, das nur über MCP existiert und nicht über normale Anw
 
 Der erste maschinenlesbare MCP-Tool-Katalog befindet sich in `docs/mcp/tools.json`.
 
-Er enthält Tool-Metadaten, die auf die ausgelieferten OpenAPI-Operationen abgestimmt sind: **6 Lese-Tools** (Note und Tag auflisten/abrufen) und **6 Schreib-Tools** (Note und Tag erstellen/aktualisieren/löschen). Schreib-Tools erfordern ein gültiges Bearer-JWT, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist. Der Katalog wird validiert durch:
+Er enthält Tool-Metadaten, die auf die ausgelieferten OpenAPI-Operationen abgestimmt sind: **9 Lese-Tools** (Note und Tag auflisten/abrufen sowie Health-, Smoke-, Ping-, Protected- und Datenbank-Preflight-Prüfungen) und **6 Schreib-Tools** (Note und Tag erstellen/aktualisieren/löschen). Schreib-Tools erfordern ein gültiges Bearer-JWT und sind nur verfügbar, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist. Der Katalog wird validiert durch:
 
 ```bash
 docker compose run --rm app composer mcp

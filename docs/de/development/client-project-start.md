@@ -1,4 +1,4 @@
-# Client-Projekt-Startanleitung
+# Startleitfaden für Kundenprojekte
 
 Diese Anleitung erklärt, wie Sie auf Basis von NENE2 ein kleines API-Projekt im Stil eines Kundenprojekts aufsetzen.
 
@@ -18,7 +18,7 @@ Verwenden Sie diese Anleitung, wenn ein Projekt Folgendes benötigt:
 
 NENE2 ist eine `v1.x`-Grundlage. Die Grenzen der zentralen HTTP-Laufzeit, der Middleware und der Konfiguration sind stabil (siehe [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Der Note/Tag-Beispielcode unter `src/Example/` dient nur als Referenz.
 
-## Öffentliche Feldtest-Referenz-Sandbox (optional)
+## Öffentliche Referenz-Sandbox aus einem Field Trial (optional)
 
 Nach dem ersten lokalen Meilenstein kann es helfen, sich eine **abgeschlossene öffentliche Demo** anzusehen, die durchgehend dem dokumentierten Scaffold-Ablauf gefolgt ist:
 
@@ -27,7 +27,7 @@ Nach dem ersten lokalen Meilenstein kann es helfen, sich eine **abgeschlossene �
 
 Dies ist **kein** offizielles Produkt-Repository und **stellt keine Empfehlung** einer echten Ausstellung dar. Alle Daten sind **fiktive Sandbox-Daten** — lesen Sie `README.md` und `SECURITY.md` dieses Projekts, bevor Sie Namen oder Jahre als Fakten behandeln.
 
-## Start von `composer require`
+## Start mit `composer require`
 
 Wenn Sie ein neues Projekt von Grund auf starten, statt das NENE2-Repository zu forken, installieren Sie NENE2 als Composer-Abhängigkeit:
 
@@ -105,7 +105,7 @@ $app = (new RuntimeApplicationFactory(
 
 Route-Registrars laufen, nachdem die eingebauten Framework-Routen registriert wurden. Lesen Sie Pfadparameter immer über `Router::PARAMETERS_ATTRIBUTE` aus. Details finden Sie in `docs/development/endpoint-scaffold.md`.
 
-## Erste Lokale Einrichtung
+## Erste lokale Einrichtung
 
 Beginnen Sie mit einem sauberen Checkout:
 
@@ -196,7 +196,7 @@ Die Anleitung zum lokalen MCP-Server finden Sie in `docs/integrations/local-mcp-
 
 Machen Sie über MCP-Tools keinen direkten Zugriff auf Datenbank oder Dateisystem und kein nur in der Produktion vorhandenes Verhalten zugänglich.
 
-## Machine-Client-Pfade schützen
+## Pfade für Maschinen-Clients schützen
 
 Verwenden Sie den vorhandenen Header `X-NENE2-API-Key` ausschließlich für Machine-Client-Pfade.
 
@@ -212,7 +212,7 @@ Committen Sie keine echten API-Schlüssel, generierten Secrets oder lokalen `.en
 Die Authentifizierungsrichtlinie finden Sie in `docs/development/authentication-boundary.md`.
 Der lokale Smoke-Workflow für geschützte Routen ist in `docs/development/machine-client-smoke.md` beschrieben.
 
-## Dockerfile für das Client-Projekt einrichten
+## Dockerfile für das Kundenprojekt einrichten
 
 Wenn das Kundenprojekt `php:8.4-cli` als Docker-Basis-Image verwendet, müssen Composer und
 fehlende PHP-Erweiterungen manuell installiert werden, da sie im `-cli`-Image nicht alle enthalten sind.
@@ -246,7 +246,7 @@ Hinweise zu Erweiterungen und Paketen:
 Ein vollständiges Docker-Compose-Setup mit MySQL-Service finden Sie als Referenz in `compose.yaml` im
 NENE2-Repository.
 
-## Qualitätswerkzeuge für das Client-Projekt einrichten
+## Qualitätswerkzeuge für das Kundenprojekt einrichten
 
 Wenn Sie beim Einrichten von PHP-CS-Fixer in `.php-cs-fixer.php` die Regel `declare_strict_types` aktivieren, wird diese Regel als `risky`
 klassifiziert und benötigt das Flag `--allow-risky=yes`. Nehmen Sie es in die Skripte in `composer.json` auf, damit es nicht vergessen wird:

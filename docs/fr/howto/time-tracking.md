@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` est nullable — `NULL` signifie que la minuterie tourne encore. Une valeur `NOT NULL` signifie
+`end_time` est nullable — `NULL` signifie que la minuterie tourne encore. Une valeur non `NULL` signifie
 qu'elle a été arrêtée. Il n'y a pas de colonne `status` séparée ; la présence ou l'absence de
 `end_time` encode l'état de fonctionnement.
 
@@ -145,7 +145,7 @@ la durée calculée. `NoRunningTimerException` est levée si aucune minuterie ne
 
 ## Calcul de durée : `strftime('%s', ...)` en SQL
 
-Pour les résumés agrégés, la durée est calculée en SQL avec la fonction `strftime('%s', ...)` de SQLite, qui renvoie sous forme d'entier le timestamp Unix (en secondes) correspondant à une chaîne datetime :
+Pour les résumés agrégés, la durée est calculée en SQL avec la fonction `strftime('%s', ...)` de SQLite, qui renvoie sous forme de texte le timestamp Unix (en secondes) correspondant à une chaîne datetime (la soustraction le convertit en nombre) :
 
 ```sql
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
@@ -212,7 +212,7 @@ if ($date !== null) {
 }
 ```
 
-`date(start_time)` extrait uniquement `YYYY-MM-DD` de la chaîne datetime ISO.
+`date(start_time)` retourne la date calendaire UTC (`YYYY-MM-DD`) de la chaîne datetime ISO.
 `= ?` compare la date extraite à la valeur du filtre. Ce filtre sélectionne correctement toutes
 les entrées démarrées le jour donné, quelle que soit la composante horaire.
 
@@ -227,8 +227,8 @@ if ($label !== null) {
 }
 ```
 
-`LIKE '%label%'` effectue une correspondance de sous-chaîne insensible à la casse dans le
-collationnement par défaut de SQLite. Les caractères spéciaux `%` et `_` dans `$label` sont
+`LIKE '%label%'` effectue une correspondance de sous-chaîne insensible à la casse (ASCII uniquement)
+par défaut dans SQLite. Les caractères spéciaux `%` et `_` dans `$label` sont
 interprétés comme des jokers LIKE — échappez-les si une correspondance littérale stricte
 est requise.
 

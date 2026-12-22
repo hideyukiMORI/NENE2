@@ -1,8 +1,8 @@
-# Politique de couche domaine
+# Politique de la couche domaine
 
 NENE2 sépare l'infrastructure du framework (runtime HTTP, DI, config, adaptateurs de base de données) de la logique applicative (cas d'utilisation, dépôts, règles du domaine). Ce document définit les conventions de la couche domaine, qui se situe entre les handlers HTTP et les adaptateurs de base de données.
 
-## Position
+## Positionnement
 
 La couche domaine est l'ensemble des cas d'utilisation et interfaces de dépôt qui expriment ce que fait l'application, indépendamment de la façon dont les requêtes arrivent ou dont les données sont stockées.
 
@@ -120,7 +120,7 @@ Règles :
 - Utilisez un type de retour nullable (`?Item`) plutôt que de lancer une exception pour « non trouvé » lorsque l'absence est un cas valide ; ne lancez une exception que si l'absence signale une erreur de programmation.
 - Les interfaces se trouvent dans le namespace applicatif, et non dans `src/Database/`.
 
-### Objet domaine
+### Objet du domaine
 
 Utilisez une petite classe readonly pour la racine d'agrégat lorsque les détails de persistance doivent rester dans l'adaptateur :
 
@@ -340,7 +340,7 @@ Les classes de test d'adaptateur étendent la classe de cas de test de base de d
 - Ajoutez une entrée de correspondance dans `src/Error/ErrorHandlerMiddleware.php` ou dans le gestionnaire d'erreurs équivalent.
 - N'exposez pas les erreurs SQL, les traces d'appels ou les identifiants internes dans les réponses d'erreur.
 
-## Non-objectifs
+## Hors périmètre
 
 - Active record ou modèles de style Eloquent.
 - Génération automatique de code à partir d'OpenAPI ou de schémas de base de données.
@@ -354,7 +354,7 @@ Les classes de test d'adaptateur étendent la classe de cas de test de base de d
 - Standards de code : `docs/development/coding-standards.md`
 - Politique de validation des requêtes : `docs/development/request-validation.md`
 - Frontières d'adaptateur de base de données : `src/Database/`
-- Stratégie de test de base de données : `docs/development/test-database-strategy.md`
+- Stratégie de base de données de test : `docs/development/test-database-strategy.md`
 - Politique d'injection de dépendances : `docs/development/dependency-injection.md`
 - Workflow d'échafaudage d'endpoint : `docs/development/endpoint-scaffold.md`
 - Guide de démarrage d'un projet client : `docs/development/client-project-start.md`

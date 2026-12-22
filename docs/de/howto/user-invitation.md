@@ -63,7 +63,7 @@ Die Rückgabe von 409 beim Einladen einer registrierten E-Mail verrät dem Einla
 
 ## Einladung annehmen
 
-Ablauf **vor** der Statusprüfung prüfen — eine ausstehende, aber abgelaufene Einladung muss 410 zurückgeben, nicht 409:
+Ablauf **vor** der Statusprüfung prüfen — eine abgelaufene Einladung muss unabhängig von ihrem Status 410 zurückgeben, nicht 409:
 
 ```php
 $invite = $this->repo->findByTokenOrNull($token);
@@ -120,7 +120,7 @@ pending ──accept──► accepted
 pending ──cancel──► cancelled
 ```
 
-Sobald eine Einladung `pending` verlässt, sind keine weiteren Übergänge erlaubt. Der Versuch, eine `accepted`- oder `cancelled`-Einladung anzunehmen, gibt 409 zurück.
+Sobald eine Einladung `pending` verlässt, sind keine weiteren Übergänge erlaubt. Der Versuch, eine `accepted`- oder `cancelled`-Einladung anzunehmen, gibt 409 zurück, oder 410, wenn sie zusätzlich abgelaufen ist.
 
 ## Sicherheitseigenschaften
 

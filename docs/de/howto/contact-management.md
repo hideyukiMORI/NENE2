@@ -62,7 +62,7 @@ Wichtige Design-Entscheidungen:
 
 ## IDOR-Prävention: owner_id in jeder Abfrage
 
-Alle Lese- und Schreiboperationen enthalten `owner_id` in der `WHERE`-Klausel:
+Jede Abfrage, die einen Kontakt liest oder ändert, enthält `owner_id` in der `WHERE`-Klausel:
 
 ```php
 public function findById(int $id, string $ownerId): ?Contact
@@ -113,8 +113,8 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 
 Verwendete Muster:
 - **Dynamisches Zusammensetzen der Bedingungen**: Mit erforderlichen Bedingungen (`owner_id`) beginnen und optionale anhängen. `implode(' AND ', $conditions)` verbindet sie sicher.
-- **`LIKE ? OR LIKE ?`**: Parametrisiertes LIKE — keine SQL-Injection. Die `%`-Wildcards befinden sich im PHP-String, nicht in der Benutzereingabe. Wenn `$query` jedoch `%` oder `_` enthält, werden diese Zeichen von SQLite als LIKE-Wildcards interpretiert — mit `str_replace(['%', '_'], ['\\%', '\\_'], $query)` escapen, wenn wörtliche Übereinstimmung erforderlich ist.
-- **`EXISTS (SELECT 1 ...)`**: Eine korrelierte Unterabfrage wählt ohne JOIN die Kontakte aus, die zu einer bestimmten Gruppe gehören (vermeidet doppelte Zeilen, wenn ein Kontakt zu mehreren Gruppen gehört).
+- **`LIKE ? OR LIKE ?`**: Parametrisiertes LIKE — keine SQL-Injection. Die `%`-Wildcards befinden sich im PHP-String, nicht in der Benutzereingabe. Wenn `$query` jedoch `%` oder `_` enthält, werden diese Zeichen von SQLite als LIKE-Wildcards interpretiert — mit `str_replace(['%', '_'], ['\\%', '\\_'], $query)` escapen und jedem `LIKE` ein `ESCAPE '\'` hinzufügen, wenn wörtliche Übereinstimmung erforderlich ist.
+- **`EXISTS (SELECT 1 ...)`**: Eine korrelierte Unterabfrage wählt ohne JOIN die Kontakte aus, die zu einer bestimmten Gruppe gehören, sodass jeder Kontakt höchstens einmal erscheint.
 
 ---
 

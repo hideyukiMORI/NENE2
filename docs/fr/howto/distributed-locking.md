@@ -31,7 +31,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
     $existing = $this->findByResource($resource);
 
     if ($existing === null) {
-        // Pas de verrou — INSERT (peut échouer en cas de race ; l'appelant obtient null et réessaie)
+        // Pas de verrou — INSERT (en cas de race, la contrainte UNIQUE fait lever une exception ici ; la capturer et retourner null)
         $this->executor->execute(
             'INSERT INTO distributed_locks (resource, owner, expires_at, acquired_at) VALUES (?, ?, ?, ?)',
             [$resource, $owner, $expiresAt, $now],
@@ -57,7 +57,7 @@ Conventions de valeur de retour :
 - Retourne un `LockRecord` en cas de succès (`acquired: true` dans la réponse API)
 - Retourne `null` quand le verrou est détenu par un autre propriétaire (`acquired: false`)
 
-## Libération imposée par le propriétaire
+## Libération réservée au propriétaire
 
 Seul le propriétaire peut libérer. Le fait de retourner 403 (et non 404) quand le propriétaire ne correspond pas indique à l'appelant que le verrou existe mais qu'il ne le détient pas :
 

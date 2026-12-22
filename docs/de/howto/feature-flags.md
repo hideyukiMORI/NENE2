@@ -101,7 +101,7 @@ Prioritätsreihenfolge (höchste gewinnt):
 
 `crc32($userId . '.' . $flagName) % 100` erzeugt einen stabilen Bucket pro (Benutzer, Flag)-Paar. Derselbe Benutzer landet immer im selben Bucket, sodass seine Erfahrung über Anfragen hinweg konsistent ist. Das Anhängen des Flag-Namens verhindert, dass alle Flags bei `pct = 10` an dieselben Benutzer ausgerollt werden.
 
-Wichtig: `crc32()` kann auf 64-Bit-Systemen negative Werte zurückgeben — `abs()` verwenden.
+Wichtig: `crc32()` kann auf 32-Bit-Systemen negative Werte zurückgeben — `abs()` verwenden.
 
 ## Targets als Overrides
 
@@ -117,7 +117,7 @@ $repo->upsertTarget($flag->id, 'tenant', 'beta-tenant', true);
 
 ## Upsert-Muster für Targets
 
-Targets verwenden `INSERT OR REPLACE`-/Upsert-Semantik — ein zweiter Aufruf desselben Endpunkts mit einem anderen `enabled`-Wert aktualisiert die bestehende Zeile, statt ein Duplikat zu erstellen:
+Targets verwenden Upsert-Semantik — ein zweiter Aufruf desselben Endpunkts mit einem anderen `enabled`-Wert aktualisiert die bestehende Zeile, statt ein Duplikat zu erstellen:
 
 ```php
 $existing = $this->executor->fetchOne(
@@ -208,12 +208,12 @@ Ein Flag-System ohne Kill-Switches ist unvollständig. `enabled = false` ist der
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|
 | Zufällige Zahl pro Request für Rollout verwenden | Derselbe Benutzer wechselt von Anfrage zu Anfrage zwischen aktiviert und deaktiviert — inkonsistente UX |
-| `abs()` auf `crc32()` vergessen | crc32 kann auf 64-Bit-PHP negative Werte zurückgeben — Modulo ergibt falschen Bucket |
+| `abs()` auf `crc32()` vergessen | crc32 kann auf 32-Bit-PHP negative Werte zurückgeben — Modulo ergibt falschen Bucket |
 | Beliebige `target_type`-Werte erlauben | Ein unkontrolliertes Enum lässt die Auswertungslogik ausufern; auf `'user'` und `'tenant'` beschränken |
 | Kein `UNIQUE (flag_id, target_type, target_id)` | Doppelte Targets machen Auswertung mehrdeutig — welche Zeile gewinnt, ist willkürlich |
 | Flag-Name als `target_id` verwenden | Flag-Name kann sich ändern; stabile IDs für Benutzer-/Mandanten-Targeting verwenden |

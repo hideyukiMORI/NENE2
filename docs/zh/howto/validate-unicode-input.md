@@ -72,7 +72,7 @@ mb_strlen('👨‍👩‍👧', 'UTF-8') // 5
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ```
 
-不加 `JSON_UNESCAPED_UNICODE`，存储值将是 `["タグ"]` 而非 `["タグ"]`。
+不加 `JSON_UNESCAPED_UNICODE`，存储值将是 `["\u30bf\u30b0"]` 而非 `["タグ"]`。
 
 ## 完整验证示例
 

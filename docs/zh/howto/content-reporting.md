@@ -130,7 +130,7 @@ if (!$isModerator && !$isReporter) {
 
 举报者可以查看自己的举报以跟踪状态。审核员可以看到所有举报。
 
-## 带审计跟踪的解决
+## 处理举报并保留审计跟踪
 
 ```php
 $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $note);

@@ -104,7 +104,7 @@ public function listByOwner(string $ownerId): array
 }
 ```
 
-Ne jamais récupérer toutes les lignes et filtrer en PHP. Cela expose les données d'autres utilisateurs si la logique de filtrage est incorrecte, et c'est aussi un problème N+1.
+Ne jamais récupérer toutes les lignes et filtrer en PHP. Cela expose les données d'autres utilisateurs si la logique de filtrage est incorrecte, et charge aussi bien plus de lignes que nécessaire.
 
 ---
 

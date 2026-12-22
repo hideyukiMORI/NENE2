@@ -1,6 +1,6 @@
 # How-to: Live-Container-Penetrationstests
 
-Diese Anleitung dokumentiert, wie ein Live-Container-Penetrationstest aus Angreifersicht gegen eine NENE2-Anwendung durchgeführt wird — vom Setup bis zum Abschluss aller 30 Angriffsphasen — und hält die kanonischen Ergebnisse der Testsitzung v1.5.329 fest (2026-05-31, 150+ Fälle).
+Diese Anleitung dokumentiert, wie ein Live-Container-Penetrationstest aus Angreifersicht gegen eine NENE2-Anwendung durchgeführt wird — vom Setup bis zum Abschluss aller Angriffsphasen — und hält die kanonischen Ergebnisse der Testsitzung v1.5.329 fest (2026-05-31, 150+ Fälle).
 
 Der Test legt einen **Cracker-Mindset** zugrunde: Es wird angenommen, dass der Angreifer vollen Zugriff auf den Quellcode hat (White-Box), die gesamte öffentliche Dokumentation gelesen hat und jede bekannte Angriffsklasse ausprobieren wird, bevor er aufgibt.
 
@@ -164,7 +164,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | B-05 | Integer-Überlauf-ID | 404 | ✅ SAFE |
 | B-06 | DELETE, dann erneuter Zugriff auf dieselbe ID | 404 | ✅ SAFE |
 | B-07 | Race Condition bei gleichzeitigem DELETE | alle 404 (idempotent) | ✅ SAFE |
-| B-08 | Body am 1-MB-Limit | 413 | ✅ BLOCKED |
+| B-08 | Body über dem 1-MB-Limit | 413 | ✅ BLOCKED |
 
 ### Phase 6 — API-Key-Umgehung
 
@@ -256,7 +256,7 @@ done)
 
 ## 3. Befunde
 
-### VULN-01 — `.htaccess` lesbar vom PHP-built-in-Server ⚠️ MITTEL
+### VULN-01 — `.htaccess` über den integrierten PHP-Server lesbar ⚠️ MITTEL
 
 **Auslöser**: `curl http://localhost:8299/.htaccess`  
 **Antwort**: 200 + vollständiger Dateiinhalt (Apache-Rewrite-Regeln)  
@@ -272,14 +272,14 @@ curl -si http://localhost:8200/.htaccess | head -1
 curl -si http://localhost:8299/.htaccess | head -1
 ```
 
-### VULN-02 — HTTP-Header-Folding bringt PHP-built-in-Server zum Absturz ⚠️ NIEDRIG
+### VULN-02 — HTTP-Header-Folding bringt den integrierten PHP-Server zum Absturz ⚠️ NIEDRIG
 
 **Auslöser**:
 ```
 GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ```
 **Antwort**: `HTTP/1.0 500 Internal Server Error` (leerer Body)  
-**Ursache**: Der in PHP integrierte HTTP-Server unterstützt kein RFC-7230-Header-Folding (veraltet, aber in HTTP/1.1 noch gültig). NENE2-Framework-Code ist nicht beteiligt.  
+**Ursache**: Der in PHP integrierte HTTP-Server unterstützt kein RFC-7230-Header-Folding (obsolet seit RFC 7230, der Sendern die Erzeugung verbietet). NENE2-Framework-Code ist nicht beteiligt.  
 **Auswirkung**: Betrifft nur die Entwicklung (integrierter PHP-Server). Apache verarbeitet gefaltete Header korrekt.
 
 ### INFO-01 — Doppelte JSON-Schlüssel: letzter Wert gewinnt
@@ -300,7 +300,7 @@ Diese Garantien galten über alle 150+ Testfälle hinweg:
 | API-Key mit `hash_equals` geprüft | Timing-Differenz < 5ms über 10 Iterationen |
 | `Content-Length`-Überlauf behandelt | 413 mit korrekten Headern, kein PHP-Warning-Leak |
 | Security-Header bei jeder Antwort | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy bestätigt |
-| `Server:` / `X-Powered-By:` entfernt | Keiner der beiden Header in Apache-Antworten vorhanden |
+| `Server:` reduziert / `X-Powered-By:` entfernt | Apache-Antworten zeigen nur `Server: Apache` und kein `X-Powered-By` |
 | Stacktraces nie im 500-Body | Nur generisches `"The server encountered an unexpected condition."` |
 | Path-Traversal blockiert | Alle 15 Kodierungsvarianten geben 404 zurück |
 | `.env` / `.git` / Backup-Dateien | Alle 404 im Document-Root |

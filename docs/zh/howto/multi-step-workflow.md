@@ -70,7 +70,7 @@ $stepOrder = $maxOrder + 1;
 $this->repo->addStep($workflowId, $name, $stepOrder);
 ```
 
-## 审批时推进或完成
+## 批准时推进或完成
 
 ```php
 // 先记录动作，再转换状态
@@ -92,7 +92,7 @@ WHERE workflow_id = ? AND step_order > ?
 ORDER BY step_order ASC LIMIT 1
 ```
 
-## 守护已完成/已拒绝的运行
+## 禁止对已完成/已拒绝的运行执行操作
 
 ```php
 if ((string) $run['status'] !== 'in_progress') {

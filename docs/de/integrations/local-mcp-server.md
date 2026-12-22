@@ -6,7 +6,7 @@ Sie ist eine Erleichterung für die Entwicklung, keine Hintertür zur Produktion
 
 ## Position
 
-Ein lokaler MCP-Server kann Lese- und Schreib-Tools bereitstellen, die auf den ausgelieferten OpenAPI-Katalog abgestimmt sind. Schreib-Tools erfordern ein JWT, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist.
+Ein lokaler MCP-Server kann Lese- und Schreib-Tools bereitstellen, die auf den ausgelieferten OpenAPI-Katalog abgestimmt sind. Schreib-Tools erfordern ein JWT und sind nur verfügbar, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist.
 
 Er sollte Folgendes verwenden:
 
@@ -15,7 +15,7 @@ Er sollte Folgendes verwenden:
 - `docs/mcp/tools.json`
 - Dokumentierte sichere lokale Kommandos
 
-## Erster Lokaler Server
+## Erster lokaler Server
 
 NENE2 enthält einen ersten, rein lokalen stdio-MCP-Server:
 
@@ -56,7 +56,7 @@ Der Server unterstützt folgende Methoden:
 
 Tools werden aus `docs/mcp/tools.json` geladen. Bereitgestellt werden sowohl Lese-Tools (`safety: read`) als auch Schreib-Tools (`safety: write`), die auf OpenAPI abgestimmt sind.
 
-Lese-Tools (`getHealth`, `getFrameworkSmoke`, `listExampleNotes`, `getExampleNoteById`) werden auf HTTP GET abgebildet. Argumente werden zu Pfadparametern oder Query-String-Werten.
+Lese-Tools (etwa `getHealth`, `getFrameworkSmoke`, `listExampleNotes` und `getExampleNoteById`) werden auf HTTP GET abgebildet, mit Ausnahme von `machineDatabasePreflight`, das auf POST abgebildet wird. Argumente werden zu Pfadparametern oder Query-String-Werten.
 
 Schreib-Tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) werden auf HTTP POST, PUT bzw. DELETE abgebildet. Pfadparameter werden aus den Argumenten eingesetzt; die übrigen Argumente werden als JSON-Request-Body gesendet.
 
@@ -71,7 +71,7 @@ Der Server darf Folgendes nicht verwenden:
 - Private Dateisystempfade des Benutzers
 - Verstecktes Anwendungsverhalten, das nicht über normale Grenzen testbar ist
 
-## Erlaubte Operationen für Lokale Tools
+## Erlaubte Operationen für lokale Tools
 
 Ein lokaler MCP-Server darf:
 

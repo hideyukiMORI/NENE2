@@ -82,7 +82,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-`json_extract(properties, '$.page')` extrait le champ `page` du blob JSON. Le chemin `'$.' . $propertyKey` est construit par concaténation, **pas** paramétré en tant que chemin — le `json_extract()` de SQLite accepte uniquement une chaîne de chemin littérale, pas un paramètre lié pour l'expression de chemin. La clé vient d'une chaîne de requête mais n'est pas validée davantage (voir V-05).
+`json_extract(properties, '$.page')` extrait le champ `page` du blob JSON. Le chemin `'$.' . $propertyKey` est construit par concaténation en PHP, puis lié comme un seul paramètre : la clé ne peut donc pas injecter de SQL, mais elle peut toujours modifier le chemin JSON. La clé vient d'une chaîne de requête mais n'est pas validée davantage (voir V-05).
 
 `= ?` compare la valeur extraite avec le `$propertyValue` fourni comme binding paramétré — l'injection SQL via la valeur est bloquée. La concaténation de chemin est la frontière à auditer.
 
@@ -269,7 +269,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 ---
 
-### V-10 — Exposition des statistiques : `COUNT(DISTINCT user_id)` fuit le compteur d'utilisateurs
+### V-10 — Exposition des statistiques : `COUNT(DISTINCT user_id)` divulgue le nombre d'utilisateurs
 
 **Risque** : `GET /stats/unique-users` retourne le nombre d'IDs utilisateur distincts par jour.
 

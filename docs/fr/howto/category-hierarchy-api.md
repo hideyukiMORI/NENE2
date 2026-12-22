@@ -1,4 +1,4 @@
-# How-to : API d'arbre de hiérarchie de catégories
+# How-to : API d'arborescence de catégories
 
 > **Référence FT** : FT344 (`NENE2-FT/treelog`) — Arbre de catégories avec parent_id + depth, enfants immédiats, CTE récursifs ancêtres/descendants, suppression des feuilles uniquement (409 si la catégorie a des enfants), 17 tests PASS.
 
@@ -247,7 +247,7 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Manipulation du parent_id pour créer une référence circulaire 🚫 BLOCKED
 
@@ -263,7 +263,7 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-### ATK-03 — Supprimer un non-feuille pour enlever le sous-arbre 🚫 BLOCKED
+### ATK-03 — Supprimer un nœud non-feuille pour effacer le sous-arbre 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `DELETE /categories/1` (racine avec de nombreux enfants) pour effacer tout le sous-arbre.
 **Résultat** : BLOCKED — La vérification `hasChildren()` retourne true → `HasChildrenException` → 409. `ON DELETE RESTRICT` impose aussi cette règle au niveau de la base de données ; même si la logique applicative était contournée, la contrainte FK empêcherait la suppression.
@@ -293,8 +293,8 @@ DELETE FROM categories WHERE id = ?
 
 ### ATK-07 — Bombe de profondeur CTE avec chaîne longue ✅ SAFE
 
-**Attaque** : L'attaquant crée une chaîne de plus de 1000 niveaux de profondeur pour épuiser la limite de récursion CTE.
-**Résultat** : SAFE — La limite de récursion par défaut de SQLite pour les CTE est 1000. Une chaîne très longue pourrait déclencher cette limite. En pratique, la limitation de débit et le fait de devoir envoyer une requête par nœud créé rendent cela impraticable. Ajouter une garde `MAX_DEPTH` à l'insertion (ex. rejeter `depth > 20`) pour les déploiements en production.
+**Attaque** : L'attaquant crée une chaîne de plus de 1000 niveaux de profondeur pour rendre coûteuses les requêtes CTE récursives.
+**Résultat** : SAFE — SQLite ne fixe aucune limite de récursion par défaut pour les CTE ; une chaîne très longue ne fait donc que ralentir chaque parcours. En pratique, la limitation de débit et le fait de devoir envoyer une requête par nœud créé rendent cela impraticable. Ajouter une garde `MAX_DEPTH` à l'insertion (ex. rejeter `depth > 20`) pour les déploiements en production.
 
 ---
 
@@ -312,7 +312,7 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-### ATK-10 — Épuisement mémoire par grand champ name ✅ SAFE
+### ATK-10 — Épuisement de la mémoire par un champ name trop long ✅ SAFE
 
 **Attaque** : L'attaquant envoie une valeur `name` de 10 Mo dans le payload de création.
 **Résultat** : SAFE — Le middleware de limite de taille de requête (1 Mo par défaut) rejette les corps surdimensionnés avant qu'ils n'atteignent le gestionnaire. La validation de la longueur de `name` au niveau applicatif (ex. `max: 255`) constitue une seconde protection.
@@ -322,18 +322,18 @@ DELETE FROM categories WHERE id = ?
 ### ATK-11 — Élagage séquentiel du sous-arbre pour supprimer un nœud protégé ✅ SAFE
 
 **Attaque** : L'attaquant supprime tous les enfants individuellement pour transformer en feuille un nœud protégé situé au milieu de l'arbre, puis le supprime.
-**Résultat** : SAFE — C'est une séquence d'opérations valide. Élaguer les enfants un par un est la façon correcte de supprimer un sous-arbre. L'autorisation (vérification de propriété) empêche les utilisateurs non autorisés de supprimer les catégories des autres.
+**Résultat** : SAFE — C'est une séquence d'opérations valide. Élaguer les enfants un par un est la façon correcte de supprimer un sous-arbre. Si les catégories ont des propriétaires, ajouter une vérification de propriété afin que les utilisateurs ne puissent pas supprimer les catégories des autres.
 
 ---
 
 ### ATK-12 — Race condition : vérification hasChildren avant l'insertion d'un enfant 🚫 BLOCKED
 
 **Attaque** : Deux requêtes concurrentes : une vérifie `hasChildren()` (retourne false) et procède à la suppression ; une autre crée un nouvel enfant juste avant que la suppression s'exécute.
-**Résultat** : BLOCKED — La contrainte FK `ON DELETE RESTRICT` au niveau DB empêche la suppression si une ligne enfant existe au moment du commit. Même si la vérification `hasChildren()` au niveau applicatif est sujette à une race condition, la contrainte DB reste le dernier garde-fou.
+**Résultat** : BLOCKED — La contrainte FK `ON DELETE RESTRICT` au niveau DB empêche la suppression si une ligne enfant existe au moment où le `DELETE` s'exécute. Même si la vérification `hasChildren()` au niveau applicatif est sujette à une race condition, la contrainte DB reste le dernier garde-fou.
 
 ---
 
-### ATK Summary
+### Résumé ATK
 
 | ID | Attaque | Résultat |
 |----|--------|--------|
@@ -363,4 +363,4 @@ DELETE FROM categories WHERE id = ?
 | Pas de `ON DELETE RESTRICT` sur la FK parent | Un bug applicatif rend silencieusement orphelines les lignes enfants |
 | Retourner 200 avec une liste vide pour les ancêtres/descendants d'une catégorie inexistante | Les appelants ne peuvent pas distinguer "pas d'ancêtres" de "catégorie introuvable" |
 | Accepter une valeur `depth` fournie par le client | L'attaquant définit `depth=0` sur un enfant profond, brisant les invariants de l'arbre |
-| Pas de limite de récursion CTE ni de plafond MAX_DEPTH à l'insertion | Les chaînes profondes atteignent la limite CTE de 1000 niveaux de SQLite |
+| Pas de limite de récursion CTE ni de plafond MAX_DEPTH à l'insertion | Les chaînes profondes ralentissent chaque requête CTE récursive |

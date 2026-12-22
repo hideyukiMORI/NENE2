@@ -84,7 +84,7 @@ $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 
 ## 4. 校验 PATCH 字段
 
-只校验**存在的**字段。跳过不存在字段的校验——它们不会被修改。在仓储的方法签名中使用可为 null 的参数以明确意图：
+只校验**存在的**字段。跳过不存在字段的校验——它们不会被修改。在仓储的方法签名中使用可为 null 的参数，其中 `null` 表示"保留现有值"（这种写法无法通过显式的 `null` 清空字段）：
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);
@@ -147,7 +147,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 
 ---
 
-## 5. 数据仓库契约
+## 5. 仓储契约
 
 仓储的 `update()` 应只更新传入的字段，并返回更新后的实体（未找到时返回 `null`）：
 
@@ -173,7 +173,7 @@ public function update(int $id, array $fields): ?Entry
 
 ---
 
-## 5. 相关操作指南
+## 6. 相关操作指南
 
 - [`add-pagination.md`](add-pagination.md) — 带 `PaginationQueryParser` 的 GET 端点
 - [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 缺失资源的 404 处理器

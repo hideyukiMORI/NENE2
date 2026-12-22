@@ -96,7 +96,7 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 }
 ```
 
-以不同用户身份请求 `/users/999/bookmarks` 返回 404（而非其他用户的书签）。所有查询都以路径中的 `userId` 为范围。
+当用户 999 不存在时，请求 `/users/999/bookmarks` 返回 404。所有查询都以路径中的 `userId` 为范围。该示例不检查调用者是谁，因此在生产环境中还应将 `userId` 与已认证的用户进行比对。
 
 ---
 

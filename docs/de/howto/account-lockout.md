@@ -61,7 +61,7 @@ $this->repo->resetState($email, $now);
 return 200;
 ```
 
-Die Sperrprüfung erfolgt **vor** der Passwortverifizierung. Der Sperrstatus wird nur für **bestehende Benutzer** geschrieben — bei unbekannten E-Mail-Adressen wird 401 zurückgegeben, ohne eine `account_state`-Zeile zu erstellen (verhindert, dass der Speicherplatz erschöpft wird).
+Die Sperrprüfung erfolgt **vor** der Passwortverifizierung. Fehlversuche werden nur für **bestehende Benutzer** erfasst — bei unbekannten E-Mail-Adressen wird 401 zurückgegeben, ohne einen Fehlversuchszähler zu erhöhen.
 
 ## Sperrprüfung
 
@@ -74,7 +74,7 @@ public function isLocked(string $now): bool
 
 `$now` ist ein `Y-m-d H:i:s`-String. Der lexikografische Vergleich funktioniert für Datetime-Strings in diesem Format mit fester Breite korrekt.
 
-## Fehler aufzeichnen
+## Fehlversuche erfassen
 
 ```php
 public function recordFailure(string $email, string $now): AccountState
@@ -121,7 +121,7 @@ if ($user === null || !$user->verifyPassword($pass)) {
 }
 ```
 
-Ein Angreifer kann anhand der HTTP-Antwort nicht unterscheiden, ob kein Konto vorhanden ist oder das Passwort falsch ist.
+Vor der Sperrung kann ein Angreifer anhand der HTTP-Antwort nicht unterscheiden, ob kein Konto vorhanden ist oder das Passwort falsch ist. Nach fünf Fehlversuchen gibt jedoch nur ein bestehendes Konto 423 zurück.
 
 ## MySQL-Schema
 
@@ -230,7 +230,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 
 ---
 
-### ATK-02 — Korrektes Passwort nach der Sperrung einreichen 🚫 BLOCKED
+### ATK-02 — Korrektes Passwort nach der Sperrung senden 🚫 BLOCKED
 
 **Angriff**: Konto sperren, dann sofort das korrekte Passwort senden.
 **Ergebnis**: BLOCKED — die Sperrprüfung erfolgt vor `findUserByEmail()`. Selbst mit dem korrekten Passwort wird 423 zurückgegeben, solange die Sperre aktiv ist.
@@ -240,7 +240,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 ### ATK-03 — Nicht existierende E-Mail testen, um Sperrung auf echten Konten zu vermeiden 🚫 BLOCKED (by design)
 
 **Angriff**: Eine nicht existierende E-Mail-Adresse zum Testen verwenden, ohne bei echten Konten eine Sperrung auszulösen.
-**Ergebnis**: BLOCKED (by design) — für nicht existierende E-Mail-Adressen werden keine Fehlversuche gezählt, was den Speicher schützt. Echte Konten sind durch ihren eigenen Sperrstatus geschützt. Das Testen erfundener E-Mail-Adressen verrät nichts über echte Konten.
+**Ergebnis**: BLOCKED (by design) — für nicht existierende E-Mail-Adressen werden keine Fehlversuche gezählt. Echte Konten sind durch ihren eigenen Sperrstatus geschützt. Das Testen erfundener E-Mail-Adressen wirkt sich nicht auf echte Konten aus.
 
 ---
 
@@ -265,7 +265,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 
 ---
 
-### ATK-07 — Übermäßig langer E-Mail-String zur Denial-of-Service 🚫 BLOCKED
+### ATK-07 — Übermäßig langer E-Mail-String für einen Denial-of-Service 🚫 BLOCKED
 
 **Angriff**: Ein E-Mail-Feld mit 100.000 Zeichen senden.
 **Ergebnis**: BLOCKED — `if (strlen($email) > 255)` → 422 `validation-failed` vor jeder DB-Abfrage.
@@ -325,7 +325,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 | ATK-12 | Anhaltende Kontosperrung des Opfers | 🚫 BLOCKED (mitigiert) |
 
 **12 BLOCKED / MITIGATED, 0 EXPOSED**
-Sperrprüfung vor der Passwortverifizierung, parametrisierte Abfragen, Eingabelängenvalidierung und zeitbasierter Ablauf verhindern alle getesteten Angriffsvektoren.
+Sperrprüfung vor der Passwortverifizierung, parametrisierte Abfragen, Eingabelängenvalidierung und zeitbasierter Ablauf stoppen oder entschärfen die übrigen getesteten Angriffsvektoren.
 
 ---
 

@@ -135,7 +135,7 @@ Gibt `null` zurück, wenn der Benutzer nicht abgestimmt hat (oder seine Stimme d
 |-------------|-----------------|
 | Eine Stimme pro Benutzer und Element | `UNIQUE (user_id, item_id)` DB-Constraint |
 | Ungültige Richtung abgelehnt | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
-| Unbekannter Benutzer/Element | Gibt 404 zurück — die Existenz von Ressourcen wird nicht preisgegeben |
+| Unbekannter Benutzer/Element | Gibt 404 zurück |
 | Toggle-Sicherheit | Prüft aktuelle Stimme vor DELETE/UPDATE |
 
 ## Routenübersicht

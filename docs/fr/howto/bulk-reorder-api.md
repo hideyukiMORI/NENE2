@@ -104,11 +104,11 @@ if ($updated !== count($orderedIds)) {
 
 Ce seul contrôle bloque la plupart des attaques ci-dessous : tout id qui appartient à un autre tableau, ou qui n'existe pas, ne correspond tout simplement pas au `WHERE`, donc le décompte est insuffisant et toute la réorganisation est rejetée.
 
-> Enveloppez le contrôle du décompte et l'`UPDATE` dans `transactional()` si vous modifiez aussi des lignes liées ; l'`UPDATE` unique est déjà atomique en lui-même. Voir [Use transactions](use-transactions.md).
+> Enveloppez l'`UPDATE` et le contrôle du décompte dans `transactional()` afin qu'un contrôle en échec annule l'`UPDATE` ; l'`UPDATE` unique est atomique, mais il a déjà été appliqué au moment où le contrôle s'exécute. Voir [Use transactions](use-transactions.md).
 
 ---
 
-## ATK Assessment — Test d'attaque cracker-mindset
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authentifié, `board_id` scopé à l'appelant.
 
@@ -150,7 +150,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 ### ATK-06 — Ids dupliqués pour corrompre les positions 🚫 BLOCKED
 
 **Attaque** : `ids: [5, 5, 5]` pour qu'une ligne reçoive plusieurs branches `CASE`.
-**Résultat** : BLOCKED — le DTO valide l'unicité des ids ; SQLite appliquerait de toute façon le dernier `WHEN` correspondant, et le contrôle du décompte (`distinct ids` vs taille du tableau) échoue en premier.
+**Résultat** : BLOCKED — le DTO valide l'unicité des ids ; SQLite n'appliquerait de toute façon que le premier `WHEN` correspondant, et le contrôle du décompte échouerait (une ligne affectée pour trois ids soumis).
 
 ---
 
@@ -168,7 +168,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 
 ---
 
-### ATK-09 — Course de réorganisations concurrentes 🚫 BLOCKED
+### ATK-09 — Race condition entre réorganisations concurrentes 🚫 BLOCKED
 
 **Attaque** : Déclencher deux réorganisations simultanément pour entrelacer les positions.
 **Résultat** : BLOCKED — chaque réorganisation s'exécute dans une seule transaction ; la dernière écriture l'emporte avec un ordre `0..n-1` entièrement cohérent, jamais un mélange entrelacé. L'écriture en deux phases (§1.1) maintient l'état intermédiaire à l'intérieur de la transaction, donc un lecteur concurrent ne voit jamais un ordre partiel ou en collision.
@@ -185,7 +185,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 ### ATK-11 — Ordre vide pour effacer les positions 🚫 BLOCKED
 
 **Attaque** : `ids: []`.
-**Résultat** : BLOCKED — les listes vides échouent à la validation (`min 1`), et un `IN ()` vide serait une erreur de syntaxe qui ne s'exécute jamais.
+**Résultat** : BLOCKED — les listes vides échouent à la validation (`min 1`), et une liste d'ids vide produirait `CASE END`, une erreur de syntaxe qui ne s'exécute jamais.
 
 ---
 
@@ -196,7 +196,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 
 ---
 
-### ATK Summary
+### Résumé ATK
 
 | ID | Attaque | Résultat |
 |----|--------|--------|

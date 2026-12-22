@@ -232,7 +232,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
         return false;  // → 409 无效或终态
     }
 
-    // 原子操作：更新实例 + 插入转换日志
+    // 更新实例 + 插入转换日志（将两者包裹在事务中才能保证原子性）
     $this->db->execute(
         'UPDATE instances SET current_state = ?, updated_at = ? WHERE id = ?',
         [$toState, $now, $id],

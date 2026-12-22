@@ -7,7 +7,7 @@
 
 ## Ce que ce trial prouve
 
-Un secret à usage unique stocke un message chiffré qui ne peut être lu qu'une seule fois. Après la première lecture réussie, le secret est consommé définitivement.
+Un secret à usage unique stocke un message qui ne peut être lu qu'une seule fois. Après la première lecture réussie, le secret est consommé définitivement.
 
 Exigences de sécurité :
 1. **Entropie du token de 256 bits** — le brute force est computationnellement infaisable
@@ -91,7 +91,7 @@ $token = bin2hex(random_bytes(32)); // 64 caractères hex = 32 octets = 256 bits
 ```
 
 - `random_bytes()` utilise le CSPRNG de l'OS (équivalent à `/dev/urandom`)
-- 2^256 tokens à 10^12 essais/seconde ≈ 10^60 ans de brute force
+- 2^256 tokens à 10^12 essais/seconde ≈ 10^57 ans de brute force
 - Les tokens sont uniques dans la DB (contrainte `UNIQUE`)
 
 ---
