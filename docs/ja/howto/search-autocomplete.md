@@ -231,7 +231,7 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 | 手法 | 適用 | 特徴 |
 |---|---|---|
-| `LIKE '%query%'` | SQLite / MySQL / PgSQL | 小〜中規模。インデックス効かない（前方一致 `LIKE 'q%'` はインデックス有効） |
+| `LIKE '%query%'`         | SQLite / MySQL / PgSQL | 小〜中規模。インデックスが効かない（前方一致 `LIKE 'q%'` はインデックス有効） |
 | SQLite FTS5 仮想テーブル | SQLite | 高速全文検索。トークナイザ設定・ランキング内蔵 |
 | MySQL FULLTEXT | MySQL | `MATCH ... AGAINST` で AND/OR/フレーズ検索 |
 | PostgreSQL `tsvector` | PgSQL | GIN インデックス・言語ステミング対応 |

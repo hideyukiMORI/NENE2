@@ -4,7 +4,7 @@
 
 これは Web API 開発で最もよくあるセキュリティの誤解の 1 つです。
 
-**CORS**（Cross-Origin Resource Sharing）は、あるオリジンの JavaScript が別のオリジンからの*レスポンスを読み取れるか*どうかをブラウザが制御するものです。サーバーが `Access-Control-Allow-Origin` ヘッダーを追加し、ブラウザがポリシーを強制します。
+**CORS**（Cross-Origin Resource Sharing）は、あるオリジンの JavaScript が別のオリジンからの*レスポンスを読み取れるか*どうかを制御する、ブラウザの仕組みです。サーバーが `Access-Control-Allow-Origin` ヘッダーを追加し、ブラウザがポリシーを強制します。
 
 **CSRF**（Cross-Site Request Forgery）は、悪意のあるページが被害者のブラウザをだまして、被害者のセッションクッキーを使って信頼されたサイトへの状態変更リクエストを送信させる攻撃です。
 
@@ -29,7 +29,7 @@ curl -X POST https://api.example.com/orders \
 
 `Content-Type: application/json` を持つリクエストは CORS 仕様の**「シンプルリクエスト」ではありません**。ブラウザはまずプリフライトの `OPTIONS` を送信します。CORS 設定に攻撃者のオリジンがリストアップされていない場合、ブラウザはプリフライトをブロックします — 実際のリクエストは届きません。
 
-ただし、**これはブラウザベースの攻撃のみを保護します**。サーバーや明示的なヘッダーを持つ `fetch()` 呼び出しは制限なしに `Content-Type: application/json` を API に送信できます。CORS プリフライトはサーバーではなくブラウザによって強制されます。
+ただし、**これで防げるのはブラウザベースの攻撃だけです**。サーバーや明示的なヘッダーを持つ `fetch()` 呼び出しは制限なしに `Content-Type: application/json` を API に送信できます。CORS プリフライトはサーバーではなくブラウザによって強制されます。
 
 ## 本当の保護: Bearer JWT
 
@@ -39,7 +39,7 @@ NENE2 の標準認証は `Authorization` ヘッダーの Bearer JWT を使用し
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 ```
 
-CSRF 攻撃はクッキーを悪用することで機能します — ブラウザはクロスサイトリクエストに自動的にクッキーを添付します。`Authorization` ヘッダーは**自動的に**送信されません。`https://evil.example.com` の悪意あるページは、`https://app.example.com` からトークンを JavaScript で読み取れないため、被害者の JWT を含めることができません。
+CSRF 攻撃はクッキーを悪用することで機能します — ブラウザはクロスサイトリクエストに自動的にクッキーを添付します。`Authorization` ヘッダーが自動的に送信されることは**決して**ありません。`https://evil.example.com` の悪意あるページは、`https://app.example.com` からトークンを JavaScript で読み取れないため、被害者の JWT を含めることができません。
 
 Bearer JWT 認証を使用し、クッキーにトークンを保存しない限り、設計上 CSRF に脆弱ではありません。追加の CSRF トークンや `SameSite` 属性は不要です。
 

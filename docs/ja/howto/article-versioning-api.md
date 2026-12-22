@@ -169,7 +169,7 @@ $this->db->fetchAll(
 
 **リスク**: 認証があっても、所有権スコープのクエリが存在しません。任意の認証済みユーザーが他ユーザーの記事を更新できます。
 
-**影響**: `WHERE id = ? AND owner_id = ?` なしでは、記事 ID は列挙可能で有効なトークンを持つ誰でも変更できます。
+**影響**: `WHERE id = ? AND owner_id = ?` なしでは、記事 ID は列挙可能であり、有効なトークンを持っていれば誰でも記事を変更できます。
 
 **判定**: **EXPOSED** — `articles` に `owner_id` カラムを追加してください。すべての書き込み操作で `WHERE id = ? AND owner_id = ?` で所有権を強制してください。
 
@@ -189,7 +189,7 @@ $this->db->fetchAll(
 
 **リスク**: `update()` が `current_version` を読み取り、PHP でインクリメントしてから書き戻します。読み取り-書き込みシーケンスをトランザクションや行ロックで囲んでいません。
 
-**攻撃**: 2 つの同時 `PUT /articles/1` リクエストが両方 `current_version = 3` を読み取ります。両方が `nextVersion = 4` を計算します。一方が成功（バージョン 4 を挿入）；もう一方は `UNIQUE(article_id, version)` 制約に失敗します — ただし `UPDATE articles` はすでに成功して、バージョン 4 に設定されており、履歴には 1 つのバージョンレコードしかありません。
+**攻撃**: 2 つの同時 `PUT /articles/1` リクエストが両方 `current_version = 3` を読み取ります。両方が `nextVersion = 4` を計算します。一方が成功（バージョン 4 を挿入）。もう一方は `UNIQUE(article_id, version)` 制約に失敗します — ただし `UPDATE articles` は両方のリクエストですでに成功し、それぞれが `current_version = 4` を設定している可能性があり、履歴には 1 つのバージョンレコードしかありません。
 
 **判定**: **EXPOSED** — `find` + `UPDATE` + `INSERT` を DB トランザクションでラップしてください。アトミックなインクリメントには `UPDATE articles SET current_version = current_version + 1` を使用してください。
 
@@ -265,7 +265,7 @@ POST /articles/1/rollback  {"version": 1}
 
 **観測結果**: `(int) $body['version']` は任意の整数を受け入れます。`findVersion($id, 0)` と `findVersion($id, -1)` は `null` を返します（そのようなバージョンはない）→ `404 Not Found`。バージョン 0 は保存されることはありません（バージョンは 1 から始まります）。
 
-**判定**: **BLOCKED** — `findVersion` は存在しないバージョンに `null` を返します；特別なケースは不要です。
+**判定**: **BLOCKED** — `findVersion` は存在しないバージョンに `null` を返します。特別なケースは不要です。
 
 ---
 
@@ -286,7 +286,7 @@ POST /articles/1/rollback  {"version": 1}
 
 **本番前の重要な修正**:
 1. **V-01 / V-02 / V-03** — 認証と `owner_id` 所有権強制を追加する
-2. **V-04 / V-07** — すべての複数書き込み操作を `transactional()` でラップ；アトミックなバージョンインクリメントを使用する
+2. **V-04 / V-07** — すべての複数書き込み操作を `transactional()` でラップし、アトミックなバージョンインクリメントを使用する
 3. **V-06** — バージョン一覧に `LIMIT ? OFFSET ?` ページネーションを追加する
 4. **V-09** — 本文サイズバリデーションを追加する
 

@@ -106,7 +106,7 @@ UPDATE クエリの `WHERE version = ?` 句が並行書き込みに対するア�
 | プロトコル | ボディフィールド | HTTP ヘッダー |
 | クライアント UX | JSON の明示的な `"version": N` | `If-Match: "vN"` ヘッダー |
 | 409 ペイロード | `current_version` を返せる | 412 — ボディの標準なし |
-| チェック欠落 | 422（`version` なし） | 428（`If-Match` なし） |
+| 指定がない場合  | 422（`version` なし）              | 428（`If-Match` なし）                               |
 
 ---
 

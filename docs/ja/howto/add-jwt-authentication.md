@@ -300,7 +300,7 @@ $claims = $request->getAttribute('nene2.auth.claims');
 $userId = (int) ($claims['sub'] ?? 0);
 ```
 
-認証済みユーザーにスコープしたクエリを発行する例:
+`sub` クレームを使って、クエリを認証済みユーザーに限定する例:
 
 ```php
 $router->get('/tasks', function (ServerRequestInterface $request) use ($listTasks): mixed {

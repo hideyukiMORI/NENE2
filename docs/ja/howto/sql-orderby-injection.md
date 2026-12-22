@@ -146,11 +146,11 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 1. **PSR-7 の後に `rawurldecode()` しない**: PSR-7 の `getQueryParams()` はすでにクエリ文字列を一度デコードします。再度 `rawurldecode()` を呼び出すと二重エンコードされた値が allowlist チェックを通り抜けることがあります。
 
-2. **`in_array($value, $allowlist, true)`**: 3 番目の引数 `true` は厳密な（型安全な）比較を有効にします。なしだと、PHP が文字列を整数に強制するため `in_array(0, ['id', 'created_at'])` は `true` を返します。
+2. **`in_array($value, $allowlist, true)`**: 3 番目の引数 `true` は厳密な（型安全な）比較を有効にします。これがないと、PHP が文字列を整数に型変換するため `in_array(0, ['id', 'created_at'])` は `true` を返します。
 
 3. **大文字小文字区別チェック**: カラム名は小文字であり正確にマッチされるべきです。allowlist チェックの前に `strcasecmp` や `strtolower` を使わないでください — `CREATED_AT` は信頼の観点から `created_at` と同じトークンではありません。
 
-4. **方向: `strtolower(trim())` は安全**: カラム名とは異なり、方向（`asc`/`desc`）は有効な値が 2 つだけです。allowlist 自体が exhaustive で小文字のため、allowlist チェックの前にケースを正規化することは許容されます。
+4. **方向: `strtolower(trim())` は安全**: カラム名とは異なり、方向（`asc`/`desc`）は有効な値が 2 つだけです。allowlist 自体が網羅的で小文字のため、allowlist チェックの前にケースを正規化することは許容されます。
 
 5. **契約を文書化する**: リポジトリメソッドはその入力を信頼することを文書化しなければなりません。呼び出し元は生のユーザー入力を渡してはいけません。
 

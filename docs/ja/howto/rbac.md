@@ -228,7 +228,7 @@ return $this->json->createEmpty(204);
 - [ ] `role` クレームは `Role::tryFrom()` でデコードされる（`Role::from()` ではない — 不明な値でスローする）
 - [ ] 権限不十分には 403、未認証には 401 が返される（両方を 401 にしない）
 - [ ] `requireRole()` も `requireAuth()` を呼び出す — 重複した認証チェック不要
-- [ ] `BearerTokenMiddleware` の除外が理解されている: 除外されたパスはクレーム属性をバイパスする
+- [ ] `BearerTokenMiddleware` の除外が理解されている: 除外されたパスにはクレーム属性が設定されない
 - [ ] 除外されたパスのハンドラーは手動トークン検証で `requireAuth()` を呼び出す
 - [ ] 204 レスポンスは `create(null, 204)` ではなく `createEmpty(204)` を使用する
 - [ ] JWT ロールキャッシングが理解されている: ロール変更はトークン期限切れ後に有効になる

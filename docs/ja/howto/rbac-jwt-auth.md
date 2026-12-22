@@ -58,11 +58,11 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 }
 ```
 
-ダミーハッシュなしでは、タイミング攻撃がレスポンス時間を測定することで有効なメールアドレスを検出できます — 不明なメールではハッシュ計算がスキップされます。
+ダミーハッシュなしでは、タイミング攻撃でレスポンス時間を測定することで有効なメールアドレスを特定できます — 不明なメールではハッシュ計算がスキップされます。
 
 ## JWT への role クレーム埋め込み
 
-役割は各リクエストでの DB ラウンドトリップを避けるために JWT ペイロードに保存されます:
+ロールは各リクエストでの DB ラウンドトリップを避けるために JWT ペイロードに保存されます:
 
 ```php
 $token = $this->issuer->issue([
@@ -101,7 +101,7 @@ private function requireRole(ServerRequestInterface $request, Role $required): a
 
 ## 401 と 403 の区別
 
-| ステータス | 意味 | 時期 |
+| ステータス         | 意味                       | 発生条件                                       |
 |--------|---------|------|
 | `401 Unauthorized` | 未認証 | トークンなし、無効なトークン、期限切れトークン |
 | `403 Forbidden` | 認証済みだが不十分なロール | 有効なトークン、間違ったロール |
@@ -205,7 +205,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-08 — JWT の無効なロール文字列によるバイパス 🛡️ SAFE
 
-**Threat**: 攻撃者が（有効な秘密で、例: 侵害された秘密のシナリオ）JWT を作成して `role` を `"superadmin"` のような不明な値に設定する。
+**Threat**: 攻撃者が、有効な秘密を使って（例: 秘密が漏洩した場合）JWT を作成し、`role` を `"superadmin"` のような不明な値に設定する。
 **Defense**: `Role::tryFrom((string) ($claims['role'] ?? ''))` は不明な文字列に `null` を返す → `null !== Role::Admin` → 403。
 **Result**: SAFE — `tryFrom()` が null セーフ; 不明なロールは不十分として扱われます。
 
@@ -223,7 +223,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 **Threat**: DB が侵害された場合、パスワードが読み取り可能。
 **Defense**: コストパラメーター `m=65536,t=4,p=1` で `password_hash($password, PASSWORD_ARGON2ID)`。Argon2id ハッシュのみが保存され、平文パスワードは永続化されません。
-**Result**: SAFE — Argon2id は現在推奨されるアルゴリズム（RFC 9106）; PBKDF2/bcrypt/scrypt も通過します。
+**Result**: SAFE — Argon2id は現在推奨されるアルゴリズム（RFC 9106）; PBKDF2/bcrypt/scrypt でも合格となります。
 
 ---
 
@@ -257,6 +257,6 @@ Argon2id ハッシュ、HMAC 署名 JWT、`Role::tryFrom()` ガード、パラ�
 | 間違ったロールアクセスに 401 を返す | クライアントが「アクセス拒否」を表示する代わりに再ログインを試みる |
 | ログインでダミーハッシュをスキップする | タイミング攻撃が有効なメールアドレスを明かす |
 | MD5/SHA1/平文でパスワードを保存する | DB 侵害でブルートフォースまたはレインボーテーブル攻撃によりすべてのパスワードが公開される |
-| JWT にロール（ではなく権限）を埋め込む | 権限セットの変更にトークンの再発行が必要; ロールは安定しているが権限は変わる |
+| JWT に（ロールではなく）権限を埋め込む                            | 権限セットの変更にトークンの再発行が必要; ロールは安定しているが権限は変わる                        |
 | `alg: none` JWT を許可する | 攻撃者が署名を完全に削除してトークンを偽造できる |
 | enum チェックの代わりに `str_contains($role, 'admin')` を使用する | `"not-admin"` または `"superadmin"` が予期せずマッチする可能性がある |

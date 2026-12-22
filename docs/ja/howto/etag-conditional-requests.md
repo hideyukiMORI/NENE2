@@ -26,7 +26,7 @@ final readonly class Article
 }
 ```
 
-アルゴリズムの変更（例: SHA-256 へ）を 1 箇所の編集で済むように、ETag 生成を 1 箇所（エンティティのメソッド）にまとめてください。
+アルゴリズムの変更（例: SHA-256 へ）が 1 箇所の編集で済むように、ETag 生成を 1 箇所（エンティティのメソッド）にまとめてください。
 
 ## 条件付き GET — 304 Not Modified
 
@@ -101,7 +101,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### If-Match: * ワイルドカード
 
-クライアントは `If-Match: *` を送信して「リソースが存在する限り続行する」と意味できます。`ConditionalWriteHelper` はこれを無条件に通過させます。**リソースが存在しない場合に 404 を返すのは呼び出し元の責任です** — まずレコードを取得して 404 でガードしてください。
+クライアントは `If-Match: *` を送信して「リソースが存在する限り続行する」という意味を表せます。`ConditionalWriteHelper` はこれを無条件に通過させます。**リソースが存在しない場合に 404 を返すのは呼び出し元の責任です** — まずレコードを取得して 404 でガードしてください。
 
 ### If-Match をオプションにする
 

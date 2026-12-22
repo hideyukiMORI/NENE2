@@ -7,11 +7,11 @@ NENE2 はすべてのエラーレスポンスを `application/problem+json` で�
 
 | `type` | HTTP ステータス | `title` | 発生元 |
 |---|---|---|---|
-| `…/not-found` | 404 | Not Found | ルートが見つからない、または Note・Tag が存在しない |
+| `…/not-found`             | 404             | Not Found             | ルートが見つからない、または指定した id の Note・Tag が存在しない            |
 | `…/method-not-allowed` | 405 | Method Not Allowed | 既知ルートへの不正な HTTP メソッド（`Allow` ヘッダーに有効なメソッドを列挙） |
 | `…/invalid-json` | 400 | Invalid JSON | リクエストボディが空、構文的に無効、または JSON オブジェクトでない |
 | `…/validation-failed` | 422 | Validation Failed | リクエストボディが無効、または必須フィールドが欠落 |
-| `…/unauthorized` | 401 | Unauthorized | 保護されたエンドポイントでトークンが欠落または無効 |
+| `…/unauthorized`          | 401             | Unauthorized          | 保護されたエンドポイントで Bearer トークンが欠落または無効                   |
 | `…/too-many-requests` | 429 | Too Many Requests | レート制限超過（`ThrottleMiddleware`）、`Retry-After` ヘッダーあり |
 | `…/payload-too-large` | 413 | Payload Too Large | リクエストボディが設定サイズ制限を超えている |
 | `…/internal-server-error` | 500 | Internal Server Error | 未処理例外（詳細はクライアントに公開されない） |

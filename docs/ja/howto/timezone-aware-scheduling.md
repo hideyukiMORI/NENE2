@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS events (
 );
 ```
 
-`start_utc` と `start_local` の両方が保存されます。`start_utc` が権威ある値です; `start_local` は作成者のタイムゾーン用の便宜キャッシュです。
+`start_utc` と `start_local` の両方が保存されます。`start_utc` が権威ある値です。`start_local` は作成者のタイムゾーン用の便宜キャッシュです。
 
 ## エンドポイント
 

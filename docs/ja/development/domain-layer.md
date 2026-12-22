@@ -30,7 +30,7 @@ interface CreateItemUseCaseInterface
 
 ルール:
 
-- ユースケースインターフェースごとに一つのメソッド、常に `execute` と命名する。
+- 各ユースケースインターフェースのメソッドは 1 つだけとし、名前は常に `execute` にする。
 - 入力と出力は型付き readonly DTO であり、生の配列や PSR-7 オブジェクトではない。
 - インターフェースはアダプターの隣または上に置き、フレームワークディレクトリ内には置かない。
 - ユースケースは、呼び出し元が対処しなければならない不変条件違反に対してドメイン固有の例外をスローできる。
@@ -117,7 +117,7 @@ interface ItemRepositoryInterface
 
 - メソッドはドメイン用語を使い、SQL 動詞は使わない。`selectById` ではなく `findById`。
 - 戻り値型はドメインオブジェクトまたはプリミティブを使い、PDO 結果行や生の配列は使わない。
-- 不在が有効なケースの場合、スローではなく Nullable 戻り値（`?Item`）を使う。不在がプログラムエラーを示す場合のみスローする。
+- 「見つからない」が正常なケースである場合は、例外をスローせず nullable な戻り値（`?Item`）を使う。不在がプログラムエラーを示す場合のみスローする。
 - インターフェースは `src/Database/` ではなく、アプリケーション名前空間に置く。
 
 ### ドメインオブジェクト
@@ -137,7 +137,7 @@ final readonly class Item
 ```
 
 - `id` は永続化前は nullable。
-- ドメインオブジェクトを ORM アノテーションやデータベース結合から自由に保つ。
+- ドメインオブジェクトには、ORM アノテーションやデータベースへの依存を持ち込まない。
 
 ### PDO アダプター
 
@@ -172,7 +172,7 @@ final class PdoItemRepository implements ItemRepositoryInterface
 
 - 生の PDO ではなく `src/Database/` の `DatabaseQueryExecutorInterface` を使う。
 - すべての SQL はアダプター内に留める。ユースケースとドメインオブジェクトに SQL はない。
-- データベース行の値を出力時に型付き PHP 値にキャストする。
+- データベースの行の値は、アダプターから返す際に型付きの PHP 値にキャストする。
 - アダプタークラス名のプレフィックス: `Pdo`（例: `PdoItemRepository`）。
 
 ## ハンドラー（コントローラー）境界
@@ -247,7 +247,7 @@ src/
     CreateItemHandler.php
 ```
 
-レイヤータイプではなく、ドメインコンセプトでグループ化する。一つのコンセプトを無関係なファイルに散らす `UseCases/`・`Repositories/`・`Handlers/` のトップレベルディレクトリを避ける。
+レイヤータイプではなく、ドメインコンセプトでグループ化する。一つのコンセプトを無関係なディレクトリに散らす `UseCases/`・`Repositories/`・`Handlers/` のトップレベルディレクトリを避ける。
 
 ## PSR-11 コンテナーワイヤリング
 
@@ -278,8 +278,8 @@ final class ItemServiceProvider implements ServiceProviderInterface
 
 ルール:
 
-- テストの代替が重要な場合、サービス識別子として具体的なクラスではなくインターフェースをバインドする。
-- プロバイダーを小さくドメインコンセプトでグループ化する。
+- テストで差し替えられることが重要な場合は、サービス識別子に具象クラスではなくインターフェースを使う。
+- プロバイダーは小さく保ち、ドメインコンセプトごとにまとめる。
 - ユースケースやドメインオブジェクト内でコンテナーをサービスロケーターとして使わない。
 - `src/Http/RuntimeContainerFactory.php` または同等のブートストラップパスにプロバイダーを登録する。
 
@@ -331,7 +331,7 @@ docker compose up -d mysql
 docker compose run --rm app composer test:database:mysql
 ```
 
-アダプターテストクラスはプロジェクトのデータベーステストケースを拡張します（`docs/development/test-database-strategy.md` を参照）。SQL の正確性・型キャスト・インメモリダブルでカバーできないエッジケースをテストします。
+アダプターテストクラスはプロジェクトのデータベーステストケースを継承します（`docs/development/test-database-strategy.md` を参照）。SQL の正確性・型キャスト・インメモリダブルでカバーできないエッジケースをテストします。
 
 ## エラーハンドリング
 
@@ -344,7 +344,7 @@ docker compose run --rm app composer test:database:mysql
 
 - Active record または Eloquent スタイルのモデル。
 - OpenAPI またはデータベーススキーマからの自動コード生成。
-- 最初のパスでの CQRS・イベントソーシング・サガパターン。
+- 初期段階での CQRS・イベントソーシング・サガパターン。
 - リフレクションやアノテーションによる依存性注入。
 - ユースケースやドメインオブジェクト内でのサービスロケーター呼び出し。
 - ミドルウェアやルーターコールバック内のビジネスロジック。

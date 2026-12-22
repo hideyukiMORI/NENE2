@@ -116,7 +116,7 @@ http_response_code($response->getStatusCode());
 echo $response->getBody();
 ```
 
-**各行の説明**:
+**主な行の説明**:
 
 - `require .../vendor/autoload.php` — インストール済みパッケージを読み込む（JS の `import` 相当）
 - `$psr17 = new Psr17Factory()` — HTTP オブジェクトファクトリを生成する（リクエスト・レスポンスビルダー）

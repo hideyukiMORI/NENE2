@@ -71,7 +71,7 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 UPDATE は `effective_from <= newEffectiveFrom` の開放ティアをすべて閉じます。これにより 3 つのシナリオを正しく処理します:
 - **将来の effective_from**: 現在のティアを将来の日付で閉じます。
 - **過去の effective_from**: 古いティアのクローズ日をさかのぼらせ、新しい過去ティアを開きます。
-- **同じ effective_from**: 古いティアを同じ瞬間に閉じ（ゼロ期間）、新しいティアを開きます。
+- **同じ effective_from**: 古いティアを開始と同じ瞬間に閉じ（ゼロ期間）、新しいティアを開きます。
 
 > **並行性の注意**: UPDATE と INSERT はトランザクションでラップされていません。同じ `effective_from` で 2 つの並行 `setPrice` 呼び出しが両方とも UPDATE フェーズを通過して両方 INSERT し、2 つの開放ティア（`effective_to IS NULL`）が残る可能性があります。クエリは `ORDER BY effective_from DESC LIMIT 1` を使用するため、最後の挿入が勝ちますが履歴が壊れます。並行性下での正確さには `transactional()` でラップしてください。
 
@@ -97,7 +97,7 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 
 比較は TEXT として保存された ISO 8601 日時の辞書順文字列比較です。**すべての日時が同じフォーマットとタイムゾーンを使用している場合のみ**正しく動作します（例: すべて UTC `2026-05-27 09:00:00`）。フォーマットやタイムゾーンオフセットを混在させると誤った結果になります。
 
-**例**: `effective_from` が `"2026-05-27T09:00:00+09:00"`（JST）で `?datetime=2026-05-27T00:30:00Z`（UTC、同一瞬間）の場合、文字列比較はそれらを異なるものとして見なし、誤ったティアを返す可能性があります。書き込み時にすべての日時を UTC に正規化してください。
+**例**: `effective_from` が `"2026-05-27T09:00:00+09:00"`（JST）で `?datetime=2026-05-27T00:30:00Z`（UTC、同一瞬間）の場合、文字列比較はそれらを異なるものと見なし、誤ったティアを返す可能性があります。書き込み時にすべての日時を UTC に正規化してください。
 
 ---
 
@@ -189,7 +189,7 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 {"amount": -100, "currency": "USD", "effective_from": "2026-05-27T00:00:00Z"}
 ```
 
-**Observed**: `422 Unprocessable Entity` — `$amount < 0` チェックが false を返します。
+**Observed**: `422 Unprocessable Entity` — `$amount < 0` チェックが true になります。
 
 **Verdict**: **BLOCKED** — 負の金額はアプリケーション層で拒否されます。
 
@@ -264,7 +264,7 @@ if ($dt === false) {
 
 **Observed**: `201 Created`。`currentPrice()` は以前の価格を返し続けますが（将来のティアの `effective_from > now`）、`priceAt("2099-12-31T01:00:00Z")` は新しいティアを返します。
 
-**Verdict**: **ACCEPTED BY DESIGN** — スケジュール価格設定は正当なユースケースです。API 仕様に文書化してください。スケジューリングを管理者に制限すべきであれば、認証を要求し非管理者の呼び出し元に `effective_from <= now + 30 days` をチェックしてください。
+**Verdict**: **ACCEPTED BY DESIGN** — スケジュール価格設定は正当なユースケースです。API 仕様に文書化してください。スケジューリングを管理者に制限すべきであれば、認証を要求し非管理者の呼び出し元については `effective_from <= now + 30 days` であることを確認してください。
 
 ---
 

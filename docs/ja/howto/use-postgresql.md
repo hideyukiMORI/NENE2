@@ -96,7 +96,7 @@ $id = (int) ($row['id'] ?? 0);
 
 ### なぜ lastInsertId() を使わないのか?
 
-PostgreSQL のシーケンスはデフォルトで `{table}_{column}_seq` という名前です（例: `reviews_id_seq`）。`PDO::lastInsertId('reviews_id_seq')` は機能しますが、`DatabaseQueryExecutorInterface` はシーケンス名パラメーターを公開していません。`RETURNING id` の方がすっきりしており、結合を避けられます。
+PostgreSQL のシーケンスはデフォルトで `{table}_{column}_seq` という名前です（例: `reviews_id_seq`）。`PDO::lastInsertId('reviews_id_seq')` は機能しますが、`DatabaseQueryExecutorInterface` はシーケンス名パラメーターを公開していません。`RETURNING id` の方がすっきりしており、密結合を避けられます。
 
 ## テスト間のデータリセット
 

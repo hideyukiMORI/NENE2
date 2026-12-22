@@ -27,7 +27,7 @@ CREATE TABLE bookmarks (
 |--------|------|-------------|
 | `POST` | `/users/{userId}/bookmarks` | ブックマークを追加する |
 | `DELETE` | `/users/{userId}/bookmarks/{itemId}` | ブックマークを削除する |
-| `GET` | `/users/{userId}/bookmarks` | ブックマークを一覧表示する（コレクションでオプションフィルタリング） |
+| `GET`    | `/users/{userId}/bookmarks`          | ブックマークを一覧表示する（コレクションでの絞り込みも可能） |
 | `GET` | `/users/{userId}/bookmarks/count` | ブックマーク数を取得する |
 | `GET` | `/users/{userId}/bookmarks/{itemId}` | 特定のブックマークを取得する |
 
@@ -72,7 +72,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` は `is_int()` を要求します — JSON 文字列 `"5"` は拒否されます。DB の `UNIQUE` 制約はレース条件をキャッチします；リポジトリは制約違反をキャッチして 409 を返す必要があります。
+`item_id` は `is_int()` を要求します — JSON 文字列 `"5"` は拒否されます。DB の `UNIQUE` 制約はレース条件をキャッチします。リポジトリは制約違反をキャッチして 409 を返す必要があります。
 
 ## 一覧でのコレクションフィルター
 
@@ -104,9 +104,9 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 
 | アンチパターン | リスク |
 |---|---|
-| `UNIQUE(user_id, item_id)` なし | ユーザーが同じアイテムを複数回ブックマークする；混乱する重複 |
-| 重複ブックマークに 200 を返す | クライアントが「追加済み」と「すでに存在する」を区別できない；409 を使用する |
-| ボディから `item_id` を文字列として受け入れる | JSON 型の混乱: `"5"` ≠ `5`；`is_int()` を使用する |
+| `UNIQUE(user_id, item_id)` なし               | ユーザーが同じアイテムを複数回ブックマークする。混乱する重複                          |
+| 重複ブックマークに 200 を返す                 | クライアントが「追加済み」と「すでに存在する」を区別できない。409 を使用する          |
+| ボディから `item_id` を文字列として受け入れる | JSON 型の混乱: `"5"` ≠ `5`。`is_int()` を使用する                                     |
 | `/{itemId}` を `/count` より前に登録する | `GET /users/1/bookmarks/count` が `itemId = "count"` に解決される（誤ったハンドラー） |
 | ユーザー存在チェックなし | 存在しない userId が 404 ではなく空リストを返す |
 | クエリでユーザースコープなし | ユーザー A がユーザー B のブックマークを見る（IDOR） |

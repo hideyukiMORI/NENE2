@@ -8,7 +8,7 @@
 
 ## シンプルな GET ルートを追加する
 
-ルートは `routeRegistrars` で登録します。各関数がルーターを受け取り、ルートを登録します。
+ルートは `routeRegistrars` で登録します。これは、それぞれがルーターを受け取ってルートを登録する関数の配列です。
 
 ```php
 use Nene2\Http\JsonResponseFactory;
@@ -178,7 +178,7 @@ $router->post('/items/{id}/restore', static function (ServerRequestInterface $re
 
 ### 任意のボディを取るアクションエンドポイント
 
-アクションによっては任意の JSON ボディを受け取ります（例: 任意の `reason` を取る `reject`）。
+アクションによっては省略可能な JSON ボディを受け取ります（例: 省略可能な `reason` を取る `reject`）。
 `JsonRequestBodyParser::parse()` はボディが空だと 400 を投げるため、パーサーを呼ぶ前に
 空ボディかどうかを確認してください:
 

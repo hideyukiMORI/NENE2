@@ -35,9 +35,9 @@ NENE2 サンプルアプリが公開するすべてのエンドポイントで�
 
 | メソッド | パス | 認証 | 成功 | エラー |
 |---|---|---|---|---|
-| `GET` | `/examples/protected` | `X-NENE2-API-Key` または `Bearer` トークン | `200` JSON | `401` |
+| `GET`    | `/examples/protected` | `Bearer` トークン | `200` JSON | `401`  |
 
-保護されたエンドポイントへのリクエストには、`X-NENE2-API-Key` ヘッダーまたは `Authorization: Bearer <token>` ヘッダーのいずれかが必要です。
+保護されたエンドポイントへのリクエストには、`NENE2_LOCAL_JWT_SECRET` で署名した JWT を含む有効な `Authorization: Bearer <token>` ヘッダーが必要です。
 
 ## レスポンス形式
 

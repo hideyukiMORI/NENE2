@@ -34,7 +34,7 @@ CREATE TABLE tokens (
 ```
 
 - `token_hash` — 生トークンの SHA-256；生トークンは保存しない
-- `revoked_at` — NULL 可タイムスタンプ；`NULL` = アクティブ、非 null = 失効済み
+- `revoked_at` — NULL 許容のタイムスタンプ；`NULL` = アクティブ、非 null = 失効済み
 - `CHECK (scope IN (...))` — 多層防御としての DB レベルのスコープ制約
 
 ---
@@ -180,7 +180,7 @@ public function revokeToken(int $tokenId, string $now): bool
 |--------|----------|--------|
 | ATK-01: 別ユーザーへのトークン発行（IDOR） | 403 | 合格 |
 | ATK-02: 別ユーザーのトークン一覧（IDOR） | 403 | 合格 |
-| ATK-03: 自分のパス経由で別ユーザーのトークンを失効 | 403 | 合格 |
+| ATK-03: 相手のパス経由で別ユーザーのトークンを失効 | 403         | 合格 |
 | ATK-04: 自分のパスで別ユーザーのトークン ID を失効 | 403 | 合格 |
 | ATK-05: 無効なスコープ（`superuser`） | 422 | 合格 |
 | ATK-06: 失効済みトークンで検証 | valid=false | 合格 |

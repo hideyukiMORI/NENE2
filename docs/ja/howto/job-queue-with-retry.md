@@ -96,7 +96,7 @@ public function claim(string $workerId, string $now): ?Job
 
 `ORDER BY priority DESC, created_at ASC` は最高優先度のジョブを選択し、同一優先度のジョブ間では最も古いもの（FIFO）を選択します。`LIMIT 1` で 1 つのジョブのみが選択されることを保証します。
 
-このクレームは**非アトミック**です（V-06 を参照）。単一ワーカー構成では許容されます。並行ワーカーには、SQLite の `BEGIN IMMEDIATE` + `SELECT … LIMIT 1 FOR UPDATE`（MySQL）、または `status = 'pending' AND id = ?` の条件付き UPDATE と `changes()` チェックを使用してください。
+このクレームは**非アトミック**です（V-06 を参照）。単一ワーカー構成では許容されます。並行ワーカーには、`BEGIN IMMEDIATE`（SQLite）、`SELECT … LIMIT 1 FOR UPDATE`（MySQL）、または `status = 'pending' AND id = ?` の条件付き UPDATE と `changes()` チェックを使用してください。
 
 ---
 
@@ -205,7 +205,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 **観察結果**: リクエストは `201` で成功します。スパムジョブがキューの先頭に立ち、正規の高優先度ジョブより先にクレームされます。
 
-**判定**: ⚠️ EXPOSED — 高優先度レベルを設定できる権限を制限してください。昇格した信頼のないプロデューサーは `low` または `medium` に制限すべきです。未認証の呼び出し元からの `critical` を拒否してください。
+**判定**: ⚠️ EXPOSED — 高優先度レベルを設定できる権限を制限してください。高い信頼を与えられていないプロデューサーは `low` または `medium` に制限すべきです。未認証の呼び出し元からの `critical` を拒否してください。
 
 ---
 
@@ -256,7 +256,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 
 **影響**: 数メガバイトのペイロードは、ジョブがワーカーによってフェッチされるかキューで一覧表示されるときにストレージとメモリを消費します。
 
-**判定**: ⚠️ EXPOSED — ペイロードサイズチェックを追加してください（例: `strlen($json) > 65536 → 422`）。外部の制限としてリクエストサイズミドルウェアに依存してください。
+**判定**: ⚠️ EXPOSED — ペイロードサイズチェックを追加してください（例: `strlen($json) > 65536 → 422`）。外側の上限にはリクエストサイズミドルウェアを利用してください。
 
 ---
 

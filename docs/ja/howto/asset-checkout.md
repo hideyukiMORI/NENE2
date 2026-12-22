@@ -1,6 +1,6 @@
 # ハウツー: 資産チェックアウト / チェックイン管理
 
-追記専用の監査ログを持つ排他的な資産保持追跡を示します。
+資産の排他的な保持状況を、追記専用の監査ログ付きで追跡する方法を示します。
 フィールドトライアル: FT194 (`../NENE2-FT/assetlog/`)。
 
 ---
@@ -15,7 +15,7 @@
 | 監査ログ | すべての状態変更時に追記専用の `asset_history` 行 |
 | IDOR 防止 | 公開 API は `holder_id` を隠す；表示には管理者キーが必要 |
 | 管理者キー | `hash_equals()` による定数時間比較、空キーはフェイルクローズ |
-| ユーザー識別 | `X-User-Id` ヘッダー；`ctype_digit()` + 長さガード、正規表現なし |
+| ユーザー識別               | `X-User-Id` ヘッダー、`ctype_digit()` + 長さガード、正規表現なし |
 
 ---
 
@@ -74,7 +74,7 @@ public function checkout(int $assetId, int $userId): string
 }
 ```
 
-`WHERE holder_id IS NULL` ガードにより、同時リクエスト下での二重チェックアウトを防止します（SQLite は書き込みをシリアライズ；MySQL/PgSQL はトランザクションまたは `SELECT FOR UPDATE` が必要）。
+`WHERE holder_id IS NULL` ガードにより、同時リクエスト下での二重チェックアウトを防止します（SQLite は書き込みをシリアライズするが、MySQL/PgSQL はトランザクションまたは `SELECT FOR UPDATE` が必要）。
 
 ---
 

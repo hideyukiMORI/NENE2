@@ -24,7 +24,7 @@ cp .env.example .env
 | 変数 | デフォルト | 用途 |
 |---|---|---|
 | `APP_ENV` | `local` | 実行環境 |
-| `NENE2_MACHINE_API_KEY` | *(空)* | ローカル開発ではマシンクライアント認証を無効にするため空のままにする |
+| `NENE2_MACHINE_API_KEY` | _(空)_     | ローカル開発ではマシンクライアント認証を無効にするため空のままにする |
 | `DB_ADAPTER` | `mysql` | `sqlite` または `mysql` |
 | `DB_HOST` | `mysql` | Docker Compose のサービス名に対応 |
 
@@ -69,7 +69,7 @@ curl -i http://localhost:8200/health
 | `http://localhost:8200/health` | ヘルスチェック |
 | `http://localhost:8200/examples/ping` | Ping サンプル |
 | `http://localhost:8200/examples/notes/{id}` | Note 取得（DB 必要） |
-| `http://localhost:8200/openapi.php` | OpenAPI JSON |
+| `http://localhost:8200/openapi.php`         | 生の OpenAPI JSON    |
 | `http://localhost:8200/docs/` | Swagger UI |
 
 ## 5. サーバーの停止
@@ -80,7 +80,7 @@ docker compose down
 
 ## オプション: MySQL データベースのセットアップ
 
-デフォルトのテストスイートは SQLite インメモリを使用します。MySQL アダプターの動作確認やサービスデータベースに対する書き込みスモークテストを行う場合:
+デフォルトのテストスイートは SQLite インメモリを使用します。MySQL アダプターの動作確認や実際のデータベースサービスに対する書き込みスモークテストを行う場合:
 
 ```bash
 docker compose up -d mysql
@@ -123,7 +123,7 @@ MCP クライアントの設定については `docs/integrations/local-mcp-serv
 
 ## オプション: ログで Request ID を確認する
 
-すべてのリクエストに `X-Request-Id` が生成され、レスポンスヘッダーに返され、Monolog の全ログレコードに `extra.request_id` として付与されます。動作確認の手順:
+リクエストごとに `X-Request-Id` が割り当てられ、レスポンスヘッダーに返され、Monolog の全ログレコードに `extra.request_id` として付与されます。動作確認の手順:
 
 1. アプリを起動する: `docker compose up -d app`
 2. リクエストを送信する:
@@ -159,4 +159,4 @@ ports:
 `docker compose up -d mysql` 後、`mysql` コンテナーが起動するまで数秒かかります。少し待ってから再試行してください。
 
 **`DB_HOST` のデフォルトは `127.0.0.1` だが接続が拒否される**
-Docker コンテナー内ではホストとしてサービス名 `mysql` を使用します。デフォルトの `.env.example` と `compose.yaml` はすでに正しく設定されています — `.env` に `DB_HOST=mysql` が設定されているか確認してください。
+`.env.example` はホスト側での実行用に `DB_HOST=127.0.0.1` を設定しています。`app` コンテナー内では `compose.yaml` が `DB_HOST=mysql` を注入するため、`docker compose up` を使う場合は、`.env` がこの値を `127.0.0.1` に上書きしていないか確認してください。

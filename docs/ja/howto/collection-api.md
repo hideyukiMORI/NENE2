@@ -1,6 +1,6 @@
 # How-to: コレクション API（ユーザーキュレートリスト）
 
-> **FT 参照**: FT299 (`NENE2-FT/collectionlog`) — ユーザーキュレートの記事コレクション: is_public/private による可視性（プライベートには非所有者に 404）、UNIQUE(collection_id, article_id) による重複排除、position による順序、所有者のみの書き込みアクセス、20 テスト / 34 アサーション PASS。
+> **FT 参照**: FT299 (`NENE2-FT/collectionlog`) — ユーザーキュレートの記事コレクション: is_public/private による可視性（プライベートなものは非所有者に 404）、UNIQUE(collection_id, article_id) による重複排除、position による順序、所有者のみの書き込みアクセス、20 テスト / 34 アサーション PASS。
 
 このガイドでは、ユーザーが名前付きリストを作成し、記事を追加し、公開/非公開の可視性を制御するユーザーキュレート型コレクション API の構築方法を示します。
 
@@ -63,7 +63,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-追加・削除・更新・削除操作にはアクター（操作者）がコレクション所有者であることが必要です。可視性とは異なり、書き込みアクセス失敗は 403 を返します（この時点でコレクションの存在は既知のため）。
+追加・取り外し・更新・削除の操作にはアクター（操作者）がコレクション所有者であることが必要です。可視性とは異なり、書き込みアクセス失敗は 403 を返します（この時点でコレクションの存在は既知のため）。
 
 ## UNIQUE(collection_id, article_id) — 重複排除
 
@@ -119,5 +119,5 @@ private function formatCollection(array $collection, array $items): array
 | `UNIQUE(collection_id, article_id)` がない | 同じ記事が 2 回追加され、紛らわしい重複エントリができる |
 | `is_public` に `"true"` 文字列を受け付ける | 型混同: 緩い比較では任意の文字列が truthy になる |
 | position フィールドがない | アイテムが常に挿入順に表示され、並べ替え不可 |
-| 所有権チェックなしで DELETE collection | 任意のユーザーが任意のコレクションを削除 |
+| 所有権チェックなしでコレクションを DELETE する             | 任意のユーザーが任意のコレクションを削除                           |
 | items を含めず `item_count` を露出する | プライベートコレクションの非所有者にもコレクションサイズが露呈する |

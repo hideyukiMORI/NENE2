@@ -8,7 +8,7 @@
 
 ## 概要
 
-NENE2 はローカル MCP サーバー（`LocalMcpServer`）を提供します。JSON-RPC MCP メッセージを API への HTTP 呼び出しに変換します。ツールカタログ（`docs/mcp/tools.json`）は、どのエンドポイントを MCP ツールとして公開するか、各ツールの安全性レベルを宣言します。
+NENE2 はローカル MCP サーバー（`LocalMcpServer`）を提供します。このサーバーは JSON-RPC MCP メッセージを API への HTTP 呼び出しに変換します。ツールカタログ（`docs/mcp/tools.json`）は、どのエンドポイントを MCP ツールとして公開するかと、各ツールの安全性レベルを宣言します。
 
 ```
 AI アシスタント → JSON-RPC (stdio) → LocalMcpServer → HTTP → NENE2 アプリ

@@ -183,7 +183,7 @@ return $this->json->create([
 
 - [ ] アクティブなレコードのすべてのクエリに `AND deleted_at IS NULL` が含まれている
 - [ ] `findById()` のデフォルトは `$includeTrashed = false` — 呼び出し元が明示的にオプトインする
-- [ ] `purge()` はアクティブなレコードのハードデリートをガードする（`isDeleted()` チェック）
+- [ ] `purge()` はアクティブなレコードがハードデリートされないようにガードする（`isDeleted()` チェック）
 - [ ] `restore()` はレコードがゴミ箱にない場合に `null`（→ 404）を返す
 - [ ] ソフトデリートされたテーブルの JOIN クエリも結合テーブルで `deleted_at IS NULL` をフィルタリングする
 - [ ] クライアントが状態を判定できるように `deleted_at` が API レスポンスに含まれている

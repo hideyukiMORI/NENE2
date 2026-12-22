@@ -117,7 +117,7 @@ final readonly class AppServiceProvider implements ServiceProviderInterface
 
 ## 3. ハンドラで HtmlResponseFactory を使う
 
-`HtmlResponseFactory` をハンドラにインジェクトして `create()` を呼び出します:
+`HtmlResponseFactory` をハンドラーにインジェクトして `create()` を呼び出します:
 
 ```php
 use Nene2\View\HtmlResponseFactory;
@@ -246,7 +246,7 @@ public function testHomeReturnsHtml(): void
 ## 設計上の注意
 
 - テンプレートはクロージャスコープ内で実行されるため、`$this` やクラスの内部にはアクセスできません。変数は `extract()` + `EXTR_SKIP` で展開されます（既存の変数は上書きされません）。
-- `HtmlEscaper` は `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5` を使用します。`"` と `'` の両方がエスケープされ、無効な UTF-8 シーケンスはドロップではなく置換されます。
+- `HtmlEscaper` は `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5` を使用します。`"` と `'` の両方がエスケープされ、無効な UTF-8 シーケンスは破棄されるのではなく置換されます。
 - ディレクトリトラバーサル（`../`）はパス解決ステップでブロックされます。チェック前にファイルシステムアクセスは発生しません。
 
 `Nene2\View\*` の安定 API 保証については [ADR 0009](../adr/0009-v1.0-public-api-scope.md) を参照してください。

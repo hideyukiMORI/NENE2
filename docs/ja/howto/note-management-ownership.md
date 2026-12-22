@@ -139,78 +139,78 @@ UPDATE にも `AND owner_id = ?` が含まれています — SQL インジェ�
 
 ### ATK-01 — X-Auth-User ヘッダー偽造 ⚠️ EXPOSED
 
-**Attack**: 任意のユーザー ID を `X-Auth-User: other-user` として送信する。
-**Result**: EXPOSED — ヘッダーは信頼できません。本番では JWT または署名付きセッションに置き換える必要があります。このデモでは意図的にシンプルな実装になっています。
+**攻撃**: 任意のユーザー ID を `X-Auth-User: other-user` として送信する。
+**結果**: EXPOSED — ヘッダーは信頼できません。本番では JWT または署名付きセッションに置き換える必要があります。このデモでは意図的にシンプルな実装になっています。
 
 ---
 
 ### ATK-03 — IDOR: 他ユーザーのノートを読む 🚫 BLOCKED
 
-**Attack**: `GET /notes/1` を別の `X-Auth-User` 値で送信する。
-**Result**: BLOCKED — `WHERE id = ? AND owner_id = ?` が他のオーナーのノートに対して `null` を返し、404 レスポンスになります。
+**攻撃**: `GET /notes/1` を別の `X-Auth-User` 値で送信する。
+**結果**: BLOCKED — `WHERE id = ? AND owner_id = ?` が他のオーナーのノートに対して `null` を返し、404 レスポンスになります。
 
 ---
 
 ### ATK-04 — SQL インジェクション 🚫 BLOCKED
 
-**Attack**: `X-Auth-User: ' OR '1'='1` のようなヘッダーを送信する。
-**Result**: BLOCKED — すべてのクエリはプリペアドステートメントとパラメーターバインディングを使用しています。
+**攻撃**: `X-Auth-User: ' OR '1'='1` のようなヘッダーを送信する。
+**結果**: BLOCKED — すべてのクエリはプリペアドステートメントとパラメーターバインディングを使用しています。
 
 ---
 
 ### ATK-05 — 空のタイトルで更新 🚫 BLOCKED
 
-**Attack**: `{"title": ""}` または `{"title": "   "}` を PUT で送信する。
-**Result**: BLOCKED — `trim($body['title']) !== ''` チェックにより、空白のみのタイトルは既存値にフォールバックします。
+**攻撃**: `{"title": ""}` または `{"title": "   "}` を PUT で送信する。
+**結果**: BLOCKED — `trim($body['title']) !== ''` チェックにより、空白のみのタイトルは既存値にフォールバックします。
 
 ---
 
 ### ATK-06 — X-Auth-User ヘッダーなし 🚫 BLOCKED
 
-**Attack**: `X-Auth-User` ヘッダーなしでリクエストを送信する。
-**Result**: BLOCKED — `ownerId()` が `null` を返し、401 Unauthorized が返されます。
+**攻撃**: `X-Auth-User` ヘッダーなしでリクエストを送信する。
+**結果**: BLOCKED — `ownerId()` が `null` を返し、401 Unauthorized が返されます。
 
 ---
 
 ### ATK-07 — なりすまし: 他のオーナーのノートを更新 ⚠️ EXPOSED
 
-**Attack**: 有効なヘッダーで他のユーザーのノート ID を PUT で更新しようとする。
-**Result**: EXPOSED — ATK-01 と同じ根本原因: `X-Auth-User` ヘッダーは偽造可能です。ただし `WHERE id = ? AND owner_id = ?` により、正しいオーナー ID なしではレコードが見つかりません（404 を返します）。
+**攻撃**: 有効なヘッダーで他のユーザーのノート ID を PUT で更新しようとする。
+**結果**: EXPOSED — ATK-01 と同じ根本原因: `X-Auth-User` ヘッダーは偽造可能です。ただし `WHERE id = ? AND owner_id = ?` により、正しいオーナー ID なしではレコードが見つかりません（404 を返します）。
 
 ---
 
 ### ATK-08 — XSS ペイロード ✅ ACCEPTED BY DESIGN
 
-**Attack**: `{"title": "<script>alert(1)</script>"}` を保存する。
-**Result**: ACCEPTED BY DESIGN — API は JSON を返します。XSS のサニタイズはブラウザレンダリングレイヤーの責務です。JSON API は生データを保存・返却します。
+**攻撃**: `{"title": "<script>alert(1)</script>"}` を保存する。
+**結果**: ACCEPTED BY DESIGN — API は JSON を返します。XSS のサニタイズはブラウザレンダリングレイヤーの責務です。JSON API は生データを保存・返却します。
 
 ---
 
 ### ATK-09 — フィールドマージの驚き ✅ ACCEPTED BY DESIGN
 
-**Attack**: `{"title": "New Title"}` のみを送信すると `body` が空になると期待する。
-**Result**: ACCEPTED BY DESIGN — フィールドマージ PUT は省略されたフィールドを保持します。これは意図的な動作です。クライアントがフィールドを明示的に空にしたい場合は `{"body": ""}` を送信する必要があります。
+**攻撃**: `{"title": "New Title"}` のみを送信すると `body` が空になると期待する。
+**結果**: ACCEPTED BY DESIGN — フィールドマージ PUT は省略されたフィールドを保持します。これは意図的な動作です。クライアントがフィールドを明示的に空にしたい場合は `{"body": ""}` を送信する必要があります。
 
 ---
 
 ### ATK-10 — 数値以外の ID 🔶 PARTIALLY BLOCKED
 
-**Attack**: `GET /notes/abc` のような数値以外の ID を送信する。
-**Result**: PARTIALLY BLOCKED — `(int) $args['id']` は `'abc'` を `0` にキャストし、ID 0 のノートは存在しないため 404 になります。ただし、明示的な整数バリデーションの方が意図をより明確に示します。
+**攻撃**: `GET /notes/abc` のような数値以外の ID を送信する。
+**結果**: PARTIALLY BLOCKED — `(int) $args['id']` は `'abc'` を `0` にキャストし、ID 0 のノートは存在しないため 404 になります。ただし、明示的な整数バリデーションの方が意図をより明確に示します。
 
 ---
 
 ### ATK-11 — 他のユーザーのノートを削除 🚫 BLOCKED
 
-**Attack**: 他のオーナーのノート ID を DELETE で送信する。
-**Result**: BLOCKED — `findByIdAndOwner()` が `null` を返し、DELETE は実行されずに 404 が返されます。
+**攻撃**: 他のオーナーのノート ID を DELETE で送信する。
+**結果**: BLOCKED — `findByIdAndOwner()` が `null` を返し、DELETE は実行されずに 404 が返されます。
 
 ---
 
 ### ATK-12 — X-Auth-User に空白のみ 🚫 BLOCKED
 
-**Attack**: `X-Auth-User:    ` （空白のみ）を送信する。
-**Result**: BLOCKED — `trim($value) !== ''` チェックにより `null` が返され、401 になります。
+**攻撃**: `X-Auth-User:    ` （空白のみ）を送信する。
+**結果**: BLOCKED — `trim($value) !== ''` チェックにより `null` が返され、401 になります。
 
 ---
 

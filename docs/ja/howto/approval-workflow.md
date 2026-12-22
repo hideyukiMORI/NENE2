@@ -62,7 +62,7 @@ enum ApprovalStatus: string
 }
 ```
 
-`canTransitionTo()` が遷移が有効かどうかの唯一の情報源です。新しい許可済み遷移を追加するにはこのメソッドのみを更新します。
+`canTransitionTo()` が遷移が有効かどうかの唯一の情報源です。新しい許可済み遷移を追加するには `allowedTransitions()` のみを更新します。
 
 ---
 
@@ -191,7 +191,7 @@ CREATE TABLE requests (
 );
 ```
 
-NULL 可カラム（`reviewer`、`review_note`、`submitted_at`、`reviewed_at`）は再作業時に `NULL` にクリアされ、`rework_count` カラムを追加せずにスキーマをクリーンに保ちます。
+NULL 可のレビュー用カラム（`reviewer`、`review_note`、`reviewed_at`。`submitted_at` は対象外）は再作業時に `NULL` にクリアされ、`rework_count` カラムを追加せずにスキーマをクリーンに保ちます。
 
 > **改善点**: enum 値と一致させるために DB レベルのバックストップとして `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))` を追加する。
 

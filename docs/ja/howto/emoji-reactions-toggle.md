@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT263 (`NENE2-FT/reactionlog`) — 絵文字リアクション: トグル（追加/削除）、グループ化カウント、ユーザーごとのリアクション一覧
 
-ユーザーが任意のターゲット（投稿、コメントなど）に任意の絵文字やリアクションタイプでリアクションできるリアクション API を実演します。単一の `PUT` エンドポイントがリアクションをトグルします: 未存在なら追加し、既に存在すれば削除します。リアクションタイプごとのグループ化カウントがサマリークエリで返されます。複合 `UNIQUE` 制約がユーザーごとにタイプ 1 つのリアクションを強制し、`DatabaseConstraintException` が並行トグル競合を処理します。
+ユーザーが任意のターゲット（投稿、コメントなど）に任意の絵文字やリアクションタイプでリアクションできるリアクション API を実演します。単一の `PUT` エンドポイントがリアクションをトグルします: 未存在なら追加し、既に存在すれば削除します。リアクションタイプごとのグループ化カウントがサマリークエリで返されます。複合 `UNIQUE` 制約がユーザーごと・タイプごとにリアクションを 1 件に制限し、`DatabaseConstraintException` が並行トグル競合を処理します。
 
 ---
 
@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_reactions_target ON reactions (target_id, target_
 CREATE INDEX IF NOT EXISTS idx_reactions_user   ON reactions (user_id);
 ```
 
-`UNIQUE(target_id, target_type, reaction_type, user_id)` は一意な（ターゲット、ユーザー、リアクション）の組み合わせごとに 1 レコードを強制します。重複の挿入はコンストレイント違反を発生させ、アプリケーションは `DatabaseConstraintException` としてキャッチします。
+`UNIQUE(target_id, target_type, reaction_type, user_id)` は一意な（ターゲット、ユーザー、リアクション）の組み合わせごとに 1 レコードを強制します。重複の挿入は制約違反を発生させ、アプリケーションは `DatabaseConstraintException` としてキャッチします。
 
 `target_type` により同じリアクションシステムが別々のテーブルなしに複数のエンティティタイプ（`post`、`comment`、`message`）を扱えます。
 

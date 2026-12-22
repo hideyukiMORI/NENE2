@@ -4,14 +4,14 @@ NENE2 の MCP ツールは、隠れたデータベースやファイルシステ
 
 ## ポジション
 
-MCP 統合は API 対応の統合レイヤーです。
+MCP 統合は API に面した統合レイヤーです。
 
 NENE2 の LLM 支援デリバリー方向は `docs/integrations/llm-delivery-starter.md` に文書化されています。
 
 デフォルトの方向性:
 
 - 実用的な場合は OpenAPI からツールの形を導出する
-- read-only 検査ツールから始める
+- read-only 検査ツールから始め、その後、明示的な認可ゲートを備えた write ツールを追加する
 - ローカル開発ツールと本番ツールを分離する
 - mutation ツールの前に明示的な認可と監査ポリシーを要求する
 - デフォルトでは MCP ツールからの直接データベースアクセスを避ける
@@ -30,7 +30,7 @@ NENE2 の LLM 支援デリバリー方向は `docs/integrations/llm-delivery-sta
 
 最初の機械可読 MCP ツールカタログは `docs/mcp/tools.json` にあります。
 
-出荷された OpenAPI オペレーションに対応した read-only ツールメタデータが含まれています。カタログは以下で検証されます:
+出荷された OpenAPI オペレーションに対応したツールメタデータとして、**read ツール 6 個**（Note と Tag の一覧/取得）と **write ツール 6 個**（Note と Tag の作成/更新/削除）が含まれています。`NENE2_LOCAL_JWT_SECRET` が設定されている場合、write ツールには有効な Bearer JWT が必要です。カタログは以下で検証されます:
 
 ```bash
 docker compose run --rm app composer mcp
@@ -50,6 +50,8 @@ docker compose run --rm app composer mcp
 - `destructive`: データを削除するか不可逆な操作を実行する
 
 最初の MCP ツールは `read` ツールであるべきです。
+
+出荷済みのローカル MCP カタログには、JWT で保護された `write` ツールがすでに含まれています。明示的な認証と監査の設計がない限り、新しいツールは引き続き `read` をデフォルトにしてください。
 
 `write`・`admin`・`destructive` ツールには以下が必要です:
 

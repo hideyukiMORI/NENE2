@@ -4,7 +4,7 @@
 
 **フィールドトライアル**: FT141
 **NENE2 バージョン**: ^1.5
-**対象トピック**: ベストスコード UPDATE パターン、`COUNT(*)` によるランク計算、スコア所有権チェック、クエリパラメーターのクランプ、脆弱性評価
+**対象トピック**: ベストスコア UPDATE パターン、`COUNT(*)` によるランク計算、スコア所有権チェック、クエリパラメーターのクランプ、脆弱性評価
 
 ---
 
@@ -14,7 +14,7 @@
 - `POST /leaderboards/{id}/scores` — スコアを送信する（新しい個人ベストの場合のみ保持）
 - `GET /leaderboards/{id}/rankings` — 上位 N 件のランキング（スコア降順、`?limit=N`）
 - `GET /leaderboards/{id}/rankings/me` — 呼び出し元の自己ランクとスコア
-- `DELETE /leaderboards/{id}/scores/{userId}` — 自己スコードを削除する（オーナーのみ）
+- `DELETE /leaderboards/{id}/scores/{userId}` — 自分のスコアを削除する（オーナーのみ）
 
 ---
 
@@ -70,7 +70,7 @@ public function submitScore(int $leaderboardId, int $userId, int $score, string 
 }
 ```
 
-スコードが新しい個人ベストのとき `true` を返します（UI フィードバックに便利）。無視された場合は `false`。
+スコアが新しい個人ベストのとき `true` を返します（UI フィードバックに便利）。無視された場合は `false`。
 
 ---
 
@@ -97,7 +97,7 @@ public function getUserRank(int $leaderboardId, int $userId): ?int
 }
 ```
 
-0 ユーザーが高いスコアなら、ランクは 1。5 ユーザーが高ければ、ランクは 6。同点は同じランクになります。
+より高いスコアのユーザーが 0 人なら、ランクは 1。5 人いれば、ランクは 6。同点は同じランクになります。
 
 ---
 
@@ -123,7 +123,7 @@ if ($limit <= 0 || $limit > 100) {
 }
 ```
 
-`?limit=99999` でテーブル全体をスキャンされないよう制限を上限に設定してください。
+`?limit=99999` でテーブル全体がスキャンされないよう、limit に上限を設けてください。
 
 ---
 
@@ -131,17 +131,17 @@ if ($limit <= 0 || $limit > 100) {
 
 | ID | 攻撃 | 期待値 | 結果 |
 |----|------|--------|------|
-| VULN-A | IDOR: 他のユーザーのスコードを削除 | 403 | Pass |
-| VULN-B | 他のユーザーのためにスコードを送信 | 200（許可） | Pass |
+| VULN-A | IDOR: 他のユーザーのスコアを削除          | 403                | Pass |
+| VULN-B | 他のユーザーのためにスコアを送信          | 200（許可）        | Pass |
 | VULN-C | リーダーボード名への SQL インジェクション | 201（そのまま） | Pass |
 | VULN-D | /rankings/me で X-User-Id が欠落 | 400 | Pass |
 | VULN-E | 非数値の X-User-Id | 200 以外 | Pass |
 | VULN-F | 負のリーダーボード ID | 200 以外 | Pass |
-| VULN-G | PHP_INT_MAX をスコードとして使用 | 200（有効な int） | Pass |
-| VULN-H | 浮動小数点スコード（型混乱） | 422 | Pass |
-| VULN-I | 文字列スコード（型混乱） | 422 | Pass |
+| VULN-G | PHP_INT_MAX をスコアとして使用            | 200（有効な int）  | Pass |
+| VULN-H | 浮動小数点スコア（型混乱）                | 422                | Pass |
+| VULN-I | 文字列スコア（型混乱）                    | 422                | Pass |
 | VULN-J | DELETE で X-User-Id が欠落 | 400 | Pass |
-| VULN-K | スコード送信で user_id=0 | 422 | Pass |
+| VULN-K | スコア送信で user_id=0                    | 422                | Pass |
 | VULN-L | `?limit=99999`（大きな limit） | 200 + クランプ済み | Pass |
 
 12 件の脆弱性テストがすべて Pass。脆弱性は見つかりませんでした。
@@ -152,8 +152,8 @@ if ($limit <= 0 || $limit > 100) {
 
 | 落とし穴 | 修正 |
 |---------|------|
-| ベストのみでなく全送信スコードを保存する | INSERT の前に `findScore()` チェック; 高い場合は UPDATE |
+| ベストのみでなく全送信スコアを保存する                      | INSERT の前に `findScore()` チェック; 高い場合は UPDATE                |
 | SQLite に存在しない可能性がある RANK() を使用する | `COUNT(*) WHERE score > ?` が同等のランクを返す |
-| スコード削除での IDOR | `$actorId !== $userId` チェック → 403 |
+| スコア削除での IDOR                                         | `$actorId !== $userId` チェック → 403                                  |
 | 制限のない limit パラメーターがテーブルスキャンを引き起こす | `limit` を 1〜100 の範囲にクランプする |
-| Float/文字列スコードが `is_int()` をバイパスする | `!is_int($score)` が PHP 8 の JSON デコードで float と文字列を拒否する |
+| `is_int()` チェックなしで float/文字列スコアを受け付ける    | `!is_int($score)` が PHP 8 の JSON デコードで float と文字列を拒否する |

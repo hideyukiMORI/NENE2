@@ -82,7 +82,7 @@ return Secret::fromRow($secret);
 ```
 
 **なぜこれが機能するか**: SQLite とほとんどの RDBMS は `UPDATE WHERE consumed=0` がアトミックであることを保証します。
-並行ライターの 1 つだけが `consumed` を 0→1 に変更できます。敗者の `rowCount()` は 0 を返します。
+並行ライターの 1 つだけが `consumed` を 0→1 に変更できます。競り負けた側の `rowCount()` は 0 を返します。
 
 ---
 
@@ -213,7 +213,7 @@ PHP CS Fixer — clean
 | IDOR | すべての書き込み操作は `token AND user_id` でスコープする |
 | マス代入 | トークン、consumed、created_at — サーバー側のみ、ボディからは絶対に取得しない |
 | パスワードタイミング | 定数時間比較に `hash_equals()` を使う |
-| パスワード不正 | 404、403 ではない — シークレットの存在を確認しない |
+| パスワード不正       | 403 ではなく 404 — シークレットの存在を知らせない                                   |
 | メタデータ一覧 | 一覧エンドポイントからメッセージを省略 — 消費時のみ読み取り |
 
 完全な例: [`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples)

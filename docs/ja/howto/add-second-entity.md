@@ -27,7 +27,7 @@ src/Example/YourEntity/
 
 ## ステップ: `Product` リソースの例
 
-`GET /examples/products/{id}` と `GET /examples/products` を構築します。
+`Note` や `Tag` と同じパターンで、`/examples/products` の完全な CRUD を構築します。
 
 ### 1 — ドメインエンティティ
 
@@ -56,7 +56,7 @@ interface ProductRepositoryInterface
 
 ### 3 — ユースケースとハンドラー
 
-`GetNoteByIdUseCase` / `GetNoteByIdHandler` と同じパターン。
+`GetNoteByIdUseCase` / `GetNoteByIdHandler` と同じパターンに従います。各ユースケースは単一メソッドのクラスで、各ハンドラーは結果を JSON レスポンスに変換します。
 
 パスパラメーター（例: `/products/{id}` の `id`）は `Router::PARAMETERS_ATTRIBUTE` リクエスト属性から読み取ります。個別の PSR-7 属性としては**利用できません**。
 

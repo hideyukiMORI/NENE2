@@ -58,7 +58,7 @@ DTO にはちょうど 2 つのフィールド — `name` と `email` — があ
 
 | アプローチ | セキュリティモデル | 失敗モード |
 |---------|-------------|---------|
-| 明示的許可リスト（DTO） | 未知をデフォルトで拒否 | 安全 — 新しいフィールドは明示的に追加が必要 |
+| 明示的許可リスト（DTO）                  | 未知のフィールドはデフォルトで無視 | 安全 — 新しいフィールドは明示的に追加が必要 |
 | ブロックリスト（`unset($body['role'])`） | 既知の悪いものをブロック | 危険 — 新しい機密フィールドが忘れられる |
 | `array_intersect_key` | 既知のキーにフィルタリング | 許容可能 — キーが完全なら許可リストと同等 |
 
@@ -142,7 +142,7 @@ public function create(CreateUserInput $input): User
 {"name": "Attacker", "email": "attacker@example.com", "role": "admin"}
 ```
 
-**観察結果**: `role` は `CreateUserInput` のフィールドではありません。コントローラーは `$body` から `name` と `email` のみを読み取ります。余分なキーはサイレントに破棄されます。作成されたユーザーは `role = 'user'` を持ちます。
+**観察結果**: `role` は `CreateUserInput` のフィールドではありません。コントローラーは `$body` から `name` と `email` のみを読み取ります。余分なキーはサイレントに破棄されます。作成されたユーザーは `role = 'user'` になります。
 
 **判定**: 🚫 BLOCKED — 明示的 DTO フィールドホワイトリストが権限昇格を防止します。
 
@@ -150,13 +150,13 @@ public function create(CreateUserInput $input): User
 
 ### ATK-02 — アカウント状態操作: `is_active: false` をインジェクション
 
-**攻撃**: 無効なアカウントを作成するかフィールドが書き込み可能かをテストするために `is_active = false` でユーザーを作成する。
+**攻撃**: 無効なアカウントを作成する、またはフィールドが書き込み可能かを確認するために、`is_active = false` でユーザーを作成する。
 
 ```json
 {"name": "Bob", "email": "bob@example.com", "is_active": false}
 ```
 
-**観察結果**: `is_active` は `CreateUserInput` にありません。作成されたユーザーは `is_active = true`（INSERT でハードコード）を持ちます。
+**観察結果**: `is_active` は `CreateUserInput` にありません。作成されたユーザーは `is_active = true`（INSERT でハードコード）になります。
 
 **判定**: 🚫 BLOCKED — `is_active` はリクエストから決して読み取られません。
 
@@ -178,7 +178,7 @@ public function create(CreateUserInput $input): User
 
 ### ATK-04 — ID ハイジャッキング: `id: 9999` をインジェクション
 
-**攻撃**: 既存のレコードを上書きしたり既知の ID を取得するために主キーを事前選択する。
+**攻撃**: 既存のレコードを上書きしたり、既知の ID を取得したりするために、主キーをあらかじめ指定する。
 
 ```json
 {"name": "Dave", "email": "dave@example.com", "id": 9999}
@@ -220,7 +220,7 @@ public function create(CreateUserInput $input): User
 
 ### ATK-07 — 重複メール: 同じアドレスを 2 回登録する
 
-**攻撃**: 同じメールアドレスを登録してエラーをトリガーするか重複アカウントを作成する。
+**攻撃**: 同じメールアドレスを登録して、エラーを発生させるか重複アカウントを作成する。
 
 ```json
 {"name": "Frank", "email": "frank@example.com"}
@@ -257,7 +257,7 @@ public function create(CreateUserInput $input): User
 {}
 ```
 
-**観察結果**: それぞれが欠落しているフィールドを名前で識別する構造化された `errors` 配列付きの `422 Unprocessable Entity` を返します。
+**観察結果**: いずれの場合も、欠落しているフィールドを名前で示す構造化された `errors` 配列を含む `422 Unprocessable Entity` が返されます。
 
 **判定**: 🚫 BLOCKED — 各必須フィールドの明示的な存在チェック。
 
@@ -287,7 +287,7 @@ public function create(CreateUserInput $input): User
 
 **観察結果**: リクエストは `201` で成功します。`name` または `email` には長さバリデーションが適用されません。SQLite は TEXT を固有の長さ制限なしで保存します。
 
-**判定**: ⚠️ EXPOSED — 長さバリデーションを追加してください（例: `mb_strlen($name) > 255 → 422`）。外部の制限としてリクエストサイズミドルウェアに依存してください。
+**判定**: ⚠️ EXPOSED — 長さバリデーションを追加してください（例: `mb_strlen($name) > 255 → 422`）。最も外側の上限は、リクエストサイズを制限するミドルウェアに任せてください。
 
 ---
 
@@ -311,7 +311,7 @@ public function create(CreateUserInput $input): User
 |---|------------|------|
 | ATK-01 | `role: "admin"` によるロール昇格 | 🚫 BLOCKED |
 | ATK-02 | `is_active: false` によるアカウント状態操作 | 🚫 BLOCKED |
-| ATK-03 | `created_at` によるタイムスタンプ過去改ざん | 🚫 BLOCKED |
+| ATK-03 | `created_at` によるタイムスタンプの過去日付への改ざん | 🚫 BLOCKED         |
 | ATK-04 | `id: 9999` による ID ハイジャッキング | 🚫 BLOCKED |
 | ATK-05 | name/email 経由の SQL インジェクション | 🚫 BLOCKED |
 | ATK-06 | メール大文字小文字バイパス（`ADMIN@EXAMPLE.COM`） | 🚫 BLOCKED |

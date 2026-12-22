@@ -115,7 +115,7 @@ GROUP BY s.id
 
 | データベース | 動作 |
 |---|---|
-| **SQLite** | データベースごとの書き込みシリアライズ: 一度に 1 つの書き込みのみ実行。2 番目の INSERT は UNIQUE 制約に当たり `DatabaseConstraintException` をスローします。安全。 |
+| **SQLite**              | 書き込みはデータベース単位で直列化され、一度に 1 つだけ実行。2 番目の INSERT は UNIQUE 制約に当たり `DatabaseConstraintException` をスローします。安全。                                    |
 | **PostgreSQL** 高並行時 | 異なる `user_id` を持つ 2 つのリクエストが両方とも `available > 0` チェックを通過して両方 INSERT し、一時的に定員を 1 超過することがあります。UNIQUE 制約は発動しません（異なるユーザー）。 |
 
 **PostgreSQL での修正**: チェックと INSERT を `SERIALIZABLE` トランザクションでラップするか、スロット行を読む前に `SELECT ... FOR UPDATE` を使ってロックします:

@@ -45,7 +45,7 @@ CREATE INDEX IF NOT EXISTS idx_versions_document ON document_versions(document_i
 
 `is_current` は INTEGER として保存されたブール値フラグ（0/1）で、`CHECK` で制約されます。ドキュメントごとに最大 1 行が `is_current = 1` を持つべきです。`UNIQUE(document_id, version_num)` は同じドキュメントの重複バージョン番号を防止します。
 
-**`current_version` 整数との比較**: `is_current` フラグアプローチはバージョンが変わるたびに親 `documents` テーブルのカラムを更新する必要がなくなります。フラグは新しいバージョンを挿入するのと同じトランザクション内で `document_versions` テーブルで直接切り替えられます。
+**`current_version` 整数との比較**: `is_current` フラグアプローチでは、バージョンが変わるたびに親 `documents` テーブルのカラムを更新する必要がありません。フラグは新しいバージョンを挿入するのと同じトランザクション内で `document_versions` テーブルで直接切り替えられます。
 
 ---
 
@@ -64,13 +64,13 @@ $row = $this->executor->fetchOne(
 );
 ```
 
-`LEFT JOIN ... AND dv.is_current = 1` — JOIN 条件が現在のバージョンのみにフィルタリングします。バージョンのないドキュメントは `NULL` の JOIN 行を返し、`currentVersion: null` としてハイドレートされます。
+`LEFT JOIN ... AND dv.is_current = 1` — JOIN 条件が現在のバージョンのみにフィルタリングします。バージョンのないドキュメントでは結合されたカラムが `NULL` になり、`currentVersion: null` としてハイドレートされます。
 
 ---
 
 ## バージョン追加: 3 ステップトランザクション
 
-バージョンの追加にはトランザクションにラップされた 3 つの操作が必要です:
+バージョンの追加にはトランザクションにラップされた 4 つの操作が必要です:
 
 ```php
 public function addVersion(int $documentId, string $content, string $now): Document
@@ -204,7 +204,7 @@ if ($errors !== []) {
 }
 ```
 
-`ValidationException` は NENE2 のエラーハンドラーによってキャッチされ、構造化された `errors` 配列を持つ `422 Unprocessable Entity` Problem Details レスポンスに変換されます。
+`ValidationException` は NENE2 のエラーハンドラーによってキャッチされ、構造化された `errors` 配列を持つ `422 Unprocessable Entity` Problem Details レスポンスに変換されます。これは `errors` 拡張を指定して `ProblemDetailsResponseFactory::create()` を呼び出すのと同じ結果を、例外ベースの経路で得るものです。
 
 ---
 

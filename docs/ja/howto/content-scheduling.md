@@ -171,7 +171,7 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 
 ## 関連ハウツー
 
-- [コンテンツドラフトライフサイクル](./content-draft-lifecycle.md) — スケジューリングなしの draft/active/archived
+- [コンテンツドラフトライフサイクル](./content-draft-lifecycle.md) — スケジューリングなしの draft/published/archived
 - [ジョブキュー](./job-queue.md) — 大量公開トリガーのバックグラウンド処理
 - [ソフトデリート](./soft-delete.md) — アーカイブの補完
 - [監査証跡](./audit-trail.md) — 誰が何をいつ公開したかの記録

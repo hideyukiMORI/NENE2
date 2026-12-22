@@ -63,7 +63,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-`starts_at` / `ends_at` を ISO 8601 文字列として保存してください。フォーマットが辞書的に順序付けされているため、ISO 8601 では文字列比較が正しく機能します。
+`starts_at` / `ends_at` を ISO 8601 文字列として保存してください。ISO 8601 形式は辞書順がそのまま時刻順になるため、文字列比較が正しく機能します。
 
 ---
 
@@ -131,7 +131,7 @@ $status = match (true) {
 };
 ```
 
-3 つの状態: `upcoming`（開始前）、`active`（開催中）、`ended`（終了）。`match` 式は `default` がすべての他のケースをカバーするため網羅的です。
+3 つの状態: `upcoming`（開始前）、`active`（開催中）、`ended`（終了）。`match` 式は `default` が他のすべてのケースをカバーするため網羅的です。
 
 ---
 
@@ -146,7 +146,7 @@ $status = match (true) {
 | ATK-05 | セール開始前に購入 | 422 | Pass |
 | ATK-06 | セール終了後に購入 | 422 | Pass |
 | ATK-07 | 同じセールを二重購入 | 2 番目に 409 | Pass |
-| ATK-08 | 在庫を尽かして購入 | 422 sold out | Pass |
+| ATK-08 | 在庫を使い切ってから購入        | 422 sold out        | Pass |
 | ATK-09 | quantity=0 のセール作成 | 422 | Pass |
 | ATK-10 | 負の価格のセール作成 | 422 | Pass |
 | ATK-11 | 存在しないユーザーとして購入 | 404 | Pass |
@@ -160,9 +160,9 @@ $status = match (true) {
 
 | 落とし穴 | 修正 |
 |---------|-----|
-| 変更可能な `remaining` カラムが並行性下でずれる | `purchases` テーブルからカウントし、読み込み時に `remaining` を導出する |
+| 変更可能な `remaining` カラムが並行アクセス時にずれる | `purchases` テーブルからカウントし、読み込み時に `remaining` を導出する             |
 | API で quantity=0 を許可する | ハンドラーで `$quantity > 0` をバリデーション。スキーマに `CHECK (quantity > 0)` も |
 | 負の価格が通り抜ける | `$price >= 0` をバリデーション。スキーマに `CHECK (price >= 0)` も |
 | ユーザーが同じセールを 2 回購入 | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
-| 非 ISO 文字列での時刻比較 | ISO 8601 を使用（例: `date('c')`） — 辞書的順序が正しい |
+| 非 ISO 文字列での時刻比較                             | ISO 8601 を使用（例: `date('c')`） — 辞書順がそのまま時刻順になる                   |
 | `ends_at` と `starts_at` が逆転 | INSERT 前に `$starts_at < $ends_at` をバリデーションする |

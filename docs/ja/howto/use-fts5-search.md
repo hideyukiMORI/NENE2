@@ -64,7 +64,7 @@ $rows = $this->executor->fetchAll(
 ```
 
 - `rank` は FTS5 が公開する仮想カラムです。値が小さい（負の値が大きい）ほど関連性が高いです。`ORDER BY rank` で最も関連性の高い結果を先頭に表示します。
-- `snippet(table, column_index, open, close, ellipsis, token_count)` はハイライトされたフラグメントを返します。カラムインデックスは 0 始まりで: `0` = title、`1` = body です。
+- `snippet(table, column_index, open, close, ellipsis, token_count)` はハイライトされたフラグメントを返します。カラムインデックスは 0 始まりです（`0` = title、`1` = body）。
 
 ---
 

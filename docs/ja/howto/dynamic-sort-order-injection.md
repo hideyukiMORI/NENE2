@@ -183,7 +183,7 @@ GET /articles?limit=50                         → 200
 | `?sort=` を直接補間: `ORDER BY $sort` | SQL インジェクション — 攻撃者が `ORDER BY` 句を完全にコントロールできる |
 | 正規表現 `/^[a-z_]+$/` のみでバリデーション | 50 文字以上のペイロードで ReDoS。`password` のような未知のカラム名を許可してしまう |
 | 大文字小文字を区別しない比較（`strcasecmp`） | `ORDER BY CREATED_AT` は有効な SQL だが大文字小文字を区別するテストをバイパスする |
-| `ORDER BY $sort` をバインド値としてパラメーター化 | ほとんどの DB ドライバーはリテラルとして扱うか、エラーをスローする |
+| `ORDER BY $sort` をバインド値としてパラメーター化             | ほとんどの DB ドライバーは黙ってリテラルとして扱うか、エラーをスローする           |
 | `sort` のみを許可リスト化し、`order` 方向は許可リスト化しない | `order=asc; UNION SELECT ...` でカラムチェックをバイパスできる |
 | PSR-7 パース後に `sort[]` 配列を信頼する | 配列インジェクションで `implode(', ', $sort)` が複数カラムの ORDER BY を生成する |
 | `status` フィルターの許可リストを省略 | `status=admin' OR '1'='1` が `WHERE status = 'admin' OR '1'='1'` になる |
