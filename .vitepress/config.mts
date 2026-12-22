@@ -1,4 +1,7 @@
-import { defineConfig } from 'vitepress'
+// Navigation, sidebar and locale description for the NENE2 docs.
+// The ayane.co.jp docs build reads this file; VitePress itself is no longer used.
+const defineConfig = <T>(config: T): T => config
+
 import { readdirSync, readFileSync, existsSync } from 'fs'
 import { resolve, join, dirname } from 'path'
 import { fileURLToPath } from 'url'

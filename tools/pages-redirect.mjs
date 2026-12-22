@@ -1,28 +1,30 @@
 #!/usr/bin/env node
-// Replace a built VitePress site with redirect pages to its new home on ayane.co.jp.
-// Every HTML page of the old site becomes a page that sends the reader (and search
-// engines, via canonical + immediate refresh) to the same page under ayane.co.jp.
+// Build the old GitHub Pages site as redirect pages to the documentation's home on ayane.co.jp.
+// One page per Markdown file, so no site generator is needed: every old URL sends the reader
+// (and search engines, via canonical + immediate refresh) to the same page under ayane.co.jp.
 //
-//   node pages-redirect.mjs <distDir> <slug> <oldBase>
-//     distDir  VitePress output (e.g. .vitepress/dist)
+//   node pages-redirect.mjs <srcDir> <slug> <oldBase> <outDir>
+//     srcDir   Markdown source folder (e.g. docs)
 //     slug     product folder on ayane.co.jp (e.g. nene2)
 //     oldBase  path the old site was served under ('/NENE2/' on github.io, '/' on a custom domain)
+//     outDir   folder to write the site to (uploaded as the Pages artifact)
+// A custom domain in <srcDir>/public/CNAME is kept.
 //
 // New URLs: English /en/docs/<slug>/, Japanese /docs/<slug>/, other locales /<lang>/docs/<slug>/.
 import fs from 'node:fs'
 import path from 'node:path'
 
-const [dist, slug, oldBase = '/'] = process.argv.slice(2)
-if (!dist || !slug) {
-  console.error('usage: pages-redirect.mjs <distDir> <slug> <oldBase>')
+const [src, slug, oldBase = '/', out] = process.argv.slice(2)
+if (!src || !slug || !out) {
+  console.error('usage: pages-redirect.mjs <srcDir> <slug> <oldBase> <outDir>')
   process.exit(2)
 }
 const ORIGIN = 'https://ayane.co.jp'
-// VitePress locale folder -> ayane.co.jp language folder ('' = Japanese at the site root)
+// Old locale folder -> ayane.co.jp language folder ('' = Japanese at the site root)
 const LANGS = { ja: '', fr: 'fr', zh: 'zh-hans', de: 'de', 'pt-br': 'pt-br' }
 
 function newUrl(rel) {
-  // rel: output path relative to the old site root, e.g. 'ja/howto/x.html' or 'index.html'
+  // rel: page path relative to the old site root, e.g. 'ja/howto/x.html' or 'index.html'
   const [first, ...rest] = rel.split('/')
   const inLocale = Object.hasOwn(LANGS, first)
   const lang = inLocale ? LANGS[first] : 'en'
@@ -50,34 +52,38 @@ function page(to) {
 }
 
 function walk(dir, base = dir) {
-  const out = []
+  const found = []
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name)
-    if (e.isDirectory()) out.push(...walk(p, base))
-    else out.push(path.relative(base, p).split(path.sep).join('/'))
+    if (e.isDirectory()) {
+      if (!(dir === base && e.name === 'public') && !e.name.startsWith('.')) found.push(...walk(p, base))
+    } else found.push(path.relative(base, p).split(path.sep).join('/'))
   }
-  return out
+  return found
 }
 
-const files = walk(dist)
-const pages = files.filter((f) => f.endsWith('.html') && f !== '404.html')
-const keep = files.filter((f) => f === 'CNAME' || f === '.nojekyll')
-const kept = Object.fromEntries(keep.map((f) => [f, fs.readFileSync(path.join(dist, f))]))
+const pages = walk(src)
+  .filter((f) => f.endsWith('.md'))
+  .map((f) => f.replace(/\.md$/, '.html'))
+  .filter((f) => f !== '404.html')
 
-fs.rmSync(dist, { recursive: true, force: true })
-fs.mkdirSync(dist, { recursive: true })
-for (const [f, buf] of Object.entries(kept)) fs.writeFileSync(path.join(dist, f), buf)
+fs.rmSync(out, { recursive: true, force: true })
+fs.mkdirSync(out, { recursive: true })
+fs.writeFileSync(path.join(out, '.nojekyll'), '')
+const cnameFile = path.join(src, 'public', 'CNAME')
+const cname = fs.existsSync(cnameFile) ? fs.readFileSync(cnameFile, 'utf8').trim() : ''
+if (cname) fs.writeFileSync(path.join(out, 'CNAME'), cname + '\n')
 
 for (const rel of pages) {
-  const out = path.join(dist, rel)
-  fs.mkdirSync(path.dirname(out), { recursive: true })
-  fs.writeFileSync(out, page(newUrl(rel)))
+  const file = path.join(out, rel)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, page(newUrl(rel)))
 }
 
 // Unknown paths (GitHub Pages serves 404.html): map the requested path the same way in the browser.
 const base = oldBase.endsWith('/') ? oldBase : oldBase + '/'
 fs.writeFileSync(
-  path.join(dist, '404.html'),
+  path.join(out, '404.html'),
   `<!doctype html>
 <html lang="en">
 <head>
@@ -104,4 +110,4 @@ fs.writeFileSync(
 </html>
 `,
 )
-console.log(`pages-redirect: ${pages.length} pages -> ${ORIGIN}/…/docs/${slug}/ (kept: ${keep.join(', ') || 'none'})`)
+console.log(`pages-redirect: ${pages.length} pages -> ${ORIGIN}/…/docs/${slug}/${cname ? ` (CNAME ${cname})` : ''}`)

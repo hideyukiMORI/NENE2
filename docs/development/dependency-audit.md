@@ -22,7 +22,7 @@ Two properties of the setup make that easy to miss, and both are addressed here:
 | Command | Tree | Config |
 | --- | --- | --- |
 | `composer audit --no-interaction` | PHP | — |
-| `npm run audit` | root (docs toolchain) | `audit-ci.jsonc` |
+| `npm run audit` | root (audit-ci only) | `audit-ci.jsonc` |
 | `npm run audit --prefix frontend` | frontend (SPA starter) | `frontend/audit-ci.jsonc` |
 
 In CI: `composer audit` is its own step in `backend.yml`; the two npm audits are their own
@@ -38,12 +38,12 @@ advisory lookup silently attached to it.
 
 |  | root | `frontend/` |
 | --- | --- | --- |
-| Purpose | builds the documentation site (`vitepress`) | the SPA starter |
+| Purpose | audit tooling only (the docs are built outside this repository) | the SPA starter |
 | Shipped to consumers? | no | no (it is a starter to copy, not a dependency) |
-| Open advisories (2026-08-22) | all of them | none |
-| Allowlist | one entry, expiring | empty |
+| Open advisories | none | none |
+| Allowlist | empty | empty |
 
-The root tree's gate makes an existing hole visible. The frontend tree's gate reports nothing
+Both gates report nothing at high/critical
 today — **that is the intended state, not a reason to drop it.** It is what stops the frontend
 tree from falling behind unnoticed; a gate that only exists where problems are already known
 cannot catch the next one.
@@ -124,8 +124,8 @@ range widened to `<= 6.4.2`) while the conclusion was unchanged. A removal condi
 So write the condition as the dependency fact that would actually change:
 
 ```
-Removed by: vitepress publishing a release whose `dependencies.vite` resolves to a
-patched line. Check `npm view vitepress dependencies.vite`, not a remembered version.
+Removed by: <direct dependency> publishing a release whose `dependencies.<package>` resolves to
+a patched line. Check `npm view <direct dependency> dependencies.<package>`, not a remembered version.
 ```
 
 Related failure modes seen in the fleet, all of the same shape — the entry was written well and
