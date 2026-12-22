@@ -15,7 +15,7 @@ Caso contrário, comece com [Adicionar um endpoint com banco de dados](./add-dat
 > o teste realizou por meio de um executor separado.
 >
 > Use um banco SQLite **baseado em arquivo** nos testes (veja "[Testar com um banco de dados SQLite
-> baseado em arquivo](#testar-com-um-banco-de-dados-sqlite-baseado-em-arquivo)" abaixo).
+> baseado em arquivo](#testar-com-banco-de-dados-sqlite-baseado-em-arquivo)" abaixo).
 > `Nene2\Testing\DatabaseTestKit::sqlite(':memory:')` rejeita `:memory:` com
 > `InvalidArgumentException` para que a falha ocorra imediatamente.
 

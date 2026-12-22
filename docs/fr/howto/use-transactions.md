@@ -15,7 +15,7 @@ Si ce n'est pas le cas, commencez par [Ajouter un endpoint avec base de données
 > les annulations ne défont pas les écritures effectuées par le test via un exécuteur distinct.
 >
 > Utilisez une base SQLite **basée sur un fichier** dans les tests (voir « [Tester avec une base de
-> données SQLite basée sur des fichiers](#tester-avec-une-base-de-données-sqlite-basée-sur-des-fichiers) »
+> données SQLite basée sur des fichiers](#tester-avec-une-base-de-donnees-sqlite-basee-sur-des-fichiers) »
 > ci-dessous). `Nene2\Testing\DatabaseTestKit::sqlite(':memory:')` rejette `:memory:` avec une
 > `InvalidArgumentException` pour que l'échec soit immédiat.
 
