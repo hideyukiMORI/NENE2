@@ -100,7 +100,7 @@ public function vote(int $pollId, int $userId, int $optionId): string
 
 ## Ergebnis-Aggregation
 
-`LEFT JOIN` sicherstellt, dass Optionen mit null Stimmen trotzdem in den Ergebnissen erscheinen:
+Ein `LEFT JOIN` stellt sicher, dass Optionen mit null Stimmen trotzdem in den Ergebnissen erscheinen:
 
 ```sql
 SELECT o.id, o.label, o.sort_order,
@@ -139,5 +139,5 @@ if (!(bool) $poll['is_public'] && !$this->isAdmin($req)) {
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` vor `hash_equals()`
 - **`is_int()`**: Strenge Typprüfung für `option_id` — lehnt Floats/Strings ab
 - **`ctype_digit()`**: ReDoS-sichere Integer-Validierung für Pfad-IDs
-- **Poll-übergreifende Options-Injection**: `WHERE id = :oid AND poll_id = :pid` verhindert Optionen aus anderem Poll
+- **Poll-übergreifende Options-Injection**: `WHERE id = :oid AND poll_id = :pid` verhindert die Verwendung einer Option aus einem anderen Poll
 - **`is_bool()`**: Strenge Prüfung für `is_public`-Flag — lehnt `1`/`0`/`"true"` usw. ab

@@ -16,7 +16,7 @@ Audit-Historie-Protokoll aufgezeichnet.
 | `POST`  | `/workflows`              | Neuen Workflow definieren                                          |
 | `GET`   | `/workflows/{id}`         | Workflow mit seinen Schritten abrufen                              |
 | `POST`  | `/workflows/{id}/steps`   | Schritt zu einem Workflow hinzufügen (automatisch geordnet)        |
-| `POST`  | `/runs`                   | Lauf eines Workflows starten (schlägt fehl wenn Workflow keine Schritte hat) |
+| `POST`  | `/runs`                   | Lauf eines Workflows starten (schlägt fehl, wenn Workflow keine Schritte hat) |
 | `GET`   | `/runs/{id}`              | Laufstatus mit Aktionshistorie abrufen                             |
 | `POST`  | `/runs/{id}/approve`      | Aktuellen Schritt genehmigen (rückt zum nächsten Schritt oder schließt ab) |
 | `POST`  | `/runs/{id}/reject`       | Aktuellen Schritt ablehnen (beendet Lauf als abgelehnt)            |
@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS workflow_actions (
 
 `UNIQUE(workflow_id, step_order)` verhindert doppelte Reihenfolge innerhalb eines Workflows.
 `current_step_id` ist nullable — `NULL` bedeutet, dass der Lauf `completed` oder `rejected` ist
-(kein aktiver Schritt). `action` hat einen DB-Ebene-`CHECK` für `approve`/`reject`.
+(kein aktiver Schritt). `action` hat einen `CHECK` auf DB-Ebene für `approve`/`reject`.
 
 ---
 
@@ -120,7 +120,7 @@ wird zum aktiven Schritt.
 
 ## `approve`: Zum nächsten Schritt vorrücken oder abschließen
 
-`POST /runs/{id}/approve` prüft den aktuellen Status, zeichnet die Aktion auf, dann
+`POST /runs/{id}/approve` prüft den aktuellen Status, zeichnet die Aktion auf und
 findet den nächsten Schritt nach `step_order`:
 
 ```php
@@ -234,7 +234,7 @@ $this->db->fetchOne(
 ```
 
 `LEFT JOIN` (nicht `INNER JOIN`) — wenn `current_step_id` `null` ist (abgeschlossener/abgelehnter
-Lauf), sind `ws.*`-Spalten `null` anstatt die Zeile verschwinden zu lassen.
+Lauf), sind `ws.*`-Spalten `null`, anstatt dass die Zeile verschwindet.
 
 ---
 

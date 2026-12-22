@@ -1,8 +1,8 @@
 # Hierarchische Daten — Selbstreferentielle FK + Materialized Path
 
-> **FT-Referenz**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchische Kategorien mit selbstreferentiellem FK und materialisierten Pfad für O(1)-Teilbaum-Abfragen.
+> **FT-Referenz**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchische Kategorien mit selbstreferentiellem FK und materialisiertem Pfad für O(1)-Teilbaum-Abfragen.
 
-Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle speichern, indem ein **selbstreferentielle Fremdschlüssel** (`parent_id`) plus ein **materialisierter Pfad** (`/1/3/7/`) verwendet wird, um O(1)-Teilbaum-Abfragen zu ermöglichen.
+Einen Baum von Kategorien (oder jede Hierarchie) in einer einzigen SQL-Tabelle speichern, indem ein **selbstreferentieller Fremdschlüssel** (`parent_id`) plus ein **materialisierter Pfad** (`/1/3/7/`) verwendet wird, um O(1)-Teilbaum-Abfragen zu ermöglichen.
 
 ---
 
@@ -34,7 +34,7 @@ CREATE TABLE categories (
 
 - Root-Knoten: `/1/` (entspricht `/{id}/`)
 - Level-1-Kind des Roots: `/1/3/`
-- Level-2-Enkelin: `/1/3/7/`
+- Level-2-Enkelknoten: `/1/3/7/`
 - Beginnt und endet immer mit `/`.
 - Nach INSERT `path = parentPath . newId . '/'` berechnen und die Zeile aktualisieren.
 
@@ -179,7 +179,7 @@ src/Category/
 | Closure Table | Schnell (Join) | O(Vorfahren) | O(Teilbaum × Vorfahren) |
 | Nested Sets | Schnell (`BETWEEN`) | O(Tabelle) | O(Tabelle) |
 
-Materialized Path ist der Sweet Spot für tiefenbegrenzte Bäume, bei denen Verschiebungen selten sind. Closure Table verwenden, wenn Vorfahren-Abfragen nur-Index sein müssen und Verschiebungen häufig sind.
+Materialized Path ist der Sweet Spot für tiefenbegrenzte Bäume, bei denen Verschiebungen selten sind. Closure Table verwenden, wenn Vorfahren-Abfragen allein über den Index laufen müssen und Verschiebungen häufig sind.
 
 ---
 

@@ -1,6 +1,6 @@
 # Hintergrund-Job-Queue mit Retry und Idempotenz
 
-Diese Anleitung behandelt die Implementierung einer persistenten Hintergrund-Job-Queue in NENE2-Anwendungen. Das Muster unterstützt Prioritätswarteschlangen, automatischen Retry mit Rückzählern und idempotente Job-Erstellung.
+Diese Anleitung behandelt die Implementierung einer persistenten Hintergrund-Job-Queue in NENE2-Anwendungen. Das Muster unterstützt Prioritätswarteschlangen, automatischen Retry mit Backoff-Zählern und idempotente Job-Erstellung.
 
 ## Kernkonzepte
 
@@ -42,7 +42,7 @@ POST /jobs/{id}/fail        → pending (retry_count+1) wenn Retries verbleiben
 
 ## Retry-Logik
 
-Wenn ein Worker `fail` aufruft, entscheidet das Repository, ob wiedereingereiht oder dauerhaft fehlgeschlagen wird:
+Wenn ein Worker `fail` aufruft, entscheidet das Repository, ob der Job wiedereingereiht wird oder dauerhaft fehlschlägt:
 
 ```php
 public function fail(int $id, string $error, string $now): ?Job

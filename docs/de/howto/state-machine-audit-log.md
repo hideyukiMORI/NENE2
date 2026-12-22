@@ -52,13 +52,13 @@ enum OrderStatus: string
 ```
 
 Terminale Zustände (`approved`, `rejected`, `cancelled`) geben eine leere Liste zurück — sie
-können nicht weiter übergehen.
+erlauben keine weiteren Übergänge.
 
 ---
 
 ## InvalidTransitionException → 409 mit Kontext
 
-Wenn ein Aufrufer einen unerlaubten Übergang anfordert, enthält die Exception die Von- und Bis-Zustände
+Wenn ein Aufrufer einen unerlaubten Übergang anfordert, enthält die Exception den Ausgangs- und den Zielzustand
 als strukturierte Daten für die Fehlerantwort:
 
 ```php
@@ -138,7 +138,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 
 > **Atomizitätshinweis**: Ohne eine umschließende Transaktion hinterlässt ein Fehler zwischen dem
 > UPDATE und dem INSERT den Auftrag im neuen Zustand ohne Protokolldatensatz. Beide Anweisungen in
-> einer Transaktion einwickeln für echte Atomizität. Der WAL-Modus von SQLite macht dies unter
+> einer Transaktion kapseln für echte Atomizität. Der WAL-Modus von SQLite macht dies unter
 > gleichzeitigem Zugriff sicher.
 
 ---
@@ -165,7 +165,7 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 ```
 
 `order_transitions` ist by design nur-anfügend — es existiert kein UPDATE- oder DELETE-Endpunkt
-dafür. Die vollständige Überganghistorie wird für die Buchprüfung aufbewahrt.
+dafür. Die vollständige Überganghistorie wird für Audit-Zwecke aufbewahrt.
 
 ---
 
@@ -246,7 +246,7 @@ GET /orders/1.5
 ```
 
 **Beobachtet**: `(int) 'abc'` = 0, `(int) '1.5'` = 1. Bei `abc` gibt `findById(0)` `null` zurück
-→ `404 Not Found`. Bei `1.5` wird wenn Auftrag 1 existiert dieser zurückgegeben — stille Kürzung.
+→ `404 Not Found`. Bei `1.5` wird, wenn Auftrag 1 existiert, dieser zurückgegeben — stille Kürzung.
 
 **Urteil**: **TEILWEISE BLOCKIERT** — nicht-numerische Zeichenketten resultieren in 404. Floats werden
 still gekürzt. `ctype_digit()`-Schutz für strikte Validierung hinzufügen.
@@ -261,7 +261,7 @@ still gekürzt. `ctype_digit()`-Schutz für strikte Validierung hinzufügen.
 GET /orders/1/transitions
 ```
 
-**Beobachtet**: `200 OK` — vollständige Historie wird ohne Eigentümlichkeits- oder Authentifizierungsprüfung
+**Beobachtet**: `200 OK` — vollständige Historie wird ohne Eigentümer- oder Authentifizierungsprüfung
 zurückgegeben. Die Historie enthüllt wer eingereicht, genehmigt oder abgebrochen hat (via Zeitstempel,
 obwohl kein Akteur aufgezeichnet wird).
 
@@ -313,13 +313,13 @@ POST /orders/1/transitions {"status":"rejected"}  // gleichzeitige Anfrage B
 ```
 
 **Beobachtet**: Beide Anfragen rufen den Auftrag ab (Status = `submitted`) bevor eines der UPDATEs
-läuft. Beide sehen `canTransitionTo()` = true. Beide UPDATE — das zweite UPDATE überschreibt das
+läuft. Beide sehen `canTransitionTo()` = true. Beide führen das UPDATE aus — das zweite UPDATE überschreibt das
 erste. Ein Übergangsprotokolldatensatz pro Anfrage wird eingefügt, aber der Auftrag endet in dem
-Status, der zuletzt ausgeführt wurde. Die Historie zeigt beide Übergänge, was inkonsistent ist
+Status, dessen UPDATE zuletzt ausgeführt wurde. Die Historie zeigt beide Übergänge, was inkonsistent ist
 (z.B. `submitted → approved`, dann `submitted → rejected`).
 
 **Urteil**: **EXPONIERT** — die Sequenz `findById` + `canTransitionTo` + `UPDATE` + `INSERT` in
-eine einzelne Transaktion einwickeln, um Race Conditions zu verhindern.
+eine einzelne Transaktion einschließen, um Race Conditions zu verhindern.
 
 ---
 

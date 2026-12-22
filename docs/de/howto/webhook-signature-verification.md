@@ -43,7 +43,7 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 
 Der Timestamp ist in der HMAC-Berechnung enthalten. Das bedeutet:
 - Eine gültige Signatur gilt nur für den Body, über den sie berechnet wurde (Body-Manipulation bricht die Signatur).
-- Eine gültige Signatur gilt nur zum Zeitpunkt ihrer Generierung (das Wiederholen einer alten, gültigen Signatur schlägt die Timestamp-Prüfung fehl, auch wenn der HMAC korrekt ist).
+- Eine Signatur wird nur innerhalb eines kurzen Zeitfensters um den Zeitpunkt ihrer Generierung akzeptiert (das Wiederholen einer alten, gültigen Signatur scheitert an der Timestamp-Prüfung, auch wenn der HMAC korrekt ist).
 
 ---
 
@@ -173,7 +173,7 @@ X-Webhook-Signature: t=<valid-ts>,v1=<valid-hmac-but-one-char-wrong>
 **Observed**: `hash_equals($expectedSig, $receivedSig)` gibt `false` zurück. 401 wird zurückgegeben.
 Der Vergleich ist Konstantzeit — die Antwortzeit variiert nicht damit, wie viele Zeichen übereinstimmen.
 
-**Verdict**: **BLOCKED** — `hash_equals()` verhindert Timing-Oracle während manipulierte Sigs abgelehnt werden.
+**Verdict**: **BLOCKED** — `hash_equals()` verhindert ein Timing-Orakel und lehnt zugleich manipulierte Signaturen ab.
 
 ---
 
@@ -233,7 +233,7 @@ Body: {"event_type": "user.deleted"}   ← geändert von "user.created"
 **Observed**: Der HMAC wurde über `"<timestamp>.<original-body>"` berechnet. Der modifizierte Body
 produziert einen anderen HMAC. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — die Signatur bindet den Timestamp an den Body. Beides ändern macht die Signatur ungültig.
+**Verdict**: **BLOCKED** — die Signatur bindet den Timestamp an den Body. Wird eines von beiden geändert, ist die Signatur ungültig.
 
 ---
 
@@ -321,7 +321,7 @@ Der `v1`-Wert ist `abc`, kein gültiger HMAC-Hex. `hash_equals()` schlägt fehl.
 
 **Observed**: Der Verifier berechnet `hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret)`.
 `hash_hmac()` behandelt beliebig große Eingaben; die Ausgabe ist immer 64 Hex-Zeichen.
-Kein explizites Größenlimit wird auf Verifier-Ebene angewendet. Ein 100 MB Body würde akzeptiert wenn
+Kein explizites Größenlimit wird auf Verifier-Ebene angewendet. Ein 100-MB-Body würde akzeptiert, wenn
 die Signatur gültig und der Timestamp frisch ist.
 
 **Verdict**: **EXPOSED** — kein Request-Größenlimit am Webhook-Endpunkt. Request-Größen-Middleware
@@ -368,9 +368,9 @@ des 300-Sekunden-Fensters und für den exakten Body, über den sie berechnet wur
 
 ### Warum `hash_equals()` statt `===`?
 
-PHPs `===` ist ein Short-Circuit-Vergleich: er stoppt sobald zwei Zeichen sich unterscheiden. Ein Angreifer
+PHPs `===` ist ein Short-Circuit-Vergleich: er stoppt, sobald sich zwei Zeichen unterscheiden. Ein Angreifer
 kann die Zeit messen, die für den Vergleich zweier Strings benötigt wird, und ableiten, wie viele führende
-Zeichen seiner Schätzung übereinstimmen — eins nach dem anderen — und das Secret byteweise brute-forcen.
+Zeichen seiner Schätzung übereinstimmen, und so das Secret Byte für Byte per Brute Force ermitteln.
 `hash_equals()` läuft in Konstantzeit unabhängig davon, wo die Strings divergieren.
 
 ---

@@ -6,7 +6,7 @@
 
 Diese Anleitung zeigt, wie eine Workflow-Engine mit einem Zustandsautomaten aufgebaut wird: erlaubte
 Zustandsübergänge definieren, Workflow-Instanzen erstellen, sie mit Akteur-Zuordnung durch Zustände
-treiben und die vollständige Überganghistorie protokollieren.
+führen und die vollständige Überganghistorie protokollieren.
 
 ## Schema
 
@@ -40,7 +40,7 @@ draft ──┬──► submitted ──┬──► approved ──► fulfill
         (terminal)
 ```
 
-| Von Zustand | Erlaubte Nächste Zustände             |
+| Von Zustand | Erlaubte nächste Zustände             |
 |-------------|---------------------------------------|
 | `draft`     | `submitted`, `cancelled`              |
 | `submitted` | `approved`, `cancelled`, `rejected`   |
@@ -260,7 +260,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 |---|---|
 | `allowed_next` in DB speichern | Veraltete Daten wenn Übergangs-Map sich ändert; immer aus aktuellem Zustand berechnen |
 | Freie `to_state`-Eingabe ohne Allowlist-Prüfung erlauben | Angreifer kann Zustand auf beliebigen Wert setzen und Workflow-Logik umgehen |
-| Übergangsprotokollierung weglassen | Kein Audit-Protokoll; Workflow-Historie kann nicht rekonstruiert oder feststeckende Instanzen nicht debuggt werden |
-| Terminale Zustände in `allowed_next` zurückgeben | Führt Aufrufer irre; terminale Zustände haben stets leeres `allowed_next` |
+| Übergangsprotokollierung weglassen | Kein Audit-Protokoll; weder kann die Workflow-Historie rekonstruiert noch können feststeckende Instanzen debuggt werden |
+| Für terminale Zustände ein nicht leeres `allowed_next` zurückgeben | Führt Aufrufer irre; terminale Zustände haben stets leeres `allowed_next` |
 | 404 für ungültigen Übergang zurückgeben | 404 verbirgt den Unterschied zwischen „Instanz nicht gefunden" und „Übergang nicht erlaubt"; 409 für letzteren verwenden |
 | Kein `workflow`-Feld in Instanzen-Tabelle | Instanzen verschiedener Workflow-Typen können nicht unterschieden werden; keine workflow-übergreifende Abfrage möglich |

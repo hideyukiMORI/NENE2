@@ -1,6 +1,6 @@
 # FT-Registry
 
-FT-Nummer → Projektname → howto-Datei-Verzeichnis.
+Verzeichnis: FT-Nummer → Projektname → howto-Datei.
 Zum Nachschlagen: "Was war nochmal FT268?"
 
 > **Automatisch generierter Hinweis**: Aus `FT reference`-Headern in `docs/howto/` extrahiert.

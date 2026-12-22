@@ -6,7 +6,7 @@ NENE2 ist ein JSON-first-Framework. Es verfügt über keine eingebaute `multipar
 
 Base64-Encoding erhöht die Payload-Größe um etwa 33%. Eine 2-MiB-Datei wird zu ~2,7 MiB Base64-Zeichen vor dem JSON-Envelope-Overhead.
 
-NENEs Standardwert für `requestMaxBodyBytes` ist **1 MiB**. Das bedeutet, Dateien größer als ~750 KB werden mit `413 Request Entity Too Large` abgelehnt, bevor der Route-Handler aufgerufen wird.
+Der Standardwert von NENE2 für `requestMaxBodyBytes` ist **1 MiB**. Das bedeutet, Dateien größer als ~750 KB werden mit `413 Request Entity Too Large` abgelehnt, bevor der Route-Handler aufgerufen wird.
 
 **`requestMaxBodyBytes` immer auf mindestens 1,4× der gewünschten Dateigrößenbegrenzung setzen:**
 
@@ -49,7 +49,7 @@ Dies lehnt korrekt ein PHP-Skript ab, das als `avatar.jpg` hochgeladen wird — 
 
 ## Dateigrößen-Validierung
 
-Die **dekodierten Byte-Anzahl** validieren, nicht die Länge des Base64-Strings:
+Die **dekodierte Byte-Anzahl** validieren, nicht die Länge des Base64-Strings:
 
 ```php
 $size = strlen($bytes);  // Bytes nach base64_decode(), nicht strlen($base64String)

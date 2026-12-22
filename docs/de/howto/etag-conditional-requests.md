@@ -13,7 +13,7 @@ ETags ermöglichen es Clients, das erneute Herunterladen unveränderter Inhalte 
 
 ## ETag-Generierung
 
-Einen starken ETag aus dem Ressourceninhalt als doppelt-gequoteter MD5-Wert generieren:
+Einen starken ETag aus dem Ressourceninhalt als MD5-Wert in doppelten Anführungszeichen generieren:
 
 ```php
 final readonly class Article
@@ -26,7 +26,7 @@ final readonly class Article
 }
 ```
 
-Die ETag-Generierung an einem Ort behalten (eine Methode auf der Entität), damit eine Algorithmusänderung (z. B. auf SHA-256) eine einzige Bearbeitung ist.
+Die ETag-Generierung an einem Ort behalten (eine Methode auf der Entität), damit ein Algorithmuswechsel (z. B. auf SHA-256) nur eine einzige Änderung erfordert.
 
 ## Bedingtes GET — 304 Not Modified
 
@@ -57,7 +57,7 @@ private function get(ServerRequestInterface $request): ResponseInterface
 - `If-None-Match`: exakter ETag-Match → 304
 - `If-Modified-Since`: String-Vergleich `$ifModifiedSince >= $lastModified` → 304
 
-Immer denselben `$etag`-Wert in beiden dem `check()`-Aufruf und dem `withHeader('ETag', $etag)`-Aufruf übergeben. Separate Generierung riskiert Abweichungen.
+Immer denselben `$etag`-Wert sowohl an den `check()`-Aufruf als auch an den `withHeader('ETag', $etag)`-Aufruf übergeben. Separate Generierung riskiert Abweichungen.
 
 ### Last-Modified-Format
 
@@ -101,11 +101,11 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### If-Match: * Wildcard
 
-Ein Client kann `If-Match: *` senden, um zu bedeuten: "fortfahren, wenn die Ressource überhaupt existiert". `ConditionalWriteHelper` lässt dies bedingungslos durch. **Der Aufrufer ist dafür verantwortlich, 404 zurückzugeben, wenn die Ressource nicht existiert** — den Datensatz zuerst abrufen und mit einer 404 absichern.
+Ein Client kann `If-Match: *` senden, um auszudrücken: "fortfahren, wenn die Ressource überhaupt existiert". `ConditionalWriteHelper` lässt dies bedingungslos durch. **Der Aufrufer ist dafür verantwortlich, 404 zurückzugeben, wenn die Ressource nicht existiert** — den Datensatz zuerst abrufen und mit einer 404 absichern.
 
 ### If-Match optional machen
 
-Standardmäßig (`$require = true`) gibt ein fehlender `If-Match` 428 zurück. Um Schreibvorgänge ohne Vorbedingungsheader zu erlauben:
+Standardmäßig (`$require = true`) führt ein fehlender `If-Match` zu 428. Um Schreibvorgänge ohne Vorbedingungsheader zu erlauben:
 
 ```php
 ConditionalWriteHelper::check($request, $this->problems, $article->etag(), require: false);
@@ -153,7 +153,7 @@ return $this->json->create($this->serialize($article), 201)
 | Wo geprüft | HTTP-Header | Request-Body |
 | Granularität | Inhalts-Hash | Ganzzahlzähler |
 | Client muss verfolgen | ETag-Wert | Versionsnummer |
-| Am besten für | HTTP-Caching + optimistisches Sperren | API-Level-Konflikteerkennung |
+| Am besten für | HTTP-Caching + optimistisches Sperren | Konflikterkennung auf API-Ebene |
 
 Sie können zusammen verwendet werden: ETag für HTTP-Caching, Version für DB-Level-Konflikterkennung (siehe [optimistic-locking.md](optimistic-locking.md)).
 

@@ -57,7 +57,7 @@ if ($endsAt <= $startsAt) {
 }
 ```
 
-Drei DB-Level-Prüfungen durch Anwendungsebene-Validierung gesichert:
+Drei Regeln werden durch Validierung auf Anwendungsebene durchgesetzt (die ersten beiden zusätzlich durch DB-`CHECK`-Constraints):
 - `price >= 0` — kostenlose Sales erlaubt (`0`), negative Preise nicht
 - `quantity > 0` — Sales mit Null-Menge können nicht erstellt werden
 - `ends_at > starts_at` — Zeitinversion abgelehnt
@@ -147,7 +147,7 @@ if ($user === null) {
 ### ATK-04 — Negative Sale-ID in URL 🚫 BLOCKED
 
 **Angriff**: `POST /sales/-1/purchase`.
-**Ergebnis**: BLOCKED — negative ID löst zu keinem gefundenen Sale auf; nicht 201.
+**Ergebnis**: BLOCKED — für die negative ID wird kein Sale gefunden; nicht 201.
 
 ---
 
@@ -234,11 +234,11 @@ Server-seitige Zeitfenster-Prüfung, Lagerbestand-Zähler-Guard, UNIQUE-Constrai
 | Anti-Muster | Risiko |
 |---|---|
 | Client-geliefertem Timestamp für Zeitprüfung vertrauen | Clients senden vergangene/zukünftige Timestamps, um das Fenster zu umgehen |
-| Kein `UNIQUE(sale_id, user_id)` | Gleichzeitige Anfragen erlauben demselben Benutzer unter Last zweimal zu kaufen |
+| Kein `UNIQUE(sale_id, user_id)` | Gleichzeitige Anfragen erlauben demselben Benutzer unter Last, zweimal zu kaufen |
 | Lagerbestand ohne Race-Condition-Guard prüfen | Zwischen Lagerbestand-Prüfung und Einfügen kann eine andere Anfrage den Bestand erschöpfen |
-| Sale-Erstellung mit `quantity: 0` erlauben | Sale mit Null-Menge kann nie gekauft werden; verwirrenden Edge Case |
-| `price: -999` akzeptieren | Negativpreis-Kauf schreibt dem Käufer gut statt ihn zu belasten |
+| Sale-Erstellung mit `quantity: 0` erlauben | Sale mit Null-Menge kann nie gekauft werden; verwirrender Edge Case |
+| `price: -999` akzeptieren | Negativpreis-Kauf schreibt dem Käufer Geld gut, statt ihn zu belasten |
 | Keine Benutzer-Existenzprüfung | Ghost-User-IDs (nicht in DB) umgehen Audit-Trails |
 | `$endsAt >= $startsAt` (Gleichheit erlauben) | Gleicher Start/Ende erzeugt Null-Dauer-Fenster — sofort abgelaufen |
-| Nicht-numerischer X-User-Id akzeptiert | `"admin"`-String zu `(int)` gecastet wird `0`; umgeht Auth |
+| Nicht-numerischer X-User-Id akzeptiert | Der String `"admin"` wird durch den `(int)`-Cast zu `0`; umgeht Auth |
 | 409 für Zeitfenster-Fehler zurückgeben | Zeitverletzungen sind Business-Validierungsfehler (422), keine Zustandskonflikte |

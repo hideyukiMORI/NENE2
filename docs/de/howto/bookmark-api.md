@@ -107,7 +107,7 @@ Ein Aufruf von `/users/999/bookmarks` als anderer Benutzer gibt 404 zurück (nic
 | Kein `UNIQUE(user_id, item_id)` | Benutzer kann dasselbe Element mehrfach mit einem Lesezeichen versehen; verwirrende Duplikate |
 | Bei doppeltem Lesezeichen 200 zurückgeben | Client kann "hinzugefügt" nicht von "bereits vorhanden" unterscheiden; 409 verwenden |
 | `item_id` als String aus dem Body akzeptieren | JSON-Typkonfusion: `"5"` ≠ `5`; `is_int()` verwenden |
-| `/{itemId}` vor `/count` registrieren | `GET /users/1/bookmarks/count` löst zu `itemId = "count"` auf (falscher Handler) |
+| `/{itemId}` vor `/count` registrieren | `GET /users/1/bookmarks/count` wird zu `itemId = "count"` aufgelöst (falscher Handler) |
 | Keine Benutzer-Existenzprüfung | Nicht existierende userId gibt leere Liste statt 404 zurück |
 | Kein User-Scoping in Abfragen | Benutzer A sieht die Lesezeichen von Benutzer B (IDOR) |
 | Kein Collection-Standard | Fehlendes `collection`-Feld führt zu Absturz oder `NULL` in der DB |

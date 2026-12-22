@@ -115,12 +115,12 @@ Dann `available = capacity - reserved`. Niemals alle Reservierungen abrufen, um 
 ## 5. Nebenläufigkeit: TOCTOU und wann es wichtig ist
 
 Das explizite Prüfen-dann-Einfügen-Muster hat ein **TOCTOU (Time-of-Check / Time-of-Use)-Fenster**:
-Zwei gleichzeitige Anfragen können beide die Kapazitätsprüfung bestehen und dann beide versuchen zu INSERT.
+Zwei gleichzeitige Anfragen können beide die Kapazitätsprüfung bestehen und dann beide versuchen, ein INSERT auszuführen.
 
 | Datenbank | Verhalten |
 |---|---|
 | **SQLite** | Pro-Datenbank-Schreibserialisierung: nur ein Schreibvorgang läuft gleichzeitig. Das zweite INSERT trifft den UNIQUE-Constraint und wirft `DatabaseConstraintException`. Sicher. |
-| **PostgreSQL** unter hoher Nebenläufigkeit | Zwei Anfragen mit unterschiedlichen `user_id` können beide die `available > 0`-Prüfung bestehen und beide INSERT, was kurzzeitig die Kapazität um 1 überschreitet. Der UNIQUE-Constraint löst nicht aus (verschiedene Benutzer). |
+| **PostgreSQL** unter hoher Nebenläufigkeit | Zwei Anfragen mit unterschiedlichen `user_id` können beide die `available > 0`-Prüfung bestehen und beide ein INSERT ausführen, was kurzzeitig die Kapazität um 1 überschreitet. Der UNIQUE-Constraint löst nicht aus (verschiedene Benutzer). |
 
 **Fix für PostgreSQL**: Prüfung und INSERT in eine `SERIALIZABLE`-Transaktion einwickeln, oder
 `SELECT ... FOR UPDATE` auf der Slot-Zeile verwenden, um sie vor dem Lesen zu sperren:
@@ -173,7 +173,7 @@ public function testCancelFreesCapacity(): void
 ## Hinweise
 
 - Der UNIQUE-Constraint ist ein **Letztes-Mittel-Schutz** — er fängt Fehler in der Anwendungslogik auf.
-  Nie als primärem Kapazitätsdurchsetzer darauf verlassen, da er nicht zwischen Doppelbenutzer
+  Nie als primäre Kapazitätsdurchsetzung darauf verlassen, da er nicht zwischen doppeltem Benutzer
   und Überkapazität unterscheiden kann.
 - **Stornieren und neu reservieren**: Wenn ein Benutzer storniert, aus `reservations` löschen. Die Kapazitätsanzahl
   verringert sich automatisch über die `COUNT(r.id)`-Abfrage. Kein explizites „Slot-freigeben"-Update nötig.

@@ -1,6 +1,6 @@
 # How-to: Anfrage-Deduplizierung
 
-Doppelte Verarbeitung durch Netzwerkwiederholungen oder Doppelklicks mit einem `Idempotency-Key`-Header verhindern. Der Server cached Antworten pro Key und spielt sie bei nachfolgenden identischen Anfragen wieder ab.
+Doppelte Verarbeitung durch Netzwerkwiederholungen oder Doppelklicks mit einem `Idempotency-Key`-Header verhindern. Der Server cacht Antworten pro Key und spielt sie bei nachfolgenden identischen Anfragen wieder ab.
 
 ## Schema
 
@@ -51,7 +51,7 @@ $this->repo->store($key, 'POST', '/payments', 201, json_encode($result), $now, $
 return $this->json->create($result, 201);
 ```
 
-Das Feld `replayed: true` signalisiert Clients, dass die Antwort aus dem Cache bedient wurde.
+Das Feld `replayed: true` signalisiert Clients, dass die Antwort aus dem Cache geliefert wurde.
 
 ## Strikte Betragsvalidierung
 
@@ -85,6 +85,6 @@ $expiresAt = (new \DateTimeImmutable($now, new \DateTimeZone('UTC')))
 
 - **SQL-Injection via Key-Header**: parametrisierte Abfragen speichern bösartige Keys als Literale.
 - **Replay-Flut**: 10 identische Anfragen erstellen genau 1 Datensatz in der Geschäftstabelle.
-- **Nur-Leerzeichen-Key**: `trim()` vor Leer-Prüfung verhindert `"   "` als gültigen Key.
+- **Nur-Leerzeichen-Key**: `trim()` vor Leer-Prüfung verhindert, dass `"   "` als gültiger Key akzeptiert wird.
 - **Typ-Injection in numerischen Feldern**: `ctype_digit()`-Prüfung lehnt partielle Integer-Strings ab.
 - **Keine internen Lecks**: 400/422-Antworten enthalten nur die `error`- oder `errors`-Felder — keine Pfade, Stack-Traces oder Engine-Details.

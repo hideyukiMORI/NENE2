@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT248 (`NENE2-FT/flowlog`) — Content-Genehmigungsworkflow-API
 > **ATK**: FT248 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Demonstriert einen Post-Publikations-Lebenszyklus, bei dem ein `PostStatus` `BackedEnum` den Übergangsgraphen über `canTransitionTo()` besitzt, ungültige Übergänge `InvalidTransitionException → 409` auslösen und die Ablehnung einen optionalen Grund trägt. Enthält eine vollständige Cracker-Mindset-Angriffsbewertung.
+Demonstriert einen Post-Publikations-Lebenszyklus, bei dem ein `PostStatus` `BackedEnum` den Übergangsgraphen über `canTransitionTo()` besitzt, ungültige Übergänge `InvalidTransitionException → 409` auslösen und bei einer Ablehnung optional ein Grund angegeben werden kann. Enthält eine vollständige Cracker-Mindset-Angriffsbewertung.
 
 ---
 
@@ -226,7 +226,7 @@ GET /posts?status=published
 
 **Beobachtet**: `201 Created` — das `author`-Feld wird wörtlich aus dem Request-Body entnommen ohne Verifizierung. Jeder String wird akzeptiert.
 
-**Urteil**: **EXPONIERT** — `author` ist benutzerseitig angegeben ohne kryptographische Bindung. In der Produktion `author` aus der authentifizierten Sitzung/dem Token ableiten, niemals aus dem Request-Body.
+**Urteil**: **EXPONIERT** — `author` wird vom Benutzer angegeben und ist nicht kryptografisch gebunden. In der Produktion `author` aus der authentifizierten Sitzung/dem Token ableiten, niemals aus dem Request-Body.
 
 ---
 
@@ -252,7 +252,7 @@ GET /posts?status=published
 {"title": "<script>alert(1)</script>", "author": "x"}
 ```
 
-**Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API HTML-kodiert Ausgabe nicht.
+**Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API kodiert die Ausgabe nicht als HTML.
 
 **Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss vor dem Einfügen in HTML bereinigen.
 
@@ -340,7 +340,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # zweite Ablehnung
 | ATK-11 | Ablehnen ohne Grund (optional) | ACCEPTED BY DESIGN |
 | ATK-12 | Doppelte Ablehnung | BLOCKIERT |
 
-**Reale Schwachstellen vor dem Produktionseinsatz zu beheben**:
+**Echte Schwachstellen, die vor dem Produktionseinsatz zu beheben sind**:
 1. **ATK-01** — Authentifizierung und rollenbasierte Autorisierung hinzufügen (Prüfer-Rolle für approve/reject)
 2. **ATK-06** — `author` aus verifizierter Identität ableiten, niemals aus dem Request-Body
 3. **ATK-09** — `ctype_digit()`-Schutz für ID-Pfadparameter hinzufügen

@@ -178,7 +178,7 @@ private function handleCreate(ServerRequestInterface $request): ResponseInterfac
 $reminder->remindAt  // → '2026-06-15T09:00:00+09:00'
 ```
 
-Dies respektiert die Absicht des Benutzers und vermeidet implizite Zeitzonenkonvertierung. Wenn die Anwendung UTC-Normalisierung für die SQL-Sortierung/-Vergleich benötigt, eine separate `remind_at_utc`-Spalte hinzufügen, die bei Schreibzeit berechnet wird.
+Dies respektiert die Absicht des Benutzers und vermeidet implizite Zeitzonenkonvertierung. Wenn die Anwendung UTC-Normalisierung für die SQL-Sortierung/-Vergleich benötigt, eine separate `remind_at_utc`-Spalte hinzufügen, die beim Schreiben berechnet wird.
 
 ---
 
@@ -198,7 +198,7 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 
 ## Verwandte Themen
 
-- FT181 — reminderlog: ISO 8601-Datums-/Zeit-Validierung & Zeitzone-bewusste API  
+- FT181 — reminderlog: ISO 8601-Datums-/Zeit-Validierung & zeitzonenbewusste API  
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Datum und Zeit im Internet  
 - [IANA Time Zone Database](https://www.iana.org/time-zones) — UTC-Offset-Referenz  
 - `docs/howto/json-merge-patch.md` — verwendet ebenfalls isoDatetime für created_at

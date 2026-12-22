@@ -108,7 +108,7 @@ public function update(int $id, string $title, string $body, string $now): bool
 Die Versionsnummer wird gelesen, in PHP inkrementiert und dann zurückgeschrieben. Ohne eine
 Transaktion können gleichzeitige Aktualisierungen doppelte Versionsnummern erzeugen — der
 `UNIQUE(article_id, version)`-Constraint fängt dies ab, aber das `UPDATE` in `articles` könnte
-bereits erfolgreich sein, bevor der `INSERT` in `article_versions` fehlschlägt, wodurch der
+bereits erfolgreich sein, bevor der `INSERT` in `article_versions` fehlschlägt, wodurch die
 `current_version` des Artikels seiner Verlaufsaufzeichnung voraus sein könnte.
 
 ---
@@ -194,7 +194,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 **Auswirkung**: Ein Angreifer kann Draft-Inhaltsverlauf aufzählen, den der Autor möglicherweise nicht veröffentlichen wollte.
 
-**Urteil**: **EXPONIERT** — alle Lesevorgänge besitzbereichsbegrenzen: nur der Artikelbesitzer (oder Rollen mit expliziter Leseberechtigung) sollte den Versionsverlauf sehen.
+**Urteil**: **EXPONIERT** — alle Lesevorgänge auf den Besitzer beschränken: nur der Artikelbesitzer (oder Rollen mit expliziter Leseberechtigung) sollte den Versionsverlauf sehen.
 
 ---
 
@@ -206,7 +206,7 @@ Keine Transaktion oder Zeilensperre umschließt die Lese-Schreib-Sequenz.
 **Angriff**: Zwei gleichzeitige `PUT /articles/1`-Anfragen lesen beide `current_version = 3`.
 Beide berechnen `nextVersion = 4`. Eine gelingt (fügt Version 4 ein); die andere schlägt beim
 `UNIQUE(article_id, version)`-Constraint fehl — aber das `UPDATE articles` könnte bereits erfolgreich
-sein und `current_version = 4` für beide gesetzt haben, mit nur einem Versionseintrag im Verlauf.
+gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nur einem Versionseintrag im Verlauf.
 
 **Urteil**: **EXPONIERT** — `find` + `UPDATE` + `INSERT` in eine DB-Transaktion einschließen.
 `UPDATE articles SET current_version = current_version + 1` für atomares Inkrement verwenden.
@@ -233,7 +233,7 @@ sein und `current_version = 4` für beide gesetzt haben, mit nur einem Versionse
 
 **Auswirkung**: Ein Artikel mit Tausenden von Versionen gibt alle Zeilen in einer einzigen Antwort zurück, was Speicherdruck und langsame Abfragen verursacht.
 
-**Urteil**: **EXPONIERT** — Paginierung (`LIMIT ? OFFSET ?`) zum Versions-Listen-Endpunkt hinzufügen. Maximale Versionen pro Artikel begrenzen.
+**Urteil**: **EXPONIERT** — Paginierung (`LIMIT ? OFFSET ?`) zum Versions-Listen-Endpunkt hinzufügen. Eine Obergrenze für die Anzahl der Versionen pro Artikel erwägen.
 
 ---
 
@@ -267,7 +267,7 @@ POST /articles/1/rollback  {"version": 1}
 
 **Risiko**: `body` akzeptiert Strings beliebiger Länge ohne Validierung.
 
-**Auswirkung**: Mehrmegabyte-Bodies verbrauchen bei jedem Lesen Speicher und Arbeitsspeicher.
+**Auswirkung**: Mehrmegabyte-Bodies verbrauchen bei jedem Lesen Speicherplatz und Arbeitsspeicher.
 
 **Urteil**: **EXPONIERT** — eine Body-Längenprüfung hinzufügen (z.B. `strlen($body) > 1_000_000 → 422`).
 Request-Größen-Middleware als äußere Grenze verwenden.

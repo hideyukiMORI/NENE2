@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT347 (`NENE2-FT/votelog`) — Benutzer-spezifisches Upvote/Downvote mit Toggle-Off (gleiche Richtung zweimal entfernt Stimme), Richtungswechsel (auf→ab atomar), Score-Aggregation (Upvotes − Downvotes), UNIQUE(user_id, item_id)-Bedingung, 15 Tests BESTANDEN.
 
-Diese Anleitung zeigt, wie ein Reddit/Stack Overflow-ähnliches Abstimmungssystem implementiert wird: Jeder Benutzer kann eine Stimme pro Element abgeben, sie durch erneute Abstimmung in derselben Richtung ausschalten oder die Richtung ändern.
+Diese Anleitung zeigt, wie ein Reddit/Stack Overflow-ähnliches Abstimmungssystem implementiert wird: Jeder Benutzer kann eine Stimme pro Element abgeben, sie durch erneute Abstimmung in derselben Richtung zurücknehmen oder die Richtung ändern.
 
 ## Schema
 
@@ -66,7 +66,7 @@ POST /items/1/vote
 
 ## Toggle-Off (Gleiche Richtung zweimal)
 
-In **derselben Richtung** ein zweites Mal abstimmen entfernt die Stimme:
+Ein zweites Abstimmen in **derselben Richtung** entfernt die Stimme:
 
 ```php
 // Erste Stimme
@@ -82,7 +82,7 @@ POST /items/1/vote  {"user_id": 42, "direction": "up"}
 
 ## Richtungswechsel
 
-In die **entgegengesetzte Richtung** abstimmen kippt die bestehende Stimme atomar:
+Eine Abstimmung in die **entgegengesetzte Richtung** kippt die bestehende Stimme atomar:
 
 ```php
 // Mit Upvote beginnen
@@ -178,7 +178,7 @@ FROM votes
 WHERE item_id = ?
 ```
 
-`COALESCE(..., 0)` stellt Null-Werte sicher, wenn keine Stimmen existieren (SUM einer leeren Menge gibt NULL zurück).
+`COALESCE(..., 0)` stellt sicher, dass 0 geliefert wird, wenn keine Stimmen existieren (SUM einer leeren Menge gibt NULL zurück).
 
 ### Stimm-UPSERT-Muster
 

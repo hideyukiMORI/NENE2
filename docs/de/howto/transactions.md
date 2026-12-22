@@ -64,7 +64,7 @@ Dies ist ein stiller Fehler: Der Code kompiliert, PHPStan kann ihn nicht erkenne
 
 ## Rollback-Verhalten
 
-`transactional()` fängt `Throwable`, rollt zurück, dann wirft es erneut. Der Aufrufer erhält die ursprüngliche Exception.
+`transactional()` fängt `Throwable`, rollt zurück und wirft die Exception dann erneut. Der Aufrufer erhält die ursprüngliche Exception.
 
 ```php
 try {
@@ -142,7 +142,7 @@ assertSame(10, $this->inventory->getStock(1), 'Widget muss auf 10 zurückgerollt
 assertSame(0, $this->orders->count(), 'Keine Bestellung erstellt');
 ```
 
-Unit-Tests, die Repositories mocken, können diese Klasse von Fehler nicht erfassen — nur Integrationstests, die dieselbe SQLite/MySQL-Verbindung teilen, können die Rollback-Korrektheit verifizieren.
+Unit-Tests, die Repositories mocken, können diese Klasse von Fehler nicht erfassen — nur Integrationstests, die gegen eine echte SQLite-/MySQL-Datenbank laufen, können die Rollback-Korrektheit verifizieren.
 
 ---
 

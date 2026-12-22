@@ -50,7 +50,7 @@ public const string TOKEN_PATTERN = '/\A[0-9a-f]{32}\z/';
 $token = bin2hex(random_bytes(16));
 ```
 
-`random_bytes(16)` generiert kryptografisch sichere 128-Bit-Zufallsdaten. Die Hex-Darstellung besteht aus 32 Zeichen. Dies ist dasselbe Entropieniveau wie UUID v4 (122 nutzbare Bits).
+`random_bytes(16)` generiert kryptografisch sichere 128-Bit-Zufallsdaten. Die Hex-Darstellung besteht aus 32 Zeichen. Dies ist vergleichbar mit der Entropie von UUID v4 (122 zufällige Bits).
 
 ## expires_at-Validierung
 
@@ -153,11 +153,11 @@ private function uid(ServerRequestInterface $req): ?int
 | Anti-Muster | Risiko |
 |---|---|
 | Kurze/sequenzielle Token verwenden (4-stelliger PIN) | In Millisekunden per Brute-Force knackbar; mindestens 128-Bit-Zufall verwenden |
-| Token ohne `UNIQUE`-Constraint speichern | Doppeltes Token-Collision verursacht Verwirrung bei der Einlösung |
+| Token ohne `UNIQUE`-Constraint speichern | Eine Kollision doppelter Token verursacht Verwirrung bei der Einlösung |
 | `status === 'pending'` mit losem Vergleich prüfen | PHP `'0' == false`; immer striktes `===` verwenden |
 | Keine Ablaufvalidierung bei Einlösung | Abgelaufene Einladungen bleiben dauerhaft einlösbar |
 | 403 bei Einladungslisten-IDOR-Prüfung zurückgeben | Enthüllt, dass Zielbenutzer existiert; 404 verwenden, um Enumeration zu verbergen |
-| Atomare Einlösung ohne Transaktion | Gleichzeitige Anfragen können beide `pending` sehen und beide erfolgreich sein — Doppeleinlösung |
+| Einlösung ohne Transaktion | Gleichzeitige Anfragen können beide `pending` sehen und beide erfolgreich sein — Doppeleinlösung |
 | Soft Delete (`deleted_at`) statt Status-Spalte | Status-Spalte ist selbstdokumentierend; `pending`/`used` ist klarer als null/nicht-null |
-| Beliebige Strings als `expires_at` akzeptieren | SQL-injectable wenn nicht parametrisiert; parametrisierte Abfrage + Formatvalidierung verwenden |
+| Beliebige Strings als `expires_at` akzeptieren | Anfällig für SQL-Injection, wenn nicht parametrisiert; parametrisierte Abfrage + Formatvalidierung verwenden |
 | Status bei abgelaufenem Token auf `pending` zurücksetzen | Ermöglicht die Wiederverwendung von legitim abgelaufenen Tokens |

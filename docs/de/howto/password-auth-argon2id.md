@@ -1,6 +1,6 @@
 # How-to: Passwort-Authentifizierung mit Argon2id
 
-> **FT-Referenz**: FT331 (`NENE2-FT/pwdlog`) — Benutzerregistrierung und Login mit Argon2id-Passwort-Hashing, Passwort/Hash niemals in Antworten exponiert, Benutzer-Enumerations-Prävention (gleiche 401 für falsches Passwort und unbekannte E-Mail), algorithmische Migrations-Rehash, 14 Tests / 40 Assertions PASS.
+> **FT-Referenz**: FT331 (`NENE2-FT/pwdlog`) — Benutzerregistrierung und Login mit Argon2id-Passwort-Hashing, Passwort/Hash niemals in Antworten exponiert, Benutzer-Enumerations-Prävention (gleiche 401 für falsches Passwort und unbekannte E-Mail), Rehash bei Algorithmus-Migration, 14 Tests / 40 Assertions PASS.
 
 Diese Anleitung zeigt, wie sichere passwortbasierte Authentifizierung aufgebaut wird: Passwörter sicher mit Argon2id speichern, Anmeldedaten niemals in Antworten preisgeben und verhindern, dass Angreifer registrierte E-Mail-Adressen aufzählen.
 
@@ -98,7 +98,7 @@ $hash = password_hash($plaintext, PASSWORD_ARGON2ID);
 // $plaintext               — Klartext-Speicherung
 ```
 
-PHPs `password_hash(PASSWORD_ARGON2ID)` führt automatisch:
+PHPs `password_hash(PASSWORD_ARGON2ID)` erledigt automatisch Folgendes:
 - Generiert ein zufälliges Salt pro Hash
 - Speichert Algorithmus, Parameter, Salt und Digest in einem String
 - Widersteht GPU-Brute-Force (speicherintensiv)

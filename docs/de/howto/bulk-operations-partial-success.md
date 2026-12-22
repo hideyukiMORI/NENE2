@@ -5,7 +5,7 @@
 Demonstriert die Behandlung von Bulk-API-Operationen, bei denen einige Elemente erfolgreich sein können und andere nicht.
 Jedes Element wird unabhängig verarbeitet — ein Validierungsfehler bei Element N bricht die Verarbeitung von Element N+1 nicht ab.
 Die Antwort enthält zwei Arrays: `created` (erfolgreich) und `errors` (fehlgeschlagen mit Gründen).
-HTTP 207 Multi-Status wird zurückgegeben, wenn es eine Mischung gibt; 201 Created, wenn alle erfolgreich sind.
+HTTP 207 Multi-Status wird zurückgegeben, wenn mindestens ein Element fehlschlägt; 201 Created, wenn alle erfolgreich sind.
 
 ---
 
@@ -59,7 +59,7 @@ final readonly class BulkResult
 }
 ```
 
-`created` enthält die erfolgreich erstellten Einträge. `errors` enthält pro-Element-Fehlerbeschreibungen. `hasErrors()` ist ein einfaches Prädikat, das der Controller verwendet, um den HTTP-Statuscode zu wählen.
+`created` enthält die erfolgreich erstellten Einträge. `errors` enthält Fehlerbeschreibungen pro Element. `hasErrors()` ist ein einfaches Prädikat, das der Controller verwendet, um den HTTP-Statuscode zu wählen.
 
 ---
 
@@ -132,7 +132,7 @@ public function bulkDelete(array $ids): array
 }
 ```
 
-Nicht-gefundene IDs werden verfolgt, brechen aber die Operation nicht ab. Die Antwort ermöglicht es dem Aufrufer zu prüfen, welche IDs tatsächlich gelöscht wurden und welche bereits fehlten. 200 zurückzugeben (nicht 207) ist hier sinnvoll, da alle angeforderten Löschvorgänge entweder erfolgreich waren oder bereits nicht vorhanden waren — es gibt keinen "Fehler"-Zustand.
+Nicht-gefundene IDs werden verfolgt, brechen aber die Operation nicht ab. Die Antwort ermöglicht es dem Aufrufer zu prüfen, welche IDs tatsächlich gelöscht wurden und welche bereits fehlten. 200 zurückzugeben (nicht 207) ist hier sinnvoll, da jedes angeforderte Element entweder gelöscht wurde oder bereits nicht mehr vorhanden war — es gibt keinen "Fehler"-Zustand.
 
 ---
 

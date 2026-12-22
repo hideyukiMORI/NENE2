@@ -6,9 +6,9 @@ Dies ist eine Entwicklungsannehmlichkeit, keine Produktions-Backdoor.
 
 ## Position
 
-Der lokale MCP-Server kann nur-lesende Inspektionstools und sichere Validierungskommandos auf dem lokalen NENE2-Checkout des Entwicklers exponieren.
+Ein lokaler MCP-Server kann Lese- und Schreib-Tools bereitstellen, die auf den ausgelieferten OpenAPI-Katalog abgestimmt sind. Schreib-Tools erfordern ein JWT, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist.
 
-Verwendet:
+Er sollte Folgendes verwenden:
 
 - Öffentliche lokale HTTP-API
 - Committete Dokumentation
@@ -29,7 +29,7 @@ Ruft standardmäßig die lokale API unter `http://localhost:8200` auf. Basis-URL
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://localhost:8200 app php tools/local-mcp-server.php
 ```
 
-Bei Ausführung des Servers in Docker gegen den Compose-`app`-Service:
+Bei Ausführung des Servers in Docker gegen den Compose-`app`-Service den Service-Namen als API-Basis-URL verwenden:
 
 ```bash
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
@@ -39,7 +39,7 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/loc
 
 Lese-Tools (`getHealth`, `listExampleNotes`, `getExampleNoteById` usw.) benötigen nur den `app`-Container.
 
-Schreib-Tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) rufen Endpunkte auf, die in der Datenbank persistieren. Vor dem Aufruf von Schreib-Tools MySQL starten und Migrationen anwenden:
+Schreib-Tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) rufen Endpunkte auf, die in der Datenbank persistieren. Vor dem Aufruf von Schreib-Tools MySQL starten und Migrationen anwenden (ohne diesen Schritt liefern Schreibaufrufe HTTP 500 ohne weitere Details; in diesem Fall zuerst prüfen, ob MySQL läuft und die Migrationen angewendet sind):
 
 ```bash
 docker compose up -d mysql
@@ -56,7 +56,7 @@ Tools werden aus `docs/mcp/tools.json` geladen. Nur-lesende (`safety: read`) und
 
 Lese-Tools (`getHealth`, `getFrameworkSmoke`, `listExampleNotes`, `getExampleNoteById`) mappen auf HTTP GET. Argumente werden zu Pfadparametern oder Query-String-Werten.
 
-Schreib-Tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) mappen jeweils auf HTTP POST, PUT und DELETE.
+Schreib-Tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) mappen jeweils auf HTTP POST, PUT und DELETE. Pfadparameter werden aus den Argumenten eingesetzt; die übrigen Argumente werden als JSON-Request-Body gesendet.
 
 ## Was Nicht Zu Verwenden Ist
 
@@ -67,14 +67,14 @@ Schreib-Tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteB
 
 ## Erlaubte Operationen für Lokale Tools
 
-- Commetteten MCP-Katalog lesen
+- Committeten MCP-Katalog lesen
 - `http://localhost:8200/` und andere dokumentierte lokale API-Routen aufrufen
 - `X-Request-Id`-Metadaten aus HTTP-Antworten zurückgeben
 - Dokumentierte Validierungskommandos aus `docs/integrations/local-ai-commands.md` ausführen
 
 ## Tool-Form
 
-Lokale Tools sollten existierenden Katalog- oder OpenAPI-Operationen mappen, wenn praktisch.
+Lokale Tools sollten, soweit praktikabel, auf vorhandene Katalog- oder OpenAPI-Operationen abgebildet werden.
 
 Empfohlene Metadaten:
 
@@ -85,7 +85,7 @@ Empfohlene Metadaten:
 - Ob das Tool HTTP aufruft
 - Ob das Tool Request-ID-Metadaten zurückgibt
 
-`admin`- und `destructive`-Tools liegen außerhalb des aktuellen lokalen MCP-Server-Anleitungsumfangs.
+`admin`- und `destructive`-Tools liegen außerhalb des Umfangs der aktuellen Anleitung zum lokalen MCP-Server.
 
 ### Ganzzahlige Pfadparameter
 
@@ -116,6 +116,6 @@ Kommandos, die Abhängigkeiten installieren, Datenbanken modifizieren, Releases 
 
 ## Produktionsgrenze
 
-Produktions-MCP-Tools sollten als Produktfunktionen mit Authentifizierung, Autorisierung, Audit und operativer Eigenverantwortung gestaltet werden.
+Produktions-MCP-Tools sollten als Produktfunktionen mit Authentifizierung, Autorisierung, Audit und klarer Betriebsverantwortung gestaltet werden.
 
 Die lokale MCP-Server-Konfiguration nicht als Produktionskonfiguration wiederverwenden.

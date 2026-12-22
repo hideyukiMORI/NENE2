@@ -1,7 +1,7 @@
 # How-to: Einmalige-Geheimnisse-API und ATK-01~12 Cracker-Angriffstest
 
 > **NENE2 Field Trial 184** — Cracker-Angriffstest-Zyklus (ATK-01~12).
-> Das Token IST die Anmeldedaten. Atomarer Verbrauch verhindert Race Conditions.
+> Das Token IST das Credential. Atomarer Verbrauch verhindert Race Conditions.
 
 ---
 
@@ -24,7 +24,7 @@ Sicherheitsanforderungen:
 |---------|------|------|-------------|
 | `POST` | `/secrets` | X-User-Id | Ein einmaliges Geheimnis erstellen |
 | `GET` | `/secrets` | X-User-Id | Eigene Geheimnisse auflisten (nur Metadaten, keine Nachricht) |
-| `GET` | `/secrets/{token}` | — | Lesen + Verbrauchen (Token IST die Anmeldedaten) |
+| `GET` | `/secrets/{token}` | — | Lesen + Verbrauchen (Token IST das Credential) |
 | `DELETE` | `/secrets/{token}` | X-User-Id | Vor dem Lesen abbrechen (muss Eigentümer sein) |
 
 ---
@@ -34,15 +34,15 @@ Sicherheitsanforderungen:
 | ID | Angriffsvektor | Abwehr | Ergebnis |
 |----|----------------|--------|---------|
 | ATK-01 | SQL-Injection in Token | PDO-parametrisierte Abfragen | ✅ PASS |
-| ATK-02 | IDOR-mandantenübergreifendes Löschen | `WHERE token=? AND user_id=?` | ✅ PASS |
+| ATK-02 | IDOR: benutzerübergreifendes Löschen | `WHERE token=? AND user_id=?` | ✅ PASS |
 | ATK-03 | Mass Assignment (`consumed=1` im Body) | Nur serverseitige Felder | ✅ PASS |
 | ATK-04 | XSS-Payload in Nachricht | JSON-API — kein HTML-Rendering | ✅ PASS |
 | ATK-05 | Doppelt-kodiertes / fehlerhaftes Token | `/^[0-9a-f]{64}$/` Format-Prüfung | ✅ PASS |
-| ATK-06 | Auth-Bypass beim Lesen | Token IST die Anmeldedaten — per Design | ✅ PASS |
+| ATK-06 | Auth-Bypass beim Lesen | Token IST das Credential — per Design | ✅ PASS |
 | ATK-07 | Nachricht/Passwort als Nicht-String | `V::str()` erzwingt `is_string()` | ✅ PASS |
 | ATK-08 | 20-stelliger Overflow in limit/offset | `V::queryInt()` strlen > 18 Guard | ✅ PASS |
 | ATK-09 | ReDoS im limit-Parameter | `ctype_digit()` — O(n), kein Backtracking | ✅ PASS |
-| ATK-10 | Brute-Force-Token | `random_bytes(32)` = 2^256 Entropie | ✅ PASS |
+| ATK-10 | Brute Force auf das Token | `random_bytes(32)` = 2^256 Entropie | ✅ PASS |
 | ATK-11 | Race-Condition Double-Read | `UPDATE WHERE consumed=0` + rowCount-Prüfung | ✅ PASS |
 | ATK-12 | Header-Injection in X-User-Id | `V::userId()` erzwingt `ctype_digit()` | ✅ PASS |
 
@@ -80,7 +80,7 @@ if ($update->rowCount() === 0) {
 return Secret::fromRow($secret);
 ```
 
-**Warum das funktioniert:** SQLite und die meisten RDBMS garantieren, dass `UPDATE WHERE consumed=0` atomar ist. Nur ein gleichzeitiger Schreiber kann `consumed` von 0→1 ändern. Der Verlierer's `rowCount()` gibt 0 zurück.
+**Warum das funktioniert:** SQLite und die meisten RDBMS garantieren, dass `UPDATE WHERE consumed=0` atomar ist. Nur ein gleichzeitiger Schreiber kann `consumed` von 0→1 ändern. Das `rowCount()` des Verlierers gibt 0 zurück.
 
 ---
 
@@ -91,7 +91,7 @@ $token = bin2hex(random_bytes(32)); // 64 Hex-Zeichen = 32 Bytes = 256 Bits
 ```
 
 - `random_bytes()` verwendet das OS-CSPRNG (äquivalent zu `/dev/urandom`)
-- 2^256 Tokens bei 10^12 Versuchen/Sekunde ≈ 10^60 Jahre zum Brute-Force
+- 2^256 Tokens bei 10^12 Versuchen/Sekunde ≈ 10^60 Jahre für einen Brute-Force-Angriff
 - Tokens sind in der DB eindeutig (`UNIQUE`-Constraint)
 
 ---

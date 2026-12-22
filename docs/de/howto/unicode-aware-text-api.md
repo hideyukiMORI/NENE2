@@ -212,7 +212,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ### V-02 — Byte-Count-Überlauf via Multi-Byte-Zeichen ✅ SAFE
 
-**Risiko**: Wenn `strlen()` für Limits verwendet wird, wird ein Feld mit 50 japanischen Zeichen (150 Bytes) als „zu lang" abgelehnt, wenn es eigentlich bestehen sollte.
+**Risiko**: Wenn `strlen()` für Limits verwendet wird, wird ein Feld mit 50 japanischen Zeichen (150 Bytes) als „zu lang" abgelehnt, wenn es eigentlich bestehen sollte. Schlimmer noch: Ein 50 Byte langer ASCII-String, der in manchen Kodierungen zu 150 Bytes wird, könnte eine Byte-Limit-Prüfung umgehen.
 **Befund**: SAFE — `mb_strlen($value, 'UTF-8')` zählt Codepoints, nicht Bytes. 50 japanische Zeichen = 50 Codepoints → besteht `max: 50`. 51 japanische Zeichen = 51 → abgelehnt. Emoji (4 Bytes jeweils) korrekt als 1 Codepoint gezählt.
 
 ---
@@ -227,7 +227,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 ### V-04 — SQL-Injection via Unicode-Payload ✅ SAFE
 
 **Risiko**: Angreifer sendet SQL-Schlüsselwörter oder Injektions-Strings als Unicode-Namen/Bio/Tags, in der Hoffnung, Encoding-Normalisierung oder Dekodierung ändert den String zu etwas Gefährlichem.
-**Befund**: SAFE — Alle Abfragen verwenden PDO-Prepared-Statements. Der Test `"'; DROP TABLE profiles; --"` wird als Literal-String gespeichert, nicht als SQL interpretiert.
+**Befund**: SAFE — Alle Abfragen verwenden PDO-Prepared-Statements. Der Test `"'; DROP TABLE profiles; --"` wird als Literal-String gespeichert, nicht als SQL interpretiert. Die Tabelle existiert weiterhin, und Anfragen liefern nach einem solchen Schreibvorgang weiterhin 200.
 
 ---
 
@@ -248,14 +248,14 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 ### V-07 — JSON-Antwort-Kodierungs-Leck ✅ SAFE
 
 **Risiko**: Wenn der JSON-Encoder Literal-Nicht-ASCII-Bytes ohne ordnungsgemäße Content-Type-Charset-Deklaration ausgibt, könnten manche Clients die Kodierung falsch interpretieren.
-**Befund**: SAFE — Antwort hat `Content-Type: application/json` (Charset impliziert als UTF-8 per RFC 8259). `\uXXXX`-escapierte Ausgabe ist gültiges JSON und eindeutig.
+**Befund**: SAFE — Antwort hat `Content-Type: application/json` (Charset impliziert als UTF-8 per RFC 8259). `\uXXXX`-escapierte Ausgabe ist gültiges JSON und eindeutig. Clients mit Standard-Parsern erhalten immer korrekte Unicode-Werte.
 
 ---
 
 ### V-08 — ZWJ-Sequenz-Längen-Umgehung ✅ SAFE
 
-**Risiko**: Angreifer packt viele Graphem-Cluster in einen Namen, den `mb_strlen` als viele Codepoints zählt, in der Hoffnung, das Limit ist höher als die visuelle Darstellung.
-**Befund**: SAFE — `mb_strlen` zählt Codepoints, nicht Graphem-Cluster. `👨‍👩‍👧` (ZWJ-Sequenz von 5 Codepoints) zählt als 5, nicht 1.
+**Risiko**: Angreifer baut einen Namen aus Graphem-Clustern, die jeweils mehrere Codepoints enthalten, in der Hoffnung, dass das Limit nur sichtbare Zeichen zählt.
+**Befund**: SAFE — `mb_strlen` zählt Codepoints, nicht Graphem-Cluster. `👨‍👩‍👧` (ZWJ-Sequenz von 5 Codepoints) zählt als 5, nicht 1. Ein visuell 10 Zeichen langer Name mit ZWJ-Sequenzen kann mehr als 50 Codepoints verbrauchen und erreicht dann erwartungsgemäß das Limit.
 
 ---
 
@@ -269,7 +269,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 ### V-10 — Unicode-Normalisierungs-Kollision ✅ SAFE
 
 **Risiko**: Zwei Namen, die identisch aussehen, aber sich in der Normalisierungsform (NFC vs. NFD) unterscheiden, könnten als verschiedene Benutzer behandelt werden.
-**Befund**: SAFE — Die API erzwingt keine NFC-Normalisierung; sie speichert, was sie empfängt. Für Anwendungsfälle, die kanonische Eindeutigkeit erfordern (E-Mail-äquivalente Felder), vor der Speicherung zu NFC normalisieren und auf der normalisierten Form einen Unique-Index setzen.
+**Befund**: SAFE — Die API erzwingt keine NFC-Normalisierung; sie speichert, was sie empfängt. Für Anwendungsfälle, die kanonische Eindeutigkeit erfordern (E-Mail-äquivalente Felder), vor der Speicherung zu NFC normalisieren und auf der normalisierten Form einen Unique-Index setzen. Profilnamen dienen in diesem FT nur der Anzeige, daher ist eine Kollision kein Sicherheitsproblem.
 
 ---
 
@@ -296,7 +296,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 | Anti-Muster | Risiko |
 |---|---|
-| `strlen($name) > 50` für Zeichenlimit | Lehnt gültige 50-Zeichen-japanische Eingabe ab (150 Bytes); lässt 150-Zeichen-ASCII zu (unter Byte-Limit) |
+| `strlen($name) > 50` für Zeichenlimit | Lehnt eine gültige japanische Eingabe mit 50 Zeichen ab (150 Bytes); lässt 150-Zeichen-ASCII zu (unter Byte-Limit) |
 | Keine Null-Byte-Prüfung | `"Alice\x00Bob"` kann in C-String-Kontexten als `"Alice"` gespeichert werden; umgeht Eindeutigkeits-Prüfungen |
 | `preg_match('/^\w+$/', $name)` für Unicode-Namen | `\w` ist nur ASCII in PHP ohne das `u`-Flag; lehnt alle Nicht-ASCII-Eingaben ab |
 | ZWJ-Sequenzen in Länge ignorieren | ZWJ-Sequenzen zählen als mehrere Codepoints; erwartetes Verhalten mit `mb_strlen` |

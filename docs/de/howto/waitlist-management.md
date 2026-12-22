@@ -8,7 +8,7 @@ Erläutert dynamische Positionsberechnung, Zustandsmaschine, IDOR-Prävention un
 - Benutzer treten der Warteliste bei (optionale Notiz)
 - **Dynamische Positionsberechnung**: Position wird nicht in der DB gespeichert, sondern per `COUNT(*)` berechnet
 - Zustandsmaschine: `waiting` → `approved` / `declined` (einseitig, nicht umkehrbar)
-- Nur wartende Benutzer können austreten (`approved`/`declined` danach nicht mehr möglich)
+- Nur wartende Benutzer können austreten (nach `approved`/`declined` nicht mehr möglich)
 - Admin listet alle Einträge, genehmigt und lehnt ab (`X-Admin-Key`-Header)
 - Benutzerantwort enthält keine `user_id` (IDOR-Prävention)
 
@@ -215,7 +215,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ## Verwandte Anleitungen
 
-- [System-Ankündigung-Verwaltung](system-announcement-management.md) — Admin-Key-Authentifizierungsmuster (ähnliches `hash_equals()`)
+- [Verwaltung von Systemankündigungen](system-announcement-management.md) — Admin-Key-Authentifizierungsmuster (ähnliches `hash_equals()`)
 - [Datenschutz-Einwilligungsverwaltung](privacy-consent-management.md) — UPSERT und idempotente Operationen
 - [Soft-Delete](soft-delete.md) — Lösch-Flag-Muster (Austritt ist physisches Löschen)
 - [Doppelbuchung verhindern](prevent-double-booking.md) — Konfliktvermeidung durch UNIQUE-Constraint

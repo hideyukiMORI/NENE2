@@ -1,7 +1,7 @@
 # How-to: Bestenliste & Punktzahl-Tracking-API
 
-Diese Anleitung zeigt, wie ein Bestenlisten-System mit Punktzahl-Einreichung, Top-N-Rankings mittels Benutzer-Bestes-Aggregation und persönlicher Punktzahlhistorie mit NENE2 aufgebaut wird.
-Muster demonstriert durch den **leaderboardlog** Field Trial (FT206).
+Diese Anleitung zeigt, wie ein Bestenlisten-System mit Punktzahl-Einreichung, Top-N-Rankings mittels Aggregation der Bestwerte pro Benutzer und persönlicher Punktzahlhistorie mit NENE2 aufgebaut wird.
+Das Muster wird im **leaderboardlog**-Feldversuch (FT206) demonstriert.
 
 ## Funktionen
 
@@ -61,7 +61,7 @@ Gibt den aktualisierten Bestwert bei 201 zurück:
 
 ## Top-N-Ranking-Abfrage
 
-Beste-pro-Benutzer-Ranking mit dichter Rangzuweisung in PHP:
+Ranking der Bestwerte pro Benutzer mit fortlaufender Rangzuweisung in PHP:
 
 ```php
 public function leaderboard(string $game, int $limit): array

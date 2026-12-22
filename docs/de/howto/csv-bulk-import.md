@@ -198,7 +198,7 @@ if (isset($seenEmails[$email])) {
 $seenEmails[$email] = true;
 ```
 
-Das Abfangen von DB-Constraint-Fehlern macht unklar, ob die Zeile tatsächlich eingefügt wurde und liefert unklare Fehlermeldungen. Die Vorab-Erkennung ist expliziter und UX-freundlicher.
+Das Abfangen von DB-Constraint-Fehlern macht unklar, ob die Zeile tatsächlich eingefügt wurde, und liefert unklare Fehlermeldungen. Die Vorab-Erkennung ist expliziter und UX-freundlicher.
 
 ### CRLF-Unterstützung
 
@@ -274,7 +274,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_DATABASE=ft_test \
 ```
 
 In Integrationstests prüfen:
-- 100-Zeilen-Massenimport wird korrekt vollständig INSERT eingefügt
+- Beim Massenimport von 100 Zeilen werden alle Zeilen korrekt per INSERT eingefügt
 - Teilerfolg: Nur gültige Zeilen werden in der DB gespeichert
 - Doppelte E-Mails im Batch werden erkannt und ausgeschlossen
 

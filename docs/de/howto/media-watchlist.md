@@ -147,7 +147,7 @@ CREATE TABLE watch_entries (
 );
 ```
 
-DB-`CHECK`-Constraints spiegeln die Enum-Fälle — wenn ein neuer Status zum Enum hinzugefügt wird, ohne den `CHECK` zu aktualisieren, schlägt das Insert auf DB-Ebene fehl. Beide synchron halten: den neuen Fall zum Enum, dem `CHECK` und einer Migration hinzufügen.
+DB-`CHECK`-Constraints spiegeln die Enum-Fälle — wenn ein neuer Status zum Enum hinzugefügt wird, ohne den `CHECK` zu aktualisieren, schlägt das Insert auf DB-Ebene fehl. Beide synchron halten: den neuen Fall im Enum, im `CHECK` und in einer Migration ergänzen.
 
 `rating CHECK(rating IS NULL OR ...)` erlaubt korrekt, dass die Spalte `NULL` ist, während der Bereich 1–5 erzwungen wird, wenn ein Wert vorhanden ist.
 

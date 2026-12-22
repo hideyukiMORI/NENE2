@@ -164,7 +164,7 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ### Sonderzeichen in LIKE maskieren
 
-`%` und `_` sind SQL-LIKE-Platzhalter. Benutzereingaben direkt zu übergeben führt zu unbeabsichtigten Treffern aller Einträge oder ähnlichem Verhalten wie SQL-Injection.
+`%` und `_` sind SQL-LIKE-Platzhalter. Benutzereingaben direkt zu übergeben, führt zu unbeabsichtigten Treffern aller Einträge oder zu einem Verhalten, das einer SQL-Injection nahekommt.
 
 ```php
 // FALSCH: Wenn Benutzer "%_" eingibt, treffen alle Einträge
@@ -178,7 +178,7 @@ private function escapeLike(string $value): string
 // SQL: WHERE name LIKE ? ESCAPE '!'
 ```
 
-`!` als Escape-Zeichen verwenden, um die doppelte Maskierungs-Hölle (SQL/PHP) mit Backslash zu vermeiden.
+`!` als Escape-Zeichen verwenden, um die Backslash-Maskierungshölle (doppelte Maskierung in SQL und PHP) zu vermeiden.
 
 ### Relevanz-Scoring
 
@@ -186,8 +186,8 @@ LIKE-Suche gibt allen Ergebnissen dasselbe Gewicht, aber `CASE WHEN` weist einfa
 
 | Score | Bedingung | Beispiel |
 |---|---|---|
-| 0 | Exakter Namenstrefffer | "Apple iPhone 15" mit "apple iphone 15" suchen |
-| 1 | Name beginnt mit Anfrage | Produkte die mit "Apple" beginnen |
+| 0 | Exakter Namenstreffer | "Apple iPhone 15" mit "apple iphone 15" suchen |
+| 1 | Name beginnt mit Anfrage | Produkte, die mit "Apple" beginnen |
 | 2 | In Name, Beschreibung oder Kategorie enthalten | Beschreibung enthält "ergonomic" |
 
 ```sql
@@ -202,7 +202,7 @@ Parameter werden in dieser Reihenfolge übergeben: `[$lq (für Exakttreffer), $p
 ### Autovervollständigung ist nur Präfix-Treffer
 
 Suche (`%query%`) und Autovervollständigung (`query%`) haben unterschiedliche Verwendungszwecke.
-"Enthält"-Suche in der Autovervollständigung würde für Vorhersagen unnatürlich wirken.
+"Enthält"-Suche in der Autovervollständigung würde bei Eingabevorschlägen unnatürlich wirken.
 
 ```php
 // Nur Präfix-Treffer: "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
@@ -231,7 +231,7 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 | Methode | Anwendung | Eigenschaften |
 |---|---|---|
-| `LIKE '%query%'` | SQLite / MySQL / PgSQL | Klein bis mittel. Kein Index (Präfix `LIKE 'q%'` hat Index) |
+| `LIKE '%query%'` | SQLite / MySQL / PgSQL | Klein bis mittel. Index greift nicht (beim Präfix-Muster `LIKE 'q%'` greift er) |
 | SQLite FTS5 virtuelle Tabelle | SQLite | Schnelle Volltextsuche. Tokenizer-Konfiguration, integriertes Ranking |
 | MySQL FULLTEXT | MySQL | `MATCH ... AGAINST` für AND/OR/Phrasensuche |
 | PostgreSQL `tsvector` | PgSQL | GIN-Index, sprachliches Stemming |

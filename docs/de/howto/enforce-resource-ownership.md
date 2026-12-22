@@ -64,7 +64,7 @@ public function delete(int $id, string $ownerId): bool
 
 **Warum SQL-Ebene besser als Anwendungsebene ist:**
 - Eine App-Level-Prüfung kann umgangen werden, wenn ein Entwickler vergisst, sie aufzurufen
-- Eine SQL-Level-Prüfung kann nicht übersprungen werden — die falsch-eigentümer-Zeile wird einfach nicht zurückgegeben
+- Eine SQL-Level-Prüfung kann nicht übersprungen werden — die Zeile eines falschen Eigentümers wird einfach nicht zurückgegeben
 - `null` für "nicht gefunden" und "falscher Eigentümer" zurückzugeben verhindert, dass der Aufrufer versehentlich auf einen Fall verzweigt, den er nicht kennen sollte
 
 ---

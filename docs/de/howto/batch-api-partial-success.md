@@ -18,7 +18,7 @@ JSON-Array-Bodies führen zwei Validierungsebenen ein:
 1. **Batch-Ebene** — Ist die Gesamtform der Anfrage gültig? (Schlüssel vorhanden? Ist es eine Liste? Liegt die Anzahl im Bereich?)
 2. **Element-Ebene** — Ist jedes einzelne Element gültig? (Typ? Bereich? Pflichtfelder?)
 
-Beide Ebenen gleich zu behandeln führt entweder zu Über-Ablehnung (ein schlechtes Element tötet den gesamten Batch)
+Beide Ebenen gleich zu behandeln führt entweder zu übermäßigem Ablehnen (ein fehlerhaftes Element lässt den gesamten Batch scheitern)
 oder Über-Akzeptanz (schlechte Elemente werden stillschweigend ignoriert).
 
 ---
@@ -27,12 +27,12 @@ oder Über-Akzeptanz (schlechte Elemente werden stillschweigend ignoriert).
 
 | Szenario | Status | Body |
 |---|---|---|
-| Batch-Ebene-Fehler (fehlender Schlüssel, falscher Typ, leer, überdimensioniert) | `422` | `{"error": "..."}` |
-| Nur Element-Ebene-Fehler / gemischter Erfolg+Fehler | `200` | `{created, errors, total_created, total_errors}` |
+| Fehler auf Batch-Ebene (fehlender Schlüssel, falscher Typ, leer, überdimensioniert) | `422` | `{"error": "..."}` |
+| Nur Fehler auf Element-Ebene / gemischter Erfolg+Fehler | `200` | `{created, errors, total_created, total_errors}` |
 | Alle Elemente gültig | `200` | `{created: [...], errors: [], ...}` |
 | Alle Elemente ungültig | `200` | `{created: [], errors: [...], ...}` |
 
-**Warum 200 bei allen-ungültig?** Die Batch-Operation selbst war erfolgreich — der Server hat jedes Element
+**Warum 200, wenn alle Elemente ungültig sind?** Die Batch-Operation selbst war erfolgreich — der Server hat jedes Element
 verarbeitet und eine Entscheidung getroffen. Der Aufrufer erkennt das Ergebnis durch Prüfung von `total_created`
 und `errors`. 422 für "einige Elemente ungültig" zu verwenden, würde zwei verschiedene Arten von Fehlern vermischen.
 
@@ -41,7 +41,7 @@ und `errors`. 422 für "einige Elemente ungültig" zu verwenden, würde zwei ver
 ## V::bodyInt() — Strikte JSON-Typprüfung
 
 `V::bodyInt()` ist das wichtigste Werkzeug zum Erkennen von JSON-Typkonfusionen in Batch-Payloads.
-PHP's `json_decode` bewahrt JSON-Typen, aber Clients können versehentlich (oder absichtlich) falsche Typen senden.
+PHPs `json_decode` bewahrt JSON-Typen, aber Clients können versehentlich (oder absichtlich) falsche Typen senden.
 
 ```php
 // V::bodyInt(mixed $raw, int $min, int $max): ?int
@@ -57,7 +57,7 @@ Der entscheidende Unterschied zu Query-Strings: `V::queryInt()` akzeptiert den S
 (weil Query-Parameter immer Strings sind), während `V::bodyInt()` ein PHP-`int` verlangt
 (weil JSON zwischen `5` und `"5"` unterscheidet).
 
-**ATK-07-Typkonfusionsangriff** — `{"quantity": "5"}` statt `{"quantity": 5}` senden muss fehlschlagen. `is_int()` ist die einzig sichere Prüfung.
+**ATK-07-Typkonfusionsangriff** — das Senden von `{"quantity": "5"}` statt `{"quantity": 5}` muss fehlschlagen. `is_int()` ist die einzig sichere Prüfung.
 
 ---
 
@@ -127,7 +127,7 @@ return 200 with [
 
 ## array_is_list() — JSON-Objekt vs. JSON-Array auf Element-Ebene
 
-PHP's `json_decode` bildet JSON-Objekte auf assoziative Arrays und JSON-Arrays auf Listen-Arrays ab.
+PHPs `json_decode` bildet JSON-Objekte auf assoziative Arrays und JSON-Arrays auf Listen-Arrays ab.
 Verwenden Sie `array_is_list()`, um sie auf Element-Ebene zu unterscheiden:
 
 ```php
@@ -234,8 +234,8 @@ Produktions-Batch-APIs sollten eine der oben genannten Strategien implementieren
 
 | Muster | Regel |
 |---|---|
-| Batch-Ebene-Fehler | 422 — gesamte Anfrage abgelehnt |
-| Element-Ebene-Fehler | 200 — Index + Meldung in `errors[]` |
+| Fehler auf Batch-Ebene | 422 — gesamte Anfrage abgelehnt |
+| Fehler auf Element-Ebene | 200 — Index + Meldung in `errors[]` |
 | Typkonfusion in JSON | `V::bodyInt()` / `is_int()` — nicht `is_numeric()` |
 | JSON-Objekt vs. Array | `!is_array() \|\| array_is_list()` — beide ablehnen |
 | Größen-DoS | `count($items) > MAX_BATCH` → 422 vor der Iteration |

@@ -223,9 +223,9 @@ Beide Versionen erfordern `title`. V1 akzeptiert `content` als Body-Feld; V2 akz
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Verschiedene DB-Tabellen pro Version | Versionsübergreifende Lesevorgänge scheitern; Daten migrieren schlecht, wenn Versionen keinen gemeinsamen Zustand haben |
+| Verschiedene DB-Tabellen pro Version | Versionsübergreifende Lesevorgänge scheitern; Daten lassen sich schlecht migrieren, wenn Versionen keinen gemeinsamen Zustand haben |
 | `Deprecation: true` bei V2 zurückgeben | Clients können nicht unterscheiden, welche Version aktuell ist |
 | Kein `Link`-Header mit Nachfolger | Veraltete Clients wissen nicht, wohin sie migrieren sollen |
 | DB-Spalte `body` → `content` für V1 umbenennen | Gesamter V2-Code muss sich ändern; Antwort-Transformator zur Umbenennung verwenden, nicht das Schema |
-| Sunset-Datum in Tests fest codieren | Tests schlagen nach dem Sunset-Datum fehl; stattdessen eine zukünftige Konstante oder Konfigurationswert verwenden |
+| Sunset-Datum in Tests fest codieren | Tests schlagen nach dem Sunset-Datum fehl; stattdessen eine Konstante mit einem Datum in der Zukunft oder einen Konfigurationswert verwenden |
 | V1 `tags` in der Antwort ausgeben | V1-Clients erhalten ein Feld, das sie nicht verstehen; Strukturverträge brechen stillschweigend |

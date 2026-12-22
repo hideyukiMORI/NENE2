@@ -70,7 +70,7 @@ if (!in_array($status, $allowed, true)) {
 
 ## Deterministische Variantenzuweisung
 
-Benutzer müssen immer in der gleichen Variante landen — verwenden Sie `crc32` für einen reproduzierbaren, zustandslosen Bucket:
+Benutzer müssen immer in derselben Variante landen — verwenden Sie `crc32` für einen reproduzierbaren, zustandslosen Bucket:
 
 ```php
 class VariantAssigner
@@ -94,7 +94,7 @@ class VariantAssigner
 }
 ```
 
-Die DB speichert die Zuweisung beim ersten Aufruf; nachfolgende Aufrufe geben die gespeicherte Variante zurück — Determinismus + DB-Wahrheit.
+Die DB speichert die Zuweisung beim ersten Aufruf; nachfolgende Aufrufe geben die gespeicherte Variante zurück — so ist die Zuweisung deterministisch und die Datenbank bleibt die maßgebliche Quelle.
 
 ## Idempotente Zuweisung
 
@@ -143,7 +143,7 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Zufällige (nicht-deterministische) Zuweisung | Gleicher Benutzer erhält bei jedem Aufruf unterschiedliche Varianten; inkonsistente Erfahrung |
+| Zufällige (nicht-deterministische) Zuweisung | Derselbe Benutzer erhält bei jedem Aufruf unterschiedliche Varianten; inkonsistente Erfahrung |
 | Kein `UNIQUE(experiment_id, user_id)` | Gleichzeitige Zuweisungen erzeugen doppelte Zeilen; Benutzer landet in mehreren Varianten |
 | Zuweisung in `draft`- oder `stopped`-Status erlauben | Draft-Experimente haben keine gültigen Varianten; gestoppte Experimente sollten keine neuen Daten sammeln |
 | Rückwärts-Statusübergänge erlauben | `stopped → active` öffnet ein abgeschlossenes Experiment wieder; historische Daten werden kontaminiert |

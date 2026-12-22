@@ -42,7 +42,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` muss ein Unix-Zeitstempel (int) sein.** Die Übergabe eines Datum-Strings (`'2026-06-01'`) überspringt stillschweigend die Ablaufumsetzung, da `LocalBearerTokenVerifier` `is_int($claims['exp'])` vor dem Vergleich prüft.
+**`exp` muss ein Unix-Zeitstempel (int) sein.** Die Übergabe eines Datum-Strings (`'2026-06-01'`) überspringt stillschweigend die Ablaufprüfung, da `LocalBearerTokenVerifier` `is_int($claims['exp'])` vor dem Vergleich prüft.
 
 ---
 
@@ -108,7 +108,7 @@ new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']
 Token algorithm must be HS256.
 ```
 
-Das verhindert den klassischen `alg: none`-Bypass, bei dem ein Angreifer ein Header-loses Token ohne Signatur erstellt. Bei der Implementierung eines benutzerdefinierten Verifiers immer den erwarteten Algorithmus explizit erzwingen.
+Das verhindert den klassischen `alg: none`-Bypass, bei dem ein Angreifer ein unsigniertes Token erstellt. Bei der Implementierung eines benutzerdefinierten Verifiers immer den erwarteten Algorithmus explizit erzwingen.
 
 ---
 
@@ -276,7 +276,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Risiko**: Beliebige nicht-leere Strings werden als E-Mail akzeptiert (z.B. `"not-an-email"`).
 
-**Auswirkung**: Verschwendete Argon2id-Berechnung; ungültige Benutzer in der DB; unterbrochene Passwort-Reset-Flows.
+**Auswirkung**: Verschwendete Argon2id-Berechnung; ungültige Benutzer in der DB; defekte Passwort-Reset-Flows.
 
 **Urteil**: **EXPOSED** — `filter_var($email, FILTER_VALIDATE_EMAIL)` bei Registrierung und Login hinzufügen.
 

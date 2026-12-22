@@ -4,7 +4,7 @@ Diese Anleitung führt durch den Aufbau eines Artikelverwaltungssystems mit eine
 
 **Field Trial**: FT142  
 **NENE2-Version**: ^1.5  
-**Behandelte Themen**: Zustandsmaschine mit Enum, Übergangswächter, Autor-Eigentumsrecht-Prüfung, statusgefiltertes Öffentlichkeitslistung, Sortierstabilität bei gleicher Sekunde
+**Behandelte Themen**: Zustandsmaschine mit Enum, Übergangswächter, Prüfung der Autorschaft, nach Status gefilterte öffentliche Liste, Sortierstabilität bei gleicher Sekunde
 
 ---
 
@@ -114,7 +114,7 @@ Eine höhere `id` bedeutet später erstellt, wodurch innerhalb derselben Sekunde
 
 | Fehler | Lösung |
 |--------|--------|
-| 403 für Nicht-Autor-Entwurfslesungen zurückgeben | 404 zurückgeben — verhindert Inhalts-Existenz-Leck |
+| 403 zurückgeben, wenn Nicht-Autoren Entwürfe lesen | 404 zurückgeben — verhindert, dass die Existenz des Inhalts preisgegeben wird |
 | `published → draft`-Wiedereröffnung erlauben | `canEdit()` gibt false zurück, außer bei `Draft`; kein "Depublizieren"-Endpunkt |
 | Bereits veröffentlichten Artikel veröffentlichen | `canPublish()` gibt false für `Published` zurück → 422 |
 | Entwurf archivieren | `canArchive()` gibt false zurück, außer bei `Published` → 422 |

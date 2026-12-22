@@ -1,6 +1,6 @@
 # How-to: Benachrichtigungs-Posteingang-API
 
-> **FT-Referenz**: FT271 (`NENE2-FT/notificationlog`) — Benachrichtigungs-Posteingang: typenbasiert allowlistet, IDOR-Schutz pro Benutzer (404 nicht 403), Admin-Fail-Closed-Muster, Bulk-Als-Gelesen-Markieren, is_read-Idempotenz, Paginierungs-Begrenzung mit PDO::PARAM_INT-Bindung, 31 Tests / 98 Assertions PASS.
+> **FT-Referenz**: FT271 (`NENE2-FT/notificationlog`) — Benachrichtigungs-Posteingang: Benachrichtigungserstellung mit Typ-Allowlist, IDOR-Schutz pro Benutzer (404 nicht 403), Admin-Fail-Closed-Muster, Bulk-Als-Gelesen-Markieren, is_read-Idempotenz, Paginierungs-Begrenzung mit PDO::PARAM_INT-Bindung, 31 Tests / 98 Assertions PASS.
 >
 > Ebenfalls validiert in FT222 (`NENE2-FT/notificationlog`) — VULN-Bewertung zum gleichen Muster.
 
@@ -58,7 +58,7 @@ public const array ALLOWED_TYPES = [
 ];
 ```
 
-Routen-Handler validiert vor jedem DB-Zugriff:
+Der Routen-Handler validiert den Typ vor jedem DB-Zugriff:
 
 ```php
 if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
@@ -111,7 +111,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## Paginierung
 
-`limit` und `offset` werden im Repository begrenzt — niemals roh vom Client vertraut:
+`limit` und `offset` werden im Repository begrenzt — Rohwerten vom Client wird nie vertraut:
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -165,6 +165,6 @@ Der Routen-Handler gibt 200 sowohl für `ok` als auch für `already_read` zurüc
 | Freiform-`type`-String akzeptieren | Unvalidierte Typen verschmutzen den Posteingang; keine Möglichkeit, nach sinnvollen Kategorien zu filtern |
 | 403 bei unberechtigtem Benachrichtigungszugriff zurückgeben | Offenbart, ob die Benachrichtigung oder der Benutzer existiert — IDOR-Informationsleck |
 | 404 von Als-Gelesen-Markieren vor der Eigentumsüberprüfung zurückgeben | Ein Angreifer erfährt, dass die Benachrichtigung existiert und jemandem gehört |
-| Leeres `adminKey` als "Admin erlaubt" bedeuten lassen | Fail-Open; jede Anfrage wird zum Admin, wenn kein Key konfiguriert ist |
-| Rohes `limit` aus dem Query-String vertrauen | Eine Anfrage mit `limit=999999` verursacht vollständigen Tabellenscan |
+| Leeres `adminKey` als "Admin erlaubt" interpretieren | Fail-Open; jede Anfrage wird zum Admin, wenn kein Key konfiguriert ist |
+| Dem rohen `limit` aus dem Query-String vertrauen | Eine Anfrage mit `limit=999999` verursacht vollständigen Tabellenscan |
 | String-Interpolation in LIMIT/OFFSET verwenden | `"LIMIT {$limit}"` mit unvalidierter Eingabe ermöglicht SQL-Injection |

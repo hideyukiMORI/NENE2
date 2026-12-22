@@ -94,7 +94,7 @@ GET /categories
 }
 ```
 
-Gibt nur `WHERE parent_id IS NULL` zurück — keine Kind-Kategorien enthalten.
+Gibt nur Kategorien mit `WHERE parent_id IS NULL` zurück — Kind-Kategorien sind nicht enthalten.
 
 ## Unmittelbare Kinder auflisten
 
@@ -251,7 +251,7 @@ DELETE FROM categories WHERE id = ?
 
 ### ATK-01 — Manipulation der Parent-ID zur Erstellung einer zirkulären Referenz 🚫 BLOCKIERT
 
-**Angriff**: Der Angreifer erstellt eine Kette A→B→C und weist dann B's Elternknoten C zu, um einen Zyklus zu erzeugen, der eine unendliche CTE-Rekursion verursacht.
+**Angriff**: Der Angreifer erstellt eine Kette A→B→C und weist dann C als neuen Elternknoten von B zu, um einen Zyklus zu erzeugen, der eine unendliche CTE-Rekursion verursacht.
 **Ergebnis**: BLOCKIERT — `parent_id` wird nur bei der Erstellung gesetzt; es gibt keinen PATCH/PUT-Endpunkt zur Neuzuweisung von Elternknoten. Die Tiefe wird einmalig beim Einfügen aus der verifizierten Tiefe des Elternknotens berechnet. Zyklen sind bei unveränderlicher Eltern-Kind-Beziehung strukturell unmöglich.
 
 ---
@@ -259,7 +259,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-02 — Nicht vorhandene Parent-ID beim Erstellen 🚫 BLOCKIERT
 
 **Angriff**: Der Angreifer sendet `{"name": "Orphan", "parent_id": 9999}`, um eine verwaiste Kategorie zu erstellen.
-**Ergebnis**: BLOCKIERT — Das Repository sucht den Elternknoten vor dem Einfügen; fehlender Elternknoten löst `CategoryNotFoundException` aus → 404. Es wird keine verwaiste Zeile erstellt.
+**Ergebnis**: BLOCKIERT — Das Repository sucht den Elternknoten vor dem Einfügen; ein fehlender Elternknoten löst `CategoryNotFoundException` aus → 404. Es wird keine verwaiste Zeile erstellt.
 
 ---
 
@@ -294,14 +294,14 @@ DELETE FROM categories WHERE id = ?
 ### ATK-07 — Tiefe Kette als CTE-Tiefenbombe ✅ SICHER
 
 **Angriff**: Der Angreifer erstellt eine über 1000 Ebenen tiefe Kette, um das CTE-Rekursionslimit zu erschöpfen.
-**Ergebnis**: SICHER — SQLites Standard-Rekursionslimit für CTEs beträgt 1000. Eine sehr lange Kette könnte dieses Limit auslösen. In der Praxis machen Rate Limiting und die Kosten der Knotenerstellung pro Anfrage dies unpraktikabel. Für Produktionsumgebungen einen `MAX_DEPTH`-Schutz beim Einfügen hinzufügen (z.B. `depth > 20` ablehnen).
+**Ergebnis**: SICHER — SQLites Standard-Rekursionslimit für CTEs beträgt 1000. Eine sehr lange Kette könnte dieses Limit auslösen. In der Praxis machen Rate Limiting und der Aufwand, für jeden Knoten eine eigene Anfrage zu senden, dies unpraktikabel. Für Produktionsumgebungen einen `MAX_DEPTH`-Schutz beim Einfügen hinzufügen (z.B. `depth > 20` ablehnen).
 
 ---
 
 ### ATK-08 — ID-Enumeration via GET /categories/{id} 🚫 BLOCKIERT
 
 **Angriff**: Der Angreifer iteriert ganzzahlige IDs, um alle Kategorien einschließlich solcher aufzulisten, die er nicht sehen sollte.
-**Ergebnis**: BLOCKIERT — Wenn Kategorien pro Benutzer oder pro Mandant sind, schützen Autorisierungsprüfungen (JWT-Mandanten-Claim / Eigentumsrechte) einzelne GETs. Das treelog demonstriert öffentlichen Lesezugriff als Basis; Scope-Einschränkungen sind eine Aufgabe der Autorisierungsschicht.
+**Ergebnis**: BLOCKIERT — Wenn Kategorien einzelnen Benutzern oder Mandanten zugeordnet sind, schützen Autorisierungsprüfungen (JWT-Mandanten-Claim / Eigentumsrechte) einzelne GETs. Das treelog-Beispiel demonstriert öffentlichen Lesezugriff als Basis; Scope-Einschränkungen sind eine Aufgabe der Autorisierungsschicht.
 
 ---
 
@@ -350,7 +350,7 @@ DELETE FROM categories WHERE id = ?
 | ATK-11 | Sequenzielles Subtree-Beschneiden | ✅ SICHER (gültige Operation) |
 | ATK-12 | Race Condition hasChildren + Kind-Einfügung | 🚫 BLOCKIERT |
 
-**6 BLOCKIERT, 4 SICHER, 0 EXPONIERT** — Keine kritischen Befunde. `MAX_DEPTH`-Schutz beim Einfügen für Produktionsumgebungen hinzufügen.
+**8 BLOCKIERT, 4 SICHER, 0 EXPONIERT** — Keine kritischen Befunde. `MAX_DEPTH`-Schutz beim Einfügen für Produktionsumgebungen hinzufügen.
 
 ---
 
@@ -359,7 +359,7 @@ DELETE FROM categories WHERE id = ?
 | Anti-Pattern | Risiko |
 |---|---|
 | Tiefe durch Zählen von Vorfahren bei jeder Anfrage berechnen | O(depth) N+1-Abfragen; gespeicherte `depth`-Spalte verwenden |
-| parent_id-Update (Umsetzung) ohne Neuberechnung der Subtree-Tiefen erlauben | Gespeicherte `depth`-Werte für den gesamten Subtree werden veraltet/falsch |
+| parent_id-Update (Umhängen) ohne Neuberechnung der Subtree-Tiefen erlauben | Gespeicherte `depth`-Werte für den gesamten Subtree werden veraltet/falsch |
 | Kein `ON DELETE RESTRICT` auf Elternknoten-FK | Anwendungsfehler erzeugt stillschweigend verwaiste Kind-Zeilen |
 | 200 mit leerer Liste für nicht vorhandene Kategorie-Vorfahren/Nachfahren zurückgeben | Aufrufer können "keine Vorfahren" nicht von "Kategorie nicht gefunden" unterscheiden |
 | `depth` aus Client-Input akzeptieren | Angreifer setzt `depth=0` für einen tief verschachtelten Knoten und bricht Tree-Invarianten |

@@ -3,7 +3,7 @@
 > **Verwandte Szenarien**: DX Szenario 03, 18, 22, 25, 29, 30, 33, 37, 38, 41, 47, 48 — die am häufigsten zitierte fehlende Anleitung in 50 DX-Szenarien.
 
 Viele List-Endpunkte akzeptieren optionale Query-Parameter, die in SQL-Bedingungen übersetzt werden.
-Die Hauptherausforderung: wenn ein Parameter fehlt (`null`), muss die Bedingung **vollständig übersprungen** werden — nicht gegen `NULL` in SQL verglichen.
+Die Hauptherausforderung: wenn ein Parameter fehlt (`null`), muss die Bedingung **vollständig übersprungen** werden — sie darf nicht in SQL gegen `NULL` verglichen werden.
 
 Diese Anleitung zeigt das kanonische Muster, das in NENE2-Anleitungen verwendet wird.
 
@@ -248,7 +248,7 @@ public function paginatedSearch(
 }
 ```
 
-Zuerst `$bindings` für die Filterbedingungen aufbauen, dann in die `COUNT`-Abfrage und die Datenabfrage einstreuen. `$limit` und `$offset` nur an die Datenabfrage anhängen.
+Zuerst `$bindings` für die Filterbedingungen aufbauen, dann per Spread-Operator an die `COUNT`-Abfrage und die Datenabfrage übergeben. `$limit` und `$offset` nur an die Datenabfrage anhängen.
 
 ---
 
@@ -267,7 +267,7 @@ $sortBy     = QueryStringParser::string($request, 'sort');       // ?string
 $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 ```
 
-Alle Helfer geben `null` zurück, wenn der Parameter fehlt oder nicht zum Zieltyp geparst werden kann. Diese nullable Werte direkt an die Repository-Methode übergeben — die Methode überspringt Bedingungen, bei denen der Wert `null` ist.
+Alle Helfer geben `null` zurück, wenn der Parameter fehlt oder nicht zum Zieltyp geparst werden kann. Diese nullbaren Werte direkt an die Repository-Methode übergeben — die Methode überspringt Bedingungen, bei denen der Wert `null` ist.
 
 ---
 
@@ -279,7 +279,7 @@ Alle Helfer geben `null` zurück, wenn der Parameter fehlt oder nicht zum Zielty
 | `WHERE 1=1` ohne erforderliche Bedingung | Gibt alle Zeilen zurück, wenn alle optionalen Parameter fehlen und kein Tenant/Owner-Filter vorhanden ist | Immer mindestens eine erforderliche Bedingung einschließen (Tenant, Owner, deleted_at) |
 | `$status` direkt interpolieren | SQL-Injection | Immer `?`-Bind-Parameter verwenden |
 | `IN (implode(',', $ids))` | SQL-Injection | `array_fill` + `?`-Platzhalter verwenden |
-| `LIMIT`/`OFFSET` vor `COUNT(*)` zu `$bindings` hinzufügen | COUNT bekommt falsche Ergebnisse | Zuerst Filter-`$bindings` aufbauen; in COUNT einstreuen, dann LIMIT/OFFSET für Datenabfrage anhängen |
+| `LIMIT`/`OFFSET` vor `COUNT(*)` zu `$bindings` hinzufügen | COUNT bekommt falsche Ergebnisse | Zuerst Filter-`$bindings` aufbauen; per Spread an COUNT übergeben, dann LIMIT/OFFSET für Datenabfrage anhängen |
 
 ---
 

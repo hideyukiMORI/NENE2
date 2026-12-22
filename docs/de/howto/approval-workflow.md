@@ -67,7 +67,7 @@ enum ApprovalStatus: string
 ```
 
 `canTransitionTo()` ist die einzige Wahrheitsquelle dafür, ob ein Übergang gültig ist.
-Das Hinzufügen eines neuen erlaubten Übergangs bedeutet, nur diese eine Methode zu aktualisieren.
+Das Hinzufügen eines neuen erlaubten Übergangs bedeutet, nur `allowedTransitions()` zu aktualisieren.
 
 ---
 
@@ -108,8 +108,8 @@ public function submit(int $id, string $now): ?ApprovalRequest
 }
 ```
 
-`null` für sowohl "nicht gefunden" als auch "ungültiger Übergang" zurückzugeben ist eine bewusste
-Vereinfachung. In der Produktion zwischen 404 (nicht gefunden) und 409 (gefunden aber ungültiger
+Sowohl bei "nicht gefunden" als auch bei "ungültiger Übergang" `null` zurückzugeben, ist eine bewusste
+Vereinfachung. In der Produktion zwischen 404 (nicht gefunden) und 409 (gefunden, aber ungültiger
 Übergang) unterscheiden, indem ein typisiertes Ergebnis zurückgegeben oder Domain-Exceptions geworfen werden.
 
 Der Controller mappt `null → 409 Conflict`:
@@ -161,7 +161,7 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Ablehnen ohne Grund wird mit 422 abgelehnt. Genehmigen ohne Notiz ist erlaubt — das `note`-Feld ist für Genehmigungen optional.
+Eine Ablehnung ohne Grund wird mit 422 zurückgewiesen. Genehmigen ohne Notiz ist erlaubt — das `note`-Feld ist für Genehmigungen optional.
 
 ---
 
@@ -198,10 +198,10 @@ CREATE TABLE requests (
 );
 ```
 
-Nullable-Spalten (`reviewer`, `review_note`, `submitted_at`, `reviewed_at`) werden bei rework auf `NULL` zurückgesetzt, was das Schema sauber hält ohne eine `rework_count`-Spalte hinzuzufügen.
+Nullable-Spalten (`reviewer`, `review_note`, `reviewed_at`, aber nicht `submitted_at`) werden bei rework auf `NULL` zurückgesetzt, was das Schema sauber hält, ohne eine `rework_count`-Spalte hinzuzufügen.
 
 > **Erweiterung**: ein `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))`
-> als DB-Ebene-Sicherheitsnetz hinzufügen, das den Enum-Werten entspricht.
+> als Sicherheitsnetz auf DB-Ebene hinzufügen, das den Enum-Werten entspricht.
 
 ---
 

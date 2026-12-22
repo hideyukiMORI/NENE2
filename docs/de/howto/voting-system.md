@@ -1,6 +1,6 @@
 # Abstimmungssystem (Upvote / Downvote)
 
-Benutzern erlauben, Elemente hoch- oder herunterzustufen. Jeder Benutzer kann pro Element maximal eine Stimme abgeben. Zweimal in dieselbe Richtung abstimmen schaltet die Stimme aus. In die entgegengesetzte Richtung abstimmen wechselt die Stimme.
+Benutzern erlauben, Elemente hoch- oder herunterzustimmen. Jeder Benutzer kann pro Element maximal eine Stimme abgeben. Zweimal in dieselbe Richtung abstimmen hebt die Stimme wieder auf. In die entgegengesetzte Richtung abstimmen wechselt die Stimme.
 
 ## Überblick
 
@@ -127,7 +127,7 @@ $current = $this->repo->getCurrentVote($userId, $itemId);
 return ['vote' => $current !== null ? $current->value : null];
 ```
 
-Gibt `null` zurück, wenn der Benutzer nicht gestimmt hat (oder seine Stimme umgeschaltet hat).
+Gibt `null` zurück, wenn der Benutzer nicht gestimmt hat (oder seine Stimme durch erneutes Abstimmen zurückgenommen hat).
 
 ## Sicherheitseigenschaften
 
@@ -135,7 +135,7 @@ Gibt `null` zurück, wenn der Benutzer nicht gestimmt hat (oder seine Stimme umg
 |-------------|-----------------|
 | Eine Stimme pro Benutzer pro Element | `UNIQUE (user_id, item_id)` DB-Constraint |
 | Ungültige Richtung abgelehnt | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
-| Unbekannter Benutzer/Element | Gibt 404 zurück — keine Ressourcenexistenz geleakt |
+| Unbekannter Benutzer/Element | Gibt 404 zurück — die Existenz von Ressourcen wird nicht preisgegeben |
 | Toggle-Sicherheit | Prüft aktuelle Stimme vor DELETE/UPDATE |
 
 ## Routenübersicht

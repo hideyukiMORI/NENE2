@@ -48,7 +48,7 @@ if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
 }
 ```
 
-Nach dem Löschen ist eine erneute Einreichung möglich (UNIQUE-Constraint wird aufgehoben).
+Nach dem Löschen ist eine erneute Einreichung möglich (der UNIQUE-Constraint blockiert dann nicht mehr).
 
 ---
 
@@ -118,7 +118,7 @@ if ((int) $review['user_id'] !== $userId) {
 }
 ```
 
-Die Cross-Prüfung der `product_id` gibt 404 zurück, auch wenn eine Rezensions-ID eines anderen Produkts angegeben wird.
+Durch den Abgleich der `product_id` wird auch dann 404 zurückgegeben, wenn eine Rezensions-ID eines anderen Produkts angegeben wird.
 
 ---
 

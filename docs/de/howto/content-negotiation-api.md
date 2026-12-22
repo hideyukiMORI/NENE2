@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT301 (`NENE2-FT/contentlog`) — JSON-API-Content-Negotiation: gibt immer `application/json` zurück unabhängig vom `Accept`-Header, `application/problem+json` für Fehler (404/422/405), 415 bei Nicht-JSON-`Content-Type` für POST, 16 Tests / 28 Assertions PASS.
 
-Diese Anleitung behandelt, wie NENE2's Runtime HTTP-Content-Negotiation für JSON-APIs handhabt — welche `Accept`-Header-Werte akzeptiert werden, wann `Content-Type` relevant ist und wie Fehlerantworten `application/problem+json` verwenden.
+Diese Anleitung behandelt, wie die Runtime von NENE2 die HTTP-Content-Negotiation für JSON-APIs handhabt — welche `Accept`-Header-Werte akzeptiert werden, wann `Content-Type` relevant ist und wie Fehlerantworten `application/problem+json` verwenden.
 
 ## Immer JSON — Accept-Header ignorieren
 
@@ -19,7 +19,7 @@ NENE2 JSON-APIs geben `application/json` für Erfolgsantworten zurück, unabhän
 | `application/xml` | `application/json` |
 | `text/plain` | `application/json` |
 
-Dies ist für reine API-Dienste beabsichtigt: Der Server ist ein nur-API-Endpunkt, kein Content-Negotiation-Mehrformat-Server. Clients, die `Accept: text/html` senden, erhalten trotzdem JSON.
+Dies ist für reine API-Dienste beabsichtigt: Der Server ist ein reiner API-Endpunkt und kein Server, der per Content-Negotiation mehrere Formate ausliefert. Clients, die `Accept: text/html` senden, erhalten trotzdem JSON.
 
 ## Fehlerantworten — application/problem+json
 
@@ -93,7 +93,7 @@ $router->get('/articles', $this->listArticles(...));
 $router->get('/articles/{id}', $this->getArticle(...));
 ```
 
-`GET /articles` (Liste) wird vor `GET /articles/{id}` (Einzeln) registriert — obwohl in diesem Fall beide GET mit unterschiedlichen Pfaden sind, entsteht kein Erfassungskonflikt. Die Listen-Route verwendet einen statischen Pfad; die Einzeln-Route verwendet dynamische `{id}`-Erfassung.
+`GET /articles` (Liste) wird vor `GET /articles/{id}` (Einzeln) registriert — in diesem Fall sind jedoch beides GET-Routen mit unterschiedlichen Pfaden, sodass die Registrierungsreihenfolge keinen Erfassungskonflikt verursacht. Die Listen-Route verwendet einen statischen Pfad; die Einzeln-Route verwendet dynamische `{id}`-Erfassung.
 
 ---
 
@@ -104,6 +104,6 @@ $router->get('/articles/{id}', $this->getArticle(...));
 | 406 für nicht unterstützte `Accept`-Header zurückgeben | Nur-API-Dienste sollten JSON an alle Clients liefern, nicht ablehnen |
 | `text/json` statt `application/json` verwenden | Nicht-standardmäßiger MIME-Typ; einige Clients erkennen ihn nicht |
 | Reines `application/json` für Fehlerantworten zurückgeben | Clients können Fehler nicht von Erfolgen am Content-Type unterscheiden; `application/problem+json` verwenden |
-| Validierungsfehler `errors`-Array weglassen | Clients können keine feldspezifischen Fehlermeldungen an Benutzer anzeigen |
+| Das `errors`-Array bei Validierungsfehlern weglassen | Clients können keine feldspezifischen Fehlermeldungen an Benutzer anzeigen |
 | `Content-Type: text/plain` für JSON-Bodies akzeptieren | Mehrdeutige Eingabe; explizit angeben, welche Content-Types akzeptiert werden |
-| Trimmen nach der Validierung | `trim()` muss vor der leeren-String-Prüfung kommen; `" "` würde bestehen, wenn Sie vor dem Trimmen prüfen |
+| Trimmen nach der Validierung | `trim()` muss vor der leeren-String-Prüfung kommen; `" "` würde die Prüfung bestehen, wenn Sie vor dem Trimmen prüfen |

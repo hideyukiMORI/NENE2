@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT334 (`NENE2-FT/relatedlog`) — Typisierte Artikel-zu-Artikel-Beziehungen mit automatischer inverser Erstellung, symmetrische und asymmetrische Beziehungstypen, Filterung nach Typ und eingebettete Beziehungs-Stubs in GET-Antworten, 17 Tests / 40+ Assertions PASS.
 
-Diese Anleitung zeigt, wie man typisierte Beziehungen zwischen Inhaltselementen modelliert — `related`, `sequel`, `prequel`, `reference` — mit automatischer inversiver Verwaltung, damit jede Beziehung in beiden Richtungen konsistent bleibt.
+Diese Anleitung zeigt, wie man typisierte Beziehungen zwischen Inhaltselementen modelliert — `related`, `sequel`, `prequel`, `reference` — mit automatischer Verwaltung der inversen Beziehungen, damit jede Beziehung in beiden Richtungen konsistent bleibt.
 
 ## Schema
 
@@ -214,7 +214,7 @@ private function removeRelation(int $articleId, int $relatedId, string $type): v
 }
 ```
 
-Beide Einfügungen/Löschungen in eine Transaktion einschließen — wenn eine fehlschlägt, wird keine committed.
+Beide Einfügungen/Löschungen in eine Transaktion einschließen — wenn eine fehlschlägt, wird keine von beiden committet.
 
 ---
 
@@ -225,6 +225,6 @@ Beide Einfügungen/Löschungen in eine Transaktion einschließen — wenn eine f
 | Beziehung einfügen, ohne Artikelexistenz zu prüfen | FK-Verletzung oder stilles 0-Zeilen-Insert; immer 404 bei unbekannten IDs |
 | Keine Transaktion um Vorwärts- + Inverse-Einfügung | Teilfehler hinterlässt asymmetrische Daten (A→B existiert, aber B→A nicht) |
 | Kein `UNIQUE(article_id, related_id, relation_type)` | Doppelte Kanten blähen die Listenanzahl auf |
-| Selbst-Beziehungen erlauben | Zyklen bei der Beziehungsdurchquerung; `sequel` von sich selbst hat keine Bedeutung |
-| Symmetrische Annahme für alle Typen hart codieren | `sequel`→`sequel` (falsch) statt `prequel` |
-| Nur die Vorwärtskante löschen | Inverse-Waise bleibt; B "sieht" A immer noch als Prequel, nachdem A gelöscht wurde |
+| Selbst-Beziehungen erlauben | Zyklen beim Durchlaufen der Beziehungen; `sequel` von sich selbst hat keine Bedeutung |
+| Fest annehmen, dass alle Typen symmetrisch sind | `sequel`→`sequel` (falsch) statt `prequel` |
+| Nur die Vorwärtskante löschen | Inverse-Waise bleibt; B "sieht" A immer noch als Prequel, nachdem die Beziehung A→B gelöscht wurde |

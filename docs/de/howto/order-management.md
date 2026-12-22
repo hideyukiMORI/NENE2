@@ -13,7 +13,7 @@ Diese Anleitung zeigt, wie eine Multi-Artikel-Bestellverwaltungs-API mit NENE2 e
 - Status-Lebenszyklus: `pending → confirmed → shipped → delivered → cancelled`
 - Benutzerbezogener IDOR-Schutz (gibt 404 zurück, nicht 403, um Existenz zu verbergen)
 - Admin-Override für benutzerübergreifende Operationen
-- Atomare Stornierung mit Konflikt-Erkennung (kann `cancelled` oder `delivered` nicht stornieren)
+- Atomare Stornierung mit Konflikt-Erkennung (Bestellungen im Status `cancelled` oder `delivered` können nicht storniert werden)
 
 ## Schema
 
@@ -126,7 +126,7 @@ return match ($result) {
 | Anti-Muster | Risiko |
 |---|---|
 | Preis als FLOAT speichern | Gleitkomma-Rundungsfehler in Gesamtbeträgen (Integer-Cent verwenden) |
-| Freiform-SKU-Strings akzeptieren | Injection-Angriffsfläche; mit Regex in der Allowlist (z.B. `[A-Z0-9\-]{1,32}`) |
+| Freiform-SKU-Strings akzeptieren | Injection-Angriffsfläche; per Regex auf eine Allowlist beschränken (z.B. `[A-Z0-9\-]{1,32}`) |
 | Kein Max-Positionen-Limit | Angreifer sendet 10.000-Positions-Array, das eine langsame INSERT-Schleife verursacht |
 | Gesamtbetrag Client-seitig berechnen | Client kann beliebigen Gesamtbetrag senden; immer aus `quantity × unit_cents` ableiten |
 | 403 beim Zugriff auf die Bestellung eines anderen Benutzers zurückgeben | Offenbart, dass die Bestellung existiert; 404 verwenden, um Eigentümerschaft zu verbergen |

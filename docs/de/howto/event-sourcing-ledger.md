@@ -85,7 +85,7 @@ if ($amount > $balance) {
 $event = $this->repo->appendEvent($id, 'withdrawn', ['amount' => $amount], $now);
 ```
 
-Der Kontostand wird jedes Mal durch vollständige Wiedergabe berechnet. Dies ist idempotent-sicher: kein Race-Condition-Problem für einzelne Konten unter SQLites Zeilen-Sperr-Semantik.
+Den Kontostand vor dem Annehmen einer Abhebung durch Wiedergabe berechnen. Die Überziehungsprüfung erfolgt auf Anwendungsebene — nicht über DB-Constraints (die Event-Zeile kennt keinen „Kontostand danach“).
 
 ## Separate Konten teilen keinen Saldo
 
@@ -107,7 +107,7 @@ public function findEventsByAggregateId(int $aggregateId): array
 
 | Anti-Muster | Risiko |
 |---|---|
-| Kontostand als Spalte in `accounts` speichern | Wird inkonsistent mit dem Event-Log wenn Events direkt eingefügt werden |
+| Kontostand als Spalte in `accounts` speichern | Wird inkonsistent mit dem Event-Log, wenn Events direkt eingefügt werden |
 | `ORDER BY occurred_at ASC` für die Wiedergabe | Nicht deterministisch — zwei Events in derselben Sekunde haben undefinierte Reihenfolge |
 | Float-Beträge akzeptieren | `1.9` wird als PHP-Int zu `1` — der Cent-Betrag geht verloren |
 | `amount` aus dem Request-Body ohne `is_int()`-Prüfung | String `"100"` wird als ungültig behandelt, kann aber Validierungen in einigen Kontexten umgehen |

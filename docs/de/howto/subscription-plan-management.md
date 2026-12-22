@@ -28,7 +28,7 @@ CREATE TABLE subscriptions (
 );
 ```
 
-Vorinstallierte Pläne: `free` (0), `pro` (980), `enterprise` (9800).
+Vorab angelegte Pläne: `free` (0), `pro` (980), `enterprise` (9800).
 
 ## Authentifizierungsmodell
 
@@ -164,7 +164,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-06 — Gekündigtes Abonnement via PUT reaktivieren 🚫 BLOCKIERT
 
 **Angriff**: Nach Kündigung sendet Angreifer PUT, um ohne Neuabonnierung (ohne Zahlung) zu reaktivieren.
-**Ergebnis**: BLOCKIERT — PUT auf ein gekündigtes Abonnement gibt 409 zurück. Muss frisch abonnieren (POST), was Zahlungsprüfungen erzwingen kann.
+**Ergebnis**: BLOCKIERT — PUT auf ein gekündigtes Abonnement gibt 409 zurück. Erforderlich ist ein neues Abonnement (POST), bei dem Zahlungsprüfungen erzwungen werden können.
 
 ---
 
@@ -185,7 +185,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-09 — Akteur-ID-Typverwirrung 🚫 BLOCKIERT
 
 **Angriff**: `X-Actor-Id: 1abc` oder `X-Actor-Id: 1.0` um den Integer-Vergleich zu verwirren.
-**Ergebnis**: BLOCKIERT — Akteur-ID wird als positive Integer validiert. Nicht-Ziffern → 401.
+**Ergebnis**: BLOCKIERT — Akteur-ID wird als positive Ganzzahl validiert. Nicht-Ziffern → 401.
 
 ---
 
@@ -199,7 +199,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-11 — Gleichen Plan abonnieren (No-Op-Angriff) 🚫 BLOCKIERT
 
 **Angriff**: PUT mit demselben aktuellen Plan-Slug, um ein Abrechnungsereignis auszulösen.
-**Ergebnis**: BLOCKIERT — Wechsel zum gleichen Plan gibt 200 zurück (No-Op oder by design erlaubt); kein Abrechnungsereignis wird für identische Pläne ausgelöst.
+**Ergebnis**: BLOCKIERT — Wechsel zum gleichen Plan gibt 200 zurück (ein beabsichtigtes No-Op); kein Abrechnungsereignis wird für identische Pläne ausgelöst.
 
 ---
 
@@ -237,5 +237,5 @@ GET /users/1/subscription  X-Actor-Id: 1
 |---|---|
 | PUT auf gekündigtem Abonnement erlauben | Angreifer reaktiviert ohne Zahlung |
 | Kein UNIQUE-Constraint auf user_id | Gleichzeitige Abonnements erstellen mehrere Zeilen |
-| 404 statt 403 für benutzerübergreifende Zugriffe zurückgeben | 404 verbirgt Existenz aber auch Autorisierungsfehler; 403 explizit verwenden |
-| Abonnement bei Kündigung hard-deleten | Audit-Spur verlieren; `status: cancelled` + `cancelled_at` verwenden |
+| 404 statt 403 für benutzerübergreifende Zugriffe zurückgeben | 404 verbirgt zwar die Existenz, aber auch den Autorisierungsfehler; 403 explizit verwenden |
+| Abonnement bei Kündigung hard-deleten | Die Audit-Spur geht verloren; `status: cancelled` + `cancelled_at` verwenden |

@@ -135,7 +135,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-01 — ETag-Brute-Force zur Umgehung der Vorbedingung ✅ SAFE
 
 **Angriff**: Angreifer probiert `"v1"`, `"v2"`, `"v3"` durch, bis er die aktuelle Version findet, um ein Update zu erzwingen.
-**Ergebnis**: SAFE — ETag-Brute-Force ist bei einem einfachen sequentiellen Zähler möglich, aber das Update ist trotzdem ein legitimer Schreibvorgang. Die 412-Antwort verrät nichts über die aktuelle Version; der Angreifer muss GET aufrufen, um zu bestätigen. In Szenarien mit hohem Wert opake ETags verwenden (z.B. `hash('sha256', $version . $secret)`).
+**Ergebnis**: SAFE — ETag-Brute-Force ist bei einem einfachen sequentiellen Zähler möglich, aber das Update ist trotzdem ein legitimer Schreibvorgang. Die 412-Antwort verrät nichts über die aktuelle Version; der Angreifer muss GET aufrufen, um zu bestätigen. In besonders schützenswerten Szenarien opake ETags verwenden (z.B. `hash('sha256', $version . $secret)`).
 
 ---
 
@@ -149,7 +149,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-03 — Wildcard If-Match: * zur Umgehung des Versionschecks 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `If-Match: *`, um unbedingt zu überschreiben und Nebenläufigkeit zu ignorieren.
-**Ergebnis**: BLOCKED — Wildcard wird per Design akzeptiert (passt auf jede vorhandene Version), aber das Dokument muss existieren (404 sonst). Dies entspricht der HTTP-Spezifikation: `*` bedeutet „existiert"; für Admin-Operationen ist das akzeptabel. Für benutzerorientierte Mutation Wildcard auf Admin-Rollen beschränken.
+**Ergebnis**: BLOCKED — Wildcard wird per Design akzeptiert (passt auf jede vorhandene Version), aber das Dokument muss existieren (sonst 404). Dies entspricht der HTTP-Spezifikation: `*` bedeutet „existiert"; für Admin-Operationen ist das akzeptabel. Für benutzerorientierte Mutation Wildcard auf Admin-Rollen beschränken.
 
 ---
 
@@ -191,13 +191,13 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-09 — Vorherigen erfolgreichen ETag wiederholen 🚫 BLOCKED
 
 **Angriff**: Nach einem erfolgreichen Update (`v1→v2`) wiederholt der Angreifer `If-Match: "v2"`, um ein weiteres Update vorzunehmen.
-**Ergebnis**: BLOCKED — Das ist gültiges Verhalten — der Angreifer hat ein aktuelles Token. Die Sorge ist, dass ein Dritter nicht das Token eines anderen Nutzers verwenden sollte. Autorisierung (Eigentümerprüfung) ist der Schutz; ETag verhindert nur gleichzeitige Kollision.
+**Ergebnis**: BLOCKED — Das ist gültiges Verhalten — der Angreifer hat ein aktuelles Token. Das eigentliche Problem: Ein Dritter darf das Token eines anderen Nutzers nicht verwenden können. Autorisierung (Eigentümerprüfung) ist der Schutz; ETag verhindert nur gleichzeitige Kollision.
 
 ---
 
 ### ATK-10 — Versionszähler-Überlauf 🚫 BLOCKED
 
-**Angriff**: Erzwingt einen Überlauf des Versionszählers durch Millionen von Updates.
+**Angriff**: Durch Millionen von Updates einen Überlauf des Versionszählers erzwingen.
 **Ergebnis**: BLOCKED — PHP-Integer sind 64-Bit (max ~9,2 × 10^18). Einen Überlauf zu erreichen ist in der Praxis nicht möglich. Rate Limiting schützt vor schnellen Update-Schleifen.
 
 ---
@@ -211,7 +211,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-12 — Kein If-Match bei DELETE, um ohne Lock zu löschen 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet DELETE ohne `If-Match`, verlässt sich auf einen Server, der die Vorbedingung nicht erzwingt.
+**Angriff**: Angreifer sendet DELETE ohne `If-Match` und setzt darauf, dass der Server die Vorbedingung nicht erzwingt.
 **Ergebnis**: BLOCKED — DELETE gibt wie PUT 428 zurück, wenn `If-Match` fehlt.
 
 ---
@@ -243,6 +243,6 @@ private function update(ServerRequestInterface $request): ResponseInterface
 |---|---|
 | PUT/DELETE ohne If-Match erlauben | Jeder Schreibvorgang ohne Lock-Token verursacht Lost Updates |
 | 200 bei veraltetem ETag zurückgeben (stilles Überschreiben) | Lost Update: Letzter Schreiber gewinnt, gleichzeitige Bearbeitungen werden still verworfen |
-| Veränderbaren ETag verwenden (z.B. `Last-Modified`-Zeitstempel) | Uhrendrift verursacht unberechtigte 412- oder falsche Übereinstimmungen |
+| Veränderbaren ETag verwenden (z.B. `Last-Modified`-Zeitstempel) | Uhrendrift verursacht unberechtigte 412-Antworten oder falsche Übereinstimmungen |
 | Wildcard-`*`-If-Match-Support weglassen | Bricht Admin-Tooling und RFC-7232-Konformität |
 | Keinen DB-seitigen Versionscheck in der WHERE-Klausel | Anwendungscheck gelingt, aber gleichzeitiger DB-Schreibvorgang läuft durch |

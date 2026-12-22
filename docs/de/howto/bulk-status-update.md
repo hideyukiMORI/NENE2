@@ -143,7 +143,7 @@ enum TaskStatus: string
 }
 ```
 
-`TaskStatus::tryFrom($string)` gibt `null` für unbekannte Statuswerte zurück, was der Bulk-Handler auf einen Pro-Element-Fehler abbildet. Das Schema fügt `CHECK(status IN (...))` als DB-Auffangbecken hinzu.
+`TaskStatus::tryFrom($string)` gibt `null` für unbekannte Statuswerte zurück, was der Bulk-Handler auf einen Pro-Element-Fehler abbildet. Das Schema fügt `CHECK(status IN (...))` als zusätzliche Absicherung auf DB-Ebene hinzu.
 
 ---
 
@@ -208,7 +208,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Beobachtet**: Der String `"1; DROP TABLE tasks; --"` wird vom `is_int()`-Filter in `array_filter()` abgelehnt. Nur Integer erreichen die `IN`-Klausel. Das `implode` + `array_fill`-Muster generiert die korrekte Anzahl von `?`-Platzhaltern — keine String-Verkettung von Benutzerdaten.
 
-**Urteil**: **BLOCKED** — `is_int()`-Filter + parametrisierte `IN`-Klausel verhindert Injection.
+**Urteil**: **BLOCKED** — `is_int()`-Filter + parametrisierte `IN`-Klausel verhindern Injection.
 
 ---
 
@@ -301,9 +301,9 @@ if (count($updates) > $maxBatchSize) {
 
 **Angriff**: Zwei gleichzeitige `PATCH /tasks/done`-Anfragen für dieselbe Reihe von IDs senden.
 
-**Beobachtet**: Beide UPDATE-Anweisungen laufen auf der DB. SQLites Zeilen-Level-Locking bedeutet, dass ein UPDATE zuerst abgeschlossen wird, dann läuft das zweite UPDATE auf bereits-`done`-Zeilen. Beide Antworten geben `updated`-IDs zurück (da die Zeilen noch mit `status = done` existieren).
+**Beobachtet**: Beide UPDATE-Anweisungen laufen auf der DB. SQLites Zeilen-Level-Locking bedeutet, dass ein UPDATE zuerst abgeschlossen wird, dann läuft das zweite UPDATE auf Zeilen, die bereits `done` sind. Beide Antworten geben `updated`-IDs zurück (da die Zeilen noch mit `status = done` existieren).
 
-**Urteil**: **BLOCKED** — idempotente Schreibvorgänge. Beide Anfragen liefern dasselbe Ergebnis (alle IDs auf `done` gesetzt). Bei `status`-Updates, bei denen der Zielstatus pro Aufrufer unterschiedlich ist, verwenden gleichzeitige Schreibvorgänge Last-Write-Wins.
+**Urteil**: **BLOCKED** — idempotente Schreibvorgänge. Beide Anfragen liefern dasselbe Ergebnis (alle IDs auf `done` gesetzt). Bei `status`-Updates, bei denen der Zielstatus pro Aufrufer unterschiedlich ist, gilt für gleichzeitige Schreibvorgänge Last-Write-Wins.
 
 ---
 

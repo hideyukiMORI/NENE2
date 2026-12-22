@@ -40,7 +40,7 @@ CREATE TABLE article_versions (
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
-| POST | `/articles` | Artikel erstellen (als v1 initialen Commit) |
+| POST | `/articles` | Artikel erstellen (als initialen Commit v1) |
 | GET | `/articles/{id}` | Neueste Version abrufen |
 | PUT | `/articles/{id}` | Aktualisieren (neue Version anhängen) |
 | GET | `/articles/{id}/versions` | Versionsliste |

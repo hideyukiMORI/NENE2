@@ -237,7 +237,7 @@ Produktive Planungssysteme MÜSSEN Mutationen hinter Authentifizierung absichern
 
 ### V-02 — Keine Autorisierung: Jeder kann jede Schicht löschen
 
-**Angriff**: Eine Schicht löschen, die einem anderen Mitarbeiter gehört, ohne Eigentümlichkeitsprüfung.
+**Angriff**: Eine Schicht löschen, die einem anderen Mitarbeiter gehört, ohne Eigentümerprüfung.
 
 ```http
 DELETE /shifts/1   # gelingt für jeden authentifizierten oder nicht-authentifizierten Aufrufer
@@ -278,7 +278,7 @@ Isolation, wenn der Transaktions-Manager korrekt konfiguriert ist. Beide gleichz
 können nicht beide die Überschneidungsprüfung bestehen.
 
 **Urteil**: **BLOCKIERT** — transaktionale Überschneidungsprüfung verhindert Doppelbuchungen unter
-Gleichzeitigkeit. Den Isolationsgrad gemäß der DB-Engine verifizieren; der WAL-Standardmodus von
+Gleichzeitigkeit. Prüfen, ob die Isolationsstufe zur DB-Engine passt; der WAL-Standardmodus von
 SQLite ist für Single-Node-Deployments ausreichend.
 
 ---
@@ -301,7 +301,7 @@ vor dem Einfügen. Das DB-`CHECK(ends_at > starts_at)` ist eine Absicherung.
 
 ### V-06 — hourly_rate Validierungslücke
 
-**Angriff**: Negativen, null oder String-Wert für `hourly_rate` einreichen.
+**Angriff**: Einen negativen Wert, den Wert 0 oder einen String für `hourly_rate` einreichen.
 
 ```json
 {"name": "X", "role": "Y", "hourly_rate": -10}
@@ -452,7 +452,7 @@ wenn der Unterschied wichtig ist.
 | V-06 | Negativer hourly_rate umgeht App-Prüfung | TEILWEISE EXPONIERT |
 | V-07 | Semantisch ungültige ISO-8601-Datetime | EXPONIERT |
 | V-08 | Unbegrenzter Datumsbereich in Aggregatabfragen | EXPONIERT |
-| V-09 | Unbegrenzte Mitarbeitername/Rolle | EXPONIERT |
+| V-09 | Unbegrenzte Länge von Mitarbeitername/Rolle | EXPONIERT |
 | V-10 | Unbegrenzte Standort-Zeichenkette | EXPONIERT |
 | V-11 | XSS-Payload-Speicherung | BY DESIGN AKZEPTIERT |
 | V-12 | Nicht-numerische Pfad-IDs | BLOCKIERT |

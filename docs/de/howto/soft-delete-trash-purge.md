@@ -41,9 +41,9 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-`deleted_at TEXT NULL` ist der Soft-Delete-Marker. Wenn `NULL` ist der Datensatz aktiv; wenn auf
-einen ISO-Zeitstempel gesetzt befindet sich der Datensatz im Papierkorb. Kein separates `is_deleted`-
-Boolean ist nötig — der Zeitstempel zeichnet auch auf _wann_ das Löschen stattfand, was für
+`deleted_at TEXT NULL` ist der Soft-Delete-Marker. Bei `NULL` ist der Datensatz aktiv; wenn auf
+einen ISO-Zeitstempel gesetzt, befindet sich der Datensatz im Papierkorb. Kein separates `is_deleted`-
+Boolean ist nötig — der Zeitstempel zeichnet auch auf, _wann_ das Löschen stattfand, was für
 Audit-Protokolle und TTL-basierte Purge-Jobs nützlich ist.
 
 ---
@@ -147,7 +147,7 @@ public function softDelete(int $id, string $now): ?Note
 
 `findById($id)` ohne `includeTrashed` bedeutet, dass `DELETE /notes/{id}` auf einer bereits im
 Papierkorb befindlichen Notiz `null` → 404 zurückgibt. Dies verhindert Doppel-Lösch-Verwirrung:
-ein Client kann aus einem 404 nicht ableiten, ob die Notiz aktiv und fehlend war oder bereits im Papierkorb.
+ein Client kann aus einem 404 nicht ableiten, ob die Notiz nie existiert hat oder bereits im Papierkorb lag.
 
 ---
 
@@ -172,8 +172,8 @@ public function restore(int $id): ?Note
 
 `includeTrashed: true` ist hier erforderlich — die Notiz IST gelöscht, also würde der Standard-Filter
 sie verbergen. Der `!$note->isDeleted()`-Schutz lehnt eine aktive Notiz ab: `restore()` auf einer
-aktiven Notiz aufzurufen gibt `null` → 404 zurück. Dies macht `restore()` idempotent auf dem
-„bereits wiederhergestellt"-Pfad: ein Client, der restore zweimal aufruft, erhält beim ersten
+aktiven Notiz aufzurufen gibt `null` → 404 zurück. Dadurch bleibt ein wiederholtes `restore()`
+harmlos: Ein Client, der restore zweimal aufruft, erhält beim ersten
 Aufruf 200 und beim zweiten 404.
 
 ---

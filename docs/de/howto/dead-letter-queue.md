@@ -50,7 +50,7 @@ $body = [
 ];
 ```
 
-`max_retries` wird validiert, zwischen 1 und 10 zu sein:
+Es wird validiert, dass `max_retries` zwischen 1 und 10 liegt:
 
 ```php
 $maxRetries = isset($body['max_retries']) && is_int($body['max_retries']) ? $body['max_retries'] : 3;
@@ -153,7 +153,7 @@ public function fail(int $id, string $error, string $now): ?Message
 
 ## Tote Nachrichten wiedergeben
 
-Eine tote Nachricht kann durch Zurücksetzen auf `pending` mit geleerten Retry-Zustand wiedergegeben werden:
+Eine tote Nachricht kann durch Zurücksetzen auf `pending` mit geleertem Retry-Zustand wiedergegeben werden:
 
 ```php
 public function replay(int $id, string $now): ?Message
@@ -239,7 +239,7 @@ while (true) {
 }
 ```
 
-Claim-zu-Succeed/Fail-Zyklen kurz halten. Langanhaltende Verarbeitung ohne Timeouts lässt Nachrichten dauerhaft im `processing`-Zustand, wenn der Worker abstürzt. Eine `processing_timeout`-Spalte und einen Reaper-Job hinzufügen, um timed-out-Nachrichten zurückzufordern.
+Claim-zu-Succeed/Fail-Zyklen kurz halten. Langanhaltende Verarbeitung ohne Timeouts lässt Nachrichten dauerhaft im `processing`-Zustand, wenn der Worker abstürzt. Eine `processing_timeout`-Spalte und einen Reaper-Job hinzufügen, um Nachrichten mit Zeitüberschreitung zurückzuholen.
 
 ---
 

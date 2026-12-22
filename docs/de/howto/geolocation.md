@@ -17,7 +17,7 @@ CREATE TABLE places (
 
 ## Haversine-Distanz (GeoCalculator)
 
-SQLite hat keine trigonometrischen Funktionen, daher Distanz in PHP nach einem SQL-Bounding-Box-Vorfilter berechnen.
+SQLite hat keine trigonometrischen Funktionen, daher die Distanz nach einem SQL-Bounding-Box-Vorfilter in PHP berechnen.
 
 ```php
 class GeoCalculator
@@ -108,7 +108,7 @@ if ($vals['min_lng'] > $vals['max_lng']) { throw new ValidationException([...]);
 
 ## Sicherheitshinweise
 
-- Alle Koordinateneingaben werden als numerisch und im Bereich validiert — verhindert SQL-Injection via parametrisierte Abfragen.
+- Alle Koordinateneingaben werden darauf geprüft, dass sie numerisch sind und im gültigen Bereich liegen, und die Abfragen sind parametrisiert, um SQL-Injection zu verhindern.
 - Radius auf `MAX_RADIUS_KM` (20.000 km) begrenzt, um degenerierte Bounding Boxes zu verhindern.
 - Negativer Radius abgelehnt (422) vor der Abfrageausführung.
 - NaN / nicht-numerische Strings durch `is_numeric()`-Prüfung abgelehnt.

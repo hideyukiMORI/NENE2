@@ -2,7 +2,7 @@
 
 Diese Anleitung zeigt, wie Sie mit `NativePhpViewRenderer` und `HtmlResponseFactory` serverseitig gerenderte HTML-Antworten zu einer NENE2-Anwendung hinzufügen.
 
-**Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung mit mindestens einer Route. Falls nicht, beginnen Sie mit [Eine benutzerdefinierte Route hinzufügen](./add-custom-route.md).
+**Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung mit mindestens einer Route. Falls nicht, beginnen Sie mit [Eine Route hinzufügen](./add-custom-route.md).
 
 ---
 
@@ -13,7 +13,7 @@ NENE2 liefert eine minimale, abhängigkeitsfreie HTML-Rendering-Schicht:
 | Klasse | Rolle |
 |---|---|
 | `NativePhpViewRenderer` | Rendert `.php`-Templates in einem isolierten Scope |
-| `HtmlEscaper` | Maskiert Werte für sichere HTML-Ausgabe (`htmlspecialchars` / UTF-8 / vollständige Anführungszeichen) |
+| `HtmlEscaper` | Maskiert Werte für sichere HTML-Ausgabe (`htmlspecialchars` / UTF-8 / beide Arten von Anführungszeichen) |
 | `HtmlResponseFactory` | Verpackt gerendertes HTML in eine `text/html; charset=utf-8` PSR-7-Antwort |
 | `TemplateNotFoundException` | Wird geworfen, wenn eine Template-Datei fehlt oder der Pfad ungültig ist |
 
@@ -70,7 +70,7 @@ $router->get('/', new HomeHandler($container->get(HtmlResponseFactory::class)));
 
 ## 5. TemplateNotFoundException behandeln
 
-Registrieren Sie einen Domain-Ausnahme-Handler, der eine sinnvolle HTTP-Antwort zurückgibt, wenn ein Template nicht gefunden wird.
+Registrieren Sie einen Domain-Exception-Handler, der eine sinnvolle HTTP-Antwort zurückgibt, wenn ein Template nicht gefunden wird.
 
 ---
 
@@ -90,6 +90,6 @@ JSON- und HTML-Endpunkte koexistieren im gleichen `Router` ohne spezielle Konfig
 
 ## Nächste Schritte
 
-- [Eine benutzerdefinierte Route hinzufügen](./add-custom-route.md)
+- [Eine Route hinzufügen](./add-custom-route.md)
 - [Rate-Limiting hinzufügen](./add-rate-limiting.md)
 - [JWT-Authentifizierung hinzufügen](./add-jwt-authentication.md)

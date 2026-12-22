@@ -2,7 +2,7 @@
 
 NENE2 behandelt Authentifizierung als explizite Anwendungsgrenze, nicht als versteckte Framework-Magie.
 
-Diese Richtlinie definiert die erste API-Schlüssel- und Token-Richtung für Machine-Clients, MCP-Tools und zukünftige Authentifizierungs-Middleware.
+Diese Richtlinie definiert die anfängliche Ausrichtung für API-Schlüssel und Tokens, die von Machine-Clients, MCP-Tools und künftiger Authentifizierungs-Middleware verwendet werden.
 
 ## Position
 
@@ -22,7 +22,7 @@ Der erste implementierte Middleware-Pfad ist eine API-Schlüssel-Prüfung für M
 X-NENE2-API-Key
 ```
 
-Der Schlüsselwert wird von `NENE2_MACHINE_API_KEY` geladen, wenn konfiguriert. Für rein öffentliche lokale Entwicklung ungesetzt lassen, und außerhalb des Repositories setzen, wenn geschützte Routen getestet werden.
+Der Schlüsselwert wird von `NENE2_MACHINE_API_KEY` geladen, sofern er konfiguriert ist. Lassen Sie die Variable für die rein öffentliche lokale Entwicklung ungesetzt und setzen Sie sie außerhalb des Repositorys, wenn Sie geschützte Routen testen. Der lokale Smoke-Ablauf für den ersten geschützten Pfad ist in `docs/development/machine-client-smoke.md` dokumentiert.
 
 ## API-Schlüssel
 
@@ -32,7 +32,7 @@ API-Schlüssel verwenden für:
 
 - lokale MCP-Tools, die lokale HTTP-APIs aufrufen
 - Service-zu-Service-Inspektionstools
-- Machine-Clients, die stabilen, skalierten Zugriff benötigen
+- Machine-Clients, die stabilen, auf Scopes beschränkten Zugriff benötigen
 
 API-Schlüssel sollten haben:
 
@@ -57,7 +57,7 @@ Bearer-Tokens verwenden für:
 
 Bearer-Tokens sollten auch bei kurzer Lebensdauer als Secrets behandelt werden.
 
-Das Framework sollte kein Token-Format vorschreiben, bevor ein Authentifizierungs-Adapter existiert.
+Das Framework sollte kein Token-Format vorschreiben, bevor ein Authentifizierungs-Adapter existiert. JWT, opake Tokens oder Tokens externer Identity Provider können später durch Adapter unterstützt werden.
 
 ## Scopes
 
@@ -88,7 +88,7 @@ Lokale Tools dürfen nicht:
 - `.env`-Werte über MCP-Tools lesen
 - Anmeldedaten in der Befehlsausgabe ausgeben
 - auf den privaten Anmeldedatenspeicher des Entwicklers angewiesen sein
-- Authentifizierung auf eine Art umgehen, die dem Produktionsverhalten ähnelt
+- Authentifizierung auf eine Art umgehen, die mit Produktionsverhalten verwechselt werden könnte
 
 ## Produktionserwartungen
 
@@ -104,7 +104,7 @@ Vor dem Aktivieren von Produktions-Anmeldedaten dokumentieren:
 - Audit-Felder
 - Fehlerverhalten bei fehlenden, ungültigen, abgelaufenen oder unzureichenden Anmeldedaten
 
-Anmeldedaten-Validierungsfehler sollten Problem-Details-Antworten verwenden und nicht preisgeben, ob ein Geheimniswert existiert.
+Anmeldedaten-Validierungsfehler sollten Problem-Details-Antworten verwenden und nicht preisgeben, ob ein Secret-Wert existiert.
 
 ## Logging und Beobachtbarkeit
 
@@ -112,7 +112,7 @@ Logs dürfen enthalten:
 
 - Request-ID
 - Anmeldedatentyp
-- Anmeldedaten-Eigentümer-ID wenn sicher
+- ID des Anmeldedaten-Eigentümers, sofern unbedenklich
 - Scope-Namen
 - Authentifizierungsergebnis
 - Fehlerkategorie
@@ -123,7 +123,7 @@ Logs dürfen nicht enthalten:
 - Bearer-Tokens
 - Cookies
 - Autorisierungs-Header
-- Anmeldedaten-Hashes
+- Anmeldedaten-Hashes, wenn sie Angriffe erleichtern könnten
 
 ## OpenAPI und MCP
 
@@ -138,4 +138,4 @@ Wenn hinzugefügt, sollte OpenAPI beschreiben:
 
 MCP-Metadaten sollten erforderliche Scopes referenzieren, keine rohen Anmeldedaten.
 
-Schreib-, Admin- und destruktive MCP-Tools erfordern Authentifizierung, Autorisierung, Audit, Request-ID-Weitergabe und Bestätigungsverhalten vor der Implementierung.
+Schreib-, Admin- und destruktive MCP-Tools dürfen erst implementiert werden, wenn Authentifizierung, Autorisierung, Audit, Request-ID-Weitergabe und Bestätigungsverhalten vorhanden sind.

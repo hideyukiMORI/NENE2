@@ -1,6 +1,6 @@
 # How-to: Collection-API (Benutzerkuratierte Listen)
 
-> **FT-Referenz**: FT299 (`NENE2-FT/collectionlog`) — Benutzerkuratierte Artikel-Collections: is_public/privat Sichtbarkeit (404 für Nicht-Eigentümer bei privaten Collections), `UNIQUE(collection_id, article_id)`-Deduplizierung, Positions-Sortierung, nur-Eigentümer-Schreibzugriff, 20 Tests / 34 Assertions PASS.
+> **FT-Referenz**: FT299 (`NENE2-FT/collectionlog`) — Benutzerkuratierte Artikel-Collections: Sichtbarkeit is_public/privat (404 für Nicht-Eigentümer bei privaten Collections), `UNIQUE(collection_id, article_id)`-Deduplizierung, Positions-Sortierung, nur-Eigentümer-Schreibzugriff, 20 Tests / 34 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine benutzerkuratierte Collection-API aufgebaut wird, bei der Benutzer benannte Listen erstellen, Artikel dazu hinzufügen und die öffentliche/private Sichtbarkeit steuern.
 
@@ -53,7 +53,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-Nicht-Eigentümer, die versuchen auf eine private Collection zuzugreifen, erhalten 404 — nicht 403. Dies verhindert die Enthüllung der Existenz privater Collections.
+Nicht-Eigentümer, die versuchen, auf eine private Collection zuzugreifen, erhalten 404 — nicht 403. Dies verhindert die Enthüllung der Existenz privater Collections.
 
 ## Nur-Eigentümer-Schreibzugriff
 
@@ -63,7 +63,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Hinzufügen, Entfernen, Aktualisieren und Löschen erfordern, dass der Akteur der Collection-Eigentümer ist. Anders als bei der Sichtbarkeit geben Schreibzugrifsfehler 403 zurück (die Existenz der Collection ist an diesem Punkt bereits bekannt).
+Hinzufügen, Entfernen, Aktualisieren und Löschen erfordern, dass der Akteur der Collection-Eigentümer ist. Anders als bei der Sichtbarkeit geben Schreibzugriffsfehler 403 zurück (die Existenz der Collection ist an diesem Punkt bereits bekannt).
 
 ## UNIQUE(collection_id, article_id) — Deduplizierung
 

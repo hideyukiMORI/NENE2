@@ -25,7 +25,7 @@ Zeit | Schreiber A             | Schreiber B
      |                        | ← version: 1, 200 OK  ← A's title VERLOREN
 ```
 
-Schreiber B überschreibt Schreiber As Titeländerung, weil keiner auf gleichzeitige Änderungen geprüft hat.
+Schreiber B überschreibt die Titeländerung von Schreiber A, weil keiner auf gleichzeitige Änderungen geprüft hat.
 
 ## Schema
 
@@ -160,7 +160,7 @@ private function serialize(Article $article): array
 |---|---|---|
 | Mechanismus | `WHERE version = ?` + 0-Zeilen-Check | `SELECT ... FOR UPDATE` |
 | Lese-Blocking | Keines | Blockiert andere Leser |
-| Konfliktrate | Niedrig (die meisten Updates gelingen) | Hoher Contention OK |
+| Konfliktrate | Niedrig (die meisten Updates gelingen) | Hoch (Contention ist akzeptabel) |
 | Wiederholungskosten | Client wiederholt bei 409 | Wartet auf Lock-Freigabe |
 | SQLite-Unterstützung | ✅ | ❌ (nicht unterstützt) |
 | Am besten für | Seltene Konflikte, UI-gesteuerte Wiederholungen | Hoher Contention, Must-Succeed-Operationen |

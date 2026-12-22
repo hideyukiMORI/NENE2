@@ -6,7 +6,7 @@ sie mit realistischen Branchendaten, richtet eine authentifizierte Session ein u
 in den frischen Tenant weiter. Ein Cron-Sweeper zerstört Demo-Organisationen nach Ablauf einer TTL.
 „Demo zurücksetzen" bedeutet einfach, die URL erneut aufzurufen — jedes Mal eine neue Organisation.
 
-Das Framework-Modul ist `Nene2\Demo`. Es besitzt die produktunabhängige Orchestrierung
+Das Framework-Modul ist `Nene2\Demo`. Es übernimmt die produktunabhängige Orchestrierung
 (Gate → Throttle/Kapazität → Slug-Zuweisung mit Konflikt-Retry → Provisionierung → Seeding → Session-Einrichtung)
 sowie die Sweep-Entscheidung (TTL + Überlauf). Sie implementieren vier kleine Interfaces, die
 alles Produktspezifische tragen.
@@ -43,7 +43,7 @@ DEMO_MODE=1            # streng geparst: nur 1/true/yes aktivieren es; standardm
 ```
 
 Ist `DEMO_MODE` nicht gesetzt, antwortet der Endpunkt mit einem schlichten 404 — Sie können die
-Verdrahtung schlafend ausliefern und sie pro Deployment aktivieren.
+Verdrahtung inaktiv ausliefern und sie pro Deployment aktivieren.
 
 ## 2. Den Template-Schlüssel definieren
 
@@ -126,14 +126,14 @@ final class DemoDataSeeder implements DemoDataSeederInterface
 }
 ```
 
-Verankern Sie befüllte Datumswerte an der injizierten Clock (relative „dieser Monat"-Daten halten
-die Demo aktuell wirkend) und begrenzen Sie historische Ereignisse auf heute.
+Verankern Sie befüllte Datumswerte an der injizierten Clock (relative „dieser Monat"-Daten lassen
+die Demo aktuell wirken) und begrenzen Sie historische Ereignisse auf heute.
 
 ## 5. Den Seater implementieren
 
 Hier lebt die Authentifizierung Ihres Produkts, vollständig isoliert. Ein Cookie-Session-Produkt
 stellt seine Login-Cookies bezogen auf den neuen Tenant aus und leitet per 302 in die SPA weiter;
-ein JWT-Bearer-Produkt landet die SPA auf seine eigene Weise:
+ein JWT-Bearer-Produkt bringt den Besucher auf seine eigene Weise in die SPA:
 
 ```php
 final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
@@ -158,7 +158,7 @@ Orchestrierung durchsickern.
 
 > **Warnung**: Der typische „Organisation löschen"-Use-Case kaskadiert **nicht** auf Kindtabellen —
 > wer nur die Organisationszeile löscht, lässt verwaiste Kinder für immer zurück. Der Reaper
-> besitzt den vollständigen Abriss, und das Framework versucht bewusst nicht, Ihr Schema zu erraten.
+> ist für den vollständigen Abbau verantwortlich, und das Framework versucht bewusst nicht, Ihr Schema zu erraten.
 
 Löschen Sie zuerst Kindzeilen (einschließlich Enkeln, die nur über einen Elternteil erreichbar sind),
 dann die Organisation, dann alle Rückstände außerhalb der Datenbank (Datei-Stempel, Caches).
@@ -224,15 +224,15 @@ Organisationsauflösung aus.
 
 Das Throttle des Guards erlaubt standardmäßig **30 Demo-Starts pro Stunde und Client-IP**.
 Wenn Sie `throttleLimit` anpassen, bedenken Sie, dass dieser Demo-Stil konstruktionsbedingt
-one-shot ist — „Demo zurücksetzen“ heißt, den Link erneut anzuklicken, und jeder Klick
+auf einmalige Nutzung ausgelegt ist — „Demo zurücksetzen“ heißt, den Link erneut anzuklicken, und jeder Klick
 verbraucht einen Start — und dass Büro- und Mobilfunk-NAT viele legitime Besucher hinter
 einer einzigen IP bündelt. Ein Limit von 10/h hat in der Produktion die normale Nutzung
-ausgehungert; gehen Sie nicht darunter.
+abgewürgt; gehen Sie nicht darunter.
 
 ## 8. Optional: die Browser-Fehlerseite branden
 
 Die Demo-Start-Route ist die einzige Route, die echte Menschen in einem **Browser** öffnen
-(ein Vertriebs-Prospect klickt auf einen Empfehlungslink). Der Handler verhandelt seine
+(ein Vertriebsinteressent klickt auf einen Empfehlungslink). Der Handler verhandelt seine
 Fehler daher per Content-Negotiation: Enthält der `Accept`-Header der Anfrage `text/html`,
 wird das 4xx/5xx-Problem-Details-JSON durch eine HTML-Seite aus dem von Ihnen injizierten
 `DemoErrorPageRendererInterface` ersetzt. Standard ist der mitgelieferte
@@ -311,7 +311,7 @@ echo count($report->reapedOrgIds) . " demo orgs swept\n";
 
 Zwei Kriterien wirken zusammen: Organisationen, die älter als `DEMO_TTL_HOURS` sind, laufen ab,
 und unabhängig vom Alter überleben nur die neuesten `DEMO_MAX_ORGS` (Absicherung gegen
-Ausreißer). Der Sweeper sieht immer nur die Datensätze, die Sie ihm übergeben — der
+unkontrolliertes Wachstum). Der Sweeper sieht immer nur die Datensätze, die Sie ihm übergeben — der
 `LIKE 'demo-%'`-Filter Ihrer Abfrage ist das, was echte Organisationen schützt, weiten Sie ihn
 also niemals aus.
 
@@ -325,7 +325,7 @@ also niemals aus.
 | Unbekanntes `{template}` | 404 `not-found` |
 | Pro-IP-Throttle überschritten | 429 `too-many-requests` + `Retry-After` |
 | Demo-Organisations-Obergrenze erreicht | 503 `demo-capacity-exceeded` |
-| Alle Slug-Versuche kollidiert | `SlugConflictException` entkommt → 500 über die Error-Middleware |
+| Alle Slug-Versuche kollidiert | `SlugConflictException` wird nicht abgefangen → 500 über die Error-Middleware |
 | Erfolg | was auch immer Ihr Seater zurückgibt (typischerweise 302 + `Cache-Control: no-store`) |
 
 API-Clients erhalten RFC 9457 Problem Details; Browser-Clients (`Accept` enthält

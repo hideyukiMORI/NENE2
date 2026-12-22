@@ -7,7 +7,7 @@ Diese Anleitung demonstriert eine Benachrichtigungs-Warteschlange, bei der Admin
 - Admins senden Benachrichtigungen an bestimmte Benutzer über `POST /notifications` (nur Admin).
 - Benutzer empfangen und verwalten ihre eigenen Benachrichtigungen über `GET`, `POST /read`, `DELETE`.
 - `unread_count` wird mit jeder Listenantwort zurückgegeben.
-- `?unread=1` filtert auf nur-ungelesene Benachrichtigungen.
+- `?unread=1` beschränkt die Liste auf ungelesene Benachrichtigungen.
 - Als-Gelesen-Markieren ist idempotent (bereits gelesene Benachrichtigungen geben 200 zurück, kein Fehler).
 
 ## Schema

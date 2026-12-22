@@ -1,6 +1,6 @@
 # Anleitung: URL-Verkürzer mit SSRF-Prävention
 
-> **FT-Referenz**: FT337 (`NENE2-FT/shortlog`) — URL-Verkürzer mit SSRF-Blocking (private IPs, Loopback, Link-Local, gefährliche Schemata), Slug-Validierung, Mass-Assignment-Prävention, ISO 8601-Datumsvalidierung, ReDoS-sichere Limit-Parsing, 50+ Tests BESTANDEN.
+> **FT-Referenz**: FT337 (`NENE2-FT/shortlog`) — URL-Verkürzer mit SSRF-Blocking (private IPs, Loopback, Link-Local, gefährliche Schemata), Slug-Validierung, Mass-Assignment-Prävention, ISO 8601-Datumsvalidierung, ReDoS-sicheres Limit-Parsing, 50+ Tests BESTANDEN.
 
 Diese Anleitung zeigt, wie ein URL-Verkürzer gebaut wird, der nur sichere öffentliche URLs akzeptiert, Slugs validiert, Mass Assignment verhindert und vor Server-Side Request Forgery (SSRF) schützt.
 
@@ -197,7 +197,7 @@ POST /links
 → 201  {"click_count": 0, "created_at": "2026-..."}  // ignorierte Felder
 ```
 
-Nur `original_url`, `slug`, `expires_at` aus dem Request-Body auf die Allowlist setzen. Niemals `click_count`, `created_at` oder `user_id` aus dem Body lesen.
+Aus dem Request-Body nur `original_url`, `slug` und `expires_at` akzeptieren. Niemals `click_count`, `created_at` oder `user_id` aus dem Body lesen.
 
 ## ISO 8601-Datumsvalidierung
 
@@ -254,4 +254,4 @@ Der Link existiert, aber der Lookup ist auf `WHERE slug = ? AND user_id = ?` beg
 | `click_count` aus dem Request-Body akzeptieren | Angreifer bläst Klick-Metriken auf |
 | Keine Slug-Längen-/Zeichensatz-Einschränkung | `slug = "' OR 1=1--"` besteht Validierung, erreicht SQL |
 | Regex `/^\d+$/` für Limit-Validierung verwenden | ReDoS auf langen gemischten Ziffern-Payloads |
-| `created_at` aus dem Request-Body zurückgeben | Zeitspoofing korrumpiert Prüfpfad |
+| `created_at` aus dem Request-Body akzeptieren | Zeitspoofing korrumpiert Prüfpfad |

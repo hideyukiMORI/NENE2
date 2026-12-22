@@ -90,7 +90,7 @@ $startLocal = TimezoneConverter::formatLocal($utc->setTimezone(new \DateTimeZone
 
 ## Ereignisse auflisten: Dynamische Zeitzonen-Konvertierung
 
-Der `?timezone=`-Abfrageparameter konvertiert alle Ereignisse sofort in die Zeitzone des Clients:
+Der `?timezone=`-Abfrageparameter konvertiert alle Ereignisse zur Laufzeit in die Zeitzone des Clients:
 
 ```php
 $viewTz = isset($params['timezone']) && $params['timezone'] !== '' ? $params['timezone'] : null;
@@ -154,5 +154,5 @@ UTC:   2026-01-20T15:00:00Z
 | UTC-Offset (`+09:00`) statt IANA-Name speichern | Offset allein kann Sommerzeit nicht behandeln; `Asia/Tokyo` ist immer +9, aber `America/New_York` variiert |
 | Ereignisse nach `start_local` sortieren | Lexikografische Sortierung nach Lokalzeiten ignoriert Zeitzonenunterschiede; immer nach `start_utc` sortieren |
 | Zeitzone bei jeder Abfrage konvertieren | Teuer für große Datensätze; Caching oder Vorberechnung häufiger Ansichts-Zeitzonen in Betracht ziehen |
-| 422 für ungültiges `?timezone=` in GET zurückgeben | Schreibgeschützte Abfragen sollten gracefully degradieren; auf UTC zurückfallen statt Fehler |
+| 422 für ungültiges `?timezone=` in GET zurückgeben | Schreibgeschützte Abfragen sollten gracefully degradieren; auf UTC zurückfallen, statt einen Fehler zurückzugeben |
 | `date()` statt `DateTimeImmutable` verwenden | `date()` verwendet die Standard-Zeitzone des Servers; `DateTimeImmutable` mit expliziten Zonen ist vorhersehbar |

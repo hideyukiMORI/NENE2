@@ -191,10 +191,10 @@ Wenn andere Tabellen auf einen soft-gelöschten Datensatz verweisen:
 
 - [ ] Jede Abfrage für aktive Datensätze enthält `AND deleted_at IS NULL`
 - [ ] Standard von `findById()` ist `$includeTrashed = false` — Aufrufer fordern explizit an
-- [ ] `purge()` schützt gegen Hard-Deleten aktiver Datensätze (Prüfung mit `isDeleted()`)
+- [ ] `purge()` schützt vor dem Hard Delete aktiver Datensätze (Prüfung mit `isDeleted()`)
 - [ ] `restore()` gibt `null` zurück (→ 404) wenn Datensatz nicht im Papierkorb
 - [ ] JOIN-Abfragen auf Soft-Delete-Tabellen filtern auch `deleted_at IS NULL` auf der JOIN-Tabelle
 - [ ] `deleted_at` ist in API-Antworten enthalten, damit Clients den Status bestimmen können
 - [ ] `DELETE /articles/{id}`-Verhalten (soft vs. hard) ist in OpenAPI dokumentiert
-- [ ] Tests decken ab: löschen → 404 bei GET, Liste schließt gelöschte aus, wiederherstellen → wieder sichtbar, purge → überall weg, doppeltes Löschen → 404, aktiven purgen → 404
+- [ ] Tests decken ab: löschen → 404 bei GET, Liste schließt gelöschte aus, wiederherstellen → wieder sichtbar, purge → überall weg, doppeltes Löschen → 404, Purge eines aktiven Datensatzes → 404
 - [ ] `insert()` wird für INSERT verwendet (nicht `execute()` + `lastInsertId()`)

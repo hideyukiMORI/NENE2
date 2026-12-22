@@ -6,7 +6,7 @@ Benutzerorientierte Profildaten speichern und aktualisieren: Anzeigename, Bio un
 
 Eine Profilverwaltungs-API umfasst:
 - **Benutzer erstellen** — E-Mail-basierte Benutzerregistrierung (ein Profil pro Benutzer)
-- **Profil erstellen** — Erstmalige Profileinrichtung (idempotenzresistent: 409 wenn bereits vorhanden)
+- **Profil erstellen** — Erstmalige Profileinrichtung (nicht idempotent: 409, wenn bereits ein Profil vorhanden ist)
 - **Profil abrufen** — Aktuelle Profildaten abrufen
 - **Profil aktualisieren** — Profilfelder ersetzen (Eigentümerschaft wird durchgesetzt)
 
@@ -34,7 +34,7 @@ CREATE TABLE profiles (
 
 ## Umgang mit doppelter E-Mail
 
-`DatabaseConstraintException` abfangen, um 409 statt eines 500-Leaks zurückzugeben:
+`DatabaseConstraintException` abfangen, um 409 zurückzugeben, statt einen 500-Fehler durchsickern zu lassen:
 
 ```php
 try {
@@ -70,7 +70,7 @@ Leerer String ist erlaubt (kein Avatar gesetzt). Das Limit `MAX_AVATAR_URL_LENGT
 
 ## Feldlängenbeschränkungen
 
-Beschränkungen als Konstanten auf dem Value-Object definieren für eine einzige Wahrheitsquelle:
+Beschränkungen als Konstanten im Value-Object definieren, damit es nur eine Wahrheitsquelle gibt:
 
 ```php
 final readonly class UserProfile
@@ -82,7 +82,7 @@ final readonly class UserProfile
 }
 ```
 
-`mb_strlen()` statt `strlen()` für Mehrbyte (UTF-8) Korrektheit verwenden.
+`mb_strlen()` statt `strlen()` für die korrekte Verarbeitung von Mehrbyte-Zeichen (UTF-8) verwenden.
 
 ## Eigentümerschaftsprüfung
 

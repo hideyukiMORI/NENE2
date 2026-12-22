@@ -84,7 +84,7 @@ he said "hi"               → "he said ""hi"""
 
 ## 4. Als Download-Antwort zurückgeben
 
-Bauen Sie die PSR-7-Antwort im Handler. Zwei weitere Header-Detail-Aspekte sind wichtig:
+Bauen Sie die PSR-7-Antwort im Handler. Zwei weitere Details auf Header-Ebene sind wichtig:
 
 ```php
 $filename = 'export-' . date('Ymd') . '.csv';
@@ -131,7 +131,7 @@ Halten Sie die Neutralisierung in der Exportschicht (ein kleines `CsvWriter`-Val
 ### V-04 — Führende `+`, `-`, `@`-Auslöser ✅ SICHER
 
 **Risiko**: Excel wertet auch Zellen aus, die mit `+`, `-` und `@` beginnen.
-**Befund**: SICHER — alle vier sind in der `$dangerous`-Menge; `+budget` → `'+budget`, `@home` → `'@home`.
+**Befund**: SICHER — alle drei sind in der `$dangerous`-Menge; `+budget` → `'+budget`, `@home` → `'@home`.
 
 ---
 
@@ -186,7 +186,7 @@ Halten Sie die Neutralisierung in der Exportschicht (ein kleines `CsvWriter`-Val
 | V-03 | `WEBSERVICE`/`HYPERLINK`-Exfiltration | ✅ SICHER |
 | V-04 | `+` / `-` / `@`-Auslöser | ✅ SICHER |
 | V-05 | Tabulator- / CR-Präfix-Umgehung | ✅ SICHER |
-| V-06 | Komma- / Anführungszeichen- / Zeilenumbruch-Spaltenumbruch | ✅ SICHER |
+| V-06 | Spaltenverschiebung durch Komma / Anführungszeichen / Zeilenumbruch | ✅ SICHER |
 | V-07 | Dateiname-Header-Injection | ✅ SICHER |
 | V-08 | Content-Sniffing / Inline-Render | ✅ SICHER |
 | V-09 | Verstümmelung negativer Zahlen | ✅ SICHER |

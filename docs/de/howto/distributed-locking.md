@@ -7,7 +7,7 @@ Eine verteilte Sperre verhindert, dass gleichzeitige Prozesse einen kritischen A
 - **Ressource**: der Name der zu sperrenden Sache (z. B. `job:42`, `report:monthly-2026-05`)
 - **Eigentümer**: ein Token, das den Sperr-Halter identifiziert — nur der Eigentümer kann freigeben oder erneuern
 - **Ablauf (TTL)**: Sperren laufen automatisch ab, damit ein abgestürzter Eigentümer eine Sperre nicht für immer halten kann
-- **Veraltete Sperr-Übernahme**: eine abgelaufene Sperre kann von einem neuen Eigentümer übernommen werden
+- **Übernahme veralteter Sperren**: eine abgelaufene Sperre kann von einem neuen Eigentümer übernommen werden
 
 ## Schema
 
@@ -94,7 +94,7 @@ public function isExpired(string $now): bool
 }
 ```
 
-Das bedeutet, `GET /locks/{resource}` gibt 404 für abgelaufene Sperren zurück (abgelaufene als nicht vorhanden behandelnd), und `POST /locks/{resource}` lässt einen neuen Eigentümer eine abgelaufene Sperre beanspruchen.
+Das bedeutet, `GET /locks/{resource}` gibt 404 für abgelaufene Sperren zurück (abgelaufene Sperren gelten also als nicht vorhanden), und `POST /locks/{resource}` lässt einen neuen Eigentümer eine abgelaufene Sperre beanspruchen.
 
 ## Designentscheidungen
 
@@ -105,7 +105,7 @@ Redis bietet atomares SETNX mit TTL in einem einzigen Befehl und ist der Produkt
 UPDATE bewahrt die Zeilen-ID und ist atomar. DELETE+INSERT würde ein kurzes Zeitfenster erzeugen, in dem keine Sperrzeile existiert, was einem gleichzeitigen Prozess ermöglicht, INSERT auszuführen und die Sperre zu stehlen.
 
 **Warum `acquired_at` von `expires_at` trennen?**
-`acquired_at` ist der Zeitstempel, wann die Eigentumsrechte zuletzt eingerichtet wurden (nützlich für Audit). `expires_at` ändert sich bei der Erneuerung. Sie getrennt zu halten vermeidet Mehrdeutigkeit.
+`acquired_at` ist der Zeitstempel, zu dem die Eigentümerschaft zuletzt begründet wurde (nützlich für Audit). `expires_at` ändert sich bei der Erneuerung. Sie getrennt zu halten vermeidet Mehrdeutigkeit.
 
 **Nicht-blockierend per Design**
-Der Sperr-Endpunkt gibt sofort mit `acquired: false` zurück, anstatt zu blockieren, bis die Sperre verfügbar ist. Aufrufer implementieren ihre eigene Wiederholungsstrategie (exponentielles Backoff, Dead-Letter-Queue usw.) basierend auf ihren Timeout-Anforderungen.
+Der Sperr-Endpunkt antwortet sofort mit `acquired: false`, anstatt zu blockieren, bis die Sperre verfügbar ist. Aufrufer implementieren ihre eigene Wiederholungsstrategie (exponentielles Backoff, Dead-Letter-Queue usw.) basierend auf ihren Timeout-Anforderungen.

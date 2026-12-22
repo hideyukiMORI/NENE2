@@ -4,7 +4,7 @@
 
 Demonstriert eine Erinnerungs-Planungs-API mit zeitzonenbewusster Zukunftsdatum-Validierung,
 leichter Pro-Anfrage-Benutzeridentifikation via Header, IDOR-Prävention durch
-eigentümerschafts-begrenzte Abfragen und einer 404/409-Unterscheidung beim Stornieren einer Erinnerung.
+auf den Eigentümer beschränkte Abfragen und einer 404/409-Unterscheidung beim Stornieren einer Erinnerung.
 
 ---
 
@@ -62,7 +62,7 @@ Schlüsseleigenschaften:
 ## Zukunftsdatum-Validierung (zeitzonenbewusst)
 
 `remind_at` muss ein gültiger ISO 8601-Datetime mit explizitem Timezone-Offset **und**
-muss streng in der Zukunft relativ zu jetzt sein:
+muss vom aktuellen Zeitpunkt aus strikt in der Zukunft liegen:
 
 ```php
 $now      = (new DateTimeImmutable())->format(DATE_ATOM);
@@ -118,7 +118,7 @@ public function findForUser(int $id, int $userId): ?Reminder
 
 Wenn die Erinnerung einem anderen Benutzer gehört, gibt `findForUser()` `null` zurück — der Aufrufer
 erhält `404 Not Found`, ununterscheidbar von "Erinnerung existiert nicht". `403 Forbidden`
-zurückzugeben würde bestätigen, dass die ID existiert, was Enumeration-Informationen leckt.
+zurückzugeben würde bestätigen, dass die ID existiert, was Informationen für eine Enumeration preisgibt.
 
 ---
 
@@ -178,8 +178,8 @@ enum ReminderStatus: string
 ```
 
 Nur `pending`-Erinnerungen können storniert werden (`409` andernfalls). `triggered` wird durch
-einen Hintergrundjob gesetzt, wenn die Erinnerung auslöst — diese API enthält nicht den Auslöser-
-Endpunkt, der auf einem geplanten Task außerhalb des HTTP-Servers laufen würde.
+einen Hintergrundjob gesetzt, wenn die Erinnerung fällig wird — diese API enthält nicht den Auslöser-
+Endpunkt, der als geplanter Task außerhalb des HTTP-Servers laufen würde.
 
 ---
 

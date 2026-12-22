@@ -49,7 +49,7 @@ $rows = $db->fetchAll('SELECT * FROM products WHERE id = ?', [$id]);
 
 Der `?`-Platzhalter von PDO bindet den Wert als typisierten Parameter. Der Wert wird nie in den
 SQL-String interpoliert. Ein Angreifer, der `id = "1; DROP TABLE products; --"` sendet, bekommt
-seine gesamte Eingabe als wörtliche Zeichenketten-Bindung gespeichert — das SQL wird nicht geändert.
+seine gesamte Eingabe als wörtliche Zeichenkette gebunden — das SQL wird nicht geändert.
 
 ### 2. LIKE-Wildcard-Injection: parametrisierte Wildcards
 
@@ -216,7 +216,7 @@ nicht gedroppt.
 
 ### ATK-08 — Boolean-basierte blinde Injection via Suche
 
-**Angriff**: Daten über boolesche Bedingungen herauslecken.
+**Angriff**: Daten über boolesche Bedingungen abgreifen.
 
 ```
 GET /products?q=' AND '1'='1
@@ -224,7 +224,7 @@ GET /products?q=' AND '1'='2
 ```
 
 **Beobachtet**: Beide Zeichenketten werden als LIKE-Parameter gebunden. Beide geben Produkte zurück,
-deren Name oder Beschreibung den wörtlichen Text `' AND '1'='1` enthält. Keine der Abfragen ändert
+deren Name oder Beschreibung den jeweiligen wörtlichen Text enthält (`' AND '1'='1` bei der ersten Abfrage). Keine der Abfragen ändert
 die SQL-WHERE-Logik. Beide geben dasselbe (leere) Ergebnisset zurück.
 
 **Urteil**: **BLOCKIERT** — parametrisierte Bindung verhindert boolesche Injection.
@@ -250,7 +250,7 @@ wird als Zeichenkettenwert zurückgegeben, nie als SQL ausgeführt.
 
 ### ATK-10 — LIKE-Metazeichen-Flut: `%`-Suche
 
-**Angriff**: `?q=%` senden, um alle Produkte zu treffen und eine beabsichtigte Leersuche zu umgehen.
+**Angriff**: `?q=%` senden, um alle Produkte zu treffen und den für leere Suchen vorgesehenen Standard zu umgehen.
 
 ```
 GET /products?q=%25   (URL-dekodiert: %)
@@ -291,7 +291,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 
 **Beobachtet**: PDO führt nur eine Anweisung pro `query()`/`prepare()`-Aufruf aus — gestapelte Abfragen
 werden standardmäßig nicht unterstützt. Selbst wenn PDO mehrere Anweisungen erlaubte, wird der Wert als
-Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wörtlicher LIKE-Suchtext gespeichert.
+Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wörtlicher LIKE-Suchtext behandelt.
 
 **Urteil**: **BLOCKIERT** — parametrisierte Bindung + PDO-Single-Statement-Modus verhindern gestapelte Abfragen.
 

@@ -2,7 +2,7 @@
 
 ## Übersicht
 
-Diese Anleitung behandelt den Aufbau einer mit Tags versehenen Notizverwaltungs-API mit NENE2. Funktionen umfassen benutzerbezogene Isolation, Tag-basierte Filterung, Volltext-Schlüsselwortsuche und eigentümerverpflichtetes CRUD.
+Diese Anleitung behandelt den Aufbau einer mit Tags versehenen Notizverwaltungs-API mit NENE2. Funktionen umfassen benutzerbezogene Isolation, Tag-basierte Filterung, Volltext-Schlüsselwortsuche und CRUD mit erzwungener Eigentümerprüfung.
 
 **Referenzimplementierung**: `../NENE2-FT/notelog/`
 
@@ -112,7 +112,7 @@ if ((int) $note['user_id'] !== $userId) {
 
 ## Teilupdate (PUT)
 
-`null` für jedes Feld akzeptieren, um "keine Änderung" zu bedeuten:
+Für jedes Feld `null` als "keine Änderung" akzeptieren:
 
 ```php
 $title    = isset($body['title']) ? trim((string) $body['title']) : null;

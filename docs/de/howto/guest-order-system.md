@@ -121,7 +121,7 @@ public function addToCart(int $userId, int $productId, int $quantity, string $no
 
 ## Bestandsvalidierung vor Bestellaufgabe
 
-Alle Positionen vor dem Dekrementieren des Bestands prüfen. Teilweises Dekrementierungs-Rollback ist komplex — zuerst validieren, dann handeln:
+Alle Positionen vor dem Dekrementieren des Bestands prüfen. Das Rollback teilweiser Dekrementierungen ist komplex — zuerst validieren, dann handeln:
 
 ```php
 // Alle Positionen validieren
@@ -168,7 +168,7 @@ Warenkorbelemente werden immer nach `user_id` gefiltert. Jeder Benutzer sieht un
 | Fallstrick | Lösung |
 |------------|--------|
 | Gleiches Produkt zweimal hinzufügen erzeugt doppelte Zeilen | `UNIQUE (user_id, product_id)` + UPDATE bei Konflikt |
-| Preisänderungen nach Bestellaufgabe korrumpieren Geschichte | `name` und `price` zur Bestellzeit in `order_items` kopieren |
+| Preisänderungen nach Bestellaufgabe verfälschen die Bestellhistorie | `name` und `price` zur Bestellzeit in `order_items` kopieren |
 | Teilweises Bestandsdekrement bei Multi-Position-Fehler | Alle Positionen zuerst validieren, dann alle dekrementieren |
 | Live-Produktpreis in Bestelldetails zurückgeben | `order_items.price` abfragen, nicht `products.price` |
 | Warenkorb für alle Benutzer sichtbar | `cart_items` immer nach `user_id` filtern |

@@ -141,7 +141,7 @@ public function handle(Throwable $exception, ServerRequestInterface $request): R
 $key = $request->getHeaderLine('X-Client-Key') ?: '127.0.0.1';
 ```
 
-Jeder Client wird durch seinen `X-Client-Key`-Header identifiziert. Fehlender Header fällt auf `'127.0.0.1'` zurück — alle nicht-authentifizierten Clients teilen sich einen Zähler. In der Produktion:
+Jeder Client wird durch seinen `X-Client-Key`-Header identifiziert. Fehlender Header fällt auf `'127.0.0.1'` zurück — alle Clients, die den Header weglassen, teilen sich einen Zähler. In der Produktion:
 
 - Eine verifizierte User-ID oder einen API-Key aus einer authentifizierten Session verwenden — keinen Header, den der Client fälschen kann.
 - `$_SERVER['REMOTE_ADDR']` (nach Proxy-Stripping) für IP-basiertes Limiting verwenden.
@@ -164,7 +164,7 @@ public function currentCount(string $key, string $now): int
 }
 ```
 
-`GET /status?key=xxx` gibt den aktuellen Zähler zurück ohne ihn zu inkrementieren. Wird für Monitoring-Dashboards oder Client-seitige Backoff-Logik verwendet.
+`GET /status?key=xxx` gibt den aktuellen Zähler zurück, ohne ihn zu inkrementieren. Wird für Monitoring-Dashboards oder Client-seitige Backoff-Logik verwendet.
 
 ---
 

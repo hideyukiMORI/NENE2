@@ -1,6 +1,6 @@
 # How-to: Entwurf → Veröffentlichen → Archivieren-Workflow
 
-> **FT-Referenz**: FT305 (`NENE2-FT/draftlog`) — Artikel-Lebenszyklus-Zustandsmaschine: draft→published→archived Einweg-Übergänge, nur-Autor-Schreibzugriff, Nicht-Autoren sehen nur veröffentlichte Artikel (Entwürfe geben 404 zurück), veröffentlichte Artikel können nicht bearbeitet werden, veröffentlichte Liste schließt Entwürfe und archivierte aus, 20 Tests / 28 Assertions bestanden.
+> **FT-Referenz**: FT305 (`NENE2-FT/draftlog`) — Artikel-Lebenszyklus-Zustandsmaschine: draft→published→archived Einweg-Übergänge, Schreibzugriff nur für den Autor, Nicht-Autoren sehen nur veröffentlichte Artikel (Entwürfe geben 404 zurück), veröffentlichte Artikel können nicht bearbeitet werden, veröffentlichte Liste schließt Entwürfe und archivierte aus, 20 Tests / 28 Assertions bestanden.
 
 Diese Anleitung zeigt, wie ein Inhaltslebenszyklus implementiert wird, bei dem Artikel als Entwürfe beginnen, veröffentlicht werden, um sichtbar zu werden, und archiviert werden können, um sie aus öffentlichen Auflistungen zu entfernen.
 
@@ -80,7 +80,7 @@ if ($article['status'] !== 'published' && (int) $article['author_id'] !== $actor
 
 Nicht veröffentlichte Artikel (Entwurf oder archiviert) geben Nicht-Autoren 404 zurück. Dies verhindert:
 - Dass andere Benutzer unveröffentlichte Entwürfe lesen
-- Das Verraten, ob ein Artikel archiviert wurde
+- Dass verraten wird, ob ein Artikel archiviert wurde
 
 ## Veröffentlichte Artikel können nicht bearbeitet werden
 
@@ -94,7 +94,7 @@ if ((int) $article['author_id'] !== $actorId) {
 }
 ```
 
-Nach der Veröffentlichung ist der Artikelinhalt eingefroren. Der Autor muss die Veröffentlichung aufheben (was hier nicht unterstützt wird), um zu bearbeiten — in diesem Design ist das Veröffentlichen ein Einweg-Gate.
+Nach der Veröffentlichung ist der Artikelinhalt eingefroren. Zum Bearbeiten müsste die Veröffentlichung aufgehoben werden (was hier nicht unterstützt wird) — in diesem Design ist das Veröffentlichen ein Einweg-Gate.
 
 ## List-Endpunkt — Nur veröffentlicht
 

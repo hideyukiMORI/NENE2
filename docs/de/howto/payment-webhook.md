@@ -87,7 +87,7 @@ private function verifySignature(string $body, string $header): bool
 
 ### Idempotente Verarbeitung
 
-Webhook-Provider wiederholen. Duplikate mit `event_id` eliminieren:
+Webhook-Provider wiederholen Zustellungen. Duplikate mit `event_id` eliminieren:
 
 ```php
 // Vor Verarbeitung prüfen
@@ -114,7 +114,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 ### Unbekannte Event-Typen mit 200 zurückgeben
 
 Wenn ein Provider einen neuen Event-Typ hinzufügt, verursacht die Rückgabe von 4xx Wiederholungsversuche.
-Unbekannte Typen still mit 200 zurückgeben und aufzeichnen:
+Unbekannte Typen still mit 200 beantworten und aufzeichnen:
 
 ```php
 // Unbekannter Event-Typ — bestätigen ohne Verarbeitung

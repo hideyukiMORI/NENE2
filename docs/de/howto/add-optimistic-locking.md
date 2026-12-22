@@ -109,7 +109,7 @@ public function updateIfMatch(int $id, string $title, int $expectedVersion): ?Do
 
 Die `WHERE version = ?`-Klausel ist der Sperrschutz auf Datenbankebene. Wenn die Version der Zeile
 bereits von einem gleichzeitigen Schreiber weitergeschaltet wurde, gibt `execute()` `0` zurück
-(keine Zeilen aktualisiert) und der Aufrufer kann eine zweite 412-Antwort zurückgeben.
+(keine Zeilen aktualisiert) und der Aufrufer kann auch in diesem Fall eine 412-Antwort zurückgeben.
 
 ---
 

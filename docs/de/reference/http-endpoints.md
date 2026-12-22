@@ -7,9 +7,9 @@ Alle JSON-Antworten folgen den Schemas in `docs/openapi/openapi.yaml`.
 
 | Methode | Pfad | Auth | Antwort |
 |---|---|---|---|
-| `GET` | `/health` | Keine | `200` `{ service, status[, checks] }` oder `503` bei Degradierung |
+| `GET` | `/health` | Keine | `200` `{ service, status[, checks] }` oder `503`, wenn eine Prüfung fehlschlägt |
 | `GET` | `/examples/ping` | Keine | `200` `{ message }` |
-| `GET` | `/` | Keine | `200` `{ name, description, status }` JSON-Antwort |
+| `GET` | `/` | Keine | `200` `{ name, description, status }` JSON-Smoke-Antwort |
 
 ## Notes (Notizen)
 
@@ -35,6 +35,6 @@ Alle JSON-Antworten folgen den Schemas in `docs/openapi/openapi.yaml`.
 
 | Methode | Pfad | Auth | Erfolg | Fehler |
 |---|---|---|---|---|
-| `GET` | `/examples/protected` | `X-NENE2-API-Key` oder `Bearer` | `200` JSON | `401` |
+| `GET` | `/examples/protected` | `Bearer`-Token | `200` JSON | `401` |
 
-Fehlerantworten folgen [RFC 9457 Problem Details](./problem-details-types).
+Anfragen an den geschützten Endpunkt müssen einen gültigen `Authorization: Bearer <token>`-Header mit einem JWT enthalten, das mit `NENE2_LOCAL_JWT_SECRET` signiert ist. Fehlerantworten folgen [RFC 9457 Problem Details](./problem-details-types).

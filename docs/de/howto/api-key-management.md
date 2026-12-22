@@ -21,7 +21,7 @@ nk_Vf3aB2cX9dJkQmHpNrTsUvWxYzAeBfCg
 Typ-Präfix (in Logs erkennbar)
 ```
 
-`random_bytes(32)` liefert 256 Bit Entropie. Dies ist rechnerisch nicht per Brute-Force angreifbar, unabhängig von der Hash-Geschwindigkeit, weshalb SHA-256 (schnell, einzweckig) geeignet ist — im Gegensatz zu Passwörtern sind API-Schlüssel nicht per Wörterbuchangriff angreifbar.
+`random_bytes(32)` liefert 256 Bit Entropie. Ein Schlüssel mit so viel Entropie ist rechnerisch nicht per Brute-Force zu knacken, unabhängig von der Hash-Geschwindigkeit, weshalb SHA-256 (schnell, einzweckig) geeignet ist — im Gegensatz zu Passwörtern sind API-Schlüssel nicht per Wörterbuchangriff angreifbar.
 
 ## Schema
 
@@ -76,7 +76,7 @@ final class ApiKeyGenerator
 }
 ```
 
-`hash_equals()` ist obligatorisch. Die Verwendung von `===` oder `==` für Hash-Vergleiche gibt Timing-Informationen preis: Ein 64-Zeichen-Hex-String, der mit `===` verglichen wird, wird beim ersten Nichtübereinstimmen beendet und verrät, wie viele führende Zeichen übereinstimmen.
+`hash_equals()` ist obligatorisch. Die Verwendung von `===` oder `==` für Hash-Vergleiche gibt Timing-Informationen preis: Der Vergleich eines 64-Zeichen-Hex-Strings mit `===` bricht bei der ersten Abweichung ab und verrät, wie viele führende Zeichen übereinstimmen.
 
 ## Authentifizierungsablauf
 
@@ -150,7 +150,7 @@ private function requireScope(ServerRequestInterface $request, ApiKeyScope $requ
 }
 ```
 
-`401` für nicht authentifiziert, `403` für authentifiziert aber unzureichenden Bereich zurückgeben — niemals preisgeben, ob der Schlüssel existiert.
+`401` für nicht authentifizierte Anfragen und `403` für authentifizierte Anfragen mit unzureichendem Bereich zurückgeben — niemals preisgeben, ob der Schlüssel existiert.
 
 ## Antwortfilterung
 
@@ -228,5 +228,5 @@ Der Authentifizierungsablauf übergibt `$now` als Parameter, wodurch die Logik m
 | Typ-Präfix (`nk`) als DB-Suchindex verwenden | O(n)-Tabellenscan; Timing-Kanal |
 | `key_hash` in Listen-/Detail-Antworten zurückgeben | Offline-Wörterbuchangriff auf Hashes |
 | Alten Schlüssel vor dem neuen bei der Rotation widerrufen | Besitzeraussperrung bei DB-Fehler |
-| Verschiedene Fehler für "Schlüssel nicht gefunden" vs. "Schlüssel abgelaufen" zurückgeben | Oracle für Schlüsselexistenz |
+| Verschiedene Fehler für "Schlüssel nicht gefunden" vs. "Schlüssel abgelaufen" zurückgeben | Orakel für die Existenz von Schlüsseln |
 | `X-Api-Key`-Header protokollieren | Schlüssel gelangt in Log-Speicher |

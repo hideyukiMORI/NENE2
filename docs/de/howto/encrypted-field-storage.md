@@ -16,7 +16,7 @@ Sensible Felder (Name, E-Mail, SSN, Kreditkarte) verschlüsselt im Ruhezustand s
 2. **Blind-Index** — HMAC-SHA256 des Feldwerts ermöglicht `WHERE email_idx = ?` ohne Entschlüsselung
 3. **AEAD-Manipulationserkennung** — Tag-Mismatch verursacht `\RuntimeException`, nicht 400
 4. **Chiffretext niemals in API-Antworten** — die VO / toArray()-Schicht gibt immer Klartext zurück
-5. **IDOR-Prävention** — alle Lese-/Schreibvorgänge begrenzen `WHERE id AND user_id`
+5. **IDOR-Prävention** — alle Lese-/Schreibvorgänge sind mit `WHERE id AND user_id` eingeschränkt
 
 ---
 
@@ -161,7 +161,7 @@ public function findByEmail(int $userId, string $email): array
 }
 ```
 
-**Wenn E-Mail beim Update ändert, neu indizieren:**
+**Wenn sich die E-Mail beim Update ändert, neu indizieren:**
 
 ```php
 $stmt->execute([
@@ -239,12 +239,12 @@ PHP CS Fixer — sauber
 
 | Testbereich | Abdeckung |
 |---|---|
-| FieldCrypto-Unit | Verschlüssel/Entschlüssel-Roundtrip, Nonce-Einzigartigkeit, Blind-Index-Determinismus, Manipulationserkennung, Kurz-Schlüssel-Ablehnung |
+| FieldCrypto-Unit | Ver-/Entschlüsselungs-Roundtrip, Nonce-Einzigartigkeit, Blind-Index-Determinismus, Manipulationserkennung, Kurz-Schlüssel-Ablehnung |
 | Happy Path | create/get/list/update/delete/search |
 | Chiffretext-Isolation | `name_enc`, `email_enc`, `email_idx`, `notes_enc` nicht in der Antwort |
 | IDOR-Prävention | Cross-User get/update/delete geben alle 404 zurück |
 | Mass-Assignment | `name_enc`, `email_idx`, `user_id` aus Body ignoriert |
-| Validierung | fehlender/langer/falscher-Typ name, email, notes, limit |
+| Validierung | fehlende, zu lange oder typfalsche Werte für name, email, notes, limit |
 | Blind-Index-Neuindizierung | E-Mail-Update hält Index synchron |
 
 ---
@@ -272,7 +272,7 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` unter dem Feldverschlüsselungs-B
 ### V-03 — Authentifizierungs-Tag-Verifizierung ✅ BLOCKED
 
 **Bedrohung**: Chiffretext-Manipulation bleibt unerkannt; Angreifer dreht Bits, um entschlüsselten Klartext zu manipulieren.
-**Gegenmaßnahme**: `openssl_decrypt()` verifiziert den 16-Byte-GCM-Authentifizierungs-Tag vor der Rückgabe von Klartext. Jede Ein-Bit-Änderung gibt `false` zurück, was `FieldCrypto::decrypt()` in eine geworfene `\RuntimeException` umwandelt. Die Anwendung fängt sie ab und gibt `500` zurück; kein partieller Klartext wird preisgegeben.
+**Gegenmaßnahme**: `openssl_decrypt()` verifiziert den 16-Byte-GCM-Authentifizierungs-Tag vor der Rückgabe von Klartext. Bei jeder Änderung eines einzelnen Bits wird `false` zurückgegeben, was `FieldCrypto::decrypt()` in eine geworfene `\RuntimeException` umwandelt. Die Anwendung fängt sie ab und gibt `500` zurück; kein partieller Klartext wird preisgegeben.
 **Befund**: Sicher.
 
 ---
@@ -289,7 +289,7 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` unter dem Feldverschlüsselungs-B
 
 **Bedrohung**: Angreifer erstellt offline ein Wörterbuch von `blindIndex(candidate)`-Werten und vergleicht es mit der `email_idx`-Spalte.
 **Gegenmaßnahme**: HMAC-SHA256 mit einem 256-Bit-Geheimschlüssel. Ohne `VAULT_INDEX_KEY` ist die Vorberechnung eines Index-Werts rechnerisch nicht machbar. Der Blind-Index unterstützt nur Exakt-Match (`WHERE email_idx = ?`); Wildcard- oder Substring-Suche ist nicht möglich.
-**Verbleibendes Risiko**: Wenn `VAULT_INDEX_KEY` kompromittiert ist, werden alle E-Mail-Blind-Indizes für eine endliche bekannte E-Mail-Liste brute-forcierbar. Die Schlüsselvertraulichkeit ist unerlässlich.
+**Verbleibendes Risiko**: Wenn `VAULT_INDEX_KEY` kompromittiert ist, werden alle E-Mail-Blind-Indizes gegen eine endliche Liste bekannter E-Mail-Adressen per Brute-Force angreifbar. Die Schlüsselvertraulichkeit ist unerlässlich.
 
 ---
 
@@ -297,7 +297,7 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` unter dem Feldverschlüsselungs-B
 
 **Bedrohung**: Jeder unauthentifizierte Aufrufer kann Vault-Einträge für beliebige `user_id`-Werte erstellen, lesen, aktualisieren und löschen.
 **Befund**: Das FT gibt `/vault/{userId}/records` ohne API-Key, JWT oder Session-Prüfung frei. Der `user_id`-Pfadparameter wird vom Aufrufer angegeben.
-**Empfehlung**: Authentifizierung (API-Key oder JWT) voraussetzen und `$userId` aus dem verifizierten Token ableiten — niemals einer aufrufer-gelieferten `user_id` vertrauen. `requireScope()` oder eine äquivalente Auth-Middleware hinzufügen.
+**Empfehlung**: Authentifizierung (API-Key oder JWT) voraussetzen und `$userId` aus dem verifizierten Token ableiten — niemals einer vom Aufrufer gelieferten `user_id` vertrauen. `requireScope()` oder eine äquivalente Auth-Middleware hinzufügen.
 **FT-Hinweis**: Absichtliche Umfangsbeschränkung für das FT. Produktionsnutzung erfordert Auth.
 
 ---
@@ -332,7 +332,7 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` unter dem Feldverschlüsselungs-B
 **Befund**: Request-Body-Logging-Middleware protokolliert den POST-Body vor der Verschlüsselung — Klartext-Felder sind im Log. Wenn `VaultRecord` in einem Exception-Kontext enthalten ist, erscheinen entschlüsselte Felder im Stack-Trace.
 **Empfehlung**:
 1. Klartext-Vault-Payloads aus dem Request-Body-Logging ausschließen (maskieren oder `/vault`-Routen überspringen).
-2. `__debugInfo()` auf `VaultRecord` implementieren, um sensible Felder aus var_dump / Exception-Serialisierung zu schwärzen.
+2. `__debugInfo()` auf `VaultRecord` implementieren, um sensible Felder in var_dump-Ausgaben und bei der Exception-Serialisierung zu schwärzen.
 3. Sicherstellen, dass Error-Tracking-Integrationen (Sentry usw.) Klartext-Felder vor der Übertragung scrubben.
 
 ---

@@ -51,7 +51,7 @@ Warum `http://app` verwendet wird:
 - Der Ziel-Web-Service ist über den Compose-Service-Namen erreichbar
 - `localhost` in diesem Container verweist auf den einmaligen MCP-Container, nicht auf den laufenden Web-Service
 
-Keine Secrets in committeten MCP-Client-Konfigurationen.
+Keine Secrets in committeten MCP-Client-Konfigurationen. Benötigt ein künftiges lokales Tool Zugangsdaten, in der Dokumentation nur den Namen der Umgebungsvariable angeben und den Wert außerhalb des Repositorys setzen.
 
 ## Lokaler Smoke-Check
 
@@ -76,7 +76,7 @@ bash tools/mcp-smoke.sh getHealth '{}'
 bash tools/mcp-smoke.sh getExhibitionWorkByYearAndId '{"year":2026,"workId":20260101}'
 ```
 
-Die API-Basis-URL bei Bedarf überschreiben:
+Das Skript leitet die Nachrichten an den stdio-MCP-Server weiter, der den laufenden `app`-Service unter `http://app` im Compose-Netzwerk aufruft. Die API-Basis-URL bei Bedarf überschreiben:
 
 ```bash
 NENE2_LOCAL_API_BASE_URL=http://my-api bash tools/mcp-smoke.sh getHealth '{}'

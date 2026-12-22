@@ -196,4 +196,4 @@ Der Server lehnt jedes Token ab, dessen HMAC-SHA256-Signatur nicht mit dem Serve
 | `tenant_id` in Notizantworten einschließen | Exponiert interne Mandantentopologie; für den Client nicht notwendig |
 | `AND tenant_id = ?` in Abfragen weglassen | Mandantenübergreifendes Leck — Angreifer mit gültigem Token sieht Daten aller Mandanten |
 | JWT-Secret in Konfiguration neben Daten speichern | Secret-Kompromittierung ermöglicht das Fälschen von Tokens für beliebige Mandanten |
-| `tenant_id` aus `X-Tenant-Id`-Header vertrauen | Header kann von jedem Client gesetzt werden; nur verifizierten JWT-Claims vertrauen |
+| `tenant_id` aus dem `X-Tenant-Id`-Header vertrauen | Header kann von jedem Client gesetzt werden; nur verifizierten JWT-Claims vertrauen |

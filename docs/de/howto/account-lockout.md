@@ -8,7 +8,7 @@ Schützen Sie Login-Endpunkte vor Brute-Force-Angriffen, indem Sie ein Konto nac
 
 ## Überblick
 
-Die Kontosperrung verfolgt fehlgeschlagene Anmeldeversuche pro E-Mail-Adresse und setzt einen `locked_until`-Zeitstempel, wenn der Fehlerschwellenwert überschritten wird. Die Sperre wird bei jedem Anmeldeversuch durchgesetzt — selbst ein korrektes Passwort wird während der Kontosperrung abgelehnt. Die Sperre läuft nach einer Abkühlphase automatisch ab.
+Die Kontosperrung verfolgt fehlgeschlagene Anmeldeversuche pro E-Mail-Adresse und setzt einen `locked_until`-Zeitstempel, wenn der Fehlerschwellenwert erreicht wird. Die Sperre wird bei jedem Anmeldeversuch durchgesetzt — selbst ein korrektes Passwort wird während der Kontosperrung abgelehnt. Die Sperre läuft nach einer Abkühlphase automatisch ab.
 
 ## Datenbankschema
 
@@ -196,7 +196,7 @@ Ohne `MYSQL_HOST` werden die MySQL-Tests automatisch übersprungen.
 | Sperrumfang | Pro E-Mail-Adresse, nicht pro IP |
 | Sperre zurücksetzen | Automatisch bei erfolgreicher Anmeldung |
 | Passwort-Hashing | Argon2id |
-| Lange E-Mail-Eingabe | Ab 256+ Zeichen abgelehnt (422) |
+| Lange E-Mail-Eingabe | Ab 256 Zeichen abgelehnt (422) |
 | SQL-Injection | Parametrisierte Abfragen verhindern Injection |
 
 ## Design-Kompromiss: Kontosperrungs-DoS
@@ -209,7 +209,7 @@ Gegenmaßnahmen (hier nicht implementiert, aber verfügbar):
 - **Benachrichtigungs-E-Mail** bei ausgelöster Sperrung
 - **Admin-Entsperr-Endpunkt**
 
-Für die meisten Anwendungen bevorzugt der Kompromiss den Brute-Force-Schutz. Die Sperrung läuft automatisch nach 15 Minuten ab.
+Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schutzes aus. Die Sperrung läuft automatisch nach 15 Minuten ab.
 
 ## Routen-Übersicht
 
@@ -254,7 +254,7 @@ Für die meisten Anwendungen bevorzugt der Kompromiss den Brute-Force-Schutz. Di
 ### ATK-05 — Status-Endpunkt enthüllt Sperrstatus 🚫 BLOCKIERT (by design)
 
 **Angriff**: `GET /auth/status/{email}` verwenden, um herauszufinden, ob eine E-Mail gesperrt wurde.
-**Ergebnis**: BY DESIGN — der Status-Endpunkt ist für Client-UX gedacht ("erneut in 15 Min versuchen"). In der Produktion sollte dieser Rate-Limited oder authentifizierungspflichtig sein. Er enthüllt den Sperrzeitpunkt, aber keine Passwortinformationen.
+**Ergebnis**: BY DESIGN — der Status-Endpunkt ist für Client-UX gedacht ("erneut in 15 Min versuchen"). In der Produktion sollte dieser ratenbegrenzt oder authentifizierungspflichtig sein. Er enthüllt den Sperrzeitpunkt, aber keine Passwortinformationen.
 
 ---
 
@@ -282,7 +282,7 @@ Für die meisten Anwendungen bevorzugt der Kompromiss den Brute-Force-Schutz. Di
 ### ATK-09 — Zähler durch Anmeldung mit anderem Konto zurücksetzen 🚫 BLOCKIERT
 
 **Angriff**: Konto A sperren, dann als Konto B anmelden, um den Zähler von A zurückzusetzen.
-**Ergebnis**: BLOCKIERT — `resetState()` ist nach E-Mail-Adresse gegliedert. Die erfolgreiche Anmeldung eines anderen Kontos hat keinen Einfluss auf den Status von Konto A.
+**Ergebnis**: BLOCKIERT — `resetState()` verwendet die E-Mail-Adresse als Schlüssel. Die erfolgreiche Anmeldung eines anderen Kontos hat keinen Einfluss auf den Status von Konto A.
 
 ---
 
@@ -302,8 +302,8 @@ Für die meisten Anwendungen bevorzugt der Kompromiss den Brute-Force-Schutz. Di
 
 ### ATK-12 — Anhaltende Kontosperrung des Opfers (Verfügbarkeitsangriff) 🚫 BLOCKIERT (mitigiert)
 
-**Angriff**: Böswilliger Benutzer schlägt wiederholt die Anmeldung für die E-Mail des Opfers fehl, um die Sperrung aufrechtzuerhalten.
-**Ergebnis**: MITIGIERT — die Sperrung ist zeitbasiert (15 Minuten). Sie läuft automatisch ab; kein dauerhaftes Verbot. Ein anhaltender Angriff hält das 15-Minuten-Fenster aufrecht, kann das Konto aber nicht dauerhaft deaktivieren. Produktionshärtung: CAPTCHA, IP-basiertes Rate-Limiting, Benutzer per E-Mail benachrichtigen.
+**Angriff**: Ein böswilliger Benutzer lässt wiederholt die Anmeldung für die E-Mail des Opfers fehlschlagen, um die Sperrung dauerhaft aufrechtzuerhalten.
+**Ergebnis**: MITIGIERT — die Sperrung ist zeitbasiert (15 Minuten). Sie läuft automatisch ab; kein dauerhaftes Verbot. Ein anhaltender Angriff kann die 15-minütige Sperrung immer wieder erneuern, kann das Konto aber nicht dauerhaft deaktivieren. Produktionshärtung: CAPTCHA, IP-basiertes Rate-Limiting, Benutzer per E-Mail benachrichtigen.
 
 ---
 
@@ -336,7 +336,7 @@ Sperrprüfung vor der Passwortverifizierung, parametrisierte Abfragen, Eingabel�
 | Sperrung nach der Passwortverifizierung prüfen | Verschwendet Argon2id-CPU für gesperrte Konten; Timing-Seitenkanal bei der Sperrung |
 | 429 für Kontosperrung zurückgeben | Falsche Semantik — 429 ist Rate-Limiting, 423 ist eine gesperrte Ressource |
 | Dauerhafte Sperrung bei Fehler implementieren | Angreifer kann für jeden Benutzer mit bekannter E-Mail dauerhaft Denial-of-Service verursachen |
-| Fehler für nicht existierende E-Mails aufzeichnen | Angreifer erstellt vorab Sperrzustände, bevor Benutzer sich anmelden |
+| Fehler für nicht existierende E-Mails aufzeichnen | Angreifer erstellt vorab Sperrzustände, bevor Benutzer sich registrieren |
 | Keine E-Mail-Längenvalidierung | 100KB+-E-Mail-Strings verursachen langsame Abfragen oder Speicherdruck |
 | Sperrstatus im Arbeitsspeicher/Session speichern | Status geht beim Server-Neustart verloren; wird nicht über mehrere App-Instanzen geteilt |
-| Gleicher Fehler für gesperrt vs. falsches Passwort | Schwierige UX-Unterscheidung — 423 für gesperrt, 401 für falsche Anmeldedaten verwenden |
+| Gleicher Fehler für gesperrt vs. falsches Passwort | Benutzer können die beiden Fälle nicht unterscheiden — 423 für gesperrt, 401 für falsche Anmeldedaten verwenden |

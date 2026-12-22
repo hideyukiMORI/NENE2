@@ -47,11 +47,11 @@ CREATE TABLE IF NOT EXISTS pin_attempts (
 );
 ```
 
-Position: `locked_until` als ISO-8601-String speichern und Sperrstatus durch String-Vergleich mit der aktuellen Zeit (`$lockedUntil > $now`) bestimmen. Kein Konvertierungsaufwand.
+Ansatz: `locked_until` als ISO-8601-String speichern und Sperrstatus durch String-Vergleich mit der aktuellen Zeit (`$lockedUntil > $now`) bestimmen. Kein Konvertierungsaufwand.
 
 ## HMAC-SHA256-PIN-Hash
 
-PIN nicht im Klartext speichern, sondern mit HMAC-SHA256 hashen. Das Einmischen eines serverseitigen Geheimnisses (`$hmacSecret`) macht Brute-Force bei einem DB-Kompromiss schwieriger:
+PIN nicht im Klartext speichern, sondern mit HMAC-SHA256 hashen. Das Einmischen eines serverseitigen Geheimnisses (`$hmacSecret`) macht Brute-Force bei einer Kompromittierung der DB schwieriger:
 
 ```php
 private function hashPin(string $pin): string
@@ -62,7 +62,7 @@ private function hashPin(string $pin): string
 
 ## Zeitkonstanter Vergleich (VULN-E / ATK-02)
 
-`===` bricht beim Byte-Vergleich ab, was es ermöglicht, den korrekten Hash durch Timing-Angriffe zu erraten. `hash_equals()` vergleicht immer alle Bytes:
+`===` bricht den Byte-Vergleich vorzeitig ab, was es ermöglicht, den korrekten Hash durch Timing-Angriffe zu erraten. `hash_equals()` vergleicht immer alle Bytes:
 
 ```php
 // ❌ Gefährlich: per Timing-Angriff erratbar
@@ -129,7 +129,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-Wenn `adminKey` ein leerer String ist, wird bedingungslos `false` zurückgegeben (verhindert, dass ein nicht gesetzter Umgebungsvariable eine offene Admin-Berechtigung verursacht).
+Wenn `adminKey` ein leerer String ist, wird bedingungslos `false` zurückgegeben (verhindert, dass eine nicht gesetzte Umgebungsvariable eine offene Admin-Berechtigung verursacht).
 
 ## ID-Validierung (VULN-A / ATK-07)
 
@@ -236,10 +236,10 @@ public function toAdminArray(): array
 | SQL-Injection (ID) | ATK-06 / VULN-B | `ctype_digit + strlen > 18` Schutz → 422 |
 | Integer-Überlauf | ATK-07 / VULN-A / VULN-J | `strlen > 18` Schutz |
 | Sperrumgehung | ATK-08 | Sperrprüfung vor Versuch, DB-Persistenz |
-| Wiederangriff nach Entsperren | ATK-09 | Nach unlock attempts = 0 zurückgesetzt (Normal-Verhalten) |
+| Wiederangriff nach Entsperren | ATK-09 | Nach unlock wird attempts = 0 zurückgesetzt (normales Verhalten) |
 | Body-Injection | ATK-10 / VULN-I | Nur explizite Felder akzeptiert |
 | Administrator-Key-Timing | ATK-11 | `hash_equals()` zeitkonstanter Vergleich |
-| BIDI/Unicode-Label | ATK-12 / VULN-L | `mb_strlen` für Längsprüfung, PDO-Speicherung sicher |
+| BIDI/Unicode-Label | ATK-12 / VULN-L | `mb_strlen` für Längenprüfung, PDO-Speicherung sicher |
 | ReDoS | VULN-D | `ctype_digit()` O(n), kein Regex |
 | Typverwechslung | VULN-G | `!is_string($pin)` Prüfung |
 | max_attempts-Überlauf | VULN-F | Bereichsprüfung 1~20 |

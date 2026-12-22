@@ -17,7 +17,7 @@ Implementierungsleitfaden für ein Gutscheinsystem mit Admin-RBAC, benutzerspezi
 |---------|------|--------------|--------------|
 | `POST` | `/coupons` | Gutschein erstellen | Admin |
 | `GET` | `/coupons/{code}` | Gutscheininfo abrufen | Jeder |
-| `POST` | `/coupons/{code}/use` | Gutschein verwenden (1 Benutzer 1 Mal) | Authentifiziert |
+| `POST` | `/coupons/{code}/use` | Gutschein verwenden (einmal pro Benutzer) | Authentifiziert |
 | `GET` | `/coupons/{code}/uses` | Nutzungsverlauf auflisten | Admin |
 | `DELETE` | `/coupons/{code}` | Gutschein deaktivieren | Admin |
 
@@ -128,7 +128,7 @@ public function recordUse(int $couponId, int $userId, string $now): int
 }
 ```
 
-Das Inkrementieren von `use_count` erfolgt im selben Prozess wie INSERT.
+Das Inkrementieren von `use_count` erfolgt im selben Verarbeitungsschritt wie das INSERT.
 In MySQL funktioniert `use_count = use_count + 1` bei parallelen Zugriffen atomar.
 
 ## discount_pct-Validierung

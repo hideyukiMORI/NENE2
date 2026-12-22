@@ -4,7 +4,7 @@ Diese Anleitung führt durch den Aufbau eines zeitlich begrenzten Flash-Sale-Sys
 
 **Field Trial**: FT140  
 **NENE2-Version**: ^1.5  
-**Behandelte Themen**: Zeitfenster-Validierung, Lagerbestand-Zählung mit COUNT(*), UNIQUE-Constraint für ein-Kauf-pro-Benutzer, `match`-Ausdruck für Status, Cracker-Mindset-Angriffstests
+**Behandelte Themen**: Zeitfenster-Validierung, Lagerbestand-Zählung mit COUNT(*), UNIQUE-Constraint für einen Kauf pro Benutzer, `match`-Ausdruck für Status, Cracker-Mindset-Angriffstests
 
 ---
 
@@ -162,7 +162,7 @@ Alle 12 Angriffstests bestanden.
 |------------|--------|
 | Veränderliche `remaining`-Spalte driftet unter Nebenläufigkeit | Aus `purchases`-Tabelle zählen, `remaining` zur Lesezeit ableiten |
 | Null-Menge über API erlauben | `$quantity > 0` im Handler validieren; auch `CHECK (quantity > 0)` im Schema |
-| Negativer Preis entweicht | `$price >= 0` validieren; auch `CHECK (price >= 0)` im Schema |
+| Negativer Preis rutscht durch | `$price >= 0` validieren; auch `CHECK (price >= 0)` im Schema |
 | Benutzer kauft denselben Sale zweimal | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
 | Zeitvergleich auf Nicht-ISO-Strings | ISO 8601 verwenden (z. B. `date('c')`) — lexikografische Ordnung ist korrekt |
-| `ends_at` mit `starts_at` invertiert | `$starts_at < $ends_at` vor INSERT validieren |
+| `ends_at` liegt vor `starts_at` | `$starts_at < $ends_at` vor INSERT validieren |

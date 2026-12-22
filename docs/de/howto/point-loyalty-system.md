@@ -9,7 +9,7 @@ Erklärt idempotente Transaktionen (reference_id), Saldo-Untergrenzenschutz und 
 - Nur Admins können Punkte direkt anpassen (adjust: add/subtract)
 - Saldo wird über `balance_after`-Transaktionsakkumulation verwaltet
 - Idempotente Transaktionen per `reference_id` (verhindert Doppelgutschriften und -abbuchungen)
-- Obergrenzenbeträge (MAX_EARN_PER_TRANSACTION) verhindern Massen-Betrugszuschreibungen
+- Betragsobergrenzen (MAX_EARN_PER_TRANSACTION) verhindern betrügerische Massengutschriften
 
 ## Endpunkte
 
@@ -54,7 +54,7 @@ public function getBalance(int $userId): int
 ```
 
 Das `balance_after` der neuesten Transaktion ist der aktuelle Saldo.
-Da kein separater Saldotabelle gepflegt wird, ist die Transaktionshistorie die einzige Wahrheitsquelle (SSOT).
+Da keine separate Saldotabelle gepflegt wird, ist die Transaktionshistorie die einzige Wahrheitsquelle (SSOT).
 
 ## Idempotente Transaktionen (reference_id)
 
@@ -117,7 +117,7 @@ Verhindert Angriffe, bei denen in einer einzigen Transaktion große Mengen von P
 
 ## Zugangskontrolle
 
-Eigenes Saldo und eigene Historie können nur vom Eigentümer eingesehen werden. Admins können alle Benutzer einsehen und verwalten.
+Der eigene Saldo und die eigene Historie können nur vom Eigentümer eingesehen werden. Admins können alle Benutzer einsehen und verwalten.
 
 ```php
 if ($targetUserId !== $actorId && !$this->isAdmin($request)) {

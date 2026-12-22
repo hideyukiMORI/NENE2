@@ -60,7 +60,7 @@ CREATE TRIGGER IF NOT EXISTS posts_au AFTER UPDATE ON posts BEGIN
 END;
 ```
 
-**`content='posts'`** deklariert `posts_fts` als Content-Tabelle — sie speichert FTS-Tokens,
+**`content='posts'`** deklariert `posts_fts` als External-Content-Tabelle — sie speichert FTS-Tokens,
 delegiert aber die eigentliche Textspeicherung an `posts`. Dadurch wird eine Verdoppelung des
 vollen Texts vermieden.
 
@@ -152,6 +152,9 @@ FTS5 unterstützt eine umfangreiche Abfragesprache, die als MATCH-Wert übergebe
 Phrasensuche (`"..."`) trifft exakte Token-Sequenzen.
 Spalten-beschränkte Suche (`title:php`) begrenzt den Treffer auf eine Spalte.
 
+> **Stolperfalle**: Der Standardoperator von FTS5 zwischen einzelnen Begriffen ist **AND**, nicht OR — `php api`
+> verlangt *beide* Begriffe. Für OR-Semantik den expliziten Operator `OR` verwenden (`php OR api`).
+
 ---
 
 ## Behandlung ungültiger Abfragen: try-catch → 400
@@ -187,7 +190,7 @@ zum Client durchsickert.
 ## Groß-/Kleinschreibungsunempfindlichkeit
 
 FTS5 ist standardmäßig für ASCII-Zeichen groß-/kleinschreibungsunempfindlich. Eine Suche nach `php`
-trifft Beiträge, die `PHP`, `Php` oder `php` enthalten. Nicht-ASCII-Groß-/Kleinschreibungsanpassung
+trifft Beiträge, die `PHP`, `Php` oder `php` enthalten. Die Angleichung der Groß-/Kleinschreibung bei Nicht-ASCII-Zeichen
 erfordert einen benutzerdefinierten Tokenizer (`unicode61` oder `ascii`). Der Standard-`porter`-Tokenizer
 wendet Stemming für englische Wörter an.
 

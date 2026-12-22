@@ -177,7 +177,7 @@ return $this->responseFactory->create([
 ], 200);
 ```
 
-Nur der SHA-256-Hash wird gespeichert. Bei einem DB-Kompromiss werden Rohtoken niemals exponiert.
+Nur der SHA-256-Hash wird gespeichert. Selbst wenn die DB kompromittiert wird, werden Rohtoken niemals exponiert.
 
 ## Bearer-Token-Extraktion
 
@@ -284,13 +284,13 @@ Logout gibt immer 200 zurück — verrät nicht, ob das Token gültig war. Dies 
 ### ATK-11 — Alphabetischer Code (nicht-numerisch) 🚫 BLOCKED
 
 **Angriff**: `abcdef` als OTP-Code einreichen.
-**Ergebnis**: BLOCKED — `/^\d{6}$/` erfordert nur Dezimalziffern. Gibt 422 zurück, bevor DB-Interaktion.
+**Ergebnis**: BLOCKED — `/^\d{6}$/` erfordert nur Dezimalziffern. Gibt 422 zurück, noch vor jeder DB-Interaktion.
 
 ---
 
 ### ATK-12 — Neue OTP-Anfrage macht alten Code ungültig 🚫 BLOCKED (by design)
 
-**Angriff**: Gültiges OTP erhalten, Opfer lässt neues OTP anfordern, dann ursprünglichen Code einreichen.
+**Angriff**: Ein gültiges OTP erlangen, das Opfer ein neues anfordern lassen, dann den ursprünglichen Code einreichen.
 **Ergebnis**: BLOCKED — `findLatestOtpForUser()` ruft nur `ORDER BY id DESC LIMIT 1` ab. Das alte OTP ist überholt; seine Einreichung gibt 401 zurück (falscher Code-Hash für das neueste OTP).
 
 ---
@@ -321,11 +321,11 @@ Hash-basierte Speicherung, Brute-Force-Sperrung, `used_at`-Replay-Schutz, Format
 
 | Anti-Muster | Risiko |
 |---|---|
-| Rohcode des OTP in DB speichern | DB-Kompromiss exponiert alle aktiven OTPs; immer SHA-256 hashen |
+| Rohcode des OTP in DB speichern | Eine kompromittierte DB exponiert alle aktiven OTPs; immer SHA-256 hashen |
 | Keine Brute-Force-Sperrung | 6-stelliges OTP hat 10^6 Kombinationen — ohne Sperrung in Sekunden knackbar |
 | 404 für unbekannte E-Mail bei Verifizierung zurückgeben | Verrät, welche E-Mails Konten haben (Benutzer-Enumeration) |
 | Unterschiedlichen Status für bekannte vs. unbekannte E-Mail bei /request zurückgeben | Gleiches Enumerationsrisiko; immer 202 zurückgeben |
-| Kein `used_at`-Flag | OTP kann unbegrenzt bis zum Ablauf wiederholt werden |
+| Kein `used_at`-Flag | OTP kann bis zum Ablauf beliebig oft erneut eingereicht werden |
 | Alphabetische oder nicht-6-stellige Codes akzeptieren | Umgeht Formatvertrag; `/^\d{6}$/`-Prüfung hinzufügen |
 | Rohes Session-Token in DB speichern | DB-Verletzung exponiert alle Sessions; nur SHA-256-Hash speichern |
 | Session-Zeile beim Logout löschen | Widerrufene Tokens können nicht erkannt werden; `revoked_at` für Soft-Widerruf verwenden |

@@ -1,6 +1,6 @@
 # How-to: Activity-Feed / Timeline-API
 
-> **FT-Referenz**: FT277 (`NENE2-FT/feedlog`) — Activity-Feed: typenlistenbasierte Events (9 Typen), JSON-Payload pro Event, benutzerbezogener Feed mit IDOR → 404, Paginierungs-Clamping (max. 100), Admin fail-closed, 24 Tests / 37 Assertions PASS.
+> **FT-Referenz**: FT277 (`NENE2-FT/feedlog`) — Activity-Feed: Events mit Typ-Allowlist (9 Typen), JSON-Payload pro Event, benutzerbezogener Feed mit IDOR → 404, Paginierungs-Clamping (max. 100), Admin fail-closed, 24 Tests / 37 Assertions PASS.
 >
 > Auch validiert in FT219 (`NENE2-FT/feedlog` Vorläufer) — VULN-Bewertung zum gleichen Muster.
 
@@ -12,7 +12,7 @@ Diese Anleitung zeigt, wie Sie mit NENE2 ein Activity-Feed-System mit typisierte
 - JSON-Payload-Speicherung (beliebige Metadaten pro Event-Typ)
 - Benutzerbezogener Feed mit IDOR-Schutz (gibt 404 bei unberechtigtem Zugriff zurück)
 - Event-Typ-Filterung über Query-Parameter
-- Zeitstempel-absteigende Paginierung (neueste zuerst)
+- Nach Zeitstempel absteigend sortierte Paginierung (neueste zuerst)
 - Admin kann Events im Namen von Benutzern posten
 
 ## Schema
@@ -118,9 +118,9 @@ Unbekannte Typen im `?type=`-Parameter werden stillschweigend ignoriert (null = 
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Beliebigen Event-Typ-String akzeptieren | Unkontrollierte Typen verschmutzen den Feed; schwer typenspezifische Abfragen zu erstellen |
+| Beliebigen Event-Typ-String akzeptieren | Unkontrollierte Typen verschmutzen den Feed; typspezifische Abfragen lassen sich nur schwer erstellen |
 | Payload als TEXT ohne JSON-Validierung speichern | `is_array($payload)` stellt ein JSON-Objekt sicher; Skalare/Arrays beschädigen nachgelagerte Konsumenten |
 | Rohes `limit` aus dem Query-String übernehmen | Keine Obergrenze → Full-Table-Scan bei großen Datensätzen |
-| `in_array($type, TYPES)` ohne `true` verwenden | Loser Vergleich; `0 == 'post_created'` in einigen PHP-Versionen |
+| `in_array($type, TYPES)` ohne `true` verwenden | Loser Vergleich; `0 == 'post_created'` ist in einigen PHP-Versionen true |
 | 403 bei Feed-Zugriff für falschen Benutzer zurückgeben | Verrät, dass der Benutzer existiert; 404 zur Verhinderung von Benutzer-Enumeration verwenden |
 | Nur nach `user_id` indizieren | Fehlender `id DESC` im kombinierten Index verursacht langsames ORDER BY bei großen Feeds |

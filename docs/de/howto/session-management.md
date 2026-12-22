@@ -17,10 +17,10 @@ Demonstrierte Sicherheitsgarantien:
 
 | Problem | Technik |
 |---|---|
-| IDOR-Prävention | Alle Mutationen begrenzen auf `WHERE token = ? AND user_id = ?` |
+| IDOR-Prävention | Alle Mutationen sind beschränkt auf `WHERE token = ? AND user_id = ?` |
 | Mass Assignment | `token`, `user_id`, `created_at`, `revoked_at` nur serverseitig gesetzt |
 | Timing-Oracle | Generisches 404 für alle Fehler — kein Eigentümerschaftsleck |
-| Integer-Überlauf | `V::queryInt()` 18-Ziffer-strlen-Guard |
+| Integer-Überlauf | `V::queryInt()` strlen-Guard mit maximal 18 Ziffern |
 | Typverwechslung | `V::str()` lehnt nicht-String `device_name`/`ip_address` ab |
 | Token-Entropie | `bin2hex(random_bytes(32))` — 256-Bit, 64 Hex-Zeichen |
 | SQL-Injection | PDO parametrisierte Abfragen + `/^[0-9a-f]{64}$/`-Gate |
@@ -172,7 +172,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-Der Aufrufer übergibt den `X-Current-Session`-Header. Sowohl `user_id` als auch die Ausschlussbedingung werden in der einzigen Abfrage durchgesetzt.
+Der Aufrufer übergibt den `X-Current-Session`-Header. Sowohl `user_id` als auch die Ausschlussbedingung werden in ein und derselben Abfrage durchgesetzt.
 
 ---
 
@@ -231,7 +231,7 @@ VULN-A bis L-Abdeckung:
 | E | IDOR-Widerruf | `testVulnECannotRevokeOtherUsersSession` |
 | F | ReDoS-ähnliches langes limit | `testVulnFVeryLongLimitRejected` |
 | H | Timing-Oracle | `testVulnHSameResponseForAlreadyRevokedAndCrossUser` |
-| I | leeres/kurzes/traversal Token | `testVulnIEmptyTokenSegmentNotMatched` |
+| I | leeres/kurzes/Traversal-Token | `testVulnIEmptyTokenSegmentNotMatched` |
 | L | Mass Assignment | `testVulnLTokenFromBodyIsIgnored` |
 
 Quelle: [`../NENE2-FT/sessionlog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/sessionlog)

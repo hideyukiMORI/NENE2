@@ -102,7 +102,7 @@ if (mb_strlen($emoji) > 8) {
 }
 ```
 
-`mb_strlen` zählt Unicode-Codepunkte, nicht Bytes. Ein einzelnes Emoji wie 🧑‍💻 (Person: Technologe) sind 3 Codepunkte; ein 8-Zeichen-Limit deckt die meisten Emoji-Sequenzen ab. Den eigenen Anforderungen entsprechend anpassen.
+`mb_strlen` zählt Unicode-Codepunkte, nicht Bytes. Ein einzelnes Emoji wie 🧑‍💻 (Person: Technologe) besteht aus 3 Codepunkten; ein 8-Zeichen-Limit deckt die meisten Emoji-Sequenzen ab. Den eigenen Anforderungen entsprechend anpassen.
 
 ---
 
@@ -128,6 +128,6 @@ Das MySQL-Schema verwendet `VARCHAR(32)` für Emoji (nicht `TEXT`), damit die Sp
 |---------|-----|
 | Doppelte Emoji-Reaktionen erlauben | `UNIQUE (post_id, user_id, emoji)` + `DatabaseConstraintException` abfangen |
 | `strlen()` für Emoji-Länge verwenden | `mb_strlen()` verwenden — Emojis sind Multi-Byte-Unicode |
-| Veränderliche Zählspalte wird nicht synchron | Aus der `reactions`-Tabelle mit `GROUP BY emoji` zählen |
+| Veränderliche Zählspalte gerät aus der Synchronisation | Aus der `reactions`-Tabelle mit `GROUP BY emoji` zählen |
 | Fehlende MySQL-Emoji-Unterstützung | `utf8mb4`-Charset und `VARCHAR` (nicht `CHAR`) für die Emoji-Spalte verwenden |
 | `is_array()` auf `fetchAll`-Ergebnis ist immer true | Prüfung weglassen; `fetchAll` gibt bereits `array<int, array<string, mixed>>` zurück |

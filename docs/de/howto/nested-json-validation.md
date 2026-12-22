@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT322 (`NENE2-FT/nestedlog`) — Bestellungs-API mit verschachtelter Artikel-Validierung, `items.N.field`-Fehlerpfade, Multi-Fehler-Einzelantwort, Fehlercodes, Gesamtberechnung, 19 Tests / 43 Assertions PASS.
 
-Diese Anleitung zeigt, wie verschachtelte JSON-Arrays (z.B. Bestellpositions-Artikel) validiert und strukturierte Fehlerpfade zurückgegeben werden, die genau angeben, welches verschachtelte Feld fehlgeschlagen ist.
+Diese Anleitung zeigt, wie verschachtelte JSON-Arrays (z.B. Bestellpositionen) validiert und strukturierte Fehlerpfade zurückgegeben werden, die genau angeben, welches verschachtelte Feld fehlgeschlagen ist.
 
 ## Schema
 

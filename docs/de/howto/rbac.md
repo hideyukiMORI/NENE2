@@ -78,7 +78,7 @@ if ($role !== Role::Admin) {
 
 ## `requireAuth()` / `requireRole()`-Muster
 
-Ein wiederverwendbares Hilfs-Paar im Route-Registrar:
+Ein wiederverwendbares Paar von Hilfsmethoden im Route-Registrar:
 
 ```php
 use Nene2\Auth\TokenVerificationException;
@@ -228,7 +228,7 @@ return $this->json->createEmpty(204);
 - [ ] `role`-Claim wird mit `Role::tryFrom()` dekodiert (nicht `Role::from()` — wirft bei unbekannten Werten)
 - [ ] 403 wird für unzureichende Berechtigungen zurückgegeben, 401 für nicht-authentifiziert (nicht beide als 401)
 - [ ] `requireRole()` ruft auch `requireAuth()` auf — keine doppelten Auth-Prüfungen nötig
-- [ ] `BearerTokenMiddleware`-Ausschluss wird verstanden: ausgeschlossene Pfade umgehen das Claims-Attribut
+- [ ] `BearerTokenMiddleware`-Ausschluss wird verstanden: ausgeschlossene Pfade erhalten das Claims-Attribut nicht
 - [ ] Handler auf ausgeschlossenen Pfaden rufen `requireAuth()` mit manueller Token-Verifizierung auf
-- [ ] 204-Antworten verwenden `createEmpty(204)` nicht `create(null, 204)`
-- [ ] JWT-Rollen-Caching wird verstanden: Rollenänderungen werden erst nach Token-Ablauf wirksam
+- [ ] 204-Antworten verwenden `createEmpty(204)`, nicht `create(null, 204)`
+- [ ] JWT-Rollen-Caching ist verstanden: Rollenänderungen werden erst nach Token-Ablauf wirksam

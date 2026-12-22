@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT232 (`NENE2-FT/i18nlog`) — Mehrsprachige Inhalts-API
 > **ATK**: FT232 — Cracker-Mindset-Angriffstests (ATK-01 bis ATK-12)
 
-Demonstriert eine mehrsprachige Artikel-API, bei der Inhalte als locale-verschlüsselte Übersetzungen separat vom Artikeldatensatz selbst gespeichert werden. Unterstützt BCP-47-Locale-Validierung, Upsert-Semantik für Übersetzungen, Locale-Fallback für Content-Negotiation und Veröffentlichungs-/Entwurfsstatus pro Artikel.
+Demonstriert eine mehrsprachige Artikel-API, bei der Inhalte als nach Locale indizierte Übersetzungen separat vom Artikeldatensatz selbst gespeichert werden. Unterstützt BCP-47-Locale-Validierung, Upsert-Semantik für Übersetzungen, Locale-Fallback für Content-Negotiation und Veröffentlichungs-/Entwurfsstatus pro Artikel.
 
 ---
 
@@ -211,7 +211,7 @@ PUT /articles/1/translations/%2F%2Fetc
 
 **Beobachtet**: Der BCP-47-Regex `/^[a-z]{2}(-[A-Z]{2})?$/` lehnt alle davon ab — keiner entspricht zwei Kleinbuchstaben (optional gefolgt von einem Bindestrich und zwei Großbuchstaben). Antwort: `422 Unprocessable Entity`.
 
-**Urteil**: **BLOCKED** — strenger Regex mit `^` und `$` verankert lehnt Traversierungssequenzen ab.
+**Urteil**: **BLOCKED** — der strenge, mit `^` und `$` verankerte Regex lehnt Traversierungssequenzen ab.
 
 ---
 
@@ -271,15 +271,15 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 {"title": "<script>alert(1)</script>", "body": "<img src=x onerror=alert(1)>"}
 ```
 
-**Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API selbst kodiert die Ausgabe nicht HTML-mäßig — es ist eine JSON-API, kein HTML-Renderer.
+**Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API selbst führt kein HTML-Encoding der Ausgabe durch — es ist eine JSON-API, kein HTML-Renderer.
 
-**Urteil**: **BY DESIGN AKZEPTIERT** — JSON-APIs geben rohen Inhalt zurück; die Rendering-Schicht (Browser, mobile App) ist für HTML-Escaping verantwortlich. Dies klar in der API-Spec dokumentieren, damit Consumer unvertrauten Inhalt nicht ohne Bereinigung rendern.
+**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück; die Rendering-Schicht (Browser, mobile App) ist für HTML-Escaping verantwortlich. Dies klar in der API-Spec dokumentieren, damit Consumer unvertrauten Inhalt nicht ohne Bereinigung rendern.
 
 ---
 
 ### ATK-07 — Unbegrenzter Titel oder Body
 
-**Angriff**: Einen mehrmegabyte-großen Titel oder Body senden.
+**Angriff**: Einen mehrere Megabyte großen Titel oder Body senden.
 
 ```python
 {"title": "A" * 1_000_000, "body": "B" * 5_000_000}
@@ -313,10 +313,10 @@ PUT /articles/1/translations/fra       → Dreistelliger ISO-639-2-Code
 ```
 
 **Beobachtet**: Alle von `/^[a-z]{2}(-[A-Z]{2})?$/` abgelehnt:
-- `EN` — schlägt `[a-z]` fehl
-- `en_US` — `_` schlägt `(-[A-Z]{2})?` fehl
-- `en-us` — `us` schlägt `[A-Z]` fehl
-- `fra` — drei Zeichen schlagen `{2}` fehl
+- `EN` — scheitert an `[a-z]`
+- `en_US` — `_` scheitert an `(-[A-Z]{2})?`
+- `en-us` — `us` scheitert an `[A-Z]`
+- `fra` — drei Zeichen passen nicht zu `{2}`, das genau zwei verlangt
 
 **Urteil**: **BLOCKED** — der Regex ist präzise; nur exakte BCP-47-`ll`- oder `ll-RR`-Formen bestehen.
 
@@ -360,9 +360,9 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 GET /articles/1?locale=zh-TW
 ```
 
-**Beobachtet**: `getTranslationWithFallback('zh-TW')` findet keine chinesische Übersetzung und fällt auf `default_locale` zurück (z.B. `en`). Das `locale`-Feld in der Antwort zeigt `en` — gibt an, dass Fallback aufgetreten ist. Kein 404 oder Fehler wird zurückgegeben.
+**Beobachtet**: `getTranslationWithFallback('zh-TW')` findet keine chinesische Übersetzung und fällt auf `default_locale` zurück (z.B. `en`). Das `locale`-Feld in der Antwort zeigt `en` — das zeigt, dass ein Fallback stattgefunden hat. Kein 404 oder Fehler wird zurückgegeben.
 
-**Urteil**: **BY DESIGN AKZEPTIERT** — stilles Fallback ist korrekt für die Content-Delivery. Aufrufer können Fallback erkennen, indem sie die angeforderte Locale mit `locale` in der Antwort vergleichen. Wenn strikte Locale-Erzwingung benötigt wird, einen `?strict=1`-Parameter hinzufügen.
+**Urteil**: **ACCEPTED BY DESIGN** — stilles Fallback ist korrekt für die Content-Delivery. Aufrufer können Fallback erkennen, indem sie die angeforderte Locale mit `locale` in der Antwort vergleichen. Wenn strikte Locale-Erzwingung benötigt wird, einen `?strict=1`-Parameter hinzufügen.
 
 ---
 
@@ -377,10 +377,10 @@ GET /articles/0x10
 ```
 
 **Beobachtet**:
-- `GET /articles/abc` → Router stimmt den `{id}`-Parameter ab; `(int) 'abc'` = `0`. `findById(0)` gibt `null` zurück → `404 Not Found`.
+- `GET /articles/abc` → der Router matcht den `{id}`-Parameter; `(int) 'abc'` = `0`. `findById(0)` gibt `null` zurück → `404 Not Found`.
 - `GET /articles/1.5` → `(int) '1.5'` = `1`. Wenn Artikel 1 existiert, wird er zurückgegeben. Das ist eine stille Abschneidung, kein Fehler.
 
-**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings lösen auf 0 auf und geben 404 zurück. Floats werden stillschweigend abgeschnitten. Für strenge Validierung hinzufügen:
+**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings werden zu 0 aufgelöst und geben 404 zurück. Floats werden stillschweigend abgeschnitten. Für strenge Validierung hinzufügen:
 ```php
 if (!ctype_digit((string) ($params['id'] ?? ''))) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, null, [
@@ -400,12 +400,12 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-03 | SQL-Injection über Locale | BLOCKED |
 | ATK-04 | IDOR: anderen Artikel übersetzen | EXPOSED |
 | ATK-05 | Nur-Leerzeichen-Titel/Body | BLOCKED |
-| ATK-06 | XSS in Titel/Body | BY DESIGN AKZEPTIERT |
+| ATK-06 | XSS in Titel/Body | ACCEPTED BY DESIGN |
 | ATK-07 | Unbegrenzter Titel/Body | EXPOSED |
 | ATK-08 | BCP-47-Groß-/Kleinschreibungs-/Trennzeichen-Bypass | BLOCKED |
 | ATK-09 | Übersetzung für nicht existierenden Artikel | BLOCKED |
 | ATK-10 | Veröffentlichen ohne Auth | EXPOSED |
-| ATK-11 | Unbekannte `?locale=` fällt stillschweigend zurück | BY DESIGN AKZEPTIERT |
+| ATK-11 | Unbekannte `?locale=` fällt stillschweigend zurück | ACCEPTED BY DESIGN |
 | ATK-12 | Nicht-numerische Artikel-ID | TEILWEISE BLOCKED |
 
 **Echte Schwachstellen, die vor der Produktion behoben werden müssen**:

@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT241 (`NENE2-FT/projtrack`) — Projekt- und Aufgabenverwaltungs-API
 
 Demonstriert eine zweistufige verschachtelte Ressourcen-API, bei der Aufgaben Projekten gehören,
-mit übergeordneter Existenzvalidierung, selektiven PATCH-Aktualisierungen via `array_key_exists()`,
+mit Existenzprüfung der übergeordneten Ressource, selektiven PATCH-Aktualisierungen via `array_key_exists()`,
 Status-Allowlist via CHECK-Constraint, Priorität als Ganzzahl und `204 No Content` für DELETE-Antworten.
 
 ---
@@ -19,7 +19,7 @@ Status-Allowlist via CHECK-Constraint, Priorität als Ganzzahl und `204 No Conte
 | `GET` | `/projects/{projectId}/tasks` | Aufgaben für ein Projekt auflisten (paginiert, filterbar) |
 | `POST` | `/projects/{projectId}/tasks` | Aufgabe innerhalb eines Projekts erstellen |
 | `GET` | `/projects/{projectId}/tasks/{taskId}` | Einzelne Aufgabe abrufen |
-| `PATCH` | `/projects/{projectId}/tasks/{taskId}` | Aufgabe selektiv aktualisieren (ausgelassene Felder behalten) |
+| `PATCH` | `/projects/{projectId}/tasks/{taskId}` | Aufgabe selektiv aktualisieren (ausgelassene Felder bleiben erhalten) |
 | `DELETE` | `/projects/{projectId}/tasks/{taskId}` | Aufgabe löschen (`204 No Content`) |
 
 ---
@@ -68,7 +68,7 @@ private function listTasks(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ProjectNotFoundException` ist als Exception-Handler registriert, der auf `404 Not Found` abbildet. Das bedeutet, dass `/projects/99/tasks` `404` zurückgibt, wenn Projekt 99 nicht existiert — derselbe Status wie bei einer fehlenden Aufgabe. Aufrufer können "Projekt fehlt" nicht von "Aufgabe fehlt" unterscheiden, ohne das `detail`-Feld der Problem Details zu lesen.
+Ein registrierter Exception-Handler bildet `ProjectNotFoundException` auf `404 Not Found` ab. Das bedeutet, dass `/projects/99/tasks` `404` zurückgibt, wenn Projekt 99 nicht existiert — derselbe Status wie bei einer fehlenden Aufgabe. Aufrufer können "Projekt fehlt" nicht von "Aufgabe fehlt" unterscheiden, ohne das `detail`-Feld der Problem Details zu lesen.
 
 Das Task-Repository setzt das Projekt-Scoping auch auf SQL-Ebene durch:
 
@@ -146,7 +146,7 @@ public function update(int $projectId, int $taskId, ?string $title, ?string $sta
 }
 ```
 
-Der Null-Coalescing-Operator `??` führt bereitgestellte Werte mit dem vorhandenen Datensatz zusammen. Ein einzelnes `UPDATE` läuft immer (keine dynamische Spaltenliste erforderlich) — der vorhandene Wert ersetzt sich einfach selbst, wenn ein Feld fehlt.
+Der Null-Coalescing-Operator `??` führt bereitgestellte Werte mit dem vorhandenen Datensatz zusammen. Es wird immer genau ein `UPDATE` ausgeführt (keine dynamische Spaltenliste erforderlich) — der vorhandene Wert ersetzt sich einfach selbst, wenn ein Feld fehlt.
 
 ---
 

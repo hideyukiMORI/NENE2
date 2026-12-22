@@ -2,7 +2,7 @@
 
 Dieser Workflow stellt sicher, dass ein neuer NENE2-JSON-Endpunkt über Laufzeitcode, OpenAPI, Tests und optionale MCP-Metadaten hinweg konsistent ist.
 
-Derzeit absichtlich manuell. Das Ziel ist es, die Schritte zu klären, bevor Generatoren hinzugefügt werden.
+Er ist derzeit bewusst manuell gehalten. Das Ziel ist es, die Schritte zu klären, bevor Generatoren hinzugefügt werden.
 
 ## Position
 
@@ -27,7 +27,7 @@ Ein Endpunkt ist erst vollständig, wenn sein Verhalten an allen relevanten Stel
 
 ## Laufzeitroute
 
-Im aktuellen minimalen Runtime sind Beispielrouten in `RuntimeApplicationFactory` beschrieben.
+Im aktuellen minimalen Runtime liegen die Beispielrouten in `RuntimeApplicationFactory`.
 
 Scaffold-Beispiel:
 
@@ -44,11 +44,11 @@ Zurückgegebene Antwort:
 }
 ```
 
-Dieser Endpunkt existiert zum Üben des Workflows. Wenn das Verhalten zunimmt, sollten Anwendungsendpunkte zu dünnen Handlern migrieren, die an Use-Cases delegieren.
+Dieser Endpunkt existiert zum Üben des Workflows. Mit wachsendem Funktionsumfang sollten Anwendungsendpunkte zu dünnen Handlern migrieren, die an Use-Cases delegieren.
 
 ### Pfadparameter
 
-Der Router speichert übereinstimmende Pfadparameter als benanntes Array unter `Router::PARAMETERS_ATTRIBUTE` — nicht als einzelne PSR-7-Anforderungsattribute.
+Der Router speichert übereinstimmende Pfadparameter als benanntes Array unter `Router::PARAMETERS_ATTRIBUTE` — nicht als einzelne PSR-7-Request-Attribute.
 
 ```php
 use Nene2\Routing\Router;
@@ -61,7 +61,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 });
 ```
 
-`$request->getAttribute('id')` schreiben gibt `null` zurück. Immer von `Router::PARAMETERS_ATTRIBUTE` lesen.
+Ein Aufruf von `$request->getAttribute('id')` gibt `null` zurück. Immer von `Router::PARAMETERS_ATTRIBUTE` lesen.
 
 ## OpenAPI-Anforderungen
 
@@ -77,7 +77,7 @@ Laufzeit-Vertragstests lesen automatisch `docs/openapi/openapi.yaml` und validie
 
 ## Testanforderungen
 
-Zuerst die engste nützliche Prüfung verwenden:
+Zuerst die am engsten gefasste sinnvolle Prüfung verwenden:
 
 ```bash
 docker compose run --rm app vendor/bin/phpunit tests/HttpRuntimeTest.php tests/OpenApi/RuntimeContractTest.php
@@ -102,11 +102,11 @@ Wenn ein neuer Endpunkt ein MCP-Tool wird:
 1. Zuerst die OpenAPI-Operation hinzufügen.
 2. Einen Read-only-Eintrag in `docs/mcp/tools.json` nur hinzufügen, wenn das Tool die öffentliche API-Grenze sicher aufrufen kann.
 3. `docker compose run --rm app composer mcp` ausführen.
-4. Mutations-, Admin- und destruktive Tools bleiben außerhalb des Geltungsbereichs, bis Authentifizierungs-, Autorisierungs- und Audit-Verhalten dokumentiert und implementiert ist.
+4. Mutations-, Admin- und destruktive Tools bleiben außerhalb des Geltungsbereichs, bis Authentifizierungs-, Autorisierungs- und Audit-Verhalten dokumentiert und implementiert sind.
 
 ## Nicht-Ziele
 
-- Endpunkt-Dateien automatisch generieren, bevor der manuelle Workflow als nützlich erwiesen wurde.
+- Endpunkt-Dateien automatisch generieren, bevor sich der manuelle Workflow als nützlich erwiesen hat.
 - Routenverhalten mit magischer Controller-Erkennung verstecken.
 - Den MCP-Katalog standardmäßig für alle Endpunkte aktualisieren.
 - Laufzeit-OpenAPI-Validierung erfordern, bevor Routen- und Schema-Muster stabil sind.

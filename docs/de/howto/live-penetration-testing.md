@@ -97,7 +97,7 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 | J-16 | 4-Segment-Token (zusätzlicher Punkt) | 401 ungültiges Format | ✅ BLOCKIERT |
 | J-17 | Nur Header + Payload (keine Sig) | 401 | ✅ BLOCKIERT |
 
-> **Schlüssel-Invariante**: `exp` muss eine vorhandene Ganzzahl sein — Fehlen oder falscher Typ wird abgelehnt (behoben in v1.5.329).
+> **Zentrale Invariante**: `exp` muss eine vorhandene Ganzzahl sein — Fehlen oder falscher Typ wird abgelehnt (behoben in v1.5.329).
 
 ### Phase 2 — SQL-Injection
 
@@ -159,7 +159,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
 | B-01 | Mass-Assignment (`id`, `__proto__` im Body) | 201 (zusätzliche Felder ignoriert) | ✅ SICHER |
-| B-02 | IDOR: DELETE der Notiz eines anderen Benutzers | 204 | ℹ️ Erwartet (Examples haben kein Eigentum) |
+| B-02 | IDOR: DELETE der Notiz eines anderen Benutzers | 204 | ℹ️ Erwartet (die Beispiele haben keine Eigentumsprüfung) |
 | B-04 | Negative / null ID | 404 | ✅ SICHER |
 | B-05 | Integer-Überlauf-ID | 404 | ✅ SICHER |
 | B-06 | DELETE, dann erneuter Zugriff auf dieselbe ID | 404 | ✅ SICHER |

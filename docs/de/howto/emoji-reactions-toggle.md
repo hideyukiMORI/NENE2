@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT263 (`NENE2-FT/reactionlog`) — Emoji-Reaktionen: Toggle (Hinzufügen/Entfernen), gruppierte Zählungen, Reaktionsliste pro Benutzer
 
-Demonstriert eine Reaktions-API, bei der jeder Benutzer auf ein beliebiges Ziel (Beitrag, Kommentar usw.) mit beliebigen Emojis oder Reaktionstypen reagieren kann. Ein einziger `PUT`-Endpunkt schaltet die Reaktion um: fügt sie hinzu, wenn nicht vorhanden, entfernt sie, wenn bereits vorhanden. Gruppierte Zählungen pro Reaktionstyp werden in einer Zusammenfassungsabfrage zurückgegeben. Eine zusammengesetzte `UNIQUE`-Constraint erzwingt eine-Reaktion-pro-Benutzer-pro-Typ, und `DatabaseConstraintException` behandelt gleichzeitige Toggle-Race-Conditions.
+Demonstriert eine Reaktions-API, bei der jeder Benutzer auf ein beliebiges Ziel (Beitrag, Kommentar usw.) mit beliebigen Emojis oder Reaktionstypen reagieren kann. Ein einziger `PUT`-Endpunkt schaltet die Reaktion um: fügt sie hinzu, wenn nicht vorhanden, entfernt sie, wenn bereits vorhanden. Gruppierte Zählungen pro Reaktionstyp werden in einer Zusammenfassungsabfrage zurückgegeben. Eine zusammengesetzte `UNIQUE`-Constraint erzwingt höchstens eine Reaktion pro Benutzer und Typ, und `DatabaseConstraintException` behandelt gleichzeitige Toggle-Race-Conditions.
 
 ---
 

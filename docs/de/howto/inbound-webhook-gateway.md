@@ -138,5 +138,5 @@ GET /events/9999
 | `secret` in der Quellantwort zurückgeben | Gibt den Signierschlüssel an jeden Client weiter, der die API-Antwort lesen kann |
 | `===` statt `hash_equals()` für Signatur verwenden | Timing-Angriff enthüllt HMAC Byte für Byte |
 | Kein `event_id`-Dedup | Anbieter-Wiederholungsversuche verursachen Doppelverarbeitung (doppelte Belastungen, doppelte E-Mails) |
-| Signatur nach JSON-Parsing verifizieren | Angreifer kann Body so konstruieren, dass er JSON-Parsing besteht, aber HMAC fehlschlägt; immer zuerst rohe Bytes verifizieren |
+| Signatur nach JSON-Parsing verifizieren | Angreifer kann Body so konstruieren, dass er JSON-Parsing besteht, aber an der HMAC-Prüfung scheitert; immer zuerst rohe Bytes verifizieren |
 | Ein einzelnes globales Secret für alle Quellen | Kompromittierung einer Integration exponiert alle |

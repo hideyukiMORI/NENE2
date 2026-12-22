@@ -1,8 +1,8 @@
 # How-to: Inhalts-Meldesystem
 
-> **FT-Referenz**: FT289 (`NENE2-FT/reportlog`) — Inhaltsberichte: Allowlisted-Gründe (ReportReason-Enum), `UNIQUE(reporter_id, article_id)` mit idempotenten 200 bei Duplikat, pending→resolved/dismissed-Zustandsmaschine, Nur-Moderator-Liste/Lösen/Abweisen, DB-Level-`CHECK`-Constraints, 32 Tests / 58 Assertions PASS.
+> **FT-Referenz**: FT289 (`NENE2-FT/reportlog`) — Inhaltsmeldungen: Allowlisted-Gründe (ReportReason-Enum), `UNIQUE(reporter_id, article_id)` mit idempotenten 200 bei Duplikat, pending→resolved/dismissed-Zustandsmaschine, Nur-Moderator-Liste/Lösen/Abweisen, DB-Level-`CHECK`-Constraints, 32 Tests / 58 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Inhalts-Meldesystem aufgebaut wird, bei dem Benutzer Inhalte markieren und Moderatoren Berichte prüfen und lösen.
+Diese Anleitung zeigt, wie ein Inhalts-Meldesystem aufgebaut wird, bei dem Benutzer Inhalte markieren und Moderatoren Meldungen prüfen und erledigen.
 
 ## Schema
 
@@ -41,11 +41,11 @@ DB-Level-`CHECK`-Constraints erzwingen Enum-Werte, auch wenn die Anwendungsvalid
 
 | Methode | Pfad | Auth | Beschreibung |
 |---------|------|------|--------------|
-| `POST` | `/reports` | `X-User-Id` | Bericht einreichen |
-| `GET` | `/reports` | Moderator | Alle Berichte auflisten |
-| `GET` | `/reports/{id}` | Melder oder Moderator | Bericht abrufen |
-| `PUT` | `/reports/{id}/resolve` | Moderator | Bericht lösen |
-| `PUT` | `/reports/{id}/dismiss` | Moderator | Bericht abweisen |
+| `POST` | `/reports` | `X-User-Id` | Meldung einreichen |
+| `GET` | `/reports` | Moderator | Alle Meldungen auflisten |
+| `GET` | `/reports/{id}` | Melder oder Moderator | Meldung abrufen |
+| `PUT` | `/reports/{id}/resolve` | Moderator | Meldung erledigen |
+| `PUT` | `/reports/{id}/dismiss` | Moderator | Meldung abweisen |
 
 ## ReportReason-Enum
 
@@ -71,7 +71,7 @@ if ($reason === null) {
 
 ## Idempotente Berichtseinreichung
 
-Wenn ein Benutzer denselben Artikel bereits gemeldet hat, wird der vorhandene Bericht mit 200 zurückgegeben (nicht 201):
+Wenn ein Benutzer denselben Artikel bereits gemeldet hat, wird die vorhandene Meldung mit 200 zurückgegeben (nicht 201):
 
 ```php
 $existing = $this->repository->findReportByReporterAndArticle($actorId, $articleId);
@@ -93,7 +93,7 @@ pending ──→ resolved (Moderator-Aktion)
        └──→ dismissed (Moderator-Aktion)
 ```
 
-Einmal gelöst oder abgewiesen kann ein Bericht nicht mehr übergehen. Der Versuch, einen nicht-ausstehenden Bericht zu ändern, gibt 422 zurück:
+Einmal erledigt oder abgewiesen, kann eine Meldung ihren Status nicht mehr wechseln. Der Versuch, eine nicht mehr ausstehende Meldung zu ändern, gibt 422 zurück:
 
 ```php
 if ($report['status'] !== 'pending') {
@@ -128,7 +128,7 @@ if (!$isModerator && !$isReporter) {
 }
 ```
 
-Melder können ihre eigenen Berichte einsehen, um den Status zu verfolgen. Moderatoren sehen alle Berichte.
+Melder können ihre eigenen Meldungen einsehen, um den Status zu verfolgen. Moderatoren sehen alle Meldungen.
 
 ## Lösung mit Prüfpfad
 
@@ -145,11 +145,11 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 | Anti-Pattern | Risiko |
 |---|---|
 | Freiform-Grund-String akzeptieren | Tippfehler, Injection, unendliche Kategorien; Enum-Allowlist verwenden |
-| Kein `UNIQUE(reporter_id, article_id)` | Gleicher Benutzer reicht Dutzende Berichte für gleichen Artikel ein; aufgeblähte Warteschlange |
-| 409 bei doppeltem Bericht zurückgeben | Retry-sichere Idempotenz: Duplikat → 200 mit vorhandenem Bericht, kein Fehler |
-| Übergang von resolved/dismissed erlauben | Gelöster Bericht wird erneut geöffnet; Prüfpfad wird unzuverlässig |
-| Keine Moderator-Rollenprüfung bei Liste/Lösen | Beliebiger Benutzer liest alle Berichte; Datenschutzverletzung + Prüfungsumgehung |
-| Eigenen Bericht an anderen Benutzer zurückgeben | IDOR — immer prüfen, ob Melder === Akteur oder Akteur Moderator ist |
-| Kein `resolution_note`-Feld | Moderatoren können nicht kommunizieren, warum ein Bericht abgewiesen vs. gelöst wurde |
+| Kein `UNIQUE(reporter_id, article_id)` | Derselbe Benutzer reicht Dutzende Meldungen für denselben Artikel ein; aufgeblähte Warteschlange |
+| 409 bei doppelter Meldung zurückgeben | Retry-sichere Idempotenz: Duplikat → 200 mit vorhandener Meldung, kein Fehler |
+| Übergang von resolved/dismissed erlauben | Erledigte Meldung wird erneut geöffnet; Prüfpfad wird unzuverlässig |
+| Keine Moderator-Rollenprüfung bei Liste/Lösen | Beliebiger Benutzer liest alle Meldungen; Datenschutzverletzung + Prüfungsumgehung |
+| Die Meldung eines Melders an einen anderen Benutzer zurückgeben | IDOR — immer prüfen, ob Melder === Akteur oder Akteur Moderator ist |
+| Kein `resolution_note`-Feld | Moderatoren können nicht kommunizieren, warum eine Meldung abgewiesen statt erledigt wurde |
 | Kein `resolved_by`-Feld | Kann nicht auditiert werden, welcher Moderator gehandelt hat |
 | Nur DB-`CHECK`, keine App-Validierung | DB löst Exception bei ungültigem Grund aus; Benutzer erhält 500 statt 422 |

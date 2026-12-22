@@ -1,6 +1,6 @@
 # How-to: Reservierungs- und Verfügbarkeits-API
 
-> **FT-Referenz**: FT336 (`NENE2-FT/reservelog`) — Ressourcenreservierungssystem mit halboffenem Intervall-Überlappungserkennung, statusbewusster Verfügbarkeitsabfrage, Stornieren-und-Wiederbuchungs-Semantik und ATK Cracker-Mindset-Angriffsassessment, 16 Tests / 30+ Assertions bestanden.
+> **FT-Referenz**: FT336 (`NENE2-FT/reservelog`) — Ressourcenreservierungssystem mit Überlappungserkennung für halboffene Intervalle, statusbewusster Verfügbarkeitsabfrage, Stornieren-und-Wiederbuchungs-Semantik und ATK Cracker-Mindset-Angriffsassessment, 16 Tests / 30+ Assertions bestanden.
 
 Diese Anleitung zeigt, wie eine zustandslose Reservierungs-API gebaut wird, bei der Buchungen einen Lebenszyklus haben (`active` → `cancelled`) und die Verfügbarkeitsansicht nach Datumsbereich und Status filtert.
 
@@ -157,21 +157,21 @@ GET /resources/1/availability
 ### ATK-01 — Reservierung eines anderen Buchenden stornieren ⚠️ EXPOSED
 
 **Angriff**: Angreifer errät oder entdeckt eine Reservierungs-ID und sendet `DELETE /reservations/{id}`, um die Buchung eines anderen zu stornieren.
-**Ergebnis**: EXPOSED — Keine Authentifizierungsprüfung bei DELETE. Jeder Client, der eine Reservierungs-ID kennt, kann sie stornieren. Abhilfe: Authentifizierungstoken oder einen bei Buchungszeit ausgestellten geheimen Stornierungstoken erforderlich machen (ähnlich einem Terminbestätigungscode).
+**Ergebnis**: EXPOSED — Keine Authentifizierungsprüfung bei DELETE. Jeder Client, der eine Reservierungs-ID kennt, kann sie stornieren. Abhilfe: ein Authentifizierungstoken oder ein bei der Buchung ausgestelltes geheimes Stornierungstoken verlangen (ähnlich einem Terminbestätigungscode).
 
 ---
 
 ### ATK-02 — Doppelbuchung via schnelles Stornieren + Wiederbuchungs-Race 🚫 BLOCKED
 
-**Angriff**: Angreifer storniert eine Reservierung und übermittelt sie gleichzeitig neu, um den Slot exklusiv zu halten während andere blockiert sind.
-**Ergebnis**: BLOCKED — Stornierung setzt `status = 'cancelled'` und die Überlappungsabfrage filtert nach `status = 'active'`. DB-Zeilensperrung verhindert, dass gleichzeitiges Stornieren+Buchen einen inkonsistenten Zustand sieht. Der Slot wird sauber freigegeben bevor die nächste Buchung erfolgreich sein kann.
+**Angriff**: Angreifer storniert eine Reservierung und übermittelt sie gleichzeitig neu, um den Slot exklusiv zu halten, während andere blockiert sind.
+**Ergebnis**: BLOCKED — Stornierung setzt `status = 'cancelled'` und die Überlappungsabfrage filtert nach `status = 'active'`. DB-Zeilensperrung verhindert, dass gleichzeitiges Stornieren+Buchen einen inkonsistenten Zustand sieht. Der Slot wird sauber freigegeben, bevor die nächste Buchung erfolgreich sein kann.
 
 ---
 
 ### ATK-03 — Überlappung injizieren um eine andere Buchung zu überschreiben 🚫 BLOCKED
 
 **Angriff**: Angreifer übermittelt eine Buchung mit `starts_at`, das genau mit der Grenze einer bestehenden Buchung übereinstimmt, in der Hoffnung, angrenzende Slots "zu absorbieren".
-**Ergebnis**: BLOCKED — Halboffene Intervallsemantik ist streng. `starts_at == existing.ends_at` ist angrenzend, nicht überlappend. Partielle Überlappungsinjektion wird durch die SQL-Konfliktabfrage erfasst.
+**Ergebnis**: BLOCKED — Halboffene Intervallsemantik ist streng. `starts_at == existing.ends_at` ist angrenzend, nicht überlappend. Jede eingeschleuste Teilüberlappung wird durch die SQL-Konfliktabfrage erfasst.
 
 ---
 
@@ -199,7 +199,7 @@ GET /resources/1/availability
 ### ATK-07 — Verfügbarkeitsabfrage mit massivem Datumsbereich (DoS) ⚠️ EXPOSED
 
 **Angriff**: Angreifer sendet `GET /resources/1/availability?from=2000-01-01&to=2099-12-31`, um einen Hundert-Jahre-Dump zurückzugeben.
-**Ergebnis**: EXPOSED — Keine maximale Bereichsbegrenzung wird durchgesetzt. Ein großer Datumsbereich gibt alle Reservierungen in diesem Fenster zurück, was möglicherweise einen langsamen DB-Scan verursacht. Abhilfe: Das `to - from`-Fenster begrenzen (z.B. 31 Tage) und 422 zurückgeben wenn überschritten.
+**Ergebnis**: EXPOSED — Keine maximale Bereichsbegrenzung wird durchgesetzt. Ein großer Datumsbereich gibt alle Reservierungen in diesem Fenster zurück, was möglicherweise einen langsamen DB-Scan verursacht. Abhilfe: Das `to - from`-Fenster begrenzen (z.B. 31 Tage) und 422 zurückgeben, wenn es überschritten wird.
 
 ---
 
@@ -227,14 +227,14 @@ GET /resources/1/availability
 ### ATK-11 — Zu langes Buchender-Feld (Speichermissbrauch) ⚠️ EXPOSED
 
 **Angriff**: Angreifer übermittelt einen 1-MB-`booker`-String, um Speicher zu erschöpfen.
-**Ergebnis**: EXPOSED — Keine maximale Länge bei `booker` durchgesetzt. Abhilfe: Eine `MAX_BOOKER_LENGTH`-Konstante hinzufügen (z.B. 255 Zeichen) und 422 zurückgeben wenn überschritten.
+**Ergebnis**: EXPOSED — Keine maximale Länge bei `booker` durchgesetzt. Abhilfe: Eine `MAX_BOOKER_LENGTH`-Konstante hinzufügen (z.B. 255 Zeichen) und 422 zurückgeben, wenn sie überschritten wird.
 
 ---
 
 ### ATK-12 — Mehrfache Stornierungen um Slots für Flash-Buchungsangriff freizugeben 🚫 BLOCKED
 
-**Angriff**: Angreifer storniert viele Reservierungen gleichzeitig vor und bucht sie schnell wieder, um eine Ressource zu monopolisieren.
-**Ergebnis**: BLOCKED — Jedes Stornieren+Wiederbuchungs-Paar muss die Überlappungsabfrage bestehen. Die DB serialisiert Schreibvorgänge pro Zeile; gleichzeitige Versuche können nicht beide für denselben Slot gelingen.
+**Angriff**: Angreifer storniert vorab viele Reservierungen gleichzeitig und bucht sie schnell wieder, um eine Ressource zu monopolisieren.
+**Ergebnis**: BLOCKED — Jedes Stornieren+Wiederbuchungs-Paar muss die Überlappungsabfrage bestehen. Die DB serialisiert Schreibvorgänge pro Zeile; von gleichzeitigen Versuchen für denselben Slot kann nur einer gelingen.
 
 ---
 
@@ -247,7 +247,7 @@ GET /resources/1/availability
 | ATK-03 | Überlappungsinjektion um angrenzende Slots zu absorbieren | 🚫 BLOCKED |
 | ATK-04 | SQL-Injection via booker-Feld | 🚫 BLOCKED |
 | ATK-05 | Überlauf resource_id | 🚫 BLOCKED |
-| ATK-06 | Bereits storniert stornieren (Zustandsverwirrung) | 🚫 BLOCKED |
+| ATK-06 | Bereits stornierte Reservierung stornieren (Zustandsverwirrung) | 🚫 BLOCKED |
 | ATK-07 | Verfügbarkeitsabfrage mit riesigem Datumsbereich | ⚠️ EXPOSED |
 | ATK-08 | Slot in der Vergangenheit buchen | 🚫 BLOCKED |
 | ATK-09 | Ungültige Datumsformat-Injektion | 🚫 BLOCKED |
@@ -255,7 +255,7 @@ GET /resources/1/availability
 | ATK-11 | Buchender-Feld zu lang | ⚠️ EXPOSED |
 | ATK-12 | Flash-Buchungs-Monopolisierung | 🚫 BLOCKED |
 
-**9 BLOCKED, 3 EXPOSED** — Kritisch: Stornierung authentifizieren; Verfügbarkeits-Datumsbereich begrenzen; Buchender-Feld-Länge begrenzen.
+**9 BLOCKED, 3 EXPOSED** — Kritisch: Stornierung authentifizieren; Verfügbarkeits-Datumsbereich begrenzen; Länge des Buchender-Felds begrenzen.
 
 ---
 

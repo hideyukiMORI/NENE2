@@ -25,7 +25,7 @@ if (mb_strlen($name, 'UTF-8') > self::NAME_MAX_CHARS) {
 }
 ```
 
-**Warum `strlen` versagt:** Ein japanischer Name mit 50 Zeichen ist 150 Bytes. `strlen(...) > 50` würde ihn ablehnen.
+**Warum `strlen` versagt:** Ein japanischer Name mit 50 Zeichen belegt 150 Bytes. `strlen(...) > 50` würde ihn ablehnen.
 
 ## Null-Bytes explizit ablehnen
 
@@ -66,7 +66,7 @@ Die Zählmethode wählen, die der Benutzererwartung für das jeweilige Feld ents
 { "name": "田中太郎" }
 ```
 
-Bei einer benutzerdefinierten `json_encode`-Aufruf anderswo (z. B. Tags als JSON in einer TEXT-Spalte speichern) dasselbe Flag hinzufügen:
+Bei einem eigenen `json_encode`-Aufruf anderswo (z. B. Tags als JSON in einer TEXT-Spalte speichern) dasselbe Flag hinzufügen:
 
 ```php
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

@@ -47,7 +47,7 @@ enum QuotaWindow: string
 
 `setTime(H, 0, 0)` rundet auf die aktuelle Stunde ab; `setTime(0, 0, 0)` rundet auf Mitternacht
 UTC ab. Das Ergebnis wird als `window_start`-Schlüssel in der Nutzungstabelle gespeichert — alle Anfragen
-innerhalb desselben Fensters teilen denselben `window_start`-Wert.
+innerhalb desselben Fensters teilen sich denselben `window_start`-Wert.
 
 ---
 
@@ -176,14 +176,14 @@ hinzufügen, der auf die Fenster-Reset-Zeit zeigt.
 
 **Angriff**: `POST .../consume` für Benutzer/Ressource ohne konfigurierte Richtlinie aufrufen.
 **Beobachtet**: `findPolicy()` gibt `null` zurück → `404 Not Found` mit Problem-Details-Antwort.
-**Urteil**: **BLOCKIERT** — keine Richtlinie → kein Verbrauch.
+**Urteil**: **BLOCKIERT** — keine Richtlinie → kein Verbrauch. Der Aufrufer muss vor dem Verbrauchen eine Richtlinie konfigurieren.
 
 ---
 
 ### ATK-06 — Gleitkomma `limit_count` 🚫 BLOCKIERT
 
 **Angriff**: Gleitkommazahl statt Integer senden.
-**Beobachtet**: `is_int(9.9)` = `false` in PHP — der Gleitkommawert (decodiert aus JSON) schlägt die Prüfung fehl.
+**Beobachtet**: `is_int(9.9)` = `false` in PHP — der aus JSON dekodierte Wert (Typ `float`) besteht die Prüfung nicht. `$limitCount` erhält den Standardwert `-1` → der `< 1`-Guard greift → `422`.
 **Urteil**: **BLOCKIERT** — `is_int()` strenge Typprüfung lehnt JSON-Gleitkommazahlen ab.
 
 ---
@@ -191,7 +191,7 @@ hinzufügen, der auf die Fenster-Reset-Zeit zeigt.
 ### ATK-07 — Extrem großes `limit_count` ⚠️ EXPONIERT
 
 **Angriff**: limit_count auf `PHP_INT_MAX` oder `9999999999` setzen.
-**Beobachtet**: `is_int()` besteht (PHP repräsentiert dies als `int`); `< 1`-Prüfung besteht. Kein Obergrenze existiert.
+**Beobachtet**: Die `is_int()`-Prüfung wird bestanden (PHP repräsentiert dies als `int`), ebenso die `< 1`-Prüfung. Es existiert keine Obergrenze.
 **Urteil**: **EXPONIERT** — kein maximales `limit_count` erzwungen. Hinzufügen:
 ```php
 if ($limitCount > 1_000_000) {
@@ -204,7 +204,7 @@ if ($limitCount > 1_000_000) {
 ### ATK-08 — Race Condition bei gleichzeitigem Verbrauch am Limit ⚠️ EXPONIERT
 
 **Angriff**: Zwei gleichzeitige `POST .../consume`-Anfragen senden, wenn `usage == limit - 1`.
-**Beobachtet**: Beide lesen `usage = limit - 1` bevor einer der Inkrements läuft. Beide sehen `usage < limitCount` → beide rufen `incrementUsage()` auf. Beide erfolgreich — Nutzung endet bei `limit + 1`.
+**Beobachtet**: Beide lesen `usage = limit - 1` bevor eines der beiden Inkremente ausgeführt wird. Beide sehen `usage < limitCount` → beide rufen `incrementUsage()` auf. Beide sind erfolgreich — die Nutzung endet bei `limit + 1`, und beide Antworten liefern `allowed: true`.
 **Urteil**: **EXPONIERT** — das Prüfen-dann-Inkrementieren-Muster ist nicht atomar. Mit einer Transaktion beheben.
 
 ---
@@ -212,14 +212,14 @@ if ($limitCount > 1_000_000) {
 ### ATK-09 — Unbekannter oder beliebiger `{resource}`-Name 🚫 BLOCKIERT
 
 **Angriff**: Ressourcenname verwenden, der nie beabsichtigt war.
-**Beobachtet**: Pfad-Traversal (`../`) wird vor dem Routing URL-dekodiert; der Router sieht sie als mehrsegmentige Pfade und stimmt nicht mit der `{resource}`-Route überein.
+**Beobachtet**: Pfad-Traversal (`../`) wird vor dem Routing URL-dekodiert; der Router behandelt solche Anfragen als mehrsegmentige Pfade und ordnet sie nicht der `{resource}`-Route zu.
 **Urteil**: **BLOCKIERT** in der Praxis — Router lehnt Pfad-Traversal ab, SQL ist sicher.
 
 ---
 
 ### ATK-10 — Quota eines anderen Benutzers zurücksetzen ⚠️ EXPONIERT
 
-**Angriff**: Quota-Zähler eines anderen Benutzers zurücksetzen, um deren Drosselung zu umgehen.
+**Angriff**: Quota-Zähler eines anderen Benutzers zurücksetzen, um dessen Drosselung zu umgehen.
 **Beobachtet**: `200 OK` — keine Eigentumsüberprüfung. Jeder Aufrufer kann die Quota-Nutzung eines beliebigen Benutzers zurücksetzen.
 **Urteil**: **EXPONIERT** — gleiche Wurzel wie ATK-01. `reset` hinter einer Admin-Rolle absichern.
 
@@ -228,8 +228,8 @@ if ($limitCount > 1_000_000) {
 ### ATK-11 — Unbegrenzte Länge von `{userId}` und `{resource}` ⚠️ EXPONIERT
 
 **Angriff**: Extrem lange Pfadsegmentwerte senden.
-**Beobachtet**: Lange Zeichenketten werden ohne Limit in `TEXT`-Spalten gespeichert.
-**Urteil**: **EXPONIERT** — Längenguard hinzufügen.
+**Beobachtet**: Lange Zeichenketten werden ohne Limit in `TEXT`-Spalten gespeichert. Bei sehr langen Schlüsseln verschlechtert sich die Index-Performance.
+**Urteil**: **EXPONIERT** — eine Längenprüfung hinzufügen.
 
 ---
 
@@ -252,13 +252,13 @@ if ($limitCount > 1_000_000) {
 | ATK-05 | Verbrauchen ohne Richtlinie | BLOCKIERT |
 | ATK-06 | Gleitkomma limit_count | BLOCKIERT |
 | ATK-07 | Extrem großes limit_count | EXPONIERT |
-| ATK-08 | Gleichzeitige consume Race Condition | EXPONIERT |
+| ATK-08 | Race Condition bei gleichzeitigem consume | EXPONIERT |
 | ATK-09 | Beliebiger Ressourcenname | BLOCKIERT |
 | ATK-10 | Quota eines anderen Benutzers zurücksetzen | EXPONIERT |
 | ATK-11 | Unbegrenzte userId/resource-Länge | EXPONIERT |
 | ATK-12 | window_start-Manipulation | BLOCKIERT |
 
-**Kritische Schwachstellen für Produktion beheben**:
+**Echte Schwachstellen, die vor dem Produktiveinsatz zu beheben sind**:
 1. **ATK-01 / ATK-10** — Authentifizierung und Autorisierung hinzufügen
 2. **ATK-08** — consume in eine Transaktion einwickeln (atomares Prüfen-dann-Inkrementieren)
 3. **ATK-07** — Obergrenze für `limit_count` hinzufügen
@@ -269,6 +269,6 @@ if ($limitCount > 1_000_000) {
 ## Verwandte Handbücher
 
 - [`rate-limiting.md`](rate-limiting.md) — Ratenbegrenzung auf Middleware-Ebene
-- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — Gleitendes Fenster Zähler
+- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — Zähler mit gleitendem Fenster
 - [`api-usage-metering.md`](api-usage-metering.md) — Nutzungsverfolgung pro API-Schlüssel
 - [`credit-ledger.md`](credit-ledger.md) — Guthaben/Lastschrift-Modell für quota-ähnliche Systeme

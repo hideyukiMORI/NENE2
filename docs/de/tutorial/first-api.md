@@ -2,7 +2,7 @@
 
 Dieses Tutorial führt Sie von null bis zu einer laufenden JSON API mit NENE2.
 
-Am Ende werden Sie haben:
+Am Ende haben Sie:
 - eine lokale API, die auf HTTP-Anfragen antwortet
 - einen `/hello`-Endpoint, der JSON zurückgibt
 - ein Verständnis dafür, wie Anfragen durch das Framework fließen
@@ -116,10 +116,10 @@ http_response_code($response->getStatusCode());
 echo $response->getBody();
 ```
 
-**Was das bewirkt** (Zeile für Zeile):
+**Was das bewirkt** (die wichtigsten Zeilen):
 
 - `require .../vendor/autoload.php` — lädt alle installierten Pakete, wie `import` in JS
-- `$psr17 = new Psr17Factory()` — erstellt HTTP-Objekt-Factories (denken Sie: Request/Response-Builder)
+- `$psr17 = new Psr17Factory()` — erstellt HTTP-Objekt-Factories (vergleichbar mit Request-/Response-Buildern)
 - `RuntimeApplicationFactory` — verdrahtet die komplette Middleware-Pipeline
 - `routeRegistrars` — hier fügen Sie Ihre eigenen Routen hinzu (mehr dazu in den HOWTO-Docs)
 - `$router->get('/hello', ...)` — registriert eine GET-Route, wie `app.get('/hello', ...)` in Express
@@ -260,4 +260,4 @@ docker compose up -d
 curl http://localhost:8080/hello
 ```
 
-Für ein vollständigeres Docker-Setup mit MySQL-Unterstützung, siehe den [NENE2-Repository-Setup-Guide](../development/setup.md).
+Für ein vollständigeres Docker-Setup mit MySQL-Unterstützung siehe den [NENE2-Repository-Setup-Guide](../development/setup.md).

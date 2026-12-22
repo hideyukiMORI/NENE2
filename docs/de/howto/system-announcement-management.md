@@ -7,10 +7,10 @@
 
 ## Was diese Anleitung abdeckt
 
-Eine Systemankündigungs-API zum Übertragen von Wartungshinweisen, Feature-Updates und Alarmen:
+Eine Systemankündigungs-API zum Verbreiten von Wartungshinweisen, Feature-Updates und Warnmeldungen:
 
 1. **Erstellen/Aktualisieren/Löschen** — Nur-Admin-Operationen via zeitkonstantem Key-Vergleich
-2. **Aktive auflisten** — UTC-zeitgefilterter nach `starts_at` / `ends_at`
+2. **Aktive auflisten** — nach UTC-Zeit über `starts_at` / `ends_at` gefiltert
 3. **Ausblenden** — Pro-Benutzer-Opt-out, persistent als idempotentes UPSERT
 
 ---
@@ -72,7 +72,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-**Warum nicht `===`:** Zeichenkettenvergleich schließt beim ersten Mismatch kurz. Ein Angreifer kann
+**Warum nicht `===`:** Ein Zeichenkettenvergleich bricht beim ersten abweichenden Zeichen ab. Ein Angreifer kann
 Timing-Unterschiede messen, um Teil-Präfix-Übereinstimmungen zu finden, dann Zeichen für Zeichen
 brute-forcen. `hash_equals()` benötigt unabhängig davon, wo der Mismatch ist, konstante Zeit.
 
@@ -95,7 +95,7 @@ ORDER BY priority DESC, id DESC
 ISO-8601-Zeichenketten in UTC sortieren lexikografisch korrekt — `'2025-06-01T...' > '2025-05-01T...'`.
 Stets UTC in der Datenbank verwenden.
 
-Das `ends_at > :now` (strikte Größer-als) bedeutet, dass eine Ankündigung genau bei `ends_at` abläuft,
+Die Bedingung `ends_at > :now` (striktes Größer-als) bedeutet, dass eine Ankündigung genau bei `ends_at` abläuft,
 nicht eine Sekunde danach.
 
 ---
@@ -109,7 +109,7 @@ VALUES (:user_id, :announcement_id, :now)
 ON CONFLICT(user_id, announcement_id) DO NOTHING
 ```
 
-Ein Benutzer, der `POST /announcements/5/dismiss` zweimal aufruft, ist sicher — der zweite Aufruf
+Ruft ein Benutzer `POST /announcements/5/dismiss` zweimal auf, ist das unbedenklich — der zweite Aufruf
 gelingt stillschweigend. Der Client muss nie zuerst prüfen.
 
 ---

@@ -9,7 +9,7 @@ MCP-Integration ist eine API-kompatible Integrationsschicht.
 Standardrichtung:
 
 - Tool-Form aus OpenAPI ableiten, wenn praktisch
-- Mit nur-lesenden Inspektionstools beginnen
+- Mit nur-lesenden Inspektionstools beginnen, dann Schreib-Tools mit expliziten Auth-Gates ergänzen
 - Lokale Entwicklungstools von Produktionstools trennen
 - Explizite Autorisierung und Audit-Richtlinie vor Mutations-Tools erfordern
 - Direkten Datenbankzugriff von MCP-Tools standardmäßig vermeiden
@@ -28,7 +28,7 @@ Vermeiden Sie das Erstellen von nur-MCP-Verhalten, das nicht über normale Anwen
 
 Der erste maschinenlesbare MCP-Tool-Katalog befindet sich in `docs/mcp/tools.json`.
 
-Enthält nur-lesende Tool-Metadaten entsprechend ausgelieferten OpenAPI-Operationen. Der Katalog wird validiert durch:
+Er enthält Tool-Metadaten entsprechend den ausgelieferten OpenAPI-Operationen: **6 Lese-Tools** (Note und Tag auflisten/abrufen) und **6 Schreib-Tools** (Note und Tag erstellen/aktualisieren/löschen). Schreib-Tools erfordern ein gültiges Bearer-JWT, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist. Der Katalog wird validiert durch:
 
 ```bash
 docker compose run --rm app composer mcp
@@ -40,12 +40,12 @@ docker compose run --rm app composer mcp
 
 Jedes MCP-Tool muss vor der Implementierung klassifiziert werden:
 
-- `read`: gibt zurück ohne Anwendungszustand zu ändern
+- `read`: gibt den Anwendungszustand zurück, ohne ihn zu ändern
 - `write`: ändert Anwendungszustand
 - `admin`: ändert Konfiguration, Berechtigungen, Datenhaltung oder Betriebszustand
 - `destructive`: löscht Daten oder führt irreversible Operationen durch
 
-Erste MCP-Tools sollten `read`-Tools sein.
+Erste MCP-Tools sollten `read`-Tools sein. Der ausgelieferte lokale MCP-Katalog enthält bereits durch JWT geschützte `write`-Tools; neue Tools sollten dennoch standardmäßig `read` sein, sofern es kein explizites Auth- und Audit-Design gibt.
 
 `write`-, `admin`- und `destructive`-Tools erfordern:
 
@@ -118,7 +118,7 @@ LLM-Clients müssen ganzzahlige Pfadparameter als JSON-Zahlen senden, nicht als 
 {"name": "getItemsByYear", "arguments": {"year": 2026}}
 ```
 
-Einen String (`"2026"`) zu senden wird von der Adapter-Validierung abgelehnt, wenn das Schema `"type": "integer"` angibt.
+Ein gesendeter String (`"2026"`) wird von der Adapter-Validierung abgelehnt, wenn das Schema `"type": "integer"` angibt.
 
 ## Nicht-Ziele
 

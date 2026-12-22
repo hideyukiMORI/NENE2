@@ -1,6 +1,6 @@
 # Paginierung hinzufügen
 
-Diese Anleitung zeigt, wie Sie mit dem `PaginationQueryParser`-Helper aus `Nene2\Http` eine `?limit=` / `?offset=` Paginierung zu einem Collection-Endpoint hinzufügen.
+Diese Anleitung zeigt, wie Sie mit dem `PaginationQueryParser`-Helper aus `Nene2\Http` eine Paginierung mit `?limit=` / `?offset=` zu einem Collection-Endpoint hinzufügen.
 
 ## Voraussetzungen
 
@@ -43,11 +43,11 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 | Parameter | Standard | Bedeutung |
 |---|---|---|
 | `$defaultLimit` | `20` | Wird verwendet, wenn `?limit=` fehlt |
-| `$maxLimit` | `100` | Maximal erlaubter Wert; gibt 422 zurück wenn überschritten |
+| `$maxLimit` | `100` | Maximal erlaubter Wert; bei Überschreitung wird 422 zurückgegeben |
 
 ## Schritt 3 — Den 422-Fehler behandeln
 
-`PaginationQueryParser::parse()` wirft `ValidationException` wenn:
+`PaginationQueryParser::parse()` wirft `ValidationException`, wenn:
 
 - `limit < 1` oder `limit > $maxLimit`
 - `offset < 0`
@@ -55,7 +55,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 `ErrorHandlerMiddleware` mappt `ValidationException` automatisch auf `422 validation-failed`.
 Im Handler ist keine zusätzliche Fehlerbehandlung erforderlich.
 
-**Beispiel 422-Antwort:**
+**Beispiel für eine 422-Antwort:**
 
 ```json
 {
@@ -91,7 +91,7 @@ return $this->response->create(
 
 ## Schritt 5 — Gesamtanzahl einschließen (optional)
 
-Übergeben Sie `total`, wenn das Repository eine Zählabfrage unterstützt:
+Übergeben Sie `total` an `PaginationResponse`, wenn das Repository eine Zählabfrage unterstützt. Clients ermitteln damit ohne zusätzliche Anfrage die letzte Seite:
 
 ```php
 $total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...
@@ -104,7 +104,7 @@ return $this->response->create(
 Wenn `total` `null` ist, wird der Schlüssel weggelassen.
 
 > **Abwägung**: `COUNT(*)` kostet eine zusätzliche Abfrage pro Request. Lassen Sie `total` weg,
-> wenn der Overhead nicht akzeptabel ist.
+> wenn die Collection groß und der Overhead nicht akzeptabel ist, und weisen Sie die Clients an, die letzte Seite über `items.length < limit` zu erkennen.
 
 ## Schritt 6 — Weitere Query-Parameter mit `QueryStringParser` parsen
 

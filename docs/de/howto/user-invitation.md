@@ -4,7 +4,7 @@ Neue Benutzer per E-Mail einladen, Ablauf durchsetzen und Missbrauch mit tokenba
 
 ## Überblick
 
-Ein Einladungssystem lässt bestehende Benutzer neue Kontoerstellungen sponsern. Die wichtigsten Invarianten sind:
+Ein Einladungssystem ermöglicht es bestehenden Benutzern, für die Erstellung neuer Konten zu bürgen. Die wichtigsten Invarianten sind:
 
 - Tokens sind kryptografisch zufällig und nicht erratbar.
 - Ablauf wird sowohl beim Lesen als auch beim Schreiben geprüft.
@@ -99,7 +99,7 @@ public function isPending(): bool
 
 ## Einladung stornieren
 
-Die Eigentümerschaft wird über die `inviter_id` aus dem Request-Body durchgesetzt (da in diesem minimalen Beispiel kein Session/JWT-Middleware vorhanden ist). In der Produktion den Akteur stattdessen aus einem authentifizierten Token ableiten:
+Die Eigentümerschaft wird über die `inviter_id` aus dem Request-Body durchgesetzt (da in diesem minimalen Beispiel keine Session-/JWT-Middleware vorhanden ist). In der Produktion den Akteur stattdessen aus einem authentifizierten Token ableiten:
 
 ```php
 if ($invite->inviterId !== $inviterId) {
@@ -111,7 +111,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-403 (nicht 404) zurückgeben, wenn die Eigentümerschaftsprüfung fehlschlägt — die Existenz der Einladung zu verschleiern würde die Tatsache verbergen, dass der Angreifer ein echtes Token gefunden hat, aber 403 ist hier die korrekte Semantik, da die Ressource gefunden wurde, die Aktion aber verboten ist.
+403 (nicht 404) zurückgeben, wenn die Eigentümerschaftsprüfung fehlschlägt — eine Rückgabe von 404 würde die Tatsache verbergen, dass der Angreifer ein echtes Token gefunden hat, aber 403 ist hier die korrekte Semantik, da die Ressource gefunden wurde, die Aktion aber verboten ist.
 
 ## Zustandsmaschine
 

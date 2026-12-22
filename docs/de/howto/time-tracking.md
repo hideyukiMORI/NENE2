@@ -170,7 +170,7 @@ $end   = new \DateTimeImmutable($this->endTime);
 return (int) $end->getTimestamp() - (int) $start->getTimestamp();
 ```
 
-Beide Ansätze produzieren dasselbe Ergebnis für UTC-Zeitstempel. Der SQL-Ansatz wird für Aggregation
+Beide Ansätze produzieren dasselbe Ergebnis. Der SQL-Ansatz wird für Aggregation
 verwendet (er vermeidet das Abrufen aller Zeilen zum Summieren); der PHP-Ansatz wird für die
 Serialisierung einzelner Einträge verwendet.
 
@@ -223,15 +223,15 @@ if ($label !== null) {
 }
 ```
 
-`LIKE '%label%'` führt einen Groß-/Kleinschreibungsunempfindlichen Teilstring-Vergleich in SQLites
+`LIKE '%label%'` führt einen Teilstring-Vergleich ohne Beachtung der Groß-/Kleinschreibung in SQLites
 Standard-Kollation durch. Sonderzeichen `%` und `_` in `$label` werden als LIKE-Wildcards interpretiert
-— escapen wenn strikt-literales Matching erforderlich ist.
+— diese escapen, wenn striktes literales Matching erforderlich ist.
 
 ---
 
 ## `GET /timers/running`-Antwortvertrag
 
-Der Laufend-Endpunkt gibt eine konsistente Form zurück, ob ein Timer aktiv ist oder nicht:
+Der Endpunkt für den laufenden Timer gibt eine konsistente Form zurück, ob ein Timer aktiv ist oder nicht:
 
 ```php
 if ($entry === null) {

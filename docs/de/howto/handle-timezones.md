@@ -117,7 +117,7 @@ function localToUtc(string $localDatetime, string $ianaTimezone): \DateTimeImmut
 
 ## Multi-Timezone-Listenabfragen
 
-Beim Auflisten von in UTC gespeicherten Ereignissen, in die Zeitzone des Betrachters konvertieren:
+Beim Auflisten von in UTC gespeicherten Ereignissen in die Zeitzone des Betrachters konvertieren:
 
 ```php
 $viewTz = QueryStringParser::string($request, 'timezone');

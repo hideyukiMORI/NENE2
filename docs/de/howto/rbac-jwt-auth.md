@@ -10,7 +10,7 @@ Diese Anleitung zeigt, wie ein rollenbasiertes Zugriffskontrollsystem (RBAC) mit
 
 - E-Mail + Passwort-Login (Argon2id-Hashing)
 - Rollen-Claim im JWT eingebettet (`user` / `admin`)
-- Öffentliche, authentifizierte und nur-Admin-Endpunkte
+- Öffentliche, authentifizierte und Nur-Admin-Endpunkte
 - `BearerTokenMiddleware` mit per-Handler-Fallback
 - Korrekte `401 Unauthorized` vs. `403 Forbidden`-Semantik
 
@@ -104,7 +104,7 @@ private function requireRole(ServerRequestInterface $request, Role $required): a
 | Status | Bedeutung | Wann |
 |---|---|---|
 | `401 Unauthorized` | Nicht authentifiziert | Kein Token, ungültiges Token, abgelaufenes Token |
-| `403 Forbidden` | Authentifiziert aber unzureichende Rolle | Gültiges Token, falsche Rolle |
+| `403 Forbidden` | Authentifiziert, aber unzureichende Rolle | Gültiges Token, falsche Rolle |
 
 Diese Unterscheidung ist für Clients wichtig: Ein `401` sollte eine erneute Anmeldung auslösen; ein `403` sollte eine "Zugriff verweigert"-Meldung anzeigen.
 
@@ -231,14 +231,14 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 | ID | Bedrohung | Ergebnis |
 |----|-----------|---------|
-| V-01 | Rollenerweiterung via gefälschtem JWT | 🛡️ SAFE |
+| V-01 | Rechteausweitung via gefälschtem JWT | 🛡️ SAFE |
 | V-02 | Timing-Angriff via E-Mail-Enumeration | 🛡️ SAFE |
 | V-03 | Abgelaufenes Token akzeptiert | 🛡️ SAFE |
 | V-04 | JWT-Payload-Manipulation ohne erneutes Signieren | 🛡️ SAFE |
 | V-05 | Admin-Endpunkt mit Benutzerrollen-Token | 🛡️ SAFE |
 | V-06 | Nicht-authentifizierter Zugriff auf geschützten Endpunkt | 🛡️ SAFE |
 | V-07 | 401 vs. 403 Verwechslung | 🛡️ SAFE |
-| V-08 | Unbekannter Rollen-String-Bypass | 🛡️ SAFE |
+| V-08 | Bypass durch unbekannten Rollen-String | 🛡️ SAFE |
 | V-09 | SQL-Injection via E-Mail-Feld | 🛡️ SAFE |
 | V-10 | Passwort im Klartext gespeichert | 🛡️ SAFE |
 
@@ -254,9 +254,9 @@ Argon2id-Hashing, HMAC-signiertes JWT, `Role::tryFrom()`-Guard und parametrisier
 | Rolle in DB speichern und bei jeder Anfrage nachschlagen | Zusätzliche DB-Abfrage pro Anfrage; Rollenänderung erfordert Token-Widerruf-Logik |
 | `Role::from()` statt `Role::tryFrom()` verwenden | Unbekannte Rollen-Strings werfen `ValueError` — 500 statt 403 |
 | 403 für nicht-authentifizierte Anfragen zurückgeben | Führt Clients in die Irre — 403 sollte "authentifiziert aber verboten" bedeuten, nicht "nicht angemeldet" |
-| 401 für falschen Rollen-Zugriff zurückgeben | Client versucht möglicherweise erneut anzumelden statt "Zugriff verweigert" anzuzeigen |
+| 401 für falschen Rollen-Zugriff zurückgeben | Client versucht möglicherweise, sich erneut anzumelden, statt "Zugriff verweigert" anzuzeigen |
 | Dummy-Hash beim Login überspringen | Timing-Angriff gibt gültige E-Mail-Adressen preis |
-| Passwörter als MD5/SHA1/Klartext speichern | Brute-Force- oder Rainbow-Table-Angriffe setzen alle Passwörter bei einem DB-Einbruch frei |
+| Passwörter als MD5/SHA1/Klartext speichern | Brute-Force- oder Rainbow-Table-Angriffe legen bei einem DB-Einbruch alle Passwörter offen |
 | Berechtigungen (nicht Rollen) im JWT einbetten | Berechtigungsänderungen erfordern Token-Neuausstellung; Rollen sind stabil, Berechtigungen ändern sich |
 | `alg: none` JWT erlauben | Angreifer kann Tokens durch vollständiges Entfernen der Signatur fälschen |
 | `str_contains($role, 'admin')` statt Enum-Prüfung verwenden | `"not-admin"` oder `"superadmin"` könnten unerwartet übereinstimmen |

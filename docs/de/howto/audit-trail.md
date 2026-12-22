@@ -101,7 +101,7 @@ final readonly class AuditRepository
 
 > **`ORDER BY id DESC` statt `occurred_at DESC`:** `occurred_at` hat Sekundengenauigkeit.
 > Zwei Operationen in derselben Sekunde erhalten identische Zeitstempel, was die Sortierreihenfolge unvorhersehbar macht.
-> Der auto-increment-`id`-Wert bewahrt die Einfügereihenfolge zuverlässig.
+> Der per Auto-Increment vergebene `id`-Wert bewahrt die Einfügereihenfolge zuverlässig.
 
 ---
 
@@ -331,7 +331,7 @@ Signatur: (leer)
 ### ATK-07 — Unauthentifiziertes Audit-Log-Lesen ⚠️ EXPOSED
 
 **Angriff**: `GET /audit` ohne Authorization-Header.
-**Ergebnis**: Die Audit-Log-Lese-Endpunkte (`GET /audit`, `GET /audit/{type}/{id}`) sind **nicht durch `BearerTokenMiddleware`** geschützt. Jeder unauthentifizierte Aufrufer kann die vollständige Audit-Historie aller Akteure und Ressourcen lesen.
+**Ergebnis**: Die Audit-Log-Lese-Endpunkte (`GET /audit`, `GET /audit/{type}/{id}`) sind **nicht durch `BearerTokenMiddleware`** geschützt. Die Middleware nimmt nur `/auth/login` aus; der Audit-Route-Registrar bindet die Routen jedoch ein, ohne Authentifizierung zu verlangen. Jeder unauthentifizierte Aufrufer kann die vollständige Audit-Historie aller Akteure und Ressourcen lesen.
 
 **Auswirkung**: Vollständige Offenlegung von: Wer was wann mit welcher Ressource getan hat, einschließlich Vor/Nach-Payload-Snapshots. Bei einer Multi-Tenant-Anwendung ist dies eine kritische Informationsoffenlegung.
 
@@ -343,7 +343,7 @@ Signatur: (leer)
 
 **Angriff**: `GET /audit?actor_id=2` (oder 1..N enumerieren) — liest alle Audit-Einträge für beliebige actor_ids.
 **Ergebnis**: Keine Autorisierungsprüfung auf den `actor_id`-Filter. Der Angreifer enumeriert alle Benutzer-IDs und ruft deren vollständige Audit-Historie ab. Verkettet mit ATK-07 (unauthentifizierter Zugriff).
-**Empfehlung**: Wenn Audit auf authentifizierte Benutzer beschränkt ist (nicht Admin), nach dem `sub` des authentifizierten Benutzers filtern — Aufrufer können keine Logs anderer Akteure abfragen. Admins sehen alles.
+**Empfehlung**: Wenn das Audit-Log jedem authentifizierten Benutzer offensteht (nicht nur Admins), nach dem `sub` des authentifizierten Benutzers filtern — Aufrufer können keine Logs anderer Akteure abfragen. Admins sehen alles.
 
 ---
 
@@ -364,7 +364,7 @@ Signatur: (leer)
 ### ATK-11 — Login-Brute-Force (kein Rate-Limiting) ⚠️ EXPOSED
 
 **Angriff**: Schnelle aufeinanderfolgende `POST /auth/login`-Versuche mit derselben E-Mail-Adresse und verschiedenen Passwörtern.
-**Ergebnis**: Kein Rate-Limiting, keine Sperrung, kein CAPTCHA. Ein Angreifer kann Passwörter unbegrenzt iterieren. Die Argon2id-KDF verlangsamt jeden Versuch auf ~180ms, was Brute-Force bei starken Passwörtern unpraktikabel macht, aber bei schwachen noch möglich ist.
+**Ergebnis**: Kein Rate-Limiting, keine Sperrung, kein CAPTCHA. Ein Angreifer kann Passwörter unbegrenzt iterieren. Die Argon2id-KDF verlangsamt jeden Versuch auf ~180ms, was Brute-Force bei starken Passwörtern unpraktikabel macht, bei schwachen aber weiterhin ermöglicht.
 **Empfehlung**: `ThrottleMiddleware` auf `/auth/login` hinzufügen (z. B. 5 Versuche / 15 Min pro IP). Fehlgeschlagene Versuche mit request_id für Monitoring protokollieren.
 
 ---
@@ -403,6 +403,6 @@ if (!in_array($status, $validStatuses, true)) {
 | ATK-11 | Login-Brute-Force (kein Rate-Limit) | ⚠️ EXPOSED |
 | ATK-12 | Einschleusung beliebiger Statuswerte | ⚠️ EXPOSED |
 
-**9 BLOCKED / SAFE, 4 EXPOSED** (ATK-07, 08 sind durch dieselbe unauthentifizierte Audit-Lese-Lücke verkettet).
+**8 BLOCKED / SAFE, 4 EXPOSED** (ATK-07, 08 sind durch dieselbe unauthentifizierte Audit-Lese-Lücke verkettet).
 
 Der kritische Fund ist **ATK-07**: Die Audit-Log-Endpunkte haben keinen Authentifizierungs-Guard und geben die vollständige Akteuraktivitätshistorie an jeden unauthentifizierten Aufrufer preis. ATK-12 (Status-Allowlist) und ATK-11 (Rate-Limiting) sind Standard-Härtungslücken. Keine SQL-Injection- oder JWT-Fälschungsvektoren wurden gefunden.

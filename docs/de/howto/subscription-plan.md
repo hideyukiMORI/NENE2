@@ -5,7 +5,7 @@ mit Duplikat-Prävention, Kündigung und IDOR-Schutz.
 
 ## Musterübersicht
 
-- Seed-Pläne werden beim Schema-Erstellen eingefügt (`free`, `starter`, `pro`, `annual`).
+- Seed-Pläne werden beim Erstellen des Schemas eingefügt (`free`, `starter`, `pro`, `annual`).
 - Benutzer abonnieren via `POST /subscriptions` mit einer `plan_id`.
 - Jedes (Benutzer, Plan)-Paar kann höchstens ein aktives Abonnement haben.
 - Kündigung ändert den Status auf `'cancelled'`; gekündigte Abonnements können nicht erneut gekündigt werden.
@@ -73,7 +73,7 @@ if (!is_int($planId) || $planId < 1) {
 }
 ```
 
-String `"2"`, Float `2.5` und null geben alle 422 zurück.
+String `"2"`, Float `2.5` und die Zahl 0 geben alle 422 zurück.
 
 ## Duplikat-Prävention
 

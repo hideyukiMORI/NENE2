@@ -118,11 +118,11 @@ public function publishDue(string $now): array
 }
 ```
 
-Aus einem Cron-Job jede Minute aufrufen. Idempotent: Erneutes Ausführen findet keine neuen fälligen Artikel, da `publish_at` bei der Veröffentlichung auf `NULL` gesetzt wird.
+Aus einem Cron-Job jede Minute aufrufen. Idempotent: Ein sofortiges erneutes Ausführen findet keine neuen fälligen Artikel, da `publish_at` bei der Veröffentlichung auf `NULL` gesetzt wird.
 
 ### IDOR-Prävention
 
-Entwürfe und geplante Artikel sind **nur für Eigentümer** — 404 (nicht 403) zurückgeben, um die Existenz nicht preiszugeben:
+Entwürfe und geplante Artikel sind **nur für den Eigentümer zugänglich** — 404 (nicht 403) zurückgeben, um die Existenz nicht preiszugeben:
 
 ```php
 if ($article->authorId !== $actorId) {
@@ -152,7 +152,7 @@ Niemals `!==` für Secret-Vergleiche verwenden — `hash_equals()` verwenden, um
 | Status-Injection über Body | `status`-Feld in PUT-Body wird ignoriert; Übergänge über dedizierte Aktions-Endpunkte |
 | Timing-Angriff auf Admin-Schlüssel | `hash_equals()` statt `!==` |
 | Enumeration unveröffentlichter Artikel | Öffentliche Auflistung filtert immer nach `status = published`; nicht-veröffentlichte erfordern Auth + nur eigene Artikel |
-| Bearbeitung nach Veröffentlichung | PUT lehnt nicht-Entwurf/geplante Artikel mit 422 ab |
+| Bearbeitung nach Veröffentlichung | PUT lehnt Artikel, die weder Entwurf noch geplant sind, mit 422 ab |
 | Doppeltes Archivieren | Übergangswächter gibt 409 für ungültige Übergänge zurück |
 
 ---
@@ -171,7 +171,7 @@ Für höhere Workloads zur Job-Warteschlange wechseln (siehe [job-queue.md](./jo
 
 ## Siehe auch
 
-- [Content Draft Lifecycle](./content-draft-lifecycle.md) — Entwurf/aktiv/archiviert ohne Planung
+- [Content Draft Lifecycle](./content-draft-lifecycle.md) — Entwurf/veröffentlicht/archiviert ohne Planung
 - [Job Queue](./job-queue.md) — Hintergrundverarbeitung für hochvolumige Publish-Trigger
 - [Soft Delete](./soft-delete.md) — Ergänzung zur Archivierung
 - [Audit Trail](./audit-trail.md) — Aufzeichnen wer was wann veröffentlicht hat

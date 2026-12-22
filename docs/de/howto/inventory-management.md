@@ -1,7 +1,7 @@
 # How-to: Inventarverwaltungs-API
 
 Diese Anleitung zeigt, wie eine Inventar-/Lagerverwaltungs-API mit Lagerbestandsanpassungen und Verlaufsverfolgung mit NENE2 aufgebaut wird.
-Muster demonstriert durch den **inventorylog**-Feldversuch (FT220, ATK-Cracker-Angriffstest).
+Das Muster wird im **inventorylog**-Feldversuch (FT220, ATK-Cracker-Angriffstest) demonstriert.
 
 ## Funktionen
 
@@ -84,7 +84,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **ATK-01**: SQL-Injection in Pfad-ID → blockiert durch `ctype_digit()` (404)
 - **ATK-02**: Integer-Überlauf in `price_cents` → Float durch `is_int()` abgelehnt (422)
 - **ATK-03**: Überdimensionierte Pfad-ID → `strlen > 18`-Schutz (404)
-- **ATK-04**: Drain-to-zero Grenzwert → erlaubt (Menge = 0 ist gültig)
+- **ATK-04**: Grenzfall Drain-to-zero → erlaubt (Menge = 0 ist gültig)
 - **ATK-05**: Überdimensionierte `quantity` (> 1.000.000) → abgelehnt (422)
 - **ATK-06**: Falscher/leerer Admin-Key → 403 (fail-closed)
 - **ATK-09**: Over-drain-Angriff → `insufficient_stock` → 409, Lagerbestand unverändert
@@ -95,7 +95,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 ## Sicherheitsmuster
 
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` vor `hash_equals()`
-- **`is_int()`-strenge Prüfungen**: price_cents, quantity, delta — lehnt Floats aus JSON ab
+- **Strenge `is_int()`-Prüfungen**: price_cents, quantity, delta — lehnt Floats aus JSON ab
 - **`ctype_digit()`**: ReDoS-sichere Integer-Validierung für Pfad-IDs
 - **SKU-Muster**: `/\A[A-Z0-9\-]{1,32}\z/` blockiert SQL-Injection-Versuche
 - **Atomare Operationen**: Update + Protokolleintrag-Insert in Sequenz (innerhalb einer einzelnen Verbindung)

@@ -137,7 +137,7 @@ Das Limit begrenzen, um zu verhindern, dass `?limit=99999` die gesamte Tabelle s
 | VULN-D | Fehlendes X-User-Id bei /rankings/me | 400 | Pass |
 | VULN-E | Nicht-numerisches X-User-Id | nicht 200 | Pass |
 | VULN-F | Negative Bestenlisten-ID | nicht 200 | Pass |
-| VULN-G | PHP_INT_MAX als Punktzahl | 200 (gültige int) | Pass |
+| VULN-G | PHP_INT_MAX als Punktzahl | 200 (gültiger int) | Pass |
 | VULN-H | Float-Punktzahl (Typverwechslung) | 422 | Pass |
 | VULN-I | String-Punktzahl (Typverwechslung) | 422 | Pass |
 | VULN-J | Fehlendes X-User-Id bei DELETE | 400 | Pass |
@@ -156,4 +156,4 @@ Alle 12 Schwachstellentests bestehen. Keine Schwachstellen gefunden.
 | Verwendung von RANK(), das in SQLite möglicherweise nicht existiert | `COUNT(*) WHERE score > ?` liefert äquivalenten Rang |
 | IDOR bei Score-DELETE | `$actorId !== $userId` prüfen → 403 |
 | Unbegrenzter Limit-Parameter verursacht Tabellenscan | `limit` auf Bereich 1–100 begrenzen |
-| Float/String-Punktzahl umgeht `is_int()` | `!is_int($score)` lehnt Floats und Strings im PHP 8-JSON-Decode ab |
+| Float/String-Punktzahl wird ohne `is_int()`-Prüfung akzeptiert | `!is_int($score)` lehnt Floats und Strings ab, die beim JSON-Decoding in PHP 8 entstehen |

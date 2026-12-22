@@ -1,6 +1,6 @@
 # How-to: API-Nutzungsmessung & Kontingent-Verwaltung
 
-> **FT-Referenz**: FT321 (`NENE2-FT/meterlog`) — Tägliches Kontingent-Management pro Benutzer, maschinengeschlützte Nutzungserfassung, Aufschlüsselung pro Endpunkt, IDOR-Schutz, Garantie dass verbleibende Menge niemals negativ wird, 24 Tests / 92 Assertions PASS.
+> **FT-Referenz**: FT321 (`NENE2-FT/meterlog`) — Tägliches Kontingent-Management pro Benutzer, durch Maschinenschlüssel geschützte Nutzungserfassung, Aufschlüsselung pro Endpunkt, IDOR-Schutz, Garantie, dass die verbleibende Menge niemals negativ wird, 24 Tests / 92 Assertions PASS.
 
 Diese Anleitung zeigt, wie Sie ein Nutzungsmesssystem aufbauen, das API-Aufrufe pro Benutzer pro Tag verfolgt und konfigurierbare Tageskontingente durchsetzt.
 
@@ -178,7 +178,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-07 — IDOR bei der Aufschlüsselung ✅ SICHER
 
 **Risiko**: Benutzer liest Endpunkt-Nutzungsmuster eines anderen Benutzers.
-**Befund**: SICHER — `X-User-Id` wird mit Pfad `{id}` verglichen. Nichtübereinstimmung → 403. Admin umgeht dies.
+**Befund**: SICHER — `X-User-Id` wird mit `{id}` aus dem Pfad verglichen. Nichtübereinstimmung → 403. Admin umgeht dies.
 
 ---
 
@@ -226,7 +226,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 | Anti-Pattern | Risiko |
 |---|---|
-| `remaining` negativ werden lassen | Verwirrende negative Zahlen; Gate-Logik bricht |
+| `remaining` negativ werden lassen | Verwirrende negative Zahlen; Gate-Logik versagt |
 | Kein Maschinenschlüssel bei der Nutzungserfassung | Beliebiger Client erhöht/verringert Kontingent eines anderen Benutzers |
 | Keine IDOR-Prüfung bei der Aufschlüsselung | Endpunkt-Nutzungsmuster werden an unbefugte Benutzer weitergegeben |
 | Nutzung vor Kontingentprüfung erfassen | Abgelehnte Aufrufe verbrauchen trotzdem Kontingent |

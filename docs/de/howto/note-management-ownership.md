@@ -32,9 +32,9 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 }
 ```
 
-`trim()` entfernt führende/nachfolgende Leerzeichen. Ein nach-trim-leerer Header → `null` → `401 Unauthorized`. Jeder nicht-leere String wird als gültige Benutzer-ID akzeptiert — es gibt keine Token-Verifizierung.
+`trim()` entfernt führende/nachfolgende Leerzeichen. Ein nach dem Trimmen leerer Header → `null` → `401 Unauthorized`. Jeder nicht-leere String wird als gültige Benutzer-ID akzeptiert — es gibt keine Token-Verifizierung.
 
-Dies ist absichtlich schwach für Demo-Zwecke. In der Produktion durch verifizierte JWT-Claims oder sitzungs-Cookie-basierte Sessions ersetzen.
+Dies ist absichtlich schwach für Demo-Zwecke. In der Produktion durch verifizierte JWT-Claims oder Session-Cookie-basierte Sitzungen ersetzen.
 
 ---
 
@@ -112,7 +112,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ### ATK-01 — `X-Auth-User` ist trivial fälschbar
 
-**Angriff**: Einen anderen Benutzer imitieren, indem ihre Benutzer-ID im Header gesendet wird.
+**Angriff**: Einen anderen Benutzer imitieren, indem dessen Benutzer-ID im Header gesendet wird.
 
 ```bash
 curl -s -X GET http://localhost:8200/notes \
@@ -122,7 +122,7 @@ curl -s -X GET http://localhost:8200/notes \
   -H 'X-Auth-User: bob'
 ```
 
-**Beobachtet**: Jede Anfrage gibt Notizen zurück, die dem Benutzer-ID-Header gehören. Jeder Aufrufer kann jeden Benutzer imitieren, indem er seine ID-String kennt oder errät.
+**Beobachtet**: Jede Anfrage gibt Notizen zurück, die der im Header angegebenen Benutzer-ID gehören. Jeder Aufrufer kann jeden Benutzer imitieren, indem er dessen ID-String kennt oder errät.
 
 **Urteil**: **EXPOSED** — der Header trägt keinen kryptografischen Identitätsnachweis. Signierte JWT-Token oder Session-Cookies für die Produktionsauth verwenden.
 
@@ -202,7 +202,7 @@ curl -s http://localhost:8200/notes
 
 ### ATK-07 — Imitation über beliebigen `X-Auth-User`-Wert
 
-**Angriff**: Notizen als privilegierte Benutzer-ID-String erstellen.
+**Angriff**: Notizen unter dem ID-String eines privilegierten Benutzers erstellen.
 
 ```bash
 # Angenommen, 'admin' ist ein spezieller Benutzer
@@ -226,9 +226,9 @@ curl -s -X POST http://localhost:8200/notes \
 {"title": "<script>alert(1)</script>", "body": "<img src=x onerror=alert(1)>"}
 ```
 
-**Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die JSON-API kodiert die Ausgabe nicht HTML-mäßig.
+**Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die JSON-API führt kein HTML-Encoding der Ausgabe durch.
 
-**Urteil**: **BY DESIGN AKZEPTIERT** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss vor dem Einfügen in HTML bereinigen. Diese Erwartung für API-Consumer dokumentieren.
+**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss vor dem Einfügen in HTML bereinigen. Diese Erwartung für API-Consumer dokumentieren.
 
 ---
 
@@ -243,7 +243,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 **Beobachtet**: Die Feld-Merge-Logik erhält `body`, wenn er im Request fehlt: `$noteBody = isset($body['body']) ? $body['body'] : $note->body`. Der Body ist unverändert — das entspricht der Absicht für eine Merge-Update-API, kann aber Aufrufer überraschen, die vollständige Ersetzung erwarten (`PUT`-Semantik).
 
-**Urteil**: **BY DESIGN AKZEPTIERT** — dokumentiertes Merge-Update-Verhalten. Wenn strikte `PUT`-Semantik gewünscht ist, alle Felder erfordern.
+**Urteil**: **ACCEPTED BY DESIGN** — dokumentiertes Merge-Update-Verhalten. Wenn strikte `PUT`-Semantik gewünscht ist, alle Felder erfordern.
 
 ---
 
@@ -276,7 +276,7 @@ curl -s -X DELETE http://localhost:8200/notes/1    -H 'X-Auth-User: eve'
 
 **Beobachtet**: Das Repository führt `DELETE FROM notes WHERE id = ? AND owner_id = ?` aus. Wenn keine Zeilen übereinstimmen (nicht vorhanden oder falscher Eigentümer), ist `$deleted = false` → `404 Not Found`. Eves Versuch gibt dasselbe 404 zurück wie eine nicht vorhandene Notiz.
 
-**Urteil**: **BLOCKED** — eigentümerbasiertes DELETE + 404-Antwort verhindert plattformübergreifendes Löschen.
+**Urteil**: **BLOCKED** — eigentümerbasiertes DELETE + 404-Antwort verhindert benutzerübergreifendes Löschen.
 
 ---
 
@@ -306,8 +306,8 @@ X-Auth-User: \t
 | ATK-05 | Leerer Titel | BLOCKED |
 | ATK-06 | Fehlender X-Auth-User-Header | BLOCKED |
 | ATK-07 | Imitation über beliebigen Header-Wert | EXPOSED |
-| ATK-08 | XSS in Titel/Body | BY DESIGN AKZEPTIERT |
-| ATK-09 | Teilupdate Feld-Merge-Überraschung | BY DESIGN AKZEPTIERT |
+| ATK-08 | XSS in Titel/Body | ACCEPTED BY DESIGN |
+| ATK-09 | Teilupdate Feld-Merge-Überraschung | ACCEPTED BY DESIGN |
 | ATK-10 | Nicht-numerische Notiz-ID | TEILWEISE BLOCKED |
 | ATK-11 | Nicht vorhandene/nicht eigene Notiz löschen | BLOCKED |
 | ATK-12 | Nur-Leerzeichen-X-Auth-User | BLOCKED |

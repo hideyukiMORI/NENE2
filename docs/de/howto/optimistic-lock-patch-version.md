@@ -143,14 +143,14 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-06 — current_version aus 409 für Race verwendet 🚫 BLOCKED
 
-**Angriff**: Angreifer liest `current_version` aus 409 und sendet sofort, um mit dem legitimen Neuversuch zu rasen.
+**Angriff**: Angreifer liest `current_version` aus 409 und sendet sofort, um dem legitimen Neuversuch zuvorzukommen.
 **Ergebnis**: BLOCKED — Das atomare `WHERE version = $current`-UPDATE bedeutet, dass nur ein gleichzeitiger Schreiber pro Version erfolgreich sein kann. Der andere erhält erneut 409. Dies ist das beabsichtigte optimistische Sperrverhalten.
 
 ---
 
 ### ATK-07 — Überlauf-Versionsnummer 🚫 BLOCKED
 
-**Angriff**: `"version": 9999999999999999999` senden, um int zu überlaufen.
+**Angriff**: `"version": 9999999999999999999` senden, um einen int-Überlauf auszulösen.
 **Ergebnis**: BLOCKED — Große JSON-Integer können in PHP als Float dekodiert werden; `is_int()` gibt false zurück. Gibt 400 zurück.
 
 ---
@@ -215,7 +215,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 | Anti-Muster | Risiko |
 |---|---|
-| `"version": "1"` (String) akzeptieren | PHP-loser Vergleich `"1" == 1` ist true; Typverwirrungsangriff |
+| `"version": "1"` (String) akzeptieren | Der lose PHP-Vergleich `"1" == 1` ist true; Typverwirrungsangriff |
 | `current_version` aus 409 weglassen | Client muss extra GET machen; höhere Latenz, mehr Anfragen bei Konflikt |
 | Nur anwendungsseitige Prüfung verwenden (keine WHERE-Klausel) | Race Condition zwischen Versions-Lesen und Schreiben |
 | 200 bei fehlender Version zurückgeben | Unbedingtes Überschreiben — verlorenes Update |

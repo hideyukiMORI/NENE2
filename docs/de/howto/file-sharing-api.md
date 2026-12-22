@@ -65,7 +65,7 @@ if ($file['visibility'] === 'private') {
 }
 ```
 
-Private Dateien geben 404 an Nicht-Eigentümer und Nicht-Freigabe-Empfänger zurück. 403 würde verraten, dass die Datei existiert. Öffentliche Dateien geben allen authentifizierten Benutzern 200 zurück.
+Private Dateien geben 404 an Benutzer zurück, die weder Eigentümer noch Freigabe-Empfänger sind. 403 würde verraten, dass die Datei existiert. Öffentliche Dateien geben allen authentifizierten Benutzern 200 zurück.
 
 ## Eigentümerschaft aus Header — Body-`user_id` ignorieren
 
@@ -130,7 +130,7 @@ if ((int) $file['user_id'] !== $userId) {
 }
 ```
 
-Der freigegebene Benutzer kann sich nicht selbst aus einer Freigabe entfernen — nur der Eigentümer kann Freigaben verwalten. Nicht-Eigentümer erhalten 404 (nicht 403), um die Existenz der Datei zu verbergen (VULN-F).
+Der Benutzer, für den die Datei freigegeben ist, kann sich nicht selbst aus einer Freigabe entfernen — nur der Eigentümer kann Freigaben verwalten. Nicht-Eigentümer erhalten 404 (nicht 403), um die Existenz der Datei zu verbergen (VULN-F).
 
 ## User-ID-Validierung — Null und Negative ablehnen
 
@@ -185,7 +185,7 @@ if ($userId <= 0) {
 
 ### V-06 — Freigabe-Entfernung durch Nicht-Eigentümer ✅ SAFE
 
-**Risk**: Freigegebener Benutzer entfernt sich selbst aus der Freigabeliste.
+**Risk**: Benutzer mit Freigabe entfernt sich selbst aus der Freigabeliste.
 **Finding**: SAFE — Freigabe-Lösch-Endpunkt prüft Datei-Eigentümerschaft; Nicht-Eigentümer gibt 404 zurück.
 
 ---
@@ -214,13 +214,13 @@ if ($userId <= 0) {
 ### V-10 — Edit-Share eskaliert Sichtbarkeit auf public ✅ SAFE
 
 **Risk**: Edit-Share-Benutzer setzt `"visibility": "public"`, um eine private Datei zu exponieren.
-**Finding**: SAFE — Sichtbarkeitsänderungen sind nur für Eigentümer; das Visibility-Feld im PUT-Body von edit-share wird stillschweigend ignoriert.
+**Finding**: SAFE — Sichtbarkeitsänderungen sind Eigentümern vorbehalten; das Visibility-Feld im PUT-Body von edit-share wird stillschweigend ignoriert.
 
 ---
 
 ### V-11 — Existenzoffenlegung privater Dateien via 403 ✅ SAFE
 
-**Risk**: 403-Antwort verrät, dass die Datei auch für nicht-autorisierte Benutzer existiert.
+**Risk**: 403-Antwort verrät selbst nicht autorisierten Benutzern, dass die Datei existiert.
 **Finding**: SAFE — Nicht-Eigentümer erhalten 404, nicht 403. Datei-Existenz wird nicht preisgegeben.
 
 ---
@@ -262,8 +262,8 @@ Private-Datei-404-Muster, header-only-Eigentümerschaft, Zwei-Stufen-Freigabeber
 | `user_id` aus Request-Body für Eigentümerschaft akzeptieren | Jeder authentifizierte Benutzer beansprucht Eigentümerschaft über jede Datei |
 | View-Share PUT aufrufen lassen | Freigegebene Betrachter können Datei-Metadaten ändern |
 | Edit-Share Sichtbarkeit ändern lassen | Freigegebene Bearbeiter exponieren private Dateien für die Öffentlichkeit |
-| Freigegebenen Benutzer eigene Freigabe entfernen lassen | Benutzer können die Zugriffsverwaltung vom Eigentümer entziehen |
+| Freigegebenen Benutzer eigene Freigabe entfernen lassen | Benutzer können dem Eigentümer die Zugriffsverwaltung entziehen |
 | `size: 1.5` (Float) akzeptieren | Typverwechslung; nicht-ganzzahlige Dateigrößen korrumpieren Größen-Tracking |
 | Kein `name`-Längenlimit | Lange Dateinamen können DB-Spaltenüberlauf oder Speicherprobleme verursachen |
-| `X-User-Id: 0` als gültig akzeptieren | User-ID 0 kann auf nicht initialisierte Zeilen passen oder Eigentümerschattsprüfungen umgehen |
+| `X-User-Id: 0` als gültig akzeptieren | User-ID 0 kann auf nicht initialisierte Zeilen passen oder Eigentümerschaftsprüfungen umgehen |
 | `ctype_digit()` ohne `> 0`-Prüfung | `"0"` besteht `ctype_digit`, ist aber keine gültige User-ID |

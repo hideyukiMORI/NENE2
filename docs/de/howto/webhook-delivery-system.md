@@ -230,7 +230,7 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 
 ### ATK-09 — Secret-Leak via GET-Endpoint 🚫 BLOCKED
 
-**Attack**: `GET /endpoints/{id}` um das gespeicherte Secret abzurufen.
+**Attack**: `GET /endpoints/{id}`, um das gespeicherte Secret abzurufen.
 **Result**: BLOCKED — GET-Antwort lässt `secret`- und `secret_hash`-Felder vollständig weg.
 
 ---

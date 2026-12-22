@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS post_tags (
 CREATE INDEX IF NOT EXISTS idx_post_tags_tag ON post_tags(tag);
 ```
 
-`PRIMARY KEY(post_id, tag)` ist ein zusammengesetzter Primärschlüssel — er erzwingt sowohl Eindeutigkeit als auch dient als Index auf `(post_id, tag)`. Ein separater Index nur auf `tag` ermöglicht effiziente `WHERE tag IN (...)`-Suchen unabhängig von `post_id`.
+`PRIMARY KEY(post_id, tag)` ist ein zusammengesetzter Primärschlüssel — er erzwingt die Eindeutigkeit und dient zugleich als Index auf `(post_id, tag)`. Ein separater Index nur auf `tag` ermöglicht effiziente `WHERE tag IN (...)`-Suchen unabhängig von `post_id`.
 
 **Alternative: JSON-Spalten-Ansatz**
 
@@ -76,7 +76,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-`array_unique()` + `sort()` dedupliziert und alphabetisiert in PHP vor dem Schreiben. `INSERT OR IGNORE` ist eine zweite Verteidigungsschicht — wenn der zusammengesetzte PK-Constraint auslöst (z.B. bei gleichzeitigem Schreiben), wird der Insert übersprungen statt zu werfen.
+`array_unique()` + `sort()` dedupliziert und sortiert alphabetisch in PHP vor dem Schreiben. `INSERT OR IGNORE` ist eine zweite Verteidigungsschicht — wenn der zusammengesetzte PK-Constraint auslöst (z.B. bei gleichzeitigem Schreiben), wird der Insert übersprungen, statt eine Exception zu werfen.
 
 Die Antwort gibt Tags in sortierter Reihenfolge zurück, sodass Aufrufer immer eine stabile Liste sehen.
 
@@ -106,7 +106,7 @@ public function findByAllTags(array $tags): array
 }
 ```
 
-`WHERE pt.tag IN (...)` schränkt auf Zeilen ein, die mindestens ein übereinstimmendes Tag haben. `GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` wählt nur Posts aus, die **alle** N Tags hatten.
+`WHERE pt.tag IN (...)` schränkt auf Zeilen ein, die mindestens ein übereinstimmendes Tag haben. `GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` wählt nur Posts aus, die **alle** N Tags haben.
 
 **`CAST(? AS INTEGER)` ist erforderlich**: PDO bindet alle Parameter standardmäßig als Strings. In SQLite funktioniert der Vergleich von `COUNT(...)` (ein Integer) mit `'2'` (einem String) zur Laufzeit für einfache Fälle, aber der explizite Cast ist sicherer und dokumentiert die Absicht.
 

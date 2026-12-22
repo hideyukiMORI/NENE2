@@ -1,8 +1,8 @@
 # Client-Projekt-Startanleitung
 
-Diese Anleitung erklärt, wie NENE2 in ein kleines Client-artiges API-Projekt adaptiert wird.
+Diese Anleitung erklärt, wie Sie NENE2 an ein kleines API-Projekt im Stil eines Kundenprojekts anpassen.
 
-Absichtlich praktisch und manuell. Das Ziel ist es, die erste Projektübergabe glaubwürdig zu machen, bevor Generatoren oder breite Framework-Komfort-Schichten hinzugefügt werden.
+Sie ist bewusst praxisnah und manuell gehalten. Das Ziel ist es, die erste Projektübergabe glaubwürdig zu machen, bevor Generatoren oder breite Framework-Komfort-Schichten hinzugefügt werden.
 
 ## Ausgangspunkt
 
@@ -16,7 +16,7 @@ Verwenden Sie diese Anleitung, wenn ein Projekt benötigt:
 - grundlegende Machine-Client-Authentifizierung
 - einen Docker-basierten Datenbank-Verifikationspfad
 
-NENE2 ist eine `v1.x`-Grundlage. HTTP-Runtime, Middleware und Config-Grenzen sind stabil (siehe [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Beispielcode unter `src/Example/` ist nur Referenz.
+NENE2 ist eine `v1.x`-Grundlage. HTTP-Runtime, Middleware und Config-Grenzen sind stabil (siehe [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Der Note/Tag-Beispielcode unter `src/Example/` dient nur als Referenz.
 
 ## Öffentliche Feldtest-Referenz-Sandbox (optional)
 
@@ -29,7 +29,7 @@ Dies ist **kein** offizielles Produkt-Repository und **impliziert keine Befürwo
 
 ## Start von `composer require`
 
-Wenn Sie ein neues Projekt von Grund auf starten statt das NENE2-Repository zu forken:
+Wenn Sie ein neues Projekt von Grund auf starten statt das NENE2-Repository zu forken, installieren Sie NENE2 als Composer-Abhängigkeit:
 
 ```bash
 mkdir my-project && cd my-project
@@ -74,7 +74,7 @@ php -S localhost:8080 -t public
 
 ### Benutzerdefinierte Routen hinzufügen
 
-Benutzerdefinierte Routen über `$routeRegistrars` übergeben:
+Benutzerdefinierte Routen über `$routeRegistrars` übergeben — eine optionale `list<callable(Router): void>`, die `RuntimeApplicationFactory` entgegennimmt:
 
 ```php
 use Nene2\Http\RuntimeApplicationFactory;
@@ -119,10 +119,10 @@ Nützliche Browser-URLs:
 
 ## Projektgrenze umbenennen
 
-Vor dem Hinzufügen von Anwendungsverhalten zuerst projektbezogene Metadaten aktualisieren:
+Entscheiden Sie vor dem Hinzufügen von Anwendungsverhalten, was projektspezifisch ist und was Framework-Grundlage bleibt. Aktualisieren Sie zuerst die projektbezogenen Metadaten:
 
 - Projektbeschreibung in `README.md`
-- Paketname und -beschreibung in `composer.json`
+- Paketname und -beschreibung in `composer.json`, wenn das Projekt nicht das NENE2-Framework-Paket bleibt
 - OpenAPI `info.title`, `info.description` und `info.version`
 - Standardbeispiele, die NENE2 selbst nicht mehr beschreiben sollen
 
@@ -141,7 +141,7 @@ Vor dem Hinzufügen von Anwendungsverhalten zuerst projektbezogene Metadaten akt
 
 OpenAPI sollte im selben PR wie Endpunktverhalten aktualisiert werden.
 
-Vor dem Versand der Übergabe ausführen:
+Führen Sie vor der Übergabe Folgendes aus:
 
 ```bash
 docker compose run --rm app composer openapi
@@ -214,10 +214,10 @@ Vor der Übergabe eines Client-artigen Projekts bestätigen:
 - `docs/openapi/openapi.yaml` entspricht dem ausgelieferten JSON-Verhalten.
 - Swagger-Oberfläche lädt lokal.
 - Neue Endpunkte haben Laufzeittests und OpenAPI-Beispiele.
-- Geschützte Routen dokumentieren erforderliche Anmeldedaten ohne Secret-Werte preiszugeben.
+- Geschützte Routen dokumentieren erforderliche Anmeldedaten, ohne Secret-Werte preiszugeben.
 - MCP-Tools, falls vorhanden, rufen nur dokumentierte API-Grenzen auf.
 - `docker compose run --rm app composer check` besteht.
-- Zurückgestellte Arbeit ist in `nene-origin/internal-docs/nene2/todo/current.md` sichtbar.
+- Zurückgestellte Arbeit ist in `nene-origin/internal-docs/nene2/todo/current.md` oder einem projektspezifischen Tracker sichtbar.
 
 ## Nützliche Folgedokumente
 

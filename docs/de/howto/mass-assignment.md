@@ -1,8 +1,8 @@
 # Mass-Assignment-Schutz
 
-Mass-Assignment ist eine Schwachstelle, bei der ein Angreifer dem Request-Body extra Felder hinzufügt — wie `role=admin` oder `is_active=false` — und der Server diese unbeabsichtigt persistiert.
+Mass-Assignment ist eine Schwachstelle, bei der ein Angreifer dem Request-Body zusätzliche Felder hinzufügt — wie `role=admin` oder `is_active=false` — und der Server diese unbeabsichtigt persistiert.
 
-NENE2 hat keine `create($body)`-Methode, die das versehentliche Auslösen vereinfachen würde. Dennoch ist das DTO-Whitelist-Muster die korrekte und explizite Abwehr.
+NENE2 hat keine magische `create($body)`-Methode, durch die sich dies leicht versehentlich auslösen ließe. Dennoch ist das DTO-Whitelist-Muster die korrekte und explizite Abwehr.
 
 ## Die Schwachstelle
 
@@ -72,13 +72,13 @@ public function create(CreateUserInput $input): User
 }
 ```
 
-Selbst wenn der Angreifer `role=admin` sendet, hat `$input` nur `name` und `email` — das extra Feld erreicht das INSERT nie.
+Selbst wenn der Angreifer `role=admin` sendet, hat `$input` nur `name` und `email` — das zusätzliche Feld erreicht das INSERT nie.
 
 ## Abgedeckte Angriffsszenarien
 
 | Feld | Angriffsabsicht | Abwehr |
 |-------|---------------|---------|
-| `role=admin` | Privilegieneskalation | `role` ist nicht in `CreateUserInput`; immer auf `'user'` im Repository gesetzt |
+| `role=admin` | Privilegieneskalation | `role` ist nicht in `CreateUserInput`; im Repository immer auf `'user'` gesetzt |
 | `is_active=false` | Deaktiviertes Konto erstellen oder Benutzer sperren | `is_active` nicht im DTO; immer auf `1` gesetzt |
 | `id=9999` | Primärschlüssel überschreiben | `id` nicht im DTO; automatisch von SQLite zugewiesen |
 | `created_at=2000-01-01` | Audit-Zeitstempel fälschen | `created_at` nicht im DTO; immer auf aktuelle Zeit gesetzt |
@@ -123,7 +123,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-Dieses DTO nur aus Code-Pfaden aufrufen, die die Identität des Aufrufers bereits verifiziert haben (z.B. Machine-API-Key, interne Service-Auth). Niemals einen öffentlichen HTTP-Endpunkt exponieren, der `AdminCreateUserInput` direkt akzeptiert.
+Dieses DTO nur in Code-Pfaden verwenden, die die Identität des Aufrufers bereits verifiziert haben (z.B. Machine-API-Key, interne Service-Auth). Niemals einen öffentlichen HTTP-Endpunkt exponieren, der `AdminCreateUserInput` direkt akzeptiert.
 
 ## `create()` vs `createList()` für Antworten
 
@@ -137,7 +137,7 @@ return $this->json->createList(array_map(fn (User $u) => [...], $users));
 return $this->json->create(['id' => $user->id, ...], 201);
 ```
 
-`create()` erwartet `array<string, mixed>` (ein Objekt). Die direkte Übergabe von `array_map()`-Ausgabe an `create()` verursacht einen PHPStan Level 8 Typfehler, weil `array_map` ein `list<T>` zurückgibt.
+`create()` erwartet `array<string, mixed>` (ein Objekt). Die direkte Übergabe von `array_map()`-Ausgabe an `create()` verursacht einen PHPStan-Level-8-Typfehler, weil `array_map` ein `list<T>` zurückgibt.
 
 ## Code-Review-Checkliste
 
@@ -145,4 +145,4 @@ return $this->json->create(['id' => $user->id, ...], 201);
 - [ ] DTO enthält nur Felder, die der Benutzer angeben darf
 - [ ] Serverseitig gesteuerte Felder (`role`, `is_active`, Zeitstempel, Primärschlüssel) werden im Repository gesetzt, nicht aus `$body` gelesen
 - [ ] Antwort listet explizit die zurückgegebenen Felder auf; kein Wildcard-`SELECT *` oder direkte Zeile-zu-JSON-Serialisierung
-- [ ] Tests verifizieren, dass extra Request-Felder ignoriert werden und den persistierten Wert nicht beeinflussen
+- [ ] Tests verifizieren, dass zusätzliche Request-Felder ignoriert werden und den persistierten Wert nicht beeinflussen

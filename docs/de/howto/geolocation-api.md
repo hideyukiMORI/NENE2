@@ -234,7 +234,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 | ID | Angriff | Ergebnis |
 |----|---------|----------|
 | ATK-01 | SQL-Injection im Namen | 🚫 BLOCKED |
-| ATK-02 | SQL-Injection im radius_km | 🚫 BLOCKED |
+| ATK-02 | SQL-Injection in radius_km | 🚫 BLOCKED |
 | ATK-03 | Latitude-Überlauf (+91) | 🚫 BLOCKED |
 | ATK-04 | Latitude-Unterlauf (-91) | 🚫 BLOCKED |
 | ATK-05 | Longitude-Überlauf (+181) | 🚫 BLOCKED |
@@ -243,8 +243,8 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 | ATK-08 | Riesiger Radius (globale Suche) | 🚫 BLOCKED (begrenzt by design) |
 | ATK-09 | Invertierte Bounding Box | 🚫 BLOCKED |
 | ATK-10 | Nicht-numerische Bbox-Parameter | 🚫 BLOCKED |
-| ATK-11 | Wiederholtes DELETE nicht-existierender Ort | 🚫 BLOCKED |
-| ATK-12 | Fehlender lat in Nearby | 🚫 BLOCKED |
+| ATK-11 | Wiederholtes DELETE eines nicht-existierenden Ortes | 🚫 BLOCKED |
+| ATK-12 | Fehlendes lat in Nearby | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
 `is_numeric()`-Koordinatenvalidierung, Bereichsprüfungen, invertierter Bbox-Guard, Radius-Clamping und parametrisierte Abfragen verhindern alle geografischen Angriffsvektoren.
@@ -259,7 +259,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 | `"NaN"`-String als Koordinate akzeptieren | `is_numeric("NaN")` ist in PHP false, aber `(float)"NaN"` ist `NAN`; immer zuerst `is_numeric()` prüfen |
 | Kein maximales Radius-Limit | `radius_km=999999999` führt Full-Table-Scan aus; DoS via teure Bounding-Box-Abfrage |
 | Bounding-Box-Vorfilter überspringen | Haversine läuft auf allen Zeilen; O(n) für jede Nearby-Abfrage |
-| Invertierte Bounding Box erlauben | `min_lat > max_lat` gibt still leere Ergebnisse zurück oder stürzt SQL ab |
+| Invertierte Bounding Box erlauben | `min_lat > max_lat` gibt still leere Ergebnisse zurück oder bringt SQL zum Absturz |
 | `/{id}` vor `/nearby` und `/bbox` registrieren | `GET /places/nearby` wird von `{id}` erfasst → 404 oder falscher Handler |
 | Koordinaten als TEXT speichern | Bounding-Box-SQL `BETWEEN` erfordert numerischen Vergleich; TEXT-Vergleich ist lexikografisch |
 | `cos(deg2rad($lat))` ohne `max(..., 0.001)` | Division durch Null an den Polen (lat = ±90) |
