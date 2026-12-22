@@ -2,8 +2,8 @@
 
 ## 概要
 
-このガイドでは NENE2 を使ってコンテンツバージョニング（全履歴保存・特定バージョン参照・ロールバック）を実装する方法を説明します。
-記事の変更を append-only で全バージョン保持し、任意のリビジョンへのロールバックを提供します。
+このガイドでは NENE2 を使ってコンテンツバージョニング（全履歴保存・特定バージョン参照・ロールバック）を実装する方法を説明する。
+記事の変更を append-only ですべてのバージョンとして保持し、任意のリビジョンへロールバックできるようにする。
 
 ---
 
@@ -53,7 +53,7 @@ CREATE TABLE article_versions (
 
 ### Append-Only バージョニング
 
-update/rollback の両方が**新バージョンを append する**。既存行を上書きしない:
+update と rollback はどちらも**新バージョンを append する**。既存のバージョン行は上書きしない:
 
 ```php
 public function update(int $id, string $title, string $body, string $now): bool

@@ -8,12 +8,12 @@
 
 ## 概要
 
-NENE2 はゼロ依存のミニマルな HTML レンダリング層を提供します:
+NENE2 は外部依存のない最小限の HTML レンダリング層を提供します:
 
 | クラス | 役割 |
 |---|---|
 | `NativePhpViewRenderer` | 独立したスコープで `.php` テンプレートをレンダリング |
-| `HtmlEscaper` | 安全な HTML 出力のための値のエスケープ（`htmlspecialchars` / UTF-8 / フルクォート） |
+| `HtmlEscaper` | 安全な HTML 出力のための値のエスケープ（`htmlspecialchars` / UTF-8 / シングルクォートとダブルクォートの両方） |
 | `HtmlResponseFactory` | レンダリングした HTML を `text/html; charset=utf-8` PSR-7 レスポンスにラップ |
 | `TemplateNotFoundException` | テンプレートファイルが存在しない、またはパスが無効な場合にスロー |
 
@@ -23,7 +23,7 @@ HTML レスポンスは JSON エンドポイントと共存します。既存の
 
 ## 1. テンプレートを作成する
 
-NENE2 は単一のルートディレクトリ以下にネイティブ PHP テンプレートファイルを配置することを期待します。標準的な場所はプロジェクトルートの `templates/` です。
+NENE2 では、ネイティブ PHP テンプレートファイルを単一のルートディレクトリ以下に配置します。標準的な場所はプロジェクトルートの `templates/` です。
 
 ```
 my-app/
@@ -37,8 +37,8 @@ my-app/
 
 各テンプレートが受け取るもの:
 
-- `$e` — エスケープヘルパー（`HtmlEscaper::escape()`）。ユーザー入力値には必ず使うこと。
-- `render()` に渡した `$data` 配列の各キーが個別の変数として展開される。
+- `$e` — エスケープヘルパー（`HtmlEscaper::escape()`）。ユーザー入力値には必ず使ってください。
+- `render()` に渡した `$data` 配列のすべてのキー（個別の変数として展開されます）。
 
 **`templates/home.php`**
 
@@ -70,13 +70,13 @@ my-app/
 </html>
 ```
 
-> **セキュリティ**: ユーザー入力・データベース・外部システム由来の値には必ず `$e(...)` を使うこと。省略すると XSS 脆弱性が生まれます。
+> **セキュリティ**: ユーザー入力・データベース・外部システム由来の値には必ず `$e(...)` を使ってください。省略すると XSS 脆弱性が生まれます。
 
 ---
 
 ## 2. ServiceProvider でレンダラーをワイヤリングする
 
-アプリケーションの `ServiceProviderInterface` に `NativePhpViewRenderer` と `HtmlResponseFactory` を登録します:
+アプリケーションの `ServiceProviderInterface` 実装に `NativePhpViewRenderer` と `HtmlResponseFactory` を登録します:
 
 ```php
 use Nene2\DependencyInjection\ContainerBuilder;
@@ -117,7 +117,7 @@ final readonly class AppServiceProvider implements ServiceProviderInterface
 
 ## 3. ハンドラで HtmlResponseFactory を使う
 
-`HtmlResponseFactory` をハンドラーにインジェクトして `create()` を呼び出します:
+`HtmlResponseFactory` をハンドラーに注入して `create()` を呼び出します:
 
 ```php
 use Nene2\View\HtmlResponseFactory;
@@ -138,7 +138,7 @@ final readonly class HomeHandler
 }
 ```
 
-`create()` シグネチャ:
+`create()` のシグネチャ:
 
 ```php
 public function create(
@@ -255,6 +255,6 @@ public function testHomeReturnsHtml(): void
 
 ## 次のステップ
 
-- [カスタムルートを追加する](./add-custom-route.md)
-- [レートリミットを追加する](./add-rate-limiting.md)
-- [JWT 認証を追加する](./add-jwt-authentication.md)
+- [カスタムルートを追加する](./add-custom-route.md) — ハンドラーをルーターに接続する
+- [レート制限を追加する](./add-rate-limiting.md) — HTML エンドポイントを過剰なアクセスから保護する
+- [JWT 認証を追加する](./add-jwt-authentication.md) — HTML ページを認証済みユーザーに限定する

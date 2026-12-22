@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT261 (`NENE2-FT/jwtlog`) — Argon2id パスワードハッシュと BearerTokenMiddleware を使った JWT 認証
 > **VULN**: FT261 — 脆弱性評価（V-01 〜 V-10）
 
-`LocalBearerTokenVerifier` と `BearerTokenMiddleware` を使った JWT Bearer トークンの発行と検証。
+このガイドでは、`LocalBearerTokenVerifier` と `BearerTokenMiddleware` を使った JWT Bearer トークンの発行と検証を解説します。
 
 ---
 
@@ -75,12 +75,12 @@ private function me(ServerRequestInterface $request): ResponseInterface
 
 ## パス保護モード
 
-`BearerTokenMiddleware` は 3 つのモードをサポートします — 最初の空でない設定が使われます:
+`BearerTokenMiddleware` は 3 つのモードと、すべてを保護するデフォルト動作をサポートします。空でない最初の設定が使われます:
 
 | 設定 | 動作 | 使用タイミング |
 |------|------|-------------|
-| `protectedPaths: ['/me', '/admin']` | リストされた正確なパスのみ保護する | 公開パスが大多数の場合 |
-| `protectedPathPrefixes: ['/api/']` | プレフィックスで始まるパスを保護する | サブツリー全体を保護する場合 |
+| `protectedPaths: ['/me', '/admin']` | リストと完全に一致するパスのみ保護する | 公開パスが大多数の場合 |
+| `protectedPathPrefixes: ['/api/']` | リストされたプレフィックスで始まるパスを保護する | サブツリー全体を保護する場合 |
 | `excludedPaths: ['/login', '/register']` | リストされたパス以外のすべてを保護する | 公開パスが少数の場合 |
 | （デフォルト — すべての配列が空） | すべてのパスを保護する | 完全にプライベートな API |
 
@@ -102,13 +102,13 @@ new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']
 
 ## `alg: none` 攻撃 — 既に拒否済み
 
-`LocalBearerTokenVerifier` は署名を検証する前にトークンヘッダーの `alg == 'HS256'` をチェックします。`none` を含む他のアルゴリズムは `TokenVerificationException` をスローします:
+`LocalBearerTokenVerifier` は署名を検証する前にトークンヘッダーの `alg == 'HS256'` をチェックします。`none` を含む他のアルゴリズムの場合は `TokenVerificationException` がスローされます:
 
 ```
 Token algorithm must be HS256.
 ```
 
-これにより、攻撃者が署名なしのトークンを作成するクラシックな `alg: none` バイパスを防止します。カスタム検証器を実装する場合は、期待するアルゴリズムを常に明示的に強制してください。
+これにより、攻撃者が署名なしのトークンを作成する、典型的な `alg: none` バイパスを防ぎます。カスタム検証器を実装する場合は、期待するアルゴリズムを常に明示的に強制してください。
 
 ---
 
@@ -137,13 +137,13 @@ $secret   = (string) (getenv('NENE2_LOCAL_JWT_SECRET') ?: throw new \RuntimeExce
 $verifier = new LocalBearerTokenVerifier($secret);
 ```
 
-すべての環境で強力なランダムシークレットを使用してください。本番では `LocalBearerTokenVerifier` の代わりにライブラリベースの実装（`firebase/php-jwt`、`lcobucci/jwt`）を使用してください — 「Local」プレフィックスはそのスコープを示しています。
+すべての環境で強力なランダムシークレットを使用してください。本番では `LocalBearerTokenVerifier` の代わりにライブラリベースの実装（`firebase/php-jwt`、`lcobucci/jwt`）を使用してください — 「Local」プレフィックスは、ローカル利用専用であることを示しています。
 
 ---
 
 ## トークン失効
 
-JWT はステートレスです — 組み込みの失効はありません。トークンは `exp` まで有効です。即時失効が必要な場合（例: ログアウト、パスワード変更）:
+JWT はステートレスです — 失効の仕組みは組み込まれていません。トークンは `exp` まで有効です。即時失効が必要な場合（例: ログアウト、パスワード変更）:
 
 - トークンブロックリストを、`exp` に合わせた TTL を設定して Redis に保存する
 - または短命のトークン（15 分）とリフレッシュトークンを使用する
@@ -179,7 +179,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ## タイミング攻撃保護: ユーザー列挙のためのダミーハッシュ
 
-メールが見つからないとき、`$user === null` です。ダミーハッシュなしでは、コードは `password_verify()` を完全にスキップしてしまいます — 不明なメールのレスポンスが著しく速くなります。
+メールが見つからないとき、`$user === null` です。ダミーハッシュなしでは、コードは `password_verify()` を完全にスキップしてしまいます — 不明なメールアドレスに対するレスポンスだけが目に見えて速くなります。
 
 ```php
 $user = $this->repo->findByEmail(trim($body['email']));
@@ -211,9 +211,9 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ### V-02 — JWT シークレット強度は環境依存
 
-**リスク**: `NENE2_LOCAL_JWT_SECRET` が空または弱い（`secret`、`test`）場合、HMAC-HS256 トークンはブルートフォースまたは推測可能です。管理者クレームを持つ偽造トークンが受け入れられます。
+**リスク**: `NENE2_LOCAL_JWT_SECRET` が空または弱い（`secret`、`test`）場合、HS256 の署名シークレットがブルートフォースまたは推測によって破られる可能性があります。その場合、管理者クレームを持つ偽造トークンが受け入れられてしまいます。
 
-**判定**: ⚠️ EXPOSED — フェイルクローズの起動チェック:
+**判定**: ⚠️ EXPOSED — フェイルクローズの起動時チェックを追加してください:
 ```php
 if (strlen($jwtSecret) < 32) {
     throw new \RuntimeException('NENE2_LOCAL_JWT_SECRET must be at least 32 random bytes.');
@@ -240,7 +240,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-05 — メールの大文字小文字区別: 正規化なし
 
-**リスク**: `WHERE email = ?` は大文字小文字を区別します。`USER@EXAMPLE.COM` と `user@example.com` は異なるルックアップです。異なるケースの 2 つのアカウントが共存できます。
+**リスク**: `WHERE email = ?` は大文字小文字を区別します。`USER@EXAMPLE.COM` と `user@example.com` は別々のメールアドレスとして検索されます。大文字小文字だけが異なるメールアドレスを持つ 2 つのアカウントが共存できてしまいます。
 
 **判定**: ⚠️ EXPOSED — 登録とログインで `strtolower()` を使ってメールを小文字に正規化してください。
 
@@ -276,7 +276,7 @@ if (strlen($jwtSecret) < 32) {
 
 **リスク**: 空でない任意の文字列がメールとして受け入れられます（例: `"not-an-email"`）。
 
-**影響**: Argon2id の無駄な計算、DB 内の無効なユーザー、パスワードリセットフローの破損。
+**影響**: Argon2id の無駄な計算、DB 内の無効なユーザー、パスワードリセットフローが機能しなくなること。
 
 **判定**: ⚠️ EXPOSED — 登録とログインで `filter_var($email, FILTER_VALIDATE_EMAIL)` を追加してください。
 
@@ -284,7 +284,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-10 — HTTPS 強制なし
 
-**リスク**: JWT トークンとパスワードが HTTP でプレーンテキストで送信されます。
+**リスク**: JWT トークンとパスワードが HTTP 上を平文で送信されます。
 
 **判定**: ⚠️ EXPOSED — 本番で HTTPS を強制してください。`SecurityHeadersMiddleware` で `Strict-Transport-Security` ヘッダーを追加してください。
 
@@ -310,7 +310,7 @@ if (strlen($jwtSecret) < 32) {
 2. **V-02** — 起動時のフェイルクローズ JWT シークレットバリデーション（`strlen >= 32`）
 3. **V-03** — トークン失効リストまたは短い TTL + リフレッシュトークン
 4. **V-05** — 登録とログインでメールを小文字に正規化する
-5. **V-09** — 登録時に `filter_var($email, FILTER_VALIDATE_EMAIL)`
+5. **V-09** — 登録時とログイン時に `filter_var($email, FILTER_VALIDATE_EMAIL)`
 
 ---
 
@@ -319,4 +319,4 @@ if (strlen($jwtSecret) < 32) {
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — PIN 検証のブルートフォースロックアウト
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — レート制限ミドルウェア
 - [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + タイミングセーフ比較
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — 明示的 DTO ホワイトリスト
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — 明示的な DTO 許可リスト

@@ -1,6 +1,6 @@
 # 2 つ目のドメインエンティティを追加する
 
-このガイドでは、組み込みの `Note`・`Tag` 例に倣い、2 つ目のドメインエンティティを追加する方法を説明します。
+このガイドでは、NENE2 のマルチエンティティパターンに従い、組み込みの `Note`・`Tag` の例に加えて 2 つ目のドメインエンティティを追加する方法を説明します。
 
 **前提**: [DB 付きエンドポイントを追加する](./add-database-endpoint.md) を完了し、UseCase → Repository → Handler の三層パターンを理解していること。
 
@@ -80,7 +80,7 @@ public function handle(ServerRequestInterface $request): ResponseInterface
 
 ### 4 — ルート登録クラス
 
-`RuntimeApplicationFactory` にパラメータを追加する代わりに、`__invoke` 可能なクラスを作成します：
+ここが統合の要です。`RuntimeApplicationFactory` にパラメーターを追加する代わりに、`__invoke` を定義した呼び出し可能なクラスを作成します：
 
 ```php
 // src/Example/Product/ProductRouteRegistrar.php
@@ -180,10 +180,10 @@ $application = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-必要な registrar だけを渡します — 他のエンティティのルートはロードされません。
+必要なルート登録クラスだけを渡します — 他のエンティティのルートはロードされません。
 
 ---
 
 ## MCP ツールの追加
 
-エンドポイントが完成したら `docs/mcp/tools.json` にエントリを追加し、`composer mcp` で検証してください。write ツールは `NENE2_LOCAL_JWT_SECRET` の設定が必要です。
+エンドポイントが完成したら `docs/mcp/tools.json` にエントリを追加し、`composer mcp` で検証してください。`safety` フィールドの指針は [MCP ツール統合ポリシー](../integrations/mcp-tools.md) を参照してください。write ツールには `NENE2_LOCAL_JWT_SECRET` の設定が必要です。

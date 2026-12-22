@@ -11,7 +11,7 @@
 2. **インシデントライフサイクル** — investigating → identified → monitoring → resolved
 3. **イミュータビリティガード** — 解決済みインシデントは更新不可（再オープンを防ぐ）
 4. **管理者キー保護** — `V::secret()` が書き込み操作に定数時間比較を強制
-5. **ステータス enum 強制** — `V::enum()` allowlist が未知の値インジェクションを防ぐ
+5. **ステータス enum 強制** — `V::enum()` allowlist が未知の値の注入を防ぐ
 
 ---
 
@@ -22,7 +22,7 @@
 | `GET` | `/components` | — | すべてのコンポーネントを一覧表示する（パブリック） |
 | `POST` | `/components` | X-Admin-Key | コンポーネントを作成する |
 | `PATCH` | `/components/{id}` | X-Admin-Key | コンポーネントステータスを更新する |
-| `GET`    | `/incidents`              | —           | インシデントを一覧表示する（パブリック、アクティブなもののみは `?open=1`） |
+| `GET`    | `/incidents`              | —           | インシデントを一覧表示する（パブリック。`?open=1` でアクティブなもののみ） |
 | `GET` | `/incidents/{id}` | — | 更新タイムライン付きのインシデント詳細 |
 | `POST` | `/incidents` | X-Admin-Key | インシデントを作成する |
 | `PATCH` | `/incidents/{id}` | X-Admin-Key | インシデントステータスを更新する |
@@ -48,7 +48,7 @@ if (!$this->requireAdmin($request)) {
 **`=== $key` ではなく `V::secret()` を使う理由:**
 - `===` は短絡評価: 一致している長さによって処理時間が変わる → タイミングオラクル
 - `hash_equals()` は文字列がどこで異なるかに関わらず定数時間
-- `$expected !== ''` ガードにより空キーを誤って受け入れることを防ぐ
+- `$expected !== ''` ガードが、空キーを誤って受け入れることを防ぐ
 
 ---
 
@@ -72,7 +72,7 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 ```
 
 **enum 強制が重要な理由:**
-- なければ、任意の文字列が DB に到達する
+- enum 強制がなければ、任意の文字列が DB に到達する
 - SQL の `ORDER BY status` インジェクションベクターをブロックする
 - allowlist は enum 自身のケース — 常に同期されている
 
@@ -110,8 +110,8 @@ if ($incident->status->isResolved()) {
 
 **422（Unprocessable）ではなく 409（Conflict）の理由:**
 - リクエストは構文的に有効
-- 競合はリソースの現在の状態にある
-- 409 は「有効なリクエスト、タイミングが悪い」を伝える
+- リソースの現在の状態と競合している
+- 409 は「リクエストは有効だが、タイミングが悪い」ことを伝える
 
 ---
 
@@ -213,7 +213,7 @@ PHP CS Fixer — クリーン
 
 | パターン | ルール |
 |---|---|
-| 管理者キー認証 | `V::secret()` — 定数時間 `hash_equals()`、空キーをガード |
+| 管理者キー認証 | `V::secret()` — 定数時間 `hash_equals()`、空キーは拒否 |
 | enum バリデーション | `V::enum($raw, EnumClass::class)` — 型付き enum または null を返す |
 | トランジションガード | 変更を適用する前に現在の状態を確認 — 解決済みには 409 |
 | `resolved_at` | サーバーが設定するタイムスタンプ、リクエストボディからは取得しない |

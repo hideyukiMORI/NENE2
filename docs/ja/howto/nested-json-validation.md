@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT322 (`NENE2-FT/nestedjsonlog`) — ネストされたリクエストボディの深いバリデーション
 
-ネストされたアイテム配列を持つ注文 API を通じて、深い JSON バリデーションを実証します。`items.N.field` 形式のエラーパスを使い、1 回のレスポンスで**すべての**バリデーションエラーを収集して返します。
+ネストされたアイテム配列を持つ注文 API を例に、ネストされた JSON のバリデーションを実証します。`items.N.field` 形式のエラーパスを使い、1 回のレスポンスで**すべての**バリデーションエラーを収集して返します。
 
 ---
 
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 }
 ```
 
-`items.0.product_id` の形式はネストの深さを明示します — フロントエンドはどのフィールドを赤くするかを正確に把握できます。
+`items.0.product_id` の形式はネスト内の位置を明示するため、フロントエンドはどのフィールドにエラーを表示すべきかを正確に把握できます。
 
 ---
 
@@ -232,5 +232,5 @@ public function create(string $customer, array $items): Order
 ## 関連 howto
 
 - [`money-integer-arithmetic.md`](money-integer-arithmetic.md) — 通貨の整数演算と丸めポリシー
-- [`validation.md`](validation.md) — フラットなリクエストバリデーション基本パターン
+- [`validation.md`](validation.md) — フラットなリクエストバリデーションの基本パターン
 - [`multi-step-workflow.md`](multi-step-workflow.md) — 複数ステップの状態管理

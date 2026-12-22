@@ -8,7 +8,7 @@
 - **ブックマーク追加** — ユーザーのコレクションにアイテムを保存する（冪等）
 - **ブックマーク削除** — 保存済みブックマークを削除する（見つからない場合は 404）
 - **ブックマーク一覧** — ユーザーのすべてのブックマーク（コレクションでの絞り込みも可能）
-- **ブックマーク数** — 軽量なバッジカウンター
+- **ブックマーク数** — 軽量な件数取得（UI のバッジ表示など）
 - **ブックマーク取得** — 特定のアイテムがブックマーク済みかどうかを確認する
 
 ## データベーススキーマ
@@ -26,11 +26,11 @@ CREATE TABLE bookmarks (
 );
 ```
 
-`UNIQUE (user_id, item_id)` によりユーザーごと・アイテムごとに 1 つのブックマークを強制します。`collection` フィールドはブックマークを `'default'` をフォールバックとした名前付きカテゴリにグループ化します。
+`UNIQUE (user_id, item_id)` により、1 人のユーザーが同じアイテムに付けられるブックマークを 1 つに制限します。`collection` フィールドはブックマークを名前付きカテゴリにグループ化します（指定がない場合は `'default'`）。
 
 ## 冪等な追加
 
-挿入前に既存のブックマークを確認します。競合（レース条件）の場合は `DatabaseConstraintException` をキャッチして既存のレコードを返します:
+挿入前に既存のブックマークを確認します。競合した場合（競合状態）は `DatabaseConstraintException` をキャッチして既存のレコードを返します:
 
 ```php
 public function add(int $userId, int $itemId, string $collection, string $now): Bookmark
@@ -59,7 +59,7 @@ public function add(int $userId, int $itemId, string $collection, string $now): 
 }
 ```
 
-チェック後挿入パターンが一般的なケースを効率的に処理します。`DatabaseConstraintException` のキャッチが同時リクエスト下のレース条件を処理します。
+確認してから挿入するパターンで、一般的なケースを効率的に処理できます。同時リクエストによる競合状態は、`DatabaseConstraintException` をキャッチすることで処理します。
 
 ## コレクションフィルタリング
 
@@ -73,7 +73,7 @@ $collection = isset($query['collection']) && $query['collection'] !== ''
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-`null` のコレクションはすべてのブックマークを返し、空でない文字列はそのコレクションにフィルタリングします。
+コレクションが `null` の場合はすべてのブックマークを返し、空でない文字列の場合はそのコレクションで絞り込みます。
 
 ## 削除で 204 vs 404 を返す
 
@@ -148,10 +148,10 @@ protected function tearDown(): void
 
 | 特性 | 実装 |
 |---|---|
-| ユーザーごと・アイテムごとに 1 つのブックマーク | `UNIQUE (user_id, item_id)` DB 制約 |
-| 追加時のレース条件 | `DatabaseConstraintException` のキャッチ → 既存を返す |
+| 1 ユーザー・1 アイテムにつき 1 つのブックマーク | `UNIQUE (user_id, item_id)` DB 制約 |
+| 追加時の競合状態 | `DatabaseConstraintException` のキャッチ → 既存を返す |
 | ユーザー分離 | すべてのクエリが `user_id` でフィルタリング |
-| 存在しないものの削除 | 404 を返す（サイレントではない） |
+| 存在しないブックマークの削除 | 404 を返す（黙って成功扱いにはしない） |
 
 ## ルートまとめ
 
@@ -163,4 +163,4 @@ protected function tearDown(): void
 | `DELETE` | `/users/{userId}/bookmarks/{itemId}` | ブックマークを削除する（204 または 404） |
 | `GET` | `/users/{userId}/bookmarks` | ブックマークを一覧表示する（`?collection=` フィルター） |
 | `GET` | `/users/{userId}/bookmarks/count` | ブックマーク総数 |
-| `GET` | `/users/{userId}/bookmarks/{itemId}` | 単一ブックマーク状態を取得する |
+| `GET` | `/users/{userId}/bookmarks/{itemId}` | 特定のブックマークの状態を取得する |

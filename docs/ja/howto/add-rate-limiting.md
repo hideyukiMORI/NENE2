@@ -47,18 +47,18 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-`ThrottleMiddleware` はミドルウェアスタックのポジション 8（認証の後）に配置されます。認証済みユーザーごとに制限をかけることもできます（[カスタムキー抽出](#カスタムキー抽出) を参照）。
+`ThrottleMiddleware` はミドルウェアスタックの 8 番目（認証の後）に配置されます。そのため、認証済みユーザーごとに制限をかけることもできます（[カスタムキー抽出](#カスタムキー抽出) を参照）。
 
 ---
 
 ## 動作の仕組み
 
-リクエストごとにミドルウェアは:
+ミドルウェアはリクエストごとに次の処理を行います:
 
 1. クライアントのキーを計算します（デフォルト: `REMOTE_ADDR`）。
 2. ストレージバックエンドのカウンターをインクリメントします。
-3. カウンターが制限**以下**の場合 — リクエストを通過させ、レート制限ヘッダーを追加します。
-4. カウンターが制限を**超えた**場合 — `429 Too Many Requests` と Problem Details を返します。
+3. カウンターが制限**以下**の場合は、リクエストを通過させ、レート制限ヘッダーを追加します。
+4. カウンターが制限を**超えた**場合は、`429 Too Many Requests` と Problem Details を返します。
 
 ### レスポンスヘッダー
 
@@ -66,7 +66,7 @@ $app = (new RuntimeApplicationFactory(
 
 | ヘッダー | 値 |
 |---|---|
-| `X-RateLimit-Limit` | ウィンドウあたりの設定制限数 |
+| `X-RateLimit-Limit` | ウィンドウあたりの制限数（設定値） |
 | `X-RateLimit-Remaining` | 現在のウィンドウの残りリクエスト数 |
 | `X-RateLimit-Reset` | ウィンドウがリセットされる Unix タイムスタンプ |
 | `Retry-After` | ウィンドウリセットまでの秒数（429 のみ） |
@@ -150,11 +150,11 @@ $throttle = new ThrottleMiddleware(
 
 ## 設計の判断について
 
-固定ウィンドウアルゴリズムの選択、IP キーのデフォルト、ヘッダー規約、`RateLimitStorageInterface` 抽象境界の根拠は [ADR 0010](/adr/0010-rate-limiting) を参照してください。
+固定ウィンドウアルゴリズムの選択、IP アドレスをデフォルトのキーとすること、ヘッダー規約（`X-RateLimit-*`、`Retry-After`）、`RateLimitStorageInterface` による抽象化の境界の根拠は [ADR 0010](/adr/0010-rate-limiting) を参照してください。
 
 ---
 
 ## 次のステップ
 
-完全な `429` エラー形状は [Problem Details タイプ](../reference/problem-details-types.md) を参照するか、
+`429` エラーの完全な形式は [Problem Details タイプ](../reference/problem-details-types.md) を参照するか、
 補完的な可観測性機能として [ヘルスチェックを追加する](./add-health-check.md) を参照してください。

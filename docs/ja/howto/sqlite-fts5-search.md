@@ -58,11 +58,11 @@ CREATE TRIGGER IF NOT EXISTS posts_au AFTER UPDATE ON posts BEGIN
 END;
 ```
 
-**`content='posts'`** は `posts_fts` を外部コンテンツテーブルとして宣言します — FTS トークンを保存しますが実際のテキスト保存は `posts` に委譲します。これにより全文の複製を避けられます。
+**`content='posts'`** は `posts_fts` を外部コンテンツテーブルとして宣言します — FTS トークンを保存しますが、実際のテキストの保存は `posts` に委譲します。これにより全文の複製を避けられます。
 
 **`content_rowid='id'`** は、`posts` のどのカラムを rowid として結合に使うかを FTS5 に伝えます。
 
-**トリガー**は FTS インデックスを同期させます。これなしでは、`posts` への挿入と更新が `posts_fts` に反映されません。削除トリガーは FTS インデックスから行を削除するために特別な `'delete'` コマンド構文を使用します。
+**トリガー**は FTS インデックスを同期させます。トリガーがないと、`posts` への挿入、更新、削除が `posts_fts` に反映されません。削除トリガーは FTS インデックスから行を削除するために特別な `'delete'` コマンド構文を使用します。
 
 ---
 
@@ -118,7 +118,7 @@ public function search(string $query): array
 
 `WHERE posts_fts MATCH ?` はすべてのインデックスカラム（`title`、`body`、`tags`）を検索します。`?` プレースホルダーはパラメーター化された値です — クエリ文字列は SQL に補間されないため、クエリ構造を変更できません。
 
-`fts.rank` は負の浮動小数点数です — より小さい（より負の）値はより高い関連度を示します。`ORDER BY fts.rank` は昇順にソートするため、最も関連度の高いものが先頭に来ます。
+`fts.rank` は負の浮動小数点数です — 値が小さい（負の方向に大きい）ほど関連度が高いことを示します。`ORDER BY fts.rank` は昇順にソートするため、最も関連度の高いものが先頭に来ます。
 
 ---
 
@@ -146,7 +146,7 @@ FTS5 は MATCH 値として渡される表現力の高いクエリ言語をサ�
 
 ## 無効なクエリハンドリング: try-catch → 400
 
-FTS5 はクエリ構文が無効な場合に `PDOException`（またはラップしたもの）をスローします:
+FTS5 はクエリ構文が無効な場合に `PDOException`（またはそれをラップした例外）をスローします:
 
 ```php
 private function searchPosts(ServerRequestInterface $request): ResponseInterface
@@ -174,7 +174,7 @@ private function searchPosts(ServerRequestInterface $request): ResponseInterface
 
 ## 大文字小文字の区別なし
 
-FTS5 は ASCII 文字についてはデフォルトで大文字小文字を区別しません。`php` の検索は `PHP`、`Php`、または `php` を含む投稿にマッチします。非 ASCII の大文字小文字の統一にはカスタムトークナイザー（`unicode61` または `ascii`）が必要です。デフォルトの `porter` トークナイザーは英語の語句にステミングを適用します。
+FTS5 は ASCII 文字についてはデフォルトで大文字小文字を区別しません。`php` の検索は `PHP`、`Php`、または `php` を含む投稿にマッチします。非 ASCII の大文字小文字の統一にはカスタムトークナイザー（`unicode61` または `ascii`）が必要です。デフォルトの `porter` トークナイザーは英単語にステミングを適用します。
 
 ---
 
@@ -200,7 +200,7 @@ GET /posts/search?q=php
 ```
 
 `rank` は各結果に含まれ、クライアント側の表示やソートに使用できます。
-`rank` が小さい（より負の）ほど関連度が高くなります。
+`rank` が小さい（負の方向に大きい）ほど関連度が高くなります。
 
 ---
 
@@ -210,7 +210,7 @@ GET /posts/search?q=php
 |---|---|---|
 | インデックス済み | ✅ | ❌（フルスキャン） |
 | 関連度ランキング | ✅（`rank`） | ❌ |
-| 複数語検索 | ✅（自然） | ❌（複数の LIKE 必要） |
+| 複数語検索 | ✅（標準で対応） | ❌（複数の LIKE 必要） |
 | フレーズ検索 | ✅（`"..."`） | 部分的（`%quick brown%`） |
 | 大文字小文字区別なし | ✅（ASCII） | ✅（NOCASE で） |
 | プレフィックス検索 | ✅（`php*`） | ✅（`php%`） |
@@ -226,4 +226,4 @@ FTS5 は検索が主要機能である大規模なデータセットに適して
 - [`use-fts5-search.md`](use-fts5-search.md) — 既存のテーブルへの FTS5 の追加
 - [`search-autocomplete.md`](search-autocomplete.md) — LIKE ベースのプレフィックスオートコンプリート（searchlog FT157）
 - [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — AND/OR セマンティクスを持つ M:N タグフィルタリング
-- [`event-analytics-api.md`](event-analytics-api.md) — JSON プロパティ検索の `json_extract()`
+- [`event-analytics-api.md`](event-analytics-api.md) — JSON プロパティ検索に使う `json_extract()`

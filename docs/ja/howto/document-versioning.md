@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT239 (`NENE2-FT/doclog`) — ドキュメントバージョニング API
 
-`is_current` フラグで現在のバージョンを追跡し、revert が新しいバージョンを作成（非破壊的）し、すべての複数ステップ書き込みが `DatabaseTransactionManagerInterface` 経由でトランザクションにラップされる追記専用のドキュメントバージョニングシステムを実演します。
+追記専用のドキュメントバージョニングシステムの例を示します。現在のバージョンは `is_current` フラグで追跡し、revert は新しいバージョンを作成します（非破壊的）。複数ステップの書き込みはすべて `DatabaseTransactionManagerInterface` 経由でトランザクションにラップします。
 
 ---
 
@@ -17,7 +17,7 @@
 | `POST` | `/documents/{id}/versions`                | 新しいバージョンを追加する |
 | `POST` | `/documents/{id}/revert/{version}`        | 特定のバージョン番号に戻す |
 
-静的サブルート（`/documents/{id}/versions`）はパラメータ化された `/documents/{id}` ルートの前に登録され、正しいディスパッチを保証します。
+静的サブルート（`/documents/{id}/versions`）はパラメーター化された `/documents/{id}` ルートの前に登録され、正しいディスパッチを保証します。
 
 ---
 
@@ -43,15 +43,15 @@ CREATE TABLE IF NOT EXISTS document_versions (
 CREATE INDEX IF NOT EXISTS idx_versions_document ON document_versions(document_id);
 ```
 
-`is_current` は INTEGER として保存されたブール値フラグ（0/1）で、`CHECK` で制約されます。ドキュメントごとに最大 1 行が `is_current = 1` を持つべきです。`UNIQUE(document_id, version_num)` は同じドキュメントの重複バージョン番号を防止します。
+`is_current` は INTEGER として保存されたブール値フラグ（0/1）で、`CHECK` で制約されます。`is_current = 1` の行は、ドキュメントごとに最大 1 行でなければなりません。`UNIQUE(document_id, version_num)` は同じドキュメントの重複バージョン番号を防止します。
 
-**`current_version` 整数との比較**: `is_current` フラグアプローチでは、バージョンが変わるたびに親 `documents` テーブルのカラムを更新する必要がありません。フラグは新しいバージョンを挿入するのと同じトランザクション内で `document_versions` テーブルで直接切り替えられます。
+**`current_version` 整数との比較**: `is_current` フラグアプローチでは、バージョンが変わるたびに親 `documents` テーブルのバージョンポインターを更新する必要がありません。フラグは新しいバージョンを挿入するのと同じトランザクション内で `document_versions` テーブルで直接切り替えられます。
 
 ---
 
 ## JOIN で現在のバージョンを取得する
 
-一覧と表示クエリは `is_current = 1` でフィルタリングされた `LEFT JOIN` を使って、1 つのクエリで現在のバージョンを取得します:
+一覧取得と詳細取得のクエリは `is_current = 1` でフィルタリングされた `LEFT JOIN` を使って、1 つのクエリで現在のバージョンを取得します:
 
 ```php
 $row = $this->executor->fetchOne(
@@ -70,7 +70,7 @@ $row = $this->executor->fetchOne(
 
 ## バージョン追加: 3 ステップトランザクション
 
-バージョンの追加にはトランザクションにラップされた 4 つの操作が必要です:
+バージョンの追加では、4 つの操作を順番に、1 つのトランザクション内で実行する必要があります:
 
 ```php
 public function addVersion(int $documentId, string $content, string $now): Document
@@ -96,7 +96,7 @@ public function addVersion(int $documentId, string $content, string $now): Docum
 }
 ```
 
-`DatabaseTransactionManagerInterface::transactional()` がクロージャをトランザクションにラップします。いずれかのステップがスローした場合、トランザクションはロールバックされます。`$tx` パラメーターはトランザクションにスコープされた executor です — 別の接続は不要です。
+`DatabaseTransactionManagerInterface::transactional()` がクロージャをトランザクションにラップします。いずれかのステップで例外がスローされた場合、トランザクションはロールバックされます。`$tx` パラメーターはトランザクションにスコープされた executor です — 別の接続は不要です。
 
 ---
 
@@ -139,13 +139,13 @@ public function revertToVersion(int $documentId, int $versionNum, string $now): 
 v1 → v2 → v3 → v4 → v5 → v6（v2 のコピー）
 ```
 
-このアプローチは完全な監査証跡を保持します — revert 自体が新しいエントリとして履歴に表示されます。履歴を「失う」ことは不可能です。
+このアプローチは完全な監査証跡を保持します — revert 自体が新しいエントリとして履歴に表示されます。履歴が「失われる」ことはありません。
 
 ---
 
 ## 構造化コンテキストを持つ VersionNotFoundException
 
-`VersionNotFoundException` はドキュメント ID とバージョン番号の両方を持ちます:
+`VersionNotFoundException` は、メッセージにドキュメント ID とバージョン番号の両方を含みます:
 
 ```php
 final class VersionNotFoundException extends \RuntimeException
@@ -183,7 +183,7 @@ private function listDocuments(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-`PaginationQueryParser::parse()` はクエリパラメーターから `?limit=` と `?offset=` を安全なデフォルトと境界付きで読み取ります。`PaginationResponse::toArray()` は一貫したエンベロープ `{ items, total, limit, offset }` を生成します。
+`PaginationQueryParser::parse()` はクエリパラメーターから `?limit=` と `?offset=` を読み取り、安全なデフォルト値と上限・下限を適用します。`PaginationResponse::toArray()` は一貫したエンベロープ `{ items, total, limit, offset }` を生成します。
 
 ---
 

@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT237 (`NENE2-FT/statemachinelog`) — 監査ログ付きステートマシン
 > **VULN**: FT237 — セキュリティ/脆弱性アセスメント（V-01〜V-10）
 
-すべてのトランジションをイミュータブルな監査ログテーブルに記録するステートマシン API を実演します。現在のステータスはオーダーに保持し、完全な履歴は別の `order_transitions` テーブルに保持します。`InvalidTransitionException` は `from` と `to` のコンテキストを含む構造化された 409 レスポンスを提供します。
+すべてのトランジションをイミュータブルな監査ログテーブルに記録するステートマシン API の実装例を示します。現在のステータスはオーダーに保持し、完全な履歴は別の `order_transitions` テーブルに保持します。`InvalidTransitionException` により、`from` と `to` のコンテキストを含む構造化された 409 レスポンスを返せます。
 
 ---
 
@@ -54,7 +54,7 @@ enum OrderStatus: string
 
 ## InvalidTransitionException → コンテキスト付き 409
 
-呼び出し元が不正なトランジションを要求した場合、例外は、エラーレスポンス用の構造化データとして from と to の状態を保持します:
+呼び出し元が不正なトランジションを要求した場合、例外はそのメッセージに from と to の状態を含めます:
 
 ```php
 final class InvalidTransitionException extends \RuntimeException
@@ -68,7 +68,7 @@ final class InvalidTransitionException extends \RuntimeException
 }
 ```
 
-コントローラーは Problem Details エクステンションに `from` と `to` を含めます:
+コントローラーは Problem Details の拡張メンバーとして `from` と `to` を含めます:
 
 ```php
 try {
@@ -103,7 +103,7 @@ try {
 
 ## トランジション監査ログ: 2 回書き込みパターン
 
-成功したトランジションはオーダーのステータスを更新し、ログレコードをアトミックに挿入します:
+トランジションが成功するたびに、オーダーのステータスを更新し、さらにログレコードを挿入します:
 
 ```php
 public function transition(int $orderId, OrderStatus $targetStatus, string $now): Order
@@ -130,7 +130,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 }
 ```
 
-> **アトミック性の注意**: トランザクションで囲まない場合、UPDATE と INSERT の間で失敗するとオーダーは新しい状態のままログレコードが残りません。真のアトミック性のために両方のステートメントをトランザクションで囲んでください。SQLite の WAL モードにより、同時アクセス下でもこれが安全に動作します。
+> **アトミック性の注意**: トランザクションで囲まない場合、UPDATE と INSERT の間で失敗すると、オーダーは新しい状態になるのに、ログレコードが残りません。真のアトミック性のために両方のステートメントをトランザクションで囲んでください。SQLite の WAL モードにより、同時アクセス下でもこれが安全に動作します。
 
 ---
 
@@ -189,7 +189,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 **観察**: `200 OK` — トークンは不要。誰でも任意のオーダーを承認またはキャンセルできる。
 
-**判定**: **EXPOSED**（FT237 デモのため設計上）。認証と認可を追加してください: ロール（submitter vs reviewer）でトランジションをゲートし、各オーダーをその所有者に制限してください。
+**判定**: **EXPOSED**（FT237 のデモのための意図的な設計）。認証と認可を追加してください: ロール（submitter と reviewer）によってトランジションを制限し、各オーダーをその所有者に制限してください。
 
 ---
 
@@ -202,7 +202,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 {"status": ""}
 ```
 
-**観察**: `OrderStatus::tryFrom('hacked')` = `null` → すべての有効なステータスをリストした `422`。
+**観察**: `OrderStatus::tryFrom('hacked')` = `null` → 有効なステータスをすべて列挙したエラーを含む `422`。
 
 **判定**: **BLOCKED** — バックド enum の `tryFrom()` が未知の値を拒否する。
 
@@ -246,7 +246,7 @@ GET /orders/1.5
 GET /orders/1/transitions
 ```
 
-**観察**: `200 OK` — 所有権や認証チェックなしで完全な履歴が返される。履歴は誰が提出、承認、またはキャンセルしたかを明かす（アクターは記録されていないが、タイムスタンプを通じて分かる）。
+**観察**: `200 OK` — 所有権や認証チェックなしで完全な履歴が返される。履歴からは、オーダーがいつ提出、承認、またはキャンセルされたかが分かる（アクターは記録されていないが、タイムスタンプから分かる）。
 
 **判定**: **EXPOSED** — 所有権モデルがない。オーダーに `created_by` フィールドを追加し、履歴の読み取りを所有者または認可されたレビュアーに制限してください。
 
@@ -265,7 +265,7 @@ GET /orders/1/transitions
 1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → SQL 実行前に `422`。
 2. チェックがバイパスされても、ステータスはパラメーター化された `?` 値として渡される。
 
-**判定**: **BLOCKED** — 二重レイヤー: enum allowlist + パラメーター化クエリ。
+**判定**: **BLOCKED** — 2 層の防御: enum の allowlist + パラメーター化クエリ。
 
 ---
 
@@ -293,7 +293,7 @@ POST /orders/1/transitions {"status":"approved"}  // 同時リクエスト A
 POST /orders/1/transitions {"status":"rejected"}  // 同時リクエスト B
 ```
 
-**観察**: 両方のリクエストが UPDATE が実行される前にオーダー（ステータス = `submitted`）をフェッチする。両方とも `canTransitionTo()` = true を確認する。両方が UPDATE する — 2 番目の UPDATE が最初のものを上書きする。リクエストごとに 1 件のトランジションログレコードが挿入されるが、オーダーは最後に実行されたステータスで終わる。履歴には両方のトランジションが表示され、矛盾する（例: `submitted → approved`、次に `submitted → rejected`）。
+**観察**: どちらの UPDATE も実行されないうちに、両方のリクエストがオーダー（ステータス = `submitted`）を取得する。両方とも `canTransitionTo()` = true を確認する。両方が UPDATE する — 2 番目の UPDATE が最初のものを上書きする。リクエストごとに 1 件のトランジションログレコードが挿入されるが、オーダーは最後に書き込まれたステータスになる。履歴には両方のトランジションが表示され、矛盾する（例: `submitted → approved`、次に `submitted → rejected`）。
 
 **判定**: **EXPOSED** — 競合状態を防ぐために `findById` + `canTransitionTo` + `UPDATE` + `INSERT` シーケンスを単一のトランザクションで囲んでください。
 
@@ -301,13 +301,13 @@ POST /orders/1/transitions {"status":"rejected"}  // 同時リクエスト B
 
 ### V-09 — 空白のみのタイトル
 
-**攻撃**: 空のタイトルでオーダーを作成する。
+**攻撃**: 空白だけのタイトルでオーダーを作成する。
 
 ```json
 {"title": "   "}
 ```
 
-**観察**: `trim($body['title'])` の結果が `""` になり → `title === ''` チェックが実行される → `422 Unprocessable Entity`。
+**観察**: `trim($body['title'])` の結果が `""` になる → `title === ''` チェックに該当する → `422 Unprocessable Entity`。
 
 **判定**: **BLOCKED** — 空文字列チェックの前に `trim()` することで空白のみの入力を処理する。
 
@@ -359,5 +359,5 @@ if (mb_strlen($title) > 500) {
 
 - [`approval-workflow.md`](approval-workflow.md) — 別々のアクションエンドポイントを持つ enum ベースのステートマシン
 - [`audit-trail.md`](audit-trail.md) — 追記専用監査ログパターン
-- [`transactions.md`](transactions.md) — 複数書き込みシーケンスのトランザクションラッピング
+- [`transactions.md`](transactions.md) — 複数の書き込みをトランザクションで囲む方法
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR 防止

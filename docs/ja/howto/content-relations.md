@@ -1,8 +1,8 @@
 # コンテンツリレーション — 型付き M:N 自己参照リンク
 
-**リレーション型カラム**を持つ結合テーブルを使って、記事（または任意のリソース）を相互にリンクします。非対称型（sequel ↔ prequel）は自動逆挿入でサポートし、対称型（related、reference）にも同じ逆挿入ロジックを適用します。
+**リレーション型カラム**を持つ結合テーブルを使って、記事（または任意のリソース）を相互にリンクします。非対称型（sequel ↔ prequel）は逆方向のリレーションを自動挿入してサポートし、対称型（related、reference）にも同じロジックを適用します。
 
-**参照実装:** `FT173 relatedlog` in
+**参照実装:** `FT173 relatedlog` —
 [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
 
 ---
@@ -137,7 +137,7 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 | メソッド | パス | 説明 |
 |---|---|---|
 | `POST` | `/articles` | 記事を作成する |
-| `GET` | `/articles/{id}` | 関連スタブを埋め込んで記事を取得する |
+| `GET` | `/articles/{id}` | 関連記事のスタブを埋め込んで記事を取得する |
 | `POST` | `/articles/{id}/relations` | リレーションを追加する（+ 逆方向を自動挿入） |
 | `GET` | `/articles/{id}/relations` | リレーション一覧（`?type=sequel` でフィルター） |
 | `DELETE` | `/articles/{id}/relations/{relatedId}` | リレーションを削除する（`?type=sequel` 必須） |
@@ -197,18 +197,18 @@ src/Article/
 
 | シナリオ | 動作 |
 |---|---|
-| 自己参照（`article_id == related_id`） | 422 — DB の前にハンドラーでチェック |
+| 自己参照（`article_id == related_id`） | 422 — DB に到達する前にハンドラーでチェック |
 | 同じペア間の型の重複 | 409 Conflict |
 | 同じペアで異なる型 | 201 — 有効。別行として保存 |
 | 存在しないリレーションの削除 | 404 |
 | `type` パラメーターなしで削除 | 422 |
-| 存在しない記事 | 各無効 ID に対して 404 |
+| 存在しない記事 | どちらかの記事 ID が存在しなければ 404 |
 
 ---
 
 ## 関連ハウツー
 
-- [タグシステム（M:N）](./tagging-system.md) — 型なしエッジのリソース対タグ M:N
+- [タグシステム（M:N）](./tagging-system.md) — 型付きエッジを持たない、リソースとタグの M:N
 - [スレッドコメント](./threaded-comments.md) — 自己参照 `parent_id`
 - [階層データ](./hierarchical-data.md) — マテリアライズドパスツリー
 - [ユーザーフォローシステム](./user-follow-system.md) — ユーザー間の有向 M:N

@@ -6,7 +6,7 @@ SQLite の FTS5 拡張は転置インデックスを使った全文検索を提�
 
 ## 1. スキーマ: 仮想テーブル + 外部コンテンツ + トリガー
 
-`content=<table>` を使うとデータを通常のテーブルに保持しながら、FTS5 が検索インデックスのみを管理するようにできます:
+`content=<table>` を使うと、データは通常のテーブルに保持したまま、FTS5 には検索インデックスだけを管理させることができます:
 
 ```sql
 CREATE TABLE articles (
@@ -45,7 +45,7 @@ CREATE TRIGGER articles_ad AFTER DELETE ON articles BEGIN
 END;
 ```
 
-> **なぜトリガーを使うのか?** `content=` を指定した FTS5 は変更を自動追跡しません — トリガーでインデックスを管理する必要があります。`INSERT INTO fts(fts, rowid, ...) VALUES ('delete', ...)` パターンは、FTS5 がインデックスから行を削除するための方法です。
+> **なぜトリガーを使うのか?** `content=` を指定した FTS5 は変更を自動追跡しません — トリガーでインデックスを管理する必要があります。`INSERT INTO fts(fts, rowid, ...) VALUES ('delete', ...)` という書き方が、FTS5 でインデックスから行を削除する方法です。
 
 ---
 
@@ -63,7 +63,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-- `rank` は FTS5 が公開する仮想カラムです。値が小さい（負の値が大きい）ほど関連性が高いです。`ORDER BY rank` で最も関連性の高い結果を先頭に表示します。
+- `rank` は FTS5 が公開する仮想カラムです。値が小さい（負の方向に大きい）ほど関連性が高くなります。`ORDER BY rank` で最も関連性の高い結果を先頭に表示します。
 - `snippet(table, column_index, open, close, ellipsis, token_count)` はハイライトされたフラグメントを返します。カラムインデックスは 0 始まりです（`0` = title、`1` = body）。
 
 ---
@@ -72,7 +72,7 @@ $rows = $this->executor->fetchAll(
 
 ### 3.1 ハイフンはカラムフィルタープレフィックス — フレーズセパレーターではない
 
-**これはユーザー入力を受け付ける際に最もよく発生するバグの原因です。**
+**これはユーザー入力を受け付ける際にバグの原因として最も多いものです。**
 
 FTS5 は `word-other` をカラムフィルターとして解釈します: `word` という名前のカラムで `other` を検索します。`word` が FTS5 テーブルのカラムでない場合、SQLite はエラーをスローします:
 
@@ -98,7 +98,7 @@ private function sanitizeFtsQuery(string $query): string
 }
 ```
 
-またはフレーズマッチのためにダブルクォートでエスケープすることもできます:
+または、クエリ全体をダブルクォートで囲んでフレーズマッチにすることもできます:
 
 ```php
 private function sanitizeFtsQuery(string $query): string
@@ -118,7 +118,7 @@ private function sanitizeFtsQuery(string $query): string
 | アプローチ | 方法 |
 |---|---|
 | 完全一致 | ドキュメントとクエリの両方で正確な語形を使用する |
-| プレフィックスマッチ | クエリ用語の末尾に `*` を付ける: `framework*` は `framework`、`frameworks`、`framework-agnostic` にマッチ |
+| プレフィックスマッチ | 検索語の末尾に `*` を付ける: `framework*` は `framework`、`frameworks`、`framework-agnostic` にマッチ |
 | Porter ステマー | `CREATE VIRTUAL TABLE` 文で `tokenize='porter ascii'` を宣言する |
 
 **プレフィックスマッチの例:**
@@ -139,7 +139,7 @@ CREATE VIRTUAL TABLE articles_fts USING fts5(
 );
 ```
 
-> `porter` トークナイザーは SQLite が FTS5 サポート付きでコンパイルされている場合のみ利用可能です（標準ビルドには含まれています）。英語テキストに有用です。他の言語では、インデックス作成前の外部ステミングを検討してください。
+> `porter` トークナイザーは SQLite が FTS5 サポート付きでコンパイルされている場合のみ利用可能です（標準ビルドには含まれています）。英語テキストに有用です。他の言語では、インデックス作成前に外部でステミングを行うことを検討してください。
 
 ### 3.3 AND / OR / NOT 演算子
 
@@ -149,9 +149,9 @@ FTS5 クエリ構文:
 |---|---|
 | `one two` | AND: 両方が存在する必要がある |
 | `one OR two` | OR: どちらかが存在する必要がある |
-| `one NOT two` | NOT: 最初は存在し、2 番目は不在 |
-| `"one two"` | フレーズ: 正確な連続順序 |
-| `one*` | プレフィックス: `one`、`ones` 等にマッチ |
+| `one NOT two` | NOT: 1 つ目を含み、2 つ目を含まない |
+| `"one two"` | フレーズ: この語順で連続して出現する |
+| `one*` | プレフィックス: `one`、`ones` など、`one` で始まるすべての語にマッチ |
 | `title:query` | カラムフィルター: `title` カラムに検索を限定する |
 
 > **注意**: `NOT` は大文字でなければなりません。小文字の `not` は検索語として扱われます。
@@ -160,7 +160,7 @@ FTS5 クエリ構文:
 
 ## 4. 検索結果のカウント
 
-別クエリで FTS5 マッチに `COUNT(*)` を使ってカウントします:
+件数は別のクエリで取得します。FTS5 のマッチに対して `COUNT(*)` を使います:
 
 ```php
 $count = $this->executor->fetchOne(

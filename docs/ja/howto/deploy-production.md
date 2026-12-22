@@ -106,7 +106,7 @@ NENE2_MACHINE_API_KEY=<シークレットマネージャーから>
 
 ## 3. リバースプロキシを前段に配置する
 
-NENE2 の Apache コンテナは直接インターネットに向けることを想定していません。Nginx、Caddy、またはクラウドロードバランサーを前段に配置します。
+NENE2 の Apache コンテナはインターネットに直接公開することを想定していません。Nginx、Caddy、またはクラウドロードバランサーを前段に配置します。
 
 ### Nginx の例
 
@@ -217,7 +217,7 @@ https://nene2.dev/problems/validation-failed
 PROBLEM_DETAILS_BASE_URL=https://problems.example.com/
 ```
 
-`type` URI は安定させてください。リリース後に変更すると、`type` 値でスイッチしているクライアントが壊れます。
+`type` URI は安定させてください。リリース後に変更すると、`type` の値で処理を分岐しているクライアントが壊れます。
 
 ---
 

@@ -1,6 +1,6 @@
 # データマスキングの追加方法
 
-デフォルトで API レスポンスの PII フィールド（email、電話、名前）をマスクし、監査ログ付きの管理者アンマスクパスを提供します。
+デフォルトで API レスポンスの PII フィールド（email、電話、名前）をマスクし、管理者がマスクを解除するための、監査ログ付きの手段を提供します。
 
 ## スキーマ
 
@@ -26,7 +26,7 @@ CREATE TABLE mask_audit_log (
 | メソッド | パス | 説明 |
 |--------|------|------|
 | `POST` | `/customers` | 顧客を作成する（レスポンスはマスク済み） |
-| `GET` | `/customers/{id}` | 顧客を取得する（デフォルトはマスク済み、管理者はアンマスク） |
+| `GET` | `/customers/{id}` | 顧客を取得する（デフォルトはマスク済み、管理者にはマスクなし） |
 | `GET` | `/customers/{id}/audit` | 監査ログを表示する（管理者のみ） |
 
 ## マスキングパターン
@@ -78,7 +78,7 @@ class MaskService
 
 ## ロールベースのアンマスク
 
-ハンドラーは `X-Role` ヘッダーをチェックします。管理者アクセスには監査証跡を強制するために `X-Accessor` が必要です:
+ハンドラーは `X-Role` ヘッダーをチェックします。監査証跡を確実に残すため、管理者アクセスには `X-Accessor` が必要です:
 
 ```php
 $role     = $request->getHeaderLine('X-Role');
@@ -97,7 +97,7 @@ return $this->json->create($this->masker->applyMask($customer));  // マスク�
 
 ## 監査ログ
 
-すべての管理者アンマスクは `mask_audit_log` に書き込みます。監査ログには DELETE や UPDATE のルートがありません — 設計上 append-only です。
+管理者がマスクを解除するたびに、`mask_audit_log` にエントリが書き込まれます。監査ログには DELETE や UPDATE のルートがありません — 設計上 append-only です。
 
 ```php
 public function logAccess(int $customerId, string $accessor, string $now): void
@@ -112,7 +112,7 @@ public function logAccess(int $customerId, string $accessor, string $now): void
 ## セキュリティ特性
 
 - **デフォルトマスク**: `X-Role: admin` がない限り、すべての GET レスポンスが PII をマスクします。
-- **accessor の必須化**: 管理者アンマスクには `X-Accessor` が必要です。不在の場合は 403 — 匿名管理者アクセスなし。
-- **不変監査**: 監査エントリを削除または更新するルートなし。
-- **パラメータ化ストレージ**: PII はプリペアドステートメント経由で保存されます — SQL インジェクション試行はリテラルとして保存されます。
-- **ロールの厳密な判定**: 正確な `admin` 値のみがアンマスクを許可します。`ADMIN`、`superuser` などは通常ユーザーとして扱われます。
+- **accessor の必須化**: 管理者アンマスクには `X-Accessor` が必要です。指定がない場合は 403 を返します — 匿名での管理者アクセスは認めません。
+- **不変監査**: 監査エントリを削除または更新するルートはありません。
+- **パラメーター化ストレージ**: PII はプリペアドステートメント経由で保存されます — SQL インジェクション試行はリテラルとして保存されます。
+- **ロールの厳密な判定**: マスク解除が許可されるのは、値が `admin` と完全に一致する場合だけです。`ADMIN`、`superuser` などは通常ユーザーとして扱われます。

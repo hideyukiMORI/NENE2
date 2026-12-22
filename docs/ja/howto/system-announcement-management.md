@@ -8,9 +8,9 @@
 
 メンテナンス通知、機能更新、アラートをブロードキャストするシステムアナウンス API:
 
-1. **作成/更新/削除** — 定数時間キー比較による管理者専用操作
+1. **作成/更新/削除** — 定数時間のキー比較で保護された管理者専用操作
 2. **アクティブな一覧表示** — `starts_at` / `ends_at` による UTC 時間フィルタリング
-3. **非表示** — 冪等な UPSERT として永続化されるユーザーごとのオプトアウト
+3. **非表示** — 冪等な UPSERT で永続化されるユーザーごとのオプトアウト
 
 ---
 
@@ -48,7 +48,7 @@ CREATE TABLE announcement_dismissals (
 | `POST`   | `/announcements`             | `X-Admin-Key` | アナウンスを作成する（201）                  |
 | `PUT`    | `/announcements/{id}`        | `X-Admin-Key` | アナウンスを更新する（200）                  |
 | `DELETE` | `/announcements/{id}`        | `X-Admin-Key` | アナウンスを削除する（200）                  |
-| `GET`    | `/announcements`             | オプション `X-User-Id` | 現在アクティブなアナウンスを一覧表示する |
+| `GET`    | `/announcements`             | `X-User-Id`（任意） | 現在アクティブなアナウンスを一覧表示する |
 | `POST`   | `/announcements/{id}/dismiss`| `X-User-Id`   | このユーザーに対して非表示にする（200）       |
 
 ---
@@ -70,7 +70,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-**`===` を使わない理由:** 文字列比較は最初の不一致でショートサーキットします。攻撃者はタイミングの差を測定して部分的なプレフィックスマッチを見つけ、文字ごとにブルートフォースできます。`hash_equals()` は不一致がどこにあっても一定時間かかります。
+**`===` を使わない理由:** 文字列比較は最初の不一致でショートサーキットします。攻撃者はタイミングの差を測定して部分的なプレフィックスマッチを見つけ、キーを 1 文字ずつブルートフォースできます。`hash_equals()` は不一致がどこにあっても処理時間が一定です。
 
 **フェイルクローズド:** 空の `adminKey` 設定は常に `false` を返します — 誤って「オープン管理者」モードになることはありません。
 
@@ -102,7 +102,7 @@ VALUES (:user_id, :announcement_id, :now)
 ON CONFLICT(user_id, announcement_id) DO NOTHING
 ```
 
-`POST /announcements/5/dismiss` を 2 回呼び出すユーザーは安全です — 2 回目の呼び出しはサイレントに成功します。クライアントは最初に確認する必要はありません。
+`POST /announcements/5/dismiss` を 2 回呼び出しても安全です — 2 回目の呼び出しはサイレントに成功します。クライアントが事前に確認する必要はありません。
 
 ---
 

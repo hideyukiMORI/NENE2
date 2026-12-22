@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT240 (`NENE2-FT/noteownerlog`) — オーナースコープ付きノート CRUD
 
-`X-Auth-User` ヘッダーによるオーナーシップ検証を持つノート API を実証します。`WHERE id = ? AND owner_id = ?` による IDOR 防止、フィールドマージ更新（PUT で省略フィールドは既存値を保持）を実装します。
+`X-Auth-User` ヘッダーによるオーナーシップ検証を持つノート API を実証します。`WHERE id = ? AND owner_id = ?` による IDOR 防止、フィールドマージ更新（PUT で省略されたフィールドは既存値を保持）を実装します。
 
 ---
 
@@ -69,13 +69,13 @@ public function findByIdAndOwner(int $id, string $ownerId): ?Note
 }
 ```
 
-`WHERE id = ? AND owner_id = ?` は他のオーナーのノートが存在しても `null` を返します。ハンドラーは常に 404 を返します — 403 は「ノートが存在するが権限がない」ことを漏洩するためです。
+`WHERE id = ? AND owner_id = ?` は他のオーナーのノートが存在しても `null` を返します。ハンドラーは常に 404 を返します — 403 を返すと「ノートは存在するが権限がない」ことが漏れてしまうためです。
 
 ---
 
 ## フィールドマージ更新（PUT）
 
-フィールドマージ PUT は省略されたフィールドに既存の値を保持します:
+フィールドマージ方式の PUT では、省略されたフィールドは既存の値を保持します:
 
 ```php
 public function handle(ServerRequestInterface $request, array $args): ResponseInterface
@@ -131,7 +131,7 @@ public function update(int $id, string $ownerId, string $title, string $body): N
 }
 ```
 
-UPDATE にも `AND owner_id = ?` が含まれています — SQL インジェクションでオーナーを上書きすることを防ぐ 2 層目の防御です。
+UPDATE にも `AND owner_id = ?` が含まれています — 他のオーナーのノートが更新されることを防ぐ 2 層目の防御です。
 
 ---
 
@@ -188,7 +188,7 @@ UPDATE にも `AND owner_id = ?` が含まれています — SQL インジェ�
 
 ### ATK-09 — フィールドマージの驚き ✅ ACCEPTED BY DESIGN
 
-**攻撃**: `{"title": "New Title"}` のみを送信すると `body` が空になると期待する。
+**攻撃**: `{"title": "New Title"}` のみを送信し、`body` が空になることを期待する。
 **結果**: ACCEPTED BY DESIGN — フィールドマージ PUT は省略されたフィールドを保持します。これは意図的な動作です。クライアントがフィールドを明示的に空にしたい場合は `{"body": ""}` を送信する必要があります。
 
 ---
@@ -225,7 +225,7 @@ UPDATE にも `AND owner_id = ?` が含まれています — SQL インジェ�
 | ATK-06 | X-Auth-User ヘッダーなし | 🚫 BLOCKED |
 | ATK-07 | なりすまし: 他ユーザーのノートを更新 | ⚠️ EXPOSED |
 | ATK-08 | XSS ペイロード | ✅ ACCEPTED BY DESIGN |
-| ATK-09 | フィールドマージの驚き | ✅ ACCEPTED BY DESIGN |
+| ATK-09 | フィールドマージの意外な挙動 | ✅ ACCEPTED BY DESIGN |
 | ATK-10 | 数値以外の ID | 🔶 PARTIALLY BLOCKED |
 | ATK-11 | 他のユーザーのノートを削除 | 🚫 BLOCKED |
 | ATK-12 | X-Auth-User に空白のみ | 🚫 BLOCKED |

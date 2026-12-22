@@ -1,6 +1,6 @@
 # インバウンド Webhook レシーバーの追加方法
 
-複数の外部サービスから Webhook を受信し、ソースごとに HMAC 署名を検証し、冪等性付きでイベントを保存します。
+複数の外部サービスから Webhook を受信し、ソースごとに HMAC 署名を検証し、イベントを冪等に保存します。
 
 ## スキーマ
 
@@ -43,7 +43,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 }
 ```
 
-呼び出し順序: **先に署名を検証**し、次に冪等性チェック、その後に保存:
+呼び出し順序: **先に署名を検証**し、次に冪等性をチェックしてから、イベントを保存します:
 
 ```php
 if (!$this->verifySignature($rawBody, $sigHeader, $source['secret'])) {
@@ -62,7 +62,7 @@ if ($existing !== null) {
 }
 ```
 
-`UNIQUE(source_id, event_id)` 制約は DB レベルのバックストップです。上記の PHP チェックにより、最初の重複は例外パスを通らずに処理されます。
+`UNIQUE(source_id, event_id)` 制約は DB レベルの最後の砦です。上記の PHP チェックにより、通常の（並行していない）重複は例外パスを通らずに処理されます。
 
 ## シークレットを絶対に公開しない
 
@@ -92,7 +92,7 @@ if (!(bool) $source['active']) {
 docker compose -f ../NENE2-FT/docker-compose.yml up -d mysql
 ```
 
-次に環境変数で統合テストを実行してください:
+次に、環境変数を指定して統合テストを実行してください:
 
 ```bash
 MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
@@ -100,10 +100,10 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
   php8.4 vendor/bin/phpunit --filter Mysql
 ```
 
-`MYSQL_HOST` なしでは MySQL テストは自動的にスキップされます（`markTestSkipped`）。
+`MYSQL_HOST` を設定しない場合、MySQL テストは自動的にスキップされます（`markTestSkipped`）。
 
 ## セキュリティノート
 
-- `hash_equals()` が署名比較のタイミング攻撃を防止します。
+- `hash_equals()` は署名比較に対するタイミング攻撃を防ぎます。
 - 生の JSON ボディはそのまま保存されます。署名検証前に解析しないでください。
-- 2 つの異なるソースからの同じ `event_id` は別々のレコードを作成します — UNIQUE 制約は `event_id` だけではなく `(source_id, event_id)` です。
+- 異なる 2 つのソースから同じ `event_id` が届いた場合は、別々のレコードが作成されます。UNIQUE 制約の対象は `event_id` だけではなく `(source_id, event_id)` だからです。

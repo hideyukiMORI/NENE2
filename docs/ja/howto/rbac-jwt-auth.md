@@ -4,7 +4,7 @@
 >
 > **VULN アセスメント**: V-01〜V-10 はこのドキュメントの末尾に含まれています。
 
-このガイドでは、NENE2 で JWT トークンを使ったロールベースアクセス制御（RBAC）システムの構築方法を解説します。
+このガイドでは、NENE2 で JWT を使ったロールベースアクセス制御（RBAC）システムの構築方法を解説します。
 
 ## 機能
 
@@ -12,7 +12,7 @@
 - JWT に埋め込まれた role クレーム（`user` / `admin`）
 - 公開、認証済み、管理者専用エンドポイント
 - ハンドラーごとのフォールバック付き `BearerTokenMiddleware`
-- 正確な `401 Unauthorized` と `403 Forbidden` のセマンティクス
+- `401 Unauthorized` と `403 Forbidden` の正しい使い分け
 
 ## スキーマ
 
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS posts (
 
 ## タイミング攻撃防止付きログイン
 
-ダミーハッシュのトリックにより、メールが存在するかどうかにかかわらず、ログインが常に同じ時間かかることを保証します:
+ダミーハッシュを使うことで、メールアドレスが存在するかどうかにかかわらず、ログインの所要時間が常に同じになります:
 
 ```php
 $user = $this->users->findByEmail(trim($body['email']));
@@ -58,7 +58,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 }
 ```
 
-ダミーハッシュなしでは、タイミング攻撃でレスポンス時間を測定することで有効なメールアドレスを特定できます — 不明なメールではハッシュ計算がスキップされます。
+ダミーハッシュがないと、レスポンス時間を測定するタイミング攻撃によって有効なメールアドレスを特定されてしまいます — 未登録のメールアドレスではハッシュ計算がスキップされるためです。
 
 ## JWT への role クレーム埋め込み
 
@@ -104,13 +104,13 @@ private function requireRole(ServerRequestInterface $request, Role $required): a
 | ステータス         | 意味                       | 発生条件                                       |
 |--------|---------|------|
 | `401 Unauthorized` | 未認証 | トークンなし、無効なトークン、期限切れトークン |
-| `403 Forbidden` | 認証済みだが不十分なロール | 有効なトークン、間違ったロール |
+| `403 Forbidden` | 認証済みだがロールが不十分 | トークンは有効だがロールが異なる |
 
 この区別はクライアントにとって重要です: `401` は再ログインを促すべきで、`403` は「アクセス拒否」メッセージを表示すべきです。
 
 ## フォールバック付き BearerTokenMiddleware
 
-一部のパスは公開と保護されたメソッドの両方を提供します（例: `GET /posts` は公開、`POST /posts` は認証済み）。ミドルウェアはパスを完全に除外し、認証を必要とするハンドラーが `requireAuth()` を手動で呼び出します:
+一部のパスには、公開メソッドと保護されたメソッドの両方があります（例: `GET /posts` は公開、`POST /posts` は要認証）。ミドルウェアはパスを完全に除外し、認証を必要とするハンドラーが `requireAuth()` を手動で呼び出します:
 
 ```php
 $authMiddleware = new BearerTokenMiddleware(
@@ -149,24 +149,24 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-01 — 偽造 JWT クレームによるロール昇格 🛡️ SAFE
 
-**Threat**: 攻撃者が `"role": "admin"` を持つ JWT を作成してランダムな秘密で署名する。
-**Defense**: `LocalBearerTokenVerifier` がサーバーの秘密に対して HMAC-HS256 署名を検証します。秘密が一致しない場合 `TokenVerificationException` → 401。
+**Threat**: 攻撃者が `"role": "admin"` を持つ JWT を作成し、ランダムなシークレットで署名する。
+**Defense**: `LocalBearerTokenVerifier` がサーバーのシークレットを使って HMAC-HS256 署名を検証します。シークレットが一致しない場合は `TokenVerificationException` → 401 になります。
 **Result**: SAFE — 署名検証がクレーム偽造を防ぎます。
 
 ---
 
 ### V-02 — ログイン時のメール列挙によるタイミング攻撃 🛡️ SAFE
 
-**Threat**: 攻撃者が不明なメールと既知のメールでログインリクエストを送信し、レスポンス時間を測定して有効なアカウントを列挙する。
-**Defense**: 不明なメールの場合、`password_verify()` がダミーの Argon2id ハッシュ（同じコストパラメーター）に対して呼び出されます。両方のパスが約 200ms かかります。ログイン失敗メッセージは間違ったメールと間違ったパスワードで同一です。
+**Threat**: 攻撃者が未登録のメールアドレスと登録済みのメールアドレスでログインリクエストを送信し、レスポンス時間を測定して有効なアカウントを列挙する。
+**Defense**: 不明なメールの場合、`password_verify()` がダミーの Argon2id ハッシュ（同じコストパラメーター）に対して呼び出されます。両方のパスが約 200ms かかります。ログイン失敗時のメッセージは、メールアドレスが未登録の場合もパスワードが間違っている場合も同一です。
 **Result**: SAFE — タイミングが均等化され、エラーメッセージが汎用的です。
 
 ---
 
 ### V-03 — 期限切れトークンが有効として受け入れられる 🛡️ SAFE
 
-**Threat**: 攻撃者が期限切れ後にキャプチャした JWT を再利用する。
-**Defense**: `LocalBearerTokenVerifier` が `exp` クレームを `time()` と照合します。期限切れトークンは `TokenVerificationException` → 401 をスローします。
+**Threat**: 攻撃者が、キャプチャした JWT を期限切れ後に再利用する。
+**Defense**: `LocalBearerTokenVerifier` が `exp` クレームを `time()` と照合します。期限切れトークンの場合は `TokenVerificationException` がスローされ、401 になります。
 **Result**: SAFE — `exp` チェックが強制されます。
 
 ---
@@ -174,7 +174,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-04 — JWT ペイロードの変更（再署名なし）によるロールダウングレード 🛡️ SAFE
 
 **Threat**: 攻撃者が JWT ペイロードを base64 デコードし、`"role": "user"` を `"role": "admin"` に変更し、再エンコードして元の署名で送信する。
-**Defense**: JWT 署名はヘッダー + ペイロードをカバーします。ペイロードを変更すると署名が無効になる → `TokenVerificationException` → 401。
+**Defense**: JWT の署名はヘッダー + ペイロードを対象としています。ペイロードを変更すると署名が無効になる → `TokenVerificationException` → 401。
 **Result**: SAFE — ペイロード改ざんが HMAC によって検出されます。
 
 ---
@@ -183,31 +183,31 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 **Threat**: 攻撃者が `user` としてログインして `DELETE /posts/{id}` を試みる。
 **Defense**: `requireRole($request, Role::Admin)` が JWT の `role` クレームを確認します。`user` トークンは `role: 'user'` を持つ → `Role::tryFrom('user') !== Role::Admin` → 403。
-**Result**: SAFE — 403 Forbidden が返されます; ユーザートークンは管理者に昇格できません。
+**Result**: SAFE — 403 Forbidden が返されます。ユーザートークンで管理者に昇格することはできません。
 
 ---
 
 ### V-06 — 保護されたエンドポイントへの未認証アクセス 🛡️ SAFE
 
 **Threat**: 攻撃者が Authorization ヘッダーなしで `POST /posts` または `DELETE /posts/{id}` を送信する。
-**Defense**: `requireAuth()` が `Bearer ` プレフィックスを確認します; ヘッダーがない → 401 `unauthorized`。
+**Defense**: `requireAuth()` が `Bearer ` プレフィックスを確認します。ヘッダーがなければ 401 `unauthorized` になります。
 **Result**: SAFE — 401 Unauthorized が返されます。
 
 ---
 
 ### V-07 — 401 と 403 の混乱（情報漏洩）🛡️ SAFE
 
-**Threat**: 誤った 401/403 の使用がリソースの存在やユーザーが認証されているかを明かす。
-**Defense**: システムは未認証アクセス（トークンなし/無効）に 401 を、不十分なロールの認証済みアクセスに 403 を返します。区別は意味的に正確であり、ロール要件を超えてリソースの存在を明かしません。
-**Result**: SAFE — 401/403 セマンティクスが正確; `test401MeansNotAuthenticated` と `test403MeansAuthenticatedButForbidden` の両テストが通過します。
+**Threat**: 401/403 の使い分けを誤ると、リソースの有無やユーザーが認証済みかどうかが知られてしまう。
+**Defense**: システムは未認証アクセス（トークンなし/無効）に 401 を、不十分なロールの認証済みアクセスに 403 を返します。この区別は意味的に正しく、明らかになるのはロール要件だけで、リソースが存在するかどうかは明かしません。
+**Result**: SAFE — 401/403 のセマンティクスは正しく、`test401MeansNotAuthenticated` と `test403MeansAuthenticatedButForbidden` の両テストが通過します。
 
 ---
 
 ### V-08 — JWT の無効なロール文字列によるバイパス 🛡️ SAFE
 
-**Threat**: 攻撃者が、有効な秘密を使って（例: 秘密が漏洩した場合）JWT を作成し、`role` を `"superadmin"` のような不明な値に設定する。
+**Threat**: 攻撃者が、有効なシークレットを使って（例: シークレットが漏洩した場合）JWT を作成し、`role` を `"superadmin"` のような不明な値に設定する。
 **Defense**: `Role::tryFrom((string) ($claims['role'] ?? ''))` は不明な文字列に `null` を返す → `null !== Role::Admin` → 403。
-**Result**: SAFE — `tryFrom()` が null セーフ; 不明なロールは不十分として扱われます。
+**Result**: SAFE — `tryFrom()` は例外をスローせず `null` を返すため、不明なロールは権限不足として扱われます。
 
 ---
 
@@ -221,9 +221,9 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-10 — パスワードが平文で保存される 🛡️ SAFE
 
-**Threat**: DB が侵害された場合、パスワードが読み取り可能。
-**Defense**: コストパラメーター `m=65536,t=4,p=1` で `password_hash($password, PASSWORD_ARGON2ID)`。Argon2id ハッシュのみが保存され、平文パスワードは永続化されません。
-**Result**: SAFE — Argon2id は現在推奨されるアルゴリズム（RFC 9106）; PBKDF2/bcrypt/scrypt でも合格となります。
+**Threat**: DB が侵害された場合、パスワードが読み取られてしまう。
+**Defense**: コストパラメーター `m=65536,t=4,p=1` で `password_hash($password, PASSWORD_ARGON2ID)` を使用します。Argon2id ハッシュのみが保存され、平文パスワードは永続化されません。
+**Result**: SAFE — Argon2id は現在推奨されるアルゴリズムです（RFC 9106）。PBKDF2/bcrypt/scrypt でも合格となります。
 
 ---
 
@@ -232,10 +232,10 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | ID | 脅威 | 結果 |
 |----|--------|--------|
 | V-01 | 偽造 JWT によるロール昇格 | 🛡️ SAFE |
-| V-02 | メール列挙によるタイミング攻撃 | 🛡️ SAFE |
+| V-02 | タイミング攻撃によるメールアドレスの列挙 | 🛡️ SAFE |
 | V-03 | 期限切れトークンが受け入れられる | 🛡️ SAFE |
 | V-04 | 再署名なしの JWT ペイロード改ざん | 🛡️ SAFE |
-| V-05 | ユーザーロールトークンで管理者エンドポイント | 🛡️ SAFE |
+| V-05 | ユーザーロールのトークンによる管理者エンドポイントへのアクセス | 🛡️ SAFE |
 | V-06 | 保護されたエンドポイントへの未認証アクセス | 🛡️ SAFE |
 | V-07 | 401 と 403 の混乱 | 🛡️ SAFE |
 | V-08 | 不明なロール文字列によるバイパス | 🛡️ SAFE |
@@ -243,7 +243,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | V-10 | パスワードが平文で保存される | 🛡️ SAFE |
 
 **10 SAFE, 0 EXPOSED**
-Argon2id ハッシュ、HMAC 署名 JWT、`Role::tryFrom()` ガード、パラメーター化クエリがすべてのテスト済み脆弱性ベクターを防ぎます。
+Argon2id ハッシュ、HMAC 署名 JWT、`Role::tryFrom()` ガード、パラメーター化クエリにより、テストしたすべての脆弱性ベクターを防ぎます。
 
 ---
 
@@ -252,11 +252,11 @@ Argon2id ハッシュ、HMAC 署名 JWT、`Role::tryFrom()` ガード、パラ�
 | アンチパターン | リスク |
 |---|---|
 | DB にロールを保存してリクエストごとに参照する | リクエストごとに追加の DB クエリ; ロール変更にトークン失効ロジックが必要 |
-| `Role::tryFrom()` の代わりに `Role::from()` を使用する | 不明なロール文字列は `ValueError` をスロー — 403 の代わりに 500 |
-| 未認証リクエストに 403 を返す | クライアントを誤解させる — 403 は「認証済みだが禁止」を意味するべきで「ログインしていない」ではない |
-| 間違ったロールアクセスに 401 を返す | クライアントが「アクセス拒否」を表示する代わりに再ログインを試みる |
-| ログインでダミーハッシュをスキップする | タイミング攻撃が有効なメールアドレスを明かす |
-| MD5/SHA1/平文でパスワードを保存する | DB 侵害でブルートフォースまたはレインボーテーブル攻撃によりすべてのパスワードが公開される |
+| `Role::tryFrom()` の代わりに `Role::from()` を使用する | 不明なロール文字列で `ValueError` がスローされ、403 ではなく 500 になる |
+| 未認証リクエストに 403 を返す | クライアントを誤解させる — 403 が意味すべきなのは「認証済みだが禁止」であり、「ログインしていない」ではない |
+| ロールが不十分なアクセスに 401 を返す | クライアントが「アクセス拒否」を表示する代わりに再ログインを試みる |
+| ログインでダミーハッシュをスキップする | タイミング攻撃で有効なメールアドレスが判明する |
+| MD5/SHA1/平文でパスワードを保存する | DB が侵害されると、ブルートフォースまたはレインボーテーブル攻撃によりすべてのパスワードが解読される |
 | JWT に（ロールではなく）権限を埋め込む                            | 権限セットの変更にトークンの再発行が必要; ロールは安定しているが権限は変わる                        |
 | `alg: none` JWT を許可する | 攻撃者が署名を完全に削除してトークンを偽造できる |
 | enum チェックの代わりに `str_contains($role, 'admin')` を使用する | `"not-admin"` または `"superadmin"` が予期せずマッチする可能性がある |

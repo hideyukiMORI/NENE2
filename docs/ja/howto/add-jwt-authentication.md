@@ -4,7 +4,7 @@
 ユーザー登録、ログイン（トークン発行）、保護エンドポイントの実装を扱います。
 
 **前提条件**: 動作する NENE2 アプリケーションと少なくとも 1 つのルートが必要です。
-まだない場合は [カスタムルートの追加](./add-custom-route.md) から始めてください。
+まだない場合は [カスタムルートを追加する](./add-custom-route.md) から始めてください。
 
 ---
 
@@ -28,7 +28,7 @@ GET  /tasks/{id}      →  保護 — Bearer トークン必須
 | `TokenIssuerInterface` | 署名済み JWT を発行するコントラクト |
 | `TokenVerifierInterface` | JWT を検証してクレームを返すコントラクト |
 | `LocalBearerTokenVerifier` | 開発用の HS256 実装（両インターフェースを実装） |
-| `BearerTokenMiddleware` | Bearer トークンを強制する PSR-15 ミドルウェア |
+| `BearerTokenMiddleware` | リクエストに Bearer トークンを必須とする PSR-15 ミドルウェア |
 | `RuntimeApplicationFactory` | `$authMiddleware` として任意の `MiddlewareInterface` を受け取る |
 
 ---
@@ -41,7 +41,7 @@ GET  /tasks/{id}      →  保護 — Bearer トークン必須
 NENE2_LOCAL_JWT_SECRET=your-local-dev-secret-at-least-32-chars
 ```
 
-本番環境では `LocalBearerTokenVerifier` をライブラリ実装に差し替えてください
+本番環境では `LocalBearerTokenVerifier` を JWT ライブラリを使った実装に差し替えてください
 （[本番向け JWT ライブラリへの切り替え](#本番向け-jwt-ライブラリへの切り替え) を参照）。
 
 ---
@@ -272,7 +272,7 @@ $app = (new RuntimeApplicationFactory(
 | 戦略 | パラメーター | 使いどころ |
 |---|---|---|
 | ブロックリスト（最も一般的） | `$excludedPaths` | 少数の公開ルート**以外**の全ルートに認証が必要 |
-| 許可リスト | `$protectedPaths` | 認証が必要なルートが固定・既知の集合である |
+| 許可リスト | `$protectedPaths` | 認証が必要なルートが、あらかじめ決まったものに限られる |
 | プレフィックス許可リスト | `$protectedPathPrefixes` | パスのサブツリー全体に認証が必要（例: `/me/`・`/admin/`） |
 
 **プレフィックス許可リストの例** — `/me/` 配下の全パスを、個別に列挙せずに保護する:
@@ -421,7 +421,7 @@ GET /tasks
 ## 本番向け JWT ライブラリへの切り替え
 
 `LocalBearerTokenVerifier` は外部ライブラリを使用しない開発専用実装です。
-本番環境では `TokenVerifierInterface` と `TokenIssuerInterface` を実装したクラスに差し替えます:
+本番環境では JWT ライブラリを使って `TokenVerifierInterface` と `TokenIssuerInterface` を実装したクラスに差し替えます:
 
 ```php
 use Firebase\JWT\JWT;

@@ -4,7 +4,7 @@
 >
 > **ATK アセスメント**: ATK-01〜ATK-12 はこのドキュメントの末尾に含まれています。
 
-スコープ付き API トークンシステムを実演します: ユーザーのトークンを発行し、一覧表示/失効させ、アクセス時に生のトークンを確認します。トークンは SHA-256 ハッシュとしてのみ保存されます — 平文は発行時に一度返され、保存されることはありません。
+スコープ付き API トークンシステムの実装例を示します: ユーザーのトークンを発行し、一覧表示/失効させ、アクセス時に生のトークンを検証します。トークンは SHA-256 ハッシュとしてのみ保存されます — 平文は発行時に一度だけ返され、保存されることはありません。
 
 ---
 
@@ -45,13 +45,13 @@ CREATE TABLE tokens (
 | `POST`   | `/users/{userId}/tokens`           | トークンを発行する（所有者のみ）     |
 | `GET`    | `/users/{userId}/tokens`           | ユーザーのトークンを一覧表示する（所有者のみ） |
 | `DELETE` | `/users/{userId}/tokens/{tokenId}` | トークンを失効させる（所有者のみ）   |
-| `POST`   | `/tokens/verify`                   | 生のトークンを確認する               |
+| `POST`   | `/tokens/verify`                   | 生のトークンを検証する               |
 
 ---
 
 ## ハッシュのみのストレージ
 
-生のトークンは発行時に一度返され、保存されることはありません:
+生のトークンは発行時に一度だけ返され、保存されることはありません:
 
 ```php
 public function issueToken(int $userId, TokenScope $scope, string $label, string $now): string
@@ -95,7 +95,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## スコープ強制
 
-`TokenScope` は PHP のバックド enum です。`tryFrom()` は DB アクセス前に不明な値を拒否します:
+`TokenScope` は文字列値を持つ PHP のバックド enum です。`tryFrom()` は DB アクセス前に不明な値を拒否します:
 
 ```php
 enum TokenScope: string
@@ -118,7 +118,7 @@ DB の `CHECK` 制約が第二の強制レイヤーを提供します。
 
 ## IDOR ガード
 
-トークンの発行、一覧表示、失効はアクターが所有者であることを必要とします:
+トークンの発行、一覧表示、失効には、アクターが所有者であることが必要です:
 
 ```php
 $actorId = $this->resolveActorId($request); // X-User-Id ヘッダーから
@@ -128,7 +128,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-失効もトークンが `userId` のものであることを確認します（任意のトークンではなく）:
+失効時には、トークンが存在するだけでなく、`userId` のものであることも確認します:
 
 ```php
 if ($token['user_id'] !== $userId) {
@@ -195,7 +195,7 @@ if ($token['revoked']) {
 
 ### ATK-05 — クロス所有者トークン失効（共有トークン ID） 🚫 BLOCKED
 
-**攻撃**: ユーザー 2 として `DELETE /users/2/tokens/{tokenId}` を呼び出し、`tokenId` はユーザー 1 のものである。
+**攻撃**: ユーザー 2 として、ユーザー 1 のものである `tokenId` を指定して `DELETE /users/2/tokens/{tokenId}` を呼び出す。
 **結果**: BLOCKED — IDOR チェック通過後（actorId = userId = 2）、`findTokenById` がトークンを返し、次に `$token['user_id'] !== $userId` → 403。二重所有権チェックがクロスユーザー失効を防ぐ。
 
 ---
@@ -210,7 +210,7 @@ if ($token['revoked']) {
 ### ATK-07 — DB からのトークン平文抽出 🚫 BLOCKED
 
 **攻撃**: 攻撃者が `tokens` テーブルへの読み取りアクセスを得た場合、動作するトークンを入手できるか？
-**結果**: BLOCKED — `token_hash`（SHA-256）のみが保存される。SHA-256 のリバースは計算上実行不可能。生のトークンは発行時に一度返され、サーバーサイドで破棄される。
+**結果**: BLOCKED — `token_hash`（SHA-256）のみが保存される。SHA-256 の逆算は計算上実行不可能。生のトークンは発行時に一度だけ返され、サーバーサイドで破棄される。
 
 ---
 
@@ -231,20 +231,20 @@ if ($token['revoked']) {
 ### ATK-10 — 二重失効（冪等性） 🚫 BLOCKED
 
 **攻撃**: 同じトークンを素早く 2 回失効させる。
-**結果**: BLOCKED — `revokeToken` は `WHERE revoked_at IS NULL` を使用する; 2 回目の呼び出しは 0 行に影響する。ルートハンドラーはリポジトリを呼び出す前に `$token['revoked'] === true` を読む → 409 Conflict。二重失効が成功する競合状態のウィンドウはない。
+**結果**: BLOCKED — `revokeToken` は `WHERE revoked_at IS NULL` を使用する; 2 回目の呼び出しで更新される行は 0 件になる。ルートハンドラーはリポジトリを呼び出す前に `$token['revoked'] === true` を読む → 409 Conflict。競合状態によって二重失効が成功する余地はない。
 
 ---
 
 ### ATK-11 — パスに負の値または文字列の userId 🚫 BLOCKED
 
 **攻撃**: `GET /users/-1/tokens` または `GET /users/abc/tokens`。
-**結果**: BLOCKED — `is_numeric($params['userId'])` → `(int)` キャスト。`-1` は -1 になる; `findUserById(-1)` は false を返す → 404。`abc` は数値でない → `userId = 0` → 404。
+**結果**: BLOCKED — `is_numeric($params['userId'])` → `(int)` キャスト。文字列 `-1` は整数 -1 にキャストされる; `findUserById(-1)` は false を返す → 404。`abc` は数値でない → `userId = 0` → 404。
 
 ---
 
 ### ATK-12 — verify レスポンスでのスコープダウングレード 🚫 BLOCKED
 
-**攻撃**: `read` スコープのトークンを取得した後、変更されたリクエストボディを送ることで verify レスポンスの `scope: write` を偽造しようとする。
+**攻撃**: `read` スコープのトークンを取得した後、改変したリクエストボディを送ることで verify レスポンスの `scope: write` を偽造しようとする。
 **結果**: BLOCKED — `/tokens/verify` は生のトークン文字列のみを受け入れる; スコープは DB 行から読み取られ、クライアントが提供したフィールドからではない。クライアントは返されるスコープに影響を与えられない。
 
 ---
@@ -264,10 +264,10 @@ if ($token['revoked']) {
 | ATK-09 | 存在しないユーザーへのトークン発行 | 🚫 BLOCKED |
 | ATK-10 | 二重失効の競合状態 | 🚫 BLOCKED |
 | ATK-11 | パスに負の値/文字列の userId | 🚫 BLOCKED |
-| ATK-12 | verify ボディ経由のスコープダウングレード | 🚫 BLOCKED |
+| ATK-12 | verify ボディ経由のスコープ昇格 | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE、0 EXPOSED**
-重大な発見なし。ハッシュのみのストレージ、スコープ enum 強制、二重 IDOR チェックが堅固な防御面を形成しています。
+重大な問題は見つかりませんでした。ハッシュのみのストレージ、スコープ enum 強制、二重 IDOR チェックが堅固な防御を形成しています。
 
 ---
 
@@ -275,7 +275,7 @@ if ($token['revoked']) {
 
 | アンチパターン | リスク |
 |---|---|
-| 生のトークンを DB に保存する | DB 読み取り漏洩がすべてのトークンを露出する; ユーザーアクションなしにトークンをローテーションできない |
+| 生のトークンを DB に保存する | DB の内容が漏洩するとすべてのトークンが露出する; ユーザーの操作なしにトークンをローテーションできない |
 | トークンハッシュに MD5/SHA-1 を使用する | 衝突攻撃; SHA-256 または BLAKE2 を優先する |
 | 任意のスコープ文字列を受け入れる | `tryFrom()` バリデーションなしでは `superadmin` スコープを発行できる |
 | 失効時に所有権チェックがない | 任意の認証済みユーザーが任意のトークンを失効させられる（IDOR） |
