@@ -1,13 +1,13 @@
 # Votre première API en 10 minutes
 
-Ce tutoriel vous guide de zéro à une API JSON fonctionnelle avec NENE2.
+Ce tutoriel vous mène de zéro à une API JSON fonctionnelle avec NENE2.
 
-À la fin vous aurez :
+À la fin, vous aurez :
 - une API locale qui répond aux requêtes HTTP
 - un endpoint `/hello` qui retourne du JSON
 - une compréhension du flux des requêtes à travers le framework
 
-**Pour qui** : Les développeurs qui connaissent JavaScript ou Python mais n'ont jamais utilisé PHP. Si vous avez utilisé Express ou FastAPI, les concepts se transposent directement.
+**Pour qui** : les développeurs qui connaissent JavaScript ou Python mais n'ont jamais utilisé PHP. Si vous avez utilisé Express ou FastAPI, les concepts se transposent directement.
 
 **Durée** : environ 10 minutes.
 
@@ -120,7 +120,7 @@ echo $response->getBody();
 
 - `require .../vendor/autoload.php` — charge tous les paquets installés, comme `import` en JS
 - `$psr17 = new Psr17Factory()` — crée des factories d'objets HTTP (en somme, des constructeurs de requêtes/réponses)
-- `RuntimeApplicationFactory` — assemble le pipeline middleware complet
+- `RuntimeApplicationFactory` — assemble le pipeline de middlewares complet
 - `routeRegistrars` — là où vous ajoutez vos propres routes (voir les docs HOWTO)
 - `$router->get('/hello', ...)` — enregistre une route GET, comme `app.get('/hello', ...)` dans Express
 - `$json->create([...])` — construit une réponse JSON depuis un tableau PHP
@@ -133,7 +133,7 @@ echo $response->getBody();
 php -S localhost:8080 -t public
 ```
 
-C'est le serveur de développement intégré de PHP. C'est l'équivalent de `npm run dev` — pas pour la production, mais parfait pour le développement local.
+Il s'agit du serveur de développement intégré à PHP. C'est l'équivalent de `npm run dev` : à ne pas utiliser en production, mais parfait pour le développement local.
 
 Vous devriez voir :
 
@@ -173,7 +173,7 @@ curl http://localhost:8080/health
 }
 ```
 
-C'est votre première API en fonctionnement. Voyons ce qui est également inclus.
+Votre première API fonctionne désormais. Voyons ce que NENE2 inclut d'autre.
 
 ---
 
@@ -247,17 +247,17 @@ services:
     working_dir: /var/www/html
 ```
 
-Puis installez Composer à l'intérieur du conteneur :
+Puis installez Composer et NENE2 à l'intérieur du conteneur :
 
 ```bash
 docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^0.4"
 ```
 
-Suivez les étapes 3 à 4 ci-dessus pour créer `.env` et `public/index.php`, puis :
+Suivez les étapes 3 et 4 ci-dessus pour créer `.env` et `public/index.php`, puis :
 
 ```bash
 docker compose up -d
 curl http://localhost:8080/hello
 ```
 
-Pour une configuration Docker plus complète avec support MySQL, consultez le [guide de configuration du dépôt NENE2](../development/setup.md).
+Pour une configuration Docker plus complète avec prise en charge de MySQL, consultez le [guide de configuration du dépôt NENE2](../development/setup.md).

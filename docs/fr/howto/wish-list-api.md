@@ -1,6 +1,6 @@
 # How-to : API de liste de souhaits (Évaluation de sécurité VULN-A~L)
 
-Ce guide démontre une API de liste de souhaits personnelle avec CRUD complet, override admin et durcissement de sécurité couvrant VULN-A à VULN-L.
+Ce guide présente une API de liste de souhaits personnelle avec CRUD complet, privilèges admin et durcissement de la sécurité couvrant VULN-A à VULN-L.
 
 ## Vue d'ensemble du pattern
 
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_wishes_user ON wishes (user_id, priority DESC, id
 
 ## VULN-A : Injection SQL
 
-Toutes les requêtes utilisent des instructions préparées PDO avec des espaces réservés nommés. Le titre `'; DROP TABLE wishes; --` est stocké verbatim sans dommage :
+Toutes les requêtes utilisent des instructions préparées PDO avec des marqueurs nommés. Le titre `'; DROP TABLE wishes; --` est stocké tel quel, sans causer de dommage :
 
 ```php
 $this->pdo->prepare(
@@ -66,7 +66,7 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 
 ## VULN-D : Admin Fail-Closed
 
-Un `adminKey` vide n'accorde jamais de privilèges admin. Sans cette garde, un déploiement non configuré traiterait chaque en-tête `X-Admin-Key: ` comme valide :
+Un `adminKey` vide n'accorde jamais de privilèges admin. Sans cette garde, un déploiement non configuré traiterait un en-tête `X-Admin-Key: ` absent ou vide comme valide :
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -80,7 +80,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G : ReDoS
 
-Les paramètres de chemin ID sont validés avec `ctype_digit()` au lieu de patterns regex qui pourraient être sujets au ReDoS :
+Les ID passés en paramètre de chemin sont validés avec `ctype_digit()` au lieu de patterns regex qui pourraient être sujets au ReDoS :
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {

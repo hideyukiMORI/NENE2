@@ -2,9 +2,9 @@
 
 > **Référence FT** : FT68 (`NENE2-FT/approvallog`) — API de workflow d'approbation
 
-Démontre un workflow d'approbation multi-étapes où une demande progresse à travers des états définis
+Présente un workflow d'approbation multi-étapes où une demande progresse à travers des états définis
 (Draft → Submitted → UnderReview → Approved/Rejected). Les transitions invalides
-retournent 409 Conflict. La machine d'états est encodée directement dans l'enum backed
+retournent 409 Conflict. La machine à états est encodée directement dans l'enum backed
 `ApprovalStatus` en utilisant une méthode `allowedTransitions()`.
 
 ---
@@ -24,19 +24,19 @@ Draft ──submit──▶ Submitted ──review──▶ UnderReview
 | État | Description |
 |-------|-------------|
 | `draft` | Créée mais pas encore soumise |
-| `submitted` | En attente d'attribution de révision |
-| `under_review` | Réviseur assigné et en cours de révision |
+| `submitted` | En attente d'attribution à un réviseur |
+| `under_review` | Réviseur assigné, révision en cours |
 | `approved` | Approbation finale accordée |
-| `rejected` | Rejetée avec une raison obligatoire |
+| `rejected` | Rejetée avec un motif obligatoire |
 
-Une demande rejetée peut être retravaillée (retournée à `draft`) pour révision et resoumission.
-Une demande approuvée n'a plus de transitions.
+Une demande rejetée peut être retravaillée (remise à l'état `draft`) pour être corrigée et soumise à nouveau.
+Une demande approuvée n'a plus aucune transition possible.
 
 ---
 
 ## Règles de transition encodées dans l'enum
 
-Les règles de transition d'état vivent dans l'enum — pas dans le repository ni dans le contrôleur :
+Les règles de transition d'état se trouvent dans l'enum, et non dans le repository ou le contrôleur :
 
 ```php
 enum ApprovalStatus: string
@@ -67,7 +67,7 @@ enum ApprovalStatus: string
 ```
 
 `canTransitionTo()` est la source unique de vérité pour savoir si une transition est valide.
-Ajouter une nouvelle transition autorisée signifie mettre à jour uniquement `allowedTransitions()`.
+Pour ajouter une nouvelle transition autorisée, il suffit de mettre à jour `allowedTransitions()`.
 
 ---
 
@@ -77,11 +77,11 @@ Ajouter une nouvelle transition autorisée signifie mettre à jour uniquement `a
 |--------|-------------------------------|----------------------------------------|
 | `POST` | `/requests` | Créer une demande en draft |
 | `GET` | `/requests` | Lister toutes les demandes (filtre `?status=`) |
-| `GET` | `/requests/{id}` | Obtenir une demande unique |
+| `GET` | `/requests/{id}` | Obtenir une demande |
 | `POST` | `/requests/{id}/submit` | Draft → Submitted |
 | `POST` | `/requests/{id}/review` | Submitted → UnderReview (assigne le réviseur) |
 | `POST` | `/requests/{id}/approve` | UnderReview → Approved |
-| `POST` | `/requests/{id}/reject` | UnderReview → Rejected (raison requise) |
+| `POST` | `/requests/{id}/reject` | UnderReview → Rejected (motif requis) |
 | `POST` | `/requests/{id}/rework` | Rejected → Draft (efface réviseur/note) |
 
 ---
@@ -108,8 +108,8 @@ public function submit(int $id, string $now): ?ApprovalRequest
 }
 ```
 
-Retourner `null` pour "non trouvé" et "transition invalide" est une simplification délibérée.
-En production, distinguer entre 404 (non trouvé) et 409 (trouvé mais transition invalide)
+Retourner `null` à la fois pour "non trouvé" et pour "transition invalide" est une simplification délibérée.
+En production, distinguer 404 (non trouvé) de 409 (trouvé mais transition invalide)
 en retournant un résultat typé ou en levant des exceptions de domaine.
 
 Le contrôleur mappe `null → 409 Conflict` :
@@ -161,7 +161,7 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Un rejet sans raison renvoie 422. Approuver sans note est autorisé — le champ `note`
+Un rejet sans motif renvoie 422. Approuver sans note est autorisé — le champ `note`
 est optionnel pour les approbations.
 
 ---
@@ -201,8 +201,8 @@ CREATE TABLE requests (
 );
 ```
 
-Les colonnes nullable (`reviewer`, `review_note`, `reviewed_at`, mais pas `submitted_at`) sont remises à
-`NULL` au retravail, gardant le schéma propre sans ajouter une colonne `rework_count`.
+Les colonnes de révision nullables (`reviewer`, `review_note`, `reviewed_at`, mais pas `submitted_at`) sont remises à
+`NULL` lors du retravail, ce qui garde le schéma propre sans ajouter de colonne `rework_count`.
 
 > **Amélioration** : ajouter un `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))`
 > comme garde-fou au niveau DB correspondant aux valeurs d'enum.
@@ -236,7 +236,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 
 ## Ajouter une nouvelle transition
 
-Pour ajouter un état `cancelled` atteignable depuis n'importe quel état non terminal :
+Pour ajouter un état `cancelled` atteignable depuis n'importe quel état antérieur à l'approbation ou au rejet :
 
 1. Ajouter `case Cancelled = 'cancelled';` à `ApprovalStatus`.
 2. Mettre à jour `allowedTransitions()` pour `Draft`, `Submitted` et `UnderReview` pour
@@ -252,7 +252,7 @@ la garde de transition.
 
 ## Howtos associés
 
-- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — cycle de vie draft → publication (machine d'états plus simple)
+- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — cycle de vie draft → publication (machine à états plus simple)
 - [`media-watchlist.md`](media-watchlist.md) — validation d'enum backed avec `tryFrom()`
 - [`add-custom-route.md`](add-custom-route.md) — pattern d'endpoint d'action POST
 - [`multi-step-workflow.md`](multi-step-workflow.md) — patterns génériques de workflow multi-étapes

@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT337 (`NENE2-FT/shortlog`) — Raccourcisseur d'URL avec blocage SSRF (IPs privées, loopback, link-local, schémas dangereux), validation de slug, prévention d'assignation de masse, validation de date ISO 8601, parsing de limite sécurisé contre ReDoS, 50+ tests PASS.
 
-Ce guide montre comment construire un raccourcisseur d'URL qui accepte uniquement les URLs publiques sûres, valide les slugs, prévient l'assignation de masse, et protège contre le Server-Side Request Forgery (SSRF).
+Ce guide montre comment construire un raccourcisseur d'URL qui accepte uniquement les URLs publiques sûres, valide les slugs, empêche l'assignation de masse et protège contre le Server-Side Request Forgery (SSRF).
 
 ## Schéma
 
@@ -96,7 +96,7 @@ POST /links  {"original_url": "https://..."+"x".repeat(2030)}  → 422  // trop 
 
 ## Prévention SSRF
 
-Bloquer les URLs qui feraient appeler l'infrastructure interne par le serveur :
+Bloquer les URLs qui amèneraient le serveur à appeler l'infrastructure interne :
 
 ### Schémas bloqués
 
@@ -239,7 +239,7 @@ X-User-Id: 2
 → 404  // PAS 403 — prévient l'énumération
 ```
 
-Le lien existe mais la recherche est scopée à `WHERE slug = ? AND user_id = ?`. Une non-correspondance retourne 404 comme si le lien n'existait pas.
+Le lien existe, mais la recherche est limitée par `WHERE slug = ? AND user_id = ?`. En l'absence de correspondance, la réponse est 404, comme si le lien n'existait pas.
 
 ---
 
@@ -248,10 +248,10 @@ Le lien existe mais la recherche est scopée à `WHERE slug = ? AND user_id = ?`
 | Anti-pattern | Risque |
 |---|---|
 | Autoriser `http://localhost` ou `http://127.0.0.1` | Le serveur récupère son propre endpoint d'administration via le lien court |
-| Ignorer la vérification de résolution DNS | L'attaquant enregistre `evil.example.com` → enregistrement A `10.0.0.1` pour contourner la vérification d'IP littérale |
-| Autoriser le schéma `javascript:` | XSS via shortlink dans tout navigateur qui ouvre la redirection |
+| Ignorer la vérification de résolution DNS | L'attaquant fait pointer l'enregistrement A de `evil.example.com` vers `10.0.0.1` pour contourner la vérification d'IP littérale |
+| Autoriser le schéma `javascript:` | XSS via le lien court dans tout navigateur qui ouvre la redirection |
 | Autoriser le schéma `file://` | Le serveur lit `/etc/passwd` si le raccourcisseur récupère l'URL à la création |
 | Accepter `click_count` depuis le corps de la requête | L'attaquant gonfle les métriques de clics |
-| Pas de restriction de longueur/charset sur le slug | `slug = "' OR 1=1--"` passe la validation, atteint SQL |
-| Utiliser regex `/^\d+$/` pour la validation de limite | ReDoS sur de longs payloads mêlant chiffres et autres caractères |
-| Accepter `created_at` depuis le corps de la requête | L'usurpation de temps corrompt la piste d'audit |
+| Pas de restriction de longueur/charset sur le slug | `slug = "' OR 1=1--"` passe la validation et atteint la requête SQL |
+| Utiliser la regex `/^\d+$/` pour la validation de limite | ReDoS sur de longs payloads mêlant chiffres et autres caractères |
+| Accepter `created_at` depuis le corps de la requête | La falsification de l'horodatage corrompt la piste d'audit |

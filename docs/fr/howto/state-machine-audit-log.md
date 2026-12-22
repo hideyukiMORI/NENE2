@@ -3,7 +3,7 @@
 > **Référence FT** : FT237 (`NENE2-FT/statemachinelog`) — Machine à états avec journal d'audit
 > **VULN** : FT237 — audit de sécurité / vulnérabilité (V-01 à V-10)
 
-Démontre une API de machine à états où chaque transition est enregistrée dans une table de journal
+Ce guide présente une API de machine à états où chaque transition est enregistrée dans une table de journal
 d'audit immuable. Le statut actuel est stocké dans la commande ; l'historique complet est conservé dans une
 table `order_transitions` séparée. `InvalidTransitionException` fournit des réponses 409 structurées
 avec le contexte `from` et `to`.
@@ -14,7 +14,7 @@ avec le contexte `from` et `to`.
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `POST` | `/orders` | Créer une commande (démarre comme `draft`) |
+| `POST` | `/orders` | Créer une commande (état initial : `draft`) |
 | `GET` | `/orders/{id}` | Obtenir l'état actuel de la commande |
 | `POST` | `/orders/{id}/transitions` | Appliquer une transition d'état |
 | `GET` | `/orders/{id}/transitions` | Lister l'historique complet des transitions |
@@ -52,14 +52,14 @@ enum OrderStatus: string
 ```
 
 Les états terminaux (`approved`, `rejected`, `cancelled`) retournent une liste vide — ils
-ne peuvent plus transitionner.
+n'autorisent plus aucune transition.
 
 ---
 
 ## InvalidTransitionException → 409 avec contexte
 
 Quand un appelant demande une transition illégale, l'exception porte les états from et to
-comme données structurées pour la réponse d'erreur :
+dans son message :
 
 ```php
 final class InvalidTransitionException extends \RuntimeException
@@ -73,7 +73,7 @@ final class InvalidTransitionException extends \RuntimeException
 }
 ```
 
-Le contrôleur inclut `from` et `to` dans l'extension Problem Details :
+Le contrôleur inclut `from` et `to` comme membres d'extension Problem Details :
 
 ```php
 try {
@@ -109,7 +109,7 @@ analyser la chaîne `detail`.
 
 ## Journal d'audit de transition : pattern double-écriture
 
-Chaque transition réussie met à jour le statut de la commande ET insère un enregistrement de journal de manière atomique :
+Chaque transition réussie met à jour le statut de la commande ET insère un enregistrement de journal :
 
 ```php
 public function transition(int $orderId, OrderStatus $targetStatus, string $now): Order
@@ -136,9 +136,9 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 }
 ```
 
-> **Note sur l'atomicité** : Sans transaction enveloppante, une défaillance entre le UPDATE et
+> **Note sur l'atomicité** : Sans transaction englobante, une défaillance entre l'UPDATE et
 > l'INSERT laisse la commande dans le nouvel état sans enregistrement de journal. Envelopper les deux instructions dans une
-> transaction pour une vraie atomicité. Le mode WAL de SQLite rend cela sûr sous accès concurrent.
+> transaction pour une vraie atomicité. Le mode WAL de SQLite rend l'opération sûre en cas d'accès concurrents.
 
 ---
 
@@ -163,7 +163,7 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 );
 ```
 
-`order_transitions` est en append-only par conception — aucun endpoint UPDATE ou DELETE n'existe pour
+`order_transitions` est append-only par conception — aucun endpoint UPDATE ou DELETE n'existe pour
 elle. L'historique complet des transitions est préservé pour l'audit.
 
 ---
@@ -180,7 +180,7 @@ elle. L'historique complet des transitions est préservé pour l'audit.
 }
 ```
 
-La liste est ordonnée par `id ASC` donc l'historique est chronologique.
+La liste est triée par `id ASC` ; l'historique est donc chronologique.
 
 ---
 
@@ -188,7 +188,7 @@ La liste est ordonnée par `id ASC` donc l'historique est chronologique.
 
 ### V-01 — Pas d'authentification sur aucun endpoint
 
-**Attaque** : Créer des commandes et appliquer des transitions sans credentials.
+**Attaque** : Créer des commandes et appliquer des transitions sans s'authentifier.
 
 ```bash
 curl -s -X POST http://localhost:8200/orders/1/transitions \
@@ -199,7 +199,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 **Observé** : `200 OK` — aucun token requis. N'importe qui peut approuver ou annuler n'importe quelle commande.
 
 **Verdict** : **EXPOSED** (par conception pour la démo FT237). Ajouter l'authentification et
-l'autorisation : protéger les transitions derrière un rôle (soumetteur vs réviseur), et restreindre
+l'autorisation : réserver les transitions à un rôle (demandeur ou réviseur) et restreindre
 chaque commande à son propriétaire.
 
 ---
@@ -222,7 +222,7 @@ tous les statuts valides.
 
 ### V-03 — Transition illégale (état terminal → actif)
 
-**Attaque** : Essayer de transitionner depuis `approved` ou `cancelled` vers un autre statut.
+**Attaque** : Essayer de passer de `approved` ou `cancelled` à un autre statut.
 
 ```json
 {"status": "submitted"}   // depuis approved
@@ -230,7 +230,7 @@ tous les statuts valides.
 ```
 
 **Observé** : `canTransitionTo()` retourne `false` → `InvalidTransitionException` →
-`409 Conflict` avec contexte `from`/`to` dans le corps de la réponse.
+`409 Conflict` avec le contexte `from`/`to` dans le corps de la réponse.
 
 **Verdict** : **BLOCKED** — la machine à états impose toutes les règles de transition au niveau du domaine.
 
@@ -248,7 +248,7 @@ GET /orders/1.5
 **Observé** : `(int) 'abc'` = 0, `(int) '1.5'` = 1. Pour `abc`, `findById(0)` retourne
 `null` → `404 Not Found`. Pour `1.5`, si la commande 1 existe elle est retournée — troncature silencieuse.
 
-**Verdict** : **PARTIALLY BLOCKED** — les chaînes non numériques se résolvent en 404. Les flottants sont
+**Verdict** : **PARTIALLY BLOCKED** — les chaînes non numériques aboutissent à un 404. Les flottants sont
 silencieusement tronqués. Ajouter une garde `ctype_digit()` pour la validation stricte.
 
 ---
@@ -261,8 +261,8 @@ silencieusement tronqués. Ajouter une garde `ctype_digit()` pour la validation 
 GET /orders/1/transitions
 ```
 
-**Observé** : `200 OK` — historique complet retourné sans vérification de propriété ou d'authentification.
-L'historique révèle qui a soumis, approuvé ou annulé la commande (via
+**Observé** : `200 OK` — historique complet retourné sans aucune vérification de propriété ni d'authentification.
+L'historique révèle quand la commande a été soumise, approuvée ou annulée (via
 les timestamps, bien qu'aucun acteur ne soit enregistré).
 
 **Verdict** : **EXPOSED** — pas de modèle de propriété. Ajouter un champ `created_by` aux commandes et
@@ -300,7 +300,7 @@ restreindre les lectures d'historique au propriétaire ou aux réviseurs autoris
 — `submitted` n'est pas dans la liste. `canTransitionTo(submitted)` retourne `false` →
 `409 Conflict`.
 
-**Verdict** : **BLOCKED** — les auto-transitions sont implicitement rejetées par la machine à états.
+**Verdict** : **BLOCKED** — les transitions vers le même statut sont implicitement rejetées par la machine à états.
 
 ---
 
@@ -316,7 +316,7 @@ POST /orders/1/transitions {"status":"rejected"}  // requête concurrente B
 **Observé** : Les deux requêtes récupèrent la commande (statut = `submitted`) avant qu'aucun
 UPDATE ne s'exécute. Les deux voient `canTransitionTo()` = true. Les deux exécutent l'UPDATE — le second UPDATE
 écrase le premier. Un enregistrement de journal de transition par requête est inséré, mais la commande
-se termine dans le statut écrit en dernier. L'historique montre les deux transitions, ce qui est
+se retrouve dans le dernier statut écrit. L'historique montre les deux transitions, ce qui est
 incohérent (ex. `submitted → approved`, puis `submitted → rejected`).
 
 **Verdict** : **EXPOSED** — envelopper la séquence `findById` + `canTransitionTo` + `UPDATE` +
@@ -332,7 +332,7 @@ incohérent (ex. `submitted → approved`, puis `submitted → rejected`).
 {"title": "   "}
 ```
 
-**Observé** : `trim($body['title'])` réduit à `""` → la vérification `title === ''` se déclenche →
+**Observé** : `trim($body['title'])` renvoie `""` → la vérification `title === ''` se déclenche →
 `422 Unprocessable Entity`.
 
 **Verdict** : **BLOCKED** — `trim()` avant la vérification de chaîne vide gère les entrées composées uniquement d'espaces.
@@ -367,15 +367,15 @@ if (mb_strlen($title) > 500) {
 | V-02 | Valeur de statut invalide | BLOCKED |
 | V-03 | Transition illégale depuis un état terminal | BLOCKED |
 | V-04 | ID de commande non numérique | PARTIALLY BLOCKED |
-| V-05 | Historique de transitions non scopé à l'appelant | EXPOSED |
-| V-06 | Injection SQL via le body status | BLOCKED |
-| V-07 | Auto-transition (même statut) | BLOCKED |
+| V-05 | Historique de transitions non limité à l'appelant | EXPOSED |
+| V-06 | Injection SQL via le champ status du body | BLOCKED |
+| V-07 | Transition vers le même statut | BLOCKED |
 | V-08 | Condition de course sur les transitions concurrentes | EXPOSED |
 | V-09 | Titre composé uniquement d'espaces | BLOCKED |
 | V-10 | Longueur de titre non bornée | EXPOSED |
 
 **Vulnérabilités réelles à corriger avant la production** :
-1. **V-01 / V-05** — Ajouter l'authentification et l'autorisation (scopage de propriété)
+1. **V-01 / V-05** — Ajouter l'authentification et l'autorisation (accès limité au propriétaire)
 2. **V-08** — Envelopper la transition dans une transaction
 3. **V-10** — Ajouter une limite de longueur pour le titre
 4. **V-04** — Ajouter une garde `ctype_digit()` pour les paramètres ID
@@ -386,5 +386,5 @@ if (mb_strlen($title) > 500) {
 
 - [`approval-workflow.md`](approval-workflow.md) — Machine à états basée sur enum avec endpoints d'action séparés
 - [`audit-trail.md`](audit-trail.md) — Patterns de journal d'audit append-only
-- [`transactions.md`](transactions.md) — Envelopper les séquences multi-écriture dans une transaction
+- [`transactions.md`](transactions.md) — Envelopper les séquences de plusieurs écritures dans une transaction
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — Prévention IDOR

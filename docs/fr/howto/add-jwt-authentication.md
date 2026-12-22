@@ -11,14 +11,14 @@ Sinon, commencez par [Ajouter une route personnalisée](./add-custom-route.md).
 ## Vue d'ensemble
 
 NENE2 fournit le middleware et les interfaces nécessaires ; votre application fournit
-l'implémentation concrète du JWT issuer, le câblage du verifier et la logique métier.
+l'implémentation concrète de l'émetteur de JWT, le câblage du vérificateur et la logique métier.
 
 | Classe / Interface | Rôle |
 |---|---|
 | `TokenIssuerInterface` | Contrat pour émettre un JWT signé |
 | `TokenVerifierInterface` | Contrat pour vérifier un JWT et retourner les claims |
-| `LocalBearerTokenVerifier` | Implémentation HS256 de développement (les deux interfaces) |
-| `BearerTokenMiddleware` | Middleware PSR-15 qui impose le Bearer token sur les requêtes |
+| `LocalBearerTokenVerifier` | Implémentation HS256 des deux interfaces, réservée au développement |
+| `BearerTokenMiddleware` | Middleware PSR-15 qui exige un token Bearer dans les requêtes |
 | `RuntimeApplicationFactory` | Accepte tout `MiddlewareInterface` en tant que `$authMiddleware` |
 
 ---
@@ -167,7 +167,7 @@ $userId = (int) ($claims['sub'] ?? 0);
 
 ## Étape 5 — Retourner 403 pour les ressources d'autres utilisateurs
 
-Les vérifications de propriété appartiennent au UseCase, pas au middleware :
+Les vérifications de propriété relèvent du use case, pas du middleware :
 
 ```php
 if ($task->userId !== $requestingUserId) {
@@ -175,14 +175,14 @@ if ($task->userId !== $requestingUserId) {
 }
 ```
 
-Mappez `AccessDeniedException` vers 403 via un `DomainExceptionHandlerInterface`.
+Associez `AccessDeniedException` au code 403 via un `DomainExceptionHandlerInterface`.
 
 ---
 
 ## Pour la production : utiliser une bibliothèque JWT
 
 Implémentez `TokenVerifierInterface` et `TokenIssuerInterface` avec une bibliothèque JWT
-comme `firebase/php-jwt` et injectez-la à la place de `LocalBearerTokenVerifier`.
+comme `firebase/php-jwt` et injectez cette implémentation à la place de `LocalBearerTokenVerifier`.
 
 ---
 

@@ -3,10 +3,10 @@
 > **Référence FT** : FT249 (`NENE2-FT/contentvlog`) — API de versionnage d'articles
 > **VULN** : FT249 — évaluation de vulnérabilité (V-01 à V-10)
 
-Démontre un système de versionnage d'articles où une colonne entière `current_version`
-sur la table `articles` trace la dernière version, chaque mise à jour s'ajoute à
+Présente un système de versionnage d'articles où une colonne de type entier `current_version`
+sur la table `articles` indique la dernière version, chaque mise à jour ajoute une ligne à
 `article_versions`, et le retour arrière crée une nouvelle version à partir du contenu historique.
-Inclut une évaluation des vulnérabilités de la conception non authentifiée.
+Inclut une évaluation des vulnérabilités de cette conception sans authentification.
 
 ---
 
@@ -19,7 +19,7 @@ Inclut une évaluation des vulnérabilités de la conception non authentifiée.
 | `PUT` | `/articles/{id}` | Mettre à jour un article (crée une nouvelle version) |
 | `GET` | `/articles/{id}/versions` | Lister l'historique des versions (métadonnées uniquement) |
 | `GET` | `/articles/{id}/versions/{version}` | Obtenir une version spécifique |
-| `POST` | `/articles/{id}/rollback` | Retour arrière à une version (crée une nouvelle version) |
+| `POST` | `/articles/{id}/rollback` | Revenir à une version (crée une nouvelle version) |
 
 ---
 
@@ -56,14 +56,14 @@ La colonne `current_version` stocke le numéro de version du contenu actuel.
 |---|---|---|
 | Schéma | Colonne sur la table `articles` | Colonne sur la table `versions` |
 | Recherche de la version actuelle | `SELECT * FROM articles WHERE id = ?` (pas de JOIN) | `LEFT JOIN ... ON dv.is_current = 1` |
-| Suivi du numéro de version | Entier explicite sur la ligne parente | Implicite depuis le comptage des lignes ou MAX |
+| Suivi du numéro de version | Entier explicite sur la ligne parente | Implicite, déduit du nombre de lignes ou de MAX |
 | Atomicité | Mettre à jour l'article + insérer la version (2 écritures) | Mettre à jour le flag + INSERT (2 écritures) |
 
 ---
 
 ## Création : initialisation en deux écritures
 
-Créer un article écrit dans les deux tables :
+La création d'un article entraîne une écriture dans les deux tables :
 
 ```php
 $id = $this->db->insert(
@@ -108,8 +108,8 @@ public function update(int $id, string $title, string $body, string $now): bool
 
 Le numéro de version est lu, incrémenté en PHP, puis réécrit. Sans transaction,
 les mises à jour concurrentes peuvent produire des numéros de version en doublon — la
-contrainte `UNIQUE(article_id, version)` détectera ceci, mais l'`UPDATE` vers
-`articles` peut réussir avant que l'`INSERT` vers `article_versions` échoue, laissant
+contrainte `UNIQUE(article_id, version)` détectera cela, mais l'`UPDATE` de
+`articles` peut réussir avant que l'`INSERT` dans `article_versions` n'échoue, laissant
 le `current_version` de l'article en avance sur son historique.
 
 ---
@@ -178,7 +178,7 @@ un contenu potentiellement volumineux dans la réponse de liste.
 ou énumérer tout l'historique des versions.
 
 **Verdict** : **EXPOSÉ** — ajouter l'authentification (clé API, JWT ou session). La mise à jour/retour arrière
-devrait nécessiter que le propriétaire de l'article soit authentifié.
+devrait exiger que l'appelant soit authentifié en tant que propriétaire de l'article.
 
 ---
 
@@ -187,10 +187,10 @@ devrait nécessiter que le propriétaire de l'article soit authentifié.
 **Risque** : Même avec l'authentification, il n'y a pas de requête scopée par propriétaire. Tout utilisateur authentifié
 peut mettre à jour l'article de n'importe quel autre utilisateur.
 
-**Impact** : Sans `WHERE id = ? AND owner_id = ?`, les IDs d'article sont énumérables et
+**Impact** : Sans `WHERE id = ? AND owner_id = ?`, les articles sont énumérables et
 modifiables par quiconque a un token valide.
 
-**Verdict** : **EXPOSÉ** — ajouter une colonne `owner_id` à `articles`. Appliquer la propriété
+**Verdict** : **EXPOSÉ** — ajouter une colonne `owner_id` à `articles`. Vérifier la propriété
 avec `WHERE id = ? AND owner_id = ?` dans toutes les opérations d'écriture.
 
 ---
@@ -202,20 +202,20 @@ avec `WHERE id = ? AND owner_id = ?` dans toutes les opérations d'écriture.
 **Impact** : Un attaquant peut énumérer l'historique des brouillons que l'auteur n'avait peut-être pas
 l'intention de rendre public.
 
-**Verdict** : **EXPOSÉ** — scopez toutes les lectures par propriétaire : seul le propriétaire de l'article (ou les rôles
+**Verdict** : **EXPOSÉ** — limiter toutes les lectures au propriétaire : seul le propriétaire de l'article (ou les rôles
 avec une permission de lecture explicite) devrait voir l'historique des versions.
 
 ---
 
 ### V-04 — Condition de course sur l'incrément du numéro de version
 
-**Risque** : `update()` lit `current_version`, incrémente en PHP, puis réécrit.
+**Risque** : `update()` lit `current_version`, l'incrémente en PHP, puis réécrit la valeur.
 Aucune transaction ni verrou de ligne n'enveloppe la séquence lecture-écriture.
 
 **Attaque** : Deux requêtes `PUT /articles/1` concurrentes lisent toutes les deux `current_version = 3`.
 Les deux calculent `nextVersion = 4`. L'une réussit (insère la version 4) ; l'autre échoue
-à la contrainte `UNIQUE(article_id, version)` — mais l'`UPDATE articles` peut avoir
-déjà réussi pour les deux requêtes, chacune définissant `current_version = 4`, avec seulement un enregistrement de version
+sur la contrainte `UNIQUE(article_id, version)` — mais l'`UPDATE articles` peut avoir
+déjà réussi pour les deux requêtes, chacune définissant `current_version = 4`, avec un seul enregistrement de version
 dans l'historique.
 
 **Verdict** : **EXPOSÉ** — envelopper `find` + `UPDATE` + `INSERT` dans une transaction DB.
@@ -243,8 +243,8 @@ comme texte littéral.
 **Risque** : `GET /articles/{id}/versions` retourne l'historique complet des versions sans
 pagination ni limite.
 
-**Impact** : Un article avec des milliers de versions retourne toutes les lignes dans une seule réponse,
-causant une pression mémoire et des requêtes lentes.
+**Impact** : Pour un article comptant des milliers de versions, l'endpoint retourne toutes les lignes dans une seule réponse,
+ce qui entraîne une forte consommation de mémoire et des requêtes lentes.
 
 **Verdict** : **EXPOSÉ** — ajouter la pagination (`LIMIT ? OFFSET ?`) à l'endpoint de liste
 des versions. Envisager de plafonner le nombre maximum de versions par article.
@@ -258,7 +258,7 @@ transaction DB englobante.
 
 **Impact** : Si la seconde écriture échoue (ex. violation de contrainte, erreur de connexion),
 le système se retrouve dans un état incohérent : `articles.current_version` peut différer du
-comptage des lignes `article_versions`, ou un article peut exister sans enregistrement de version.
+nombre de lignes de `article_versions`, ou un article peut exister sans enregistrement de version.
 
 **Verdict** : **EXPOSÉ** — envelopper les écritures appariées dans `DatabaseTransactionManagerInterface::transactional()`.
 
@@ -315,7 +315,7 @@ aucun cas particulier n'est nécessaire.
 
 | # | Vulnérabilité | Verdict |
 |---|---------------|---------|
-| V-01 | Pas d'authentification sur les endpoints d'écriture | EXPOSÉ |
+| V-01 | Pas d'authentification, quel que soit l'endpoint | EXPOSÉ |
 | V-02 | Pas de vérification de propriété (n'importe quel utilisateur peut modifier n'importe quel article) | EXPOSÉ |
 | V-03 | IDOR sur l'historique des versions | EXPOSÉ |
 | V-04 | Condition de course sur l'incrément du numéro de version | EXPOSÉ |
@@ -327,7 +327,7 @@ aucun cas particulier n'est nécessaire.
 | V-10 | Retour arrière vers la version 0 / négative | BLOQUÉ |
 
 **Corrections critiques avant la production** :
-1. **V-01 / V-02 / V-03** — Ajouter l'authentification et l'application de la propriété `owner_id`
+1. **V-01 / V-02 / V-03** — Ajouter l'authentification et la vérification de propriété via `owner_id`
 2. **V-04 / V-07** — Envelopper toutes les opérations multi-écriture dans `transactional()` ; utiliser un incrément de version atomique
 3. **V-06** — Ajouter la pagination `LIMIT ? OFFSET ?` à la liste des versions
 4. **V-09** — Ajouter la validation de la taille du body

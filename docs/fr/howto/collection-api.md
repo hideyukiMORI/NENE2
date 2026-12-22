@@ -1,8 +1,8 @@
 # How-to : API de collections (Listes curatives utilisateur)
 
-> **Référence FT** : FT299 (`NENE2-FT/collectionlog`) — Collections d'articles composées par les utilisateurs : visibilité is_public/private (404 aux non-propriétaires pour les collections privées), déduplication UNIQUE(collection_id, article_id), ordre par position, accès en écriture propriétaire uniquement, 20 tests / 34 assertions PASS.
+> **Référence FT** : FT299 (`NENE2-FT/collectionlog`) — Collections d'articles composées par les utilisateurs : visibilité publique/privée (404 renvoyé aux non-propriétaires pour les collections privées), déduplication UNIQUE(collection_id, article_id), ordre par position, accès en écriture réservé au propriétaire, 20 tests / 34 assertions PASS.
 
-Ce guide montre comment construire une API de collections personnalisées où les utilisateurs créent des listes nommées, y ajoutent des articles et contrôlent la visibilité public/privé.
+Ce guide montre comment construire une API de collections personnalisées où les utilisateurs créent des listes nommées, y ajoutent des articles et contrôlent la visibilité publique ou privée.
 
 ## Schéma
 
@@ -53,7 +53,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-Les non-propriétaires qui essaient d'accéder à une collection privée reçoivent 404 — pas 403. Cela empêche de divulguer l'existence des collections privées.
+Les non-propriétaires qui essaient d'accéder à une collection privée reçoivent 404 — pas 403. Cela évite de divulguer l'existence des collections privées.
 
 ## Accès en écriture propriétaire uniquement
 
@@ -63,7 +63,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Les opérations d'ajout, de retrait, de mise à jour et de suppression nécessitent que l'acteur soit le propriétaire de la collection. Contrairement à la visibilité, les échecs d'accès en écriture retournent 403 (l'existence de la collection est déjà connue à ce stade).
+Les opérations d'ajout, de retrait, de mise à jour et de suppression nécessitent que l'acteur soit le propriétaire de la collection. Contrairement aux échecs de visibilité, les échecs d'accès en écriture retournent 403 (l'existence de la collection est déjà connue à ce stade).
 
 ## UNIQUE(collection_id, article_id) — Déduplication
 
@@ -119,5 +119,5 @@ private function formatCollection(array $collection, array $items): array
 | Pas de `UNIQUE(collection_id, article_id)` | Même article ajouté deux fois ; entrées en doublon déroutantes |
 | Accepter la chaîne `"true"` pour `is_public` | Confusion de type : toute chaîne est vraie en comparaison lâche |
 | Pas de champ position | Les éléments apparaissent toujours dans l'ordre d'insertion ; pas de réordonnancement possible |
-| DELETE collection sans vérification de propriété | N'importe quel utilisateur supprime n'importe quelle collection |
+| DELETE d'une collection sans vérification de propriété | N'importe quel utilisateur peut supprimer n'importe quelle collection |
 | Exposer `item_count` sans inclure les éléments | Révèle la taille de la collection même aux non-propriétaires des collections privées |

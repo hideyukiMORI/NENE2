@@ -1,18 +1,18 @@
 # Comment construire un classement (système de ranking) avec NENE2
 
-Ce guide explique comment construire un leaderboard où les utilisateurs soumettent des scores, voient les classements et vérifient leur propre rang. Seul le meilleur score par utilisateur par leaderboard est conservé.
+Ce guide explique comment construire un leaderboard où les utilisateurs soumettent des scores, voient les classements et vérifient leur propre rang. Seul le meilleur score par utilisateur et par leaderboard est conservé.
 
 **Field Trial** : FT141  
 **Version NENE2** : ^1.5  
-**Sujets couverts** : pattern UPDATE meilleur score, calcul de rang avec COUNT(*), vérification de propriété de score, plafonnement de paramètre de requête, évaluation des vulnérabilités
+**Sujets couverts** : pattern UPDATE du meilleur score, calcul de rang avec COUNT(*), vérification de propriété de score, plafonnement de paramètre de requête, évaluation des vulnérabilités
 
 ---
 
 ## Ce que nous construisons
 
 - `POST /leaderboards` — créer un leaderboard
-- `POST /leaderboards/{id}/scores` — soumettre un score (conservé seulement si c'est un nouveau meilleur personnel)
-- `GET /leaderboards/{id}/rankings` — top N classements (score descendant, `?limit=N`)
+- `POST /leaderboards/{id}/scores` — soumettre un score (conservé seulement si c'est un nouveau meilleur score personnel)
+- `GET /leaderboards/{id}/rankings` — les N premiers du classement (score décroissant, `?limit=N`)
 - `GET /leaderboards/{id}/rankings/me` — rang et score de l'appelant
 - `DELETE /leaderboards/{id}/scores/{userId}` — supprimer son propre score (propriétaire seulement)
 
@@ -39,7 +39,7 @@ CREATE TABLE scores (
 );
 ```
 
-`UNIQUE (leaderboard_id, user_id)` — une ligne de score par utilisateur par leaderboard ; les mises à jour la remplacent.
+`UNIQUE (leaderboard_id, user_id)` — une ligne de score par utilisateur et par leaderboard ; un nouveau meilleur score personnel la remplace.
 
 ---
 
@@ -70,13 +70,13 @@ public function submitScore(int $leaderboardId, int $userId, int $score, string 
 }
 ```
 
-Retourne `true` quand le score est un nouveau meilleur personnel (utile pour le feedback UI), `false` quand ignoré.
+Retourne `true` quand le score est un nouveau meilleur score personnel (utile pour le retour dans l'interface), et `false` quand la soumission est ignorée.
 
 ---
 
 ## Calcul de rang avec COUNT(*)
 
-Au lieu d'une fonction fenêtre (`RANK()` n'est pas disponible dans toutes les versions SQLite), compter combien de scores sont plus élevés :
+Au lieu d'une fonction de fenêtrage (`RANK()` n'est pas disponible dans toutes les versions SQLite), compter combien de scores sont plus élevés :
 
 ```php
 public function getUserRank(int $leaderboardId, int $userId): ?int
@@ -109,7 +109,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-Toujours vérifier l'identité de l'appelant contre l'utilisateur cible avant DELETE. Sans cette vérification, tout utilisateur authentifié pourrait supprimer n'importe quel score.
+Toujours comparer l'identité de l'appelant à celle de l'utilisateur cible avant le DELETE. Sans cette vérification, tout utilisateur authentifié pourrait supprimer n'importe quel score.
 
 ---
 
@@ -123,7 +123,7 @@ if ($limit <= 0 || $limit > 100) {
 }
 ```
 
-Plafonner la limite pour empêcher `?limit=99999` de parcourir toute la table.
+Revenir à la valeur par défaut pour les valeurs hors plage empêche `?limit=99999` de parcourir toute la table.
 
 ---
 
@@ -133,7 +133,7 @@ Plafonner la limite pour empêcher `?limit=99999` de parcourir toute la table.
 |----|---------|---------|----------|
 | VULN-A | IDOR : supprimer le score d'un autre utilisateur | 403 | Pass |
 | VULN-B | Soumettre un score pour un autre utilisateur | 200 (autorisé) | Pass |
-| VULN-C | Injection SQL dans le nom de leaderboard | 201 (verbatim) | Pass |
+| VULN-C | Injection SQL dans le nom de leaderboard | 201 (stocké tel quel) | Pass |
 | VULN-D | X-User-Id manquant sur /rankings/me | 400 | Pass |
 | VULN-E | X-User-Id non numérique | pas 200 | Pass |
 | VULN-F | ID de leaderboard négatif | pas 200 | Pass |
@@ -153,7 +153,7 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 | Piège | Correction |
 |-------|------------|
 | Stocker tous les scores soumis au lieu du meilleur | Vérification `findScore()` avant INSERT ; UPDATE si plus élevé |
-| Utiliser RANK() qui peut ne pas exister dans SQLite | `COUNT(*) WHERE score > ?` donne un rang équivalent |
+| Utiliser RANK(), qui peut ne pas exister dans les anciennes versions de SQLite | `COUNT(*) WHERE score > ?` donne un rang équivalent |
 | IDOR sur la suppression de score | Vérifier `$actorId !== $userId` → 403 |
-| Paramètre de limite non plafonné cause un scan de table | Plafonner `limit` à la plage 1-100 |
+| Un paramètre de limite non plafonné provoque un scan de table | Ramener `limit` dans la plage 1–100 |
 | Score float/chaîne accepté sans vérification `is_int()` | `!is_int($score)` rejette les floats et chaînes issus du décodage JSON en PHP 8 |

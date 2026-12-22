@@ -1,13 +1,13 @@
 # How-to : Construire un système de messagerie directe avec NENE2
 
-> **Référence FT** : FT278 (`NENE2-FT/messagelog`) — Messagerie directe : threading de conversation, UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id), contrôle d'accès réservé aux participants, recherche indépendante de la direction, démarrage de conversation idempotent, 31 tests / 96 assertions PASS.
+> **Référence FT** : FT278 (`NENE2-FT/messagelog`) — Messagerie directe : fils de conversation, UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id), contrôle d'accès réservé aux participants, recherche indépendante de la direction, démarrage de conversation idempotent, 31 tests / 96 assertions PASS.
 >
-> Aussi validé en FT135 — implémentation originale.
+> Également validé dans FT135 — implémentation originale.
 
-Ce guide décrit la construction d'un système de messages directs (DM) de style Twitter/Instagram — les utilisateurs démarrent des conversations entre eux, envoient des messages, et seuls les participants peuvent lire ou envoyer dans une conversation.
+Ce guide décrit la construction d'un système de messages directs (DM) de style Twitter/Instagram — les utilisateurs démarrent des conversations entre eux, envoient des messages, et seuls les participants peuvent lire ou envoyer des messages dans une conversation.
 
 **Version NENE2** : ^1.5
-**Sujets couverts** : threading de conversation, contrôle d'accès des participants, recherche de conversation indépendante de la direction, démarrage de conversation idempotent
+**Sujets couverts** : fils de conversation, contrôle d'accès des participants, recherche de conversation indépendante de la direction, démarrage de conversation idempotent
 
 ---
 
@@ -15,7 +15,7 @@ Ce guide décrit la construction d'un système de messages directs (DM) de style
 
 Une API REST où :
 
-- Deux utilisateurs quelconques peuvent démarrer une conversation (idempotent — redémarrer retourne l'existante)
+- Deux utilisateurs quelconques peuvent démarrer une conversation (idempotent — la démarrer à nouveau retourne celle qui existe déjà)
 - Seuls les participants peuvent envoyer des messages ou lire les messages d'une conversation
 - Un utilisateur peut lister ses propres conversations (mais pas celles d'un autre utilisateur)
 - Les messages sont ordonnés du plus ancien au plus récent dans une conversation
@@ -65,13 +65,13 @@ La contrainte `UNIQUE (initiator_id, recipient_id)` impose une conversation par 
 | POST    | `/conversations`                         | Démarrer une conversation (idempotent)            |
 | POST    | `/conversations/{id}/messages`           | Envoyer un message (participants uniquement)      |
 | GET     | `/conversations/{id}/messages`           | Lire les messages (participants uniquement, X-User-Id) |
-| GET     | `/users/{userId}/conversations`          | Lister les conversations d'un utilisateur (soi uniquement, X-User-Id) |
+| GET     | `/users/{userId}/conversations`          | Lister les conversations d'un utilisateur (les siennes uniquement, X-User-Id) |
 
 ---
 
 ## Recherche de conversation agnostique au sens
 
-Le défi clé : Alice démarre une conversation avec Bob (`initiator=Alice, recipient=Bob`). Plus tard, Bob en démarre aussi une avec Alice. Ils devraient obtenir la même conversation, pas deux séparées.
+Le défi clé : Alice démarre une conversation avec Bob (`initiator=Alice, recipient=Bob`). Plus tard, Bob en démarre aussi une avec Alice. Ils devraient obtenir la même conversation, et non deux conversations distinctes.
 
 ```php
 public function findConversation(int $userA, int $userB): ?int
@@ -113,7 +113,7 @@ public function findOrCreateConversation(int $initiatorId, int $recipientId, str
 
 ## Vérification de participant
 
-Avant de lire les messages ou d'envoyer, vérifier que l'appelant est dans la conversation :
+Avant de lire ou d'envoyer des messages, vérifier que l'appelant participe à la conversation :
 
 ```php
 public function isParticipant(int $conversationId, int $userId): bool
@@ -130,7 +130,7 @@ public function isParticipant(int $conversationId, int $userId): bool
 
 ## Identité de l'acteur — en-tête X-User-Id
 
-Les endpoints protégés utilisent un en-tête simple `X-User-Id` pour identifier l'appelant. Les systèmes en production utiliseraient plutôt un claim JWT.
+Les endpoints GET protégés utilisent un en-tête simple `X-User-Id` pour identifier l'appelant. Les systèmes en production utiliseraient plutôt un claim JWT.
 
 ```php
 private function resolveActorId(ServerRequestInterface $request): int
@@ -181,7 +181,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Ordre des vérifications** : la conversation existe → l'expéditeur existe → l'expéditeur est participant → contenu valide. Les vérifications d'existence avant les vérifications d'accès empêchent la fuite d'informations sur les IDs de conversation.
+**Ordre des vérifications** : la conversation existe → l'expéditeur existe → l'expéditeur est participant → contenu valide. Effectuer les vérifications d'existence avant les vérifications d'accès empêche la fuite d'informations sur les IDs de conversation.
 
 ---
 
@@ -221,28 +221,28 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 
 ## Ordre des messages
 
-Les messages utilisent `ORDER BY id ASC` — le plus ancien en premier, correspondant aux conventions UI de chat. Les listes d'abonnements et de notifications utilisent `ORDER BY id DESC` (le plus récent en premier). Choisir en fonction des attentes de l'interface.
+Les messages utilisent `ORDER BY id ASC` — le plus ancien en premier, conformément aux conventions des interfaces de chat. Les listes d'abonnements et de notifications utilisent `ORDER BY id DESC` (le plus récent en premier). Choisir en fonction des attentes de l'interface.
 
 ---
 
 ## Évaluation des vulnérabilités (FT135)
 
-Douze tests de vulnérabilité vérifient :
+Douze tests de vulnérabilité couvrent les attaques suivantes :
 
 | ID | Attaque | Attendu | Résultat |
 |----|---------|---------|---------|
 | VULN-A | Lire les messages de la conversation d'un autre utilisateur (IDOR) | 403 | Pass |
-| VULN-B | Envoyer un message à une conversation dont on ne fait pas partie (IDOR) | 403 | Pass |
-| VULN-C | Lire la liste de conversation d'un autre utilisateur (IDOR) | 403 | Pass |
-| VULN-D | X-User-Id manquant sur list messages | 404/403 | Pass |
-| VULN-E | X-User-Id manquant sur liste de conversation | 403 | Pass |
+| VULN-B | Envoyer un message dans une conversation dont on ne fait pas partie (IDOR) | 403 | Pass |
+| VULN-C | Lire la liste des conversations d'un autre utilisateur (IDOR) | 403 | Pass |
+| VULN-D | X-User-Id manquant pour la liste des messages | 404/403 | Pass |
+| VULN-E | X-User-Id manquant pour la liste des conversations | 403 | Pass |
 | VULN-F | ID utilisateur négatif dans le chemin | 404 | Pass |
 | VULN-G | ID de conversation zéro dans le chemin | 404 | Pass |
 | VULN-H | En-tête X-User-Id non numérique | pas 200 | Pass |
-| VULN-I | Injection SQL dans le contenu du message | 201 (stocké verbatim) | Pass |
-| VULN-J | XSS dans le contenu du message | 201 (stocké verbatim) | Pass |
+| VULN-I | Injection SQL dans le contenu du message | 201 (stocké tel quel) | Pass |
+| VULN-J | XSS dans le contenu du message | 201 (stocké tel quel) | Pass |
 | VULN-K | Tentative d'auto-conversation | 422 | Pass |
-| VULN-L | Contenu de message 100 Ko | 201 ou 413 | Pass |
+| VULN-L | Contenu de message de 100 Ko | 201 ou 413 | Pass |
 
 Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 
@@ -253,9 +253,9 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 | Piège | Correction |
 |-------|-----------|
 | Appeler `JsonRequestBodyParser::parse()` sur les requêtes GET | L'appeler uniquement pour les gestionnaires POST/PUT/PATCH qui attendent un corps |
-| `UNIQUE (initiator_id, recipient_id)` n'empêche pas A→B et B→A comme deux conversations | Chercher indépendamment de la direction avec une requête OR avant INSERT |
-| Vérifier le participant après la validité du contenu | Vérifier le participant *avant* le contenu pour éviter de fuiter des infos |
-| Accepter tout entier non zéro comme actorID sans vérifier l'existence de l'utilisateur | Toujours vérifier `findUserById(actorId)` avant de vérifier la participation |
+| `UNIQUE (initiator_id, recipient_id)` n'empêche pas que A→B et B→A soient stockées comme deux conversations | Chercher dans les deux sens avec une requête OR avant l'INSERT |
+| Vérifier le participant après la validité du contenu | Vérifier le participant *avant* le contenu pour éviter de divulguer des informations |
+| Accepter tout entier non nul comme ID d'acteur sans vérifier l'existence de l'utilisateur | Toujours vérifier `findUserById(actorId)` avant de vérifier la participation |
 
 ---
 
@@ -263,13 +263,13 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker les conversations comme `(user_a, user_b)` avec sens — deux lignes séparées pour A→B et B→A | Les deux mêmes utilisateurs accumulent des conversations en double ; la recherche indépendante de la direction échoue |
-| Pas de contrainte `CHECK (initiator_id != recipient_id)` | Les utilisateurs peuvent se envoyer des messages à eux-mêmes, créant des auto-conversations confuses |
-| Pas de contrainte `UNIQUE (initiator_id, recipient_id)` | Les requêtes de démarrage de conversation concurrentes créent des lignes en double pour la même paire |
+| Stocker les conversations sous forme de paires orientées `(user_a, user_b)` — deux lignes séparées pour A→B et B→A | Les deux mêmes utilisateurs accumulent des conversations en double ; la recherche indépendante de la direction échoue |
+| Pas de contrainte `CHECK (initiator_id != recipient_id)` | Les utilisateurs peuvent s'envoyer des messages à eux-mêmes, créant des auto-conversations déroutantes |
+| Pas de contrainte `UNIQUE (initiator_id, recipient_id)` | Des requêtes concurrentes de démarrage de conversation créent des lignes en double pour la même paire |
 | Retourner 404 au lieu de 403 en cas d'accès par un non-participant | Révèle l'existence de l'ID de conversation aux non-participants |
 | Appeler `JsonRequestBodyParser::parse()` sur GET `/conversations/{id}/messages` | Les requêtes GET n'ont pas de corps ; le parser retourne 400 |
-| Vérifier la validité du contenu avant la vérification du participant | Fuite d'informations — l'attaquant peut sonder les IDs de conversation valides en envoyant du contenu vide et en observant 403 vs 422 |
-| Utiliser `is_numeric()` sans cast vers `int` puis `> 0` | `is_numeric("0")` est true ; l'ID utilisateur 0 serait traité comme valide |
-| Sauter la vérification d'existence utilisateur après la vérification de participant | `isParticipant()` vérifie uniquement les FK — les utilisateurs supprimés ou inexistants peuvent toujours apparaître si la DB n'a pas de cascade |
+| Vérifier la validité du contenu avant la vérification du participant | Fuite d'informations — l'attaquant peut sonder les IDs de conversation valides en envoyant du contenu vide et en observant si la réponse est 403 ou 422 |
+| Utiliser `is_numeric()` sans cast vers `int` ni vérification `> 0` | `is_numeric("0")` est true ; l'ID utilisateur 0 serait traité comme valide |
+| Omettre la vérification d'existence de l'utilisateur avant la vérification de participant | `isParticipant()` vérifie uniquement les FK — les utilisateurs supprimés ou inexistants peuvent toujours apparaître si la DB n'a pas de cascade |
 | Autoriser n'importe quel utilisateur à lister les conversations d'un autre | IDOR — toujours vérifier `actorId === targetUserId` avant de retourner la liste de conversations |
 | Indexer uniquement sur `conversation_id` pour les messages | L'absence de `id ASC` dans l'index ralentit l'ORDER BY sur de grands historiques de messages |

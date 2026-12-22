@@ -4,16 +4,16 @@
 
 Les ETags permettent aux clients d'éviter de re-télécharger du contenu inchangé et de détecter l'état périmé avant d'écrire. NENE2 fournit deux helpers pour les patterns les plus courants.
 
-| Scénario | En-tête | Helper | En cas de correspondance |
+| Scénario | En-tête | Helper | Résultat |
 |---|---|---|---|
 | GET conditionnel | `If-None-Match` | `ConditionalGetHelper` | 304 Not Modified |
 | Écriture conditionnelle | `If-Match` | `ConditionalWriteHelper` | l'écriture se poursuit |
 | Écriture sans en-tête | — | `ConditionalWriteHelper` | 428 Precondition Required |
-| ETag d'écriture périmé | `If-Match` | `ConditionalWriteHelper` | 412 Precondition Failed |
+| Écriture avec un ETag périmé | `If-Match` | `ConditionalWriteHelper` | 412 Precondition Failed |
 
 ## Génération d'ETag
 
-Générer un ETag fort depuis le contenu de la ressource sous forme de MD5 entre guillemets doubles :
+Générer un ETag fort depuis le contenu de la ressource sous forme de hash MD5 entre guillemets doubles :
 
 ```php
 final readonly class Article
@@ -26,7 +26,7 @@ final readonly class Article
 }
 ```
 
-Garder la génération d'ETag en un seul endroit (une méthode sur l'entité) pour que changer l'algorithme (ex. vers SHA-256) soit une seule modification.
+Garder la génération d'ETag en un seul endroit (une méthode sur l'entité) afin qu'un changement d'algorithme (ex. vers SHA-256) ne demande qu'une seule modification.
 
 ## GET conditionnel — 304 Not Modified
 
@@ -57,17 +57,17 @@ private function get(ServerRequestInterface $request): ResponseInterface
 - `If-None-Match` : correspondance exacte d'ETag → 304
 - `If-Modified-Since` : comparaison de chaîne `$ifModifiedSince >= $lastModified` → 304
 
-Toujours inclure la même valeur `$etag` dans l'appel `check()` et dans l'appel `withHeader('ETag', $etag)`. Les générer séparément risque une dérive.
+Toujours inclure la même valeur `$etag` dans l'appel `check()` et dans l'appel `withHeader('ETag', $etag)`. Les générer séparément risque de les faire diverger.
 
 ### Format Last-Modified
 
-La vérification `If-Modified-Since` est une **comparaison de chaîne**, pas une comparaison de date parsée. Utiliser un format qui trie lexicographiquement — ISO 8601 est recommandé :
+La vérification `If-Modified-Since` est une **comparaison de chaîne**, pas une comparaison de date parsée. Utiliser un format qui se trie lexicographiquement — ISO 8601 est recommandé :
 
 ```php
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
 ```
 
-Le format standard HTTP `Sat, 21 May 2026 12:00:00 GMT` trie incorrectement — ne pas l'utiliser avec ce helper.
+Le format standard HTTP `Sat, 21 May 2026 12:00:00 GMT` ne se trie pas correctement — ne pas l'utiliser avec ce helper.
 
 ### 304 n'a pas de corps
 
@@ -101,17 +101,17 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### If-Match: * wildcard
 
-Un client peut envoyer `If-Match: *` pour dire "procéder si la ressource existe". `ConditionalWriteHelper` laisse passer cette valeur sans condition. **L'appelant est responsable de retourner 404 quand la ressource n'existe pas** — récupérer l'enregistrement en premier et protéger avec un 404.
+Un client peut envoyer `If-Match: *` pour dire "procéder si la ressource existe". `ConditionalWriteHelper` laisse passer cette valeur sans condition. **L'appelant est responsable de retourner 404 quand la ressource n'existe pas** — récupérer d'abord l'enregistrement et retourner un 404 s'il n'existe pas.
 
 ### Rendre If-Match optionnel
 
-Par défaut (`$require = true`), `If-Match` manquant retourne 428. Pour autoriser les écritures sans en-tête de précondition :
+Par défaut (`$require = true`), l'absence de l'en-tête `If-Match` entraîne une réponse 428. Pour autoriser les écritures sans en-tête de précondition :
 
 ```php
 ConditionalWriteHelper::check($request, $this->problems, $article->etag(), require: false);
 ```
 
-Assouplir cela uniquement quand le verrouillage optimiste est véritablement optionnel pour la ressource.
+N'assouplir cette règle que lorsque le verrouillage optimiste est véritablement optionnel pour la ressource.
 
 ## Flux client
 
@@ -138,7 +138,7 @@ PATCH /articles/1         → 200 { ... }
 
 ## Toujours inclure ETag dans chaque réponse
 
-Retourner `ETag` (et `Last-Modified`) sur les réponses POST, GET et PATCH pour que le client ait toujours une valeur fraîche sans aller-retour supplémentaire :
+Retourner `ETag` (et `Last-Modified`) sur les réponses POST, GET et PATCH pour que le client ait toujours une valeur à jour sans aller-retour supplémentaire :
 
 ```php
 return $this->json->create($this->serialize($article), 201)
@@ -150,7 +150,7 @@ return $this->json->create($this->serialize($article), 201)
 
 | | ETag (en-tête HTTP) | Champ de version (corps) |
 |---|---|---|
-| Où vérifié | En-tête HTTP | Corps de requête |
+| Lieu de vérification | En-tête HTTP | Corps de requête |
 | Granularité | Hash de contenu | Compteur entier |
 | Le client doit suivre | Valeur ETag | Numéro de version |
 | Idéal pour | Cache HTTP + verrouillage optimiste | Détection de conflit au niveau API |
@@ -159,12 +159,12 @@ Ils peuvent être utilisés ensemble : ETag pour la mise en cache HTTP, version 
 
 ## Liste de contrôle de révision de code
 
-- [ ] La chaîne ETag inclut les guillemets doubles entourants (`'"' . md5(...) . '"'`)
+- [ ] La chaîne ETag inclut les guillemets doubles qui l'entourent (`'"' . md5(...) . '"'`)
 - [ ] La génération d'ETag est en un seul endroit (méthode d'entité), pas dupliquée entre les gestionnaires
 - [ ] `ConditionalGetHelper::check()` est appelé avant de construire la réponse 200
 - [ ] La même valeur `$etag` est passée à `check()` et à `withHeader('ETag', $etag)`
 - [ ] `ConditionalWriteHelper::check()` est appelé avant l'écriture
 - [ ] Le corps de réponse 304 est vide (utiliser directement la réponse du helper)
 - [ ] Les valeurs `Last-Modified` utilisent le format ISO 8601 (ordre lexicographique requis)
-- [ ] Chaque réponse (201, 200) inclut `ETag` pour que le client ait toujours une valeur fraîche
+- [ ] Chaque réponse (201, 200) inclut `ETag` pour que le client ait toujours une valeur à jour
 - [ ] Les tests couvrent : 200 sans `If-None-Match`, 304 en cas de correspondance, 200 sur ETag périmé, 428 sans `If-Match`, 412 sur `If-Match` périmé, 200 sur `If-Match` correct, `If-Match: *`

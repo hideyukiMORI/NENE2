@@ -11,7 +11,7 @@ Ce guide explique comment construire un flux de commande e-commerce où les util
 ## Ce que nous construisons
 
 - `POST /products` — créer un produit (nom, prix, stock)
-- `POST /cart` — ajouter un produit au panier (accumule la quantité si déjà présent)
+- `POST /cart` — ajouter un produit au panier (cumule les quantités si le produit est déjà présent)
 - `GET /cart` — voir le contenu du panier avec le total (X-User-Id identifie l'utilisateur)
 - `DELETE /cart/{productId}` — supprimer un article du panier
 - `POST /orders` — passer une commande (valide le stock, décrémente le stock, vide le panier)
@@ -61,13 +61,13 @@ CREATE TABLE order_items (
 );
 ```
 
-`UNIQUE (user_id, product_id)` sur `cart_items` empêche les lignes dupliquées — ajouter le même produit à nouveau accumule la quantité.
+`UNIQUE (user_id, product_id)` sur `cart_items` empêche les lignes dupliquées — ajouter de nouveau le même produit cumule les quantités.
 
 ---
 
 ## Instantané de prix dans order_items
 
-Quand une commande est passée, le `name` et le `price` actuels du produit sont copiés dans `order_items`. Cela protège les commandes historiques des changements de prix futurs.
+Quand une commande est passée, le `name` et le `price` actuels du produit sont copiés dans `order_items`. Cela protège les commandes passées contre les futurs changements de prix.
 
 ```php
 /** @param array<int, array{product_id: int, name: string, price: int, quantity: int}> $items */
@@ -95,7 +95,7 @@ public function createOrder(int $userId, array $items, int $total, string $now):
 
 ## Accumulation de quantité dans le panier
 
-`UNIQUE (user_id, product_id)` signifie qu'un deuxième `POST /cart` pour le même produit doit faire UPDATE, pas INSERT :
+`UNIQUE (user_id, product_id)` signifie qu'un deuxième `POST /cart` pour le même produit doit effectuer un UPDATE, et non un INSERT :
 
 ```php
 public function addToCart(int $userId, int $productId, int $quantity, string $now): void
@@ -121,7 +121,7 @@ public function addToCart(int $userId, int $productId, int $quantity, string $no
 
 ## Validation du stock avant la passation de commande
 
-Vérifier tous les articles avant de décrémenter tout stock. Annuler une décrémentation partielle est complexe — valider d'abord, puis agir :
+Vérifier tous les articles avant de décrémenter le moindre stock. Annuler une décrémentation partielle est complexe — valider d'abord, puis agir :
 
 ```php
 // Valider tous les articles
@@ -153,7 +153,7 @@ $this->repository->clearCart($actorId);
 $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $items));
 ```
 
-Calculé en PHP depuis le résultat de la requête jointe, pas en SQL. Le même calcul est utilisé pour l'aperçu du panier et le total de commande stocké.
+Le total est calculé en PHP à partir du résultat de la requête avec jointure, et non en SQL. Le même calcul est utilisé pour l'aperçu du panier et le total de commande stocké.
 
 ---
 
@@ -168,7 +168,7 @@ Les articles du panier sont toujours filtrés par `user_id`. Chaque utilisateur 
 | Piège | Correction |
 |-------|------------|
 | Ajouter le même produit deux fois crée des lignes dupliquées | `UNIQUE (user_id, product_id)` + UPDATE en cas de conflit |
-| Les changements de prix après la passation corrompent l'historique | Copier `name` et `price` dans `order_items` au moment de la commande |
+| Les changements de prix après la passation de commande corrompent l'historique | Copier `name` et `price` dans `order_items` au moment de la commande |
 | Décrémentation partielle du stock en cas d'échec multi-articles | Valider tous les articles d'abord, puis tout décrémenter |
-| Retourner le prix actuel du produit dans les détails de commande | Requêter `order_items.price`, pas `products.price` |
-| Panier visible entre utilisateurs | Toujours filtrer `cart_items` par `user_id` |
+| Retourner le prix actuel du produit dans les détails de commande | Interroger `order_items.price`, et non `products.price` |
+| Panier visible par d'autres utilisateurs | Toujours filtrer `cart_items` par `user_id` |

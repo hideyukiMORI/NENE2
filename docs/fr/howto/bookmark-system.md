@@ -8,7 +8,7 @@ Un système de marque-pages comprend :
 - **Ajouter un marque-page** — sauvegarder un élément dans la collection d'un utilisateur (idempotent)
 - **Supprimer un marque-page** — supprimer un marque-page sauvegardé (404 si introuvable)
 - **Lister les marque-pages** — tous les marque-pages d'un utilisateur, optionnellement filtrés par collection
-- **Compter les marque-pages** — compteur léger pour badge
+- **Compter les marque-pages** — compteur léger (par ex. pour un badge d'interface)
 - **Obtenir un marque-page** — vérifier si un élément spécifique est en marque-page
 
 ## Schéma de la base de données
@@ -26,7 +26,7 @@ CREATE TABLE bookmarks (
 );
 ```
 
-`UNIQUE (user_id, item_id)` impose un marque-page par utilisateur par élément. Le champ `collection` regroupe les marque-pages dans des catégories nommées avec `'default'` comme repli.
+`UNIQUE (user_id, item_id)` impose un seul marque-page par utilisateur et par élément. Le champ `collection` regroupe les marque-pages dans des catégories nommées avec `'default'` comme repli.
 
 ## Ajout idempotent
 
@@ -59,7 +59,7 @@ public function add(int $userId, int $itemId, string $collection, string $now): 
 }
 ```
 
-Le pattern vérification-puis-insertion gère le cas courant efficacement. La capture de `DatabaseConstraintException` gère la race condition sous requêtes concurrentes.
+Le pattern vérification-puis-insertion gère le cas courant efficacement. La capture de `DatabaseConstraintException` gère la race condition en cas de requêtes concurrentes.
 
 ## Filtrage par collection
 
@@ -110,7 +110,7 @@ CREATE TABLE bookmarks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-Pour les tests d'intégration MySQL, utiliser `SET FOREIGN_KEY_CHECKS = 0` avant de supprimer les tables pour éviter les problèmes d'ordre des dépendances FK.
+Pour les tests d'intégration MySQL, exécuter `SET FOREIGN_KEY_CHECKS = 0` avant de supprimer les tables pour éviter les problèmes d'ordre des dépendances FK.
 
 ## Pattern de test d'intégration MySQL
 
@@ -148,10 +148,10 @@ protected function tearDown(): void
 
 | Propriété | Implémentation |
 |---|---|
-| Un marque-page par utilisateur par élément | Contrainte DB `UNIQUE (user_id, item_id)` |
-| Race condition à l'ajout | Capture `DatabaseConstraintException` → retourner l'existant |
+| Un marque-page par utilisateur et par élément | Contrainte DB `UNIQUE (user_id, item_id)` |
+| Race condition à l'ajout | Capture de `DatabaseConstraintException` → retour du marque-page existant |
 | Isolation des utilisateurs | Toutes les requêtes filtrent par `user_id` |
-| Suppression d'un marque-page inexistant | Retourne 404 (pas silencieux) |
+| Suppression d'un marque-page inexistant | Retourne 404 (l'échec n'est pas silencieux) |
 
 ## Résumé des routes
 

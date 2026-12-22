@@ -1,6 +1,6 @@
 # How-to : API de réactions emoji
 
-> **Référence FT** : FT306 (`NENE2-FT/emojilog`) — Réactions emoji : UNIQUE(post_id, user_id, emoji) permet le même emoji par plusieurs utilisateurs mais empêche un utilisateur de réagir deux fois avec le même emoji, mb_strlen max 8 caractères, urldecode() pour l'emoji dans le chemin DELETE, user_reactions montre les réactions de l'acteur courant, réactions ordonnées par count DESC, 18 tests / 28 assertions PASS.
+> **Référence FT** : FT306 (`NENE2-FT/emojilog`) — Réactions emoji : UNIQUE(post_id, user_id, emoji) permet à plusieurs utilisateurs d'utiliser le même emoji mais empêche un utilisateur de réagir deux fois avec le même emoji, mb_strlen max 8 caractères, urldecode() pour l'emoji dans le chemin DELETE, user_reactions montre les réactions de l'acteur courant, réactions ordonnées par count DESC, 18 tests / 28 assertions PASS.
 
 Ce guide montre comment implémenter un système de réactions emoji où plusieurs utilisateurs peuvent réagir à un post avec n'importe quel emoji, mais chaque utilisateur ne peut utiliser un emoji donné qu'une seule fois par post.
 
@@ -52,8 +52,8 @@ if (!$added) {
 ```
 
 - La vérification `is_string()` rejette les types non-chaîne
-- `trim()` avant la vérification vide empêche les emojis uniquement composés d'espaces
-- `mb_strlen()` — pas `strlen()` — pour un comptage correct de caractères multi-octets
+- `trim()` avant la vérification de chaîne vide empêche les emojis uniquement composés d'espaces
+- `mb_strlen()` — pas `strlen()` — pour un comptage correct des caractères multi-octets
 - Ajout en doublon → 409 Conflict (pas 422)
 
 ## Supprimer une réaction — Décodage URL pour l'emoji dans le chemin
@@ -65,7 +65,7 @@ if ($emoji === '') {
 }
 ```
 
-Les caractères emoji dans les segments de chemin URL doivent être encodés par les clients. `urldecode()` restaure l'emoji original pour la recherche en DB. Exemple : `DELETE /posts/1/reactions/%F0%9F%91%8D` → recherche `👍`.
+Les caractères emoji dans les segments de chemin URL doivent être encodés au format URL par les clients. `urldecode()` restaure l'emoji original pour la recherche en DB. Exemple : `DELETE /posts/1/reactions/%F0%9F%91%8D` → recherche `👍`.
 
 ## Réponse avec compteurs de réactions
 
@@ -86,7 +86,7 @@ return $this->responseFactory->create([
 ]);
 ```
 
-`user_reactions` est vide quand aucun en-tête `X-User-Id` n'est fourni — ce champ montre les réactions du spectateur courant pour aider les frontends à mettre en évidence ses réactions actives.
+`user_reactions` est vide quand aucun en-tête `X-User-Id` n'est fourni — ce champ liste les réactions de l'utilisateur courant afin que les frontends puissent les mettre en évidence.
 
 ---
 
@@ -96,8 +96,8 @@ return $this->responseFactory->create([
 |---|---|
 | `UNIQUE(post_id, user_id)` (sans colonne emoji) | Un utilisateur ne peut jamais utiliser qu'un seul emoji par post |
 | `strlen()` pour la vérification de longueur d'emoji | Les emojis multi-octets comme `🎉` (4 octets) seraient comptés incorrectement |
-| Pas de `urldecode()` sur l'emoji du chemin | `👍` comme `%F0%9F%91%8D` ne correspond jamais au `👍` stocké |
+| Pas de `urldecode()` sur l'emoji du chemin | `👍` encodé en `%F0%9F%91%8D` ne correspond jamais au `👍` stocké |
 | Retourner 404 pour une réaction en double | Masque la sémantique du 409 — les réactions en double sont des conflits, pas des ressources manquantes |
-| Pas de limite de longueur d'emoji | Des chaînes de longueur arbitraire stockées comme colonne emoji |
+| Pas de limite de longueur d'emoji | Des chaînes de longueur arbitraire peuvent être stockées dans la colonne emoji |
 | Laisser non documenté le comportement de `user_reactions` en l'absence d'acteur | Omettre ou retourner `[]` — les deux sont corrects, mais documenter le comportement |
-| `trim()` après la vérification vide | Un emoji `"  "` uniquement composé d'espaces passerait comme valide |
+| `trim()` après la vérification de chaîne vide | Un emoji `"  "` uniquement composé d'espaces serait accepté comme valide |

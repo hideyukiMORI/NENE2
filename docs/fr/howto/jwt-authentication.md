@@ -3,7 +3,7 @@
 > **Référence FT** : FT261 (`NENE2-FT/jwtlog`) — Authentification JWT avec hachage de mot de passe Argon2id et BearerTokenMiddleware
 > **VULN** : FT261 — évaluation des vulnérabilités (V-01 à V-10)
 
-Émission et vérification de tokens Bearer JWT avec `LocalBearerTokenVerifier` et `BearerTokenMiddleware`.
+Ce guide couvre l'émission et la vérification de tokens Bearer JWT avec `LocalBearerTokenVerifier` et `BearerTokenMiddleware`.
 
 ---
 
@@ -69,19 +69,19 @@ private function me(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Aussi disponible : `$request->getAttribute('nene2.auth.credential_type')` retourne `'bearer'`.
+Également disponible : `$request->getAttribute('nene2.auth.credential_type')` retourne `'bearer'`.
 
 ---
 
 ## Modes de protection de chemin
 
-`BearerTokenMiddleware` supporte trois modes — la première configuration non vide gagne :
+`BearerTokenMiddleware` prend en charge trois modes, plus une protection totale par défaut — la première configuration non vide l'emporte :
 
-| Configuration | Comportement | Quand utiliser |
+| Configuration | Comportement | Quand l'utiliser |
 |---|---|---|
-| `protectedPaths: ['/me', '/admin']` | Seuls les chemins exacts listés sont protégés | Les chemins publics sont la majorité |
-| `protectedPathPrefixes: ['/api/']` | Les chemins commençant par le préfixe sont protégés | Protection d'un sous-arbre entier |
-| `excludedPaths: ['/login', '/register']` | Tous les chemins sauf ceux listés sont protégés | Les chemins publics sont la minorité |
+| `protectedPaths: ['/me', '/admin']` | Seuls les chemins exacts listés sont protégés | Les chemins publics sont majoritaires |
+| `protectedPathPrefixes: ['/api/']` | Les chemins commençant par un préfixe listé sont protégés | Protection d'un sous-arbre entier |
+| `excludedPaths: ['/login', '/register']` | Tous les chemins sauf ceux listés sont protégés | Les chemins publics sont minoritaires |
 | (défaut — tous les tableaux vides) | Chaque chemin est protégé | API entièrement privée |
 
 ```php
@@ -102,19 +102,19 @@ new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']
 
 ## Attaque `alg: none` — déjà rejetée
 
-`LocalBearerTokenVerifier` vérifie que `alg == 'HS256'` dans l'en-tête du token avant de vérifier la signature. Tout autre algorithme — incluant `none` — lève `TokenVerificationException` :
+`LocalBearerTokenVerifier` vérifie que `alg == 'HS256'` dans l'en-tête du token avant de vérifier la signature. Tout autre algorithme — y compris `none` — lève `TokenVerificationException` :
 
 ```
 Token algorithm must be HS256.
 ```
 
-Cela prévient le contournement classique `alg: none` où un attaquant crée un token non signé. Lors de l'implémentation d'un vérificateur personnalisé, toujours appliquer explicitement l'algorithme attendu.
+Cela empêche le contournement classique `alg: none`, dans lequel un attaquant crée un token non signé. Lors de l'implémentation d'un vérificateur personnalisé, toujours imposer explicitement l'algorithme attendu.
 
 ---
 
 ## Réponses d'erreur
 
-`BearerTokenMiddleware` retourne 401 Problem Details et ajoute automatiquement l'en-tête `WWW-Authenticate` (RFC 6750) :
+`BearerTokenMiddleware` retourne une réponse 401 Problem Details et ajoute automatiquement l'en-tête `WWW-Authenticate` (RFC 6750) :
 
 ```
 WWW-Authenticate: Bearer realm="NENE2", error="missing_token", error_description="No Bearer token was provided."
@@ -137,7 +137,7 @@ $secret   = (string) (getenv('NENE2_LOCAL_JWT_SECRET') ?: throw new \RuntimeExce
 $verifier = new LocalBearerTokenVerifier($secret);
 ```
 
-Utiliser un secret aléatoire fort dans tous les environnements. En production, utiliser une implémentation supportée par une bibliothèque (`firebase/php-jwt`, `lcobucci/jwt`) au lieu de `LocalBearerTokenVerifier` — le préfixe "Local" signale sa portée.
+Utiliser un secret aléatoire fort dans tous les environnements. En production, utiliser une implémentation reposant sur une bibliothèque (`firebase/php-jwt`, `lcobucci/jwt`) au lieu de `LocalBearerTokenVerifier` — le préfixe "Local" indique qu'il est réservé à un usage local.
 
 ---
 
@@ -145,14 +145,14 @@ Utiliser un secret aléatoire fort dans tous les environnements. En production, 
 
 JWT est sans état — il n'y a pas de révocation intégrée. Les tokens restent valides jusqu'à `exp`. Si vous avez besoin d'une révocation immédiate (ex: déconnexion, changement de mot de passe) :
 
-- Stocker une liste de blocage de tokens dans Redis avec TTL correspondant à `exp`
+- Stocker une liste de blocage de tokens dans Redis avec un TTL correspondant à `exp`
 - Ou utiliser des tokens de courte durée (15 minutes) avec des tokens de rafraîchissement
 
 ---
 
 ## Nom de paramètre `authMiddleware`
 
-Le paramètre nommé `RuntimeApplicationFactory` est `authMiddleware:`, pas `middlewares:` ni `middleware:` :
+Le paramètre nommé de `RuntimeApplicationFactory` est `authMiddleware:`, pas `middlewares:` ni `middleware:` :
 
 ```php
 // ❌ Paramètre nommé inconnu $middlewares
@@ -179,7 +179,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ## Protection contre les attaques temporelles : hash factice pour l'énumération d'utilisateurs
 
-Quand un email n'est pas trouvé, `$user === null`. Sans hash factice, le code sauterait entièrement `password_verify()` — rendant la réponse notablement plus rapide pour les emails inconnus.
+Quand un email n'est pas trouvé, `$user === null`. Sans hash factice, le code n'exécuterait pas du tout `password_verify()`, ce qui rendrait la réponse sensiblement plus rapide pour les emails inconnus.
 
 ```php
 $user = $this->repo->findByEmail(trim($body['email']));
@@ -203,7 +203,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 **Risque** : `POST /auth/login` n'a pas de rate limiting.
 
-**Impact** : Un attaquant peut soumettre des tentatives de login illimitées. Argon2id est intentionnellement lent (~100ms), mais sans rate limiting, des requêtes distribuées peuvent quand même essayer des milliers de mots de passe.
+**Impact** : Un attaquant peut effectuer un nombre illimité de tentatives de connexion. Argon2id est intentionnellement lent (~100ms), mais sans rate limiting, des requêtes distribuées peuvent quand même essayer des milliers de mots de passe.
 
 **Verdict** : **EXPOSED** — ajouter `ThrottleMiddleware` sur `POST /auth/login` (ex: 5 req/min/IP). Retourner 429 avec `Retry-After`.
 
@@ -211,9 +211,9 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ### V-02 — La force du secret JWT dépend de l'environnement
 
-**Risque** : Si `NENE2_LOCAL_JWT_SECRET` est vide ou faible (`secret`, `test`), les tokens HMAC-HS256 peuvent être brute-forcés ou devinés. Un token falsifié avec des claims admin serait accepté.
+**Risque** : Si `NENE2_LOCAL_JWT_SECRET` est vide ou faible (`secret`, `test`), le secret de signature HS256 peut être trouvé par force brute ou deviné. Un token falsifié avec des claims admin serait accepté.
 
-**Verdict** : **EXPOSED** — vérification au démarrage, fermée par défaut :
+**Verdict** : **EXPOSED** — ajouter une vérification fail-closed au démarrage :
 ```php
 if (strlen($jwtSecret) < 32) {
     throw new \RuntimeException('NENE2_LOCAL_JWT_SECRET must be at least 32 random bytes.');
@@ -232,7 +232,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-04 — Pas d'endpoint d'inscription
 
-**Risque** : Aucune route `POST /auth/register` n'existe. Les utilisateurs de test nécessitent une insertion directe en DB, contournant la politique de hachage de mot de passe appliquée par l'application.
+**Risque** : Aucune route `POST /auth/register` n'existe. Les utilisateurs de test doivent être insérés directement en DB, ce qui contourne la politique de hachage de mot de passe appliquée par l'application.
 
 **Verdict** : **LACUNE DE CONCEPTION** — ajouter `POST /auth/register` avec validation d'email et hachage Argon2id.
 
@@ -240,7 +240,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-05 — Sensibilité à la casse de l'email : pas de normalisation
 
-**Risque** : `WHERE email = ?` est sensible à la casse. `USER@EXAMPLE.COM` et `user@example.com` sont des recherches différentes. Deux comptes avec des casses différentes peuvent coexister.
+**Risque** : `WHERE email = ?` est sensible à la casse. `USER@EXAMPLE.COM` et `user@example.com` sont des recherches différentes. Deux comptes dont les emails ne diffèrent que par la casse peuvent coexister.
 
 **Verdict** : **EXPOSED** — normaliser l'email en minuscules (`strtolower()`) à l'inscription et au login.
 
@@ -250,13 +250,13 @@ if (strlen($jwtSecret) < 32) {
 
 **Risque** : `TOKEN_TTL_SECONDS = 3600`. Les tokens volés restent valides jusqu'à une heure.
 
-**Verdict** : **CONSIDÉRATION DE CONCEPTION** — 1 heure est acceptable pour la plupart des APIs. Pour les opérations sensibles, utiliser des TTL plus courts (5–15 min) avec des tokens de rafraîchissement. Rendre le TTL configurable.
+**Verdict** : **CONSIDÉRATION DE CONCEPTION** — 1 heure est acceptable pour la plupart des API. Pour les opérations sensibles, utiliser des TTL plus courts (5–15 min) avec des tokens de rafraîchissement. Rendre le TTL configurable.
 
 ---
 
 ### V-07 — `password_hash` n'est pas dans les claims JWT ✅ SAFE
 
-**Risque** : L'appel `issue()` inclut seulement `sub`, `email`, `iat`, `exp`.
+**Risque** : L'appel `issue()` n'inclut que `sub`, `email`, `iat`, `exp`.
 
 **Verdict** : **SAFE** — les claims sont minimales. Même si un token est décodé (base64, non chiffré), aucune donnée interne sensible n'est exposée.
 
@@ -268,7 +268,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Observé** : `WHERE email = ?` est une requête paramétrée. L'injection est traitée comme une chaîne littérale. Aucun utilisateur n'est trouvé ; 401 est retourné.
 
-**Verdict** : **BLOCKED** — les requêtes paramétrées préviennent l'injection SQL.
+**Verdict** : **BLOCKED** — les requêtes paramétrées empêchent l'injection SQL.
 
 ---
 
@@ -286,7 +286,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Risque** : Les tokens JWT et les mots de passe sont transmis en clair sur HTTP.
 
-**Verdict** : **EXPOSED** — appliquer HTTPS en production. Ajouter l'en-tête `Strict-Transport-Security` via `SecurityHeadersMiddleware`.
+**Verdict** : **EXPOSED** — imposer HTTPS en production. Ajouter l'en-tête `Strict-Transport-Security` via `SecurityHeadersMiddleware`.
 
 ---
 
@@ -294,29 +294,29 @@ if (strlen($jwtSecret) < 32) {
 
 | # | Vulnérabilité | Verdict |
 |---|---------------|---------|
-| V-01 | Pas de protection brute-force | EXPOSED |
+| V-01 | Pas de protection contre le brute-force | EXPOSED |
 | V-02 | Force du secret JWT (dépend de l'env) | EXPOSED |
 | V-03 | Pas de révocation de token | EXPOSED |
 | V-04 | Pas d'endpoint d'inscription | LACUNE DE CONCEPTION |
-| V-05 | Sensibilité casse email / pas de normalisation | EXPOSED |
+| V-05 | Sensibilité à la casse de l'email / pas de normalisation | EXPOSED |
 | V-06 | TTL token 1 heure | CONSIDÉRATION DE CONCEPTION |
 | V-07 | password_hash pas dans les claims JWT | SAFE |
 | V-08 | Injection SQL via email | BLOCKED |
-| V-09 | Pas de validation format email | EXPOSED |
-| V-10 | Pas d'application de HTTPS | EXPOSED |
+| V-09 | Pas de validation du format de l'email | EXPOSED |
+| V-10 | HTTPS non imposé | EXPOSED |
 
 **Corrections critiques avant production** :
 1. **V-01** — `ThrottleMiddleware` sur `POST /auth/login` (5 req/min/IP)
-2. **V-02** — Validation du secret JWT, fermée par défaut, au démarrage (`strlen >= 32`)
+2. **V-02** — Validation fail-closed du secret JWT au démarrage (`strlen >= 32`)
 3. **V-03** — Liste de révocation de tokens ou TTL court + tokens de rafraîchissement
 4. **V-05** — Normaliser l'email en minuscules à l'inscription et au login
-5. **V-09** — `filter_var($email, FILTER_VALIDATE_EMAIL)` à l'inscription
+5. **V-09** — `filter_var($email, FILTER_VALIDATE_EMAIL)` à l'inscription et au login
 
 ---
 
 ## How-tos associés
 
-- [`pin-verification-lockout.md`](pin-verification-lockout.md) — verrouillage brute-force pour la vérification PIN
+- [`pin-verification-lockout.md`](pin-verification-lockout.md) — verrouillage contre le brute-force pour la vérification de PIN
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — middleware de rate limiting
-- [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + comparaison sûre temporellement
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — whitelist explicite DTO
+- [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + comparaison à temps constant
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — allowlist explicite via un DTO

@@ -1,15 +1,15 @@
 # How-to : Planification d'événements avec gestion des fuseaux horaires
 
-> **Référence FT** : FT286 (`NENE2-FT/schedulelog`) — Planification avec fuseaux horaires : stockage UTC + conversion en heure locale, validation de timezone IANA via `DateTimeZone::listIdentifiers()`, `InvalidTimezoneException`, paramètre de requête dynamique `?timezone`, 19 tests / 39 assertions PASS.
+> **Référence FT** : FT286 (`NENE2-FT/schedulelog`) — Planification avec fuseaux horaires : stockage UTC + conversion en heure locale, validation de fuseau horaire IANA via `DateTimeZone::listIdentifiers()`, `InvalidTimezoneException`, paramètre de requête dynamique `?timezone`, 19 tests / 39 assertions PASS.
 
 Ce guide montre comment construire une API de planification d'événements qui stocke les heures en UTC et les présente dans n'importe quel fuseau horaire demandé par le client.
 
 ## Pourquoi stocker en UTC ?
 
-UTC est le point de référence universel. Les heures locales sont ambiguës (changements d'heure, changements de règles de fuseau horaire) et varient selon l'emplacement du client. En stockant en UTC :
+UTC est le point de référence universel. Les heures locales sont ambiguës (changements d'heure, changements de règles de fuseau horaire) et varient selon l'emplacement du client. Quand les heures sont stockées en UTC :
 - Le tri et la comparaison sont toujours corrects
-- Les clients peuvent afficher dans leur fuseau horaire local
-- Les transitions DST ne créent pas d'ambiguïté dans les données historiques
+- Les clients peuvent afficher les heures dans leur fuseau horaire local
+- Les changements d'heure ne créent pas d'ambiguïté dans les données historiques
 
 ## Schéma
 
@@ -24,15 +24,15 @@ CREATE TABLE IF NOT EXISTS events (
 );
 ```
 
-`start_utc` et `start_local` sont tous deux stockés. `start_utc` fait autorité ; `start_local` est un cache de commodité pour le fuseau horaire du créateur.
+`start_utc` et `start_local` sont tous deux stockés. `start_utc` fait autorité ; `start_local` est un cache pratique pour le fuseau horaire du créateur.
 
 ## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/events` | Créer un événement (fuseau horaire + heure locale → UTC) |
-| `GET` | `/events` | Lister les événements (optionnel `?timezone=America/New_York`) |
-| `GET` | `/events/{id}` | Obtenir un événement (optionnel `?timezone=`) |
+| `GET` | `/events` | Lister les événements (`?timezone=America/New_York` optionnel) |
+| `GET` | `/events/{id}` | Obtenir un événement (`?timezone=` optionnel) |
 
 ## Validation de fuseau horaire IANA
 
@@ -67,7 +67,7 @@ final class TimezoneConverter
 }
 ```
 
-`DateTimeZone::listIdentifiers()` retourne la liste des identifiants IANA compilée par PHP. Les chaînes non-IANA (comme `EST`, `GMT+5`) sont rejetées.
+`DateTimeZone::listIdentifiers()` retourne la liste des identifiants IANA intégrée à PHP. Les chaînes non-IANA (comme `EST`, `GMT+5`) sont rejetées.
 
 ## Créer un événement : heure locale → UTC
 
@@ -111,7 +111,7 @@ $items = array_map(static function (Event $e) use ($viewTz): array {
 }, $events);
 ```
 
-Les valeurs `?timezone=` invalides retombent silencieusement sur le `start_local` stocké plutôt que de retourner une erreur — un choix de conception approprié pour les vues en lecture seule.
+Si la valeur de `?timezone=` est invalide, l'API se rabat silencieusement sur le `start_local` stocké au lieu de retourner une erreur — un choix de conception approprié pour les vues en lecture seule.
 
 ## Format UTC : ISO 8601 avec suffixe Z
 
@@ -153,6 +153,6 @@ UTC :   2026-01-20T15:00:00Z
 | Utiliser `new DateTimeZone($tz)` sans vérifier `listIdentifiers()` | PHP accepte silencieusement certains identifiants invalides ou dépréciés ; la validation canonique les détecte |
 | Stocker le décalage UTC (`+09:00`) au lieu du nom IANA | Le décalage seul ne peut pas gérer le changement d'heure ; `Asia/Tokyo` est toujours +9 mais `America/New_York` varie |
 | Trier les événements par `start_local` | Le tri lexicographique sur les heures locales ignore les différences de fuseau horaire ; toujours trier par `start_utc` |
-| Convertir le fuseau horaire à chaque requête | Coûteux pour les grands datasets ; envisager la mise en cache ou le précalcul des fuseaux horaires de vue courants |
-| Retourner 422 pour `?timezone=` invalide dans GET | Les requêtes en lecture seule doivent se dégrader gracieusement ; se rabattre sur UTC plutôt que de renvoyer une erreur |
+| Convertir le fuseau horaire à chaque requête | Coûteux pour les grands datasets ; envisager la mise en cache ou le précalcul des fuseaux horaires d'affichage les plus courants |
+| Retourner 422 pour `?timezone=` invalide dans GET | Les requêtes en lecture seule doivent continuer à fonctionner en mode dégradé ; se rabattre sur UTC plutôt que de renvoyer une erreur |
 | Utiliser `date()` au lieu de `DateTimeImmutable` | `date()` utilise le fuseau horaire par défaut du serveur ; `DateTimeImmutable` avec des zones explicites est prévisible |

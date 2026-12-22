@@ -1,8 +1,8 @@
 # How-to : Imposer la propriété des ressources (prévention IDOR)
 
-L'IDOR (Insecure Direct Object Reference) est la vulnérabilité API #1 (OWASP API Security Top 10). Elle se produit quand un utilisateur peut accéder ou modifier les ressources d'un autre utilisateur en devinant ou énumérant des IDs.
+L'IDOR (Insecure Direct Object Reference) est la vulnérabilité d'API n° 1 (OWASP API Security Top 10). Elle se produit quand un utilisateur peut accéder aux ressources d'un autre utilisateur ou les modifier en devinant ou en énumérant des IDs.
 
-NENE2 ne fournit aucune imposition automatique de propriété — chaque repository et gestionnaire doit l'implémenter explicitement. Ce guide montre les patterns recommandés.
+NENE2 ne fournit aucun contrôle automatique de la propriété — chaque repository et gestionnaire doit l'implémenter explicitement. Ce guide montre les patterns recommandés.
 
 ---
 
@@ -64,7 +64,7 @@ public function delete(int $id, string $ownerId): bool
 **Pourquoi le niveau SQL est meilleur que le niveau applicatif :**
 - Une vérification au niveau applicatif peut être contournée si un développeur oublie de l'appeler
 - Une vérification au niveau SQL ne peut pas être ignorée — la ligne du mauvais propriétaire ne sera simplement pas retournée
-- Retourner `null` pour "introuvable" et "mauvais propriétaire" empêche l'appelant de créer accidentellement une branche pour un cas qu'il ne devrait pas connaître
+- Retourner `null` pour "introuvable" et "mauvais propriétaire" empêche l'appelant de traiter séparément par erreur un cas dont il ne devrait pas avoir connaissance
 
 ---
 
@@ -104,13 +104,13 @@ public function listByOwner(string $ownerId): array
 }
 ```
 
-Ne jamais récupérer toutes les lignes et filtrer en PHP. Cela fait fuiter les données d'autres utilisateurs si la logique de filtrage est incorrecte, et c'est aussi un problème N+1.
+Ne jamais récupérer toutes les lignes et filtrer en PHP. Cela expose les données d'autres utilisateurs si la logique de filtrage est incorrecte, et c'est aussi un problème N+1.
 
 ---
 
 ## 5. Tester explicitement l'accès cross-owner
 
-Ajouter des tests dédiés qui vérifient que l'IDOR est prévenu :
+Ajouter des tests dédiés qui vérifient que l'IDOR est impossible :
 
 ```php
 public function testCannotReadAnotherUsersResource(): void
@@ -140,6 +140,6 @@ public function testListDoesNotLeakCrossTenantData(): void
 
 ## Notes
 
-- **Pourquoi 404 semble incorrect** : Retourner 404 pour une ressource que vous pouvez voir dans l'URL semble "malhonnête". C'est le cas — mais l'OWASP le recommande explicitement pour éviter les attaques d'énumération d'ID. Le compromis est une pratique de sécurité acceptée.
-- **Contournement admin** : Si vous avez des routes admin qui peuvent voir n'importe quelle ressource, gardez-les sur un préfixe de chemin séparé avec une vérification de propriété séparée (ou pas de vérification). Ne pas compliquer les méthodes de propriété avec des drapeaux "est admin".
+- **Pourquoi 404 semble incorrect** : Retourner 404 pour une ressource qui existe réellement semble "malhonnête". C'est le cas — mais l'OWASP le recommande explicitement pour éviter les attaques d'énumération d'ID. Le compromis est une pratique de sécurité acceptée.
+- **Contournement admin** : Si vous avez des routes admin qui peuvent voir n'importe quelle ressource, gardez-les sur un préfixe de chemin séparé avec une vérification de propriété séparée (ou pas de vérification). Ne compliquez pas les méthodes de propriété avec des drapeaux "est admin".
 - **Schéma de base de données** : toujours ajouter un index sur `owner_id` (et sur `(owner_id, id)` pour les recherches composées). Sans index, chaque requête par utilisateur est un scan complet de table.

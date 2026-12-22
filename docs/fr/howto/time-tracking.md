@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT246 (`NENE2-FT/timelog`) — API de suivi du temps
 
-Démontre une API de suivi du temps de type chronomètre où une entrée de minuterie a un `start_time`
+Ce guide présente une API de suivi du temps de type chronomètre où une entrée de minuterie a un `start_time`
 et un `end_time` nullable (`NULL` = en cours, non-`NULL` = arrêtée). Une seule minuterie peut
 tourner à la fois. La durée est calculée via `strftime('%s', ...)` de SQLite. Des résumés journaliers
 agrègent le total des secondes suivies par jour calendaire.
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` est nullable — `NULL` signifie que la minuterie tourne encore. `NOT NULL` signifie
+`end_time` est nullable — `NULL` signifie que la minuterie tourne encore. Une valeur `NOT NULL` signifie
 qu'elle a été arrêtée. Il n'y a pas de colonne `status` séparée ; la présence ou l'absence de
 `end_time` encode l'état de fonctionnement.
 
@@ -145,7 +145,7 @@ la durée calculée. `NoRunningTimerException` est levée si aucune minuterie ne
 
 ## Calcul de durée : `strftime('%s', ...)` en SQL
 
-Pour les résumés agrégés, la durée est calculée en SQL avec la fonction `strftime('%s', ...)` de SQLite, qui renvoie les secondes Unix epoch d'une chaîne datetime sous forme d'entier :
+Pour les résumés agrégés, la durée est calculée en SQL avec la fonction `strftime('%s', ...)` de SQLite, qui renvoie sous forme d'entier le timestamp Unix (en secondes) correspondant à une chaîne datetime :
 
 ```sql
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
@@ -153,12 +153,12 @@ SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
 
 `strftime('%s', ...)` analyse la chaîne datetime ISO (y compris un décalage `±HH:MM`, normalisé en UTC)
 et renvoie des secondes epoch entières. Soustraire les deux donne la durée exacte en secondes —
-correspondant à la différence `getTimestamp()` côté PHP.
+ce qui correspond à la différence des `getTimestamp()` côté PHP.
 
 > **Piège — ne pas utiliser `julianday()` pour la précision à la seconde.** La formule
 > `CAST((julianday(end_time) - julianday(start_time)) * 86400 AS INTEGER)` est tentante, mais la
-> différence `julianday` est une valeur à virgule flottante juste en dessous de la seconde entière, donc
-> le `CAST(... AS INTEGER)` tronque une entrée de 60 secondes à **59**. Utilisez plutôt
+> différence `julianday` est une valeur à virgule flottante qui peut être légèrement inférieure à la seconde entière, donc
+> le `CAST(... AS INTEGER)` peut ramener une entrée de 60 secondes à **59**. Utilisez plutôt
 > `strftime('%s', ...)` (secondes epoch entières) — c'est exact. (Découvert par la suite PHPUnit de
 > l'exemple `timelog` FT246.)
 
@@ -203,7 +203,7 @@ le filtre de plage de dates.
 
 ## Fonction `date()` pour le filtrage par date uniquement
 
-Filtrer les entrées par date calendaire utilise la fonction `date()` de SQLite :
+Le filtrage des entrées par date calendaire utilise la fonction `date()` de SQLite :
 
 ```php
 if ($date !== null) {
@@ -213,8 +213,8 @@ if ($date !== null) {
 ```
 
 `date(start_time)` extrait uniquement `YYYY-MM-DD` de la chaîne datetime ISO.
-`= ?` compare la date extraite à la valeur du filtre. Cela correspond correctement à toutes
-les entrées démarrées le jour donné quelle que soit la composante horaire.
+`= ?` compare la date extraite à la valeur du filtre. Ce filtre sélectionne correctement toutes
+les entrées démarrées le jour donné, quelle que soit la composante horaire.
 
 ---
 
@@ -236,7 +236,7 @@ est requise.
 
 ## Contrat de réponse de `GET /timers/running`
 
-L'endpoint running retourne une forme cohérente qu'une minuterie soit active ou non :
+L'endpoint running retourne toujours la même structure, qu'une minuterie soit active ou non :
 
 ```php
 if ($entry === null) {

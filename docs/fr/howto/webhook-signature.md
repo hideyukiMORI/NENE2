@@ -24,11 +24,11 @@ if (!hash_equals($expectedSig, $receivedSig)) {
 }
 ```
 
-**Pourquoi `===` est dangereux :** Le `===` de PHP court-circuite au premier caractère non correspondant. Un attaquant qui peut faire des milliers de requêtes et mesurer les temps de réponse peut apprendre combien de caractères de la signature attendue correspondent à sa tentative — un octet à la fois — et retrouver le secret par force brute. C'est une attaque temporelle.
+**Pourquoi `===` est dangereux :** Le `===` de PHP court-circuite au premier caractère non correspondant. Un attaquant qui peut faire des milliers de requêtes et mesurer les temps de réponse peut apprendre combien de caractères de début de la signature attendue correspondent à sa tentative et reconstituer ainsi cette signature, un octet à la fois. C'est une attaque temporelle.
 
-`hash_equals()` compare toujours tous les caractères quelle que soit la divergence des chaînes, donc le temps de réponse ne révèle rien sur le secret. Elle est présente en PHP depuis la version 5.6.
+`hash_equals()` compare toujours tous les caractères, quel que soit l'endroit où les chaînes divergent, donc le temps de réponse ne révèle rien sur la signature attendue. Elle est présente en PHP depuis la version 5.6.
 
-Ce bug est indétectable par PHPStan, les outils d'analyse statique ou les tests standard. La révision de code est le seul filtre.
+Ce bug est indétectable par PHPStan, par les autres outils d'analyse statique et par les tests standard. La revue de code est le seul garde-fou.
 
 ## Implémentation
 
@@ -144,12 +144,12 @@ $verifier = new WebhookVerifier($secret);
 La fenêtre de timestamp de 5 minutes (`TOLERANCE_SECONDS = 300`) signifie :
 
 - Un attaquant qui intercepte un webhook valide ne peut pas le rejouer plus de 5 minutes plus tard.
-- La dérive d'horloge réelle entre émetteur et destinataire (généralement < 30 secondes) est tolérée.
+- Le décalage d'horloge constaté en pratique entre émetteur et destinataire (généralement < 30 secondes) est toléré.
 - `abs(time() - $timestamp)` gère les timestamps passés et futurs, donc une légère dérive d'horloge dans l'une ou l'autre direction est acceptée.
 
 ## Rotation du secret
 
-Lors d'une rotation de secret, accepter les signatures des anciens et nouveaux secrets pendant une période de transition :
+Lors d'une rotation de secret, accepter les signatures produites avec l'ancien ou le nouveau secret pendant une période de transition :
 
 ```php
 final class RotatingWebhookVerifier
@@ -176,7 +176,7 @@ final class RotatingWebhookVerifier
 
 ## Tests
 
-La méthode `sign()` sur `WebhookVerifier` facilite la construction de requêtes de test signées :
+La méthode `sign()` de `WebhookVerifier` facilite la construction de requêtes de test signées :
 
 ```php
 private function signedPost(array $payload, int $timestamp): ResponseInterface
@@ -216,8 +216,8 @@ public function testTamperedPayloadReturns401(): void
 - [ ] `hash_equals()` est utilisé pour la comparaison de signature, pas `===` ni `==`
 - [ ] Le timestamp est inclus dans le payload signé (`"<t>.<body>"`), pas seulement dans l'en-tête
 - [ ] La fenêtre de timestamp est appliquée (`abs(time() - $timestamp) > TOLERANCE`)
-- [ ] Le corps brut est lu avant le parsing ; la signature est vérifiée contre les octets bruts
-- [ ] Le secret de webhook provient des variables d'environnement, pas codé en dur
+- [ ] Le corps brut est lu avant le parsing ; la signature est vérifiée par rapport aux octets bruts
+- [ ] Le secret de webhook provient d'une variable d'environnement et n'est pas codé en dur
 - [ ] 401 est retourné pour les échecs de signature (pas 403 ni 400)
 - [ ] Les messages d'erreur n'exposent pas le secret ni la valeur de signature attendue
 - [ ] Les tests couvrent : signature valide, mauvais secret, corps altéré, timestamp expiré, en-tête manquant

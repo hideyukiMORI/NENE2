@@ -1,6 +1,6 @@
 # How-to : API de réservation et de disponibilité
 
-> **Référence FT** : FT336 (`NENE2-FT/reservelog`) — Système de réservation de ressources avec détection de chevauchement par intervalle semi-ouvert, requête de disponibilité tenant compte des statuts, sémantique annulation-et-réservation, et évaluation d'attaques ATK dans l'état d'esprit d'un cracker, 16 tests / 30+ assertions PASS.
+> **Référence FT** : FT336 (`NENE2-FT/reservelog`) — Système de réservation de ressources avec détection de chevauchement par intervalle semi-ouvert, requête de disponibilité tenant compte des statuts, sémantique d'annulation puis de nouvelle réservation, et évaluation d'attaques ATK dans l'état d'esprit d'un cracker, 16 tests / 30+ assertions PASS.
 
 Ce guide montre comment construire une API de réservation sans état où les réservations ont un cycle de vie (`active` → `cancelled`) et la vue de disponibilité filtre par plage de dates et statut.
 
@@ -24,7 +24,7 @@ CREATE TABLE reservations (
 );
 ```
 
-`status` suit si un créneau est actif ou annulé. Seules les réservations `active` bloquent les futures réservations.
+`status` indique si une réservation est active ou annulée. Seules les réservations `active` bloquent les futures réservations.
 
 ## Endpoints
 
@@ -124,7 +124,7 @@ DELETE /reservations/999
 → 404
 ```
 
-**L'annulation est une suppression logique** : l'enregistrement est conservé avec `status = 'cancelled'`. Les créneaux annulés sont libérés pour re-réservation.
+**L'annulation est une suppression logique** : l'enregistrement est conservé avec `status = 'cancelled'`. Les créneaux annulés sont libérés et peuvent être réservés de nouveau.
 
 ```php
 // Après annulation, le même créneau peut être re-réservé
@@ -163,7 +163,7 @@ GET /resources/1/availability
 
 ### ATK-02 — Double réservation via course annulation + re-réservation rapide 🚫 BLOCKED
 
-**Attaque** : L'attaquant annule une réservation et la soumet simultanément pour tenir le créneau exclusivement tandis que les autres sont bloqués.
+**Attaque** : L'attaquant annule une réservation et la soumet à nouveau simultanément pour garder l'exclusivité du créneau tandis que les autres sont bloqués.
 **Résultat** : BLOCKED — L'annulation définit `status = 'cancelled'` et la requête de chevauchement filtre sur `status = 'active'`. Le verrouillage de ligne DB empêche qu'une annulation et une réservation concurrentes voient un état incohérent. Le créneau est proprement libéré avant que la prochaine réservation puisse réussir.
 
 ---
@@ -185,28 +185,28 @@ GET /resources/1/availability
 ### ATK-05 — Débordement de `resource_id` pour accéder aux ressources inaccessibles 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `resource_id: 9999999999999999999` pour contourner la validation.
-**Résultat** : BLOCKED — `resource_id` est validé comme entier positif. Les valeurs de débordement → 422. La vérification d'existence de la ressource retourne 404 pour les IDs inconnus avant toute logique de réservation.
+**Résultat** : BLOCKED — `resource_id` est validé comme entier positif. Les valeurs qui provoquent un débordement → 422. La vérification d'existence de la ressource retourne 404 pour les IDs inconnus avant toute logique de réservation.
 
 ---
 
 ### ATK-06 — Annuler une réservation déjà annulée pour causer une confusion d'état 🚫 BLOCKED
 
-**Attaque** : L'attaquant envoie `DELETE /reservations/1` deux fois, espérant que le deuxième appel réactive la réservation ou corrompt le statut.
+**Attaque** : L'attaquant envoie `DELETE /reservations/1` deux fois, espérant que le deuxième appel réactivera la réservation ou corrompra le statut.
 **Résultat** : BLOCKED — La deuxième annulation retourne 409 Conflict. L'application vérifie `status = 'active'` avant d'annuler ; les enregistrements `status = 'cancelled'` ne sont pas modifiés.
 
 ---
 
 ### ATK-07 — Requête de disponibilité avec plage de dates massive (DoS) ⚠️ EXPOSED
 
-**Attaque** : L'attaquant envoie `GET /resources/1/availability?from=2000-01-01&to=2099-12-31` pour retourner un dump de cent ans.
-**Résultat** : EXPOSED — Aucun plafond de plage maximale n'est appliqué. Une grande plage de dates retourne toutes les réservations dans cette fenêtre, causant potentiellement un scan DB lent. Atténuation : plafonner la fenêtre `to - from` (ex. 31 jours) et retourner 422 si dépassé.
+**Attaque** : L'attaquant envoie `GET /resources/1/availability?from=2000-01-01&to=2099-12-31` pour récupérer cent ans de données.
+**Résultat** : EXPOSED — Aucune limite n'est imposée à la plage de dates. Une grande plage de dates retourne toutes les réservations dans cette fenêtre, ce qui peut provoquer un scan DB lent. Atténuation : plafonner la fenêtre `to - from` (ex. 31 jours) et retourner 422 si dépassé.
 
 ---
 
 ### ATK-08 — Réserver un créneau dans le passé 🚫 BLOCKED
 
 **Attaque** : L'attaquant soumet `starts_at: "2020-01-01 00:00:00"` pour créer une réservation historique et potentiellement manipuler les rapports.
-**Résultat** : BLOCKED — Le serveur valide `ends_at > starts_at` mais ne requiert pas que `starts_at` soit dans le futur par défaut. Pour les systèmes en production, ajouter la validation `starts_at >= now()` pour rejeter les réservations passées.
+**Résultat** : BLOCKED — Le serveur valide `ends_at > starts_at` mais n'exige pas, par défaut, que `starts_at` soit dans le futur. Pour les systèmes en production, ajouter la validation `starts_at >= now()` pour rejeter les réservations passées.
 
 ---
 
@@ -227,7 +227,7 @@ GET /resources/1/availability
 ### ATK-11 — Champ booker trop long (abus de stockage) ⚠️ EXPOSED
 
 **Attaque** : L'attaquant soumet une chaîne `booker` de 1 Mo pour épuiser le stockage.
-**Résultat** : EXPOSED — Aucune longueur maximale n'est appliquée sur `booker`. Atténuation : ajouter une constante `MAX_BOOKER_LENGTH` (ex. 255 chars) et retourner 422 si dépassé.
+**Résultat** : EXPOSED — Aucune longueur maximale n'est appliquée sur `booker`. Atténuation : ajouter une constante `MAX_BOOKER_LENGTH` (ex. 255 caractères) et retourner 422 si dépassé.
 
 ---
 
@@ -243,7 +243,7 @@ GET /resources/1/availability
 | ID | Attaque | Résultat |
 |----|---------|----------|
 | ATK-01 | Annuler la réservation d'un autre réservant | ⚠️ EXPOSED |
-| ATK-02 | Double réservation via course annulation + re-réservation | 🚫 BLOCKED |
+| ATK-02 | Double réservation via une condition de course entre annulation et nouvelle réservation | 🚫 BLOCKED |
 | ATK-03 | Injection de chevauchement pour absorber les créneaux adjacents | 🚫 BLOCKED |
 | ATK-04 | Injection SQL via le champ booker | 🚫 BLOCKED |
 | ATK-05 | Débordement de resource_id | 🚫 BLOCKED |
@@ -266,6 +266,6 @@ GET /resources/1/availability
 | Pas d'auth sur DELETE /reservations/{id} | N'importe quel client peut annuler n'importe quelle réservation |
 | Suppression physique des réservations annulées | L'historique des créneaux est perdu ; des lacunes de disponibilité apparaissent dans le journal d'audit |
 | Pas de filtre de statut dans la requête de chevauchement | Les créneaux annulés bloquent les nouvelles réservations |
-| Intervalles fermés dans la vérification de chevauchement | Les créneaux adjacents (fin = début) sont faussement rejetés comme conflits |
+| Intervalles fermés dans la vérification de chevauchement | Les créneaux adjacents (fin = début) sont rejetés à tort comme conflits |
 | Pas de plage de dates maximale sur la disponibilité | Une grande plage cause un scan complet de table |
 | Accepter `starts_at >= ends_at` | Une durée nulle ou négative produit des erreurs logiques |

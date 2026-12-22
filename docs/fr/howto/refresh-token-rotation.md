@@ -1,6 +1,6 @@
 # How-to : Rotation de token de rafraîchissement JWT
 
-Ce guide couvre l'implémentation de tokens d'accès de courte durée combinés avec des tokens
+Ce guide couvre l'implémentation de tokens d'accès de courte durée combinés à des tokens
 de rafraîchissement de longue durée. La propriété clé est la **rotation** : chaque utilisation d'un token de rafraîchissement le révoque immédiatement et en émet un nouveau. Un token de rafraîchissement réutilisé (déjà révoqué) déclenche la révocation de tous les tokens de cet utilisateur.
 
 ---
@@ -13,8 +13,8 @@ de rafraîchissement de longue durée. La propriété clé est la **rotation** :
 | Token de rafraîchissement | 7 jours | DB (hashé) | Émet de nouveaux tokens d'accès ; géré via rotation |
 
 Un token d'accès de courte durée limite les dommages en cas de fuite — il expire en quelques minutes. Le
-token de rafraîchissement étend la session sans nécessiter de reconnexion, mais il est révocable parce
-qu'il vit dans la base de données.
+token de rafraîchissement prolonge la session sans nécessiter de reconnexion, mais il est révocable parce
+qu'il est stocké dans la base de données.
 
 ---
 
@@ -31,7 +31,7 @@ CREATE TABLE refresh_tokens (
 );
 ```
 
-`token_hash` — toujours stocker le hash, jamais le token brut. Si la DB fuit,
+`token_hash` — toujours stocker le hash, jamais le token brut. En cas de fuite de la DB,
 les tokens hashés ne peuvent pas être utilisés directement.
 
 ---
@@ -133,8 +133,8 @@ cela signifie soit que l'utilisateur rejoue un ancien token (inhabituel), soit q
 
 ## Déconnexion : toujours retourner 204
 
-Ne jamais retourner des codes de statut différents selon que le token de rafraîchissement était valide.
-Faire cela permet à un attaquant de sonder si un token est encore actif :
+Ne jamais retourner de codes de statut différents selon que le token de rafraîchissement était valide ou non.
+Cela permettrait à un attaquant de sonder si un token est encore actif :
 
 ```php
 private function logout(ServerRequestInterface $request): ResponseInterface
@@ -171,7 +171,7 @@ public function isValid(): bool
 ```
 
 La comparaison de chaînes fonctionne pour les dates ISO-8601 de même format et de même fuseau horaire, car elles se trient lexicographiquement. Si vous stockez
-les timestamps comme entiers Unix, comparez avec `time()` à la place.
+les timestamps comme entiers Unix, comparez-les plutôt à `time()`.
 
 ---
 
@@ -203,7 +203,7 @@ L'endpoint `/auth/me` (et tout autre chemin protégé) reste protégé par le mi
 ```
 
 `expires_in` (secondes) permet au client de programmer un rafraîchissement proactif avant que le token d'accès
-expire, évitant une requête échouée suivie d'un rafraîchissement.
+n'expire, ce qui évite une requête échouée suivie d'un rafraîchissement.
 
 ---
 
@@ -213,7 +213,7 @@ expire, évitant une requête échouée suivie d'un rafraîchissement.
 2. `revoke()` est appelé avant `issueTokenPair()` dans le handler de rafraîchissement
 3. La réutilisation de token révoqué déclenche `revokeAllForUser()` (pas seulement un 401)
 4. La déconnexion retourne toujours 204 — pas de 401/404 conditionnel
-5. La TTL du token d'accès est courte (≤ 15 minutes)
+5. Le TTL du token d'accès est court (≤ 15 minutes)
 6. Le claim `jti` est présent dans les tokens d'accès
 7. Les tests couvrent la rotation de tokens (ancien token invalide après rafraîchissement) et la détection de réutilisation
 

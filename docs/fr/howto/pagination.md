@@ -13,7 +13,7 @@ Deux patterns sont disponibles pour paginer les endpoints de liste : **OFFSET** 
 | Défilement infini / flux | Fragile (dérive de lignes) | Stable |
 | Changements de données pendant la navigation | Peut causer une dérive de lignes | Stable |
 
-**Règle empirique :** Utiliser OFFSET pour les tables admin avec numéros de pages et petits datasets. Utiliser le curseur pour les flux, le défilement infini et toute table avec plus de ~10 000 lignes.
+**Règle empirique :** Utiliser OFFSET pour les tableaux d'administration avec numéros de page et les petits jeux de données. Utiliser le curseur pour les flux, le défilement infini et toute table avec plus de ~10 000 lignes.
 
 ## Pagination OFFSET
 
@@ -40,7 +40,7 @@ private function listByOffset(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-**Pourquoi OFFSET devient plus lent** : La base de données doit scanner et ignorer toutes les lignes avant l'offset. Pour `OFFSET 5000`, le moteur lit 5001 lignes et jette les 5000 premières. Vous pouvez vérifier avec SQLite :
+**Pourquoi OFFSET devient plus lent** : La base de données doit scanner et ignorer toutes les lignes avant l'offset. Pour `OFFSET 5000` avec une limite de 20, le moteur lit 5020 lignes et jette les 5000 premières. Vous pouvez le vérifier avec SQLite :
 
 ```sql
 EXPLAIN QUERY PLAN
@@ -51,7 +51,7 @@ SELECT * FROM articles ORDER BY id DESC LIMIT 20 OFFSET 5000;
 
 ## Pagination par curseur
 
-Le curseur est l'`id` de la dernière ligne vue. Chaque page récupère les lignes "avant" le curseur (pour l'ordre descendant) avec `WHERE id < cursor`, que l'index sert avec un seek — aucune ligne avant le curseur n'est touchée.
+Le curseur est l'`id` de la dernière ligne vue. Chaque page récupère les lignes "avant" le curseur (pour l'ordre descendant) avec `WHERE id < cursor`, que l'index résout par un seek — les lignes des pages précédentes ne sont jamais lues.
 
 ```php
 private function listByCursor(ServerRequestInterface $request): ResponseInterface
@@ -92,14 +92,14 @@ private function listByCursor(ServerRequestInterface $request): ResponseInterfac
 
 ### Le pattern fetch+1
 
-Pour savoir s'il y a une page suivante sans émettre un `COUNT(*)` :
+Pour savoir s'il y a une page suivante sans exécuter de `COUNT(*)` :
 
 1. Demander `limit + 1` lignes.
 2. Si le résultat a plus de `limit` lignes, il y a une page suivante.
-3. Supprimer la dernière ligne (`array_pop`) avant de retourner.
+3. Le cas échéant, supprimer la ligne excédentaire (`array_pop`) avant de retourner le résultat.
 4. Utiliser l'`id` de la dernière ligne restante comme `next_cursor`.
 
-Cela évite une requête supplémentaire au prix de toujours récupérer une ligne de plus.
+Cela évite une requête supplémentaire au prix d'une ligne supplémentaire récupérée à chaque fois.
 
 ### Utilisation côté client
 
@@ -122,17 +122,17 @@ Toujours borner la limite à une plage raisonnable pour éviter les requêtes no
 $limit = max(1, min(100, QueryStringParser::int($request, 'limit', 20) ?? 20));
 ```
 
-Cela accepte `1–100` et utilise `20` par défaut quand le paramètre est absent.
+Cela ramène la valeur dans la plage `1–100` et utilise `20` par défaut quand le paramètre est absent.
 
 ## Quand passer de OFFSET au curseur
 
-Un guide approximatif basé sur la taille de la table et la profondeur de page typique :
+Quelques repères approximatifs basés sur la taille de la table et la profondeur de page typique :
 
 | Lignes | Profondeur typique | Recommandation |
 |--------|-------------------|----------------|
 | < 10 000 | N'importe laquelle | L'un ou l'autre fonctionne ; OFFSET est plus simple |
-| 10 000–100 000 | Superficielle (page 1–5) | L'un ou l'autre ; ajouter un index sur la colonne de tri |
-| 10 000–100 000 | Profonde (page 10+) | Curseur préféré |
+| 10 000–100 000 | Faible (pages 1–5) | L'un ou l'autre ; ajouter un index sur la colonne de tri |
+| 10 000–100 000 | Profonde (page 10+) | Curseur à privilégier |
 | > 100 000 | N'importe laquelle | Curseur fortement recommandé |
 
 Ajoutez un index sur votre colonne de tri quelle que soit l'approche choisie :
@@ -143,7 +143,7 @@ CREATE INDEX idx_articles_id_desc ON articles (id DESC);
 
 ## Comparaison des résultats à la même position
 
-Lors de la migration de OFFSET vers curseur, vérifiez l'exactitude en récupérant la même "fenêtre" de lignes des deux façons :
+Lors de la migration d'OFFSET vers le curseur, vérifiez l'exactitude en récupérant la même "fenêtre" de lignes des deux façons :
 
 ```php
 // OFFSET : lignes 11–20 (offset=10 à base 0)

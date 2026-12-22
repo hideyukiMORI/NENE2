@@ -1,8 +1,8 @@
 # How-to : Mise à jour partielle PATCH (JSON Merge Patch)
 
-> **Référence FT** : FT326 (`NENE2-FT/patchlog`) — Mise à jour partielle JSON Merge Patch (RFC 7396) : réinitialisation de champ null, rejet de champ immuable, ETag/If-Match, mutation propriétaire uniquement, 42 tests / 141 assertions PASS.
+> **Référence FT** : FT326 (`NENE2-FT/patchlog`) — Mise à jour partielle JSON Merge Patch (RFC 7396) : réinitialisation d'un champ par null, rejet des champs immuables, ETag/If-Match, mutation réservée au propriétaire, 42 tests / 141 assertions PASS.
 
-Ce guide montre comment implémenter un endpoint `PATCH` suivant la sémantique JSON Merge Patch : seuls les champs fournis sont mis à jour, `null` réinitialise à la valeur par défaut, et les champs immuables sont rejetés.
+Ce guide montre comment implémenter un endpoint `PATCH` suivant la sémantique JSON Merge Patch : seuls les champs fournis sont mis à jour, `null` réinitialise un champ à sa valeur par défaut, et les champs immuables sont rejetés.
 
 ## Schéma
 
@@ -123,8 +123,8 @@ PATCH /documents/1  {"body": [1,2]}  → 422  // array au lieu de string
 
 | Anti-pattern | Risque |
 |---|---|
-| Traiter le champ manquant de la même façon que `null` | L'appelant ne peut pas effacer un champ ; `undefined` ≠ `null` dans Merge Patch |
+| Traiter un champ manquant de la même façon que `null` | L'appelant ne peut pas effacer un champ ; `undefined` ≠ `null` dans Merge Patch |
 | Permettre la modification de `owner_id` | Transfert de propriété via API sans flux d'autorisation |
-| Retourner 403 pour accès inter-propriétaires | Révèle l'existence du document ; retourner 404 à la place |
-| Remplacer le document entier sur PATCH | Écrase les champs que le client n'avait pas l'intention de changer |
-| Accepter silencieusement les champs immuables (sans effet) | Le client croit avoir changé `id` ; l'échec silencieux cause de la confusion |
+| Retourner 403 lors de l'accès au document d'un autre propriétaire | Révèle l'existence du document ; retourner 404 à la place |
+| Remplacer le document entier lors d'un PATCH | Écrase les champs que le client n'avait pas l'intention de changer |
+| Accepter silencieusement les champs immuables (sans effet) | Le client croit avoir changé `id` ; l'échec silencieux prête à confusion |

@@ -2,8 +2,8 @@
 
 **FT177 — limitlog**
 
-Validation de paramètres entiers infaillible pour la pagination par offset et par curseur —
-prévenant les dumps de DB, les dépassements, la confusion de types et les ReDoS.
+Validation infaillible des paramètres entiers pour la pagination par offset et par curseur —
+pour prévenir les dumps de DB, les dépassements, la confusion de types et les ReDoS.
 
 ---
 
@@ -14,13 +14,13 @@ Les attaquants sondent couramment ces paramètres avec :
 
 | Attaque | Exemple | Risque |
 |---------|---------|--------|
-| Limite surdimensionnée | `limit=999999` | Dump de table complète |
+| Limite excessive | `limit=999999` | Dump de la table entière |
 | Zéro/négatif | `limit=0`, `limit=-1` | OFFSET négatif → erreur DB ou débordement |
 | Injection float | `limit=10.5`, `limit=1e2` | Cast silencieux : `(int)"10.5" === 10` |
 | Avec espaces / signé | `limit=+10`, `limit= 10` | Trim silencieux : `(int)" 10" === 10` |
 | Dépassement entier | `limit=99999999999999999999` | Débordement 64 bits vers une valeur négative |
 | Non numérique | `limit=abc`, `limit=1;DROP TABLE` | Erreur de type ou injection |
-| Hex / octal | `limit=0x10`, `limit=010` | `0x` → échoue ctype ; `010` passe ! |
+| Hex / octal | `limit=0x10`, `limit=010` | `0x` → rejeté par ctype ; `010` passe ! |
 | Paramètre dupliqué | `?limit=5&limit=1000` | La dernière valeur masque celle validée |
 | Payload ReDoS | `limit=111...1x` | Retour arrière exponentiel de regex |
 
@@ -66,7 +66,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 | Validateur | Résistant ReDoS ? | Rejette `010` ? | Rejette `+10` ? |
 |------------|------------------|-----------------|-----------------|
 | `/^\d+$/` | ❌ exponentiel sur `111...1x` | ✅ | ❌ |
-| `ctype_digit()` | ✅ O(n) | ✅ (préfixe `0` : passe — mais borné par la plage autorisée) | ✅ |
+| `ctype_digit()` | ✅ O(n) | ❌ (le préfixe `0` passe, mais la valeur reste soumise au contrôle de plage) | ✅ |
 | `is_numeric()` | ✅ | ❌ | ❌ |
 | `filter_var(FILTER_VALIDATE_INT)` | ✅ | ✅ | ❌ (`+10` passe !) |
 
@@ -75,8 +75,8 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 ### Le piège de `010`
 
 `ctype_digit('010')` → `true` (passe la vérification de chiffres), `(int)'010'` → `10` (décimal, pas octal).
-C'est sûr car PHP n'effectue pas d'interprétation octale sur les entiers castés depuis des chaînes
-(contrairement à `010` comme littéral PHP). Confirmer dans les tests si votre équipe n'est pas sûre.
+C'est sûr car PHP n'interprète pas un zéro initial comme un préfixe octal lorsqu'il convertit une chaîne en entier
+(contrairement à `010` comme littéral PHP). En cas de doute, le confirmer par des tests.
 
 ---
 
@@ -110,7 +110,7 @@ private const int NO_CURSOR = PHP_INT_MAX;
 
 ## Pagination par offset — garde page zéro
 
-`page=0` produit `OFFSET = (0-1) * limit = -limit` — un OFFSET négatif est une erreur SQL
+`page=0` produit `OFFSET = (0-1) * limit = -limit` — un OFFSET négatif provoque une erreur SQL
 dans certaines bases de données (MySQL le rejette) ou déborde silencieusement dans d'autres.
 
 ```php
@@ -135,16 +135,16 @@ La garde `strlen($raw) > 18` prévient cela avant le cast. Toute valeur d'au plu
 
 ## Liste de vérification VULN-A à VULN-L
 
-| # | Test | Attente |
+| # | Test | Résultat attendu |
 |---|------|---------|
-| VULN-A | `limit` au-dessus de MAX (100) | 422 — rejet explicite, pas troncature silencieuse |
-| VULN-B | `limit=0`, `limit=-1` | 422 — `0` échoue min=1 ; `-` échoue ctype_digit |
-| VULN-C | Chaîne float `10.5`, `1e2`, `1.0` | 422 — `.` et `e` échouent ctype_digit |
-| VULN-D | Avec espaces `%2010`, `10%20`, `%2B10` | 422 — espace/`+` échouent ctype_digit |
+| VULN-A | `limit` au-dessus de MAX (100) | 422 — rejet explicite, et non une troncature silencieuse |
+| VULN-B | `limit=0`, `limit=-1` | 422 — `0` ne respecte pas min=1 ; `-` est rejeté par ctype_digit |
+| VULN-C | Chaîne float `10.5`, `1e2`, `1.0` | 422 — `.` et `e` sont rejetés par ctype_digit |
+| VULN-D | Avec espaces `%2010`, `10%20`, `%2B10` | 422 — l'espace et `+` sont rejetés par ctype_digit |
 | VULN-E | Dépassement `9999...` (20 chiffres) | 422 — garde strlen > 18 |
 | VULN-F | Non numérique, hex `0x10`, injection SQL | 422 — ctype_digit rejette tout |
 | VULN-G | `page=0` (pagination par offset) | 422 — garde min=1 |
-| VULN-H | Borne curseur : `after=0` valide, curseur débordant 422 | Mixte |
+| VULN-H | Borne du curseur : `after=0` est valide ; un curseur en dépassement retourne 422 | Mixte |
 | VULN-I | `author_id=0`, `-1`, `abc`, `1.5` | 422 |
 | VULN-J | Très grande page (page=999999) | 200 vide — ne doit pas planter |
 | VULN-K | Paramètre dupliqué `?limit=5&limit=1000` | 200 (sûr) ou 422 — jamais > MAX |
@@ -159,5 +159,5 @@ Ces cas semblent contradictoires mais servent des objectifs différents :
 - **VULN-A** : `limit=999999` → **422** — rejeter un nombre de lignes déraisonnablement grand
 - **VULN-J** : `page=999999&limit=10` → **200 vide** — une page valide qui n'a simplement pas de données
 
-Le serveur ne doit pas planter ou générer d'erreur sur une page sémantiquement valide mais pratiquement vide.
-`OFFSET = (999999-1) * 10 = 9999980` est un OFFSET SQL légal ; le résultat est simplement vide.
+Le serveur ne doit ni planter ni générer d'erreur sur une page sémantiquement valide mais pratiquement vide.
+`OFFSET = (999999-1) * 10 = 9999980` est un OFFSET SQL valide ; le résultat est simplement vide.

@@ -1,6 +1,6 @@
 # Négociation de contenu
 
-NENE2 est un framework JSON-first. Il n'implémente pas la négociation de contenu — toutes les réponses utilisent `application/json` (ou `application/problem+json` pour les erreurs) quel que soit ce que le client envoie dans l'en-tête `Accept`.
+NENE2 est un framework JSON-first. Il n'implémente pas la négociation de contenu — toutes les réponses utilisent `application/json` (ou `application/problem+json` pour les erreurs) quoi que le client envoie dans l'en-tête `Accept`.
 
 ## Ce que NENE2 fait
 
@@ -13,7 +13,7 @@ NENE2 est un framework JSON-first. Il n'implémente pas la négociation de conte
 | `Accept: application/xml` | `application/json; charset=utf-8` |
 | `Accept: text/html;q=1.0, application/json;q=0.9` | `application/json; charset=utf-8` |
 
-**NENE2 ne retourne jamais `406 Not Acceptable`.** La RFC 7231 §6.5.6 dit que le serveur DEVRAIT retourner 406 quand aucun type acceptable n'est disponible, mais c'est un DEVRAIT (pas un DOIT). Pour un serveur API JSON-only, retourner toujours du JSON est le choix le plus simple et le plus courant.
+**NENE2 ne retourne jamais `406 Not Acceptable`.** La RFC 7231 §6.5.6 dit que le serveur DEVRAIT retourner 406 quand aucun type acceptable n'est disponible, mais c'est un DEVRAIT (pas un DOIT). Pour un serveur API JSON-only, toujours retourner du JSON est le choix le plus simple et le plus courant.
 
 Les réponses d'erreur utilisent `application/problem+json` (RFC 9457) quel que soit `Accept` :
 
@@ -39,7 +39,7 @@ Cela signifie :
 
 ## Si vous avez besoin de réponses 406 ou 415
 
-Ajouter un middleware qui inspecte les en-têtes `Accept` et `Content-Type` avant le gestionnaire de route :
+Ajouter un middleware qui inspecte les en-têtes `Accept` et `Content-Type` avant l'exécution du gestionnaire de route :
 
 ```php
 use Psr\Http\Message\ResponseInterface;
@@ -78,7 +78,7 @@ final readonly class JsonOnlyMiddleware implements MiddlewareInterface
 }
 ```
 
-Le câbler via `RuntimeApplicationFactory` :
+Enregistrez-le via `RuntimeApplicationFactory` :
 
 ```php
 new RuntimeApplicationFactory(

@@ -2,9 +2,9 @@
 
 **FT183** — field trial `shortlog` (diagnostic de vulnérabilités VULN-A à L).
 
-Un raccourcisseur d'URL permet aux utilisateurs de soumettre des URLs arbitraires comme cibles de redirection. Si la redirection est suivie côté serveur (ex. pour l'aperçu de lien ou les analytiques) sans validation, les attaquants peuvent la pointer vers des services internes — c'est une attaque **Server-Side Request Forgery (SSRF)**.
+Un raccourcisseur d'URL permet aux utilisateurs de soumettre des URLs arbitraires comme cibles de redirection. Si la redirection est suivie côté serveur (ex. pour l'aperçu de lien ou les statistiques) sans validation, les attaquants peuvent la faire pointer vers des services internes — c'est une attaque **Server-Side Request Forgery (SSRF)**.
 
-Ce guide couvre la prévention SSRF ainsi que le diagnostic de sécurité VULN-A à L complet exécuté contre l'implémentation shortlog.
+Ce guide couvre la prévention SSRF ainsi que le diagnostic de sécurité VULN-A à L complet réalisé sur l'implémentation shortlog.
 
 ---
 
@@ -94,13 +94,13 @@ function isBlockedIp(string $ip): bool
 
 ### Mise en garde sur le DNS rebinding
 
-Les attaques de DNS rebinding changent l'IP d'un domaine _après_ que la validation passe. Pour les cas d'usage critiques, valider l'URL également au _moment de la récupération_ (pas seulement au moment du stockage), ou utiliser un pare-feu d'egress réseau qui bloque les plages privées.
+Les attaques de DNS rebinding changent l'IP d'un domaine _après_ la validation. Pour les cas d'usage critiques, valider l'URL également au _moment de la récupération_ (pas seulement au moment du stockage), ou utiliser un pare-feu réseau de sortie (egress) qui bloque les plages privées.
 
 ---
 
 ## Injecter le résolveur pour les tests
 
-Les appels DNS dans les tests unitaires sont lents et non-déterministes. Rendre le résolveur injectable :
+Les appels DNS dans les tests unitaires sont lents et non déterministes. Rendre le résolveur injectable :
 
 ```php
 final class UrlValidator
@@ -179,7 +179,7 @@ avant d'atteindre la DB. Même s'il atteignait la DB, les requêtes paramétrée
 
 `getQueryParams()` de PSR-7 appelle `parse_str()` de PHP qui prend la _dernière_
 valeur pour les clés dupliquées. Envoyer `?limit=10&limit=999999` → `limit=999999`
-qui échoue la vérification de plage `V::queryInt()` (> MAX_LIMIT).
+qui échoue à la vérification de plage `V::queryInt()` (> MAX_LIMIT).
 
 ```
 ✅ PASS — la vérification de plage capture toute valeur unique ; pas de crash
@@ -193,7 +193,7 @@ DELETE utilise `deleteForUser($slug, $userId)` :
 DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 ```
 
-`DELETE /links/user-a-slug` de l'utilisateur B avec son propre `X-User-Id` retourne 404
+La requête `DELETE /links/user-a-slug` envoyée par l'utilisateur B avec son propre `X-User-Id` retourne 404
 (la ligne n'est pas supprimée ; elle ne correspond tout simplement pas à la clause WHERE).
 
 ```
@@ -203,7 +203,7 @@ DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 ### VULN-F — Immunité ReDoS
 
 La validation d'URL utilise `parse_url()` (extension C, pas de backtracking).
-La validation de slug utilise une regex simple ancrée sans groupes d'alternance.
+La validation de slug utilise une regex simple ancrée, sans quantificateurs imbriqués.
 `V::queryInt()` utilise `ctype_digit()` (O(n), immunisé contre le backtracking).
 
 ```
@@ -221,7 +221,7 @@ N/A
 ### VULN-H — Attaques de timing sur la comparaison de secret
 
 `V::secret()` délègue à `hash_equals()` — temps constant quelle que soit la position
-où les chaînes diffèrent. Évite la comparaison de chaîne à sortie anticipée qui fuit
+où les chaînes diffèrent. Cela évite une comparaison de chaînes à sortie anticipée, qui divulguerait
 des informations de longueur/préfixe via le timing.
 
 ```
@@ -340,7 +340,7 @@ Cette regex unique est ancrée et n'a pas de groupes d'alternance avec des chemi
 | Prévention SSRF | Liste blanche de schémas `parse_url()` + `filter_var NO_PRIV_RANGE` |
 | Résolution DNS dans les tests | Callback `ipResolver` injectable |
 | Sécurité des slugs | Regex de liste blanche de caractères (ancrée, pas de backtracking) |
-| Application de type URL | `V::str()` → `is_string()` avant le parsing d'URL |
+| Contrôle du type de l'URL | `V::str()` → `is_string()` avant le parsing d'URL |
 | Validation de l'expiration | `V::isoDatetime()` avec aller-retour + vérification de plage de décalage |
 | Prévention IDOR | `WHERE slug = ? AND user_id = ?` dans chaque requête d'écriture |
 | Assignation de masse | Champs côté serveur définis dans le repository, ignorés dans le contrôleur |

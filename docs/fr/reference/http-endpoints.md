@@ -1,15 +1,15 @@
 # Endpoints HTTP
 
-Tous les endpoints exposés par l'application exemple NENE2.
+Tous les endpoints exposés par l'application d'exemple NENE2.
 Chaque réponse JSON suit les schémas définis dans `docs/openapi/openapi.yaml`.
 
 ## Santé et diagnostics
 
 | Méthode | Chemin | Auth | Réponse |
 |---|---|---|---|
-| `GET` | `/health` | Aucune | `200` `{ service, status[, checks] }` ou `503` si dégradé |
+| `GET` | `/health` | Aucune | `200` `{ service, status[, checks] }` ou `503` si une vérification échoue |
 | `GET` | `/examples/ping` | Aucune | `200` `{ message }` |
-| `GET` | `/` | Aucune | `200` `{ name, description, status }` réponse JSON |
+| `GET` | `/` | Aucune | `200` `{ name, description, status }` réponse JSON de smoke test |
 
 ## Notes
 
@@ -37,6 +37,6 @@ Chaque réponse JSON suit les schémas définis dans `docs/openapi/openapi.yaml`
 |---|---|---|---|---|
 | `GET` | `/examples/protected` | `X-NENE2-API-Key` ou `Bearer` | `200` JSON | `401` |
 
-Les requêtes vers l'endpoint protégé doivent inclure un en-tête `Authorization: Bearer <token>` valide avec un JWT signé avec `NENE2_LOCAL_JWT_SECRET`.
+Les requêtes vers l'endpoint protégé doivent inclure un en-tête `Authorization: Bearer <token>` valide contenant un JWT signé avec `NENE2_LOCAL_JWT_SECRET`.
 
-Les erreurs suivent [RFC 9457 Problem Details](./problem-details-types).
+Les réponses d'erreur suivent la [RFC 9457 Problem Details](./problem-details-types).

@@ -3,7 +3,7 @@
 > **Référence FT** : FT255 (`NENE2-FT/queuelog`) — File de travaux en arrière-plan avec relance et idempotence
 > **VULN** : FT255 — évaluation des vulnérabilités (V-01 à V-10)
 
-Démontre une file de travaux persistante s'appuyant sur SQLite. Les travaux ont des niveaux de priorité, passent par une machine à états `pending → running → completed|failed`, et supportent la relance automatique sur échec avec une limite de relance configurable. Une clé d'idempotence prévient la création de travaux dupliqués. Inclut une évaluation complète des vulnérabilités.
+Ce guide présente une file de travaux persistante s'appuyant sur SQLite. Les travaux ont des niveaux de priorité, passent par une machine à états `pending → running → completed|failed`, et prennent en charge la relance automatique en cas d'échec avec une limite de relance configurable. Une clé d'idempotence empêche la création de travaux en double. Le guide comprend aussi une évaluation complète des vulnérabilités.
 
 ---
 
@@ -11,10 +11,10 @@ Démontre une file de travaux persistante s'appuyant sur SQLite. Les travaux ont
 
 | Méthode | Chemin                    | Description                                         |
 |---------|---------------------------|-----------------------------------------------------|
-| `POST`  | `/jobs`                   | Mettre en file (clé d'idempotence optionnelle)      |
+| `POST`  | `/jobs`                   | Mettre un travail en file (clé d'idempotence optionnelle) |
 | `GET`   | `/jobs`                   | Lister les travaux (filtrable par statut)           |
-| `GET`   | `/jobs/{id}`              | Obtenir un travail unique                           |
-| `POST`  | `/jobs/claim`             | Le worker réclame le prochain travail pending       |
+| `GET`   | `/jobs/{id}`              | Obtenir un travail                                  |
+| `POST`  | `/jobs/claim`             | Le worker réclame le prochain travail en attente    |
 | `POST`  | `/jobs/{id}/complete`     | Le worker marque un travail comme terminé           |
 | `POST`  | `/jobs/{id}/fail`         | Le worker marque un travail comme échoué (avec relance) |
 
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 ```
 
-`idempotency_key TEXT UNIQUE` applique l'unicité au niveau DB. `claimed_at`, `worker_id` et `error` sont nullable — définis seulement quand un travail entre dans l'état `running` ou `failed`.
+`idempotency_key TEXT UNIQUE` garantit l'unicité au niveau DB. `claimed_at`, `worker_id` et `error` sont nullable — les deux premiers sont définis quand un travail passe à l'état `running`, et `error` l'est quand une tentative échoue (que le travail soit remis en file ou passe à `failed`).
 
 ---
 
@@ -67,7 +67,7 @@ enum JobPriority: int
 }
 ```
 
-Les valeurs numériques permettent un tri direct `ORDER BY priority DESC`. Un enum chaîne nécessiterait une expression `CASE` ou une table de lookup de priorité. Les écarts entre valeurs (0, 10, 20, 30) permettent d'insérer des niveaux de priorité futurs sans renumérotation.
+Les valeurs numériques permettent un tri direct `ORDER BY priority DESC`. Un enum chaîne nécessiterait une expression `CASE` ou une table de correspondance des priorités. Les écarts entre valeurs (0, 10, 20, 30) permettent d'insérer des niveaux de priorité futurs sans renumérotation.
 
 ---
 
@@ -96,7 +96,7 @@ public function claim(string $workerId, string $now): ?Job
 
 `ORDER BY priority DESC, created_at ASC` choisit le travail de plus haute priorité, et parmi les travaux de priorité égale, le plus ancien (FIFO). `LIMIT 1` assure qu'un seul travail est sélectionné.
 
-Ce claim est **non-atomique** (voir V-06). Pour une configuration mono-worker c'est acceptable. Pour des workers concurrents, utiliser `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE` (MySQL) ou un UPDATE conditionnel `status = 'pending' AND id = ?` avec vérification de `changes()`.
+Ce claim est **non-atomique** (voir V-06). C'est acceptable pour une configuration à un seul worker. Pour des workers concurrents, utiliser `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE` (MySQL) ou un UPDATE conditionnel (`status = 'pending' AND id = ?`) avec vérification de `changes()`.
 
 ---
 
@@ -129,9 +129,9 @@ public function fail(int $id, string $error, string $now): ?Job
 }
 ```
 
-`retry_count < max_retries` vérifie si le travail a des relances restantes. Si oui, le travail retourne à `pending` (avec `claimed_at`/`worker_id` effacés) et peut être réclamé à nouveau. Si épuisé, il transite vers l'état terminal `failed`.
+`retry_count < max_retries` vérifie s'il reste des relances au travail. Si oui, le travail repasse à `pending` (avec `claimed_at`/`worker_id` effacés) et peut être réclamé à nouveau. Si les relances sont épuisées, il passe à l'état terminal `failed`.
 
-Lors de la remise en file, la mise à jour définit `claimed_at = NULL` et `worker_id = NULL`, de sorte que le travail apparaît comme un nouveau travail pending au prochain worker qui le réclame.
+Lors de la remise en file, la mise à jour définit `claimed_at = NULL` et `worker_id = NULL`, de sorte que le travail apparaît comme un nouveau travail en attente au prochain worker qui le réclame.
 
 ---
 
@@ -149,7 +149,7 @@ $job = $this->repo->create($type, ..., $idempotencyKey, $maxRetries);
 return $this->json->create($job->toArray(), 201);
 ```
 
-Si un travail avec la même `idempotency_key` existe déjà, le travail existant est retourné avec `200 OK` au lieu de créer un doublon. Un nouveau travail retourne `201 Created`. La contrainte `UNIQUE` sur `idempotency_key` fournit une garde de second niveau contre les conditions de course.
+Si un travail avec la même `idempotency_key` existe déjà, le travail existant est retourné avec `200 OK` au lieu de créer un doublon. Un nouveau travail retourne `201 Created`. La contrainte `UNIQUE` sur `idempotency_key` fournit une seconde couche de protection contre les conditions de course.
 
 ---
 
@@ -163,7 +163,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
                         └──(fail, relances épuisées)──→ failed (terminal)
 ```
 
-`complete()` et `fail()` vérifient tous deux `status = Running` avant d'appliquer la transition. Un retour `null` de l'un ou l'autre indique que le travail n'a pas été trouvé ou n'est pas dans l'état correct, mappé à `409 Conflict` par le contrôleur.
+`complete()` et `fail()` vérifient tous deux `status = Running` avant d'appliquer la transition. Un retour `null` de l'un ou l'autre indique que le travail n'a pas été trouvé ou n'est pas dans le bon état, ce que le contrôleur traduit par `409 Conflict`.
 
 ---
 
@@ -171,11 +171,11 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 ### V-01 — Pas d'authentification : tout appelant peut mettre en file, réclamer ou terminer n'importe quel travail
 
-**Risque** : Tous les endpoints sont non authentifiés.
+**Risque** : Aucun endpoint n'exige d'authentification.
 
-**Impact** : Un attaquant peut mettre en file des travaux arbitraires avec n'importe quel type et payload, réclamer des travaux légitimes pour empêcher les vrais workers de les traiter, et marquer des travaux comme terminés ou échoués sans exécuter le vrai travail.
+**Impact** : Un attaquant peut mettre en file des travaux arbitraires avec n'importe quel type et payload, réclamer des travaux légitimes pour empêcher les vrais workers de les traiter, et marquer des travaux comme terminés ou échoués sans effectuer réellement le travail.
 
-**Verdict** : **EXPOSED** — ajouter de l'authentification. Les endpoints worker (`/jobs/claim`, `/jobs/{id}/complete`, `/jobs/{id}/fail`) devraient nécessiter une clé API worker ou JWT. La mise en file devrait être restreinte aux producteurs authentifiés.
+**Verdict** : **EXPOSED** — ajouter une authentification. Les endpoints destinés aux workers (`/jobs/claim`, `/jobs/{id}/complete`, `/jobs/{id}/fail`) devraient exiger une clé API de worker ou un JWT. La mise en file devrait être restreinte aux producteurs authentifiés.
 
 ---
 
@@ -191,7 +191,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 ### V-03 — Manipulation de priorité : l'attaquant définit la priorité `critical`
 
-**Attaque** : Mettre en file un travail avec `"priority": "critical"` pour préempter tous les travaux existants.
+**Attaque** : Mettre en file un travail avec `"priority": "critical"` pour passer devant tous les travaux en attente de priorité inférieure.
 
 ```json
 {"type": "spam", "payload": {}, "priority": "critical"}
@@ -199,7 +199,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 **Observé** : La requête réussit avec `201`. Le travail spam est maintenant en tête de file et est réclamé avant tout travail légitime haute priorité.
 
-**Verdict** : **EXPOSED** — restreindre qui peut définir des niveaux de priorité élevés. Les producteurs ne bénéficiant pas d'un niveau de confiance élevé devraient être limités à `low` ou `medium`. Rejeter `critical` des appelants non authentifiés.
+**Verdict** : **EXPOSED** — restreindre qui peut définir des niveaux de priorité élevés. Les producteurs ne bénéficiant pas d'un niveau de confiance élevé devraient être limités à `low` ou `medium`. Refuser `critical` aux appelants non authentifiés.
 
 ---
 
@@ -207,7 +207,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 **Attaque** : Soumettre un claim avec `"worker_id": "legitimate-worker-1"`.
 
-**Observé** : Le claim réussit — le travail est assigné au worker_id usurpé. Le worker légitime ne peut pas distinguer cela de ses propres claims.
+**Observé** : Le claim réussit — le travail est assigné au worker_id usurpé. Le worker légitime ne peut pas distinguer ce claim des siens.
 
 **Verdict** : **EXPOSED** — `worker_id` devrait être dérivé d'une identité authentifiée (clé API → nom du worker), pas fourni par l'appelant. Ne jamais faire confiance aux worker_ids fournis par l'appelant.
 
@@ -215,19 +215,19 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 ### V-05 — Prise de contrôle de l'état du travail : tout appelant peut terminer/échouer n'importe quel travail en cours
 
-**Attaque** : Terminer ou échouer un travail qu'un autre worker a réclamé.
+**Attaque** : Marquer comme terminé ou échoué un travail réclamé par un autre worker.
 
-**Observé** : `complete()` ne vérifie que `status = Running`. Aucune vérification de propriété ne vérifie que l'appelant est le worker qui a réclamé le travail.
+**Observé** : `complete()` ne vérifie que `status = Running`. Aucun contrôle de propriété ne garantit que l'appelant est le worker qui a réclamé le travail.
 
-**Verdict** : **EXPOSED** — ajouter une condition `WHERE worker_id = $requestWorkerId` à `complete()` et `fail()`. Retourner `409` si le worker ne possède pas le travail.
+**Verdict** : **EXPOSED** — ajouter une condition `WHERE worker_id = $requestWorkerId` à `complete()` et `fail()`. Retourner `409` si le travail n'appartient pas au worker.
 
 ---
 
 ### V-06 — Condition de course sur le claim : SELECT + UPDATE non-atomique
 
-**Risque** : `claim()` effectue `SELECT … LIMIT 1` puis `UPDATE … WHERE id = ?`. Deux workers concurrents pourraient sélectionner le même travail avant que l'un des deux le mette à jour.
+**Risque** : `claim()` effectue `SELECT … LIMIT 1` puis `UPDATE … WHERE id = ?`. Deux workers concurrents pourraient sélectionner le même travail avant que l'un des deux ne le mette à jour.
 
-**Attaque** : Deux workers voient tous deux le travail 1 comme `pending`, les deux le mettent à jour à `running`, les deux exécutent le travail. La seconde mise à jour gagne la colonne `worker_id`, mais le travail s'exécute deux fois.
+**Attaque** : Deux workers voient le travail 1 comme `pending`, le passent tous deux à `running` et l'exécutent tous deux. La seconde mise à jour détermine la valeur finale de `worker_id`, mais le travail s'exécute deux fois.
 
 **Verdict** : **EXPOSED** — utiliser un pattern de claim atomique :
 ```sql
@@ -235,7 +235,7 @@ UPDATE jobs SET status='running', worker_id=?, claimed_at=?
 WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, created_at ASC LIMIT 1)
   AND status = 'pending'
 ```
-Puis vérifier `changes() = 1`. Sur SQLite, envelopper dans `BEGIN IMMEDIATE` empêche les lectures concurrentes de voir la même ligne pending.
+Puis vérifier `changes() = 1`. Sur SQLite, envelopper le claim dans `BEGIN IMMEDIATE` empêche les lectures concurrentes de voir la même ligne en attente.
 
 ---
 
@@ -257,9 +257,9 @@ Puis vérifier `changes() = 1`. Sur SQLite, envelopper dans `BEGIN IMMEDIATE` em
 {"type": "'; DROP TABLE jobs; --", "payload": {}}
 ```
 
-**Observé** : Les valeurs sont liées comme placeholders paramétrés `?`. L'injection est stockée comme texte littéral dans la base de données ; le SQL n'est jamais exécuté.
+**Observé** : Les valeurs sont liées aux placeholders `?` de requêtes paramétrées. L'injection est stockée comme texte littéral dans la base de données ; le SQL n'est jamais exécuté.
 
-**Verdict** : **BLOCKED** — les requêtes paramétrées préviennent l'injection SQL.
+**Verdict** : **BLOCKED** — les requêtes paramétrées empêchent l'injection SQL.
 
 ---
 
@@ -267,15 +267,15 @@ Puis vérifier `changes() = 1`. Sur SQLite, envelopper dans `BEGIN IMMEDIATE` em
 
 **Attaque** : Deviner ou énumérer la clé d'idempotence d'un appelant légitime et soumettre le même travail avec un payload différent.
 
-**Observé** : Le travail existant est retourné inchangé. La requête de l'attaquant ne crée PAS un nouveau travail — la contrainte `UNIQUE` et la vérification au niveau application le préviennent tous deux. L'attaquant apprend que le travail existe (via le `200` retourné) mais ne peut pas le modifier.
+**Observé** : Le travail existant est retourné inchangé. La requête de l'attaquant ne crée PAS un nouveau travail — la contrainte `UNIQUE` et la vérification au niveau de l'application l'empêchent toutes deux. L'attaquant apprend que le travail existe (via le `200` retourné) mais ne peut pas le modifier.
 
-**Verdict** : **PARTIELLEMENT BLOCKED** — la création de doublon est bloquée. Cependant, l'attaquant peut énumérer l'existence des travaux en sondant les clés d'idempotence. Utiliser des clés aléatoires longues (ex: UUID v4) pour rendre l'énumération infaisable. La réponse à une clé correspondante divulgue que le travail existe et son statut.
+**Verdict** : **PARTIELLEMENT BLOCKED** — la création de doublon est bloquée. Cependant, l'attaquant peut énumérer l'existence des travaux en sondant les clés d'idempotence. Utiliser des clés aléatoires longues (ex: UUID v4) pour rendre l'énumération infaisable. La réponse à une clé correspondante divulgue à la fois l'existence du travail et son statut.
 
 ---
 
 ### V-10 — Divulgation de message d'erreur dans les travaux échoués
 
-**Risque** : Les messages d'erreur worker de `POST /jobs/{id}/fail` sont stockés dans la colonne `error` et retournés dans toutes les réponses liste/get.
+**Risque** : Les messages d'erreur des workers envoyés à `POST /jobs/{id}/fail` sont stockés dans la colonne `error` et retournés dans toutes les réponses liste/get.
 
 **Impact** : Les messages d'erreur internes (traces de pile, chaînes de connexion DB, chemins de fichiers internes) soumis par les workers sont visibles pour tout appelant de `GET /jobs`.
 
@@ -287,7 +287,7 @@ Puis vérifier `changes() = 1`. Sur SQLite, envelopper dans `BEGIN IMMEDIATE` em
 
 | # | Vulnérabilité | Verdict |
 |---|---------------|---------|
-| V-01 | Pas d'authentification sur aucun endpoint | EXPOSED |
+| V-01 | Aucune authentification sur les endpoints | EXPOSED |
 | V-02 | Type de travail : pas d'allowlist | EXPOSED |
 | V-03 | Manipulation de priorité (travaux critiques) | EXPOSED |
 | V-04 | Usurpation du worker ID | EXPOSED |
@@ -299,11 +299,11 @@ Puis vérifier `changes() = 1`. Sur SQLite, envelopper dans `BEGIN IMMEDIATE` em
 | V-10 | Divulgation de message d'erreur dans la liste | EXPOSED |
 
 **Corrections critiques avant production** :
-1. **V-01** — Ajouter de l'authentification pour les producteurs et les workers (niveaux d'auth séparés)
+1. **V-01** — Ajouter une authentification pour les producteurs et les workers (niveaux d'auth séparés)
 2. **V-02** — Valider `type` contre une allowlist connue
 3. **V-03 / V-04 / V-05** — Dériver l'identité du worker de la session authentifiée ; ajouter une vérification de propriété `worker_id`
 4. **V-06** — Utiliser le claim atomique (`UPDATE … WHERE … AND status='pending'` + `changes() = 1`)
-5. **V-10** — Assainir les messages d'erreur worker avant stockage ; restreindre la visibilité
+5. **V-10** — Assainir les messages d'erreur des workers avant stockage ; restreindre la visibilité
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT254 (`NENE2-FT/ftslog`) — Recherche plein texte avec SQLite FTS5
 
-Démontre la recherche plein texte (FTS) en utilisant l'extension FTS5 intégrée de SQLite. Une table virtuelle
+Ce guide présente la recherche plein texte (FTS) avec l'extension FTS5 intégrée à SQLite. Une table virtuelle
 `posts_fts` reflète la table `posts` et est maintenue synchronisée via des triggers.
 La recherche utilise `MATCH` avec des résultats classés par pertinence via `fts.rank`.
 
@@ -65,7 +65,7 @@ mais délègue le stockage réel du texte à `posts`. Cela évite de dupliquer l
 
 **`content_rowid='id'`** indique à FTS5 quelle colonne dans `posts` est le rowid à utiliser pour les jointures.
 
-**Les triggers** maintiennent l'index FTS synchronisé. Sans eux, les insertions et mises à jour dans `posts`
+**Les triggers** maintiennent l'index FTS synchronisé. Sans eux, les insertions, mises à jour et suppressions dans `posts`
 ne seraient pas reflétées dans `posts_fts`. Le trigger de suppression utilise la syntaxe de commande spéciale
 `'delete'` pour supprimer une ligne de l'index FTS.
 
@@ -85,11 +85,11 @@ une recherche de `kubernetes` correspond à un post tagué `"docker kubernetes d
 
 **Compromis** :
 
-| Approche | FTS recherchable | Filtre de tag exact | Entité de tag canonique |
+| Approche | Recherchable par FTS | Filtre de tag exact | Entité de tag canonique |
 |---|---|---|---|
 | Chaîne séparée par espaces | ✅ | ❌ (LIKE nécessaire) | ❌ |
 | Table de jointure M:N | ❌ (JOIN requis) | ✅ (clause IN) | ✅ |
-| Colonne JSON array | Limité (`json_each`) | Limité | ❌ |
+| Colonne de type tableau JSON | Limité (`json_each`) | Limité | ❌ |
 
 Utiliser l'approche de table de jointure M:N (voir [`multi-value-tag-filter.md`](multi-value-tag-filter.md))
 quand le filtrage exact par tag est le cas d'utilisation principal.
@@ -141,7 +141,7 @@ FTS5 supporte un langage de requête riche passé comme valeur MATCH :
 |---------|-------------|
 | `php` | Tout post contenant "php" |
 | `php api` | Posts contenant **à la fois** "php" ET "api" (défaut : AND implicite) |
-| `php AND api` | Posts contenant "php" et "api" (explicite, identique ci-dessus) |
+| `php AND api` | Posts contenant "php" et "api" (explicite, identique à la ligne ci-dessus) |
 | `php OR api` | Posts contenant "php" ou "api" |
 | `"quick brown"` | Posts contenant la phrase exacte "quick brown" |
 | `php*` | Posts où n'importe quel token commence par "php" (recherche de préfixe) |
@@ -149,7 +149,7 @@ FTS5 supporte un langage de requête riche passé comme valeur MATCH :
 | `php NOT python` | Posts avec "php" mais pas "python" |
 
 La recherche de phrase (`"..."`) correspond aux séquences exactes de tokens.
-La recherche scopée par colonne (`title:php`) limite la correspondance à une colonne.
+La recherche par colonne (`title:php`) limite la correspondance à une seule colonne.
 
 > **Piège** : l'opérateur par défaut de FTS5 entre des termes nus est **AND**, et non OR — `php api`
 > exige les *deux* termes. Utiliser l'opérateur explicite `OR` (`php OR api`) pour une sémantique OR.
@@ -158,7 +158,7 @@ La recherche scopée par colonne (`title:php`) limite la correspondance à une c
 
 ## Gestion des requêtes invalides : try-catch → 400
 
-FTS5 lève une `PDOException` (ou l'enveloppe) quand la syntaxe de la requête est invalide :
+Une syntaxe de requête invalide provoque une `PDOException` (ou une exception qui l'encapsule) :
 
 ```php
 private function searchPosts(ServerRequestInterface $request): ResponseInterface
@@ -180,15 +180,15 @@ private function searchPosts(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Les requêtes FTS invalides (guillemets non fermés, opérateurs mal formés) résultent en une exception DB.
-La capturer et retourner `400 Bad Request` empêche un `500` de fuiter vers le client.
+Les requêtes FTS invalides (guillemets non fermés, opérateurs mal formés) provoquent une exception DB.
+La capturer et retourner `400 Bad Request` évite de renvoyer un `500` au client.
 
 ---
 
 ## Insensibilité à la casse
 
 FTS5 est insensible à la casse par défaut pour les caractères ASCII. Une recherche de `php` correspond à
-des posts contenant `PHP`, `Php`, ou `php`. Le folding de casse non-ASCII nécessite un tokenizer personnalisé
+des posts contenant `PHP`, `Php`, ou `php`. La normalisation de la casse (case folding) hors ASCII nécessite un tokenizer personnalisé
 (`unicode61` ou `ascii`). Le tokenizer `porter` par défaut applique le stemming pour les mots anglais.
 
 ---
@@ -215,7 +215,7 @@ GET /posts/search?q=php
 ```
 
 `rank` est inclus dans chaque résultat à des fins d'affichage ou de tri côté client.
-`rank` inférieur (plus négatif) = pertinence plus élevée.
+Plus `rank` est bas (plus négatif), plus la pertinence est élevée.
 
 ---
 
@@ -229,10 +229,10 @@ GET /posts/search?q=php
 | Recherche de phrase | ✅ (`"..."`) | Partiel (`%quick brown%`) |
 | Insensible à la casse | ✅ (ASCII) | ✅ (avec NOCASE) |
 | Recherche de préfixe | ✅ (`php*`) | ✅ (`php%`) |
-| Scopé par colonne | ✅ (`title:php`) | ❌ |
+| Limité à une colonne | ✅ (`title:php`) | ❌ |
 | Coût de configuration | Table virtuelle FTS + triggers | Aucun |
 
-FTS5 est préféré pour les grands jeux de données où la recherche est une fonctionnalité principale. LIKE est
+FTS5 est préférable pour les grands jeux de données où la recherche est une fonctionnalité principale. LIKE est
 suffisant pour les petites tables ou la simple autocomplétion par préfixe.
 
 ---

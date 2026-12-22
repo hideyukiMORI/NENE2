@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT251 (`NENE2-FT/ratelimitlog`) — Limitation de débit à fenêtre fixe avec upsert SQLite
 
-Démontre un limiteur de débit à fenêtre fixe stocké dans SQLite. Chaque paire `(key, window_start)` accumule un compteur de requêtes. Quand le compteur dépasse la limite configurée, la requête est rejetée avec `429 Too Many Requests` et un en-tête `Retry-After`.
+Ce guide présente un limiteur de débit à fenêtre fixe stocké dans SQLite. Chaque paire `(key, window_start)` tient un compteur de requêtes. Quand le compteur dépasse la limite configurée, la requête est rejetée avec `429 Too Many Requests` et un en-tête `Retry-After`.
 
 ---
 
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS rate_limit_windows (
 CREATE INDEX IF NOT EXISTS idx_rl_key_window ON rate_limit_windows(key, window_start);
 ```
 
-`PRIMARY KEY(key, window_start)` identifie de manière unique un compteur pour chaque paire `(client, fenêtre)`. L'index rend la recherche de l'upsert rapide. Une table de journal `api_calls` distincte enregistre chaque requête réussie à des fins d'audit.
+`PRIMARY KEY(key, window_start)` identifie de manière unique un compteur pour chaque paire `(client, fenêtre)`. L'index accélère la recherche effectuée par l'upsert. Une table de journal `api_calls` distincte enregistre chaque requête réussie à des fins d'audit.
 
 ---
 
@@ -42,7 +42,7 @@ $this->executor->execute(
 );
 ```
 
-La première requête pour une paire `(key, windowStart)` insère `count = 1`. Les requêtes suivantes dans la même fenêtre incrémentent le compteur de façon atomique via `DO UPDATE SET count = count + 1`. Pas de `SELECT` avant l'`INSERT` nécessaire — l'upsert est atomique dans SQLite.
+La première requête pour une paire `(key, windowStart)` insère `count = 1`. Les requêtes suivantes dans la même fenêtre incrémentent le compteur de façon atomique via `DO UPDATE SET count = count + 1`. Aucun `SELECT` n'est nécessaire avant l'`INSERT` — l'upsert est atomique dans SQLite.
 
 Après l'upsert, le compteur est lu pour détecter si la limite a été dépassée :
 
@@ -59,7 +59,7 @@ if ($count > $this->limit) {
 }
 ```
 
-La vérification se déclenche **après** l'incrément. Cela signifie que la (limite+1)ème requête est comptée avant d'être rejetée — le compteur atteint `limite + 1` pour les requêtes au-delà de la limite. C'est intentionnel : le compteur reflète fidèlement le total des tentatives, pas seulement celles autorisées.
+La vérification se déclenche **après** l'incrément. Cela signifie que la (limite+1)ème requête est comptée avant d'être rejetée — le compteur atteint `limite + 1`, voire davantage, pour les requêtes au-delà de la limite. C'est intentionnel : le compteur reflète fidèlement le total des tentatives, et pas seulement les tentatives autorisées.
 
 ---
 
@@ -75,7 +75,7 @@ private function truncateToWindow(string $now): string
 }
 ```
 
-`$ts % $windowSeconds` est le décalage dans la fenêtre courante. En soustrayant cela, on obtient l'horodatage de début de fenêtre. Pour une fenêtre de 60 secondes à `2026-01-01T00:00:45Z` :
+`$ts % $windowSeconds` est le décalage dans la fenêtre courante. En le soustrayant, on obtient l'horodatage de début de fenêtre. Pour une fenêtre de 60 secondes à `2026-01-01T00:00:45Z` :
 
 ```
 ts     = 1751328045  (horodatage Unix)
@@ -91,7 +91,7 @@ Toutes les requêtes de `:00` à `:59` partagent le même `window_start = 2026-0
 |---|---|---|
 | Implémentation | Un seul upsert par requête | Lectures/écritures multiples sur plusieurs buckets |
 | Mémoire | 1 ligne par (key, fenêtre) | N lignes par key (sous-buckets) |
-| Burst à la limite | Oui — 2× la limite possible à la limite de fenêtre | Non — limite uniformément répartie dans le temps |
+| Burst à la frontière | Oui — jusqu'à 2× la limite à la frontière entre deux fenêtres | Non — les requêtes sont lissées dans le temps |
 | Usage courant | APIs simples, outils internes | APIs publiques, équité stricte |
 
 ---
@@ -112,7 +112,7 @@ final class RateLimitExceededException extends \DomainException
 }
 ```
 
-L'exception porte `retryAfter` (secondes jusqu'à l'expiration de la fenêtre courante). Le gestionnaire mappe cela vers une réponse Problem Details `429` avec un en-tête `Retry-After` :
+L'exception porte `retryAfter` (secondes jusqu'à l'expiration de la fenêtre courante). Le gestionnaire la convertit en une réponse Problem Details `429` avec un en-tête `Retry-After` :
 
 ```php
 public function handle(Throwable $exception, ServerRequestInterface $request): ResponseInterface
@@ -131,7 +131,7 @@ public function handle(Throwable $exception, ServerRequestInterface $request): R
 }
 ```
 
-`Retry-After` est le nombre de secondes que le client doit attendre avant de réessayer. Il est calculé comme `windowEnd - now`, limité à `>= 0`.
+`Retry-After` est le nombre de secondes que le client doit attendre avant de réessayer. Sa valeur est `windowEnd - now`, bornée à `>= 0`.
 
 ---
 
@@ -141,10 +141,10 @@ public function handle(Throwable $exception, ServerRequestInterface $request): R
 $key = $request->getHeaderLine('X-Client-Key') ?: '127.0.0.1';
 ```
 
-Chaque client est identifié par son en-tête `X-Client-Key`. L'en-tête manquant utilise `'127.0.0.1'` comme repli — tous les clients qui omettent l'en-tête partagent le même compteur. En production :
+Chaque client est identifié par son en-tête `X-Client-Key`. Si l'en-tête est absent, `'127.0.0.1'` sert de valeur de repli — tous les clients qui omettent l'en-tête partagent le même compteur. En production :
 
 - Utiliser un ID utilisateur vérifié ou une clé API extraite d'une session authentifiée — pas un en-tête que le client peut falsifier.
-- Utiliser `$_SERVER['REMOTE_ADDR']` (après retrait des adresses de proxy) pour la limitation par IP.
+- Utiliser `$_SERVER['REMOTE_ADDR']` (après résolution de l'IP réelle du client derrière les proxys de confiance) pour la limitation par IP.
 - Ne jamais utiliser `X-Forwarded-For` directement — un client peut l'usurper pour contourner les limites.
 
 ---
@@ -164,7 +164,7 @@ public function currentCount(string $key, string $now): int
 }
 ```
 
-`GET /status?key=xxx` retourne le compteur courant sans l'incrémenter. Utilisé pour les tableaux de bord de monitoring ou la logique de backoff côté client.
+`GET /status?key=xxx` retourne le compteur courant sans l'incrémenter. Utile pour les tableaux de bord de monitoring ou la logique de backoff côté client.
 
 ---
 
@@ -184,7 +184,7 @@ public function pruneExpired(string $now): int
 
 Les anciennes fenêtres s'accumulent avec le temps. `pruneExpired()` supprime les lignes plus anciennes que deux durées de fenêtre (la fenêtre courante + la précédente sont conservées ; les plus anciennes sont supprimées).
 
-Exécuter `pruneExpired()` depuis une tâche en arrière-plan ou après chaque requête (avec échantillonnage — ex. `rand(0, 99) === 0` pour l'exécuter sur ~1% des requêtes) :
+Exécuter `pruneExpired()` depuis une tâche en arrière-plan ou après chaque requête (avec échantillonnage — ex. `rand(0, 99) === 0` pour l'exécuter sur ~1 % des requêtes) :
 
 ```php
 if (random_int(0, 99) === 0) {

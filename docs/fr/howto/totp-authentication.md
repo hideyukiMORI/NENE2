@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Ce guide explique comment implémenter l'authentification à deux facteurs TOTP (Time-based One-Time Password) RFC 6238 avec NENE2.
+Ce guide explique comment implémenter l'authentification à deux facteurs TOTP (Time-based One-Time Password, RFC 6238) avec NENE2.
 Il couvre la génération de secrets compatibles Google Authenticator et Authy, la vérification de code, la prévention des attaques par rejeu et le verrouillage en cas de force brute.
 
 ---
@@ -52,10 +52,10 @@ La table `used_totp_steps` est le cœur de la **prévention des attaques par rej
 Depuis la v1.5, les parties cryptographiques sensibles peuvent être utilisées directement via
 `Nene2\Auth\TotpAuthenticator` et `Nene2\Auth\RecoveryCodes` fournis par le framework (API publique
 stable au sens de l'ADR 0009). Il n'est pas nécessaire de réimplémenter le calcul RFC 6238, le
-Base32 et la comparaison à temps constant dans chaque application.
+Base32 et la comparaison en temps constant dans chaque application.
 Comme pour `SecureTokenHelper`, la répartition est la suivante : le framework fournit une
 implémentation unique de la cryptographie risquée, tandis que le flux HTTP d'enrôlement/challenge,
-la politique d'application, le chiffrement au repos du secret et la persistance de la prévention du
+la politique d'obligation de la 2FA, le chiffrement au repos du secret et la persistance de la prévention du
 rejeu relèvent de la responsabilité de l'application.
 
 ```php
@@ -84,7 +84,7 @@ $repo->storeRecoveryHash($userId, RecoveryCodes::hash($codes[0]));
 ```
 
 Les sections suivantes expliquent le calcul et la conception de sécurité que ces primitives
-réalisent en interne — à titre de référence pour une implémentation maison ou pour comprendre.
+réalisent en interne — à titre de référence pour une implémentation maison ou pour en comprendre le fonctionnement.
 
 ---
 
@@ -154,7 +154,7 @@ $this->repo->markStepUsed($userId, $matchedStep, $now);
 
 ### Prévention des attaques de timing
 
-Utiliser `hash_equals()` pour comparer les codes TOTP. `===` et `strcmp()` terminent la comparaison de chaîne prématurément, ce qui permet de deviner le nombre de caractères correspondants à partir du temps de réponse.
+Utiliser `hash_equals()` pour comparer les codes TOTP. `===` et `strcmp()` interrompent la comparaison de chaînes dès la première différence, ce qui permet de deviner le nombre de caractères correspondants à partir du temps de réponse.
 
 ```php
 // Incorrect : vulnérable aux attaques de timing
@@ -195,7 +195,7 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 ### Invalidation de l'ancien secret lors de la reconfiguration
 
 Appeler à nouveau `POST /users/{id}/totp/setup` écrase l'ancien secret et
-supprime également les `used_totp_steps`. Les codes de l'ancien secret ne peuvent plus authentifier.
+supprime également les `used_totp_steps`. Les codes de l'ancien secret ne permettent plus de s'authentifier.
 
 ---
 
@@ -220,7 +220,7 @@ supprime également les `used_totp_steps`. Les codes de l'ancien secret ne peuve
 
 ## Notes sur les tests
 
-Les codes TOTP dépendent de l'heure, donc utiliser le même code consécutivement est traité comme un rejeu.
+Les codes TOTP dépendent de l'heure, donc réutiliser un code du même time_step est traité comme un rejeu.
 Dans les tests, utiliser `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` pour générer des codes avec des étapes différentes :
 
 ```php

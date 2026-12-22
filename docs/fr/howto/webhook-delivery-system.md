@@ -1,8 +1,8 @@
 # How-to : Système de livraison de webhooks
 
-> **Référence FT** : FT308 (`NENE2-FT/webhookdeliverylog`) — Système de livraison de webhooks : protection SSRF via UrlValidator (HTTPS uniquement, liste de blocage d'IP privées, prévention d'injection CRLF), signature HMAC-SHA256 avec liaison temporelle, secret stocké comme hash SHA-256 (jamais en clair), secret non retourné dans les réponses GET, les endpoints désactivés ignorent la livraison, isolation par type d'événement, ATK-01~12 tous BLOCKED, 31 tests / 47 assertions PASS.
+> **Référence FT** : FT308 (`NENE2-FT/webhookdeliverylog`) — Système de livraison de webhooks : protection SSRF via UrlValidator (HTTPS uniquement, liste de blocage d'IP privées, prévention d'injection CRLF), signature HMAC-SHA256 liée à un timestamp, secret stocké comme hash SHA-256 (jamais en clair), secret non retourné dans les réponses GET, aucune livraison vers les endpoints désactivés, isolation par type d'événement, ATK-01~12 tous BLOCKED, 31 tests / 47 assertions PASS.
 
-Ce guide montre comment construire un système de livraison de webhooks où les secrets de webhook sont protégés, les URLs sont validées contre les attaques SSRF, et les payloads sont signés avec des timestamps pour prévenir les attaques de rejeu.
+Ce guide montre comment construire un système de livraison de webhooks où les secrets de webhook sont protégés, les URLs sont validées pour prévenir les attaques SSRF, et les payloads sont signés avec des timestamps pour prévenir les attaques de rejeu.
 
 ## Schéma
 
@@ -89,7 +89,7 @@ final class UrlValidator
 ```
 
 La validation bloque :
-1. **Injection CRLF/octet null** — empêche l'injection d'en-têtes dans les requêtes HTTP vers l'URL du webhook
+1. **Injection CRLF/octet nul** — empêche l'injection d'en-têtes dans les requêtes HTTP vers l'URL du webhook
 2. **Schémas non-HTTPS** — `http://`, `file://`, `ftp://`, `gopher://` tous bloqués
 3. **Adresses loopback** — `127.0.0.0/8`, `::1`
 4. **Plages privées** — `10.x`, `172.16-31.x`, `192.168.x`, `0.0.0.0`
@@ -114,7 +114,7 @@ final class WebhookSigner
 }
 ```
 
-Le format de signature `sha256=<hex>` est le même pattern utilisé par les webhooks GitHub. Le **timestamp est inclus dans le contenu signé** (`timestamp.body`) — cela prévient les attaques de rejeu : une signature capturée au temps T ne peut pas être rejouée au temps T+1h.
+Le format de signature `sha256=<hex>` est le même que celui des webhooks GitHub. Le **timestamp est inclus dans le contenu signé** (`timestamp.body`) — cela prévient les attaques de rejeu : une signature capturée à l'instant T ne peut pas être rejouée à l'instant T+1h.
 
 ## Stockage du secret — Hash, jamais en clair
 
@@ -174,85 +174,85 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 
 ### ATK-01 — SSRF via IPv4 loopback (127.x.x.x) 🚫 BLOCKED
 
-**Attack** : Enregistrer un endpoint avec `url: "https://127.0.0.1/admin"`.
-**Result** : BLOCKED — UrlValidator détecte la plage IPv4 privée → 422.
+**Attaque** : Enregistrer un endpoint avec `url: "https://127.0.0.1/admin"`.
+**Résultat** : BLOCKED — UrlValidator détecte la plage IPv4 privée → 422.
 
 ---
 
 ### ATK-02 — SSRF via 0.0.0.0 🚫 BLOCKED
 
-**Attack** : `url: "https://0.0.0.0/internal"`.
-**Result** : BLOCKED — plage IP réservée bloquée par `FILTER_FLAG_NO_RES_RANGE` → 422.
+**Attaque** : `url: "https://0.0.0.0/internal"`.
+**Résultat** : BLOCKED — plage IP réservée bloquée par `FILTER_FLAG_NO_RES_RANGE` → 422.
 
 ---
 
 ### ATK-03 — SSRF via plage privée 10.x.x.x 🚫 BLOCKED
 
-**Attack** : `url: "https://10.0.0.1/internal"`.
+**Attaque** : `url: "https://10.0.0.1/internal"`.
 **Result** : BLOCKED — plage IPv4 privée → 422.
 
 ---
 
 ### ATK-04 — SSRF via plage privée 172.16-31.x.x 🚫 BLOCKED
 
-**Attack** : `url: "https://172.16.0.1/internal"`.
+**Attaque** : `url: "https://172.16.0.1/internal"`.
 **Result** : BLOCKED — plage IPv4 privée → 422.
 
 ---
 
 ### ATK-05 — Dégradation du schéma HTTP 🚫 BLOCKED
 
-**Attack** : `url: "http://example.com/hook"` (non-HTTPS).
-**Result** : BLOCKED — vérification du schéma : seul `https` autorisé → 422.
+**Attaque** : `url: "http://example.com/hook"` (non-HTTPS).
+**Résultat** : BLOCKED — vérification du schéma : seul `https` autorisé → 422.
 
 ---
 
 ### ATK-06 — Schéma file:// 🚫 BLOCKED
 
-**Attack** : `url: "file:///etc/passwd"`.
-**Result** : BLOCKED — la vérification du schéma bloque les non-HTTPS → 422.
+**Attaque** : `url: "file:///etc/passwd"`.
+**Résultat** : BLOCKED — la vérification du schéma bloque les non-HTTPS → 422.
 
 ---
 
 ### ATK-07 — Injection CRLF dans l'URL 🚫 BLOCKED
 
-**Attack** : `url: "https://example.com/\r\nX-Injected: header"`.
-**Result** : BLOCKED — vérification `str_contains($url, "\r")` → 422.
+**Attaque** : `url: "https://example.com/\r\nX-Injected: header"`.
+**Résultat** : BLOCKED — vérification `str_contains($url, "\r")` → 422.
 
 ---
 
 ### ATK-08 — Octet null dans l'URL 🚫 BLOCKED
 
-**Attack** : `url: "https://example.com/\0hidden"`.
-**Result** : BLOCKED — vérification `str_contains($url, "\0")` → 422.
+**Attaque** : `url: "https://example.com/\0hidden"`.
+**Résultat** : BLOCKED — vérification `str_contains($url, "\0")` → 422.
 
 ---
 
 ### ATK-09 — Fuite du secret via GET endpoint 🚫 BLOCKED
 
-**Attack** : `GET /endpoints/{id}` pour récupérer le secret stocké.
-**Result** : BLOCKED — La réponse GET omet entièrement les champs `secret` et `secret_hash`.
+**Attaque** : `GET /endpoints/{id}` pour récupérer le secret stocké.
+**Résultat** : BLOCKED — La réponse GET omet entièrement les champs `secret` et `secret_hash`.
 
 ---
 
 ### ATK-10 — Fuite du secret via la réponse de dispatch 🚫 BLOCKED
 
-**Attack** : Inspecter le corps de la réponse de dispatch pour trouver des données secrètes.
-**Result** : BLOCKED — La réponse de dispatch contient uniquement les métadonnées de livraison, aucun champ secret.
+**Attaque** : Inspecter le corps de la réponse de dispatch pour trouver des données secrètes.
+**Résultat** : BLOCKED — La réponse de dispatch contient uniquement les métadonnées de livraison, aucun champ secret.
 
 ---
 
 ### ATK-11 — Attaque de rejeu (signature capturée) 🚫 BLOCKED
 
-**Attack** : Capturer un webhook signé et le rejouer avec la même signature plus tard.
-**Result** : BLOCKED — La signature est `HMAC(timestamp.body, secret)`. Le timestamp change à chaque livraison ; l'ancienne signature ne correspond pas au nouveau timestamp.
+**Attaque** : Capturer un webhook signé et le rejouer avec la même signature plus tard.
+**Résultat** : BLOCKED — La signature est `HMAC(timestamp.body, secret)`. Le timestamp change à chaque livraison ; l'ancienne signature ne correspond pas au nouveau timestamp.
 
 ---
 
 ### ATK-12 — Signature forgée avec un mauvais secret 🚫 BLOCKED
 
-**Attack** : Calculer un HMAC avec un secret deviné/différent, le soumettre comme signature valide.
-**Result** : BLOCKED — Le destinataire valide avec le hash de secret stocké ; le HMAC forgé ne correspond pas.
+**Attaque** : Calculer un HMAC avec un secret deviné ou différent et le soumettre comme signature valide.
+**Résultat** : BLOCKED — Le destinataire recalcule le HMAC avec le secret brut partagé ; le HMAC forgé ne correspond pas.
 
 ---
 
@@ -285,9 +285,9 @@ UrlValidator bloque tous les vecteurs SSRF. Le HMAC lié au timestamp prévient 
 | Stocker le secret brut du webhook en DB | Une violation de la DB expose tous les secrets ; le hash SHA-256 est à sens unique |
 | Retourner le secret dans la réponse GET | Toute fuite d'API admin expose tous les secrets de webhook |
 | HMAC sur le corps uniquement (sans timestamp) | Attaque de rejeu : signature capturée réutilisée indéfiniment |
-| Autoriser les URLs de webhook `http://` | Écoute du trafic sur les payloads de webhook |
-| Pas de validation SSRF sur l'URL | Le système de webhook utilisé pour sonder le réseau interne |
+| Autoriser les URLs de webhook `http://` | Interception des payloads de webhook en transit |
+| Pas de validation SSRF sur l'URL | Le système de webhook peut servir à sonder le réseau interne |
 | Autoriser `127.x`, `10.x` dans l'URL de webhook | Le serveur fait des requêtes vers ses propres services internes |
-| Pas de vérification CRLF | URL avec `\r\n` injecte des en-têtes dans la requête HTTP sortante |
+| Pas de vérification CRLF | Une URL contenant `\r\n` injecte des en-têtes dans la requête HTTP sortante |
 | Livrer aux endpoints inactifs | Les endpoints désactivés continuent à recevoir du trafic |
 | Pas de filtrage par type d'événement | Tous les types d'événements livrés à tous les endpoints |

@@ -1,6 +1,6 @@
 # Politique de couche domaine
 
-NENE2 sépare l'infrastructure du framework (runtime HTTP, DI, config, adaptateurs de base de données) de la logique applicative (cas d'utilisation, dépôts, règles du domaine). Ce document définit les conventions pour la couche applicative qui se situe entre les handlers HTTP et les adaptateurs de base de données.
+NENE2 sépare l'infrastructure du framework (runtime HTTP, DI, config, adaptateurs de base de données) de la logique applicative (cas d'utilisation, dépôts, règles du domaine). Ce document définit les conventions de la couche domaine, qui se situe entre les handlers HTTP et les adaptateurs de base de données.
 
 ## Position
 
@@ -13,11 +13,11 @@ HTTP handler (fin)
       → PdoRepositoryAdapter (détail de persistance)
 ```
 
-L'infrastructure du framework vit dans `src/`. Les cas d'utilisation et interfaces de dépôt spécifiques à l'application doivent vivre dans un namespace contrôlé par le projet client. NENE2 fournit des conventions et des exemples fonctionnels minimaux ; il n'impose aucun namespace au code applicatif.
+L'infrastructure du framework se trouve dans `src/`. Les cas d'utilisation et interfaces de dépôt spécifiques à l'application doivent se trouver dans un namespace contrôlé par le projet client. NENE2 fournit des conventions et des exemples fonctionnels minimaux ; il n'impose aucun namespace au code applicatif.
 
 ## Convention UseCase
 
-Un cas d'usage exprime une opération applicative. Il reçoit un DTO d'entrée readonly, applique les invariants métier et retourne une sortie typée.
+Un cas d'utilisation exprime une opération applicative. Il reçoit un DTO d'entrée readonly, applique les invariants métier et retourne une sortie typée.
 
 ### Forme de l'interface
 
@@ -32,9 +32,9 @@ Règles :
 
 - Une méthode par interface de cas d'utilisation, toujours nommée `execute`.
 - L'entrée et la sortie sont des DTO readonly typés, jamais des tableaux bruts ou des objets PSR-7.
-- L'interface vit à côté ou au-dessus de ses adaptateurs, pas dans un répertoire framework.
-- Les cas d'utilisation peuvent lancer des exceptions spécifiques au domaine pour les violations d'invariants sur lesquelles les appelants doivent agir.
-- Les cas d'utilisation ne connaissent pas HTTP, les sessions, les templates ou les queues.
+- L'interface se trouve à côté de son implémentation ou au-dessus, et non dans un répertoire du framework.
+- Les cas d'utilisation peuvent lancer des exceptions spécifiques au domaine pour les violations d'invariants auxquelles les appelants doivent réagir.
+- Les cas d'utilisation ne connaissent ni HTTP, ni les sessions, ni les templates, ni les files d'attente.
 - Les cas d'utilisation n'appellent pas directement le conteneur PSR-11.
 
 ### DTO d'entrée
@@ -51,7 +51,7 @@ final readonly class CreateItemInput
 ```
 
 - `readonly` et `final` par défaut.
-- Le constructeur reçoit des valeurs déjà validées ; la validation de format se produit dans le handler avant d'appeler le cas d'utilisation.
+- Le constructeur reçoit des valeurs déjà validées ; la validation de format est effectuée dans le handler, avant l'appel du cas d'utilisation.
 - Les invariants métier (unicité, règles d'état) sont vérifiés dans le cas d'utilisation, pas ici.
 
 ### DTO de sortie
@@ -95,12 +95,12 @@ final class CreateItemUseCase implements CreateItemUseCaseInterface
 ```
 
 - Injection par constructeur uniquement.
-- Pas d'appels `new` pour les dépendances testables.
-- Pas de transactions de base de données ici, sauf si le cas d'utilisation est responsable de la frontière ; les transactions ont leur place dans l'adaptateur ou dans un service gestionnaire de transactions.
+- Pas d'appels `new` pour les dépendances qui doivent pouvoir être testées.
+- Pas de transactions de base de données ici, sauf si le cas d'utilisation est responsable de la frontière transactionnelle ; les transactions ont leur place dans l'adaptateur ou dans un service gestionnaire de transactions.
 
 ## Convention d'interface de dépôt
 
-Une interface de dépôt décrit un contrat d'accès aux données pour un agrégat ou concept domaine. Les adaptateurs l'implémentent.
+Une interface de dépôt décrit un contrat d'accès aux données pour un agrégat ou un concept du domaine. Les adaptateurs l'implémentent.
 
 ### Forme de l'interface
 
@@ -115,10 +115,10 @@ interface ItemRepositoryInterface
 
 Règles :
 
-- Les méthodes utilisent des termes domaine, pas des verbes SQL. `findById`, pas `selectById`.
-- Les types de retour utilisent des objets domaine ou des primitives, pas des lignes PDO ou des tableaux bruts.
-- Retour nullable (`?Item`) plutôt que lancer une exception pour "non trouvé" quand l'absence est un cas valide ; ne lancez une exception que si l'absence signale une erreur de programmation.
-- Les interfaces vivent dans le namespace applicatif, pas dans `src/Database/`.
+- Les noms de méthodes utilisent des termes du domaine, pas des verbes SQL : `findById`, pas `selectById`.
+- Les types de retour utilisent des objets du domaine ou des types primitifs, pas des lignes de résultat PDO ou des tableaux bruts.
+- Utilisez un type de retour nullable (`?Item`) plutôt que de lancer une exception pour « non trouvé » lorsque l'absence est un cas valide ; ne lancez une exception que si l'absence signale une erreur de programmation.
+- Les interfaces se trouvent dans le namespace applicatif, et non dans `src/Database/`.
 
 ### Objet domaine
 
@@ -134,8 +134,8 @@ final readonly class Item
 }
 ```
 
-- `id` est nullable avant la persistance.
-- Gardez les objets domaine exempts d'annotations ORM et de tout couplage à la base de données.
+- `id` vaut null tant que l'objet n'est pas persisté.
+- Gardez les objets du domaine exempts d'annotations ORM et de tout couplage à la base de données.
 
 ### Adaptateur PDO
 
@@ -168,14 +168,14 @@ final class PdoItemRepository implements ItemRepositoryInterface
 }
 ```
 
-- Utilisez `DatabaseQueryExecutorInterface` de `src/Database/`, pas PDO brut.
+- Utilisez `DatabaseQueryExecutorInterface` de `src/Database/`, et non PDO directement.
 - Tout le SQL reste dans l'adaptateur. Les cas d'utilisation et les objets du domaine ne contiennent pas de SQL.
 - En sortie, convertissez les valeurs des lignes de la base de données en valeurs PHP typées.
 - Préfixe du nom des classes d'adaptateur : `Pdo` (ex. `PdoItemRepository`).
 
 ## Frontière Handler (Contrôleur)
 
-Les handlers restent fins. Leur rôle est de mapper la requête HTTP en entrée de cas d'utilisation, d'appeler le cas d'utilisation et de retourner une réponse.
+Les handlers restent fins. Leur rôle est de convertir la requête HTTP en entrée du cas d'utilisation, d'appeler celui-ci et de retourner une réponse.
 
 ```php
 final class CreateItemHandler
@@ -207,7 +207,7 @@ Règles :
 - Les handlers ne contiennent pas de logique métier.
 - La validation de format et la construction du DTO se font ici ; les invariants métier restent dans le cas d'utilisation.
 - Les handlers n'appellent pas directement les dépôts.
-- Les handlers reçoivent le cas d'utilisation par injection constructeur, typé par l'interface.
+- Les handlers reçoivent le cas d'utilisation via l'injection par constructeur, typé par l'interface.
 
 ## Organisation du code
 
@@ -283,19 +283,19 @@ docker compose run --rm app composer test:database:mysql
 
 - Lancez des exceptions de domaine nommées pour les violations d'invariants métier.
 - Convertissez les exceptions de domaine en Problem Details à la frontière d'erreur HTTP, et non dans les cas d'utilisation.
-- N'exposez pas les erreurs SQL, les traces de pile ou les identifiants internes dans les réponses d'erreur.
+- N'exposez pas les erreurs SQL, les traces d'appels ou les identifiants internes dans les réponses d'erreur.
 
 ## Non-objectifs
 
 - Active record ou modèles de style Eloquent.
-- Génération automatique de code depuis OpenAPI ou schémas de base de données.
+- Génération automatique de code à partir d'OpenAPI ou de schémas de base de données.
 - CQRS, event sourcing ou patterns saga dans un premier temps.
 - Injection de dépendances par réflexion ou annotation.
-- Appels de service locator dans les cas d'utilisation ou objets domaine.
+- Appels de service locator dans les cas d'utilisation ou les objets du domaine.
 
 ## Documentation associée
 
 - Standards de code : `docs/development/coding-standards.md`
 - Stratégie de test de base de données : `docs/development/test-database-strategy.md`
 - Workflow d'échafaudage d'endpoint : `docs/development/endpoint-scaffold.md`
-- Guide de démarrage projet client : `docs/development/client-project-start.md`
+- Guide de démarrage d'un projet client : `docs/development/client-project-start.md`

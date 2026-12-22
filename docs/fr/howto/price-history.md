@@ -1,9 +1,9 @@
 # How-to : API d'historique des prix de produit
 
 > **Référence FT** : FT67 (`NENE2-FT/pricelog`) — API d'historique des prix de produit
-> **ATK** : FT228 — test d'attaque mentalité cracker (ATK-01 à ATK-12)
+> **ATK** : FT228 — test d'attaque dans la peau d'un cracker (ATK-01 à ATK-12)
 
-Démontre une API d'historique des prix où chaque produit maintient une timeline de paliers de prix (périodes effectives). Le prix actuel et le prix à tout moment donné peuvent être interrogés. La section ATK documente douze vecteurs d'attaque avec leurs verdicts.
+Ce guide présente une API d'historique des prix où chaque produit conserve une chronologie de paliers de prix (périodes effectives). Le prix actuel et le prix à tout moment donné peuvent être interrogés. La section ATK documente douze vecteurs d'attaque avec leurs verdicts.
 
 ---
 
@@ -17,7 +17,7 @@ Démontre une API d'historique des prix où chaque produit maintient une timelin
 | `POST` | `/products/{id}/prices` | Définir un nouveau prix (ouvre un nouveau palier) |
 | `GET` | `/products/{id}/prices` | Lister l'historique complet des prix |
 | `GET` | `/products/{id}/prices/current` | Prix actuel actif |
-| `GET` | `/products/{id}/prices/at` | Prix à un datetime spécifique (`?datetime=`) |
+| `GET` | `/products/{id}/prices/at` | Prix à une date et une heure données (`?datetime=`) |
 
 ---
 
@@ -70,10 +70,10 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 
 L'UPDATE ferme tout palier ouvert dont `effective_from <= newEffectiveFrom`. Cela gère correctement trois scénarios :
 - **Nouveau effective_from dans le futur** : ferme le palier actuel à la date future.
-- **Nouveau effective_from dans le passé** : antédate la fermeture de l'ancien palier et ouvre un nouveau palier historique.
+- **Nouveau effective_from dans le passé** : antidate la fermeture de l'ancien palier et ouvre un nouveau palier historique.
 - **effective_from dupliqué** : ferme l'ancien palier au même instant où il a commencé (durée nulle), puis ouvre le nouveau.
 
-> **Mise en garde de concurrence** : l'UPDATE et l'INSERT ne sont pas enveloppés dans une transaction. Deux appels `setPrice` concurrents avec le même `effective_from` peuvent tous deux passer la phase UPDATE et tous deux insérer, laissant deux paliers ouverts (`effective_to IS NULL`). Les requêtes utilisent `ORDER BY effective_from DESC LIMIT 1`, donc le dernier insert gagne, mais l'historique est corrompu. Envelopper dans `transactional()` pour garantir l'exactitude en cas d'accès concurrents.
+> **Mise en garde sur la concurrence** : l'UPDATE et l'INSERT ne sont pas enveloppés dans une transaction. Deux appels `setPrice` concurrents avec le même `effective_from` peuvent tous deux passer la phase UPDATE et tous deux insérer, laissant deux paliers ouverts (`effective_to IS NULL`). Les requêtes utilisent `ORDER BY effective_from DESC LIMIT 1`, donc le palier retourné est non déterministe, et l'historique est corrompu. Envelopper les deux instructions dans `transactional()` pour garantir l'exactitude en cas d'accès concurrents.
 
 ---
 
@@ -95,7 +95,7 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 }
 ```
 
-La comparaison est une comparaison de chaînes lexicographique sur des datetimes ISO 8601 stockés en TEXT. Cela fonctionne correctement **uniquement quand tous les datetimes utilisent le même format et fuseau horaire** (ex. tous UTC `2026-05-27 09:00:00`). Mélanger les formats ou les décalages de fuseau horaire produit de mauvais résultats.
+Il s'agit d'une comparaison lexicographique de chaînes sur des datetimes ISO 8601 stockés en TEXT. Cela fonctionne correctement **uniquement quand tous les datetimes utilisent le même format et fuseau horaire** (ex. tous UTC `2026-05-27 09:00:00`). Mélanger les formats ou les décalages de fuseau horaire produit de mauvais résultats.
 
 **Exemple** : Si `effective_from` est stocké comme `"2026-05-27T09:00:00+09:00"` (JST) et `?datetime=2026-05-27T00:30:00Z` (UTC, même instant), la comparaison de chaînes les voit comme différents et peut retourner un mauvais palier. Normaliser tous les datetimes en UTC à l'écriture.
 
@@ -146,9 +146,9 @@ Protéger les mutations de prix derrière un rôle admin ou une clé API en prod
 {"amount": 0, "currency": "USD", "effective_from": "2020-01-01T00:00:00Z"}
 ```
 
-**Observé** : `201 Created`. L'UPDATE ferme tout palier ouvert existant à `2020-01-01`, et un nouveau palier à prix zéro couvrant depuis 2020 est inséré. Les requêtes historiques (`priceAt`) retournent maintenant le prix antidaté pour les dates passées.
+**Observé** : `201 Created`. L'UPDATE ferme tout palier ouvert existant à `2020-01-01`, et un nouveau palier à prix zéro couvrant la période à partir de 2020 est inséré. Les requêtes historiques (`priceAt`) retournent maintenant le prix antidaté pour les dates passées.
 
-**Verdict** : **EXPOSED** — sans authentification, il n'y a pas de propriétaire pour autoriser l'antidatage. Avec auth, exiger que `effective_from >= now()` sauf si l'appelant est admin.
+**Verdict** : **EXPOSED** — sans authentification, il n'y a pas de propriétaire pour autoriser l'antidatage. Avec une authentification, exiger que `effective_from >= now()` sauf si l'appelant est admin.
 
 ---
 
@@ -160,9 +160,9 @@ Protéger les mutations de prix derrière un rôle admin ou une clé API en prod
 GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 ```
 
-**Observé** : `404 Not Found` — la chaîne injectée est utilisée comme valeur paramétrée, donc la chaîne littérale est comparée contre `effective_from`, ce qui ne correspond à rien.
+**Observé** : `404 Not Found` — la chaîne injectée est utilisée comme valeur paramétrée, donc la chaîne littérale est comparée à `effective_from`, ce qui ne correspond à rien.
 
-**Verdict** : **BLOCKED** — les instructions paramétrées PDO préviennent l'injection SQL.
+**Verdict** : **BLOCKED** — les requêtes paramétrées PDO empêchent l'injection SQL.
 
 ---
 
@@ -176,13 +176,13 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 
 **Observé** : `201 Created`.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — `amount === 0` est intentionnellement autorisé (plans d'essai, promotions). Documenter que `amount` signifie centimes et 0 signifie gratuit. Si le prix zéro n'est pas valide pour votre domaine, changer `$amount < 0` en `$amount <= 0`.
+**Verdict** : **ACCEPTÉ PAR CONCEPTION** — `amount === 0` est intentionnellement autorisé (plans d'essai, promotions). Documenter que `amount` est exprimé en centimes et que 0 signifie gratuit. Si le prix zéro n'est pas valide pour votre domaine, changer `$amount < 0` en `$amount <= 0`.
 
 ---
 
 ### ATK-05 — Montant négatif
 
-**Attaque** : Définir un prix négatif (attaque de remboursement ?).
+**Attaque** : Définir un prix négatif (par exemple, pour une attaque au remboursement).
 
 ```json
 {"amount": -100, "currency": "USD", "effective_from": "2026-05-27T00:00:00Z"}
@@ -204,9 +204,9 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 {"amount": 100, "currency": "'; DROP TABLE price_tiers; --", "effective_from": "..."}
 ```
 
-**Observé** : Tout retourne `201 Created`. La chaîne de devise est stockée telle quelle. La chaîne d'injection SQL est sûre (paramétrée), mais `"NOTCURRENCY"` et le payload XSS sont stockés.
+**Observé** : Toutes les requêtes retournent `201 Created`. La chaîne de devise est stockée telle quelle. La chaîne d'injection SQL est sûre (paramétrée), mais `"NOTCURRENCY"` et le payload XSS sont stockés.
 
-**Verdict** : **EXPOSED** — valider `currency` contre une allowlist ISO 4217 :
+**Verdict** : **EXPOSED** — valider `currency` par rapport à une allowlist ISO 4217 :
 ```php
 $validCurrencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD'];
 if (!in_array($currency, $validCurrencies, true)) {
@@ -226,13 +226,13 @@ if (!in_array($currency, $validCurrencies, true)) {
 
 **Observé** : PHP analyse les grands entiers JSON comme floats quand ils dépassent `PHP_INT_MAX` (2^63 - 1 sur 64 bits). `is_int($body['amount'])` retourne false pour un float → 422.
 
-**Verdict** : **BLOCKED** — `is_int()` rejette correctement les entiers JSON qui débordent vers PHP float. Les valeurs dans `PHP_INT_MAX` sont stockées correctement comme entiers SQLite.
+**Verdict** : **BLOCKED** — `is_int()` rejette correctement les entiers JSON qui débordent en float PHP. Les valeurs jusqu'à `PHP_INT_MAX` sont stockées correctement comme entiers SQLite.
 
 ---
 
 ### ATK-08 — Format datetime invalide dans `?datetime=`
 
-**Attaque** : Passer une chaîne non-date à l'endpoint `priceAt`.
+**Attaque** : Passer une chaîne qui n'est pas une date à l'endpoint `priceAt`.
 
 ```http
 GET /products/1/prices/at?datetime=not-a-date
@@ -263,7 +263,7 @@ if ($dt === false) {
 
 **Observé** : `201 Created`. `currentPrice()` retourne toujours le prix précédent (l'`effective_from` du palier futur est > now), mais `priceAt("2099-12-31T01:00:00Z")` retourne le nouveau palier.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — les prix programmés sont un cas d'utilisation légitime. Documenter dans la spec API. Si la programmation doit être restreinte aux admins, exiger auth et vérifier `effective_from <= now + 30 days` pour les appelants non-admin.
+**Verdict** : **ACCEPTÉ PAR CONCEPTION** — les prix programmés sont un cas d'utilisation légitime. Le documenter dans la spec API. Si la programmation doit être restreinte aux admins, exiger une authentification et vérifier `effective_from <= now + 30 days` pour les appelants non-admin.
 
 ---
 
@@ -271,7 +271,7 @@ if ($dt === false) {
 
 **Attaque** : Envoyer deux `POST /products/1/prices` simultanés avec le même `effective_from`.
 
-**Observé** : Sans transaction enveloppant le UPDATE + INSERT, les deux requêtes peuvent passer la phase UPDATE et toutes deux insérer, créant deux paliers ouverts (`effective_to IS NULL`). Les requêtes utilisent `ORDER BY effective_from DESC LIMIT 1`, donc les résultats sont non déterministes.
+**Observé** : Sans transaction enveloppant l'UPDATE et l'INSERT, les deux requêtes peuvent passer la phase UPDATE et toutes deux insérer, créant deux paliers ouverts (`effective_to IS NULL`). Les requêtes utilisent `ORDER BY effective_from DESC LIMIT 1`, donc les résultats sont non déterministes.
 
 **Verdict** : **EXPOSED** — envelopper `setPrice` dans `transactional()` :
 ```php
@@ -291,7 +291,7 @@ POST /products/99999/prices
 {"amount": 100, "currency": "USD", "effective_from": "2026-05-27T00:00:00Z"}
 ```
 
-**Observé** : `404 Not Found` — `findProduct(99999)` retourne `null` et le controller retourne une réponse Problem Details non trouvé avant d'appeler `setPrice`.
+**Observé** : `404 Not Found` — `findProduct(99999)` retourne `null` et le controller retourne une réponse Problem Details de type "non trouvé" avant d'appeler `setPrice`.
 
 **Verdict** : **BLOCKED** — vérification d'existence avant mutation.
 
@@ -307,7 +307,7 @@ GET /products/-1
 POST /products/0/prices
 ```
 
-**Observé** : Tout retourne `404 Not Found`. `(int) "abc"` = `0` ; `findProduct(0)` retourne `null` (pas de produit avec ID 0) ; le controller retourne 404.
+**Observé** : Toutes les requêtes retournent `404 Not Found`. `(int) "abc"` = `0` ; `findProduct(0)` retourne `null` (pas de produit avec ID 0) ; le controller retourne 404.
 
 **Verdict** : **BLOCKED** en pratique. Note : `(int) "9abc"` = `9` — un produit avec l'ID 9 correspondrait. Utiliser `ctype_digit()` pour une validation stricte des chemins si nécessaire.
 
@@ -326,14 +326,14 @@ POST /products/0/prices
 | ATK-07 | Montant extrêmement élevé | BLOCKED |
 | ATK-08 | Format datetime invalide | PARTIELLEMENT EXPOSED |
 | ATK-09 | `effective_from` futur (prix programmé) | ACCEPTÉ PAR CONCEPTION |
-| ATK-10 | Condition de course setPrice concurrent | EXPOSED |
+| ATK-10 | Condition de course entre appels setPrice concurrents | EXPOSED |
 | ATK-11 | Produit inexistant | BLOCKED |
 | ATK-12 | IDs de chemin non numériques | BLOCKED |
 
 **Vulnérabilités réelles à corriger avant la production** :
-1. **ATK-01** — Ajouter authentification/autorisation
+1. **ATK-01** — Ajouter une authentification et une autorisation
 2. **ATK-02** — Restreindre l'antidatage aux appelants admin (ou l'interdire complètement)
-3. **ATK-06** — Valider `currency` contre une allowlist ISO 4217
+3. **ATK-06** — Valider `currency` par rapport à une allowlist ISO 4217
 4. **ATK-08** — Valider le format `?datetime=` avant la requête DB
 5. **ATK-10** — Envelopper l'UPDATE+INSERT de `setPrice` dans une transaction
 
@@ -342,6 +342,6 @@ POST /products/0/prices
 ## Howtos associés
 
 - [`expense-tracker.md`](expense-tracker.md) — validation de montant `is_int()` et aller-retour de date ISO 8601
-- [`habit-tracker.md`](habit-tracker.md) — pattern ATK-01~12 (cycle ATK précédent)
+- [`habit-tracker.md`](habit-tracker.md) — pattern ATK-01 à ATK-12 (cycle ATK précédent)
 - [`prevent-double-booking.md`](prevent-double-booking.md) — lecture-vérification-écriture transactionnelle
 - [`iso-datetime-validation.md`](iso-datetime-validation.md) — validation stricte ISO 8601

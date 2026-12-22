@@ -33,13 +33,13 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Dans Express ce serait `app.get('/items', (req, res) => res.json(...))`. Le modèle est identique — route, handler, réponse.
+Dans Express, ce serait `app.get('/items', (req, res) => res.json(...))`. Le modèle est identique — route, handler, réponse.
 
 ---
 
 ## Ajouter un paramètre de chemin
 
-Utilisez la syntaxe `{name}` dans le chemin de route. Dans le handler, lisez tous les paramètres de chemin depuis l'attribut de requête `Router::PARAMETERS_ATTRIBUTE` — ils sont stockés dans un tableau nommé, pas en tant qu'attributs individuels.
+Utilisez la syntaxe `{name}` dans le chemin de route. Dans le handler, lisez tous les paramètres de chemin depuis l'attribut de requête `Router::PARAMETERS_ATTRIBUTE` — ils sont stockés dans un tableau associatif, pas en tant qu'attributs individuels.
 
 ```php
 use Nene2\Routing\Router;
@@ -56,7 +56,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $req) use ($
 > **Erreur fréquente** : `$req->getAttribute('id')` retourne toujours `null`.
 > Utilisez toujours `$req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id']` à la place.
 
-Dans Express c'est `req.params.id`. Dans FastAPI c'est un argument de fonction typé. Dans NENE2 c'est une lecture explicite de tableau — plus verbeux mais impossible à confondre avec les paramètres de query string.
+Dans Express, c'est `req.params.id`. Dans FastAPI, c'est un argument de fonction typé. Dans NENE2, c'est une lecture explicite de tableau — plus verbeuse, mais impossible à confondre avec les paramètres de query string.
 
 ### Paramètres multiples
 
@@ -74,7 +74,7 @@ $router->get('/users/{userId}/posts/{postId}', static function (ServerRequestInt
 
 ## Ajouter un paramètre de query string
 
-Les paramètres de query string sont lus depuis le tableau de query parsé, pas depuis le pattern de route.
+Les paramètres de query string sont lus dans le tableau issu de l'analyse de la query string, et non dans le pattern de route.
 
 ```php
 $router->get('/items', static function (ServerRequestInterface $req) use ($json) {
@@ -135,7 +135,7 @@ Ou répartissez-les sur plusieurs fonctions registrar pour plus de clarté quand
 > d'enregistrement**. Enregistrez **toujours les routes statiques avant les routes paramétrées**
 > lorsqu'elles partagent le même préfixe. Si vous enregistrez `GET /items/{id}` puis
 > `GET /items/summary`, une requête vers `/items/summary` correspondra à la route `{id}` avec
-> `id = "summary"` — produisant un 404 métier déroutant plutôt qu'une erreur de routage.
+> `id = "summary"` — ce qui produit un 404 métier déroutant plutôt qu'une erreur de routage.
 >
 > ```php
 > // INCORRECT — /items/summary correspond à {id} avec id="summary"
@@ -151,8 +151,8 @@ Ou répartissez-les sur plusieurs fonctions registrar pour plus de clarté quand
 
 ## Endpoints d'action (opérations non-CRUD)
 
-Certaines opérations n'entrent pas dans la forme CRUD standard — archiver, publier, approuver,
-restaurer. Utilisez `POST /resource/{id}/action` pour celles-ci. La réponse est `200 OK` avec le
+Certaines opérations ne correspondent pas au modèle CRUD standard — archiver, publier, approuver,
+restaurer. Utilisez `POST /resource/{id}/action` pour ces opérations. La réponse est `200 OK` avec le
 corps de la ressource mise à jour.
 
 ```php
@@ -181,7 +181,7 @@ $router->post('/items/{id}/restore', static function (ServerRequestInterface $re
 ### Endpoints d'action avec un corps optionnel
 
 Certaines actions acceptent un corps JSON optionnel (par exemple une action `reject` avec un
-`reason` optionnel). `JsonRequestBodyParser::parse()` lève une erreur 400 si le corps est vide —
+`reason` optionnel). `JsonRequestBodyParser::parse()` lève une exception qui produit une réponse 400 si le corps est vide —
 vérifiez donc que le corps n'est pas vide avant d'appeler le parseur :
 
 ```php
@@ -219,20 +219,20 @@ $router->post('/items/{id}/reject', static function (ServerRequestInterface $req
 ## Chemins réservés par le framework
 
 Les chemins suivants sont enregistrés par `RuntimeApplicationFactory` **avant** l'exécution de vos
-registrars de routes. Les routes enregistrées par l'utilisateur pour ces chemins ne correspondront
+registrars de routes. Les routes que vous enregistrez pour ces chemins ne correspondront
 jamais, car les routes du framework sont vérifiées en premier.
 
 | Chemin | Méthode | Description |
 |---|---|---|
 | `/` | GET | Endpoint de smoke test du framework (nom, description, statut) |
-| `/health` | GET | Vérification de santé |
-| `/machine/health` | GET | Vérification de santé pour clients machine (clé API requise) |
+| `/health` | GET | Health check |
+| `/machine/health` | GET | Health check pour clients machine (clé API requise) |
 | `/examples/ping` | GET | Exemple de ping |
 | `/examples/protected` | GET | Exemple d'endpoint protégé (quand JWT est configuré) |
 
 Si votre application a besoin d'une page d'accueil, utilisez un chemin différent (par exemple
-`/welcome`, `/home`) ou servez le HTML via la réponse de smoke du framework en enregistrant une
-vérification de santé.
+`/welcome`, `/home`) ou servez le HTML via la réponse de smoke test du framework en enregistrant un
+health check.
 
 ---
 
@@ -257,5 +257,5 @@ private function delete(ServerRequestInterface $request): ResponseInterface
 
 ## Étape suivante
 
-Si votre route doit lire depuis ou écrire dans une base de données, voir
+Si votre route doit lire ou écrire dans une base de données, consultez
 [Ajouter un endpoint avec base de données](./add-database-endpoint.md).

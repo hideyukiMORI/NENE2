@@ -1,8 +1,8 @@
 # How-to : Gestion des slugs d'URL avec historique
 
-> **Référence FT** : FT339 (`NENE2-FT/sluglog`) — Slugs auto-générés depuis les titres, compteur de collision, historique des slugs pour les redirections 301 des anciens slugs, override de slug explicite, évaluation de vulnérabilité, 17 tests / 50+ assertions PASS.
+> **Référence FT** : FT339 (`NENE2-FT/sluglog`) — Slugs générés automatiquement à partir des titres, compteur de collision, historique des slugs pour les redirections 301 des anciens slugs, remplacement explicite du slug, évaluation de vulnérabilité, 17 tests / 50+ assertions PASS.
 
-Ce guide montre comment générer des slugs d'URL propres depuis les titres de contenu, gérer les collisions avec des suffixes séquentiels, conserver les anciens slugs dans une table d'historique pour des redirections permanentes, et prévenir les vecteurs d'attaque courants.
+Ce guide montre comment générer des slugs d'URL propres à partir des titres de contenu, gérer les collisions avec des suffixes séquentiels, conserver les anciens slugs dans une table d'historique pour des redirections permanentes, et se prémunir contre les vecteurs d'attaque courants.
 
 ## Schéma
 
@@ -28,7 +28,7 @@ CREATE TABLE slug_history (
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `POST` | `/articles` | Créer un article (slug auto depuis le titre) |
+| `POST` | `/articles` | Créer un article (slug généré automatiquement à partir du titre) |
 | `PUT` | `/articles/{id}` | Mettre à jour l'article (slug régénéré si le titre change) |
 | `GET` | `/articles/by-slug/{slug}` | Obtenir par slug actuel ou ancien |
 | `GET` | `/articles/{id}/slug-history` | Lister l'historique des slugs |
@@ -111,7 +111,7 @@ PUT /articles/1
 → 200  {"slug": "new-title", ...}
 ```
 
-Quand le titre change, le nouveau slug est dérivé et l'ancien slug est sauvegardé dans `slug_history`.
+Quand le titre change, un nouveau slug en est dérivé et l'ancien slug est sauvegardé dans `slug_history`.
 
 ```php
 // Même titre — slug inchangé, pas d'entrée dans l'historique
@@ -182,7 +182,7 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 ### V-01 — Path Traversal via slug ✅ SAFE
 
 **Risque** : L'attaquant envoie `GET /articles/by-slug/../../../etc/passwd` pour traverser les répertoires du serveur.
-**Constat** : SAFE — Les recherches par slug sont des `WHERE slug = ?` SQL avec un paramètre lié. Le segment de chemin n'est jamais interprété comme un chemin de système de fichiers. Le routage analyse le chemin avant qu'il n'atteigne le contrôleur ; `../` dans un chemin URL est canonicalisé par la couche HTTP.
+**Constat** : SAFE — Les recherches par slug utilisent une clause SQL `WHERE slug = ?` avec un paramètre lié. Le segment de chemin n'est jamais interprété comme un chemin de système de fichiers. Le routage analyse le chemin avant qu'il n'atteigne le contrôleur ; `../` dans un chemin URL est canonicalisé par la couche HTTP.
 
 ---
 
@@ -195,29 +195,29 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 
 ### V-03 — Énumération de slugs (découverte par force brute) ⚠️ EXPOSED
 
-**Risque** : L'attaquant itère les slugs courants (`/articles/by-slug/admin`, `/articles/by-slug/secret-doc`) pour découvrir des articles privés.
+**Risque** : L'attaquant essaie un à un les slugs courants (`/articles/by-slug/admin`, `/articles/by-slug/secret-doc`) pour découvrir des articles privés.
 **Constat** : EXPOSED — Les slugs sont des dérivations prévisibles de titres lisibles par l'homme. Aucune limitation de débit ni authentification n'est appliquée sur `GET /articles/by-slug/{slug}`. Atténuation : exiger l'authentification pour le contenu privé ; ajouter une limitation de débit par IP ; envisager des IDs opaques pour les ressources sensibles.
 
 ---
 
 ### V-04 — IDOR sur l'historique des slugs ✅ SAFE
 
-**Risque** : L'attaquant appelle `GET /articles/{id}/slug-history` pour l'article d'un autre utilisateur pour découvrir des titres passés.
-**Constat** : SAFE — L'historique des slugs est des métadonnées publiques. Si les articles sont publics, leur historique l'est aussi. Si les articles nécessitent une autorisation, appliquer le même contrôle d'auth à l'endpoint `/slug-history` de manière cohérente.
+**Risque** : L'attaquant appelle `GET /articles/{id}/slug-history` sur l'article d'un autre utilisateur afin de découvrir d'anciens titres.
+**Constat** : SAFE — L'historique des slugs fait partie des métadonnées publiques. Si les articles sont publics, leur historique l'est aussi. Si les articles nécessitent une autorisation, appliquer le même contrôle d'auth à l'endpoint `/slug-history` de manière cohérente.
 
 ---
 
 ### V-05 — Boucle de redirection infinie via l'historique des slugs ✅ SAFE
 
-**Risque** : L'article A se renomme en slug B ; l'article B se renomme en slug A — `GET /by-slug/a` → redirection vers B → redirection vers A (boucle infinie).
-**Constat** : SAFE — L'implémentation recherche le slug **actuel** dans `articles.slug`, puis vérifie `slug_history` uniquement pour les anciens slugs. Une réponse 301 pointe toujours vers le canonique actuel. Les clients suivant les redirections atteignent le canonique en un seul saut.
+**Risque** : L'article A est renommé avec le slug B ; l'article B est renommé avec le slug A — `GET /by-slug/a` → redirection vers B → redirection vers A (boucle infinie).
+**Constat** : SAFE — L'implémentation recherche le slug **actuel** dans `articles.slug`, puis vérifie `slug_history` uniquement pour les anciens slugs. Une réponse 301 pointe toujours vers le slug canonique actuel. Les clients qui suivent les redirections atteignent l'URL canonique en un seul saut.
 
 ---
 
 ### V-06 — Abus de collision de slug (épuisement du compteur séquentiel) ⚠️ EXPOSED
 
 **Risque** : L'attaquant crée des milliers d'articles intitulés "popular" soit pour réserver "popular-2" à "popular-9999" (puis les supprimer), soit pour forcer un scan de compteur coûteux.
-**Constat** : EXPOSED — Pas de limitation de débit sur la création d'articles. Le scan de compteur `makeUnique` est O(n) requêtes DB. Atténuation : limiter le débit de POST /articles par utilisateur ; plafonner le compteur de slug à une limite raisonnable (ex. 99) ; utiliser un suffixe aléatoire après le seuil.
+**Constat** : EXPOSED — Pas de limitation de débit sur la création d'articles. Le scan de compteur de `makeUnique` nécessite O(n) requêtes DB. Atténuation : limiter le débit de POST /articles par utilisateur ; plafonner le compteur de slug à une limite raisonnable (ex. 99) ; utiliser un suffixe aléatoire au-delà de cette limite.
 
 ---
 
@@ -230,8 +230,8 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 
 ### V-08 — Attaque homographe Unicode/slug ⚠️ EXPOSED
 
-**Risque** : L'attaquant crée un article avec un titre Unicode qui se normalise aux mêmes octets qu'un slug ASCII existant (ex. `café` → `caf-`) pour créer une URL visuellement confuse.
-**Constat** : EXPOSED — `SlugHelper::fromTitle()` utilise `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`. Les caractères non-ASCII sont remplacés par `-`, ce qui peut causer des collisions inattendues ou des slugs vides. Atténuation : normaliser Unicode en translittération ASCII (ex. `iconv`) avant la génération de slug ; traiter tous les non-ASCII comme `-` après normalisation.
+**Risque** : L'attaquant crée un article avec un titre Unicode dont la normalisation donne les mêmes octets qu'un slug ASCII existant (ex. `café` → `caf-`) pour créer une URL visuellement trompeuse.
+**Constat** : EXPOSED — `SlugHelper::fromTitle()` utilise `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`. Les caractères non-ASCII sont remplacés par `-`, ce qui peut causer des collisions inattendues ou des slugs ramenés à `untitled`. Atténuation : translittérer l'Unicode en ASCII (ex. avec `iconv`) avant la génération du slug ; remplacer ensuite par `-` les caractères non ASCII restants.
 
 ---
 
@@ -244,8 +244,8 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 
 ### V-10 — La recherche d'ancien slug révèle le contenu renommé ⚠️ EXPOSED
 
-**Risque** : Article renommé de "secret-plan-v1" à "public-announcement" ; l'attaquant utilise l'ancien slug pour découvrir le nouveau titre via le `canonical_slug` de la réponse de redirection.
-**Constat** : EXPOSED — La réponse 301 expose le nouveau slug canonique, qui peut révéler le contenu renommé. L'endpoint d'historique des slugs révèle également tous les anciens noms. Pour les renommages sensibles, mettre les anciens slugs en tombstone sans révéler le nouvel emplacement ; ou utiliser des slugs opaques.
+**Risque** : Article renommé de "secret-plan-v1" en "public-announcement" ; l'attaquant utilise l'ancien slug pour découvrir le nouveau titre via le `canonical_slug` de la réponse de redirection.
+**Constat** : EXPOSED — La réponse 301 expose le nouveau slug canonique, qui peut révéler le contenu renommé. L'endpoint d'historique des slugs révèle également tous les anciens noms. Pour les renommages sensibles, marquer les anciens slugs comme supprimés (tombstone) sans révéler le nouvel emplacement ; ou utiliser des slugs opaques.
 
 ---
 
@@ -264,7 +264,7 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 | V-09 | XSS via titre | ✅ SAFE |
 | V-10 | Ancien slug révèle le contenu renommé | ⚠️ EXPOSED |
 
-**6 SAFE, 4 EXPOSED** — Limiter le débit de création d'articles ; ajouter l'authentification pour le contenu privé ; normaliser Unicode avant la génération de slug ; envisager un historique de slug tombstone uniquement pour les renommages sensibles.
+**6 SAFE, 4 EXPOSED** — Limiter le débit de création d'articles ; ajouter l'authentification pour le contenu privé ; normaliser Unicode avant la génération de slug ; envisager un historique des slugs limité à des tombstones pour les renommages sensibles.
 
 ---
 
@@ -272,8 +272,8 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 
 | Anti-pattern | Risque |
 |---|---|
-| Interpoler le slug directement dans SQL | Injection SQL via le paramètre de chemin slug |
-| Supprimer physiquement l'historique des slugs à la suppression d'article | Les anciennes URLs retournent 404 au lieu de 301 ; liens morts et dégradation du SEO |
+| Interpoler le slug directement dans le SQL | Injection SQL via le paramètre de chemin slug |
+| Supprimer physiquement l'historique des slugs à la suppression d'article | Les anciennes URL retournent 404 au lieu de 301 ; liens morts et dégradation du SEO |
 | Pas de contrainte `UNIQUE` sur `articles.slug` | Les insertions concurrentes créent des slugs dupliqués |
 | Conserver l'ancien slug inchangé lors de la mise à jour du titre | Dérive du slug — l'URL ne reflète plus le contenu |
 | Pas de plafond du compteur dans `makeUnique` | L'attaquant épuise le compteur via des créations en masse |

@@ -4,11 +4,11 @@ Stocker et mettre à jour les données de profil visibles par l'utilisateur : no
 
 ## Vue d'ensemble
 
-Une API de gestion de profil implique :
+Une API de gestion de profil comprend les opérations suivantes :
 - **Créer un utilisateur** — inscription d'utilisateur basée sur l'email (un profil par utilisateur)
 - **Créer un profil** — configuration initiale du profil (non idempotent : 409 si le profil existe déjà)
 - **Obtenir un profil** — récupérer les données de profil actuelles
-- **Mettre à jour un profil** — remplacer les champs du profil (propriété appliquée)
+- **Mettre à jour un profil** — remplacer les champs du profil (réservé au propriétaire)
 
 ## Schéma de base de données
 
@@ -30,7 +30,7 @@ CREATE TABLE profiles (
 );
 ```
 
-`UNIQUE` sur `user_id` applique un profil par utilisateur au niveau DB.
+`UNIQUE` sur `user_id` garantit un seul profil par utilisateur au niveau DB.
 
 ## Gérer les emails dupliqués
 
@@ -44,11 +44,11 @@ try {
 }
 ```
 
-Sans ce catch, un email dupliqué cause une exception non gérée qui expose les détails d'erreur internes au client.
+Sans ce catch, un email dupliqué provoque une exception non gérée qui expose les détails d'erreur internes au client.
 
 ## Validation de l'URL d'avatar
 
-N'autoriser que les URLs `https://` pour empêcher les schémas `javascript:`, `data:`, `file://`, et `http://` :
+N'autoriser que les URLs `https://` pour bloquer les schémas `javascript:`, `data:`, `file://`, et `http://` :
 
 ```php
 private function isValidAvatarUrl(string $url): bool
@@ -82,11 +82,11 @@ final readonly class UserProfile
 }
 ```
 
-Utiliser `mb_strlen()` et non `strlen()` pour la correction multi-octets (UTF-8).
+Utiliser `mb_strlen()` et non `strlen()`, pour compter correctement les caractères multi-octets (UTF-8).
 
 ## Vérification de propriété
 
-L'endpoint `PUT /users/{userId}/profile` utilise un en-tête `X-User-Id` pour identifier l'auteur de la requête. En production, remplacer par un claim JWT :
+L'endpoint `PUT /users/{userId}/profile` utilise un en-tête `X-User-Id` pour identifier l'auteur de la requête. En production, remplacez-le par un claim JWT :
 
 ```php
 private function resolveActorId(ServerRequestInterface $request): int
@@ -101,7 +101,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-Un en-tête non-numérique ou manquant se résout à `0`, qui ne correspond jamais à un vrai ID d'utilisateur → 403.
+Un en-tête non numérique ou absent donne `0`, qui ne correspond jamais à un vrai ID d'utilisateur → 403.
 
 ## Prévention des profils dupliqués
 
@@ -119,18 +119,18 @@ Cela empêche un deuxième `POST /users/{userId}/profile` d'écraser silencieuse
 
 | Propriété | Implémentation |
 |-----------|----------------|
-| Email dupliqué | `DatabaseConstraintException` capturée → 409 (pas de stack trace fuitée) |
+| Email dupliqué | `DatabaseConstraintException` capturée → 409 (aucune stack trace divulguée) |
 | Schéma avatar_url | `str_starts_with('https://')` bloque tous les schémas non-https |
 | Longueur avatar_url | `MAX_AVATAR_URL_LENGTH = 2048` |
 | Longueur bio | `MAX_BIO_LENGTH = 500` avec `mb_strlen()` |
-| Propriété | En-tête `X-User-Id` (remplacer par claim JWT en production) |
+| Contrôle du propriétaire | En-tête `X-User-Id` (à remplacer par un claim JWT en production) |
 | Un profil par utilisateur | Contrainte DB `UNIQUE (user_id)` + vérification 409 dans le handler |
 
 ## Résumé des routes
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `POST` | `/users` | Enregistrer un utilisateur (email, 409 sur doublon) |
+| `POST` | `/users` | Enregistrer un utilisateur (email, 409 en cas de doublon) |
 | `POST` | `/users/{userId}/profile` | Créer un profil (409 si déjà existant) |
 | `GET` | `/users/{userId}/profile` | Obtenir un profil |
 | `PUT` | `/users/{userId}/profile` | Mettre à jour un profil (nécessite l'en-tête `X-User-Id`) |

@@ -1,6 +1,6 @@
 # Déployer en production
 
-Ce guide couvre les étapes minimales pour exécuter une application basée sur NENE2 en production : construction d'une image de production, gestion sécurisée des variables d'environnement, et placement d'un proxy inverse.
+Ce guide couvre les étapes minimales pour exécuter une application basée sur NENE2 en production : construction d'une image de production, gestion sécurisée des variables d'environnement, et mise en place d'un proxy inverse.
 
 **Prérequis** : Votre application fonctionne localement avec `docker compose up -d app`.
 
@@ -50,7 +50,7 @@ COPY composer.json composer.lock ./
 EXPOSE 80
 ```
 
-Construire et pousser :
+Construisez et poussez l'image :
 
 ```bash
 docker build -f docker/php/Dockerfile.prod -t my-app:latest .
@@ -61,7 +61,7 @@ docker push my-registry/my-app:latest
 
 ## 2. Gérer les variables d'environnement de façon sécurisée
 
-Ne jamais inclure un fichier `.env` dans une image de production. Injectez les variables d'environnement via la gestion des secrets de votre plateforme.
+N'incluez jamais de fichier `.env` dans une image de production. Injectez les variables d'environnement via la gestion des secrets de votre plateforme.
 
 ### Variables requises
 
@@ -69,7 +69,7 @@ Ne jamais inclure un fichier `.env` dans une image de production. Injectez les v
 |----------|---------------------|
 | `APP_ENV` | `production` |
 | `APP_DEBUG` | `false` |
-| `DB_HOST` | Votre hôte de base de données géré |
+| `DB_HOST` | Le nom d'hôte de votre base de données managée |
 | `DB_PASSWORD` | Depuis le gestionnaire de secrets — ne jamais coder en dur |
 | `NENE2_MACHINE_API_KEY` | Depuis le gestionnaire de secrets — ne jamais coder en dur |
 
@@ -77,7 +77,7 @@ Ne jamais inclure un fichier `.env` dans une image de production. Injectez les v
 
 ## 3. Placer un proxy inverse en amont
 
-Le conteneur Apache de NENE2 n'est pas conçu pour faire face directement à Internet. Placez Nginx, Caddy ou un équilibreur de charge cloud en amont.
+Le conteneur Apache de NENE2 n'est pas conçu pour être exposé directement à Internet. Placez Nginx, Caddy ou un équilibreur de charge cloud en amont.
 
 ### Exemple Nginx
 
@@ -132,7 +132,7 @@ api.example.com {
 - [ ] `APP_ENV=production` — désactive les détails d'erreur de développement
 - [ ] `APP_DEBUG=false` — supprime les traces de pile dans les réponses HTTP
 - [ ] Identifiants de base de données depuis un gestionnaire de secrets, et non depuis un `.env` dans l'image
-- [ ] `NENE2_MACHINE_API_KEY` valeur aléatoire forte (≥ 32 caractères)
+- [ ] `NENE2_MACHINE_API_KEY` est une valeur aléatoire forte (≥ 32 caractères)
 - [ ] JWT : `LocalBearerTokenVerifier` remplacé par une bibliothèque de production (voir §4 ci-dessus)
 - [ ] `NENE2_LOCAL_JWT_SECRET` n'est **pas** défini en production
 - [ ] Port du conteneur lié à l'adresse de bouclage (`127.0.0.1:8080`) ou à un réseau privé, pas à `0.0.0.0`
@@ -151,9 +151,9 @@ curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 
 ## 7. URIs de type Problem Details
 
-NENE2 utilise `https://nene2.dev/problems/...` comme domaine officiel du framework. Les pages des types d'erreurs intégrés se résolvent automatiquement sur ce domaine — aucune configuration requise pour l'ensemble d'erreurs standard.
+Les réponses d'erreur de NENE2 contiennent un URI de type de la forme `https://nene2.dev/problems/...`, sur le domaine officiel du framework. Les pages des types d'erreurs intégrés se résolvent automatiquement sur ce domaine — aucune configuration requise pour l'ensemble d'erreurs standard.
 
-Si votre projet définit des **types de problèmes personnalisés** (ex. `payment-failed`) et que vous souhaitez que ces URIs se résolvent sur votre propre domaine, définissez `PROBLEM_DETAILS_BASE_URL` dans `.env` :
+Si votre projet définit des **types de problèmes personnalisés** (ex. `payment-failed`) et que vous souhaitez que ces URI se résolvent sur votre propre domaine, définissez `PROBLEM_DETAILS_BASE_URL` dans `.env` :
 
 ```ini
 PROBLEM_DETAILS_BASE_URL=https://problems.example.com/

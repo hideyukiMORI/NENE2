@@ -1,6 +1,6 @@
 # Défense contre la mass assignment
 
-La mass assignment est une vulnérabilité où un attaquant ajoute des champs supplémentaires à un corps de requête — comme `role=admin` ou `is_active=false` — et le serveur les persiste sans l'avoir voulu.
+La mass assignment est une vulnérabilité dans laquelle un attaquant ajoute des champs supplémentaires à un corps de requête — comme `role=admin` ou `is_active=false` — et le serveur les persiste sans l'avoir voulu.
 
 NENE2 n'a pas de méthode magique `create($body)` qui rendrait cela facile à déclencher accidentellement. Malgré cela, le pattern de liste blanche DTO est la défense correcte et explicite.
 
@@ -26,7 +26,7 @@ Un attaquant envoie :
 }
 ```
 
-Parce que `$body['role']` est lu depuis la requête, l'attaquant obtient `role=admin` dans la base de données.
+Comme `$body['role']` est lu depuis la requête, le compte de l'attaquant est enregistré avec `role=admin` dans la base de données.
 
 ## La défense : liste blanche explicite par DTO
 
@@ -79,9 +79,9 @@ Même si l'attaquant envoie `role=admin`, `$input` n'a que `name` et `email` —
 | Champ | Intention d'attaque | Défense |
 |-------|---------------------|---------|
 | `role=admin` | Escalade de privilèges | `role` n'est pas dans `CreateUserInput` ; toujours défini à `'user'` dans le repository |
-| `is_active=false` | Créer un compte désactivé ou verrouiller un utilisateur | `is_active` pas dans le DTO ; toujours défini à `1` |
-| `id=9999` | Écraser la clé primaire | `id` pas dans le DTO ; auto-assigné par SQLite |
-| `created_at=2000-01-01` | Falsifier l'horodatage d'audit | `created_at` pas dans le DTO ; toujours défini à l'heure courante |
+| `is_active=false` | Créer un compte désactivé ou verrouiller un utilisateur | `is_active` absent du DTO ; toujours défini à `1` |
+| `id=9999` | Écraser la clé primaire | `id` absent du DTO ; attribué automatiquement par SQLite |
+| `created_at=2000-01-01` | Falsifier l'horodatage d'audit | `created_at` absent du DTO ; toujours défini à l'heure courante |
 
 ## Contrôle des champs de réponse
 
@@ -123,11 +123,11 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-N'utiliser ce DTO que dans des chemins de code qui ont déjà vérifié l'identité de l'appelant (ex: clé API machine, auth de service interne). Ne jamais exposer un endpoint HTTP public qui accepte `AdminCreateUserInput` directement.
+N'utiliser ce DTO que dans des chemins de code qui ont déjà vérifié l'identité de l'appelant (ex: par une clé API machine ou une authentification de service interne). Ne jamais exposer un endpoint HTTP public qui accepte `AdminCreateUserInput` directement.
 
 ## `create()` vs `createList()` pour les réponses
 
-Lors du retour d'une liste, utiliser `createList()` au lieu de `create()` :
+Pour retourner une liste, utiliser `createList()` au lieu de `create()` :
 
 ```php
 // ✅ Tableau JSON de premier niveau
@@ -137,7 +137,7 @@ return $this->json->createList(array_map(fn (User $u) => [...], $users));
 return $this->json->create(['id' => $user->id, ...], 201);
 ```
 
-`create()` attend `array<string, mixed>` (un objet). Passer directement la sortie de `array_map()` à `create()` cause une erreur de type PHPStan level 8 parce que `array_map` retourne une `list<T>`.
+`create()` attend `array<string, mixed>` (un objet). Passer directement la sortie de `array_map()` à `create()` provoque une erreur de type PHPStan au niveau 8, car `array_map` retourne une `list<T>`.
 
 ## Checklist de revue de code
 

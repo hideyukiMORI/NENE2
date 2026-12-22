@@ -1,8 +1,8 @@
 # How-to : Métrologie d'utilisation d'API et gestion des quotas
 
-> **Référence FT** : FT321 (`NENE2-FT/meterlog`) — Gestion des quotas journaliers par utilisateur, enregistrement d'utilisation protégé par clé machine, répartition par endpoint, protection IDOR, garantie remaining-jamais-négatif, 24 tests / 92 assertions PASS.
+> **Référence FT** : FT321 (`NENE2-FT/meterlog`) — Gestion des quotas journaliers par utilisateur, enregistrement d'utilisation protégé par clé machine, répartition par endpoint, protection IDOR, garantie que `remaining` n'est jamais négatif, 24 tests / 92 assertions PASS.
 
-Ce guide montre comment construire un système de mesure de l'utilisation qui suit les appels API par utilisateur par jour et applique des quotas journaliers configurables.
+Ce guide montre comment construire un système de mesure de l'utilisation qui suit les appels API par utilisateur et par jour, et applique des quotas journaliers configurables.
 
 ## Schéma
 
@@ -136,7 +136,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-01 — Administration de quota sans clé ✅ SAFE
 
 **Risque** : Un appelant non authentifié définit le quota à 0 ou INT_MAX pour n'importe quel utilisateur.
-**Résultat** : SAFE — `POST /quotas` nécessite `X-Admin-Key`. Clé manquante ou incorrecte retourne 401.
+**Résultat** : SAFE — `POST /quotas` nécessite `X-Admin-Key`. Une clé manquante ou incorrecte entraîne une réponse 401.
 
 ---
 
@@ -164,7 +164,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-05 — Injection SQL dans le champ endpoint ✅ SAFE
 
 **Risque** : `"'; DROP TABLE usage_events; --"` corrompt la DB.
-**Résultat** : SAFE — Requêtes paramétrées. L'injection est stockée comme chaîne littérale. La table survit.
+**Résultat** : SAFE — Requêtes paramétrées. L'injection est stockée comme chaîne littérale. La table reste intacte.
 
 ---
 
@@ -178,7 +178,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-07 — IDOR sur la répartition ✅ SAFE
 
 **Risque** : L'utilisateur lit les patterns d'utilisation des endpoints d'un autre utilisateur.
-**Résultat** : SAFE — `X-User-Id` comparé au `{id}` du chemin. Non-concordance → 403. L'admin contourne.
+**Résultat** : SAFE — `X-User-Id` comparé au `{id}` du chemin. Non-concordance → 403. L'admin n'est pas soumis à cette vérification.
 
 ---
 
@@ -191,7 +191,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ### V-09 — Le quota restant devient négatif ✅ SAFE
 
-**Risque** : `remaining` négatif affiché aux clients quand l'utilisation dépasse le quota réduit.
+**Risque** : `remaining` négatif affiché aux clients quand l'utilisation dépasse un quota qui a été abaissé.
 **Résultat** : SAFE — `remaining = max(0, $daily_limit - $used)`.
 
 ---
@@ -226,8 +226,8 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 | Anti-pattern | Risque |
 |---|---|
-| Laisser `remaining` devenir négatif | Nombres négatifs déroutants ; la logique de contrôle d'accès se casse |
-| Pas de clé machine sur l'enregistrement d'utilisation | N'importe quel client gonfle/dégonfle le quota d'un autre utilisateur |
+| Laisser `remaining` devenir négatif | Nombres négatifs déroutants ; la logique de contrôle ne fonctionne plus |
+| Pas de clé machine sur l'enregistrement d'utilisation | N'importe quel client peut gonfler l'utilisation d'un autre utilisateur et épuiser son quota |
 | Pas de vérification IDOR sur la répartition | Les patterns d'utilisation des endpoints fuient vers des utilisateurs non autorisés |
 | Enregistrer l'utilisation avant la vérification du quota | Les appels rejetés consomment quand même du quota |
 | Autoriser `daily_limit=0` | L'utilisateur est définitivement bloqué dès le départ |

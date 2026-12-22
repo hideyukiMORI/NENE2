@@ -1,6 +1,6 @@
 # How-to : API de géolocalisation
 
-> **Référence FT** : FT296 (`NENE2-FT/geoloclog`) — API de géolocalisation : calcul de distance par formule de Haversine, validation des coordonnées (lat ±90, lng ±180), recherche de proximité avec pré-filtre par boîte englobante, plafonnement du rayon maximal (20 000 km), garde de boîte englobante inversée, ATK-01~12 tous BLOQUÉS, 25 tests / 40 assertions PASS.
+> **Référence FT** : FT296 (`NENE2-FT/geoloclog`) — API de géolocalisation : calcul de distance par formule de Haversine, validation des coordonnées (lat ±90, lng ±180), recherche de proximité avec pré-filtre par boîte englobante, plafonnement du rayon maximal (20 000 km), protection contre les boîtes englobantes inversées, ATK-01 à ATK-12 tous BLOQUÉS, 25 tests / 40 assertions PASS.
 
 Ce guide montre comment construire une API de lieux/localisation avec validation des coordonnées, recherche de proximité (nearby) et recherche par boîte englobante.
 
@@ -83,7 +83,7 @@ class GeoCalculator
 }
 ```
 
-La formule de Haversine calcule la distance orthodromique en km. Précise pour les petites et grandes distances.
+La formule de Haversine calcule la distance orthodromique en km. Elle est précise sur les courtes comme sur les longues distances.
 
 ## Recherche de proximité — Pré-filtre boîte englobante + Post-filtre Haversine
 
@@ -108,9 +108,9 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 
 Recherche en deux phases :
 1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — pré-filtre rapide utilisant l'index.
-2. PHP Haversine pour la vérification exacte de la distance — filtre les coins de la boîte englobante.
+2. PHP Haversine pour la vérification exacte de la distance — élimine les coins de la boîte englobante.
 
-`clampRadius()` limite à 20 000 km (moitié de la circonférence terrestre) — pas de crash sur un rayon arbitrairement grand.
+`clampRadius()` limite le rayon à 20 000 km (moitié de la circonférence terrestre) : un rayon arbitrairement grand ne peut donc pas provoquer de crash.
 
 ## Validation du rayon
 
@@ -161,7 +161,7 @@ Les boîtes englobantes inversées (min > max) sont rejetées. Une bbox inversé
 
 ### ATK-03 — Débordement de latitude (+91) 🚫 BLOCKED
 
-**Attaque** : Envoyer `{ "latitude": 91 }` pour contourner la plage de coordonnées.
+**Attaque** : Envoyer `{ "latitude": 91 }` pour contourner le contrôle de plage des coordonnées.
 **Résultat** : BLOCKED — `$lat > 90.0` → ValidationException → 422.
 
 ---
@@ -203,7 +203,7 @@ Les boîtes englobantes inversées (min > max) sont rejetées. Une bbox inversé
 
 ### ATK-09 — Boîte englobante inversée (min_lat > max_lat) 🚫 BLOCKED
 
-**Attaque** : Envoyer `?min_lat=90&max_lat=-90` (inversé) pour confondre la requête.
+**Attaque** : Envoyer `?min_lat=90&max_lat=-90` (inversé) pour perturber la requête.
 **Résultat** : BLOCKED — `$vals['min_lat'] > $vals['max_lat']` → 422.
 
 ---
@@ -217,7 +217,7 @@ Les boîtes englobantes inversées (min > max) sont rejetées. Une bbox inversé
 
 ### ATK-11 — DELETE répété d'un lieu inexistant 🚫 BLOCKED
 
-**Attaque** : Envoyer `DELETE /places/99999` 100 fois pour déclencher des erreurs serveur ou du spam de logs.
+**Attaque** : Envoyer `DELETE /places/99999` 100 fois pour déclencher des erreurs serveur ou inonder les logs.
 **Résultat** : BLOCKED — `if (!$this->repo->delete($id)) return 404`. Idempotent ; jamais 500.
 
 ---
@@ -243,11 +243,11 @@ Les boîtes englobantes inversées (min > max) sont rejetées. Une bbox inversé
 | ATK-08 | Rayon énorme (recherche globale) | 🚫 BLOCKED (plafonné par conception) |
 | ATK-09 | Boîte englobante inversée | 🚫 BLOCKED |
 | ATK-10 | Paramètres bbox non numériques | 🚫 BLOCKED |
-| ATK-11 | DELETE répété inexistant | 🚫 BLOCKED |
+| ATK-11 | DELETE répété d'un lieu inexistant | 🚫 BLOCKED |
 | ATK-12 | lat manquant dans nearby | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-La validation des coordonnées par `is_numeric()`, les vérifications de plage, la garde de bbox inversée, le plafonnement du rayon et les requêtes paramétrées préviennent tous les vecteurs d'attaque géographique.
+La validation des coordonnées par `is_numeric()`, les vérifications de plage, la protection contre les bbox inversées, le plafonnement du rayon et les requêtes paramétrées bloquent tous les vecteurs d'attaque géographique.
 
 ---
 
@@ -255,11 +255,11 @@ La validation des coordonnées par `is_numeric()`, les vérifications de plage, 
 
 | Anti-pattern | Risque |
 |---|---|
-| Pas de validation de plage de coordonnées | `latitude=999` accepté ; Haversine retourne NaN ou une distance sans sens |
+| Pas de validation de plage de coordonnées | `latitude=999` accepté ; Haversine retourne NaN ou une distance dénuée de sens |
 | Accepter la chaîne `"NaN"` comme coordonnée | `is_numeric("NaN")` est false en PHP mais `(float)"NaN"` est `NAN` ; toujours vérifier `is_numeric()` d'abord |
 | Pas de limite de rayon maximal | `radius_km=999999999` fait un scan complet de table ; DoS via requête de boîte englobante coûteuse |
-| Ignorer le pré-filtre de boîte englobante | Haversine s'exécute sur toutes les lignes ; O(n) pour chaque requête de proximité |
-| Autoriser la boîte englobante inversée | `min_lat > max_lat` retourne des résultats vides silencieusement ou plante le SQL |
+| Omettre le pré-filtre par boîte englobante | Haversine s'exécute sur toutes les lignes ; O(n) pour chaque requête de proximité |
+| Autoriser la boîte englobante inversée | `min_lat > max_lat` retourne silencieusement un résultat vide ou provoque un comportement inattendu |
 | Enregistrer `/{id}` avant `/nearby` et `/bbox` | `GET /places/nearby` capturé par `{id}` → 404 ou mauvais gestionnaire |
-| Stocker les coordonnées comme TEXT | La boîte englobante SQL `BETWEEN` nécessite une comparaison numérique ; la comparaison TEXT est lexicographique |
+| Stocker les coordonnées comme TEXT | Le `BETWEEN` SQL de la boîte englobante nécessite une comparaison numérique ; la comparaison TEXT est lexicographique |
 | `cos(deg2rad($lat))` sans `max(..., 0.001)` | Division par zéro aux pôles (lat = ±90) |

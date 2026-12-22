@@ -1,16 +1,16 @@
 # How-to : API de rachat de coupon / code de réduction
 
-Ce guide montre comment construire un système de rachat de coupons avec des limites d'usage et d'expiration en utilisant NENE2.
-Pattern démontré par le field trial **couponlog** (FT218).
+Ce guide montre comment construire avec NENE2 un système d'utilisation de coupons avec des limites d'usage et une date d'expiration.
+Ce pattern est illustré par le field trial **couponlog** (FT218).
 
 ## Fonctionnalités
 
 - Créer des codes coupon avec un montant de réduction, une limite d'usage et une expiration (admin uniquement)
 - Génération automatique optionnelle de codes aléatoires (`bin2hex(random_bytes(6))`)
-- Un rachat par utilisateur par coupon (`UNIQUE(coupon_id, user_id)`)
+- Une seule utilisation par utilisateur et par coupon (`UNIQUE(coupon_id, user_id)`)
 - Application de la limite d'usage (`max_uses`)
-- Vérification d'expiration contre l'heure UTC actuelle
-- Listing des rachats réservé aux admins
+- Vérification de l'expiration par rapport à l'heure UTC actuelle
+- Liste des utilisations réservée aux admins
 
 ## Schéma
 
@@ -41,8 +41,8 @@ CREATE TABLE IF NOT EXISTS redemptions (
 |---------|--------|------|-------------|
 | `POST` | `/coupons` | Admin | Créer un coupon |
 | `GET` | `/coupons/{code}` | Public | Obtenir les infos du coupon |
-| `POST` | `/coupons/{code}/redeem` | Utilisateur | Racheter le coupon |
-| `GET` | `/coupons/{code}/redemptions` | Admin | Lister les rachats |
+| `POST` | `/coupons/{code}/redeem` | Utilisateur | Utiliser le coupon |
+| `GET` | `/coupons/{code}/redemptions` | Admin | Lister les utilisations |
 
 ## Validation du code
 
@@ -97,7 +97,7 @@ public function redeem(string $code, int $userId): string
 }
 ```
 
-Le gestionnaire de route utilise une expression `match` pour un branchement propre :
+Le gestionnaire de route utilise une expression `match` pour traiter clairement chaque cas :
 
 ```php
 return match ($result) {

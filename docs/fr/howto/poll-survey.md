@@ -1,15 +1,15 @@
 # How-to : API de sondage / enquête
 
 Ce guide montre comment créer un système de sondage et d'enquête avec prévention des votes dupliqués en utilisant NENE2.
-Pattern démontré par le field trial **polllog** (FT217).
+Ce pattern est illustré par le field trial **polllog** (FT217).
 
 ## Fonctionnalités
 
 - Créer des sondages avec 2–20 options (admin uniquement)
 - Sondages publics et privés (privé : accès admin uniquement)
-- Un vote par utilisateur par sondage (appliqué par contrainte UNIQUE)
+- Un vote par utilisateur par sondage (garanti par une contrainte UNIQUE)
 - Agrégation de résultats en direct avec comptage des votes par option
-- Somme totale des votes sur toutes les options
+- Nombre total de votes, toutes options confondues
 
 ## Schéma
 
@@ -50,7 +50,7 @@ CREATE INDEX IF NOT EXISTS idx_votes_poll ON votes (poll_id, option_id);
 | `POST` | `/polls` | Admin | Créer un sondage avec options |
 | `GET` | `/polls/{id}` | Public | Obtenir le sondage (privé → 404 pour non-admin) |
 | `POST` | `/polls/{id}/vote` | Utilisateur | Voter |
-| `GET` | `/polls/{id}/results` | Public | Obtenir les comptages de résultats par option |
+| `GET` | `/polls/{id}/results` | Public | Obtenir le nombre de votes par option |
 
 ## Validation des options
 
@@ -125,7 +125,7 @@ return $this->json([
 
 ## Contrôle d'accès aux sondages privés
 
-Les sondages privés retournent 404 pour les utilisateurs non-admin (masquage de l'existence) :
+Les sondages privés retournent 404 pour les utilisateurs non-admin (pour masquer leur existence) :
 
 ```php
 // GET /polls/{id}

@@ -1,6 +1,6 @@
 # How-to : API de file de notifications
 
-Ce guide démontre une file de notifications où les admins envoient des notifications ciblées aux utilisateurs, qui peuvent les lister, les lire et les supprimer.
+Ce guide présente une file de notifications où les admins envoient des notifications ciblées aux utilisateurs, qui peuvent les lister, les lire et les supprimer.
 
 ## Vue d'ensemble du pattern
 
@@ -62,7 +62,7 @@ if ($unreadOnly === true) {
 }
 ```
 
-Le paramètre de requête `?unread=1` active ce chemin ; toute autre valeur liste tout.
+Le paramètre de requête `?unread=1` active ce chemin ; toute autre valeur renvoie toutes les notifications.
 
 ## IDOR : Scoping par utilisateur
 
@@ -88,15 +88,15 @@ private function send(ServerRequestInterface $req): ResponseInterface
 }
 ```
 
-Le `user_id` cible est spécifié dans le corps de la requête, validé comme `is_int() && >= 1`.
+Le `user_id` cible est spécifié dans le corps de la requête et validé avec `is_int() && >= 1`.
 
 ## Résumé des validations
 
 | Champ | Règle |
 |-------|-------|
 | `user_id` corps | Entier >= 1 (pas string/float) |
-| `type` corps | Un de : info, warning, error, success |
-| `title` corps | Non-vide, max 200 caractères |
+| `type` corps | L'une des valeurs suivantes : info, warning, error, success |
+| `title` corps | Non vide, max 200 caractères |
 | En-tête `X-User-Id` | Requis pour lecture/suppression ; `ctype_digit`, >0 |
 | En-tête `X-Admin-Key` | Requis pour l'envoi ; accès refusé si vide (fail-closed) |
 

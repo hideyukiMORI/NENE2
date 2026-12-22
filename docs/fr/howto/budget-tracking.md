@@ -1,9 +1,9 @@
 # How-to : API de suivi budgétaire
 
 > **Référence FT** : FT244 (`NENE2-FT/budgetlog`) — API de suivi budgétaire
-> **ATK** : FT244 — test d'attaque cracker-mindset (ATK-01 à ATK-12)
+> **ATK** : FT244 — test d'attaque mené dans l'état d'esprit d'un cracker (ATK-01 à ATK-12)
 
-Montre une API de suivi budgétaire multi-comptes avec les types de transaction `income`/`expense`/`transfer`, `TransferFundsUseCase` avec vérification du solde dans une transaction DB, listing de transactions multi-filtres avec `QueryStringParser` et agrégation par catégorie.
+Montre une API de suivi budgétaire multi-comptes avec les types de transaction `income`/`expense`/`transfer`, `TransferFundsUseCase` avec vérification du solde dans une transaction DB, liste de transactions à filtres multiples avec `QueryStringParser` et agrégation par catégorie.
 
 ---
 
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 
 ## Liste d'autorisation des types de transaction
 
-Le contrôleur valide `type` contre une liste d'autorisation explicite :
+Le contrôleur valide `type` à l'aide d'une liste d'autorisation explicite :
 
 ```php
 if (!in_array($type, ['income', 'expense'], true)) {
@@ -56,7 +56,7 @@ if (!in_array($type, ['income', 'expense'], true)) {
 }
 ```
 
-Seuls `income` et `expense` sont acceptés via API. Le type `transfer` est défini en interne par `TransferFundsUseCase` — les appelants ne peuvent pas l'injecter directement via `POST /accounts/{id}/transactions`.
+Seuls `income` et `expense` sont acceptés via l'API. Le type `transfer` est défini en interne par `TransferFundsUseCase` — les appelants ne peuvent pas l'injecter directement via `POST /accounts/{id}/transactions`.
 
 ---
 
@@ -69,7 +69,7 @@ $delta = $type === 'income' ? $amount : -$amount;
 $this->accounts->updateBalance($id, $account->balance + $delta);
 ```
 
-Le solde est d'abord lu (`findById`), le delta appliqué en PHP, puis réécrit (`updateBalance`). Ceci **n'est pas atomique** — les requêtes concurrentes peuvent créer une race condition (voir ATK-09).
+Le solde est d'abord lu (`findById`), le delta est appliqué en PHP, puis le résultat est réécrit (`updateBalance`). Ceci **n'est pas atomique** — les requêtes concurrentes peuvent créer une race condition (voir ATK-09).
 
 ---
 
@@ -115,7 +115,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 
 Les repositories sont instanciés **à l'intérieur** de la closure de transaction avec l'exécuteur `$tx` — cela assure que toutes les lectures et écritures partagent la même connexion et frontière de transaction. Si une étape lance une exception, toute la transaction est annulée.
 
-La garde de même compte est dans le contrôleur :
+La garde interdisant un transfert vers le même compte se trouve dans le contrôleur :
 ```php
 if ($fromId === $toId && $fromId > 0) {
     $errors[] = new ValidationError('to_account_id', 'Cannot transfer to the same account.', 'invalid_value');
@@ -126,7 +126,7 @@ if ($fromId === $toId && $fromId > 0) {
 
 ## Listing de transactions multi-filtres
 
-`GET /accounts/{id}/transactions` supporte plusieurs filtres simultanés :
+`GET /accounts/{id}/transactions` prend en charge plusieurs filtres simultanés :
 
 ```php
 $category  = QueryStringParser::string($req, 'category');
@@ -135,7 +135,7 @@ $maxAmount = QueryStringParser::int($req, 'max_amount');
 $recurring = QueryStringParser::bool($req, 'recurring');
 ```
 
-`QueryStringParser::int()` retourne `null` quand le paramètre est absent — pas de filtre. `QueryStringParser::bool()` retourne `null` quand absent, `true` pour `"true"/"1"`, `false` pour `"false"/"0"`.
+`QueryStringParser::int()` retourne `null` quand le paramètre est absent : aucun filtre n'est alors appliqué. `QueryStringParser::bool()` retourne `null` quand absent, `true` pour `"true"/"1"`, `false` pour `"false"/"0"`.
 
 Le repository construit la clause `WHERE` dynamiquement :
 
@@ -176,7 +176,7 @@ ORDER BY total DESC
 
 ### ATK-01 — Pas d'authentification : comptes et transactions sont publics
 
-**Attaque** : Lister tous les comptes sans accréditations.
+**Attaque** : Lister tous les comptes sans aucun identifiant.
 
 ```bash
 curl -s http://localhost:8200/accounts
@@ -213,7 +213,7 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**Observé** : Le gestionnaire `createTransaction` lit le solde puis soustrait sans vérifier la suffisance. `100 - 99999 = -99899` — le solde est écrit comme entier négatif.
+**Observé** : Le gestionnaire `createTransaction` lit le solde puis soustrait le montant sans vérifier que le solde est suffisant. `100 - 99999 = -99899` — le solde est écrit comme entier négatif.
 
 **Verdict** : **EXPOSÉ** — `POST /accounts/{id}/transactions` n'applique pas de contrainte de solde non négatif. Seul `POST /transfers` (via `TransferFundsUseCase`) vérifie `if ($from->balance < $amount)`. Ajouter une vérification de suffisance du solde dans `createTransaction` pour les transactions de dépense.
 
@@ -227,7 +227,7 @@ curl -X POST /accounts/1/transactions \
 {"amount": 1, "type": "income", "category": "'; DROP TABLE transactions; --"}
 ```
 
-**Observé** : Toutes les valeurs sont liées comme valeurs `?` paramétrées. Aucune concaténation de chaînes avec SQL ne se produit. Le payload d'injection est stocké comme texte littéral.
+**Observé** : Toutes les valeurs sont liées à des paramètres `?`. Aucune chaîne n'est concaténée au SQL. Le payload d'injection est stocké comme texte littéral.
 
 **Verdict** : **BLOQUÉ** — les requêtes paramétrées empêchent l'injection SQL.
 
@@ -243,7 +243,7 @@ curl -X POST /accounts/1/transactions \
 
 **Observé** : `(int) $body['amount']` tronque `1.9` en `1`. Le montant `1.9` est silencieusement accepté et stocké comme `1`. Un appelant s'attendant à ce que `1.9` soit rejeté (ou arrondi à `2`) serait surpris.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les floats non entiers sont acceptés et silencieusement tronqués. Utiliser `is_int($body['amount'])` pour rejeter explicitement les types non entiers, retournant `422` pour `1.9`.
+**Verdict** : **PARTIELLEMENT BLOQUÉ** — les floats non entiers sont acceptés et silencieusement tronqués. Utiliser `is_int($body['amount'])` pour rejeter explicitement les types non entiers et retourner `422` pour `1.9`.
 
 ---
 
@@ -258,7 +258,7 @@ curl -X POST /accounts/1/transactions \
 
 **Observé** : La vérification `$amount <= 0` se déclenche pour les deux → `422 Unprocessable Entity`.
 
-**Verdict** : **BLOQUÉ** — la garde explicite rejette les montants zéro et négatifs.
+**Verdict** : **BLOQUÉ** — la garde explicite rejette les montants nuls et négatifs.
 
 ---
 
@@ -292,7 +292,7 @@ curl -X POST /accounts/1/transactions \
 
 ### ATK-09 — Race condition sur une transaction de dépense directe
 
-**Attaque** : Soumettre deux requêtes de dépense concurrentes qui passent toutes les deux la vérification du solde (il n'y en a pas) mais dépassent ensemble le solde.
+**Attaque** : Soumettre deux requêtes de dépense concurrentes qui passeraient chacune une vérification du solde (inexistante à ce jour) mais qui, ensemble, dépassent le solde.
 
 **Observé** : `createTransaction` utilise un pattern lecture-puis-mise-à-jour sans transaction :
 1. Thread A lit `balance = 100`
@@ -300,9 +300,9 @@ curl -X POST /accounts/1/transactions \
 3. Thread A enregistre une dépense de 80 → écrit `balance = 20`
 4. Thread B enregistre une dépense de 80 → écrit `balance = 20` (devrait être -60)
 
-La colonne `balance` se retrouve à `20` au lieu du correct `-60` — mais plus critiquement, la contrainte métier (solde non négatif) n'est jamais du tout appliquée pour les transactions directes, de sorte que ce chemin peut mettre un compte à découvert même sans race condition.
+La colonne `balance` se retrouve à `20` au lieu de la valeur correcte `-60` — mais, plus grave encore, la contrainte métier (solde non négatif) n'est jamais appliquée pour les transactions directes, de sorte que ce chemin peut mettre un compte à découvert même sans race condition.
 
-**Verdict** : **EXPOSÉ** — le chemin `createTransaction` n'a aucune garde de solde ni enveloppe de transaction. Corriger en : (1) ajoutant `if ($type === 'expense' && $account->balance < $amount) → 422`, et (2) enveloppant la lecture-puis-mise-à-jour dans une transaction DB.
+**Verdict** : **EXPOSÉ** — le chemin `createTransaction` ne vérifie pas le solde et ne s'exécute pas dans une transaction. Corriger en : (1) ajoutant `if ($type === 'expense' && $account->balance < $amount) → 422`, et (2) enveloppant la lecture-puis-mise-à-jour dans une transaction DB.
 
 ---
 
@@ -316,7 +316,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 **Observé** : L'endpoint retourne toutes les transactions du compte 2 sans vérification de propriété. Comme il n'y a pas d'authentification, n'importe quel appelant peut lire n'importe quel compte.
 
-**Verdict** : **EXPOSÉ** (même cause racine que ATK-01). Les comptes doivent être scopés à un utilisateur authentifié — `WHERE account_id = ? AND owner_id = ?`.
+**Verdict** : **EXPOSÉ** (même cause racine qu'ATK-01). Les comptes doivent être scopés à un utilisateur authentifié — `WHERE account_id = ? AND owner_id = ?`.
 
 ---
 
@@ -330,15 +330,15 @@ curl -s http://localhost:8200/accounts/2/transactions
 {"amount": 1, "type": "income", "category": "x", "recurring": 0}
 ```
 
-**Observé** : `(bool) $body['recurring']` coerce `"yes"` → `true`, `1` → `true`, `0` → `false`. Toute valeur de chaîne truthy définit `recurring = true`. Il n'y a pas de vérification stricte `is_bool()`.
+**Observé** : `(bool) $body['recurring']` convertit `"yes"` → `true`, `1` → `true`, `0` → `false`. Toute chaîne évaluée comme vraie (truthy) définit `recurring = true`. Il n'y a pas de vérification stricte `is_bool()`.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les types non booléens sont silencieusement coercés. Utiliser `is_bool($body['recurring'])` pour l'application stricte des types, retournant `422` pour une entrée non booléenne.
+**Verdict** : **PARTIELLEMENT BLOQUÉ** — les types non booléens sont silencieusement convertis. Utiliser `is_bool($body['recurring'])` pour imposer strictement le type et retourner `422` pour une entrée non booléenne.
 
 ---
 
 ### ATK-12 — ID de compte non numérique dans le chemin
 
-**Attaque** : Passer un ID de chaîne dans le paramètre de chemin.
+**Attaque** : Passer un ID sous forme de chaîne dans le paramètre de chemin.
 
 ```
 GET /accounts/abc/transactions
@@ -349,7 +349,7 @@ GET /accounts/1.5/transactions
 - `abc` → `findById(0)` → retourne `null` → `404 Not Found`.
 - `1.5` → `findById(1)` → si le compte 1 existe, le retourne silencieusement.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les chaînes non numériques mappent sur 404. Les chaînes de float sont silencieusement tronquées. Ajouter la validation `ctype_digit()` pour une vérification stricte des paramètres de chemin.
+**Verdict** : **PARTIELLEMENT BLOQUÉ** — les chaînes non numériques aboutissent à un 404. Les chaînes représentant un float sont silencieusement tronquées. Ajouter la validation `ctype_digit()` pour une vérification stricte des paramètres de chemin.
 
 ---
 
@@ -359,20 +359,20 @@ GET /accounts/1.5/transactions
 |---|-------------------|---------|
 | ATK-01 | Pas d'authentification (tous les endpoints publics) | EXPOSÉ |
 | ATK-02 | Solde initial négatif | BLOQUÉ |
-| ATK-03 | Dépense rend le solde négatif | EXPOSÉ |
+| ATK-03 | Une dépense rend le solde négatif | EXPOSÉ |
 | ATK-04 | Injection SQL via category/description | BLOQUÉ |
 | ATK-05 | Montant float silencieusement tronqué | PARTIELLEMENT BLOQUÉ |
 | ATK-06 | Montant zéro ou négatif | BLOQUÉ |
 | ATK-07 | Transfert vers le même compte | BLOQUÉ |
 | ATK-08 | Transfert avec des fonds insuffisants | BLOQUÉ |
 | ATK-09 | Race condition sur dépense directe | EXPOSÉ |
-| ATK-10 | Accès cross-compte aux données (pas de propriété) | EXPOSÉ |
-| ATK-11 | Coercition non booléenne de `recurring` | PARTIELLEMENT BLOQUÉ |
+| ATK-10 | Accès aux données d'un autre compte (pas de propriété) | EXPOSÉ |
+| ATK-11 | Conversion des valeurs non booléennes de `recurring` | PARTIELLEMENT BLOQUÉ |
 | ATK-12 | ID de compte non numérique | PARTIELLEMENT BLOQUÉ |
 
 **Vraies vulnérabilités à corriger avant la production** :
-1. **ATK-01 / ATK-10** — Ajouter authentification et propriété de compte par utilisateur
-2. **ATK-03 / ATK-09** — Ajouter vérification de suffisance du solde + transaction DB dans `createTransaction`
+1. **ATK-01 / ATK-10** — Ajouter l'authentification et la propriété des comptes par utilisateur
+2. **ATK-03 / ATK-09** — Ajouter une vérification de la suffisance du solde et une transaction DB dans `createTransaction`
 3. **ATK-05** — Remplacer le cast `(int)` par la vérification `is_int()` pour l'application stricte des types
 4. **ATK-11** — Remplacer le cast `(bool)` par la vérification `is_bool()`
 5. **ATK-12** — Ajouter une garde `ctype_digit()` pour les paramètres de chemin ID
@@ -381,7 +381,7 @@ GET /accounts/1.5/transactions
 
 ## Guides associés
 
-- [`credit-ledger.md`](credit-ledger.md) — grand livre append-only avec direction ±1 et InsufficientCreditsException
+- [`credit-ledger.md`](credit-ledger.md) — grand livre en ajout seul avec direction ±1 et InsufficientCreditsException
 - [`multi-currency-wallet.md`](multi-currency-wallet.md) — gestion de solde multi-devises
 - [`transactions.md`](transactions.md) — patterns DatabaseTransactionManagerInterface
 - [`note-management-ownership.md`](note-management-ownership.md) — propriété de ressource par utilisateur avec prévention IDOR

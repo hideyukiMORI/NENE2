@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 
 ## Validation du SKU
 
-Restreindre le format SKU pour prévenir l'injection et assurer la forme canonique :
+Restreindre le format SKU pour empêcher les injections et garantir une forme canonique :
 
 ```php
 if (!preg_match('/\A[A-Z0-9_-]{1,32}\z/', $sku)) {
@@ -83,7 +83,7 @@ $this->pdo->prepare('UPDATE items SET stock = stock - :qty, updated_at = :now WH
 
 ## Validation de quantité
 
-Rejeter les quantités non entières et non positives :
+Rejeter les quantités non entières ainsi que les quantités négatives ou nulles :
 
 ```php
 $qty = $body['quantity'] ?? null;
@@ -105,7 +105,7 @@ Cela intercepte à la fois `"50"` (chaîne) et `-1` (négatif).
 | Article / historique trouvé | 200 |
 | Champ manquant ou vide | 422 |
 | Format SKU invalide | 422 |
-| Quantité non entière ou négative | 422 |
+| Quantité non entière, nulle ou négative | 422 |
 | Article non trouvé | 404 |
 | SKU dupliqué | 409 |
 | Stock insuffisant | 409 |
@@ -114,6 +114,6 @@ Cela intercepte à la fois `"50"` (chaîne) et `-1` (négatif).
 
 ## Notes
 
-- **Mises à jour atomiques** : Utiliser `stock = stock + :qty` et `stock = stock - :qty` en SQL pour maintenir le solde cohérent même sous accès concurrent.
+- **Mises à jour atomiques** : Utiliser `stock = stock + :qty` et `stock = stock - :qty` en SQL pour que le solde reste cohérent même en cas d'accès concurrents.
 - **Piste d'audit** : Chaque changement de stock écrit une ligne `stock_history` pour la traçabilité.
-- **Contrainte souple** : L'application vérifie le stock avant de décrémenter. Pour une exactitude stricte sous concurrence, ajouter une contrainte de colonne `CHECK (stock >= 0)` dans la DB ou utiliser des transactions avec verrouillage de ligne.
+- **Contrainte souple** : L'application vérifie le stock avant de décrémenter. Pour garantir une exactitude stricte en cas d'accès concurrents, ajouter une contrainte de colonne `CHECK (stock >= 0)` dans la DB ou utiliser des transactions avec verrouillage de ligne.

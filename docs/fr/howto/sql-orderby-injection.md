@@ -139,7 +139,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 | Contournement par casse/commentaire | `?sort=CREATED_AT--` | 422 — sensible à la casse |
 | Contournement par octet nul | `?sort=created_at%00` | 422 — vérification d'octet nul |
 | Injection de tableau | `?sort[]=created_at` | 422 — vérification de type |
-| Double encodage URL | `?sort=cr%2565ated_at` | 422 — PSR-7 décode une fois ; `cr%65ated_at` pas dans la liste blanche |
+| Double encodage URL | `?sort=cr%2565ated_at` | 422 — PSR-7 décode une fois ; `cr%65ated_at` n'est pas dans la liste blanche |
 | Encodage URL simple (valide) | `?sort=cr%65ated_at` | 200 — PSR-7 décode en `created_at` ✓ |
 | Injection de direction | `?order=asc; UNION SELECT 1--` | 422 — pas dans la liste blanche |
 
@@ -170,6 +170,6 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ## Connexes
 
-- FT180 — sortlog : injection SQL ORDER BY & prévention du tri/filtre dynamique
+- FT180 — sortlog : injection SQL ORDER BY et sécurisation du tri/filtre dynamique
 - [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) — Encodage URI
 - [PSR-7](https://www.php-fig.org/psr/psr-7/) — `ServerRequestInterface::getQueryParams()`

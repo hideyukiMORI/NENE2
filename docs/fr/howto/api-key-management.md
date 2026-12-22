@@ -8,8 +8,8 @@ Ce guide couvre l'implémentation de la gestion des clés API dans les applicati
 
 1. **Ne jamais stocker les clés brutes** — seulement les hashes SHA-256 dans la base de données.
 2. **Retourner la clé brute une fois** — uniquement à la création, jamais ensuite.
-3. **Recherche par préfixe, vérification par hash** — le préfixe réduit la requête DB ; hash_equals() fait l'authentification réelle.
-4. **Hiérarchie de scope** — admin ⊃ write ⊃ read ; vérifié par endpoint.
+3. **Recherche par préfixe, vérification par hash** — le préfixe réduit la requête DB ; hash_equals() effectue l'authentification proprement dite.
+4. **Hiérarchie de scope** — admin ⊃ write ⊃ read ; vérifiée pour chaque endpoint.
 5. **Rotation sécurisée** — créer la nouvelle clé avant de révoquer l'ancienne pour éviter le blocage.
 
 ## Format de la clé
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
 );
 ```
 
-La colonne `prefix` stocke les **16 premiers caractères de la clé brute** (pas le préfixe de type `nk`). Cela donne ~78 bits de différenciation, rendant chaque préfixe effectivement unique et permettant une recherche d'index O(1).
+La colonne `prefix` stocke les **16 premiers caractères de la clé brute** (pas le préfixe de type `nk`). Cela donne ~78 bits de différenciation, ce qui rend chaque préfixe pratiquement unique et permet une recherche par index en O(1).
 
 **Critique** : N'utilisez PAS le préfixe de type (`nk`) comme préfixe de recherche DB. Toutes les clés partagent le même préfixe de type, donc `WHERE prefix = 'nk'` scannerait la table entière — recherche O(n) et canal de timing proportionnel au nombre de clés.
 
@@ -76,7 +76,7 @@ final class ApiKeyGenerator
 }
 ```
 
-`hash_equals()` est obligatoire. Utiliser `===` ou `==` pour la comparaison de hash divulgue des informations de timing : une chaîne hexadécimale de 64 caractères comparée avec `===` sort à la première incompatibilité, révélant combien de caractères initiaux correspondent.
+`hash_equals()` est obligatoire. Utiliser `===` ou `==` pour la comparaison de hash divulgue des informations de timing : la comparaison d'une chaîne hexadécimale de 64 caractères avec `===` s'arrête au premier caractère différent, ce qui révèle combien de caractères initiaux correspondent.
 
 ## Flux d'authentification
 
@@ -103,9 +103,9 @@ public function authenticate(string $rawKey, string $now): ?ApiKey
 
 L'approche en deux étapes :
 1. Recherche d'index par préfixe (requête DB rapide)
-2. Vérification `hash_equals()` contre le hash stocké
+2. Vérification avec `hash_equals()` par rapport au hash stocké
 
-Retourner le même `null` et `401` pour tous les cas d'échec (non trouvé, mauvais hash, expiré, révoqué) — les appelants ne doivent pas les distinguer.
+Retourner le même `null` et `401` pour tous les cas d'échec (non trouvé, mauvais hash, expiré, révoqué) — les appelants ne doivent pas pouvoir les distinguer.
 
 ## Hiérarchie de scope
 
@@ -150,7 +150,7 @@ private function requireScope(ServerRequestInterface $request, ApiKeyScope $requ
 }
 ```
 
-Retourner `401` pour les non-authentifiés, `403` pour les authentifiés avec scope insuffisant — ne jamais divulguer si la clé existe.
+Retourner `401` pour les requêtes non authentifiées et `403` pour les requêtes authentifiées dont le scope est insuffisant — ne jamais divulguer si la clé existe.
 
 ## Filtrage de la réponse
 
@@ -199,7 +199,7 @@ public function rotate(int $oldId, int $ownerId, string $now): ?ApiKeyCreateResu
 }
 ```
 
-Révoquer-puis-créer est dangereux : si CREATE échoue après REVOKE, le propriétaire est définitivement bloqué. L'inverse (créer-puis-révoquer) signifie que le pire cas est deux clés actives temporairement — observable et récupérable.
+Révoquer-puis-créer est dangereux : si CREATE échoue après REVOKE, le propriétaire est définitivement bloqué. Avec l'ordre inverse (créer-puis-révoquer), le pire cas est d'avoir temporairement deux clés actives, ce qui est observable et récupérable.
 
 ## Expiration
 
@@ -217,16 +217,16 @@ public function isExpired(string $now): bool
 }
 ```
 
-Le flux d'authentification passe `$now` comme paramètre, rendant la logique testable avec des timestamps fixes.
+Le flux d'authentification passe `$now` en paramètre, ce qui rend la logique testable avec des timestamps fixes.
 
 ## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker la clé brute en DB | Exposition complète en cas de brèche DB |
-| Utiliser `===` pour la comparaison de hash | L'attaque par timing révèle la longueur du préfixe de hash |
+| Stocker la clé brute en DB | Exposition complète en cas de compromission de la DB |
+| Utiliser `===` pour la comparaison de hash | L'attaque par timing révèle combien de caractères initiaux du hash correspondent |
 | Utiliser le préfixe de type (`nk`) comme index de recherche DB | Scan de table O(n) ; canal de timing |
 | Retourner `key_hash` dans les réponses de liste/détail | Attaque par dictionnaire hors ligne sur les hashes |
 | Révoquer l'ancienne clé avant de créer la nouvelle lors de la rotation | Blocage du propriétaire en cas d'erreur DB |
-| Retourner des erreurs différentes pour "clé non trouvée" vs "clé expirée" | Oracle pour l'existence de clé |
+| Retourner des erreurs différentes pour "clé non trouvée" vs "clé expirée" | Oracle révélant l'existence d'une clé |
 | Logger l'en-tête `X-Api-Key` | La clé fuit dans le stockage de logs |

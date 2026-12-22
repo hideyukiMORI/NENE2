@@ -3,7 +3,7 @@
 > **Référence FT** : FT43 (`NENE2-FT/shiftlog`) — API de planification des horaires employés
 > **VULN** : FT225 — audit de sécurité / vulnérabilité (V-01 à V-12)
 
-Démontre une API de planification des horaires employés avec détection des chevauchements, vérifications transactionnelles, comparaisons de dates ISO 8601, et handlers d'exceptions personnalisés pour les erreurs de domaine.
+Ce guide présente une API de planification des horaires employés avec détection des chevauchements, vérifications transactionnelles, comparaisons de dates ISO 8601, et handlers d'exceptions personnalisés pour les erreurs de domaine.
 La section VULN évalue systématiquement chaque surface d'attaque et enregistre les résultats.
 
 ---
@@ -20,7 +20,7 @@ La section VULN évalue systématiquement chaque surface d'attaque et enregistre
 | `GET` | `/shifts/{id}` | Obtenir un horaire |
 | `DELETE` | `/shifts/{id}` | Supprimer un horaire |
 | `GET` | `/schedule` | Horaires dans une fenêtre de dates (`?from=&to=`) |
-| `GET` | `/summary/weekly` | Heures par employé par semaine |
+| `GET` | `/summary/weekly` | Heures par employé et par semaine |
 | `GET` | `/summary/overtime` | Employés dépassant un seuil d'heures |
 
 ---
@@ -36,7 +36,7 @@ $body = [
 ];
 ```
 
-Des vérifications de type JSON strict `is_int()` / `is_string()` sont appliquées. Les chaînes vides sont
+Des vérifications strictes des types JSON (`is_int()` / `is_string()`) sont appliquées. Les chaînes vides sont
 rejetées après `trim()`.
 
 ```php
@@ -47,7 +47,7 @@ if (!isset($body['hourly_rate'])
 }
 ```
 
-> **Note** : Le schéma a aussi `CHECK(hourly_rate > 0)` au niveau DB comme filet de sécurité en profondeur.
+> **Note** : Le schéma a aussi `CHECK(hourly_rate > 0)` au niveau DB comme filet de sécurité (défense en profondeur).
 > Valider au niveau applicatif d'abord pour retourner un 422 correct.
 
 ---
@@ -95,7 +95,7 @@ la séquence lecture-vérification-écriture.
 
 ## Validation ends_at > starts_at
 
-L'application valide l'ordre temporel avant la DB :
+L'application valide l'ordre temporel avant que les données n'atteignent la DB :
 
 ```php
 if ($endsAt <= $startsAt) {
@@ -106,13 +106,13 @@ if ($endsAt <= $startsAt) {
 ```
 
 Le schéma ajoute `CHECK(ends_at > starts_at)` comme filet de sécurité. Les deux couches ensemble
-assurent que les plages invalides n'atteignent jamais le stockage.
+garantissent que les plages invalides n'atteignent jamais le stockage.
 
 ---
 
 ## Comparaison de chaînes de dates ISO 8601
 
-Les heures de travail sont stockées comme chaînes ISO 8601 (`2026-05-27T09:00:00+09:00`) et comparées
+Les heures de début et de fin des horaires sont stockées sous forme de chaînes ISO 8601 (`2026-05-27T09:00:00+09:00`) et comparées
 lexicographiquement en SQL. Cela fonctionne correctement **uniquement quand tous les horaires utilisent le même
 décalage de fuseau horaire ou UTC**. Les comparaisons avec décalages mixtes peuvent produire des résultats incorrects :
 
@@ -131,7 +131,7 @@ $startsAt = (new \DateTimeImmutable($raw))->setTimezone($utc)->format(\DateTimeI
 
 ## Mapping exception de domaine → réponse HTTP personnalisée
 
-Les exceptions de domaine se mappent à des réponses Problem Details structurées via des handlers :
+Des handlers convertissent les exceptions de domaine en réponses Problem Details structurées :
 
 ```php
 final readonly class ShiftOverlapExceptionHandler implements DomainExceptionHandlerInterface
@@ -176,7 +176,7 @@ if ($threshold <= 0) {
 }
 ```
 
-Note : `QueryStringParser::int()` est utilisé en premier (rejette les chaînes non numériques), puis casté
+Note : `QueryStringParser::int()` est appelé en premier (il rejette les chaînes non numériques), puis le résultat est casté
 en `float`. Cela empêche `NaN` / `Infinity` d'atteindre la couche métier.
 
 ---
@@ -204,20 +204,20 @@ CREATE TABLE shifts (
 ```
 
 `ON DELETE CASCADE` supprime les horaires d'un employé lors de la suppression de l'employé.
-Les contraintes `CHECK` au niveau DB sont des filets de sécurité en profondeur, pas la couche
-de validation principale — la validation au niveau app doit retourner 422 avant tout INSERT DB.
+Les contraintes `CHECK` au niveau DB sont des filets de sécurité (défense en profondeur), pas la couche
+de validation principale — la validation au niveau applicatif doit retourner 422 avant tout INSERT DB.
 
 ---
 
 ## VULN — Audit de sécurité (FT225)
 
-Chaque résultat enregistre le vecteur d'attaque, le résultat observé, et le verdict :
+Chaque constat consigne le vecteur d'attaque, le résultat observé et le verdict :
 **BLOCKED** (sécurisé), **EXPOSED** (vulnérabilité réelle), **PARTIALLY EXPOSED**,
 ou **ACCEPTED BY DESIGN**.
 
 ### V-01 — Pas d'authentification sur aucun endpoint
 
-**Attaque** : Créer des employés, planifier des horaires, ou supprimer des horaires sans credentials.
+**Attaque** : Créer des employés, planifier des horaires, ou supprimer des horaires sans identifiants.
 
 ```http
 POST /employees
@@ -229,14 +229,14 @@ DELETE /shifts/1
 **Observé** : Les deux réussissent. Aucun token, session ou clé API n'est requis.
 
 **Verdict** : **EXPOSED** (par conception pour la démo FT43).
-Les systèmes de planification en production DOIVENT protéger les mutations derrière l'authentification.
+Les systèmes de planification en production DOIVENT protéger les mutations par une authentification.
 Utiliser `MachineApiKeyMiddleware` (env : `NENE2_MACHINE_API_KEY`) ou JWT Bearer.
 
 ---
 
 ### V-02 — Pas d'autorisation : n'importe qui peut supprimer n'importe quel horaire
 
-**Attaque** : Supprimer un horaire appartenant à un autre employé sans vérification de propriété.
+**Attaque** : Supprimer un horaire appartenant à un autre employé ; aucune vérification de propriété n'est effectuée.
 
 ```http
 DELETE /shifts/1   # réussit pour tout appelant authentifié ou non
@@ -245,7 +245,7 @@ DELETE /shifts/1   # réussit pour tout appelant authentifié ou non
 **Observé** : `204 No Content` quelle que soit l'identité de l'appelant.
 
 **Verdict** : **EXPOSED** (par conception pour la démo FT43).
-Ajouter une vérification de rôle manager/admin avant la suppression, ou lier les horaires à un utilisateur demandeur.
+Ajouter une vérification de rôle manager/admin avant la suppression, ou associer chaque horaire à un utilisateur et n'autoriser que lui à le supprimer.
 
 ---
 
@@ -261,8 +261,8 @@ Ajouter une vérification de rôle manager/admin avant la suppression, ou lier l
 **Observé** : L'employé est créé avec la chaîne d'injection comme nom. `starts_at` de l'horaire est
 utilisé dans une requête paramétrée, donc aucune injection SQL ne se produit.
 
-**Verdict** : **BLOCKED** — toutes les requêtes utilisent des requêtes paramétrées PDO. La chaîne stockée
-est inoffensive dans la DB ; le seul risque serait si elle était rendue comme HTML plus tard.
+**Verdict** : **BLOCKED** — toutes les requêtes sont paramétrées avec PDO. La chaîne stockée
+est inoffensive dans la DB ; le seul risque serait qu'elle soit plus tard rendue en HTML.
 
 ---
 
@@ -300,7 +300,7 @@ avant d'insérer. Le `CHECK(ends_at > starts_at)` DB est un filet de sécurité.
 
 ### V-06 — Lacune de validation hourly_rate
 
-**Attaque** : Soumettre une valeur négative, nulle ou chaîne pour `hourly_rate`.
+**Attaque** : Soumettre une valeur négative, nulle ou de type chaîne pour `hourly_rate`.
 
 ```json
 {"name": "X", "role": "Y", "hourly_rate": -10}
@@ -310,11 +310,11 @@ avant d'insérer. Le `CHECK(ends_at > starts_at)` DB est un filet de sécurité.
 
 **Observé** :
 - Négatif/nul : L'application NE valide PAS `hourly_rate > 0` au niveau contrôleur.
-  Une valeur négative contourne la vérification app et atteint le `CHECK(hourly_rate > 0)` DB,
+  Une valeur négative ou nulle atteint donc le `CHECK(hourly_rate > 0)` DB,
   qui lève une exception DB. Sans handler explicite, cela devient un 500.
 - Chaîne `"free"` : `is_numeric()` retourne false, donc rejetée avec 422.
 
-**Verdict** : **PARTIALLY EXPOSED** — ajouter la validation au niveau app avant l'INSERT DB :
+**Verdict** : **PARTIALLY EXPOSED** — ajouter la validation au niveau applicatif avant l'INSERT DB :
 ```php
 if (!isset($body['hourly_rate'])
     || !is_numeric($body['hourly_rate'])
@@ -327,7 +327,7 @@ if (!isset($body['hourly_rate'])
 
 ### V-07 — Datetime ISO 8601 sémantiquement invalide
 
-**Attaque** : Soumettre un horaire avec un datetime structurellement plausible mais calendriquement invalide.
+**Attaque** : Soumettre un horaire avec un datetime structurellement plausible mais correspondant à une date inexistante.
 
 ```json
 {"starts_at": "2026-02-30T00:00:00Z", "ends_at": "2026-02-30T08:00:00Z", "employee_id": 1}
@@ -356,7 +356,7 @@ ou causer une requête lente.
 GET /summary/weekly?from=1900-01-01&to=2099-12-31
 ```
 
-**Observé** : La requête s'exécute sur toutes les lignes de la table. Avec un grand dataset, cela peut causer
+**Observé** : La requête s'exécute sur toutes les lignes de la table. Avec un grand jeu de données, cela peut causer
 une utilisation mémoire excessive ou une réponse de plusieurs secondes.
 
 **Verdict** : **EXPOSED** — limiter la plage maximale autorisée (ex. 90 jours) au niveau
@@ -373,13 +373,13 @@ if ($diff->days > $maxDays) {
 
 ### V-09 — Longueur non bornée du nom / rôle employé
 
-**Attaque** : Créer un employé avec un nom ou rôle de dizaines de milliers de caractères.
+**Attaque** : Créer un employé avec un nom ou un rôle de dizaines de milliers de caractères.
 
 ```json
 {"name": "AAAA... (50000 chars)", "role": "Y", "hourly_rate": 10}
 ```
 
-**Observé** : `201 Created` — SQLite TEXT est non borné ; la ligne est insérée.
+**Observé** : `201 Created` — le type TEXT de SQLite n'a pas de limite de longueur ; la ligne est insérée.
 
 **Verdict** : **EXPOSED** — ajouter des vérifications `mb_strlen()` et retourner 422 :
 ```php
@@ -392,7 +392,7 @@ if (mb_strlen($name) > 100) {
 
 ### V-10 — Chaîne de location non bornée
 
-**Attaque** : Planifier un horaire avec une chaîne de location de longueur arbitraire.
+**Attaque** : Planifier un horaire avec un lieu (champ location) de longueur arbitraire.
 
 ```json
 {"employee_id": 1, "starts_at": "...", "ends_at": "...", "location": "BBBB... (50000 chars)"}
@@ -435,7 +435,7 @@ avec ID 0 ou négatif n'existe, donc `findShiftById(0)` lève `ShiftNotFoundExce
 que le handler mappe en 404.
 
 **Verdict** : **BLOCKED** en pratique. Note : `(int) "9abc"` = `9` — si un enregistrement avec
-l'ID 9 existe il serait retourné. Utiliser `ctype_digit()` pour la validation stricte des IDs de chemin
+l'ID 9 existe, il est retourné. Utiliser `ctype_digit()` pour la validation stricte des IDs de chemin
 quand la différence est importante.
 
 ---
@@ -453,16 +453,16 @@ quand la différence est importante.
 | V-07 | Datetime ISO 8601 sémantiquement invalide | EXPOSED |
 | V-08 | Plage de dates non bornée dans les requêtes agrégées | EXPOSED |
 | V-09 | Nom/rôle employé non borné | EXPOSED |
-| V-10 | Chaîne de location non bornée | EXPOSED |
-| V-11 | Stockage payload XSS | ACCEPTED BY DESIGN |
+| V-10 | Champ location non borné | EXPOSED |
+| V-11 | Stockage d'un payload XSS | ACCEPTED BY DESIGN |
 | V-12 | IDs de chemin non numériques | BLOCKED |
 
 **Vulnérabilités réelles à corriger avant la production** :
 1. **V-01/02** — Ajouter l'authentification et l'autorisation basée sur les rôles
-2. **V-06** — Ajouter la validation `hourly_rate > 0` au niveau app
+2. **V-06** — Ajouter la validation `hourly_rate > 0` au niveau applicatif
 3. **V-07** — Ajouter la validation aller-retour ISO 8601 pour les champs datetime
 4. **V-08** — Limiter la plage de dates maximale dans les endpoints agrégés (ex. 90 jours)
-5. **V-09/10** — Ajouter des vérifications de longueur maximale `mb_strlen()` sur tous les champs texte libres
+5. **V-09/10** — Ajouter des vérifications de longueur maximale `mb_strlen()` sur tous les champs de texte libre
 
 ---
 

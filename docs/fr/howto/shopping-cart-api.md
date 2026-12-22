@@ -4,7 +4,7 @@
 >
 > Également validé dans FT155 (`NENE2-FT/cartlog` précurseur) — même pattern de panier, SQLite, PHP 8.4.
 
-Démontre un panier d'achat avec état par utilisateur : ajouter des articles (avec accumulation de quantité si re-ajouté), mettre à jour les quantités, supprimer des articles et afficher un total en cours. Tous les prix sont stockés en entiers (centimes ou unités de base) — jamais en flottants.
+Ce guide présente un panier d'achat avec état, propre à chaque utilisateur : ajouter des articles (avec cumul de la quantité en cas de nouvel ajout), mettre à jour les quantités, supprimer des articles et afficher le total courant. Tous les prix sont stockés en entiers (centimes ou unités de base) — jamais en flottants.
 
 ---
 
@@ -13,7 +13,7 @@ Démontre un panier d'achat avec état par utilisateur : ajouter des articles (a
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `GET` | `/cart` | Lister le contenu du panier avec sous-totaux et total |
-| `POST` | `/cart/items` | Ajouter un produit (la quantité s'accumule si déjà dans le panier) |
+| `POST` | `/cart/items` | Ajouter un produit (la quantité s'accumule si le produit est déjà dans le panier) |
 | `PUT` | `/cart/items/{productId}` | Définir la quantité (0 = supprimer l'article) |
 | `DELETE` | `/cart/items/{productId}` | Supprimer un article spécifique |
 | `DELETE` | `/cart` | Vider l'intégralité du panier |
@@ -51,7 +51,7 @@ CREATE TABLE cart_items (
 ```
 
 Choix de conception clés :
-- `UNIQUE (user_id, product_id)` — une ligne par paire (utilisateur, produit). Re-ajouter le même produit accumule la quantité plutôt que d'insérer une ligne dupliquée.
+- `UNIQUE (user_id, product_id)` — une ligne par paire (utilisateur, produit). Ajouter à nouveau le même produit augmente la quantité au lieu d'insérer une ligne en double.
 - `price INTEGER` — stocké dans la plus petite unité monétaire (ex. centimes). Ne jamais utiliser `FLOAT` pour les montants.
 - `quantity INTEGER CHECK (quantity > 0)` — les lignes à quantité zéro sont supprimées, pas stockées.
 - Pas de colonne `cart_items.price` — le prix est lu depuis `products.price` au moment de la requête (JOIN), pas stocké dans le panier. Si le prix du produit change, le panier reflète le nouveau prix.
@@ -60,7 +60,7 @@ Choix de conception clés :
 
 ## Pattern upsert d'ajout d'article
 
-Ajouter un article qui existe déjà dans le panier accumule la quantité :
+Ajouter un article déjà présent dans le panier augmente sa quantité :
 
 ```php
 public function addItem(int $userId, int $productId, int $quantity, string $now): void
@@ -86,9 +86,9 @@ public function addItem(int $userId, int $productId, int $quantity, string $now)
 }
 ```
 
-Le pattern SELECT-puis-INSERT/UPDATE évite `INSERT OR REPLACE` (qui change l'`id` et `added_at`) et `ON CONFLICT DO UPDATE` (non portable sur tous les moteurs DB). La contrainte `UNIQUE (user_id, product_id)` protège toujours contre un INSERT dupliqué en cas de concurrence.
+Le pattern SELECT-puis-INSERT/UPDATE évite `INSERT OR REPLACE` (qui change l'`id` et `added_at`) et `ON CONFLICT DO UPDATE` (non portable sur tous les moteurs DB). La contrainte `UNIQUE (user_id, product_id)` protège tout de même contre les INSERT en double en cas de concurrence.
 
-Statut de réponse : `201 Created` si l'article était nouveau ; `200 OK` si la quantité a été accumulée sur un article existant.
+Statut de réponse : `201 Created` si l'article était nouveau ; `200 OK` si la quantité a été ajoutée à un article existant.
 
 ---
 
@@ -105,7 +105,7 @@ if ($quantity === 0) {
 $this->repo->updateQuantity($userId, $productId, $quantity, $now);
 ```
 
-Cela correspond à l'UX courante des paniers : faire glisser le compteur à zéro supprime l'article. Le `CHECK (quantity > 0)` en DB applique aussi cela au niveau du stockage.
+Cela correspond à l'UX courante des paniers : ramener le compteur à zéro supprime l'article. Le `CHECK (quantity > 0)` en DB empêche aussi les lignes à quantité zéro au niveau du stockage.
 
 ---
 
@@ -152,7 +152,7 @@ return $this->json->create([
 
 ## Identification de l'utilisateur via l'en-tête X-User-Id
 
-Le FT utilise un en-tête simple `X-User-Id` (sans JWT) pour identifier le propriétaire du panier :
+Le FT utilise un simple en-tête `X-User-Id` (sans JWT) pour identifier le propriétaire du panier :
 
 ```php
 private function requireUserId(ServerRequestInterface $request): ?int
@@ -173,7 +173,7 @@ if ($this->repo->findUserById($userId) === null) {
 }
 ```
 
-**Note de production** : Remplacer `X-User-Id` par un JWT ou token de session vérifié. L'en-tête est trivialement falsifiable — tout appelant peut revendiquer n'importe quel `user_id`. Utiliser `X-User-Id` uniquement dans des contextes de service-à-service internes de confiance, jamais pour les API publiques.
+**Note de production** : Remplacer `X-User-Id` par un JWT ou un token de session vérifié. L'en-tête est très facile à falsifier — tout appelant peut revendiquer n'importe quel `user_id`. Utiliser `X-User-Id` uniquement dans des communications internes de confiance entre services, jamais pour les API publiques.
 
 ---
 
@@ -207,7 +207,7 @@ private function parseAddBody(array $body): array
 }
 ```
 
-Les vérifications de type (`is_int`) rejettent les quantités flottantes ou en chaîne — `"3"` et `3.0` sont tous deux invalides.
+Les vérifications de type (`is_int`) rejettent les quantités de type flottant ou chaîne — `"3"` et `3.0` sont tous deux invalides.
 
 ---
 
@@ -276,7 +276,7 @@ class AppFactory
 }
 ```
 
-L'utilisation de `RuntimeApplicationFactory` fournit automatiquement : mappage exception-de-validation → 422, gestion des erreurs, et en-têtes de sécurité.
+L'utilisation de `RuntimeApplicationFactory` fournit automatiquement la conversion des exceptions de validation en 422, la gestion des erreurs et les en-têtes de sécurité.
 
 ---
 
@@ -296,7 +296,7 @@ $res = $this->req('GET', '/cart', ['X-User-Id' => '2']);
 $this->assertSame(0, $this->json($res)['count']);
 ```
 
-> **Mise en garde SQLite FK** : `PdoConnectionFactory` définit `PRAGMA foreign_keys = ON`. Lors de l'ensemencement des données de test via une instance PDO séparée, définir le même pragma sur cette connexion — sinon les JOINs excluent silencieusement les lignes dont les cibles FK ont été insérées via un autre handle de connexion.
+> **Mise en garde SQLite FK** : `PdoConnectionFactory` définit `PRAGMA foreign_keys = ON`. Lors de l'insertion des données de test via une instance PDO séparée, définir le même pragma sur cette connexion — sinon les JOINs excluent silencieusement les lignes dont les cibles FK ont été insérées via un autre handle de connexion.
 
 ---
 
@@ -306,7 +306,7 @@ $this->assertSame(0, $this->json($res)['count']);
 |---|---|
 | Stocker `price` dans `cart_items` au moment de l'ajout | Prix périmé si le prix du produit change ; litiges de remboursement / surfacturation |
 | Utiliser `FLOAT` pour le prix | Erreurs d'arrondi en virgule flottante dans les totaux financiers |
-| Utiliser `X-User-Id` dans une API publique | Trivialement falsifiable ; utiliser JWT/session à la place |
+| Utiliser `X-User-Id` dans une API publique | Très facile à falsifier ; utiliser JWT/session à la place |
 | Autoriser `quantity: 0` à stocker une ligne à quantité nulle | Viole `CHECK (quantity > 0)` ; sémantique confuse |
 | Utiliser `INSERT OR REPLACE` pour l'upsert | Réinitialise `id` et `added_at` ; casse le tri qui préserve l'ordre d'ajout |
-| Pas de contrainte `UNIQUE (user_id, product_id)` | La condition de concurrence crée des lignes de panier dupliquées |
+| Pas de contrainte `UNIQUE (user_id, product_id)` | Une condition de concurrence crée des lignes de panier en double |

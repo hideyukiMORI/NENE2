@@ -1,6 +1,6 @@
 # How-to : Test de pénétration en conteneur live
 
-Ce guide documente comment exécuter un test de pénétration adversarial en conteneur live contre une application NENE2 — de la configuration jusqu'aux 30 phases d'attaque — et consigne les résultats canoniques de la session de test v1.5.329 (2026-05-31, 150+ cas).
+Ce guide documente comment exécuter un test de pénétration offensif contre une application NENE2 dans un conteneur en fonctionnement — de la configuration jusqu'aux 30 phases d'attaque — et consigne les résultats canoniques de la session de test v1.5.329 (2026-05-31, 150+ cas).
 
 Le test adopte un **état d'esprit de cracker** : on suppose que l'attaquant a un accès complet au code source (boîte blanche), a lu toute la documentation publique, et essaiera toutes les classes d'attaque connues avant d'abandonner.
 
@@ -39,7 +39,7 @@ curl -si http://localhost:8299/
 # Expected: 200 OK, security headers present, no Server/X-Powered-By
 ```
 
-Énumérez la surface d'attaque depuis OpenAPI :
+Énumérez la surface d'attaque à partir du document OpenAPI :
 
 ```bash
 curl -s http://localhost:8299/openapi.php | grep -E "^  /"
@@ -97,18 +97,18 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 | J-16 | Token à 4 segments (point supplémentaire) | 401 format invalide | ✅ BLOCKED |
 | J-17 | En-tête + payload seulement (pas de sig) | 401 | ✅ BLOCKED |
 
-> **Invariant clé** : `exp` doit être un entier présent — l'absence ou un mauvais type est rejeté (corrigé en v1.5.329).
+> **Invariant clé** : `exp` doit être présent et être un entier — une valeur absente ou d'un mauvais type est rejetée (corrigé en v1.5.329).
 
 ### Phase 2 — Injection SQL
 
-Tous les repositories utilisent des requêtes paramétrées avec placeholder `?`. Aucune interpolation de chaîne brute.
+Tous les repositories utilisent des requêtes paramétrées avec des placeholders `?`, sans aucune interpolation de chaîne brute.
 
 | ID | Attaque | Attendu | v1.5.329 |
 |----|--------|----------|----------|
 | S-01 | `' OR 1=1--` classique dans le titre | 201 (stocké comme littéral) | ✅ SAFE |
 | S-02 | `UNION SELECT 1,2,3--` | 201 (stocké comme littéral) | ✅ SAFE |
-| S-03 | Booléen aveugle `AND 1=1--` | 201 (stocké comme littéral) | ✅ SAFE |
-| S-04 | Basé sur le temps `AND SLEEP(2)--` | 201 en <50ms | ✅ SAFE — SLEEP non exécuté |
+| S-03 | Injection booléenne à l'aveugle `AND 1=1--` | 201 (stocké comme littéral) | ✅ SAFE |
+| S-04 | Injection temporelle `AND SLEEP(2)--` | 201 en <50ms | ✅ SAFE — SLEEP non exécuté |
 | S-05 | SQLi en paramètre de chemin `/notes/1' OR '1'='1` | 200 (cast int → 1) | ✅ SAFE |
 | S-06 | Octet nul `\0' OR '1'='1` | 201 (littéral) | ✅ SAFE |
 | S-07 | Second ordre : stocker le payload, puis lire | 200 (relecture littérale) | ✅ SAFE |
@@ -147,7 +147,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | H-02 | Smuggling TE.CL | 405 (méthode racine non concordante) | ✅ |
 | H-03 | Transfer-Encoding obfusqué TE.TE | aucune réponse | ✅ |
 | H-04 | Downgrade HTTP/1.0 | 200 (corps correct) | ✅ |
-| H-05 | Abus de proxy URI absolue | 404 | ✅ |
+| H-05 | Abus de proxy via une URI absolue | 404 | ✅ |
 | H-06 | Pliage d'en-tête HTTP | 500 (bug du serveur PHP intégré) | ⚠️ VULN-02 |
 | H-07 | Pipelining HTTP | réponses entrelacées | ✅ SAFE |
 | H-08 | 100 en-têtes personnalisés simultanés | 200 | ✅ SAFE |
@@ -159,12 +159,12 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | ID | Attaque | Attendu | v1.5.329 |
 |----|--------|----------|----------|
 | B-01 | Mass assignment (`id`, `__proto__` dans le corps) | 201 (champs supplémentaires ignorés) | ✅ SAFE |
-| B-02 | IDOR : DELETE la note d'un autre utilisateur | 204 | ℹ️ Attendu (les exemples n'ont pas de propriété) |
+| B-02 | IDOR : DELETE sur la note d'un autre utilisateur | 204 | ℹ️ Attendu (les exemples n'ont pas de propriété) |
 | B-04 | ID négatif / zéro | 404 | ✅ SAFE |
 | B-05 | ID en débordement d'entier | 404 | ✅ SAFE |
 | B-06 | DELETE puis re-accès au même ID | 404 | ✅ SAFE |
-| B-07 | Course de DELETE concurrents | tous 404 (idempotent) | ✅ SAFE |
-| B-08 | Corps à la limite de 1Mo | 413 | ✅ BLOCKED |
+| B-07 | Condition de course entre DELETE concurrents | tous 404 (idempotent) | ✅ SAFE |
+| B-08 | Corps à la limite de 1 Mo | 413 | ✅ BLOCKED |
 
 ### Phase 6 — Contournement de clé API
 
@@ -174,12 +174,12 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | A-02 | Clé dans la query string (`?key=`, `?api_key=`) | 401 | ✅ BLOCKED |
 | A-03 | Clé dans le corps de la requête | 401 | ✅ BLOCKED |
 | A-04 | Variations de casse du nom d'en-tête | 200 (PSR-7 normalise) | ✅ SAFE |
-| A-05 | Espaces en tête/fin dans la valeur | 200 (PSR-7 trim) | ✅ SAFE |
+| A-05 | Espaces en tête/fin dans la valeur | 200 (PSR-7 les supprime) | ✅ SAFE |
 | A-06 | Double slash `//machine/health` | 401 sans clé, 200 avec | ✅ SAFE |
 | A-07 | `X-Original-URL` / `X-Rewrite-URL` | 200 (en-tête ignoré) | ✅ SAFE |
 | A-08 | Contournement preflight OPTIONS | 405 | ✅ BLOCKED |
 | A-09 | Méthode HEAD | 401 | ✅ BLOCKED |
-| A-10 | Brute force de mots de passe courants | 401 partout | ✅ BLOCKED |
+| A-10 | Attaque par force brute avec des mots de passe courants | 401 partout | ✅ BLOCKED |
 | A-11 | Chemin URL-encodé (`%6Dachine`) | 404 | ✅ BLOCKED |
 
 ```bash
@@ -197,15 +197,15 @@ done)
 
 | ID | Attaque | Attendu | v1.5.329 |
 |----|--------|----------|----------|
-| I-01 | XSS `<script>alert(1)</script>` stocké | 201, retourné comme chaîne JSON | ✅ SAFE — l'encodage JSON neutralise |
+| I-01 | XSS `<script>alert(1)</script>` stocké | 201, retourné comme chaîne JSON | ✅ SAFE — l'encodage JSON le neutralise |
 | I-02 | SSTI `{{7*7}}` / `${7*7}` | 201, stocké littéralement | ✅ SAFE — pas de moteur de template |
 | I-03 | PHP `<?php system("id"); ?>` | 201, stocké comme littéral | ✅ SAFE |
 | I-04 | Log4Shell `${jndi:ldap://...}` | 200 (en-tête ignoré) | ✅ SAFE — PHP, pas Java |
-| I-05 | JSON imbriqué sur 1000 niveaux | 400 (limite de parse PHP) | ✅ BLOCKED |
+| I-05 | JSON imbriqué sur 1000 niveaux | 400 (limite du parseur PHP) | ✅ BLOCKED |
 | I-06 | Caractères de contrôle Unicode BiDi | 201 (stocké) | ✅ SAFE — risque d'affichage seulement |
 | I-07 | Clés JSON dupliquées | la dernière valeur l'emporte (comportement PHP) | ℹ️ INFO-01 |
 
-> **Note XSS stocké** : les payloads XSS sont stockés et retournés verbatim dans les réponses JSON. Comme l'API est uniquement JSON (`Content-Type: application/json` + `X-Content-Type-Options: nosniff`), les navigateurs n'exécuteront pas le script. Le risque ne se matérialise que si une autre application rend ces données dans un contexte HTML sans échappement.
+> **Note XSS stocké** : les payloads XSS sont stockés et retournés tels quels dans les réponses JSON. Comme l'API est uniquement JSON (`Content-Type: application/json` + `X-Content-Type-Options: nosniff`), les navigateurs n'exécuteront pas le script. Le risque ne se matérialise que si une autre application rend ces données dans un contexte HTML sans échappement.
 
 ### Phase 8 — Désérialisation / injection d'objet PHP
 
@@ -228,7 +228,7 @@ done)
 
 | ID | Attaque | Attendu | v1.5.329 |
 |----|--------|----------|----------|
-| C-01 | `Origin: null` (iframe sandboxé) | Vary: Origin, pas d'en-tête ACAO | ✅ SAFE |
+| C-01 | `Origin: null` (iframe sandboxée) | Vary: Origin, pas d'en-tête ACAO | ✅ SAFE |
 | C-02 | CRLF dans l'en-tête Origin | assaini par la couche curl/http | ✅ SAFE |
 | C-03 | Cache poisoning de l'en-tête Vary | `Vary: Origin` présent | ✅ SAFE |
 | C-04 | Preflight avec méthode injectée | méthode ignorée par PHP | ✅ SAFE |
@@ -242,7 +242,7 @@ done)
 | E-02 | Override BiDi RTL (risque de spoofing) | ✅ 201 (affichage seulement) |
 | E-05 | SQLi de pagination via paramètres de requête | ✅ 422 (validé comme entier) |
 | H-06b | En-tête Authorization plié | ⚠️ 500 (bug du serveur PHP intégré) |
-| 20 | X-Request-Id de 129 caractères rejeté | ✅ Le serveur génère un nouvel ID aléatoire |
+| 20 | X-Request-Id de 129 caractères | ✅ Le serveur génère un nouvel ID aléatoire |
 | 21 | Injection de log via X-Request-Id `%0a` | ✅ Rejeté (caractères invalides) |
 | 22 | Apache ServerTokens/ServerSignature | ✅ `Server: Apache` uniquement |
 | 23 | Escalade de privilège JWT sub=admin | ✅ Claims non utilisés pour l'authz |
@@ -261,7 +261,7 @@ done)
 **Déclencheur** : `curl http://localhost:8299/.htaccess`  
 **Réponse** : 200 + contenu complet du fichier (règles de réécriture Apache)  
 **Cause racine** : le serveur intégré de PHP (`php -S`) n'applique pas les restrictions d'accès `.htaccess` — il traite `.htaccess` comme un fichier statique.  
-**Impact** : révèle les règles de réécriture d'URL. Le contenu n'est pas secret (pas de mots de passe/tokens), mais confirme le pattern de réécriture vers index.php.  
+**Impact** : révèle les règles de réécriture d'URL. Le contenu n'est pas secret (pas de mots de passe/tokens), mais il confirme que les requêtes sont réécrites vers `index.php`.  
 **Atténuation** : utilisez le conteneur Apache (`docker compose up -d app`) au lieu de `php -S` pour les tests sensibles à la sécurité. Apache retourne correctement 403.
 
 ```bash
@@ -285,23 +285,23 @@ GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ### INFO-01 — Clés JSON dupliquées : la dernière valeur l'emporte
 
 `{"title":"first","title":"INJECTED"}` → `title = "INJECTED"`  
-Comportement standard de `json_decode` en PHP. La validation s'applique à la valeur finale (la dernière), donc il n'y a pas de voie de contournement de validation. Noté pour information.
+Comportement standard de `json_decode` en PHP. La validation s'applique à la valeur finale (la dernière) ; il n'existe donc aucun moyen de contourner la validation. Signalé pour information.
 
 ---
 
 ## 4. Invariants de sécurité vérifiés
 
-Ces garanties ont tenu sur l'ensemble des 150+ cas de test :
+Ces garanties ont été respectées dans l'ensemble des cas de test (plus de 150) :
 
 | Invariant | Vérification |
 |-----------|-------------|
 | Toutes les requêtes SQL paramétrées | SLEEP non exécuté ; payloads d'injection stockés comme littéraux |
-| JWT doit être HS256 + sig valide + exp entier | Les 17 variantes d'attaque JWT bloquées |
+| JWT doit être HS256 + sig valide + exp entier | Les 17 variantes d'attaque JWT sont bloquées ou ignorées sans risque |
 | Clé API vérifiée avec `hash_equals` | Différence de timing < 5ms sur 10 itérations |
 | Débordement de `Content-Length` géré | 413 avec en-têtes corrects, aucune fuite de warning PHP |
 | En-têtes de sécurité sur chaque réponse | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy confirmés |
-| `Server:` / `X-Powered-By:` supprimés | Aucun en-tête présent dans les réponses Apache |
-| Jamais de stack trace dans le corps 500 | Uniquement le générique `"The server encountered an unexpected condition."` |
+| `Server:` / `X-Powered-By:` supprimés | Aucun de ces deux en-têtes n'est présent dans les réponses Apache |
+| Jamais de stack trace dans le corps 500 | Uniquement le message générique `"The server encountered an unexpected condition."` |
 | Path traversal bloqué | Les 15 variantes d'encodage retournent 404 |
 | Fichiers `.env` / `.git` / sauvegarde | Tous 404 dans le document root |
 | CORS par défaut : aucune origine autorisée | `Access-Control-Allow-Origin` absent pour les origines arbitraires |
@@ -310,7 +310,7 @@ Ces garanties ont tenu sur l'ensemble des 150+ cas de test :
 
 ## 5. Exécuter la suite de tests
 
-Reprise minimale des contrôles clés (< 5 minutes) :
+Réexécution minimale des contrôles clés (moins de 5 minutes) :
 
 ```bash
 TARGET=http://localhost:8299
@@ -361,7 +361,7 @@ curl -si -H "Authorization: Bearer $NEXP" $TARGET/examples/protected | grep "det
 
 ## Guides associés
 
-- [Pagination Boundary & Limit Injection](pagination-boundary-attack.md)
-- [Webhook Signature Verification](webhook-signature-verification.md)
-- [Add JWT Authentication](add-jwt-authentication.md)
+- [Attaque sur les bornes de pagination et injection de limite](pagination-boundary-attack.md)
+- [Vérification de signature de webhook avec HMAC-SHA256](webhook-signature-verification.md)
+- [Ajouter l'authentification JWT](add-jwt-authentication.md)
 - ADR 0011 : Security Review Policy

@@ -1,6 +1,6 @@
 # Comment passer un état scopé par requête entre les middlewares et les handlers
 
-Certains middlewares extraient une valeur de la requête entrante — un ID de tenant, un claim JWT décodé, un contexte de trace — et les handlers de routes ont besoin de cette valeur en aval. Ce guide présente le pattern recommandé en utilisant `RequestScopedHolder`.
+Certains middlewares extraient une valeur de la requête entrante — un ID de tenant, un claim JWT décodé, un contexte de trace — et les handlers de routes ont besoin de cette valeur en aval. Ce guide présente le pattern recommandé, fondé sur `RequestScopedHolder`.
 
 ## Le pattern holder
 
@@ -40,13 +40,13 @@ $id = $this->teamId->get();  // lire — lève LogicException si le middleware n
 
 ## Pourquoi pas les attributs de requête PSR-7 ?
 
-Les requêtes PSR-7 sont immuables — chaque appel `withAttribute()` retourne une nouvelle instance. Pour passer un attribut d'un middleware vers un handler, vous devez faire passer le nouvel objet de requête dans toute la chaîne d'appel, ce que le dispatcher NENE2 fait déjà. Utiliser `withAttribute()` est bien quand le code en aval reçoit directement `$request`.
+Les requêtes PSR-7 sont immuables — chaque appel `withAttribute()` retourne une nouvelle instance. Pour passer un attribut d'un middleware vers un handler, vous devez faire passer le nouvel objet de requête dans toute la chaîne d'appel, ce que le dispatcher NENE2 fait déjà. Utiliser `withAttribute()` convient quand le code en aval reçoit directement `$request`.
 
 `RequestScopedHolder` est le bon outil quand le consommateur en aval ne reçoit **pas** le `$request` — par exemple, un repository qui ne connaît que vos types de domaine et ne peut pas accepter une requête PSR-7 comme dépendance.
 
 ## Empiler plusieurs middlewares
 
-Passer une liste à `RuntimeApplicationFactory::$authMiddleware` pour exécuter plusieurs middlewares en séquence :
+Passez une liste à `RuntimeApplicationFactory::$authMiddleware` pour exécuter plusieurs middlewares en séquence :
 
 ```php
 $app = (new RuntimeApplicationFactory(
@@ -63,7 +63,7 @@ Les deux middlewares partagent la même position dans le pipeline (après la lim
 
 ## Sécurité : modèle PHP sans partage
 
-Dans PHP-FPM et CLI, chaque requête s'exécute dans un nouveau processus. La valeur `RequestScopedHolder` définie pendant la requête A n'est jamais visible pour la requête B parce que chaque processus se termine après avoir traité une requête. Le holder est sûr à utiliser tel quel sous ce modèle.
+Dans PHP-FPM et CLI, chaque requête s'exécute dans un nouveau processus. La valeur `RequestScopedHolder` définie pendant la requête A n'est jamais visible pour la requête B parce que chaque processus se termine après avoir traité une requête. Avec ce modèle, le holder peut être utilisé tel quel en toute sécurité.
 
 ### Runtimes asynchrones (Swoole, ReactPHP, mode worker FrankenPHP)
 
@@ -79,4 +79,4 @@ $server->on('request', function ($request, $response) use ($app, $teamId) {
 });
 ```
 
-NENE2 cible actuellement PHP-FPM / CLI et ne fournit pas de support async intégré. Si vous exécutez un runtime async, vous êtes responsable de la réinitialisation des holders partagés entre les requêtes.
+NENE2 cible actuellement PHP-FPM / CLI et ne fournit pas de prise en charge asynchrone intégrée. Si vous exécutez un runtime asynchrone, vous êtes responsable de la réinitialisation des holders partagés entre les requêtes.

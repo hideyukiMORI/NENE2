@@ -1,6 +1,6 @@
 # Comment ajouter la déduplication de requêtes
 
-Prévenir le double traitement causé par les réessais réseau ou les doubles clics avec un en-tête `Idempotency-Key`. Le serveur met en cache les réponses par clé et les rejoue lors des requêtes identiques ultérieures.
+Utilisez un en-tête `Idempotency-Key` pour éviter le double traitement causé par les nouvelles tentatives réseau ou les doubles clics. Le serveur met en cache les réponses par clé et les rejoue pour les requêtes suivantes qui utilisent la même clé.
 
 ## Schéma
 
@@ -21,12 +21,12 @@ CREATE TABLE idempotency_keys (
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `POST` | `/payments` | Traiter un paiement (idempotency-key requis) |
-| `POST` | `/orders` | Créer une commande (idempotency-key requis) |
+| `POST` | `/payments` | Traiter un paiement (en-tête Idempotency-Key requis) |
+| `POST` | `/orders` | Créer une commande (en-tête Idempotency-Key requis) |
 
 ## Pattern de handler
 
-Chaque endpoint mutant qui doit être idempotent suit le même pattern en trois étapes :
+Chaque endpoint qui modifie des données et doit être idempotent suit le même pattern en trois étapes :
 
 ```php
 // 1. Exiger l'en-tête Idempotency-Key
@@ -55,7 +55,7 @@ Le champ `replayed: true` signale aux clients que la réponse a été servie dep
 
 ## Validation stricte des montants
 
-Rejeter les entrées non entières à la frontière — le cast `(int)` de PHP tronque silencieusement des chaînes comme `"100; DROP TABLE …"` à `100`. Utiliser une vérification de type explicite :
+Rejeter les entrées non entières dès leur réception — le cast `(int)` de PHP tronque silencieusement des chaînes comme `"100; DROP TABLE …"` à `100`. Utiliser une vérification de type explicite :
 
 ```php
 $rawAmount = $body['amount'] ?? null;
@@ -85,6 +85,6 @@ $expiresAt = (new \DateTimeImmutable($now, new \DateTimeZone('UTC')))
 
 - **Injection SQL via l'en-tête de clé** : les requêtes paramétrées stockent les clés malveillantes comme littéraux.
 - **Flood de rejeu** : 10 requêtes identiques créent exactement 1 enregistrement dans la table métier.
-- **Clé composée uniquement d'espaces** : `trim()` avant la vérification vide empêche que `"   "` soit acceptée comme clé valide.
-- **Injection de type dans les champs numériques** : la vérification `ctype_digit()` rejette les chaînes partiellement entières.
-- **Pas de fuites internes** : les réponses 400/422 ne contiennent que les champs `error` ou `errors` — pas de chemins, traces de pile ou détails du moteur.
+- **Clé composée uniquement d'espaces** : `trim()` avant la vérification de chaîne vide empêche que `"   "` soit acceptée comme clé valide.
+- **Injection de type dans les champs numériques** : la vérification `ctype_digit()` rejette les chaînes qui ne sont que partiellement numériques.
+- **Pas de fuites internes** : les réponses 400/422 ne contiennent que les champs `error` ou `errors` — ni chemins, ni traces de pile, ni détails du moteur.

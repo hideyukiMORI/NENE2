@@ -1,8 +1,8 @@
 # How-to : API de gestion des commandes
 
-> **Référence FT** : FT274 (`NENE2-FT/orderlog`) — Gestion des commandes : articles validés par SKU, calcul automatique de total_cents, cycle de vie du statut (pending→confirmed→shipped→delivered→cancelled), IDOR → 404, override admin, détection de conflit d'annulation, 36 tests PASS.
+> **Référence FT** : FT274 (`NENE2-FT/orderlog`) — Gestion des commandes : articles validés par SKU, calcul automatique de total_cents, cycle de vie du statut (pending→confirmed→shipped→delivered, ou cancelled avant la livraison), IDOR → 404, override admin, détection de conflit d'annulation, 36 tests PASS.
 >
-> Également validé dans FT215 (`NENE2-FT/orderlog` précurseur) — même pattern, implémentation antérieure.
+> Également validé dans FT215 (précurseur de `NENE2-FT/orderlog`) — même pattern, implémentation antérieure.
 
 Ce guide montre comment créer une API de gestion de commandes multi-articles avec NENE2.
 
@@ -11,9 +11,9 @@ Ce guide montre comment créer une API de gestion de commandes multi-articles av
 - Créer des commandes avec des articles (SKU + quantité + prix unitaire)
 - Calcul automatique du total depuis les articles
 - Cycle de vie du statut : `pending → confirmed → shipped → delivered → cancelled`
-- Protection IDOR scopée par utilisateur (retourne 404, pas 403, pour cacher l'existence)
+- Protection IDOR par utilisateur (retourne 404, pas 403, pour cacher l'existence de la commande)
 - Override admin pour les opérations inter-utilisateurs
-- Annulation atomique avec détection de conflit (impossible d'annuler `cancelled` ou `delivered`)
+- Annulation atomique avec détection de conflit (impossible d'annuler une commande déjà `cancelled` ou `delivered`)
 
 ## Schéma
 
@@ -86,7 +86,7 @@ public function cancel(int $id, int $userId, bool $isAdmin): string
 
 ## Protection IDOR
 
-Les endpoints scopés par utilisateur retournent `404` (pas `403`) quand un utilisateur accède à la ressource d'un autre :
+Les endpoints propres à un utilisateur retournent `404` (pas `403`) quand un utilisateur accède à la ressource d'un autre :
 
 ```php
 // GET /orders/{id}
@@ -117,7 +117,7 @@ return match ($result) {
 - **Admin fail-closed** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
 - **`ctype_digit()`** : validation d'entier résistante aux ReDoS pour les IDs dans les chemins et en-têtes
 - **`is_int()`** : vérification de type stricte — rejette les floats (ex. `1.5`) passés en JSON
-- **Garde max articles** : limite à 50 articles pour prévenir les payloads surdimensionnés
+- **Limite du nombre d'articles** : 50 articles au maximum par commande pour prévenir les payloads surdimensionnés
 
 ---
 
@@ -128,7 +128,7 @@ return match ($result) {
 | Stocker le prix en FLOAT | Erreurs d'arrondi en virgule flottante dans les totaux (utiliser des centimes INTEGER) |
 | Accepter des chaînes SKU libres | Surface d'injection ; allowlist avec regex (ex. `[A-Z0-9\-]{1,32}`) |
 | Pas de limite max d'articles | L'attaquant envoie un tableau de 10 000 articles causant une boucle INSERT lente |
-| Calculer le total côté client | Le client peut envoyer n'importe quel total ; toujours dériver de `quantity × unit_cents` |
-| Retourner 403 lorsqu'un utilisateur accède à la commande d'un autre | Révèle que la commande existe ; utiliser 404 pour cacher la propriété |
-| Permettre l'annulation des commandes livrées | Les commandes traitées doivent être immuables ; utiliser une machine à états |
+| Calculer le total côté client | Le client peut envoyer n'importe quel total ; toujours le calculer à partir de `quantity × unit_cents` |
+| Retourner 403 lorsqu'un utilisateur accède à la commande d'un autre | Révèle que la commande existe ; utiliser 404 pour cacher son existence |
+| Permettre l'annulation des commandes livrées | Les commandes honorées doivent être immuables ; utiliser une machine à états |
 | Omettre `ON DELETE CASCADE` sur order_items | Supprimer une commande laisse des articles orphelins |

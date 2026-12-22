@@ -1,7 +1,7 @@
 # Ajouter des outils MCP
 
 Ce guide explique comment exposer les endpoints API d'une application NENE2 en tant qu'outils MCP,
-permettant aux assistants IA (Claude, Cursor, etc.) d'appeler l'API via le Model Context Protocol.
+afin de permettre aux assistants IA (Claude, Cursor, etc.) d'appeler l'API via le Model Context Protocol.
 
 **Prérequis** : Vous avez une application NENE2 fonctionnelle avec au moins une route et un fichier `docs/openapi/openapi.yaml`. Sinon, commencez par [Ajouter une route personnalisée](./add-custom-route.md).
 
@@ -9,7 +9,7 @@ permettant aux assistants IA (Claude, Cursor, etc.) d'appeler l'API via le Model
 
 ## Vue d'ensemble
 
-NENE2 fournit un serveur MCP local (`LocalMcpServer`) qui traduit les messages JSON-RPC MCP en appels HTTP vers l'API. Le catalogue d'outils (`docs/mcp/tools.json`) déclare quels endpoints exposer en tant qu'outils MCP et leur niveau de sécurité.
+NENE2 fournit un serveur MCP local (`LocalMcpServer`) qui traduit les messages JSON-RPC MCP en appels HTTP vers l'API. Le catalogue d'outils (`docs/mcp/tools.json`) déclare les endpoints exposés en tant qu'outils MCP ainsi que leur niveau de sécurité.
 
 ```
 Assistant IA → JSON-RPC (stdio) → LocalMcpServer → HTTP → Application NENE2
@@ -82,13 +82,13 @@ Créez `docs/mcp/tools.json`. Chaque entrée dans `tools` correspond à un endpo
 |---|---|---|
 | `name` | Oui | Identifiant camelCase unique |
 | `title` | Oui | Libellé lisible par l'humain |
-| `description` | Oui | Texte expliquant l'objectif à l'assistant IA |
+| `description` | Oui | Texte présenté aux assistants IA pour expliquer le rôle de l'outil |
 | `safety` | Oui | `read` / `write` / `admin` / `destructive` |
 | `source.operationId` | Oui | Doit correspondre à l'`operationId` dans la spec OpenAPI |
 | `source.method` | Oui | Méthode HTTP (casse indifférente, stockée en majuscules) |
 | `source.path` | Oui | Chemin URL avec paramètres au format `{param}` |
 | `inputSchema` | Oui | JSON Schema des arguments de l'outil |
-| `responseSchemaRef` | Non | `$ref` vers un schema de composant OpenAPI, ou `null` |
+| `responseSchemaRef` | Non | `$ref` vers un schéma de composant OpenAPI, ou `null` |
 
 ### Niveaux de sécurité
 
@@ -99,7 +99,7 @@ Créez `docs/mcp/tools.json`. Chaque entrée dans `tools` correspond à un endpo
 | `admin` | Actions d'administration — à utiliser avec précaution |
 | `destructive` | Supprime définitivement des données — confirmation explicite requise |
 
-Commencez uniquement avec des outils `read`, puis ajoutez progressivement les outils `write` une fois l'authentification en place.
+Commencez uniquement avec des outils `read`, puis ajoutez progressivement les outils `write` une fois l'authentification en place. Les outils `read` appellent l'API sans authentification : assurez-vous que les endpoints GET publics n'exposent pas de données sensibles avant de les déclarer comme outils MCP.
 
 ---
 
@@ -114,7 +114,7 @@ Le validateur vérifie :
 - L'`operationId` de chaque outil existe dans la spec OpenAPI
 - Le chemin de chaque outil correspond à la définition de chemin OpenAPI
 - Le champ `safety` est l'une des quatre valeurs autorisées
-- `responseSchemaRef` (si non null) se résout vers un schema de composant existant
+- `responseSchemaRef` (si non null) pointe vers un schéma de composant existant
 
 Corrigez toutes les erreurs avant de démarrer le serveur MCP.
 
@@ -151,13 +151,13 @@ Corrigez toutes les erreurs avant de démarrer le serveur MCP.
 
 ## 5. Protéger les outils en écriture avec JWT
 
-`LocalMcpServer` vérifie un en-tête `Authorization: Bearer <token>` pour chaque appel d'outil `write`, `admin` ou `destructive`. Configurez la variable d'environnement :
+`LocalMcpServer` vérifie la présence d'un en-tête `Authorization: Bearer <token>` à chaque appel d'outil `write`, `admin` ou `destructive`. Configurez la variable d'environnement :
 
 ```dotenv
 NENE2_LOCAL_JWT_SECRET=your-local-secret
 ```
 
-Sans cette variable, les appels d'outils en écriture retournent une erreur MCP sans transmettre la requête.
+Sans cette variable, les appels d'outils en écriture retournent une erreur MCP au lieu d'être transmis à l'API.
 
 Protégez également les endpoints correspondants côté application avec `BearerTokenMiddleware` :
 
@@ -218,7 +218,7 @@ Le serveur lit depuis `stdin` et écrit sur `stdout` via le transport stdio MCP.
 }
 ```
 
-Redémarrez Claude et les outils déclarés dans le catalogue apparaîtront comme actions disponibles.
+Après le redémarrage de Claude, les outils déclarés dans le catalogue apparaissent comme des actions disponibles.
 
 ---
 
