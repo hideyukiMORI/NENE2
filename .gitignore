@@ -15,8 +15,6 @@ clover.xml
 /frontend/test-results/
 /frontend/playwright-report/
 /node_modules/
-/.vitepress/dist/
-/.vitepress/cache/
 /public_html/assets/*
 !/public_html/assets/.gitkeep
 

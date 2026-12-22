@@ -117,13 +117,13 @@ To avoid duplicate runs while keeping the merge gate safe:
 |---|---|---|
 | Backend (`.github/workflows/backend.yml`) | `pull_request`, `workflow_dispatch` | Merge gate: `Composer Check` |
 | Frontend (`.github/workflows/frontend.yml`) | `pull_request`, `workflow_dispatch` | Merge gate: `npm Check` |
-| Docs (`.github/workflows/docs.yml`) | `push` to `main`, `workflow_dispatch` | VitePress build, then GitHub Pages deploy of redirect pages (`tools/pages-redirect.mjs`) — the docs are published at https://ayane.co.jp/en/docs/nene2/ |
+| Docs (`.github/workflows/docs.yml`) | `push` to `main`, `workflow_dispatch` | GitHub Pages deploy of redirect pages generated from the Markdown (`tools/pages-redirect.mjs`) — the docs are built and published at https://ayane.co.jp/en/docs/nene2/ |
 
 Backend and Frontend do **not** re-run on `main` push after merge. Branch protection required checks on the PR are sufficient.
 
 Both PR workflows use `concurrency` with `cancel-in-progress: true` so intermediate pushes cancel stale runs.
 
-Docs-only changes are not validated in CI until merge. Run `npm run docs:build` locally before merging doc changes, or add a Docs PR workflow later if needed.
+The docs are built and published on ayane.co.jp, not in this repository; the Markdown previews on GitHub. Docs-only changes are not built in CI here.
 
 ## Branch Protection
 

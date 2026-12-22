@@ -98,18 +98,17 @@ jobs:
       # NENE2 has two independent npm trees and they are audited as two separate
       # steps on purpose:
       #
-      #   root/      vitepress -> vite 5.x, builds the documentation site. Every
-      #              open advisory on this repository lives here. This step makes
-      #              the existing hole visible.
-      #   frontend/  the SPA starter, already on vite 8.x. Reports nothing today;
-      #              this step is what stops that from regressing unnoticed.
+      #   root/      audit-ci only. The documentation site is built outside this
+      #              repository, so this tree has no docs toolchain.
+      #   frontend/  the SPA starter, on vite 8.x. This step is what stops it from
+      #              regressing unnoticed.
       #
       # Folding them into one step (or into `npm run check`) would make the job
       # log unable to show which tree was actually audited -- and a check that
       # leaves no trace cannot be distinguished from a check that is missing.
       # Each tree carries its own audit-ci.jsonc; the allowlist and the reasoning
       # for an exception live next to the tree the exception applies to.
-      - name: Install root npm dependencies (docs toolchain)
+      - name: Install root npm dependencies
         run: npm ci
 
       - name: Audit root tree (fail on high/critical)

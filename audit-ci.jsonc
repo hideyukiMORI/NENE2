@@ -1,87 +1,27 @@
 {
-  // Dependency-vulnerability gate for the ROOT npm tree (docs toolchain).
+  // Dependency-vulnerability gate for the ROOT npm tree.
   //
   // NENE2 has two independent npm trees and this file governs only the first:
   //
-  //   root/       vitepress -> vite 5.x. Builds the documentation site. NOT part of the
-  //               distributed artifact (see below). Every open advisory lives here.
+  //   root/       audit-ci only. The documentation site is built and published outside this
+  //               repository, so the tree carries no docs toolchain and no vite.
   //   frontend/   the SPA starter. Its own audit-ci.jsonc, with an empty allowlist.
   //
   // Keeping the two gates as separate CI steps is deliberate: the job log has to show which
   // tree was audited. A check that leaves no trace cannot be distinguished from a check that
   // is missing.
   //
-  // What is actually shipped: NENE2 is distributed as the Composer package
-  // `hideyukimori/nene2` (composer.json: type=library, autoload psr-4 `Nene2\` -> src/).
-  // Consumers install PHP sources; no npm dependency from this tree reaches them. That does
-  // not make an advisory here harmless — it bounds who is exposed to the maintainers of this
-  // repository — but it is why an unfixable advisory here is allowlisted rather than treated
-  // as a release blocker.
-  //
-  // The gate stays sharp: anything high/critical NOT listed below fails the build.
-  // `allowlist` is per-advisory (GHSA id), never per-severity — we do not lower the level.
+  // The gate stays sharp: anything high/critical fails the build. `allowlist` is per-advisory
+  // (GHSA id), never per-severity — we do not lower the level.
   //
   // Adding an entry requires, in this file: (1) the advisory id, (2) why it does not apply to
   // THIS tree, measured — not assumed, (3) an expiry date, (4) what removes the need for it.
-  // An expired entry is a task, not a renewal: re-check it, do not extend it by reflex.
-  //
-  // Prefer the fix. postcss was taken rather than excepted (#1651, lockfile-only,
-  // 8.5.14 -> 8.5.26, closing GHSA-r28c-9q8g-f849 high and GHSA-fxqj-rqcc-2cmp moderate).
-  // What remains below could not be taken; the measurement of why is written out.
-  //
-  // 🔴 Re-read the advisories when you touch this file, not at expiry. An expiry date catches
-  // an entry that runs out; it does not catch an entry that stops being true. Measured in this
-  // fleet on 2026-08-22: the vite advisory's own numbers had moved since they were last
-  // recorded (first_patched 6.4.2 -> 6.4.3, range widened to <= 6.4.2) while the conclusion
-  // was unchanged — so a version number written as a removal condition would have gone stale
-  // silently. Removal conditions here are therefore written as *dependency facts*, not
-  // version numbers.
+  // Prefer the fix, or removing the dependency, over an exception.
   //
   // Policy: docs/development/dependency-audit.md
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
   "moderate": false,
   "high": true,
   "critical": true,
-  "allowlist": [
-    // GHSA-fx2h-pf6j-xcff (vite `server.fs.deny` bypass on Windows) was removed from this list
-    // on 2026-12-14 (#1685): the advisory was re-graded high -> medium (`gh api
-    // /advisories/GHSA-fx2h-pf6j-xcff`, updated 2026-10-27), so this gate (high/critical only)
-    // no longer fails on it and audit-ci reported the entry as unnecessary. The tree still locks
-    // vite 5.4.21 inside its range; that is now visible as a moderate finding, not hidden.
-
-    // GHSA-587h-7wmj-h5pm — launch-editor "`fs.existsSync()` existence check can be bypassed
-    // on Windows" (high). Read from the primary source on 2026-10-22
-    // (`gh api /advisories/GHSA-587h-7wmj-h5pm`):
-    //     launch-editor <= 2.14.1   first_patched 2.14.2
-    //     vite          <= 6.4.3    first_patched 6.4.4   (vite bundles launch-editor)
-    // This tree locks vite 5.4.21, which the `<= 6.4.3` range covers. The advisory's own
-    // Impact line: "Only apps that runs on Windows is affected."
-    //
-    // Why it cannot be fixed here: vite is not a direct dependency of this tree. The only
-    // direct devDependency is `vitepress: ^1.5.0`; vitepress 1.6.4 (latest stable, no 2.x
-    // release) declares `dependencies.vite: ^5.4.14`, so no 5.x vite carries
-    // the fix and no vitepress upgrade reaches 6.4.4. There is no separate `launch-editor`
-    // package to update: `node_modules/launch-editor` does not exist; the code is inlined in
-    // `node_modules/vite/dist/node/chunks/` (grep `__open-in-editor`, measured 2026-10-22).
-    //
-    // Why the exposure is bounded (measured): the vulnerable code is the dev server's
-    // open-in-editor middleware, and the bypass needs a Windows host.
-    //   - CI never starts the dev server: .github/workflows/docs.yml runs `npm run docs:build`
-    //     only, on ubuntu-latest.
-    //   - Production serves the static build output; no vite process exists there.
-    //   - `npm run docs:dev` is the only way to reach it.
-    // 🟡 Stated honestly: running `npm run docs:dev` on a Windows-native Node puts the
-    //     maintainer inside the scope for as long as that server is up. The project's
-    //     development runtime is Docker/WSL (Linux); if Windows-native docs work starts
-    //     happening, this entry stops being adequate and must be re-argued.
-    //
-    // Re-checked 2026-12-14 (#1685): advisory unchanged (updated 2026-10-20, high, not
-    // withdrawn); `npm view vitepress version` -> 1.6.4 (latest; next is 2.0.0-alpha.21) and
-    // `npm view vitepress dependencies.vite` -> ^5.4.14, so the dependency fact below still holds.
-    // Expiry: 2027-03-14 (3 months).
-    // Removed by: vitepress publishing a release whose `dependencies.vite` resolves to a
-    // patched line (>= 6.4.4 / >= 7.3.7 / >= 8.1.6 / >= 8.2.4 / >= 8.3.3). Scope: root docs
-    // tree only; `frontend/` is on vite 8.3.5 (#1679) and is NOT covered by this entry.
-    "GHSA-587h-7wmj-h5pm",
-  ],
+  "allowlist": [],
 }

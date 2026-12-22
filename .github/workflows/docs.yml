@@ -17,44 +17,20 @@ concurrency:
 
 jobs:
   build:
-    name: Build Docs
+    name: Build Redirect Pages
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Configure swap space (8 GB)
-        run: |
-          sudo fallocate -l 8G /mnt/swapfile
-          sudo chmod 600 /mnt/swapfile
-          sudo mkswap /mnt/swapfile
-          sudo swapon /mnt/swapfile
-          free -h
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build VitePress site
-        run: npm run docs:build
-        env:
-          NODE_OPTIONS: --max-old-space-size=12288
-
-      - name: Replace site with redirects to ayane.co.jp
-
-        run: node tools/pages-redirect.mjs .vitepress/dist nene2 /NENE2/
+      - name: Write redirect pages to ayane.co.jp
+        run: node tools/pages-redirect.mjs docs nene2 /NENE2/ _site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: .vitepress/dist
+          path: _site
 
   deploy:
     name: Deploy to GitHub Pages
