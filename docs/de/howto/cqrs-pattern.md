@@ -99,7 +99,7 @@ final readonly class OrderCommandHandler
 }
 ```
 
-Der Handler gibt primitive Werte zurück (`int` orderId, `bool` success) — keine Lesemodell-Objekte. Nach einer erfolgreichen Command re-fragt der Controller die Lese-Seite, um die Antwortform zu erhalten.
+Der Handler gibt primitive Werte zurück (`int` orderId, `bool` success) — keine Lesemodell-Objekte. Nach einem erfolgreichen Command fragt der Controller die Lese-Seite erneut ab, um die Antwortform zu erhalten.
 
 ---
 
@@ -175,7 +175,7 @@ final readonly class OrderQueryHandler
 }
 ```
 
-`OrderSummary` ist ein Lesemodell-DTO — es wird nie beschrieben; es repräsentiert nur ein Query-Ergebnis. Es von einer schreib-seitigen `Order`-Entität zu trennen, verhindert, dass Lese-seitige Belange ins Schreibmodell lecken.
+`OrderSummary` ist ein Lesemodell-DTO — es wird nie beschrieben; es repräsentiert nur ein Query-Ergebnis. Es von einer schreib-seitigen `Order`-Entität zu trennen, verhindert, dass Lese-seitige Belange ins Schreibmodell durchsickern.
 
 ---
 
@@ -269,12 +269,12 @@ Strikter `is_int()`-Check bei `quantity` und `unit_price` lehnt Floats und Strin
 
 ## Wann CQRS verwenden
 
-CQRS fügt strukturellen Overhead hinzu. Es verwenden, wenn:
+CQRS fügt strukturellen Overhead hinzu. Verwenden Sie es, wenn:
 
 - Die Lese- und Schreib-Datenformen signifikant divergieren (z.B. Liste benötigt Aggregate, die das Schreibmodell nicht speichert)
 - Lese-Last die Schreib-Last weit übersteigt und diese unabhängig skaliert werden sollen
 - Die Domäne komplexe Schreib-Invarianten hat (Transaktionen, Validierung, Domain-Events), die von Lese-Optimierungen isoliert werden sollen
-- In Richtung Event-Sourcing aufgebaut wird (CQRS passt natürlich zu event-sourced Schreibmodellen)
+- Sie auf Event-Sourcing hinarbeiten (CQRS passt natürlich zu event-sourced Schreibmodellen)
 
 CQRS vermeiden, wenn:
 - Die Lese- und Schreib-Formen identisch sind (ein einfacher CRUD-Endpunkt)

@@ -182,7 +182,7 @@ if ($this->repo->isLocked($userId, $now)) {
 
 ### Setup-Flow
 
-1. `POST /users/{id}/totp/setup` zum Geheimnis generieren
+1. `POST /users/{id}/totp/setup` zum Generieren des Geheimnisses aufrufen
 2. Das `secret` (Base32) oder `otpauth_uri` aus der Antwort in der Authenticator-App registrieren
 3. `POST /users/{id}/totp/enable` mit dem ersten Code zum Aktivieren aufrufen
 4. Vor der Aktivierung ist das Geheimnis in der DB gespeichert, aber `is_enabled = false`
@@ -210,7 +210,7 @@ und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses kö
 | F | Missbrauch alten Geheimnisses | Bei Re-Setup altes Geheimnis und verwendete Schritte löschen |
 | G | IDOR | Codes werden pro Benutzer mit unabhängigem secret verifiziert |
 | H | Geheimnis-Exposure | secret nicht in verify/enable-Antworten einschließen |
-| I | Fehlerhafter Code-Format | Nicht übereinstimmend → 401 (Format-Validierung optional) |
+| I | Fehlerhaftes Code-Format | Nicht übereinstimmend → 401 (Format-Validierung optional) |
 | J | Leerer Code | Required-Validierung gibt 422 zurück |
 | K | verify ohne Aktivierung | `is_enabled`-Prüfung gibt 409 zurück |
 | L | Nicht existierender Benutzer | findUser() → null → 404 |
@@ -219,7 +219,7 @@ und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses kö
 
 ## Hinweise zum Testen
 
-Da TOTP-Codes zeitabhängig sind, wird derselbe Code nacheinander als Replay behandelt.
+Da TOTP-Codes zeitabhängig sind, wird derselbe Code bei aufeinanderfolgender Verwendung als Replay behandelt.
 In Tests `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` verwenden, um Codes verschiedener Schritte zu generieren:
 
 ```php

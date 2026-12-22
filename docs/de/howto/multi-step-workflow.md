@@ -58,7 +58,7 @@ Abgeschlossene und abgelehnte Runs geben bei weiteren approve/reject-Aufrufen 40
 
 ## Automatische Schrittordnung
 
-Nur-Anhängen: jeder neue Schritt erhält `max(step_order) + 1`:
+Append-only: jeder neue Schritt erhält `max(step_order) + 1`:
 
 ```php
 $existingSteps = $this->repo->findSteps($workflowId);
@@ -114,7 +114,7 @@ ORDER BY wa.id ASC
 
 ## Wichtige Designentscheidungen
 
-- **Nur-Anhängen-Schritte**: `step_order` ist monoton; keine Neuordnung nach der Erstellung.
+- **Append-only-Schritte**: `step_order` ist monoton; keine Neuordnung nach der Erstellung.
 - **Ablehnen beendet sofort**: jede Schrittablehnung beendet den Run (keine Teilgenehmigung).
 - **`current_step_id = NULL`** bei abgeschlossenen/abgelehnten Runs — `status` verwenden, um zu unterscheiden.
 - **Run-Start erfordert mindestens einen Schritt**: 409 zurückgeben, wenn der Workflow keine Schritte hat.

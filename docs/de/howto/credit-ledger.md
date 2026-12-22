@@ -137,7 +137,7 @@ try {
 }
 ```
 
-`409 Conflict` wird `422 Unprocessable Entity` vorgezogen, weil die Anfrage gültig ist — es ist der Guthabenzustand, der sie verhindert. Ein Aufrufer, der nach dem Verdienen weiterer Credits erneut versucht, wird Erfolg haben.
+`409 Conflict` wird `422 Unprocessable Entity` vorgezogen, weil die Anfrage gültig ist — es ist der Guthabenzustand, der sie verhindert. Ein Aufrufer, der es nach dem Verdienen weiterer Credits erneut versucht, wird Erfolg haben.
 
 > **Gleichzeitigkeitshinweis**: Die Guthabenprüfung und das Einfügen sind nicht in eine Transaktion eingebettet. Zwei gleichzeitige Ausgabeanfragen können beide ein ausreichendes Guthaben lesen und beide einfügen, wodurch das Guthaben negativ wird. In eine Transaktion mit `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) einwickeln oder SQLites serialisierte Schreibvorgänge für Korrektheit unter Gleichzeitigkeit verwenden.
 
@@ -187,7 +187,7 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 |--------|-------|
 | `amount` | Immer positiv; `CHECK(amount > 0)` erzwingt dies |
 | `direction` | `+1` (verdienen) oder `-1` (ausgeben); `CHECK(direction IN (1, -1))` |
-| `type` | Menschliche Bezeichnung: `earn`, `spend`, `adjust`; `CHECK`-Allowlist |
+| `type` | Lesbare Bezeichnung: `earn`, `spend`, `adjust`; `CHECK`-Allowlist |
 | `idempotency_key` | Optionaler `UNIQUE`-Schlüssel für retry-sichere Verdienstoperationen |
 | `description` | Freitext-Memo für die Transaktion |
 

@@ -114,5 +114,5 @@ public function logAccess(int $customerId, string $accessor, string $now): void
 - **Standardmäßig maskiert**: Alle GET-Antworten maskieren PII, es sei denn, `X-Role: admin` ist vorhanden.
 - **Accessor erzwungen**: Admin-Demaskierung erfordert `X-Accessor`; 403 wenn abwesend — kein anonymer Admin-Zugriff.
 - **Unveränderliches Audit**: Keine Route löscht oder aktualisiert Audit-Einträge.
-- **Parametrisierter Speicher**: PII wird via Prepared Statements gespeichert — SQL-Injection-Versuche werden als Literale gespeichert.
+- **Parametrisierte Speicherung**: PII wird via Prepared Statements gespeichert — SQL-Injection-Versuche werden als Literale gespeichert.
 - **Rollengenauigkeit**: Nur der exakte Wert `admin` gewährt Demaskierung; `ADMIN`, `superuser` usw. werden als normale Benutzer behandelt.

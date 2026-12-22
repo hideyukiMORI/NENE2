@@ -1,6 +1,6 @@
 # How-to: Follow / Unfollow API
 
-> **FT-Referenz**: FT314 (`NENE2-FT/followlog`) — Social-Follow-Graph: idempotentes Follow (POST 201 beim ersten Mal, 200 bei Wiederholung), Selbst-Follow-Prävention (422), Unfollow (DELETE 204), Follower/Following-Zählungen über Stats, paginierte Listen nach neuesten zuerst geordnet, Is-Following-Prüfung, gegenseitiges Follow unterstützt, 20 Tests / 72 Assertions bestanden.
+> **FT-Referenz**: FT314 (`NENE2-FT/followlog`) — Social-Follow-Graph: idempotentes Follow (POST 201 beim ersten Mal, 200 bei Wiederholung), Selbst-Follow-Prävention (422), Unfollow (DELETE 204), Follower/Following-Zählungen über Stats, paginierte Listen, neueste zuerst, Is-Following-Prüfung, gegenseitiges Follow unterstützt, 20 Tests / 72 Assertions bestanden.
 
 Diese Anleitung zeigt, wie ein soziales Follow-System aufgebaut wird, bei dem Benutzer sich gegenseitig folgen und entfolgen können, mit Follower/Following-Zählungen und Listen-Endpunkten.
 
@@ -22,7 +22,7 @@ CREATE TABLE follows (
 );
 ```
 
-Die `UNIQUE (follower_id, followee_id)`-Constraint erzwingt die Idempotenz von Follow-Beziehungen auf DB-Ebene.
+Die `UNIQUE (follower_id, followee_id)`-Constraint lässt auf DB-Ebene nur eine Zeile pro Follow-Beziehung zu, wodurch das Folgen idempotent wird.
 
 ## Endpunkte
 
@@ -34,7 +34,7 @@ Die `UNIQUE (follower_id, followee_id)`-Constraint erzwingt die Idempotenz von F
 | `GET` | `/users/{id}/stats` | Follower/Following-Zählungen abrufen |
 | `GET` | `/users/{id}/followers` | Follower auflisten (neueste zuerst) |
 | `GET` | `/users/{id}/following` | Following auflisten (neueste zuerst) |
-| `GET` | `/users/{id}/is-following/{targetId}` | Prüfen, ob Following |
+| `GET` | `/users/{id}/is-following/{targetId}` | Prüfen, ob gefolgt wird |
 
 ## Idempotentes Follow
 
@@ -130,7 +130,7 @@ GET /users/1/is-following/2  // nach Entfolgen
 → 200  {"following": false}
 ```
 
-Gibt `false` (nicht 404) zurück, wenn nicht folgend — die Prüfung selbst ist immer gültig.
+Gibt `false` (nicht 404) zurück, wenn nicht gefolgt wird — die Prüfung selbst ist immer gültig.
 
 ## Gegenseitiges Follow
 
@@ -154,5 +154,5 @@ Gegenseitige Follows sind nur zwei separate Follow-Zeilen — keine spezielle Ta
 | Selbst-Follow erlauben | Korrumpiert Stats (`followers_count` durch sich selbst aufgebläht); Feeds sehen falsch aus |
 | Keine UNIQUE-Constraint auf (follower_id, followee_id) | Race Condition bei gleichzeitigen Follow-Klicks erzeugt doppelte Zeilen |
 | DELETE von nicht-existierendem Follow gibt 204 zurück | Client kann nicht zwischen "entfolgt" und "nie gefolgt" unterscheiden; 404 verwenden |
-| Nach Name oder ID statt Aktualität ordnen | Neueste Follower/Following in langer Liste verloren; UX-Erwartung ist "wer hat mir kürzlich gefolgt" |
-| Gemeinsame Follow-Zählungen über Benutzer | Follower-Zählungen bluten zwischen unverbundenen Benutzern; immer nach user_id scopen |
+| Nach Name oder ID statt Aktualität ordnen | Neueste Follower/Following in langer Liste verloren; UX-Erwartung ist "wer ist mir kürzlich gefolgt" |
+| Benutzerübergreifend geteilte Follow-Zählungen | Follower-Zählungen vermischen sich zwischen unverbundenen Benutzern; immer nach user_id scopen |

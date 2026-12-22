@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Nur der SHA-256-Hash des Secrets wird gespeichert. Das rohe Secret wird nie persistiert — wenn die Datenbank kompromittiert wird, können Hashes nicht rückgängig gemacht werden, um Signaturen zu fälschen (SHA-256 ohne HMAC ist für ein zufälliges 32-Byte-Secret nicht umkehrbar).
+Nur der SHA-256-Hash des Secrets wird gespeichert. Das rohe Secret wird nie persistiert — wenn die Datenbank kompromittiert wird, können Hashes nicht rückgängig gemacht werden, um Signaturen zu fälschen (ein SHA-256-Hash eines zufälligen 32-Byte-Secrets lässt sich praktisch nicht umkehren).
 
 ## Signaturformat
 
@@ -127,7 +127,7 @@ public function markFailed(int $id, string $error, ?int $httpStatus, string $now
 - `attempt_count < max_retries` → Status bleibt `pending` → Worker nimmt ihn erneut auf.
 - `attempt_count >= max_retries` → Status wird `failed` → Keine weiteren Wiederholungen.
 
-Worker sollten exponentielles Backoff implementieren (z. B. `2^attempt_count` Sekunden), um einen kämpfenden Empfänger nicht zu überlasten.
+Worker sollten exponentielles Backoff implementieren (z. B. `2^attempt_count` Sekunden), um einen ohnehin angeschlagenen Empfänger nicht zu überlasten.
 
 ## Deaktivierung
 
@@ -137,7 +137,7 @@ Deaktivierte Endpunkte (`active = 0`) werden beim Dispatch aus der Fan-Out-Abfra
 SELECT * FROM webhook_endpoints WHERE event_type = ? AND active = 1
 ```
 
-Das gibt Subscribern eine Möglichkeit, die Zustellung zu pausieren ohne ihre Registrierung zu löschen.
+Das gibt Subscribern eine Möglichkeit, die Zustellung zu pausieren, ohne ihre Registrierung zu löschen.
 
 ## Designentscheidungen
 

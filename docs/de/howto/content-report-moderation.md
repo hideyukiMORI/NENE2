@@ -128,7 +128,7 @@ $id = (int) $request->getAttribute('id');
 $id = $this->repository->createReport($actorId, $articleId, $reason, $details, date('c'));
 ```
 
-Das `reporter_id`-Feld im Request-Body wird ignoriert; stattdessen wird die authentifizierte `X-User-Id` verwendet. Dadurch wird Identitätsdiebstahl anderer Benutzer verhindert.
+Das `reporter_id`-Feld im Request-Body wird ignoriert; stattdessen wird die authentifizierte `X-User-Id` verwendet. Dadurch wird verhindert, dass sich jemand als anderer Benutzer ausgibt.
 
 ## Beispielantwort für POST /reports
 

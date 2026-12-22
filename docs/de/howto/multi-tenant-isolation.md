@@ -56,7 +56,7 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-Der `ForTenant`-Suffix zwingt Aufrufer, die Mandanten-ID anzugeben. Außerdem vereinfacht er Code-Reviews: Jede Methode ohne diesen Suffix ist ein Kandidat für IDOR-Überprüfung.
+Das `ForTenant`-Suffix zwingt Aufrufer, die Mandanten-ID anzugeben. Außerdem vereinfacht es Code-Reviews: Jede Methode ohne dieses Suffix ist ein Kandidat für IDOR-Überprüfung.
 
 ---
 
@@ -91,13 +91,13 @@ private function tenantId(ServerRequestInterface $request): ?int
 }
 ```
 
-`BearerTokenMiddleware` speichert verifizierte Claims in `nene2.auth.claims`. Das Middleware lehnt abgelaufene Tokens, manipulierte Signaturen und `alg: none`-Angriffe ab, bevor der Handler läuft.
+`BearerTokenMiddleware` speichert verifizierte Claims in `nene2.auth.claims`. Die Middleware lehnt abgelaufene Tokens, manipulierte Signaturen und `alg: none`-Angriffe ab, bevor der Handler läuft.
 
 ---
 
 ## 404 für mandantenübergreifenden Zugriff zurückgeben (nicht 403)
 
-403 Forbidden zurückzugeben verrät, dass die Ressource existiert, aber dem Aufrufer die Berechtigung fehlt — Information, die Mandantengrenzen überquert. Immer 404 zurückgeben:
+403 Forbidden zurückzugeben verrät, dass die Ressource existiert, aber dem Aufrufer die Berechtigung fehlt — eine Information, die Mandantengrenzen überschreitet. Immer 404 zurückgeben:
 
 ```php
 // ❌ 403 gibt mandantenübergreifende Information preis

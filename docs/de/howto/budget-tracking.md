@@ -218,9 +218,9 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**Beobachtet**: Der `createTransaction`-Handler liest den Saldo und subtrahiert ohne Ausreichlichkeitsprüfung. `100 - 99999 = -99899` — der Saldo wird als negative Ganzzahl geschrieben.
+**Beobachtet**: Der `createTransaction`-Handler liest den Saldo und subtrahiert ohne Deckungsprüfung. `100 - 99999 = -99899` — der Saldo wird als negative Ganzzahl geschrieben.
 
-**Urteil**: **EXPOSED** — `POST /accounts/{id}/transactions` erzwingt keine nicht-negative Saldobeschränkung. Nur `POST /transfers` (via `TransferFundsUseCase`) prüft `if ($from->balance < $amount)`. Eine Saldo-Ausreichlichkeitsprüfung in `createTransaction` für Ausgabentransaktionen hinzufügen.
+**Urteil**: **EXPOSED** — `POST /accounts/{id}/transactions` erzwingt keine nicht-negative Saldobeschränkung. Nur `POST /transfers` (via `TransferFundsUseCase`) prüft `if ($from->balance < $amount)`. Eine Deckungsprüfung in `createTransaction` für Ausgabentransaktionen hinzufügen.
 
 ---
 
@@ -248,7 +248,7 @@ curl -X POST /accounts/1/transactions \
 
 **Beobachtet**: `(int) $body['amount']` schneidet `1.9` auf `1` ab. Der Betrag `1.9` wird stillschweigend akzeptiert und als `1` gespeichert. Ein Aufrufer, der erwartet, dass `1.9` abgelehnt (oder auf `2` gerundet) wird, wäre überrascht.
 
-**Urteil**: **TEILWEISE BLOCKED** — Nicht-Integer-Floats werden akzeptiert und stillschweigend abgeschnitten. `is_int($body['amount'])` verwenden, um Nicht-Integer-Typen explizit abzulehnen und `422` für `1.9` zurückzugeben.
+**Urteil**: **PARTIALLY BLOCKED** — Nicht-Integer-Floats werden akzeptiert und stillschweigend abgeschnitten. `is_int($body['amount'])` verwenden, um Nicht-Integer-Typen explizit abzulehnen und `422` für `1.9` zurückzugeben.
 
 ---
 
@@ -297,7 +297,7 @@ curl -X POST /accounts/1/transactions \
 
 ### ATK-09 — Race Condition bei direkter Ausgabentransaktion
 
-**Angriff**: Zwei gleichzeitige Ausgaben-Anfragen senden, die beide die Saldoprüfung bestehen (es gibt keine), aber zusammen den Saldo überschreiten.
+**Angriff**: Zwei gleichzeitige Ausgaben-Anfragen senden, die jeweils einzeln eine Saldoprüfung bestehen würden (derzeit gibt es keine), aber zusammen den Saldo überschreiten.
 
 **Beobachtet**: `createTransaction` verwendet ein Lesen-dann-Schreiben-Muster ohne Transaktion:
 1. Thread A liest `balance = 100`
@@ -305,7 +305,7 @@ curl -X POST /accounts/1/transactions \
 3. Thread A erfasst Ausgabe von 80 → schreibt `balance = 20`
 4. Thread B erfasst Ausgabe von 80 → schreibt `balance = 20` (sollte -60 sein)
 
-Die `balance`-Spalte endet bei `20` statt dem korrekten `-60` — aber noch kritischer: die Geschäftsbeschränkung (nicht-negativer Saldo) wird für direkte Transaktionen überhaupt nicht erzwungen.
+Die `balance`-Spalte endet bei `20` statt dem korrekten `-60` — aber noch kritischer: die Geschäftsbeschränkung (nicht-negativer Saldo) wird für direkte Transaktionen überhaupt nicht erzwungen, sodass dieser Pfad ein Konto auch ohne Race Condition überziehen kann.
 
 **Urteil**: **EXPOSED** — der `createTransaction`-Pfad hat keinen Saldo-Guard und kein Transaktions-Wrapping. Beheben durch: (1) Hinzufügen von `if ($type === 'expense' && $account->balance < $amount) → 422`, und (2) das Lesen-dann-Schreiben in einer DB-Transaktion einschließen.
 
@@ -313,7 +313,7 @@ Die `balance`-Spalte endet bei `20` statt dem korrekten `-60` — aber noch krit
 
 ### ATK-10 — Zugriff auf Transaktionen eines anderen Kontos (keine Eigentumsrechte)
 
-**Angriff**: Transaktionen lesen, die einem anderen Benutzerkonto gehören.
+**Angriff**: Transaktionen lesen, die zum Konto eines anderen Benutzers gehören.
 
 ```bash
 curl -s http://localhost:8200/accounts/2/transactions
@@ -337,7 +337,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 **Beobachtet**: `(bool) $body['recurring']` wandelt `"yes"` → `true`, `1` → `true`, `0` → `false` um. Jeder truthy-String-Wert setzt `recurring = true`. Es gibt keine strikte `is_bool()`-Prüfung.
 
-**Urteil**: **TEILWEISE BLOCKED** — Nicht-boolesche Typen werden stillschweigend umgewandelt. `is_bool($body['recurring'])` für strikte Typprüfung verwenden und `422` für nicht-booleschen Input zurückgeben.
+**Urteil**: **PARTIALLY BLOCKED** — Nicht-boolesche Typen werden stillschweigend umgewandelt. `is_bool($body['recurring'])` für strikte Typprüfung verwenden und `422` für nicht-booleschen Input zurückgeben.
 
 ---
 
@@ -354,7 +354,7 @@ GET /accounts/1.5/transactions
 - `abc` → `findById(0)` → gibt `null` zurück → `404 Not Found`.
 - `1.5` → `findById(1)` → wenn Konto 1 existiert, wird es stillschweigend zurückgegeben.
 
-**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings werden auf 404 abgebildet. Float-Strings werden stillschweigend abgeschnitten. `ctype_digit()`-Validierung für strenge Pfadparameter-Prüfung hinzufügen.
+**Urteil**: **PARTIALLY BLOCKED** — nicht-numerische Strings werden auf 404 abgebildet. Float-Strings werden stillschweigend abgeschnitten. `ctype_digit()`-Validierung für strenge Pfadparameter-Prüfung hinzufügen.
 
 ---
 
@@ -366,18 +366,18 @@ GET /accounts/1.5/transactions
 | ATK-02 | Negativer Anfangssaldo | BLOCKED |
 | ATK-03 | Ausgabe treibt Saldo negativ | EXPOSED |
 | ATK-04 | SQL-Injection via Kategorie/Beschreibung | BLOCKED |
-| ATK-05 | Float-Betrag stillschweigend abgeschnitten | TEILWEISE BLOCKED |
+| ATK-05 | Float-Betrag stillschweigend abgeschnitten | PARTIALLY BLOCKED |
 | ATK-06 | Null- oder negativer Betrag | BLOCKED |
 | ATK-07 | Überweisung auf dasselbe Konto | BLOCKED |
 | ATK-08 | Überweisung mit unzureichendem Saldo | BLOCKED |
 | ATK-09 | Race Condition bei direkter Ausgabe | EXPOSED |
-| ATK-10 | Kontoübergreifender Datenzugriff (keine Eigentumsrechte) | EXPOSED |
-| ATK-11 | `recurring`-Nicht-Boolean-Zwang | TEILWEISE BLOCKED |
-| ATK-12 | Nicht-numerische Konto-ID | TEILWEISE BLOCKED |
+| ATK-10 | Kontoübergreifender Datenzugriff (keine Eigentümerprüfung) | EXPOSED |
+| ATK-11 | Typumwandlung nicht-boolescher `recurring`-Werte | PARTIALLY BLOCKED |
+| ATK-12 | Nicht-numerische Konto-ID | PARTIALLY BLOCKED |
 
 **Echte Schwachstellen, die vor der Produktion behoben werden müssen**:
 1. **ATK-01 / ATK-10** — Authentifizierung und Pro-Benutzer-Kontoeigentümerschaft hinzufügen
-2. **ATK-03 / ATK-09** — Saldo-Ausreichlichkeitsprüfung + DB-Transaktion in `createTransaction` hinzufügen
+2. **ATK-03 / ATK-09** — Deckungsprüfung + DB-Transaktion in `createTransaction` hinzufügen
 3. **ATK-05** — `(int)`-Cast durch `is_int()`-Prüfung für strikte Typprüfung ersetzen
 4. **ATK-11** — `(bool)`-Cast durch `is_bool()`-Prüfung ersetzen
 5. **ATK-12** — `ctype_digit()`-Guard für ID-Pfadparameter hinzufügen

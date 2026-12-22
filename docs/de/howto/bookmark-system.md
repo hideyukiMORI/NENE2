@@ -1,6 +1,6 @@
 # Lesezeichen-System
 
-Ermöglicht es Benutzern, Elemente in benannten Sammlungen zu speichern. Das Setzen von Lesezeichen ist idempotent — dasselbe Element zweimal mit einem Lesezeichen zu versehen gibt das vorhandene Lesezeichen ohne Fehler zurück.
+Ermöglicht es Benutzern, Elemente in benannten Sammlungen zu speichern. Das Setzen von Lesezeichen ist idempotent — dasselbe Element zweimal mit einem Lesezeichen zu versehen, gibt das vorhandene Lesezeichen ohne Fehler zurück.
 
 ## Überblick
 
@@ -110,7 +110,7 @@ CREATE TABLE bookmarks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-Für MySQL-Integrationstests `SET FOREIGN_KEY_CHECKS = 0` vor dem Löschen von Tabellen ausführen, um FK-Abhängigkeitsreihenfolge-Probleme zu vermeiden.
+Für MySQL-Integrationstests `SET FOREIGN_KEY_CHECKS = 0` vor dem Löschen von Tabellen ausführen, um Probleme mit der Reihenfolge der FK-Abhängigkeiten zu vermeiden.
 
 ## MySQL-Integrationstestmuster
 
@@ -151,7 +151,7 @@ protected function tearDown(): void
 | Ein Lesezeichen pro Benutzer pro Element | `UNIQUE (user_id, item_id)` DB-Constraint |
 | Race Condition beim Hinzufügen | `DatabaseConstraintException` abfangen → vorhandenes zurückgeben |
 | Benutzerisolation | Alle Abfragen filtern nach `user_id` |
-| Nicht vorhandenes entfernen | Gibt 404 zurück (nicht stillschweigend) |
+| Nicht Vorhandenes entfernen | Gibt 404 zurück (nicht stillschweigend) |
 
 ## Routenübersicht
 

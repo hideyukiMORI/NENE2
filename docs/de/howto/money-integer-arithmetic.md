@@ -1,6 +1,6 @@
 # How-to: Geldbeträge und Integer-Arithmetik
 
-> **Verwandte Szenarien**: DX Szenario 10, 23, 32, 36, 40, 43, 44, 50 — die am häufigsten genannte Quelle stiller Präzisionsfehler in Finanzszenarien.
+> **Verwandte Szenarien**: DX Szenario 10, 23, 32, 36, 40, 43, 44, 50 — Geldarithmetik ist in Finanzszenarien die am häufigsten genannte Quelle stiller Präzisionsfehler.
 
 Geldbeträge, die als Fließkommazahlen (`REAL` / `float`) gespeichert werden, akkumulieren Rundungsfehler. `1001 * 0.05` in IEEE 754 ergibt `50.049999999999997`, nicht `50.05`. Der korrekte Ansatz ist, Beträge als **Integer in der kleinsten Währungseinheit** zu speichern und zu berechnen (Yen für JPY, Cent für USD/EUR).
 
@@ -41,9 +41,9 @@ Beim Teilen von Integern muss entschieden werden, wie mit dem Rest umgegangen wi
 | Funktion | Verhalten | Beispiel: `intdiv(1, 3)` | Wann verwenden |
 |----------|----------|------------------------|-------------|
 | `intdiv($a, $b)` | Abschneiden gegen null | `0` | Plattformgebühren (Zahler behält Rest) |
-| `(int) round($a / $b)` | Halbrunden | `0` (rundet auf 0) | Rechnungsaufteilung, generisches Runden |
-| `(int) ceil($a / $b)` | Aufrunden (Decke) | `1` | Steuerberechnung (immer aufrunden für den Staat) |
-| `(int) floor($a / $b)` | Abrunden (Boden) | `0` | Gleich wie intdiv für positive Werte |
+| `(int) round($a / $b)` | Kaufmännisches Runden | `0` (rundet auf 0) | Rechnungsaufteilung, generisches Runden |
+| `(int) ceil($a / $b)` | Aufrunden (Ceiling) | `1` | Steuerberechnung (immer aufrunden für den Staat) |
+| `(int) floor($a / $b)` | Abrunden (Floor) | `0` | Gleich wie intdiv für positive Werte |
 
 ### Plattformgebühr (5 %) — wer behält den Rest?
 
@@ -76,7 +76,7 @@ $items = [100, 100, 100]; // 3 Artikel × 100 Yen
 $total = array_sum(array_map(fn($p) => (int)round($p * 1.1), $items)); // kann von intdiv(300 * 110, 100) abweichen
 ```
 
-Beim Speichern eines `tax_rate`-Werts diesen als **Basispunkte** (Integer, 1/10000) speichern: `10% = 1000 bps`. Vermeidet Fließkomma bei der Ratenspeicherung selbst.
+Beim Speichern eines `tax_rate`-Werts diesen als **Basispunkte** (Integer, 1/10000) speichern: `10% = 1000 bps`. Das vermeidet Fließkommawerte schon beim Speichern des Steuersatzes.
 
 ```sql
 tax_rate_bps INTEGER NOT NULL DEFAULT 1000  -- 10,00%
@@ -129,7 +129,7 @@ SELECT 5.0 / 100;   -- → 0.05 (reelle Division)
 SELECT 5 * 100 / 100;  -- → 5 (erst multiplizieren, dann dividieren — OK)
 ```
 
-**In PHP** mit PDO werden alle gebundenen Werte als Strings gesendet. SQLite konvertiert sie, aber:
+**In PHP** mit PDO werden alle gebundenen Werte als Strings gesendet. SQLite konvertiert sie, aber die Reihenfolge der Operationen spielt trotzdem eine Rolle:
 
 ```php
 // Sicher: erst multiplizieren, um Abschneiden zu vermeiden
@@ -162,7 +162,7 @@ $yearsElapsed = (int) floor(
 $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed);
 ```
 
-`intdiv` schneidet die jährliche Abschreibung ab, was bedeutet, dass das Anlagegut leicht weniger pro Jahr abschreibt und der Rest im letzten Jahr als zusätzliche Abschreibung erscheint. Das ist das Standardverhalten für die japanische lineare Abschreibung.
+`intdiv` schneidet die jährliche Abschreibung ab, was bedeutet, dass pro Jahr etwas weniger abgeschrieben wird und der Rest im letzten Jahr als zusätzliche Abschreibung erscheint. Das ist das Standardverhalten für die japanische lineare Abschreibung.
 
 ---
 
@@ -196,7 +196,7 @@ final readonly class MoneyResponse
 
 Vor dem Schreiben einer Geldberechnung diese Fragen beantworten:
 
-1. **Einheit**: Yen (kein Dezimal), Cent (1/100) oder Micropenny (1/1000)?
+1. **Einheit**: Yen (keine Nachkommastellen), Cent (1/100) oder Micropenny (1/1000)?
    → Als Integer in dieser Einheit speichern; die Einheit im Spaltennamen dokumentieren (`amount_yen`, `price_cents`).
 
 2. **Rundungsrichtung**: `intdiv` (abschneiden), `ceil`, `floor` oder `round`?
@@ -208,7 +208,7 @@ Vor dem Schreiben einer Geldberechnung diese Fragen beantworten:
 4. **Steuersatz-Speicherung**: Basispunkte (`INTEGER`) nicht Prozent (`REAL`)?
    → `1000` für 10 %, `800` für 8 %, niemals `0.10` oder `0.08`.
 
-5. **Kumulativ oder pro Transaktion**: Steuer pro Einzelposten oder pro Rechnungsgesamt akkumulieren?
+5. **Kumulativ oder pro Transaktion**: Steuer pro Einzelposten oder auf die Rechnungssumme berechnen?
    → Pro Transaktion (einzelnes `intdiv`) ist Standard für JPY-Rechnungen.
 
 ---

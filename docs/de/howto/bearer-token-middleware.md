@@ -4,7 +4,7 @@
 >
 > **VULN-Bewertung**: V-01 bis V-10 am Ende dieses Dokuments.
 
-Demonstriert die Verwendung von NENE2's `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) zum Schutz von Routen. Alle JWT-Validierungs-Randfälle werden von der Middleware behandelt; Controller empfangen dekodierte Claims nur über `nene2.auth.claims`.
+Demonstriert die Verwendung von NENE2s `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) zum Schutz von Routen. Alle JWT-Validierungs-Randfälle werden von der Middleware behandelt; Controller empfangen dekodierte Claims nur über `nene2.auth.claims`.
 
 ---
 
@@ -71,7 +71,7 @@ RFC-6750-Konformität ermöglicht es Clients, "kein Token" von "schlechtes Token
 
 ### V-03 — Abgelaufenes Token wiederverwenden ✅ SAFE
 
-**Risiko**: Ein abgelaufenes Token wird wiederholt, nachdem die Session ungültig sein sollte.
+**Risiko**: Ein abgelaufenes Token wird erneut eingespielt, nachdem die Session ungültig sein sollte.
 **Befund**: SAFE — Der `exp`-Claim wird validiert; Tokens mit `exp < time()` werden abgelehnt. `testExpiredTokenReturns401` bestätigt 401 mit `invalid_token` im `WWW-Authenticate`.
 
 ---
@@ -86,7 +86,7 @@ RFC-6750-Konformität ermöglicht es Clients, "kein Token" von "schlechtes Token
 ### V-05 — Falsches Authorization-Schema ✅ SAFE
 
 **Risiko**: Ein Angreifer sendet `Authorization: Basic dXNlcjpwYXNz` oder lässt das `Bearer `-Präfix weg.
-**Befund**: SAFE — Die Middleware akzeptiert nur Tokens mit `Bearer `-Präfix. `Basic` und bare Token-Strings geben beide 401 zurück.
+**Befund**: SAFE — Die Middleware akzeptiert nur Tokens mit `Bearer `-Präfix. `Basic` und reine Token-Strings geben beide 401 zurück.
 
 ---
 
@@ -120,7 +120,7 @@ RFC-6750-Konformität ermöglicht es Clients, "kein Token" von "schlechtes Token
 
 ### V-10 — Token ohne exp-Claim ✅ SAFE (akzeptabel)
 
-**Risiko**: Ein Token ohne `exp`-Claim wird ausgestellt und wird damit effektiv nicht ablaufend.
+**Risiko**: Ein Token ohne `exp`-Claim wird ausgestellt und läuft damit faktisch nie ab.
 **Befund**: SAFE (by design) — `LocalBearerTokenVerifier` validiert `exp` nur, wenn der Claim vorhanden ist. Tokens ohne `exp` werden akzeptiert. Dies ist ein bewusster Kompromiss für Service-to-Service-Szenarien; Produktions-Deployments sollten `exp` über einen strengeren Verifier durchsetzen, wenn nötig.
 
 ---

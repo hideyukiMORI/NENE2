@@ -210,5 +210,5 @@ src/Article/
 
 - [Tagging-System (M:N)](./tagging-system.md) — Ressource-zu-Tag M:N ohne typisierte Kanten
 - [Threaded Comments](./threaded-comments.md) — Selbstreferenzieller `parent_id`
-- [Hierarchical Data](./hierarchical-data.md) — Materialisierter Pfad-Tree
+- [Hierarchical Data](./hierarchical-data.md) — Baumstruktur mit materialisierten Pfaden
 - [User Follow System](./user-follow-system.md) — Gerichtetes M:N zwischen Benutzern

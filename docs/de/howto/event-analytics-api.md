@@ -69,7 +69,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 - `properties` muss ein JSON-Objekt sein (`is_array()`-Prüfung) — skalare Werte fallen auf `'{}'` zurück.
 - `occurred_at` wird vom Aufrufer angegeben oder standardmäßig auf jetzt gesetzt — keine serverseitige Erzwingung, dass es in einem gültigen Bereich liegt.
-- `JSON_THROW_ON_ERROR` stellt sicher, dass fehlerhaftes Zwischen-JSON sofort wirft anstatt `false` zu erzeugen.
+- `JSON_THROW_ON_ERROR` stellt sicher, dass fehlerhaftes Zwischen-JSON sofort eine Exception wirft, anstatt `false` zu erzeugen.
 
 Deserialisierung beim Lesen:
 ```php
@@ -114,7 +114,7 @@ $rows = $this->executor->fetchAll(
 ```
 
 `strftime('%Y-%m-%d', occurred_at)` kürzt den Zeitstempel auf ein Datum. `GROUP BY`
-auf demselben Ausdruck gruppiert alle Events desselben Tages. Beide `$from` und
+auf demselben Ausdruck gruppiert alle Events desselben Tages. Sowohl `$from` als auch
 `$to` sind parametrisiert — keine String-Konkatenation in das SQL.
 
 ### Pro-Typ-Event-Anzahl
@@ -195,7 +195,7 @@ Analytics-Betrachter). Wenn Statistiken absichtlich öffentlich sind, dies als D
 
 ### V-03 — `user_id` ist vom Benutzer angegeben: keine Identitätsverifikation
 
-**Risiko**: `user_id` wird direkt aus dem Request-Body ohne Beweis genommen, dass der
+**Risiko**: `user_id` wird direkt aus dem Request-Body ohne Nachweis übernommen, dass der
 Aufrufer diese Identität besitzt.
 
 ```json
@@ -236,7 +236,7 @@ weit in die Zukunft, was Zeitreihenstatistiken verzerrt.
 GET /events/by-property?key=x%22%5D+OR+1%3D1+--&value=y
 ```
 Wird zu: `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite interpretiert das Pfadargument
-als String-Literal, der an `json_extract` übergeben wird, nicht als SQL. Der Pfad wird nicht als SQL ausgeführt — er wird von SQLites JSON-Funktionen als String behandelt. Ungültige Pfade geben `NULL` zurück, daher gibt die Abfrage keine statt aller Zeilen zurück.
+als String-Literal, das an `json_extract` übergeben wird, nicht als SQL. Der Pfad wird nicht als SQL ausgeführt — er wird von SQLites JSON-Funktionen als String behandelt. Ungültige Pfade geben `NULL` zurück, daher gibt die Abfrage keine statt aller Zeilen zurück.
 
 **Beobachtet**: `json_extract()` behandelt das gesamte zweite Argument als Pfadausdruck.
 Fehlerhafte Pfade (`$.x"] OR 1=1 --`) geben für jede Zeile `NULL` zurück — keine SQL-Injection.
@@ -272,7 +272,7 @@ eine Event-Typ-Allowlist.
 GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 ```
 
-**Beobachtet**: Beide `$from` und `$to` werden als parametrisierte Werte gebunden (`?`-Platzhalter).
+**Beobachtet**: Sowohl `$from` als auch `$to` werden als parametrisierte Werte gebunden (`?`-Platzhalter).
 Die SQL-Engine behandelt sie als Literal-Strings, nicht als SQL-Fragmente.
 
 **Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern SQL-Injection über Datumparameter.
@@ -312,7 +312,7 @@ am Schreibendpunkt anwenden.
 
 **Risiko**: `GET /stats/unique-users` gibt die Anzahl der verschiedenen Benutzer-IDs pro Tag zurück.
 
-**Auswirkung**: Ohne Authentifizierung gibt dies täglich aktive Benutzeranzahlen preis — eine sensible
+**Auswirkung**: Ohne Authentifizierung gibt dies die Anzahl täglich aktiver Benutzer preis — eine sensible
 Geschäftskennzahl.
 
 **Urteil**: **EXPOSED** (gleiche Ursache wie V-02). Statistik-Endpunkte einschränken oder authentifizieren.

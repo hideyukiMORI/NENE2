@@ -10,10 +10,10 @@ Demonstriert eine Doppelbuchführungs-Kontobuch-API, die Geldbeträge als Intege
 
 | Methode | Pfad | Beschreibung |
 |--------|-----------------|---------------------------------------------|
-| `POST` | `/entries`      | Kontoeintrag erstellen (Kredit oder Debit)  |
+| `POST` | `/entries`      | Kontoeintrag erstellen (Gutschrift oder Belastung)  |
 | `GET`  | `/entries`      | Einträge auflisten (paginiert)              |
 | `GET`  | `/entries/{id}` | Einzelnen Eintrag abrufen                   |
-| `GET`  | `/balance`      | Saldo pro Währung (Kredit − Debit)          |
+| `GET`  | `/balance`      | Saldo pro Währung (Gutschriften − Belastungen)          |
 
 ---
 
@@ -49,7 +49,7 @@ $total = 10 + 20;     // int(30) — immer exakt
 
 Geldbeträge, die als `FLOAT` gespeichert werden, akkumulieren Rundungsfehler bei Summierungen und können nicht zuverlässig mit `===` verglichen werden. Integer-Kleinsteinheiten (Cent für USD/EUR, Yen für JPY) sind immer exakt. Die Anzeigekonvertierung (`$cents / 100.0`) erfolgt nur bei der Serialisierung, nicht in der Geschäftslogik.
 
-**Achtung**: `JPY` und ähnliche Währungen ohne Dezimalstellen speichern ganze Einheiten als "Cent" (d.h. ¥1000 = 1000 Cent). `formatDecimal()` in diesem FT verwendet standardmäßig 2 Dezimalstellen; eine Produktionsimplementierung sollte die Dezimalstellen der Währung nachschlagen.
+**Achtung**: `JPY` und ähnliche Währungen ohne Dezimalstellen speichern ganze Einheiten als "Cent" (d.h. ¥1000 = 1000 Cent). `formatDecimal()` in diesem FT verwendet immer 2 Dezimalstellen; eine Produktionsimplementierung sollte die Dezimalstellen der Währung nachschlagen.
 
 ---
 
@@ -93,7 +93,7 @@ enum EntryType: string
 }
 ```
 
-`EntryType::from('credit')` konvertiert bei der Hydration den DB-String in das Enum. Wenn die DB unerwarteterweise einen unbekannten Wert enthält, wirft `from()` — keine stille Korruption.
+`EntryType::from('credit')` konvertiert bei der Hydration den DB-String in das Enum. Wenn die DB unerwarteterweise einen unbekannten Wert enthält, wirft `from()` eine Exception — keine stille Korruption.
 
 `EntryType::tryFrom($value)` im Controller gibt `null` für unbekannte Werte zurück, was die Validierungsfehlerprüfung dann abfängt:
 
@@ -126,11 +126,11 @@ public function balanceByCurrency(): array
 ```
 
 Eine einzelne Abfrage berechnet drei Aggregate pro Währung:
-- `credit_cents`: Gesamtkredit
-- `debit_cents`: Gesamtdebit
+- `credit_cents`: Summe der Gutschriften
+- `debit_cents`: Summe der Belastungen
 - `balance_cents`: Nettosaldo (`Kredit − Debit`)
 
-`CASE WHEN type = 'credit' THEN amount_cents ELSE -amount_cents END` verwendet eine Vorzeichenumkehrung, um den Nettobetrag in einem Durchlauf zu berechnen. Ein negativer `balance_cents` bedeutet, dass Debits die Credits übersteigen.
+`CASE WHEN type = 'credit' THEN amount_cents ELSE -amount_cents END` verwendet eine Vorzeichenumkehrung, um den Nettobetrag in einem Durchlauf zu berechnen. Ein negativer `balance_cents` bedeutet, dass die Belastungen die Gutschriften übersteigen.
 
 **Alternative**: zwei Abfragen (`SELECT SUM WHERE type = 'credit'` und `SELECT SUM WHERE type = 'debit'`), in PHP zusammengeführt. Der Einzelabfrage-Ansatz ist effizienter und hält die Subtraktion in SQL.
 
@@ -166,7 +166,7 @@ private function serialize(Entry $entry): array
 }
 ```
 
-Sowohl `amount_cents` (Integer) als auch `amount` (formatiertes Dezimal) werden zurückgegeben. Clients, die Berechnungen durchführen, sollten `amount_cents` verwenden; Anzeige-UIs können `amount` verwenden.
+Sowohl `amount_cents` (Integer) als auch `amount` (formatierte Dezimalzahl) werden zurückgegeben. Clients, die Berechnungen durchführen, sollten `amount_cents` verwenden; Anzeige-UIs können `amount` verwenden.
 
 ---
 
@@ -192,8 +192,8 @@ EUR-Saldo: 500,00 − 200,00 = 300,00 EUR. USD-Saldo: 1500,00 − 750,00 = 750,0
 
 | Speicheransatz | Präzision | Kompromisse |
 |---|---|---|
-| `INTEGER`-Cent | Exakt | Erfordert Anzeigekonvertierung; Währung muss Dezimalstellen angeben |
-| `DECIMAL(19,4)` | Exakt | DB-nativ; nicht in SQLite verfügbar; Format für Anzeige |
+| `INTEGER`-Cent | Exakt | Erfordert Anzeigekonvertierung; die Anzahl der Dezimalstellen jeder Währung muss bekannt sein |
+| `DECIMAL(19,4)` | Exakt | DB-nativ; nicht in SQLite verfügbar; für die Anzeige formatieren |
 | `FLOAT`/`REAL` | Verlustbehaftet | Niemals für Geld verwenden — Rundungsfehler akkumulieren sich |
 | `TEXT` ("10.50") | Entf. | Sortierung und Summierung erfordern Casting; keine Arithmetik in SQL |
 

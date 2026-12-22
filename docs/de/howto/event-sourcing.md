@@ -126,7 +126,7 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 |---|---|
 | Event-Unveränderlichkeit | Kein DELETE/UPDATE-Endpunkt für Events |
 | Betragsbereich | 1–1.000.000.000 (int) — lehnt Floats und Überlauf-Werte ab |
-| Unzureichende Mittel | Kontostand vor Abhebung wiedergegeben; 422 wenn unzureichend |
+| Unzureichende Mittel | Kontostand wird vor der Abhebung durch Wiedergabe berechnet; 422 wenn unzureichend |
 | Cross-Account-Isolation | Alle Abfragen filtern nach aggregate_id |
 | Payload-Injection | Payload immer `['amount' => int]`; keine benutzerkontrollierten Schlüssel |
 | Event-Typ-Injection | Event-Typ immer aus Konstanten; kein benutzerkontrollierter event_type |

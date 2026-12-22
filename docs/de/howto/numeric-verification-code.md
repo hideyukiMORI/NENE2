@@ -8,7 +8,7 @@
 
 Ein Kontaktverifizierungsablauf (E-Mail oder Telefon):
 
-1. **Code anfordern** — Server generiert einen zufälligen 6-stelligen Code, liefert ihn außerhalb des Bandes
+1. **Code anfordern** — Server generiert einen zufälligen 6-stelligen Code, stellt ihn Out-of-Band zu
 2. **Code einreichen** — Benutzer reicht den Code ein; max. 3 Versuche vor der Sperrung
 3. **Statusprüfung** — Überprüfen, ob eine Verifizierung abgeschlossen wurde
 
@@ -16,7 +16,7 @@ Sicherheitsgarantien:
 
 | Bedenken | Technik |
 |---|---|
-| Brute Force | 3 max. Versuche → 429 Gesperrt |
+| Brute Force | Max. 3 Versuche → 429 Gesperrt |
 | Timing-Angriff | `hash_equals()` zeitkonstanter Vergleich |
 | Code-Replay | Verifizierter Code gibt 410 Gone zurück |
 | Benutzer-Enumeration | `POST /verifications` gibt immer 202 zurück |
@@ -84,7 +84,7 @@ return ['verification' => $v, 'plainCode' => $plainCode];
 $valid = hash_equals($v->codeHash, hash('sha256', $submittedCode));
 ```
 
-**Warum nicht `===`:** `===` schließt kurz beim ersten Mismatch — ein Angreifer kann Timing-Unterschiede zwischen "erster Byte falsch" und "alle Bytes falsch" messen, um den korrekten Code zeichenweise einzugrenzen. `hash_equals()` ist zeitkonstant unabhängig davon, wo der Mismatch auftritt.
+**Warum nicht `===`:** `===` bricht beim ersten Mismatch ab (Short-Circuit) — ein Angreifer kann Timing-Unterschiede zwischen "erstes Byte falsch" und "alle Bytes falsch" messen, um den korrekten Code zeichenweise einzugrenzen. `hash_equals()` ist zeitkonstant unabhängig davon, wo der Mismatch auftritt.
 
 ---
 
@@ -115,7 +115,7 @@ public function check(int $id, string $submittedCode): string
 }
 ```
 
-Das Inkrementieren der Versuche **vor** dem Vergleich stellt sicher, dass ein gleichzeitiger Race-Angriff zur Prüfung desselben Codes das Limit nicht umgehen kann.
+Das Inkrementieren der Versuche **vor** dem Vergleich stellt sicher, dass gleichzeitige Anfragen, die denselben Code prüfen, das Limit nicht umgehen können.
 
 ---
 
@@ -139,7 +139,7 @@ private function handleRequest(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-Ein 404 oder 422 für einen unbekannten Kontakt leckt "dieser Kontakt ist nicht registriert." Immer 202.
+Ein 404 oder 422 für einen unbekannten Kontakt verrät: "Dieser Kontakt ist nicht registriert." Immer 202.
 
 ---
 

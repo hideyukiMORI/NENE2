@@ -37,7 +37,7 @@ Erstellen Sie `docs/mcp/tools.json`. Jeder Eintrag in `tools` entspricht einem A
 
 | Stufe | Bedeutung |
 |---|---|
-| `read` | Sicher ohne Nebenwirkungen (GET-Anfragen) |
+| `read` | Gefahrlos aufrufbar, ohne Nebenwirkungen (GET-Anfragen) |
 | `write` | Erstellt oder modifiziert Daten (POST / PUT / PATCH) |
 | `admin` | Verwaltungsvorgang — mit Vorsicht verwenden |
 | `destructive` | Löscht Daten dauerhaft — erfordert explizite Bestätigung |

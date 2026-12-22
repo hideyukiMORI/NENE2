@@ -51,7 +51,7 @@ CREATE INDEX IF NOT EXISTS idx_versions_document ON document_versions(document_i
 
 ## Aktuelle Version mit JOIN abrufen
 
-Die List- und Show-Abfragen verwenden einen `LEFT JOIN` gefiltert auf `is_current = 1`, um die aktuelle Version in einer einzigen Abfrage abzurufen:
+Die List- und Show-Abfragen verwenden einen auf `is_current = 1` gefilterten `LEFT JOIN`, um die aktuelle Version in einer einzigen Abfrage abzurufen:
 
 ```php
 $row = $this->executor->fetchOne(
@@ -64,13 +64,13 @@ $row = $this->executor->fetchOne(
 );
 ```
 
-`LEFT JOIN ... AND dv.is_current = 1` — die Join-Bedingung filtert auf die aktuelle Version. Ein Dokument ohne Versionen gibt eine `NULL`-Join-Zeile zurück, die als `currentVersion: null` hydriert wird.
+`LEFT JOIN ... AND dv.is_current = 1` — die Join-Bedingung filtert auf die aktuelle Version. Bei einem Dokument ohne Versionen sind die gejointen Spalten `NULL`, was als `currentVersion: null` hydriert wird.
 
 ---
 
 ## Version hinzufügen: Drei-Schritt-Transaktion
 
-Das Hinzufügen einer Version erfordert drei aufeinanderfolgende Operationen, eingeschlossen in eine Transaktion:
+Das Hinzufügen einer Version erfordert vier aufeinanderfolgende Operationen, eingeschlossen in eine Transaktion:
 
 ```php
 public function addVersion(int $documentId, string $content, string $now): Document
@@ -163,7 +163,7 @@ Die Exception wird innerhalb des Transaktions-Closures geworfen. Der Exception-H
 
 ## NENE2-Builtins: PaginationQueryParser und PaginationResponse
 
-List-Endpunkte verwenden NENE2's Paginierungs-Helfer:
+List-Endpunkte verwenden die Paginierungs-Helfer von NENE2:
 
 ```php
 private function listDocuments(ServerRequestInterface $request): ResponseInterface
@@ -189,7 +189,7 @@ private function listDocuments(ServerRequestInterface $request): ResponseInterfa
 
 ## NENE2-Builtins: ValidationException und ValidationError
 
-Eingabevalidierung verwendet NENE2's strukturierte Validierungs-Helfer:
+Eingabevalidierung verwendet die strukturierten Validierungs-Helfer von NENE2:
 
 ```php
 $errors = [];
@@ -204,7 +204,7 @@ if ($errors !== []) {
 }
 ```
 
-`ValidationException` wird von NENE2's Error-Handler abgefangen und in eine `422 Unprocessable Entity` Problem Details-Antwort mit einem strukturierten `errors`-Array umgewandelt — identisch mit dem Aufruf von `ProblemDetailsResponseFactory::create()` mit `errors`-Erweiterung, aber über den Exception-basierten Pfad.
+`ValidationException` wird vom Error-Handler von NENE2 abgefangen und in eine `422 Unprocessable Entity` Problem Details-Antwort mit einem strukturierten `errors`-Array umgewandelt — identisch mit dem Aufruf von `ProblemDetailsResponseFactory::create()` mit `errors`-Erweiterung, aber über den Exception-basierten Pfad.
 
 ---
 

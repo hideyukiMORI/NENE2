@@ -5,7 +5,7 @@
 > Notizen können permanent gelöscht werden); 14 Tests PASS.
 
 Diese Anleitung zeigt, wie drei Löschzustände implementiert werden: aktiv, soft-gelöscht
-(wiederherstellbar) und dauerhaft gelöscht (weg). Vergleiche mit
+(wiederherstellbar) und dauerhaft gelöscht (weg). Siehe zum Vergleich
 `docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog), das eine dedizierte
 Papierkorb-Ansicht und Massen-Purge hinzufügt.
 
@@ -166,4 +166,4 @@ verhindert versehentliche Hard Deletes aus dem aktiven Zustand.
 | 200 bei Wiederherstellen einer aktiven Notiz zurückgeben | Aufrufer kann nicht feststellen ob die Wiederherstellung nötig war; 404 signalisiert „nicht im Papierkorb" |
 | Kein Index auf `deleted_at` | Vollständiger Tabellen-Scan für jede Listenabfrage; `WHERE deleted_at IS NULL` ist ohne Index langsam |
 | Bei `DELETE /notes/{id}` sofort hard-deleten | Keine Wiederherstellung möglich; zuerst Soft Delete verwenden |
-| `deleted_at` in aktiver Liste ausgeben | Clients sehen das Feld; visualisiert Antworten unübersichtlich; herausfiltern oder `null` verwenden |
+| `deleted_at` in aktiver Liste ausgeben | Clients sehen das Feld; macht Antworten optisch unübersichtlich; herausfiltern oder `null` verwenden |

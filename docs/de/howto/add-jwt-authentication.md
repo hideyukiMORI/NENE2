@@ -4,7 +4,7 @@ Diese Anleitung zeigt, wie Sie JWT Bearer-Authentifizierung zu einer NENE2-Anwen
 Benutzerregistrierung, Login (Token-Ausstellung) und geschützte Endpunkte.
 
 **Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung mit mindestens einer Route.
-Falls nicht, beginnen Sie mit [Eine benutzerdefinierte Route hinzufügen](./add-custom-route.md).
+Falls nicht, beginnen Sie mit [Eine Route hinzufügen](./add-custom-route.md).
 
 ---
 
@@ -17,9 +17,9 @@ JWT-Issuer, die Verifier-Verdrahtung und die Domain-Logik bereit.
 |---|---|
 | `TokenIssuerInterface` | Vertrag für die Ausstellung eines signierten JWT |
 | `TokenVerifierInterface` | Vertrag für die Verifikation eines JWT und Rückgabe der Claims |
-| `LocalBearerTokenVerifier` | Entwicklungs-HS256-Implementierung (beide Interfaces) |
-| `BearerTokenMiddleware` | PSR-15-Middleware, die Bearer-Token auf Requests erzwingt |
-| `RuntimeApplicationFactory` | Akzeptiert beliebige `MiddlewareInterface` als `$authMiddleware` |
+| `LocalBearerTokenVerifier` | HS256-Implementierung beider Interfaces, nur für die Entwicklung |
+| `BearerTokenMiddleware` | PSR-15-Middleware, die für Requests ein Bearer-Token verlangt |
+| `RuntimeApplicationFactory` | Akzeptiert jede `MiddlewareInterface`-Implementierung als `$authMiddleware` |
 
 ---
 

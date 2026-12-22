@@ -2,7 +2,7 @@
 
 Fensterfunktionen berechnen einen Wert über eine Menge von Zeilen *bezogen auf die aktuelle Zeile*, ohne sie zu einer einzigen Gruppe zusammenzufassen (wie es `GROUP BY` tut). Sie sind das richtige Werkzeug für **Rangbildung**, **laufende Summen** und **Periodenvergleich** — drei Muster, die in PHP im Nachhinein umständlich und langsam sind.
 
-SQLite unterstützt Fensterfunktionen seit **3.25.0** (2018). NENE2 wird mit dem in PHP gebündelten SQLite ausgeliefert, das deutlich darüber hinaus ist; MySQL 8.0+ und PostgreSQL unterstützen ebenfalls dieselbe Syntax, sodass diese Abfragen über die drei Adapter portierbar sind, die NENE2 anvisiert.
+SQLite unterstützt Fensterfunktionen seit **3.25.0** (2018). NENE2 wird mit dem in PHP gebündelten SQLite ausgeliefert, das deutlich neuer ist; MySQL 8.0+ und PostgreSQL unterstützen ebenfalls dieselbe Syntax, sodass diese Abfragen über die drei Adapter portierbar sind, die NENE2 anvisiert.
 
 Sie führen sie über `DatabaseQueryExecutorInterface::fetchAll()` aus wie jede andere Leseabfrage — es gibt keine spezielle Framework-Unterstützung zu verdrahten.
 

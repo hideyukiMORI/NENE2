@@ -6,7 +6,7 @@ Ein Bulk-Endpunkt akzeptiert mehrere Ressourcen in einer einzigen Anfrage — da
 
 ## 1. Schema
 
-Der Request-Body wickelt Items in einem benannten Array-Key ein, damit der Envelope Metadaten tragen kann:
+Der Request-Body verpackt die Items unter einem benannten Array-Key, damit der Envelope Metadaten tragen kann:
 
 ```json
 {
@@ -17,7 +17,7 @@ Der Request-Body wickelt Items in einem benannten Array-Key ein, damit der Envel
 }
 ```
 
-Die Antwort gibt die Anzahl der erstellten Elemente und die erstellten Items zurück:
+Die Antwort gibt die Anzahl der erstellten Items und die Items selbst zurück:
 
 ```json
 { "created": 2, "scores": [ /* ... */ ] }
@@ -164,12 +164,12 @@ public function bulkCreate(array $entries, string $now): array
 }
 ```
 
-> **Atomizität**: Die obige Schleife fügt eine Zeile nach der anderen ein. In `DatabaseTransactionManagerInterface::transactional()` einwickeln, wenn Alles-oder-Nichts-Verhalten benötigt wird — siehe [use-transactions.md](use-transactions.md).
+> **Atomizität**: Die obige Schleife fügt eine Zeile nach der anderen ein. Die Schleife in `DatabaseTransactionManagerInterface::transactional()` kapseln, wenn Alles-oder-Nichts-Verhalten benötigt wird — siehe [use-transactions.md](use-transactions.md).
 
 ---
 
 ## 6. Verwandte Anleitungen
 
 - [`add-pagination.md`](add-pagination.md) — Listenendpunkt-Muster
-- [`use-transactions.md`](use-transactions.md) — Bulk-Inserts in einer Transaktion einwickeln
+- [`use-transactions.md`](use-transactions.md) — Bulk-Inserts in eine Transaktion einschließen
 - [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — domänenspezifische 404/409

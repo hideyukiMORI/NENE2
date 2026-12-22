@@ -125,7 +125,7 @@ Alle Filterparameter sind optional. Null bedeutet "kein Filter auf dieser Dimens
 
 | Anti-Muster | Risiko |
 |---|---|
-| `/expenses/{id}` vor `/expenses/summary` registrieren | `"summary"` wird als `id` abgeglichen; Summary-Endpunkt nicht erreichbar |
+| `/expenses/{id}` vor `/expenses/summary` registrieren | `"summary"` wird als `id` interpretiert; Summary-Endpunkt nicht erreichbar |
 | `amount` als FLOAT speichern | Gleitkommagenauigkeit: `0.1 + 0.2 ≠ 0.3`; Integer-Cent verwenden |
 | Beliebigen Datumsstring akzeptieren (ISO 8601 mit Zeit) | Inkonsistente Datumsvergleiche in WHERE-Klauseln |
 | Geschlossenes Kategorie-Enum | Neue Kategorien erfordern Schemamigration |

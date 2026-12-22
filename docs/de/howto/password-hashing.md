@@ -1,6 +1,6 @@
 # How-to: Passwort-Hashing
 
-Passwörter sicher speichern und verifizieren mit PHPs nativen `password_hash()` / `password_verify()` mit NENE2.
+Passwörter sicher speichern und verifizieren mit PHPs nativen `password_hash()` / `password_verify()` in NENE2.
 
 ---
 
@@ -21,7 +21,7 @@ if (!password_verify($inputPassword, $user->passwordHash)) {
 
 ## Algorithmus: immer `PASSWORD_ARGON2ID` verwenden
 
-`PASSWORD_DEFAULT` ist ab PHP 8.4 immer noch `bcrypt`. Argon2id ist speicher-hart und widersteht GPU/ASIC-Angriffen.
+`PASSWORD_DEFAULT` ist ab PHP 8.4 immer noch `bcrypt`. Argon2id ist speicherintensiv und widersteht GPU/ASIC-Angriffen.
 
 ```php
 // ❌ PASSWORD_DEFAULT = bcrypt — anfälliger für GPU-Brute-Force
@@ -37,7 +37,7 @@ Argon2id erfordert PHP 7.3+. NENE2 erfordert PHP 8.4, also ist es immer verfügb
 
 ## UNIQUE-Verletzungen erkennen: `DatabaseConstraintException`
 
-NEENEs `PdoDatabaseQueryExecutor` verpackt alle Constraint-Verletzungen (UNIQUE, FK, NOT NULL) in `DatabaseConstraintException` bevor das erneute Werfen erfolgt. `\PDOException` direkt abfangen funktioniert **nicht**.
+NENE2s `PdoDatabaseQueryExecutor` verpackt alle Constraint-Verletzungen (UNIQUE, FK, NOT NULL) in `DatabaseConstraintException`, bevor die Exception erneut geworfen wird. `\PDOException` direkt abfangen funktioniert **nicht**.
 
 ```php
 use Nene2\Database\DatabaseConstraintException;
@@ -108,7 +108,7 @@ if (!password_verify($password, $hashToCheck) || $user === null) {
 }
 ```
 
-Der Dummy-Hash **muss** ein gültiger Argon2id-Format-String sein, der mit `$argon2id$` beginnt. Falls nicht, bricht `password_verify()` kurz ab und gibt sofort `false` zurück, was das Timing-Leck wiederherstellt.
+Der Dummy-Hash **muss** ein gültiger Argon2id-Format-String sein, der mit `$argon2id$` beginnt. Falls nicht, bricht `password_verify()` vorzeitig ab und gibt sofort `false` zurück, was das Timing-Leck wiederherstellt.
 
 ---
 
@@ -155,7 +155,7 @@ return $this->json->create([
 
 ## `RouteRegistrar::register()`-Namenskonflikt
 
-NEENEs `RouteRegistrar`-Vertrag erfordert eine öffentliche `register(Router $router)`-Methode. Einen Routen-Handler **nicht** `register()` nennen — PHP lehnt den doppelten Methodennamen ab.
+Der `RouteRegistrar`-Vertrag von NENE2 erfordert eine öffentliche `register(Router $router)`-Methode. Einen Routen-Handler **nicht** `register()` nennen — PHP lehnt den doppelten Methodennamen ab.
 
 ```php
 // ❌ Fataler Fehler: Cannot redeclare RouteRegistrar::register()
@@ -173,7 +173,7 @@ private function handleRegister(...) { ... }
 
 - [ ] `password_hash()` mit `PASSWORD_ARGON2ID` wird verwendet (nicht MD5, SHA-1, bcrypt oder `PASSWORD_DEFAULT`)
 - [ ] `password_verify()` wird für Vergleiche verwendet (nicht `===`, `hash_equals()` oder benutzerdefinierter Vergleich)
-- [ ] `password_verify()` läuft auch wenn der Benutzer nicht gefunden wird (Dummy-Hash-Muster)
+- [ ] `password_verify()` läuft auch dann, wenn der Benutzer nicht gefunden wird (Dummy-Hash-Muster)
 - [ ] `DatabaseConstraintException` wird für doppelte E-Mail/Benutzername-Erkennung abgefangen
 - [ ] `password_hash` / `password`-Felder sind aus allen API-Antworten ausgeschlossen
 - [ ] Login gibt 401 (nicht 404) für unbekannte E-Mail zurück — niemals verraten, ob die E-Mail existiert

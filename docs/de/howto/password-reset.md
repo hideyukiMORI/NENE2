@@ -127,7 +127,7 @@ public function toArray(): array
 }
 ```
 
-`user_id` zu exponieren würde das Reset-Token mit einer Benutzer-Konto-ID verknüpfen, was unnötig ist, da das Token selbst die Autorisierungsanmeldedaten ist.
+`user_id` zu exponieren würde das Reset-Token mit einer Benutzer-Konto-ID verknüpfen, was unnötig ist, da das Token selbst der Autorisierungsnachweis ist.
 
 ## Sicherheitseigenschaften
 
@@ -138,7 +138,7 @@ public function toArray(): array
 | Benutzer-Enumeration | Immer 202 von `POST /password-reset` |
 | Ablauf | 1 Stunde; bei GET und POST geprüft |
 | Einmalige Verwendung | `used_at` bei Abschluss gesetzt; 409 bei Wiederverwendung |
-| Altes Token invalidieren | Vorherige ungenutzte Tokens bei neuer Anfrage auf verwendet gesetzt |
+| Altes Token invalidieren | Vorherige ungenutzte Tokens bei neuer Anfrage als verwendet markiert |
 | Antwort-Leck | `user_id` und `token_hash` aus allen Antworten ausgeschlossen |
 | Passwort-Hashing | Argon2id |
 

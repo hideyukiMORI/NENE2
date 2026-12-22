@@ -48,7 +48,7 @@ Oder im `scripts`-Abschnitt von `composer.json` festlegen, damit es konsistent a
 
 ### Falsch-Positives unterdrücken
 
-Wenn PHPStan ein Falsch-Positives ausgibt, das nicht behoben werden kann (z.B. eine PHPDoc-Inkongruenz in einer Vendor-Klasse), ein Inline-Ignore verwenden:
+Wenn PHPStan ein False Positive ausgibt, das nicht behoben werden kann (z.B. eine PHPDoc-Inkongruenz in einer Vendor-Klasse), ein Inline-Ignore verwenden:
 
 ```php
 /** @phpstan-ignore-next-line */

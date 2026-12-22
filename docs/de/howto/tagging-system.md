@@ -58,7 +58,7 @@ public function setPostTags(int $postId, array $tagNames): array
 }
 ```
 
-- Löschen-dann-Einfügen macht die Operation idempotent: sie zweimal mit demselben Payload aufzurufen hat dasselbe Ergebnis.
+- Löschen-dann-Einfügen macht die Operation idempotent: ein zweimaliger Aufruf mit demselben Payload führt zum selben Ergebnis.
 - `INSERT OR IGNORE` verhindert einen DB-Fehler, wenn derselbe Tag-Name zweimal im Request-Body vorkommt.
 - Unbekannte Tag-Namen werden stillschweigend übersprungen — der Client muss Tags erstellen, bevor er sie zuweist.
 - Um alle Tags zu löschen, `{"tags": []}` senden.
@@ -145,4 +145,4 @@ Dann Tags für das Ergebnis-Set mit der `IN`-Abfrage oben stapelweise laden.
 - Tags sind anwendungsverwaltete Entitäten, kein freier Text. Clients erstellen Tags zuerst, dann weisen sie sie zu.
 - Unbekannte Tag-Namen in `PUT /posts/{id}/tags` werden stillschweigend ignoriert. Dies vermeidet einen Round-Trip zur Vorab-Validierung von Namen.
 - Tag-Namen sind in Antworten alphabetisch sortiert für deterministische Ausgabe.
-- `GET /tags/{name}/posts` gibt 404 zurück, wenn der Tag nicht existiert, und unterscheidet so „Tag unbekannt" von „Tag existiert, aber hat keine Beiträge" (was 200 mit leerem Array zurückgibt).
+- `GET /tags/{name}/posts` gibt 404 zurück, wenn der Tag nicht existiert, und unterscheidet so „Tag unbekannt" von „Tag existiert, hat aber keine Beiträge" (was 200 mit leerem Array zurückgibt).

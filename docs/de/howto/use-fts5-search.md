@@ -151,7 +151,7 @@ FTS5-Abfragesyntax:
 | `one OR two` | OR: eines muss vorhanden sein |
 | `one NOT two` | NOT: erstes vorhanden, zweites abwesend |
 | `"one two"` | Phrase: exakte aufeinanderfolgende Reihenfolge |
-| `one*` | Präfix: trifft `one`, `ones`, `only` (Präfix-Match auf `one`) |
+| `one*` | Präfix: trifft `one`, `ones` und jeden anderen Begriff, der mit `one` beginnt |
 | `title:query` | Spaltenfilter: Match auf die `title`-Spalte beschränken |
 
 > **Hinweis**: `NOT` muss großgeschrieben sein. Kleingeschriebenes `not` wird als Suchbegriff behandelt.

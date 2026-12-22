@@ -11,8 +11,8 @@ indem Sie `ThrottleMiddleware` und `RateLimitStorageInterface` verwenden.
 
 > **Warnung**: `InMemoryRateLimitStorage` (unten im Schnellstart gezeigt) ist **nicht für den
 > Produktionsbetrieb geeignet**. PHP-FPM startet mehrere Worker-Prozesse, und jeder Prozess hat
-> seinen eigenen In-Memory-Speicher. Ein Client, der gleichzeitig 10 Worker trifft, wird pro
-> Worker nur einmal gezählt — das Limit wird damit faktisch umgangen. Verwenden Sie in jedem
+> seinen eigenen In-Memory-Speicher. Ein Client, dessen Anfragen sich auf 10 Worker verteilen, wird von jedem
+> Worker separat gezählt — das Limit wird damit faktisch umgangen. Verwenden Sie in jedem
 > Mehrprozess- oder Mehrserver-Deployment ein gemeinsames Speicher-Backend (Redis, Memcached
 > oder eine Datenbank).
 >
@@ -142,7 +142,7 @@ final class RedisRateLimitStorage implements RateLimitStorageInterface
 
 ## Designentscheidungen
 
-Siehe [ADR 0010](/adr/0010-rate-limiting) für die Begründung hinter:
+Siehe [ADR 0010](/adr/0010-rate-limiting) für die Begründung folgender Entscheidungen:
 - Wahl des Fixed-Window-Algorithmus
 - IP-basierter Standardschlüssel
 - Header-Konventionen (`X-RateLimit-*`, `Retry-After`)

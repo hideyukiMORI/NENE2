@@ -1,6 +1,6 @@
 # SQL-Injection-Abwehr
 
-NEne2-Datenbankm methoden (`execute`, `insert`, `fetchOne`, `fetchAll`) verwenden intern PDO Prepared
+NENE2-Datenbankmethoden (`execute`, `insert`, `fetchOne`, `fetchAll`) verwenden intern PDO Prepared
 Statements. Jeder Wert, der im `$parameters`-Array übergeben wird, wird als PDO-Parameter gebunden —
 niemals in den SQL-String interpoliert.
 

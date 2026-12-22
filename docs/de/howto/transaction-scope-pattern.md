@@ -130,8 +130,8 @@ public function decrement(int $productId, int $qty): void
 ```
 
 Das Lesen-dann-Schreiben-Muster (`getStock()` + `UPDATE`) ist von sich aus nicht atomar —
-eine gleichzeitige Anfrage könnte denselben Bestand lesen und beide erfolgreich sein. Für den
-Produktionseinsatz in einem `SELECT ... FOR UPDATE` (MySQL) einwickeln oder `UPDATE ... WHERE stock >= ?`
+eine gleichzeitige Anfrage könnte denselben Bestand lesen, sodass beide erfolgreich sind. Für den
+Produktionseinsatz die Zeile mit `SELECT ... FOR UPDATE` (MySQL) sperren oder `UPDATE ... WHERE stock >= ?`
 als optimistische Prüfung verwenden:
 
 ```sql
@@ -155,7 +155,7 @@ return $orders->create($items); // nur erreicht, wenn alle Decrements erfolgreic
 ```
 
 Wenn das **erste** Element fehlschlägt, werden keine Inventaränderungen vorgenommen. Wenn das **letzte**
-Element fehlschlägt, werden alle vorherigen Decrements zurückgerollt. Die Test-Suite verifiziert beide Fälle:
+Element fehlschlägt, werden alle vorherigen Dekremente zurückgerollt. Die Test-Suite verifiziert beide Fälle:
 
 ```php
 // Widget: 10 Bestand; Gadget: 1 Bestand. Bestellung [Widget×3, Gadget×5] schlägt bei Gadget fehl.
@@ -184,7 +184,7 @@ try {
 }
 ```
 
-`transactional()` fängt die Exception ab, ruft `ROLLBACK` auf, dann wirft es erneut. Der Aufrufer
+`transactional()` fängt die Exception ab, ruft `ROLLBACK` auf und wirft sie dann erneut. Der Aufrufer
 fängt die erneut geworfene Exception ab und ordnet sie einer Problem-Details-Antwort zu.
 
 ---
@@ -233,6 +233,6 @@ JSON-Integer-Werte zu PHP `int`, daher funktioniert `is_int()` korrekt für JSON
 
 - [`transactions.md`](transactions.md) — `DatabaseTransactionManagerInterface`-API-Referenz
 - [`use-transactions.md`](use-transactions.md) — Transaktionen zu einem bestehenden Endpunkt hinzufügen
-- [`budget-tracking.md`](budget-tracking.md) — Geldmittel mit Transaktion übertragen (Zwei-Konto-Bilanznaktualisierung)
+- [`budget-tracking.md`](budget-tracking.md) — Geldmittel mit Transaktion übertragen (Saldoaktualisierung zweier Konten)
 - [`order-management.md`](order-management.md) — Vollständiger Bestell-Lebenszyklus (erstellen, Status, stornieren)
 - [`optimistic-locking.md`](optimistic-locking.md) — Race-Condition-Prävention ohne Transaktionen

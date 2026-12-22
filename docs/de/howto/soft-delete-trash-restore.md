@@ -168,7 +168,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-01 — Hard Delete ohne vorherigen Soft Delete 🚫 BLOCKIERT
 
 **Angriff**: Angreifer ruft `DELETE /notes/1/permanent` auf einer aktiven (noch nicht soft-gelöschten) Notiz auf.
-**Ergebnis**: BLOCKIERT — `DELETE /notes/{id}/permanent` prüft `deleted_at IS NOT NULL` vor dem Fortfahren. Aktive Notizen geben 404 an den permanent-delete-Endpunkt zurück; nur Papierkorb-Elemente können hard-deleted werden.
+**Ergebnis**: BLOCKIERT — `DELETE /notes/{id}/permanent` prüft `deleted_at IS NOT NULL` vor dem Fortfahren. Der Permanent-Delete-Endpunkt gibt für aktive Notizen 404 zurück; nur Papierkorb-Elemente können hard-deleted werden.
 
 ---
 
@@ -196,7 +196,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-05 — Aktive Notiz wiederherstellen (Zustand korrumpieren) 🚫 BLOCKIERT
 
 **Angriff**: Angreifer ruft `POST /notes/1/restore` auf einer aktiven (nicht-gelöschten) Notiz auf, um `deleted_at = null` unbedingt zu erzwingen.
-**Ergebnis**: BLOCKIERT — `restore` fragt `WHERE id = ? AND deleted_at IS NOT NULL` ab. Aktive Notizen passen nicht → 404. Idempotent: eine bereits-aktive Notiz wiederherzustellen ist ein No-Op 404.
+**Ergebnis**: BLOCKIERT — `restore` fragt `WHERE id = ? AND deleted_at IS NOT NULL` ab. Aktive Notizen passen nicht → 404. Idempotent: eine bereits aktive Notiz wiederherzustellen, ist ein No-Op mit 404.
 
 ---
 
@@ -223,7 +223,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ### ATK-09 — Race: Wiederherstellen dann sofort Purge 🚫 BLOCKIERT
 
-**Angriff**: Angreifer wetteifert `POST /notes/1/restore` und `POST /notes/trash/purge`, um eine Notiz mitten im Wiederherstellen zu zerstören.
+**Angriff**: Angreifer lässt `POST /notes/1/restore` und `POST /notes/trash/purge` gegeneinander laufen, um eine Notiz mitten im Wiederherstellen zu zerstören.
 **Ergebnis**: BLOCKIERT — Jede Operation ist eine einzelne atomare DB-Transaktion. Das Purge führt `DELETE WHERE deleted_at IS NOT NULL` aus; das Wiederherstellen setzt `deleted_at = NULL`. Eines gewinnt und die Notiz endet in einem konsistenten Zustand.
 
 ---
@@ -238,14 +238,14 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-11 — Titel zu lang (Speichermissbrauch) ⚠️ EXPONIERT
 
 **Angriff**: Angreifer reicht eine 10 MB lange Titelzeichenkette ein, um den Datenbankspeicher zu erschöpfen.
-**Ergebnis**: EXPONIERT — Es wird keine maximale Länge für `title` oder `body` erzwungen. Abhilfe: `MAX_TITLE_LENGTH` (z.B. 500 Zeichen) und `MAX_BODY_LENGTH` (z.B. 100.000 Zeichen) hinzufügen und 422 zurückgeben wenn überschritten. Request-Size-Middleware bietet einen sekundären Schutz.
+**Ergebnis**: EXPONIERT — Es wird keine maximale Länge für `title` oder `body` erzwungen. Abhilfe: `MAX_TITLE_LENGTH` (z.B. 500 Zeichen) und `MAX_BODY_LENGTH` (z.B. 100.000 Zeichen) hinzufügen und 422 zurückgeben, wenn diese überschritten werden. Request-Size-Middleware bietet einen sekundären Schutz.
 
 ---
 
 ### ATK-12 — Angepinnt-Überschwemmung (Angepinnte Notizen fluten) ⚠️ EXPONIERT
 
 **Angriff**: Angreifer erstellt Tausende angepinnter Notizen, um alle echten Notizen vom Anfang der aktiven Liste zu verdrängen.
-**Ergebnis**: EXPONIERT — Keine Begrenzung der Anzahl angepinnter Notizen. Jede Notiz kann mit `is_pinned: true` erstellt werden. Abhilfe: maximale Anzahl angepinnter Notizen pro Benutzer begrenzen (z.B. 10); 422 zurückgeben wenn überschritten.
+**Ergebnis**: EXPONIERT — Keine Begrenzung der Anzahl angepinnter Notizen. Jede Notiz kann mit `is_pinned: true` erstellt werden. Abhilfe: maximale Anzahl angepinnter Notizen pro Benutzer begrenzen (z.B. 10); bei Überschreitung 422 zurückgeben.
 
 ---
 
@@ -266,7 +266,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | ATK-11 | Titel zu lang | ⚠️ EXPONIERT |
 | ATK-12 | Angepinnt-Überschwemmung | ⚠️ EXPONIERT |
 
-**7 BLOCKIERT, 2 SICHER, 3 EXPONIERT** — Kritisch: Purge authentifizieren und auf Daten des Akteurs beschränken; Titel/Body-Längenbegrenzungen hinzufügen; Anzahl angepinnter Notizen pro Benutzer begrenzen.
+**5 BLOCKIERT, 4 SICHER, 3 EXPONIERT** — Kritisch: Purge authentifizieren und auf Daten des Akteurs beschränken; Titel/Body-Längenbegrenzungen hinzufügen; Anzahl angepinnter Notizen pro Benutzer begrenzen.
 
 ---
 

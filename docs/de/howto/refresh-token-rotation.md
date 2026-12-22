@@ -11,7 +11,7 @@ Dieses Handbuch behandelt die Implementierung von kurzlebigen Access-Tokens komb
 | Access-Token | 5 Min | Client-Speicher | Authentifiziert API-Anfragen (zustandslos, kein DB-Nachschlag) |
 | Refresh-Token | 7 Tage | DB (gehasht) | Stellt neue Access-Tokens aus; verwaltet via Rotation |
 
-Ein kurzlebiger Access-Token begrenzt den Schaden, wenn er leckt — er läuft in Minuten ab. Der Refresh-Token verlängert die Sitzung ohne erneuten Login, ist aber widerrufbar, weil er in der Datenbank lebt.
+Ein kurzlebiges Access-Token begrenzt den Schaden, wenn es in falsche Hände gerät — es läuft in Minuten ab. Das Refresh-Token verlängert die Sitzung ohne erneuten Login, ist aber widerrufbar, weil es in der Datenbank lebt.
 
 ---
 
@@ -28,7 +28,7 @@ CREATE TABLE refresh_tokens (
 );
 ```
 
-`token_hash` — immer den Hash speichern, niemals den rohen Token. Wenn die DB leckt, können gehashte Tokens nicht direkt verwendet werden.
+`token_hash` — immer den Hash speichern, niemals das rohe Token. Wenn die DB leckt, können gehashte Tokens nicht direkt verwendet werden.
 
 ---
 
@@ -36,7 +36,7 @@ CREATE TABLE refresh_tokens (
 
 ### Access-Token: `jti` für Eindeutigkeit hinzufügen
 
-Ohne `jti` sind zwei Tokens, die in derselben Sekunde für denselben Benutzer ausgestellt wurden, identisch — ihre Payloads sind byte-für-byte gleich. `jti` (JWT ID) garantiert, dass jedes Token einzigartig ist:
+Ohne `jti` sind zwei Tokens, die in derselben Sekunde für denselben Benutzer ausgestellt wurden, identisch — ihre Payloads sind byte-für-byte gleich. `jti` (JWT ID) garantiert, dass jedes Token einzigartig ist, und bildet die Grundlage für künftige Access-Token-Sperrlisten:
 
 ```php
 $accessToken = $this->issuer->issue([
@@ -104,7 +104,7 @@ private function refresh(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Wiederverwendungserkennung**: Wenn ein widerrufenes Refresh-Token am `/auth/refresh`-Endpunkt ankommt, bedeutet das entweder, dass der Benutzer ein altes Token wiederverwendet (ungewöhnlich) oder ein Angreifer es gestohlen hat. `revokeAllForUser()` zwingt jede Sitzung zur erneuten Authentifizierung.
+**Wiederverwendungserkennung**: Wenn ein widerrufenes Refresh-Token am `/auth/refresh`-Endpunkt ankommt, bedeutet das entweder, dass der Benutzer ein altes Token wiederverwendet (ungewöhnlich) oder ein Angreifer es gestohlen hat. `revokeAllForUser()` zwingt jede Sitzung zur erneuten Authentifizierung und begrenzt so den Schaden.
 
 ---
 
@@ -145,13 +145,13 @@ public function isValid(): bool
 }
 ```
 
-Zeichenkettenvergleich funktioniert für lexikographisch sortierte ISO-8601-Daten.
+Der Zeichenkettenvergleich funktioniert für ISO-8601-Daten im selben Format und in derselben Zeitzone, weil sie sich lexikographisch sortieren. Werden Zeitstempel als Unix-Integer gespeichert, stattdessen mit `time()` vergleichen.
 
 ---
 
 ## BearerTokenMiddleware: Refresh/Logout-Pfade ausschließen
 
-Die Refresh- und Logout-Endpunkte empfangen einen Refresh-Token im Body, kein Bearer Access-Token im Authorization-Header. Aus `BearerTokenMiddleware` ausschließen:
+Die Refresh- und Logout-Endpunkte empfangen ein Refresh-Token im Body, kein Bearer-Access-Token im Authorization-Header. Aus `BearerTokenMiddleware` ausschließen:
 
 ```php
 $authMiddleware = new BearerTokenMiddleware(
@@ -174,7 +174,7 @@ $authMiddleware = new BearerTokenMiddleware(
 }
 ```
 
-`expires_in` (Sekunden) ermöglicht dem Client, eine proaktive Aktualisierung zu planen, bevor der Access-Token abläuft.
+`expires_in` (Sekunden) ermöglicht dem Client, eine proaktive Aktualisierung zu planen, bevor das Access-Token abläuft, und so eine fehlgeschlagene Anfrage mit anschließender Aktualisierung zu vermeiden.
 
 ---
 
@@ -186,7 +186,7 @@ $authMiddleware = new BearerTokenMiddleware(
 4. Logout gibt immer 204 zurück — kein bedingtes 401/404
 5. Access-Token-TTL ist kurz (≤ 15 Minuten)
 6. `jti`-Anspruch ist in Access-Tokens vorhanden
-7. Tests decken Cross-Token-Rotation (altes Token ungültig nach Refresh) und Wiederverwendungserkennung ab
+7. Tests decken Token-Rotation (altes Token ungültig nach Refresh) und Wiederverwendungserkennung ab
 
 ---
 

@@ -1,8 +1,8 @@
 # How-to: Circuit Breaker
 
-> **FT-Referenz**: FT298 (`NENE2-FT/circuitlog`) — Circuit-Breaker-Muster: geschlossen/offen/halb_offen Drei-Zustands-Maschine, konfigurierbarer Fehlerschwellenwert, timeout-basierter automatischer Übergang zu half_open, 503 Service Unavailable bei offenem Circuit, schreibgeschützte `isCallAllowed()`-Prüfung, 15 Tests / 28 Assertions PASS.
+> **FT-Referenz**: FT298 (`NENE2-FT/circuitlog`) — Circuit-Breaker-Muster: Drei-Zustands-Maschine closed/open/half_open, konfigurierbarer Fehlerschwellenwert, timeout-basierter automatischer Übergang zu half_open, 503 Service Unavailable bei offenem Circuit, schreibgeschützte `isCallAllowed()`-Prüfung, 15 Tests / 28 Assertions PASS.
 
-Das Circuit-Breaker-Muster verhindert Kaskadenausfälle beim Aufruf externer Dienste. Statt langsame oder fehlgeschlagene Aufrufe zu stapeln, öffnet der Circuit und lehnt Aufrufe sofort ab, bis sich die Abhängigkeit erholt hat.
+Das Circuit-Breaker-Muster verhindert Kaskadenausfälle beim Aufruf externer Dienste. Statt dass sich langsame oder fehlgeschlagene Aufrufe aufstauen, öffnet der Circuit und lehnt Aufrufe sofort ab, bis sich die Abhängigkeit erholt hat.
 
 ## Drei Zustände
 
@@ -16,7 +16,7 @@ Closed ──(N aufeinanderfolgende Fehler)──▶ Open ──(Timeout abgelau
 | Zustand | Verhalten |
 |---------|-----------|
 | **Closed** | Normal — Aufrufe werden durchgelassen. Fehleranzahl erhöht sich bei jedem Fehler. |
-| **Open** | Aufrufe werden sofort mit 503 abgelehnt. Öffnet für `timeout_seconds` nach `failure_threshold` aufeinanderfolgenden Fehlern. |
+| **Open** | Aufrufe werden sofort mit 503 abgelehnt. Bleibt nach `failure_threshold` aufeinanderfolgenden Fehlern für `timeout_seconds` offen. |
 | **Half-Open** | Ein einzelner Probeaufruf wird erlaubt. Erfolg → Closed (Reset). Fehler → erneut Open. |
 
 ## Schema
@@ -50,7 +50,7 @@ $this->repo->recordFailure($circuitName, $now, timeoutSeconds: 30);
 `recordFailure()` entscheidet über den Übergang:
 - Wenn `failure_count + 1 >= failure_threshold` → Status auf `open` setzen, `open_until = now + timeout` berechnen.
 - Wenn noch unter dem Schwellenwert → `failure_count` erhöhen, `closed` bleiben.
-- Wenn im `half_open`-Status → jeder Fehler öffnet sofort wieder.
+- Wenn im `half_open`-Status → jeder Fehler öffnet den Circuit sofort wieder.
 
 ## Prüfen, ob ein Aufruf erlaubt ist
 
@@ -94,7 +94,7 @@ Höhere Schwellenwerte reduzieren Fehlalarme (vorübergehende Störungen). Läng
 
 ## Mehrere Circuits pro Dienst
 
-Distinct Circuit-Namen für distinct Fehlerdomänen verwenden:
+Unterschiedliche Circuit-Namen für unterschiedliche Fehlerdomänen verwenden:
 
 ```
 payment-gateway/charge
@@ -119,11 +119,11 @@ Clients und Load Balancer, die `503` respektieren, können das Routing zu dieser
 
 ## Design-Entscheidungen
 
-**Warum DB-backed State statt In-Memory?** In-Memory-State geht beim Neustart verloren und wird nicht über PHP-FPM-Worker hinweg geteilt. DB-State ist über alle Worker konsistent und übersteht Neustarts, auf Kosten einer zusätzlichen DB-Abfrage pro geschütztem Aufruf. Für hochfrequente Pfade Redis mit atomaren Increment-Operationen in Betracht ziehen.
+**Warum DB-gestützter Zustand statt In-Memory?** In-Memory-State geht beim Neustart verloren und wird nicht über PHP-FPM-Worker hinweg geteilt. DB-State ist über alle Worker konsistent und übersteht Neustarts, auf Kosten einer zusätzlichen DB-Abfrage pro geschütztem Aufruf. Für hochfrequente Pfade Redis mit atomaren Increment-Operationen in Betracht ziehen.
 
-**Warum lazy Half-Open-Übergang?** Proaktive Hintergrundübergänge erfordern einen Scheduler oder Daemon. Lazy Übergänge sind einfacher, aus Scheduler-Sicht zustandslos und für die meisten Web-APIs ausreichend, bei denen das Request-Volumen sicherstellt, dass die Prüfung zeitnah ausgeführt wird.
+**Warum lazy Half-Open-Übergang?** Proaktive Hintergrundübergänge erfordern einen Scheduler oder Daemon. Lazy Übergänge sind einfacher, benötigen keinen Scheduler und sind für die meisten Web-APIs ausreichend, bei denen das Request-Volumen sicherstellt, dass die Prüfung zeitnah ausgeführt wird.
 
-**Warum setzt `failure_count` bei jedem Erfolg zurück?** Dies ist "aufeinanderfolgende Fehler"-Semantik. Eine Alternative ist "Fehlerrate über ein gleitendes Fenster" (z.B. >50% Fehler in den letzten 60 Sekunden). Das gleitende Fenster ist genauer für Dienste mit niedrigem, aber stetigem Traffic; aufeinanderfolgende Fehler sind einfacher und ausreichend für Dienste, die entweder voll funktionsfähig oder ausgefallen sind.
+**Warum wird `failure_count` bei jedem Erfolg zurückgesetzt?** Dies ist die Semantik der "aufeinanderfolgenden Fehler". Eine Alternative ist "Fehlerrate über ein gleitendes Fenster" (z.B. >50% Fehler in den letzten 60 Sekunden). Das gleitende Fenster ist genauer für Dienste mit niedrigem, aber stetigem Traffic; aufeinanderfolgende Fehler sind einfacher und ausreichend für Dienste, die entweder voll funktionsfähig oder ausgefallen sind.
 
 ---
 
@@ -133,7 +133,7 @@ Clients und Load Balancer, die `503` respektieren, können das Routing zu dieser
 |---|---|
 | Kein `UNIQUE(name)`-Constraint | Gleichzeitige Erstellungen produzieren mehrere Zeilen für denselben Circuit |
 | Kein Timeout bei offenem Circuit | Circuit bleibt nach Schwellenwertüberschreitung für immer offen |
-| Kein half_open-Status | Circuit wechselt direkt offen → geschlossen; kein Probe-dann-Verify |
+| Kein half_open-Status | Circuit wechselt direkt offen → geschlossen; keine Überprüfung per Probeaufruf |
 | 200 zurückgeben, wenn Circuit offen ist | Aufrufer glauben, der Aufruf war erfolgreich; nachgelagerte Fehler versteckt |
 | Kein `open_until` in 503-Antwort | Aufrufer wiederholen sofort (Thundering Herd); Retry-Timing einbeziehen |
 | String `"true"` als Erfolg akzeptieren | JSON-Typverwirrung; strikt `is_bool()` verwenden |

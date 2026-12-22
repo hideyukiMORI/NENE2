@@ -76,7 +76,7 @@ GET /items/product-1/ratings
 }
 ```
 
-Bewertungen werden auf den Artikel beschränkt — Bewertungen von `product-2` erscheinen nie in der Liste von `product-1`.
+Bewertungen sind auf den jeweiligen Artikel beschränkt — Bewertungen von `product-2` erscheinen nie in der Liste von `product-1`.
 
 ## Zusammenfassung mit Verteilung
 
@@ -127,28 +127,28 @@ Nach dem Löschen wird die Zusammenfassung bei der nächsten Anfrage sofort neu 
 ### V-01 — Bewertungsimitation (IDOR auf raterId) ⚠️ EXPONIERT
 
 **Risiko**: Jeder Client kann eine Bewertung mit einem beliebigen `raterId`-Pfadsegment einreichen oder löschen.
-**Befund**: EXPONIERT — `raterId` in der URL wird nicht gegen einen authentifizierten Akteur validiert.
+**Befund**: EXPONIERT — `raterId` in der URL wird nicht gegen einen authentifizierten Akteur validiert. Ein Angreifer kann als `raterId: "competitor"` eine 1-Stern-Rezension abgeben oder die Rezension eines anderen Benutzers löschen. Gegenmaßnahme: den Bewerter authentifizieren (Session, JWT oder `X-User-Id`-Header) und Anfragen ablehnen, bei denen die authentifizierte Identität nicht mit der `raterId` im Pfad übereinstimmt.
 
 ---
 
 ### V-02 — Score-Bereichsumgehung 🛡️ SICHER
 
 **Risiko**: Angreifer sendet `score: 0` oder `score: 6`, um ungültige Daten zu erzeugen.
-**Befund**: SICHER — Score wird auf `[1, 5]` validiert, bevor in die DB geschrieben wird.
+**Befund**: SICHER — Score wird auf `[1, 5]` validiert, bevor in die DB geschrieben wird. Werte außerhalb des Bereichs ergeben 422; der `CHECK`-Constraint in der DB ist eine zweite Absicherung.
 
 ---
 
 ### V-03 — Durchschnittsvergiftung via Massen-Fake-Bewertungen ⚠️ EXPONIERT
 
 **Risiko**: Angreifer registriert Tausende von Benutzer-IDs und sendet 1-Stern-Bewertungen.
-**Befund**: EXPONIERT — keine Ratenbegrenzung oder Kontoverifizierung beim Bewertungsendpunkt.
+**Befund**: EXPONIERT — keine Ratenbegrenzung oder Kontoverifizierung beim Bewertungsendpunkt. Gegenmaßnahme: Kontoalter bzw. E-Mail-Verifizierung vor dem Bewerten verlangen, Limits pro IP und pro Benutzer anwenden und statistische Anomalien erkennen.
 
 ---
 
 ### V-04 — XSS via Rezensionstext ✅ SICHER
 
 **Risiko**: Angreifer speichert `<script>alert(1)</script>` in `review`.
-**Befund**: SICHER — die API gibt `application/json` zurück. JSON-Kodierung maskiert HTML-Sonderzeichen.
+**Befund**: SICHER — die API gibt `application/json` zurück. JSON-Kodierung maskiert HTML-Sonderzeichen. Gespeichertes XSS wird verhindert, solange Clients den JSON-Wert als Text rendern (nicht per `innerHTML`). Zusätzliches serverseitiges HTML-Encoding wird empfohlen.
 
 ---
 
@@ -161,8 +161,8 @@ Nach dem Löschen wird die Zusammenfassung bei der nächsten Anfrage sofort neu 
 
 ### V-06 — Unbegrenzter Rezensionstext (Speichermissbrauch) ⚠️ EXPONIERT
 
-**Risiko**: Angreifer sendet eine 100 MB Rezensionszeichenkette.
-**Befund**: EXPONIERT — keine `max_length`-Prüfung für `review`.
+**Risiko**: Angreifer sendet eine 100 MB große Rezensionszeichenkette.
+**Befund**: EXPONIERT — keine `max_length`-Prüfung für `review`. Gegenmaßnahme: eine Konstante `MAX_REVIEW_LENGTH` (z. B. 2000 Zeichen) einführen und bei Überschreitung 422 zurückgeben.
 
 ---
 
@@ -204,7 +204,7 @@ Nach dem Löschen wird die Zusammenfassung bei der nächsten Anfrage sofort neu 
 | V-04 | XSS via Rezensionstext | ✅ SICHER |
 | V-05 | SQL-Injection via itemId / raterId | 🛡️ SICHER |
 | V-06 | Unbegrenzter Rezensionstext (Speichermissbrauch) | ⚠️ EXPONIERT |
-| V-07 | Durchschnitt Integer-Trunkierung | 🛡️ SICHER |
+| V-07 | Integer-Trunkierung beim Durchschnitt | 🛡️ SICHER |
 | V-08 | Fehlende Verteilungsschlüssel | 🛡️ SICHER |
 | V-09 | Artikelübergreifendes Datenleck | 🛡️ SICHER |
 | V-10 | Gleitkomma-Score zur Umgehung der Integer-Validierung | 🛡️ SICHER |

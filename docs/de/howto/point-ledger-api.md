@@ -261,7 +261,7 @@ Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. D
 ### ATK-11 — SQL-Injection in reference_id 🚫 BLOCKED
 
 **Angriff**: `reference_id: "' OR '1'='1' --"` in einer Earn-Anfrage.
-**Ergebnis**: BLOCKED — Parametrisierte Abfragen speichern den Injection-String wörtlich. Saldo ist 100, nicht korrumpiert.
+**Ergebnis**: BLOCKED — Parametrisierte Abfragen speichern den Injection-String wörtlich. Saldo ist 100, nicht korrumpiert. `reference_id` in der Antwort entspricht exakt dem injizierten String (als Daten gespeichert, nicht als SQL interpretiert).
 
 ---
 
@@ -282,7 +282,7 @@ Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. D
 | ATK-04 | Negativer Betrag beim Verdienen | 🚫 BLOCKED |
 | ATK-05 | Null-Betrags-Transaktion | 🚫 BLOCKED |
 | ATK-06 | Überziehungsausgabe | 🚫 BLOCKED |
-| ATK-07 | Normaler Benutzer passt an | 🚫 BLOCKED |
+| ATK-07 | Normaler Benutzer führt Anpassung durch | 🚫 BLOCKED |
 | ATK-08 | Übermäßiger Earn-Betrag (>MAX) | 🚫 BLOCKED |
 | ATK-09 | Doppelgutschrift via reference_id | 🚫 BLOCKED |
 | ATK-10 | Doppelabzug via reference_id | 🚫 BLOCKED |
@@ -305,6 +305,6 @@ Keine kritischen Befunde. Auth-Kette (401→403), Betragsvalidierung (is_int + >
 | Kein Überziehungscheck vor Ausgabe | Saldo wird negativ; DB CHECK ist letztes Mittel, nicht primärer Schutz |
 | Keine `reference_id`-Idempotenz | Netzwerk-Wiederholung verdoppelt Gutschriften oder Abbuchungen |
 | Geteilter `reference_id`-Raum für alle Benutzer | `order-1` von Benutzer A blockiert Benutzer B bei Verwendung derselben Referenz |
-| `getBalance()` via SUM-Aggregation bei großen Tabellen | Vollständiger Tabellen-Scan pro Anfrage; stattdessen `balance_after` laufende Summe verwenden |
+| `getBalance()` via SUM-Aggregation bei großen Tabellen | Vollständiger Tabellen-Scan pro Anfrage; stattdessen die laufende Summe in `balance_after` verwenden |
 | Admin-Adjust ohne Rollenprüfung zuerst | Nicht-Admin sendet große Anpassung; Rolle vor jeder Geschäftslogik prüfen |
 | Bei Duplikat 200 ohne denselben Transaktions-Body zurückgeben | Client kann Idempotenz nicht verifizieren; muss ursprüngliche Transaktion zurückgeben |

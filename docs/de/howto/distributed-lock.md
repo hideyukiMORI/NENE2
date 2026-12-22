@@ -4,7 +4,7 @@
 >
 > **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 
-Diese Anleitung zeigt, wie eine verteilte Sperr-API implementiert wird — gleichzeitige Operationen auf derselben Ressource durch die Ausgabe von Leased-Locks verhindern.
+Diese Anleitung zeigt, wie eine verteilte Sperr-API implementiert wird, die durch die Vergabe von Leased-Locks gleichzeitige Operationen auf derselben Ressource verhindert.
 
 ## Was ist eine verteilte Sperre?
 
@@ -22,13 +22,13 @@ CREATE TABLE distributed_locks (
 );
 ```
 
-`resource TEXT UNIQUE` — eine Zeile pro Ressource. Das Aneignen fügt diese Zeile ein oder aktualisiert sie.
+`resource TEXT UNIQUE` — eine Zeile pro Ressource. Beim Erwerb der Sperre wird diese Zeile eingefügt oder aktualisiert.
 
 ## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
-| `POST` | `/locks/{resource}` | Sperre aneignen |
+| `POST` | `/locks/{resource}` | Sperre erwerben |
 | `GET` | `/locks/{resource}` | Sperrstatus abrufen |
 | `DELETE` | `/locks/{resource}` | Sperre freigeben |
 | `POST` | `/locks/{resource}/renew` | TTL verlängern |
@@ -107,7 +107,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 
 ### ATK-01 — Von einem anderen Eigentümer gehaltene Sperre aneignen 🚫 BLOCKED
 
-**Angriff**: Angreifer versucht, `locks/payment:42` anzueignen, während ein anderer Prozess sie hält.
+**Angriff**: Angreifer versucht, `locks/payment:42` zu erwerben, während ein anderer Prozess sie hält.
 **Ergebnis**: BLOCKED — Repository prüft `existing.owner === $caller_owner`. Anderer Eigentümer + nicht abgelaufen → gibt `null` zurück → `{ acquired: false }`. Kein Fehler, kein Absturz — der Angreifer bekommt die Sperre einfach nicht.
 
 ---
@@ -122,7 +122,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 ### ATK-03 — Sperre nach Ablauf stehlen 🚫 BLOCKED (by design)
 
 **Angriff**: Angreifer wartet, bis die Sperre abläuft, und erwirbt sie dann.
-**Ergebnis**: BLOCKED (by design) — abgelaufene Sperren können von jedem Eigentümer wieder angeeignet werden. Dies ist das beabsichtigte Verhalten: TTL-basiertes Ablaufen ist die Methode, durch die abgestürzte Halter ihre Sperren verlieren. Die Reduzierung TTL-basierter Angriffe erfordert Koordination (Heartbeat-Erneuerung).
+**Ergebnis**: BLOCKED (by design) — abgelaufene Sperren können von jedem Eigentümer wieder angeeignet werden. Dies ist das beabsichtigte Verhalten: TTL-basiertes Ablaufen ist die Methode, durch die abgestürzte Halter ihre Sperren verlieren. Die Verringerung des Risikos TTL-basierter Angriffe erfordert Koordination (Heartbeat-Erneuerung).
 
 ---
 
@@ -163,7 +163,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 
 ### ATK-09 — Gleicher Eigentümer erwirbt mehrfach 🚫 BLOCKED (by design)
 
-**Angriff**: Gleicher Eigentümer erwirbt eine von ihm gehaltene Sperre erneut, ohne `/renew` zu verwenden.
+**Angriff**: Gleicher Eigentümer erwirbt eine von ihm gehaltene Sperre erneut, um sie ohne `/renew` zu verlängern.
 **Ergebnis**: ERLAUBT (by design) — `$existing->owner === $owner` → UPDATE (wieder aneignen/verlängern). Wiederaneignung durch den gleichen Eigentümer ist idempotent und sicher; sie aktualisiert `expires_at` und `acquired_at`.
 
 ---
@@ -193,7 +193,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt erschöpfende Behand
 
 | ID | Angriff | Ergebnis |
 |----|---------|----------|
-| ATK-01 | Von einem anderen gehaltene Sperre aneignen | 🚫 BLOCKED |
+| ATK-01 | Von einem anderen gehaltene Sperre erwerben | 🚫 BLOCKED |
 | ATK-02 | Einem anderen gehörende Sperre freigeben | 🚫 BLOCKED |
 | ATK-03 | Sperre nach TTL-Ablauf stehlen | 🚫 BLOCKED (by design) |
 | ATK-04 | Einem anderen gehörende Sperre erneuern | 🚫 BLOCKED |
@@ -218,9 +218,9 @@ Eigentümerverifizierung, `UNIQUE(resource)`-Race-Schutz, TTL-Validierung und pa
 | Kein `UNIQUE(resource)`-Constraint | Race Condition: Zwei Eigentümer erwerben beide; TOCTOU-Schwachstelle |
 | Freigabe ohne Eigentümerprüfung | Jeder Prozess kann jede Sperre freigeben; keine Exklusivitätsgarantie |
 | Keine TTL auf Sperren | Die Sperre eines abgestürzten Halters bleibt für immer bestehen; System-Deadlock |
-| TTL von 0 oder negativ akzeptieren | Sperre ist bei Erstellung bereits abgelaufen; sofort wieder aneignbar |
+| TTL von 0 oder negativ akzeptieren | Sperre ist bei Erstellung bereits abgelaufen; sofort erneut erwerbbar |
 | 404 bei Eigentümer-Nichtübereinstimmung zurückgeben (Freigabe) | Angreifer kann "Sperre existiert nicht" nicht von "falscher Eigentümer" unterscheiden; 403 verwenden |
 | String/Float als TTL akzeptieren | `"3600"` sieht gültig aus, aber `is_int` schlägt fehl; strikte Typprüfung verhindert subtile Bugs |
 | Eigentümer ohne Validierung speichern | Leerer Eigentümer umgeht Eigentumsrechte; immer nicht-leer validieren |
 | Kein Ressourcen-Längenlimit | Webserver-Pfadlimit ist der einzige Guard; explizite Validierung hinzufügen |
-| Abgelaufene Sperren erneuern | Abgelaufene Sperre gehört niemandem; stattdessen wieder aneignen |
+| Abgelaufene Sperren erneuern | Abgelaufene Sperre gehört niemandem; stattdessen erneut erwerben |

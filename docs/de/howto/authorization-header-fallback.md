@@ -35,14 +35,14 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Aktiviert läuft der Fallback am Anfang der Auth-Stufe — vor der Maschinen-API-Key-Prüfung
+Ist er aktiviert, läuft der Fallback am Anfang der Auth-Stufe — vor der Maschinen-API-Key-Prüfung
 und vor jeder injizierten Auth-Middleware —, sodass jede Middleware, die Anmeldedaten
 liest, den wiederhergestellten Header sieht. Er ist methoden- und pfadunabhängig.
 
 Liegen Frontend und API auf **verschiedenen Origins**, muss auch der Browser-Preflight den
 Spiegel-Header akzeptieren. Das Flag erledigt das mit: `X-Authorization` wird automatisch
-an die `Access-Control-Allow-Headers`-Allowlist des eingebauten CORS-Middlewares angehängt,
-sodass die bereits übergebenen `allowedOrigins` die gesamte CORS-Konfiguration sind. Für
+an die `Access-Control-Allow-Headers`-Allowlist der eingebauten CORS-Middleware angehängt,
+sodass die bereits übergebenen `allowedOrigins` als CORS-Konfiguration vollständig ausreichen. Für
 weitere eigene Request-Header übergeben Sie die vollständige Liste über `corsAllowedHeaders`.
 
 ## Oder manuell verdrahten

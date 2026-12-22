@@ -1,7 +1,7 @@
 # How-to: Ressourcenreservierung / Zeitfenster-Buchungs-API
 
 Diese Anleitung zeigt, wie ein Zeitfenster-Buchungssystem mit Überlappungsprävention in NENE2 gebaut wird.
-Muster demonstriert durch das **reservationlog** Feldversuch (FT216).
+Muster demonstriert durch den Feldversuch **reservationlog** (FT216).
 
 ## Funktionen
 
@@ -49,13 +49,13 @@ CREATE INDEX IF NOT EXISTS idx_bookings_resource_time
 
 ## Überlappungserkennung
 
-Zwei Zeitbereiche `[A.start, A.end)` und `[B.start, B.end)` überlappen sich wenn:
+Zwei Zeitbereiche `[A.start, A.end)` und `[B.start, B.end)` überlappen sich genau dann, wenn:
 
 ```
 A.start < B.end AND A.end > B.start
 ```
 
-Das behandelt korrekt alle Überlappungsfälle (enthält, überschneidet, identisch) während angrenzende Slots erlaubt werden (A.end = B.start ist OK — halboffene Intervallsemantik).
+Das behandelt korrekt alle Überlappungsfälle (Einschluss, Teilüberlappung, identische Bereiche), während angrenzende Slots erlaubt werden (A.end = B.start ist OK — halboffene Intervallsemantik).
 
 ```sql
 SELECT COUNT(*) FROM bookings
@@ -102,7 +102,7 @@ final readonly class Booking
 
 ## IDOR-Prävention
 
-Buchungen exponieren öffentliche und Admin-Ansichten mit verschiedenen Feldern:
+Buchungen bieten öffentliche und Admin-Ansichten mit verschiedenen Feldern:
 
 ```php
 // Benutzer: GET /bookings — öffentliche Ansicht (kein user_id)
@@ -142,7 +142,7 @@ public function cancel(int $id, int $userId): string
 
 ## VULN + ATK-Assessment (FT216)
 
-Dieser FT besteht vollständige VULN-A bis VULN-L und ATK-01 bis ATK-12 Auswertungen:
+Dieser FT besteht die vollständigen Auswertungen VULN-A bis VULN-L und ATK-01 bis ATK-12:
 
 - **VULN-B**: Kein Mass Assignment — Ressourcen/Buchungsfelder werden explizit gebunden
 - **VULN-C**: Stornieren gibt 403 für falschen Eigentümer zurück; Ressourcen/Buchungssuchen verwenden typisierte IDs

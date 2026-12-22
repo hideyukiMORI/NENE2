@@ -56,7 +56,7 @@ POST /scores
 }
 ```
 
-Mehrere Spielstände pro Spieler pro Spiel sind erlaubt — jedes Spiel ist ein separater Eintrag.
+Mehrere Spielstände pro Spieler pro Spiel sind erlaubt — jede Partie ist ein separater Eintrag.
 
 ### Validierung
 
@@ -182,7 +182,7 @@ GET /scores/leaderboard?game=tetris
 }
 ```
 
-Jeder Spieler erscheint **einmal** — mit seinem **besten** (höchsten) Spielstand über alle Spiele, plus `play_count`.
+Jeder Spieler erscheint **einmal** — mit seinem **besten** (höchsten) Spielstand über alle Partien, plus `play_count`.
 
 ### Top-N-Limit
 
@@ -212,7 +212,7 @@ ORDER BY best_score DESC
 LIMIT ?
 ```
 
-`RANK() OVER (ORDER BY MAX(score) DESC)` weist gleichen Spielern denselben Rang zu (Lücken bei nachfolgenden Rängen). Bei gewünschter lückenloser Rangfolge `DENSE_RANK()` verwenden.
+`RANK() OVER (ORDER BY MAX(score) DESC)` weist Spielern mit gleicher Punktzahl denselben Rang zu (Lücken bei nachfolgenden Rängen). Bei gewünschter lückenloser Rangfolge `DENSE_RANK()` verwenden.
 
 ---
 
@@ -221,7 +221,7 @@ LIMIT ?
 | Anti-Muster | Risiko |
 |---|---|
 | Negative Punktzahlen nur auf Anwendungsebene verhindern | `CHECK(score >= 0)`-DB-Constraint ist die letzte Absicherung; Anwendungsvalidierung kann umgangen werden |
-| Bulk-Einträge einzeln ohne Transaktion einfügen | Teilfehler lässt die Hälfte des Batches in der DB; unmöglich zu unterscheiden was committed wurde |
+| Bulk-Einträge einzeln ohne Transaktion einfügen | Teilfehler lässt die Hälfte des Batches in der DB; unmöglich zu unterscheiden, was committet wurde und was nicht |
 | Bulk-Einträge innerhalb der Insert-Schleife validieren | Erste N Einträge werden eingefügt, bevor die Validierung fehlschlägt; Teildaten in DB |
 | `score = MAX(score)` ohne GROUP BY verwenden | Aggregiert die gesamte Tabelle ohne Spieler-Gruppierung; falsches Leaderboard-Ergebnis |
 | Alle Spieler im Leaderboard ohne LIMIT zurückgeben | Full-Table-Scan und Sortierung ohne Begrenzung; DoS-Risiko bei großen Score-Tabellen |

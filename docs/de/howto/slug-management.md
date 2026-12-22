@@ -168,9 +168,9 @@ $newSlug = SlugHelper::makeUnique(
 | Erstes „Hallo Welt" | `hallo-welt` |
 | Zweites „Hallo Welt" | `hallo-welt-2` |
 | Drittes „Hallo Welt" | `hallo-welt-3` |
-| Artikel umbenannt auf einen bereits vergebenen Slug | `vergeben-slug-2` |
+| Artikel von `hello` auf einen bereits vergebenen Slug umbenannt | `vergeben-slug-2` |
 | Gleicher Titel, keine Slug-Änderung | Kein Verlaufseintrag, Slug unverändert |
-| Alter Slug passt zu einem Verlaufseintrag | 301 Weiterleitungsantwort |
+| Angefragter Slug passt zu einem Verlaufseintrag | 301 Weiterleitungsantwort |
 
 ---
 

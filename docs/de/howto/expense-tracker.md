@@ -2,7 +2,7 @@
 
 Diese Anleitung zeigt, wie ein persönliches Ausgaben-Tracking-System mit kategorienbasierter Filterung,
 Datumsbereichsabfragen, monatlicher Zusammenfassungsaggregation und vollständigem CRUD mit NENE2 aufgebaut wird.
-Muster demonstriert durch den **expenselog** Field Trial (FT223).
+Das Muster wird im Field Trial **expenselog** (FT223) demonstriert.
 
 ## Funktionen
 
@@ -89,7 +89,7 @@ public function findAll(
 ): array
 ```
 
-Filter sind optional — für Abfragen über alle Zeiten weglassen. Daten werden lexikografisch verglichen (ISO 8601-Strings sind in UTC sortierbar).
+Filter sind optional — für Abfragen über alle Zeiten weglassen. Datumswerte werden lexikografisch verglichen (ISO 8601-Strings sind in UTC sortierbar).
 
 ## Monatliche Zusammenfassungsabfrage
 

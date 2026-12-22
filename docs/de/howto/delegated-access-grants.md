@@ -169,7 +169,7 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 
 ## Sicherheits-Checkliste (ATK-01 bis ATK-12)
 
-| # | Angriffsvektor | Gegemaßnahme |
+| # | Angriffsvektor | Gegenmaßnahme |
 |---|---|---|
 | ATK-01 | Abgelaufene Erteilung (Uhrzeitgrenze) | `isExpired()`-Vergleich; DB `expires_at` rückdatiert im Test |
 | ATK-02 | Widerruf-Zustand-Umgehung | `isRevoked()`-Prüfung vor der Verwendung |
@@ -178,7 +178,7 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 | ATK-05 | Nicht-Erteiler widerruft Erteilung (IDOR) | 404, nicht 403; ursprüngliche Erteilung bleibt aktiv |
 | ATK-06 | Vergangenes `expires_at` bei Erstellung | `strtotime($expiresAt) <= strtotime($now)` → 422 |
 | ATK-07 | Typverwirrung bei `grantee_id` | `is_int()`-Strict-Check; lehnt `"2"`, `null`, `true`, `2.5` ab |
-| ATK-08 | Pfadüberquerung in `resource` | Opake Speicherung; kein Dateisystemzugriff |
+| ATK-08 | Path Traversal in `resource` | Opake Speicherung; kein Dateisystemzugriff |
 | ATK-09 | SQL-Injection in `resource`/`scope` | Parametrisierte Abfragen; Scope-Enum lehnt injizierte Werte ab |
 | ATK-10 | Unicode/BIDI in `resource` | Wird unverändert gespeichert; Homoglyphen und BIDI sind unterschiedliche Ressourcen |
 | ATK-11 | Doppelter Widerruf (Zustandsmaschine) | 409 beim zweiten Widerruf; `revoked_at` unveränderlich nach erstem |
@@ -203,8 +203,8 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 | Hard-Delete bei Widerruf | Verliert Audit-Historie; kann nicht sagen, wann Zugriff entfernt wurde oder wie oft er genutzt wurde |
 | 403 statt 404 für Eigentumsüberprüfung zurückgeben | Gibt nicht-autorisierten Aufrufern Existenz der Erteilung preis; IDOR-Enumerationsfläche |
 | Kein `CHECK (grantor_id != grantee_id)` | Tiefenschutz fehlt; Selbstgewährungen könnten durchschlüpfen, wenn App-Layer-Prüfung umgangen wird |
-| Freiformat-Scope-String akzeptieren | Tippfehler verfallen stillschweigend auf `read`; `GrantScope::tryFrom()` verwenden, um unbekannte Werte abzulehnen |
-| Scope-Prüfung ohne `satisfies()`-Hierarchie | `write`-Benutzer muss `read`-Prüfungen separat bestehen; Hierarchie verwenden, um alle niedrigeren Ebenen zu prüfen |
+| Freiformat-Scope-String akzeptieren | Tippfehler fallen stillschweigend auf `read` zurück; `GrantScope::tryFrom()` verwenden, um unbekannte Werte abzulehnen |
+| Scope-Prüfung ohne `satisfies()`-Hierarchie | `write`-Benutzer muss `read`-Prüfungen separat bestehen; die Hierarchie verwenden, damit ein Scope alle niedrigeren Ebenen abdeckt |
 | Kein maximales TTL für `expires_at` | Erteiler erstellt 100-Jahres-Erteilungen; effektiv dauerhafter Zugriff ohne Überprüfung |
 | Kein Ressourcenlängenlimit | 10-MB-Ressource-String verursacht langsame Index-Lookups und Speicherzuteilung |
 | Ablauf vor Widerruf prüfen | Widerrufene + abgelaufene Erteilung sollte "widerrufen" anzeigen — Widerruf gewinnt in der Zustandsmaschine |

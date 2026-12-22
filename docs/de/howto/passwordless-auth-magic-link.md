@@ -7,7 +7,7 @@ Implementierungsanleitung für passwortlose Authentifizierung (Magic Link). Besc
 Magic-Link-Authentifizierung funktioniert mit folgendem Ablauf:
 
 1. Benutzer sendet E-Mail-Adresse
-2. Server generiert einen Einmal-Token (Magic Link) und sendet ihn per E-Mail
+2. Server generiert ein Einmal-Token (Magic Link) und sendet es per E-Mail
 3. Benutzer sendet das Token und erhält ein Session-Token
 4. Mit dem Session-Token wird auf die API zugegriffen
 
@@ -168,7 +168,7 @@ Benutzer werden beim ersten Login automatisch erstellt. Eigenschaft der passwort
 
 ## Magic-Link-Ablaufzeiten
 
-- **Magic Link**: 15 Minuten (900 Sekunden) — genug Zeit zum E-Mail-Öffnen und Klicken
+- **Magic Link**: 15 Minuten (900 Sekunden) — genug Zeit, um die E-Mail zu öffnen und zu klicken
 - **Session-Token**: 24 Stunden (86400 Sekunden) — normale API-Session
 
 ```php

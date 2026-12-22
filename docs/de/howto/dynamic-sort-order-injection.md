@@ -82,7 +82,7 @@ public function parseStatus(?string $status): ?string
 
 **Warum `in_array()` statt Regex:**
 - `in_array($v, $list, true)` ist O(n) — immun gegen ReDoS
-- Regex `/^[a-z_]+$/` auf angreifer-kontrollierten 50-Zeichen-Payloads kann katastrophales Backtracking verursachen
+- Regex `/^[a-z_]+$/` auf vom Angreifer kontrollierten 50-Zeichen-Payloads kann katastrophales Backtracking verursachen
 - Striktes drittes Argument (`true`) aktiviert typensicheren Vergleich
 
 ### Groß-/Kleinschreibungsempfindlichkeit

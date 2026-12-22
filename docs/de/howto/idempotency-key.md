@@ -68,7 +68,7 @@ private function getCachedResponse(
 }
 ```
 
-Abgelaufene Keys geben `null` zurück — die Anfrage wird als neu neuverarbeitet. Dies ermöglicht sichere Retries nach TTL-Ablauf ohne permanente Deduplizierung.
+Abgelaufene Keys geben `null` zurück — die Anfrage wird erneut verarbeitet, als wäre sie neu. Dies ermöglicht sichere Retries nach TTL-Ablauf ohne permanente Deduplizierung.
 
 ## Cache-Speicherung — TTL-Berechnung
 
@@ -94,7 +94,7 @@ Die TTL wird in UTC berechnet. `DateTimeImmutable::modify()` behandelt DST-Über
 
 ## `replayed: true`-Signal
 
-Gecachte Antworten beinhalten `"replayed": true` in den Body gemischt:
+Gecachte Antworten enthalten `"replayed": true`, das in den Body eingefügt wird:
 
 ```json
 { "id": 42, "amount": 1000, "currency": "USD", "replayed": true }
@@ -158,7 +158,7 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 
 ### ATK-07 — Negative Menge in Bestellung 🚫 BLOCKED
 
-**Angriff**: `{ "quantity": -5 }` senden, um eine negativ-Mengen-Bestellung zu erstellen.
+**Angriff**: `{ "quantity": -5 }` senden, um eine Bestellung mit negativer Menge zu erstellen.
 **Ergebnis**: BLOCKED — Mengenvalidierung: `$quantity <= 0` → 422. Nur positive Ganzzahlen akzeptiert.
 
 ---
@@ -180,7 +180,7 @@ Wenn zwei gleichzeitige Anfragen mit demselben Key beide die Lookup-Prüfung bes
 ### ATK-10 — Integer-Überlauf im Betrag 🚫 BLOCKED (Design-Hinweis)
 
 **Angriff**: `{ "amount": 9999999999999999999 }` (jenseits von PHP_INT_MAX) senden.
-**Ergebnis**: BLOCKED (Design-Hinweis) — PHP konvertiert sehr große JSON-Integer still zu Float. `is_int()` besteht für Ganzzahlen im Bereich. In Produktion eine obere Grenzprüfung hinzufügen.
+**Ergebnis**: BLOCKED (Design-Hinweis) — PHP konvertiert sehr große JSON-Integer still zu Float. `is_int()` lehnt diese Floats ab und besteht nur für Ganzzahlen im gültigen Bereich. In Produktion eine Prüfung der Obergrenze hinzufügen (z. B. amount > 10_000_000 → 422).
 
 ---
 

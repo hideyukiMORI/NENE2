@@ -1,8 +1,8 @@
 # How-to: Geplante Artikel-Veröffentlichung
 
-> **FT-Referenz**: FT330 (`NENE2-FT/pubschedulelog`) — Artikel-Entwurf/Zeitplan/Veröffentlichung/Archiv-Lebenszyklus, nur-Eigentümer-Entwurfszugriff, öffentlich veröffentlichte Artikel, geplanter Veröffentlichungsauslöser, 34 Tests / 95 Assertions bestanden.
+> **FT-Referenz**: FT330 (`NENE2-FT/pubschedulelog`) — Artikel-Entwurf/Zeitplan/Veröffentlichung/Archiv-Lebenszyklus, Entwurfszugriff nur für Eigentümer, öffentlich veröffentlichte Artikel, geplanter Veröffentlichungsauslöser, 34 Tests / 95 Assertions bestanden.
 
-Dieses Handbuch zeigt, wie man ein Artikelverwaltungssystem mit verzögerter Veröffentlichung aufbaut: Autoren schreiben Entwürfe, planen sie für einen zukünftigen Zeitpunkt, und ein Hintergrundjob (oder API-Aufruf) überführt sie in veröffentlicht.
+Dieses Handbuch zeigt, wie man ein Artikelverwaltungssystem mit verzögerter Veröffentlichung aufbaut: Autoren schreiben Entwürfe, planen sie für einen zukünftigen Zeitpunkt, und ein Hintergrundjob (oder API-Aufruf) veröffentlicht sie.
 
 ## Schema
 
@@ -31,7 +31,7 @@ draft ──veröffentlichen──► published ──archivieren──► archi
   └───────────────┘
 ```
 
-Nur erlaubte Übergänge — ungültige Übergänge geben 409 zurück.
+Nur die oben gezeigten Übergänge sind erlaubt; jeder andere Übergang gibt 409 zurück.
 
 ## Endpunkte
 
@@ -119,8 +119,8 @@ GET /articles?status=draft  X-User-Id: 1  → 200  // nur eigene Entwürfe
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Entwurf für unauthentifizierten Benutzer anzeigen | Unveröffentlichte Inhalte lecken |
-| Planung in der Vergangenheit erlauben | Artikel würde "sofort" über den Auslöser-Job veröffentlicht, ohne Überprüfung zu umgehen |
-| Wanduhr now() im Test für Planungsauslöser verwenden | Tests werden zeitabhängig; vergangenes `publish_at` im Test per Force-Insert verwenden |
-| Hartes Löschen beim Archivieren | Prüfungspfad verloren gehen; Status-Feld verwenden |
+| Entwurf für unauthentifizierten Benutzer anzeigen | Unveröffentlichte Inhalte werden preisgegeben |
+| Planung in der Vergangenheit erlauben | Artikel würde "sofort" über den Auslöser-Job veröffentlicht werden und so die Überprüfung umgehen |
+| now() der Systemuhr in Tests für den Planungsauslöser verwenden | Tests werden zeitabhängig; vergangenes `publish_at` im Test per Force-Insert verwenden |
+| Hartes Löschen beim Archivieren | Prüfpfad geht verloren; Status-Feld verwenden |
 | Übergang von archiviert → veröffentlicht erlauben | Bringt entfernte Inhalte zurück; explizites Neu-Veröffentlichen erforderlich |

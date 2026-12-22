@@ -25,7 +25,7 @@ abgefragt werden. Der ATK-Abschnitt dokumentiert zwölf Angriffsvektoren mit Bes
 
 ## Preisstufenmodell
 
-Jeder Preis hat einen `effective_from`- und `effective_to`-Zeitstempel. Eine Stufe ist „aktiv" wenn:
+Jeder Preis hat einen `effective_from`- und `effective_to`-Zeitstempel. Eine Stufe ist „aktiv", wenn:
 
 ```
 effective_from <= now  AND  (effective_to IS NULL  OR  effective_to > now)
@@ -82,8 +82,8 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 
 ### ATK-02 — Negativer Betrag 🚫 BLOCKIERT
 
-**Angriff**: Sende `"amount": -500` um einen negativen Preis zu setzen.
-**Ergebnis**: BLOCKIERT — `$amount < 0` Prüfung → 422 Unverarbeitbare Entität.
+**Angriff**: Sende `"amount": -500`, um einen negativen Preis zu setzen.
+**Ergebnis**: BLOCKIERT — `$amount < 0`-Prüfung → 422 Unprocessable Entity.
 
 ---
 

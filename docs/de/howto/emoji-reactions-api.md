@@ -52,7 +52,7 @@ if (!$added) {
 ```
 
 - `is_string()`-Prüfung lehnt Nicht-String-Typen ab
-- `trim()` vor Leer-Prüfung verhindert nur-Leerzeichen-Emoji
+- `trim()` vor Leer-Prüfung verhindert Emojis, die nur aus Leerzeichen bestehen
 - `mb_strlen()` — nicht `strlen()` — für korrekte Multibyte-Zeichenzählung
 - Doppeltes Hinzufügen → 409 Conflict (nicht 422)
 
@@ -98,6 +98,6 @@ return $this->responseFactory->create([
 | `strlen()` für Emoji-Längenprüfung | Multi-Byte-Emoji wie `🎉` (4 Bytes) würden falsch gezählt |
 | Kein `urldecode()` für Pfad-Emoji | `👍` als `%F0%9F%91%8D` stimmt nie mit gespeichertem `👍` überein |
 | 404 bei doppelter Reaktion zurückgeben | Verbirgt die 409-Semantik — doppelte Reaktionen sind Konflikte, keine fehlenden Ressourcen |
-| Kein Emoji-Längenlimit | Beliebig lange Strings werden als Emoji-Spalte gespeichert |
-| Leere `user_reactions` bei keinem Akteur, aber Schlüssel trotzdem einschließen | Weglassen oder `[]` zurückgeben — beides ist in Ordnung, aber Verhalten dokumentieren |
-| `trim()` nach Leer-Prüfung | Nur-Leerzeichen-`"  "` Emoji passiert als gültig |
+| Kein Emoji-Längenlimit | Beliebig lange Strings werden in der Emoji-Spalte gespeichert |
+| Verhalten von `user_reactions` ohne Akteur undokumentiert lassen | Weglassen oder `[]` zurückgeben — beides ist in Ordnung, aber Verhalten dokumentieren |
+| `trim()` nach Leer-Prüfung | Ein Emoji nur aus Leerzeichen (`"  "`) wird als gültig akzeptiert |

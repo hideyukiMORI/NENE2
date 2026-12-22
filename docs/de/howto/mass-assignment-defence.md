@@ -57,9 +57,9 @@ Das DTO hat genau zwei Felder — `name` und `email`. Es gibt kein `role`-, `is_
 
 | Ansatz | Sicherheitsmodell | Fehlermodus |
 |---|---|---|
-| Explizite Allowlist (DTO) | Unbekanntes standardmäßig ablehnen | Sicher — neue Felder müssen explizit hinzugefügt werden |
+| Explizite Allowlist (DTO) | Unbekanntes standardmäßig ignorieren | Sicher — neue Felder müssen explizit hinzugefügt werden |
 | Blockliste (`unset($body['role'])`) | Bekannt-Schädliches blockieren | Unsicher — neue sensible Felder werden vergessen |
-| `array_intersect_key` | Auf bekannte Schlüssel filtern | Akzeptabel — gleich wie Allowlist wenn Schlüssel vollständig sind |
+| `array_intersect_key` | Auf bekannte Schlüssel filtern | Akzeptabel — gleichwertig zur Allowlist, wenn die Schlüssel vollständig sind |
 
 Ein explizites DTO versagt sicher: Das Hinzufügen einer neuen sensiblen Spalte zum Schema exponiert diese nicht automatisch — der Entwickler muss sie explizit zum DTO hinzufügen.
 
@@ -141,7 +141,7 @@ public function create(CreateUserInput $input): User
 {"name": "Attacker", "email": "attacker@example.com", "role": "admin"}
 ```
 
-**Beobachtet**: `role` ist kein Feld in `CreateUserInput`. Der Controller liest nur `name` und `email` aus `$body`. Der extra Schlüssel wird stillschweigend verworfen. Der erstellte Benutzer hat `role = 'user'`.
+**Beobachtet**: `role` ist kein Feld in `CreateUserInput`. Der Controller liest nur `name` und `email` aus `$body`. Der zusätzliche Schlüssel wird stillschweigend verworfen. Der erstellte Benutzer hat `role = 'user'`.
 
 **Urteil**: **BLOCKED** — explizite DTO-Feld-Whitelist verhindert Privilegieneskalation.
 
@@ -226,9 +226,9 @@ public function create(CreateUserInput $input): User
 {"name": "FrankDuplicate", "email": "frank@example.com"}
 ```
 
-**Beobachtet**: Die erste Anfrage gelingt mit `201`. Die zweite Anfrage löst einen SQLite-`UNIQUE`-Constraint-Verstoß aus. Die aktuelle Implementierung fängt diese Exception nicht ab — sie propagiert als unbehandelter Fehler.
+**Beobachtet**: Die erste Anfrage gelingt mit `201`. Die zweite Anfrage löst einen SQLite-`UNIQUE`-Constraint-Verstoß aus. Die aktuelle Implementierung fängt diese Exception nicht ab — sie wird als unbehandelter Fehler weitergereicht.
 
-**Urteil**: **EXPOSED** — den UNIQUE-Constraint-Verstoß abfangen und eine strukturierte `409 Conflict`- oder `422 Unprocessable Entity`-Antwort zurückgeben. Rohe DB-Fehler zu enthüllen ist ein Sicherheits- und UX-Problem.
+**Urteil**: **EXPOSED** — den UNIQUE-Constraint-Verstoß abfangen und eine strukturierte `409 Conflict`- oder `422 Unprocessable Entity`-Antwort zurückgeben. Rohe DB-Fehler preiszugeben ist ein Sicherheits- und UX-Problem.
 
 ---
 
@@ -240,9 +240,9 @@ public function create(CreateUserInput $input): User
 {"name": "<script>alert(1)</script>", "email": "xss@example.com"}
 ```
 
-**Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API kodiert die Ausgabe nicht HTML-mäßig.
+**Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API führt kein HTML-Encoding der Ausgabe durch.
 
-**Urteil**: **BY DESIGN AKZEPTIERT** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss vor dem Einfügen in HTML bereinigen.
+**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück. Die Rendering-Schicht muss vor dem Einfügen in HTML bereinigen.
 
 ---
 
@@ -256,7 +256,7 @@ public function create(CreateUserInput $input): User
 {}
 ```
 
-**Beobachtet**: Jede gibt `422 Unprocessable Entity` mit einem strukturierten `errors`-Array zurück, das das fehlende Feld namentlich identifiziert.
+**Beobachtet**: Jede Anfrage gibt `422 Unprocessable Entity` mit einem strukturierten `errors`-Array zurück, das das fehlende Feld namentlich identifiziert.
 
 **Urteil**: **BLOCKED** — explizite Präsenzprüfungen für jedes Pflichtfeld.
 
@@ -314,8 +314,8 @@ public function create(CreateUserInput $input): User
 | ATK-04 | ID-Hijacking über `id: 9999` | BLOCKED |
 | ATK-05 | SQL-Injection über Name/E-Mail | BLOCKED |
 | ATK-06 | E-Mail-Groß-/Kleinschreibungs-Bypass (`ADMIN@EXAMPLE.COM`) | BLOCKED |
-| ATK-07 | Doppelte E-Mail (kein graceful Fehler) | EXPOSED |
-| ATK-08 | XSS-Payload im Namen | BY DESIGN AKZEPTIERT |
+| ATK-07 | Doppelte E-Mail (keine saubere Fehlerbehandlung) | EXPOSED |
+| ATK-08 | XSS-Payload im Namen | ACCEPTED BY DESIGN |
 | ATK-09 | Fehlende Pflichtfelder | BLOCKED |
 | ATK-10 | Typverwechslung (Name als Integer) | BLOCKED |
 | ATK-11 | Sehr langer Name oder E-Mail (kein Längenlimit) | EXPOSED |

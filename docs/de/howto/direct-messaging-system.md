@@ -18,7 +18,7 @@ Eine REST-API, bei der:
 - Zwei beliebige Benutzer eine Konversation starten können (idempotent — ein erneuter Start gibt die vorhandene zurück)
 - Nur Teilnehmer Nachrichten senden oder die Nachrichten einer Konversation lesen können
 - Ein Benutzer seine eigenen Konversationen auflisten kann (aber nicht die eines anderen Benutzers)
-- Nachrichten innerhalb einer Konversation von ältestem zum neuesten sortiert sind
+- Nachrichten innerhalb einer Konversation von der ältesten zur neuesten sortiert sind
 
 ---
 
@@ -53,7 +53,7 @@ CREATE TABLE messages (
 );
 ```
 
-Die `UNIQUE (initiator_id, recipient_id)`-Constraint erzwingt eine Konversation pro geordnetem Paar. Die Anwendungsschicht behandelt die umgekehrte Richtung (Bob→Alice gibt dieselbe Konversation zurück wie Alice→Bob).
+Der `UNIQUE (initiator_id, recipient_id)`-Constraint erzwingt eine Konversation pro geordnetem Paar. Die Anwendungsschicht behandelt die umgekehrte Richtung (Bob→Alice gibt dieselbe Konversation zurück wie Alice→Bob).
 
 ---
 
@@ -269,7 +269,7 @@ Alle 12 Schwachstellentests bestanden. Keine Schwachstellen gefunden.
 | 404 statt 403 bei Nicht-Teilnehmer-Zugriff zurückgeben | Verrät die Existenz der Konversations-ID an Nicht-Teilnehmer |
 | `JsonRequestBodyParser::parse()` bei GET `/conversations/{id}/messages` aufrufen | GET-Anfragen haben keinen Body; der Parser gibt 400 zurück |
 | Inhaltsvalidierung vor Teilnehmerprüfung | Informationsleck — Angreifer kann gültige Konversations-IDs sondieren, indem leerer Inhalt gesendet und 403 vs. 422 beobachtet wird |
-| `is_numeric()` ohne Cast in `int` und dann `> 0` verwenden | `is_numeric("0")` ist true; Benutzer-ID 0 würde als gültig behandelt |
+| `is_numeric()` verwenden, ohne in `int` zu casten und anschließend `> 0` zu prüfen | `is_numeric("0")` ist true; Benutzer-ID 0 würde als gültig behandelt |
 | Benutzerexistenzprüfung nach Teilnehmerprüfung überspringen | `isParticipant()` prüft nur FK — gelöschte oder nicht vorhandene Benutzer können noch erscheinen, wenn die DB kein Cascade hat |
 | Jedem Benutzer erlauben, die Konversationen eines anderen Benutzers aufzulisten | IDOR — immer `actorId === targetUserId` vor der Rückgabe der Konversationsliste verifizieren |
-| Nur nach `conversation_id` für Nachrichten indexieren | Fehlender `id ASC`-Index verursacht langsames ORDER BY bei großen Nachrichtenhistorien |
+| Nur nach `conversation_id` für Nachrichten indexieren | Fehlt `id ASC` im Index, wird ORDER BY bei großen Nachrichtenhistorien langsam |

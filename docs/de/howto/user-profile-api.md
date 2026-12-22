@@ -1,8 +1,8 @@
 # How-to: Benutzerprofil-API
 
-> **FT-Referenz**: FT275 (`NENE2-FT/profilelog`) — Benutzerprofil: ein-Profil-pro-Benutzer (UNIQUE user_id), E-Mail validiert mit FILTER_VALIDATE_EMAIL, Feldlängenbeschränkungen (display_name 100 / bio 500 / avatar_url 2048), Nur-HTTPS-Avatar-URL, DatabaseConstraintException → 409, Eigentümerguard via X-User-Id, 32 Tests BESTANDEN.
+> **FT-Referenz**: FT275 (`NENE2-FT/profilelog`) — Benutzerprofil: ein Profil pro Benutzer (UNIQUE user_id), E-Mail validiert mit FILTER_VALIDATE_EMAIL, Feldlängenbeschränkungen (display_name 100 / bio 500 / avatar_url 2048), Nur-HTTPS-Avatar-URL, DatabaseConstraintException → 409, Eigentümerguard via X-User-Id, 32 Tests BESTANDEN.
 
-Demonstriert ein 1:1 Benutzer-zu-Profil-System: Benutzer erstellen (E-Mail eindeutig), ihr Profil erstellen/abrufen/aktualisieren. Profilfelder haben durchgesetzte Längenbeschränkungen und eine URL-Sicherheitsbeschränkung.
+Demonstriert ein System mit 1:1-Beziehung zwischen Benutzer und Profil: Benutzer erstellen (E-Mail eindeutig), ihr Profil erstellen/abrufen/aktualisieren. Profilfelder haben durchgesetzte Längenbeschränkungen und eine URL-Sicherheitsbeschränkung.
 
 ---
 
@@ -98,7 +98,7 @@ private function isValidAvatarUrl(string $url): bool
 }
 ```
 
-`str_starts_with('https://')` blockiert `javascript:`, `data:` und `http://` bevor `filter_var` läuft.
+`str_starts_with('https://')` blockiert `javascript:`, `data:` und `http://`, bevor `filter_var` läuft.
 
 ---
 
@@ -123,7 +123,7 @@ if ($actorId !== $userId) {
 | Keine E-Mail-Format-Validierung | Ungültige E-Mails gespeichert; Downstream-Sendevorgänge schlagen still fehl |
 | Kein UNIQUE auf `user_id` in Profilen | Doppelte Profile möglich; GET gibt unvorhersehbare Zeile zurück |
 | `strlen()` für display_name-Limit verwenden | Mehrbyte-Zeichen (Emoji, CJK) falsch gezählt |
-| `http://`-Avatar-URLs erlauben | Passives Mixed-Content und potenzielle Clickjacking-Fläche |
+| `http://`-Avatar-URLs erlauben | Passiver Mixed Content und potenzielle Clickjacking-Angriffsfläche |
 | `javascript:`- oder `data:`-URIs erlauben | XSS wenn Avatar-URL als `<a href>` oder `<img src>` gerendert wird |
 | `DatabaseConstraintException`-Catch überspringen | UNIQUE-Verletzung wird zu 500 statt 409 |
 | Jedem Benutzer erlauben, jedes Profil zu aktualisieren | IDOR — vor dem Schreiben immer Akteur = Eigentümer prüfen |

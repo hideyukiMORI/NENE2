@@ -4,7 +4,7 @@ Diese Anleitung führt durch den Aufbau eines Gruppensystems, bei dem Benutzer G
 
 **Field Trial**: FT138  
 **NENE2-Version**: ^1.5  
-**Behandelte Themen**: rollenbasierte Mitgliedschaft, automatischer Owner-Join, Self-Leave, MySQL-Reserviertes-Wort-Falle (`groups`), Vulnerability Assessment
+**Behandelte Themen**: rollenbasierte Mitgliedschaft, automatischer Owner-Join, Self-Leave, Falle durch ein in MySQL reserviertes Wort (`groups`), Vulnerability Assessment
 
 ---
 
@@ -137,7 +137,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ## Mitglied entfernen — Self-Leave und Admin-Entfernung
 
-Ein Mitglied kann seine eigene Gruppe verlassen (Self-Leave) ohne Admin-Rechte. Admins können andere entfernen. Der Owner kann nie entfernt werden:
+Ein Mitglied kann seine eigene Gruppe ohne Admin-Rechte verlassen (Self-Leave). Admins können andere entfernen. Der Owner kann nie entfernt werden:
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -157,7 +157,7 @@ if ($targetRole === MemberRole::Owner) {
 
 ## MySQL-FK-Teardown — Reihenfolge wichtig
 
-Beim Zurücksetzen von MySQL in Tests, FK-abhängige Tabellen zuerst mit `FOREIGN_KEY_CHECKS = 0` droppen:
+Beim Zurücksetzen von MySQL in Tests `FOREIGN_KEY_CHECKS = 0` setzen und die FK-abhängigen Tabellen zuerst droppen:
 
 ```php
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
@@ -196,7 +196,7 @@ Alle 12 Vulnerability-Tests bestanden. Keine Schwachstellen gefunden.
 
 | Fallstrick | Lösung |
 |------------|--------|
-| `groups` als Tabellenname in MySQL verwenden | `user_groups` verwenden — `groups` ist ein MySQL-Reserviertwort |
+| `groups` als Tabellenname in MySQL verwenden | `user_groups` verwenden — `groups` ist ein in MySQL reserviertes Wort |
 | Owner nicht automatisch zu memberships hinzugefügt | Owner-Mitgliedschaft in `createGroup()` einfügen |
 | Admin kann Rollen ändern | `canChangeRoles()` gibt true nur für `Owner` zurück |
 | `owner`-Rolle über add-member-API erlauben | `role === MemberRole::Owner` → 422 ablehnen |

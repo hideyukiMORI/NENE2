@@ -85,7 +85,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## Mehrere Health Checks
 
-Übergeben Sie so viele Checks wie nötig. Jeder Fehler degradiert den Gesamtstatus.
+Übergeben Sie so viele Checks wie nötig. Jeder Check läuft unabhängig; jeder Fehler degradiert den Gesamtstatus.
 
 ```php
 $app = (new RuntimeApplicationFactory(
@@ -111,4 +111,4 @@ der Check zeigt `"error"`. Sie müssen keine Ausnahmen innerhalb von `check()` a
 ## Nächster Schritt
 
 Siehe [HTTP-Endpunkte](../reference/http-endpoints.md) für das vollständige `/health`-Antwortschema,
-oder [Rate-Limiting hinzufügen](./add-rate-limiting.md) für den Schutz der Anfragerate.
+oder [Rate-Limiting hinzufügen](./add-rate-limiting.md) zur Begrenzung der Anfragerate.

@@ -1,6 +1,6 @@
 # How-to: Ressourcenreservierungs- und Buchungs-API
 
-> **FT-Referenz**: FT335 (`NENE2-FT/reservationlog`) — Ressourcen-Zeitfenster-Buchung mit halboffenem Intervall-Überlappungsprävention, user_id aus öffentlichen Antworten ausgeschlossen, Stornieren-IDOR-Schutz (403), Admin/Benutzer-Dual-Level-Zugriff, 30 Tests / 70+ Assertions bestanden.
+> **FT-Referenz**: FT335 (`NENE2-FT/reservationlog`) — Ressourcen-Zeitfenster-Buchung mit Überlappungsprävention für halboffene Intervalle, user_id aus öffentlichen Antworten ausgeschlossen, IDOR-Schutz beim Stornieren (403), Admin/Benutzer-Dual-Level-Zugriff, 30 Tests / 70+ Assertions bestanden.
 
 Diese Anleitung zeigt, wie ein Raum/Ressourcen-Buchungssystem gebaut wird: buchbare Ressourcen erstellen (Admin), Zeitfenster buchen (Benutzer), Überlappungen atomar verhindern und Benutzerprivatsphäre in öffentlichen Antworten schützen.
 
@@ -110,7 +110,7 @@ POST /resources/9999/book  X-User-Id: 101  {...}
 
 ## Überlappungsprävention — Halboffene Intervalle
 
-Slots sind **halboffen**: `[starts_at, ends_at)`. Das Ende einer Buchung und der Start der nächsten sind gleich, aber nicht überlappend.
+Slots sind **halboffen**: `[starts_at, ends_at)`. Das Ende einer Buchung darf mit dem Start der nächsten zusammenfallen, ohne dass sich beide überlappen.
 
 ```php
 // 09:00–10:00 buchen
@@ -162,7 +162,7 @@ X-User-Id: 101
 → 404
 ```
 
-**403 (nicht 404) bei falscher Benutzer-Stornierung zurückgeben** — 404 würde es Benutzern erlauben, die Buchungs-IDs anderer Benutzer zu erkunden. Die Buchung existiert; der Anfragende ist nicht der Eigentümer.
+**403 (nicht 404) bei Stornierung durch den falschen Benutzer zurückgeben** — 404 würde es Benutzern erlauben, die Buchungs-IDs anderer Benutzer zu erkunden. Die Buchung existiert; der Anfragende ist nicht der Eigentümer.
 
 ```php
 // Nach Stornierung ist Slot frei
@@ -225,7 +225,7 @@ Admin erhält `user_id` in der Antwort; öffentliche Benutzerendpunkte geben nie
 |---|---|
 | Überlappungsprüfung: geschlossene Intervalle | Angrenzende Slots (Ende von A = Start von B) werden fälschlicherweise als überlappend abgelehnt |
 | `user_id` in öffentlichen Buchungsantworten zurückgeben | Gibt preis, wer jede Buchung besitzt, ermöglicht Benutzer-Enumeration |
-| 404 bei falscher Benutzer-Stornierung zurückgeben | Angreifer bestätigt, dass die Buchung existiert; 403 verwenden um Eigentümerschaft-Inkongruenz anzuerkennen |
+| 404 bei Stornierung durch den falschen Benutzer zurückgeben | Angreifer bestätigt, dass die Buchung existiert; 403 verwenden, um die fehlende Eigentümerschaft anzuzeigen |
 | `starts_at >= ends_at` akzeptieren | Buchungen mit Null oder negativer Dauer korrumpieren Verfügbarkeitsberechnungen |
 | Kein resource_id-Scoping in Überlappungsabfrage | Buchung von Benutzer A auf Ressource 1 blockiert Ressource 2 (Falsch-Konflikt) |
 | `user_id` aus Request-Body vertrauen | Angreifer macht Buchungen im Namen beliebiger Benutzer; Identität immer aus `X-User-Id`-Header lesen |

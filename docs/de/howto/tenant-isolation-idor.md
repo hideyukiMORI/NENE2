@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT318 (`NENE2-FT/isolationlog`) — Multi-Mandanten-Datenisolierung, mandantenübergreifende IDOR-Prävention, Header-Typverwirrungsabsicherung, Body-tenant_id-Injektions-Prävention, 34 Tests / 133 Assertions BESTANDEN.
 
-Diese Anleitung zeigt, wie strikte mandantenebenenbasierte Datenisolierung durchgesetzt wird, sodass kein Mandant die Daten eines anderen lesen, ändern oder aufzählen kann — selbst wenn er Header oder Request-Bodies manipuliert.
+Diese Anleitung zeigt, wie eine strikte Datenisolierung auf Mandantenebene durchgesetzt wird, sodass kein Mandant die Daten eines anderen lesen, ändern oder aufzählen kann — selbst wenn er Header oder Request-Bodies manipuliert.
 
 ## Schema
 
@@ -145,5 +145,5 @@ POST /notes  X-Tenant-Id: 9999  X-User-Id: 1
 | 403 statt 404 bei IDOR zurückgeben | 403 enthüllt, dass die Ressource existiert; 404 verhindert Aufzählung |
 | Header direkt casten: `(int) $header` ohne ctype_digit | `-1`, `+1`, `1.5`, Überlauf produzieren alle unerwartete Integer |
 | Kein `WHERE tenant_id = ?` in Listen-Abfragen | Vollständiges mandantenübergreifendes Datenleck |
-| Admin-Schlüssel in Client-Antworten teilen | Admin-Schlüssel muss nur serverseitig bleiben |
-| `X-Tenant-Id: 0` erlauben | Null ist oft ein Standard-/ungecetzter Zustand; nur positive Integer akzeptieren |
+| Admin-Schlüssel in Client-Antworten teilen | Admin-Schlüssel darf ausschließlich serverseitig bleiben |
+| `X-Tenant-Id: 0` erlauben | Null ist oft ein Standardwert bzw. nicht gesetzter Zustand; nur positive Integer akzeptieren |

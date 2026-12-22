@@ -107,7 +107,7 @@ Dies fängt sowohl `"50"` (String) als auch `-1` (negativ) ab.
 | Ungültiges SKU-Format | 422 |
 | Nicht-Integer- oder negative Menge | 422 |
 | Artikel nicht gefunden | 404 |
-| Doppeltes SKU | 409 |
+| Doppelte SKU | 409 |
 | Unzureichender Lagerbestand | 409 |
 
 ---

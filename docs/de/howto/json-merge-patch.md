@@ -12,13 +12,13 @@ optimistischem Locking via ETag, Schutz unveränderlicher Felder und V.php-Integ
 `PUT` ersetzt die gesamte Ressource. Clients müssen jedes Feld senden, auch die, die sie
 nicht geändert haben. Dies erzeugt:
 
-- **Race Conditions**: gleichzeitige Leser sehen beide Version 1, beide PUT, der letzte
+- **Race Conditions**: gleichzeitige Leser sehen beide Version 1, beide senden ein PUT, der letzte
   gewinnt und verwirft stillschweigend die Änderungen des anderen.
 - **Bandbreitenverschwendung**: volles Payload auch bei Änderungen an einem einzigen Feld.
-- **Berechtigungsverwirrung**: Felder schreiben, die der Client nicht besitzt.
+- **Berechtigungsverwirrung**: Schreiben von Feldern, die dem Client nicht gehören.
 
-`PATCH` mit **JSON Merge Patch (RFC 7396)** löst die ersten beiden; `ETag` /
-`If-Match` löst die Race Condition für sowohl PATCH als auch PUT.
+`PATCH` mit **JSON Merge Patch (RFC 7396)** löst die letzten beiden; `ETag` /
+`If-Match` löst die Race Condition sowohl für PATCH als auch für PUT.
 
 ---
 
@@ -165,7 +165,7 @@ if ($rawText !== null) {
 
 `V::str(null, ...)` gibt `null` zurück, weil `null` kein String ist.
 `V::str(zu_langer_string, 10000)` gibt ebenfalls `null` zurück.
-`?? ''` zu verwenden kollabiert beide Fälle zu einem leeren String — und akzeptiert stillschweigend die überbreite Eingabe.
+`?? ''` zu verwenden kollabiert beide Fälle zu einem leeren String — und akzeptiert stillschweigend die überlange Eingabe.
 
 ---
 
@@ -193,8 +193,8 @@ $id = Router::param($request, 'id');  // liest aus nene2.route.parameters
 | ATK-03 | PATCH `{"version": 999}` | 422 — unveränderliches Feld |
 | ATK-04 | PATCH `{"title": 42}` (Typ-Verwirrung) | 422 — V::str lehnt Nicht-String ab |
 | ATK-05 | PATCH durch Nicht-Eigentümer | 404 — IDOR-Schutz |
-| ATK-06 | If-Match veraltetes ETag | 412 — optimistischer Lock-Konflikt |
-| ATK-07 | PUT fehlender erforderlicher Titel | 422 |
+| ATK-06 | If-Match mit veraltetem ETag | 412 — optimistischer Lock-Konflikt |
+| ATK-07 | PUT ohne erforderlichen Titel | 422 |
 | ATK-08 | PATCH leeres `{}` | 200 — gültiger No-Op (RFC 7396 §3) |
 | ATK-09 | PATCH `{"status": null}` | 200 — auf Standard `draft` zurücksetzen |
 | ATK-10 | PATCH `{"status": 2}` (Typ-Verwirrung) | 422 — V::enum lehnt Nicht-String ab |

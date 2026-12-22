@@ -2,7 +2,7 @@
 
 Diese Anleitung zeigt, wie eine zweite Domain-Entität nach demselben Muster wie die eingebauten Beispiele `Note` und `Tag` hinzugefügt wird.
 
-**Voraussetzung**: [Datenbankendpunkt hinzufügen](./add-database-endpoint.md) abgeschlossen haben.
+**Voraussetzung**: Sie haben [Datenbankendpunkt hinzufügen](./add-database-endpoint.md) abgeschlossen und verstehen das Drei-Schichten-Muster UseCase → Repository → Handler.
 
 ---
 

@@ -145,7 +145,7 @@ unterstützt:
 - Opaque-String-Bezeichner von einem Identity Provider
 - Anonyme Session-Tokens vor der Kontoerstellung
 
-Da das Feld freier Text ist, koppelt die Analytics-Schicht nicht an das Benutzer-Datenmodell.
+Da das Feld freier Text ist, ist die Analytics-Schicht nicht an das Benutzer-Datenmodell gekoppelt.
 Es gibt keinen `REFERENCES users(id)`-Fremdschlüssel — Events können vor oder nach der Erstellung
 eines Benutzerkontos aufgezeichnet werden.
 
@@ -162,7 +162,7 @@ $to   = QueryStringParser::string($request, 'to')   ?? '2100-01-01T00:00:00Z';
 ```
 
 Dies ist für Demo-Zwecke praktisch, könnte aber bei einem großen Produktionsdatensatz teuer werden.
-In der Produktion explizite Datumsbereiche erfordern und die maximale Spanne begrenzen.
+In der Produktion explizite Datumsbereiche erfordern und die maximale Spanne begrenzen (ein Muster dafür zeigt [`shift-management.md`](shift-management.md)).
 
 ---
 

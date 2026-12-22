@@ -86,7 +86,7 @@ public function reorder(int $boardId, array $orderedIds): void
 }
 ```
 
-`-1 - position` bildet `0,1,2,…` auf `-1,-2,-3,…` ab — verschiedene Werte, die nicht mit den endgültigen `0..n-1` kollidieren können. Siehe [Transaktionen verwenden](use-transactions.md) für die `transactional()`-Regel (Repositories *innerhalb* des Callbacks instanziieren). Das `testReorderAdjacentSwapDoesNotCollide` von `reorderlog` übt genau den Tausch aus, der eine einzelne Anweisung zum Scheitern bringt.
+`-1 - position` bildet `0,1,2,…` auf `-1,-2,-3,…` ab — verschiedene Werte, die nicht mit den endgültigen `0..n-1` kollidieren können. Siehe [Transaktionen verwenden](use-transactions.md) für die `transactional()`-Regel (Repositories *innerhalb* des Callbacks instanziieren). Der Test `testReorderAdjacentSwapDoesNotCollide` von `reorderlog` prüft genau den Tausch, der eine einzelne Anweisung zum Scheitern bringt.
 
 ---
 
@@ -102,7 +102,7 @@ if ($updated !== count($orderedIds)) {
 }
 ```
 
-Diese einzelne Prüfung schlägt den größten Teil der nachfolgenden Angriffsfläche: Jede ID, die zu einem anderen Board gehört oder nicht existiert, passt einfach nicht auf `WHERE`, sodass die Anzahl zu niedrig ausfällt und die gesamte Neusortierung abgelehnt wird.
+Diese einzelne Prüfung wehrt den größten Teil der unten beschriebenen Angriffe ab: Jede ID, die zu einem anderen Board gehört oder nicht existiert, erfüllt die `WHERE`-Bedingung einfach nicht, sodass die Anzahl zu niedrig ausfällt und die gesamte Neusortierung abgelehnt wird.
 
 > Wickeln Sie die Anzahlprüfung und das `UPDATE` in `transactional()` ein, wenn Sie auch verwandte Zeilen mutieren; das einzelne `UPDATE` selbst ist bereits atomar. Siehe [Transaktionen verwenden](use-transactions.md).
 
@@ -115,7 +115,7 @@ Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiz
 ### ATK-01 — Ein Board neu sortieren, das Ihnen nicht gehört (IDOR) 🚫 BLOCKIERT
 
 **Angriff**: Ein gültiges `ids`-Array senden, aber eine `boardId`, die einem anderen Benutzer gehört.
-**Ergebnis**: BLOCKIERT — der Eigentum wird vor der Abfrage geprüft (`board.owner_id === caller`) und gibt `404` zurück; selbst wenn übersprungen, trifft `WHERE board_id = ?` keine Zeilen, zu denen die IDs des Aufrufers gehören, sodass die betroffene Anzahl 0 ist und die Anfrage abgelehnt wird.
+**Ergebnis**: BLOCKIERT — die Eigentümerschaft wird vor der Abfrage geprüft (`board.owner_id === caller`), andernfalls kommt `404` zurück; selbst wenn diese Prüfung übersprungen würde, träfe `WHERE board_id = ?` keine der Zeilen, auf die sich die IDs des Aufrufers beziehen, sodass die betroffene Anzahl 0 wäre und die Anfrage abgelehnt würde.
 
 ---
 

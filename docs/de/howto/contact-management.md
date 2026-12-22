@@ -137,7 +137,7 @@ public function createGroup(string $ownerId, string $name): ?array
 }
 ```
 
-Der Controller ordnet `null` zu `409 Conflict` zu:
+Der Controller bildet `null` auf `409 Conflict` ab:
 
 ```php
 $group = $this->repo->createGroup($ownerId, $name);
@@ -180,15 +180,15 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
 }
 ```
 
-Der zusammengesetzte `PRIMARY KEY (contact_id, group_id)` erzwingt die Eindeutigkeit auf DB-Ebene. Das Abfangen-und-Ignorieren-Muster macht die Operation sicher für mehrfache Aufrufe — eine bereits vorhandene Mitgliedschaft ist aus Sicht des Aufrufers kein Fehler.
+Der zusammengesetzte `PRIMARY KEY (contact_id, group_id)` erzwingt die Eindeutigkeit auf DB-Ebene. Das Abfangen-und-Ignorieren-Muster sorgt dafür, dass die Operation gefahrlos mehrfach aufgerufen werden kann — eine bereits vorhandene Mitgliedschaft ist aus Sicht des Aufrufers kein Fehler.
 
-Sowohl `contact` als auch `group` werden vor dem Einfügen der Mitgliedschaft auf Zugehörigkeit zu `$ownerId` geprüft. Eigentümerübergreifende Mitgliedschaft (Kontakt von Alice in Gruppe von Bob hinzufügen) wird verhindert.
+Sowohl `contact` als auch `group` werden vor dem Einfügen der Mitgliedschaft auf Zugehörigkeit zu `$ownerId` geprüft. Eigentümerübergreifende Mitgliedschaft (Kontakt von Alice zur Gruppe von Bob hinzufügen) wird verhindert.
 
 ---
 
 ## Entfernen aus Gruppe
 
-Das Entfernen prüft die Kontakteigentumsrechte und löscht, wenn die Mitgliedschaft existiert:
+Das Entfernen prüft die Kontakteigentumsrechte und löscht die Mitgliedschaft, falls sie existiert:
 
 ```php
 public function removeFromGroup(int $contactId, int $groupId, string $ownerId): bool

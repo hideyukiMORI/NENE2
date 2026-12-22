@@ -1,6 +1,6 @@
 # How-to: Persönliche Geheimnis-Tresor-API
 
-Demonstriert benutzerspezifischen Key-Value-Speicher mit HMAC-Integrität, IDOR-Prävention und nur-Admin-Metadatenzugriff.
+Demonstriert benutzerspezifischen Key-Value-Speicher mit HMAC-Integrität, IDOR-Prävention und Metadatenzugriff nur für Admins.
 Feldversuch: FT195 (`../NENE2-FT/vaultlog/`). Enthält VULN-A bis L Sicherheitsprüfung.
 
 ---
@@ -81,7 +81,7 @@ SELECT * FROM vault_entries WHERE user_id = :uid AND key_name = :key
 ```
 
 Benutzer 200, der Key `private-key` von Benutzer 100 abfragt, erhält 404 — identisch mit "nicht gefunden",
-verhindert die Enumeration welche Keys für andere Benutzer existieren.
+so lässt sich nicht ermitteln, welche Keys für andere Benutzer existieren.
 
 Admin-Endpunkte geben niemals `value` zurück:
 
@@ -108,7 +108,7 @@ private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';
 ```
 
 `\A`- und `\z`-Anker verhindern Teilübereinstimmungen. Die Zeichenklasse ist minimal:
-Kleinbuchstaben alphanumerisch, Bindestrich, Unterstrich. Länge ist begrenzt `{1,64}` — keine Backtracking-Amplifikation.
+Kleinbuchstaben alphanumerisch, Bindestrich, Unterstrich. Die Länge ist auf `{1,64}` begrenzt — keine Backtracking-Amplifikation.
 
 Das lehnt ab:
 - Großbuchstaben (`UPPER_CASE`)
@@ -165,7 +165,7 @@ Der Handler ordnet diese den HTTP-Statuscodes zu.
 | VULN-B | IDOR: Benutzer liest/löscht Key eines anderen | BESTANDEN — 404 bei benutzerübergreifendem Zugriff |
 | VULN-C | Liste gibt nur eigene Einträge zurück | BESTANDEN — WHERE user_id begrenzt |
 | VULN-D | Admin-Key Brute-Force / Bypass | BESTANDEN — hash_equals + fail-closed |
-| VULN-E | XSS im Wert | BESTANDEN — als-ist gespeichert, JSON-Antwort kein HTML |
+| VULN-E | XSS im Wert | BESTANDEN — unverändert gespeichert, JSON-Antwort, kein HTML |
 | VULN-F | Key-Upsert-Idempotenz | BESTANDEN — letzter Schreibvorgang gewinnt, keine Duplikate |
 | VULN-G | Path-Traversal im Key | BESTANDEN — Muster lehnt `..` und Schrägstriche ab |
 | VULN-H | Negative / null Benutzer-ID | BESTANDEN — ctype_digit + > 0 Guard |

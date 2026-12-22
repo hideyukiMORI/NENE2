@@ -1,6 +1,6 @@
 # How-To: Asset-Ausleihe / -Rückgabe-Verwaltung
 
-Demonstriert die exklusive Asset-Haltungsverfolgung mit einem Append-only-Prüfprotokoll.
+Demonstriert die Nachverfolgung exklusiver Asset-Ausleihen mit einem Append-only-Prüfprotokoll.
 Field Trial: FT194 (`../NENE2-FT/assetlog/`).
 
 ---
@@ -11,7 +11,7 @@ Field Trial: FT194 (`../NENE2-FT/assetlog/`).
 |---|---|
 | Exklusives Halten | `holder_id INTEGER` — NULL = verfügbar, nicht-null = gehalten |
 | Ausleih-Konflikt | 409 wenn `holder_id IS NOT NULL` vor dem Aktualisieren |
-| Falsche-Halter-Rückgabe | 403 wenn `holder_id != userId` |
+| Rückgabe durch falschen Halter | 403 wenn `holder_id != userId` |
 | Prüfprotokoll | Append-only `asset_history`-Zeilen bei jeder Zustandsänderung |
 | IDOR-Verhinderung | Öffentliche API verbirgt `holder_id`; Admin-Schlüssel erforderlich zum Anzeigen |
 | Admin-Schlüssel | `hash_equals()`-Vergleich in konstanter Zeit, fail-closed bei leerem Schlüssel |

@@ -4,7 +4,7 @@
 > Upsert zum Hinzufügen von Artikeln (Mengenakkumulation), `quantity=0`-Auto-Entfernen-Semantik,
 > Integer-Preis/Zwischensumme, `X-User-Id`-Header-Identifikation
 >
-> Auch validiert in FT155 (`NENE2-FT/cartlog`-Vorläufer) — dasselbe Warenkorbmuster, SQLite, PHP 8.4.
+> Ebenfalls validiert in FT155 (`NENE2-FT/cartlog`-Vorläufer) — dasselbe Warenkorbmuster, SQLite, PHP 8.4.
 
 Demonstriert einen zustandsbehafteten Benutzer-Warenkorb: Artikel hinzufügen (mit Mengenakkumulation
 beim erneuten Hinzufügen), Mengen aktualisieren, Artikel entfernen und eine laufende Gesamtsumme anzeigen.
@@ -111,7 +111,7 @@ if ($quantity === 0) {
 $this->repo->updateQuantity($userId, $productId, $quantity, $now);
 ```
 
-Dies entspricht der üblichen Warenkorb-UX: das Schieberegler auf null ziehen entfernt den Artikel.
+Dies entspricht der üblichen Warenkorb-UX: Wird der Mengenwähler auf null gestellt, wird der Artikel entfernt.
 Das DB-`CHECK (quantity > 0)` erzwingt dies auch auf Speicherebene.
 
 ---
@@ -317,9 +317,9 @@ $this->assertSame(0, $this->json($res)['count']);
 
 | Anti-Muster | Risiko |
 |---|---|
-| `price` in `cart_items` beim Hinzufügen speichern | Veralteter Preis bei Produktpreisänderung; Streitigkeiten bei Rückerstattungen / Überforderungen |
+| `price` in `cart_items` beim Hinzufügen speichern | Veralteter Preis bei Produktpreisänderung; Streitigkeiten bei Rückerstattungen / überhöhten Abbuchungen |
 | `FLOAT` für Preise verwenden | Gleitkomma-Rundungsfehler in Finanzsummen |
 | `X-User-Id` in einer öffentlichen API verwenden | Trivial fälschbar; stattdessen JWT/Session verwenden |
 | `quantity: 0` eine Null-Zeile speichern lassen | Verstößt gegen `CHECK (quantity > 0)`; verwirrende Semantik |
-| `INSERT OR REPLACE` für Upsert verwenden | Setzt `id` und `added_at` zurück; unterbricht reihenfolgeerhaltende Sortierung |
+| `INSERT OR REPLACE` für Upsert verwenden | Setzt `id` und `added_at` zurück; zerstört die reihenfolgeerhaltende Sortierung |
 | Kein `UNIQUE (user_id, product_id)`-Constraint | Race Condition erstellt doppelte Warenkorbzeilen |

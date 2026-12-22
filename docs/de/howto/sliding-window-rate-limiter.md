@@ -2,8 +2,8 @@
 
 ## Überblick
 
-Diese Anleitung beschreibt den Aufbau eines pro-Benutzer und pro-Endpunkt gleitenden
-Fenster-Ratenbegrenzers mit NENE2. Anfragen werden innerhalb eines gleitenden Zeitfensters
+Diese Anleitung beschreibt den Aufbau eines Ratenbegrenzers pro Benutzer und Endpunkt mit gleitendem
+Fenster mit NENE2. Anfragen werden innerhalb eines gleitenden Zeitfensters
 gezählt; sobald das Limit erreicht ist, werden weitere Anfragen mit `429 Too Many Requests`
 abgelehnt.
 
@@ -138,7 +138,7 @@ $raw    = $params['userId'] ?? '';
 | ATK-05 | Nicht-Admin-Reset-Versuch | 403 fail-closed |
 | ATK-06 | Falscher Admin-Key | 403 hash_equals() |
 | ATK-07 | Negative userId im Pfad | 404 |
-| ATK-08 | userId null | 404 |
+| ATK-08 | userId 0 | 404 |
 | ATK-09 | Nicht-Ziffer-userId (`abc`) | 404 ctype_digit |
 | ATK-10 | Status ohne Endpunkt-Parameter | 422 |
 | ATK-11 | Check ohne Body | 400 |

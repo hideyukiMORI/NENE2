@@ -14,10 +14,10 @@ alles mit optionaler Datumsbereichsfilterung, `COALESCE` für nullsichere Aggreg
 | Methode | Pfad | Beschreibung |
 |--------|----------------------|------------------------------------------------------|
 | `POST` | `/orders` | Bestellung erfassen |
-| `GET` | `/reports/summary` | Gesamtbestellungen, Umsatz, Durchschnittswert, abgeschlossene Bestellungen |
+| `GET` | `/reports/summary` | Anzahl der Bestellungen, Umsatz, durchschnittlicher Bestellwert, Anzahl abgeschlossener Bestellungen |
 | `GET` | `/reports/daily` | Umsatz und Bestellanzahl pro Tag |
 | `GET` | `/reports/by-status` | Bestellanzahl und Umsatz nach Status gruppiert |
-| `GET` | `/reports/top-items` | Top-Artikel nach Umsatz (begrenzt, eingestuft) |
+| `GET` | `/reports/top-items` | Top-Artikel nach Umsatz (begrenzt, mit Rangfolge) |
 
 ---
 
@@ -85,7 +85,7 @@ $rows = $this->db->fetchAll(
 ```
 
 `substr(created_at, 1, 10)` extrahiert die ersten 10 Zeichen (`YYYY-MM-DD`) aus dem
-ISO-Datetime-String und gruppiert alle Ereignisse am gleichen Kalendertag. Dies ist eine
+ISO-Datetime-String und gruppiert alle Bestellungen desselben Kalendertags. Dies ist eine
 Alternative zu SQLites `strftime('%Y-%m-%d', created_at)` für Timestamp-Strings im ISO-8601-Format
 mit festem Präfix.
 
@@ -125,7 +125,7 @@ $rows = $this->db->fetchAll(
 ```
 
 `ORDER BY revenue DESC LIMIT ?` — parametrisiertes `LIMIT` wählt die Top-N-Artikel nach
-Gesamtumsatz aus. Der `limit`-Pfadparameter wird serverseitig begrenzt:
+Gesamtumsatz aus. Der `limit`-Query-Parameter wird serverseitig begrenzt:
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -162,7 +162,7 @@ private function dateFilter(?string $from, ?string $to): array
 }
 ```
 
-Wenn beide `from` und `to` `null` sind, ist `$where` `''` — die gesamte Tabelle wird gescannt.
+Wenn sowohl `from` als auch `to` `null` sind, ist `$where` `''` — die gesamte Tabelle wird gescannt.
 Der Aufrufer bettet `{$where}` in den SQL-String ein, bevor die Abfrage ausgeführt wird. Die
 tatsächlichen Werte sind trotzdem parametrisiert (`?`) — nur das `WHERE`-Schlüsselwort wird interpoliert.
 
@@ -187,7 +187,7 @@ private function isValidDate(string $date): bool
 Zweistufige Validierung:
 1. `preg_match` — lehnt nicht passendes Format schnell ohne Datumsobjekt-Overhead ab.
 2. `createFromFormat` + Hin-und-Rückweg `format()` — erkennt semantisch ungültige Daten wie
-   `2026-02-30` (das PHP auf `2026-03-02` überläuft, wenn nur per Regex validiert).
+   `2026-02-30` (das die Regex besteht und das PHP stillschweigend auf `2026-03-02` überlaufen ließe).
 
 Die Bereichsrichtung wird ebenfalls validiert:
 ```php

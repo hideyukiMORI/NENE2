@@ -24,7 +24,7 @@ Setzen Sie diese in `.env` (von phpdotenv geladen) oder exportieren Sie sie vor 
 
 | Variable | Typ | Standard | Beschreibung |
 |---|---|---|---|
-| `NENE2_LOCAL_API_BASE_URL` | string | *(erforderlich)* | Basis-URL für API-Proxying durch den MCP-Server (z.B. `http://app`). Erforderlich bei Verwendung von Docker Compose. |
+| `NENE2_LOCAL_API_BASE_URL` | string | *(erforderlich)* | Basis-URL für API-Proxying durch den MCP-Server (z.B. `http://app`). Erforderlich, wenn der MCP-Server in Docker Compose läuft. |
 
 ## Datenbank
 
@@ -32,12 +32,12 @@ Setzen Sie diese in `.env` (von phpdotenv geladen) oder exportieren Sie sie vor 
 |---|---|---|---|
 | `DATABASE_URL` | string | *(leer — verwendet `DB_*`)* | Vollständige Datenbankverbindungs-URL. Wenn nicht leer, überschreibt alle `DB_*`-Variablen. |
 | `DB_ADAPTER` | string | `mysql` | Datenbanktreiber. Gültig: `sqlite`, `mysql`, `pgsql` (experimentell — siehe [PostgreSQL verwenden](../howto/use-postgresql.md)). |
-| `DB_HOST` | string | `127.0.0.1` | Datenbankhost. **Nicht verwendet von SQLite.** Innerhalb von Docker Compose überschreibt `compose.yaml` diesen Wert für den `app`-Dienst mit `mysql`. |
-| `DB_PORT` | integer | `3306` | Datenbankport (1–65535). **Nicht validiert für SQLite.** |
+| `DB_HOST` | string | `127.0.0.1` | Datenbankhost. **Von SQLite nicht verwendet.** Innerhalb von Docker Compose überschreibt `compose.yaml` diesen Wert für den `app`-Dienst mit `mysql`. |
+| `DB_PORT` | integer | `3306` | Datenbankport (1–65535). **Für SQLite nicht validiert.** |
 | `DB_NAME` | string | `nene2` | Datenbankname. Bei SQLite: Dateipfad (z. B. `/tmp/myapp.sqlite`). |
-| `DB_USER` | string | `nene2` | Datenbankbenutzername. **Nicht verwendet von SQLite.** |
+| `DB_USER` | string | `nene2` | Datenbankbenutzername. **Von SQLite nicht verwendet.** |
 | `DB_PASSWORD` | string | *(leer)* | Datenbankpasswort. |
-| `DB_CHARSET` | string | `utf8mb4` | Datenbankzeichensatz. **Nicht verwendet von SQLite.** |
+| `DB_CHARSET` | string | `utf8mb4` | Datenbankzeichensatz. **Von SQLite nicht verwendet.** |
 | `DB_ENV` | string | `local` | Name der Phinx-Migrationsumgebung (siehe `phinx.php`). |
 
 

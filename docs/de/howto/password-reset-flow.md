@@ -1,6 +1,6 @@
 # How-to: Passwort-Reset-Ablauf
 
-> **FT-Referenz**: FT285 (`NENE2-FT/resetlog`) — Passwort-Reset-Ablauf: Benutzer-Enumerations-Prävention (immer 202), SHA-256-Token-Hash-Speicherung, 1-Stunden-TTL, Einmal-Token (409 bei Wiederverwendung), 410 Gone bei Ablauf, Argon2id für neues Passwort-Hash, 15 Tests / 23 Assertions PASS.
+> **FT-Referenz**: FT285 (`NENE2-FT/resetlog`) — Passwort-Reset-Ablauf: Benutzer-Enumerations-Prävention (immer 202), SHA-256-Token-Hash-Speicherung, 1-Stunden-TTL, Einmal-Token (409 bei Wiederverwendung), 410 Gone bei Ablauf, Argon2id-Hash für das neue Passwort, 15 Tests / 23 Assertions PASS.
 >
 > **VULN-Assessment**: V-01 bis V-10 am Ende dieses Dokuments.
 
@@ -28,7 +28,7 @@ CREATE TABLE password_resets (
 );
 ```
 
-`token_hash TEXT UNIQUE` — speichert SHA-256 des Rohtokens. Rohtoken wird an den Client gesendet und niemals gespeichert.
+`token_hash TEXT UNIQUE` — speichert SHA-256 des Rohtokens. Das Rohtoken wird an den Client gesendet und niemals gespeichert.
 
 ## Endpunkte
 
@@ -139,7 +139,7 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 ### V-01 — Benutzer-Enumeration via Reset-Antwort-Timing/Inhalt 🛡️ SAFE
 
 **Bedrohung**: Angreifer sendet Reset-Anfragen für viele E-Mails, um registrierte zu identifizieren.
-**Abwehr**: Sowohl registrierte als auch nicht registrierte E-Mails geben `202 { "status": "pending" }` mit identischem Response-Body und Statuscode zurück. Kein Timing-Unterschied.
+**Abwehr**: Sowohl registrierte als auch nicht registrierte E-Mails geben `202 { "status": "pending" }` mit identischem Response-Body und Statuscode zurück. Kein Timing-Unterschied (für die Reset-Anfrage ist keine Passwort-Hash-Prüfung nötig).
 **Ergebnis**: SAFE — Enumeration aus API-Antwort nicht möglich.
 
 ---
@@ -147,7 +147,7 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 ### V-02 — Token-Brute-Force 🛡️ SAFE
 
 **Bedrohung**: Angreifer errät Token-Werte und reicht sie ein, um ein beliebiges Konto zurückzusetzen.
-**Abwehr**: `bin2hex(random_bytes(32))` generiert 256-Bit-Entropie (64 Hex-Zeichen). Bei 10.000 Versuchen/Sekunde würde Brute-Force ~10^65 Jahre dauern.
+**Abwehr**: `bin2hex(random_bytes(32))` generiert 256-Bit-Entropie (64 Hex-Zeichen). Bei 10.000 Versuchen/Sekunde würde Brute-Force ~10^65 Jahre dauern. Der SHA-256-Hash-Vergleich verhindert Length-Extension-Angriffe und Timing-Orakel.
 **Ergebnis**: SAFE — 256-Bit-Entropie ist nicht erratbar.
 
 ---
@@ -171,15 +171,15 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 ### V-05 — SQL-Injection via Token-Pfadparameter 🛡️ SAFE
 
 **Bedrohung**: `'; DROP TABLE password_resets; --` als Token einreichen.
-**Abwehr**: `hash('sha256', $rawToken)` erzeugt unabhängig von der Eingabe einen 64-Zeichen-Hex-String. Der Hash wird in einer parametrisierten Abfrage verwendet.
-**Ergebnis**: SAFE — Hashing + parametrisierte Abfrage blockiert Injection doppelt.
+**Abwehr**: `hash('sha256', $rawToken)` erzeugt unabhängig von der Eingabe einen 64-Zeichen-Hex-String. Der Hash wird in einer parametrisierten Abfrage (`WHERE token_hash = ?`) verwendet. SQL-Injection über den Pfadparameter ist nicht möglich.
+**Ergebnis**: SAFE — Hashing und parametrisierte Abfrage blockieren jeweils für sich schon die Injection.
 
 ---
 
 ### V-06 — Token im Klartext in DB gespeichert 🛡️ SAFE
 
 **Bedrohung**: DB-Verstoß exponiert alle aktiven Reset-Token; Angreifer setzt jedes Konto zurück.
-**Abwehr**: DB speichert nur `hash('sha256', $rawToken)`. SHA-256 ist einwegig.
+**Abwehr**: DB speichert nur `hash('sha256', $rawToken)`. Rohtoken werden an die Clients zurückgegeben (oder per E-Mail gesendet). SHA-256 ist eine Einwegfunktion; Hashes lassen sich ohne Brute-Force nicht in Rohtoken zurückrechnen.
 **Ergebnis**: SAFE — SHA-256-Hash-Speicherung schützt Token im Ruhezustand.
 
 ---
@@ -187,15 +187,15 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 ### V-07 — Neues Passwort im Klartext gespeichert 🛡️ SAFE
 
 **Bedrohung**: DB-Verstoß exponiert neue Passwörter, die beim Reset gesetzt wurden.
-**Abwehr**: `password_hash($newPassword, PASSWORD_ARGON2ID)` hasht das neue Passwort vor der Speicherung.
+**Abwehr**: `password_hash($newPassword, PASSWORD_ARGON2ID)` hasht das neue Passwort vor der Speicherung. Der Klartext wird niemals persistiert.
 **Ergebnis**: SAFE — Argon2id-Hashing schützt Passwörter im Ruhezustand.
 
 ---
 
 ### V-08 — Kontoübernahme durch Erstellen eines doppelten Reset-Tokens 🛡️ SAFE
 
-**Bedrohung**: Angreifer sagt oder kollidiert mit dem Token-Hash eines anderen Benutzers.
-**Abwehr**: `token_hash TEXT UNIQUE` — doppelte Hashes werden von der DB abgelehnt.
+**Bedrohung**: Angreifer sagt den Token-Hash eines anderen Benutzers voraus oder erzeugt eine Kollision damit.
+**Abwehr**: `token_hash TEXT UNIQUE` — doppelte Hashes werden von der DB abgelehnt. Bei 256 Bit Entropie ist die Kollisionswahrscheinlichkeit vernachlässigbar (Geburtstagsschranke: ~2^128 Versuche für 50 % Kollisionswahrscheinlichkeit).
 **Ergebnis**: SAFE — UNIQUE-Constraint + 256-Bit-Entropie verhindern Kollision.
 
 ---
@@ -210,8 +210,8 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 
 ### V-10 — Token-Endpunkt verrät, welcher Schritt fehlgeschlagen ist (Enumeration) 🛡️ SAFE
 
-**Bedrohung**: Durch Vergleich von 404 vs. 409 vs. 410 Antworten kartiert Angreifer den Zustand von Reset-Tokens.
-**Abwehr**: Die Fehlercodes verraten Token-Lebenszyklus-Zustand (nicht-gefunden/abgelaufen/verwendet), aber keine Benutzerinformationen. Das Wissen, ob ein Token abgelaufen oder verwendet ist, identifiziert nicht den Kontoinhaber.
+**Bedrohung**: Durch Vergleich von 404-, 409- und 410-Antworten kartiert ein Angreifer den Zustand von Reset-Tokens.
+**Abwehr**: Die Fehlercodes verraten Token-Lebenszyklus-Zustand (nicht-gefunden/abgelaufen/verwendet), aber keine Benutzerinformationen. Das Wissen, ob ein Token abgelaufen oder verwendet ist, identifiziert nicht den Kontoinhaber. Die Reset-Anfrage gibt immer 202 zurück, unabhängig davon, ob die E-Mail existiert.
 **Ergebnis**: SAFE — keine Benutzeridentitätsinformationen durch Token-Zustandsantworten enthüllt.
 
 ---
@@ -246,6 +246,6 @@ Benutzer-Enumerations-Prävention, 256-Bit-Token-Entropie, SHA-256-Hash-Speicher
 | Kein Ablauf für Reset-Token | Alte Token bleiben für immer gültig; gestohlene Token Monate später verwendbar |
 | Token-Wiederverwendung nach Passwort-Reset erlauben | Token-Replay-Angriff nach E-Mail-Abfangen |
 | Keine minimale Passwortlänge | Benutzer setzen `aa` als neues Passwort |
-| 200 für GET `/password-reset/{token}` bei verwendetem Token zurückgeben | Client kann gültig von bereits-verwendet nicht unterscheiden |
+| 200 für GET `/password-reset/{token}` bei verwendetem Token zurückgeben | Client kann ein gültiges nicht von einem bereits verwendeten Token unterscheiden |
 | MD5/SHA-1 für Token-Hash verwenden | Vorberechnete Rainbow-Tables existieren; SHA-256 oder besser verwenden |
 | Keine Transaktion für `updatePasswordHash` + `markUsed` | Race Condition: Passwort aktualisiert, aber Token bleibt wiederverwendbar |

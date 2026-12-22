@@ -47,7 +47,7 @@ if (!$this->requireAdmin($request)) {
 ```
 
 **Warum `V::secret()` und nicht `=== $key`:**
-- `===` ist kurzschlussend: Timing variiert mit der Übereinstimmungslänge → Timing-Oracle
+- `===` bricht vorzeitig ab (Short-Circuit): Timing variiert mit der Übereinstimmungslänge → Timing-Oracle
 - `hash_equals()` ist zeitkonstant unabhängig davon, wo sich Strings unterscheiden
 - Der `$expected !== ''`-Guard verhindert versehentliches Akzeptieren leerer Keys
 
@@ -75,7 +75,7 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 **Warum Enum-Durchsetzung wichtig ist:**
 - Ohne sie erreichen beliebige Strings die DB
 - SQL-`ORDER BY status`-Injektionsvektoren werden blockiert
-- Die Allowlist sind die eigenen Cases des Enums — immer synchron
+- Die Allowlist besteht aus den Cases des Enums selbst — immer synchron
 
 ---
 
@@ -216,7 +216,7 @@ PHP CS Fixer — sauber
 |---|---|
 | Admin-Key-Auth | `V::secret()` — zeitkonstantes `hash_equals()`, schützt leeren Key |
 | Enum-Validierung | `V::enum($raw, EnumClass::class)` — gibt typisiertes Enum oder null zurück |
-| Übergangsschutz | Aktuellen Zustand vor Änderung prüfen — 409 bei aufgelösten |
+| Übergangsschutz | Aktuellen Zustand vor Änderung prüfen — 409 bei aufgelösten Incidents |
 | `resolved_at` | Vom Server gesetzter Zeitstempel, niemals aus Request-Body |
 | Integer-IDs | `ctype_digit()` + `> 0`-Guard — lehnt Strings, Negative, Null ab |
 | Öffentliches Lesen | Keine Auth für GET-Endpunkte — Status-Seiten sollen öffentlich sein |

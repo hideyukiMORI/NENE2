@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT270 (`NENE2-FT/featureflaglog`) — Feature-Flag-API: Prioritätsketten-Auswertung (Benutzer-Target → Mandanten-Target → globally_enabled → rollout_pct-Hash), crc32-basierte deterministische Bucket-Zuweisung, Benutzer-/Mandanten-Kill-Switches, UNIQUE-Name-Constraint für Flags, 21 Tests / 31 Assertions PASS.
 
-Feature-Flags ermöglichen das Umschalten von Funktionalität zur Laufzeit ohne Code-Deployment. Die Kernentscheidungen sind: wo der Zustand gespeichert wird (DB vs. Konfiguration), wie die Priorität ausgewertet wird wenn mehrere Regeln zutreffen, und wie Rollout-Prozentsätze ohne Pro-Benutzer-Tracking behandelt werden.
+Feature-Flags ermöglichen das Umschalten von Funktionalität zur Laufzeit ohne Code-Deployment. Die Kernentscheidungen sind: wo der Zustand gespeichert wird (DB vs. Konfiguration), wie die Priorität ausgewertet wird, wenn mehrere Regeln zutreffen, und wie Rollout-Prozentsätze ohne Pro-Benutzer-Tracking behandelt werden.
 
 ---
 
@@ -12,7 +12,7 @@ Feature-Flags ermöglichen das Umschalten von Funktionalität zur Laufzeit ohne 
 |----------|---------------------------------------|------------------------------------------|
 | `POST`   | `/flags`                              | Ein neues Feature-Flag erstellen |
 | `GET`    | `/flags/{name}`                       | Flag-Details mit Targets abrufen |
-| `POST`   | `/flags/{name}/toggle`                | globally_enabled ein/ausschalten |
+| `POST`   | `/flags/{name}/toggle`                | globally_enabled ein-/ausschalten |
 | `PUT`    | `/flags/{name}/rollout`               | Rollout-Prozentsatz setzen (0–100) |
 | `PUT`    | `/flags/{name}/targets`               | Benutzer- oder Mandanten-Target-Override einrichten |
 | `DELETE` | `/flags/{name}/targets/{type}/{id}`   | Einen bestimmten Target-Override entfernen |
@@ -99,7 +99,7 @@ Prioritätsreihenfolge (höchste gewinnt):
 
 ## Rollout-Prozentsatz — deterministischer Bucket
 
-`crc32($userId . '.' . $flagName) % 100` erzeugt einen stabilen Bucket pro (Benutzer, Flag)-Paar. Derselbe Benutzer landet immer im selben Bucket, sodass seine Erfahrung über Anfragen hinweg konsistent ist. Das Anhängen des Flag-Namens verhindert, dass alle Flags bei `pct = 10` denselben Benutzern ausgerollt werden.
+`crc32($userId . '.' . $flagName) % 100` erzeugt einen stabilen Bucket pro (Benutzer, Flag)-Paar. Derselbe Benutzer landet immer im selben Bucket, sodass seine Erfahrung über Anfragen hinweg konsistent ist. Das Anhängen des Flag-Namens verhindert, dass alle Flags bei `pct = 10` an dieselben Benutzer ausgerollt werden.
 
 Wichtig: `crc32()` kann auf 64-Bit-Systemen negative Werte zurückgeben — `abs()` verwenden.
 
@@ -152,7 +152,7 @@ try {
 Konfigurationsdateien erfordern ein Deploy zum Ändern eines Flags. DB-gestützte Flags können live umgeschaltet werden, ohne Code zu ändern oder Prozesse neu zu starten.
 
 **Warum deterministischer Hash für Rollout statt zufällig?**
-Zufällige Auswahl bedeutet, dass derselbe Benutzer zwischen aktiviert/deaktiviert über Anfragen wechselt. Ein stabiler Hash gibt jedem Benutzer eine konsistente Erfahrung für die Lebensdauer des Flags.
+Zufällige Auswahl bedeutet, dass derselbe Benutzer von Anfrage zu Anfrage zwischen aktiviert und deaktiviert wechselt. Ein stabiler Hash gibt jedem Benutzer eine konsistente Erfahrung für die Lebensdauer des Flags.
 
 **Warum `enabled = false`-Targets erlauben?**
 Ein Flag-System ohne Kill-Switches ist unvollständig. `enabled = false` ist der sicherste Weg, einen Benutzer von einem bereits global aktivierten Rollout auszuschließen — keine Code-Änderung, kein Deploy.
@@ -212,9 +212,9 @@ Ein Flag-System ohne Kill-Switches ist unvollständig. `enabled = false` ist der
 
 | Anti-Muster | Risiko |
 |---|---|
-| Zufällige Zahl pro Request für Rollout verwenden | Derselbe Benutzer wechselt zwischen aktiviert/deaktiviert über Anfragen — inkonsistente UX |
+| Zufällige Zahl pro Request für Rollout verwenden | Derselbe Benutzer wechselt von Anfrage zu Anfrage zwischen aktiviert und deaktiviert — inkonsistente UX |
 | `abs()` auf `crc32()` vergessen | crc32 kann auf 64-Bit-PHP negative Werte zurückgeben — Modulo ergibt falschen Bucket |
 | Beliebige `target_type`-Werte erlauben | Unkontrolliertes Enum macht Auswertungslogik unbegrenzt; auf `'user'` und `'tenant'` beschränken |
-| Kein `UNIQUE (flag_id, target_type, target_id)` | Doppelte Targets machen Auswertung mehrdeutig — erste Zeile gewinnt beliebig |
+| Kein `UNIQUE (flag_id, target_type, target_id)` | Doppelte Targets machen Auswertung mehrdeutig — welche Zeile gewinnt, ist willkürlich |
 | Flag-Name als `target_id` verwenden | Flag-Name kann sich ändern; stabile IDs für Benutzer-/Mandanten-Targeting verwenden |
 | 500 bei doppeltem Flag-Namen zurückgeben | Die Namens-Eindeutigkeitsverletzung ist ein Domain-Fehler, kein Server-Fehler; auf 409 Conflict abbilden |

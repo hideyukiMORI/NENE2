@@ -26,7 +26,7 @@ CREATE TABLE pins (
 | `GET`   | `/pins` | Pins des Benutzers in Reihenfolge auflisten |
 | `PUT`   | `/pins/order` | Pins neu anordnen |
 
-Alle Endpunkte erfordern `X-User-Id`-Header. Fehlend → 401.
+Alle Endpunkte erfordern den `X-User-Id`-Header. Fehlend → 401.
 
 ## Artikel Pinnen
 
@@ -107,7 +107,7 @@ GET /pins  X-User-Id: 99
 → {"pins": [], "count": 0}
 ```
 
-Ergebnisse sind nach `position ASC` geordnet. Benutzer 2 sieht niemals Benutzer 1s Pins.
+Ergebnisse sind nach `position ASC` geordnet. Benutzer 2 sieht niemals die Pins von Benutzer 1.
 
 ## Neuanordnen
 
@@ -186,7 +186,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 | Anti-Muster | Risiko |
 |---|---|
 | Kein Maximal-Pin-Limit | Unbegrenzte Liste verschlechtert Abfrageleistung und UX |
-| Positions-Lücken nach Löschen lassen | Client-Sortierung nach Position bricht zusammen; erfordert clientseitige Umnumerierung |
+| Positions-Lücken nach Löschen lassen | Clients, die lückenlose Positionen erwarten, funktionieren nicht mehr und müssen selbst neu nummerieren |
 | Artikel-Existenzprüfung beim Pinnen überspringen | Hängende Referenzen verwirren Clients beim Rendern von Pin-Listen |
 | `X-User-Id`-Header in Produktion vertrauen | Jeder Client kann ihn setzen; signierte Authentifizierung verwenden (JWT, Session) |
 | Kein `UNIQUE(user_id, article_id)` | Duplikat-Pins blähen Anzahl auf und verwirren Neuanordnungslogik |

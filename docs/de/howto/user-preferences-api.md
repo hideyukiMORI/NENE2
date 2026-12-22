@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT329 (`NENE2-FT/preflog`) — Benutzerspezifischer Einstellungsspeicher mit typisierter Wertvalidierung, Standard-Fallback, Ablehnung unbekannter Schlüssel, Nur-Eigentümer-Mutation, 20 Tests / 70 Assertions BESTANDEN.
 
-Diese Anleitung zeigt, wie ein Benutzereinstellungssystem aufgebaut wird, bei dem Einstellungen typisierte Domains, Standards und `is_default`-Flags haben, um angepasste von Standardwerten zu unterscheiden.
+Diese Anleitung zeigt, wie ein Benutzereinstellungssystem aufgebaut wird, bei dem Einstellungen typisierte Wertebereiche, Standardwerte und `is_default`-Flags haben, um angepasste von Standardwerten zu unterscheiden.
 
 ## Schema
 
@@ -135,7 +135,7 @@ private function validate(string $key, string $value): ?string
 | Anti-Muster | Risiko |
 |-------------|--------|
 | Beliebigen String für `theme` akzeptieren | UI stürzt beim Rendern unbekannter Themes ab; Enum validieren |
-| Standards in DB speichern | Jeder neue Benutzer erfordert einen DB-Insert für jeden Standard; Code-seitige Standards verwenden |
+| Standardwerte in der DB speichern | Jeder neue Benutzer erfordert einen DB-Insert für jeden Standard; Code-seitige Standards verwenden |
 | Leeres Array zurückgeben, wenn keine Prefs gespeichert | Client muss "nicht gesetzt"-Fall behandeln; alle Schlüssel mit Standards zurückgeben |
 | `is_default`-Flag weglassen | Client kann Benutzerabsicht nicht von Systemstandard unterscheiden |
 | Änderung der Einstellungen anderer Benutzer erlauben | Datenschutzverletzung; Eigentümerprüfung ist obligatorisch |

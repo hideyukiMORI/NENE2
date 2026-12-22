@@ -1,7 +1,7 @@
 # How-to: Gutschein / Rabattcode-Einlösungs-API
 
 Diese Anleitung zeigt, wie mit NENE2 ein Gutschein-Einlösungssystem mit Nutzungslimits und Ablaufdatum aufgebaut wird.
-Muster demonstriert durch das **couponlog**-Field Trial (FT218).
+Dieses Muster wird im Field Trial **couponlog** (FT218) demonstriert.
 
 ## Funktionen
 
@@ -53,7 +53,7 @@ Gutscheincodes verwenden ein striktes Muster zur Injection-Verhinderung:
 private const string CODE_PATTERN = '/\A[A-Z0-9]{4,32}\z/';
 ```
 
-Pfadparameter wird vor der Validierung zu Großbuchstaben normalisiert:
+Der Pfadparameter wird vor der Validierung zu Großbuchstaben normalisiert:
 
 ```php
 private function pathCode(ServerRequestInterface $req): ?string
@@ -97,7 +97,7 @@ public function redeem(string $code, int $userId): string
 }
 ```
 
-Route-Handler verwendet `match`-Ausdruck für saubere Verzweigung:
+Der Route-Handler verwendet einen `match`-Ausdruck für saubere Verzweigung:
 
 ```php
 return match ($result) {

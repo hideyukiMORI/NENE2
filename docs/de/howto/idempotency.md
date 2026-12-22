@@ -8,7 +8,7 @@ Doppelte Bestellungen oder Ressourcenerstellungen durch Netzwerk-Wiederholungsve
 
 ## Warum es wichtig ist
 
-Wenn ein Client `POST /orders` sendet und das Netzwerk abbricht, bevor er eine Antwort erhält, wird er erneut versuchen. Ohne Idempotenz erstellt dieser Wiederholungsversuch eine zweite Bestellung. Mit einem `Idempotency-Key` kann der Server den Wiederholungsversuch erkennen und stattdessen das ursprüngliche Ergebnis zurückgeben.
+Wenn ein Client `POST /orders` sendet und das Netzwerk abbricht, bevor er eine Antwort erhält, wird er es erneut versuchen. Ohne Idempotenz erstellt dieser Wiederholungsversuch eine zweite Bestellung. Mit einem `Idempotency-Key` kann der Server den Wiederholungsversuch erkennen und stattdessen das ursprüngliche Ergebnis zurückgeben.
 
 Stripe, GitHub und viele andere Produktions-APIs verwenden genau dieses Muster.
 
@@ -107,7 +107,7 @@ POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 99, price: 0.01}
 → 200 OK  {id: 1, quantity: 1}   ← ursprüngliche Bestellung, Body ignoriert
 ```
 
-Das ist beabsichtigt. Wenn der Client eine echte andere Ressource erstellen möchte, muss er einen neuen Key verwenden.
+Das ist beabsichtigt. Wenn der Client eine wirklich andere Ressource erstellen möchte, muss er einen neuen Key verwenden.
 
 ### UNIQUE-Constraint als Race-Condition-Schutz
 
@@ -115,7 +115,7 @@ Zwei gleichzeitige Anfragen mit demselben Key konkurrieren. Der `UNIQUE`-Constra
 
 ## Was Clients als Key verwenden sollten
 
-UUID v4 ist die gebräuchlichste Wahl. Der Client generiert den Key vor dem Senden der Anfrage und speichert ihn lokal, damit er bei Bedarf mit demselben Key erneut versuchen kann.
+UUID v4 ist die gebräuchlichste Wahl. Der Client generiert den Key vor dem Senden der Anfrage und speichert ihn lokal, damit er die Anfrage bei Bedarf mit demselben Key wiederholen kann.
 
 ```js
 // Client-seitig (JavaScript)
@@ -148,7 +148,7 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 ### ATK-02 — Leeren Idempotency-Key senden 🚫 BLOCKED
 
 **Angriff**: `Idempotency-Key: ` (nur Leerzeichen) senden.
-**Ergebnis**: BLOCKED — `trim()` reduziert nur-Leerzeichen-Strings auf `''` → gleiche 422 wie ATK-01.
+**Ergebnis**: BLOCKED — `trim()` reduziert Strings, die nur aus Leerzeichen bestehen, auf `''` → derselbe 422-Fehler wie bei ATK-01.
 
 ---
 

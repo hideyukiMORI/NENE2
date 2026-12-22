@@ -165,9 +165,9 @@ Nicht-existierenden Override löschen → 404.
 
 | Anti-Muster | Risiko |
 |---|---|
-| Beliebiges Schlüsselformat erlauben (z. B. Bindestriche, Großbuchstaben) | Inkonsistente Schlüssel zwischen Teams; schwer zu grep/referenzieren im Code |
+| Beliebiges Schlüsselformat erlauben (z. B. Bindestriche, Großbuchstaben) | Inkonsistente Schlüssel zwischen Teams; im Code schwer per grep zu finden oder zu referenzieren |
 | Rollout-Prozent > 100 | Logikfehler; 110% Rollout bedeutet immer aktiviert, auch wenn als graduell beabsichtigt |
-| Keine Umgebungstrennung | Staging-Flags bluten in die Produktion; Canary-Deployments brechen |
-| Auswerten ohne `user_id`-Prüfung | `crc32(null)` oder leerer String ergibt deterministisches aber falsches Bucketing |
+| Keine Umgebungstrennung | Staging-Flags schlagen auf die Produktion durch; Canary-Deployments brechen |
+| Auswerten ohne `user_id`-Prüfung | `crc32(null)` oder leerer String ergibt deterministisches, aber falsches Bucketing |
 | 200 für Auswertung eines fehlenden Flags zurückgeben | Aufrufer nimmt an, Flag existiert; behandelt es stillschweigend als deaktiviert statt Alarm auszulösen |
 | Globalen Flag-Zustand im Speicher/Cache ohne TTL | Veraltete Flags nach Rollout-Prozent-Änderung; Änderungen propagieren nicht |

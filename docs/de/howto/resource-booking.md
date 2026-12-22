@@ -33,8 +33,8 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 Schlüsselconstraints:
 - `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — eine Buchung pro Benutzer pro Slot.
-- `cancelled` Soft-Delete-Flag — Geschichte beibehalten während Wiederbuchungen ermöglicht werden.
-- Kapazität wird zur Abfragezeit geprüft (aktive Buchungen zählen vs. resource.capacity).
+- `cancelled` Soft-Delete-Flag — die Historie bleibt erhalten, während Wiederbuchungen möglich sind.
+- Kapazität wird zur Abfragezeit geprüft (Anzahl aktiver Buchungen vs. resource.capacity).
 
 ---
 
@@ -143,9 +143,9 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 |---|---|---|
 | A | IDOR: Benutzer sieht andere Buchung | `WHERE user_id = :uid` + 404 |
 | B | Negative resource_id | `is_int() + > 0`-Prüfung |
-| C | null slot_hour (Mitternacht) | Bereich 0-23 erlaubt 0 |
+| C | slot_hour 0 (Mitternacht) | Bereich 0-23 erlaubt 0 |
 | D | SQL-Injection in slot_date | Regex-Validierung + parametrisierte Abfrage |
-| E | String resource_id Typ-Jonglage | `is_int()` strenge Prüfung |
+| E | Type Juggling mit String-resource_id | `is_int()` strenge Prüfung |
 | F | Doppelbuchung | Existenzprüfung vor INSERT |
 | G | Kapazitätsüberlauf | COUNT vs. Kapazitätsprüfung |
 | H | Kein X-User-Id | 400 mit Meldung |

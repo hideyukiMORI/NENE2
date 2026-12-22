@@ -131,11 +131,11 @@ api.example.com {
 
 - [ ] `APP_ENV=production` — deaktiviert Entwicklungs-Fehlerdetails
 - [ ] `APP_DEBUG=false` — unterdrückt Stack-Traces in HTTP-Antworten
-- [ ] Datenbank-Zugangsdaten aus einem Secret Store
+- [ ] Datenbank-Zugangsdaten stammen aus einem Secret Store, nicht aus einer `.env` im Image
 - [ ] `NENE2_MACHINE_API_KEY` ist ein starker Zufallswert (≥ 32 Zeichen)
 - [ ] JWT: `LocalBearerTokenVerifier` durch eine Produktionsbibliothek ersetzt (siehe §4 oben)
 - [ ] `NENE2_LOCAL_JWT_SECRET` ist in Produktion **nicht** gesetzt
-- [ ] Container-Port nur an Loopback-Adresse gebunden
+- [ ] Container-Port nur an Loopback (`127.0.0.1:8080`) oder ein privates Netzwerk gebunden, nicht an `0.0.0.0`
 - [ ] TLS am Reverse-Proxy terminiert
 
 ---

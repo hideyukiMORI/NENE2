@@ -128,7 +128,7 @@ GET /articles?page=999999&limit=10
 → 200  {"data": [], "has_more": false}  // leer, kein Absturz
 ```
 
-Eine enorme Seite, die die Gesamtanzahl überschreitet, ist gültig — gibt leere Daten zurück, keinen Fehler.
+Eine riesige Seitennummer hinter der letzten Seite ist weiterhin gültig — gibt leere Daten zurück, keinen Fehler.
 
 ---
 
@@ -138,7 +138,7 @@ Eine enorme Seite, die die Gesamtanzahl überschreitet, ist gültig — gibt lee
 |---|---|
 | `(int) $raw` ohne `ctype_digit` | `-1`, `1.5`, `" 10"` werden alle still zu Integern gecastet |
 | Regex `/^\d+$/` für Integer-Validierung | Katastrophales Backtracking (ReDoS) bei langen gemischten Eingaben |
-| Kein MAX_LIMIT-Limit | `limit=999999` dumpt die gesamte Tabelle in einer Anfrage |
+| Keine MAX_LIMIT-Obergrenze | `limit=999999` dumpt die gesamte Tabelle in einer Anfrage |
 | `page=0` erlauben | `OFFSET = (0-1)*limit = -limit` korrumpiert oder macht die SQL-Abfrage fehlerhaft |
 | Nur strlen-Überlauf-Schutz | `"1.5"` ist 3 Zeichen — kurz genug zum Bestehen, aber kein gültiger Integer |
 | Keine Mindestprüfung für `author_id` | `author_id=0` gibt leere Ergebnisse still zurück; semantisch ungültig |

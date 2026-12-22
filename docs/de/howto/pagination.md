@@ -92,7 +92,7 @@ private function listByCursor(ServerRequestInterface $request): ResponseInterfac
 
 ### Das fetch+1-Muster
 
-Um zu wissen, ob es eine nächste Seite gibt, ohne `COUNT(*)` auszugeben:
+Um zu wissen, ob es eine nächste Seite gibt, ohne ein `COUNT(*)` abzusetzen:
 
 1. `limit + 1` Zeilen anfordern.
 2. Wenn das Ergebnis mehr als `limit` Zeilen hat, gibt es eine nächste Seite.
@@ -122,11 +122,11 @@ Das Limit immer auf einen vernünftigen Bereich klemmen, um unbegrenzte Abfragen
 $limit = max(1, min(100, QueryStringParser::int($request, 'limit', 20) ?? 20));
 ```
 
-Dies akzeptiert `1–100` und setzt Standard auf `20`, wenn der Parameter fehlt.
+Dies akzeptiert `1–100` und verwendet standardmäßig `20`, wenn der Parameter fehlt.
 
 ## Wann von OFFSET zu Cursor wechseln
 
-Eine grobe Richtlinie basierend auf Tabellengröße und typischer Seitenbenutzte:
+Eine grobe Richtlinie basierend auf Tabellengröße und typischer Seitentiefe:
 
 | Zeilen | Typische Tiefe | Empfehlung |
 |--------|----------------|-----------|

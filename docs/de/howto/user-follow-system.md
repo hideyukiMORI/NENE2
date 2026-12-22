@@ -270,7 +270,7 @@ final class AppFactory
 
 ## Teststrategie
 
-Jeder Test läuft gegen eine frische In-Memory-SQLite-Datei, die in `setUp()` erstellt und in `tearDown()` gelöscht wird.
+Jeder Test läuft gegen eine frische SQLite-Datenbankdatei, die in `setUp()` erstellt und in `tearDown()` gelöscht wird.
 
 Wichtige Testfälle:
 
@@ -327,7 +327,7 @@ public function testMutualFollow(): void
 
 ## Sortierkonvention
 
-Sowohl `listFollowers` als auch `listFollowing` verwenden `ORDER BY f.id DESC` — der zuletzt gefolgte Benutzer erscheint zuerst. Das spiegelt das Verhalten des "Followers"-Tabs von Twitter/Instagram wider.
+Sowohl `listFollowers` als auch `listFollowing` verwenden `ORDER BY f.id DESC` — die neueste Follow-Beziehung erscheint zuerst. Das spiegelt das Verhalten des "Followers"-Tabs von Twitter/Instagram wider.
 
 ---
 

@@ -13,11 +13,11 @@ Sie umfasst das Cache-Aside-Muster, TTL-basierte Ablaufzeiten, Invalidierung bei
 |---|---|---|
 | GET | `/products` | Produktliste (mit Cache) |
 | GET | `/products/{id}` | Produktdetail (mit Cache) |
-| POST | `/products` | Produkt erstellen (Liste-Cache invalidieren) |
-| PUT | `/products/{id}` | Produkt aktualisieren (Einzel + Liste invalidieren) |
-| DELETE | `/products/{id}` | Produkt löschen (Einzel + Liste invalidieren) |
+| POST | `/products` | Produkt erstellen (Listen-Cache invalidieren) |
+| PUT | `/products/{id}` | Produkt aktualisieren (Einzel- und Listen-Cache invalidieren) |
+| DELETE | `/products/{id}` | Produkt löschen (Einzel- und Listen-Cache invalidieren) |
 | POST | `/cache/clear` | Gesamten Cache löschen |
-| GET | `/cache/stats` | Trefferanzahl, Fehlanzahl, Eintragsanzahl |
+| GET | `/cache/stats` | Anzahl der Treffer, Fehlzugriffe und Einträge |
 
 ---
 
@@ -172,7 +172,7 @@ GET /cache/stats
 → {"hits": 42, "misses": 8, "size": 5}
 ```
 
-Trefferrate = hits / (hits + misses). In der Produktion kann der Export zu Prometheus/StatsD die Cache-Effektivität kontinuierlich messen.
+Trefferrate = hits / (hits + misses). In der Produktion lässt sich die Cache-Effektivität durch den Export nach Prometheus/StatsD kontinuierlich messen.
 
 ---
 

@@ -13,7 +13,7 @@ HTTP-Handler (dünn)
       → PdoRepositoryAdapter (Persistenzdetail)
 ```
 
-Framework-Infrastruktur lebt in `src/`. Anwendungsspezifische Use-Cases und Repository-Interfaces sollten in einem Namespace leben, den das Client-Projekt kontrolliert. NENE2 bietet Konventionen und minimale Arbeitsbeispiele; es erzwingt keinen Namespace für Anwendungscode.
+Die Framework-Infrastruktur liegt in `src/`. Anwendungsspezifische Use-Cases und Repository-Interfaces sollten in einem Namespace liegen, den das Client-Projekt kontrolliert. NENE2 bietet Konventionen und minimale Arbeitsbeispiele; es erzwingt keinen Namespace für Anwendungscode.
 
 ## UseCase-Konvention
 
@@ -32,7 +32,7 @@ Regeln:
 
 - Eine Methode pro Use-Case-Interface, immer `execute` genannt.
 - Eingabe und Ausgabe sind typisierte readonly-DTOs, keine rohen Arrays oder PSR-7-Objekte.
-- Das Interface lebt neben oder über seinen Adaptern, nicht in einem Framework-Verzeichnis.
+- Das Interface liegt neben oder über seinen Adaptern, nicht in einem Framework-Verzeichnis.
 - Use-Cases können domänenspezifische Ausnahmen für Invariantenverletzungen werfen, die Aufrufer behandeln müssen.
 - Use-Cases kennen kein HTTP, Sessions, Templates oder Queues.
 - Use-Cases rufen den PSR-11-Container nicht direkt auf.
@@ -68,8 +68,8 @@ final readonly class CreateItemOutput
 }
 ```
 
-- Nur das tragen, was Aufrufer benötigen.
-- Auch bei seiteneffekthaften Operationen eine typisierte Ausgabe zurückgeben.
+- Nur das tragen, was Aufrufer benötigen. Persistenz-IDs oder internen Zustand nicht offenlegen, sofern der Aufrufer sie nicht benötigt.
+- Auch bei Operationen mit Seiteneffekten eine typisierte Ausgabe zurückgeben; Aufrufer sollten für das Ergebnis nicht auf Repositories zugreifen.
 
 ### Implementierung
 
@@ -96,7 +96,7 @@ final class CreateItemUseCase implements CreateItemUseCaseInterface
 
 - Nur Konstruktorinjektion.
 - Keine `new`-Aufrufe für Abhängigkeiten, die testbar sein müssen.
-- Datenbanktransaktionen gehören zum Adapter oder einem Transaktionsmanager-Service.
+- Hier keine Datenbanktransaktionen, es sei denn, der Use-Case verantwortet die Grenze; Transaktionen gehören in den Adapter oder einen Transaktionsmanager-Service.
 
 ## Repository-Interface-Konvention
 
@@ -117,8 +117,8 @@ Regeln:
 
 - Methoden verwenden Domain-Begriffe, keine SQL-Verben. `findById`, nicht `selectById`.
 - Rückgabetypen verwenden Domain-Objekte oder Primitive, keine PDO-Ergebniszeilen oder rohe Arrays.
-- Nullable-Rückgabe (`?Item`) statt Exception werfen, wenn Abwesenheit ein gültiger Fall ist.
-- Interfaces leben im Anwendungs-Namespace, nicht in `src/Database/`.
+- Wenn Abwesenheit ein gültiger Fall ist, `?Item` zurückgeben, statt für „nicht gefunden“ eine Exception zu werfen; nur werfen, wenn Abwesenheit auf einen Programmierfehler hinweist.
+- Interfaces liegen im Anwendungs-Namespace, nicht in `src/Database/`.
 
 ### Domain-Objekt
 
@@ -169,8 +169,8 @@ final class PdoItemRepository implements ItemRepositoryInterface
 ```
 
 - `DatabaseQueryExecutorInterface` aus `src/Database/` verwenden, nicht rohes PDO.
-- Alles SQL bleibt im Adapter.
-- Datenbankzeilen-Werte beim Ausgeben in typisierte PHP-Werte casten.
+- Alles SQL bleibt im Adapter. Use-Cases und Domain-Objekte enthalten kein SQL.
+- Datenbankzeilen-Werte bei der Rückgabe in typisierte PHP-Werte casten.
 - Adapter-Klassennamenpräfix: `Pdo` (z.B. `PdoItemRepository`).
 
 ## Handler-(Controller-)Grenze
@@ -225,7 +225,7 @@ src/
     CreateItemHandler.php
 ```
 
-Nach Domain-Konzept gruppieren, nicht nach Layer-Typ.
+Nach Domain-Konzept gruppieren, nicht nach Layer-Typ. Top-Level-Verzeichnisse wie `UseCases/`, `Repositories/` oder `Handlers/` vermeiden, die ein einzelnes Konzept über unzusammenhängende Verzeichnisse verstreuen.
 
 ## PSR-11-Container-Verkabelung
 
@@ -282,7 +282,7 @@ docker compose run --rm app composer test:database:mysql
 ## Fehlerbehandlung
 
 - Benannte Domain-Ausnahmen für Business-Invariantenverletzungen werfen.
-- Domain-Ausnahmen an der HTTP-Fehlergrenze zu Problem-Details mappen.
+- Domain-Ausnahmen an der HTTP-Fehlergrenze zu Problem-Details mappen, nicht innerhalb von Use-Cases.
 - Keine SQL-Fehler, Stack-Traces oder interne Bezeichner in Fehlerantworten exponieren.
 
 ## Nicht-Ziele

@@ -56,7 +56,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $req) use ($
 > **Häufiger Fehler**: `$req->getAttribute('id')` gibt immer `null` zurück.
 > Verwenden Sie immer `$req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id']`.
 
-In Express ist das `req.params.id`. In FastAPI ist es ein typisiertes Funktionsargument. In NENE2 ist es ein explizites Array-Lesen — ausführlicher, aber unmöglich mit Query-String-Parametern zu verwechseln.
+In Express ist das `req.params.id`. In FastAPI ist es ein typisiertes Funktionsargument. In NENE2 ist es ein expliziter Array-Zugriff — ausführlicher, aber unmöglich mit Query-String-Parametern zu verwechseln.
 
 ### Mehrere Parameter
 
@@ -108,7 +108,7 @@ $router->post('/items', static function (ServerRequestInterface $req) use ($json
 });
 ```
 
-> Für Produktions-Endpoints verwenden Sie `ValidationException` und das Domain-Layer-Pattern
+> Für Produktions-Endpunkte verwenden Sie `ValidationException` und das Domain-Layer-Pattern
 > statt Inline-Validierung. Siehe [Datenbankendpunkt hinzufügen](./add-database-endpoint.md).
 
 ---

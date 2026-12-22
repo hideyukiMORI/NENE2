@@ -29,11 +29,11 @@ Klassische CSRF-Exploits nutzen HTML-Formulare (`<form method="POST">`). Browser
 
 Eine Anfrage mit `Content-Type: application/json` ist **keine "einfache Anfrage"** gemäß der CORS-Spezifikation. Der Browser sendet zuerst ein Preflight-`OPTIONS`. Wenn Ihre CORS-Konfiguration den Origin des Angreifers nicht auflistet, blockiert der Browser das Preflight — die eigentliche Anfrage kommt nie an.
 
-**Dies schützt jedoch nur browserbasierte Angriffe**. Ein Server oder ein `fetch()`-Aufruf mit expliziten Headern kann `Content-Type: application/json` ohne Einschränkung an Ihre API senden. CORS-Preflights werden von Browsern erzwungen, nicht von Servern.
+**Dies schützt jedoch nur vor browserbasierten Angriffen**. Ein Server oder ein `fetch()`-Aufruf mit expliziten Headern kann `Content-Type: application/json` ohne Einschränkung an Ihre API senden. CORS-Preflights werden von Browsern erzwungen, nicht von Servern.
 
 ## Der echte Schutz: Bearer JWT
 
-NEE2s Standard-Authentifizierung verwendet Bearer JWTs im `Authorization`-Header:
+NENE2s Standard-Authentifizierung verwendet Bearer JWTs im `Authorization`-Header:
 
 ```
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
@@ -41,7 +41,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 
 CSRF-Angriffe funktionieren durch den Missbrauch von Cookies — der Browser hängt sie automatisch an Cross-Site-Anfragen an. Der `Authorization`-Header wird **niemals** automatisch gesendet. Eine bösartige Seite kann das JWT eines Opfers nicht einschließen, weil JavaScript auf `https://evil.example.com` das Token von `https://app.example.com` nicht lesen kann.
 
-Wenn Sie Bearer-JWT-Authentifizierung verwenden und niemals Tokens in Cookies ablegen, sind Sie durch Design nicht für CSRF anfällig. Kein zusätzliches CSRF-Token oder `SameSite`-Attribut ist erforderlich.
+Wenn Sie Bearer-JWT-Authentifizierung verwenden und niemals Tokens in Cookies ablegen, sind Sie konstruktionsbedingt nicht für CSRF anfällig. Kein zusätzliches CSRF-Token oder `SameSite`-Attribut ist erforderlich.
 
 ## Wenn Sie Cookie-basierte Sessions verwenden
 

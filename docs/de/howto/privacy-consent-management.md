@@ -17,7 +17,7 @@ Sicherheitsgarantien:
 
 | Problem | Technik |
 |---|---|
-| IDOR — Einwilligungen eines anderen Benutzers | Alle Abfragen begrenzen auf `WHERE user_id = :user_id` |
+| IDOR — Einwilligungen eines anderen Benutzers | Alle Abfragen sind auf `WHERE user_id = :user_id` eingeschränkt |
 | Mass Assignment (granted-Feld) | `granted` wird vom Server gesteuert; Body kann nicht überschreiben |
 | SQL-Injection in purpose | `ctype_alnum()` — nur alphanumerische Zeichen |
 | ReDoS in purpose | `ctype_alnum()` O(n) — kein Regex |
@@ -93,7 +93,7 @@ INSERT INTO consent_history (user_id, purpose, granted, created_at)
 VALUES (:user_id, :purpose, 1, :now)
 ```
 
-Der Verlauf wird **niemals aktualisiert** — er ist ein Prüfungsprotokoll jeder Einwilligungsänderung. Das ermöglicht Behörden zu überprüfen, wann die Einwilligung erteilt und wann sie widerrufen wurde.
+Der Verlauf wird **niemals aktualisiert** — er ist ein Prüfungsprotokoll jeder Einwilligungsänderung. Das ermöglicht es Behörden zu überprüfen, wann die Einwilligung erteilt und wann sie widerrufen wurde.
 
 ---
 
@@ -181,7 +181,7 @@ Der Endpunkt selbst bestimmt den `granted`-Wert. Ein Body-Feld kann ihn niemals 
 | Verlauf | 200 | `{data: [{id, purpose, granted, created_at}, ...], total: N}` |
 | Unbekannter Benutzer | 200 | `{data: [], total: 0}` — kein 404 |
 
-`user_id` wird **niemals** in einer Antwort eingeschlossen — es ist implizit aus `X-User-Id`.
+`user_id` ist **niemals** in einer Antwort enthalten — sie ergibt sich implizit aus `X-User-Id`.
 
 ---
 

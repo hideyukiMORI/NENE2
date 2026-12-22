@@ -140,7 +140,7 @@ if ($session === null || (int) $session['revoked'] === 1) {
 }
 ```
 
-Bereits widerrufene Sitzungen können nicht durch erneutes Senden eines DELETE "nicht-widerrufen" werden.
+Ein Widerruf lässt sich nicht durch erneutes Senden eines DELETE rückgängig machen.
 
 ## ATK-12: Brute-Force-Token-Format-Ablehnung
 
@@ -149,7 +149,7 @@ Jedes Token, das nicht genau 64 Kleinbuchstaben-Hex-Zeichen entspricht, wird mit
 ## IDOR: Eigentümer vs. Admin
 
 - Nicht-Eigentümer, die die Sitzungen eines anderen Benutzers widerrufen oder auflisten, erhalten 404 (nicht 403).
-- Admins verwenden den `X-Admin-Key`-Header; fail-closed wenn Key nicht konfiguriert.
+- Admins verwenden den `X-Admin-Key`-Header; fail-closed, wenn kein Key konfiguriert ist.
 
 ## Siehe auch
 

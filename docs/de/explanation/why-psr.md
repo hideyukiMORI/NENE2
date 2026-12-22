@@ -44,11 +44,11 @@ Das bedeutet:
 
 - Jede PSR-15-Middleware kann in jede PSR-15-Pipeline eingefügt werden.
 - Die Pipeline-Reihenfolge ist expliziter Code, kein versteckter Framework-Lebenszyklus.
-- Das Unit-Testen einer Middleware erfordert nur einen Mock `RequestHandlerInterface`, keinen laufenden Server.
+- Das Unit-Testen einer Middleware erfordert nur einen Mock von `RequestHandlerInterface`, keinen laufenden Server.
 
 ## Konkrete Paketauswahl
 
-NENE2 verwendet **Nyholm PSR-7** für Nachrichtenobjekte und **Relay** für den Middleware-Dispatcher (siehe ADR 0001).
+NENE2 verwendet **Nyholm PSR-7** für Nachrichtenobjekte und **Relay** für den Middleware-Dispatcher (siehe ADR 0001). Das sind leichtgewichtige Pakete, die die Standards implementieren, ohne frameworkspezifische APIs darüberzulegen.
 
 ## Kompromisse
 
@@ -57,3 +57,5 @@ NENE2 verwendet **Nyholm PSR-7** für Nachrichtenobjekte und **Relay** für den 
 | Interoperable Middleware | Ausführlicher als eine fließende eigene API |
 | Unveränderliche Nachrichten reduzieren Bugs | Objekterstellung bei jedem `with*`-Aufruf |
 | Testbar ohne Server | Erfordert das Verstehen von PSR-Interfaces |
+
+Für ein kleines Framework für JSON-APIs überwiegen die Vorteile bei Interoperabilität und Testbarkeit den Mehraufwand durch die Ausführlichkeit.

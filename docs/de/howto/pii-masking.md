@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT297 (`NENE2-FT/masklog`) — PII-Maskierung: E-Mail/Telefon/Name partielle Maskierung, rollenbasierter Rohdatenzugriff (nur Admin) mit obligatorischem X-Accessor-Audit-Trail, unveränderliches Audit-Log, VULN-A~L alle SAFE, 24 Tests / 49 Assertions PASS.
 
-Diese Anleitung zeigt, wie eine Kundendaten-API erstellt wird, die PII (Persönlich Identifizierbare Informationen) standardmäßig maskiert und vollen Zugriff nur für autorisierte Rollen mit einem Audit-Trail gewährt.
+Diese Anleitung zeigt, wie eine Kundendaten-API erstellt wird, die PII (persönlich identifizierbare Informationen) standardmäßig maskiert und vollen Zugriff nur für autorisierte Rollen mit einem Audit-Trail gewährt.
 
 ## Schema
 
@@ -198,7 +198,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 ### V-12 — Audit-Log ist unveränderlich ✅ SAFE
 
 **Risiko**: Admin löscht eigene Audit-Log-Einträge, um Spuren zu verwischen.
-**Befund**: SAFE — keine `DELETE /customers/{id}/audit`-Route vorhanden. Log-Einträge sind nur anhängbar.
+**Befund**: SAFE — keine `DELETE /customers/{id}/audit`-Route vorhanden. Log-Einträge können nur angefügt werden.
 
 ---
 
@@ -213,7 +213,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 | V-05 | Rollenerhöhung via X-Role-Header | ✅ SAFE |
 | V-06 | Admin ohne X-Accessor | ✅ SAFE |
 | V-07 | Audit-Log für Nicht-Admin zugänglich | ✅ SAFE |
-| V-08 | Nicht existierendes Kunden-Verhalten | ✅ SAFE |
+| V-08 | Verhalten bei nicht existierendem Kunden | ✅ SAFE |
 | V-09 | Absturz durch extrem langen Input | ✅ SAFE |
 | V-10 | XSS-Payload im Namen | ✅ SAFE |
 | V-11 | Maskierte Antwort verrät PII | ✅ SAFE |
@@ -229,7 +229,7 @@ Standardmäßige Maskierung, obligatorischer Accessor-Audit, strenge Rollenprüf
 | Anti-Muster | Risiko |
 |---|---|
 | Roh-PII standardmäßig zurückgeben | Jeder authentifizierte Benutzer liest vollständige E-Mail/Telefon/Name |
-| Groß-/Kleinschreibungsunabhängige Rollenprüfung (`strtolower`) ohne explizite Allowlist | `ADMIN`, `Admin`, `aDmIn` — nur den exakten erwarteten String akzeptieren |
+| Groß-/Kleinschreibungsunabhängige Rollenprüfung (`strtolower`) ohne explizite Allowlist | `ADMIN`, `Admin`, `aDmIn` würden alle durchgehen; nur den exakten erwarteten String akzeptieren |
 | Admin-Zugriff ohne X-Accessor erlauben | Kein Audit-Trail; DSGVO-Compliance-Versagen |
 | Veränderbares Audit-Log | Admins löschen eigene Einträge; forensischer Trail ist unzuverlässig |
 | Audit-Log für Nicht-Admin exponieren | Benutzer erfahren, wer (welche Mitarbeiter) auf ihre Daten zugegriffen hat |

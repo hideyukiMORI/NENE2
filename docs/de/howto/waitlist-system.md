@@ -1,6 +1,6 @@
 # How-to: Wartelistensystem
 
-> **FT-Referenz**: FT287 (`NENE2-FT/waitlistlog`) — Wartelistensystem: UNIQUE(user_id) Ein-Eintrag-Constraint, waiting→approved/declined-Zustandsmaschine, isTerminal()-Guard, /waitlist/me vor /{id} registriert um Route-Capture zu verhindern, X-Admin-Key-Authentifizierung, Queue-Positionsverfolgung, 39 Tests / 98 Assertions BESTANDEN.
+> **FT-Referenz**: FT287 (`NENE2-FT/waitlistlog`) — Wartelistensystem: UNIQUE(user_id) Ein-Eintrag-Constraint, waiting→approved/declined-Zustandsmaschine, isTerminal()-Guard, /waitlist/me vor /{id} registriert, um Route-Capture zu verhindern, X-Admin-Key-Authentifizierung, Queue-Positionsverfolgung, 39 Tests / 98 Assertions BESTANDEN.
 
 Diese Anleitung zeigt, wie ein Wartelistensystem aufgebaut wird, bei dem Benutzer einer Warteschlange beitreten und Administratoren Einträge genehmigen oder ablehnen.
 
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id UNIQUE` setzt einen Eintrag pro Benutzer auf DB-Ebene durch — keine Anwendungsschicht-Prüfung für Race Conditions erforderlich.
+`user_id UNIQUE` setzt einen Eintrag pro Benutzer auf DB-Ebene durch — keine Prüfung in der Anwendungsschicht gegen Race Conditions erforderlich.
 
 ## Endpunkte
 
@@ -51,7 +51,7 @@ waiting ──────→ approved (terminal)
        └──────→ declined (terminal)
 ```
 
-Einmal genehmigt oder abgelehnt, kann ein Eintrag nicht in einen anderen Zustand übergehen. Die `isTerminal()`-Methode schützt dies:
+Einmal genehmigt oder abgelehnt, kann ein Eintrag nicht in einen anderen Zustand übergehen. Die `isTerminal()`-Methode stellt dies sicher:
 
 ```php
 enum WaitlistStatus: string
@@ -77,7 +77,7 @@ if ($entry === null) {
 }
 ```
 
-Das Repository gibt `null` zurück, wenn `user_id` bereits existiert (aus `DatabaseConstraintException` abgefangen). Die Antwort ist 409 Conflict.
+Das Repository gibt `null` zurück, wenn `user_id` bereits existiert (erkannt durch Abfangen der `DatabaseConstraintException`). Die Antwort ist 409 Conflict.
 
 ## Positionsverfolgung
 
@@ -119,7 +119,7 @@ return match ($result) {
 };
 ```
 
-Einmal genehmigt oder abgelehnt, kann ein Benutzer die Warteliste nicht mehr verlassen — seine Entscheidung ist festgehalten. Das verhindert das Austricksen des Systems (genehmigen, dann verlassen um Tracking zu vermeiden).
+Einmal genehmigt oder abgelehnt, kann ein Benutzer die Warteliste nicht mehr verlassen — die Entscheidung über seinen Eintrag bleibt festgehalten. Das verhindert das Austricksen des Systems (sich genehmigen lassen und dann die Liste verlassen, um nicht nachverfolgt zu werden).
 
 ## Admin-Authentifizierung
 
@@ -158,9 +158,9 @@ Notizen sind optional (null wenn fehlend/leer), max 500 Zeichen, werden bei Übe
 | Anti-Muster | Risiko |
 |-------------|--------|
 | Kein `UNIQUE(user_id)`-Constraint | Gleichzeitige Beitritte erzeugen doppelte Einträge; Race Condition |
-| `/{id}` vor `/me` registrieren | `/waitlist/me` wird unerreichbar — von `{id}` mit `"me"` erfasst |
+| `/{id}` vor `/me` registrieren | `/waitlist/me` wird unerreichbar — weil `{id}` den Wert `"me"` abfängt |
 | Übergang aus Terminal-Zustand erlauben | Genehmigter Eintrag nach Zugangsgewährung abgelehnt; Zustandsmaschine kaputt |
-| Verlassen aus Terminal-Zustand erlauben | Genehmigter Benutzer verlässt; Zugangsgewährung wird verwaist |
+| Verlassen aus Terminal-Zustand erlauben | Genehmigter Benutzer verlässt; die Zugangsgewährung verwaist |
 | Position basierend auf `id ASC` mit allen Einträgen berechnen | Zählt genehmigte/abgelehnte Benutzer; Positionsnummer ist irreführend |
 | Admin-Key in DB speichern | Key-Rotation erfordert DB-Update; stattdessen Env-Var verwenden |
 | `==` statt `hash_equals()` für Admin-Key | Timing-Angriff enthüllt Key ein Zeichen nach dem anderen |

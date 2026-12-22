@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT302 (`NENE2-FT/couponlog`) — Gutschein-Rabattcode-API: Nur-Admin-Erstellung mit `X-Admin-Key` (hash_equals), CODE_PATTERN `[A-Z0-9]{4,32}` automatische Normalisierung zu Großbuchstaben, `UNIQUE(coupon_id, user_id)` verhindert doppeltes Einlösen, abgelaufen/erschöpft/Duplikat → 409, 26 Tests / 50 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Gutscheinsystem aufgebaut wird, bei dem Admins Rabattcodes erstellen und Benutzer diese gegen Nutzungslimits und Ablaufdaten einlösen.
+Diese Anleitung zeigt, wie ein Gutscheinsystem aufgebaut wird, bei dem Admins Rabattcodes erstellen und Benutzer diese unter Beachtung von Nutzungslimits und Ablaufdaten einlösen.
 
 ## Schema
 
@@ -60,7 +60,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 private const string CODE_PATTERN = '/\A[A-Z0-9]{4,32}\z/';
 ```
 
-- Nur Großbuchstaben und alphanumerische Zeichen
+- Nur Großbuchstaben und Ziffern
 - 4–32 Zeichen
 - `\A` / `\z`-Anker (vollständiger String-Match, kein Teilstring)
 
@@ -152,7 +152,7 @@ Mehrere verschiedene Benutzer können denselben Gutschein einlösen (bis zu `max
 | Einfaches `==` für Admin-Schlüssel-Vergleich | Timing-Angriff enthüllt Schlüssellänge / Teilübereinstimmungen |
 | Leerer `adminKey` erlaubt Admin-Zugriff | Fehlkonfigurierter Admin-Schlüssel wird zu offenem Zugriff — fail closed |
 | Groß-/Kleinschreibung-sensitiver Code-Lookup | `"summer50"` und `"SUMMER50"` als unterschiedliche Gutscheine behandelt |
-| `discount` ohne `is_int()` | Float `9.99` wird akzeptiert; Bruchzahl-Cent korrumpiert das Ledger |
+| `discount` ohne `is_int()` | Float `9.99` wird akzeptiert; Cent-Bruchteile verfälschen das Ledger |
 | 422 für abgelaufen/erschöpft | Dies sind Geschäftszustands-Konflikte, keine Validierungsfehler — 409 verwenden |
 | Kein `UNIQUE(coupon_id, user_id)` | Race Condition erlaubt gleichzeitiges zweifaches Einlösen desselben Benutzers |
 | Keine `max_uses`-Obergrenze | Angreifer erstellt Gutschein mit `max_uses: 999999999` für effektiv unbegrenzten Rabatt |

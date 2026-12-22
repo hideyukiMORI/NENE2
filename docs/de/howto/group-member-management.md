@@ -64,7 +64,7 @@ enum MemberRole: string
 Rollenfähigkeiten:
 - **Owner**: kann Mitglieder hinzufügen/entfernen, Rollen ändern, kann nicht entfernt werden
 - **Admin**: kann Mitglieder hinzufügen/entfernen, kann keine Rollen ändern
-- **Member**: kann nur verlassen (sich selbst entfernen)
+- **Member**: kann nur die Gruppe verlassen (sich selbst entfernen)
 
 ## Actor-Auflösung
 
@@ -231,7 +231,7 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 ### V-12 — Admin kann keine Rollen ändern ✅ SAFE
 
 **Risk**: Admin ruft `PUT /groups/{id}/members/{userId}/role` auf, um Benutzer zu befördern.
-**Finding**: SAFE — `canChangeRoles()` ist nur Owner-exklusiv → Admin erhält 403.
+**Finding**: SAFE — `canChangeRoles()` ist dem Owner vorbehalten → Admin erhält 403.
 
 ---
 
@@ -264,9 +264,9 @@ Mitgliedschaftsprüfung vor jeder Operation, `canManageMembers()`/`canChangeRole
 | Keine Mitgliedschaftsprüfung vor dem Auflisten von Mitgliedern | Nicht-Mitglieder enumerieren alle Gruppenbenutzer (IDOR) |
 | `owner`-Rollenzuweisung über add-member erlauben | Jeder Admin kann still die Eigentümerschaft übernehmen |
 | `owner`-Rollenzuweisung über change-role erlauben | Gleiches — Eigentümerschaftsdiebstahl mit einer Anfrage |
-| `canManageMembers()`-Prüfung überspringen | Reguläre Mitglieder fügen/entfernen jeden |
+| `canManageMembers()`-Prüfung überspringen | Reguläre Mitglieder können jeden hinzufügen/entfernen |
 | Owner-Entfernung erlauben | Gruppe verliert ihren Verwaltungsbenutzer |
 | Kein `UNIQUE(group_id, user_id)` | Gleicher Benutzer zweimal hinzugefügt; doppelte Mitgliedschaftseinträge |
-| `is_numeric()`-Prüfung nur für X-User-Id | `"1.5"` besteht `is_numeric`; `(int)`-Cast + gegen DB validieren |
+| Nur eine `is_numeric()`-Prüfung für X-User-Id | `"1.5"` besteht `is_numeric`; `(int)`-Cast + gegen DB validieren |
 | Mitgliedschaft in Actors eigener Gruppe prüfen (nicht Zielgruppe) | Cross-Group-IDOR: Owner von Gruppe A modifiziert Gruppe B |
 | Admin Rollen ändern lassen | Admin befördert sich selbst zum Owner; Rollenhierarchie-Bypass |

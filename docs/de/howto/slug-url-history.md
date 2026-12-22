@@ -186,8 +186,8 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ### V-01 — Pfad-Traversal via Slug ✅ SICHER
 
-**Risiko**: Angreifer sendet `GET /articles/by-slug/../../../etc/passwd` um Server-Verzeichnisse zu durchsuchen.
-**Befund**: SICHER — Slug-Lookups sind SQL `WHERE slug = ?` mit einem gebundenen Parameter. Das Pfadsegment wird nie als Dateisystempfad interpretiert. Routing parst den Pfad bevor er den Controller erreicht; `../` in einem URL-Pfad wird durch die HTTP-Schicht kanonisiert.
+**Risiko**: Angreifer sendet `GET /articles/by-slug/../../../etc/passwd`, um Server-Verzeichnisse zu durchsuchen.
+**Befund**: SICHER — Slug-Lookups sind SQL `WHERE slug = ?` mit einem gebundenen Parameter. Das Pfadsegment wird nie als Dateisystempfad interpretiert. Das Routing parst den Pfad, bevor er den Controller erreicht; `../` in einem URL-Pfad wird durch die HTTP-Schicht kanonisiert.
 
 ---
 
@@ -208,7 +208,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 ### V-04 — Slug-Verlauf IDOR ✅ SICHER
 
 **Risiko**: Angreifer ruft `GET /articles/{id}/slug-history` für den Artikel eines anderen Benutzers auf, um vergangene Titel zu entdecken.
-**Befund**: SICHER — Slug-Verlauf ist öffentliche Metadaten. Wenn Artikel öffentlich sind, gilt das auch für ihren Verlauf. Wenn Artikel Autorisierung erfordern, dieselbe Auth-Prüfung konsequent auf den `/slug-history`-Endpunkt anwenden.
+**Befund**: SICHER — Der Slug-Verlauf besteht aus öffentlichen Metadaten. Wenn Artikel öffentlich sind, gilt das auch für ihren Verlauf. Wenn Artikel Autorisierung erfordern, dieselbe Auth-Prüfung konsequent auf den `/slug-history`-Endpunkt anwenden.
 
 ---
 
@@ -221,7 +221,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ### V-06 — Slug-Kollisionsmissbrauch (Sequenzieller Zählererschöpfungsangriff) ⚠️ EXPONIERT
 
-**Risiko**: Angreifer erstellt tausende Artikel mit dem Titel „popular" um „popular-2" bis „popular-9999" zu reservieren, löscht sie dann — oder erzwingt teure Zählerscans.
+**Risiko**: Angreifer erstellt tausende Artikel mit dem Titel „popular“, um „popular-2“ bis „popular-9999“ zu reservieren, löscht sie dann — oder erzwingt teure Zählerscans.
 **Befund**: EXPONIERT — Keine Ratenbegrenzung bei der Artikelerstellung. Der `makeUnique`-Zählerscan ist O(n) DB-Abfragen. Abhilfe: POST /articles pro Benutzer ratenbegrenzen; Slug-Zähler bei einem vernünftigen Limit deckeln (z.B. 99); zufälliges Suffix nach Schwellenwert verwenden.
 
 ---
@@ -235,7 +235,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ### V-08 — Unicode/Homograph-Slug-Angriff ⚠️ EXPONIERT
 
-**Risiko**: Angreifer erstellt einen Artikel mit einem Unicode-Titel, der zu denselben Bytes wie ein vorhandener ASCII-Slug normalisiert (z.B. `café` → `caf-`) um eine visuell verwirrende URL zu erzeugen.
+**Risiko**: Angreifer erstellt einen Artikel mit einem Unicode-Titel, der zu denselben Bytes wie ein vorhandener ASCII-Slug normalisiert wird (z.B. `café` → `caf-`), um eine visuell verwirrende URL zu erzeugen.
 **Befund**: EXPONIERT — `SlugHelper::fromTitle()` verwendet `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`. Nicht-ASCII-Zeichen werden durch `-` ersetzt, was unerwartete Kollisionen oder leere Slugs verursachen kann. Abhilfe: Unicode vor der Slug-Generierung auf ASCII-Transliteration normalisieren (z.B. `iconv`); alle Nicht-ASCII nach Normalisierung als `-` behandeln.
 
 ---
@@ -243,13 +243,13 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 ### V-09 — XSS via im Slug gespeichertem Titel ✅ SICHER
 
 **Risiko**: Titel `<script>alert(1)</script>` erzeugt Slug `script-alert-1-script` — sicherer alphanumerischer Output.
-**Befund**: SICHER — `SlugHelper::fromTitle()` entfernt alle nicht-alphanumerischen Zeichen zu `-`. Der Slug-Output ist stets `[a-z0-9-]`, was HTML-Injection durch den Slug unmöglich macht.
+**Befund**: SICHER — `SlugHelper::fromTitle()` ersetzt alle nicht-alphanumerischen Zeichen durch `-`. Der Slug-Output ist stets `[a-z0-9-]`, was HTML-Injection durch den Slug unmöglich macht.
 
 ---
 
 ### V-10 — Alter Slug gibt umbenannten Inhalt preis ⚠️ EXPONIERT
 
-**Risiko**: Artikel von „secret-plan-v1" auf „public-announcement" umbenannt; Angreifer verwendet alten Slug um den Originaltitel über die `canonical_slug`-Weiterleitungsantwort zu entdecken.
+**Risiko**: Artikel von „secret-plan-v1" auf „public-announcement" umbenannt; Angreifer verwendet den alten Slug, um den neuen Titel über die `canonical_slug`-Weiterleitungsantwort zu entdecken.
 **Befund**: EXPONIERT — Die 301-Antwort gibt den neuen kanonischen Slug preis, der den umbenannten Inhalt enthüllen kann. Der Slug-Verlaufs-Endpunkt gibt auch alle alten Namen preis. Für sensible Umbenennungen alte Slugs ohne Preisgabe des neuen Speicherorts tombstonen; oder opake Slugs verwenden.
 
 ---
@@ -282,4 +282,4 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 | Kein `UNIQUE`-Constraint auf `articles.slug` | Gleichzeitige Inserts erzeugen doppelte Slugs |
 | Alten Slug bei Titeländerung unverändert lassen | Slug-Drift — URL spiegelt Inhalt nicht mehr wider |
 | Kein Zähler-Limit in `makeUnique` | Angreifer erschöpft Zähler durch Massenerstellung |
-| `!==` zum Vergleichen vorhandener Slugs verwenden | Typkoerzionstücken; stets `===` für Slug-Vergleiche verwenden |
+| `!==` zum Vergleichen vorhandener Slugs verwenden | Tücken der Typumwandlung; stets `===` für Slug-Vergleiche verwenden |

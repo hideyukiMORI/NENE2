@@ -19,7 +19,7 @@ Elemente werden über einen ID-basierten Cursor (`WHERE id < ?`) abgerufen, ein 
 
 ## Offset vs. Cursor-Paginierung
 
-| Belang | Offset (`LIMIT ? OFFSET ?`) | Cursor (`WHERE id < ? ORDER BY id`) |
+| Aspekt | Offset (`LIMIT ? OFFSET ?`) | Cursor (`WHERE id < ? ORDER BY id`) |
 |--------|----------------------------|--------------------------------------|
 | Performance bei großen Mengen | Verschlechtert sich — DB muss N Zeilen überspringen | Konstant — Index-Seek zur Cursor-Position |
 | Stabile Ergebnisse | Neue Zeilen verschieben nachfolgende Seiten | Stabil — verankert an einer bestimmten Zeile |
@@ -96,7 +96,7 @@ Wichtige Schritte:
 4. **`nextCursor` berechnen**: Die ID des letzten Elements wird zum Cursor, den der Aufrufer als nächstes sendet.
 5. **`$hasMore = false`** wenn `$nextCursor === null` — keine weiteren Seiten.
 
-Die erste Seite hat keinen Cursor (`$afterCursor === null`), gibt die neuesten Posts zurück.
+Die erste Seite hat keinen Cursor (`$afterCursor === null`) und gibt die neuesten Posts zurück.
 Jede nachfolgende Anfrage sendet `?cursor=<nextCursor>`, um dort weiterzumachen, wo sie aufgehört hat.
 
 ---
@@ -157,7 +157,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 
 `ctype_digit($cursorRaw)` validiert den Cursor-String vor dem Casten zu `int`:
 - `ctype_digit()` gibt `false` für leere Strings, negative Vorzeichen, Floats und nicht-numerische Strings zurück — alle werden als "kein Cursor" (erste Seite) behandelt.
-- Ein ungültiger Cursor fällt auf die erste Seite zurück, anstatt einen Fehler zurückzugeben — Aufrufer, die einen veralteten oder garbage-Cursor übergeben, sehen die erste Seite, kein `400`.
+- Ein ungültiger Cursor fällt auf die erste Seite zurück, anstatt einen Fehler zurückzugeben — Aufrufer, die einen veralteten oder unsinnigen Cursor übergeben, sehen die erste Seite, kein `400`.
 
 Dies ist eine pragmatische Entscheidung: Ungültige Cursor werden stillschweigend als abwesend behandelt. Für strengere APIs `422 Unprocessable Entity` zurückgeben, wenn `$cursorRaw` nicht null ist, aber `ctype_digit()` fehlschlägt.
 
@@ -193,7 +193,7 @@ Die Begrenzung erfolgt im Repository, nicht im Controller, um sicherzustellen, d
 
 ## Vergleich mit Offset-Paginierung
 
-NEE2s eingebaute `PaginationQueryParser` / `PaginationResponse` verwenden `LIMIT ? OFFSET ?`.
+NENE2s eingebaute `PaginationQueryParser` / `PaginationResponse` verwenden `LIMIT ? OFFSET ?`.
 Diese verwenden, wenn:
 - Zufälliger Seitenzugriff erforderlich ist (`?page=5`).
 - Die Gesamtanzahl der Elemente dem Benutzer angezeigt wird.

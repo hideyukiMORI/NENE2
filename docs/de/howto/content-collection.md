@@ -1,14 +1,14 @@
 # Content-Collection
 
 Implementierungsleitfaden für ein System kuratierter Artikel-Collections (öffentlich/privat).
-Erläutert Sichtbarkeitseinstellungen, IDOR-Prävention (Existenzvertauschlichung), idempotentes Hinzufügen und Positions-Reindexierung nach dem Löschen.
+Erläutert Sichtbarkeitseinstellungen, IDOR-Prävention (Verbergen der Existenz), idempotentes Hinzufügen und Positions-Reindexierung nach dem Löschen.
 
 ## Überblick
 
 - Benutzer erstellen benannte Collections (Listen)
 - Jeder Collection werden Artikel hinzugefügt (max. 50)
 - `is_public`-Flag: Öffentliche Collections sind für jedermann einsehbar
-- Private Collections geben 404 für Nicht-Eigentümer zurück (Existenzvertauschlichungs-Muster)
+- Private Collections geben 404 für Nicht-Eigentümer zurück (Muster zum Verbergen der Existenz)
 - Artikel hinzufügen ist idempotent (200 bei bestehend, 201 bei neu)
 - `position` wird nach dem Löschen eines Elements automatisch reindexiert
 

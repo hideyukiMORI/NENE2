@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT24 (`NENE2-FT/habitlog`) — Habit-Tracking-API mit Streak-Berechnung
 > **ATK**: FT224 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Demonstriert eine Habit-Tracking-REST-API mit Streak-Berechnung, doppelter Abschlussschutz (409 Conflict) und Frequenz-Allowlisting. Der ATK-Abschnitt dokumentiert jede Angriffsfläche, die der Cracker-Mindset findet, und notiert, ob jede verteidigt oder exponiert ist.
+Demonstriert eine Habit-Tracking-REST-API mit Streak-Berechnung, Schutz vor doppelten Abschlüssen (409 Conflict) und Frequenz-Allowlisting. Der ATK-Abschnitt dokumentiert jede Angriffsfläche, die sich mit dem Cracker-Mindset finden lässt, und notiert, ob jede verteidigt oder exponiert ist.
 
 ---
 
@@ -62,7 +62,7 @@ private function createHabit(ServerRequestInterface $req): mixed
 
 ## Abschlüsse mit doppeltem Schutz erfassen
 
-Abschlüsse sind durch `(habit_id, completed_on)` via eine `UNIQUE`-Constraint gekennzeichnet. Ein zweiter POST für dasselbe Datum gibt **409 Conflict** zurück, ohne die Datenbankzeile zu berühren.
+Abschlüsse werden über eine `UNIQUE`-Constraint auf `(habit_id, completed_on)` eindeutig identifiziert. Ein zweiter POST für dasselbe Datum gibt **409 Conflict** zurück, ohne die Datenbankzeile zu berühren.
 
 ```sql
 -- schema.sql
@@ -89,7 +89,7 @@ public function complete(int $habitId, string $completedOn, string $note): Compl
 }
 ```
 
-Der Controller mappt `AlreadyCompletedException` → 409, bevor NECEs globaler Fehlerhandler es sieht, sodass die Antwort korrekt Problem Details verwendet.
+Der Controller mappt `AlreadyCompletedException` → 409, bevor der globale Fehlerhandler von NENE2 sie sieht, sodass die Antwort korrekt Problem Details verwendet.
 
 ---
 
@@ -157,7 +157,7 @@ Pfad-`{id}` wird mit Zero-Fallback zu `int` gecastet:
 $id = (int) ($req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id'] ?? 0);
 ```
 
-Nicht-numerische Strings werden zu `0`. Kein Habit mit `id = 0` existiert, sodass der Handler zu einer `null`-Prüfung fällt und 404 zurückgibt. Dies vermeidet den Bedarf nach `ctype_digit()` hier, aber beachten Sie, dass `(int) "9abc"` `9` ergibt — eine Route, die Nicht-Ziffern-Pfade ablehnen muss, sollte stattdessen `ctype_digit()` verwenden.
+Nicht-numerische Strings werden zu `0`. Kein Habit mit `id = 0` existiert, sodass der Handler in eine `null`-Prüfung läuft und 404 zurückgibt. Damit ist `ctype_digit()` hier nicht nötig, aber beachten Sie, dass `(int) "9abc"` `9` ergibt — eine Route, die Nicht-Ziffern-Pfade ablehnen muss, sollte stattdessen `ctype_digit()` verwenden.
 
 ---
 
@@ -196,7 +196,7 @@ Content-Type: application/json
 
 **Urteil**: **EXPOSED** (by design für FT24 Demo).
 Produktions-Habit-Tracker MÜSSEN Mutationen hinter Authentifizierung schützen.
-NECEs `MachineApiKeyMiddleware` oder JWT-Bearer-Middleware deckt dies ab.
+Die `MachineApiKeyMiddleware` von NENE2 oder JWT-Bearer-Middleware deckt dies ab.
 
 ---
 
@@ -212,7 +212,7 @@ DELETE /habits/1    → löscht Habit #1 unabhängig vom Ersteller
 **Beobachtet**: `200 OK` bei Liste, `200 OK` beim Löschen.
 
 **Urteil**: **EXPOSED** (by design für FT24 Demo).
-Eine `user_id`-Spalte, Eigentümerschatsprüfung auf Schreibpfaden und 404 (nicht 403) bei unbefugtem Zugriff hinzufügen (IDOR-Schutz — siehe FT222 `notificationlog`).
+Eine `user_id`-Spalte, Eigentümerschaftsprüfung auf Schreibpfaden und 404 (nicht 403) bei unbefugtem Zugriff hinzufügen (IDOR-Schutz — siehe FT222 `notificationlog`).
 
 ---
 
@@ -328,7 +328,7 @@ if (mb_strlen($name) > 200) {
 
 **Beobachtet**: `422 Unprocessable Entity` — `trim()` reduziert den Wert auf `''`, was den `required`-Validierungsfehler auslöst.
 
-**Urteil**: **BLOCKED** — `trim()` vor der Leerzeichenprüfung deckt dies ab.
+**Urteil**: **BLOCKED** — `trim()` vor der Prüfung auf den leeren String deckt dies ab.
 
 ---
 
@@ -341,7 +341,7 @@ GET /habits/1/streak?today=2099-12-31
 GET /habits/1/streak?today=not-a-date
 ```
 
-**Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft intern eine Exception auf dem fehlerhaften Wert (wird zu 500 im Standard-Fehlerhandler).
+**Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft bei dem fehlerhaften Wert intern eine Exception (wird zu 500 im Standard-Fehlerhandler).
 
 **Urteil**: **TEILWEISE EXPOSED** — `today` mit einer Regex- oder Roundtrip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
 ```php
@@ -398,7 +398,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-08 | Unbegrenzter Namensstring | EXPOSED |
 | ATK-09 | Nur-Leerzeichen-Name | BLOCKED |
 | ATK-10 | `?today=`-Manipulation | TEILWEISE EXPOSED |
-| ATK-11 | Nicht-existierender Habit-Abschluss | BLOCKED |
+| ATK-11 | Abschluss eines nicht-existierenden Habits | BLOCKED |
 | ATK-12 | Path Traversal / Injection in QS | BLOCKED |
 
 **Echte Schwachstellen, die vor Produktion behoben werden müssen**:

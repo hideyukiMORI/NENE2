@@ -49,7 +49,7 @@ Unbekannte Event-Typen geben 422 zurück. Nur Events anhängen, die explizite Ha
 
 | Methode | Pfad | Beschreibung |
 |--------|-------------------------------|---------------------------------|
-| `POST` | `/accounts`                   | Konto eröffnen (sendet AccountOpened) |
+| `POST` | `/accounts`                   | Konto eröffnen (erzeugt AccountOpened) |
 | `GET`  | `/accounts`                   | Alle Kontoprojektionen auflisten |
 | `GET`  | `/accounts/{id}`              | Kontoprojektion abrufen (404 wenn nicht gefunden) |
 | `POST` | `/accounts/{id}/events`       | Event an Konto anhängen |
@@ -221,7 +221,7 @@ private function applyEventToProjection(string $aggregateId, string $eventType, 
 | Anti-Muster | Risiko |
 |---|---|
 | Events aktualisieren oder löschen | Verletzt Event-Sourcing-Unveränderlichkeit; macht Audit-Trail unzuverlässig |
-| `MAX(sequence)` ohne Transaktion | Race-Condition: zwei gleichzeitige Anhänge bekommen dieselbe Sequenznummer; UNIQUE-Constraint fängt es ab |
+| `MAX(sequence)` ohne Transaktion | Race-Condition: zwei gleichzeitige Anfügevorgänge bekommen dieselbe Sequenznummer; UNIQUE-Constraint fängt es ab |
 | Projektion ohne Transaktion aktualisieren | Event wurde angehängt, aber Projektion nicht aktualisiert; inkonsistenter Zustand |
 | Beliebige Event-Typen ohne Allowlist akzeptieren | Ungültige Events verunreinigen das Log; machen Projektions-Handler komplex |
 | Projektion als einzige Quelle der Wahrheit behandeln | Projektion kann aus Events neu aufgebaut werden; das Log ist die kanonische Quelle |

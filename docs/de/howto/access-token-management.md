@@ -1,6 +1,6 @@
 # Zugriffstoken-Verwaltung mit NENE2 implementieren
 
-Diese Anleitung beschreibt den Aufbau eines Personal-Access-Token-Systems (PAT) — Benutzer erstellen, listen und widerrufen ihre eigenen API-Tokens, jeweils mit einem Berechtigungsbereich (`read`/`write`/`admin`). Tokens werden niemals im Klartext gespeichert; nur ihr SHA-256-Hash wird aufbewahrt.
+Diese Anleitung beschreibt den Aufbau eines Personal-Access-Token-Systems (PAT) — Benutzer erstellen, auflisten und widerrufen ihre eigenen API-Tokens, jeweils mit einem Berechtigungsbereich (`read`/`write`/`admin`). Tokens werden niemals im Klartext gespeichert; nur ihr SHA-256-Hash wird aufbewahrt.
 
 **Field Trial**: FT136  
 **NENE2-Version**: ^1.5  
@@ -100,7 +100,7 @@ public function verifyToken(string $rawToken): ?array
 }
 ```
 
-**Warum `!isset($arr['revoked_at'])` und nicht `=== null`?** Nachdem `isset()` true zurückgibt, eliminiert PHPStan `null` aus dem Typ — ein Vergleich mit `null` wäre `identical.alwaysFalse`. Verwenden Sie `isset()` allein, um auf null zu prüfen.
+**Warum `!isset($arr['revoked_at'])` und nicht `=== null`?** Nachdem `isset()` true zurückgegeben hat, eliminiert PHPStan `null` aus dem Typ — ein Vergleich mit `null` wäre `identical.alwaysFalse`. Verwenden Sie `isset()` allein, um auf null zu prüfen.
 
 Der Verifizierungs-Endpunkt gibt immer 200 mit `{ "valid": false }` für unbekannte oder widerrufene Tokens zurück — niemals 404. Dies verhindert Token-Enumeration.
 
@@ -128,7 +128,7 @@ if ($token['user_id'] !== $userId) {
 }
 ```
 
-Dies verhindert ATK-04 — Bob nutzt seinen eigenen Benutzerpfad, widerruft aber Alices Token-ID.
+Dies verhindert ATK-04 — Bob nutzt seinen eigenen Benutzerpfad, versucht aber, Alices Token über dessen ID zu widerrufen.
 
 ---
 

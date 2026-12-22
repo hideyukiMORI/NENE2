@@ -47,7 +47,7 @@ Die Antwort enthält `total` (Anzahl aller Kommentare für die Ressource), `limi
 
 ## Limit-Begrenzung
 
-Ungültige oder außerhalb des Bereichs liegende limit/offset-Werte werden stillschweigend auf sichere Standardwerte begrenzt:
+Ungültige limit/offset-Werte fallen stillschweigend auf die Standardwerte zurück, und Werte außerhalb des Bereichs werden auf die zulässigen Grenzen begrenzt:
 
 ```php
 private function clampInt(string $raw, int $default, int $min, int $max): int
@@ -60,7 +60,7 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 }
 ```
 
-`ctype_digit()` wird verwendet, um ReDoS am Query-String zu vermeiden.
+`ctype_digit()` wird anstelle eines regulären Ausdrucks verwendet, um ReDoS am Query-String zu vermeiden.
 
 ## IDOR: Nur-Autor-Löschung
 

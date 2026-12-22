@@ -14,7 +14,7 @@ Angreifer sondieren diese routinemäßig mit:
 
 | Angriff | Beispiel | Risiko |
 |--------|---------|------|
-| Überdimensionierter Limit | `limit=999999` | Vollständiger Tabellen-Dump |
+| Überdimensioniertes Limit | `limit=999999` | Vollständiger Tabellen-Dump |
 | Null/Negativ | `limit=0`, `limit=-1` | Negativer OFFSET → DB-Fehler oder Überlauf |
 | Float-Injection | `limit=10.5`, `limit=1e2` | Stiller Cast: `(int)"10.5" === 10` |
 | Gepolstert / vorzeichenbehaftet | `limit=+10`, `limit= 10` | Stilles Trimmen: `(int)" 10" === 10` |
@@ -128,8 +128,8 @@ PHPs `(int)`-Cast auf einem 20-stelligen String läuft still über:
 (int)'99999999999999999999'  // === -1 auf 64-Bit-PHP
 ```
 
-Der `strlen($raw) > 18`-Schutz verhindert dies vor dem Cast. 18 Stellen decken sicher
-`PHP_INT_MAX` (19 Stellen) mit einem Puffer ab, damit der Cast immer sicher ist.
+Der `strlen($raw) > 18`-Schutz verhindert dies vor dem Cast. Jeder Wert mit bis zu 18 Stellen ist kleiner als
+`PHP_INT_MAX` (19 Stellen), sodass der Cast immer sicher ist.
 
 ---
 

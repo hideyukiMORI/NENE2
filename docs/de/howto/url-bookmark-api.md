@@ -133,7 +133,7 @@ PDO-Exception auftritt), untersucht die Meldung der vorherigen Exception nach `U
 und wirft erneut als domänenspezifische `DuplicateUrlException`. Dies hält die Domänensprache
 (`DuplicateUrlException`) von dem Infrastrukturdetail (`PDOException`) getrennt.
 
-Das `DuplicateUrlExceptionHandler`-Middleware fängt `DuplicateUrlException` ab und gibt
+Die `DuplicateUrlExceptionHandler`-Middleware fängt `DuplicateUrlException` ab und gibt
 409 Conflict Problem Details zurück:
 
 ```php
@@ -153,8 +153,8 @@ if ($search !== null) {
 ```
 
 Die Suchanfrage wird sowohl auf `title`- als auch auf `url`-Spalten angewendet. Eine einzelne `$search`-Bindung
-wird für beide Spalten wiederholt. Wie bei der Tag-Filterung ist der Wildcard `%` ein SQL-Literal in
-der Abfragezeichenkette, nicht aus Benutzereingaben — der Suchbegriff des Benutzers wird als Parameter gebunden.
+wird für beide Spalten wiederholt. Wie bei der Tag-Filterung wird der Wildcard `%` vom Anwendungscode
+hinzugefügt und stammt nicht aus Benutzereingaben — der Suchbegriff des Benutzers wird als Parameter gebunden.
 
 ---
 
@@ -162,7 +162,7 @@ der Abfragezeichenkette, nicht aus Benutzereingaben — der Suchbegriff des Benu
 
 **Anfrage**: `GET /links?tags=php,api`
 
-Trifft Links, die BEIDE `php` UND `api` in ihrer `tags`-Spalte haben:
+Trifft Links, die SOWOHL `php` ALS AUCH `api` in ihrer `tags`-Spalte haben:
 - `"php,api"` ✓ (php: Präfix-Match, api: Suffix-Match)
 - `"rest,php,api"` ✓ (php: Mitte-Match, api: Suffix-Match)
 - `"php"` ✗ (fehlendes `api`)

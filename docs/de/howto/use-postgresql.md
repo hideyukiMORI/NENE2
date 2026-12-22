@@ -92,7 +92,7 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` ist standard PostgreSQL-SQL und wird auch von SQLite >= 3.35 (2021) unterstützt. Es wird von MySQL/MariaDB **nicht** unterstützt — Repository-Implementierungen DB-spezifisch halten, wenn beide Zieldatenbanken unterstützt werden sollen.
+`RETURNING id` ist Standard-SQL von PostgreSQL und wird auch von SQLite >= 3.35 (2021) unterstützt. Es wird von MySQL/MariaDB **nicht** unterstützt — Repository-Implementierungen DB-spezifisch halten, wenn beide Zieldatenbanken unterstützt werden sollen.
 
 ### Warum nicht lastInsertId()?
 
@@ -117,7 +117,7 @@ protected function setUp(): void
 }
 ```
 
-`TRUNCATE … RESTART IDENTITY CASCADE` ist PostgreSQL-spezifisch. `RESTART IDENTITY` setzt die Sequenz zurück, sodass das nächste INSERT `id = 1` zurückgibt und Test-Assertions deterministisch bleiben. `CASCADE` kürzt abhängige Tabellen in derselben Anweisung.
+`TRUNCATE … RESTART IDENTITY CASCADE` ist PostgreSQL-spezifisch. `RESTART IDENTITY` setzt die Sequenz zurück, sodass das nächste INSERT `id = 1` zurückgibt und Test-Assertions deterministisch bleiben. `CASCADE` leert abhängige Tabellen in derselben Anweisung.
 
 ## Zeichenkodierung — DB_CHARSET wird für pgsql ignoriert
 

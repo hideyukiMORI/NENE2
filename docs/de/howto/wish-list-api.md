@@ -7,7 +7,7 @@ Dieser Leitfaden demonstriert eine persönliche Wunschlisten-API mit vollständi
 - Benutzer verwalten private Wunschlisten über `POST /wishes`, `GET /wishes/{id}`, `PATCH /wishes/{id}`, `DELETE /wishes/{id}`.
 - `GET /users/{userId}/wishes` listet die Wünsche eines Benutzers auf (nur Eigentümer oder Admin).
 - IDOR: Nicht-Eigentümer erhalten immer 404 (nicht 403), um die Ressourcenexistenz nicht zu offenbaren.
-- Admins werden durch den `X-Admin-Key`-Header identifiziert; fail-closed wenn Schlüssel leer ist.
+- Admins werden durch den `X-Admin-Key`-Header identifiziert; fail-closed, wenn der Schlüssel leer ist.
 
 ## Schema
 

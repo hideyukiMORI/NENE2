@@ -4,7 +4,7 @@
 
 Ein URL-Verkürzer lässt Benutzer beliebige URLs als Weiterleitungsziele einreichen. Wenn die
 Weiterleitung serverseitig (z. B. für Link-Vorschau oder Analysen) ohne Validierung verfolgt wird,
-können Angreifer sie auf interne Dienste zeigen — dies ist ein **Server-Side Request Forgery (SSRF)**-Angriff.
+können Angreifer sie auf interne Dienste richten — dies ist ein **Server-Side Request Forgery (SSRF)**-Angriff.
 
 Diese Anleitung behandelt SSRF-Prävention neben der vollständigen VULN-A～L-Sicherheitsüberprüfung
 der Shortlog-Implementierung.
@@ -20,7 +20,7 @@ ermöglicht einem Angreifer:
 - Cloud-Metadaten zu treffen: `http://169.254.169.254/latest/meta-data/` (AWS IMDS)
 - Lokale Dateien zu lesen: `file:///etc/passwd`
 - Browser-Skripte auszuführen: `javascript:alert(1)`
-- Loopback-Dienste zuzugreifen: `http://127.0.0.1:8080/`
+- Auf Loopback-Dienste zuzugreifen: `http://127.0.0.1:8080/`
 
 **Die Lösung:** Das Schema der URL _und_ die Ziel-IP vor der Speicherung validieren.
 
@@ -187,7 +187,7 @@ die Ausführung.
 
 PSR-7 `getQueryParams()` ruft PHPs `parse_str()` auf, das den _letzten_
 Wert für doppelte Schlüssel nimmt. `?limit=10&limit=999999` senden → `limit=999999`,
-was die `V::queryInt()`-Bereichsprüfung fehlschlägt (> MAX_LIMIT).
+was an der `V::queryInt()`-Bereichsprüfung scheitert (> MAX_LIMIT).
 
 ```
 ✅ BESTANDEN — Bereichsprüfung fängt jeden einzelnen Wert; kein Absturz
@@ -251,10 +251,10 @@ return $expected !== '' && hash_equals($expected, $actual);
 ### VULN-J — ISO 8601-Datums-Überlauf in `expires_at`
 
 `V::isoDatetime()` verwendet `DateTimeImmutable::createFromFormat(DATE_ATOM, ...)` +
-Round-Trip-Vergleich. `2024-02-30T00:00:00+00:00` rollt in PHP zu Mär. 1;
+Round-Trip-Vergleich. `2024-02-30T00:00:00+00:00` wird in PHP zum 1. März weitergerechnet;
 der neu formatierte String entspricht nicht der Eingabe → null.
 
-`+25:00` Offset: von expliziter `$tzHours > 14` Bereichsprüfung abgefangen.
+`+25:00` Offset: von expliziter `$tzHours > 14` Bereichsprüfung abgefangen (ohne die Prüfung akzeptiert PHP den Wert stillschweigend, und auch der Round-Trip besteht – die explizite Prüfung ist also zwingend).
 
 ```
 ✅ BESTANDEN — Round-Trip fängt Überlauf-Daten; explizite Offset-Bereichsprüfung fängt +25:00

@@ -71,7 +71,7 @@ GET /posts/post-1/comments
 }
 ```
 
-Kommentare sind auf `post_id` bezogen. Kommentare von `post-1` erscheinen nie in der Liste von `post-2`.
+Kommentare sind auf ihre `post_id` beschränkt. Kommentare von `post-1` erscheinen nie in der Liste von `post-2`.
 
 ## Einzelnen Kommentar abrufen
 

@@ -1,6 +1,6 @@
 # Datenbankendpunkt hinzufügen
 
-Diese Anleitung zeigt, wie man einen Endpoint hinzufügt, der eine Datenbank liest und beschreibt, und dabei dem Domain-Layer-Pattern von NENE2 folgt.
+Diese Anleitung zeigt, wie man einen Endpunkt hinzufügt, der eine Datenbank liest und beschreibt, und dabei dem Domain-Layer-Pattern von NENE2 folgt.
 
 **Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung mit einer registrierten Route. Falls nicht, beginnen Sie mit [Eine Route hinzufügen](./add-custom-route.md).
 
@@ -225,7 +225,7 @@ Das ist das gleiche Pattern wie das Mocken eines Services in Jest oder die Verwe
 
 ## Verzeichnisstruktur
 
-Diesem Pattern folgend, wird Ihr Projekt zu:
+Nach diesem Pattern sieht Ihr Projekt so aus:
 
 ```
 src/
@@ -322,4 +322,4 @@ if ($dbFile !== ':memory:' && !file_exists($dbFile)) {
 
 - OpenAPI-Dokumentation für Ihren Endpoint hinzufügen: siehe `docs/development/endpoint-scaffold.md`
 - Datenbankmigrationen hinzufügen: siehe `docs/development/test-database-strategy.md`
-- NENE2's eingebautes Note-Beispiel als Referenz ansehen: `src/Example/Note/`
+- NENE2s eingebautes Note-Beispiel als Referenz ansehen: `src/Example/Note/`

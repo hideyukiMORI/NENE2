@@ -78,7 +78,7 @@ view-Freigabe (file_shares.can_edit = 0) oder öffentliche Datei
 ### Existenz-Verschleierung (IDOR-Prävention)
 
 Private Dateien anderer Benutzer geben **404** zurück (nicht 403).
-403 würde implizieren "Datei existiert, aber kein Zugriff" und begünstigt ID-Rateraten-Angriffe.
+403 würde implizieren "Datei existiert, aber kein Zugriff" und begünstigt ID-Rate-Angriffe.
 
 ```php
 if ((int) $file['user_id'] !== $userId) {
@@ -117,7 +117,7 @@ return $this->db->fetchAll(
 
 ## Sichtbarkeits-Eskalations-Verhinderung
 
-Auch edit-Freigabe-Benutzer können `visibility` nicht ändern. Nur der Eigentümer darf das.
+Auch Benutzer mit edit-Freigabe können `visibility` nicht ändern. Nur der Eigentümer darf das.
 
 ```php
 // Only owner can change visibility
@@ -140,7 +140,7 @@ public function delete(int $id): void
 }
 ```
 
-Wegen FK-Constraint muss `file_shares` zuerst gelöscht werden, dann `files`.
+Wegen des FK-Constraints muss `file_shares` zuerst gelöscht werden, dann `files`.
 
 ---
 

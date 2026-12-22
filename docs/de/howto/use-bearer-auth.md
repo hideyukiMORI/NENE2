@@ -4,7 +4,7 @@ NENE2 enthält `BearerTokenMiddleware` und `LocalBearerTokenVerifier` für JWT-b
 
 ## Einrichtung
 
-Das Middleware in `RuntimeApplicationFactory` mit dem benannten Parameter `authMiddleware` einbinden:
+Die Middleware in `RuntimeApplicationFactory` mit dem benannten Parameter `authMiddleware` einbinden:
 
 ```php
 use Nene2\Auth\BearerTokenMiddleware;
@@ -92,7 +92,7 @@ Fehlercodes in `WWW-Authenticate`:
 
 | Bedrohung | Schutz |
 |-----------|--------|
-| Signaturfälschung | HMAC-HS256, konstantzeit `hash_equals` |
+| Signaturfälschung | HMAC-HS256, zeitkonstantes `hash_equals` |
 | Algorithmus-Substitution (`alg:none`) | Nur `HS256` akzeptiert |
 | Abgelaufenes Token | `exp`-Claim wird geprüft |
 | Noch-nicht-gültiges Token | `nbf`-Claim wird geprüft |

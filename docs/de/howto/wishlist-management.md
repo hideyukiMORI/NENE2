@@ -9,11 +9,11 @@ Das Muster der verborgenen Existenz, idempotentes Hinzufügen und mehrfache Pfad
 - Jeder Wunschliste können Produkte hinzugefügt werden (`priority`: high/medium/low, optionale `note`)
 - Private Wunschlisten geben Nicht-Eigentümern 404 zurück (Muster der verborgenen Existenz)
 - Hinzufügen von Produkten ist idempotent (bestehend → 200, neu → 201)
-- Keine Reihenfolge (keine Position-Verwaltung) — Hauptunterschied zu Content-Kollektionen (FT149)
+- Keine Reihenfolge (keine Positionsverwaltung) — Hauptunterschied zu Content-Kollektionen (FT149)
 
 ## Endpunkte
 
-| Method | Path | Beschreibung |
+| Methode | Pfad | Beschreibung |
 |---|---|---|
 | `POST` | `/wishlists` | Wunschliste erstellen |
 | `GET` | `/wishlists/{id}` | Wunschliste abrufen (öffentlich oder eigene) |
@@ -130,7 +130,7 @@ So können unbekannte Prioritätswerte, die ein Client aus Gründen der Vorwärt
 
 | Aspekt | Kollektion (FT149) | Wunschliste (FT151) |
 |---|---|---|
-| Reihenfolge | Position-Verwaltung vorhanden | Keine (Hinzufüge-Reihenfolge) |
+| Reihenfolge | Positionsverwaltung vorhanden | Keine (Hinzufüge-Reihenfolge) |
 | Artikel-Metadaten | Keine | priority + note |
 | Obergrenze | 50 Einträge | Keine |
 | Anwendungsfall | Leseliste, Kuratierung | Wunschliste, Geschenkregistrierung |

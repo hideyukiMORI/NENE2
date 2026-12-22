@@ -69,7 +69,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`403 Forbidden` zurückgeben, wenn kein Admin:
+`403 Forbidden` zurückgeben, wenn der Aufrufer kein Admin ist:
 ```php
 if (!$this->isAdmin($req)) {
     return $this->problem(403, 'forbidden', 'Admin key required.');

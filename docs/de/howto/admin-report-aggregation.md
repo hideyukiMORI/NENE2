@@ -20,7 +20,7 @@ CREATE TABLE orders (
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
 | `POST` | `/orders` | Bestellung einfügen |
-| `GET` | `/reports/summary` | Gesamtbestellungen, Umsatz, Durchschnitt, abgeschlossene Bestellungen |
+| `GET` | `/reports/summary` | Anzahl der Bestellungen, Umsatz, Durchschnitt, Anzahl abgeschlossener Bestellungen |
 | `GET` | `/reports/daily` | Bestellungen nach Datum gruppiert |
 | `GET` | `/reports/by-status` | Bestellungen nach Status gruppiert |
 | `GET` | `/reports/top-items` | Top-N-Artikel nach Umsatz |
@@ -103,6 +103,6 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 ## Sicherheitshinweise
 
 - Alle Query-Parameter werden vor der Verwendung validiert — SQL-Injection über `from`/`to`/`limit` wird mit 422 abgelehnt.
-- Artikelnamen und Kunden-IDs werden über parametrisierte Abfragen gespeichert — Sonderzeichen und Injection-Versuche sind wörtliche Strings.
+- Artikelnamen und Kunden-IDs werden über parametrisierte Abfragen gespeichert — Sonderzeichen und Injection-Versuche bleiben reine Zeichenketten.
 - `COALESCE(SUM(...), 0)` verhindert NULL in Zusammenfassungen, wenn keine Zeilen passen.
 - Limit auf `MAX_LIMIT` begrenzt — verhindert Ressourcenerschöpfung durch große `LIMIT`-Werte.

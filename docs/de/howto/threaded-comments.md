@@ -4,7 +4,7 @@ Selbstreferenzierende Kommentar-Threads mit Tiefenlimits und Soft Delete impleme
 
 ## Übersicht
 
-Ein Threaded-Comment-System hat eine Tabelle, die auf sich selbst verweist. Jeder Kommentar kennt seine `parent_id` (null für Top-Level), seine `depth` (0-basiert) und seinen `status`. Antworten werden in der Antwortstruktur innerhalb ihres Elternkommentars verschachtelt.
+Ein Threaded-Comment-System hat eine Tabelle, die auf sich selbst verweist. Jeder Kommentar kennt seine `parent_id` (null für Top-Level), seine `depth` (0-basiert) und seinen `status`. Antworten werden im Response-Baum innerhalb ihres Elternkommentars verschachtelt.
 
 ## Datenbankschema
 
@@ -98,7 +98,7 @@ foreach ($rowMap as $id => $row) {
 return $this->buildTree($roots, $rowMap, $childIds);
 ```
 
-Rohzeilen und `int[]`-Kinder-ID-Listen von `Comment`-Value-Objekten zu trennen vermeidet PHPStan-Typverwirrung beim Arbeiten mit `readonly`-Klassen.
+Werden Rohzeilen und `int[]`-Kinder-ID-Listen von `Comment`-Value-Objekten getrennt gehalten, vermeidet das PHPStan-Typverwirrung beim Arbeiten mit `readonly`-Klassen.
 
 ## Zeilendaten von Value-Objekten trennen
 
@@ -118,11 +118,11 @@ Dies vermeidet das Mischen von `Comment`-Objekten und `int`-IDs im selben Array,
 | `POST` | `/posts/{id}/comments` | Top-Level-Kommentar hinzufügen |
 | `GET` | `/posts/{id}/comments` | Kommentarbaum abrufen |
 | `POST` | `/comments/{id}/replies` | Auf Kommentar antworten |
-| `DELETE` | `/comments/{id}` | Kommentar soft löschen |
+| `DELETE` | `/comments/{id}` | Kommentar per Soft Delete löschen |
 
 ## Design-Hinweise
 
 - `depth` ist in der Zeile gespeichert (denormalisiert), um rekursive Vorfahren-Abfragen bei jedem Insert zu vermeiden.
-- `ORDER BY id ASC` garantiert, dass Eltern vor ihren Kindern beim Laden der flachen Liste erscheinen.
+- `ORDER BY id ASC` garantiert, dass beim Laden der flachen Liste Eltern vor ihren Kindern erscheinen.
 - Soft Delete bewahrt die Thread-Struktur — Hard Delete würde Kindkommentare zu Waisen machen.
 - Auf einen gelöschten Kommentar zu antworten ist gesperrt (409), um Ghost-Threads zu verhindern.

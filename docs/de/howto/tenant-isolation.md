@@ -3,7 +3,7 @@
 **FT179 — isolationlog**
 
 Verhinderung mandantenübergreifender Datenlecks in Multi-Mandanten-APIs —
-gescope SQL-Abfragen, header-basierte Identität und Body-Injektions-Prävention.
+gescopte SQL-Abfragen, header-basierte Identität und Body-Injektions-Prävention.
 
 ---
 
@@ -117,7 +117,7 @@ if (!$this->tenants->exists($tenantId)) {
 ```
 
 Ohne diese Prüfung würden Notizen für Ghost-Mandanten-IDs erstellt, die nicht in der
-Mandanten-Tabelle existieren, was die referenzielle Integrität bricht.
+Mandanten-Tabelle existieren, was die referenzielle Integrität verletzt.
 
 ---
 
@@ -135,16 +135,16 @@ Mandanten-Tabelle existieren, was die referenzielle Integrität bricht.
 | ATK-08 | Mandantenerstellung ohne X-Admin-Key | 401 |
 | ATK-09 | Falscher X-Admin-Key | 401 |
 | ATK-10 | Notiz für nicht existierende Mandanten-ID | 422 |
-| ATK-11 | Liste: T1 sieht nur T1-Notizen, nicht T2's | Durch SQL WHERE tenant_id durchgesetzt |
+| ATK-11 | Liste: T1 sieht nur T1-Notizen, nicht die von T2 | Durch SQL WHERE tenant_id durchgesetzt |
 | ATK-12 | `?limit=-1`, `?limit=10.5`, 20-stelliges Limit | 422 — V::queryInt-Guards |
 
 ---
 
 ## Antwortstrategie: 404 nicht 403
 
-Wenn ein mandantenübergreifendes IDOR erkannt wird, **404** zurückgeben — nicht 403 Verboten.
+Wenn ein mandantenübergreifendes IDOR erkannt wird, **404** zurückgeben — nicht 403 Forbidden.
 
-- `403` lüftet Existenz: „die Ressource existiert, aber Sie können nicht darauf zugreifen"
+- `403` verrät die Existenz: „die Ressource existiert, aber Sie können nicht darauf zugreifen"
 - `404` enthüllt nichts: „keine solche Ressource für diesen Mandanten"
 
 Dies verhindert Mandanten-Aufzählungsangriffe.

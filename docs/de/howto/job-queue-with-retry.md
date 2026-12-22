@@ -96,7 +96,7 @@ public function claim(string $workerId, string $now): ?Job
 
 `ORDER BY priority DESC, created_at ASC` wählt den Job mit der höchsten Priorität und bei gleicher Priorität den ältesten (FIFO). `LIMIT 1` stellt sicher, dass nur ein Job ausgewählt wird.
 
-Diese Beanspruchung ist **nicht-atomar** (siehe V-06). Für ein Einzelworker-Setup ist das akzeptabel. Für gleichzeitige Worker `BEGIN IMMEDIATE` von SQLite + `SELECT … LIMIT 1 FOR UPDATE` (MySQL) oder ein bedingtes UPDATE mit `status = 'pending' AND id = ?` mit `changes()`-Prüfung verwenden.
+Diese Beanspruchung ist **nicht-atomar** (siehe V-06). Für ein Einzelworker-Setup ist das akzeptabel. Für gleichzeitige Worker `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE` (MySQL) oder ein bedingtes UPDATE mit `status = 'pending' AND id = ?` mit `changes()`-Prüfung verwenden.
 
 ---
 
@@ -131,7 +131,7 @@ public function fail(int $id, string $error, string $now): ?Job
 
 `retry_count < max_retries` prüft, ob der Job noch Wiederholungsversuche hat. Falls ja, kehrt der Job zu `pending` zurück (geleertes `claimed_at`/`worker_id`) und kann erneut beansprucht werden. Falls erschöpft, wechselt er in den terminalen Zustand `failed`.
 
-Bei Wiedereinreihung werden `claimed_at = NULL` und `worker_id = NULL` geleert, sodass der Job dem nächsten Worker, der ihn beansprucht, als frischer ausstehender Job erscheint.
+Bei Wiedereinreihung setzt das Update `claimed_at = NULL` und `worker_id = NULL`, sodass der Job dem nächsten Worker, der ihn beansprucht, als frischer ausstehender Job erscheint.
 
 ---
 
@@ -163,7 +163,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
                         └──(fail, Retries erschöpft)──→ failed (terminal)
 ```
 
-`complete()` und `fail()` prüfen beide `status = Running` vor dem Übergang. Ein `null`-Rückgabe von beiden zeigt an, dass der Job nicht gefunden oder nicht im richtigen Zustand war, vom Controller auf `409 Conflict` abgebildet.
+`complete()` und `fail()` prüfen beide `status = Running` vor dem Übergang. Gibt eine der beiden Methoden `null` zurück, wurde der Job nicht gefunden oder war nicht im richtigen Zustand; der Controller bildet dies auf `409 Conflict` ab.
 
 ---
 
@@ -254,7 +254,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 
 **Risiko**: `payload` akzeptiert beliebige JSON-Objekte ohne Größenvalidierung.
 
-**Auswirkung**: Ein mehrmegabyte-großer Payload verbraucht Speicher und Arbeitsspeicher, wenn der Job von Workern abgerufen oder in der Queue aufgelistet wird.
+**Auswirkung**: Ein mehrmegabyte-großer Payload verbraucht Speicherplatz und Arbeitsspeicher, wenn der Job von Workern abgerufen oder in der Queue aufgelistet wird.
 
 **Urteil**: **EXPOSED** — eine Payload-Größenprüfung hinzufügen (z.B. `strlen($json) > 65536 → 422`). Request-Size-Middleware als äußeres Limit verwenden.
 
@@ -278,9 +278,9 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 
 **Angriff**: Den Idempotenz-Key eines legitimen Aufrufers erraten oder enumerieren und denselben Job mit einem anderen Payload einreichen.
 
-**Beobachtet**: Der vorhandene Job wird unverändert zurückgegeben. Die Anfrage des Angreifers erstellt KEINEN neuen Job — der `UNIQUE`-Constraint und die Anwendungsebenenprüfung verhindern beide. Der Angreifer erfährt, dass der Job existiert (via dem zurückgegebenen `200`), kann ihn aber nicht modifizieren.
+**Beobachtet**: Der vorhandene Job wird unverändert zurückgegeben. Die Anfrage des Angreifers erstellt KEINEN neuen Job — der `UNIQUE`-Constraint und die Anwendungsebenenprüfung verhindern dies beide. Der Angreifer erfährt, dass der Job existiert (über die zurückgegebene `200`), kann ihn aber nicht modifizieren.
 
-**Urteil**: **TEILWEISE BLOCKIERT** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Sondierung von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät, dass der Job existiert und seinen Status.
+**Urteil**: **TEILWEISE BLOCKIERT** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Sondierung von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
 
 ---
 
