@@ -1,6 +1,6 @@
 # 操作指南：资源预约/时间段预订 API
 
-本指南展示如何使用 NENE2 构建带防重叠功能的时间段预订系统。模式由 **reservationlog** 字段试验（FT216）验证。
+本指南展示如何使用 NENE2 构建带防重叠功能的时间段预订系统。模式由 **reservationlog** 实地试验（FT216）验证。
 
 ## 功能
 
@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_resource_time
 A.start < B.end AND A.end > B.start
 ```
 
-这正确处理了所有重叠情况（包含、部分重叠、完全相同），同时允许相邻时间段（A.end = B.start 是 OK 的——半开区间语义）。
+这正确处理了所有重叠情况（包含、部分重叠、完全相同），同时允许相邻时间段（允许 A.end = B.start——半开区间语义）。
 
 ```sql
 SELECT COUNT(*) FROM bookings
@@ -117,7 +117,7 @@ return $this->responseFactory->create([
 ]);
 ```
 
-取消时，当用户尝试取消他人预订时返回 403（而非 404），因为预订 ID 已经可见（不隐藏存在性）：
+用户尝试取消他人的预订时，返回 403（而非 404），因为预订 ID 本就可见（并未隐藏其存在）：
 
 ```php
 /** @return 'cancelled'|'not_found'|'not_owner' */
@@ -144,10 +144,10 @@ public function cancel(int $id, int $userId): string
 此 FT 通过了完整的 VULN-A 到 VULN-L 和 ATK-01 到 ATK-12 评估：
 
 - **VULN-B**：无批量赋值——资源/预订字段被显式绑定
-- **VULN-C**：取消对错误所有者返回 403；资源/预订查找使用类型化 ID
+- **VULN-C**：非所有者取消时返回 403；资源/预订查找使用类型化 ID
 - **VULN-D**：管理员故障关闭——空管理员密钥始终返回 false
 - **VULN-F**：ISO 8601 正则防止日期时间注入
-- **VULN-G**：`ctype_digit()` 守护所有整数路径参数
+- **VULN-G**：`ctype_digit()` 校验所有整数路径参数
 - **ATK-01**：SQL 注入通过参数化查询被阻止
 - **ATK-02/03**：ID 中的整数溢出被 `strlen > 18` 守卫条件阻止
 - **ATK-06**：认证绕过被故障关闭的管理员检查阻止

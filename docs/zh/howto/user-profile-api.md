@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT275（`NENE2-FT/profilelog`）— 用户档案：每用户一个档案（UNIQUE user_id）、使用 FILTER_VALIDATE_EMAIL 验证邮箱、字段长度限制（display_name 100 / bio 500 / avatar_url 2048）、仅 https 头像 URL、DatabaseConstraintException → 409、通过 X-User-Id 进行所有权验证，32 tests 全部 PASS。
 
-演示 1:1 用户与档案关系：创建用户（邮箱唯一）、创建/获取/更新其档案。档案字段有强制长度限制和 URL 安全约束。
+演示用户与档案的 1:1 关系：创建用户（邮箱唯一）、创建/获取/更新其档案。档案字段有强制长度限制和 URL 安全约束。
 
 ---
 
@@ -26,7 +26,7 @@ CREATE TABLE profiles (
 );
 ```
 
-`user_id UNIQUE` 在 DB 层强制每用户只能有一个档案的不变量。
+`user_id UNIQUE` 在 DB 层强制保证"每个用户只能有一个档案"这一不变量。
 
 ---
 

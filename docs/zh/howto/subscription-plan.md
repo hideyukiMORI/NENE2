@@ -1,6 +1,6 @@
 # 操作指南：订阅/方案管理 API（VULN-A~L）
 
-本指南演示一个订阅管理 API，用户可以订阅方案，并包含重复订阅防护、取消功能和 IDOR 防护。
+本指南演示一个订阅管理 API：用户可以订阅方案，该 API 还提供重复订阅防护、取消功能和 IDOR 防护。
 
 ## 模式概述
 
@@ -80,11 +80,11 @@ $stmt = $this->pdo->prepare(
 );
 ```
 
-尝试订阅已活跃的方案返回 409。
+如果用户对某方案已有活跃订阅，再次订阅该方案会返回 409。
 
 ## 取消幂等性
 
-`cancel()` 方法在更新前检查状态。对已 `'cancelled'` 订阅的第二次取消尝试返回 `'already_cancelled'` → 409（而非 204）。
+`cancel()` 方法在更新前检查状态。对状态已为 `'cancelled'` 的订阅再次尝试取消时，会返回 `'already_cancelled'` → 409（而非 204）。
 
 ## 通过 JOIN 获取丰富响应
 
@@ -109,5 +109,5 @@ GET    /users/{userId}/subscriptions    列出用户的订阅（所有者或管�
 ## 参见
 
 - FT213 源码：`../NENE2-FT/subscriptionlog/`
-- 相关：`docs/howto/coupon-redemption.md`（FT204，同样是有状态的每用户限制）
+- 相关：`docs/howto/coupon-redemption.md`（FT204，同样涉及有状态的按用户限制）
 - 相关：`docs/howto/wish-list-api.md`（FT207，VULN 模式）

@@ -14,7 +14,7 @@ Field Trial：FT194（`../NENE2-FT/assetlog/`）。
 | 非持有者归还 | 如果 `holder_id != userId`，返回 403 |
 | 审计日志 | 每次状态变更时追加 `asset_history` 行 |
 | IDOR 防护 | 公共 API 隐藏 `holder_id`；查看需要管理员密钥 |
-| 管理员密钥 | `hash_equals()` 常量时间比较，空密钥时失败关闭 |
+| 管理员密钥 | `hash_equals()` 常量时间比较，密钥为空时默认拒绝（fail-closed） |
 | 用户身份 | `X-User-Id` 请求头；`ctype_digit()` + 长度限制，不使用正则 |
 
 ---
@@ -74,7 +74,7 @@ public function checkout(int $assetId, int $userId): string
 }
 ```
 
-`WHERE holder_id IS NULL` 条件即使在并发请求下也能防止双重借出（SQLite 序列化写入；MySQL/PgSQL 需要事务或 `SELECT FOR UPDATE`）。
+`WHERE holder_id IS NULL` 条件即使在并发请求下也能防止重复借出（SQLite 会串行化写入；MySQL/PgSQL 需要事务或 `SELECT FOR UPDATE`）。
 
 ---
 
@@ -94,7 +94,7 @@ public function toAdminArray(): array
 }
 ```
 
-处理器检查 `isAdmin()` 并选择正确的投影：
+处理器检查 `isAdmin()` 并选择相应的输出形式：
 
 ```php
 fn (Asset $a) => $isAdmin ? $a->toAdminArray() : $a->toPublicArray()
@@ -127,7 +127,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-`ctype_digit()` 是 O(n) 且抗 ReDoS 的。长度限制防止整数溢出。
+`ctype_digit()` 的复杂度为 O(n)，且不受 ReDoS 影响。长度限制防止整数溢出。
 
 ---
 
@@ -145,7 +145,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ## 测试说明
 
-- `AppFactory::create(?PDO, ?string)` 接受内存 SQLite 用于单元测试。
+- `AppFactory::create(?PDO, ?string)` 可传入内存 SQLite，用于单元测试。
 - 测试请求必须调用 `withParsedBody($body)`——Nyholm PSR-7 不会自动解析 JSON。
-- 公共列表/获取断言验证 `holder_id` 键不存在（`assertArrayNotHasKey`）。
+- 针对公共列表/获取端点的断言会验证 `holder_id` 键不存在（`assertArrayNotHasKey`）。
 - 生命周期测试：借出 → 冲突 → 归还 → 由另一个用户重新借出。

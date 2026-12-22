@@ -103,7 +103,7 @@ final readonly class AuditRepository
 
 ## 在处理器中记录审计
 
-在处理器（UseCase 等价物）中记录审计事件，而非在 Repository 中。在 Repository 中记录会丢失业务上下文（"是什么操作触发了这个？"）。
+在处理器（此处承担 UseCase 的角色）中记录审计事件，而非在 Repository 中。在 Repository 中记录会丢失业务上下文（"是什么操作触发了这个？"）。
 
 ### 创建——记录初始快照
 
@@ -165,7 +165,7 @@ private function actorId(ServerRequestInterface $request): ?int
 }
 ```
 
-`nene2.auth.claims` 由 `BearerTokenMiddleware` 在验证令牌后设置。客户端无法在请求体中提供假的 `actor_id` 并让其被记录。
+`nene2.auth.claims` 由 `BearerTokenMiddleware` 在验证令牌后设置。客户端无法通过在请求体中提供伪造的 `actor_id` 来影响审计记录。
 
 ---
 
@@ -243,7 +243,7 @@ GET /audit?limit=20&offset=40
 
 | 风险 | 缓解措施 |
 |---|---|
-| 审计日志删除 | 无 DELETE 端点。表级别：如果可能，拒绝应用数据库用户的 DELETE 权限 |
+| 审计日志删除 | 无 DELETE 端点。表级别：如果可能，不授予应用的数据库用户 DELETE 权限 |
 | 操作者冒充 | 操作者始终来自 `nene2.auth.claims`，绝不来自请求体 |
 | 敏感载荷 | 明确从载荷中排除密码、令牌、内部密钥 |
 | IDOR（跨用户审计读取） | 将 `GET /audit` 限制为管理员角色（结合 RBAC）；或按请求者的 actor_id 过滤 |
@@ -266,7 +266,7 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 ```
 
 > 此虚拟哈希模式首次记录于 [password-hashing.md](password-hashing.md)。
-> **同样的原则适用于在可能缺失的用户上调用 `password_verify()` 的所有地方。**
+> **同样的原则适用于所有对可能不存在的用户调用 `password_verify()` 的地方。**
 
 ---
 
@@ -288,7 +288,7 @@ Signature: （空）
 
 ### ATK-02 — JWT 签名篡改 🚫 BLOCKED
 
-**攻击**：获取有效的 JWT，将 `sub` 字段修改为另一个用户的 ID（例如，`1` → `2`），不重新签名而重新编码。
+**攻击**：获取有效的 JWT，将 `sub` 字段修改为另一个用户的 ID（例如，`1` → `2`），并在不重新签名的情况下重新编码。
 **结果**：HMAC-HS256 签名不再匹配修改后的载荷。`LocalBearerTokenVerifier` 拒绝令牌。→ **401 Unauthorized**
 
 ---
@@ -303,7 +303,7 @@ Signature: （空）
 ### ATK-04 — IDOR：通过 ID 访问其他用户的任务 ✅ BLOCKED
 
 **攻击**：以用户 A（sub=1）认证，然后调用 `PUT /tasks/3`，其中任务 3 属于用户 B（sub=2）。
-**结果**：任务路由处理器读取 `task->actorId` 并与 JWT 声明中的 `actorId` 比较。不匹配返回 → **404 Not Found**（不向攻击者确认资源是否存在）。
+**结果**：任务路由处理器读取 `task->actorId` 并与 JWT 声明中的 `actorId` 比较。不匹配时返回 **404 Not Found**（不向攻击者确认资源是否存在）。
 
 ---
 
@@ -317,16 +317,16 @@ Signature: （空）
 ### ATK-06 — 通过请求体注入操作者 ID ✅ BLOCKED
 
 **攻击**：`POST /tasks` 请求体为 `{"title":"Injected","actor_id":999}`。
-**结果**：控制器完全忽略 `body['actor_id']`。审计记录使用来自 `nene2.auth.claims['sub']`（JWT）的 `actorId`。任务在已认证的操作者下创建——`actor_id:999` 没有任何效果。
+**结果**：控制器完全忽略 `body['actor_id']`。审计记录使用来自 `nene2.auth.claims['sub']`（JWT）的 `actorId`。任务会以已认证操作者的身份创建——`actor_id:999` 没有任何效果。
 
 ---
 
 ### ATK-07 — 未认证的审计日志读取 ⚠️ EXPOSED
 
 **攻击**：`GET /audit` 不带 Authorization 请求头。
-**结果**：审计日志读取端点（`GET /audit`、`GET /audit/{type}/{id}`）**不受 `BearerTokenMiddleware` 保护**。中间件只排除 `/auth/login`；然而，审计路由注册器在没有要求认证的情况下附加路由。任何未认证的调用者都可以读取所有操作者和所有资源的完整审计历史。
+**结果**：审计日志读取端点（`GET /audit`、`GET /audit/{type}/{id}`）**不受 `BearerTokenMiddleware` 保护**。中间件只排除 `/auth/login`；然而，审计路由注册器在注册路由时并未要求认证。任何未认证的调用者都可以读取所有操作者和所有资源的完整审计历史。
 
-**影响**：完全披露：谁做了什么，何时，对哪个资源，包括变更前后的载荷快照。对于多租户应用，这是一个严重的信息泄露。
+**影响**：完全泄露谁在何时对哪个资源做了什么，包括变更前后的载荷快照。对于多租户应用，这是严重的信息泄露。
 
 **建议**：将审计端点限制为管理员范围的 JWT（例如，`claims['role'] === 'admin'`），或至少要求任何有效的 JWT。将审计前缀添加到 `BearerTokenMiddleware` 保护的路由中。
 
@@ -335,8 +335,8 @@ Signature: （空）
 ### ATK-08 — 通过 ?actor_id 进行跨操作者审计枚举 ⚠️ EXPOSED
 
 **攻击**：`GET /audit?actor_id=2`（或枚举 1..N）——读取任意 actor_id 的所有审计条目。
-**结果**：对 `actor_id` 过滤器没有授权检查。攻击者枚举所有用户 ID 并检索其完整审计历史。由 ATK-07（未认证访问）串联而来。
-**建议**：如果审计日志向任何已认证用户开放（不仅限于管理员），按已认证用户的 `sub` 过滤——调用者无法查询其他操作者的日志。管理员可查看所有内容。
+**结果**：对 `actor_id` 过滤器没有授权检查。攻击者枚举所有用户 ID 并检索其完整审计历史。该攻击以 ATK-07（未认证访问）为前提。
+**建议**：如果审计日志向任何已认证用户开放（不仅限于管理员），应按已认证用户的 `sub` 过滤，使调用者无法查询其他操作者的日志。管理员可查看所有内容。
 
 ---
 
@@ -350,15 +350,15 @@ Signature: （空）
 ### ATK-10 — Limit -1 / 超大 Limit DoS ✅ BLOCKED
 
 **攻击**：`GET /audit?limit=-1` 或 `GET /audit?limit=99999`。
-**结果**：`max(1, min((int) ($q['limit'] ?? 50), 100))` 截断到 `[1, 100]`。负数和超大限制被静默截断。→ **200 OK（最多 100 条）**
+**结果**：`max(1, min((int) ($q['limit'] ?? 50), 100))` 截断到 `[1, 100]`。负数和过大的 limit 会被静默调整到该范围内。→ **200 OK（最多 100 条）**
 
 ---
 
 ### ATK-11 — 登录暴力破解（无速率限制） ⚠️ EXPOSED
 
-**攻击**：对相同邮箱和不同密码快速顺序发送 `POST /auth/login` 请求。
-**结果**：无速率限制、无锁定、无 CAPTCHA。攻击者可以无限迭代密码。Argon2id KDF 使每次尝试约需 180ms，使强密码的暴力破解不切实际，但弱密码仍可行。
-**建议**：在 `/auth/login` 上添加 `ThrottleMiddleware`（例如，每个 IP 5 次尝试/15 分钟）。记录失败尝试的 request_id 以便监控。
+**攻击**：使用相同邮箱和不同密码快速连续发送 `POST /auth/login` 请求。
+**结果**：无速率限制、无锁定、无 CAPTCHA。攻击者可以无限次尝试密码。Argon2id KDF 使每次尝试约需 180ms，使强密码的暴力破解不切实际，但弱密码仍可行。
+**建议**：在 `/auth/login` 上添加 `ThrottleMiddleware`（例如，每个 IP 5 次尝试/15 分钟）。将失败的尝试连同 request_id 一起写入日志，以便监控。
 
 ---
 
@@ -366,8 +366,8 @@ Signature: （空）
 
 **攻击**：`PUT /tasks/1` 请求体为 `{"status":"<script>alert(1)</script>"}` 或 `{"status":"admin_override"}`。
 **结果**：处理器接受任何非空字符串作为 `status`。仓库按原样写入。任务被更新为 `status="<script>alert(1)</script>"`。没有枚举验证，没有白名单。
-**影响**：如果状态在浏览器中未经转义就被渲染，则存在存储型 XSS。如果业务逻辑假设状态在 `{open, closed, in_progress}` 中，则域模型被破坏。
-**建议**：针对白名单或 PHP BackedEnum 验证状态：
+**影响**：如果状态在浏览器中未经转义就被渲染，则存在存储型 XSS。如果业务逻辑假设状态在 `{open, closed, in_progress}` 中，则领域模型会被破坏。
+**建议**：使用白名单或 PHP BackedEnum 验证状态：
 ```php
 $validStatuses = ['open', 'in_progress', 'closed'];
 if (!in_array($status, $validStatuses, true)) {

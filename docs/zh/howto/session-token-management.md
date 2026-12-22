@@ -1,6 +1,6 @@
 # 操作指南：Session/令牌管理 API（ATK-01~12）
 
-本指南演示一个覆盖 ATK-01~12 全部以攻击者视角设计的攻击向量的安全 session 令牌 API。
+本指南演示一个安全的 session 令牌 API，它覆盖全部 12 个从攻击者视角设计的攻击向量（ATK-01 到 ATK-12）。
 
 ## 模式概述
 
@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user  ON sessions (user_id, revoked);
 $token = bin2hex(random_bytes(32));  // 64 个小写十六进制字符
 ```
 
-`random_bytes()` 使用 CSPRNG；令牌不可猜测且非顺序。
+`random_bytes()` 使用 CSPRNG；令牌无法猜测，也不是按顺序生成的。
 
 ## 令牌格式校验
 
@@ -52,7 +52,7 @@ private function pathToken(ServerRequestInterface $req): ?string
 }
 ```
 
-在任何 DB 查询之前，这会拒绝 SQL 注入负载、超大输入、大写十六进制以及非十六进制字符串。
+这样，在执行任何 DB 查询之前，就能拒绝 SQL 注入负载、过长的输入、大写十六进制以及非十六进制字符串。
 
 ## ATK-01：令牌路径中的 SQL 注入
 
@@ -67,9 +67,9 @@ $stmt->execute([':token' => $token]);
 
 全部被正则 `/\A[0-9a-f]{64}\z/` 拒绝：
 - 空字符串（长度 0 ≠ 64）
-- 超大字符串（256 个字符 ≠ 64）
-- 非十六进制字符（`g`、大写 `A`-`F`、特殊字符）
-- 错误长度（63 或 65 个字符）
+- 超长字符串（256 个字符 ≠ 64）
+- 不允许的字符（`g`、大写 `A`-`F`、特殊字符）
+- 长度错误（63 或 65 个字符）
 
 ## ATK-05：X-User-Id 中的整数溢出
 
@@ -149,7 +149,7 @@ if ($session === null || (int) $session['revoked'] === 1) {
 ## IDOR：所有者与管理员
 
 - 非所有者吊销或列出其他用户的 session 时得到 404（而非 403）。
-- 管理员使用 `X-Admin-Key` 请求头；未配置密钥时故障关闭。
+- 管理员使用 `X-Admin-Key` 请求头；未配置密钥时一律拒绝管理员访问（故障关闭）。
 
 ## 参见
 

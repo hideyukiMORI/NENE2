@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南介绍如何使用 NENE2 构建按用户、按端点的滑动窗口限流器。请求在滚动时间窗口内计数；一旦达到限制，进一步的请求将以 `429 Too Many Requests` 被拒绝。
+本指南介绍如何使用 NENE2 构建按用户、按端点的滑动窗口限流器。请求在滚动时间窗口内计数；一旦达到限制，后续请求将被拒绝，并返回 `429 Too Many Requests`。
 
 **参考实现**：`../NENE2-FT/ratelog/`
 
@@ -86,7 +86,7 @@ DELETE FROM rate_events WHERE user_id = :uid AND endpoint = :ep
 
 ## 路径参数提取（不使用 Router::param()）
 
-当已安装版本中没有 `Router::param()` 时，直接使用属性：
+当已安装版本中没有 `Router::param()` 时，直接读取请求属性：
 
 ```php
 /** @var array<string, string> $params */
@@ -109,7 +109,7 @@ $raw    = $params['userId'] ?? '';
 
 | 情况 | 状态码 |
 |------|--------|
-| 请求允许 | 200 |
+| 请求被允许 | 200 |
 | 状态已获取 | 200 |
 | 计数器已重置 | 200 |
 | 无 X-User-Id | 400 |
@@ -119,7 +119,7 @@ $raw    = $params['userId'] ?? '';
 | 无管理员密钥 | 403 |
 | 管理员密钥错误 | 403 |
 | 路径中 userId 无效 | 404 |
-| 超出限流 | 429 |
+| 超出速率限制 | 429 |
 
 ---
 
@@ -137,13 +137,13 @@ $raw    = $params['userId'] ?? '';
 | ATK-08 | 零 userId | 404 |
 | ATK-09 | 非数字 userId（`abc`） | 404 ctype_digit |
 | ATK-10 | 状态查询无 endpoint 参数 | 422 |
-| ATK-11 | 无请求体的检查 | 400 |
+| ATK-11 | 检查请求缺少请求体 | 400 |
 | ATK-12 | 请求体缺少 endpoint 键 | 422 |
 
 ---
 
 ## 注意事项
 
-- **并发**：滑动窗口存在小的 TOCTOU 窗口。对于高并发生产环境，考虑使用原子计数器（Redis INCR + EXPIRE）或数据库级别的锁定。
-- **时钟偏差**：所有时间戳应使用 UTC，以避免夏令时或时区带来的意外。
+- **并发**："先检查后记录"的过程存在一个很小的 TOCTOU 竞争窗口。对于高并发生产环境，考虑使用原子计数器（Redis INCR + EXPIRE）或数据库级别的锁定。
+- **时区**：所有时间戳应使用 UTC，以避免夏令时或时区带来的意外。
 - **存储增长**：旧事件会积累。添加定期清理任务：`DELETE FROM rate_events WHERE created_at < :cutoff`。

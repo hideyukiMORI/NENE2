@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT68（`NENE2-FT/approvallog`）——审批工作流 API
 
-演示一个多步骤审批工作流，请求在定义的状态中流转（草稿→已提交→审核中→已批准/已拒绝）。无效的状态转换返回 409 Conflict。状态机直接编码在 `ApprovalStatus` 带值枚举（backed enum）中，通过 `allowedTransitions()` 方法实现。
+演示一个多步骤审批工作流，请求在预定义的状态之间流转（草稿→已提交→审核中→已批准/已拒绝）。无效的状态转换返回 409 Conflict。状态机直接编码在 `ApprovalStatus` 带值枚举（backed enum）中，通过 `allowedTransitions()` 方法实现。
 
 ---
 
@@ -62,7 +62,7 @@ enum ApprovalStatus: string
 }
 ```
 
-`canTransitionTo()` 是判断转换是否有效的唯一真实来源。添加新的允许转换只需更新此方法。
+`canTransitionTo()` 是判断转换是否有效的唯一真实来源。添加新的允许转换只需更新 `allowedTransitions()`。
 
 ---
 
@@ -103,9 +103,9 @@ public function submit(int $id, string $now): ?ApprovalRequest
 }
 ```
 
-对"未找到"和"无效转换"都返回 `null` 是有意的简化。在生产环境中，通过返回类型化结果或抛出领域异常来区分 404（未找到）和 409（已找到但转换无效）。
+对"未找到"和"无效转换"都返回 `null` 是有意的简化。在生产环境中，应通过返回类型化结果或抛出领域异常来区分 404（未找到）和 409（已找到但转换无效）。
 
-控制器将 `null → 409 Conflict`：
+控制器负责 `null → 409 Conflict` 的映射：
 
 ```php
 private function submit(ServerRequestInterface $request): ResponseInterface
@@ -160,7 +160,7 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 
 ## 返工：清除审核状态
 
-当已拒绝的请求被返工时，审核人和审核备注被清除，以便下一个审核人从头开始：
+已拒绝的请求返工时，审核人和审核备注会被清除，以便下一个审核人从头开始：
 
 ```php
 // 仓库：返工（已拒绝 → 草稿）
@@ -170,7 +170,7 @@ $this->db->execute(
 );
 ```
 
-`submitted_at` 时间戳被保留——它记录请求首次提交的时间，而非当前周期。
+`submitted_at` 时间戳被保留——它记录请求首次提交的时间，而非当前这一轮的提交时间。
 
 ---
 
@@ -191,7 +191,7 @@ CREATE TABLE requests (
 );
 ```
 
-在返工时，可为空的列（`reviewer`、`review_note`、`reviewed_at`，但不包括 `submitted_at`）被清除为 `NULL`，保持数据库结构整洁而无需添加 `rework_count` 列。
+在返工时，可为空的审核列（`reviewer`、`review_note`、`reviewed_at`，但不包括 `submitted_at`）被清除为 `NULL`，保持数据库结构整洁而无需添加 `rework_count` 列。
 
 > **增强建议**：添加 `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))` 作为数据库层面的保护措施，与枚举值保持一致。
 
@@ -223,7 +223,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 
 ## 添加新的状态转换
 
-要添加可从任何非终止状态到达的 `cancelled` 状态：
+要添加一个可从批准或拒绝之前的任何状态到达的 `cancelled` 状态：
 
 1. 在 `ApprovalStatus` 中添加 `case Cancelled = 'cancelled';`。
 2. 在 `Draft`、`Submitted` 和 `UnderReview` 的 `allowedTransitions()` 中添加 `self::Cancelled`。
@@ -231,7 +231,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 4. 在仓库中编写数据库 UPDATE。
 5. 更新数据库结构的 `CHECK` 约束（如果已添加）。
 
-枚举是唯一的真实来源——无需更改其他文件即可添加转换保护。
+枚举是唯一的真实来源——无需更改其他文件即可加入该转换的校验。
 
 ---
 

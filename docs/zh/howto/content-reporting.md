@@ -1,6 +1,6 @@
 # 操作指南：内容举报系统
 
-> **FT 参考**：FT289（`NENE2-FT/reportlog`）——内容举报：允许列表的举报理由（ReportReason 枚举），`UNIQUE(reporter_id, article_id)` 配合重复时的幂等 200 响应，pending→resolved/dismissed 状态机，仅审核员可列出/解决/驳回，数据库层面 CHECK 约束，32 个测试 / 58 个断言全部通过。
+> **FT 参考**：FT289（`NENE2-FT/reportlog`）——内容举报：采用允许列表限定的举报理由（ReportReason 枚举），`UNIQUE(reporter_id, article_id)` 配合重复举报时幂等返回 200，pending→resolved/dismissed 状态机，仅审核员可列出/解决/驳回，数据库层面 CHECK 约束，32 个测试 / 58 个断言全部通过。
 
 本指南展示如何构建内容举报系统，让用户可以标记内容，审核员可以审查和解决举报。
 
@@ -71,7 +71,7 @@ if ($reason === null) {
 
 ## 幂等举报提交
 
-如果用户已经举报了同一篇文章，返回现有举报并附上 200（而非 201）：
+如果用户已经举报了同一篇文章，以状态码 200（而非 201）返回现有举报：
 
 ```php
 $existing = $this->repository->findReportByReporterAndArticle($actorId, $articleId);
@@ -93,7 +93,7 @@ pending ──→ resolved（审核员操作）
        └──→ dismissed（审核员操作）
 ```
 
-一旦解决或驳回，举报无法再次转换。尝试更改非待处理举报的状态返回 422：
+举报一旦被解决或驳回，其状态就不能再变更。尝试更改非待处理举报的状态返回 422：
 
 ```php
 if ($report['status'] !== 'pending') {
@@ -113,7 +113,7 @@ if ($actor === null || $actor['role'] !== 'moderator') {
 }
 ```
 
-角色存储在 `users` 表中，并在每个特权操作上检查。数据库层面的 `CHECK (role IN ('user', 'moderator'))` 防止插入无效角色。
+角色存储在 `users` 表中，并在每次执行特权操作时检查。数据库层面的 `CHECK (role IN ('user', 'moderator'))` 防止插入无效角色。
 
 ## 访问控制：举报者与审核员
 
@@ -146,10 +146,10 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 |---|---|
 | 接受自由格式的举报理由字符串 | 拼写错误、注入、无限类别；使用枚举允许列表 |
 | 无 `UNIQUE(reporter_id, article_id)` | 同一用户对同一篇文章提交多次举报；队列膨胀 |
-| 重复举报时返回 409 | 重试安全的幂等性：重复 → 200 附现有举报，而非错误 |
+| 重复举报时返回 409 | 破坏可安全重试的幂等性；重复举报应返回 200 并附上现有举报，而不是报错 |
 | 允许从 resolved/dismissed 转换 | 已解决的举报被重新打开；审计跟踪变得不可靠 |
 | 列表/解决操作无审核员角色检查 | 任何用户都能读取所有举报；隐私违规 + 审计绕过 |
 | 将某个举报者的举报返回给其他用户 | IDOR——始终检查举报者 === 操作者 或 操作者是审核员 |
-| 无 `resolution_note` 字段 | 审核员无法说明举报被驳回还是解决的原因 |
+| 无 `resolution_note` 字段 | 审核员无法说明举报为何被驳回而不是被解决 |
 | 无 `resolved_by` 字段 | 无法审计哪个审核员采取了行动 |
 | 仅数据库 CHECK，无应用校验 | 无效理由触发数据库异常；用户收到 500 而非 422 |

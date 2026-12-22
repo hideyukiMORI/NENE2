@@ -26,7 +26,7 @@ PdoRepository    ← 实际的 SQL 查询
 
 ## 示例：`Product` 资源
 
-我们将以 `GET /products/{id}` 为具体示例进行构建。
+我们将构建 `GET /products/{id}` 作为具体示例。
 
 ### 1 — 定义领域实体
 
@@ -92,7 +92,7 @@ final readonly class GetProductByIdUseCase
 }
 ```
 
-用例对 HTTP 或 SQL 一无所知。它接收仓库并调用它。这使得在没有数据库的情况下测试变得容易。
+用例对 HTTP 或 SQL 一无所知。它接收仓库并调用它。因此无需数据库即可轻松测试。
 
 ### 4 — 用 PDO 实现仓库
 
@@ -225,7 +225,7 @@ assert($result->name === 'Widget');
 
 ## 目录结构
 
-遵循此模式，您的项目将成长为：
+遵循此模式，您的项目会逐步形成如下结构：
 
 ```
 src/
@@ -301,7 +301,7 @@ DB_NAME=./myapp.db composer db:init
 
 ### 模式 B — 在前端控制器中自动初始化
 
-对于小项目，在 `public_html/index.php` 中检查文件是否存在：
+对于小项目，在 `public_html/index.php` 中，创建应用之前先检查数据库文件是否存在：
 
 ```php
 // 首次启动时自动应用 SQLite Schema。
@@ -312,7 +312,7 @@ if ($dbFile !== ':memory:' && !file_exists($dbFile)) {
 }
 ```
 
-> **权衡**：模式 A 使初始化显式化，便于在 CI 中复现。
+> **权衡**：模式 A 显式地初始化数据库结构，便于在 CI 中重复执行。
 > 模式 B 开发时方便，但将启动逻辑耦合到了前端控制器。
 
 ---

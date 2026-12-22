@@ -1,6 +1,6 @@
 # 如何添加地理位置搜索
 
-存储经纬度坐标点，并按距离（附近半径）或边界框进行搜索。
+存储经纬度坐标点，并按邻近范围（指定半径内）或边界框进行搜索。
 
 ## 数据库结构
 
@@ -17,7 +17,7 @@ CREATE TABLE places (
 
 ## Haversine 距离（GeoCalculator）
 
-SQLite 没有三角函数，因此在边界框 SQL 预过滤后在 PHP 中计算距离。
+SQLite 没有三角函数，因此先用 SQL 按边界框预过滤，再在 PHP 中计算距离。
 
 ```php
 class GeoCalculator
@@ -76,7 +76,7 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## 路由注册顺序
 
-在模式路径之前注册固定路径，防止 `nearby`/`bbox` 被解析为 `{id}`：
+在模式路径**之前**注册固定路径，防止 `nearby`/`bbox` 被解析为 `{id}`：
 
 ```php
 $router->get('/places/nearby', $this->handleNearby(...));  // 固定路径——先注册
@@ -108,7 +108,7 @@ if ($vals['min_lng'] > $vals['max_lng']) { throw new ValidationException([...]);
 
 ## 安全说明
 
-- 所有坐标输入均校验为数字且在范围内——通过参数化查询防止 SQL 注入。
-- 半径限制为 `MAX_RADIUS_KM`（20,000 km），防止退化边界框。
+- 所有坐标输入都会校验是否为数字且在范围内，同时使用参数化查询防止 SQL 注入。
+- 半径限制在 `MAX_RADIUS_KM`（20,000 km）以内，防止出现退化的边界框。
 - 负半径在查询执行前被拒绝（422）。
 - NaN / 非数字字符串被 `is_numeric()` 检查拒绝。

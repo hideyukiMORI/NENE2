@@ -4,7 +4,7 @@
 
 **实地试验**：FT142  
 **NENE2 版本**：^1.5  
-**涵盖主题**：带枚举的状态机、转换守卫、作者所有权检查、状态过滤公开列表、同秒排序稳定性
+**涵盖主题**：带枚举的状态机、转换守卫、作者所有权检查、按状态过滤的公开列表、同秒排序稳定性
 
 ---
 
@@ -80,13 +80,13 @@ if (!$status->canPublish()) {
 有效转换：
 - `draft → published`（通过 publish）
 - `published → archived`（通过 archive）
-- 没有返回草稿的转换。
+- 没有回到草稿状态的转换。
 
 ---
 
 ## 作者可见性——草稿对他人隐藏
 
-非作者无法读取草稿。返回 404（而非 403）以避免泄露文章是否存在：
+非作者无法读取草稿或已归档的文章。返回 404（而非 403）以避免泄露文章是否存在：
 
 ```php
 if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
@@ -94,19 +94,19 @@ if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
 }
 ```
 
-返回 403 会确认文章存在。对于尚未公开的内容，404 是正确的选择。
+返回 403 会确认文章存在。对于非公开的内容，404 是正确的选择。
 
 ---
 
 ## 同秒排序稳定性
 
-当多篇文章在同一秒内发布时，单独使用 `ORDER BY published_at DESC` 会给出非确定性顺序。添加 `id DESC` 作为排序决胜项：
+当多篇文章在同一秒内发布时，仅使用 `ORDER BY published_at DESC` 会导致顺序不确定。添加 `id DESC` 作为次要排序键：
 
 ```sql
 SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC
 ```
 
-更高的 `id` 意味着创建时间更晚，因此这实际上是在同一秒内按插入顺序排序。
+更高的 `id` 意味着创建时间更晚，因此这实际上是在同一秒内按插入顺序的倒序排序（最新的在前）。
 
 ---
 
@@ -114,8 +114,8 @@ SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, 
 
 | 陷阱 | 修复 |
 |------|------|
-| 非作者读取草稿时返回 403 | 返回 404——防止内容存在性泄露 |
-| 允许 `published → draft` 重新开放 | `canEdit()` 在非 `Draft` 时返回 false；没有"取消发布"端点 |
+| 非作者读取草稿时返回 403 | 返回 404——避免泄露文章是否存在 |
+| 允许通过 `published → draft` 将文章改回草稿 | `canEdit()` 在非 `Draft` 时返回 false；没有"取消发布"端点 |
 | 发布已发布的文章 | `canPublish()` 对 `Published` 返回 false → 422 |
 | 归档草稿 | `canArchive()` 在非 `Published` 时返回 false → 422 |
 | 同一时间戳下的列表顺序不确定 | 添加 `id DESC` 作为次要排序 |

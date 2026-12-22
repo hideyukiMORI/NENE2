@@ -2,13 +2,13 @@
 
 本指南展示如何将 NENE2 应用程序的 API 端点公开为 MCP 工具，使 AI 助手（Claude、Cursor 等）能够通过模型上下文协议调用您的 API。
 
-**前提条件**：拥有至少包含一个路由和 `docs/openapi/openapi.yaml` 文件的 NENE2 应用程序。
+**前提条件**：您已有一个可运行的 NENE2 应用程序，其中至少包含一个路由和 `docs/openapi/openapi.yaml` 文件。
 
 ---
 
 ## 概览
 
-NENE2 提供本地 MCP 服务器（`LocalMcpServer`），将 JSON-RPC MCP 消息转换为对 API 的 HTTP 调用。工具目录（`docs/mcp/tools.json`）声明哪些端点作为 MCP 工具公开及其安全级别。
+NENE2 提供本地 MCP 服务器（`LocalMcpServer`），将 JSON-RPC MCP 消息转换为对 API 的 HTTP 调用。工具目录（`docs/mcp/tools.json`）声明哪些端点作为 MCP 工具公开，以及每个工具的安全级别。
 
 ```
 AI 助手 → JSON-RPC (stdio) → LocalMcpServer → HTTP → NENE2 应用
@@ -35,7 +35,7 @@ AI 助手 → JSON-RPC (stdio) → LocalMcpServer → HTTP → NENE2 应用
 
 ## 2. 创建工具目录
 
-创建 `docs/mcp/tools.json`，每个条目对应一个 API 端点。
+创建 `docs/mcp/tools.json`。`tools` 中的每个条目对应一个 API 端点。
 
 ### 安全级别
 
@@ -58,13 +58,13 @@ composer mcp
 
 ## 4. 添加写入工具
 
-写入工具调用 `POST`、`PUT`、`PATCH` 或 `DELETE` 端点。以相同方式添加到目录，仅 `safety` 级别和 `inputSchema` 不同。
+写入工具调用 `POST`、`PUT`、`PATCH` 或 `DELETE` 端点。以相同方式添加到目录，主要区别在于 `safety` 级别、HTTP 方法和 `inputSchema`。
 
 ---
 
 ## 5. 用 JWT 保护写入工具
 
-在环境中设置 `NENE2_LOCAL_JWT_SECRET`。未设置时，写入工具调用返回 MCP 错误。
+在环境中设置 `NENE2_LOCAL_JWT_SECRET`。未设置时，写入工具调用会返回 MCP 错误，而不会转发到您的 API。
 
 ---
 

@@ -1,6 +1,6 @@
 # 操作指南：优惠券折扣码 API
 
-> **FT 参考**：FT302（`NENE2-FT/couponlog`）——优惠券折扣码 API：使用 `X-Admin-Key`（hash_equals）仅限管理员创建，CODE_PATTERN `[A-Z0-9]{4,32}` 自动规范化为大写，`UNIQUE(coupon_id, user_id)` 防止重复兑换，已过期/已耗尽/重复 → 409，26 个测试 / 50 个断言全部通过。
+> **FT 参考**：FT302（`NENE2-FT/couponlog`）——优惠券折扣码 API：仅限管理员通过 `X-Admin-Key`（hash_equals）创建，CODE_PATTERN `[A-Z0-9]{4,32}` 自动规范化为大写，`UNIQUE(coupon_id, user_id)` 防止重复兑换，已过期/已耗尽/重复 → 409，26 个测试 / 50 个断言全部通过。
 
 本指南展示如何构建优惠券系统，管理员创建折扣码，用户在使用次数限制和有效期范围内兑换。
 
@@ -52,7 +52,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` 防止密钥比较上的时序旁路攻击。如果 `adminKey` 是空字符串（配置错误），`isAdmin()` 返回 false——出错时拒绝访问（fail closed）。
+`hash_equals()` 可防止针对密钥比较的时序侧信道攻击。如果 `adminKey` 是空字符串（配置错误），`isAdmin()` 返回 false——出错时拒绝访问（fail closed）。
 
 ## 优惠码格式——CODE_PATTERN
 
@@ -135,7 +135,7 @@ private function uid(ServerRequestInterface $req): ?int
 - `strlen > 18`——防止 64 位 PHP 上的整数溢出（`PHP_INT_MAX` 是 19 位）
 - `$id > 0`——零 ID 无效
 
-返回 `null` → 如果头缺失或格式错误则返回 400 Bad Request。
+如果请求头缺失或格式错误，则返回 `null` → 400 Bad Request。
 
 ## UNIQUE(coupon_id, user_id)——幂等兑换
 
@@ -149,10 +149,10 @@ private function uid(ServerRequestInterface $req): ?int
 
 | 反模式 | 风险 |
 |---|---|
-| 使用普通 `==` 进行管理员密钥比较 | 时序攻击揭示密钥长度/部分匹配 |
+| 使用普通 `==` 进行管理员密钥比较 | 时序攻击会泄露密钥长度或部分匹配情况 |
 | 空 `adminKey` 允许管理员访问 | 配置错误的管理员密钥变成开放访问——应在出错时拒绝访问（fail closed） |
 | 区分大小写的优惠码查找 | `"summer50"` 和 `"SUMMER50"` 被视为不同优惠券 |
-| `discount` 没有 `is_int()` | 接受浮点数 `9.99`；不足一分的小数金额会破坏账本 |
+| `discount` 未用 `is_int()` 校验 | 接受浮点数 `9.99`；不足一分的小数金额会破坏账本 |
 | 过期/耗尽时返回 422 | 这些是业务状态冲突，而非校验错误——使用 409 |
 | 无 UNIQUE(coupon_id, user_id) | 竞争条件允许同一用户并发兑换两次 |
 | 无 `max_uses` 上限 | 攻击者创建 `max_uses: 999999999` 的优惠券，实现无限折扣 |

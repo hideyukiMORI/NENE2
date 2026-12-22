@@ -3,7 +3,7 @@
 > **FT 参考**：FT244（`NENE2-FT/budgetlog`）——预算追踪 API
 > **ATK**：FT244——破解者视角攻击测试（ATK-01 至 ATK-12）
 
-演示一个多账户预算追踪 API，支持 `income`/`expense`/`transfer` 交易类型，在数据库事务中进行余额检查的 `TransferFundsUseCase`，使用 `QueryStringParser` 的多过滤条件交易列表，以及分类聚合。
+演示一个多账户预算追踪 API，支持 `income`/`expense`/`transfer` 交易类型，并包含在数据库事务中检查余额的 `TransferFundsUseCase`、使用 `QueryStringParser` 的多条件过滤交易列表，以及分类聚合。
 
 ---
 
@@ -115,7 +115,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 
 仓库在事务回调**内部**用 `$tx` 执行器实例化——这确保所有读写共享同一个连接和事务边界。如果任何步骤抛出异常，整个事务回滚。
 
-相同账户保护在控制器中：
+禁止向同一账户转账的检查位于控制器中：
 ```php
 if ($fromId === $toId && $fromId > 0) {
     $errors[] = new ValidationError('to_account_id', 'Cannot transfer to the same account.', 'invalid_value');
@@ -126,7 +126,7 @@ if ($fromId === $toId && $fromId > 0) {
 
 ## 多过滤条件交易列表
 
-`GET /accounts/{id}/transactions` 支持多个同时过滤条件：
+`GET /accounts/{id}/transactions` 支持同时使用多个过滤条件：
 
 ```php
 $category  = QueryStringParser::string($req, 'category');
@@ -135,7 +135,7 @@ $maxAmount = QueryStringParser::int($req, 'max_amount');
 $recurring = QueryStringParser::bool($req, 'recurring');
 ```
 
-`QueryStringParser::int()` 在参数不存在时返回 `null`——无过滤。`QueryStringParser::bool()` 在不存在时返回 `null`，`"true"/"1"` 时为 `true`，`"false"/"0"` 时为 `false`。
+`QueryStringParser::int()` 在参数不存在时返回 `null`，此时不应用该过滤条件。`QueryStringParser::bool()` 在不存在时返回 `null`，`"true"/"1"` 时为 `true`，`"false"/"0"` 时为 `false`。
 
 仓库动态构建 `WHERE` 子句：
 
@@ -185,7 +185,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 **观察结果**：两个端点不需要任何认证就返回数据。任何调用者都可以枚举所有账户及其余额。
 
-**结论**：**EXPOSED**——对所有端点添加认证（API 密钥、JWT 或会话）。账户应有用户范围限定。
+**结论**：**EXPOSED**——对所有端点添加认证（API 密钥、JWT 或会话）。账户应按用户限定访问范围。
 
 ---
 
@@ -205,7 +205,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 ### ATK-03 — 支出导致账户余额变为负数
 
-**攻击**：通过直接交易记录超过账户余额的支出。
+**攻击**：通过直接交易，记录一笔超过账户余额的支出。
 
 ```bash
 # 账户余额为 100
@@ -227,7 +227,7 @@ curl -X POST /accounts/1/transactions \
 {"amount": 1, "type": "income", "category": "'; DROP TABLE transactions; --"}
 ```
 
-**观察结果**：所有值都以参数化的 `?` 值绑定。没有与 SQL 进行字符串拼接。注入载荷作为字面文本存储。
+**观察结果**：所有值都绑定到 `?` 占位符。没有与 SQL 进行字符串拼接。注入载荷作为字面文本存储。
 
 **结论**：**BLOCKED**——参数化查询防止 SQL 注入。
 
@@ -316,7 +316,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 **观察结果**：端点返回账户 2 的所有交易，没有任何所有权检查。由于没有认证，任何调用者都可以读取任何账户。
 
-**结论**：**EXPOSED**（与 ATK-01 根因相同）。账户必须限定为已认证用户——`WHERE account_id = ? AND owner_id = ?`。
+**结论**：**EXPOSED**（与 ATK-01 根因相同）。必须将账户限定在已认证用户的范围内——`WHERE account_id = ? AND owner_id = ?`。
 
 ---
 
@@ -332,7 +332,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 **观察结果**：`(bool) $body['recurring']` 将 `"yes"` 强制转换为 `true`，`1` 为 `true`，`0` 为 `false`。任何真值字符串都会设置 `recurring = true`。没有严格的 `is_bool()` 检查。
 
-**结论**：**PARTIALLY BLOCKED**——非布尔类型被静默强制转换。使用 `is_bool($body['recurring'])` 进行严格类型执行，对非布尔输入返回 `422`。
+**结论**：**PARTIALLY BLOCKED**——非布尔类型被静默强制转换。使用 `is_bool($body['recurring'])` 进行严格的类型校验，对非布尔输入返回 `422`。
 
 ---
 
@@ -373,7 +373,7 @@ GET /accounts/1.5/transactions
 **生产前需要修复的真实漏洞**：
 1. **ATK-01 / ATK-10** ——添加认证和按用户的账户所有权
 2. **ATK-03 / ATK-09** ——在 `createTransaction` 中添加余额充足性检查 + 数据库事务
-3. **ATK-05** ——将 `(int)` 强制转换替换为 `is_int()` 检查以进行严格类型执行
+3. **ATK-05** ——将 `(int)` 强制转换替换为 `is_int()` 检查以实现严格的类型校验
 4. **ATK-11** ——将 `(bool)` 强制转换替换为 `is_bool()` 检查
 5. **ATK-12** ——为 ID 路径参数添加 `ctype_digit()` 保护
 

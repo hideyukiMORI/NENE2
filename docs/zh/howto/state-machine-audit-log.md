@@ -3,7 +3,7 @@
 > **FT 参考**：FT237（`NENE2-FT/statemachinelog`）— 带审计日志的状态机
 > **VULN**：FT237 — 安全/漏洞评估（V-01 到 V-10）
 
-演示一个状态机 API，其中每次转换都记录在不可变的审计日志表中。当前状态存储在订单上；完整历史记录存储在独立的 `order_transitions` 表中。`InvalidTransitionException` 提供带 `from` 和 `to` 上下文的结构化 409 响应。
+本指南演示一个状态机 API，其中每次转换都记录在不可变的审计日志表中。当前状态存储在订单记录中；完整历史记录存储在独立的 `order_transitions` 表中。`InvalidTransitionException` 提供带 `from` 和 `to` 上下文的结构化 409 响应。
 
 ---
 
@@ -54,7 +54,7 @@ enum OrderStatus: string
 
 ## InvalidTransitionException → 带上下文的 409
 
-当调用者请求非法转换时，异常携带 from 和 to 状态作为结构化数据用于错误响应：
+当调用者请求非法转换时，异常会在其消息中携带 from 和 to 状态：
 
 ```php
 final class InvalidTransitionException extends \RuntimeException
@@ -68,7 +68,7 @@ final class InvalidTransitionException extends \RuntimeException
 }
 ```
 
-控制器在 Problem Details 扩展中包含 `from` 和 `to`：
+控制器将 `from` 和 `to` 作为 Problem Details 的扩展成员返回：
 
 ```php
 try {
@@ -103,7 +103,7 @@ try {
 
 ## 转换审计日志：双写模式
 
-每次成功的转换原子地更新订单状态并插入日志记录：
+每次成功的转换都会更新订单状态，并插入一条日志记录：
 
 ```php
 public function transition(int $orderId, OrderStatus $targetStatus, string $now): Order
@@ -130,7 +130,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 }
 ```
 
-> **原子性注意**：没有包装事务时，UPDATE 和 INSERT 之间的失败会让订单处于新状态但没有日志记录。将两条语句包裹在事务中以实现真正的原子性。SQLite 的 WAL 模式在并发访问下使这一操作安全。
+> **原子性注意**：如果没有用事务包裹，一旦在 UPDATE 和 INSERT 之间发生失败，订单就会处于新状态，却没有对应的日志记录。将两条语句包裹在事务中以实现真正的原子性。SQLite 的 WAL 模式在并发访问下使这一操作安全。
 
 ---
 
@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 );
 ```
 
-`order_transitions` 按设计是仅追加的——它不存在 UPDATE 或 DELETE 端点。完整的转换历史被保留用于审计。
+`order_transitions` 在设计上只允许追加——没有针对它的 UPDATE 或 DELETE 端点。完整的转换历史会保留下来供审计使用。
 
 ---
 
@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 }
 ```
 
-列表按 `id ASC` 排序，因此历史是按时间顺序的。
+列表按 `id ASC` 排序，因此历史记录按时间先后排列。
 
 ---
 
@@ -179,7 +179,7 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 
 ### V-01 — 所有端点无认证
 
-**攻击**：无凭据创建订单并应用转换。
+**攻击**：在没有凭据的情况下创建订单并应用转换。
 
 ```bash
 curl -s -X POST http://localhost:8200/orders/1/transitions \
@@ -189,7 +189,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 **观察结果**：`200 OK`——不需要令牌。任何人都可以批准或取消任何订单。
 
-**结论**：**EXPOSED**（FT237 演示的设计选择）。添加认证和授权：按角色（提交者与审核者）限制状态转换，并将每个订单限制为其所有者。
+**结论**：**EXPOSED**（FT237 演示的设计选择）。添加认证和授权：按角色（提交者与审核者）限制状态转换，并限制每个订单只能由其所有者访问。
 
 ---
 
@@ -202,7 +202,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 {"status": ""}
 ```
 
-**观察结果**：`OrderStatus::tryFrom('hacked')` = `null` → `422`，附带列出所有有效状态的错误。
+**观察结果**：`OrderStatus::tryFrom('hacked')` = `null` → `422`，错误信息中会列出所有有效状态。
 
 **结论**：**BLOCKED** — backed enum 的 `tryFrom()` 拒绝未知值。
 
@@ -232,9 +232,9 @@ GET /orders/abc
 GET /orders/1.5
 ```
 
-**观察结果**：`(int) 'abc'` = 0，`(int) '1.5'` = 1。对于 `abc`，`findById(0)` 返回 `null` → `404 Not Found`。对于 `1.5`，如果订单 1 存在，它会被返回——静默截断。
+**观察结果**：`(int) 'abc'` = 0，`(int) '1.5'` = 1。对于 `abc`，`findById(0)` 返回 `null` → `404 Not Found`。对于 `1.5`，如果订单 1 存在，则会返回该订单——即发生了静默截断。
 
-**结论**：**PARTIALLY BLOCKED** — 非数字字符串最终返回 404。浮点数被静默截断。添加 `ctype_digit()` 守护以进行严格校验。
+**结论**：**PARTIALLY BLOCKED** — 非数字字符串最终返回 404。浮点数被静默截断。添加 `ctype_digit()` 检查以进行严格校验。
 
 ---
 
@@ -246,7 +246,7 @@ GET /orders/1.5
 GET /orders/1/transitions
 ```
 
-**观察结果**：`200 OK`——无任何所有权或认证检查即返回完整历史。历史记录揭示了谁提交、批准或取消了订单（通过时间戳，虽然没有记录操作者）。
+**观察结果**：`200 OK`——无任何所有权或认证检查即返回完整历史。历史记录会（通过时间戳）暴露订单何时被提交、批准或取消，不过其中没有记录操作者。
 
 **结论**：**EXPOSED** — 没有所有权模型。在订单中添加 `created_by` 字段，并将历史读取限制为所有者或授权审核者。
 
@@ -262,7 +262,7 @@ GET /orders/1/transitions
 ```
 
 **观察结果**：
-1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → 在任何 SQL 之前 `422`。
+1. `OrderStatus::tryFrom("'; DROP TABLE orders; --")` = `null` → 在执行任何 SQL 之前就返回 `422`。
 2. 即使检查被绕过，状态也作为参数化 `?` 值传递。
 
 **结论**：**BLOCKED** — 双层防护：枚举白名单 + 参数化查询。
@@ -271,7 +271,7 @@ GET /orders/1/transitions
 
 ### V-07 — 转换到相同状态（幂等性）
 
-**攻击**：发送到当前状态的转换。
+**攻击**：发送一个目标状态与当前状态相同的转换请求。
 
 ```json
 // 订单已经是 'submitted'
@@ -286,14 +286,14 @@ GET /orders/1/transitions
 
 ### V-08 — 同一订单的并发转换
 
-**攻击**：为同一订单发送两个同时的转换请求。
+**攻击**：针对同一订单同时发送两个转换请求。
 
 ```
 POST /orders/1/transitions {"status":"approved"}  // 并发请求 A
 POST /orders/1/transitions {"status":"rejected"}  // 并发请求 B
 ```
 
-**观察结果**：两个请求在任何 UPDATE 运行之前都获取订单（状态 = `submitted`）。两者都看到 `canTransitionTo()` = true。两者都执行 UPDATE——第二个 UPDATE 覆盖第一个。每个请求插入一条转换日志记录，但订单最终处于最后运行的状态。历史显示两次转换，这是不一致的（例如 `submitted → approved`，然后 `submitted → rejected`）。
+**观察结果**：两个请求都在任一 UPDATE 执行之前读取了订单（状态 = `submitted`）。两者都看到 `canTransitionTo()` = true。两者都执行 UPDATE——第二个 UPDATE 覆盖第一个。每个请求插入一条转换日志记录，但订单最终停留在最后写入的状态。历史显示两次转换，这是不一致的（例如 `submitted → approved`，然后 `submitted → rejected`）。
 
 **结论**：**EXPOSED** — 将 `findById` + `canTransitionTo` + `UPDATE` + `INSERT` 序列包裹在单个事务中以防止竞争条件。
 
@@ -309,7 +309,7 @@ POST /orders/1/transitions {"status":"rejected"}  // 并发请求 B
 
 **观察结果**：`trim($body['title'])` 结果为 `""` → `title === ''` 检查触发 → `422 Unprocessable Entity`。
 
-**结论**：**BLOCKED** — 空字符串检查前的 `trim()` 处理仅空白字符输入。
+**结论**：**BLOCKED** — 在空字符串检查之前调用 `trim()`，可以处理仅含空白字符的输入。
 
 ---
 
@@ -323,7 +323,7 @@ POST /orders/1/transitions {"status":"rejected"}  // 并发请求 B
 
 **观察结果**：没有强制长度限制——超长标题会不受限制地存入 `TEXT` 列。
 
-**结论**：**EXPOSED** — 添加长度守护：
+**结论**：**EXPOSED** — 添加长度检查：
 ```php
 if (mb_strlen($title) > 500) {
     $errors[] = ['field' => 'title', 'code' => 'too_long', 'message' => 'title must not exceed 500 characters.'];
@@ -338,20 +338,20 @@ if (mb_strlen($title) > 500) {
 |---|---------|------|
 | V-01 | 无认证 | EXPOSED |
 | V-02 | 无效状态值 | BLOCKED |
-| V-03 | 从终态的非法转换 | BLOCKED |
+| V-03 | 从终态发起的非法转换 | BLOCKED |
 | V-04 | 非数字订单 ID | PARTIALLY BLOCKED |
-| V-05 | 转换历史未作用域限定到调用者 | EXPOSED |
-| V-06 | 通过状态请求体的 SQL 注入 | BLOCKED |
+| V-05 | 转换历史未限定在调用者范围内 | EXPOSED |
+| V-06 | 通过请求体中的 status 字段进行 SQL 注入 | BLOCKED |
 | V-07 | 自转换（相同状态） | BLOCKED |
 | V-08 | 并发转换竞争条件 | EXPOSED |
 | V-09 | 仅空白字符的标题 | BLOCKED |
-| V-10 | 无界标题长度 | EXPOSED |
+| V-10 | 标题长度无上限 | EXPOSED |
 
 **生产前需修复的真实漏洞**：
 1. **V-01 / V-05** — 添加认证和授权（所有权作用域）
 2. **V-08** — 将转换包裹在事务中
 3. **V-10** — 添加标题长度限制
-4. **V-04** — 为 ID 参数添加 `ctype_digit()` 守护
+4. **V-04** — 为 ID 参数添加 `ctype_digit()` 检查
 
 ---
 

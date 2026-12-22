@@ -26,7 +26,7 @@ $this->executor->insert(
 }
 ```
 
-由于从请求中读取了 `$body['role']`，攻击者在数据库中获得了 `role=admin`。
+由于从请求中读取了 `$body['role']`，攻击者的账户在数据库中会被存为 `role=admin`。
 
 ## 防御手段：显式 DTO 白名单
 
@@ -85,7 +85,7 @@ public function create(CreateUserInput $input): User
 
 ## 响应字段控制
 
-防御延伸到响应：绝不直接返回 DB 行。显式映射要包含的内容：
+这种防御同样适用于响应：绝不直接返回 DB 行。显式映射要包含的内容：
 
 ```php
 return $this->json->create([
@@ -100,7 +100,7 @@ return $this->json->create([
 ], 201);
 ```
 
-测试敏感字段的缺失：
+测试响应中不包含敏感字段：
 
 ```php
 $this->assertArrayNotHasKey('password_hash', $data);
@@ -123,7 +123,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-只从已验证了调用者身份的代码路径中使用该 DTO（例如机器 API 密钥、内部服务认证）。绝不暴露直接接受 `AdminCreateUserInput` 的公开 HTTP 端点。
+只在已验证调用者身份的代码路径中使用该 DTO（例如机器 API 密钥、内部服务认证）。绝不暴露直接接受 `AdminCreateUserInput` 的公开 HTTP 端点。
 
 ## 列表响应使用 `createList()` 而非 `create()`
 
@@ -144,5 +144,5 @@ return $this->json->create(['id' => $user->id, ...], 201);
 - [ ] 请求体字段在传给数据仓库之前已映射到 DTO
 - [ ] DTO 只包含用户允许提供的字段
 - [ ] 服务端控制的字段（`role`、`is_active`、时间戳、主键）在数据仓库中设置，不从 `$body` 读取
-- [ ] 响应显式列出返回字段；无通配符 `SELECT *` 或直接行转 JSON 序列化
+- [ ] 响应显式列出返回字段；不使用通配符 `SELECT *`，也不将数据库行直接序列化为 JSON
 - [ ] 测试验证额外的请求字段被忽略，不影响持久化的值

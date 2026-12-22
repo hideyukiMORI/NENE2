@@ -1,14 +1,14 @@
 # 投票系统（点赞/踩票）
 
-允许用户对条目进行点赞或踩票。每个用户对每个条目最多投一票。对同一方向投两次票会取消投票，投相反方向则切换方向。
+允许用户对条目点赞或点踩。每个用户对每个条目最多投一票。对同一方向投两次票会取消投票，投相反方向则切换方向。
 
 ## 概述
 
 投票系统涉及：
-- **投票**：对条目点赞或踩票
-- **取消投票**：以相同方向投票两次移除投票
-- **切换方向**：以相反方向投票替换当前投票
-- **分数**：点赞数 − 踩票数，随每次投票响应一起返回
+- **投票**：对条目点赞或点踩
+- **取消投票**：以相同方向投票两次会移除该投票
+- **切换方向**：以相反方向投票会替换当前投票
+- **分数**：点赞数 − 点踩数，随每次投票响应一起返回
 - **当前投票**：获取用户对条目的当前投票（用于 UI 高亮显示）
 
 ## 数据库结构
@@ -26,7 +26,7 @@ CREATE TABLE votes (
 );
 ```
 
-`UNIQUE (user_id, item_id)` 约束在数据库层强制每用户每条目只能投一票。`CHECK (direction IN ('up', 'down'))` 即使绕过应用层验证也能防止无效值。
+`UNIQUE (user_id, item_id)` 约束在数据库层强制每用户每条目只能投一票。即使应用层验证被绕过，`CHECK (direction IN ('up', 'down'))` 也能防止无效值。
 
 ## 方向枚举
 
@@ -44,7 +44,7 @@ enum VoteDirection: string
 
 ## 切换取消与切换方向逻辑
 
-所有三种情况（取消投票、切换方向、新投票）都在 repository 中处理：
+这三种情况（取消投票、切换方向、新投票）都在 repository 中处理：
 
 ```php
 public function castVote(int $userId, int $itemId, VoteDirection $direction, string $now): ?VoteDirection
@@ -98,7 +98,7 @@ return $this->responseFactory->create([
 
 ## 分数计算
 
-按方向分别 COUNT 查询比单个 GROUP BY 更简单、可读性更高：
+按方向分别执行 COUNT 查询，比单个 GROUP BY 更简单、可读性更高：
 
 ```php
 public function getScore(int $itemId): ItemScore
@@ -145,5 +145,5 @@ return ['vote' => $current !== null ? $current->value : null];
 | `POST` | `/users` | 创建用户 |
 | `POST` | `/items` | 创建条目 |
 | `POST` | `/items/{itemId}/vote` | 投票、切换方向或取消投票 |
-| `GET` | `/items/{itemId}/score` | 获取点赞数、踩票数和分数 |
+| `GET` | `/items/{itemId}/score` | 获取点赞数、点踩数和分数 |
 | `GET` | `/items/{itemId}/vote/{userId}` | 获取用户对条目的当前投票 |

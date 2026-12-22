@@ -27,7 +27,7 @@
 
 ## 2. 路由
 
-在带参数的单资源路由**之前**注册批量路由，以避免遮蔽（参见 [add-custom-route.md](add-custom-route.md)）：
+在带参数的单资源路由**之前**注册批量路由，以避免路由被遮蔽（参见 [add-custom-route.md](add-custom-route.md)）：
 
 ```php
 $router->post('/scores/bulk', $this->bulkSubmit(...)); // 静态路由优先
@@ -147,7 +147,7 @@ private function validateEntry(array $body, string $prefix = ''): array
 
 ## 5. 数据仓库契约
 
-接受预校验的条目列表并返回已创建的实体：
+接受已通过校验的条目列表并返回已创建的实体：
 
 ```php
 /**
@@ -171,5 +171,5 @@ public function bulkCreate(array $entries, string $now): array
 ## 6. 相关操作指南
 
 - [`add-pagination.md`](add-pagination.md) — 列表端点模式
-- [`use-transactions.md`](use-transactions.md) — 在事务中包裹批量插入
+- [`use-transactions.md`](use-transactions.md) — 用事务包裹批量插入
 - [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 领域特定的 404/409

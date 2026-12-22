@@ -1,6 +1,6 @@
 # 如何处理时区
 
-PHP 的时区处理有几种静默失败模式。本指南涵盖在实际 NENE2 实地试验中遇到的模式和陷阱。
+PHP 的时区处理有几种静默失败模式。本指南涵盖在 NENE2 实地试验中实际遇到的模式和陷阱。
 
 ## 创建 `DateTimeImmutable` 时始终指定时区
 
@@ -14,7 +14,7 @@ $now = new \DateTimeImmutable('now');
 $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 ```
 
-对于存储的时间戳，格式化为 ISO8601 UTC：
+对于存储的时间戳，格式化为 ISO 8601 UTC：
 
 ```php
 $now->format('Y-m-d\TH:i:s\Z') // → "2026-05-20T15:00:00Z"
@@ -70,7 +70,7 @@ $utc = $local->setTimezone(new \DateTimeZone('UTC'));
 
 ## 夏令时过渡：模糊的挂钟时间
 
-在"拨回"过渡期间（例如，`America/New_York` 在十一月的第一个周日），某些挂钟时间会出现两次：
+在时钟"回拨"期间（例如，`America/New_York` 在十一月的第一个周日），某些挂钟时间会出现两次：
 
 - `2026-11-01 01:30 AM` 在 EDT（UTC-4）和 EST（UTC-5）中各出现一次
 
@@ -163,7 +163,7 @@ SELECT * FROM logs WHERE STRFTIME('%Y-%m', created_at) = '2026-05';
 
 ### 陷阱："今天"因时区不同而不同
 
-如果用户在 JST（UTC+9），JST 的"今天"比 UTC 的"今天"早 9 小时开始。SQLite 中的 `DATE('now')` 返回 UTC 日期——这就产生了不匹配。
+如果用户在 JST（UTC+9），JST 的"今天"比 UTC 的"今天"早 9 小时开始。SQLite 中的 `DATE('now')` 返回 UTC 日期，因此两者可能不一致。
 
 ```php
 // 错误：SQLite DATE('now') = UTC 日期，而非用户的本地日期
@@ -177,7 +177,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-对于"今天"意味着 UTC 的服务，`DATE('now')` 没问题。对于面向用户的"今天到期"功能，在 PHP 中使用用户时区计算边界并作为绑定参数传入。
+对于"今天"以 UTC 为准的服务，使用 `DATE('now')` 即可。对于面向用户的"今天到期"功能，请在 PHP 中使用用户时区计算边界，并将其作为绑定参数传入。
 
 ### 使用列值的动态间隔
 
@@ -191,7 +191,7 @@ SELECT * FROM cards WHERE next_review_at <= DATE('now');
 SELECT DATE('now', '+' || interval_days || ' days') AS next_date FROM cards;
 ```
 
-在推进调度的 `UPDATE` 语句中很有用：
+这在用 `UPDATE` 语句推进日程时很有用：
 
 ```php
 $this->db->execute(
@@ -210,7 +210,7 @@ $this->db->execute(
 | `%H:%M:%S` | `11:30:00` | 仅时间 |
 | `%s` | Unix 时间戳 | 距 epoch 的整数秒数 |
 
-**`%W` 是周日开始**，而非 ISO 8601（周一开始）。对于周一开始的周数，在 PHP 中计算周边界：
+**`%W` 是周日开始**，而非 ISO 8601（周一开始）。如需以周一为起始的周数，请在 PHP 中计算每周的边界：
 
 ```php
 // 获取当前 ISO 周的周一

@@ -1,6 +1,6 @@
 # 操作指南：订阅方案管理
 
-> **FT 参考**：FT328（`NENE2-FT/planlog`）— 方案目录、用户订阅生命周期（订阅/变更/取消）、所有者访问控制、ATK 评估，20 tests / 69 assertions 全部 PASS。
+> **FT 参考**：FT328（`NENE2-FT/planlog`）— 方案目录、用户订阅生命周期（订阅/变更/取消）、仅所有者可访问、ATK 评估，20 tests / 69 assertions 全部 PASS。
 
 本指南展示如何构建订阅管理 API：用户可以从多个预定义方案中选择订阅、变更方案以及取消订阅。
 
@@ -26,7 +26,7 @@ CREATE TABLE subscriptions (
 );
 ```
 
-预置方案：`free`（0）、`pro`（980）、`enterprise`（9800）。
+预置方案（价格单位为分）：`free`（0）、`pro`（980）、`enterprise`（9800）。
 
 ## 认证模型
 
@@ -126,7 +126,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-01 — 订阅他人账户 🚫 BLOCKED
 
 **攻击**：攻击者发送 `POST /users/1/subscription  X-Actor-Id: 2`，在受害者账户上创建订阅。
-**结果**：BLOCKED — Actor ID 与路径用户 ID 比较。不匹配 → 403。
+**结果**：BLOCKED — 将 Actor ID 与路径中的用户 ID 进行比较。不匹配 → 403。
 
 ---
 
@@ -146,8 +146,8 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-04 — 双重订阅绕过支付 🚫 BLOCKED
 
-**攻击**：快速发送两个 `POST /subscribe` 请求，期望在 UNIQUE 约束生效前有一个成功。
-**结果**：BLOCKED — 订阅表上的 `UNIQUE(user_id)` 防止重复行。第二次插入触发约束 → 409。
+**攻击**：快速发送两个 `POST /subscribe` 请求，期望两个请求都能在 UNIQUE 约束生效前完成插入。
+**结果**：BLOCKED — 订阅表上的 `UNIQUE(user_id)` 防止重复行。第二次插入违反约束 → 409。
 
 ---
 
@@ -161,7 +161,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-06 — 通过 PUT 重新激活已取消订阅 🚫 BLOCKED
 
 **攻击**：取消后，攻击者发送 PUT 请求，在不重新订阅的情况下（跳过支付）重新激活。
-**结果**：BLOCKED — 对已取消订阅的 PUT 返回 409。必须重新订阅（POST），这可以强制支付检查。
+**结果**：BLOCKED — 对已取消订阅的 PUT 返回 409。用户必须重新创建订阅（POST），并可在该环节强制执行支付检查。
 
 ---
 
@@ -195,7 +195,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-11 — 订阅相同方案（无操作攻击） 🚫 BLOCKED
 
-**攻击**：PUT 相同的当前方案 slug，触发计费事件。
+**攻击**：使用当前方案的 slug 发送 PUT 请求，以触发计费事件。
 **结果**：BLOCKED — 变更为相同方案返回 200（有意设计的无操作）；相同方案不触发计费事件。
 
 ---
@@ -233,6 +233,6 @@ GET /users/1/subscription  X-Actor-Id: 1
 | 反模式 | 风险 |
 |---|---|
 | 允许对已取消订阅执行 PUT | 攻击者无需支付即可重新激活 |
-| user_id 上无 UNIQUE 约束 | 并发订阅创建多行 |
-| 跨用户返回 404 而非 403 | 404 隐藏存在性但也隐藏授权失败；明确使用 403 |
+| user_id 上无 UNIQUE 约束 | 并发的订阅请求会创建多行记录 |
+| 跨用户返回 404 而非 403 | 404 虽然隐藏了资源是否存在，但也掩盖了授权失败；应明确使用 403 |
 | 取消时硬删除订阅 | 丢失审计跟踪；使用 `status: cancelled` + `cancelled_at` |

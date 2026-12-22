@@ -1,6 +1,6 @@
 # 操作指南：多设备 Session 管理器
 
-> **FT186 sessionlog 验证的模式** — 多设备 session 跟踪、IDOR 防护、批量赋值守护、无时序预言机的吊销机制。
+> **FT186 sessionlog 验证的模式** — 多设备 session 跟踪、IDOR 防护、批量赋值防护、无时序预言机的吊销机制。
 
 ---
 
@@ -20,10 +20,10 @@
 | IDOR 防护 | 所有变更操作都加上 `WHERE token = ? AND user_id = ?` |
 | 批量赋值 | `token`、`user_id`、`created_at`、`revoked_at` 只在服务器端设置 |
 | 时序预言机 | 所有失败均返回通用 404——不泄露所有权信息 |
-| 整数溢出 | `V::queryInt()` 18 位数字长度守卫检查 |
+| 整数溢出 | `V::queryInt()` 18 位数字的长度检查 |
 | 类型混淆 | `V::str()` 拒绝非字符串的 `device_name`/`ip_address` |
 | 令牌熵 | `bin2hex(random_bytes(32))` — 256 位，64 个十六进制字符 |
-| SQL 注入 | PDO 参数化查询 + `/^[0-9a-f]{64}$/` 格式门控 |
+| SQL 注入 | PDO 参数化查询 + `/^[0-9a-f]{64}$/` 格式检查 |
 
 ---
 
@@ -74,7 +74,7 @@ public function create(int $userId, ?string $deviceName, ?string $ipAddress): Se
 }
 ```
 
-`bin2hex(random_bytes(32))` 从密码学安全源生成 64 个小写十六进制字符。永远不要接受来自用户输入的令牌。
+`bin2hex(random_bytes(32))` 从密码学安全源生成 64 个小写十六进制字符。生成新令牌时，绝不要接受客户端提供的值。
 
 ---
 
@@ -97,7 +97,7 @@ public function revokeForUser(string $token, int $userId): bool
 }
 ```
 
-当令牌存在但属于其他用户时，`rowCount() > 0` 返回 `false`——处理器以通用 404 响应（参见时序预言机章节）。
+当令牌存在但属于其他用户时，`rowCount() > 0` 返回 `false`——处理器会返回通用的 404（参见时序预言机章节）。
 
 ---
 
@@ -153,7 +153,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
 }
 ```
 
-永远不要在响应中区分"未找到"和"用户不匹配"。知道受害者令牌的攻击者不应能判断它是否活跃或属于哪个用户。
+永远不要在响应中区分"未找到"和"用户不匹配"。知道受害者令牌的攻击者不应得知它是否活跃、是否属于该用户。
 
 ---
 
@@ -172,7 +172,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-调用者传入 `X-Current-Session` 请求头。`user_id` 和排除条件都在单次查询中强制执行。
+调用者通过 `X-Current-Session` 请求头传入当前 session 的令牌。`user_id` 和排除条件都在单次查询中强制执行。
 
 ---
 
@@ -191,13 +191,13 @@ if ($limit === null) {
 }
 ```
 
-`V::queryInt()` 拒绝负数、浮点数、十六进制字符串（`0x10`）以及超过 18 位数字的数字。
+`V::queryInt()` 拒绝负数、浮点数、十六进制字符串（`0x10`）以及超过 18 位的数字。
 
 ---
 
 ## 路由层令牌校验
 
-在查询 DB 之前，始终在路由层校验令牌格式：
+在查询 DB 之前，始终在路由处理器中校验令牌格式：
 
 ```php
 private const TOKEN_PATTERN = '/^[0-9a-f]{64}$/';

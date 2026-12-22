@@ -39,7 +39,7 @@ Content-Type: application/problem+json
 
 ## 如果需要 406 或 415 响应
 
-添加一个在路由处理器之前检查 `Accept` 和 `Content-Type` 头的中间件：
+添加一个中间件，在路由处理器运行之前检查 `Accept` 和 `Content-Type` 头：
 
 ```php
 use Psr\Http\Message\ResponseInterface;

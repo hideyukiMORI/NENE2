@@ -1,6 +1,6 @@
 # 操作指南：群组成员管理
 
-> **FT 参考**：FT291（`NENE2-FT/grouplog`）——群组成员资格：MemberRole 枚举（owner/admin/member），UNIQUE(group_id, user_id)，防止移除所有者的防护，跨群组 IDOR 防护，`canManageMembers()`/`canChangeRoles()` 角色层级，VULN-A 至 VULN-L 全部通过，38 个测试 / 101 个断言全部通过。
+> **FT 参考**：FT291（`NENE2-FT/grouplog`）——群组成员资格：MemberRole 枚举（owner/admin/member），UNIQUE(group_id, user_id)，禁止移除所有者的防护，跨群组 IDOR 防护，`canManageMembers()`/`canChangeRoles()` 角色层级，V-01 至 V-12 全部 SAFE，38 个测试 / 101 个断言全部通过。
 
 本指南展示如何构建基于角色的群组成员管理系统——所有者、管理员和成员具有不同级别的权限。
 
@@ -64,7 +64,7 @@ enum MemberRole: string
 角色能力：
 - **Owner（所有者）**：可以添加/移除成员、更改角色，不可被移除
 - **Admin（管理员）**：可以添加/移除成员，不可更改角色
-- **Member（成员）**：只能离开（移除自己）
+- **Member（成员）**：可以列出成员并主动离开（移除自己），不能管理其他成员
 
 ## 操作者解析
 
@@ -76,7 +76,7 @@ private function resolveActorId(ServerRequestInterface $request): int
 }
 ```
 
-非数字请求头返回 0（无效）。每个特权操作在执行前都会对 DB 验证操作者。
+请求头不是数字时，该方法返回 0（无效）。每个特权操作在执行前都会根据 DB 验证操作者。
 
 ## 所有操作前进行成员资格检查
 
@@ -88,7 +88,7 @@ if ($actorMembership === null) {
 }
 ```
 
-非成员在所有群组操作（包括列出成员）上收到 403——防止 IDOR。
+非成员执行任何群组操作（包括列出成员）都会收到 403——防止 IDOR。
 
 ## 添加成员——角色层级
 
@@ -145,7 +145,7 @@ if ($role === null || $role === MemberRole::Owner) {
 }
 ```
 
-只有所有者可以晋升/降级成员。`owner` 角色不可分配（防止静默所有权盗用）。
+只有所有者可以晋升/降级成员。`owner` 角色不可分配（防止所有权被悄悄窃取）。
 
 ---
 
@@ -188,7 +188,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ### V-06 — 移除群主 ✅ SAFE
 
-**风险**：管理员尝试移除群主。
+**风险**：管理员尝试移除群组所有者。
 **结论**：SAFE — `if ($targetRole === MemberRole::Owner)` → 422。
 
 ---
@@ -244,16 +244,16 @@ if ($role === null || $role === MemberRole::Owner) {
 | V-03 | 权限提升：成员添加成员 | ✅ SAFE |
 | V-04 | 权限提升：管理员 → 所有者 | ✅ SAFE |
 | V-05 | 权限提升：成员自我晋升 | ✅ SAFE |
-| V-06 | 群主被移除 | ✅ SAFE |
+| V-06 | 所有者被移除 | ✅ SAFE |
 | V-07 | 创建时缺少 X-User-Id | ✅ SAFE |
 | V-08 | 非数字 X-User-Id | ✅ SAFE |
 | V-09 | 群组名称 SQL 注入 | ✅ SAFE |
 | V-10 | 跨群组 IDOR（其他群组的所有者） | ✅ SAFE |
 | V-11 | 负数群组 ID | ✅ SAFE |
-| V-12 | 管理员不能更改角色 | ✅ SAFE |
+| V-12 | 权限提升：管理员更改角色 | ✅ SAFE |
 
 **12 SAFE，0 EXPOSED**
-每次操作前的成员资格检查、`canManageMembers()`/`canChangeRoles()` 角色层级以及群主移除防护，共同防御了所有权限提升和 IDOR 攻击向量。
+每次操作前的成员资格检查、`canManageMembers()`/`canChangeRoles()` 角色层级以及禁止移除所有者的防护，共同防御了所有权限提升和 IDOR 攻击向量。
 
 ---
 
@@ -261,12 +261,12 @@ if ($role === null || $role === MemberRole::Owner) {
 
 | 反模式 | 风险 |
 |--------|------|
-| 列出成员前无成员资格检查 | 非成员枚举所有群组用户（IDOR） |
+| 列出成员前无成员资格检查 | 非成员可枚举群组中的所有用户（IDOR） |
 | 允许通过添加成员分配 `owner` 角色 | 任何管理员都能静默地获取所有权 |
 | 允许通过更改角色分配 `owner` 角色 | 同上——一次请求即可盗取所有权 |
-| 跳过 `canManageMembers()` 检查 | 普通成员添加/移除任何人 |
-| 允许移除群主 | 群组失去其管理用户 |
+| 跳过 `canManageMembers()` 检查 | 普通成员可以添加或移除任何人 |
+| 允许移除所有者 | 群组将失去管理者 |
 | 无 `UNIQUE(group_id, user_id)` | 同一用户被添加两次；重复成员资格记录 |
-| 仅对 X-User-Id 进行 `is_numeric()` 检查 | `"1.5"` 通过 `is_numeric`；使用 `(int)` 转换 + 对 DB 进行验证 |
+| 仅对 X-User-Id 进行 `is_numeric()` 检查 | `"1.5"` 通过 `is_numeric`；应使用 `(int)` 转换，并在 DB 中核实 |
 | 检查操作者自己所在群组（而非目标群组）的成员资格 | 跨群组 IDOR：群组 A 的所有者修改群组 B |
-| 允许管理员更改角色 | 管理员将自己晋升为所有者；角色层级绕过 |
+| 允许管理员更改角色 | 管理员可将自己晋升为所有者，从而绕过角色层级 |

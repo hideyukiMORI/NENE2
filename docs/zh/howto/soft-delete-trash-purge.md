@@ -4,7 +4,7 @@
 
 演示记录的三阶段生命周期：活跃 → 软删除（回收站）→ 永久清除。
 活跃列表自动排除已删除记录。专用回收站端点只列出已删除记录。
-恢复将记录从回收站返回到活跃状态。清除会从数据库中物理删除记录（仅允许对回收站中的记录执行）。
+恢复操作会将记录从回收站还原为活跃状态。清除会从数据库中物理删除记录（仅允许对回收站中的记录执行）。
 
 ---
 
@@ -17,7 +17,7 @@
 | `GET` | `/notes/trash` | 仅列出回收站中的笔记 |
 | `GET` | `/notes/{id}` | 获取单个活跃笔记 |
 | `DELETE` | `/notes/{id}` | 软删除笔记（移入回收站） |
-| `POST` | `/notes/{id}/restore` | 从回收站恢复到活跃 |
+| `POST` | `/notes/{id}/restore` | 从回收站恢复为活跃状态 |
 | `DELETE` | `/notes/{id}/purge` | 永久删除（只允许回收站中的记录） |
 
 > **路由顺序**：`/notes/trash` 必须在 `/notes/{id}` 之前注册，以免字面段 `trash` 被捕获为路径参数。
@@ -86,7 +86,7 @@ public function findById(int $id, bool $includeTrashed = false): ?Note
 
 命名布尔参数在调用处是自文档化的：
 - `findById($id)` — 明确只含活跃记录
-- `findById($id, includeTrashed: true)` — 明确感知回收站
+- `findById($id, includeTrashed: true)` — 明确包含回收站中的记录
 
 独立方法会复制水合逻辑或需要内部共享辅助函数。
 
@@ -135,7 +135,7 @@ public function softDelete(int $id, string $now): ?Note
 }
 ```
 
-不带 `includeTrashed` 的 `findById($id)` 意味着对已在回收站的笔记调用 `DELETE /notes/{id}` 会返回 `null` → 404。这防止了双重删除的混淆：客户端无法从 404 判断该笔记是从未存在过，还是已经在回收站中。
+不带 `includeTrashed` 的 `findById($id)` 意味着对已在回收站的笔记调用 `DELETE /notes/{id}` 会返回 `null` → 404。因此第二次删除不会产生任何效果，客户端也无法从 404 判断该笔记是从未存在过，还是已经在回收站中。
 
 ---
 
@@ -158,7 +158,7 @@ public function restore(int $id): ?Note
 }
 ```
 
-这里需要 `includeTrashed: true`——笔记确实是被删除的，所以默认过滤器会隐藏它。`!$note->isDeleted()` 守卫条件会拒绝活跃笔记：对活跃笔记调用恢复返回 `null` → 404。因此重复调用恢复是无害的：两次调用恢复的客户端第一次得到 200，第二次得到 404。
+这里需要 `includeTrashed: true`——笔记确实已被删除，所以默认过滤器会隐藏它。`!$note->isDeleted()` 守卫条件会拒绝活跃笔记：对活跃笔记调用恢复返回 `null` → 404。因此重复调用恢复是无害的：两次调用恢复的客户端第一次得到 200，第二次得到 404。
 
 ---
 
@@ -227,9 +227,9 @@ public function register(Router $router): void
 
 | 操作 | 方法 | 原因 |
 |------|------|------|
-| 软删除 | `DELETE` | 客户端意图从其视图中移除资源 |
+| 软删除 | `DELETE` | 客户端希望从自己的视图中移除资源 |
 | 恢复 | `POST` | 不是幂等的（第二次调用返回 404）；`POST` 合适 |
-| 清除 | `DELETE` | 客户端意图永久删除 |
+| 清除 | `DELETE` | 客户端希望永久删除 |
 
 `PATCH /notes/{id}` 带 `{"deleted_at": null}` 是恢复的另一种方式，但 `POST /restore` 更明确，避免在 API 契约中泄露内部列名。
 
@@ -251,4 +251,4 @@ public function register(Router $router): void
 
 - [`article-versioning-api.md`](article-versioning-api.md) — 内容版本历史（审计跟踪模式）
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — 显式 DTO 白名单防止字段注入
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 原子多写操作
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 原子性的多次写入操作

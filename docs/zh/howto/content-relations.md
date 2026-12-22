@@ -8,7 +8,7 @@
 
 ## 何时使用此模式
 
-| 适用场景 | 考虑替代方案 |
+| 适用场景 | 应考虑替代方案的场景 |
 |---|---|
 | 资源之间通过带类型的边相互链接 | 只需要无类型的"related"链接 |
 | 需要不对称边（A 是 B 的续集） | 简单的标签系统已足够 |
@@ -43,7 +43,7 @@ CREATE TABLE article_relations (
 
 ### 设计说明
 
-- `UNIQUE (article_id, related_id, relation_type)` 约束防止相同类型的重复边。同一对可以有**多种**类型（例如，A → B 既是 `related` 又是 `reference`）。
+- `UNIQUE (article_id, related_id, relation_type)` 约束防止相同类型的重复边。同一对文章可以有**多种**类型（例如，A → B 既是 `related` 又是 `reference`）。
 - `CHECK (article_id != related_id)` 在数据库层面防止自循环。
 - **存储两个方向**：添加 `A → B (sequel)` 时也会插入 `B → A (prequel)`。这使得按文章查询变得简单（`WHERE article_id = ?`），无需 JOIN。
 
@@ -136,8 +136,8 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 | 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/articles` | 创建文章 |
-| `GET` | `/articles/{id}` | 获取带嵌入关联摘要的文章 |
-| `POST` | `/articles/{id}/relations` | 添加关联（+ 自动插入反向） |
+| `GET` | `/articles/{id}` | 获取文章（内嵌关联文章的摘要） |
+| `POST` | `/articles/{id}/relations` | 添加关联（并自动插入反向关联） |
 | `GET` | `/articles/{id}/relations` | 列出关联（`?type=sequel` 过滤） |
 | `DELETE` | `/articles/{id}/relations/{relatedId}` | 删除关联（需要 `?type=sequel`） |
 
@@ -197,17 +197,17 @@ src/Article/
 | 场景 | 行为 |
 |---|---|
 | 自我关联（`article_id == related_id`） | 422——在访问 DB 之前由处理器检查 |
-| 同一对之间的重复类型 | 409 Conflict |
-| 同一对的不同类型 | 201——有效，作为独立行存储 |
+| 同一对文章之间重复的关联类型 | 409 Conflict |
+| 同一对文章的不同关联类型 | 201——有效，作为独立行存储 |
 | 删除不存在的关联 | 404 |
 | 不带 `type` 参数删除 | 422 |
-| 文章不存在 | 每个无效 ID 返回 404 |
+| 文章不存在 | 任一文章 ID 不存在时返回 404 |
 
 ---
 
 ## 参见
 
-- [标签系统 (M:N)](./tagging-system.md) ——无类型边的资源到标签 M:N
+- [标签系统 (M:N)](./tagging-system.md) ——资源与标签之间的 M:N 关联，边不带类型
 - [线程评论](./threaded-comments.md) ——自引用 `parent_id`
 - [层级数据](./hierarchical-data.md) ——物化路径树
 - [用户关注系统](./user-follow-system.md) ——用户之间的有向 M:N

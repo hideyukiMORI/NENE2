@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT296（`NENE2-FT/geoloclog`）——地理位置 API：Haversine 距离计算，坐标校验（纬度 ±90，经度 ±180），带边界框预过滤的附近搜索，最大半径限制（20,000 km），倒置边界框防护，ATK-01 至 ATK-12 全部阻断，25 个测试 / 40 个断言全部通过。
 
-本指南展示如何构建支持坐标校验、近距离搜索（附近）和边界框搜索的地点/位置 API。
+本指南展示如何构建支持坐标校验、邻近搜索（nearby）和边界框搜索的地点/位置 API。
 
 ## 数据库结构
 
@@ -148,7 +148,7 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 ### ATK-01 — name 字段 SQL 注入 🚫 BLOCKED
 
 **攻击**：提交 `"name": "'; DROP TABLE places; --"`。
-**结果**：BLOCKED — 参数化查询原样存储字符串。无 SQL 执行。
+**结果**：BLOCKED — 参数化查询原样存储字符串。其中的 SQL 不会被执行。
 
 ---
 
@@ -161,7 +161,7 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 
 ### ATK-03 — 纬度溢出（+91） 🚫 BLOCKED
 
-**攻击**：发送 `{ "latitude": 91 }` 绕过坐标范围。
+**攻击**：发送 `{ "latitude": 91 }` 绕过坐标范围检查。
 **结果**：BLOCKED — `$lat > 90.0` → ValidationException → 422。
 
 ---
@@ -211,14 +211,14 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 ### ATK-10 — 非数字边界框参数 🚫 BLOCKED
 
 **攻击**：发送 `?min_lat=abc&max_lat=xyz&min_lng=foo&max_lng=bar`。
-**结果**：BLOCKED — `!is_numeric($q[$p])` → 四个字段均 ValidationException → 422。
+**结果**：BLOCKED — `!is_numeric($q[$p])` → 四个字段均触发 ValidationException → 422。
 
 ---
 
 ### ATK-11 — 重复 DELETE 不存在的地点 🚫 BLOCKED
 
 **攻击**：发送 `DELETE /places/99999` 100 次，试图触发服务器错误或制造垃圾日志。
-**结果**：BLOCKED — `if (!$this->repo->delete($id)) return 404`。幂等；永不 500。
+**结果**：BLOCKED — `if (!$this->repo->delete($id)) return 404`。幂等；绝不会返回 500。
 
 ---
 
@@ -259,7 +259,7 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 | 接受 `"NaN"` 字符串作为坐标 | PHP 中 `is_numeric("NaN")` 为 false，但 `(float)"NaN"` 为 `NAN`；始终先检查 `is_numeric()` |
 | 无最大半径限制 | `radius_km=999999999` 会引发全表扫描；开销高昂的边界框查询可导致 DoS |
 | 跳过边界框预过滤 | Haversine 在所有行上运行；每次附近查询 O(n) |
-| 允许倒置边界框 | `min_lat > max_lat` 静默返回空结果或导致 SQL 崩溃 |
-| 在 `/nearby` 和 `/bbox` 之前注册 `/{id}` | `GET /places/nearby` 被 `{id}` 捕获 → 404 或错误处理程序 |
-| 将坐标存储为 TEXT | 边界框 SQL `BETWEEN` 需要数字比较；TEXT 比较是词典序 |
+| 允许倒置边界框 | `min_lat > max_lat` 静默返回空结果或导致意外行为 |
+| 在 `/nearby` 和 `/bbox` 之前注册 `/{id}` | `GET /places/nearby` 被 `{id}` 捕获 → 404 或进入错误的处理程序 |
+| 将坐标存储为 TEXT | 边界框 SQL `BETWEEN` 需要数字比较；TEXT 按字典序比较 |
 | `cos(deg2rad($lat))` 未用 `max(..., 0.001)` 兜底 | 在极点（lat = ±90）处除以零 |

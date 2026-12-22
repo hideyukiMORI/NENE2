@@ -5,7 +5,7 @@
 完成后，您将拥有：
 - 一个响应 HTTP 请求的本地 API
 - 一个返回 JSON 的 `/hello` 端点
-- 对请求如何流经框架的理解
+- 对框架内请求处理流程的了解
 
 **适用对象**：熟悉 JavaScript 或 Python 但未接触过 PHP 的开发者。如果您用过 Express 或 FastAPI，这里的概念可以直接对应。
 
@@ -32,7 +32,7 @@
 mkdir my-api && cd my-api
 ```
 
-这等同于 Node.js 项目中的 `mkdir my-app && cd my-app`。
+这与 Node.js 项目的第一步 `mkdir my-app && cd my-app` 相同。
 
 ---
 
@@ -43,7 +43,7 @@ composer init --name="yourname/my-api" --no-interaction
 composer require hideyukimori/nene2:^0.4
 ```
 
-`composer require` 是 `npm install` 的 PHP 等价物。它将 NENE2 及其依赖下载到 `vendor/`。
+`composer require` 相当于 PHP 中的 `npm install`。它将 NENE2 及其依赖下载到 `vendor/`。
 
 完成后目录结构如下：
 
@@ -173,7 +173,7 @@ curl http://localhost:8080/health
 }
 ```
 
-您的第一个 API 现在已经运行起来了。让我们看看还包含了什么。
+您的第一个 API 现在已经运行起来了。接下来看看它还自带哪些功能。
 
 ---
 
@@ -200,7 +200,7 @@ curl http://localhost:8080/missing
 
 ## 刚才发生了什么
 
-以下是 `GET /hello` 的请求流：
+以下是 `GET /hello` 的请求处理流程：
 
 ```
 HTTP 请求
@@ -214,7 +214,7 @@ HTTP 请求
 HTTP 响应
 ```
 
-这些都是自动发生的。您的处理器只需要返回响应——框架会处理响应头、错误格式化和请求关联。
+这些都是自动完成的。您的处理器只需要返回响应——框架会处理响应头、错误格式化和请求关联。
 
 ---
 
@@ -228,7 +228,7 @@ HTTP 响应
 
 ## 基于 Docker 的配置
 
-如果您偏好 Docker 而非本地 PHP 安装：
+如果您更愿意使用 Docker，而不是在本地安装 PHP：
 
 ```bash
 mkdir my-api && cd my-api
@@ -247,7 +247,7 @@ services:
     working_dir: /var/www/html
 ```
 
-在容器内安装 Composer：
+然后在容器内安装 Composer 和 NENE2：
 
 ```bash
 docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^0.4"

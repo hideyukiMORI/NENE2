@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT287（`NENE2-FT/waitlistlog`）— 等待列表系统：UNIQUE(user_id) 单条目约束、waiting→approved/declined 状态机、isTerminal() 守卫、/waitlist/me 在 /{id} 之前注册以防止路由捕获、X-Admin-Key 认证、队列位置跟踪，39 tests / 98 assertions 全部 PASS。
 
-本指南展示如何构建等待列表系统，用户加入队列，管理员批准或拒绝条目。
+本指南展示如何构建等待列表系统：用户加入队列，管理员批准或拒绝条目。
 
 ## 数据库结构
 
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id UNIQUE` 在 DB 层强制每用户一条条目——无需在应用层另做检查来防范竞争条件。
+`user_id UNIQUE` 在 DB 层强制每个用户只能有一个条目——无需在应用层另做检查来防范竞争条件。
 
 ## 端点
 
@@ -51,7 +51,7 @@ waiting ──────→ approved（终止）
        └──────→ declined（终止）
 ```
 
-一旦批准或拒绝，条目就不能转换到其他状态。`isTerminal()` 方法守卫这一点：
+一旦批准或拒绝，条目就不能转换到其他状态。`isTerminal()` 方法负责保证这一点：
 
 ```php
 enum WaitlistStatus: string
@@ -88,7 +88,7 @@ $position = $this->repository->positionOf($entry);
 // SELECT COUNT(*) FROM waitlist_entries WHERE status = 'waiting' AND id <= ?
 ```
 
-位置是 `waiting` 队列中基于 1 的排名。已批准/拒绝的条目不计入。这给用户提供了有意义的排队位置。
+位置是 `waiting` 队列中从 1 开始的排名。已批准/拒绝的条目不计入。这样，用户看到的就是有实际意义的排队位置。
 
 ## 管理员状态转换（使用 match）
 
@@ -106,7 +106,7 @@ private function handleTransition(int $id, WaitlistStatus $newStatus): ResponseI
 }
 ```
 
-`match` 是穷举的——`default` 分支捕获 repository 的任何意外返回值。
+`default` 分支使 `match` 具备穷尽性：它会捕获 repository 的任何意外返回值。
 
 ## 离开（仅限等待中）
 
@@ -119,7 +119,7 @@ return match ($result) {
 };
 ```
 
-一旦批准或拒绝，用户就不能离开——其决定已被记录。这样可以防止钻系统空子（获批后离开以逃避追踪）。
+一旦批准或拒绝，用户就不能离开——针对其条目的决定会保留在记录中。这样可以防止钻系统空子（获批后离开以逃避追踪）。
 
 ## 管理员认证
 
@@ -160,9 +160,9 @@ private function resolveNote(mixed $raw): ?string
 | 无 `UNIQUE(user_id)` 约束 | 并发加入创建重复条目；竞争条件 |
 | 在 `/me` 之前注册 `/{id}` | `/waitlist/me` 变得不可达——`"me"` 被 `{id}` 捕获 |
 | 允许从终止状态转换 | 已批准条目在授权后被拒绝；状态机被破坏 |
-| 允许从终止状态离开 | 已批准用户离开；访问授权变成孤儿 |
-| 基于 `id ASC` 统计全部条目计算位置 | 计入了已批准/拒绝的用户；位置数字具有误导性 |
+| 允许从终止状态离开 | 已批准用户离开；访问授权变成无主的遗留数据 |
+| 基于 `id ASC` 统计全部条目来计算位置 | 计入了已批准/拒绝的用户；位置数字具有误导性 |
 | 将管理员密钥存入 DB | 密钥轮换需要 DB 更新；应使用环境变量 |
-| 使用 `==` 而非 `hash_equals()` 比较管理员密钥 | 时序攻击逐字符揭示密钥 |
+| 使用 `==` 而非 `hash_equals()` 比较管理员密钥 | 时序攻击可逐字符推断出密钥 |
 | 管理员认证未做 fail-closed | 环境变量中的密钥为空时，会放行未认证的管理员访问 |
 | 备注超长时拒绝 | 用户体验：对备注等软性元数据进行截断比拒绝更友好 |

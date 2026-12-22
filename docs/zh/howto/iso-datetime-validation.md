@@ -178,7 +178,7 @@ private function handleCreate(ServerRequestInterface $request): ResponseInterfac
 $reminder->remindAt  // → '2026-06-15T09:00:00+09:00'
 ```
 
-这尊重用户的意图，避免隐式时区转换。如果应用程序需要 UTC 归一化以在 SQL 中进行排序/比较，可在写入时计算一个独立的 `remind_at_utc` 列。
+这样既尊重用户的意图，也避免了隐式的时区转换。如果应用程序需要 UTC 归一化以在 SQL 中进行排序/比较，可在写入时计算一个独立的 `remind_at_utc` 列。
 
 ---
 

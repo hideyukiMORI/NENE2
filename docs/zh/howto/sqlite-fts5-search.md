@@ -57,11 +57,11 @@ CREATE TRIGGER IF NOT EXISTS posts_au AFTER UPDATE ON posts BEGIN
 END;
 ```
 
-**`content='posts'`** 将 `posts_fts` 声明为外部内容表——它存储 FTS 分词，但将实际文本存储委托给 `posts`。这避免了全文的重复存储。
+**`content='posts'`** 将 `posts_fts` 声明为外部内容表——它只存储 FTS token，实际文本则由 `posts` 存储。这避免了全文的重复存储。
 
 **`content_rowid='id'`** 告诉 FTS5 用 `posts` 中的哪一列作为 JOIN 所用的 rowid。
 
-**触发器**保持 FTS 索引同步。没有触发器，对 `posts` 的插入和更新不会反映到 `posts_fts` 中。删除触发器使用特殊的 `'delete'` 命令语法从 FTS 索引中删除一行。
+**触发器**保持 FTS 索引同步。没有触发器，对 `posts` 的插入、更新和删除都不会反映到 `posts_fts` 中。删除触发器使用特殊的 `'delete'` 命令语法从 FTS 索引中删除一行。
 
 ---
 
@@ -123,7 +123,7 @@ public function search(string $query): array
 
 ## FTS5 查询语法
 
-FTS5 支持丰富的查询语言作为 MATCH 值：
+FTS5 支持丰富的查询语言，可作为 MATCH 的值传入：
 
 | 查询 | 匹配内容 |
 |------|----------|
@@ -144,7 +144,7 @@ FTS5 支持丰富的查询语言作为 MATCH 值：
 
 ## 无效查询处理：try-catch → 400
 
-FTS5 在查询语法无效时抛出 `PDOException`（或包装它）：
+查询语法无效时会抛出 `PDOException`（或包装了它的异常）：
 
 ```php
 private function searchPosts(ServerRequestInterface $request): ResponseInterface
@@ -207,7 +207,7 @@ GET /posts/search?q=php
 |---|---|---|
 | 有索引 | ✅ | ❌（全表扫描） |
 | 相关度排名 | ✅（`rank`） | ❌ |
-| 多词搜索 | ✅（自然） | ❌（需要多个 LIKE） |
+| 多词搜索 | ✅（原生支持） | ❌（需要多个 LIKE） |
 | 短语搜索 | ✅（`"..."`） | 部分（`%quick brown%`） |
 | 大小写不敏感 | ✅（ASCII） | ✅（配合 NOCASE） |
 | 前缀搜索 | ✅（`php*`） | ✅（`php%`） |
@@ -223,4 +223,4 @@ FTS5 适用于搜索是主要功能的大型数据集。LIKE 对于小型表或�
 - [`use-fts5-search.md`](use-fts5-search.md) — 为现有表添加 FTS5
 - [`search-autocomplete.md`](search-autocomplete.md) — 基于 LIKE 的前缀自动补全（searchlog FT157）
 - [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — 带 AND/OR 语义的 M:N 标签过滤
-- [`event-analytics-api.md`](event-analytics-api.md) — JSON 属性搜索的 `json_extract()`
+- [`event-analytics-api.md`](event-analytics-api.md) — 用于 JSON 属性搜索的 `json_extract()`

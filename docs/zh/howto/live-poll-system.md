@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 ```
 
 关键约束：
-- `UNIQUE (poll_id, user_id)` — 防止用户在同一投票中投票超过一次。
+- `UNIQUE (poll_id, user_id)` — 防止用户在同一投票中重复投票。
 - `ON DELETE CASCADE` — 删除投票时移除对应的选项和投票记录。
 
 ---
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 | `POST` | `/polls` | 管理员 | 创建带选项的投票 |
 | `GET` | `/polls` | 无 | 列出所有投票 |
 | `GET` | `/polls/{id}` | 无 | 获取投票及票数 |
-| `POST` | `/polls/{id}/vote` | 用户 | 投票 |
+| `POST` | `/polls/{id}/vote` | 用户 | 投出一票 |
 | `POST` | `/polls/{id}/close` | 管理员 | 关闭投票 |
 
 ---
@@ -80,7 +80,7 @@ if (!$this->isAdmin($req)) {
 
 ## 创建带选项的投票
 
-校验至少 2 个选项；在事务中插入：
+校验至少有 2 个选项，然后在事务中插入投票及其选项：
 
 ```php
 public function create(string $question, array $options): array
@@ -103,7 +103,7 @@ public function create(string $question, array $options): array
 
 ## 带去重的投票
 
-捕获 UNIQUE 约束违反以检测重复投票：
+捕获 UNIQUE 约束冲突以检测重复投票：
 
 ```php
 public function vote(int $pollId, int $optionId, int $userId): string
@@ -134,7 +134,7 @@ public function vote(int $pollId, int $optionId, int $userId): string
 
 ## 汇总票数
 
-使用 `LEFT JOIN` 包含零票数的选项：
+使用 `LEFT JOIN` 以包含票数为零的选项：
 
 ```sql
 SELECT po.id, po.label, COUNT(pv.id) AS votes
@@ -152,14 +152,14 @@ ORDER BY po.id ASC
 | 情况 | 状态码 |
 |------|--------|
 | 投票已创建 | 201 |
-| 投票已投出 | 201 |
+| 已投出一票 | 201 |
 | 找到投票/投票已关闭 | 200 |
 | 投票不存在 | 404 |
 | 无效的选项 ID | 422 |
 | 缺少问题或少于 2 个选项 | 422 |
 | option_id 非整数 | 422 |
 | 已投过票 | 409 |
-| 对已关闭的投票投票 | 409 |
+| 在已关闭的投票中投票 | 409 |
 | 无管理员密钥 | 403 |
 | 无 X-User-Id 请求头 | 400 |
 
@@ -179,6 +179,6 @@ ORDER BY po.id ASC
 ## 安全说明
 
 - **管理员密钥故障关闭**：空密钥意味着没有人是管理员。
-- **使用 `hash_equals()`** 防止管理员密钥比较的时序攻击。
+- **使用 `hash_equals()`** 防止针对管理员密钥比较的时序攻击。
 - **UNIQUE 约束** 是权威性的重复投票防护——仅靠应用层检查在并发负载下不够充分。
 - **选项所有权检查** 防止使用来自不同投票的选项投票。

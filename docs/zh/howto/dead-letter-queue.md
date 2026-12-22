@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT72（`NENE2-FT/deadletterlog`）——死信队列 API
 
-演示带指数退避重试机制的可靠消息队列和死信队列。失败的消息会以递增的延迟自动重新调度；在耗尽所有重试次数后进入 `dead` 状态，可在此状态下进行检查和重放。通过路径参数支持多个具名队列。
+本指南演示带指数退避重试机制的可靠消息队列和死信队列。失败的消息会以递增的延迟自动重新调度；在耗尽所有重试次数后进入 `dead` 状态，可在此状态下进行检查和重放。通过路径参数支持多个具名队列。
 
 ---
 
@@ -50,7 +50,7 @@ $body = [
 ];
 ```
 
-`max_retries` 校验必须在 1 到 10 之间：
+`max_retries` 会经过校验，取值必须在 1 到 10 之间：
 
 ```php
 $maxRetries = isset($body['max_retries']) && is_int($body['max_retries']) ? $body['max_retries'] : 3;
@@ -66,7 +66,7 @@ if ($maxRetries < 1 || $maxRetries > 10) {
 
 ## 认领下一条待处理消息
 
-Worker 调用 `POST /queues/{queue}/claim` 以原子方式出队一条消息：
+Worker 调用 `POST /queues/{queue}/claim` 从队列中取出一条消息：
 
 ```php
 public function claim(string $queue, string $now): ?Message
@@ -147,7 +147,7 @@ public function fail(int $id, string $error, string $now): ?Message
 | 第 4 次失败 | 16 秒 | 2^4 |
 | 第 5 次失败 | → dead | 重试已耗尽 |
 
-`min(2 ** $newRetryCount, 3600)` 将最大退避时间限制在 1 小时。对于大量重试次数，这避免了多天延迟，同时仍给服务留有恢复时间。
+`min(2 ** $newRetryCount, 3600)` 将最大退避时间限制在 1 小时。当重试次数较多时，这可以避免长达数天的延迟，同时仍为服务留出恢复时间。
 
 ---
 
@@ -173,7 +173,7 @@ public function replay(int $id, string $now): ?Message
 }
 ```
 
-`retry_count` 重置为 0，使消息重新获得完整的 `max_retries` 预算。原始 `max_retries` 值保持不变。
+`retry_count` 重置为 0，使消息重新获得完整的 `max_retries` 次重试机会。原始 `max_retries` 值保持不变。
 
 > **最佳实践**：重放前请先修复失败的根本原因。在系统仍处于故障状态时重放只会重新填满 DLQ。
 
@@ -212,8 +212,8 @@ CREATE TABLE messages (
 
 关键设计决策：
 - `payload` 是不透明字符串——队列不检查或校验消息内容。
-- `last_error` 存储最近一次失败的消息，用于调试。
-- `retry_after` 对新消息为 `NULL`，重放时清空，使 `retry_after <= now` 无需特殊处理即可正常工作。
+- `last_error` 存储最近一次失败的错误信息，用于调试。
+- 对于新消息，`retry_after` 为 `NULL`，重放时也会被清空；认领查询除了 `retry_after <= now` 之外，也将 `NULL` 视为可认领。
 
 ---
 
@@ -239,7 +239,7 @@ while (true) {
 }
 ```
 
-保持 claim 到 succeed/fail 的处理周期简短。长时间处理而没有超时机制，会在 worker 崩溃时导致消息永久停留在 `processing` 状态。建议添加 `processing_timeout` 列和回收超时消息的定时任务。
+尽量缩短从认领消息到将其标记为成功或失败之间的时间。如果长时间处理又没有超时机制，一旦 worker 崩溃，消息就会永久停留在 `processing` 状态。建议添加 `processing_timeout` 列和回收超时消息的定时任务。
 
 ---
 

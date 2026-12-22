@@ -1,6 +1,6 @@
 # 操作指南：积分账本 API
 
-> **FT 参考**：FT300（`NENE2-FT/pointlog`）——积分账本 API：赚取/消费/调整/过期交易、余额追踪、超额提款防护（CHECK balance_after >= 0）、仅管理员调整、reference_id 幂等性、MAX_EARN=10000 / MAX_ADJUST=100000 上限，ATK-01~12 全部 BLOCKED，30 个测试 / 66 个断言全部通过。
+> **FT 参考**：FT300（`NENE2-FT/pointlog`）——积分账本 API：赚取/消费/调整/过期交易、余额追踪、透支防护（CHECK balance_after >= 0）、仅管理员调整、reference_id 幂等性、MAX_EARN=10000 / MAX_ADJUST=100000 上限，ATK-01~12 全部 BLOCKED，30 个测试 / 66 个断言全部通过。
 
 本指南展示如何构建忠诚度积分账本，用户可以赚取和消费积分，管理员可以调整余额，reference ID 防止重复交易。
 
@@ -70,7 +70,7 @@ if ($actorId === null) {
 }
 ```
 
-然后对赚取/消费检查跨用户访问：
+然后对余额、历史、赚取和消费请求检查跨用户访问：
 
 ```php
 $targetUserId = (int) $this->routeParam($request, 'userId');
@@ -90,7 +90,7 @@ if ($amount === null || $amount <= 0) {
 }
 ```
 
-`is_int()` 拒绝：
+`is_int()` 检查和正数检查会拒绝：
 - 浮点数：`10.5`——拒绝（422）
 - 字符串：`"100"`——拒绝（422）
 - 布尔值：`true`——拒绝（422）
@@ -113,7 +113,7 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 }
 ```
 
-赚取每笔交易上限为 10,000。管理员调整上限为 100,000（更高，因为这是特权修正操作）。
+每笔赚取交易的上限为 10,000。管理员调整上限为 100,000（更高，因为这是特权修正操作）。
 
 ## 超额提款防护
 
@@ -148,7 +148,7 @@ private function handleAdjust(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-调整**先**检查 `isAdmin()`，再检查目标用户——非管理员无论目标是谁都立即得到 403。`adjust_type` 字段（`'add'`（默认）/ `'subtract'`）让管理员无需单独端点即可授予和扣除积分。
+调整处理器**先**检查 `isAdmin()`，再检查目标用户——非管理员无论目标是谁都立即得到 403。`adjust_type` 字段（`'add'`（默认）/ `'subtract'`）让管理员无需单独端点即可授予和扣除积分。
 
 ## reference_id 幂等性
 
@@ -165,7 +165,7 @@ if ($referenceId !== null) {
 - 首次调用 → 201 Created，创建新交易
 - 使用相同 `reference_id` 重复调用 → 200 OK，返回原始交易（不创建新交易）
 
-这防止网络重试时的重复入账。reference_id 查找是**用户范围的**（`findByReferenceId($targetUserId, ...)`），因此不同用户可以使用相同的 reference_id 而不冲突。
+这样可以防止网络重试时重复入账。reference_id 查找是**用户范围的**（`findByReferenceId($targetUserId, ...)`），因此不同用户可以使用相同的 reference_id 而不冲突。
 
 ## 余额计算
 
@@ -217,7 +217,7 @@ public function getBalance(int $userId): int
 
 ### ATK-05 — 零金额交易 🚫 BLOCKED
 
-**攻击**：`POST /users/2/points/earn`，带 `amount: 0`，以及 spend 也带 `amount: 0`。
+**攻击**：`POST /users/2/points/earn`，带 `amount: 0`，以及另一个带 `amount: 0` 的消费请求。
 **结论**：🚫 BLOCKED——两者都返回 422（`amount <= 0`）。不创建零值交易。
 
 ---
@@ -252,7 +252,7 @@ public function getBalance(int $userId): int
 
 ### ATK-10 — 通过重用 reference_id 双重扣除 🚫 BLOCKED
 
-**攻击**：用 `reference_id: "redemption-777"` 消费 300 积分，然后重复。
+**攻击**：在余额为 1000 时，用 `reference_id: "redemption-777"` 消费 300 积分，然后重复该请求。
 **结论**：🚫 BLOCKED——第二次调用返回原始消费交易（200）。余额保持 700（而非 400）。
 
 ---
@@ -260,7 +260,7 @@ public function getBalance(int $userId): int
 ### ATK-11 — reference_id 中的 SQL 注入 🚫 BLOCKED
 
 **攻击**：在赚取请求中使用 `reference_id: "' OR '1'='1' --"`。
-**结论**：🚫 BLOCKED——参数化查询将注入字符串逐字存储。余额为 100，未损坏。响应中的 `reference_id` 与注入字符串完全匹配（作为数据存储，不解释为 SQL）。
+**结论**：🚫 BLOCKED——参数化查询将注入字符串逐字存储。余额为预期的 100，未被破坏。响应中的 `reference_id` 与注入字符串完全匹配（作为数据存储，不解释为 SQL）。
 
 ---
 
@@ -284,12 +284,12 @@ public function getBalance(int $userId): int
 | ATK-07 | 普通用户调整 | 🚫 BLOCKED |
 | ATK-08 | 赚取金额超过最大值 | 🚫 BLOCKED |
 | ATK-09 | 通过 reference_id 重复入账 | 🚫 BLOCKED |
-| ATK-10 | 通过 reference_id 双重扣除 | 🚫 BLOCKED |
+| ATK-10 | 通过 reference_id 重复扣除 | 🚫 BLOCKED |
 | ATK-11 | reference_id 中的 SQL 注入 | 🚫 BLOCKED |
 | ATK-12 | 浮点数金额 | 🚫 BLOCKED |
 
 **12 BLOCKED，0 EXPOSED**
-无重大发现。认证链（401→403）、金额校验（is_int + >0 + 上限）、超额提款守护以及 reference_id 幂等性覆盖了所有已知攻击向量。
+未发现严重问题。认证链（401→403）、金额校验（is_int + >0 + 上限）、透支检查以及 reference_id 幂等性可防范所有已知攻击向量。
 
 ---
 
@@ -299,11 +299,11 @@ public function getBalance(int $userId): int
 |---|---|
 | 无 `X-User-Id` 检查（跳过认证） | 未认证访问所有余额和交易 |
 | 无管理员检查的跨用户赚取 | 任何用户都能给其他任何用户的账户添加积分 |
-| `$amount > 0` 无 `is_int()` | 浮点数 `10.5` 通过；小数积分破坏账本完整性 |
+| 只检查 `$amount > 0` 而不使用 `is_int()` | 浮点数 `10.5` 通过；小数积分破坏账本完整性 |
 | 无 MAX_EARN 上限 | 攻击者一次请求赚取 INT_MAX 积分 |
-| 消费前无超额提款检查 | 余额变为负数；DB CHECK 是最后手段，不是主要守护 |
+| 消费前无透支检查 | 余额变为负数；DB CHECK 是最后手段，而不是主要防线 |
 | 无 `reference_id` 幂等性 | 网络重试导致重复入账或重复扣费 |
 | 跨用户共享 `reference_id` 空间 | 用户 A 的 `order-1` 阻止用户 B 使用相同引用 |
-| 大表上通过 SUM 聚合获取 `getBalance()` | 每次请求全表扫描；改用 `balance_after` 累计余额 |
-| 管理员调整时未先检查角色 | 非管理员提交大量调整；先检查角色再检查任何业务逻辑 |
-| 重复时返回 200 但响应体不同 | 客户端无法验证幂等性；必须返回原始交易 |
+| 在大表上通过 SUM 聚合实现 `getBalance()` | 每次请求全表扫描；改用 `balance_after` 累计余额 |
+| 管理员调整时未先检查角色 | 非管理员提交大量调整；应在执行任何业务逻辑之前先检查角色 |
+| 重复请求时返回 200，但响应体中不含原始交易 | 客户端无法验证幂等性；必须返回原始交易 |

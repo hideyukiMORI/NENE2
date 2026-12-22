@@ -1,6 +1,6 @@
 # 操作指南：优惠券/折扣码兑换 API
 
-本指南展示如何使用 NENE2 构建一个带使用次数限制和有效期的优惠券兑换系统。模式由 **couponlog** 实地试验（FT218）演示。
+本指南展示如何使用 NENE2 构建一个带使用次数限制和有效期的优惠券兑换系统。该模式在 **couponlog** 实地试验（FT218）中有演示。
 
 ## 功能特性
 
@@ -8,7 +8,7 @@
 - 可选的随机码自动生成（`bin2hex(random_bytes(6))`）
 - 每个用户每张优惠券只能兑换一次（`UNIQUE(coupon_id, user_id)`）
 - 强制执行使用次数限制（`max_uses`）
-- 与当前 UTC 时间对比的有效期检查
+- 根据当前 UTC 时间检查有效期
 - 仅管理员可查看兑换列表
 
 ## 数据库结构
@@ -38,10 +38,10 @@ CREATE TABLE IF NOT EXISTS redemptions (
 
 | 方法 | 路径 | 认证 | 描述 |
 |------|------|------|------|
-| `POST` | `/coupons` | Admin | 创建优惠券 |
+| `POST` | `/coupons` | 管理员 | 创建优惠券 |
 | `GET` | `/coupons/{code}` | 公开 | 获取优惠券信息 |
 | `POST` | `/coupons/{code}/redeem` | 用户 | 兑换优惠券 |
-| `GET` | `/coupons/{code}/redemptions` | Admin | 列出兑换记录 |
+| `GET` | `/coupons/{code}/redemptions` | 管理员 | 列出兑换记录 |
 
 ## 优惠码校验
 

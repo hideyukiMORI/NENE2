@@ -1,10 +1,10 @@
 # 操作指南：购物车 API
 
-> **FT 参考**：FT269（`NENE2-FT/cartlog`）— 购物车：按用户的 UNIQUE (user_id, product_id)、upsert 添加商品（数量累加）、数量=0 自动删除语义、整数价格/小计、X-User-Id 请求头标识
+> **FT 参考**：FT269（`NENE2-FT/cartlog`）— 购物车：每个用户的购物车以 UNIQUE (user_id, product_id) 约束、upsert 添加商品（数量累加）、数量=0 自动删除语义、整数价格/小计、X-User-Id 请求头标识
 >
 > 同样在 FT155（`NENE2-FT/cartlog` 前身）中验证——相同的购物车模式，SQLite，PHP 8.4。
 
-演示有状态的按用户购物车：添加商品（重复添加时数量累加）、更新数量、删除商品以及查看实时总计。所有价格以整数存储（分或基本单位）——永远不用浮点数。
+本指南演示按用户划分的有状态购物车：添加商品（重复添加时数量累加）、更新数量、删除商品以及查看实时总计。所有价格以整数存储（分或基本单位）——永远不用浮点数。
 
 ---
 
@@ -105,7 +105,7 @@ if ($quantity === 0) {
 $this->repo->updateQuantity($userId, $productId, $quantity, $now);
 ```
 
-这与常见的购物车 UX 一致：将步进器拖到零时删除商品。DB 的 `CHECK (quantity > 0)` 也在存储层强制执行此规则。
+这与常见的购物车 UX 一致：将数量步进器调到零时会删除商品。DB 的 `CHECK (quantity > 0)` 也在存储层强制执行此规则。
 
 ---
 
@@ -146,7 +146,7 @@ return $this->json->create([
 ]);
 ```
 
-`price` 和 `subtotal` 均为整数。API 消费者除以 100 来显示（例如：`1999` → `$19.99`）。
+`price` 和 `subtotal` 均为整数。API 调用方在显示时除以 100（例如：`1999` → `$19.99`）。
 
 ---
 
@@ -307,6 +307,6 @@ $this->assertSame(0, $this->json($res)['count']);
 | 添加时在 `cart_items` 中存储 `price` | 商品价格变化时产生陈旧价格；引发退款/多收纠纷 |
 | 使用 `FLOAT` 存储价格 | 财务总计中的浮点舍入误差 |
 | 在公开 API 中使用 `X-User-Id` | 极易伪造；改用 JWT/session |
-| 允许 `quantity: 0` 存储零行 | 违反 `CHECK (quantity > 0)`；语义混乱 |
-| 使用 `INSERT OR REPLACE` 进行 upsert | 重置 `id` 和 `added_at`；破坏保持顺序的排序 |
+| 允许 `quantity: 0` 存储数量为零的行 | 违反 `CHECK (quantity > 0)`；语义混乱 |
+| 使用 `INSERT OR REPLACE` 进行 upsert | 重置 `id` 和 `added_at`；破坏按添加顺序的排序 |
 | 无 `UNIQUE (user_id, product_id)` 约束 | 竞争条件导致重复购物车行 |

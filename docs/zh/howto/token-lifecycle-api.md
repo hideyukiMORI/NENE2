@@ -4,7 +4,7 @@
 >
 > **ATK 评估**：ATK-01 到 ATK-12 包含在本文档末尾。
 
-演示一个有权限范围的 API token 系统：为用户颁发 token、列出/吊销它们，并在访问时验证原始 token。Token 仅以 SHA-256 哈希存储——明文在颁发时返回一次，永不存储。
+本指南演示一个带权限范围的 API token 系统：为用户颁发 token、列出/吊销它们，并在访问时验证原始 token。Token 仅以 SHA-256 哈希存储——明文在颁发时返回一次，永不存储。
 
 ---
 
@@ -95,7 +95,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## Scope 强制执行
 
-`TokenScope` 是 PHP backed enum；`tryFrom()` 在任何 DB 访问之前拒绝未知值：
+`TokenScope` 是以字符串为底层值的 PHP 枚举；`tryFrom()` 在任何 DB 访问之前拒绝未知值：
 
 ```php
 enum TokenScope: string
@@ -128,7 +128,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-吊销还会验证 token 属于 `userId`，而非任意 token：
+吊销时还会验证 token 是否属于 `userId`，而不仅仅是验证它是否存在：
 
 ```php
 if ($token['user_id'] !== $userId) {
@@ -167,85 +167,85 @@ if ($token['revoked']) {
 
 ### ATK-01 — 吊销后 Token 重放 🚫 BLOCKED
 
-**Attack**：吊销 token，然后在 `/tokens/verify` 上使用相同的原始 token 值。
-**Result**: BLOCKED — `verifyToken()` 查找行中的 `revoked_at`；非 NULL 的 `revoked_at` 导致 `valid: false`。已吊销的 token 不会被删除，因此仍能查到该记录，但返回 `{valid: false}`。
+**攻击**：吊销 token，然后在 `/tokens/verify` 上使用相同的原始 token 值。
+**结果**：BLOCKED — `verifyToken()` 查找行中的 `revoked_at`；非 NULL 的 `revoked_at` 导致 `valid: false`。已吊销的 token 不会被删除，因此仍能查到该记录，但返回 `{valid: false}`。
 
 ---
 
 ### ATK-02 — 暴力猜测 Token 🚫 BLOCKED
 
-**Attack**：向 `/tokens/verify` 提交随机的 64 字符十六进制字符串，期望匹配有效的 token 哈希。
-**Result**: BLOCKED — token 是 `bin2hex(random_bytes(32))` = 256 位熵。成功猜中的概率为 `1 / 2^256`。此 FT 没有速率限制，但仅凭熵就使暴力破解在计算上不可行。
+**攻击**：向 `/tokens/verify` 提交随机的 64 字符十六进制字符串，期望匹配有效的 token 哈希。
+**结果**：BLOCKED — token 是 `bin2hex(random_bytes(32))` = 256 位熵。成功猜中的概率为 `1 / 2^256`。此 FT 没有速率限制，但仅凭熵就使暴力破解在计算上不可行。
 
 ---
 
 ### ATK-03 — IDOR：访问他人的 token 列表 🚫 BLOCKED
 
-**Attack**：设置 `X-User-Id: 1` 并请求 `GET /users/2/tokens`。
-**Result**: BLOCKED — `actorId (1) !== userId (2)` → 403 Forbidden。
+**攻击**：设置 `X-User-Id: 1` 并请求 `GET /users/2/tokens`。
+**结果**：BLOCKED — `actorId (1) !== userId (2)` → 403 Forbidden。
 
 ---
 
 ### ATK-04 — IDOR：吊销他人的 token 🚫 BLOCKED
 
-**Attack**：以用户 1 身份调用 `DELETE /users/2/tokens/{tokenId}`。
-**Result**: BLOCKED — 路由处理器在获取 token 之前检查 `actorId !== userId` → 403。
+**攻击**：以用户 1 身份调用 `DELETE /users/2/tokens/{tokenId}`。
+**结果**：BLOCKED — 路由处理器在获取 token 之前检查 `actorId !== userId` → 403。
 
 ---
 
 ### ATK-05 — 跨所有者 token 吊销（共享 token ID）🚫 BLOCKED
 
-**Attack**：以用户 2 身份调用 `DELETE /users/2/tokens/{tokenId}`，其中 `tokenId` 属于用户 1。
-**Result**: BLOCKED — IDOR 检查通过（actorId = userId = 2）后，`findTokenById` 返回 token，然后 `$token['user_id'] !== $userId` → 403。双重所有权检查防止跨用户吊销。
+**攻击**：以用户 2 身份调用 `DELETE /users/2/tokens/{tokenId}`，其中 `tokenId` 属于用户 1。
+**结果**：BLOCKED — IDOR 检查通过（actorId = userId = 2）后，`findTokenById` 返回 token，然后 `$token['user_id'] !== $userId` → 403。双重所有权检查防止跨用户吊销。
 
 ---
 
 ### ATK-06 — 无效 scope 注入 🚫 BLOCKED
 
-**Attack**：POST `/users/{id}/tokens` 携带 `{"scope": "superadmin"}`。
-**Result**: BLOCKED — `TokenScope::tryFrom('superadmin')` 返回 `null` → 422。如果应用层某种方式通过了，DB CHECK 约束也会阻止。
+**攻击**：POST `/users/{id}/tokens` 携带 `{"scope": "superadmin"}`。
+**结果**：BLOCKED — `TokenScope::tryFrom('superadmin')` 返回 `null` → 422。即使应用层因某种原因放行了该值，DB CHECK 约束也会将其拦截。
 
 ---
 
 ### ATK-07 — 从 DB 提取 token 明文 🚫 BLOCKED
 
-**Attack**：如果攻击者获得了对 `tokens` 表的读取权限，他们能获取有效的 token 吗？
-**Result**: BLOCKED — 仅存储 `token_hash`（SHA-256）。逆向 SHA-256 在计算上不可行。原始 token 在颁发时返回一次，服务器端即丢弃。
+**攻击**：如果攻击者获得了对 `tokens` 表的读取权限，他们能获取有效的 token 吗？
+**结果**：BLOCKED — 仅存储 `token_hash`（SHA-256）。逆向 SHA-256 在计算上不可行。原始 token 在颁发时返回一次，随后即在服务器端丢弃。
 
 ---
 
 ### ATK-08 — 使用空/格式错误的 token 进行验证 🚫 BLOCKED
 
-**Attack**：POST `/tokens/verify` 携带 `{"token": ""}` 或 `{"token": null}`。
-**Result**: BLOCKED — 空字符串检查：`if ($token === '') → 422`。`null` 被 `is_string()` 检查拒绝。空字符串的 SHA-256 无论如何都不会匹配任何存储的哈希。
+**攻击**：POST `/tokens/verify` 携带 `{"token": ""}` 或 `{"token": null}`。
+**结果**：BLOCKED — 空字符串检查：`if ($token === '') → 422`。`null` 被 `is_string()` 检查拒绝。空字符串的 SHA-256 无论如何都不会匹配任何存储的哈希。
 
 ---
 
 ### ATK-09 — 为不存在的用户颁发 token 🚫 BLOCKED
 
-**Attack**：POST `/users/9999/tokens`，用户 9999 不存在。
-**Result**: BLOCKED — `findUserById(9999)` 返回 `false` → 404，不创建任何 token。
+**攻击**：POST `/users/9999/tokens`，用户 9999 不存在。
+**结果**：BLOCKED — `findUserById(9999)` 返回 `false` → 404，不创建任何 token。
 
 ---
 
 ### ATK-10 — 双重吊销（幂等性）🚫 BLOCKED
 
-**Attack**：快速连续两次吊销同一 token。
-**Result**: BLOCKED — `revokeToken` 使用 `WHERE revoked_at IS NULL`；第二次调用返回 0 行受影响。路由处理器在调用 repo 之前读取 `$token['revoked'] === true` → 409 Conflict。双重吊销没有竞争条件窗口。
+**攻击**：快速连续两次吊销同一 token。
+**结果**：BLOCKED — `revokeToken` 使用 `WHERE revoked_at IS NULL`；第二次调用影响 0 行。路由处理器在调用 repo 之前读取 `$token['revoked'] === true` → 409 Conflict。不存在可让双重吊销成功的竞争窗口。
 
 ---
 
 ### ATK-11 — 路径中的负数或字符串 userId 🚫 BLOCKED
 
-**Attack**：`GET /users/-1/tokens` 或 `GET /users/abc/tokens`。
-**Result**: BLOCKED — `is_numeric($params['userId'])` → `(int)` 转换。`-1` 变成 -1；`findUserById(-1)` 返回 false → 404。`abc` 不是数字 → `userId = 0` → 404。
+**攻击**：`GET /users/-1/tokens` 或 `GET /users/abc/tokens`。
+**结果**：BLOCKED — `is_numeric($params['userId'])` → `(int)` 转换。字符串 `-1` 会转换为整数 -1；`findUserById(-1)` 返回 false → 404。`abc` 不是数字 → `userId = 0` → 404。
 
 ---
 
 ### ATK-12 — 通过 verify 响应降级 scope 🚫 BLOCKED
 
-**Attack**：获取 `read` scope 的 token 后，尝试在 verify 响应中通过发送修改过的请求体来伪造 `scope: write`。
-**Result**: BLOCKED — `/tokens/verify` 只接受原始 token 字符串；scope 从 DB 行读取，不来自任何客户端提供的字段。客户端无法影响返回的 scope。
+**攻击**：获取 `read` scope 的 token 后，尝试通过发送修改过的请求体，在 verify 响应中伪造 `scope: write`。
+**结果**：BLOCKED — `/tokens/verify` 只接受原始 token 字符串；scope 从 DB 行读取，不来自任何客户端提供的字段。客户端无法影响返回的 scope。
 
 ---
 
@@ -264,10 +264,10 @@ if ($token['revoked']) {
 | ATK-09 | 为不存在用户颁发 token | 🚫 BLOCKED |
 | ATK-10 | 双重吊销竞争条件 | 🚫 BLOCKED |
 | ATK-11 | 路径中的负数/字符串 userId | 🚫 BLOCKED |
-| ATK-12 | 通过 verify 请求体降级 scope | 🚫 BLOCKED |
+| ATK-12 | 通过 verify 请求体提升 scope | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE，0 EXPOSED**
-无重大发现。仅哈希存储、scope 枚举强制执行和双重 IDOR 检查形成了强健的防御面。
+无重大发现。仅哈希存储、scope 枚举强制执行和双重 IDOR 检查共同构成了稳固的防御。
 
 ---
 
@@ -275,7 +275,7 @@ if ($token['revoked']) {
 
 | 反模式 | 风险 |
 |---|---|
-| 在 DB 中存储原始 token | DB 读取泄露暴露所有 token；不经用户操作无法轮换 token |
+| 在 DB 中存储原始 token | 一旦 DB 内容被读取泄露，所有 token 都会暴露；不经用户操作无法轮换 token |
 | 使用 MD5/SHA-1 进行 token 哈希 | 碰撞攻击；推荐使用 SHA-256 或 BLAKE2 |
 | 接受任意 scope 字符串 | 没有 `tryFrom()` 验证，可以颁发 `superadmin` scope |
 | 吊销时无所有权检查 | 任何认证用户都可以吊销任意 token（IDOR） |

@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT51（`NENE2-FT/statslog`）——带 JSON 属性过滤和聚合查询的事件分析 API
 
-演示一个事件追踪 API，以任意 JSON 属性存储分析事件，并暴露聚合端点提供每日计数、每类型分布和唯一用户指标。关键模式：`json_extract()` 属性过滤、`strftime()` 日期分桶、静态路由优先于参数化路由，以及字符串类型的用户 ID。
+演示一个事件追踪 API，用于存储带有任意 JSON 属性的分析事件，并通过聚合端点提供每日计数、按类型分布和唯一用户指标。关键模式：`json_extract()` 属性过滤、`strftime()` 日期分桶、静态路由优先于参数化路由，以及字符串类型的用户 ID。
 
 ---
 
@@ -15,7 +15,7 @@
 | `GET` | `/events/by-property` | 按 JSON 属性键值过滤 |
 | `GET` | `/events/{id}` | 获取单条事件 |
 | `GET` | `/stats/per-day` | 每个自然日的事件计数（`?from=&to=`） |
-| `GET` | `/stats/per-type` | 每事件类型的计数（`?from=&to=`） |
+| `GET` | `/stats/per-type` | 每种事件类型的事件计数（`?from=&to=`） |
 | `GET` | `/stats/unique-users` | 每日唯一用户数（`?from=&to=`） |
 
 ---
@@ -69,7 +69,7 @@ public function register(Router $router): void
 }
 ```
 
-**规则**：始终在同一深度级别的通配符段之前注册具体路径段。
+**规则**：对于同一深度的路由，始终先注册含具体路径段的路由，再注册含通配符段的路由。
 
 ---
 
@@ -84,9 +84,9 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-JSONPath 前缀 `$.` 在 PHP 中追加，因此 `key = "path"` 变为 `json_extract(properties, '$.path')`。由于两个参数都是参数化的，即使 `$propertyKey` 包含特殊字符也不存在 SQL 注入风险。
+JSONPath 前缀 `$.` 在 PHP 中拼接到键名前面，因此 `key = "path"` 变为 `json_extract(properties, '$.path')`。由于两个参数都是参数化的，即使 `$propertyKey` 包含特殊字符也不存在 SQL 注入风险。
 
-> **深度限制**：`$.path` 访问顶层。对于嵌套访问（`$.browser.name`），调用者传递 `browser.name` 作为键。深层路径可能出人意料——在 OpenAPI 规范中记录支持的键形式。
+> **深度限制**：`$.path` 访问顶层。对于嵌套访问（`$.browser.name`），调用者传递 `browser.name` 作为键。深层路径的行为可能出人意料——在 OpenAPI 规范中记录支持的键形式。
 
 ---
 
@@ -122,7 +122,7 @@ ORDER BY day ASC
 
 ## 字符串类型的 user_id
 
-`user_id` 以 `TEXT NOT NULL` 存储，而非整数外键。这种设计适应：
+`user_id` 以 `TEXT NOT NULL` 存储，而非整数外键。这种设计可兼容：
 
 - UUID（`usr_01HQ...`）
 - 来自身份提供者的不透明字符串标识符
@@ -141,7 +141,7 @@ $from = QueryStringParser::string($request, 'from') ?? '2000-01-01T00:00:00Z';
 $to   = QueryStringParser::string($request, 'to')   ?? '2100-01-01T00:00:00Z';
 ```
 
-这对演示很方便，但在大型生产数据集上可能很昂贵。在生产环境中，要求显式日期范围并限制最大跨度（参见 [`shift-management.md`](shift-management.md) 中的限制模式）。
+这对演示很方便，但在大型生产数据集上开销可能很大。在生产环境中，要求显式日期范围并限制最大跨度（参见 [`shift-management.md`](shift-management.md) 中的限制模式）。
 
 ---
 
@@ -167,7 +167,7 @@ CREATE INDEX idx_events_user     ON events(user_id);
 - `idx_events_type`——类型过滤（`WHERE event_type = ?`）
 - `idx_events_user`——用户历史查找（`WHERE user_id = ?`）
 
-SQLite 中 `properties` 上的 `json_extract()` 查询在没有生成列的情况下不支持索引。对于高容量属性过滤，考虑添加生成列：
+SQLite 中 `properties` 上的 `json_extract()` 查询在没有生成列的情况下无法使用索引。对于大数据量的属性过滤，考虑添加生成列：
 
 ```sql
 ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) STORED;

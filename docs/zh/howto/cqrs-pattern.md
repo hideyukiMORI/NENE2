@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT233（`NENE2-FT/cqrslog`）——CQRS 模式 API
 
-演示命令查询职责分离（CQRS）：写入侧接受 Command 并变更写入模型；读取侧接受 Query 并从去规范化的读取模型（SQL VIEW）中读取数据。两侧共享同一个 SQLite 数据库，但具有独立的处理器类、独立的模型对象，且没有共享状态。
+本指南演示命令查询职责分离（CQRS）：写入侧接受 Command 并变更写入模型；读取侧接受 Query 并从去规范化的读取模型（SQL VIEW）中读取数据。两侧共享同一个 SQLite 数据库，但具有独立的处理器类、独立的模型对象，且没有共享的内存状态。
 
 ---
 
@@ -63,7 +63,7 @@ Command 不包含业务逻辑——它们是控制器已校验输入的类型化
 
 ## Command 处理器（写入模型）
 
-`OrderCommandHandler` 拥有所有变更操作。它写入规范化表：
+`OrderCommandHandler` 负责所有变更操作。它写入规范化表：
 
 ```php
 final readonly class OrderCommandHandler
@@ -125,7 +125,7 @@ final readonly class ListOrderSummariesQuery
 
 ## Query 处理器（读取模型）
 
-`OrderQueryHandler` 从 `order_summary` 读取，这是一个在数据库层预计算 JOIN 的 SQL VIEW：
+`OrderQueryHandler` 从 `order_summary` 读取，这是一个在数据库层将 JOIN 后的数据去规范化的 SQL VIEW：
 
 ```php
 final readonly class OrderQueryHandler
@@ -181,7 +181,7 @@ final readonly class OrderQueryHandler
 
 ## 读取模型：SQL VIEW 作为去规范化投影
 
-读取模型是一个 SQLite `VIEW`，在数据库层预计算 JOIN 和聚合：
+读取模型是一个 SQLite `VIEW`，封装了 JOIN 和聚合：
 
 ```sql
 CREATE VIEW IF NOT EXISTS order_summary AS
@@ -199,7 +199,7 @@ GROUP BY o.id;
 
 该视图提供稳定的查询接口——Query 处理器无需了解规范化的 `orders`/`order_items` JOIN。如果写入模型更改了表结构，只需更新视图定义，而无需修改 Query 处理器。
 
-`total_cents` 以整数分为单位存储货币金额（无浮点舍入误差）。`?? 0` 防止没有条目时出现 `NULL`。
+`total_cents` 以整数（单位：分）表示总金额（无浮点舍入误差）。`hydrate()` 中的 `?? 0` 用于处理没有条目时的 `NULL`。
 
 ---
 
@@ -244,9 +244,9 @@ private function placeOrder(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-这种"先写后查"的模式使写入侧对响应结构一无所知，并确保响应始终反映视图的投影（包括 `total_cents` 等计算字段）。
+这种"先写后查"的模式使写入侧无需了解响应结构，并确保响应始终反映视图的投影（包括 `total_cents` 等计算字段）。
 
-Command 之前的条目校验：
+在创建 Command 之前先校验条目：
 
 ```php
 foreach ($rawItems as $item) {

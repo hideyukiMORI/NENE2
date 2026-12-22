@@ -6,7 +6,7 @@
 
 ## PHPStan
 
-NENE2 以 PHPStan level 8 为目标。通过 Composer 安装 `hideyukimori/nene2` 的消费者项目可以在 `phpstan.neon` 文件中为自己的源码配置 PHPStan。
+NENE2 以 PHPStan level 8 为目标。通过 Composer 安装了 `hideyukimori/nene2` 的项目，可以在 `phpstan.neon` 文件中为自己的源码配置 PHPStan。
 
 ### 最小配置
 
@@ -21,11 +21,11 @@ parameters:
 
 ### 内存限制
 
-在分析一个导入了大量 vendor 包的项目时（nene2 + psr/* + nyholm/psr7 + phpunit stubs 加起来很多），PHPStan 可能耗尽内存。PHP 默认内存限制为 128 MB，通常不够用。
+在分析一个导入了大量 vendor 包的项目时（nene2 + psr/* + nyholm/psr7 + phpunit stubs 加起来数量可观），PHPStan 可能耗尽内存。PHP 默认内存限制为 128 MB，通常不够用。
 
 **在 PHPStan 2.x 中，`memory_limit` 是仅限 CLI 的选项——无法在 `phpstan.neon` 中设置。**
 
-改为在命令行传递：
+请改为在命令行中传入：
 
 ```bash
 phpstan analyse --level=8 --memory-limit=512M src tests
@@ -42,11 +42,11 @@ phpstan analyse --level=8 --memory-limit=512M src tests
 }
 ```
 
-> **注意**：在 `phpstan.neon` 的 `parameters:` 下添加 `memory_limit: 512M` 会在 PHPStan 2.x 中导致 `Invalid configuration: Unexpected item 'parameters › memory_limit'.`。请改用 CLI 标志。
+> **注意**：在 `phpstan.neon` 的 `parameters:` 下添加 `memory_limit: 512M` 会导致 PHPStan 2.x 报错 `Invalid configuration: Unexpected item 'parameters › memory_limit'.`。请改用 CLI 标志。
 
 ### 抑制误报
 
-如果 PHPStan 产生无法修复的误报（例如 vendor 类中的 PHPDoc 不匹配），使用内联忽略：
+如果 PHPStan 产生无法修复的误报（例如 vendor 类中的 PHPDoc 不匹配），可使用内联忽略注释：
 
 ```php
 /** @phpstan-ignore-next-line */
@@ -86,7 +86,7 @@ return (new PhpCsFixer\Config())
 
 ### 常见格式问题
 
-**构造函数主体展开**：`@PSR12` 要求构造函数主体即使为空也要跨多行。CS-Fixer 会自动展开：
+**构造函数体展开**：`@PSR12` 要求构造函数体即使为空也要写成多行。CS-Fixer 会自动展开：
 
 ```php
 // 修复前（手写）
@@ -100,7 +100,7 @@ public function __construct(private Foo $foo)
 
 编写新类后运行 `composer cs:fix` 以避免手动修正。
 
-**`declare(strict_types=1)` 放置**：`declare_strict_types` 规则会自动添加此声明。如果手动编写，CS-Fixer 会规范其周围的空白。
+**`declare(strict_types=1)` 的位置**：`declare_strict_types` 规则会自动添加此声明。如果手动编写，CS-Fixer 会规范其周围的空白。
 
 ### 干运行与修复
 

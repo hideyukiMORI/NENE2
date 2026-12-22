@@ -1,6 +1,6 @@
 # 操作指南：投票/调查 API
 
-本指南展示如何使用 NENE2 构建带重复投票防护的投票和调查系统。模式由 **polllog** 实地试验（FT217）验证。
+本指南展示如何使用 NENE2 构建带重复投票防护的投票和调查系统。该模式已通过 **polllog** 实地试验（FT217）验证。
 
 ## 功能
 
@@ -124,7 +124,7 @@ return $this->json([
 
 ## 私有投票访问控制
 
-私有投票对非管理员用户返回 404（隐藏存在性）：
+私有投票对非管理员用户返回 404（以隐藏其存在）：
 
 ```php
 // GET /polls/{id}
@@ -135,8 +135,8 @@ if (!(bool) $poll['is_public'] && !$this->isAdmin($req)) {
 
 ## 安全模式
 
-- **管理员故障关闭**：在 `hash_equals()` 之前执行 `if ($this->adminKey === '') return false;`
+- **管理员校验 fail-closed（失败即拒绝）**：在 `hash_equals()` 之前执行 `if ($this->adminKey === '') return false;`
 - **`is_int()`**：`option_id` 的严格类型检查——拒绝浮点数/字符串
-- **`ctype_digit()`**：路径 ID 的 ReDoS 安全整数校验
+- **`ctype_digit()`**：对路径 ID 进行整数校验，不受 ReDoS 影响
 - **跨投票选项注入**：`WHERE id = :oid AND poll_id = :pid` 防止使用其他投票的选项
 - **`is_bool()`**：`is_public` 标志的严格检查——拒绝 `1`/`0`/`"true"` 等

@@ -1,22 +1,22 @@
 # 客户端项目启动指南
 
-本指南介绍如何将 NENE2 适配为小型客户端式 API 项目。
+本指南介绍如何将 NENE2 适配为面向客户交付的小型 API 项目。
 
-本指南有意保持实用，并以手动步骤为主。目标是在添加生成器或宽泛的框架便利层之前，使首次项目移交可信。
+本指南有意保持实用，并以手动步骤为主。目标是先让首次项目移交做到可靠可信，再考虑添加生成器或宽泛的框架便利层。
 
 ## 起始点
 
 当项目需要以下内容时使用本指南：
 
 - 运行中的本地 JSON API
-- 可早期共享的 OpenAPI 文档
+- 可以尽早共享的 OpenAPI 文档
 - 一小组经过测试的端点
-- 可选的 React 启动器集成
-- 通过文档化 API 边界进行安全的本地 MCP 检查
+- 可选的 React starter 集成
+- 通过有文档记录的 API 边界进行安全的本地 MCP 检查
 - 基本的机器客户端认证
 - 基于 Docker 的数据库验证路径
 
-NENE2 是 `v1.x` 基础。HTTP 运行时、中间件和配置边界已稳定（见 [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)）。`src/Example/` 下的 Note/Tag 示例代码仅供参考。
+NENE2 是一个 `v1.x` 版本的基础框架。核心 HTTP 运行时、中间件和配置边界已稳定（见 [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)）。`src/Example/` 下的 Note/Tag 示例代码仅供参考。
 
 ## 公开实地试验参考沙盒（可选）
 
@@ -126,24 +126,24 @@ curl -i http://localhost:8080/examples/ping
 - `README.md` 项目描述
 - 当项目不会继续作为 NENE2 框架包时，更新 `composer.json` 包名和描述
 - OpenAPI 的 `info.title`、`info.description` 和 `info.version`
-- 不再描述 NENE2 本身的默认示例
+- 不应再描述 NENE2 本身的默认示例
 
 ## 添加第一个应用端点
 
 对每个已发布的 JSON 端点使用 `docs/development/endpoint-scaffold.md`。
 
-1. 创建或复用专注的 GitHub Issue。
+1. 创建或复用一个范围明确的 GitHub Issue。
 2. 在尽可能小且清晰的运行时边界处添加路由。
 3. 添加 OpenAPI 路径、`operationId`、schema 和示例。
 4. 添加贴近端点行为的运行时测试。
-5. 让 `tests/OpenApi/RuntimeContractTest.php` 验证文档化的成功示例。
+5. 让 `tests/OpenApi/RuntimeContractTest.php` 验证文档中记录的成功示例。
 6. 通过 Docker 运行本地 HTTP 冒烟检查。
 
 ## 将 OpenAPI 作为移交契约
 
 OpenAPI 应与端点行为在同一 PR 中更新。
 
-发送移交之前运行：
+移交项目之前，请运行：
 
 ```bash
 docker compose run --rm app composer openapi
@@ -153,7 +153,7 @@ docker compose run --rm app composer check
 ## 仅通过 API 边界添加 MCP
 
 1. 添加或确认 OpenAPI 操作。
-2. 将 read-only 条目添加到 `docs/mcp/tools.json`。
+2. 将只读工具的条目添加到 `docs/mcp/tools.json`。
 3. 运行 `docker compose run --rm app composer mcp`。
 4. 对本地 MCP 服务器进行冒烟测试，且仅针对本地 API。
 
@@ -164,7 +164,7 @@ NENE2_MACHINE_API_KEY=local-dev-key docker compose up -d app
 curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
 ```
 
-不要提交真实 API 密钥、生成的密钥或本地 `.env` 文件。
+不要提交真实 API 密钥、生成的机密或本地 `.env` 文件。
 
 ## 为客户项目设置 Dockerfile
 
@@ -188,7 +188,7 @@ COPY . .
 
 ## 设置质量工具
 
-在 `.php-cs-fixer.php` 中使用 `declare_strict_types` 时，该修复器被归类为 `risky`，需要 `--allow-risky=yes` 标志。将其添加到 `composer.json` 脚本中：
+如果在 `.php-cs-fixer.php` 中启用 `declare_strict_types` 规则，请注意该规则被归类为 `risky`，需要 `--allow-risky=yes` 标志。请将该标志添加到 `composer.json` 的脚本中，以免遗漏：
 
 ```json
 {
@@ -208,16 +208,16 @@ docker compose run --rm app composer test:database:mysql
 
 ## 移交清单
 
-在移交客户端式项目之前确认：
+在移交客户项目之前，请确认：
 
-- `README.md` 描述项目，而非仅仅是启动器。
+- `README.md` 描述的是项目本身，而不仅仅是 starter。
 - `docs/openapi/openapi.yaml` 与已发布的 JSON 行为匹配。
-- Swagger UI 在本地加载。
+- Swagger UI 可在本地正常加载。
 - 新端点有运行时测试和 OpenAPI 示例。
-- 受保护路由文档化了所需凭证而不暴露密钥值。
-- MCP 工具（如有）仅调用文档化的 API 边界。
+- 受保护路由的文档说明了所需凭证，且未暴露机密值。
+- MCP 工具（如有）仅调用有文档记录的 API 边界。
 - `docker compose run --rm app composer check` 通过。
-- 延迟的工作在 `nene-origin/internal-docs/nene2/todo/current.md` 或项目专用的跟踪工具中可见。
+- 推迟的工作可在 `nene-origin/internal-docs/nene2/todo/current.md` 或项目专用的跟踪工具中查到。
 
 ## 有用的后续文档
 

@@ -43,9 +43,9 @@ CREATE TABLE IF NOT EXISTS document_versions (
 CREATE INDEX IF NOT EXISTS idx_versions_document ON document_versions(document_id);
 ```
 
-`is_current` 是以 INTEGER 存储的布尔标志（0/1），由 `CHECK` 约束保证。每个文档最多只有一行 `is_current = 1`。`UNIQUE(document_id, version_num)` 防止同一文档出现重复的版本号。
+`is_current` 是以 INTEGER 存储的布尔标志（0/1），由 `CHECK` 约束保证。每个文档最多只应有一行 `is_current = 1`。`UNIQUE(document_id, version_num)` 防止同一文档出现重复的版本号。
 
-**与 `current_version` 整数列的对比**：`is_current` 标志方法避免了每次版本变更时都需要更新父表 `documents` 的列。标志直接在 `document_versions` 表上切换，与插入新版本在同一事务中完成。
+**与 `current_version` 整数列的对比**：`is_current` 标志方法避免了每次版本变更时都要更新父表 `documents` 上的版本指针。标志直接在 `document_versions` 表上切换，与插入新版本在同一事务中完成。
 
 ---
 
@@ -64,7 +64,7 @@ $row = $this->executor->fetchOne(
 );
 ```
 
-`LEFT JOIN ... AND dv.is_current = 1`——连接条件仅过滤当前版本。没有版本的文档返回 `NULL` 连接行，映射为 `currentVersion: null`。
+`LEFT JOIN ... AND dv.is_current = 1`——连接条件只保留当前版本。对于没有任何版本的文档，连接得到的列为 `NULL`，并映射为 `currentVersion: null`。
 
 ---
 
@@ -96,7 +96,7 @@ public function addVersion(int $documentId, string $content, string $now): Docum
 }
 ```
 
-`DatabaseTransactionManagerInterface::transactional()` 将闭包包装在事务中。任何步骤抛出异常，事务回滚。`$tx` 参数是绑定到该事务的执行器——无需额外连接。
+`DatabaseTransactionManagerInterface::transactional()` 将闭包包装在事务中。如果任何步骤抛出异常，事务就会回滚。`$tx` 参数是绑定到该事务的执行器——无需额外连接。
 
 ---
 
@@ -134,7 +134,7 @@ public function revertToVersion(int $documentId, int $versionNum, string $now): 
 }
 ```
 
-如果文档在版本 5，回滚到版本 2，则创建版本 6，其内容为版本 2 的内容。历史记录为：
+如果文档当前为版本 5，回滚到版本 2 时会创建版本 6，其内容与版本 2 相同。历史记录为：
 ```
 v1 → v2 → v3 → v4 → v5 → v6（v2 的副本）
 ```
@@ -145,7 +145,7 @@ v1 → v2 → v3 → v4 → v5 → v6（v2 的副本）
 
 ## 带结构化上下文的 VersionNotFoundException
 
-`VersionNotFoundException` 同时携带文档 ID 和版本号：
+`VersionNotFoundException` 的消息中同时包含文档 ID 和版本号：
 
 ```php
 final class VersionNotFoundException extends \RuntimeException
@@ -157,7 +157,7 @@ final class VersionNotFoundException extends \RuntimeException
 }
 ```
 
-异常在事务闭包内抛出。异常处理器将其映射为 `404 Not Found` 响应。由于异常在回滚中的任何写操作之前抛出，事务会干净地回滚。
+异常在事务闭包内抛出。异常处理器将其映射为 `404 Not Found` 响应。由于异常在版本回滚执行任何写操作之前抛出，数据库事务会干净地回滚。
 
 ---
 

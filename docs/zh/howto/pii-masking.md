@@ -1,8 +1,8 @@
 # 操作指南：PII 脱敏 API
 
-> **FT 参考**：FT297（`NENE2-FT/masklog`）——PII 脱敏：邮箱/电话/姓名部分脱敏，基于角色的原始数据访问（仅管理员）并强制记录 X-Accessor 审计轨迹，不可变审计日志，VULN-A~L 全部 SAFE，24 个测试 / 49 个断言全部通过。
+> **FT 参考**：FT297（`NENE2-FT/masklog`）——PII 脱敏：邮箱/电话/姓名部分脱敏，基于角色的原始数据访问（仅管理员）并强制记录 X-Accessor 审计轨迹，不可变审计日志，V-01~V-12 全部 SAFE，24 个测试 / 49 个断言全部通过。
 
-本指南展示如何构建默认脱敏 PII（个人身份信息）的客户数据 API，只向有审计轨迹的授权角色授予完整访问权限。
+本指南展示如何构建默认脱敏 PII（个人身份信息）的客户数据 API，只向授权角色授予完整访问权限，并记录审计轨迹。
 
 ## 数据库结构
 
@@ -98,7 +98,7 @@ private function handleGet(ServerRequestInterface $request): ResponseInterface
 
 - **非管理员（默认）**：始终接收脱敏数据。
 - **带 `X-Accessor` 的管理员**：接收原始数据，访问被记录。
-- **不带 `X-Accessor` 的管理员**：403——审计轨迹不能为空。
+- **不带 `X-Accessor` 的管理员**：403——审计轨迹中的访问者不能为空。
 
 ## 审计日志——仅追加
 
@@ -149,7 +149,7 @@ public function register(Router $router): void
 ### V-05 — 角色提升：任意 X-Role 请求头 ✅ SAFE
 
 **风险**：发送 `X-Role: superuser` 或 `X-Role: ADMIN` 以绕过脱敏。
-**结论**：SAFE——只有精确字符串 `'admin'` 才授予原始访问：`if ($role === 'admin')`。任何其他值都会走到脱敏响应。
+**结论**：SAFE——只有精确字符串 `'admin'` 才授予原始数据访问权限：`if ($role === 'admin')`。任何其他值都会走到脱敏响应。
 
 ---
 
@@ -170,14 +170,14 @@ public function register(Router $router): void
 ### V-08 — 不存在的客户返回 404 ✅ SAFE
 
 **风险**：查询不存在的 ID 返回 500 或泄露 DB 错误。
-**结论**：SAFE——`if ($customer === null) return 404`。干净的错误，无内部信息。
+**结论**：SAFE——`if ($customer === null) return 404`。返回简洁的错误信息，不含内部信息。
 
 ---
 
 ### V-09 — 超长输入不崩溃 ✅ SAFE
 
 **风险**：10,000 个字符的姓名导致 DB 错误或内存耗尽。
-**结论**：SAFE——SQLite TEXT 无长度限制；应用存储并脱敏而不崩溃。在生产环境中，添加长度限制（如 500 个字符）。
+**结论**：SAFE——SQLite TEXT 无长度限制；应用会存储该值并对其脱敏，不会崩溃。在生产环境中，添加长度限制（如 500 个字符）。
 
 ---
 
@@ -190,7 +190,7 @@ public function register(Router $router): void
 
 ### V-11 — 脱敏响应不透露完整 PII ✅ SAFE
 
-**风险**：脱敏响应包含足够信息以重建原始 PII。
+**风险**：脱敏响应包含足以重建原始 PII 的信息。
 **结论**：SAFE——邮箱：只有第一个字符 + 域名；电话：只有最后 4 位；姓名：每个单词只有第一个字符。无法重建原始内容。
 
 ---
@@ -213,14 +213,14 @@ public function register(Router $router): void
 | V-05 | 通过 X-Role 请求头提升角色 | ✅ SAFE |
 | V-06 | 管理员没有 X-Accessor | ✅ SAFE |
 | V-07 | 审计日志对非管理员可访问 | ✅ SAFE |
-| V-08 | 不存在客户的行为 | ✅ SAFE |
+| V-08 | 查询不存在的客户时的行为 | ✅ SAFE |
 | V-09 | 超长输入崩溃 | ✅ SAFE |
 | V-10 | 姓名中的 XSS 载荷 | ✅ SAFE |
-| V-11 | 脱敏响应揭示 PII | ✅ SAFE |
+| V-11 | 脱敏响应泄露 PII | ✅ SAFE |
 | V-12 | 审计日志可变性 | ✅ SAFE |
 
 **12 SAFE，0 EXPOSED**
-默认脱敏、强制访问者审计、严格角色检查以及不可变日志防止了所有 PII 暴露和审计绕过向量。
+默认脱敏、强制访问者审计、严格角色检查以及不可变日志阻断了所有 PII 暴露和绕过审计的途径。
 
 ---
 
@@ -230,7 +230,7 @@ public function register(Router $router): void
 |---|---|
 | 默认返回原始 PII | 任何已认证用户都能读取完整邮箱/电话/姓名 |
 | 不区分大小写的角色检查（`strtolower`）且无明确白名单 | `ADMIN`、`Admin`、`aDmIn` 都会通过；应只接受预期的精确字符串 |
-| 允许管理员在没有 X-Accessor 的情况下访问 | 无审计轨迹；GDPR 合规失败 |
+| 允许管理员在没有 X-Accessor 的情况下访问 | 无审计轨迹；不符合 GDPR 要求 |
 | 可变审计日志 | 管理员删除自己的条目；取证轨迹不可靠 |
 | 向非管理员暴露审计日志 | 用户发现哪些员工访问了他们的数据 |
 | 哈希脱敏（显示哈希而非真实数据） | PII 的哈希仍然是敏感的——攻击者可以暴力破解短值 |

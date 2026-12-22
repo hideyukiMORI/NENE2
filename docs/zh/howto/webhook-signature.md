@@ -24,9 +24,9 @@ if (!hash_equals($expectedSig, $receivedSig)) {
 }
 ```
 
-**`===` 为什么危险：** PHP 的 `===` 在第一个不匹配字符处短路。能够发出大量请求并测量响应时间的攻击者可以得知自己的猜测与预期签名匹配了多少个字符，从而逐字节地暴力破解 secret。这是时序攻击。
+**`===` 为什么危险：** PHP 的 `===` 在第一个不匹配字符处短路。能够发出大量请求并测量响应时间的攻击者可以得知自己的猜测与预期签名匹配了多少个字符，从而逐字节地还原出该签名。这是时序攻击。
 
-`hash_equals()` 无论字符串在哪里不同都始终比较所有字符，因此响应时间不会泄露任何关于 secret 的信息。它从 PHP 5.6 起就已存在。
+`hash_equals()` 无论字符串在哪里不同都始终比较所有字符，因此响应时间不会泄露任何关于预期签名的信息。它从 PHP 5.6 起就已存在。
 
 这个 bug 无法被 PHPStan、静态分析工具或标准测试检测到。代码审查是唯一的把关手段。
 
@@ -149,7 +149,7 @@ $verifier = new WebhookVerifier($secret);
 
 ## Secret 轮换
 
-在 secret 轮换期间，在过渡期内接受来自旧 secret 和新 secret 的签名：
+轮换 secret 时，应在过渡期内同时接受用旧 secret 或新 secret 生成的签名：
 
 ```php
 final class RotatingWebhookVerifier

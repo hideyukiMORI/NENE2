@@ -195,22 +195,22 @@ GET /articles/9999/slug-history → 404
 
 ### V-03 — Slug 枚举（暴力发现） ⚠️ EXPOSED
 
-**风险**：攻击者迭代常见 slug（`/articles/by-slug/admin`、`/articles/by-slug/secret-doc`）来发现私有文章。
-**结论**：EXPOSED — Slug 是人类可读标题的可预测派生物。`GET /articles/by-slug/{slug}` 上没有强制限流或认证。缓解方案：对私有内容要求认证；添加按 IP 限流；对敏感资源考虑使用不透明 ID。
+**风险**：攻击者逐个尝试常见 slug（`/articles/by-slug/admin`、`/articles/by-slug/secret-doc`）来发现私有文章。
+**结论**：EXPOSED — Slug 由人类可读的标题派生而来，因此可以预测。`GET /articles/by-slug/{slug}` 上没有强制限流或认证。缓解方案：对私有内容要求认证；添加按 IP 限流；对敏感资源考虑使用不透明 ID。
 
 ---
 
 ### V-04 — Slug 历史 IDOR ✅ SAFE
 
 **风险**：攻击者调用 `GET /articles/{id}/slug-history` 获取其他用户文章的历史，以发现过去的标题。
-**结论**：SAFE — Slug 历史是公开元数据。如果文章是公开的，其历史也是如此。如果文章需要授权，对 `/slug-history` 端点一致地应用相同的认证检查。
+**结论**：SAFE — Slug 历史是公开元数据。如果文章是公开的，其历史也是如此。如果文章需要授权，则应对 `/slug-history` 端点应用同样的认证检查。
 
 ---
 
 ### V-05 — 通过 Slug 历史的无限重定向循环 ✅ SAFE
 
 **风险**：文章 A 重命名为 slug B；文章 B 重命名为 slug A — `GET /by-slug/a` → 重定向到 B → 重定向到 A（无限循环）。
-**结论**：SAFE — 实现在 `articles.slug` 中查找**当前** slug，然后仅对旧 slug 检查 `slug_history`。301 响应始终指向当前规范 slug。客户端跟随重定向一跳即可到达规范 slug。
+**结论**：SAFE — 实现在 `articles.slug` 中查找**当前** slug，然后仅对旧 slug 检查 `slug_history`。301 响应始终指向当前规范 slug。客户端跟随重定向时，只需一跳即可到达规范 URL。
 
 ---
 
@@ -223,29 +223,29 @@ GET /articles/9999/slug-history → 404
 
 ### V-07 — 显式 Slug 注入（覆盖其他文章的 Slug） ✅ SAFE
 
-**风险**：攻击者使用 `PUT /articles/2  {"slug": "popular"}` 其中 "popular" 属于文章 1。
+**风险**：攻击者使用 `PUT /articles/2  {"slug": "popular"}`，而 "popular" 属于文章 1。
 **结论**：SAFE — `articles.slug` 有 `UNIQUE` 约束。尝试设置已被其他文章占用的 slug 会触发 DB 约束冲突，转换为 409 Conflict。
 
 ---
 
 ### V-08 — Unicode/同形字 Slug 攻击 ⚠️ EXPOSED
 
-**风险**：攻击者创建 Unicode 标题的文章，该标题规范化后与现有 ASCII slug 的字节相同（例如 `café` → `caf-`），创建视觉上容易混淆的 URL。
-**结论**：EXPOSED — `SlugHelper::fromTitle()` 使用 `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`。非 ASCII 字符被替换为 `-`，可能导致意外冲突或空 slug。缓解方案：slug 生成前将 Unicode 规范化为 ASCII 音译（例如 `iconv`）；规范化后将所有非 ASCII 字符视为 `-`。
+**风险**：攻击者用 Unicode 标题创建文章，使该标题规范化后与某个现有 ASCII slug 的字节完全相同（例如 `café` → `caf-`），创建视觉上容易混淆的 URL。
+**结论**：EXPOSED — `SlugHelper::fromTitle()` 使用 `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`。非 ASCII 字符被替换为 `-`，可能导致意外冲突，或使 slug 回退为 `untitled`。缓解方案：生成 slug 前先将 Unicode 音译为 ASCII（例如使用 `iconv`），再将剩余的非 ASCII 字符替换为 `-`。
 
 ---
 
 ### V-09 — 通过标题存储在 Slug 中的 XSS ✅ SAFE
 
 **风险**：标题 `<script>alert(1)</script>` 生成 slug `script-alert-1-script`——安全的字母数字输出。
-**结论**：SAFE — `SlugHelper::fromTitle()` 将所有非字母数字字符替换为 `-`。slug 输出始终是 `[a-z0-9-]`，使得通过 slug 进行 HTML 注入不可能。
+**结论**：SAFE — `SlugHelper::fromTitle()` 将所有非字母数字字符替换为 `-`。slug 输出始终是 `[a-z0-9-]`，因此不可能通过 slug 进行 HTML 注入。
 
 ---
 
 ### V-10 — 旧 Slug 查找泄露重命名内容 ⚠️ EXPOSED
 
-**风险**：文章从"secret-plan-v1"重命名为"public-announcement"；攻击者使用旧 slug 通过重定向响应中的 `canonical_slug` 发现原始标题。
-**结论**：EXPOSED — 301 响应暴露新规范 slug，可能泄露重命名的内容。slug 历史端点也会泄露所有旧名称。对于敏感重命名，用墓碑替代旧 slug 而不揭示新位置；或使用不透明 slug。
+**风险**：文章从"secret-plan-v1"重命名为"public-announcement"；攻击者使用旧 slug 通过重定向响应中的 `canonical_slug` 发现新标题。
+**结论**：EXPOSED — 301 响应暴露新规范 slug，可能泄露重命名后的内容。slug 历史端点也会泄露所有旧名称。对于敏感重命名，应将旧 slug 标记为墓碑（tombstone），不透露新位置；或使用不透明 slug。
 
 ---
 
@@ -277,4 +277,4 @@ GET /articles/9999/slug-history → 404
 | `articles.slug` 无 `UNIQUE` 约束 | 并发插入导致重复 slug |
 | 标题更新时保持旧 slug 不变 | Slug 偏移——URL 不再反映内容 |
 | `makeUnique` 无计数器上限 | 攻击者通过批量创建耗尽计数器 |
-| 使用 `!==` 比较现有 slug | 类型强制转换意外；slug 比较始终用 `===` |
+| 使用 `!==` 比较现有 slug | 类型强制转换可能带来意外结果；slug 比较始终用 `===` |

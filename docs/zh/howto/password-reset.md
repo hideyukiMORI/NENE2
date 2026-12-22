@@ -49,7 +49,7 @@ $reset     = $this->repo->findByTokenHashOrNull($tokenHash);
 
 ## 用户枚举防护
 
-`POST /password-reset` 必须始终返回 202，即使对于未知邮箱地址也如此：
+`POST /password-reset` 必须始终返回 202，对未知的邮箱地址也不例外：
 
 ```php
 $user = $this->repo->findUserByEmail($email);
@@ -86,7 +86,7 @@ public function isUsed(): bool
 
 ## 过期
 
-在 GET（状态检查）和 POST（完成）时都强制执行过期。始终在检查 `isUsed()` 之前检查过期：
+在 GET（状态检查）和 POST（完成）时都必须检查令牌是否过期。始终先检查是否过期，再检查 `isUsed()`：
 
 ```php
 if ($reset->isExpired($now)) {
@@ -97,7 +97,7 @@ if ($reset->isUsed()) {
 }
 ```
 
-410（Gone）将"已过期"与"已使用"（409）区分开来，给用户提供可操作的信息。
+410（Gone）将"已过期"与"已使用"（409）区分开来，让用户知道下一步该怎么做。
 
 ## 旧令牌失效
 
@@ -110,7 +110,7 @@ $this->executor->execute(
 );
 ```
 
-没有这个逻辑，丢失重置邮件后请求新邮件的用户会同时有两个有效令牌在流通——两个都可以用来重置密码。
+如果没有这个逻辑，用户丢失重置邮件后再次请求时，就会同时存在两个有效令牌——两个都可以用来重置密码。
 
 ## 响应清洗
 

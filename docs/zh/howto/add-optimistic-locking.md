@@ -1,8 +1,8 @@
 # 如何添加乐观并发控制（ETag / If-Match）
 
-乐观锁防止**丢失更新问题**：两个客户端读取同一资源，都进行修改，第二次写入静默覆盖第一次。
+乐观锁防止**丢失更新问题**：两个客户端读取同一资源并各自修改，第二次写入会静默覆盖第一次写入。
 
-NENE2 提供了 `ConditionalWriteHelper` 用于写入端（PUT、PATCH、DELETE）和 `ConditionalGetHelper` 用于读取端（GET → 304 Not Modified）。
+NENE2 为写入端（PUT、PATCH、DELETE）提供了 `ConditionalWriteHelper`，为读取端（GET → 304 Not Modified）提供了 `ConditionalGetHelper`。
 
 ---
 
@@ -105,7 +105,7 @@ public function updateIfMatch(int $id, string $title, int $expectedVersion): ?Do
 }
 ```
 
-`WHERE version = ?` 子句是数据库层面的锁保护。如果该行的版本已被并发写入者推进，`execute()` 返回 `0`（无行被更新），这种情况下调用者同样可以返回 412 响应。
+`WHERE version = ?` 子句是数据库层面针对并发写入的防护。如果该行的版本号已被并发写入者递增，`execute()` 返回 `0`（无行被更新），这种情况下调用者同样可以返回 412 响应。
 
 ---
 
@@ -134,7 +134,7 @@ public function testLostUpdatePrevented(): void
 
 ## 说明
 
-- **ETag 格式**：`"v{version}"`（基于整数）简单且在测试中可预测。基于内容哈希的 ETag（`'"' . md5($body) . '"'`）对内容可寻址资源更健壮，但在测试中需要预先计算哈希，较难预测。
+- **ETag 格式**：`"v{version}"`（基于整数）简单且在测试中可预测。基于内容哈希的 ETag（`'"' . md5($body) . '"'`）对内容可寻址资源更健壮，但在测试中，如果不预先计算哈希就较难预测。
 - **通配符 `If-Match: *`**：RFC 9110 将 `*` 定义为"如果资源有任何当前表示则成功"——即资源存在。适用于无需知道版本的"如果存在则更新"场景。调用者在资源不存在时仍须返回 404。
-- **428 Precondition Required**（RFC 6585 §3）：当 `If-Match` 是必填项但缺失时，这是正确的状态码。使用它代替 400 或 422——请求本身格式正确；前置条件缺失。
-- **TOCTOU 窗口**：`findById()` + 条件 UPDATE 模式在多写入数据库上存在短暂的竞争窗口。在 SQLite 的写入序列化下这是无害的。在 PostgreSQL 高并发下，应将两个操作包裹在 `SERIALIZABLE` 事务中。
+- **428 Precondition Required**（RFC 6585 §3）：当 `If-Match` 是必填项但缺失时，这是正确的状态码。应使用它而非 400 或 422——请求本身格式正确，只是缺少前置条件。
+- **TOCTOU 窗口**：`findById()` + 条件 UPDATE 模式在支持多个并发写入者的数据库上存在短暂的竞争窗口。由于 SQLite 会串行化写入，这在 SQLite 上是无害的。在 PostgreSQL 高并发下，应将两个操作包裹在 `SERIALIZABLE` 事务中。

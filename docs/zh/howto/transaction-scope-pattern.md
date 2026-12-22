@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT253（`NENE2-FT/txlog`）— 数据库事务边界：原子性订单创建与库存扣减
 
-演示 NENE2 中 `DatabaseTransactionManagerInterface::transactional()` 的正确使用模式。
+本指南演示 NENE2 中 `DatabaseTransactionManagerInterface::transactional()` 的正确使用模式。
 Repository 必须在回调内部使用事务范围的 executor 进行实例化——预先注入的 Repository 使用不同的连接，如果事务失败，其写入操作**不会**被回滚。
 
 ---
@@ -101,7 +101,7 @@ final class OrderService
 }
 ```
 
-`transactional()` 传递的事务范围 `$executor` 共享同一个 PDO 连接和事务上下文。在回调内部使用此 executor 创建 Repository，确保所有写入参与同一个原子事务。
+`transactional()` 传递的事务范围 `$executor` 绑定到该事务的 PDO 连接。在回调内部使用此 executor 创建 Repository，确保所有写入参与同一个原子事务。
 
 ---
 
@@ -121,14 +121,14 @@ public function decrement(int $productId, int $qty): void
 }
 ```
 
-先读后写模式（`getStock()` + `UPDATE`）本身不是原子的——并发请求可能读取相同的库存并都成功。在生产环境中，使用 `SELECT ... FOR UPDATE`（MySQL）锁定该行，或使用 `UPDATE ... WHERE stock >= ?` 作为乐观检查：
+先读后写模式（`getStock()` + `UPDATE`）本身不是原子的——两个并发请求可能读取到相同的库存值，并且都成功。在生产环境中，使用 `SELECT ... FOR UPDATE`（MySQL）锁定该行，或使用 `UPDATE ... WHERE stock >= ?` 作为乐观检查：
 
 ```sql
 UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
 -- 然后检查受影响行数 == 1；如果为 0，抛出 InsufficientStockException
 ```
 
-SQLite 不支持 `SELECT FOR UPDATE`，因此 `CHECK(stock >= 0)` 约束在 DB 层捕获并发竞争——第二次更新会抛出约束违反，作为异常传播并触发回滚。
+SQLite 不支持 `SELECT FOR UPDATE`，因此 `CHECK(stock >= 0)` 约束在 DB 层捕获并发竞争——第二次更新会因违反约束而抛出异常，异常向上传播并触发回滚。
 
 ---
 
@@ -208,7 +208,7 @@ foreach ($body['items'] as $i => $item) {
 | 在回调内部创建 Repository | 在类构造时注入 Repository |
 | 将回调中的 `$executor` 传给新 Repository | 使用构造函数中注入的 `$this->executor` |
 | 让异常传播以触发回滚 | 在回调内部静默捕获异常 |
-| 从回调返回值 | 需要新插入记录的 ID 时却返回 `void` |
+| 从回调中返回一个值 | 需要新插入记录的 ID 时却返回 `void` |
 
 ---
 

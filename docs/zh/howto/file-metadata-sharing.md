@@ -3,7 +3,7 @@
 ## 概述
 
 本指南说明如何使用 NENE2 实现文件元数据管理 API。
-不进行实际的文件存储，而是管理元数据（名称、大小、MIME 类型、描述、可见性），
+该 API 不实际存储文件，只管理元数据（名称、大小、MIME 类型、描述、可见性），
 并支持用户间的共享（view/edit 权限）。
 
 ---
@@ -50,8 +50,8 @@ CREATE TABLE file_shares (
 |------|------|------|
 | `GET` | `/files` | 可访问文件列表（自己的 + 共享给自己的） |
 | `POST` | `/files` | 创建文件元数据 |
-| `GET` | `/files/{fileId}` | 获取文件（仅所有者、公开文件、共享对象可访问） |
-| `PUT` | `/files/{fileId}` | 更新（所有者或 edit 共享对象） |
+| `GET` | `/files/{fileId}` | 获取文件（仅限所有者、被共享用户，或文件为公开时） |
+| `PUT` | `/files/{fileId}` | 更新（所有者或拥有 edit 权限的被共享用户） |
 | `DELETE` | `/files/{fileId}` | 删除（仅所有者） |
 | `POST` | `/files/{fileId}/shares` | 与用户共享 |
 | `DELETE` | `/files/{fileId}/shares/{userId}` | 取消共享（仅所有者） |
@@ -78,7 +78,7 @@ view 共享 (file_shares.can_edit = 0) 或 public 文件
 ### 存在信息隐藏（IDOR 防护）
 
 对其他用户的私有文件返回 **404**（而非 403）。
-403 意味着"文件存在但无访问权限"，会助长 ID 猜测攻击。
+403 会暗示"文件存在但无访问权限"，从而助长 ID 猜测攻击。
 
 ```php
 if ((int) $file['user_id'] !== $userId) {
@@ -109,7 +109,7 @@ return $this->db->fetchAll(
 );
 ```
 
-- `LEFT JOIN` 连接共享表，`WHERE` 获取"自己的 OR 共享给我的"
+- 使用 `LEFT JOIN` 连接共享表，并用 `WHERE` 获取"自己的 OR 共享给自己的"
 - 公开文件不包含在列表中（可通过 GET 单独查看）
 - `CASE WHEN` 计算所有者标志和编辑权限
 
@@ -117,7 +117,7 @@ return $this->db->fetchAll(
 
 ## 防止 visibility 权限提升
 
-即使是 edit 权限的共享对象也不能更改 `visibility`，只有所有者才能更改。
+即使是拥有 edit 权限的被共享用户也不能更改 `visibility`，只有所有者才能更改。
 
 ```php
 // 只有所有者才能更改 visibility
@@ -174,13 +174,13 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | VULN-A | IDOR：直接访问其他用户的私有文件 | 通过（返回 404） |
 | VULN-B | IDOR：删除其他用户的文件 | 通过（返回 404） |
 | VULN-C | IDOR：更新其他用户的文件 | 通过（返回 404） |
-| VULN-D | 权限提升：view 共享对象执行 edit 操作 | 通过（返回 403） |
+| VULN-D | 权限提升：仅有 view 权限的被共享用户执行 edit 操作 | 通过（返回 403） |
 | VULN-E | 所有权注入：请求体中的 user_id | 通过（被忽略） |
-| VULN-F | 共享删除伪造：共享对象删除自己的共享 | 通过（返回 404） |
+| VULN-F | 冒充身份删除共享：被共享用户删除对自己的共享 | 通过（返回 404） |
 | VULN-G | SQL 注入：文件名字段 | 通过（参数化查询） |
 | VULN-H | 过长 name：300 字符 | 通过（返回 422） |
 | VULN-I | 类型混淆：size 传入浮点数 | 通过（返回 422） |
-| VULN-J | 可见性提升：编辑共享对象更改 visibility | 通过（被忽略） |
+| VULN-J | 可见性提升：拥有 edit 权限的被共享用户更改 visibility | 通过（被忽略） |
 | VULN-K | 存在探测：403 vs 404 | 通过（返回 404） |
 | VULN-L | 认证绕过：X-User-Id=0 / 负值 | 通过（返回 401） |
 
@@ -190,17 +190,17 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 | ID | 攻击场景 | 结果 |
 |----|----------|------|
-| ATK-01 | 伪造：GET 其他用户的文件 | 通过（返回 404） |
-| ATK-02 | 伪造：DELETE 其他用户的文件 | 通过（返回 404） |
-| ATK-03 | view 共享对象尝试 PUT 编辑 | 通过（返回 403） |
+| ATK-01 | 冒充：GET 其他用户的文件 | 通过（返回 404） |
+| ATK-02 | 冒充：DELETE 其他用户的文件 | 通过（返回 404） |
+| ATK-03 | 仅有 view 权限的被共享用户尝试通过 PUT 编辑 | 通过（返回 403） |
 | ATK-04 | 在请求体中注入 user_id 伪造所有权 | 通过（被忽略） |
 | ATK-05 | 路径遍历：`../../etc/passwd` | 通过（返回 404） |
 | ATK-06 | 以字符串 ID 尝试访问 | 通过（返回 404） |
 | ATK-07 | 发送空字符串 X-User-Id 头 | 通过（返回 401） |
 | ATK-08 | SQL 注入：mime_type 字段 | 通过（参数化查询） |
-| ATK-09 | 超长 description（10000 字符） | 通过（存储但不截断；name 超 255 返回 422） |
-| ATK-10 | edit 共享对象将 visibility 提升为 public | 通过（被忽略） |
-| ATK-11 | 共享对象尝试删除对自己的共享 | 通过（返回 404） |
+| ATK-09 | 超长 description（10000 字符） | 通过（原样保存，不截断；name 超过 255 字符时返回 422） |
+| ATK-10 | 拥有 edit 权限的被共享用户将 visibility 提升为 public | 通过（被忽略） |
+| ATK-11 | 被共享用户尝试删除对自己的共享 | 通过（返回 404） |
 | ATK-12 | 存在探测：猜测他人文件 ID | 通过（返回 404） |
 
 ---

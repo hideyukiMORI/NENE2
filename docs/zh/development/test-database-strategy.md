@@ -1,10 +1,10 @@
 # 测试数据库策略
 
-NENE2 的数据库适配器测试默认是确定性的，不需要开发者专用的数据库服务器。
+NENE2 的数据库适配器测试默认应具有确定性，且不应依赖开发者专用的数据库服务器。
 
 ## 默认策略
 
-框架管理的数据库适配器测试首先使用 SQLite 内存数据库。
+由框架维护的数据库适配器测试优先使用 SQLite 内存数据库。
 
 原因：
 
@@ -20,14 +20,14 @@ NENE2 的数据库适配器测试默认是确定性的，不需要开发者专�
 docker compose run --rm app composer test:database
 ```
 
-`composer check` 继续运行包含数据库适配器测试的完整 PHPUnit 套件。
+`composer check` 仍会运行包含数据库适配器测试的完整 PHPUnit 套件。
 
 ## 测试形式
 
 数据库适配器测试应：
 
 - 在测试内创建 schema
-- 使用小而确定性的数据
+- 使用小规模、确定性的数据集
 - 避免使用类似生产环境的凭证
 - 避免依赖迁移状态（除非测试明确针对迁移）
 - 优先使用类型化配置对象而非原始环境变量
@@ -35,7 +35,7 @@ docker compose run --rm app composer test:database
 
 ## 外部数据库
 
-对于 SQLite 无法覆盖的适配器行为，可通过 Docker Compose 使用 MySQL 验证。
+对于 SQLite 无法覆盖的适配器行为，可通过 Docker Compose 使用 MySQL 进行验证。
 
 启动服务并运行可选命令：
 
@@ -44,7 +44,7 @@ docker compose up -d mysql
 docker compose run --rm app composer test:database:mysql
 ```
 
-该路径验证针对真实 MySQL 服务的 PDO MySQL 连接创建、参数化查询执行和事务回滚。
+该路径针对真实的 MySQL 服务，验证 PDO MySQL 的连接创建、参数化查询执行和事务回滚。
 
 在 CI 具备有文档记录的服务容器和安全凭证之前，外部数据库测试保持可选。它不会阻塞默认的本地 `composer check` 路径。
 

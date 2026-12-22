@@ -56,13 +56,13 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-`ForTenant` 后缀强制调用者提供租户 ID。这也使代码审查更直观：任何没有该后缀的方法都是 IDOR 审查的候选对象。
+`ForTenant` 后缀表明调用者必须提供租户 ID。这也使代码审查更直观：任何没有该后缀的方法都是 IDOR 审查的候选对象。
 
 ---
 
 ## 将 `tenant_id` 嵌入 JWT
 
-在登录时一次性解析租户成员关系并嵌入令牌。这避免了每次请求的 DB 往返，并使租户上下文防篡改（JWT 签名覆盖它）。
+在登录时一次性解析租户成员关系并嵌入令牌。这避免了每次请求的 DB 往返，并且租户上下文一旦被篡改即可发现（它受 JWT 签名保护）。
 
 ```php
 $now   = time();
@@ -75,7 +75,7 @@ $token = $this->issuer->issue([
 ]);
 ```
 
-在处理器中提取并校验声明。使用 `is_int()`——单独使用 `is_string()` 是不安全的；MySQL/PostgreSQL 可能静默拒绝字符串到整数的比较：
+在处理器中提取并校验声明。使用 `is_int()`——单独使用 `is_string()` 是不安全的；MySQL/PostgreSQL 可能会静默拒绝字符串与整数的比较：
 
 ```php
 private function tenantId(ServerRequestInterface $request): ?int
@@ -91,7 +91,7 @@ private function tenantId(ServerRequestInterface $request): ?int
 }
 ```
 
-`BearerTokenMiddleware` 将已验证的声明存储在 `nene2.auth.claims` 中。中间件在处理器运行之前拒绝过期令牌、篡改签名和 `alg: none` 攻击。
+`BearerTokenMiddleware` 将已验证的声明存储在 `nene2.auth.claims` 中。中间件在处理器运行之前拒绝过期令牌、被篡改的签名和 `alg: none` 攻击。
 
 ---
 
@@ -194,19 +194,19 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-每个租户范围的表都携带一个 `tenant_id NOT NULL` 外键。这在 DB 层以及应用层过滤器中都得到强制执行。
+每个按租户划分的表都带有一个 `tenant_id NOT NULL` 外键。除应用层过滤器外，该约束还在 DB 层强制执行。
 
 ---
 
 ## 代码审查清单
 
-审查多租户代码时，验证：
+审查多租户代码时，请确认：
 
 1. 每个 `SELECT`、`UPDATE` 和 `DELETE` 都包含 `WHERE tenant_id = ?`
 2. `tenant_id` 来自 JWT 声明，而非 URL 参数或请求体
 3. 跨租户访问返回 404，而非 403
 4. 响应中不包含 `tenant_id`
-5. 任何 `JOIN` 都不会在缺少租户过滤器时跨越租户边界
+5. 没有任何 `JOIN` 在缺少租户过滤器的情况下跨越租户边界
 6. 存在 `is_int($claims['tenant_id'])` 类型检查
 
 ---
@@ -258,5 +258,5 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 
 - `docs/howto/jwt-authentication.md` — JWT 签发和验证
 - `docs/howto/rbac.md` — 基于 JWT 的角色访问控制
-- `docs/howto/enforce-resource-ownership.md` — 每用户所有权检查
+- `docs/howto/enforce-resource-ownership.md` — 按用户进行所有权检查
 - `docs/field-trials/2026-05-field-trial-112.md` — 多租户隔离实地试验

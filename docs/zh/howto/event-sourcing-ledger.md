@@ -23,7 +23,7 @@ CREATE TABLE events (
 );
 ```
 
-`events` 是仅追加的。事件上没有 `UPDATE` 或 `DELETE` 操作。每次存款或取款都追加一行新记录。
+`events` 是仅追加的。不会对事件执行 `UPDATE` 或 `DELETE` 操作。每次存款或取款都追加一行新记录。
 
 ## 端点
 
@@ -86,7 +86,7 @@ if ($amount > $balance) {
 $this->repo->appendEvent($id, 'AccountWithdrawn', ['amount' => $amount], date('c'));
 ```
 
-在接受取款前先重放余额。透支检查在应用层进行——而非 DB 约束（事件行没有"操作后余额"的概念）。
+在接受取款前先重放余额。透支检查在应用层进行——而非通过 DB 约束实现（事件行没有"操作后余额"的概念）。
 
 ## 账户隔离
 

@@ -5,7 +5,7 @@
 1. **重复预约**——同一用户尝试预订同一个时间段两次
 2. **超出容量**——预约数量将超过该时间段的限制
 
-两者都导致 INSERT 被拒绝，但需要不同的错误响应。本指南展示如何区分它们并防范并发冲突。
+这两种请求都必须被拒绝，但需要返回不同的错误响应。本指南展示如何区分它们并防范并发冲突。
 
 ---
 
@@ -94,7 +94,7 @@ if ($reservation === null) {
 
 ## 4. 在 SQL 中计算可用性（避免 N+1）
 
-在与时间段获取相同的查询中统计预约数：
+在获取时间段的同一条查询中统计预约数：
 
 ```sql
 SELECT s.*, COUNT(r.id) AS reserved
@@ -104,7 +104,7 @@ WHERE s.id = ?
 GROUP BY s.id
 ```
 
-然后 `available = capacity - reserved`。永远不要获取所有预约后在 PHP 中统计。
+然后 `available = capacity - reserved`。绝不要先取出所有预约，再在 PHP 中统计。
 
 ---
 
@@ -115,9 +115,9 @@ GROUP BY s.id
 | 数据库 | 行为 |
 |---|---|
 | **SQLite** | 写入按数据库串行化：一次只有一个写入运行。第二个 INSERT 触及 UNIQUE 约束并抛出 `DatabaseConstraintException`。安全。|
-| 高并发下的 **PostgreSQL** | 两个带不同 `user_id` 的请求可能都通过 `available > 0` 检查并都 INSERT，短暂超出容量 1 个。UNIQUE 约束不触发（不同用户）。|
+| 高并发下的 **PostgreSQL** | 两个带不同 `user_id` 的请求可能都通过 `available > 0` 检查并都 INSERT，导致超出容量 1 个。UNIQUE 约束不触发（不同用户）。|
 
-**PostgreSQL 的修复方案**：在 `SERIALIZABLE` 事务中包装检查和 INSERT，或在读取之前使用 `SELECT ... FOR UPDATE` 锁定时间段行：
+**PostgreSQL 的修复方案**：将检查和 INSERT 包装在 `SERIALIZABLE` 事务中，或在读取之前使用 `SELECT ... FOR UPDATE` 锁定时间段行：
 
 ```php
 $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) use ($slotId, $userId): ?Reservation {
@@ -133,7 +133,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 
 ## 6. 测试并发场景
 
-顺序测试无法重现真正的并发，但它们可以验证意图：
+顺序测试无法重现真正的并发，但它们可以验证预期结果：
 
 ```php
 public function testLostUpdateSimulation(): void
@@ -166,6 +166,6 @@ public function testCancelFreesCapacity(): void
 
 ## 注意事项
 
-- UNIQUE 约束是**最后防线**——它捕获应用逻辑中的 bug。永远不要依赖它作为主要容量强制执行机制，因为它无法区分重复用户和超出容量。
-- **取消并重新预约**：当用户取消时，从 `reservations` 中删除。容量计数通过 `COUNT(r.id)` 查询自动递减。无需显式的"释放时间段"更新。
-- **幂等取消**：`DELETE WHERE slot_id = ? AND user_id = ?` 在预约不存在时返回 0 行——将此映射为 404，而非 500。
+- UNIQUE 约束是**最后防线**——它捕获应用逻辑中的 bug。绝不要依赖它作为限制容量的主要手段，因为它无法区分重复预约和超出容量。
+- **取消并重新预约**：当用户取消时，从 `reservations` 中删除对应的行。已预约数会通过 `COUNT(r.id)` 查询自动减少。无需显式的"释放时间段"更新。
+- **幂等取消**：`DELETE WHERE slot_id = ? AND user_id = ?` 在预约不存在时影响 0 行——将此映射为 404，而非 500。

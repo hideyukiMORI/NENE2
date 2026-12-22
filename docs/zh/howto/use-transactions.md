@@ -8,19 +8,19 @@
 > **🚫 SQLite 的 `:memory:` 与 `transactional()` 不兼容。**
 >
 > `PdoDatabaseTransactionManager` 每次调用都会打开一个*新*连接。每个 `:memory:` 连接指向的是
-> *不同的*空内存数据库，因此 executor 与事务看到的是不同的数据，回滚对 executor 的视图没有任何影响。
-> 症状是静默的：回调执行到一半时查询返回 `null`，或者回滚无法撤销测试通过另一个 executor 写入的数据。
+> *不同的*空内存数据库，因此 executor 与事务看到的是不同的数据，回滚对 executor 所看到的数据没有任何影响。
+> 这种问题不会报错：回调执行到一半时查询返回 `null`，或者回滚无法撤销测试通过另一个 executor 写入的数据。
 >
 > 测试中请使用**基于文件的 SQLite** 数据库（参见下文
 > “[使用基于文件的 SQLite 数据库进行测试](#使用基于文件的-sqlite-数据库进行测试)”）。
 > `Nene2\Testing\DatabaseTestKit::sqlite(':memory:')` 会以 `InvalidArgumentException` 拒绝
-> `:memory:`，使该问题快速失败。
+> `:memory:`，让这一错误尽早暴露。
 
 ---
 
 ## 为什么在 NENE2 中使用事务
 
-`DatabaseTransactionManagerInterface` 将多条 SQL 语句包装在单个事务中：要么全部成功（提交），要么在任何 `Throwable` 时全部回滚。
+`DatabaseTransactionManagerInterface` 将多条 SQL 语句包装在单个事务中：要么全部成功（提交），要么在抛出任何 `Throwable` 时全部回滚。
 
 该接口有一个方法：
 
@@ -28,7 +28,7 @@
 public function transactional(callable $callback): mixed;
 ```
 
-回调接收一个绑定到当前打开事务的**全新** `DatabaseQueryExecutorInterface`。**此 executor 与构造时注入的 executor 不同。**
+回调接收一个绑定到当前已开启事务的**全新** `DatabaseQueryExecutorInterface`。**此 executor 与构造时注入的 executor 不同。**
 
 ---
 
@@ -38,7 +38,7 @@ public function transactional(callable $callback): mixed;
 >
 > 在构造时注入的 repository 持有与事务运行所在连接**不同的连接**。在回调内使用它们意味着其查询在事务之外执行：回滚不会撤销这些变更，而回调内部写入的未提交行对它们也可能不可见。
 >
-> 这个错误能通过编译，测试也可能通过——该 bug 只在并发写入或依赖回滚行为时才会暴露。
+> 带有这个错误的代码能通过编译，测试也可能通过——该 bug 只在并发写入或依赖回滚行为时才会暴露。
 
 因为回调提供了自己的 executor，所以必须在回调内部**使用回调提供的 executor 来实例化 repository 类**。
 
@@ -87,7 +87,7 @@ final class CreateOrderUseCase
 
 `PdoDatabaseTransactionManager::transactional()` 通过 `DatabaseConnectionFactoryInterface::create()` 打开一个**新连接**，并在其上开启事务。回调的 executor 绑定到该特定连接。
 
-已注入的 `SqliteProductRepository` 持有一个独立的 `PdoDatabaseQueryExecutor`，它会在第一次使用时懒加载打开自己的连接。通过已注入 repository 的查询运行在那个其他连接上——在事务之外——因此回滚不会撤销它们，而通过已注入 repository 的插入可能也看不到回调内的未提交行。
+已注入的 `SqliteProductRepository` 持有一个独立的 `PdoDatabaseQueryExecutor`，它会在首次使用时才延迟打开自己的连接。通过已注入 repository 的查询运行在那个独立的连接上——在事务之外——因此回滚不会撤销它们，而通过已注入 repository 的读取也可能看不到回调内的未提交行。
 
 ---
 
@@ -116,7 +116,7 @@ $createOrder = new CreateOrderUseCase($txManager);   // 内部使用 $tx
 
 ## 使用基于文件的 SQLite 数据库进行测试
 
-内存 SQLite（`sqlite::memory:`）每个连接创建一个**独立的数据库**，因此 `PdoDatabaseTransactionManager`（每次 `transactional()` 调用都打开新连接）看不到 `PdoDatabaseQueryExecutor` 写入的行，反之亦然。
+内存 SQLite（`sqlite::memory:`）会为每个连接创建一个**独立的数据库**，因此 `PdoDatabaseTransactionManager`（每次 `transactional()` 调用都打开新连接）看不到 `PdoDatabaseQueryExecutor` 写入的行，反之亦然。
 
 应使用**临时文件**代替。`Nene2\Testing\DatabaseTestKit` 只需一行即可将 executor 与
 事务管理器接到同一个文件上：
@@ -150,7 +150,7 @@ protected function tearDown(): void
 该 kit 位于 `Nene2\Testing\DatabaseTestKit`（ADR 0012，公开 API）。它在内部把
 `PdoConnectionFactory` + `PdoDatabaseQueryExecutor` + `PdoDatabaseTransactionManager` 接在
 同一个文件上，因此测试无需按名称引用任何 `@internal` 类。
-`DatabaseTestKit::sqlite(':memory:')` 及其底层的配置组合都会在工厂层被拦截。
+`DatabaseTestKit::sqlite(':memory:')` 以及与之等价的底层配置组合，都会被工厂拒绝。
 
 > **`DatabaseConfig::sqlite(string $path)`** 是希望保持显式接线时（例如注入自定义的
 > `PdoConnectionFactory` 子类）的等价快捷方式。它取代了旧版指南中 9 个参数的
@@ -192,7 +192,7 @@ public function testRollbackUndoesStockDecrementWhenOrderInsertFails(): void
 ```
 
 如果 use case 调用的是 `$this->products->decrementStock()` 而不是从 `$tx` 构建 repository，
-这个测试会立刻失败——库存扣减会越过回滚，被断言抓住。
+这个测试会立刻失败——库存扣减不会随回滚撤销，断言会捕捉到这一点。
 
 ### HTTP 级回滚
 
@@ -226,4 +226,4 @@ public function testTransactionRollsBackOnDomainException(): void
 
 当前模式要求在回调内部实例化具体的 repository 类，这意味着 use case 需要了解 repository 的实现（`SqliteProductRepository`）而非其接口。这是一个已知的局限。
 
-`RepositoryFactory` 抽象——use case 接受的接口，能够为给定的 executor 生成 repository——将恢复完全的接口级依赖。这将在未来的 NENE2 版本中考虑实现。
+`RepositoryFactory` 抽象——use case 接受的接口，能够为给定的 executor 生成 repository——可以让 use case 重新做到只依赖接口。这将在未来的 NENE2 版本中考虑实现。

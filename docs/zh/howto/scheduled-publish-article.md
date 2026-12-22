@@ -31,7 +31,7 @@ draft ──publish──► published ──archive──► archived
   └──────────────────┘
 ```
 
-只允许有效的转换——无效转换返回 409。
+只允许上图所示的转换，其他任何转换都会返回 409。
 
 ## 端点
 
@@ -45,7 +45,7 @@ draft ──publish──► published ──archive──► archived
 | `POST`  | `/articles/{id}/unschedule` | 返回草稿 |
 | `POST`  | `/articles/{id}/archive` | 归档已发布文章 |
 | `GET`   | `/articles` | 列出（带 `?status=` 过滤） |
-| `POST`  | `/publish-due` | 触发已过 publish_at 时间的定时文章 |
+| `POST`  | `/publish-due` | 发布已到 publish_at 时间的定时文章 |
 
 ## 创建草稿
 
@@ -121,6 +121,6 @@ GET /articles?status=draft  X-User-Id: 1  → 200  // 只有自己的草稿
 |---|---|
 | 向未认证用户显示草稿 | 泄露未发布内容 |
 | 允许将发布时间定在过去 | 文章会通过触发任务"立即"发布，绕过审核 |
-| 在测试中使用实时 now() 进行定时触发 | 测试变得依赖时间；在测试中强制插入 `publish_at` 为过去时间的记录 |
-| 归档时硬删除 | 丢失审计记录；使用 status 字段 |
-| 允许从 archived → published 转换 | 带回已删除内容；要求明确重新发布 |
+| 在测试中使用实时 now() 进行定时触发 | 测试结果会依赖当前时间；应在测试中直接插入一篇 `publish_at` 为过去时间的定时文章 |
+| 归档时硬删除 | 会丢失审计记录；应改用 status 字段 |
+| 允许从 archived → published 转换 | 会让已撤下的内容重新出现；应要求显式重新发布 |

@@ -1,8 +1,8 @@
 # 操作指南：魔法链接认证
 
-> **FT 参考**：FT309（`NENE2-FT/magiclog`）——魔法链接认证：令牌以 SHA-256 哈希存储（绝不存明文），15 分钟 TTL，used-at 防止重用，过期检查在 used-at 检查之前，会话令牌 64+ 十六进制字符 SHA-256 哈希存储，已吊销/已过期的会话被拒绝，/auth/request 始终返回 202（防止用户枚举），需要 Bearer 令牌（忽略 X-User-Id 请求头），VULN-A〜L 全部 SAFE，43 个测试 / 91 个断言全部通过。
+> **FT 参考**：FT309（`NENE2-FT/magiclog`）——魔法链接认证：令牌以 SHA-256 哈希存储（绝不存明文），15 分钟 TTL，used-at 防止重用，过期检查在 used-at 检查之前，会话令牌为 64 个以上十六进制字符，以 SHA-256 哈希存储，已吊销/已过期的会话被拒绝，/auth/request 始终返回 202（防止用户枚举），需要 Bearer 令牌（忽略 X-User-Id 请求头），V-01 至 V-12 全部 SAFE，43 个测试 / 91 个断言全部通过。
 
-本指南展示如何构建无密码魔法链接认证系统，安全性依赖于令牌熵、哈希存储、短 TTL 和一次性使用强制。
+本指南展示如何构建无密码魔法链接认证系统，安全性依赖于令牌熵、哈希存储、短 TTL 和强制一次性使用。
 
 ## 数据库结构
 
@@ -34,7 +34,7 @@ CREATE TABLE auth_sessions (
 );
 ```
 
-`magic_links.token_hash` 和 `auth_sessions.session_token_hash` 都存储 SHA-256 哈希。原始令牌从不存储。
+`magic_links.token_hash` 和 `auth_sessions.session_token_hash` 都存储 SHA-256 哈希。绝不存储原始令牌。
 
 ## 端点
 
@@ -59,7 +59,7 @@ $this->repo->createMagicLink($userId, $tokenHash, $expiresAt);
 return ['token' => $rawToken];
 ```
 
-原始令牌在响应中返回（作为邮件 URL 参数发送）。只有 SHA-256 哈希被存储。`UNIQUE(token_hash)` 防止哈希碰撞。
+原始令牌返回给调用者，由调用者将其作为邮件中的 URL 参数发送给用户。只存储 SHA-256 哈希。`UNIQUE(token_hash)` 确保不会有两行具有相同的哈希。
 
 ## 会话令牌
 
@@ -100,7 +100,7 @@ $this->repo->markUsed($magicLink['id'], date('c'));
 // 5. 创建会话
 ```
 
-过期检查在 `used_at` 检查**之前**。如果令牌既过期又已使用，错误提示为"expired"——而非"already been used"。这防止了攻击者探测令牌是否已被使用的时序攻击。
+过期检查在 `used_at` 检查**之前**。如果令牌既过期又已使用，错误提示为"expired"——而非"already been used"。这样攻击者就无法从错误消息中得知某个过期令牌是否曾被使用过。
 
 ## 用户枚举防护——始终 202
 
@@ -120,7 +120,7 @@ public function handleRequest(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-不存在的邮箱地址返回与有效邮箱相同的 202 响应。绝不返回"邮箱未找到"消息。
+对未注册邮箱地址的请求，返回与已注册邮箱相同的 202 响应。绝不返回"邮箱未找到"消息。
 
 ## 会话验证
 
@@ -140,7 +140,7 @@ if ($session['expires_at'] < date('c')) {
 }
 ```
 
-三个会话检查：存在性 → 已吊销 → 已过期。注销产生的已吊销会话返回"revoked"——与"expired"有明确区分。
+三个会话检查：存在性 → 已吊销 → 已过期。因注销而被吊销的会话返回"revoked"，与"expired"区分开，使错误消息更明确。
 
 ## 认证忽略 X-User-Id 请求头
 
@@ -161,7 +161,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 ### V-01 — 过期令牌在已使用检查之前被拒绝 ✅ SAFE
 
 **风险**：令牌既已过期又已使用；攻击者尝试使用它时若得到"already used"错误，就会得知它曾被使用。
-**发现**：SAFE — 先检查过期。过期+已使用的令牌都返回"expired"。
+**发现**：SAFE — 先检查过期。既过期又已使用的令牌返回"expired"。
 
 ---
 
@@ -174,7 +174,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ### V-03 — 已使用的魔法链接不能重用 ✅ SAFE
 
-**风险**：攻击者截获魔法链接 URL 并在预期用户之后使用它。
+**风险**：攻击者截获魔法链接 URL 并在目标用户使用之后再次使用它。
 **发现**：SAFE — `used_at` 在首次使用时设置；第二次尝试返回 401 "already been used"。
 
 ---
@@ -182,28 +182,28 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 ### V-04 — 注销使会话失效 ✅ SAFE
 
 **风险**：会话 cookie/令牌在注销后仍然有效。
-**发现**：SAFE — 注销设置 `revoked_at`；之后使用该令牌的 `/me` 返回 401 "revoked"。
+**发现**：SAFE — 注销设置 `revoked_at`；之后用该令牌请求 `/me` 会返回 401 "revoked"。
 
 ---
 
 ### V-05 — 不存在的邮箱返回 202 ✅ SAFE
 
 **风险**：攻击者通过观察不同错误响应检查哪些邮箱已注册。
-**发现**：SAFE — `/auth/request` 始终返回相同响应体的 202。无"未找到"泄露。
+**发现**：SAFE — `/auth/request` 始终返回 202，且响应体相同，不会泄露"未找到"信息。
 
 ---
 
 ### V-06 — 已吊销会话被拒绝 ✅ SAFE
 
 **风险**：手动吊销的会话仍然授予访问权限。
-**发现**：SAFE — `revoked_at` 检查拒绝访问；错误消息说"revoked"。
+**发现**：SAFE — `revoked_at` 检查拒绝访问；错误消息为"revoked"。
 
 ---
 
 ### V-07 — 已过期会话被拒绝 ✅ SAFE
 
 **风险**：很久以前的旧会话仍然有效。
-**发现**：SAFE — `expires_at` 检查拒绝访问；错误消息说"expired"。
+**发现**：SAFE — `expires_at` 检查拒绝访问；错误消息为"expired"。
 
 ---
 
@@ -253,7 +253,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 | V-05 | 邮箱枚举 | ✅ SAFE |
 | V-06 | 已吊销会话访问 | ✅ SAFE |
 | V-07 | 已过期会话访问 | ✅ SAFE |
-| V-08 | 魔法链接令牌存入 DB | ✅ SAFE |
+| V-08 | 魔法链接令牌明文存入 DB | ✅ SAFE |
 | V-09 | 魔法链接 TTL > 15 分钟 | ✅ SAFE |
 | V-10 | 无会话过期 | ✅ SAFE |
 | V-11 | 会话令牌熵不足 | ✅ SAFE |
@@ -267,12 +267,12 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 | 反模式 | 风险 |
 |--------|------|
-| 在 DB 中存储原始魔法链接令牌 | DB 泄露让攻击者以任意用户身份认证 |
-| 在 DB 中存储原始会话令牌 | DB 泄露让攻击者可以劫持所有活跃会话 |
-| used_at 在 expires_at 之前检查 | 时序泄露暴露令牌是否已被使用 |
-| 不存在邮箱返回错误 | 攻击者枚举已注册邮箱 |
+| 在 DB 中存储原始魔法链接令牌 | DB 泄露后，攻击者可以以任意用户身份通过认证 |
+| 在 DB 中存储原始会话令牌 | DB 泄露后，攻击者可以劫持所有活跃会话 |
+| 在检查 expires_at 之前检查 used_at | 错误消息会暴露过期令牌是否曾被使用 |
+| 对不存在的邮箱返回错误 | 攻击者枚举已注册邮箱 |
 | 魔法链接无 TTL | 无限期有效令牌；延迟截获攻击 |
 | 无会话过期 | 会话永久有效 |
-| Bearer 认证接受 X-User-Id | 无令牌的基于请求头的认证绕过 |
+| 接受 X-User-Id 代替 Bearer 令牌 | 无需令牌，仅凭请求头即可绕过认证 |
 | 低熵令牌（`rand()` 或 8 字符） | 令牌可被暴力破解 |
-| 多个会话重用同一魔法链接 | 单个令牌一旦泄露，攻击者即可获得所有后续会话 |
+| 多个会话重用同一魔法链接 | 单个令牌一旦泄露，攻击者即可继续创建新的会话 |

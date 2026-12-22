@@ -10,7 +10,7 @@
 
 > **警告**：下面快速开始中使用的 `InMemoryRateLimitStorage` **不适用于生产环境**。
 > PHP-FPM 会启动多个 worker 进程，每个进程都有自己独立的内存存储。
-> 请求分散到 10 个 worker 的客户端会由每个 worker 分别计数——实际上绕过了限制。
+> 如果一个客户端的请求分散到 10 个 worker，每个 worker 会分别计数，限制实际上就被绕过了。
 > 在任何多进程或多服务器部署中，请使用共享存储后端（Redis、Memcached 或数据库）。
 >
 > Redis 实现请参见[更换存储后端](#更换存储后端)。
@@ -54,7 +54,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## 工作原理
 
-对于每个请求，中间件将：
+对于每个请求，中间件会：
 
 1. 为客户端计算一个键（默认：`REMOTE_ADDR`）。
 2. 在存储后端递增计数器。
@@ -67,7 +67,7 @@ $app = (new RuntimeApplicationFactory(
 
 | 响应头 | 值 |
 |---|---|
-| `X-RateLimit-Limit` | 每个时间窗口配置的限制数 |
+| `X-RateLimit-Limit` | 所配置的每个时间窗口的请求上限 |
 | `X-RateLimit-Remaining` | 当前时间窗口内剩余的请求数 |
 | `X-RateLimit-Reset` | 时间窗口重置时的 Unix 时间戳 |
 | `Retry-After` | 距时间窗口重置的秒数（仅 429） |

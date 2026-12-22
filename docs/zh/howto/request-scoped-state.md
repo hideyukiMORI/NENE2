@@ -40,13 +40,13 @@ $id = $this->teamId->get();  // 读取——如果中间件未运行则抛出 Lo
 
 ## 为什么不用 PSR-7 请求属性？
 
-PSR-7 请求属性是不可变的——每次 `withAttribute()` 调用都返回一个新实例。要将属性从中间件传递到处理器，必须在整个调用链中传递新的请求对象，NENE2 的调度器已经这样做了。当下游代码直接接收 `$request` 时，使用 `withAttribute()` 是合适的。
+PSR-7 请求是不可变的——每次调用 `withAttribute()` 都会返回一个新的请求实例。要将属性从中间件传递到处理器，必须在整个调用链中传递新的请求对象，NENE2 的调度器已经这样做了。当下游代码直接接收 `$request` 时，使用 `withAttribute()` 是合适的。
 
 `RequestScopedHolder` 适用于下游消费者**不**接收 `$request` 的情况——例如，只了解领域类型且无法接受 PSR-7 请求作为依赖的仓储层。
 
 ## 堆叠多个中间件
 
-传递列表给 `RuntimeApplicationFactory::$authMiddleware` 以顺序运行多个中间件：
+向 `RuntimeApplicationFactory::$authMiddleware` 传入一个列表，即可按顺序运行多个中间件：
 
 ```php
 $app = (new RuntimeApplicationFactory(

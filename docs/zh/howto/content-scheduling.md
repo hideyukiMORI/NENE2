@@ -1,6 +1,6 @@
 # 内容调度——带生命周期状态的定时发布
 
-使用 `publish_at` 列、状态机（`draft → scheduled → published → archived`）和一个由 cron 作业调用的**发布到期触发端点**，将内容定时发布到未来某个时间。
+使用 `publish_at` 列、状态机（`draft → scheduled → published → archived`）和一个由 cron 作业调用的**到期发布触发端点**，安排内容在未来某个时间发布。
 
 **参考实现**：[hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples) 中的 `FT172 pubschedulelog`
 
@@ -15,7 +15,7 @@ draft ──┬──► scheduled ──► published ──► archived
         （另外：scheduled → draft 通过取消调度）
 ```
 
-| 来源 | 允许的转换 |
+| 当前状态 | 允许的转换 |
 |------|----------|
 | `draft` | `scheduled`、`published`、`archived` |
 | `scheduled` | `published`、`draft`、`archived` |
@@ -48,14 +48,14 @@ CREATE TABLE articles (
 | 方法 | 路径 | 认证 | 描述 |
 |------|------|------|------|
 | `POST` | `/articles` | X-User-Id | 创建草稿 |
-| `GET` | `/articles` | 可选 | 列表（`?status=published` 公开；其他状态需要认证 + 仅自己的文章） |
+| `GET` | `/articles` | 可选 | 列表（`?status=published` 公开；其他状态需要认证，且只返回自己的文章） |
 | `GET` | `/articles/{id}` | 可选 | 获取一篇文章（published = 公开，draft/scheduled = 仅所有者） |
 | `PUT` | `/articles/{id}` | X-User-Id | 更新 title/body（仅限 draft 或 scheduled） |
 | `POST` | `/articles/{id}/schedule` | X-User-Id | 设置 `publish_at` → 转为 `scheduled` |
 | `POST` | `/articles/{id}/unschedule` | X-User-Id | 取消调度 → 返回 `draft` |
 | `POST` | `/articles/{id}/publish` | X-User-Id | 立即发布 |
 | `POST` | `/articles/{id}/archive` | X-User-Id | 归档 |
-| `POST` | `/articles/publish-due` | X-Admin-Key | 批量发布所有到期的调度文章 |
+| `POST` | `/articles/publish-due` | X-Admin-Key | 批量发布所有已到期的已调度文章 |
 
 ---
 
@@ -117,11 +117,11 @@ public function publishDue(string $now): array
 }
 ```
 
-每分钟通过 cron 作业调用此方法。幂等性：立即重新运行时找不到新的到期文章，因为 `publish_at` 在发布时被清除为 `NULL`。
+每分钟通过 cron 作业调用此方法。该操作是幂等的：立即重新运行时不会再找到到期文章，因为 `publish_at` 在发布时被清除为 `NULL`。
 
 ### IDOR 防护
 
-草稿和已调度的文章仅限所有者——返回 404（而非 403）以避免泄露存在性：
+草稿和已调度的文章仅所有者可访问——返回 404（而非 403）以避免泄露文章是否存在：
 
 ```php
 if ($article->authorId !== $actorId) {
@@ -137,7 +137,7 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 }
 ```
 
-密钥比较绝不使用 `!==`——使用 `hash_equals()` 防止时序攻击。
+比较密钥时绝不要使用 `!==`——应使用 `hash_equals()` 防止时序攻击。
 
 ---
 
@@ -150,7 +150,7 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 | 通过请求体注入作者 ID | `authorId` 仅从 `X-User-Id` 头获取 |
 | 通过请求体注入状态 | PUT 请求体中的 `status` 字段被忽略；转换通过专用动作端点进行 |
 | 管理员密钥的时序攻击 | `hash_equals()` 而非 `!==` |
-| 枚举未发布文章 | 公开列表始终按 `status = published` 过滤；未发布的需要认证 + 仅自己的文章 |
+| 枚举未发布文章 | 公开列表始终按 `status = published` 过滤；查询未发布文章需要认证，且只返回自己的文章 |
 | 发布后编辑 | PUT 对非 draft/scheduled 文章返回 422 |
 | 双重归档 | 转换守卫对无效转换返回 409 |
 

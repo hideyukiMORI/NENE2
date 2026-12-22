@@ -64,7 +64,7 @@ if ($status !== null) {
 }
 ```
 
-这也能工作。`$conditions` 数组方式更受推荐，因为它将 SQL 片段与绑定值干净地分离，且更易于单独测试每个条件。
+这种写法也可行。`$conditions` 数组方式更受推荐，因为它将 SQL 片段与绑定值清晰地分离，且更易于单独测试每个条件。
 
 ---
 
@@ -170,7 +170,7 @@ public function filterByCategories(array $categoryIds): array
 ```
 
 `array_fill(0, count($ids), '?')` 生成正确数量的 `?` 占位符。
-绝对不要使用 `implode(',', $categoryIds)` 来构建 `IN (1,2,3)` 字符串——那是 SQL 注入。
+绝对不要使用 `implode(',', $categoryIds)` 来构建 `IN (1,2,3)` 字符串——那会导致 SQL 注入漏洞。
 
 关于 AND 语义（匹配**所有**给定标签的条目），请参见 [`multi-value-tag-filter.md`](multi-value-tag-filter.md)。
 
@@ -178,7 +178,7 @@ public function filterByCategories(array $categoryIds): array
 
 ## 安全的 ORDER BY：白名单插值
 
-`ORDER BY` 的列名**不能**使用绑定参数——必须直接插值。始终对白名单进行校验：
+`ORDER BY` 的列名**不能**使用绑定参数——必须直接插值。始终对照白名单进行校验：
 
 ```php
 private const SORT_COLUMNS  = ['name', 'price_yen', 'created_at'];
@@ -273,7 +273,7 @@ $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 
 | 错误 | 问题 | 修复方法 |
 |------|------|---------|
-| `WHERE status = ?` 与 `null` 绑定 | SQLite 会对 `status = NULL` 求值 → 结果始终为 false（应使用 `IS NULL`） | 值为 `null` 时跳过条件；仅在明确需要 NULL 行时使用 `IS NULL` |
+| `WHERE status = ?` 绑定了 `null` | SQLite 会对 `status = NULL` 求值 → 结果始终为 false（应使用 `IS NULL`） | 值为 `null` 时跳过条件；仅在明确需要 NULL 行时使用 `IS NULL` |
 | 无必需条件的 `WHERE 1=1` | 所有可选参数缺失且无租户/所有者过滤时泄露所有行 | 始终包含至少一个必需条件（租户、所有者、deleted_at） |
 | 直接插值 `$status` | SQL 注入 | 始终使用 `?` 绑定参数 |
 | `IN (implode(',', $ids))` | SQL 注入 | 使用 `array_fill` + `?` 占位符 |

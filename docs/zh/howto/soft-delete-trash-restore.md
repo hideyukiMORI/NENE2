@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT340（`NENE2-FT/softlog`）— 带软删除（deleted_at）、回收站视图、恢复、永久硬删除、批量清除、置顶优先排序和 ATK 攻击者思维攻击评估的笔记 API，26 tests / 60+ assertions 全部 PASS。
 
-本指南展示如何实现两阶段删除生命周期：条目先被软删除（移入回收站）可以恢复，再通过显式硬删除或批量清除永久删除。
+本指南展示如何实现两阶段删除生命周期：条目先被软删除（移入回收站），之后既可以恢复，也可以通过显式硬删除或批量清除永久删除。
 
 ## 数据库结构
 
@@ -32,7 +32,7 @@ CREATE TABLE notes (
 | `GET` | `/notes/trash` | 列出回收站中的笔记 |
 | `POST` | `/notes/{id}/restore` | 从回收站恢复 |
 | `DELETE` | `/notes/{id}/permanent` | 硬删除（永久） |
-| `POST` | `/notes/trash/purge` | 清除所有回收站 |
+| `POST` | `/notes/trash/purge` | 清空回收站 |
 
 ## 创建笔记
 
@@ -164,14 +164,14 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-01 — 未先软删除就硬删除 🚫 BLOCKED
 
 **攻击**：攻击者对活跃（尚未软删除）的笔记调用 `DELETE /notes/1/permanent`。
-**结果**：BLOCKED — `DELETE /notes/{id}/permanent` 在继续之前检查 `deleted_at IS NOT NULL`。活跃笔记对永久删除端点返回 404；只有回收站中的条目才能被硬删除。
+**结果**：BLOCKED — `DELETE /notes/{id}/permanent` 在继续之前检查 `deleted_at IS NOT NULL`。对于活跃笔记，永久删除端点会返回 404；只有回收站中的条目才能被硬删除。
 
 ---
 
 ### ATK-02 — 通过直接 GET 访问软删除的笔记 ✅ SAFE
 
 **攻击**：攻击者知道笔记 ID 5 已被软删除，调用 `GET /notes/5` 希望读取受保护内容。
-**结果**：SAFE — `GET /notes/{id}` 查询 `WHERE id = ? AND deleted_at IS NULL`。软删除的笔记返回 404，与未知笔记完全相同——不提供存在性提示。
+**结果**：SAFE — `GET /notes/{id}` 查询 `WHERE id = ? AND deleted_at IS NULL`。软删除的笔记返回 404，与未知笔记完全相同——不会透露该笔记存在。
 
 ---
 
@@ -205,7 +205,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ### ATK-07 — 笔记 ID 溢出跳过校验 🚫 BLOCKED
 
-**攻击**：攻击者发送 `GET /notes/99999999999999999999`（20 位数字）使 PHP 整数溢出并到达意外的 ID。
+**攻击**：攻击者发送 `GET /notes/99999999999999999999`（20 位数字）使 PHP 整数溢出并访问到非预期的 ID。
 **结果**：BLOCKED — 笔记 ID 在转换前用 `ctype_digit` + `strlen <= 18` 校验。溢出值 → 422。
 
 ---
@@ -213,14 +213,14 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-08 — 更新已删除的笔记（向幽灵写入） 🚫 BLOCKED
 
 **攻击**：攻击者持有已删除笔记的过期 session 引用，提交 PUT 修改它。
-**结果**：BLOCKED — `PUT /notes/{id}` 查询 `WHERE id = ? AND deleted_at IS NULL`。软删除的笔记此检查失败 → 404。更新被拒绝。
+**结果**：BLOCKED — `PUT /notes/{id}` 查询 `WHERE id = ? AND deleted_at IS NULL`。软删除的笔记无法通过此检查 → 404。更新被拒绝。
 
 ---
 
 ### ATK-09 — 竞争：恢复后立即清除 🚫 BLOCKED
 
 **攻击**：攻击者让 `POST /notes/1/restore` 与 `POST /notes/trash/purge` 产生竞争，在恢复过程中销毁笔记。
-**结果**：BLOCKED — 每个操作都是单个原子 DB 事务。清除执行 `DELETE WHERE deleted_at IS NOT NULL`；恢复设置 `deleted_at = NULL`。一个获胜，笔记处于一致状态。
+**结果**：BLOCKED — 每个操作都是单个原子 DB 事务。清除执行 `DELETE WHERE deleted_at IS NOT NULL`；恢复设置 `deleted_at = NULL`。其中一个操作先完成，笔记最终处于一致状态。
 
 ---
 

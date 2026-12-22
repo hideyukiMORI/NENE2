@@ -11,19 +11,19 @@
 - 运行时路由和处理器
 - OpenAPI 路径、响应 schema 和示例
 - 运行时或处理器测试
-- 通过 `docs/openapi/openapi.yaml` 的契约测试
+- 基于 `docs/openapi/openapi.yaml` 的契约测试
 - 端点成为工具时的 MCP 目录更新
 - 端点改变项目策略或工作流时的文档更新
 
 ## 标准步骤
 
-1. 创建或复用一个专注的 GitHub Issue。
-2. 在最小合适的处理器边界添加或更新运行时路由。
+1. 创建或复用一个范围明确的 GitHub Issue。
+2. 在合适的最小处理器边界内添加或更新运行时路由。
 3. 添加包含 `operationId`、示例、成功响应 schema 和 Problem Details 响应的 OpenAPI 路径。
 4. 添加或更新贴近该行为的测试。
 5. 首先运行针对性测试，然后运行 `docker compose run --rm app composer check`。
 6. 如果端点可通过 Docker 访问，运行本地 HTTP 冒烟检查。
-7. 仅在当前工作受影响时更新 `nene-origin/internal-docs/nene2/todo/current.md`、里程碑文档和 MCP 目录。
+7. 仅在端点影响当前工作时，才更新 `nene-origin/internal-docs/nene2/todo/current.md`、里程碑文档或 MCP 目录。
 
 ## 运行时路由
 
@@ -44,7 +44,7 @@ GET /examples/ping
 }
 ```
 
-此端点用于练习工作流。随着行为增加，应用端点应迁移到委托给用例的薄处理器。
+此端点用于演练该工作流。随着行为增加，应用端点应逐步改用精简的处理器，并将逻辑委托给用例。UseCase → Repository → Handler 模式参见 `docs/development/domain-layer.md`。
 
 ### 路径参数
 
@@ -61,11 +61,11 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 });
 ```
 
-写 `$request->getAttribute('id')` 会返回 `null`。始终从 `Router::PARAMETERS_ATTRIBUTE` 读取。
+调用 `$request->getAttribute('id')` 会返回 `null`。始终从 `Router::PARAMETERS_ATTRIBUTE` 读取。
 
 ## OpenAPI 要求
 
-每个已发布的 JSON 端点必须包含：
+每个已发布的 JSON 端点应包含：
 
 - 稳定的 `operationId`
 - 简短的 summary 和安全的 description
@@ -73,11 +73,11 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 - 适当的 Problem Details 响应（`401`、`413`、`500` 等）
 - 仅在对应中间件存在时才添加安全要求
 
-运行时契约测试自动读取 `docs/openapi/openapi.yaml` 并验证 JSON 端点的文档化 `200` 示例。
+运行时契约测试自动读取 `docs/openapi/openapi.yaml` 并验证 JSON 端点在文档中记录的 `200` 示例。
 
 ## 测试要求
 
-首先使用最窄的有用检查：
+首先运行范围最小但仍然有效的检查：
 
 ```bash
 docker compose run --rm app vendor/bin/phpunit tests/HttpRuntimeTest.php tests/OpenApi/RuntimeContractTest.php
@@ -100,14 +100,14 @@ curl -i http://localhost:8200/examples/ping
 如果新端点成为 MCP 工具：
 
 1. 首先添加 OpenAPI 操作。
-2. 仅在工具可以安全调用公共 API 边界时，才将 read-only 条目添加到 `docs/mcp/tools.json`。
+2. 仅在工具可以安全调用公共 API 边界时，才将只读工具的条目添加到 `docs/mcp/tools.json`。
 3. 运行 `docker compose run --rm app composer mcp`。
 4. 在认证、授权和审计行为文档化并实现之前，变更类、管理类和破坏性工具暂不纳入范围。
 
 ## 非目标
 
 - 在手动工作流证明有用之前自动生成端点文件。
-- 用魔法控制器发现隐藏路由行为。
+- 将路由行为隐藏在魔法般的控制器自动发现机制背后。
 - 默认为所有端点更新 MCP 目录。
 - 在路由和 schema 模式稳定之前要求运行时 OpenAPI 验证。
 
@@ -117,5 +117,5 @@ curl -i http://localhost:8200/examples/ping
 - OpenAPI：`docs/openapi/openapi.yaml`
 - 运行时契约测试：`tests/OpenApi/RuntimeContractTest.php`
 - 请求验证策略：`docs/development/request-validation.md`
-- 域层策略：`docs/development/domain-layer.md`
+- 领域层策略：`docs/development/domain-layer.md`
 - MCP 工具策略：`docs/integrations/mcp-tools.md`

@@ -1,10 +1,10 @@
 # 如何验证 Unicode 输入
 
-NENE2 以 UTF-8 存储和返回字符串。本指南涵盖 Unicode 感知验证的陷阱及其处理方法。
+NENE2 以 UTF-8 存储和返回字符串。本指南介绍验证 Unicode 输入时的常见陷阱及其处理方法。
 
 ## 使用 `mb_strlen` 进行字符数限制
 
-`strlen` 计算字节数，而非字符数。日语、阿拉伯语和 emoji 每个字符使用多个字节。
+`strlen` 计算字节数，而非字符数。在 UTF-8 中，日文字符、阿拉伯文字符和 emoji 每个都占用多个字节。
 
 ```php
 strlen('あ')              // 3（字节）
@@ -14,7 +14,7 @@ strlen('🎉')              // 4（字节）
 mb_strlen('🎉', 'UTF-8') // 1（字符——一个码位）
 ```
 
-在强制字符限制时始终使用 `mb_strlen($value, 'UTF-8')`：
+在限制字符数时，始终使用 `mb_strlen($value, 'UTF-8')`：
 
 ```php
 private const int NAME_MAX_CHARS = 50;
@@ -56,17 +56,17 @@ grapheme_strlen('👨‍👩‍👧') // 1
 mb_strlen('👨‍👩‍👧', 'UTF-8') // 5
 ```
 
-根据字段的用户预期选择合适的计数方法。
+根据用户对该字段的预期，选择合适的计数方法。
 
 ## JSON 响应中的非 ASCII 字符
 
-`JsonResponseFactory` 使用 `JSON_UNESCAPED_UNICODE` 编码响应，因此非 ASCII 字符在响应体中以字面 UTF-8 出现：
+`JsonResponseFactory` 使用 `JSON_UNESCAPED_UNICODE` 编码响应，因此非 ASCII 字符在响应体中以 UTF-8 原样出现：
 
 ```json
 { "name": "田中太郎" }
 ```
 
-如果你在其他地方构建自定义 `json_encode` 调用（例如，将标签以 JSON 存储在 TEXT 列中），添加相同的标志：
+如果你在其他地方自行调用 `json_encode`（例如，将标签以 JSON 存储在 TEXT 列中），添加相同的标志：
 
 ```php
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -98,7 +98,7 @@ private function validateName(string $raw): ?string
 
 始终为以下情况编写测试：
 
-- 恰好 `MAX` 个字符（应通过）——使用 Unicode 字符验证字节/字符差异：
+- 恰好 `MAX` 个字符（应通过）——使用多字节字符，以验证限制按字符而非字节计算：
 
   ```php
   $name50 = str_repeat('あ', 50); // 150 字节，50 个字符——应通过
@@ -110,7 +110,7 @@ private function validateName(string $raw): ?string
   $name51 = str_repeat('あ', 51); // 应返回 422，错误码 too_long
   ```
 
-- 空字节拒绝：
+- 包含空字节（应拒绝）：
 
   ```php
   "Valid\x00Name" // 应返回 422，错误码 invalid

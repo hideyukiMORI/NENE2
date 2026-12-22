@@ -86,7 +86,7 @@ Client                 Server                   OAuth Provider
 
 ### CSRF 防护（state 参数）
 
-OAuth2 回调通过 URL 参数传递，攻击者可以诱导受害者访问恶意回调 URL（CSRF）。使用 `state` 防护：
+由于 OAuth2 回调通过 URL 参数传递，攻击者可以诱导受害者访问恶意回调 URL（CSRF）。使用 `state` 防护：
 
 1. 在 `/auth/oauth/start` 中将随机 state 保存到 DB
 2. 在回调中验证 state
@@ -100,7 +100,7 @@ if (!$this->repo->isStateValid($state, $now)) {
 
 ### 授权码重放防护
 
-Authorization Code 只能使用一次（RFC 6749 §4.1.2）。使用 `used_oauth_codes` 表记录已使用的授权码，拒绝重复使用：
+授权码只能使用一次（RFC 6749 §4.1.2）。使用 `used_oauth_codes` 表记录已使用的授权码，拒绝重复使用：
 
 ```php
 if ($this->repo->isCodeUsed($code)) {
@@ -112,7 +112,7 @@ $this->repo->markCodeUsed($code, $now);
 
 ### state 与 code 的消费顺序
 
-验证 state → 验证 code → **向提供商查询 → 同时标记 state 和 code 为已使用**。如果提供商失败，state 和 code 都不消费（可以重试）。
+验证 state → 验证 code → **向提供商查询 → 同时将 state 和 code 标记为已使用**。如果向提供商查询失败，则 state 和 code 都不会被消费（可以重试）。
 
 ### Bearer 令牌认证
 
@@ -166,15 +166,15 @@ public function isStateValid(string $state, string $now): bool
 
 | # | 攻击场景 | 对策 | 预期状态码 |
 |---|---|---|---|
-| ATK-01 | CSRF：缺少 state 参数 | required 校验 | 422 |
-| ATK-02 | CSRF：伪造 state 值 | DB 匹配 → 拒绝未知 state | 400 |
+| ATK-01 | CSRF：缺少 state 参数 | 必填校验 | 422 |
+| ATK-02 | CSRF：伪造 state 值 | 与 DB 比对 → 拒绝未知 state | 400 |
 | ATK-03 | 重复使用已用 state | 记录 `used_at` 后不可重用 | 400 |
 | ATK-04 | 劫持合法 state 后重用 | 使用一次后立即失效 | 400 |
 | ATK-05 | 授权码重放 | 通过 `used_oauth_codes` 记录 | 400 |
 | ATK-06 | 无效授权码 | 模拟提供商返回 null | 401 |
 | ATK-07 | 开放重定向注入 | start 不接受 redirect_uri | auth_url 中不含恶意域名 |
 | ATK-08 | 注销后会话重用 | 设置 `revoked_at` → findSession 失败 | 401 |
-| ATK-09 | 无效会话令牌 | DB 匹配 → 拒绝未注册 token | 401 |
+| ATK-09 | 无效会话令牌 | 与 DB 比对 → 拒绝未注册 token | 401 |
 | ATK-10 | 未认证访问 /me | 未设置 Bearer → 401 | 401 |
 | ATK-11 | state 参数中的 SQL 注入 | prepared statement 使其无效 | 400/422 |
 | ATK-12 | 使用其他用户的会话访问 /me | token 与 user_id 绑定 | 不同的 user.id |

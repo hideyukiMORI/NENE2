@@ -14,8 +14,8 @@
 - `POST /cart` — 将商品加入购物车（已有则累加数量）
 - `GET /cart` — 查看购物车内容及合计（X-User-Id 标识用户）
 - `DELETE /cart/{productId}` — 从购物车删除商品
-- `POST /orders` — 下订单（校验库存、减少库存、清空购物车）
-- `GET /orders/{orderId}` — 查看订单详情含明细（仅所有者）
+- `POST /orders` — 下订单（校验库存、扣减库存、清空购物车）
+- `GET /orders/{orderId}` — 查看订单详情及明细（仅所有者）
 
 ---
 
@@ -67,7 +67,7 @@ CREATE TABLE order_items (
 
 ## order_items 中的价格快照
 
-下订单时，当前商品的 `name` 和 `price` 被复制到 `order_items` 中。这保护历史订单不受未来价格变更的影响。
+下订单时，当前商品的 `name` 和 `price` 被复制到 `order_items` 中。这样，历史订单就不会受到日后价格变更的影响。
 
 ```php
 /** @param array<int, array{product_id: int, name: string, price: int, quantity: int}> $items */
@@ -121,7 +121,7 @@ public function addToCart(int $userId, int $productId, int $quantity, string $no
 
 ## 下订单前的库存校验
 
-在减少任何库存之前检查所有商品。库存只扣减了一部分时，回滚很复杂——先校验，再操作：
+在扣减任何库存之前，先检查所有商品。库存只扣减了一部分时，回滚很复杂——先校验，再操作：
 
 ```php
 // 校验所有商品
@@ -153,7 +153,7 @@ $this->repository->clearCart($actorId);
 $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $items));
 ```
 
-合计是在 PHP 中根据连接查询结果计算的，而非在 SQL 中。同样的计算用于购物车预览和存储的订单合计。
+合计是在 PHP 中根据连接查询结果计算的，而非在 SQL 中。购物车预览和存入订单的合计都使用同一种计算方式。
 
 ---
 
@@ -167,8 +167,8 @@ $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $item
 
 | 陷阱 | 解决方案 |
 |------|----------|
-| 重复添加同一商品创建重复行 | `UNIQUE (user_id, product_id)` + 冲突时 UPDATE |
-| 下订单后价格变更破坏历史 | 下单时将 `name` 和 `price` 复制到 `order_items` |
-| 多商品订单失败时库存只被部分扣减 | 先校验所有商品，再全部减少 |
+| 重复添加同一商品会产生重复行 | `UNIQUE (user_id, product_id)` + 冲突时 UPDATE |
+| 下单后的价格变更会破坏历史订单数据 | 下单时将 `name` 和 `price` 复制到 `order_items` |
+| 多商品订单失败时库存只被部分扣减 | 先校验所有商品，再统一扣减库存 |
 | 订单详情返回商品当前价格 | 查询 `order_items.price`，而非 `products.price` |
 | 购物车对所有用户可见 | 始终按 `user_id` 过滤 `cart_items` |

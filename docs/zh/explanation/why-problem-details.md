@@ -22,7 +22,7 @@ Content-Type: application/problem+json
 
 ### 1. 客户端可以通用地处理错误
 
-了解 RFC 9457 的客户端可以显示任何 RFC 9457 API 的 `title` 和 `status`，无需了解特定应用程序。`errors` 等应用特定字段属于附加扩展——它们补充细节，而不会破坏通用处理逻辑。
+支持 RFC 9457 的客户端可以显示任何 RFC 9457 API 所返回错误的 `title` 和 `status`，而无需了解具体的应用程序。`errors` 等应用特定字段属于附加扩展——它们补充细节，而不会破坏通用处理逻辑。
 
 ### 2. `Content-Type: application/problem+json` 是机器可读的
 
@@ -34,8 +34,8 @@ Content-Type: application/problem+json
 
 ### 4. 这是已发布的标准
 
-RFC 9457（RFC 7807 的继承者）是已发布的 IETF 标准，无需为每个 API 消费者单独说明错误格式。
+RFC 9457（取代了 RFC 7807）是已发布的 IETF 标准，无需为每个 API 消费者单独说明错误格式。
 
 ## `nene2.dev` URI 说明
 
-NENE2 的 `type` URI 目前使用 `https://nene2.dev/problems/...` 作为占位域名。在项目投产前，部署者应注册 `nene2.dev` 并在该域名上托管问题文档，或在 `ProblemDetailsResponseFactory` 中将基础 URL 替换为项目特定域名。
+NENE2 的 `type` URI 目前使用 `https://nene2.dev/problems/...` 作为占位域名。在项目投产前，部署者应注册 `nene2.dev` 并在该域名上托管问题类型的说明文档，或在 `ProblemDetailsResponseFactory` 中将基础 URL 替换为项目特定域名。

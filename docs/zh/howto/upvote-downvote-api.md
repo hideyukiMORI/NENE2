@@ -1,6 +1,6 @@
 # 操作指南：点赞/踩票 API
 
-> **FT 参考**：FT347（`NENE2-FT/votelog`）— 每用户点赞/踩票，支持切换取消（同方向投票两次取消投票）、切换方向（原子性上→下），分数聚合（点赞数 − 踩票数），`UNIQUE(user_id, item_id)` 约束，15 tests 全部 PASS。
+> **FT 参考**：FT347（`NENE2-FT/votelog`）— 每用户点赞/踩票，支持切换取消（再次投同方向的票即取消投票）、切换方向（以原子方式从 up 改为 down），分数聚合（点赞数 − 踩票数），`UNIQUE(user_id, item_id)` 约束，15 tests 全部 PASS。
 
 本指南展示如何实现 Reddit/Stack Overflow 风格的投票系统：每个用户每个条目只能投一票，再次投相同方向即可取消投票，也可以改投另一方向。
 
@@ -66,7 +66,7 @@ POST /items/1/vote
 
 ## 切换取消（同方向投票两次）
 
-以**相同方向**投票第二次会取消投票：
+以**相同方向**再次投票会取消该投票：
 
 ```php
 // 第一次投票
@@ -78,7 +78,7 @@ POST /items/1/vote  {"user_id": 42, "direction": "up"}
 → 200  {"vote": null, "score": {"score": 0}}
 ```
 
-`vote: null` 表示用户对该条目没有活跃投票。
+`vote: null` 表示用户当前未对该条目投票。
 
 ## 切换方向
 
@@ -227,5 +227,5 @@ GET /items/1/score
 | `INSERT OR REPLACE` 用于切换方向 | 生成新的 `id` 和 `created_at`；丢失投票历史；破坏审计跟踪 |
 | 切换取消时返回 409 | 切换取消是预期行为，不是错误；返回新的（null）投票状态 |
 | 通过获取所有投票在应用层计算分数 | 每次请求 O(N)；使用单次查询的 SQL 聚合 |
-| 允许 `direction: null` 通过请求体移除投票 | 有歧义；使用切换模式（同方向两次）或单独的 DELETE 端点 |
+| 允许在请求体中传入 `direction: null` 来移除投票 | 有歧义；使用切换模式（同方向两次）或单独的 DELETE 端点 |
 | 分数聚合中省略 `COALESCE` | `SUM()` 在无行匹配时返回 `NULL`；`null − null` 会崩溃或返回错误类型 |

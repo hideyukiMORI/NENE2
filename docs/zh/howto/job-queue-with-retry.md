@@ -3,7 +3,7 @@
 > **FT 参考**：FT255（`NENE2-FT/queuelog`）——带重试和幂等性的后台任务队列
 > **VULN**：FT255——漏洞评估（V-01 至 V-10）
 
-演示基于 SQLite 的持久化任务队列。任务具有优先级，通过 `pending → running → completed|failed` 状态机流转，失败时支持自动重试并可配置重试限制。幂等性密钥防止重复创建任务。包含完整的漏洞评估。
+本指南演示基于 SQLite 的持久化任务队列。任务具有优先级，通过 `pending → running → completed|failed` 状态机流转，失败时支持自动重试，且可配置重试次数上限。幂等性密钥防止重复创建任务。包含完整的漏洞评估。
 
 ---
 
@@ -11,7 +11,7 @@
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
-| `POST` | `/jobs` | 入队任务（可选幂等性密钥） |
+| `POST` | `/jobs` | 将任务入队（可选幂等性密钥） |
 | `GET`  | `/jobs` | 列出任务（可按状态过滤） |
 | `GET`  | `/jobs/{id}` | 获取单个任务 |
 | `POST` | `/jobs/claim` | Worker 认领下一个待处理任务 |
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 ```
 
-`idempotency_key TEXT UNIQUE` 在 DB 层面强制唯一性。`claimed_at`、`worker_id` 和 `error` 可为空——仅在任务进入 `running` 或 `failed` 状态时设置。
+`idempotency_key TEXT UNIQUE` 在 DB 层面强制唯一性。`claimed_at`、`worker_id` 和 `error` 可为空——前两者在任务进入 `running` 状态时设置，`error` 则在某次执行失败时设置（无论任务是重新入队还是变为 `failed`）。
 
 ---
 
@@ -67,7 +67,7 @@ enum JobPriority: int
 }
 ```
 
-使用数值时可以直接用 `ORDER BY priority DESC` 排序。字符串枚举则需要 `CASE` 表达式或优先级查找表。值之间的间距（0, 10, 20, 30）允许插入未来的优先级别而无需重新编号。
+使用数值时可以直接用 `ORDER BY priority DESC` 排序。字符串枚举则需要 `CASE` 表达式或优先级查找表。值之间的间距（0, 10, 20, 30）便于日后插入新的优先级，而无需重新编号。
 
 ---
 
@@ -96,7 +96,7 @@ public function claim(string $workerId, string $now): ?Job
 
 `ORDER BY priority DESC, created_at ASC` 选择优先级最高的任务，同等优先级中选最早创建的（FIFO）。`LIMIT 1` 确保只选一个任务。
 
-此认领是**非原子的**（见 V-06）。单 worker 场景可接受。并发 workers 场景应使用 `BEGIN IMMEDIATE`（SQLite）、`SELECT … LIMIT 1 FOR UPDATE`（MySQL），或带 `changes()` 检查的 `status = 'pending' AND id = ?` 条件 UPDATE。
+此认领是**非原子的**（见 V-06）。单 worker 场景可接受。多个 worker 并发的场景应使用 `BEGIN IMMEDIATE`（SQLite）、`SELECT … LIMIT 1 FOR UPDATE`（MySQL），或带 `changes()` 检查的 `status = 'pending' AND id = ?` 条件 UPDATE。
 
 ---
 
@@ -129,9 +129,9 @@ public function fail(int $id, string $error, string $now): ?Job
 }
 ```
 
-`retry_count < max_retries` 检查是否还有重试次数。有则任务返回 `pending`（清除 `claimed_at`/`worker_id`）并可被再次认领。耗尽则转入终态 `failed`。
+`retry_count < max_retries` 检查是否还有重试次数。如果有，任务会回到 `pending` 状态（清除 `claimed_at`/`worker_id`），可被再次认领。如果重试次数已耗尽，任务会转入终态 `failed`。
 
-重新入队时清除 `claimed_at = NULL` 和 `worker_id = NULL`，使任务对下一个认领它的 worker 看起来像全新的待处理任务。
+重新入队时会设置 `claimed_at = NULL` 和 `worker_id = NULL`，使任务对下一个认领它的 worker 看起来像全新的待处理任务。
 
 ---
 
@@ -173,7 +173,7 @@ pending ──(claim)──→ running ──(complete)──→ completed（终
 
 **风险**：所有端点均未认证。
 
-**影响**：攻击者可以以任意类型和载荷入队任意任务，认领合法任务阻止真实 workers 处理，并在未执行实际工作的情况下标记任务完成或失败。
+**影响**：攻击者可以将任意类型、任意载荷的任务入队，认领合法任务以阻止真正的 worker 处理，并在未执行实际工作的情况下标记任务完成或失败。
 
 **结论**：⚠️ EXPOSED——添加认证。Worker 端点（`/jobs/claim`、`/jobs/{id}/complete`、`/jobs/{id}/fail`）应要求 worker API 密钥或 JWT。入队应限于经认证的生产者。
 
@@ -181,7 +181,7 @@ pending ──(claim)──→ running ──(complete)──→ completed（终
 
 ### V-02 — 任务类型为任意字符串：不强制白名单
 
-**风险**：`type` 接受任意非空字符串。攻击者可以入队系统不处理的类型的任务（例如 `"DROP TABLE"`、`"shutdown"`、`"admin_task"`）。
+**风险**：`type` 接受任意非空字符串。攻击者可以将系统不支持的类型的任务入队（例如 `"DROP TABLE"`、`"shutdown"`、`"admin_task"`）。
 
 **影响**：如果 worker 基于 `type` 分发（例如 `match($job->type) { ... }`），未知类型会被静默跳过或触发意外的默认处理器。
 
@@ -197,15 +197,15 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 ### V-03 — 优先级操控：攻击者设置 `critical` 优先级
 
-**攻击**：以 `"priority": "critical"` 入队任务，抢占所有现有任务。
+**攻击**：将任务以 `"priority": "critical"` 入队，插到所有优先级较低的待处理任务之前。
 
 ```json
 {"type": "spam", "payload": {}, "priority": "critical"}
 ```
 
-**观察结果**：请求以 `201` 成功。垃圾任务现在排在队列最前面，在所有合法高优先级任务之前被认领。
+**观察结果**：请求成功，返回 `201`。垃圾任务现在排在队列最前面，在所有合法高优先级任务之前被认领。
 
-**结论**：⚠️ EXPOSED——限制谁可以设置高优先级。没有提升权限的生产者应限制为 `low` 或 `medium`。对未认证调用者拒绝 `critical`。
+**结论**：⚠️ EXPOSED——限制谁可以设置高优先级。未获得更高信任级别的生产者应限制为 `low` 或 `medium`。对未认证调用者拒绝 `critical`。
 
 ---
 
@@ -213,7 +213,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 **攻击**：提交带有 `"worker_id": "legitimate-worker-1"` 的认领请求。
 
-**观察结果**：认领成功——任务被分配给欺骗的 worker ID。合法 worker 无法将其与自己的认领区分。
+**观察结果**：认领成功——任务被分配给伪造的 worker ID。合法 worker 无法将其与自己的认领区分开。
 
 **结论**：⚠️ EXPOSED——`worker_id` 应从经认证的身份（API 密钥 → worker 名称）派生，而非由调用者提供。永远不要信任调用者提供的 worker ID。
 
@@ -221,7 +221,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 ### V-05 — 任务状态接管：任何调用者都能完成/失败任何运行中的任务
 
-**攻击**：完成或失败一个由不同 worker 认领的任务。
+**攻击**：将其他 worker 认领的任务标记为完成或失败。
 
 ```bash
 # Worker A 认领任务 1；攻击者在 Worker A 完成前标记完成：
@@ -236,9 +236,9 @@ POST /jobs/1/complete
 
 ### V-06 — 认领时的竞态条件：非原子 SELECT + UPDATE
 
-**风险**：`claim()` 执行 `SELECT … LIMIT 1` 然后 `UPDATE … WHERE id = ?`。两个并发 workers 可能在任一更新前都选中同一任务。
+**风险**：`claim()` 执行 `SELECT … LIMIT 1` 然后 `UPDATE … WHERE id = ?`。两个并发的 worker 可能在任一更新前都选中同一任务。
 
-**攻击**：两个 workers 都看到任务 1 为 `pending`，都将其更新为 `running`，都执行该任务。第二次更新赢得 `worker_id` 列，但任务运行了两次。
+**攻击**：两个 worker 都看到任务 1 为 `pending`，都将其更新为 `running`，都执行该任务。`worker_id` 的最终值由第二次更新决定，但任务运行了两次。
 
 **结论**：⚠️ EXPOSED——使用原子认领模式：
 ```sql
@@ -254,7 +254,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 
 **风险**：`payload` 接受任意 JSON 对象，无大小校验。
 
-**影响**：当 workers 获取任务或列出队列时，多兆字节的载荷会消耗存储和内存。
+**影响**：当 worker 获取任务或列出队列时，数 MB 的载荷会消耗存储和内存。
 
 **结论**：⚠️ EXPOSED——添加载荷大小检查（例如 `strlen($json) > 65536 → 422`）。以请求大小限制中间件作为外层上限。
 
@@ -268,7 +268,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 {"type": "'; DROP TABLE jobs; --", "payload": {}}
 ```
 
-**观察结果**：值作为参数化 `?` 占位符绑定。注入以字面文本存储在数据库中；SQL 从未执行。
+**观察结果**：值绑定到参数化查询的 `?` 占位符。注入内容以字面文本存储在数据库中，其中的 SQL 从未执行。
 
 **结论**：🚫 BLOCKED——参数化查询防止 SQL 注入。
 
@@ -288,7 +288,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 
 **风险**：`POST /jobs/{id}/fail` 中 worker 的错误消息存储在 `error` 列中，并在所有列表/获取响应中返回。
 
-**影响**：workers 提交的内部错误消息（堆栈跟踪、DB 连接字符串、内部文件路径）对 `GET /jobs` 的任何调用者可见。
+**影响**：worker 提交的内部错误消息（堆栈跟踪、DB 连接字符串、内部文件路径）对 `GET /jobs` 的任何调用者可见。
 
 **结论**：⚠️ EXPOSED——存储前对错误消息进行脱敏（去除敏感细节）。在列表/获取响应中将 `error` 字段可见性限制为管理员角色。
 
@@ -309,8 +309,8 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 | V-09 | 幂等性密钥碰撞/枚举 | ⚠️ PARTIALLY BLOCKED |
 | V-10 | 列表中的错误消息泄露 | ⚠️ EXPOSED |
 
-**生产前必须修复的关键问题**：
-1. **V-01** — 为生产者和 workers 添加认证（单独的认证级别）
+**投入生产环境前必须修复的关键问题**：
+1. **V-01** — 为生产者和 worker 添加认证（单独的认证级别）
 2. **V-02** — 根据已知白名单校验 `type`
 3. **V-03 / V-04 / V-05** — 从经认证的会话派生 worker 身份；添加 `worker_id` 所有权检查
 4. **V-06** — 使用原子认领（`UPDATE … WHERE … AND status='pending'` + `changes() = 1`）
@@ -323,4 +323,4 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 - [`notification-queue.md`](notification-queue.md) — 通知队列 API（notiflog FT214）
 - [`idempotency.md`](idempotency.md) — POST 请求的幂等性密钥模式
 - [`dead-letter-queue.md`](dead-letter-queue.md) — 带重试的死信队列（deadletterlog FT72）
-- [`transactions.md`](transactions.md) — 在事务中包裹队列操作
+- [`transactions.md`](transactions.md) — 用事务包裹队列操作

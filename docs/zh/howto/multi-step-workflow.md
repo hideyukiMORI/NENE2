@@ -43,7 +43,7 @@ CREATE TABLE workflow_actions (
 | `POST` | `/workflows/{id}/steps` | 追加步骤（自动排序） |
 | `POST` | `/runs` | 启动新的运行（从步骤 1 开始） |
 | `GET` | `/runs/{id}` | 获取运行状态和完整动作历史 |
-| `POST` | `/runs/{id}/approve` | 审批当前步骤 |
+| `POST` | `/runs/{id}/approve` | 批准当前步骤 |
 | `POST` | `/runs/{id}/reject` | 拒绝 → 终止运行 |
 
 ## 状态机
@@ -115,6 +115,6 @@ ORDER BY wa.id ASC
 ## 关键设计决策
 
 - **仅追加步骤**：`step_order` 单调递增；创建后不允许重新排序。
-- **拒绝立即终止**：任何步骤的拒绝都会结束运行（不允许部分审批）。
+- **拒绝立即终止**：拒绝任一步骤都会结束运行（不允许部分批准）。
 - **已完成/已拒绝运行的 `current_step_id = NULL`**——使用 `status` 区分两者。
 - **启动运行需要至少一个步骤**：如果工作流没有步骤则返回 409。

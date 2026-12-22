@@ -66,7 +66,7 @@ private function listTasks(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ProjectNotFoundException` 注册为异常处理器，映射到 `404 Not Found`。这意味着当项目 99 不存在时，`/projects/99/tasks` 返回 `404`——与任务不存在时的状态相同。调用方无法从状态码区分"项目不存在"和"任务不存在"，需读取 Problem Details 的 `detail` 字段。
+已注册的异常处理器会将 `ProjectNotFoundException` 映射为 `404 Not Found`。这意味着当项目 99 不存在时，`/projects/99/tasks` 返回 `404`——与任务不存在时的状态相同。调用方无法从状态码区分"项目不存在"和"任务不存在"，需读取 Problem Details 的 `detail` 字段。
 
 任务仓储层也在 SQL 层强制执行项目作用域：
 
@@ -162,13 +162,13 @@ if (isset($body['priority'])) {
 }
 ```
 
-`is_numeric()` 会放行 `"1"` 和 `1.0`——对于仅限整数的严格校验，使用 `is_int()`。注意：`priority` 在创建时可选（默认为 `0`）；在 PATCH 时，同样的检查适用于 `array_key_exists('priority', $body)` 块内部。
+`is_numeric()` 会放行 `"1"` 和 `1.0`——对于仅限整数的严格校验，使用 `is_int()`。注意：`priority` 在创建时可选（默认为 `0`）；在 PATCH 时，同样的检查在 `array_key_exists('priority', $body)` 块内执行。
 
 ---
 
 ## 状态白名单校验
 
-状态在到达 DB 之前会针对显式白名单进行校验：
+状态在写入 DB 之前，会先对照显式白名单进行校验：
 
 ```php
 $validStatuses = ['open', 'in_progress', 'done'];
@@ -177,7 +177,7 @@ if (!is_string($body['status']) || !in_array($body['status'], $validStatuses, tr
 }
 ```
 
-`in_array(..., true)` 严格比较确保值是等于某个允许状态的字符串。DB `CHECK` 约束提供第二层防御，但应用层检查会返回带有有意义错误信息的结构化 `422`，而非原始 DB 错误。
+`in_array(..., true)` 的严格比较可确保该值是字符串，且等于某个允许的状态。DB `CHECK` 约束提供第二层防御，但应用层检查会返回结构化的 `422` 并附上有意义的错误信息，而非原始 DB 错误。
 
 ---
 
@@ -196,7 +196,7 @@ if ($status !== null && !in_array($status, $validStatuses, true)) {
 }
 ```
 
-`QueryStringParser::string()` 在参数不存在时返回 `null`——不应用过滤。无效值返回 `422 Unprocessable Entity`，而非静默返回空列表。
+`QueryStringParser::string()` 在参数不存在时返回 `null`，因此不进行过滤。无效值返回 `422 Unprocessable Entity`，而非静默返回空列表。
 
 仓储层动态构建 WHERE 子句：
 
@@ -220,13 +220,13 @@ public function findByProject(int $projectId, ?string $status = null, int $limit
 }
 ```
 
-任务按 `priority DESC`（优先级高的在前）排序，然后按 `created_at ASC`（同优先级中，旧任务在前）排序。
+任务先按 `priority DESC` 排序（优先级高的在前），再按 `created_at ASC` 排序（优先级相同时，较早创建的在前）。
 
 ---
 
 ## DELETE 返回 `204 No Content`
 
-DELETE 响应不携带请求体。`JsonResponseFactory::createEmpty(204)` 生成 `204 No Content` 响应：
+DELETE 响应不携带响应体。`JsonResponseFactory::createEmpty(204)` 生成 `204 No Content` 响应：
 
 ```php
 private function deleteTask(ServerRequestInterface $request): ResponseInterface
@@ -252,7 +252,7 @@ public function delete(int $projectId, int $taskId): void
 }
 ```
 
-如果任务不存在（或归属于不同项目），会抛出 `TaskNotFoundException` → 在任何 DELETE 执行之前返回 `404 Not Found`。
+如果任务不存在（或归属于不同项目），会在执行任何 DELETE 之前抛出 `TaskNotFoundException`，客户端收到 `404 Not Found`。
 
 ---
 
@@ -261,13 +261,13 @@ public function delete(int $projectId, int $taskId): void
 | 内置功能 | 用途 |
 |---|---|
 | `PaginationQueryParser::parse()` | 读取 `?limit=` 和 `?offset=`，带安全默认值 |
-| `PaginationResponse` | 生成 `{ items, total, limit, offset }` 信封 |
+| `PaginationResponse` | 生成 `{ items, total, limit, offset }` 封装结构 |
 | `ValidationException` / `ValidationError` | 带 `errors` 数组的结构化 `422` |
 | `QueryStringParser::string()` | 读取命名查询字符串参数，不存在时返回 `null` |
 | `JsonRequestBodyParser::parse()` | 解码 JSON 请求体 |
 | `JsonResponseFactory::create()` | 编码 JSON 响应 |
-| `JsonResponseFactory::createEmpty()` | 生成无请求体的响应（例如 `204`） |
-| `Router::PARAMETERS_ATTRIBUTE` | 从请求中获取路径参数 |
+| `JsonResponseFactory::createEmpty()` | 生成无响应体的响应（例如 `204`） |
+| `Router::PARAMETERS_ATTRIBUTE` | 用于读取路径参数的请求属性键 |
 
 ---
 

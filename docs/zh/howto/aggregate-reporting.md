@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT245（`NENE2-FT/agglog`）——聚合报表 API
 
-演示一个多维聚合报表 API，将单一订单表切分为汇总总量、每日明细、状态分布和热门商品——全部支持可选的日期范围过滤，使用 `COALESCE` 实现零安全聚合，以及 `COUNT(CASE WHEN...)` 实现无子查询的条件计数。
+演示一个多维聚合报表 API，从单一订单表得出汇总总计、每日明细、状态分布和热门商品——全部支持可选的日期范围过滤，并使用 `COALESCE` 实现 `NULL` 安全的聚合，使用 `COUNT(CASE WHEN...)` 实现无需子查询的条件计数。
 
 ---
 
@@ -14,7 +14,7 @@
 | `GET` | `/reports/summary` | 总订单数、收入、平均订单金额、已完成数量 |
 | `GET` | `/reports/daily` | 每日收入和订单数量 |
 | `GET` | `/reports/by-status` | 按状态分组的订单数量和收入 |
-| `GET` | `/reports/top-items` | 按收入排名的热门商品（有限制，已排名） |
+| `GET` | `/reports/top-items` | 按收入排名的热门商品（限制条数，按排名返回） |
 
 ---
 
@@ -55,7 +55,7 @@ $row = $this->db->fetchOne(
 
 `COUNT(CASE WHEN status = 'completed' THEN 1 END)` ——无需子查询或第二次扫描，只计算 `status = 'completed'` 的行。`CASE WHEN` 对不匹配的行返回 `NULL`；`COUNT` 忽略 `NULL`，因此只统计已完成的订单。
 
-这等价于过滤型 `COUNT`，但在单次扫描中运行，比针对每个状态分别查询更高效。
+这等价于带过滤条件的 `COUNT`，但只需一次扫描，比针对每个状态分别查询更高效。
 
 ---
 
@@ -73,7 +73,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`substr(created_at, 1, 10)` 从 ISO 日期时间字符串中提取前 10 个字符（`YYYY-MM-DD`），将同一日历日的所有事件分组。这是 SQLite 中 `strftime('%Y-%m-%d', created_at)` 的替代方案，适用于固定前缀的 ISO 8601 格式时间戳字符串。
+`substr(created_at, 1, 10)` 从 ISO 日期时间字符串中提取前 10 个字符（`YYYY-MM-DD`），使 `GROUP BY` 将同一日历日的所有订单归为一组。这是 SQLite 中 `strftime('%Y-%m-%d', created_at)` 的替代方案，适用于固定前缀的 ISO 8601 格式时间戳字符串。
 
 `GROUP BY date` 使用别名——SQLite 支持在 `GROUP BY` 中使用别名（与某些需要重复表达式的其他数据库不同）。
 
@@ -142,7 +142,7 @@ private function dateFilter(?string $from, ?string $to): array
 }
 ```
 
-当 `from` 和 `to` 都为 `null` 时，`$where` 为 `''`——扫描整张表。调用者在查询执行前将 `{$where}` 嵌入 SQL 字符串。实际值仍然是参数化的（`?`）——只有 `WHERE` 关键字部分通过字符串插值。
+当 `from` 和 `to` 都为 `null` 时，`$where` 为 `''`——扫描整张表。调用者在查询执行前将 `{$where}` 嵌入 SQL 字符串。实际值仍然是参数化的（`?`）——只有 `WHERE` 子句的文本（包括其中的占位符）是通过字符串插值嵌入的。
 
 ---
 
@@ -163,7 +163,7 @@ private function isValidDate(string $date): bool
 
 两步验证：
 1. `preg_match` ——快速拒绝不匹配格式的输入，无需创建日期对象。
-2. `createFromFormat` + 往返 `format()` ——检测语义无效的日期，如 `2026-02-30`（如果只用正则验证，PHP 会将其溢出为 `2026-03-02`）。
+2. `createFromFormat` + 往返 `format()` ——检测语义无效的日期，如 `2026-02-30`（它能通过正则验证，而 PHP 会将其静默顺延为 `2026-03-02`）。
 
 日期范围方向也会被验证：
 ```php
@@ -191,4 +191,4 @@ if ($from !== null && $to !== null && $from > $to) {
 - [`event-analytics-api.md`](event-analytics-api.md) ——带 `json_extract()`、`COUNT(DISTINCT)` 分组的 JSON blob 分析
 - [`cqrs-pattern.md`](cqrs-pattern.md) ——使用 SQL VIEW 作为订单聚合的读模型
 - [`credit-ledger.md`](credit-ledger.md) ——`COALESCE(SUM(amount * direction), 0)` 余额计算
-- [`admin-report-aggregation.md`](admin-report-aggregation.md) ——管理员范围的聚合模式
+- [`admin-report-aggregation.md`](admin-report-aggregation.md) ——面向管理员的聚合模式

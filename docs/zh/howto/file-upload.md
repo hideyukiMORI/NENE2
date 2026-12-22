@@ -8,7 +8,7 @@ base64 编码会将负载大小增加约 33%。一个 2 MiB 的文件会变成�
 
 NENE2 默认的 `requestMaxBodyBytes` 为 **1 MiB**。这意味着超过约 750 KB 的文件在路由处理程序被调用之前就会被拒绝，返回 `413 Request Entity Too Large`。
 
-**始终将 `requestMaxBodyBytes` 设置为预期文件大小上限的至少 1.4 倍：**
+**始终将 `requestMaxBodyBytes` 至少设置为预期文件大小上限的 1.4 倍：**
 
 ```php
 new RuntimeApplicationFactory(
@@ -28,7 +28,7 @@ new RuntimeApplicationFactory(
 
 ## MIME 类型检测——永远不要信任客户端
 
-始终使用 `finfo_buffer()` 从实际解码字节中检测 MIME 类型。永远不要依赖客户端提供的 `Content-Type` 请求头或文件扩展名——两者都可以被伪造。
+始终使用 `finfo_buffer()` 根据解码后的实际字节检测 MIME 类型。永远不要依赖客户端提供的 `Content-Type` 请求头或文件扩展名——两者都可以被伪造。
 
 ```php
 $bytes = base64_decode($base64Content, strict: true);
@@ -45,7 +45,7 @@ if (!in_array($mime, $allowed, true)) {
 }
 ```
 
-这可以正确拒绝以 `avatar.jpg` 上传的 PHP 脚本——`finfo` 读取的是实际字节，而非文件名。
+这可以正确拒绝以 `avatar.jpg` 为文件名上传的 PHP 脚本——`finfo` 读取的是实际字节，而非文件名。
 
 ## 文件大小校验
 
@@ -97,7 +97,7 @@ file_put_contents($storageDir . '/' . $stored, $bytes);
 
 ## PHP 异常属性名冲突
 
-扩展内置异常类时，不要声明名为 `$code`、`$message`、`$file` 或 `$line` 的 readonly 属性——这些在基类中是非 readonly 的，PHP 会抛出致命错误：
+扩展内置异常类时，不要声明名为 `$code`、`$message`、`$file` 或 `$line` 的 readonly 属性——这些属性在基类中不是 readonly，因此 PHP 会抛出致命错误：
 
 ```php
 // 致命错误：Cannot redeclare non-readonly property Exception::$code

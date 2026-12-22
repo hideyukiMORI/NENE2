@@ -10,10 +10,10 @@
 
 | 方法 | 路径 | 描述 |
 |----------|---------------|-----------------------------------------------|
-| `POST` | `/items` | 创建单个条目 |
-| `GET` | `/items/{id}` | 获取单个条目 |
-| `POST` | `/items/bulk` | 批量创建条目（部分成功） |
-| `DELETE` | `/items/bulk` | 按 ID 批量删除条目（部分成功） |
+| `POST` | `/items` | 创建单个项目 |
+| `GET` | `/items/{id}` | 获取单个项目 |
+| `POST` | `/items/bulk` | 批量创建项目（部分成功） |
+| `DELETE` | `/items/bulk` | 按 ID 批量删除项目（部分成功） |
 
 > **路由顺序**：`/items/bulk` 必须在 `/items/{id}` 之前注册，以防止字面量段 `bulk` 被捕获为路径参数。
 
@@ -102,7 +102,7 @@ public function bulkCreate(array $inputs, string $now): BulkResult
 **关键决策**：
 - 验证失败时 `continue`：失败的项目不中止循环。
 - 错误条目中包含 `$index`：客户端知道输入数组中的哪个位置失败了。
-- SKU 唯一性在 INSERT 之前于 PHP 中检查（`skuExists()`），而非从数据库异常捕获。这提供了更清晰的应用级错误消息，而非原始约束违规。
+- SKU 唯一性在 INSERT 之前就在 PHP 中检查（`skuExists()`），而不是靠捕获数据库异常来判断。这样可以给出更清晰的应用级错误消息，而不是原始的约束冲突错误。
 - 所有成功的 INSERT 共享相同的 `$now` 时间戳：批次被视为单一时间点。
 
 ---
@@ -129,7 +129,7 @@ public function bulkDelete(array $ids): array
 }
 ```
 
-未找到的 ID 被追踪但不中止操作。响应让调用者审计哪些 ID 实际被删除，哪些已经不存在。这里返回 200（而非 207）是合理的，因为所有请求的删除要么成功，要么已经不存在——没有"错误"状态。
+未找到的 ID 被追踪但不中止操作。响应让调用者审计哪些 ID 实际被删除，哪些已经不存在。这里返回 200（而非 207）是合理的，因为请求中的每个项目要么已被删除，要么原本就不存在——没有"错误"状态。
 
 ---
 
@@ -165,7 +165,7 @@ private function bulkCreate(ServerRequestInterface $request): ResponseInterface
 | 全部失败 | `207 Multi-Status` | 完全失败——`created` 数组为空 |
 | 无 `items` 数组 | `422 Unprocessable Entity` | 格式错误的请求 |
 
-`207` 告知客户端：_不要假设成功——检查响应体_。看到 `201` 的客户端可以假设所有项目都已处理；看到 `207` 的客户端必须检查 `errors`。
+`207` 告知客户端：_不要假设成功——检查响应体_。看到 `201` 的客户端可以假设所有项目都已创建成功；看到 `207` 的客户端必须检查 `errors`。
 
 **为什么部分失败不返回 422？** `422` 表示整个请求被拒绝。部分成功的批量端点确实成功处理了一些输入，因此 `422` 会产生误导。
 
@@ -191,7 +191,7 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`array_filter($body['ids'], 'is_int')` 静默丢弃 IDs 数组中的非整数值。这是一个设计选择：格式错误的 ID 被忽略而不会导致 422。另一种方法是在任何 ID 为非整数时拒绝整个请求。
+`array_filter($body['ids'], 'is_int')` 静默丢弃 ID 数组中的非整数值。这是一个设计选择：格式错误的 ID 被忽略而不会导致 422。另一种方法是在任何 ID 为非整数时拒绝整个请求。
 
 ---
 
@@ -246,16 +246,16 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 
 | 方案 | 行为 | 适用场景 |
 |---|---|---|
-| 全有或全无 | 任何失败都回滚所有 | 金融、库存——需要一致性 |
+| 全有或全无 | 任一项目失败即全部回滚 | 金融、库存——需要一致性 |
 | 部分成功（本模式） | 每个项目独立处理 | 导入/导出、数据摄取 |
-| 即发即忘队列 | 异步处理，延迟结果 | 大批次、后台任务 |
+| 即发即忘队列 | 异步处理，结果稍后返回 | 大批次、后台任务 |
 
-当项目彼此独立时，部分成功是适当的。如果项目 A 的成功依赖于项目 B 的成功（例如，在项目间转移库存），则改用全有或全无的事务。
+当项目彼此独立时，适合采用部分成功模式。如果项目 A 的成功依赖于项目 B 的成功（例如，在项目间转移库存），则改用全有或全无的事务。
 
 ---
 
 ## 相关操作指南
 
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) ——原子全有或全无多次写入
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) ——全有或全无的原子性多次写入
 - [`job-queue-with-retry.md`](job-queue-with-retry.md) ——通过作业队列进行异步批量处理
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) ——每个项目的明确 DTO 白名单
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) ——为每个项目使用显式 DTO 白名单

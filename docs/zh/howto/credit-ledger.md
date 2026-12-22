@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT234（`NENE2-FT/creditslog`）——积分账本 API
 
-演示一个 append-only 积分账本，余额从不直接存储——它们在查询时通过 `SUM(amount * direction)` 计算得出。支持积累积分、消费积分（带透支保护）、通过唯一键的幂等积累，以及可过滤的交易历史。
+本指南演示一个 append-only 积分账本，余额从不直接存储，而是在查询时通过 `SUM(amount * direction)` 计算得出。它支持积累积分、消费积分（带透支保护）、基于唯一键的幂等积累，以及可过滤的交易历史。
 
 ---
 
@@ -19,7 +19,7 @@
 
 ## 账本模型：使用 `direction` 而非带符号的金额
 
-不存储正负金额，每笔交易存储正数 `amount` 和有符号的 `direction`（积累为 `+1`，消费为 `-1`）：
+每笔交易不存储带正负号的金额，而是存储正数 `amount` 和带符号的 `direction`（积累为 `+1`，消费为 `-1`）：
 
 ```sql
 CREATE TABLE IF NOT EXISTS credit_transactions (
@@ -45,7 +45,7 @@ CREATE INDEX IF NOT EXISTS idx_credit_transactions_user ON credit_transactions (
 
 ## 余额计算
 
-余额在读取时计算——从不更新 `balance` 列：
+余额在读取时计算——不存在需要更新的 `balance` 列：
 
 ```php
 public function balance(string $userId): int
@@ -104,7 +104,7 @@ public function earn(string $userId, int $amount, string $description, ?string $
 }
 ```
 
-`idempotency_key` 上的 `UNIQUE` 约束使数据库成为权威——应用捕获 `DatabaseConstraintException` 并重新获取已有行。这避免了先查询后插入的竞争条件：两个并发的相同键重试只会导致一个 INSERT 成功。
+`idempotency_key` 上的 `UNIQUE` 约束使数据库成为最终判定依据——应用捕获 `DatabaseConstraintException` 并重新获取已有行。这避免了先查询后插入的竞争条件：两个使用相同键的并发重试中，只有一个 INSERT 会成功。
 
 ---
 
@@ -137,9 +137,9 @@ try {
 }
 ```
 
-`409 Conflict` 优于 `422 Unprocessable Entity`，因为请求是有效的——是余额状态阻止了它。积累更多积分后重试的调用者会成功。
+`409 Conflict` 优于 `422 Unprocessable Entity`，因为请求本身是有效的——只是当前余额不足以让它成功。调用者积累更多积分后重试即可成功。
 
-> **并发说明**：余额检查和插入没有包装在事务中。两个并发的消费请求可能都读取到足够的余额并都插入，导致余额变为负数。将其包装在带 `SELECT ... FOR UPDATE`（MySQL/PostgreSQL）的事务中，或使用 SQLite 的序列化写入来保证并发正确性。
+> **并发说明**：余额检查和插入没有包装在事务中。两个并发的消费请求可能都读取到足够的余额并都插入，导致余额变为负数。将其包装在带 `SELECT ... FOR UPDATE`（MySQL/PostgreSQL）的事务中，或利用 SQLite 的串行化写入来保证并发正确性。
 
 ---
 
@@ -188,7 +188,7 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 | `amount` | 始终为正；`CHECK(amount > 0)` 强制执行 |
 | `direction` | `+1`（积累）或 `-1`（消费）；`CHECK(direction IN (1, -1))` |
 | `type` | 人类可读标签：`earn`、`spend`、`adjust`；`CHECK` 允许列表 |
-| `idempotency_key` | 可选的 `UNIQUE` 键，用于重试安全的积累操作 |
+| `idempotency_key` | 可选的 `UNIQUE` 键，使积累操作可以安全重试 |
 | `description` | 交易的自由文本备注 |
 
 没有 `balance` 列——当前余额始终从账本中推导。

@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT304（`NENE2-FT/salelog`）——限时特卖 API：时间窗口校验（特卖未开始 → 422，已结束 → 422），`UNIQUE(sale_id, user_id)` 防止重复购买，售罄库存检查，负价格/零数量 → 422，拒绝日期倒置，ATK-01 至 ATK-12 全部阻断，29 个测试 / 42 个断言全部通过。
 
-本指南展示如何构建限时特卖系统，用户在时间窗口内购买限量商品，并具备竞态条件防护和攻击防御。
+本指南展示如何构建限时特卖系统：用户可在时间窗口内购买限量商品，系统具备竞态条件防护和攻击防御能力。
 
 ## 数据库结构
 
@@ -31,7 +31,7 @@ CREATE TABLE purchases (
 );
 ```
 
-`CHECK (quantity > 0)` 和 `CHECK (price >= 0)` 在 DB 层面执行业务规则。`UNIQUE(sale_id, user_id)` 防止同一用户对同一特卖重复购买——即使在并发请求下也有效。
+`CHECK (quantity > 0)` 和 `CHECK (price >= 0)` 在 DB 层面强制执行业务规则。`UNIQUE(sale_id, user_id)` 防止同一用户对同一特卖重复购买——即使在并发请求下也有效。
 
 ## 端点
 
@@ -39,7 +39,7 @@ CREATE TABLE purchases (
 |------|------|------|------|
 | `POST` | `/products` | — | 创建商品 |
 | `POST` | `/sales` | — | 创建限时特卖 |
-| `GET` | `/sales` | — | 列出有效特卖 |
+| `GET` | `/sales` | — | 列出进行中的特卖 |
 | `GET` | `/sales/{id}` | — | 获取特卖详情 |
 | `POST` | `/sales/{id}/purchase` | `X-User-Id` | 购买（时间检查） |
 
@@ -60,7 +60,7 @@ if ($endsAt <= $startsAt) {
 应用层校验强制执行的三条规则（前两条同时由 DB `CHECK` 约束保证）：
 - `price >= 0` — 允许免费特卖（`0`），不允许负价格
 - `quantity > 0` — 无法创建零数量特卖
-- `ends_at > starts_at` — 拒绝时间倒置
+- `ends_at > starts_at` — 拒绝时间倒置或相等
 
 ## 购买——时间窗口检查
 
@@ -99,7 +99,7 @@ try {
 }
 ```
 
-DB 的 `UNIQUE(sale_id, user_id)` 约束是竞态条件的最终防线。首次购买成功（201）；任何重复购买返回 409 Conflict。
+DB 的 `UNIQUE(sale_id, user_id)` 约束是防止并发重复购买的最终防线。首次购买成功（201）；任何重复购买返回 409 Conflict。
 
 ## 用户 ID 校验
 
@@ -117,7 +117,7 @@ if ($user === null) {
 ```
 
 - 缺少或非数字的 `X-User-Id` → 400
-- 不存在的用户 ID → 404（IDOR 防护——无法以幽灵用户身份购买）
+- 不存在的用户 ID → 404（IDOR 防护——无法以不存在的用户身份购买）
 
 ---
 
@@ -140,14 +140,14 @@ if ($user === null) {
 ### ATK-03 — 非数字 X-User-Id 请求头 🚫 BLOCKED
 
 **攻击**：`X-User-Id: admin`（字符串值）。
-**结果**：BLOCKED — `ctype_digit()` 检查拒绝非数字值；不返回 201。
+**结果**：BLOCKED — `ctype_digit()` 检查拒绝非数字值 → 400。
 
 ---
 
 ### ATK-04 — URL 中的负数特卖 ID 🚫 BLOCKED
 
 **攻击**：`POST /sales/-1/purchase`。
-**结果**：BLOCKED — 负数 ID 查不到任何特卖；不返回 201。
+**结果**：BLOCKED — 负数 ID 查不到任何特卖，因此购买会被拒绝（不会返回 201）。
 
 ---
 
@@ -174,7 +174,7 @@ if ($user === null) {
 
 ### ATK-08 — 耗尽库存后购买 🚫 BLOCKED
 
-**攻击**：创建 `quantity=1` 的特卖；Alice 购买后；Bob 尝试购买。
+**攻击**：创建 `quantity=1` 的特卖；Alice 购买后，Bob 尝试购买。
 **结果**：BLOCKED — 库存检查 `purchaseCount >= quantity` → Bob 收到 422 `"sold out"`。
 
 ---
@@ -234,11 +234,11 @@ if ($user === null) {
 | 反模式 | 风险 |
 |--------|------|
 | 信任客户端提供的时间戳进行时间检查 | 客户端发送过去/未来的时间戳绕过窗口 |
-| 无 `UNIQUE(sale_id, user_id)` | 并发请求允许同一用户在高负载下购买两次 |
+| 无 `UNIQUE(sale_id, user_id)` | 高负载下，同一用户可通过并发请求购买两次 |
 | 无竞态条件防护的库存检查 | 在库存检查和插入之间，另一个请求可能耗尽库存 |
 | 允许 API 创建 quantity=0 的特卖 | 零数量特卖永远无法购买；容易造成混淆的边界情况 |
 | 允许 price=-999 | 负价格购买会向买家付款而非收款 |
-| 无用户存在检查 | 幽灵用户 ID（不在 DB 中）绕过审计追踪 |
+| 不检查用户是否存在 | 幽灵用户 ID（不在 DB 中）绕过审计追踪 |
 | `$endsAt >= $startsAt`（允许相等） | 开始/结束相等会创建零时长窗口——立即过期 |
-| 接受非数字 X-User-Id | `"admin"` 字符串转为 `(int)` 变成 `0`；绕过认证 |
+| 接受非数字 X-User-Id | 字符串 `"admin"` 经 `(int)` 转换后变为 `0`，从而绕过认证 |
 | 时间窗口错误返回 409 | 时间违规是业务校验失败（422），而非状态冲突 |

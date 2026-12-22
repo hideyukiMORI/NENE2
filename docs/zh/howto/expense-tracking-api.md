@@ -1,6 +1,6 @@
 # 操作指南：支出追踪 API
 
-> **FT 参考**：FT311（`NENE2-FT/expenselog`）——支出追踪：YYYY-MM-DD 日期格式校验，分类为开放字符串（无枚举），按类别月度汇总聚合，带 limit/offset 的偏移分页，PATCH 部分更新（仅更新提供的字段），日期范围过滤，静态路由 `/summary` 注册在动态 `/{id}` 之前，34 个测试 / 67 个断言全部通过。
+> **FT 参考**：FT311（`NENE2-FT/expenselog`）——支出追踪：YYYY-MM-DD 日期格式校验，类别为开放字符串（无枚举），按类别月度汇总聚合，带 limit/offset 的偏移分页，PATCH 部分更新（仅更新提供的字段），日期范围过滤，静态路由 `/summary` 注册在动态 `/{id}` 之前，34 个测试 / 67 个断言全部通过。
 
 本指南展示如何构建支持日期过滤、类别聚合、分页和部分更新的支出追踪 API。
 
@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_expenses_date     ON expenses (date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
 ```
 
-`date` 和 `category` 上的索引支持快速过滤。`amount` 使用整数分为单位以避免浮点精度问题。
+`date` 和 `category` 上的索引支持快速过滤。`amount` 以分为单位存储为整数，以避免浮点精度问题。
 
 ## 端点
 
@@ -44,7 +44,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
 }
 ```
 
-仅接受严格的 `YYYY-MM-DD` 格式。带时间组件或时区偏移的 ISO 8601 字符串会被拒绝。
+仅接受严格的 `YYYY-MM-DD` 格式。带时间部分或时区偏移的 ISO 8601 字符串会被拒绝。
 
 ## 类别——开放字符串（无枚举）
 
@@ -57,7 +57,7 @@ if ($category === null) {
 }
 ```
 
-类别是自由格式字符串（非封闭枚举）。任何非空字符串均有效，允许使用 `"food"`、`"transport"`、`"entertainment"` 等类别，无需修改 schema。
+类别是自由格式字符串（非封闭枚举）。任何非空字符串均有效，允许使用 `"food"`、`"transport"`、`"entertainment"` 等类别，无需修改数据库结构。
 
 ## 月度汇总——YYYY-MM 格式
 
@@ -126,7 +126,7 @@ $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 | 反模式 | 风险 |
 |--------|------|
 | 在 `/expenses/summary` 之前注册 `/expenses/{id}` | `"summary"` 被匹配为 `id`；summary 端点不可达 |
-| 将 `amount` 存储为 FLOAT | 浮点精度问题：`0.1 + 0.2 ≠ 0.3`；应使用整数分 |
+| 将 `amount` 存储为 FLOAT | 浮点精度问题：`0.1 + 0.2 ≠ 0.3`；应使用以分为单位的整数 |
 | 接受任意日期字符串（带时间的 ISO 8601） | WHERE 子句中日期比较不一致 |
 | 封闭类别枚举 | 新类别需要数据库迁移 |
 | PATCH 使用 `isset($body['field'])` | `isset()` 对 `null` 值返回 false；应使用 `array_key_exists()` |

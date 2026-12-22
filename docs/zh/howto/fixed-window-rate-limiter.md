@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT251（`NENE2-FT/ratelimitlog`）——使用 SQLite upsert 实现固定窗口限流
 
-演示基于 SQLite 的固定窗口限流器。每个 `(key, window_start)` 对累积请求计数。当计数超过配置的限制时，请求会被拒绝，返回 `429 Too Many Requests` 和 `Retry-After` 响应头。
+本指南演示一个基于 SQLite 的固定窗口限流器。每个 `(key, window_start)` 对累积请求计数。当计数超过配置的限制时，请求会被拒绝，返回 `429 Too Many Requests` 和 `Retry-After` 响应头。
 
 ---
 
@@ -10,8 +10,8 @@
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
-| `GET` | `/ping` | 受速率限制的端点（读取 `X-Client-Key`） |
-| `GET` | `/status` | 读取某个 key 的当前计数器（`?key=`） |
+| `GET` | `/ping` | 受限流保护的端点（读取 `X-Client-Key`） |
+| `GET` | `/status` | 某个 key 的只读计数器（`?key=`） |
 
 ---
 
@@ -43,8 +43,8 @@ $this->executor->execute(
 );
 ```
 
-某个 `(key, windowStart)` 对的第一个请求插入 `count = 1`。同一窗口内的后续请求通过 `DO UPDATE SET count = count + 1` 原子性递增。
-不需要 `INSERT` 前的 `SELECT`——在 SQLite 中 upsert 是原子性的。
+某个 `(key, windowStart)` 对的第一个请求插入 `count = 1`。同一窗口内的后续请求通过 `DO UPDATE SET count = count + 1` 以原子方式递增计数。
+无需在 `INSERT` 之前先执行 `SELECT`——在 SQLite 中 upsert 是原子操作。
 
 upsert 之后读取计数器以检测是否超出限制：
 
@@ -61,8 +61,8 @@ if ($count > $this->limit) {
 }
 ```
 
-检查在递增**之后**触发。这意味着第（limit+1）个请求在被拒绝之前已被计数——超出限制的请求计数器会达到 `limit + 1`。
-这是有意为之：计数器准确反映总尝试次数，而非允许的次数。
+检查在递增**之后**触发。这意味着第（limit+1）个请求在被拒绝之前已被计数——超出限制的请求会使计数器达到 `limit + 1` 甚至更高。
+这是有意为之：计数器准确反映总尝试次数，而不仅仅是被放行的次数。
 
 ---
 
@@ -95,7 +95,7 @@ bucket = 1751328045 - 45 = 1751328000  → 2026-01-01T00:00:00Z
 |------|----------|----------|
 | 实现 | 每个请求单次 upsert | 跨桶的多次读写 |
 | 内存 | 每（key, window）1 行 | 每 key N 行（子桶） |
-| 边界突发 | 有——窗口边界处可能放行 2 倍于限额的请求 | 无——跨时间平滑限制 |
+| 边界突发 | 有——窗口边界处可能放行 2 倍于限额的请求 | 无——随时间平滑地限制请求 |
 | 常见用途 | 简单 API、内部工具 | 面向公众的 API、严格公平性 |
 
 ---
@@ -136,7 +136,7 @@ public function handle(Throwable $exception, ServerRequestInterface $request): R
 ```
 
 `Retry-After` 是客户端重试前应等待的秒数。
-它计算为 `windowEnd - now`，限定为 `>= 0`。
+其值按 `windowEnd - now` 计算，并限定为 `>= 0`。
 
 ---
 
@@ -146,10 +146,10 @@ public function handle(Throwable $exception, ServerRequestInterface $request): R
 $key = $request->getHeaderLine('X-Client-Key') ?: '127.0.0.1';
 ```
 
-每个客户端通过其 `X-Client-Key` 请求头标识。缺少该头时回退到 `'127.0.0.1'`——所有未认证客户端共享一个计数器。在生产环境中：
+每个客户端通过其 `X-Client-Key` 请求头标识。缺少该头时回退到 `'127.0.0.1'`——所有未携带该请求头的客户端共享一个计数器。在生产环境中：
 
 - 使用从已认证会话中提取的已验证用户 ID 或 API 密钥——而非客户端可以伪造的请求头。
-- 使用 `$_SERVER['REMOTE_ADDR']`（代理去除后）进行基于 IP 的限制。
+- 使用 `$_SERVER['REMOTE_ADDR']`（在受信任代理之后解析出真实客户端 IP）进行基于 IP 的限制。
 - 永远不要直接使用 `X-Forwarded-For`——客户端可以伪造它来绕过限制。
 
 ---
@@ -169,8 +169,8 @@ public function currentCount(string $key, string $now): int
 }
 ```
 
-`GET /status?key=xxx` 返回当前计数器而不递增它。
-用于监控面板或客户端退避逻辑。
+`GET /status?key=xxx` 返回当前计数，且不会使其递增。
+可用于监控面板或客户端退避逻辑。
 
 ---
 
@@ -188,7 +188,7 @@ public function pruneExpired(string $now): int
 }
 ```
 
-随着时间推移，旧窗口会不断积累。`pruneExpired()` 删除两个窗口时长之前的行（保留当前窗口 + 上一个窗口；删除更旧的）。
+随着时间推移，旧窗口会不断积累。`pruneExpired()` 删除早于两个窗口时长的行（保留当前窗口和上一个窗口，删除更旧的行）。
 
 可在后台任务中调用 `pruneExpired()`，或在每次请求后调用（采用抽样方式——例如用 `rand(0, 99) === 0`，只在约 1% 的请求上运行）：
 

@@ -1,8 +1,8 @@
 # 软删除（逻辑删除）
 
-软删除通过设置 `deleted_at` 时间戳将记录保留在数据库中并标记为已删除。这实现了：
+软删除将记录保留在数据库中，但通过设置 `deleted_at` 时间戳将其标记为已删除。这样可以实现：
 - 撤销/恢复功能
-- 审计跟踪（谁删除了什么，什么时候删除的）
+- 审计跟踪（删除了什么，以及何时删除的）
 - 引用完整性（记录在清除前仍然可以被引用）
 
 ## 数据库结构
@@ -155,7 +155,7 @@ $id = $this->executor->insert('INSERT INTO articles ...', [...]);
 | `POST` | `/articles/{id}/restore` | 恢复 → 不在回收站时返回 404 |
 | `DELETE` | `/articles/{id}/purge` | 硬删除 → 不在回收站时返回 404 |
 
-**REST 语义注意**：`DELETE /articles/{id}` 行为是软删除，而不是永久删除。如果这让客户端感到意外，请在 OpenAPI 规范中清楚记录，或使用 `POST /articles/{id}/trash` 作为软删除操作。
+**REST 语义注意**：`DELETE /articles/{id}` 执行的是软删除，而不是永久删除。如果这让客户端感到意外，请在 OpenAPI 规范中清楚记录，或使用 `POST /articles/{id}/trash` 作为软删除操作。
 
 ## 在响应中始终包含 `deleted_at`
 
@@ -176,17 +176,17 @@ return $this->json->create([
 
 当其他表引用软删除的记录时：
 - 软删除不会破坏外键约束——行仍然存在
-- 硬删除（清除）如果存在引用行则可能违反约束
-- 清除之前，检查依赖记录或级联软删除到依赖项
+- 如果存在引用该记录的行，硬删除（清除）可能会违反约束
+- 清除之前，先检查是否存在依赖记录，或将软删除级联到依赖记录
 
 ## 代码审查检查清单
 
 - [ ] 每个活跃记录查询都包含 `AND deleted_at IS NULL`
-- [ ] `findById()` 默认是 `$includeTrashed = false`——调用者显式选择
+- [ ] `findById()` 默认是 `$includeTrashed = false`——调用者须显式选择才能包含已删除记录
 - [ ] `purge()` 防止硬删除活跃记录（`isDeleted()` 检查）
 - [ ] `restore()` 在记录不在回收站时返回 `null`（→ 404）
 - [ ] 软删除表上的 JOIN 查询也对被 JOIN 的表过滤 `deleted_at IS NULL`
 - [ ] `deleted_at` 包含在 API 响应中以便客户端确定状态
-- [ ] `DELETE /articles/{id}` 行为（软删除 vs 硬删除）在 OpenAPI 中有文档
-- [ ] 测试覆盖：删除 → GET 返回 404、列表排除已删除、恢复 → 再次可见、清除 → 到处消失、双重删除 → 404、清除活跃 → 404
+- [ ] `DELETE /articles/{id}` 行为（软删除 vs 硬删除）已在 OpenAPI 中说明
+- [ ] 测试覆盖：删除 → GET 返回 404、列表排除已删除记录、恢复 → 再次可见、清除 → 在各处都不可见、重复删除 → 404、清除活跃记录 → 404
 - [ ] INSERT 使用 `insert()`（不用 `execute()` + `lastInsertId()`）

@@ -1,8 +1,8 @@
 # 操作指南：文章关联 API
 
-> **FT 参考**：FT334（`NENE2-FT/relatedlog`）——带自动反向创建的类型化文章间关联，对称和非对称关联类型，按类型过滤，以及 GET 响应中嵌入的关联摘要，17 个测试 / 40+ 个断言全部通过。
+> **FT 参考**：FT334（`NENE2-FT/relatedlog`）——可自动创建反向关联的类型化文章关联，对称和非对称关联类型，按类型过滤，以及 GET 响应中嵌入的关联摘要，17 个测试 / 40+ 个断言全部通过。
 
-本指南展示如何对内容项之间的类型化关系进行建模——`related`、`sequel`、`prequel`、`reference`——并通过自动反向管理确保每个关联在两个方向上保持一致。
+本指南展示如何对内容项之间的类型化关系进行建模——`related`、`sequel`、`prequel`、`reference`——并通过自动管理反向关联来确保每个关联在两个方向上保持一致。
 
 ## 数据库结构
 
@@ -35,7 +35,7 @@ CREATE TABLE article_relations (
 | `prequel` | `sequel` |
 | `reference` | `reference`（对称） |
 
-当 A→B 为 `sequel` 时，服务器原子性地插入 B→A 为 `prequel`。删除 A→B 同时删除 B→A。
+当 A→B 为 `sequel` 时，服务器会以原子方式插入类型为 `prequel` 的 B→A。删除 A→B 时也会删除 B→A。
 
 ## 端点
 
@@ -44,7 +44,7 @@ CREATE TABLE article_relations (
 | `POST` | `/articles` | 创建文章 |
 | `GET` | `/articles/{id}` | 获取带嵌入关联的文章 |
 | `POST` | `/articles/{id}/relations` | 添加关联 |
-| `GET` | `/articles/{id}/relations` | 列出关联（可选 ?type=） |
+| `GET` | `/articles/{id}/relations` | 列出关联（可选 `?type=` 过滤） |
 | `DELETE` | `/articles/{id}/relations/{relatedId}?type=` | 删除关联（及其反向关联） |
 
 ## 创建文章
@@ -225,6 +225,6 @@ private function removeRelation(int $articleId, int $relatedId, string $type): v
 | 插入关联前不检查文章是否存在 | 外键约束违规或静默的 0 行插入；对未知 ID 始终返回 404 |
 | 正向+反向插入没有事务保护 | 部分失败导致非对称数据（A→B 存在但 B→A 不存在） |
 | 没有 `UNIQUE(article_id, related_id, relation_type)` | 重复边导致列表计数虚高 |
-| 允许自我关联 | 关联遍历中的循环；对自身的 `sequel` 没有意义 |
-| 对所有类型硬编码对称假设 | `sequel`→`sequel`（错误）而非 `prequel` |
-| 只删除正向边 | 反向孤儿依然存在；删除 A→B 关联后，B 仍然"看到" A 是它的前传 |
+| 允许自我关联 | 关联遍历中的循环；文章作为自身的 `sequel` 没有意义 |
+| 对所有类型硬编码对称假设 | `sequel` 的反向关联会被错误地存为 `sequel`，而非 `prequel` |
+| 只删除正向边 | 会残留孤立的反向关联；删除 A→B 关联后，B 仍然"看到" A 是它的前传 |

@@ -39,7 +39,7 @@ CREATE TABLE scores (
 );
 ```
 
-`UNIQUE (leaderboard_id, user_id)` — 每个排行榜每个用户只有一条分数记录；更新时替换。
+`UNIQUE (leaderboard_id, user_id)` — 每个排行榜每个用户只有一条分数记录；出现新的个人最佳时会覆盖该记录。
 
 ---
 
@@ -97,7 +97,7 @@ public function getUserRank(int $leaderboardId, int $userId): ?int
 }
 ```
 
-如果 0 个用户有更高的分数，排名为 1。如果 5 个用户更高，排名为 6。并列时获得相同排名。
+如果没有用户的分数更高，排名为 1。如果有 5 个用户的分数更高，排名为 6。并列时获得相同排名。
 
 ---
 
@@ -123,7 +123,7 @@ if ($limit <= 0 || $limit > 100) {
 }
 ```
 
-为 limit 设置上限，以防止 `?limit=99999` 扫描整个表。
+超出范围的值会回退为默认值，从而防止 `?limit=99999` 扫描整个表。
 
 ---
 
@@ -133,7 +133,7 @@ if ($limit <= 0 || $limit > 100) {
 |----|------|------|------|
 | VULN-A | IDOR：删除另一用户的分数 | 403 | 通过 |
 | VULN-B | 为另一用户提交分数 | 200（允许） | 通过 |
-| VULN-C | 排行榜名称中的 SQL 注入 | 201（字面量） | 通过 |
+| VULN-C | 排行榜名称中的 SQL 注入 | 201（原样存储） | 通过 |
 | VULN-D | /rankings/me 缺少 X-User-Id | 400 | 通过 |
 | VULN-E | 非数字 X-User-Id | 非 200 | 通过 |
 | VULN-F | 负排行榜 ID | 非 200 | 通过 |
@@ -153,7 +153,7 @@ if ($limit <= 0 || $limit > 100) {
 | 陷阱 | 解决方案 |
 |------|----------|
 | 存储所有提交的分数而非最佳 | 在 INSERT 前进行 `findScore()` 检查；更高时 UPDATE |
-| 使用 SQLite 中可能不存在的 RANK() | `COUNT(*) WHERE score > ?` 给出等效排名 |
+| 使用旧版 SQLite 中可能不存在的 RANK() | `COUNT(*) WHERE score > ?` 给出等效排名 |
 | 分数 DELETE 上的 IDOR | 检查 `$actorId !== $userId` → 403 |
 | 未限制的 limit 参数导致全表扫描 | 将 `limit` 钳制到 1–100 范围 |
 | 未做 `is_int()` 检查就接受浮点数/字符串分数 | `!is_int($score)` 会拒绝 PHP 8 JSON 解码产生的浮点数和字符串 |

@@ -187,7 +187,7 @@ $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
 ## JSON 响应编码
 
-NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 `json_encode()`。这意味着原始响应体中非 ASCII 字符包含 `\uXXXX` 转义序列——但解码后的值是相同的。
+NENE2 的 `JsonResponseFactory` 默认在调用 `json_encode()` 时不带 `JSON_UNESCAPED_UNICODE`。这意味着原始响应体中的非 ASCII 字符会以 `\uXXXX` 转义序列表示——但解码后的值是相同的。
 
 ```php
 // 原始响应体：
@@ -206,13 +206,13 @@ NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 
 ### V-01 — 空字节注入 ✅ SAFE
 
 **风险**：空字节（`\x00`）可能截断某些 PHP 扩展中的 C 字符串处理，绕过验证，或在下游消费者中产生意外行为。
-**结论**：SAFE — 明确的 `str_contains($value, "\x00")` 检查拒绝 `name`、`bio` 和每个标签中的所有空字节（存储前）。返回 422。
+**结论**：SAFE — 显式的 `str_contains($value, "\x00")` 检查会在存储前拒绝 `name`、`bio` 和每个标签中的所有空字节。返回 422。
 
 ---
 
 ### V-02 — 多字节字符导致字节数溢出 ✅ SAFE
 
-**风险**：如果使用 `strlen()` 进行限制，含 50 个日语字符的字段（150 字节）会被拒绝为"过长"，尽管它应当通过。更糟的是，一个 50 字节的 ASCII 字符串若在某种编码下变为 150 字节，可能会绕过字节数限制检查。
+**风险**：如果使用 `strlen()` 进行限制，含 50 个日语字符的字段（150 字节）会因"过长"而被拒绝，尽管它本应通过。更糟的是，一个 50 字节的 ASCII 字符串若在某种编码下变为 150 字节，可能会绕过字节数限制检查。
 **结论**：SAFE — `mb_strlen($value, 'UTF-8')` 计算码位，而非字节。50 个日语字符 = 50 个码位 → 通过 `max: 50`。51 个日语字符 = 51 → 被拒绝。Emoji（每个 4 字节）被正确计为 1 个码位。
 
 ---
@@ -233,7 +233,7 @@ NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 
 
 ### V-05 — 通过 Unicode 同形字符的同形攻击 ⚠️ EXPOSED
 
-**风险**：攻击者创建名称与现有用户视觉上相同的档案（例如用西里尔字母 `а` 替换拉丁字母 `a` 的 `аdmin`）。阅读名称的人类可能被欺骗。
+**风险**：攻击者创建名称与现有用户视觉上相同的档案（例如用西里尔字母 `а` 替换拉丁字母 `a` 的 `аdmin`）。看到该名称的人可能会受骗。
 **结论**：EXPOSED — API 原样存储和返回名称，没有 Unicode 规范化（NFC/NFD）或可混淆字符检测。两个视觉上相同但码位不同的档案可以共存。对于高信任上下文（管理员用户名、保留名称），在存储前添加 `Normalizer::normalize($name, Normalizer::FORM_C)` 并通过 ICU 或专用库检查可混淆字符。
 
 ---
@@ -241,13 +241,13 @@ NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 
 ### V-06 — 超大标签数组 DoS ✅ SAFE
 
 **风险**：攻击者发送 `"tags": [1000 个元素]` 以触发处理时的大量内存分配。
-**结论**：SAFE — `count($rawTags) > 10` 检查在任何逐元素处理之前拒绝 11 个以上的数组。立即返回 422。
+**结论**：SAFE — `count($rawTags) > 10` 检查在任何逐元素处理之前拒绝包含 11 个及以上元素的数组。立即返回 422。
 
 ---
 
 ### V-07 — JSON 响应编码泄露 ✅ SAFE
 
-**风险**：如果 JSON 编码器在没有适当 content-type charset 声明的情况下输出字面非 ASCII 字节，某些客户端可能误解编码。
+**风险**：如果 JSON 编码器在没有适当 content-type charset 声明的情况下输出字面非 ASCII 字节，某些客户端可能会误判编码。
 **结论**：SAFE — 响应带有 `Content-Type: application/json`（根据 RFC 8259，charset 隐含为 UTF-8）。`\uXXXX` 转义输出是有效的 JSON 且无歧义。使用标准解析器的客户端始终获得正确的 Unicode 值。
 
 ---
@@ -255,7 +255,7 @@ NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 
 ### V-08 — ZWJ 序列长度绕过 ✅ SAFE
 
 **风险**：攻击者用各自包含多个码位的字素集群拼出名称，希望长度限制只计算可见字符。
-**结论**：SAFE — `mb_strlen` 计算码位，而非字素集群。`👨‍👩‍👧`（5 个码位的 ZWJ 序列）计为 5，而非 1。使用 ZWJ 序列的 10 字符视觉名称可能消耗 50+ 个码位并如预期触发限制。
+**结论**：SAFE — `mb_strlen` 计算码位，而非字素集群。`👨‍👩‍👧`（5 个码位的 ZWJ 序列）计为 5，而非 1。看起来只有 10 个字符但使用了 ZWJ 序列的名称，可能占用 50 个以上的码位，并按预期触发限制。
 
 ---
 
@@ -296,9 +296,9 @@ NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 
 
 | 反模式 | 风险 |
 |---|---|
-| `strlen($name) > 50` 用于字符限制 | 拒绝有效的 50 字符日语输入（150 字节）；允许 150 字符 ASCII（在字节限制内） |
+| `strlen($name) > 50` 用于字符限制 | 拒绝有效的 50 字符日语输入（150 字节）；若为此将上限提高到 150 字节，又会允许 150 个字符的 ASCII 输入 |
 | 无空字节检查 | `"Alice\x00Bob"` 在 C 字符串上下文中可能以 `"Alice"` 存储；绕过唯一性检查 |
 | `preg_match('/^\w+$/', $name)` 用于 Unicode 名称 | `\w` 在 PHP 中不带 `u` 标志时仅匹配 ASCII；拒绝所有非 ASCII 输入 |
-| 忽略长度计算中的 ZWJ 序列 | ZWJ 序列计为多个码位；`mb_strlen` 的预期行为 |
+| 假定一个 ZWJ 序列只算一个字符 | `mb_strlen` 会将每个 ZWJ 序列计为多个码位；这是预期行为 |
 | 将标签存储为逗号分隔字符串 | 标签值中有逗号时无法可靠拆分；使用 JSON 数组 |
 | 将标签作为 JSON 字符串而非数组返回 | 客户端必须双重解码；返回响应前始终解码存储的 JSON |

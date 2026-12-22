@@ -3,7 +3,7 @@
 > **FT 参考**：FT85（`NENE2-FT/bulkupdatelog`）——批量状态更新 API
 > **漏洞评估**：FT231——安全/漏洞评估（V-01 至 V-10）
 
-演示两种批量状态变更模式：逐项更新（每个项目有自己的目标状态）和同构批量更新（所有项目都设置为相同状态）。两者都支持部分成功——响应报告哪些 ID 成功，哪些失败。
+演示两种批量状态变更模式：逐项更新（每个项目有自己的目标状态）和同构批量更新（所有项目都设置为相同状态）。两者都支持部分成功——响应会报告哪些 ID 成功，逐项更新端点还会报告哪些 ID 失败。
 
 ---
 
@@ -32,7 +32,7 @@
 }
 ```
 
-仓库逐项处理，累积成功和失败：
+仓库逐项处理，并分别收集成功项和失败项：
 
 ```php
 public function bulkUpdateStatus(array $items, string $now): BulkUpdateResult
@@ -84,7 +84,7 @@ public function bulkUpdateStatus(array $items, string $now): BulkUpdateResult
 }
 ```
 
-HTTP 状态始终是 `200 OK`——即使所有项目都失败。调用者必须检查 `failed` 来检测逐项错误。
+只要请求通过校验，HTTP 状态就始终是 `200 OK`——即使所有项目都失败。调用者必须检查 `failed` 来检测逐项错误。
 
 ---
 
@@ -125,7 +125,7 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 }
 ```
 
-`implode(',', array_fill(0, count($ids), '?'))` 生成正确数量的 `?` 占位符——安全，参数化。
+`implode(',', array_fill(0, count($ids), '?'))` 生成正确数量的 `?` 占位符，因此查询始终是安全的参数化查询。
 
 ---
 
@@ -143,7 +143,7 @@ enum TaskStatus: string
 }
 ```
 
-`TaskStatus::tryFrom($string)` 对未知状态值返回 `null`，批量处理器将其映射为逐项失败。数据库结构添加 `CHECK(status IN (...))` 作为数据库层面的保护。
+`TaskStatus::tryFrom($string)` 对未知状态值返回 `null`，批量处理器将其映射为逐项失败。数据库结构中还添加了 `CHECK(status IN (...))`，作为数据库层面的最后一道防线。
 
 ---
 
@@ -186,7 +186,7 @@ CREATE TABLE tasks (
 {"updates": [{"id": i, "status": "done"} for i in range(100_000)]}
 ```
 
-**观察结果**：在循环中处理——每个项目运行一个 `UPDATE` 查询。对于 100,000 个项目，这在紧密循环中执行 100,000 条独立的 SQL 语句，没有批次大小限制。
+**观察结果**：在循环中处理——每个项目运行一个 `UPDATE` 查询。如果有 100,000 个项目，就会在循环中连续执行 100,000 条独立的 SQL 语句，而且没有批次大小限制。
 
 **结论**：**EXPOSED**——添加最大批次大小限制：
 ```php
@@ -206,7 +206,7 @@ if (count($updates) > $maxBatchSize) {
 {"ids": ["1; DROP TABLE tasks; --", 1, 2]}
 ```
 
-**观察结果**：字符串 `"1; DROP TABLE tasks; --"` 被 `array_filter()` 中的 `is_int()` 过滤器拒绝。只有整数到达 `IN` 子句。`implode` + `array_fill` 模式生成正确数量的 `?` 占位符——没有用户数据的字符串拼接。
+**观察结果**：字符串 `"1; DROP TABLE tasks; --"` 被 `array_filter()` 中的 `is_int()` 过滤器丢弃。只有整数才能进入 `IN` 子句。`implode` + `array_fill` 模式生成正确数量的 `?` 占位符——不会对用户数据进行字符串拼接。
 
 **结论**：**BLOCKED**——`is_int()` 过滤器 + 参数化的 `IN` 子句防止注入。
 
@@ -222,7 +222,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：两个项目都被添加到 `$failed`，错误为 `'error' => 'id must be an integer'`。`is_int()` 拒绝字符串和 `null`。
 
-**结论**：**BLOCKED**——每个项目严格的 `is_int()` 类型检查。
+**结论**：**BLOCKED**——对每个项目进行严格的 `is_int()` 类型检查。
 
 ---
 
@@ -265,7 +265,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：两次更新都成功。第二次 UPDATE 覆盖第一次——任务最终为 `cancelled`。没有去重。
 
-**结论**：**ACCEPTED BY DESIGN**——最后写入优先的语义对于简单的任务管理是一致的。如果应该拒绝冲突，处理前检查 `ids` 中是否有重复项，如有则返回错误。
+**结论**：**ACCEPTED BY DESIGN**——对于简单的任务管理，最后写入优先的语义是可以接受的。如果应该拒绝冲突，处理前检查 `ids` 中是否有重复项，如有则返回错误。
 
 ---
 
@@ -279,7 +279,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：`is_int(0)` = true，`is_int(-1)` = true——两者都通过过滤器。UPDATE 以 `WHERE id IN (0, -1)` 运行，不匹配任何行。响应：`{"requested": 2, "updated": 0, "ids": []}`。
 
-**结论**：实际上**BLOCKED**（没有行受影响）。对于不存在的 ID 不返回错误——这与部分成功模式一致。如果负 ID 应该以 422 拒绝，添加正整数保护。
+**结论**：实际上**BLOCKED**（没有行受影响）。对于不存在的 ID 不返回错误——这与部分成功模式一致。如果需要以 422 拒绝负数 ID，请添加正整数检查。
 
 ---
 
@@ -303,7 +303,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：两条 UPDATE 语句在数据库上运行。SQLite 的行级锁意味着一个 UPDATE 先完成，然后第二个 UPDATE 在已经是 `done` 的行上运行。两个响应都返回 `updated` ID（因为行仍然存在，且 `status = done`）。
 
-**结论**：**BLOCKED**——幂等写入。两个请求产生相同的结果（所有 ID 设置为 `done`）。对于目标状态因调用者而异的 `status` 更新，并发写入使用最后写入优先。
+**结论**：**BLOCKED**——幂等写入。两个请求产生相同的结果（所有 ID 设置为 `done`）。对于目标状态因调用者而异的 `status` 更新，并发写入遵循最后写入优先的语义。
 
 ---
 
@@ -322,7 +322,7 @@ if (count($updates) > $maxBatchSize) {
 | V-09 | 不存在的任务被静默跳过 | ACCEPTED BY DESIGN |
 | V-10 | 并发批量更新 | BLOCKED |
 
-**生产前需要修复的真实漏洞**：
+**投入生产前需要修复的真实漏洞**：
 1. **V-01** ——添加认证和授权
 2. **V-02** ——添加最大批次大小限制（例如 500 个项目）
 

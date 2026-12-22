@@ -4,7 +4,7 @@
 
 **Field Trial**：FT136  
 **NENE2 版本**：^1.5  
-**涵盖主题**：令牌哈希、权限范围枚举、所有权验证、撤销幂等性、验证端点
+**涵盖主题**：令牌哈希、权限范围枚举、所有权验证、已撤销令牌的处理、验证端点
 
 ---
 
@@ -100,7 +100,7 @@ public function verifyToken(string $rawToken): ?array
 }
 ```
 
-**为什么使用 `!isset($arr['revoked_at'])` 而不是 `=== null`？** 在 `isset()` 返回 true 之后，PHPStan 会从类型中排除 `null`——与 `null` 比较会被报告为 `identical.alwaysFalse`。单独使用 `isset()` 来检查 null。
+**为什么使用 `!isset($arr['revoked_at'])` 而不是 `=== null`？** 在 `isset()` 返回 true 之后，PHPStan 会从类型中排除 `null`——与 `null` 比较会被报告为 `identical.alwaysFalse`。检查 null 时只用 `isset()` 即可。
 
 验证端点对未知或已撤销的令牌始终返回 200 并附带 `{ "valid": false }`——绝不返回 404。这可以防止令牌枚举攻击。
 
@@ -108,7 +108,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## 所有权验证
 
-每个变更端点都会验证经过认证的操作者与资源所有者是否匹配：
+每个限定到用户的端点都会检查经过认证的操作者与资源所有者是否一致：
 
 ```php
 $actorId = $this->resolveActorId($request); // 来自 X-User-Id 请求头
@@ -128,7 +128,7 @@ if ($token['user_id'] !== $userId) {
 }
 ```
 
-这可以防止 ATK-04——Bob 使用自己的用户路径，却试图按 ID 撤销 Alice 的令牌。
+这可以防止 ATK-04，即 Bob 通过自己的用户路径，试图按 ID 撤销 Alice 的令牌。
 
 ---
 
@@ -146,13 +146,13 @@ public function revokeToken(int $tokenId, string $now): bool
 }
 ```
 
-`WHERE revoked_at IS NULL` 条件确保如果令牌已被撤销，UPDATE 不会产生任何效果。处理器将 `$count === 0` 映射为 409 Conflict。
+`WHERE revoked_at IS NULL` 条件确保如果令牌已被撤销，UPDATE 不会产生任何效果。当 `$count === 0` 时，该方法返回 `false`，处理器再将其映射为 409 Conflict。
 
 ---
 
 ## 列出令牌——不包含原始令牌
 
-列表响应包含 `id`、`scope`、`label`、`created_at`、`revoked`（布尔值）。原始令牌在初始签发调用后不再返回。
+列表响应包含 `id`、`scope`、`label`、`created_at`、`revoked`（布尔值）。原始令牌只在签发时返回一次，之后绝不再返回。
 
 ---
 
@@ -180,8 +180,8 @@ public function revokeToken(int $tokenId, string $now): bool
 |--------|----------|--------|
 | ATK-01：为其他用户签发令牌（IDOR） | 403 | 通过 |
 | ATK-02：列出其他用户的令牌（IDOR） | 403 | 通过 |
-| ATK-03：通过对方路径撤销其令牌 | 403 | 通过 |
-| ATK-04：通过自己路径撤销对方令牌 | 403 | 通过 |
+| ATK-03：通过其他用户的路径撤销该用户的令牌 | 403 | 通过 |
+| ATK-04：通过自己的路径撤销其他用户的令牌 | 403 | 通过 |
 | ATK-05：无效权限范围（`superuser`） | 422 | 通过 |
 | ATK-06：使用已撤销令牌进行验证 | valid=false | 通过 |
 | ATK-07：暴力破解随机令牌 | valid=false | 通过 |

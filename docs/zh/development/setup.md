@@ -7,7 +7,7 @@
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)（或 Docker Engine + Compose 插件）
 - Git
 
-无需在宿主机安装 PHP、Node.js 或 MySQL。所有运行时依赖都在 Docker 内运行。
+无需在宿主机安装 PHP 或 MySQL，所有后端运行时依赖都在 Docker 内运行。仅在进行可选的前端设置时，才需要在宿主机安装 Node.js。
 
 ## 1. 克隆并配置
 
@@ -80,7 +80,7 @@ docker compose down
 
 ## 可选：MySQL 数据库设置
 
-默认测试套件使用内存 SQLite。如需针对真实的数据库服务验证 MySQL 适配器或对写操作进行冒烟测试：
+默认测试套件使用内存 SQLite。如需针对真实的数据库服务验证 MySQL 适配器或对写操作进行冒烟测试，请运行：
 
 ```bash
 docker compose up -d mysql

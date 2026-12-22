@@ -1,6 +1,6 @@
 # 如何构建隐私同意管理
 
-> **模式由 FT189 consentlog 验证**——GDPR 风格的同意追踪，带不可变历史、IDOR 防护和用户枚举抵抗。VULN-A~L 全部通过。
+> **模式由 FT189 consentlog 验证**——GDPR 风格的同意追踪，具备不可变历史、IDOR 防护和用户枚举防护。VULN-A~L 全部通过。
 
 ---
 
@@ -11,20 +11,20 @@
 1. **授予同意**——用户针对某一指定用途授予同意
 2. **撤回同意**——用户撤回同意
 3. **列出同意**——所有用途的当前同意状态
-4. **历史记录**——每个用途的不可变仅追加审计日志
+4. **历史记录**——按用途记录的不可变审计日志（仅追加）
 
 安全保证：
 
 | 关注点 | 技术 |
 |---|---|
-| IDOR——访问其他用户的同意 | 所有查询限定 `WHERE user_id = :user_id` |
+| IDOR——访问其他用户的同意 | 所有查询均通过 `WHERE user_id = :user_id` 限定范围 |
 | 批量赋值（granted 字段） | `granted` 由服务器控制；请求体无法覆盖 |
 | purpose 中的 SQL 注入 | `ctype_alnum()`——仅字母数字 |
 | purpose 中的 ReDoS | `ctype_alnum()` O(n)——无正则表达式 |
 | 类型混淆 | `ctype_alnum()` 之前先 `is_string()` |
 | 用户枚举 | 未知用户返回空数组，而非 404 |
 | grant/withdraw 上的竞态条件 | `UNIQUE(user_id, purpose)` 上的 UPSERT 原子性 |
-| 同意重放 | 历史记录仅追加；每次变更是新条目 |
+| 同意重放 | 历史记录仅追加；每次变更都是一条新记录 |
 
 ---
 
@@ -50,7 +50,7 @@ CREATE TABLE consent_history (
 );
 ```
 
-`UNIQUE(user_id, purpose)` 支持原子 upsert。`consent_history` 仅追加——永不更新。
+`UNIQUE(user_id, purpose)` 可实现原子 UPSERT。`consent_history` 仅追加——永不更新。
 
 ---
 
@@ -81,7 +81,7 @@ ON CONFLICT(user_id, purpose) DO UPDATE
 SET granted = 0, updated_at = :now
 ```
 
-`UNIQUE(user_id, purpose)` 上的 UPSERT 是原子的——防止同时 grant+withdraw 创建重复行的竞态条件。
+`UNIQUE(user_id, purpose)` 上的 UPSERT 是原子操作，可防止同时到达的授予与撤回请求因竞态条件而产生重复行。
 
 ---
 
@@ -93,7 +93,7 @@ INSERT INTO consent_history (user_id, purpose, granted, created_at)
 VALUES (:user_id, :purpose, 1, :now)
 ```
 
-历史记录**永不更新**——它是每次同意变更的审计日志。这让监管机构可以验证何时授予同意以及何时撤回。
+历史记录**永不更新**——它是每次同意变更的审计日志。监管机构可据此核实同意是何时授予、何时撤回的。
 
 ---
 
@@ -142,7 +142,7 @@ public function listForUser(int $userId): array
 }
 ```
 
-对未知用户返回 404 泄露了"这个 user_id 不存在"的信息。始终返回带空数据的 200。
+对未知用户返回 404 会泄露"该 user_id 不存在"这一信息。始终返回带空数据的 200。
 
 ---
 
@@ -154,7 +154,7 @@ public function listForUser(int $userId): array
 WHERE user_id = :user_id AND purpose = :purpose
 ```
 
-没有跨用户查询会触及其他用户的记录。
+任何查询都不会触及其他用户的记录。
 
 ---
 
@@ -181,7 +181,7 @@ WHERE user_id = :user_id AND purpose = :purpose
 | 历史记录 | 200 | `{data: [{id, purpose, granted, created_at}, ...], total: N}` |
 | 未知用户 | 200 | `{data: [], total: 0}`——而非 404 |
 
-`user_id` **永不**包含在任何响应中——它从 `X-User-Id` 隐式得出。
+`user_id` **永不**包含在任何响应中——它已由 `X-User-Id` 隐含给出。
 
 ---
 
@@ -189,17 +189,17 @@ WHERE user_id = :user_id AND purpose = :purpose
 
 | VULN | 攻击 | 防御 |
 |---|---|---|
-| A | X-User-Id 中的 SQL 注入 | `ctype_digit()` + strlen > 18 守护 |
+| A | X-User-Id 中的 SQL 注入 | `ctype_digit()` + strlen > 18 检查 |
 | B | IDOR——操纵其他用户的同意 | 所有查询带 `WHERE user_id = :user_id` |
 | C | 批量赋值（篡改 granted 字段） | granted 由端点决定——不从请求体读取 |
 | D | purpose 中的 XSS | `ctype_alnum()`——仅字母数字 |
 | E | 直接修改同意状态 | grant/withdraw 是独立端点 |
-| F | 用户枚举 | 未知 user_id 返回空数组 200 |
+| F | 用户枚举 | 对未知 user_id 返回 200 和空数组 |
 | G | 类型混淆（purpose 为 int/array/null） | `is_string()` + `ctype_alnum()` |
 | H | 同意重放 | 历史记录仅追加，重新授予是新条目 |
 | I | purpose 中的 ReDoS | `ctype_alnum()` O(n) |
-| J | X-User-Id 中的整数溢出 | strlen > 18 守护 |
-| K | 同时 grant+withdraw 竞态条件 | `UNIQUE(user_id, purpose)` UPSERT 原子性 |
+| J | X-User-Id 中的整数溢出 | strlen > 18 检查 |
+| K | 并发授予与撤回的竞态条件 | `UNIQUE(user_id, purpose)` UPSERT 原子性 |
 | L | 请求头中的 CRLF 注入 | PSR-7 在 HTTP 层拒绝 |
 
 ---

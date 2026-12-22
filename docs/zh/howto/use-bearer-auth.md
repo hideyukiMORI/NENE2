@@ -4,7 +4,7 @@ NENE2 提供 `BearerTokenMiddleware` 和 `LocalBearerTokenVerifier`，用于基�
 
 ## 设置
 
-使用 `authMiddleware` 命名参数将中间件连接到 `RuntimeApplicationFactory`：
+使用 `authMiddleware` 命名参数将中间件接入 `RuntimeApplicationFactory`：
 
 ```php
 use Nene2\Auth\BearerTokenMiddleware;
@@ -72,7 +72,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-> **始终包含 `exp`。** 没有 `exp` 的 Token 被视为永不过期。这对测试是安全的，但如果此类 Token 到达生产环境则很危险。如果 `exp` 缺失，验证器会跳过过期检查。
+> **始终包含 `exp`。** 没有 `exp` 的 Token 被视为永不过期。这对测试是安全的，但如果此类 Token 流入生产环境，则很危险。如果 `exp` 缺失，验证器会跳过过期检查。
 
 ## 错误响应
 
@@ -86,13 +86,13 @@ Content-Type: application/problem+json
 
 `WWW-Authenticate` 中的错误代码：
 - `missing_token` — 无 `Authorization` 头部
-- `invalid_token` — 错误的 scheme、已过期、签名无效、格式错误、算法错误、`nbf` 在未来
+- `invalid_token` — 错误的 scheme、已过期、签名无效、格式错误、算法错误、`nbf` 晚于当前时间
 
 ## `LocalBearerTokenVerifier` 的安全属性
 
 | 威胁 | 防护 |
 |------|------|
-| 签名伪造 | HMAC-HS256，恒定时间 `hash_equals` |
+| 签名伪造 | HMAC-SHA256（HS256），恒定时间 `hash_equals` |
 | 算法替换（`alg:none`） | 只接受 `HS256` |
 | 过期 Token | 检查 `exp` 声明 |
 | 尚未生效的 Token | 检查 `nbf` 声明 |

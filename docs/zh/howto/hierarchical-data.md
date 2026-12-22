@@ -10,7 +10,7 @@
 
 | 适用场景 | 考虑其他方案 |
 |----------|-------------|
-| 深度有限（≤ 5–10 层） | 无限深度且频繁重新挂载 |
+| 深度有限（≤ 5–10 层） | 无限深度且频繁更换父节点 |
 | 子树读取频繁 | 树是写入密集型，经常移动节点 |
 | 优先使用单数据库解决方案 | 图关系（多个父节点） |
 
@@ -106,10 +106,10 @@ foreach ($this->subtree($id) as $desc) {
 | 规则 | 实现 |
 |------|------|
 | 最大深度 | `if ($parent->depth >= MAX_DEPTH - 1) throw CategoryDepthException` |
-| 循环（自移动） | `if ($newParentId === $id) throw CategoryCircularException` |
-| 循环（后代） | `if (str_starts_with($newParent->path, $node->path)) throw CategoryCircularException` |
-| 仅删除叶节点 | `if ($children !== []) throw CategoryHasChildrenException` |
-| 移动深度溢出 | 移动前检查 `$newDepth + maxSubtreeRelativeDepth >= MAX_DEPTH` |
+| 循环（移动到自身之下） | `if ($newParentId === $id) throw CategoryCircularException` |
+| 循环（移动到后代之下） | `if (str_starts_with($newParent->path, $node->path)) throw CategoryCircularException` |
+| 仅允许删除叶节点 | `if ($children !== []) throw CategoryHasChildrenException` |
+| 移动后深度超限 | 移动前检查 `$newDepth + maxSubtreeRelativeDepth >= MAX_DEPTH` |
 
 ---
 
@@ -179,12 +179,12 @@ src/Category/
 | 闭包表 | 快速（连接） | O(祖先数) | O(子树 × 祖先数) |
 | 嵌套集 | 快速（`BETWEEN`） | O(表大小) | O(表大小) |
 
-物化路径是深度有限、移动不频繁的树的最佳平衡点。当祖先查询必须仅使用索引且移动频繁时，使用闭包表。
+对于深度有限、移动不频繁的树，物化路径是最佳的折中方案。如果祖先查询必须仅靠索引完成且移动频繁，请使用闭包表。
 
 ---
 
 ## 参见
 
-- [添加数据库支持的端点](./add-database-endpoint.md)
+- [添加数据库端点](./add-database-endpoint.md)
 - [添加分页](./add-pagination.md)
 - [软删除](./soft-delete.md)

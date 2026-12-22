@@ -36,7 +36,7 @@ if ($actualRole !== Role::Admin) {
 | 角色在 JWT 声明中 | 每次请求无需 DB 查询 | 角色变更只在令牌过期后生效 |
 | 每次请求查 DB | 角色变更立即生效 | 每次已认证请求需额外查询 |
 
-对于大多数应用，JWT 方式是合适的。对于高安全性场景（医疗、金融、管理员权限撤销），在敏感操作上添加 DB 查找。
+对于大多数应用，JWT 方式是合适的。对于高安全性场景（医疗、金融、管理员权限撤销），应在敏感操作中增加 DB 查询。
 
 ```php
 // 登录——在声明中嵌入角色
@@ -173,7 +173,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 // 对于 POST /posts（路径 /posts）——已排除 → 处理器必须手动调用 requireAuth()。
 ```
 
-上面的 `requireAuth()` 辅助方法透明地处理了这个问题：如果中间件属性存在，它从中读取 `nene2.auth.claims`；否则直接解析 `Authorization` 头。
+上面的 `requireAuth()` 辅助方法透明地处理了这个问题：如果存在由中间件设置的 `nene2.auth.claims` 请求属性，就读取该属性；否则直接解析 `Authorization` 头。
 
 **替代方案**：使用不同的路径前缀来完全避免歧义：
 - `GET /public/posts` — 无认证
@@ -206,7 +206,7 @@ if ($role === null || $role !== Role::Admin) {
 
 ## 204 No Content——使用 `createEmpty()`
 
-`JsonResponseFactory::create()` 需要 `array` 参数。对于无请求体的 204 响应，使用 `createEmpty()`：
+`JsonResponseFactory::create()` 需要 `array` 参数。对于无响应体的 204 响应，使用 `createEmpty()`：
 
 ```php
 // ❌ 类型错误——create() 不接受 null
@@ -223,10 +223,10 @@ return $this->json->createEmpty(204);
 
 ## 代码审查清单
 
-- [ ] `role` 声明用 `Role::tryFrom()` 解码（不用 `Role::from()`——对未知值抛出异常）
-- [ ] 权限不足返回 403，未认证返回 401（不都返回 401）
+- [ ] `role` 声明用 `Role::tryFrom()` 解码（不用 `Role::from()`，因为它遇到未知值会抛出异常）
+- [ ] 权限不足返回 403，未认证返回 401（而不是两种情况都返回 401）
 - [ ] `requireRole()` 也调用了 `requireAuth()`——不需要重复的认证检查
-- [ ] 理解 `BearerTokenMiddleware` 排除：被排除的路径不会获得声明属性
+- [ ] 已理解 `BearerTokenMiddleware` 的路径排除机制：被排除的路径不会获得声明属性
 - [ ] 排除路径上的处理器调用 `requireAuth()` 进行手动令牌验证
 - [ ] 204 响应使用 `createEmpty(204)` 而非 `create(null, 204)`
-- [ ] 理解 JWT 角色缓存：角色变更只在令牌过期后生效
+- [ ] 已理解 JWT 角色缓存的影响：角色变更只在令牌过期后生效

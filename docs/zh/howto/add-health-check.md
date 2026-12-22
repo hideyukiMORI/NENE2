@@ -65,7 +65,7 @@ $app = (new RuntimeApplicationFactory(
 ## 使用 DatabaseHealthCheck 参考实现
 
 `src/Example/Health/DatabaseHealthCheck` 是一个现成的 PDO 数据库连接检查实现。
-它位于 `src/Example/` 中——请将其复制并适配到您自己的项目中。
+它位于 `src/Example/` 中——请将其复制到您自己的项目中并按需修改。
 
 ```php
 use Nene2\Example\Health\DatabaseHealthCheck;
@@ -84,7 +84,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## 多个健康检查
 
-可传入任意数量的检查项。任何一项失败都会导致整体状态降级。
+可传入任意数量的检查项。各检查项独立运行，任何一项失败都会导致整体状态降级。
 
 ```php
 $app = (new RuntimeApplicationFactory(
@@ -109,5 +109,5 @@ $app = (new RuntimeApplicationFactory(
 
 ## 下一步
 
-查看 [HTTP 端点](../reference/http-endpoints.md) 了解完整的 `/health` 响应模式，
-或查看[添加速率限制](./add-rate-limiting.md)了解请求速率保护功能。
+查看 [HTTP 端点](../reference/http-endpoints.md) 了解完整的 `/health` 响应结构，
+或查看[添加速率限制](./add-rate-limiting.md)了解如何防止过量请求。

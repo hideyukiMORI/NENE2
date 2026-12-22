@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT242（`NENE2-FT/cursorlog`）——基于游标的分页 API
 
-演示基于游标的（键集）分页作为偏移量分页的替代方案。使用基于 ID 的游标（`WHERE id < ?`）获取条目，通过 `limit+1` 技巧在无需 COUNT 查询的情况下检测 `has_more`，响应携带 `next_cursor` 值供调用者在下一次请求中传入。
+本指南演示基于游标的（键集）分页，它是偏移量分页的替代方案。使用基于 ID 的游标（`WHERE id < ?`）获取条目，通过 `limit+1` 技巧在无需 COUNT 查询的情况下检测 `has_more`，响应携带 `next_cursor` 值供调用者在下一次请求中传入。
 
 ---
 
@@ -93,7 +93,7 @@ public function paginate(?int $afterCursor, int $limit): CursorPage
 2. **获取 `limit + 1`**：如果返回超过 `$limit` 行，则存在下一页。
 3. **弹出额外行**：`array_pop($rows)` 丢弃仅用于检测的第（limit+1）行。
 4. **计算 `nextCursor`**：最后一个条目的 `id` 成为调用者下次发送的游标。
-5. **`$hasMore = false`** 当 `$nextCursor === null` 时——没有更多页面。
+5. **`$nextCursor === null`**：当 `$hasMore = false` 时——没有更多页面。
 
 第一页没有游标（`$afterCursor === null`），返回最新的帖子。每个后续请求发送 `?cursor=<nextCursor>` 从上次停止的地方继续。
 
@@ -168,9 +168,9 @@ $limit = max(1, min(100, $limit));
 ```
 
 - 最小值 `1`：防止零行查询。
-- 最大值 `100`：限制页大小以避免失控获取。
+- 最大值 `100`：限制页大小以避免一次获取过多数据。
 
-裁剪在仓库中进行而非控制器，确保 `paginate()` 的调用者无法绕过边界。控制器读取 `$query['limit']`，缺失时默认取 `10`。
+裁剪在仓库而非控制器中进行，确保 `paginate()` 的调用者无法绕过边界。控制器读取 `$query['limit']`，缺失时默认取 `10`。
 
 ---
 
@@ -198,7 +198,7 @@ NENE2 内置的 `PaginationQueryParser` / `PaginationResponse` 使用 `LIMIT ? O
 
 在以下情况下使用游标分页：
 - 信息流数据持续增长（聊天、活动流、日志）。
-- 需要在插入负载下进行稳定遍历。
+- 需要在数据持续插入的情况下稳定遍历。
 - 数据集足够大，使得 `OFFSET N` 变慢。
 
 ---

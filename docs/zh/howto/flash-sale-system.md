@@ -13,7 +13,7 @@
 - `POST /products` — 创建商品
 - `POST /sales` — 创建限时特卖（product_id、price、quantity、starts_at、ends_at）
 - `GET /sales/{saleId}` — 查看特卖详情（含剩余数量和状态）
-- `POST /sales/{saleId}/purchase` — 在活跃窗口内购买（每用户一次）
+- `POST /sales/{saleId}/purchase` — 在特卖进行期间购买（每个用户限一次）
 - `GET /sales/{saleId}/purchases` — 列出所有购买者
 
 ---
@@ -63,7 +63,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-将 `starts_at` / `ends_at` 存储为 ISO 8601 字符串。字符串比较对 ISO 8601 有效，因为该格式按词典顺序排序。
+将 `starts_at` / `ends_at` 存储为 ISO 8601 字符串。字符串比较对 ISO 8601 有效，因为该格式的字典序与时间顺序一致。
 
 ---
 
@@ -93,7 +93,7 @@ if ($purchased >= $sale['quantity']) {
 }
 ```
 
-`remaining` 在读取时派生：`$sale['quantity'] - $purchased`。使用 `max(0, $remaining)` 限制以避免负数显示。
+`remaining` 在读取时计算得出：`$sale['quantity'] - $purchased`。使用 `max(0, $remaining)` 限定下限，以避免显示负数。
 
 ---
 
@@ -149,7 +149,7 @@ $status = match (true) {
 | ATK-08 | 耗尽库存后购买 | 422 售罄 | 通过 |
 | ATK-09 | 创建 quantity=0 特卖 | 422 | 通过 |
 | ATK-10 | 创建负价格特卖 | 422 | 通过 |
-| ATK-11 | 以不存在的用户购买 | 404 | 通过 |
+| ATK-11 | 以不存在的用户身份购买 | 404 | 通过 |
 | ATK-12 | ends_at 早于 starts_at | 422 | 通过 |
 
 12 个攻击测试全部通过。
@@ -160,9 +160,9 @@ $status = match (true) {
 
 | 陷阱 | 解决方案 |
 |------|----------|
-| 可变 `remaining` 列在并发下失准 | 从 `purchases` 表计数，读取时派生 `remaining` |
+| 可变 `remaining` 列在并发下失准 | 从 `purchases` 表计数，读取时计算 `remaining` |
 | API 允许 quantity=0 | 在处理程序中校验 `$quantity > 0`；schema 中也添加 `CHECK (quantity > 0)` |
 | 负价格漏网 | 校验 `$price >= 0`；schema 中也添加 `CHECK (price >= 0)` |
 | 用户对同一特卖购买两次 | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
-| 非 ISO 字符串的时间比较 | 使用 ISO 8601（如 `date('c')`）——词典顺序比较正确 |
+| 非 ISO 字符串的时间比较 | 使用 ISO 8601（如 `date('c')`）——按字典序比较即可得到正确结果 |
 | `ends_at` 和 `starts_at` 倒置 | 在 INSERT 前校验 `$starts_at < $ends_at` |

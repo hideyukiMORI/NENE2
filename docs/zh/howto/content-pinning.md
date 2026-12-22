@@ -122,7 +122,7 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 }
 ```
 
-按 `position` 升序排序。通过 JOIN 使用 `ORDER BY p.position ASC` 获取。
+按 `position` 升序排序，通过带 `ORDER BY p.position ASC` 的 JOIN 查询获取。
 
 ## 释放上限（取消置顶后可新增）
 

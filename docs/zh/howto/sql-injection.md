@@ -54,7 +54,7 @@ public function list(string $sortField, string $sortDir): array
 }
 ```
 
-同样的原则适用于任何 SQL 结构元素：表名、`GROUP BY` 中的列名、`HAVING`、`INSERT INTO ... (col1, col2)`——这些都不能作为 PDO 参数绑定。白名单验证后再插入。
+同样的原则适用于任何 SQL 结构元素：表名，以及 `GROUP BY`、`HAVING` 或 `INSERT INTO ... (col1, col2)` 中的列名——这些都不能作为 PDO 参数绑定。请先用白名单验证，再拼接到 SQL 中。
 
 ## 可变长度的 IN 子句
 
@@ -76,6 +76,6 @@ $rows         = $this->db->fetchAll(
 | 过滤值（`WHERE col = ?`） | `$parameters` 中的 `?` 占位符 |
 | LIKE 值 | `'%' \|\| ? \|\| '%'` — `$parameters` 中的值 |
 | ORDER BY 列 | 白名单 `in_array` + 通过后才插入 |
-| ORDER 方向 | 规范化为字面量 `'ASC'` 或 `'DESC'` |
-| IN 列表 | 从 `count()` 构建 `?` 占位符，将数组展开为参数 |
-| 表/列名 | 仅白名单——永远不从用户输入接受 |
+| ORDER BY 方向 | 规范化为字面量 `'ASC'` 或 `'DESC'` |
+| IN 列表 | 从 `count()` 构建 `?` 占位符，将数组作为参数传入 |
+| 表/列名 | 仅限白名单——绝不直接拼接原始用户输入 |

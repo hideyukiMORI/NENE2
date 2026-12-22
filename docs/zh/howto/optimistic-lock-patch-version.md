@@ -1,6 +1,6 @@
 # 操作指南：PATCH + 版本字段的乐观锁
 
-> **FT 参考**：FT324（`NENE2-FT/optlocklog`）——基于 PATCH 的乐观锁，409 响应包含 `current_version` 以支持零 GET 重试，严格整数 version 类型，ATK 评估，12 个测试 / 24 个断言全部通过。
+> **FT 参考**：FT324（`NENE2-FT/optlocklog`）——基于 PATCH 的乐观锁，409 响应包含 `current_version` 以便无需再次 GET 即可重试，严格整数 version 类型，ATK 评估，12 个测试 / 24 个断言全部通过。
 
 本指南展示如何通过带 `version` 字段的 PATCH 实现乐观并发控制，在 409 响应中返回当前服务端版本，以便客户端无需额外 GET 即可重试。
 
@@ -115,7 +115,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-02 — 字符串 version 绕过（`"version": "1"`）🚫 BLOCKED
 
-**攻击**：攻击者发送 `"version": "1"`（JSON 字符串），希望 PHP 类型强制将其视为整数。
+**攻击**：攻击者发送 `"version": "1"`（JSON 字符串），希望 PHP 的自动类型转换将其视为整数。
 **结论**：🚫 BLOCKED——`is_int($version)` 对字符串返回 false。返回 400。
 
 ---
@@ -137,27 +137,27 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-05 — 负数 version 🚫 BLOCKED
 
 **攻击**：发送 `"version": -1` 以利用版本比较中潜在的差一错误。
-**结论**：🚫 BLOCKED——Version 从 1 开始只递增。`-1 !== 1` → 409 conflict。
+**结论**：🚫 BLOCKED——Version 从 1 开始，且只会递增。`-1 !== 1` → 409 conflict。
 
 ---
 
 ### ATK-06 — 利用 409 的 current_version 发起竞争 🚫 BLOCKED
 
 **攻击**：攻击者从 409 读取 `current_version` 并立即提交，与合法重试竞争。
-**结论**：🚫 BLOCKED——`WHERE version = $current` 原子 UPDATE 意味着每个版本每次只有一个并发写入者能成功。另一个会再次收到 409。这是乐观锁的预期行为。
+**结论**：🚫 BLOCKED——带有 `WHERE version = $current` 的原子 UPDATE 意味着每个版本只有一个并发写入者能成功。另一个会再次收到 409。这是乐观锁的预期行为。
 
 ---
 
 ### ATK-07 — version 数字溢出 🚫 BLOCKED
 
-**攻击**：发送 `"version": 9999999999999999999` 以溢出 int。
+**攻击**：发送 `"version": 9999999999999999999` 以使整数类型溢出。
 **结论**：🚫 BLOCKED——PHP 中 JSON 大整数可能解码为 float；`is_int()` 返回 false。返回 400。
 
 ---
 
 ### ATK-08 — 零 version 🚫 BLOCKED
 
-**攻击**：发送 `"version": 0` 以低于最小版本。
+**攻击**：发送 `"version": 0`，试图使用低于最小版本的值。
 **结论**：🚫 BLOCKED——Version 从 1 开始。`0 !== 1` → 409 conflict。
 
 ---
@@ -172,7 +172,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-10 — 通过 version 字段的 SQL 注入 🚫 BLOCKED
 
 **攻击**：`"version": "1; DROP TABLE articles; --"`。
-**结论**：🚫 BLOCKED——在到达 DB 之前在 `is_int()` 检查处被拒绝。返回 400。
+**结论**：🚫 BLOCKED——在到达 DB 之前就被 `is_int()` 检查拒绝。返回 400。
 
 ---
 
@@ -186,7 +186,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-12 — 并发写入都成功 🚫 BLOCKED
 
 **攻击**：两个相同的 PATCH 请求同时发送，使用相同的 `version`。
-**结论**：🚫 BLOCKED——`UPDATE … WHERE version = ?` 是原子的。DB 序列化并发写入；第二个 UPDATE 匹配 0 行 → 应用程序检测并返回 409。
+**结论**：🚫 BLOCKED——`UPDATE … WHERE version = ?` 是原子的。DB 会将并发写入串行化；第二个 UPDATE 匹配 0 行 → 应用程序检测并返回 409。
 
 ---
 

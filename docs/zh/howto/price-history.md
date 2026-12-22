@@ -3,7 +3,7 @@
 > **FT 参考**：FT67（`NENE2-FT/pricelog`）——产品价格历史 API
 > **ATK**：FT228——破解者思维攻击测试（ATK-01 到 ATK-12）
 
-本文演示一个价格历史 API，其中每个产品都维护一条价格层级（生效期间）时间线。可以查询当前价格以及任意时间点的价格。ATK 部分记录了十二个攻击向量及其通过/失败裁定。
+本文演示一个价格历史 API，其中每个产品都维护一条价格层级（生效期间）时间线。可以查询当前价格以及任意时间点的价格。ATK 部分记录了十二个攻击向量及其通过/失败结论。
 
 ---
 
@@ -23,7 +23,7 @@
 
 ## 价格层级模型
 
-每个价格都有 `effective_from` 和 `effective_to` 时间戳。当满足以下条件时层级"有效"：
+每个价格都有 `effective_from` 和 `effective_to` 时间戳。满足以下条件时，该层级为"有效"状态：
 
 ```
 effective_from <= now  AND  (effective_to IS NULL  OR  effective_to > now)
@@ -71,9 +71,9 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 UPDATE 关闭 `effective_from <= newEffectiveFrom` 的任何开放层级。这正确处理了三种场景：
 - **新 effective_from 在未来**：在未来日期关闭当前层级。
 - **新 effective_from 在过去**：回溯旧层级的关闭时间并开启新的历史层级。
-- **重复的 effective_from**：在同一时刻关闭旧层级（零持续时间），然后开启新的。
+- **重复的 effective_from**：在旧层级开始的同一时刻将其关闭（持续时间为零），然后开启新层级。
 
-> **并发注意**：UPDATE 和 INSERT 未包装在事务中。两个带相同 `effective_from` 的并发 `setPrice` 调用都可能通过 UPDATE 阶段并都 INSERT，留下两个开放层级（`effective_to IS NULL`）。查询使用 `ORDER BY effective_from DESC LIMIT 1`，因此最后插入的胜出，但历史记录已损坏。为了在并发下的正确性，请包装在 `transactional()` 中。
+> **并发注意**：UPDATE 和 INSERT 未包装在事务中。两个带相同 `effective_from` 的并发 `setPrice` 调用都可能通过 UPDATE 阶段并都 INSERT，留下两个开放层级（`effective_to IS NULL`）。查询使用 `ORDER BY effective_from DESC LIMIT 1`，因此返回哪个层级是不确定的，而且历史记录已损坏。为确保并发下的正确性，请将这两条语句包装在 `transactional()` 中。
 
 ---
 
@@ -95,7 +95,7 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 }
 ```
 
-比较是对存储为 TEXT 的 ISO 8601 日期时间进行词典序比较。这**只有在所有日期时间使用相同格式和时区时**才能正确工作（如全部 UTC `2026-05-27 09:00:00`）。混合格式或时区偏移会产生错误结果。
+这里对以 TEXT 存储的 ISO 8601 日期时间按字典序进行字符串比较。这**只有在所有日期时间使用相同格式和时区时**才能正确工作（如全部 UTC `2026-05-27 09:00:00`）。混合格式或时区偏移会产生错误结果。
 
 **示例**：如果 `effective_from` 存储为 `"2026-05-27T09:00:00+09:00"`（JST），而 `?datetime=2026-05-27T00:30:00Z`（UTC，同一时刻），字符串比较会将其视为不同，可能返回错误的层级。在写入时将所有日期时间规范化为 UTC。
 
@@ -146,20 +146,20 @@ if ($amount === null || $amount < 0) {
 ### ATK-04 — 零金额价格
 
 **攻击**：将产品价格设置为零（免费）。
-**结论**：**按设计接受**——`amount === 0` 是有意允许的（试用计划、促销）。如果零价格对您的业务域无效，将 `$amount < 0` 改为 `$amount <= 0`。
+**结论**：**按设计接受**——`amount === 0` 是有意允许的（试用计划、促销）。请在文档中说明金额以分为单位，且 0 表示免费。如果您的业务领域不允许零价格，请将 `$amount < 0` 改为 `$amount <= 0`。
 
 ---
 
 ### ATK-05 — 负金额
 
-**攻击**：设置负价格（退款攻击？）。
+**攻击**：设置负价格（例如用于退款攻击）。
 **结论**：**BLOCKED**——检查 `$amount < 0` 拒绝负金额。
 
 ---
 
 ### ATK-06 — 货币代码注入（无白名单）
 
-**攻击**：设置任意或恶意货币字符串的价格。
+**攻击**：使用任意或恶意的货币字符串设置价格。
 **结论**：**EXPOSED**——应按 ISO 4217 白名单校验 `currency`：
 ```php
 $validCurrencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD'];
@@ -180,7 +180,7 @@ if (!in_array($currency, $validCurrencies, true)) {
 ### ATK-08 — `?datetime=` 中无效日期时间
 
 **攻击**：向 `priceAt` 端点传递非日期字符串。
-**结论**：**部分 EXPOSED**——端点静默接受无效日期并返回 404，这可能使期望 422 的调用者困惑。添加格式校验：
+**结论**：**部分 EXPOSED**——端点静默接受无效日期并返回 404，这可能会让期望收到 422 的调用者感到困惑。添加格式校验：
 ```php
 $dt = DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $datetime);
 if ($dt === false) {
@@ -195,7 +195,7 @@ if ($dt === false) {
 ### ATK-09 — 未来的 effective_from（计划价格）
 
 **攻击**：将 `effective_from` 设置为未来日期以计划价格变更。
-**结论**：**按设计接受**——计划定价是合法用例。在 API 规范中记录它。
+**结论**：**按设计接受**——计划定价是合法用例。应在 API 规范中加以说明。如果只允许管理员安排计划价格，则应要求认证，并检查非管理员调用者设置的生效时间不晚于 30 天后。
 
 ---
 
@@ -209,7 +209,7 @@ if ($dt === false) {
 ### ATK-11 — 不存在的 product_id
 
 **攻击**：为不存在的产品设置价格。
-**结论**：**BLOCKED**——变更前的存在性检查。
+**结论**：**BLOCKED**——变更前会检查产品是否存在。
 
 ---
 
@@ -222,7 +222,7 @@ if ($dt === false) {
 
 ## ATK 汇总
 
-| # | 攻击向量 | 裁定 |
+| # | 攻击向量 | 结论 |
 |---|---|---|
 | ATK-01 | 无认证 | EXPOSED（按设计） |
 | ATK-02 | 回溯价格操纵 | EXPOSED |
@@ -237,7 +237,7 @@ if ($dt === false) {
 | ATK-11 | 不存在的产品 | BLOCKED |
 | ATK-12 | 非数字路径 ID | BLOCKED |
 
-**生产前需修复的真实漏洞**：
+**投入生产前需要修复的真实漏洞**：
 1. **ATK-01**——添加认证/授权
 2. **ATK-02**——仅允许管理员调用者回溯（或完全禁止）
 3. **ATK-06**——按 ISO 4217 白名单校验 `currency`
@@ -248,7 +248,7 @@ if ($dt === false) {
 
 ## 相关指南
 
-- [`expense-tracker.md`](expense-tracker.md) — `is_int()` 金额校验和 ISO 8601 日期往返
+- [`expense-tracker.md`](expense-tracker.md) — `is_int()` 金额校验和 ISO 8601 日期往返转换
 - [`habit-tracker.md`](habit-tracker.md) — ATK-01~12 模式（之前的 ATK 周期）
 - [`prevent-double-booking.md`](prevent-double-booking.md) — 事务性读-检查-写
 - [`iso-datetime-validation.md`](iso-datetime-validation.md) — 严格 ISO 8601 校验

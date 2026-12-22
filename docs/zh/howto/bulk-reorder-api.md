@@ -2,9 +2,9 @@
 
 拖放式 UI 在一个请求中发送列表的*整个*新顺序：`[itemC, itemA, itemD, itemB]`。朴素的服务端实现会对每个条目执行一次 `UPDATE`——这会带来 N 次往返，并且如果其中一次失败就会留下一个只应用了一半的顺序。
 
-正确的做法是使用**一个事务**，用服务器分配的值重写每一个 position，并限定在所属者的看板范围内。如何编写取决于一件事：**`position` 是否带有 `UNIQUE (board_id, position)` 约束。**
+正确的做法是使用**一个事务**，用服务器分配的值重写每一个 position，并限定在所有者的看板范围内。如何编写取决于一件事：**`position` 是否带有 `UNIQUE (board_id, position)` 约束。**
 
-> **已验证的坑（FT352）。** SQLite 在 `UPDATE` 应用过程中**逐行**检查 `UNIQUE`。因此*任何*交换 position 的语句——哪怕是对所有行的单条 `CASE WHEN`——都会在中途使两行处于相同的 position 而失败，报错 `UNIQUE constraint failed: items.board_id, items.position`。**只有在 `position` 没有 `UNIQUE` 约束时**，单条语句才足够（§1）。带约束时，你需要在一个事务内进行两阶段写入（§1.1）。可运行的证明见 [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog)。
+> **已验证的坑（FT352）。** SQLite 在 `UPDATE` 应用过程中**逐行**检查 `UNIQUE`。因此*任何*交换 position 的语句——哪怕是对所有行的单条 `CASE WHEN`——都会在中途使两行处于相同的 position 而失败，报错 `UNIQUE constraint failed: items.board_id, items.position`。**只有在 `position` 没有 `UNIQUE` 约束时**，单条语句才足够（§1）。带约束时，你需要在一个事务内进行两阶段写入（§1.1）。可运行的验证代码见 [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog)。
 
 **前提条件**：一张带有整数 `position` 列的表，该列的作用域限定在父级（`board_id`、`list_id`……）之内。单条目场景请参见[内容置顶](content-pinning.md)。
 
@@ -41,7 +41,7 @@ public function reorder(int $boardId, array $orderedIds): int
 }
 ```
 
-已针对 SQLite 验证——在一条语句中将 `[1,2,3,4]` 重排为 id `[3,1,4,2]`：
+已针对 SQLite 验证——在一条语句中将 id `[1,2,3,4]` 重排为 `[3,1,4,2]`：
 
 ```
 affected = 4
@@ -51,13 +51,13 @@ position 2 -> item 4
 position 3 -> item 2
 ```
 
-position 从数组下标被重新分配为 `0..n-1`，因此无论客户端发送了什么，结果总是连续的。
+position 会根据数组下标重新分配为 `0..n-1`，因此无论客户端发送了什么，结果总是连续的。
 
 ---
 
 ## 1.1. 当 `position` 为 `UNIQUE` 时的两阶段写入
 
-如果用 `UNIQUE (board_id, position)` 守护你的排序（推荐——它在数据库层面阻止重复的 position），那么上面的单条语句在交换两行的那一刻就会失败。先把每个 position 移到一个无冲突的范围，然后再分配最终值——两个步骤都在**一个事务**中进行，这样中间状态永远不可观察：
+如果用 `UNIQUE (board_id, position)` 约束来保证排序（推荐——它在数据库层面阻止重复的 position），那么上面的单条语句在交换两行的那一刻就会失败。先把每个 position 移到一个无冲突的范围，然后再分配最终值——两个步骤都在**一个事务**中进行，这样外部永远看不到中间状态：
 
 ```php
 public function reorder(int $boardId, array $orderedIds): void
@@ -102,7 +102,7 @@ if ($updated !== count($orderedIds)) {
 }
 ```
 
-仅这一项检查就能化解下文中的大部分攻击面：任何属于另一个看板的 id，或者根本不存在的 id，都不会匹配 `WHERE`，因此计数会偏少，整个重排序都会被拒绝。
+仅这一项检查就能阻止下文中的大部分攻击：任何属于另一个看板的 id，或者根本不存在的 id，都不会匹配 `WHERE`，因此计数会偏少，整个重排序都会被拒绝。
 
 > 如果你还要变更相关的行，请将计数检查和 `UPDATE` 包裹在 `transactional()` 中；单条 `UPDATE` 本身已经是原子的。参见[使用事务](use-transactions.md)。
 
@@ -110,19 +110,19 @@ if ($updated !== count($orderedIds)) {
 
 ## ATK 评估 — 攻击者思维攻击测试
 
-目标：`PUT /boards/{boardId}/order`，请求体为 `{ "ids": [...] }`，已认证，`board_id` 限定到调用方。
+目标：`PUT /boards/{boardId}/order`，请求体为 `{ "ids": [...] }`，已认证，`board_id` 限定在调用方自己的范围内。
 
 ### ATK-01 — 重排序一个你并不拥有的看板（IDOR）🚫 BLOCKED
 
 **攻击**：发送一个有效的 `ids` 数组，但 `boardId` 属于另一个用户。
-**结果**：BLOCKED — 在查询之前检查所有权（`board.owner_id === caller`），返回 `404`；即便跳过了该检查，`WHERE board_id = ?` 也匹配不到调用方提交的那些 id 所指向的任何行，因此受影响计数为 0，请求被拒绝。
+**结果**：BLOCKED — 在查询之前检查所有权（`board.owner_id === caller`），返回 `404`；即便跳过了该检查，`WHERE board_id = ?` 也匹配不到调用方提交的那些 id 所指向的任何行，因此受影响行数为 0，请求被拒绝。
 
 ---
 
 ### ATK-02 — 把外部条目走私进顺序中 🚫 BLOCKED
 
-**攻击**：包含一个来自不同看板的 `id`，以移动/泄露它。
-**结果**：BLOCKED — `WHERE board_id = ? AND id IN (...)` 排除了外部 id；受影响计数 < 请求规模 → `422`，无部分写入。
+**攻击**：包含一个来自不同看板的 `id`，以移动或泄露对应的条目。
+**结果**：BLOCKED — `WHERE board_id = ? AND id IN (...)` 排除了外部 id；受影响行数 < 请求规模 → `422`，无部分写入。
 
 ---
 
@@ -135,7 +135,7 @@ if ($updated !== count($orderedIds)) {
 
 ### ATK-04 — 注入显式的 position 数值 🚫 BLOCKED
 
-**攻击**：发送 `{ "ids": [...], "positions": [99, -1, ...] }`，期望服务器遵从它们。
+**攻击**：发送 `{ "ids": [...], "positions": [99, -1, ...] }`，期望服务器采用这些值。
 **结果**：BLOCKED — 服务器忽略任何客户端 position；`position` 就是数组下标。多余的请求体字段被 readonly DTO 丢弃。
 
 ---
@@ -143,13 +143,13 @@ if ($updated !== count($orderedIds)) {
 ### ATK-05 — 通过 id / position 的 SQL 注入 🚫 BLOCKED
 
 **攻击**：`ids: ["1); DROP TABLE items;--", ...]`。
-**结果**：BLOCKED — 每个 id 和 position 都是绑定参数；`CASE`/`IN` 占位符由数量生成，从不通过字符串拼接。
+**结果**：BLOCKED — 每个 id 和 position 都是绑定参数；`CASE`/`IN` 占位符根据 id 的数量生成，客户端的值从不会拼接到 SQL 中。
 
 ---
 
 ### ATK-06 — 用重复 id 破坏 position 🚫 BLOCKED
 
-**攻击**：`ids: [5, 5, 5]`，使一行获得多条 `CASE` 分支。
+**攻击**：`ids: [5, 5, 5]`，使同一行对应多个 `CASE` 分支。
 **结果**：BLOCKED — DTO 校验 id 唯一性；无论如何 SQLite 都会应用最后一个匹配的 `WHEN`，并且计数检查（`distinct ids` 对比看板规模）会先失败。
 
 ---
@@ -171,27 +171,27 @@ if ($updated !== count($orderedIds)) {
 ### ATK-09 — 并发重排序竞态 🚫 BLOCKED
 
 **攻击**：同时发起两次重排序以交错 position。
-**结果**：BLOCKED — 每次重排序在一个事务中运行；最后的写入者胜出，得到完全一致的 `0..n-1` 排序，绝不会是交错的混合。两阶段写入（§1.1）将中间状态保留在事务内，因此并发读取者永远看不到部分或冲突的顺序。
+**结果**：BLOCKED — 每次重排序在一个事务中运行；最后的写入者胜出，得到完全一致的 `0..n-1` 排序，绝不会出现交错混杂的结果。两阶段写入（§1.1）将中间状态保留在事务内，因此并发读取者永远看不到部分或冲突的顺序。
 
 ---
 
 ### ATK-10 — position 溢出 / 非连续结果 🚫 BLOCKED
 
 **攻击**：期望反复重排序使 position 漂移到巨大或稀疏的值。
-**结果**：BLOCKED — 每次重排序都从 `0` 重写 position，因此该列始终密集且以行数为界。
+**结果**：BLOCKED — 每次重排序都从 `0` 重写 position，因此该列的值始终连续，且不会超过行数。
 
 ---
 
 ### ATK-11 — 用空顺序抹除 position 🚫 BLOCKED
 
 **攻击**：`ids: []`。
-**结果**：BLOCKED — 空数组校验失败（`min 1`），且空的 `IN ()` 会是一个永不执行的语法错误。
+**结果**：BLOCKED — 空数组校验失败（`min 1`），而且空的 `IN ()` 属于语法错误，根本不会执行。
 
 ---
 
 ### ATK-12 — 跨租户看板 id 枚举 🚫 BLOCKED
 
-**攻击**：遍历 `boardId`，通过不同的响应来发现哪些存在。
+**攻击**：遍历 `boardId`，根据响应的差异来判断哪些看板存在。
 **结果**：BLOCKED — 未知和不属于自己的看板都返回完全相同的 `404`；无法通过计数或计时侧信道区分它们。
 
 ---
@@ -201,7 +201,7 @@ if ($updated !== count($orderedIds)) {
 | ID | 攻击 | 结果 |
 |----|--------|--------|
 | ATK-01 | 重排序不属于自己的看板（IDOR） | 🚫 BLOCKED |
-| ATK-02 | 走私外部条目 | 🚫 BLOCKED |
+| ATK-02 | 夹带外部条目 | 🚫 BLOCKED |
 | ATK-03 | 部分顺序 / 空缺 | 🚫 BLOCKED |
 | ATK-04 | 注入显式 position | 🚫 BLOCKED |
 | ATK-05 | SQL 注入 | 🚫 BLOCKED |
@@ -213,7 +213,7 @@ if ($updated !== count($orderedIds)) {
 | ATK-11 | 空顺序 | 🚫 BLOCKED |
 | ATK-12 | 看板 id 枚举 | 🚫 BLOCKED |
 
-**12 BLOCKED，0 EXPOSED。** 无重大发现。*服务器分配的 position*（数组下标，从不用客户端输入）与针对限定看板范围的 `WHERE` 的*受影响计数 / id 集合完整性检查*相结合，封闭了重排序攻击面。唯一的*正确性*陷阱（并非安全发现）是 `UNIQUE (board_id, position)` 约束：它使单条 `CASE` 语句在任何交换时失败，因此请使用 §1.1 的两阶段事务写入——已在 [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog) 中验证。
+**12 BLOCKED，0 EXPOSED。** 无重大发现。*服务器分配的 position*（数组下标，从不使用客户端输入）与针对限定看板范围的 `WHERE` 的*受影响行数 / id 集合完整性检查*相结合，封闭了重排序攻击面。唯一的*正确性*陷阱（并非安全发现）是 `UNIQUE (board_id, position)` 约束：它使单条 `CASE` 语句在任何交换时失败，因此请使用 §1.1 的两阶段事务写入——已在 [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog) 中验证。
 
 ---
 
@@ -221,4 +221,4 @@ if ($updated !== count($orderedIds)) {
 
 - [内容置顶](content-pinning.md) — 单条目 position 管理
 - [置顶 / 书签排序](pin-bookmark-ordering.md) — 按用户的排序
-- [使用事务](use-transactions.md) — 原子化地包裹多表重排序
+- [使用事务](use-transactions.md) — 以原子方式执行多表重排序

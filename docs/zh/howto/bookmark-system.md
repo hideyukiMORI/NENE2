@@ -8,7 +8,7 @@
 - **添加书签**——将条目保存到用户的集合（幂等）
 - **删除书签**——删除已保存的书签（未找到时返回 404）
 - **列出书签**——用户的所有书签，可按集合过滤
-- **统计书签**——轻量级徽章计数器
+- **统计书签**——轻量级计数（例如用于 UI 角标）
 - **获取书签**——检查特定条目是否已被收藏
 
 ## 数据库结构
@@ -26,7 +26,7 @@ CREATE TABLE bookmarks (
 );
 ```
 
-`UNIQUE (user_id, item_id)` 强制每个用户每个条目只有一个书签。`collection` 字段将书签分组到命名类别中，`'default'` 作为默认值。
+`UNIQUE (user_id, item_id)` 确保每个用户对每个条目只能有一个书签。`collection` 字段将书签分组到命名类别中，`'default'` 作为默认值。
 
 ## 幂等添加
 
@@ -59,7 +59,7 @@ public function add(int $userId, int $itemId, string $collection, string $now): 
 }
 ```
 
-先检查后插入的模式高效地处理常见情况。`DatabaseConstraintException` 捕获处理并发请求下的竞争条件。
+先检查后插入的模式高效地处理常见情况。捕获 `DatabaseConstraintException` 则用于处理并发请求下的竞争条件。
 
 ## 集合过滤
 
@@ -110,7 +110,7 @@ CREATE TABLE bookmarks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-对于 MySQL 集成测试，在删除表之前 `SET FOREIGN_KEY_CHECKS = 0` 以避免外键依赖顺序问题。
+对于 MySQL 集成测试，应在删除表之前执行 `SET FOREIGN_KEY_CHECKS = 0`，以避免外键依赖顺序问题。
 
 ## MySQL 集成测试模式
 
@@ -151,7 +151,7 @@ protected function tearDown(): void
 | 每个用户每个条目一个书签 | `UNIQUE (user_id, item_id)` 数据库约束 |
 | 添加时的竞争条件 | 捕获 `DatabaseConstraintException` → 返回已有记录 |
 | 用户隔离 | 所有查询按 `user_id` 过滤 |
-| 删除不存在的书签 | 返回 404（非静默） |
+| 删除不存在的书签 | 返回 404（不会静默忽略） |
 
 ## 路由摘要
 

@@ -75,12 +75,12 @@ private function me(ServerRequestInterface $request): ResponseInterface
 
 ## 路径保护模式
 
-`BearerTokenMiddleware` 支持三种模式——第一个非空配置生效：
+`BearerTokenMiddleware` 支持三种模式，外加默认的全部保护行为——第一个非空配置生效：
 
 | 配置 | 行为 | 使用场景 |
 |------|------|----------|
 | `protectedPaths: ['/me', '/admin']` | 只保护列出的精确路径 | 公开路径占多数 |
-| `protectedPathPrefixes: ['/api/']` | 以前缀开头的路径被保护 | 保护整个子树 |
+| `protectedPathPrefixes: ['/api/']` | 以所列前缀开头的路径受保护 | 保护整个子树 |
 | `excludedPaths: ['/login', '/register']` | 除列出的路径外全部保护 | 公开路径占少数 |
 | （默认——所有数组为空） | 每个路径都被保护 | 完全私有 API |
 
@@ -120,7 +120,7 @@ Token algorithm must be HS256.
 WWW-Authenticate: Bearer realm="NENE2", error="missing_token", error_description="No Bearer token was provided."
 ```
 
-可能的 `error` 值：`missing_token`（无请求头）、`invalid_token`（错误方案、错误签名、已过期、`nbf` 在未来、格式错误）。
+可能的 `error` 值：`missing_token`（无请求头）、`invalid_token`（方案错误、签名错误、已过期、`nbf` 晚于当前时间、格式错误）。
 
 ---
 
@@ -137,7 +137,7 @@ $secret   = (string) (getenv('NENE2_LOCAL_JWT_SECRET') ?: throw new \RuntimeExce
 $verifier = new LocalBearerTokenVerifier($secret);
 ```
 
-在所有环境中使用强随机密钥。生产环境使用库支持的实现（`firebase/php-jwt`、`lcobucci/jwt`）而非 `LocalBearerTokenVerifier`——"Local" 前缀表明其使用范围。
+在所有环境中使用强随机密钥。生产环境应使用基于成熟库的实现（`firebase/php-jwt`、`lcobucci/jwt`）而非 `LocalBearerTokenVerifier`——"Local" 前缀表明它仅供本地使用。
 
 ---
 
@@ -146,7 +146,7 @@ $verifier = new LocalBearerTokenVerifier($secret);
 JWT 是无状态的——没有内置吊销机制。令牌在 `exp` 之前保持有效。如果需要立即吊销（例如注销、修改密码）：
 
 - 在 Redis 中存储令牌黑名单，TTL 与 `exp` 匹配
-- 或使用短寿命令牌（15 分钟）加刷新令牌
+- 或使用短期令牌（15 分钟）加刷新令牌
 
 ---
 
@@ -179,7 +179,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ## 时序攻击防护：用户枚举的虚拟哈希
 
-当找不到邮箱时，`$user === null`。没有虚拟哈希，代码会完全跳过 `password_verify()`——使得未知邮箱的响应明显更快。
+当找不到邮箱时，`$user === null`。如果没有虚拟哈希，代码会完全跳过 `password_verify()`——使得未知邮箱的响应明显更快。
 
 ```php
 $user = $this->repo->findByEmail(trim($body['email']));
@@ -211,9 +211,9 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ### V-02 — JWT 密钥强度依赖环境
 
-**风险**：如果 `NENE2_LOCAL_JWT_SECRET` 为空或弱（`secret`、`test`），HMAC-HS256 令牌可被暴力破解或猜出。带管理员声明的伪造令牌将被接受。
+**风险**：如果 `NENE2_LOCAL_JWT_SECRET` 为空或过弱（`secret`、`test`），HS256 签名密钥可能被暴力破解或猜出。带管理员声明的伪造令牌将被接受。
 
-**结论**：⚠️ EXPOSED——启动时故障关闭检查：
+**结论**：⚠️ EXPOSED——添加启动时的故障关闭检查：
 ```php
 if (strlen($jwtSecret) < 32) {
     throw new \RuntimeException('NENE2_LOCAL_JWT_SECRET must be at least 32 random bytes.');
@@ -224,9 +224,9 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-03 — 无令牌吊销
 
-**风险**：已签发的 JWT 在 `exp` 之前保持有效。被盗令牌或属于已删除用户的令牌最长可被接受 1 小时。
+**风险**：已签发的 JWT 在 `exp` 之前保持有效。被盗令牌或属于已删除用户的令牌，在最长 1 小时内仍会被接受。
 
-**结论**：⚠️ EXPOSED——实现令牌黑名单（例如 `revoked_tokens(jti TEXT PK, revoked_at TEXT)`）或使用短寿命令牌（15 分钟）加刷新令牌。
+**结论**：⚠️ EXPOSED——实现令牌黑名单（例如 `revoked_tokens(jti TEXT PK, revoked_at TEXT)`）或使用短期令牌（15 分钟）加刷新令牌。
 
 ---
 
@@ -240,7 +240,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-05 — 邮箱大小写敏感：无规范化
 
-**风险**：`WHERE email = ?` 区分大小写。`USER@EXAMPLE.COM` 和 `user@example.com` 是不同的查找。不同大小写的两个账户可以并存。
+**风险**：`WHERE email = ?` 区分大小写。`USER@EXAMPLE.COM` 和 `user@example.com` 会被视为不同的查询条件。邮箱仅大小写不同的两个账户可以并存。
 
 **结论**：⚠️ EXPOSED——在注册和登录时将邮箱规范化为小写（`strtolower()`）。
 
@@ -258,7 +258,7 @@ if (strlen($jwtSecret) < 32) {
 
 **风险**：`issue()` 调用只包含 `sub`、`email`、`iat`、`exp`。
 
-**结论**：✅ SAFE——声明是最小的。即使令牌被解码（base64，非加密），也不会暴露敏感内部数据。
+**结论**：✅ SAFE——声明已精简到最少。即使令牌被解码（base64，非加密），也不会暴露敏感内部数据。
 
 ---
 
@@ -276,7 +276,7 @@ if (strlen($jwtSecret) < 32) {
 
 **风险**：任意非空字符串被接受为邮箱（例如 `"not-an-email"`）。
 
-**影响**：浪费 Argon2id 计算；DB 中存在无效用户；密码重置流程损坏。
+**影响**：浪费 Argon2id 计算；DB 中存在无效用户；密码重置流程无法正常工作。
 
 **结论**：⚠️ EXPOSED——在注册和登录时添加 `filter_var($email, FILTER_VALIDATE_EMAIL)`。
 
@@ -305,12 +305,12 @@ if (strlen($jwtSecret) < 32) {
 | V-09 | 无邮箱格式校验 | ⚠️ EXPOSED |
 | V-10 | 无 HTTPS 强制 | ⚠️ EXPOSED |
 
-**生产前必须修复的关键问题**：
+**投入生产环境前必须修复的关键问题**：
 1. **V-01** — `ThrottleMiddleware` 用于 `POST /auth/login`（5 次/分钟/IP）
 2. **V-02** — 启动时 JWT 密钥故障关闭校验（`strlen >= 32`）
 3. **V-03** — 令牌吊销列表或短 TTL + 刷新令牌
 4. **V-05** — 注册和登录时将邮箱规范化为小写
-5. **V-09** — 注册时添加 `filter_var($email, FILTER_VALIDATE_EMAIL)`
+5. **V-09** — 在注册和登录时添加 `filter_var($email, FILTER_VALIDATE_EMAIL)`
 
 ---
 

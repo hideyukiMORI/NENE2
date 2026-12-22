@@ -96,7 +96,7 @@ POST /links  {"original_url": "https://..."+"x".repeat(2030)}  → 422  // 过�
 
 ## SSRF 防护
 
-阻断会让服务器调用内部基础设施的 URL：
+对于会让服务器访问内部基础设施的 URL，一律予以阻断：
 
 ### 被阻断的 scheme
 
@@ -197,7 +197,7 @@ POST /links
 → 201  {"click_count": 0, "created_at": "2026-..."}  // 字段被忽略
 ```
 
-只从请求体中白名单 `original_url`、`slug`、`expires_at`。永远不要从请求体读取 `click_count`、`created_at` 或 `user_id`。
+只接受请求体中的 `original_url`、`slug` 和 `expires_at`。永远不要从请求体读取 `click_count`、`created_at` 或 `user_id`。
 
 ## ISO 8601 日期验证
 
@@ -248,10 +248,10 @@ X-User-Id: 2
 | 反模式 | 风险 |
 |---|---|
 | 允许 `http://localhost` 或 `http://127.0.0.1` | 服务器通过短链获取自己的管理端点 |
-| 跳过 DNS 解析检查 | 攻击者注册 `evil.example.com` → A 记录 `10.0.0.1` 绕过 IP 字面量检查 |
+| 跳过 DNS 解析检查 | 攻击者将 `evil.example.com` 的 A 记录指向 `10.0.0.1`，从而绕过 IP 字面量检查 |
 | 允许 `javascript:` scheme | 在任何跟随该重定向的浏览器中通过短链实现 XSS |
 | 允许 `file://` scheme | 如果短链服务在创建时抓取该 URL，就会读取 `/etc/passwd` |
 | 从请求体接受 `click_count` | 攻击者虚增点击指标 |
-| 无 slug 长度/字符集限制 | `slug = "' OR 1=1--"` 通过验证到达 SQL |
+| 无 slug 长度/字符集限制 | `slug = "' OR 1=1--"` 会通过验证并进入 SQL |
 | 使用正则 `/^\d+$/` 进行 limit 验证 | 长混合数字载荷产生 ReDoS |
 | 从请求体接受 `created_at` | 时间篡改破坏审计跟踪 |

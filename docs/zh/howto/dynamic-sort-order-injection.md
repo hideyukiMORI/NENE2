@@ -1,6 +1,6 @@
 # 操作指南：动态排序与过滤——ORDER BY 注入防护
 
-> **FT 参考**：FT341（`NENE2-FT/sortlog`）——带 SQL ORDER BY 注入防护的动态排序/过滤 API（通过白名单），状态过滤白名单，ReDoS 免疫的 O(n) 校验，40+ 个测试覆盖 VULN-A 至 VULN-L 及 ATK-01 至 ATK-12，全部通过。
+> **FT 参考**：FT341（`NENE2-FT/sortlog`）——通过白名单防止 SQL ORDER BY 注入的动态排序/过滤 API，状态过滤白名单，ReDoS 免疫的 O(n) 校验，40+ 个测试覆盖 VULN-A 至 VULN-L 及 ATK-01 至 ATK-12，全部通过。
 
 本指南演示如何安全地实现可排序、可过滤的列表端点。由于 SQL 中的 `ORDER BY` 不能使用参数化占位符，列名和排序方向必须在插值前针对严格白名单进行校验。
 
@@ -83,7 +83,7 @@ public function parseStatus(?string $status): ?string
 **为什么用 `in_array()` 而非正则表达式：**
 - `in_array($v, $list, true)` 是 O(n)——对 ReDoS 免疫
 - 对攻击者控制的 50 字符载荷使用 `/^[a-z_]+$/` 正则可能导致灾难性回溯
-- 严格第三个参数（`true`）启用类型安全比较
+- 第三个参数（`true`）启用严格的类型安全比较
 
 ### 大小写敏感性
 
@@ -113,7 +113,7 @@ $sql .= ' LIMIT ?';
 $params[] = $limit;
 ```
 
-`ORDER BY` 使用来自白名单的插值；`WHERE` 子句的值始终使用 `?` 占位符。
+`ORDER BY` 中插入的是白名单中的值；`WHERE` 子句的值始终使用 `?` 占位符。
 
 ## 被拒绝的载荷
 
@@ -167,7 +167,7 @@ GET /articles?limit=50                         → 200
 
 ## 响应时间安全性
 
-每次拒绝都是瞬间完成（< 100ms）。白名单检查使用 `in_array()`，第一次不匹配时即短路——无正则表达式回溯：
+每次拒绝都是瞬间完成（< 100ms）。白名单检查使用 `in_array()`，对每个白名单条目最多比较一次——没有正则表达式回溯：
 
 ```php
 // ReDoS 载荷："aaaa...a!"（50 个 'a' + '!'）

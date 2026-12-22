@@ -97,7 +97,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-UPDATE 查询中的 `WHERE version = ?` 子句是防止并发写入的原子守护。
+UPDATE 查询中的 `WHERE version = ?` 子句是防止并发写入冲突的原子性保障。
 
 ## 版本字段与 ETag 比较
 
@@ -105,8 +105,8 @@ UPDATE 查询中的 `WHERE version = ?` 子句是防止并发写入的原子守�
 |--------|---------------------------|-----------------------------------------------------|
 | 协议 | 请求体字段 | HTTP 请求头 |
 | 客户端体验 | JSON 中显式的 `"version": N` | `If-Match: "vN"` 请求头 |
-| 409 响应体 | 可以返回 `current_version` | 412——没有标准响应体 |
-| 缺失检查 | 422（缺少 `version`） | 428（缺少 `If-Match`） |
+| 冲突响应 | 可以返回 `current_version` | 412——没有标准响应体 |
+| 缺少 version 或 `If-Match` | 422（缺少 `version`） | 428（缺少 `If-Match`） |
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南说明如何使用 NENE2 实现全文搜索和自动补全端点。以 REST API 形式提供跨多字段的 LIKE 搜索、相关度评分和前缀补全。
+本指南说明如何使用 NENE2 实现全文搜索和自动补全端点。这些端点以 REST API 形式提供跨多字段的 LIKE 搜索、相关度评分和前缀补全。
 
 ---
 
@@ -163,7 +163,7 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ### LIKE 特殊字符转义
 
-`%` 和 `_` 是 SQL LIKE 通配符。直接传入用户输入会导致意外的全量匹配或类 SQL 注入行为。
+`%` 和 `_` 是 SQL LIKE 通配符。直接传入用户输入会导致意外的全量匹配，或出现类似 SQL 注入的行为。
 
 ```php
 // 错误：用户输入 "%_" 会匹配所有记录
@@ -177,7 +177,7 @@ private function escapeLike(string $value): string
 // SQL: WHERE name LIKE ? ESCAPE '!'
 ```
 
-使用 `!` 作为转义字符，避免反斜杠的双重转义问题（SQL/PHP 双重转义地狱）。
+使用 `!` 作为转义字符，避免反斜杠带来的转义地狱（SQL/PHP 双重转义）。
 
 ### 相关度评分
 
@@ -213,7 +213,7 @@ $rows = $this->db->fetchAll(
 
 ### limit 钳位
 
-如果客户端可以发送任意 limit，可能导致全量获取。必须在服务器端进行钳位。
+如果客户端可以发送任意 limit，就可能一次取出全部数据。必须在服务器端对其进行钳位。
 
 ```php
 private function clamp(int $value, int $min, int $max): int
@@ -234,7 +234,7 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 | MySQL FULLTEXT | MySQL | `MATCH ... AGAINST` 支持 AND/OR/短语搜索 |
 | PostgreSQL `tsvector` | PgSQL | GIN 索引、语言词干化支持 |
 
-原型或小规模场景 LIKE 已足够。数十万行以上应迁移到 FTS。
+对于原型或小规模场景，LIKE 已经足够。数据达到数十万行以上时，应迁移到 FTS。
 
 ---
 
@@ -297,4 +297,4 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 ## 参考实现
 
-`../NENE2-FT/searchlog/` — FT157 字段试验（22 个测试）
+`../NENE2-FT/searchlog/` — FT157 实地试验（22 个测试）

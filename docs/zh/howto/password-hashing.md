@@ -1,6 +1,6 @@
 # 操作指南：密码哈希
 
-使用 PHP 原生的 `password_hash()` / `password_verify()` 配合 NENE2 安全存储和验证密码。
+在 NENE2 中使用 PHP 原生的 `password_hash()` / `password_verify()` 安全地存储和验证密码。
 
 ---
 
@@ -173,7 +173,7 @@ private function handleRegister(...) { ... }
 
 - [ ] 使用 `password_hash()` 配合 `PASSWORD_ARGON2ID`（不是 MD5、SHA-1、bcrypt 或 `PASSWORD_DEFAULT`）
 - [ ] 使用 `password_verify()` 进行比较（不是 `===`、`hash_equals()` 或自定义比较）
-- [ ] 用户未找到时也运行 `password_verify()`（虚拟哈希模式）
+- [ ] 即使未找到用户，也要运行 `password_verify()`（虚拟哈希模式）
 - [ ] 捕获 `DatabaseConstraintException` 以检测重复邮箱/用户名
 - [ ] 从所有 API 响应中排除 `password_hash` / `password` 字段
 - [ ] 登录对未知邮箱返回 401（而非 404）——绝不透露邮箱是否存在

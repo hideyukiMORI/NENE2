@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS scores (
 CREATE INDEX IF NOT EXISTS idx_scores_game ON scores (game, score DESC);
 ```
 
-所有尝试都被存储（不使用 upsert），这允许按游戏查看分数历史。个人最佳在查询时用 `MAX(score)` 派生。
+所有尝试都被存储（不使用 upsert），因此可以按游戏查看分数历史。个人最佳在查询时用 `MAX(score)` 计算得出。
 
 ## 分数提交
 
@@ -115,7 +115,7 @@ GET    /scores/{userId}     玩家的所有分数（?game= 必填）
 
 ## 游戏隔离
 
-`game` 列充当命名空间。每个查询中始终包含 `WHERE game = :game`。在 "tetris" 中得分的玩家永远不会出现在 "snake" 排行榜上。
+`game` 列充当命名空间。每个查询中始终包含 `WHERE game = :game`。只在 "tetris" 中有分数的玩家永远不会出现在 "snake" 排行榜上。
 
 ## 参见
 

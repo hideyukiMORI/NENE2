@@ -2,9 +2,9 @@
 
 **FT183** — `shortlog` 现场试验（漏洞诊断 VULN-A〜L）。
 
-URL 短链服务让用户提交任意 URL 作为重定向目标。如果重定向在服务器端执行（例如用于链接预览或分析）而不加验证，攻击者可以将其指向内部服务——这是**服务器端请求伪造（SSRF）**攻击。
+URL 短链服务让用户提交任意 URL 作为重定向目标。如果重定向在服务器端执行（例如用于链接预览或分析）而不加验证，攻击者可以将其指向内部服务——这是**服务器端请求伪造**（SSRF）攻击。
 
-本指南涵盖 SSRF 防护，以及针对 shortlog 实现运行的完整 VULN-A〜L 安全审计。
+本指南涵盖 SSRF 防护，以及针对 shortlog 实现进行的完整 VULN-A〜L 安全审计。
 
 ---
 
@@ -92,13 +92,13 @@ function isBlockedIp(string $ip): bool
 
 ### DNS 重绑定注意事项
 
-DNS 重绑定攻击在验证通过_之后_改变域名的 IP。对于关键用例，在_获取时_也验证 URL（不仅仅是存储时），或者使用阻断私有范围的网络层出口防火墙。
+DNS 重绑定攻击在验证通过*之后*改变域名的 IP。对于关键用例，在*获取时*也验证 URL（不仅仅是存储时），或者使用阻断私有范围的网络层出口防火墙。
 
 ---
 
 ## 注入解析器用于测试
 
-单元测试中的 DNS 调用速度慢且不确定。将解析器设为可注入：
+单元测试中的 DNS 调用速度慢，且结果不确定。将解析器设为可注入：
 
 ```php
 final class UrlValidator
@@ -166,7 +166,7 @@ V::str($body['slug'] ?? null, 20)            // → 非字符串时返回 null
 // → $stmt->execute([':slug' => $slug])
 ```
 
-`'; DROP TABLE links; --'` 在到达 DB 之前在 slug 格式验证（SLUG_PATTERN）处失败。即使到达 DB，参数化查询也能防止执行。
+`'; DROP TABLE links; --'` 在到达 DB 之前在 slug 格式验证（SLUG_PATTERN）处失败。即使到达 DB，参数化查询也能防止其被执行。
 
 ```
 ✅ PASS — 参数化查询 + slug 白名单
@@ -174,7 +174,7 @@ V::str($body['slug'] ?? null, 20)            // → 非字符串时返回 null
 
 ### VULN-D — 参数污染
 
-PSR-7 的 `getQueryParams()` 调用 PHP 的 `parse_str()`，对于重复键取_最后一个_值。发送 `?limit=10&limit=999999` → `limit=999999`，无法通过 `V::queryInt()` 范围检查（> MAX_LIMIT）。
+PSR-7 的 `getQueryParams()` 调用 PHP 的 `parse_str()`，对于重复键取*最后一个*值。发送 `?limit=10&limit=999999` → `limit=999999`，无法通过 `V::queryInt()` 范围检查（> MAX_LIMIT）。
 
 ```
 ✅ PASS — 范围检查捕获任何单个值；不崩溃
@@ -197,7 +197,7 @@ DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 ### VULN-F — ReDoS 免疫
 
 URL 验证使用 `parse_url()`（C 扩展，无回溯）。
-Slug 验证使用没有交替组的简单锚定正则。
+Slug 验证使用不含嵌套量词的简单锚定正则。
 `V::queryInt()` 使用 `ctype_digit()`（O(n)，不受回溯影响）。
 
 ```
@@ -214,7 +214,7 @@ N/A
 
 ### VULN-H — 密钥比较的时序攻击
 
-`V::secret()` 委托给 `hash_equals()`——无论字符串在哪里不同，都是恒定时间的。从而避免提前退出式字符串比较通过时序泄露长度/前缀信息。
+`V::secret()` 委托给 `hash_equals()`——无论字符串在何处不同，耗时都是恒定的，从而避免了提前退出的字符串比较通过时序泄露长度/前缀信息。
 
 ```
 ✅ PASS — hash_equals() 防止时序预测
@@ -234,7 +234,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 
 ### VULN-J — `expires_at` 的 ISO 8601 日期溢出
 
-`V::isoDatetime()` 使用 `DateTimeImmutable::createFromFormat(DATE_ATOM, ...)` + 往返比较。`2024-02-30T00:00:00+00:00` 在 PHP 中滚动到 3 月 1 日；重新格式化的字符串与输入不匹配 → null。
+`V::isoDatetime()` 使用 `DateTimeImmutable::createFromFormat(DATE_ATOM, ...)` + 往返比较。`2024-02-30T00:00:00+00:00` 在 PHP 中会顺延为 3 月 1 日；重新格式化的字符串与输入不匹配 → null。
 
 `+25:00` 偏移量：由显式 `$tzHours > 14` 范围检查捕获（若没有该检查，PHP 会静默接受它，往返比较也能通过——因此必须显式检查）。
 
@@ -267,7 +267,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 
 ### VULN-L — 大量赋值
 
-`click_count` 和 `created_at` 在 `LinkRepository::create()` 中由服务器端设置。请求体键 `click_count: 999999` 和 `created_at: "2000-01-01..."` 被简单忽略——控制器从不读取它们。
+`click_count` 和 `created_at` 在 `LinkRepository::create()` 中由服务器端设置。请求体键 `click_count: 999999` 和 `created_at: "2000-01-01..."` 会被直接忽略——控制器从不读取它们。
 
 ```
 ✅ PASS — 服务器端字段在 Repository 中设置，从不来自请求体

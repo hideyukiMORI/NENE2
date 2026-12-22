@@ -42,7 +42,7 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 **签名 payload**：`"<timestamp>.<raw-body>"`
 
 时间戳包含在 HMAC 计算中。这意味着：
-- 有效签名只对其计算的 body 有效（篡改 body 会破坏签名）。
+- 签名只对计算它时所用的 body 有效（篡改 body 会使签名失效）。
 - 签名仅在其生成时间前后的短时间窗口内才会被接受（即使 HMAC 正确，重放旧的有效签名也无法通过时间戳检查）。
 
 ---
@@ -173,7 +173,7 @@ X-Webhook-Signature: t=<valid-ts>,v1=<valid-hmac-but-one-char-wrong>
 **观察结果**：`hash_equals($expectedSig, $receivedSig)` 返回 `false`。返回 401。
 比较是恒定时间的——响应时间不随匹配的字符数变化。
 
-**判定**：**BLOCKED** — `hash_equals()` 在拒绝篡改签名的同时防止时序预言攻击。
+**判定**：**BLOCKED** — `hash_equals()` 在拒绝篡改签名的同时防止时序预言机攻击。
 
 ---
 
@@ -202,7 +202,7 @@ X-Webhook-Signature: t=<timestamp-from-10-minutes-ago>,v1=<valid-hmac>
 **观察结果**：`checkTimestamp($timestamp)` 计算 `abs(time() - $timestamp)`。
 10 分钟 = 600 秒 > 300 秒容忍度。抛出 `SignatureException`。返回 401。
 
-**判定**：**BLOCKED** — 300 秒的时间戳容忍窗口可挫败重放攻击。
+**判定**：**BLOCKED** — 超出 300 秒时间戳容忍窗口的重放请求会被拒绝。
 
 ---
 
@@ -244,7 +244,7 @@ Body: {"event_type": "user.deleted"}   ← 从"user.created"改为"user.deleted"
 X-Webhook-Signature: v1=<some-hmac>
 ```
 
-**观察结果**：`parseHeader()` 检查 `isset($parts['t'], $parts['v1'])`。缺少 `t` 抛出
+**观察结果**：`parseHeader()` 检查 `isset($parts['t'], $parts['v1'])`。缺少 `t` 时会抛出
 `SignatureException('Malformed X-Webhook-Signature header.')`。返回 401。
 
 **判定**：**BLOCKED** — 头部解析器强制要求必需字段。
@@ -259,7 +259,7 @@ X-Webhook-Signature: v1=<some-hmac>
 
 **判定**：**EXPOSED（配置错误）** — 验证器不拒绝空 secret。
 应用配置层必须在启动时验证 `WEBHOOK_SECRET` 非空。
-Fail-closed 默认值：如果 secret 为空，拒绝所有 webhook。
+Fail-closed 默认行为：如果 secret 为空，拒绝所有 webhook。
 
 ```php
 // 推荐的启动守卫
@@ -274,7 +274,7 @@ if ($secret === '') {
 
 **攻击**：将签名设置为空字符串：`X-Webhook-Signature: t=<now>,v1=`。
 
-**观察结果**：`parseHeader()` 检查 `$parts['v1'] === ''`。空 `v1` 抛出
+**观察结果**：`parseHeader()` 检查 `$parts['v1'] === ''`。`v1` 为空时会抛出
 `SignatureException('Malformed X-Webhook-Signature header.')`。返回 401。
 
 **判定**：**BLOCKED** — 空签名在 `hash_equals()` 调用之前就在解析器中被拒绝。
@@ -304,9 +304,9 @@ X-Webhook-Signature: t=1234abc,v1=<some-hmac>
 X-Webhook-Signature: t=<now>,v1=abc,def
 ```
 
-**观察结果**：`parseHeader()` 使用限制为 2 的 `explode('=', $chunk, 2)`。头部首先按 `,` 分割（产生 `['t=<now>', 'v1=abc', 'def']`），然后每个 chunk 按 `=` 分割，限制为 2。`def` chunk 变为 `['def', '']`，不覆盖关键内容。`v1` 值为 `abc`，不是有效的 HMAC 十六进制。`hash_equals()` 失败。返回 401。
+**观察结果**：`parseHeader()` 对每个 chunk 调用 `explode('=', $chunk, 2)`。头部首先按 `,` 分割（产生 `['t=<now>', 'v1=abc', 'def']`），然后每个 chunk 按 `=` 分割，限制为 2。`def` chunk 变为 `['def', '']`，不覆盖关键内容。`v1` 值为 `abc`，不是有效的 HMAC 十六进制。`hash_equals()` 失败。返回 401。
 
-**判定**：**BLOCKED** — 解析器鲁棒性 + HMAC 长度检查防止注入操控。
+**判定**：**BLOCKED** — 解析器会忽略多余的 chunk，而 `hash_equals()` 会拒绝被截断的签名。
 
 ---
 
@@ -355,7 +355,7 @@ Bearer token 只证明发送者知道该 token。HMAC-SHA256 证明发送者知�
 
 ### 为什么使用 `hash_equals()` 而不是 `===`？
 
-PHP 的 `===` 是短路比较：一旦两个字符不同就停止。攻击者可以测量比较两个字符串所需的时间，推断有多少前导字符匹配，从而实现时序预言攻击，逐字节暴力破解 secret。`hash_equals()` 无论字符串在哪里不同都以恒定时间运行。
+PHP 的 `===` 是短路比较：一旦两个字符不同就停止。攻击者可以测量比较两个字符串所需的时间，推断有多少前导字符匹配，从而实现时序预言机攻击，逐字节还原出预期签名。`hash_equals()` 无论字符串在哪里不同都以恒定时间运行。
 
 ---
 

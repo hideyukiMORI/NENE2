@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南介绍如何使用 NENE2 构建资源预订 API。功能包括容量强制执行、防重复预订、按用户 IDOR 隔离和管理员取消。
+本指南介绍如何使用 NENE2 构建资源预订 API。功能包括容量限制、防重复预订、按用户隔离数据（防 IDOR）以及管理员取消预订。
 
 **参考实现**：`../NENE2-FT/bookinglog/`
 
@@ -79,7 +79,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ## IDOR 隔离
 
-用户只能读取/取消自己的预订。返回 404（而非 403）以避免暴露存在性：
+用户只能读取/取消自己的预订。返回 404（而非 403）以避免暴露该预订是否存在：
 
 ```php
 if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {
@@ -148,8 +148,8 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | E | 字符串 resource_id 类型混淆 | `is_int()` 严格检查 |
 | F | 重复预订 | INSERT 前检查存在性 |
 | G | 容量溢出 | COUNT vs capacity 检查 |
-| H | 无 X-User-Id | 带消息的 400 |
+| H | 无 X-User-Id | 返回 400 及错误消息 |
 | I | 取消他人预订 | `user_id` 所有权检查 → 403 |
 | J | 列表泄露他人数据 | `WHERE user_id = :uid` |
-| K | 管理员取消任何预订 | `isAdmin` 绕过所有权 |
+| K | 管理员取消任何预订 | `isAdmin` 绕过所有权检查 |
 | L | slot_hour = 24（超出范围） | `$hour > 23` → 422 |

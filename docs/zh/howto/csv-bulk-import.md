@@ -146,7 +146,7 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ### PHP 8.4：str_getcsv() 的 $escape 必须指定
 
-PHP 8.4 中 `str_getcsv()` 的 `$escape` 参数变为必填（默认值更改的过渡期）。不指定会产生 deprecation。
+PHP 8.4 中 `str_getcsv()` 的 `$escape` 参数变为必填（默认值更改的过渡期）。不指定会触发弃用警告。
 
 ```php
 // 不好：PHP 8.4 deprecation
@@ -156,7 +156,7 @@ $fields = str_getcsv($line);
 $fields = str_getcsv($line, ',', '"', '\\');
 ```
 
-此外，`str_getcsv()` 对空字段可能返回 `null`。PHP 8.4 中 `trim(null)` 也会产生 deprecation，因此需要显式处理：
+此外，`str_getcsv()` 对空字段可能返回 `null`。PHP 8.4 中 `trim(null)` 也会触发弃用警告，因此需要显式处理：
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
