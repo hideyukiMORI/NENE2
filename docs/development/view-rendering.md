@@ -48,7 +48,7 @@ Template engines are optional integrations, not part of the initial core.
 If a template engine is introduced later:
 
 - add it through a focused Issue
-- expose it behind a small `ViewRenderer` style interface
+- expose it behind a small `ViewRenderer`-style interface
 - keep native PHP templates available
 - document escaping rules and test the adapter
 - avoid coupling controllers or use cases to the engine

@@ -159,5 +159,5 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | H | No X-User-Id | 400 with message |
 | I | Cancel other user's booking | `user_id` ownership check → 403 |
 | J | List leaks other user's data | `WHERE user_id = :uid` |
-| K | Admin cancels any booking | `isAdmin` bypass ownership |
+| K | Admin cancels any booking | `isAdmin` bypasses the ownership check |
 | L | slot_hour = 24 (out of range) | `$hour > 23` → 422 |

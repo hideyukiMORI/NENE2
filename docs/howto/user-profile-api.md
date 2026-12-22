@@ -129,8 +129,8 @@ if ($actorId !== $userId) {
 | Anti-pattern | Risk |
 |---|---|
 | No email format validation | Invalid emails stored; downstream sends fail silently |
-| No UNIQUE on `user_id` in profiles | Duplicate profiles possible; GET returns unpredictable row |
-| Use `strlen()` for display_name limit | Multi-byte characters (emoji, CJK) counted wrong |
+| No UNIQUE on `user_id` in profiles | Duplicate profiles possible; GET returns an unpredictable row |
+| Use `strlen()` for display_name limit | Multi-byte characters (emoji, CJK) counted incorrectly |
 | Allow `http://` avatar URLs | Passive mixed-content and potential clickjacking surface |
 | Allow `javascript:` or `data:` URIs | XSS if avatar URL is rendered as an `<a href>` or `<img src>` |
 | Skip `DatabaseConstraintException` catch | UNIQUE violation becomes a 500 instead of 409 |

@@ -27,7 +27,7 @@ $stmt->execute([$column, $direction]);
 ```
 
 An attacker sending `?sort=SLEEP(5)` or `?sort=(SELECT password FROM users LIMIT 1)` can
-cause time-based attacks, information leakage, or errors that reveal schema details.
+mount time-based attacks, leak information, or trigger errors that reveal schema details.
 
 ---
 

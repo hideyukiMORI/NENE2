@@ -92,7 +92,7 @@ $collection = isset($query['collection']) && is_string($query['collection']) && 
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-Without `?collection=`, all bookmarks are returned. With `?collection=favorites`, only that collection is returned. Empty collection query parameter is treated as "no filter."
+Without `?collection=`, all bookmarks are returned. With `?collection=favorites`, only that collection is returned. An empty `collection` query parameter is treated as "no filter."
 
 ## User Scoping — IDOR Prevention
 
@@ -112,7 +112,7 @@ Requesting `/users/999/bookmarks` as a different user returns 404 (not the other
 
 | Anti-pattern | Risk |
 |---|---|
-| No `UNIQUE(user_id, item_id)` | User bookmarks same item multiple times; confusing duplicates |
+| No `UNIQUE(user_id, item_id)` | User bookmarks the same item multiple times; confusing duplicates |
 | Return 200 on duplicate bookmark | Client cannot distinguish "added" from "already exists"; use 409 |
 | Accept `item_id` as string from body | JSON type confusion: `"5"` ≠ `5`; use `is_int()` |
 | Register `/{itemId}` before `/count` | `GET /users/1/bookmarks/count` resolves to `itemId = "count"` (wrong handler) |

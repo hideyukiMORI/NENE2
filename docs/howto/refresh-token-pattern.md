@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 ```
 
-`token_hash` stores SHA-256 of the raw token — never the raw value. `revoked` is a soft-delete flag (vs hard delete for replay detection).
+`token_hash` stores SHA-256 of the raw token — never the raw value. `revoked` is a soft-delete flag (used instead of a hard delete so that replays can be detected).
 
 ## Endpoints
 
@@ -119,7 +119,7 @@ if ($stored === null || !$stored->isValid()) {
 }
 ```
 
-If an attacker steals a refresh token, uses it, and the legitimate client then tries to use it (now revoked) — the system detects this and revokes all sessions for the user, forcing re-authentication.
+If an attacker steals a refresh token, uses it, and the legitimate client then tries to use it (now revoked), the system detects this and revokes all sessions for the user, forcing re-authentication.
 
 ## Logout Always Returns 204
 
@@ -137,7 +137,7 @@ private function logout(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Returning 401 for an already-revoked token on logout would allow an attacker to probe whether they've been logged out.
+Returning 401 for an already-revoked token on logout would allow an attacker to probe whether a token has already been revoked.
 
 ## Token Validity Check
 
@@ -173,8 +173,8 @@ Both revocation and expiry are checked. Expired but not-revoked tokens are also 
 |---|---|
 | Store raw refresh token in DB | DB breach exposes all active sessions |
 | Use hard delete on revoke | Cannot detect replay attacks (need `revoked = 1` to know the token existed) |
-| Long access token TTL (hours/days) | Stolen token provides long-term access; defeat the purpose of refresh tokens |
-| Return 401 on logout with invalid token | Attacker can probe whether they're still logged in |
+| Long access token TTL (hours/days) | Stolen token provides long-term access; defeats the purpose of refresh tokens |
+| Return 401 on logout with invalid token | Attacker can probe whether a token is still valid |
 | No `jti` in access token | Cannot track individual tokens for future revocation lists |
 | Single token (access only, no refresh) | User must re-authenticate every 5 minutes, or use dangerously long TTLs |
 | MD5 or SHA-1 for token hash | Weak hash; use SHA-256 or better |

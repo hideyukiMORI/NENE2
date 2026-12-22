@@ -82,14 +82,14 @@ $row = $this->executor->fetchOne(
 ```
 
 `LEFT JOIN ... AND dv.is_current = 1` — the join condition filters to the current
-version only. A document with no versions returns a `NULL` join row, hydrated as
+version only. For a document with no versions, the joined columns are `NULL`, which is hydrated as
 `currentVersion: null`.
 
 ---
 
 ## Adding a version: three-step transaction
 
-Adding a version requires three operations in sequence, wrapped in a transaction:
+Adding a version requires four operations in sequence, wrapped in a transaction:
 
 ```php
 public function addVersion(int $documentId, string $content, string $now): Document
@@ -234,7 +234,7 @@ if ($errors !== []) {
 
 `ValidationException` is caught by NENE2's error handler and converted to a
 `422 Unprocessable Entity` Problem Details response with a structured `errors` array —
-identical to calling `ProblemDetailsResponseFactory::create()` with `errors` extension,
+identical to calling `ProblemDetailsResponseFactory::create()` with the `errors` extension,
 but via the exception-based path.
 
 ---

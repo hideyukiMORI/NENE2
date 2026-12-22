@@ -16,7 +16,7 @@ This guide shows how to add a second domain entity alongside the built-in `Note`
 
 ## Overview
 
-Adding a second entity follows the same structure as the first. The key is how it plugs into the application:
+Adding a second entity follows the same structure as the first. The key point is how the new entity plugs into the application:
 
 ```
 src/Example/YourEntity/

@@ -16,7 +16,7 @@ The standard direction is:
 - Keep business invariants inside use cases and domain services.
 - Return validation failures as RFC 9457 Problem Details.
 
-This Issue defines the policy only. Validation packages and implementation should be added in later Issues.
+This document defines the policy only. Validation packages and implementation should be added in later Issues.
 
 ## Layered Validation
 

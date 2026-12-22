@@ -330,8 +330,8 @@ transaction. Rollback ensures atomicity.
 
 ### ATK-09 — Race condition on direct expense transaction
 
-**Attack**: Submit two concurrent expense requests that both pass the balance check
-(there is no check) but together exceed the balance.
+**Attack**: Submit two concurrent expense requests that would each pass a balance check
+(none exists today) but together exceed the balance.
 
 **Observed**: `createTransaction` uses a read-then-update pattern without a transaction:
 1. Thread A reads `balance = 100`
@@ -341,7 +341,7 @@ transaction. Rollback ensures atomicity.
 
 The `balance` column ends at `20` instead of the correct `-60` — but more critically,
 the business constraint (non-negative balance) is never enforced at all for direct
-transactions, allowing this path to bypass even the read-then-update.
+transactions, so this path can overdraw an account even without a race.
 
 **Verdict**: **EXPOSED** — the `createTransaction` path has no balance guard and no
 transaction wrapping. Fix by: (1) adding `if ($type === 'expense' && $account->balance < $amount) → 422`,

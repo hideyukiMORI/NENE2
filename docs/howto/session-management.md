@@ -180,7 +180,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-The caller passes `X-Current-Session` header. Both `user_id` and the exclusion condition are enforced in the single query.
+The caller passes the `X-Current-Session` header. Both `user_id` and the exclusion condition are enforced in the single query.
 
 ---
 

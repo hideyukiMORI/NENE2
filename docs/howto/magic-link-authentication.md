@@ -9,7 +9,7 @@ ft: FT309
 
 # How-to: Magic Link Authentication
 
-> **FT reference**: FT309 (`NENE2-FT/magiclog`) — Magic link authentication: token stored as SHA-256 hash (never plaintext), 15-minute TTL, used-at prevents reuse, expiry checked before used-at, session token 64+ hex chars SHA-256 stored, revoked/expired sessions denied, 202 always on /auth/request (user enumeration prevention), Bearer token required (X-User-Id header ignored), VULN-A〜L all SAFE, 43 tests / 91 assertions PASS.
+> **FT reference**: FT309 (`NENE2-FT/magiclog`) — Magic link authentication: token stored as SHA-256 hash (never plaintext), 15-minute TTL, used-at prevents reuse, expiry checked before used-at, session token of 64+ hex chars stored as a SHA-256 hash, revoked/expired sessions denied, 202 always on /auth/request (user enumeration prevention), Bearer token required (X-User-Id header ignored), VULN-A〜L all SAFE, 43 tests / 91 assertions PASS.
 
 This guide shows how to build a passwordless magic-link authentication system where security depends on token entropy, hash storage, short TTL, and one-time use enforcement.
 
@@ -82,7 +82,7 @@ $this->repo->createSession($userId, $sessionTokenHash, $sessionExpiry);
 return ['session_token' => $rawSessionToken]; // returned once, then hash-only
 ```
 
-Session token: 64 hex characters = 256 bits of entropy. Stored as SHA-256 hash. Minimum 64 chars enforced by the entropy source (`bin2hex(random_bytes(32))`).
+Session token: 64 hex characters = 256 bits of entropy. Stored as SHA-256 hash. The 64-character length is guaranteed by the entropy source (`bin2hex(random_bytes(32))`).
 
 ## Verify — Order of Checks Matters
 
@@ -149,7 +149,7 @@ if ($session['expires_at'] < date('c')) {
 }
 ```
 
-Three session checks: existence → revoked → expired. Revoked sessions from logout return "revoked" — distinct from "expired" for clear error messages.
+Three session checks: existence → revoked → expired. Sessions revoked by logout return "revoked" — distinct from "expired" for clear error messages.
 
 ## X-User-Id Header Ignored for Auth
 
@@ -169,7 +169,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ### V-01 — Expired token rejected before used check ✅ SAFE
 
-**Risk**: Token expired but not yet used; attacker tries to use it and gets "already used" error revealing order of checks.
+**Risk**: Token is both expired and used; an attacker who tries it gets an "already used" error revealing that it was used.
 **Finding**: SAFE — expiry is checked first. Both expired+used tokens return "expired".
 
 ---
@@ -277,7 +277,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 | Anti-pattern | Risk |
 |---|---|
 | Store raw magic link token in DB | DB breach lets attacker authenticate as any user |
-| Store raw session token in DB | DB breach invalidates all sessions |
+| Store raw session token in DB | DB breach lets an attacker hijack all active sessions |
 | Check used_at before expires_at | Timing leak reveals whether token was used |
 | Return error for non-existent email | Attacker enumerates registered emails |
 | No TTL on magic links | Indefinitely valid tokens; delayed interception attack |

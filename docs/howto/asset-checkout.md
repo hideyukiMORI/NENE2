@@ -136,7 +136,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-`ctype_digit()` is O(n) and ReDoS-safe. Length cap prevents integer overflow.
+`ctype_digit()` is O(n) and ReDoS-safe. The length cap prevents integer overflow.
 
 ---
 
@@ -156,5 +156,5 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 - `AppFactory::create(?PDO, ?string)` accepts in-memory SQLite for unit tests.
 - `withParsedBody($body)` must be called on test requests — Nyholm PSR-7 does not auto-parse JSON.
-- Public list / get assertions verify `holder_id` key is absent (`assertArrayNotHasKey`).
+- Public list / get assertions verify that the `holder_id` key is absent (`assertArrayNotHasKey`).
 - Lifecycle test: checkout → conflict → checkin → re-checkout by different user.

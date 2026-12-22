@@ -98,7 +98,7 @@ Separating policies from usage means:
 
 ## check vs consume
 
-`check` is read-only — it computes remaining without any mutation:
+`check` is read-only — it computes the remaining quota without mutating anything:
 
 ```php
 public function check(string $userId, string $resource, string $now): ?QuotaStatus
@@ -174,7 +174,7 @@ private function incrementUsage(string $userId, string $resource, string $window
 
 `usage = usage + 1` is an atomic DB-level increment — no read-modify-write in
 application code. The `UNIQUE` constraint on `(user_id, resource, window_start)`
-prevents a race condition between two concurrent first-use inserts.
+prevents two concurrent first-use inserts from creating duplicate rows.
 
 ---
 
@@ -195,7 +195,7 @@ if ($limitCount < 1) {
 }
 ```
 
-`is_int()` strict check rejects JSON floats and strings. `limitCount < 1` requires at
+The strict `is_int()` check rejects JSON floats and strings. The `limitCount < 1` check requires at
 least 1 — zero and negative values are rejected.
 
 ---
@@ -353,8 +353,8 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 ```
 
 **Observed**: Path traversal (`../`) is URL-decoded before routing; the router sees
-them as multi-segment paths and does not match the `{resource}` route. Special
-characters stored as literal strings via parameterised queries (see ATK-02).
+such requests as multi-segment paths and does not match the `{resource}` route. Special
+characters are stored as literal strings via parameterised queries (see ATK-02).
 
 **Verdict**: **BLOCKED** in effect — router rejects path traversal, SQL is safe.
 Consider adding a resource name allowlist or format check if resource names should
@@ -373,7 +373,7 @@ curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 **Observed**: `200 OK` — no ownership check. Any caller can reset any user's quota
 usage, immediately re-enabling their access.
 
-**Verdict**: **EXPOSED** — same root as ATK-01. Gate `reset` behind an admin role.
+**Verdict**: **EXPOSED** — same root cause as ATK-01. Gate `reset` behind an admin role.
 
 ---
 

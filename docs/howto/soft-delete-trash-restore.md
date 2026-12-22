@@ -172,7 +172,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-01 — Hard Delete Without Prior Soft Delete 🚫 BLOCKED
 
 **Attack**: Attacker calls `DELETE /notes/1/permanent` on an active (not-yet-soft-deleted) note.
-**Result**: BLOCKED — `DELETE /notes/{id}/permanent` checks `deleted_at IS NOT NULL` before proceeding. Active notes return 404 to the permanent-delete endpoint; only trashed items can be hard-deleted.
+**Result**: BLOCKED — `DELETE /notes/{id}/permanent` checks `deleted_at IS NOT NULL` before proceeding. The permanent-delete endpoint returns 404 for active notes; only trashed items can be hard-deleted.
 
 ---
 
@@ -270,7 +270,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | ATK-11 | Title too long | ⚠️ EXPOSED |
 | ATK-12 | Pin flood | ⚠️ EXPOSED |
 
-**7 BLOCKED, 2 SAFE, 3 EXPOSED** — Critical: authenticate purge and scope to the actor's own data; add title/body length caps; cap pinned note count per user.
+**5 BLOCKED, 4 SAFE, 3 EXPOSED** — Critical: authenticate purge and scope to the actor's own data; add title/body length caps; cap pinned note count per user.
 
 ---
 

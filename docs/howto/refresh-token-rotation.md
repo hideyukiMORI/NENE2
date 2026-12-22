@@ -180,7 +180,7 @@ public function isValid(): bool
 }
 ```
 
-String comparison works for ISO-8601 dates sorted lexicographically. If you store
+String comparison works for ISO-8601 dates in the same format and timezone because they sort lexicographically. If you store
 timestamps as Unix integers, compare with `time()` instead.
 
 ---
@@ -226,7 +226,7 @@ token expires, avoiding a failed request followed by a refresh.
 4. Logout always returns 204 — no conditional 401/404
 5. Access token TTL is short (≤ 15 minutes)
 6. `jti` claim is present in access tokens
-7. Tests cover cross-token-rotation (old token invalid after refresh) and reuse detection
+7. Tests cover token rotation (old token invalid after refresh) and reuse detection
 
 ---
 

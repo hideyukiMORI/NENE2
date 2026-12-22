@@ -65,7 +65,7 @@ Key constraints:
 
 ## Admin Authentication Pattern
 
-Pass a shared secret in `X-Admin-Key` header. Use fail-closed logic:
+Pass a shared secret in the `X-Admin-Key` header. Use fail-closed logic:
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool

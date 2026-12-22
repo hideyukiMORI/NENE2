@@ -18,7 +18,7 @@ scoped SQL queries, header-based identity, and body injection prevention.
 ## The threat: Cross-Tenant IDOR
 
 In a multi-tenant system, every resource belongs to a tenant.
-An attacker who controls one tenant account probes IDs from other tenants:
+An attacker who controls one tenant account probes for IDs that belong to other tenants:
 
 ```
 GET /notes/42          X-Tenant-Id: 2   ← attacker is tenant 2

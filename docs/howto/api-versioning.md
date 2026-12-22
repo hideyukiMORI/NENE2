@@ -82,7 +82,7 @@ Both versions share the same database tables. V1 clients can continue using thei
 
 ## V1 Deprecation Headers
 
-Every V1 response carries three headers informing clients to migrate:
+Every V1 response carries three headers that tell clients to migrate:
 
 ```
 Deprecation: true

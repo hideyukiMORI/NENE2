@@ -205,7 +205,7 @@ POST /links
 → 201  {"click_count": 0, "created_at": "2026-..."}  // ignored fields
 ```
 
-Only whitelist `original_url`, `slug`, `expires_at` from the request body. Never read `click_count`, `created_at`, or `user_id` from the body.
+Accept only `original_url`, `slug`, and `expires_at` from the request body. Never read `click_count`, `created_at`, or `user_id` from the body.
 
 ## ISO 8601 Date Validation
 
@@ -262,4 +262,4 @@ The link exists but the lookup is scoped to `WHERE slug = ? AND user_id = ?`. A 
 | Accept `click_count` from request body | Attacker inflates click metrics |
 | No slug length/charset restriction | `slug = "' OR 1=1--"` passes validation, reaches SQL |
 | Use regex `/^\d+$/` for limit validation | ReDoS on long mixed-digit payloads |
-| Return `created_at` from request body | Time spoofing corrupts audit trail |
+| Accept `created_at` from request body | Time spoofing corrupts audit trail |

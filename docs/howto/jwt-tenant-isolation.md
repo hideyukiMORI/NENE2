@@ -200,7 +200,7 @@ The server rejects any token whose HMAC-SHA256 signature doesn't match the serve
 
 | Anti-pattern | Risk |
 |---|---|
-| Read `tenant_id` from request body or query params | Attacker sets `tenant_id=2` to access other tenant's data |
+| Read `tenant_id` from request body or query params | Attacker sets `tenant_id=2` to access another tenant's data |
 | Return 403 for cross-tenant access | Confirms the resource exists in another tenant — info leak |
 | Include `tenant_id` in note responses | Exposes internal tenant topology; unnecessary for the client |
 | Skip `AND tenant_id = ?` in queries | Cross-tenant leak — attacker with valid token sees all tenants' data |

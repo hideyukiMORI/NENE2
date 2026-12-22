@@ -66,8 +66,8 @@ if ($endsAt <= $startsAt) {
 }
 ```
 
-Three DB-level checks backed by application-level validation:
-- `price >= 0` — free sales allowed (`0`), negative prices not
+Three rules enforced by application-level validation (the first two also by DB `CHECK` constraints):
+- `price >= 0` — free sales allowed (`0`), negative prices are not
 - `quantity > 0` — zero-quantity sales cannot be created
 - `ends_at > starts_at` — time inversion rejected
 
@@ -108,7 +108,7 @@ try {
 }
 ```
 
-The DB `UNIQUE(sale_id, user_id)` constraint is the final guard against race conditions. First purchase succeeds (201); any duplicate returns 409 Conflict.
+The DB `UNIQUE(sale_id, user_id)` constraint is the final guard against race conditions. The first purchase succeeds (201); any duplicate returns 409 Conflict.
 
 ## User ID Validation
 
@@ -243,7 +243,7 @@ Time-window server-side check, stock count guard, UNIQUE constraint, and strict 
 | Anti-pattern | Risk |
 |---|---|
 | Trust client-provided timestamp for time check | Clients send past/future timestamps to bypass window |
-| No `UNIQUE(sale_id, user_id)` | Concurrent requests allow same user to buy twice under load |
+| No `UNIQUE(sale_id, user_id)` | Concurrent requests allow the same user to buy twice under load |
 | Check stock without race-condition guard | Between stock check and insert, another request can exhaust stock |
 | Accept `quantity: 0` sale creation | Zero-quantity sale can never be purchased; confusing edge case |
 | Accept `price: -999` | Negative-price purchase credits the buyer instead of charging |

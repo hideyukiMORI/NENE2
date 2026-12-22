@@ -267,10 +267,10 @@ Private-file 404 pattern, header-only ownership, two-tier share permissions, str
 | Anti-pattern | Risk |
 |---|---|
 | Return 403 for private file to non-owner | Reveals file existence to unauthorized users |
-| Accept `user_id` from request body for ownership | Any authenticated user claims ownership of any file |
+| Accept `user_id` from request body for ownership | Any authenticated user can claim ownership of any file |
 | Allow view-share to call PUT | Shared viewers can modify file metadata |
 | Allow edit-share to change visibility | Shared editors expose private files to public |
-| Allow shared user to remove their own share | Users can revoke access management from the owner |
+| Allow shared user to remove their own share | Shared users can take access management out of the owner's hands |
 | Accept `size: 1.5` (float) | Type confusion; non-integer file sizes corrupt size tracking |
 | No `name` length limit | Long filenames can cause DB column overflow or memory issues |
 | `X-User-Id: 0` accepted as valid | User ID 0 may match uninitialized rows or bypass ownership checks |

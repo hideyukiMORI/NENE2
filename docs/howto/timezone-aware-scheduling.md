@@ -159,8 +159,8 @@ UTC:   2026-01-20T15:00:00Z
 | Store local time without timezone column | Cannot convert to UTC later; historical data becomes ambiguous after DST changes |
 | Accept `EST`, `PST`, `GMT+5` as timezone | Ambiguous abbreviations; some map to multiple IANA zones; `DateTimeZone::listIdentifiers()` rejects these |
 | Use `new DateTimeZone($tz)` without checking `listIdentifiers()` | PHP silently accepts some invalid or deprecated identifiers; canonical validation catches them |
-| Store UTC offset (`+09:00`) instead of IANA name | Offset alone cannot handle DST; `Asia/Tokyo` always +9 but `America/New_York` varies |
+| Store UTC offset (`+09:00`) instead of IANA name | Offset alone cannot handle DST; `Asia/Tokyo` is always +9, but `America/New_York` varies |
 | Sort events by `start_local` | Lexicographic sort on local times ignores timezone differences; always sort by `start_utc` |
 | Convert timezone on every query | Expensive for large datasets; consider caching or pre-computing common view timezones |
 | Return 422 for invalid `?timezone=` in GET | Read-only queries should degrade gracefully; fall back to UTC rather than error |
-| Use `date()` instead of `DateTimeImmutable` | `date()` uses server's default timezone; `DateTimeImmutable` with explicit zones is predictable |
+| Use `date()` instead of `DateTimeImmutable` | `date()` uses the server's default timezone; `DateTimeImmutable` with explicit zones is predictable |

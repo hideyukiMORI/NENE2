@@ -10,7 +10,7 @@ related: [notification-inbox, follow-api, user-follow-system]
 
 > **FT reference**: FT277 (`NENE2-FT/feedlog`) — Activity feed: type-allowlisted events (9 types), JSON payload per event, user-scoped feed with IDOR → 404, pagination clamping (max 100), admin fail-closed, 24 tests / 37 assertions PASS.
 >
-> Also validated in FT219 (`NENE2-FT/feedlog` precursor) — VULN assessment on same pattern.
+> Also validated in FT219 (`NENE2-FT/feedlog` precursor) — VULN assessment on the same pattern.
 
 This guide shows how to build an activity feed system with typed events, user scoping, and pagination using NENE2.
 
@@ -127,8 +127,8 @@ Unknown types in the `?type=` parameter are silently ignored (null = no filter a
 | Anti-pattern | Risk |
 |---|---|
 | Accept free-form event type string | Uncontrolled types pollute the feed; hard to build type-specific queries |
-| Store payload as TEXT without JSON validation | `is_array($payload)` ensures a JSON object; scalars/arrays break downstream consumers |
+| Store payload as TEXT without JSON validation | Scalars/arrays break downstream consumers; `is_array($payload)` ensures a JSON object |
 | Trust raw `limit` from query string | No upper bound → full table scan on large datasets |
-| Use `in_array($type, TYPES)` without `true` | Loose comparison; `0 == 'post_created'` in some PHP versions |
-| Return 403 on feed access for wrong user | Reveals the user exists; use 404 to hide user enumeration |
+| Use `in_array($type, TYPES)` without `true` | Loose comparison; `0 == 'post_created'` is true in some PHP versions |
+| Return 403 on feed access for wrong user | Reveals the user exists; use 404 to prevent user enumeration |
 | Index only on `user_id` | Missing `id DESC` in composite index causes slow ORDER BY on large feeds |

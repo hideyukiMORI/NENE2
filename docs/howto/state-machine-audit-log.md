@@ -322,7 +322,7 @@ POST /orders/1/transitions {"status":"rejected"}  // concurrent request B
 ```
 
 **Observed**: Both requests fetch the order (status = `submitted`) before either
-UPDATE runs. Both see `canTransitionTo()` = true. Both UPDATE — the second UPDATE
+UPDATE runs. Both see `canTransitionTo()` = true. Both run the UPDATE — the second UPDATE
 overwrites the first. One transition log record per request is inserted, but the order
 ends in whichever status ran last. The history shows both transitions, which is
 inconsistent (e.g., `submitted → approved`, then `submitted → rejected`).

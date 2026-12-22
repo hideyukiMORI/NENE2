@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, id DESC);
 ```
 
-No separate `users` table — the API trusts `X-User-Id` header (replace with real auth in production).
+No separate `users` table — the API trusts the `X-User-Id` header (replace with real auth in production).
 
 ## Endpoints
 
@@ -67,7 +67,7 @@ public const array ALLOWED_TYPES = [
 ];
 ```
 
-Route handler validates before any DB access:
+The route handler validates the type before any DB access:
 
 ```php
 if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
@@ -177,5 +177,5 @@ multiple times without side effects.
 | Return 403 on unauthorized notification access | Reveals whether the notification or user exists — IDOR information leak |
 | Return 404 from mark-as-read before ownership check | An attacker learns the notification exists and belongs to someone |
 | Allow empty `adminKey` to mean "admin allowed" | Fail-open; any request becomes admin if no key is configured |
-| Trust raw `limit` from query string | A request with `limit=999999` causes full table scan |
+| Trust raw `limit` from query string | A request with `limit=999999` causes a full table scan |
 | Use string interpolation in LIMIT/OFFSET | `"LIMIT {$limit}"` with unvalidated input enables SQL injection |

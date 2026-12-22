@@ -14,7 +14,7 @@ The standard direction is:
 - Keep authentication, authorization, rate limiting, and CSRF as clear extension points.
 - Keep local development easy while requiring explicit production configuration.
 
-This Issue defines the policy only. Middleware implementations should be added in later Issues.
+This document defines only the policy. Middleware implementations should be added in later Issues.
 
 ## Baseline Scope
 

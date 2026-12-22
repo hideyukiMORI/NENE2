@@ -34,7 +34,7 @@ CREATE TABLE pins (
 | `GET`   | `/pins` | List user's pins in order |
 | `PUT`   | `/pins/order` | Reorder pins |
 
-All endpoints require `X-User-Id` header. Missing → 401.
+All endpoints require the `X-User-Id` header. Missing → 401.
 
 ## Pin Article
 
@@ -152,7 +152,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-02 — IDOR on Reorder ✅ SAFE
 
 **Risk**: User 2 reorders User 1's pin list.
-**Finding**: SAFE — Reorder validates all `article_ids` are in the authenticated user's pin list. Foreign IDs return 422.
+**Finding**: SAFE — Reorder validates that all `article_ids` are in the authenticated user's pin list. Foreign IDs return 422.
 
 ### V-03 — Pin Limit Bypass ✅ SAFE
 
@@ -162,7 +162,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-04 — Pin Non-Existent Article ✅ SAFE
 
 **Risk**: Attacker pins `article_id=999999` to insert a dangling FK reference.
-**Finding**: SAFE — Existence check performed before insert. Non-existent article returns 404.
+**Finding**: SAFE — An existence check is performed before the insert. Non-existent article returns 404.
 
 ### V-05 — Pin Other User's Articles ✅ SAFE
 
@@ -194,7 +194,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 | Anti-pattern | Risk |
 |---|---|
 | No max-pin limit | Unbounded list degrades query performance and UX |
-| Leave position gaps after delete | Client sort by position breaks; requires client-side renumber |
+| Leave position gaps after delete | Clients that expect contiguous positions break and must renumber them |
 | Skip article existence check on pin | Dangling references confuse clients rendering pin lists |
 | Trust `X-User-Id` header in production | Any client can set it; use signed authentication (JWT, session) |
 | No `UNIQUE(user_id, article_id)` | Duplicate pins inflate count and confuse reorder logic |

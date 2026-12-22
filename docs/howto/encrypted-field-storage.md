@@ -24,7 +24,7 @@ Storing sensitive fields (name, email, SSN, credit card) encrypted at rest while
 2. **Blind index** — HMAC-SHA256 of field value enables `WHERE email_idx = ?` without decryption
 3. **AEAD tamper detection** — tag mismatch causes `\RuntimeException`, not 400
 4. **Ciphertext never in API responses** — the VO / toArray() layer always returns plaintext
-5. **IDOR prevention** — all reads/writes scope `WHERE id AND user_id`
+5. **IDOR prevention** — all reads/writes are scoped with `WHERE id AND user_id`
 
 ---
 
@@ -198,7 +198,7 @@ public function toArray(): array
 }
 ```
 
-An attacker who reads the API response cannot recover ciphertext to perform offline attacks.
+An attacker who reads the API response cannot obtain ciphertext to perform offline attacks.
 
 ---
 
@@ -267,7 +267,7 @@ Security assessment of `NENE2-FT/encryptlog` under the field-encryption threat m
 
 **Threat**: Encryption keys committed to VCS or hard-coded in source.
 **Mitigation**: Keys loaded via `getenv()` in `ConfigLoader`, length-validated at boot. The `.env` file is git-ignored. No key material appears in source code.
-**Residual**: Key rotation (replacing both keys, re-encrypting all rows) is not implemented. Accept for FT scope; production system needs a rotation plan.
+**Residual**: Key rotation (replacing both keys, re-encrypting all rows) is not implemented. Accepted for FT scope; a production system needs a rotation plan.
 
 ---
 
@@ -299,7 +299,7 @@ Security assessment of `NENE2-FT/encryptlog` under the field-encryption threat m
 
 **Threat**: Attacker builds a dictionary of `blindIndex(candidate)` values offline and compares against the `email_idx` column.
 **Mitigation**: HMAC-SHA256 with a 256-bit secret key. Without `VAULT_INDEX_KEY`, precomputing any index value is computationally infeasible. The blind index only supports exact-match (`WHERE email_idx = ?`); wildcard or substring search is not possible.
-**Residual**: If `VAULT_INDEX_KEY` is compromised, all email blind indexes become brute-forceable for a finite known-email list. Key confidentiality is essential.
+**Residual**: If `VAULT_INDEX_KEY` is compromised, all email blind indexes become brute-forceable against a finite list of known email addresses. Key confidentiality is essential.
 
 ---
 
@@ -324,7 +324,7 @@ Security assessment of `NENE2-FT/encryptlog` under the field-encryption threat m
 
 **Threat**: When `VAULT_ENC_KEY` is rotated, old ciphertext encrypted under the previous key cannot be decrypted. There is no re-encryption migration strategy.
 **Finding**: No key versioning, no re-encryption utility, and no migration documented.
-**Recommendation**: Prefix each encrypted blob with a key-version byte (e.g., `v1:<base64>`). On decrypt, read version, select key. Provide a migration script that decrypts under old key and re-encrypts under new key in a transaction.
+**Recommendation**: Prefix each encrypted blob with a key-version byte (e.g., `v1:<base64>`). When decrypting, read the version and select the matching key. Provide a migration script that decrypts under the old key and re-encrypts under the new key in a transaction.
 
 ---
 

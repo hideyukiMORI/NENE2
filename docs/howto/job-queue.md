@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 ```
 
-`idempotency_key UNIQUE` is enforced at the database level, not just application level. This prevents races where two concurrent HTTP requests both pass the application-layer check and both attempt INSERT.
+`idempotency_key UNIQUE` is enforced at the database level, not just at the application level. This prevents races where two concurrent HTTP requests both pass the application-layer check and both attempt an INSERT.
 
 ## Job lifecycle
 
@@ -95,7 +95,7 @@ Content-Type: application/json
 ```
 
 - First call: `201 Created` — job is created.
-- Subsequent calls with same key: `200 OK` — existing job returned, no duplicate created.
+- Subsequent calls with the same key: `200 OK` — existing job returned, no duplicate created.
 
 The database `UNIQUE` constraint on `idempotency_key` is the safety net. Check at the application layer first to avoid relying on exception handling as the primary code path:
 

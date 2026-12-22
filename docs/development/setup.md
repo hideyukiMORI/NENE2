@@ -80,7 +80,7 @@ docker compose down
 
 ## Optional: MySQL Database Setup
 
-The default test suite uses SQLite in-memory. If you want to verify the MySQL adapter or run write-operation smoke tests against a real service database:
+The default test suite uses SQLite in-memory. If you want to verify the MySQL adapter or run write-operation smoke tests against a real database service:
 
 ```bash
 docker compose up -d mysql
@@ -123,7 +123,7 @@ See `docs/integrations/local-mcp-server.md` for MCP client configuration.
 
 ## Optional: Verify Request ID in Logs
 
-Every request generates an `X-Request-Id` that is echoed in the response header and attached to every Monolog log record as `extra.request_id`. To verify this is working:
+Every request is assigned an `X-Request-Id` that is echoed in the response header and attached to every Monolog log record as `extra.request_id`. To verify this is working:
 
 1. Start the app: `docker compose up -d app`
 2. Send a request:

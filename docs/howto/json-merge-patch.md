@@ -26,7 +26,7 @@ they didn't change. This creates:
 - **Bandwidth waste**: full payload even for a one-field change.
 - **Permission confusion**: writing fields the client doesn't own.
 
-`PATCH` with **JSON Merge Patch (RFC 7396)** solves the first two; `ETag` /
+`PATCH` with **JSON Merge Patch (RFC 7396)** solves the last two; `ETag` /
 `If-Match` solves the race condition for both PATCH and PUT.
 
 ---
@@ -116,7 +116,7 @@ if ($ifMatch !== '' && $ifMatch !== $doc->etag()) {
 }
 ```
 
-**If-Match absent**: optimistic update without conflict check (last-write-wins).
+**If-Match absent**: update without a conflict check (last-write-wins).
 **If-Match present and matching**: safe concurrent update.
 **If-Match present but stale**: 412 — client must re-fetch and retry.
 
@@ -174,7 +174,7 @@ if ($rawText !== null) {
 
 `V::str(null, ...)` returns `null` because `null` is not a string.  
 `V::str(too_long_string, 10000)` also returns `null`.  
-Using `?? ''` collapses both cases into empty string — silently accepting the over-length input.
+Using `?? ''` collapses both cases into an empty string — silently accepting the over-length input.
 
 ---
 

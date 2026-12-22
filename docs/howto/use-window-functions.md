@@ -10,7 +10,7 @@ related: [use-transactions, leaderboard-ranking, add-database-endpoint]
 
 Window functions compute a value across a set of rows *related to the current row* without collapsing them into a single group (the way `GROUP BY` does). They are the right tool for **ranking**, **running totals**, and **period-over-period comparison** — three patterns that are awkward and slow to do in PHP after the fact.
 
-SQLite supports window functions since **3.25.0** (2018). NENE2 ships with PHP's bundled SQLite, which is well past that; MySQL 8.0+ and PostgreSQL also support the same syntax, so these queries port across the three adapters NENE2 targets.
+SQLite has supported window functions since **3.25.0** (2018). NENE2 ships with PHP's bundled SQLite, which is well past that; MySQL 8.0+ and PostgreSQL also support the same syntax, so these queries port across the three adapters NENE2 targets.
 
 You run them through `DatabaseQueryExecutorInterface::fetchAll()` like any other read query — there is no special framework support to wire up.
 

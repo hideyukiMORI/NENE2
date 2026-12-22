@@ -4,7 +4,7 @@ NENE2 chooses dependencies conservatively and records major package choices befo
 
 ## Position
 
-Dependencies shape the framework as much as code does. Package selection should favor interoperability, replaceability, and long-term maintainability over novelty alone.
+Dependencies shape the framework as much as code does. Package selection should favor interoperability, replaceability, and long-term maintainability over novelty.
 
 The standard direction is:
 

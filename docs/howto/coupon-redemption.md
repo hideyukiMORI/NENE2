@@ -61,7 +61,7 @@ Coupon codes use a strict pattern to prevent injection:
 private const string CODE_PATTERN = '/\A[A-Z0-9]{4,32}\z/';
 ```
 
-Path parameter normalized to uppercase before validation:
+The path parameter is normalized to uppercase before validation:
 
 ```php
 private function pathCode(ServerRequestInterface $req): ?string
@@ -105,7 +105,7 @@ public function redeem(string $code, int $userId): string
 }
 ```
 
-Route handler uses `match` expression for clean branching:
+The route handler uses a `match` expression for clean branching:
 
 ```php
 return match ($result) {
@@ -131,7 +131,7 @@ if ($code === '') {
 ## Security Patterns
 
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` before `hash_equals()`
-- **Code pattern**: `ctype_digit()` equivalent for codes — regex `/\A[A-Z0-9]{4,32}\z/`
+- **Code pattern**: the regex `/\A[A-Z0-9]{4,32}\z/` does for codes what `ctype_digit()` does for numeric IDs
 - **`is_int()`**: Strict type check for `discount` and `max_uses` — rejects floats
 - **ISO 8601 expiry**: Regex validation + lexicographic comparison (UTC strings)
 - **Atomic increment**: `UPDATE SET used_count = used_count + 1` prevents race conditions

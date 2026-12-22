@@ -74,7 +74,7 @@ if ($status !== null) {
 ```
 
 This also works. The `$conditions` array approach is preferred because it separates
-SQL fragments from their bindings cleanly and is easier to test each condition in isolation.
+SQL fragments from their bindings cleanly and makes it easier to test each condition in isolation.
 
 ---
 
@@ -127,7 +127,7 @@ public function searchProperties(
 }
 ```
 
-Separate `min` and `max` conditions rather than `BETWEEN` — it lets the client
+Use separate `min` and `max` conditions rather than `BETWEEN`; this lets the client
 provide only one bound (e.g., "price up to 5M, no lower limit").
 
 ---
@@ -281,7 +281,7 @@ $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 ```
 
 All helpers return `null` when the parameter is absent or cannot be parsed to the target type.
-Pass these `null`-able values directly to the repository method — the method skips
+Pass these values, which may be `null`, directly to the repository method — the method skips
 conditions where the value is `null`.
 
 ---

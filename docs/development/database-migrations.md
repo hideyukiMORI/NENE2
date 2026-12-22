@@ -29,7 +29,7 @@ Phinx is the first migration runner for NENE2 because it is small, framework-ind
 
 Doctrine Migrations remains a valid option if NENE2 later adopts Doctrine DBAL or needs stronger schema abstraction.
 
-Do not build a custom migration runner first. Migration ordering, rollback, multi-environment state, and failed deployments are easy places to create long-term risk.
+Do not build a custom migration runner first. Migration ordering, rollback, multi-environment state, and failed deployments are areas where it is easy to create long-term risk.
 
 ## Commands
 
@@ -99,7 +99,7 @@ If a change cannot be safely rolled back, document why in the migration and in t
 
 `database/seeds/` is for local and development seed data. Seed data must not contain production secrets or private data.
 
-Seeds should be deterministic and small enough for tests or local setup to understand.
+Seeds should be deterministic and small enough to be easy to understand in tests and local setup.
 
 ## Schema Snapshots
 

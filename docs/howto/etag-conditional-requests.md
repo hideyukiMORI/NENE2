@@ -75,7 +75,7 @@ The `If-Modified-Since` check is a **string comparison**, not a parsed date comp
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
 ```
 
-The HTTP standard `Sat, 21 May 2026 12:00:00 GMT` format sorts incorrectly — do not use it with this helper.
+The standard HTTP date format (`Sat, 21 May 2026 12:00:00 GMT`) sorts incorrectly — do not use it with this helper.
 
 ### 304 has no body
 

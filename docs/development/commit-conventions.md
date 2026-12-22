@@ -31,7 +31,7 @@ docs(governance): NENE2 の初期開発規約を整備する (#1)
 | `feat` | New feature |
 | `fix` | Bug fix |
 | `docs` | Documentation only |
-| `refactor` | Code change without feature or bug fix |
+| `refactor` | Code change that neither adds a feature nor fixes a bug |
 | `test` | Test additions or changes |
 | `build` | Dependency or build setup |
 | `ci` | CI configuration |

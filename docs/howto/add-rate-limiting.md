@@ -17,9 +17,9 @@ This guide shows how to protect your NENE2 application with request rate limitin
 
 ## Production requirement — shared storage
 
-> **Warning**: `InMemoryRateLimitStorage` (shown below in quick start) is **not suitable for
+> **Warning**: `InMemoryRateLimitStorage` (shown below in the quick start) is **not suitable for
 > production**. PHP-FPM spawns multiple worker processes, and each process has its own in-memory
-> store. A client that hits 10 workers simultaneously will be counted only once per worker —
+> store. A client whose requests are spread across 10 workers is counted separately by each worker —
 > effectively bypassing the limit. Use a shared storage backend (Redis, Memcached, or a
 > database) in any multi-process or multi-server deployment.
 >
@@ -118,7 +118,7 @@ $throttle = new ThrottleMiddleware(
 
 ## Swap the storage backend
 
-`InMemoryRateLimitStorage` stores counters in the PHP process memory. This is reset on every
+`InMemoryRateLimitStorage` stores counters in the PHP process memory. This memory is reset on every
 request in FPM deployments and is **not shared between processes**. For production you need a
 shared store such as Redis.
 

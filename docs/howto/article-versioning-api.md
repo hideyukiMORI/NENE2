@@ -27,7 +27,7 @@ Includes a vulnerability assessment of the unauthenticated design.
 | `PUT`  | `/articles/{id}`                  | Update article (creates new version)                 |
 | `GET`  | `/articles/{id}/versions`         | List version history (metadata only)                 |
 | `GET`  | `/articles/{id}/versions/{version}` | Get a specific version                             |
-| `POST` | `/articles/{id}/rollback`         | Rollback to a version (creates new version)          |
+| `POST` | `/articles/{id}/rollback`         | Roll back to a version (creates new version)          |
 
 ---
 
@@ -150,7 +150,7 @@ public function rollback(int $id, int $version, string $now): bool
 
 Rollback does not delete versions — it copies the content of the target version
 as a new (current) version. History is always preserved. If an article is at
-version 5 and rolled back to version 2:
+version 5 and is rolled back to version 2:
 
 ```
 v1 → v2 → v3 → v4 → v5 → v6 (copy of v2 content)
@@ -223,7 +223,7 @@ No transaction or row lock wraps the read-write sequence.
 **Attack**: Two concurrent `PUT /articles/1` requests both read `current_version = 3`.
 Both compute `nextVersion = 4`. One succeeds (inserts version 4); the other fails
 the `UNIQUE(article_id, version)` constraint — but the `UPDATE articles` may have
-already succeeded, setting `current_version = 4` for both, with only one version
+already succeeded for both requests, each setting `current_version = 4`, with only one version
 record in history.
 
 **Verdict**: **EXPOSED** — wrap `find` + `UPDATE` + `INSERT` in a DB transaction.

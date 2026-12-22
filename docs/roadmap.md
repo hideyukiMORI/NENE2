@@ -12,7 +12,7 @@ NENE2 should let a developer clone one repository and quickly build:
 - testable use cases and adapters
 - OpenAPI and MCP integrations through documented boundaries
 
-The first practical delivery target is documented in `docs/integrations/llm-delivery-starter.md`: NENE2 should help its maintainer start LLM-assisted client work with a working API, clear OpenAPI handoff, and safe MCP integration path.
+The first practical delivery target is documented in `docs/integrations/llm-delivery-starter.md`: NENE2 should help its maintainer start LLM-assisted client work with a working API, a clear OpenAPI handoff, and a safe MCP integration path.
 
 ## Phase 0: Project Foundation
 
@@ -67,7 +67,7 @@ Goal: make API behavior explicit and client-friendly.
 
 Goal: support database-backed applications without making framework core database-dependent.
 
-- choose migration runner, with Phinx as the first candidate
+- choose a migration runner, with Phinx as the first candidate
 - define database config and environment variables
 - add repository / adapter boundaries
 - define test database strategy
@@ -205,7 +205,7 @@ Tracked by `docs/milestones/2026-05-test-coverage-hardening.md`.
 
 ## Phase 13: Collection Endpoint Pattern
 
-Goal: complete the CRUD example set by adding a list endpoint that demonstrates collection response shape and introduces a basic pagination design decision.
+Goal: complete the CRUD example set by adding a list endpoint that demonstrates the collection response shape and introduces a basic pagination design.
 
 - `GET /examples/notes` returning an array of notes
 - `ListNotesUseCase` with optional limit/offset or cursor parameters
@@ -302,7 +302,7 @@ Tracked by `docs/milestones/2026-05-phase22-diataxis-docs.md`.
 
 ## Phase 23: CI Hardening + Node.js Upgrade
 
-Goal: close the Node.js 20 deprecation gap in CI before June 2026 EOL, and strengthen automated checks so regressions surface earlier.
+Goal: close the Node.js 20 deprecation gap in CI before the June 2026 EOL, and strengthen automated checks so regressions surface earlier.
 
 - Upgrade `actions/setup-node` to Node.js 22 LTS in `docs.yml`
 - Add a dedicated `backend.yml` CI workflow running `composer check` (PHPUnit + PHPStan + CS + OpenAPI + MCP)
@@ -373,7 +373,7 @@ Goal: consolidate Phase 23–28 additions into a versioned release so adopters g
 
 ## Phase 30: OpenAPI Bearer Security Scheme
 
-Goal: make the `BearerTokenMiddleware` fully integrated into the OpenAPI contract with a concrete local demo.
+Goal: fully integrate `BearerTokenMiddleware` into the OpenAPI contract with a concrete local demo.
 
 - Add `bearerAuth` `securitySchemes` entry to OpenAPI document
 - Add `LocalBearerTokenVerifier` (HMAC-HS256) for local development wiring
@@ -426,7 +426,7 @@ Goal: restore Note/Tag symmetry by completing Tag full CRUD and closing the MCP 
 
 ## Phase 36: Field Trial 7 (#306)
 
-Goal: validate Tag CRUD and MCP write auth guard end-to-end, record friction.
+Goal: validate Tag CRUD and the MCP write auth guard end-to-end, and record friction.
 
 - All Tag CRUD HTTP endpoints verified against MySQL
 - MCP write auth guard confirmed (blocks writes without JWT secret)
@@ -456,7 +456,7 @@ Goal: close test coverage gaps and bring the frontend to feature parity with the
 
 ## Phase 40: v1.0 Public API Scope
 
-Goal: declare the stable public API surface before cutting v1.0, so adopters know which interfaces and classes NENE2 commits not to break across major versions.
+Goal: declare the stable public API surface before cutting v1.0, so adopters know which interfaces and classes NENE2 commits not to break within a major version.
 
 - ADR 0009: `src/Example/` stays in core as reference implementation, explicitly outside the stability guarantee
 - Stable surface documented: `Routing`, `Http`, `DependencyInjection`, `Config`, `Database` interfaces, `Error`, `Auth`, `Middleware`, `Validation`, `View`, `Mcp`
@@ -468,7 +468,7 @@ Goal: declare the stable public API surface before cutting v1.0, so adopters kno
 
 Goal: complete the v1.0.0 release criteria and tag the first stable release.
 
-- ADR 0009 gap fixes: `HtmlResponseFactory` and `TemplateNotFoundException` moved to correct `Nene2\View` namespace in the stable list; `ResponseEmitter` added
+- ADR 0009 gap fixes: `HtmlResponseFactory` and `TemplateNotFoundException` moved to the correct `Nene2\View` namespace in the stable list; `ResponseEmitter` added
 - PHPDoc on all public interfaces and extension points in the stable surface
 - `docs/milestones/2026-05-v1.0.md` — v1.0 tagging criteria documented
 - CHANGELOG heading note ("Breaking changes may occur until v1.0.0") removed
@@ -585,11 +585,11 @@ Goal: merge pending Dependabot PRs to keep dependencies current.
 
 - 10 Dependabot PRs merged (#324–#333): phpunit, symfony/yaml, php-cs-fixer, GitHub Actions
   (cache/upload-pages-artifact/deploy-pages), typescript-eslint, eslint, @vitejs/plugin-react, vite
-- All PRs verified CI green before merging
+- CI verified green on all PRs before merging
 
 ## Phase 56: Field Trial 9 — v1.3.0 Validation
 
-Goal: validate v1.3.0 new features in Docker environment.
+Goal: validate the new v1.3.0 features in a Docker environment.
 
 - `PaginationQueryParser` — default, explicit limit/offset, and all 422 error paths
 - `JsonRequestBodyParser` — 400/422 distinction confirmed
@@ -599,7 +599,7 @@ Goal: validate v1.3.0 new features in Docker environment.
 
 ## Phase 57: VitePress i18n Link Fix (#380)
 
-Goal: fix nav/sidebar links returning to English when navigating from a non-English locale.
+Goal: fix nav/sidebar links that return users to English when navigating from a non-English locale.
 
 - Root cause: VitePress does not auto-prefix locale path on relative `link:` values in nav/sidebar; the
   links were resolving to root (English) instead of the active locale
@@ -612,7 +612,7 @@ Goal: fix nav/sidebar links returning to English when navigating from a non-Engl
 ## Phase 58: Field Trial 10 — New Domain Entity from Scratch (#404)
 
 Goal: validate that the v1.4.0 scaffold workflow is sufficient to build a third domain entity
-from scratch without referencing the existing Note/Tag implementation as a codebase crutch.
+from scratch without leaning on the existing Note/Tag implementation as a crutch.
 
 Project: **hoplog** — クラフトビールテイスティングノート JSON API (`hideyukimori/nene2: ^1.4`,
 PHP 8.4, 3 domains / 15 routes, PHPUnit 18/18, PHPStan level 8, CS-Fixer clean).
@@ -629,7 +629,7 @@ Tracked by `docs/milestones/2026-05-field-trial-10.md`.
 Goal: allow client projects to use their own domain for custom Problem Details `type` URIs,
 while keeping `nene2.dev` as the default for all framework built-in error types.
 
-Background: `nene2.dev` is the registered framework domain (confirmed). Framework-built-in
+Background: `nene2.dev` is the registered framework domain (confirmed). Built-in framework
 problem types (`not-found`, `validation-failed`, etc.) resolve correctly under this domain.
 The remaining gap is that `ProblemDetailsResponseFactory` hardcodes the base URL, so
 client-specific custom problem types also point to `nene2.dev`.
@@ -835,7 +835,7 @@ until wired, without baking product-specific assumptions into the core.
 ## Phase 76: v2.0 Design and Framework Evolution
 
 Goal: review the friction and gaps accumulated across FT96–FT352 and decide
-what moves into the framework core vs. remains as howto-only patterns.
+what moves into the framework core and what remains as howto-only patterns.
 
 - Collect top-friction patterns from field trial reports
 - ADR for each framework-level change candidate

@@ -135,8 +135,8 @@ return match ($result) {
 |---|---|
 | Store price as FLOAT | Floating-point rounding errors in totals (use INTEGER cents) |
 | Accept free-form SKU strings | Injection surface; allowlist with regex (e.g., `[A-Z0-9\-]{1,32}`) |
-| No max items limit | Attacker sends 10,000-item array causing slow INSERT loop |
+| No max items limit | Attacker sends a 10,000-item array, causing a slow INSERT loop |
 | Calculate total client-side | Client can send any total; always derive from `quantity × unit_cents` |
 | Return 403 on wrong-user order access | Reveals the order exists; use 404 to hide ownership |
-| Allow cancel of delivered orders | Fulfilled orders should be immutable; use state machine |
+| Allow cancel of delivered orders | Fulfilled orders should be immutable; use a state machine |
 | Omit `ON DELETE CASCADE` on order_items | Deleting an order leaves orphan items |

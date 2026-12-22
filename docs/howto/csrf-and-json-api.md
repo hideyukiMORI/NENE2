@@ -33,11 +33,11 @@ curl -X POST https://api.example.com/orders \
 
 ## Why JSON APIs are more resistant to CSRF than form-based APIs
 
-Classic CSRF exploits HTML forms (`<form method="POST">`). Browsers send form submissions with `Content-Type: application/x-www-form-urlencoded` or `multipart/form-data` — the browser will include session cookies automatically.
+Classic CSRF exploits HTML forms (`<form method="POST">`). Browsers send form submissions with `Content-Type: application/x-www-form-urlencoded` or `multipart/form-data` — and include session cookies automatically.
 
 A request with `Content-Type: application/json` is **not a "simple request"** under the CORS spec. The browser sends a preflight `OPTIONS` first. If your CORS configuration doesn't list the attacker's origin, the browser blocks the preflight — the actual request never arrives.
 
-However, **this only protects browser-based attacks**. A server or a `fetch()` call with explicit headers can send `Content-Type: application/json` to your API without restriction. CORS preflights are enforced by browsers, not servers.
+However, **this only protects against browser-based attacks**. A server or a `fetch()` call with explicit headers can send `Content-Type: application/json` to your API without restriction. CORS preflights are enforced by browsers, not servers.
 
 ## The real protection: Bearer JWT
 

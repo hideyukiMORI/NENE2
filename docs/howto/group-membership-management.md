@@ -132,7 +132,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ## Add member handler — role validation
 
-The `owner` role cannot be assigned via the add-member API. `TokenScope::tryFrom()` pattern applied to `MemberRole::tryFrom()`:
+The `owner` role cannot be assigned via the add-member API. This applies the same pattern as `TokenScope::tryFrom()` to `MemberRole::tryFrom()`:
 
 ```php
 $role = MemberRole::tryFrom($roleValue);
@@ -146,7 +146,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ## Remove member — self-leave and admin remove
 
-A member can leave their own group (self-leave) without admin rights. Admins can remove others. The owner can never be removed:
+A member can leave their own group (self-leave) without admin rights. Owners and admins can remove others. The owner can never be removed:
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -166,7 +166,7 @@ if ($targetRole === MemberRole::Owner) {
 
 ## MySQL FK teardown — order matters
 
-When resetting MySQL in tests, drop FK-dependent tables first with `FOREIGN_KEY_CHECKS = 0`:
+When resetting MySQL in tests, set `FOREIGN_KEY_CHECKS = 0` and drop FK-dependent tables first:
 
 ```php
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
@@ -180,7 +180,7 @@ $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
 ## Vulnerability assessment (FT138)
 
-Twelve vulnerability tests verify:
+Twelve vulnerability tests verify the following:
 
 | ID | Attack | Expected | Result |
 |----|--------|----------|--------|

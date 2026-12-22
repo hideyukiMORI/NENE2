@@ -45,7 +45,7 @@ CREATE INDEX IF NOT EXISTS idx_entries_created  ON entries(created_at);
 ```
 
 `CHECK(amount_cents > 0)` enforces positive amounts at the DB level — a safety net for bugs
-or direct DB access. `CHECK(length(currency) = 3)` enforces ISO 4217 format.
+or direct DB access. `CHECK(length(currency) = 3)` enforces the three-character length of ISO 4217 codes.
 `CHECK(type IN ('credit', 'debit'))` prevents invalid state.
 
 ---
@@ -65,7 +65,7 @@ compared reliably with `===`. Integer minor units (cents for USD/EUR, yen for JP
 exact. Display conversion (`$cents / 100.0`) only happens at serialization, not in business logic.
 
 **Caveat**: `JPY` and similar zero-decimal currencies store whole units as "cents"
-(i.e., ¥1000 = 1000 cents). `formatDecimal()` in this FT uses a fixed 2-decimal default;
+(i.e., ¥1000 = 1000 cents). `formatDecimal()` in this FT always uses two decimal places;
 a production implementation should look up the currency's decimal places.
 
 ---
@@ -116,7 +116,7 @@ enum EntryType: string
 somehow contains an unexpected value, `from()` throws — no silent corruption.
 
 `EntryType::tryFrom($value)` in the controller returns `null` for unknown values, which
-the validation error check then catches:
+the validation check then catches:
 
 ```php
 $type = $typeValue !== null ? EntryType::tryFrom($typeValue) : null;
@@ -217,7 +217,7 @@ EUR balance: 500.00 − 200.00 = 300.00 EUR. USD balance: 1500.00 − 750.00 = 7
 
 | Storage approach | Precision | Trade-offs |
 |---|---|---|
-| `INTEGER` cents | Exact | Requires display conversion; currency must specify decimal places |
+| `INTEGER` cents | Exact | Requires display conversion; each currency's number of decimal places must be known |
 | `DECIMAL(19,4)` | Exact | DB-native; not available in SQLite; format for display |
 | `FLOAT`/`REAL` | Lossy | Never use for money — rounding errors accumulate |
 | `TEXT` ("10.50") | N/A | Sort and sum require casting; no arithmetic in SQL |

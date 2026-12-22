@@ -168,7 +168,7 @@ private function serialize(Article $article): array
 |---|---|---|
 | Mechanism | `WHERE version = ?` + 0-rows check | `SELECT ... FOR UPDATE` |
 | Read blocking | None | Blocks other readers |
-| Conflict rate | Low (most updates succeed) | High contention OK |
+| Conflict rate | Low (most updates succeed) | High (contention is acceptable) |
 | Retry cost | Client retries on 409 | Waits for lock release |
 | SQLite support | ✅ | ❌ (not supported) |
 | Best for | Infrequent conflicts, UX-driven retries | High contention, must-succeed operations |
@@ -177,7 +177,7 @@ private function serialize(Article $article): array
 
 - [ ] UPDATE includes `AND version = ?` in the WHERE clause
 - [ ] `execute()` return value (affected rows) is checked — 0 means conflict or not found
-- [ ] 0-rows case distinguishes "not found" from "version conflict" (extra `findById` on conflict path)
+- [ ] 0-rows case distinguishes "not found" from "version conflict" (extra `findById` on the conflict path)
 - [ ] `version = version + 1` is computed in SQL, not in PHP application code
 - [ ] Every response payload includes `version` so the client always has the latest
 - [ ] 409 response includes `current_version` for client retry without extra GET

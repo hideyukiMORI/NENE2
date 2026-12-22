@@ -100,7 +100,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-The JSONPath prefix `$.` is appended in PHP, so `key = "path"` becomes
+The JSONPath prefix `$.` is prepended in PHP, so `key = "path"` becomes
 `json_extract(properties, '$.path')`. Because both arguments are parameterised,
 there is no SQL injection risk even if `$propertyKey` contains special characters.
 
@@ -219,7 +219,7 @@ $properties = isset($body['properties']) && is_array($body['properties'])
 ```
 
 `is_array($body['properties'])` rejects JSON scalars and arrays (which would decode
-to a PHP array but are not an object). Storing `JSON_THROW_ON_ERROR` ensures encode
+to a PHP array but are not an object). Passing `JSON_THROW_ON_ERROR` ensures encode
 failures surface as exceptions rather than silent `false`.
 
 On serialisation, properties are decoded back to a PHP array and embedded as a nested

@@ -39,7 +39,7 @@ draft ──publish──► published ──archive──► archived
   └──────────────────┘
 ```
 
-Allowed transitions only — invalid transitions return 409.
+Only the transitions shown above are allowed; any other transition returns 409.
 
 ## Endpoints
 
@@ -129,6 +129,6 @@ GET /articles?status=draft  X-User-Id: 1  → 200  // only own drafts
 |---|---|
 | Show draft to unauthenticated user | Leaks unpublished content |
 | Allow scheduling in the past | Article would publish "immediately" via the trigger job, bypassing review |
-| Use wall-clock now() in test for schedule trigger | Tests become time-dependent; use force-insert with a past `publish_at` in tests |
+| Use wall-clock now() in tests for the schedule trigger | Tests become time-dependent; use force-insert with a past `publish_at` in tests |
 | Hard-delete on archive | Lose audit trail; use status field |
 | Allow transition from archived → published | Brings back removed content; require explicit re-publish |

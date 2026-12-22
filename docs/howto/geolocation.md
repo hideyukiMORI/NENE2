@@ -116,7 +116,7 @@ if ($vals['min_lng'] > $vals['max_lng']) { throw new ValidationException([...]);
 
 ## Security Notes
 
-- All coordinate inputs validated as numeric and in range — prevents SQL injection via parameterized queries.
+- All coordinate inputs are validated as numeric and in range, and queries are parameterized to prevent SQL injection.
 - Radius clamped to `MAX_RADIUS_KM` (20,000 km) to prevent degenerate bounding boxes.
 - Negative radius rejected (422) before query execution.
 - NaN / non-numeric strings rejected by `is_numeric()` check.

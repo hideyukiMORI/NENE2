@@ -130,7 +130,7 @@ if (!ctype_digit($raw) || strlen($raw) > 18) {
 
 ## ATK-10: Float TTL
 
-`is_int()` is PHP's strict type check — `60.5` returns `false`:
+`is_int()` is PHP's strict type check — it returns `false` for `60.5`:
 
 ```php
 if (!is_int($ttlRaw) || $ttlRaw < 1 || $ttlRaw > self::MAX_TTL) {
@@ -157,7 +157,7 @@ Any token not matching exactly 64 lowercase hex chars is rejected with 404 befor
 ## IDOR: Owner vs Admin
 
 - Non-owners revoking or listing another user's sessions get 404 (not 403).
-- Admins use `X-Admin-Key` header; fail-closed when key is unconfigured.
+- Admins use the `X-Admin-Key` header; admin access fails closed when the key is unconfigured.
 
 ## See Also
 

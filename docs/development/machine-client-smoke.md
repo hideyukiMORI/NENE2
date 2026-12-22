@@ -93,7 +93,7 @@ docker compose up -d app
 - Use placeholder values such as `local-dev-key` only for local smoke checks.
 - Do not add real credentials to `.env.example`, committed docs, screenshots, logs, or MCP metadata.
 - Do not reuse the local smoke key in production.
-- Production machine-client authentication needs explicit owner, scope, rotation, storage, and audit policy before use.
+- Production machine-client authentication needs an explicit policy for owner, scope, rotation, storage, and audit before use.
 
 ## Related Work
 

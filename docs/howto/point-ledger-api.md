@@ -325,7 +325,7 @@ No critical findings. Auth chain (401→403), amount validation (is_int + >0 + c
 | Anti-pattern | Risk |
 |---|---|
 | No `X-User-Id` check (authentication skipped) | Unauthenticated access to all balances and transactions |
-| Cross-user earn without admin check | Any user earns points into any other user's account |
+| Cross-user earn without admin check | Any user can add points to any other user's account |
 | `$amount > 0` without `is_int()` | Float `10.5` passes; fractional points corrupt ledger integrity |
 | No MAX_EARN cap | Attacker earns INT_MAX points in one request |
 | No overdraft check before spend | Balance goes negative; DB CHECK is last resort, not primary guard |

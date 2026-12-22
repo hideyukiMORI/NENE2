@@ -144,7 +144,7 @@ GET /items/product-1/ratings/summary
 ### V-01 — Rating Impersonation (IDOR on raterId) ⚠️ EXPOSED
 
 **Risk**: Any client can submit or delete a rating using any `raterId` path segment.
-**Finding**: EXPOSED — `raterId` in the URL is not validated against an authenticated actor. An attacker can POST a 1-star review as `raterId: "competitor"` or delete another user's review. Mitigation: authenticate the rater (session, JWT, or `X-User-Id` header) and reject requests where the authenticated identity does not match the path `raterId`.
+**Finding**: EXPOSED — `raterId` in the URL is not validated against an authenticated actor. An attacker can submit a 1-star review as `raterId: "competitor"` or delete another user's review. Mitigation: authenticate the rater (session, JWT, or `X-User-Id` header) and reject requests where the authenticated identity does not match the path `raterId`.
 
 ---
 

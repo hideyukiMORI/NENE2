@@ -96,7 +96,7 @@ Recommended baseline dependency groups:
 
 Commit `frontend/package-lock.json`.
 
-The lockfile is part of the starter's reproducibility story, like `composer.lock` is for framework development tooling.
+The lockfile is part of the starter's reproducibility story, just as `composer.lock` is for framework development tooling.
 
 Policy:
 
@@ -174,12 +174,12 @@ React SPA shell behavior and thin server-rendered HTML should stay separate:
 - React owns rich interactive UI.
 - Native PHP templates remain available for thin pages and operational screens.
 - `public_html/index.php` remains the PHP front controller.
-- frontend asset serving should not bypass the HTTP runtime policy for API routes.
+- Frontend asset serving should not bypass the HTTP runtime policy for API routes.
 
 ## Non-Goals
 
 - Forcing React on applications built with NENE2.
 - Supporting multiple official starters before the first one is stable.
 - Requiring yarn or pnpm for framework development.
-- Requiring latest current Node.js releases outside the LTS line.
+- Requiring the latest Current Node.js releases outside the LTS line.
 - Committing `node_modules/` or generated frontend build output by default.

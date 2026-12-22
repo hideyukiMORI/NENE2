@@ -133,8 +133,8 @@ public static function isoDatetime(mixed $raw): ?string
 ```
 
 The `DateTimeImmutable` object comparison (`>`) converts both sides to UTC before
-comparing — so `2026-06-01T09:00:00+09:00` (00:00 UTC) is correctly compared to
-`2026-06-01T01:00:00+01:00` (00:00 UTC) as equal.
+comparing — so `2026-06-01T09:00:00+09:00` (00:00 UTC) is correctly treated as equal to
+`2026-06-01T01:00:00+01:00` (00:00 UTC).
 
 ---
 
@@ -203,7 +203,7 @@ cancel requests) results in only one row being updated.
 
 ## Query parameter validation (`?limit=` and `?status=`)
 
-`limit` uses `V::queryInt()` which distinguishes absent key (use default) from invalid
+`limit` uses `V::queryInt()` which distinguishes an absent key (use default) from an invalid
 value (return 422):
 
 ```php
@@ -281,7 +281,7 @@ enum ReminderStatus: string
 
 Only `pending` reminders can be cancelled (`409` otherwise). `triggered` is set by
 a background job when the reminder fires — this API does not include the trigger
-endpoint, which would run on a scheduled task outside the HTTP server.
+endpoint, which would run as a scheduled task outside the HTTP server.
 
 ---
 

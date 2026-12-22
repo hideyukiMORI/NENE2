@@ -181,7 +181,7 @@ GET /articles/1/slug-history
 GET /articles/9999/slug-history → 404
 ```
 
-History entries only accumulate when the slug actually changes. Updating body without changing the title leaves history untouched.
+History entries only accumulate when the slug actually changes. Updating the body without changing the title leaves history untouched.
 
 ---
 
@@ -224,7 +224,7 @@ History entries only accumulate when the slug actually changes. Updating body wi
 
 ### V-06 — Slug Collision Abuse (Sequential Counter Exhaustion) ⚠️ EXPOSED
 
-**Risk**: Attacker creates thousands of articles titled "popular" to reserve "popular-2" through "popular-9999", then deletes them — or to force expensive counter scanning.
+**Risk**: Attacker creates thousands of articles titled "popular", either to reserve "popular-2" through "popular-9999" (and then delete them) or to force expensive counter scanning.
 **Finding**: EXPOSED — No rate limiting on article creation. The `makeUnique` counter scan is O(n) DB queries. Mitigation: rate-limit POST /articles per user; cap slug counter at a reasonable limit (e.g. 99); use a random suffix after threshold.
 
 ---
@@ -252,7 +252,7 @@ History entries only accumulate when the slug actually changes. Updating body wi
 
 ### V-10 — Old Slug Lookup Reveals Renamed Content ⚠️ EXPOSED
 
-**Risk**: Article renamed from "secret-plan-v1" to "public-announcement"; attacker uses old slug to discover the original title via the redirect response `canonical_slug`.
+**Risk**: Article renamed from "secret-plan-v1" to "public-announcement"; attacker uses old slug to discover the new title via the redirect response `canonical_slug`.
 **Finding**: EXPOSED — The 301 response exposes the new canonical slug, which may reveal the renamed content. The slug history endpoint also reveals all old names. For sensitive renames, tombstone old slugs without revealing the new location; or use opaque slugs.
 
 ---
@@ -283,6 +283,6 @@ History entries only accumulate when the slug actually changes. Updating body wi
 | Interpolate slug into SQL directly | SQL injection via slug path parameter |
 | Hard-delete slug history on article delete | Old URLs return 404 instead of 301; SEO and link rot |
 | No `UNIQUE` constraint on `articles.slug` | Concurrent inserts create duplicate slugs |
-| Return old slug unchanged on title update | Slug drift — URL no longer reflects content |
+| Keep the old slug unchanged on title update | Slug drift — URL no longer reflects content |
 | No counter cap in `makeUnique` | Attacker exhausts counter via bulk creation |
 | Use `!==` to compare existing slugs | Type coercion surprises; always use `===` for slug comparison |

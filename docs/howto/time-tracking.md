@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` is nullable — `NULL` means the timer is still running. `NOT NULL` means it
+`end_time` is nullable — `NULL` means the timer is still running. A `NOT NULL` value means it
 has been stopped. There is no separate `status` column; the presence or absence of
 `end_time` encodes the running state.
 

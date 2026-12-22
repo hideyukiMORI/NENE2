@@ -155,7 +155,7 @@ if ($raw !== '') {
 }
 ```
 
-An empty body `{}` or a missing `reason` field both result in `null`. A whitespace-only
+An empty body `{}` and a missing `reason` field both result in `null`. A whitespace-only
 reason string is also normalized to `null` via `trim()`. The reason is stored in the
 nullable `reject_reason` column.
 

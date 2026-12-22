@@ -89,7 +89,7 @@ $throttle = new ThrottleMiddleware(
 );
 ```
 
-This prevents shared-IP environments (office NAT) from unfairly sharing one bucket, and lets you apply tighter limits to unauthenticated requests.
+This prevents users behind a shared IP address (such as an office NAT) from unfairly sharing one bucket, and lets you apply tighter limits to unauthenticated requests.
 
 ### Custom: API key header
 
@@ -200,7 +200,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-01 — Exhaust rate limit to block legitimate users (DoS) 🚫 BLOCKED (by design)
 
 **Attack**: Attacker sends 60 requests per minute from their IP to block themselves (or to probe limits).
-**Result**: BLOCKED (by design) — the limit applies to the attacker's own IP/key. Other clients are unaffected (separate buckets). The 429 response includes `Retry-After` so the attacker knows when to retry. This is the intended behavior; rate limiting is designed to block abuse, not prevent DoS against others.
+**Result**: BLOCKED (by design) — the limit applies to the attacker's own IP/key. Other clients are unaffected (separate buckets). The 429 response includes `Retry-After` so the attacker knows when to retry. This is the intended behavior; rate limiting is designed to block abuse by one client without denying service to others.
 
 ---
 
@@ -221,7 +221,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-04 — Window boundary burst 🚫 BLOCKED (design limitation)
 
 **Attack**: Send 60 requests at :59 and 60 requests at :00 (new window) for 120 requests in 2 seconds.
-**Result**: BLOCKED (within fixed-window design) — each 60-second window is independent. Fixed-window allows bursts at boundaries by design. For stricter control, use sliding-window or token-bucket `RateLimitStorageInterface` implementation.
+**Result**: BLOCKED (within fixed-window design) — each 60-second window is independent. Fixed-window allows bursts at boundaries by design. For stricter control, use a sliding-window or token-bucket `RateLimitStorageInterface` implementation.
 
 ---
 
@@ -242,7 +242,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-07 — Race condition to exceed the limit 🚫 BLOCKED
 
 **Attack**: Send 61 concurrent requests when the remaining count is 1 to exceed the limit.
-**Result**: BLOCKED — `InMemoryRateLimitStorage` uses PHP's sequential request handling within a single process. For multi-process production deployments, atomic increment operations (Redis `INCR`) are required. The middleware design requires storage implementations to handle concurrency.
+**Result**: BLOCKED — `InMemoryRateLimitStorage` relies on PHP's sequential request handling within a single process. For multi-process production deployments, atomic increment operations (Redis `INCR`) are required. The middleware design requires storage implementations to handle concurrency.
 
 ---
 
@@ -255,7 +255,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-09 — Missing `Retry-After` header on 429 response 🚫 BLOCKED
 
-**Attack**: Relies on client ignoring 429 because `Retry-After` is absent, causing infinite retry loops.
+**Attack**: Attacker relies on clients ignoring the 429 because `Retry-After` is absent, which causes infinite retry loops.
 **Result**: BLOCKED — `ThrottleMiddleware` always includes both `Retry-After` and `X-RateLimit-Reset` in 429 responses. Well-implemented clients respect these headers.
 
 ---
@@ -308,8 +308,8 @@ Separate per-IP buckets, REMOTE_ADDR key by default, and mandatory `Retry-After`
 | Anti-pattern | Risk |
 |---|---|
 | Use `InMemoryRateLimitStorage` in production | PHP-FPM workers don't share memory; effective limit = configured limit × worker count |
-| Key on `X-Forwarded-For` from untrusted clients | Attackers spoof any IP; rate limiting becomes bypassed |
-| Use one global bucket for all clients | One client's rate-limiting blocks all other clients |
+| Key on `X-Forwarded-For` from untrusted clients | Attackers can spoof any IP and bypass rate limiting |
+| Use one global bucket for all clients | One client hitting the limit blocks all other clients |
 | Return 403 instead of 429 for rate limit | Client cannot distinguish "forbidden" from "too many requests"; `Retry-After` is absent |
 | No `Retry-After` header on 429 | Clients retry immediately; thundering herd on window reset |
 | Set `limit` too high for sensitive endpoints | Login endpoint with limit=10000 is effectively unprotected |

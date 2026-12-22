@@ -64,7 +64,7 @@ The server communicates over newline-delimited JSON-RPC messages on stdio. It is
 
 Concrete local MCP client configuration examples live in `docs/integrations/local-mcp-client-configuration.md`.
 
-It must not use:
+The server must not use:
 
 - direct production database access
 - raw `.env` secret reads

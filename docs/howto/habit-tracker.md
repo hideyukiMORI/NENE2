@@ -14,7 +14,7 @@ ft: FT24
 
 Demonstrates a habit-tracking REST API with streak calculation, duplicate-completion
 protection (409 Conflict), and frequency allowlisting. The ATK section documents
-every attack surface the cracker mindset finds and records whether each is
+every attack surface found with a cracker mindset and records whether each is
 defended or exposed.
 
 ---
@@ -27,7 +27,7 @@ defended or exposed.
 | `POST`   | `/habits`                     | Create a habit                     |
 | `GET`    | `/habits/{id}`                | Get a single habit                 |
 | `DELETE` | `/habits/{id}`                | Delete a habit (cascades)          |
-| `POST`   | `/habits/{id}/completions`    | Record a completion (idempotent at date level) |
+| `POST`   | `/habits/{id}/completions`    | Record a completion (one per date) |
 | `GET`    | `/habits/{id}/completions`    | List completions for a habit       |
 | `GET`    | `/habits/{id}/streak`         | Current streak (`?today=YYYY-MM-DD`) |
 
@@ -109,7 +109,7 @@ sees it, so the response uses Problem Details correctly.
 
 ## Streak calculation
 
-Streak counts backward from `$today` through consecutive daily completions.
+The streak is counted backward from `$today` through consecutive daily completions.
 
 ```php
 public function currentStreak(int $habitId, string $today): int
@@ -234,7 +234,7 @@ DELETE /habits/1    → deletes habit #1 regardless of who created it
 **Observed**: `200 OK` on list, `200 OK` on delete.
 
 **Verdict**: **EXPOSED** (by design for FT24 demo).
-Add a `user_id` column, ownership check on write paths, and 404 (not 403) on
+Add a `user_id` column, an ownership check on write paths, and 404 (not 403) on
 unauthorized access (IDOR protection — see FT222 `notificationlog`).
 
 ---
@@ -426,7 +426,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 value is used only in `array_filter` with a strict `===` comparison against stored
 values. No DB query is constructed from it.
 
-**Verdict**: **BLOCKED** — filter-by-query-param is applied in PHP memory, not
+**Verdict**: **BLOCKED** — the query-parameter filter is applied in PHP memory, not
 as a raw SQL `WHERE` clause. No file I/O or shell execution is triggered.
 
 ---

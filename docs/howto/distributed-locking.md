@@ -79,7 +79,7 @@ return match ($result) {
 
 ## TTL renewal
 
-Long-running tasks need to extend their lock before it expires. Only the current owner may renew — a renew by a wrong owner returns 409 (not 403) because it signals a state conflict, not a permission denial:
+Long-running tasks need to extend their lock before it expires. Only the current owner may renew — a renewal attempt by the wrong owner returns 409 (not 403) because it signals a state conflict, not a permission denial:
 
 ```php
 if ($existing->isExpired($now)) {

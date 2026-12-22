@@ -178,7 +178,7 @@ The kit lives at `Nene2\Testing\DatabaseTestKit` (ADR 0012, public API). It
 wires `PdoConnectionFactory` + `PdoDatabaseQueryExecutor` +
 `PdoDatabaseTransactionManager` internally, all sharing the same file, so
 tests do not need to reference any `@internal` class by name. Both
-`DatabaseTestKit::sqlite(':memory:')` and the underlying configuration
+`DatabaseTestKit::sqlite(':memory:')` and the equivalent underlying configuration
 combinations are blocked at the factory.
 
 > **`DatabaseConfig::sqlite(string $path)`** is the equivalent shortcut when
@@ -191,7 +191,7 @@ combinations are blocked at the factory.
 ## Verifying rollback behaviour
 
 A use case that wraps multiple writes is only correct if the rollback path
-**actually undoes** preceding writes. A test that only happy-paths the success
+**actually undoes** preceding writes. A test that only exercises the success
 case will pass even when the use case forgets to use `$tx` — `$this->products`
 will execute outside the transaction and silently commit. The rollback test is
 the one that catches the bug.

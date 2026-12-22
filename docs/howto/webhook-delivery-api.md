@@ -269,14 +269,14 @@ POST /deliveries/9999/retry
 ### ATK-07 — Replay Delivered Event via Retry 🚫 BLOCKED
 
 **Attack**: Attacker calls `POST /deliveries/{id}/retry` for a **successful** delivery to replay an event at the subscriber.
-**Result**: BLOCKED — Retry re-fetches the delivery record, re-posts the stored payload to the webhook URL. The subscriber must implement idempotency keys to deduplicate. The delivery system itself does not block retrying successful deliveries, which is intentional (admin use case). Subscriber-side idempotency is the safeguard.
+**Result**: BLOCKED — Retry re-fetches the delivery record and re-posts the stored payload to the webhook URL. The subscriber must implement idempotency keys to deduplicate. The delivery system itself does not block retrying successful deliveries, which is intentional (admin use case). Subscriber-side idempotency is the safeguard.
 
 ---
 
 ### ATK-08 — Enumerate Delivery IDs to Access Other Webhooks' Logs 🚫 BLOCKED
 
 **Attack**: Attacker iterates delivery IDs via `GET /deliveries/{id}` to read delivery logs for webhooks they don't own.
-**Result**: BLOCKED — There is no `GET /deliveries/{id}` endpoint; deliveries are only accessible scoped to a specific webhook via `GET /webhooks/{id}/deliveries`. The webhook 404 check gates access.
+**Result**: BLOCKED — There is no `GET /deliveries/{id}` endpoint; deliveries are accessible only through a specific webhook, via `GET /webhooks/{id}/deliveries`. The webhook 404 check gates access.
 
 ---
 
@@ -304,7 +304,7 @@ POST /deliveries/9999/retry
 ### ATK-12 — Inject Payload to Exfiltrate Server-Side Data ✅ SAFE
 
 **Attack**: Attacker dispatches an event with `{"payload": {"__proto__": {"admin": true}}}` hoping prototype pollution or template injection reaches the delivery.
-**Result**: SAFE — `payload` is stored as a JSON string and forwarded verbatim to the subscriber. PHP JSON does not have prototype pollution; template injection requires an explicit template engine. The payload is opaque data.
+**Result**: SAFE — `payload` is stored as a JSON string and forwarded verbatim to the subscriber. PHP's JSON handling is not subject to prototype pollution; template injection requires an explicit template engine. The payload is opaque data.
 
 ---
 

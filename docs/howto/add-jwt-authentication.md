@@ -36,7 +36,7 @@ The framework pieces:
 | `TokenIssuerInterface` | Contract for issuing a signed JWT |
 | `TokenVerifierInterface` | Contract for verifying a JWT and returning claims |
 | `LocalBearerTokenVerifier` | Dev-only HS256 implementation of both interfaces |
-| `BearerTokenMiddleware` | PSR-15 middleware that enforces Bearer token on requests |
+| `BearerTokenMiddleware` | PSR-15 middleware that enforces a Bearer token on requests |
 | `RuntimeApplicationFactory` | Accepts any `MiddlewareInterface` as `$authMiddleware` |
 
 ---
@@ -49,7 +49,7 @@ Add `NENE2_LOCAL_JWT_SECRET` to your `.env`:
 NENE2_LOCAL_JWT_SECRET=your-local-dev-secret-at-least-32-chars
 ```
 
-For production replace `LocalBearerTokenVerifier` with a library-backed implementation
+For production, replace `LocalBearerTokenVerifier` with a library-backed implementation
 (see [Swap to a production JWT library](#swap-to-a-production-jwt-library) below).
 
 ---
@@ -301,7 +301,7 @@ A request to `/products/1` does not match and passes through without authenticat
 
 ## Step 5 — Read claims in a protected handler
 
-After `BearerTokenMiddleware` verifies the token it stores the decoded claims as a
+After `BearerTokenMiddleware` verifies the token, it stores the decoded claims as a
 request attribute. Read them in your handler:
 
 ```php

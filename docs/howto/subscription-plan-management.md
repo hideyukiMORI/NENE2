@@ -133,14 +133,14 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-01 — Subscribe to Another User's Account 🚫 BLOCKED
 
-**Attack**: Attacker sends `POST /users/1/subscription  X-Actor-Id: 2` to start a subscription on victim's account.
+**Attack**: Attacker sends `POST /users/1/subscription  X-Actor-Id: 2` to start a subscription on the victim's account.
 **Result**: BLOCKED — Actor ID is compared to path user ID. Mismatch → 403.
 
 ---
 
 ### ATK-02 — Cancel Another User's Subscription 🚫 BLOCKED
 
-**Attack**: Attacker cancels victim's paid subscription by `DELETE /users/1/subscription  X-Actor-Id: 2`.
+**Attack**: Attacker cancels the victim's paid subscription with `DELETE /users/1/subscription  X-Actor-Id: 2`.
 **Result**: BLOCKED — Same actor/path check. 403 returned.
 
 ---
@@ -204,7 +204,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-11 — Subscribe Same Plan (No-Op Attack) 🚫 BLOCKED
 
 **Attack**: PUT with same current plan slug to trigger billing event.
-**Result**: BLOCKED — Change to the same plan returns 200 (no-op or allowed by design); no billing event is triggered for identical plan.
+**Result**: BLOCKED — Change to the same plan returns 200 (an intentional no-op); no billing event is triggered for an identical plan.
 
 ---
 

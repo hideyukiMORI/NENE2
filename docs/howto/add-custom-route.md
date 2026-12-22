@@ -137,7 +137,7 @@ routeRegistrars: [
 ],
 ```
 
-Or split across multiple registrar functions for clarity when the route list grows long.
+Or split them across multiple registrar functions for clarity when the route list grows long.
 
 > **Route registration order**: The router matches in registration order. **Always register
 > static routes before parameterised ones** when both share the same prefix. If you register

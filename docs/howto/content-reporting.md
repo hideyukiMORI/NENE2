@@ -79,7 +79,7 @@ if ($reason === null) {
 
 ## Idempotent Report Submission
 
-If a user already reported the same article, return the existing report with 200 (not 201):
+If a user has already reported the same article, return the existing report with 200 (not 201):
 
 ```php
 $existing = $this->repository->findReportByReporterAndArticle($actorId, $articleId);
@@ -157,7 +157,7 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 | Return 409 on duplicate report | Retry-safe idempotency: duplicate → 200 with existing report, not error |
 | Allow transition from resolved/dismissed | Resolved report re-opened; audit trail becomes unreliable |
 | No moderator role check on list/resolve | Any user reads all reports; privacy violation + audit bypass |
-| Return reporter's own report to another user | IDOR — always check reporter === actor or actor is moderator |
+| Return a reporter's report to another user | IDOR — always check reporter === actor or actor is moderator |
 | No `resolution_note` field | Moderators cannot communicate why a report was dismissed vs resolved |
 | No `resolved_by` field | Cannot audit which moderator took action |
 | DB CHECK only, no app validation | DB throws exception on invalid reason; user gets 500 instead of 422 |

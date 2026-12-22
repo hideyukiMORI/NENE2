@@ -36,7 +36,7 @@ if (!hash_equals($expectedSig, $receivedSig)) {
 
 `hash_equals()` always compares all characters regardless of where strings diverge, so response time reveals nothing about the secret. It has been in PHP since 5.6.
 
-This bug is undetectable by PHPStan, static analysis tools, or standard tests. Code review is the only gate.
+This bug is undetectable by PHPStan, other static analysis tools, or standard tests. Code review is the only gate.
 
 ## Implementation
 

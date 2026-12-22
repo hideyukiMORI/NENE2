@@ -80,7 +80,7 @@ POST /workflows/order/instances
 }
 ```
 
-`allowed_next` is computed from the transition map — always reflects the current state.
+`allowed_next` is computed from the transition map, so it always reflects the current state.
 
 ### Unknown Workflow → 404
 
@@ -131,7 +131,7 @@ GET /workflows/order/instances/1
 }
 ```
 
-`history` is always ordered chronologically (ASC by `occurred_at`). List endpoint omits `history` for performance.
+`history` is always ordered chronologically (ASC by `occurred_at`). The list endpoint omits `history` for performance.
 
 ## Drive Transitions
 
@@ -265,6 +265,6 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 | Store `allowed_next` in DB | Stale data if transition map changes; always compute from current state |
 | Allow free-form `to_state` without allowlist check | Attacker can set state to any value, bypassing workflow logic |
 | Skip transition logging | No audit trail; cannot reconstruct workflow history or debug stuck instances |
-| Return terminal states in `allowed_next` | Misleads callers; terminal states always have empty `allowed_next` |
+| Return a non-empty `allowed_next` for terminal states | Misleads callers; terminal states always have empty `allowed_next` |
 | Return 404 for invalid transition | 404 hides the distinction between "instance not found" and "transition not allowed"; use 409 for the latter |
 | No `workflow` field in instances table | Cannot distinguish instances of different workflow types; no cross-workflow query possible |

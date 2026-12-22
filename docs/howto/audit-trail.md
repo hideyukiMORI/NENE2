@@ -318,7 +318,7 @@ Signature: (empty)
 ### ATK-04 — IDOR: Access Another User's Task via ID ✅ BLOCKED
 
 **Attack**: Authenticate as User A (sub=1), then call `PUT /tasks/3` where task 3 belongs to User B (sub=2).
-**Result**: Task route handler reads `task->actorId` and compares against `actorId` from JWT claims. Mismatch returns → **404 Not Found** (resource existence not confirmed to the attacker).
+**Result**: Task route handler reads `task->actorId` and compares against `actorId` from JWT claims. A mismatch returns **404 Not Found** (resource existence not confirmed to the attacker).
 
 ---
 
@@ -351,7 +351,7 @@ Signature: (empty)
 
 **Attack**: `GET /audit?actor_id=2` (or enumerate 1..N) — reads all audit entries for any actor_id.
 **Result**: No authorization check on `actor_id` filter. Attacker enumerates all user IDs and retrieves their complete audit history. Chained from ATK-07 (unauthenticated access).
-**Recommendation**: If audit is restricted to authenticated users only (not admin), filter by the authenticated user's `sub` — callers cannot query other actors' logs. Admins see all.
+**Recommendation**: If the audit log is open to any authenticated user (not just admins), filter by the authenticated user's `sub` so that callers cannot query other actors' logs. Admins see all.
 
 ---
 
@@ -411,6 +411,6 @@ if (!in_array($status, $validStatuses, true)) {
 | ATK-11 | Login brute force (no rate limit) | ⚠️ EXPOSED |
 | ATK-12 | Arbitrary status value injection | ⚠️ EXPOSED |
 
-**9 BLOCKED / SAFE, 4 EXPOSED** (ATK-07, 08 chain from the same unauthenticated audit-read gap).
+**8 BLOCKED / SAFE, 4 EXPOSED** (ATK-07, 08 chain from the same unauthenticated audit-read gap).
 
 The critical finding is **ATK-07**: the audit log endpoints have no authentication guard, exposing full actor activity history to any unauthenticated caller. ATK-12 (status allowlist) and ATK-11 (rate limiting) are standard hardening gaps. No SQL injection or JWT forgery vectors were found.

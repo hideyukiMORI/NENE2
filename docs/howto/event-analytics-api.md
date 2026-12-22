@@ -276,7 +276,7 @@ types inflate the `countPerType` result set.
 Storage bloat from very long strings.
 
 **Verdict**: **EXPOSED** — add a max-length check (e.g., 100 characters) and optionally
-an event-type allowlist or length limit.
+an event-type allowlist.
 
 ---
 

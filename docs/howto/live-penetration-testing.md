@@ -8,7 +8,7 @@ related: [pagination-boundary-attack, webhook-signature-verification, add-jwt-au
 
 # Live Container Penetration Testing
 
-This guide documents how to run an adversarial live-container penetration test against a NENE2 application — starting from setup through all 30 attack phases — and records the canonical results from the v1.5.329 test session (2026-05-31, 150+ cases).
+This guide documents how to run an adversarial live-container penetration test against a NENE2 application — from setup through all 30 attack phases — and records the canonical results from the v1.5.329 test session (2026-05-31, 150+ cases).
 
 The test adopts a **cracker mindset**: assume the attacker has full access to the source code (white-box), has read all public documentation, and will try every known attack class before giving up.
 

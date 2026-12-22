@@ -97,7 +97,7 @@ public function findAll(
 ): array
 ```
 
-Filters are optional — omit for all-time queries. Dates compared lexicographically (ISO 8601
+Filters are optional — omit for all-time queries. Dates are compared lexicographically (ISO 8601
 strings are sortable in UTC).
 
 ## Monthly Summary Query

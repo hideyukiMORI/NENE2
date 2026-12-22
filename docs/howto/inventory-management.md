@@ -107,4 +107,4 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **`is_int()` strict checks**: price_cents, quantity, delta — rejects floats from JSON
 - **`ctype_digit()`**: ReDoS-safe integer validation for path IDs
 - **SKU pattern**: `/\A[A-Z0-9\-]{1,32}\z/` blocks SQL injection attempts
-- **Atomic operations**: update + log insert in sequence (within single connection)
+- **Atomic operations**: update + log insert in sequence (within a single connection)

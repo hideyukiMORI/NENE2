@@ -75,7 +75,7 @@ enum ApprovalStatus: string
 ```
 
 `canTransitionTo()` is the single source of truth for whether a transition is valid.
-Adding a new allowed transition means updating only this one method.
+Adding a new allowed transition means updating only `allowedTransitions()`.
 
 ---
 
@@ -169,7 +169,7 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Reject with no reason is rejected (422). Approve with no note is allowed — the `note`
+A rejection with no reason returns 422. An approval with no note is allowed — the `note`
 field is optional for approvals.
 
 ---
@@ -209,7 +209,7 @@ CREATE TABLE requests (
 );
 ```
 
-Nullable columns (`reviewer`, `review_note`, `submitted_at`, `reviewed_at`) are cleared
+Nullable review columns (`reviewer`, `review_note`, `reviewed_at`, but not `submitted_at`) are cleared
 to `NULL` on rework, keeping the schema clean without adding a `rework_count` column.
 
 > **Enhancement**: add a `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))`

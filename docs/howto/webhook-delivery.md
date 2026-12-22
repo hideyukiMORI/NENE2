@@ -45,7 +45,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Only the SHA-256 hash of the secret is stored. The raw secret is never persisted — if the database is compromised, hashes cannot be reversed to forge signatures (SHA-256 without HMAC is not reversible for a random 32-byte secret).
+Only the SHA-256 hash of the secret is stored. The raw secret is never persisted — if the database is compromised, hashes cannot be reversed to forge signatures (a SHA-256 hash of a random 32-byte secret cannot practically be reversed).
 
 ## Signature format
 
@@ -152,8 +152,8 @@ This gives subscribers a way to pause delivery without deleting their registrati
 **Why store `secret_hash` instead of raw secret?**
 If the DB is compromised, the attacker cannot extract secrets to forge webhook signatures sent to receivers. The raw secret is returned once at creation time and must be stored securely by the caller.
 
-**Why include timestamp in the signature?**
+**Why include the timestamp in the signature?**
 Signatures without timestamps are replayable indefinitely. Including `{timestamp}.{body}` in the HMAC means an attacker who intercepts a webhook cannot resend it — receivers can reject timestamps outside a ±5 minute window.
 
-**Why validate URL at registration, not at dispatch?**
+**Why validate the URL at registration, not at dispatch?**
 Blocking invalid URLs at registration gives immediate feedback to the subscriber and prevents bad data from entering the delivery queue. DNS rebinding attacks require additional validation at dispatch time.

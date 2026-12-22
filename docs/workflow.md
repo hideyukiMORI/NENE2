@@ -48,11 +48,11 @@ Public release work should happen from `main` tags after required checks pass. D
 - `nene-origin/internal-docs/nene2/todo/current.md`: current task board and handoff notes
 - `docs/adr/`: major architecture decisions that should remain traceable
 
-Do not leave important decisions only in chat. If it changes how the project should be built, record it in `docs/`.
+Do not leave important decisions only in chat. If a decision changes how the project should be built, record it in `docs/`.
 
 Use ADRs only for decisions that affect architecture, public contracts, dependency choices, release policy, or long-term maintenance. See `docs/development/adr.md`.
 
-Use self-review checklists as task-specific reminders before push or PR. See `docs/development/self-review.md`.
+Use self-review checklists as task-specific reminders before pushing or opening a PR. See `docs/development/self-review.md`.
 
 ## AI Agent Responsibilities
 
@@ -63,7 +63,7 @@ AI agents should manage the normal lifecycle when asked to complete work:
 - edit only relevant files
 - review relevant self-review checklists
 - verify the change
-- commit, push, open PR, merge, and sync `main`
+- commit, push, open a PR, merge, and sync `main`
 - update local docs that describe project state
 
 If a user explicitly says investigation only, no commit, no PR, or another narrower scope, follow that instruction.

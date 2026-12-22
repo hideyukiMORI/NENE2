@@ -116,7 +116,7 @@ http_response_code($response->getStatusCode());
 echo $response->getBody();
 ```
 
-**What this does** (line by line):
+**What this does** (key lines):
 
 - `require .../vendor/autoload.php` — loads all installed packages, same as `import` in JS
 - `$psr17 = new Psr17Factory()` — creates HTTP object factories (think: request/response builders)
@@ -173,7 +173,7 @@ curl http://localhost:8080/health
 }
 ```
 
-That is your first API running. Let us look at what else is included.
+Your first API is now running. Let us look at what else is included.
 
 ---
 

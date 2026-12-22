@@ -185,7 +185,7 @@ if ($threshold <= 0) {
 }
 ```
 
-Note: `QueryStringParser::int()` is used first (rejects non-numeric strings), then cast
+Note: `QueryStringParser::int()` is used first (it rejects non-numeric strings), and the result is then cast
 to `float`. This prevents `NaN` / `Infinity` from reaching the business layer.
 
 ---
@@ -282,11 +282,11 @@ same employee.
 
 **Observed**: The overlap check runs inside `transactional()`. SQLite serialises writes
 with WAL-mode locking; MySQL/PostgreSQL use `REPEATABLE READ` or `SERIALIZABLE` isolation
-when the transaction manager is configured correctly. Both concurrent inserts cannot both
+when the transaction manager is configured correctly. The two concurrent requests cannot both
 pass the overlap check.
 
 **Verdict**: **BLOCKED** — transactional overlap check prevents double-booking under
-concurrency. Verify isolation level matches the DB engine; SQLite's WAL default is
+concurrency. Verify that the isolation level matches the DB engine; SQLite's WAL default is
 sufficient for single-node deployments.
 
 ---
@@ -421,7 +421,7 @@ if (mb_strlen($name) > 100) {
 {"name": "<script>alert(1)</script>", "role": "Admin", "hourly_rate": 1}
 ```
 
-**Observed**: `201 Created`. Value returned verbatim in JSON responses.
+**Observed**: `201 Created`. The value is returned verbatim in JSON responses.
 
 **Verdict**: **ACCEPTED BY DESIGN** — this is a JSON API; escaping is the HTML
 rendering client's responsibility. The server does not emit HTML from these fields.

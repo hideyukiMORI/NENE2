@@ -96,6 +96,6 @@ Keep the current hand-maintained catalog until one of these happens:
 - more than a few public JSON endpoints are shipped
 - catalog updates become repetitive
 - frontend or external tools begin consuming the catalog directly
-- MCP tooling needs parameter schemas beyond the simple read-only endpoints
+- MCP tooling needs parameter schemas beyond what the simple read-only endpoints require
 
 At that point, add a focused Issue for the generator instead of mixing generation work with unrelated API changes.

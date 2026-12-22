@@ -20,7 +20,7 @@ The standard direction is:
 - Keep Packagist publication as a later step after Composer package contracts are more stable.
 - Start dependency update automation with Dependabot before introducing heavier automation.
 
-This Issue defines the policy only. GitHub Actions workflow files should be added in a focused follow-up Issue.
+This document defines the policy only. GitHub Actions workflow files should be added in a focused follow-up Issue.
 
 ## Versioning
 
@@ -123,7 +123,7 @@ Backend and Frontend do **not** re-run on `main` push after merge. Branch protec
 
 Both PR workflows use `concurrency` with `cancel-in-progress: true` so intermediate pushes cancel stale runs.
 
-The docs are built and published on ayane.co.jp, not in this repository; the Markdown previews on GitHub. Docs-only changes are not built in CI here.
+The docs are built and published on ayane.co.jp, not in this repository; the Markdown can be previewed on GitHub. Docs-only changes are not built in CI here.
 
 ## Branch Protection
 

@@ -34,9 +34,9 @@ This is the same separation you get in FastAPI with a service layer, or in Node.
 
 ## PSR-4 namespace and file placement
 
-Before the example below makes sense, get the autoload mapping right. NENE2 (and any
+Before you work through the example below, get the autoload mapping right. NENE2 (and any
 Composer package) maps a **namespace prefix** to a **filesystem directory** via PSR-4.
-If you mismatch them, the class loads as "not found" at runtime even though the file
+If you mismatch them, PHP reports the class as "not found" at runtime even though the file
 exists.
 
 ```jsonc
@@ -338,7 +338,7 @@ bodies; NENE2 parses JSON on demand inside the handler via
 
 The two namespaces are easy to mix up because both contain types with similar
 names. The compiler catches it, but the error message points at the wrong
-namespace, which can stall low-experience contributors:
+namespace, which can stall less experienced contributors:
 
 ```php
 use Psr\Http\Message\ServerRequestInterface;     // PSR-7  ✅
@@ -351,12 +351,12 @@ use Psr\Http\Message\RequestHandlerInterface;    // ❌ does not exist
 ```
 
 If a class autoload error mentions `Psr\Http\Message\RequestHandlerInterface`,
-the use statement is on the wrong namespace.
+the use statement points to the wrong namespace.
 
 **5. Prefer `\z` over `$` when the regex ends right before the delimiter.**
 
 PCRE's `$` anchor (end of string) is fine in isolation, but a pattern like
-`#type/subtype$#` is visually ambiguous: it scans like `#…#` plus a modifier.
+`#type/subtype$#` is visually ambiguous: it looks like `#…#` followed by a modifier.
 Worse, the literal `$` in a double-quoted PHP string starts variable
 interpolation (`"$type"` would be substituted), so a copy-paste from a regex
 explainer into PHP source code can silently change the pattern.
@@ -406,7 +406,7 @@ shape — they exist to express intent, not just to vary syntax.
 |---|---|---|---|
 | `create(array $data, int $status = 200)` | Single object / scalar payload | `{...}` (JSON object) | The default. Throws if `$data` is a list. |
 | `createList(array $items, int $status = 200)` | Top-level array payload | `[...]` (JSON array) | Use for `GET /things` endpoints that return a plain list (no envelope). |
-| `createEmpty(int $status = 204)` | No body | `` (empty body, no `Content-Type`) | Use for `204 No Content` after a successful DELETE/PUT/PATCH. Do not call `create(null, 204)` — pass nothing through `create()`. |
+| `createEmpty(int $status = 204)` | No body | `` (empty body, no `Content-Type`) | Use for `204 No Content` after a successful DELETE/PUT/PATCH. Do not call `create(null, 204)` — bodyless responses should not go through `create()` at all. |
 
 ```php
 return $json->create(['id' => 1, 'name' => 'Widget']);     // 200, {"id":1,"name":"Widget"}
@@ -739,7 +739,7 @@ $pdo->exec(file_get_contents('database/schema.sql'));
 ### How to enable in production (front controller / service provider)
 
 After calling `PdoConnectionFactory::create()`, run the PRAGMA on the returned connection.
-The simplest approach is a custom `ServiceProvider`:
+One approach is a custom `ServiceProvider`:
 
 ```php
 use Nene2\Database\DatabaseConnectionFactoryInterface;
@@ -955,7 +955,7 @@ final readonly class CreateOrderUseCase
 > `$this->products`. Repositories built from `$this->db` operate on a different
 > connection and will:
 >
-> - read rows the transaction has not committed yet as `null` (silent bug — `findById` returns `null` mid-callback)
+> - return `null` for rows the transaction has not committed yet (silent bug — `findById` returns `null` mid-callback)
 > - write rows outside the transaction so a rollback does not undo them
 >
 > The shape above (construct repositories inside the callback from `$db`) is the
@@ -1001,7 +1001,7 @@ $container->bind(
 
 The use case **does not** receive repositories from the container. Repositories
 are built inside the callback from the `$db` parameter (see the snippet above).
-If you also need read-only repository access outside transactional scope in the
+If you also need read-only repository access outside the transactional scope in the
 same class, inject a `RepositoryFactoryInterface` or pre-build repositories from
 the default executor; just keep the transactional path and the non-transactional
 path on separate connections.

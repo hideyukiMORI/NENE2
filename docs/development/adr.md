@@ -15,7 +15,7 @@ The standard direction is:
 - Keep day-to-day task detail in Issues, PRs, roadmap, and TODO files.
 - Supersede old ADRs instead of editing history to hide previous context.
 
-This Issue defines the policy and template only. Existing foundation decisions do not need to be backfilled immediately.
+This document defines only the policy and template. Existing foundation decisions do not need to be backfilled immediately.
 
 ## Directory
 
@@ -25,7 +25,7 @@ ADRs live in:
 docs/adr/
 ```
 
-File names should use a four-digit sequence and short kebab-case title:
+File names should use a four-digit sequence number and a short kebab-case title:
 
 ```text
 0001-use-psr-http-runtime.md
@@ -108,7 +108,7 @@ Good first candidates when implementation starts:
 - frontend starter implementation strategy
 - first release / Packagist publication decision
 
-Concrete package selections should create ADRs at the same time as the selection PR. Do not defer ADR creation until after implementation unless the PR is explicitly investigative only.
+Each concrete package selection should get an ADR in the same PR as the selection. Do not defer ADR creation until after implementation unless the PR is explicitly investigative only.
 
 The already documented foundation policies remain valid in `docs/development/` until a concrete decision needs ADR-level traceability.
 

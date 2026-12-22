@@ -250,7 +250,7 @@ Logout always returns 200 — it does not reveal whether the token was valid. Th
 ### ATK-05 — SQL Injection in Email Field 🚫 BLOCKED
 
 **Attack**: Submit `'; DROP TABLE users; --` as the email.
-**Result**: BLOCKED — `filter_var($email, FILTER_VALIDATE_EMAIL)` rejects injection strings as invalid email format before any DB query. All queries use parameterized statements.
+**Result**: BLOCKED — `filter_var($email, FILTER_VALIDATE_EMAIL)` rejects injection strings as invalid email addresses before any DB query. All queries use parameterized statements.
 
 ---
 
@@ -330,7 +330,7 @@ Hash-based storage, brute-force lockout, `used_at` replay guard, format validati
 | Anti-pattern | Risk |
 |---|---|
 | Store raw OTP code in DB | DB compromise exposes all active OTPs; always SHA-256 hash |
-| No brute-force lockout | 6-digit OTP has 10^6 combinations — bruteforceable in seconds with no lockout |
+| No brute-force lockout | 6-digit OTP has 10^6 combinations — can be brute-forced in seconds with no lockout |
 | Return 404 for unknown email on verify | Reveals which emails have accounts (user enumeration) |
 | Return different status for known vs unknown email on /request | Same enumeration risk; always return 202 |
 | No `used_at` flag | OTP can be replayed indefinitely until it expires |
@@ -338,5 +338,5 @@ Hash-based storage, brute-force lockout, `used_at` replay guard, format validati
 | Store raw session token in DB | DB breach exposes all sessions; store SHA-256 hash only |
 | Delete session row on logout | Cannot detect revoked tokens; use `revoked_at` to soft-revoke |
 | Reveal logout success/failure based on token validity | Attackers probe token validity via logout; always return 200 |
-| Use `findAllOtpsForUser()` and pick valid one | Multiple active OTPs confuse state; use `ORDER BY id DESC LIMIT 1` |
+| Use `findAllOtpsForUser()` and pick a valid one | Multiple active OTPs confuse state; use `ORDER BY id DESC LIMIT 1` |
 | No email length limit | RFC 5321 max is 254 chars; oversized input causes DB/email issues |

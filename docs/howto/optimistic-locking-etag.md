@@ -52,7 +52,7 @@ GET /documents/1
 {"id": 1, "title": "Hello", "version": 1}
 ```
 
-Client stores the ETag and sends it as `If-Match` on the next mutation.
+The client stores the ETag and sends it as `If-Match` on the next mutation.
 
 ## PUT — Optimistic Lock
 
@@ -199,7 +199,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-09 — Replay Previous Successful ETag 🚫 BLOCKED
 
 **Attack**: After a successful update (`v1→v2`), attacker replays `If-Match: "v2"` to make another update.
-**Result**: BLOCKED — This is valid behaviour — the attacker has a current token. The concern is that a third party shouldn't be able to use another user's token. Authorization (ownership check) is the guard; ETag only prevents concurrent collision.
+**Result**: SAFE — This is valid behaviour — the attacker has a current token. The concern is that a third party shouldn't be able to use another user's token. Authorization (ownership check) is the guard; ETag only prevents concurrent collision.
 
 ---
 

@@ -1,7 +1,7 @@
 # Problem Details Types
 
 NENE2 returns `application/problem+json` for all error responses, following [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457).
-Every error response includes a `type` URI, `title`, `status`, `detail`, and `instance` field.
+Every error response includes a `type` URI, `title`, `status`, `detail`, and `instance` fields.
 
 ## Type catalog
 

@@ -83,7 +83,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
 ### The `010` gotcha
 
 `ctype_digit('010')` → `true` (passes digit check), `(int)'010'` → `10` (decimal, not octal).
-This is safe because PHP does not perform octal interpretation on string-casted integers
+This is safe because PHP does not interpret a leading zero as octal when it casts a string to an integer
 (unlike `010` as a PHP literal). Confirm in tests if your team is unsure.
 
 ---
@@ -118,7 +118,7 @@ private const int NO_CURSOR = PHP_INT_MAX;
 
 ## Offset pagination — page zero guard
 
-`page=0` produces `OFFSET = (0-1) * limit = -limit` — negative OFFSET is an SQL error
+`page=0` produces `OFFSET = (0-1) * limit = -limit` — a negative OFFSET is an SQL error
 in some databases (MySQL rejects it) or silently wraps in others.
 
 ```php
@@ -136,8 +136,8 @@ PHP's `(int)` cast on a 20-digit string silently wraps:
 (int)'99999999999999999999'  // === -1 on 64-bit PHP
 ```
 
-The `strlen($raw) > 18` guard prevents this before the cast.  18 digits safely covers
-`PHP_INT_MAX` (19 digits) with a margin so the cast is always safe.
+The `strlen($raw) > 18` guard prevents this before the cast.  Any value of up to 18 digits is smaller than
+`PHP_INT_MAX` (19 digits), so the cast is always safe.
 
 ---
 

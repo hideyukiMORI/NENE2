@@ -13,7 +13,7 @@ related: [batch-api-partial-success, bulk-status-update, implement-bulk-endpoint
 Demonstrates how to handle bulk API operations where some items may succeed and others may fail.
 Each item is processed independently — a validation failure for item N does not abort items N+1 onwards.
 The response carries two arrays: `created` (succeeded) and `errors` (failed with reasons).
-HTTP 207 Multi-Status is returned when there is a mix; 201 Created when all succeed.
+HTTP 207 Multi-Status is returned when any item fails; 201 Created when all succeed.
 
 ---
 
@@ -146,7 +146,7 @@ public function bulkDelete(array $ids): array
 
 Not-found IDs are tracked but do not abort the operation. The response lets the caller audit
 which IDs were actually deleted and which were already gone. Returning 200 (not 207) is reasonable
-here because all requested deletes either succeeded or were already absent — there is no "error" state.
+here because every requested item was either deleted or already absent — there is no "error" state.
 
 ---
 
@@ -268,7 +268,7 @@ each error back to the original input without scanning the payload.
 
 | Approach | Behaviour | When to use |
 |---|---|---|
-| All-or-nothing | Rollback all if any fails | Financial, inventory — consistency required |
+| All-or-nothing | Roll back all if any fails | Financial, inventory — consistency required |
 | Partial success (this pattern) | Process each independently | Import/export, data ingestion |
 | Fire-and-forget queue | Async processing, deferred results | Large batches, background jobs |
 

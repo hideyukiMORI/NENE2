@@ -114,7 +114,7 @@ public function claim(string $workerId, string $now): ?Job
 equal-priority jobs, the oldest one (FIFO). `LIMIT 1` ensures only one job is selected.
 
 This claim is **non-atomic** (see V-06). For a single-worker setup this is acceptable.
-For concurrent workers, use SQLite's `BEGIN IMMEDIATE` + `SELECT … LIMIT 1 FOR UPDATE`
+For concurrent workers, use `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE`
 (MySQL) or a `status = 'pending' AND id = ?` conditional UPDATE with `changes()` check.
 
 ---
@@ -149,10 +149,10 @@ public function fail(int $id, string $error, string $now): ?Job
 ```
 
 `retry_count < max_retries` checks whether the job has retries remaining. If yes,
-the job returns to `pending` (cleared `claimed_at`/`worker_id`) and can be claimed again.
+the job returns to `pending` (with `claimed_at`/`worker_id` cleared) and can be claimed again.
 If exhausted, it transitions to the terminal `failed` state.
 
-On requeue, `claimed_at = NULL` and `worker_id = NULL` are cleared so the job appears
+On requeue, the update sets `claimed_at = NULL` and `worker_id = NULL` so the job appears
 as a fresh pending job to the next worker that claims it.
 
 ---
@@ -190,7 +190,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 `complete()` and `fail()` both check `status = Running` before applying the transition.
 A `null` return from either indicates the job was not found or not in the correct state,
-mapped to `409 Conflict` by the controller.
+which the controller maps to `409 Conflict`.
 
 ---
 

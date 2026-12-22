@@ -93,12 +93,12 @@ $rows = $this->db->fetchAll(
 ```
 
 `substr(created_at, 1, 10)` extracts the first 10 characters (`YYYY-MM-DD`) from the
-ISO datetime string, grouping all events in the same calendar day. This is an
+ISO datetime string, grouping all orders from the same calendar day. This is an
 alternative to SQLite's `strftime('%Y-%m-%d', created_at)` for timestamp strings in
 ISO 8601 format with a fixed prefix.
 
 `GROUP BY date` uses the alias — SQLite supports aliasing in `GROUP BY` (unlike some
-other databases which require repeating the expression).
+other databases that require repeating the expression).
 
 ---
 
@@ -133,7 +133,7 @@ $rows = $this->db->fetchAll(
 ```
 
 `ORDER BY revenue DESC LIMIT ?` — parameterized `LIMIT` selects the top N items by
-total revenue. The `limit` path parameter is clamped server-side:
+total revenue. The `limit` query parameter is clamped server-side:
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -193,9 +193,9 @@ private function isValidDate(string $date): bool
 ```
 
 Two-step validation:
-1. `preg_match` — rejects non-matching format quickly without date object overhead.
+1. `preg_match` — quickly rejects a non-matching format without the overhead of creating a date object.
 2. `createFromFormat` + round-trip `format()` — detects semantically invalid dates like
-   `2026-02-30` (which PHP would overflow to `2026-03-02` if validated only by regex).
+   `2026-02-30` (which passes the regex, and which PHP would silently overflow to `2026-03-02`).
 
 The range direction is also validated:
 ```php

@@ -38,7 +38,7 @@ The `UNIQUE (user_id, item_id)` constraint enforces one vote per user per item a
 
 ## Direction as Enum
 
-Use a backed enum to prevent invalid direction values reaching the repository:
+Use a backed enum to prevent invalid direction values from reaching the repository:
 
 ```php
 enum VoteDirection: string

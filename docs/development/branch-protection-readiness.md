@@ -15,7 +15,7 @@ Do not require a check before the workflow has run successfully on pull requests
 
 ## CI Trigger Policy
 
-Backend and Frontend workflows run on **pull requests only** (plus `workflow_dispatch`). They do not re-run on `main` push after merge — branch protection required checks on the PR are the merge gate.
+Backend and Frontend workflows run on **pull requests only** (plus `workflow_dispatch`). They do not re-run on pushes to `main` after a merge — the checks that branch protection requires on the PR are the merge gate.
 
 The Docs workflow runs on **`main` push only** to build the docs and deploy GitHub Pages, which now only redirects to https://ayane.co.jp/en/docs/nene2/.
 
@@ -44,7 +44,7 @@ Before enabling or tightening branch protection:
 - [x] Backend and Frontend workflows pass on pull requests.
 - [x] `composer check` passes locally or in CI.
 - [x] `npm run check --prefix frontend` and `npm run build --prefix frontend` pass in CI.
-- [x] The team agrees merge commits remain the default.
+- [x] The team agrees that merge commits remain the default.
 
 ## Current Decision
 
@@ -63,7 +63,7 @@ Reason:
 
 - Workflows pass reliably on pull requests.
 - Duplicate Backend/Frontend runs on every `main` push were removed to reduce CI usage.
-- Branch protection ensures no merge without passing PR checks.
+- Branch protection ensures that nothing is merged without passing PR checks.
 
 ## Rollout Notes
 

@@ -108,7 +108,7 @@ Returning 403 would confirm the article exists. 404 is the correct choice for co
 
 ## Same-second sort stability
 
-When multiple articles are published within the same second, `ORDER BY published_at DESC` alone gives non-deterministic order. Add `id DESC` as a tiebreaker:
+When multiple articles are published within the same second, `ORDER BY published_at DESC` alone gives a non-deterministic order. Add `id DESC` as a tiebreaker:
 
 ```sql
 SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC

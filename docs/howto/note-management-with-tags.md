@@ -82,7 +82,7 @@ The `:kw` placeholder is `'%' . $keyword . '%'`. Parameterized queries prevent S
 
 ## Tag Parsing
 
-Tags must be arrays of strings; normalize to lowercase:
+Tags must be an array of strings; normalize to lowercase:
 
 ```php
 private function parseTags(mixed $raw): ?array
@@ -102,7 +102,7 @@ private function parseTags(mixed $raw): ?array
 
 ## IDOR / Ownership Pattern
 
-All read and write operations scope to `user_id`. Return 404 (not 403) on reads to avoid revealing existence; return 403 on writes so the user knows the resource exists but they lack permission:
+All read and write operations are scoped to `user_id`. Return 404 (not 403) on reads to avoid revealing existence; return 403 on writes so the user knows the resource exists but they lack permission:
 
 ```php
 // Read: 404 to prevent information disclosure
@@ -143,4 +143,4 @@ In the repository, only update fields that are non-null.
 | Empty title | 422 |
 | Non-string tag values | 422 |
 | Note not found (or IDOR) | 404 |
-| Update/delete other's note | 403 |
+| Update/delete another user's note | 403 |

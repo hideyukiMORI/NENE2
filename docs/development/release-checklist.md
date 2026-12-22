@@ -80,7 +80,7 @@ curl -s "https://packagist.org/packages/hideyukimori/nene2.json" \
     print(sorted(versions, reverse=True)[:3])"
 ```
 
-If Packagist does not update within 5 minutes, trigger manually:
+If Packagist does not update within 5 minutes, trigger the update manually:
 
 ```bash
 curl -XPOST -H'content-type:application/json' \

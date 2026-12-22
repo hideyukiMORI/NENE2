@@ -54,7 +54,7 @@ GET /articles/cursor?after=37&limit=5
 → 200  {"data": [...], "next_cursor": null, "has_more": false}
 ```
 
-Cursor is the `id` of the last item: `WHERE id < $after ORDER BY id DESC LIMIT $limit`.
+The cursor is the `id` of the last item: `WHERE id < $after ORDER BY id DESC LIMIT $limit`.
 
 ## Author Filter
 
@@ -67,7 +67,7 @@ GET /articles/by-author?author_id=2&limit=10
 
 ## Limit Validation — `ctype_digit` Pattern
 
-Use `ctype_digit()` for O(n) validation — immune to ReDoS unlike regex `^\d+$`:
+Use `ctype_digit()` for O(n) validation — unlike the regex `^\d+$`, it is immune to ReDoS:
 
 ```php
 /**
@@ -127,7 +127,7 @@ GET /articles?limit=5&limit=1000
 // PHP takes last value: 1000 → exceeds MAX_LIMIT → 422
 ```
 
-Most PSR-7 implementations take the last occurrence. Either 422 (last value over MAX) or 200 with the valid value is acceptable — never silently use 1000.
+Most PSR-7 implementations take the last occurrence. Either a 422 (last value over MAX) or a 200 that uses the valid value is acceptable, but never silently use 1000.
 
 ## Large Page Number
 
@@ -136,7 +136,7 @@ GET /articles?page=999999&limit=10
 → 200  {"data": [], "has_more": false}  // empty, not a crash
 ```
 
-A huge page that exceeds the total count is valid — it returns empty data, not an error.
+A huge page number past the last page is still valid — it returns empty data, not an error.
 
 ---
 

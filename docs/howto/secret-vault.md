@@ -23,7 +23,7 @@ Field trial: FT195 (`../NENE2-FT/vaultlog/`). Includes VULN-A~L security audit.
 | Key validation | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — safe, no ReDoS risk |
 | User ID validation | `ctype_digit()` + length guard + `> 0` check |
 | Admin key | `hash_equals()` constant-time, fail-closed on empty key |
-| Upsert | `UNIQUE(user_id, key_name)` → store first (201) or update (200) |
+| Upsert | `UNIQUE(user_id, key_name)` → first write stores (201), later writes update (200) |
 
 ---
 
@@ -141,7 +141,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 - `ctype_digit()` rejects negative numbers (the `-` sign is not a digit)
 - `strlen > 18` prevents integer overflow (`PHP_INT_MAX` has 19 digits)
-- `> 0` rejects `"0"` as invalid user ID
+- `> 0` rejects `"0"` as an invalid user ID
 
 ---
 

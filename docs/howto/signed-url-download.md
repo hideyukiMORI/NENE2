@@ -151,7 +151,7 @@ class HmacSigner
 }
 ```
 
-**Critical ordering**: always verify the HMAC before checking expiry. Checking expiry first with an invalid token lets attackers probe expiry behaviour.
+**Critical ordering**: always verify the HMAC before checking expiry. Checking expiry first lets attackers probe expiry behaviour with invalid tokens.
 
 ### Resource Binding
 
@@ -181,8 +181,8 @@ $signer->verify($token, $now);  // null — HMAC mismatch
 |---|---|
 | Use `===` instead of `hash_equals()` for HMAC comparison | Timing attack leaks HMAC byte-by-byte |
 | Check expiry before verifying HMAC | Attacker probes expiry on forged tokens to learn server clock |
-| Include user_id in token payload only, not file_id | Token for user 1 file 1 reusable to access user 1 file 2 |
+| Include only user_id in the token payload, not file_id | Token for user 1 file 1 reusable to access user 1 file 2 |
 | Use `md5()` or `sha1()` instead of HMAC-SHA256 | Keyed hash required; unkeyed hash is trivially forgeable |
 | Return 401 for expired tokens | 410 tells the client "token was real but stale"; allows proper re-sign flow |
-| Log token value in access logs | Token grants access — treating it like a password; mask or omit in logs |
+| Log token value in access logs | Token grants access — treat it like a password; mask or omit it in logs |
 | Use a weak or predictable secret | Key must be at least 32 random bytes; never derive from timestamp or hostname |

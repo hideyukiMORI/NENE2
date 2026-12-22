@@ -123,7 +123,7 @@ Target: `PUT /boards/{boardId}/order` with body `{ "ids": [...] }`, authenticate
 ### ATK-01 — Reorder a board you do not own (IDOR) 🚫 BLOCKED
 
 **Attack**: Send a valid `ids` array but a `boardId` belonging to another user.
-**Result**: BLOCKED — ownership is checked before the query (`board.owner_id === caller`), returning `404`; even if skipped, `WHERE board_id = ?` matches no rows the caller's ids belong to, so the affected count is 0 and the request is rejected.
+**Result**: BLOCKED — ownership is checked before the query (`board.owner_id === caller`), returning `404`; even if that check were skipped, `WHERE board_id = ?` would match none of the rows that the caller's ids refer to, so the affected count would be 0 and the request would be rejected.
 
 ---
 
@@ -185,7 +185,7 @@ Target: `PUT /boards/{boardId}/order` with body `{ "ids": [...] }`, authenticate
 
 ### ATK-10 — Position overflow / non-contiguous result 🚫 BLOCKED
 
-**Attack**: Hope repeated reorders drift positions to huge or sparse values.
+**Attack**: Hope that repeated reorders make positions drift to huge or sparse values.
 **Result**: BLOCKED — every reorder rewrites positions from `0`, so the column is always dense and bounded by the row count.
 
 ---

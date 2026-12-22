@@ -91,7 +91,7 @@ public function findById(int $id, string $ownerId): ?Contact
 
 A request for `/owners/alice/contacts/5` where contact 5 belongs to `bob` returns
 `null` → `404 Not Found`. The caller cannot distinguish "does not exist" from "not
-yours" — this prevents confirmation of ID existence.
+yours" — this prevents callers from confirming that an ID exists.
 
 ---
 
@@ -141,7 +141,7 @@ Patterns used:
 
 ## Group creation: duplicate name → 409
 
-`UNIQUE(owner_id, name)` on `groups` makes duplicate group names within an owner a
+`UNIQUE(owner_id, name)` on `groups` makes a duplicate group name for the same owner a
 constraint error. The repository catches it and returns `null`:
 
 ```php
@@ -213,7 +213,7 @@ membership. Cross-owner membership (alice's contact added to bob's group) is pre
 
 ## Group membership removal
 
-Removal verifies contact ownership and deletes if the membership exists:
+Removal verifies contact ownership and deletes the membership if it exists:
 
 ```php
 public function removeFromGroup(int $contactId, int $groupId, string $ownerId): bool

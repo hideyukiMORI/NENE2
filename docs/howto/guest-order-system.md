@@ -162,7 +162,7 @@ $this->repository->clearCart($actorId);
 $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $items));
 ```
 
-This is computed in PHP from the joined query result, not in SQL. Same calculation is used for the cart preview and the stored order total.
+This is computed in PHP from the joined query result, not in SQL. The same calculation is used for the cart preview and the stored order total.
 
 ---
 

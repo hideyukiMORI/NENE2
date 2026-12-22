@@ -265,7 +265,7 @@ Then split `tags_csv` with `explode(',', ...)` in PHP. Note that SQLite's
 | OR (`mode=any`) | `SELECT DISTINCT` | Both `[php, api]` and `[php]` match `?tags=php,api` |
 | No tags | No filter | All posts returned |
 
-Empty tag list (`tags=[]` or absent `tags`) always returns all posts in both modes.
+An empty tag list (`tags=[]` or absent `tags`) always returns all posts in both modes.
 
 ---
 

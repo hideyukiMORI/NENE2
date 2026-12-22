@@ -94,7 +94,7 @@ Content-Type: application/problem+json
 
 Error codes in `WWW-Authenticate`:
 - `missing_token` — no `Authorization` header
-- `invalid_token` — bad scheme, expired, invalid signature, malformed, wrong algorithm, `nbf` in future
+- `invalid_token` — bad scheme, expired, invalid signature, malformed, wrong algorithm, `nbf` in the future
 
 ## Security properties of `LocalBearerTokenVerifier`
 

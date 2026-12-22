@@ -159,7 +159,7 @@ FTS5 query syntax:
 | `one OR two` | OR: either must be present |
 | `one NOT two` | NOT: first present, second absent |
 | `"one two"` | Phrase: exact consecutive order |
-| `one*` | Prefix: matches `one`, `ones`, `only` (wait — prefix match on `one`) |
+| `one*` | Prefix: matches `one`, `ones`, and any other term starting with `one` |
 | `title:query` | Column filter: restrict match to the `title` column |
 
 > **Note**: `NOT` must be uppercase. Lowercase `not` is treated as a search term.

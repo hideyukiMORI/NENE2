@@ -9,7 +9,7 @@ related: [resource-booking, prevent-double-booking, resource-reservation]
 # How-To: Event Ticket Booking
 
 Demonstrates event capacity management with per-user ticket purchasing.
-Field trial: FT196 (`../NENE2-FT/ticketlog/`). Includes ATK-01~12 cracker attack test.
+Field trial: FT196 (`../NENE2-FT/ticketlog/`). Includes the ATK-01~12 cracker attack tests.
 
 ## Pattern summary
 

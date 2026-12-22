@@ -186,7 +186,7 @@ FROM votes
 WHERE item_id = ?
 ```
 
-`COALESCE(..., 0)` ensures zero values when no votes exist (SUM of empty set returns NULL).
+`COALESCE(..., 0)` ensures zero values when no votes exist (SUM of an empty set returns NULL).
 
 ### Vote UPSERT Pattern
 
@@ -236,4 +236,4 @@ GET /items/1/score
 | Return 409 on toggle-off | Toggle-off is expected behaviour, not an error; return the new (null) vote state |
 | Compute score in application by fetching all votes | O(N) per request; use SQL aggregation with a single query |
 | Allow `direction: null` to remove vote via body | Ambiguous; use the toggle pattern (same direction twice) or a separate DELETE endpoint |
-| Skip `COALESCE` in score aggregation | `SUM()` returns `NULL` when no rows match; `null − null` crashes or returns wrong type |
+| Skip `COALESCE` in score aggregation | `SUM()` returns `NULL` when no rows match; `null − null` crashes or returns the wrong type |

@@ -32,13 +32,13 @@ When a response carries `application/problem+json`, a client knows it received a
 
 Each problem type has a URI such as `https://nene2.dev/problems/validation-failed`. That URI is:
 
-- Stable — it does not change when the HTTP status code is reused for a different error
+- Stable — it still identifies the error even when different errors share the same HTTP status code
 - Documentable — the URI can point to human-readable documentation
 - Matchable — a client can switch on the `type` string rather than parsing the `title`
 
 ### 4. It is a published standard
 
-RFC 9457 (successor to RFC 7807) is a published IETF standard. Using it means the error format is not a bespoke invention that requires documentation for every API consumer.
+RFC 9457 (successor to RFC 7807) is a published IETF standard. Using it means the error format is not a bespoke invention that must be explained to every API consumer.
 
 ## Trade-offs
 

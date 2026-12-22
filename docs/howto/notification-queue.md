@@ -16,7 +16,7 @@ This guide demonstrates a notification queue where admins send targeted notifica
 - Users receive and manage their own notifications via `GET`, `POST /read`, `DELETE`.
 - `unread_count` is returned with every list response.
 - `?unread=1` filters to unread-only notifications.
-- Marking as read is idempotent (already-read notifications return 200, not error).
+- Marking as read is idempotent (already-read notifications return 200, not an error).
 
 ## Schema
 

@@ -68,7 +68,7 @@ CREATE TRIGGER IF NOT EXISTS posts_au AFTER UPDATE ON posts BEGIN
 END;
 ```
 
-**`content='posts'`** declares `posts_fts` as a content table — it stores FTS tokens
+**`content='posts'`** declares `posts_fts` as an external content table — it stores FTS tokens
 but delegates actual text storage to `posts`. This avoids duplicating the full text.
 
 **`content_rowid='id'`** tells FTS5 which column in `posts` is the rowid to use for joining.
@@ -137,7 +137,7 @@ The `?` placeholder is a parameterized value — the query string is not interpo
 into SQL, so it cannot alter the query structure.
 
 `fts.rank` is a negative float — lower (more negative) values indicate higher relevance.
-`ORDER BY fts.rank` sorts best matches first (ascending, which is most-relevant first).
+`ORDER BY fts.rank` sorts in ascending order, so the best matches come first.
 
 ---
 
@@ -166,7 +166,7 @@ Column-scoped search (`title:php`) limits matching to one column.
 
 ## Invalid query handling: try-catch → 400
 
-FTS5 throws a `PDOException` (or wraps it) when the query syntax is invalid:
+Invalid query syntax raises a `PDOException` (or an exception that wraps it):
 
 ```php
 private function searchPosts(ServerRequestInterface $request): ResponseInterface

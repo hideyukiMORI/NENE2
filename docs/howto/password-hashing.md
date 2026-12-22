@@ -8,7 +8,7 @@ related: [password-auth-argon2id, password-reset]
 
 # How-To: Password Hashing
 
-Storing and verifying passwords securely using PHP's native `password_hash()` / `password_verify()` with NENE2.
+Store and verify passwords securely using PHP's native `password_hash()` / `password_verify()` with NENE2.
 
 ---
 

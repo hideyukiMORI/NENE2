@@ -103,9 +103,9 @@ return $this->responseFactory->create([
 | Anti-pattern | Risk |
 |---|---|
 | `UNIQUE(post_id, user_id)` (no emoji column) | One user can only ever use one emoji per post |
-| `strlen()` for emoji length check | Multi-byte emoji like `🎉` (4 bytes) would be counted wrong |
+| `strlen()` for emoji length check | Multi-byte emoji like `🎉` (4 bytes) would be counted incorrectly |
 | No `urldecode()` on path emoji | `👍` as `%F0%9F%91%8D` never matches stored `👍` |
 | Return 404 for duplicate reaction | Hides the 409 semantic — duplicate reactions are conflicts, not missing resources |
 | No emoji length limit | Arbitrary-length strings stored as emoji column |
-| Empty `user_reactions` when no actor, but still include key | Omit or return `[]` — both are fine, but document the behavior |
+| Leaving `user_reactions` behavior undocumented when there is no actor | Omit or return `[]` — both are fine, but document the behavior |
 | `trim()` after empty check | Whitespace-only `"  "` emoji passes as valid |

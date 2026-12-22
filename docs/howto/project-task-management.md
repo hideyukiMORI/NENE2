@@ -80,7 +80,7 @@ private function listTasks(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ProjectNotFoundException` is registered as an exception handler that maps to
+`ProjectNotFoundException` is mapped by a registered exception handler to
 `404 Not Found`. This means `/projects/99/tasks` returns `404` when project 99 does
 not exist — the same status as a missing task. Callers cannot distinguish "project
 missing" from "task missing" without reading the Problem Details `detail` field.

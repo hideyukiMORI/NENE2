@@ -222,7 +222,7 @@ private function removeRelation(int $articleId, int $relatedId, string $type): v
 }
 ```
 
-Wrap both inserts/deletes in a transaction — if one fails, neither is committed.
+Wrap each pair of inserts or deletes in a transaction — if one fails, neither is committed.
 
 ---
 
@@ -230,9 +230,9 @@ Wrap both inserts/deletes in a transaction — if one fails, neither is committe
 
 | Anti-pattern | Risk |
 |---|---|
-| Insert relation without checking article existence | FK violation or silent 0-row insert; always 404 on unknown IDs |
+| Insert relation without checking article existence | FK violation or silent 0-row insert; always return 404 for unknown IDs |
 | No transaction around forward + inverse insert | Partial failure leaves asymmetric data (A→B exists but B→A does not) |
 | No `UNIQUE(article_id, related_id, relation_type)` | Duplicate edges inflate list counts |
 | Allow self-relations | Cycles in relation traversal; `sequel` of itself has no meaning |
-| Hardcode symmetric assumption for all types | `sequel`→`sequel` (wrong) instead of `prequel` |
-| Delete only the forward edge | Inverse orphan remains; B still "sees" A as a prequel after A is deleted |
+| Hardcode the assumption that all types are symmetric | `sequel`→`sequel` (wrong) instead of `prequel` |
+| Delete only the forward edge | Inverse orphan remains; B still "sees" A as a prequel after the A→B relation is deleted |

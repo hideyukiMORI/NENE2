@@ -67,7 +67,7 @@ public function delete(int $id, int $tenantId): bool
 ```
 
 The `ForTenant` suffix forces callers to supply the tenant ID. It also makes
-code-review straightforward: any method without that suffix is a candidate for
+code review straightforward: any method without that suffix is a candidate for
 IDOR review.
 
 ---

@@ -113,7 +113,7 @@ The `WHERE version = ?` clause in the UPDATE query is the atomic guard against c
 |--------|---------------------------|-----------------------------------------------------|
 | Protocol | Body field | HTTP header |
 | Client UX | Explicit `"version": N` in JSON | `If-Match: "vN"` header |
-| 409 payload | Can return `current_version` | 412 — no body standard |
+| 409 payload | Can return `current_version` | 412 — no standard body |
 | Missing check | 422 (missing `version`) | 428 (missing `If-Match`) |
 
 ---
@@ -125,4 +125,4 @@ The `WHERE version = ?` clause in the UPDATE query is the atomic guard against c
 | Accept PUT without `version` field | Lost updates: last write wins silently |
 | Return 200 on stale version | Silent overwrite of concurrent changes |
 | Only check version in application code (not WHERE clause) | Race condition between read and write |
-| Not include `current_version` in 409 response | Client must re-GET to recover; include it for faster retry |
+| Omit `current_version` from the 409 response | Client must re-GET to recover; include it for faster retry |

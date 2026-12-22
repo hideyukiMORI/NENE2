@@ -235,7 +235,7 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 ### V-04 — SQL Injection via Unicode Payload ✅ SAFE
 
 **Risk**: Attacker sends SQL keywords or injection strings as Unicode names/bio/tags, hoping encoding normalization or decoding changes the string to something dangerous.
-**Finding**: SAFE — All queries use PDO prepared statements. The test `"'; DROP TABLE profiles; --"` is stored verbatim as a string, not interpreted as SQL. SQLite still exists and returns 200 after such a write.
+**Finding**: SAFE — All queries use PDO prepared statements. The test `"'; DROP TABLE profiles; --"` is stored verbatim as a string, not interpreted as SQL. The table still exists, and requests still return 200 after such a write.
 
 ---
 
@@ -262,7 +262,7 @@ Clients using standard JSON parsers see the correct Unicode values. The `\uXXXX`
 
 ### V-08 — ZWJ Sequence Length Bypass ✅ SAFE
 
-**Risk**: Attacker packs many grapheme clusters into a name that `mb_strlen` counts as many codepoints, hoping the limit is higher than the visual representation.
+**Risk**: Attacker builds a name from grapheme clusters that each contain several codepoints, hoping the limit counts only visible characters.
 **Finding**: SAFE — `mb_strlen` counts codepoints, not grapheme clusters. `👨‍👩‍👧` (ZWJ sequence of 5 codepoints) counts as 5, not 1. A 10-character visual name using ZWJ sequences might consume 50+ codepoints and hit the limit as expected.
 
 ---

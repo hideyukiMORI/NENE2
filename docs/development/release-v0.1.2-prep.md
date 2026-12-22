@@ -6,7 +6,7 @@ It does not create a tag.
 
 ## Decision
 
-`v0.1.2` is a good checkpoint release candidate after the completed Domain Layer Starter milestone and First LLM Field Trial friction fixes.
+`v0.1.2` is a good checkpoint release candidate now that the Domain Layer Starter milestone and the First LLM Field Trial friction fixes are complete.
 
 Reason:
 

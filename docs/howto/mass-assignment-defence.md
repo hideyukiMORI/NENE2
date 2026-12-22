@@ -73,7 +73,7 @@ constructor simply doesn't accept them.
 
 | Approach | Security model | Failure mode |
 |---|---|---|
-| Explicit allowlist (DTO) | Reject unknown by default | Safe — new fields must be explicitly added |
+| Explicit allowlist (DTO) | Ignore unknown by default | Safe — new fields must be explicitly added |
 | Blocklist (`unset($body['role'])`) | Block known-bad | Unsafe — new sensitive fields are forgotten |
 | `array_intersect_key` | Filter to known keys | Acceptable — same as allowlist if keys are complete |
 

@@ -128,7 +128,7 @@ public function publishDue(string $now): array
 }
 ```
 
-Call this from a cron job every minute. Idempotent: re-running immediately finds
+Call this from a cron job every minute. Idempotent: re-running it immediately finds
 no new due articles since `publish_at` is cleared to `NULL` on publish.
 
 ### IDOR Prevention
@@ -164,7 +164,7 @@ timing attacks.
 | Author ID injection via body | `authorId` taken from `X-User-Id` header only |
 | Status injection via body | `status` field in PUT body is ignored; transitions via dedicated action endpoints |
 | Timing attack on admin key | `hash_equals()` instead of `!==` |
-| Enumeration of unpublished articles | Public listing always filters by `status = published`; non-published requires auth + own articles only |
+| Enumeration of unpublished articles | Public listing always filters by `status = published`; non-published listings require auth and return own articles only |
 | Edit after publish | PUT rejects non-draft/scheduled articles with 422 |
 | Double archive | Transition guard returns 409 for invalid transitions |
 
@@ -185,7 +185,7 @@ For higher-volume workloads, move to a job queue (see
 
 ## See Also
 
-- [Content Draft Lifecycle](./content-draft-lifecycle.md) — draft/active/archived without scheduling
+- [Content Draft Lifecycle](./content-draft-lifecycle.md) — draft/published/archived without scheduling
 - [Job Queue](./job-queue.md) — background processing for high-volume publish triggers
 - [Soft Delete](./soft-delete.md) — complement to archiving
 - [Audit Trail](./audit-trail.md) — recording who published what and when

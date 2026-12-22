@@ -118,7 +118,7 @@ POST /resources/9999/book  X-User-Id: 101  {...}
 
 ## Overlap Prevention — Half-Open Intervals
 
-Slots are **half-open**: `[starts_at, ends_at)`. The end of one booking and the start of the next are equal but not overlapping.
+Slots are **half-open**: `[starts_at, ends_at)`. The end of one booking may equal the start of the next without the two overlapping.
 
 ```php
 // Book 09:00–10:00

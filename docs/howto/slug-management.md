@@ -179,7 +179,7 @@ $newSlug = SlugHelper::makeUnique(
 | Third "Hello World" | `hello-world-3` |
 | Article renamed from `hello` to an already-taken slug | `taken-slug-2` |
 | Same title, no change to slug | No history entry, slug unchanged |
-| Old slug matches a history entry | 301 redirect response |
+| Requested slug matches a history entry | 301 redirect response |
 
 ---
 
