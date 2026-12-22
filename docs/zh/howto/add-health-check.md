@@ -102,7 +102,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## 处理检查中的异常
 
-如果 `check()` 抛出异常，框架会将其视为 `false`——状态变为 `"degraded"`，检查显示 `"error"`。
+如果 `check()` 抛出异常，框架会将其视同返回 `HealthStatus::Error`——状态变为 `"degraded"`，检查显示 `"error"`。
 您无需在 `check()` 内部捕获异常。
 
 ---

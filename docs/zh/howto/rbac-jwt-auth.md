@@ -158,8 +158,8 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-02 — 通过登录时邮箱枚举的时序攻击 ✅ SAFE
 
 **威胁**：攻击者发送对未知和已知邮箱的登录请求，测量响应时间以枚举有效账户。
-**防御**：对于未知邮箱，`password_verify()` 针对哑 Argon2id 哈希（相同的费用参数）调用。两条路径各耗时约 200ms。未知邮箱和密码错误的登录失败消息相同。
-**结果**：✅ SAFE——时序被均衡；错误消息是通用的。
+**防御**：对于未知邮箱，`password_verify()` 针对哑 Argon2id 哈希（相同的成本参数）调用。两条路径各耗时约 200ms。未知邮箱和密码错误的登录失败消息相同。
+**结果**：✅ SAFE——响应耗时被拉平；错误消息是通用的。
 
 ---
 
@@ -197,7 +197,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-07 — 401 与 403 混淆（信息泄露）✅ SAFE
 
-**威胁**：不正确的 401/403 使用暴露资源是否存在或用户是否已认证。
+**威胁**：401/403 使用不当会暴露资源是否存在或用户是否已认证。
 **防御**：系统对未认证访问（无/无效令牌）返回 401，对角色不足的已认证访问返回 403。区分在语义上是正确的，不会暴露超出角色要求的资源存在性。
 **结果**：✅ SAFE——401/403 语义正确；`test401MeansNotAuthenticated` 和 `test403MeansAuthenticatedButForbidden` 测试都通过。
 
@@ -222,7 +222,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-10 — 明文存储密码 ✅ SAFE
 
 **威胁**：如果 DB 被攻破，密码可读。
-**防御**：`password_hash($password, PASSWORD_ARGON2ID)`，费用参数 `m=65536,t=4,p=1`。只存储 Argon2id 哈希；明文密码从不持久化。
+**防御**：`password_hash($password, PASSWORD_ARGON2ID)`，成本参数 `m=65536,t=4,p=1`。只存储 Argon2id 哈希；明文密码从不持久化。
 **结果**：✅ SAFE——Argon2id 是当前推荐算法（RFC 9106）；PBKDF2/bcrypt/scrypt 也能通过。
 
 ---
@@ -243,7 +243,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | V-10 | 明文存储密码 | ✅ SAFE |
 
 **10 SAFE，0 EXPOSED**
-Argon2id 哈希、HMAC 签名的 JWT、`Role::tryFrom()` 守护和参数化查询防止了所有测试的漏洞向量。
+Argon2id 哈希、HMAC 签名的 JWT、`Role::tryFrom()` 守卫检查和参数化查询防止了所有测试的漏洞向量。
 
 ---
 
@@ -257,6 +257,6 @@ Argon2id 哈希、HMAC 签名的 JWT、`Role::tryFrom()` 守护和参数化查�
 | 对错误角色访问返回 401 | 客户端可能尝试重新登录而非显示"拒绝访问" |
 | 登录时跳过哑值哈希 | 时序攻击暴露有效邮箱地址 |
 | 以 MD5/SHA1/明文存储密码 | 暴力破解或彩虹表攻击在 DB 被攻破时暴露所有密码 |
-| 在 JWT 中嵌入权限（而非角色） | 权限集变更需要重新颁发令牌；角色稳定，权限变化 |
+| 在 JWT 中嵌入权限（而非角色） | 权限集变更需要重新颁发令牌；角色相对稳定，而权限经常变化 |
 | 允许 `alg: none` JWT | 攻击者可以完全删除签名来伪造令牌 |
 | 使用 `str_contains($role, 'admin')` 而非枚举检查 | `"not-admin"` 或 `"superadmin"` 可能意外匹配 |

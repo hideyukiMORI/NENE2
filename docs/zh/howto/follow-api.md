@@ -22,7 +22,7 @@ CREATE TABLE follows (
 );
 ```
 
-`UNIQUE (follower_id, followee_id)` 约束在 DB 层面强制关注关系的幂等性。
+`UNIQUE (follower_id, followee_id)` 约束使每个关注关系在 DB 层面只能有一行记录，从而使关注操作具有幂等性。
 
 ## 端点
 

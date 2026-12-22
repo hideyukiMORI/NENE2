@@ -2,7 +2,7 @@
 
 本指南介绍如何构建电商下单流程，用户将商品加入购物车、检查库存，并下订单（在订单明细中记录价格快照）。
 
-**字段试验**：FT139
+**实地试验**：FT139
 **NENE2 版本**：^1.5
 **涵盖主题**：多表连接，库存校验，order_items 中的价格快照，购物车隔离，`array_sum` 合计计算
 
@@ -121,7 +121,7 @@ public function addToCart(int $userId, int $productId, int $quantity, string $no
 
 ## 下订单前的库存校验
 
-在减少任何库存之前检查所有商品。部分减少的回滚很复杂——先校验，再操作：
+在减少任何库存之前检查所有商品。库存只扣减了一部分时，回滚很复杂——先校验，再操作：
 
 ```php
 // 校验所有商品
@@ -153,7 +153,7 @@ $this->repository->clearCart($actorId);
 $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $items));
 ```
 
-这在 PHP 中从连接查询结果计算，而非在 SQL 中。同样的计算用于购物车预览和存储的订单合计。
+合计是在 PHP 中根据连接查询结果计算的，而非在 SQL 中。同样的计算用于购物车预览和存储的订单合计。
 
 ---
 
@@ -169,6 +169,6 @@ $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $item
 |------|----------|
 | 重复添加同一商品创建重复行 | `UNIQUE (user_id, product_id)` + 冲突时 UPDATE |
 | 下订单后价格变更破坏历史 | 下单时将 `name` 和 `price` 复制到 `order_items` |
-| 多商品失败时部分减少库存 | 先校验所有商品，再全部减少 |
+| 多商品订单失败时库存只被部分扣减 | 先校验所有商品，再全部减少 |
 | 订单详情返回商品当前价格 | 查询 `order_items.price`，而非 `products.price` |
 | 购物车对所有用户可见 | 始终按 `user_id` 过滤 `cart_items` |

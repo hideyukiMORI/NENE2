@@ -1,6 +1,6 @@
 # 部署到生产环境
 
-本指南涵盖在生产环境中运行基于 NENE2 的应用程序的最低步骤：构建生产镜像、安全管理环境变量以及在前端放置反向代理。
+本指南涵盖在生产环境中运行基于 NENE2 的应用程序的最低步骤：构建生产镜像、安全管理环境变量以及在应用前面部署反向代理。
 
 **前提条件**：您的应用程序可通过 `docker compose up -d app` 在本地正常运行。
 
@@ -77,7 +77,7 @@ docker push my-registry/my-app:latest
 
 ## 3. 在前端放置反向代理
 
-NENE2 的 Apache 容器不适合直接面对互联网。请在前端放置 Nginx、Caddy 或云负载均衡器。
+NENE2 的 Apache 容器不适合直接面对互联网。请在它前面部署 Nginx、Caddy 或云负载均衡器。
 
 ### Nginx 示例
 
@@ -127,11 +127,11 @@ api.example.com {
 
 - [ ] `APP_ENV=production` — 禁用开发错误详情
 - [ ] `APP_DEBUG=false` — 抑制 HTTP 响应中的堆栈跟踪
-- [ ] 数据库凭据来自密钥存储
+- [ ] 数据库凭据来自密钥存储，而非镜像中的 `.env`
 - [ ] `NENE2_MACHINE_API_KEY` 为强随机值（≥ 32 字符）
 - [ ] JWT：`LocalBearerTokenVerifier` 已替换为生产级库（参见上文 §4）
 - [ ] 生产环境**未**设置 `NENE2_LOCAL_JWT_SECRET`
-- [ ] 容器端口仅绑定到回环地址
+- [ ] 容器端口仅绑定到回环地址（`127.0.0.1:8080`）或私有网络，而非 `0.0.0.0`
 - [ ] TLS 在反向代理处终止
 
 ---

@@ -151,7 +151,7 @@ FTS5 查询语法：
 | `one OR two` | OR：任一出现即可 |
 | `one NOT two` | NOT：前者出现，后者不出现 |
 | `"one two"` | 短语：精确的连续顺序 |
-| `one*` | 前缀：匹配 `one`、`ones` 等（基于 `one` 的前缀匹配） |
+| `one*` | 前缀：匹配 `one`、`ones` 以及任何其他以 `one` 开头的词 |
 | `title:query` | 列过滤：将匹配限制在 `title` 列 |
 
 > **注意**：`NOT` 必须大写。小写的 `not` 会被当作搜索词处理。

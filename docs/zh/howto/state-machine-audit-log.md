@@ -189,7 +189,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 **观察结果**：`200 OK`——不需要令牌。任何人都可以批准或取消任何订单。
 
-**结论**：**EXPOSED**（FT237 演示的设计选择）。添加认证和授权：在角色（提交者 vs 审核者）后面设置转换门控，并将每个订单限制为其所有者。
+**结论**：**EXPOSED**（FT237 演示的设计选择）。添加认证和授权：按角色（提交者与审核者）限制状态转换，并将每个订单限制为其所有者。
 
 ---
 
@@ -234,7 +234,7 @@ GET /orders/1.5
 
 **观察结果**：`(int) 'abc'` = 0，`(int) '1.5'` = 1。对于 `abc`，`findById(0)` 返回 `null` → `404 Not Found`。对于 `1.5`，如果订单 1 存在，它会被返回——静默截断。
 
-**结论**：**PARTIALLY BLOCKED** — 非数字字符串解析为 404。浮点数被静默截断。添加 `ctype_digit()` 守护以进行严格校验。
+**结论**：**PARTIALLY BLOCKED** — 非数字字符串最终返回 404。浮点数被静默截断。添加 `ctype_digit()` 守护以进行严格校验。
 
 ---
 
@@ -307,7 +307,7 @@ POST /orders/1/transitions {"status":"rejected"}  // 并发请求 B
 {"title": "   "}
 ```
 
-**观察结果**：`trim($body['title'])` 简化为 `""` → `title === ''` 检查触发 → `422 Unprocessable Entity`。
+**观察结果**：`trim($body['title'])` 结果为 `""` → `title === ''` 检查触发 → `422 Unprocessable Entity`。
 
 **结论**：**BLOCKED** — 空字符串检查前的 `trim()` 处理仅空白字符输入。
 
@@ -321,7 +321,7 @@ POST /orders/1/transitions {"status":"rejected"}  // 并发请求 B
 {"title": "A".repeat(100_000)}
 ```
 
-**观察结果**：没有强制长度限制——很长的标题存储在 `TEXT` 列中没有限制。
+**观察结果**：没有强制长度限制——超长标题会不受限制地存入 `TEXT` 列。
 
 **结论**：**EXPOSED** — 添加长度守护：
 ```php

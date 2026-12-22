@@ -4,7 +4,7 @@
 
 ## 核心组件
 
-- **端点注册表**：每个订阅者存储 URL、事件过滤器和哈希 secret。
+- **端点注册表**：每个订阅者存储 URL、事件过滤器和经过哈希的 secret。
 - **投递队列**：每个（端点、事件）对一条记录，跟踪尝试次数和状态。
 - **签名器**：生成接收方可以验证的 HMAC-SHA256 签名。
 - **URL 验证器**：在存储端点之前阻断 SSRF 目标。
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-只存储 secret 的 SHA-256 哈希。原始 secret 从不持久化——如果数据库被攻破，哈希无法被还原以伪造签名（对于随机 32 字节的 secret，不带 HMAC 的 SHA-256 是不可逆的）。
+只存储 secret 的 SHA-256 哈希。原始 secret 从不持久化——如果数据库被攻破，哈希无法被还原以伪造签名（随机 32 字节 secret 的 SHA-256 哈希实际上无法被逆推）。
 
 ## 签名格式
 
@@ -127,7 +127,7 @@ public function markFailed(int $id, string $error, ?int $httpStatus, string $now
 - `attempt_count < max_retries` → 状态保持 `pending` → worker 再次处理。
 - `attempt_count >= max_retries` → 状态变为 `failed` → 不再重试。
 
-Worker 应实现指数退避（例如 `2^attempt_count` 秒）以避免持续冲击挣扎中的接收方。
+Worker 应实现指数退避（例如 `2^attempt_count` 秒）以避免持续冲击已不堪重负的接收方。
 
 ## 停用
 
@@ -149,3 +149,6 @@ SELECT * FROM webhook_endpoints WHERE event_type = ? AND active = 1
 
 **为什么使用 `hash_equals()` 而不是 `===`？**
 PHP 的 `===` 是短路比较：一旦两个字符不同就停止。攻击者可以测量比较两个字符串所需的时间，推断有多少前导字符匹配，从而实现时序预言攻击，逐字节暴力破解 secret。`hash_equals()` 无论字符串在哪里不同都以恒定时间运行。
+
+**为什么在注册时而不是分发时验证 URL？**
+在注册时阻断无效 URL 可以立即向订阅者反馈，并防止错误数据进入投递队列。DNS 重绑定攻击还需要在分发时进行额外验证。

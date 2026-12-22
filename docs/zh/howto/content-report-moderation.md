@@ -1,6 +1,6 @@
 # 内容举报与审核
 
-内容（文章）举报和审核系统的实现指南。解说 RBAC（基于角色的访问控制）、IDOR 防护、幂等举报和单向状态转换。
+内容（文章）举报和审核系统的实现指南。讲解 RBAC（基于角色的访问控制）、IDOR 防护、幂等举报和单向状态转换。
 
 ## 概述
 
@@ -90,7 +90,7 @@ if (!$isModerator && !$isReporter) {
 }
 ```
 
-`GET /reports/{id}` 只有"自己的举报"或"审核员"才能查看。`reporter_id` 不从请求体获取，始终从 `X-User-Id` 头设置。
+`GET /reports/{id}` 只有举报者本人或审核员才能查看。`reporter_id` 不从请求体获取，始终从 `X-User-Id` 头设置。
 
 ## 状态转换（单向）
 
@@ -103,7 +103,7 @@ if ($report['status'] !== 'pending') {
 }
 ```
 
-一旦转换为 `resolved` 或 `dismissed` 的举报无法重新操作。数据库的 `CHECK` 约束为应用层的校验漏洞提供备份保障。
+举报一旦转换为 `resolved` 或 `dismissed`，就无法再次操作。数据库的 `CHECK` 约束为应用层的校验遗漏兜底。
 
 ## 路径参数获取
 
@@ -124,7 +124,7 @@ $id = (int) $request->getAttribute('id');
 $id = $this->repository->createReport($actorId, $articleId, $reason, $details, date('c'));
 ```
 
-`reporter_id` 忽略请求体中的 `reporter_id` 字段，使用已认证的 `X-User-Id`。这防止冒充其他用户。
+设置 `reporter_id` 时会忽略请求体中的 `reporter_id` 字段，改用已认证的 `X-User-Id`。这防止冒充其他用户。
 
 ## POST /reports 响应示例
 

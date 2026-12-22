@@ -6,7 +6,7 @@
 
 ## 核心规则：每条查询都要加 `tenant_id` 过滤
 
-从单条查询中省略租户过滤器会静默返回所有租户的数据：
+只要有一条查询漏掉租户过滤器，就会静默返回所有租户的数据：
 
 ```sql
 -- ❌ 无租户过滤器——返回所有租户的记录
@@ -75,7 +75,7 @@ $token = $this->issuer->issue([
 ]);
 ```
 
-在处理器中提取并校验声明。使用 `is_int()`——单独使用 `is_string()` 是不安全的；MySQL/PostgreSQL 可能静默接受字符串到整数的比较：
+在处理器中提取并校验声明。使用 `is_int()`——单独使用 `is_string()` 是不安全的；MySQL/PostgreSQL 可能静默拒绝字符串到整数的比较：
 
 ```php
 private function tenantId(ServerRequestInterface $request): ?int
@@ -125,7 +125,7 @@ if ($note === null) {
 
 ## 响应中排除 `tenant_id`
 
-`tenant_id` 是基础设施标识符。在响应中暴露它让攻击者能够枚举所有租户 ID，并成为针对性攻击的起点：
+`tenant_id` 是基础设施标识符。在响应中暴露它会让攻击者能够枚举所有租户 ID，也为针对性攻击提供了起点：
 
 ```php
 // ❌ tenant_id 在响应中泄露
@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS notes (
 2. `tenant_id` 来自 JWT 声明，而非 URL 参数或请求体
 3. 跨租户访问返回 404，而非 403
 4. 响应中不包含 `tenant_id`
-5. 没有 `JOIN` 在没有租户过滤器的情况下跨越租户边界
+5. 任何 `JOIN` 都不会在缺少租户过滤器时跨越租户边界
 6. 存在 `is_int($claims['tenant_id'])` 类型检查
 
 ---
@@ -250,7 +250,7 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 }
 ```
 
-快乐路径测试只验证自己租户的数据有效。跨租户测试是发现隔离失败的唯一方法。
+正常路径测试只能验证本租户的数据可以正常使用。跨租户测试是发现隔离失败的唯一方法。
 
 ---
 
@@ -259,4 +259,4 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 - `docs/howto/jwt-authentication.md` — JWT 签发和验证
 - `docs/howto/rbac.md` — 基于 JWT 的角色访问控制
 - `docs/howto/enforce-resource-ownership.md` — 每用户所有权检查
-- `docs/field-trials/2026-05-field-trial-112.md` — 多租户隔离字段试验
+- `docs/field-trials/2026-05-field-trial-112.md` — 多租户隔离实地试验

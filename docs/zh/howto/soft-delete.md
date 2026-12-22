@@ -185,7 +185,7 @@ return $this->json->create([
 - [ ] `findById()` 默认是 `$includeTrashed = false`——调用者显式选择
 - [ ] `purge()` 防止硬删除活跃记录（`isDeleted()` 检查）
 - [ ] `restore()` 在记录不在回收站时返回 `null`（→ 404）
-- [ ] 软删除表上的 JOIN 查询也对连接表过滤 `deleted_at IS NULL`
+- [ ] 软删除表上的 JOIN 查询也对被 JOIN 的表过滤 `deleted_at IS NULL`
 - [ ] `deleted_at` 包含在 API 响应中以便客户端确定状态
 - [ ] `DELETE /articles/{id}` 行为（软删除 vs 硬删除）在 OpenAPI 中有文档
 - [ ] 测试覆盖：删除 → GET 返回 404、列表排除已删除、恢复 → 再次可见、清除 → 到处消失、双重删除 → 404、清除活跃 → 404

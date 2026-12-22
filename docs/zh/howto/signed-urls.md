@@ -147,5 +147,5 @@ public function verifyWithRotation(string $token, string $now, array $secrets): 
 | 只签名 `resource_id` 而不包含过期时间 | 令牌是永久的——无法过期 |
 | 只签名 `expires_at` 而不包含 resource_id | 一个令牌可授予所有资源的访问权限 |
 | 用过期时间区分"被篡改"和"已过期" | 允许对 HMAC 的预言机攻击 |
-| 在令牌中嵌入原始密钥 | 适得其反——令牌必须是不透明的 |
+| 在令牌中嵌入原始密钥 | 违背初衷——令牌必须是不透明的 |
 | 长 TTL（天/周） | 如果令牌泄露，暴露窗口期增加 |

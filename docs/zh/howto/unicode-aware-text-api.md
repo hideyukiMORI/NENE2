@@ -1,6 +1,6 @@
 # 操作指南：Unicode 感知文本 API
 
-> **FT 参考**：FT345（`NENE2-FT/unicodelog`）— 带 Unicode 安全验证的 Profile API：使用 mb_strlen 计算字符数、拒绝空字节、支持多文字（日语、emoji、ZWJ 序列、阿拉伯语、混合），JSON_UNESCAPED_UNICODE 处理，22 tests 全部 PASS。
+> **FT 参考**：FT345（`NENE2-FT/unicodelog`）— 带 Unicode 安全验证的 Profile API：使用 mb_strlen 计算字符数、拒绝空字节、支持多种文字系统（日语、emoji、ZWJ 序列、阿拉伯语、混合），JSON_UNESCAPED_UNICODE 处理，22 tests 全部 PASS。
 
 本指南展示如何在 API 中安全处理 Unicode 文本：正确计算字符数（而非字节数）、拒绝空字节、接受多语言输入并防止编码相关漏洞。
 
@@ -56,7 +56,7 @@ POST /profiles
 }
 ```
 
-多文字输入均被接受：
+多种文字系统的输入均可接受：
 
 ```php
 POST /profiles
@@ -212,7 +212,7 @@ NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 
 
 ### V-02 — 多字节字符导致字节数溢出 ✅ SAFE
 
-**风险**：如果使用 `strlen()` 进行限制，含 50 个日语字符的字段（150 字节）会被拒绝为"过长"，尽管它应当通过。
+**风险**：如果使用 `strlen()` 进行限制，含 50 个日语字符的字段（150 字节）会被拒绝为"过长"，尽管它应当通过。更糟的是，一个 50 字节的 ASCII 字符串若在某种编码下变为 150 字节，可能会绕过字节数限制检查。
 **结论**：SAFE — `mb_strlen($value, 'UTF-8')` 计算码位，而非字节。50 个日语字符 = 50 个码位 → 通过 `max: 50`。51 个日语字符 = 51 → 被拒绝。Emoji（每个 4 字节）被正确计为 1 个码位。
 
 ---
@@ -227,7 +227,7 @@ NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 
 ### V-04 — 通过 Unicode 载荷进行 SQL 注入 ✅ SAFE
 
 **风险**：攻击者以 Unicode 名称/bio/标签发送 SQL 关键词或注入字符串，希望编码规范化或解码将字符串改为危险内容。
-**结论**：SAFE — 所有查询使用 PDO 预处理语句。`"'; DROP TABLE profiles; --"` 作为字符串原样存储，不被解释为 SQL。此类写入后 SQLite 仍然存在并返回 200。
+**结论**：SAFE — 所有查询使用 PDO 预处理语句。`"'; DROP TABLE profiles; --"` 作为字符串原样存储，不被解释为 SQL。此类写入后该表依然存在，请求仍返回 200。
 
 ---
 
@@ -254,7 +254,7 @@ NENE2 的 `JsonResponseFactory` 默认不使用 `JSON_UNESCAPED_UNICODE` 调用 
 
 ### V-08 — ZWJ 序列长度绕过 ✅ SAFE
 
-**风险**：攻击者在名称中打包许多字素集群，而 `mb_strlen` 将其计为多个码位，希望限制高于视觉表示。
+**风险**：攻击者用各自包含多个码位的字素集群拼出名称，希望长度限制只计算可见字符。
 **结论**：SAFE — `mb_strlen` 计算码位，而非字素集群。`👨‍👩‍👧`（5 个码位的 ZWJ 序列）计为 5，而非 1。使用 ZWJ 序列的 10 字符视觉名称可能消耗 50+ 个码位并如预期触发限制。
 
 ---

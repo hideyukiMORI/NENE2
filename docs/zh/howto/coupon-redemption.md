@@ -1,13 +1,13 @@
 # 操作指南：优惠券/折扣码兑换 API
 
-本指南展示如何使用 NENE2 构建一个带使用次数限制和有效期的优惠券兑换系统。模式由 **couponlog** 字段测试（FT218）演示。
+本指南展示如何使用 NENE2 构建一个带使用次数限制和有效期的优惠券兑换系统。模式由 **couponlog** 实地试验（FT218）演示。
 
 ## 功能特性
 
 - 创建带折扣金额、使用上限和有效期的优惠码（仅管理员）
 - 可选的随机码自动生成（`bin2hex(random_bytes(6))`）
 - 每个用户每张优惠券只能兑换一次（`UNIQUE(coupon_id, user_id)`）
-- 使用次数限制执行（`max_uses`）
+- 强制执行使用次数限制（`max_uses`）
 - 与当前 UTC 时间对比的有效期检查
 - 仅管理员可查看兑换列表
 
@@ -121,9 +121,9 @@ if ($code === '') {
 
 ## 安全模式
 
-- **管理员默认关闭**：`if ($this->adminKey === '') return false;` 在 `hash_equals()` 之前
-- **优惠码格式**：等同于 `ctype_digit()` 的优惠码方案——正则 `/\A[A-Z0-9]{4,32}\z/`
+- **管理员认证失败即拒绝（fail closed）**：`if ($this->adminKey === '') return false;` 在 `hash_equals()` 之前
+- **优惠码格式**：正则 `/\A[A-Z0-9]{4,32}\z/` 之于优惠码，相当于 `ctype_digit()` 之于数字 ID
 - **`is_int()`**：对 `discount` 和 `max_uses` 的严格类型检查——拒绝浮点数
 - **ISO 8601 有效期**：正则校验 + 字典序比较（UTC 字符串）
 - **原子递增**：`UPDATE SET used_count = used_count + 1` 防止竞争条件
-- **UNIQUE 约束**：数据库层面的重复防止安全网
+- **UNIQUE 约束**：数据库层面防止重复的安全网

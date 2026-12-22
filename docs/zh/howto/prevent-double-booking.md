@@ -114,7 +114,7 @@ GROUP BY s.id
 
 | 数据库 | 行为 |
 |---|---|
-| **SQLite** | 每数据库写入序列化：一次只有一个写入运行。第二个 INSERT 触及 UNIQUE 约束并抛出 `DatabaseConstraintException`。安全。|
+| **SQLite** | 写入按数据库串行化：一次只有一个写入运行。第二个 INSERT 触及 UNIQUE 约束并抛出 `DatabaseConstraintException`。安全。|
 | 高并发下的 **PostgreSQL** | 两个带不同 `user_id` 的请求可能都通过 `available > 0` 检查并都 INSERT，短暂超出容量 1 个。UNIQUE 约束不触发（不同用户）。|
 
 **PostgreSQL 的修复方案**：在 `SERIALIZABLE` 事务中包装检查和 INSERT，或在读取之前使用 `SELECT ... FOR UPDATE` 锁定时间段行：
@@ -127,7 +127,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-对于 SQLite，UNIQUE 约束单独即足以提供保护。
+对于 SQLite，仅靠 UNIQUE 约束就足以提供保护。
 
 ---
 

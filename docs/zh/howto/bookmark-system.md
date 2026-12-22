@@ -73,7 +73,7 @@ $collection = isset($query['collection']) && $query['collection'] !== ''
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-`null` 集合返回所有书签；非空字符串过滤到该集合。
+集合为 `null` 时返回所有书签；为非空字符串时只返回该集合中的书签。
 
 ## 删除返回 204 还是 404
 

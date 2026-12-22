@@ -93,4 +93,4 @@ self::assertSame('read', $tool['safety']);
 ## 后续步骤
 
 - [添加 JWT 认证](./add-jwt-authentication.md)
-- [添加限速](./add-rate-limiting.md)
+- [添加速率限制](./add-rate-limiting.md)

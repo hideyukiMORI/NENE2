@@ -1,19 +1,19 @@
 # 操作指南：一次性秘密 API 与 ATK-01~12 破解者攻击测试
 
-> **NENE2 字段试验 184** — 破解者攻击测试循环（ATK-01~12）。
+> **NENE2 实地试验 184** — 破解者攻击测试循环（ATK-01~12）。
 > 令牌即凭证。原子消费防止竞态条件。
 
 ---
 
 ## 本试验证明了什么
 
-一次性秘密存储只能读取一次的加密消息。第一次成功读取后，秘密永久消费。
+一次性秘密保存的是只能读取一次的加密消息。第一次成功读取后，该秘密即被永久消费。
 
 安全要求：
 1. **256 位令牌熵** — 暴力破解在计算上不可行
 2. **原子消费** — `UPDATE WHERE consumed=0` 防止双读竞态
 3. **IDOR 防护** — 删除需要令牌 + 用户所有权双重验证
-4. **批量赋值阻止** — consumed/token/created_at 仅由服务端设置
+4. **阻止批量赋值** — consumed/token/created_at 仅由服务端设置
 5. **类型安全** — V::str() / V::userId() / V::queryInt() 拒绝非字符串输入
 
 ---
@@ -91,7 +91,7 @@ $token = bin2hex(random_bytes(32)); // 64 个十六进制字符 = 32 字节 = 25
 ```
 
 - `random_bytes()` 使用 OS CSPRNG（等效于 `/dev/urandom`）
-- 以 10^12 次/秒猜测速率，2^256 个令牌需要约 10^60 年暴力破解
+- 按每秒猜测 10^12 次计算，暴力破解 2^256 个令牌约需 10^60 年
 - 令牌在 DB 中唯一（`UNIQUE` 约束）
 
 ---
@@ -212,6 +212,6 @@ PHP CS Fixer——干净
 | 批量赋值 | token、consumed、created_at——仅服务端，绝不从 body 读取 |
 | 密码时序 | `hash_equals()` 进行恒定时间比较 |
 | 密码错误 | 404 而非 403——避免确认秘密是否存在 |
-| 元数据列表 | 从列表端点省略 message——只在消费时读取 |
+| 元数据列表 | 从列表端点省略 message——只在消费时返回 |
 
-完整示例：[`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples)
+示例仓库中的完整示例：[`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples)

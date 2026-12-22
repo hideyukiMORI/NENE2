@@ -74,7 +74,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 
 ## 第 4 步 — 使用 `PaginationResponse` 标准化响应结构
 
-`PaginationResponse` 是一个 readonly DTO，用于构建标准的列表响应结构：
+`PaginationResponse` 是一个 readonly DTO，用于构建标准的列表响应结构。请用它代替手动构造数组：
 
 ```php
 use Nene2\Http\PaginationResponse;
@@ -90,7 +90,7 @@ return $this->response->create(
 
 ## 第 5 步 — 包含总记录数（可选）
 
-当仓储支持计数查询时传入 `total`：
+当仓储支持计数查询时传入 `total`，客户端无需额外请求即可判断最后一页：
 
 ```php
 $total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...

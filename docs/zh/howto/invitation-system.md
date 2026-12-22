@@ -50,7 +50,7 @@ public const string TOKEN_PATTERN = '/\A[0-9a-f]{32}\z/';
 $token = bin2hex(random_bytes(16));
 ```
 
-`random_bytes(16)` 生成 128 位密码学安全随机数据。十六进制表示为 32 个字符。这与 UUID v4 的熵级别相同（可用 122 位）。
+`random_bytes(16)` 生成 128 位密码学安全随机数据。十六进制表示为 32 个字符。这与 UUID v4 的熵（122 个随机位）相当。
 
 ## expires_at 校验
 
@@ -115,7 +115,7 @@ public function use(string $token, int $inviteeId): string
 }
 ```
 
-对于同一令牌的并发兑换，检查后更新的序列是潜在的 TOCTOU 竞态。生产环境应使用 DB 级事务或 `UPDATE WHERE status = 'pending'` 并检查受影响的行数。
+对于同一令牌的并发兑换，“先检查后更新”的操作顺序存在潜在的 TOCTOU 竞态。生产环境应使用 DB 级事务或 `UPDATE WHERE status = 'pending'` 并检查受影响的行数。
 
 ## IDOR——邀请列表
 
@@ -156,8 +156,8 @@ private function uid(ServerRequestInterface $req): ?int
 | 存储令牌时不加 `UNIQUE` 约束 | 令牌碰撞导致兑换混乱 |
 | 用宽松比较检查 `status === 'pending'` | PHP `'0' == false`；始终使用严格 `===` |
 | 兑换时不校验过期 | 过期邀请永远可被兑换 |
-| IDOR 检查返回 403 | 暴露目标用户存在；用 404 隐藏枚举 |
+| IDOR 检查返回 403 | 暴露目标用户存在；用 404 防止枚举 |
 | 原子兑换不使用事务 | 并发请求都能看到 `pending` 并都成功——重复兑换 |
 | 用软删除（`deleted_at`）代替状态列 | 状态列更自文档化；`pending`/`used` 比 null/非 null 更清晰 |
 | 接受任意字符串作为 `expires_at` | 不参数化时可被 SQL 注入；使用参数化查询 + 格式校验 |
-| 过期令牌重置状态为 `pending` | 允许合法过期的令牌被重复使用 |
+| 将过期令牌的状态重置为 `pending` | 允许合法过期的令牌被重复使用 |

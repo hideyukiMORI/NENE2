@@ -1,7 +1,7 @@
 # 操作指南：文档模板引擎
 
 演示带 `{{variable}}` 变量替换功能的模板 CRUD，以及基于管理员密钥的写入权限控制。
-字段试验：FT197（`../NENE2-FT/templatelog/`）。
+实地试验：FT197（`../NENE2-FT/templatelog/`）。
 
 ## 模式概述
 - 模板上的 `UNIQUE(name)` 约束 → 重复时返回 409

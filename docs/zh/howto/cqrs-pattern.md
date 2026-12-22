@@ -119,7 +119,7 @@ final readonly class ListOrderSummariesQuery
 }
 ```
 
-将查询参数封装在对象中使 Query 处理器的契约更加明确，避免了跨处理器签名的原始类型过度使用。
+将查询参数封装在对象中使 Query 处理器的契约更加明确，避免在各处理器签名中滥用基本类型（primitive obsession）。
 
 ---
 

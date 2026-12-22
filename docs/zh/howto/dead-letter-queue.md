@@ -101,7 +101,7 @@ public function claim(string $queue, string $now): ?Message
 
 ## 指数退避失败处理
 
-当 worker 报告失败（`POST .../fail`）时，仓库层要么安排重试，要么将消息升级至死信队列：
+当 worker 报告失败（`POST .../fail`）时，仓库层要么安排重试，要么将消息转入死信队列：
 
 ```php
 public function fail(int $id, string $error, string $now): ?Message

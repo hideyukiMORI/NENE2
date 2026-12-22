@@ -227,4 +227,4 @@ private function removeRelation(int $articleId, int $relatedId, string $type): v
 | 没有 `UNIQUE(article_id, related_id, relation_type)` | 重复边导致列表计数虚高 |
 | 允许自我关联 | 关联遍历中的循环；对自身的 `sequel` 没有意义 |
 | 对所有类型硬编码对称假设 | `sequel`→`sequel`（错误）而非 `prequel` |
-| 只删除正向边 | 反向孤儿依然存在；A 被删除后 B 仍然"看到" A 是一个前传 |
+| 只删除正向边 | 反向孤儿依然存在；删除 A→B 关联后，B 仍然"看到" A 是它的前传 |

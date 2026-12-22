@@ -6,7 +6,7 @@
 "重置演示"就是再次访问该 URL——每次都会得到一个新组织。
 
 框架模块为 `Nene2\Demo`。它负责与产品无关的编排流程
-（门控 → 节流/容量 → 带冲突重试的 slug 分配 → 创建 → 数据填充 → 会话就座）
+（门控 → 节流/容量 → 带冲突重试的 slug 分配 → 创建 → 数据填充 → 建立会话）
 以及清扫决策（TTL + 超量）。您需要实现四个小型接口，承载所有产品特定的部分。
 
 **前提条件**：一个可运行的 NENE2 应用，具有多租户组织模型
@@ -40,7 +40,7 @@ DEMO_MODE=1            # 严格解析：只有 1/true/yes 会启用；默认关�
 # DEMO_SLUG_ATTEMPTS=5
 ```
 
-当 `DEMO_MODE` 未设置时，端点返回普通的 404——您可以将接线以休眠状态发布，
+当 `DEMO_MODE` 未设置时，端点返回普通的 404——您可以让接线代码以休眠状态随版本发布，
 按部署环境单独启用。
 
 ## 2. 定义模板键
@@ -129,7 +129,7 @@ final class DemoDataSeeder implements DemoDataSeederInterface
 ## 5. 实现 seater（会话就座器）
 
 您产品的认证逻辑就在这里，完全隔离。cookie 会话型产品签发限定到新租户的
-登录 cookie 并 302 进入 SPA；JWT bearer 型产品则以自己的方式让 SPA 登陆：
+登录 cookie 并 302 进入 SPA；JWT bearer 型产品则以自己的方式将用户带入 SPA：
 
 ```php
 final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
@@ -218,7 +218,7 @@ $handler = new StartDisposableDemoHandler(
 守卫节流的默认值是**每个客户端 IP 每小时 30 次演示启动**。调整 `throttleLimit` 时请记住：
 这种演示在设计上是一次性的——「重置演示」就是重新点击链接，每次点击都消耗一次启动——
 而且办公室和移动运营商的 NAT 会把许多合法访客聚合在同一个 IP 之后。
-10 次/小时的限制在生产环境中耗尽了正常使用；不要设得更低。
+10 次/小时的限制在生产环境中曾导致正常使用的额度被耗尽；不要设得这么低。
 
 ## 8. 可选：为浏览器错误页面加上品牌
 
@@ -243,7 +243,7 @@ $handler = new StartDisposableDemoHandler(
 );
 ```
 
-无论接线哪个渲染器，框架都会强制执行传输不变量：页面保留原始错误状态和原始
+无论接入哪个渲染器，框架都会强制执行传输不变量：页面保留原始错误状态和原始
 `Retry-After` 头（429），并被加上 `X-Robots-Tag: noindex`。API 客户端（`Accept` 中
 不含 `text/html`）和成功重定向保持逐字节不变。
 
@@ -303,7 +303,7 @@ echo count($report->reapedOrgIds) . " demo orgs swept\n";
 | 未知 `{template}` | 404 `not-found` |
 | 超过按 IP 节流限制 | 429 `too-many-requests` + `Retry-After` |
 | 达到演示组织上限 | 503 `demo-capacity-exceeded` |
-| 所有 slug 尝试都冲突 | `SlugConflictException` 逃逸 → 经错误中间件返回 500 |
+| 所有 slug 尝试都冲突 | `SlugConflictException` 向外抛出 → 经错误中间件返回 500 |
 | 成功 | 由您的 seater 决定（通常为 302 + `Cache-Control: no-store`） |
 
 API 客户端收到 RFC 9457 Problem Details；浏览器客户端（`Accept` 包含 `text/html`）

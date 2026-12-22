@@ -205,7 +205,7 @@ X-User-Id: 1
 ### ATK-07 — 排名查询的 limit 注入 🚫 BLOCKED
 
 **攻击**：攻击者发送 `GET /rankings?limit=999999` 以在一次请求中转储整个排行榜。
-**结果**：BLOCKED — `limit` 用 `ctype_digit` 校验并上限为 `MAX_LIMIT`（例如 100）。超过上限的请求 → 422。
+**结果**：BLOCKED — `limit` 用 `ctype_digit` 校验并以 `MAX_LIMIT` 为上限（例如 100）。超过上限的请求 → 422。
 
 ---
 
@@ -239,7 +239,7 @@ X-User-Id: 1
 
 ### ATK-12 — 并发分数提交（竞态条件）🚫 BLOCKED
 
-**攻击**：两个请求同时为同一用户提交分数，在任一提交之前。
+**攻击**：两个请求同时为同一用户提交分数，且均发生在任一方提交事务之前。
 **结果**：BLOCKED — `UNIQUE(leaderboard_id, user_id)` 和原子 `INSERT OR REPLACE` / `UPDATE WHERE score < new_score` 确保在 DB 层面只有一个胜出者。SQLite 串行化写入；MySQL/PostgreSQL 使用行级锁。
 
 ---

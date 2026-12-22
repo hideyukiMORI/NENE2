@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT235（`NENE2-FT/reminderlog`）——定时提醒 API
 
-演示提醒调度 API，带有时区感知的未来日期时间校验、通过请求头轻量级的按请求用户标识、通过所有权作用域查询的 IDOR 防护，以及取消提醒时的 404/409 区分。
+演示提醒调度 API，带有时区感知的未来日期时间校验、通过请求头实现的轻量级逐请求用户标识、通过所有权作用域查询的 IDOR 防护，以及取消提醒时的 404/409 区分。
 
 ---
 
@@ -51,7 +51,7 @@ public static function userId(string $header): ?int
 
 关键属性：
 - `ctype_digit()` — 免疫 ReDoS，拒绝 `0`、`-1`、`1.5`、`abc`、空字符串。
-- `strlen > 18` — `(int)` 转换前的溢出守护（`PHP_INT_MAX` 是 19 位数字）。
+- `strlen > 18` — `(int)` 转换前的溢出检查（`PHP_INT_MAX` 是 19 位数字）。
 - `$id > 0` — 拒绝解析后的整数零。
 
 在生产环境中，替换为 JWT 或 session 校验。`X-User-Id` 模式适用于上游网关已认证用户并转发其 ID 的内部服务。
@@ -163,7 +163,7 @@ if ($reminder->status !== ReminderStatus::Pending) {
 $this->repository->cancel($id, $userId);
 ```
 
-DB 层取消包含状态守护作为安全保底：
+DB 层取消包含状态守卫条件作为安全兜底：
 
 ```php
 public function cancel(int $id, int $userId): bool
@@ -202,7 +202,7 @@ if ($limit === null) {
 }
 ```
 
-`?status=` 使用 `V::enum()` 针对支持枚举进行校验：
+`?status=` 使用 `V::enum()` 针对回退枚举（backed enum）进行校验：
 
 ```php
 $status = V::enum($rawStatus, ReminderStatus::class);

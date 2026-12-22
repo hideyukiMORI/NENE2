@@ -25,7 +25,7 @@ CREATE TABLE documents (
 |--------|------|-------------|
 | `POST`  | `/documents` | 创建（需要 `X-User-Id`） |
 | `GET`   | `/documents` | 列表 |
-| `GET`   | `/documents/{id}` | 获取文档（带 ETag 请求头） |
+| `GET`   | `/documents/{id}` | 获取文档（响应带 ETag 头） |
 | `PATCH` | `/documents/{id}` | 局部更新（需要 `X-User-Id`） |
 | `DELETE`| `/documents/{id}` | 删除（仅所有者） |
 

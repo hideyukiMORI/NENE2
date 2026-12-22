@@ -3,7 +3,7 @@
 > **FT 参考**：FT24（`NENE2-FT/habitlog`）——带连续打卡计算的习惯追踪 API
 > **ATK**：FT224——破解者思维攻击测试（ATK-01 至 ATK-12）
 
-演示带连续打卡计算、重复完成防护（409 Conflict）和频率白名单的习惯追踪 REST API。ATK 章节记录了破解者思维发现的每个攻击面，并记录是否已防御或存在暴露。
+演示带连续打卡计算、重复完成防护（409 Conflict）和频率白名单的习惯追踪 REST API。ATK 章节记录了以破解者思维发现的每个攻击面，以及各攻击面是已防御还是存在暴露。
 
 ---
 
@@ -15,7 +15,7 @@
 | `POST` | `/habits` | 创建习惯 |
 | `GET` | `/habits/{id}` | 获取单条习惯 |
 | `DELETE` | `/habits/{id}` | 删除习惯（级联） |
-| `POST` | `/habits/{id}/completions` | 记录完成（日期级别幂等） |
+| `POST` | `/habits/{id}/completions` | 记录完成（每个日期一次） |
 | `GET` | `/habits/{id}/completions` | 列出习惯的完成记录 |
 | `GET` | `/habits/{id}/streak` | 当前连续打卡（`?today=YYYY-MM-DD`） |
 
@@ -62,7 +62,7 @@ private function createHabit(ServerRequestInterface $req): mixed
 
 ## 带重复防护的完成记录
 
-完成记录通过 `UNIQUE` 约束按 `(habit_id, completed_on)` 作为键。同一日期的第二次 POST 返回 **409 Conflict** 而不修改数据库行。
+完成记录以 `(habit_id, completed_on)` 为键，由 `UNIQUE` 约束保证唯一。同一日期的第二次 POST 返回 **409 Conflict** 而不修改数据库行。
 
 ```sql
 -- schema.sql
@@ -95,7 +95,7 @@ public function complete(int $habitId, string $completedOn, string $note): Compl
 
 ## 连续打卡计算
 
-从 `$today` 向后计算连续每日完成次数。
+从 `$today` 起向过去回溯，统计连续每天完成的天数。
 
 ```php
 public function currentStreak(int $habitId, string $today): int
@@ -196,7 +196,7 @@ Content-Type: application/json
 **观察**：`201 Created`——无令牌、会话或密钥即成功。
 
 **判定**：**EXPOSED**（FT24 演示中按设计如此）。
-生产习惯追踪器必须在变更操作后加认证。
+生产环境的习惯追踪器必须要求通过认证后才能执行变更操作。
 NENE2 的 `MachineApiKeyMiddleware` 或 JWT Bearer 中间件可解决此问题。
 
 ---
@@ -226,7 +226,7 @@ DELETE /habits/1    → 无论谁创建都删除习惯 #1
 {"completed_on": "2026-01-01' OR '1'='1"}
 ```
 
-**观察**：名称原样存储。完成记录被日期格式正则在到达 DB 层之前拒绝。
+**观察**：名称原样存储。完成记录在到达 DB 层之前就被日期格式正则拒绝。
 
 **判定**：**BLOCKED** — 所有查询使用 PDO 参数化语句。频率白名单在应用层阻止该字段的注入。
 
@@ -267,7 +267,7 @@ GET  /habits/1.5
 
 **观察**：全部返回 `404 Not Found`。`(int) "abc"` = `0`，`(int) "-1"` = `-1`，`(int) "1.5"` = `1`。这些 ID 处不存在习惯，所以 `findById()` 返回 `null`。
 
-**判定**：**BLOCKED**（实际上）（不存在 ID ≤ 0 的习惯）。但 `(int) "9abc"` = `9`——如果 ID 为 9 的习惯存在，它会被返回。当差异重要时，使用 `ctype_digit()` 进行严格路径 ID 校验。
+**判定**：**BLOCKED**（实际效果如此，因为不存在 ID ≤ 0 的习惯）。但 `(int) "9abc"` = `9`——如果 ID 为 9 的习惯存在，它会被返回。当差异重要时，使用 `ctype_digit()` 进行严格路径 ID 校验。
 
 ---
 
@@ -335,7 +335,7 @@ if (mb_strlen($name) > 200) {
 
 ### ATK-10 — 通过 `?today=` 查询参数操纵连续打卡
 
-**攻击**：覆盖参考日期以声明历史连续打卡。
+**攻击**：覆盖参考日期以伪造历史连续打卡记录。
 
 ```http
 GET /habits/1/streak?today=2099-12-31

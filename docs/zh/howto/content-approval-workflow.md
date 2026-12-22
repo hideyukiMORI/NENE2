@@ -254,7 +254,7 @@ GET /posts?status=published
 
 **观察结果**：内容按原样存储，并在 JSON 中原样返回。API 不对输出进行 HTML 编码。
 
-**结论**：**设计接受**——JSON API 返回原始内容。渲染层在插入 HTML 前必须进行净化。
+**结论**：**设计上接受**——JSON API 返回原始内容。渲染层在插入 HTML 前必须进行净化。
 
 ---
 
@@ -303,7 +303,7 @@ curl -X POST http://localhost:8200/posts/1/reject -d '{"reason": ""}'
 
 **观察结果**：三种情况都产生 `null` 作为 `reject_reason`。不提供原因的拒绝是被接受的——该列可为 null。
 
-**结论**：**设计接受**——`reject_reason` 是可选的。对于要求必填拒绝原因的生产工作流，添加 `if ($reason === null) → 422`。
+**结论**：**设计上接受**——`reject_reason` 是可选的。对于要求必填拒绝原因的生产工作流，添加 `if ($reason === null) → 422`。
 
 ---
 
@@ -334,10 +334,10 @@ curl -X POST http://localhost:8200/posts/1/reject  # 第二次拒绝
 | ATK-05 | 无效状态过滤值 | BLOCKED |
 | ATK-06 | 作者冒充 | EXPOSED |
 | ATK-07 | 创建时批量赋值 status | BLOCKED |
-| ATK-08 | 内容中的 XSS 载荷 | 设计接受 |
+| ATK-08 | 内容中的 XSS 载荷 | 设计上接受 |
 | ATK-09 | 非数字帖子 ID | 部分拦截 |
 | ATK-10 | 空 title 或空 author | BLOCKED |
-| ATK-11 | 拒绝时无原因（可选） | 设计接受 |
+| ATK-11 | 拒绝时无原因（可选） | 设计上接受 |
 | ATK-12 | 双重拒绝 | BLOCKED |
 
 **生产前需要修复的真实漏洞**：

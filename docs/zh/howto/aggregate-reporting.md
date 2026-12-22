@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 ```
 
-`status` 通过数据库层面的 `CHECK` 约束作为安全网。`amount` 以整数存储（最小货币单位）。`created_at` 是 ISO 字符串——日期比较使用 `YYYY-MM-DD` 格式的字符串排序，该格式的字典序与时间顺序一致。
+`status` 在数据库层面受 `CHECK` 约束限制，以此作为安全网。`amount` 以整数存储（最小货币单位）。`created_at` 是 ISO 字符串——日期比较使用 `YYYY-MM-DD` 格式的字符串排序，该格式的字典序与时间顺序一致。
 
 ---
 
@@ -108,7 +108,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`ORDER BY revenue DESC LIMIT ?` ——参数化的 `LIMIT` 按总收入选取前 N 个商品。`limit` 路径参数在服务器端被截断：
+`ORDER BY revenue DESC LIMIT ?` ——参数化的 `LIMIT` 按总收入选取前 N 个商品。`limit` 查询参数在服务器端被截断：
 
 ```php
 private const int MAX_LIMIT = 100;

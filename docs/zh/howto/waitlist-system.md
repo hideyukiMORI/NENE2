@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id UNIQUE` 在 DB 层强制每用户一条条目——无需应用层检查竞争条件。
+`user_id UNIQUE` 在 DB 层强制每用户一条条目——无需在应用层另做检查来防范竞争条件。
 
 ## 端点
 
@@ -77,7 +77,7 @@ if ($entry === null) {
 }
 ```
 
-当 `user_id` 已存在时，repository 返回 `null`（从 `DatabaseConstraintException` 捕获）。响应为 409 Conflict。
+当 `user_id` 已存在时，repository 返回 `null`（通过捕获 `DatabaseConstraintException` 检测到）。响应为 409 Conflict。
 
 ## 位置跟踪
 
@@ -119,7 +119,7 @@ return match ($result) {
 };
 ```
 
-一旦批准或拒绝，用户就不能离开——其决定已被记录。这防止了对系统的操控（批准后离开以避免跟踪）。
+一旦批准或拒绝，用户就不能离开——其决定已被记录。这样可以防止钻系统空子（获批后离开以逃避追踪）。
 
 ## 管理员认证
 
@@ -158,11 +158,11 @@ private function resolveNote(mixed $raw): ?string
 | 反模式 | 风险 |
 |---|---|
 | 无 `UNIQUE(user_id)` 约束 | 并发加入创建重复条目；竞争条件 |
-| 在 `/me` 之前注册 `/{id}` | `/waitlist/me` 变得不可达——被 `{id}` 捕获 `"me"` |
+| 在 `/me` 之前注册 `/{id}` | `/waitlist/me` 变得不可达——`"me"` 被 `{id}` 捕获 |
 | 允许从终止状态转换 | 已批准条目在授权后被拒绝；状态机被破坏 |
 | 允许从终止状态离开 | 已批准用户离开；访问授权变成孤儿 |
 | 基于 `id ASC` 统计全部条目计算位置 | 计入了已批准/拒绝的用户；位置数字具有误导性 |
 | 将管理员密钥存入 DB | 密钥轮换需要 DB 更新；应使用环境变量 |
 | 使用 `==` 而非 `hash_equals()` 比较管理员密钥 | 时序攻击逐字符揭示密钥 |
-| 无管理员 fail-closed | 环境变量中空密钥允许未认证的管理员访问 |
+| 管理员认证未做 fail-closed | 环境变量中的密钥为空时，会放行未认证的管理员访问 |
 | 备注超长时拒绝 | 用户体验：对备注等软性元数据进行截断比拒绝更友好 |

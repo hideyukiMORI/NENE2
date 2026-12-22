@@ -14,7 +14,7 @@
 | `GET` | `/events` | 列出事件（分页） |
 | `GET` | `/events/by-property` | 按 JSON 属性键值过滤 |
 | `GET` | `/events/{id}` | 获取单条事件 |
-| `GET` | `/stats/per-day` | 每日历日的事件计数（`?from=&to=`） |
+| `GET` | `/stats/per-day` | 每个自然日的事件计数（`?from=&to=`） |
 | `GET` | `/stats/per-type` | 每事件类型的计数（`?from=&to=`） |
 | `GET` | `/stats/unique-users` | 每日唯一用户数（`?from=&to=`） |
 

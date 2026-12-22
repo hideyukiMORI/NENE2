@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT348（`NENE2-FT/webhooklog`）— 带 URL/secret/事件过滤的 Webhook 注册、带每订阅者投递日志的事件分发、secret 掩码、重试机制、成功/失败状态跟踪，18 tests 全部 PASS。
 
-本指南展示如何构建 Webhook 投递系统：注册端点订阅者、将事件分发到匹配的钩子、记录每次投递尝试，以及重试失败。
+本指南展示如何构建 Webhook 投递系统：注册端点订阅者、将事件分发到匹配的钩子、记录每次投递尝试，以及重试失败的投递。
 
 ## 数据库结构
 
@@ -261,14 +261,14 @@ POST /deliveries/9999/retry
 ### ATK-07 — 通过重试重放已投递事件 🚫 BLOCKED
 
 **攻击**：攻击者对**成功**的投递调用 `POST /deliveries/{id}/retry` 以向订阅者重放事件。
-**结果**：BLOCKED — 重试重新获取投递记录，将存储的 payload 重新发送到 webhook URL。订阅者必须实现幂等键以去重。投递系统本身不阻止重试成功的投递，这是有意为之（管理员用例）。订阅者端的幂等性是保护措施。
+**结果**：BLOCKED — 重试会重新读取投递记录，将存储的 payload 重新发送到 webhook URL。订阅者必须实现幂等键以去重。投递系统本身不阻止重试成功的投递，这是有意为之（管理员用例）。订阅者端的幂等性是保护措施。
 
 ---
 
 ### ATK-08 — 枚举投递 ID 以访问其他 Webhook 的日志 🚫 BLOCKED
 
 **攻击**：攻击者通过 `GET /deliveries/{id}` 迭代投递 ID 以读取其不拥有的 webhook 的投递日志。
-**结果**：BLOCKED — 不存在 `GET /deliveries/{id}` 端点；投递只能通过 `GET /webhooks/{id}/deliveries` 在特定 webhook 范围内访问。webhook 的 404 检查作为访问门控。
+**结果**：BLOCKED — 不存在 `GET /deliveries/{id}` 端点；投递只能通过 `GET /webhooks/{id}/deliveries` 在特定 webhook 范围内访问。webhook 的 404 检查起到访问控制的作用。
 
 ---
 
@@ -295,8 +295,8 @@ POST /deliveries/9999/retry
 
 ### ATK-12 — 注入 Payload 以泄露服务器端数据 ✅ SAFE
 
-**攻击**：攻击者分发带有 `{"payload": {"__proto__": {"admin": true}}}` 的事件，希望原型污染或模板注入到达投递。
-**结果**：SAFE — `payload` 以 JSON 字符串存储并原样转发给订阅者。PHP JSON 没有原型污染；模板注入需要显式模板引擎。payload 是不透明数据。
+**攻击**：攻击者分发带有 `{"payload": {"__proto__": {"admin": true}}}` 的事件，希望原型污染或模板注入在投递环节生效。
+**结果**：SAFE — `payload` 以 JSON 字符串存储并原样转发给订阅者。PHP 的 JSON 处理不存在原型污染问题；模板注入需要显式模板引擎。payload 是不透明数据。
 
 ---
 
@@ -329,5 +329,5 @@ POST /deliveries/9999/retry
 | webhook 注册时不验证 URL | SSRF：服务器将事件投递到内部元数据端点 |
 | 分发查询中不过滤 `is_active` | 非活跃/软删除的 webhook 仍然接收事件 |
 | 将 payload 存储为 PHP 序列化字符串 | 反序列化攻击者控制的数据触发远程代码执行 |
-| 不设置每 webhook 投递日志 | 无法诊断投递失败或检测重放攻击 |
+| 不按 webhook 记录投递日志 | 无法诊断投递失败或检测重放攻击 |
 | 没有重试机制 | 短暂故障导致事件投递永久丢失 |

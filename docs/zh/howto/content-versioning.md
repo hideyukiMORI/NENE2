@@ -164,4 +164,4 @@ return $this->json->create(array_merge($this->formatArticle($this->repo->find($i
 
 ## 参考实现
 
-`../NENE2-FT/contentvlog/` — FT162 字段测试（18 个测试，append-only 历史记录，回滚）
+`../NENE2-FT/contentvlog/` — FT162 实地试验（18 个测试，append-only 历史记录，回滚）

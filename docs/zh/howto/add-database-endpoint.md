@@ -8,7 +8,7 @@
 
 ## 模式
 
-HTTP 处理器与数据库之间有三层模式：
+NENE2 在 HTTP 处理器与数据库之间采用三层模式：
 
 ```
 HTTP Handler
@@ -20,7 +20,7 @@ RepositoryInterface ← 数据库操作，定义为接口
 PdoRepository    ← 实际的 SQL 查询
 ```
 
-这与 FastAPI 中的服务层或 Node.js 中的仓库模式是相同的分离。HTTP 处理器保持精简；用例持有逻辑；仓库负责持久化。
+这种职责分离与 FastAPI 中的服务层、Node.js 中的仓库模式是一样的。HTTP 处理器保持精简；用例持有逻辑；仓库负责持久化。
 
 ---
 

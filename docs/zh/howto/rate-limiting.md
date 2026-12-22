@@ -64,11 +64,11 @@ Content-Type: application/problem+json
 
 ### 默认：基于 IP（REMOTE_ADDR）
 
-默认密钥为 `ip:<REMOTE_ADDR>`。每个客户端 IP 获得自己的桶。
+默认键为 `ip:<REMOTE_ADDR>`。每个客户端 IP 获得自己的桶。
 
 ### 自定义：已认证用户
 
-认证中间件设置用户属性后，按用户 ID 作为密钥：
+认证中间件设置用户属性后，以用户 ID 作为限流键：
 
 ```php
 $throttle = new ThrottleMiddleware(
@@ -144,7 +144,7 @@ $throttle = new ThrottleMiddleware($problemDetails, new RedisRateLimitStorage($r
 
 ## 固定窗口突发问题
 
-`ThrottleMiddleware` 使用固定窗口算法。客户端可以通过在两个窗口边界发送请求来将有效速率翻倍：
+`ThrottleMiddleware` 使用固定窗口算法。客户端可以通过在两个窗口的交界处发送请求来将有效速率翻倍：
 
 ```
 限制：100 请求/分钟，窗口：:00–:59
@@ -159,7 +159,7 @@ $throttle = new ThrottleMiddleware($problemDetails, new RedisRateLimitStorage($r
 
 ## 按路由限制
 
-`RuntimeApplicationFactory` 支持全局应用一个 `ThrottleMiddleware` 实例。对于使用不同设置的按路由限制，通过手动包装各个处理器来应用 `ThrottleMiddleware`。
+`RuntimeApplicationFactory` 支持全局应用一个 `ThrottleMiddleware` 实例。对于使用不同设置的按路由限制，请手动包装各个处理器，将 `ThrottleMiddleware` 作为路由级中间件应用。
 
 ## 客户端重试模式
 
@@ -192,21 +192,21 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-01 — 耗尽限流以阻塞合法用户（DoS）🚫 BLOCKED（按设计）
 
 **攻击**：攻击者从其 IP 每分钟发送 60 个请求以阻塞自己（或探测限制）。
-**结果**：🚫 BLOCKED（按设计）——限制适用于攻击者自己的 IP/密钥。其他客户端不受影响（独立的桶）。429 响应包含 `Retry-After`，攻击者知道何时重试。这是预期行为；限流旨在阻止滥用，而非防止对他人的 DoS。
+**结果**：🚫 BLOCKED（按设计）——限制适用于攻击者自己的 IP/密钥。其他客户端不受影响（独立的桶）。429 响应包含 `Retry-After`，攻击者知道何时重试。这是预期行为；限流旨在阻止单个客户端的滥用，同时不影响对其他客户端的服务。
 
 ---
 
 ### ATK-02 — 使用不同 IP 地址绕过按 IP 限制 🚫 BLOCKED（已缓解）
 
 **攻击**：攻击者使用多个 IP（僵尸网络、VPN 轮换）从每个 IP 发送低于限制的请求。
-**结果**：🚫 BLOCKED（已缓解）——每个 IP 有自己的桶；单个 IP 受到限流。单节点限流无法阻止来自多个 IP 的分布式攻击。生产缓解：CAPTCHA、WAF、CDN 层限流或认证限流。
+**结果**：🚫 BLOCKED（已缓解）——每个 IP 有自己的桶；单个 IP 受到限流。单节点限流无法阻止来自多个 IP 的分布式攻击。生产环境中的缓解措施：CAPTCHA、WAF、CDN 层限流或认证限流。
 
 ---
 
 ### ATK-03 — 伪造 X-Forwarded-For 绕过基于 IP 的限制 🚫 BLOCKED（设计说明）
 
 **攻击**：攻击者在每个请求中发送 `X-Forwarded-For: 10.0.0.1` 以显示为不同的 IP。
-**结果**：🚫 BLOCKED（正确配置时）——默认密钥使用 `REMOTE_ADDR`（服务器设置），而非客户端提供的头。如果使用 `X-Forwarded-For` 作为密钥，只能从受信任的代理读取。**将不受信任的客户端头用作限流密钥是反模式——见"不应做的事"。**
+**结果**：🚫 BLOCKED（正确配置时）——默认键使用 `REMOTE_ADDR`（服务器设置），而非客户端提供的头。如果使用 `X-Forwarded-For` 作为键，只能从受信任的代理读取。**将不受信任的客户端头用作限流键是反模式——见"不应做的事"。**
 
 ---
 
@@ -227,14 +227,14 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-06 — 耗尽限制后使用不同路径绕过 🚫 BLOCKED
 
 **攻击**：触达 `/notes` 的限制后，尝试 `/notes?q=1` 或 `/other-path`。
-**结果**：🚫 BLOCKED——`ThrottleMiddleware` 全局应用于所有路径。限流以 IP（或配置的密钥）为键，而非路径。不同路径共享同一个桶。
+**结果**：🚫 BLOCKED——`ThrottleMiddleware` 全局应用于所有路径。限流以 IP（或配置的键）为依据，而非路径。不同路径共享同一个桶。
 
 ---
 
 ### ATK-07 — 竞态条件超出限制 🚫 BLOCKED
 
 **攻击**：当剩余计数为 1 时同时发送 61 个请求以超出限制。
-**结果**：🚫 BLOCKED——`InMemoryRateLimitStorage` 在单个进程内使用 PHP 的顺序请求处理。对于多进程生产部署，需要原子递增操作（Redis `INCR`）。中间件设计要求存储实现处理并发。
+**结果**：🚫 BLOCKED——`InMemoryRateLimitStorage` 依赖 PHP 在单个进程内顺序处理请求。对于多进程生产部署，需要原子递增操作（Redis `INCR`）。中间件设计要求存储实现处理并发。
 
 ---
 
@@ -247,7 +247,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-09 — 429 响应缺少 `Retry-After` 头 🚫 BLOCKED
 
-**攻击**：依赖客户端因缺少 `Retry-After` 而忽略 429，导致无限重试循环。
+**攻击**：攻击者指望客户端因缺少 `Retry-After` 而忽略 429，从而陷入无限重试循环。
 **结果**：🚫 BLOCKED——`ThrottleMiddleware` 始终在 429 响应中包含 `Retry-After` 和 `X-RateLimit-Reset`。实现良好的客户端遵守这些头。
 
 ---
@@ -261,8 +261,8 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ### ATK-11 — 发送空限流密钥将所有流量合并到一个桶 🚫 BLOCKED
 
-**攻击**：从服务器参数中删除 `REMOTE_ADDR` 以强制使用空密钥，希望所有流量共享一个桶。
-**结果**：🚫 BLOCKED——如果 `REMOTE_ADDR` 不存在，密钥变为 `ip:`（以 IP 为前缀的空字符串）。这为所有未知 IP 创建一个共享桶——在生产中不是你想要的，但不是对限制本身的绕过。
+**攻击**：从服务器参数中删除 `REMOTE_ADDR` 以强制使用空键，希望所有流量共享一个桶。
+**结果**：🚫 BLOCKED——如果 `REMOTE_ADDR` 不存在，键变为 `ip:`（以 IP 为前缀的空字符串）。这为所有未知 IP 创建一个共享桶——在生产中不是你想要的，但不是对限制本身的绕过。
 
 ---
 
@@ -300,9 +300,9 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | 反模式 | 风险 |
 |---|---|
 | 在生产中使用 `InMemoryRateLimitStorage` | PHP-FPM 工作进程不共享内存；有效限制 = 配置限制 × 工作进程数 |
-| 从不受信任的客户端使用 `X-Forwarded-For` 作为密钥 | 攻击者伪造任意 IP；限流被绕过 |
+| 从不受信任的客户端使用 `X-Forwarded-For` 作为键 | 攻击者伪造任意 IP；限流被绕过 |
 | 对所有客户端使用一个全局桶 | 一个客户端的限流阻塞了所有其他客户端 |
 | 限流时返回 403 而非 429 | 客户端无法区分"禁止"和"请求过多"；缺少 `Retry-After` |
-| 429 时没有 `Retry-After` 头 | 客户端立即重试；窗口重置时发生雷群效应 |
+| 429 时没有 `Retry-After` 头 | 客户端立即重试；窗口重置时发生惊群效应 |
 | 对敏感端点设置过高的 `limit` | limit=10000 的登录端点实际上没有保护 |
 | 登录/密码重置端点没有限流 | 没有锁定或限流，暴力破解攻击成功 |

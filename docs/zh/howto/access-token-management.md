@@ -100,7 +100,7 @@ public function verifyToken(string $rawToken): ?array
 }
 ```
 
-**为什么使用 `!isset($arr['revoked_at'])` 而不是 `=== null`？** 当 `isset()` 返回 true 后，PHPStan 会从类型中排除 `null`——与 `null` 比较会被报告为 `identical.alwaysFalse`。单独使用 `isset()` 来检查 null。
+**为什么使用 `!isset($arr['revoked_at'])` 而不是 `=== null`？** 在 `isset()` 返回 true 之后，PHPStan 会从类型中排除 `null`——与 `null` 比较会被报告为 `identical.alwaysFalse`。单独使用 `isset()` 来检查 null。
 
 验证端点对未知或已撤销的令牌始终返回 200 并附带 `{ "valid": false }`——绝不返回 404。这可以防止令牌枚举攻击。
 
@@ -128,7 +128,7 @@ if ($token['user_id'] !== $userId) {
 }
 ```
 
-这可以防止 ATK-04——Bob 使用自己的用户路径但撤销 Alice 的令牌 ID。
+这可以防止 ATK-04——Bob 使用自己的用户路径，却试图按 ID 撤销 Alice 的令牌。
 
 ---
 

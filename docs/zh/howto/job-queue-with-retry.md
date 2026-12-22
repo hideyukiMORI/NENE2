@@ -67,7 +67,7 @@ enum JobPriority: int
 }
 ```
 
-数值允许直接用 `ORDER BY priority DESC` 排序。字符串枚举则需要 `CASE` 表达式或优先级查找表。值之间的间距（0, 10, 20, 30）允许插入未来的优先级别而无需重新编号。
+使用数值时可以直接用 `ORDER BY priority DESC` 排序。字符串枚举则需要 `CASE` 表达式或优先级查找表。值之间的间距（0, 10, 20, 30）允许插入未来的优先级别而无需重新编号。
 
 ---
 
@@ -94,9 +94,9 @@ public function claim(string $workerId, string $now): ?Job
 }
 ```
 
-`ORDER BY priority DESC, created_at ASC` 选择优先级最高的任务，同等优先级中选最老的（FIFO）。`LIMIT 1` 确保只选一个任务。
+`ORDER BY priority DESC, created_at ASC` 选择优先级最高的任务，同等优先级中选最早创建的（FIFO）。`LIMIT 1` 确保只选一个任务。
 
-此认领是**非原子的**（见 V-06）。单 worker 场景可接受。并发 workers 场景应使用 SQLite 的 `BEGIN IMMEDIATE` + `SELECT … LIMIT 1 FOR UPDATE`（MySQL）或带 `changes()` 检查的 `status = 'pending' AND id = ?` 条件 UPDATE。
+此认领是**非原子的**（见 V-06）。单 worker 场景可接受。并发 workers 场景应使用 `BEGIN IMMEDIATE`（SQLite）、`SELECT … LIMIT 1 FOR UPDATE`（MySQL），或带 `changes()` 检查的 `status = 'pending' AND id = ?` 条件 UPDATE。
 
 ---
 
@@ -163,7 +163,7 @@ pending ──(claim)──→ running ──(complete)──→ completed（终
                         └──(fail，重试耗尽)──→ failed（终态）
 ```
 
-`complete()` 和 `fail()` 都在应用状态转换前检查 `status = Running`。两者返回 `null` 表示任务未找到或状态不正确，由控制器映射为 `409 Conflict`。
+`complete()` 和 `fail()` 都在应用状态转换前检查 `status = Running`。任一方法返回 `null` 即表示任务未找到或状态不正确，由控制器映射为 `409 Conflict`。
 
 ---
 
@@ -256,7 +256,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 
 **影响**：当 workers 获取任务或列出队列时，多兆字节的载荷会消耗存储和内存。
 
-**结论**：⚠️ EXPOSED——添加载荷大小检查（例如 `strlen($json) > 65536 → 422`）。依赖请求大小中间件作为外部限制。
+**结论**：⚠️ EXPOSED——添加载荷大小检查（例如 `strlen($json) > 65536 → 422`）。以请求大小限制中间件作为外层上限。
 
 ---
 

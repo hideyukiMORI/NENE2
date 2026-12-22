@@ -56,7 +56,7 @@ public function check(int $userId, string $endpoint): string
 }
 ```
 
-**滑动窗口**：每次 `check()` 都从当前时刻向前回溯 `WINDOW_SECONDS` 秒，因此旧事件自然超出作用域。
+**滑动窗口**：每次 `check()` 都从当前时刻向前回溯 `WINDOW_SECONDS` 秒，因此旧事件会自然落到窗口之外。
 
 ---
 
@@ -127,7 +127,7 @@ $raw    = $params['userId'] ?? '';
 
 | ATK | 模式 | 防御措施 |
 |-----|------|----------|
-| ATK-01 | 缺少 X-User-Id | 400 带消息 |
+| ATK-01 | 缺少 X-User-Id | 返回 400 并附带消息 |
 | ATK-02 | 空 endpoint 字符串 | 422 校验 |
 | ATK-03 | 129 字符 endpoint（DoS） | 长度限制 422 |
 | ATK-04 | endpoint 中的 SQL 注入 | 参数化查询 |

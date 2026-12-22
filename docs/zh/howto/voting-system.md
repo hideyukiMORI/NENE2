@@ -1,12 +1,12 @@
 # 投票系统（点赞/踩票）
 
-允许用户对条目进行点赞或踩票。每个用户每条目最多投一票。同方向投票两次切换取消投票，反方向投票切换方向。
+允许用户对条目进行点赞或踩票。每个用户对每个条目最多投一票。对同一方向投两次票会取消投票，投相反方向则切换方向。
 
 ## 概述
 
 投票系统涉及：
 - **投票**：对条目点赞或踩票
-- **切换取消**：以相同方向投票两次移除投票
+- **取消投票**：以相同方向投票两次移除投票
 - **切换方向**：以相反方向投票替换当前投票
 - **分数**：点赞数 − 踩票数，随每次投票响应一起返回
 - **当前投票**：获取用户对条目的当前投票（用于 UI 高亮显示）
@@ -44,7 +44,7 @@ enum VoteDirection: string
 
 ## 切换取消与切换方向逻辑
 
-所有三种情况（切换取消、切换方向、新投票）都在 repository 中处理：
+所有三种情况（取消投票、切换方向、新投票）都在 repository 中处理：
 
 ```php
 public function castVote(int $userId, int $itemId, VoteDirection $direction, string $now): ?VoteDirection
@@ -115,7 +115,7 @@ public function getScore(int $itemId): ItemScore
 }
 ```
 
-`score = upvotes - downvotes`。在任何投票投出之前初始状态为零。
+`score = upvotes - downvotes`。在还没有任何投票时，初始值为零。
 
 ## 用户投票状态
 
@@ -127,7 +127,7 @@ $current = $this->repo->getCurrentVote($userId, $itemId);
 return ['vote' => $current !== null ? $current->value : null];
 ```
 
-用户未投票（或已切换取消投票）时返回 `null`。
+用户未投票（或已取消投票）时返回 `null`。
 
 ## 安全属性
 
@@ -136,7 +136,7 @@ return ['vote' => $current !== null ? $current->value : null];
 | 每用户每条目只投一票 | `UNIQUE (user_id, item_id)` DB 约束 |
 | 拒绝无效方向 | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
 | 未知用户/条目 | 返回 404——不泄露资源是否存在 |
-| 切换取消安全 | 在 DELETE/UPDATE 之前检查当前投票 |
+| 取消投票的安全性 | 在 DELETE/UPDATE 之前检查当前投票 |
 
 ## 路由概览
 
@@ -144,6 +144,6 @@ return ['vote' => $current !== null ? $current->value : null];
 |---|---|---|
 | `POST` | `/users` | 创建用户 |
 | `POST` | `/items` | 创建条目 |
-| `POST` | `/items/{itemId}/vote` | 投票、切换方向或切换取消 |
+| `POST` | `/items/{itemId}/vote` | 投票、切换方向或取消投票 |
 | `GET` | `/items/{itemId}/score` | 获取点赞数、踩票数和分数 |
 | `GET` | `/items/{itemId}/vote/{userId}` | 获取用户对条目的当前投票 |

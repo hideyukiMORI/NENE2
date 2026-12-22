@@ -21,7 +21,7 @@
 
 ## QuotaWindow：计算窗口开始时间
 
-`QuotaWindow` 是带有 `windowStart()` 方法的支持枚举，将当前时间戳向下取整到窗口边界：
+`QuotaWindow` 是带有 `windowStart()` 方法的回退枚举（backed enum），将当前时间戳向下取整到窗口边界：
 
 ```php
 enum QuotaWindow: string
@@ -126,7 +126,7 @@ $httpStatus = $status->allowed ? 200 : 429;
 return $this->json->create($status->toArray(), $httpStatus);
 ```
 
-`429` 对于配额耗尽在语义上是正确的。在生产环境中包含指向窗口重置时间的 `Retry-After` 头。
+`429` 对于配额耗尽在语义上是正确的。在生产环境中应包含指向窗口重置时间的 `Retry-After` 头。
 
 ---
 
@@ -195,7 +195,7 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
 
 **结果**：`200 OK`——无需令牌。任何人都可以设置或耗尽任意用户的配额。
 
-**裁定**：**EXPOSED**（FT236 演示版本按设计如此）。添加认证；将策略管理限制在管理员角色后，消耗操作限制在所有者的令牌后。
+**裁定**：**EXPOSED**（FT236 演示版本按设计如此）。添加认证；策略管理仅限管理员角色，消耗操作仅限所属用户的令牌。
 
 ---
 
@@ -240,7 +240,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 **结果**：`QuotaWindow::tryFrom('weekly')` 返回 `null` → `422`，带有 `window` 的结构化错误。
 
-**裁定**：🚫 **BLOCKED**——支持枚举的 `tryFrom()` 拒绝未知窗口值。
+**裁定**：🚫 **BLOCKED**——回退枚举的 `tryFrom()` 拒绝未知窗口值。
 
 ---
 
@@ -266,7 +266,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 {"window": "daily", "limit_count": 9.9}
 ```
 
-**结果**：PHP 中 `is_int(9.9)` = `false`——从 JSON 解码的浮点值（`float` 类型）未通过检查。`$limitCount` 默认为 `-1` → `< 1` 守护触发 → `422`。
+**结果**：PHP 中 `is_int(9.9)` = `false`——从 JSON 解码的浮点值（`float` 类型）未通过检查。`$limitCount` 默认为 `-1` → `< 1` 守卫条件触发 → `422`。
 
 **裁定**：🚫 **BLOCKED**——`is_int()` 严格类型检查拒绝 JSON 浮点数。
 
@@ -295,7 +295,7 @@ if ($limitCount > 1_000_000) {
 
 **攻击**：当 `usage == limit - 1` 时同时发送两个 `POST .../consume` 请求。
 
-**结果**：两个请求在任何递增运行之前都读取 `usage = limit - 1`。两者都看到 `usage < limitCount` → 两者都调用 `incrementUsage()`。两者都成功——usage 最终为 `limit + 1`，两个响应都返回 `allowed: true`。
+**结果**：两个请求都在任一递增操作执行之前读到了 `usage = limit - 1`。两者都看到 `usage < limitCount` → 两者都调用 `incrementUsage()`。两者都成功——usage 最终为 `limit + 1`，两个响应都返回 `allowed: true`。
 
 **裁定**：⚠️ **EXPOSED**——先检查后递增的模式不是原子的。用事务修复：
 ```sql
@@ -335,7 +335,7 @@ curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 
 **结果**：`200 OK`——无所有权检查。任何调用方都可以重置任意用户的配额使用量，立即恢复其访问。
 
-**裁定**：⚠️ **EXPOSED**——与 ATK-01 根源相同。将 `reset` 限制在管理员角色后。
+**裁定**：⚠️ **EXPOSED**——与 ATK-01 根源相同。将 `reset` 限制为仅管理员角色可用。
 
 ---
 
@@ -387,7 +387,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 **生产前需修复的真实漏洞**：
 1. **ATK-01 / ATK-10** — 添加认证与授权
-2. **ATK-08** — 将 consume 包装在事务中（原子性先检查后递增）
+2. **ATK-08** — 将 consume 包装在事务中（使“先检查后递增”成为原子操作）
 3. **ATK-07** — 添加 `limit_count` 的上限
 4. **ATK-11** — 添加路径参数值的长度限制
 
@@ -398,4 +398,4 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 - [`rate-limiting.md`](rate-limiting.md) — 中间件级别的限流
 - [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — 滑动窗口计数器
 - [`api-usage-metering.md`](api-usage-metering.md) — 按 API 密钥的使用量追踪
-- [`credit-ledger.md`](credit-ledger.md) — 类配额系统的信用/扣款模型
+- [`credit-ledger.md`](credit-ledger.md) — 类配额系统的贷记/借记模型

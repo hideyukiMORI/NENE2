@@ -8,9 +8,9 @@
 
 | 方法 | 路径 | 说明 | 认证 |
 |---|---|---|---|
-| `POST` | `/products/{productId}/reviews` | 提交评价 | 必须 |
-| `GET` | `/products/{productId}/reviews` | 评价列表（游标分页） | 必须 |
-| `GET` | `/products/{productId}/reviews/summary` | 平均评分与分布 | 必须 |
+| `POST` | `/products/{productId}/reviews` | 提交评价 | 必需 |
+| `GET` | `/products/{productId}/reviews` | 评价列表（游标分页） | 必需 |
+| `GET` | `/products/{productId}/reviews/summary` | 平均评分与分布 | 必需 |
 | `PUT` | `/products/{productId}/reviews/{reviewId}` | 更新评价 | 仅本人 |
 | `DELETE` | `/products/{productId}/reviews/{reviewId}` | 删除评价 | 仅本人 |
 

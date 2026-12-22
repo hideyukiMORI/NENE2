@@ -110,7 +110,7 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — 利用索引的快速预过滤。
 2. PHP Haversine 精确距离检查——过滤掉边界框的角落部分。
 
-`clampRadius()` 限制为 20,000 km（地球周长的一半）——对任意大半径不会崩溃。
+`clampRadius()` 将半径限制在 20,000 km（地球周长的一半）以内，因此任意大的半径都不会导致崩溃。
 
 ## 半径校验
 
@@ -217,7 +217,7 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 
 ### ATK-11 — 重复 DELETE 不存在的地点 🚫 BLOCKED
 
-**攻击**：发送 `DELETE /places/99999` 100 次触发服务器错误或日志垃圾。
+**攻击**：发送 `DELETE /places/99999` 100 次，试图触发服务器错误或制造垃圾日志。
 **结果**：BLOCKED — `if (!$this->repo->delete($id)) return 404`。幂等；永不 500。
 
 ---
@@ -257,9 +257,9 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 |--------|------|
 | 无坐标范围校验 | 接受 `latitude=999`；Haversine 返回 NaN 或无意义距离 |
 | 接受 `"NaN"` 字符串作为坐标 | PHP 中 `is_numeric("NaN")` 为 false，但 `(float)"NaN"` 为 `NAN`；始终先检查 `is_numeric()` |
-| 无最大半径限制 | `radius_km=999999999` 运行全表扫描；昂贵边界框查询的 DoS |
+| 无最大半径限制 | `radius_km=999999999` 会引发全表扫描；开销高昂的边界框查询可导致 DoS |
 | 跳过边界框预过滤 | Haversine 在所有行上运行；每次附近查询 O(n) |
 | 允许倒置边界框 | `min_lat > max_lat` 静默返回空结果或导致 SQL 崩溃 |
 | 在 `/nearby` 和 `/bbox` 之前注册 `/{id}` | `GET /places/nearby` 被 `{id}` 捕获 → 404 或错误处理程序 |
 | 将坐标存储为 TEXT | 边界框 SQL `BETWEEN` 需要数字比较；TEXT 比较是词典序 |
-| 无 `max(..., 0.001)` 的 `cos(deg2rad($lat))` | 在极点（lat = ±90）处除以零 |
+| `cos(deg2rad($lat))` 未用 `max(..., 0.001)` 兜底 | 在极点（lat = ±90）处除以零 |

@@ -69,11 +69,11 @@ public function fail(int $id, string $error, string $now): ?Job
 }
 ```
 
-`error` 字段即使在重新入队时也存储**最近一次**的失败原因，为运维人员在任务记录上提供诊断追踪。
+`error` 字段即使在重新入队时也存储**最近一次**的失败原因，在任务记录上为运维人员保留诊断线索。
 
 ## 幂等性
 
-创建任务时传递 `idempotency_key`，使操作可从 HTTP 客户端安全重试：
+创建任务时传递 `idempotency_key`，使 HTTP 客户端可以安全地重试该操作：
 
 ```http
 POST /jobs
@@ -165,7 +165,7 @@ WHERE status = 'running'
 
 ## 设计决策
 
-**为什么将重试逻辑放在数据仓库而不是 worker 中？** 是否重新入队的决定是数据层的不变量（retry_count < max_retries），而非业务逻辑。放在数据仓库中保持 workers 简单，防止不同 workers 实现检查方式不同导致的不一致。
+**为什么将重试逻辑放在数据仓库而不是 worker 中？** 是否重新入队的决定是数据层的不变量（retry_count < max_retries），而非业务逻辑。放在数据仓库中可让 workers 保持简单，并避免因各 worker 实现检查的方式不同而导致不一致。
 
 **为什么在 DB 层面对 idempotency_key 添加 UNIQUE 约束？** 应用层检查在并发请求下存在竞态条件。DB 约束是权威性保障；应用层检查是避免依赖异常处理的优化。
 

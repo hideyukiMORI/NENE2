@@ -49,7 +49,7 @@ private function resolveOwnerId(ServerRequestInterface $request): string
 WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="..."
 ```
 
-RFC 6750 合规允许客户端区分"无令牌"和"无效令牌"。
+遵循 RFC 6750 可让客户端区分"无令牌"和"无效令牌"。
 
 ---
 

@@ -1,6 +1,6 @@
 # 本地安装指南
 
-本指南介绍如何在本地环境中从全新克隆到运行 API 完成 NENE2 的安装配置。
+本指南介绍如何在本地完成 NENE2 的安装配置：从全新克隆开始，直到 API 运行起来。
 
 ## 前提条件
 
@@ -80,13 +80,15 @@ docker compose down
 
 ## 可选：MySQL 数据库设置
 
-默认测试套件使用内存 SQLite。如需验证 MySQL 适配器或对写操作进行冒烟测试：
+默认测试套件使用内存 SQLite。如需针对真实的数据库服务验证 MySQL 适配器或对写操作进行冒烟测试：
 
 ```bash
 docker compose up -d mysql
 docker compose run --rm app composer migrations:migrate
 docker compose run --rm app composer test:database:mysql
 ```
+
+SQLite 与 MySQL 的对比参见 `docs/development/docker.md`。
 
 ## 可选：机器客户端认证
 
@@ -99,6 +101,8 @@ docker compose run --rm app composer test:database:mysql
 ```bash
 curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 ```
+
+完整的机器客户端冒烟测试流程参见 `docs/development/machine-client-smoke.md`。
 
 ## 可选：前端设置
 
@@ -115,7 +119,7 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/loc
 
 ## 可选：在日志中验证 Request ID
 
-每个请求都会生成一个 `X-Request-Id`，并在响应头中返回，同时附加到每条 Monolog 日志记录。
+每个请求都会生成一个 `X-Request-Id`，并在响应头中返回，同时以 `extra.request_id` 附加到每条 Monolog 日志记录。验证方法如下：
 
 1. 启动 app：`docker compose up -d app`
 2. 发送请求：
@@ -129,7 +133,7 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/loc
    # 每行 JSON 日志包含 "extra":{"request_id":"<id>"}
    ```
 
-您也可以提供自己的 ID：
+你也可以提供自己的 ID：
 ```bash
 curl -i -H 'X-Request-Id: my-trace-id' http://localhost:8200/health
 ```

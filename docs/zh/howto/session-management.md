@@ -20,7 +20,7 @@
 | IDOR 防护 | 所有变更操作都加上 `WHERE token = ? AND user_id = ?` |
 | 批量赋值 | `token`、`user_id`、`created_at`、`revoked_at` 只在服务器端设置 |
 | 时序预言机 | 所有失败均返回通用 404——不泄露所有权信息 |
-| 整数溢出 | `V::queryInt()` 18 位数字长度守护 |
+| 整数溢出 | `V::queryInt()` 18 位数字长度守卫检查 |
 | 类型混淆 | `V::str()` 拒绝非字符串的 `device_name`/`ip_address` |
 | 令牌熵 | `bin2hex(random_bytes(32))` — 256 位，64 个十六进制字符 |
 | SQL 注入 | PDO 参数化查询 + `/^[0-9a-f]{64}$/` 格式门控 |

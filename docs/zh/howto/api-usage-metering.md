@@ -207,7 +207,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 | ID | 漏洞 | 结论 |
 |----|---------------|---------|
-| V-01 | 无密钥管理配额 | ✅ SAFE |
+| V-01 | 无需密钥即可管理配额 | ✅ SAFE |
 | V-02 | 密钥大小写/变体绕过 | ✅ SAFE |
 | V-03 | 非正 daily_limit | ✅ SAFE |
 | V-04 | 无机器密钥记录用量 | ✅ SAFE |

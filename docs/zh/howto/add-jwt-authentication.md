@@ -185,5 +185,5 @@ if ($task->userId !== $requestingUserId) {
 ## 参考资料
 
 - [ADR 0008 — JWT 认证](../adr/0008-jwt-authentication.md)
-- [添加限流](./add-rate-limiting.md)
+- [添加速率限制](./add-rate-limiting.md)
 - 英文完整版：[add-jwt-authentication.md](../../howto/add-jwt-authentication.md)

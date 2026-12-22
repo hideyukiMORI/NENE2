@@ -20,7 +20,7 @@ VULN 部分系统性地评估每个攻击面并记录各项结果。
 | `GET` | `/shifts/{id}` | 获取单个班次 |
 | `DELETE` | `/shifts/{id}` | 删除班次 |
 | `GET` | `/schedule` | 日期窗口内的班次（`?from=&to=`） |
-| `GET` | `/summary/weekly` | 每员工每周工时 |
+| `GET` | `/summary/weekly` | 每位员工每周的工时 |
 | `GET` | `/summary/overtime` | 超过工时阈值的员工 |
 
 ---
@@ -36,7 +36,7 @@ $body = [
 ];
 ```
 
-应用 `is_int()` / `is_string()` 严格 JSON 类型检查。`trim()` 后的空字符串被拒绝。
+使用 `is_int()` / `is_string()` 进行严格的 JSON 类型检查。`trim()` 后的空字符串被拒绝。
 
 ```php
 if (!isset($body['hourly_rate'])
@@ -216,7 +216,7 @@ DELETE /shifts/1
 **观察结果**：两者均成功。不需要令牌、session 或 API 密钥。
 
 **结论**：**EXPOSED**（FT43 演示的设计选择）。
-生产排班系统必须在变更操作后加上认证。
+生产环境的排班系统必须要求变更操作先通过认证。
 使用 `MachineApiKeyMiddleware`（env: `NENE2_MACHINE_API_KEY`）或 JWT Bearer。
 
 ---
@@ -255,7 +255,7 @@ DELETE /shifts/1   # 任何已认证或未认证的调用者均成功
 
 **攻击**：对同一员工发送两个具有重叠时间窗口的并发 `POST /shifts` 请求。
 
-**观察结果**：重叠检查在 `transactional()` 内运行。SQLite 使用 WAL 模式锁定串行化写入；MySQL/PostgreSQL 在事务管理器正确配置时使用 `REPEATABLE READ` 或 `SERIALIZABLE` 隔离级别。两个并发插入不可能同时通过重叠检查。
+**观察结果**：重叠检查在 `transactional()` 内运行。SQLite 使用 WAL 模式锁定串行化写入；MySQL/PostgreSQL 在事务管理器正确配置时使用 `REPEATABLE READ` 或 `SERIALIZABLE` 隔离级别。两个并发请求不可能同时通过重叠检查。
 
 **结论**：**BLOCKED** — 事务重叠检查防止并发下的双重预订。验证隔离级别与 DB 引擎匹配；SQLite 的 WAL 默认值足够单节点部署使用。
 
@@ -303,7 +303,7 @@ if (!isset($body['hourly_rate'])
 
 ### V-07 — 语义上无效的 ISO 8601 日期时间
 
-**攻击**：提交结构上合理但日历上无效的日期时间的班次。
+**攻击**：提交一个班次，其日期时间结构上合理，但在日历上无效。
 
 ```json
 {"starts_at": "2026-02-30T00:00:00Z", "ends_at": "2026-02-30T08:00:00Z", "employee_id": 1}
@@ -323,7 +323,7 @@ if ($dt === false || $dt->format(DateTimeInterface::ATOM) !== $raw) {
 
 ### V-08 — 聚合查询中的无界日期范围
 
-**攻击**：请求跨越任意大日期范围的摘要，导致内存耗尽或慢查询。
+**攻击**：请求日期范围任意大的摘要，以耗尽内存或引发慢查询。
 
 ```http
 GET /summary/weekly?from=1900-01-01&to=2099-12-31
@@ -401,7 +401,7 @@ DELETE /employees/0
 
 **观察结果**：每种情况均返回 `404 Not Found`。`(int) "abc"` = `0`；不存在 ID 为 0 或负数的班次/员工，因此 `findShiftById(0)` 抛出 `ShiftNotFoundException`，处理器将其映射为 404。
 
-**结论**：实践中 **BLOCKED**。注意：`(int) "9abc"` = `9` — 如果存在 ID 为 9 的记录，它会被返回。当差异重要时，使用 `ctype_digit()` 进行严格的路径 ID 校验。
+**结论**：实践中 **BLOCKED**。注意：`(int) "9abc"` = `9` — 如果存在 ID 为 9 的记录，它会被返回。当需要区分这种情况时，使用 `ctype_digit()` 进行严格的路径 ID 校验。
 
 ---
 

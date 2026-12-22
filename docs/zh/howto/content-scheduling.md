@@ -170,7 +170,7 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 
 ## 参见
 
-- [内容草稿生命周期](./content-draft-lifecycle.md) ——无调度的草稿/活跃/归档
+- [内容草稿生命周期](./content-draft-lifecycle.md) ——无调度的草稿/已发布/归档
 - [作业队列](./job-queue.md) ——高吞吐量发布触发器的后台处理
 - [软删除](./soft-delete.md) ——归档的补充
 - [审计跟踪](./audit-trail.md) ——记录谁在何时发布了什么

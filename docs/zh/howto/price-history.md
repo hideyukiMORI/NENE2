@@ -3,7 +3,7 @@
 > **FT 参考**：FT67（`NENE2-FT/pricelog`）——产品价格历史 API
 > **ATK**：FT228——破解者思维攻击测试（ATK-01 到 ATK-12）
 
-演示价格历史 API，每个产品维护价格层级的时间线（有效期）。可以查询当前价格以及任意时间点的价格。ATK 部分记录了十二个攻击向量及其通过/失败裁定。
+本文演示一个价格历史 API，其中每个产品都维护一条价格层级（生效期间）时间线。可以查询当前价格以及任意时间点的价格。ATK 部分记录了十二个攻击向量及其通过/失败裁定。
 
 ---
 
@@ -160,7 +160,7 @@ if ($amount === null || $amount < 0) {
 ### ATK-06 — 货币代码注入（无白名单）
 
 **攻击**：设置任意或恶意货币字符串的价格。
-**结论**：**EXPOSED**——针对 ISO 4217 白名单校验 `currency`：
+**结论**：**EXPOSED**——应按 ISO 4217 白名单校验 `currency`：
 ```php
 $validCurrencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD'];
 if (!in_array($currency, $validCurrencies, true)) {
@@ -239,8 +239,8 @@ if ($dt === false) {
 
 **生产前需修复的真实漏洞**：
 1. **ATK-01**——添加认证/授权
-2. **ATK-02**——限制回溯仅限管理员调用者（或完全禁止）
-3. **ATK-06**——针对 ISO 4217 白名单校验 `currency`
+2. **ATK-02**——仅允许管理员调用者回溯（或完全禁止）
+3. **ATK-06**——按 ISO 4217 白名单校验 `currency`
 4. **ATK-08**——DB 查询前校验 `?datetime=` 格式
 5. **ATK-10**——将 `setPrice` 的 UPDATE+INSERT 包装在事务中
 

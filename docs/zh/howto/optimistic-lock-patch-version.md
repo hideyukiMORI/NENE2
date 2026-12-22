@@ -144,7 +144,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-06 — 利用 409 的 current_version 发起竞争 🚫 BLOCKED
 
 **攻击**：攻击者从 409 读取 `current_version` 并立即提交，与合法重试竞争。
-**结论**：🚫 BLOCKED——`WHERE version = $current` 原子 UPDATE 意味着每个版本每次只有一个并发写入者能成功。另一个得到再次 409。这是乐观锁的预期行为。
+**结论**：🚫 BLOCKED——`WHERE version = $current` 原子 UPDATE 意味着每个版本每次只有一个并发写入者能成功。另一个会再次收到 409。这是乐观锁的预期行为。
 
 ---
 

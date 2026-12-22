@@ -52,7 +52,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` 防止密钥比较上的时序旁路攻击。如果 `adminKey` 是空字符串（配置错误），`isAdmin()` 返回 false——默认关闭。
+`hash_equals()` 防止密钥比较上的时序旁路攻击。如果 `adminKey` 是空字符串（配置错误），`isAdmin()` 返回 false——出错时拒绝访问（fail closed）。
 
 ## 优惠码格式——CODE_PATTERN
 
@@ -150,9 +150,9 @@ private function uid(ServerRequestInterface $req): ?int
 | 反模式 | 风险 |
 |---|---|
 | 使用普通 `==` 进行管理员密钥比较 | 时序攻击揭示密钥长度/部分匹配 |
-| 空 `adminKey` 允许管理员访问 | 配置错误的管理员密钥变成开放访问——默认关闭 |
+| 空 `adminKey` 允许管理员访问 | 配置错误的管理员密钥变成开放访问——应在出错时拒绝访问（fail closed） |
 | 区分大小写的优惠码查找 | `"summer50"` 和 `"SUMMER50"` 被视为不同优惠券 |
-| `discount` 没有 `is_int()` | 接受浮点数 `9.99`；小数分破坏账本 |
+| `discount` 没有 `is_int()` | 接受浮点数 `9.99`；不足一分的小数金额会破坏账本 |
 | 过期/耗尽时返回 422 | 这些是业务状态冲突，而非校验错误——使用 409 |
 | 无 UNIQUE(coupon_id, user_id) | 竞争条件允许同一用户并发兑换两次 |
 | 无 `max_uses` 上限 | 攻击者创建 `max_uses: 999999999` 的优惠券，实现无限折扣 |

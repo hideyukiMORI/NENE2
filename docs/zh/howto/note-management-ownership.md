@@ -34,13 +34,13 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 
 `trim()` 去除首尾空白。修剪后为空的请求头 → `null` → `401 Unauthorized`。任何非空字符串都被接受为有效用户 ID——没有令牌验证。
 
-这是演示目的下有意为之的弱认证。在生产环境中，请替换为已验证的 JWT 声明或会话 cookie 支持的会话。
+这是演示目的下有意为之的弱认证。在生产环境中，请替换为已验证的 JWT 声明或基于会话 cookie 的会话。
 
 ---
 
 ## IDOR 防御：`WHERE id = ? AND owner_id = ?`
 
-每个操作特定笔记的操作都在查询中包含 `owner_id`：
+每个涉及特定笔记的操作都在查询中包含 `owner_id`：
 
 ```php
 /**
@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS notes (
 CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 ```
 
-`body` 默认为 `''`——文本正文没有可空列。`owner_id` 是自由字符串（`X-Auth-User` 的值）；不存在指向 users 表的外键。
+`body` 默认为 `''`——正文文本不使用可空列。`owner_id` 是自由字符串（`X-Auth-User` 的值）；不存在指向 users 表的外键。
 
 ---
 
@@ -259,7 +259,7 @@ GET /notes/1.5
 - `abc` → `findByIdAndOwner(0, ...)` → 无行 → `404 Not Found`。
 - `1.5` → `findByIdAndOwner(1, ...)` → 如果笔记 1 属于调用者，则返回。
 
-**结论**：⚠️ 部分阻止——非数字字符串映射为 404。浮点数被静默截断。添加 `ctype_digit()` 守护以进行严格校验。
+**结论**：⚠️ PARTIALLY BLOCKED——非数字字符串映射为 404。浮点数被静默截断。添加 `ctype_digit()` 守护以进行严格校验。
 
 ---
 
@@ -273,7 +273,7 @@ curl -s -X DELETE http://localhost:8200/notes/1    -H 'X-Auth-User: eve'
 # （笔记 1 属于 alice）
 ```
 
-**观察结果**：数据仓库运行 `DELETE FROM notes WHERE id = ? AND owner_id = ?`。如果没有行匹配（不存在或所有者不匹配），`$deleted = false` → `404 Not Found`。Eve 的尝试与不存在笔记返回相同的 404。
+**观察结果**：数据仓库运行 `DELETE FROM notes WHERE id = ? AND owner_id = ?`。如果没有行匹配（不存在或所有者不匹配），`$deleted = false` → `404 Not Found`。Eve 的尝试与笔记不存在时返回相同的 404。
 
 **结论**：🚫 BLOCKED——所有者范围 DELETE + 404 响应防止跨用户删除。
 
@@ -306,8 +306,8 @@ X-Auth-User: \t
 | ATK-06 | 缺少 X-Auth-User 请求头 | 🚫 BLOCKED |
 | ATK-07 | 通过任意请求头值冒充 | ⚠️ EXPOSED |
 | ATK-08 | title/body 中的 XSS | ACCEPTED BY DESIGN |
-| ATK-09 | 局部更新字段合并意外 | ACCEPTED BY DESIGN |
-| ATK-10 | 非数字笔记 ID | ⚠️ 部分阻止 |
+| ATK-09 | 局部更新时字段合并的意外行为 | ACCEPTED BY DESIGN |
+| ATK-10 | 非数字笔记 ID | ⚠️ PARTIALLY BLOCKED |
 | ATK-11 | 删除不属于自己/不存在的笔记 | 🚫 BLOCKED |
 | ATK-12 | 仅含空白的 X-Auth-User | 🚫 BLOCKED |
 

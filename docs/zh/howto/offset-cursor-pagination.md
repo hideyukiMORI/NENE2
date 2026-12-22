@@ -52,7 +52,7 @@ GET /articles/offset?limit=10&offset=100
 → {"items": [], "has_more": false}
 ```
 
-有 `has_more` 时 `next_offset = offset + limit`，否则为 `null`。
+当 `has_more` 为 true 时 `next_offset = offset + limit`，否则为 `null`。
 
 ## 游标分页
 

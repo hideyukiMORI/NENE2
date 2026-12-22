@@ -2,7 +2,7 @@
 
 本指南介绍如何将 NENE2 适配为小型客户端式 API 项目。
 
-有意保持实用和手动。目标是在添加生成器或宽泛的框架便利层之前，使首次项目移交可信。
+本指南有意保持实用，并以手动步骤为主。目标是在添加生成器或宽泛的框架便利层之前，使首次项目移交可信。
 
 ## 起始点
 
@@ -16,20 +16,20 @@
 - 基本的机器客户端认证
 - 基于 Docker 的数据库验证路径
 
-NENE2 是 `v1.x` 基础。HTTP 运行时、中间件和配置边界已稳定（见 [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)）。`src/Example/` 下的示例代码仅供参考。
+NENE2 是 `v1.x` 基础。HTTP 运行时、中间件和配置边界已稳定（见 [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)）。`src/Example/` 下的 Note/Tag 示例代码仅供参考。
 
 ## 公开实地试验参考沙盒（可选）
 
-在第一个本地里程碑之后，检查保持在文档化脚手架路径上的**完整公开演示**可能有帮助：
+完成第一个本地里程碑后，不妨看看一个始终遵循文档所述脚手架路径的**完整公开演示**：
 
 - 仓库：[`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial)（基于 NENE2 **`v0.1.1`**）。
-- 内容：只读展览形状 JSON API、OpenAPI、PHPUnit、本地 MCP 工具和 Markdown 实地试验笔记。
+- 内容：以展览为题材的只读 JSON API、OpenAPI、PHPUnit、本地 MCP 工具和 Markdown 实地试验笔记。
 
-这**不是**官方产品仓库，也**不意味着认可**任何真实展览。**虚构的沙盒数据**——在将名称或年份视为事实之前，请阅读该项目的 `README.md` 和 `SECURITY.md`。
+这**不是**官方产品仓库，也**不意味着认可**任何真实展览。所有数据都是**虚构的沙盒数据**——在将名称或年份视为事实之前，请阅读该项目的 `README.md` 和 `SECURITY.md`。
 
 ## 从 `composer require` 开始
 
-如果从头开始新项目而非 fork NENE2 仓库：
+如果从头开始新项目而非 fork NENE2 仓库，请将 NENE2 作为 Composer 依赖安装：
 
 ```bash
 mkdir my-project && cd my-project
@@ -67,14 +67,14 @@ $response  = $container->get(RequestHandlerInterface::class)->handle($request);
 $container->get(ResponseEmitter::class)->emit($response);
 ```
 
-使用 PHP 内置服务器本地提供：
+使用 PHP 内置服务器在本地运行：
 ```bash
 php -S localhost:8080 -t public
 ```
 
 ### 添加自定义路由
 
-通过 `$routeRegistrars` 传递自定义路由：
+通过 `$routeRegistrars` 传递自定义路由，它是 `RuntimeApplicationFactory` 接受的可选 `list<callable(Router): void>`：
 
 ```php
 use Nene2\Http\RuntimeApplicationFactory;
@@ -119,7 +119,9 @@ curl -i http://localhost:8080/examples/ping
 
 ## 重命名项目边界
 
-在添加应用行为之前，首先更新面向项目的元数据：
+在添加应用行为之前，先确定哪些内容是项目特有的、哪些仍属于框架基础。
+
+首先更新面向项目的元数据：
 
 - `README.md` 项目描述
 - 当项目不会继续作为 NENE2 框架包时，更新 `composer.json` 包名和描述
@@ -131,9 +133,9 @@ curl -i http://localhost:8080/examples/ping
 对每个已发布的 JSON 端点使用 `docs/development/endpoint-scaffold.md`。
 
 1. 创建或复用专注的 GitHub Issue。
-2. 在最小清晰的运行时边界添加路由。
-3. 添加 OpenAPI 路径、`operationId`、模式和示例。
-4. 添加接近端点行为的运行时测试。
+2. 在尽可能小且清晰的运行时边界处添加路由。
+3. 添加 OpenAPI 路径、`operationId`、schema 和示例。
+4. 添加贴近端点行为的运行时测试。
 5. 让 `tests/OpenApi/RuntimeContractTest.php` 验证文档化的成功示例。
 6. 通过 Docker 运行本地 HTTP 冒烟检查。
 
@@ -153,7 +155,7 @@ docker compose run --rm app composer check
 1. 添加或确认 OpenAPI 操作。
 2. 将 read-only 条目添加到 `docs/mcp/tools.json`。
 3. 运行 `docker compose run --rm app composer mcp`。
-4. 仅针对本地 API 对本地 MCP 服务器进行冒烟测试。
+4. 对本地 MCP 服务器进行冒烟测试，且仅针对本地 API。
 
 ## 保护机器客户端路径
 
@@ -166,7 +168,7 @@ curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
 
 ## 为客户项目设置 Dockerfile
 
-如果客户项目使用 `php:8.4-cli` 作为 Docker 基础镜像，需要手动安装 Composer 和所需的 PHP 扩展。
+如果客户项目使用 `php:8.4-cli` 作为 Docker 基础镜像，需要手动安装 Composer 和所需的 PHP 扩展，因为 `-cli` 镜像不包含它们。
 
 ```dockerfile
 FROM php:8.4-cli
@@ -215,11 +217,11 @@ docker compose run --rm app composer test:database:mysql
 - 受保护路由文档化了所需凭证而不暴露密钥值。
 - MCP 工具（如有）仅调用文档化的 API 边界。
 - `docker compose run --rm app composer check` 通过。
-- 延迟的工作在 `nene-origin/internal-docs/nene2/todo/current.md` 中可见。
+- 延迟的工作在 `nene-origin/internal-docs/nene2/todo/current.md` 或项目专用的跟踪工具中可见。
 
 ## 有用的后续文档
 
-- 域层策略：`docs/development/domain-layer.md`
+- 领域层策略：`docs/development/domain-layer.md`
 - 端点脚手架工作流：`docs/development/endpoint-scaffold.md`
 - 本地 MCP 服务器指南：`docs/integrations/local-mcp-server.md`
 - 认证边界：`docs/development/authentication-boundary.md`

@@ -51,7 +51,7 @@ MCP 服务器是 stdio 进程。它不是 HTTP 服务器——需要由 MCP 客�
 - 目标 Web 服务通过 Compose 服务名称可达
 - 该容器中的 `localhost` 指向一次性 MCP 容器，而非正在运行的 Web 服务
 
-不要在已提交的 MCP 客户端配置中包含密钥。
+不要在已提交的 MCP 客户端配置中包含密钥。如果将来某个本地工具需要凭据，文档中只写环境变量名，值在仓库之外设置。
 
 ## 本地冒烟检查
 
@@ -76,13 +76,13 @@ bash tools/mcp-smoke.sh getHealth '{}'
 bash tools/mcp-smoke.sh getExhibitionWorkByYearAndId '{"year":2026,"workId":20260101}'
 ```
 
-必要时覆盖 API 基础 URL：
+该脚本通过管道将消息发送给 stdio MCP 服务器，后者在 Compose 网络上通过 `http://app` 调用正在运行的 `app` 服务。必要时覆盖 API 基础 URL：
 
 ```bash
 NENE2_LOCAL_API_BASE_URL=http://my-api bash tools/mcp-smoke.sh getHealth '{}'
 ```
 
-**手动替代方案** — 需要更精细控制时，管道传输原始 JSON-RPC 行：
+**手动替代方案** — 需要更精细控制时，通过管道传入原始 JSON-RPC 行：
 
 ```bash
 printf '%s\n' \
@@ -91,6 +91,8 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"getHealth","arguments":{}}}' \
   | docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
 ```
+
+响应应包含来自文档化本地 HTTP API 的结构化内容，并可能包含 request id 元数据。
 
 ## 可用工具
 
@@ -138,7 +140,7 @@ docker compose run --rm app composer mcp
 - 读取 `.env` 密钥
 - 调用生产 API
 - 暴露直接的数据库或文件系统访问
-- 未经专注的 Issue 和设计就添加写入、管理或破坏性工具
+- 未经专门的 Issue 和设计就添加写入、管理或破坏性工具
 - 提交用户特定的 MCP 客户端配置
 
 ## 相关文档

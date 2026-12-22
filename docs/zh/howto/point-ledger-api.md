@@ -148,7 +148,7 @@ private function handleAdjust(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-调整**先**检查 `isAdmin()`，再检查目标用户——非管理员无论目标是谁都立即得到 403。`adjust_type` 字段（默认 `'add'` / `'subtract'`）让管理员无需单独端点即可授予和扣除积分。
+调整**先**检查 `isAdmin()`，再检查目标用户——非管理员无论目标是谁都立即得到 403。`adjust_type` 字段（`'add'`（默认）/ `'subtract'`）让管理员无需单独端点即可授予和扣除积分。
 
 ## reference_id 幂等性
 
@@ -165,7 +165,7 @@ if ($referenceId !== null) {
 - 首次调用 → 201 Created，创建新交易
 - 使用相同 `reference_id` 重复调用 → 200 OK，返回原始交易（不创建新交易）
 
-这防止网络重试时的重复信用。reference_id 查找是**用户范围的**（`findByReferenceId($targetUserId, ...)`），因此不同用户可以使用相同的 reference_id 而不冲突。
+这防止网络重试时的重复入账。reference_id 查找是**用户范围的**（`findByReferenceId($targetUserId, ...)`），因此不同用户可以使用相同的 reference_id 而不冲突。
 
 ## 余额计算
 
@@ -277,13 +277,13 @@ public function getBalance(int $userId): int
 |----|--------|--------|
 | ATK-01 | 未认证余额访问 | 🚫 BLOCKED |
 | ATK-02 | 跨用户余额窥视 | 🚫 BLOCKED |
-| ATK-03 | 向其他用户自赠 | 🚫 BLOCKED |
+| ATK-03 | 越权向其他用户发放积分 | 🚫 BLOCKED |
 | ATK-04 | 负数金额赚取 | 🚫 BLOCKED |
 | ATK-05 | 零金额交易 | 🚫 BLOCKED |
 | ATK-06 | 超额消费 | 🚫 BLOCKED |
 | ATK-07 | 普通用户调整 | 🚫 BLOCKED |
 | ATK-08 | 赚取金额超过最大值 | 🚫 BLOCKED |
-| ATK-09 | 通过 reference_id 双重信用 | 🚫 BLOCKED |
+| ATK-09 | 通过 reference_id 重复入账 | 🚫 BLOCKED |
 | ATK-10 | 通过 reference_id 双重扣除 | 🚫 BLOCKED |
 | ATK-11 | reference_id 中的 SQL 注入 | 🚫 BLOCKED |
 | ATK-12 | 浮点数金额 | 🚫 BLOCKED |
@@ -298,12 +298,12 @@ public function getBalance(int $userId): int
 | 反模式 | 风险 |
 |---|---|
 | 无 `X-User-Id` 检查（跳过认证） | 未认证访问所有余额和交易 |
-| 无管理员检查的跨用户赚取 | 任意用户向任意其他用户的账户赚取积分 |
+| 无管理员检查的跨用户赚取 | 任何用户都能给其他任何用户的账户添加积分 |
 | `$amount > 0` 无 `is_int()` | 浮点数 `10.5` 通过；小数积分破坏账本完整性 |
 | 无 MAX_EARN 上限 | 攻击者一次请求赚取 INT_MAX 积分 |
 | 消费前无超额提款检查 | 余额变为负数；DB CHECK 是最后手段，不是主要守护 |
-| 无 `reference_id` 幂等性 | 网络重试导致双重信用或扣费 |
+| 无 `reference_id` 幂等性 | 网络重试导致重复入账或重复扣费 |
 | 跨用户共享 `reference_id` 空间 | 用户 A 的 `order-1` 阻止用户 B 使用相同引用 |
 | 大表上通过 SUM 聚合获取 `getBalance()` | 每次请求全表扫描；改用 `balance_after` 累计余额 |
-| 先检查业务逻辑再检查管理员调整角色 | 非管理员提交大量调整；先检查角色再检查任何业务逻辑 |
+| 管理员调整时未先检查角色 | 非管理员提交大量调整；先检查角色再检查任何业务逻辑 |
 | 重复时返回 200 但响应体不同 | 客户端无法验证幂等性；必须返回原始交易 |

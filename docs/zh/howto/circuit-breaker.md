@@ -16,7 +16,7 @@
 | 状态 | 行为 |
 |------|------|
 | **关闭（Closed）** | 正常——调用正常通过。每次错误时失败计数递增。 |
-| **打开（Open）** | 调用立即被拒绝，返回 503。`failure_threshold` 次连续失败后打开 `timeout_seconds` 时间。 |
+| **打开（Open）** | 调用立即被拒绝，返回 503。连续失败 `failure_threshold` 次后进入打开状态，并持续 `timeout_seconds` 秒。 |
 | **半开（Half-Open）** | 允许一次探测调用。成功 → 关闭（重置）。失败 → 再次打开。 |
 
 ## 数据库结构
@@ -65,7 +65,7 @@ if (!$circuit->isCallAllowed($now)) {
 // 尝试调用...
 ```
 
-在每个请求的 `isCallAllowed()` 检查之前调用 `maybeTransitionToHalfOpen()`。一旦 `open_until` 过期，这会将 `Open → Half-Open`，允许探测调用通过。
+在每个请求的 `isCallAllowed()` 检查之前调用 `maybeTransitionToHalfOpen()`。一旦超过 `open_until`，它就会执行 `Open → Half-Open` 状态转换，放行探测调用。
 
 ```php
 public function isCallAllowed(string $now): bool
@@ -121,7 +121,7 @@ return $problems->create($request, 'service-unavailable', 'Circuit is open.', 50
 
 **为什么使用数据库支持的状态而不是内存状态？** 内存状态在重启时丢失，且无法在 PHP-FPM worker 之间共享。数据库状态在所有 worker 之间保持一致，并能在重启后持久化，代价是每次受保护调用需要额外一次数据库查询。对于高吞吐量场景，可考虑使用 Redis 的原子递增操作。
 
-**为什么使用惰性半开过渡？** 主动后台过渡需要调度器或守护进程。惰性过渡更简单，从调度器角度看是无状态的，对于大多数 web API 来说已足够——因为请求量足以确保检查及时运行。
+**为什么使用惰性半开过渡？** 主动后台过渡需要调度器或守护进程。惰性过渡更简单，无需调度器，对于大多数 web API 来说已足够——因为请求量足以确保检查及时运行。
 
 **为什么 `failure_count` 在任何成功时重置？** 这是"连续失败"语义。另一种方式是"滑动窗口内的失败率"（例如，过去 60 秒内 >50% 失败）。滑动窗口对流量低但稳定的服务更准确；连续失败对要么正常要么完全宕机的服务更简单且足够。
 

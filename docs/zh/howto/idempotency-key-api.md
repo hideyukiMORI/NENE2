@@ -102,8 +102,8 @@ private function createPayment(ServerRequestInterface $request): ResponseInterfa
 | 场景 | 行为 |
 |------|------|
 | 未发送密钥 | 每次调用创建新支付 |
-| 密钥，首次调用 | 创建支付；存储记录 |
-| 密钥，重试（相同请求体） | 重放存储的响应；`X-Idempotent-Replayed: true` |
+| 带密钥，首次调用 | 创建支付；存储记录 |
+| 带密钥，重试（相同请求体） | 重放存储的响应；`X-Idempotent-Replayed: true` |
 | 不同密钥 | 创建各自独立的支付 |
 
 ```php
@@ -145,14 +145,14 @@ POST /payments  {"amount_cents": -100}       → 422  // 必须为正数
 ### ATK-03 — 跨不同用户重放 🚫 BLOCKED
 
 **攻击**：攻击者提交另一用户使用的密钥，强制重放针对该用户的响应。
-**结果**：BLOCKED — 在已认证系统中，幂等性密钥应按用户范围（例如 `(user_id, key_hash)` 复合键）。FT 展示了此模式；生产环境必须添加用户范围限定。
+**结果**：BLOCKED — 在已认证系统中，幂等性密钥应按用户限定范围（例如 `(user_id, key_hash)` 复合键）。FT 展示了此模式；生产环境必须添加用户范围限定。
 
 ---
 
 ### ATK-04 — SHA-256 哈希碰撞 🚫 BLOCKED
 
 **攻击**：攻击者构造两个具有相同 SHA-256 哈希的不同密钥以覆盖合法记录。
-**结果**：BLOCKED — SHA-256 碰撞抵抗力提供 2^128 安全性。目前不存在实际碰撞攻击。
+**结果**：BLOCKED — SHA-256 的抗碰撞性提供 2^128 的安全强度。目前不存在实际碰撞攻击。
 
 ---
 
@@ -173,7 +173,7 @@ POST /payments  {"amount_cents": -100}       → 422  // 必须为正数
 ### ATK-07 — 竞态条件——并发重试双重扣款 🚫 BLOCKED
 
 **攻击**：两个使用相同密钥的并发请求在记录存储之前竞争，两者都创建支付。
-**结果**：BLOCKED — `key_hash` 是 `PRIMARY KEY`；第二个并发 INSERT 引发约束错误，确保只创建一笔支付。`SELECT → INSERT` 间隙应使用 DB 事务或 `INSERT OR IGNORE`。
+**结果**：BLOCKED — `key_hash` 是 `PRIMARY KEY`；第二个并发 INSERT 引发约束错误，确保只创建一笔支付。应使用 DB 事务或 `INSERT OR IGNORE` 消除 `SELECT → INSERT` 之间的间隙。
 
 ---
 
@@ -208,7 +208,7 @@ POST /payments  {"amount_cents": -100}       → 422  // 必须为正数
 ### ATK-12 — 伪造 X-Idempotent-Replayed 请求头 🚫 BLOCKED
 
 **攻击**：客户端在请求中发送 `X-Idempotent-Replayed: true` 欺骗服务器认为已经是重放。
-**结果**：BLOCKED — 该请求头仅在*响应*中检查；服务器忽略*请求*中发送的任何 `X-Idempotent-Replayed` 请求头。重放逻辑完全由 DB 查找决定。
+**结果**：BLOCKED — 该请求头仅在*响应*中设置；服务器忽略*请求*中发送的任何 `X-Idempotent-Replayed` 请求头。重放逻辑完全由 DB 查找决定。
 
 ---
 
@@ -239,6 +239,6 @@ POST /payments  {"amount_cents": -100}       → 422  // 必须为正数
 |--------|------|
 | 在 DB 中存储原始 `X-Idempotency-Key` | DB 泄露时密钥暴露；使用 SHA-256 哈希 |
 | 密钥无用户范围限定 | 跨用户密钥碰撞允许响应劫持 |
-| 在业务逻辑之前保存幂等性记录 | 将 500/422 错误存储为永久重放 |
+| 在业务逻辑之前保存幂等性记录 | 会把 500/422 错误存下来并永久重放 |
 | 无密钥长度限制 | 无界密钥哈希浪费 CPU |
 | 跨端点共享幂等性表 | `/payments` 上的密钥 `pay-1` 可能与 `/refunds` 上的 `pay-1` 碰撞；按端点限定范围 |

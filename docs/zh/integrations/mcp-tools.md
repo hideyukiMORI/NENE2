@@ -4,12 +4,12 @@ NENE2 的 MCP 工具必须通过文档化的边界暴露应用功能，而非隐
 
 ## 定位
 
-MCP 集成是兼容 API 的集成层。
+MCP 集成是面向 API 的集成层。
 
 默认方向：
 
 - 在实用时从 OpenAPI 推导工具形式
-- 从只读检查工具开始
+- 从只读检查工具开始，然后添加带显式认证门控的写入工具
 - 将本地开发工具与生产工具分离
 - 在变更工具之前要求显式授权和审计策略
 - 默认避免从 MCP 工具直接访问数据库
@@ -28,7 +28,7 @@ MCP 集成是兼容 API 的集成层。
 
 首个机器可读的 MCP 工具目录位于 `docs/mcp/tools.json`。
 
-包含与已发布 OpenAPI 操作对应的只读工具元数据。目录通过以下命令验证：
+包含与已发布 OpenAPI 操作对应的工具元数据：**6 个读取工具**（Note 和 Tag 的列表/获取）和 **6 个写入工具**（Note 和 Tag 的创建/更新/删除）。设置了 `NENE2_LOCAL_JWT_SECRET` 时，写入工具需要有效的 Bearer JWT。目录通过以下命令验证：
 
 ```bash
 docker compose run --rm app composer mcp
@@ -40,12 +40,12 @@ docker compose run --rm app composer mcp
 
 每个 MCP 工具在实现前必须分类：
 
-- `read`：返回而不修改应用状态
+- `read`：返回应用状态但不修改它
 - `write`：修改应用状态
 - `admin`：修改配置、权限、数据保留或运营状态
 - `destructive`：删除数据或执行不可逆操作
 
-首个 MCP 工具应为 `read` 工具。
+首个 MCP 工具应为 `read` 工具。已发布的本地 MCP 目录已包含受 JWT 门控的 `write` 工具；除非有明确的认证和审计设计，新工具仍应默认为 `read`。
 
 `write`、`admin` 和 `destructive` 工具需要：
 
@@ -118,7 +118,7 @@ LLM 客户端必须将整数路径参数作为 JSON 数字发送，而非字符�
 {"name": "getItemsByYear", "arguments": {"year": 2026}}
 ```
 
-如果模式指定 `"type": "integer"`，发送字符串（`"2026"`）将被适配器验证拒绝。
+如果模式指定 `"type": "integer"`，发送字符串（`"2026"`）将被适配器验证拒绝。这适用于 OpenAPI 模式使用 `type: integer` 或 `type: number` 的任何路径参数。
 
 ## 非目标
 

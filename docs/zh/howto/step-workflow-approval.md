@@ -179,7 +179,7 @@ $this->db->fetchAll(
 );
 ```
 
-`ORDER BY wa.id ASC` 保留审计跟踪的时间顺序插入顺序。
+`ORDER BY wa.id ASC` 保留审计跟踪按时间先后的插入顺序。
 
 ---
 

@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS idx_entries_currency ON entries(currency);
 CREATE INDEX IF NOT EXISTS idx_entries_created  ON entries(created_at);
 ```
 
-`CHECK(amount_cents > 0)` 在 DB 层强制正数金额——这是针对 bug 或直接 DB 访问的安全网。`CHECK(length(currency) = 3)` 强制 ISO 4217 格式。`CHECK(type IN ('credit', 'debit'))` 防止无效状态。
+`CHECK(amount_cents > 0)` 在 DB 层强制正数金额——这是针对 bug 或直接 DB 访问的安全网。`CHECK(length(currency) = 3)` 强制 ISO 4217 代码的 3 字符长度。`CHECK(type IN ('credit', 'debit'))` 防止无效状态。
 
 ---
 
@@ -193,11 +193,11 @@ EUR 余额：500.00 − 200.00 = 300.00 EUR。USD 余额：1500.00 − 750.00 = 
 | 存储方式 | 精度 | 权衡 |
 |---|---|---|
 | `INTEGER` 分 | 精确 | 需要显示转换；货币必须指定小数位数 |
-| `DECIMAL(19,4)` | 精确 | DB 原生；SQLite 不支持；格式化显示 |
+| `DECIMAL(19,4)` | 精确 | DB 原生；SQLite 不支持；显示时需格式化 |
 | `FLOAT`/`REAL` | 有损 | 绝不用于货币——舍入误差会累积 |
-| `TEXT`（"10.50"）| 不适用 | 排序和求和需要转型；SQL 中无法算术 |
+| `TEXT`（"10.50"）| 不适用 | 排序和求和需要类型转换；无法在 SQL 中做算术运算 |
 
-SQLite 的 `INTEGER` 加分是最简洁的 SQLite 支持的 API 安全方式。对于 MySQL/PostgreSQL，`DECIMAL(19,4)` 更为惯例。
+对于基于 SQLite 的 API，用 SQLite 的 `INTEGER` 存储分是最简单的安全做法。对于 MySQL/PostgreSQL，`DECIMAL(19,4)` 更为惯例。
 
 ---
 

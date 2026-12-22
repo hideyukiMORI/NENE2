@@ -1,6 +1,6 @@
 # 操作指南：Webhook 投递系统
 
-> **FT 参考**：FT308（`NENE2-FT/webhookdeliverylog`）— Webhook 投递系统：通过 UrlValidator 实现 SSRF 防护（仅 HTTPS、私有 IP 黑名单、CRLF 注入防止）、带时间戳绑定的 HMAC-SHA256 签名、secret 以 SHA-256 哈希存储（从不明文）、GET 响应不返回 secret、已停用端点跳过投递、事件类型隔离，ATK-01〜12 全部 BLOCKED，31 tests / 47 assertions 全部 PASS。
+> **FT 参考**：FT308（`NENE2-FT/webhookdeliverylog`）— Webhook 投递系统：通过 UrlValidator 实现 SSRF 防护（仅 HTTPS、私有 IP 黑名单、CRLF 注入防护）、带时间戳绑定的 HMAC-SHA256 签名、secret 以 SHA-256 哈希存储（从不明文）、GET 响应不返回 secret、已停用端点跳过投递、事件类型隔离，ATK-01〜12 全部 BLOCKED，31 tests / 47 assertions 全部 PASS。
 
 本指南展示如何构建 Webhook 投递系统，其中 webhook secret 受到保护，URL 经过 SSRF 攻击验证，payload 使用时间戳签名以防止重放攻击。
 

@@ -4,7 +4,7 @@
 
 许多列表端点接受可选查询参数并将其转换为 SQL 条件。核心挑战在于：当参数缺失（`null`）时，对应条件必须**完全跳过**——而不是在 SQL 中与 `NULL` 进行比较。
 
-本指南展示 NENE2 各 howto 中使用的标准模式。
+本指南展示 NENE2 各篇操作指南中使用的标准模式。
 
 ---
 
@@ -273,7 +273,7 @@ $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 
 | 错误 | 问题 | 修复方法 |
 |------|------|---------|
-| `WHERE status = ?` 与 `null` 绑定 | SQLite 会评估 `status = NULL` → 始终为 false（应使用 `IS NULL`） | 值为 `null` 时跳过条件；仅在明确需要 NULL 行时使用 `IS NULL` |
+| `WHERE status = ?` 与 `null` 绑定 | SQLite 会对 `status = NULL` 求值 → 结果始终为 false（应使用 `IS NULL`） | 值为 `null` 时跳过条件；仅在明确需要 NULL 行时使用 `IS NULL` |
 | 无必需条件的 `WHERE 1=1` | 所有可选参数缺失且无租户/所有者过滤时泄露所有行 | 始终包含至少一个必需条件（租户、所有者、deleted_at） |
 | 直接插值 `$status` | SQL 注入 | 始终使用 `?` 绑定参数 |
 | `IN (implode(',', $ids))` | SQL 注入 | 使用 `array_fill` + `?` 占位符 |

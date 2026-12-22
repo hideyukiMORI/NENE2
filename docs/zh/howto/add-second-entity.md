@@ -2,7 +2,7 @@
 
 本指南介绍如何按照内置 `Note` 和 `Tag` 示例的模式添加第二个领域实体。
 
-**前提条件**：已完成[添加数据库端点](./add-database-endpoint.md)。
+**前提条件**：已完成[添加数据库端点](./add-database-endpoint.md)，并理解 UseCase → Repository → Handler 三层模式。
 
 ---
 

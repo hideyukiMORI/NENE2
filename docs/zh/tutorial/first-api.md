@@ -116,7 +116,7 @@ http_response_code($response->getStatusCode());
 echo $response->getBody();
 ```
 
-**代码解释**（逐行）：
+**代码解释**（关键行）：
 
 - `require .../vendor/autoload.php` — 加载所有已安装的包，相当于 JS 中的 `import`
 - `$psr17 = new Psr17Factory()` — 创建 HTTP 对象工厂（类似请求/响应构建器）
@@ -173,7 +173,7 @@ curl http://localhost:8080/health
 }
 ```
 
-这就是您的第一个 API 在运行。让我们看看还包含了什么。
+您的第一个 API 现在已经运行起来了。让我们看看还包含了什么。
 
 ---
 
@@ -214,7 +214,7 @@ HTTP 请求
 HTTP 响应
 ```
 
-这些都是自动发生的。您的处理器只需要返回响应——框架处理头部、错误格式化和请求关联。
+这些都是自动发生的。您的处理器只需要返回响应——框架会处理响应头、错误格式化和请求关联。
 
 ---
 

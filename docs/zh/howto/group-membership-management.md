@@ -2,9 +2,9 @@
 
 本指南介绍如何构建群组系统，用户可以创建群组、邀请具有不同角色（owner/admin/member）的成员、管理成员资格并控制角色晋升。
 
-**字段试验**：FT138
+**实地试验**：FT138
 **NENE2 版本**：^1.5
-**涵盖主题**：基于角色的成员资格，所有者自动加入，自主离开，MySQL 保留字陷阱（`groups`），漏洞评估
+**涵盖主题**：基于角色的成员资格，所有者自动加入，主动离开，MySQL 保留字陷阱（`groups`），漏洞评估
 
 ---
 
@@ -123,7 +123,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ## 添加成员处理程序——角色校验
 
-无法通过添加成员 API 分配 `owner` 角色。应用 `TokenScope::tryFrom()` 模式到 `MemberRole::tryFrom()`：
+无法通过添加成员 API 分配 `owner` 角色。这里将 `TokenScope::tryFrom()` 的同一模式应用于 `MemberRole::tryFrom()`：
 
 ```php
 $role = MemberRole::tryFrom($roleValue);
@@ -157,7 +157,7 @@ if ($targetRole === MemberRole::Owner) {
 
 ## MySQL FK 清理——顺序很重要
 
-在测试中重置 MySQL 时，使用 `FOREIGN_KEY_CHECKS = 0` 先删除依赖 FK 的表：
+在测试中重置 MySQL 时，应设置 `FOREIGN_KEY_CHECKS = 0`，并先删除依赖 FK 的表：
 
 ```php
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');

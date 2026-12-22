@@ -115,7 +115,7 @@ public function check(int $id, string $submittedCode): string
 }
 ```
 
-在比较**之前**递增尝试次数，确保并发竞争同一验证码的检查无法绕过限制。
+在比较**之前**递增尝试次数，确保同时校验同一验证码的并发请求无法绕过限制。
 
 ---
 
@@ -184,7 +184,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 | 01 | `{id}` 中的 SQL 注入 | `ctype_digit()` + strlen > 18 守护 |
 | 02 | IDOR——使用他人的 verification ID 检查 | 相同 404——无所有权 oracle |
 | 03 | 批量赋值（从 body 设置 code_hash/verified_at） | 仅由服务端设置 |
-| 04 | contact 中的 XSS | 仅 JSON 输出——不渲染 HTML。contact 不返回在响应中 |
+| 04 | contact 中的 XSS | 仅 JSON 输出——不渲染 HTML。响应中不返回 contact |
 | 05 | 暴力破解 6 位验证码 | 3 次失败后 429 Locked |
 | 06 | 认证绕过 | verified_at 仅由服务端设置 |
 | 07 | 类型混淆（code 为 int/bool/array） | `is_string()` + `ctype_digit()` |

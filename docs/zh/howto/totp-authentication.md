@@ -167,7 +167,7 @@ if (hash_equals($expected, $inputCode)) { ... }
 ### 暴力破解锁定
 
 3 次失败后锁定 15 分钟（423 Locked）。
-锁定期间即使输入正确代码也会被拒绝（防止时序预测）：
+锁定期间即使输入正确代码也会被拒绝（防止时序预言机，即 timing oracle）：
 
 ```php
 if ($this->repo->isLocked($userId, $now)) {

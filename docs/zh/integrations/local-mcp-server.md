@@ -6,7 +6,7 @@
 
 ## 定位
 
-本地 MCP 服务器可以向开发者的本地 NENE2 检出暴露只读检查工具和安全验证命令。
+本地 MCP 服务器可以暴露与已发布 OpenAPI 目录对应的读取和写入工具。设置了 `NENE2_LOCAL_JWT_SECRET` 时，写入工具需要 JWT。
 
 使用：
 
@@ -29,7 +29,7 @@ docker compose run --rm app php tools/local-mcp-server.php
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://localhost:8200 app php tools/local-mcp-server.php
 ```
 
-在 Docker 中针对 Compose `app` 服务运行服务器时：
+在 Docker 中针对 Compose `app` 服务运行服务器时，请使用服务名称作为 API 基础 URL：
 
 ```bash
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
@@ -46,6 +46,8 @@ docker compose up -d mysql
 docker compose run --rm app composer migrations:migrate
 ```
 
+如果跳过此步骤，write 工具调用会返回 HTTP 500 且没有更多细节。当 write 工具返回 500 时，请先确认 MySQL 正在运行且迁移已应用，再做进一步排查。
+
 服务器支持的方法：
 
 - `initialize`
@@ -56,7 +58,11 @@ docker compose run --rm app composer migrations:migrate
 
 Read 工具（`getHealth`、`getFrameworkSmoke`、`listExampleNotes`、`getExampleNoteById`）映射到 HTTP GET。参数成为路径参数或查询字符串值。
 
-Write 工具（`createExampleNote`、`updateExampleNoteById`、`deleteExampleNoteById`）分别映射到 HTTP POST、PUT 和 DELETE。
+Write 工具（`createExampleNote`、`updateExampleNoteById`、`deleteExampleNoteById`）分别映射到 HTTP POST、PUT 和 DELETE。路径参数从调用参数中插值，其余参数作为 JSON 请求体发送。
+
+服务器通过 stdio 上以换行分隔的 JSON-RPC 消息进行通信。它面向本地 MCP 客户端和开发冒烟检查，不供浏览器直接使用。
+
+具体的本地 MCP 客户端配置示例见 `docs/integrations/local-mcp-client-configuration.md`。
 
 ## 不应使用的内容
 
@@ -71,6 +77,11 @@ Write 工具（`createExampleNote`、`updateExampleNoteById`、`deleteExampleNot
 - 调用 `http://localhost:8200/` 和其他文档化的本地 API 路由
 - 从 HTTP 响应中返回 `X-Request-Id` 元数据
 - 执行 `docs/integrations/local-ai-commands.md` 中文档化的验证命令
+- 读取已提交的项目文档以回答项目结构问题
+
+本地 MCP 服务器应让工具保持小巧、易于评审。如果某个工具需要业务行为，应优先添加应用 API 或为其编写文档。
+
+凭据：本地 MCP 服务器配置可以写出环境变量名，但不得提交凭据值。凭据应遵循 `docs/development/authentication-boundary.md`。不需要认证的本地工具不应假装需要凭据；需要凭据的工具应记录所需范围，而不是原始密钥值。
 
 ## 工具形式
 
@@ -112,10 +123,12 @@ npm run check --prefix frontend
 git diff --check
 ```
 
-安装依赖、修改数据库、标记发布、合并 PR 或修改 git 历史的命令需要专注的 Issue 和用户明确意图。
+安装依赖、修改数据库、标记发布、合并 PR 或修改 git 历史的命令需要专门的 Issue 和用户的明确意图。
 
 ## 生产边界
 
 生产 MCP 工具应作为具有认证、授权、审计和运营所有权的产品功能来设计。
 
 不要将本地 MCP 服务器配置重用为生产配置。
+
+在生产 MCP 集成出现之前，先记录：所有者、允许的环境、凭据和范围、审计字段、速率限制或防滥用措施、失败与回滚行为。

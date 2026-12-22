@@ -8,7 +8,7 @@
 
 | 关注点 | 方式 |
 |---|---|
-| 用户隔离 | 每个查询都有 `WHERE user_id = :uid`——IDOR 不可能 |
+| 用户隔离 | 每个查询都有 `WHERE user_id = :uid`——不可能发生 IDOR |
 | 管理员永远看不到值 | 管理员端点只返回 `user_id + key` |
 | HMAC 完整性 | `HMAC-SHA256(userId|key|value, secret)` 按条目存储 |
 | 密钥校验 | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)`——安全，无 ReDoS 风险 |
@@ -105,13 +105,13 @@ public function toAdminArray(): array
 private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';
 ```
 
-`\A` 和 `\z` 锚点防止部分匹配。字符类最小：小写字母数字、连字符、下划线。长度有界 `{1,64}`——无回溯放大。
+`\A` 和 `\z` 锚点防止部分匹配。字符类限定在最小范围：小写字母数字、连字符、下划线。长度有界 `{1,64}`——无回溯放大。
 
 拒绝：
 - 大写字母（`UPPER_CASE`）
 - 空格或特殊字符
 - 路径遍历片段（`../etc/passwd`）
-- 可 SQL 注入字符串（`' OR '1'='1`）
+- 可用于 SQL 注入的字符串（`' OR '1'='1`）
 - 空字符串或超过 64 个字符的字符串
 
 ---
@@ -168,7 +168,7 @@ public function store(int $userId, string $key, string $value): string
 | VULN-I | 极大用户 ID（溢出） | PASS——`strlen > 18` 守护 |
 | VULN-J | 路径中的空字节 | PASS——路由器/模式拒绝 |
 | VULN-K | 请求体中的密钥过长 | PASS——422 校验 |
-| VULN-L | 空 HMAC 密钥（不崩溃） | PASS——确定性 HMAC 空密钥，不崩溃 |
+| VULN-L | 空 HMAC 密钥（不崩溃） | PASS——空密钥下仍生成确定性的 HMAC，不崩溃 |
 
 ---
 

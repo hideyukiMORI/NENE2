@@ -1,6 +1,6 @@
 # 操作指南：资源预约/时间段预订 API
 
-本指南展示如何使用 NENE2 构建带重叠防止的时间段预订系统。模式由 **reservationlog** 字段试验（FT216）验证。
+本指南展示如何使用 NENE2 构建带防重叠功能的时间段预订系统。模式由 **reservationlog** 字段试验（FT216）验证。
 
 ## 功能
 
@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_resource_time
 A.start < B.end AND A.end > B.start
 ```
 
-这正确处理了所有重叠情况（包含、重叠、相同），同时允许相邻时间段（A.end = B.start 是 OK 的——半开区间语义）。
+这正确处理了所有重叠情况（包含、部分重叠、完全相同），同时允许相邻时间段（A.end = B.start 是 OK 的——半开区间语义）。
 
 ```sql
 SELECT COUNT(*) FROM bookings
@@ -76,7 +76,7 @@ public function book(int $resourceId, int $userId, string $startsAt, string $end
 
 ## 值对象
 
-使用 readonly 值对象实现领域清晰性：
+使用 readonly 值对象让领域表达更清晰：
 
 ```php
 final readonly class Booking
@@ -101,7 +101,7 @@ final readonly class Booking
 
 ## IDOR 防护
 
-预订以不同字段暴露公开和管理员视图：
+预订分别提供公开视图和管理员视图，两者暴露的字段不同：
 
 ```php
 // 用户：GET /bookings——公开视图（无 user_id）
@@ -141,7 +141,7 @@ public function cancel(int $id, int $userId): string
 
 ## VULN + ATK 评估（FT216）
 
-此 FT 通过完整的 VULN-A 到 VULN-L 和 ATK-01 到 ATK-12 评估：
+此 FT 通过了完整的 VULN-A 到 VULN-L 和 ATK-01 到 ATK-12 评估：
 
 - **VULN-B**：无批量赋值——资源/预订字段被显式绑定
 - **VULN-C**：取消对错误所有者返回 403；资源/预订查找使用类型化 ID
@@ -149,6 +149,6 @@ public function cancel(int $id, int $userId): string
 - **VULN-F**：ISO 8601 正则防止日期时间注入
 - **VULN-G**：`ctype_digit()` 守护所有整数路径参数
 - **ATK-01**：SQL 注入通过参数化查询被阻止
-- **ATK-02/03**：ID 中的整数溢出被 `strlen > 18` 守护阻止
+- **ATK-02/03**：ID 中的整数溢出被 `strlen > 18` 守卫条件阻止
 - **ATK-06**：认证绕过被故障关闭的管理员检查阻止
 - **ATK-09**：重叠逻辑正确防止重复预订

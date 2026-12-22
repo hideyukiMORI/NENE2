@@ -168,7 +168,7 @@ if ($token['revoked']) {
 ### ATK-01 — 吊销后 Token 重放 🚫 BLOCKED
 
 **Attack**：吊销 token，然后在 `/tokens/verify` 上使用相同的原始 token 值。
-**Result**: BLOCKED — `verifyToken()` 查找行中的 `revoked_at`；非 NULL 的 `revoked_at` 导致 `valid: false`。已吊销的 token 不会被删除，因此可以解析但返回 `{valid: false}`。
+**Result**: BLOCKED — `verifyToken()` 查找行中的 `revoked_at`；非 NULL 的 `revoked_at` 导致 `valid: false`。已吊销的 token 不会被删除，因此仍能查到该记录，但返回 `{valid: false}`。
 
 ---
 

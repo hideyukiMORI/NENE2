@@ -10,7 +10,7 @@
 服务状态页 API 需要：
 1. **组件状态跟踪** — operational / degraded / partial_outage / major_outage
 2. **故障生命周期** — investigating → identified → monitoring → resolved
-3. **不可变性守护** — 已解决的故障不能再修改（防止重新开启）
+3. **不可变性防护** — 已解决的故障不能再修改（防止重新开启）
 4. **管理员密钥保护** — `V::secret()` 强制写操作使用恒定时间比较
 5. **状态枚举强制** — `V::enum()` 白名单防止注入未知值
 
@@ -48,8 +48,8 @@ if (!$this->requireAdmin($request)) {
 
 **为什么用 `V::secret()` 而不是 `=== $key`：**
 - `===` 是短路比较：比较时间随匹配长度变化 → 时序预言机漏洞
-- `hash_equals()` 无论字符串在哪里不同都是恒定时间
-- `$expected !== ''` 守护防止意外接受空密钥
+- `hash_equals()` 无论字符串在何处出现差异，耗时都恒定
+- `$expected !== ''` 守卫条件可防止意外接受空密钥
 
 ---
 
