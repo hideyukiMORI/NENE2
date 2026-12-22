@@ -1,6 +1,6 @@
 # 如何处理时区
 
-PHP 的时区处理有几种静默失败模式。本指南涵盖在实际 NENE2 字段试验中遇到的模式和陷阱。
+PHP 的时区处理有几种静默失败模式。本指南涵盖在实际 NENE2 实地试验中遇到的模式和陷阱。
 
 ## 创建 `DateTimeImmutable` 时始终指定时区
 
@@ -57,7 +57,7 @@ if ($local === false) {
 }
 ```
 
-优先使用 `createFromFormat` 而非 `new DateTimeImmutable($str, $tz)`——构造函数宽容地静默接受多种格式。
+优先使用 `createFromFormat` 而非 `new DateTimeImmutable($str, $tz)`——构造函数过于宽松，会静默接受多种格式。
 
 ## 将本地时间转换为 UTC 进行存储
 

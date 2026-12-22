@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南介绍如何使用 NENE2 构建库存管理 API。功能包括基于 SKU 的商品注册、入库/出库操作、负库存防护以及事务历史记录。
+本指南介绍如何使用 NENE2 构建库存管理 API。功能包括基于 SKU 的商品注册、入库/出库操作、负库存防护以及出入库流水记录。
 
 **参考实现**：`../NENE2-FT/inventorylog/`
 
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 | `GET` | `/inventory/items/{id}` | 按 ID 获取商品 |
 | `POST` | `/inventory/items/{id}/in` | 入库（收货） |
 | `POST` | `/inventory/items/{id}/out` | 出库（发货） |
-| `GET` | `/inventory/items/{id}/history` | 事务历史 |
+| `GET` | `/inventory/items/{id}/history` | 出入库流水 |
 
 ---
 

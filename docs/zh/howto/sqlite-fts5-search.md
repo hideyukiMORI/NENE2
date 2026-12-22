@@ -57,9 +57,9 @@ CREATE TRIGGER IF NOT EXISTS posts_au AFTER UPDATE ON posts BEGIN
 END;
 ```
 
-**`content='posts'`** 将 `posts_fts` 声明为内容表——它存储 FTS 分词，但将实际文本存储委托给 `posts`。这避免了全文的重复存储。
+**`content='posts'`** 将 `posts_fts` 声明为外部内容表——它存储 FTS 分词，但将实际文本存储委托给 `posts`。这避免了全文的重复存储。
 
-**`content_rowid='id'`** 告知 FTS5 `posts` 中用于 JOIN 的 rowid 列。
+**`content_rowid='id'`** 告诉 FTS5 用 `posts` 中的哪一列作为 JOIN 所用的 rowid。
 
 **触发器**保持 FTS 索引同步。没有触发器，对 `posts` 的插入和更新不会反映到 `posts_fts` 中。删除触发器使用特殊的 `'delete'` 命令语法从 FTS 索引中删除一行。
 
@@ -137,6 +137,8 @@ FTS5 支持丰富的查询语言作为 MATCH 值：
 | `php NOT python` | 有"php"但没有"python"的文章 |
 
 短语搜索（`"..."`）匹配精确的 token 序列。列作用域搜索（`title:php`）将匹配限定在一列。
+
+> **注意**：FTS5 中裸词之间的默认运算符是 **AND** 而非 OR——`php api` 要求**两个**词都出现。需要 OR 语义时，请显式使用 `OR` 运算符（`php OR api`）。
 
 ---
 

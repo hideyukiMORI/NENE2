@@ -178,7 +178,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-03 — 无认证清除回收站（大规模破坏） ⚠️ EXPOSED
 
 **攻击**：任意客户端调用 `POST /notes/trash/purge` 永久销毁所有用户的所有回收站笔记。
-**结果**：EXPOSED — `POST /notes/trash/purge` 上没有认证检查。没有按用户作用域，未认证客户端可以不可逆地删除所有用户的所有回收站数据。缓解方案：要求认证；将清除作用域限定为已认证用户自己的回收站；全局清除要求管理员角色。
+**结果**：EXPOSED — `POST /notes/trash/purge` 上没有认证检查。由于未按用户限定作用域，未认证客户端可以不可逆地删除所有用户的所有回收站数据。缓解方案：要求认证；将清除作用域限定为已认证用户自己的回收站；全局清除要求管理员角色。
 
 ---
 
@@ -192,7 +192,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-05 — 恢复活跃笔记（状态损坏） 🚫 BLOCKED
 
 **攻击**：攻击者对活跃（未删除）笔记调用 `POST /notes/1/restore`，强制无条件设置 `deleted_at = null`。
-**结果**：BLOCKED — `restore` 查询 `WHERE id = ? AND deleted_at IS NOT NULL`。活跃笔记不匹配 → 404。幂等性：恢复已活跃的笔记是无操作的 404。
+**结果**：BLOCKED — `restore` 查询 `WHERE id = ? AND deleted_at IS NOT NULL`。活跃笔记不匹配 → 404。幂等性：恢复已处于活跃状态的笔记只会返回 404，不做任何操作。
 
 ---
 
@@ -219,7 +219,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ### ATK-09 — 竞争：恢复后立即清除 🚫 BLOCKED
 
-**攻击**：攻击者竞争 `POST /notes/1/restore` 和 `POST /notes/trash/purge`，在恢复过程中销毁笔记。
+**攻击**：攻击者让 `POST /notes/1/restore` 与 `POST /notes/trash/purge` 产生竞争，在恢复过程中销毁笔记。
 **结果**：BLOCKED — 每个操作都是单个原子 DB 事务。清除执行 `DELETE WHERE deleted_at IS NOT NULL`；恢复设置 `deleted_at = NULL`。一个获胜，笔记处于一致状态。
 
 ---
@@ -234,7 +234,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-11 — 标题过长（存储滥用） ⚠️ EXPOSED
 
 **攻击**：攻击者提交 10 MB 的标题字符串耗尽数据库存储。
-**结果**：EXPOSED — `title` 和 `body` 上没有强制最大长度。缓解方案：添加 `MAX_TITLE_LENGTH`（例如 500 字符）和 `MAX_BODY_LENGTH`（例如 10 万字符），超出时返回 422。请求大小中间件提供二级守护。
+**结果**：EXPOSED — `title` 和 `body` 上没有强制最大长度。缓解方案：添加 `MAX_TITLE_LENGTH`（例如 500 字符）和 `MAX_BODY_LENGTH`（例如 10 万字符），超出时返回 422。请求大小中间件可提供第二道防护。
 
 ---
 
@@ -262,7 +262,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | ATK-11 | 标题过长 | ⚠️ EXPOSED |
 | ATK-12 | 置顶溢出 | ⚠️ EXPOSED |
 
-**7 BLOCKED，2 SAFE，3 EXPOSED** — 关键：对清除要求认证并作用域限定到操作者自己的数据；添加标题/正文长度上限；限制每用户置顶笔记数量。
+**5 BLOCKED，4 SAFE，3 EXPOSED** — 关键：对清除操作要求认证，并将其范围限定为操作者自己的数据；添加标题/正文长度上限；限制每用户置顶笔记数量。
 
 ---
 
@@ -274,5 +274,5 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | 列表/获取查询中缺少 `deleted_at IS NULL` 过滤 | 软删除的条目重新出现，好像仍然活跃 |
 | 允许对软删除笔记执行 `PUT` | 幽灵写入——用户在编辑他们以为已删除的数据 |
 | `POST /trash/purge` 无认证 | 任何客户端不可逆地销毁所有回收站数据 |
-| 软删除笔记 GET 返回 403 | 揭示笔记存在；404 防止存在性枚举 |
+| 对软删除笔记的 GET 返回 403 | 揭示笔记存在；404 防止存在性枚举 |
 | 软删除后不检查行数 | 笔记未找到时静默返回 200；始终检查受影响行数 |

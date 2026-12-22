@@ -9,7 +9,7 @@ NENE2 示例应用公开的所有端点。
 |---|---|---|---|
 | `GET` | `/health` | 无 | `200` `{ service, status[, checks] }` 或降级时 `503` |
 | `GET` | `/examples/ping` | 无 | `200` `{ message }` |
-| `GET` | `/` | 无 | `200` `{ name, description, status }` JSON 响应 |
+| `GET` | `/` | 无 | `200` `{ name, description, status }` JSON 冒烟测试响应 |
 
 ## Notes（笔记）
 
@@ -36,5 +36,9 @@ NENE2 示例应用公开的所有端点。
 | 方法 | 路径 | 认证 | 成功 | 错误 |
 |---|---|---|---|---|
 | `GET` | `/examples/protected` | `X-NENE2-API-Key` 或 `Bearer` | `200` JSON | `401` |
+
+对受保护端点的请求必须带有有效的 `Authorization: Bearer <token>` 请求头，其中的 JWT 使用 `NENE2_LOCAL_JWT_SECRET` 签名。
+
+响应结构：集合包装（Notes 和 Tags 共用）为 `{ "items": [...], "limit": 20, "offset": 0 }`；Note 对象为 `{ "id": 1, "title": "My note", "body": "Content here" }`；Tag 对象为 `{ "id": 1, "name": "backend" }`。
 
 错误响应遵循 [RFC 9457 Problem Details](./problem-details-types)。

@@ -146,7 +146,7 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ### PHP 8.4：str_getcsv() 的 $escape 必须指定
 
-PHP 8.4 中 `str_getcsv()` 的 `$escape` 参数变为必须（默认值更改的过渡期）。不指定会产生 deprecation。
+PHP 8.4 中 `str_getcsv()` 的 `$escape` 参数变为必填（默认值更改的过渡期）。不指定会产生 deprecation。
 
 ```php
 // 不好：PHP 8.4 deprecation
@@ -196,7 +196,7 @@ if (isset($seenEmails[$email])) {
 $seenEmails[$email] = true;
 ```
 
-捕获数据库约束错误的方式会导致行是否已插入不明确，错误消息也不清晰。预先检测更明确，用户体验更好。
+如果靠捕获数据库约束错误来处理，就无法确定该行是否已插入，错误消息也不清晰。预先检测更明确，用户体验更好。
 
 ### CRLF 处理
 
@@ -280,4 +280,4 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_DATABASE=ft_test \
 
 ## 参考实现
 
-`../NENE2-FT/importlog/` — FT158 字段测试（22 个测试 + 5 个 MySQL 集成测试）
+`../NENE2-FT/importlog/` — FT158 实地试验（22 个测试 + 5 个 MySQL 集成测试）

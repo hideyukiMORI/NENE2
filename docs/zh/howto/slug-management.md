@@ -62,7 +62,7 @@ final class SlugHelper
 
 ### 唯一性检查——两个表都要检查
 
-检查 slug 是否"已被占用"时，需要同时检查 `articles.slug` 和 `slug_history.old_slug`。否则新文章可能声明一个仍作为重定向来源活跃使用的 slug：
+检查 slug 是否"已被占用"时，需要同时检查 `articles.slug` 和 `slug_history.old_slug`。否则新文章可能占用一个仍在用作重定向来源的 slug：
 
 ```php
 private function slugExists(string $slug): bool
@@ -164,7 +164,7 @@ $newSlug = SlugHelper::makeUnique(
 | 第三个"Hello World" | `hello-world-3` |
 | 文章从 `hello` 重命名为已被占用的 slug | `taken-slug-2` |
 | 标题相同，slug 不变 | 无历史条目，slug 不变 |
-| 旧 slug 匹配历史条目 | 301 重定向响应 |
+| 请求的 slug 匹配历史条目 | 301 重定向响应 |
 
 ---
 

@@ -44,7 +44,7 @@ PUT /items/product-1/ratings/alice
 → 200  {"score": 3}
 ```
 
-带 `UNIQUE(item_id, rater_id)` 的 `PUT` 充当自然 upsert（`INSERT OR REPLACE`）。同一端点处理创建和更新，无需单独的 `PATCH`。
+`PUT` 配合 `UNIQUE(item_id, rater_id)` 即可充当天然的 upsert（`INSERT OR REPLACE`）。同一端点处理创建和更新，无需单独的 `PATCH`。
 
 ### 校验
 
@@ -76,7 +76,7 @@ GET /items/product-1/ratings
 }
 ```
 
-评分按条目作用域——`product-2` 的评分不会出现在 `product-1` 的列表中。
+评分的作用域限定在单个条目内——`product-2` 的评分不会出现在 `product-1` 的列表中。
 
 ## 带分布的汇总
 
@@ -136,7 +136,7 @@ GET /items/product-1/ratings/summary
 ### V-01 — 评分冒充（raterId 的 IDOR）⚠️ EXPOSED
 
 **风险**：任何客户端都可以使用任意 `raterId` 路径段提交或删除评分。
-**发现**：EXPOSED——URL 中的 `raterId` 没有针对已认证的行为者进行校验。攻击者可以以 `raterId: "competitor"` 提交 1 星评价或删除其他用户的评价。缓解措施：认证评分者（session、JWT 或 `X-User-Id` 头）并拒绝已认证身份与路径 `raterId` 不匹配的请求。
+**发现**：EXPOSED——URL 中的 `raterId` 没有与已认证的操作者身份进行核对。攻击者可以以 `raterId: "competitor"` 提交 1 星评价或删除其他用户的评价。缓解措施：认证评分者（session、JWT 或 `X-User-Id` 头）并拒绝已认证身份与路径 `raterId` 不匹配的请求。
 
 ---
 
@@ -157,7 +157,7 @@ GET /items/product-1/ratings/summary
 ### V-04 — 通过评价文本的 XSS ✅ SAFE
 
 **风险**：攻击者在 `review` 中存储 `<script>alert(1)</script>`，在渲染评价 HTML 的客户端上执行 JavaScript。
-**发现**：✅ SAFE——API 返回 `application/json`。JSON 编码对 HTML 特殊字符进行转义（`<`、`>`、`&`）。只要客户端将 JSON 值解析并渲染为文本（而非 `innerHTML`），存储型 XSS 就被防止了。建议在服务器端进行 HTML 编码作为额外防护层。
+**发现**：✅ SAFE——API 返回 `application/json`。JSON 编码对 HTML 特殊字符进行转义（`<`、`>`、`&`）。只要客户端将 JSON 值解析并渲染为文本（而非 `innerHTML`），就能防止存储型 XSS。建议在服务器端进行 HTML 编码作为额外防护层。
 
 ---
 

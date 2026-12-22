@@ -169,7 +169,7 @@ public function isStateValid(string $state, string $now): bool
 | ATK-01 | CSRF：缺少 state 参数 | required 校验 | 422 |
 | ATK-02 | CSRF：伪造 state 值 | DB 匹配 → 拒绝未知 state | 400 |
 | ATK-03 | 重复使用已用 state | 记录 `used_at` 后不可重用 | 400 |
-| ATK-04 | 横取正规 state 重用 | 使用一次后立即失效 | 400 |
+| ATK-04 | 劫持合法 state 后重用 | 使用一次后立即失效 | 400 |
 | ATK-05 | 授权码重放 | 通过 `used_oauth_codes` 记录 | 400 |
 | ATK-06 | 无效授权码 | 模拟提供商返回 null | 401 |
 | ATK-07 | 开放重定向注入 | start 不接受 redirect_uri | auth_url 中不含恶意域名 |
@@ -196,4 +196,4 @@ tests/
 
 ## 参考实现
 
-`../NENE2-FT/oauthlog/` — FT160 字段试验（22 个测试 + 破解者攻击测试 12 件）
+`../NENE2-FT/oauthlog/` — FT160 实地试验（22 个测试 + 12 项破解者攻击测试）

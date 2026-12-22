@@ -2,7 +2,7 @@
 
 本指南演示如何构建一个反应系统，用户可以用表情符号对帖子进行反应，支持分组计数和每用户反应追踪。
 
-**字段试验**：FT143
+**实地试验**：FT143
 **NENE2 版本**：^1.5
 **涵盖主题**：UNIQUE(post_id, user_id, emoji) 约束，GROUP BY 表情计数，每用户反应追踪，表情长度校验，MySQL 集成测试
 
@@ -67,7 +67,7 @@ GROUP BY emoji
 ORDER BY cnt DESC, emoji ASC
 ```
 
-按计数降序排列（最受欢迎的表情优先），然后按字母顺序作为平局决胜。结果直接映射为 PHP `array<string, int>`：
+按计数降序排列（最受欢迎的表情优先），计数相同时再按字母顺序排列。结果直接映射为 PHP `array<string, int>`：
 
 ```php
 $counts = [];

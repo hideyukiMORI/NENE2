@@ -3,7 +3,7 @@
 > **FT 参考**：FT232（`NENE2-FT/i18nlog`）——多语言内容 API
 > **ATK**：FT232——破解者思维攻击测试（ATK-01 至 ATK-12）
 
-演示一个多语言文章 API，内容以区域设置键控的翻译形式存储，与文章记录本身分离。支持 BCP 47 区域设置校验、翻译的 upsert 语义、内容协商的区域设置回退，以及按文章管理发布/草稿状态。
+演示一个多语言文章 API，内容以按区域设置区分的翻译形式存储，与文章记录本身分离。支持 BCP 47 区域设置校验、翻译的 upsert 语义、内容协商的区域设置回退，以及按文章管理发布/草稿状态。
 
 ---
 
@@ -59,7 +59,7 @@ preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)
 拒绝：
 - 错误大小写：`EN`、`en_US`、`En`
 - 下划线：`en_US`（BCP 47 使用连字符）
-- 超出地区的子标签：`zh-Hant-TW`
+- 地区之后的其他子标签：`zh-Hant-TW`
 - 路径遍历：`../../etc/passwd`
 - 空字符串：`""`
 
@@ -380,7 +380,7 @@ GET /articles/0x10
 - `GET /articles/abc` → 路由匹配 `{id}` 参数；`(int) 'abc'` = `0`。`findById(0)` 返回 `null` → `404 Not Found`。
 - `GET /articles/1.5` → `(int) '1.5'` = `1`。如果文章 1 存在，则被返回。这是静默截断，不是错误。
 
-**结论**：⚠️ 部分阻止——非数字字符串解析为 0 并返回 404。浮点数被静默截断。对于严格校验，添加：
+**结论**：⚠️ PARTIALLY BLOCKED——非数字字符串解析为 0 并返回 404。浮点数被静默截断。对于严格校验，添加：
 ```php
 if (!ctype_digit((string) ($params['id'] ?? ''))) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, null, [
@@ -406,7 +406,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-09 | 对不存在文章的翻译 | 🚫 BLOCKED |
 | ATK-10 | 无需认证发布 | ⚠️ EXPOSED |
 | ATK-11 | 未知 `?locale=` 静默回退 | ACCEPTED BY DESIGN |
-| ATK-12 | 非数字文章 ID | ⚠️ 部分阻止 |
+| ATK-12 | 非数字文章 ID | ⚠️ PARTIALLY BLOCKED |
 
 **生产前需修复的真实漏洞**：
 1. **ATK-01 / ATK-04 / ATK-10** — 添加认证、所有权检查以及独立的发布操作

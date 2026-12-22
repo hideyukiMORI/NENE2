@@ -185,7 +185,7 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 ## 复合 UNIQUE 约束作为安全网
 
 `UNIQUE(target_id, target_type, reaction_type, user_id)` 约束：
-- **主要执行**：在数据库层面防止重复反应。
+- **主要约束手段**：在数据库层面防止重复反应。
 - **次要好处**：捕获绕过 `SELECT` 检查的竞争条件。
 - **应用逻辑**：`toggle()` 捕获 `DatabaseConstraintException` 并将其视为移除。
 
@@ -199,9 +199,9 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 |------|------|------|
 | 切换端点 | `PUT` | 语义上合适；幂等 |
 | 反应标识 | 4 列复合键 | 无需单独的反应类型表 |
-| `target_type` | PATH 参数 | 允许一个端点服务多种实体类型 |
+| `target_type` | 路径参数 | 允许一个端点服务多种实体类型 |
 | 请求体中的 `user_id` | 必填字段 | 本 FT 避免要求认证中间件 |
-| 摘要中的 `user_id` | 查询参数 | 可选——摘要是公开的；每用户详情是选择性的 |
+| 摘要中的 `user_id` | 查询参数 | 可选——摘要是公开的；按用户的详情需显式请求才返回 |
 
 ---
 

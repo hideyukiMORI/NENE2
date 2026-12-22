@@ -71,7 +71,7 @@ CREATE TABLE messages (
 
 ## 方向无关的会话查找
 
-核心挑战：Alice 和 Bob 开始会话（initiator=Alice，recipient=Bob）。之后 Bob 也和 Alice 开始一个。他们应该得到同一个会话，而不是两个独立的会话。
+核心挑战：Alice 和 Bob 开始会话（initiator=Alice，recipient=Bob）。之后 Bob 也向 Alice 发起会话。他们应该得到同一个会话，而不是两个独立的会话。
 
 ```php
 public function findConversation(int $userA, int $userB): ?int
@@ -113,7 +113,7 @@ public function findOrCreateConversation(int $initiatorId, int $recipientId, str
 
 ## 参与者检查
 
-读取消息或发送前，验证调用者是否在会话中：
+读取或发送消息前，验证调用者是否在会话中：
 
 ```php
 public function isParticipant(int $conversationId, int $userId): bool
@@ -181,7 +181,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**检查顺序**：会话存在 → 发送者存在 → 发送者是参与者 → 内容有效。存在性检查在访问控制检查之前，防止信息泄露。
+**检查顺序**：会话存在 → 发送者存在 → 发送者是参与者 → 内容有效。存在性检查在访问控制检查之前，防止泄露会话 ID 相关信息。
 
 ---
 
@@ -272,4 +272,4 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 | 使用 `is_numeric()` 而不转换为 `int` 再验证 `> 0` | `is_numeric("0")` 为 true；用户 ID 0 会被当作有效值 |
 | 参与者检查后跳过用户存在性检查 | `isParticipant()` 仅检查外键——如果数据库没有级联删除，被删除或不存在的用户仍可能出现 |
 | 允许任意用户列出他人的会话 | IDOR——始终在返回会话列表前验证 `actorId === targetUserId` |
-| 消息索引仅覆盖 `conversation_id` | 缺少 `id ASC` 索引导致大量消息历史的 ORDER BY 变慢 |
+| 消息索引仅覆盖 `conversation_id` | 索引中缺少 `id ASC`，导致大量消息历史的 ORDER BY 变慢 |

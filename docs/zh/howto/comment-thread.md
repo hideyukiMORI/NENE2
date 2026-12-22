@@ -1,6 +1,6 @@
 # 操作指南：评论线程 API
 
-本指南演示资源范围内的评论线程，包含分页、仅作者可删除以及管理员覆盖权限。
+本指南演示按资源划分的评论线程，包含分页、仅作者可删除以及管理员越权删除。
 
 ## 模式概述
 
@@ -47,7 +47,7 @@ $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
 
 ## 限制值裁剪
 
-无效或超出范围的 limit/offset 值会被静默裁剪为安全默认值：
+无效的 limit/offset 值会静默回退为默认值，超出范围的值则会被裁剪到允许的边界：
 
 ```php
 private function clampInt(string $raw, int $default, int $min, int $max): int
@@ -60,7 +60,7 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 }
 ```
 
-使用 `ctype_digit()` 是为了避免查询字符串上的 ReDoS 攻击。
+使用 `ctype_digit()` 而非正则表达式，是为了避免查询字符串上的 ReDoS 攻击。
 
 ## IDOR：仅作者可删除
 

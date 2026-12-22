@@ -13,7 +13,7 @@ URL 短链服务让用户提交任意 URL 作为重定向目标。如果重定�
 URL 短链服务存储并可能获取攻击者控制的 URL。SSRF 允许攻击者：
 
 - 访问内部服务：`http://10.0.0.1/admin`、`http://192.168.1.1/`
-- 命中云元数据：`http://169.254.169.254/latest/meta-data/`（AWS IMDS）
+- 访问云元数据：`http://169.254.169.254/latest/meta-data/`（AWS IMDS）
 - 读取本地文件：`file:///etc/passwd`
 - 执行浏览器脚本：`javascript:alert(1)`
 - 访问回环服务：`http://127.0.0.1:8080/`
@@ -214,7 +214,7 @@ N/A
 
 ### VULN-H — 密钥比较的时序攻击
 
-`V::secret()` 委托给 `hash_equals()`——无论字符串在哪里不同，都是恒定时间的。避免通过时序泄露长度/前缀信息的提前退出字符串比较。
+`V::secret()` 委托给 `hash_equals()`——无论字符串在哪里不同，都是恒定时间的。从而避免提前退出式字符串比较通过时序泄露长度/前缀信息。
 
 ```
 ✅ PASS — hash_equals() 防止时序预测
@@ -236,7 +236,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 
 `V::isoDatetime()` 使用 `DateTimeImmutable::createFromFormat(DATE_ATOM, ...)` + 往返比较。`2024-02-30T00:00:00+00:00` 在 PHP 中滚动到 3 月 1 日；重新格式化的字符串与输入不匹配 → null。
 
-`+25:00` 偏移量：由显式 `$tzHours > 14` 范围检查捕获（PHP 在没有该检查的情况下静默接受它，往返也通过——使显式检查成为必要）。
+`+25:00` 偏移量：由显式 `$tzHours > 14` 范围检查捕获（若没有该检查，PHP 会静默接受它，往返比较也能通过——因此必须显式检查）。
 
 ```
 ✅ PASS — 往返捕获溢出日期；显式偏移范围检查捕获 +25:00
@@ -290,7 +290,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 | VULN-I | 空密钥绕过 | ✅ PASS |
 | VULN-J | DateTime 溢出 | ✅ PASS |
 | VULN-K | SSRF | ✅ PASS |
-| VULN-L | 大量赋值 | ✅ PASS |
+| VULN-L | 批量赋值 | ✅ PASS |
 
 **所有适用漏洞：PASS（11/11）**
 
@@ -310,7 +310,7 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 }
 ```
 
-这个单一正则是锚定的，没有交替路径重叠的交替组——不能被 ReDoS 利用。
+这个单一正则是锚定的，不含匹配路径重叠的分支（alternation）组——不能被 ReDoS 利用。
 
 **被拒绝的 slug**：`'; DROP TABLE links; --'` · `../../etc` · `MySlug` · `sl@g!` · `a`（过短）· 21 字符字符串（过长）
 
@@ -326,4 +326,4 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 | URL 类型强制 | `V::str()` → URL 解析前的 `is_string()` |
 | 过期验证 | 带往返检查 + 偏移量范围检查的 `V::isoDatetime()` |
 | IDOR 防护 | 所有写入查询中的 `WHERE slug = ? AND user_id = ?` |
-| 大量赋值 | 服务器端字段在 Repository 中设置，控制器中忽略 |
+| 批量赋值 | 服务器端字段在 Repository 中设置，控制器中忽略 |

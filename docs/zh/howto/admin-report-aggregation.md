@@ -102,7 +102,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## 安全说明
 
-- 所有查询参数在使用前经过验证——通过 `from`/`to`/`limit` 的 SQL 注入会返回 422。
+- 所有查询参数在使用前经过验证——因此经由 `from`/`to`/`limit` 的 SQL 注入尝试会被拒绝并返回 422。
 - 商品名称和客户 ID 通过参数化查询存储——特殊字符和注入尝试均作为字面字符串处理。
 - `COALESCE(SUM(...), 0)` 防止在没有行匹配时汇总结果中出现 NULL。
 - 限制截断至 `MAX_LIMIT`——防止因巨大的 `LIMIT` 值导致资源耗尽。

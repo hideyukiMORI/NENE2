@@ -6,7 +6,7 @@
 
 ## PHPStan
 
-NENE2 目标是 PHPStan level 8。通过 Composer 安装 `hideyukimori/nene2` 的消费者项目可以在 `phpstan.neon` 文件中为自己的源码配置 PHPStan。
+NENE2 以 PHPStan level 8 为目标。通过 Composer 安装 `hideyukimori/nene2` 的消费者项目可以在 `phpstan.neon` 文件中为自己的源码配置 PHPStan。
 
 ### 最小配置
 

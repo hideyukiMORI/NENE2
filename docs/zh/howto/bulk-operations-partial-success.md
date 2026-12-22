@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT258（`NENE2-FT/bulklog`）——带部分成功语义和 HTTP 207 Multi-Status 的批量创建/批量删除
 
-演示如何处理某些项目可能成功而其他项目可能失败的批量 API 操作。每个项目独立处理——项目 N 的验证失败不会中止项目 N+1 及之后的处理。响应携带两个数组：`created`（成功）和 `errors`（失败及原因）。混合结果时返回 HTTP 207 Multi-Status；全部成功时返回 201 Created。
+演示如何处理某些项目可能成功而其他项目可能失败的批量 API 操作。每个项目独立处理——项目 N 的验证失败不会中止项目 N+1 及之后的处理。响应携带两个数组：`created`（成功）和 `errors`（失败及原因）。任一项目失败时返回 HTTP 207 Multi-Status；全部成功时返回 201 Created。
 
 ---
 
@@ -102,7 +102,7 @@ public function bulkCreate(array $inputs, string $now): BulkResult
 **关键决策**：
 - 验证失败时 `continue`：失败的项目不中止循环。
 - 错误条目中包含 `$index`：客户端知道输入数组中的哪个位置失败了。
-- SKU 唯一性在 PHP 中检查（`skuExists()`），而非从数据库异常捕获。这提供了更清晰的应用级错误消息，而非原始约束违规。
+- SKU 唯一性在 INSERT 之前于 PHP 中检查（`skuExists()`），而非从数据库异常捕获。这提供了更清晰的应用级错误消息，而非原始约束违规。
 - 所有成功的 INSERT 共享相同的 `$now` 时间戳：批次被视为单一时间点。
 
 ---

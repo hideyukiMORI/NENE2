@@ -13,7 +13,7 @@ NENE2 提供零依赖的极简 HTML 渲染层：
 | 类 | 作用 |
 |---|---|
 | `NativePhpViewRenderer` | 在隔离作用域中渲染 `.php` 模板 |
-| `HtmlEscaper` | 安全 HTML 输出的值转义（`htmlspecialchars` / UTF-8 / 完整引号） |
+| `HtmlEscaper` | 对值进行转义以安全输出 HTML（`htmlspecialchars` / UTF-8 / 转义全部引号） |
 | `HtmlResponseFactory` | 将渲染的 HTML 包装为 `text/html; charset=utf-8` PSR-7 响应 |
 | `TemplateNotFoundException` | 模板文件缺失或路径无效时抛出 |
 
@@ -92,7 +92,7 @@ $router->get('/', new HomeHandler($container->get(HtmlResponseFactory::class)));
 
 ## 5. 处理 TemplateNotFoundException
 
-当模板文件不存在、路径为空或路径包含 `..` 时，`NativePhpViewRenderer::render()` 会抛出 `TemplateNotFoundException`。注册域异常处理器以返回有意义的 HTTP 响应。
+当模板文件不存在、路径为空或路径包含 `..` 时，`NativePhpViewRenderer::render()` 会抛出 `TemplateNotFoundException`。注册领域异常处理器以返回有意义的 HTTP 响应。
 
 ---
 
@@ -115,5 +115,5 @@ JSON 和 HTML 端点在同一个 `Router` 上共存，无需特殊配置。
 ## 后续步骤
 
 - [添加自定义路由](./add-custom-route.md)
-- [添加限速](./add-rate-limiting.md)
+- [添加速率限制](./add-rate-limiting.md)
 - [添加 JWT 认证](./add-jwt-authentication.md)

@@ -227,7 +227,7 @@ GET /events/by-property?key=x%22%5D+OR+1%3D1+--&value=y
 
 **影响**：`GROUP BY event_type` 中无界的基数可能导致内存压力。超长字符串导致存储膨胀。
 
-**结论**：**EXPOSED**——添加最大长度检查（例如 100 个字符），并可选地添加事件类型白名单或长度限制。
+**结论**：**EXPOSED**——添加最大长度检查（例如 100 个字符），并可选地添加事件类型白名单。
 
 ---
 
@@ -284,9 +284,9 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 | # | 漏洞 | 结论 |
 |---|------|------|
 | V-01 | 写入端点无认证 | EXPOSED |
-| V-02 | 统计端点对全球可读 | EXPOSED |
+| V-02 | 统计端点任何人都可读取 | EXPOSED |
 | V-03 | `user_id` 未验证（身份欺骗） | EXPOSED |
-| V-04 | `occurred_at` 由用户提供（回溯/提前日期） | EXPOSED |
+| V-04 | `occurred_at` 由用户提供（倒填时间/填写未来时间） | EXPOSED |
 | V-05 | `json_extract()` 路径拼接 | 部分 BLOCKED |
 | V-06 | `event_type` 无白名单/长度限制 | EXPOSED |
 | V-07 | 通过日期范围参数的 SQL 注入 | BLOCKED |

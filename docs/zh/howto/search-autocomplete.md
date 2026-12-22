@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南说明如何使用 NENE2 实现全文搜索和自动补全端点。提供跨多字段的 LIKE 搜索、相关度评分和前缀补全 REST API。
+本指南说明如何使用 NENE2 实现全文搜索和自动补全端点。以 REST API 形式提供跨多字段的 LIKE 搜索、相关度评分和前缀补全。
 
 ---
 
@@ -181,7 +181,7 @@ private function escapeLike(string $value): string
 
 ### 相关度评分
 
-LIKE 搜索对所有结果赋予相同权重，使用 `CASE WHEN` 添加简单评分：
+LIKE 搜索对所有结果赋予相同权重，因此使用 `CASE WHEN` 添加简单评分：
 
 | 分数 | 条件 | 示例 |
 |---|---|---|
@@ -200,7 +200,7 @@ END AS relevance
 
 ### 自动补全仅用前缀匹配
 
-搜索（`%query%`）和自动补全（`query%`）用途不同。自动补全返回"包含"搜索结果会使预测输入不自然。
+搜索（`%query%`）和自动补全（`query%`）用途不同。如果自动补全返回"包含"匹配的结果，作为预测输入会显得不自然。
 
 ```php
 // 仅前缀匹配："Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]

@@ -26,7 +26,7 @@
 | 总数 | 需要单独的 `COUNT(*)` 查询 | 无需总数（使用 `has_more` 标志） |
 | 游标类型 | 整数偏移量（基于位置） | 行标识值（基于 ID） |
 
-游标分页更适合高吞吐量的实时信息流，在这种场景中偏移量偏移（新条目在页面间插入）会导致行重复或缺失。
+游标分页更适合高吞吐量的实时信息流，在这种场景中偏移量错位（翻页期间插入新条目）会导致行重复或缺失。
 
 ---
 
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 ```
 
-`id` 上的降序索引高效支持 `ORDER BY id DESC`。SQLite 的 `INTEGER PRIMARY KEY` 已经是 `rowid` 的别名，因此显式索引加速了超出主键单独能提供的范围查询。
+`id` 上的降序索引高效支持 `ORDER BY id DESC`。SQLite 的 `INTEGER PRIMARY KEY` 已经是 `rowid` 的别名，因此这个显式索引能让范围查询比仅靠主键时更快。
 
 ---
 
@@ -170,7 +170,7 @@ $limit = max(1, min(100, $limit));
 - 最小值 `1`：防止零行查询。
 - 最大值 `100`：限制页大小以避免失控获取。
 
-裁剪在仓库中进行而非控制器，确保 `paginate()` 的调用者无法绕过边界。控制器在缺失时以 `10` 作为 `$query['limit']` 的默认值读取。
+裁剪在仓库中进行而非控制器，确保 `paginate()` 的调用者无法绕过边界。控制器读取 `$query['limit']`，缺失时默认取 `10`。
 
 ---
 

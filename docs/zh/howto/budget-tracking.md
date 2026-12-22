@@ -213,7 +213,7 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**观察结果**：`createTransaction` 处理器读取余额后减法时不检查是否足够。`100 - 99999 = -99899`——余额被写为负整数。
+**观察结果**：`createTransaction` 处理器读取余额后直接相减，不检查余额是否足够。`100 - 99999 = -99899`——余额被写为负整数。
 
 **结论**：**EXPOSED**——`POST /accounts/{id}/transactions` 不强制执行非负余额约束。只有 `POST /transfers`（通过 `TransferFundsUseCase`）检查 `if ($from->balance < $amount)`。在 `createTransaction` 的支出交易中添加余额充足性检查。
 
@@ -292,7 +292,7 @@ curl -X POST /accounts/1/transactions \
 
 ### ATK-09 — 直接支出交易的竞争条件
 
-**攻击**：提交两个并发的支出请求，两者都能通过余额检查（根本没有检查），但合计超过余额。
+**攻击**：提交两个并发的支出请求，假如存在余额检查（目前并没有），两者各自都能通过，但合计超过余额。
 
 **观察结果**：`createTransaction` 使用没有事务的读取后更新模式：
 1. 线程 A 读取 `balance = 100`
@@ -300,7 +300,7 @@ curl -X POST /accounts/1/transactions \
 3. 线程 A 记录支出 80 → 写入 `balance = 20`
 4. 线程 B 记录支出 80 → 写入 `balance = 20`（应为 -60）
 
-`balance` 列最终为 `20` 而非正确的 `-60`——但更严重的是，对于直接交易，业务约束（非负余额）根本没有被强制执行，允许此路径绕过读取后更新。
+`balance` 列最终为 `20` 而非正确的 `-60`——但更严重的是，对于直接交易，业务约束（非负余额）根本没有被强制执行，因此即使没有竞争条件，此路径也能使账户透支。
 
 **结论**：**EXPOSED**——`createTransaction` 路径没有余额保护，没有事务包裹。修复方法：（1）添加 `if ($type === 'expense' && $account->balance < $amount) → 422`，（2）将读取后更新包裹在数据库事务中。
 

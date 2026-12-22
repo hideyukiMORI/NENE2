@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT265（`NENE2-FT/linklog`）— URL 书签 API：UNIQUE URL 约束、逗号分隔标签存储、基于 LIKE 的标签匹配
 
-演示一个将 URL 和标签以逗号分隔的 TEXT 列存储的书签 API。重复 URL 通过 `UNIQUE` 约束检测，并映射为 `DuplicateUrlException` 返回 409 Conflict。标签过滤使用四种 LIKE 模式，无论标签在逗号分隔字符串中的位置都能匹配。
+演示一个将 URL 和标签以逗号分隔的 TEXT 列存储的书签 API。重复 URL 通过 `UNIQUE` 约束检测，并以 `DuplicateUrlException` 的形式抛出，再映射为 409 Conflict。标签过滤使用四种 LIKE 模式，无论标签在逗号分隔字符串中的位置都能匹配。
 
 ---
 
@@ -139,7 +139,7 @@ if ($search !== null) {
 }
 ```
 
-搜索查询应用于 `title` 和 `url` 两列。单个 `$search` 绑定为两列重复使用。与标签过滤一样，通配符 `%` 是查询字符串中的 SQL 字面量，而非来自用户输入——用户的搜索词作为参数绑定。
+搜索查询应用于 `title` 和 `url` 两列。单个 `$search` 绑定为两列重复使用。与标签过滤一样，通配符 `%` 由应用代码添加，而非来自用户输入——用户的搜索词作为参数绑定。
 
 ---
 

@@ -13,7 +13,7 @@ NENE2 是 JSON 优先的框架。它不实现内容协商——无论客户端�
 | `Accept: application/xml` | `application/json; charset=utf-8` |
 | `Accept: text/html;q=1.0, application/json;q=0.9` | `application/json; charset=utf-8` |
 
-**NENE2 从不返回 `406 Not Acceptable`。** RFC 7231 §6.5.6 指出，当没有可接受的类型时，服务器应当（SHOULD）返回 406，但这是应当（SHOULD，非 MUST）。对于纯 JSON API 服务器，始终返回 JSON 是最简单也是最常见的选择。
+**NENE2 从不返回 `406 Not Acceptable`。** RFC 7231 §6.5.6 指出，当没有可接受的类型时，服务器应当（SHOULD）返回 406，但这只是 SHOULD 级要求（而非 MUST）。对于纯 JSON API 服务器，始终返回 JSON 是最简单也是最常见的选择。
 
 无论 `Accept` 如何，错误响应都使用 `application/problem+json`（RFC 9457）：
 
@@ -87,4 +87,4 @@ new RuntimeApplicationFactory(
 );
 ```
 
-> **注意**：`authMiddleware` 在路由之前执行。如果想全局应用 Content-Type 强制，请在此处放置。
+> **注意**：`authMiddleware` 在路由之前执行。如果想全局强制检查 Content-Type，请将该检查放在这里。

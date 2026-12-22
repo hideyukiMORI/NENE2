@@ -70,7 +70,7 @@ $row = $this->executor->fetchOne(
 
 ## 添加版本：三步事务
 
-添加版本需要按顺序执行三个操作，并包装在事务中：
+添加版本需要按顺序执行四个操作，并包装在事务中：
 
 ```php
 public function addVersion(int $documentId, string $content, string $now): Document

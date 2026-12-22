@@ -54,7 +54,7 @@ in_progress --approve（最后一步）-----> completed
 in_progress --reject（任意步骤）------> rejected
 ```
 
-已完成和已拒绝的运行在进一步 approve/reject 时返回 409。
+对已完成或已拒绝的运行再次执行 approve/reject 会返回 409。
 
 ## 步骤自动排序
 

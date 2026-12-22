@@ -3,7 +3,7 @@
 > **FT 参考**：FT252（`NENE2-FT/pinverifylog`）——带锁定的 PIN 验证
 > **ATK**：FT252——破解者思维攻击测试（ATK-01 到 ATK-12）
 
-6 位 PIN 的暴力破解防护、时序攻击对策以及管理员解锁的实现指南。解说 HMAC-SHA256 哈希存储、恒定时间比较以及尝试次数锁定。
+6 位 PIN 的暴力破解防护、时序攻击对策以及管理员解锁的实现指南。讲解 HMAC-SHA256 哈希存储、恒定时间比较以及尝试次数锁定。
 
 **FT192 安全性已验证**：VULN-A~L 全部通过 / ATK-01~12 全部通过。
 
@@ -12,7 +12,7 @@
 - 管理员创建 PIN（HMAC-SHA256 哈希存储——不存储明文）
 - 用户验证 PIN（失败次数超过上限则锁定）
 - 管理员解除锁定
-- 尝试历史记录为审计日志
+- 将尝试历史记入审计日志
 
 ## 端点
 
@@ -20,7 +20,7 @@
 |---|---|---|---|
 | `POST` | `/pins` | `X-Admin-Key` | 创建 PIN |
 | `POST` | `/pins/{id}/verify` | — | 验证 PIN |
-| `GET` | `/pins/{id}` | `X-Admin-Key` | 状态确认（剩余尝试次数・锁定期限） |
+| `GET` | `/pins/{id}` | `X-Admin-Key` | 查看状态（剩余尝试次数、锁定期限） |
 | `POST` | `/pins/{id}/unlock` | `X-Admin-Key` | 解除锁定 |
 | `DELETE` | `/pins/{id}` | `X-Admin-Key` | 删除 PIN |
 
@@ -235,7 +235,7 @@ public function toAdminArray(): array
 | SQL 注入（ID） | ATK-06 / VULN-B | `ctype_digit + strlen > 18` 守护 → 422 |
 | 整数溢出 | ATK-07 / VULN-A / VULN-J | `strlen > 18` 守护 |
 | 锁定绕过 | ATK-08 | 锁定检查在尝试之前、DB 持久化 |
-| 解锁后重新攻击 | ATK-09 | 解锁后 attempts = 0 重置（正常行为） |
+| 解锁后重新攻击 | ATK-09 | 解锁后将 attempts 重置为 0（正常行为） |
 | 请求体注入 | ATK-10 / VULN-I | 只接受明确字段 |
 | 管理员密钥时序 | ATK-11 | `hash_equals()` 恒定时间比较 |
 | BIDI/Unicode 标签 | ATK-12 / VULN-L | `mb_strlen` 长度检查，存储通过 PDO 安全进行 |
@@ -247,7 +247,7 @@ public function toAdminArray(): array
 
 ## 相关指南
 
-- [账户锁定](account-lockout.md) — 每账户失败计数・423 设计
+- [账户锁定](account-lockout.md) — 按账户统计失败次数、423 设计
 - [OTP 认证系统](otp-authentication.md) — 相同的锁定模式（只有最新 OTP 有效）
 - [Webhook 签名验证](webhook-signature.md) — `hash_equals()` 模式
-- [数字验证码](numeric-verification-code.md) — 6 位验证码的生成・验证流程
+- [数字验证码](numeric-verification-code.md) — 6 位验证码的生成与验证流程

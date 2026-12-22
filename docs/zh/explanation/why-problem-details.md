@@ -22,15 +22,15 @@ Content-Type: application/problem+json
 
 ### 1. 客户端可以通用地处理错误
 
-了解 RFC 9457 的客户端可以显示任何 RFC 9457 API 的 `title` 和 `status`，无需了解特定应用程序。
+了解 RFC 9457 的客户端可以显示任何 RFC 9457 API 的 `title` 和 `status`，无需了解特定应用程序。`errors` 等应用特定字段属于附加扩展——它们补充细节，而不会破坏通用处理逻辑。
 
 ### 2. `Content-Type: application/problem+json` 是机器可读的
 
-当响应携带 `application/problem+json` 时，客户端知道收到了错误对象。这对 MCP 工具等机器客户端至关重要。
+当响应携带 `application/problem+json` 时，客户端知道收到的是错误对象，而不是部分成功的结果。这一区分对 MCP 工具以及其他在反序列化前检查 Content-Type 的机器客户端很重要。
 
 ### 3. `type` URI 赋予错误稳定的标识
 
-每个问题类型都有一个 URI，如 `https://nene2.dev/problems/validation-failed`。该 URI 稳定、可文档化，且客户端可通过 `type` 字符串进行模式匹配。
+每个问题类型都有一个 URI，如 `https://nene2.dev/problems/validation-failed`。该 URI 是稳定的（即使不同错误共用同一 HTTP 状态码，仍能标识具体错误）、可文档化的（可指向人类可读的文档），也是可匹配的（客户端可按 `type` 字符串分支处理，而无需解析 `title`）。
 
 ### 4. 这是已发布的标准
 
@@ -38,4 +38,4 @@ RFC 9457（RFC 7807 的继承者）是已发布的 IETF 标准，无需为每个
 
 ## `nene2.dev` URI 说明
 
-NENE2 的 `type` URI 目前使用 `https://nene2.dev/problems/...` 作为占位域名。在项目投产前，部署者需要注册该域名或在 `ProblemDetailsResponseFactory` 中替换为项目特定域名。
+NENE2 的 `type` URI 目前使用 `https://nene2.dev/problems/...` 作为占位域名。在项目投产前，部署者应注册 `nene2.dev` 并在该域名上托管问题文档，或在 `ProblemDetailsResponseFactory` 中将基础 URL 替换为项目特定域名。

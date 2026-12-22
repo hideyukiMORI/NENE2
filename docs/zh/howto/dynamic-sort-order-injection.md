@@ -185,5 +185,5 @@ GET /articles?limit=50                         → 200
 | 大小写不敏感比较（`strcasecmp`） | `ORDER BY CREATED_AT` 是有效 SQL，但绕过了大小写敏感测试 |
 | 将 `ORDER BY $sort` 参数化为绑定值 | 大多数 DB 驱动静默地将其视为字面量或抛出错误 |
 | 只校验 `sort`，不校验 `order` 方向 | `order=asc; UNION SELECT ...` 绕过列检查 |
-| 在 PSR-7 解析后信任 `sort[]` 数组 | 用数组注入的 `implode(', ', $sort)` 产生多列 ORDER BY |
+| 在 PSR-7 解析后信任 `sort[]` 数组 | 发生数组注入时，`implode(', ', $sort)` 会产生多列 ORDER BY |
 | 省略 `status` 过滤白名单 | `status=admin' OR '1'='1` 变为 `WHERE status = 'admin' OR '1'='1'` |

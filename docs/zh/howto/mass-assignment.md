@@ -2,7 +2,7 @@
 
 批量赋值是一种漏洞，攻击者在请求体中添加额外字段——例如 `role=admin` 或 `is_active=false`——而服务器在无意间将其持久化。
 
-NENE2 没有 `create($body)` 魔法方法会让这种情况意外触发。即便如此，DTO 白名单模式才是正确且明确的防御手段。
+NENE2 没有那种容易让人无意中触发此问题的 `create($body)` 魔法方法。即便如此，DTO 白名单模式仍是正确且明确的防御手段。
 
 ## 漏洞描述
 
@@ -123,7 +123,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-只从已验证了调用者身份的代码路径调用该 DTO（例如机器 API 密钥、内部服务认证）。绝不暴露直接接受 `AdminCreateUserInput` 的公开 HTTP 端点。
+只从已验证了调用者身份的代码路径中使用该 DTO（例如机器 API 密钥、内部服务认证）。绝不暴露直接接受 `AdminCreateUserInput` 的公开 HTTP 端点。
 
 ## 列表响应使用 `createList()` 而非 `create()`
 

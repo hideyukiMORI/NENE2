@@ -103,7 +103,7 @@ public function findRunning(): ?TimeEntry
 }
 ```
 
-`WHERE end_time IS NULL` — 标准 SQL `NULL` 比较（不是 `= NULL`）。`LIMIT 1` 在不变性被违反时防止返回多行。
+`WHERE end_time IS NULL` — 标准 SQL `NULL` 比较（不是 `= NULL`）。`LIMIT 1` 在不变量被破坏时防止返回多行。
 
 ---
 
@@ -168,7 +168,7 @@ $sql = 'SELECT date(start_time) AS day,
          ORDER BY day DESC';
 ```
 
-`date(start_time)` 从 `start_time` ISO 字符串中提取日历日期。`GROUP BY day` 将同一天的所有已完成条目分组。`ORDER BY day DESC` 最近的日期排在前面。
+`date(start_time)` 从 `start_time` ISO 字符串中提取日历日期。`GROUP BY day` 将同一天的所有已完成条目分组。`ORDER BY day DESC` 让最近的日期排在前面。
 
 `$where` 子句始终以 `['end_time IS NOT NULL']` 开头以排除正在运行的计时器，然后可选地添加 `date(start_time) >= ?` 和 `date(start_time) <= ?` 用于日期范围过滤。
 

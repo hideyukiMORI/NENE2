@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT68（`NENE2-FT/approvallog`）——审批工作流 API
 
-演示一个多步骤审批工作流，请求在定义的状态中流转（草稿→已提交→审核中→已批准/已拒绝）。无效的状态转换返回 409 Conflict。状态机直接编码在 `ApprovalStatus` 背后枚举中，通过 `allowedTransitions()` 方法实现。
+演示一个多步骤审批工作流，请求在定义的状态中流转（草稿→已提交→审核中→已批准/已拒绝）。无效的状态转换返回 409 Conflict。状态机直接编码在 `ApprovalStatus` 带值枚举（backed enum）中，通过 `allowedTransitions()` 方法实现。
 
 ---
 
@@ -24,7 +24,7 @@ Draft ──submit──▶ Submitted ──review──▶ UnderReview
 | `submitted` | 等待分配审核人 |
 | `under_review` | 已分配审核人，正在审核中 |
 | `approved` | 已给予最终批准 |
-| `rejected` | 已拒绝，需填写必填理由 |
+| `rejected` | 已拒绝（必须附带理由） |
 
 已拒绝的请求可以返工（退回到 `draft`）以进行修改和重新提交。已批准的请求没有进一步的状态转换。
 
@@ -154,7 +154,7 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-没有理由的拒绝会被拒绝（422）。没有备注的批准是允许的——`note` 字段对于批准是可选的。
+未填写理由的 reject 请求会返回 422。没有备注的批准是允许的——`note` 字段对于批准是可选的。
 
 ---
 
@@ -191,7 +191,7 @@ CREATE TABLE requests (
 );
 ```
 
-在返工时，可为空的列（`reviewer`、`review_note`、`submitted_at`、`reviewed_at`）被清除为 `NULL`，保持数据库结构整洁而无需添加 `rework_count` 列。
+在返工时，可为空的列（`reviewer`、`review_note`、`reviewed_at`，但不包括 `submitted_at`）被清除为 `NULL`，保持数据库结构整洁而无需添加 `rework_count` 列。
 
 > **增强建议**：添加 `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))` 作为数据库层面的保护措施，与枚举值保持一致。
 
@@ -238,6 +238,6 @@ private function list(ServerRequestInterface $request): ResponseInterface
 ## 相关操作指南
 
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) ——草稿→发布生命周期（更简单的状态机）
-- [`media-watchlist.md`](media-watchlist.md) ——使用 `tryFrom()` 的背后枚举验证
+- [`media-watchlist.md`](media-watchlist.md) ——使用 `tryFrom()` 的带值枚举（backed enum）验证
 - [`add-custom-route.md`](add-custom-route.md) ——POST 动作端点模式
 - [`multi-step-workflow.md`](multi-step-workflow.md) ——通用多步骤工作流模式

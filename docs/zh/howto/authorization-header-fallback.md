@@ -80,7 +80,7 @@ $request = AuthorizationHeaderFallbackMiddleware::apply($request);
 ## 备注
 
 - 头名称是**固定的**（`AuthorizationHeaderFallbackMiddleware::FALLBACK_HEADER`，
-  即 `X-Authorization`）。这是与前端客户端之间的全舰队接线契约，不是可调参数。
+  即 `X-Authorization`）。这是与前端客户端之间在所有部署中统一遵循的接线约定，不是可调参数。
 - 镜像值原样采用（包含 `Bearer <token>`）。令牌校验仍然完全由你的认证中间件
   负责 —— 无效的镜像与无效的标准头以完全相同的方式失败。
 - 优先级始终是：非空的 `Authorization` 获胜；仅当标准头不存在或为空时才查询镜像。

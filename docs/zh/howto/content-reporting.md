@@ -35,7 +35,7 @@ CREATE TABLE reports (
 );
 ```
 
-数据库层面的 `CHECK` 约束即使应用校验被绕过也能强制枚举值有效。
+即使应用层校验被绕过，数据库层面的 `CHECK` 约束也能保证枚举值有效。
 
 ## 端点
 
@@ -84,7 +84,7 @@ $id = $this->repository->createReport(...);
 return $this->responseFactory->create($this->formatReport(...), 201);
 ```
 
-`UNIQUE(reporter_id, article_id)` 在数据库层面作为备份保障。应用先检查以返回友好的响应，但 UNIQUE 约束是安全网。
+`UNIQUE(reporter_id, article_id)` 在数据库层面提供兜底保障。应用先检查以返回友好的响应，但 UNIQUE 约束是安全网。
 
 ## 状态生命周期
 
@@ -149,7 +149,7 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 | 重复举报时返回 409 | 重试安全的幂等性：重复 → 200 附现有举报，而非错误 |
 | 允许从 resolved/dismissed 转换 | 已解决的举报被重新打开；审计跟踪变得不可靠 |
 | 列表/解决操作无审核员角色检查 | 任何用户都能读取所有举报；隐私违规 + 审计绕过 |
-| 向其他用户返回举报者自己的举报 | IDOR——始终检查举报者 === 操作者 或 操作者是审核员 |
+| 将某个举报者的举报返回给其他用户 | IDOR——始终检查举报者 === 操作者 或 操作者是审核员 |
 | 无 `resolution_note` 字段 | 审核员无法说明举报被驳回还是解决的原因 |
 | 无 `resolved_by` 字段 | 无法审计哪个审核员采取了行动 |
 | 仅数据库 CHECK，无应用校验 | 无效理由触发数据库异常；用户收到 500 而非 422 |

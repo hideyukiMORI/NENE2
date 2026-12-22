@@ -31,7 +31,7 @@ if ($note === null) {
 
 ## 2. 在 SQL 层面强制所有权
 
-最安全的模式是在每个查询中都包含 `owner_id`。无论调用者如何使用结果，该方法在物理上都无法返回其他用户的数据。
+最安全的模式是在每个查询中都包含 `owner_id`。无论调用者如何使用结果，该方法都根本无法返回其他用户的数据。
 
 ```php
 public function findByIdAndOwner(int $id, string $ownerId): ?Resource

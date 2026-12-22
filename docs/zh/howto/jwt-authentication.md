@@ -108,13 +108,13 @@ new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/']
 Token algorithm must be HS256.
 ```
 
-这防止了经典的 `alg: none` 绕过攻击，攻击者可以构造无签名的无头令牌。实现自定义验证器时，务必显式强制执行预期算法。
+这可以防止经典的 `alg: none` 绕过攻击，即攻击者伪造未签名的令牌。实现自定义验证器时，务必显式强制执行预期算法。
 
 ---
 
 ## 错误响应
 
-`BearerTokenMiddleware` 返回 401 Problem Details 并自动添加 `WWW-Authenticate` 请求头（RFC 6750）：
+`BearerTokenMiddleware` 返回 401 Problem Details 并自动添加 `WWW-Authenticate` 响应头（RFC 6750）：
 
 ```
 WWW-Authenticate: Bearer realm="NENE2", error="missing_token", error_description="No Bearer token was provided."
@@ -286,7 +286,7 @@ if (strlen($jwtSecret) < 32) {
 
 **风险**：JWT 令牌和密码通过 HTTP 明文传输。
 
-**结论**：⚠️ EXPOSED——生产环境强制使用 HTTPS。通过 `SecurityHeadersMiddleware` 添加 `Strict-Transport-Security` 请求头。
+**结论**：⚠️ EXPOSED——生产环境强制使用 HTTPS。通过 `SecurityHeadersMiddleware` 添加 `Strict-Transport-Security` 响应头。
 
 ---
 

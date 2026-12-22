@@ -1,6 +1,6 @@
 # 内容关联——带类型的 M:N 自引用链接
 
-使用**带 `relation_type` 列的中间表**将文章（或任何资源）相互关联。支持不对称类型（续集 ↔ 前传），自动插入反向关联，以及带有相同反向逻辑的对称类型（related、reference）。
+使用**带 `relation_type` 列的中间表**将文章（或任何资源）相互关联。支持不对称类型（续集 ↔ 前传）并自动插入反向关联，也支持采用相同反向逻辑的对称类型（related、reference）。
 
 **参考实现**：[hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples) 中的 `FT173 relatedlog`
 
@@ -174,7 +174,7 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 DELETE /articles/1/relations/2?type=sequel
 ```
 
-`type` 查询参数是**必填的**——一对资源可以同时有多种关联类型，所以类型用于消除要删除哪条边的歧义。
+`type` 查询参数是**必填的**——一对资源可以同时有多种关联类型，因此需要通过类型来明确要删除哪条边。
 
 ---
 
@@ -196,7 +196,7 @@ src/Article/
 
 | 场景 | 行为 |
 |---|---|
-| 自我关联（`article_id == related_id`） | 422——在处理器中于 DB 之前检查 |
+| 自我关联（`article_id == related_id`） | 422——在访问 DB 之前由处理器检查 |
 | 同一对之间的重复类型 | 409 Conflict |
 | 同一对的不同类型 | 201——有效，作为独立行存储 |
 | 删除不存在的关联 | 404 |

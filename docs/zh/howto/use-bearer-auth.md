@@ -86,7 +86,7 @@ Content-Type: application/problem+json
 
 `WWW-Authenticate` 中的错误代码：
 - `missing_token` — 无 `Authorization` 头部
-- `invalid_token` — 格式错误的 scheme、已过期、签名无效、格式错误、算法错误、`nbf` 在未来
+- `invalid_token` — 错误的 scheme、已过期、签名无效、格式错误、算法错误、`nbf` 在未来
 
 ## `LocalBearerTokenVerifier` 的安全属性
 

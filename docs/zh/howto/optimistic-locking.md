@@ -83,7 +83,7 @@ $this->executor->execute('UPDATE ... SET version = ? ...', [$newVersion, $id, $e
 $this->executor->execute('UPDATE ... SET version = version + 1 ...', [$id, $expectedVersion]);
 ```
 
-`WHERE version = $expectedVersion` 检查是守护；`version = version + 1` 确保新值恰好比通过守护的值多一。
+`WHERE version = $expectedVersion` 检查起防护作用；`version = version + 1` 确保新值恰好比通过该检查的值大 1。
 
 ## 控制器集成
 
@@ -160,7 +160,7 @@ private function serialize(Article $article): array
 |---|---|---|
 | 机制 | `WHERE version = ?` + 0 行检查 | `SELECT ... FOR UPDATE` |
 | 读取阻塞 | 无 | 阻塞其他读取者 |
-| 冲突率 | 低（大多数更新成功） | 高争用可以接受 |
+| 冲突率 | 低（大多数更新成功） | 高（可接受争用） |
 | 重试代价 | 客户端在 409 时重试 | 等待锁释放 |
 | SQLite 支持 | ✅ | ❌（不支持） |
 | 最适合 | 冲突不频繁，UX 驱动的重试 | 高争用，必须成功的操作 |

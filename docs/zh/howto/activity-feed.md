@@ -1,6 +1,6 @@
 # 操作指南：活动动态/时间线 API
 
-> **FT 参考**：FT277（`NENE2-FT/feedlog`）——活动动态：类型白名单事件（9 种类型），每个事件的 JSON 载荷，带 IDOR → 404 保护的用户范围动态，分页限制（最大 100），管理员失败关闭，24 个测试 / 37 个断言全部通过。
+> **FT 参考**：FT277（`NENE2-FT/feedlog`）——活动动态：类型白名单事件（9 种类型），每个事件的 JSON 载荷，带 IDOR → 404 保护的用户范围动态，分页限制（最大 100），管理员校验 fail-closed（失败即拒绝），24 个测试 / 37 个断言全部通过。
 >
 > 同时在 FT219（`NENE2-FT/feedlog` 前身）中进行了验证——对相同模式进行了漏洞评估。
 
@@ -100,7 +100,7 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 
 - **VULN-B**：`in_array(..., strict: true)` 阻止任何不在列表中的事件类型
 - **VULN-C**：IDOR 返回 404，向未授权调用者隐藏动态的存在
-- **VULN-D**：管理员失败关闭——空管理员密钥始终返回 false
+- **VULN-D**：管理员校验 fail-closed（失败即拒绝）——空管理员密钥始终返回 false
 - **VULN-F**：`is_array($payload)` 确保载荷始终是 JSON 对象，而非标量
 - **VULN-G**：`ctype_digit()` 保护 `userId` 路径参数
 - **VULN-I**：`clampInt()` 限制 `limit`（1–100）和 `offset`（0–MAX_INT）的范围
@@ -122,5 +122,5 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 | 不经 JSON 验证直接以 TEXT 存储载荷 | `is_array($payload)` 确保 JSON 对象；标量/数组会破坏下游消费者 |
 | 信任查询字符串中的原始 `limit` | 无上限 → 大数据集上的全表扫描 |
 | 使用不带 `true` 的 `in_array($type, TYPES)` | 松散比较；某些 PHP 版本中 `0 == 'post_created'` 为真 |
-| 错误用户访问动态时返回 403 | 暴露用户存在；使用 404 隐藏用户枚举 |
+| 错误用户访问动态时返回 403 | 暴露用户存在；使用 404 防止用户枚举 |
 | 只在 `user_id` 上建索引 | 复合索引中缺少 `id DESC` 会导致大型动态的 ORDER BY 变慢 |

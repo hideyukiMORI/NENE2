@@ -294,14 +294,14 @@ DELETE FROM categories WHERE id = ?
 ### ATK-07 — 深层链 CTE 深度炸弹 ✅ SAFE
 
 **攻击**：攻击者创建 1000+ 层深的链来耗尽 CTE 递归限制。
-**结果**：SAFE——SQLite 的 CTE 默认递归限制为 1000。非常长的链可能触发此限制。实际上，频率限制和每个请求的节点创建成本使此操作不切实际。在生产部署中添加 `MAX_DEPTH` 保护（例如，拒绝 `depth > 20`）。
+**结果**：SAFE——SQLite 的 CTE 默认递归限制为 1000。非常长的链可能触发此限制。实际上，频率限制和每个请求只能创建一个节点的成本使此操作不切实际。在生产部署中添加 `MAX_DEPTH` 保护（例如，拒绝 `depth > 20`）。
 
 ---
 
 ### ATK-08 — 通过 GET /categories/{id} 枚举 ID 🚫 BLOCKED
 
 **攻击**：攻击者迭代整数 ID 来枚举所有分类，包括他们不应该看到的。
-**结果**：BLOCKED——如果分类是按用户或租户隔离的，授权检查（JWT 租户声明/所有权）保护单个 GET。treelog 演示了公开读访问作为基准；范围限制是授权层的关注点。
+**结果**：BLOCKED——如果分类是按用户或租户隔离的，授权检查（JWT 租户声明/所有权）保护每一个单独的 GET 请求。treelog 演示了公开读访问作为基准；访问范围限制应由授权层负责。
 
 ---
 
@@ -350,7 +350,7 @@ DELETE FROM categories WHERE id = ?
 | ATK-11 | 顺序子树修剪 | ✅ SAFE（有效操作） |
 | ATK-12 | hasChildren + 子节点插入竞争条件 | 🚫 BLOCKED |
 
-**6 BLOCKED，4 SAFE，0 EXPOSED** — 无严重发现。在生产部署中添加插入时的 `MAX_DEPTH` 保护。
+**8 BLOCKED，4 SAFE，0 EXPOSED** — 无严重发现。在生产部署中添加插入时的 `MAX_DEPTH` 保护。
 
 ---
 
@@ -358,7 +358,7 @@ DELETE FROM categories WHERE id = ?
 
 | 反模式 | 风险 |
 |---|---|
-| 每次请求通过计数祖先来计算 depth | O(depth) N+1 查询；使用存储的 `depth` 列 |
+| 每次请求都通过统计祖先数量来计算 depth | O(depth) N+1 查询；使用存储的 `depth` 列 |
 | 允许更新 parent_id（重新关联父节点）而不重新计算子树深度 | 整个子树的存储 `depth` 值变得过时/错误 |
 | 父外键无 `ON DELETE RESTRICT` | 应用 bug 静默产生孤儿子行 |
 | 不存在的分类祖先/后代返回 200 空列表 | 调用者无法区分"无祖先"和"分类不存在" |

@@ -44,7 +44,7 @@ $rows = $db->fetchAll("SELECT * FROM products WHERE id = {$id}");
 $rows = $db->fetchAll('SELECT * FROM products WHERE id = ?', [$id]);
 ```
 
-PDO 的 `?` 占位符将值绑定为类型化参数。值永远不会被插入到 SQL 字符串中。发送 `id = "1; DROP TABLE products; --"` 的攻击者，其全部输入都以字面字符串绑定存储——SQL 不会被修改。
+PDO 的 `?` 占位符将值绑定为类型化参数。值永远不会被插入到 SQL 字符串中。发送 `id = "1; DROP TABLE products; --"` 的攻击者，其全部输入都只会作为字面字符串绑定——SQL 不会被修改。
 
 ### 2. LIKE 通配符注入：参数化通配符
 
@@ -203,7 +203,7 @@ GET /products?q=' AND '1'='1
 GET /products?q=' AND '1'='2
 ```
 
-**观察结果**：两个字符串都作为 LIKE 参数绑定。两个查询都返回名称或描述中包含字面文本 `' AND '1'='1` 的商品。两者都不修改 SQL WHERE 逻辑。两者返回相同（空）结果集。
+**观察结果**：两个字符串都作为 LIKE 参数绑定。两个查询返回的都是名称或描述中包含对应字面文本的商品（第一个查询即 `' AND '1'='1`）。两者都不修改 SQL WHERE 逻辑。两者返回相同（空）结果集。
 
 **结论**：**BLOCKED** — 参数化绑定防止布尔注入。
 
@@ -294,7 +294,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 |---|---|---|
 | WHERE 中的值 | `WHERE id = {$id}` | `WHERE id = ?` 配合 `[$id]` |
 | LIKE 搜索 | `WHERE name LIKE '%{$q}%'` | `WHERE name LIKE '%' \|\| ? \|\| '%'` |
-| ORDER BY 列 | `ORDER BY {$sortField}` | `in_array($sortField, ALLOWED, true)` + 白名单后插入 |
+| ORDER BY 列 | `ORDER BY {$sortField}` | `in_array($sortField, ALLOWED, true)` + 通过后插值 |
 | ORDER BY 方向 | `ORDER BY col {$dir}` | `$dir === 'desc' ? 'DESC' : 'ASC'` |
 | 路径参数 ID | `WHERE id = {$id}` | `(int) $id` + 参数化 |
 

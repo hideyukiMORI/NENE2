@@ -78,7 +78,7 @@ if ($role !== Role::Admin) {
 
 ## `requireAuth()` / `requireRole()` 模式
 
-路由注册器中的可复用辅助方法对：
+路由注册器中的一对可复用的辅助方法：
 
 ```php
 use Nene2\Auth\TokenVerificationException;
@@ -183,7 +183,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 
 ## `Role` 枚举模式
 
-使用支持枚举实现类型安全的角色处理：
+使用回退枚举（backed enum）实现类型安全的角色处理：
 
 ```php
 enum Role: string
@@ -226,7 +226,7 @@ return $this->json->createEmpty(204);
 - [ ] `role` 声明用 `Role::tryFrom()` 解码（不用 `Role::from()`——对未知值抛出异常）
 - [ ] 权限不足返回 403，未认证返回 401（不都返回 401）
 - [ ] `requireRole()` 也调用了 `requireAuth()`——不需要重复的认证检查
-- [ ] 理解 `BearerTokenMiddleware` 排除：排除的路径绕过声明属性
+- [ ] 理解 `BearerTokenMiddleware` 排除：被排除的路径不会获得声明属性
 - [ ] 排除路径上的处理器调用 `requireAuth()` 进行手动令牌验证
 - [ ] 204 响应使用 `createEmpty(204)` 而非 `create(null, 204)`
 - [ ] 理解 JWT 角色缓存：角色变更只在令牌过期后生效

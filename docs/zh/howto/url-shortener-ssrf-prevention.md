@@ -1,8 +1,8 @@
 # 操作指南：带 SSRF 防护的 URL 短链服务
 
-> **FT 参考**：FT337（`NENE2-FT/shortlog`）— 带 SSRF 阻断的 URL 短链服务（私有 IP、回环、链路本地、危险 scheme），slug 验证、大量赋值防护、ISO 8601 日期验证、ReDoS 安全的 limit 解析，50+ tests 全部 PASS。
+> **FT 参考**：FT337（`NENE2-FT/shortlog`）— 带 SSRF 阻断的 URL 短链服务（私有 IP、回环、链路本地、危险 scheme），slug 验证、批量赋值防护、ISO 8601 日期验证、ReDoS 安全的 limit 解析，50+ tests 全部 PASS。
 
-本指南展示如何构建一个只接受安全公开 URL 的 URL 短链服务，同时验证 slug、防止大量赋值，并防范服务器端请求伪造（SSRF）。
+本指南展示如何构建一个只接受安全公开 URL 的 URL 短链服务，同时验证 slug、防止批量赋值，并防范服务器端请求伪造（SSRF）。
 
 ## 数据库结构
 
@@ -249,9 +249,9 @@ X-User-Id: 2
 |---|---|
 | 允许 `http://localhost` 或 `http://127.0.0.1` | 服务器通过短链获取自己的管理端点 |
 | 跳过 DNS 解析检查 | 攻击者注册 `evil.example.com` → A 记录 `10.0.0.1` 绕过 IP 字面量检查 |
-| 允许 `javascript:` scheme | 在任何打开重定向的浏览器中通过短链实现 XSS |
-| 允许 `file://` scheme | 短链服务在创建时获取 URL 则读取 `/etc/passwd` |
+| 允许 `javascript:` scheme | 在任何跟随该重定向的浏览器中通过短链实现 XSS |
+| 允许 `file://` scheme | 如果短链服务在创建时抓取该 URL，就会读取 `/etc/passwd` |
 | 从请求体接受 `click_count` | 攻击者虚增点击指标 |
 | 无 slug 长度/字符集限制 | `slug = "' OR 1=1--"` 通过验证到达 SQL |
 | 使用正则 `/^\d+$/` 进行 limit 验证 | 长混合数字载荷产生 ReDoS |
-| 从请求体返回 `created_at` | 时间篡改破坏审计跟踪 |
+| 从请求体接受 `created_at` | 时间篡改破坏审计跟踪 |

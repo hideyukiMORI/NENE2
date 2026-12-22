@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_post_tags_tag ON post_tags(tag);
 
 **替代方案：JSON 列方式**
 
-标签可以以 JSON 数组存储在 `posts` 表的 TEXT 列中：`tags TEXT NOT NULL DEFAULT '[]'`。这更简单（无需 JOIN），但不支持索引标签查找，并且过滤需要 `json_each()` 或 `json_extract()`。当标签搜索性能重要时，推荐 M:N 连接表。
+标签也可以用 JSON 数组的形式存储在 `posts` 表的 TEXT 列中：`tags TEXT NOT NULL DEFAULT '[]'`。这更简单（无需 JOIN），但不支持索引标签查找，并且过滤需要 `json_each()` 或 `json_extract()`。当标签搜索性能重要时，推荐 M:N 连接表。
 
 ---
 
@@ -187,7 +187,7 @@ $posts = $mode === 'any'
     : $this->repository->findByAllTags($tags);
 ```
 
-未知的 `mode` 值会落入 AND（更安全的默认值——结果更少）。
+未知的 `mode` 值会按 AND 处理（更安全的默认值——结果更少）。
 
 ---
 
@@ -229,7 +229,7 @@ ORDER BY p.created_at DESC
 
 ## AND 与 OR 比较
 
-| 模式 | SQL 模式 | 对 `[php, api]` 与 `[php]` 与 `[js]` |
+| 模式 | SQL 模式 | 标签为 `[php, api]`、`[php]`、`[js]` 的帖子 |
 |------|-------------|-----------------------------------------------|
 | AND（`mode=all`） | `HAVING COUNT(DISTINCT tag) = N` | 只有 `[php, api]` 匹配 `?tags=php,api` |
 | OR（`mode=any`） | `SELECT DISTINCT` | `[php, api]` 和 `[php]` 都匹配 `?tags=php,api` |

@@ -112,7 +112,7 @@ if ((int) $note['user_id'] !== $userId) {
 
 ## 局部更新（PUT）
 
-接受任意字段为 `null` 表示"不修改"：
+任一字段传 `null` 即表示"不修改"：
 
 ```php
 $title    = isset($body['title']) ? trim((string) $body['title']) : null;

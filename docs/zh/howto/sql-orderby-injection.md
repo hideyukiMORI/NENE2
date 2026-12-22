@@ -15,7 +15,7 @@ $stmt->execute([$column, $direction]);
 // 许多数据库驱动将 ORDER BY 参数视为字面量，而不是标识符。
 ```
 
-发送 `?sort=SLEEP(5)` 或 `?sort=(SELECT password FROM users LIMIT 1)` 的攻击者可能造成基于时间的攻击、信息泄露，或揭示数据库架构细节的错误。
+发送 `?sort=SLEEP(5)` 或 `?sort=(SELECT password FROM users LIMIT 1)` 的攻击者可能发动基于时间的攻击、造成信息泄露，或触发暴露数据库结构细节的错误。
 
 ---
 
@@ -157,6 +157,6 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ## 相关
 
-- FT180 — sortlog：SQL ORDER BY 注入和动态排序/过滤防止
+- FT180 — sortlog：SQL ORDER BY 注入和动态排序/过滤防护
 - [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) — URI 编码
 - [PSR-7](https://www.php-fig.org/psr/psr-7/) — `ServerRequestInterface::getQueryParams()`

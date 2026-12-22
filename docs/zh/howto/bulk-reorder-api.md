@@ -1,12 +1,12 @@
 # 操作指南：批量重排序（拖放排序）API
 
-拖放式 UI 在一个请求中发送列表的*整个*新顺序：`[itemC, itemA, itemD, itemB]`。朴素的服务器对每个条目执行一次 `UPDATE`——这会带来 N 次往返，并且如果其中一次失败就会留下一个只应用了一半的顺序。
+拖放式 UI 在一个请求中发送列表的*整个*新顺序：`[itemC, itemA, itemD, itemB]`。朴素的服务端实现会对每个条目执行一次 `UPDATE`——这会带来 N 次往返，并且如果其中一次失败就会留下一个只应用了一半的顺序。
 
-正确的形态是**一个事务**，用服务器分配的值重写每一个 position，并限定在所属者的看板范围内。如何编写取决于一件事：**`position` 是否带有 `UNIQUE (board_id, position)` 约束。**
+正确的做法是使用**一个事务**，用服务器分配的值重写每一个 position，并限定在所属者的看板范围内。如何编写取决于一件事：**`position` 是否带有 `UNIQUE (board_id, position)` 约束。**
 
 > **已验证的坑（FT352）。** SQLite 在 `UPDATE` 应用过程中**逐行**检查 `UNIQUE`。因此*任何*交换 position 的语句——哪怕是对所有行的单条 `CASE WHEN`——都会在中途使两行处于相同的 position 而失败，报错 `UNIQUE constraint failed: items.board_id, items.position`。**只有在 `position` 没有 `UNIQUE` 约束时**，单条语句才足够（§1）。带约束时，你需要在一个事务内进行两阶段写入（§1.1）。可运行的证明见 [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog)。
 
-**前提条件**：一张带有限定到父级（`board_id`、`list_id`……）的整数 `position` 列的表。单条目场景请参见[内容置顶](content-pinning.md)。
+**前提条件**：一张带有整数 `position` 列的表，该列的作用域限定在父级（`board_id`、`list_id`……）之内。单条目场景请参见[内容置顶](content-pinning.md)。
 
 ---
 
@@ -86,7 +86,7 @@ public function reorder(int $boardId, array $orderedIds): void
 }
 ```
 
-`-1 - position` 将 `0,1,2,…` 映射为 `-1,-2,-3,…`——这些值各不相同，不可能与最终的 `0..n-1` 冲突。关于 `transactional()` 规则（在回调*内部*实例化 repository），请参见[使用事务](use-transactions.md)。`reorderlog` 的 `testReorderAdjacentSwapDoesNotCollide` 恰好演练了会让单条语句失败的那种交换。
+`-1 - position` 将 `0,1,2,…` 映射为 `-1,-2,-3,…`——这些值各不相同，不可能与最终的 `0..n-1` 冲突。关于 `transactional()` 规则（在回调*内部*实例化 repository），请参见[使用事务](use-transactions.md)。`reorderlog` 的 `testReorderAdjacentSwapDoesNotCollide` 测试的正是会让单条语句失败的那种交换。
 
 ---
 
@@ -102,7 +102,7 @@ if ($updated !== count($orderedIds)) {
 }
 ```
 
-这一项检查就击败了下方的大部分攻击面：任何属于另一个看板的 id，或者根本不存在的 id，都不会匹配 `WHERE`，因此计数会偏少，整个重排序都会被拒绝。
+仅这一项检查就能化解下文中的大部分攻击面：任何属于另一个看板的 id，或者根本不存在的 id，都不会匹配 `WHERE`，因此计数会偏少，整个重排序都会被拒绝。
 
 > 如果你还要变更相关的行，请将计数检查和 `UPDATE` 包裹在 `transactional()` 中；单条 `UPDATE` 本身已经是原子的。参见[使用事务](use-transactions.md)。
 
@@ -115,7 +115,7 @@ if ($updated !== count($orderedIds)) {
 ### ATK-01 — 重排序一个你并不拥有的看板（IDOR）🚫 BLOCKED
 
 **攻击**：发送一个有效的 `ids` 数组，但 `boardId` 属于另一个用户。
-**结果**：BLOCKED — 在查询之前检查所有权（`board.owner_id === caller`），返回 `404`；即便跳过了该检查，`WHERE board_id = ?` 也匹配不到调用方 id 所属的任何行，因此受影响计数为 0，请求被拒绝。
+**结果**：BLOCKED — 在查询之前检查所有权（`board.owner_id === caller`），返回 `404`；即便跳过了该检查，`WHERE board_id = ?` 也匹配不到调用方提交的那些 id 所指向的任何行，因此受影响计数为 0，请求被拒绝。
 
 ---
 
@@ -192,7 +192,7 @@ if ($updated !== count($orderedIds)) {
 ### ATK-12 — 跨租户看板 id 枚举 🚫 BLOCKED
 
 **攻击**：遍历 `boardId`，通过不同的响应来发现哪些存在。
-**结果**：BLOCKED — 未知和不属于自己的看板都返回完全相同的 `404`；没有计数或计时预言机能区分它们。
+**结果**：BLOCKED — 未知和不属于自己的看板都返回完全相同的 `404`；无法通过计数或计时侧信道区分它们。
 
 ---
 

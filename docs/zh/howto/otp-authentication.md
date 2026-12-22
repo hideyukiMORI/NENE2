@@ -1,6 +1,6 @@
 # 操作指南：OTP 认证系统
 
-> **FT 参考**：FT290（`NENE2-FT/otplog`）——OTP 认证：6 位数字验证码配合 SHA-256 哈希存储，暴力破解锁定（3 次尝试 → 10 分钟），OTP TTL（5 分钟），通过 `used_at` 防重放攻击，会话令牌使用 SHA-256 + 吊销机制，通过 always-202 请求端点防止用户枚举，ATK-01~12 全部通过，35 个测试 / 44 个断言全部通过。
+> **FT 参考**：FT290（`NENE2-FT/otplog`）——OTP 认证：6 位数字验证码配合 SHA-256 哈希存储，暴力破解锁定（3 次尝试 → 10 分钟），OTP TTL（5 分钟），通过 `used_at` 防重放攻击，会话令牌使用 SHA-256 + 吊销机制，通过请求端点始终返回 202 来防止用户枚举，ATK-01~12 全部通过，35 个测试 / 44 个断言全部通过。
 
 本指南展示如何构建无密码 OTP（一次性密码）认证系统，用户收到 6 位数字验证码后将其换取会话令牌。
 
@@ -147,7 +147,7 @@ public function incrementAttempt(int $otpId, string $now): void
 }
 ```
 
-错误验证码达到 `MAX_ATTEMPTS`（3）次后，`locked_until` 被设置为未来 10 分钟。锁定检查发生在任何验证码比较之前，因此锁定期间的尝试不会重置计时器。
+错误验证码达到 `MAX_ATTEMPTS`（3）次后，`locked_until` 被设置为 10 分钟后的时间。锁定检查发生在任何验证码比较之前，因此锁定期间的尝试不会重置计时器。
 
 ## 最新 OTP 优先——新请求使旧 OTP 失效
 
@@ -214,7 +214,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 ### ATK-01 — 暴力破解 OTP 🚫 BLOCKED
 
 **攻击**：按顺序尝试所有 `000000`–`999999` 组合。
-**结论**：🚫 BLOCKED——错误验证码达到 `MAX_ATTEMPTS`（3）次后，`locked_until` 被设置为未来 10 分钟。后续尝试返回 429，直到锁定过期。
+**结论**：🚫 BLOCKED——错误验证码达到 `MAX_ATTEMPTS`（3）次后，`locked_until` 被设置为 10 分钟后的时间。后续尝试返回 429，直到锁定过期。
 
 ---
 
@@ -313,7 +313,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 | ATK-12 | 新请求使旧 OTP 失效 | 🚫 BLOCKED |
 
 **12 BLOCKED，0 EXPOSED**
-基于哈希的存储、暴力破解锁定、`used_at` 重放防护、格式校验以及 always-202 枚举防护涵盖了所有关键 OTP 攻击向量。
+基于哈希的存储、暴力破解锁定、`used_at` 重放防护、格式校验以及始终返回 202 的枚举防护涵盖了所有关键 OTP 攻击向量。
 
 ---
 

@@ -174,4 +174,4 @@ private function signedReq(string $path, array $body): ResponseInterface
 
 ## 参考实现
 
-`../NENE2-FT/paymentlog/` — FT163 字段试验（18 个测试・签名验证・幂等处理・转换守护）
+`../NENE2-FT/paymentlog/` — FT163 实地试验（18 个测试、签名验证、幂等处理、转换守护）

@@ -30,7 +30,7 @@ CREATE INDEX idx_scores_played_at ON scores (played_at);
 | `POST` | `/scores` | 提交单条分数 |
 | `POST` | `/scores/bulk` | 批量提交最多 100 条分数 |
 | `GET` | `/scores` | 列出分数（过滤 + 分页） |
-| `GET` | `/scores/leaderboard` | 按玩家的游戏排行榜 |
+| `GET` | `/scores/leaderboard` | 某款游戏的玩家排行榜 |
 | `GET` | `/scores/{id}` | 获取单条分数 |
 | `DELETE` | `/scores/{id}` | 删除分数 |
 
@@ -223,6 +223,6 @@ LIMIT ?
 | 仅在应用层禁止负分 | `CHECK(score >= 0)` DB 约束是最终防线；应用层校验可被绕过 |
 | 不在事务中逐条插入批量条目 | 部分失败导致一半批次进入 DB；无法区分已提交和未提交 |
 | 在插入循环内部校验批量条目 | 前 N 条已插入后校验才失败；DB 中留有部分数据 |
-| 无 GROUP BY 使用 `score = MAX(score)` | 聚合整个表而不按玩家分组；排行榜结果错误 |
+| 不带 GROUP BY 使用 `score = MAX(score)` | 聚合整个表而不按玩家分组；排行榜结果错误 |
 | 排行榜不加 LIMIT 返回所有玩家 | 无上限的全表扫描和排序；大分数表存在 DoS 风险 |
 | 在 PHP 中获取所有分数计算 `best_score` | 每位玩家 O(N)；应使用 SQL `MAX()` 聚合 |

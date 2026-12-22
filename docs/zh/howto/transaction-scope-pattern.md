@@ -121,7 +121,7 @@ public function decrement(int $productId, int $qty): void
 }
 ```
 
-先读后写模式（`getStock()` + `UPDATE`）本身不是原子的——并发请求可能读取相同的库存并都成功。在生产环境中，使用 `SELECT ... FOR UPDATE`（MySQL）或 `UPDATE ... WHERE stock >= ?` 作为乐观检查：
+先读后写模式（`getStock()` + `UPDATE`）本身不是原子的——并发请求可能读取相同的库存并都成功。在生产环境中，使用 `SELECT ... FOR UPDATE`（MySQL）锁定该行，或使用 `UPDATE ... WHERE stock >= ?` 作为乐观检查：
 
 ```sql
 UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
@@ -208,7 +208,7 @@ foreach ($body['items'] as $i => $item) {
 | 在回调内部创建 Repository | 在类构造时注入 Repository |
 | 将回调中的 `$executor` 传给新 Repository | 使用构造函数中注入的 `$this->executor` |
 | 让异常传播以触发回滚 | 在回调内部静默捕获异常 |
-| 从回调返回值 | 在需要插入 ID 时返回 `void` |
+| 从回调返回值 | 需要新插入记录的 ID 时却返回 `void` |
 
 ---
 

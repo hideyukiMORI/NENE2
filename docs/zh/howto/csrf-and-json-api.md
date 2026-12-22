@@ -84,7 +84,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 }
 ```
 
-在中间件栈中的 CORS 之后注册（参见 CLAUDE.md 第 5 节了解排序）。
+在中间件栈中将其注册在 CORS 之后（顺序参见 CLAUDE.md 第 5 节）。
 
 ### 方案三：CSRF 令牌
 
@@ -96,7 +96,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 |------|---------|------------|
 | `Authorization` 头中的 Bearer JWT | 无——头不会自动发送 | 无需操作 |
 | Cookie 会话，SameSite=Strict | 极低 | 保持 `SameSite=Strict` |
-| Cookie 会话，无 SameSite | 高 | 添加 `SameSite` 或 Origin 执行 |
+| Cookie 会话，无 SameSite | 高 | 添加 `SameSite` 或强制校验 Origin |
 | 自定义头中的 API 密钥 | 无——自定义头不会自动发送 | 无需操作 |
 
 最简单的方法：使用 NENE2 内置的 Bearer JWT 认证，避免为 API 端点使用基于 cookie 的会话。

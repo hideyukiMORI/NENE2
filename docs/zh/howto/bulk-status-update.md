@@ -90,7 +90,7 @@ HTTP 状态始终是 `200 OK`——即使所有项目都失败。调用者必须
 
 ## 同构批量更新（`PATCH /tasks/done`）
 
-所有 ID 在单个 `UPDATE ... WHERE id IN (?)` 中移动到相同的目标状态：
+所有 ID 通过单条 `UPDATE ... WHERE id IN (?)` 变更为同一目标状态：
 
 ```php
 // 请求体：{"ids": [1, 2, 3]}
@@ -131,7 +131,7 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 
 ## 状态白名单（背后枚举）
 
-`TaskStatus` 是一个带四个 case 的背后字符串枚举：
+`TaskStatus` 是一个带四个 case 的字符串回退枚举（backed enum）：
 
 ```php
 enum TaskStatus: string
@@ -174,7 +174,7 @@ CREATE TABLE tasks (
 
 **观察结果**：`200 OK`——不需要令牌。
 
-**结论**：**EXPOSED**（FT85 演示设计如此）。生产环境添加认证和授权。将批量变更限制为任务所有者或管理员角色。
+**结论**：**EXPOSED**（FT85 演示设计如此）。生产环境中应添加认证和授权。将批量变更限制为任务所有者或管理员角色。
 
 ---
 
@@ -236,7 +236,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：项目被添加到 `$failed`，错误为 `'error' => 'invalid status value'`。`TaskStatus::tryFrom("hacked")` 返回 `null`。
 
-**结论**：**BLOCKED**——背后枚举 `tryFrom()` 拒绝未知值。
+**结论**：**BLOCKED**——回退枚举的 `tryFrom()` 拒绝未知值。
 
 ---
 
@@ -265,7 +265,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：两次更新都成功。第二次 UPDATE 覆盖第一次——任务最终为 `cancelled`。没有去重。
 
-**结论**：**设计接受**——最后写入优先的语义对于简单的任务管理是一致的。如果应该拒绝冲突，处理前对 `ids` 去重并对重复返回错误。
+**结论**：**ACCEPTED BY DESIGN**——最后写入优先的语义对于简单的任务管理是一致的。如果应该拒绝冲突，处理前检查 `ids` 中是否有重复项，如有则返回错误。
 
 ---
 
@@ -293,7 +293,7 @@ if (count($updates) > $maxBatchSize) {
 
 **观察结果**：`{"requested": 2, "updated": 0, "ids": []}` ——没有错误，没有任务不存在的提示。
 
-**结论**：**设计接受**——部分成功模型。在 API 规范中记录此行为。如果调用者需要区分"没有此任务"和"任务已处于目标状态"，响应可以包含 `not_found` 列表。
+**结论**：**ACCEPTED BY DESIGN**——部分成功模型。在 API 规范中记录此行为。如果调用者需要区分"没有此任务"和"任务已处于目标状态"，响应可以包含 `not_found` 列表。
 
 ---
 
@@ -317,9 +317,9 @@ if (count($updates) > $maxBatchSize) {
 | V-04 | 非整数 ID | BLOCKED |
 | V-05 | 无效状态值 | BLOCKED |
 | V-06 | 空数组 | BLOCKED |
-| V-07 | 批次中的重复 ID | 设计接受 |
+| V-07 | 批次中的重复 ID | ACCEPTED BY DESIGN |
 | V-08 | 负数/零 ID | BLOCKED |
-| V-09 | 不存在的任务被静默跳过 | 设计接受 |
+| V-09 | 不存在的任务被静默跳过 | ACCEPTED BY DESIGN |
 | V-10 | 并发批量更新 | BLOCKED |
 
 **生产前需要修复的真实漏洞**：

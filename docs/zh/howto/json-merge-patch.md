@@ -2,7 +2,7 @@
 
 **FT178 — patchlog**
 
-通过 ETag 实现乐观锁、不可变字段保护和 V.php 集成，实现 PATCH（RFC 7396 JSON Merge Patch）和 PUT 语义。
+实现 PATCH（RFC 7396 JSON Merge Patch）和 PUT 语义，并结合基于 ETag 的乐观锁、不可变字段保护和 V.php 集成。
 
 ---
 
@@ -103,7 +103,7 @@ if ($ifMatch !== '' && $ifMatch !== $doc->etag()) {
 }
 ```
 
-**If-Match 缺失**：无冲突检查的乐观更新（最后写入获胜）。
+**If-Match 缺失**：不做冲突检查直接更新（最后写入获胜）。
 **If-Match 存在且匹配**：安全的并发更新。
 **If-Match 存在但已过期**：412——客户端必须重新获取并重试。
 

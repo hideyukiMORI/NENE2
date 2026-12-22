@@ -1,7 +1,7 @@
 # 等待列表管理
 
 基于位置的等待列表（顺序等待）实现指南。
-涵盖动态位置计算、状态机、IDOR 防止和管理员专用端点。
+涵盖动态位置计算、状态机、IDOR 防护和管理员专用端点。
 
 ## 概述
 
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id` 上的 `UNIQUE` 约束保证每用户一条条目。
+`user_id` 上的 `UNIQUE` 约束保证每个用户只有一条记录。
 不设置位置列（动态计算）。
 
 ## 动态位置计算
@@ -98,7 +98,7 @@ enum WaitlistStatus: string
 ## IDOR 防止
 
 用户端端点（`/waitlist/me`）通过 `X-User-Id` 头部只能获取**自己的条目**。
-路径中没有传入其他用户 `user_id` 的空间，响应中也不包含 `user_id`。
+路径中无法传入其他用户的 `user_id`，响应中也不包含 `user_id`。
 
 ```php
 /** 用户端响应（不含 user_id） */

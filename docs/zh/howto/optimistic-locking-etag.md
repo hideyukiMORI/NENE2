@@ -170,7 +170,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-06 — 通过 If-Match 的请求头注入 🚫 BLOCKED
 
 **攻击**：攻击者发送 `If-Match: "v1"\r\nX-Admin: true` 以注入响应头。
-**结论**：🚫 BLOCKED——PSR-7 请求头解析从头值中去除 CR/LF。注入的请求头永远不会到达应用层。
+**结论**：🚫 BLOCKED——PSR-7 请求头解析从请求头值中去除 CR/LF。注入的请求头永远不会到达应用层。
 
 ---
 
@@ -191,14 +191,14 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-09 — 重放之前成功的 ETag 🚫 BLOCKED
 
 **攻击**：成功更新（`v1→v2`）后，攻击者重放 `If-Match: "v2"` 进行另一次更新。
-**结论**：🚫 BLOCKED——这是有效行为——攻击者拥有当前令牌。问题是第三方不应能使用另一个用户的令牌。授权（所有权检查）是守护；ETag 只防止并发冲突。
+**结论**：🚫 BLOCKED——这是有效行为——攻击者拥有当前令牌。需要防范的是：第三方不应能使用另一个用户的令牌。起防护作用的是授权（所有权检查）；ETag 只防止并发冲突。
 
 ---
 
 ### ATK-10 — 版本计数器溢出 🚫 BLOCKED
 
 **攻击**：通过数百万次更新强制版本计数器溢出。
-**结论**：🚫 BLOCKED——PHP 整数为 64 位（最大约 9.2 × 10^18）。实际上达到溢出是不可行的。速率限制防护针对快速更新循环。
+**结论**：🚫 BLOCKED——PHP 整数为 64 位（最大约 9.2 × 10^18）。实际上达到溢出是不可行的。速率限制可防范快速的更新循环。
 
 ---
 

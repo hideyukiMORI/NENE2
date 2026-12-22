@@ -1,6 +1,6 @@
 # 操作指南：使用 HMAC-SHA256 进行 Webhook 签名验证
 
-> **FT 参考**：FT260（`NENE2-FT/hmaclog`）— Webhook 签名验证：HMAC-SHA256、时序安全比较、重放攻击防止
+> **FT 参考**：FT260（`NENE2-FT/hmaclog`）— Webhook 签名验证：HMAC-SHA256、时序安全比较、重放攻击防护
 > **ATK**：FT260 — 攻击者思维攻击测试（ATK-01 至 ATK-12）
 
 演示如何使用 Stripe 风格的 HMAC-SHA256 签名验证传入的 webhook 请求。
@@ -43,7 +43,7 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 
 时间戳包含在 HMAC 计算中。这意味着：
 - 有效签名只对其计算的 body 有效（篡改 body 会破坏签名）。
-- 有效签名只在生成时的那一刻有效（重放旧的有效签名即使 HMAC 正确也会失败时间戳检查）。
+- 签名仅在其生成时间前后的短时间窗口内才会被接受（即使 HMAC 正确，重放旧的有效签名也无法通过时间戳检查）。
 
 ---
 
@@ -202,7 +202,7 @@ X-Webhook-Signature: t=<timestamp-from-10-minutes-ago>,v1=<valid-hmac>
 **观察结果**：`checkTimestamp($timestamp)` 计算 `abs(time() - $timestamp)`。
 10 分钟 = 600 秒 > 300 秒容忍度。抛出 `SignatureException`。返回 401。
 
-**判定**：**BLOCKED** — 重放攻击被 300 秒时间戳容忍度击败。
+**判定**：**BLOCKED** — 300 秒的时间戳容忍窗口可挫败重放攻击。
 
 ---
 
@@ -316,7 +316,7 @@ X-Webhook-Signature: t=<now>,v1=abc,def
 
 **观察结果**：验证器计算 `hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret)`。`hash_hmac()` 处理任意大输入；输出始终为 64 个十六进制字符。在验证器层没有应用显式大小限制。如果签名有效且时间戳是新鲜的，100 MB 的 body 将被接受。
 
-**判定**：**EXPOSED** — webhook 端点没有请求大小限制。在上游添加请求大小中间件（例如 1 MB 限制）以防止资源耗尽。验证器不应负责大小限制——这是外层中间件层的关注点。
+**判定**：**EXPOSED** — webhook 端点没有请求大小限制。在上游添加请求大小中间件（例如 1 MB 限制）以防止资源耗尽。验证器不应负责大小限制——这应由外层中间件层负责。
 
 ---
 
@@ -351,7 +351,7 @@ Bearer token 只证明发送者知道该 token。HMAC-SHA256 证明发送者知�
 
 ### 为什么将时间戳绑定到 HMAC payload？
 
-如果签名只是 `HMAC(body)`，捕获有效请求的攻击者可以无限期重放它。通过签名 `"<timestamp>.<body>"`，每个签名只在 300 秒窗口内有效，且只对其计算的确切 body 有效。
+如果签名只是 `HMAC(body)`，捕获有效请求的攻击者可以无限期重放它。通过对 `"<timestamp>.<body>"` 进行签名，每个签名只在 300 秒窗口内有效，且只对计算它时所用的那份 body 有效。
 
 ### 为什么使用 `hash_equals()` 而不是 `===`？
 
@@ -361,6 +361,6 @@ PHP 的 `===` 是短路比较：一旦两个字符不同就停止。攻击者可
 
 ## 相关指南
 
-- [`pin-verification-lockout.md`](pin-verification-lockout.md) — PIN 存储 + 锁定的 `hash_equals()` 和 HMAC-SHA256
+- [`pin-verification-lockout.md`](pin-verification-lockout.md) — 用于 PIN 存储与锁定的 `hash_equals()` 和 HMAC-SHA256
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — 攻击者思维 ATK 评估模式
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — 作为签名验证补充的限流

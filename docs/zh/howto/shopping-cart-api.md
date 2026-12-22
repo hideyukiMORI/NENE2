@@ -54,7 +54,7 @@ CREATE TABLE cart_items (
 - `UNIQUE (user_id, product_id)` — 每个（用户，商品）对一行。重复添加同一商品会累加数量，而不是插入重复行。
 - `price INTEGER` — 以最小货币单位存储（例如：分）。货币金额永远不用 `FLOAT`。
 - `quantity INTEGER CHECK (quantity > 0)` — 零数量的行会被删除，不会存储。
-- `cart_items.price` 无外键——价格在查询时从 `products.price` 通过 JOIN 读取，不存储在购物车中。如果商品价格变更，购物车会反映新价格。
+- 没有 `cart_items.price` 列——价格在查询时从 `products.price` 通过 JOIN 读取，不存储在购物车中。如果商品价格变更，购物车会反映新价格。
 
 ---
 
@@ -86,7 +86,7 @@ public function addItem(int $userId, int $productId, int $quantity, string $now)
 }
 ```
 
-先 SELECT 再 INSERT/UPDATE 的模式避免了 `INSERT OR REPLACE`（会改变 `id` 和 `added_at`），也避免了 `ON CONFLICT DO UPDATE`（跨 DB 引擎兼容性差）。`UNIQUE (user_id, product_id)` 约束仍然保护不受竞争条件导致的重复 INSERT 影响。
+先 SELECT 再 INSERT/UPDATE 的模式避免了 `INSERT OR REPLACE`（会改变 `id` 和 `added_at`），也避免了 `ON CONFLICT DO UPDATE`（跨 DB 引擎兼容性差）。`UNIQUE (user_id, product_id)` 约束仍可防止竞争条件导致的重复 INSERT。
 
 响应状态：商品为新增时返回 `201 Created`；在已有商品上累加数量时返回 `200 OK`。
 
@@ -296,7 +296,7 @@ $res = $this->req('GET', '/cart', ['X-User-Id' => '2']);
 $this->assertSame(0, $this->json($res)['count']);
 ```
 
-> **SQLite 外键注意事项**：`PdoConnectionFactory` 设置了 `PRAGMA foreign_keys = ON`。通过独立 PDO 实例填充测试数据时，同样要在那个连接上设置相同的 pragma——否则 JOIN 会静默丢弃其外键目标是通过不同连接句柄插入的行。
+> **SQLite 外键注意事项**：`PdoConnectionFactory` 设置了 `PRAGMA foreign_keys = ON`。通过独立 PDO 实例填充测试数据时，同样要在那个连接上设置相同的 pragma——否则，如果某些行的外键目标是通过另一个连接句柄插入的，JOIN 会静默丢弃这些行。
 
 ---
 

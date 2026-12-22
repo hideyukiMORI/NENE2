@@ -101,7 +101,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### If-Match: * 通配符
 
-客户端可以发送 `If-Match: *` 表示"只要资源存在就继续"。`ConditionalWriteHelper` 无条件通过此请求。**调用者负责在资源不存在时返回 404**——先获取记录，用 404 保护。
+客户端可以发送 `If-Match: *` 表示"只要资源存在就继续"。`ConditionalWriteHelper` 无条件通过此请求。**调用者负责在资源不存在时返回 404**——先获取记录，记录不存在时返回 404。
 
 ### 使 If-Match 可选
 

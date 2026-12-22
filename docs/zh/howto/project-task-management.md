@@ -144,7 +144,7 @@ public function update(int $projectId, int $taskId, ?string $title, ?string $sta
 }
 ```
 
-null 合并运算符 `??` 将提供的值与现有记录合并。始终执行单次 `UPDATE`（无需动态列列表）——字段不存在时，现有值简单地替代自身。
+null 合并运算符 `??` 将提供的值与现有记录合并。始终执行单次 `UPDATE`（无需动态列列表）——字段不存在时，只是把现有值原样写回。
 
 ---
 
@@ -162,7 +162,7 @@ if (isset($body['priority'])) {
 }
 ```
 
-`is_numeric()` 会通过 `"1"` 和 `1.0`——对于仅限整数的严格校验，使用 `is_int()`。注意：`priority` 在创建时可选（默认为 `0`）；在 PATCH 时，同样的检查适用于 `array_key_exists('priority', $body)` 块内部。
+`is_numeric()` 会放行 `"1"` 和 `1.0`——对于仅限整数的严格校验，使用 `is_int()`。注意：`priority` 在创建时可选（默认为 `0`）；在 PATCH 时，同样的检查适用于 `array_key_exists('priority', $body)` 块内部。
 
 ---
 

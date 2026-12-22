@@ -181,7 +181,7 @@ $this->db->fetchAll(
 
 **影响**：攻击者可以枚举作者可能不打算公开的草稿内容历史。
 
-**结论**：**EXPOSED**——按所有权范围所有读取：只有文章所有者（或具有明确读取权限的角色）才能查看版本历史。
+**结论**：**EXPOSED**——对所有读取操作按所有权限定范围：只有文章所有者（或具有明确读取权限的角色）才能查看版本历史。
 
 ---
 
@@ -189,7 +189,7 @@ $this->db->fetchAll(
 
 **风险**：`update()` 读取 `current_version`，在 PHP 中递增，然后写回。读写序列没有事务或行锁保护。
 
-**攻击**：两个并发的 `PUT /articles/1` 请求都读取 `current_version = 3`。两者都计算出 `nextVersion = 4`。一个成功（插入版本 4）；另一个因 `UNIQUE(article_id, version)` 约束失败——但 `UPDATE articles` 可能已经成功，为两者都将 `current_version` 设置为 4，而历史记录中只有一条版本记录。
+**攻击**：两个并发的 `PUT /articles/1` 请求都读取 `current_version = 3`。两者都计算出 `nextVersion = 4`。一个成功（插入版本 4）；另一个因 `UNIQUE(article_id, version)` 约束失败——但两个请求的 `UPDATE articles` 可能都已成功，各自将 `current_version` 设置为 4，而历史记录中只有一条版本记录。
 
 **结论**：**EXPOSED**——将 `find` + `UPDATE` + `INSERT` 包裹在数据库事务中。使用 `UPDATE articles SET current_version = current_version + 1` 进行原子递增。
 

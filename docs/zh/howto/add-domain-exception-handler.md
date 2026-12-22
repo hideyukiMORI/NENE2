@@ -117,7 +117,7 @@ $router->get('/orders/{id}', static function (ServerRequestInterface $request) u
 如果领域异常产生了 **500 Internal Server Error** 而非预期的 4xx 响应，最常见的原因是处理器缺失或注册错误：
 
 1. **处理器未添加到 `domainExceptionHandlers`**——再次检查处理器类是否包含在传递给 `RuntimeApplicationFactory` 的数组中。
-2. **`supports()` 方法不匹配**——确保 `supports()` 检查的是实际抛出的精确异常类。如果抛出的异常是子类而 `supports()` 使用 `instanceof ExactClass`，子类异常仍会匹配。但如果类层次结构相反（处理器检查父类，异常属于不同分支），则没有处理器会匹配。
+2. **`supports()` 方法不匹配**——确保 `supports()` 检查的是实际抛出的正确异常类。如果抛出的异常是子类而 `supports()` 使用 `instanceof ExactClass`，子类异常仍会匹配。但如果类层次结构相反（处理器检查父类，异常属于不同分支），则没有处理器会匹配。
 3. **处理器已注册但顺序错误**——处理器按顺序尝试。如果一个捕获所有异常的处理器排在第一位，且其 `supports()` 范围太广，它可能会吞掉本应由后面处理器处理的异常。
 
 快速诊断方法：在 `supports()` 检查之前临时添加 `error_log(get_class($exception))` 来打印实际的异常类名。

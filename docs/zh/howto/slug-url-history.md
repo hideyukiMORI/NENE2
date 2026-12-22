@@ -182,7 +182,7 @@ GET /articles/9999/slug-history → 404
 ### V-01 — 通过 Slug 的路径遍历 ✅ SAFE
 
 **风险**：攻击者发送 `GET /articles/by-slug/../../../etc/passwd` 来遍历服务器目录。
-**结论**：SAFE — Slug 查找使用绑定参数的 SQL `WHERE slug = ?`。路径段从不被解释为文件系统路径。HTTP 层在到达控制器之前会规范化路径中的 `../`。
+**结论**：SAFE — Slug 查找使用绑定参数的 SQL `WHERE slug = ?`。路径段从不被解释为文件系统路径。路由在请求到达控制器之前解析路径；URL 路径中的 `../` 由 HTTP 层进行规范化。
 
 ---
 
@@ -216,7 +216,7 @@ GET /articles/9999/slug-history → 404
 
 ### V-06 — Slug 冲突滥用（顺序计数器耗尽） ⚠️ EXPOSED
 
-**风险**：攻击者创建数千篇标题为"popular"的文章来占用"popular-2"到"popular-9999"，然后删除它们——或迫使昂贵的计数器扫描。
+**风险**：攻击者创建数千篇标题为"popular"的文章来占用"popular-2"到"popular-9999"，然后删除它们——或迫使系统执行开销很大的计数器扫描。
 **结论**：EXPOSED — 文章创建没有限流。`makeUnique` 计数器扫描需要 O(n) 次 DB 查询。缓解方案：对每个用户限制 POST /articles 的频率；将 slug 计数器上限设为合理值（例如 99）；超过阈值后使用随机后缀。
 
 ---

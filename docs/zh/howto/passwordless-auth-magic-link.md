@@ -1,6 +1,6 @@
 # 无密码认证（Magic Link）
 
-无密码认证（Magic Link）的实现指南。本文解说仅凭邮箱地址即可认证的一次性链接系统的安全设计模式。
+无密码认证（Magic Link）的实现指南。本文讲解仅凭邮箱地址即可完成认证的一次性链接系统的安全设计模式。
 
 ## 概述
 
@@ -168,7 +168,7 @@ public function findOrCreateUser(string $email, string $now): int
 
 ## Magic Link 有效期
 
-- **Magic Link**：15 分钟（900 秒）——给用户开启邮件并点击链接留有余地
+- **Magic Link**：15 分钟（900 秒）——给用户留出打开邮件并点击链接的时间
 - **Session Token**：24 小时（86400 秒）——常规 API 会话
 
 ```php
@@ -180,5 +180,5 @@ $sessionExpiresAt = date('c', time() + 86400);  // 会话：24 小时
 
 - **邮件发送**：本 FT 中将 `token` 包含在响应中（用于测试）。生产环境中应通过 SMTP 发送到用户的邮箱，并从响应中删除令牌。
 - **速率限制**：对 `/auth/request` 的请求按 IP / 邮箱进行速率限制。
-- **旧的未使用链接失效**：当同一邮箱多次调用 `/auth/request` 时，考虑显式使旧的未使用链接失效。
+- **使旧的未使用链接失效**：当同一邮箱多次调用 `/auth/request` 时，考虑显式使旧的未使用链接失效。
 - **必须使用 HTTPS**：Magic Link 令牌包含在 URL 参数中，因此必须使用 HTTPS（防止中间人攻击）。

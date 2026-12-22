@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT238（`NENE2-FT/contactlog`）——联系人管理 API
 
-演示一个联系人管理 API，具有所有者范围的 CRUD、多对多联系人分组系统、`LIKE` 全文搜索结合 `EXISTS` 分组过滤，以及由 `DatabaseConstraintException` 处理支持的幂等分组成员操作。
+演示一个联系人管理 API，具有所有者范围的 CRUD、多对多联系人分组系统、`LIKE` 全文搜索结合 `EXISTS` 分组过滤，以及通过处理 `DatabaseConstraintException` 实现的幂等分组成员操作。
 
 ---
 
@@ -76,7 +76,7 @@ public function findById(int $id, string $ownerId): ?Contact
 }
 ```
 
-请求 `/owners/alice/contacts/5`，而联系人 5 属于 `bob` 时，返回 `null` → `404 Not Found`。调用者无法区分"不存在"和"不是你的"——这防止了 ID 存在性的确认。
+请求 `/owners/alice/contacts/5`，而联系人 5 属于 `bob` 时，返回 `null` → `404 Not Found`。调用者无法区分"不存在"和"不是你的"——从而防止调用者确认某个 ID 是否存在。
 
 ---
 

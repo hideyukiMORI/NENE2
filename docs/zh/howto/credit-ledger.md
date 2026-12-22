@@ -61,7 +61,7 @@ public function balance(string $userId): int
 
 `COALESCE(..., 0)` 处理用户没有交易的情况——SQL 中空集的 `SUM` 返回 `NULL`，虽然会被转换为 `0`，但 `COALESCE` 使意图更明确。
 
-`user_id` 上的索引确保 `SUM` 聚合只扫描该用户的行。对于大型账本，带乐观锁或事件溯源快照的缓存余额列值得考虑（参见 `add-optimistic-locking.md`）。
+`user_id` 上的索引确保 `SUM` 聚合只扫描该用户的行。对于大型账本，可以考虑增加一个带乐观锁或事件溯源快照的缓存余额列（参见 `add-optimistic-locking.md`）。
 
 ---
 
@@ -154,7 +154,7 @@ if ($amount <= 0) {
 }
 ```
 
-`is_int()` 严格检查拒绝 JSON 浮点数（`1.5`）和字符串（`"10"`）。数据库层面的 `CHECK(amount > 0)` 作为备用，但在应用层拒绝可以提供结构化的 Problem Details 响应而非数据库错误。
+`is_int()` 严格检查拒绝 JSON 浮点数（`1.5`）和字符串（`"10"`）。数据库层面的 `CHECK(amount > 0)` 作为兜底，但在应用层拒绝可以提供结构化的 Problem Details 响应而非数据库错误。
 
 ---
 

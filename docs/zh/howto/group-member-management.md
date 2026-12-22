@@ -1,6 +1,6 @@
 # 操作指南：群组成员管理
 
-> **FT 参考**：FT291（`NENE2-FT/grouplog`）——群组成员资格：MemberRole 枚举（owner/admin/member），UNIQUE(group_id, user_id)，群主不可被移除防护，跨群组 IDOR 防护，`canManageMembers()`/`canChangeRoles()` 角色层级，VULN-A 至 VULN-L 全部通过，38 个测试 / 101 个断言全部通过。
+> **FT 参考**：FT291（`NENE2-FT/grouplog`）——群组成员资格：MemberRole 枚举（owner/admin/member），UNIQUE(group_id, user_id)，防止移除所有者的防护，跨群组 IDOR 防护，`canManageMembers()`/`canChangeRoles()` 角色层级，VULN-A 至 VULN-L 全部通过，38 个测试 / 101 个断言全部通过。
 
 本指南展示如何构建基于角色的群组成员管理系统——所有者、管理员和成员具有不同级别的权限。
 
@@ -118,7 +118,7 @@ if ($targetRole === MemberRole::Owner) {
 }
 ```
 
-群主受到移除保护。所有权转让需要专用端点。
+所有者受到保护，无法被移除。所有权转让需要专用端点。
 
 ## 主动离开 vs 管理员移除
 
@@ -268,5 +268,5 @@ if ($role === null || $role === MemberRole::Owner) {
 | 允许移除群主 | 群组失去其管理用户 |
 | 无 `UNIQUE(group_id, user_id)` | 同一用户被添加两次；重复成员资格记录 |
 | 仅对 X-User-Id 进行 `is_numeric()` 检查 | `"1.5"` 通过 `is_numeric`；使用 `(int)` 转换 + 对 DB 进行验证 |
-| 检查操作者自己群组（而非目标群组）的成员资格 | 跨群组 IDOR：群组 A 的所有者修改群组 B |
+| 检查操作者自己所在群组（而非目标群组）的成员资格 | 跨群组 IDOR：群组 A 的所有者修改群组 B |
 | 允许管理员更改角色 | 管理员将自己晋升为所有者；角色层级绕过 |
