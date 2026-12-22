@@ -159,7 +159,7 @@ private function serialize(Article $article): array
 | | Optimiste | Pessimiste |
 |---|---|---|
 | Mécanisme | `WHERE version = ?` + vérification du cas 0 ligne | `SELECT ... FOR UPDATE` |
-| Blocage en lecture | Aucun | Bloque les autres lecteurs |
+| Blocage en lecture | Aucun | Bloque les autres lectures verrouillantes et les écritures |
 | Taux de conflit adapté | Faible (la plupart des mises à jour réussissent) | Élevé (la contention est acceptable) |
 | Coût de réessai | Le client réessaie en cas de 409 | Attend la libération du verrou |
 | Support SQLite | ✅ | ❌ (non supporté) |

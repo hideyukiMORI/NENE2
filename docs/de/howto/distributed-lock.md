@@ -1,6 +1,6 @@
 # How-to: Verteilte Sperre
 
-> **FT-Referenz**: FT288 (`NENE2-FT/distlocklog`) — Verteilte Sperre: UNIQUE(resource)-DB-Constraint, Eigentümerverifizierung, TTL-basierter Ablauf, beabsichtigter erneuter Erwerb abgelaufener Sperren, ReleaseResult-Enum (Released/NotFound/Forbidden), 403 bei Eigentümer-Nichtübereinstimmung, 16 Tests / 27 Assertions bestanden.
+> **FT-Referenz**: FT288 (`NENE2-FT/distlocklog`) — Verteilte Sperre: UNIQUE(resource)-DB-Constraint, Eigentümerverifizierung, TTL-basierter Ablauf, beabsichtigter erneuter Erwerb abgelaufener Sperren, ReleaseResult-Enum (Released/NotFound/Forbidden), 403 bei Eigentümer-Nichtübereinstimmung, 16 Tests / 27 Assertions PASS.
 >
 > **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 
@@ -33,7 +33,7 @@ CREATE TABLE distributed_locks (
 | `DELETE` | `/locks/{resource}` | Sperre freigeben |
 | `POST` | `/locks/{resource}/renew` | TTL verlängern |
 
-## Aneignungslogik
+## Logik zum Erwerben der Sperre
 
 ```php
 public function acquire(string $resource, string $owner, string $expiresAt, string $now): ?LockRecord
@@ -89,7 +89,7 @@ enum ReleaseResult
 
 Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match` alle Fälle behandelt.
 
-## Aneignungsantwort
+## Antwort beim Erwerben
 
 ```php
 // Erfolg:
@@ -105,7 +105,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 
 ## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
-### ATK-01 — Von einem anderen Eigentümer gehaltene Sperre aneignen 🚫 BLOCKED
+### ATK-01 — Von einem anderen Eigentümer gehaltene Sperre erwerben 🚫 BLOCKED
 
 **Angriff**: Angreifer versucht, `locks/payment:42` zu erwerben, während ein anderer Prozess sie hält.
 **Ergebnis**: BLOCKED — Repository prüft `existing.owner === $caller_owner`. Anderer Eigentümer + nicht abgelaufen → gibt `null` zurück → `{ acquired: false }`. Kein Fehler, kein Absturz — der Angreifer bekommt die Sperre einfach nicht.
@@ -161,10 +161,10 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 
 ---
 
-### ATK-09 — Gleicher Eigentümer erwirbt mehrfach 🚫 BLOCKED (by design)
+### ATK-09 — Gleicher Eigentümer erwirbt mehrfach ✅ ALLOWED (by design)
 
 **Angriff**: Derselbe Eigentümer erwirbt eine von ihm gehaltene Sperre erneut, um sie ohne `/renew` zu verlängern.
-**Ergebnis**: ERLAUBT (by design) — `$existing->owner === $owner` → UPDATE (erneut erwerben/verlängern). Der erneute Erwerb durch denselben Eigentümer ist idempotent und sicher; er aktualisiert `expires_at` und `acquired_at`.
+**Ergebnis**: ALLOWED (by design) — `$existing->owner === $owner` → UPDATE (erneut erwerben/verlängern). Der erneute Erwerb durch denselben Eigentümer ist idempotent und sicher; er aktualisiert `expires_at` und `acquired_at`.
 
 ---
 
@@ -175,16 +175,16 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 
 ---
 
-### ATK-11 — GET nicht existierende oder abgelaufene Sperre 🚫 BLOCKED
+### ATK-11 — GET auf nicht existierende oder abgelaufene Sperre 🚫 BLOCKED
 
 **Angriff**: `GET /locks/nonexistent` aufrufen oder warten, bis die Sperre abläuft, dann GET aufrufen.
 **Ergebnis**: BLOCKED — `if ($lock === null || $lock->isExpired($now)) return 404`. Abgelaufene Sperren geben 404 zurück (nicht die veralteten Sperrdaten).
 
 ---
 
-### ATK-12 — Extrem langer Ressourcenname zur DoS-Erzeugung 🚫 BLOCKED (Designhinweis)
+### ATK-12 — Extrem langer Ressourcenname als DoS-Angriff ⚠️ PARTIALLY BLOCKED (Designhinweis)
 
-**Angriff**: `{ "resource": "<10MB-String>" }` als Ressourcen-Pfadparameter senden.
+**Angriff**: Einen 10 MB großen String als Pfadparameter `{resource}` senden.
 **Ergebnis**: TEILWEISE BLOCKED — die Ressource kommt aus dem URL-Pfad, daher ist ihre Länge durch das URL-Längenlimit des Webservers begrenzt (typischerweise 8 KB). Keine explizite Längenvalidierung auf Anwendungsebene ist in diesem FT vorhanden. In der Produktion `if (strlen($resource) > 255)` → 422 hinzufügen. Die DB speichert, was die Anwendung übergibt.
 
 ---
@@ -201,12 +201,12 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 | ATK-06 | SQL-Injection via Ressourcenpfad | 🚫 BLOCKED |
 | ATK-07 | Umgehung durch leeren Eigentümer | 🚫 BLOCKED |
 | ATK-08 | Umgehung der Typprüfung mit Nicht-Integer-TTL | 🚫 BLOCKED |
-| ATK-09 | Erneuter Erwerb durch denselben Eigentümer | 🚫 BLOCKED (beabsichtigt) |
+| ATK-09 | Erneuter Erwerb durch denselben Eigentümer | ✅ ALLOWED (by design) |
 | ATK-10 | Race Condition bei gleichzeitigem Erwerb | 🚫 BLOCKED |
 | ATK-11 | GET abgelaufene/nicht existierende Sperre | 🚫 BLOCKED |
 | ATK-12 | Extrem langer Ressourcenname | ⚠️ DESIGNHINWEIS |
 
-**11 BLOCKED, 1 DESIGNHINWEIS, 0 EXPOSED**
+**10 BLOCKED, 1 ALLOWED (by design), 1 DESIGNHINWEIS, 0 EXPOSED**
 Eigentümerverifizierung, `UNIQUE(resource)`-Race-Schutz, TTL-Validierung und parametrisierte Abfragen verhindern alle kritischen Angriffsvektoren.
 
 ---

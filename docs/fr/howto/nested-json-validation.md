@@ -99,7 +99,7 @@ POST /orders
 
 | Champ | Règle |
 |-------|-------|
-| `customer` | Requis, non vide, max 200 caractères |
+| `customer` | Requis, non vide, max 200 octets (`strlen()`) |
 | `items` | Requis, tableau non vide |
 | `items[].product_id` | Entier, ≥ 1 |
 | `items[].quantity` | Entier, ≥ 1 |

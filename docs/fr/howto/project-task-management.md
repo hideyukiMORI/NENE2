@@ -282,7 +282,7 @@ est levée avant l'exécution du DELETE, et le client reçoit `404 Not Found`.
 
 ---
 
-## Fonctionnalités intégrées NENE2 utilisées
+## Fonctionnalités intégrées de NENE2 utilisées
 
 | Fonctionnalité | Usage |
 |---|---|
@@ -297,7 +297,7 @@ est levée avant l'exécution du DELETE, et le client reçoit `404 Not Found`.
 
 ---
 
-## Howtos connexes
+## Guides associés
 
 - [`note-management-ownership.md`](note-management-ownership.md) — Prévention IDOR avec `WHERE id = ? AND owner_id = ?`
 - [`contact-management.md`](contact-management.md) — Associations plusieurs-à-plusieurs, filtrage par recherche

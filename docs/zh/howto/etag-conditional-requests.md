@@ -1,6 +1,6 @@
 # ETag 与条件请求
 
-> **FT 参考**：FT307（`NENE2-FT/etaglog`）——ETag 条件请求：`If-None-Match`→304，`If-Modified-Since`→304，`If-Match`→412（过期）/ 428（缺失），通配符 `If-Match: *` 通过，每次更新后 ETag 变化，15 个测试全部通过。
+> **FT 参考**：FT307（`NENE2-FT/etaglog`）——ETag 条件请求：`If-None-Match`→304，`If-Modified-Since`→304，`If-Match`→412（过期）/ 428（缺失），通配符 `If-Match: *` 通过，每次更新后 ETag 变化，15 个测试 PASS。
 
 ETag 让客户端避免重新下载未更改的内容，并在写入前检测过期状态。NENE2 为最常见的模式提供了两个辅助工具。
 
@@ -67,7 +67,7 @@ private function get(ServerRequestInterface $request): ResponseInterface
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
 ```
 
-HTTP 标准格式 `Sat, 21 May 2026 12:00:00 GMT` 排序不正确——不要与此辅助工具一起使用。
+HTTP 标准格式 `Thu, 21 May 2026 12:00:00 GMT` 排序不正确——不要与此辅助工具一起使用。
 
 ### 304 无响应体
 

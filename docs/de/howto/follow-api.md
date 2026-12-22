@@ -1,6 +1,6 @@
 # How-to: Follow / Unfollow API
 
-> **FT-Referenz**: FT314 (`NENE2-FT/followlog`) — Social-Follow-Graph: idempotentes Follow (POST 201 beim ersten Mal, 200 bei Wiederholung), Selbst-Follow-Prävention (422), Unfollow (DELETE 204), Follower-/Following-Zahlen über Stats, paginierte Listen, neueste zuerst, Is-Following-Prüfung, gegenseitiges Follow unterstützt, 20 Tests / 72 Assertions bestanden.
+> **FT-Referenz**: FT314 (`NENE2-FT/followlog`) — Social-Follow-Graph: idempotentes Follow (POST 201 beim ersten Mal, 200 bei Wiederholung), Selbst-Follow-Prävention (422), Unfollow (DELETE 204), Follower-/Following-Zahlen über Stats, paginierte Listen, neueste zuerst, Is-Following-Prüfung, gegenseitiges Follow unterstützt, 20 Tests / 72 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein soziales Follow-System aufgebaut wird, bei dem Benutzer sich gegenseitig folgen und entfolgen können, mit Follower-/Following-Zahlen und Listen-Endpunkten.
 

@@ -122,7 +122,7 @@ final class WebhookSigner
 }
 ```
 
-The signature format `sha256=<hex>` is the same pattern used by GitHub webhooks. The **timestamp is included in the signed content** (`timestamp.body`) — this prevents replay attacks: a signature captured at time T cannot be replayed at time T+1h.
+The signature format `sha256=<hex>` is the same pattern used by GitHub webhooks. The **timestamp is included in the signed content** (`timestamp.body`) — this lets receivers prevent replay attacks: if they reject old timestamps, a signature captured at time T cannot be replayed at time T+1h.
 
 ## Secret Storage — Hash, Never Plaintext
 
@@ -253,7 +253,7 @@ An endpoint subscribed to `order.created` does not receive `order.cancelled` eve
 ### ATK-11 — Replay Attack (Captured Signature) 🚫 BLOCKED
 
 **Attack**: Capture a signed webhook and replay it with the same signature later.
-**Result**: BLOCKED — signature is `HMAC(timestamp.body, secret)`. Timestamp changes per delivery; old signature doesn't match new timestamp.
+**Result**: BLOCKED — signature is `HMAC(timestamp.body, secret)`. The timestamp is signed, so an attacker cannot refresh it, and a receiver that rejects old timestamps refuses the replay.
 
 ---
 
@@ -282,7 +282,7 @@ An endpoint subscribed to `order.created` does not receive `order.cancelled` eve
 | ATK-12 | Forged signature | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator blocks all SSRF vectors. Timestamp-bound HMAC prevents replays. Secret stored as hash, never returned after creation.
+UrlValidator blocks all the SSRF vectors tested above. Timestamp-bound HMAC lets receivers reject replays. Secret stored as hash, never returned after creation.
 
 ---
 

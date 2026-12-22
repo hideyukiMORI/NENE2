@@ -119,14 +119,14 @@ docker compose up -d app
 ローカル API とドキュメントを確認します:
 
 ```bash
-curl -i http://localhost:8080/health
-curl -i http://localhost:8080/examples/ping
+curl -i http://localhost:8200/health
+curl -i http://localhost:8200/examples/ping
 ```
 
 ブラウザで確認できる URL:
 
-- OpenAPI: `http://localhost:8080/openapi.php`
-- Swagger UI: `http://localhost:8080/docs/`
+- OpenAPI: `http://localhost:8200/openapi.php`
+- Swagger UI: `http://localhost:8200/docs/`
 
 ## プロジェクト境界の名前変更
 
@@ -204,7 +204,7 @@ docker compose run --rm app composer check
 
 ```bash
 NENE2_MACHINE_API_KEY=local-dev-key docker compose up -d app
-curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
+curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 ```
 
 実際の API キー・生成されたシークレット・ローカルの `.env` ファイルをコミットしないでください。
@@ -215,7 +215,7 @@ curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
 ## クライアントプロジェクト用 Dockerfile のセットアップ
 
 クライアントプロジェクトが `php:8.4-cli` を Docker のベースイメージとして使用する場合、
-Composer と必要な PHP 拡張は `-cli` イメージに含まれていないため、手動でインストールする必要があります。
+`-cli` イメージにはすべてが含まれているわけではないため、Composer と不足している PHP 拡張を手動でインストールする必要があります。
 
 ```dockerfile
 FROM php:8.4-cli
@@ -286,7 +286,7 @@ docker compose run --rm app composer test:database:mysql
 - React スターターを引き継ぎに含める場合、フロントエンドチェックが通る。
 - 先送りした作業が、`nene-origin/internal-docs/nene2/todo/current.md` またはプロジェクト固有のトラッカーで確認できる。
 
-## 次のドキュメント
+## 次に読むとよいドキュメント
 
 - ドメインレイヤーポリシー: `docs/development/domain-layer.md`
 - エンドポイントスキャフォールドワークフロー: `docs/development/endpoint-scaffold.md`

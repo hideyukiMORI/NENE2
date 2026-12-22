@@ -102,7 +102,7 @@ public function __construct(private Foo $foo)
 
 **`declare(strict_types=1)` 的位置**：`declare_strict_types` 规则会自动添加此声明。如果手动编写，CS-Fixer 会规范其周围的空白。
 
-### 干运行与修复
+### 试运行与修复
 
 ```bash
 composer cs        # 干运行，显示将要更改的内容

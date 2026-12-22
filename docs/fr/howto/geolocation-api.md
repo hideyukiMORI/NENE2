@@ -1,6 +1,6 @@
 # How-to : API de géolocalisation
 
-> **Référence FT** : FT296 (`NENE2-FT/geoloclog`) — API de géolocalisation : calcul de distance par formule de Haversine, validation des coordonnées (lat ±90, lng ±180), recherche de proximité avec pré-filtre par boîte englobante, plafonnement du rayon maximal (20 000 km), protection contre les boîtes englobantes inversées, ATK-01 à ATK-12 tous BLOQUÉS, 25 tests / 40 assertions PASS.
+> **Référence FT** : FT296 (`NENE2-FT/geoloclog`) — API de géolocalisation : calcul de distance par formule de Haversine, validation des coordonnées (lat ±90, lng ±180), recherche de proximité avec pré-filtre par boîte englobante, plafonnement du rayon maximal (20 000 km), protection contre les boîtes englobantes inversées, ATK-01 à ATK-12 tous BLOCKED, 25 tests / 40 assertions PASS.
 
 Ce guide montre comment construire une API de lieux/localisation avec validation des coordonnées, recherche de proximité (nearby) et recherche par boîte englobante.
 
@@ -107,7 +107,7 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 ```
 
 Recherche en deux phases :
-1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — pré-filtre rapide utilisant l'index.
+1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — pré-filtre rapide (ajouter un index sur les colonnes de coordonnées pour les grandes tables).
 2. PHP Haversine pour la vérification exacte de la distance — élimine les coins de la boîte englobante.
 
 `clampRadius()` limite le rayon à 20 000 km (moitié de la circonférence terrestre) : un rayon arbitrairement grand ne peut donc pas provoquer de crash.
@@ -256,7 +256,7 @@ La validation des coordonnées par `is_numeric()`, les vérifications de plage, 
 | Anti-pattern | Risque |
 |---|---|
 | Pas de validation de plage de coordonnées | `latitude=999` accepté ; Haversine retourne NaN ou une distance dénuée de sens |
-| Accepter la chaîne `"NaN"` comme coordonnée | `is_numeric("NaN")` est false en PHP mais `(float)"NaN"` est `NAN` ; toujours vérifier `is_numeric()` d'abord |
+| Accepter la chaîne `"NaN"` comme coordonnée | `is_numeric("NaN")` est false en PHP mais `(float)"NaN"` est `0.0`, ce qui ressemble à une coordonnée valide ; toujours vérifier `is_numeric()` d'abord |
 | Pas de limite de rayon maximal | `radius_km=999999999` fait un scan complet de table ; DoS via requête de boîte englobante coûteuse |
 | Omettre le pré-filtre par boîte englobante | Haversine s'exécute sur toutes les lignes ; O(n) pour chaque requête de proximité |
 | Autoriser la boîte englobante inversée | `min_lat > max_lat` retourne silencieusement un résultat vide ou provoque un comportement inattendu |

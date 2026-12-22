@@ -1,6 +1,6 @@
 # 操作指南：群组成员管理
 
-> **FT 参考**：FT291（`NENE2-FT/grouplog`）——群组成员资格：MemberRole 枚举（owner/admin/member），UNIQUE(group_id, user_id)，禁止移除所有者的防护，跨群组 IDOR 防护，`canManageMembers()`/`canChangeRoles()` 角色层级，V-01 至 V-12 全部 SAFE，38 个测试 / 101 个断言全部通过。
+> **FT 参考**：FT291（`NENE2-FT/grouplog`）——群组成员资格：MemberRole 枚举（owner/admin/member），UNIQUE(group_id, user_id)，禁止移除所有者的防护，跨群组 IDOR 防护，`canManageMembers()`/`canChangeRoles()` 角色层级，V-01 至 V-12 全部 SAFE，38 个测试 / 101 个断言 PASS。
 
 本指南展示如何构建基于角色的群组成员管理系统——所有者、管理员和成员具有不同级别的权限。
 
@@ -108,7 +108,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 `owner` 角色无法通过 API 分配——仅在创建群组时设置。
 
-## 群主不可被移除
+## 所有者不可被移除
 
 ```php
 $targetRole = MemberRole::tryFrom($targetMembership['role']) ?? MemberRole::Member;
@@ -186,7 +186,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ---
 
-### V-06 — 移除群主 ✅ SAFE
+### V-06 — 移除所有者 ✅ SAFE
 
 **风险**：管理员尝试移除群组所有者。
 **结论**：SAFE — `if ($targetRole === MemberRole::Owner)` → 422。

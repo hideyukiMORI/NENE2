@@ -83,7 +83,7 @@ GET /articles/by-category?category=tech&limit=5
 → {"items": [...], "total": N}
 ```
 
-## Offset vs Curseur — Quand utiliser
+## Offset vs curseur — Quand utiliser l'un ou l'autre
 
 | Critère | Offset | Curseur |
 |---------|--------|---------|

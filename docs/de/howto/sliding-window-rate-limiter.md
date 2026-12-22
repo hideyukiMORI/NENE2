@@ -1,4 +1,4 @@
-# How-to: Gleitendes-Fenster-Ratenbegrenzer
+# How-to: Ratenbegrenzer mit gleitendem Fenster
 
 ## Überblick
 

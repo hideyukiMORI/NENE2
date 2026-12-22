@@ -47,7 +47,7 @@ CREATE TABLE collection_items (
 );
 ```
 
-## 存在不公开模式（IDOR 防护）
+## 隐藏存在性模式（IDOR 防护）
 
 访问私有收藏集时返回 **404** 而非 403。返回 403 会泄露"存在但无权限"的信息。
 
@@ -76,7 +76,7 @@ return $this->responseFactory->create(['message' => 'article added', 'article_id
 
 仅对尚未添加的文章执行上限检查。已添加的文章不影响上限（幂等调用）。
 
-## 删除条目后的位置整合
+## 删除条目后的位置重排
 
 ```php
 public function removeItem(int $collectionId, int $articleId): void

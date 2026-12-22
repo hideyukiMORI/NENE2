@@ -172,7 +172,7 @@ $signer->verify($token, $now);  // null — HMAC-Mismatch
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

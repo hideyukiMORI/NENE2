@@ -1,4 +1,4 @@
-# How-to: Punktkonto-API
+# How-to: Punktekonto-API
 
 > **FT-Referenz**: FT300 (`NENE2-FT/pointlog`) — Punktekonto-API: earn/spend/adjust/expire-Transaktionen, Saldo-Tracking, Überziehungsschutz (CHECK balance_after >= 0), Anpassung nur durch Admins, reference_id-Idempotenz, MAX_EARN=10000 / MAX_ADJUST=100000 Obergrenzen, ATK-01 bis ATK-12 alle BLOCKED, 30 Tests / 66 Assertions PASS.
 
@@ -184,11 +184,29 @@ public function getBalance(int $userId): int
 
 Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. Für den aktuellen Saldo genügt eine einzelne `ORDER BY id DESC LIMIT 1`-Abfrage — keine SUM-Aggregation nötig.
 
+## Antwortstruktur
+
+```php
+private function formatTransaction(array $t): array
+{
+    return [
+        'id'           => isset($t['id'])           ? (int)    $t['id']           : null,
+        'user_id'      => isset($t['user_id'])       ? (int)    $t['user_id']       : null,
+        'type'         => $t['type']         ?? null,
+        'amount'       => isset($t['amount'])        ? (int)    $t['amount']        : null,
+        'balance_after'=> isset($t['balance_after']) ? (int)    $t['balance_after'] : null,
+        'description'  => $t['description']  ?? null,
+        'reference_id' => $t['reference_id'] ?? null,
+        'created_at'   => $t['created_at']   ?? null,
+    ];
+}
+```
+
 ---
 
 ## ATK Assessment — Cracker-Mindset-Angriffstest
 
-### ATK-01 — Nicht-authentifizierter Saldo-Zugriff 🚫 BLOCKED
+### ATK-01 — Nicht authentifizierter Saldo-Zugriff 🚫 BLOCKED
 
 **Angriff**: `GET /users/2/points` ohne `X-User-Id`-Header.
 **Ergebnis**: BLOCKED — `requireUserId()` gibt null zurück → sofort 401. Keine Daten zurückgegeben.
@@ -202,7 +220,7 @@ Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. F
 
 ---
 
-### ATK-03 — Selbst-Gewährung an anderen Benutzer 🚫 BLOCKED
+### ATK-03 — Punktevergabe an einen anderen Benutzer 🚫 BLOCKED
 
 **Angriff**: `POST /users/3/points/earn` mit `X-User-Id: 2` und `amount: 99999`.
 **Ergebnis**: BLOCKED — Akteur (2) != Ziel (3) und kein Admin → 403. Zielsaldo bleibt 0.
@@ -230,7 +248,7 @@ Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. F
 
 ---
 
-### ATK-07 — Normaler Benutzer passt an 🚫 BLOCKED
+### ATK-07 — Normaler Benutzer führt Anpassung durch 🚫 BLOCKED
 
 **Angriff**: `POST /users/2/points/adjust` mit `X-User-Id: 2` (Nicht-Admin-Rolle).
 **Ergebnis**: BLOCKED — `isAdmin()`-Prüfung schlägt fehl → 403. Saldo bleibt 0.

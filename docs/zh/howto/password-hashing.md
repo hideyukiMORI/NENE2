@@ -112,7 +112,7 @@ if (!password_verify($password, $hashToCheck) || $user === null) {
 
 ---
 
-## `password_verify()` 是算法无关的
+## `password_verify()` 与具体算法无关
 
 `password_verify()` 读取哈希前缀以确定算法。从 bcrypt 迁移到 Argon2id 时无需更改验证代码。
 

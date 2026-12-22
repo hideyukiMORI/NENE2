@@ -19,7 +19,7 @@ CREATE TABLE plans (
 
 CREATE TABLE subscriptions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id      INTEGER NOT NULL UNIQUE,  -- ein aktives Abonnement pro Benutzer
+    user_id      INTEGER NOT NULL UNIQUE,  -- eine Zeile pro Benutzer; POST reaktiviert ein gekündigtes Abonnement
     plan_slug    TEXT    NOT NULL REFERENCES plans(slug),
     status       TEXT    NOT NULL DEFAULT 'active',  -- 'active' | 'cancelled'
     cancelled_at TEXT,
@@ -126,87 +126,87 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
-### ATK-01 — Abonnement für anderen Benutzer erstellen 🚫 BLOCKIERT
+### ATK-01 — Abonnement für anderen Benutzer erstellen 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `POST /users/1/subscription  X-Actor-Id: 2`, um ein Abonnement auf dem Konto des Opfers zu starten.
-**Ergebnis**: BLOCKIERT — Die Akteur-ID wird mit der Benutzer-ID im Pfad verglichen. Bei Abweichung → 403.
+**Ergebnis**: BLOCKED — Die Akteur-ID wird mit der Benutzer-ID im Pfad verglichen. Bei Abweichung → 403.
 
 ---
 
-### ATK-02 — Abonnement eines anderen Benutzers kündigen 🚫 BLOCKIERT
+### ATK-02 — Abonnement eines anderen Benutzers kündigen 🚫 BLOCKED
 
 **Angriff**: Angreifer kündigt das kostenpflichtige Abonnement des Opfers via `DELETE /users/1/subscription  X-Actor-Id: 2`.
-**Ergebnis**: BLOCKIERT — Dieselbe Akteur/Pfad-Prüfung. 403 zurückgegeben.
+**Ergebnis**: BLOCKED — Dieselbe Akteur/Pfad-Prüfung. 403 zurückgegeben.
 
 ---
 
-### ATK-03 — Opfer auf Free-Plan herabstufen 🚫 BLOCKIERT
+### ATK-03 — Opfer auf Free-Plan herabstufen 🚫 BLOCKED
 
 **Angriff**: `PUT /users/1/subscription  X-Actor-Id: 2  {"plan": "free"}`.
-**Ergebnis**: BLOCKIERT — 403 auf benutzerübergreifendem Pfad.
+**Ergebnis**: BLOCKED — 403 auf benutzerübergreifendem Pfad.
 
 ---
 
-### ATK-04 — Doppeltes Abonnement zur Zahlung-Umgehung 🚫 BLOCKIERT
+### ATK-04 — Doppeltes Abonnement zur Umgehung der Zahlung 🚫 BLOCKED
 
-**Angriff**: Zwei schnelle `POST /subscribe`-Anfragen einreichen, in der Hoffnung, dass beide eingefügt werden, bevor der UNIQUE-Constraint greift.
-**Ergebnis**: BLOCKIERT — `UNIQUE(user_id)` auf der Abonnement-Tabelle verhindert doppelte Zeilen. Das zweite Insert verletzt den Constraint → 409.
+**Angriff**: Zwei schnelle `POST /users/1/subscription`-Anfragen einreichen, in der Hoffnung, dass beide eingefügt werden, bevor der UNIQUE-Constraint greift.
+**Ergebnis**: BLOCKED — `UNIQUE(user_id)` auf der Abonnement-Tabelle verhindert doppelte Zeilen. Das zweite Insert verletzt den Constraint → 409.
 
 ---
 
-### ATK-05 — Abonnieren mit ungültigem Plan-Slug ✅ SICHER
+### ATK-05 — Abonnieren mit ungültigem Plan-Slug ✅ SAFE
 
 **Angriff**: `{"plan": "'; DROP TABLE plans; --"}` oder unbekannte Slugs.
-**Ergebnis**: SICHER — Ob der Plan existiert, wird über ein parametrisiertes SELECT geprüft. SQL-Injection wird verhindert. Unbekannter Slug → 404.
+**Ergebnis**: SAFE — Ob der Plan existiert, wird über ein parametrisiertes SELECT geprüft. SQL-Injection wird verhindert. Unbekannter Slug → 404.
 
 ---
 
-### ATK-06 — Gekündigtes Abonnement via PUT reaktivieren 🚫 BLOCKIERT
+### ATK-06 — Gekündigtes Abonnement via PUT reaktivieren 🚫 BLOCKED
 
 **Angriff**: Nach der Kündigung sendet der Angreifer ein PUT, um das Abonnement ohne Neuabschluss (und damit ohne Zahlung) zu reaktivieren.
-**Ergebnis**: BLOCKIERT — PUT auf ein gekündigtes Abonnement gibt 409 zurück. Erforderlich ist ein neues Abonnement (POST), bei dem Zahlungsprüfungen erzwungen werden können.
+**Ergebnis**: BLOCKED — PUT auf ein gekündigtes Abonnement gibt 409 zurück. Erforderlich ist ein neues Abonnement (POST), bei dem Zahlungsprüfungen erzwungen werden können.
 
 ---
 
-### ATK-07 — Für nicht-existierenden Benutzer abonnieren 🚫 BLOCKIERT
+### ATK-07 — Für nicht existierenden Benutzer abonnieren 🚫 BLOCKED
 
 **Angriff**: `POST /users/9999/subscription  X-Actor-Id: 9999`.
-**Ergebnis**: BLOCKIERT — Benutzer-Existenz wird vor der Abonnement-Erstellung validiert. 404 zurückgegeben.
+**Ergebnis**: BLOCKED — Benutzer-Existenz wird vor der Abonnement-Erstellung validiert. 404 zurückgegeben.
 
 ---
 
-### ATK-08 — Abonnement ohne Auth lesen 🚫 BLOCKIERT
+### ATK-08 — Abonnement ohne Auth lesen 🚫 BLOCKED
 
 **Angriff**: `GET /users/1/subscription` ohne `X-Actor-Id`-Header.
-**Ergebnis**: BLOCKIERT — Fehlender Akteur → 401.
+**Ergebnis**: BLOCKED — Fehlender Akteur → 401.
 
 ---
 
-### ATK-09 — Akteur-ID-Typverwirrung 🚫 BLOCKIERT
+### ATK-09 — Akteur-ID-Typverwirrung 🚫 BLOCKED
 
 **Angriff**: `X-Actor-Id: 1abc` oder `X-Actor-Id: 1.0`, um den Integer-Vergleich zu verwirren.
-**Ergebnis**: BLOCKIERT — Akteur-ID wird als positive Ganzzahl validiert. Nicht-Ziffern → 401.
+**Ergebnis**: BLOCKED — Akteur-ID wird als positive Ganzzahl validiert. Nicht-Ziffern → 401.
 
 ---
 
-### ATK-10 — Plan-Slugs via Trial-and-Error enumerieren 🚫 BLOCKIERT
+### ATK-10 — Plan-Slugs via Trial-and-Error enumerieren 🚫 BLOCKED
 
 **Angriff**: `{"plan": "internal"}`, `{"plan": "vip"}` usw. ausprobieren, um verborgene Pläne zu entdecken.
-**Ergebnis**: BLOCKIERT — Unbekannter Plan → 404. Es entstehen keine Nebeneffekte. Ratenbegrenzung schützt vor Enumeration im großen Maßstab.
+**Ergebnis**: BLOCKED — Unbekannter Plan → 404. Es entstehen keine Nebeneffekte. Ratenbegrenzung hinzufügen, um vor Enumeration im großen Maßstab zu schützen.
 
 ---
 
-### ATK-11 — Gleichen Plan abonnieren (No-Op-Angriff) 🚫 BLOCKIERT
+### ATK-11 — Gleichen Plan abonnieren (No-Op-Angriff) 🚫 BLOCKED
 
 **Angriff**: Ein PUT mit dem Slug des aktuellen Plans senden, um ein Abrechnungsereignis auszulösen.
-**Ergebnis**: BLOCKIERT — Wechsel zum gleichen Plan gibt 200 zurück (ein beabsichtigtes No-Op); für einen identischen Plan wird kein Abrechnungsereignis ausgelöst.
+**Ergebnis**: BLOCKED — Wechsel zum gleichen Plan gibt 200 zurück (ein beabsichtigtes No-Op); für einen identischen Plan wird kein Abrechnungsereignis ausgelöst.
 
 ---
 
-### ATK-12 — IDOR via numerische Benutzer-ID-Inkrementierung ✅ SICHER
+### ATK-12 — IDOR via numerische Benutzer-ID-Inkrementierung ✅ SAFE
 
 **Angriff**: Angreifer erhöht die Benutzer-ID (`/users/1`, `/users/2`, ...), um Abonnements zu enumerieren.
-**Ergebnis**: SICHER — Alle Abonnement-Endpunkte erfordern Akteur == Pfad-Benutzer. Anderer Akteur → 403. Enumeration enthüllt keine Daten.
+**Ergebnis**: SAFE — Alle Abonnement-Endpunkte erfordern Akteur == Pfad-Benutzer. Anderer Akteur → 403. Enumeration enthüllt keine Daten.
 
 ---
 
@@ -214,24 +214,24 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 | ID | Angriff | Ergebnis |
 |----|---------|---------|
-| ATK-01 | Für anderen Benutzer abonnieren | 🚫 BLOCKIERT |
-| ATK-02 | Abonnement eines anderen Benutzers kündigen | 🚫 BLOCKIERT |
-| ATK-03 | Anderen Benutzer herabstufen | 🚫 BLOCKIERT |
-| ATK-04 | Umgehung durch doppeltes Abonnement | 🚫 BLOCKIERT |
-| ATK-05 | Ungültige Plan-Slug-Injection | ✅ SICHER |
-| ATK-06 | Nach Kündigung via PUT reaktivieren | 🚫 BLOCKIERT |
-| ATK-07 | Für nicht existierenden Benutzer abonnieren | 🚫 BLOCKIERT |
-| ATK-08 | Ohne Auth lesen | 🚫 BLOCKIERT |
-| ATK-09 | Akteur-ID-Typverwirrung | 🚫 BLOCKIERT |
-| ATK-10 | Plan-Slug-Enumeration | 🚫 BLOCKIERT |
-| ATK-11 | Gleicher-Plan-No-Op-Angriff | 🚫 BLOCKIERT |
-| ATK-12 | IDOR via Benutzer-ID-Inkrementierung | ✅ SICHER |
+| ATK-01 | Für anderen Benutzer abonnieren | 🚫 BLOCKED |
+| ATK-02 | Abonnement eines anderen Benutzers kündigen | 🚫 BLOCKED |
+| ATK-03 | Anderen Benutzer herabstufen | 🚫 BLOCKED |
+| ATK-04 | Umgehung durch doppeltes Abonnement | 🚫 BLOCKED |
+| ATK-05 | Ungültige Plan-Slug-Injection | ✅ SAFE |
+| ATK-06 | Nach Kündigung via PUT reaktivieren | 🚫 BLOCKED |
+| ATK-07 | Für nicht existierenden Benutzer abonnieren | 🚫 BLOCKED |
+| ATK-08 | Ohne Auth lesen | 🚫 BLOCKED |
+| ATK-09 | Akteur-ID-Typverwirrung | 🚫 BLOCKED |
+| ATK-10 | Plan-Slug-Enumeration | 🚫 BLOCKED |
+| ATK-11 | Gleicher-Plan-No-Op-Angriff | 🚫 BLOCKED |
+| ATK-12 | IDOR via Benutzer-ID-Inkrementierung | ✅ SAFE |
 
-**10 BLOCKIERT, 2 SICHER, 0 EXPONIERT** — Keine kritischen Befunde.
+**10 BLOCKED, 2 SAFE, 0 EXPOSED** — Keine kritischen Befunde.
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

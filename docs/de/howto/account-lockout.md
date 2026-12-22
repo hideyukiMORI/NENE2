@@ -61,7 +61,7 @@ $this->repo->resetState($email, $now);
 return 200;
 ```
 
-Die Sperrprüfung erfolgt **vor** der Passwortverifizierung. Der Sperrstatus wird nur für **bestehende Benutzer** geschrieben — bei unbekannten E-Mail-Adressen wird 401 zurückgegeben, ohne eine `account_state`-Zeile zu erstellen (verhindert, dass der Speicherplatz erschöpft wird).
+Die Sperrprüfung erfolgt **vor** der Passwortverifizierung. Fehlversuche werden nur für **bestehende Benutzer** erfasst — bei unbekannten E-Mail-Adressen wird 401 zurückgegeben, ohne einen Fehlversuchszähler zu erhöhen.
 
 ## Sperrprüfung
 
@@ -74,7 +74,7 @@ public function isLocked(string $now): bool
 
 `$now` ist ein `Y-m-d H:i:s`-String. Der lexikografische Vergleich funktioniert für Datetime-Strings in diesem Format mit fester Breite korrekt.
 
-## Fehler aufzeichnen
+## Fehlversuche erfassen
 
 ```php
 public function recordFailure(string $email, string $now): AccountState
@@ -121,7 +121,7 @@ if ($user === null || !$user->verifyPassword($pass)) {
 }
 ```
 
-Ein Angreifer kann anhand der HTTP-Antwort nicht unterscheiden, ob kein Konto vorhanden ist oder das Passwort falsch ist.
+Vor der Sperrung kann ein Angreifer anhand der HTTP-Antwort nicht unterscheiden, ob kein Konto vorhanden ist oder das Passwort falsch ist. Nach fünf Fehlversuchen gibt jedoch nur ein bestehendes Konto 423 zurück.
 
 ## MySQL-Schema
 
@@ -223,87 +223,87 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 
 ## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
-### ATK-01 — Brute-Force bis zur Sperrung 🚫 BLOCKIERT
+### ATK-01 — Brute-Force bis zur Sperrung 🚫 BLOCKED
 
 **Angriff**: 5+ fehlgeschlagene Anmeldeversuche mit falschen Passwörtern für eine bekannte E-Mail senden.
-**Ergebnis**: BLOCKIERT — nach 5 Fehlversuchen ist `failed_count >= MAX_ATTEMPTS` erfüllt, und `locked_until = jetzt + 15 Min` wird gesetzt. Nachfolgende Versuche erhalten 423 `account-locked`, bevor das Passwort geprüft wird.
+**Ergebnis**: BLOCKED — nach 5 Fehlversuchen ist `failed_count >= MAX_ATTEMPTS` erfüllt, und `locked_until = jetzt + 15 Min` wird gesetzt. Nachfolgende Versuche erhalten 423 `account-locked`, bevor das Passwort geprüft wird.
 
 ---
 
-### ATK-02 — Korrektes Passwort nach der Sperrung einreichen 🚫 BLOCKIERT
+### ATK-02 — Korrektes Passwort nach der Sperrung senden 🚫 BLOCKED
 
 **Angriff**: Konto sperren, dann sofort das korrekte Passwort senden.
-**Ergebnis**: BLOCKIERT — die Sperrprüfung erfolgt vor `findUserByEmail()`. Selbst mit dem korrekten Passwort wird 423 zurückgegeben, solange die Sperre aktiv ist.
+**Ergebnis**: BLOCKED — die Sperrprüfung erfolgt vor `findUserByEmail()`. Selbst mit dem korrekten Passwort wird 423 zurückgegeben, solange die Sperre aktiv ist.
 
 ---
 
-### ATK-03 — Nicht existierende E-Mail testen, um Sperrung auf echten Konten zu vermeiden 🚫 BLOCKIERT (by design)
+### ATK-03 — Nicht existierende E-Mail testen, um Sperrung auf echten Konten zu vermeiden 🚫 BLOCKED (by design)
 
 **Angriff**: Eine nicht existierende E-Mail-Adresse zum Testen verwenden, ohne bei echten Konten eine Sperrung auszulösen.
-**Ergebnis**: BLOCKIERT (by design) — für nicht existierende E-Mail-Adressen werden keine Fehlversuche gezählt, was den Speicher schützt. Echte Konten sind durch ihren eigenen Sperrstatus geschützt. Das Testen erfundener E-Mail-Adressen verrät nichts über echte Konten.
+**Ergebnis**: BLOCKED (by design) — für nicht existierende E-Mail-Adressen werden keine Fehlversuche gezählt. Echte Konten sind durch ihren eigenen Sperrstatus geschützt. Das Testen erfundener E-Mail-Adressen wirkt sich nicht auf echte Konten aus.
 
 ---
 
-### ATK-04 — Race Condition: Gleichzeitige Anmeldeversuche am Fehlerschwellenwert 🚫 BLOCKIERT
+### ATK-04 — Race Condition: Gleichzeitige Anmeldeversuche am Fehlerschwellenwert 🚫 BLOCKED
 
 **Angriff**: Zwei Anfragen gleichzeitig senden, wenn `failed_count` bei 4 liegt, um an der Sperrung vorbeizukommen.
-**Ergebnis**: BLOCKIERT — `UPDATE account_states` ist auf DB-Ebene atomar. SQLite WAL serialisiert gleichzeitige Schreibvorgänge; MySQL verwendet Sperren auf Zeilenebene. Beide Updates gelingen; das endgültige `locked_until` wird korrekt gesetzt.
+**Ergebnis**: BLOCKED — `UPDATE account_states` ist auf DB-Ebene atomar. SQLite WAL serialisiert gleichzeitige Schreibvorgänge; MySQL verwendet Sperren auf Zeilenebene. Beide Updates gelingen; das endgültige `locked_until` wird korrekt gesetzt.
 
 ---
 
-### ATK-05 — Status-Endpunkt enthüllt Sperrstatus 🚫 BLOCKIERT (by design)
+### ATK-05 — Status-Endpunkt enthüllt Sperrstatus 🚫 BLOCKED (by design)
 
 **Angriff**: `GET /auth/status/{email}` verwenden, um herauszufinden, ob eine E-Mail-Adresse gesperrt ist.
 **Ergebnis**: BY DESIGN — der Status-Endpunkt ist für Client-UX gedacht („in 15 Min. erneut versuchen“). In der Produktion sollte dieser ratenbegrenzt oder authentifizierungspflichtig sein. Er gibt Zeitangaben zur Sperrung preis, aber keine Passwortinformationen.
 
 ---
 
-### ATK-06 — SQL-Injection über E-Mail-Feld 🚫 BLOCKIERT
+### ATK-06 — SQL-Injection über E-Mail-Feld 🚫 BLOCKED
 
 **Angriff**: `{"email": "' OR '1'='1' --", "password": "x"}` senden.
-**Ergebnis**: BLOCKIERT — alle Abfragen verwenden parametrisierte Anweisungen (`WHERE email = ?`). Der injizierte String wird als literaler E-Mail-Wert behandelt.
+**Ergebnis**: BLOCKED — alle Abfragen verwenden parametrisierte Anweisungen (`WHERE email = ?`). Der injizierte String wird als literaler E-Mail-Wert behandelt.
 
 ---
 
-### ATK-07 — Übermäßig langer E-Mail-String zur Denial-of-Service 🚫 BLOCKIERT
+### ATK-07 — Übermäßig langer E-Mail-String für einen Denial-of-Service 🚫 BLOCKED
 
 **Angriff**: Ein E-Mail-Feld mit 100.000 Zeichen senden.
-**Ergebnis**: BLOCKIERT — `if (strlen($email) > 255)` → 422 `validation-failed` vor jeder DB-Abfrage.
+**Ergebnis**: BLOCKED — `if (strlen($email) > 255)` → 422 `validation-failed` vor jeder DB-Abfrage.
 
 ---
 
-### ATK-08 — Fehlende E-Mail- oder Passwortfelder 🚫 BLOCKIERT
+### ATK-08 — Fehlende E-Mail- oder Passwortfelder 🚫 BLOCKED
 
 **Angriff**: `{}` oder `{"email": "x@x.com"}` ohne Passwort senden.
-**Ergebnis**: BLOCKIERT — `if ($email === '' || $pass === '')` → 422 `validation-failed`.
+**Ergebnis**: BLOCKED — `if ($email === '' || $pass === '')` → 422 `validation-failed`.
 
 ---
 
-### ATK-09 — Zähler durch Anmeldung mit anderem Konto zurücksetzen 🚫 BLOCKIERT
+### ATK-09 — Zähler durch Anmeldung mit anderem Konto zurücksetzen 🚫 BLOCKED
 
 **Angriff**: Konto A sperren, dann als Konto B anmelden, um den Zähler von A zurückzusetzen.
-**Ergebnis**: BLOCKIERT — `resetState()` verwendet die E-Mail-Adresse als Schlüssel. Die erfolgreiche Anmeldung eines anderen Kontos hat keinen Einfluss auf den Status von Konto A.
+**Ergebnis**: BLOCKED — `resetState()` verwendet die E-Mail-Adresse als Schlüssel. Die erfolgreiche Anmeldung eines anderen Kontos hat keinen Einfluss auf den Status von Konto A.
 
 ---
 
-### ATK-10 — Nur-Leerzeichen-E-Mail zur Umgehung der Validierung 🚫 BLOCKIERT
+### ATK-10 — Nur-Leerzeichen-E-Mail zur Umgehung der Validierung 🚫 BLOCKED
 
 **Angriff**: `{"email": "   ", "password": "x"}` senden.
-**Ergebnis**: BLOCKIERT — `$email = trim($body['email'])` reduziert Leerzeichen auf `''` → 422.
+**Ergebnis**: BLOCKED — `$email = trim($body['email'])` reduziert Leerzeichen auf `''` → 422.
 
 ---
 
-### ATK-11 — Nicht-String-E-Mail-Typ zur Umgehung der is_string-Prüfung 🚫 BLOCKIERT
+### ATK-11 — Nicht-String-E-Mail-Typ zur Umgehung der is_string-Prüfung 🚫 BLOCKED
 
 **Angriff**: `{"email": 12345, "password": "x"}` (Ganzzahl als E-Mail) senden.
-**Ergebnis**: BLOCKIERT — `is_string($body['email'])`-Prüfung → false → `$email = ''` → 422.
+**Ergebnis**: BLOCKED — `is_string($body['email'])`-Prüfung → false → `$email = ''` → 422.
 
 ---
 
-### ATK-12 — Anhaltende Kontosperrung des Opfers (Verfügbarkeitsangriff) 🚫 BLOCKIERT (mitigiert)
+### ATK-12 — Anhaltende Kontosperrung des Opfers (Verfügbarkeitsangriff) 🚫 BLOCKED (mitigiert)
 
 **Angriff**: Ein böswilliger Benutzer lässt wiederholt die Anmeldung für die E-Mail des Opfers fehlschlagen, um die Sperrung dauerhaft aufrechtzuerhalten.
-**Ergebnis**: MITIGIERT — die Sperrung ist zeitbasiert (15 Minuten). Sie läuft automatisch ab; eine dauerhafte Sperre gibt es nicht. Ein anhaltender Angriff kann die 15-minütige Sperrung immer wieder erneuern, kann das Konto aber nicht dauerhaft deaktivieren. Produktionshärtung: CAPTCHA, IP-basiertes Rate-Limiting und E-Mail-Benachrichtigung des Benutzers.
+**Ergebnis**: MITIGATED — die Sperrung ist zeitbasiert (15 Minuten). Sie läuft automatisch ab; eine dauerhafte Sperre gibt es nicht. Ein anhaltender Angriff kann die 15-minütige Sperrung immer wieder erneuern, kann das Konto aber nicht dauerhaft deaktivieren. Produktionshärtung: CAPTCHA, IP-basiertes Rate-Limiting und E-Mail-Benachrichtigung des Benutzers.
 
 ---
 
@@ -311,21 +311,21 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 
 | ID | Angriff | Ergebnis |
 |----|--------|--------|
-| ATK-01 | Brute-Force bis zur Sperrung | 🚫 BLOCKIERT |
-| ATK-02 | Korrektes Passwort nach der Sperrung | 🚫 BLOCKIERT |
-| ATK-03 | Test über nicht existierende E-Mail | 🚫 BLOCKIERT (by design) |
-| ATK-04 | Race Condition beim Fehlerzähler | 🚫 BLOCKIERT |
-| ATK-05 | Status-Endpunkt enthüllt Sperrstatus | 🚫 BLOCKIERT (by design) |
-| ATK-06 | SQL-Injection über E-Mail | 🚫 BLOCKIERT |
-| ATK-07 | DoS durch übermäßig langen E-Mail-String | 🚫 BLOCKIERT |
-| ATK-08 | Fehlende Pflichtfelder | 🚫 BLOCKIERT |
-| ATK-09 | Zähler über anderes Konto zurücksetzen | 🚫 BLOCKIERT |
-| ATK-10 | Nur-Leerzeichen-E-Mail | 🚫 BLOCKIERT |
-| ATK-11 | Nicht-String-E-Mail-Typ | 🚫 BLOCKIERT |
-| ATK-12 | Anhaltende Kontosperrung des Opfers | 🚫 BLOCKIERT (mitigiert) |
+| ATK-01 | Brute-Force bis zur Sperrung | 🚫 BLOCKED |
+| ATK-02 | Korrektes Passwort nach der Sperrung | 🚫 BLOCKED |
+| ATK-03 | Test über nicht existierende E-Mail | 🚫 BLOCKED (by design) |
+| ATK-04 | Race Condition beim Fehlerzähler | 🚫 BLOCKED |
+| ATK-05 | Status-Endpunkt enthüllt Sperrstatus | 🚫 BLOCKED (by design) |
+| ATK-06 | SQL-Injection über E-Mail | 🚫 BLOCKED |
+| ATK-07 | DoS durch übermäßig langen E-Mail-String | 🚫 BLOCKED |
+| ATK-08 | Fehlende Pflichtfelder | 🚫 BLOCKED |
+| ATK-09 | Zähler über anderes Konto zurücksetzen | 🚫 BLOCKED |
+| ATK-10 | Nur-Leerzeichen-E-Mail | 🚫 BLOCKED |
+| ATK-11 | Nicht-String-E-Mail-Typ | 🚫 BLOCKED |
+| ATK-12 | Anhaltende Kontosperrung des Opfers | 🚫 BLOCKED (mitigiert) |
 
-**12 BLOCKIERT / MITIGIERT, 0 EXPONIERT**
-Sperrprüfung vor der Passwortverifizierung, parametrisierte Abfragen, Eingabelängenvalidierung und zeitbasierter Ablauf verhindern alle getesteten Angriffsvektoren.
+**12 BLOCKED / MITIGATED, 0 EXPOSED**
+Sperrprüfung vor der Passwortverifizierung, parametrisierte Abfragen, Eingabelängenvalidierung und zeitbasierter Ablauf stoppen oder entschärfen die übrigen getesteten Angriffsvektoren.
 
 ---
 

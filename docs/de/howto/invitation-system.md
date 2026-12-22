@@ -86,9 +86,9 @@ return match ($result) {
 };
 ```
 
-`match` ist erschöpfend (im Gegensatz zu `switch`): kein Fall-through, alle Fälle müssen behandelt werden. Das Repository gibt einen Ergebniscode als String zurück; der Handler ordnet ihn sauber einer HTTP-Antwort zu.
+`match` ist erschöpfend (im Gegensatz zu `switch`): kein Fall-through, und ein nicht behandelter Wert wirft einen `UnhandledMatchError`, sofern es keinen `default`-Zweig gibt. Das Repository gibt einen Ergebniscode als String zurück; der Handler ordnet ihn sauber einer HTTP-Antwort zu.
 
-## Repository — Atomare Einlösung
+## Repository — Einlösung
 
 ```php
 /** @return 'ok'|'not_found'|'already_used'|'expired' */

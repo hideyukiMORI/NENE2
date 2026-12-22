@@ -157,7 +157,7 @@ GET /items/product-1/ratings/summary
 ### V-04 — レビューテキスト経由の XSS ✅ SAFE
 
 **Risk**: 攻撃者が `review` に `<script>alert(1)</script>` を保存し、レビューを HTML としてレンダリングするクライアント上で JavaScript を実行させる。
-**Finding**: SAFE — API は `application/json` を返します。JSON エンコードが HTML 特殊文字（`<`、`>`、`&`）をエスケープします。クライアントが JSON 値をテキストとして（`innerHTML` ではなく）解析してレンダリングする限り、格納型 XSS が防止されます。追加の層としてサーバーサイドの HTML エンコードが推奨されます。
+**Finding**: SAFE — API は `application/json` を返します。JSON エンコードはデフォルトでは HTML 特殊文字（`<`、`>`、`&`）をエスケープしません。クライアントが JSON 値をテキストとして（`innerHTML` ではなく）解析してレンダリングする限り、格納型 XSS が防止されます。追加の層としてサーバーサイドの HTML エンコードが推奨されます。
 
 ---
 
@@ -177,7 +177,7 @@ GET /items/product-1/ratings/summary
 
 ### V-07 — サマリー平均の整数切り捨て 🛡️ SAFE
 
-**Risk**: 3 つの評価を平均（5+3+4=12、12/3=4.0）すると一部の DB エンジンでは精度が失われる可能性がある。
+**Risk**: 整数の評価を平均（5+4=9、9/2=4.5）すると一部の DB エンジンでは小数部が失われる可能性がある。
 **Finding**: SAFE — SQLite の `AVG()` は float を返します。PHP がエンコード前に結果を `float` にキャストします。`(int)(5+3)/2` スタイルの切り捨ては使用されません。
 
 ---

@@ -1,6 +1,6 @@
 # 操作指南：熔断器
 
-> **FT 参考**：FT298（`NENE2-FT/circuitlog`）——熔断器模式：关闭/打开/半开三状态机，可配置失败阈值，基于超时的自动半开转换，电路打开时返回 503 Service Unavailable，只读的 `isCallAllowed()` 检查，15 个测试 / 28 个断言全部通过。
+> **FT 参考**：FT298（`NENE2-FT/circuitlog`）——熔断器模式：关闭/打开/半开三状态机，可配置失败阈值，基于超时的自动半开转换，电路打开时返回 503 Service Unavailable，只读的 `isCallAllowed()` 检查，15 个测试 / 28 个断言 PASS。
 
 熔断器模式可防止调用外部服务时的级联故障。它不会让缓慢或失败的调用堆积，而是立即断开电路，并在依赖项恢复之前一直拒绝调用。
 
@@ -16,8 +16,8 @@
 | 状态 | 行为 |
 |------|------|
 | **关闭（Closed）** | 正常——调用正常通过。每次错误时失败计数递增。 |
-| **打开（Open）** | 调用立即被拒绝，返回 503。连续失败 `failure_threshold` 次后进入打开状态，并持续 `timeout_seconds` 秒。 |
-| **半开（Half-Open）** | 允许一次探测调用。成功 → 关闭（重置）。失败 → 再次打开。 |
+| **打开（Open）** | 调用立即被拒绝，返回 503。连续失败 `failure_threshold` 次后进入打开状态，并持续 `timeoutSeconds` 秒。 |
+| **半开（Half-Open）** | 允许探测调用。成功 → 关闭（重置）。失败 → 再次打开。 |
 
 ## 数据库结构
 
@@ -107,7 +107,7 @@ email-svc/marketing
 
 ## 电路打开时的响应
 
-返回 `503 Service Unavailable` 并带有指向 `open_until` 的 `Retry-After` 头：
+返回 `503 Service Unavailable`，并在响应体中包含 `open_until`，使客户端知道何时重试：
 
 ```php
 return $problems->create($request, 'service-unavailable', 'Circuit is open.', 503, null, [
@@ -137,5 +137,5 @@ return $problems->create($request, 'service-unavailable', 'Circuit is open.', 50
 | 电路打开时返回 200 | 调用者认为调用成功；下游错误被隐藏 |
 | 503 响应中无 `open_until` | 调用者立即重试（惊群效应）；需包含重试时间 |
 | 接受字符串 `"true"` 作为成功标志 | JSON 类型混淆；严格使用 `is_bool()` |
-| 不先调用 `maybeTransitionToHalfOpen()` 就检查 `isCallAllowed()` | 打开的电路永远不会变为半开；永久卡住 |
+| 不先调用 `maybeTransitionToHalfOpen()` 就检查 `isCallAllowed()` | 打开的电路永远不会变为半开；`open_until` 之后调用会在没有探测状态的情况下直接通过 |
 | 仅使用内存状态 | worker 重启时状态丢失；PHP-FPM worker 之间无法共享 |

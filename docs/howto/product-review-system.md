@@ -8,24 +8,24 @@ related: [rating-review-api, product-catalog, shopping-cart-api]
 
 # Product Review & Rating System
 
-商品レビュー・評価システムを NENE2 で実装する方法。
-1ユーザー1商品1レビューの制約、評価集計（平均・分布）、CRUD を含む。
+How to implement a product review and rating system with NENE2.
+It includes a one-review-per-user-per-product constraint, rating aggregation (average and distribution), and CRUD.
 
 ---
 
-## エンドポイント一覧
+## Endpoints
 
-| Method | Path | 説明 | 認証 |
+| Method | Path | Description | Auth |
 |---|---|---|---|
-| `POST` | `/products/{productId}/reviews` | レビュー投稿 | 必須 |
-| `GET` | `/products/{productId}/reviews` | レビュー一覧（カーソル） | 必須 |
-| `GET` | `/products/{productId}/reviews/summary` | 平均評価・分布 | 必須 |
-| `PUT` | `/products/{productId}/reviews/{reviewId}` | レビュー更新 | 本人のみ |
-| `DELETE` | `/products/{productId}/reviews/{reviewId}` | レビュー削除 | 本人のみ |
+| `POST` | `/products/{productId}/reviews` | Post a review | Required |
+| `GET` | `/products/{productId}/reviews` | List reviews (cursor) | Required |
+| `GET` | `/products/{productId}/reviews/summary` | Average rating and distribution | Required |
+| `PUT` | `/products/{productId}/reviews/{reviewId}` | Update a review | Owner only |
+| `DELETE` | `/products/{productId}/reviews/{reviewId}` | Delete a review | Owner only |
 
 ---
 
-## DB スキーマ
+## Database Schema
 
 ```sql
 CREATE TABLE reviews (
@@ -44,11 +44,11 @@ CREATE TABLE reviews (
 
 ---
 
-## 1ユーザー1商品1レビューの強制
+## Enforcing One Review per User per Product
 
-`UNIQUE(product_id, user_id)` 制約でデータ層から二重レビューを防ぐ。
+The `UNIQUE(product_id, user_id)` constraint prevents duplicate reviews at the data layer.
 
-アプリ層でも事前チェックし、409 Conflict を返す:
+The application layer also checks in advance and returns 409 Conflict:
 
 ```php
 if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
@@ -56,14 +56,14 @@ if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
 }
 ```
 
-削除後は再投稿可能（UNIQUE 制約が解除されるため）。
+After deletion, the user can post again (because the UNIQUE constraint no longer applies).
 
 ---
 
-## 評価バリデーション
+## Rating Validation
 
 ```php
-// is_int() で浮動小数点数を拒否（JSONの 4.5 は float → 422）
+// is_int() rejects floating-point numbers (4.5 in JSON is a float → 422)
 if (!isset($body['rating']) || !is_int($body['rating'])) {
     $errors[] = new ValidationError('rating', 'Rating must be an integer.', 'required');
 } elseif ($body['rating'] < 1 || $body['rating'] > 5) {
@@ -71,28 +71,28 @@ if (!isset($body['rating']) || !is_int($body['rating'])) {
 }
 ```
 
-| 値 | 結果 |
+| Value | Result |
 |---|---|
-| `5` (int) | 通過 |
+| `5` (int) | Accepted |
 | `4.5` (float) | 422 |
 | `0` | 422 |
 | `6` | 422 |
-| 省略 | 422 |
+| Omitted | 422 |
 
 ---
 
-## 評価集計（Summary）
+## Rating Aggregation (Summary)
 
 ```sql
--- 合計・平均
+-- Total and average
 SELECT COUNT(*) as total, AVG(rating) as avg_rating
 FROM reviews WHERE product_id = ?
 
--- 星ごとの分布
+-- Distribution per star
 SELECT COUNT(*) as cnt FROM reviews WHERE product_id = ? AND rating = ?
 ```
 
-レスポンス例:
+Example response:
 
 ```json
 GET /products/1/reviews/summary
@@ -110,11 +110,11 @@ GET /products/1/reviews/summary
 }
 ```
 
-レビュー 0 件の場合は `"avg_rating": null`。
+With zero reviews, the result is `"avg_rating": null`.
 
 ---
 
-## 所有権チェック（更新・削除）
+## Ownership Check (Update and Delete)
 
 ```php
 $review = $this->repository->findReviewById($reviewId);
@@ -126,11 +126,11 @@ if ((int) $review['user_id'] !== $userId) {
 }
 ```
 
-`product_id` のクロスチェックにより、他商品のレビューIDを指定した場合も 404 を返す。
+Because `product_id` is cross-checked, specifying a review ID that belongs to another product also returns 404.
 
 ---
 
-## カーソルページネーション
+## Cursor Pagination
 
 ```
 GET /products/1/reviews?limit=20
@@ -140,10 +140,10 @@ GET /products/1/reviews?limit=20&before_id=42
 → { items: [...], next_cursor: null }
 ```
 
-`next_cursor: null` で末尾到達。
+`next_cursor: null` means the end has been reached.
 
 ---
 
-## 実装サンプル（FT154）
+## Implementation Sample (FT154)
 
-`/home/xi/docker/NENE2-FT/reviewlog/`
+`../NENE2-FT/reviewlog/`

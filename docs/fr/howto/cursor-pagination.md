@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 ```
 
-Un index décroissant sur `id` permet d'exécuter efficacement `ORDER BY id DESC`. L'`INTEGER PRIMARY KEY` de SQLite est déjà un alias pour `rowid`, donc l'index explicite accélère les requêtes de plage au-delà de ce que la clé primaire seule fournit.
+Un index décroissant sur `id` permet d'exécuter efficacement `ORDER BY id DESC`. L'`INTEGER PRIMARY KEY` de SQLite est déjà un alias pour `rowid`, donc la clé primaire seule sert déjà ces requêtes de plage, et l'index explicite apporte peu.
 
 ---
 
@@ -161,7 +161,7 @@ C'est un choix pragmatique : les curseurs invalides sont silencieusement traité
 
 ---
 
-## Limitation du limit
+## Bornage de `limit`
 
 ```php
 $limit = max(1, min(100, $limit));

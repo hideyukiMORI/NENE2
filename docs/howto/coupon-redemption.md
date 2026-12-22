@@ -94,6 +94,7 @@ public function redeem(string $code, int $userId): string
     $stmt = $this->pdo->prepare(
         'SELECT id FROM redemptions WHERE coupon_id = :cid AND user_id = :uid'
     );
+    $stmt->execute([':cid' => $coupon['id'], ':uid' => $userId]);
     if ($stmt->fetch() !== false) return 'already_redeemed';
 
     // Record + increment counter
@@ -134,5 +135,5 @@ if ($code === '') {
 - **Code pattern**: the regex `/\A[A-Z0-9]{4,32}\z/` does for codes what `ctype_digit()` does for numeric IDs
 - **`is_int()`**: Strict type check for `discount` and `max_uses` — rejects floats
 - **ISO 8601 expiry**: Regex validation + lexicographic comparison (UTC strings)
-- **Atomic increment**: `UPDATE SET used_count = used_count + 1` prevents race conditions
+- **Atomic increment**: `UPDATE SET used_count = used_count + 1` prevents lost updates to the counter (the `max_uses` check is a separate SELECT, so the limit itself can still race)
 - **UNIQUE constraint**: Database-level safety net for duplicate prevention

@@ -16,8 +16,8 @@ Closed ──(N échecs consécutifs)──▶ Open ──(timeout écoulé)─�
 | État | Comportement |
 |---|---|
 | **Closed** | Normal — les appels passent. Le compteur d'échecs s'incrémente à chaque erreur. |
-| **Open** | Les appels sont immédiatement rejetés avec 503. Reste ouvert pendant `timeout_seconds` après `failure_threshold` échecs consécutifs. |
-| **Half-Open** | Un seul appel sonde autorisé. Succès → Closed (réinitialisation). Échec → Open à nouveau. |
+| **Open** | Les appels sont immédiatement rejetés avec 503. Reste ouvert pendant `timeoutSeconds` après `failure_threshold` échecs consécutifs. |
+| **Half-Open** | Appels sondes autorisés. Succès → Closed (réinitialisation). Échec → Open à nouveau. |
 
 ## Schéma
 
@@ -52,7 +52,7 @@ $this->repo->recordFailure($circuitName, $now, timeoutSeconds: 30);
 - Si encore en dessous du seuil → incrémenter `failure_count`, rester `closed`.
 - Si l'état est `half_open` → tout échec rouvre immédiatement le circuit.
 
-## Vérification si un appel est autorisé
+## Vérifier si un appel est autorisé
 
 ```php
 $circuit = $this->repo->maybeTransitionToHalfOpen($name, $now);
@@ -105,9 +105,9 @@ email-svc/marketing
 
 Cela empêche une défaillance dans l'endpoint de remboursement de bloquer les tentatives de débit.
 
-## Réponse quand le circuit est Ouvert
+## Réponse quand le circuit est ouvert
 
-Retourner `503 Service Unavailable` avec un en-tête `Retry-After` pointant vers `open_until` :
+Retourner `503 Service Unavailable` avec `open_until` dans le corps de la réponse, afin que les clients sachent quand réessayer :
 
 ```php
 return $problems->create($request, 'service-unavailable', 'Circuit is open.', 503, null, [
@@ -137,5 +137,5 @@ Les clients et équilibreurs de charge qui tiennent compte du statut `503` peuve
 | Retourner 200 quand le circuit est ouvert | Les appelants pensent que l'appel a réussi ; les erreurs en aval sont masquées |
 | Pas de `open_until` dans la réponse 503 | Les appelants réessaient immédiatement (effet « thundering herd ») ; indiquer quand réessayer |
 | Accepter la chaîne `"true"` comme succès | Confusion de type JSON ; utiliser `is_bool()` strictement |
-| Vérifier `isCallAllowed()` sans appeler d'abord `maybeTransitionToHalfOpen()` | Le circuit ouvert ne devient jamais half_open ; bloqué en permanence |
+| Vérifier `isCallAllowed()` sans appeler d'abord `maybeTransitionToHalfOpen()` | Le circuit ouvert ne devient jamais half_open ; les appels passent après `open_until` sans état de sonde |
 | État en mémoire uniquement | État perdu au redémarrage du worker ; pas de partage entre les workers PHP-FPM |

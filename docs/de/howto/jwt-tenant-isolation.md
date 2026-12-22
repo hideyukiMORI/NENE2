@@ -172,7 +172,7 @@ if ($note === null) {
 }
 ```
 
-## Token-Manipulations-Ablehnung
+## Ablehnung manipulierter Token
 
 ```php
 // Angreifer erstellt manuell ein Token mit einer anderen tenant_id

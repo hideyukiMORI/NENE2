@@ -47,7 +47,7 @@ Les trois ne diffèrent que dans la façon dont ils traitent les égalités. Pre
 - **`RANK`** — les ex æquo partagent un rang et les rangs suivants sont sautés (1, 1, 3). À utiliser pour les classements où « 1er ex æquo » a un sens.
 - **`DENSE_RANK`** — les ex æquo partagent un rang, sans trou (1, 1, 2). À utiliser pour répartir par « paliers » ou par notes.
 
-> Choisissez la fonction de rang délibérément. Un classement qui affiche deux joueurs « rang 2 » et aucun « rang 1 » résulte presque toujours d'une confusion entre `RANK` et `ROW_NUMBER`.
+> Choisissez la fonction de rang délibérément. Un classement qui attribue des rangs différents à des joueurs ex æquo résulte presque toujours d'une confusion entre `RANK` et `ROW_NUMBER`.
 
 Dans une méthode de repository :
 
@@ -134,7 +134,7 @@ Cette forme « top-N-par-groupe » est le cas d'usage réel le plus courant ; pr
 
 ---
 
-## 6. La retourner comme réponse typée
+## 6. Retourner le résultat sous forme de réponse typée
 
 Gardez le SQL dans le repository et mappez le résultat vers un DTO readonly avant qu'il n'atteigne le contrôleur — ne faites pas franchir cette frontière à l'`array` brut :
 
@@ -171,7 +171,7 @@ public function topRankedByGame(string $game): array
 }
 ```
 
-SQLite retourne toutes les valeurs de colonne comme des chaînes via PDO, donc castez (`(int)`, `(float)`) à l'intérieur du mapper — le résultat de la fonction de fenêtre (`rank`, `running_total`) ne fait pas exception.
+PDO peut retourner les valeurs de colonne comme des chaînes, selon le driver et le type de colonne, donc castez (`(int)`, `(float)`) à l'intérieur du mapper — le résultat de la fonction de fenêtre (`rank`, `running_total`) ne fait pas exception.
 
 ---
 

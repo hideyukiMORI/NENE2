@@ -46,7 +46,7 @@ Oder im `scripts`-Abschnitt von `composer.json` festlegen, damit es konsistent a
 > `Invalid configuration: Unexpected item 'parameters › memory_limit'.` in PHPStan 2.x.
 > Stattdessen das CLI-Flag verwenden.
 
-### Falsch-Positives unterdrücken
+### False Positives unterdrücken
 
 Wenn PHPStan ein False Positive ausgibt, das nicht behoben werden kann (z. B. eine nicht passende PHPDoc-Angabe in einer Vendor-Klasse), ein Inline-Ignore verwenden:
 

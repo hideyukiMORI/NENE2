@@ -16,7 +16,7 @@ V::isoDatetime(mixed $raw): ?string
 ✅ 2024-01-15T12:30:00+09:00   （JST）
 ✅ 2024-06-01T00:00:00+00:00   （UTC）
 ✅ 2024-12-31T23:59:59-05:00   （EST）
-✅ 2026-06-15T09:00:00-14:00   （UTC−14，豪兰岛）
+✅ 2026-06-15T09:00:00-14:00   （UTC−14，下限；没有任何实际时区使用）
 ✅ 2026-06-15T09:00:00+14:00   （UTC+14，基里巴斯）
 
 ❌ 2024-01-15                   （仅日期，无时间）
@@ -201,4 +201,4 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 - FT181 — reminderlog：ISO 8601 日期时间校验与时区感知 API
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — 互联网上的日期和时间
 - [IANA 时区数据库](https://www.iana.org/time-zones) — UTC 偏移参考
-- `docs/howto/json-merge-patch.md` — created_at 也使用 isoDatetime
+- `docs/howto/json-merge-patch.md` — 相关的 PATCH 与校验模式

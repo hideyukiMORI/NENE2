@@ -15,7 +15,7 @@ URL 短縮サービスは攻撃者が制御する URL を保存し、場合に�
 - 内部サービスに到達: `http://10.0.0.1/admin`、`http://192.168.1.1/`
 - クラウドメタデータを取得: `http://169.254.169.254/latest/meta-data/`（AWS IMDS）
 - ローカルファイルを読む: `file:///etc/passwd`
-- ブラウザスクリプトを実行: `javascript:alert(1)`
+- 訪問者のブラウザでスクリプトを実行（SSRF ではなく XSS）: `javascript:alert(1)`
 - ループバックサービスにアクセス: `http://127.0.0.1:8080/`
 
 **修正:** 保存する前に、URL のスキーム*と*宛先 IP の両方を検証してください。
@@ -26,7 +26,7 @@ URL 短縮サービスは攻撃者が制御する URL を保存し、場合に�
 
 ### ステップ 1 — スキーム allowlist
 
-`filter_var($url, FILTER_VALIDATE_URL)` だけでは**不十分**です — `javascript:alert(1)` や `ftp://` を有効な URL として受け入れます。`parse_url()` と明示的なスキーム allowlist を使用してください:
+`filter_var($url, FILTER_VALIDATE_URL)` だけでは**不十分**です — `javascript://…` や `ftp://…` の URL を有効なものとして受け入れます。`parse_url()` と明示的なスキーム allowlist を使用してください:
 
 ```php
 $parts = parse_url($url);
@@ -312,7 +312,7 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 }
 ```
 
-この単一の正規表現はアンカー付きで、マッチパスが重複する選択（alternation）グループがありません — ReDoS に悪用できません。
+この単一の正規表現はアンカー付きで、量指定子は上限があり、ネストもしていません — ReDoS に悪用できません。
 
 **拒否されるスラグ**: `'; DROP TABLE links; --'` · `../../etc` · `MySlug`
 · `sl@g!` · `a`（短すぎる） · 21 文字の文字列（長すぎる）

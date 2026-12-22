@@ -98,7 +98,7 @@ Antwortstatus: `201 Created`, wenn der Artikel neu war; `200 OK`, wenn die Menge
 
 ---
 
-## Quantity=0 Auto-Entfernen-Semantik
+## Automatisches Entfernen bei quantity=0
 
 `PUT /cart/items/{productId}` mit `quantity: 0` entfernt den Artikel, anstatt eine Zeile mit Menge 0 zu speichern:
 
@@ -309,11 +309,11 @@ $this->assertSame(0, $this->json($res)['count']);
 
 > **SQLite-FK-Vorbehalt**: `PdoConnectionFactory` setzt `PRAGMA foreign_keys = ON`. Beim Einfügen
 > von Testdaten über eine separate PDO-Instanz dasselbe Pragma auf dieser Verbindung setzen —
-> andernfalls lässt JOIN stillschweigend Zeilen weg, deren FK-Ziele über ein anderes Connection-Handle eingefügt wurden.
+> andernfalls werden Zeilen, deren FK-Ziel nicht existiert, ohne Fehler eingefügt, und JOINs lassen sie dann stillschweigend weg.
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

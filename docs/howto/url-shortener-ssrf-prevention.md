@@ -136,7 +136,7 @@ POST /links  {"original_url": "http://169.254.169.254/latest/meta-data/"}  → 4
 POST /links  {"original_url": "https://8.8.8.8/"}            → 201  ✅
 ```
 
-### DNS Rebinding Prevention
+### Hostnames That Resolve to Private IPs
 
 Hostnames that resolve to private IPs are also blocked:
 
@@ -261,5 +261,5 @@ The link exists, but the lookup is scoped to `WHERE slug = ? AND user_id = ?`. A
 | Allow `file://` scheme | Server reads `/etc/passwd` if the shortener fetches the URL on creation |
 | Accept `click_count` from request body | Attacker inflates click metrics |
 | No slug length/charset restriction | `slug = "' OR 1=1--"` passes validation, reaches SQL |
-| Use regex `/^\d+$/` for limit validation | ReDoS on long mixed-digit payloads |
+| Use regex `/^\d+$/` for limit validation | Accepts arbitrarily long digit strings, which overflow in the `(int)` cast |
 | Accept `created_at` from request body | Time spoofing corrupts audit trail |

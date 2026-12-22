@@ -240,7 +240,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
         return false;  // → 409 invalid or terminal
     }
 
-    // Atomic: update instance + insert transition log
+    // Update instance + insert transition log (wrap both in a transaction to make them atomic)
     $this->db->execute(
         'UPDATE instances SET current_state = ?, updated_at = ? WHERE id = ?',
         [$toState, $now, $id],

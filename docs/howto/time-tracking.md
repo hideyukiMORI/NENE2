@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` is nullable — `NULL` means the timer is still running. A `NOT NULL` value means it
+`end_time` is nullable — `NULL` means the timer is still running. A non-`NULL` value means it
 has been stopped. There is no separate `status` column; the presence or absence of
 `end_time` encodes the running state.
 
@@ -154,7 +154,7 @@ the computed duration. `NoRunningTimerException` is thrown if no timer is runnin
 
 For aggregate summaries, duration is computed in SQL using SQLite's
 `strftime('%s', ...)` function, which returns the Unix epoch seconds of a datetime
-string as an integer:
+string as text (the subtraction converts it to a number):
 
 ```sql
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
@@ -221,7 +221,7 @@ if ($date !== null) {
 }
 ```
 
-`date(start_time)` extracts just `YYYY-MM-DD` from the ISO datetime string.
+`date(start_time)` returns the UTC calendar date (`YYYY-MM-DD`) of the ISO datetime string.
 `= ?` compares the extracted date to the filter value. This correctly matches all
 entries that started on the given day regardless of the time component.
 
@@ -236,8 +236,8 @@ if ($label !== null) {
 }
 ```
 
-`LIKE '%label%'` performs a case-insensitive substring match in SQLite's default
-collation. Special characters `%` and `_` in `$label` are interpreted as LIKE wildcards
+`LIKE '%label%'` performs a case-insensitive (ASCII only) substring match by default in
+SQLite. Special characters `%` and `_` in `$label` are interpreted as LIKE wildcards
 — escape them if strict literal matching is required.
 
 ---

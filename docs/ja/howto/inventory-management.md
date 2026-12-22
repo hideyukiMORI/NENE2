@@ -56,7 +56,7 @@ public function adjust(int $id, int $delta, string $reason): string
     $newQty = (int) $item['quantity'] + $delta;
     if ($newQty < 0) return 'insufficient_stock'; // → 409
 
-    // アトミック更新 + ログ
+    // 更新 + ログ（本番では両方をトランザクションで囲む）
     $this->pdo->prepare(
         'UPDATE items SET quantity = :qty, updated_at = :now WHERE id = :id'
     )->execute([':qty' => $newQty, ':now' => $now, ':id' => $id]);
@@ -98,4 +98,4 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **`is_int()` 厳格チェック**: price_cents、quantity、delta — JSON からの float を拒否
 - **`ctype_digit()`**: パス ID の ReDoS セーフな整数バリデーション
 - **SKU パターン**: `/\A[A-Z0-9\-]{1,32}\z/` が SQL インジェクションの試みをブロック
-- **アトミック操作**: 更新とログの挿入を順に実行（単一の接続内）
+- **順次書き込み**: 単一の接続で、更新、ログの挿入の順に実行（アトミックにするには両方をトランザクションで囲む）

@@ -18,7 +18,7 @@
 | `POST` | `/posts/{id}/approve` | 状态转换：`submitted → approved` |
 | `POST` | `/posts/{id}/reject` | 状态转换：`submitted → rejected`（可选原因） |
 
-> **静态动作路由优先于参数化路由**：`/posts/{id}/submit`、`/approve`、`/reject` 在 `/posts/{id}` 之前注册，这样字面子路径不会被参数化段捕获。
+> **动作路由与参数化路由并存**：`/posts/{id}/submit`、`/approve`、`/reject` 比 `/posts/{id}` 多一个路径段，因此无论注册顺序如何，参数化段都不会捕获它们。
 
 ---
 
@@ -254,7 +254,7 @@ GET /posts?status=published
 
 **观察结果**：内容按原样存储，并在 JSON 中原样返回。API 不对输出进行 HTML 编码。
 
-**结论**：**设计上接受**——JSON API 返回原始内容。渲染层在插入 HTML 前必须进行净化。
+**结论**：**ACCEPTED BY DESIGN**——JSON API 返回原始内容。渲染层在插入 HTML 前必须进行净化。
 
 ---
 
@@ -271,7 +271,7 @@ POST /posts/1.5/approve
 - `abc` → `findById(0)` → 无记录 → `PostNotFoundException` → `404 Not Found`。
 - `1.5` → `findById(1)` → 如果帖子 1 存在，则触发其转换。
 
-**结论**：**部分拦截**——非数字字符串映射为 404。浮点字符串被静默截断。添加 `ctype_digit()` 进行严格的 ID 校验。
+**结论**：**PARTIALLY BLOCKED**——非数字字符串映射为 404。浮点字符串被静默截断。添加 `ctype_digit()` 进行严格的 ID 校验。
 
 ---
 
@@ -303,7 +303,7 @@ curl -X POST http://localhost:8200/posts/1/reject -d '{"reason": ""}'
 
 **观察结果**：三种情况都产生 `null` 作为 `reject_reason`。不提供原因的拒绝是被接受的——该列可为 null。
 
-**结论**：**设计上接受**——`reject_reason` 是可选的。对于必须填写拒绝原因的生产工作流，添加 `if ($reason === null) → 422`。
+**结论**：**ACCEPTED BY DESIGN**——`reject_reason` 是可选的。对于必须填写拒绝原因的生产工作流，添加 `if ($reason === null) → 422`。
 
 ---
 
@@ -334,10 +334,10 @@ curl -X POST http://localhost:8200/posts/1/reject  # 第二次拒绝
 | ATK-05 | 无效状态过滤值 | BLOCKED |
 | ATK-06 | 作者冒充 | EXPOSED |
 | ATK-07 | 创建时批量赋值 status | BLOCKED |
-| ATK-08 | 内容中的 XSS 载荷 | 设计上接受 |
-| ATK-09 | 非数字帖子 ID | 部分拦截 |
+| ATK-08 | 内容中的 XSS 载荷 | ACCEPTED BY DESIGN |
+| ATK-09 | 非数字帖子 ID | PARTIALLY BLOCKED |
 | ATK-10 | 空 title 或空 author | BLOCKED |
-| ATK-11 | 拒绝时无原因（可选） | 设计上接受 |
+| ATK-11 | 拒绝时无原因（可选） | ACCEPTED BY DESIGN |
 | ATK-12 | 双重拒绝 | BLOCKED |
 
 **投入生产前需要修复的真实漏洞**：

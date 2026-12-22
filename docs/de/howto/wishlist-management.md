@@ -63,9 +63,9 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-Nur GET gibt 404 zurück. PUT/DELETE/POST items geben 403 zurück und signalisieren dem Eigentümer fehlende Berechtigung.
+Nur GET gibt 404 zurück. PUT/DELETE/POST items geben 403 zurück und machen so die fehlende Eigentümerberechtigung explizit.
 
-## Idempotentes Hinzufügen von Artikeln
+## Idempotentes Hinzufügen von Produkten
 
 ```php
 $existing = $this->repository->findItem($id, $productId);

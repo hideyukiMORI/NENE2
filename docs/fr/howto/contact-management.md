@@ -62,7 +62,7 @@ Points de conception clés :
 
 ## Prévention IDOR : owner_id dans chaque requête
 
-Toutes les opérations de lecture et d'écriture incluent `owner_id` dans la clause `WHERE` :
+Toute requête qui lit ou modifie un contact inclut `owner_id` dans la clause `WHERE` :
 
 ```php
 public function findById(int $id, string $ownerId): ?Contact
@@ -113,8 +113,8 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 
 Patterns utilisés :
 - **Accumulation de conditions dynamiques** : commencer par les conditions requises (`owner_id`) et ajouter les optionnelles. `implode(' AND ', $conditions)` les joint en toute sécurité.
-- **`LIKE ? OR LIKE ?`** : LIKE paramétré — pas d'injection SQL. Les wildcards `%` se trouvent dans la chaîne PHP, pas dans l'entrée utilisateur. Cependant, si `$query` contient lui-même `%` ou `_`, ces caractères sont interprétés comme des wildcards LIKE par SQLite — les échapper avec `str_replace(['%', '_'], ['\\%', '\\_'], $query)` si une correspondance littérale est requise.
-- **`EXISTS (SELECT 1 ...)`** : sous-requête corrélée qui filtre les contacts appartenant à un groupe donné sans JOIN (évite les lignes en doublon quand un contact appartient à plusieurs groupes).
+- **`LIKE ? OR LIKE ?`** : LIKE paramétré — pas d'injection SQL. Les wildcards `%` se trouvent dans la chaîne PHP, pas dans l'entrée utilisateur. Cependant, si `$query` contient lui-même `%` ou `_`, ces caractères sont interprétés comme des wildcards LIKE par SQLite — les échapper avec `str_replace(['%', '_'], ['\\%', '\\_'], $query)` et ajouter `ESCAPE '\'` à chaque `LIKE` si une correspondance littérale est requise.
+- **`EXISTS (SELECT 1 ...)`** : sous-requête corrélée qui filtre les contacts appartenant à un groupe donné sans JOIN, de sorte que chaque contact apparaît au plus une fois.
 
 ---
 

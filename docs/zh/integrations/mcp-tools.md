@@ -28,7 +28,7 @@ MCP 是面向 API 的集成层。NENE2 的 LLM 辅助交付方向见 `docs/integ
 
 首个机器可读的 MCP 工具目录位于 `docs/mcp/tools.json`。
 
-该目录包含与已发布 OpenAPI 操作对应的工具元数据：**6 个读取工具**（Note 和 Tag 的列表/获取）和 **6 个写入工具**（Note 和 Tag 的创建/更新/删除）。设置了 `NENE2_LOCAL_JWT_SECRET` 时，写入工具需要有效的 Bearer JWT。目录通过以下命令验证：
+该目录包含与已发布 OpenAPI 操作对应的工具元数据：**9 个读取工具**（Note 和 Tag 的列表/获取，以及 health、smoke、ping、protected 和数据库预检检查）和 **6 个写入工具**（Note 和 Tag 的创建/更新/删除）。写入工具需要有效的 Bearer JWT，并且仅在设置了 `NENE2_LOCAL_JWT_SECRET` 时可用。目录通过以下命令验证：
 
 ```bash
 docker compose run --rm app composer mcp

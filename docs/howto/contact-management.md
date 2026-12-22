@@ -75,7 +75,7 @@ Key design choices:
 
 ## IDOR prevention: owner_id in every query
 
-All read and write operations include `owner_id` in the `WHERE` clause:
+Every query that reads or modifies a contact includes `owner_id` in the `WHERE` clause:
 
 ```php
 public function findById(int $id, string $ownerId): ?Contact
@@ -132,10 +132,9 @@ Patterns used:
 - **`LIKE ? OR LIKE ?`**: parameterised LIKE — no SQL injection. The `%` wildcards are
   in the PHP string, not in user input. However, if `$query` itself contains `%` or `_`,
   those characters are interpreted as LIKE wildcards by SQLite — escape them with
-  `str_replace(['%', '_'], ['\\%', '\\_'], $query)` if literal matching is required.
+  `str_replace(['%', '_'], ['\\%', '\\_'], $query)` and add `ESCAPE '\'` to each `LIKE` if literal matching is required.
 - **`EXISTS (SELECT 1 ...)`**: a correlated subquery selects contacts that belong to a
-  given group without a JOIN (avoids duplicate rows when a contact belongs to multiple
-  groups).
+  given group without a JOIN, so each contact appears at most once.
 
 ---
 

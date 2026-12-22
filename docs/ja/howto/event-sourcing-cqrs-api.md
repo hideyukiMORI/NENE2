@@ -110,7 +110,7 @@ GET /accounts/acc-001
 {
   "account_id": "acc-001",
   "owner": "Alice",
-  "balance_cents": 60000,   // 50000 入金 + 10000 入金
+  "balance_cents": 20000,   // 50000 入金 - 30000 出金
   "is_open": true,
   "last_sequence": 3
 }

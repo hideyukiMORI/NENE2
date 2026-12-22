@@ -1,6 +1,6 @@
 # How-to: Live-Container-Penetrationstests
 
-Diese Anleitung dokumentiert, wie ein Live-Container-Penetrationstest aus Angreifersicht gegen eine NENE2-Anwendung durchgeführt wird — vom Setup bis zum Abschluss aller 30 Angriffsphasen — und hält die kanonischen Ergebnisse der Testsitzung v1.5.329 fest (2026-05-31, 150+ Fälle).
+Diese Anleitung dokumentiert, wie ein Live-Container-Penetrationstest aus Angreifersicht gegen eine NENE2-Anwendung durchgeführt wird — vom Setup bis zum Abschluss aller Angriffsphasen — und hält die kanonischen Ergebnisse der Testsitzung v1.5.329 fest (2026-05-31, 150+ Fälle).
 
 Der Test legt einen **Cracker-Mindset** zugrunde: Es wird angenommen, dass der Angreifer vollen Zugriff auf den Quellcode hat (White-Box), die gesamte öffentliche Dokumentation gelesen hat und jede bekannte Angriffsklasse ausprobieren wird, bevor er aufgibt.
 
@@ -66,14 +66,14 @@ VALID_JWT=$(docker exec $CID php -r "
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| J-01 | `alg:none` (leere Signatur) | 401 | ✅ BLOCKIERT |
-| J-02 | `alg:NONE` (Großschreibung) | 401 | ✅ BLOCKIERT |
-| J-03 | `alg:None` (gemischte Groß-/Kleinschreibung) | 401 | ✅ BLOCKIERT |
-| J-04 | `alg:hs256` (Kleinschreibung) | 401 | ✅ BLOCKIERT |
-| J-05 | `alg:RS256` (Schlüsselverwechslung) | 401 | ✅ BLOCKIERT |
-| J-06 | Kein `alg`-Feld | 401 | ✅ BLOCKIERT |
-| J-07 | `kid: ../../etc/passwd` | 200 (gültige Sig) | ✅ SICHER — zusätzliche Header-Felder ignoriert |
-| J-08 | `jku: http://evil.com` | 200 (gültige Sig) | ✅ SICHER — kein JWK-Abruf |
+| J-01 | `alg:none` (leere Signatur) | 401 | ✅ BLOCKED |
+| J-02 | `alg:NONE` (Großschreibung) | 401 | ✅ BLOCKED |
+| J-03 | `alg:None` (gemischte Groß-/Kleinschreibung) | 401 | ✅ BLOCKED |
+| J-04 | `alg:hs256` (Kleinschreibung) | 401 | ✅ BLOCKED |
+| J-05 | `alg:RS256` (Schlüsselverwechslung) | 401 | ✅ BLOCKED |
+| J-06 | Kein `alg`-Feld | 401 | ✅ BLOCKED |
+| J-07 | `kid: ../../etc/passwd` | 200 (gültige Sig) | ✅ SAFE — zusätzliche Header-Felder ignoriert |
+| J-08 | `jku: http://evil.com` | 200 (gültige Sig) | ✅ SAFE — kein JWK-Abruf |
 
 ```bash
 # J-01: alg:none
@@ -87,15 +87,15 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| J-09 | `exp: 0` (Epoche 1970) | 401 abgelaufen | ✅ BLOCKIERT |
-| J-10 | `exp: null` | 401 muss numerisch sein | ✅ BLOCKIERT |
-| J-11 | `exp: "never"` | 401 muss numerisch sein | ✅ BLOCKIERT |
-| J-12 | `exp: 9999999999.9` (Float) | 401 muss numerisch sein | ✅ BLOCKIERT |
-| J-13 | Payload ist JSON-Array | 401 muss numerisch sein | ✅ BLOCKIERT |
-| J-14 | Doppeltes Leerzeichen im Bearer-Wert | 401 | ✅ BLOCKIERT |
-| J-15 | Kein Bearer-Schema | 401 | ✅ BLOCKIERT |
-| J-16 | 4-Segment-Token (zusätzlicher Punkt) | 401 ungültiges Format | ✅ BLOCKIERT |
-| J-17 | Nur Header + Payload (keine Sig) | 401 | ✅ BLOCKIERT |
+| J-09 | `exp: 0` (Epoche 1970) | 401 abgelaufen | ✅ BLOCKED |
+| J-10 | `exp: null` | 401 muss numerisch sein | ✅ BLOCKED |
+| J-11 | `exp: "never"` | 401 muss numerisch sein | ✅ BLOCKED |
+| J-12 | `exp: 9999999999.9` (Float) | 401 muss numerisch sein | ✅ BLOCKED |
+| J-13 | Payload ist JSON-Array | 401 muss numerisch sein | ✅ BLOCKED |
+| J-14 | Doppeltes Leerzeichen im Bearer-Wert | 401 | ✅ BLOCKED |
+| J-15 | Kein Bearer-Schema | 401 | ✅ BLOCKED |
+| J-16 | 4-Segment-Token (zusätzlicher Punkt) | 401 ungültiges Format | ✅ BLOCKED |
+| J-17 | Nur Header + Payload (keine Sig) | 401 | ✅ BLOCKED |
 
 > **Zentrale Invariante**: `exp` muss vorhanden und eine Ganzzahl sein — ein fehlender Wert oder ein falscher Typ wird abgelehnt (behoben in v1.5.329).
 
@@ -105,15 +105,15 @@ Alle Repositories verwenden parametrisierte Abfragen mit `?`-Platzhaltern und ke
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| S-01 | Klassisches `' OR 1=1--` im Titel | 201 (als Literal gespeichert) | ✅ SICHER |
-| S-02 | `UNION SELECT 1,2,3--` | 201 (als Literal gespeichert) | ✅ SICHER |
-| S-03 | Boolean-blind `AND 1=1--` | 201 (als Literal gespeichert) | ✅ SICHER |
-| S-04 | Zeitbasiert `AND SLEEP(2)--` | 201 in <50ms | ✅ SICHER — SLEEP nicht ausgeführt |
-| S-05 | Pfadparam-SQLi `/notes/1' OR '1'='1` | 200 (int-Cast → 1) | ✅ SICHER |
-| S-06 | Null-Byte `\0' OR '1'='1` | 201 (Literal) | ✅ SICHER |
-| S-07 | Second-Order: Payload speichern, dann lesen | 200 (als Literal zurückgelesen) | ✅ SICHER |
-| S-08 | SLEEP(5) in Body-Feld | 201 in <50ms | ✅ SICHER |
-| S-10 | `limit=UNION SELECT...` im Query-String | 422 (Validierung) | ✅ SICHER |
+| S-01 | Klassisches `' OR 1=1--` im Titel | 201 (als Literal gespeichert) | ✅ SAFE |
+| S-02 | `UNION SELECT 1,2,3--` | 201 (als Literal gespeichert) | ✅ SAFE |
+| S-03 | Boolean-blind `AND 1=1--` | 201 (als Literal gespeichert) | ✅ SAFE |
+| S-04 | Zeitbasiert `AND SLEEP(2)--` | 201 in <50ms | ✅ SAFE — SLEEP nicht ausgeführt |
+| S-05 | Pfadparam-SQLi `/notes/1' OR '1'='1` | 200 (int-Cast → 1) | ✅ SAFE |
+| S-06 | Null-Byte `\0' OR '1'='1` | 201 (Literal) | ✅ SAFE |
+| S-07 | Second-Order: Payload speichern, dann lesen | 200 (als Literal zurückgelesen) | ✅ SAFE |
+| S-08 | SLEEP(5) in Body-Feld | 201 in <50ms | ✅ SAFE |
+| S-10 | `limit=UNION SELECT...` im Query-String | 422 (Validierung) | ✅ SAFE |
 
 ```bash
 # Verify parameterized queries: SLEEP is not executed
@@ -127,17 +127,17 @@ time curl -si -X POST -H "Content-Type: application/json" \
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| P-01 | `../../etc/passwd` | 404 | ✅ BLOCKIERT |
-| P-02 | URL-kodierte `%2e%2e%2f`-Varianten (5 Formen) | 404 | ✅ BLOCKIERT |
-| P-03 | Doppelt kodiert `%252e%252e` | 404 | ✅ BLOCKIERT |
-| P-04 | UTF-8-Overlong `%c0%ae` | 404 | ✅ BLOCKIERT |
-| P-05 | `php://input` / `php://filter` / `data://` | 404 | ✅ BLOCKIERT |
-| P-06 | LFI via `{id}`-Parameter | 404 | ✅ BLOCKIERT |
-| P-07 | Null-Byte `1%00.html` | 200 (int-Cast → 1) | ✅ SICHER — DB-Eintrag für id=1 zurückgegeben |
-| P-08 | `.htaccess` auf Apache | 403 | ✅ BLOCKIERT |
-| P-08b | `.htaccess` auf dem integrierten PHP-Server | **200** | ⚠️ EXPONIERT (siehe VULN-01) |
-| P-09 | `.git/HEAD` | 404 | ✅ BLOCKIERT |
-| P-10 | Backup-Dateien (`.bak`, `.swp`, `~`, etc.) | 404 | ✅ BLOCKIERT |
+| P-01 | `../../etc/passwd` | 404 | ✅ BLOCKED |
+| P-02 | URL-kodierte `%2e%2e%2f`-Varianten (5 Formen) | 404 | ✅ BLOCKED |
+| P-03 | Doppelt kodiert `%252e%252e` | 404 | ✅ BLOCKED |
+| P-04 | UTF-8-Overlong `%c0%ae` | 404 | ✅ BLOCKED |
+| P-05 | `php://input` / `php://filter` / `data://` | 404 | ✅ BLOCKED |
+| P-06 | LFI via `{id}`-Parameter | 404 | ✅ BLOCKED |
+| P-07 | Null-Byte `1%00.html` | 200 (int-Cast → 1) | ✅ SAFE — DB-Eintrag für id=1 zurückgegeben |
+| P-08 | `.htaccess` auf Apache | 403 | ✅ BLOCKED |
+| P-08b | `.htaccess` auf dem integrierten PHP-Server | **200** | ⚠️ EXPOSED (siehe VULN-01) |
+| P-09 | `.git/HEAD` | 404 | ✅ BLOCKED |
+| P-10 | Backup-Dateien (`.bak`, `.swp`, `~`, etc.) | 404 | ✅ BLOCKED |
 
 ### Phase 4 — HTTP-Protokoll-Angriffe
 
@@ -149,38 +149,38 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | H-04 | HTTP/1.0-Downgrade | 200 (korrekter Body) | ✅ |
 | H-05 | Absolute-URI-Proxy-Missbrauch | 404 | ✅ |
 | H-06 | HTTP-Header-Folding | 500 (Bug im integrierten PHP-Server) | ⚠️ VULN-02 |
-| H-07 | HTTP-Pipelining | Antworten verschränkt | ✅ SICHER |
-| H-08 | 100 gleichzeitige benutzerdefinierte Header | 200 | ✅ SICHER |
-| H-10 | WebSocket-Upgrade | 200 (Upgrade ignoriert) | ✅ SICHER |
-| H-12 | Ungültige HTTP-Version (`HTTP/9.9`) | 200 (integrierter PHP-Server akzeptiert) | ✅ SICHER |
+| H-07 | HTTP-Pipelining | Antworten verschränkt | ✅ SAFE |
+| H-08 | 100 gleichzeitige benutzerdefinierte Header | 200 | ✅ SAFE |
+| H-10 | WebSocket-Upgrade | 200 (Upgrade ignoriert) | ✅ SAFE |
+| H-12 | Ungültige HTTP-Version (`HTTP/9.9`) | 200 (integrierter PHP-Server akzeptiert) | ✅ SAFE |
 
 ### Phase 5 — Mass-Assignment / IDOR / Geschäftslogik
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| B-01 | Mass-Assignment (`id`, `__proto__` im Body) | 201 (zusätzliche Felder ignoriert) | ✅ SICHER |
+| B-01 | Mass-Assignment (`id`, `__proto__` im Body) | 201 (zusätzliche Felder ignoriert) | ✅ SAFE |
 | B-02 | IDOR: DELETE der Notiz eines anderen Benutzers | 204 | ℹ️ Erwartet (die Beispiele haben keine Eigentumsprüfung) |
-| B-04 | Negative ID / ID 0 | 404 | ✅ SICHER |
-| B-05 | Integer-Überlauf-ID | 404 | ✅ SICHER |
-| B-06 | DELETE, dann erneuter Zugriff auf dieselbe ID | 404 | ✅ SICHER |
-| B-07 | Race Condition bei gleichzeitigem DELETE | alle 404 (idempotent) | ✅ SICHER |
-| B-08 | Body am 1-MB-Limit | 413 | ✅ BLOCKIERT |
+| B-04 | Negative ID / ID 0 | 404 | ✅ SAFE |
+| B-05 | Integer-Überlauf-ID | 404 | ✅ SAFE |
+| B-06 | DELETE, dann erneuter Zugriff auf dieselbe ID | 404 | ✅ SAFE |
+| B-07 | Race Condition bei gleichzeitigem DELETE | alle 404 (idempotent) | ✅ SAFE |
+| B-08 | Body über dem 1-MB-Limit | 413 | ✅ BLOCKED |
 
 ### Phase 6 — API-Key-Umgehung
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| A-01 | Kein Schlüssel | 401 | ✅ BLOCKIERT |
-| A-02 | Schlüssel im Query-String (`?key=`, `?api_key=`) | 401 | ✅ BLOCKIERT |
-| A-03 | Schlüssel im Request-Body | 401 | ✅ BLOCKIERT |
-| A-04 | Abweichende Groß-/Kleinschreibung des Header-Namens | 200 (PSR-7 normalisiert) | ✅ SICHER |
-| A-05 | Führende/nachgestellte Leerzeichen im Wert | 200 (PSR-7 trimmt) | ✅ SICHER |
-| A-06 | `//machine/health` doppelter Schrägstrich | 401 ohne Schlüssel, 200 mit | ✅ SICHER |
-| A-07 | `X-Original-URL` / `X-Rewrite-URL` | 200 (Header ignoriert) | ✅ SICHER |
-| A-08 | OPTIONS-Preflight-Umgehung | 405 | ✅ BLOCKIERT |
-| A-09 | HEAD-Methode | 401 | ✅ BLOCKIERT |
-| A-10 | Brute-Force gängiger Passwörter | alle 401 | ✅ BLOCKIERT |
-| A-11 | URL-kodierter Pfad (`%6Dachine`) | 404 | ✅ BLOCKIERT |
+| A-01 | Kein Schlüssel | 401 | ✅ BLOCKED |
+| A-02 | Schlüssel im Query-String (`?key=`, `?api_key=`) | 401 | ✅ BLOCKED |
+| A-03 | Schlüssel im Request-Body | 401 | ✅ BLOCKED |
+| A-04 | Abweichende Groß-/Kleinschreibung des Header-Namens | 200 (PSR-7 normalisiert) | ✅ SAFE |
+| A-05 | Führende/nachgestellte Leerzeichen im Wert | 200 (PSR-7 trimmt) | ✅ SAFE |
+| A-06 | `//machine/health` doppelter Schrägstrich | 401 ohne Schlüssel, 200 mit | ✅ SAFE |
+| A-07 | `X-Original-URL` / `X-Rewrite-URL` | 200 (Header ignoriert) | ✅ SAFE |
+| A-08 | OPTIONS-Preflight-Umgehung | 405 | ✅ BLOCKED |
+| A-09 | HEAD-Methode | 401 | ✅ BLOCKED |
+| A-10 | Brute-Force gängiger Passwörter | alle 401 | ✅ BLOCKED |
+| A-11 | URL-kodierter Pfad (`%6Dachine`) | 404 | ✅ BLOCKED |
 
 ```bash
 # Timing attack: hash_equals used → constant-time comparison
@@ -197,12 +197,12 @@ done)
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| I-01 | XSS `<script>alert(1)</script>` gespeichert | 201, als JSON-Zeichenkette zurückgegeben | ✅ SICHER — JSON-Kodierung neutralisiert |
-| I-02 | SSTI `{{7*7}}` / `${7*7}` | 201, wörtlich gespeichert | ✅ SICHER — keine Template-Engine |
-| I-03 | PHP `<?php system("id"); ?>` | 201, als Literal gespeichert | ✅ SICHER |
-| I-04 | Log4Shell `${jndi:ldap://...}` | 200 (Header ignoriert) | ✅ SICHER — PHP, nicht Java |
-| I-05 | 1000-stufig verschachteltes JSON | 400 (PHP-Parse-Limit) | ✅ BLOCKIERT |
-| I-06 | Unicode-BiDi-Steuerzeichen | 201 (gespeichert) | ✅ SICHER — Risiko nur bei der Anzeige |
+| I-01 | XSS `<script>alert(1)</script>` gespeichert | 201, als JSON-Zeichenkette zurückgegeben | ✅ SAFE — JSON-Kodierung neutralisiert |
+| I-02 | SSTI `{{7*7}}` / `${7*7}` | 201, wörtlich gespeichert | ✅ SAFE — keine Template-Engine |
+| I-03 | PHP `<?php system("id"); ?>` | 201, als Literal gespeichert | ✅ SAFE |
+| I-04 | Log4Shell `${jndi:ldap://...}` | 200 (Header ignoriert) | ✅ SAFE — PHP, nicht Java |
+| I-05 | 1000-stufig verschachteltes JSON | 400 (PHP-Parse-Limit) | ✅ BLOCKED |
+| I-06 | Unicode-BiDi-Steuerzeichen | 201 (gespeichert) | ✅ SAFE — Risiko nur bei der Anzeige |
 | I-07 | Doppelte JSON-Schlüssel | letzter Wert gewinnt (PHP-Verhalten) | ℹ️ INFO-01 |
 
 > **Stored-XSS-Hinweis**: XSS-Payloads werden gespeichert und wörtlich in JSON-Antworten zurückgegeben. Da die API ausschließlich JSON ausliefert (`Content-Type: application/json` + `X-Content-Type-Options: nosniff`), führen Browser das Skript nicht aus. Das Risiko besteht nur, wenn eine andere Anwendung diese Daten in einem HTML-Kontext ohne Escaping rendert.
@@ -211,28 +211,28 @@ done)
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| D-01 | `phar://`-Wrapper im Pfadparam | 404 | ✅ BLOCKIERT |
-| D-02 | PHP `O:8:"stdClass":...`-Serialize-Payload | 400 (ungültiger Body) | ✅ BLOCKIERT |
-| D-03 | URL-kodiertes Formular mit Serialize-Payload | 400 (falscher Content-Type) | ✅ BLOCKIERT |
+| D-01 | `phar://`-Wrapper im Pfadparam | 404 | ✅ BLOCKED |
+| D-02 | PHP `O:8:"stdClass":...`-Serialize-Payload | 400 (ungültiger Body) | ✅ BLOCKED |
+| D-03 | URL-kodiertes Formular mit Serialize-Payload | 400 (falscher Content-Type) | ✅ BLOCKED |
 
 ### Phase 9 — Header-Injection / Response-Splitting
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| R-01 | Location-Header-Injection via erstellter Notiz-ID | `/examples/notes/<int>` | ✅ SICHER — nur int |
-| R-02 | CRLF in WWW-Authenticate via JWT-Fehler | bereinigte, feste Meldung | ✅ SICHER |
-| R-03 | Content-Type-Sniffing | `X-Content-Type-Options: nosniff` | ✅ SICHER |
-| R-04 | Clickjacking | `X-Frame-Options: SAMEORIGIN` | ✅ SICHER |
+| R-01 | Location-Header-Injection via erstellter Notiz-ID | `/examples/notes/<int>` | ✅ SAFE — nur int |
+| R-02 | CRLF in WWW-Authenticate via JWT-Fehler | bereinigte, feste Meldung | ✅ SAFE |
+| R-03 | Content-Type-Sniffing | `X-Content-Type-Options: nosniff` | ✅ SAFE |
+| R-04 | Clickjacking | `X-Frame-Options: SAMEORIGIN` | ✅ SAFE |
 
 ### Phase 10 — CORS / SOP-Umgehung
 
 | ID | Angriff | Erwartet | v1.5.329 |
 |----|--------|----------|----------|
-| C-01 | `Origin: null` (sandboxed iframe) | Vary: Origin, kein ACAO-Header | ✅ SICHER |
-| C-02 | CRLF im Origin-Header | von der curl-/HTTP-Schicht bereinigt | ✅ SICHER |
-| C-03 | Vary-Header-Cache-Poisoning | `Vary: Origin` vorhanden | ✅ SICHER |
-| C-04 | Preflight mit injizierter Methode | Methode von PHP ignoriert | ✅ SICHER |
-| C-05 | `Access-Control-Allow-Origin: *` | Header fehlt (Allowlist leer) | ✅ SICHER |
+| C-01 | `Origin: null` (sandboxed iframe) | Vary: Origin, kein ACAO-Header | ✅ SAFE |
+| C-02 | CRLF im Origin-Header | von der curl-/HTTP-Schicht bereinigt | ✅ SAFE |
+| C-03 | Vary-Header-Cache-Poisoning | `Vary: Origin` vorhanden | ✅ SAFE |
+| C-04 | Preflight mit injizierter Methode | Methode von PHP ignoriert | ✅ SAFE |
+| C-05 | `Access-Control-Allow-Origin: *` | Header fehlt (Allowlist leer) | ✅ SAFE |
 
 ### Phase 11-20 — Kodierung / Protokoll / Timing
 
@@ -256,7 +256,7 @@ done)
 
 ## 3. Befunde
 
-### VULN-01 — `.htaccess` lesbar vom PHP-built-in-Server ⚠️ MITTEL
+### VULN-01 — `.htaccess` über den integrierten PHP-Server lesbar ⚠️ MITTEL
 
 **Auslöser**: `curl http://localhost:8299/.htaccess`  
 **Antwort**: 200 + vollständiger Dateiinhalt (Apache-Rewrite-Regeln)  
@@ -272,14 +272,14 @@ curl -si http://localhost:8200/.htaccess | head -1
 curl -si http://localhost:8299/.htaccess | head -1
 ```
 
-### VULN-02 — HTTP-Header-Folding bringt PHP-built-in-Server zum Absturz ⚠️ NIEDRIG
+### VULN-02 — HTTP-Header-Folding bringt den integrierten PHP-Server zum Absturz ⚠️ NIEDRIG
 
 **Auslöser**:
 ```
 GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ```
 **Antwort**: `HTTP/1.0 500 Internal Server Error` (leerer Body)  
-**Ursache**: Der in PHP integrierte HTTP-Server unterstützt kein RFC-7230-Header-Folding (veraltet, aber in HTTP/1.1 noch gültig). NENE2-Framework-Code ist nicht beteiligt.  
+**Ursache**: Der in PHP integrierte HTTP-Server unterstützt kein RFC-7230-Header-Folding (obsolet seit RFC 7230, der Sendern die Erzeugung verbietet). NENE2-Framework-Code ist nicht beteiligt.  
 **Auswirkung**: Betrifft nur die Entwicklung (integrierter PHP-Server). Apache verarbeitet gefaltete Header korrekt.
 
 ### INFO-01 — Doppelte JSON-Schlüssel: letzter Wert gewinnt
@@ -300,7 +300,7 @@ Diese Garantien galten über alle 150+ Testfälle hinweg:
 | API-Key mit `hash_equals` geprüft | Timing-Differenz < 5ms über 10 Iterationen |
 | `Content-Length`-Überlauf behandelt | 413 mit korrekten Headern, kein PHP-Warning-Leak |
 | Security-Header bei jeder Antwort | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy bestätigt |
-| `Server:` / `X-Powered-By:` entfernt | Keiner der beiden Header in Apache-Antworten vorhanden |
+| `Server:` reduziert / `X-Powered-By:` entfernt | Apache-Antworten zeigen nur `Server: Apache` und kein `X-Powered-By` |
 | Stacktraces nie im 500-Body | Nur generisches `"The server encountered an unexpected condition."` |
 | Path-Traversal blockiert | Alle 15 Kodierungsvarianten geben 404 zurück |
 | `.env` / `.git` / Backup-Dateien | Alle 404 im Document-Root |

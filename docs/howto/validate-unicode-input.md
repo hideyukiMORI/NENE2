@@ -80,7 +80,7 @@ If you are building a custom `json_encode` call elsewhere (e.g., storing tags as
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ```
 
-Without `JSON_UNESCAPED_UNICODE`, the stored value would be `["タグ"]` instead of `["タグ"]`.
+Without `JSON_UNESCAPED_UNICODE`, the stored value would be `["\u30bf\u30b0"]` instead of `["タグ"]`.
 
 ## Complete validation example
 

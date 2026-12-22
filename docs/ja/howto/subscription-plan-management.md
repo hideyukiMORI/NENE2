@@ -17,7 +17,7 @@ CREATE TABLE plans (
 
 CREATE TABLE subscriptions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id      INTEGER NOT NULL UNIQUE,  -- ユーザーごとに 1 つのアクティブサブスクリプション
+    user_id      INTEGER NOT NULL UNIQUE,  -- ユーザーごとに 1 行。キャンセル済みの行は POST で再アクティブ化
     plan_slug    TEXT    NOT NULL REFERENCES plans(slug),
     status       TEXT    NOT NULL DEFAULT 'active',  -- 'active' | 'cancelled'
     cancelled_at TEXT,
@@ -146,7 +146,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-04 — 支払いをバイパスするための二重サブスクライブ 🚫 BLOCKED
 
-**攻撃**: `POST /subscribe` リクエストを 2 つ立て続けに送信し、UNIQUE 制約が効く前に両方が挿入されることを狙う。
+**攻撃**: `POST /users/1/subscription` リクエストを 2 つ立て続けに送信し、UNIQUE 制約が効く前に両方が挿入されることを狙う。
 **結果**: BLOCKED — サブスクリプションテーブルの `UNIQUE(user_id)` が重複行を防ぐ。2 番目の INSERT が制約違反になる → 409。
 
 ---
@@ -189,7 +189,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-10 — 試行錯誤によるプランスラグの列挙 🚫 BLOCKED
 
 **攻撃**: `{"plan": "internal"}`、`{"plan": "vip"}` などを試して隠しプランを発見する。
-**結果**: BLOCKED — 不明なプラン → 404。副作用は発生しない。大規模な列挙はレート制限で防ぐ。
+**結果**: BLOCKED — 不明なプラン → 404。副作用は発生しない。大規模な列挙を防ぐには、レート制限を追加する。
 
 ---
 

@@ -87,14 +87,14 @@ Testing is part of the design.
 - Store application migration files in `database/migrations/`.
 - Store local/dev seed data in `database/seeds/`.
 - Store schema snapshots or generated schema docs in `database/schema/`.
-- Prefer Phinx as the first migration tool candidate, but adopt it only when the database adapter layer is introduced.
+- Use Phinx as the migration tool.
 - See `docs/development/database-migrations.md`.
 
 ## Configuration
 
 - Commit only non-secret config examples and defaults.
 - Ignore local `.env` files and commit only `.env.example` when the environment shape needs documentation.
-- Prefer `vlucas/phpdotenv` as the first local/test dotenv candidate, but adopt it only when the config loader is implemented.
+- Use `vlucas/phpdotenv` for local and test dotenv loading.
 - Production should use real environment variables or platform secrets.
 - See `docs/development/configuration.md`.
 
@@ -106,7 +106,7 @@ Adopted quality tools:
 - PHPStan for static analysis
 - PHP-CS-Fixer for formatting and style checks
 
-Planned quality tools:
+Also adopted, for the frontend starter and the API contract:
 
 - ESLint, TypeScript, and Prettier for the React frontend starter
 - OpenAPI validation for API contracts

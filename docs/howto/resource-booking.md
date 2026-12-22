@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 Key constraints:
 - `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — one booking per user per slot.
-- `cancelled` soft-delete flag — preserve history while allowing rebooking.
+- `cancelled` soft-delete flag — preserve history while allowing other users to rebook the slot (the `UNIQUE` constraint also covers cancelled rows, so the same user cannot).
 - Capacity checked at query time (count active bookings vs resource.capacity).
 
 ---
@@ -87,7 +87,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ## IDOR Isolation
 
-Users can only read/cancel their own bookings. Return 404 (not 403) to avoid revealing that the booking exists:
+Users can only read/cancel their own bookings. When reading, return 404 (not 403) to avoid revealing that the booking exists (cancelling another user's booking returns 403):
 
 ```php
 if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {

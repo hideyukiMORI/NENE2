@@ -21,7 +21,7 @@ CREATE TABLE documents (
 
 ---
 
-## 2. Bei jedem GET und Schreibantwort ein ETag zurückgeben
+## 2. Bei jeder GET- und Schreibantwort ein ETag zurückgeben
 
 Die Versionsnummer als einfaches, debuggbares ETag verwenden:
 
@@ -147,6 +147,6 @@ public function testLostUpdatePrevented(): void
 - **428 Precondition Required** (RFC 6585 §3): der korrekte Status, wenn `If-Match` erforderlich,
   aber nicht vorhanden ist. Verwenden Sie ihn anstelle von 400 oder 422 — die Anfrage ist wohlgeformt; die
   Vorbedingung fehlt.
-- **TOCTOU-Fenster**: Das Muster `findById()` + bedingtes UPDATE hat ein kurzes Race-Fenster
-  bei Datenbanken mit mehreren gleichzeitigen Schreibzugriffen. Da SQLite Schreibvorgänge serialisiert, ist dies dort harmlos. Auf
-  PostgreSQL sollten bei hoher Parallelität beide Operationen in einer `SERIALIZABLE`-Transaktion zusammengefasst werden.
+- **TOCTOU-Fenster**: Zwischen `findById()` und dem bedingten UPDATE kann ein anderer Schreibzugriff die Zeile ändern.
+  Die Bedingung `version = ?` deckt diese Lücke ab: Das UPDATE betrifft dann 0 Zeilen, und der Aufrufer gibt 412 zurück.
+  Eine `SERIALIZABLE`-Transaktion ist nicht nötig, auch nicht auf PostgreSQL.

@@ -85,7 +85,7 @@ We will build `GET /products/{id}` as a concrete example.
 
 ### 1 — Define the domain entity
 
-Create `src/Product/Product.php`:
+Create `src/MyApp/Product/Product.php`:
 
 ```php
 <?php
@@ -108,7 +108,7 @@ final readonly class Product
 
 ### 2 — Define the repository interface
 
-Create `src/Product/ProductRepositoryInterface.php`:
+Create `src/MyApp/Product/ProductRepositoryInterface.php`:
 
 ```php
 <?php
@@ -127,7 +127,7 @@ The interface declares *what* can be done, not *how*. This lets you swap a real 
 
 ### 3 — Define the use case
 
-Create `src/Product/GetProductByIdUseCase.php`:
+Create `src/MyApp/Product/GetProductByIdUseCase.php`:
 
 ```php
 <?php
@@ -151,7 +151,7 @@ The use case knows nothing about HTTP or SQL. It receives a repository and calls
 
 ### 4 — Implement the repository with PDO
 
-Create `src/Product/PdoProductRepository.php`:
+Create `src/MyApp/Product/PdoProductRepository.php`:
 
 ```php
 <?php
@@ -365,7 +365,7 @@ explainer into PHP source code can silently change the pattern.
 // AMBIGUOUS — works, but easy to misread and brittle to copy/paste
 preg_match('#^[a-z]+/[a-z]+$#', $contentType);
 
-// CLEARER — \z is the same anchor (end of subject), no syntax collision
+// CLEARER — \z matches only at the very end of the subject, no syntax collision
 preg_match('#^[a-z]+/[a-z]+\z#', $contentType);
 
 // OR — drop regex entirely when the structure is exactly "a/b"
@@ -384,11 +384,12 @@ Following this pattern, your project will grow into:
 
 ```
 src/
-  Product/
-    Product.php                   ← domain entity
-    ProductRepositoryInterface.php ← what can be done
-    GetProductByIdUseCase.php     ← business logic
-    PdoProductRepository.php      ← SQL implementation
+  MyApp/
+    Product/
+      Product.php                   ← domain entity
+      ProductRepositoryInterface.php ← what can be done
+      GetProductByIdUseCase.php     ← business logic
+      PdoProductRepository.php      ← SQL implementation
 public/
   index.php                       ← wiring + routes
 ```
@@ -554,7 +555,7 @@ DB_NAME=./myapp.db composer db:init
 
 ### Pattern B — Auto-initialize in the front controller
 
-For small projects, have `public_html/index.php` check whether the database file exists before
+For small projects, have `public/index.php` check whether the database file exists before
 creating the application:
 
 ```php
@@ -841,7 +842,7 @@ $sql = 'SELECT a.*
           FROM articles a
           JOIN articles_fts fts ON a.id = fts.rowid
          WHERE fts.articles_fts MATCH ?
-         ORDER BY a.created_at DESC
+         ORDER BY a.id DESC
          LIMIT ? OFFSET ?';
 
 $rows = $this->executor->fetchAll($sql, [$query . '*', $limit, $offset]);
@@ -852,20 +853,20 @@ Omit it for exact-word matching.
 
 > **Combining with other filters**: When mixing FTS search with regular WHERE clauses
 > (e.g., `AND source = ?`), add extra conditions after the `MATCH` predicate in the same
-> WHERE clause. The FTS filter must come first so that it defines the rowid set that the
-> regular filters then narrow.
+> WHERE clause. The FTS filter defines the rowid set that the regular filters then narrow;
+> the order of the conditions does not change the result.
 
 ---
 
 ## Aggregate queries with HAVING and PDO parameters (SQLite)
 
 When you filter aggregated results with `HAVING` and a bound `?` parameter in SQLite, PDO
-binds the value as a **string**. SQLite then performs a text comparison, which gives
-incorrect results for multi-digit numbers:
+binds the value as a **string**. SQLite then compares an integer with a text value, and every
+integer sorts before any text, which gives incorrect results:
 
 ```php
 // BROKEN — PDO binds threshold as string "5"
-// "10" <= "5" is TRUE in text comparison ("1" < "5" lexicographically)
+// 10 <= "5" is TRUE because SQLite sorts every integer before any text
 $rows = $executor->fetchAll(
     "SELECT ..., SUM(qty) AS total
      FROM orders
@@ -903,8 +904,8 @@ against a value that does not have integer affinity**. That includes:
 | `WHERE CASE WHEN ... THEN ? END` | **Yes** | CASE branches lose affinity |
 
 > **MySQL / PostgreSQL**: This issue does not occur on MySQL or PostgreSQL, which always
-> apply numeric affinity for integer column comparisons. The `CAST` is harmless on those
-> databases, so keeping it is safe for cross-database code.
+> apply numeric affinity for integer column comparisons. The `CAST` is harmless on
+> PostgreSQL, but MySQL does not accept `INTEGER` as a cast type; use `CAST(? AS SIGNED)` there.
 
 ---
 

@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS orders (
 
 `status` is constrained by a `CHECK` at the DB level as a safety net. `amount` is
 stored as an integer (smallest currency unit). `created_at` is an ISO string — date
-comparisons use string ordering on `YYYY-MM-DD` format, which is lexicographically
+comparisons use string ordering on the ISO format, which is lexicographically
 consistent with chronological order.
 
 ---
@@ -142,7 +142,7 @@ $limit = min((int) $q['limit'], self::MAX_LIMIT);
 ```
 
 `min(..., MAX_LIMIT)` prevents clients from requesting more than 100 items. Note:
-`is_numeric($q['limit'])` is used here (rather than `is_int`) because query string
+validate the value with `is_numeric($q['limit'])` first (rather than `is_int`), because query string
 values are always strings — `is_int` would always fail on query string input.
 
 ---

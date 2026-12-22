@@ -91,7 +91,7 @@ final class CreateOrderUseCase
 
 ---
 
-## 在前端控制器中进行连接
+## 在前端控制器中完成装配
 
 需要两个独立的对象：
 

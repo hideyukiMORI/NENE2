@@ -63,7 +63,7 @@ POST /articles  {"title": "No body"}
 → 422
 ```
 
-## 埋め込みリレーション付きの GET 記事
+## 埋め込みリレーション付きの記事を取得する（GET）
 
 ```php
 GET /articles/1

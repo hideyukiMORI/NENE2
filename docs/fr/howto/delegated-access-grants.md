@@ -156,7 +156,7 @@ Le même pattern s'applique à `POST /grants/{id}/use` — retourner 404 si l'ap
 
 ---
 
-## Prévention de la confusion multi-partie
+## Prévention de la confusion entre les parties
 
 | Scénario | Attendu |
 |----------|---------|

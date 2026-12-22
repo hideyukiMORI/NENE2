@@ -193,20 +193,20 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 ```json
 // POST /waitlist (201)
 {
-    "entry": { "id": 1, "status": "waiting", "note": "VIP希望", "created_at": "..." },
+    "entry": { "id": 1, "status": "waiting", "note": "VIP request", "created_at": "..." },
     "position": 1
 }
 
 // GET /waitlist/me — approved の場合 (200)
 {
-    "entry": { "id": 1, "status": "approved", "note": "VIP希望", "created_at": "..." },
+    "entry": { "id": 1, "status": "approved", "note": "VIP request", "created_at": "..." },
     "position": null
 }
 
 // GET /waitlist (admin, 200)
 {
     "data": [
-        { "id": 1, "user_id": 101, "status": "approved", "note": "VIP希望", ... },
+        { "id": 1, "user_id": 101, "status": "approved", "note": "VIP request", ... },
         { "id": 2, "user_id": 102, "status": "waiting",  "note": null,      ... }
     ],
     "total": 2

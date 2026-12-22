@@ -56,7 +56,7 @@ public function adjust(int $id, int $delta, string $reason): string
     $newQty = (int) $item['quantity'] + $delta;
     if ($newQty < 0) return 'insufficient_stock'; // → 409
 
-    // Atomares Update + Protokolleintrag
+    // Update + Protokolleintrag (in Produktion beides in eine Transaktion einschließen)
     $this->pdo->prepare(
         'UPDATE items SET quantity = :qty, updated_at = :now WHERE id = :id'
     )->execute([':qty' => $newQty, ':now' => $now, ':id' => $id]);
@@ -98,4 +98,4 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **Strenge `is_int()`-Prüfungen**: price_cents, quantity, delta — lehnt Floats aus JSON ab
 - **`ctype_digit()`**: ReDoS-sichere Integer-Validierung für Pfad-IDs
 - **SKU-Muster**: `/\A[A-Z0-9\-]{1,32}\z/` blockiert SQL-Injection-Versuche
-- **Atomare Operationen**: Update und Einfügen des Protokolleintrags nacheinander (innerhalb einer einzigen Verbindung)
+- **Sequenzielle Schreibvorgänge**: Update, dann Einfügen des Protokolleintrags, über eine einzige Verbindung (beides in eine Transaktion einschließen, um es atomar zu machen)

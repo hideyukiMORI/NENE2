@@ -71,6 +71,27 @@ Créez `docs/mcp/tools.json`. Chaque entrée dans `tools` correspond à un endpo
         }
       },
       "responseSchemaRef": "#/components/schemas/NoteListResponse"
+    },
+    {
+      "name": "getNoteById",
+      "title": "Obtenir une note",
+      "description": "Retourne une note par son ID.",
+      "safety": "read",
+      "source": {
+        "type": "openapi",
+        "operationId": "getNoteById",
+        "method": "GET",
+        "path": "/notes/{id}"
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "integer", "description": "ID de la note." }
+        }
+      },
+      "responseSchemaRef": "#/components/schemas/NoteResponse"
     }
   ]
 }
@@ -99,7 +120,7 @@ Créez `docs/mcp/tools.json`. Chaque entrée dans `tools` correspond à un endpo
 | `admin` | Actions d'administration — à utiliser avec précaution |
 | `destructive` | Supprime définitivement des données — confirmation explicite requise |
 
-Commencez uniquement avec des outils `read`, puis ajoutez progressivement les outils `write` une fois l'authentification en place. Les outils `read` appellent l'API sans authentification : assurez-vous que les endpoints GET publics n'exposent pas de données sensibles avant de les déclarer comme outils MCP.
+Commencez uniquement avec des outils `read`, puis ajoutez progressivement les outils `write` une fois l'authentification en place.
 
 ---
 
@@ -121,6 +142,8 @@ Corrigez toutes les erreurs avant de démarrer le serveur MCP.
 ---
 
 ## 4. Ajouter des outils en écriture
+
+Les outils en écriture appellent des endpoints `POST`, `PUT` ou `PATCH` (utilisez `destructive` pour `DELETE`). Ajoutez-les au catalogue de la même manière — les principales différences sont le niveau `safety`, la méthode HTTP et `inputSchema` :
 
 ```json
 {
@@ -147,11 +170,13 @@ Corrigez toutes les erreurs avant de démarrer le serveur MCP.
 }
 ```
 
+`LocalMcpServer` interpole dans l'URL les arguments présents dans le chemin (ex. `{id}`) et envoie les arguments restants comme champs du corps de requête JSON.
+
 ---
 
 ## 5. Protéger les outils en écriture avec JWT
 
-`LocalMcpServer` vérifie la présence d'un en-tête `Authorization: Bearer <token>` à chaque appel d'outil `write`, `admin` ou `destructive`. Configurez la variable d'environnement :
+`LocalMcpServer` exige une authentification Bearer pour chaque appel d'outil `write`, `admin` ou `destructive`. Définissez `NENE2_LOCAL_JWT_SECRET` dans son environnement :
 
 ```dotenv
 NENE2_LOCAL_JWT_SECRET=your-local-secret
@@ -171,11 +196,19 @@ $authMiddleware = $secret !== null
     ? new BearerTokenMiddleware(
         $problemDetails,
         new LocalBearerTokenVerifier($secret),
-        excludedPaths: ['/notes'],
-        protectedPathPrefixes: ['/notes/'],
+        protectedPathPrefixes: ['/notes'],  // toutes les méthodes sur /notes et /notes/{id} exigent un jeton
     )
     : null;
+
+$app = (new RuntimeApplicationFactory(
+    $psr17,
+    $psr17,
+    authMiddleware: $authMiddleware,
+    routeRegistrars: [$registerRoutes],
+))->create();
 ```
+
+Le serveur MCP émet son propre jeton à partir du même secret ; transmettez-lui donc ce secret au démarrage (voir étape 6).
 
 ---
 
@@ -189,11 +222,20 @@ php vendor/hideyukimori/nene2/tools/local-mcp-server.php
 
 Le serveur lit depuis `stdin` et écrit sur `stdout` via le transport stdio MCP.
 
+> Avec Docker, exécutez le serveur dans le conteneur et exposez-le via un script wrapper :
+>
+> ```bash
+> #!/bin/bash
+> docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app \
+>   -e NENE2_LOCAL_JWT_SECRET=your-local-secret \
+>   app php vendor/hideyukimori/nene2/tools/local-mcp-server.php
+> ```
+
 ---
 
 ## 7. Configurer Claude Code ou Claude Desktop
 
-### Claude Code (`~/.claude/claude_code_config.json`)
+### Claude Code (`.mcp.json` à la racine du projet)
 
 ```json
 {
@@ -240,12 +282,38 @@ public function testListNotesToolIsPresent(): void
     self::assertSame('GET', $tool['source']['method']);
     self::assertSame('/notes', $tool['source']['path']);
 }
+
+public function testCreateNoteToolIsWrite(): void
+{
+    $catalog = new LocalMcpToolCatalog(dirname(__DIR__) . '/docs/mcp/tools.json');
+
+    $tool = $catalog->find('createNote');
+
+    self::assertNotNull($tool);
+    self::assertSame('write', $tool['safety']);
+}
 ```
+
+---
+
+## Interpolation des paramètres de chemin
+
+`LocalMcpServer` interpole les propriétés du schéma d'entrée dont le nom apparaît dans le chemin sous forme de placeholder `{name}`. Les propriétés qui n'apparaissent pas dans le chemin sont envoyées comme paramètres de requête (GET) ou comme champs du corps JSON (POST / PUT / PATCH).
+
+Exemple : pour le chemin `/notes/{id}` avec la propriété `"id": { "type": "integer" }` dans `inputSchema`, un appel avec `{ "id": 42 }` devient `GET /notes/42`.
+
+---
+
+## Notes de conception
+
+- `LocalMcpServer` et `LocalMcpToolCatalog` suivent la spécification MCP. Si le protocole MCP introduit un changement incompatible, NENE2 s'adaptera et le documentera comme une exception à la règle de stabilité de l'API (voir ADR 0009, section 5).
+- Le catalogue est volontairement séparé de la spec OpenAPI afin qu'aucun endpoint API ne soit exposé par défaut aux outils IA — l'exposition se fait par choix explicite.
+- Les outils `safety: "read"` n'exigent pas d'authentification. Assurez-vous que les endpoints GET publics n'exposent pas de données sensibles avant de les déclarer comme outils MCP.
 
 ---
 
 ## Étapes suivantes
 
-- [Ajouter l'authentification JWT](./add-jwt-authentication.md)
-- [Ajouter la limitation de débit](./add-rate-limiting.md)
-- [Ajouter un health check](./add-health-check.md)
+- [Ajouter l'authentification JWT](./add-jwt-authentication.md) — protéger les endpoints des outils en écriture
+- [Ajouter la limitation de débit](./add-rate-limiting.md) — éviter que les assistants IA ne surchargent l'API
+- [Ajouter un health check](./add-health-check.md) — l'outil `getHealth` est le premier outil MCP standard

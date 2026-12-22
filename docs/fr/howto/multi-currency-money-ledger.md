@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT262 (`NENE2-FT/moneylog`) — API de grand livre multi-devises utilisant des unités mineures entières (centimes) et un value object `Money`
 
-Ce guide présente une API de grand livre de type comptabilité en partie double qui stocke les montants monétaires comme des unités mineures entières (centimes, yen, pence) pour éviter les erreurs de précision en virgule flottante. Un value object `Money` garantit les invariants : montant positif et code de devise ISO 4217 à 3 caractères. Le solde par devise est calculé avec `SUM(CASE WHEN type = 'credit' ...)` dans une seule requête SQL.
+Ce guide présente une API de grand livre crédit/débit qui stocke les montants monétaires comme des unités mineures entières (centimes, yen, pence) pour éviter les erreurs de précision en virgule flottante. Un value object `Money` garantit les invariants : montant positif et code de devise ISO 4217 à 3 caractères. Le solde par devise est calculé avec `SUM(CASE WHEN type = 'credit' ...)` dans une seule requête SQL.
 
 ---
 
@@ -53,7 +53,7 @@ Les montants monétaires stockés comme `FLOAT` accumulent des erreurs d'arrondi
 
 ---
 
-## Objet de valeur `Money`
+## Value object `Money`
 
 ```php
 final readonly class Money
@@ -201,7 +201,7 @@ Stocker les centimes en `INTEGER` est l'approche sûre la plus simple pour les A
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — écritures multiples atomiques pour les transferts de fonds
 - [`bulk-operations-partial-success.md`](bulk-operations-partial-success.md) — importation d'écritures en masse avec succès partiel

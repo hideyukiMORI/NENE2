@@ -100,9 +100,9 @@ $rows = $this->executor->fetchAll(
 ```
 
 `json_extract(properties, '$.page')` extracts the `page` field from the JSON blob.
-The path `'$.' . $propertyKey` is constructed by concatenation, **not** parameterized
-as the path itself — SQLite's `json_extract()` accepts only a literal path string, not
-a bound parameter for the path expression. The key comes from a query string but is
+The path `'$.' . $propertyKey` is constructed by concatenation in PHP and then bound as
+one parameter, so the key cannot inject SQL, but it can still change the JSON path.
+The key comes from a query string but is
 not further validated (see V-05).
 
 `= ?` compares the extracted value to the provided `$propertyValue` as a parameterized

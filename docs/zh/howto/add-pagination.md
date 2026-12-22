@@ -72,7 +72,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 
 `PaginationQueryParser::parse()` 读取 PSR-7 请求的 `getQueryParams()`，将值转换为 `int`，进行验证后返回 `PaginationQuery` DTO。非数字值会被转换为 `0`（PHP 的 `(int)` 转换行为）；非数字的 `limit` 随后会被 `limit < 1` 检查捕获。
 
-## 第 4 步 — 使用 `PaginationResponse` 标准化响应结构
+## 步骤 4 — 使用 `PaginationResponse` 标准化响应结构
 
 `PaginationResponse` 是一个 readonly DTO，用于构建标准的列表响应结构。请用它代替手动构造数组：
 
@@ -88,16 +88,42 @@ return $this->response->create(
 );
 ```
 
-## 第 5 步 — 包含总记录数（可选）
+`toArray()` 返回 `['items' => ..., 'limit' => ..., 'offset' => ...]`。
+
+## 步骤 5 — 包含总记录数（可选）
 
 当仓库支持计数查询时，向 `PaginationResponse` 传入 `total`，客户端无需额外请求即可判断最后一页：
 
 ```php
-$total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...
+// 在仓库中：
+public function countAll(): int
+{
+    $rows = $this->query->select('SELECT COUNT(*) AS n FROM widgets', []);
+    return (int) ($rows[0]['n'] ?? 0);
+}
+
+// 在处理器中：
+$total = $this->repository->countAll();
 
 return $this->response->create(
-    (new PaginationResponse(items: /* ... */, limit: $output->limit, offset: $output->offset, total: $total))->toArray(),
+    (new PaginationResponse(
+        items:  /* ... */,
+        limit:  $output->limit,
+        offset: $output->offset,
+        total:  $total,
+    ))->toArray(),
 );
+```
+
+返回的响应：
+
+```json
+{
+    "items":  [ /* ... */ ],
+    "limit":  20,
+    "offset": 0,
+    "total":  42
+}
 ```
 
 当 `total` 为 `null`（默认）时，响应中不包含该键。

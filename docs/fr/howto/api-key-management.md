@@ -21,7 +21,7 @@ nk_Vf3aB2cX9dJkQmHpNrTsUvWxYzAeBfCg
 préfixe de type (identifiable dans les logs)
 ```
 
-`random_bytes(32)` donne 256 bits d'entropie. Une telle clé est impossible à trouver par force brute avec les moyens de calcul actuels, quelle que soit la vitesse de hachage, donc SHA-256 (rapide, conçu pour un seul usage) est approprié — contrairement aux mots de passe, les clés API ne sont pas attaquables par dictionnaire.
+`random_bytes(32)` donne 256 bits d'entropie. Une telle clé est impossible à trouver par force brute avec les moyens de calcul actuels, quelle que soit la vitesse de hachage, donc SHA-256 (rapide, à usage général) est approprié — contrairement aux mots de passe, les clés API ne sont pas attaquables par dictionnaire.
 
 ## Schéma
 
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
 );
 ```
 
-La colonne `prefix` stocke les **16 premiers caractères de la clé brute** (pas le préfixe de type `nk`). Cela donne ~78 bits de différenciation, ce qui rend chaque préfixe pratiquement unique et permet une recherche par index en O(1).
+La colonne `prefix` stocke les **16 premiers caractères de la clé brute** (pas le préfixe de type `nk`). Cela donne ~78 bits de différenciation, ce qui rend chaque préfixe pratiquement unique et permet une recherche rapide par index une fois la colonne indexée (`CREATE INDEX idx_api_keys_prefix ON api_keys (prefix)`).
 
 **Critique** : N'utilisez PAS le préfixe de type (`nk`) comme préfixe de recherche DB. Toutes les clés partagent le même préfixe de type, donc `WHERE prefix = 'nk'` scannerait la table entière — recherche O(n) et canal de timing proportionnel au nombre de clés.
 
@@ -226,7 +226,7 @@ Le flux d'authentification passe `$now` en paramètre, ce qui rend la logique te
 | Stocker la clé brute en DB | Exposition complète en cas de compromission de la DB |
 | Utiliser `===` pour la comparaison de hash | L'attaque par timing révèle combien de caractères initiaux du hash correspondent |
 | Utiliser le préfixe de type (`nk`) comme index de recherche DB | Scan de table O(n) ; canal de timing |
-| Retourner `key_hash` dans les réponses de liste/détail | Attaque par dictionnaire hors ligne sur les hashes |
+| Retourner `key_hash` dans les réponses de liste/détail | Expose les hashes à une analyse hors ligne sans aucun bénéfice |
 | Révoquer l'ancienne clé avant de créer la nouvelle lors de la rotation | Blocage du propriétaire en cas d'erreur DB |
 | Retourner des erreurs différentes pour "clé non trouvée" vs "clé expirée" | Oracle révélant l'existence d'une clé |
 | Logger l'en-tête `X-Api-Key` | La clé fuit dans le stockage de logs |

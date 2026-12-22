@@ -10,9 +10,9 @@ indem Sie `ThrottleMiddleware` und `RateLimitStorageInterface` verwenden.
 ## Produktionsanforderung — gemeinsamer Speicher
 
 > **Warnung**: `InMemoryRateLimitStorage` (unten im Schnellstart gezeigt) ist **nicht für den
-> Produktionsbetrieb geeignet**. PHP-FPM startet mehrere Worker-Prozesse, und jeder Prozess hat
-> seinen eigenen In-Memory-Speicher. Ein Client, dessen Anfragen sich auf 10 Worker verteilen, wird von jedem
-> Worker separat gezählt — das Limit wird damit faktisch umgangen. Verwenden Sie in jedem
+> Produktionsbetrieb geeignet**. PHP-FPM startet mehrere Worker-Prozesse, die keinen Speicher
+> teilen, und der In-Memory-Speicher wird bei jedem Request neu aufgebaut. Der Zähler summiert sich daher
+> nie auf, und das Limit wird faktisch umgangen. Verwenden Sie in jedem
 > Mehrprozess- oder Mehrserver-Deployment ein gemeinsames Speicher-Backend (Redis, Memcached
 > oder eine Datenbank).
 >
@@ -51,7 +51,7 @@ $app = (new RuntimeApplicationFactory(
 ```
 
 `ThrottleMiddleware` befindet sich an Position 8 im Middleware-Stack — nach der Authentifizierung,
-sodass Sie bei Bedarf Limits pro authentifiziertem Benutzer festlegen können (siehe unten den Abschnitt "Benutzerdefinierter Schlüssel-Extraktor").
+sodass Sie bei Bedarf Limits pro authentifiziertem Benutzer festlegen können (siehe unten [Benutzerdefinierter Schlüssel-Extraktor](#benutzerdefinierter-schlussel-extraktor)).
 
 ---
 
@@ -101,6 +101,7 @@ $throttle = new ThrottleMiddleware(
     limit:          1000,
     windowSeconds:  3600,
     keyExtractor:   static function (ServerRequestInterface $request): string {
+        // Einen Header verwenden, den BearerTokenMiddleware nach der Token-Prüfung setzt.
         return $request->getAttribute('user_id', 'anonymous');
     },
 );
@@ -110,8 +111,8 @@ $throttle = new ThrottleMiddleware(
 
 ## Speicher-Backend austauschen
 
-`InMemoryRateLimitStorage` speichert Zähler im PHP-Prozessspeicher. Diese werden bei jedem Request
-in FPM-Deployments zurückgesetzt und **nicht zwischen Prozessen geteilt**. Für die Produktion
+`InMemoryRateLimitStorage` speichert Zähler im PHP-Prozessspeicher. Dieser Speicher wird in FPM-Deployments
+bei jedem Request zurückgesetzt und **nicht zwischen Prozessen geteilt**. Für die Produktion
 benötigen Sie einen gemeinsam genutzten Speicher wie Redis.
 
 Implementieren Sie `RateLimitStorageInterface`:
@@ -128,14 +129,28 @@ final class RedisRateLimitStorage implements RateLimitStorageInterface
     {
         $redisKey = "rate:{$key}";
         $count    = (int) $this->redis->incr($redisKey);
+
         if ($count === 1) {
             $this->redis->expire($redisKey, $windowSeconds);
         }
+
         $ttl     = max(0, (int) $this->redis->ttl($redisKey));
         $resetAt = time() + $ttl;
+
         return ['count' => $count, 'reset_at' => $resetAt];
     }
 }
+```
+
+Injizieren Sie ihn dann anstelle von `InMemoryRateLimitStorage`:
+
+```php
+$throttle = new ThrottleMiddleware(
+    problemDetails: $problems,
+    storage:        new RedisRateLimitStorage($redis),
+    limit:          200,
+    windowSeconds:  60,
+);
 ```
 
 ---
@@ -143,6 +158,7 @@ final class RedisRateLimitStorage implements RateLimitStorageInterface
 ## Designentscheidungen
 
 Siehe [ADR 0010](/adr/0010-rate-limiting) für die Begründung folgender Entscheidungen:
+
 - Wahl des Fixed-Window-Algorithmus
 - IP-basierter Standardschlüssel
 - Header-Konventionen (`X-RateLimit-*`, `Retry-After`)
@@ -152,5 +168,5 @@ Siehe [ADR 0010](/adr/0010-rate-limiting) für die Begründung folgender Entsche
 
 ## Nächster Schritt
 
-Siehe [Problem Details-Typen](../reference/problem-details-types.md) für die vollständige `429`-Fehlerstruktur
+Siehe [Problem-Details-Typen](../reference/problem-details-types.md) für die vollständige `429`-Fehlerstruktur
 oder [Health Check hinzufügen](./add-health-check.md) für eine ergänzende Observability-Funktion.

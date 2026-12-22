@@ -1,6 +1,6 @@
 # 操作指南：分布式锁
 
-> **FT 参考**：FT288（`NENE2-FT/distlocklog`）——分布式锁：UNIQUE(resource) DB 约束，所有者验证，基于 TTL 的过期机制，已过期的锁可重新获取（设计如此），ReleaseResult 枚举（Released/NotFound/Forbidden），所有者不匹配时返回 403，16 个测试 / 27 个断言全部通过。
+> **FT 参考**：FT288（`NENE2-FT/distlocklog`）——分布式锁：UNIQUE(resource) DB 约束，所有者验证，基于 TTL 的过期机制，已过期的锁可重新获取（设计如此），ReleaseResult 枚举（Released/NotFound/Forbidden），所有者不匹配时返回 403，16 个测试 / 27 个断言 PASS。
 >
 > **ATK 评估**：本文末尾包含 ATK-01 到 ATK-12。
 
@@ -103,7 +103,7 @@ enum ReleaseResult
 
 ---
 
-## ATK 评估——黑客思维攻击测试
+## ATK 评估——破解者思维攻击测试
 
 ### ATK-01 — 获取被他人持有的锁 🚫 BLOCKED
 
@@ -161,7 +161,7 @@ enum ReleaseResult
 
 ---
 
-### ATK-09 — 同一所有者多次获取 🚫 BLOCKED（设计如此）
+### ATK-09 — 同一所有者多次获取 ✅ ALLOWED（设计如此）
 
 **攻击**：同一所有者重新获取自己持有的锁以延长有效期，而不使用 `/renew`。
 **结果**：ALLOWED（设计如此）——`$existing->owner === $owner` → UPDATE（重新获取/延期）。同一所有者重新获取是幂等且安全的；它会更新 `expires_at` 和 `acquired_at`。
@@ -182,9 +182,9 @@ enum ReleaseResult
 
 ---
 
-### ATK-12 — 超长资源名称导致 DoS 🚫 BLOCKED（设计说明）
+### ATK-12 — 超长资源名称导致 DoS ⚠️ PARTIALLY BLOCKED（设计说明）
 
-**攻击**：发送 `{ "resource": "<10MB 字符串>" }` 作为资源路径参数。
+**攻击**：发送 10 MB 的字符串作为 `{resource}` 路径参数。
 **结果**：部分 BLOCKED——资源来自 URL 路径，受 Web 服务器路径长度限制（通常为 8KB）。本 FT 中没有显式的应用层长度校验。在生产环境中，应添加 `if (strlen($resource) > 255)` → 422。数据库会存储应用程序传入的任何值。
 
 ---
@@ -201,12 +201,12 @@ enum ReleaseResult
 | ATK-06 | 通过资源路径 SQL 注入 | 🚫 BLOCKED |
 | ATK-07 | 空所有者绕过 | 🚫 BLOCKED |
 | ATK-08 | 非整数 TTL 类型绕过 | 🚫 BLOCKED |
-| ATK-09 | 同一所有者重新获取 | 🚫 BLOCKED（设计如此） |
+| ATK-09 | 同一所有者重新获取 | ✅ ALLOWED（设计如此） |
 | ATK-10 | 并发获取竞争条件 | 🚫 BLOCKED |
 | ATK-11 | GET 已过期/不存在的锁 | 🚫 BLOCKED |
 | ATK-12 | 超长资源名称 | ⚠️ 设计说明 |
 
-**11 BLOCKED，1 设计说明，0 EXPOSED**
+**10 BLOCKED，1 ALLOWED（设计如此），1 设计说明，0 EXPOSED**
 所有者验证、`UNIQUE(resource)` 竞争保护、TTL 校验和参数化查询可抵御所有关键攻击向量。
 
 ---

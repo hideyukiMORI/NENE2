@@ -108,7 +108,7 @@ public function findByAllTags(array $tags): array
 
 `WHERE pt.tag IN (...)` は少なくとも 1 つの一致するタグを持つ行に絞り込みます。`GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` は N 個の**すべての**タグに一致した投稿のみを選択します。
 
-**`CAST(? AS INTEGER)` が必要**: PDO はデフォルトですべてのパラメーターを文字列としてバインドします。SQLite では `COUNT(...)` (整数) を `'2'` (文字列) と比較することは単純なケースでは機能しますが、明示的にキャストするほうが安全で、意図も明確になります。
+**`CAST(? AS INTEGER)` が必要**: PDO はデフォルトですべてのパラメーターを文字列としてバインドします。SQLite では `COUNT(...)` (整数) が `'2'` (文字列) と等しくなることはないため、キャストがないとフィルターは 1 行も返しません。
 
 ---
 
@@ -191,7 +191,7 @@ $posts = $mode === 'any'
 
 ---
 
-## ハイドレーション: 投稿ごとに N+1 クエリ
+## ハイドレーション: 投稿ごとに 1 回の追加クエリ（N+1）
 
 ```php
 private function hydrateWithTags(array $row): Post
@@ -223,7 +223,7 @@ GROUP BY p.id
 ORDER BY p.created_at DESC
 ```
 
-次に PHP の `explode(',', ...)` で `tags_csv` を分割してください。SQLite の `GROUP_CONCAT` は集計内に `ORDER BY` がないと順序を保証しません（SQLite 3.39+ は `GROUP_CONCAT` 内の `ORDER BY` をサポートします）。
+次に PHP の `explode(',', ...)` で `tags_csv` を分割してください。SQLite の `GROUP_CONCAT` は集計内に `ORDER BY` がないと順序を保証しません（SQLite 3.44+ は `GROUP_CONCAT` 内の `ORDER BY` をサポートします）。
 
 ---
 

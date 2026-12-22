@@ -1,6 +1,6 @@
 # 操作指南：功能标志 API
 
-> **FT 参考**：FT313（`NENE2-FT/flaglog`）——功能标志管理：按环境分隔的标志，`rollout_percent` 渐进发布，按用户覆盖，带覆盖解析的 evaluate 端点，snake_case 键名校验，18 个测试 / 29 个断言全部通过。
+> **FT 参考**：FT313（`NENE2-FT/flaglog`）——功能标志管理：按环境分隔的标志，`rollout_percent` 渐进发布，按用户覆盖，带覆盖解析的 evaluate 端点，snake_case 键名校验，18 个测试 / 29 个断言 PASS。
 
 本指南展示如何构建支持按环境配置、按百分比渐进发布和按用户覆盖的功能标志系统。
 

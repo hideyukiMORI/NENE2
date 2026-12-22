@@ -1,4 +1,4 @@
-# How-to: Benachrichtigungs-Posteingang-API
+# How-to: Benachrichtigungs-Posteingangs-API
 
 > **FT-Referenz**: FT271 (`NENE2-FT/notificationlog`) — Benachrichtigungs-Posteingang: Benachrichtigungserstellung mit Typ-Allowlist, IDOR-Schutz pro Benutzer (404, nicht 403), Admin-Fail-Closed-Muster, gesammeltes Markieren als gelesen, is_read-Idempotenz, Begrenzung der Paginierungswerte mit PDO::PARAM_INT-Bindung, 31 Tests / 98 Assertions PASS.
 >
@@ -45,7 +45,7 @@ Keine separate `users`-Tabelle — die API vertraut dem `X-User-Id`-Header (in d
 
 ## Typ-Allowlist
 
-Freitext-Typ-Strings werden abgelehnt, um Injection- und Enumerationsangriffe zu verhindern:
+Freitext-Typ-Strings werden abgelehnt, um unbekannte Kategorien aus dem Posteingang fernzuhalten:
 
 ```php
 public const array ALLOWED_TYPES = [
@@ -164,7 +164,7 @@ Der Routen-Handler gibt 200 sowohl für `ok` als auch für `already_read` zurüc
 |---|---|
 | Beliebigen `type`-String akzeptieren | Unvalidierte Typen verschmutzen den Posteingang; keine Möglichkeit, nach sinnvollen Kategorien zu filtern |
 | 403 bei unberechtigtem Benachrichtigungszugriff zurückgeben | Offenbart, ob die Benachrichtigung oder der Benutzer existiert — IDOR-Informationsleck |
-| 404 von Als-Gelesen-Markieren vor der Eigentumsüberprüfung zurückgeben | Ein Angreifer erfährt, dass die Benachrichtigung existiert und jemandem gehört |
+| Beim Als-Gelesen-Markieren unterschiedliche Antworten für „nicht gefunden“ und „nicht der Eigentümer“ zurückgeben | Ein Angreifer erfährt, dass die Benachrichtigung existiert und jemandem gehört |
 | Leeres `adminKey` als "Admin erlaubt" interpretieren | Fail-Open; jede Anfrage wird zum Admin, wenn kein Key konfiguriert ist |
 | Dem rohen `limit` aus dem Query-String vertrauen | Eine Anfrage mit `limit=999999` verursacht einen vollständigen Tabellenscan |
 | String-Interpolation in LIMIT/OFFSET verwenden | `"LIMIT {$limit}"` mit unvalidierter Eingabe ermöglicht SQL-Injection |

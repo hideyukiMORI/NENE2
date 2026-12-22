@@ -187,8 +187,8 @@ $this->db->execute(
 );
 ```
 
-The `submitted_at` timestamp is preserved — it records when the request was first
-submitted, not the current cycle.
+The `submitted_at` timestamp is not cleared — it keeps the last submission time until
+`submit()` overwrites it on resubmission.
 
 ---
 
@@ -248,7 +248,7 @@ To add a `cancelled` state that can be reached from any state before approval or
 
 1. Add `case Cancelled = 'cancelled';` to `ApprovalStatus`.
 2. Update `allowedTransitions()` for `Draft`, `Submitted`, and `UnderReview` to
-   include `self::Cancelled`.
+   include `self::Cancelled`, and add a `self::Cancelled => []` arm.
 3. Add a `POST /requests/{id}/cancel` route and handler.
 4. Write the DB UPDATE in the repository.
 5. Update the schema `CHECK` constraint (if added).

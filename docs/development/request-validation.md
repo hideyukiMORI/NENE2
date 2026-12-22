@@ -16,7 +16,7 @@ The standard direction is:
 - Keep business invariants inside use cases and domain services.
 - Return validation failures as RFC 9457 Problem Details.
 
-This document defines the policy only. Validation packages and implementation should be added in later Issues.
+This document defines the policy. The shared validation classes live in `src/Validation/`, and `src/Error/ErrorHandlerMiddleware.php` maps `ValidationException` to Problem Details.
 
 ## Layered Validation
 

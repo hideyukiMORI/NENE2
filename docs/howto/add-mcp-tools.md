@@ -154,7 +154,7 @@ Fix any reported errors before starting the MCP server.
 
 ## 4. Add write tools
 
-Write tools call `POST`, `PUT`, `PATCH`, or `DELETE` endpoints. Add them to the catalog the
+Write tools call `POST`, `PUT`, or `PATCH` endpoints (use `destructive` for `DELETE`). Add them to the catalog the
 same way — the main differences are the `safety` level, the HTTP method, and `inputSchema`:
 
 ```json
@@ -182,15 +182,15 @@ same way — the main differences are the `safety` level, the HTTP method, and `
 }
 ```
 
-`LocalMcpServer` sends string-type arguments as JSON request body fields. Integer-type
-arguments in the path (e.g. `{id}`) are interpolated into the URL.
+`LocalMcpServer` interpolates arguments that appear in the path (e.g. `{id}`) into the URL
+and sends the remaining arguments as JSON request body fields.
 
 ---
 
 ## 5. Protect write tools with JWT
 
-`LocalMcpServer` checks for an `Authorization: Bearer <token>` header on every `write`,
-`admin`, and `destructive` tool call. Set `NENE2_LOCAL_JWT_SECRET` in your environment:
+`LocalMcpServer` requires Bearer authentication for every `write`, `admin`, and `destructive`
+tool call. Set `NENE2_LOCAL_JWT_SECRET` in its environment:
 
 ```dotenv
 NENE2_LOCAL_JWT_SECRET=your-local-secret
@@ -210,8 +210,7 @@ $authMiddleware = $secret !== null
     ? new BearerTokenMiddleware(
         $problemDetails,
         new LocalBearerTokenVerifier($secret),
-        excludedPaths: ['/notes'],           // GET /notes is public
-        protectedPathPrefixes: ['/notes/'],  // POST /notes, etc. are protected
+        protectedPathPrefixes: ['/notes'],  // every method on /notes and /notes/{id} needs a token
     )
     : null;
 
@@ -223,7 +222,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Issue a token for the AI assistant and pass it in the MCP server configuration (see step 6).
+The MCP server issues its own token from the same secret, so pass that secret when you start it (see step 6).
 
 ---
 
@@ -250,7 +249,7 @@ The server reads from `stdin` and writes to `stdout` using the MCP stdio transpo
 
 ## 7. Configure Claude Code or Claude Desktop
 
-### Claude Code (`~/.claude/claude_code_config.json`)
+### Claude Code (`.mcp.json` in the project root)
 
 ```json
 {
@@ -313,8 +312,8 @@ public function testCreateNoteToolIsWrite(): void
 
 ## Path parameter interpolation
 
-`LocalMcpServer` interpolates integer-typed input schema properties whose names appear in
-the path as `{name}` placeholders. String-typed properties that do not appear in the path
+`LocalMcpServer` interpolates input schema properties whose names appear in
+the path as `{name}` placeholders. Properties that do not appear in the path
 are sent as query parameters (GET) or JSON body fields (POST / PUT / PATCH).
 
 Example: for path `/notes/{id}` with `inputSchema` property `"id": { "type": "integer" }`,
@@ -329,7 +328,7 @@ a call with `{ "id": 42 }` becomes `GET /notes/42`.
   to the API stability rule (see ADR 0009, section 5).
 - The catalog is intentionally separate from the OpenAPI spec so that no API
   endpoint is exposed to AI tools by default — you opt in explicitly.
-- `safety: "read"` tools call your API without authentication. Ensure public GET endpoints
+- `safety: "read"` tools do not require authentication. Ensure public GET endpoints
   do not expose sensitive data before you list them as MCP tools.
 
 ---

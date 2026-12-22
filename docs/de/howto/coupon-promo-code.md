@@ -82,7 +82,7 @@ if (!$this->isAdmin($request)) {
 }
 ```
 
-## Gutschein-Nutzungsprüfungs-Reihenfolge
+## Reihenfolge der Prüfungen bei der Gutscheinnutzung
 
 ```php
 // 1. Authentifizierungsprüfung

@@ -76,7 +76,7 @@ $this->db->insert(
 
 ---
 
-## 更新：读取-然后-递增模式
+## 更新：读取后递增模式
 
 ```php
 public function update(int $id, string $title, string $body, string $now): bool
@@ -99,7 +99,7 @@ public function update(int $id, string $title, string $body, string $now): bool
 }
 ```
 
-版本号在 PHP 中读取、递增，然后写回。没有事务时，并发更新可能产生重复的版本号——`UNIQUE(article_id, version)` 约束会捕获此情况，但 `UPDATE articles` 可能在 `INSERT article_versions` 失败之前就成功，导致文章的 `current_version` 超前于其历史记录。
+版本号在 PHP 中读取、递增，然后写回。没有事务时，并发更新可能产生重复的版本号——`UNIQUE(article_id, version)` 约束会捕获此情况，但 `UPDATE articles` 可能在 `INSERT article_versions` 失败之前就成功，导致文章的内容与其历史记录不一致。
 
 ---
 
@@ -209,7 +209,7 @@ $this->db->fetchAll(
 
 ---
 
-### V-06 — 版本枚举：无边界的历史访问
+### V-06 — 版本枚举：无限制的历史访问
 
 **风险**：`GET /articles/{id}/versions` 返回完整版本历史，没有分页或限制。
 
@@ -231,14 +231,14 @@ $this->db->fetchAll(
 
 ### V-08 — 回滚到另一篇文章的版本
 
-**攻击**：提交一个回滚请求，使用另一篇文章中存在的版本号。
+**攻击**：提交一个回滚请求，使用仅在另一篇文章中存在的版本号。
 
 ```bash
-# 文章 1 有版本 1-3；文章 2 有版本 1
-POST /articles/1/rollback  {"version": 1}
+# 文章 1 有版本 1-3；文章 2 有版本 1-5
+POST /articles/1/rollback  {"version": 5}
 ```
 
-**观察结果**：`findVersion(articleId=1, version=1)` 使用 `WHERE article_id = ? AND version = ?`——它只查找属于文章 1 的版本。属于文章 2 的版本不会被返回。
+**观察结果**：`findVersion(articleId=1, version=5)` 使用 `WHERE article_id = ? AND version = ?`——它只查找属于文章 1 的版本。属于文章 2 的版本不会被返回。
 
 **结论**：**BLOCKED**——版本查找通过 `article_id` 进行范围限定。
 

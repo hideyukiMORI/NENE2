@@ -118,7 +118,7 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 ```
 
 - `size`: `is_int()` で `1.5` のような浮動小数点を拒否（V-09）
-- `name`: 最大 255 文字 — 過大な入力によるクラッシュを防止（V-08）
+- `name`: 最大 255 バイト — 過大な入力によるクラッシュを防止（V-08）
 - `visibility`: `in_array($value, ['private', 'public'], true)` による厳格な許可リスト
 
 ## 共有削除 — オーナーのみ

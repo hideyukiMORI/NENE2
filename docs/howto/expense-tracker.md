@@ -59,7 +59,7 @@ if (!is_int($amount) || $amount <= 0) {
 }
 ```
 
-Using `is_int()` rejects floats from JSON (`1.5` is not an int in PHP's strict mode).
+Using `is_int()` rejects floats from JSON (`1.5` decodes to a PHP float, not an int).
 
 ### Date (ISO 8601 format)
 
@@ -145,4 +145,4 @@ if (isset($body['amount'])) {
 | `amount` | `is_int() && > 0` | Rejects floats, zero, negatives |
 | `date` | Round-trip `Y-m-d` parse | Canonical ISO 8601 only |
 | `category` | `in_array(strict: true)` | Prevents typos and injection |
-| `limit` / `offset` | `max(1, min(100, $limit))` | Prevents DoS and SQL injection |
+| `limit` | `max(1, min(100, $limit))` | Prevents DoS and SQL injection |

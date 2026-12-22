@@ -227,8 +227,7 @@ $router->post('/items/{id}/reject', static function (ServerRequestInterface $req
 | `/examples/ping` | GET | サンプルの ping |
 | `/examples/protected` | GET | サンプルの保護エンドポイント（JWT 設定時） |
 
-アプリケーションにホームページが必要な場合は別のパス（`/welcome`・`/home` など）を使うか、
-ヘルスチェックを登録してフレームワークのスモークレスポンス経由で HTML を返してください。
+アプリケーションにホームページが必要な場合は別のパス（`/welcome`・`/home` など）を使ってください。
 
 ---
 

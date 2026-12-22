@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS uploads (
 
 所有查询使用 PDO 预处理语句。用户提交的文件名和 MIME 类型绝不会拼接到 SQL 字符串中。
 
-## VULN-B：大量赋值 + MIME 白名单
+## VULN-B：批量赋值 + MIME 白名单
 
 仅接受明确白名单中的 MIME 类型：
 
@@ -47,7 +47,7 @@ if (!$isAdmin && (int) $upload['user_id'] !== $uid) {
 }
 ```
 
-## VULN-D：管理员失败关闭
+## VULN-D：管理员校验故障关闭（fail-closed）
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool

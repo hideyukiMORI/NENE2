@@ -131,7 +131,7 @@ public static function formatUtc(\DateTimeImmutable $dt): string
 }
 ```
 
-The `Z` suffix explicitly indicates UTC (per ISO 8601 / RFC 3339). Using `+00:00` or omitting the offset is an acceptable alternative, but `Z` is more compact and universally recognized.
+The `Z` suffix explicitly indicates UTC (per ISO 8601 / RFC 3339). Using `+00:00` is an acceptable alternative, but `Z` is more compact and universally recognized.
 
 ## DST-Safe Conversion
 

@@ -88,7 +88,7 @@ $valid = hash_equals($v->codeHash, hash('sha256', $submittedCode));
 
 ---
 
-## 核心模式：先失败后计数
+## 核心模式：先计数后比较
 
 ```php
 public function check(int $id, string $submittedCode): string
@@ -199,7 +199,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 ## 测试结果（FT188）
 
 ```
-48 个测试 / 103 个断言——全部通过
+48 个测试 / 103 个断言——全部 PASS
 PHPStan level 8——无错误
 PHP CS Fixer——干净
 ATK-01〜12 全部通过

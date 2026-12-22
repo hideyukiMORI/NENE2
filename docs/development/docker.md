@@ -55,7 +55,7 @@ docker compose down
 
 ## MySQL (Optional)
 
-The `app` service defaults to **MySQL** (`DB_ADAPTER=mysql` in `.env.example`). In `compose.yaml`, the `app` service sets `DB_HOST=mysql` so the container reaches the bundled MySQL service. PHPUnit uses in-memory SQLite by default, so no MySQL container is required for `composer test` or CI.
+The `app` service defaults to **MySQL** (`DB_ADAPTER=mysql` in `.env.example`). In `compose.yaml`, the `app` service falls back to `DB_HOST=mysql` when `.env` does not set `DB_HOST`, so the container reaches the bundled MySQL service. PHPUnit uses in-memory SQLite by default, so no MySQL container is required for `composer test` or CI.
 
 The `mysql` service exists for verifying real database adapter behavior — migrations, write operations, and `lastInsertId()` across adapters.
 

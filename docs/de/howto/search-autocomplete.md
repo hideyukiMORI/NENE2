@@ -85,7 +85,7 @@ class SearchRepository
         ) ?? ['cnt' => 0];
         $total = (int) $row['cnt'];
 
-        // Relevanz: 0 = exakter Namenstrefffer, 1 = Name beginnt mit Anfrage, 2 = enthält irgendwo
+        // Relevanz: 0 = exakter Namenstreffer, 1 = Name beginnt mit Anfrage, 2 = enthält irgendwo
         $selectParams = [$lq, $prefix, ...$whereParams, $limit, $offset];
         $items = $this->db->fetchAll(
             "SELECT id, name, description, category, price_cents, created_at,
@@ -199,7 +199,7 @@ END AS relevance
 
 Parameter werden in dieser Reihenfolge übergeben: `[$lq (für Exakttreffer), $prefix (Präfix-Muster), ...WHERE-Klausel-Parameter, $limit, $offset]`.
 
-### Autovervollständigung ist nur Präfix-Treffer
+### Autovervollständigung nur mit Präfix-Treffern
 
 Suche (`%query%`) und Autovervollständigung (`query%`) haben unterschiedliche Verwendungszwecke.
 Eine "Enthält"-Suche in der Autovervollständigung würde bei Eingabevorschlägen unnatürlich wirken.
@@ -213,7 +213,7 @@ $rows = $this->db->fetchAll(
 // "Green Apple Juice" beginnt nicht mit "Apple", daher nicht enthalten
 ```
 
-### Limit-Klemmung
+### Limit begrenzen (Clamping)
 
 Wenn Clients beliebige Limits senden könnten, wäre ein Abruf aller Einträge möglich. Das Limit daher immer serverseitig begrenzen.
 
@@ -290,7 +290,7 @@ LIKE reicht für Prototypen und kleine Datenmengen. Ab mehreren Hunderttausend Z
 {
   "status": 422,
   "errors": [
-    { "field": "q", "message": "q muss mindestens 2 Zeichen lang sein", "code": "too_short" }
+    { "field": "q", "message": "q must be at least 2 characters", "code": "too_short" }
   ]
 }
 ```

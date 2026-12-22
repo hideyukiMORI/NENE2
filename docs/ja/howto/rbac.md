@@ -195,7 +195,7 @@ enum Role: string
 }
 
 // ❌ Role::from() は不明な値でスローする
-$role = Role::from($claims['role']);  // 'superuser' または '' の場合 UnhandledMatchError
+$role = Role::from($claims['role']);  // 'superuser' または '' の場合 ValueError
 
 // ✅ Role::tryFrom() は不明な値に null を返す
 $role = Role::tryFrom((string) ($claims['role'] ?? ''));

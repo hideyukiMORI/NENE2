@@ -56,7 +56,7 @@ public function adjust(int $id, int $delta, string $reason): string
     $newQty = (int) $item['quantity'] + $delta;
     if ($newQty < 0) return 'insufficient_stock'; // → 409
 
-    // 原子性更新 + 日志
+    // 更新 + 日志（生产环境中应将两者包裹在事务中）
     $this->pdo->prepare(
         'UPDATE items SET quantity = :qty, updated_at = :now WHERE id = :id'
     )->execute([':qty' => $newQty, ':now' => $now, ':id' => $id]);
@@ -98,4 +98,4 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **`is_int()` 严格检查**：price_cents、quantity、delta——拒绝来自 JSON 的浮点数
 - **`ctype_digit()`**：路径 ID 的整数校验，无 ReDoS 风险
 - **SKU 模式**：`/\A[A-Z0-9\-]{1,32}\z/` 拦截 SQL 注入尝试
-- **原子性操作**：更新 + 日志插入按顺序执行（在单个连接内）
+- **顺序写入**：在单个连接上先更新，再插入日志（将两者包裹在事务中才能保证原子性）

@@ -102,7 +102,7 @@ return $this->responseFactory->createEmpty(204);
 
 ## MySQL Schema
 
-MySQL requires explicit `ENGINE=InnoDB` and `AUTO_INCREMENT` syntax:
+MySQL uses the `AUTO_INCREMENT` keyword; `ENGINE=InnoDB` (the default engine) is stated explicitly because foreign keys depend on it:
 
 ```sql
 CREATE TABLE bookmarks (

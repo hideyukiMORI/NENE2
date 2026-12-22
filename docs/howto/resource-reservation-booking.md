@@ -124,7 +124,7 @@ Slots are **half-open**: `[starts_at, ends_at)`. The end of one booking may equa
 // Book 09:00–10:00
 POST /resources/1/book  {"starts_at": "09:00", "ends_at": "10:00"}  → 201
 
-// Overlapping — starts inside existing slot
+// Adjacent — starts exactly when the existing slot ends
 POST /resources/1/book  {"starts_at": "10:00", "ends_at": "11:00"}  → 201  ✅ adjacent, allowed
 
 // Overlapping — inside
@@ -170,7 +170,7 @@ X-User-Id: 101
 → 404
 ```
 
-**Return 403 (not 404) for wrong-user cancel** — returning 404 would let users probe other users' booking IDs. The booking exists; the requester is not the owner.
+**Return 403 (not 404) for wrong-user cancel** — the booking exists; the requester is not the owner. Note that 403 reveals that the booking ID exists; return 404 instead if that matters.
 
 ```php
 // After cancellation, slot is free
@@ -231,9 +231,9 @@ Admins receive `user_id` in the response; user-facing endpoints never return `us
 
 | Anti-pattern | Risk |
 |---|---|
-| Overlap check: `new.starts_at < existing.ends_at AND new.ends_at > existing.starts_at` (closed intervals) | Adjacent slots (end of A = start of B) are rejected as overlapping |
+| Overlap check: `new.starts_at <= existing.ends_at AND new.ends_at >= existing.starts_at` (closed intervals) | Adjacent slots (end of A = start of B) are rejected as overlapping |
 | Return `user_id` in public booking responses | Exposes who owns each booking, enabling user enumeration |
-| Return 404 for wrong-user cancel | Attacker confirms the booking exists; use 403 to acknowledge ownership mismatch |
+| Return 404 for wrong-user cancel | Hides the ownership mismatch from the client; use 403 to acknowledge it |
 | Accept `starts_at >= ends_at` | Zero- or negative-duration bookings corrupt availability calculations |
 | No resource_id scoping in overlap query | User A's booking on Resource 1 blocks Resource 2 (false conflict) |
 | Trust `user_id` from request body | Attacker makes bookings on behalf of any user; always read identity from `X-User-Id` header |

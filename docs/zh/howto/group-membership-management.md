@@ -20,7 +20,7 @@
 
 ## 数据库结构——重要：避免使用 `groups` 作为表名
 
-`groups` 是 **MySQL 的保留字**（用于 `GROUP BY`）。请改用 `user_groups`。
+`groups` 是 **MySQL 的保留字**（自 8.0.2 起，用于窗口 frame 子句）。请改用 `user_groups`。
 
 ```sql
 -- SQLite

@@ -9,11 +9,11 @@
 ## 生产环境要求 — 共享存储
 
 > **警告**：下面快速开始中使用的 `InMemoryRateLimitStorage` **不适用于生产环境**。
-> PHP-FPM 会启动多个 worker 进程，每个进程都有自己独立的内存存储。
-> 如果一个客户端的请求分散到 10 个 worker，每个 worker 会分别计数，限制实际上就被绕过了。
+> PHP-FPM 会启动多个互不共享内存的 worker 进程，并且内存存储在每次请求时都会重新创建。
+> 因此计数器永远不会累积，限制实际上就被绕过了。
 > 在任何多进程或多服务器部署中，请使用共享存储后端（Redis、Memcached 或数据库）。
 >
-> Redis 实现请参见[更换存储后端](#更换存储后端)。
+> Redis 实现请参见[替换存储后端](#替换存储后端)。
 
 ---
 
@@ -48,7 +48,7 @@ $app = (new RuntimeApplicationFactory(
 ```
 
 `ThrottleMiddleware` 位于中间件栈的第 8 位——在认证之后，因此您可以选择按已认证用户进行限制
-（参见下方的自定义键提取器）。
+（参见下方的[自定义键提取器](#自定义键提取器)）。
 
 ---
 
@@ -98,6 +98,7 @@ $throttle = new ThrottleMiddleware(
     limit:          1000,
     windowSeconds:  3600,
     keyExtractor:   static function (ServerRequestInterface $request): string {
+        // 使用 BearerTokenMiddleware 在令牌验证后设置的头。
         return $request->getAttribute('user_id', 'anonymous');
     },
 );
@@ -124,14 +125,28 @@ final class RedisRateLimitStorage implements RateLimitStorageInterface
     {
         $redisKey = "rate:{$key}";
         $count    = (int) $this->redis->incr($redisKey);
+
         if ($count === 1) {
             $this->redis->expire($redisKey, $windowSeconds);
         }
+
         $ttl     = max(0, (int) $this->redis->ttl($redisKey));
         $resetAt = time() + $ttl;
+
         return ['count' => $count, 'reset_at' => $resetAt];
     }
 }
+```
+
+然后注入它来代替 `InMemoryRateLimitStorage`：
+
+```php
+$throttle = new ThrottleMiddleware(
+    problemDetails: $problems,
+    storage:        new RedisRateLimitStorage($redis),
+    limit:          200,
+    windowSeconds:  60,
+);
 ```
 
 ---
@@ -139,6 +154,7 @@ final class RedisRateLimitStorage implements RateLimitStorageInterface
 ## 设计决策
 
 参见 [ADR 0010](/adr/0010-rate-limiting) 了解以下决策的依据：
+
 - 固定时间窗口算法的选择
 - 基于 IP 的默认键
 - 响应头约定（`X-RateLimit-*`、`Retry-After`）

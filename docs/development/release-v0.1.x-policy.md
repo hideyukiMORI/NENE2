@@ -62,5 +62,5 @@ The tag must point to an up-to-date `main` commit and use the `vX.Y.Z` format.
 - Release checklist: `docs/development/release-checklist.md`
 - `v0.1.1` checkpoint preparation: `docs/development/release-v0.1.1-prep.md`
 - LLM Delivery Starter milestone: `docs/milestones/2026-05-llm-delivery-starter.md`
-- Current TODO: `docs/todo/current.md`
+- Current TODO: `nene-origin/internal-docs/nene2/todo/current.md`
 - GitHub Issue: `#146`

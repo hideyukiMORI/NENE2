@@ -28,7 +28,7 @@ CREATE TABLE inbound_events (
 | `GET` | `/sources/{id}/events` | 受信したイベントを一覧表示する |
 | `GET` | `/events/{id}` | 特定のイベントを取得する |
 
-## HMAC-SHA256 署名バリデーション
+## HMAC-SHA256 署名の検証
 
 各ソースには独自の HMAC シークレットがあります。レスポンスには絶対に公開しないでください。
 
@@ -80,7 +80,7 @@ if (!(bool) $source['active']) {
 }
 ```
 
-## MySQL 注記
+## MySQL に関する注意
 
 `UNIQUE KEY uq_source_event (source_id, event_id)` 制約は MySQL でも同様に機能します。インデックス付きテキストカラムには InnoDB のキー長制限内に収まるよう `VARCHAR(191)` を使用してください。
 

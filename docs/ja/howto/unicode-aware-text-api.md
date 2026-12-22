@@ -34,7 +34,7 @@ CREATE TABLE profiles (
 |---------|------|
 | `name` | 1〜50 Unicode コードポイント |
 | `bio`  | 0〜500 Unicode コードポイント |
-| `tags` | 0〜10 個、各 1〜30 コードポイント |
+| `tags` | 0〜10 個、各 30 コードポイント以内 |
 
 ## プロフィールの作成
 
@@ -148,7 +148,7 @@ POST /profiles  {"name": "Valid", "bio": "", "tags": [... 11 タグ ...]}
 // タグが長すぎる（最大 30 Unicode 文字）
 POST /profiles  {"name": "Valid", "bio": "", "tags": ["あ" × 31]}
 → 422
-{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters"}]}
+{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters per tag"}]}
 
 // 非文字列タグ値
 POST /profiles  {"name": "Valid", "bio": "", "tags": [42]}
@@ -187,7 +187,7 @@ $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
 ## JSON レスポンスエンコーディング
 
-NENE2 の `JsonResponseFactory` はデフォルトで `JSON_UNESCAPED_UNICODE` なしに `json_encode()` を使用します。これは生のレスポンスボディが非 ASCII 文字に対して `\uXXXX` エスケープシーケンスを含むことを意味します — ただしデコードされた値は同一です。
+NENE2 の `JsonResponseFactory` は `JSON_UNESCAPED_UNICODE` を指定して `json_encode()` を使用します。これは生のレスポンスボディが非 ASCII 文字を `\uXXXX` エスケープシーケンスではなく、リテラルの UTF-8 として含むことを意味します — どちらの形式でもデコードされた値は同一です。
 
 ```php
 // 生のレスポンスボディ:
@@ -197,7 +197,7 @@ NENE2 の `JsonResponseFactory` はデフォルトで `JSON_UNESCAPED_UNICODE` �
 ["name" => "田中太郎", ...]  // ← 正しい
 ```
 
-標準的な JSON パーサーを使用するクライアントは正しい Unicode 値を取得できます。`\uXXXX` エンコーディングは RFC 8259 に従い有効です。
+標準的な JSON パーサーを使用するクライアントは正しい Unicode 値を取得できます。どちらの形式も RFC 8259 に従い有効です。
 
 ---
 
@@ -212,7 +212,7 @@ NENE2 の `JsonResponseFactory` はデフォルトで `JSON_UNESCAPED_UNICODE` �
 
 ### V-02 — マルチバイト文字によるバイトカウントオーバーフロー ✅ SAFE
 
-**リスク**: 制限に `strlen()` を使用すると、50 文字の日本語フィールド（150 バイト）は通過すべきなのに「長すぎる」として拒否される。
+**リスク**: 制限に `strlen()` を使用すると、50 文字の日本語フィールド（150 バイト）は通過すべきなのに「長すぎる」として拒否される。逆に、それを補うためにバイト制限を 150 に引き上げると、150 文字の ASCII 文字列が通過してしまう。
 **判定**: SAFE — `mb_strlen($value, 'UTF-8')` はバイトではなくコードポイントをカウントする。50 文字の日本語 = 50 コードポイント → `max: 50` を通過。51 文字の日本語 = 51 → 拒否される。絵文字（各 4 バイト）は正確に各 1 コードポイントとしてカウントされる。
 
 ---
@@ -248,7 +248,7 @@ NENE2 の `JsonResponseFactory` はデフォルトで `JSON_UNESCAPED_UNICODE` �
 ### V-07 — JSON レスポンスエンコーディング漏洩 ✅ SAFE
 
 **リスク**: JSON エンコーダーが Content-Type で文字セットを適切に宣言せずに非 ASCII バイトをそのまま出力すると、一部のクライアントがエンコーディングを誤解する可能性がある。
-**判定**: SAFE — レスポンスは `Content-Type: application/json` を持つ（RFC 8259 により UTF-8 が前提となる）。`\uXXXX` エスケープ出力は有効な JSON で曖昧さがない。標準パーサーを使用するクライアントは常に正しい Unicode 値を取得する。
+**判定**: SAFE — レスポンスは `Content-Type: application/json; charset=utf-8` を持つため、リテラルの UTF-8 出力に曖昧さはない。標準パーサーを使用するクライアントは常に正しい Unicode 値を取得する。
 
 ---
 
@@ -262,7 +262,7 @@ NENE2 の `JsonResponseFactory` はデフォルトで `JSON_UNESCAPED_UNICODE` �
 ### V-09 — 右から左への上書き（RTLO）インジェクション ✅ SAFE
 
 **リスク**: 攻撃者が名前に Unicode 制御文字（U+202E、U+200F）を埋め込んで表示テキストを反転し、UI の利用者を欺く。
-**判定**: SAFE — API はテキストをそのまま保存する。表示レイヤーのサニタイズはフロントエンドの責任。バリデーションはヌルバイトを拒否するが他の Unicode 制御文字は拒否しない。管理者 UI では、レンダリング前に U+202E、U+200F、U+2066–U+2069（方向性オーバーライド）をストリップまたはエスケープしてください。
+**判定**: SAFE — API はテキストをそのまま保存する。表示レイヤーのサニタイズはフロントエンドの責任。バリデーションはヌルバイトを拒否するが他の Unicode 制御文字は拒否しない。管理者 UI では、レンダリング前に U+202E、U+200F、U+2066–U+2069（方向性書式文字）をストリップまたはエスケープしてください。
 
 ---
 

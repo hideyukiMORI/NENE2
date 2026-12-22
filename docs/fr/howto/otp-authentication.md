@@ -126,7 +126,7 @@ if (!hash_equals((string) $otp['code_hash'], $codeHash)) {
 
 L'ordre des vérifications est important : blocage → expiration → utilisé → code. N'incrémenter `attempt_count` qu'en cas de code erroné — pas en cas de blocage ou d'expiration.
 
-## Blocage par brute force
+## Blocage contre la force brute
 
 ```php
 public function incrementAttempt(int $otpId, string $now): void
@@ -209,7 +209,7 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 
 ---
 
-## Évaluation ATK — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Brute force OTP 🚫 BLOCKED
 
@@ -267,7 +267,7 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 
 ---
 
-### ATK-09 — Devinette de token aléatoire 🚫 BLOCKED
+### ATK-09 — Tentative de deviner un token au hasard 🚫 BLOCKED
 
 **Attaque** : Soumettre une chaîne hexadécimale aléatoire de 64 caractères comme token Bearer.
 **Résultat** : BLOCKED — le hash SHA-256 du token aléatoire ne correspond à aucun `session_token_hash`. Retourne 401. L'espace des tokens est de 2^256.

@@ -99,8 +99,8 @@ filters accordingly.
 
 ## Nullable fields with `array_key_exists`
 
-`rating` and `note` are nullable — callers can explicitly set them to `null` to clear
-them. Using `isset()` would miss an explicitly sent `null`. Use `array_key_exists()`:
+`rating` is nullable — callers can explicitly set it to `null` to clear
+it. Using `isset()` would miss an explicitly sent `null`. Use `array_key_exists()`:
 
 ```php
 // ✓ Correct: distinguishes absent from explicitly null

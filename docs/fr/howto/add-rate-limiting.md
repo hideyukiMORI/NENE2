@@ -10,13 +10,13 @@ en utilisant `ThrottleMiddleware` et `RateLimitStorageInterface`.
 ## Exigence de production — stockage partagé
 
 > **Avertissement** : `InMemoryRateLimitStorage` (utilisé dans le démarrage rapide ci-dessous)
-> **ne convient pas à la production**. PHP-FPM lance plusieurs processus worker, et chaque
-> processus possède son propre stockage en mémoire. Un client dont les requêtes sont réparties entre 10 workers
-> est compté séparément par chaque worker, si bien que la limite est de fait contournée.
+> **ne convient pas à la production**. PHP-FPM lance plusieurs processus worker
+> qui ne partagent pas de mémoire, et le stockage en mémoire est reconstruit à chaque requête.
+> Le compteur ne s'accumule donc jamais, et la limite est de fait contournée.
 > Utilisez un backend de stockage partagé (Redis, Memcached ou une base de données) dans
 > tout déploiement multi-processus ou multi-serveur.
 >
-> Voir [Remplacer le backend de stockage](#remplacer-le-backend-de-stockage) pour une implémentation Redis.
+> Voir [Changer le backend de stockage](#changer-le-backend-de-stockage) pour une implémentation Redis.
 
 ---
 
@@ -51,7 +51,7 @@ $app = (new RuntimeApplicationFactory(
 ```
 
 `ThrottleMiddleware` occupe la position 8 dans la pile de middlewares — après l'authentification,
-ce qui vous permet de limiter par utilisateur authentifié si vous le souhaitez (voir la section "Extracteur de clé personnalisé" ci-dessous).
+ce qui vous permet de limiter par utilisateur authentifié si vous le souhaitez (voir [Extracteur de clé personnalisé](#extracteur-de-cle-personnalise) ci-dessous).
 
 ---
 
@@ -101,6 +101,7 @@ $throttle = new ThrottleMiddleware(
     limit:          1000,
     windowSeconds:  3600,
     keyExtractor:   static function (ServerRequestInterface $request): string {
+        // Utiliser un en-tête défini par BearerTokenMiddleware après vérification du token.
         return $request->getAttribute('user_id', 'anonymous');
     },
 );
@@ -128,14 +129,28 @@ final class RedisRateLimitStorage implements RateLimitStorageInterface
     {
         $redisKey = "rate:{$key}";
         $count    = (int) $this->redis->incr($redisKey);
+
         if ($count === 1) {
             $this->redis->expire($redisKey, $windowSeconds);
         }
+
         $ttl     = max(0, (int) $this->redis->ttl($redisKey));
         $resetAt = time() + $ttl;
+
         return ['count' => $count, 'reset_at' => $resetAt];
     }
 }
+```
+
+Injectez-la ensuite à la place de `InMemoryRateLimitStorage` :
+
+```php
+$throttle = new ThrottleMiddleware(
+    problemDetails: $problems,
+    storage:        new RedisRateLimitStorage($redis),
+    limit:          200,
+    windowSeconds:  60,
+);
 ```
 
 ---

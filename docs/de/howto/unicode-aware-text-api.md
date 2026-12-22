@@ -1,6 +1,6 @@
 # Anleitung: Unicode-bewusste Text-API
 
-> **FT-Referenz**: FT345 (`NENE2-FT/unicodelog`) — Profil-API mit Unicode-sicherer Validierung: mb_strlen für Zeichenzählung, Null-Byte-Ablehnung, Unterstützung mehrerer Schriftsysteme (Japanisch, Emoji, ZWJ-Sequenzen, Arabisch, gemischt), JSON_UNESCAPED_UNICODE-Behandlung, 22 Tests BESTANDEN.
+> **FT-Referenz**: FT345 (`NENE2-FT/unicodelog`) — Profil-API mit Unicode-sicherer Validierung: mb_strlen für Zeichenzählung, Null-Byte-Ablehnung, Unterstützung mehrerer Schriftsysteme (Japanisch, Emoji, ZWJ-Sequenzen, Arabisch, gemischt), JSON_UNESCAPED_UNICODE-Behandlung, 22 Tests PASS.
 
 Diese Anleitung zeigt, wie Unicode-Text in einer API sicher behandelt wird: Zeichen korrekt zählen (nicht Bytes), Null-Bytes ablehnen, mehrsprachige Eingaben akzeptieren und kodierungsbezogene Schwachstellen verhindern.
 
@@ -34,7 +34,7 @@ CREATE TABLE profiles (
 |--------|-------------------------------|
 | `name` | 1–50 Unicode-Codepoints       |
 | `bio`  | 0–500 Unicode-Codepoints      |
-| `tags` | 0–10 Elemente, jeweils 1–30 Codepoints |
+| `tags` | 0–10 Elemente, jeweils bis zu 30 Codepoints |
 
 ## Profil erstellen
 
@@ -108,7 +108,7 @@ function validateUnicodeField(string $value, string $field, int $maxChars): void
 ### Emoji und ZWJ-Sequenzen
 
 ```php
-// Jedes Emoji ist 1 Codepoint (4 Bytes). 50 Emoji = 200 Bytes, mb_strlen = 50 → BESTANDEN
+// Jedes Emoji ist 1 Codepoint (4 Bytes). 50 Emoji = 200 Bytes, mb_strlen = 50 → PASS
 $name = str_repeat('🎉', 50);
 → 201 Created
 
@@ -148,7 +148,7 @@ POST /profiles  {"name": "Valid", "bio": "", "tags": [... 11 Tags ...]}
 // Tag zu lang (max 30 Unicode-Zeichen)
 POST /profiles  {"name": "Valid", "bio": "", "tags": ["あ" × 31]}
 → 422
-{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters"}]}
+{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters per tag"}]}
 
 // Nicht-String-Tag-Wert
 POST /profiles  {"name": "Valid", "bio": "", "tags": [42]}
@@ -187,7 +187,7 @@ $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
 ## JSON-Antwort-Kodierung
 
-NENE2s `JsonResponseFactory` verwendet standardmäßig `json_encode()` ohne `JSON_UNESCAPED_UNICODE`. Das bedeutet, dass der rohe Antwort-Body `\uXXXX`-Escape-Sequenzen für Nicht-ASCII-Zeichen enthält — die dekodierten Werte sind aber identisch.
+NENE2s `JsonResponseFactory` verwendet `json_encode()` mit `JSON_UNESCAPED_UNICODE`. Das bedeutet, dass der rohe Antwort-Body Nicht-ASCII-Zeichen als literales UTF-8 enthält, nicht als `\uXXXX`-Escape-Sequenzen — die dekodierten Werte sind in beiden Fällen identisch.
 
 ```php
 // Roh-Antwort-Body:
@@ -197,7 +197,7 @@ NENE2s `JsonResponseFactory` verwendet standardmäßig `json_encode()` ohne `JSO
 ["name" => "田中太郎", ...]  // ← korrekt
 ```
 
-Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. Die `\uXXXX`-Kodierung ist gemäß RFC 8259 gültig.
+Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. Beide Formen sind gemäß RFC 8259 gültig.
 
 ---
 
@@ -212,7 +212,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ### V-02 — Byte-Count-Überlauf via Multi-Byte-Zeichen ✅ SAFE
 
-**Risiko**: Wenn `strlen()` für Limits verwendet wird, wird ein Feld mit 50 japanischen Zeichen (150 Bytes) als „zu lang“ abgelehnt, wenn es eigentlich bestehen sollte. Schlimmer noch: Ein 50 Byte langer ASCII-String, der in manchen Kodierungen zu 150 Bytes wird, könnte eine Byte-Limit-Prüfung umgehen.
+**Risiko**: Wenn `strlen()` für Limits verwendet wird, wird ein Feld mit 50 japanischen Zeichen (150 Bytes) als „zu lang“ abgelehnt, wenn es eigentlich bestehen sollte. Umgekehrt würde ein zum Ausgleich auf 150 angehobenes Byte-Limit einen ASCII-String mit 150 Zeichen durchlassen.
 **Befund**: SAFE — `mb_strlen($value, 'UTF-8')` zählt Codepoints, nicht Bytes. 50 japanische Zeichen = 50 Codepoints → besteht `max: 50`. 51 japanische Zeichen = 51 → abgelehnt. Emojis (jeweils 4 Bytes) werden korrekt als je 1 Codepoint gezählt.
 
 ---
@@ -248,7 +248,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 ### V-07 — JSON-Antwort-Kodierungs-Leck ✅ SAFE
 
 **Risiko**: Wenn der JSON-Encoder Nicht-ASCII-Bytes unverändert und ohne ordnungsgemäße Content-Type-Charset-Deklaration ausgibt, könnten manche Clients die Kodierung falsch interpretieren.
-**Befund**: SAFE — Antwort hat `Content-Type: application/json` (Charset gemäß RFC 8259 implizit UTF-8). Mit `\uXXXX` escapte Ausgabe ist gültiges JSON und eindeutig. Clients mit Standard-Parsern erhalten immer korrekte Unicode-Werte.
+**Befund**: SAFE — Antwort hat `Content-Type: application/json; charset=utf-8`, daher ist die literale UTF-8-Ausgabe eindeutig. Clients mit Standard-Parsern erhalten immer korrekte Unicode-Werte.
 
 ---
 
@@ -292,7 +292,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

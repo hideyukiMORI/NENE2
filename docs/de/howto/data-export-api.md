@@ -130,7 +130,7 @@ if ($export->status !== 'ready') {
 | `password_hash` in GET-Antwort einschließen | Passwort-Hash exponiert; ermöglicht Offline-Knacken |
 | `phone` ohne Auth in GET-Antwort einschließen | PII-Leck; Telefonnummern für jeden sichtbar, der die Benutzer-ID kennt |
 | `password_hash` in Export-Payload einschließen | DSGVO-Verstoß; der Export ist ein für den Benutzer bestimmtes Dokument zur Datenübertragbarkeit |
-| `PASSWORD_MD5` oder `PASSWORD_DEFAULT` verwenden | Schwaches Passwort-Hashing; auf ARGON2ID upgraden |
+| MD5 oder einen anderen schnellen Hash verwenden | Schwaches Passwort-Hashing; auf ARGON2ID upgraden |
 | 404 für abgelaufene Exporte zurückgeben (nicht 410) | 404 verbirgt den Unterschied zwischen "nie existiert" und "abgelaufen" |
 | 200 für ausstehenden Download zurückgeben | Client denkt, Export ist bereit; erhält leeren oder fehlerhaften Payload |
 | Kurzes Export-Token (< 64 Zeichen) | Erratbares Token; jeder kann den Export eines beliebigen Benutzers herunterladen |

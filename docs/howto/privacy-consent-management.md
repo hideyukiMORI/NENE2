@@ -8,7 +8,7 @@ related: [pii-masking, personal-data-export, data-masking]
 
 # How to Build Privacy Consent Management
 
-> **Pattern proven by FT189 consentlog** — GDPR-style consent tracking with immutable history, IDOR prevention, and user enumeration resistance. VULN-A〜L 全 Pass。
+> **Pattern proven by FT189 consentlog** — GDPR-style consent tracking with immutable history, IDOR prevention, and user enumeration resistance. VULN-A to L all Pass.
 
 ---
 
@@ -193,22 +193,22 @@ The endpoint itself determines the `granted` value. A body field can never overr
 
 ---
 
-## VULN-A〜L 全 Pass
+## VULN-A to L All Pass
 
-| VULN | 攻撃 | 防御 |
+| VULN | Attack | Defense |
 |---|---|---|
 | A | SQL injection in X-User-Id | `ctype_digit()` + strlen > 18 guard |
-| B | IDOR — 他ユーザーの同意を操作 | 全クエリに `WHERE user_id = :user_id` |
-| C | Mass assignment (granted フィールド改ざん) | granted はエンドポイントが決定 — body 非採用 |
-| D | XSS in purpose | `ctype_alnum()` — 英数字のみ |
-| E | 同意状態の直接書き換え | grant/withdraw は独立エンドポイント |
-| F | ユーザー列挙 | 不明 user_id は空配列 200 を返す |
+| B | IDOR — manipulating another user's consent | `WHERE user_id = :user_id` on every query |
+| C | Mass assignment (tampering with the granted field) | granted is determined by the endpoint — not taken from the body |
+| D | XSS in purpose | `ctype_alnum()` — alphanumeric characters only |
+| E | Directly overwriting the consent state | grant/withdraw are separate endpoints |
+| F | User enumeration | An unknown user_id returns 200 with an empty array |
 | G | Type confusion (purpose as int/array/null) | `is_string()` + `ctype_alnum()` |
-| H | 同意リプレイ | history は append-only、再付与は新エントリ |
+| H | Consent replay | history is append-only; re-granting creates a new entry |
 | I | ReDoS in purpose | `ctype_alnum()` O(n) |
 | J | Integer overflow in X-User-Id | strlen > 18 guard |
-| K | 同時 grant+withdraw race condition | `UNIQUE(user_id, purpose)` UPSERT 原子性 |
-| L | CRLF injection in headers | PSR-7 が HTTP 層で拒否 |
+| K | Concurrent grant+withdraw race condition | `UNIQUE(user_id, purpose)` UPSERT atomicity |
+| L | CRLF injection in headers | Rejected by PSR-7 at the HTTP layer |
 
 ---
 
@@ -218,7 +218,7 @@ The endpoint itself determines the `granted` value. A body field can never overr
 51 tests / 142 assertions — all PASS
 PHPStan level 8 — no errors
 PHP CS Fixer — clean
-VULN-A〜L 全 Pass
+VULN-A to L all Pass
 ```
 
 Source: [`../NENE2-FT/consentlog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/consentlog)

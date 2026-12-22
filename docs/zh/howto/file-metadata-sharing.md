@@ -75,7 +75,7 @@ view 共享 (file_shares.can_edit = 0) 或 public 文件
   → 仅 GET 可用
 ```
 
-### 存在信息隐藏（IDOR 防护）
+### 隐藏文件是否存在（IDOR 防护）
 
 对其他用户的私有文件返回 **404**（而非 403）。
 403 会暗示"文件存在但无访问权限"，从而助长 ID 猜测攻击。
@@ -212,7 +212,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 $res = $this->req('GET', "/files/{$fileId}", ['X-User-Id' => '2']);
 $this->assertSame(404, $res->getStatusCode());
 
-// 编辑共享对象不能更改 visibility
+// 拥有 edit 权限的被共享用户不能更改 visibility
 $this->req('PUT', "/files/{$fileId}", ['X-User-Id' => '2'], [
     'name' => 'a.txt', 'size' => 1, 'mime_type' => 'text/plain', 'visibility' => 'public',
 ]);

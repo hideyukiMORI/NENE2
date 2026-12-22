@@ -57,7 +57,7 @@ Accepte :
 - Deux minuscules + tiret + deux majuscules : `fr-FR`, `zh-TW`, `pt-BR`
 
 Rejette :
-- Mauvaise casse : `EN`, `en_US`, `En`
+- Mauvaise casse : `EN`, `en-us`, `En`
 - Tirets bas : `en_US` (BCP 47 utilise des tirets)
 - Sous-tags au-delà de la région : `zh-Hant-TW`
 - Traversée de chemin : `../../etc/passwd`
@@ -181,9 +181,9 @@ Choix de design clés :
 
 ---
 
-## ATK — Test d'attaque mentalité cracker (FT232)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT232)
 
-### ATK-01 — Pas d'authentification sur aucun endpoint
+### ATK-01 — Aucune authentification sur les endpoints
 
 **Attaque** : Créer ou modifier des articles sans fournir d'identifiants.
 
@@ -313,7 +313,7 @@ PUT /articles/1/translations/fra       → code ISO 639-2 à trois lettres
 ```
 
 **Observé** : Tous rejetés par `/^[a-z]{2}(-[A-Z]{2})?$/` :
-- `EN` — ne satisfait pas `[a-z]`
+- `EN`, `EN-us` — ne satisfont pas `[a-z]`
 - `en_US` — `_` ne satisfait pas `(-[A-Z]{2})?`
 - `en-us` — `us` ne satisfait pas `[A-Z]`
 - `fra` — trois caractères ne correspondent pas à `{2}`, qui en exige exactement deux
@@ -415,7 +415,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`approval-workflow.md`](approval-workflow.md) — machine à états pour la revue de contenu avant publication
 - [`bulk-status-update.md`](bulk-status-update.md) — patterns de mutation en masse avec succès partiel

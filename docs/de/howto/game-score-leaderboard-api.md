@@ -1,6 +1,6 @@
 # How-to: Game Score & Leaderboard API
 
-> **FT-Referenz**: FT259 (`NENE2-FT/scorelog`) — Einreichen von Game-Scores mit Bulk-Insert (max. 100, Alles-oder-nichts), Leaderboard pro Spieler mit `best_score`-Aggregation und `play_count`, Prävention negativer Punktzahlen, Paginierung, 20 Tests bestanden.
+> **FT-Referenz**: FT259 (`NENE2-FT/scorelog`) — Einreichen von Game-Scores mit Bulk-Insert (max. 100, Alles-oder-nichts), Leaderboard pro Spieler mit `best_score`-Aggregation und `play_count`, Prävention negativer Punktzahlen, Paginierung, 20 Tests PASS.
 
 Diese Anleitung zeigt, wie ein System zur Punkteerfassung für Spiele aufgebaut wird: einzelne Punktzahlen aufzeichnen, Ergebnisse per Bulk-Import übernehmen und Leaderboards mit Rangfolge pro Spiel berechnen.
 
@@ -34,7 +34,7 @@ CREATE INDEX idx_scores_played_at ON scores (played_at);
 | `GET` | `/scores/{id}` | Einzelne Punktzahl abrufen |
 | `DELETE` | `/scores/{id}` | Punktzahl löschen |
 
-## Spielstand einreichen
+## Punktzahl einreichen
 
 ```php
 POST /scores
@@ -74,7 +74,7 @@ POST /scores  {"player": "Alice", "game": "tetris", "score": 0, "played_at": "20
 → 201  // score = 0 ist gültig
 ```
 
-## Spielstände auflisten
+## Punktzahlen auflisten
 
 ```php
 // Alle Spielstände

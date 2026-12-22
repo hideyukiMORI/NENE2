@@ -22,7 +22,7 @@ docker compose run --rm app composer test:database
 
 `composer check` führt weiterhin die vollständige PHPUnit-Suite einschließlich Datenbankadapter-Tests aus.
 
-## Test-Format
+## Aufbau der Tests
 
 Datenbankadapter-Tests sollten:
 
@@ -33,7 +33,7 @@ Datenbankadapter-Tests sollten:
 - typisierte Konfigurationsobjekte gegenüber rohen Umgebungsvariablen bevorzugen
 - SQL-Erwartungen nahe am getesteten Adapter platzieren
 
-## Externe Datenbank
+## Externe Datenbanken
 
 Für Adapter-Verhalten, das SQLite nicht abdecken kann, steht eine MySQL-Verifikation über Docker Compose zur Verfügung.
 
@@ -50,7 +50,7 @@ Externe Datenbanktests bleiben Opt-in, bis dokumentierte Service-Container und s
 
 Die Standardwerte in Docker Compose sind Anmeldedaten ausschließlich für die lokale Entwicklung. Überschreiben Sie sie bei Bedarf über Umgebungsvariablen und committen Sie keine echten Datenbank-Secrets.
 
-## Migrationstest
+## Migrationstests
 
 Migrationstests sollten von Repository-Adapter-Tests getrennt sein.
 

@@ -1,6 +1,6 @@
 # How-to: Bookmark-API
 
-> **FT-Referenz**: FT295 (`NENE2-FT/bookmarklog`) — Lesezeichen-Verwaltung: UNIQUE(user_id, item_id) verhindert doppelte Lesezeichen, Sammlungsgruppierung mit optionalem Filter, benutzerbezogene Zugriffskontrolle (IDOR-Prävention), 409 bei Duplikat, 22 Tests / 64 Assertions bestanden.
+> **FT-Referenz**: FT295 (`NENE2-FT/bookmarklog`) — Lesezeichen-Verwaltung: UNIQUE(user_id, item_id) verhindert doppelte Lesezeichen, Sammlungsgruppierung mit optionalem Filter, benutzerbezogene Zugriffskontrolle (IDOR-Prävention), 409 bei Duplikat, 22 Tests / 64 Assertions PASS.
 
 Diese Anleitung zeigt, wie Sie eine Lesezeichen-API erstellen, bei der Benutzer Elemente in benannte Sammlungen speichern können, mit Deduplizierung und benutzerbezogener Zugriffskontrolle.
 
@@ -96,7 +96,7 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 }
 ```
 
-Ein Aufruf von `/users/999/bookmarks` als anderer Benutzer gibt 404 zurück (nicht die Lesezeichen des anderen Benutzers). Alle Abfragen sind auf die `userId` aus dem Pfad beschränkt.
+Ein Aufruf von `/users/999/bookmarks` gibt 404 zurück, wenn Benutzer 999 nicht existiert. Alle Abfragen sind auf die `userId` aus dem Pfad beschränkt. Das Beispiel prüft nicht, wer den Aufruf ausführt; vergleichen Sie in der Produktion `userId` daher zusätzlich mit dem authentifizierten Benutzer.
 
 ---
 

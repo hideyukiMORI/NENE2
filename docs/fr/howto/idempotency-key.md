@@ -43,7 +43,7 @@ if ($key === '') {
 
 La clé est requise et doit être non vide après suppression des espaces de début et de fin. Les clés uniquement composées d'espaces blancs sont rejetées avec 400.
 
-## Recherche en cache — Vérification d'expiry
+## Recherche en cache — Vérification de l'expiration
 
 ```php
 private function getCachedResponse(
@@ -112,7 +112,7 @@ Si deux requêtes concurrentes avec la même clé passent toutes les deux la rec
 
 ---
 
-## ATK Assessment — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Injection SQL dans l'en-tête Idempotency-Key 🚫 BLOCKED
 
@@ -166,7 +166,7 @@ Si deux requêtes concurrentes avec la même clé passent toutes les deux la rec
 ### ATK-08 — XSS dans le champ item stocké comme littéral 🚫 BLOCKED
 
 **Attaque** : Envoyer `{ "item": "<script>alert(1)</script>" }`.
-**Résultat** : BLOCKED — stocké tel quel comme valeur de chaîne JSON. L'API retourne `application/json` ; l'encodage JSON échappe `<`, `>`. Aucun rendu HTML ne se produit dans la couche API.
+**Résultat** : BLOCKED — stocké tel quel comme valeur de chaîne JSON. L'API retourne `application/json` ; l'encodage JSON n'échappe pas `<` et `>` par défaut, mais aucun rendu HTML ne se produit dans la couche API.
 
 ---
 

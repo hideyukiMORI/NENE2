@@ -145,7 +145,7 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 |---|---|
 | Attribution aléatoire (non déterministe) | Le même utilisateur peut obtenir une variante différente à chaque appel, ce qui rend l'expérience utilisateur incohérente |
 | Pas de `UNIQUE(experiment_id, user_id)` | Les attributions concurrentes créent des lignes en doublon ; l'utilisateur se retrouve dans plusieurs variantes |
-| Autoriser l'attribution en statut `draft` ou `stopped` | Les expériences à l'état de brouillon n'ont pas de variantes valides ; les expériences arrêtées ne doivent pas collecter de nouvelles données |
+| Autoriser l'attribution en statut `draft` ou `stopped` | Les expériences à l'état de brouillon n'ont peut-être pas encore leurs variantes définitives ; les expériences arrêtées ne doivent pas collecter de nouvelles données |
 | Autoriser les transitions de statut inverses | `stopped → active` rouvre une expérience fermée ; données historiques contaminées |
 | Pas de validation du poids (autoriser 0) | Un poids total de zéro cause une division par zéro dans le calcul du compartiment |
 | Calculer le CVR dans l'application avec toutes les lignes | Oblige à récupérer toutes les lignes et à les parcourir en boucle ; utiliser plutôt l'agrégation SQL `GROUP BY` |

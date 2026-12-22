@@ -1,4 +1,4 @@
-# How-to: JWT Refresh-Token-Rotation
+# How-to: JWT-Refresh-Token-Rotation
 
 Diese Anleitung behandelt die Implementierung von kurzlebigen Access-Tokens kombiniert mit langlebigen Refresh-Tokens. Die entscheidende Eigenschaft ist die **Rotation**: Jede Verwendung eines Refresh-Tokens widerruft es sofort und stellt ein neues aus. Ein wiederverwendetes (bereits widerrufenes) Refresh-Token löst den Widerruf aller Tokens für diesen Benutzer aus.
 
@@ -65,6 +65,21 @@ public function issue(int $userId): string
     );
 
     return $raw;  // der Client erhält dies; die DB speichert es nie
+}
+```
+
+So wird ein Token anhand des vom Client gelieferten Werts nachgeschlagen:
+
+```php
+public function findByRaw(string $raw): ?RefreshToken
+{
+    $hash = hash('sha256', $raw);
+
+    $row = $this->executor->fetchOne(
+        'SELECT ... FROM refresh_tokens WHERE token_hash = ?',
+        [$hash],
+    );
+    // ...
 }
 ```
 
@@ -161,9 +176,11 @@ $authMiddleware = new BearerTokenMiddleware(
 );
 ```
 
+Der Endpunkt `/auth/me` (und jeder andere geschützte Pfad) bleibt durch die Middleware geschützt.
+
 ---
 
-## Antwort-Form
+## Antwortformat
 
 ```json
 {
@@ -226,3 +243,4 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 
 - `docs/howto/jwt-authentication.md` — JWT-Ausstellung, BearerTokenMiddleware, `nene2.auth.claims`
 - `docs/howto/password-hashing.md` — Argon2id, Dummy-Hash-Muster zum Schutz vor Benutzer-Enumeration
+- `docs/field-trials/2026-05-field-trial-113.md` — Field Trial zur Refresh-Token-Rotation

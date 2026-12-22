@@ -183,7 +183,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 
 ## `Role` 枚举模式
 
-使用回退枚举（backed enum）实现类型安全的角色处理：
+使用带底层值的枚举（backed enum）实现类型安全的角色处理：
 
 ```php
 enum Role: string
@@ -193,7 +193,7 @@ enum Role: string
 }
 
 // ❌ Role::from() 对未知值抛出异常
-$role = Role::from($claims['role']);  // 如果是 'superuser' 或 '' 则 UnhandledMatchError
+$role = Role::from($claims['role']);  // 如果是 'superuser' 或 '' 则 ValueError
 
 // ✅ Role::tryFrom() 对未知值返回 null
 $role = Role::tryFrom((string) ($claims['role'] ?? ''));

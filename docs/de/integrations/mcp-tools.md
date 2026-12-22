@@ -6,6 +6,8 @@ Die MCP-Tools von NENE2 sollten Anwendungsfunktionen über dokumentierte Grenzen
 
 MCP ist eine auf die API ausgerichtete Integrationsschicht.
 
+Die Ausrichtung von NENE2 auf die LLM-gestützte Entwicklung ist in `docs/integrations/llm-delivery-starter.md` dokumentiert.
+
 Standardrichtung:
 
 - Tool-Form aus OpenAPI ableiten, soweit praktikabel
@@ -28,13 +30,15 @@ Vermeiden Sie Verhalten, das nur über MCP existiert und nicht über normale Anw
 
 Der erste maschinenlesbare MCP-Tool-Katalog befindet sich in `docs/mcp/tools.json`.
 
-Er enthält Tool-Metadaten, die auf die ausgelieferten OpenAPI-Operationen abgestimmt sind: **6 Lese-Tools** (Note und Tag auflisten/abrufen) und **6 Schreib-Tools** (Note und Tag erstellen/aktualisieren/löschen). Schreib-Tools erfordern ein gültiges Bearer-JWT, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist. Der Katalog wird validiert durch:
+Er enthält Tool-Metadaten, die auf die ausgelieferten OpenAPI-Operationen abgestimmt sind: **9 Lese-Tools** (Note und Tag auflisten/abrufen sowie Health-, Smoke-, Ping-, Protected- und Datenbank-Preflight-Prüfungen) und **6 Schreib-Tools** (Note und Tag erstellen/aktualisieren/löschen). Schreib-Tools erfordern ein gültiges Bearer-JWT und sind nur verfügbar, wenn `NENE2_LOCAL_JWT_SECRET` gesetzt ist. Der Katalog wird validiert durch:
 
 ```bash
 docker compose run --rm app composer mcp
 ```
 
 `composer check` enthält diese Validierung.
+
+Die Ausrichtung für generierte Kataloge ist in `docs/integrations/openapi-to-mcp-catalog.md` dokumentiert.
 
 ## Sicherheitslevel
 
@@ -45,7 +49,9 @@ Jedes MCP-Tool sollte vor der Implementierung klassifiziert werden:
 - `admin`: ändert Konfiguration, Berechtigungen, Datenaufbewahrung oder Betriebszustand
 - `destructive`: löscht Daten oder führt irreversible Operationen durch
 
-Die ersten MCP-Tools sollten `read`-Tools sein. Der ausgelieferte lokale MCP-Katalog enthält bereits durch JWT geschützte `write`-Tools; neue Tools sollten dennoch standardmäßig `read` sein, sofern es kein explizites Auth- und Audit-Design gibt.
+Die ersten MCP-Tools sollten `read`-Tools sein.
+
+Der ausgelieferte lokale MCP-Katalog enthält bereits durch JWT geschützte `write`-Tools; neue Tools sollten dennoch standardmäßig `read` sein, sofern es kein explizites Auth- und Audit-Design gibt.
 
 `write`-, `admin`- und `destructive`-Tools erfordern:
 
@@ -60,6 +66,9 @@ API-Schlüssel- und Token-Grenzen sind in `docs/development/authentication-bound
 ## Lokale Entwicklungstools
 
 Rein lokale MCP-Tools können Agenten dabei helfen, die Entwicklungsanwendung zu inspizieren, ihr Geltungsbereich muss aber klar begrenzt bleiben.
+
+Hinweise zur Integration des lokalen MCP-Servers finden Sie in `docs/integrations/local-mcp-server.md`.
+Sichere lokale Kommandos sind in `docs/integrations/local-ai-commands.md` dokumentiert.
 
 Erlaubte Operationen für lokale Tools:
 
@@ -95,6 +104,8 @@ Wenn ein Tool auf eine HTTP-API-Operation abgebildet wird:
 - Parameternamen mit dem API-Vertrag abgleichen
 - Problem-Details-Fehlerverhalten beibehalten
 - Request-ID in Logs und zurückgegebene Metadaten aufnehmen, wo dies sinnvoll ist
+
+Hinweise zum KI-gestützten Debugging mit Request-IDs finden Sie in `docs/integrations/ai-debugging.md`.
 
 Wenn ein Tool eine Form benötigt, die nicht zur aktuellen API passt, zuerst den API-Vertrag aktualisieren oder dokumentieren, warum eine interne Service-Grenze besser ist.
 

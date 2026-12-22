@@ -63,7 +63,7 @@ Retourner 409 pour une adresse déjà enregistrée révèle à l'invitant qu'un 
 
 ## Accepter une invitation
 
-Vérifier l'expiration **avant** de vérifier le statut — une invitation en attente mais expirée doit retourner 410, pas 409 :
+Vérifier l'expiration **avant** de vérifier le statut — une invitation expirée doit retourner 410, pas 409, quel que soit son statut :
 
 ```php
 $invite = $this->repo->findByTokenOrNull($token);
@@ -120,7 +120,7 @@ pending ──accept──► accepted
 pending ──cancel──► cancelled
 ```
 
-Une fois qu'une invitation quitte `pending`, aucune transition ultérieure n'est autorisée. Tenter d'accepter une invitation `accepted` ou `cancelled` retourne 409.
+Une fois qu'une invitation quitte `pending`, aucune transition ultérieure n'est autorisée. Tenter d'accepter une invitation `accepted` ou `cancelled` retourne 409, ou 410 si elle a aussi expiré.
 
 ## Propriétés de sécurité
 

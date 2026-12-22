@@ -1,22 +1,22 @@
 ---
-title: "ファイルメタデータ管理・共有 API の実装ガイド"
+title: "File Metadata Management and Sharing API Implementation Guide"
 category: product
 tags: [file-sharing, metadata, permissions, access-control, visibility]
 difficulty: intermediate
 related: [file-sharing-api, enforce-resource-ownership, delegated-access-grants]
 ---
 
-# ファイルメタデータ管理・共有 API の実装ガイド
+# File Metadata Management and Sharing API Implementation Guide
 
-## 概要
+## Overview
 
-このガイドでは NENE2 を使ってファイルメタデータ管理 API を実装する方法を説明します。
-実際のファイル保存は行わず、メタデータ（名前・サイズ・MIME タイプ・説明・公開設定）を管理し、
-ユーザー間での共有（view/edit 権限）をサポートします。
+This guide explains how to implement a file metadata management API with NENE2.
+It does not store actual files; it manages metadata (name, size, MIME type, description, visibility)
+and supports sharing between users (view/edit permissions).
 
 ---
 
-## DB スキーマ
+## Database Schema
 
 ```sql
 CREATE TABLE files (
@@ -44,62 +44,62 @@ CREATE TABLE file_shares (
 );
 ```
 
-**設計ポイント**
+**Design points**
 
-- `visibility CHECK (visibility IN ('private', 'public'))` — DB レベルで有効値を制約
-- `can_edit CHECK (can_edit IN (0, 1))` — SQLite の boolean は INTEGER 0/1
-- `UNIQUE (file_id, shared_with_user_id)` — 同一ユーザーへの二重共有を防止
+- `visibility CHECK (visibility IN ('private', 'public'))` — restricts valid values at the DB level
+- `can_edit CHECK (can_edit IN (0, 1))` — SQLite booleans are INTEGER 0/1
+- `UNIQUE (file_id, shared_with_user_id)` — prevents sharing twice with the same user
 
 ---
 
-## エンドポイント設計
+## Endpoints
 
-| メソッド | パス | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| `GET` | `/files` | アクセス可能ファイル一覧（自分のもの + 共有されたもの） |
-| `POST` | `/files` | ファイルメタデータ作成 |
-| `GET` | `/files/{fileId}` | ファイル取得（所有者・公開・共有先のみ） |
-| `PUT` | `/files/{fileId}` | 更新（所有者 or edit 共有） |
-| `DELETE` | `/files/{fileId}` | 削除（所有者のみ） |
-| `POST` | `/files/{fileId}/shares` | ユーザーと共有 |
-| `DELETE` | `/files/{fileId}/shares/{userId}` | 共有解除（所有者のみ） |
+| `GET` | `/files` | List accessible files (your own + shared with you) |
+| `POST` | `/files` | Create file metadata |
+| `GET` | `/files/{fileId}` | Get a file (owner, public, or shared users only) |
+| `PUT` | `/files/{fileId}` | Update (owner or edit share) |
+| `DELETE` | `/files/{fileId}` | Delete (owner only) |
+| `POST` | `/files/{fileId}/shares` | Share with a user |
+| `DELETE` | `/files/{fileId}/shares/{userId}` | Remove a share (owner only) |
 
 ---
 
-## アクセス制御設計
+## Access Control Design
 
-### 3段階のアクセスレベル
+### Three Access Levels
 
 ```
-所有者 (user_id = X-User-Id)
-  → 全操作可能
+Owner (user_id = X-User-Id)
+  → all operations allowed
   
-edit 共有 (file_shares.can_edit = 1)
-  → GET / PUT 可能
-  → visibility 変更不可（所有者のみ）
-  → DELETE 不可
+edit share (file_shares.can_edit = 1)
+  → GET / PUT allowed
+  → cannot change visibility (owner only)
+  → cannot DELETE
   
-view 共有 (file_shares.can_edit = 0) または public ファイル
-  → GET のみ可能
+view share (file_shares.can_edit = 0) or public file
+  → GET only
 ```
 
-### 存在非公開（IDOR 防止）
+### Hiding Existence (IDOR Prevention)
 
-他ユーザーのプライベートファイルには **404** を返す（403 ではない）。
-403 は「ファイルは存在するがアクセス権がない」を暗示し、ID 推測攻撃を助長するため。
+Another user's private file returns **404** (not 403).
+A 403 implies that the file exists but access is denied, which helps ID-guessing attacks.
 
 ```php
 if ((int) $file['user_id'] !== $userId) {
     $share = $this->repo->findShare($fileId, $userId);
     if ($share === null) {
-        return $this->json->create(['error' => 'File not found'], 404); // 403 ではなく 404
+        return $this->json->create(['error' => 'File not found'], 404); // 404, not 403
     }
 }
 ```
 
 ---
 
-## アクセス可能ファイル一覧クエリ
+## Accessible File List Query
 
 ```php
 return $this->db->fetchAll(
@@ -117,15 +117,15 @@ return $this->db->fetchAll(
 );
 ```
 
-- `LEFT JOIN` で共有テーブルを結合し、`WHERE` で「自分のもの OR 共有されたもの」を取得
-- 公開ファイルはリストに含めない（閲覧は GET で個別に可能）
-- `CASE WHEN` で所有者フラグと編集権限を計算
+- `LEFT JOIN` joins the share table, and `WHERE` selects files that are your own OR shared with you
+- Public files are not included in the list (they can be viewed individually with GET)
+- `CASE WHEN` computes the owner flag and the edit permission
 
 ---
 
-## visibility エスカレーション防止
+## Preventing visibility Escalation
 
-edit 権限の共有者でも `visibility` は変更できない。所有者のみが変更できる。
+Even users with an edit share cannot change `visibility`. Only the owner can.
 
 ```php
 // Only owner can change visibility
@@ -138,7 +138,7 @@ $this->repo->update($fileId, $name, $size, $mimeType, $description, $visibility,
 
 ---
 
-## ファイル削除時の共有エントリのクリーンアップ
+## Cleaning Up Share Entries on File Deletion
 
 ```php
 public function delete(int $id): void
@@ -148,26 +148,26 @@ public function delete(int $id): void
 }
 ```
 
-FK 制約があるため、`file_shares` を先に削除してから `files` を削除する。
+Because of the FK constraint, delete from `file_shares` first and then from `files`.
 
 ---
 
-## バリデーション設計
+## Validation Design
 
 ```php
-// name: 必須、255文字以内
+// name: required, up to 255 characters
 if (!isset($body['name']) || !is_string($body['name']) || trim($body['name']) === '') {
     $errors[] = new ValidationError('name', 'name is required', 'required');
 } elseif (mb_strlen($body['name']) > 255) {
     $errors[] = new ValidationError('name', 'name is too long', 'too_long');
 }
 
-// size: 整数型必須、0以上
+// size: integer required, 0 or greater
 if (!isset($body['size']) || !is_int($body['size'])) {
     $errors[] = new ValidationError('size', 'size must be an integer', 'invalid_type');
 }
 
-// visibility: 列挙値チェック
+// visibility: enum value check
 if (!in_array($body['visibility'], ['private', 'public'], true)) {
     $errors[] = new ValidationError('visibility', 'visibility must be private or public', 'invalid_value');
 }
@@ -175,59 +175,59 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 ---
 
-## 脆弱性診断結果（FT156）
+## Vulnerability Assessment Results (FT156)
 
-| ID | 脆弱性 | 結果 |
+| ID | Vulnerability | Result |
 |---|---|---|
-| VULN-A | IDOR: 他ユーザーのプライベートファイルへの直接アクセス | Pass（404 を返す） |
-| VULN-B | IDOR: 他ユーザーのファイル削除 | Pass（404 を返す） |
-| VULN-C | IDOR: 他ユーザーのファイル更新 | Pass（404 を返す） |
-| VULN-D | 権限昇格: view 共有者が edit 操作 | Pass（403 を返す） |
-| VULN-E | 所有権インジェクション: body の user_id | Pass（無視される） |
-| VULN-F | 共有削除なりすまし: 共有相手が自分の共有を削除 | Pass（404 を返す） |
-| VULN-G | SQL インジェクション: ファイル名 | Pass（パラメータ化クエリ） |
-| VULN-H | 長すぎる name: 300文字 | Pass（422 を返す） |
-| VULN-I | 型混乱: size にフロート | Pass（422 を返す） |
-| VULN-J | 可視性エスカレーション: 編集共有者が visibility 変更 | Pass（無視される） |
-| VULN-K | 存在推測: 403 vs 404 | Pass（404 を返す） |
-| VULN-L | 認証バイパス: X-User-Id=0 / 負値 | Pass（401 を返す） |
+| VULN-A | IDOR: direct access to another user's private file | Pass (returns 404) |
+| VULN-B | IDOR: deleting another user's file | Pass (returns 404) |
+| VULN-C | IDOR: updating another user's file | Pass (returns 404) |
+| VULN-D | Privilege escalation: view-share user performs an edit | Pass (returns 403) |
+| VULN-E | Ownership injection: user_id in the body | Pass (ignored) |
+| VULN-F | Share deletion spoofing: a share recipient deletes their own share | Pass (returns 404) |
+| VULN-G | SQL injection: file name | Pass (parameterized queries) |
+| VULN-H | Overlong name: 300 characters | Pass (returns 422) |
+| VULN-I | Type confusion: float for size | Pass (returns 422) |
+| VULN-J | Visibility escalation: edit-share user changes visibility | Pass (ignored) |
+| VULN-K | Existence guessing: 403 vs 404 | Pass (returns 404) |
+| VULN-L | Authentication bypass: X-User-Id=0 / negative value | Pass (returns 401) |
 
 ---
 
-## クラッカー攻撃試験結果（FT156）
+## Cracker Attack Test Results (FT156)
 
-| ID | 攻撃シナリオ | 結果 |
+| ID | Attack scenario | Result |
 |---|---|---|
-| ATK-01 | なりすまし: 他ユーザーのファイルを GET | Pass（404 を返す） |
-| ATK-02 | なりすまし: 他ユーザーのファイルを DELETE | Pass（404 を返す） |
-| ATK-03 | view 共有者が PUT で編集試行 | Pass（403 を返す） |
-| ATK-04 | body に user_id を注入してオーナー偽装 | Pass（無視される） |
-| ATK-05 | パストラバーサル: `../../etc/passwd` | Pass（404 を返す） |
-| ATK-06 | 文字列 ID でアクセス試行 | Pass（404 を返す） |
-| ATK-07 | X-User-Id ヘッダーを空文字で送信 | Pass（401 を返す） |
-| ATK-08 | SQL インジェクション: mime_type フィールド | Pass（パラメータ化クエリ） |
-| ATK-09 | 超長 description（10000文字）送信 | Pass（保存されるが切り捨てなし・255超 name は 422） |
-| ATK-10 | edit 共有者が visibility を public に昇格 | Pass（無視される） |
-| ATK-11 | 共有相手が自分への共有を削除試行 | Pass（404 を返す） |
-| ATK-12 | 存在プロービング: 他人のファイル ID を推測 | Pass（404 を返す） |
+| ATK-01 | Impersonation: GET another user's file | Pass (returns 404) |
+| ATK-02 | Impersonation: DELETE another user's file | Pass (returns 404) |
+| ATK-03 | View-share user attempts an edit with PUT | Pass (returns 403) |
+| ATK-04 | Injecting user_id into the body to fake ownership | Pass (ignored) |
+| ATK-05 | Path traversal: `../../etc/passwd` | Pass (returns 404) |
+| ATK-06 | Access attempt with a string ID | Pass (returns 404) |
+| ATK-07 | Sending an empty X-User-Id header | Pass (returns 401) |
+| ATK-08 | SQL injection: mime_type field | Pass (parameterized queries) |
+| ATK-09 | Sending a very long description (10000 characters) | Pass (stored without truncation; a name over 255 returns 422) |
+| ATK-10 | Edit-share user escalates visibility to public | Pass (ignored) |
+| ATK-11 | Share recipient attempts to delete the share granted to them | Pass (returns 404) |
+| ATK-12 | Existence probing: guessing another user's file ID | Pass (returns 404) |
 
 ---
 
-## テストのポイント
+## Testing Notes
 
 ```php
-// 他ユーザーのプライベートファイルは 404（403 ではない）
+// another user's private file returns 404 (not 403)
 $res = $this->req('GET', "/files/{$fileId}", ['X-User-Id' => '2']);
 $this->assertSame(404, $res->getStatusCode());
 
-// 編集共有者は visibility を変更できない
+// an edit-share user cannot change visibility
 $this->req('PUT', "/files/{$fileId}", ['X-User-Id' => '2'], [
     'name' => 'a.txt', 'size' => 1, 'mime_type' => 'text/plain', 'visibility' => 'public',
 ]);
 $check = $this->req('GET', "/files/{$fileId}", ['X-User-Id' => '1']);
 $this->assertSame('private', $this->json($check)['visibility']);
 
-// body の user_id は無視される（X-User-Id から取得）
+// user_id in the body is ignored (taken from X-User-Id)
 $res = $this->req('POST', '/files', ['X-User-Id' => '1'], ['name' => 'test.txt', 'size' => 1, 'mime_type' => 'text/plain', 'user_id' => 2]);
 $this->assertSame(1, $this->json($res)['user_id']);
 ```

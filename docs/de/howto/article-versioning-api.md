@@ -61,7 +61,7 @@ Die `current_version`-Spalte speichert die Versionsnummer des aktuellen Inhalts.
 
 ---
 
-## Erstellen: Zwei-Schreibvorgangs-Initialisierung
+## Erstellen: Initialisierung mit zwei Schreibvorgängen
 
 Das Erstellen eines Artikels schreibt in beide Tabellen:
 
@@ -108,8 +108,8 @@ public function update(int $id, string $title, string $body, string $now): bool
 Die Versionsnummer wird gelesen, in PHP inkrementiert und dann zurückgeschrieben. Ohne eine
 Transaktion können gleichzeitige Aktualisierungen doppelte Versionsnummern erzeugen — der
 `UNIQUE(article_id, version)`-Constraint fängt dies ab, aber das `UPDATE` in `articles` könnte
-bereits erfolgreich sein, bevor der `INSERT` in `article_versions` fehlschlägt, wodurch die
-`current_version` des Artikels dem Verlauf voraus wäre.
+bereits erfolgreich sein, bevor der `INSERT` in `article_versions` fehlschlägt, wodurch der
+Inhalt des Artikels nicht mehr zu seinem Verlauf passen würde.
 
 ---
 
@@ -174,17 +174,17 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 **Auswirkung**: Ein Angreifer kann jeden Artikel überschreiben, seinen Inhalt auf eine frühere Version zurücksetzen oder den gesamten Versionsverlauf aufzählen.
 
-**Urteil**: **EXPONIERT** — Authentifizierung hinzufügen (API-Schlüssel, JWT oder Session). Aktualisierung und Rollback sollten voraussetzen, dass der Aufrufer als Besitzer des Artikels authentifiziert ist.
+**Urteil**: **EXPOSED** — Authentifizierung hinzufügen (API-Schlüssel, JWT oder Session). Aktualisierung und Rollback sollten voraussetzen, dass der Aufrufer als Besitzer des Artikels authentifiziert ist.
 
 ---
 
-### V-02 — Kein Besitz: jeder authentifizierte Benutzer kann jeden Artikel ändern
+### V-02 — Keine Besitzprüfung: jeder authentifizierte Benutzer kann jeden Artikel ändern
 
 **Risiko**: Selbst mit Authentifizierung gibt es keine Abfrage, die auf den Besitzer eingeschränkt ist. Jeder authentifizierte Benutzer kann den Artikel eines anderen Benutzers aktualisieren.
 
 **Auswirkung**: Ohne `WHERE id = ? AND owner_id = ?` sind Artikel enumerierbar und von jedem mit einem gültigen Token änderbar.
 
-**Urteil**: **EXPONIERT** — eine `owner_id`-Spalte zu `articles` hinzufügen. Besitz mit `WHERE id = ? AND owner_id = ?` in allen Schreiboperationen durchsetzen.
+**Urteil**: **EXPOSED** — eine `owner_id`-Spalte zu `articles` hinzufügen. Besitz mit `WHERE id = ? AND owner_id = ?` in allen Schreiboperationen durchsetzen.
 
 ---
 
@@ -194,7 +194,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 **Auswirkung**: Ein Angreifer kann den Verlauf von Entwurfsinhalten auslesen, den der Autor möglicherweise nicht veröffentlichen wollte.
 
-**Urteil**: **EXPONIERT** — alle Lesevorgänge auf den Besitzer beschränken: nur der Artikelbesitzer (oder Rollen mit expliziter Leseberechtigung) sollte den Versionsverlauf sehen.
+**Urteil**: **EXPOSED** — alle Lesevorgänge auf den Besitzer beschränken: nur der Artikelbesitzer (oder Rollen mit expliziter Leseberechtigung) sollte den Versionsverlauf sehen.
 
 ---
 
@@ -208,7 +208,7 @@ Beide berechnen `nextVersion = 4`. Eine gelingt (fügt Version 4 ein); die ander
 `UNIQUE(article_id, version)`-Constraint fehl — aber das `UPDATE articles` könnte bereits erfolgreich
 gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nur einem Versionseintrag im Verlauf.
 
-**Urteil**: **EXPONIERT** — `find` + `UPDATE` + `INSERT` in eine DB-Transaktion einschließen.
+**Urteil**: **EXPOSED** — `find` + `UPDATE` + `INSERT` in eine DB-Transaktion einschließen.
 `UPDATE articles SET current_version = current_version + 1` für atomares Inkrement verwenden.
 
 ---
@@ -223,7 +223,7 @@ gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nu
 
 **Beobachtet**: Werte werden an `?`-Platzhalter gebunden. Der Injection-Payload wird als wörtlicher Text gespeichert.
 
-**Urteil**: **BLOCKIERT** — parametrisierte Abfragen verhindern SQL-Injection.
+**Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern SQL-Injection.
 
 ---
 
@@ -233,33 +233,33 @@ gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nu
 
 **Auswirkung**: Bei einem Artikel mit Tausenden von Versionen gibt der Endpunkt alle Zeilen in einer einzigen Antwort zurück, was hohen Speicherverbrauch und langsame Abfragen verursacht.
 
-**Urteil**: **EXPONIERT** — Paginierung (`LIMIT ? OFFSET ?`) zum Endpunkt für die Versionsliste hinzufügen. Eine Obergrenze für die Anzahl der Versionen pro Artikel erwägen.
+**Urteil**: **EXPOSED** — Paginierung (`LIMIT ? OFFSET ?`) zum Endpunkt für die Versionsliste hinzufügen. Eine Obergrenze für die Anzahl der Versionen pro Artikel erwägen.
 
 ---
 
-### V-07 — Nicht-transaktionale Zwei-Schreibvorgangs-Operationen
+### V-07 — Nicht transaktionale Operationen mit zwei Schreibvorgängen
 
 **Risiko**: Sowohl `create()` als auch `update()` führen zwei sequenzielle Schreibvorgänge ohne umschließende DB-Transaktion durch.
 
 **Auswirkung**: Wenn der zweite Schreibvorgang fehlschlägt (z.B. Constraint-Verletzung, Verbindungsfehler), befindet sich das System in einem inkonsistenten Zustand: `articles.current_version` kann von der Anzahl der `article_versions`-Zeilen abweichen, oder ein Artikel könnte ohne Versionseintrag existieren.
 
-**Urteil**: **EXPONIERT** — gepaarte Schreibvorgänge in `DatabaseTransactionManagerInterface::transactional()` einschließen.
+**Urteil**: **EXPOSED** — gepaarte Schreibvorgänge in `DatabaseTransactionManagerInterface::transactional()` einschließen.
 
 ---
 
 ### V-08 — Rollback auf eine Version eines anderen Artikels
 
-**Angriff**: Einen Rollback mit einer `version`-Nummer einreichen, die für einen anderen Artikel existiert.
+**Angriff**: Einen Rollback mit einer `version`-Nummer einreichen, die nur für einen anderen Artikel existiert.
 
 ```bash
-# Artikel 1 hat Versionen 1-3; Artikel 2 hat Version 1
-POST /articles/1/rollback  {"version": 1}
+# Artikel 1 hat Versionen 1-3; Artikel 2 hat Versionen 1-5
+POST /articles/1/rollback  {"version": 5}
 ```
 
-**Beobachtet**: `findVersion(articleId=1, version=1)` verwendet `WHERE article_id = ? AND version = ?`
+**Beobachtet**: `findVersion(articleId=1, version=5)` verwendet `WHERE article_id = ? AND version = ?`
 — es findet nur Versionen, die zu Artikel 1 gehören. Eine Version, die für Artikel 2 existiert, wird nicht zurückgegeben.
 
-**Urteil**: **BLOCKIERT** — die Versionssuche ist auf `article_id` beschränkt.
+**Urteil**: **BLOCKED** — die Versionssuche ist auf `article_id` beschränkt.
 
 ---
 
@@ -269,7 +269,7 @@ POST /articles/1/rollback  {"version": 1}
 
 **Auswirkung**: Mehrere Megabyte große Bodies verbrauchen bei jedem Lesen Speicherplatz und Arbeitsspeicher.
 
-**Urteil**: **EXPONIERT** — eine Body-Längenprüfung hinzufügen (z.B. `strlen($body) > 1_000_000 → 422`).
+**Urteil**: **EXPOSED** — eine Body-Längenprüfung hinzufügen (z.B. `strlen($body) > 1_000_000 → 422`).
 Request-Größen-Middleware als äußere Grenze verwenden.
 
 ---
@@ -285,7 +285,7 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 
 **Beobachtet**: `(int) $body['version']` akzeptiert jede Ganzzahl. `findVersion($id, 0)` und `findVersion($id, -1)` geben `null` zurück (keine solche Version) → `404 Not Found`. Eine Version 0 wird nie gespeichert (Versionen beginnen bei 1).
 
-**Urteil**: **BLOCKIERT** — `findVersion` gibt `null` für nicht existierende Versionen zurück; eine Sonderbehandlung ist nicht erforderlich.
+**Urteil**: **BLOCKED** — `findVersion` gibt `null` für nicht existierende Versionen zurück; eine Sonderbehandlung ist nicht erforderlich.
 
 ---
 
@@ -293,16 +293,16 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 
 | # | Schwachstelle | Urteil |
 |---|---------------|---------|
-| V-01 | Fehlende Authentifizierung an allen Endpunkten | EXPONIERT |
-| V-02 | Keine Besitzprüfung (jeder Benutzer kann jeden Artikel ändern) | EXPONIERT |
-| V-03 | IDOR beim Versionsverlauf | EXPONIERT |
-| V-04 | Race Condition beim Versionsnummern-Inkrement | EXPONIERT |
-| V-05 | SQL-Injection über title/body | BLOCKIERT |
-| V-06 | Unbegrenzte Versionsliste (keine Paginierung) | EXPONIERT |
-| V-07 | Nicht-transaktionale gepaarte Schreibvorgänge | EXPONIERT |
-| V-08 | Rollback auf Version eines anderen Artikels | BLOCKIERT |
-| V-09 | Keine Body-Größenbeschränkung | EXPONIERT |
-| V-10 | Rollback auf Version 0 / negativ | BLOCKIERT |
+| V-01 | Fehlende Authentifizierung an allen Endpunkten | EXPOSED |
+| V-02 | Keine Besitzprüfung (jeder Benutzer kann jeden Artikel ändern) | EXPOSED |
+| V-03 | IDOR beim Versionsverlauf | EXPOSED |
+| V-04 | Race Condition beim Versionsnummern-Inkrement | EXPOSED |
+| V-05 | SQL-Injection über title/body | BLOCKED |
+| V-06 | Unbegrenzte Versionsliste (keine Paginierung) | EXPOSED |
+| V-07 | Nicht-transaktionale gepaarte Schreibvorgänge | EXPOSED |
+| V-08 | Rollback auf Version eines anderen Artikels | BLOCKED |
+| V-09 | Keine Body-Größenbeschränkung | EXPOSED |
+| V-10 | Rollback auf Version 0 / negativ | BLOCKED |
 
 **Kritische Korrekturen vor dem Produktionseinsatz**:
 1. **V-01 / V-02 / V-03** — Authentifizierung und Besitzprüfung über `owner_id` hinzufügen

@@ -1,4 +1,4 @@
-# Stratégie de test de base de données
+# Stratégie de base de données de test
 
 Les tests d'adaptateurs de base de données de NENE2 doivent être déterministes par défaut et ne pas nécessiter de serveur de base de données propre au développeur.
 
@@ -33,7 +33,7 @@ Les tests d'adaptateurs de base de données doivent :
 - préférer des objets de configuration typés aux variables d'environnement brutes
 - placer les assertions SQL près de l'adaptateur testé
 
-## Base de données externe
+## Bases de données externes
 
 Pour les comportements d'adaptateur que SQLite ne peut pas couvrir, la vérification MySQL via Docker Compose est disponible.
 

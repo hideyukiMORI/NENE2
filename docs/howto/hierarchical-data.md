@@ -9,11 +9,11 @@ ft: FT171
 
 # Hierarchical Data — Self-Referential FK + Materialized Path
 
-> **FT reference**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchical categories with self-referential FK and materialized path for O(1) subtree queries.
+> **FT reference**: FT171 (`NENE2-FT/hierarchylog`) — Hierarchical categories with self-referential FK and materialized path for fast subtree queries.
 
 Store a tree of categories (or any hierarchy) in a single SQL table using a
 **self-referential foreign key** (`parent_id`) plus a **materialized path**
-(`/1/3/7/`) to enable O(1) subtree queries.
+(`/1/3/7/`) to enable fast subtree queries.
 
 ---
 
@@ -66,7 +66,7 @@ $path = $parentPath . $id . '/';
 $this->db->execute('UPDATE categories SET path = ? WHERE id = ?', [$path, $id]);
 ```
 
-### Subtree Query (O(1) on indexed path column)
+### Subtree Query (prefix scan on indexed path column)
 
 ```php
 // All descendants of node with path "/1/3/"
@@ -191,8 +191,7 @@ src/Category/
 | Nested sets | Fast (`BETWEEN`) | O(table) | O(table) |
 
 Materialized path is the sweet spot for bounded-depth trees where moves are
-infrequent. Use a closure table when ancestor queries must be index-only and
-moves are frequent.
+infrequent. Use a closure table when ancestor queries must be index-only.
 
 ---
 

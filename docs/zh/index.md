@@ -18,7 +18,7 @@ hero:
 
 features:
   - icon: 🚀
-    title: 分钟内启动
+    title: 几分钟即可启动
     details: 只需 composer require hideyukimori/nene2，您就拥有了一个带有健康检查、请求 ID 和 Problem Details 错误的 JSON API——无需编写任何路由。
 
   - icon: 📄
@@ -27,7 +27,7 @@ features:
 
   - icon: 🤖
     title: MCP 就绪
-    details: 本地 MCP 服务器将您的 API 作为工具暴露出来，AI 代理（Claude、Cursor）可以直接调用。无需特殊集成——它从您的 OpenAPI 目录中读取。
+    details: 本地 MCP 服务器将您的 API 作为工具暴露出来，AI 代理（Claude、Cursor）可以直接调用。无需特殊集成——它从与您的 OpenAPI 契约保持一致的工具目录中读取。
 
   - icon: 🛡️
     title: RFC 9457 错误
@@ -39,5 +39,5 @@ features:
 
   - icon: 🔬
     title: PHPStan 8 级
-    details: 最严格级别的静态分析。通过 PHPStan 就不会在运行时出现意外。与 PHPUnit 和 PHP-CS-Fixer 开箱即用。
+    details: 严格级别的静态分析。通过 PHPStan 就不会在运行时出现意外。与 PHPUnit 和 PHP-CS-Fixer 开箱即用。
 ---

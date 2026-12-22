@@ -153,7 +153,7 @@ if ($recurring !== null) { $where[] = 'recurring = ?'; $params[] = (int) $recurr
 
 ---
 
-## Kategorie-Zusammenfassungsaggregation
+## Zusammenfassung nach Kategorie
 
 `GET /accounts/{id}/summary` gibt den Saldo und die nach Kategorie gruppierten Summen zurück:
 
@@ -208,7 +208,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 ---
 
-### ATK-03 — Ausgabe treibt Kontosaldo negativ
+### ATK-03 — Ausgabe führt zu negativem Kontosaldo
 
 **Angriff**: Eine Ausgabe größer als der Kontosaldo über eine direkte Transaktion erfassen.
 
@@ -238,7 +238,7 @@ curl -X POST /accounts/1/transactions \
 
 ---
 
-### ATK-05 — Float-Betrag: `(int)`-Cast-Abschneidung
+### ATK-05 — Float-Betrag: Abschneiden durch `(int)`-Cast
 
 **Angriff**: Einen Gleitkomma-Betrag senden.
 
@@ -252,7 +252,7 @@ curl -X POST /accounts/1/transactions \
 
 ---
 
-### ATK-06 — Null- oder negativer Betrag
+### ATK-06 — Betrag 0 oder negativ
 
 **Angriff**: `amount: 0` oder `amount: -100` übermitteln.
 
@@ -311,7 +311,7 @@ Die `balance`-Spalte endet bei `20` statt beim korrekten Wert `-60` — noch kri
 
 ---
 
-### ATK-10 — Zugriff auf Transaktionen eines anderen Kontos (keine Eigentumsrechte)
+### ATK-10 — Zugriff auf Transaktionen eines anderen Kontos (keine Eigentümerprüfung)
 
 **Angriff**: Transaktionen lesen, die zum Konto eines anderen Benutzers gehören.
 
@@ -325,7 +325,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 ---
 
-### ATK-11 — `recurring`-Feld: Wahrheitswert-Zwang
+### ATK-11 — `recurring`-Feld: Umwandlung in Wahrheitswerte
 
 **Angriff**: Nicht-boolesche Werte für `recurring` senden.
 

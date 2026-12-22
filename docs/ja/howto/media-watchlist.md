@@ -82,7 +82,7 @@ if ($statusRaw !== null && $status === null) {
 
 ## `array_key_exists` を使った nullable フィールド
 
-`rating` と `note` は nullable です — 呼び出し元は明示的に `null` を設定してクリアできます。`isset()` を使うと明示的に送信された `null` を見逃します。`array_key_exists()` を使ってください:
+`rating` は nullable です — 呼び出し元は明示的に `null` を設定してクリアできます。`isset()` を使うと明示的に送信された `null` を見逃します。`array_key_exists()` を使ってください:
 
 ```php
 // ✓ 正しい: 不在と明示的 null を区別する

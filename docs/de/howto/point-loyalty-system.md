@@ -9,7 +9,7 @@ Erklärt idempotente Transaktionen (reference_id), Saldo-Untergrenzenschutz und 
 - Nur Admins können Punkte direkt anpassen (adjust: add/subtract)
 - Saldo wird durch Fortschreiben von `balance_after` in jeder Transaktion verwaltet
 - Idempotente Transaktionen per `reference_id` (verhindert Doppelgutschriften und -abbuchungen)
-- Betragsobergrenzen (MAX_EARN_PER_TRANSACTION) verhindern betrügerische Massengutschriften
+- Eine Betragsobergrenze (MAX_EARN_PER_TRANSACTION) statt `max_uses` verhindert betrügerische Massengutschriften
 
 ## Endpunkte
 

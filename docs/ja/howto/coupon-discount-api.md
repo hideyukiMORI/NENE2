@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 ```
 
-`UNIQUE(coupon_id, user_id)` は同じユーザーが同じクーポンを 2 回利用することを防止します。`code` のインデックスでコード文字列によるルックアップを高速化します。
+`UNIQUE(coupon_id, user_id)` は同じユーザーが同じクーポンを 2 回利用することを防止します。`code` の `UNIQUE` 制約により、コード文字列によるルックアップ用のインデックスがすでに作成されるため、`idx_coupons_code` は冗長です。
 
 ## エンドポイント
 
@@ -137,7 +137,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 ヘッダーが欠落または不正な場合は `null` → 400 Bad Request を返します。
 
-## UNIQUE(coupon_id, user_id) — 冪等な利用
+## UNIQUE(coupon_id, user_id) — 1 ユーザーにつき 1 回の利用
 
 DB 制約がストレージレベルで二重利用を防止します。アプリケーションも挿入前にリポジトリ経由でチェックし、DB 例外に依存せずに `'already_redeemed'` を返します。
 

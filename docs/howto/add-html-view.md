@@ -170,7 +170,7 @@ public function create(
 
 ```php
 // In your route registrar callable passed to RuntimeApplicationFactory:
-$router->get('/', new HomeHandler($container->get(HtmlResponseFactory::class)));
+$router->get('/home', new HomeHandler($container->get(HtmlResponseFactory::class)));
 $router->get('/notes', new NoteListHandler($container->get(HtmlResponseFactory::class)));
 ```
 
@@ -197,7 +197,7 @@ final readonly class TemplateNotFoundExceptionHandler implements DomainException
 {
     public function __construct(private ProblemDetailsResponseFactory $problemDetails) {}
 
-    public function handles(\Throwable $exception): bool
+    public function supports(\Throwable $exception): bool
     {
         return $exception instanceof TemplateNotFoundException;
     }
@@ -233,7 +233,7 @@ $registerRoutes = static function (Router $router) use ($container): void {
     $router->post('/api/notes',    $container->get(NoteCreateHandler::class));
 
     // HTML views
-    $router->get('/',              $container->get(HomeHandler::class));
+    $router->get('/home',          $container->get(HomeHandler::class));
     $router->get('/notes',         $container->get(NoteListHtmlHandler::class));
     $router->get('/notes/{id}',    $container->get(NoteShowHtmlHandler::class));
 };

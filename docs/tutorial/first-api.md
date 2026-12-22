@@ -40,7 +40,7 @@ This is the same first step as `mkdir my-app && cd my-app` in a Node.js project.
 
 ```bash
 composer init --name="yourname/my-api" --no-interaction
-composer require hideyukimori/nene2:^0.4
+composer require hideyukimori/nene2:^1.5
 ```
 
 `composer require` is the PHP equivalent of `npm install`. It downloads NENE2 and its dependencies into `vendor/`.
@@ -67,7 +67,7 @@ DB_ADAPTER=sqlite
 EOF
 ```
 
-`.env` works the same way as in Node.js. The framework reads it automatically at startup.
+`.env` works the same way as in Node.js. NENE2's config loader reads it; the minimal front controller in Step 4 does not load the config yet.
 
 ---
 
@@ -118,7 +118,7 @@ echo $response->getBody();
 
 **What this does** (key lines):
 
-- `require .../vendor/autoload.php` — loads all installed packages, same as `import` in JS
+- `require .../vendor/autoload.php` — makes all installed packages available, similar to `import` in JS
 - `$psr17 = new Psr17Factory()` — creates HTTP object factories (think: request/response builders)
 - `RuntimeApplicationFactory` — wires the full middleware pipeline
 - `routeRegistrars` — where you add your own routes (more on this in the HOWTO docs)
@@ -169,7 +169,7 @@ curl http://localhost:8080/health
 ```json
 {
     "status": "ok",
-    "service": "My API"
+    "service": "NENE2"
 }
 ```
 
@@ -190,7 +190,8 @@ curl http://localhost:8080/missing
     "type": "https://nene2.dev/problems/not-found",
     "title": "Not Found",
     "status": 404,
-    "instance": "/missing"
+    "instance": "/missing",
+    "detail": "The requested resource was not found."
 }
 ```
 
@@ -210,7 +211,7 @@ HTTP request
   → ErrorHandlerMiddleware   catches any unhandled exceptions
   → RequestSizeLimitMiddleware rejects oversized payloads
   → Router                   matches /hello → your handler
-  → your handler             returns {"message": "Hello, world!"}
+  → your handler             returns {"message": "Hello, world!", "status": "ok"}
 HTTP response
 ```
 
@@ -222,7 +223,7 @@ All of this happens automatically. Your handler only needs to return a response 
 
 - **Add a path parameter** (like `/hello/{name}`): see [Add a custom route](../howto/add-custom-route.md)
 - **Connect a database**: see [Add a database-backed endpoint](../howto/add-database-endpoint.md)
-- **See the full API documentation**: start the server and open `http://localhost:8080/openapi.php`
+- **See the full API documentation**: clone the NENE2 repository, start its server, and open `http://localhost:8200/openapi.php`
 
 ---
 
@@ -250,7 +251,7 @@ services:
 Then install Composer and NENE2 inside the container:
 
 ```bash
-docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^0.4"
+docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^1.5"
 ```
 
 Follow Steps 3–4 above to create `.env` and `public/index.php`, then:

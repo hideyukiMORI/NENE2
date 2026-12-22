@@ -99,7 +99,8 @@ JSON object `{}`.
 ## 4. Validating PATCH fields
 
 Validate only the fields that are **present**. Skip validation for absent fields — they won't be
-touched. Use nullable parameters in the repository signature to make intent explicit:
+touched. Use nullable parameters in the repository signature, where `null` means "keep the existing value"
+(this variant cannot clear a field with an explicit `null`):
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);
@@ -190,7 +191,7 @@ public function update(int $id, array $fields): ?Entry
 
 ---
 
-## 5. Related how-tos
+## 6. Related how-tos
 
 - [`add-pagination.md`](add-pagination.md) — GET with `PaginationQueryParser`
 - [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 404 handler for missing resources

@@ -76,7 +76,7 @@ if (!$isAdmin && (int) $notif['user_id'] !== $userId) {
 
 Nicht-Admin-Benutzer können Benachrichtigungen anderer Benutzer nicht lesen, markieren oder löschen.
 
-## Nur-Admin-Senden
+## Senden nur durch Admins
 
 ```php
 private function send(ServerRequestInterface $req): ResponseInterface

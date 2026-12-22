@@ -139,7 +139,7 @@ try {
 
 `409 Conflict` est préféré à `422 Unprocessable Entity` car la requête est valide — c'est le solde actuel qui l'empêche d'aboutir. Un appelant qui réessaie après avoir acquis plus de crédits réussira.
 
-> **Note de concurrence** : la vérification du solde et l'insertion ne sont pas enveloppées dans une transaction. Deux requêtes de dépense concurrentes peuvent toutes les deux lire un solde suffisant et toutes les deux insérer, ce qui rend le solde négatif. Les envelopper dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser les écritures sérialisées de SQLite pour garantir un résultat correct en cas de concurrence.
+> **Note de concurrence** : la vérification du solde et l'insertion ne sont pas enveloppées dans une transaction. Deux requêtes de dépense concurrentes peuvent toutes les deux lire un solde suffisant et toutes les deux insérer, ce qui rend le solde négatif. Les envelopper dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou, avec SQLite, dans une transaction `BEGIN IMMEDIATE` pour garantir un résultat correct en cas de concurrence.
 
 ---
 

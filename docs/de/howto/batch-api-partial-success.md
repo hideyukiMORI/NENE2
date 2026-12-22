@@ -1,6 +1,6 @@
 # How-to: Batch-API mit Teilerfolg
 
-> **FT-Referenz**: FT294 (`NENE2-FT/batchlog`) — Batch-INSERT mit Teilerfolg: MAX_BATCH=50-Guard, unabhängige Validierung pro Element mit Index-Tracking, gemischte created/errors-Antwort (immer 200), DB-CHECK-Constraints, strikte JSON-Typvalidierung via `is_int()`, 36 Tests / 79 Assertions bestanden.
+> **FT-Referenz**: FT294 (`NENE2-FT/batchlog`) — Batch-INSERT mit Teilerfolg: MAX_BATCH=50-Guard, unabhängige Validierung pro Element mit Index-Tracking, gemischte created/errors-Antwort (immer 200), DB-CHECK-Constraints, strikte JSON-Typvalidierung via `is_int()`, 36 Tests / 79 Assertions PASS.
 >
 > **FT-Vorgänger**: FT182 (erste batchlog-Abdeckung).
 

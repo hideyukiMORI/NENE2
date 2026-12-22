@@ -15,7 +15,7 @@ URL 短链服务存储并可能获取攻击者控制的 URL。SSRF 允许攻击�
 - 访问内部服务：`http://10.0.0.1/admin`、`http://192.168.1.1/`
 - 访问云元数据：`http://169.254.169.254/latest/meta-data/`（AWS IMDS）
 - 读取本地文件：`file:///etc/passwd`
-- 执行浏览器脚本：`javascript:alert(1)`
+- 在访问者的浏览器中运行脚本（属于 XSS 而非 SSRF）：`javascript:alert(1)`
 - 访问回环服务：`http://127.0.0.1:8080/`
 
 **修复方案：** 在存储之前验证 URL 的 scheme _和_ 目标 IP。
@@ -26,7 +26,7 @@ URL 短链服务存储并可能获取攻击者控制的 URL。SSRF 允许攻击�
 
 ### 第一步——scheme 白名单
 
-`filter_var($url, FILTER_VALIDATE_URL)` 单独使用**不够**——它接受 `javascript:alert(1)` 和 `ftp://` 作为有效 URL。使用 `parse_url()` 和显式 scheme 白名单：
+`filter_var($url, FILTER_VALIDATE_URL)` 单独使用**不够**——它将 `javascript://…` 和 `ftp://…` URL 视为有效。使用 `parse_url()` 和显式 scheme 白名单：
 
 ```php
 $parts = parse_url($url);
@@ -265,7 +265,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 ✅ PASS — scheme 白名单 + IP 范围过滤阻断所有 SSRF 向量
 ```
 
-### VULN-L — 大量赋值
+### VULN-L — 批量赋值
 
 `click_count` 和 `created_at` 在 `LinkRepository::create()` 中由服务器端设置。请求体键 `click_count: 999999` 和 `created_at: "2000-01-01..."` 会被直接忽略——控制器从不读取它们。
 
@@ -310,7 +310,7 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 }
 ```
 
-这个单一正则是锚定的，不含匹配路径重叠的分支（alternation）组——不能被 ReDoS 利用。
+这个单一正则是锚定的，且只包含有界、非嵌套的量词——不能被 ReDoS 利用。
 
 **被拒绝的 slug**：`'; DROP TABLE links; --'` · `../../etc` · `MySlug` · `sl@g!` · `a`（过短）· 21 字符字符串（过长）
 

@@ -84,9 +84,9 @@ public function verifyToken(string $rawToken): ?array
     }
 
     return [
-        'valid'   => !isset($arr['revoked_at']),
-        'user_id' => (int) $arr['user_id'],
-        'scope'   => (string) $arr['scope'],
+        'valid'   => !isset($row['revoked_at']),
+        'user_id' => (int) $row['user_id'],
+        'scope'   => (string) $row['scope'],
     ];
 }
 ```
@@ -242,7 +242,7 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-12 — verify レスポンスでのスコープダウングレード 🚫 BLOCKED
+### ATK-12 — verify レスポンスでのスコープ昇格 🚫 BLOCKED
 
 **攻撃**: `read` スコープのトークンを取得した後、改変したリクエストボディを送ることで verify レスポンスの `scope: write` を偽造しようとする。
 **結果**: BLOCKED — `/tokens/verify` は生のトークン文字列のみを受け入れる; スコープは DB 行から読み取られ、クライアントが提供したフィールドからではない。クライアントは返されるスコープに影響を与えられない。

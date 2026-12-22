@@ -27,7 +27,7 @@ CREATE TABLE user_preferences (
 | `language` | enum | `"en"` | `en`、`ja`、`fr` |
 | `notifications_enabled` | 布尔字符串 | `"true"` | `"true"`、`"false"` |
 | `items_per_page` | 整数字符串 | `"20"` | `"5"` – `"100"` |
-| `timezone` | string | `"UTC"` | 任何 IANA 时区 |
+| `timezone` | string | `"UTC"` | 任意字符串（应为 IANA 时区，但不做检查） |
 
 ## 端点
 

@@ -20,9 +20,9 @@
 | `POST` | `/posts/{id}/approve`      | 遷移: `submitted → approved`                               |
 | `POST` | `/posts/{id}/reject`       | 遷移: `submitted → rejected`（理由はオプション）           |
 
-> **静的なアクションルートをパラメーター付きルートより先に**: `/posts/{id}/submit`、`/approve`、
-> `/reject` は `/posts/{id}` より先に登録します。これによりリテラルなサブパスが
-> パラメーターセグメントに捕捉されなくなります。
+> **アクションルートとパラメーター付きルートの並存**: `/posts/{id}/submit`、`/approve`、
+> `/reject` は `/posts/{id}` よりパスセグメントが 1 つ多いため、登録順序にかかわらず、
+> パラメーターセグメントに捕捉されることはありません。
 
 ---
 

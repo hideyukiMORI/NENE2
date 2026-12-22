@@ -71,7 +71,7 @@ Recommended initial shape:
 }
 ```
 
-The exact values should be checked against the current Node.js LTS and npm releases when the starter is implemented.
+The exact values should be checked against the current Node.js LTS and npm releases when these fields are updated.
 
 ## Dependency Versions
 
@@ -100,7 +100,7 @@ The lockfile is part of the starter's reproducibility story, just as `composer.l
 
 Policy:
 
-- use `npm ci` in CI once frontend CI exists
+- use `npm ci` in CI
 - use `npm install` for local dependency updates
 - review lockfile changes as dependency changes
 - do not commit `node_modules/`

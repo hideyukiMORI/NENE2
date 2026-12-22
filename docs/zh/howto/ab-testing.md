@@ -1,6 +1,6 @@
 # 操作指南：A/B 测试框架
 
-> **FT 参考**：FT293（`NENE2-FT/ablog`）——A/B 实验框架：通过 crc32 种子实现加权确定性变体分配，draft→active→stopped 状态机，UNIQUE(experiment_id, user_id) 幂等分配，在 SQL 中聚合 CVR，16 个测试 / 26 个断言全部通过。
+> **FT 参考**：FT293（`NENE2-FT/ablog`）——A/B 实验框架：通过 crc32 种子实现加权确定性变体分配，draft→active→stopped 状态机，UNIQUE(experiment_id, user_id) 幂等分配，在 SQL 中聚合 CVR，16 个测试 / 26 个断言 PASS。
 
 将用户分配到不同变体并收集转化事件，以此开展对照实验。
 
@@ -145,7 +145,7 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 |---|---|
 | 随机（非确定性）分配 | 同一用户每次调用可能获得不同变体，导致体验不一致 |
 | 无 `UNIQUE(experiment_id, user_id)` | 并发分配会产生重复行，用户可能同时属于多个变体 |
-| 允许在 `draft` 或 `stopped` 状态下分配 | draft 实验尚无有效变体；stopped 实验不应收集新数据 |
+| 允许在 `draft` 或 `stopped` 状态下分配 | draft 实验的变体可能尚未最终确定；stopped 实验不应收集新数据 |
 | 允许状态逆向转换 | `stopped → active` 重新开启已关闭的实验，污染历史数据 |
 | 不验证权重（允许 0） | 总权重为零会导致分桶计算时除以零 |
 | 在应用层获取所有行后循环计算 CVR | 需要取出每一行并逐行循环；应改用 SQL 的 `GROUP BY` 聚合 |

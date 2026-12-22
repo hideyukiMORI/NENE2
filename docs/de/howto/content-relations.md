@@ -1,4 +1,4 @@
-# Content Relations — Typisierte M:N-Selbstreferenzielle Verknüpfungen
+# Content Relations — Typisierte selbstreferenzielle M:N-Verknüpfungen
 
 Artikel (oder beliebige Ressourcen) mithilfe einer **Verbindungstabelle mit einer `relation_type`-Spalte** miteinander verknüpfen. Das Muster unterstützt asymmetrische Typen (Sequel ↔ Prequel), bei denen die inverse Relation automatisch eingefügt wird, sowie symmetrische Typen (related, reference) mit derselben Logik.
 

@@ -127,7 +127,7 @@ LIMIT ?
 GET /leaderboards/1/rankings/me
 X-User-Id: 1
 
-→ 200  {"rank": 2, "score": 300}
+→ 200  {"rank": 3, "score": 300}
 
 // Noch nicht auf dieser Bestenliste
 GET /leaderboards/1/rankings/me
@@ -158,7 +158,7 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — Score für einen anderen Benutzer einreichen (Body-IDOR) ⚠️ EXPOSED
 
@@ -177,7 +177,7 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 ### ATK-03 — Score-Integer-Überlauf 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `{"score": 9999999999999999999999}`, um einen Überlauf des gespeicherten Integers auszulösen.
-**Ergebnis**: BLOCKED — PHPs JSON-Parser begrenzt große Zahlen auf `PHP_INT_MAX` (~9,2×10^18). Integer-Typvalidierung lehnt Strings ab. SQL `INTEGER`-Speicherung ist 64-Bit; ein Überlauf ist praktisch nicht möglich.
+**Ergebnis**: BLOCKED — PHPs JSON-Parser dekodiert Integer, die größer als `PHP_INT_MAX` (~9,2×10^18) sind, als Floats. Integer-Typvalidierung lehnt Floats und Strings ab. SQL `INTEGER`-Speicherung ist 64-Bit; ein Überlauf ist praktisch nicht möglich.
 
 ---
 
@@ -230,7 +230,7 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 
 ---
 
-### ATK-11 — Niedrigeren Score nach Löschung erneut einreichen 🚫 BLOCKED
+### ATK-11 — Score nach Löschung erneut einreichen 🚫 BLOCKED
 
 **Angriff**: Angreifer löscht seinen Score und reicht dann einen überhöhten Wert ein, um den Schutz der persönlichen Bestleistung zurückzusetzen.
 **Ergebnis**: BLOCKED — Nach der Löschung wird die Zeile entfernt; die nächste Einreichung ist ein frischer Eintrag (`new_best: true`). Dies ist das erwartete Verhalten. Wenn historische Unveränderlichkeit erforderlich ist, Soft-Delete (`deleted_at`) verwenden und die vorherige Bestleistung beibehalten, um Wiedereinreichung zu blockieren.
@@ -244,7 +244,7 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 
 ---
 
-### ATK Summary
+### ATK-Zusammenfassung
 
 | ID | Angriff | Ergebnis |
 |----|---------|----------|

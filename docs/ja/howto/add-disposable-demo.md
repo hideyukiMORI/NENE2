@@ -306,7 +306,7 @@ echo count($report->reapedOrgIds) . " demo orgs swept\n";
 
 ---
 
-## HTTP サーフェス
+## HTTP インターフェース
 
 | 状況 | レスポンス |
 |---|---|

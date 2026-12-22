@@ -1,36 +1,36 @@
 ---
-title: "ウィッシュリスト管理"
+title: "Wishlist Management"
 category: product
 tags: [wishlist, priority, visibility, idor]
 difficulty: intermediate
 related: [wish-list-api, media-watchlist]
 ---
 
-# ウィッシュリスト管理
+# Wishlist Management
 
-優先度・メモ付きウィッシュリストの実装ガイド。
-存在非公開パターン・冪等追加・複数パスパラメータを解説する。
+An implementation guide to wishlists with priorities and notes.
+It covers the existence-hiding pattern, idempotent adds, and multiple path parameters.
 
-## 概要
+## Overview
 
-- ユーザーが名前付きウィッシュリストを作成（公開/非公開）
-- 各ウィッシュリストに商品を追加（`priority`: high/medium/low、任意の `note`）
-- 非公開ウィッシュリストは非オーナーに 404（存在非公開パターン）
-- 商品追加は冪等（既存なら 200、新規なら 201）
-- 順序なし（position 管理なし）— コンテンツコレクション（FT149）との主な違い
+- Users create named wishlists (public/private)
+- Products are added to each wishlist (`priority`: high/medium/low, optional `note`)
+- Private wishlists return 404 to non-owners (existence-hiding pattern)
+- Adding a product is idempotent (200 if it already exists, 201 if new)
+- No ordering (no position management) — the main difference from content collections (FT149)
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| `POST` | `/wishlists` | ウィッシュリスト作成 |
-| `GET` | `/wishlists/{id}` | ウィッシュリスト取得（公開 or 自分） |
-| `PUT` | `/wishlists/{id}` | 名前・公開設定変更 |
-| `DELETE` | `/wishlists/{id}` | ウィッシュリスト削除 |
-| `POST` | `/wishlists/{id}/items` | 商品を追加（冪等） |
-| `DELETE` | `/wishlists/{id}/items/{productId}` | 商品を削除 |
+| `POST` | `/wishlists` | Create a wishlist |
+| `GET` | `/wishlists/{id}` | Get a wishlist (public or your own) |
+| `PUT` | `/wishlists/{id}` | Change the name or visibility |
+| `DELETE` | `/wishlists/{id}` | Delete a wishlist |
+| `POST` | `/wishlists/{id}/items` | Add a product (idempotent) |
+| `DELETE` | `/wishlists/{id}/items/{productId}` | Remove a product |
 
-## データベース設計
+## Database Design
 
 ```sql
 CREATE TABLE wishlists (
@@ -57,10 +57,10 @@ CREATE TABLE wishlist_items (
 );
 ```
 
-コンテンツコレクション（FT149）と異なり `position` カラムがない。
-`UNIQUE (wishlist_id, product_id)` は冪等追加の DB レベル防御。
+Unlike content collections (FT149), there is no `position` column.
+`UNIQUE (wishlist_id, product_id)` is the database-level defense for idempotent adds.
 
-## 存在非公開パターン
+## Existence-Hiding Pattern
 
 ```php
 $isOwner = $actorId !== null && (int) $wishlist['user_id'] === $actorId;
@@ -71,9 +71,9 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-GET のみ 404 を返す。PUT/DELETE/POST items は 403 を返してオーナーに権限不足を明示。
+Only GET returns 404. PUT/DELETE/POST items return 403 to make the lack of owner permission explicit.
 
-## 冪等アイテム追加
+## Idempotent Item Addition
 
 ```php
 $existing = $this->repository->findItem($id, $productId);
@@ -90,7 +90,7 @@ $this->repository->addItem($id, $productId, $priority, $note, $now);
 return $this->responseFactory->create([...], 201);
 ```
 
-## priority バリデーション（無効値はデフォルト値にフォールバック）
+## priority Validation (Invalid Values Fall Back to the Default)
 
 ```php
 private const array VALID_PRIORITIES = ['high', 'medium', 'low'];
@@ -101,10 +101,10 @@ $priority = isset($body['priority']) && is_string($body['priority'])
     : 'medium';
 ```
 
-無効な priority 値はエラーではなく `'medium'` にフォールバックする設計。
-クライアントが前方互換性のために送信した未知の priority を安全に処理できる。
+By design, an invalid priority value falls back to `'medium'` instead of causing an error.
+Unknown priorities sent by clients for forward compatibility can be handled safely.
 
-## GET /wishlists/{id} レスポンス例
+## GET /wishlists/{id} Example Response
 
 ```json
 {
@@ -134,16 +134,16 @@ $priority = isset($body['priority']) && is_string($body['priority'])
 }
 ```
 
-## コレクションとウィッシュリストの違い
+## Differences Between Collections and Wishlists
 
-| 観点 | コレクション（FT149） | ウィッシュリスト（FT151） |
+| Aspect | Collection (FT149) | Wishlist (FT151) |
 |---|---|---|
-| 順序 | position 管理あり | なし（追加順） |
-| アイテムメタデータ | なし | priority + note |
-| 上限 | 50件 | なし |
-| ユースケース | 読書リスト・キュレーション | 欲しいものリスト・ギフト登録 |
+| Ordering | Managed with position | None (order added) |
+| Item metadata | None | priority + note |
+| Limit | 50 items | None |
+| Use cases | Reading lists, curation | Wish lists, gift registries |
 
-## 所有権チェックパターン
+## Ownership Check Pattern
 
 ```php
 if ((int) $wishlist['user_id'] !== $actorId) {
@@ -151,4 +151,4 @@ if ((int) $wishlist['user_id'] !== $actorId) {
 }
 ```
 
-PUT/DELETE/POST items すべてで同じパターンを使用。
+The same pattern is used for all of PUT/DELETE/POST items.

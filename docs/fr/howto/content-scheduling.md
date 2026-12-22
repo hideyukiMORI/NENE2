@@ -81,7 +81,7 @@ enum ArticleStatus: string {
 }
 ```
 
-### Planification : Validation uniquement dans le futur
+### Planification : n'accepter que les dates futures
 
 ```php
 $ts = strtotime($publishAt);
@@ -93,7 +93,7 @@ if ($ts <= strtotime($now)) {
 }
 ```
 
-### Déclencheur de publication échus (sûr pour cron, idempotent)
+### Déclencheur de publication des articles arrivés à échéance (sûr pour cron, idempotent)
 
 ```php
 public function publishDue(string $now): array
@@ -129,7 +129,7 @@ if ($article->authorId !== $actorId) {
 }
 ```
 
-### Clé admin — Comparaison sûre dans le temps
+### Clé admin — Comparaison en temps constant
 
 ```php
 if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
@@ -160,8 +160,8 @@ Ne jamais utiliser `!==` pour les comparaisons de secrets — utiliser `hash_equ
 
 ```bash
 # /etc/cron.d/publish-due
-* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due \
-  -H "X-Admin-Key: $ADMIN_KEY"
+ADMIN_KEY=<your admin key>
+* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
 Pour de plus gros volumes, passer à une file de jobs (voir [job-queue.md](./job-queue.md)) et laisser le worker de file appeler `publishDue()`.

@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` 可为空——`NULL` 表示计时器仍在运行，`NOT NULL` 表示已停止。没有单独的 `status` 列；`end_time` 的存在与否编码了运行状态。
+`end_time` 可为空——`NULL` 表示计时器仍在运行，非 `NULL` 值表示已停止。没有单独的 `status` 列；`end_time` 的存在与否编码了运行状态。
 
 ---
 
@@ -132,7 +132,7 @@ public function stop(string $endTime): TimeEntry
 
 ## 时长计算：SQL 中的 `strftime('%s', ...)`
 
-对于聚合汇总，时长使用 SQLite 的 `strftime('%s', ...)` 函数在 SQL 中计算，该函数以整数形式返回 datetime 字符串的 Unix epoch 秒数：
+对于聚合汇总，时长使用 SQLite 的 `strftime('%s', ...)` 函数在 SQL 中计算，该函数以文本形式返回 datetime 字符串的 Unix epoch 秒数（减法运算会将其转换为数字）：
 
 ```sql
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
@@ -174,7 +174,7 @@ $sql = 'SELECT date(start_time) AS day,
 
 ---
 
-## 仅按日期过滤的 `date()` 函数
+## 使用 `date()` 函数仅按日期过滤
 
 使用 SQLite 的 `date()` 函数按日历日期过滤条目：
 
@@ -185,7 +185,7 @@ if ($date !== null) {
 }
 ```
 
-`date(start_time)` 从 ISO datetime 字符串中仅提取 `YYYY-MM-DD`。`= ?` 将提取的日期与过滤值比较。这能正确匹配在指定日期启动的所有条目，无论时间部分如何。
+`date(start_time)` 返回 ISO datetime 字符串对应的 UTC 日历日期（`YYYY-MM-DD`）。`= ?` 将提取的日期与过滤值比较。这能正确匹配在指定日期启动的所有条目，无论时间部分如何。
 
 ---
 
@@ -198,7 +198,7 @@ if ($label !== null) {
 }
 ```
 
-`LIKE '%label%'` 在 SQLite 的默认排序规则中执行不区分大小写的子串匹配。`$label` 中的特殊字符 `%` 和 `_` 会被解释为 LIKE 通配符——如果需要严格的字面匹配，应对其进行转义。
+`LIKE '%label%'` 在 SQLite 中默认执行不区分大小写（仅限 ASCII）的子串匹配。`$label` 中的特殊字符 `%` 和 `_` 会被解释为 LIKE 通配符——如果需要严格的字面匹配，应对其进行转义。
 
 ---
 

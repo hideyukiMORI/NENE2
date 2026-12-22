@@ -82,7 +82,7 @@ Dieses Muster — parsen, Enum-Konvertierung versuchen, validieren — hält die
 
 ## Nullable Felder mit `array_key_exists`
 
-`rating` und `note` sind nullable — Aufrufer können sie explizit auf `null` setzen, um sie zu löschen. Die Verwendung von `isset()` würde ein explizit gesendetes `null` übersehen. `array_key_exists()` verwenden:
+`rating` ist nullable — Aufrufer können es explizit auf `null` setzen, um es zu löschen. Die Verwendung von `isset()` würde ein explizit gesendetes `null` übersehen. `array_key_exists()` verwenden:
 
 ```php
 // ✓ Korrekt: unterscheidet fehlend von explizit null

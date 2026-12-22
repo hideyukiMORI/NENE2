@@ -13,4 +13,4 @@ Field Trial: FT196 (`../NENE2-FT/ticketlog/`). Enthält die Cracker-Angriffstest
 | IDOR bei der Stornierung | `user_id`-Eigentumsüberprüfung → 403 bei Nichtübereinstimmung |
 | Admin-Schlüssel | `hash_equals()` fail-closed |
 
-## ATK-01~12 Ergebnisse: ALLE BESTANDEN
+## Ergebnisse ATK-01 bis ATK-12: ALLE PASS

@@ -13,11 +13,11 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `access-control` (5)
 
+- [File Metadata Management and Sharing API Implementation Guide](file-metadata-sharing.md)
 - [How to Build a Direct Messaging System with NENE2](direct-messaging-system.md)
 - [How to enforce resource ownership (IDOR prevention)](enforce-resource-ownership.md)
 - [How-to: Delegated Access Grants](delegated-access-grants.md)
 - [How-to: File Sharing API](file-sharing-api.md)
-- [ファイルメタデータ管理・共有 API の実装ガイド](file-metadata-sharing.md)
 
 ## `access-token` (1)
 
@@ -45,7 +45,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Feedback Collection API](feedback-collection.md)
 - [How-to: Notification Queue API](notification-queue.md)
 - [How-to: Order Management API](order-management.md)
-- [ウェイティングリスト管理](waitlist-management.md)
+- [Waitlist Management](waitlist-management.md)
 
 ## `admin-auth` (4)
 
@@ -108,7 +108,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `append-only` (6)
 
-- [Content Versioning の実装ガイド](content-versioning.md)
+- [Content Versioning Implementation Guide](content-versioning.md)
 - [Event Sourcing (Basic)](event-sourcing.md)
 - [How-to: Credit Ledger API](credit-ledger.md)
 - [How-to: Document Versioning API](document-versioning.md)
@@ -202,7 +202,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Bearer Token Middleware (JWT Auth Edge Cases)](bearer-token-middleware.md)
 - [How-To: JWT Authentication](jwt-authentication.md)
 - [How-to: Password Authentication with Argon2id](password-auth-argon2id.md)
-- [TOTP 二要素認証の実装ガイド](totp-authentication.md)
+- [TOTP Two-Factor Authentication Implementation Guide](totp-authentication.md)
 
 ## `authorization` (8)
 
@@ -217,11 +217,11 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `authorization-code-flow` (1)
 
-- [OAuth2 Social Login の実装ガイド](oauth2-social-login.md)
+- [OAuth2 Social Login Implementation Guide](oauth2-social-login.md)
 
 ## `autocomplete` (1)
 
-- [全文検索・オートコンプリート API の実装ガイド](search-autocomplete.md)
+- [Full-Text Search and Autocomplete API Implementation Guide](search-autocomplete.md)
 
 ## `availability` (1)
 
@@ -243,7 +243,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How-to: Credit Ledger API](credit-ledger.md)
 - [How-to: Event Sourcing Ledger](event-sourcing-ledger.md)
-- [ポイント・ロイヤルティシステム](point-loyalty-system.md)
+- [Point and Loyalty System](point-loyalty-system.md)
 
 ## `base64` (1)
 
@@ -320,7 +320,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How to Build Numeric Verification Code](numeric-verification-code.md)
 - [How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test](one-time-secrets.md)
 - [How-to: OTP Authentication System](otp-authentication.md)
-- [PIN 認証・ロックアウト](pin-verification-lockout.md)
+- [PIN Verification and Lockout](pin-verification-lockout.md)
 
 ## `budget` (1)
 
@@ -334,7 +334,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `bulk-import` (1)
 
-- [CSV バルクインポート API の実装ガイド](csv-bulk-import.md)
+- [CSV Bulk Import API Implementation Guide](csv-bulk-import.md)
 
 ## `bulk-insert` (1)
 
@@ -358,11 +358,11 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `cache-aside` (1)
 
-- [Application Caching の実装ガイド](application-caching.md)
+- [Application Caching Implementation Guide](application-caching.md)
 
 ## `caching` (1)
 
-- [Application Caching の実装ガイド](application-caching.md)
+- [Application Caching Implementation Guide](application-caching.md)
 
 ## `cancel` (1)
 
@@ -411,9 +411,9 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `collections` (4)
 
 - [Bookmark System](bookmark-system.md)
+- [Content Collections](content-collection.md)
 - [How-to: Bookmark API](bookmark-api.md)
 - [How-to: Collection API (User Curated Lists)](collection-api.md)
-- [コンテンツコレクション](content-collection.md)
 
 ## `collision` (1)
 
@@ -465,7 +465,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `content` (7)
 
 - [Content Scheduling — Time-Based Publish with Lifecycle States](content-scheduling.md)
-- [Content Versioning の実装ガイド](content-versioning.md)
+- [Content Versioning Implementation Guide](content-versioning.md)
 - [How to Build a Content Draft Lifecycle (Draft → Published → Archived) with NENE2](content-draft-lifecycle.md)
 - [How-to: Article Relations API](article-relations-api.md)
 - [How-to: Article Versioning API](article-versioning-api.md)
@@ -500,9 +500,9 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `coupon` (3)
 
+- [Coupon and Promo Code Management](coupon-promo-code.md)
 - [How-to: Coupon / Discount Code Redemption API](coupon-redemption.md)
 - [How-to: Coupon Discount Code API](coupon-discount-api.md)
-- [クーポン・プロモコード管理](coupon-promo-code.md)
 
 ## `cqrs` (2)
 
@@ -540,7 +540,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `csv` (2)
 
-- [CSV バルクインポート API の実装ガイド](csv-bulk-import.md)
+- [CSV Bulk Import API Implementation Guide](csv-bulk-import.md)
 - [Prevent CSV / Spreadsheet Formula Injection on Export](csv-export-formula-injection.md)
 
 ## `curated-lists` (1)
@@ -653,9 +653,9 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `discount` (3)
 
+- [Coupon and Promo Code Management](coupon-promo-code.md)
 - [How-to: Coupon / Discount Code Redemption API](coupon-redemption.md)
 - [How-to: Coupon Discount Code API](coupon-discount-api.md)
-- [クーポン・プロモコード管理](coupon-promo-code.md)
 
 ## `dismissal` (1)
 
@@ -832,10 +832,10 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `expiry` (4)
 
+- [Coupon and Promo Code Management](coupon-promo-code.md)
 - [How-to: Coupon / Discount Code Redemption API](coupon-redemption.md)
 - [Personal Data Export](personal-data-export.md)
 - [User Invitation System](user-invitation.md)
-- [クーポン・プロモコード管理](coupon-promo-code.md)
 
 ## `export` (1)
 
@@ -868,8 +868,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `file-sharing` (2)
 
+- [File Metadata Management and Sharing API Implementation Guide](file-metadata-sharing.md)
 - [How-to: File Sharing API](file-sharing-api.md)
-- [ファイルメタデータ管理・共有 API の実装ガイド](file-metadata-sharing.md)
 
 ## `file-upload` (2)
 
@@ -917,10 +917,10 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `full-text-search` (4)
 
+- [Full-Text Search and Autocomplete API Implementation Guide](search-autocomplete.md)
 - [How-to: Note Management with Tags](note-management-with-tags.md)
 - [How-to: SQLite FTS5 Full-Text Search](sqlite-fts5-search.md)
 - [Use SQLite FTS5 Full-Text Search](use-fts5-search.md)
-- [全文検索・オートコンプリート API の実装ガイド](search-autocomplete.md)
 
 ## `gdpr` (3)
 
@@ -993,8 +993,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `history` (7)
 
-- [Content Versioning の実装ガイド](content-versioning.md)
-- [CSV バルクインポート API の実装ガイド](csv-bulk-import.md)
+- [Content Versioning Implementation Guide](content-versioning.md)
+- [CSV Bulk Import API Implementation Guide](csv-bulk-import.md)
 - [How-to: Article Versioning API](article-versioning-api.md)
 - [How-to: Inventory Management API](inventory-management.md)
 - [How-to: Product Price History API](price-history.md)
@@ -1060,8 +1060,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Idempotency-Key Pattern](idempotency.md)
 - [How-to: Inbound Webhook Gateway](inbound-webhook-gateway.md)
 - [How-to: Point Ledger API](point-ledger-api.md)
-- [Payment Webhook 受信の実装ガイド](payment-webhook.md)
-- [ポイント・ロイヤルティシステム](point-loyalty-system.md)
+- [Point and Loyalty System](point-loyalty-system.md)
+- [Receiving Payment Webhooks Implementation Guide](payment-webhook.md)
 
 ## `idempotency-key` (1)
 
@@ -1070,9 +1070,9 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `idempotent` (4)
 
 - [Bookmark System](bookmark-system.md)
+- [Content Collections](content-collection.md)
 - [Content Pinning](content-pinning.md)
 - [How-to: Content Reporting System](content-reporting.md)
-- [コンテンツコレクション](content-collection.md)
 
 ## `idor` (18)
 
@@ -1093,17 +1093,17 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Tenant Isolation & Cross-Tenant IDOR Prevention](tenant-isolation.md)
 - [How-to: Tenant Isolation & IDOR Prevention](tenant-isolation-idor.md)
 - [How-to: Wish List API (VULN-A~L Security Assessment)](wish-list-api.md)
-- [ウィッシュリスト管理](wishlist-management.md)
+- [Wishlist Management](wishlist-management.md)
 
 ## `idor-prevention` (7)
 
+- [Content Collections](content-collection.md)
 - [Content Report & Moderation](content-report-moderation.md)
 - [How to Build Privacy Consent Management](privacy-consent-management.md)
 - [How-to: Activity Feed / Timeline API](activity-feed.md)
 - [How-to: API Usage Metering & Quota Management](api-usage-metering.md)
 - [How-to: Bookmark API](bookmark-api.md)
 - [How-To: Personal Secret Vault API](secret-vault.md)
-- [コンテンツコレクション](content-collection.md)
 
 ## `if-match` (1)
 
@@ -1150,7 +1150,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `invalidation` (1)
 
-- [Application Caching の実装ガイド](application-caching.md)
+- [Application Caching Implementation Guide](application-caching.md)
 
 ## `inventory` (7)
 
@@ -1229,7 +1229,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Refresh Token Pattern](refresh-token-pattern.md)
 - [How-To: Role-Based Access Control (RBAC)](rbac.md)
 - [HOWTO: Audit Trail — Recording Who Changed What](audit-trail.md)
-- [OAuth2 Social Login の実装ガイド](oauth2-social-login.md)
+- [OAuth2 Social Login Implementation Guide](oauth2-social-login.md)
 
 ## `keyset` (3)
 
@@ -1278,7 +1278,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `like-query` (1)
 
-- [全文検索・オートコンプリート API の実装ガイド](search-autocomplete.md)
+- [Full-Text Search and Autocomplete API Implementation Guide](search-autocomplete.md)
 
 ## `limit-injection` (2)
 
@@ -1306,7 +1306,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [Account Lockout (Brute-Force Protection)](account-lockout.md)
 - [How-to: OTP Authentication System](otp-authentication.md)
-- [PIN 認証・ロックアウト](pin-verification-lockout.md)
+- [PIN Verification and Lockout](pin-verification-lockout.md)
 
 ## `logical-deletion` (1)
 
@@ -1321,7 +1321,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `loyalty` (2)
 
 - [How-to: Point Ledger API](point-ledger-api.md)
-- [ポイント・ロイヤルティシステム](point-loyalty-system.md)
+- [Point and Loyalty System](point-loyalty-system.md)
 
 ## `magic-link` (2)
 
@@ -1377,8 +1377,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `metadata` (2)
 
+- [File Metadata Management and Sharing API Implementation Guide](file-metadata-sharing.md)
 - [How-to: File Upload Metadata API (VULN-A~L)](file-upload-metadata.md)
-- [ファイルメタデータ管理・共有 API の実装ガイド](file-metadata-sharing.md)
 
 ## `metering` (1)
 
@@ -1482,7 +1482,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `oauth2` (1)
 
-- [OAuth2 Social Login の実装ガイド](oauth2-social-login.md)
+- [OAuth2 Social Login Implementation Guide](oauth2-social-login.md)
 
 ## `offset` (2)
 
@@ -1531,10 +1531,10 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `ordering` (5)
 
 - [Bulk Reorder (Drag-and-Drop Ordering) API](bulk-reorder-api.md)
+- [Content Collections](content-collection.md)
 - [Content Pinning](content-pinning.md)
 - [How-to: Collection API (User Curated Lists)](collection-api.md)
 - [How-to: Pin / Bookmark with Ordering](pin-bookmark-ordering.md)
-- [コンテンツコレクション](content-collection.md)
 
 ## `orders` (1)
 
@@ -1544,7 +1544,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How to Build Numeric Verification Code](numeric-verification-code.md)
 - [How-to: OTP Authentication System](otp-authentication.md)
-- [TOTP 二要素認証の実装ガイド](totp-authentication.md)
+- [TOTP Two-Factor Authentication Implementation Guide](totp-authentication.md)
 
 ## `outbound` (1)
 
@@ -1611,7 +1611,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `partial-success` (4)
 
-- [CSV バルクインポート API の実装ガイド](csv-bulk-import.md)
+- [CSV Bulk Import API Implementation Guide](csv-bulk-import.md)
 - [How-to: Batch API with Partial Success](batch-api-partial-success.md)
 - [How-to: Bulk Operations with Partial-Success Semantics](bulk-operations-partial-success.md)
 - [How-to: Implement a Bulk Create Endpoint](implement-bulk-endpoint.md)
@@ -1654,7 +1654,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `payment` (2)
 
 - [How-to: Idempotency Key API](idempotency-key-api.md)
-- [Payment Webhook 受信の実装ガイド](payment-webhook.md)
+- [Receiving Payment Webhooks Implementation Guide](payment-webhook.md)
 
 ## `pdo` (2)
 
@@ -1676,13 +1676,13 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `performance` (2)
 
-- [Application Caching の実装ガイド](application-caching.md)
+- [Application Caching Implementation Guide](application-caching.md)
 - [How-to: Cursor-Based Pagination](cursor-pagination.md)
 
 ## `permissions` (2)
 
+- [File Metadata Management and Sharing API Implementation Guide](file-metadata-sharing.md)
 - [How-to: File Sharing API](file-sharing-api.md)
-- [ファイルメタデータ管理・共有 API の実装ガイド](file-metadata-sharing.md)
 
 ## `personal-best` (3)
 
@@ -1708,7 +1708,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `pin` (1)
 
-- [PIN 認証・ロックアウト](pin-verification-lockout.md)
+- [PIN Verification and Lockout](pin-verification-lockout.md)
 
 ## `pinning` (1)
 
@@ -1726,7 +1726,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `points` (2)
 
 - [How-to: Point Ledger API](point-ledger-api.md)
-- [ポイント・ロイヤルティシステム](point-loyalty-system.md)
+- [Point and Loyalty System](point-loyalty-system.md)
 
 ## `poll` (2)
 
@@ -1765,7 +1765,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `priority` (2)
 
 - [How to Build System Announcement Management](system-announcement-management.md)
-- [ウィッシュリスト管理](wishlist-management.md)
+- [Wishlist Management](wishlist-management.md)
 
 ## `priority-queue` (1)
 
@@ -1803,7 +1803,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `promo-code` (1)
 
-- [クーポン・プロモコード管理](coupon-promo-code.md)
+- [Coupon and Promo Code Management](coupon-promo-code.md)
 
 ## `protection` (1)
 
@@ -1844,7 +1844,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Dead Letter Queue (DLQ)](dead-letter-queue.md)
 - [How-to: Notification Queue API](notification-queue.md)
 - [How-to: Waitlist System](waitlist-system.md)
-- [ウェイティングリスト管理](waitlist-management.md)
+- [Waitlist Management](waitlist-management.md)
 
 ## `quota` (2)
 
@@ -1887,14 +1887,14 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `rbac` (9)
 
 - [Content Report & Moderation](content-report-moderation.md)
+- [Coupon and Promo Code Management](coupon-promo-code.md)
 - [How-to: Comment Thread API](comment-thread.md)
 - [How-to: Delegated Access Grants](delegated-access-grants.md)
 - [How-to: Group Member Management](group-member-management.md)
 - [How-to: PII Masking API](pii-masking.md)
 - [How-to: RBAC + JWT Authentication](rbac-jwt-auth.md)
 - [How-To: Role-Based Access Control (RBAC)](rbac.md)
-- [クーポン・プロモコード管理](coupon-promo-code.md)
-- [ポイント・ロイヤルティシステム](point-loyalty-system.md)
+- [Point and Loyalty System](point-loyalty-system.md)
 
 ## `reactions` (3)
 
@@ -2054,7 +2054,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `rollback` (4)
 
-- [Content Versioning の実装ガイド](content-versioning.md)
+- [Content Versioning Implementation Guide](content-versioning.md)
 - [Database Transactions](transactions.md)
 - [How-to: Document Versioning API](document-versioning.md)
 - [Use Database Transactions](use-transactions.md)
@@ -2115,8 +2115,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `search` (2)
 
+- [Full-Text Search and Autocomplete API Implementation Guide](search-autocomplete.md)
 - [How-to: Product Catalog API (ATK-01~12)](product-catalog.md)
-- [全文検索・オートコンプリート API の実装ガイド](search-autocomplete.md)
 
 ## `secret-hashing` (1)
 
@@ -2198,7 +2198,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How to Add an Inbound Webhook Receiver](inbound-webhook-receiver.md)
 - [How-to: Inbound Webhook Gateway](inbound-webhook-gateway.md)
-- [Payment Webhook 受信の実装ガイド](payment-webhook.md)
+- [Receiving Payment Webhooks Implementation Guide](payment-webhook.md)
 
 ## `signed-url` (2)
 
@@ -2239,7 +2239,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `social-login` (1)
 
-- [OAuth2 Social Login の実装ガイド](oauth2-social-login.md)
+- [OAuth2 Social Login Implementation Guide](oauth2-social-login.md)
 
 ## `soft-delete` (7)
 
@@ -2304,7 +2304,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: State Machine Workflow API](state-machine-workflow-api.md)
 - [How-to: Step-Based Workflow with Approval](step-workflow-approval.md)
 - [How-to: Waitlist System](waitlist-system.md)
-- [ウェイティングリスト管理](waitlist-management.md)
+- [Waitlist Management](waitlist-management.md)
 
 ## `static-analysis` (1)
 
@@ -2500,7 +2500,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `totp` (1)
 
-- [TOTP 二要素認証の実装ガイド](totp-authentication.md)
+- [TOTP Two-Factor Authentication Implementation Guide](totp-authentication.md)
 
 ## `tracker` (1)
 
@@ -2548,7 +2548,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `ttl` (5)
 
-- [Application Caching の実装ガイド](application-caching.md)
+- [Application Caching Implementation Guide](application-caching.md)
 - [Distributed Locking](distributed-locking.md)
 - [How-to: Distributed Lock](distributed-lock.md)
 - [How-to: Idempotency Key (Request Deduplication)](idempotency-key.md)
@@ -2556,7 +2556,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `two-factor` (1)
 
-- [TOTP 二要素認証の実装ガイド](totp-authentication.md)
+- [TOTP Two-Factor Authentication Implementation Guide](totp-authentication.md)
 
 ## `typed-links` (1)
 
@@ -2647,7 +2647,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `validation` (11)
 
-- [CSV バルクインポート API の実装ガイド](csv-bulk-import.md)
+- [CSV Bulk Import API Implementation Guide](csv-bulk-import.md)
 - [How to handle timezones](handle-timezones.md)
 - [How to Validate ISO 8601 Datetimes with Timezone](iso-datetime-validation.md)
 - [How to validate Unicode input](validate-unicode-input.md)
@@ -2661,7 +2661,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `verification` (1)
 
-- [PIN 認証・ロックアウト](pin-verification-lockout.md)
+- [PIN Verification and Lockout](pin-verification-lockout.md)
 
 ## `verification-code` (1)
 
@@ -2675,7 +2675,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `versioning` (4)
 
-- [Content Versioning の実装ガイド](content-versioning.md)
+- [Content Versioning Implementation Guide](content-versioning.md)
 - [How-to: API Versioning](api-versioning.md)
 - [How-to: Article Versioning API](article-versioning-api.md)
 - [How-to: Document Versioning API](document-versioning.md)
@@ -2690,11 +2690,11 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `visibility` (5)
 
+- [Content Collections](content-collection.md)
+- [File Metadata Management and Sharing API Implementation Guide](file-metadata-sharing.md)
 - [How-to: Collection API (User Curated Lists)](collection-api.md)
 - [How-to: File Sharing API](file-sharing-api.md)
-- [ウィッシュリスト管理](wishlist-management.md)
-- [コンテンツコレクション](content-collection.md)
-- [ファイルメタデータ管理・共有 API の実装ガイド](file-metadata-sharing.md)
+- [Wishlist Management](wishlist-management.md)
 
 ## `voting` (4)
 
@@ -2711,7 +2711,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `waitlist` (2)
 
 - [How-to: Waitlist System](waitlist-system.md)
-- [ウェイティングリスト管理](waitlist-management.md)
+- [Waitlist Management](waitlist-management.md)
 
 ## `wallet` (1)
 
@@ -2729,7 +2729,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Webhook Delivery System](webhook-delivery-system.md)
 - [How-to: Webhook Signature Verification with HMAC-SHA256](webhook-signature-verification.md)
 - [Outbound Webhook Delivery](webhook-delivery.md)
-- [Payment Webhook 受信の実装ガイド](payment-webhook.md)
+- [Receiving Payment Webhooks Implementation Guide](payment-webhook.md)
 - [Webhook Signature Verification](webhook-signature.md)
 
 ## `where-clause` (1)
@@ -2752,7 +2752,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `wishlist` (2)
 
 - [How-to: Wish List API (VULN-A~L Security Assessment)](wish-list-api.md)
-- [ウィッシュリスト管理](wishlist-management.md)
+- [Wishlist Management](wishlist-management.md)
 
 ## `withdraw` (1)
 

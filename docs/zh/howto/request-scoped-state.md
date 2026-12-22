@@ -63,9 +63,9 @@ $app = (new RuntimeApplicationFactory(
 
 ## 安全性：PHP 无共享模型
 
-在 PHP-FPM 和 CLI 中，每个请求在全新进程中运行。请求 A 期间设置的 `RequestScopedHolder` 值对请求 B 永远不可见，因为每个进程在处理一个请求后退出。在此模型下，持有者可以安全使用。
+在 PHP-FPM 和 CLI 中，每个请求都以全新的 PHP 状态开始。请求 A 期间设置的 `RequestScopedHolder` 值对请求 B 永远不可见，因为 PHP 在每个请求之后都会丢弃所有用户态状态。在此模型下，持有者可以安全使用。
 
-### 异步运行时（Swoole、ReactPHP、FrankenPHP 工作者模式）
+### 异步运行时（Swoole、ReactPHP、FrankenPHP worker 模式）
 
 当多个请求共享同一个 PHP 进程时，请求 A 期间写入的持有者值会保留到请求 B，除非明确清除。在每个请求周期开始（或结束）时调用 `reset()`：
 

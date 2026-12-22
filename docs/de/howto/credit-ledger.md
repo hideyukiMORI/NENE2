@@ -139,7 +139,7 @@ try {
 
 `409 Conflict` wird `422 Unprocessable Entity` vorgezogen, weil die Anfrage gültig ist — sie scheitert nur am aktuellen Guthaben. Ein Aufrufer, der es nach dem Verdienen weiterer Credits erneut versucht, wird Erfolg haben.
 
-> **Gleichzeitigkeitshinweis**: Die Guthabenprüfung und das Einfügen sind nicht in eine Transaktion eingebettet. Zwei gleichzeitige Ausgabeanfragen können beide ein ausreichendes Guthaben lesen und beide einfügen, wodurch das Guthaben negativ wird. Beides in eine Transaktion mit `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) einschließen oder die serialisierten Schreibvorgänge von SQLite nutzen, damit das Ergebnis auch bei gleichzeitigen Zugriffen korrekt bleibt.
+> **Gleichzeitigkeitshinweis**: Die Guthabenprüfung und das Einfügen sind nicht in eine Transaktion eingebettet. Zwei gleichzeitige Ausgabeanfragen können beide ein ausreichendes Guthaben lesen und beide einfügen, wodurch das Guthaben negativ wird. Beides in eine Transaktion mit `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) oder, bei SQLite, in eine `BEGIN IMMEDIATE`-Transaktion einschließen, damit das Ergebnis auch bei gleichzeitigen Zugriffen korrekt bleibt.
 
 ---
 

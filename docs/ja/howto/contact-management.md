@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS contact_groups (
 
 ## IDOR 防止: すべてのクエリに owner_id
 
-すべての読み書き操作で `WHERE` 句に `owner_id` を含めます:
+連絡先を読み取りまたは変更するすべてのクエリで、`WHERE` 句に `owner_id` を含めます:
 
 ```php
 public function findById(int $id, string $ownerId): ?Contact
@@ -120,9 +120,9 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 - **`LIKE ? OR LIKE ?`**: パラメーター化された LIKE なので、SQL インジェクションは起きません。`%` ワイルドカードは
   PHP 文字列内にあり、ユーザー入力に由来するものではありません。ただし `$query` 自体が `%` や `_` を含む場合、
   SQLite はそれらの文字を LIKE ワイルドカードとして解釈します — リテラルマッチが必要な場合は
-  `str_replace(['%', '_'], ['\\%', '\\_'], $query)` でエスケープしてください。
+  `str_replace(['%', '_'], ['\\%', '\\_'], $query)` でエスケープし、各 `LIKE` に `ESCAPE '\'` を追加してください。
 - **`EXISTS (SELECT 1 ...)`**: 相関サブクエリにより、JOIN なしで指定グループに属する連絡先を
-  絞り込みます（連絡先が複数グループに属する場合の重複行を回避）。
+  絞り込みます。そのため、各連絡先は最大 1 回しか現れません。
 
 ---
 

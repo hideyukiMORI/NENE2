@@ -12,7 +12,7 @@ related: [use-bearer-auth, add-jwt-authentication, refresh-token-rotation]
 >
 > **VULN assessment**: V-01 through V-10 included at the end of this document.
 
-Demonstrates how to use NENE2's `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) to protect routes. All JWT validation edge cases are handled by the middleware; controllers only receive decoded claims via `nene2.auth.claims`.
+Demonstrates how to use NENE2's `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HS256) to protect routes. All JWT validation edge cases are handled by the middleware; controllers only receive decoded claims via `nene2.auth.claims`.
 
 ---
 
@@ -50,11 +50,11 @@ The `sub` claim is the canonical user identity. Using it as `owner_id` ensures p
 
 ## WWW-Authenticate header
 
-On 401, the middleware emits `WWW-Authenticate: Bearer realm="api"`.
+On 401, the middleware emits `WWW-Authenticate: Bearer realm="NENE2"` with an `error` code (`missing_token` when no token was sent).
 For expired tokens, the header includes `error="invalid_token"`:
 
 ```
-WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="..."
+WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description="..."
 ```
 
 RFC 6750 compliance allows clients to distinguish "no token" from "bad token."
@@ -66,14 +66,14 @@ RFC 6750 compliance allows clients to distinguish "no token" from "bad token."
 ### V-01 — alg=none algorithm substitution ✅ SAFE
 
 **Risk**: An attacker crafts a JWT with `"alg":"none"` and an unsigned payload claiming `sub: admin`.
-**Finding**: SAFE — `LocalBearerTokenVerifier` only accepts HMAC-HS256. `alg=none` tokens are rejected at signature verification; the test `testWrongAlgorithmHeaderReturns401` confirms 401.
+**Finding**: SAFE — `LocalBearerTokenVerifier` only accepts HS256. `alg=none` tokens are rejected at the algorithm check; the test `testWrongAlgorithmHeaderReturns401` confirms 401.
 
 ---
 
 ### V-02 — Signature tampering ✅ SAFE
 
 **Risk**: Attacker intercepts a valid JWT and modifies the payload (e.g., changes `sub` to `admin`) while keeping the header and original signature.
-**Finding**: SAFE — HMAC-HS256 signature covers `header.payload`. Any modification invalidates the MAC; `testTamperedPayloadReturns401` confirms 401.
+**Finding**: SAFE — HS256 signature covers `header.payload`. Any modification invalidates the MAC; `testTamperedPayloadReturns401` confirms 401.
 
 ---
 

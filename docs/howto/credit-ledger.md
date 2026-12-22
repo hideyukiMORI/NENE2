@@ -167,7 +167,7 @@ more credits will succeed.
 > **Concurrency note**: the balance check and insert are not wrapped in a transaction.
 > Two concurrent spend requests can both read a sufficient balance and both insert,
 > leaving the balance negative. Wrap them in a transaction with `SELECT ... FOR UPDATE`
-> (MySQL/PostgreSQL) or use SQLite's serialized writes for correctness under concurrency.
+> (MySQL/PostgreSQL) or, in SQLite, a `BEGIN IMMEDIATE` transaction for correctness under concurrency.
 
 ---
 

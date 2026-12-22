@@ -4,9 +4,9 @@
 
 これは開発を便利にするための仕組みであり、本番環境へのバックドアではありません。
 
-## ポジション
+## 位置づけ
 
-ローカル MCP サーバーは、提供済みの OpenAPI カタログに対応した read ツールと write ツールを公開できます。`NENE2_LOCAL_JWT_SECRET` が設定されている場合、write ツールには JWT が必要です。
+ローカル MCP サーバーは、提供済みの OpenAPI カタログに対応した read ツールと write ツールを公開できます。write ツールには JWT が必要で、`NENE2_LOCAL_JWT_SECRET` が設定されている場合にのみ利用できます。
 
 使用すべきもの:
 
@@ -56,7 +56,7 @@ docker compose run --rm app composer migrations:migrate
 
 ツールは `docs/mcp/tools.json` から読み込まれます。read-only（`safety: read`）と write（`safety: write`）の両方の OpenAPI 対応ツールが公開されます。
 
-read ツール（`getHealth`・`getFrameworkSmoke`・`listExampleNotes`・`getExampleNoteById`）は HTTP GET にマッピングされます。引数はパスパラメーターまたはクエリ文字列の値になります。
+read ツール（`getHealth`・`getFrameworkSmoke`・`listExampleNotes`・`getExampleNoteById` など）は HTTP GET にマッピングされます。ただし `machineDatabasePreflight` は POST にマッピングされます。引数はパスパラメーターまたはクエリ文字列の値になります。
 
 write ツール（`createExampleNote`・`updateExampleNoteById`・`deleteExampleNoteById`）はそれぞれ HTTP POST・PUT・DELETE にマッピングされます。パスパラメーターには引数の値が埋め込まれ、残りの引数は JSON リクエストボディとして送信されます。
 

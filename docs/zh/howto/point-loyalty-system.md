@@ -8,7 +8,7 @@
 - 只有管理员可以直接调整（adjust: add/subtract）积分
 - 余额通过累积交易的 `balance_after` 来管理
 - 通过 `reference_id` 实现幂等交易（防止重复发放、重复消费）
-- 通过单笔交易金额上限（MAX_EARN_PER_TRANSACTION）防止批量违规发放积分
+- 通过单笔交易金额上限（MAX_EARN_PER_TRANSACTION）而非 `max_uses` 来防止批量违规发放积分
 
 ## 端点
 

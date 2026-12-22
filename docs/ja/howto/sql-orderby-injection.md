@@ -23,7 +23,7 @@ $stmt->execute([$column, $direction]);
 ## 唯一の安全な解決策: 明示的な allowlist
 
 ```php
-// ✅ 安全 — allowlist + in_array 厳密チェック
+// ✅ SAFE — allowlist + in_array 厳密チェック
 public const array SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
 public const array SORT_DIRS    = ['asc', 'desc'];
 
@@ -146,7 +146,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 1. **PSR-7 の後に `rawurldecode()` しない**: PSR-7 の `getQueryParams()` はすでにクエリ文字列を一度デコードしています。再度 `rawurldecode()` を呼び出すと二重エンコードされた値が allowlist チェックを通り抜けることがあります。
 
-2. **`in_array($value, $allowlist, true)`**: 3 番目の引数 `true` は厳密な（型安全な）比較を有効にします。これがないと、PHP が文字列を整数に型変換するため `in_array(0, ['id', 'created_at'])` は `true` を返します。
+2. **`in_array($value, $allowlist, true)`**: 3 番目の引数 `true` は厳密な（型安全な）比較を有効にします。これがないと、PHP が文字列を真偽値に型変換するため `in_array(true, ['id', 'created_at'])` は `true` を返します。
 
 3. **大文字小文字区別チェック**: カラム名は小文字とし、完全一致で照合すべきです。allowlist チェックの前に `strcasecmp` や `strtolower` を使わないでください — `CREATED_AT` は信頼の観点から `created_at` と同じトークンではありません。
 

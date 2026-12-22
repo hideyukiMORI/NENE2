@@ -94,7 +94,7 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` fait partie de la syntaxe standard de PostgreSQL et est également pris en charge par SQLite ≥ 3.35 (2021). Il n'est **pas** pris en charge par MySQL/MariaDB — gardez des implémentations de repository propres à chaque base de données si vous devez cibler à la fois PostgreSQL et MySQL/MariaDB.
+`RETURNING id` fait partie de la syntaxe standard de PostgreSQL et est également pris en charge par SQLite ≥ 3.35 (2021). Il n'est **pas** pris en charge par MySQL (MariaDB le prend en charge depuis la version 10.5) — gardez des implémentations de repository propres à chaque base de données si vous devez cibler à la fois PostgreSQL et MySQL/MariaDB.
 
 ### Pourquoi pas lastInsertId() ?
 

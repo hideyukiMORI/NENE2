@@ -96,6 +96,7 @@ final readonly class AppServiceProvider implements ServiceProviderInterface
             ->set(
                 NativePhpViewRenderer::class,
                 static function (ContainerInterface $container): NativePhpViewRenderer {
+                    // プロジェクトルートからの相対でテンプレートのルートを解決する。
                     return new NativePhpViewRenderer(dirname(__DIR__) . '/templates');
                 },
             )
@@ -115,7 +116,7 @@ final readonly class AppServiceProvider implements ServiceProviderInterface
 
 ---
 
-## 3. ハンドラで HtmlResponseFactory を使う
+## 3. ハンドラーで HtmlResponseFactory を使う
 
 `HtmlResponseFactory` をハンドラーに注入して `create()` を呼び出します:
 
@@ -154,7 +155,8 @@ public function create(
 ## 4. ルートを登録する
 
 ```php
-$router->get('/', new HomeHandler($container->get(HtmlResponseFactory::class)));
+// RuntimeApplicationFactory に渡すルート登録用 callable の中で:
+$router->get('/home', new HomeHandler($container->get(HtmlResponseFactory::class)));
 $router->get('/notes', new NoteListHandler($container->get(HtmlResponseFactory::class)));
 ```
 
@@ -181,7 +183,7 @@ final readonly class TemplateNotFoundExceptionHandler implements DomainException
 {
     public function __construct(private ProblemDetailsResponseFactory $problemDetails) {}
 
-    public function handles(\Throwable $exception): bool
+    public function supports(\Throwable $exception): bool
     {
         return $exception instanceof TemplateNotFoundException;
     }
@@ -193,9 +195,22 @@ final readonly class TemplateNotFoundExceptionHandler implements DomainException
 }
 ```
 
+`RuntimeApplicationFactory` に渡します:
+
+```php
+$app = (new RuntimeApplicationFactory(
+    $psr17,
+    $psr17,
+    domainExceptionHandlers: [new TemplateNotFoundExceptionHandler($problemDetails)],
+    routeRegistrars: [$registerRoutes],
+))->create();
+```
+
 ---
 
 ## 6. HTML と JSON エンドポイントを混在させる
+
+JSON と HTML のエンドポイントは同じ `Router` 上で共存します。特別な設定は不要です:
 
 ```php
 $registerRoutes = static function (Router $router) use ($container): void {
@@ -204,7 +219,7 @@ $registerRoutes = static function (Router $router) use ($container): void {
     $router->post('/api/notes',    $container->get(NoteCreateHandler::class));
 
     // HTML ビュー
-    $router->get('/',              $container->get(HomeHandler::class));
+    $router->get('/home',          $container->get(HomeHandler::class));
     $router->get('/notes',         $container->get(NoteListHtmlHandler::class));
     $router->get('/notes/{id}',    $container->get(NoteShowHtmlHandler::class));
 };
@@ -212,7 +227,9 @@ $registerRoutes = static function (Router $router) use ($container): void {
 
 ---
 
-## 7. HTML ハンドラをテストする
+## 7. HTML ハンドラーをテストする
+
+レンダラーをモックせずに、レスポンス全体をテストします。実際のテンプレートディレクトリを用意するだけです:
 
 ```php
 use Nene2\View\HtmlResponseFactory;
@@ -249,7 +266,7 @@ public function testHomeReturnsHtml(): void
 - `HtmlEscaper` は `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5` を使用します。`"` と `'` の両方がエスケープされ、無効な UTF-8 シーケンスは破棄されるのではなく置換されます。
 - ディレクトリトラバーサル（`../`）はパス解決ステップでブロックされます。チェック前にファイルシステムアクセスは発生しません。
 
-`Nene2\View\*` の安定 API 保証については [ADR 0009](../adr/0009-v1.0-public-api-scope.md) を参照してください。
+`Nene2\View\*` の安定 API 保証については [ADR 0009](../../adr/0009-v1.0-public-api-scope.md) を参照してください。
 
 ---
 

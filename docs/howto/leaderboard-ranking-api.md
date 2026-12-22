@@ -136,7 +136,7 @@ LIMIT ?
 GET /leaderboards/1/rankings/me
 X-User-Id: 1
 
-→ 200  {"rank": 2, "score": 300}
+→ 200  {"rank": 3, "score": 300}
 
 // Not on this leaderboard yet
 GET /leaderboards/1/rankings/me
@@ -186,7 +186,7 @@ After deletion, `GET /rankings/me` for that user returns 404.
 ### ATK-03 — Score Integer Overflow 🚫 BLOCKED
 
 **Attack**: Attacker submits `{"score": 9999999999999999999999}` to overflow the stored integer.
-**Result**: BLOCKED — PHP's JSON parser clamps large numbers to `PHP_INT_MAX` (~9.2×10^18). Integer type validation rejects strings. SQL `INTEGER` storage is 64-bit; overflow is infeasible in practice.
+**Result**: BLOCKED — PHP's JSON parser decodes integers larger than `PHP_INT_MAX` (~9.2×10^18) as floats. Integer type validation rejects floats and strings. SQL `INTEGER` storage is 64-bit; overflow is infeasible in practice.
 
 ---
 
@@ -239,7 +239,7 @@ After deletion, `GET /rankings/me` for that user returns 404.
 
 ---
 
-### ATK-11 — Replay Lower Score After Deletion 🚫 BLOCKED
+### ATK-11 — Replay Score After Deletion 🚫 BLOCKED
 
 **Attack**: Attacker deletes their score, then resubmits an inflated value to reset the personal-best guard.
 **Result**: BLOCKED — After deletion the row is removed; the next submission is a fresh entry (`new_best: true`). This is expected behaviour. If historical immutability is required, use soft-delete (`deleted_at`) and retain the previous best to block resubmission.

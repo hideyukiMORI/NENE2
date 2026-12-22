@@ -224,7 +224,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ---
 
-### ATK-10 — 并发软删除留下孤儿 ✅ SAFE
+### ATK-10 — 并发软删除留下孤立记录 ✅ SAFE
 
 **攻击**：两个请求同时调用 `DELETE /notes/1`。两者都检查 `deleted_at IS NULL`，都看到 null，都尝试设置 `deleted_at`。
 **结果**：SAFE — 第一次更新成功。第二次发现 `deleted_at IS NOT NULL`（或 0 行被更新）→ 404。SQLite 串行化写入；第二次调用在 DB 层是幂等的。

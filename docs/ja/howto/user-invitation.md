@@ -63,7 +63,7 @@ $invite    = $this->repo->createInvitation($inviterId, $email, $token, $expiresA
 
 ## 招待の受け入れ
 
-有効期限はステータスのチェックの**前に**確認してください — 保留中だが期限切れの招待は 409 ではなく 410 を返す必要があります:
+有効期限はステータスのチェックの**前に**確認してください — 期限切れの招待は、ステータスにかかわらず 409 ではなく 410 を返す必要があります:
 
 ```php
 $invite = $this->repo->findByTokenOrNull($token);
@@ -120,7 +120,7 @@ pending ──accept──► accepted
 pending ──cancel──► cancelled
 ```
 
-招待が `pending` を離れると、それ以降の遷移は許可されません。`accepted` または `cancelled` の招待を受け入れようとすると 409 が返されます。
+招待が `pending` を離れると、それ以降の遷移は許可されません。`accepted` または `cancelled` の招待を受け入れようとすると 409 が返され、有効期限も切れている場合は 410 が返されます。
 
 ## セキュリティ特性
 

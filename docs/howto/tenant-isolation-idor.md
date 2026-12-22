@@ -135,7 +135,7 @@ GET /notes?limit=99999999999999999999  → 422  // overflow
 GET /notes                → 200  // default limit applied
 ```
 
-## Non-Existent Tenant Creation for Note
+## Creating a Note for a Non-Existent Tenant
 
 ```php
 POST /notes  X-Tenant-Id: 9999  X-User-Id: 1

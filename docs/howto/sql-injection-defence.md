@@ -61,7 +61,7 @@ entire input bound as a literal string — the SQL is not modified.
 ### 2. LIKE wildcard injection: parameterized wildcards
 
 ```php
-// ❌ Interpolated LIKE — injectable AND wildcard-escaped
+// ❌ Interpolated LIKE — injectable, and wildcards are not escaped
 $rows = $db->fetchAll("SELECT * FROM products WHERE name LIKE '%{$q}%'");
 
 // ✅ Parameterized wildcard — the ? value is bound after the || concatenation
@@ -78,8 +78,8 @@ is bound as a parameter — the `%` wildcards are literals in the SQL string and
 implementation. A search for `%` would match everything. For production, escape LIKE metacharacters:
 
 ```php
-$escaped = str_replace(['%', '_', '\\'], ['\\%', '\\_', '\\\\'], $q);
-$rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped, $escaped]);
+$escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+$rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped]);
 ```
 
 ### 3. ORDER BY injection: column allowlist
@@ -293,8 +293,8 @@ does not match normal product names. No injection occurs.
 GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 ```
 
-**Observed**: PDO executes only one statement per `query()`/`prepare()` call — stacked queries
-are not supported by default. Even if PDO allowed multiple statements, the value is bound as a
+**Observed**: With native prepared statements (NENE2 sets `PDO::ATTR_EMULATE_PREPARES` to `false`), PDO executes only one statement per `prepare()` call — stacked queries
+are not supported. Even if PDO allowed multiple statements, the value is bound as a
 parameter (not interpolated). The injected INSERT is treated as literal LIKE search text.
 
 **Verdict**: **BLOCKED** — parameterized binding + PDO single-statement mode prevent stacked queries.

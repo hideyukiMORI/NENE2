@@ -304,7 +304,7 @@ $res = $this->req('GET', '/cart', ['X-User-Id' => '2']);
 $this->assertSame(0, $this->json($res)['count']);
 ```
 
-> **SQLite FK caveat**: `PdoConnectionFactory` sets `PRAGMA foreign_keys = ON`. When seeding test data via a separate PDO instance, set the same pragma on that connection — otherwise JOINs silently drop rows whose FK targets were inserted via a different connection handle.
+> **SQLite FK caveat**: `PdoConnectionFactory` sets `PRAGMA foreign_keys = ON`. When seeding test data via a separate PDO instance, set the same pragma on that connection — otherwise rows whose FK target does not exist are inserted without an error, and JOINs then silently drop them.
 
 ---
 

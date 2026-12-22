@@ -92,9 +92,9 @@ public function verifyToken(string $rawToken): ?array
     }
 
     return [
-        'valid'   => !isset($arr['revoked_at']),
-        'user_id' => (int) $arr['user_id'],
-        'scope'   => (string) $arr['scope'],
+        'valid'   => !isset($row['revoked_at']),
+        'user_id' => (int) $row['user_id'],
+        'scope'   => (string) $row['scope'],
     ];
 }
 ```
@@ -250,7 +250,7 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-12 — Scope downgrade on verify response 🚫 BLOCKED
+### ATK-12 — Scope escalation on verify response 🚫 BLOCKED
 
 **Attack**: After obtaining a `read`-scoped token, try to forge `scope: write` in the verify response by sending a modified request body.
 **Result**: BLOCKED — `/tokens/verify` only accepts a raw token string; the scope is read from the DB row, not from any client-supplied field. The client cannot influence the returned scope.

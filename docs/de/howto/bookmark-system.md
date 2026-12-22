@@ -75,7 +75,7 @@ $items = $this->repo->listByUser($userId, $collection);
 
 `null` als Sammlung gibt alle Lesezeichen zurück; ein nicht-leerer String filtert nach dieser Sammlung.
 
-## Entfernen gibt 204 vs. 404 zurück
+## Entfernen gibt 204 oder 404 zurück
 
 - `204 No Content` — Lesezeichen existierte und wurde gelöscht
 - `404 Not Found` — Lesezeichen existierte nicht
@@ -94,7 +94,7 @@ return $this->responseFactory->createEmpty(204);
 
 ## MySQL-Schema
 
-MySQL erfordert explizite `ENGINE=InnoDB`- und `AUTO_INCREMENT`-Syntax:
+MySQL verwendet das Schlüsselwort `AUTO_INCREMENT`; `ENGINE=InnoDB` (die Standard-Engine) wird explizit angegeben, weil Fremdschlüssel davon abhängen:
 
 ```sql
 CREATE TABLE bookmarks (

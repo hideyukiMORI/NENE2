@@ -172,7 +172,7 @@ ORDER BY total DESC
 
 ---
 
-## ATK — Test d'attaque cracker-mindset (FT244)
+## ATK — Test d'attaque dans l'état d'esprit d'un cracker (FT244)
 
 ### ATK-01 — Pas d'authentification : comptes et transactions sont publics
 
@@ -185,7 +185,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 **Observé** : Les deux endpoints retournent des données sans authentification. N'importe quel appelant peut énumérer tous les comptes et leurs soldes.
 
-**Verdict** : **EXPOSÉ** — ajouter une authentification (clé API, JWT, ou session) à tous les endpoints. Les comptes devraient être scopés par utilisateur.
+**Verdict** : **EXPOSED** — ajouter une authentification (clé API, JWT, ou session) à tous les endpoints. Les comptes devraient être scopés par utilisateur.
 
 ---
 
@@ -199,7 +199,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 **Observé** : La vérification `$initialBalance < 0` se déclenche → `422 Unprocessable Entity` avec erreur `out_of_range`.
 
-**Verdict** : **BLOQUÉ** — la garde explicite rejette les soldes initiaux négatifs.
+**Verdict** : **BLOCKED** — la garde explicite rejette les soldes initiaux négatifs.
 
 ---
 
@@ -215,7 +215,7 @@ curl -X POST /accounts/1/transactions \
 
 **Observé** : Le gestionnaire `createTransaction` lit le solde puis soustrait le montant sans vérifier que le solde est suffisant. `100 - 99999 = -99899` — le solde est écrit comme entier négatif.
 
-**Verdict** : **EXPOSÉ** — `POST /accounts/{id}/transactions` n'applique pas de contrainte de solde non négatif. Seul `POST /transfers` (via `TransferFundsUseCase`) vérifie `if ($from->balance < $amount)`. Ajouter une vérification de suffisance du solde dans `createTransaction` pour les transactions de dépense.
+**Verdict** : **EXPOSED** — `POST /accounts/{id}/transactions` n'applique pas de contrainte de solde non négatif. Seul `POST /transfers` (via `TransferFundsUseCase`) vérifie `if ($from->balance < $amount)`. Ajouter une vérification de suffisance du solde dans `createTransaction` pour les transactions de dépense.
 
 ---
 
@@ -229,7 +229,7 @@ curl -X POST /accounts/1/transactions \
 
 **Observé** : Toutes les valeurs sont liées à des paramètres `?`. Aucune chaîne n'est concaténée au SQL. Le payload d'injection est stocké comme texte littéral.
 
-**Verdict** : **BLOQUÉ** — les requêtes paramétrées empêchent l'injection SQL.
+**Verdict** : **BLOCKED** — les requêtes paramétrées empêchent l'injection SQL.
 
 ---
 
@@ -243,11 +243,11 @@ curl -X POST /accounts/1/transactions \
 
 **Observé** : `(int) $body['amount']` tronque `1.9` en `1`. Le montant `1.9` est silencieusement accepté et stocké comme `1`. Un appelant s'attendant à ce que `1.9` soit rejeté (ou arrondi à `2`) serait surpris.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les floats non entiers sont acceptés et silencieusement tronqués. Utiliser `is_int($body['amount'])` pour rejeter explicitement les types non entiers et retourner `422` pour `1.9`.
+**Verdict** : **PARTIALLY BLOCKED** — les floats non entiers sont acceptés et silencieusement tronqués. Utiliser `is_int($body['amount'])` pour rejeter explicitement les types non entiers et retourner `422` pour `1.9`.
 
 ---
 
-### ATK-06 — Montant zéro ou négatif
+### ATK-06 — Montant nul ou négatif
 
 **Attaque** : Soumettre `amount: 0` ou `amount: -100`.
 
@@ -258,7 +258,7 @@ curl -X POST /accounts/1/transactions \
 
 **Observé** : La vérification `$amount <= 0` se déclenche pour les deux → `422 Unprocessable Entity`.
 
-**Verdict** : **BLOQUÉ** — la garde explicite rejette les montants nuls et négatifs.
+**Verdict** : **BLOCKED** — la garde explicite rejette les montants nuls et négatifs.
 
 ---
 
@@ -272,7 +272,7 @@ curl -X POST /accounts/1/transactions \
 
 **Observé** : `$fromId === $toId && $fromId > 0` se déclenche → `422 Unprocessable Entity` avec erreur `invalid_value` sur `to_account_id`.
 
-**Verdict** : **BLOQUÉ** — le transfert vers le même compte est explicitement rejeté.
+**Verdict** : **BLOCKED** — le transfert vers le même compte est explicitement rejeté.
 
 ---
 
@@ -286,7 +286,7 @@ curl -X POST /accounts/1/transactions \
 
 **Observé** : Dans la transaction, `$from->balance < $amount` se déclenche → `ValidationException` avec `insufficient_balance` → la transaction est annulée → `422`. Aucun solde ne change.
 
-**Verdict** : **BLOQUÉ** — `TransferFundsUseCase` vérifie le solde dans la transaction DB. L'annulation assure l'atomicité.
+**Verdict** : **BLOCKED** — `TransferFundsUseCase` vérifie le solde dans la transaction DB. L'annulation assure l'atomicité.
 
 ---
 
@@ -302,7 +302,7 @@ curl -X POST /accounts/1/transactions \
 
 La colonne `balance` se retrouve à `20` au lieu de la valeur correcte `-60` — mais, plus grave encore, la contrainte métier (solde non négatif) n'est jamais appliquée pour les transactions directes, de sorte que ce chemin peut mettre un compte à découvert même sans race condition.
 
-**Verdict** : **EXPOSÉ** — le chemin `createTransaction` ne vérifie pas le solde et ne s'exécute pas dans une transaction. Corriger en : (1) ajoutant `if ($type === 'expense' && $account->balance < $amount) → 422`, et (2) enveloppant la lecture-puis-mise-à-jour dans une transaction DB.
+**Verdict** : **EXPOSED** — le chemin `createTransaction` ne vérifie pas le solde et ne s'exécute pas dans une transaction. Corriger en : (1) ajoutant `if ($type === 'expense' && $account->balance < $amount) → 422`, et (2) enveloppant la lecture-puis-mise-à-jour dans une transaction DB.
 
 ---
 
@@ -316,7 +316,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 **Observé** : L'endpoint retourne toutes les transactions du compte 2 sans vérification de propriété. Comme il n'y a pas d'authentification, n'importe quel appelant peut lire n'importe quel compte.
 
-**Verdict** : **EXPOSÉ** (même cause racine qu'ATK-01). Les comptes doivent être scopés à un utilisateur authentifié — `WHERE account_id = ? AND owner_id = ?`.
+**Verdict** : **EXPOSED** (même cause racine qu'ATK-01). Les comptes doivent être scopés à un utilisateur authentifié — `WHERE account_id = ? AND owner_id = ?`.
 
 ---
 
@@ -332,7 +332,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 **Observé** : `(bool) $body['recurring']` convertit `"yes"` → `true`, `1` → `true`, `0` → `false`. Toute chaîne évaluée comme vraie (truthy) définit `recurring = true`. Il n'y a pas de vérification stricte `is_bool()`.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les types non booléens sont silencieusement convertis. Utiliser `is_bool($body['recurring'])` pour imposer strictement le type et retourner `422` pour une entrée non booléenne.
+**Verdict** : **PARTIALLY BLOCKED** — les types non booléens sont silencieusement convertis. Utiliser `is_bool($body['recurring'])` pour imposer strictement le type et retourner `422` pour une entrée non booléenne.
 
 ---
 
@@ -349,7 +349,7 @@ GET /accounts/1.5/transactions
 - `abc` → `findById(0)` → retourne `null` → `404 Not Found`.
 - `1.5` → `findById(1)` → si le compte 1 existe, le retourne silencieusement.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les chaînes non numériques aboutissent à un 404. Les chaînes représentant un float sont silencieusement tronquées. Ajouter la validation `ctype_digit()` pour une vérification stricte des paramètres de chemin.
+**Verdict** : **PARTIALLY BLOCKED** — les chaînes non numériques aboutissent à un 404. Les chaînes représentant un float sont silencieusement tronquées. Ajouter la validation `ctype_digit()` pour une vérification stricte des paramètres de chemin.
 
 ---
 
@@ -357,18 +357,18 @@ GET /accounts/1.5/transactions
 
 | # | Vecteur d'attaque | Verdict |
 |---|-------------------|---------|
-| ATK-01 | Pas d'authentification (tous les endpoints publics) | EXPOSÉ |
-| ATK-02 | Solde initial négatif | BLOQUÉ |
-| ATK-03 | Une dépense rend le solde négatif | EXPOSÉ |
-| ATK-04 | Injection SQL via category/description | BLOQUÉ |
-| ATK-05 | Montant float silencieusement tronqué | PARTIELLEMENT BLOQUÉ |
-| ATK-06 | Montant zéro ou négatif | BLOQUÉ |
-| ATK-07 | Transfert vers le même compte | BLOQUÉ |
-| ATK-08 | Transfert avec des fonds insuffisants | BLOQUÉ |
-| ATK-09 | Race condition sur dépense directe | EXPOSÉ |
-| ATK-10 | Accès aux données d'un autre compte (pas de propriété) | EXPOSÉ |
-| ATK-11 | Conversion des valeurs non booléennes de `recurring` | PARTIELLEMENT BLOQUÉ |
-| ATK-12 | ID de compte non numérique | PARTIELLEMENT BLOQUÉ |
+| ATK-01 | Pas d'authentification (tous les endpoints publics) | EXPOSED |
+| ATK-02 | Solde initial négatif | BLOCKED |
+| ATK-03 | Une dépense rend le solde négatif | EXPOSED |
+| ATK-04 | Injection SQL via category/description | BLOCKED |
+| ATK-05 | Montant float silencieusement tronqué | PARTIALLY BLOCKED |
+| ATK-06 | Montant zéro ou négatif | BLOCKED |
+| ATK-07 | Transfert vers le même compte | BLOCKED |
+| ATK-08 | Transfert avec des fonds insuffisants | BLOCKED |
+| ATK-09 | Race condition sur dépense directe | EXPOSED |
+| ATK-10 | Accès aux données d'un autre compte (pas de propriété) | EXPOSED |
+| ATK-11 | Conversion des valeurs non booléennes de `recurring` | PARTIALLY BLOCKED |
+| ATK-12 | ID de compte non numérique | PARTIALLY BLOCKED |
 
 **Vraies vulnérabilités à corriger avant la production** :
 1. **ATK-01 / ATK-10** — Ajouter l'authentification et la propriété des comptes par utilisateur

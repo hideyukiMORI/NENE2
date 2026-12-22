@@ -153,7 +153,7 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 |---|---|
 | Random (non-deterministic) assignment | The same user may get a different variant on each call, which makes the experience inconsistent |
 | No `UNIQUE(experiment_id, user_id)` | Concurrent assignments create duplicate rows; user ends up in multiple variants |
-| Allow assignment in `draft` or `stopped` status | Draft experiments have no valid variants; stopped experiments should not collect new data |
+| Allow assignment in `draft` or `stopped` status | Draft experiments may not have their final variants yet; stopped experiments should not collect new data |
 | Allow backward status transitions | `stopped → active` re-opens a closed experiment; contaminates historical data |
 | No weight validation (allow 0) | A total weight of zero causes a division by zero in the bucket calculation |
 | Compute CVR in the application from all rows | Requires fetching every row and looping over it; use SQL `GROUP BY` aggregation instead |

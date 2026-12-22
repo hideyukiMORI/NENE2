@@ -1,6 +1,6 @@
 # 操作指南：委托访问授权
 
-> **FT 参考**：FT282（`NENE2-FT/grantlog`）——委托访问授权：有范围（read/write/admin）的限时资源访问，UNIQUE(grantor, grantee, resource) + CHECK(grantor != grantee)，IDOR 返回 404，软删除撤销，使用次数追踪，GrantScope.satisfies() 权限层级，23 个测试 / 71 个断言全部通过。
+> **FT 参考**：FT282（`NENE2-FT/grantlog`）——委托访问授权：有范围（read/write/admin）的限时资源访问，UNIQUE(grantor, grantee, resource) + CHECK(grantor != grantee)，IDOR 返回 404，软删除撤销，使用次数追踪，GrantScope.satisfies() 权限层级，23 个测试 / 71 个断言 PASS。
 >
 > 另在 FT176 中进行了验证——原始实现。
 

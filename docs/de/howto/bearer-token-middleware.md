@@ -1,10 +1,10 @@
 # How-to: Bearer-Token-Middleware (JWT-Auth-Randfälle)
 
-> **FT-Referenz**: FT273 (`NENE2-FT/authlog`) — BearerTokenMiddleware JWT-Auth: alg=none-Ablehnung, Erkennung manipulierter Signaturen, exp/nbf-Durchsetzung, WWW-Authenticate-Header, Datenisolation pro `sub`-Claim, IDOR → 404, 18 Tests / 26 Assertions bestanden.
+> **FT-Referenz**: FT273 (`NENE2-FT/authlog`) — BearerTokenMiddleware JWT-Auth: alg=none-Ablehnung, Erkennung manipulierter Signaturen, exp/nbf-Durchsetzung, WWW-Authenticate-Header, Datenisolation pro `sub`-Claim, IDOR → 404, 18 Tests / 26 Assertions PASS.
 >
 > **VULN-Bewertung**: V-01 bis V-10 am Ende dieses Dokuments.
 
-Demonstriert die Verwendung von NENE2s `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) zum Schutz von Routen. Alle JWT-Validierungs-Randfälle werden von der Middleware behandelt; Controller empfangen dekodierte Claims nur über `nene2.auth.claims`.
+Demonstriert die Verwendung von NENE2s `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HS256) zum Schutz von Routen. Alle JWT-Validierungs-Randfälle werden von der Middleware behandelt; Controller empfangen dekodierte Claims nur über `nene2.auth.claims`.
 
 ---
 
@@ -42,11 +42,11 @@ Der `sub`-Claim ist die kanonische Benutzeridentität. Wird er als `owner_id` ve
 
 ## WWW-Authenticate-Header
 
-Bei 401 sendet die Middleware `WWW-Authenticate: Bearer realm="api"`.
+Bei 401 sendet die Middleware `WWW-Authenticate: Bearer realm="NENE2"` mit einem `error`-Code (`missing_token`, wenn kein Token gesendet wurde).
 Bei abgelaufenen Tokens enthält der Header `error="invalid_token"`:
 
 ```
-WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="..."
+WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description="..."
 ```
 
 RFC-6750-Konformität ermöglicht es Clients, zwischen "kein Token" und "ungültiges Token" zu unterscheiden.
@@ -58,14 +58,14 @@ RFC-6750-Konformität ermöglicht es Clients, zwischen "kein Token" und "ungült
 ### V-01 — alg=none-Algorithm-Substitution ✅ SAFE
 
 **Risiko**: Ein Angreifer erstellt ein JWT mit `"alg":"none"` und einem unsignierten Payload, der `sub: admin` beansprucht.
-**Befund**: SAFE — `LocalBearerTokenVerifier` akzeptiert nur HMAC-HS256. `alg=none`-Tokens werden bei der Signaturverifizierung abgelehnt; der Test `testWrongAlgorithmHeaderReturns401` bestätigt 401.
+**Befund**: SAFE — `LocalBearerTokenVerifier` akzeptiert nur HS256. `alg=none`-Tokens werden bei der Algorithmusprüfung abgelehnt; der Test `testWrongAlgorithmHeaderReturns401` bestätigt 401.
 
 ---
 
 ### V-02 — Signatur-Manipulation ✅ SAFE
 
 **Risiko**: Ein Angreifer fängt ein gültiges JWT ab und ändert den Payload (z. B. `sub` auf `admin`), behält aber Header und Originalsignatur bei.
-**Befund**: SAFE — Die HMAC-HS256-Signatur deckt `header.payload` ab. Jede Änderung macht den MAC ungültig; `testTamperedPayloadReturns401` bestätigt 401.
+**Befund**: SAFE — Die HS256-Signatur deckt `header.payload` ab. Jede Änderung macht den MAC ungültig; `testTamperedPayloadReturns401` bestätigt 401.
 
 ---
 
@@ -104,7 +104,7 @@ RFC-6750-Konformität ermöglicht es Clients, zwischen "kein Token" und "ungült
 
 ---
 
-### V-08 — IDOR: Datenzugriff auf andere Benutzer ✅ SAFE
+### V-08 — IDOR: Zugriff auf Daten anderer Benutzer ✅ SAFE
 
 **Risiko**: Benutzer A versucht, die Daten von Benutzer B zu lesen, indem er die Eintrags-ID kennt oder errät.
 **Befund**: SAFE — `findByIdAndOwner($id, $ownerId)` begrenzt die Suche auf den JWT-`sub`. Eine benutzerübergreifende Anfrage gibt 404 zurück (nicht 403), um nicht zu verraten, dass der Eintrag existiert.

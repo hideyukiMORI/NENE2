@@ -46,7 +46,7 @@ Pour les requêtes `POST` avec un corps JSON, NENE2 utilise `JsonRequestBodyPars
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-Si la requête comporte un `Content-Type: text/plain` explicite ou un autre type non-JSON similaire, le parser peut retourner un tableau vide. Cependant, si le corps est du JSON valide et que la requête ne comporte aucun en-tête `Content-Type`, le parser l'accepte :
+Le parser lui-même ne regarde pas `Content-Type` ; rejeter avec 415 un type non-JSON explicite tel que `text/plain` relève de l'application (voir [Négociation de contenu](content-negotiation.md) pour un middleware). Si le corps est du JSON valide et que la requête ne comporte aucun en-tête `Content-Type`, la requête est acceptée :
 
 ```
 POST /articles (pas de Content-Type, corps JSON) → 201 Created ✅
@@ -65,7 +65,7 @@ if ($title === '') {
 }
 ```
 
-Après `trim()`, une chaîne vide est traitée de la même façon qu'un champ manquant. L'erreur de validation retourne un tableau `errors` structuré avec les clés `field`, `code` et `message` — une extension standard de la RFC 9457.
+Après `trim()`, une chaîne vide est traitée de la même façon qu'un champ manquant. L'erreur de validation retourne un tableau `errors` structuré avec les clés `field`, `code` et `message` — un membre d'extension, ce que la RFC 9457 autorise.
 
 ## Forme de la réponse
 

@@ -1,6 +1,6 @@
 # 操作指南：地理位置 API
 
-> **FT 参考**：FT296（`NENE2-FT/geoloclog`）——地理位置 API：Haversine 距离计算，坐标校验（纬度 ±90，经度 ±180），带边界框预过滤的附近搜索，最大半径限制（20,000 km），倒置边界框防护，ATK-01 至 ATK-12 全部阻断，25 个测试 / 40 个断言全部通过。
+> **FT 参考**：FT296（`NENE2-FT/geoloclog`）——地理位置 API：Haversine 距离计算，坐标校验（纬度 ±90，经度 ±180），带边界框预过滤的附近搜索，最大半径限制（20,000 km），倒置边界框防护，ATK-01 至 ATK-12 全部 BLOCKED，25 个测试 / 40 个断言 PASS。
 
 本指南展示如何构建支持坐标校验、邻近搜索（nearby）和边界框搜索的地点/位置 API。
 
@@ -107,7 +107,7 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 ```
 
 两阶段搜索：
-1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — 利用索引的快速预过滤。
+1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — 快速预过滤（对于大表，请在坐标列上添加索引）。
 2. PHP Haversine 精确距离检查——过滤掉边界框的角落部分。
 
 `clampRadius()` 将半径限制在 20,000 km（地球周长的一半）以内，因此任意大的半径都不会导致崩溃。
@@ -256,7 +256,7 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 | 反模式 | 风险 |
 |--------|------|
 | 无坐标范围校验 | 接受 `latitude=999`；Haversine 返回 NaN 或无意义距离 |
-| 接受 `"NaN"` 字符串作为坐标 | PHP 中 `is_numeric("NaN")` 为 false，但 `(float)"NaN"` 为 `NAN`；始终先检查 `is_numeric()` |
+| 接受 `"NaN"` 字符串作为坐标 | PHP 中 `is_numeric("NaN")` 为 false，但 `(float)"NaN"` 为 `0.0`，看起来像有效坐标；始终先检查 `is_numeric()` |
 | 无最大半径限制 | `radius_km=999999999` 会引发全表扫描；开销高昂的边界框查询可导致 DoS |
 | 跳过边界框预过滤 | Haversine 在所有行上运行；每次附近查询 O(n) |
 | 允许倒置边界框 | `min_lat > max_lat` 静默返回空结果或导致意外行为 |

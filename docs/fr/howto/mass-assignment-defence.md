@@ -131,7 +131,7 @@ public function create(CreateUserInput $input): User
 
 ---
 
-## ATK — Test d'attaque mentalité cracker (FT256)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT256)
 
 ### ATK-01 — Escalade de privilèges : injecter `role: "admin"` dans le corps
 
@@ -327,7 +327,7 @@ public function create(CreateUserInput $input): User
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`mass-assignment.md`](mass-assignment.md) — vue d'ensemble des patterns de défense contre la mass assignment
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — requêtes scopées par propriétaire pour prévenir l'IDOR

@@ -1,6 +1,6 @@
 # 操作指南：PII 脱敏 API
 
-> **FT 参考**：FT297（`NENE2-FT/masklog`）——PII 脱敏：邮箱/电话/姓名部分脱敏，基于角色的原始数据访问（仅管理员）并强制记录 X-Accessor 审计轨迹，不可变审计日志，V-01~V-12 全部 SAFE，24 个测试 / 49 个断言全部通过。
+> **FT 参考**：FT297（`NENE2-FT/masklog`）——PII 脱敏：邮箱/电话/姓名部分脱敏，基于角色的原始数据访问（仅管理员）并强制记录 X-Accessor 审计轨迹，不可变审计日志，V-01~V-12 全部 SAFE，24 个测试 / 49 个断言 PASS。
 
 本指南展示如何构建默认脱敏 PII（个人身份信息）的客户数据 API，只向授权角色授予完整访问权限，并记录审计轨迹。
 
@@ -184,7 +184,7 @@ public function register(Router $router): void
 ### V-10 — XSS 载荷作为字面量存储 ✅ SAFE
 
 **风险**：`"name": "<script>alert(1)</script>"` 在浏览器中执行。
-**结论**：SAFE——API 返回 `application/json`；JSON 编码转义 `<` 和 `>`。API 层不渲染 HTML。
+**结论**：SAFE——API 返回 `application/json`，浏览器不会将其渲染为 HTML。JSON 编码不会转义 `<` 和 `>`。API 层不渲染 HTML。
 
 ---
 

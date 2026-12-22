@@ -1,6 +1,6 @@
 # How-to: Webhook-Zustellungssystem
 
-> **FT-Referenz**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook-Zustellungssystem: SSRF-Schutz via UrlValidator (nur HTTPS, private-IP-Blocklist, CRLF-Injection-Prävention), HMAC-SHA256-Signatur mit Timestamp-Bindung, Secret als SHA-256-Hash gespeichert (niemals Klartext), Secret nicht in GET-Antworten zurückgegeben, deaktivierte Endpunkte überspringen Zustellung, Event-Typ-Isolation, ATK-01 bis ATK-12 alle BLOCKED, 31 Tests / 47 Assertions BESTANDEN.
+> **FT-Referenz**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook-Zustellungssystem: SSRF-Schutz via UrlValidator (nur HTTPS, private-IP-Blocklist, CRLF-Injection-Prävention), HMAC-SHA256-Signatur mit Timestamp-Bindung, Secret als SHA-256-Hash gespeichert (niemals Klartext), Secret nicht in GET-Antworten zurückgegeben, deaktivierte Endpunkte überspringen Zustellung, Event-Typ-Isolation, ATK-01 bis ATK-12 alle BLOCKED, 31 Tests / 47 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Webhook-Zustellungssystem aufgebaut wird, bei dem Webhook-Secrets geschützt sind, URLs gegen SSRF-Angriffe validiert werden und Payloads mit Timestamps signiert werden, um Replay-Angriffe zu verhindern.
 
@@ -114,7 +114,7 @@ final class WebhookSigner
 }
 ```
 
-Das Signaturformat `sha256=<hex>` ist dasselbe Muster wie bei GitHub-Webhooks. Der **Timestamp ist im signierten Inhalt enthalten** (`timestamp.body`) — das verhindert Replay-Angriffe: eine zum Zeitpunkt T abgefangene Signatur kann zum Zeitpunkt T+1h nicht erneut verwendet werden.
+Das Signaturformat `sha256=<hex>` ist dasselbe Muster wie bei GitHub-Webhooks. Der **Timestamp ist im signierten Inhalt enthalten** (`timestamp.body`) — damit können Empfänger Replay-Angriffe verhindern: Wenn sie alte Timestamps ablehnen, kann eine zum Zeitpunkt T abgefangene Signatur zum Zeitpunkt T+1h nicht erneut verwendet werden.
 
 ## Secret-Speicherung — Hash, niemals Klartext
 
@@ -146,7 +146,7 @@ return $this->json->create([
 ]);
 ```
 
-## Deaktivierter Endpoint überspringen
+## Deaktivierte Endpunkte überspringen
 
 ```php
 // Dispatch-Handler
@@ -245,7 +245,7 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 ### ATK-11 — Replay-Angriff (erfasste Signatur) 🚫 BLOCKED
 
 **Attack**: Signierten Webhook erfassen und später mit derselben Signatur erneut senden.
-**Result**: BLOCKED — Signatur ist `HMAC(timestamp.body, secret)`. Timestamp ändert sich pro Zustellung; alte Signatur passt nicht zum neuen Timestamp.
+**Result**: BLOCKED — Signatur ist `HMAC(timestamp.body, secret)`. Der Timestamp ist signiert, daher kann ein Angreifer ihn nicht erneuern, und ein Empfänger, der alte Timestamps ablehnt, weist den Replay zurück.
 
 ---
 
@@ -274,11 +274,11 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 | ATK-12 | Gefälschte Signatur | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator blockiert alle SSRF-Vektoren. Ein Timestamp-gebundener HMAC verhindert Replays. Secret als Hash gespeichert, nach Erstellung nicht mehr zurückgegeben.
+UrlValidator blockiert alle oben getesteten SSRF-Vektoren. Ein Timestamp-gebundener HMAC ermöglicht es Empfängern, Replays abzulehnen. Secret als Hash gespeichert, nach Erstellung nicht mehr zurückgegeben.
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |-------------|--------|

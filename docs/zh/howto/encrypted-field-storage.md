@@ -224,7 +224,7 @@ $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 位十六进制 → 32 字
 ```
 
 **两个独立密钥：**
-- `encKey`——AES-256-GCM。可轮换：用新密钥重新加密行，更新版本前缀。
+- `encKey`——AES-256-GCM。可轮换：用新密钥重新加密所有行。
 - `indexKey`——HMAC-SHA256。轮换时需要重新哈希所有索引，无法单独轮换。
 
 ---
@@ -232,7 +232,7 @@ $indexKey = hex2bin(getenv('VAULT_INDEX_KEY')); // 64 位十六进制 → 32 字
 ## 测试结果（FT187）
 
 ```
-51 个测试 / 110 个断言——全部通过
+51 个测试 / 110 个断言——全部 PASS
 PHPStan level 8——无错误
 PHP CS Fixer——干净
 ```
@@ -253,7 +253,7 @@ PHP CS Fixer——干净
 
 对 `NENE2-FT/encryptlog` 在字段加密威胁模型下的安全评估。
 
-### V-01 — 密钥管理：环境变量加载 ✅ SAFE
+### V-01 — 密钥管理：环境变量加载 ✅ BLOCKED
 
 **威胁**：加密密钥提交到版本控制系统或硬编码在源码中。
 **缓解**：密钥通过 `ConfigLoader` 中的 `getenv()` 加载，启动时验证长度。`.env` 文件已添加到 git 忽略列表。源码中不存在密钥材料。
@@ -261,7 +261,7 @@ PHP CS Fixer——干净
 
 ---
 
-### V-02 — Nonce 重用（GCM） ✅ SAFE
+### V-02 — Nonce 重用（GCM） ✅ BLOCKED
 
 **威胁**：如果相同 nonce 在同一密钥下被使用两次，GCM 会失去所有机密性和真实性保证。
 **缓解**：每次调用 `encrypt()` 时，内部都会调用 `random_bytes(12)`。96 位 nonce 空间和 `random_bytes()` 使碰撞概率在任何实际使用量下都可忽略不计（每密钥生命周期少于 2^32 次加密是安全上限）。
@@ -269,7 +269,7 @@ PHP CS Fixer——干净
 
 ---
 
-### V-03 — 认证标签验证 ✅ SAFE
+### V-03 — 认证标签验证 ✅ BLOCKED
 
 **威胁**：密文篡改未被检测到；攻击者通过翻转比特位来操纵解密后的明文。
 **缓解**：`openssl_decrypt()` 在返回明文前验证 16 字节 GCM 认证标签。任何单比特修改都会使其返回 `false`，`FieldCrypto::decrypt()` 将其转换为抛出 `\RuntimeException`。应用捕获并返回 `500`；不暴露任何部分明文。
@@ -285,7 +285,7 @@ PHP CS Fixer——干净
 
 ---
 
-### V-05 — 盲索引碰撞 / 离线字典攻击 ✅ SAFE
+### V-05 — 盲索引碰撞 / 离线字典攻击 ✅ BLOCKED
 
 **威胁**：攻击者离线构建 `blindIndex(candidate)` 值的字典，并与 `email_idx` 列进行比较。
 **缓解**：使用 256 位密钥的 HMAC-SHA256。没有 `VAULT_INDEX_KEY`，预计算任何索引值在计算上不可行。盲索引仅支持精确匹配（`WHERE email_idx = ?`）；不支持通配符或子字符串搜索。
@@ -302,7 +302,7 @@ PHP CS Fixer——干净
 
 ---
 
-### V-07 — 更新/删除时的 IDOR ✅ SAFE
+### V-07 — 更新/删除时的 IDOR ✅ BLOCKED
 
 **威胁**：已认证的用户修改另一用户的加密记录。
 **缓解**：所有写查询都包含 `AND user_id = :user_id`。如果记录属于不同用户，`rowCount()` 返回 0，控制器返回 404。攻击者只知道记录（对他们而言）不存在。
@@ -318,7 +318,7 @@ PHP CS Fixer——干净
 
 ---
 
-### V-09 — 盲索引时序比较 ✅ SAFE
+### V-09 — 盲索引时序比较 ✅ BLOCKED
 
 **威胁**：用 `===` 比较来自不受信来源的 `email_idx` 与存储值时，逐字符泄露时序信息。
 **缓解**：`findByEmail()` 将计算的盲索引作为 SQL 参数传递。比较在 SQLite 的 B 树索引查找内部进行，从 PHP 层面看不是时序预言机。PHP 端不发生盲索引值的字符串比较。
@@ -341,17 +341,17 @@ PHP CS Fixer——干净
 
 | ID | 威胁 | 状态 |
 |----|------|------|
-| V-01 | 密钥提交到版本控制 | ✅ SAFE |
-| V-02 | Nonce 重用（GCM） | ✅ SAFE |
-| V-03 | 接受被篡改的密文 | ✅ SAFE |
+| V-01 | 密钥提交到版本控制 | ✅ BLOCKED |
+| V-02 | Nonce 重用（GCM） | ✅ BLOCKED |
+| V-03 | 接受被篡改的密文 | ✅ BLOCKED |
 | V-04 | 响应中泄露解密错误详情 | ⚠️ EXPOSED |
-| V-05 | 盲索引离线字典攻击 | ✅ SAFE |
+| V-05 | 盲索引离线字典攻击 | ✅ BLOCKED |
 | V-06 | 端点无认证 | ⚠️ EXPOSED |
-| V-07 | 更新/删除时的 IDOR | ✅ SAFE |
+| V-07 | 更新/删除时的 IDOR | ✅ BLOCKED |
 | V-08 | 密钥轮换 / 重新加密缺口 | ⚠️ EXPOSED |
-| V-09 | 盲索引时序比较 | ✅ SAFE |
+| V-09 | 盲索引时序比较 | ✅ BLOCKED |
 | V-10 | 解密数据出现在日志/异常中 | ⚠️ EXPOSED |
 
-**得分**：6 SAFE，4 EXPOSED。
+**得分**：6 BLOCKED，4 EXPOSED。
 
 四项暴露分别涉及密钥轮换策略（V-08）、认证（V-06，有意限定 FT 范围）、错误详情泄露（V-04）和日志卫生（V-10）。这些都不是 AES-256-GCM 或盲索引密码设计的缺陷——而是在生产使用前必须解决的运维和集成方面的缺口。

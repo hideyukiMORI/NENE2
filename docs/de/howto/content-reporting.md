@@ -69,7 +69,7 @@ if ($reason === null) {
 }
 ```
 
-## Idempotente Berichtseinreichung
+## Idempotentes Einreichen von Meldungen
 
 Wenn ein Benutzer denselben Artikel bereits gemeldet hat, wird die vorhandene Meldung mit 200 zurückgegeben (nicht 201):
 
@@ -130,7 +130,7 @@ if (!$isModerator && !$isReporter) {
 
 Melder können ihre eigenen Meldungen einsehen, um den Status zu verfolgen. Moderatoren sehen alle Meldungen.
 
-## Lösung mit Prüfpfad
+## Erledigung mit Prüfpfad
 
 ```php
 $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $note);

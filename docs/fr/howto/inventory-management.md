@@ -56,7 +56,7 @@ public function adjust(int $id, int $delta, string $reason): string
     $newQty = (int) $item['quantity'] + $delta;
     if ($newQty < 0) return 'insufficient_stock'; // → 409
 
-    // Mise à jour atomique + log
+    // Mise à jour + log (envelopper les deux dans une transaction en production)
     $this->pdo->prepare(
         'UPDATE items SET quantity = :qty, updated_at = :now WHERE id = :id'
     )->execute([':qty' => $newQty, ':now' => $now, ':id' => $id]);
@@ -98,4 +98,4 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **Vérifications strictes `is_int()`** : price_cents, quantity, delta — rejette les floats du JSON
 - **`ctype_digit()`** : Validation d'entier sans risque de ReDoS pour les ID de chemin
 - **Pattern SKU** : `/\A[A-Z0-9\-]{1,32}\z/` bloque les tentatives d'injection SQL
-- **Opérations atomiques** : mise à jour + insertion de log en séquence (dans une seule connexion)
+- **Écritures séquentielles** : mise à jour, puis insertion de log, sur une seule connexion (envelopper les deux dans une transaction pour les rendre atomiques)

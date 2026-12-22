@@ -75,7 +75,7 @@ $items = $this->repo->listByUser($userId, $collection);
 
 Une collection `null` retourne tous les marque-pages ; une chaîne non vide filtre sur cette collection.
 
-## La suppression retourne 204 vs 404
+## La suppression retourne 204 ou 404
 
 - `204 No Content` — le marque-page existait et a été supprimé
 - `404 Not Found` — le marque-page n'existait pas
@@ -94,7 +94,7 @@ return $this->responseFactory->createEmpty(204);
 
 ## Schéma MySQL
 
-MySQL nécessite `ENGINE=InnoDB` et la syntaxe `AUTO_INCREMENT` explicites :
+MySQL utilise le mot-clé `AUTO_INCREMENT` ; `ENGINE=InnoDB` (le moteur par défaut) est indiqué explicitement car les clés étrangères en dépendent :
 
 ```sql
 CREATE TABLE bookmarks (

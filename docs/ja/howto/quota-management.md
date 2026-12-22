@@ -305,7 +305,7 @@ SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
 UPDATE quota_usage SET usage = usage + 1 WHERE ...;
 COMMIT;
 ```
-または PostgreSQL で `UPDATE ... SET usage = CASE WHEN usage < ? THEN usage + 1 ELSE usage END RETURNING usage` を使ってください。
+または PostgreSQL で `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage` を使ってください。行が返されなければ、クォータを超過しています。
 
 ---
 

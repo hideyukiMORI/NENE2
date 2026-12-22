@@ -1,4 +1,4 @@
-# How-to: Einmalige-Geheimnisse-API und ATK-01~12 Cracker-Angriffstest
+# How-to: API für Einmal-Geheimnisse und Cracker-Angriffstest (ATK-01 bis ATK-12)
 
 > **NENE2 Field Trial 184** — Cracker-Angriffstest-Zyklus (ATK-01~12).
 > Das Token IST das Credential. Atomarer Verbrauch verhindert Race Conditions.
@@ -7,7 +7,7 @@
 
 ## Was dieser Trial beweist
 
-Ein Einmal-Geheimnis speichert eine verschlüsselte Nachricht, die nur einmal gelesen werden kann. Nach dem ersten erfolgreichen Lesen wird das Geheimnis dauerhaft verbraucht.
+Ein Einmal-Geheimnis speichert eine Nachricht, die nur einmal gelesen werden kann. Nach dem ersten erfolgreichen Lesen wird das Geheimnis dauerhaft verbraucht.
 
 Sicherheitsanforderungen:
 1. **256-Bit-Token-Entropie** — Brute Force ist rechnerisch nicht machbar
@@ -91,7 +91,7 @@ $token = bin2hex(random_bytes(32)); // 64 Hex-Zeichen = 32 Bytes = 256 Bits
 ```
 
 - `random_bytes()` verwendet das OS-CSPRNG (äquivalent zu `/dev/urandom`)
-- 2^256 Tokens bei 10^12 Versuchen/Sekunde ≈ 10^60 Jahre für einen Brute-Force-Angriff
+- 2^256 Tokens bei 10^12 Versuchen/Sekunde ≈ 10^57 Jahre für einen Brute-Force-Angriff
 - Tokens sind in der DB eindeutig (`UNIQUE`-Constraint)
 
 ---

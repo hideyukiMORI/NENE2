@@ -84,7 +84,7 @@ public function isUsed(): bool
 }
 ```
 
-## Ablauf
+## Ablaufzeit
 
 Ablauf sowohl bei GET (Status-Check) als auch bei POST (Abschluss) erzwingen. Ablauf immer vor `isUsed()` prüfen:
 

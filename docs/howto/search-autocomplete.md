@@ -1,21 +1,21 @@
 ---
-title: "全文検索・オートコンプリート API の実装ガイド"
+title: "Full-Text Search and Autocomplete API Implementation Guide"
 category: api-design
 tags: [search, autocomplete, full-text-search, like-query]
 difficulty: intermediate
 related: [sqlite-fts5-search, use-fts5-search, dynamic-filter-query]
 ---
 
-# 全文検索・オートコンプリート API の実装ガイド
+# Full-Text Search and Autocomplete API Implementation Guide
 
-## 概要
+## Overview
 
-このガイドでは NENE2 を使って全文検索とオートコンプリートエンドポイントを実装する方法を説明します。
-LIKE 検索による複数フィールド横断検索・関連度スコアリング・プレフィックス補完を REST API として提供します。
+This guide explains how to implement full-text search and autocomplete endpoints with NENE2.
+It provides cross-field search using LIKE, relevance scoring, and prefix completion as a REST API.
 
 ---
 
-## DB スキーマ
+## Database Schema
 
 ```sql
 CREATE TABLE products (
@@ -30,34 +30,34 @@ CREATE TABLE products (
 
 ---
 
-## エンドポイント設計
+## Endpoint Design
 
-| メソッド | パス | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/search` | 全文検索 |
-| GET | `/autocomplete` | 名前プレフィックス補完 |
+| GET | `/search` | Full-text search |
+| GET | `/autocomplete` | Name prefix completion |
 
-### クエリパラメータ
+### Query Parameters
 
 **GET /search**
 
-| パラメータ | 必須 | デフォルト | 説明 |
+| Parameter | Required | Default | Description |
 |---|---|---|---|
-| `q` | ✓ | — | 検索クエリ（2〜100 文字） |
-| `category` | — | — | カテゴリフィルタ |
-| `limit` | — | 10 | 最大 50 |
-| `offset` | — | 0 | ページネーション |
+| `q` | ✓ | — | Search query (2 to 100 characters) |
+| `category` | — | — | Category filter |
+| `limit` | — | 10 | Maximum 50 |
+| `offset` | — | 0 | Pagination |
 
 **GET /autocomplete**
 
-| パラメータ | 必須 | デフォルト | 説明 |
+| Parameter | Required | Default | Description |
 |---|---|---|---|
-| `q` | ✓ | — | プレフィックス（2〜100 文字） |
-| `limit` | — | 5 | 最大 10 |
+| `q` | ✓ | — | Prefix (2 to 100 characters) |
+| `limit` | — | 5 | Maximum 10 |
 
 ---
 
-## 実装
+## Implementation
 
 ### SearchRepository
 
@@ -129,7 +129,7 @@ class SearchRepository
 }
 ```
 
-### RouteRegistrar（抜粋）
+### RouteRegistrar (excerpt)
 
 ```php
 public function register(Router $router): void
@@ -168,17 +168,17 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ---
 
-## 設計のポイント
+## Design Notes
 
-### LIKE の特殊文字エスケープ
+### Escaping LIKE Special Characters
 
-`%` と `_` は SQL の LIKE ワイルドカード。ユーザー入力をそのまま渡すと意図しない全件マッチや SQL インジェクションに近い挙動が起きる。
+`%` and `_` are SQL LIKE wildcards. Passing user input through as is causes unintended matches on every row and behavior close to SQL injection.
 
 ```php
-// NG: ユーザーが "%_" を入力すると全件ヒット
+// NG: every row matches if the user enters "%_"
 $this->db->fetchAll('SELECT * FROM products WHERE name LIKE ?', ['%' . $query . '%']);
 
-// OK: 特殊文字をエスケープする
+// OK: escape the special characters
 private function escapeLike(string $value): string
 {
     return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
@@ -186,17 +186,17 @@ private function escapeLike(string $value): string
 // SQL: WHERE name LIKE ? ESCAPE '!'
 ```
 
-エスケープ文字には `!` を使うことでバックスラッシュのエスケープ地獄（SQL/PHP 二重エスケープ）を避ける。
+Using `!` as the escape character avoids backslash escaping hell (double escaping in SQL and PHP).
 
-### 関連度スコアリング
+### Relevance Scoring
 
-LIKE 検索は全件に同じ重みを与えるが、`CASE WHEN` で簡易スコアを付ける:
+A LIKE search gives every row the same weight, so `CASE WHEN` is used to add a simple score:
 
-| スコア | 条件 | 例 |
+| Score | Condition | Example |
 |---|---|---|
-| 0 | 名前が完全一致 | "Apple iPhone 15" を "apple iphone 15" で検索 |
-| 1 | 名前が前方一致 | "Apple" で始まる商品 |
-| 2 | 名前・説明・カテゴリに含む | 説明文に "ergonomic" を含む |
+| 0 | Name matches exactly | Searching for "Apple iPhone 15" with "apple iphone 15" |
+| 1 | Name starts with the query | Products starting with "Apple" |
+| 2 | Contained in the name, description, or category | Description contains "ergonomic" |
 
 ```sql
 CASE WHEN LOWER(name) = ? THEN 0
@@ -205,25 +205,25 @@ CASE WHEN LOWER(name) = ? THEN 0
 END AS relevance
 ```
 
-パラメータは `[$lq (完全一致用文字列), $prefix (前方一致パターン), ...WHERE句パラメータ, $limit, $offset]` の順で渡す。
+Pass the parameters in the order `[$lq (exact-match string), $prefix (prefix-match pattern), ...WHERE clause parameters, $limit, $offset]`.
 
-### オートコンプリートは前方一致のみ
+### Autocomplete Uses Prefix Matching Only
 
-検索（`%query%`）とオートコンプリート（`query%`）は用途が異なる。
-オートコンプリートで「含む」検索を返すと予測変換として不自然になる。
+Search (`%query%`) and autocomplete (`query%`) serve different purposes.
+Returning "contains" matches from autocomplete feels unnatural as predictive input.
 
 ```php
-// 前方一致のみ: "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
+// Prefix match only: "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
 $rows = $this->db->fetchAll(
     "SELECT DISTINCT name FROM products WHERE LOWER(name) LIKE ? ESCAPE '!' ORDER BY name ASC LIMIT ?",
     [$escaped . '%', $limit]
 );
-// "Green Apple Juice" は "Apple" で始まらないので含まれない
+// "Green Apple Juice" does not start with "Apple", so it is not included
 ```
 
-### limit クランプ
+### Clamping limit
 
-クライアントが任意の limit を送れると全件取得が可能になる。必ずサーバー側でクランプする。
+If clients can send any limit, they can fetch every row. Always clamp it on the server side.
 
 ```php
 private function clamp(int $value, int $min, int $max): int
@@ -231,24 +231,24 @@ private function clamp(int $value, int $min, int $max): int
     return max($min, min($max, $value));
 }
 
-// 検索: max 50 / オートコンプリート: max 10
+// Search: max 50 / autocomplete: max 10
 $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 ```
 
-### SQLite vs MySQL/PostgreSQL の全文検索
+### Full-Text Search in SQLite vs MySQL/PostgreSQL
 
-| 手法 | 適用 | 特徴 |
+| Technique | Applies to | Characteristics |
 |---|---|---|
-| `LIKE '%query%'` | SQLite / MySQL / PgSQL | 小〜中規模。インデックス効かない（前方一致 `LIKE 'q%'` はインデックス有効） |
-| SQLite FTS5 仮想テーブル | SQLite | 高速全文検索。トークナイザ設定・ランキング内蔵 |
-| MySQL FULLTEXT | MySQL | `MATCH ... AGAINST` で AND/OR/フレーズ検索 |
-| PostgreSQL `tsvector` | PgSQL | GIN インデックス・言語ステミング対応 |
+| `LIKE '%query%'` | SQLite / MySQL / PgSQL | Small to medium scale. Cannot use an index (the prefix match `LIKE 'q%'` can) |
+| SQLite FTS5 virtual table | SQLite | Fast full-text search. Configurable tokenizer and built-in ranking |
+| MySQL FULLTEXT | MySQL | AND/OR/phrase search with `MATCH ... AGAINST` |
+| PostgreSQL `tsvector` | PgSQL | GIN index and language stemming support |
 
-プロトタイプや小規模なら LIKE で十分。数十万行以上では FTS に移行すること。
+LIKE is sufficient for prototypes and small-scale use. Move to FTS at several hundred thousand rows or more.
 
 ---
 
-## レスポンス例
+## Example Responses
 
 ### GET /search?q=apple&category=Electronics
 
@@ -292,7 +292,7 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 }
 ```
 
-### GET /search?q=a （q が短すぎる → 422）
+### GET /search?q=a (q is too short → 422)
 
 ```json
 {
@@ -305,6 +305,6 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 ---
 
-## 参照実装
+## Reference Implementation
 
-`../NENE2-FT/searchlog/` — FT157 フィールドトライアル（22 テスト）
+`../NENE2-FT/searchlog/` — FT157 field trial (22 tests)

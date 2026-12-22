@@ -67,7 +67,7 @@ private function get(ServerRequestInterface $request): ResponseInterface
 $now = (new \DateTimeImmutable())->format('Y-m-d\TH:i:s\Z'); // ✅ 2026-05-21T12:00:00Z
 ```
 
-HTTP 標準の `Sat, 21 May 2026 12:00:00 GMT` フォーマットは正しくソートされません — このヘルパーには使用しないでください。
+HTTP 標準の `Thu, 21 May 2026 12:00:00 GMT` フォーマットは正しくソートされません — このヘルパーには使用しないでください。
 
 ### 304 にはボディがない
 

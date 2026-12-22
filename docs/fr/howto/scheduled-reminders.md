@@ -124,7 +124,7 @@ de comparer — donc `2026-06-01T09:00:00+09:00` (00:00 UTC) est correctement tr
 
 ---
 
-## Prévention IDOR : recherche scopée par propriété
+## Prévention IDOR : recherche limitée au propriétaire
 
 Toutes les opérations qui touchent un rappel spécifique utilisent `WHERE id = ? AND user_id = ?` :
 
@@ -267,7 +267,7 @@ qui s'exécuterait en tant que tâche planifiée en dehors du serveur HTTP.
 
 ---
 
-## Howtos connexes
+## Guides associés
 
 - [`iso-datetime-validation.md`](iso-datetime-validation.md) — Patterns de validation de datetime ISO 8601
 - [`content-scheduling.md`](content-scheduling.md) — Publication programmée avec `publish_at` futur

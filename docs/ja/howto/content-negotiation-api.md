@@ -46,7 +46,7 @@ JSON ボディを持つ `POST` リクエストには、NENE2 は `JsonRequestBod
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-リクエストに `Content-Type: text/plain` や類似の JSON ではない型が明示されている場合、パーサーは空配列を返すことがあります。一方、`Content-Type` ヘッダーがまったく付いていない有効な JSON ボディは、パーサーが受け入れます。
+パーサー自体は `Content-Type` を参照しません。`text/plain` のように JSON ではない型が明示されたリクエストを 415 で拒否するかどうかは、アプリケーション側の責任です（ミドルウェアの例は[コンテントネゴシエーション](content-negotiation.md)を参照）。ボディが有効な JSON で、`Content-Type` ヘッダーがまったく付いていないリクエストは受け入れられます:
 
 ```
 POST /articles (Content-Type なし、JSON ボディ) → 201 Created ✅
@@ -65,7 +65,7 @@ if ($title === '') {
 }
 ```
 
-`trim()` 後、空文字列はフィールド未指定と同じ扱いになります。バリデーションエラーは `field` / `code` / `message` キーを持つ構造化された `errors` 配列を返します — 標準的な RFC 9457 拡張です。
+`trim()` 後、空文字列はフィールド未指定と同じ扱いになります。バリデーションエラーは `field` / `code` / `message` キーを持つ構造化された `errors` 配列を返します — RFC 9457 が認めている拡張メンバーです。
 
 ## レスポンス形状
 

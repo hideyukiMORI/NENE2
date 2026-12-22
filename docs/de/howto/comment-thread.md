@@ -45,7 +45,7 @@ Die Antwort enthält `total` (Anzahl aller Kommentare für die Ressource), `limi
 }
 ```
 
-## Limit-Begrenzung
+## Begrenzung von limit und offset
 
 Ungültige limit/offset-Werte fallen stillschweigend auf die Standardwerte zurück, und Werte außerhalb des zulässigen Bereichs werden auf den jeweiligen Grenzwert gesetzt:
 
@@ -62,7 +62,7 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 
 `ctype_digit()` wird anstelle eines regulären Ausdrucks verwendet, um ReDoS über den Query-String zu vermeiden.
 
-## IDOR: Nur-Autor-Löschung
+## IDOR: Löschen nur durch den Autor
 
 Nicht-Admin-Benutzer können nur ihre eigenen Kommentare löschen. Der Versuch, den Kommentar eines anderen Benutzers zu löschen, wird mit 404 beantwortet (nicht mit 403):
 

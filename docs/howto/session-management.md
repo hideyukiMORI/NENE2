@@ -27,7 +27,7 @@ Security guarantees demonstrated:
 |---|---|
 | IDOR prevention | All mutations are scoped with `WHERE token = ? AND user_id = ?` |
 | Mass assignment | `token`, `user_id`, `created_at`, `revoked_at` set server-side only |
-| Timing oracle | Generic 404 for all failures — no ownership leak |
+| Ownership oracle | Generic 404 for all failures — no ownership leak |
 | Integer overflow | `V::queryInt()` 18-digit strlen guard |
 | Type confusion | `V::str()` rejects non-string `device_name`/`ip_address` |
 | Token entropy | `bin2hex(random_bytes(32))` — 256-bit, 64 hex chars |
@@ -157,7 +157,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
         return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
-    return $this->responseFactory->create([], 204);
+    return $this->responseFactory->createEmpty(204);
 }
 ```
 
@@ -228,7 +228,7 @@ PHPStan level 8 — no errors
 PHP CS Fixer — clean
 ```
 
-VULN-A through VULN-L coverage:
+VULN-A through VULN-L coverage (G, J, and K are not covered here):
 
 | Vuln | Pattern | Test |
 |---|---|---|

@@ -1,6 +1,6 @@
 # 操作指南：订单管理 API
 
-> **FT 参考**：FT274（`NENE2-FT/orderlog`）——订单管理：带 SKU 校验的行项目、total_cents 自动计算、状态生命周期（pending→confirmed→shipped→delivered，或在交付前变为 cancelled）、IDOR → 404、管理员可绕过归属限制、取消冲突检测，36 个测试全部通过。
+> **FT 参考**：FT274（`NENE2-FT/orderlog`）——订单管理：带 SKU 校验的行项目、total_cents 自动计算、状态生命周期（pending→confirmed→shipped→delivered，或在交付前变为 cancelled）、IDOR → 404、管理员可绕过归属限制、取消冲突检测，36 个测试 PASS。
 >
 > 同样已在 FT215（`NENE2-FT/orderlog` 的前身）中验证——模式相同，实现更早。
 
@@ -10,7 +10,7 @@
 
 - 创建含行项目的订单（SKU + 数量 + 单价）
 - 从行项目自动计算总金额
-- 状态生命周期：`pending → confirmed → shipped → delivered → cancelled`
+- 状态生命周期：`pending → confirmed → shipped → delivered`，在 `delivered` 之前的任何状态都可以转为 `cancelled`
 - 用户范围的 IDOR 保护（返回 404 而非 403，以隐藏资源是否存在）
 - 管理员可绕过归属限制，执行跨用户操作
 - 带冲突检测的原子取消（不能取消已 `cancelled` 或 `delivered` 的订单）

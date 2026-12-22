@@ -117,7 +117,7 @@ $this->audit->record($actorId, 'created', 'task', $task->id, [
 ]);
 ```
 
-### 更新 — 差分可視性のために変更前後を記録する
+### 更新 — 差分がわかるように変更前後を記録する
 
 ```php
 $before = $this->tasks->findById($id);
@@ -253,7 +253,7 @@ GET /audit?limit=20&offset=40
 
 ## ダミーハッシュは実際の Argon2id ハッシュでなければならない
 
-ダミーハッシュの形式が不正だと、`password_verify()` は即座に（KDF を実行せずに）`false` を返します。その結果、約 20,000 倍のタイミング差が生じ、攻撃者が有効なメールアドレスを列挙できるようになります。
+ダミーハッシュの形式が不正だと、`password_verify()` は即座に（KDF を実行せずに）`false` を返します。その結果、約 180,000 倍のタイミング差が生じ、攻撃者が有効なメールアドレスを列挙できるようになります。
 
 ```php
 // ❌ 不正 — KDF がスキップされ、~0.001ms で false を返す
@@ -281,14 +281,14 @@ Header: {"alg":"none","typ":"JWT"}
 Payload: {"sub":1,"email":"admin@x.com","iat":9999999999,"exp":9999999999}
 Signature: （空）
 ```
-**結果**: `LocalBearerTokenVerifier` は設定されたシークレットに対して HMAC-HS256 を使用して検証します。有効な署名のないトークンは拒否されます — `alg:none` は受け入れられません。→ **401 Unauthorized**
+**結果**: `LocalBearerTokenVerifier` は設定されたシークレットに対して HS256 を使用して検証します。有効な署名のないトークンは拒否されます — `alg:none` は受け入れられません。→ **401 Unauthorized**
 
 ---
 
 ### ATK-02 — JWT 署名の改ざん 🚫 BLOCKED
 
 **攻撃**: 有効な JWT を取得し、`sub` フィールドを別のユーザーの ID に変更（例: `1` → `2`）し、再署名なしに再エンコードする。
-**結果**: HMAC-HS256 署名が変更されたペイロードと一致しなくなります。`LocalBearerTokenVerifier` がトークンを拒否します。→ **401 Unauthorized**
+**結果**: HS256 署名が変更されたペイロードと一致しなくなります。`LocalBearerTokenVerifier` がトークンを拒否します。→ **401 Unauthorized**
 
 ---
 
@@ -323,7 +323,7 @@ Signature: （空）
 ### ATK-07 — 未認証の監査ログ読み取り ⚠️ EXPOSED
 
 **攻撃**: Authorization ヘッダーなしで `GET /audit` を送信する。
-**結果**: 監査ログ読み取りエンドポイント（`GET /audit`、`GET /audit/{type}/{id}`）は `BearerTokenMiddleware` で**保護されていません**。ミドルウェアは `/auth/login` のみを除外しますが、監査ルートレジストラーは認証を要求せずにルートをアタッチします。任意の未認証の呼び出し元がすべてのアクターとリソースの完全な監査履歴を読み取れます。
+**結果**: 監査ログ読み取りエンドポイント（`GET /audit`、`GET /audit/{type}/{id}`）は `BearerTokenMiddleware` で**保護されていません**。監査ルートレジストラーは、認証を要求せずにルートをアタッチします。任意の未認証の呼び出し元がすべてのアクターとリソースの完全な監査履歴を読み取れます。
 
 **影響**: 誰が、いつ、どのリソースに何をしたかの完全な開示。変更前後のペイロードスナップショットを含みます。マルチテナントアプリでは重大な情報漏洩です。
 

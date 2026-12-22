@@ -196,10 +196,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-09 — Replay Previous Successful ETag 🚫 BLOCKED
+### ATK-09 — Replay Previous Successful ETag ✅ SAFE
 
 **Attack**: After a successful update (`v1→v2`), attacker replays `If-Match: "v2"` to make another update.
-**Result**: BLOCKED — This is valid behaviour — the attacker has a current token. The concern is that a third party shouldn't be able to use another user's token. Authorization (ownership check) is the guard; ETag only prevents concurrent collision.
+**Result**: SAFE — This is valid behaviour — the attacker has a current token. The concern is that a third party shouldn't be able to use another user's token. Authorization (ownership check) is the guard; ETag only prevents concurrent collision.
 
 ---
 

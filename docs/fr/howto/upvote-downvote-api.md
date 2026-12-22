@@ -180,7 +180,7 @@ WHERE item_id = ?
 
 `COALESCE(..., 0)` garantit des valeurs zéro quand aucun vote n'existe (SUM d'un ensemble vide retourne NULL).
 
-### Pattern UPSERT de vote
+### Instructions d'écriture des votes
 
 ```sql
 -- Insérer un nouveau vote
@@ -228,4 +228,4 @@ GET /items/1/score
 | Retourner 409 sur la désactivation par bascule | La désactivation est un comportement attendu, pas une erreur ; retourner le nouvel état de vote (null) |
 | Calculer le score dans l'application en récupérant tous les votes | O(N) par requête ; utiliser l'agrégation SQL avec une seule requête |
 | Autoriser `direction: null` pour supprimer un vote via le corps | Ambigu ; utiliser le pattern de bascule (même direction deux fois) ou un endpoint DELETE séparé |
-| Omettre `COALESCE` dans l'agrégation du score | `SUM()` retourne `NULL` quand aucune ligne ne correspond ; `null − null` plante ou retourne un type incorrect |
+| Omettre `COALESCE` dans l'agrégation du score | `SUM()` retourne `NULL` quand aucune ligne ne correspond ; l'API retourne `null` au lieu de `0` |

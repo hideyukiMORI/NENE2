@@ -26,8 +26,8 @@ Diese Anleitung demonstriert eine Habit-Tracking-REST-API mit Streak-Berechnung,
 ```php
 // POST /habits
 $body = [
-    'name'        => 'Morgenläufe',     // erforderlich, nicht leerer String
-    'description' => '5 km laufen',     // optional
+    'name'        => 'Morning Run',     // erforderlich, nicht leerer String
+    'description' => 'Run 5 km',        // optional
     'frequency'   => 'daily',           // 'daily' | 'weekly' | 'monthly'
 ];
 ```
@@ -60,7 +60,7 @@ private function createHabit(ServerRequestInterface $req): mixed
 
 ---
 
-## Abschlüsse mit doppeltem Schutz erfassen
+## Abschlüsse mit Schutz vor Duplikaten erfassen
 
 Abschlüsse werden über einen `UNIQUE`-Constraint auf `(habit_id, completed_on)` eindeutig identifiziert. Ein zweiter POST für dasselbe Datum gibt **409 Conflict** zurück, ohne die bestehende Zeile zu ändern.
 
@@ -179,9 +179,9 @@ CREATE TABLE completions (
 
 ## ATK — Cracker-Angriffstest (FT224)
 
-Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis und das Urteil: **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle) oder **ACCEPTED BY DESIGN** (bewusster, dokumentierter Kompromiss).
+Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis und das Urteil: **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle), **PARTIALLY EXPOSED** (einige Fälle nicht behandelt) oder **ACCEPTED BY DESIGN** (bewusster, dokumentierter Kompromiss).
 
-### ATK-01 — Keine Authentifizierung auf einem Endpunkt
+### ATK-01 — Keine Authentifizierung an irgendeinem Endpunkt
 
 **Angriff**: Habits erstellen, lesen oder löschen ohne Anmeldedaten.
 
@@ -189,7 +189,7 @@ Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis u
 POST /habits
 Content-Type: application/json
 
-{"name": "Angreifer-Habit", "frequency": "daily"}
+{"name": "Attacker habit", "frequency": "daily"}
 ```
 
 **Beobachtet**: `201 Created` — Erfolg ohne Token, Session oder Key.
@@ -237,7 +237,7 @@ Eine `user_id`-Spalte, Eigentümerschaftsprüfung auf Schreibpfaden und 404 (nic
 
 ```json
 {"completed_on": "2026-02-30"}
-{"completed_on": "2026-13-01"}
+{"completed_on": "2026-04-31"}
 {"completed_on": "0000-00-00"}
 ```
 
@@ -264,7 +264,7 @@ GET  /habits/0
 GET  /habits/1.5
 ```
 
-**Beobachtet**: Alle geben `404 Not Found` zurück. `(int) "abc"` = `0`, `(int) "-1"` = `-1`, `(int) "1.5"` = `1`. Kein Habit existiert bei diesen IDs, also gibt `findById()` `null` zurück.
+**Beobachtet**: Alle geben `404 Not Found` zurück. `(int) "abc"` = `0`, `(int) "-1"` = `-1`, `(int) "1.5"` = `1`. Es existiert kein Habit mit der ID 0 oder -1, also gibt `findById()` `null` zurück; `/habits/1.5` gibt nur dann 404 zurück, wenn Habit 1 nicht existiert.
 
 **Urteil**: **BLOCKED** in der Praxis (kein Habit mit ID ≤ 0 existiert). Allerdings ergibt `(int) "9abc"` den Wert `9` — existiert ein Habit mit der ID 9, wird es zurückgegeben. `ctype_digit()` für strikte Pfad-ID-Validierung verwenden, wenn der Unterschied wichtig ist.
 
@@ -318,7 +318,7 @@ if (mb_strlen($name) > 200) {
 
 ---
 
-### ATK-09 — Nur-Leerzeichen Habit-Name
+### ATK-09 — Habit-Name nur aus Leerzeichen
 
 **Angriff**: Einen Namen senden, der nur aus Leerzeichen besteht.
 
@@ -343,7 +343,7 @@ GET /habits/1/streak?today=not-a-date
 
 **Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft bei dem fehlerhaften Wert intern eine Exception (die der Standard-Fehlerhandler in eine 500-Antwort umwandelt).
 
-**Urteil**: **TEILWEISE EXPOSED** — `today` mit einer Regex- oder Roundtrip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
+**Urteil**: **PARTIALLY EXPOSED** — `today` mit einer Regex- oder Roundtrip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
 ```php
 $today = QueryStringParser::string($req, 'today') ?? date('Y-m-d');
 $dt    = DateTimeImmutable::createFromFormat('Y-m-d', $today);
@@ -397,7 +397,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-07 | XSS-Payload-Speicherung | ACCEPTED BY DESIGN |
 | ATK-08 | Unbegrenzte Namenslänge | EXPOSED |
 | ATK-09 | Nur-Leerzeichen-Name | BLOCKED |
-| ATK-10 | `?today=`-Manipulation | TEILWEISE EXPOSED |
+| ATK-10 | `?today=`-Manipulation | PARTIALLY EXPOSED |
 | ATK-11 | Abschluss eines nicht-existierenden Habits | BLOCKED |
 | ATK-12 | Path Traversal / Injection in QS | BLOCKED |
 

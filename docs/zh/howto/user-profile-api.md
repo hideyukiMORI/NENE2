@@ -41,7 +41,7 @@ CREATE TABLE profiles (
 
 ---
 
-## 邮件验证
+## 邮箱验证
 
 ```php
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -123,7 +123,7 @@ if ($actorId !== $userId) {
 | 不验证邮箱格式 | 无效邮箱被存储；后续发送静默失败 |
 | `profiles` 中 `user_id` 无 UNIQUE | 可能产生重复档案；GET 返回不可预测的行 |
 | 使用 `strlen()` 限制 display_name | 多字节字符（emoji、CJK）计数错误 |
-| 允许 `http://` 头像 URL | 被动混合内容和潜在的点击劫持攻击面 |
+| 允许 `http://` 头像 URL | 混合内容警告；图片流量在传输途中可能被读取或篡改 |
 | 允许 `javascript:` 或 `data:` URI | 若头像 URL 渲染为 `<a href>` 或 `<img src>` 则存在 XSS |
 | 跳过 `DatabaseConstraintException` 捕获 | UNIQUE 违反变成 500 而非 409 |
 | 允许任意用户更新任意档案 | IDOR——写入前始终检查操作者 = 所有者 |

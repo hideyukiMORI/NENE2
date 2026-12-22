@@ -56,7 +56,7 @@ if (!$added) {
 - 正確なマルチバイト文字数のために `strlen()` ではなく `mb_strlen()` を使用
 - 重複追加 → 409 Conflict（422 ではなく）
 
-## リアクション削除 — パスの絵文字に URL デコード
+## リアクション削除 — パスの絵文字を URL デコードする
 
 ```php
 $emoji = isset($params['emoji']) && is_string($params['emoji']) ? urldecode($params['emoji']) : '';

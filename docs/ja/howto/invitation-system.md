@@ -86,9 +86,9 @@ return match ($result) {
 };
 ```
 
-`match` は網羅的です（`switch` と異なり）: フォールスルーなし、すべてのケースを処理する必要があります。Repository は文字列の結果コードを返し、ハンドラーはそれを HTTP レスポンスに簡潔にマップします。
+`match` は網羅的です（`switch` と異なり）: フォールスルーはなく、`default` アームがない場合、処理されない値は `UnhandledMatchError` をスローします。Repository は文字列の結果コードを返し、ハンドラーはそれを HTTP レスポンスに簡潔にマップします。
 
-## Repository — アトミックな引き換え
+## Repository — 引き換え
 
 ```php
 /** @return 'ok'|'not_found'|'already_used'|'expired' */

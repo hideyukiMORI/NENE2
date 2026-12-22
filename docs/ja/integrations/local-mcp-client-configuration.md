@@ -96,7 +96,7 @@ printf '%s\n' \
 
 ## 利用可能なツール
 
-最初のローカルサーバーは `docs/mcp/tools.json` から read-only ツールを読み込みます。
+ローカルサーバーは `docs/mcp/tools.json` から read ツールと write ツールを読み込みます。
 
 現在の例:
 
@@ -150,3 +150,4 @@ docker compose run --rm app composer mcp
 - MCP カタログ: `docs/mcp/tools.json`
 - クライアントプロジェクト開始ガイド: `docs/development/client-project-start.md`
 - 認証境界: `docs/development/authentication-boundary.md`
+- GitHub Issue: `#152`

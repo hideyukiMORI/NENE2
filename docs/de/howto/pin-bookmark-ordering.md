@@ -28,7 +28,7 @@ CREATE TABLE pins (
 
 Alle Endpunkte erfordern den `X-User-Id`-Header. Fehlt er, wird 401 zurückgegeben.
 
-## Artikel Pinnen
+## Artikel pinnen
 
 ```php
 POST /pins  X-User-Id: 1

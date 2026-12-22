@@ -230,7 +230,7 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 
 ### V-08 — Attaque homographe Unicode/slug ⚠️ EXPOSED
 
-**Risque** : L'attaquant crée un article avec un titre Unicode dont la normalisation donne les mêmes octets qu'un slug ASCII existant (ex. `café` → `caf-`) pour créer une URL visuellement trompeuse.
+**Risque** : L'attaquant crée un article avec un titre Unicode dont la normalisation donne les mêmes octets qu'un slug ASCII existant (ex. `café` → `caf`) pour créer une URL visuellement trompeuse.
 **Constat** : EXPOSED — `SlugHelper::fromTitle()` utilise `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`. Les caractères non-ASCII sont remplacés par `-`, ce qui peut causer des collisions inattendues ou des slugs ramenés à `untitled`. Atténuation : translittérer l'Unicode en ASCII (ex. avec `iconv`) avant la génération du slug ; remplacer ensuite par `-` les caractères non ASCII restants.
 
 ---
@@ -277,4 +277,4 @@ Les entrées d'historique ne s'accumulent que lorsque le slug change réellement
 | Pas de contrainte `UNIQUE` sur `articles.slug` | Les insertions concurrentes créent des slugs dupliqués |
 | Conserver l'ancien slug inchangé lors de la mise à jour du titre | Dérive du slug — l'URL ne reflète plus le contenu |
 | Pas de plafond du compteur dans `makeUnique` | L'attaquant épuise le compteur via des créations en masse |
-| Utiliser `!==` pour comparer les slugs existants | Surprises de coercition de type ; toujours utiliser `===` pour la comparaison de slugs |
+| Utiliser `!=` pour comparer les slugs existants | Surprises de coercition de type ; toujours utiliser `===` pour la comparaison de slugs |

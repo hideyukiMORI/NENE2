@@ -5,7 +5,7 @@
 
 ---
 
-## Ce que ce trial démontre
+## Ce que cet essai démontre
 
 Une API de page de statut de service nécessite :
 1. **Suivi du statut des composants** — operational / degraded / partial_outage / major_outage
@@ -53,7 +53,7 @@ if (!$this->requireAdmin($request)) {
 
 ---
 
-## Enforcement d'enum de statut avec `V::enum()`
+## Contrôle strict de l'enum de statut avec `V::enum()`
 
 ```php
 // V::enum(mixed $raw, string $enumClass): ?\BackedEnum

@@ -20,7 +20,7 @@ Diese Anleitung führt durch den Aufbau eines Gruppensystems, bei dem Benutzer G
 
 ## Datenbankschema — WICHTIG: `groups` als Tabellenname vermeiden
 
-`groups` ist ein **reserviertes Wort in MySQL** (verwendet in `GROUP BY`). Stattdessen `user_groups` verwenden.
+`groups` ist ein **reserviertes Wort in MySQL** (seit 8.0.2, verwendet in Window-Frame-Klauseln). Stattdessen `user_groups` verwenden.
 
 ```sql
 -- SQLite
@@ -121,7 +121,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ---
 
-## Mitglied hinzufügen Handler — Rollenvalidierung
+## Handler zum Hinzufügen von Mitgliedern — Rollenvalidierung
 
 Die `owner`-Rolle kann nicht über die add-member-API zugewiesen werden. Der Handler validiert die Rolle mit `MemberRole::tryFrom()`, nach demselben Muster wie `TokenScope::tryFrom()`:
 

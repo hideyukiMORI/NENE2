@@ -74,14 +74,14 @@ $rows = $this->executor->fetchAll(
 
 **C'est la source de bugs la plus courante lorsqu'on accepte des entrées utilisateur.**
 
-FTS5 interprète `mot-autre` comme un filtre de colonne : il cherche le terme `autre` dans la colonne nommée `mot`. Si `mot` n'est pas une colonne dans la table FTS5, SQLite lève une erreur :
+FTS5 ne lit pas `mot-autre` comme un seul mot : il prend le tiret pour une syntaxe de filtre de colonne et `autre` pour un nom de colonne. Si `autre` n'est pas une colonne dans la table FTS5, SQLite lève une erreur (ici pour `full-text`) :
 
 ```
 General error: 1 no such column: text
 ```
 
 ```
-full-text   ← ERREUR : "chercher dans la colonne 'full' pour 'text'" — mais 'full' n'est pas une colonne
+full-text   ← ERREUR : 'text' est lu comme un nom de colonne — mais ce n'est pas une colonne
 full text   ← OK : requête AND (correspond aux docs avec les deux "full" ET "text")
 "full text" ← OK : requête de phrase (ordre consécutif exact)
 ```
@@ -154,7 +154,7 @@ Syntaxe de requête FTS5 :
 | `un*` | Préfixe : correspond à `un`, `uns`, `uni` et tout autre terme commençant par `un` |
 | `title:requête` | Filtre de colonne : restreindre la correspondance à la colonne `title` |
 
-> **Note** : `NOT` doit être en majuscules. En minuscules, `not` est traité comme un terme de recherche.
+> **Note** : `AND`, `OR` et `NOT` doivent être en majuscules. En minuscules, ils sont traités comme des termes de recherche.
 
 ---
 

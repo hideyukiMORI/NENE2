@@ -86,7 +86,7 @@ $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 
 ## 4. PATCH フィールドのバリデーション
 
-**存在する**フィールドのみをバリデーションしてください。存在しないフィールドのバリデーションはスキップしてください — それらは変更されません。意図を明示するために、repository のシグネチャで nullable パラメーターを使用してください:
+**存在する**フィールドのみをバリデーションしてください。存在しないフィールドのバリデーションはスキップしてください — それらは変更されません。repository のシグネチャでは nullable パラメーターを使用し、`null` を「既存の値を維持する」という意味にします（この方式では、明示的な `null` でフィールドをクリアすることはできません）:
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);
@@ -173,7 +173,7 @@ public function update(int $id, array $fields): ?Entry
 
 ---
 
-## 5. 関連ハウツー
+## 6. 関連ハウツー
 
 - [`add-pagination.md`](add-pagination.md) — `PaginationQueryParser` による GET
 - [`add-domain-exception-handler.md`](add-domain-exception-handler.md) — 存在しないリソース用の 404 ハンドラー

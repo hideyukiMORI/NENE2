@@ -38,7 +38,7 @@
 | [asset-checkout.md](asset-checkout.md) | 操作指南：资产借出/归还管理 |
 | [audit-trail.md](audit-trail.md) | 操作指南：审计追踪——记录谁更改了什么 |
 | [authorization-header-fallback.md](authorization-header-fallback.md) | 在剥离 `Authorization` 的代理后面恢复 Bearer 认证 |
-| [batch-api-partial-success.md](batch-api-partial-success.md) | 操作指南：带部分成功的批量 API |
+| [batch-api-partial-success.md](batch-api-partial-success.md) | 操作指南：支持部分成功的批量 API |
 | [bearer-token-middleware.md](bearer-token-middleware.md) | 操作指南：Bearer Token 中间件（JWT 认证边界情况） |
 | [bookmark-api.md](bookmark-api.md) | 操作指南：书签 API |
 | [bookmark-system.md](bookmark-system.md) | 书签系统 |
@@ -48,7 +48,7 @@
 | [bulk-status-update.md](bulk-status-update.md) | 操作指南：批量状态更新 API |
 | [category-hierarchy-api.md](category-hierarchy-api.md) | 操作指南：分类层级树 API |
 | [circuit-breaker.md](circuit-breaker.md) | 操作指南：熔断器 |
-| [collection-api.md](collection-api.md) | 操作指南：收藏集 API（用户策划列表） |
+| [collection-api.md](collection-api.md) | 操作指南：收藏集 API（用户精选列表） |
 | [comment-thread.md](comment-thread.md) | 操作指南：评论线程 API |
 | [contact-management.md](contact-management.md) | 操作指南：联系人管理 API |
 | [content-approval-workflow.md](content-approval-workflow.md) | 操作指南：内容审批工作流 |
@@ -140,14 +140,14 @@
 | [leaderboard-ranking-system.md](leaderboard-ranking-system.md) | 如何使用 NENE2 构建排行榜（排名系统） |
 | [leaderboard-ranking.md](leaderboard-ranking.md) | 操作指南：游戏排行榜与排名 API |
 | [leaderboard-scores.md](leaderboard-scores.md) | 操作指南：排行榜与分数追踪 API |
-| [live-penetration-testing.md](live-penetration-testing.md) | 操作指南：实时容器渗透测试 |
+| [live-penetration-testing.md](live-penetration-testing.md) | 操作指南：运行中容器的渗透测试 |
 | [live-poll-system.md](live-poll-system.md) | 操作指南：实时投票系统 |
 | [magic-link-authentication.md](magic-link-authentication.md) | 操作指南：魔法链接认证 |
 | [mass-assignment-defence.md](mass-assignment-defence.md) | 操作指南：使用显式 DTO 的批量赋值防御 |
 | [mass-assignment.md](mass-assignment.md) | 批量赋值防御 |
 | [media-watchlist.md](media-watchlist.md) | 操作指南：媒体观看清单 API |
 | [money-integer-arithmetic.md](money-integer-arithmetic.md) | 操作指南：货币与整数运算 |
-| [multi-currency-money-ledger.md](multi-currency-money-ledger.md) | 操作指南：多货币整数分账本 |
+| [multi-currency-money-ledger.md](multi-currency-money-ledger.md) | 操作指南：以整数分记账的多货币账本 |
 | [multi-currency-wallet.md](multi-currency-wallet.md) | 操作指南：多货币钱包 |
 | [multi-step-workflow.md](multi-step-workflow.md) | 操作指南：添加多步骤工作流 |
 | [multi-tenant-isolation.md](multi-tenant-isolation.md) | 操作指南：多租户隔离 |
@@ -185,7 +185,7 @@
 | [point-ledger-api.md](point-ledger-api.md) | 操作指南：积分账本 API |
 | [point-loyalty-system.md](point-loyalty-system.md) | 积分忠诚度系统 |
 | [poll-survey.md](poll-survey.md) | 操作指南：投票/调查 API |
-| [prevent-double-booking.md](prevent-double-booking.md) | 如何防止重复预订（预约与容量强制执行） |
+| [prevent-double-booking.md](prevent-double-booking.md) | 如何防止重复预订（预约与容量限制） |
 | [price-history.md](price-history.md) | 操作指南：产品价格历史 API |
 | [privacy-consent-management.md](privacy-consent-management.md) | 如何构建隐私同意管理 |
 | [product-catalog.md](product-catalog.md) | 操作指南：商品目录 API（ATK-01~12） |
@@ -246,7 +246,7 @@
 | [transaction-scope-pattern.md](transaction-scope-pattern.md) | 操作指南：事务作用域模式 |
 | [transactions.md](transactions.md) | 数据库事务 |
 | [unicode-aware-text-api.md](unicode-aware-text-api.md) | 操作指南：Unicode 感知文本 API |
-| [upvote-downvote-api.md](upvote-downvote-api.md) | 操作指南：点赞/踩票 API |
+| [upvote-downvote-api.md](upvote-downvote-api.md) | 操作指南：点赞/点踩 API |
 | [url-bookmark-api.md](url-bookmark-api.md) | 操作指南：带标签过滤的 URL 书签 API |
 | [url-shortener-ssrf-prevention.md](url-shortener-ssrf-prevention.md) | 操作指南：带 SSRF 防护的 URL 短链服务 |
 | [url-shortener-ssrf.md](url-shortener-ssrf.md) | URL 短链 API 与 SSRF 防护 |
@@ -262,7 +262,7 @@
 | [user-profile-api.md](user-profile-api.md) | 操作指南：用户档案 API |
 | [user-profile-management.md](user-profile-management.md) | 用户档案管理 |
 | [validate-unicode-input.md](validate-unicode-input.md) | 如何验证 Unicode 输入 |
-| [voting-system.md](voting-system.md) | 投票系统（点赞/踩票） |
+| [voting-system.md](voting-system.md) | 投票系统（点赞/点踩） |
 | [waitlist-management.md](waitlist-management.md) | 等待列表管理 |
 | [waitlist-system.md](waitlist-system.md) | 操作指南：等待列表系统 |
 | [webhook-delivery-api.md](webhook-delivery-api.md) | 操作指南：Webhook 投递 API |

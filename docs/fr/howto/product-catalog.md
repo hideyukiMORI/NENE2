@@ -1,6 +1,6 @@
 # How-to : API de catalogue de produits (ATK-01~12)
 
-Ce guide présente une API de catalogue de produits avec des opérations d'écriture réservées aux admins, une recherche par mot-clé et une suppression douce — couvrant les vecteurs d'attaque ATK-01~12.
+Ce guide présente une API de catalogue de produits avec des opérations d'écriture réservées aux admins, une recherche par mot-clé et une suppression douce — couvrant les vecteurs d'attaque ATK-01~10.
 
 ## Vue d'ensemble du pattern
 

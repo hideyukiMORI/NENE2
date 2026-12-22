@@ -17,7 +17,7 @@ CREATE TABLE places (
 
 ## Haversine 距离（GeoCalculator）
 
-SQLite 没有三角函数，因此先用 SQL 按边界框预过滤，再在 PHP 中计算距离。
+SQLite 的三角函数并非在每个构建版本中都可用，因此先用 SQL 按边界框预过滤，再在 PHP 中计算距离。
 
 ```php
 class GeoCalculator

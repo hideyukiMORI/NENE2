@@ -114,7 +114,7 @@ final class WebhookSigner
 }
 ```
 
-Le format de signature `sha256=<hex>` est le même que celui des webhooks GitHub. Le **timestamp est inclus dans le contenu signé** (`timestamp.body`) — cela prévient les attaques de rejeu : une signature capturée à l'instant T ne peut pas être rejouée à l'instant T+1h.
+Le format de signature `sha256=<hex>` est le même que celui des webhooks GitHub. Le **timestamp est inclus dans le contenu signé** (`timestamp.body`) — cela permet aux destinataires de prévenir les attaques de rejeu : s'ils rejettent les anciens timestamps, une signature capturée à l'instant T ne peut pas être rejouée à l'instant T+1h.
 
 ## Stockage du secret — Hash, jamais en clair
 
@@ -146,7 +146,7 @@ return $this->json->create([
 ]);
 ```
 
-## Saut d'endpoint désactivé
+## Exclusion des endpoints désactivés
 
 ```php
 // Handler de dispatch
@@ -170,7 +170,7 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — SSRF via IPv4 loopback (127.x.x.x) 🚫 BLOCKED
 
@@ -245,7 +245,7 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 ### ATK-11 — Attaque de rejeu (signature capturée) 🚫 BLOCKED
 
 **Attaque** : Capturer un webhook signé et le rejouer avec la même signature plus tard.
-**Résultat** : BLOCKED — La signature est `HMAC(timestamp.body, secret)`. Le timestamp change à chaque livraison ; l'ancienne signature ne correspond pas au nouveau timestamp.
+**Résultat** : BLOCKED — La signature est `HMAC(timestamp.body, secret)`. Le timestamp est signé, donc un attaquant ne peut pas l'actualiser, et un destinataire qui rejette les anciens timestamps refuse le rejeu.
 
 ---
 
@@ -274,7 +274,7 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 | ATK-12 | Signature forgée | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator bloque tous les vecteurs SSRF. Le HMAC lié au timestamp prévient les rejeux. Secret stocké comme hash, jamais retourné après la création.
+UrlValidator bloque tous les vecteurs SSRF testés ci-dessus. Le HMAC lié au timestamp permet aux destinataires de rejeter les rejeux. Secret stocké comme hash, jamais retourné après la création.
 
 ---
 

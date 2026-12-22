@@ -89,16 +89,42 @@ return $this->response->create(
 );
 ```
 
+`toArray()` gibt `['items' => ..., 'limit' => ..., 'offset' => ...]` zurück.
+
 ## Schritt 5 — Gesamtanzahl einschließen (optional)
 
 Übergeben Sie `total` an `PaginationResponse`, wenn das Repository eine Zählabfrage unterstützt. Clients ermitteln damit ohne zusätzliche Anfrage die letzte Seite:
 
 ```php
-$total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...
+// Im Repository:
+public function countAll(): int
+{
+    $rows = $this->query->select('SELECT COUNT(*) AS n FROM widgets', []);
+    return (int) ($rows[0]['n'] ?? 0);
+}
+
+// Im Handler:
+$total = $this->repository->countAll();
 
 return $this->response->create(
-    (new PaginationResponse(items: /* ... */, limit: $output->limit, offset: $output->offset, total: $total))->toArray(),
+    (new PaginationResponse(
+        items:  /* ... */,
+        limit:  $output->limit,
+        offset: $output->offset,
+        total:  $total,
+    ))->toArray(),
 );
+```
+
+Die resultierende Antwort:
+
+```json
+{
+    "items":  [ /* ... */ ],
+    "limit":  20,
+    "offset": 0,
+    "total":  42
+}
 ```
 
 Wenn `total` `null` ist (der Standardwert), wird der Schlüssel in der Antwort weggelassen.

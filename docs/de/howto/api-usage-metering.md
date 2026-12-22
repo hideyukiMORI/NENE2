@@ -133,73 +133,73 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ## Schwachstellenbewertung
 
-### V-01 — Kontingent-Admin ohne Schlüssel ✅ SICHER
+### V-01 — Kontingent-Admin ohne Schlüssel ✅ SAFE
 
 **Risiko**: Ein nicht authentifizierter Aufrufer setzt das Kontingent eines beliebigen Benutzers auf 0 oder INT_MAX.
-**Befund**: SICHER — `POST /quotas` erfordert `X-Admin-Key`. Ein fehlender oder falscher Schlüssel führt zu 401.
+**Befund**: SAFE — `POST /quotas` erfordert `X-Admin-Key`. Ein fehlender oder falscher Schlüssel führt zu 401.
 
 ---
 
-### V-02 — Groß-/Kleinschreibung/Varianten-Admin-Schlüssel-Bypass ✅ SICHER
+### V-02 — Umgehung des Admin-Schlüssels durch Groß-/Kleinschreibung oder Varianten ✅ SAFE
 
 **Risiko**: Angreifer versucht `ADMIN-SECRET`, `admin_secret`, `""`, um die Schlüsselprüfung zu umgehen.
-**Befund**: SICHER — Exakte `hash_equals()`-Übereinstimmung. Alle Varianten geben 401 zurück.
+**Befund**: SAFE — Exakte `hash_equals()`-Übereinstimmung. Alle Varianten geben 401 zurück.
 
 ---
 
-### V-03 — Nicht-positiver daily_limit ✅ SICHER
+### V-03 — Nicht positives daily_limit ✅ SAFE
 
 **Risiko**: `daily_limit=0` oder `-1` sperrt Benutzer dauerhaft aus.
-**Befund**: SICHER — 422 für `daily_limit <= 0`.
+**Befund**: SAFE — 422 für `daily_limit <= 0`.
 
 ---
 
-### V-04 — Nutzungserfassung ohne Maschinenschlüssel ✅ SICHER
+### V-04 — Nutzungserfassung ohne Maschinenschlüssel ✅ SAFE
 
 **Risiko**: Externer Aufrufer erfasst gefälschte Nutzung, um das Kontingent zu erschöpfen.
-**Befund**: SICHER — `POST /usage` erfordert `X-Machine-Key`. 401 bei fehlendem/falschem Schlüssel.
+**Befund**: SAFE — `POST /usage` erfordert `X-Machine-Key`. 401 bei fehlendem/falschem Schlüssel.
 
 ---
 
-### V-05 — SQL-Injection im Endpunkt-Feld ✅ SICHER
+### V-05 — SQL-Injection im Endpunkt-Feld ✅ SAFE
 
 **Risiko**: `"'; DROP TABLE usage_events; --"` beschädigt die DB.
-**Befund**: SICHER — Parametrisierte Abfragen. Injection wird als literaler String gespeichert. Die Tabelle bleibt erhalten.
+**Befund**: SAFE — Parametrisierte Abfragen. Injection wird als literaler String gespeichert. Die Tabelle bleibt erhalten.
 
 ---
 
-### V-06 — Nicht-positive user_id in der Nutzung ✅ SICHER
+### V-06 — Nicht-positive user_id in der Nutzung ✅ SAFE
 
 **Risiko**: `user_id=0/-1` fügt Zeile für nicht existierenden Benutzer ein.
-**Befund**: SICHER — 422 für `user_id <= 0`.
+**Befund**: SAFE — 422 für `user_id <= 0`.
 
 ---
 
-### V-07 — IDOR bei der Aufschlüsselung ✅ SICHER
+### V-07 — IDOR bei der Aufschlüsselung ✅ SAFE
 
 **Risiko**: Benutzer liest Endpunkt-Nutzungsmuster eines anderen Benutzers.
-**Befund**: SICHER — `X-User-Id` wird mit `{id}` aus dem Pfad verglichen. Nichtübereinstimmung → 403. Für Admins entfällt diese Prüfung.
+**Befund**: SAFE — `X-User-Id` wird mit `{id}` aus dem Pfad verglichen. Nichtübereinstimmung → 403. Für Admins entfällt diese Prüfung.
 
 ---
 
-### V-08 — Ungültiges Datum in der Aufschlüsselung ✅ SICHER
+### V-08 — Ungültiges Datum in der Aufschlüsselung ✅ SAFE
 
 **Risiko**: Path-Traversal oder unmögliches Datum im `date=`-Parameter verursacht Absturz oder SQL-Fehler.
-**Befund**: SICHER — `/^\d{4}-\d{2}-\d{2}$/` + `checkdate()`-Validierung. Ungültig → 422.
+**Befund**: SAFE — `/^\d{4}-\d{2}-\d{2}$/` + `checkdate()`-Validierung. Ungültig → 422.
 
 ---
 
-### V-09 — Verbleibendes Kontingent wird negativ ✅ SICHER
+### V-09 — Verbleibendes Kontingent wird negativ ✅ SAFE
 
 **Risiko**: Negatives `remaining` wird Clients angezeigt, wenn die Nutzung das reduzierte Kontingent überschreitet.
-**Befund**: SICHER — `remaining = max(0, $daily_limit - $used)`.
+**Befund**: SAFE — `remaining = max(0, $daily_limit - $used)`.
 
 ---
 
-### V-10 — Leerer Endpunkt-String ✅ SICHER
+### V-10 — Leerer Endpunkt-String ✅ SAFE
 
 **Risiko**: Leerer Endpunkt erstellt nicht verwendbare Aufschlüsselungszeilen.
-**Befund**: SICHER — 422 für `endpoint === ''`.
+**Befund**: SAFE — 422 für `endpoint === ''`.
 
 ---
 
@@ -207,18 +207,18 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 | ID | Schwachstelle | Befund |
 |----|---------------|---------|
-| V-01 | Kontingent-Admin ohne Schlüssel | ✅ SICHER |
-| V-02 | Umgehung durch abweichende Schreibweise des Schlüssels | ✅ SICHER |
-| V-03 | Nicht-positiver daily_limit | ✅ SICHER |
-| V-04 | Nutzung ohne Maschinenschlüssel | ✅ SICHER |
-| V-05 | SQL-Injection im Endpunkt | ✅ SICHER |
-| V-06 | Nicht-positive user_id | ✅ SICHER |
-| V-07 | IDOR bei der Aufschlüsselung | ✅ SICHER |
-| V-08 | Ungültiges Datumsformat | ✅ SICHER |
-| V-09 | Negatives verbleibendes Kontingent | ✅ SICHER |
-| V-10 | Leerer Endpunkt-String | ✅ SICHER |
+| V-01 | Kontingent-Admin ohne Schlüssel | ✅ SAFE |
+| V-02 | Umgehung durch abweichende Schreibweise des Schlüssels | ✅ SAFE |
+| V-03 | Nicht-positiver daily_limit | ✅ SAFE |
+| V-04 | Nutzung ohne Maschinenschlüssel | ✅ SAFE |
+| V-05 | SQL-Injection im Endpunkt | ✅ SAFE |
+| V-06 | Nicht-positive user_id | ✅ SAFE |
+| V-07 | IDOR bei der Aufschlüsselung | ✅ SAFE |
+| V-08 | Ungültiges Datumsformat | ✅ SAFE |
+| V-09 | Negatives verbleibendes Kontingent | ✅ SAFE |
+| V-10 | Leerer Endpunkt-String | ✅ SAFE |
 
-**10 SICHER, 0 EXPONIERT** — Keine kritischen Befunde.
+**10 SAFE, 0 EXPOSED** — Keine kritischen Befunde.
 
 ---
 

@@ -1,6 +1,6 @@
 # How-to: Geplante Artikel-Veröffentlichung
 
-> **FT-Referenz**: FT330 (`NENE2-FT/pubschedulelog`) — Artikel-Lebenszyklus (Entwurf/Planung/Veröffentlichung/Archivierung), Entwurfszugriff nur für Eigentümer, öffentlich zugängliche veröffentlichte Artikel, geplanter Veröffentlichungsauslöser, 34 Tests / 95 Assertions bestanden.
+> **FT-Referenz**: FT330 (`NENE2-FT/pubschedulelog`) — Artikel-Lebenszyklus (Entwurf/Planung/Veröffentlichung/Archivierung), Entwurfszugriff nur für Eigentümer, öffentlich zugängliche veröffentlichte Artikel, geplanter Veröffentlichungsauslöser, 34 Tests / 95 Assertions PASS.
 
 Diese Anleitung zeigt, wie man ein Artikelverwaltungssystem mit verzögerter Veröffentlichung aufbaut: Autoren schreiben Entwürfe, planen sie für einen zukünftigen Zeitpunkt, und ein Hintergrundjob (oder API-Aufruf) veröffentlicht sie.
 
@@ -97,7 +97,7 @@ POST /articles/1/unschedule  X-User-Id: 1
 → 200  {"status": "draft", "publish_at": null}
 ```
 
-## Geplante Artikel auslösen
+## Veröffentlichung geplanter Artikel auslösen
 
 Ein Cron-Job oder Admin-Endpunkt überführt alle geplanten Artikel mit `publish_at <= jetzt` in den Status "veröffentlicht":
 

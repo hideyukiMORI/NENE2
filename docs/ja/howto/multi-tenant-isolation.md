@@ -56,7 +56,7 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-`ForTenant` サフィックスは、呼び出し元がテナント ID を渡す必要があることを示します。また、コードレビューを分かりやすくします: そのサフィックスのないメソッドは IDOR レビューの候補です。
+`ForTenant` サフィックスは、呼び出し元がテナント ID を渡す必要があることを示します。また、コードレビューを分かりやすくします: そのサフィックスも明示的な `$tenantId` パラメーターもないメソッドは IDOR レビューの候補です。
 
 ---
 
@@ -75,7 +75,7 @@ $token = $this->issuer->issue([
 ]);
 ```
 
-ハンドラーでクレームを抽出してバリデーションしてください。`is_int()` を使ってください — `is_string()` のみでは安全ではありません。MySQL/PostgreSQL は文字列と整数の比較をサイレントに拒否する場合があります:
+ハンドラーでクレームを抽出してバリデーションしてください。`is_int()` を使ってください — `is_string()` のみでは安全ではありません。文字列と整数の比較の扱いはデータベースによって異なります（暗黙の変換またはエラー）:
 
 ```php
 private function tenantId(ServerRequestInterface $request): ?int

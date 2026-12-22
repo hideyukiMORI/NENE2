@@ -1,6 +1,6 @@
 # 操作指南：PATCH + 版本字段的乐观锁
 
-> **FT 参考**：FT324（`NENE2-FT/optlocklog`）——基于 PATCH 的乐观锁，409 响应包含 `current_version` 以便无需再次 GET 即可重试，严格整数 version 类型，ATK 评估，12 个测试 / 24 个断言全部通过。
+> **FT 参考**：FT324（`NENE2-FT/optlocklog`）——基于 PATCH 的乐观锁，409 响应包含 `current_version` 以便无需再次 GET 即可重试，严格整数 version 类型，ATK 评估，12 个测试 / 24 个断言 PASS。
 
 本指南展示如何通过带 `version` 字段的 PATCH 实现乐观并发控制，在 409 响应中返回当前服务端版本，以便客户端无需额外 GET 即可重试。
 

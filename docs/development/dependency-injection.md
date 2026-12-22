@@ -26,7 +26,7 @@ config/
 └── services.php             # future application service definitions
 ```
 
-`config/services.php` is a future convention and should not be added until there is a concrete container implementation.
+`config/services.php` is a future convention and should not be added until an application needs it.
 
 ## PSR-11 Boundary
 
@@ -122,7 +122,7 @@ Do not make the router or middleware pipeline impossible to test without a conta
 
 ## Future Implementation Issues
 
-Follow-up work should decide:
+When this policy was written, the following points were left to follow-up work; most of them are now implemented under `src/DependencyInjection/` and `src/Http/`:
 
 - concrete PSR-11 package or minimal adapter
 - service provider interface

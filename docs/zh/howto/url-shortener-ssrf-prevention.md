@@ -128,7 +128,7 @@ POST /links  {"original_url": "http://169.254.169.254/latest/meta-data/"}  → 4
 POST /links  {"original_url": "https://8.8.8.8/"}            → 201  ✅
 ```
 
-### DNS 重绑定防护
+### 解析到私有 IP 的主机名
 
 解析到私有 IP 的主机名也被阻断：
 
@@ -183,7 +183,7 @@ public function validate(string $url): bool
 }
 ```
 
-## 大量赋值防护
+## 批量赋值防护
 
 ```php
 // 攻击者尝试设置 click_count 或 created_at
@@ -253,5 +253,5 @@ X-User-Id: 2
 | 允许 `file://` scheme | 如果短链服务在创建时抓取该 URL，就会读取 `/etc/passwd` |
 | 从请求体接受 `click_count` | 攻击者虚增点击指标 |
 | 无 slug 长度/字符集限制 | `slug = "' OR 1=1--"` 会通过验证并进入 SQL |
-| 使用正则 `/^\d+$/` 进行 limit 验证 | 长混合数字载荷产生 ReDoS |
+| 使用正则 `/^\d+$/` 进行 limit 验证 | 接受任意长度的数字字符串，在 `(int)` 转换时溢出 |
 | 从请求体接受 `created_at` | 时间篡改破坏审计跟踪 |

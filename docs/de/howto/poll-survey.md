@@ -1,4 +1,4 @@
-# How-to: Umfrage / Poll-API
+# How-to: Umfrage-/Poll-API
 
 Diese Anleitung zeigt, wie mit NENE2 ein Umfrage- und Poll-System mit Schutz vor doppelter Stimmabgabe erstellt wird.
 Das Muster wird im Feldversuch **polllog** (FT217) demonstriert.
@@ -88,6 +88,7 @@ public function vote(int $pollId, int $userId, int $optionId): string
     $stmt2 = $this->pdo->prepare(
         'SELECT id FROM votes WHERE poll_id = :pid AND user_id = :uid'
     );
+    $stmt2->execute([':pid' => $pollId, ':uid' => $userId]);
     if ($stmt2->fetch() !== false) {
         return 'already_voted'; // → 409
     }

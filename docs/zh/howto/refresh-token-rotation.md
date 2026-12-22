@@ -243,3 +243,4 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 
 - [`jwt-authentication.md`](jwt-authentication.md) — JWT 颁发、BearerTokenMiddleware、`nene2.auth.claims`
 - [`password-hashing.md`](password-hashing.md) — Argon2id、用于防用户枚举的哑值哈希模式
+- `docs/field-trials/2026-05-field-trial-113.md` — 刷新令牌轮换实地试验

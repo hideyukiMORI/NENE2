@@ -10,4 +10,4 @@
 - IDOR：每条钱包和交易查询都带 `WHERE user_id = :uid`
 - 货币依据服务端定义的允许列表进行校验
 
-## VULN-A~L：全部通过
+## VULN-A~L：全部 PASS

@@ -19,9 +19,9 @@ Zum Vergleich: Beim Autowiring untersucht der Container die Type Hints der Konst
 
 Beim Autowiring muss man für die Frage „Wie wird diese Klasse konstruiert?“ die Auflösungsregeln des Containers kennen und wissen, welche Interfaces gebunden sind und ob Decorators angewendet werden. Mit explizitem Wiring liefert `grep -r 'NoteRepository'` in den Service-Provider-Dateien die vollständige Antwort.
 
-### 2. Fehler schlagen beim Start fehl, nicht zur Laufzeit
+### 2. Fehler zeigen sich beim Start, nicht erst zur Laufzeit
 
-Ein explizites Binding, das auf eine fehlende Klasse verweist, schlägt beim Aufbau des Containers fehl. Ein Fehler beim Autowiring zeigt sich dagegen womöglich erst, wenn ein bestimmter Codepfad in der Produktion durchlaufen wird.
+Ein explizites Binding, das auf eine fehlende Klasse verweist, ist für die statische Analyse sichtbar und schlägt beim Auflösen des Service fehl; der Front-Controller löst die Laufzeit und ihre Routen auf, bevor er einen Request verarbeitet. Ein Fehler beim Autowiring zeigt sich dagegen womöglich erst, wenn ein bestimmter Codepfad in der Produktion durchlaufen wird.
 
 ### 3. KI-Agenten und statische Analyse können den Graphen verfolgen
 
@@ -44,6 +44,6 @@ NENE2 richtet sich an kleine, fokussierte API-Projekte, bei denen die Zahl der e
 
 ## Was das in der Praxis bedeutet
 
-Service-Provider sind nach Zuständigkeit gruppiert (`RuntimeServiceProvider`, `DatabaseServiceProvider`). Jeder Provider registriert eine kleine Gruppe zusammengehöriger Services. Die Provider-Dateien sind das maßgebliche Verzeichnis dessen, was der Container kennt.
+Service-Provider sind nach Zuständigkeit gruppiert (`RuntimeServiceProvider`, `NoteServiceProvider`). Jeder Provider registriert eine kleine Gruppe zusammengehöriger Services. Die Provider-Dateien sind das maßgebliche Verzeichnis dessen, was der Container kennt.
 
 Das schrittweise Vorgehen beim Hinzufügen eines neuen Endpoints beschreibt `docs/development/endpoint-scaffold.md`.

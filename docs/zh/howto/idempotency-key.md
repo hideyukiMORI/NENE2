@@ -1,6 +1,6 @@
 # 操作指南：幂等性密钥（请求去重）
 
-> **FT 参考**：FT292（`NENE2-FT/deduplog`）——幂等性密钥去重：UNIQUE(idempotency_key) DB 约束，24 小时 TTL（过期后可重新处理），缓存响应带 `replayed: true` 标志，参数化查询防注入，ATK-01~12 全部 BLOCKED，24 个测试 / 57 个断言全部通过。
+> **FT 参考**：FT292（`NENE2-FT/deduplog`）——幂等性密钥去重：UNIQUE(idempotency_key) DB 约束，24 小时 TTL（过期后可重新处理），缓存响应带 `replayed: true` 标志，参数化查询防注入，ATK-01~12 全部 BLOCKED，24 个测试 / 57 个断言 PASS。
 
 本指南展示如何实现幂等性密钥——一种基于请求头的机制，确保重复请求（例如网络故障后的重试）在不产生重复副作用的情况下得到相同的结果。
 
@@ -166,7 +166,7 @@ UNIQUE(idempotency_key)
 ### ATK-08 — 商品字段中的 XSS 以字面量存储 🚫 BLOCKED
 
 **攻击**：发送 `{ "item": "<script>alert(1)</script>" }`。
-**结果**：BLOCKED — 以 JSON 字符串值原样存储。API 返回 `application/json`；JSON 编码会转义 `<`、`>`。API 层不进行 HTML 渲染。
+**结果**：BLOCKED — 以 JSON 字符串值原样存储。API 返回 `application/json`；JSON 编码默认不转义 `<` 和 `>`，但 API 层不进行 HTML 渲染。
 
 ---
 

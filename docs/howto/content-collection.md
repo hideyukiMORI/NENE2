@@ -1,37 +1,37 @@
 ---
-title: "コンテンツコレクション"
+title: "Content Collections"
 category: product
 tags: [collections, visibility, idor-prevention, idempotent, ordering]
 difficulty: intermediate
 related: [collection-api, bookmark-api, content-pinning]
 ---
 
-# コンテンツコレクション
+# Content Collections
 
-記事のキュレーションコレクション（公開/非公開）システムの実装ガイド。
-公開設定・IDOR 防止（存在非公開）・冪等追加・位置詰め整合を解説する。
+Implementation guide for a system of curated article collections (public/private).
+It covers visibility settings, IDOR prevention (hiding existence), idempotent adds, and keeping positions contiguous.
 
-## 概要
+## Overview
 
-- ユーザーが名前付きコレクション（リスト）を作成
-- 各コレクションに記事を追加（最大 50 件）
-- `is_public` フラグ: 公開コレクションは誰でも閲覧可能
-- 非公開コレクションは非オーナーに 404（存在非公開パターン）
-- 記事追加は冪等（既存なら 200、新規なら 201）
-- アイテム削除後に position が自動整合
+- Users create named collections (lists)
+- Articles are added to each collection (up to 50)
+- `is_public` flag: anyone can view a public collection
+- Private collections return 404 to non-owners (existence-hiding pattern)
+- Adding an article is idempotent (200 if already present, 201 if new)
+- Positions are realigned automatically after an item is removed
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| `POST` | `/collections` | コレクション作成 |
-| `GET` | `/collections/{id}` | コレクション取得（公開 or 自分） |
-| `PUT` | `/collections/{id}` | コレクション名・公開設定変更 |
-| `DELETE` | `/collections/{id}` | コレクション削除 |
-| `POST` | `/collections/{id}/items` | 記事を追加（冪等） |
-| `DELETE` | `/collections/{id}/items/{articleId}` | 記事を削除 |
+| `POST` | `/collections` | Create a collection |
+| `GET` | `/collections/{id}` | Get a collection (public or your own) |
+| `PUT` | `/collections/{id}` | Change a collection's name or visibility |
+| `DELETE` | `/collections/{id}` | Delete a collection |
+| `POST` | `/collections/{id}/items` | Add an article (idempotent) |
+| `DELETE` | `/collections/{id}/items/{articleId}` | Remove an article |
 
-## データベース設計
+## Database Schema
 
 ```sql
 CREATE TABLE collections (
@@ -56,10 +56,10 @@ CREATE TABLE collection_items (
 );
 ```
 
-## 存在非公開パターン（IDOR 防止）
+## Existence-Hiding Pattern (IDOR Prevention)
 
-非公開コレクションへのアクセスは 403 でなく **404** を返す。
-403 を返すと「存在するが権限がない」という情報が漏れるため。
+Access to a private collection returns **404**, not 403.
+A 403 would leak the fact that the collection exists but the caller lacks permission.
 
 ```php
 if (!$isOwner && !$isPublic) {
@@ -67,7 +67,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-## 冪等アイテム追加
+## Idempotent Item Add
 
 ```php
 $existing = $this->repository->findItem($id, $articleId);
@@ -84,10 +84,10 @@ $this->repository->addItem($id, $articleId, date('c'));
 return $this->responseFactory->create(['message' => 'article added', 'article_id' => $articleId], 201);
 ```
 
-上限チェックは「まだ追加されていない記事」の場合のみ実行する。
-既に追加済みの記事は上限に影響しない（冪等呼び出し）。
+The limit check runs only for articles that have not been added yet.
+Articles already in the collection do not affect the limit (idempotent call).
 
-## アイテム削除後の位置整合
+## Position Realignment after Item Removal
 
 ```php
 public function removeItem(int $collectionId, int $articleId): void
@@ -102,9 +102,9 @@ public function removeItem(int $collectionId, int $articleId): void
 }
 ```
 
-削除された位置より後ろのアイテムを 1 つ前にシフトしてギャップを埋める。
+Items after the removed position are shifted forward by one to close the gap.
 
-## GET /collections/{id} レスポンス例
+## GET /collections/{id} Response Example
 
 ```json
 {
@@ -122,9 +122,9 @@ public function removeItem(int $collectionId, int $articleId): void
 }
 ```
 
-## 所有権チェックパターン
+## Ownership Check Pattern
 
-全ての変更エンドポイント（PUT/DELETE/POST items）でオーナーチェックを行う:
+Every mutating endpoint (PUT/DELETE/POST items) checks ownership:
 
 ```php
 if ((int) $collection['user_id'] !== $actorId) {
@@ -132,4 +132,4 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-GET の場合は公開/非公開と所有権で 404/200 を分岐させ、403 を使わない。
+For GET, branch between 404 and 200 based on visibility and ownership; do not use 403.

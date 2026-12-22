@@ -254,7 +254,7 @@ GET /audit?limit=20&offset=40
 
 ## 虚拟哈希必须是真实的 Argon2id 哈希
 
-格式错误的虚拟哈希会导致 `password_verify()` 立即返回 false（不运行 KDF），产生约 20,000 倍的时序差异，让攻击者可以枚举有效的电子邮件地址。
+格式错误的虚拟哈希会导致 `password_verify()` 立即返回 false（不运行 KDF），产生约 180,000 倍的时序差异，让攻击者可以枚举有效的电子邮件地址。
 
 ```php
 // 错误——KDF 被跳过，在约 0.001ms 内返回 false
@@ -282,14 +282,14 @@ Header: {"alg":"none","typ":"JWT"}
 Payload: {"sub":1,"email":"admin@x.com","iat":9999999999,"exp":9999999999}
 Signature: （空）
 ```
-**结果**：`LocalBearerTokenVerifier` 使用配置的密钥通过 HMAC-HS256 进行验证。没有有效签名的令牌会被拒绝——`alg:none` 不被接受。→ **401 Unauthorized**
+**结果**：`LocalBearerTokenVerifier` 使用配置的密钥通过 HS256 进行验证。没有有效签名的令牌会被拒绝——`alg:none` 不被接受。→ **401 Unauthorized**
 
 ---
 
 ### ATK-02 — JWT 签名篡改 🚫 BLOCKED
 
 **攻击**：获取有效的 JWT，将 `sub` 字段修改为另一个用户的 ID（例如，`1` → `2`），并在不重新签名的情况下重新编码。
-**结果**：HMAC-HS256 签名不再匹配修改后的载荷。`LocalBearerTokenVerifier` 拒绝令牌。→ **401 Unauthorized**
+**结果**：HS256 签名不再匹配修改后的载荷。`LocalBearerTokenVerifier` 拒绝令牌。→ **401 Unauthorized**
 
 ---
 
@@ -324,7 +324,7 @@ Signature: （空）
 ### ATK-07 — 未认证的审计日志读取 ⚠️ EXPOSED
 
 **攻击**：`GET /audit` 不带 Authorization 请求头。
-**结果**：审计日志读取端点（`GET /audit`、`GET /audit/{type}/{id}`）**不受 `BearerTokenMiddleware` 保护**。中间件只排除 `/auth/login`；然而，审计路由注册器在注册路由时并未要求认证。任何未认证的调用者都可以读取所有操作者和所有资源的完整审计历史。
+**结果**：审计日志读取端点（`GET /audit`、`GET /audit/{type}/{id}`）**不受 `BearerTokenMiddleware` 保护**。审计路由注册器在注册路由时并未要求认证。任何未认证的调用者都可以读取所有操作者和所有资源的完整审计历史。
 
 **影响**：完全泄露谁在何时对哪个资源做了什么，包括变更前后的载荷快照。对于多租户应用，这是严重的信息泄露。
 

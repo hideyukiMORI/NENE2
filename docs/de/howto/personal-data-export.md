@@ -1,4 +1,4 @@
-# Persönlicher Daten-Export
+# Export personenbezogener Daten
 
 Ein Daten-Export im Sinne der DSGVO ermöglicht es Benutzern, alle ihre personenbezogenen Daten herunterzuladen. Im Vordergrund stehen der Ausschluss sensibler Felder aus der Export-Nutzlast, sichere Download-Token und die Durchsetzung der Ablaufzeit.
 

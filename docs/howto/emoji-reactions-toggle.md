@@ -115,9 +115,9 @@ return $this->json->create([
 `201 Created` when the reaction is added; `200 OK` when it is removed. The `added` field
 in the response body lets clients distinguish the two cases without checking the status code.
 
-**Why `PUT` for toggle?** `PUT` is idempotent by HTTP semantics. A single-user toggle is
-idempotent in effect (two identical `PUT`s return to the original state). Alternatively,
-`POST` is acceptable for a non-idempotent toggle; the choice depends on team convention.
+**Why `PUT` for toggle?** `PUT` is idempotent by HTTP semantics, but a toggle is not:
+two identical `PUT`s return to the original state. `POST` is therefore the stricter choice
+for a toggle; using `PUT` here is a team convention.
 
 ---
 
@@ -224,7 +224,7 @@ would insert two identical rows. The constraint + exception handler keeps the in
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| Toggle endpoint | `PUT` | Semantically appropriate; idempotent |
+| Toggle endpoint | `PUT` | Team convention; note that a toggle is not idempotent |
 | Reaction identity | 4-column composite key | No separate reaction type table needed |
 | `target_type` | Path parameter | Allows one endpoint to serve multiple entity types |
 | `user_id` in request body | Required field | Avoids requiring auth middleware for this FT |

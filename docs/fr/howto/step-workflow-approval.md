@@ -116,7 +116,7 @@ $runId = $this->repo->createRun($workflowId, $title, (int) $firstStep['id'], $no
 
 ---
 
-## `approve` : avancer à l'étape suivante ou compléter
+## `approve` : passer à l'étape suivante ou terminer
 
 `POST /runs/{id}/approve` vérifie le statut actuel, enregistre l'action, puis
 trouve l'étape suivante par `step_order` :
@@ -236,7 +236,7 @@ les colonnes `ws.*` sont `null` et la ligne est tout de même retournée.
 
 ---
 
-## Howtos connexes
+## Guides associés
 
 - [`approval-workflow.md`](approval-workflow.md) — Pattern d'approbation avec états pending/approved/rejected
 - [`state-machine-audit-log.md`](state-machine-audit-log.md) — Enregistrement des transitions d'état et InvalidTransitionException

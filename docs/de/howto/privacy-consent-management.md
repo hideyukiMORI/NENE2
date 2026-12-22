@@ -207,7 +207,7 @@ Der Endpunkt selbst bestimmt den `granted`-Wert. Ein Body-Feld kann ihn niemals 
 ## Testergebnisse (FT189)
 
 ```
-51 Tests / 142 Assertions — alle bestanden
+51 Tests / 142 Assertions — alle PASS
 PHPStan Level 8 — keine Fehler
 PHP CS Fixer — sauber
 VULN-A bis L — alle bestanden

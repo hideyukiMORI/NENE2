@@ -1,39 +1,39 @@
 ---
-title: "PIN 認証・ロックアウト"
+title: "PIN Verification and Lockout"
 category: auth
 tags: [pin, lockout, brute-force-protection, verification]
 difficulty: intermediate
 related: [numeric-verification-code, otp-authentication, account-lockout]
 ---
 
-# PIN 認証・ロックアウト
+# PIN Verification and Lockout
 
 > **FT reference**: FT252 (`NENE2-FT/pinverifylog`) — PIN Verification with Lockout
 > **ATK**: FT252 — cracker-mindset attack test (ATK-01 through ATK-12)
 
-6桁 PIN のブルートフォース防止・タイミング攻撃対策・管理者ロック解除の実装ガイド。
-HMAC-SHA256 ハッシュ保存・定数時間比較・試行回数ロックアウトを解説する。
+An implementation guide to brute-force prevention, timing attack countermeasures, and admin unlock for 6-digit PINs.
+It covers HMAC-SHA256 hash storage, constant-time comparison, and attempt-count lockout.
 
-**FT192 セキュリティ実証済み**: VULN-A〜L 全 Pass / ATK-01〜12 全 Pass。
+**Security proven in FT192**: VULN-A to L all Pass / ATK-01 to 12 all Pass.
 
-## 概要
+## Overview
 
-- 管理者が PIN を作成（HMAC-SHA256 ハッシュ保存 — 平文は保存しない）
-- ユーザーが PIN を検証（失敗回数上限でロックアウト）
-- 管理者がロックを解除
-- 試行履歴を監査ログとして記録
+- An admin creates a PIN (stored as an HMAC-SHA256 hash — the plaintext is never stored)
+- A user verifies the PIN (locked out once the failure limit is reached)
+- An admin releases the lock
+- Attempt history is recorded as an audit log
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 認証 | 説明 |
+| Method | Path | Auth | Description |
 |---|---|---|---|
-| `POST` | `/pins` | `X-Admin-Key` | PIN 作成 |
-| `POST` | `/pins/{id}/verify` | — | PIN 検証 |
-| `GET` | `/pins/{id}` | `X-Admin-Key` | 状態確認（残試行数・ロック期限） |
-| `POST` | `/pins/{id}/unlock` | `X-Admin-Key` | ロック解除 |
-| `DELETE` | `/pins/{id}` | `X-Admin-Key` | PIN 削除 |
+| `POST` | `/pins` | `X-Admin-Key` | Create a PIN |
+| `POST` | `/pins/{id}/verify` | — | Verify a PIN |
+| `GET` | `/pins/{id}` | `X-Admin-Key` | Check status (remaining attempts, lock expiry) |
+| `POST` | `/pins/{id}/unlock` | `X-Admin-Key` | Release the lock |
+| `DELETE` | `/pins/{id}` | `X-Admin-Key` | Delete a PIN |
 
-## データベース設計
+## Database Design
 
 ```sql
 CREATE TABLE IF NOT EXISTS pins (
@@ -55,11 +55,11 @@ CREATE TABLE IF NOT EXISTS pin_attempts (
 );
 ```
 
-ポジション: `locked_until` を ISO 8601 文字列として保存し、現在時刻と文字列比較（`$lockedUntil > $now`）でロック状態を判定する。変換コストなし。
+Approach: store `locked_until` as an ISO 8601 string and determine the lock state by string comparison with the current time (`$lockedUntil > $now`). There is no conversion cost.
 
-## HMAC-SHA256 PIN ハッシュ
+## HMAC-SHA256 PIN Hash
 
-PIN は平文で保存せず、HMAC-SHA256 でハッシュ化する。サーバーサイドの秘密鍵（`$hmacSecret`）を混ぜることで、DB 漏洩時にブルートフォースを困難にする:
+Never store the PIN in plaintext; hash it with HMAC-SHA256. Mixing in a server-side secret key (`$hmacSecret`) makes brute-forcing difficult if the database is leaked:
 
 ```php
 private function hashPin(string $pin): string
@@ -68,22 +68,22 @@ private function hashPin(string $pin): string
 }
 ```
 
-## 定数時間比較（VULN-E / ATK-02）
+## Constant-Time Comparison (VULN-E / ATK-02)
 
-`===` はバイト比較の途中で短絡するため、タイミング攻撃で正しいハッシュを推測できる。`hash_equals()` は必ず全バイトを比較する:
+`===` short-circuits partway through the byte comparison, so a timing attack can be used to guess the correct hash. `hash_equals()` always compares every byte:
 
 ```php
-// ❌ 危険: タイミング攻撃で推測可能
+// ❌ Dangerous: guessable via a timing attack
 if ($stored === $provided) { ... }
 
-// ✅ 安全: 定数時間比較
+// ✅ Safe: constant-time comparison
 $provided = $this->hashPin($pin);
 $success  = hash_equals($pin1->pinHash, $provided);
 ```
 
-## ブルートフォース防止（ATK-01）
+## Brute-Force Prevention (ATK-01)
 
-失敗回数が `max_attempts` に達したら `locked_until` をセットし、以後すべての試行（正しい PIN を含む）を 423 で拒否する:
+When the number of failures reaches `max_attempts`, set `locked_until` and reject every subsequent attempt (including the correct PIN) with 423:
 
 ```php
 public function verify(int $id, string $pin): string
@@ -91,27 +91,27 @@ public function verify(int $id, string $pin): string
     $now  = $this->now();
     $pin1 = $this->findById($id);
 
-    // 1. ロック確認を試行の前に行う
+    // 1. Check the lock before the attempt
     if ($pin1->isLocked($now)) {
         return 'locked'; // → 423
     }
 
-    // 2. 定数時間比較
+    // 2. Constant-time comparison
     $provided = $this->hashPin($pin);
     $success  = hash_equals($pin1->pinHash, $provided);
 
     if ($success) {
-        // 成功したら試行回数をリセット
+        // Reset the attempt count on success
         $this->resetAttempts($id, $now);
         return 'success'; // → 200
     }
 
-    // 3. 失敗: カウントアップ → 上限でロック
+    // 3. Failure: increment the count → lock at the limit
     $newAttempts = $pin1->attempts + 1;
     $lockedUntil = null;
 
     if ($newAttempts >= $pin1->maxAttempts) {
-        $lockedUntil = $this->lockUntil($now); // 5分後
+        $lockedUntil = $this->lockUntil($now); // 5 minutes from now
     }
 
     $this->incrementAttempts($id, $newAttempts, $lockedUntil, $now);
@@ -120,15 +120,15 @@ public function verify(int $id, string $pin): string
 }
 ```
 
-**重要**: ロック確認は試行の前に行う。試行後に確認すると、ロック状態に到達する最後の試行が通ってしまう可能性がある。
+**Important**: Check the lock before the attempt. If you check afterwards, the final attempt that reaches the locked state may get through.
 
-## 管理者キー fail-closed（VULN-H / ATK-03）
+## Fail-Closed Admin Key (VULN-H / ATK-03)
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
 {
     if ($this->adminKey === '') {
-        return false; // 空の adminKey は常に拒否
+        return false; // always reject an empty adminKey
     }
 
     $provided = $request->getHeaderLine('X-Admin-Key');
@@ -137,9 +137,9 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-`adminKey` が空文字の場合は無条件で `false`（環境変数未設定でオープン管理者になるのを防ぐ）。
+If `adminKey` is an empty string, the result is unconditionally `false` (this prevents an unset environment variable from leaving admin access open).
 
-## ID バリデーション（VULN-A / ATK-07）
+## ID Validation (VULN-A / ATK-07)
 
 ```php
 private function resolveId(ServerRequestInterface $request): ?int
@@ -156,17 +156,17 @@ private function resolveId(ServerRequestInterface $request): ?int
 }
 ```
 
-`strlen($raw) > 18` で 64-bit 整数オーバーフローを防ぐ（`PHP_INT_MAX` は 19桁だが安全マージン）。
+`strlen($raw) > 18` prevents 64-bit integer overflow (`PHP_INT_MAX` has 19 digits, so this leaves a safety margin).
 
-## PIN バリデーション（VULN-D）
+## PIN Validation (VULN-D)
 
-`ctype_digit()` を使う。正規表現（`/^[0-9]+$/`）は ReDoS の可能性があり O(n²) になりうるが、`ctype_digit()` は O(n) で安全:
+Use `ctype_digit()`. A regular expression (`/^[0-9]+$/`) carries a potential ReDoS risk and can become O(n²), whereas `ctype_digit()` is O(n) and safe:
 
 ```php
 private function validatePin(mixed $pin): ?string
 {
     if (!is_string($pin)) {
-        return 'pin must be a string.'; // VULN-G: 型混乱防止
+        return 'pin must be a string.'; // VULN-G: prevents type confusion
     }
 
     $len = strlen($pin);
@@ -174,7 +174,7 @@ private function validatePin(mixed $pin): ?string
         return 'pin must be between 4 and 8 digits.';
     }
 
-    if (!ctype_digit($pin)) { // O(n)、ReDoS なし
+    if (!ctype_digit($pin)) { // O(n), no ReDoS
         return 'pin must contain only digits.';
     }
 
@@ -182,9 +182,9 @@ private function validatePin(mixed $pin): ?string
 }
 ```
 
-## レスポンス設計
+## Response Design
 
-**PIN ハッシュは絶対にレスポンスに含めない。** 管理者向けレスポンスでも同様:
+**Never include the PIN hash in a response.** This also applies to admin responses:
 
 ```php
 public function toAdminArray(): array
@@ -197,13 +197,13 @@ public function toAdminArray(): array
         'locked_until'       => $this->lockedUntil,
         'remaining_attempts' => $this->remainingAttempts(),
         'created_at'         => $this->createdAt,
-        // pin_hash は含めない
-        // updated_at は内部情報として含めない
+        // pin_hash is not included
+        // updated_at is internal information and is not included
     ];
 }
 ```
 
-## レスポンス例
+## Example Responses
 
 ```json
 // POST /pins (201)
@@ -219,44 +219,44 @@ public function toAdminArray(): array
     }
 }
 
-// POST /pins/1/verify — 成功 (200)
+// POST /pins/1/verify — success (200)
 { "success": true, "locked": false }
 
-// POST /pins/1/verify — 失敗 (401)
+// POST /pins/1/verify — failure (401)
 { "success": false, "locked": false }
 
-// POST /pins/1/verify — ロック済 (423)
+// POST /pins/1/verify — locked (423)
 { "success": false, "locked": true, "error": "PIN is locked due to too many failed attempts." }
 
 // POST /pins/1/unlock (200)
 { "unlocked": true }
 ```
 
-## セキュリティポイント（VULN-A〜L / ATK-01〜12 全 Pass）
+## Security Points (VULN-A to L / ATK-01 to 12 all Pass)
 
-| 脅威 | カテゴリ | 対策 |
+| Threat | Category | Countermeasure |
 |---|---|---|
-| ブルートフォース | ATK-01 | `max_attempts` 上限 → `locked_until` で 5分ロック |
-| タイミング攻撃（PIN） | ATK-02 / VULN-E | `hash_equals()` 定数時間比較 |
-| 管理者キー bypass | ATK-03 / VULN-H | `adminKey = ''` → false（fail-closed） |
-| ID 列挙 | ATK-04 | 存在しない ID は 404（情報漏洩なし） |
-| SQL インジェクション（PIN 値） | ATK-05 / VULN-B | `ctype_digit` で数字のみ通過 → PDO prepared statement |
-| SQL インジェクション（ID） | ATK-06 / VULN-B | `ctype_digit + strlen > 18` ガード → 422 |
-| 整数オーバーフロー | ATK-07 / VULN-A / VULN-J | `strlen > 18` ガード |
-| ロックアウト bypass | ATK-08 | ロック確認は試行前・DB 永続化 |
-| アンロック後再攻撃 | ATK-09 | unlock 後 attempts = 0 リセット（正常動作） |
-| ボディインジェクション | ATK-10 / VULN-I | 明示的フィールドのみ受け付け |
-| 管理者キータイミング | ATK-11 | `hash_equals()` 定数時間比較 |
-| BIDI/Unicode ラベル | ATK-12 / VULN-L | `mb_strlen` で長さチェック、保存は PDO で安全 |
-| ReDoS | VULN-D | `ctype_digit()` で O(n)、正規表現なし |
-| 型混乱 | VULN-G | `!is_string($pin)` チェック |
-| max_attempts オーバーフロー | VULN-F | 1〜20 の範囲チェック |
-| SSRF | VULN-K | 外部 HTTP 通信なし（N/A） |
-| パストラバーサル | VULN-C | ファイル操作なし（N/A） |
+| Brute force | ATK-01 | `max_attempts` limit → 5-minute lock via `locked_until` |
+| Timing attack (PIN) | ATK-02 / VULN-E | `hash_equals()` constant-time comparison |
+| Admin key bypass | ATK-03 / VULN-H | `adminKey = ''` → false (fail-closed) |
+| ID enumeration | ATK-04 | Nonexistent IDs return 404 (no information leak) |
+| SQL injection (PIN value) | ATK-05 / VULN-B | `ctype_digit` lets only digits through → PDO prepared statement |
+| SQL injection (ID) | ATK-06 / VULN-B | `ctype_digit + strlen > 18` guard → 422 |
+| Integer overflow | ATK-07 / VULN-A / VULN-J | `strlen > 18` guard |
+| Lockout bypass | ATK-08 | Lock checked before the attempt; persisted in the database |
+| Renewed attack after unlock | ATK-09 | attempts reset to 0 after unlock (expected behavior) |
+| Body injection | ATK-10 / VULN-I | Only explicit fields are accepted |
+| Admin key timing | ATK-11 | `hash_equals()` constant-time comparison |
+| BIDI/Unicode label | ATK-12 / VULN-L | Length checked with `mb_strlen`; stored safely via PDO |
+| ReDoS | VULN-D | O(n) with `ctype_digit()`, no regular expression |
+| Type confusion | VULN-G | `!is_string($pin)` check |
+| max_attempts overflow | VULN-F | Range check of 1 to 20 |
+| SSRF | VULN-K | No outbound HTTP communication (N/A) |
+| Path traversal | VULN-C | No file operations (N/A) |
 
-## 関連ガイド
+## Related Guides
 
-- [アカウントロックアウト](account-lockout.md) — per-account 失敗カウント・423 設計
-- [OTP 認証システム](otp-authentication.md) — 同様のロックアウトパターン（最新 OTP のみ有効）
-- [Webhook シグネチャ検証](webhook-signature.md) — `hash_equals()` パターン
-- [数値認証コード](numeric-verification-code.md) — 6桁コードの生成・検証フロー
+- [Account Lockout](account-lockout.md) — per-account failure counting and 423 design
+- [OTP Authentication System](otp-authentication.md) — a similar lockout pattern (only the latest OTP is valid)
+- [Webhook Signature Verification](webhook-signature.md) — the `hash_equals()` pattern
+- [Numeric Verification Code](numeric-verification-code.md) — generation and verification flow for 6-digit codes

@@ -22,7 +22,7 @@ $stmt->execute([$column, $direction]);
 ## 唯一安全方案：显式白名单
 
 ```php
-// ✅ 安全——白名单 + in_array 严格模式
+// ✅ SAFE——白名单 + in_array 严格模式
 public const array SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
 public const array SORT_DIRS    = ['asc', 'desc'];
 
@@ -145,7 +145,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 1. **经过 PSR-7 解析后不要再调用 `rawurldecode()`**：PSR-7 的 `getQueryParams()` 已经将查询字符串解码一次。再次调用 `rawurldecode()` 会允许双重编码的值绕过白名单检查。
 
-2. **`in_array($value, $allowlist, true)`**：第三个参数 `true` 启用严格（类型安全）比较。没有它，`in_array(0, ['id', 'created_at'])` 返回 `true`，因为 PHP 将字符串强制转换为整数。
+2. **`in_array($value, $allowlist, true)`**：第三个参数 `true` 启用严格（类型安全）比较。没有它，`in_array(true, ['id', 'created_at'])` 返回 `true`，因为 PHP 将字符串强制转换为布尔值。
 
 3. **大小写敏感检查**：列名应该小写并精确匹配。白名单检查之前永远不要使用 `strcasecmp` 或 `strtolower`——从信任角度来看，`CREATED_AT` 和 `created_at` 不是同一个标记。
 

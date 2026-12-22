@@ -118,4 +118,4 @@ The database adapter milestone should continue with:
 
 - test database strategy, documented in `docs/development/test-database-strategy.md`
 
-Until that milestone, the directories are placeholders and the docs are the source of truth.
+`database/migrations/` and `database/schema/` already hold the framework's own tables (`notes`, `tags`, `audit_events`).

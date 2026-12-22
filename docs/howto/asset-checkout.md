@@ -82,8 +82,8 @@ public function checkout(int $assetId, int $userId): string
 }
 ```
 
-The `WHERE holder_id IS NULL` guard prevents double-checkout even under concurrent requests
-(SQLite serialises writes; MySQL and PostgreSQL need a transaction or `SELECT FOR UPDATE`).
+The `WHERE holder_id IS NULL` guard prevents a second holder from overwriting the first, even under concurrent requests.
+Also check the affected row count: `0` means that another request won, so return `unavailable` and skip the history row.
 
 ---
 

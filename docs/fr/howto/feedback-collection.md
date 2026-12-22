@@ -1,4 +1,4 @@
-# How-to : API de collecte de commentaires
+# How-to : API de collecte d'avis
 
 ## Vue d'ensemble
 

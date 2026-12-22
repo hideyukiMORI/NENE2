@@ -6,7 +6,7 @@
 Implementierungsanleitung für Brute-Force-Prävention bei 6-stelligen PINs, Timing-Angriffs-Gegenmaßnahmen und Administrator-Entsperrung.
 Erklärt HMAC-SHA256-Hash-Speicherung, zeitkonstanten Vergleich und Sperrung nach zu vielen Fehlversuchen.
 
-**Sicherheit validiert (FT192)**: VULN-A bis VULN-L alle PASS / ATK-01 bis ATK-12 alle PASS.
+**Sicherheit validiert (FT192)**: VULN-A bis VULN-L alle Pass / ATK-01 bis ATK-12 alle Pass.
 
 ## Übersicht
 
@@ -190,7 +190,7 @@ public function toAdminArray(): array
         'remaining_attempts' => $this->remainingAttempts(),
         'created_at'         => $this->createdAt,
         // pin_hash nicht einschließen
-        // updated_at nicht als interne Information einschließen
+        // updated_at ist eine interne Information und wird nicht zurückgegeben
     ];
 }
 ```
@@ -224,7 +224,7 @@ public function toAdminArray(): array
 { "unlocked": true }
 ```
 
-## Sicherheitspunkte (VULN-A~L / ATK-01~12 alle PASS)
+## Sicherheitspunkte (VULN-A bis VULN-L / ATK-01 bis ATK-12 alle Pass)
 
 | Bedrohung | Kategorie | Gegenmaßnahme |
 |---|---|---|

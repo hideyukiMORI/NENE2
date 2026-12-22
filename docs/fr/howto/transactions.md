@@ -119,7 +119,7 @@ public function placeOrder(array $items): int
 
 **Compromis :**
 - La lecture en Phase 1 ne fait pas partie de la transaction, donc une requête concurrente peut épuiser le stock entre la Phase 1 et la Phase 2. La contrainte `CHECK (stock >= 0)` de la base de données (ou `decrement()` levant une exception sur un stock négatif) intercepte cette situation de concurrence.
-- Pour la plupart des applications, c'est acceptable. Pour une exactitude stricte, utilisez `SELECT ... FOR UPDATE` ou un niveau d'isolation sérialisable (non disponible dans SQLite).
+- Pour la plupart des applications, c'est acceptable. Pour une exactitude stricte, utilisez `SELECT ... FOR UPDATE` (non disponible dans SQLite) ou un niveau d'isolation sérialisable.
 
 ---
 

@@ -188,10 +188,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-09 — Vorherigen erfolgreichen ETag wiederholen 🚫 BLOCKED
+### ATK-09 — Vorherigen erfolgreichen ETag wiederholen ✅ SAFE
 
 **Angriff**: Nach einem erfolgreichen Update (`v1→v2`) wiederholt der Angreifer `If-Match: "v2"`, um ein weiteres Update vorzunehmen.
-**Ergebnis**: BLOCKED — Das ist gültiges Verhalten — der Angreifer hat ein aktuelles Token. Das eigentliche Problem: Ein Dritter darf das Token eines anderen Nutzers nicht verwenden können. Autorisierung (Eigentümerprüfung) ist der Schutz; der ETag verhindert nur Kollisionen bei gleichzeitigen Zugriffen.
+**Ergebnis**: SAFE — Das ist gültiges Verhalten — der Angreifer hat ein aktuelles Token. Das eigentliche Problem: Ein Dritter darf das Token eines anderen Nutzers nicht verwenden können. Autorisierung (Eigentümerprüfung) ist der Schutz; der ETag verhindert nur Kollisionen bei gleichzeitigen Zugriffen.
 
 ---
 

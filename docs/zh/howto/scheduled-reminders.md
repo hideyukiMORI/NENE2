@@ -18,7 +18,7 @@
 
 ---
 
-## 通过请求头轻量级用户标识
+## 通过请求头进行轻量级用户标识
 
 与 Bearer JWT 不同，此 API 使用 `X-User-Id` 整数头作为最小的认证/标识机制：
 
@@ -202,7 +202,7 @@ if ($limit === null) {
 }
 ```
 
-`?status=` 使用 `V::enum()` 针对回退枚举（backed enum）进行校验：
+`?status=` 使用 `V::enum()` 针对带底层值的枚举（backed enum）进行校验：
 
 ```php
 $status = V::enum($rawStatus, ReminderStatus::class);

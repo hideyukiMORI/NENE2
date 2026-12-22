@@ -1,6 +1,6 @@
 # 操作指南：分页边界与 limit 注入防护
 
-> **FT 参考**：FT319（`NENE2-FT/limitlog`）——偏移量和游标分页，带严格的 limit/page 校验、强制执行的 MAX_LIMIT 上限、ReDoS 安全的 ctype_digit 校验，20 个测试 / 384 个断言全部通过。
+> **FT 参考**：FT319（`NENE2-FT/limitlog`）——偏移量和游标分页，带严格的 limit/page 校验、强制执行的 MAX_LIMIT 上限、ReDoS 安全的 ctype_digit 校验，20 个测试 / 384 个断言 PASS。
 
 本指南展示如何使用偏移量和游标两种策略实现安全分页，并防止整数边界攻击和 limit 注入。
 
@@ -97,7 +97,7 @@ function parseQueryInt(string $raw, int $min, int $max): int
 | `" 10"` | ❌ 拒绝 | 空格不是数字 |
 | `"0x10"` | ❌ 拒绝 | `x` 不是数字 |
 | `"10\x00"` | ❌ 拒绝 | 空字节不是数字 |
-| 20 位字符串 | ❌ 拒绝 | strlen > 18 检查 |
+| 20 位字符串 | ✅ 通过（ctype） | 被 `strlen > 18` 检查拒绝 |
 | ReDoS 载荷 `"1...1x"` | ❌ 快速拒绝 | O(n) 扫描，无回溯 |
 
 ### 错误情况

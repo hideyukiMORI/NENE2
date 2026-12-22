@@ -27,7 +27,7 @@ CREATE TABLE orders (
 
 Paramètres de requête (tous les rapports) : `from=YYYY-MM-DD`, `to=YYYY-MM-DD`
 
-## Filtre de plage de dates (paramétré sécurisé)
+## Filtre de plage de dates (paramétrage sécurisé)
 
 Construire la clause WHERE dynamiquement et passer les valeurs comme paramètres liés, sans jamais les interpoler :
 
@@ -102,7 +102,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## Notes de sécurité
 
-- Tous les paramètres de requête sont validés avant utilisation : les tentatives d'injection SQL via `from`/`to`/`limit` sont rejetées avec 422.
+- `from` et `to` sont validés (422 en cas d'échec) et `limit` est converti en entier avant utilisation : les tentatives d'injection SQL via ces paramètres n'atteignent jamais la requête.
 - Les noms d'articles et les IDs clients sont stockés via des requêtes paramétrées : les caractères spéciaux et les tentatives d'injection restent de simples chaînes littérales.
 - `COALESCE(SUM(...), 0)` empêche les NULL dans les résumés quand aucune ligne ne correspond.
 - La valeur de limit est plafonnée à `MAX_LIMIT`, ce qui empêche l'épuisement des ressources par des valeurs `LIMIT` énormes.

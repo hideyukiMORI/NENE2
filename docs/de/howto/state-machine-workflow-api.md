@@ -31,7 +31,7 @@ CREATE TABLE transitions (
 );
 ```
 
-## Workflow-Definition — „order"
+## Workflow-Definition — „order“
 
 ```
 draft ──┬──► submitted ──┬──► approved ──► fulfilled (terminal)
@@ -236,7 +236,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
         return false;  // → 409 ungültig oder terminal
     }
 
-    // Atomar: Instanz aktualisieren + Übergangsproto einfügen
+    // Instanz aktualisieren + Übergangsprotokoll einfügen (beides in eine Transaktion einschließen, um es atomar zu machen)
     $this->db->execute(
         'UPDATE instances SET current_state = ?, updated_at = ? WHERE id = ?',
         [$toState, $now, $id],
@@ -254,7 +254,7 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

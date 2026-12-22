@@ -8,7 +8,7 @@ NENE2 的数据库方法（`execute`、`insert`、`fetchOne`、`fetchAll`）内�
 // 所有值都通过 PDO 绑定——无论内容如何都是注入安全的
 $product = $this->db->fetchOne(
     'SELECT * FROM products WHERE id = ?',
-    [$userId],
+    [$productId],
 );
 
 // LIKE 搜索——通配符在 SQL 字面量中，值单独绑定

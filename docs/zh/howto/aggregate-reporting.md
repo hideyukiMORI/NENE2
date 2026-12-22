@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 ```
 
-`status` 在数据库层面受 `CHECK` 约束限制，以此作为安全网。`amount` 以整数存储（最小货币单位）。`created_at` 是 ISO 字符串——日期比较使用 `YYYY-MM-DD` 格式的字符串排序，该格式的字典序与时间顺序一致。
+`status` 在数据库层面受 `CHECK` 约束限制，以此作为安全网。`amount` 以整数存储（最小货币单位）。`created_at` 是 ISO 字符串——日期比较使用 ISO 格式的字符串排序，该格式的字典序与时间顺序一致。
 
 ---
 
@@ -116,7 +116,7 @@ private const int MAX_LIMIT = 100;
 $limit = min((int) $q['limit'], self::MAX_LIMIT);
 ```
 
-`min(..., MAX_LIMIT)` 防止客户端请求超过 100 个商品。注意：此处使用 `is_numeric($q['limit'])` 而非 `is_int`，因为查询字符串的值始终是字符串——`is_int` 对查询字符串输入永远返回 false。
+`min(..., MAX_LIMIT)` 防止客户端请求超过 100 个商品。注意：请先用 `is_numeric($q['limit'])`（而非 `is_int`）验证该值，因为查询字符串的值始终是字符串——`is_int` 对查询字符串输入永远返回 false。
 
 ---
 

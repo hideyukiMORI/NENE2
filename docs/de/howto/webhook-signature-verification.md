@@ -237,7 +237,7 @@ ergibt einen anderen HMAC. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
 ---
 
-### ATK-07 — Malformierter Header: fehlender Timestamp
+### ATK-07 — Fehlerhafter Header: fehlender Timestamp
 
 **Attack**: Signatur-Header ohne `t=`-Komponente einreichen.
 

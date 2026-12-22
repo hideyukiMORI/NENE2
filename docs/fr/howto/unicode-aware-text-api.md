@@ -34,7 +34,7 @@ CREATE TABLE profiles (
 |--------|-------------------------------|
 | `name` | 1–50 codepoints Unicode       |
 | `bio`  | 0–500 codepoints Unicode      |
-| `tags` | 0–10 éléments, chacun 1–30 codepoints |
+| `tags` | 0–10 éléments, chacun de 30 codepoints au maximum |
 
 ## Créer un profil
 
@@ -148,7 +148,7 @@ POST /profiles  {"name": "Valid", "bio": "", "tags": [... 11 tags ...]}
 // Tag trop long (max 30 caractères Unicode)
 POST /profiles  {"name": "Valid", "bio": "", "tags": ["あ" × 31]}
 → 422
-{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters"}]}
+{"errors": [{"field": "tags[0]", "code": "too_long", "detail": "Max 30 characters per tag"}]}
 
 // Valeur de tag non-chaîne
 POST /profiles  {"name": "Valid", "bio": "", "tags": [42]}
@@ -187,7 +187,7 @@ $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
 ## Encodage de la réponse JSON
 
-Le `JsonResponseFactory` de NENE2 utilise `json_encode()` sans `JSON_UNESCAPED_UNICODE` par défaut. Cela signifie que le corps de réponse brut contient des séquences d'échappement `\uXXXX` pour les caractères non-ASCII — mais les valeurs décodées sont identiques.
+Le `JsonResponseFactory` de NENE2 utilise `json_encode()` avec `JSON_UNESCAPED_UNICODE`. Cela signifie que le corps de réponse brut contient les caractères non-ASCII en UTF-8 littéral, et non sous forme de séquences d'échappement `\uXXXX` — les valeurs décodées sont identiques dans les deux cas.
 
 ```php
 // Corps de réponse brut :
@@ -197,7 +197,7 @@ Le `JsonResponseFactory` de NENE2 utilise `json_encode()` sans `JSON_UNESCAPED_U
 ["name" => "田中太郎", ...]  // ← correct
 ```
 
-Les clients utilisant des parseurs JSON standard voient les valeurs Unicode correctes. L'encodage `\uXXXX` est valide selon la RFC 8259.
+Les clients utilisant des parseurs JSON standard voient les valeurs Unicode correctes. Les deux formes sont valides selon la RFC 8259.
 
 ---
 
@@ -212,7 +212,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 
 ### V-02 — Débordement de comptage d'octets via caractères multi-octets ✅ SAFE
 
-**Risque** : Si `strlen()` est utilisé pour les limites, un champ avec 50 caractères japonais (150 octets) est rejeté comme "trop long" alors qu'il devrait passer. Pire, une chaîne ASCII de 50 octets qui s'encode sur 150 octets dans un certain encodage pourrait contourner une vérification de limite en octets.
+**Risque** : Si `strlen()` est utilisé pour les limites, un champ avec 50 caractères japonais (150 octets) est rejeté comme "trop long" alors qu'il devrait passer. À l'inverse, porter la limite à 150 octets pour compenser laisserait passer une chaîne ASCII de 150 caractères.
 **Constat** : SAFE — `mb_strlen($value, 'UTF-8')` compte les codepoints, pas les octets. 50 caractères japonais = 50 codepoints → passe `max: 50`. 51 caractères japonais = 51 → rejeté. Les emojis (4 octets chacun) sont correctement comptés comme 1 codepoint chacun.
 
 ---
@@ -231,7 +231,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 
 ---
 
-### V-05 — Attaque homographe via lookalikes Unicode ⚠️ EXPOSED
+### V-05 — Attaque homographe via des caractères Unicode visuellement similaires ⚠️ EXPOSED
 
 **Risque** : L'attaquant crée un profil avec un nom visuellement identique à celui d'un utilisateur existant (ex. `аdmin` avec `а` cyrillique au lieu du `a` latin). Les humains lisant le nom peuvent être trompés.
 **Constat** : EXPOSED — L'API stocke et retourne les noms verbatim sans normalisation Unicode (NFC/NFD) ni détection de caractères confusables. Deux profils dont les noms sont visuellement identiques mais composés de codepoints différents peuvent coexister. Pour les contextes sensibles (noms d'utilisateurs admin, noms réservés), ajouter `Normalizer::normalize($name, Normalizer::FORM_C)` avant le stockage et vérifier les caractères confusables via ICU ou une bibliothèque dédiée.
@@ -248,7 +248,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 ### V-07 — Fuite d'encodage de réponse JSON ✅ SAFE
 
 **Risque** : Si l'encodeur JSON émet des octets non-ASCII littéraux sans déclaration de charset appropriée dans l'en-tête Content-Type, certains clients peuvent mal interpréter l'encodage.
-**Constat** : SAFE — La réponse a `Content-Type: application/json` (charset implicitement UTF-8 selon la RFC 8259). La sortie échappée `\uXXXX` est du JSON valide et sans ambiguïté. Les clients utilisant des parseurs standard obtiennent toujours les valeurs Unicode correctes.
+**Constat** : SAFE — La réponse a `Content-Type: application/json; charset=utf-8`, donc la sortie en UTF-8 littéral est sans ambiguïté. Les clients utilisant des parseurs standard obtiennent toujours les valeurs Unicode correctes.
 
 ---
 
@@ -262,7 +262,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 ### V-09 — Injection de substitution de direction (RTLO) ✅ SAFE
 
 **Risque** : L'attaquant intègre des caractères de contrôle Unicode (U+202E, U+200F) dans un nom pour inverser le texte affiché et tromper les utilisateurs de l'UI.
-**Constat** : SAFE — L'API stocke le texte verbatim ; l'assainissement à l'affichage relève du frontend. La validation rejette les octets null mais pas les autres caractères de contrôle Unicode. Pour les interfaces d'administration, supprimer ou échapper U+202E, U+200F, U+2066–U+2069 (substitutions directionnelles) avant le rendu.
+**Constat** : SAFE — L'API stocke le texte verbatim ; l'assainissement à l'affichage relève du frontend. La validation rejette les octets null mais pas les autres caractères de contrôle Unicode. Pour les interfaces d'administration, supprimer ou échapper U+202E, U+200F, U+2066–U+2069 (caractères de formatage directionnel) avant le rendu.
 
 ---
 

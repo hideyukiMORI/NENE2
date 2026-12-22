@@ -264,7 +264,7 @@ must sanitise the content before inserting it into HTML. Document this expectati
 
 ---
 
-### ATK-09 — Partial update loses unintended fields
+### ATK-09 — Partial update keeps fields the caller meant to clear
 
 **Attack**: Attempt to clear `body` by omitting it from the update.
 

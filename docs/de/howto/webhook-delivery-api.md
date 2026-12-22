@@ -1,6 +1,6 @@
 # How-to: Webhook-Zustellungs-API
 
-> **FT-Referenz**: FT348 (`NENE2-FT/webhooklog`) — Webhook-Registrierung mit URL/Secret/Event-Filter, Event-Dispatch mit Zustellungsprotokoll pro Subscriber, Secret-Maskierung, Wiederholungsmechanismus, Erfolgs-/Fehlerstatus-Verfolgung, 18 Tests BESTANDEN.
+> **FT-Referenz**: FT348 (`NENE2-FT/webhooklog`) — Webhook-Registrierung mit URL/Secret/Event-Filter, Event-Dispatch mit Zustellungsprotokoll pro Subscriber, Secret-Maskierung, Wiederholungsmechanismus, Erfolgs-/Fehlerstatus-Verfolgung, 18 Tests PASS.
 
 Diese Anleitung zeigt, wie ein Webhook-Zustellungssystem aufgebaut wird: Webhook-Endpunkte registrieren, Events an passende Hooks weiterleiten, jeden Zustellversuch protokollieren und fehlgeschlagene Zustellungen wiederholen.
 
@@ -265,21 +265,21 @@ POST /deliveries/9999/retry
 
 ---
 
-### ATK-08 — Zustellungs-IDs aufzählen um auf Logs anderer Webhooks zuzugreifen 🚫 BLOCKED
+### ATK-08 — Zustellungs-IDs aufzählen, um auf Logs anderer Webhooks zuzugreifen 🚫 BLOCKED
 
 **Attack**: Angreifer iteriert über Zustellungs-IDs via `GET /deliveries/{id}`, um Zustellungslogs für Webhooks zu lesen, die ihm nicht gehören.
 **Result**: BLOCKED — Es gibt keinen `GET /deliveries/{id}`-Endpunkt; Zustellungen sind nur im Kontext eines bestimmten Webhooks über `GET /webhooks/{id}/deliveries` zugänglich. Die Webhook-404-Prüfung steuert den Zugang.
 
 ---
 
-### ATK-09 — events-Array überlaufen um Speicher zu erschöpfen ✅ SAFE
+### ATK-09 — events-Array überlaufen lassen, um Speicher zu erschöpfen ✅ SAFE
 
 **Attack**: Angreifer sendet `{"events": [... 10.000 Event-Typen ...]}`, um den Arbeitsspeicher beim JSON-Parsen oder Speichern zu erschöpfen.
 **Result**: SAFE — Die Middleware zur Begrenzung der Request-Größe (Standard: 1 MB) lehnt zu große Bodies ab. Anwendungsseitige Array-Längenvalidierung (z. B. `max: 50 Events`) bietet einen zweiten Guard.
 
 ---
 
-### ATK-10 — Doppelte URL registrieren um mehrfache Zustellungen auszulösen ✅ SAFE
+### ATK-10 — Doppelte URL registrieren, um mehrfache Zustellungen auszulösen ✅ SAFE
 
 **Attack**: Angreifer registriert dieselbe URL 100 Mal, um 100 Kopien jedes Events zu empfangen.
 **Result**: SAFE — Mehrfache Registrierungen derselben URL sind erlaubt (z. B. für unterschiedliche Event-Teilmengen). Rate Limiting und Authentifizierung am Registrierungsendpunkt sind die Guards gegen Missbrauch. Für die Produktion einen `UNIQUE(url)`-Constraint oder Webhook-Limits pro Benutzer hinzufügen.
@@ -293,7 +293,7 @@ POST /deliveries/9999/retry
 
 ---
 
-### ATK-12 — Payload injizieren um serverseitige Daten zu exfiltrieren ✅ SAFE
+### ATK-12 — Payload injizieren, um serverseitige Daten zu exfiltrieren ✅ SAFE
 
 **Attack**: Angreifer löst ein Event mit `{"payload": {"__proto__": {"admin": true}}}` aus, in der Hoffnung, dass Prototype-Pollution oder Template-Injection bis in die Zustellung durchschlägt.
 **Result**: SAFE — `payload` wird als JSON-String gespeichert und wörtlich an den Subscriber weitergeleitet. Die JSON-Verarbeitung von PHP ist nicht anfällig für Prototype-Pollution; Template-Injection erfordert eine explizite Template-Engine. Das Payload besteht aus opaken Daten.
@@ -321,7 +321,7 @@ POST /deliveries/9999/retry
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |-------------|--------|

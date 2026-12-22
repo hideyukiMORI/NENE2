@@ -21,7 +21,7 @@ CREATE TABLE documents (
 
 ---
 
-## 2. Retourner un ETag sur chaque GET et réponse d'écriture
+## 2. Retourner un ETag pour chaque GET et chaque réponse d'écriture
 
 Utiliser le numéro de version comme ETag simple et débogable :
 
@@ -146,6 +146,6 @@ public function testLostUpdatePrevented(): void
   la version. L'appelant doit quand même retourner 404 quand la ressource est absente.
 - **428 Precondition Required** (RFC 6585 §3) : le statut correct lorsque `If-Match` est requis
   mais absent. L'utiliser à la place de 400 ou 422 — la requête est bien formée ; la précondition est manquante.
-- **Fenêtre TOCTOU** : le pattern `findById()` + UPDATE conditionnel laisse une brève fenêtre propice à une condition de course
-  sur les bases de données qui acceptent des écritures simultanées. Avec SQLite, qui sérialise les écritures, c'est sans conséquence. Sous PostgreSQL
-  en cas de forte concurrence, envelopper les deux opérations dans une transaction `SERIALIZABLE`.
+- **Fenêtre TOCTOU** : un autre rédacteur peut modifier la ligne entre `findById()` et l'UPDATE conditionnel.
+  La condition `version = ?` couvre cet intervalle : l'UPDATE affecte alors 0 ligne et l'appelant retourne 412.
+  Aucune transaction `SERIALIZABLE` n'est nécessaire, pas même sous PostgreSQL.

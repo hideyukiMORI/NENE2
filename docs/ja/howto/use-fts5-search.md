@@ -74,14 +74,14 @@ $rows = $this->executor->fetchAll(
 
 **これはユーザー入力を受け付ける際にバグの原因として最も多いものです。**
 
-FTS5 は `word-other` をカラムフィルターとして解釈します: `word` という名前のカラムで `other` を検索します。`word` が FTS5 テーブルのカラムでない場合、SQLite はエラーをスローします:
+FTS5 は `word-other` を 1 つの単語としては読みません。ハイフンをカラムフィルター構文、`other` をカラム名として解釈します。`other` が FTS5 テーブルのカラムでない場合、SQLite はエラーをスローします（以下は `full-text` の例）:
 
 ```
 General error: 1 no such column: text
 ```
 
 ```
-full-text   ← エラー: "'full' カラムで 'text' を検索" — でも 'full' はカラムではない
+full-text   ← エラー: 'text' がカラム名として読まれる — でもカラムではない
 full text   ← OK: AND クエリ（"full" と "text" の両方にマッチ）
 "full text" ← OK: フレーズクエリ（正確な連続順序）
 ```
@@ -154,7 +154,7 @@ FTS5 クエリ構文:
 | `one*` | プレフィックス: `one`、`ones` など、`one` で始まるすべての語にマッチ |
 | `title:query` | カラムフィルター: `title` カラムに検索を限定する |
 
-> **注意**: `NOT` は大文字でなければなりません。小文字の `not` は検索語として扱われます。
+> **注意**: `AND`、`OR`、`NOT` は大文字でなければなりません。小文字で書くと検索語として扱われます。
 
 ---
 

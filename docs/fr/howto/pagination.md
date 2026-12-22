@@ -114,7 +114,7 @@ GET /articles/cursor?limit=20&after=22
 → { items: [...2 articles], has_more: false, next_cursor: null }
 ```
 
-## Limitation de la plage de limite
+## Bornage de la limite
 
 Toujours borner la limite à une plage raisonnable pour éviter les requêtes non bornées :
 

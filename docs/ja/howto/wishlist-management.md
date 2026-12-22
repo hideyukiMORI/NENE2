@@ -63,7 +63,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-GET のみ 404 を返す。PUT/DELETE/POST items は 403 を返してオーナーに権限不足を明示。
+GET のみ 404 を返す。PUT/DELETE/POST items は 403 を返し、オーナー権限がないことを明示する。
 
 ## 冪等アイテム追加
 

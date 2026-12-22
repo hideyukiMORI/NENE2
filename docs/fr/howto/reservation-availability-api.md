@@ -152,7 +152,7 @@ GET /resources/1/availability
 
 ---
 
-## Évaluation ATK — Test d'attaque mentalité cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Annuler la réservation d'un autre réservant ⚠️ EXPOSED
 
@@ -168,7 +168,7 @@ GET /resources/1/availability
 
 ---
 
-### ATK-03 — Injecter un chevauchement pour expirer une autre réservation 🚫 BLOCKED
+### ATK-03 — Injecter un chevauchement pour absorber les créneaux adjacents 🚫 BLOCKED
 
 **Attaque** : L'attaquant soumet une réservation avec un `starts_at` conçu pour correspondre exactement à une limite de réservation existante, espérant "absorber" les créneaux adjacents.
 **Résultat** : BLOCKED — La sémantique d'intervalles semi-ouverts est stricte. `starts_at == existant.ends_at` est adjacent, pas chevauchant. Tout chevauchement partiel injecté est détecté par la requête de conflit SQL.

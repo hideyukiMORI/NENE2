@@ -63,7 +63,7 @@ Beide Middlewares teilen sich dieselbe Pipeline-Position (nach dem Request-Size-
 
 ## Sicherheit: PHP Shared-Nothing-Modell
 
-In PHP-FPM und CLI läuft jede Anfrage in einem frischen Prozess. Der während Anfrage A gesetzte `RequestScopedHolder`-Wert ist niemals für Anfrage B sichtbar, weil jeder Prozess nach der Verarbeitung einer Anfrage beendet wird. Der Holder ist unter diesem Modell sicher verwendbar.
+In PHP-FPM und CLI beginnt jede Anfrage mit frischem PHP-Zustand. Der während Anfrage A gesetzte `RequestScopedHolder`-Wert ist niemals für Anfrage B sichtbar, weil PHP nach jeder Anfrage den gesamten Userland-Zustand verwirft. Der Holder ist unter diesem Modell sicher verwendbar.
 
 ### Async-Runtimes (Swoole, ReactPHP, FrankenPHP Worker-Modus)
 

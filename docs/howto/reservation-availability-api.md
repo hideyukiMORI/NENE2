@@ -176,7 +176,7 @@ GET /resources/1/availability
 
 ---
 
-### ATK-03 — Inject Overlap to Expire Another Booking 🚫 BLOCKED
+### ATK-03 — Inject Overlap to Absorb Adjacent Slots 🚫 BLOCKED
 
 **Attack**: Attacker submits a booking with `starts_at` crafted to exactly match an existing booking boundary, hoping to "absorb" adjacent slots.
 **Result**: BLOCKED — Half-open interval semantics are strict. `starts_at == existing.ends_at` is adjacent, not overlapping. Any injected partial overlap is caught by the SQL conflict query.

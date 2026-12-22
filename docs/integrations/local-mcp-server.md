@@ -6,7 +6,7 @@ It is a development convenience, not a production backdoor.
 
 ## Position
 
-A local MCP server may expose read and write tools aligned with the shipped OpenAPI catalog. Write tools require a JWT when `NENE2_LOCAL_JWT_SECRET` is set.
+A local MCP server may expose read and write tools aligned with the shipped OpenAPI catalog. Write tools require a JWT and are available only when `NENE2_LOCAL_JWT_SECRET` is set.
 
 It should use:
 
@@ -56,7 +56,7 @@ The server supports:
 
 Tools are loaded from `docs/mcp/tools.json`. Both read-only (`safety: read`) and write (`safety: write`) OpenAPI-aligned tools are exposed.
 
-Read tools (`getHealth`, `getFrameworkSmoke`, `listExampleNotes`, `getExampleNoteById`) map to HTTP GET. Arguments become path parameters or query string values.
+Read tools (such as `getHealth`, `getFrameworkSmoke`, `listExampleNotes`, and `getExampleNoteById`) map to HTTP GET, except `machineDatabasePreflight`, which maps to POST. Arguments become path parameters or query string values.
 
 Write tools (`createExampleNote`, `updateExampleNoteById`, `deleteExampleNoteById`) map to HTTP POST, PUT, and DELETE, respectively. Path parameters are interpolated from arguments; remaining arguments are sent as a JSON request body.
 

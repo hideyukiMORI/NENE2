@@ -82,7 +82,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-`json_extract(properties, '$.page')` は JSON blob から `page` フィールドを抽出します。パス `'$.' . $propertyKey` は連結で構築され、パス自体はパラメーター化**されません** — SQLite の `json_extract()` はパス式に対してバインドパラメーターではなくリテラルパス文字列のみを受け付けます。キーはクエリ文字列から来ますが、それ以上バリデーションされません（V-05 参照）。
+`json_extract(properties, '$.page')` は JSON blob から `page` フィールドを抽出します。パス `'$.' . $propertyKey` は PHP で連結して構築され、1 つのパラメーターとしてバインドされます。そのため、キーから SQL を注入することはできませんが、JSON パスを変えることは可能です。キーはクエリ文字列から来ますが、それ以上バリデーションされません（V-05 参照）。
 
 `= ?` は抽出された値を、パラメーターとしてバインドされた `$propertyValue` と比較します — 値による SQL インジェクションはブロックされます。パス連結が監査すべき境界です。
 
@@ -187,7 +187,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 ---
 
-### V-04 — `occurred_at` はユーザー提供: イベントのバックデートとフューチャーデート
+### V-04 — `occurred_at` はユーザー提供: 過去や未来の日付のイベント
 
 **リスク**: `occurred_at` フィールドは範囲バリデーションなしに呼び出し元から受け付けられる。
 

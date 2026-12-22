@@ -94,7 +94,7 @@ printf '%s\n' \
 
 ## Verfügbare Tools
 
-Der erste lokale Server lädt schreibgeschützte Tools aus `docs/mcp/tools.json`.
+Der lokale Server lädt Lese- und Schreib-Tools aus `docs/mcp/tools.json`.
 
 Aktuelle Beispiele:
 
@@ -148,3 +148,4 @@ Verbotene Operationen für den lokalen MCP-Client:
 - MCP-Katalog: `docs/mcp/tools.json`
 - Leitfaden zum Start von Kundenprojekten: `docs/development/client-project-start.md`
 - Authentifizierungsgrenze: `docs/development/authentication-boundary.md`
+- GitHub-Issue: `#152`

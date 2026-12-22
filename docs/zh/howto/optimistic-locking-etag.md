@@ -1,6 +1,6 @@
 # 操作指南：ETag / If-Match 乐观锁
 
-> **FT 参考**：FT320（`NENE2-FT/locklog`）——带 ETag 响应头的文档版本控制，变更必须携带 If-Match（428），过期 ETag 被拒绝（412），防止丢失更新，15 个测试 / 30 个断言全部通过。
+> **FT 参考**：FT320（`NENE2-FT/locklog`）——带 ETag 响应头的文档版本控制，变更必须携带 If-Match（428），过期 ETag 被拒绝（412），防止丢失更新，15 个测试 / 30 个断言 PASS。
 
 本指南展示如何使用 HTTP ETag 实现乐观并发控制，在不使用悲观 DB 锁的情况下防止丢失更新。
 
@@ -188,10 +188,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-09 — 重放之前成功的 ETag 🚫 BLOCKED
+### ATK-09 — 重放之前成功的 ETag ✅ SAFE
 
 **攻击**：成功更新（`v1→v2`）后，攻击者重放 `If-Match: "v2"` 进行另一次更新。
-**结论**：🚫 BLOCKED——这是有效行为——攻击者拥有当前令牌。需要防范的是第三方使用其他用户的令牌。起防护作用的是授权（所有权检查）；ETag 只防止并发冲突。
+**结论**：✅ SAFE——这是有效行为——攻击者拥有当前令牌。需要防范的是第三方使用其他用户的令牌。起防护作用的是授权（所有权检查）；ETag 只防止并发冲突。
 
 ---
 

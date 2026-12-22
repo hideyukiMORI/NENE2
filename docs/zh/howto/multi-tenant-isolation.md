@@ -56,7 +56,7 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-`ForTenant` 后缀表明调用者必须提供租户 ID。这也使代码审查更直观：任何没有该后缀的方法都是 IDOR 审查的候选对象。
+`ForTenant` 后缀表明调用者必须提供租户 ID。这也使代码审查更直观：任何既没有该后缀、也没有显式 `$tenantId` 参数的方法都是 IDOR 审查的候选对象。
 
 ---
 
@@ -75,7 +75,7 @@ $token = $this->issuer->issue([
 ]);
 ```
 
-在处理器中提取并校验声明。使用 `is_int()`——单独使用 `is_string()` 是不安全的；MySQL/PostgreSQL 可能会静默拒绝字符串与整数的比较：
+在处理器中提取并校验声明。使用 `is_int()`——单独使用 `is_string()` 是不安全的；不同数据库对字符串与整数比较的处理方式不同（隐式转换或报错）：
 
 ```php
 private function tenantId(ServerRequestInterface $request): ?int

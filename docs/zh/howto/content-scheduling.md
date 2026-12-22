@@ -81,7 +81,7 @@ enum ArticleStatus: string {
 }
 ```
 
-### 调度：仅允许未来时间校验
+### 调度：仅允许未来时间的校验
 
 ```php
 $ts = strtotime($publishAt);
@@ -93,7 +93,7 @@ if ($ts <= strtotime($now)) {
 }
 ```
 
-### 发布到期触发器（cron 安全，幂等）
+### 到期发布触发器（cron 安全，幂等）
 
 ```php
 public function publishDue(string $now): array
@@ -160,8 +160,8 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 
 ```bash
 # /etc/cron.d/publish-due
-* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due \
-  -H "X-Admin-Key: $ADMIN_KEY"
+ADMIN_KEY=<your admin key>
+* * * * * www-data curl -s -X POST https://api.example.com/articles/publish-due -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
 对于更高吞吐量的场景，迁移到作业队列（参见 [job-queue.md](./job-queue.md)），由队列 worker 调用 `publishDue()`。

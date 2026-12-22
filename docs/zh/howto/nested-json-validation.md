@@ -1,6 +1,6 @@
 # 操作指南：嵌套 JSON 校验
 
-> **FT 参考**：FT322（`NENE2-FT/nestedlog`）——带嵌套 items 校验的订单 API，`items.N.field` 错误路径，单次响应返回多个错误，错误代码，总额计算，19 个测试 / 43 个断言全部通过。
+> **FT 参考**：FT322（`NENE2-FT/nestedlog`）——带嵌套 items 校验的订单 API，`items.N.field` 错误路径，单次响应返回多个错误，错误代码，总额计算，19 个测试 / 43 个断言 PASS。
 
 本指南展示如何校验嵌套 JSON 数组（例如订单行项目），并返回精确标识哪个嵌套字段失败的结构化错误路径。
 
@@ -99,7 +99,7 @@ POST /orders
 
 | 字段 | 规则 |
 |-------|------|
-| `customer` | 必填，非空，最多 200 字符 |
+| `customer` | 必填，非空，最多 200 字节（`strlen()`） |
 | `items` | 必填，非空数组 |
 | `items[].product_id` | 整数，≥ 1 |
 | `items[].quantity` | 整数，≥ 1 |

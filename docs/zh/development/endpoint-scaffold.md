@@ -21,9 +21,10 @@
 2. 在合适的最小处理器边界内添加或更新运行时路由。
 3. 添加包含 `operationId`、示例、成功响应 schema 和 Problem Details 响应的 OpenAPI 路径。
 4. 添加或更新贴近该行为的测试。
-5. 首先运行针对性测试，然后运行 `docker compose run --rm app composer check`。
-6. 如果端点可通过 Docker 访问，运行本地 HTTP 冒烟检查。
-7. 仅在端点影响当前工作时，才更新 `nene-origin/internal-docs/nene2/todo/current.md`、里程碑文档或 MCP 目录。
+5. **当新实体引入新的数据库表时**：在 `database/migrations/` 中添加 Phinx 迁移，并在 `database/schema/` 中添加 schema 快照。在 HTTP 冒烟测试之前运行 `composer migrations:migrate`。
+6. 首先运行针对性测试，然后运行 `docker compose run --rm app composer check`。
+7. 如果端点可通过 Docker 访问，运行本地 HTTP 冒烟检查。
+8. 仅在端点影响当前工作时，才更新 `nene-origin/internal-docs/nene2/todo/current.md`、里程碑文档或 MCP 目录。
 
 ## 运行时路由
 
@@ -57,11 +58,25 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
     $params = $request->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);
     $id = (int) ($params['id'] ?? 0);
 
+    // $id 现在是从 URL 段中匹配到的值
     return $json->create(['id' => $id]);
 });
 ```
 
 调用 `$request->getAttribute('id')` 会返回 `null`。始终从 `Router::PARAMETERS_ATTRIBUTE` 读取。
+
+完整的使用示例参见 `src/Example/Note/GetNoteByIdHandler.php`。
+
+### 何时引入用例
+
+如果不引入用例，处理器就会包含业务逻辑，此时应添加用例：
+
+- 按所有权或账户过滤
+- 检查唯一性或前置条件
+- 应用状态转换规则
+- 协调多个仓储
+
+冒烟端点和健康检查端点应保持为简单的处理器，不使用用例。
 
 ## OpenAPI 要求
 

@@ -107,7 +107,7 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 ```
 
 2 段階検索:
-1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — インデックスを使った高速な事前フィルター。
+1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — 高速な事前フィルター（大きなテーブルでは座標カラムにインデックスを追加する）。
 2. PHP ハーバーサインによる正確な距離チェック — バウンディングボックスの角を除外。
 
 `clampRadius()` は半径を 20,000 km（地球の半周）に制限するため、極端に大きな半径を指定されてもクラッシュしません。
@@ -256,7 +256,7 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 | アンチパターン | リスク |
 |---|---|
 | 座標範囲バリデーションなし | `latitude=999` が受け付けられる。ハーバーサインが NaN や無意味な距離を返す |
-| `"NaN"` 文字列を座標として受け入れる | PHP の `is_numeric("NaN")` は false だが `(float)"NaN"` は `NAN`。常に先に `is_numeric()` を確認すること |
+| `"NaN"` 文字列を座標として受け入れる | PHP の `is_numeric("NaN")` は false だが `(float)"NaN"` は `0.0` になり、有効な座標に見えてしまう。常に先に `is_numeric()` を確認すること |
 | 最大半径制限なし | `radius_km=999999999` がフルテーブルスキャンを実行。高コストなバウンディングボックスクエリによる DoS |
 | バウンディングボックス事前フィルターをスキップする | ハーバーサインがすべての行で実行される。近傍クエリごとに O(n) |
 | 反転バウンディングボックスを許可する                 | `min_lat > max_lat` はエラーを出さずに空の結果を返すか、予期しない動作を引き起こす                            |

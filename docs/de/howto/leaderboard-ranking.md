@@ -99,7 +99,7 @@ Antwort:
 | `game` Body/Query | Erforderlich, nicht leer, max. 64 Zeichen |
 | `score` Body | Nur Integer ≥ 0 (`is_int($score) && $score >= 0`) |
 | `userId` Pfadparameter | `ctype_digit`, max. 18 Zeichen, Wert > 0; sonst 404 |
-| `limit` Query | 1–100, Standard 10; ungültige Werte werden stillschweigend begrenzt |
+| `limit` Query | 1–100, Standard 10; bei ungültigen Werten wird stillschweigend 10 verwendet |
 
 String-Punktzahlen (`"100"`) werden mit 422 abgelehnt, da `is_int()` für Strings false zurückgibt, auch wenn der Wert numerisch ist.
 

@@ -18,13 +18,13 @@ NENE2 が認識するすべての環境変数です。
 |---|---|---|---|
 | `NENE2_MACHINE_API_KEY`  | string          | _(空 — 無効)_ | マシンクライアント用エンドポイントの `X-NENE2-API-Key` ヘッダーで受け付ける API キー。空にすると、マシンキーによる認証経路全体が無効になります。                                                                                                                                                                                                                                                                                                                                                                                             |
 | `NENE2_LOCAL_JWT_SECRET` | string          | _(空 — 無効)_ | `LocalBearerTokenVerifier` が使う HS256（HMAC-SHA256）シークレット。`GET /examples/protected` の Bearer JWT 検証を有効にし、ローカル MCP サーバーの write ツールを保護します。空にすると JWT 認証は無効になり、読み取り専用の MCP アクセスのみになります。`Nene2\Auth\GuardedJwtSecretResolver` 経由で解決する場合、下記の開発用シークレット opt-in が設定されていない限り空値は fail closed になります（本番ではこの opt-in は無視されます）。                                                                                          |
-| `NENE2_ALLOW_DEV_SECRET` | boolean（厳格） | `false` | `Nene2\Auth\GuardedJwtSecretResolver` が読む開発用シークレットの opt-in（`AppConfig::$allowDevSecret` として公開）。有効な値は `1` / `true` / `yes` **のみ**（大文字小文字は区別せず前後の空白は除去）。タイプミスを含め、それ以外の値はすべて opt-out として扱われます。`local` / `test` 環境で `NENE2_LOCAL_JWT_SECRET` が未設定のとき、製品側が注入した開発用シークレットの使用を許可します。**本番では無視され**、常に fail closed になります。[ADR 0013](../adr/0013-guarded-jwt-secret-resolution.md) を参照。 |
+| `NENE2_ALLOW_DEV_SECRET` | boolean（厳格） | `false` | `Nene2\Auth\GuardedJwtSecretResolver` が読む開発用シークレットの opt-in（`AppConfig::$allowDevSecret` として公開）。有効な値は `1` / `true` / `yes` **のみ**（大文字小文字は区別せず前後の空白は除去）。タイプミスを含め、それ以外の値はすべて opt-out として扱われます。`local` / `test` 環境で `NENE2_LOCAL_JWT_SECRET` が未設定のとき、製品側が注入した開発用シークレットの使用を許可します。**本番では無視され**、常に fail closed になります。[ADR 0013](../../adr/0013-guarded-jwt-secret-resolution.md) を参照。 |
 
 ## ローカル MCP サーバー
 
 | 変数 | 型 | デフォルト | 説明 |
 |---|---|---|---|
-| `NENE2_LOCAL_API_BASE_URL` | string | _(必須)_   | MCP サーバーが API 呼び出しをプロキシする際に使用するベース URL（例: `http://app`）。Docker Compose でサーバーを起動する場合は必須です。 |
+| `NENE2_LOCAL_API_BASE_URL` | string | `http://localhost:8200` | MCP サーバーが API 呼び出しをプロキシする際に使用するベース URL（例: `http://app`）。Docker Compose でサーバーを起動する場合は必須です。 |
 
 ## データベース
 

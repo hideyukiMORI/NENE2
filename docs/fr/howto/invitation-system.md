@@ -73,7 +73,7 @@ pending → used (unidirectionnel, irréversible)
 
 Seules les invitations `pending` peuvent être utilisées. Une fois utilisée, l'invitation est définitivement consommée.
 
-## Rachat avec expression match
+## Utilisation avec une expression match
 
 ```php
 $result = $this->repo->use($token, $uid);
@@ -86,9 +86,9 @@ return match ($result) {
 };
 ```
 
-`match` est exhaustif (contrairement à `switch`) : il n'y a pas de fall-through et tous les cas doivent être traités. Le repository retourne un code de résultat sous forme de chaîne, que le gestionnaire convertit proprement en réponse HTTP.
+`match` est exhaustif (contrairement à `switch`) : il n'y a pas de fall-through, et une valeur non traitée lance une `UnhandledMatchError` sauf s'il existe une branche `default`. Le repository retourne un code de résultat sous forme de chaîne, que le gestionnaire convertit proprement en réponse HTTP.
 
-## Repository — Rachat atomique
+## Repository — Utilisation
 
 ```php
 /** @return 'ok'|'not_found'|'already_used'|'expired' */

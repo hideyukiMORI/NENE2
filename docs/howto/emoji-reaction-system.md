@@ -91,7 +91,7 @@ foreach ($rows as $row) {
 
 ## Per-user reactions (optional actor)
 
-The `GET /reactions` endpoint accepts an optional `X-User-Id` header. When present, the response includes the list of emojis the caller has used:
+The `GET /posts/{id}/reactions` endpoint accepts an optional `X-User-Id` header. When present, the response includes the list of emojis the caller has used:
 
 ```php
 $actorId       = (int) $request->getHeaderLine('X-User-Id');
@@ -137,5 +137,5 @@ The MySQL schema uses `VARCHAR(32)` for emoji (not `TEXT`) so that the column ca
 | Allowing duplicate emoji reactions | `UNIQUE (post_id, user_id, emoji)` + catch `DatabaseConstraintException` |
 | Using `strlen()` for emoji length | Use `mb_strlen()` — emoji are multi-byte Unicode |
 | Mutable count column gets out of sync | Count from `reactions` table with `GROUP BY emoji` |
-| Missing MySQL emoji support | Use `utf8mb4` charset and `VARCHAR` (not `CHAR`) for emoji column |
+| Missing MySQL emoji support | Use `utf8mb4` charset and `VARCHAR` (not `TEXT`) for emoji column |
 | `is_array()` on `fetchAll` result is always true | Skip the check; `fetchAll` already returns `array<int, array<string, mixed>>` |

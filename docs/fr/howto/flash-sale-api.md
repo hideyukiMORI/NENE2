@@ -1,6 +1,6 @@
 # How-to : API de vente flash
 
-> **Référence FT** : FT304 (`NENE2-FT/salelog`) — API de vente flash : validation de fenêtre temporelle (vente non commencée → 422, terminée → 422), UNIQUE(sale_id, user_id) empêche les achats en double, vérification du stock épuisé, prix négatif/quantité zéro → 422, dates inversées rejetées, ATK-01 à ATK-12 tous BLOQUÉS, 29 tests / 42 assertions PASS.
+> **Référence FT** : FT304 (`NENE2-FT/salelog`) — API de vente flash : validation de fenêtre temporelle (vente non commencée → 422, terminée → 422), UNIQUE(sale_id, user_id) empêche les achats en double, vérification du stock épuisé, prix négatif/quantité zéro → 422, dates inversées rejetées, ATK-01 à ATK-12 tous BLOCKED, 29 tests / 42 assertions PASS.
 
 Ce guide montre comment construire un système de vente flash où les utilisateurs achètent des produits en stock limité dans une fenêtre temporelle, avec protection contre les conditions de course et prévention des attaques.
 
@@ -85,7 +85,7 @@ if ($purchaseCount >= $sale['quantity']) {
 }
 ```
 
-Comparer le nombre d'achats existants à la `quantity` de la vente avant l'insertion. Si le stock est épuisé, retourner 422 avec `"error": "sold out"`.
+Comparer le nombre d'achats existants à la `quantity` de la vente avant l'insertion. Si le stock est épuisé, retourner 422 avec `"error": "sold out"`. À elle seule, cette vérification reste sujette à une condition de course avec un achat concurrent ; exécuter la vérification et l'insertion dans une même transaction qui prend un verrou d'écriture.
 
 ## UNIQUE(sale_id, user_id) — Prévention des achats en double
 
@@ -117,7 +117,7 @@ if ($user === null) {
 ```
 
 - `X-User-Id` manquant ou non numérique → 400
-- ID utilisateur inexistant → 404 (prévention IDOR — impossible d'acheter en tant qu'utilisateur inexistant)
+- ID utilisateur inexistant → 404 (vérification d'existence — impossible d'acheter en tant qu'utilisateur inexistant)
 
 ---
 
@@ -165,7 +165,7 @@ if ($user === null) {
 
 ---
 
-### ATK-07 — Double achat de la même vente 🚫 BLOCKED
+### ATK-07 — Double achat dans la même vente 🚫 BLOCKED
 
 **Attaque** : Le même utilisateur achète deux fois coup sur coup dans la même vente.
 **Résultat** : BLOCKED — premier achat 201 ; deuxième achat 409 (contrainte UNIQUE ou vérification au niveau applicatif).
@@ -225,7 +225,7 @@ if ($user === null) {
 | ATK-12 | Dates de vente inversées | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-La vérification de fenêtre temporelle côté serveur, le contrôle du décompte du stock, la contrainte UNIQUE et la validation stricte des entrées bloquent tous les vecteurs d'attaque connus.
+La vérification de fenêtre temporelle côté serveur, le contrôle du décompte du stock, la contrainte UNIQUE et la validation stricte des entrées bloquent toutes les attaques testées ci-dessus.
 
 ---
 

@@ -146,7 +146,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 
 > **Atomicity note**: Without a wrapping transaction, a failure between the UPDATE and
 > the INSERT leaves the order in the new state with no log record. Wrap both statements in a
-> transaction for true atomicity. SQLite's WAL mode makes this safe under concurrent access.
+> transaction for true atomicity. SQLite's WAL mode does not replace this transaction.
 
 ---
 

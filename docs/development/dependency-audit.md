@@ -12,7 +12,7 @@ in reality, there was no audit at all.
 
 Two properties of the setup made that easy to miss, and both are addressed here:
 
-- **No workflow ran on `push: main`, and none was scheduled.** Every check fired on pull
+- **No check workflow ran on `push: main`, and none was scheduled.** Every check fired on pull
   requests only, so after a merge nothing was ever re-evaluated. An advisory published against
   an already-locked version would never surface from CI.
 - **There are two npm trees**, and auditing the wrong one reports nothing while looking green.
@@ -89,7 +89,7 @@ A gate that cannot fail is worse than no gate, because it is mistaken for protec
 Adding or changing an audit gate is not finished until the failing path has been observed at
 least once:
 
-1. **The audit itself** — temporarily remove the allowlist entry, run the audit, and confirm it
+1. **The audit itself** — temporarily remove an allowlist entry (if there is none, add a dependency with a known advisory), run the audit, and confirm it
    exits non-zero and names the advisory. Restore the entry.
 2. **The notification** — dispatch the workflow with `simulate_failure: true` and confirm the
    issue is created (and that a second run comments on the same issue rather than opening a

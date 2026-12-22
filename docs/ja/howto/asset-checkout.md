@@ -74,7 +74,7 @@ public function checkout(int $assetId, int $userId): string
 }
 ```
 
-`WHERE holder_id IS NULL` ガードにより、同時リクエスト下での二重チェックアウトを防止します（SQLite は書き込みをシリアライズしますが、MySQL と PostgreSQL ではトランザクションまたは `SELECT FOR UPDATE` が必要です）。
+`WHERE holder_id IS NULL` ガードにより、同時リクエスト下でも、2 人目の保持者が 1 人目を上書きすることを防止します。影響を受けた行数も確認してください。`0` は別のリクエストが先に成功したことを意味するため、`unavailable` を返し、履歴行の追加はスキップします。
 
 ---
 
@@ -143,7 +143,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ---
 
-## テストノート
+## テストに関する注意
 
 - `AppFactory::create(?PDO, ?string)` はユニットテスト用のインメモリ SQLite を受け入れます。
 - `withParsedBody($body)` はテストリクエストで呼び出す必要があります — Nyholm PSR-7 は JSON を自動解析しません。

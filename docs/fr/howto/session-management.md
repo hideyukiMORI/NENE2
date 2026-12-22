@@ -19,7 +19,7 @@ Garanties de sécurité démontrées :
 |---|---|
 | Prévention IDOR | Toutes les mutations sont limitées par `WHERE token = ? AND user_id = ?` |
 | Mass assignment | `token`, `user_id`, `created_at`, `revoked_at` définis côté serveur uniquement |
-| Oracle de timing | 404 générique pour tous les échecs — rien ne révèle à qui appartient la session |
+| Oracle de propriété | 404 générique pour tous les échecs — rien ne révèle à qui appartient la session |
 | Débordement d'entier | Garde strlen de `V::queryInt()` (18 chiffres maximum) |
 | Confusion de type | `V::str()` rejette les `device_name`/`ip_address` qui ne sont pas des chaînes |
 | Entropie du token | `bin2hex(random_bytes(32))` — 256 bits, 64 caractères hex |
@@ -149,7 +149,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
         return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
-    return $this->responseFactory->create([], 204);
+    return $this->responseFactory->createEmpty(204);
 }
 ```
 
@@ -157,7 +157,7 @@ Ne jamais distinguer "non trouvé" de "mauvais utilisateur" dans la réponse. Un
 
 ---
 
-## Pattern principal : Révoquer toutes sauf la courante
+## Pattern principal : Révoquer toutes les sessions sauf la courante
 
 ```php
 public function revokeAllExcept(int $userId, string $currentToken): int
@@ -220,7 +220,7 @@ PHPStan level 8 — aucune erreur
 PHP CS Fixer — propre
 ```
 
-Couverture de VULN-A à VULN-L :
+Couverture de VULN-A à VULN-L (G, J et K ne sont pas traités ici) :
 
 | Vuln | Pattern | Test |
 |---|---|---|

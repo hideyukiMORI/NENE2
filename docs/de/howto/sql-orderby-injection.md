@@ -1,4 +1,4 @@
-# So verhindern Sie SQL ORDER BY-Injection
+# So verhindern Sie SQL-ORDER-BY-Injection
 
 SQL-`ORDER BY`-Klauseln können nicht mit Standard-Platzhaltern (`?`) parametrisiert werden. Das bedeutet,
 dass vom Benutzer kontrollierte Sortierspalten und -richtungen niemals direkt in SQL interpoliert werden
@@ -26,7 +26,7 @@ zeitbasierte Angriffe durchführen, Informationen abgreifen oder Fehler provozie
 ## Die einzige sichere Lösung: Explizite Allowlist
 
 ```php
-// ✅ SICHER — Allowlist + in_array strict
+// ✅ SAFE — Allowlist + in_array strict
 public const array SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
 public const array SORT_DIRS    = ['asc', 'desc'];
 
@@ -154,8 +154,8 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
    Allowlist-Prüfung schlüpfen lassen.
 
 2. **`in_array($value, $allowlist, true)`**: Das dritte Argument `true` aktiviert den strikten
-   (typsicheren) Vergleich. Ohne es gibt `in_array(0, ['id', 'created_at'])` `true` zurück,
-   weil PHP Zeichenketten in Integer umwandelt.
+   (typsicheren) Vergleich. Ohne es gibt `in_array(true, ['id', 'created_at'])` `true` zurück,
+   weil PHP Zeichenketten in Booleans umwandelt.
 
 3. **Case-sensitive Prüfung**: Spaltennamen sollten kleingeschrieben und exakt abgeglichen werden.
    `strcasecmp` oder `strtolower` niemals vor der Allowlist-Prüfung verwenden — `CREATED_AT` ist
@@ -170,7 +170,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ---
 
-## Verwandt
+## Verwandte Themen
 
 - FT180 — sortlog: Prävention von SQL ORDER BY-Injection bei dynamischer Sortierung/Filterung
 - [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) — URI-Kodierung

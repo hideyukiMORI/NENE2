@@ -236,8 +236,7 @@ framework's routes are checked first.
 | `/examples/ping` | GET | Example ping |
 | `/examples/protected` | GET | Example protected endpoint (when JWT is configured) |
 
-If your application needs a home page, use a different path (e.g. `/welcome`, `/home`)
-or serve the HTML via the framework's smoke response by registering a health check.
+If your application needs a home page, use a different path (e.g. `/welcome`, `/home`).
 
 ---
 

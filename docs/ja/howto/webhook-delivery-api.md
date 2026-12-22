@@ -214,7 +214,7 @@ POST /deliveries/9999/retry
 
 ---
 
-## ATK アセスメント — クラッカー思考攻撃テスト
+## ATK アセスメント — クラッカー視点の攻撃テスト
 
 ### ATK-01 — GET によるシークレット抽出 🚫 BLOCKED
 
@@ -244,7 +244,7 @@ POST /deliveries/9999/retry
 
 ---
 
-### ATK-05 — 細工した events 配列によるすべてのイベントへの購読 🚫 BLOCKED
+### ATK-05 — 細工した events 配列によるすべてのイベントの購読 🚫 BLOCKED
 
 **Attack**: 攻撃者が `{"events": null}` または `{"events": "all"}` を送信し、文書化された空配列規約を使わずにすべてのイベントを購読しようとする。
 **Result**: BLOCKED — `events` は JSON 配列としてバリデーションされる。非配列の値は 422 を返す。「すべてを購読する」扱いになるのは、リテラルの `[]` だけである。

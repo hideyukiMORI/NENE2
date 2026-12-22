@@ -1,6 +1,6 @@
 # 操作指南：使用 NENE2 构建私信系统
 
-> **FT 参考**：FT278（`NENE2-FT/messagelog`）——私信系统：会话线程化，UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id)，仅参与者可访问，方向无关的查找，幂等会话创建，31 个测试 / 96 个断言全部通过。
+> **FT 参考**：FT278（`NENE2-FT/messagelog`）——私信系统：会话线程化，UNIQUE(initiator_id, recipient_id) + CHECK(initiator_id != recipient_id)，仅参与者可访问，方向无关的查找，幂等会话创建，31 个测试 / 96 个断言 PASS。
 >
 > 该模式也在 FT135（最初的实现）中得到验证。
 
@@ -181,7 +181,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**检查顺序**：会话存在 → 发送者存在 → 发送者是参与者 → 内容有效。存在性检查在访问控制检查之前，防止泄露会话 ID 相关信息。
+**检查顺序**：会话存在 → 发送者存在 → 发送者是参与者 → 内容有效。请注意，这一顺序会让非参与者能够区分会话存在（403）和会话不存在（404）。
 
 ---
 

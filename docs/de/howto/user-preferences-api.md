@@ -1,6 +1,6 @@
 # How-to: Benutzereinstellungen-API
 
-> **FT-Referenz**: FT329 (`NENE2-FT/preflog`) — Benutzerspezifischer Einstellungsspeicher mit typisierter Wertvalidierung, Standard-Fallback, Ablehnung unbekannter Schlüssel, Änderung nur durch den Eigentümer, 20 Tests / 70 Assertions BESTANDEN.
+> **FT-Referenz**: FT329 (`NENE2-FT/preflog`) — Benutzerspezifischer Einstellungsspeicher mit typisierter Wertvalidierung, Standard-Fallback, Ablehnung unbekannter Schlüssel, Änderung nur durch den Eigentümer, 20 Tests / 70 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Benutzereinstellungssystem aufgebaut wird, bei dem Einstellungen typisierte Wertebereiche, Standardwerte und `is_default`-Flags haben, um angepasste von Standardwerten zu unterscheiden.
 
@@ -27,7 +27,7 @@ Standardwerte liegen im Anwendungscode, nicht in der DB.
 | `language` | enum | `"en"` | `en`, `ja`, `fr` |
 | `notifications_enabled` | Boolean-String | `"true"` | `"true"`, `"false"` |
 | `items_per_page` | Integer-String | `"20"` | `"5"` – `"100"` |
-| `timezone` | string | `"UTC"` | beliebige IANA-Zeitzone |
+| `timezone` | string | `"UTC"` | beliebiger String (IANA-Zeitzone erwartet, nicht geprüft) |
 
 ## Endpunkte
 
@@ -130,7 +130,7 @@ private function validate(string $key, string $value): ?string
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |-------------|--------|

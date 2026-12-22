@@ -95,7 +95,7 @@ enum WaitlistStatus: string
 }
 ```
 
-## IDOR 防止
+## 防止 IDOR
 
 用户端端点（`/waitlist/me`）通过 `X-User-Id` 头部只能获取**自己的条目**。
 路径中无法传入其他用户的 `user_id`，响应中也不包含 `user_id`。
@@ -193,20 +193,20 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 ```json
 // POST /waitlist (201)
 {
-    "entry": { "id": 1, "status": "waiting", "note": "希望 VIP", "created_at": "..." },
+    "entry": { "id": 1, "status": "waiting", "note": "VIP request", "created_at": "..." },
     "position": 1
 }
 
 // GET /waitlist/me — 已批准时 (200)
 {
-    "entry": { "id": 1, "status": "approved", "note": "希望 VIP", "created_at": "..." },
+    "entry": { "id": 1, "status": "approved", "note": "VIP request", "created_at": "..." },
     "position": null
 }
 
 // GET /waitlist (管理员, 200)
 {
     "data": [
-        { "id": 1, "user_id": 101, "status": "approved", "note": "希望 VIP", ... },
+        { "id": 1, "user_id": 101, "status": "approved", "note": "VIP request", ... },
         { "id": 2, "user_id": 102, "status": "waiting",  "note": null,      ... }
     ],
     "total": 2

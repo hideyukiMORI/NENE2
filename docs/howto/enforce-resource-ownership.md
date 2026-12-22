@@ -117,7 +117,7 @@ public function listByOwner(string $ownerId): array
 ```
 
 Never fetch all rows and filter in PHP. Doing so leaks other users' data if the filtering logic is wrong
-and is also an N+1 problem.
+and also loads far more rows than needed.
 
 ---
 

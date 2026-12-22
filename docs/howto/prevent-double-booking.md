@@ -127,7 +127,7 @@ two concurrent requests can both pass the capacity check and then both try to in
 
 | Database | Behaviour |
 |---|---|
-| **SQLite** | Per-database write serialization: only one write runs at a time. The second INSERT hits the UNIQUE constraint and throws `DatabaseConstraintException`. Safe. |
+| **SQLite** | Per-database write serialization: only one write runs at a time. For the same user, the second INSERT hits the UNIQUE constraint and throws `DatabaseConstraintException`. For different users the constraint does not fire, so capacity still needs the transaction below. |
 | **PostgreSQL** under high concurrency | Two requests with different `user_id` values can both pass the `available > 0` check and both INSERT, exceeding capacity by 1. The UNIQUE constraint does not fire (different users). |
 
 **Fix for PostgreSQL**: wrap the check and INSERT in a `SERIALIZABLE` transaction, or use
@@ -141,7 +141,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-For SQLite, the UNIQUE constraint alone is sufficient protection.
+For SQLite, the UNIQUE constraint alone only prevents duplicate reservations by the same user; run the capacity check and INSERT in one transaction there too.
 
 ---
 

@@ -109,7 +109,7 @@ public function upsertPreference(int $userId, string $key, string $value, string
 
 结合 `UNIQUE(user_id, pref_key)` 约束，保证每用户每键只有一行。
 
-## 所有权检查（IDOR 防止）
+## 所有权检查（防止 IDOR）
 
 ```php
 $actorId = (int) $request->getHeaderLine('X-User-Id');

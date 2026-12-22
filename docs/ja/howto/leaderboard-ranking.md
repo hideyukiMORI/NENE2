@@ -99,7 +99,7 @@ public function leaderboard(string $game, int $limit): array
 | `game` ボディ/クエリ | 必須、空でない、最大 64 文字 |
 | `score` ボディ | 整数 ≥ 0 のみ（`is_int($score) && $score >= 0`） |
 | `userId` パスパラメーター | `ctype_digit`、最大 18 文字、値 > 0。それ以外は 404 |
-| `limit` クエリ | 1〜100、デフォルト 10; 無効な値はサイレントにクランプ |
+| `limit` クエリ | 1〜100、デフォルト 10; 無効な値はサイレントに 10 にフォールバック |
 
 文字列スコア（`"100"`）は値が数値でも `is_int()` が false を返すため 422 で拒否されます。
 

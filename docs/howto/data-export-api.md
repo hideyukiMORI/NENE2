@@ -138,7 +138,7 @@ if ($export->status !== 'ready') {
 | Include `password_hash` in GET response | Password hash exposed; enables offline cracking |
 | Include `phone` in GET response without auth | PII leak; phone numbers exposed to anyone who knows the user ID |
 | Include `password_hash` in export payload | GDPR violation; export is a user-facing data portability document |
-| Use `PASSWORD_MD5` or `PASSWORD_DEFAULT` | Weak password hashing; upgrade to ARGON2ID |
+| Use MD5 or another fast hash | Weak password hashing; upgrade to ARGON2ID |
 | Return 404 for expired exports (not 410) | 404 hides the distinction between "never existed" and "expired" |
 | Return 200 for pending download | Client thinks export is ready; receives empty or broken payload |
 | Short export token (< 64 chars) | Guessable token; anyone can download any user's export |

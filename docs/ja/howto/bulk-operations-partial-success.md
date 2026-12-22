@@ -107,7 +107,7 @@ public function bulkCreate(array $inputs, string $now): BulkResult
 
 ---
 
-## バルク削除: 見つからない追跡
+## バルク削除: 見つからない ID の追跡
 
 ```php
 public function bulkDelete(array $ids): array

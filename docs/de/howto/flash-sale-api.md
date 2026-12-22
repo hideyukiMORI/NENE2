@@ -1,6 +1,6 @@
 # How-to: Flash Sale API
 
-> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash Sale API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions bestanden.
+> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash Sale API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Flash-Sale-System aufgebaut wird, bei dem Benutzer Produkte mit begrenztem Lagerbestand innerhalb eines Zeitfensters kaufen können, mit Race-Condition-Schutz und Angriffsprävention.
 
@@ -85,7 +85,7 @@ if ($purchaseCount >= $sale['quantity']) {
 }
 ```
 
-Vor dem Einfügen die vorhandenen Käufe zählen und mit der `quantity` des Sales vergleichen. Ist der Sale ausverkauft, 422 mit `"error": "sold out"` zurückgeben.
+Vor dem Einfügen die vorhandenen Käufe zählen und mit der `quantity` des Sales vergleichen. Ist der Sale ausverkauft, 422 mit `"error": "sold out"` zurückgeben. Für sich allein schützt diese Prüfung nicht vor einer Race Condition mit einem gleichzeitigen Kauf; führen Sie die Prüfung und das Einfügen in einer einzigen schreibsperrenden Transaktion aus.
 
 ## UNIQUE(sale_id, user_id) — Doppelkauf-Prävention
 
@@ -117,11 +117,11 @@ if ($user === null) {
 ```
 
 - Fehlende oder nicht-numerische `X-User-Id` → 400
-- Nicht-existierende User-ID → 404 (IDOR-Prävention — kein Kauf als nicht existierender Benutzer)
+- Nicht-existierende User-ID → 404 (Existenzprüfung — kein Kauf als nicht existierender Benutzer)
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — SQL-Injection im Produktnamen 🚫 BLOCKED
 
@@ -200,7 +200,7 @@ if ($user === null) {
 
 ---
 
-### ATK-12 — Invertierte Sale-Daten (ends_at vor starts_at) 🚫 BLOCKED
+### ATK-12 — Vertauschte Sale-Zeiten (ends_at vor starts_at) 🚫 BLOCKED
 
 **Angriff**: `starts_at: "+2 hours"`, `ends_at: "+1 hour"`.
 **Ergebnis**: BLOCKED — `$endsAt <= $startsAt`-Validierung → 422.
@@ -225,7 +225,7 @@ if ($user === null) {
 | ATK-12 | Vertauschte Sale-Zeiten | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Die serverseitige Zeitfensterprüfung, die Prüfung des Lagerbestands, der UNIQUE-Constraint und die strikte Eingabevalidierung verhindern alle bekannten Angriffsvektoren.
+Die serverseitige Zeitfensterprüfung, die Prüfung des Lagerbestands, der UNIQUE-Constraint und die strikte Eingabevalidierung verhindern alle oben getesteten Angriffe.
 
 ---
 

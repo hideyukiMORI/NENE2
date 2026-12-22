@@ -169,7 +169,7 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 
 ---
 
-### ATK-09 — Acquire with same owner multiple times 🚫 BLOCKED (by design)
+### ATK-09 — Acquire with same owner multiple times ✅ ALLOWED (by design)
 
 **Attack**: Same owner re-acquires a lock they hold to extend it without using `/renew`.
 **Result**: ALLOWED (by design) — `$existing->owner === $owner` → UPDATE (re-acquire/extend). Same-owner re-acquisition is idempotent and safe; it updates `expires_at` and `acquired_at`.
@@ -190,9 +190,9 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 
 ---
 
-### ATK-12 — Extremely long resource name to cause DoS 🚫 BLOCKED (design note)
+### ATK-12 — Extremely long resource name to cause DoS ⚠️ PARTIALLY BLOCKED (design note)
 
-**Attack**: Send `{ "resource": "<10MB string>" }` as the resource path parameter.
+**Attack**: Send a 10 MB string as the `{resource}` path parameter.
 **Result**: PARTIALLY BLOCKED — the resource comes from the URL path, so its length is capped by the web server's URL length limit (typically 8KB). No explicit application-level length validation is present in this FT. In production, add `if (strlen($resource) > 255)` → 422. The DB stores whatever the application passes.
 
 ---
@@ -209,12 +209,12 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 | ATK-06 | SQL injection via resource path | 🚫 BLOCKED |
 | ATK-07 | Empty owner bypass | 🚫 BLOCKED |
 | ATK-08 | Non-integer TTL type bypass | 🚫 BLOCKED |
-| ATK-09 | Same-owner re-acquisition | 🚫 BLOCKED (intended) |
+| ATK-09 | Same-owner re-acquisition | ✅ ALLOWED (by design) |
 | ATK-10 | Race condition on concurrent acquire | 🚫 BLOCKED |
 | ATK-11 | GET expired/nonexistent lock | 🚫 BLOCKED |
 | ATK-12 | Extremely long resource name | ⚠️ DESIGN NOTE |
 
-**11 BLOCKED, 1 DESIGN NOTE, 0 EXPOSED**
+**10 BLOCKED, 1 ALLOWED (by design), 1 DESIGN NOTE, 0 EXPOSED**
 Owner verification, `UNIQUE(resource)` race protection, TTL validation, and parameterized queries prevent all critical attack vectors.
 
 ---

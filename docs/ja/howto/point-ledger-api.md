@@ -220,7 +220,7 @@ private function formatTransaction(array $t): array
 
 ---
 
-### ATK-03 — 他ユーザーへの自己付与 🚫 BLOCKED
+### ATK-03 — 他ユーザーへのポイント付与 🚫 BLOCKED
 
 **攻撃**: `X-User-Id: 2` で `POST /users/3/points/earn`、`amount: 99999`。
 **結果**: BLOCKED — actor (2) != target (3) かつ管理者でない → 403。ターゲットの残高は 0 のまま。

@@ -1,4 +1,4 @@
-# How-to: Collection-API (Benutzerkuratierte Listen)
+# How-to: Collection-API (benutzerkuratierte Listen)
 
 > **FT-Referenz**: FT299 (`NENE2-FT/collectionlog`) — Von Benutzern kuratierte Artikel-Collections: öffentliche/private Sichtbarkeit (404 für Nicht-Eigentümer bei privaten Collections), `UNIQUE(collection_id, article_id)`-Deduplizierung, Sortierung nach Position, Schreibzugriff nur für Eigentümer, 20 Tests / 34 Assertions PASS.
 
@@ -63,7 +63,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Hinzufügen, Entfernen, Aktualisieren und Löschen setzen voraus, dass der Akteur Eigentümer der Collection ist. Anders als bei fehlender Sichtbarkeit wird bei verweigertem Schreibzugriff 403 zurückgegeben (die Existenz der Collection ist an diesem Punkt bereits bekannt).
+Hinzufügen, Entfernen, Aktualisieren und Löschen setzen voraus, dass der Akteur Eigentümer der Collection ist. Anders als bei fehlender Sichtbarkeit wird bei verweigertem Schreibzugriff 403 zurückgegeben. Bei einer privaten Collection verrät dies einem Nicht-Eigentümer, dass sie existiert; geben Sie auch hier 404 zurück, wenn das relevant ist.
 
 ## UNIQUE(collection_id, article_id) — Deduplizierung
 
@@ -117,7 +117,7 @@ private function formatCollection(array $collection, array $items): array
 | 403 beim Zugriff auf private Collections zurückgeben | Verrät Nicht-Eigentümern die Existenz der Collection (Informationsoffenlegung) |
 | Beliebigen Benutzern erlauben, Elemente zu beliebigen Collections hinzuzufügen | Nicht-Eigentümer injizieren Inhalte in fremde Collections |
 | Kein `UNIQUE(collection_id, article_id)` | Gleicher Artikel zweimal hinzugefügt; verwirrende doppelte Einträge |
-| String `"true"` für `is_public` akzeptieren | Typverwechslung: Jeder String ist bei losem Vergleich truthy |
+| String `"true"` für `is_public` akzeptieren | Typverwechslung: Fast jeder nicht leere String, sogar `"false"`, ist bei losem Vergleich truthy |
 | Kein Positionsfeld | Elemente erscheinen immer in der Einfügereihenfolge; keine Neuanordnung möglich |
 | Collection ohne Eigentümerprüfung löschen | Jeder Benutzer kann jede Collection löschen |
 | `item_count` ausgeben, ohne die Elemente mitzuliefern | Verrät die Größe der Collection auch Nicht-Eigentümern privater Collections |

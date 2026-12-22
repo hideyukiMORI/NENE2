@@ -101,7 +101,7 @@ Ordre de priorité (de la plus haute à la plus basse) :
 
 `crc32($userId . '.' . $flagName) % 100` produit un bucket stable par paire (utilisateur, drapeau). Le même utilisateur atterrit toujours dans le même bucket, donc son expérience reste cohérente d'une requête à l'autre. Ajouter le nom du drapeau évite que tous les drapeaux soient déployés auprès des mêmes utilisateurs à `pct = 10`.
 
-Important : `crc32()` peut retourner des valeurs négatives sur les systèmes 64 bits — utiliser `abs()`.
+Important : `crc32()` peut retourner des valeurs négatives sur les systèmes 32 bits — utiliser `abs()`.
 
 ## Cibles comme remplacements
 
@@ -117,7 +117,7 @@ $repo->upsertTarget($flag->id, 'tenant', 'beta-tenant', true);
 
 ## Pattern upsert pour les cibles
 
-Les cibles utilisent la sémantique `INSERT OR REPLACE` / upsert — appeler le même endpoint deux fois avec des valeurs `enabled` différentes met à jour la ligne existante plutôt que de créer un doublon :
+Les cibles utilisent la sémantique upsert — appeler le même endpoint deux fois avec des valeurs `enabled` différentes met à jour la ligne existante plutôt que de créer un doublon :
 
 ```php
 $existing = $this->executor->fetchOne(
@@ -213,7 +213,7 @@ Un système de drapeaux sans kill switches est incomplet. `enabled = false` est 
 | Anti-pattern | Risque |
 |---|---|
 | Tirer un nouveau nombre aléatoire à chaque requête pour le déploiement | Le même utilisateur passe d'activé à désactivé d'une requête à l'autre — UX incohérente |
-| Oublier `abs()` sur `crc32()` | crc32 peut retourner des valeurs négatives en PHP 64 bits — le modulo donne un mauvais bucket |
+| Oublier `abs()` sur `crc32()` | crc32 peut retourner des valeurs négatives en PHP 32 bits — le modulo donne un mauvais bucket |
 | Autoriser des valeurs `target_type` arbitraires | Un enum non contrôlé rend la logique d'évaluation non bornée ; restreindre à `'user'` et `'tenant'` |
 | Pas de `UNIQUE (flag_id, target_type, target_id)` | Les cibles dupliquées rendent l'évaluation ambiguë — la première ligne gagne arbitrairement |
 | Utiliser le nom du drapeau comme `target_id` | Le nom du drapeau peut changer ; utiliser des IDs stables pour le ciblage utilisateur/tenant |

@@ -135,7 +135,7 @@ Tests should use explicit config objects or test overrides. Avoid making tests d
 
 ## Future Implementation Issues
 
-Follow-up work should decide:
+When this policy was written, the following points were left to follow-up work; most of them are now implemented under `src/Config/`:
 
 - dotenv package adoption
 - config loader interface

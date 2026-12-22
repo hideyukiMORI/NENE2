@@ -1,4 +1,4 @@
-# How-to: Multi-Gerät-Sitzungsverwaltung
+# How-to: Geräteübergreifende Sitzungsverwaltung
 
 > **Muster erprobt durch FT186 sessionlog** — Sitzungsverfolgung über mehrere Geräte, IDOR-Prävention, Mass-Assignment-Guard, Widerruf ohne Timing-Oracle.
 
@@ -19,7 +19,7 @@ Demonstrierte Sicherheitsgarantien:
 |---|---|
 | IDOR-Prävention | Alle Mutationen sind beschränkt auf `WHERE token = ? AND user_id = ?` |
 | Mass Assignment | `token`, `user_id`, `created_at`, `revoked_at` nur serverseitig gesetzt |
-| Timing-Oracle | Generisches 404 für alle Fehler — kein Rückschluss auf den Eigentümer |
+| Eigentümer-Oracle | Generisches 404 für alle Fehler — kein Rückschluss auf den Eigentümer |
 | Integer-Überlauf | `V::queryInt()` strlen-Guard mit maximal 18 Ziffern |
 | Typverwechslung | `V::str()` lehnt `device_name`/`ip_address` ab, wenn sie keine Strings sind |
 | Token-Entropie | `bin2hex(random_bytes(32))` — 256-Bit, 64 Hex-Zeichen |
@@ -135,7 +135,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
 
     // VULN-I: ungültiges Format → sofort 404 (keine DB-Abfrage)
     if ($rawToken === null || !preg_match('/^[0-9a-f]{64}$/', $rawToken)) {
-        return $this->responseFactory->create(['error' => 'Sitzung nicht gefunden.'], 404);
+        return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
     // IDOR-Guard: revokeForUser gibt false zurück wenn:
@@ -146,10 +146,10 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
     $revoked = $this->repository->revokeForUser($rawToken, $userId);
 
     if (!$revoked) {
-        return $this->responseFactory->create(['error' => 'Sitzung nicht gefunden.'], 404);
+        return $this->responseFactory->create(['error' => 'Session not found.'], 404);
     }
 
-    return $this->responseFactory->create([], 204);
+    return $this->responseFactory->createEmpty(204);
 }
 ```
 
@@ -157,7 +157,7 @@ In der Antwort niemals zwischen "nicht gefunden" und "falscher Benutzer" untersc
 
 ---
 
-## Kernmuster: Alle außer aktueller widerrufen
+## Kernmuster: Alle außer der aktuellen widerrufen
 
 ```php
 public function revokeAllExcept(int $userId, string $currentToken): int
@@ -185,7 +185,7 @@ $limit = V::queryInt($params, 'limit', 1, self::MAX_LIMIT, self::DEFAULT_LIMIT);
 
 if ($limit === null) {
     return $this->responseFactory->create(
-        ['error' => sprintf('limit muss zwischen 1 und %d liegen.', self::MAX_LIMIT)],
+        ['error' => sprintf('limit must be between 1 and %d.', self::MAX_LIMIT)],
         422,
     );
 }
@@ -204,7 +204,7 @@ private const TOKEN_PATTERN = '/^[0-9a-f]{64}$/';
 
 // Im Handler:
 if ($rawToken === null || !preg_match(self::TOKEN_PATTERN, $rawToken)) {
-    return $this->responseFactory->create(['error' => 'Sitzung nicht gefunden.'], 404);
+    return $this->responseFactory->create(['error' => 'Session not found.'], 404);
 }
 ```
 
@@ -215,12 +215,12 @@ Das blockiert SQL-Injection-Strings, Path-Traversal-Versuche und Tokens falscher
 ## Testergebnisse (FT186)
 
 ```
-54 Tests / 116 Assertions — alle bestanden
-PHPStan Level 8 — keine Fehler
-PHP CS Fixer — sauber
+54 tests / 116 assertions — all PASS
+PHPStan level 8 — no errors
+PHP CS Fixer — clean
 ```
 
-Abdeckung von VULN-A bis VULN-L:
+Abdeckung von VULN-A bis VULN-L (G, J und K werden hier nicht abgedeckt):
 
 | Vuln | Muster | Test |
 |---|---|---|

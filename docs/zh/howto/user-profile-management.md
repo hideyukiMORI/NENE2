@@ -32,7 +32,7 @@ CREATE TABLE profiles (
 
 `user_id` 上的 `UNIQUE` 在 DB 层强制每用户只能有一个档案。
 
-## 处理重复邮件
+## 处理重复邮箱
 
 捕获 `DatabaseConstraintException` 并返回 409，而不是泄露 500 错误：
 

@@ -79,7 +79,7 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 
 ---
 
-## 故障生命周期与转换守护
+## 故障生命周期与状态转换检查
 
 ```php
 enum IncidentStatus: string

@@ -102,7 +102,7 @@ public function leaderboard(string $game, int $limit): array
 }
 ```
 
-## 限制钳制
+## limit 范围限制
 
 ```php
 $limit = ctype_digit($limitRaw) ? (int) $limitRaw : 10;

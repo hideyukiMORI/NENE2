@@ -40,11 +40,16 @@ RUN apt-get update \
 
 WORKDIR /var/www/html
 
+# Copie du code source de l'application
 COPY public_html/ public_html/
 COPY src/         src/
 COPY config/      config/
 COPY templates/   templates/
+
+# Copie du vendor de production depuis l'étape 1
 COPY --from=vendor /app/vendor vendor/
+
+# Copie des fichiers composer (nécessaires à l'autoloader)
 COPY composer.json composer.lock ./
 
 EXPOSE 80
@@ -53,7 +58,7 @@ EXPOSE 80
 Construisez et poussez l'image :
 
 ```bash
-docker build -f docker/php/Dockerfile.prod -t my-app:latest .
+docker build -f docker/php/Dockerfile.prod -t my-registry/my-app:latest .
 docker push my-registry/my-app:latest
 ```
 
@@ -69,9 +74,49 @@ N'incluez jamais de fichier `.env` dans une image de production. Injectez les va
 |----------|---------------------|
 | `APP_ENV` | `production` |
 | `APP_DEBUG` | `false` |
+| `DB_ADAPTER` | `mysql` |
 | `DB_HOST` | Le nom d'hôte de votre base de données managée |
+| `DB_PORT` | `3306` |
+| `DB_NAME` | Le nom de votre base de données |
+| `DB_USER` | Le nom d'utilisateur de votre base de données |
 | `DB_PASSWORD` | Depuis le gestionnaire de secrets — ne jamais coder en dur |
 | `NENE2_MACHINE_API_KEY` | Depuis le gestionnaire de secrets — ne jamais coder en dur |
+
+### Exemple : Docker Compose avec un fichier de secrets
+
+```yaml
+# compose.prod.yaml
+services:
+  app:
+    image: my-registry/my-app:latest
+    env_file:
+      - .env.production     # non commité — injecté par la CI/CD ou le gestionnaire de secrets
+    ports:
+      - "127.0.0.1:8080:80"   # lié uniquement à l'adresse de bouclage — Nginx en amont
+    restart: unless-stopped
+```
+
+```bash
+# .env.production (sur le serveur, pas dans git)
+APP_ENV=production
+APP_DEBUG=false
+DB_ADAPTER=mysql
+DB_HOST=db.internal
+DB_PORT=3306
+DB_NAME=myapp
+DB_USER=myapp
+DB_PASSWORD=<from secret manager>
+NENE2_MACHINE_API_KEY=<from secret manager>
+```
+
+### Injection selon la plateforme
+
+| Plateforme | Méthode |
+|----------|--------|
+| Docker Swarm | `docker secret create` + `secrets:` dans compose |
+| Kubernetes | Ressource `Secret` + `envFrom` |
+| AWS ECS | Secrets de la définition de tâche depuis Parameter Store / Secrets Manager |
+| Railway / Render / Fly.io | Paramètres de variables d'environnement dans le tableau de bord |
 
 ---
 
@@ -86,12 +131,23 @@ server {
     listen 443 ssl http2;
     server_name api.example.com;
 
+    ssl_certificate     /etc/ssl/certs/api.example.com.crt;
+    ssl_certificate_key /etc/ssl/private/api.example.com.key;
+
     location / {
         proxy_pass         http://127.0.0.1:8080;
         proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
         proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
     }
+}
+
+server {
+    listen 80;
+    server_name api.example.com;
+    return 301 https://$host$request_uri;
 }
 ```
 
@@ -103,11 +159,13 @@ api.example.com {
 }
 ```
 
+Caddy provisionne automatiquement les certificats TLS via Let's Encrypt.
+
 ---
 
 ## 4. Authentification JWT en production
 
-> **Avertissement** : `LocalBearerTokenVerifier` (l'implémentation HMAC-HS256 intégrée) est destiné
+> **Avertissement** : `LocalBearerTokenVerifier` (l'implémentation HS256 intégrée) est destiné
 > **au développement local et aux tests uniquement**. Il n'utilise aucune bibliothèque externe et
 > ne dispose pas du durcissement de sécurité requis pour la validation JWT en production (rotation
 > des clés, clés asymétriques RS256, révocation, tolérance au décalage d'horloge au-delà des
@@ -117,17 +175,19 @@ api.example.com {
 >
 > 1. Implémentez `TokenVerifierInterface` et `TokenIssuerInterface` avec une bibliothèque de
 >    qualité production telle que [`firebase/php-jwt`](https://github.com/firebase/php-jwt) ou
->    [`lcobuzi/jwt`](https://github.com/lcobuzi/jwt).
+>    [`lcobucci/jwt`](https://github.com/lcobucci/jwt).
 > 2. Utilisez des clés asymétriques (RS256 ou ES256) pour que l'API puisse vérifier les jetons sans
 >    détenir la clé de signature.
 > 3. Gardez `NENE2_LOCAL_JWT_SECRET` hors de votre environnement de production — il ne doit
 >    apparaître que dans les fichiers `.env` de développement.
 >
-> Voir [ADR 0008](../adr/0008-jwt-authentication.md) pour la justification complète.
+> Voir [ADR 0008](../../adr/0008-jwt-authentication.md) pour la justification complète.
 
 ---
 
-## 5. Liste de contrôle de sécurité production
+## 5. Liste de contrôle de sécurité pour la production
+
+Avant d'accepter du trafic, vérifiez :
 
 - [ ] `APP_ENV=production` — désactive les détails d'erreur de développement
 - [ ] `APP_DEBUG=false` — supprime les traces de pile dans les réponses HTTP
@@ -137,24 +197,52 @@ api.example.com {
 - [ ] `NENE2_LOCAL_JWT_SECRET` n'est **pas** défini en production
 - [ ] Port du conteneur lié à l'adresse de bouclage (`127.0.0.1:8080`) ou à un réseau privé, pas à `0.0.0.0`
 - [ ] TLS terminé au niveau du proxy inverse
+- [ ] En-têtes `X-Forwarded-For` / `X-Real-IP` définis uniquement par le proxy
+- [ ] `ServerTokens` d'Apache réglé sur `Prod` et `ServerSignature` sur `Off` (à ajouter à `Dockerfile.prod`)
 
 ---
 
 ## 6. Vérifier après déploiement
 
 ```bash
+# Health check
 curl -fsS https://api.example.com/health
+
+# Smoke check du client machine
 curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
+```
+
+Réponse attendue de `/health` :
+
+```json
+{ "status": "ok", "service": "NENE2" }
 ```
 
 ---
 
 ## 7. URIs de type Problem Details
 
-Les réponses d'erreur de NENE2 contiennent un URI de type de la forme `https://nene2.dev/problems/...`, sur le domaine officiel du framework. Les pages des types d'erreurs intégrés se résolvent automatiquement sur ce domaine — aucune configuration requise pour l'ensemble d'erreurs standard.
+Les réponses d'erreur de NENE2 contiennent une URI `type` telle que :
+
+```
+https://nene2.dev/problems/validation-failed
+```
+
+`nene2.dev` est le domaine enregistré du framework NENE2. Les pages des types d'erreurs intégrés se résolvent automatiquement sur ce domaine — aucune configuration requise pour l'ensemble d'erreurs standard.
 
 Si votre projet définit des **types de problèmes personnalisés** (ex. `payment-failed`) et que vous souhaitez que ces URI se résolvent sur votre propre domaine, définissez `PROBLEM_DETAILS_BASE_URL` dans `.env` :
 
 ```ini
 PROBLEM_DETAILS_BASE_URL=https://problems.example.com/
 ```
+
+L'URI `type` doit rester stable. La modifier après le lancement casse les clients qui choisissent leur traitement d'après la valeur de `type`.
+
+---
+
+## Pour aller plus loin
+
+- [Tutoriel : Votre première API](../tutorial/first-api.md)
+- [How-to : Ajouter un endpoint avec base de données](add-database-endpoint.md)
+- [Développement : Guide d'installation](../development/setup.md)
+- [Explication : Pourquoi Problem Details ?](../explanation/why-problem-details.md)

@@ -238,7 +238,7 @@ History entries only accumulate when the slug actually changes. Updating the bod
 
 ### V-08 — Unicode/Homograph Slug Attack ⚠️ EXPOSED
 
-**Risk**: Attacker creates an article with a Unicode title that normalizes to the same bytes as an existing ASCII slug (e.g. `café` → `caf-`) to create a visually confusing URL.
+**Risk**: Attacker creates an article with a Unicode title that normalizes to the same bytes as an existing ASCII slug (e.g. `café` → `caf`) to create a visually confusing URL.
 **Finding**: EXPOSED — `SlugHelper::fromTitle()` uses `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`. Non-ASCII characters are replaced by `-`, which may cause unexpected collisions or slugs that fall back to `untitled`. Mitigation: transliterate Unicode to ASCII (e.g. with `iconv`) before slug generation; then replace any remaining non-ASCII characters with `-`.
 
 ---
@@ -285,4 +285,4 @@ History entries only accumulate when the slug actually changes. Updating the bod
 | No `UNIQUE` constraint on `articles.slug` | Concurrent inserts create duplicate slugs |
 | Keep the old slug unchanged on title update | Slug drift — URL no longer reflects content |
 | No counter cap in `makeUnique` | Attacker exhausts counter via bulk creation |
-| Use `!==` to compare existing slugs | Type coercion surprises; always use `===` for slug comparison |
+| Use `!=` to compare existing slugs | Type coercion surprises; always use `===` for slug comparison |

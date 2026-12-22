@@ -49,7 +49,7 @@ PDO 的 `?` 占位符将值绑定为类型化参数。值永远不会被插入�
 ### 2. LIKE 通配符注入：参数化通配符
 
 ```php
-// ❌ 插值 LIKE——可注入且存在通配符问题
+// ❌ 插值 LIKE——可注入，且通配符未转义
 $rows = $db->fetchAll("SELECT * FROM products WHERE name LIKE '%{$q}%'");
 
 // ✅ 参数化通配符——? 值在 || 拼接之后绑定
@@ -64,8 +64,8 @@ $rows = $db->fetchAll(
 **LIKE 元字符转义**：此实现中用户输入 `$q` 内的 `%` 和 `_` 未被转义。搜索 `%` 会匹配所有内容。生产环境中应转义 LIKE 元字符：
 
 ```php
-$escaped = str_replace(['%', '_', '\\'], ['\\%', '\\_', '\\\\'], $q);
-$rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped, $escaped]);
+$escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+$rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped]);
 ```
 
 ### 3. ORDER BY 注入：列白名单
@@ -260,7 +260,7 @@ GET /products?q=widget%00extra
 GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 ```
 
-**观察结果**：PDO 每次 `query()`/`prepare()` 调用只执行一条语句——默认不支持堆叠查询。即使 PDO 允许多条语句，值也是作为参数绑定的（不会拼接到 SQL 中）。注入的 INSERT 只会被当作字面的 LIKE 搜索文本处理。
+**观察结果**：使用原生预处理语句时（NENE2 将 `PDO::ATTR_EMULATE_PREPARES` 设为 `false`），PDO 每次 `prepare()` 调用只执行一条语句——不支持堆叠查询。即使 PDO 允许多条语句，值也是作为参数绑定的（不会拼接到 SQL 中）。注入的 INSERT 只会被当作字面的 LIKE 搜索文本处理。
 
 **结论**：**BLOCKED** — 参数化绑定 + PDO 单语句模式防止堆叠查询。
 

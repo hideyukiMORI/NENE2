@@ -1,6 +1,6 @@
 # Anleitung: Zeitzonen-bewusste Ereignisplanung
 
-> **FT-Referenz**: FT286 (`NENE2-FT/schedulelog`) — Zeitzonenbewusste Planung: UTC-Speicherung + Lokalzeit-Konvertierung, IANA-Zeitzonen-Validierung via DateTimeZone::listIdentifiers(), InvalidTimezoneException, dynamischer ?timezone-Abfrageparameter, 19 Tests / 39 Assertions BESTANDEN.
+> **FT-Referenz**: FT286 (`NENE2-FT/schedulelog`) — Zeitzonenbewusste Planung: UTC-Speicherung + Lokalzeit-Konvertierung, IANA-Zeitzonen-Validierung via DateTimeZone::listIdentifiers(), InvalidTimezoneException, dynamischer ?timezone-Abfrageparameter, 19 Tests / 39 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Ereignisplanungs-API gebaut wird, die Zeiten in UTC speichert und sie in jeder Zeitzone darstellt, die der Client anfordert.
 
@@ -123,7 +123,7 @@ public static function formatUtc(\DateTimeImmutable $dt): string
 }
 ```
 
-Das `Z`-Suffix zeigt explizit UTC an (gemäß ISO 8601 / RFC 3339). Auch `+00:00` oder das Weglassen des Offsets ist akzeptabel, aber `Z` ist kompakter und wird überall erkannt.
+Das `Z`-Suffix zeigt explizit UTC an (gemäß ISO 8601 / RFC 3339). Auch `+00:00` ist akzeptabel, aber `Z` ist kompakter und wird überall erkannt.
 
 ## DST-sichere Konvertierung
 
@@ -144,7 +144,7 @@ UTC:   2026-01-20T15:00:00Z
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

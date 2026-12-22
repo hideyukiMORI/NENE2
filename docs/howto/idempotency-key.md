@@ -175,7 +175,7 @@ If two concurrent requests with the same key both pass the lookup check (TOCTOU)
 ### ATK-08 — XSS in Item Field Stored as Literal 🚫 BLOCKED
 
 **Attack**: Send `{ "item": "<script>alert(1)</script>" }`.
-**Result**: BLOCKED — stored verbatim as a JSON string value. The API returns `application/json`; JSON encoding escapes `<`, `>`. No HTML rendering occurs in the API layer.
+**Result**: BLOCKED — stored verbatim as a JSON string value. The API returns `application/json`; JSON encoding does not escape `<` and `>` by default, but no HTML rendering occurs in the API layer.
 
 ---
 

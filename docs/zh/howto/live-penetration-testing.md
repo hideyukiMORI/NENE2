@@ -1,6 +1,6 @@
-# 操作指南：实时容器渗透测试
+# 操作指南：运行中容器的渗透测试
 
-本指南记录如何对一个 NENE2 应用运行一次对抗式的实时容器渗透测试——从搭建开始，贯穿全部 30 个攻击阶段——并记录来自 v1.5.329 测试会话（2026-05-31，150+ 个用例）的权威结果。
+本指南记录如何对一个 NENE2 应用运行一次对抗式的实时容器渗透测试——从搭建开始，贯穿所有攻击阶段——并记录来自 v1.5.329 测试会话（2026-05-31，150+ 个用例）的权威结果。
 
 该测试采用**攻击者思维**：假设攻击者拥有源代码的完全访问权（白盒），已阅读所有公开文档，并且会在放弃之前尝试每一个已知的攻击类别。
 
@@ -154,7 +154,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | H-10 | WebSocket 升级 | 200（升级被忽略） | ✅ SAFE |
 | H-12 | 无效的 HTTP 版本（`HTTP/9.9`） | 200（PHP 内置服务器接受） | ✅ SAFE |
 
-### 阶段 5 — 大量赋值 / IDOR / 业务逻辑
+### 阶段 5 — 批量赋值 / IDOR / 业务逻辑
 
 | ID | 攻击 | 预期 | v1.5.329 |
 |----|--------|----------|----------|
@@ -164,7 +164,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | B-05 | 整数溢出 ID | 404 | ✅ SAFE |
 | B-06 | DELETE 后再访问同一 ID | 404 | ✅ SAFE |
 | B-07 | 并发 DELETE 竞态 | 全部 404（幂等） | ✅ SAFE |
-| B-08 | 达到 1MB 上限的请求体 | 413 | ✅ BLOCKED |
+| B-08 | 超过 1MB 上限的请求体 | 413 | ✅ BLOCKED |
 
 ### 阶段 6 — API 密钥绕过
 
@@ -279,7 +279,7 @@ curl -si http://localhost:8299/.htaccess | head -1
 GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ```
 **响应**：`HTTP/1.0 500 Internal Server Error`（响应体为空）  
-**根因**：PHP 的内置 HTTP 服务器不支持 RFC 7230 头部折叠（已弃用但在 HTTP/1.1 中仍然有效）。此问题与 NENE2 框架代码无关。  
+**根因**：PHP 的内置 HTTP 服务器不支持 RFC 7230 头部折叠（自 RFC 7230 起已废弃，该规范禁止发送方生成此类头部）。此问题与 NENE2 框架代码无关。  
 **影响**：仅限开发环境（PHP 内置服务器）。Apache 正确处理折叠的头部。
 
 ### INFO-01 — 重复的 JSON 键：最后一个值胜出
@@ -300,7 +300,7 @@ GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 | API 密钥用 `hash_equals` 检查 | 10 次迭代的耗时差异 < 5ms |
 | `Content-Length` 溢出已处理 | 返回 413 且头部正确，不泄露 PHP 警告 |
 | 每个响应都带安全头部 | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy 已确认 |
-| `Server:` / `X-Powered-By:` 已移除 | Apache 响应中两个头部均不存在 |
+| `Server:` 已精简 / `X-Powered-By:` 已移除 | Apache 响应仅显示 `Server: Apache`，且没有 `X-Powered-By` |
 | 堆栈跟踪绝不出现在 500 响应体中 | 仅通用 `"The server encountered an unexpected condition."` |
 | 路径遍历被阻止 | 全部 15 种编码变体返回 404 |
 | `.env` / `.git` / 备份文件 | 在文档根目录下全部返回 404 |

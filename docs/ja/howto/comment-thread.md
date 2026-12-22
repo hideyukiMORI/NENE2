@@ -62,7 +62,7 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 
 クエリ文字列での ReDoS を避けるため、正規表現ではなく `ctype_digit()` を使用しています。
 
-## IDOR: 著者のみの削除
+## IDOR: 投稿者のみの削除
 
 非管理者ユーザーは自分のコメントしか削除できません。他人のコメントを削除しようとすると（403 ではなく）404 が返ります:
 

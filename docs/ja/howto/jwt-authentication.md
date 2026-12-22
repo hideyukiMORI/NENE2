@@ -42,7 +42,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` は Unix タイムスタンプ（int）でなければなりません。** 日付文字列（`'2026-06-01'`）を渡すと、`LocalBearerTokenVerifier` が比較前に `is_int($claims['exp'])` をチェックするため、有効期限の強制がサイレントにスキップされます。
+**`exp` は Unix タイムスタンプ（int）でなければなりません。** 日付文字列（`'2026-06-01'`）を渡すと、401 で拒否されます。`LocalBearerTokenVerifier` は `exp` が存在し、かつ整数であることを要求するためです。
 
 ---
 
@@ -177,7 +177,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ---
 
-## タイミング攻撃保護: ユーザー列挙のためのダミーハッシュ
+## タイミング攻撃対策: ユーザー列挙を防ぐダミーハッシュ
 
 メールが見つからないとき、`$user === null` です。ダミーハッシュなしでは、コードは `password_verify()` を完全にスキップしてしまいます — 不明なメールアドレスに対するレスポンスだけが目に見えて速くなります。
 
@@ -314,7 +314,7 @@ if (strlen($jwtSecret) < 32) {
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — PIN 検証のブルートフォースロックアウト
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — レート制限ミドルウェア

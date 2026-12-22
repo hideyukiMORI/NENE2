@@ -28,7 +28,7 @@ allows an attacker to:
 - Reach internal services: `http://10.0.0.1/admin`, `http://192.168.1.1/`
 - Hit cloud metadata: `http://169.254.169.254/latest/meta-data/` (AWS IMDS)
 - Read local files: `file:///etc/passwd`
-- Execute browser scripts: `javascript:alert(1)`
+- Run scripts in the visitor's browser (XSS rather than SSRF): `javascript:alert(1)`
 - Access loopback services: `http://127.0.0.1:8080/`
 
 **The fix:** validate the URL's scheme _and_ destination IP before storing it.
@@ -40,7 +40,7 @@ allows an attacker to:
 ### Step 1 — Scheme allowlist
 
 `filter_var($url, FILTER_VALIDATE_URL)` alone is **not sufficient** — it accepts
-`javascript:alert(1)` and `ftp://` as valid URLs. Use `parse_url()` and an
+`javascript://…` and `ftp://…` URLs as valid. Use `parse_url()` and an
 explicit scheme allowlist:
 
 ```php
@@ -344,8 +344,8 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 }
 ```
 
-This single regex is anchored and has no alternation groups with overlapping
-match paths — it cannot be exploited for ReDoS.
+This single regex is anchored and has only bounded, non-nested
+quantifiers — it cannot be exploited for ReDoS.
 
 **Rejected slugs**: `'; DROP TABLE links; --'` · `../../etc`  · `MySlug`
 · `sl@g!` · `a` (too short) · 21-char string (too long)

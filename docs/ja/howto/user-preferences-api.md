@@ -27,7 +27,7 @@ CREATE TABLE user_preferences (
 | `language` | enum | `"en"` | `en`、`ja`、`fr` |
 | `notifications_enabled` | 真偽値文字列 | `"true"` | `"true"`、`"false"` |
 | `items_per_page` | 整数文字列 | `"20"` | `"5"` 〜 `"100"` |
-| `timezone` | 文字列 | `"UTC"` | 任意の IANA タイムゾーン |
+| `timezone` | 文字列 | `"UTC"` | 任意の文字列（IANA タイムゾーンを想定、チェックはなし） |
 
 ## エンドポイント
 

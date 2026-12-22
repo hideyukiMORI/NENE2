@@ -14,7 +14,7 @@ The standard direction is:
 - Small NENE2 helpers and adapters around PSR interfaces.
 - Explicit routing and dispatch rules that remain easy for humans and AI agents to trace.
 
-This document defines only the policy and directories. Runtime packages and implementations should be added in a later Issue.
+This document defines only the policy and directories. The runtime implementation lives in the `src/` directories listed below.
 
 ## Standard Directories
 
@@ -60,17 +60,17 @@ Routing should be explicit and small:
 
 - method and path matching are the first required features
 - route handlers should be callables, invokable classes, or request handlers
-- path parameters occupy full path segments, written as `{name}`, and are exposed as request attributes
+- path parameters occupy full path segments, written as `{name}`, and are exposed together as an array in the `Router::PARAMETERS_ATTRIBUTE` request attribute
 - route groups and middleware attachment can be added incrementally
 - attribute routing is not a default requirement
 
-NENE2 may adopt a small router implementation later, but the framework should keep the route table readable.
+NENE2 uses a small internal router (`src/Routing/Router.php`), and the framework should keep the route table readable.
 
 ## Front Controller Policy
 
 `public_html/index.php` is the front controller.
 
-The first runtime implementation should move the current smoke response behind the HTTP runtime:
+It runs every request through the HTTP runtime:
 
 1. require Composer autoload
 2. create a PSR-7 server request
@@ -78,7 +78,7 @@ The first runtime implementation should move the current smoke response behind t
 4. dispatch it through routing
 5. emit the PSR-7 response
 
-The current direct smoke endpoint can remain until the first runtime skeleton is implemented.
+The framework smoke response at `/` is served through this runtime as well.
 
 ## Response Policy
 
@@ -111,7 +111,7 @@ NENE2 uses RFC 9457 Problem Details as the standard public JSON API error shape.
 
 ## Future Implementation Issues
 
-After this policy, follow-up work should decide:
+When this policy was written, the following points were left to follow-up work; they are now implemented under `src/Http/`, `src/Routing/` and `src/Middleware/`:
 
 - concrete PSR-7 / PSR-17 implementation
 - router package or minimal internal router

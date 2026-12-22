@@ -195,7 +195,7 @@ enum Role: string
 }
 
 // ❌ Role::from() wirft bei unbekannten Werten
-$role = Role::from($claims['role']);  // UnhandledMatchError bei 'superuser' oder ''
+$role = Role::from($claims['role']);  // ValueError bei 'superuser' oder ''
 
 // ✅ Role::tryFrom() gibt null bei unbekannten Werten zurück
 $role = Role::tryFrom((string) ($claims['role'] ?? ''));

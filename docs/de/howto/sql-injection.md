@@ -10,7 +10,7 @@ niemals in den SQL-String interpoliert.
 // Alle Werte durchlaufen PDO-Bindung — injection-sicher unabhängig vom Inhalt
 $product = $this->db->fetchOne(
     'SELECT * FROM products WHERE id = ?',
-    [$userId],
+    [$productId],
 );
 
 // LIKE-Suche — Wildcard im SQL-Literal, Wert separat gebunden

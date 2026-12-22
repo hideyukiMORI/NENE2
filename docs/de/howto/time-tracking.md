@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 ```
 
-`end_time` ist nullable — `NULL` bedeutet, dass der Timer noch läuft. Ein `NOT NULL`-Wert bedeutet, dass er gestoppt wurde.
+`end_time` ist nullable — `NULL` bedeutet, dass der Timer noch läuft. Ein Wert ungleich `NULL` bedeutet, dass er gestoppt wurde.
 Es gibt keine separate `status`-Spalte; das Vorhandensein oder Fehlen von `end_time` kodiert den Laufzustand.
 
 ---
@@ -143,7 +143,7 @@ der berechneten Dauer zurück. `NoRunningTimerException` wird geworfen, wenn kei
 
 ## Dauerberechnung: `strftime('%s', ...)` in SQL
 
-Für aggregierte Zusammenfassungen wird die Dauer in SQL über SQLites `strftime('%s', ...)`-Funktion berechnet, die die Unix-Epochensekunden eines Datetime-Strings als Ganzzahl zurückgibt:
+Für aggregierte Zusammenfassungen wird die Dauer in SQL über SQLites `strftime('%s', ...)`-Funktion berechnet, die die Unix-Epochensekunden eines Datetime-Strings als Text zurückgibt (die Subtraktion wandelt ihn in eine Zahl um):
 
 ```sql
 SUM(strftime('%s', end_time) - strftime('%s', start_time)) AS total_seconds
@@ -208,7 +208,7 @@ if ($date !== null) {
 }
 ```
 
-`date(start_time)` extrahiert nur `YYYY-MM-DD` aus dem ISO-Datetime-String.
+`date(start_time)` gibt das UTC-Kalenderdatum (`YYYY-MM-DD`) des ISO-Datetime-Strings zurück.
 `= ?` vergleicht das extrahierte Datum mit dem Filterwert. Dies erfasst korrekt alle
 Einträge, die am angegebenen Tag begonnen haben, unabhängig von der Zeitkomponente.
 
@@ -223,8 +223,8 @@ if ($label !== null) {
 }
 ```
 
-`LIKE '%label%'` führt einen Teilstring-Vergleich ohne Beachtung der Groß-/Kleinschreibung in SQLites
-Standard-Kollation durch. Sonderzeichen `%` und `_` in `$label` werden als LIKE-Wildcards interpretiert
+`LIKE '%label%'` führt in SQLite standardmäßig einen Teilstring-Vergleich ohne Beachtung der
+Groß-/Kleinschreibung (nur ASCII) durch. Sonderzeichen `%` und `_` in `$label` werden als LIKE-Wildcards interpretiert
 — diese escapen, wenn ein exakter wörtlicher Vergleich erforderlich ist.
 
 ---

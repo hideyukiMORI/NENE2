@@ -1,4 +1,4 @@
-# How-to : API de codes de réduction coupon
+# How-to : API de codes de réduction (coupons)
 
 > **Référence FT** : FT302 (`NENE2-FT/couponlog`) — API de codes de réduction (coupons) : création réservée aux admins avec `X-Admin-Key` (hash_equals), `CODE_PATTERN` `[A-Z0-9]{4,32}` avec normalisation automatique en majuscules, UNIQUE(coupon_id, user_id) empêche la double utilisation, expiré/épuisé/doublon → 409, 26 tests / 50 assertions PASS.
 
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 ```
 
-`UNIQUE(coupon_id, user_id)` empêche le même utilisateur d'utiliser deux fois le même coupon. L'index sur `code` accélère les recherches par chaîne de code.
+`UNIQUE(coupon_id, user_id)` empêche le même utilisateur d'utiliser deux fois le même coupon. La contrainte `UNIQUE` sur `code` crée déjà un index pour les recherches par chaîne de code ; `idx_coupons_code` est donc redondant.
 
 ## Endpoints
 
@@ -101,7 +101,7 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 - `max_uses` : vaut `1` par défaut si non fourni
 - `expires_at` : doit correspondre au préfixe ISO 8601 `\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}`
 
-## Rachat — Quatre modes d'échec
+## Utilisation — Quatre modes d'échec
 
 ```php
 $result = $this->repo->redeem($code, $uid);
@@ -137,7 +137,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 Retourne `null` → 400 Bad Request si l'en-tête est absent ou malformé.
 
-## UNIQUE(coupon_id, user_id) — Rachat idempotent
+## UNIQUE(coupon_id, user_id) — Une seule utilisation par utilisateur
 
 La contrainte DB empêche la double utilisation au niveau du stockage. L'application vérifie aussi via le repository avant d'insérer, retournant `'already_redeemed'` plutôt que de dépendre d'une exception DB.
 

@@ -8,7 +8,7 @@ related: [pagination-boundary-attack, webhook-signature-verification, add-jwt-au
 
 # Live Container Penetration Testing
 
-This guide documents how to run an adversarial live-container penetration test against a NENE2 application — from setup through all 30 attack phases — and records the canonical results from the v1.5.329 test session (2026-05-31, 150+ cases).
+This guide documents how to run an adversarial live-container penetration test against a NENE2 application — from setup through all attack phases — and records the canonical results from the v1.5.329 test session (2026-05-31, 150+ cases).
 
 The test adopts a **cracker mindset**: assume the attacker has full access to the source code (white-box), has read all public documentation, and will try every known attack class before giving up.
 
@@ -172,7 +172,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | B-05 | Integer overflow ID | 404 | ✅ SAFE |
 | B-06 | DELETE then re-access same ID | 404 | ✅ SAFE |
 | B-07 | Concurrent DELETE race | all 404 (idempotent) | ✅ SAFE |
-| B-08 | Body at 1MB limit | 413 | ✅ BLOCKED |
+| B-08 | Body over the 1MB limit | 413 | ✅ BLOCKED |
 
 ### Phase 6 — API Key Bypass
 
@@ -287,7 +287,7 @@ curl -si http://localhost:8299/.htaccess | head -1
 GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ```
 **Response**: `HTTP/1.0 500 Internal Server Error` (empty body)  
-**Root cause**: PHP's built-in HTTP server does not support RFC 7230 header folding (deprecated but still valid in HTTP/1.1). NENE2 framework code is not involved.  
+**Root cause**: PHP's built-in HTTP server does not support RFC 7230 header folding (obsolete since RFC 7230, which forbids senders to generate it). NENE2 framework code is not involved.  
 **Impact**: Development-only (PHP built-in server). Apache handles folded headers correctly.
 
 ### INFO-01 — Duplicate JSON keys: last value wins
@@ -308,7 +308,7 @@ These guarantees held across all 150+ test cases:
 | API key checked with `hash_equals` | Timing difference < 5ms over 10 iterations |
 | `Content-Length` overflow handled | 413 with correct headers, no PHP warning leak |
 | Security headers on every response | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy confirmed |
-| `Server:` / `X-Powered-By:` removed | Neither header present in Apache responses |
+| `Server:` reduced / `X-Powered-By:` removed | Apache responses show `Server: Apache` only and no `X-Powered-By` |
 | Stack traces never in 500 body | Only generic `"The server encountered an unexpected condition."` |
 | Path traversal blocked | All 15 encoding variants return 404 |
 | `.env` / `.git` / backup files | All 404 in document root |

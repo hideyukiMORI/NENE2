@@ -214,7 +214,7 @@ POST /deliveries/9999/retry
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Extraction du secret via GET 🚫 BLOCKED
 

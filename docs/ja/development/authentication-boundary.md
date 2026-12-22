@@ -4,7 +4,7 @@ NENE2 は認証を、フレームワークのマジックに隠すのではな�
 
 このポリシーでは、マシンクライアント・MCP ツール・将来の認証ミドルウェアが使用する API キーとトークンについて、初期の方向性を定義します。
 
-## ポジション
+## 位置づけ
 
 認証と認可は明示的なミドルウェア境界です。
 
@@ -61,6 +61,56 @@ Bearer トークンは、有効期間が短くても、シークレットとし�
 
 認証アダプターができるまでは、フレームワークが特定のトークン形式を規定すべきではありません。JWT・オペークトークン・外部 ID プロバイダーのトークンには、後からアダプターで対応できます。
 
+## JWT 認証（ADR 0008）
+
+NENE2 は `BearerTokenMiddleware` を提供します。これは `Authorization: Bearer <token>` を読み取り、検証を `TokenVerifierInterface` に委譲する PSR-15 ミドルウェアです。
+
+フレームワークには**本番用の JWT 検証クラスは含まれていません**（`LocalBearerTokenVerifier` はローカル開発とテスト専用です）。アプリケーションは、このインターフェースを通じて任意のライブラリを配線します。最初の選択肢としては `firebase/php-jwt` を推奨します:
+
+```bash
+composer require firebase/php-jwt
+```
+
+### 配線例
+
+```php
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+use Nene2\Auth\BearerTokenMiddleware;
+use Nene2\Auth\TokenVerificationException;
+use Nene2\Auth\TokenVerifierInterface;
+
+$verifier = new class ($secret) implements TokenVerifierInterface {
+    public function __construct(private readonly string $secret) {}
+
+    public function verify(string $token): array
+    {
+        try {
+            $decoded = JWT::decode($token, new Key($this->secret, 'HS256'));
+            return (array) $decoded;
+        } catch (\Exception $e) {
+            throw new TokenVerificationException($e->getMessage(), previous: $e);
+        }
+    }
+};
+
+// パイプラインの 6 番目 — CORS の後、ルーティングの前
+$pipeline->pipe(new BearerTokenMiddleware($problemDetails, $verifier));
+```
+
+### 成功時に設定されるリクエスト属性
+
+| 属性 | 値 |
+|-----------|-------|
+| `nene2.auth.credential_type` | `"bearer"` |
+| `nene2.auth.claims` | `array<string, mixed>` — デコード済みの JWT ペイロード |
+
+### 失敗時のレスポンス
+
+トークンが欠落しているか無効な場合は、`application/problem+json` と `WWW-Authenticate: Bearer` チャレンジヘッダー（RFC 6750）を伴う HTTP 401 を返します。
+
+決定の全記録は `docs/adr/0008-jwt-authentication.md` を参照してください。
+
 ## スコープ
 
 スコープは、許可される機能を表します。
@@ -108,7 +158,7 @@ MCP ツールは本番使用前に必要な最小スコープを宣言する必�
 
 認証情報の検証に失敗した場合は Problem Details レスポンスを使用し、シークレット値が存在するかどうかを明かしてはなりません。
 
-## ロギングとオブザーバビリティ
+## ロギングと可観測性
 
 ログに含めてよいもの:
 

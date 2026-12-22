@@ -10,7 +10,7 @@ Diese Anleitung zeigt, wie mit NENE2 eine API zur Verwaltung von Bestellungen mi
 
 - Bestellungen mit Positionen erstellen (SKU + Menge + Stückpreis)
 - Automatische Gesamtberechnung aus Positionen
-- Status-Lebenszyklus: `pending → confirmed → shipped → delivered → cancelled`
+- Status-Lebenszyklus: `pending → confirmed → shipped → delivered`, wobei `cancelled` aus jedem Zustand vor `delivered` erreichbar ist
 - Benutzerbezogener IDOR-Schutz (gibt 404 zurück, nicht 403, um die Existenz der Bestellung zu verbergen)
 - Admin-Override für benutzerübergreifende Operationen
 - Atomare Stornierung mit Konflikt-Erkennung (Bestellungen im Status `cancelled` oder `delivered` können nicht storniert werden)

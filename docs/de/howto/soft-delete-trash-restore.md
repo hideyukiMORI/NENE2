@@ -165,87 +165,87 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
-### ATK-01 — Hard Delete ohne vorherigen Soft Delete 🚫 BLOCKIERT
+### ATK-01 — Hard Delete ohne vorherigen Soft Delete 🚫 BLOCKED
 
 **Angriff**: Angreifer ruft `DELETE /notes/1/permanent` auf einer aktiven (noch nicht soft-gelöschten) Notiz auf.
-**Ergebnis**: BLOCKIERT — `DELETE /notes/{id}/permanent` prüft `deleted_at IS NOT NULL` vor dem Fortfahren. Der Permanent-Delete-Endpunkt gibt für aktive Notizen 404 zurück; nur Papierkorb-Elemente können per Hard Delete gelöscht werden.
+**Ergebnis**: BLOCKED — `DELETE /notes/{id}/permanent` prüft `deleted_at IS NOT NULL` vor dem Fortfahren. Der Permanent-Delete-Endpunkt gibt für aktive Notizen 404 zurück; nur Papierkorb-Elemente können per Hard Delete gelöscht werden.
 
 ---
 
-### ATK-02 — Auf soft-gelöschte Notiz via direktem GET zugreifen ✅ SICHER
+### ATK-02 — Auf soft-gelöschte Notiz via direktem GET zugreifen ✅ SAFE
 
 **Angriff**: Angreifer kennt Notiz-ID 5, die soft-gelöscht wurde, und ruft `GET /notes/5` auf, um geschützten Inhalt zu lesen.
-**Ergebnis**: SICHER — `GET /notes/{id}` fragt `WHERE id = ? AND deleted_at IS NULL` ab. Soft-gelöschte Notizen geben dasselbe 404 wie unbekannte Notizen zurück — ohne Hinweis auf ihre Existenz.
+**Ergebnis**: SAFE — `GET /notes/{id}` fragt `WHERE id = ? AND deleted_at IS NULL` ab. Soft-gelöschte Notizen geben dasselbe 404 wie unbekannte Notizen zurück — ohne Hinweis auf ihre Existenz.
 
 ---
 
-### ATK-03 — Papierkorb ohne Auth leeren (Massenzerstörung) ⚠️ EXPONIERT
+### ATK-03 — Papierkorb ohne Auth leeren (Massenzerstörung) ⚠️ EXPOSED
 
 **Angriff**: Jeder Client ruft `POST /notes/trash/purge` auf, um alle im Papierkorb befindlichen Notizen aller Benutzer dauerhaft zu vernichten.
-**Ergebnis**: EXPONIERT — Es gibt keine Authentifizierungsprüfung auf `POST /notes/trash/purge`. Ohne Einschränkung pro Benutzer kann ein nicht-authentifizierter Client alle Papierkorb-Daten aller Benutzer irreversibel löschen. Abhilfe: Authentifizierung erforderlich machen; Purge auf den Papierkorb des authentifizierten Benutzers beschränken; für einen globalen Purge die Admin-Rolle verlangen.
+**Ergebnis**: EXPOSED — Es gibt keine Authentifizierungsprüfung auf `POST /notes/trash/purge`. Ohne Einschränkung pro Benutzer kann ein nicht-authentifizierter Client alle Papierkorb-Daten aller Benutzer irreversibel löschen. Abhilfe: Authentifizierung erforderlich machen; Purge auf den Papierkorb des authentifizierten Benutzers beschränken; für einen globalen Purge die Admin-Rolle verlangen.
 
 ---
 
-### ATK-04 — Doppeltes Soft Delete korrumpiert deleted_at ✅ SICHER
+### ATK-04 — Doppelter Soft Delete korrumpiert deleted_at ✅ SAFE
 
 **Angriff**: Angreifer sendet `DELETE /notes/1` zweimal, in der Hoffnung, dass der zweite Aufruf `deleted_at` auf einen späteren Zeitstempel zurücksetzt.
-**Ergebnis**: SICHER — Der erste Delete setzt `deleted_at`. Der zweite Delete findet `deleted_at IS NULL = false`, also gibt die Suche 0 Zeilen zurück → 404. Der Zeitstempel wird nicht geändert.
+**Ergebnis**: SAFE — Der erste Delete setzt `deleted_at`. Der zweite Delete findet `deleted_at IS NULL = false`, also gibt die Suche 0 Zeilen zurück → 404. Der Zeitstempel wird nicht geändert.
 
 ---
 
-### ATK-05 — Aktive Notiz wiederherstellen (Zustand korrumpieren) 🚫 BLOCKIERT
+### ATK-05 — Aktive Notiz wiederherstellen (Zustand korrumpieren) 🚫 BLOCKED
 
 **Angriff**: Angreifer ruft `POST /notes/1/restore` auf einer aktiven (nicht-gelöschten) Notiz auf, um `deleted_at = null` bedingungslos zu erzwingen.
-**Ergebnis**: BLOCKIERT — `restore` fragt `WHERE id = ? AND deleted_at IS NOT NULL` ab. Aktive Notizen passen nicht → 404. Idempotent: Das Wiederherstellen einer bereits aktiven Notiz ändert nichts und liefert 404.
+**Ergebnis**: BLOCKED — `restore` fragt `WHERE id = ? AND deleted_at IS NOT NULL` ab. Aktive Notizen passen nicht → 404. Idempotent: Das Wiederherstellen einer bereits aktiven Notiz ändert nichts und liefert 404.
 
 ---
 
-### ATK-06 — SQL-Injection via Titel beim Erstellen ✅ SICHER
+### ATK-06 — SQL-Injection via Titel beim Erstellen ✅ SAFE
 
 **Angriff**: Angreifer reicht `{"title": "'; DROP TABLE notes; --"}` ein, um die Datenbank zu korrumpieren.
-**Ergebnis**: SICHER — Alle Schreibvorgänge verwenden parametrisierte Statements. Titel wird als Literalzeichenkette gespeichert.
+**Ergebnis**: SAFE — Alle Schreibvorgänge verwenden parametrisierte Statements. Titel wird als Literalzeichenkette gespeichert.
 
 ---
 
-### ATK-07 — Notiz-ID überlaufen um Validierung zu umgehen 🚫 BLOCKIERT
+### ATK-07 — Überlauf der Notiz-ID, um die Validierung zu umgehen 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `GET /notes/99999999999999999999` (20-stellig), um den Integer-Typ von PHP zum Überlauf zu bringen und unbeabsichtigte IDs zu erreichen.
-**Ergebnis**: BLOCKIERT — Notiz-IDs werden mit `ctype_digit` + `strlen <= 18` vor der Konvertierung validiert. Überlauf-Werte → 422.
+**Ergebnis**: BLOCKED — Notiz-IDs werden mit `ctype_digit` + `strlen <= 18` vor der Konvertierung validiert. Überlauf-Werte → 422.
 
 ---
 
-### ATK-08 — Gelöschte Notiz aktualisieren (Ghost schreiben) 🚫 BLOCKIERT
+### ATK-08 — Gelöschte Notiz aktualisieren (Ghost schreiben) 🚫 BLOCKED
 
 **Angriff**: Angreifer hat eine veraltete Sitzungsreferenz auf eine gelöschte Notiz und sendet eine PUT-Anfrage, um sie zu ändern.
-**Ergebnis**: BLOCKIERT — `PUT /notes/{id}` fragt `WHERE id = ? AND deleted_at IS NULL` ab. Soft-gelöschte Notizen bestehen diese Prüfung nicht → 404. Die Aktualisierung wird abgelehnt.
+**Ergebnis**: BLOCKED — `PUT /notes/{id}` fragt `WHERE id = ? AND deleted_at IS NULL` ab. Soft-gelöschte Notizen bestehen diese Prüfung nicht → 404. Die Aktualisierung wird abgelehnt.
 
 ---
 
-### ATK-09 — Race: Wiederherstellen dann sofort Purge 🚫 BLOCKIERT
+### ATK-09 — Race: Wiederherstellen, dann sofort Purge 🚫 BLOCKED
 
 **Angriff**: Angreifer lässt `POST /notes/1/restore` und `POST /notes/trash/purge` gegeneinander laufen, um eine Notiz mitten im Wiederherstellen zu zerstören.
-**Ergebnis**: BLOCKIERT — Jede Operation ist eine einzelne atomare DB-Transaktion. Der Purge führt `DELETE WHERE deleted_at IS NOT NULL` aus; das Wiederherstellen setzt `deleted_at = NULL`. Eine der beiden Operationen gewinnt, und die Notiz befindet sich danach in einem konsistenten Zustand.
+**Ergebnis**: BLOCKED — Jede Operation ist eine einzelne atomare DB-Transaktion. Der Purge führt `DELETE WHERE deleted_at IS NOT NULL` aus; das Wiederherstellen setzt `deleted_at = NULL`. Eine der beiden Operationen gewinnt, und die Notiz befindet sich danach in einem konsistenten Zustand.
 
 ---
 
-### ATK-10 — Gleichzeitiges Soft Delete hinterlässt Waise ✅ SICHER
+### ATK-10 — Gleichzeitiger Soft Delete hinterlässt verwaisten Datensatz ✅ SAFE
 
 **Angriff**: Zwei Anfragen rufen gleichzeitig `DELETE /notes/1` auf. Beide prüfen `deleted_at IS NULL`, sehen null und versuchen, `deleted_at` zu setzen.
-**Ergebnis**: SICHER — Das erste Update gelingt. Das zweite findet `deleted_at IS NOT NULL` (oder 0 aktualisierte Zeilen) → 404. SQLite serialisiert Schreibvorgänge; der zweite Aufruf ist auf DB-Ebene idempotent.
+**Ergebnis**: SAFE — Das erste Update gelingt. Das zweite findet `deleted_at IS NOT NULL` (oder 0 aktualisierte Zeilen) → 404. SQLite serialisiert Schreibvorgänge; der zweite Aufruf ist auf DB-Ebene idempotent.
 
 ---
 
-### ATK-11 — Titel zu lang (Speichermissbrauch) ⚠️ EXPONIERT
+### ATK-11 — Titel zu lang (Speichermissbrauch) ⚠️ EXPOSED
 
 **Angriff**: Angreifer reicht eine 10 MB große Titelzeichenkette ein, um den Datenbankspeicher zu erschöpfen.
-**Ergebnis**: EXPONIERT — Es wird keine maximale Länge für `title` oder `body` erzwungen. Abhilfe: `MAX_TITLE_LENGTH` (z.B. 500 Zeichen) und `MAX_BODY_LENGTH` (z.B. 100.000 Zeichen) hinzufügen und 422 zurückgeben, wenn diese überschritten werden. Request-Size-Middleware bietet einen sekundären Schutz.
+**Ergebnis**: EXPOSED — Es wird keine maximale Länge für `title` oder `body` erzwungen. Abhilfe: `MAX_TITLE_LENGTH` (z.B. 500 Zeichen) und `MAX_BODY_LENGTH` (z.B. 100.000 Zeichen) hinzufügen und 422 zurückgeben, wenn diese überschritten werden. Request-Size-Middleware bietet einen sekundären Schutz.
 
 ---
 
-### ATK-12 — Angepinnt-Überschwemmung (Angepinnte Notizen fluten) ⚠️ EXPONIERT
+### ATK-12 — Pin-Überflutung (massenhaft angepinnte Notizen) ⚠️ EXPOSED
 
 **Angriff**: Angreifer erstellt Tausende angepinnter Notizen, um alle echten Notizen vom Anfang der aktiven Liste zu verdrängen.
-**Ergebnis**: EXPONIERT — Keine Begrenzung der Anzahl angepinnter Notizen. Jede Notiz kann mit `is_pinned: true` erstellt werden. Abhilfe: maximale Anzahl angepinnter Notizen pro Benutzer begrenzen (z.B. 10); bei Überschreitung 422 zurückgeben.
+**Ergebnis**: EXPOSED — Keine Begrenzung der Anzahl angepinnter Notizen. Jede Notiz kann mit `is_pinned: true` erstellt werden. Abhilfe: maximale Anzahl angepinnter Notizen pro Benutzer begrenzen (z.B. 10); bei Überschreitung 422 zurückgeben.
 
 ---
 
@@ -253,24 +253,24 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 | ID | Angriff | Ergebnis |
 |----|---------|---------|
-| ATK-01 | Hard Delete ohne Soft Delete | 🚫 BLOCKIERT |
-| ATK-02 | Auf soft-gelöschte Notiz per GET zugreifen | ✅ SICHER |
-| ATK-03 | Papierkorb ohne Auth leeren | ⚠️ EXPONIERT |
-| ATK-04 | Doppelter Soft Delete | ✅ SICHER |
-| ATK-05 | Aktive Notiz wiederherstellen | 🚫 BLOCKIERT |
-| ATK-06 | SQL-Injection via Titel | ✅ SICHER |
-| ATK-07 | Überlauf der Notiz-ID | 🚫 BLOCKIERT |
-| ATK-08 | Soft-gelöschte Notiz aktualisieren | 🚫 BLOCKIERT |
-| ATK-09 | Race: Wiederherstellen + Purge | 🚫 BLOCKIERT |
-| ATK-10 | Gleichzeitiger Soft Delete | ✅ SICHER |
-| ATK-11 | Titel zu lang | ⚠️ EXPONIERT |
-| ATK-12 | Flutung mit angepinnten Notizen | ⚠️ EXPONIERT |
+| ATK-01 | Hard Delete ohne Soft Delete | 🚫 BLOCKED |
+| ATK-02 | Auf soft-gelöschte Notiz per GET zugreifen | ✅ SAFE |
+| ATK-03 | Papierkorb ohne Auth leeren | ⚠️ EXPOSED |
+| ATK-04 | Doppelter Soft Delete | ✅ SAFE |
+| ATK-05 | Aktive Notiz wiederherstellen | 🚫 BLOCKED |
+| ATK-06 | SQL-Injection via Titel | ✅ SAFE |
+| ATK-07 | Überlauf der Notiz-ID | 🚫 BLOCKED |
+| ATK-08 | Soft-gelöschte Notiz aktualisieren | 🚫 BLOCKED |
+| ATK-09 | Race: Wiederherstellen + Purge | 🚫 BLOCKED |
+| ATK-10 | Gleichzeitiger Soft Delete | ✅ SAFE |
+| ATK-11 | Titel zu lang | ⚠️ EXPOSED |
+| ATK-12 | Flutung mit angepinnten Notizen | ⚠️ EXPOSED |
 
-**5 BLOCKIERT, 4 SICHER, 3 EXPONIERT** — Kritisch: Purge nur mit Authentifizierung zulassen und auf die eigenen Daten des Akteurs beschränken; Titel/Body-Längenbegrenzungen hinzufügen; Anzahl angepinnter Notizen pro Benutzer begrenzen.
+**5 BLOCKED, 4 SAFE, 3 EXPOSED** — Kritisch: Purge nur mit Authentifizierung zulassen und auf die eigenen Daten des Akteurs beschränken; Titel/Body-Längenbegrenzungen hinzufügen; Anzahl angepinnter Notizen pro Benutzer begrenzen.
 
 ---
 
-## Was NOT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

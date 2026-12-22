@@ -95,7 +95,7 @@ if (!$isModerator && !$isReporter) {
 `GET /reports/{id}` ist nur für den jeweiligen Melder und für Moderatoren zugänglich.
 `reporter_id` wird nicht aus dem Request-Body entnommen, sondern immer aus dem `X-User-Id`-Header gesetzt.
 
-## Statusübergang (einseitig)
+## Statusübergang (nur in eine Richtung)
 
 ```php
 if ($report['status'] !== 'pending') {

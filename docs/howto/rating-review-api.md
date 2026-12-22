@@ -165,7 +165,7 @@ GET /items/product-1/ratings/summary
 ### V-04 — XSS via Review Text ✅ SAFE
 
 **Risk**: Attacker stores `<script>alert(1)</script>` in `review` to execute JavaScript on clients that render the review as HTML.
-**Finding**: SAFE — The API returns `application/json`. JSON encoding escapes HTML special characters (`<`, `>`, `&`). As long as clients parse and render the JSON value as text (not `innerHTML`), stored XSS is prevented. Server-side HTML-encoding as an additional layer is recommended.
+**Finding**: SAFE — The API returns `application/json`. JSON encoding does not escape HTML special characters (`<`, `>`, `&`) by default. As long as clients parse and render the JSON value as text (not `innerHTML`), stored XSS is prevented. Server-side HTML-encoding as an additional layer is recommended.
 
 ---
 
@@ -185,7 +185,7 @@ GET /items/product-1/ratings/summary
 
 ### V-07 — Summary Average Integer Truncation 🛡️ SAFE
 
-**Risk**: Averaging 3 ratings (5+3+4=12, 12/3=4.0) could lose precision on some DB engines.
+**Risk**: Averaging integer ratings (5+4=9, 9/2=4.5) could lose the fractional part on some DB engines.
 **Finding**: SAFE — `AVG()` in SQLite returns a float. PHP casts the result to `float` before encoding. `(int)(5+3)/2`-style truncation is not used.
 
 ---

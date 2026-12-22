@@ -119,14 +119,14 @@ docker compose up -d app
 Confirm the local API and docs:
 
 ```bash
-curl -i http://localhost:8080/health
-curl -i http://localhost:8080/examples/ping
+curl -i http://localhost:8200/health
+curl -i http://localhost:8200/examples/ping
 ```
 
 Useful browser URLs:
 
-- OpenAPI: `http://localhost:8080/openapi.php`
-- Swagger UI: `http://localhost:8080/docs/`
+- OpenAPI: `http://localhost:8200/openapi.php`
+- Swagger UI: `http://localhost:8200/docs/`
 
 ## Rename the Project Boundary
 
@@ -204,7 +204,7 @@ For local testing:
 
 ```bash
 NENE2_MACHINE_API_KEY=local-dev-key docker compose up -d app
-curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8080/machine/health
+curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 ```
 
 Do not commit real API keys, generated secrets, or local `.env` files.
@@ -215,7 +215,7 @@ The local protected route smoke workflow lives in `docs/development/machine-clie
 ## Set Up a Dockerfile for the Client Project
 
 If the client project runs in Docker using `php:8.4-cli` as the base image, you will need to
-install Composer and the required PHP extensions manually, as they are not included in the
+install Composer and any missing PHP extensions manually, as they are not all included in the
 `-cli` image.
 
 ```dockerfile

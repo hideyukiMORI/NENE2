@@ -1,4 +1,4 @@
-# Verrouillage de compte (Protection contre le brute-force)
+# Verrouillage de compte (protection contre les attaques par force brute)
 
 > **Référence FT** : FT280 (`NENE2-FT/lockoutlog`) — Verrouillage de compte : 5 tentatives échouées déclenchent un verrouillage de 15 minutes (423 Locked), mot de passe correct bloqué pendant le verrouillage, un succès réinitialise le compteur, vérification de mot de passe Argon2id, tests d'intégration MySQL, 27 tests passent / 5 ignorés (MySQL), 44 assertions PASS.
 >
@@ -61,7 +61,7 @@ $this->repo->resetState($email, $now);
 return 200;
 ```
 
-La vérification du verrouillage a lieu **avant** celle du mot de passe. L'état de verrouillage n'est écrit que pour les **utilisateurs existants** — les emails inconnus retournent 401 sans créer de ligne `account_state` (ce qui évite d'épuiser l'espace de stockage).
+La vérification du verrouillage a lieu **avant** celle du mot de passe. Les échecs ne sont enregistrés que pour les **utilisateurs existants** — les emails inconnus retournent 401 sans incrémenter de compteur d'échecs.
 
 ## Vérification du verrouillage
 
@@ -121,7 +121,7 @@ if ($user === null || !$user->verifyPassword($pass)) {
 }
 ```
 
-Un attaquant ne peut pas distinguer « compte inexistant » de « mauvais mot de passe » via la réponse HTTP.
+Avant le verrouillage, un attaquant ne peut pas distinguer « compte inexistant » de « mauvais mot de passe » via la réponse HTTP. Après cinq échecs, en revanche, seul un compte existant retourne 423.
 
 ## Schéma MySQL
 
@@ -221,89 +221,89 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 
 ---
 
-## Évaluation ATK — Test d'attaque par esprit de cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
-### ATK-01 — Brute-force jusqu'au verrouillage 🚫 BLOQUÉ
+### ATK-01 — Brute-force jusqu'au verrouillage 🚫 BLOCKED
 
 **Attaque** : Envoyer au moins 5 tentatives de connexion échouées avec de mauvais mots de passe pour un email connu.
-**Résultat** : BLOQUÉ — après 5 échecs, `failed_count >= MAX_ATTEMPTS` définit `locked_until = now + 15 min`. Les tentatives suivantes reçoivent 423 `account-locked` avant que le mot de passe soit vérifié.
+**Résultat** : BLOCKED — après 5 échecs, `failed_count >= MAX_ATTEMPTS` définit `locked_until = now + 15 min`. Les tentatives suivantes reçoivent 423 `account-locked` avant que le mot de passe soit vérifié.
 
 ---
 
-### ATK-02 — Soumettre le mot de passe correct après verrouillage 🚫 BLOQUÉ
+### ATK-02 — Soumettre le mot de passe correct après verrouillage 🚫 BLOCKED
 
 **Attaque** : Verrouiller le compte, puis soumettre immédiatement le mot de passe correct.
-**Résultat** : BLOQUÉ — la vérification du verrouillage a lieu avant `findUserByEmail()`. Même avec le bon mot de passe, 423 est retourné pendant le verrouillage.
+**Résultat** : BLOCKED — la vérification du verrouillage a lieu avant `findUserByEmail()`. Même avec le bon mot de passe, 423 est retourné pendant le verrouillage.
 
 ---
 
-### ATK-03 — Sonder un email inexistant pour éviter le verrouillage sur les vrais comptes 🚫 BLOQUÉ (par conception)
+### ATK-03 — Sonder un email inexistant pour éviter le verrouillage sur les vrais comptes 🚫 BLOCKED (par conception)
 
 **Attaque** : Utiliser un email inexistant pour sonder sans déclencher le verrouillage sur les vrais comptes.
-**Résultat** : BLOQUÉ (par conception) — les emails inexistants n'accumulent pas d'échecs, ce qui protège l'espace de stockage. Les vrais comptes sont protégés par leur propre état de verrouillage. Sonder de faux emails ne révèle rien sur les vrais comptes.
+**Résultat** : BLOCKED (par conception) — les emails inexistants n'accumulent pas d'échecs. Les vrais comptes sont protégés par leur propre état de verrouillage. Sonder de faux emails n'affecte pas les vrais comptes.
 
 ---
 
-### ATK-04 — Condition de course : tentatives de connexion concurrentes au seuil d'échec 🚫 BLOQUÉ
+### ATK-04 — Condition de course : tentatives de connexion concurrentes au seuil d'échec 🚫 BLOCKED
 
 **Attaque** : Envoyer deux requêtes simultanément quand `failed_count` est à 4 pour passer avant que le verrouillage ne soit appliqué.
-**Résultat** : BLOQUÉ — `UPDATE account_states` est atomique au niveau DB. SQLite WAL sérialise les écritures concurrentes ; MySQL utilise le verrouillage au niveau de la ligne. Les deux mises à jour réussissent ; le `locked_until` final est correctement défini.
+**Résultat** : BLOCKED — `UPDATE account_states` est atomique au niveau DB. SQLite WAL sérialise les écritures concurrentes ; MySQL utilise le verrouillage au niveau de la ligne. Les deux mises à jour réussissent ; le `locked_until` final est correctement défini.
 
 ---
 
-### ATK-05 — L'endpoint de statut révèle l'état de verrouillage 🚫 BLOQUÉ (par conception)
+### ATK-05 — L'endpoint de statut révèle l'état de verrouillage 🚫 BLOCKED (par conception)
 
 **Attaque** : `GET /auth/status/{email}` pour découvrir si une adresse email est verrouillée.
 **Résultat** : PAR CONCEPTION — l'endpoint de statut est prévu pour l'UX client (« réessayez dans 15 min »). En production, il faudrait lui appliquer une limitation de débit ou exiger une authentification. Il révèle l'échéance du verrouillage, mais aucune information sur le mot de passe.
 
 ---
 
-### ATK-06 — Injection SQL via le champ email 🚫 BLOQUÉ
+### ATK-06 — Injection SQL via le champ email 🚫 BLOCKED
 
 **Attaque** : Envoyer `{"email": "' OR '1'='1' --", "password": "x"}`.
-**Résultat** : BLOQUÉ — toutes les requêtes utilisent des instructions paramétrées (`WHERE email = ?`). La chaîne injectée est traitée comme une valeur email littérale.
+**Résultat** : BLOCKED — toutes les requêtes utilisent des instructions paramétrées (`WHERE email = ?`). La chaîne injectée est traitée comme une valeur email littérale.
 
 ---
 
-### ATK-07 — Chaîne email surdimensionnée pour causer un déni de service 🚫 BLOQUÉ
+### ATK-07 — Chaîne email surdimensionnée pour causer un déni de service 🚫 BLOCKED
 
 **Attaque** : Envoyer un champ email avec 100 000 caractères.
-**Résultat** : BLOQUÉ — `if (strlen($email) > 255)` → 422 `validation-failed` avant toute requête DB.
+**Résultat** : BLOCKED — `if (strlen($email) > 255)` → 422 `validation-failed` avant toute requête DB.
 
 ---
 
-### ATK-08 — Champs email ou mot de passe manquants 🚫 BLOQUÉ
+### ATK-08 — Champs email ou mot de passe manquants 🚫 BLOCKED
 
 **Attaque** : Envoyer `{}` ou `{"email": "x@x.com"}` sans mot de passe.
-**Résultat** : BLOQUÉ — `if ($email === '' || $pass === '')` → 422 `validation-failed`.
+**Résultat** : BLOCKED — `if ($email === '' || $pass === '')` → 422 `validation-failed`.
 
 ---
 
-### ATK-09 — Réinitialiser le compteur en se connectant avec un autre compte 🚫 BLOQUÉ
+### ATK-09 — Réinitialiser le compteur en se connectant avec un autre compte 🚫 BLOCKED
 
 **Attaque** : Verrouiller le compte A, puis se connecter en tant que compte B pour réinitialiser le compteur de A.
-**Résultat** : BLOQUÉ — `resetState()` est indexé par email. La connexion réussie d'un autre compte n'a aucun effet sur l'état du compte A.
+**Résultat** : BLOCKED — `resetState()` est indexé par email. La connexion réussie d'un autre compte n'a aucun effet sur l'état du compte A.
 
 ---
 
-### ATK-10 — Email composé uniquement d'espaces pour contourner la validation 🚫 BLOQUÉ
+### ATK-10 — Email composé uniquement d'espaces pour contourner la validation 🚫 BLOCKED
 
 **Attaque** : Envoyer `{"email": "   ", "password": "x"}`.
-**Résultat** : BLOQUÉ — `$email = trim($body['email'])` réduit les espaces à `''` → 422.
+**Résultat** : BLOCKED — `$email = trim($body['email'])` réduit les espaces à `''` → 422.
 
 ---
 
-### ATK-11 — Type d'email non-chaîne pour contourner la vérification is_string 🚫 BLOQUÉ
+### ATK-11 — Email d'un type autre que chaîne pour contourner la vérification is_string 🚫 BLOCKED
 
 **Attaque** : Envoyer `{"email": 12345, "password": "x"}` (email entier).
-**Résultat** : BLOQUÉ — vérification `is_string($body['email'])` → false → `$email = ''` → 422.
+**Résultat** : BLOCKED — vérification `is_string($body['email'])` → false → `$email = ''` → 422.
 
 ---
 
-### ATK-12 — Verrouillage soutenu d'une victime (attaque de disponibilité) 🚫 BLOQUÉ (atténué)
+### ATK-12 — Verrouillage prolongé d'une victime (attaque contre la disponibilité) 🚫 BLOCKED (atténué)
 
 **Attaque** : Un utilisateur malveillant provoque de manière répétée des échecs de connexion sur l'email de la victime afin de maintenir un verrouillage permanent.
-**Résultat** : ATTÉNUÉ — le verrouillage est basé sur le temps (15 minutes). Il expire automatiquement ; pas d'interdiction permanente. Une attaque soutenue peut renouveler sans cesse le verrouillage de 15 minutes mais ne peut pas désactiver le compte de façon permanente. Renforcement en production : CAPTCHA, limitation de débit par IP et notification de l'utilisateur par email.
+**Résultat** : MITIGATED — le verrouillage est basé sur le temps (15 minutes). Il expire automatiquement ; pas d'interdiction permanente. Une attaque soutenue peut renouveler sans cesse le verrouillage de 15 minutes mais ne peut pas désactiver le compte de façon permanente. Renforcement en production : CAPTCHA, limitation de débit par IP et notification de l'utilisateur par email.
 
 ---
 
@@ -311,21 +311,21 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 
 | ID | Attaque | Résultat |
 |----|--------|--------|
-| ATK-01 | Brute-force jusqu'au verrouillage | 🚫 BLOQUÉ |
-| ATK-02 | Mot de passe correct après verrouillage | 🚫 BLOQUÉ |
-| ATK-03 | Sondage via email inexistant | 🚫 BLOQUÉ (par conception) |
-| ATK-04 | Condition de course sur le compteur d'échecs | 🚫 BLOQUÉ |
-| ATK-05 | L'endpoint de statut révèle l'état de verrouillage | 🚫 BLOQUÉ (par conception) |
-| ATK-06 | Injection SQL via email | 🚫 BLOQUÉ |
-| ATK-07 | DoS par email surdimensionné | 🚫 BLOQUÉ |
-| ATK-08 | Champs requis manquants | 🚫 BLOQUÉ |
-| ATK-09 | Réinitialisation du compteur via un autre compte | 🚫 BLOQUÉ |
-| ATK-10 | Email composé uniquement d'espaces | 🚫 BLOQUÉ |
-| ATK-11 | Email d'un type autre que chaîne | 🚫 BLOQUÉ |
-| ATK-12 | Verrouillage prolongé de la victime | 🚫 BLOQUÉ (atténué) |
+| ATK-01 | Brute-force jusqu'au verrouillage | 🚫 BLOCKED |
+| ATK-02 | Mot de passe correct après verrouillage | 🚫 BLOCKED |
+| ATK-03 | Sondage via email inexistant | 🚫 BLOCKED (par conception) |
+| ATK-04 | Condition de course sur le compteur d'échecs | 🚫 BLOCKED |
+| ATK-05 | L'endpoint de statut révèle l'état de verrouillage | 🚫 BLOCKED (par conception) |
+| ATK-06 | Injection SQL via email | 🚫 BLOCKED |
+| ATK-07 | DoS par email surdimensionné | 🚫 BLOCKED |
+| ATK-08 | Champs requis manquants | 🚫 BLOCKED |
+| ATK-09 | Réinitialisation du compteur via un autre compte | 🚫 BLOCKED |
+| ATK-10 | Email composé uniquement d'espaces | 🚫 BLOCKED |
+| ATK-11 | Email d'un type autre que chaîne | 🚫 BLOCKED |
+| ATK-12 | Verrouillage prolongé de la victime | 🚫 BLOCKED (atténué) |
 
-**12 BLOQUÉS / ATTÉNUÉS, 0 EXPOSÉS**
-La vérification du verrouillage avant celle du mot de passe, les requêtes paramétrées, la validation de la longueur des entrées et l'expiration automatique empêchent tous les vecteurs d'attaque testés.
+**12 BLOCKED / MITIGATED, 0 EXPOSED**
+La vérification du verrouillage avant celle du mot de passe, les requêtes paramétrées, la validation de la longueur des entrées et l'expiration automatique bloquent ou atténuent les autres vecteurs d'attaque testés.
 
 ---
 

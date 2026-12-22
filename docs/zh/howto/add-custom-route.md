@@ -224,8 +224,7 @@ $router->post('/items/{id}/reject', static function (ServerRequestInterface $req
 | `/examples/ping` | GET | 示例 ping |
 | `/examples/protected` | GET | 示例受保护端点（配置 JWT 时） |
 
-如果您的应用需要首页，请使用其他路径（例如 `/welcome`、`/home`），
-或注册健康检查并通过框架的冒烟响应返回 HTML。
+如果您的应用需要首页，请使用其他路径（例如 `/welcome`、`/home`）。
 
 ---
 

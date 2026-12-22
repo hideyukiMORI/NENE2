@@ -147,7 +147,7 @@ public function fail(int $id, string $error, string $now): ?Message
 | 4e échec | 16 s | 2^4 |
 | 5e échec | → dead | retentatives épuisées |
 
-`min(2 ** $newRetryCount, 3600)` plafonne le backoff à 1 heure. Lorsque le nombre de retentatives est élevé, cela évite des délais de plusieurs jours tout en donnant au service le temps de se rétablir.
+`min(2 ** $newRetryCount, 3600)` plafonne le backoff à 1 heure. Avec `max_retries` limité à 10, le backoff ne dépasse jamais 512 secondes ; le plafond ne compte donc que si vous relevez cette limite.
 
 ---
 

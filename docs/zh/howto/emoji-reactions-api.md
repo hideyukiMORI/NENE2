@@ -1,6 +1,6 @@
 # 操作指南：表情符号反应 API
 
-> **FT 参考**：FT306（`NENE2-FT/emojilog`）——表情符号反应：UNIQUE(post_id, user_id, emoji) 允许多个用户使用相同表情，但防止同一用户对同一帖子使用相同表情两次，mb_strlen 最大 8 个字符，DELETE 路径中表情使用 urldecode()，user_reactions 显示当前操作者的反应，反应按数量降序排列，18 个测试 / 28 个断言全部通过。
+> **FT 参考**：FT306（`NENE2-FT/emojilog`）——表情符号反应：UNIQUE(post_id, user_id, emoji) 允许多个用户使用相同表情，但防止同一用户对同一帖子使用相同表情两次，mb_strlen 最大 8 个字符，DELETE 路径中表情使用 urldecode()，user_reactions 显示当前操作者的反应，反应按数量降序排列，18 个测试 / 28 个断言 PASS。
 
 本指南演示如何实现表情符号反应系统，多个用户可以对一篇帖子用任意表情做出反应，但每个用户在同一篇帖子上只能使用同一表情一次。
 

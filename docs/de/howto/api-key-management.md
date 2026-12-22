@@ -21,7 +21,7 @@ nk_Vf3aB2cX9dJkQmHpNrTsUvWxYzAeBfCg
 Typ-Präfix (in Logs erkennbar)
 ```
 
-`random_bytes(32)` liefert 256 Bit Entropie. Ein Schlüssel mit so viel Entropie ist rechnerisch nicht per Brute-Force zu knacken, unabhängig von der Hash-Geschwindigkeit, weshalb SHA-256 (schnell, für genau einen Zweck ausgelegt) geeignet ist — im Gegensatz zu Passwörtern sind API-Schlüssel nicht per Wörterbuchangriff angreifbar.
+`random_bytes(32)` liefert 256 Bit Entropie. Ein Schlüssel mit so viel Entropie ist rechnerisch nicht per Brute-Force zu knacken, unabhängig von der Hash-Geschwindigkeit, weshalb SHA-256 (schnell, universell einsetzbar) geeignet ist — im Gegensatz zu Passwörtern sind API-Schlüssel nicht per Wörterbuchangriff angreifbar.
 
 ## Schema
 
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
 );
 ```
 
-Die `prefix`-Spalte speichert die **ersten 16 Zeichen des rohen Schlüssels** (nicht das Typ-Präfix `nk`). Dies bietet ~78 Bit Differenzierung, sodass jedes Präfix praktisch eindeutig ist und eine O(1)-Index-Suche ermöglicht.
+Die `prefix`-Spalte speichert die **ersten 16 Zeichen des rohen Schlüssels** (nicht das Typ-Präfix `nk`). Dies bietet ~78 Bit Differenzierung, sodass jedes Präfix praktisch eindeutig ist und eine schnelle Index-Suche ermöglicht, sobald die Spalte indiziert ist (`CREATE INDEX idx_api_keys_prefix ON api_keys (prefix)`).
 
 **Wichtig**: NICHT das Typ-Präfix (`nk`) als DB-Suchpräfix verwenden. Alle Schlüssel haben dasselbe Typ-Präfix, sodass `WHERE prefix = 'nk'` die gesamte Tabelle scannen würde — O(n)-Suche und ein Timing-Kanal proportional zur Anzahl der Schlüssel.
 
@@ -107,7 +107,7 @@ Der zweistufige Ansatz:
 
 Für alle Fehlerfälle (nicht gefunden, falscher Hash, abgelaufen, widerrufen) das gleiche `null` und `401` zurückgeben — Aufrufer dürfen die Fälle nicht voneinander unterscheiden können.
 
-## Bereichshierarchie
+## Scope-Hierarchie
 
 ```php
 enum ApiKeyScope: string
@@ -201,7 +201,7 @@ public function rotate(int $oldId, int $ownerId, string $now): ?ApiKeyCreateResu
 
 Erst zu widerrufen und dann zu erstellen, ist gefährlich: Wenn CREATE nach REVOKE fehlschlägt, ist der Besitzer dauerhaft ausgesperrt. Bei der umgekehrten Reihenfolge (erst erstellen, dann widerrufen) existieren im schlimmsten Fall vorübergehend zwei aktive Schlüssel — das ist erkennbar und behebbar.
 
-## Ablauf
+## Ablaufdatum
 
 `expires_at` als ISO-Datetime-String speichern. In `isActive()` prüfen:
 
@@ -226,7 +226,7 @@ Der Authentifizierungsablauf übergibt `$now` als Parameter, wodurch die Logik m
 | Rohen Schlüssel in DB speichern | Vollständige Offenlegung bei einem Einbruch in die DB |
 | `===` für Hash-Vergleich verwenden | Timing-Angriff verrät, wie viele führende Zeichen des Hashs übereinstimmen |
 | Typ-Präfix (`nk`) als DB-Suchindex verwenden | O(n)-Tabellenscan; Timing-Kanal |
-| `key_hash` in Listen-/Detail-Antworten zurückgeben | Offline-Wörterbuchangriff auf Hashes |
+| `key_hash` in Listen-/Detail-Antworten zurückgeben | Setzt die Hashes ohne jeden Nutzen einer Offline-Analyse aus |
 | Bei der Rotation den alten Schlüssel widerrufen, bevor der neue erstellt ist | Besitzer wird bei einem DB-Fehler ausgesperrt |
 | Verschiedene Fehler für "Schlüssel nicht gefunden" vs. "Schlüssel abgelaufen" zurückgeben | Orakel für die Existenz von Schlüsseln |
 | `X-Api-Key`-Header protokollieren | Schlüssel gelangt in Log-Speicher |

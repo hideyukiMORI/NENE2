@@ -1,6 +1,6 @@
 # 操作指南：功能标志 API
 
-> **FT 参考**：FT270（`NENE2-FT/featureflaglog`）——功能标志 API：优先级链评估（用户目标 → 租户目标 → globally_enabled → rollout_pct 哈希），基于 crc32 的确定性分桶，用户/租户终止开关，标志名称 UNIQUE 约束，21 个测试 / 31 个断言全部通过。
+> **FT 参考**：FT270（`NENE2-FT/featureflaglog`）——功能标志 API：优先级链评估（用户目标 → 租户目标 → globally_enabled → rollout_pct 哈希），基于 crc32 的确定性分桶，用户/租户终止开关，标志名称 UNIQUE 约束，21 个测试 / 31 个断言 PASS。
 
 功能标志让你无需部署代码即可在运行时切换功能。核心决策在于：状态存储位置（DB vs 配置文件）、多条规则同时适用时的评估优先级，以及如何在不逐个跟踪用户的情况下处理发布百分比。
 
@@ -101,7 +101,7 @@ final readonly class FlagEvaluator
 
 `crc32($userId . '.' . $flagName) % 100` 为每个（用户，标志）对生成稳定的分桶值。同一用户始终落入同一分桶，因此跨请求的体验一致。附加标志名称可以确保不同的标志在 `pct = 10` 时不会都发布给同一批用户。
 
-重要提示：`crc32()` 在 64 位系统上可能返回负值——请使用 `abs()`。
+重要提示：`crc32()` 在 32 位系统上可能返回负值——请使用 `abs()`。
 
 ## 目标作为覆盖
 
@@ -117,7 +117,7 @@ $repo->upsertTarget($flag->id, 'tenant', 'beta-tenant', true);
 
 ## 目标 Upsert 模式
 
-目标使用 `INSERT OR REPLACE` / upsert 语义——用不同 `enabled` 值两次调用同一端点会更新现有行，而不是创建重复行：
+目标使用 upsert 语义——用不同 `enabled` 值两次调用同一端点会更新现有行，而不是创建重复行：
 
 ```php
 $existing = $this->executor->fetchOne(
@@ -213,7 +213,7 @@ try {
 | 反模式 | 风险 |
 |--------|------|
 | 每次请求使用随机数进行发布 | 同一用户在不同请求中时而启用、时而禁用——体验不一致 |
-| 忘记对 `crc32()` 使用 `abs()` | crc32 在 64 位 PHP 上可能返回负值——取模结果分桶错误 |
+| 忘记对 `crc32()` 使用 `abs()` | crc32 在 32 位 PHP 上可能返回负值——取模结果分桶错误 |
 | 允许任意 `target_type` 值 | 不受控制的枚举会使评估逻辑无限膨胀；应限制为 `'user'` 和 `'tenant'` |
 | 无 `UNIQUE (flag_id, target_type, target_id)` | 重复目标会使评估结果不明确——以碰巧排在最前的一行为准 |
 | 使用标志名称作为 `target_id` | 标志名称可能变化；应使用稳定的 ID 来指定用户/租户目标 |

@@ -1,37 +1,37 @@
 ---
-title: "ウェイティングリスト管理"
+title: "Waitlist Management"
 category: product
 tags: [waitlist, state-machine, queue, admin]
 difficulty: intermediate
 related: [waitlist-system]
 ---
 
-# ウェイティングリスト管理
+# Waitlist Management
 
-位置ベースのウェイティングリスト（順番待ち）の実装ガイド。
-動的ポジション計算・状態機械・IDOR 防止・管理者専用エンドポイントを解説する。
+An implementation guide to a position-based waitlist (queue).
+It covers dynamic position calculation, a state machine, IDOR prevention, and admin-only endpoints.
 
-## 概要
+## Overview
 
-- ユーザーがウェイティングリストに参加（任意メモ付き）
-- **動的ポジション計算**: ポジションを DB に保存せず、`COUNT(*)` で都度算出
-- 状態機械: `waiting` → `approved` / `declined`（一方向、取消不可）
-- 待機中のユーザーのみ離脱可能（`approved`/`declined` 後は不可）
-- 管理者は全エントリを一覧・承認・拒否（`X-Admin-Key` ヘッダー）
-- ユーザー向けレスポンスに `user_id` を含めない（IDOR 防止）
+- Users join the waitlist (with an optional note)
+- **Dynamic position calculation**: the position is not stored in the database but computed each time with `COUNT(*)`
+- State machine: `waiting` → `approved` / `declined` (one-way, cannot be undone)
+- Only waiting users can leave (not possible after `approved`/`declined`)
+- Admins can list, approve, and decline all entries (`X-Admin-Key` header)
+- User-facing responses do not include `user_id` (IDOR prevention)
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 認証 | 説明 |
+| Method | Path | Auth | Description |
 |---|---|---|---|
-| `POST` | `/waitlist` | `X-User-Id` | ウェイティングリストに参加 |
-| `GET` | `/waitlist/me` | `X-User-Id` | 自分のエントリとポジションを取得 |
-| `DELETE` | `/waitlist/me` | `X-User-Id` | ウェイティングリストから離脱 |
-| `GET` | `/waitlist` | `X-Admin-Key` | 全エントリ一覧（管理者用） |
-| `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | エントリを承認 |
-| `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | エントリを拒否 |
+| `POST` | `/waitlist` | `X-User-Id` | Join the waitlist |
+| `GET` | `/waitlist/me` | `X-User-Id` | Get your own entry and position |
+| `DELETE` | `/waitlist/me` | `X-User-Id` | Leave the waitlist |
+| `GET` | `/waitlist` | `X-Admin-Key` | List all entries (admin) |
+| `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | Approve an entry |
+| `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | Decline an entry |
 
-## データベース設計
+## Database Design
 
 ```sql
 CREATE TABLE IF NOT EXISTS waitlist_entries (
@@ -44,22 +44,22 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id` に `UNIQUE` 制約を置くことで、1ユーザー1エントリを保証する。
-ポジション用のカラムは持たない（動的計算）。
+A `UNIQUE` constraint on `user_id` guarantees one entry per user.
+There is no position column (positions are calculated dynamically).
 
-## 動的ポジション計算
+## Dynamic Position Calculation
 
-待機中エントリのポジションを、`id` の相対順で計算する:
+The position of a waiting entry is calculated from the relative order of `id`:
 
 ```sql
 SELECT COUNT(*) FROM waitlist_entries
 WHERE status = 'waiting' AND id <= :id
 ```
 
-メリット:
-- 離脱・承認・拒否のたびに全エントリを UPDATE しなくて済む
-- 書き込み競合が発生しない
-- `status` が `waiting` 以外のエントリは `null` を返す
+Benefits:
+- No need to UPDATE every entry each time someone leaves or is approved or declined
+- No write contention occurs
+- Entries whose `status` is not `waiting` return `null`
 
 ```php
 public function positionOf(WaitlistEntry $entry): ?int
@@ -78,16 +78,16 @@ public function positionOf(WaitlistEntry $entry): ?int
 }
 ```
 
-## 状態機械
+## State Machine
 
 ```
 waiting ──→ approved
         └─→ declined
 ```
 
-- `waiting` は `approved` または `declined` にのみ遷移可能
-- 一度 terminal 状態になったら変更不可（`isTerminal()` で判定）
-- 待機中のユーザーのみ `DELETE /waitlist/me` で離脱可能
+- `waiting` can only transition to `approved` or `declined`
+- Once an entry reaches a terminal state it cannot be changed (determined by `isTerminal()`)
+- Only waiting users can leave with `DELETE /waitlist/me`
 
 ```php
 enum WaitlistStatus: string
@@ -103,13 +103,13 @@ enum WaitlistStatus: string
 }
 ```
 
-## IDOR 防止
+## IDOR Prevention
 
-ユーザー向けエンドポイント（`/waitlist/me`）は `X-User-Id` ヘッダーで**自分のエントリのみ**取得できる。
-他のユーザーの `user_id` をパスに渡す余地がなく、レスポンスにも `user_id` を含めない。
+The user-facing endpoint (`/waitlist/me`) uses the `X-User-Id` header to return **only your own entry**.
+There is no way to pass another user's `user_id` in the path, and `user_id` is not included in the response either.
 
 ```php
-/** ユーザー向けレスポンス（user_id なし） */
+/** User-facing response (without user_id) */
 public function toPublicArray(): array
 {
     return [
@@ -120,7 +120,7 @@ public function toPublicArray(): array
     ];
 }
 
-/** 管理者向けレスポンス（user_id あり） */
+/** Admin-facing response (with user_id) */
 public function toAdminArray(): array
 {
     return [
@@ -134,10 +134,10 @@ public function toAdminArray(): array
 }
 ```
 
-## 管理者認証
+## Admin Authentication
 
-`X-Admin-Key` ヘッダーを `hash_equals()` で定数時間比較する。
-空の adminKey は常に `false`（fail-closed）:
+Compare the `X-Admin-Key` header in constant time with `hash_equals()`.
+An empty adminKey always yields `false` (fail-closed):
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -152,23 +152,23 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-## ルート順序
+## Route Order
 
-`GET /waitlist/me` は `GET /waitlist` よりも先に登録する。
-後から登録すると `me` が `{id}` として捕捉される可能性があるため:
+Register `GET /waitlist/me` before `GET /waitlist`.
+If it is registered later, `me` may be captured as `{id}`:
 
 ```php
 $this->router->post('/waitlist',            $this->handleJoin(...));
-$this->router->get('/waitlist/me',          $this->handleMe(...));      // /waitlist より先
+$this->router->get('/waitlist/me',          $this->handleMe(...));      // before /waitlist
 $this->router->delete('/waitlist/me',       $this->handleLeave(...));
 $this->router->get('/waitlist',             $this->handleAdminList(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
 $this->router->post('/waitlist/{id}/decline', $this->handleDecline(...));
 ```
 
-## X-User-Id バリデーション
+## X-User-Id Validation
 
-整数オーバーフロー・ゼロ・負数・非数値を防ぐ:
+This guards against integer overflow, zero, negative numbers, and non-numeric values:
 
 ```php
 private function resolveUserId(ServerRequestInterface $request): ?int
@@ -185,45 +185,45 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## セキュリティポイント
+## Security Points
 
-| 脅威 | 対策 |
+| Threat | Countermeasure |
 |---|---|
-| IDOR | `/waitlist/me` で自分のみ、レスポンスに `user_id` を含めない |
-| 管理者キー盗聴 | `hash_equals()` で定数時間比較 |
-| 整数オーバーフロー | `strlen > 18` ガード |
-| 重複参加 | `UNIQUE(user_id)` 制約 → 409 |
-| 状態遷移の不正 | `isTerminal()` で terminal 後の変更を禁止 |
-| SQL インジェクション | PDO プリペアドステートメント |
+| IDOR | `/waitlist/me` returns only your own entry; `user_id` is not included in the response |
+| Admin key interception | Constant-time comparison with `hash_equals()` |
+| Integer overflow | `strlen > 18` guard |
+| Duplicate joins | `UNIQUE(user_id)` constraint → 409 |
+| Invalid state transitions | `isTerminal()` forbids changes after a terminal state |
+| SQL injection | PDO prepared statements |
 
-## レスポンス例
+## Example Responses
 
 ```json
 // POST /waitlist (201)
 {
-    "entry": { "id": 1, "status": "waiting", "note": "VIP希望", "created_at": "..." },
+    "entry": { "id": 1, "status": "waiting", "note": "VIP request", "created_at": "..." },
     "position": 1
 }
 
-// GET /waitlist/me — approved の場合 (200)
+// GET /waitlist/me — when approved (200)
 {
-    "entry": { "id": 1, "status": "approved", "note": "VIP希望", "created_at": "..." },
+    "entry": { "id": 1, "status": "approved", "note": "VIP request", "created_at": "..." },
     "position": null
 }
 
 // GET /waitlist (admin, 200)
 {
     "data": [
-        { "id": 1, "user_id": 101, "status": "approved", "note": "VIP希望", ... },
+        { "id": 1, "user_id": 101, "status": "approved", "note": "VIP request", ... },
         { "id": 2, "user_id": 102, "status": "waiting",  "note": null,      ... }
     ],
     "total": 2
 }
 ```
 
-## 関連ガイド
+## Related Guides
 
-- [システムアナウンスメント管理](system-announcement-management.md) — 管理者キー認証パターン（同様の `hash_equals()` 使用）
-- [プライバシーコンセント管理](privacy-consent-management.md) — UPSERT と冪等操作
-- [ソフトデリート](soft-delete.md) — 削除フラグパターン（離脱は物理削除）
-- [予約ダブルブッキング防止](prevent-double-booking.md) — UNIQUE 制約による競合防止
+- [System Announcement Management](system-announcement-management.md) — admin key authentication pattern (also uses `hash_equals()`)
+- [Privacy Consent Management](privacy-consent-management.md) — UPSERT and idempotent operations
+- [Soft Delete](soft-delete.md) — deletion flag pattern (leaving the waitlist is a physical delete)
+- [Preventing Double Booking](prevent-double-booking.md) — preventing conflicts with a UNIQUE constraint

@@ -4,7 +4,7 @@
 >
 > **Évaluation VULN** : V-01 à V-10, à la fin de ce document.
 
-Montre comment utiliser le `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) de NENE2 pour protéger les routes. Tous les cas limites de validation JWT sont gérés par le middleware ; les contrôleurs ne reçoivent que les claims décodées via `nene2.auth.claims`.
+Montre comment utiliser le `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HS256) de NENE2 pour protéger les routes. Tous les cas limites de validation JWT sont gérés par le middleware ; les contrôleurs ne reçoivent que les claims décodées via `nene2.auth.claims`.
 
 ---
 
@@ -42,11 +42,11 @@ La claim `sub` est l'identité canonique de l'utilisateur. L'utiliser comme `own
 
 ## En-tête WWW-Authenticate
 
-En cas de 401, le middleware émet `WWW-Authenticate: Bearer realm="api"`.
+En cas de 401, le middleware émet `WWW-Authenticate: Bearer realm="NENE2"` avec un code `error` (`missing_token` quand aucun token n'a été envoyé).
 Pour les tokens expirés, l'en-tête inclut `error="invalid_token"` :
 
 ```
-WWW-Authenticate: Bearer realm="api", error="invalid_token", error_description="..."
+WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description="..."
 ```
 
 La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauvais token".
@@ -58,14 +58,14 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 ### V-01 — Substitution d'algorithme alg=none ✅ SAFE
 
 **Risque** : Un attaquant crée un JWT avec `"alg":"none"` et un payload non signé revendiquant `sub: admin`.
-**Résultat** : SAFE — `LocalBearerTokenVerifier` n'accepte que HMAC-HS256. Les tokens `alg=none` sont rejetés à la vérification de signature ; le test `testWrongAlgorithmHeaderReturns401` confirme 401.
+**Résultat** : SAFE — `LocalBearerTokenVerifier` n'accepte que HS256. Les tokens `alg=none` sont rejetés à la vérification de l'algorithme ; le test `testWrongAlgorithmHeaderReturns401` confirme 401.
 
 ---
 
 ### V-02 — Falsification de signature ✅ SAFE
 
 **Risque** : L'attaquant intercepte un JWT valide et modifie le payload (ex. change `sub` en `admin`) tout en gardant l'en-tête et la signature originale.
-**Résultat** : SAFE — La signature HMAC-HS256 couvre `header.payload`. Toute modification invalide le MAC ; `testTamperedPayloadReturns401` confirme 401.
+**Résultat** : SAFE — La signature HS256 couvre `header.payload`. Toute modification invalide le MAC ; `testTamperedPayloadReturns401` confirme 401.
 
 ---
 
@@ -140,7 +140,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 | V-09 | Isolation des données par utilisateur | ✅ SAFE |
 | V-10 | Token sans claim exp | ✅ SAFE (par conception) |
 
-**10 SAFE, 0 EXPOSÉS**
+**10 SAFE, 0 EXPOSED**
 Aucune vulnérabilité critique. Le `BearerTokenMiddleware` gère tous les vecteurs d'attaque JWT standard ; il suffit au code applicatif d'utiliser la claim `sub` pour limiter l'accès au propriétaire.
 
 ---

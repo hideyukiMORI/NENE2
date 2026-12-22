@@ -27,7 +27,7 @@ Les valeurs par défaut se trouvent dans le code applicatif, pas dans la DB.
 | `language` | enum | `"en"` | `en`, `ja`, `fr` |
 | `notifications_enabled` | chaîne booléenne | `"true"` | `"true"`, `"false"` |
 | `items_per_page` | chaîne entière | `"20"` | `"5"` – `"100"` |
-| `timezone` | chaîne | `"UTC"` | n'importe quel fuseau horaire IANA |
+| `timezone` | chaîne | `"UTC"` | n'importe quelle chaîne (fuseau horaire IANA attendu, non vérifié) |
 
 ## Endpoints
 

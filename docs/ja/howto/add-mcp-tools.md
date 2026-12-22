@@ -70,6 +70,27 @@ composer require --dev symfony/yaml
         }
       },
       "responseSchemaRef": "#/components/schemas/NoteListResponse"
+    },
+    {
+      "name": "getNoteById",
+      "title": "ノートを取得",
+      "description": "ID を指定して単一のノートを返します。",
+      "safety": "read",
+      "source": {
+        "type": "openapi",
+        "operationId": "getNoteById",
+        "method": "GET",
+        "path": "/notes/{id}"
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "integer", "description": "ノートの ID。" }
+        }
+      },
+      "responseSchemaRef": "#/components/schemas/NoteResponse"
     }
   ]
 }
@@ -121,6 +142,8 @@ MCP サーバーを起動する前にエラーをすべて修正してくださ�
 
 ## 4. 書き込みツールを追加する
 
+書き込みツールは `POST`、`PUT`、`PATCH` のエンドポイントを呼び出します（`DELETE` には `destructive` を使います）。カタログへの追加方法は同じで、主な違いは `safety` レベル、HTTP メソッド、`inputSchema` です:
+
 ```json
 {
   "name": "createNote",
@@ -146,11 +169,13 @@ MCP サーバーを起動する前にエラーをすべて修正してくださ�
 }
 ```
 
+`LocalMcpServer` は、パスに現れる引数（例: `{id}`）を URL に埋め込み、残りの引数を JSON リクエストボディのフィールドとして送信します。
+
 ---
 
 ## 5. JWT で書き込みツールを保護する
 
-`LocalMcpServer` は `write`、`admin`、`destructive` ツール呼び出しごとに `Authorization: Bearer <token>` ヘッダーを確認します。環境変数を設定します:
+`LocalMcpServer` は、`write`、`admin`、`destructive` ツールの呼び出しごとに Bearer 認証を要求します。サーバーの環境変数に `NENE2_LOCAL_JWT_SECRET` を設定します:
 
 ```dotenv
 NENE2_LOCAL_JWT_SECRET=your-local-secret
@@ -170,11 +195,19 @@ $authMiddleware = $secret !== null
     ? new BearerTokenMiddleware(
         $problemDetails,
         new LocalBearerTokenVerifier($secret),
-        excludedPaths: ['/notes'],
-        protectedPathPrefixes: ['/notes/'],
+        protectedPathPrefixes: ['/notes'],  // /notes と /notes/{id} はすべてのメソッドでトークンが必要
     )
     : null;
+
+$app = (new RuntimeApplicationFactory(
+    $psr17,
+    $psr17,
+    authMiddleware: $authMiddleware,
+    routeRegistrars: [$registerRoutes],
+))->create();
 ```
+
+MCP サーバーは同じシークレットから自身のトークンを発行するため、起動時にそのシークレットを渡してください（ステップ 6 を参照）。
 
 ---
 
@@ -188,11 +221,20 @@ php vendor/hideyukimori/nene2/tools/local-mcp-server.php
 
 サーバーは MCP stdio トランスポートを使って `stdin` から読み取り `stdout` に書き込みます。
 
+> Docker を使う場合は、サーバーをコンテナ内で実行し、ラッパースクリプト経由で公開します:
+>
+> ```bash
+> #!/bin/bash
+> docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app \
+>   -e NENE2_LOCAL_JWT_SECRET=your-local-secret \
+>   app php vendor/hideyukimori/nene2/tools/local-mcp-server.php
+> ```
+
 ---
 
 ## 7. Claude Code または Claude Desktop を設定する
 
-### Claude Code (`~/.claude/claude_code_config.json`)
+### Claude Code（プロジェクトルートの `.mcp.json`）
 
 ```json
 {
@@ -239,7 +281,33 @@ public function testListNotesToolIsPresent(): void
     self::assertSame('GET', $tool['source']['method']);
     self::assertSame('/notes', $tool['source']['path']);
 }
+
+public function testCreateNoteToolIsWrite(): void
+{
+    $catalog = new LocalMcpToolCatalog(dirname(__DIR__) . '/docs/mcp/tools.json');
+
+    $tool = $catalog->find('createNote');
+
+    self::assertNotNull($tool);
+    self::assertSame('write', $tool['safety']);
+}
 ```
+
+---
+
+## パスパラメーターの埋め込み
+
+`LocalMcpServer` は、入力スキーマのプロパティのうち、名前がパス内に `{name}` プレースホルダーとして現れるものを URL に埋め込みます。パスに現れないプロパティは、クエリパラメーター（GET）または JSON ボディのフィールド（POST / PUT / PATCH）として送信されます。
+
+例: パスが `/notes/{id}` で、`inputSchema` に `"id": { "type": "integer" }` プロパティがある場合、`{ "id": 42 }` を指定した呼び出しは `GET /notes/42` になります。
+
+---
+
+## 設計上の注意
+
+- `LocalMcpServer` と `LocalMcpToolCatalog` は MCP 仕様に追従します。MCP プロトコルに破壊的変更が入った場合、NENE2 はそれに対応し、API 安定性ルールの例外として文書化します（ADR 0009 のセクション 5 を参照）。
+- カタログは、意図的に OpenAPI スペックから分離されています。これにより、デフォルトで AI ツールに公開される API エンドポイントはありません。公開するものを明示的に選択します。
+- `safety: "read"` のツールは、認証を必要としません。公開 GET エンドポイントを MCP ツールとして登録する前に、機密データを露出していないことを確認してください。
 
 ---
 

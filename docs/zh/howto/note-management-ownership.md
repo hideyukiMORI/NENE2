@@ -109,7 +109,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ## ATK——破解者思维攻击测试（FT240）
 
-### ATK-01 — `X-Auth-User` 轻而易举可伪造
+### ATK-01 — `X-Auth-User` 可被轻易伪造
 
 **攻击**：通过在请求头中发送他人的用户 ID 来冒充其身份。
 
@@ -231,7 +231,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 ---
 
-### ATK-09 — 局部更新意外丢失字段
+### ATK-09 — 局部更新保留调用者本想清空的字段
 
 **攻击**：尝试通过在更新中省略 `body` 来将其清空。
 

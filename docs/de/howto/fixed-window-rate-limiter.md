@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS rate_limit_windows (
 CREATE INDEX IF NOT EXISTS idx_rl_key_window ON rate_limit_windows(key, window_start);
 ```
 
-`PRIMARY KEY(key, window_start)` identifiziert eindeutig einen Zähler für jedes `(Client, Window)`-Paar. Der Index macht die Upsert-Suche schnell. Eine separate `api_calls`-Log-Tabelle zeichnet jede erfolgreiche Anfrage für Audit-Zwecke auf.
+`PRIMARY KEY(key, window_start)` identifiziert eindeutig einen Zähler für jedes `(Client, Window)`-Paar. Der Primärschlüssel stellt der Upsert-Suche bereits einen Index bereit, daher ist `idx_rl_key_window` redundant. Eine separate `api_calls`-Log-Tabelle zeichnet jede erfolgreiche Anfrage für Audit-Zwecke auf.
 
 ---
 
@@ -78,9 +78,9 @@ private function truncateToWindow(string $now): string
 `$ts % $windowSeconds` ist der Offset innerhalb des aktuellen Fensters. Zieht man ihn ab, erhält man den Start-Timestamp des Fensters. Für ein 60-Sekunden-Fenster bei `2026-01-01T00:00:45Z`:
 
 ```
-ts     = 1751328045  (Unix-Timestamp)
+ts     = 1767225645  (Unix-Timestamp)
 ts % 60 = 45
-bucket = 1751328045 - 45 = 1751328000  → 2026-01-01T00:00:00Z
+bucket = 1767225645 - 45 = 1767225600  → 2026-01-01T00:00:00Z
 ```
 
 Alle Anfragen von `:00` bis `:59` teilen denselben `window_start = 2026-01-01T00:00:00Z`. Bei `:60` beginnt ein neues Fenster und der Zähler wird zurückgesetzt.
@@ -184,7 +184,7 @@ public function pruneExpired(string $now): int
 
 Alte Fenster häufen sich mit der Zeit an. `pruneExpired()` löscht Zeilen, die älter als zwei Fensterlängen sind (das aktuelle und das vorherige Fenster werden behalten, ältere entfernt).
 
-`pruneExpired()` aus einem Hintergrund-Task oder nach jeder Anfrage ausführen (mit Sampling — z. B. `rand(0, 99) === 0` für ~1 % der Anfragen):
+`pruneExpired()` aus einem Hintergrund-Task oder nach jeder Anfrage ausführen (mit Sampling — z. B. `random_int(0, 99) === 0` für ~1 % der Anfragen):
 
 ```php
 if (random_int(0, 99) === 0) {
@@ -200,7 +200,7 @@ if (random_int(0, 99) === 0) {
 $limiter = new SqliteRateLimiter($executor, limit: 3, windowSeconds: 60);
 ```
 
-`limit` und `windowSeconds` werden bei der Konstruktion injiziert. Verschiedene Endpunkte können verschiedene Limiter-Instanzen mit unterschiedlichen Konfigurationen verwenden:
+`limit` und `windowSeconds` werden bei der Konstruktion injiziert. Verschiedene Endpunkte können verschiedene Limiter-Instanzen mit unterschiedlichen Konfigurationen verwenden (verwenden Sie für jede eigene Schlüssel, da sie sich eine Tabelle teilen):
 
 ```php
 $globalLimiter = new SqliteRateLimiter($executor, limit: 100, windowSeconds: 60);

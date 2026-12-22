@@ -230,7 +230,7 @@ GET /articles/9999/slug-history → 404
 
 ### V-08 — Unicode/同形字 Slug 攻击 ⚠️ EXPOSED
 
-**风险**：攻击者用 Unicode 标题创建文章，使该标题规范化后与某个现有 ASCII slug 的字节完全相同（例如 `café` → `caf-`），创建视觉上容易混淆的 URL。
+**风险**：攻击者用 Unicode 标题创建文章，使该标题规范化后与某个现有 ASCII slug 的字节完全相同（例如 `café` → `caf`），创建视觉上容易混淆的 URL。
 **结论**：EXPOSED — `SlugHelper::fromTitle()` 使用 `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`。非 ASCII 字符被替换为 `-`，可能导致意外冲突，或使 slug 回退为 `untitled`。缓解方案：生成 slug 前先将 Unicode 音译为 ASCII（例如使用 `iconv`），再将剩余的非 ASCII 字符替换为 `-`。
 
 ---
@@ -277,4 +277,4 @@ GET /articles/9999/slug-history → 404
 | `articles.slug` 无 `UNIQUE` 约束 | 并发插入导致重复 slug |
 | 标题更新时保持旧 slug 不变 | Slug 偏移——URL 不再反映内容 |
 | `makeUnique` 无计数器上限 | 攻击者通过批量创建耗尽计数器 |
-| 使用 `!==` 比较现有 slug | 类型强制转换可能带来意外结果；slug 比较始终用 `===` |
+| 使用 `!=` 比较现有 slug | 类型强制转换可能带来意外结果；slug 比较始终用 `===` |

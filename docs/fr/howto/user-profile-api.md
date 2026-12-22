@@ -123,7 +123,7 @@ if ($actorId !== $userId) {
 | Pas de validation du format d'email | Emails invalides stockés ; les envois en aval échouent silencieusement |
 | Pas de UNIQUE sur `user_id` dans les profils | Profils en double possibles ; GET retourne une ligne imprévisible |
 | Utiliser `strlen()` pour la limite display_name | Caractères multi-octets (emoji, CJK) comptés incorrectement |
-| Autoriser les URL d'avatar `http://` | Contenu mixte passif et surface potentielle de clickjacking |
+| Autoriser les URL d'avatar `http://` | Avertissements de contenu mixte ; le trafic des images peut être lu ou modifié en transit |
 | Autoriser les URI `javascript:` ou `data:` | XSS si l'URL d'avatar est rendue comme `<a href>` ou `<img src>` |
 | Ne pas capturer `DatabaseConstraintException` | La violation UNIQUE devient un 500 au lieu d'un 409 |
 | Permettre à n'importe quel utilisateur de mettre à jour n'importe quel profil | IDOR — toujours vérifier que l'acteur est bien le propriétaire avant l'écriture |

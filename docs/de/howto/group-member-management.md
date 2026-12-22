@@ -1,6 +1,6 @@
 # How-to: Gruppenmitglieder-Verwaltung
 
-> **FT-Referenz**: FT291 (`NENE2-FT/grouplog`) — Gruppenmitgliedschaft: MemberRole-Enum (owner/admin/member), UNIQUE(group_id, user_id), Guard gegen das Entfernen des Owners, Cross-Group-IDOR-Prävention, canManageMembers()/canChangeRoles()-Rollenhierarchie, V-01 bis V-12 alle SAFE, 38 Tests / 101 Assertions bestanden.
+> **FT-Referenz**: FT291 (`NENE2-FT/grouplog`) — Gruppenmitgliedschaft: MemberRole-Enum (owner/admin/member), UNIQUE(group_id, user_id), Guard gegen das Entfernen des Owners, Cross-Group-IDOR-Prävention, canManageMembers()/canChangeRoles()-Rollenhierarchie, V-01 bis V-12 alle SAFE, 38 Tests / 101 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Gruppenverwaltungssystem mit rollenbasierter Mitgliedschaftskontrolle aufgebaut wird — Owner, Admins und Mitglieder mit abgestuften Berechtigungen.
 
@@ -120,7 +120,7 @@ if ($targetRole === MemberRole::Owner) {
 
 Der Owner ist vor Entfernung geschützt. Eine Übertragung der Eigentümerschaft würde einen dedizierten Endpunkt erfordern.
 
-## Selbstverlassen vs. Admin-Entfernung
+## Self-Leave vs. Entfernung durch Admin
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -172,7 +172,7 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 
 ---
 
-### V-04 — Privilegienerweiterung: Admin befördert zum Owner ✅ SAFE
+### V-04 — Privilegienerweiterung: Admin befördert jemanden zum Owner ✅ SAFE
 
 **Risiko**: Admin versucht, `role = 'owner'` über die add-member- oder change-role-Endpunkte zuzuweisen.
 **Befund**: SAFE — keiner der beiden Endpunkte akzeptiert `MemberRole::Owner` als zuweisbare Rolle → 422.

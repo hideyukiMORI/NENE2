@@ -1,6 +1,6 @@
 # How-to: Benutzerprofil-API
 
-> **FT-Referenz**: FT275 (`NENE2-FT/profilelog`) — Benutzerprofil: ein Profil pro Benutzer (UNIQUE user_id), E-Mail validiert mit FILTER_VALIDATE_EMAIL, Feldlängenbeschränkungen (display_name 100 / bio 500 / avatar_url 2048), Nur-HTTPS-Avatar-URL, DatabaseConstraintException → 409, Eigentümerguard via X-User-Id, 32 Tests BESTANDEN.
+> **FT-Referenz**: FT275 (`NENE2-FT/profilelog`) — Benutzerprofil: ein Profil pro Benutzer (UNIQUE user_id), E-Mail validiert mit FILTER_VALIDATE_EMAIL, Feldlängenbeschränkungen (display_name 100 / bio 500 / avatar_url 2048), Nur-HTTPS-Avatar-URL, DatabaseConstraintException → 409, Eigentümerguard via X-User-Id, 32 Tests PASS.
 
 Demonstriert ein System mit 1:1-Beziehung zwischen Benutzer und Profil: einen Benutzer (mit eindeutiger E-Mail-Adresse) erstellen und anschließend dessen Profil erstellen, abrufen und aktualisieren. Für die Profilfelder gelten feste Längenbeschränkungen und eine Sicherheitsbeschränkung für URLs.
 
@@ -116,14 +116,14 @@ if ($actorId !== $userId) {
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |-------------|--------|
 | Keine E-Mail-Format-Validierung | Ungültige E-Mail-Adressen werden gespeichert; nachgelagerte Sendevorgänge schlagen unbemerkt fehl |
 | Kein UNIQUE auf `user_id` in Profilen | Doppelte Profile möglich; GET gibt unvorhersehbare Zeile zurück |
 | `strlen()` für display_name-Limit verwenden | Mehrbyte-Zeichen (Emoji, CJK) falsch gezählt |
-| `http://`-Avatar-URLs erlauben | Passiver Mixed Content und potenzielle Clickjacking-Angriffsfläche |
+| `http://`-Avatar-URLs erlauben | Mixed-Content-Warnungen; Bildverkehr kann bei der Übertragung mitgelesen oder verändert werden |
 | `javascript:`- oder `data:`-URIs erlauben | XSS, wenn die Avatar-URL als `<a href>` oder `<img src>` gerendert wird |
 | `DatabaseConstraintException` nicht abfangen | UNIQUE-Verletzung wird zu 500 statt 409 |
 | Jedem Benutzer erlauben, jedes Profil zu aktualisieren | IDOR — vor dem Schreiben immer Akteur = Eigentümer prüfen |

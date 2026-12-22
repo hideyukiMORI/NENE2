@@ -74,7 +74,7 @@ public function checkout(int $assetId, int $userId): string
 }
 ```
 
-`WHERE holder_id IS NULL` 条件即使在并发请求下也能防止重复借出（SQLite 会串行化写入；MySQL/PgSQL 需要事务或 `SELECT FOR UPDATE`）。
+`WHERE holder_id IS NULL` 条件即使在并发请求下也能防止第二个持有者覆盖第一个持有者。还应检查受影响的行数：`0` 表示另一个请求已抢先成功，此时应返回 `unavailable` 并跳过历史记录行。
 
 ---
 
@@ -102,7 +102,7 @@ fn (Asset $a) => $isAdmin ? $a->toAdminArray() : $a->toPublicArray()
 
 ---
 
-## 管理员密钥（失败关闭）
+## 管理员密钥（fail-closed）
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool

@@ -119,7 +119,7 @@ public function placeOrder(array $items): int
 
 **权衡：**
 - 第一阶段的读取不属于事务，因此并发请求可能在第一阶段和第二阶段之间耗尽库存。数据库 `CHECK (stock >= 0)` 约束（或 `decrement()` 在库存为负时抛出异常）会拦截这种竞争情况。
-- 对大多数应用这是可以接受的。若需要严格正确性，使用 `SELECT ... FOR UPDATE` 或可序列化隔离级别（SQLite 不支持）。
+- 对大多数应用这是可以接受的。若需要严格正确性，使用 `SELECT ... FOR UPDATE`（SQLite 不支持）或可序列化隔离级别。
 
 ---
 

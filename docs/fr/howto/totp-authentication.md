@@ -199,7 +199,7 @@ supprime également les `used_totp_steps`. Les codes de l'ancien secret ne perme
 
 ---
 
-## Liste de vérification de sécurité (12 contrôles de vulnérabilité, tous PASS)
+## Liste de vérification de sécurité (12 contrôles de vulnérabilité, tous Pass)
 
 | # | Élément à vérifier | Mesure |
 |---|---|---|

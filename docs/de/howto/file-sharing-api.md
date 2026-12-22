@@ -1,6 +1,6 @@
 # How-to: File Sharing API
 
-> **FT-Referenz**: FT303 (`NENE2-FT/filelog`) — File Sharing API: Private Dateien geben 404 (nicht 403) an Nicht-Eigentümer zurück, Löschen/Sichtbarkeitsänderung nur für Eigentümer, Berechtigungsstufen View-Share und Edit-Share, `user_id` im Body ignoriert (Eigentümerschaft aus Header), Name-Längenlimit 255, `size` strikt per `is_int()` geprüft, V-01 bis V-12 alle SAFE, 59 Tests / 82 Assertions bestanden.
+> **FT-Referenz**: FT303 (`NENE2-FT/filelog`) — File Sharing API: Private Dateien geben 404 (nicht 403) an Nicht-Eigentümer zurück, Löschen/Sichtbarkeitsänderung nur für Eigentümer, Berechtigungsstufen View-Share und Edit-Share, `user_id` im Body ignoriert (Eigentümerschaft aus Header), Name-Längenlimit 255, `size` strikt per `is_int()` geprüft, V-01 bis V-12 alle SAFE, 59 Tests / 82 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Datei-Metadaten-API aufgebaut wird, bei der Benutzer Dateien besitzen, die Sichtbarkeit steuern und anderen Benutzern view- oder edit-Zugriff gewähren können.
 
@@ -118,7 +118,7 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 ```
 
 - `size`: `is_int()` lehnt Floats wie `1.5` ab (V-09)
-- `name`: max. 255 Zeichen — verhindert Abstürze durch übergroße Eingaben (V-08)
+- `name`: max. 255 Bytes — verhindert Abstürze durch übergroße Eingaben (V-08)
 - `visibility`: `in_array($value, ['private', 'public'], true)` strikte Allowlist
 
 ## Freigabe-Entfernung — Nur Eigentümer

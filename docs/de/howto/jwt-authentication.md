@@ -42,7 +42,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` muss ein Unix-Zeitstempel (int) sein.** Wird ein Datums-String (`'2026-06-01'`) übergeben, wird die Ablaufprüfung stillschweigend übersprungen, da `LocalBearerTokenVerifier` `is_int($claims['exp'])` vor dem Vergleich prüft.
+**`exp` muss ein Unix-Zeitstempel (int) sein.** Wird ein Datums-String (`'2026-06-01'`) übergeben, wird das Token mit 401 abgelehnt, da `LocalBearerTokenVerifier` verlangt, dass `exp` vorhanden und ein Integer ist.
 
 ---
 
@@ -177,7 +177,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ---
 
-## Timing-Angriffs-Schutz: Dummy-Hash für Benutzer-Enumeration
+## Timing-Angriffs-Schutz: Dummy-Hash gegen Benutzer-Enumeration
 
 Wenn eine E-Mail nicht gefunden wird, ist `$user === null`. Ohne einen Dummy-Hash würde der Code `password_verify()` vollständig überspringen — was die Antwort für unbekannte E-Mails merklich schneller macht.
 

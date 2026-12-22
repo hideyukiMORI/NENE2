@@ -2,7 +2,7 @@
 
 > **Référence FT** : `NENE2-FT/softdelete` — Suppression douce via timestamp `deleted_at`, restauration (seules les notes soft-supprimées peuvent être restaurées), suppression permanente (seules les notes soft-supprimées peuvent être définitivement supprimées), 14 tests PASS.
 
-Ce guide montre comment implémenter trois états d'un enregistrement : actif, soft-supprimé (récupérable) et définitivement supprimé (disparu). Comparer avec `docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog), qui ajoute une vue corbeille dédiée et une purge en masse.
+Ce guide montre comment implémenter trois états d'un enregistrement : actif, soft-supprimé (récupérable) et définitivement supprimé (disparu). Comparer avec `docs/howto/soft-delete-trash-restore.md` (FT340 softlog), qui ajoute une vue corbeille dédiée et une purge en masse.
 
 ## Schéma
 

@@ -128,8 +128,8 @@ private function handleMe(ServerRequestInterface $request): ResponseInterface
     $session = $this->repository->findSessionByTokenHash($tokenHash);
 
     if ($session === null) { return 401; }
-    if ($session['revoked_at'] !== null) { return 401 révoqué; }
-    if ($now > $session['expires_at']) { return 401 expiré; }
+    if ($session['revoked_at'] !== null) { return 401 revoked; }
+    if ($now > $session['expires_at']) { return 401 expired; }
 
     // ...
 }

@@ -296,7 +296,7 @@ $res = $this->req('GET', '/cart', ['X-User-Id' => '2']);
 $this->assertSame(0, $this->json($res)['count']);
 ```
 
-> **SQLite FK の注意**: `PdoConnectionFactory` は `PRAGMA foreign_keys = ON` を設定します。別の PDO インスタンス経由でテストデータをシードする場合は、そのコネクションにも同じプラグマを設定してください — そうしないと、FK の参照先が別のコネクションハンドル経由で挿入された行は、JOIN の結果から何の通知もなく除外されます。
+> **SQLite FK の注意**: `PdoConnectionFactory` は `PRAGMA foreign_keys = ON` を設定します。別の PDO インスタンス経由でテストデータをシードする場合は、そのコネクションにも同じプラグマを設定してください — そうしないと、FK の参照先が存在しない行がエラーなしで挿入され、JOIN の結果から何の通知もなく除外されます。
 
 ---
 

@@ -71,7 +71,7 @@ Numerische Werte ermöglichen direkte `ORDER BY priority DESC`-Sortierung. Ein S
 
 ---
 
-## Beanspruchen: Höchste-Priorität-FIFO
+## Beanspruchen: FIFO nach höchster Priorität
 
 ```php
 public function claim(string $workerId, string $now): ?Job
@@ -183,7 +183,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 **Risiko**: `type` akzeptiert beliebige nicht-leere Strings. Ein Angreifer kann Jobs mit Typen einreihen, die das System nicht behandelt (z.B. `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
 
-**Auswirkung**: Wenn der Worker basierend auf `type` dispatcht (z.B. `match($job->type) { ... }`), werden unbekannte Typen stillschweigend übersprungen oder lösen unerwartete Standard-Handler aus.
+**Auswirkung**: Wenn der Worker basierend auf `type` dispatcht (z.B. `match($job->type) { ... }`), werfen unbekannte Typen einen `UnhandledMatchError` oder lösen unerwartete Standard-Handler aus.
 
 **Urteil**: **EXPOSED** — `type` gegen eine Allowlist bekannter Job-Typen validieren. `422` für unbekannte Typen zurückgeben. Beispiel:
 
@@ -246,7 +246,7 @@ UPDATE jobs SET status='running', worker_id=?, claimed_at=?
 WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, created_at ASC LIMIT 1)
   AND status = 'pending'
 ```
-Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass gleichzeitige Reads dieselbe ausstehende Zeile sehen.
+Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass ein zweiter Worker seinen eigenen Claim beginnt, bevor der erste committet hat.
 
 ---
 
@@ -280,7 +280,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 
 **Beobachtet**: Der vorhandene Job wird unverändert zurückgegeben. Die Anfrage des Angreifers erstellt KEINEN neuen Job — sowohl der `UNIQUE`-Constraint als auch die Prüfung auf Anwendungsebene verhindern dies. Der Angreifer erfährt, dass der Job existiert (über die zurückgegebene `200`), kann ihn aber nicht modifizieren.
 
-**Urteil**: **TEILWEISE BLOCKIERT** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
+**Urteil**: **PARTIALLY BLOCKED** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
 
 ---
 
@@ -306,13 +306,13 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass glei
 | V-06 | Race Condition beim Claim (nicht-atomar) | EXPOSED |
 | V-07 | Payload-Größe: kein Limit | EXPOSED |
 | V-08 | SQL-Injection über type/payload | BLOCKED |
-| V-09 | Idempotenz-Key-Kollision / Enumeration | TEILWEISE BLOCKIERT |
+| V-09 | Idempotenz-Key-Kollision / Enumeration | PARTIALLY BLOCKED |
 | V-10 | Fehlermeldungs-Offenlegung in Liste | EXPOSED |
 
 **Kritische Korrekturen vor Produktionseinsatz**:
 1. **V-01** — Authentifizierung für Produzenten und Worker hinzufügen (separate Authentifizierungsebenen)
 2. **V-02** — `type` gegen eine bekannte Allowlist validieren
-3. **V-03 / V-04 / V-05** — Worker-Identität aus einer authentifizierten Session ableiten; `worker_id`-Eigentumsprüfung hinzufügen
+3. **V-03 / V-04 / V-05** — Einschränken, wer hohe Prioritätsstufen setzen darf; Worker-Identität aus einer authentifizierten Session ableiten; `worker_id`-Eigentumsprüfung hinzufügen
 4. **V-06** — Atomaren Claim verwenden (`UPDATE … WHERE … AND status='pending'` + `changes() = 1`)
 5. **V-10** — Worker-Fehlermeldungen vor Speicherung bereinigen; Sichtbarkeit einschränken
 

@@ -73,7 +73,7 @@ if ($violations !== []) {
 
 ### Empty PATCH is valid (no-op)
 
-RFC 7396 §3 explicitly allows an empty patch `{}`:
+RFC 7396 allows an empty patch `{}`:
 
 ```php
 // No keys in $patch → skip UPDATE, return current document unchanged

@@ -178,7 +178,7 @@ private function followUser(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## Handler de cessation de suivi — 204 ou 404
+## Handler de désabonnement — 204 ou 404
 
 ```php
 private function unfollowUser(ServerRequestInterface $request): ResponseInterface

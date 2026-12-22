@@ -54,7 +54,7 @@ For `POST` requests with a JSON body, NENE2 uses `JsonRequestBodyParser::parse()
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-If the request has an explicit `Content-Type: text/plain` or similar non-JSON type, the parser may return an empty array. However, if the body is valid JSON and the request has no `Content-Type` header at all, the parser accepts it:
+The parser itself does not look at `Content-Type`; rejecting an explicit non-JSON type such as `text/plain` with 415 is up to the application (see [Content negotiation](content-negotiation.md) for a middleware). If the body is valid JSON and the request has no `Content-Type` header at all, the request is accepted:
 
 ```
 POST /articles (no Content-Type, JSON body) → 201 Created ✅
@@ -73,7 +73,7 @@ if ($title === '') {
 }
 ```
 
-After `trim()`, an empty string is treated the same as a missing field. The validation error returns a structured `errors` array with `field`, `code`, and `message` keys — a standard RFC 9457 extension.
+After `trim()`, an empty string is treated the same as a missing field. The validation error returns a structured `errors` array with `field`, `code`, and `message` keys — an extension member, which RFC 9457 allows.
 
 ## Response Shape
 

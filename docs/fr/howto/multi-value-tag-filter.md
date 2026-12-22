@@ -108,7 +108,7 @@ public function findByAllTags(array $tags): array
 
 `WHERE pt.tag IN (...)` ne conserve que les lignes qui ont au moins un tag correspondant. `GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` sélectionne uniquement les posts qui correspondent à **tous** les N tags.
 
-**`CAST(? AS INTEGER)` est requis** : PDO lie tous les paramètres comme chaînes par défaut. Dans SQLite, comparer `COUNT(...)` (un entier) à `'2'` (une chaîne) fonctionne à l'exécution pour les cas simples, mais le cast explicite est plus sûr et documente l'intention.
+**`CAST(? AS INTEGER)` est requis** : PDO lie tous les paramètres comme chaînes par défaut. Dans SQLite, `COUNT(...)` (un entier) n'est jamais égal à `'2'` (une chaîne) ; sans le cast, le filtre ne retourne donc aucune ligne.
 
 ---
 
@@ -191,7 +191,7 @@ Les valeurs `mode` inconnues sont traitées comme AND (le comportement par défa
 
 ---
 
-## Hydratation : N+1 requêtes par post
+## Hydratation : une requête supplémentaire par post (N+1)
 
 ```php
 private function hydrateWithTags(array $row): Post
@@ -223,7 +223,7 @@ GROUP BY p.id
 ORDER BY p.created_at DESC
 ```
 
-Puis découper `tags_csv` avec `explode(',', ...)` en PHP. Noter que `GROUP_CONCAT` de SQLite ne garantit pas l'ordre sans `ORDER BY` à l'intérieur de l'agrégat (SQLite 3.39+ prend en charge `ORDER BY` dans `GROUP_CONCAT`).
+Puis découper `tags_csv` avec `explode(',', ...)` en PHP. Noter que `GROUP_CONCAT` de SQLite ne garantit pas l'ordre sans `ORDER BY` à l'intérieur de l'agrégat (SQLite 3.44+ prend en charge `ORDER BY` dans `GROUP_CONCAT`).
 
 ---
 
@@ -239,7 +239,7 @@ Une liste de tags vide (`tags=[]` ou `tags` absent) retourne toujours tous les p
 
 ---
 
-## Howtos associés
+## Guides associés
 
 - [`tagging-system.md`](tagging-system.md) — gestion de tags/labels avec relations M:N scopées par entité
 - [`tag-label-api.md`](tag-label-api.md) — taxonomie de tags avec CRUD d'entité tag et filtrage de liste

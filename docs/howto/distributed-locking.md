@@ -39,7 +39,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
     $existing = $this->findByResource($resource);
 
     if ($existing === null) {
-        // No lock — INSERT (may fail on race; caller gets null and retries)
+        // No lock — INSERT (on a race the UNIQUE constraint makes this throw; catch it and return null)
         $this->executor->execute(
             'INSERT INTO distributed_locks (resource, owner, expires_at, acquired_at) VALUES (?, ?, ?, ?)',
             [$resource, $owner, $expiresAt, $now],

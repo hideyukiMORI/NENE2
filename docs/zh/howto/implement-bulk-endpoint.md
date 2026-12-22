@@ -145,7 +145,7 @@ private function validateEntry(array $body, string $prefix = ''): array
 
 ---
 
-## 5. 数据仓库契约
+## 5. 仓储契约
 
 接受已通过校验的条目列表并返回已创建的实体：
 

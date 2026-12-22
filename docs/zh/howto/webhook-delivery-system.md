@@ -114,9 +114,9 @@ final class WebhookSigner
 }
 ```
 
-签名格式 `sha256=<hex>` 与 GitHub webhooks 使用的模式相同。**时间戳包含在签名内容中**（`timestamp.body`）——这防止了重放攻击：在时间 T 捕获的签名无法在时间 T+1h 被重放。
+签名格式 `sha256=<hex>` 与 GitHub webhooks 使用的模式相同。**时间戳包含在签名内容中**（`timestamp.body`）——这使接收方能够防止重放攻击：如果接收方拒绝旧的时间戳，在时间 T 捕获的签名就无法在时间 T+1h 被重放。
 
-## Secret 存储——哈希，从不明文
+## Secret 存储——只存哈希，绝不存明文
 
 ```php
 // 创建端点时：
@@ -245,7 +245,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 ### ATK-11 — 重放攻击（捕获的签名）🚫 BLOCKED
 
 **攻击**：捕获已签名的 webhook 并稍后以相同签名重放。
-**结果**：BLOCKED — 签名为 `HMAC(timestamp.body, secret)`。时间戳每次投递都不同；旧签名与新时间戳不匹配。
+**结果**：BLOCKED — 签名为 `HMAC(timestamp.body, secret)`。时间戳包含在签名中，因此攻击者无法更新它，而拒绝旧时间戳的接收方会拒绝该重放。
 
 ---
 
@@ -274,7 +274,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 | ATK-12 | 伪造签名 | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator 阻断所有 SSRF 向量。时间戳绑定的 HMAC 防止重放。Secret 以哈希存储，创建后不再返回。
+UrlValidator 阻断上文测试的所有 SSRF 向量。时间戳绑定的 HMAC 使接收方能够拒绝重放。Secret 以哈希存储，创建后不再返回。
 
 ---
 

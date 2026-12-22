@@ -172,7 +172,7 @@ private function searchPosts(ServerRequestInterface $request): ResponseInterface
 
 ## 大小写不敏感
 
-FTS5 默认对 ASCII 字符大小写不敏感。搜索 `php` 可以匹配包含 `PHP`、`Php` 或 `php` 的文章。非 ASCII 大小写折叠需要自定义分词器（`unicode61` 或 `ascii`）。默认的 `porter` 分词器对英文单词应用词干处理。
+FTS5 默认大小写不敏感。搜索 `php` 可以匹配包含 `PHP`、`Php` 或 `php` 的文章。默认分词器 `unicode61` 也会对非 ASCII 字符进行大小写折叠。英文单词的词干处理需要可选的 `porter` 分词器（`tokenize='porter'`）。
 
 ---
 
@@ -209,7 +209,7 @@ GET /posts/search?q=php
 | 相关度排名 | ✅（`rank`） | ❌ |
 | 多词搜索 | ✅（原生支持） | ❌（需要多个 LIKE） |
 | 短语搜索 | ✅（`"..."`） | 部分（`%quick brown%`） |
-| 大小写不敏感 | ✅（ASCII） | ✅（配合 NOCASE） |
+| 大小写不敏感 | ✅（Unicode） | ✅（仅 ASCII） |
 | 前缀搜索 | ✅（`php*`） | ✅（`php%`） |
 | 列作用域 | ✅（`title:php`） | ❌ |
 | 设置成本 | FTS 虚拟表 + 触发器 | 无 |

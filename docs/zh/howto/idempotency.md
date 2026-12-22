@@ -1,6 +1,6 @@
 # 操作指南：幂等性密钥模式
 
-> **FT 参考**：FT276（`NENE2-FT/csrflog`）——状态变更请求的 Idempotency-Key 请求头：UNIQUE DB 约束，重放返回原始结果（200），重放时忽略请求体变更，通过捕获 DatabaseConstraintException 处理竞态条件，15 个测试 / 30 个断言全部通过。
+> **FT 参考**：FT276（`NENE2-FT/csrflog`）——状态变更请求的 Idempotency-Key 请求头：UNIQUE DB 约束，重放返回原始结果（200），重放时忽略请求体变更，通过捕获 DatabaseConstraintException 处理竞态条件，15 个测试 / 30 个断言 PASS。
 >
 > **ATK 评估**：ATK-01 至 ATK-12 包含在本文档末尾。
 
@@ -10,7 +10,7 @@
 
 客户端发送 `POST /orders` 后，如果网络在收到响应之前断开，客户端就会重试。没有幂等性机制时，该重试会创建第二个订单。有了 `Idempotency-Key`，服务端可以检测到重试并返回原始结果，而不是创建副本。
 
-Stripe、GitHub 以及许多其他生产 API 都使用这一模式。
+Stripe 以及许多其他生产 API 都使用这一模式。
 
 ## 数据库结构
 
@@ -66,7 +66,7 @@ try {
 }
 ```
 
-## 数据仓库
+## 仓储
 
 ```php
 public function findByIdempotencyKey(string $key): ?Order
@@ -197,7 +197,7 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 ### ATK-09 — 通过跨域浏览器请求的 CSRF 🚫 BLOCKED（设计）
 
 **攻击**：恶意网站从浏览器发起跨域 `POST /orders` 请求。
-**结果**：BLOCKED（符合设计）— JSON API 要求 `Content-Type: application/json`。在不触发预检请求的情况下，浏览器 CSRF 攻击只能通过 `<form>` 发送表单编码或纯文本请求体。JSON 请求体会触发 CORS 预检请求；服务端的 CORS 策略决定是否允许跨域写入。此外，要求 `Idempotency-Key` 还提供了一层额外保护，因为伪造请求无法预测唯一密钥。
+**结果**：BLOCKED（符合设计）— JSON API 要求 `Content-Type: application/json`。在不触发预检请求的情况下，浏览器 CSRF 攻击只能通过 `<form>` 发送表单编码或纯文本请求体。JSON 请求体会触发 CORS 预检请求；服务端的 CORS 策略决定是否允许跨域写入。此外，要求自定义的 `Idempotency-Key` 头部还提供了一层额外保护，因为带有自定义头部的跨域请求同样会触发预检请求。
 
 ---
 

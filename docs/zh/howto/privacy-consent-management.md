@@ -207,7 +207,7 @@ WHERE user_id = :user_id AND purpose = :purpose
 ## 测试结果（FT189）
 
 ```
-51 个测试 / 142 个断言——全部通过
+51 个测试 / 142 个断言——全部 PASS
 PHPStan level 8——无错误
 PHP CS Fixer——干净
 VULN-A~L 全部通过

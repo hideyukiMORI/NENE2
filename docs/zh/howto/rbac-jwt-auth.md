@@ -1,6 +1,6 @@
 # 操作指南：RBAC + JWT 认证
 
-> **FT 参考**：FT279（`NENE2-FT/rbaclog`）——基于角色的访问控制与 JWT：带时序攻击防护的 Argon2id 密码哈希、JWT 中的角色声明、401 与 403 的区分、带手动回退的 `BearerTokenMiddleware`，14 个测试 / 48 个断言全部通过。
+> **FT 参考**：FT279（`NENE2-FT/rbaclog`）——基于角色的访问控制与 JWT：带时序攻击防护的 Argon2id 密码哈希、JWT 中的角色声明、401 与 403 的区分、带手动回退的 `BearerTokenMiddleware`，14 个测试 / 48 个断言 PASS。
 >
 > **VULN 评估**：文档末尾包含 V-01 到 V-10。
 
@@ -150,12 +150,12 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-01 — 通过伪造 JWT 声明提升角色 ✅ SAFE
 
 **威胁**：攻击者创建带 `"role": "admin"` 的 JWT 并用随机密钥签名。
-**防御**：`LocalBearerTokenVerifier` 使用服务器密钥验证 HMAC-HS256 签名。密钥不匹配导致 `TokenVerificationException` → 401。
+**防御**：`LocalBearerTokenVerifier` 使用服务器密钥验证 HS256 签名。密钥不匹配导致 `TokenVerificationException` → 401。
 **结果**：✅ SAFE——签名验证防止声明伪造。
 
 ---
 
-### V-02 — 通过登录时邮箱枚举的时序攻击 ✅ SAFE
+### V-02 — 登录时通过时序攻击进行邮箱枚举 ✅ SAFE
 
 **威胁**：攻击者分别用未知邮箱和已知邮箱发送登录请求，通过测量响应时间来枚举有效账户。
 **防御**：对于未知邮箱，会用哑值 Argon2id 哈希（成本参数相同）调用 `password_verify()`。两条路径各耗时约 200ms。未知邮箱和密码错误的登录失败消息相同。
@@ -171,7 +171,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-04 — 通过修改 JWT 载荷降级角色（不重新签名）✅ SAFE
+### V-04 — 通过修改 JWT 载荷提升角色（不重新签名）✅ SAFE
 
 **威胁**：攻击者 base64 解码 JWT 载荷，将 `"role": "user"` 改为 `"role": "admin"`，重新编码，并使用原始签名提交。
 **防御**：JWT 签名覆盖头部和载荷。修改载荷会使签名失效 → `TokenVerificationException` → 401。
@@ -251,7 +251,7 @@ Argon2id 哈希、HMAC 签名的 JWT、`Role::tryFrom()` 守卫检查和参数�
 
 | 反模式 | 风险 |
 |---|---|
-| 将角色存储在 DB 并每次请求查找 | 每次请求需额外 DB 查询；角色变更需要令牌撤销逻辑 |
+| 将角色存储在 DB 并每次请求查找 | 每次请求需额外 DB 查询（不过角色变更会立即生效） |
 | 使用 `Role::from()` 而非 `Role::tryFrom()` | 未知角色字符串抛出 `ValueError`——500 而非 403 |
 | 对未认证请求返回 403 | 误导客户端——403 应表示"已认证但禁止"，而非"未登录" |
 | 对角色不符的访问返回 401 | 客户端可能尝试重新登录而非显示"拒绝访问" |

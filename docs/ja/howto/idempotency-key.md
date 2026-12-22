@@ -163,10 +163,10 @@ UNIQUE(idempotency_key)
 
 ---
 
-### ATK-08 — item フィールドに保存される XSS 🚫 BLOCKED
+### ATK-08 — item フィールドにリテラルとして保存される XSS 🚫 BLOCKED
 
 **攻撃**: `{ "item": "<script>alert(1)</script>" }` を送信する。
-**結果**: BLOCKED — JSON 文字列値としてそのまま保存される。API は `application/json` を返す。JSON エンコードが `<`、`>` をエスケープする。API 層で HTML レンダリングは発生しない。
+**結果**: BLOCKED — JSON 文字列値としてそのまま保存される。API は `application/json` を返す。JSON エンコードはデフォルトでは `<` と `>` をエスケープしないが、API 層で HTML レンダリングは発生しない。
 
 ---
 

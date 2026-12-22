@@ -48,7 +48,7 @@ CREATE TABLE collection_items (
 );
 ```
 
-## Existenzvertauschlichungs-Muster (IDOR-Prävention)
+## Muster zum Verbergen der Existenz (IDOR-Prävention)
 
 Der Zugriff auf private Collections gibt **404** zurück, nicht 403.
 Denn 403 würde die Information "existiert, aber keine Berechtigung" preisgeben.
@@ -114,7 +114,7 @@ Elemente nach der gelöschten Position werden um eins nach vorne geschoben, um d
 }
 ```
 
-## Eigentumsrecht-Prüfungs-Muster
+## Muster für die Eigentümerprüfung
 
 Bei allen Änderungs-Endpunkten (PUT/DELETE/POST items) wird eine Eigentümerprüfung durchgeführt:
 

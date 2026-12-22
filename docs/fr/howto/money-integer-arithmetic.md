@@ -2,7 +2,7 @@
 
 > **Scénarios associés** : Scénarios DX 10, 23, 32, 36, 40, 43, 44 et 50 — l'arithmétique monétaire est la source la plus fréquemment citée d'erreurs de précision silencieuses dans les scénarios financiers.
 
-Les montants monétaires stockés en virgule flottante (`REAL` / `float`) accumulent des erreurs d'arrondi. `1001 * 0.05` en IEEE 754 produit `50.049999999999997`, pas `50.05`. L'approche correcte est de stocker et calculer les montants comme des **entiers dans la plus petite unité monétaire** (yen pour JPY, centimes pour USD/EUR).
+Les montants monétaires stockés en virgule flottante (`REAL` / `float`) accumulent des erreurs d'arrondi. `1001 * 0.05` en IEEE 754 produit `50.050000000000004`, pas `50.05`. L'approche correcte est de stocker et calculer les montants comme des **entiers dans la plus petite unité monétaire** (yen pour JPY, centimes pour USD/EUR).
 
 ---
 
@@ -10,8 +10,8 @@ Les montants monétaires stockés en virgule flottante (`REAL` / `float`) accumu
 
 ```php
 // ❌ Faux — REAL/float accumule des erreurs
-$fee = $amount * 0.05;           // 1001 * 0.05 = 50.04999...
-$tax = $price * 1.10;            // 1000 * 1.10 = 1100.0000000000002
+$fee = $amount * 0.05;           // 1001 * 0.05 = 50.050000000000004
+$tax = $price * 1.10;            // 1300 * 1.10 = 1430.0000000000002
 
 // ✅ Correct — arithmétique en entiers
 $fee = intdiv($amount * 5, 100); // 1001 * 5 / 100 = 50 (tronqué)
@@ -38,11 +38,11 @@ Utiliser des contraintes `CHECK` pour imposer des valeurs non négatives au nive
 
 Lors de la division d'entiers, il faut décider comment gérer le reste. **Décider et documenter cette politique avant d'écrire le code** — la changer plus tard affecte tous les enregistrements historiques.
 
-| Fonction | Comportement | Exemple : `intdiv(1, 3)` | Quand l'utiliser |
+| Fonction | Comportement | Exemple : `1 / 3` | Quand l'utiliser |
 |----------|--------------|--------------------------|------------------|
 | `intdiv($a, $b)` | Tronquer vers zéro | `0` | Frais de plateforme (celui qui paie les frais garde le reste) |
-| `(int) round($a / $b)` | Arrondir au plus proche (la moitié vers le haut) | `0` (arrondit à 0) | Partage d'une addition, arrondi générique |
-| `(int) ceil($a / $b)` | Arrondir vers le haut (plafond) | `1` | Calcul de taxe (toujours arrondir vers le haut pour l'État) |
+| `(int) round($a / $b)` | Arrondir au plus proche (la moitié vers le haut) | `0` (arrondit à 0) | Arrondi générique |
+| `(int) ceil($a / $b)` | Arrondir vers le haut (plafond) | `1` | Calcul de taxe, lorsque les règles exigent un arrondi vers le haut |
 | `(int) floor($a / $b)` | Arrondir vers le bas (plancher) | `0` | Identique à intdiv pour les valeurs positives |
 
 ### Frais de plateforme (5%) — qui garde le reste ?
@@ -64,7 +64,7 @@ Il n'y a pas de réponse universellement correcte. **Documenter le choix dans la
 
 ## Calcul de taxe (taxe de consommation japonaise : 10%)
 
-La taxe de consommation japonaise nécessite un **arrondi vers le bas** par transaction (pas par poste) :
+La taxe de consommation japonaise est généralement **arrondie vers le bas**, une seule fois par transaction (pas par poste) :
 
 ```php
 // ✅ Tronquer au niveau de la transaction
@@ -130,7 +130,7 @@ SELECT 5.0 / 100;   -- → 0.05 (division réelle)
 SELECT 5 * 100 / 100;  -- → 5 (multiplier d'abord, puis diviser — OK)
 ```
 
-**En PHP** avec PDO, toutes les valeurs liées sont envoyées comme chaînes. SQLite les convertit, mais l'ordre des opérations reste important :
+**En PHP** avec PDO, les valeurs liées sont envoyées comme chaînes par défaut. SQLite les convertit, mais l'ordre des opérations reste important :
 
 ```php
 // Sûr : multiplier d'abord pour éviter la troncation
@@ -148,7 +148,7 @@ L'approche la plus sûre : **effectuer l'arithmétique en PHP avec `intdiv()`**,
 
 ---
 
-## Dépréciation (méthode linéaire)
+## Amortissement (méthode linéaire)
 
 ```php
 // Dépréciation annuelle (méthode linéaire)
@@ -163,7 +163,7 @@ $yearsElapsed = (int) floor(
 $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed);
 ```
 
-`intdiv` tronque l'amortissement annuel, ce qui signifie que l'actif est amorti légèrement moins chaque année et que le reste apparaît comme amortissement supplémentaire la dernière année. C'est le comportement standard de l'amortissement linéaire japonais.
+`intdiv` tronque l'amortissement annuel, ce qui signifie que l'actif est amorti légèrement moins chaque année ; le reste doit être ajouté à l'amortissement de la dernière année (le code ci-dessus ne le fait pas). C'est le comportement standard de l'amortissement linéaire japonais.
 
 ---
 
@@ -197,7 +197,7 @@ Stocker `amountYen` (entier) pour les calculs ultérieurs ; n'utiliser `displayA
 
 Avant d'écrire tout calcul monétaire, répondre à ces questions :
 
-1. **Unité** : yen (pas de décimale), centimes (1/100), ou micro-pennies (1/1000) ?
+1. **Unité** : yen (pas de décimale), centimes (1/100), ou mills (1/1000) ?
    → Stocker comme entier dans cette unité ; documenter l'unité dans le nom de colonne (`amount_yen`, `price_cents`).
 
 2. **Direction d'arrondi** : `intdiv` (tronquer), `ceil`, `floor` ou `round` ?
@@ -214,8 +214,8 @@ Avant d'écrire tout calcul monétaire, répondre à ces questions :
 
 ---
 
-## Howtos associés
+## Guides associés
 
-- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — grand livre en partie double avec value object `Money`
+- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — grand livre crédit/débit avec value object `Money`
 - [`point-ledger-api.md`](point-ledger-api.md) — système de points/crédits avec montants entiers
 - [`expense-tracking-api.md`](expense-tracking-api.md) — enregistrement de dépenses en yens entiers

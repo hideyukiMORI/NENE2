@@ -128,7 +128,7 @@ POST /links  {"original_url": "http://169.254.169.254/latest/meta-data/"}  → 4
 POST /links  {"original_url": "https://8.8.8.8/"}            → 201  ✅
 ```
 
-### Prévention du DNS rebinding
+### Noms d'hôte qui se résolvent en IP privées
 
 Les noms d'hôtes qui se résolvent en IPs privées sont également bloqués :
 
@@ -253,5 +253,5 @@ Le lien existe, mais la recherche est limitée par `WHERE slug = ? AND user_id =
 | Autoriser le schéma `file://` | Le serveur lit `/etc/passwd` si le raccourcisseur récupère l'URL à la création |
 | Accepter `click_count` depuis le corps de la requête | L'attaquant gonfle les métriques de clics |
 | Pas de restriction de longueur/charset sur le slug | `slug = "' OR 1=1--"` passe la validation et atteint la requête SQL |
-| Utiliser la regex `/^\d+$/` pour la validation de limite | ReDoS sur de longs payloads mêlant chiffres et autres caractères |
+| Utiliser la regex `/^\d+$/` pour la validation de limite | Accepte des chaînes de chiffres arbitrairement longues, qui débordent lors du cast `(int)` |
 | Accepter `created_at` depuis le corps de la requête | La falsification de l'horodatage corrompt la piste d'audit |

@@ -1,4 +1,4 @@
-# How-to: Event-Sourcing-Hauptbuch
+# How-to: Event-Sourcing-Kontobuch
 
 > **FT-Referenz**: FT310 (`NENE2-FT/eventsourcelog`) — Event-Sourcing-Kontobuch: unveränderliches Event-Log (Append-Only), `replayBalance()` gibt alle Events wieder, um den aktuellen Kontostand zu berechnen, Einzahlungs-/Abhebungs-Events werden niemals gelöscht, strenge Betragsvalidierung mit `is_int()`, max. Betrag 1.000.000.000, separate Konten teilen keinen Saldo, 17 Tests / 24 Assertions PASS.
 
@@ -59,14 +59,16 @@ public function replayBalance(int $aggregateId): int
 
 Der Kontostand wird nirgends gespeichert — er wird durch Wiedergabe aller Events frisch berechnet. Neue Konten starten bei 0 (keine Events). Das Event-Log ist die Quelle der Wahrheit.
 
-## Betragsvalidierung — `is_int()` ist zwingend erforderlich
+## Validierung von Einzahlungen
 
 ```php
-$amount = isset($body['amount']) && is_int($body['amount']) ? $body['amount'] : null;
-
-if ($amount === null || $amount <= 0 || $amount > 1_000_000_000) {
-    return $this->responseFactory->create(['error' => 'amount must be a positive integer up to 1,000,000,000'], 422);
+$amount = isset($body['amount']) && is_int($body['amount']) ? $body['amount'] : 0;
+if ($amount <= 0 || $amount > 1_000_000_000) {
+    return $this->problems->create($request, 'validation-failed',
+        'amount must be a positive integer not exceeding 1000000000.', 422, '');
 }
+// Event anhängen
+$this->repo->appendEvent($id, 'AccountDeposited', ['amount' => $amount], date('c'));
 ```
 
 - `is_int()` lehnt Floats, Strings und `null` ab
@@ -77,38 +79,30 @@ if ($amount === null || $amount <= 0 || $amount > 1_000_000_000) {
 
 ```php
 $balance = $this->repo->replayBalance($id);
-
 if ($amount > $balance) {
-    return $this->responseFactory->create(['error' => 'insufficient funds'], 422);
+    return $this->problems->create($request, 'validation-failed',
+        'insufficient funds.', 422, '');
 }
-
-$event = $this->repo->appendEvent($id, 'withdrawn', ['amount' => $amount], $now);
+$this->repo->appendEvent($id, 'AccountWithdrawn', ['amount' => $amount], date('c'));
 ```
 
 Den Kontostand vor dem Annehmen einer Abhebung durch Wiedergabe berechnen. Die Überziehungsprüfung erfolgt auf Anwendungsebene — nicht über DB-Constraints (die Event-Zeile kennt keinen „Kontostand danach“).
 
-## Separate Konten teilen keinen Saldo
+## Isolation der Konten
 
-```php
-public function findEventsByAggregateId(int $aggregateId): array
-{
-    // Filtert immer nach aggregate_id — greift niemals auf Events anderer Konten zu
-    $rows = $this->executor->fetchAll(
-        'SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC',
-        [$aggregateId],
-    );
-    ...
-}
-```
+Jedes Konto hat seine eigene `aggregate_id`. `replayBalance()` filtert nach `aggregate_id`, daher gilt:
+- Einzahlungen auf Konto 1 beeinflussen den Kontostand von Konto 2 nicht
+- Event-Listen gelten jeweils nur für ein Konto (keine Vermischung)
 
-Jedes Konto hat seine eigene `aggregate_id`. `replayBalance()` filtert nach `aggregate_id`, daher beeinflussen Einzahlungen auf Konto 1 den Kontostand von Konto 2 nicht, und Event-Listen gelten jeweils nur für ein Konto. `ORDER BY id ASC` (nicht `occurred_at ASC`) garantiert die deterministische Wiedergabereihenfolge auch dann, wenn zwei Events dieselbe Sekunde haben.
+---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|
-| Kontostand als Spalte in `accounts` speichern | Wird inkonsistent mit dem Event-Log, wenn Events direkt eingefügt werden |
-| Gemeinsame Event-Tabelle ohne `aggregate_id`-Filter | Alle Konten teilen sich denselben Event-Stream |
-| Float-Beträge akzeptieren | Gebrochene Beträge im Event-Payload verfälschen die Integer-Wiedergabe |
-| Keine Überziehungsprüfung auf Anwendungsebene | Negativer Kontostand möglich, da Events keinen Kontostand-Constraint haben |
+| Spalte `balance` speichern, statt die Events wiederzugeben | Veränderlicher Zustand kann vom Event-Log abweichen; die Events sind die Wahrheit |
 | Löschen von Events erlauben | Gelöschte Events verfälschen die Berechnung des Kontostands rückwirkend |
+| Float-Werte für `amount` akzeptieren | Gebrochene Beträge im Event-Payload verfälschen die Integer-Wiedergabe |
+| Keine Überziehungsprüfung auf Anwendungsebene | Negativer Kontostand möglich, da Events keinen Kontostand-Constraint haben |
+| Gemeinsame Event-Tabelle ohne `aggregate_id`-Filter | Alle Konten teilen sich denselben Event-Stream |
+| Events aller Konten für einen einzigen Kontostand wiedergeben | Vollständiger Tabellenscan statt einer nach Konto gefilterten Abfrage |

@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON events (type, id DESC);
 
 ## Event Type Allowlist (VULN-B)
 
-Strictly allowlisting event types prevents mass assignment and arbitrary event injection:
+Strictly allowlisting event types prevents arbitrary event injection:
 
 ```php
 private const array ALLOWED_TYPES = [
@@ -109,14 +109,14 @@ Unknown types in the `?type=` parameter are silently ignored (null = no filter a
 - **VULN-B**: `in_array(..., strict: true)` prevents any unlisted event type
 - **VULN-C**: IDOR returns 404 to hide feed existence from unauthorized callers
 - **VULN-D**: Admin fail-closed — if the admin key is empty, the admin check always returns false
-- **VULN-F**: `is_array($payload)` ensures payload is always a JSON object, not a scalar
+- **VULN-F**: `is_array($payload)` ensures payload is always a JSON object or array, not a scalar
 - **VULN-G**: `ctype_digit()` guards the `userId` path parameter
 - **VULN-I**: `clampInt()` bounds `limit` (1–100) and `offset` (0–MAX_INT)
 
 ## Security Patterns
 
 - **`ctype_digit()`**: ReDoS-safe integer validation for path params
-- **`is_array()`**: Payload must be a JSON object (array in PHP) — not a string, number, or null
+- **`is_array()`**: Payload must be a JSON object or array (both are arrays in PHP) — not a string, number, or null
 - **Parameterized queries**: All SQL uses `:named` parameters — no string concatenation
 - **`in_array(..., true)`**: Strict comparison prevents type-coercion bypass
 
@@ -127,8 +127,8 @@ Unknown types in the `?type=` parameter are silently ignored (null = no filter a
 | Anti-pattern | Risk |
 |---|---|
 | Accept free-form event type string | Uncontrolled types pollute the feed; hard to build type-specific queries |
-| Store payload as TEXT without JSON validation | Scalars/arrays break downstream consumers; `is_array($payload)` ensures a JSON object |
+| Store payload as TEXT without JSON validation | Scalars break downstream consumers; `is_array($payload)` rejects them |
 | Trust raw `limit` from query string | No upper bound → full table scan on large datasets |
-| Use `in_array($type, TYPES)` without `true` | Loose comparison; `0 == 'post_created'` is true in some PHP versions |
+| Use `in_array($type, TYPES)` without `true` | Loose comparison; `0 == 'post_created'` is true in PHP versions before 8.0 |
 | Return 403 on feed access for wrong user | Reveals the user exists; use 404 to prevent user enumeration |
 | Index only on `user_id` | Without `id DESC` in a composite index, ORDER BY is slow on large feeds |

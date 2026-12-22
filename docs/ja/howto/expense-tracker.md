@@ -50,7 +50,7 @@ if (!is_int($amount) || $amount <= 0) {
 }
 ```
 
-`is_int()` を使うことで JSON からの浮動小数点（`1.5` は PHP の strict モードでは int ではない）を拒否します。
+`is_int()` を使うことで JSON からの浮動小数点（`1.5` は PHP の int ではなく float にデコードされる）を拒否します。
 
 ### 日付（ISO 8601 フォーマット）
 
@@ -135,4 +135,4 @@ if (isset($body['amount'])) {
 | `amount` | `is_int() && > 0` | 浮動小数点、ゼロ、負の値を拒否 |
 | `date` | ラウンドトリップ `Y-m-d` パース | 正規化された ISO 8601 のみ |
 | `category` | `in_array(strict: true)` | タイポとインジェクションを防止 |
-| `limit` / `offset` | `max(1, min(100, $limit))` | DoS と SQL インジェクションを防止 |
+| `limit` | `max(1, min(100, $limit))` | DoS と SQL インジェクションを防止 |

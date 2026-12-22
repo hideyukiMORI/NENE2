@@ -104,7 +104,7 @@ $category = array_key_exists('category', $body) ? $body['category'] : null;
 $note     = array_key_exists('note', $body)     ? $body['note']     : null;
 ```
 
-`array_key_exists()` は「フィールドが指定されていない」場合と「フィールドに null が指定された」場合を区別します。提供されたフィールドのみがバリデーションと更新の対象になります。
+`array_key_exists()` は「フィールドが指定されていない」場合と「フィールドに null が指定された」場合を区別できます。上記のコードはどちらの場合も `null` にするため、`null` でフィールドをクリアできるようにするには、その判定結果を保持してください。提供されたフィールドのみがバリデーションと更新の対象になります。
 
 ## 日付範囲フィルター
 

@@ -35,7 +35,7 @@ La clé primaire composite sur `(post_id, tag_id)` impose l'unicité au niveau D
 
 ## Définir les tags atomiquement
 
-L'endpoint `PUT /posts/{id}/tags` remplace tous les tags d'un post en une opération. Supprimer d'abord, puis insérer :
+L'endpoint `PUT /posts/{id}/tags` remplace tous les tags d'un post. Supprimer d'abord, puis insérer, et exécuter les deux dans une transaction pour rendre le remplacement atomique :
 
 ```php
 public function setPostTags(int $postId, array $tagNames): array

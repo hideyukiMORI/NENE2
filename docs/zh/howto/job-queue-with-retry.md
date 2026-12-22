@@ -183,7 +183,7 @@ pending ──(claim)──→ running ──(complete)──→ completed（终
 
 **风险**：`type` 接受任意非空字符串。攻击者可以将系统不支持的类型的任务入队（例如 `"DROP TABLE"`、`"shutdown"`、`"admin_task"`）。
 
-**影响**：如果 worker 基于 `type` 分发（例如 `match($job->type) { ... }`），未知类型会被静默跳过或触发意外的默认处理器。
+**影响**：如果 worker 基于 `type` 分发（例如 `match($job->type) { ... }`），未知类型会抛出 `UnhandledMatchError` 或触发意外的默认处理器。
 
 **结论**：⚠️ EXPOSED——根据已知任务类型的白名单校验 `type`。未知类型返回 `422`。示例：
 
@@ -219,7 +219,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 ---
 
-### V-05 — 任务状态接管：任何调用者都能完成/失败任何运行中的任务
+### V-05 — 任务状态接管：任何调用者都能将任何运行中的任务标记为完成/失败
 
 **攻击**：将其他 worker 认领的任务标记为完成或失败。
 
@@ -246,7 +246,7 @@ UPDATE jobs SET status='running', worker_id=?, claimed_at=?
 WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, created_at ASC LIMIT 1)
   AND status = 'pending'
 ```
-然后检查 `changes() = 1`。在 SQLite 上，用 `BEGIN IMMEDIATE` 包裹可防止并发读取看到同一个待处理行。
+然后检查 `changes() = 1`。在 SQLite 上，用 `BEGIN IMMEDIATE` 包裹认领操作，可防止第二个 worker 在第一个 worker 提交之前开始自己的认领。
 
 ---
 
@@ -312,7 +312,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 **投入生产环境前必须修复的关键问题**：
 1. **V-01** — 为生产者和 worker 添加认证（单独的认证级别）
 2. **V-02** — 根据已知白名单校验 `type`
-3. **V-03 / V-04 / V-05** — 从经认证的会话派生 worker 身份；添加 `worker_id` 所有权检查
+3. **V-03 / V-04 / V-05** — 限制可以设置高优先级的主体；从经认证的会话派生 worker 身份；添加 `worker_id` 所有权检查
 4. **V-06** — 使用原子认领（`UPDATE … WHERE … AND status='pending'` + `changes() = 1`）
 5. **V-10** — 存储前对 worker 错误消息进行脱敏；限制可见性
 

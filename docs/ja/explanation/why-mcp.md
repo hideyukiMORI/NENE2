@@ -21,7 +21,7 @@ AI エージェントがデータベースに直接アクセスすることは�
 
 ## エージェントにデータベースを直接クエリさせない理由
 
-### 1. API コントラクトが信頼の源
+### 1. API 契約が正本
 
 OpenAPI ドキュメントは、どの操作が存在し、どの入力を受け付け、どの出力を返すかを記述します。SQL クエリはこの契約を迂回します。SQL を書くエージェントは意図した操作のスコープ外のデータに、気づかれないまま触れる可能性があります。
 
@@ -53,8 +53,8 @@ NENE2 の MCP ツールには明示的な安全レベルがあります。
 
 | レベル | 例 | 要件 |
 |-------|----|----|
-| `read`        | `getHealth`、`getNote`     | API キー以外は不要     |
-| `write` | `createNote`、`updateNote` | 同上 |
+| `read`        | `getHealth`、`getExampleNoteById` | API キー以外は不要     |
+| `write` | `createExampleNote`、`updateExampleNoteById` | Bearer トークン（`NENE2_LOCAL_JWT_SECRET`） |
 | `admin` | ロール変更（仮の例） | 明示的な確認ステップ |
 | `destructive` | バッチ削除 | ローカル開発スコープ外 |
 

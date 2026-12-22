@@ -11,7 +11,7 @@ HMAC による整合性検証、IDOR 防止、管理者専用のメタデータ�
 |---|---|
 | ユーザー分離 | すべてのクエリに `WHERE user_id = :uid` — IDOR 不可能 |
 | 管理者には値が見えない | 管理者エンドポイントは `user_id + key` のみを返す |
-| HMAC 整合性 | `HMAC-SHA256(userId|key|value, secret)` をエントリごとに保存 |
+| HMAC 整合性 | `HMAC-SHA256(userId\|key\|value, secret)` をエントリごとに保存 |
 | キーバリデーション | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — 安全で ReDoS リスクなし |
 | ユーザー ID バリデーション | `ctype_digit()` + 長さガード + `> 0` チェック |
 | 管理者キー | `hash_equals()` による定数時間比較、空キーではフェイルクローズ |

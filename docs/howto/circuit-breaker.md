@@ -24,8 +24,8 @@ Closed ──(N consecutive failures)──▶ Open ──(timeout elapsed)─�
 | State | Behavior |
 |---|---|
 | **Closed** | Normal — calls pass through. Failure count increments on each error. |
-| **Open** | Calls immediately rejected with 503. Stays open for `timeout_seconds` after `failure_threshold` consecutive failures. |
-| **Half-Open** | Single probe call allowed. Success → Closed (reset). Failure → Open again. |
+| **Open** | Calls immediately rejected with 503. Stays open for `timeoutSeconds` after `failure_threshold` consecutive failures. |
+| **Half-Open** | Probe calls allowed. Success → Closed (reset). Failure → Open again. |
 
 ## Schema
 
@@ -115,7 +115,7 @@ This prevents a failure in the refund endpoint from blocking charge attempts.
 
 ## Response when circuit is Open
 
-Return `503 Service Unavailable` with a `Retry-After` header pointing to `open_until`:
+Return `503 Service Unavailable` with `open_until` in the response body, so that clients know when to retry:
 
 ```php
 return $problems->create($request, 'service-unavailable', 'Circuit is open.', 503, null, [
@@ -145,5 +145,5 @@ Clients and load balancers that respect `503` can stop routing to this instance 
 | Return 200 when circuit is open | Callers think call succeeded; downstream errors hidden |
 | No `open_until` in 503 response | Callers retry immediately (thundering herd); include retry timing |
 | Accept string `"true"` as success | JSON type confusion; use `is_bool()` strictly |
-| Check `isCallAllowed()` without `maybeTransitionToHalfOpen()` first | Open circuit never becomes half_open; stuck permanently |
+| Check `isCallAllowed()` without `maybeTransitionToHalfOpen()` first | Open circuit never becomes half_open; calls pass through after `open_until` without a probe state |
 | In-memory state only | State lost on worker restart; no sharing across PHP-FPM workers |

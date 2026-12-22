@@ -104,7 +104,7 @@ if ($updated !== count($orderedIds)) {
 
 Diese einzelne Prüfung wehrt den größten Teil der unten beschriebenen Angriffe ab: Jede ID, die zu einem anderen Board gehört oder nicht existiert, erfüllt die `WHERE`-Bedingung einfach nicht, sodass die Anzahl zu niedrig ausfällt und die gesamte Neusortierung abgelehnt wird.
 
-> Führen Sie die Anzahlprüfung und das `UPDATE` innerhalb von `transactional()` aus, wenn Sie auch zugehörige Zeilen ändern; das einzelne `UPDATE` selbst ist bereits atomar. Siehe [Transaktionen verwenden](use-transactions.md).
+> Führen Sie das `UPDATE` und die Anzahlprüfung innerhalb von `transactional()` aus, damit eine fehlgeschlagene Prüfung das `UPDATE` zurückrollt; das einzelne `UPDATE` ist atomar, aber zum Zeitpunkt der Prüfung bereits angewendet. Siehe [Transaktionen verwenden](use-transactions.md).
 
 ---
 
@@ -112,87 +112,87 @@ Diese einzelne Prüfung wehrt den größten Teil der unten beschriebenen Angriff
 
 Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiziert, `board_id` auf den Aufrufer eingeschränkt.
 
-### ATK-01 — Ein Board neu sortieren, das Ihnen nicht gehört (IDOR) 🚫 BLOCKIERT
+### ATK-01 — Ein Board neu sortieren, das Ihnen nicht gehört (IDOR) 🚫 BLOCKED
 
 **Angriff**: Ein gültiges `ids`-Array senden, aber eine `boardId`, die einem anderen Benutzer gehört.
-**Ergebnis**: BLOCKIERT — die Eigentümerschaft wird vor der Abfrage geprüft (`board.owner_id === caller`), andernfalls wird `404` zurückgegeben; selbst wenn diese Prüfung übersprungen würde, träfe `WHERE board_id = ?` keine der Zeilen, auf die sich die IDs des Aufrufers beziehen, sodass die Anzahl betroffener Zeilen 0 wäre und die Anfrage abgelehnt würde.
+**Ergebnis**: BLOCKED — die Eigentümerschaft wird vor der Abfrage geprüft (`board.owner_id === caller`), andernfalls wird `404` zurückgegeben; selbst wenn diese Prüfung übersprungen würde, träfe `WHERE board_id = ?` keine der Zeilen, auf die sich die IDs des Aufrufers beziehen, sodass die Anzahl betroffener Zeilen 0 wäre und die Anfrage abgelehnt würde.
 
 ---
 
-### ATK-02 — Ein fremdes Element in die Reihenfolge einschmuggeln 🚫 BLOCKIERT
+### ATK-02 — Ein fremdes Element in die Reihenfolge einschmuggeln 🚫 BLOCKED
 
 **Angriff**: Eine `id` aus einem anderen Board mitsenden, um das zugehörige Element zu verschieben oder offenzulegen.
-**Ergebnis**: BLOCKIERT — `WHERE board_id = ? AND id IN (...)` schließt die fremde ID aus; Anzahl betroffener Zeilen < Anzahl angeforderter IDs → `422`, kein partielles Schreiben.
+**Ergebnis**: BLOCKED — `WHERE board_id = ? AND id IN (...)` schließt die fremde ID aus; Anzahl betroffener Zeilen < Anzahl angeforderter IDs → `422`, kein partielles Schreiben.
 
 ---
 
-### ATK-03 — Teilreihenfolge (IDs weglassen, um Lücken zu erzeugen) 🚫 BLOCKIERT
+### ATK-03 — Teilreihenfolge (IDs weglassen, um Lücken zu erzeugen) 🚫 BLOCKED
 
 **Angriff**: Nur die Hälfte der Board-IDs senden, um den Rest auf veralteten Positionen zu belassen.
-**Ergebnis**: BLOCKIERT — der Handler verlangt, dass die übermittelte Menge der aktuellen ID-Menge des Boards entspricht (Anzahl + Zugehörigkeit), und lehnt unvollständige Payloads ab.
+**Ergebnis**: BLOCKED — der Handler verlangt, dass die übermittelte Menge der aktuellen ID-Menge des Boards entspricht (Anzahl + Zugehörigkeit), und lehnt unvollständige Payloads ab.
 
 ---
 
-### ATK-04 — Explizite Positionsnummern einschleusen 🚫 BLOCKIERT
+### ATK-04 — Explizite Positionsnummern einschleusen 🚫 BLOCKED
 
 **Angriff**: `{ "ids": [...], "positions": [99, -1, ...] }` senden, in der Hoffnung, dass der Server sie berücksichtigt.
-**Ergebnis**: BLOCKIERT — der Server ignoriert jede vom Client gelieferte Position; `position` ist der Array-Index. Zusätzliche Body-Felder werden vom readonly DTO verworfen.
+**Ergebnis**: BLOCKED — der Server ignoriert jede vom Client gelieferte Position; `position` ist der Array-Index. Zusätzliche Body-Felder werden vom readonly DTO verworfen.
 
 ---
 
-### ATK-05 — SQL-Injection via id / position 🚫 BLOCKIERT
+### ATK-05 — SQL-Injection via id / position 🚫 BLOCKED
 
 **Angriff**: `ids: ["1); DROP TABLE items;--", ...]`.
-**Ergebnis**: BLOCKIERT — jede ID und Position ist ein gebundener Parameter; die `CASE`/`IN`-Platzhalter werden anhand der Anzahl der IDs generiert, und Client-Werte werden nie per Konkatenation in das SQL eingefügt.
+**Ergebnis**: BLOCKED — jede ID und Position ist ein gebundener Parameter; die `CASE`/`IN`-Platzhalter werden anhand der Anzahl der IDs generiert, und Client-Werte werden nie per Konkatenation in das SQL eingefügt.
 
 ---
 
-### ATK-06 — Doppelte IDs, um Positionen zu beschädigen 🚫 BLOCKIERT
+### ATK-06 — Doppelte IDs, um Positionen zu beschädigen 🚫 BLOCKED
 
 **Angriff**: `ids: [5, 5, 5]`, sodass eine Zeile mehrere `CASE`-Zweige erhält.
-**Ergebnis**: BLOCKIERT — das DTO validiert die ID-Eindeutigkeit; SQLite würde ohnehin das letzte passende `WHEN` anwenden, und die Anzahlprüfung (`distinct ids` vs. Board-Größe) weist die Anfrage vorher ab.
+**Ergebnis**: BLOCKED — das DTO validiert die ID-Eindeutigkeit; SQLite würde ohnehin nur das erste passende `WHEN` anwenden, und die Anzahlprüfung würde fehlschlagen (eine betroffene Zeile bei drei übermittelten IDs).
 
 ---
 
-### ATK-07 — Überdimensionierte Payload (DoS) 🚫 BLOCKIERT
+### ATK-07 — Überdimensionierte Payload (DoS) 🚫 BLOCKED
 
 **Angriff**: 1.000.000 IDs posten, um ein riesiges `CASE` aufzubauen.
-**Ergebnis**: BLOCKIERT — `RequestSizeLimitMiddleware` begrenzt die Größe des Bodys, und der Handler lehnt Arrays ab, die größer sind als die Zeilenanzahl des Boards.
+**Ergebnis**: BLOCKED — `RequestSizeLimitMiddleware` begrenzt die Größe des Bodys, und der Handler lehnt Arrays ab, die größer sind als die Zeilenanzahl des Boards.
 
 ---
 
-### ATK-08 — Nicht-ganzzahlige / negative IDs 🚫 BLOCKIERT
+### ATK-08 — Nicht-ganzzahlige / negative IDs 🚫 BLOCKED
 
 **Angriff**: `ids: ["abc", -1, 1.5]`.
-**Ergebnis**: BLOCKIERT — die DTO-Validierung wandelt jeden Eintrag um und prüft, ob er eine positive Ganzzahl ist (`422` bei Fehlschlag), bevor SQL ausgeführt wird.
+**Ergebnis**: BLOCKED — die DTO-Validierung wandelt jeden Eintrag um und prüft, ob er eine positive Ganzzahl ist (`422` bei Fehlschlag), bevor SQL ausgeführt wird.
 
 ---
 
-### ATK-09 — Race Condition bei gleichzeitiger Neusortierung 🚫 BLOCKIERT
+### ATK-09 — Race Condition bei gleichzeitiger Neusortierung 🚫 BLOCKED
 
 **Angriff**: Zwei Neusortierungen gleichzeitig auslösen, um Positionen zu vermischen.
-**Ergebnis**: BLOCKIERT — jede Neusortierung läuft in einer Transaktion; der letzte Schreiber gewinnt mit einer vollständig konsistenten `0..n-1`-Reihenfolge, niemals mit einer Mischung aus beiden. Der zweiphasige Schreibvorgang (§1.1) hält den Zwischenzustand innerhalb der Transaktion, sodass ein gleichzeitiger Leser nie eine partielle oder kollidierende Reihenfolge sieht.
+**Ergebnis**: BLOCKED — jede Neusortierung läuft in einer Transaktion; der letzte Schreiber gewinnt mit einer vollständig konsistenten `0..n-1`-Reihenfolge, niemals mit einer Mischung aus beiden. Der zweiphasige Schreibvorgang (§1.1) hält den Zwischenzustand innerhalb der Transaktion, sodass ein gleichzeitiger Leser nie eine partielle oder kollidierende Reihenfolge sieht.
 
 ---
 
-### ATK-10 — Positionsüberlauf / nicht zusammenhängendes Ergebnis 🚫 BLOCKIERT
+### ATK-10 — Positionsüberlauf / nicht zusammenhängendes Ergebnis 🚫 BLOCKED
 
 **Angriff**: Hoffen, dass wiederholte Neusortierungen die Positionen zu riesigen oder lückenhaften Werten driften lassen.
-**Ergebnis**: BLOCKIERT — jede Neusortierung schreibt Positionen ab `0` neu, sodass die Werte der Spalte stets lückenlos und durch die Zeilenanzahl begrenzt sind.
+**Ergebnis**: BLOCKED — jede Neusortierung schreibt Positionen ab `0` neu, sodass die Werte der Spalte stets lückenlos und durch die Zeilenanzahl begrenzt sind.
 
 ---
 
-### ATK-11 — Leere Reihenfolge, um Positionen zu löschen 🚫 BLOCKIERT
+### ATK-11 — Leere Reihenfolge, um Positionen zu löschen 🚫 BLOCKED
 
 **Angriff**: `ids: []`.
-**Ergebnis**: BLOCKIERT — leere Arrays scheitern an der Validierung (`min 1`), und ein leeres `IN ()` wäre ein Syntaxfehler, der nie ausgeführt wird.
+**Ergebnis**: BLOCKED — leere Arrays scheitern an der Validierung (`min 1`), und eine leere ID-Liste würde `CASE END` ergeben, einen Syntaxfehler, der nie ausgeführt wird.
 
 ---
 
-### ATK-12 — Mandantenübergreifende Board-ID-Enumeration 🚫 BLOCKIERT
+### ATK-12 — Mandantenübergreifende Board-ID-Enumeration 🚫 BLOCKED
 
 **Angriff**: `boardId`-Werte durchprobieren, um anhand unterschiedlicher Antworten herauszufinden, welche Boards existieren.
-**Ergebnis**: BLOCKIERT — für unbekannte und für fremde Boards wird dasselbe `404` zurückgegeben; weder Anzahl noch Antwortzeit lassen einen Unterschied erkennen.
+**Ergebnis**: BLOCKED — für unbekannte und für fremde Boards wird dasselbe `404` zurückgegeben; weder Anzahl noch Antwortzeit lassen einen Unterschied erkennen.
 
 ---
 
@@ -200,20 +200,20 @@ Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiz
 
 | ID | Angriff | Ergebnis |
 |----|--------|--------|
-| ATK-01 | Fremdes Board neu sortieren (IDOR) | 🚫 BLOCKIERT |
-| ATK-02 | Fremdes Element einschmuggeln | 🚫 BLOCKIERT |
-| ATK-03 | Teilreihenfolge / Lücken | 🚫 BLOCKIERT |
-| ATK-04 | Explizite Positionen einschleusen | 🚫 BLOCKIERT |
-| ATK-05 | SQL-Injection | 🚫 BLOCKIERT |
-| ATK-06 | Doppelte IDs | 🚫 BLOCKIERT |
-| ATK-07 | Überdimensionierte Payload | 🚫 BLOCKIERT |
-| ATK-08 | Nicht-ganzzahlige / negative IDs | 🚫 BLOCKIERT |
-| ATK-09 | Race Condition bei gleichzeitiger Neusortierung | 🚫 BLOCKIERT |
-| ATK-10 | Positionsüberlauf / Lücken | 🚫 BLOCKIERT |
-| ATK-11 | Leere Reihenfolge | 🚫 BLOCKIERT |
-| ATK-12 | Board-ID-Enumeration | 🚫 BLOCKIERT |
+| ATK-01 | Fremdes Board neu sortieren (IDOR) | 🚫 BLOCKED |
+| ATK-02 | Fremdes Element einschmuggeln | 🚫 BLOCKED |
+| ATK-03 | Teilreihenfolge / Lücken | 🚫 BLOCKED |
+| ATK-04 | Explizite Positionen einschleusen | 🚫 BLOCKED |
+| ATK-05 | SQL-Injection | 🚫 BLOCKED |
+| ATK-06 | Doppelte IDs | 🚫 BLOCKED |
+| ATK-07 | Überdimensionierte Payload | 🚫 BLOCKED |
+| ATK-08 | Nicht-ganzzahlige / negative IDs | 🚫 BLOCKED |
+| ATK-09 | Race Condition bei gleichzeitiger Neusortierung | 🚫 BLOCKED |
+| ATK-10 | Positionsüberlauf / Lücken | 🚫 BLOCKED |
+| ATK-11 | Leere Reihenfolge | 🚫 BLOCKED |
+| ATK-12 | Board-ID-Enumeration | 🚫 BLOCKED |
 
-**12 BLOCKIERT, 0 EXPONIERT.** Keine kritischen Befunde. Die Kombination aus *vom Server vergebenen Positionen* (Array-Index, niemals Client-Eingabe) und der *Integritätsprüfung über die Anzahl betroffener Zeilen und die ID-Menge* mit einem auf das Board beschränkten `WHERE` schließt die Angriffsfläche beim Neusortieren. Die eine *Korrektheits*-Falle (kein Sicherheitsbefund) ist die `UNIQUE (board_id, position)`-Beschränkung: Sie lässt eine einzelne `CASE`-Anweisung bei jedem Tausch fehlschlagen, verwenden Sie daher den zweiphasigen transaktionalen Schreibvorgang aus §1.1 — verifiziert in [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
+**12 BLOCKED, 0 EXPOSED.** Keine kritischen Befunde. Die Kombination aus *vom Server vergebenen Positionen* (Array-Index, niemals Client-Eingabe) und der *Integritätsprüfung über die Anzahl betroffener Zeilen und die ID-Menge* mit einem auf das Board beschränkten `WHERE` schließt die Angriffsfläche beim Neusortieren. Die eine *Korrektheits*-Falle (kein Sicherheitsbefund) ist die `UNIQUE (board_id, position)`-Beschränkung: Sie lässt eine einzelne `CASE`-Anweisung bei jedem Tausch fehlschlagen, verwenden Sie daher den zweiphasigen transaktionalen Schreibvorgang aus §1.1 — verifiziert in [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
 
 ---
 

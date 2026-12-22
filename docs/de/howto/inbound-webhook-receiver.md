@@ -64,7 +64,7 @@ if ($existing !== null) {
 
 Der `UNIQUE(source_id, event_id)`-Constraint ist das Sicherheitsnetz auf DB-Ebene. Die obige PHP-Prüfung vermeidet den Exception-Pfad bei gewöhnlichen (nicht gleichzeitigen) Duplikaten.
 
-## Secret niemals exponieren
+## Secret niemals offenlegen
 
 ```php
 $source = $this->repo->findSource($id);

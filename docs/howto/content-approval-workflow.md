@@ -29,9 +29,9 @@ a full cracker-mindset attack assessment.
 | `POST` | `/posts/{id}/approve`      | Transition: `submitted → approved`                       |
 | `POST` | `/posts/{id}/reject`       | Transition: `submitted → rejected` (optional reason)     |
 
-> **Static action routes before parameterized**: `/posts/{id}/submit`, `/approve`,
-> `/reject` are registered before `/posts/{id}` so literal sub-paths are not captured
-> by the parameterized segment.
+> **Action routes next to the parameterized route**: `/posts/{id}/submit`, `/approve`,
+> `/reject` have one more path segment than `/posts/{id}`, so the parameterized segment never
+> captures them, whatever the registration order.
 
 ---
 

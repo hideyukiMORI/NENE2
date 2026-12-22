@@ -8,7 +8,7 @@ Les méthodes de base de données de NENE2 (`execute`, `insert`, `fetchOne`, `fe
 // Toutes les valeurs passent par la liaison PDO — immunisé aux injections quelle que soit leur contenu
 $product = $this->db->fetchOne(
     'SELECT * FROM products WHERE id = ?',
-    [$userId],
+    [$productId],
 );
 
 // Recherche LIKE — wildcard dans le littéral SQL, valeur liée séparément

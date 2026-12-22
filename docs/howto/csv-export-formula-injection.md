@@ -109,7 +109,7 @@ return $responseFactory->createResponse(200)
 - **`filename` sanitization** — never interpolate a user-controlled name without stripping `\r`, `\n`, and `"`; otherwise it becomes a header-injection vector.
 - **BOM (`\u{FEFF}`)** — optional; makes Excel open UTF-8 correctly. It does not affect the injection defense.
 
-Keep the neutralization in the export layer (a small `CsvWriter` value object), not scattered across handlers — the same guarantee then covers every export endpoint.
+Keep the neutralization in the export layer (a small `CsvWriter` class), not scattered across handlers — the same guarantee then covers every export endpoint.
 
 ---
 

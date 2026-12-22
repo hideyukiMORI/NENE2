@@ -231,7 +231,7 @@ public function testTransactionRollsBackOnDomainException(): void
 
 ---
 
-## Zukünftige Richtung
+## Ausblick
 
 Das aktuelle Muster erfordert die Instanziierung konkreter Repository-Klassen innerhalb des Callbacks, was bedeutet, dass der Use Case die Repository-Implementierung (`SqliteProductRepository`) kennt und nicht nur das Interface. Das ist eine bekannte Einschränkung.
 

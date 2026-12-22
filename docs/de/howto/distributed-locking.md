@@ -1,4 +1,4 @@
-# Verteilte Sperrung
+# Verteilte Sperren
 
 Eine verteilte Sperre verhindert, dass nebenläufige Prozesse einen kritischen Abschnitt gleichzeitig ausführen. DB-gestützte Sperren tauschen Durchsatz gegen Einfachheit — kein Redis erforderlich, und dieselbe DB, die Ihre Daten enthält, enthält auch Ihre Sperren.
 
@@ -23,7 +23,7 @@ CREATE TABLE distributed_locks (
 
 Der `UNIQUE`-Constraint auf `resource` stellt sicher, dass nur eine Zeile pro Ressource existiert. Gleichzeitige INSERTs werden auf DB-Ebene serialisiert.
 
-## Aneignungslogik
+## Logik zum Erwerben der Sperre
 
 ```php
 public function acquire(string $resource, string $owner, string $expiresAt, string $now): ?LockRecord
@@ -31,7 +31,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
     $existing = $this->findByResource($resource);
 
     if ($existing === null) {
-        // Keine Sperre — INSERT (kann bei Race scheitern; Aufrufer bekommt null und versucht erneut)
+        // Keine Sperre — INSERT (bei einer Race Condition löst der UNIQUE-Constraint hier eine Exception aus; abfangen und null zurückgeben)
         $this->executor->execute(
             'INSERT INTO distributed_locks (resource, owner, expires_at, acquired_at) VALUES (?, ?, ?, ?)',
             [$resource, $owner, $expiresAt, $now],
@@ -57,7 +57,7 @@ Rückgabewert-Konventionen:
 - Gibt bei Erfolg einen `LockRecord` zurück (`acquired: true` in der API-Antwort)
 - Gibt `null` zurück, wenn die Sperre von einem anderen Eigentümer gehalten wird (`acquired: false`)
 
-## Eigentümer-erzwungene Freigabe
+## Freigabe nur durch den Eigentümer
 
 Nur der Eigentümer darf freigeben. 403 zurückzugeben (nicht 404), wenn der Eigentümer nicht übereinstimmt, teilt dem Aufrufer mit, dass die Sperre existiert, er sie aber nicht hält:
 

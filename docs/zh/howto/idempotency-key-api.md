@@ -1,6 +1,6 @@
 # 操作指南：幂等性密钥 API
 
-> **FT 参考**：FT316（`NENE2-FT/idempotencylog`）——支付 API 的幂等性密钥模式：SHA-256 密钥哈希，X-Idempotent-Replayed 响应头，重复操作防护，15 个测试 / 25 个断言全部通过。
+> **FT 参考**：FT316（`NENE2-FT/idempotencylog`）——支付 API 的幂等性密钥模式：SHA-256 密钥哈希，X-Idempotent-Replayed 响应头，重复操作防护，15 个测试 / 25 个断言 PASS。
 
 本指南展示如何使用 `X-Idempotency-Key` 请求头模式实现幂等变更端点，防止客户端在网络故障后重试时产生重复操作。
 
@@ -173,11 +173,11 @@ POST /payments  {"amount_cents": -100}       → 422  // 必须为正数
 ### ATK-07 — 竞态条件——并发重试双重扣款 🚫 BLOCKED
 
 **攻击**：两个使用相同密钥的并发请求在记录存储之前发生竞争，结果各自都创建了支付。
-**结果**：BLOCKED — `key_hash` 是 `PRIMARY KEY`；第二个并发 INSERT 引发约束错误，确保只创建一笔支付。应使用 DB 事务或 `INSERT OR IGNORE` 消除 `SELECT → INSERT` 之间的间隙。
+**结果**：BLOCKED — `key_hash` 是 `PRIMARY KEY`；第二个并发 INSERT 引发约束错误，因此只会存储一条幂等记录。支付本身在该记录之前创建，因此应在同一个 DB 事务中执行两次插入；这样约束错误会回滚第二笔支付。
 
 ---
 
-### ATK-08 — 通过密钥 SQL 注入 🚫 BLOCKED
+### ATK-08 — 含特殊字符的密钥 / SQL 注入 🚫 BLOCKED
 
 **攻击**：攻击者发送 `'; DROP TABLE payments; --` 作为幂等性密钥。
 **结果**：BLOCKED — 密钥立即用 `hash('sha256', $key)` 哈希。原始字符串绝不会进入 SQL 查询。所有 DB 访问使用参数化查询。
@@ -229,7 +229,7 @@ POST /payments  {"amount_cents": -100}       → 422  // 必须为正数
 | ATK-11 | 删除记录强制重新执行 | 🚫 BLOCKED |
 | ATK-12 | 伪造 X-Idempotent-Replayed 请求头 | 🚫 BLOCKED |
 
-**12 BLOCKED / SAFE，0 EXPOSED** — 无重大发现。
+**12 BLOCKED，0 EXPOSED** — 无重大发现。
 
 ---
 

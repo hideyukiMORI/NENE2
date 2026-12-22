@@ -199,7 +199,7 @@ final class CreateItemHandler
 
         $output = $this->useCase->execute($input);
 
-        return $this->response->ok(['id' => $output->id, 'name' => $output->name, 'year' => $output->year]);
+        return $this->response->create(['id' => $output->id, 'name' => $output->name, 'year' => $output->year]);
     }
 }
 ```
@@ -229,7 +229,7 @@ src/
   Mcp/
 ```
 
-Application-specific code (use cases, repositories, domain objects) should live in a directory and namespace that fits the client project. NENE2 example code uses `src/` directly until a client project defines its own namespace.
+Application-specific code (use cases, repositories, domain objects) should live in a directory and namespace that fits the client project. NENE2 example code lives under `src/Example/`.
 
 Suggested layout for a client project that extends NENE2:
 

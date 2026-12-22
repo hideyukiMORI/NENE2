@@ -83,7 +83,7 @@ foreach ($rows as $row) {
 
 ## ユーザーごとのリアクション（オプションのアクター）
 
-`GET /reactions` エンドポイントはオプションの `X-User-Id` ヘッダーを受け付けます。存在する場合、レスポンスには呼び出し元が使用した絵文字のリストが含まれます:
+`GET /posts/{id}/reactions` エンドポイントはオプションの `X-User-Id` ヘッダーを受け付けます。存在する場合、レスポンスには呼び出し元が使用した絵文字のリストが含まれます:
 
 ```php
 $actorId       = (int) $request->getHeaderLine('X-User-Id');
@@ -129,5 +129,5 @@ MySQL スキーマは絵文字に `TEXT` ではなく `VARCHAR(32)` を使用し
 | 重複した絵文字リアクションを許可する | `UNIQUE (post_id, user_id, emoji)` + `DatabaseConstraintException` をキャッチ |
 | 絵文字の長さに `strlen()` を使用 | `mb_strlen()` を使用する — 絵文字はマルチバイト Unicode |
 | 変更可能なカウントカラムが実データとずれる         | `reactions` テーブルから `GROUP BY emoji` でカウントする                          |
-| MySQL で絵文字に対応できていない                   | `utf8mb4` 文字セットと絵文字カラムに `VARCHAR`（`CHAR` ではなく）を使用           |
+| MySQL で絵文字に対応できていない                   | `utf8mb4` 文字セットと絵文字カラムに `VARCHAR`（`TEXT` ではなく）を使用           |
 | `fetchAll` 結果の `is_array()` チェックが常に true | チェックをスキップ。`fetchAll` はすでに `array<int, array<string, mixed>>` を返す |

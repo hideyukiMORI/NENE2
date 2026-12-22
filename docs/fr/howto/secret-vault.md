@@ -11,7 +11,7 @@ Field trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VUL
 |---|---|
 | Isolation utilisateur | `WHERE user_id = :uid` sur chaque requête — IDOR impossible |
 | L'admin ne voit jamais les valeurs | Les endpoints admin retournent uniquement `user_id + key` |
-| Intégrité HMAC | `HMAC-SHA256(userId|key|value, secret)` stocké par entrée |
+| Intégrité HMAC | `HMAC-SHA256(userId\|key\|value, secret)` stocké par entrée |
 | Validation de clé | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — sûr, sans risque de ReDoS |
 | Validation d'ID utilisateur | `ctype_digit()` + garde de longueur + vérification `> 0` |
 | Clé admin | `hash_equals()` en temps constant, fail-closed si la clé est vide |

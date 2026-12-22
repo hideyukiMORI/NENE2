@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 ```
 
-Ein absteigender Index auf `id` unterstützt `ORDER BY id DESC` effizient. SQLites `INTEGER PRIMARY KEY` ist bereits ein Alias für `rowid`, daher beschleunigt der explizite Index Bereichsabfragen über das hinaus, was der Primärschlüssel allein bietet.
+Ein absteigender Index auf `id` unterstützt `ORDER BY id DESC` effizient. SQLites `INTEGER PRIMARY KEY` ist bereits ein Alias für `rowid`, daher bedient bereits der Primärschlüssel allein diese Bereichsabfragen, und der explizite Index bringt kaum zusätzlichen Nutzen.
 
 ---
 
@@ -176,7 +176,7 @@ Die Begrenzung erfolgt im Repository, nicht im Controller, um sicherzustellen, d
 
 ---
 
-## Paginierungs-Vertrags-Zusammenfassung
+## Zusammenfassung des Paginierungsvertrags
 
 | Query-Parameter | Typ | Standard | Verhalten |
 |-----------------|-----|---------|-----------|

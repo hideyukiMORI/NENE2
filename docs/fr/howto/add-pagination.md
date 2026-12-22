@@ -73,7 +73,7 @@ Aucune gestion d'erreur supplémentaire n'est nécessaire dans le handler.
 
 `PaginationQueryParser::parse()` lit `getQueryParams()` de la requête PSR-7, caste les valeurs en `int`, les valide et retourne un DTO `PaginationQuery`. Les valeurs non numériques sont castées en `0` (comportement du cast `(int)` de PHP) ; un `limit` non numérique est ensuite intercepté par la vérification `limit < 1`.
 
-## Étape 4 — Utiliser `PaginationResponse` pour standardiser l'envelope
+## Étape 4 — Utiliser `PaginationResponse` pour standardiser l'enveloppe
 
 `PaginationResponse` est un DTO readonly qui construit l'enveloppe de liste standard. Utilisez-le au lieu de construire le tableau à la main :
 
@@ -89,16 +89,42 @@ return $this->response->create(
 );
 ```
 
+`toArray()` retourne `['items' => ..., 'limit' => ..., 'offset' => ...]`.
+
 ## Étape 5 — Inclure le nombre total d'enregistrements (optionnel)
 
 Passez `total` à `PaginationResponse` quand le repository prend en charge une requête COUNT. Les clients s'en servent pour déterminer la dernière page sans requête supplémentaire :
 
 ```php
-$total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...
+// Dans le repository :
+public function countAll(): int
+{
+    $rows = $this->query->select('SELECT COUNT(*) AS n FROM widgets', []);
+    return (int) ($rows[0]['n'] ?? 0);
+}
+
+// Dans le handler :
+$total = $this->repository->countAll();
 
 return $this->response->create(
-    (new PaginationResponse(items: /* ... */, limit: $output->limit, offset: $output->offset, total: $total))->toArray(),
+    (new PaginationResponse(
+        items:  /* ... */,
+        limit:  $output->limit,
+        offset: $output->offset,
+        total:  $total,
+    ))->toArray(),
 );
+```
+
+La réponse obtenue :
+
+```json
+{
+    "items":  [ /* ... */ ],
+    "limit":  20,
+    "offset": 0,
+    "total":  42
+}
 ```
 
 Quand `total` est `null` (défaut), la clé est omise de la réponse.
@@ -135,7 +161,7 @@ est absente ou si la valeur n'est pas un tableau.
 
 - `src/Example/Note/ListNotesHandler.php` — implémentation de référence avec `PaginationResponse`
 - `src/Example/Tag/ListTagsHandler.php` — deuxième exemple
-- `Nene2\Http\PaginationQuery` — DTO readonly
+- `Nene2\Http\PaginationQuery` — DTO readonly pour les paramètres analysés
 - `Nene2\Http\PaginationQueryParser` — la classe parseur
 - `Nene2\Http\PaginationResponse` — le DTO d'enveloppe de liste
 - `Nene2\Http\QueryStringParser` — helpers typés pour les autres paramètres de requête

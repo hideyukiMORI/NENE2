@@ -17,7 +17,7 @@ CREATE TABLE places (
 
 ## ハーバーサイン距離（GeoCalculator）
 
-SQLite には三角関数がないため、SQL のバウンディングボックスによる事前フィルターの後に PHP で距離を計算します。
+SQLite の三角関数はすべてのビルドで利用できるわけではないため、SQL のバウンディングボックスによる事前フィルターの後に PHP で距離を計算します。
 
 ```php
 class GeoCalculator

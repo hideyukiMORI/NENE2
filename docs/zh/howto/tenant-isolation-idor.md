@@ -127,7 +127,7 @@ GET /notes?limit=99999999999999999999  → 422  // 溢出
 GET /notes                → 200  // 应用默认限制
 ```
 
-## 为笔记创建不存在的租户
+## 为不存在的租户创建笔记
 
 ```php
 POST /notes  X-Tenant-Id: 9999  X-User-Id: 1

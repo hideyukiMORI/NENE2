@@ -1,8 +1,8 @@
-# Domain-Layer-Richtlinie
+# Richtlinie zur Domänenschicht
 
 NENE2 trennt Framework-Infrastruktur (HTTP-Laufzeit, DI, Konfiguration, Datenbankadapter) von Anwendungslogik (Use-Cases, Repositories, Domain-Regeln). Dieses Dokument definiert die Konventionen für den Domain-Layer, der zwischen HTTP-Handlern und Datenbankadaptern liegt.
 
-## Position
+## Grundsatz
 
 Der Domain-Layer ist die Menge von Use-Cases und Repository-Interfaces, die ausdrücken, was die Anwendung tut, unabhängig davon, wie Anfragen ankommen oder Daten gespeichert werden.
 
@@ -122,6 +122,8 @@ Regeln:
 
 ### Domain-Objekt
 
+Verwenden Sie für das Aggregate Root eine kleine readonly-Klasse, wenn Persistenzdetails im Adapter bleiben sollen:
+
 ```php
 final readonly class Item
 {
@@ -197,7 +199,7 @@ final class CreateItemHandler
 
         $output = $this->useCase->execute($input);
 
-        return $this->response->ok(['id' => $output->id, 'name' => $output->name, 'year' => $output->year]);
+        return $this->response->create(['id' => $output->id, 'name' => $output->name, 'year' => $output->year]);
     }
 }
 ```
@@ -210,6 +212,26 @@ Regeln:
 - Handler erhalten den Use-Case per Constructor Injection, typisiert auf das Interface.
 
 ## Code-Layout
+
+Die Framework-Infrastruktur liegt in `src/` unter Framework-Namespaces:
+
+```
+src/
+  Database/     DB-Adapter-Grenzen (Interfaces + PDO-Implementierungen)
+  DependencyInjection/
+  Config/
+  Http/
+  Middleware/
+  Routing/
+  Validation/
+  Error/
+  View/
+  Mcp/
+```
+
+Anwendungsspezifischer Code (Use-Cases, Repositories, Domain-Objekte) sollte in einem Verzeichnis und Namespace liegen, die zum Kundenprojekt passen. Der NENE2-Beispielcode liegt unter `src/Example/`.
+
+Vorgeschlagenes Layout für ein Kundenprojekt, das NENE2 erweitert:
 
 ```
 src/
@@ -227,7 +249,9 @@ src/
 
 Nach Domain-Konzept gruppieren, nicht nach Layer-Typ. Top-Level-Verzeichnisse wie `UseCases/`, `Repositories/` oder `Handlers/` vermeiden, die ein einzelnes Konzept über unzusammenhängende Verzeichnisse verstreuen.
 
-## PSR-11-Container-Verkabelung
+## PSR-11-Container-Verdrahtung
+
+Registrieren Sie Use-Cases und Repositories in einem fokussierten Service Provider:
 
 ```php
 final class ItemServiceProvider implements ServiceProviderInterface
@@ -252,9 +276,18 @@ final class ItemServiceProvider implements ServiceProviderInterface
 }
 ```
 
+Regeln:
+
+- Interfaces statt konkreter Klassen als Service-Bezeichner verwenden, wo die Austauschbarkeit in Tests wichtig ist.
+- Provider klein halten und nach Domain-Konzept gruppieren.
+- Den Container innerhalb von Use-Cases oder Domain-Objekten nicht als Service Locator verwenden.
+- Den Provider in `src/Http/RuntimeContainerFactory.php` oder im entsprechenden Bootstrap-Pfad registrieren.
+
 ## Tests
 
 ### Use-Case-Unit-Tests
+
+Use-Case-Tests laufen ohne Datenbank. Injizieren Sie ein Test-Double, das das Repository-Interface implementiert.
 
 ```php
 final class CreateItemUseCaseTest extends TestCase
@@ -268,21 +301,43 @@ final class CreateItemUseCaseTest extends TestCase
 
         $useCase->execute(new CreateItemInput(name: 'duplicate', year: 2026));
     }
+
+    public function test_returns_output_with_new_id(): void
+    {
+        $items = new InMemoryItemRepository([]);
+        $useCase = new CreateItemUseCase($items);
+
+        $output = $useCase->execute(new CreateItemInput(name: 'new-item', year: 2026));
+
+        $this->assertSame('new-item', $output->name);
+    }
 }
 ```
 
+Ein `InMemoryItemRepository` implementiert `ItemRepositoryInterface` und verwendet ein In-Memory-Array. Es liegt in `tests/` und wird nie mit Produktionscode ausgeliefert.
+
 ### Repository-Adapter-Integrationstests
+
+Adapter-Tests führen echtes SQL gegen die Testdatenbank aus. Verwenden Sie den fokussierten Datenbanktest-Befehl:
 
 ```bash
 docker compose run --rm app composer test:database
+```
+
+Für Adapter-Tests, die eine Service-Datenbank benötigen:
+
+```bash
 docker compose up -d mysql
 docker compose run --rm app composer test:database:mysql
 ```
+
+Adapter-Testklassen erweitern den Datenbank-TestCase des Projekts (siehe `docs/development/test-database-strategy.md`). Sie testen SQL-Korrektheit, Typumwandlung und Randfälle, die In-Memory-Doubles nicht abdecken können.
 
 ## Fehlerbehandlung
 
 - Bei Verletzungen von Business-Invarianten benannte Domain-Exceptions werfen (`ItemAlreadyExistsException`, `ItemNotFoundException`).
 - Domain-Exceptions an der HTTP-Fehlergrenze auf Problem Details abbilden, nicht innerhalb von Use-Cases.
+- Einen Mapping-Eintrag in `src/Error/ErrorHandlerMiddleware.php` oder im entsprechenden Error-Handler hinzufügen.
 - Keine SQL-Fehler, Stack Traces oder internen Kennungen in Fehlerantworten offenlegen.
 
 ## Nicht-Ziele
@@ -292,10 +347,15 @@ docker compose run --rm app composer test:database:mysql
 - CQRS, Event Sourcing oder Saga-Muster im ersten Durchgang.
 - Dependency Injection per Reflection oder Annotationen.
 - Service-Locator-Aufrufe innerhalb von Use-Cases oder Domain-Objekten.
+- Geschäftslogik in Middleware oder Router-Callbacks.
 
 ## Verwandte Dokumentation
 
 - Coding-Standards: `docs/development/coding-standards.md`
+- Richtlinie zur Request-Validierung: `docs/development/request-validation.md`
+- Datenbankadapter-Grenzen: `src/Database/`
 - Datenbanktest-Strategie: `docs/development/test-database-strategy.md`
+- Dependency-Injection-Richtlinie: `docs/development/dependency-injection.md`
 - Endpoint-Scaffold-Workflow: `docs/development/endpoint-scaffold.md`
 - Client-Projekt-Startanleitung: `docs/development/client-project-start.md`
+- GitHub Issue: `#182`

@@ -145,7 +145,7 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 |---|---|
 | Zufällige (nicht deterministische) Zuweisung | Derselbe Benutzer erhält möglicherweise bei jedem Aufruf eine andere Variante; das Nutzungserlebnis wird inkonsistent |
 | Kein `UNIQUE(experiment_id, user_id)` | Gleichzeitige Zuweisungen erzeugen doppelte Zeilen; Benutzer landet in mehreren Varianten |
-| Zuweisung im Status `draft` oder `stopped` erlauben | Draft-Experimente haben keine gültigen Varianten; gestoppte Experimente sollten keine neuen Daten sammeln |
+| Zuweisung im Status `draft` oder `stopped` erlauben | Draft-Experimente haben möglicherweise noch nicht ihre endgültigen Varianten; gestoppte Experimente sollten keine neuen Daten sammeln |
 | Rückwärtsgerichtete Statusübergänge erlauben | `stopped → active` öffnet ein abgeschlossenes Experiment wieder; historische Daten werden verfälscht |
 | Keine Gewichtsvalidierung (0 erlauben) | Ein Gesamtgewicht von 0 führt bei der Bucket-Berechnung zu einer Division durch null |
 | CVR in der Anwendung aus allen Zeilen berechnen | Erfordert, dass alle Zeilen abgerufen und in einer Schleife verarbeitet werden; stattdessen `GROUP BY`-SQL-Aggregation verwenden |

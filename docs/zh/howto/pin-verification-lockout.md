@@ -113,7 +113,7 @@ public function verify(int $id, string $pin): string
 
 **重要**：锁定检查必须在尝试之前进行。如果在尝试之后检查，触发锁定的最后一次尝试可能会通过。
 
-## 管理员密钥故障关闭（VULN-H / ATK-03）
+## 管理员密钥 fail-closed（失败即拒绝）（VULN-H / ATK-03）
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -248,6 +248,6 @@ public function toAdminArray(): array
 ## 相关指南
 
 - [账户锁定](account-lockout.md) — 按账户统计失败次数、423 设计
-- [OTP 认证系统](otp-authentication.md) — 相同的锁定模式（只有最新 OTP 有效）
+- [OTP 认证系统](otp-authentication.md) — 类似的锁定模式（只有最新 OTP 有效）
 - [Webhook 签名验证](webhook-signature.md) — `hash_equals()` 模式
 - [数字验证码](numeric-verification-code.md) — 6 位验证码的生成与验证流程

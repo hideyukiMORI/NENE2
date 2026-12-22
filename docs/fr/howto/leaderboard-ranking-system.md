@@ -1,4 +1,4 @@
-# Comment construire un classement (système de ranking) avec NENE2
+# Comment construire un leaderboard (système de classement) avec NENE2
 
 Ce guide explique comment construire un leaderboard où les utilisateurs soumettent des scores, voient les classements et vérifient leur propre rang. Seul le meilleur score par utilisateur et par leaderboard est conservé.
 

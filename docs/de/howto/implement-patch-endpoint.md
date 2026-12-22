@@ -86,7 +86,7 @@ Das ist notwendig, weil `JsonRequestBodyParser` JSON-Arrays ablehnt (Details in 
 
 ## 4. PATCH-Felder validieren
 
-Nur die **vorhandenen** Felder validieren. Fehlende Felder überspringen — sie bleiben unverändert. Nullable-Parameter in der Repository-Signatur verwenden, um die Absicht explizit zu machen:
+Nur die **vorhandenen** Felder validieren. Fehlende Felder überspringen — sie bleiben unverändert. Nullable-Parameter in der Repository-Signatur verwenden, wobei `null` „vorhandenen Wert beibehalten“ bedeutet (diese Variante kann ein Feld nicht mit einem expliziten `null` leeren):
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);

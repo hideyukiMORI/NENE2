@@ -1,6 +1,6 @@
 # How-to: Geolocation API
 
-> **FT-Referenz**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine-Distanzberechnung, Koordinatenvalidierung (lat ±90, lng ±180), Nearby-Suche mit Bounding-Box-Vorfilter, Begrenzung auf den maximalen Radius (20.000 km), Guard gegen invertierte Bounding Boxes, ATK-01–12 alle BLOCKED, 25 Tests / 40 Assertions bestanden.
+> **FT-Referenz**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine-Distanzberechnung, Koordinatenvalidierung (lat ±90, lng ±180), Nearby-Suche mit Bounding-Box-Vorfilter, Begrenzung auf den maximalen Radius (20.000 km), Guard gegen invertierte Bounding Boxes, ATK-01–12 alle BLOCKED, 25 Tests / 40 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Orts-/Standort-API mit Koordinatenvalidierung, Proximity-Suche (nearby) und Bounding-Box-Suche aufgebaut wird.
 
@@ -107,7 +107,7 @@ public function boundingBox(float $lat, float $lng, float $radiusKm): array
 ```
 
 Zwei-Phasen-Suche:
-1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — schneller Vorfilter mit Index.
+1. SQL `WHERE lat BETWEEN min AND max AND lng BETWEEN min AND max` — schneller Vorfilter (bei großen Tabellen einen Index auf die Koordinatenspalten setzen).
 2. PHP Haversine für exakte Distanzprüfung — filtert Ecken der Bounding Box heraus.
 
 `clampRadius()` begrenzt den Radius auf 20.000 km (halber Erdumfang), sodass ein beliebig großer Radius keinen Absturz verursachen kann.
@@ -143,7 +143,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 
 ---
 
-## ATK Assessment — Cracker-Mindset Attack Test
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — SQL-Injection im name-Feld 🚫 BLOCKED
 
@@ -256,7 +256,7 @@ Invertierte Bounding Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 | Anti-Muster | Risiko |
 |---|---|
 | Keine Koordinaten-Bereichsvalidierung | `latitude=999` wird akzeptiert; Haversine gibt NaN oder bedeutungslose Distanz zurück |
-| `"NaN"`-String als Koordinate akzeptieren | `is_numeric("NaN")` ist in PHP false, aber `(float)"NaN"` ist `NAN`; immer zuerst `is_numeric()` prüfen |
+| `"NaN"`-String als Koordinate akzeptieren | `is_numeric("NaN")` ist in PHP false, aber `(float)"NaN"` ist `0.0`, was wie eine gültige Koordinate aussieht; immer zuerst `is_numeric()` prüfen |
 | Kein Limit für den Radius | `radius_km=999999999` löst einen Full-Table-Scan aus; DoS durch teure Bounding-Box-Abfrage |
 | Bounding-Box-Vorfilter überspringen | Haversine wird für alle Zeilen berechnet; O(n) bei jeder Nearby-Abfrage |
 | Invertierte Bounding Box erlauben | `min_lat > max_lat` gibt stillschweigend leere Ergebnisse zurück oder verursacht unerwartetes Verhalten |

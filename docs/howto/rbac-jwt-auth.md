@@ -158,12 +158,12 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-01 — Role elevation via forged JWT claim 🛡️ SAFE
 
 **Threat**: Attacker creates a JWT with `"role": "admin"` and signs it with a random secret.
-**Defense**: `LocalBearerTokenVerifier` validates the HMAC-HS256 signature against the server secret. A mismatched secret causes `TokenVerificationException` → 401.
+**Defense**: `LocalBearerTokenVerifier` validates the HS256 signature against the server secret. A mismatched secret causes `TokenVerificationException` → 401.
 **Result**: SAFE — signature verification prevents claim forgery.
 
 ---
 
-### V-02 — Timing attack via email enumeration on login 🛡️ SAFE
+### V-02 — Email enumeration via timing attack on login 🛡️ SAFE
 
 **Threat**: Attacker sends login requests for unknown vs known emails and measures response time to enumerate valid accounts.
 **Defense**: For unknown emails, `password_verify()` is called against a dummy Argon2id hash (same cost parameters). Both paths take ~200ms. The login failure message is identical for an unknown email and a wrong password.
@@ -179,7 +179,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-04 — Role downgrade by modifying JWT payload (without re-signing) 🛡️ SAFE
+### V-04 — Role elevation by modifying JWT payload (without re-signing) 🛡️ SAFE
 
 **Threat**: Attacker base64-decodes the JWT payload, changes `"role": "user"` to `"role": "admin"`, re-encodes it, and submits it with the original signature.
 **Defense**: JWT signature covers the header + payload. Modifying the payload invalidates the signature → `TokenVerificationException` → 401.
@@ -259,7 +259,7 @@ Argon2id hashing, HMAC-signed JWTs, the `Role::tryFrom()` guard, and parameteriz
 
 | Anti-pattern | Risk |
 |---|---|
-| Store role in DB and look up on every request | Extra DB query per request; role change requires token revocation logic |
+| Store role in DB and look up on every request | Extra DB query per request (although role changes then take effect immediately) |
 | Use `Role::from()` instead of `Role::tryFrom()` | Unknown role strings throw `ValueError` — 500 instead of 403 |
 | Return 403 for unauthenticated requests | Misleads clients — 403 should mean "authenticated but forbidden," not "not logged in" |
 | Return 401 for wrong-role access | Client may attempt re-login instead of showing "access denied" |

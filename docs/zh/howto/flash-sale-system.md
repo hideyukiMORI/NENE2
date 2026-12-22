@@ -63,7 +63,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-将 `starts_at` / `ends_at` 存储为 ISO 8601 字符串。字符串比较对 ISO 8601 有效，因为该格式的字典序与时间顺序一致。
+将 `starts_at` / `ends_at` 存储为 ISO 8601 字符串。只要所有值使用相同的 UTC 偏移量，字符串比较对 ISO 8601 就有效，因为此时该格式的字典序与时间顺序一致。
 
 ---
 
@@ -97,7 +97,7 @@ if ($purchased >= $sale['quantity']) {
 
 ---
 
-## 每用户一次购买——UNIQUE 约束
+## 每个用户限购一次——UNIQUE 约束
 
 `UNIQUE (sale_id, user_id)` 在 DB 层面防止重复。`DatabaseConstraintException` 映射为 409：
 

@@ -1,6 +1,6 @@
 # 操作指南：动态排序与过滤——ORDER BY 注入防护
 
-> **FT 参考**：FT341（`NENE2-FT/sortlog`）——通过白名单防止 SQL ORDER BY 注入的动态排序/过滤 API，状态过滤白名单，ReDoS 免疫的 O(n) 校验，40+ 个测试覆盖 VULN-A 至 VULN-L 及 ATK-01 至 ATK-12，全部通过。
+> **FT 参考**：FT341（`NENE2-FT/sortlog`）——通过白名单防止 SQL ORDER BY 注入的动态排序/过滤 API，状态过滤白名单，ReDoS 免疫的 O(n) 校验，40+ 个测试覆盖 VULN-A 至 VULN-L 及 ATK-01 至 ATK-12，全部 PASS。
 
 本指南演示如何安全地实现可排序、可过滤的列表端点。由于 SQL 中的 `ORDER BY` 不能使用参数化占位符，列名和排序方向必须在插值前针对严格白名单进行校验。
 
@@ -82,7 +82,7 @@ public function parseStatus(?string $status): ?string
 
 **为什么用 `in_array()` 而非正则表达式：**
 - `in_array($v, $list, true)` 是 O(n)——对 ReDoS 免疫
-- 对攻击者控制的 50 字符载荷使用 `/^[a-z_]+$/` 正则可能导致灾难性回溯
+- `/^[a-z_]+$/` 这样的正则只检查字符，因此会接受 `password` 等未知列名；对攻击者控制的载荷使用更复杂的正则还可能导致灾难性回溯
 - 第三个参数（`true`）启用严格的类型安全比较
 
 ### 大小写敏感性
@@ -181,9 +181,9 @@ GET /articles?limit=50                         → 200
 | 反模式 | 风险 |
 |--------|------|
 | 直接插值 `?sort=`：`ORDER BY $sort` | SQL 注入——攻击者完全控制 `ORDER BY` 子句 |
-| 仅用正则 `/^[a-z_]+$/` 校验 | 50+ 字符载荷导致 ReDoS；允许 `password` 等未知列名 |
+| 仅用正则 `/^[a-z_]+$/` 校验 | 允许 `password` 等未知列名 |
 | 大小写不敏感比较（`strcasecmp`） | `ORDER BY CREATED_AT` 是有效 SQL，但绕过了大小写敏感测试 |
 | 将 `ORDER BY $sort` 参数化为绑定值 | 大多数 DB 驱动静默地将其视为字面量或抛出错误 |
 | 只校验 `sort`，不校验 `order` 方向 | `order=asc; UNION SELECT ...` 绕过列检查 |
 | 在 PSR-7 解析后信任 `sort[]` 数组 | 发生数组注入时，`implode(', ', $sort)` 会产生多列 ORDER BY |
-| 省略 `status` 过滤白名单 | `status=admin' OR '1'='1` 变为 `WHERE status = 'admin' OR '1'='1'` |
+| 省略 `status` 过滤白名单 | 如果直接插值，`status=admin' OR '1'='1` 会变为 `WHERE status = 'admin' OR '1'='1'` |

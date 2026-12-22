@@ -1,6 +1,6 @@
 # 操作指南：内容举报系统
 
-> **FT 参考**：FT289（`NENE2-FT/reportlog`）——内容举报：采用允许列表限定的举报理由（ReportReason 枚举），`UNIQUE(reporter_id, article_id)` 配合重复举报时幂等返回 200，pending→resolved/dismissed 状态机，仅审核员可列出/解决/驳回，数据库层面 CHECK 约束，32 个测试 / 58 个断言全部通过。
+> **FT 参考**：FT289（`NENE2-FT/reportlog`）——内容举报：采用允许列表限定的举报理由（ReportReason 枚举），`UNIQUE(reporter_id, article_id)` 配合重复举报时幂等返回 200，pending→resolved/dismissed 状态机，仅审核员可列出/解决/驳回，数据库层面 CHECK 约束，32 个测试 / 58 个断言 PASS。
 
 本指南展示如何构建内容举报系统，让用户可以标记内容，审核员可以审查和解决举报。
 
@@ -130,7 +130,7 @@ if (!$isModerator && !$isReporter) {
 
 举报者可以查看自己的举报以跟踪状态。审核员可以看到所有举报。
 
-## 带审计跟踪的解决
+## 处理举报并保留审计跟踪
 
 ```php
 $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $note);

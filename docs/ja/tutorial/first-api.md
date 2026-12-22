@@ -40,7 +40,7 @@ Node.js プロジェクトでの `mkdir my-app && cd my-app` と同じです。
 
 ```bash
 composer init --name="yourname/my-api" --no-interaction
-composer require hideyukimori/nene2:^0.4
+composer require hideyukimori/nene2:^1.5
 ```
 
 `composer require` は `npm install` の PHP 版です。NENE2 とその依存パッケージを `vendor/` にダウンロードします。
@@ -67,7 +67,7 @@ DB_ADAPTER=sqlite
 EOF
 ```
 
-`.env` は Node.js と同じように動作します。フレームワークが起動時に自動的に読み込みます。
+`.env` は Node.js と同じように動作します。NENE2 の設定ローダーが読み込みますが、ステップ 4 の最小限のフロントコントローラーはまだ設定を読み込みません。
 
 ---
 
@@ -118,7 +118,7 @@ echo $response->getBody();
 
 **主な行の説明**:
 
-- `require .../vendor/autoload.php` — インストール済みパッケージを読み込む（JS の `import` 相当）
+- `require .../vendor/autoload.php` — インストール済みパッケージをすべて利用可能にする（JS の `import` に近い）
 - `$psr17 = new Psr17Factory()` — HTTP オブジェクトファクトリを生成する（リクエストやレスポンスのビルダーのようなもの）
 - `RuntimeApplicationFactory` — ミドルウェアパイプライン全体を組み立てる
 - `routeRegistrars` — 独自のルートを追加する場所（詳しくは HOWTO ドキュメントを参照）
@@ -169,7 +169,7 @@ curl http://localhost:8080/health
 ```json
 {
     "status": "ok",
-    "service": "My API"
+    "service": "NENE2"
 }
 ```
 
@@ -190,7 +190,8 @@ curl http://localhost:8080/missing
     "type": "https://nene2.dev/problems/not-found",
     "title": "Not Found",
     "status": 404,
-    "instance": "/missing"
+    "instance": "/missing",
+    "detail": "The requested resource was not found."
 }
 ```
 
@@ -210,7 +211,7 @@ HTTP リクエスト
   → ErrorHandlerMiddleware   未処理例外をキャッチ
   → RequestSizeLimitMiddleware 過大なペイロードを拒否
   → Router                   /hello → ハンドラーにマッチ
-  → your handler             {"message": "Hello, world!"} を返す
+  → your handler             {"message": "Hello, world!", "status": "ok"} を返す
 HTTP レスポンス
 ```
 
@@ -222,7 +223,7 @@ HTTP レスポンス
 
 - **パスパラメーターを追加する**（`/hello/{name}` など）: [カスタムルートを追加する](../howto/add-custom-route.md) を参照
 - **データベースに接続する**: [DB 付きエンドポイントを追加する](../howto/add-database-endpoint.md) を参照
-- **完全な API ドキュメントを見る**: サーバーを起動して `http://localhost:8080/openapi.php` を開く
+- **完全な API ドキュメントを見る**: NENE2 リポジトリをクローンしてサーバーを起動し、`http://localhost:8200/openapi.php` を開く
 
 ---
 
@@ -250,7 +251,7 @@ services:
 コンテナ内で Composer と NENE2 をインストールします:
 
 ```bash
-docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^0.4"
+docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^1.5"
 ```
 
 上記のステップ 3〜4 に従って `.env` と `public/index.php` を作成してから:

@@ -1,6 +1,6 @@
 # 操作指南：愿望清单 API（VULN-A~L 安全评估）
 
-本指南演示一个个人愿望清单 API，它支持完整的 CRUD 和管理员特权访问，并进行了涵盖 VULN-A 至 VULN-L 的安全加固。
+本指南演示一个个人愿望清单 API，它支持完整的 CRUD 和管理员特权访问，并进行了涵盖 VULN-A 至 VULN-L 中部分检查项的安全加固。
 
 ## 模式概述
 
@@ -35,7 +35,7 @@ $this->pdo->prepare(
 )->execute([':uid' => $userId, ':title' => $title, ...]);
 ```
 
-## VULN-B：大量赋值
+## VULN-B：批量赋值
 
 `update()` 处理器维护显式的字段允许列表。客户端发送的 `user_id`、`created_at` 或 `id` 等字段会被静默忽略：
 
@@ -48,7 +48,7 @@ foreach ($allowed as $field) {
 
 ## VULN-C：IDOR
 
-非所有者的读取和删除返回 404（而非 403）以隐藏资源是否存在：
+非所有者的读取、更新和删除返回 404（而非 403）以隐藏资源是否存在：
 
 ```php
 if (!$isAdmin && (int) $wish['user_id'] !== $uid) {

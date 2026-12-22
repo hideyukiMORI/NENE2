@@ -231,8 +231,7 @@ jamais, car les routes du framework sont vérifiées en premier.
 | `/examples/protected` | GET | Exemple d'endpoint protégé (quand JWT est configuré) |
 
 Si votre application a besoin d'une page d'accueil, utilisez un chemin différent (par exemple
-`/welcome`, `/home`) ou servez le HTML via la réponse de smoke test du framework en enregistrant un
-health check.
+`/welcome`, `/home`).
 
 ---
 

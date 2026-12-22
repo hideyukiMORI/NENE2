@@ -49,7 +49,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ---
 
-## Ordre des routes : statiques avant paramétrisées
+## Ordre des routes : statiques avant paramétrées
 
 Le routeur évalue les routes dans l'ordre d'enregistrement. Un chemin statique comme `/events/by-property` doit être enregistré **avant** la route paramétrée `/events/{id}`, sinon le segment `by-property` serait capturé comme `{id}` :
 
@@ -101,7 +101,7 @@ GROUP BY strftime('%Y-%m-%d', occurred_at)
 ORDER BY day ASC
 ```
 
-`strftime('%Y-%m-%d', ...)` tronque une chaîne datetime ISO 8601 à sa composante date. Cela fonctionne dans SQLite quand `occurred_at` est stocké en UTC (ex. `2026-05-27T09:00:00Z`). Les heures stockées avec des offsets non-UTC seront regroupées selon leur chaîne brute, sans conversion en heure locale — normaliser en UTC à l'écriture si les limites de journée ont de l'importance.
+`strftime('%Y-%m-%d', ...)` tronque une chaîne datetime ISO 8601 à sa composante date. Cela fonctionne dans SQLite quand `occurred_at` est stocké en UTC (ex. `2026-05-27T09:00:00Z`). Les heures stockées avec des offsets non-UTC sont converties en UTC avant le regroupement, et non en heure locale — normaliser en UTC à l'écriture si les limites de journée ont de l'importance.
 
 ---
 
@@ -132,7 +132,7 @@ Comme le champ est du texte libre, la couche analytique n'est pas couplée au mo
 
 ---
 
-## Repli de plage de dates par défaut
+## Plage de dates par défaut
 
 Les endpoints d'agrégation acceptent les paramètres de requête `?from=` et `?to=`. Quand ils sont omis, les valeurs par défaut couvrent une très large plage :
 
@@ -170,7 +170,7 @@ Trois index couvrent les trois formes principales de requête :
 Les requêtes `json_extract()` sur `properties` ne peuvent pas utiliser d'index dans SQLite sans colonne générée. Pour le filtrage de propriétés à fort volume, envisager d'ajouter une colonne générée :
 
 ```sql
-ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) STORED;
+ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) VIRTUAL;
 CREATE INDEX idx_events_prop_path ON events(prop_path);
 ```
 
@@ -186,7 +186,7 @@ $properties = isset($body['properties']) && is_array($body['properties'])
     : '{}';
 ```
 
-`is_array($body['properties'])` rejette les scalaires et tableaux JSON (qui se décoderaient en tableau PHP mais ne sont pas un objet). Stocker avec `JSON_THROW_ON_ERROR` garantit que les échecs d'encodage remontent sous forme d'exceptions plutôt que d'un `false` silencieux.
+`is_array($body['properties'])` rejette les scalaires JSON, mais pas les tableaux JSON (qui se décodent eux aussi en tableau PHP). Stocker avec `JSON_THROW_ON_ERROR` garantit que les échecs d'encodage remontent sous forme d'exceptions plutôt que d'un `false` silencieux.
 
 À la sérialisation, les propriétés sont décodées en tableau PHP et intégrées comme objet imbriqué dans la réponse :
 

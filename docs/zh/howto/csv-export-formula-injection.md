@@ -53,7 +53,7 @@ function neutralizeCsvCell(string $value): string
 
 ---
 
-## 3. 与 RFC 4180 引用规则结合
+## 3. 与 RFC 4180 引号规则结合
 
 中和处理只解决公式问题；你仍然需要正确地用引号包裹字段，以便包含逗号、引号或换行符的值不破坏列结构（这是另一种注入向量）。让 `fputcsv` 来做，并用 `escape=""` 以获得严格的 [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) 行为（不进行反斜杠转义）：
 
@@ -101,7 +101,7 @@ return $responseFactory->createResponse(200)
 - **`filename` 净化** — 插入用户可控的名称之前，务必先剥离 `\r`、`\n` 和 `"`；否则它会成为头部注入向量。
 - **BOM（`\u{FEFF}`）** — 可选；让 Excel 正确地以 UTF-8 打开。它不影响注入防御。
 
-把中和处理保留在导出层（一个小的 `CsvWriter` 值对象）里，不要散落在各个处理器中——这样同一项保证就能覆盖每一个导出端点。
+把中和处理保留在导出层（一个小的 `CsvWriter` 类）里，不要散落在各个处理器中——这样同一项保证就能覆盖每一个导出端点。
 
 ---
 
@@ -142,7 +142,7 @@ return $responseFactory->createResponse(200)
 
 ---
 
-### V-06 — 通过逗号 / 引号 / 换行符的列断裂 ✅ SAFE
+### V-06 — 逗号 / 引号 / 换行符导致的列错位 ✅ SAFE
 
 **风险**：像 `a,b` 这样的值或内嵌的 `"`/换行符会把数据挪到错误的列（结构性注入）。
 **发现**：SAFE — `fputcsv(..., escape: '')` 应用 RFC 4180 引号规则（`"a,b"`、`"he said ""hi"""`）。

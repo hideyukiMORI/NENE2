@@ -8,27 +8,27 @@ related: [content-reporting, comment-thread]
 
 # Content Report & Moderation
 
-コンテンツ（記事）の通報・モデレーションシステムの実装ガイド。
-RBAC（ロールベースアクセス制御）・IDOR 防止・冪等通報・一方向ステータス遷移を解説する。
+Implementation guide for a content (article) reporting and moderation system.
+It covers RBAC (role-based access control), IDOR prevention, idempotent reports, and one-way status transitions.
 
-## 概要
+## Overview
 
-- ユーザーが記事を通報（冪等: 同じ記事を再通報しても 200）
-- モデレーターのみが通報一覧を参照・解決・却下できる
-- 通報者は自分の通報のみ参照可能（IDOR 防止）
-- ステータスは `pending → resolved / dismissed` の一方向のみ
+- Users report articles (idempotent: reporting the same article again returns 200)
+- Only moderators can list, resolve, and dismiss reports
+- Reporters can view only their own reports (IDOR prevention)
+- Status moves one way only: `pending → resolved / dismissed`
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| `POST` | `/reports` | 記事を通報（冪等） |
-| `GET` | `/reports` | 通報一覧（モデレーター専用） |
-| `GET` | `/reports/{id}` | 通報詳細（自分の通報 or モデレーター） |
-| `PUT` | `/reports/{id}/resolve` | 通報を解決（モデレーター専用） |
-| `PUT` | `/reports/{id}/dismiss` | 通報を却下（モデレーター専用） |
+| `POST` | `/reports` | Report an article (idempotent) |
+| `GET` | `/reports` | List reports (moderators only) |
+| `GET` | `/reports/{id}` | Get a report (your own report or moderator) |
+| `PUT` | `/reports/{id}/resolve` | Resolve a report (moderators only) |
+| `PUT` | `/reports/{id}/dismiss` | Dismiss a report (moderators only) |
 
-## データベース設計
+## Database Schema
 
 ```sql
 CREATE TABLE users (
@@ -59,10 +59,10 @@ CREATE TABLE reports (
 );
 ```
 
-`UNIQUE (reporter_id, article_id)` が冪等追加の基盤。
-`CHECK` 制約で有効なステータス・通報理由をDB層で保証。
+`UNIQUE (reporter_id, article_id)` is the foundation of the idempotent add.
+The `CHECK` constraints guarantee valid statuses and report reasons at the DB layer.
 
-## 冪等通報
+## Idempotent Reporting
 
 ```php
 $existing = $this->repository->findReportByReporterAndArticle($actorId, $articleId);
@@ -76,9 +76,9 @@ $report = $this->repository->findReportById($id);
 return $this->responseFactory->create($this->formatReport($report ?? []), 201);
 ```
 
-戻り値 `201` = 新規通報、`200` = 既存通報（呼び出し元がステータスで判別）。
+`201` = new report, `200` = existing report (the caller distinguishes them by status).
 
-## RBAC — ロールチェック
+## RBAC — Role Check
 
 ```php
 $actor = $this->repository->findUserById($actorId);
@@ -87,9 +87,9 @@ if ($actor === null || $actor['role'] !== 'moderator') {
 }
 ```
 
-モデレーター専用エンドポイントはハンドラー先頭でロールを検証する。
+Moderator-only endpoints verify the role at the top of the handler.
 
-## IDOR 防止
+## IDOR Prevention
 
 ```php
 $isModerator = $actor !== null && $actor['role'] === 'moderator';
@@ -100,10 +100,10 @@ if (!$isModerator && !$isReporter) {
 }
 ```
 
-`GET /reports/{id}` は「自分の通報」か「モデレーター」だけが参照可能。
-`reporter_id` はリクエストボディから取得せず、常に `X-User-Id` ヘッダーから設定する。
+`GET /reports/{id}` is accessible only to the report's own reporter or a moderator.
+`reporter_id` is never taken from the request body; it is always set from the `X-User-Id` header.
 
-## ステータス遷移（一方向）
+## Status Transitions (One-Way)
 
 ```php
 if ($report['status'] !== 'pending') {
@@ -114,32 +114,32 @@ if ($report['status'] !== 'pending') {
 }
 ```
 
-`resolved` や `dismissed` に一度遷移した通報は再操作できない。
-DB の `CHECK` 制約がアプリ層のバリデーション漏れをバックアップする。
+Once a report has moved to `resolved` or `dismissed`, it cannot be acted on again.
+The DB `CHECK` constraint backs up any validation missed in the application layer.
 
-## パスパラメータ取得
+## Reading Path Parameters
 
-NENE2 Router は path params を `nene2.route.parameters` 属性に格納する。
+The NENE2 Router stores path params in the `nene2.route.parameters` attribute.
 
 ```php
-// 正しい取得方法
+// Correct way to read it
 $id = (int) Router::param($request, 'id');
 
-// NG（直接 getAttribute('id') では取得できない）
+// Wrong (getAttribute('id') cannot read it directly)
 $id = (int) $request->getAttribute('id');
 ```
 
-## reporter_id のセキュリティ
+## reporter_id Security
 
 ```php
-// createReport: actorId は X-User-Id ヘッダーから確定済み
+// createReport: actorId is already determined from the X-User-Id header
 $id = $this->repository->createReport($actorId, $articleId, $reason, $details, date('c'));
 ```
 
-`reporter_id` はリクエストボディの `reporter_id` フィールドを無視し、
-認証された `X-User-Id` を使用する。これにより他ユーザーへのなりすましを防ぐ。
+Any `reporter_id` field in the request body is ignored,
+and the authenticated `X-User-Id` is used instead. This prevents impersonation of other users.
 
-## POST /reports レスポンス例
+## POST /reports Response Example
 
 ```json
 {
@@ -156,7 +156,7 @@ $id = $this->repository->createReport($actorId, $articleId, $reason, $details, d
 }
 ```
 
-## PUT /reports/{id}/resolve レスポンス例
+## PUT /reports/{id}/resolve Response Example
 
 ```json
 {
@@ -173,7 +173,7 @@ $id = $this->repository->createReport($actorId, $articleId, $reason, $details, d
 }
 ```
 
-## GET /reports レスポンス例（モデレーター）
+## GET /reports Response Example (Moderator)
 
 ```json
 {

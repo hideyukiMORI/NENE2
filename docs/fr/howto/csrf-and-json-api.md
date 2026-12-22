@@ -84,7 +84,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 }
 ```
 
-L'enregistrer après CORS dans la pile de middleware (voir section 5 de CLAUDE.md pour l'ordre).
+L'enregistrer après CORS dans la pile de middleware (voir la section de `CLAUDE.md` sur l'ordre des middlewares).
 
 ### Option 3 : Token CSRF
 

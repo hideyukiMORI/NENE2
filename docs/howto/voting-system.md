@@ -143,7 +143,7 @@ Returns `null` when the user has not voted (or toggled their vote off).
 |---|---|
 | One vote per user per item | `UNIQUE (user_id, item_id)` DB constraint |
 | Invalid direction rejected | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
-| Unknown user/item | Returns 404 — no leaking of resource existence |
+| Unknown user/item | Returns 404 |
 | Toggle safety | Checks current vote before DELETE/UPDATE |
 
 ## Route Summary

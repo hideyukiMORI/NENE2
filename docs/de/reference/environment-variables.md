@@ -18,13 +18,13 @@ Setzen Sie diese in `.env` (von phpdotenv geladen) oder exportieren Sie sie vor 
 |---|---|---|---|
 | `NENE2_MACHINE_API_KEY` | string | *(leer — deaktiviert)* | API-Schlüssel, der im `X-NENE2-API-Key`-Header für Machine-Client-Endpunkte erwartet wird. Leer lassen, um den Machine-Key-Pfad zu deaktivieren. |
 | `NENE2_LOCAL_JWT_SECRET` | string | *(leer — deaktiviert)* | HS256-Geheimnis (HMAC-SHA256), das von `LocalBearerTokenVerifier` verwendet wird. Aktiviert die Bearer-JWT-Prüfung für `GET /examples/protected` und schützt die Schreib-Tools des lokalen MCP-Servers. Leer lassen, um die JWT-Authentifizierung zu deaktivieren und nur lesenden MCP-Zugriff zuzulassen. Bei Auflösung über `Nene2\Auth\GuardedJwtSecretResolver` führt ein leerer Wert zum Abbruch (fail-closed), sofern nicht das unten beschriebene Opt-in für das Entwicklungsgeheimnis gesetzt ist (in der Produktion wird das Opt-in ignoriert). |
-| `NENE2_ALLOW_DEV_SECRET` | boolean (strikt) | `false` | Opt-in für das Entwicklungsgeheimnis, das von `Nene2\Auth\GuardedJwtSecretResolver` ausgewertet wird (verfügbar als `AppConfig::$allowDevSecret`). Akzeptiert **nur** `1`, `true` oder `yes` (Groß-/Kleinschreibung und umgebende Leerzeichen werden ignoriert); jeder andere Wert — auch ein Tippfehler — gilt als nicht aktiviert. Wenn `NENE2_LOCAL_JWT_SECRET` in einer `local`/`test`-Umgebung nicht gesetzt ist, erlaubt dies das vom Produkt injizierte Entwicklungsgeheimnis. **In der Produktion ignoriert** — dort wird immer fail-closed abgebrochen. Siehe [ADR 0013](../adr/0013-guarded-jwt-secret-resolution.md). |
+| `NENE2_ALLOW_DEV_SECRET` | boolean (strikt) | `false` | Opt-in für das Entwicklungsgeheimnis, das von `Nene2\Auth\GuardedJwtSecretResolver` ausgewertet wird (verfügbar als `AppConfig::$allowDevSecret`). Akzeptiert **nur** `1`, `true` oder `yes` (Groß-/Kleinschreibung und umgebende Leerzeichen werden ignoriert); jeder andere Wert — auch ein Tippfehler — gilt als nicht aktiviert. Wenn `NENE2_LOCAL_JWT_SECRET` in einer `local`/`test`-Umgebung nicht gesetzt ist, erlaubt dies das vom Produkt injizierte Entwicklungsgeheimnis. **In der Produktion ignoriert** — dort wird immer fail-closed abgebrochen. Siehe [ADR 0013](../../adr/0013-guarded-jwt-secret-resolution.md). |
 
 ## Lokaler MCP-Server
 
 | Variable | Typ | Standard | Beschreibung |
 |---|---|---|---|
-| `NENE2_LOCAL_API_BASE_URL` | string | *(erforderlich)* | Basis-URL, an die der lokale MCP-Server API-Aufrufe weiterleitet (z. B. `http://app`). Erforderlich, wenn der MCP-Server in Docker Compose läuft. |
+| `NENE2_LOCAL_API_BASE_URL` | string | `http://localhost:8200` | Basis-URL, an die der lokale MCP-Server API-Aufrufe weiterleitet (z. B. `http://app`). Erforderlich, wenn der MCP-Server in Docker Compose läuft. |
 
 ## Datenbank
 

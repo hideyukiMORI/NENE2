@@ -6,7 +6,7 @@
 
 ## 定位
 
-本地 MCP 服务器可以暴露与已发布 OpenAPI 目录对应的读取和写入工具。设置了 `NENE2_LOCAL_JWT_SECRET` 时，写入工具需要 JWT。
+本地 MCP 服务器可以暴露与已发布 OpenAPI 目录对应的读取和写入工具。写入工具需要 JWT，并且仅在设置了 `NENE2_LOCAL_JWT_SECRET` 时可用。
 
 应使用：
 
@@ -17,7 +17,7 @@
 
 ## 首个本地服务器
 
-NENE2 包含一个仅限本地的 stdio MCP 服务器：
+NENE2 包含一个初始的、仅限本地的 stdio MCP 服务器：
 
 ```bash
 docker compose run --rm app php tools/local-mcp-server.php
@@ -35,7 +35,7 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://localhost:8200 app ph
 docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
 ```
 
-### write 工具的数据库前提条件
+### 写入工具的数据库前提条件
 
 读取工具（`getHealth`、`listExampleNotes`、`getExampleNoteById` 等）仅需要 `app` 容器。
 
@@ -56,7 +56,7 @@ docker compose run --rm app composer migrations:migrate
 
 工具从 `docs/mcp/tools.json` 加载。与 OpenAPI 对应的只读（`safety: read`）工具和写入（`safety: write`）工具都会对外提供。
 
-读取工具（`getHealth`、`getFrameworkSmoke`、`listExampleNotes`、`getExampleNoteById`）映射到 HTTP GET。调用参数会成为路径参数或查询字符串值。
+读取工具（如 `getHealth`、`getFrameworkSmoke`、`listExampleNotes` 和 `getExampleNoteById`）映射到 HTTP GET，但 `machineDatabasePreflight` 除外，它映射到 POST。调用参数会成为路径参数或查询字符串值。
 
 写入工具（`createExampleNote`、`updateExampleNoteById`、`deleteExampleNoteById`）分别映射到 HTTP POST、PUT 和 DELETE。路径参数的值取自调用参数，其余参数作为 JSON 请求体发送。
 
@@ -64,14 +64,16 @@ docker compose run --rm app composer migrations:migrate
 
 具体的本地 MCP 客户端配置示例见 `docs/integrations/local-mcp-client-configuration.md`。
 
-## 不应使用的内容
+服务器不得使用：
 
 - 直接访问生产数据库
 - 直接读取 `.env` 中的密钥
 - 用户的私有文件系统路径
 - 无法通过正常边界测试的隐藏应用行为
 
-## 本地工具允许的操作
+## 本地职责
+
+本地 MCP 服务器可以：
 
 - 读取已提交的 MCP 目录
 - 调用 `http://localhost:8200/` 和其他文档化的本地 API 路由
@@ -81,7 +83,20 @@ docker compose run --rm app composer migrations:migrate
 
 本地 MCP 服务器应让工具保持小巧、易于评审。如果某个工具需要业务行为，应优先添加应用 API 或为其编写文档。
 
-凭据：本地 MCP 服务器配置可以写出环境变量名，但不得包含凭据值。凭据应遵循 `docs/development/authentication-boundary.md`。不需要认证的本地工具不应假装需要凭据；需要凭据的工具应记录所需的权限范围（scope），而不是原始密钥值。
+## 凭据
+
+本地 MCP 服务器配置可以写出环境变量名，但不得包含凭据值。
+
+允许的示例：
+
+```text
+NENE2_LOCAL_API_BASE_URL=http://localhost:8200
+NENE2_LOCAL_MCP_API_KEY=<set outside the repository>
+```
+
+凭据应遵循 `docs/development/authentication-boundary.md`。
+
+不需要认证的本地工具不应假装需要凭据；需要凭据的工具应记录所需的权限范围（scope），而不是原始密钥值。
 
 ## 工具形式
 
@@ -100,7 +115,9 @@ docker compose run --rm app composer migrations:migrate
 
 ### 整数路径参数
 
-如果工具映射到具有 `{year}` 或 `{id}` 等整数参数的 OpenAPI 路径，则在 `inputSchema` 中将其声明为 `"type": "integer"`，并在 `tools/call` 参数中以 JSON 数字形式传递。如果 schema 指定为整数类型，`"2026"` 之类的字符串值会在适配器校验时被拒绝。完整的路径参数策略见 `docs/integrations/mcp-tools.md`。
+如果工具映射到具有 `{year}` 或 `{id}` 等整数参数的 OpenAPI 路径，则在 `inputSchema` 中将其声明为 `"type": "integer"`，并在 `tools/call` 参数中以 JSON 数字形式传递。
+
+如果 schema 指定为整数类型，`"2026"` 之类的字符串值会在适配器校验时被拒绝。完整的路径参数策略见 `docs/integrations/mcp-tools.md`。
 
 ## HTTP 行为
 
@@ -131,4 +148,11 @@ git diff --check
 
 不要将本地 MCP 服务器配置重用为生产配置。
 
-在引入生产 MCP 集成之前，应先在文档中写明：所有者、允许的环境、凭据和权限范围（scope）、审计字段、速率限制或防滥用措施、失败与回滚行为。
+在引入生产 MCP 集成之前，应先在文档中写明：
+
+- 所有者
+- 允许的环境
+- 凭据和权限范围（scope）
+- 审计字段
+- 速率限制或防滥用措施
+- 失败与回滚行为

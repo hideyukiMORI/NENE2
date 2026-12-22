@@ -1,6 +1,6 @@
 # 操作指南：数据导出 API
 
-> **FT 参考**：FT312（`NENE2-FT/exportlog`）——数据导出（GDPR 风格）：通过基于令牌的下载实现的异步 `pending→ready` 状态机，通过 `toPublicArray()` 排除 PII（password_hash 和 phone 从不出现在 GET 响应或导出载荷中），ARGON2ID 密码哈希，64 位十六进制导出令牌，过期导出返回 410 Gone，待处理时尝试下载返回 409，19 个测试 / 32 个断言全部通过。
+> **FT 参考**：FT312（`NENE2-FT/exportlog`）——数据导出（GDPR 风格）：通过基于令牌的下载实现的异步 `pending→ready` 状态机，通过 `toPublicArray()` 排除 PII（password_hash 和 phone 从不出现在 GET 响应或导出载荷中），ARGON2ID 密码哈希，64 位十六进制导出令牌，过期导出返回 410 Gone，待处理时尝试下载返回 409，19 个测试 / 32 个断言 PASS。
 
 本指南展示如何构建用户数据导出系统（GDPR 第 20 条可移植性），其中导出异步执行并受令牌保护，敏感的 PII 字段绝不会泄露。
 
@@ -130,7 +130,7 @@ if ($export->status !== 'ready') {
 | GET 响应中包含 `password_hash` | 密码哈希暴露；使离线破解成为可能 |
 | 无认证情况下 GET 响应包含 `phone` | PII 泄露；任何知道用户 ID 的人都能获取电话号码 |
 | 导出载荷包含 `password_hash` | GDPR 违规；导出是面向用户的数据可移植性文档 |
-| 使用 `PASSWORD_MD5` 或 `PASSWORD_DEFAULT` | 弱密码哈希；升级到 ARGON2ID |
+| 使用 MD5 或其他快速哈希 | 弱密码哈希；升级到 ARGON2ID |
 | 过期导出返回 404（而非 410） | 404 隐藏了"从未存在"和"已过期"的区别 |
 | 待处理下载返回 200 | 客户端认为导出已就绪；收到空或损坏的载荷 |
 | 短导出令牌（< 64 字符） | 可猜测的令牌；任何人都可以下载任何用户的导出 |

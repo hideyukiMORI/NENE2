@@ -135,7 +135,7 @@ return ['vote' => $current !== null ? $current->value : null];
 |---|---|
 | 1 ユーザー・1 アイテムにつき 1 票 | `UNIQUE (user_id, item_id)` DB 制約 |
 | 無効な方向を拒否 | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
-| 未知のユーザー/アイテム | 404 を返す — リソースの存在を明かさない |
+| 未知のユーザー/アイテム | 404 を返す |
 | トグルの安全性 | DELETE/UPDATE の前に現在の投票を確認する |
 
 ## ルートサマリー

@@ -96,7 +96,7 @@ Future typed config objects and loaders belong in `src/Config/`.
 
 `database/` contains migrations, seeds, and schema documentation for applications built with NENE2. The framework core should stay database-independent.
 
-The first migration tool candidate is Phinx, but no runner will be adopted until the database adapter layer is introduced. See `docs/development/database-migrations.md`.
+Phinx is the migration runner. See `docs/development/database-migrations.md`.
 
 ### `templates/` Contains Thin Server HTML Source
 
@@ -138,7 +138,6 @@ The official starter uses npm, the Active LTS release of Node.js, and a committe
 These directories may be added later when the need is concrete:
 
 - `examples/` for sample applications
-- `docs/openapi/` for API contracts
 - `bin/` for CLI entry points
 - `storage/` for local runtime output in application templates
 - `packages/` only if NENE2 becomes a true multi-package repository

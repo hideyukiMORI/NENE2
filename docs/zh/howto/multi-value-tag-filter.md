@@ -108,7 +108,7 @@ public function findByAllTags(array $tags): array
 
 `WHERE pt.tag IN (...)` 将结果缩小到至少有一个匹配标签的行。`GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` 只选择匹配**所有** N 个标签的帖子。
 
-**`CAST(? AS INTEGER)` 是必需的**：PDO 默认将所有参数绑定为字符串。在 SQLite 中，将 `COUNT(...)`（整数）与 `'2'`（字符串）比较在简单情况下可以正常工作，但显式类型转换更安全，也能表明意图。
+**`CAST(? AS INTEGER)` 是必需的**：PDO 默认将所有参数绑定为字符串。在 SQLite 中，`COUNT(...)`（整数）永远不等于 `'2'`（字符串），因此没有该类型转换，过滤器不会返回任何行。
 
 ---
 
@@ -191,7 +191,7 @@ $posts = $mode === 'any'
 
 ---
 
-## 水化：每帖子 N+1 查询
+## 水合（hydration）：每个帖子一次额外查询（N+1）
 
 ```php
 private function hydrateWithTags(array $row): Post
@@ -223,7 +223,7 @@ GROUP BY p.id
 ORDER BY p.created_at DESC
 ```
 
-然后在 PHP 中用 `explode(',', ...)` 分割 `tags_csv`。注意 SQLite 的 `GROUP_CONCAT` 在聚合内不带 `ORDER BY` 时不保证顺序（SQLite 3.39+ 支持 `GROUP_CONCAT` 内的 `ORDER BY`）。
+然后在 PHP 中用 `explode(',', ...)` 分割 `tags_csv`。注意 SQLite 的 `GROUP_CONCAT` 在聚合内不带 `ORDER BY` 时不保证顺序（SQLite 3.44+ 支持 `GROUP_CONCAT` 内的 `ORDER BY`）。
 
 ---
 

@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON events (type, id DESC);
 
 ## イベント種別許可リスト（VULN-B）
 
-イベント種別を厳密に許可リスト化することで、マスアサインメントと任意のイベントの注入を防止します:
+イベント種別を厳密に許可リスト化することで、任意のイベントの注入を防止します:
 
 ```php
 private const array ALLOWED_TYPES = [
@@ -101,14 +101,14 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 - **VULN-B**: `in_array(..., strict: true)` により許可リスト外のイベント種別をすべて拒否
 - **VULN-C**: IDOR に対しては 404 を返し、未認可の呼び出し元からフィードの存在を隠す
 - **VULN-D**: 管理者判定はフェイルクローズ — 管理者キーが空の場合、判定は常に false を返す
-- **VULN-F**: `is_array($payload)` でペイロードが常に JSON オブジェクトであることを保証（スカラーではない）
+- **VULN-F**: `is_array($payload)` でペイロードが常に JSON オブジェクトまたは配列であることを保証（スカラーではない）
 - **VULN-G**: `ctype_digit()` で `userId` パスパラメーターをガード
 - **VULN-I**: `clampInt()` で `limit`（1〜100）と `offset`（0〜MAX_INT）を制限
 
 ## セキュリティパターン
 
 - **`ctype_digit()`**: パスパラメーターの ReDoS セーフな整数バリデーション
-- **`is_array()`**: ペイロードは JSON オブジェクト（PHP の配列）でなければならない — 文字列、数値、null は不可
+- **`is_array()`**: ペイロードは JSON オブジェクトまたは配列（PHP ではどちらも配列）でなければならない — 文字列、数値、null は不可
 - **パラメーター化クエリ**: すべての SQL は `:named` パラメーターを使用 — 文字列連結なし
 - **`in_array(..., true)`**: 厳密な比較により、型変換を悪用した回避を防止
 
@@ -119,8 +119,8 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 | アンチパターン | リスク |
 |---|---|
 | 自由形式のイベント種別文字列を受け入れる | 制御されていない種別がフィードを汚染する。種別固有のクエリを構築しにくくなる |
-| JSON バリデーションなしで TEXT としてペイロードを保存する | スカラーや配列が下流のコンシューマーを壊す。`is_array($payload)` で JSON オブジェクトであることを保証する |
+| JSON バリデーションなしで TEXT としてペイロードを保存する | スカラーが下流のコンシューマーを壊す。`is_array($payload)` でスカラーを拒否する |
 | クエリ文字列の生の `limit` を信頼する | 上限がないため、大きなデータセットではフルテーブルスキャンが発生する |
-| `true` なしで `in_array($type, TYPES)` を使う | 緩い比較になり、一部の PHP バージョンでは `0 == 'post_created'` が true になる |
+| `true` なしで `in_array($type, TYPES)` を使う | 緩い比較になり、PHP 8.0 より前のバージョンでは `0 == 'post_created'` が true になる |
 | 他のユーザーのフィードへのアクセスに 403 を返す             | ユーザーの存在が明らかになる。ユーザー列挙を防ぐには 404 を使用する                      |
 | `user_id` のみのインデックス | 複合インデックスに `id DESC` がないと大きなフィードで ORDER BY が遅くなる |

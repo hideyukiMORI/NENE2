@@ -51,7 +51,7 @@ if (!is_int($amount) || $amount <= 0) {
 }
 ```
 
-`is_int()` lehnt Floats aus JSON ab (`1.5` ist in PHPs striktem Modus kein Int).
+`is_int()` lehnt Floats aus JSON ab (`1.5` wird zu einem PHP-Float dekodiert, nicht zu einem Int).
 
 ### Datum (ISO 8601-Format)
 
@@ -136,4 +136,4 @@ if (isset($body['amount'])) {
 | `amount` | `is_int() && > 0` | Lehnt Floats, 0 und negative Werte ab |
 | `date` | Round-Trip `Y-m-d`-Parse | Nur kanonisches ISO 8601 |
 | `category` | `in_array(strict: true)` | Verhindert Tippfehler und Injection |
-| `limit` / `offset` | `max(1, min(100, $limit))` | Verhindert DoS und SQL-Injection |
+| `limit` | `max(1, min(100, $limit))` | Verhindert DoS und SQL-Injection |

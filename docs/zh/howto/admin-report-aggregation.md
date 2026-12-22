@@ -66,7 +66,7 @@ if ($from !== null && $to !== null && $from > $to) {
 }
 ```
 
-## 限制截断
+## limit 上限约束
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -102,7 +102,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## 安全说明
 
-- 所有查询参数在使用前都会经过验证，因此通过 `from`/`to`/`limit` 进行的 SQL 注入尝试会被拒绝并返回 422。
+- 使用前，`from` 和 `to` 会经过验证（失败时返回 422），`limit` 会被转换为整数，因此通过这些参数进行的 SQL 注入尝试永远不会到达查询。
 - 商品名称和客户 ID 通过参数化查询存储，因此特殊字符和注入尝试都只会作为字面字符串保存。
 - `COALESCE(SUM(...), 0)` 防止在没有行匹配时汇总结果中出现 NULL。
 - limit 值会被截断到 `MAX_LIMIT`，以防过大的 `LIMIT` 值耗尽资源。

@@ -24,7 +24,7 @@ Content-Type: application/problem+json
 
 Un client qui connaît RFC 9457 peut afficher `title` et `status` pour toute erreur de toute API RFC 9457, sans connaître l'application en question. Les champs propres à l'application, comme `errors`, sont des extensions additives : ils ajoutent des détails sans casser les handlers génériques.
 
-### 2. `Content-Type: application/problem+json` est lisible par machine
+### 2. `Content-Type: application/problem+json` est lisible par une machine
 
 Quand une réponse porte `application/problem+json`, un client sait qu'il a reçu un objet d'erreur, et non un succès partiel. Cette distinction importe pour les outils MCP et les autres clients machine qui inspectent le Content-Type avant de désérialiser.
 
@@ -48,6 +48,11 @@ RFC 9457 (successeur de RFC 7807) est un standard IETF publié. L'utiliser signi
 | Contrats client stables | Plus verbeux que `{"error": "..."}` |
 | Modèle d'extension additif | Les clients doivent comprendre le standard de base |
 
-## Les URIs `nene2.dev`
+## Les URI `nene2.dev`
 
-Les URI `type` de NENE2 utilisent actuellement `https://nene2.dev/problems/...` comme URL de base provisoire. Avant la mise en production, la personne chargée du déploiement doit soit enregistrer `nene2.dev` et y héberger la documentation des problèmes, soit remplacer l'URL de base par un domaine propre au projet dans `ProblemDetailsResponseFactory`. Cette décision est suivie dans le cadre de la phase 26 (Production Deployment Guide).
+Les URI `type` de NENE2 utilisent `https://nene2.dev/problems/...` comme URL de base par défaut. Avant la mise en production, la personne chargée du déploiement doit :
+
+- soit conserver la valeur par défaut, qui pointe vers les pages de types d'erreurs du framework,
+- soit remplacer l'URL de base par un domaine propre au projet via `PROBLEM_DETAILS_BASE_URL`.
+
+Cette décision est suivie dans le cadre de la phase 26 (Production Deployment Guide).

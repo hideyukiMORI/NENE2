@@ -105,7 +105,7 @@ function parseQueryInt(string $raw, int $min, int $max): int
 | `" 10"` | ❌ Reject | space is not a digit |
 | `"0x10"` | ❌ Reject | `x` is not a digit |
 | `"10\x00"` | ❌ Reject | null byte is not a digit |
-| 20-digit string | ❌ Reject | strlen > 18 guard |
+| 20-digit string | ✅ Pass (ctype) | Rejected by the `strlen > 18` guard |
 | ReDoS payload `"1...1x"` | ❌ Reject (fast) | O(n) scan, no backtracking |
 
 ### Error Cases

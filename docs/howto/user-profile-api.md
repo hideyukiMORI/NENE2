@@ -131,7 +131,7 @@ if ($actorId !== $userId) {
 | No email format validation | Invalid emails stored; downstream sends fail silently |
 | No UNIQUE on `user_id` in profiles | Duplicate profiles possible; GET returns an unpredictable row |
 | Use `strlen()` for display_name limit | Multi-byte characters (emoji, CJK) counted incorrectly |
-| Allow `http://` avatar URLs | Passive mixed content and a potential clickjacking surface |
+| Allow `http://` avatar URLs | Mixed-content warnings; image traffic can be read or altered in transit |
 | Allow `javascript:` or `data:` URIs | XSS if avatar URL is rendered as an `<a href>` or `<img src>` |
 | Skip `DatabaseConstraintException` catch | UNIQUE violation becomes a 500 instead of 409 |
 | Allow any user to update any profile | IDOR — always check actor = owner before write |

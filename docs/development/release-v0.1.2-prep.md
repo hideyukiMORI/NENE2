@@ -70,7 +70,7 @@ docker compose run --rm app composer migrations:migrate
 curl -i http://localhost:8080/examples/notes/1
 ```
 
-Note: `GET /examples/notes/1` returns `404` until a seed row is inserted. The 404 Problem Details response itself confirms the full UseCase → Handler path is wired correctly through the container.
+Note: `GET /examples/notes/1` returns `404` until a seed row is inserted. The 404 Problem Details response itself confirms the full Handler → UseCase path is wired correctly through the container.
 
 Optional MCP smoke check:
 

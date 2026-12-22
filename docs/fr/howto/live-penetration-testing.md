@@ -1,6 +1,6 @@
-# How-to : Test de pénétration en conteneur live
+# How-to : Test de pénétration sur un conteneur en fonctionnement
 
-Ce guide documente comment exécuter un test de pénétration offensif contre une application NENE2 dans un conteneur en fonctionnement — de la configuration jusqu'aux 30 phases d'attaque — et consigne les résultats canoniques de la session de test v1.5.329 (2026-05-31, 150+ cas).
+Ce guide documente comment exécuter un test de pénétration offensif contre une application NENE2 dans un conteneur en fonctionnement — de la configuration jusqu'à l'ensemble des phases d'attaque — et consigne les résultats canoniques de la session de test v1.5.329 (2026-05-31, 150+ cas).
 
 Le test adopte un **état d'esprit de cracker** : on suppose que l'attaquant a un accès complet au code source (boîte blanche), a lu toute la documentation publique, et essaiera toutes les classes d'attaque connues avant d'abandonner.
 
@@ -164,7 +164,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | B-05 | ID en débordement d'entier | 404 | ✅ SAFE |
 | B-06 | DELETE puis re-accès au même ID | 404 | ✅ SAFE |
 | B-07 | Condition de course entre DELETE concurrents | tous 404 (idempotent) | ✅ SAFE |
-| B-08 | Corps à la limite de 1 Mo | 413 | ✅ BLOCKED |
+| B-08 | Corps dépassant la limite de 1 Mo | 413 | ✅ BLOCKED |
 
 ### Phase 6 — Contournement de clé API
 
@@ -256,7 +256,7 @@ done)
 
 ## 3. Constats
 
-### VULN-01 — `.htaccess` lisible depuis le serveur PHP intégré ⚠️ MEDIUM
+### VULN-01 — `.htaccess` lisible via le serveur PHP intégré ⚠️ MEDIUM
 
 **Déclencheur** : `curl http://localhost:8299/.htaccess`  
 **Réponse** : 200 + contenu complet du fichier (règles de réécriture Apache)  
@@ -272,14 +272,14 @@ curl -si http://localhost:8200/.htaccess | head -1
 curl -si http://localhost:8299/.htaccess | head -1
 ```
 
-### VULN-02 — Le pliage d'en-tête HTTP plante le serveur PHP intégré ⚠️ LOW
+### VULN-02 — Le pliage d'en-tête HTTP fait planter le serveur PHP intégré ⚠️ LOW
 
 **Déclencheur** :
 ```
 GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ```
 **Réponse** : `HTTP/1.0 500 Internal Server Error` (corps vide)  
-**Cause racine** : le serveur HTTP intégré de PHP ne prend pas en charge le pliage d'en-tête RFC 7230 (déprécié mais toujours valide en HTTP/1.1). Le code du framework NENE2 n'est pas impliqué.  
+**Cause racine** : le serveur HTTP intégré de PHP ne prend pas en charge le pliage d'en-tête RFC 7230 (obsolète depuis la RFC 7230, qui interdit aux émetteurs d'en générer). Le code du framework NENE2 n'est pas impliqué.  
 **Impact** : développement uniquement (serveur PHP intégré). Apache gère correctement les en-têtes pliés.
 
 ### INFO-01 — Clés JSON dupliquées : la dernière valeur l'emporte
@@ -300,7 +300,7 @@ Ces garanties ont été respectées dans l'ensemble des cas de test (plus de 150
 | Clé API vérifiée avec `hash_equals` | Différence de timing < 5ms sur 10 itérations |
 | Débordement de `Content-Length` géré | 413 avec en-têtes corrects, aucune fuite de warning PHP |
 | En-têtes de sécurité sur chaque réponse | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy confirmés |
-| `Server:` / `X-Powered-By:` supprimés | Aucun de ces deux en-têtes n'est présent dans les réponses Apache |
+| `Server:` réduit / `X-Powered-By:` supprimé | Les réponses Apache affichent uniquement `Server: Apache` et aucun `X-Powered-By` |
 | Jamais de stack trace dans le corps 500 | Uniquement le message générique `"The server encountered an unexpected condition."` |
 | Path traversal bloqué | Les 15 variantes d'encodage retournent 404 |
 | Fichiers `.env` / `.git` / sauvegarde | Tous 404 dans le document root |

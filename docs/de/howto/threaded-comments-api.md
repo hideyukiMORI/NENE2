@@ -1,6 +1,6 @@
 # Anleitung: Threaded-Comments-API
 
-> **FT-Referenz**: FT343 (`NENE2-FT/threadlog`) — Zweistufiges Kommentar-Thread-System mit Tombstone-Löschung (Inhalt ersetzt durch `[deleted]`), Antwort-Tiefenbegrenzung, beitragsbezogene Isolierung und Prävention von Antworten auf gelöschte Kommentare, 14 Tests / 40+ Assertions BESTANDEN.
+> **FT-Referenz**: FT343 (`NENE2-FT/threadlog`) — Zweistufiges Kommentar-Thread-System mit Tombstone-Löschung (Inhalt ersetzt durch `[deleted]`), Antwort-Tiefenbegrenzung, beitragsbezogene Isolierung und Prävention von Antworten auf gelöschte Kommentare, 14 Tests / 40+ Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Kommentarsystem mit einer Antwortebene gebaut wird: Root-Kommentare können Antworten erhalten, aber Antworten können nicht beantwortet werden (maximale Tiefe = 1). Gelöschte Kommentare werden durch Tombstones ersetzt, um die Thread-Struktur zu erhalten.
 
@@ -189,7 +189,7 @@ WHERE id = ? AND deleted = 0
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

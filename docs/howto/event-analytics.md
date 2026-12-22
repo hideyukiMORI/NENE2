@@ -123,7 +123,7 @@ ORDER BY day ASC
 
 `strftime('%Y-%m-%d', ...)` truncates an ISO 8601 datetime string to its date component.
 This works in SQLite when `occurred_at` is stored as UTC (e.g. `2026-05-27T09:00:00Z`).
-Times stored with non-UTC offsets will be bucketed by their raw string, not converted to
+Times stored with non-UTC offsets are converted to UTC before bucketing, not to
 local time — normalise to UTC at write time if day-boundary semantics matter.
 
 ---
@@ -202,7 +202,7 @@ Three indexes cover the three main query shapes:
 generated column. For high-volume property filtering, consider adding a generated column:
 
 ```sql
-ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) STORED;
+ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) VIRTUAL;
 CREATE INDEX idx_events_prop_path ON events(prop_path);
 ```
 
@@ -218,8 +218,8 @@ $properties = isset($body['properties']) && is_array($body['properties'])
     : '{}';
 ```
 
-`is_array($body['properties'])` rejects JSON scalars and arrays (which would decode
-to a PHP array but are not an object). Passing `JSON_THROW_ON_ERROR` ensures that encoding
+`is_array($body['properties'])` rejects JSON scalars, but not JSON arrays (which also decode
+to a PHP array). Passing `JSON_THROW_ON_ERROR` ensures that encoding
 failures surface as exceptions rather than as a silent `false`.
 
 On serialisation, properties are decoded back to a PHP array and embedded as a nested

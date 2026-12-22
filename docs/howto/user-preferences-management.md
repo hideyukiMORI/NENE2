@@ -8,43 +8,43 @@ related: [user-preferences-api]
 
 # User Preferences Management
 
-ユーザー設定（Preferences）管理の実装ガイド。
-事前定義されたキーセットに対して型バリデーション付きで設定値を保存・更新・リセットできる。
+An implementation guide to managing user preferences.
+Values for a predefined set of keys can be saved, updated, and reset with type validation.
 
-## 概要
+## Overview
 
-- 設定キーは enum で管理（未知のキーは 422）
-- 値はキーごとに型バリデーション
-- 他ユーザーの設定変更は 403（所有権チェック）
-- 未設定キーはデフォルト値を返す（`is_default: true`）
-- DELETE でデフォルト値にリセット
+- Preference keys are managed with an enum (unknown keys return 422)
+- Values are type-validated per key
+- Changing another user's preferences returns 403 (ownership check)
+- Keys that are not set return their default value (`is_default: true`)
+- DELETE resets a preference to its default value
 
-## エンドポイント
+## Endpoints
 
-| Method | Path | 説明 |
+| Method | Path | Description |
 |---|---|---|
-| `GET` | `/users/{id}/preferences` | 設定一覧取得（全キー、デフォルト含む） |
-| `PUT` | `/users/{id}/preferences/{key}` | 設定値更新（upsert） |
-| `DELETE` | `/users/{id}/preferences/{key}` | 設定リセット（デフォルトに戻す） |
+| `GET` | `/users/{id}/preferences` | List preferences (all keys, including defaults) |
+| `PUT` | `/users/{id}/preferences/{key}` | Update a preference value (upsert) |
+| `DELETE` | `/users/{id}/preferences/{key}` | Reset a preference (restore the default) |
 
-## データベース設計
+## Database Design
 
 ```sql
 CREATE TABLE user_preferences (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     pref_key TEXT NOT NULL,
-    pref_value TEXT NOT NULL,   -- 常に文字列として保存
+    pref_value TEXT NOT NULL,   -- always stored as a string
     updated_at TEXT NOT NULL,
-    UNIQUE (user_id, pref_key), -- ユーザーごとにキー一意
+    UNIQUE (user_id, pref_key), -- each key is unique per user
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 ```
 
-値は常に `TEXT` として保存する。型の解釈はクライアント側で行う
-（`items_per_page: "20"` → フロントで `parseInt()`）。
+Values are always stored as `TEXT`. The client is responsible for interpreting the type
+(`items_per_page: "20"` → `parseInt()` on the frontend).
 
-## 設定キー enum
+## Preference Key Enum
 
 ```php
 enum PreferenceKey: string
@@ -79,7 +79,7 @@ enum PreferenceKey: string
 }
 ```
 
-## GET /users/{id}/preferences レスポンス
+## GET /users/{id}/preferences Response
 
 ```json
 {
@@ -93,9 +93,9 @@ enum PreferenceKey: string
 }
 ```
 
-全キーを返す（保存済みのものはその値、未保存のものはデフォルト値）。
+All keys are returned (the stored value for saved keys, the default value for unsaved ones).
 
-## Upsert パターン
+## Upsert Pattern
 
 ```php
 public function upsertPreference(int $userId, string $key, string $value, string $now): void
@@ -115,9 +115,9 @@ public function upsertPreference(int $userId, string $key, string $value, string
 }
 ```
 
-UNIQUE(user_id, pref_key) 制約と組み合わせて、1 ユーザー 1 キーにつき 1 行を保証する。
+Combined with the UNIQUE(user_id, pref_key) constraint, this guarantees one row per user per key.
 
-## 所有権チェック（IDOR 防止）
+## Ownership Check (IDOR Prevention)
 
 ```php
 $actorId = (int) $request->getHeaderLine('X-User-Id');
@@ -126,11 +126,11 @@ if ($actorId !== $userId) {
 }
 ```
 
-他ユーザーの設定を変更・削除できない。読み取りは誰でも可能（設定は通常 public）。
+Users cannot change or delete another user's preferences. Anyone can read them (preferences are normally public).
 
-## DELETE = リセット（物理削除）
+## DELETE = Reset (Physical Deletion)
 
-DELETE は設定行を DB から削除し、GET では再びデフォルト値が返る:
+DELETE removes the preference row from the database, and GET returns the default value again:
 
 ```php
 $this->repository->deletePreference($userId, $prefKey->value);
@@ -141,9 +141,9 @@ return $this->responseFactory->create([
 ], 200);
 ```
 
-未設定時（初めて DELETE した場合）も 200 を返す（冪等性）。
+It also returns 200 when the preference was not set (for example, on a first DELETE), so it is idempotent.
 
-## 不明なキーへのレスポンス
+## Response for Unknown Keys
 
 ```json
 {
@@ -152,11 +152,11 @@ return $this->responseFactory->create([
 }
 ```
 
-有効なキー一覧を返すことで API の自己説明性を高める。
+Returning the list of valid keys makes the API more self-descriptive.
 
-## 拡張パターン
+## Extension Patterns
 
-- **カテゴリ分け**: `PreferenceCategory` enum を追加して UI・通知・表示などでグループ化
-- **ユーザー種別ごとのデフォルト**: `defaultValue(UserType $type)` で条件分岐
-- **監査ログ**: `updated_at` + 変更履歴テーブルで設定変更を追跡
-- **一括更新**: `PATCH /users/{id}/preferences` で複数設定を一度に更新
+- **Categorization**: add a `PreferenceCategory` enum to group preferences by UI, notifications, display, and so on
+- **Defaults per user type**: branch with `defaultValue(UserType $type)`
+- **Audit log**: track preference changes with `updated_at` plus a change history table
+- **Bulk update**: update multiple preferences at once with `PATCH /users/{id}/preferences`

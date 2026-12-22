@@ -126,7 +126,7 @@ Es werden nur Reihenfolgeänderungen akzeptiert, keine Hinzufügungen oder Lösc
 
 Sortiert nach `position` aufsteigend. Abgerufen per JOIN mit `ORDER BY p.position ASC`.
 
-## Oberlimit aufheben (Ablösen ermöglicht neues Anheften)
+## Platz unter der Obergrenze freigeben (Ablösen ermöglicht neues Anheften)
 
 ```
 10 angeheftet → DELETE /pins/{id} → 9 → POST /pins ermöglicht Hinzufügen

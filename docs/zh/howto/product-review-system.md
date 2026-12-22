@@ -137,4 +137,4 @@ GET /products/1/reviews?limit=20&before_id=42
 
 ## 实现示例（FT154）
 
-`/home/xi/docker/NENE2-FT/reviewlog/`
+`../NENE2-FT/reviewlog/`

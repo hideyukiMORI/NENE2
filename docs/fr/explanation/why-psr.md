@@ -46,7 +46,7 @@ Cela signifie :
 - L'ordre du pipeline est du code explicite, pas un cycle de vie de framework caché.
 - Tester un middleware unitairement nécessite seulement un mock de `RequestHandlerInterface`, pas un serveur en cours d'exécution.
 
-## Choix du package concret
+## Choix concret des paquets
 
 NENE2 utilise **Nyholm PSR-7** pour les objets de message et **Relay** pour le dispatcher de middleware (voir ADR 0001). Ce sont des paquets légers qui implémentent les standards sans y ajouter d'API propres à un framework.
 

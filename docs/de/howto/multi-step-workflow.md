@@ -92,7 +92,7 @@ WHERE workflow_id = ? AND step_order > ?
 ORDER BY step_order ASC LIMIT 1
 ```
 
-## Abgeschlossene/Abgelehnte Runs schützen
+## Abgeschlossene/abgelehnte Runs schützen
 
 ```php
 if ((string) $run['status'] !== 'in_progress') {

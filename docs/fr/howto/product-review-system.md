@@ -138,4 +138,4 @@ GET /products/1/reviews?limit=20&before_id=42
 
 ## Exemple d'implémentation (FT154)
 
-`/home/xi/docker/NENE2-FT/reviewlog/`
+`../NENE2-FT/reviewlog/`

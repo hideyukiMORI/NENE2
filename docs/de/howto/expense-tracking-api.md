@@ -104,7 +104,7 @@ $category = array_key_exists('category', $body) ? $body['category'] : null;
 $note     = array_key_exists('note', $body)     ? $body['note']     : null;
 ```
 
-`array_key_exists()` unterscheidet "Feld nicht angegeben" von "Feld als null angegeben". Nur bereitgestellte Felder werden validiert und aktualisiert.
+`array_key_exists()` kann "Feld nicht angegeben" von "Feld als null angegeben" unterscheiden; die obigen Zeilen bilden beide Fälle auf `null` ab, bewahren Sie das Ergebnis daher auf, wenn ein Feld mit `null` geleert werden kann. Nur bereitgestellte Felder werden validiert und aktualisiert.
 
 ## Datumsbereichsfilter
 
@@ -121,7 +121,7 @@ Alle Filterparameter sind optional. Der Wert null bedeutet "kein Filter für die
 
 ---
 
-## Was NICHT zu tun ist
+## Was man NICHT tun sollte
 
 | Anti-Muster | Risiko |
 |---|---|

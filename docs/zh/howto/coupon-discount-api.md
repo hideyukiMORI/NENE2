@@ -1,6 +1,6 @@
 # 操作指南：优惠券折扣码 API
 
-> **FT 参考**：FT302（`NENE2-FT/couponlog`）——优惠券折扣码 API：仅限管理员通过 `X-Admin-Key`（hash_equals）创建，CODE_PATTERN `[A-Z0-9]{4,32}` 自动规范化为大写，`UNIQUE(coupon_id, user_id)` 防止重复兑换，已过期/已耗尽/重复 → 409，26 个测试 / 50 个断言全部通过。
+> **FT 参考**：FT302（`NENE2-FT/couponlog`）——优惠券折扣码 API：仅限管理员通过 `X-Admin-Key`（hash_equals）创建，CODE_PATTERN `[A-Z0-9]{4,32}` 自动规范化为大写，`UNIQUE(coupon_id, user_id)` 防止重复兑换，已过期/已耗尽/重复 → 409，26 个测试 / 50 个断言 PASS。
 
 本指南展示如何构建优惠券系统，管理员创建折扣码，用户在使用次数限制和有效期范围内兑换。
 
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 ```
 
-`UNIQUE(coupon_id, user_id)` 防止同一用户对同一优惠券兑换两次。`code` 上的索引加速按优惠码字符串的查找。
+`UNIQUE(coupon_id, user_id)` 防止同一用户对同一优惠券兑换两次。`code` 上的 `UNIQUE` 约束已经为按优惠码字符串的查找创建了索引，因此 `idx_coupons_code` 是多余的。
 
 ## 端点
 
@@ -137,7 +137,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 如果请求头缺失或格式错误，则返回 `null` → 400 Bad Request。
 
-## UNIQUE(coupon_id, user_id)——幂等兑换
+## UNIQUE(coupon_id, user_id)——每用户限兑一次
 
 数据库约束在存储层面防止重复兑换。应用在插入前也通过仓库检查，返回 `'already_redeemed'` 而非依赖数据库异常。
 

@@ -200,7 +200,7 @@ curl -s http://localhost:8200/notes
 
 ---
 
-### ATK-07 — Imitation über beliebigen `X-Auth-User`-Wert
+### ATK-07 — Identitätsvortäuschung über beliebigen `X-Auth-User`-Wert
 
 **Angriff**: Notizen unter dem ID-String eines privilegierten Benutzers erstellen.
 
@@ -232,7 +232,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 ---
 
-### ATK-09 — Teilupdate verliert unbeabsichtigt Felder
+### ATK-09 — Teilupdate behält Felder, die der Aufrufer leeren wollte
 
 **Angriff**: Versuchen, `body` zu leeren, indem das Feld im Update weggelassen wird.
 

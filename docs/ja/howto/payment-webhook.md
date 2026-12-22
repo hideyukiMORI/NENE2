@@ -121,7 +121,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 return null; // → 200 processed
 ```
 
-### テスト: 署名をインジェクトした SECRET で生成
+### テスト: 注入した SECRET で署名を生成する
 
 ```php
 private const string SECRET = 'test-webhook-secret';

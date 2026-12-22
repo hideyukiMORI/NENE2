@@ -18,7 +18,7 @@ This guide shows how to build a multi-item order management API with NENE2.
 
 - Create orders with line items (SKU + quantity + unit price)
 - Automatic total calculation from items
-- Status lifecycle: `pending → confirmed → shipped → delivered → cancelled`
+- Status lifecycle: `pending → confirmed → shipped → delivered`, with `cancelled` reachable from any state before `delivered`
 - User-scoped IDOR protection (returns 404, not 403, to hide that the order exists)
 - Admin override for cross-user operations
 - Atomic cancel with conflict detection (orders already `cancelled` or `delivered` cannot be cancelled)

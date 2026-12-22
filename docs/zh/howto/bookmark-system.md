@@ -94,7 +94,7 @@ return $this->responseFactory->createEmpty(204);
 
 ## MySQL 数据库结构
 
-MySQL 需要明确的 `ENGINE=InnoDB` 和 `AUTO_INCREMENT` 语法：
+MySQL 使用 `AUTO_INCREMENT` 关键字；`ENGINE=InnoDB`（默认引擎）之所以明确写出，是因为外键依赖它：
 
 ```sql
 CREATE TABLE bookmarks (

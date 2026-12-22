@@ -63,7 +63,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-Stocker `starts_at` / `ends_at` sous forme de chaînes ISO 8601. La comparaison de chaînes fonctionne correctement pour ISO 8601 car l'ordre lexicographique de ce format correspond à l'ordre chronologique.
+Stocker `starts_at` / `ends_at` sous forme de chaînes ISO 8601. La comparaison de chaînes fonctionne correctement pour ISO 8601 tant que toutes les valeurs utilisent le même décalage UTC, car l'ordre lexicographique de ce format correspond alors à l'ordre chronologique.
 
 ---
 

@@ -269,7 +269,7 @@ GET /audit?limit=20&offset=40
 ## Dummy hash must be a real Argon2id hash
 
 A malformed dummy hash causes `password_verify()` to return `false` immediately (without running the KDF),
-creating a ~20,000× timing difference that lets an attacker enumerate valid email addresses.
+creating a ~180,000× timing difference that lets an attacker enumerate valid email addresses.
 
 ```php
 // ❌ Malformed — KDF is skipped, returns false in ~0.001ms
@@ -297,14 +297,14 @@ Header: {"alg":"none","typ":"JWT"}
 Payload: {"sub":1,"email":"admin@x.com","iat":9999999999,"exp":9999999999}
 Signature: (empty)
 ```
-**Result**: `LocalBearerTokenVerifier` validates using HMAC-HS256 against the configured secret. Tokens without a valid signature are rejected — `alg:none` is not accepted. → **401 Unauthorized**
+**Result**: `LocalBearerTokenVerifier` validates using HS256 against the configured secret. Tokens without a valid signature are rejected — `alg:none` is not accepted. → **401 Unauthorized**
 
 ---
 
 ### ATK-02 — JWT Signature Tampering 🚫 BLOCKED
 
 **Attack**: Take a valid JWT, modify the `sub` field to another user's ID (e.g., `1` → `2`), and re-encode it without re-signing.
-**Result**: HMAC-HS256 signature no longer matches the modified payload. `LocalBearerTokenVerifier` rejects the token. → **401 Unauthorized**
+**Result**: HS256 signature no longer matches the modified payload. `LocalBearerTokenVerifier` rejects the token. → **401 Unauthorized**
 
 ---
 
@@ -339,7 +339,7 @@ Signature: (empty)
 ### ATK-07 — Unauthenticated Audit Log Read ⚠️ EXPOSED
 
 **Attack**: `GET /audit` with no Authorization header.
-**Result**: The audit log read endpoints (`GET /audit`, `GET /audit/{type}/{id}`) are **not protected by `BearerTokenMiddleware`**. The middleware excludes only `/auth/login`; however, the audit route registrar attaches routes without requiring auth. Any unauthenticated caller can read the full audit history of all actors and all resources.
+**Result**: The audit log read endpoints (`GET /audit`, `GET /audit/{type}/{id}`) are **not protected by `BearerTokenMiddleware`**. The audit route registrar attaches its routes without requiring auth. Any unauthenticated caller can read the full audit history of all actors and all resources.
 
 **Impact**: Full disclosure of who did what, when, and to which resource, including before/after payload snapshots. For a multi-tenant app this is a critical information disclosure.
 

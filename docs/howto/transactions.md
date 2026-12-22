@@ -127,7 +127,7 @@ public function placeOrder(array $items): int
 
 **Trade-offs:**
 - The read in Phase 1 is not part of the transaction, so a concurrent request may deplete stock between Phase 1 and Phase 2. The database `CHECK (stock >= 0)` constraint (or `decrement()` throwing on negative stock) catches this race.
-- For most applications this is acceptable. For strict correctness, use `SELECT ... FOR UPDATE` or a serializable isolation level (not available in SQLite).
+- For most applications this is acceptable. For strict correctness, use `SELECT ... FOR UPDATE` (not available in SQLite) or a serializable isolation level.
 
 ---
 

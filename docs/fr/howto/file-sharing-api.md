@@ -118,7 +118,7 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 ```
 
 - `size` : `is_int()` rejette les flottants comme `1.5` (V-09)
-- `name` : 255 caractères max — évite les crashs causés par une entrée surdimensionnée (V-08)
+- `name` : 255 octets max — évite les crashs causés par une entrée surdimensionnée (V-08)
 - `visibility` : `in_array($value, ['private', 'public'], true)` liste blanche stricte
 
 ## Suppression de partage — Propriétaire uniquement

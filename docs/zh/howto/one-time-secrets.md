@@ -7,7 +7,7 @@
 
 ## 本试验证明了什么
 
-一次性秘密保存的是只能读取一次的加密消息。第一次成功读取后，该秘密即被永久消费。
+一次性秘密保存的是只能读取一次的消息。第一次成功读取后，该秘密即被永久消费。
 
 安全要求：
 1. **256 位令牌熵** — 暴力破解在计算上不可行
@@ -46,7 +46,7 @@
 | ATK-11 | 利用竞态条件重复读取 | `UPDATE WHERE consumed=0` + rowCount 检查 | ✅ PASS |
 | ATK-12 | X-User-Id 中的请求头注入 | `V::userId()` 强制 `ctype_digit()` | ✅ PASS |
 
-**12/12：全部通过**
+**12/12：PASS**
 
 ---
 
@@ -91,7 +91,7 @@ $token = bin2hex(random_bytes(32)); // 64 个十六进制字符 = 32 字节 = 25
 ```
 
 - `random_bytes()` 使用 OS CSPRNG（等效于 `/dev/urandom`）
-- 按每秒猜测 10^12 次计算，暴力破解 2^256 个令牌约需 10^60 年
+- 按每秒猜测 10^12 次计算，暴力破解 2^256 个令牌约需 10^57 年
 - 令牌在 DB 中唯一（`UNIQUE` 约束）
 
 ---
@@ -194,7 +194,7 @@ private function secretToMetadata(Secret $secret): array
 ## 测试结果
 
 ```
-85 个测试 / 209 个断言——全部通过
+85 个测试 / 209 个断言——全部 PASS
 PHPStan level 8——无错误
 PHP CS Fixer——干净
 ```

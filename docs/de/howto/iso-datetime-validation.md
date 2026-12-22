@@ -1,4 +1,4 @@
-# How-to: ISO 8601-Datumszeit mit Zeitzone validieren
+# How-to: ISO-8601-Datums- und Zeitangaben mit Zeitzone validieren
 
 Das Akzeptieren von benutzerkontrollierten Datums-/Zeit-Strings erfordert sorgfältige Validierung. Diese Anleitung behandelt die zwei wichtigsten Fallstricke: **PHP akzeptiert ungültige Zeitzonen-Offsets stillschweigend**, und **String-Vergleiche liefern bei unterschiedlichen Zeitzonen-Offsets falsche Ergebnisse**.
 
@@ -16,7 +16,7 @@ Validiert einen Datums-/Zeit-String mit `±HH:MM`-Offset:
 ✅ 2024-01-15T12:30:00+09:00   (JST)
 ✅ 2024-06-01T00:00:00+00:00   (UTC)
 ✅ 2024-12-31T23:59:59-05:00   (EST)
-✅ 2026-06-15T09:00:00-14:00   (UTC−14, Howland Island)
+✅ 2026-06-15T09:00:00-14:00   (UTC−14, Untergrenze; wird von keiner realen Zeitzone verwendet)
 ✅ 2026-06-15T09:00:00+14:00   (UTC+14, Kiribati)
 
 ❌ 2024-01-15                   (nur Datum, keine Zeit)
@@ -201,4 +201,4 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 - FT181 — reminderlog: ISO 8601-Datums-/Zeit-Validierung & zeitzonenbewusste API  
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Datum und Zeit im Internet  
 - [IANA Time Zone Database](https://www.iana.org/time-zones) — UTC-Offset-Referenz  
-- `docs/howto/json-merge-patch.md` — verwendet ebenfalls isoDatetime für created_at
+- `docs/howto/json-merge-patch.md` — verwandte PATCH- und Validierungsmuster

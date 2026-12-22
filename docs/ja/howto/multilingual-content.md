@@ -18,7 +18,7 @@
 
 ---
 
-## アーティクルの作成
+## 記事の作成
 
 ```json
 {
@@ -57,7 +57,7 @@ preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $locale)
 - 2 つの小文字 + ハイフン + 2 つの大文字: `fr-FR`、`zh-TW`、`pt-BR`
 
 拒否するもの:
-- 誤ったケース: `EN`、`en_US`、`En`
+- 誤ったケース: `EN`、`en-us`、`En`
 - アンダースコア: `en_US`（BCP 47 はハイフンを使用）
 - 言語と地域以外のサブタグ: `zh-Hant-TW`
 - パストラバーサル: `../../etc/passwd`
@@ -232,12 +232,12 @@ PUT /articles/1/translations/en" OR "1"="1
 
 ---
 
-### ATK-04 — IDOR: 他のユーザーのアーティクルを翻訳する
+### ATK-04 — IDOR: 他のユーザーの記事を翻訳する
 
 **攻撃**: 攻撃者が作成していない記事の翻訳を書く。
 
 ```bash
-# 攻撃者はアーティクル ID 1 が他のユーザーによって作成されたことを知っている
+# 攻撃者は記事 ID 1 が他のユーザーによって作成されたことを知っている
 curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
   -H 'Content-Type: application/json' \
   -d '{"title":"Hacked","body":"Attacker content"}'
@@ -313,7 +313,7 @@ PUT /articles/1/translations/fra       → 3 文字の ISO 639-2 コード
 ```
 
 **観察結果**: `/^[a-z]{2}(-[A-Z]{2})?$/` ですべて拒否:
-- `EN` — `[a-z]` にマッチしない
+- `EN`、`EN-us` — `[a-z]` にマッチしない
 - `en_US` — `_` が `(-[A-Z]{2})?` にマッチしない
 - `en-us` — `us` が `[A-Z]` にマッチしない
 - `fra` — 3 文字なので、ちょうど 2 文字を要求する `{2}` にマッチしない
@@ -322,7 +322,7 @@ PUT /articles/1/translations/fra       → 3 文字の ISO 639-2 コード
 
 ---
 
-### ATK-09 — 存在しないアーティクルの翻訳
+### ATK-09 — 存在しない記事の翻訳
 
 **攻撃**: 存在しない記事 ID を対象にする。
 
@@ -366,7 +366,7 @@ GET /articles/1?locale=zh-TW
 
 ---
 
-### ATK-12 — 非数値のアーティクル ID
+### ATK-12 — 非数値の記事 ID
 
 **攻撃**: 文字列または浮動小数点数を記事 ID として渡す。
 
