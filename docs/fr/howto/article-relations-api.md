@@ -1,6 +1,6 @@
 # How-to : API de relations d'articles
 
-> **Référence FT** : FT334 (`NENE2-FT/relatedlog`) — Relations typées entre articles avec création d'inverse automatique, types de relation symétriques et asymétriques, filtre par type, et stubs de relation intégrés dans les réponses GET, 17 tests / 40+ assertions PASS.
+> **Référence FT** : FT334 (`NENE2-FT/relatedlog`) — Relations typées entre articles avec création automatique de l'inverse, types de relation symétriques et asymétriques, filtre par type, et stubs de relation intégrés dans les réponses GET, 17 tests / 40+ assertions PASS.
 
 Ce guide montre comment modéliser des relations typées entre des éléments de contenu — `related`, `sequel`, `prequel`, `reference` — avec une gestion automatique des inverses pour que chaque relation reste cohérente dans les deux sens.
 
@@ -24,7 +24,7 @@ CREATE TABLE article_relations (
 );
 ```
 
-`UNIQUE(article_id, related_id, relation_type)` empêche les arêtes de relation en doublon pour le même type. Différents types entre la même paire sont autorisés.
+`UNIQUE(article_id, related_id, relation_type)` empêche les arêtes de relation en doublon pour le même type. Des types différents sont autorisés pour une même paire.
 
 ## Types de relation et inverses
 
@@ -44,7 +44,7 @@ Quand A→B est `sequel`, le serveur insère atomiquement B→A comme `prequel`.
 | `POST` | `/articles` | Créer un article |
 | `GET` | `/articles/{id}` | Obtenir un article avec les relations intégrées |
 | `POST` | `/articles/{id}/relations` | Ajouter une relation |
-| `GET` | `/articles/{id}/relations` | Lister les relations (optionnel ?type=) |
+| `GET` | `/articles/{id}/relations` | Lister les relations (filtre `?type=` optionnel) |
 | `DELETE` | `/articles/{id}/relations/{relatedId}?type=` | Supprimer une relation (et son inverse) |
 
 ## Créer un article
@@ -225,6 +225,6 @@ Envelopper les deux insertions/suppressions dans une transaction — si l'une é
 | Insérer une relation sans vérifier l'existence de l'article | Violation FK ou insertion silencieuse de 0 ligne ; toujours renvoyer 404 pour les IDs inconnus |
 | Pas de transaction autour de l'insertion directe + inverse | Un échec partiel laisse des données asymétriques (A→B existe mais B→A n'existe pas) |
 | Pas de `UNIQUE(article_id, related_id, relation_type)` | Les arêtes en doublon gonflent les compteurs de liste |
-| Autoriser les auto-relations | Cycles dans la traversée des relations ; `sequel` de lui-même n'a aucun sens |
-| Supposer que tous les types sont symétriques | `sequel`→`sequel` (incorrect) au lieu de `prequel` |
-| Supprimer uniquement l'arête directe | L'inverse orphelin reste ; B "voit" toujours A comme un prequel après la suppression de la relation A→B |
+| Autoriser les auto-relations | Cycles dans la traversée des relations ; un article ne peut pas être son propre `sequel` |
+| Supposer que tous les types sont symétriques | L'inverse de `sequel` est enregistré comme `sequel` au lieu de `prequel` |
+| Supprimer uniquement l'arête directe | Un inverse orphelin subsiste ; B "voit" toujours A comme un prequel après la suppression de la relation A→B |

@@ -7,7 +7,7 @@
 - JSON を返す `/hello` エンドポイントを作成する
 - リクエストがフレームワーク内をどう流れるかを理解する
 
-**対象読者**: JavaScript や Python を知っているが PHP を使ったことのない開発者。Express や FastAPI を使ったことがあれば、概念はそのまま対応しています。
+**対象読者**: JavaScript や Python を知っているが PHP を使ったことのない開発者。Express や FastAPI を使ったことがあれば、ここで扱う概念はすでに知っているものにそのまま対応します。
 
 **所要時間**: 約 10 分。
 
@@ -119,7 +119,7 @@ echo $response->getBody();
 **主な行の説明**:
 
 - `require .../vendor/autoload.php` — インストール済みパッケージを読み込む（JS の `import` 相当）
-- `$psr17 = new Psr17Factory()` — HTTP オブジェクトファクトリを生成する（リクエスト・レスポンスビルダー）
+- `$psr17 = new Psr17Factory()` — HTTP オブジェクトファクトリを生成する（リクエストやレスポンスのビルダーのようなもの）
 - `RuntimeApplicationFactory` — ミドルウェアパイプライン全体を組み立てる
 - `routeRegistrars` — 独自のルートを追加する場所（詳しくは HOWTO ドキュメントを参照）
 - `$router->get('/hello', ...)` — GET ルートを登録する（Express の `app.get('/hello', ...)` 相当）
@@ -133,7 +133,7 @@ echo $response->getBody();
 php -S localhost:8080 -t public
 ```
 
-PHP 組み込みの開発サーバーです。`npm run dev` 相当です。本番環境向けではありませんが、ローカル開発には十分です。
+PHP 組み込みの開発サーバーで、`npm run dev` に相当します。本番環境向けではありませんが、ローカル開発には十分です。
 
 次のような出力が表示されるはずです:
 
@@ -214,7 +214,7 @@ HTTP リクエスト
 HTTP レスポンス
 ```
 
-これらはすべて自動的に行われます。ハンドラーはレスポンスを返すだけで、フレームワークがヘッダー・エラーフォーマット・リクエスト相関を処理します。
+これらはすべて自動的に行われます。ハンドラーはレスポンスを返すだけで、フレームワークがヘッダーの付与、エラーの整形、リクエストの相関付けを処理します。
 
 ---
 
@@ -247,7 +247,7 @@ services:
     working_dir: /var/www/html
 ```
 
-コンテナ内で Composer をインストールします:
+コンテナ内で Composer と NENE2 をインストールします:
 
 ```bash
 docker compose run --rm app bash -c "curl -sS https://getcomposer.org/installer | php && php composer.phar require hideyukimori/nene2:^0.4"

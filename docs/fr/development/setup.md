@@ -7,7 +7,7 @@ Ce guide explique comment configurer NENE2 localement, depuis un clone vierge ju
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine + plugin Compose)
 - Git
 
-Aucune installation de PHP, Node.js ou MySQL sur l'hôte n'est requise. Toutes les dépendances d'exécution fonctionnent dans Docker.
+Il n'est pas nécessaire d'installer PHP ou MySQL sur l'hôte : toutes les dépendances d'exécution du backend fonctionnent dans Docker. Node.js n'est requis sur l'hôte que pour la configuration facultative du frontend.
 
 ## 1. Cloner et configurer
 
@@ -17,14 +17,14 @@ cd NENE2
 cp .env.example .env
 ```
 
-Ouvrez `.env` et ajustez les valeurs si nécessaire. Les valeurs par défaut fonctionnent pour le développement local sans modifications.
+Ouvrez `.env` et ajustez les valeurs si nécessaire. Les valeurs par défaut fonctionnent pour le développement local sans modification.
 
 Variables d'environnement principales :
 
 | Variable | Défaut | Utilité |
 |---|---|---|
 | `APP_ENV` | `local` | Environnement d'exécution |
-| `NENE2_MACHINE_API_KEY` | *(vide)* | Laisser vide pour désactiver l'auth machine-client en développement local |
+| `NENE2_MACHINE_API_KEY` | *(vide)* | Laisser vide pour désactiver l'authentification des clients machine en développement local |
 | `DB_ADAPTER` | `mysql` | `sqlite` ou `mysql` |
 | `DB_HOST` | `mysql` | Correspond au nom du service Docker Compose |
 
@@ -49,7 +49,7 @@ Cette commande exécute PHPUnit, PHPStan, PHP-CS-Fixer, la validation OpenAPI et
 docker compose up -d app
 ```
 
-Vérifier qu'il fonctionne :
+Vérifiez qu'il fonctionne :
 
 ```bash
 curl -i http://localhost:8200/health
@@ -66,9 +66,9 @@ Autres endpoints locaux utiles :
 | URL | Description |
 |---|---|
 | `http://localhost:8200/` | Informations sur le framework |
-| `http://localhost:8200/health` | Vérification de santé |
+| `http://localhost:8200/health` | Contrôle d'état (health check) |
 | `http://localhost:8200/examples/ping` | Exemple ping |
-| `http://localhost:8200/examples/notes/{id}` | Note par ID (nécessite une DB) |
+| `http://localhost:8200/examples/notes/{id}` | Note par ID (nécessite une base de données) |
 | `http://localhost:8200/openapi.php` | JSON OpenAPI brut |
 | `http://localhost:8200/docs/` | Interface Swagger |
 
@@ -80,7 +80,7 @@ docker compose down
 
 ## Optionnel : Configuration de la base de données MySQL
 
-La suite de tests par défaut utilise SQLite en mémoire. Pour vérifier l'adaptateur MySQL ou exécuter des tests de fumée sur les opérations d'écriture avec un vrai service de base de données :
+La suite de tests par défaut utilise SQLite en mémoire (voir `docs/development/docker.md` pour la comparaison entre SQLite et MySQL). Pour vérifier l'adaptateur MySQL ou exécuter des smoke tests sur les opérations d'écriture avec un vrai service de base de données, lancez :
 
 ```bash
 docker compose up -d mysql
@@ -100,7 +100,7 @@ L'endpoint `/machine/health` nécessite une clé API. Pour le tester localement 
 curl -i -H 'X-NENE2-API-Key: local-dev-key' http://localhost:8200/machine/health
 ```
 
-Voir `docs/development/machine-client-smoke.md` pour le workflow complet de smoke test machine-client.
+Voir `docs/development/machine-client-smoke.md` pour le workflow complet de smoke test des clients machine.
 
 ## Optionnel : Configuration du frontend
 
@@ -121,7 +121,7 @@ Voir `docs/integrations/local-mcp-server.md` pour la configuration du client MCP
 
 ## Optionnel : Vérifier le Request ID dans les logs
 
-Chaque requête génère un `X-Request-Id` retourné dans l'en-tête de réponse et attaché à chaque enregistrement Monolog sous `extra.request_id`. Pour vérifier que cela fonctionne :
+Chaque requête reçoit un `X-Request-Id`, renvoyé dans l'en-tête de réponse et ajouté à chaque enregistrement Monolog sous `extra.request_id`. Pour vérifier que cela fonctionne :
 
 1. Démarrer l'app : `docker compose up -d app`
 2. Envoyer une requête :

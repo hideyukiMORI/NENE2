@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 Ce guide explique comment implémenter la recherche plein texte et les endpoints d'autocomplétion avec NENE2.
-Il fournit la recherche multi-champs avec LIKE, le scoring de pertinence et la complétion par préfixe sous forme d'API REST.
+L'API REST obtenue propose une recherche multi-champs avec LIKE, un score de pertinence et une complétion par préfixe.
 
 ---
 
@@ -27,7 +27,7 @@ CREATE TABLE products (
 | Méthode | Chemin | Description |
 |---|---|---|
 | GET | `/search` | Recherche plein texte |
-| GET | `/autocomplete` | Complétion de préfixe de nom |
+| GET | `/autocomplete` | Complétion des noms par préfixe |
 
 ### Paramètres de requête
 
@@ -35,7 +35,7 @@ CREATE TABLE products (
 
 | Paramètre | Requis | Défaut | Description |
 |---|---|---|---|
-| `q` | ✓ | — | Requête de recherche (2~100 caractères) |
+| `q` | ✓ | — | Requête de recherche (2 à 100 caractères) |
 | `category` | — | — | Filtre de catégorie |
 | `limit` | — | 10 | Maximum 50 |
 | `offset` | — | 0 | Pagination |
@@ -44,7 +44,7 @@ CREATE TABLE products (
 
 | Paramètre | Requis | Défaut | Description |
 |---|---|---|---|
-| `q` | ✓ | — | Préfixe (2~100 caractères) |
+| `q` | ✓ | — | Préfixe (2 à 100 caractères) |
 | `limit` | — | 5 | Maximum 10 |
 
 ---
@@ -178,7 +178,7 @@ private function escapeLike(string $value): string
 // SQL : WHERE name LIKE ? ESCAPE '!'
 ```
 
-Utiliser `!` comme caractère d'échappement évite l'enfer du double échappement backslash (SQL/PHP).
+Utiliser `!` comme caractère d'échappement évite l'enfer du double échappement des antislashs (SQL/PHP).
 
 ### Scoring de pertinence
 
@@ -186,8 +186,8 @@ La recherche LIKE donne le même poids à tous les résultats, mais un score sim
 
 | Score | Condition | Exemple |
 |---|---|---|
-| 0 | Correspondance exacte du nom | Rechercher "apple iphone 15" pour "Apple iPhone 15" |
-| 1 | Nom commence par la requête | Produits commençant par "Apple" |
+| 0 | Correspondance exacte du nom | La recherche "apple iphone 15" trouve "Apple iPhone 15" |
+| 1 | Le nom commence par la requête | Produits commençant par "Apple" |
 | 2 | Contenu dans nom, description ou catégorie | Description contenant "ergonomic" |
 
 ```sql
@@ -202,7 +202,7 @@ Les paramètres sont passés dans l'ordre `[$lq (chaîne de correspondance exact
 ### L'autocomplétion utilise uniquement la correspondance de préfixe
 
 La recherche (`%query%`) et l'autocomplétion (`query%`) ont des objectifs différents.
-Retourner les résultats "contient" pour l'autocomplétion donne une saisie prédictive peu naturelle.
+Si l'autocomplétion renvoie des correspondances de type "contient", les suggestions paraissent peu naturelles.
 
 ```php
 // Correspondance de préfixe uniquement : "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
@@ -215,7 +215,7 @@ $rows = $this->db->fetchAll(
 
 ### Clamp de limit
 
-Si les clients peuvent envoyer n'importe quelle limit, la récupération de tous les enregistrements est possible. Toujours limiter côté serveur.
+Si les clients peuvent envoyer n'importe quelle valeur de limit, ils peuvent récupérer tous les enregistrements. Toujours plafonner cette valeur côté serveur.
 
 ```php
 private function clamp(int $value, int $min, int $max): int
@@ -231,12 +231,12 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 | Méthode | Applicable | Caractéristiques |
 |---|---|---|
-| `LIKE '%query%'` | SQLite / MySQL / PgSQL | Petite à moyenne échelle. Pas d'index (correspondance de préfixe `LIKE 'q%'` utilise les index) |
+| `LIKE '%query%'` | SQLite / MySQL / PgSQL | Petite à moyenne échelle. N'utilise pas les index (contrairement à la correspondance de préfixe `LIKE 'q%'`) |
 | Table virtuelle SQLite FTS5 | SQLite | Recherche plein texte rapide. Configuration de tokenizer et classement intégrés |
 | MySQL FULLTEXT | MySQL | Recherche AND/OR/phrase avec `MATCH ... AGAINST` |
-| PostgreSQL `tsvector` | PgSQL | Index GIN, support du stemming linguistique |
+| PostgreSQL `tsvector` | PgSQL | Index GIN, prise en charge du stemming linguistique |
 
-LIKE est suffisant pour les prototypes et les petites échelles. Migrer vers FTS pour des centaines de milliers de lignes et plus.
+LIKE suffit pour les prototypes et les petits volumes. Migrer vers FTS à partir de plusieurs centaines de milliers de lignes.
 
 ---
 

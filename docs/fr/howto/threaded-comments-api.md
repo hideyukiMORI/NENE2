@@ -1,6 +1,6 @@
 # How-to : API de commentaires en fil
 
-> **Référence FT** : FT343 (`NENE2-FT/threadlog`) — Système de commentaires en fil à deux niveaux avec suppression par tombstone (contenu remplacé par `[deleted]`), contrôle de la profondeur des réponses, isolation scopée au post, et prévention de réponse à un commentaire supprimé, 14 tests / 40+ assertions PASS.
+> **Référence FT** : FT343 (`NENE2-FT/threadlog`) — Système de commentaires en fil à deux niveaux avec suppression par tombstone (contenu remplacé par `[deleted]`), contrôle de la profondeur des réponses, isolation par post et interdiction de répondre à un commentaire supprimé, 14 tests / 40+ assertions PASS.
 
 Ce guide montre comment construire un système de commentaires avec un niveau de réponses : les commentaires racine peuvent recevoir des réponses, mais on ne peut pas répondre à une réponse (profondeur maximale = 1). Les commentaires supprimés sont remplacés par un tombstone, ce qui préserve la structure du fil.
 
@@ -71,7 +71,7 @@ GET /posts/post-1/comments
 }
 ```
 
-Les commentaires sont scopés à `post_id`. Les commentaires de `post-1` n'apparaissent jamais dans la liste de `post-2`.
+Les commentaires sont filtrés par `post_id`. Les commentaires de `post-1` n'apparaissent jamais dans la liste de `post-2`.
 
 ## Obtenir un commentaire unique
 
@@ -165,7 +165,7 @@ GET /posts/post-1/comments
 }
 ```
 
-Le tombstoning préserve la structure du fil. Les réponses restent visibles même après la suppression du parent.
+La suppression par tombstone préserve la structure du fil. Les réponses restent visibles même après la suppression du parent.
 
 ```php
 // Supprimer un commentaire déjà supprimé → 404
@@ -193,9 +193,9 @@ WHERE id = ? AND deleted = 0
 
 | Anti-pattern | Risque |
 |---|---|
-| Supprimer physiquement un commentaire parent | Les réponses deviennent des orphelines ; la structure du fil se brise |
-| Permettre une profondeur d'imbrication illimitée | Les chaînes profondes créent des requêtes SQL récursives ou des débordements de pile |
+| Supprimer physiquement un commentaire parent | Les réponses deviennent orphelines ; la structure du fil est rompue |
+| Permettre une profondeur d'imbrication illimitée | Les chaînes profondes nécessitent des requêtes SQL récursives et peuvent provoquer des débordements de pile |
 | Retourner 404 pour une réponse à un commentaire supprimé | Masquer l'état du parent déroute les clients ; 409 avec un `detail` clair est mieux |
-| Pas de scope `post_id` dans les requêtes | Les commentaires d'autres posts apparaissent dans la liste |
+| Pas de filtre sur `post_id` dans les requêtes | Les commentaires d'autres posts apparaissent dans la liste |
 | Vérifier la profondeur uniquement côté client | L'attaquant contourne la vérification en envoyant des requêtes API directes |
-| Afficher l'auteur/contenu du commentaire supprimé | Annule l'objectif de la suppression ; toujours tombstoner |
+| Afficher l'auteur/contenu du commentaire supprimé | Va à l'encontre du but de la suppression ; toujours remplacer par un tombstone |

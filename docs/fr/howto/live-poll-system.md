@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Ce guide couvre la construction d'une API de système de sondage en direct avec NENE2, incluant la création de sondages réservée à l'admin, la déduplication de vote par utilisateur, la gestion du cycle de vie du sondage et l'agrégation des résultats.
+Ce guide explique comment construire une API de sondage en direct avec NENE2, y compris la création de sondages réservée à l'admin, la déduplication des votes par utilisateur, la gestion du cycle de vie du sondage et l'agrégation des résultats.
 
 **Implémentation de référence** : `../NENE2-FT/polllog/`
 
@@ -49,7 +49,7 @@ Contraintes clés :
 |---------|--------|------|-------------|
 | `POST` | `/polls` | Admin | Créer un sondage avec options |
 | `GET` | `/polls` | Aucune | Lister tous les sondages |
-| `GET` | `/polls/{id}` | Aucune | Obtenir le sondage avec comptages de votes |
+| `GET` | `/polls/{id}` | Aucune | Obtenir le sondage avec le nombre de votes |
 | `POST` | `/polls/{id}/vote` | Utilisateur | Voter |
 | `POST` | `/polls/{id}/close` | Admin | Fermer un sondage |
 
@@ -57,7 +57,7 @@ Contraintes clés :
 
 ## Pattern d'authentification admin
 
-Passer un secret partagé dans l'en-tête `X-Admin-Key`. Utiliser une logique fermée par défaut :
+Passer un secret partagé dans l'en-tête `X-Admin-Key`. Utiliser une logique fail-closed (refus par défaut) :
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -69,7 +69,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-Retourner `403 Forbidden` quand non-admin :
+Retourner `403 Forbidden` si l'appelant n'est pas admin :
 ```php
 if (!$this->isAdmin($req)) {
     return $this->problem(403, 'forbidden', 'Admin key required.');
@@ -80,7 +80,7 @@ if (!$this->isAdmin($req)) {
 
 ## Création de sondages avec options
 
-Valider au moins 2 options ; insérer dans une transaction :
+Vérifier qu'il y a au moins 2 options, puis insérer le sondage et ses options dans une transaction :
 
 ```php
 public function create(string $question, array $options): array
@@ -103,7 +103,7 @@ public function create(string $question, array $options): array
 
 ## Vote avec déduplication
 
-Attraper la violation de contrainte UNIQUE pour détecter les votes dupliqués :
+Intercepter la violation de la contrainte UNIQUE pour détecter les votes en double :
 
 ```php
 public function vote(int $pollId, int $optionId, int $userId): string
@@ -159,7 +159,7 @@ ORDER BY po.id ASC
 | Question manquante ou < 2 options | 422 |
 | option_id non entier | 422 |
 | Déjà voté | 409 |
-| Voter sur un sondage fermé | 409 |
+| Vote sur un sondage fermé | 409 |
 | Pas de clé admin | 403 |
 | Pas d'en-tête X-User-Id | 400 |
 
@@ -171,14 +171,14 @@ ORDER BY po.id ASC
 - `options` : tableau de ≥ 2 chaînes non vides
 - `option_id` : doit être `is_int()` (rejeter les chaînes comme `'1'`)
 - `X-User-Id` : `ctype_digit()` + entier positif
-- Le sondage doit exister avant de voter ou fermer
-- L'option doit appartenir au sondage cible (injection inter-sondage)
+- Le sondage doit exister avant tout vote ou toute fermeture
+- L'option doit appartenir au sondage cible (empêche l'injection inter-sondages)
 
 ---
 
 ## Notes de sécurité
 
-- **Clé admin fermée par défaut** : clé vide signifie que personne n'est admin.
-- **Utiliser `hash_equals()`** pour prévenir les attaques temporelles sur la comparaison de clé admin.
-- **La contrainte UNIQUE** est la garde faisant autorité contre les votes dupliqués — une vérification niveau application seule n'est pas suffisante sous charge concurrente.
-- **Vérification de propriété d'option** empêche de voter avec une option d'un sondage différent.
+- **Clé admin fail-closed (refus par défaut)** : une clé vide signifie que personne n'est admin.
+- **Utiliser `hash_equals()`** pour empêcher les attaques temporelles sur la comparaison de la clé admin.
+- **La contrainte UNIQUE** est la garde faisant autorité contre les votes dupliqués — une vérification au niveau applicatif ne suffit pas à elle seule en cas de requêtes concurrentes.
+- **La vérification de propriété de l'option** empêche de voter avec une option d'un autre sondage.

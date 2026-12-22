@@ -1,13 +1,13 @@
 # Transactions de base de données
 
 Utilisez `DatabaseTransactionManagerInterface::transactional()` pour les opérations atomiques multi-étapes.
-Si une étape lève une exception, toutes les modifications dans le callback sont automatiquement annulées.
+Si une étape lève une exception, toutes les modifications effectuées dans le callback sont automatiquement annulées.
 
 ## La règle critique : instancier les repositories à l'intérieur du callback
 
-> **Avertissement :** Les repositories injectés au moment de la construction utilisent une connexion PDO *différente* et s'exécutent **en dehors de la transaction**. Les annulations ne défont pas leurs modifications.
+> **Avertissement :** Les repositories injectés au moment de la construction utilisent une connexion PDO *différente* et s'exécutent **en dehors de la transaction**. Un rollback n'annule pas leurs modifications.
 
-`PdoConnectionFactory` crée une nouvelle connexion à chaque appel. Quand `transactional()` ouvre une transaction, il l'ouvre sur une *nouvelle* connexion. Tout repository créé avant cet appel (par exemple, injecté via DI dans le constructeur) détient une connexion différente — une qui ne fait pas partie de la transaction.
+`PdoConnectionFactory` crée une nouvelle connexion à chaque appel. Quand `transactional()` ouvre une transaction, il l'ouvre sur une *nouvelle* connexion. Tout repository créé avant cet appel (par exemple, injecté via DI dans le constructeur) détient une connexion différente, qui ne fait pas partie de la transaction.
 
 ### Pattern correct
 
@@ -79,8 +79,8 @@ try {
 
 ## Pattern de pré-validation + opération atomique
 
-Le pattern d'échec rapide ci-dessus s'arrête au premier article en rupture de stock, laissant le client ignorant des autres échecs.
-Quand l'UX importe, collectez d'abord toutes les erreurs, puis exécutez atomiquement :
+Le pattern d'échec rapide ci-dessus s'arrête au premier article en rupture de stock, sans informer le client des autres échecs.
+Quand l'expérience utilisateur compte, collectez d'abord toutes les erreurs, puis exécutez atomiquement :
 
 ```php
 public function placeOrder(array $items): int
@@ -148,4 +148,4 @@ Les tests unitaires qui mockent les repositories ne peuvent pas détecter cette 
 
 ## Laravel vs NENE2
 
-Le `DB::transaction()` de Laravel fonctionne avec les modèles injectés parce qu'il partage transparemment une seule connexion dans toute la requête. Le `PdoConnectionFactory` de NENE2 retourne une nouvelle connexion à chaque appel — un choix de conception délibéré pour la testabilité et le contrôle explicite des connexions. La conséquence est que le pattern d'exécuteur scoped au callback est **requis** dans NENE2.
+Le `DB::transaction()` de Laravel fonctionne avec les modèles injectés parce qu'il partage de manière transparente une seule connexion dans toute la requête. Le `PdoConnectionFactory` de NENE2 retourne une nouvelle connexion à chaque appel — un choix de conception délibéré pour la testabilité et le contrôle explicite des connexions. La conséquence est que le pattern d'exécuteur lié au callback est **requis** dans NENE2.

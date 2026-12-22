@@ -1,8 +1,8 @@
 # How-to : Disjoncteur (Circuit Breaker)
 
-> **Référence FT** : FT298 (`NENE2-FT/circuitlog`) — Pattern disjoncteur : machine à trois états closed/open/half_open, seuil d'échec configurable, transition automatique vers half_open basée sur le timeout, 503 Service Unavailable sur circuit ouvert, vérification en lecture seule `isCallAllowed()`, 15 tests / 28 assertions PASS.
+> **Référence FT** : FT298 (`NENE2-FT/circuitlog`) — Pattern disjoncteur : machine à trois états closed/open/half_open, seuil d'échec configurable, transition automatique vers half_open basée sur le timeout, 503 Service Unavailable quand le circuit est ouvert, vérification en lecture seule `isCallAllowed()`, 15 tests / 28 assertions PASS.
 
-Le pattern disjoncteur empêche les défaillances en cascade lors des appels à des services externes. Au lieu de laisser les appels lents ou échoués s'accumuler, le disjoncteur s'ouvre et rejette immédiatement les appels jusqu'à la récupération de la dépendance.
+Le pattern disjoncteur empêche les défaillances en cascade lors des appels à des services externes. Au lieu de laisser s'accumuler les appels lents ou en échec, le disjoncteur s'ouvre et rejette immédiatement les appels jusqu'au rétablissement de la dépendance.
 
 ## Trois états
 
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS circuits (
 );
 ```
 
-Le nom du circuit est typiquement l'identifiant du service externe (ex. `payment-gateway`, `email-svc`). Plusieurs circuits indépendants peuvent coexister.
+Le nom du circuit est généralement l'identifiant du service externe (ex. `payment-gateway`, `email-svc`). Plusieurs circuits indépendants peuvent coexister.
 
 ## Enregistrement des résultats
 
@@ -47,10 +47,10 @@ $this->repo->recordSuccess($circuitName, $now);
 $this->repo->recordFailure($circuitName, $now, timeoutSeconds: 30);
 ```
 
-`recordFailure()` décide la transition :
-- Si `failure_count + 1 >= failure_threshold` → définir l'état sur `open`, calculer `open_until = now + timeout`.
+`recordFailure()` décide de la transition :
+- Si `failure_count + 1 >= failure_threshold` → passer l'état à `open`, calculer `open_until = now + timeout`.
 - Si encore en dessous du seuil → incrémenter `failure_count`, rester `closed`.
-- Si en état `half_open` → tout échec rouvre immédiatement.
+- Si l'état est `half_open` → tout échec rouvre immédiatement le circuit.
 
 ## Vérification si un appel est autorisé
 
@@ -65,7 +65,7 @@ if (!$circuit->isCallAllowed($now)) {
 // Tenter l'appel...
 ```
 
-Appeler `maybeTransitionToHalfOpen()` avant la vérification `isCallAllowed()` à chaque requête. Cela effectue la transition `Open → Half-Open` une fois que `open_until` est passé, permettant à l'appel sonde de passer.
+Appeler `maybeTransitionToHalfOpen()` avant la vérification `isCallAllowed()` à chaque requête. Cela effectue la transition `Open → Half-Open` une fois l'échéance `open_until` dépassée, ce qui laisse passer l'appel sonde.
 
 ```php
 public function isCallAllowed(string $now): bool
@@ -80,7 +80,7 @@ public function isCallAllowed(string $now): bool
 
 ## Timing Half-Open
 
-La transition `Open → Half-Open` est paresseuse : elle se produit la prochaine fois que `maybeTransitionToHalfOpen()` est appelé une fois `open_until` écoulé. C'est intentionnel — cela évite les minuteries en arrière-plan et garde les changements d'état liés aux requêtes entrantes.
+La transition `Open → Half-Open` est paresseuse : elle se produit au premier appel de `maybeTransitionToHalfOpen()` qui suit l'expiration de `open_until`. C'est intentionnel — cela évite les minuteries en arrière-plan et maintient les changements d'état liés aux requêtes entrantes.
 
 ## Réglage du seuil d'échec et du timeout
 
@@ -90,7 +90,7 @@ La transition `Open → Half-Open` est paresseuse : elle se produit la prochaine
 | API externe | 5–10 | 30–60s |
 | Service non critique | 10–20 | 60–120s |
 
-Des seuils plus élevés réduisent les faux positifs (perturbations temporaires). Des timeouts plus longs donnent plus de temps de récupération aux dépendances mais prolongent la dégradation visible par les clients.
+Des seuils plus élevés réduisent les faux positifs dus à des perturbations temporaires. Des timeouts plus longs laissent aux dépendances plus de temps pour se rétablir mais prolongent la dégradation visible par les clients.
 
 ## Plusieurs circuits par service
 
@@ -115,15 +115,15 @@ return $problems->create($request, 'service-unavailable', 'Circuit is open.', 50
 ]);
 ```
 
-Les clients et équilibreurs de charge qui respectent `503` peuvent arrêter le routage vers cette instance pendant que le circuit est ouvert.
+Les clients et équilibreurs de charge qui tiennent compte du statut `503` peuvent arrêter le routage vers cette instance pendant que le circuit est ouvert.
 
 ## Décisions de conception
 
-**Pourquoi un état stocké en DB plutôt qu'en mémoire ?** L'état en mémoire est perdu au redémarrage et n'est pas partagé entre les workers PHP-FPM. L'état DB est cohérent entre tous les workers et survive aux redémarrages, au coût d'une requête DB supplémentaire par appel protégé. Pour les chemins à haut débit, envisager Redis avec des opérations d'incrément atomique.
+**Pourquoi un état stocké en DB plutôt qu'en mémoire ?** L'état en mémoire est perdu au redémarrage et n'est pas partagé entre les workers PHP-FPM. L'état DB est cohérent entre tous les workers et survive aux redémarrages, au prix d'une requête DB supplémentaire par appel protégé. Pour les chemins à haut débit, envisager Redis avec des opérations d'incrémentation atomiques.
 
-**Pourquoi une transition Half-Open paresseuse ?** Les transitions en arrière-plan proactives nécessitent un planificateur ou un daemon. Les transitions paresseuses sont plus simples, ne nécessitent aucun planificateur et sont suffisantes pour la plupart des API web où le volume de requêtes assure que la vérification s'exécute rapidement.
+**Pourquoi une transition Half-Open paresseuse ?** Les transitions en arrière-plan proactives nécessitent un planificateur ou un daemon. Les transitions paresseuses sont plus simples, ne nécessitent aucun planificateur et sont suffisantes pour la plupart des API web où le volume de requêtes garantit que la vérification s'exécute sans tarder.
 
-**Pourquoi `failure_count` se réinitialise-t-il sur n'importe quel succès ?** C'est la sémantique des "échecs consécutifs". Une alternative est le "taux d'échec sur une fenêtre glissante" (ex. >50% d'échecs dans les 60 dernières secondes). La fenêtre glissante est plus précise pour les services avec un trafic faible mais régulier ; les échecs consécutifs sont plus simples et suffisants pour les services qui sont soit opérationnels soit hors service.
+**Pourquoi `failure_count` se réinitialise-t-il à chaque succès ?** C'est la sémantique des "échecs consécutifs". Une alternative est le "taux d'échec sur une fenêtre glissante" (ex. >50% d'échecs dans les 60 dernières secondes). La fenêtre glissante est plus précise pour les services avec un trafic faible mais régulier ; les échecs consécutifs sont plus simples et suffisants pour les services qui sont soit opérationnels soit hors service.
 
 ---
 
@@ -133,9 +133,9 @@ Les clients et équilibreurs de charge qui respectent `503` peuvent arrêter le 
 |---|---|
 | Pas de contrainte `UNIQUE(name)` | Des créations concurrentes produisent plusieurs lignes pour le même circuit |
 | Pas de timeout sur le circuit ouvert | Le circuit reste ouvert pour toujours après le dépassement du seuil |
-| Pas d'état half_open | Le circuit passe directement ouvert → fermé ; pas de sonde-puis-vérification |
-| Retourner 200 quand le circuit est ouvert | Les appelants pensent que l'appel a réussi ; les erreurs en aval sont cachées |
-| Pas de `open_until` dans la réponse 503 | Les appelants réessaient immédiatement (effet « thundering herd ») ; inclure le timing de reprise |
+| Pas d'état half_open | Le circuit passe directement d'ouvert à fermé ; aucun appel sonde pour vérifier le rétablissement |
+| Retourner 200 quand le circuit est ouvert | Les appelants pensent que l'appel a réussi ; les erreurs en aval sont masquées |
+| Pas de `open_until` dans la réponse 503 | Les appelants réessaient immédiatement (effet « thundering herd ») ; indiquer quand réessayer |
 | Accepter la chaîne `"true"` comme succès | Confusion de type JSON ; utiliser `is_bool()` strictement |
-| Vérifier `isCallAllowed()` sans `maybeTransitionToHalfOpen()` d'abord | Le circuit ouvert ne devient jamais half_open ; bloqué en permanence |
+| Vérifier `isCallAllowed()` sans appeler d'abord `maybeTransitionToHalfOpen()` | Le circuit ouvert ne devient jamais half_open ; bloqué en permanence |
 | État en mémoire uniquement | État perdu au redémarrage du worker ; pas de partage entre les workers PHP-FPM |

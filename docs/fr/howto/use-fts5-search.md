@@ -1,6 +1,6 @@
 # Utiliser la recherche plein texte FTS5 de SQLite
 
-L'extension FTS5 de SQLite fournit une recherche plein texte via un index inversé. Ce guide couvre le pattern de schéma, la synchronisation par déclencheurs, et les pièges de syntaxe de requête que vous rencontrerez lors de l'acceptation d'entrées utilisateur.
+L'extension FTS5 de SQLite fournit une recherche plein texte via un index inversé. Ce guide couvre le pattern de schéma, la synchronisation par déclencheurs, et les pièges de syntaxe de requête que vous rencontrerez en acceptant des entrées utilisateur.
 
 ---
 
@@ -64,7 +64,7 @@ $rows = $this->executor->fetchAll(
 ```
 
 - `rank` est une colonne virtuelle exposée par FTS5. Les valeurs plus basses (plus négatives) sont plus pertinentes. `ORDER BY rank` place les meilleures correspondances en premier.
-- `snippet(table, column_index, open, close, ellipsis, token_count)` retourne un fragment mis en évidence. L'index de colonne est basé sur 0 : `0` = title, `1` = body.
+- `snippet(table, column_index, open, close, ellipsis, token_count)` retourne un fragment mis en évidence. L'index de colonne commence à 0 : `0` = title, `1` = body.
 
 ---
 
@@ -72,7 +72,7 @@ $rows = $this->executor->fetchAll(
 
 ### 3.1 Le tiret est un préfixe de filtre de colonne — pas un séparateur de phrase
 
-**C'est la source de bugs la plus courante lors de l'acceptation d'entrées utilisateur.**
+**C'est la source de bugs la plus courante lorsqu'on accepte des entrées utilisateur.**
 
 FTS5 interprète `mot-autre` comme un filtre de colonne : il cherche le terme `autre` dans la colonne nommée `mot`. Si `mot` n'est pas une colonne dans la table FTS5, SQLite lève une erreur :
 
@@ -86,7 +86,7 @@ full text   ← OK : requête AND (correspond aux docs avec les deux "full" ET "
 "full text" ← OK : requête de phrase (ordre consécutif exact)
 ```
 
-Cette erreur se propage comme une `DatabaseConnectionException` et entraîne une réponse 500 si vous ne nettoyez pas l'entrée d'abord.
+Cette erreur se propage comme une `DatabaseConnectionException` et entraîne une réponse 500 si vous ne nettoyez pas d'abord l'entrée.
 
 **Nettoyer l'entrée utilisateur avant de la passer à FTS5 :**
 
@@ -98,7 +98,7 @@ private function sanitizeFtsQuery(string $query): string
 }
 ```
 
-Ou échapper avec des guillemets doubles pour une correspondance de phrase :
+Ou encadrer la requête de guillemets doubles pour une correspondance de phrase :
 
 ```php
 private function sanitizeFtsQuery(string $query): string
@@ -117,7 +117,7 @@ Options :
 
 | Approche | Comment |
 |---|---|
-| Correspondance exacte | Utiliser les formes de mots exactes à la fois dans les documents et les requêtes |
+| Correspondance exacte | Utiliser les formes exactes des mots dans les documents comme dans les requêtes |
 | Correspondance de préfixe | Ajouter `*` au terme de requête : `framework*` correspond à `framework`, `frameworks`, `framework-agnostic` |
 | Raciniseur Porter | Déclarer `tokenize='porter ascii'` dans l'instruction `CREATE VIRTUAL TABLE` |
 
@@ -139,7 +139,7 @@ CREATE VIRTUAL TABLE articles_fts USING fts5(
 );
 ```
 
-> Le tokeniseur `porter` n'est disponible que lorsque SQLite est compilé avec le support FTS5 (les builds standard l'incluent). Il est utile pour le texte anglais ; pour d'autres langues, envisager une racinisation externe avant l'indexation.
+> Le tokeniseur `porter` n'est disponible que lorsque SQLite est compilé avec la prise en charge de FTS5 (les builds standard l'incluent). Il est utile pour le texte anglais ; pour d'autres langues, envisager une racinisation externe avant l'indexation.
 
 ### 3.3 Opérateurs AND / OR / NOT
 
@@ -148,13 +148,13 @@ Syntaxe de requête FTS5 :
 | Syntaxe | Signification |
 |---------|---------------|
 | `un deux` | AND : les deux doivent être présents |
-| `un OR deux` | OR : l'un ou l'autre doit être présent |
+| `un OR deux` | OR : au moins l'un des deux doit être présent |
 | `un NOT deux` | NOT : premier présent, second absent |
 | `"un deux"` | Phrase : ordre consécutif exact |
 | `un*` | Préfixe : correspond à `un`, `uns`, `uni` et tout autre terme commençant par `un` |
 | `title:requête` | Filtre de colonne : restreindre la correspondance à la colonne `title` |
 
-> **Note** : `NOT` doit être en majuscules. Le `not` minuscule est traité comme un terme de recherche.
+> **Note** : `NOT` doit être en majuscules. En minuscules, `not` est traité comme un terme de recherche.
 
 ---
 

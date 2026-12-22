@@ -2,7 +2,7 @@
 
 La suppression douce conserve un enregistrement dans la base de données mais le marque comme supprimé en définissant un timestamp `deleted_at`. Cela permet :
 - La fonctionnalité d'annulation / restauration
-- Les pistes d'audit (qui a supprimé quoi, quand)
+- Les pistes d'audit (ce qui a été supprimé, et quand)
 - L'intégrité référentielle (les enregistrements peuvent encore être référencés jusqu'à la purge)
 
 ## Schéma
@@ -35,7 +35,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-Cela s'applique à chaque requête : `findById`, `findAll`, `findByUser`, requêtes de pagination, et cibles JOIN.
+Cela s'applique à chaque requête : `findById`, `findAll`, `findByUser`, requêtes de pagination et tables cibles d'un JOIN.
 
 ## Entité
 
@@ -61,7 +61,7 @@ final readonly class Article
 
 ## Pattern Repository
 
-Utiliser un flag `$includeTrashed = false`. La valeur par défaut de `false` signifie que les appelants doivent demander explicitement à voir les enregistrements supprimés, ce qui prévient les fuites accidentelles :
+Utiliser un flag `$includeTrashed = false`. La valeur par défaut `false` signifie que les appelants doivent demander explicitement à voir les enregistrements supprimés, ce qui prévient les fuites accidentelles :
 
 ```php
 final class ArticleRepository
@@ -174,19 +174,19 @@ return $this->json->create([
 
 ## Clés étrangères et suppression douce
 
-Quand d'autres tables font référence à un enregistrement supprimé doucement :
+Quand d'autres tables font référence à un enregistrement soft-supprimé :
 - La suppression douce ne brise pas les contraintes de clé étrangère — la ligne existe encore
-- La suppression physique (purge) peut violer les contraintes si des lignes qui y font référence existent
-- Avant la purge, vérifier les enregistrements dépendants ou cascader la suppression douce aux dépendants
+- La suppression physique (purge) peut violer les contraintes s'il existe des lignes qui y font référence
+- Avant la purge, vérifier s'il existe des enregistrements dépendants ou leur appliquer la suppression douce en cascade
 
 ## Liste de vérification pour la revue de code
 
 - [ ] Chaque requête pour les enregistrements actifs inclut `AND deleted_at IS NULL`
-- [ ] Le défaut de `findById()` est `$includeTrashed = false` — les appelants doivent l'activer explicitement
+- [ ] La valeur par défaut de `findById()` est `$includeTrashed = false` — les appelants doivent l'activer explicitement
 - [ ] `purge()` protège contre la suppression physique d'enregistrements actifs (vérification `isDeleted()`)
 - [ ] `restore()` retourne `null` (→ 404) quand l'enregistrement n'est pas dans la corbeille
 - [ ] Les requêtes JOIN sur des tables avec suppression douce filtrent aussi `deleted_at IS NULL` sur la table jointe
 - [ ] `deleted_at` est inclus dans les réponses API afin que les clients puissent déterminer l'état
-- [ ] Le comportement de `DELETE /articles/{id}` (doux vs physique) est documenté dans OpenAPI
+- [ ] Le comportement de `DELETE /articles/{id}` (suppression douce ou physique) est documenté dans OpenAPI
 - [ ] Les tests couvrent : supprimer → 404 sur GET, liste exclut les supprimés, restaurer → visible à nouveau, purger → disparu partout, double suppression → 404, purger un actif → 404
 - [ ] `insert()` est utilisé pour INSERT (pas `execute()` + `lastInsertId()`)

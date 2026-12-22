@@ -1,8 +1,8 @@
 # How-to : API de suppression douce, corbeille et restauration
 
-> **Référence FT** : FT340 (`NENE2-FT/softlog`) — API de notes avec suppression douce (deleted_at), vue corbeille, restauration, suppression physique permanente, purge en masse, tri épinglé en premier, et évaluation d'attaque cracker-mindset ATK, 26 tests / 60+ assertions PASS.
+> **Référence FT** : FT340 (`NENE2-FT/softlog`) — API de notes avec suppression douce (deleted_at), vue corbeille, restauration, suppression physique permanente, purge en masse, tri avec les notes épinglées en premier, et évaluation d'attaque cracker-mindset ATK, 26 tests / 60+ assertions PASS.
 
-Ce guide montre comment implémenter un cycle de vie de suppression en deux étapes : les éléments sont d'abord supprimés doucement (déplacés vers la corbeille) et peuvent être restaurés, puis effacés définitivement via une suppression physique explicite ou une purge en masse.
+Ce guide montre comment implémenter un cycle de vie de suppression en deux étapes : les éléments sont d'abord supprimés doucement (déplacés vers la corbeille) et peuvent ensuite être soit restaurés, soit effacés définitivement via une suppression physique explicite ou une purge en masse.
 
 ## Schéma
 
@@ -155,7 +155,7 @@ POST /notes/trash/purge
 POST /notes/trash/purge  → 200  {"purged": 0}
 ```
 
-`purge` émet `DELETE FROM notes WHERE deleted_at IS NOT NULL` et retourne le nombre de lignes.
+`purge` émet `DELETE FROM notes WHERE deleted_at IS NOT NULL` et retourne le nombre de lignes supprimées.
 
 ---
 
@@ -164,35 +164,35 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-01 — Suppression physique sans suppression douce préalable 🚫 BLOCKED
 
 **Attaque** : L'attaquant appelle `DELETE /notes/1/permanent` sur une note active (pas encore supprimée doucement).
-**Résultat** : BLOCKED — `DELETE /notes/{id}/permanent` vérifie `deleted_at IS NOT NULL` avant de procéder. Les notes actives retournent 404 à l'endpoint de suppression permanente ; seuls les éléments dans la corbeille peuvent être supprimés physiquement.
+**Résultat** : BLOCKED — `DELETE /notes/{id}/permanent` vérifie `deleted_at IS NOT NULL` avant de procéder. L'endpoint de suppression permanente retourne 404 pour les notes actives ; seuls les éléments dans la corbeille peuvent être supprimés physiquement.
 
 ---
 
 ### ATK-02 — Accès à une note supprimée doucement via GET direct ✅ SAFE
 
-**Attaque** : L'attaquant connaît l'ID 5 de la note supprimée doucement et appelle `GET /notes/5` en espérant lire du contenu protégé.
-**Résultat** : SAFE — `GET /notes/{id}` interroge `WHERE id = ? AND deleted_at IS NULL`. Les notes supprimées doucement retournent 404 de manière identique aux notes inconnues — pas d'indice d'existence.
+**Attaque** : L'attaquant sait que la note d'ID 5 a été supprimée doucement et appelle `GET /notes/5` en espérant lire du contenu protégé.
+**Résultat** : SAFE — `GET /notes/{id}` interroge `WHERE id = ? AND deleted_at IS NULL`. Les notes supprimées doucement donnent le même 404 que les notes inconnues, sans aucun indice de leur existence.
 
 ---
 
 ### ATK-03 — Purge de la corbeille sans auth (destruction de masse) ⚠️ EXPOSED
 
 **Attaque** : Tout client appelle `POST /notes/trash/purge` pour détruire définitivement toutes les notes dans la corbeille appartenant à tous les utilisateurs.
-**Résultat** : EXPOSED — Il n'y a pas de vérification d'authentification sur `POST /notes/trash/purge`. Sans scopage par utilisateur, un client non authentifié peut supprimer irréversiblement toutes les données dans la corbeille pour tous les utilisateurs. Mitigation : exiger l'authentification ; scoper la purge à la corbeille de l'utilisateur authentifié ; exiger le rôle admin pour la purge globale.
+**Résultat** : EXPOSED — Il n'y a pas de vérification d'authentification sur `POST /notes/trash/purge`. Sans limitation par utilisateur, un client non authentifié peut supprimer irréversiblement toutes les données dans la corbeille pour tous les utilisateurs. Atténuation : exiger l'authentification ; limiter la purge à la corbeille de l'utilisateur authentifié ; exiger le rôle admin pour la purge globale.
 
 ---
 
 ### ATK-04 — Double suppression douce pour corrompre deleted_at ✅ SAFE
 
 **Attaque** : L'attaquant envoie `DELETE /notes/1` deux fois, espérant que le second appel réinitialise `deleted_at` à un timestamp ultérieur.
-**Résultat** : SAFE — La première suppression définit `deleted_at`. La seconde trouve `deleted_at IS NULL = false`, donc la recherche retourne 0 lignes → 404. Le timestamp n'est pas modifié.
+**Résultat** : SAFE — La première suppression définit `deleted_at`. La seconde trouve `deleted_at IS NULL = false`, donc la recherche retourne 0 ligne → 404. Le timestamp n'est pas modifié.
 
 ---
 
 ### ATK-05 — Restaurer une note active (état corrompu) 🚫 BLOCKED
 
 **Attaque** : L'attaquant appelle `POST /notes/1/restore` sur une note active (non supprimée) pour forcer `deleted_at = null` inconditionnellement.
-**Résultat** : BLOCKED — `restore` interroge `WHERE id = ? AND deleted_at IS NOT NULL`. Les notes actives ne correspondent pas → 404. Idempotent : restaurer une note déjà active est un no-op 404.
+**Résultat** : BLOCKED — `restore` interroge `WHERE id = ? AND deleted_at IS NOT NULL`. Les notes actives ne correspondent pas → 404. Idempotent : restaurer une note déjà active ne change rien et retourne 404.
 
 ---
 
@@ -205,43 +205,43 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ### ATK-07 — Débordement d'ID de note pour contourner la validation 🚫 BLOCKED
 
-**Attaque** : L'attaquant envoie `GET /notes/99999999999999999999` (20 chiffres) pour déborder l'entier PHP et atteindre des IDs non prévus.
-**Résultat** : BLOCKED — Les IDs de note sont validés avec `ctype_digit` + `strlen <= 18` avant conversion. Les valeurs de débordement → 422.
+**Attaque** : L'attaquant envoie `GET /notes/99999999999999999999` (20 chiffres) pour provoquer un débordement de l'entier PHP et atteindre des IDs non prévus.
+**Résultat** : BLOCKED — Les IDs de note sont validés avec `ctype_digit` + `strlen <= 18` avant conversion. Les valeurs trop grandes → 422.
 
 ---
 
 ### ATK-08 — Mettre à jour une note supprimée (écrire sur un fantôme) 🚫 BLOCKED
 
 **Attaque** : L'attaquant détient une référence de session périmée vers une note supprimée et soumet un PUT pour la modifier.
-**Résultat** : BLOCKED — `PUT /notes/{id}` interroge `WHERE id = ? AND deleted_at IS NULL`. Les notes supprimées doucement échouent cette vérification → 404. La mise à jour est rejetée.
+**Résultat** : BLOCKED — `PUT /notes/{id}` interroge `WHERE id = ? AND deleted_at IS NULL`. Les notes supprimées doucement échouent à cette vérification → 404. La mise à jour est rejetée.
 
 ---
 
 ### ATK-09 — Course : restaurer puis purger immédiatement 🚫 BLOCKED
 
 **Attaque** : L'attaquant met en concurrence `POST /notes/1/restore` et `POST /notes/trash/purge` pour détruire une note en cours de restauration.
-**Résultat** : BLOCKED — Chaque opération est une transaction DB atomique unique. La purge émet `DELETE WHERE deleted_at IS NOT NULL` ; la restauration définit `deleted_at = NULL`. L'une gagne et la note se retrouve dans un état cohérent.
+**Résultat** : BLOCKED — Chaque opération est une transaction DB atomique unique. La purge émet `DELETE WHERE deleted_at IS NOT NULL` ; la restauration définit `deleted_at = NULL`. L'une des deux l'emporte et la note se retrouve dans un état cohérent.
 
 ---
 
 ### ATK-10 — Suppression douce concurrente laisse un orphelin ✅ SAFE
 
 **Attaque** : Deux requêtes appellent simultanément `DELETE /notes/1`. Les deux vérifient `deleted_at IS NULL`, voient toutes deux null, et tentent toutes deux de définir `deleted_at`.
-**Résultat** : SAFE — La première mise à jour réussit. La seconde trouve `deleted_at IS NOT NULL` (ou 0 lignes mises à jour) → 404. SQLite sérialise les écritures ; le second appel est idempotent au niveau DB.
+**Résultat** : SAFE — La première mise à jour réussit. La seconde trouve `deleted_at IS NOT NULL` (ou 0 ligne mise à jour) → 404. SQLite sérialise les écritures ; le second appel est idempotent au niveau DB.
 
 ---
 
 ### ATK-11 — Titre trop long (abus de stockage) ⚠️ EXPOSED
 
 **Attaque** : L'attaquant soumet une chaîne de titre de 10 Mo pour épuiser le stockage de la base de données.
-**Résultat** : EXPOSED — Aucune longueur maximale n'est imposée sur `title` ou `body`. Mitigation : ajouter `MAX_TITLE_LENGTH` (ex. 500 chars) et `MAX_BODY_LENGTH` (ex. 100 000 chars), retournant 422 si dépassé. Le middleware de taille de requête fournit une garde secondaire.
+**Résultat** : EXPOSED — Aucune longueur maximale n'est imposée sur `title` ou `body`. Atténuation : ajouter `MAX_TITLE_LENGTH` (ex. 500 caractères) et `MAX_BODY_LENGTH` (ex. 100 000 caractères), et retourner 422 en cas de dépassement. Le middleware de taille de requête fournit une garde secondaire.
 
 ---
 
 ### ATK-12 — Débordement d'épingles (inondation de notes épinglées) ⚠️ EXPOSED
 
-**Attaque** : L'attaquant crée des milliers de notes épinglées pour pousser toutes les vraies notes hors du sommet de la liste active.
-**Résultat** : EXPOSED — Pas de limite sur le nombre de notes épinglées. Toute note peut être créée avec `is_pinned: true`. Mitigation : limiter le nombre maximal de notes épinglées par utilisateur (ex. 10) ; retourner 422 si dépassé.
+**Attaque** : L'attaquant crée des milliers de notes épinglées pour chasser toutes les vraies notes du haut de la liste active.
+**Résultat** : EXPOSED — Pas de limite sur le nombre de notes épinglées. Toute note peut être créée avec `is_pinned: true`. Atténuation : limiter le nombre maximal de notes épinglées par utilisateur (ex. 10) ; retourner 422 en cas de dépassement.
 
 ---
 
@@ -262,7 +262,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | ATK-11 | Titre trop long | ⚠️ EXPOSED |
 | ATK-12 | Inondation d'épingles | ⚠️ EXPOSED |
 
-**5 BLOCKED, 4 SAFE, 3 EXPOSED** — Critique : authentifier la purge et la scoper aux données de l'acteur ; ajouter des limites de longueur pour le titre/body ; limiter le nombre de notes épinglées par utilisateur.
+**5 BLOCKED, 4 SAFE, 3 EXPOSED** — Critique : authentifier la purge et la limiter aux données de l'utilisateur concerné ; ajouter des limites de longueur pour le titre et le corps ; limiter le nombre de notes épinglées par utilisateur.
 
 ---
 
@@ -271,8 +271,8 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 | Anti-pattern | Risque |
 |---|---|
 | Suppression physique au premier DELETE | Pas de chemin de récupération ; la suppression accidentelle est permanente |
-| Pas de filtre `deleted_at IS NULL` dans les requêtes liste/get | Les éléments supprimés doucement réapparaissent comme encore actifs |
-| Autoriser `PUT` sur des notes supprimées doucement | Écritures fantômes — utilisateurs éditant des données qu'ils pensaient supprimées |
+| Pas de filtre `deleted_at IS NULL` dans les requêtes liste/get | Les éléments supprimés doucement réapparaissent comme s'ils étaient encore actifs |
+| Autoriser `PUT` sur des notes supprimées doucement | Écritures fantômes — des utilisateurs modifient des données qu'ils pensaient supprimées |
 | Pas d'auth sur `POST /trash/purge` | Tout client détruit irréversiblement toutes les données dans la corbeille |
-| Retourner 403 pour GET d'une note supprimée doucement | Révèle que la note existe ; 404 prévient l'énumération d'existence |
+| Retourner 403 pour GET d'une note supprimée doucement | Révèle que la note existe ; un 404 empêche d'énumérer les notes existantes |
 | Pas de vérification de nombre de lignes après la suppression douce | 200 silencieux quand la note n'est pas trouvée ; toujours vérifier les lignes affectées |

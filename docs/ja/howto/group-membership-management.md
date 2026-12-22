@@ -1,6 +1,6 @@
 # NENE2 でグループメンバーシップ管理を構築する方法
 
-このガイドでは、ユーザーがグループを作成し、ロール付きでメンバーを招待し（owner/admin/member）、メンバーシップを管理し、ロール昇格を制御するグループシステムを構築する手順を解説します。
+このガイドでは、ユーザーがグループを作成し、ロール（owner/admin/member）を指定してメンバーを招待し、メンバーシップを管理し、ロール昇格を制御するグループシステムを構築する手順を解説します。
 
 **フィールドトライアル**: FT138
 **NENE2 バージョン**: ^1.5
@@ -13,7 +13,7 @@
 - `POST /groups` — グループを作成する（作成者がオーナーになる）
 - `GET /groups/{groupId}/members` — メンバーを一覧表示する（メンバーのみ）
 - `POST /groups/{groupId}/members` — メンバーを追加する（owner/admin のみ、role: member または admin）
-- `DELETE /groups/{groupId}/members/{userId}` — メンバーを削除する（owner/admin が他のメンバーを削除可能。誰でも自己退出可能）
+- `DELETE /groups/{groupId}/members/{userId}` — メンバーを削除する（owner/admin が他のメンバーを削除可能。オーナー以外は誰でも自己退出可能）
 - `PUT /groups/{groupId}/members/{userId}/role` — ロールを変更する（owner のみ）
 
 ---
@@ -123,7 +123,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ## メンバー追加ハンドラー — ロールバリデーション
 
-`owner` ロールは add-member API 経由で割り当てることができません。`MemberRole::tryFrom()` に `TokenScope::tryFrom()` パターンを適用:
+`owner` ロールは add-member API 経由で割り当てることができません。ハンドラーは `TokenScope::tryFrom()` と同じパターンで、`MemberRole::tryFrom()` を使ってロールを検証します:
 
 ```php
 $role = MemberRole::tryFrom($roleValue);
@@ -137,7 +137,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ## メンバー削除 — 自己退出と管理者による削除
 
-メンバーは管理者権限なしに自分のグループから退出（自己退出）できます。管理者は他のメンバーを削除できます。オーナーは削除できません:
+メンバーは、管理者権限がなくてもグループから退出（自己退出）できます。オーナーと管理者は他のメンバーを削除できます。オーナー自身を削除することはできません:
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -157,7 +157,7 @@ if ($targetRole === MemberRole::Owner) {
 
 ## MySQL FK 削除順 — 順序が重要
 
-テスト時に MySQL をリセットする際は、`FOREIGN_KEY_CHECKS = 0` で FK 依存テーブルを先にドロップしてください:
+テスト時に MySQL をリセットする際は、`FOREIGN_KEY_CHECKS = 0` を設定し、FK に依存するテーブルから先にドロップしてください:
 
 ```php
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
@@ -186,7 +186,7 @@ $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 | VULN-I | グループ名への SQL インジェクション | 201（そのまま保存） | Pass |
 | VULN-J | クロスグループメンバー操作 | 403 | Pass |
 | VULN-K | 負のグループ ID | 404 | Pass |
-| VULN-L | 管理者がロールを変更できない | 403 | Pass |
+| VULN-L | 管理者がロールを変更しようとする | 403 | Pass |
 
 12 件すべての脆弱性テストが Pass。脆弱性は見つかりませんでした。
 

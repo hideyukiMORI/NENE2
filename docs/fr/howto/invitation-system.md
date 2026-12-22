@@ -1,12 +1,12 @@
 # How-to : Système d'invitation
 
-> **Référence FT** : FT283 (`NENE2-FT/invitelog`) — Système de codes d'invitation : token hex 32 caractères (entropie 128 bits), validation datetime ISO 8601, cycle de vie statut pending→used, mapping de statut avec expression match, liste d'invitations protégée IDOR, 23 tests / 47 assertions PASS.
+> **Référence FT** : FT283 (`NENE2-FT/invitelog`) — Système de codes d'invitation : token hex 32 caractères (entropie 128 bits), validation datetime ISO 8601, cycle de vie du statut pending→used, mapping de statut avec une expression match, liste d'invitations protégée contre l'IDOR, 23 tests / 47 assertions PASS.
 
-Ce guide montre comment construire un système d'invitation sécurisé — générer des tokens à usage unique qui accordent l'accès lorsqu'ils sont utilisés.
+Ce guide montre comment construire un système d'invitation sécurisé qui génère des tokens à usage unique donnant accès lorsqu'ils sont utilisés.
 
 ## Cas d'usage
 
-Un utilisateur crée un lien d'invitation (token) et le partage. Le destinataire utilise le token pour rejoindre. Chaque token est à usage unique et limité dans le temps.
+Un utilisateur crée un lien d'invitation (token) et le partage. Le destinataire utilise le token pour s'inscrire. Chaque token est à usage unique et limité dans le temps.
 
 ## Schéma
 
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_invitations_inviter ON invitations (inviter_id, i
 ```
 
 Points clés :
-- `token TEXT UNIQUE` — applique un token par ligne au niveau DB
+- `token TEXT UNIQUE` — garantit au niveau DB que deux lignes ne partagent jamais le même token
 - `invitee_id` est `NULL` jusqu'à l'utilisation
 - `status` — `'pending'` | `'used'`
 - `used_at` — défini lors de l'utilisation, fournit un horodatage d'audit
@@ -50,7 +50,7 @@ public const string TOKEN_PATTERN = '/\A[0-9a-f]{32}\z/';
 $token = bin2hex(random_bytes(16));
 ```
 
-`random_bytes(16)` génère des données aléatoires cryptographiquement sécurisées de 128 bits. La représentation hex fait 32 caractères. C'est le même niveau d'entropie que UUID v4 (122 bits utilisables).
+`random_bytes(16)` génère des données aléatoires cryptographiquement sécurisées de 128 bits. La représentation hex fait 32 caractères. C'est comparable à l'entropie d'un UUID v4 (122 bits aléatoires).
 
 ## Validation de expires_at
 
@@ -63,7 +63,7 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 }
 ```
 
-Le regex valide uniquement le format. La gestion du fuseau horaire (UTC vs local) est la responsabilité de l'application — utiliser un fuseau horaire cohérent (ex: UTC) évite les cas limites.
+La regex valide uniquement le format. La gestion du fuseau horaire (UTC vs local) relève de l'application — utiliser un fuseau horaire cohérent (ex: UTC) évite les cas limites.
 
 ## Cycle de vie du statut
 
@@ -86,7 +86,7 @@ return match ($result) {
 };
 ```
 
-`match` est exhaustif (contrairement à `switch`) : pas de fall-through, doit gérer tous les cas. Le repository retourne un type de résultat chaîne ; le gestionnaire le mappe proprement aux réponses HTTP.
+`match` est exhaustif (contrairement à `switch`) : il n'y a pas de fall-through et tous les cas doivent être traités. Le repository retourne un code de résultat sous forme de chaîne, que le gestionnaire convertit proprement en réponse HTTP.
 
 ## Repository — Rachat atomique
 
@@ -115,11 +115,11 @@ public function use(string $token, int $inviteeId): string
 }
 ```
 
-La séquence vérification-puis-mise-à-jour est une possible condition de course TOCTOU pour les utilisations concurrentes du même token. Pour la production, utiliser une transaction DB ou `UPDATE WHERE status = 'pending'` et vérifier les lignes affectées.
+La séquence vérification-puis-mise-à-jour peut provoquer une condition de course TOCTOU en cas d'utilisations concurrentes du même token. En production, utiliser une transaction DB, ou exécuter `UPDATE WHERE status = 'pending'` et vérifier le nombre de lignes affectées.
 
 ## IDOR — Liste d'invitations
 
-Seul l'inviteur peut voir ses propres invitations :
+Chaque utilisateur ne peut voir que les invitations qu'il a créées :
 
 ```php
 $callerUid = $this->uid($req);
@@ -128,7 +128,7 @@ if ($callerUid !== $targetUid) {
 }
 ```
 
-Retourne 404 (pas 403) pour masquer si l'utilisateur cible existe.
+Retourne 404 (pas 403) pour ne pas révéler si l'utilisateur cible existe.
 
 ## Validation de l'en-tête X-User-Id
 
@@ -144,7 +144,7 @@ private function uid(ServerRequestInterface $req): ?int
 }
 ```
 
-`ctype_digit()` est sûr contre ReDoS ; `strlen > 18` prévient le débordement d'entier PHP sur 64 bits ; `> 0` rejette l'ID utilisateur 0.
+`ctype_digit()` n'est pas exposé au ReDoS ; `strlen > 18` empêche le débordement d'entier PHP sur les systèmes 64 bits ; `> 0` rejette l'ID utilisateur 0.
 
 ---
 
@@ -152,12 +152,12 @@ private function uid(ServerRequestInterface $req): ?int
 
 | Anti-pattern | Risque |
 |---|---|
-| Utiliser un token court/séquentiel (PIN à 4 chiffres) | Brute-forceable en millisecondes ; utiliser ≥128 bits aléatoires |
-| Stocker le token sans contrainte `UNIQUE` | La collision de token dupliqué cause une confusion lors de l'utilisation |
-| Vérifier `status === 'pending'` avec comparaison laxiste | PHP `'0' == false` ; toujours utiliser `===` strict |
+| Utiliser un token court/séquentiel (PIN à 4 chiffres) | Cassable par force brute en quelques millisecondes ; utiliser ≥128 bits aléatoires |
+| Stocker le token sans contrainte `UNIQUE` | Avec des tokens en double, on ne sait plus quelle invitation est utilisée |
+| Utiliser une comparaison laxiste au lieu de `status === 'pending'` | PHP `'0' == false` ; toujours utiliser `===` strict |
 | Pas de validation d'expiration lors de l'utilisation | Les invitations expirées restent utilisables indéfiniment |
-| Retourner 403 sur la vérification IDOR de liste d'invitations | Révèle que l'utilisateur cible existe ; utiliser 404 pour empêcher l'énumération |
-| Utilisation sans transaction | Les requêtes concurrentes peuvent toutes deux voir `pending` et toutes deux réussir — double utilisation |
-| Soft delete (`deleted_at`) au lieu de colonne de statut | La colonne de statut est auto-documentée ; `pending`/`used` est plus clair que null/non-null |
-| Accepter n'importe quelle chaîne comme `expires_at` | Injectable en SQL si non paramétrée ; utiliser une requête paramétrée + validation de format |
-| Remettre le statut à `pending` pour un token expiré | Permet la réutilisation de tokens qui étaient légitimement expirés |
+| Retourner 403 lors de la vérification IDOR de la liste d'invitations | Révèle que l'utilisateur cible existe ; utiliser 404 pour empêcher l'énumération |
+| Utilisation sans transaction | Deux requêtes concurrentes peuvent voir `pending` et réussir toutes les deux — double utilisation |
+| Soft delete (`deleted_at`) au lieu d'une colonne de statut | La colonne de statut est auto-documentée ; `pending`/`used` est plus clair que null/non-null |
+| Accepter n'importe quelle chaîne comme `expires_at` | Injection SQL possible si la requête n'est pas paramétrée ; utiliser une requête paramétrée + validation de format |
+| Remettre le statut à `pending` pour un token expiré | Permet la réutilisation de tokens déjà expirés |

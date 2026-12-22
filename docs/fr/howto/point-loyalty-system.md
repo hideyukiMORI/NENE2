@@ -1,13 +1,13 @@
 # Système de fidélité par points
 
-Guide d'implémentation d'un système de fidélité avec attribution, consommation, gestion du solde et ajustement admin de points.
+Guide d'implémentation d'un système de fidélité : attribution et consommation de points, gestion du solde et ajustement par l'admin.
 Explique les transactions idempotentes (`reference_id`), la protection contre le solde négatif et le RBAC admin.
 
 ## Vue d'ensemble
 
 - Les utilisateurs peuvent gagner (earn) et dépenser (spend) des points
 - Seul l'admin peut ajuster directement les points (adjust: add/subtract)
-- Le solde est géré en accumulant `balance_after` des transactions
+- Le solde est suivi grâce au `balance_after` de chaque transaction
 - Transactions idempotentes via `reference_id` (prévention de double attribution/double débit)
 - Prévention de l'attribution frauduleuse en masse par limite de montant (MAX_EARN_PER_TRANSACTION) plutôt que max_uses
 
@@ -113,11 +113,11 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 }
 ```
 
-Prévient les attaques d'attribution frauduleuse de nombreux points en une seule transaction.
+Cette limite empêche l'attribution frauduleuse d'un grand nombre de points en une seule transaction.
 
 ## Contrôle d'accès
 
-Le solde et l'historique ne peuvent être consultés que par le propriétaire. L'admin peut consulter et opérer sur tous les utilisateurs.
+Le solde et l'historique ne peuvent être consultés que par le propriétaire. L'admin peut consulter et modifier les données de tous les utilisateurs.
 
 ```php
 if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
@@ -125,7 +125,7 @@ if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
 }
 ```
 
-earn/spend n'opèrent que sur ses propres points (impossible d'augmenter les points d'un autre).
+earn/spend ne permettent à un utilisateur d'agir que sur ses propres points (impossible d'augmenter les points d'un autre).
 
 ## Exemples de réponse
 

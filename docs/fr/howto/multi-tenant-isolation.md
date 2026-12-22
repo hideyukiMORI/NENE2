@@ -1,12 +1,12 @@
 # How-to : Isolation multi-tenant
 
-Ce guide couvre la construction d'une API multi-tenant avec NENE2 où les données de chaque tenant sont strictement isolées. Sauter n'importe quelle étape crée un IDOR silencieux (Insecure Direct Object Reference) qui expose les données de tous les tenants.
+Ce guide couvre la construction d'une API multi-tenant avec NENE2, dans laquelle les données de chaque tenant sont strictement isolées. Omettre une seule étape crée un IDOR silencieux (Insecure Direct Object Reference) qui expose les données de tous les tenants.
 
 ---
 
 ## La règle fondamentale : filtre `tenant_id` dans chaque requête
 
-Omettre le filtre tenant d'une seule requête retourne silencieusement les données de tous les tenants :
+Si le filtre tenant manque dans une seule requête, celle-ci retourne silencieusement les données de tous les tenants :
 
 ```sql
 -- ❌ Pas de filtre tenant — retourne les enregistrements de tous les tenants
@@ -56,13 +56,13 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-Le suffixe `ForTenant` oblige les appelants à fournir l'ID de tenant. Il facilite aussi la revue de code : toute méthode sans ce suffixe est candidate à une revue IDOR.
+Le suffixe `ForTenant` signale aux appelants qu'ils doivent fournir l'ID de tenant. Il facilite aussi la revue de code : toute méthode sans ce suffixe est candidate à une revue IDOR.
 
 ---
 
 ## Incorporer `tenant_id` dans le JWT
 
-Résoudre l'appartenance au tenant une seule fois à la connexion et l'incorporer dans le token. Cela évite un aller-retour DB à chaque requête et garde le contexte tenant à l'abri des falsifications (la signature JWT le couvre).
+Résoudre l'appartenance au tenant une seule fois à la connexion et l'incorporer dans le token. Cela évite un aller-retour DB à chaque requête et rend toute falsification du contexte tenant détectable (la signature JWT le couvre).
 
 ```php
 $now   = time();
@@ -75,7 +75,7 @@ $token = $this->issuer->issue([
 ]);
 ```
 
-Extraire et valider le claim dans les handlers. Utiliser `is_int()` — `is_string()` seul n'est pas sûr ; MySQL/PostgreSQL peut rejeter silencieusement les comparaisons chaîne-vers-int :
+Extraire et valider le claim dans les handlers. Utiliser `is_int()` — `is_string()` seul n'est pas sûr ; MySQL/PostgreSQL peuvent rejeter silencieusement les comparaisons entre chaîne et entier :
 
 ```php
 private function tenantId(ServerRequestInterface $request): ?int
@@ -97,7 +97,7 @@ private function tenantId(ServerRequestInterface $request): ?int
 
 ## Retourner 404 pour l'accès cross-tenant (pas 403)
 
-Retourner 403 Forbidden révèle que la ressource existe mais que l'appelant n'a pas la permission — information qui franchit les frontières entre tenants. Toujours retourner 404 :
+Retourner 403 Forbidden révèle que la ressource existe mais que l'appelant n'a pas la permission — une information qui franchit les frontières entre tenants. Toujours retourner 404 :
 
 ```php
 // ❌ 403 fuit des informations cross-tenant
@@ -119,7 +119,7 @@ if ($note === null) {
 }
 ```
 
-Quand `WHERE id = ? AND tenant_id = ?` ne correspond à rien, le repository retourne `null` et le handler retourne 404 — pas de vérification cross-tenant explicite nécessaire.
+Quand `WHERE id = ? AND tenant_id = ?` ne correspond à rien, le repository retourne `null` et le handler retourne 404 — aucune vérification cross-tenant explicite n'est nécessaire.
 
 ---
 
@@ -164,7 +164,7 @@ private function jsonList(ResponseInterface $response): array
 }
 ```
 
-`assertIsList()` de PHPUnit valide aussi à l'exécution que le tableau a des clés entières séquentielles commençant à 0 — vérification d'exactitude utile pour les réponses de liste API.
+`assertIsList()` de PHPUnit vérifie aussi à l'exécution que le tableau possède des clés entières séquentielles commençant à 0 — un contrôle utile pour les réponses de liste de l'API.
 
 ---
 
@@ -203,7 +203,7 @@ Chaque table scopée par tenant porte une clé étrangère `tenant_id NOT NULL`.
 Lors de la revue de code multi-tenant, vérifier :
 
 1. Chaque `SELECT`, `UPDATE` et `DELETE` inclut `WHERE tenant_id = ?`
-2. `tenant_id` est issu du claim JWT, pas d'un paramètre URL ou du corps de requête
+2. `tenant_id` est issu du claim JWT, et non d'un paramètre d'URL ni du corps de la requête
 3. L'accès cross-tenant retourne 404, pas 403
 4. Les réponses n'incluent pas `tenant_id`
 5. Aucun `JOIN` ne franchit les frontières entre tenants sans filtre tenant
@@ -250,13 +250,13 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 }
 ```
 
-Les tests happy-path vérifient uniquement que tout fonctionne avec les données de votre propre tenant. Les tests cross-tenant sont le seul moyen de détecter les échecs d'isolation.
+Les tests du cas nominal vérifient uniquement que l'accès aux données de votre propre tenant fonctionne. Les tests cross-tenant sont le seul moyen de détecter les échecs d'isolation.
 
 ---
 
 ## Voir aussi
 
 - `docs/howto/jwt-authentication.md` — émission et vérification JWT
-- `docs/howto/rbac.md` — contrôle d'accès basé sur les rôles sur JWT
+- `docs/howto/rbac.md` — contrôle d'accès basé sur les rôles, au-dessus de JWT
 - `docs/howto/enforce-resource-ownership.md` — vérifications de propriété par utilisateur
 - `docs/field-trials/2026-05-field-trial-112.md` — field trial d'isolation multi-tenant

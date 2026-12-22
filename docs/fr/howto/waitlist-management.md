@@ -8,9 +8,9 @@ Couvre le calcul dynamique de position, la machine d'états, la prévention IDOR
 - Les utilisateurs rejoignent la liste d'attente (avec une note optionnelle)
 - **Calcul de position dynamique** : la position n'est pas stockée en DB, elle est calculée à la demande avec `COUNT(*)`
 - Machine d'états : `waiting` → `approved` / `declined` (à sens unique, non annulable)
-- Seuls les utilisateurs en attente peuvent partir (`approved`/`declined` ne peuvent plus partir)
+- Seuls les utilisateurs en attente peuvent quitter la liste (ce n'est plus possible une fois `approved`/`declined`)
 - Les administrateurs peuvent lister, approuver et refuser toutes les entrées (`X-Admin-Key`)
-- Ne pas inclure `user_id` dans les réponses côté utilisateur (prévention IDOR)
+- `user_id` n'est pas inclus dans les réponses destinées aux utilisateurs (prévention IDOR)
 
 ## Endpoints
 
@@ -19,7 +19,7 @@ Couvre le calcul dynamique de position, la machine d'états, la prévention IDOR
 | `POST` | `/waitlist` | `X-User-Id` | Rejoindre la liste d'attente |
 | `GET` | `/waitlist/me` | `X-User-Id` | Obtenir son entrée et sa position |
 | `DELETE` | `/waitlist/me` | `X-User-Id` | Quitter la liste d'attente |
-| `GET` | `/waitlist` | `X-Admin-Key` | Liste de toutes les entrées (admin) |
+| `GET` | `/waitlist` | `X-Admin-Key` | Lister toutes les entrées (admin) |
 | `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | Approuver une entrée |
 | `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | Refuser une entrée |
 
@@ -41,7 +41,7 @@ Pas de colonne de position (calcul dynamique).
 
 ## Calcul dynamique de position
 
-Calculer la position d'une entrée en attente par ordre relatif d'`id` :
+Calculer la position d'une entrée en attente d'après l'ordre relatif des `id` :
 
 ```sql
 SELECT COUNT(*) FROM waitlist_entries
@@ -49,7 +49,7 @@ WHERE status = 'waiting' AND id <= :id
 ```
 
 Avantages :
-- Pas besoin d'UPDATE de toutes les entrées à chaque départ, approbation ou refus
+- Pas besoin de mettre à jour toutes les entrées à chaque départ, approbation ou refus
 - Pas de conflits d'écriture
 - Retourne `null` pour les entrées dont `status` n'est pas `waiting`
 
@@ -78,8 +78,8 @@ waiting ──→ approved
 ```
 
 - `waiting` ne peut passer qu'à l'état `approved` ou `declined`
-- Une fois en état terminal, aucun changement possible (déterminé par `isTerminal()`)
-- Seuls les utilisateurs en attente peuvent partir avec `DELETE /waitlist/me`
+- Une fois l'état terminal atteint, plus aucun changement n'est possible (déterminé par `isTerminal()`)
+- Seuls les utilisateurs en attente peuvent quitter la liste avec `DELETE /waitlist/me`
 
 ```php
 enum WaitlistStatus: string
@@ -98,7 +98,7 @@ enum WaitlistStatus: string
 ## Prévention IDOR
 
 L'endpoint utilisateur (`/waitlist/me`) récupère uniquement **sa propre entrée** via l'en-tête `X-User-Id`.
-Il n'y a pas de possibilité de passer l'`user_id` d'un autre utilisateur dans le chemin, et la réponse ne contient pas non plus `user_id`.
+Il est impossible de passer le `user_id` d'un autre utilisateur dans le chemin, et la réponse ne contient pas non plus `user_id`.
 
 ```php
 /** Réponse côté utilisateur (sans user_id) */
@@ -129,7 +129,7 @@ public function toAdminArray(): array
 ## Authentification admin
 
 Comparer l'en-tête `X-Admin-Key` en temps constant avec `hash_equals()`.
-Un adminKey vide retourne toujours `false` (fail-closed) :
+Si la clé admin est vide, la vérification retourne toujours `false` (fail-closed) :
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -147,7 +147,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 ## Ordre des routes
 
 Enregistrer `GET /waitlist/me` avant `GET /waitlist`.
-S'il est enregistré après, `me` risque d'être capturé comme `{id}` :
+Si cette route est enregistrée après, `me` risque d'être capturé comme `{id}` :
 
 ```php
 $this->router->post('/waitlist',            $this->handleJoin(...));
@@ -160,7 +160,7 @@ $this->router->post('/waitlist/{id}/decline', $this->handleDecline(...));
 
 ## Validation X-User-Id
 
-Prévenir les débordements d'entiers, les zéros, les nombres négatifs et les valeurs non numériques :
+Rejeter les débordements d'entiers, les zéros, les nombres négatifs et les valeurs non numériques :
 
 ```php
 private function resolveUserId(ServerRequestInterface $request): ?int
@@ -185,7 +185,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | Écoute de la clé admin | Comparaison en temps constant avec `hash_equals()` |
 | Débordement d'entier | Garde `strlen > 18` |
 | Double inscription | Contrainte `UNIQUE(user_id)` → 409 |
-| Transition d'état illicite | `isTerminal()` interdit les changements après l'état terminal |
+| Transition d'état non autorisée | `isTerminal()` interdit les changements après l'état terminal |
 | Injection SQL | Instructions préparées PDO |
 
 ## Exemples de réponses

@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Ce guide couvre la construction d'un limiteur de débit à fenêtre glissante par utilisateur et par endpoint avec NENE2. Les requêtes sont comptées dans une fenêtre de temps mobile ; une fois la limite atteinte, les requêtes suivantes sont rejetées avec `429 Too Many Requests`.
+Ce guide explique comment construire un limiteur de débit à fenêtre glissante par utilisateur et par endpoint avec NENE2. Les requêtes sont comptées dans une fenêtre de temps mobile ; une fois la limite atteinte, les requêtes suivantes sont rejetées avec `429 Too Many Requests`.
 
 **Implémentation de référence** : `../NENE2-FT/ratelog/`
 
@@ -30,7 +30,7 @@ L'index sur `(user_id, endpoint, created_at)` rend la requête COUNT rapide à g
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
-| `POST` | `/rate/check` | Utilisateur | Enregistrer une requête ; retourne 429 si au-dessus de la limite |
+| `POST` | `/rate/check` | Utilisateur | Enregistrer une requête ; retourne 429 si la limite est dépassée |
 | `GET` | `/rate/status` | Utilisateur | Utilisation actuelle pour un utilisateur/endpoint |
 | `DELETE` | `/rate/reset/{userId}` | Admin | Réinitialiser les compteurs d'un utilisateur |
 
@@ -56,7 +56,7 @@ public function check(int $userId, string $endpoint): string
 }
 ```
 
-**Fenêtre glissante** : chaque `check()` regarde exactement `WINDOW_SECONDS` en arrière depuis le moment actuel, donc les anciens événements tombent naturellement hors de portée.
+**Fenêtre glissante** : chaque `check()` remonte d'exactement `WINDOW_SECONDS` secondes à partir du moment actuel, donc les anciens événements sortent naturellement de la fenêtre.
 
 ---
 
@@ -86,7 +86,7 @@ DELETE FROM rate_events WHERE user_id = :uid AND endpoint = :ep
 
 ## Extraction de paramètre de chemin (sans Router::param())
 
-Quand `Router::param()` n'est pas disponible dans la version installée, utiliser l'attribut directement :
+Quand `Router::param()` n'est pas disponible dans la version installée, lire directement l'attribut de la requête :
 
 ```php
 /** @var array<string, string> $params */
@@ -100,7 +100,7 @@ $raw    = $params['userId'] ?? '';
 
 - `endpoint` : chaîne non vide, max 128 caractères
 - `X-User-Id` : `ctype_digit()` + entier positif
-- Chemin `userId` : `ctype_digit()` + entier positif (échec → 404)
+- `userId` dans le chemin : `ctype_digit()` + entier positif (échec → 404)
 - Clé admin : comparaison `hash_equals()` (échec → 403)
 
 ---
@@ -144,6 +144,6 @@ $raw    = $params['userId'] ?? '';
 
 ## Notes
 
-- **Concurrence** : La fenêtre glissante a une petite fenêtre TOCTOU. Pour une utilisation en production à forte concurrence, envisager des compteurs atomiques (Redis INCR + EXPIRE) ou un verrouillage au niveau de la base de données.
-- **Dérive d'horloge** : Tous les timestamps doivent utiliser UTC pour éviter les surprises liées à l'heure d'été ou aux fuseaux horaires.
+- **Concurrence** : La séquence vérification puis enregistrement laisse une petite fenêtre de concurrence TOCTOU. Pour une utilisation en production à forte concurrence, envisager des compteurs atomiques (Redis INCR + EXPIRE) ou un verrouillage au niveau de la base de données.
+- **Fuseaux horaires** : Tous les timestamps doivent utiliser UTC pour éviter les surprises liées à l'heure d'été ou aux fuseaux horaires.
 - **Croissance du stockage** : Les anciens événements s'accumulent. Ajouter un job de nettoyage périodique : `DELETE FROM rate_events WHERE created_at < :cutoff`.

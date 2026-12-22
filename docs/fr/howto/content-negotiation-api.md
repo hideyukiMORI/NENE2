@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT301 (`NENE2-FT/contentlog`) — Négociation de contenu pour API JSON : retourne toujours `application/json` quel que soit l'en-tête `Accept`, `application/problem+json` pour les erreurs (404/422/405), 415 pour les POST avec un `Content-Type` non-JSON, 16 tests / 28 assertions PASS.
 
-Ce guide couvre la façon dont le runtime de NENE2 gère la négociation de contenu HTTP pour les APIs JSON — quelles valeurs d'en-tête `Accept` sont acceptées, quand `Content-Type` est important, et comment les réponses d'erreur utilisent `application/problem+json`.
+Ce guide couvre la façon dont le runtime de NENE2 gère la négociation de contenu HTTP pour les APIs JSON — quelles valeurs d'en-tête `Accept` sont acceptées, dans quels cas `Content-Type` est pris en compte, et comment les réponses d'erreur utilisent `application/problem+json`.
 
 ## Toujours JSON — Ignorer l'en-tête Accept
 
@@ -19,7 +19,7 @@ Les APIs JSON NENE2 retournent `application/json` pour les réponses de succès 
 | `application/xml` | `application/json` |
 | `text/plain` | `application/json` |
 
-C'est intentionnel pour les services API purs : le serveur est un endpoint API-only, pas un serveur multi-format négociant le contenu. Les clients qui envoient `Accept: text/html` reçoivent quand même du JSON.
+C'est intentionnel pour les services API purs : le serveur ne produit que du JSON et ne négocie pas entre plusieurs formats. Les clients qui envoient `Accept: text/html` reçoivent quand même du JSON.
 
 ## Réponses d'erreur — application/problem+json
 
@@ -46,7 +46,7 @@ Pour les requêtes `POST` avec un corps JSON, NENE2 utilise `JsonRequestBodyPars
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-Si la requête a un `Content-Type: text/plain` ou un type non-JSON explicite, le parser peut retourner un tableau vide. Cependant, si le corps est du JSON valide sans en-tête `Content-Type` du tout, le parser l'accepte :
+Si la requête comporte un `Content-Type: text/plain` explicite ou un autre type non-JSON similaire, le parser peut retourner un tableau vide. Cependant, si le corps est du JSON valide et que la requête ne comporte aucun en-tête `Content-Type`, le parser l'accepte :
 
 ```
 POST /articles (pas de Content-Type, corps JSON) → 201 Created ✅
@@ -65,7 +65,7 @@ if ($title === '') {
 }
 ```
 
-Après `trim()`, une chaîne vide est traitée de la même façon qu'un champ manquant. L'erreur de validation retourne un tableau `errors` structuré avec les clés `field`, `code` et `message` — extension standard RFC 9457.
+Après `trim()`, une chaîne vide est traitée de la même façon qu'un champ manquant. L'erreur de validation retourne un tableau `errors` structuré avec les clés `field`, `code` et `message` — une extension standard de la RFC 9457.
 
 ## Forme de la réponse
 
@@ -93,7 +93,7 @@ $router->get('/articles', $this->listArticles(...));
 $router->get('/articles/{id}', $this->getArticle(...));
 ```
 
-`GET /articles` (liste) est enregistré avant `GET /articles/{id}` (unique) — bien que dans ce cas les deux soient des GET avec des chemins différents, donc l'ordre ne crée pas de conflit de capture. La route de liste utilise un chemin statique ; la route unique utilise la capture dynamique `{id}`.
+`GET /articles` (liste) est enregistré avant `GET /articles/{id}` (unique) — mais l'ordre n'a pas d'importance ici, car les deux chemins diffèrent et aucune des deux routes ne peut capturer les requêtes de l'autre. La route de liste utilise un chemin statique ; la route d'un article individuel capture `{id}` dynamiquement.
 
 ---
 
@@ -101,9 +101,9 @@ $router->get('/articles/{id}', $this->getArticle(...));
 
 | Anti-pattern | Risque |
 |---|---|
-| Retourner 406 pour les en-têtes `Accept` non supportés | Les services API-only devraient servir du JSON à tous les clients, pas refuser |
+| Retourner 406 pour les en-têtes `Accept` non supportés | Les services API-only devraient servir du JSON à tous les clients plutôt que de refuser la requête |
 | Utiliser `text/json` au lieu de `application/json` | Type MIME non standard ; certains clients ne le reconnaîtront pas |
 | Retourner du `application/json` ordinaire pour les réponses d'erreur | Les clients ne peuvent pas distinguer erreurs et succès par Content-Type ; utiliser `application/problem+json` |
 | Omettre le tableau `errors` dans les erreurs de validation | Les clients ne peuvent pas afficher des messages d'erreur par champ aux utilisateurs |
 | Accepter `Content-Type: text/plain` pour les corps JSON | Entrée ambiguë ; être explicite sur les types de contenu acceptés |
-| Trim après la validation | `trim()` doit précéder la vérification de la chaîne vide ; `" "` passerait si l'on vérifie avant de trimmer |
+| Trim après la validation | `trim()` doit précéder la vérification de la chaîne vide ; `" "` passerait si l'on vérifiait avant de supprimer les espaces |

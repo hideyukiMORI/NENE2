@@ -1,8 +1,8 @@
 # ハウツー: コンテンツ通報システム
 
-> **FT リファレンス**: FT289 (`NENE2-FT/reportlog`) — コンテンツ通報: 許可リスト付き理由（ReportReason enum）、UNIQUE(reporter_id, article_id) による重複時の冪等 200、pending→resolved/dismissed ステートマシン、モデレーター専用の一覧/解決/却下、DB レベルの CHECK 制約、32 テスト / 58 アサーション PASS。
+> **FT リファレンス**: FT289 (`NENE2-FT/reportlog`) — コンテンツ通報: 許可リストで制限した通報理由（ReportReason enum）、UNIQUE(reporter_id, article_id) による重複時の冪等 200、pending→resolved/dismissed ステートマシン、モデレーター専用の一覧/解決/却下、DB レベルの CHECK 制約、32 テスト / 58 アサーション PASS。
 
-このガイドでは、ユーザーがコンテンツをフラグ付けし、モデレーターが通報をレビューして解決するコンテンツ通報システムの構築方法を示します。
+このガイドでは、ユーザーがコンテンツを通報し、モデレーターが通報をレビューして解決するコンテンツ通報システムの構築方法を示します。
 
 ## スキーマ
 
@@ -59,7 +59,7 @@ enum ReportReason: string
 }
 ```
 
-`ReportReason::tryFrom($reasonStr)` は未知の値を拒否します。ハンドラーはエラーレスポンスに有効な理由を含めます:
+`ReportReason::tryFrom($reasonStr)` は未知の値を拒否します。ハンドラーはエラーレスポンスに有効な理由の一覧を含めます:
 
 ```php
 $reason = ReportReason::tryFrom($reasonStr);
@@ -84,7 +84,7 @@ $id = $this->repository->createReport(...);
 return $this->responseFactory->create($this->formatReport(...), 201);
 ```
 
-`UNIQUE(reporter_id, article_id)` が DB レベルでこれをバックアップします。アプリケーションは最初にチェックしてフレンドリーなレスポンスを返しますが、UNIQUE 制約がセーフティネットとなります。
+`UNIQUE(reporter_id, article_id)` が DB レベルでもこれを保証します。アプリケーションは最初にチェックしてわかりやすいレスポンスを返しますが、UNIQUE 制約がセーフティネットとなります。
 
 ## ステータスライフサイクル
 
@@ -136,7 +136,7 @@ if (!$isModerator && !$isReporter) {
 $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $note);
 ```
 
-`resolved_by`（モデレーター ID）、`resolved_at`（タイムスタンプ）、`resolution_note`（オプション）がすべてのモデレーションアクションの監査証跡を作成します。
+`resolved_by`（モデレーター ID）、`resolved_at`（タイムスタンプ）、`resolution_note`（オプション）により、すべてのモデレーションアクションの監査証跡が残ります。
 
 ---
 
@@ -146,10 +146,10 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 |---|---|
 | 自由形式の理由文字列を受け入れる          | タイポ・インジェクション・際限なく増えるカテゴリ: enum 許可リストを使用する   |
 | `UNIQUE(reporter_id, article_id)` なし | 同じユーザーが同じ記事に大量の通報を送信できる。キューが肥大化する |
-| 重複通報に 409 を返す | リトライセーフな冪等性: 重複 → エラーではなく既存通報で 200 |
+| 重複通報に 409 を返す | リトライセーフな冪等性が損なわれる。重複時はエラーではなく、既存の通報を 200 で返す |
 | resolved/dismissed からの遷移を許可する | 解決済み通報が再オープンされる。監査証跡が信頼できなくなる |
 | 一覧/解決のモデレーターロールチェックなし | 任意のユーザーが全通報を読む。プライバシー侵害 + 監査バイパス |
-| ある通報者の通報を別のユーザーに返す      | IDOR — 常に通報者 === アクターまたはアクターがモデレーターかチェックする      |
+| ある通報者の通報を別のユーザーに返す      | IDOR — アクターが通報者本人またはモデレーターであることを常にチェックする      |
 | `resolution_note` フィールドなし          | 通報が resolved ではなく dismissed になった理由を、モデレーターが伝えられない |
 | `resolved_by` フィールドなし | どのモデレーターがアクションを取ったかを監査できない |
 | DB CHECK のみでアプリバリデーションなし | 無効な理由で DB が例外をスロー: ユーザーは 422 の代わりに 500 を受け取る |

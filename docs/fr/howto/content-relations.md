@@ -1,6 +1,6 @@
 # Relations de contenu — Liens auto-référentiels M:N typés
 
-Liez des articles (ou n'importe quelle ressource) entre eux en utilisant une **table de jointure avec une colonne `relation_type`**. Prise en charge des types asymétriques (sequel ↔ prequel) avec insertion inverse automatique, et des types symétriques (related, reference) avec la même logique inverse.
+Liez des articles (ou n'importe quelle ressource) entre eux en utilisant une **table de jointure avec une colonne `relation_type`**. Prise en charge des types asymétriques (sequel ↔ prequel) avec insertion automatique de la relation inverse, et des types symétriques (related, reference) avec la même logique d'insertion de l'inverse.
 
 **Implémentation de référence :** `FT173 relatedlog` dans [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
 
@@ -10,7 +10,7 @@ Liez des articles (ou n'importe quelle ressource) entre eux en utilisant une **t
 
 | Utilisez ceci quand… | Envisagez des alternatives quand… |
 |---|---|
-| Les ressources se lient entre elles avec des arêtes typées | Vous n'avez besoin que de liens "related" non typés |
+| Les ressources sont reliées entre elles par des arêtes typées | Vous n'avez besoin que de liens "related" non typés |
 | Des arêtes asymétriques sont nécessaires (A est une suite de B) | Un simple système de tags est suffisant |
 | Les requêtes bidirectionnelles doivent rester rapides | La traversée de graphe sur plusieurs sauts est requise |
 | Le type de relation pilote le comportement de l'interface ("Voir les suites") | — |
@@ -44,7 +44,7 @@ CREATE TABLE article_relations (
 ### Notes de conception
 
 - La contrainte `UNIQUE (article_id, related_id, relation_type)` empêche les arêtes en doublon du même type. La même paire peut avoir **plusieurs** types (ex. A → B à la fois comme `related` et `reference`).
-- `CHECK (article_id != related_id)` empêche les boucles sur soi au niveau de la base de données.
+- `CHECK (article_id != related_id)` empêche les auto-relations au niveau de la base de données.
 - **Les deux sens sont stockés** : ajouter `A → B (sequel)` insère aussi `B → A (prequel)`. Cela rend les requêtes par article triviales (`WHERE article_id = ?`) sans jointures.
 
 ---
@@ -136,7 +136,7 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/articles` | Créer un article |
-| `GET` | `/articles/{id}` | Obtenir un article avec les stubs des articles liés embarqués |
+| `GET` | `/articles/{id}` | Obtenir un article avec les stubs intégrés des articles liés |
 | `POST` | `/articles/{id}/relations` | Ajouter une relation (+ insère l'inverse automatiquement) |
 | `GET` | `/articles/{id}/relations` | Lister les relations (`?type=sequel` pour filtrer) |
 | `DELETE` | `/articles/{id}/relations/{relatedId}` | Supprimer une relation (`?type=sequel` requis) |
@@ -197,11 +197,11 @@ src/Article/
 | Scénario | Comportement |
 |---|---|
 | Auto-relation (`article_id == related_id`) | 422 — vérifié dans le gestionnaire avant la DB |
-| Type en doublon entre la même paire | 409 Conflict |
-| Même paire avec un type différent | 201 — valide, stocké comme lignes séparées |
+| Type en doublon pour la même paire | 409 Conflict |
+| Même paire avec un type différent | 201 — valide, stocké dans des lignes séparées |
 | Supprimer une relation inexistante | 404 |
 | Supprimer sans paramètre `type` | 422 |
-| Articles manquants | 404 pour chaque ID invalide |
+| Articles manquants | 404 si l'un des deux articles n'existe pas |
 
 ---
 
@@ -209,5 +209,5 @@ src/Article/
 
 - [Système de tags (M:N)](./tagging-system.md) — M:N ressource-vers-tag sans arêtes typées
 - [Commentaires en fil](./threaded-comments.md) — `parent_id` auto-référentiel
-- [Données hiérarchiques](./hierarchical-data.md) — arbre de chemin matérialisé
+- [Données hiérarchiques](./hierarchical-data.md) — arbre à chemins matérialisés
 - [Système de suivi d'utilisateurs](./user-follow-system.md) — M:N dirigé entre utilisateurs

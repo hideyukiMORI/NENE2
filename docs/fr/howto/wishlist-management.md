@@ -1,13 +1,13 @@
 # Gestion de liste de souhaits
 
 Guide d'implémentation d'une liste de souhaits avec priorité et notes.
-Couvre le pattern d'existence non-divulguée, l'ajout idempotent et les paramètres de chemin multiples.
+Couvre le pattern d'existence non divulguée, l'ajout idempotent et les paramètres de chemin multiples.
 
 ## Vue d'ensemble
 
 - Les utilisateurs créent des listes de souhaits nommées (publiques/privées)
 - Chaque liste de souhaits peut contenir des produits (`priority` : high/medium/low, `note` optionnelle)
-- Les listes de souhaits privées retournent 404 aux non-propriétaires (pattern d'existence non-divulguée)
+- Les listes de souhaits privées retournent 404 aux non-propriétaires (pattern d'existence non divulguée)
 - L'ajout de produit est idempotent (200 si existant, 201 si nouveau)
 - Pas d'ordre (pas de gestion de position) — principale différence avec la collection de contenu (FT149)
 
@@ -93,8 +93,8 @@ $priority = isset($body['priority']) && is_string($body['priority'])
     : 'medium';
 ```
 
-Les valeurs de priorité invalides se replient sur `'medium'` au lieu de retourner une erreur.
-Cela permet aux clients de gérer en toute sécurité les valeurs de priorité inconnues pour la compatibilité ascendante.
+Les valeurs de priorité invalides sont remplacées par `'medium'` au lieu de provoquer une erreur.
+Les valeurs de priorité inconnues que des clients envoient à des fins de compatibilité future sont ainsi traitées sans risque.
 
 ## Exemple de réponse GET /wishlists/{id}
 
@@ -133,7 +133,7 @@ Cela permet aux clients de gérer en toute sécurité les valeurs de priorité i
 | Ordre | Gestion de position | Aucun (ordre d'ajout) |
 | Métadonnées d'article | Aucune | priority + note |
 | Limite | 50 articles | Aucune |
-| Cas d'usage | Liste de lecture, curation | Liste d'envies, registre de cadeaux |
+| Cas d'usage | Liste de lecture, curation | Liste d'envies, liste de cadeaux |
 
 ## Pattern de vérification de propriété
 

@@ -3,20 +3,20 @@
 このガイドでは、NENE2 の `DatabaseTransactionManagerInterface` を使用してアトミックなマルチステップ操作を実行する方法を説明します。
 
 **前提条件**: `DatabaseQueryExecutorInterface` を利用するリポジトリがあること。
-ない場合は [データベースバックエンドエンドポイントの追加](./add-database-endpoint.md) から始めてください。
+ない場合は [DB 付きエンドポイントを追加する](./add-database-endpoint.md) から始めてください。
 
 > **🚫 SQLite の `:memory:` は `transactional()` と併用できません。**
 >
 > `PdoDatabaseTransactionManager` は呼び出しごとに**新しい**接続を開きます。`:memory:` の接続は
 > それぞれ**別の空のインメモリデータベース**を指すため、エグゼキューターとトランザクションが
-> 別々のデータを見ることになり、ロールバックがエグゼキューター側の見え方に何の影響も与えません。
-> 症状は静かです — コールバックの途中でクエリが `null` を返す、あるいは別のエグゼキューター経由で
+> 別々のデータを見ることになり、ロールバックしても、エグゼキューターから見えるデータには何の影響もありません。
+> エラーは表に出ません — コールバックの途中でクエリが `null` を返す、あるいは別のエグゼキューター経由で
 > テストが書き込んだ内容をロールバックが取り消せない、といった形で現れます。
 >
 > テストでは**ファイルベースの SQLite** を使ってください（下の
 > 「[ファイルベースの SQLite データベースでのテスト](#ファイルベースの-sqlite-データベースでのテスト)」参照）。
 > `Nene2\Testing\DatabaseTestKit::sqlite(':memory:')` は `:memory:` を
-> `InvalidArgumentException` で弾き、この問題を fail-fast にします。
+> `InvalidArgumentException` で拒否し、この誤りがすぐに失敗として現れるようにします。
 
 ---
 
@@ -30,7 +30,7 @@
 public function transactional(callable $callback): mixed;
 ```
 
-コールバックは開いているトランザクションにバインドされた**新しい** `DatabaseQueryExecutorInterface` を受け取ります。**このエグゼキューターはコンストラクション時に注入したものとは異なります。**
+コールバックは開いているトランザクションにバインドされた**新しい** `DatabaseQueryExecutorInterface` を受け取ります。**このエグゼキューターはコンストラクターで注入したものとは異なります。**
 
 ---
 
@@ -38,9 +38,9 @@ public function transactional(callable $callback): mixed;
 
 > **警告 — コールバック内で注入済みリポジトリを再利用しないでください。**
 >
-> コンストラクション時に注入されたリポジトリは、トランザクションが実行する接続とは**異なる接続**を持っています。コールバック内でそれらを使用すると、クエリがトランザクションの外で実行されます: ロールバックはその変更を元に戻さず、コールバック内で書き込まれた未コミットの行がそれらから見えない可能性があります。
+> コンストラクターで注入されたリポジトリは、トランザクションが実行される接続とは**異なる接続**を持っています。コールバック内でそれらを使用すると、クエリがトランザクションの外で実行されます: ロールバックしてもその変更は元に戻らず、コールバック内で書き込まれた未コミットの行が、注入されたリポジトリからは見えない可能性があります。
 >
-> このミスはコンパイルされ、テストが通過する場合があります — バグは並行書き込みやロールバック動作に依存するときにのみ現れます。
+> このミスがあってもコンパイルは通り、テストも通ることがあります — バグが表面化するのは、並行書き込みが起きたときや、ロールバックの動作に依存したときだけです。
 
 コールバックが独自のエグゼキューターを提供するため、そのエグゼキューターを使用して**コールバック内でリポジトリクラスをインスタンス化する必要があります**。
 
@@ -89,7 +89,7 @@ final class CreateOrderUseCase
 
 `PdoDatabaseTransactionManager::transactional()` は `DatabaseConnectionFactoryInterface::create()` を通じて**新しい接続**を開き、その上でトランザクションを開始します。コールバックのエグゼキューターはその特定の接続にバインドされています。
 
-注入された `SqliteProductRepository` は、最初の使用時に独自の接続を遅延オープンする別の `PdoDatabaseQueryExecutor` を持っています。注入されたリポジトリを通じたクエリはその別の接続で実行されます — トランザクション外で — つまりロールバックはそれらを元に戻さず、注入されたリポジトリを通じた挿入はコールバックからの未コミット行が見えない可能性があります。
+注入された `SqliteProductRepository` は、最初の使用時に独自の接続を遅延オープンする別の `PdoDatabaseQueryExecutor` を持っています。注入されたリポジトリを通じたクエリはトランザクションの外にある、その別の接続で実行されます。そのため、ロールバックしても元に戻らず、注入されたリポジトリを通じた読み取りでは、コールバックが書き込んだ未コミットの行が見えない可能性があります。
 
 ---
 
@@ -99,7 +99,7 @@ final class CreateOrderUseCase
 
 | オブジェクト | 目的 |
 |---|---|
-| `PdoDatabaseQueryExecutor` | 非トランザクションな読み取り（例: `GET /products`） |
+| `PdoDatabaseQueryExecutor` | トランザクションを使わない読み取り（例: `GET /products`） |
 | `PdoDatabaseTransactionManager` | マルチステップ書き込みをトランザクションにラップする |
 
 両方が同じ `PdoConnectionFactory` を共有します:
@@ -151,13 +151,13 @@ protected function tearDown(): void
 
 この kit は `Nene2\Testing\DatabaseTestKit`（ADR 0012・公開 API）にあります。内部で
 `PdoConnectionFactory` + `PdoDatabaseQueryExecutor` + `PdoDatabaseTransactionManager` を
-同じファイルを共有する形で配線するため、テストが `@internal` なクラスを名指しする必要がありません。
-`DatabaseTestKit::sqlite(':memory:')` と、その裏にある設定の組み合わせは、いずれもファクトリーの
-段階で弾かれます。
+同じファイルを共有する形で配線するため、テストで `@internal` なクラスを直接参照する必要がありません。
+`DatabaseTestKit::sqlite(':memory:')` と、それと同等の内部の設定の組み合わせは、いずれもファクトリーの
+段階で拒否されます。
 
 > **`DatabaseConfig::sqlite(string $path)`** は、配線を明示的に保ちたい場合（例えば
 > `PdoConnectionFactory` の独自サブクラスを注入したい場合）の同等のショートカットです。
-> 古いガイドに出てくる 9 引数の `new DatabaseConfig(...)` 形式を置き換えます。
+> 古いガイドに出てくる 9 引数の `new DatabaseConfig(...)` 形式に代わるものです。
 
 ---
 
@@ -170,7 +170,7 @@ protected function tearDown(): void
 
 ### ユニットレベルのロールバック
 
-`DatabaseTestKit` でユースケースを直接駆動し、例外の後にデータベースの状態を検証します:
+`DatabaseTestKit` でユースケースを直接実行し、例外の後にデータベースの状態を検証します:
 
 ```php
 public function testRollbackUndoesStockDecrementWhenOrderInsertFails(): void
@@ -231,4 +231,4 @@ public function testTransactionRollsBackOnDomainException(): void
 
 現在のパターンでは、コールバック内で具体的なリポジトリクラスをインスタンス化する必要があります。つまり、ユースケースがリポジトリのインターフェースではなく実装（`SqliteProductRepository`）を知っています。これは既知の制限です。
 
-`RepositoryFactory` 抽象 — ユースケースが受け入れ、指定されたエグゼキューターのリポジトリを生成できるインターフェース — によって、完全なインターフェースのみの依存関係が復元されます。これは将来の NENE2 バージョンでの検討事項として追跡されています。
+`RepositoryFactory` 抽象 — ユースケースが受け取り、指定されたエグゼキューター用のリポジトリを生成できるインターフェース — があれば、ユースケースは再びインターフェースだけに依存できます。これは将来の NENE2 バージョンでの検討事項として追跡されています。

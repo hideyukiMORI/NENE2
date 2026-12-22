@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT241 (`NENE2-FT/projtrack`) — API de gestion de projets et de tâches
 
-Démontre une API de ressources imbriquées à deux niveaux où les tâches appartiennent à des projets,
+Ce guide présente une API de ressources imbriquées à deux niveaux où les tâches appartiennent à des projets,
 avec validation d'existence du parent, mises à jour sélectives via PATCH avec `array_key_exists()`,
 allowlist de statut via contrainte CHECK, priorité sous forme d'entier, et `204 No Content`
 pour les réponses DELETE.
@@ -15,11 +15,11 @@ pour les réponses DELETE.
 |---------|--------|-------------|
 | `GET` | `/projects` | Lister les projets (paginé) |
 | `POST` | `/projects` | Créer un projet |
-| `GET` | `/projects/{id}` | Obtenir un projet unique |
-| `DELETE` | `/projects/{id}` | Supprimer un projet (cascade vers les tâches) |
+| `GET` | `/projects/{id}` | Obtenir un projet |
+| `DELETE` | `/projects/{id}` | Supprimer un projet (suppression en cascade des tâches) |
 | `GET` | `/projects/{projectId}/tasks` | Lister les tâches d'un projet (paginé, filtrable) |
 | `POST` | `/projects/{projectId}/tasks` | Créer une tâche dans un projet |
-| `GET` | `/projects/{projectId}/tasks/{taskId}` | Obtenir une tâche unique |
+| `GET` | `/projects/{projectId}/tasks/{taskId}` | Obtenir une tâche |
 | `PATCH` | `/projects/{projectId}/tasks/{taskId}` | Mettre à jour sélectivement une tâche (champs omis conservés) |
 | `DELETE` | `/projects/{projectId}/tasks/{taskId}` | Supprimer une tâche (`204 No Content`) |
 
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 ```
 
 `status` est contraint au niveau DB avec `CHECK(status IN (...))` — un filet de sécurité
-contre les valeurs invalides qui passeraient. `ON DELETE CASCADE` signifie que supprimer un projet
+contre les valeurs invalides qui passeraient entre les mailles. `ON DELETE CASCADE` signifie que supprimer un projet
 supprime automatiquement toutes ses tâches. `priority` vaut par défaut `0` ; les valeurs les plus élevées sont triées en premier.
 
 ---
@@ -72,12 +72,12 @@ private function listTasks(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ProjectNotFoundException` est associée par un gestionnaire d'exceptions enregistré à
+Un gestionnaire d'exceptions enregistré associe `ProjectNotFoundException` à
 `404 Not Found`. Cela signifie que `/projects/99/tasks` retourne `404` quand le projet 99 n'existe
 pas — le même statut qu'une tâche manquante. Les appelants ne peuvent pas distinguer "projet
 manquant" de "tâche manquante" sans lire le champ `detail` du Problem Details.
 
-Le repository de tâches applique également le scopage par projet au niveau SQL :
+Le repository de tâches restreint également les requêtes au projet concerné au niveau SQL :
 
 ```php
 public function findByProjectAndId(int $projectId, int $taskId): Task
@@ -93,7 +93,7 @@ public function findByProjectAndId(int $projectId, int $taskId): Task
 }
 ```
 
-`WHERE id = ? AND project_id = ?` prévient l'accès inter-projets — la tâche 5 sous le projet
+`WHERE id = ? AND project_id = ?` empêche l'accès inter-projets — la tâche 5 sous le projet
 1 ne peut pas être récupérée via `/projects/2/tasks/5`, même si la tâche 5 existe.
 
 ---
@@ -165,7 +165,7 @@ simplement réécrite à l'identique quand un champ est absent.
 
 ## `is_int()` pour priority : rejeter les floats et les chaînes du JSON
 
-JSON `1` est décodé comme PHP `int`, mais `1.0` comme `float` et `"1"` comme `string`.
+Le JSON `1` est décodé en `int` PHP, mais `1.0` en `float` et `"1"` en `string`.
 `is_int()` accepte uniquement la forme entière :
 
 ```php
@@ -195,9 +195,9 @@ if (!is_string($body['status']) || !in_array($body['status'], $validStatuses, tr
 }
 ```
 
-`in_array(..., true)` — comparaison stricte — s'assure que la valeur est une chaîne égale à l'un
+`in_array(..., true)` — comparaison stricte — garantit que la valeur est une chaîne égale à l'un
 des états autorisés. La contrainte `CHECK` de la DB fournit une deuxième couche de défense,
-mais la vérification au niveau applicatif donne un `422` structuré avec un message d'erreur significatif
+mais la vérification au niveau applicatif renvoie un `422` structuré avec un message d'erreur explicite
 plutôt qu'une erreur DB brute.
 
 ---
@@ -218,7 +218,7 @@ if ($status !== null && !in_array($status, $validStatuses, true)) {
 }
 ```
 
-`QueryStringParser::string()` retourne `null` quand le paramètre est absent — pas de filtre
+`QueryStringParser::string()` retourne `null` quand le paramètre est absent : aucun filtre n'est
 appliqué. Une valeur invalide retourne `422 Unprocessable Entity` plutôt que de retourner silencieusement une liste vide.
 
 Le repository construit la clause WHERE dynamiquement :
@@ -250,7 +250,7 @@ Les tâches sont triées par `priority DESC` (priorité plus élevée en premier
 
 ## `204 No Content` pour DELETE
 
-Les réponses DELETE ne portent aucun body. `JsonResponseFactory::createEmpty(204)` produit une
+Les réponses DELETE n'ont pas de body. `JsonResponseFactory::createEmpty(204)` produit une
 réponse `204 No Content` :
 
 ```php
@@ -278,7 +278,7 @@ public function delete(int $projectId, int $taskId): void
 ```
 
 Si la tâche n'existe pas (ou appartient à un autre projet), `TaskNotFoundException`
-est levée → `404 Not Found` avant tout DELETE.
+est levée avant l'exécution du DELETE, et le client reçoit `404 Not Found`.
 
 ---
 
@@ -293,13 +293,13 @@ est levée → `404 Not Found` avant tout DELETE.
 | `JsonRequestBodyParser::parse()` | Décode le body JSON |
 | `JsonResponseFactory::create()` | Encode la réponse JSON |
 | `JsonResponseFactory::createEmpty()` | Produit une réponse sans body (ex. `204`) |
-| `Router::PARAMETERS_ATTRIBUTE` | Récupère les paramètres de chemin depuis la requête |
+| `Router::PARAMETERS_ATTRIBUTE` | Clé de l'attribut de requête qui sert à lire les paramètres de chemin |
 
 ---
 
 ## Howtos connexes
 
 - [`note-management-ownership.md`](note-management-ownership.md) — Prévention IDOR avec `WHERE id = ? AND owner_id = ?`
-- [`contact-management.md`](contact-management.md) — Associations plusieurs-à-plusieurs, filtrage de recherche
+- [`contact-management.md`](contact-management.md) — Associations plusieurs-à-plusieurs, filtrage par recherche
 - [`document-versioning.md`](document-versioning.md) — Versionnage append-only avec flag `is_current`
 - [`scheduled-reminders.md`](scheduled-reminders.md) — Pattern de validation d'en-tête V::userId()

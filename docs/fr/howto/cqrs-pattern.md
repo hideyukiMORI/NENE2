@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT233 (`NENE2-FT/cqrslog`) — API du pattern CQRS
 
-Montre la ségrégation de responsabilités entre commandes et requêtes (CQRS) : le côté écriture accepte des Commandes et mute le modèle d'écriture ; le côté lecture accepte des Requêtes et lit depuis un modèle de lecture dénormalisé (SQL VIEW). Les deux côtés partagent la même base de données SQLite mais ont des classes de gestionnaires séparées, des objets modèles séparés et aucun état partagé.
+Ce guide présente la séparation des responsabilités entre commandes et requêtes (CQRS) : le côté écriture accepte des Commandes et modifie le modèle d'écriture ; le côté lecture accepte des Requêtes et lit depuis un modèle de lecture dénormalisé (SQL VIEW). Les deux côtés partagent la même base de données SQLite mais ont des classes de gestionnaires séparées, des objets modèles séparés et aucun état partagé en mémoire.
 
 ---
 
@@ -32,7 +32,7 @@ Montre la ségrégation de responsabilités entre commandes et requêtes (CQRS) 
 
 ## Objets Command (côté écriture)
 
-Les commandes sont des value objects immuables qui portent les données validées dans le gestionnaire :
+Les objets Command sont des value objects immuables qui transmettent les données validées au gestionnaire :
 
 ```php
 final readonly class PlaceOrderCommand
@@ -57,13 +57,13 @@ final readonly class UpdateOrderStatusCommand
 }
 ```
 
-Les commandes ne contiennent aucune logique métier — ce sont des conteneurs typés pour les entrées validées du contrôleur. L'utilisation de `readonly` empêche toute mutation après construction.
+Les objets Command ne contiennent aucune logique métier — ce sont des conteneurs typés pour les entrées validées du contrôleur. L'utilisation de `readonly` empêche toute mutation après construction.
 
 ---
 
 ## Gestionnaire de commandes (modèle d'écriture)
 
-`OrderCommandHandler` possède toutes les mutations. Il écrit dans les tables normalisées :
+`OrderCommandHandler` est responsable de toutes les mutations. Il écrit dans les tables normalisées :
 
 ```php
 final readonly class OrderCommandHandler
@@ -99,13 +99,13 @@ final readonly class OrderCommandHandler
 }
 ```
 
-Le gestionnaire retourne des valeurs primitives (`int` orderId, `bool` success) — pas des objets du modèle de lecture. Une fois qu'une commande a réussi, le contrôleur ré-interroge le côté lecture pour obtenir la forme de réponse.
+Le gestionnaire retourne des valeurs primitives (`int` orderId, `bool` success) — pas des objets du modèle de lecture. Une fois qu'un objet Command a été exécuté avec succès, le contrôleur interroge à nouveau le côté lecture pour obtenir la forme de réponse.
 
 ---
 
 ## Objets Query (côté lecture)
 
-Les requêtes sont des wrappers typés pour les paramètres de requête :
+Les objets Query sont des wrappers typés autour des paramètres de requête :
 
 ```php
 final readonly class GetOrderSummaryQuery
@@ -119,7 +119,7 @@ final readonly class ListOrderSummariesQuery
 }
 ```
 
-Envelopper les paramètres de requête dans des objets rend le contrat du gestionnaire de requêtes explicite et évite l'obsession des primitives dans les signatures de gestionnaires.
+Envelopper les paramètres de requête dans des objets rend le contrat du gestionnaire de requêtes explicite et évite l'abus de types primitifs (« primitive obsession ») dans les signatures des gestionnaires.
 
 ---
 
@@ -175,13 +175,13 @@ final readonly class OrderQueryHandler
 }
 ```
 
-`OrderSummary` est un DTO du modèle de lecture — il n'est jamais écrit ; il représente uniquement le résultat d'une requête. Le maintenir séparé de toute entité `Order` côté écriture empêche les préoccupations du côté lecture de s'infiltrer dans le modèle d'écriture.
+`OrderSummary` est un DTO du modèle de lecture — on n'y écrit jamais ; il représente uniquement le résultat d'une requête. Le maintenir séparé de toute entité `Order` côté écriture empêche les préoccupations du côté lecture de s'infiltrer dans le modèle d'écriture.
 
 ---
 
 ## Modèle de lecture : VUE SQL comme projection dénormalisée
 
-Le modèle de lecture est une `VIEW` SQLite qui précalcule la jointure et l'agrégation :
+Le modèle de lecture est une `VIEW` SQLite qui encapsule la jointure et l'agrégation :
 
 ```sql
 CREATE VIEW IF NOT EXISTS order_summary AS
@@ -199,7 +199,7 @@ GROUP BY o.id;
 
 La vue fournit une surface de requête stable — le gestionnaire de requêtes n'a pas besoin de connaître la jointure normalisée `orders`/`order_items`. Si le modèle d'écriture change sa structure de tables, seule la définition de la vue doit être mise à jour, pas le gestionnaire de requêtes.
 
-`total_cents` stocke les montants monétaires en centimes entiers (pas d'erreurs d'arrondi en virgule flottante). `?? 0` protège contre `NULL` quand aucun article n'existe.
+`total_cents` exprime le montant total en centimes entiers (pas d'erreurs d'arrondi en virgule flottante). Le `?? 0` dans `hydrate()` protège contre `NULL` quand aucun article n'existe.
 
 ---
 
@@ -244,9 +244,9 @@ private function placeOrder(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Ce pattern "commande puis requête" maintient le côté écriture ignorant de la forme de réponse et assure que la réponse reflète toujours la projection de la vue (y compris les champs calculés comme `total_cents`).
+Ce pattern "commande puis requête" évite au côté écriture de connaître la forme de la réponse et garantit que la réponse reflète toujours la projection de la vue (y compris les champs calculés comme `total_cents`).
 
-Validation des articles avant la commande :
+Les articles sont validés avant la création de l'objet Command :
 
 ```php
 foreach ($rawItems as $item) {
@@ -263,29 +263,29 @@ foreach ($rawItems as $item) {
 }
 ```
 
-La vérification stricte `is_int()` sur `quantity` et `unit_price` rejette les floats et chaînes JSON. `unit_price >= 0` autorise zéro (articles gratuits) ; `quantity > 0` requiert au moins un.
+La vérification stricte `is_int()` sur `quantity` et `unit_price` rejette les floats et chaînes JSON. `unit_price >= 0` autorise zéro (articles gratuits) ; `quantity > 0` exige au moins une unité.
 
 ---
 
 ## Quand utiliser CQRS
 
-CQRS ajoute une charge structurelle. L'utiliser quand :
+CQRS ajoute de la complexité structurelle. L'utiliser quand :
 
-- Les formes de données lecture et écriture divergent significativement (ex. la liste nécessite des agrégats que le modèle d'écriture ne stocke pas)
-- La charge de lecture dépasse largement celle d'écriture et l'on veut les faire monter en charge indépendamment
+- Les formes des données de lecture et d'écriture divergent nettement (ex. la liste nécessite des agrégats que le modèle d'écriture ne stocke pas)
+- La charge de lecture dépasse largement celle d'écriture et vous voulez les faire monter en charge indépendamment
 - Le domaine a des invariants d'écriture complexes (transactions, validation, événements de domaine) qui devraient être isolés des optimisations de lecture
-- Vous vous orientez vers l'event sourcing (CQRS se couple naturellement avec les modèles d'écriture event-sourcés)
+- Vous vous orientez vers l'event sourcing (CQRS se combine naturellement avec les modèles d'écriture event-sourcés)
 
 Éviter CQRS quand :
 - Les formes de lecture et d'écriture sont identiques (un endpoint CRUD simple)
-- La base de code est petite et l'indirection dépasse le bénéfice de clarté
+- La base de code est petite et l'indirection coûte plus qu'elle n'apporte en clarté
 - L'équipe ne connaît pas le pattern (introduit une charge cognitive)
 
 ---
 
 ## Guides associés
 
-- [`event-sourcing.md`](event-sourcing.md) — côté écriture CQRS soutenu par un store d'événements
+- [`event-sourcing.md`](event-sourcing.md) — côté écriture CQRS adossé à un event store
 - [`approval-workflow.md`](approval-workflow.md) — machine à états pour les transitions de statut de commande
 - [`transactions.md`](transactions.md) — envelopper les écritures de commandes dans une transaction
 - [`batch-api-partial-success.md`](batch-api-partial-success.md) — commandes en lot avec résultats par élément

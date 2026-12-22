@@ -1,10 +1,10 @@
 # Système de vote (vote positif / vote négatif)
 
-Permettre aux utilisateurs de voter positivement ou négativement sur des éléments. Chaque utilisateur peut émettre au maximum un vote par élément. Voter deux fois dans la même direction désactive le vote. Voter dans la direction opposée change le vote.
+Permettre aux utilisateurs de voter pour ou contre des éléments. Chaque utilisateur peut émettre au maximum un vote par élément. Voter deux fois dans la même direction annule le vote. Voter dans la direction opposée change le vote.
 
 ## Vue d'ensemble
 
-Un système de vote implique :
+Un système de vote comprend :
 - **Voter** : vote positif ou négatif sur un élément
 - **Bascule** : voter deux fois dans la même direction supprime le vote
 - **Changement** : voter dans la direction opposée remplace le vote actuel
@@ -26,11 +26,11 @@ CREATE TABLE votes (
 );
 ```
 
-La contrainte `UNIQUE (user_id, item_id)` applique un vote par utilisateur par élément au niveau de la base de données. `CHECK (direction IN ('up', 'down'))` empêche les valeurs invalides même si la validation au niveau applicatif est contournée.
+La contrainte `UNIQUE (user_id, item_id)` garantit un seul vote par utilisateur et par élément au niveau de la base de données. `CHECK (direction IN ('up', 'down'))` empêche les valeurs invalides même si la validation au niveau applicatif est contournée.
 
 ## Direction comme enum
 
-Utiliser un enum backed pour empêcher les valeurs de direction invalides d'atteindre le repository :
+Utiliser un backed enum pour empêcher les valeurs de direction invalides d'atteindre le repository :
 
 ```php
 enum VoteDirection: string
@@ -44,7 +44,7 @@ Analyser avec `VoteDirection::tryFrom($dirStr)` — retourne `null` pour les ent
 
 ## Logique de bascule et de changement
 
-Les trois cas (désactiver, changer de direction, nouveau vote) sont gérés dans le repository :
+Les trois cas (annulation, changement de direction, nouveau vote) sont gérés dans le repository :
 
 ```php
 public function castVote(int $userId, int $itemId, VoteDirection $direction, string $now): ?VoteDirection
@@ -115,7 +115,7 @@ public function getScore(int $itemId): ItemScore
 }
 ```
 
-`score = votes positifs - votes négatifs`. Zéro est l'état initial avant qu'aucun vote ne soit émis.
+`score = votes positifs - votes négatifs`. Le score vaut zéro tant qu'aucun vote n'a été émis.
 
 ## État du vote de l'utilisateur
 
@@ -133,7 +133,7 @@ Retourne `null` quand l'utilisateur n'a pas voté (ou a annulé son vote en vota
 
 | Propriété | Implémentation |
 |-----------|----------------|
-| Un vote par utilisateur par élément | Contrainte DB `UNIQUE (user_id, item_id)` |
+| Un vote par utilisateur et par élément | Contrainte DB `UNIQUE (user_id, item_id)` |
 | Direction invalide rejetée | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
 | Utilisateur/élément inconnu | Retourne 404 — pas de fuite d'existence de ressource |
 | Sécurité de la bascule | Vérifie le vote actuel avant DELETE/UPDATE |

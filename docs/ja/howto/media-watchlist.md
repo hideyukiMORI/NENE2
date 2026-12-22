@@ -70,7 +70,7 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-このパターン（パース、enum 変換を試みる、バリデーション）はルーティングロジックがドメインコードに入り込むのを防ぎます。リポジトリは `?WatchStatus` と `?MediaType` を受け取り、それに応じてフィルタリングします。
+このパターン（パース → enum 変換の試行 → バリデーション）により、クエリ解析のロジックがドメインコードに入り込むのを防ぎます。リポジトリは `?WatchStatus` と `?MediaType` を受け取り、それに応じてフィルタリングします。
 
 **サポートされるフィルター**:
 - `?status=watching` — ステータスでフィルタリング
@@ -147,7 +147,7 @@ CREATE TABLE watch_entries (
 );
 ```
 
-DB の `CHECK` 制約は enum の case を反映しています — `CHECK` を更新せずに enum に新しいステータスを追加すると、DB 層で挿入が失敗します。両方を同期して保ってください: enum に新しい case を追加し、`CHECK` と関連するすべてのマイグレーションにも追加してください。
+DB の `CHECK` 制約は enum の case を反映しています — `CHECK` を更新せずに enum に新しいステータスを追加すると、そのステータスを使った挿入が DB 層で失敗します。両方を同期して保ってください: enum に新しい case を追加し、`CHECK` と関連するすべてのマイグレーションにも追加してください。
 
 `rating CHECK(rating IS NULL OR ...)` は、値が存在する場合に 1〜5 の範囲を強制しつつ、カラムが `NULL` になることを正しく許可します。
 
@@ -162,7 +162,7 @@ CREATE INDEX idx_watch_status      ON watch_entries (status);
 CREATE INDEX idx_watch_archived_at ON watch_entries (archived_at);
 ```
 
-`idx_watch_archived_at` は一般的な `WHERE archived_at IS NULL` フィルター（アクティブエントリー）をサポートします。SQLite はパーシャルインデックスパターンで `IS NULL` 条件にこのインデックスを使用できますが、ほとんどのウォッチリストにはプレーンインデックスで十分です。
+`idx_watch_archived_at` は一般的な `WHERE archived_at IS NULL` フィルター（アクティブエントリー）をサポートします。SQLite は `IS NULL` 条件にこのインデックスを使用できます。パーシャルインデックスを使う方法もありますが、ほとんどのウォッチリストには通常のインデックスで十分です。
 
 ---
 
@@ -186,7 +186,7 @@ private function serialize(WatchEntry $entry): array
 }
 ```
 
-backed enum の `->value` は case の文字列値を返します（例: `'want-to-watch'`）。`->name` を呼び出さずにこの方法で enum をシリアライズしてください — name は PHP 識別子（`WantToWatch`）であり、API 契約の値ではありません。
+backed enum の `->value` は case の文字列値を返します（例: `'want-to-watch'`）。enum は `->name` ではなくこの方法でシリアライズしてください — name は PHP 識別子（`WantToWatch`）であり、API 契約の値ではありません。
 
 ---
 

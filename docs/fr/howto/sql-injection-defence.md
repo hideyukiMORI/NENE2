@@ -3,7 +3,7 @@
 > **Référence FT** : FT264 (`NENE2-FT/injectionlog`) — Défense contre l'injection SQL : requêtes paramétrées, injection LIKE, liste blanche ORDER BY
 > **ATK** : FT264 — test d'attaque cracker-mindset (ATK-01 à ATK-12)
 
-Démontre les trois principaux vecteurs d'injection SQL dans une API PHP — injection de valeur, injection de wildcard LIKE, et injection de colonne ORDER BY — et la défense correcte pour chacun. Inclut une évaluation complète d'attaque cracker-mindset.
+Ce guide présente les trois principaux vecteurs d'injection SQL dans une API PHP — injection de valeur, injection de wildcard LIKE, et injection de colonne ORDER BY — et la défense correcte pour chacun. Il comprend aussi une évaluation complète des attaques cracker-mindset.
 
 ---
 
@@ -11,7 +11,7 @@ Démontre les trois principaux vecteurs d'injection SQL dans une API PHP — inj
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `GET` | `/products` | Lister/chercher des produits (filtrable, trié) |
+| `GET` | `/products` | Lister/chercher des produits (filtrables, triés) |
 | `POST` | `/products` | Créer un produit |
 | `GET` | `/products/{id}` | Obtenir un produit |
 | `DELETE` | `/products/{id}` | Supprimer un produit |
@@ -62,7 +62,7 @@ $rows = $db->fetchAll(
 ```
 
 `'%' || ? || '%'` est la concaténation de chaîne SQL standard (SQLite, PostgreSQL). La valeur `?`
-est liée comme paramètre — les wildcards `%` sont des littéraux dans la chaîne SQL, pas depuis l'entrée utilisateur.
+est liée comme paramètre — les wildcards `%` sont des littéraux dans la chaîne SQL et ne proviennent pas de l'entrée utilisateur.
 
 **Échappement des métacaractères LIKE** : `%` et `_` dans l'entrée utilisateur `$q` NE sont PAS échappés dans cette
 implémentation. Une recherche de `%` correspondrait à tout. En production, échapper les métacaractères LIKE :
@@ -128,7 +128,7 @@ GET /products?q='; DROP TABLE products; --
 **Observé** : Le payload est lié comme un paramètre LIKE. `'; DROP TABLE products; --` est recherché
 comme texte littéral. La table n'est pas supprimée.
 
-**Verdict** : **BLOCKED** — les requêtes paramétrées ne peuvent pas exécuter des instructions injectées.
+**Verdict** : **BLOCKED** — les requêtes paramétrées ne peuvent pas exécuter d'instructions injectées.
 
 ---
 
@@ -156,9 +156,9 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 ```
 
 **Observé** : La valeur décodée `(SELECT name FROM users LIMIT 1)` n'est pas dans `ALLOWED_SORT_FIELDS`.
-`InvalidSortFieldException` levée. 400 retourné.
+`InvalidSortFieldException` est levée et un 400 est retourné.
 
-**Verdict** : **BLOCKED** — la liste blanche rejette toute valeur non dans la liste de colonnes connues, y compris les sous-requêtes.
+**Verdict** : **BLOCKED** — la liste blanche rejette toute valeur absente de la liste des colonnes connues, y compris les sous-requêtes.
 
 ---
 
@@ -171,8 +171,8 @@ GET /products?order=DESC;%20DROP%20TABLE%20products;--
 ```
 
 **Observé** : `strtolower($sortDir) === 'desc'` est `false` pour la valeur injectée. La direction
-retombe par défaut sur `'ASC'`. Le SQL injecté n'est jamais interpolé. 200 retourné avec les produits
-ordonnés ASC.
+retombe par défaut sur `'ASC'`. Le SQL injecté n'est jamais interpolé. La réponse est 200, avec les produits
+triés par ordre croissant.
 
 **Verdict** : **BLOCKED** — la direction est mappée exactement à `'ASC'` ou `'DESC'`, jamais interpolée.
 
@@ -244,7 +244,7 @@ comme valeur de chaîne, jamais exécuté comme SQL.
 
 ### ATK-10 — Inondation de métacaractère LIKE : recherche `%`
 
-**Attaque** : Envoyer `?q=%` pour correspondre à tous les produits, contournant un défaut de recherche vide prévu.
+**Attaque** : Envoyer `?q=%` pour correspondre à tous les produits, en contournant le comportement par défaut prévu pour une recherche vide.
 
 ```
 GET /products?q=%25   (URL-décodé : %)
@@ -254,7 +254,7 @@ GET /products?q=%25   (URL-décodé : %)
 qui correspond à chaque ligne. Tous les produits sont retournés.
 
 **Verdict** : **EXPOSED** — `%` et `_` dans l'entrée utilisateur ne sont pas échappés. Une recherche de `%` correspond à
-tout ; une recherche de `_` correspond à n'importe quel caractère. Échapper les métacaractères LIKE ou documenter
+tout ; une recherche de `_` correspond à toute valeur non vide. Échapper les métacaractères LIKE ou documenter
 le comportement comme intentionnel.
 
 ---
@@ -267,7 +267,7 @@ le comportement comme intentionnel.
 GET /products?q=widget%00extra
 ```
 
-**Observé** : La liaison `?` de PHP passe la chaîne brute incluant l'octet nul à la requête paramétrée
+**Observé** : La liaison `?` de PDO transmet la chaîne brute, octet nul compris, à la requête paramétrée
 de SQLite. SQLite traite l'octet nul comme une partie de la chaîne. `LIKE '%widget\0extra%'`
 ne correspond pas aux noms de produits normaux. Aucune injection ne se produit.
 
@@ -287,7 +287,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 ne sont pas supportées par défaut. Même si PDO autorisait plusieurs instructions, la valeur est liée comme
 paramètre (pas interpolée). L'INSERT injecté est traité comme un texte de recherche LIKE littéral.
 
-**Verdict** : **BLOCKED** — liaison paramétrée + mode instruction unique PDO préviennent les requêtes empilées.
+**Verdict** : **BLOCKED** — liaison paramétrée + mode à instruction unique de PDO préviennent les requêtes empilées.
 
 ---
 
@@ -302,9 +302,9 @@ paramètre (pas interpolée). L'INSERT injecté est traité comme un texte de re
 | ATK-05 | Injection de direction de tri | BLOCKED |
 | ATK-06 | UNION SELECT via recherche | BLOCKED |
 | ATK-07 | Injection d'ID via paramètre de chemin | BLOCKED |
-| ATK-08 | Injection aveugle basée sur booléen | BLOCKED |
+| ATK-08 | Injection aveugle basée sur des booléens | BLOCKED |
 | ATK-09 | Injection de second ordre | BLOCKED |
-| ATK-10 | Inondation de métacaractère LIKE (`%`) | EXPOSED |
+| ATK-10 | Inondation de métacaractères LIKE (`%`) | EXPOSED |
 | ATK-11 | Injection d'octet nul | BLOCKED |
 | ATK-12 | Requêtes empilées | BLOCKED |
 
@@ -321,12 +321,12 @@ paramètre (pas interpolée). L'INSERT injecté est traité comme un texte de re
 | Recherche LIKE | `WHERE name LIKE '%{$q}%'` | `WHERE name LIKE '%' \|\| ? \|\| '%'` |
 | Colonne ORDER BY | `ORDER BY {$sortField}` | `in_array($sortField, ALLOWED, true)` + interpoler |
 | Direction ORDER BY | `ORDER BY col {$dir}` | `$dir === 'desc' ? 'DESC' : 'ASC'` |
-| ID paramètre de chemin | `WHERE id = {$id}` | `(int) $id` + paramétré |
+| ID en paramètre de chemin | `WHERE id = {$id}` | `(int) $id` + paramétré |
 
 ---
 
 ## Howtos connexes
 
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — Whitelist DTO explicite comme pattern de défense plus large
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — Liste blanche explicite via DTO comme pattern de défense plus large
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5 comme alternative à LIKE pour la recherche plein texte
 - [`jwt-authentication.md`](jwt-authentication.md) — Évaluation VULN incluant l'injection SQL (V-08)

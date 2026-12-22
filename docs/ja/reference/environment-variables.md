@@ -8,17 +8,17 @@ NENE2 が認識するすべての環境変数です。
 | 変数 | 型 | デフォルト | 説明 |
 |---|---|---|---|
 | `APP_ENV` | string | `local` | 実行環境。使用可能な値: `local`, `test`, `production`。 |
-| `APP_DEBUG` | boolean | `false` | デバッグ出力を有効化。開発環境のみ `true` を設定してください。 |
+| `APP_DEBUG` | boolean | `false` | デバッグ出力を有効化。開発環境でのみ `true` に設定してください。 |
 | `APP_NAME` | string | `NENE2` | ログ出力に使用するアプリケーション名。空にできません。 |
-| `PROBLEM_DETAILS_BASE_URL` | string  | `https://nene2.dev/problems/` | Problem Details の `type` URI の先頭に付けるベース URL。独自ドメインでカスタム問題型を提供する場合に上書きしてください。 |
+| `PROBLEM_DETAILS_BASE_URL` | string  | `https://nene2.dev/problems/` | Problem Details の `type` URI の先頭に付けるベース URL。独自ドメインでカスタムの Problem Details 型を提供する場合に上書きしてください。 |
 
 ## 認証
 
 | 変数 | 型 | デフォルト | 説明 |
 |---|---|---|---|
-| `NENE2_MACHINE_API_KEY`  | string          | _(空 — 無効)_ | マシンクライアントエンドポイントの `X-NENE2-API-Key` ヘッダーに期待される API キー。空にするとマシンキーパスが無効になります。                                                                                                                                                                                                                                                                                                                                                                                             |
-| `NENE2_LOCAL_JWT_SECRET` | string          | _(空 — 無効)_ | `LocalBearerTokenVerifier` が使う HMAC-HS256 シークレット。`GET /examples/protected` の Bearer JWT 検証を有効にし、ローカル MCP サーバーの書き込みツールを保護します。空にすると JWT 認証は無効になり、読み取り専用の MCP アクセスのみになります。`Nene2\Auth\GuardedJwtSecretResolver` 経由で解決する場合、下記の開発用シークレット opt-in が設定されていない限り空値は fail closed になります（本番では決して許可されません）。                                                                                          |
-| `NENE2_ALLOW_DEV_SECRET` | boolean（厳格） | `false` | `Nene2\Auth\GuardedJwtSecretResolver` が読む開発用シークレットの opt-in（`AppConfig::$allowDevSecret` として公開）。有効な値は `1` / `true` / `yes` **のみ**（大文字小文字は区別せず前後の空白は除去）。それ以外の値は — タイプミスを含めて — すべて opt-out として扱われます。`local` / `test` 環境で `NENE2_LOCAL_JWT_SECRET` が未設定のとき、製品側が注入した開発用シークレットの使用を許可します。**本番では無視され**、常に fail closed になります。[ADR 0013](../adr/0013-guarded-jwt-secret-resolution.md) を参照。 |
+| `NENE2_MACHINE_API_KEY`  | string          | _(空 — 無効)_ | マシンクライアント用エンドポイントの `X-NENE2-API-Key` ヘッダーで受け付ける API キー。空にすると、マシンキーによる認証経路全体が無効になります。                                                                                                                                                                                                                                                                                                                                                                                             |
+| `NENE2_LOCAL_JWT_SECRET` | string          | _(空 — 無効)_ | `LocalBearerTokenVerifier` が使う HS256（HMAC-SHA256）シークレット。`GET /examples/protected` の Bearer JWT 検証を有効にし、ローカル MCP サーバーの write ツールを保護します。空にすると JWT 認証は無効になり、読み取り専用の MCP アクセスのみになります。`Nene2\Auth\GuardedJwtSecretResolver` 経由で解決する場合、下記の開発用シークレット opt-in が設定されていない限り空値は fail closed になります（本番ではこの opt-in は無視されます）。                                                                                          |
+| `NENE2_ALLOW_DEV_SECRET` | boolean（厳格） | `false` | `Nene2\Auth\GuardedJwtSecretResolver` が読む開発用シークレットの opt-in（`AppConfig::$allowDevSecret` として公開）。有効な値は `1` / `true` / `yes` **のみ**（大文字小文字は区別せず前後の空白は除去）。タイプミスを含め、それ以外の値はすべて opt-out として扱われます。`local` / `test` 環境で `NENE2_LOCAL_JWT_SECRET` が未設定のとき、製品側が注入した開発用シークレットの使用を許可します。**本番では無視され**、常に fail closed になります。[ADR 0013](../adr/0013-guarded-jwt-secret-resolution.md) を参照。 |
 
 ## ローカル MCP サーバー
 

@@ -59,7 +59,7 @@ $rows = $db->fetchAll(
 );
 ```
 
-`'%' || ? || '%'` は標準的な SQL 文字列連結（SQLite、PostgreSQL）です。`?` 値はパラメーターとしてバインドされます — `%` ワイルドカードはユーザー入力からではなく SQL 文字列のリテラルです。
+`'%' || ? || '%'` は標準的な SQL 文字列連結（SQLite、PostgreSQL）です。`?` 値はパラメーターとしてバインドされます — `%` ワイルドカードは SQL 文字列内のリテラルであり、ユーザー入力に由来するものではありません。
 
 **LIKE メタ文字エスケープ**: ユーザー入力 `$q` 内の `%` と `_` はこの実装ではエスケープされません。`%` の検索はすべてにマッチします。本番環境では LIKE メタ文字をエスケープしてください:
 
@@ -88,10 +88,10 @@ public function search(string $query = '', string $sortField = 'id', string $sor
 }
 ```
 
-`ORDER BY` にはパラメーター化プレースホルダーを使えません — カラム名は補間しなければなりません。
-正しい防御は明示的な allowlist です: `ALLOWED_SORT_FIELDS` にある値のみが SQL 文字列に現れることができます。他の値は例外をスローします（コントローラーで 400）。
+`ORDER BY` にはパラメーター化プレースホルダーを使えません — カラム名は補間するしかありません。
+正しい防御は明示的な allowlist です: `ALLOWED_SORT_FIELDS` にある値のみが SQL 文字列に入ります。それ以外の値では例外がスローされます（コントローラーは 400 を返します）。
 
-`sortDir` は正確に `'ASC'` または `'DESC'` にマップされます — ユーザー入力は直接補間されません。
+`sortDir` は必ず `'ASC'` か `'DESC'` のどちらかにマップされます — ユーザー入力は直接補間されません。
 
 ---
 
@@ -105,7 +105,7 @@ public function search(string $query = '', string $sortField = 'id', string $sor
 GET /products?q=' OR '1'='1
 ```
 
-**観察**: `$q` は `LIKE '%' || ? || '%'` の `?` パラメーターとしてバインドされます。文字列全体 `' OR '1'='1` はマッチするリテラルテキスト値として扱われます。追加の行は返されません。
+**観察**: `$q` は `LIKE '%' || ? || '%'` の `?` パラメーターとしてバインドされます。文字列全体 `' OR '1'='1` は、照合対象のリテラルテキストとして扱われます。追加の行は返されません。
 
 **判定**: **BLOCKED** — パラメーター化 LIKE が値インジェクションを防ぎます。
 
@@ -149,7 +149,7 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 
 **観察**: デコードされた値 `(SELECT name FROM users LIMIT 1)` は `ALLOWED_SORT_FIELDS` にありません。`InvalidSortFieldException` がスローされます。400 が返されます。
 
-**判定**: **BLOCKED** — allowlist はサブクエリを含む既知のカラムリストにない任意の値を拒否します。
+**判定**: **BLOCKED** — allowlist は、サブクエリも含め、既知のカラムリストにない値をすべて拒否します。
 
 ---
 
@@ -163,7 +163,7 @@ GET /products?order=DESC;%20DROP%20TABLE%20products;--
 
 **観察**: インジェクトされた値に対して `strtolower($sortDir) === 'desc'` は `false` です。方向は `'ASC'` にフォールスルーします。インジェクトされた SQL は補間されません。ASC 順に並んだ商品とともに 200 が返されます。
 
-**判定**: **BLOCKED** — 方向は正確に `'ASC'` または `'DESC'` にマップされ、補間されません。
+**判定**: **BLOCKED** — 方向は必ず `'ASC'` か `'DESC'` のどちらかにマップされ、入力値は補間されません。
 
 ---
 
@@ -227,7 +227,7 @@ GET /products
 
 ### ATK-10 — LIKE メタ文字フラッド: `%` 検索
 
-**攻撃**: `?q=%` を送信してすべての商品にマッチし、意図した空検索デフォルトをバイパスする。
+**攻撃**: `?q=%` を送信してすべての商品にマッチし、空検索時の本来のデフォルト動作をバイパスする。
 
 ```
 GET /products?q=%25   (URL デコード: %)
@@ -235,7 +235,7 @@ GET /products?q=%25   (URL デコード: %)
 
 **観察**: `$q = '%'` が LIKE パラメーターとしてバインドされます。`LIKE '%' || '%' || '%'` = `LIKE '%%%'` はすべての行にマッチします。すべての商品が返されます。
 
-**判定**: **EXPOSED** — ユーザー入力の `%` と `_` はエスケープされません。`%` の検索はすべてにマッチします; `_` の検索は任意の 1 文字にマッチします。LIKE メタ文字をエスケープするか、動作を意図的なものとして文書化してください。
+**判定**: **EXPOSED** — ユーザー入力の `%` と `_` はエスケープされません。`%` の検索はすべてにマッチし、`_` の検索は空でないすべての値にマッチします。LIKE メタ文字をエスケープするか、動作を意図的なものとして文書化してください。
 
 ---
 
@@ -247,7 +247,7 @@ GET /products?q=%25   (URL デコード: %)
 GET /products?q=widget%00extra
 ```
 
-**観察**: PHP の `?` バインディングはヌルバイトを含む生の文字列を SQLite のパラメーター化クエリに渡します。SQLite はヌルバイトを文字列の一部として扱います。`LIKE '%widget\0extra%'` は通常の商品名にマッチしません。インジェクションは発生しません。
+**観察**: PDO の `?` バインディングはヌルバイトを含む生の文字列を SQLite のパラメーター化クエリに渡します。SQLite はヌルバイトを文字列の一部として扱います。`LIKE '%widget\0extra%'` は通常の商品名にマッチしません。インジェクションは発生しません。
 
 **判定**: **BLOCKED** — パラメーター化クエリはヌルバイトをリテラル文字列コンテンツとして処理します。
 
@@ -291,9 +291,9 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 
 ## 防御サマリー
 
-| 面 | 脆弱なパターン | 安全なパターン |
+| 攻撃面 | 脆弱なパターン | 安全なパターン |
 |---|---|---|
-| WHERE 内の値 | `WHERE id = {$id}` | `$parameters` に `[$id]` を持つ `WHERE id = ?` |
+| WHERE 内の値 | `WHERE id = {$id}` | `WHERE id = ?`（`$parameters` に `[$id]` を渡す） |
 | LIKE 検索 | `WHERE name LIKE '%{$q}%'` | `WHERE name LIKE '%' \|\| ? \|\| '%'` |
 | ORDER BY カラム | `ORDER BY {$sortField}` | `in_array($sortField, ALLOWED, true)` + 補間 |
 | ORDER BY 方向 | `ORDER BY col {$dir}` | `$dir === 'desc' ? 'DESC' : 'ASC'` |
@@ -303,6 +303,6 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 
 ## 関連 howto
 
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — より広い防御パターンとしての明示的な DTO ホワイトリスティング
-- [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — 全文検索の LIKE 代替としての FTS5
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — より広い防御パターンとしての明示的な DTO の allowlist 化
+- [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — 全文検索で LIKE の代わりに使う FTS5
 - [`jwt-authentication.md`](jwt-authentication.md) — SQL インジェクションを含む VULN アセスメント（V-08）

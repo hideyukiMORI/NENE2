@@ -1,16 +1,16 @@
 # How-to : Pattern Idempotency-Key
 
-> **Référence FT** : FT276 (`NENE2-FT/csrflog`) — En-tête Idempotency-Key pour les requêtes de mutation : contrainte DB UNIQUE, le replay retourne le résultat original (200), les changements de corps lors du replay sont ignorés, condition de course gérée par DatabaseConstraintException, 15 tests / 30 assertions PASS.
+> **Référence FT** : FT276 (`NENE2-FT/csrflog`) — En-tête Idempotency-Key pour les requêtes qui modifient l'état : contrainte DB UNIQUE, le replay retourne le résultat original (200), les changements de corps lors du replay sont ignorés, condition de course gérée en interceptant DatabaseConstraintException, 15 tests / 30 assertions PASS.
 >
-> **ATK assessment** : ATK-01 à ATK-12 inclus à la fin de ce document.
+> **Évaluation ATK** : ATK-01 à ATK-12 inclus à la fin de ce document.
 
-Prévenir les commandes dupliquées ou la création de ressources causées par les nouvelles tentatives réseau en exigeant des clients qu'ils fournissent un en-tête `Idempotency-Key` sur chaque requête de mutation.
+Empêcher les nouvelles tentatives réseau de créer des commandes ou d'autres ressources en double en exigeant des clients qu'ils fournissent un en-tête `Idempotency-Key` sur chaque requête qui modifie l'état.
 
 ## Pourquoi c'est important
 
-Quand un client envoie `POST /orders` et que le réseau tombe avant de recevoir une réponse, il va retenter. Sans idempotence, cette nouvelle tentative crée une deuxième commande. Avec un `Idempotency-Key`, le serveur peut détecter la retentative et retourner le résultat original au lieu de créer un doublon.
+Quand un client envoie `POST /orders` et que le réseau tombe avant l'arrivée de la réponse, le client réessaie généralement. Sans idempotence, cette nouvelle tentative crée une deuxième commande. Avec une `Idempotency-Key`, le serveur peut détecter la nouvelle tentative et retourner le résultat original au lieu de créer un doublon.
 
-Stripe, GitHub et beaucoup d'autres APIs de production utilisent exactement ce pattern.
+Stripe, GitHub et beaucoup d'autres API de production utilisent exactement ce pattern.
 
 ## Schéma de base de données
 
@@ -93,11 +93,11 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 
 ### Le replay retourne 200, pas 201
 
-La deuxième requête est un replay, pas une création. Utiliser `200 OK` indique au client "vous avez déjà vu ça" sans créer de confusion sur ce qui a été créé.
+La deuxième requête est un replay, pas une création. Utiliser `200 OK` indique au client que cette requête a déjà été traitée, sans laisser croire qu'une nouvelle ressource a été créée.
 
 ### Le replay ignore le corps
 
-Si le client envoie la même `Idempotency-Key` avec un corps différent, le résultat **original** est retourné. Le serveur traite une clé correspondante comme preuve que la requête a déjà été traitée, indépendamment de ce que le corps dit.
+Si le client envoie la même `Idempotency-Key` avec un corps différent, le résultat **original** est retourné. Le serveur traite une clé correspondante comme preuve que la requête a déjà été traitée, quel que soit le contenu du corps.
 
 ```
 POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 1, price: 9.99}
@@ -111,7 +111,7 @@ C'est intentionnel. Si le client veut créer une ressource vraiment différente,
 
 ### Contrainte UNIQUE comme garde contre les conditions de course
 
-Deux requêtes concurrentes avec la même clé s'engagent dans une course. La contrainte `UNIQUE` de la DB assure qu'un seul insert réussit. Le perdant attrape `DatabaseConstraintException` et récupère la ligne du gagnant.
+Deux requêtes concurrentes avec la même clé entrent en concurrence. La contrainte `UNIQUE` de la DB garantit qu'un seul INSERT réussit. Le perdant intercepte `DatabaseConstraintException` et récupère la ligne du gagnant.
 
 ## Ce que les clients devraient utiliser comme clé
 
@@ -132,7 +132,7 @@ const response = await fetch('/orders', {
 
 ## Lecture de l'en-tête
 
-Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempotency-Key')`, `getHeaderLine('idempotency-key')` et `getHeaderLine('IDEMPOTENCY-KEY')` retournent tous la même valeur. NENE2 utilise Nyholm/PSR-7 qui implémente correctement ceci.
+Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempotency-Key')`, `getHeaderLine('idempotency-key')` et `getHeaderLine('IDEMPOTENCY-KEY')` retournent tous la même valeur. NENE2 utilise Nyholm/PSR-7, qui implémente correctement ce comportement.
 
 ---
 
@@ -148,7 +148,7 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 ### ATK-02 — Envoyer une Idempotency-Key vide 🚫 BLOCKED
 
 **Attaque** : Envoyer `Idempotency-Key: ` (espaces blancs seulement).
-**Résultat** : BLOCKED — `trim()` réduit les chaînes d'espaces blancs à `''` → même 422 que ATK-01.
+**Résultat** : BLOCKED — `trim()` réduit les chaînes composées uniquement d'espaces blancs à `''` → même 422 que pour ATK-01.
 
 ---
 
@@ -168,8 +168,8 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 
 ### ATK-05 — Condition de course : deux requêtes concurrentes avec la même clé 🚫 BLOCKED
 
-**Attaque** : Envoyer deux requêtes identiques de façon concurrente avant que l'une se termine.
-**Résultat** : BLOCKED — les deux requêtes passent la vérification `findByIdempotencyKey` (aucune ligne existante encore), mais seul un INSERT réussit. Le perdant attrape `DatabaseConstraintException`, récupère la ligne du gagnant et la retourne avec 200. La contrainte UNIQUE est la garde contre les conditions de course.
+**Attaque** : Envoyer deux requêtes identiques de façon concurrente avant que l'une d'elles ne se termine.
+**Résultat** : BLOCKED — les deux requêtes passent la vérification `findByIdempotencyKey` (aucune ligne n'existe encore), mais un seul INSERT réussit. Le perdant intercepte `DatabaseConstraintException`, récupère la ligne du gagnant et la retourne avec 200. La contrainte UNIQUE est la garde contre les conditions de course.
 
 ---
 
@@ -197,7 +197,7 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 ### ATK-09 — CSRF via requête navigateur cross-origin 🚫 BLOCKED (conception)
 
 **Attaque** : Un site malveillant fait une requête `POST /orders` cross-origin depuis un navigateur.
-**Résultat** : BLOCKED (par conception) — les APIs JSON requièrent `Content-Type: application/json`. Les attaques CSRF navigateur ne peuvent envoyer que des corps form-encodés ou plain-text via `<form>` sans preflight. Un corps JSON déclenche un preflight CORS ; la politique CORS du serveur détermine si les écritures cross-origin sont autorisées. De plus, exiger `Idempotency-Key` fournit une protection secondaire car les requêtes falsifiées ne peuvent pas prédire une clé unique.
+**Résultat** : BLOCKED (par conception) — les API JSON exigent `Content-Type: application/json`. Sans déclencher de preflight, une attaque CSRF depuis un navigateur ne peut envoyer que des corps encodés en formulaire ou en texte brut via `<form>`. Un corps JSON déclenche un preflight CORS ; la politique CORS du serveur détermine si les écritures cross-origin sont autorisées. De plus, exiger `Idempotency-Key` fournit une protection secondaire car les requêtes falsifiées ne peuvent pas prédire une clé unique.
 
 ---
 
@@ -211,7 +211,7 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 ### ATK-11 — Coercition float/string de quantité 🚫 BLOCKED
 
 **Attaque** : Envoyer `{quantity: "1"}` ou `{quantity: 1.5}` (chaîne ou float).
-**Résultat** : BLOCKED — `is_int($body['quantity'])` rejette les chaînes et les floats ; `1.5` est float → 422.
+**Résultat** : BLOCKED — `is_int($body['quantity'])` rejette les chaînes et les floats ; `1.5` est un float → 422.
 
 ---
 
@@ -226,8 +226,8 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 
 | ID | Attaque | Résultat |
 |----|---------|----------|
-| ATK-01 | Idempotency-Key manquant | 🚫 BLOCKED |
-| ATK-02 | Clé vide/uniquement espaces blancs | 🚫 BLOCKED |
+| ATK-01 | Idempotency-Key manquante | 🚫 BLOCKED |
+| ATK-02 | Clé vide ou composée uniquement d'espaces blancs | 🚫 BLOCKED |
 | ATK-03 | Replay avec corps modifié | 🚫 BLOCKED |
 | ATK-04 | Clés différentes = commandes différentes | ✅ SAFE (intentionnel) |
 | ATK-05 | Condition de course sur la même clé | 🚫 BLOCKED |
@@ -240,4 +240,4 @@ Les noms d'en-têtes PSR-7 sont insensibles à la casse. `getHeaderLine('Idempot
 | ATK-12 | Injection SQL via en-tête de clé | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
-Le pattern Idempotency-Key, les requêtes paramétrées et la validation stricte `is_int()` préviennent tous les vecteurs d'attaque testés.
+Le pattern Idempotency-Key, les requêtes paramétrées et la validation stricte `is_int()` bloquent tous les vecteurs d'attaque testés.

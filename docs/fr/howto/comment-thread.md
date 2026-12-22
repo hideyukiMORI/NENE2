@@ -1,12 +1,12 @@
 # How-to : API de fil de commentaires
 
-Ce guide montre comment créer des fils de commentaires scopés à une ressource avec pagination, suppression par l'auteur uniquement et dérogation pour les administrateurs.
+Ce guide montre comment créer des fils de commentaires rattachés à une ressource avec pagination, suppression par l'auteur uniquement et dérogation pour les administrateurs.
 
 ## Vue d'ensemble du pattern
 
 - Les commentaires appartiennent à une ressource (identifiée par un ID entier).
 - Tout utilisateur authentifié peut poster un commentaire sur n'importe quelle ressource.
-- Les commentaires sont lisibles publiquement (aucune auth requise pour lister).
+- Les commentaires sont lisibles publiquement (aucune authentification requise pour les lister).
 - Les auteurs peuvent supprimer leurs propres commentaires ; les admins peuvent supprimer n'importe quel commentaire.
 - Pagination via les paramètres de requête `limit` et `offset`.
 
@@ -64,7 +64,7 @@ private function clampInt(string $raw, int $default, int $min, int $max): int
 
 ## IDOR : Suppression par l'auteur uniquement
 
-Les utilisateurs non-admins peuvent uniquement supprimer leurs propres commentaires. Tenter de supprimer le commentaire d'un autre utilisateur retourne 404 (pas 403) :
+Les utilisateurs non-admins ne peuvent supprimer que leurs propres commentaires. Tenter de supprimer le commentaire d'un autre utilisateur retourne 404 (pas 403) :
 
 ```php
 if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
@@ -74,7 +74,7 @@ if (!$isAdmin && (int) $comment['user_id'] !== $userId) {
 
 ## Isolation de la ressource
 
-Toutes les requêtes incluent `WHERE resource_id = :rid`, s'assurant que les commentaires de la ressource 1 ne sont jamais mélangés avec ceux de la ressource 2.
+Toutes les requêtes de liste incluent `WHERE resource_id = :rid`, ce qui garantit que les commentaires de la ressource 1 ne sont jamais mélangés avec ceux de la ressource 2.
 
 ## Règles de validation
 
@@ -98,4 +98,4 @@ DELETE /comments/{id}                   Supprimer un commentaire (auteur ou admi
 
 - Source FT211 : `../NENE2-FT/commentlog/`
 - Connexe : `docs/howto/note-taking.md` (FT202, CRUD de notes)
-- Connexe : `docs/howto/leaderboard-ranking.md` (FT206, données scopées à une ressource)
+- Connexe : `docs/howto/leaderboard-ranking.md` (FT206, données rattachées à une ressource)

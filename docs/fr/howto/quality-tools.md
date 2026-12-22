@@ -6,7 +6,7 @@ Ce guide couvre PHPStan, PHP-CS-Fixer et les problèmes courants lors de leur ex
 
 ## PHPStan
 
-NENE2 cible le niveau 8 de PHPStan. Les projets consommateurs qui installent `hideyukimori/nene2` via Composer peuvent configurer PHPStan pour leur propre source dans un fichier `phpstan.neon`.
+NENE2 cible le niveau 8 de PHPStan. Les projets consommateurs qui installent `hideyukimori/nene2` via Composer peuvent configurer PHPStan pour leur propre code source dans un fichier `phpstan.neon`.
 
 ### Configuration minimale
 
@@ -25,7 +25,7 @@ PHPStan peut manquer de mémoire lors de l'analyse d'un projet qui importe de no
 
 **Dans PHPStan 2.x, `memory_limit` est une option CLI uniquement — elle ne peut pas être définie dans `phpstan.neon`.**
 
-Passez-la sur la ligne de commande à la place :
+Passez-la plutôt en ligne de commande :
 
 ```bash
 phpstan analyse --level=8 --memory-limit=512M src tests
@@ -44,11 +44,11 @@ Ou définissez-la dans la section `scripts` de `composer.json` pour qu'elle s'ap
 
 > **Note** : Ajouter `memory_limit: 512M` sous `parameters:` dans `phpstan.neon` provoque
 > `Invalid configuration: Unexpected item 'parameters › memory_limit'.` dans PHPStan 2.x.
-> Utilisez le flag CLI à la place.
+> Utilisez plutôt le flag CLI.
 
 ### Supprimer les faux positifs
 
-Si PHPStan émet un faux positif qui ne peut pas être corrigé (ex. une incompatibilité PHPDoc dans une classe vendor), utilisez une directive d'exclusion en ligne :
+Si PHPStan émet un faux positif qui ne peut pas être corrigé (ex. une incompatibilité PHPDoc dans une classe vendor), utilisez une directive d'exclusion directement dans le code :
 
 ```php
 /** @phpstan-ignore-next-line */
@@ -88,7 +88,7 @@ return (new PhpCsFixer\Config())
 
 ### Problèmes de formatage courants
 
-**Expansion du corps de constructeur** : `@PSR12` requiert que les corps de constructeur s'étendent sur plusieurs lignes même quand ils sont vides. CS-Fixer développe automatiquement :
+**Expansion du corps de constructeur** : `@PSR12` requiert que les corps de constructeur s'étendent sur plusieurs lignes même quand ils sont vides. CS-Fixer les développe automatiquement :
 
 ```php
 // Avant (écrit à la main)

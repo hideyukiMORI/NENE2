@@ -1,6 +1,6 @@
 # How-to : Passerelle de webhooks entrants
 
-> **Référence FT** : FT317 (`NENE2-FT/inboundlog`) — Passerelle de webhooks entrants avec vérification de signature HMAC-SHA256 par source, idempotence event_id, secret jamais exposé dans les réponses, 17 tests / 18 assertions PASS.
+> **Référence FT** : FT317 (`NENE2-FT/inboundlog`) — Passerelle de webhooks entrants avec vérification de signature HMAC-SHA256 par source, idempotence pour les event_id dupliqués, secret jamais exposé dans les réponses, 17 tests / 18 assertions PASS.
 
 Ce guide montre comment construire un récepteur de webhooks entrants multi-sources qui valide l'authenticité des requêtes avant de les traiter.
 
@@ -32,8 +32,8 @@ CREATE TABLE webhook_events (
 |---------|--------|-------------|
 | `POST` | `/sources` | Enregistrer une nouvelle source de webhook |
 | `POST` | `/sources/{id}/receive` | Recevoir un événement webhook |
-| `GET`  | `/sources/{id}/events` | Lister les événements pour une source |
-| `GET`  | `/events/{id}` | Obtenir un événement unique |
+| `GET`  | `/sources/{id}/events` | Lister les événements d'une source |
+| `GET`  | `/events/{id}` | Obtenir un événement |
 
 ## Enregistrement de source
 
@@ -70,7 +70,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 }
 ```
 
-**Important** : utiliser `hash_equals()` — pas `===` — pour prévenir les attaques temporelles.
+**Important** : utiliser `hash_equals()` — pas `===` — pour empêcher les attaques temporelles.
 
 ## Réception d'événements
 
@@ -102,7 +102,7 @@ POST /sources/1/receive  {"event_type": "x"}  → 422
 
 ## Idempotence des événements dupliqués
 
-Les retentatives du provider sont courantes — la déduplication par `event_id` prévient le double-traitement :
+Les nouvelles tentatives du fournisseur sont courantes — la déduplication par `event_id` empêche le double traitement :
 
 ```php
 // Première livraison
@@ -135,8 +135,8 @@ GET /events/9999
 
 | Anti-pattern | Risque |
 |---|---|
-| Retourner `secret` dans la réponse source | Divulgue la clé de signature à tout client pouvant lire la réponse API |
-| Utiliser `===` au lieu de `hash_equals()` pour la signature | L'attaque temporelle révèle le HMAC octet par octet |
-| Pas de déduplication par `event_id` | Les retentatives du provider causent un double traitement (double facturation, emails dupliqués) |
-| Vérifier la signature après le parsing JSON | L'attaquant peut créer un corps qui passe le parsing JSON mais échoue à la vérification HMAC ; toujours vérifier les octets bruts d'abord |
+| Retourner `secret` dans la réponse de la source | Divulgue la clé de signature à tout client pouvant lire la réponse API |
+| Utiliser `===` au lieu de `hash_equals()` pour la signature | Une attaque temporelle révèle le HMAC octet par octet |
+| Pas de déduplication par `event_id` | Les nouvelles tentatives du fournisseur entraînent un double traitement (double facturation, emails dupliqués) |
+| Vérifier la signature après le parsing JSON | Des données non authentifiées atteignent le parseur JSON ; toujours vérifier d'abord les octets bruts |
 | Secret global unique pour toutes les sources | La compromission d'une intégration expose toutes les autres |

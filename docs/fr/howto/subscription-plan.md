@@ -1,10 +1,10 @@
 # How-to : API de gestion des abonnements / plans (VULN-A~L)
 
-Ce guide démontre une API de gestion d'abonnements où les utilisateurs souscrivent à des plans, avec prévention des doublons, annulation, et protection IDOR.
+Ce guide présente une API de gestion d'abonnements où les utilisateurs souscrivent à des plans, avec prévention des doublons, annulation et protection IDOR.
 
 ## Vue d'ensemble du pattern
 
-- Les plans de départ sont insérés au moment du schéma (`free`, `starter`, `pro`, `annual`).
+- Les plans de départ sont insérés à la création du schéma (`free`, `starter`, `pro`, `annual`).
 - Les utilisateurs souscrivent via `POST /subscriptions` avec un `plan_id`.
 - Chaque paire (utilisateur, plan) peut avoir au maximum un abonnement actif.
 - L'annulation change le statut en `'cancelled'` ; les abonnements annulés ne peuvent pas être annulés à nouveau.
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 
 ## VULN-A : Injection SQL
 
-Toutes les requêtes utilisent des requêtes préparées PDO. Les noms de plans et les IDs d'utilisateur ne sont jamais interpolés.
+Toutes les requêtes passent par des instructions préparées PDO. Les noms de plans et les IDs d'utilisateur ne sont jamais interpolés.
 
 ## VULN-C : IDOR
 
@@ -59,7 +59,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G : ReDoS
 
-Les IDs de chemin utilisent `ctype_digit()` + limite de longueur. Les chemins non numériques (`/subscriptions/abc`) retournent 404 immédiatement.
+Les IDs de chemin sont validés avec `ctype_digit()` et une limite de longueur. Les chemins non numériques (`/subscriptions/abc`) retournent 404 immédiatement.
 
 ## VULN-J : Confusion de type
 
@@ -80,11 +80,11 @@ $stmt = $this->pdo->prepare(
 );
 ```
 
-Tenter de souscrire à un plan déjà actif retourne 409.
+Tenter de souscrire à un plan pour lequel l'utilisateur a déjà un abonnement actif retourne 409.
 
 ## Idempotence de l'annulation
 
-La méthode `cancel()` vérifie le statut avant la mise à jour. Une deuxième tentative d'annulation sur un abonnement `'cancelled'` retourne `'already_cancelled'` → 409 (pas 204).
+La méthode `cancel()` vérifie le statut avant la mise à jour. Une deuxième tentative d'annulation d'un abonnement `'cancelled'` retourne `'already_cancelled'` → 409 (pas 204).
 
 ## JOIN pour réponse enrichie
 
@@ -109,5 +109,5 @@ GET    /users/{userId}/subscriptions    Lister les abonnements de l'utilisateur 
 ## Voir aussi
 
 - Source FT213 : `../NENE2-FT/subscriptionlog/`
-- Connexe : `docs/howto/coupon-redemption.md` (FT204, aussi des limites par utilisateur avec état)
+- Connexe : `docs/howto/coupon-redemption.md` (FT204, qui couvre aussi les limites par utilisateur avec état)
 - Connexe : `docs/howto/wish-list-api.md` (FT207, pattern VULN)

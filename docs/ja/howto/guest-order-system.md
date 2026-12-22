@@ -4,7 +4,7 @@
 
 **フィールドトライアル**: FT139
 **NENE2 バージョン**: ^1.5
-**対象トピック**: マルチテーブル結合、在庫バリデーション、order_items での価格スナップショット、カートの分離、`array_sum` による合計計算
+**対象トピック**: 複数テーブルの結合、在庫バリデーション、order_items での価格スナップショット、カートの分離、`array_sum` による合計計算
 
 ---
 
@@ -14,8 +14,8 @@
 - `POST /cart` — カートに商品を追加する（既にある場合は数量を累積）
 - `GET /cart` — カートの内容と合計を表示する（X-User-Id でユーザーを識別）
 - `DELETE /cart/{productId}` — カートからアイテムを削除する
-- `POST /orders` — 注文を行う（在庫を確認し、在庫を減らし、カートをクリア）
-- `GET /orders/{orderId}` — 注文詳細とアイテムを表示する（オーナーのみ）
+- `POST /orders` — 注文する（在庫を確認して減らし、カートを空にする）
+- `GET /orders/{orderId}` — 注文詳細を注文明細とともに表示する（オーナーのみ）
 
 ---
 
@@ -95,7 +95,7 @@ public function createOrder(int $userId, array $items, int $total, string $now):
 
 ## カートの数量累積
 
-`UNIQUE (user_id, product_id)` により、同じ商品に対する 2 回目の `POST /cart` は INSERT ではなく UPDATE しなければなりません:
+`UNIQUE (user_id, product_id)` があるため、同じ商品に対する 2 回目の `POST /cart` では、INSERT ではなく UPDATE を行う必要があります:
 
 ```php
 public function addToCart(int $userId, int $productId, int $quantity, string $now): void
@@ -121,7 +121,7 @@ public function addToCart(int $userId, int $productId, int $quantity, string $no
 
 ## 注文前の在庫バリデーション
 
-在庫を減らす前にすべてのアイテムを確認してください。部分的な在庫デクリメントのロールバックは複雑です — 先にバリデーションし、その後実行してください:
+在庫を減らす前にすべてのアイテムを確認してください。一部だけ減らした在庫を元に戻す処理は複雑です — 先にすべてをバリデーションし、その後で実行してください:
 
 ```php
 // すべてのアイテムをバリデーション
@@ -153,7 +153,7 @@ $this->repository->clearCart($actorId);
 $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $items));
 ```
 
-これは SQL ではなく、結合クエリ結果から PHP で計算されます。カートプレビューと保存された注文合計の両方に同じ計算を使用します。
+合計は SQL ではなく PHP で、結合クエリの結果から計算します。カートプレビューと保存された注文合計の両方に同じ計算を使用します。
 
 ---
 
@@ -169,6 +169,6 @@ $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $item
 |---------|-----|
 | 同じ商品を 2 回追加すると重複行が作成される | `UNIQUE (user_id, product_id)` + 競合時に UPDATE |
 | 注文後の価格変更で履歴が壊れる | 注文時に `name` と `price` を `order_items` にコピーする |
-| 複数アイテムの注文が途中で失敗し、在庫が一部だけ減る | すべてのアイテムを先にバリデーションしてから全件デクリメントする |
-| 注文詳細でライブの商品価格を返す | `products.price` ではなく `order_items.price` をクエリする |
+| 複数アイテムの注文が途中で失敗し、在庫が一部だけ減る | すべてのアイテムを先にバリデーションしてから、全件の在庫を減らす |
+| 注文詳細で現在の商品価格を返す | `products.price` ではなく `order_items.price` をクエリする |
 | ユーザー間でカートが見える | 常に `user_id` で `cart_items` をフィルタリングする |

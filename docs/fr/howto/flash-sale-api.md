@@ -1,6 +1,6 @@
 # How-to : API de vente flash
 
-> **Référence FT** : FT304 (`NENE2-FT/salelog`) — API de vente flash : validation de fenêtre temporelle (vente non commencée → 422, terminée → 422), UNIQUE(sale_id, user_id) empêche les achats en double, vérification du stock épuisé, prix négatif/quantité zéro → 422, dates inversées rejetées, ATK-01 à 12 tous BLOQUÉS, 29 tests / 42 assertions PASS.
+> **Référence FT** : FT304 (`NENE2-FT/salelog`) — API de vente flash : validation de fenêtre temporelle (vente non commencée → 422, terminée → 422), UNIQUE(sale_id, user_id) empêche les achats en double, vérification du stock épuisé, prix négatif/quantité zéro → 422, dates inversées rejetées, ATK-01 à ATK-12 tous BLOQUÉS, 29 tests / 42 assertions PASS.
 
 Ce guide montre comment construire un système de vente flash où les utilisateurs achètent des produits en stock limité dans une fenêtre temporelle, avec protection contre les conditions de course et prévention des attaques.
 
@@ -31,7 +31,7 @@ CREATE TABLE purchases (
 );
 ```
 
-`CHECK (quantity > 0)` et `CHECK (price >= 0)` appliquent les règles métier au niveau DB. `UNIQUE(sale_id, user_id)` empêche le même utilisateur d'acheter la même vente deux fois — même sous des requêtes concurrentes.
+`CHECK (quantity > 0)` et `CHECK (price >= 0)` appliquent les règles métier au niveau DB. `UNIQUE(sale_id, user_id)` empêche un même utilisateur d'acheter deux fois dans la même vente — même en cas de requêtes concurrentes.
 
 ## Endpoints
 
@@ -57,10 +57,10 @@ if ($endsAt <= $startsAt) {
 }
 ```
 
-Trois règles appliquées par la validation au niveau applicatif (les deux premières aussi par des contraintes DB `CHECK`) :
+Trois règles sont appliquées par la validation au niveau applicatif (les deux premières aussi par des contraintes DB `CHECK`) :
 - `price >= 0` — les ventes gratuites sont autorisées (`0`), pas les prix négatifs
 - `quantity > 0` — les ventes à quantité zéro ne peuvent pas être créées
-- `ends_at > starts_at` — l'inversion temporelle est rejetée
+- `ends_at > starts_at` — les dates inversées ou égales sont rejetées
 
 ## Achat — Vérification de la fenêtre temporelle
 
@@ -85,7 +85,7 @@ if ($purchaseCount >= $sale['quantity']) {
 }
 ```
 
-Compter les achats existants par rapport à la `quantity` de la vente avant l'insertion. Si épuisé, retourner 422 avec `"error": "sold out"`.
+Comparer le nombre d'achats existants à la `quantity` de la vente avant l'insertion. Si le stock est épuisé, retourner 422 avec `"error": "sold out"`.
 
 ## UNIQUE(sale_id, user_id) — Prévention des achats en double
 
@@ -99,7 +99,7 @@ try {
 }
 ```
 
-La contrainte DB `UNIQUE(sale_id, user_id)` est la garde finale contre les conditions de course. Le premier achat réussit (201) ; tout doublon retourne 409 Conflict.
+La contrainte DB `UNIQUE(sale_id, user_id)` est le dernier rempart contre les achats en double concurrents. Le premier achat réussit (201) ; tout doublon retourne 409 Conflict.
 
 ## Validation de l'ID utilisateur
 
@@ -117,7 +117,7 @@ if ($user === null) {
 ```
 
 - `X-User-Id` manquant ou non numérique → 400
-- ID utilisateur inexistant → 404 (prévention IDOR — impossible d'acheter en tant qu'utilisateur fantôme)
+- ID utilisateur inexistant → 404 (prévention IDOR — impossible d'acheter en tant qu'utilisateur inexistant)
 
 ---
 
@@ -126,7 +126,7 @@ if ($user === null) {
 ### ATK-01 — Injection SQL dans le nom du produit 🚫 BLOCKED
 
 **Attaque** : `POST /products` avec `name: "'; DROP TABLE products; --"`.
-**Résultat** : BLOCKED — la requête paramétrée stocke la chaîne d'injection verbatim (201). Les requêtes suivantes fonctionnent encore ; table products intacte.
+**Résultat** : BLOCKED — la requête paramétrée stocke la chaîne d'injection verbatim (201). Les requêtes suivantes fonctionnent toujours ; la table products reste intacte.
 
 ---
 
@@ -140,14 +140,14 @@ if ($user === null) {
 ### ATK-03 — En-tête X-User-Id non numérique 🚫 BLOCKED
 
 **Attaque** : `X-User-Id: admin` (valeur chaîne).
-**Résultat** : BLOCKED — la vérification `ctype_digit()` rejette les valeurs non numériques ; pas 201.
+**Résultat** : BLOCKED — la vérification `ctype_digit()` rejette les valeurs non numériques → 400.
 
 ---
 
 ### ATK-04 — ID de vente négatif dans l'URL 🚫 BLOCKED
 
 **Attaque** : `POST /sales/-1/purchase`.
-**Résultat** : BLOCKED — l'ID négatif ne trouve aucune vente ; pas 201.
+**Résultat** : BLOCKED — un ID négatif ne correspond à aucune vente, l'achat est donc rejeté (pas de 201).
 
 ---
 
@@ -167,7 +167,7 @@ if ($user === null) {
 
 ### ATK-07 — Double achat de la même vente 🚫 BLOCKED
 
-**Attaque** : Le même utilisateur achète la même vente deux fois en succession rapide.
+**Attaque** : Le même utilisateur achète deux fois coup sur coup dans la même vente.
 **Résultat** : BLOCKED — premier achat 201 ; deuxième achat 409 (contrainte UNIQUE ou vérification au niveau applicatif).
 
 ---
@@ -225,7 +225,7 @@ if ($user === null) {
 | ATK-12 | Dates de vente inversées | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-La vérification de fenêtre temporelle côté serveur, le contrôle du décompte du stock, la contrainte UNIQUE et la validation stricte des entrées préviennent tous les vecteurs d'attaque connus.
+La vérification de fenêtre temporelle côté serveur, le contrôle du décompte du stock, la contrainte UNIQUE et la validation stricte des entrées bloquent tous les vecteurs d'attaque connus.
 
 ---
 
@@ -238,7 +238,7 @@ La vérification de fenêtre temporelle côté serveur, le contrôle du décompt
 | Vérifier le stock sans garde contre les conditions de course | Entre la vérification du stock et l'insertion, une autre requête peut épuiser le stock |
 | Accepter la création de vente avec `quantity: 0` | La vente à quantité zéro ne peut jamais être achetée ; cas limite déroutant |
 | Accepter `price: -999` | L'achat à prix négatif crédite l'acheteur au lieu de le facturer |
-| Pas de vérification d'existence utilisateur | Les ID utilisateur fantômes (pas en DB) contournent les pistes d'audit |
-| `$endsAt >= $startsAt` (autoriser égaux) | Un début et une fin identiques créent une fenêtre de durée zéro — immédiatement expirée |
-| X-User-Id non numérique accepté | La chaîne `"admin"` castée en `(int)` devient `0` ; contourne l'auth |
+| Pas de vérification de l'existence de l'utilisateur | Les ID utilisateur fantômes (pas en DB) contournent les pistes d'audit |
+| `$endsAt >= $startsAt` (autoriser l'égalité) | Un début et une fin identiques créent une fenêtre de durée zéro — immédiatement expirée |
+| X-User-Id non numérique accepté | La chaîne `"admin"` convertie avec `(int)` devient `0` ; contourne l'auth |
 | Retourner 409 pour les erreurs de fenêtre temporelle | Les violations temporelles sont des échecs de validation métier (422), pas des conflits d'état |

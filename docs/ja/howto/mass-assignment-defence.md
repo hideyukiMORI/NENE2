@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT256 (`NENE2-FT/masslog`) — 明示的 DTO ホワイトリストによるマス代入防御パターン
 > **ATK**: FT256 — クラッカー思考攻撃テスト（ATK-01 〜 ATK-12）
 
-呼び出し元が設定を許可されたフィールドのみをホワイトリストに入れる明示的な readonly DTO を使って、マス代入の脆弱性を防止する方法を実証します。サーバー制御フィールド（`role`、`is_active`、`created_at`、`id`）は DTO から除外され、リポジトリでハードコードされます。完全なクラッカー思考攻撃評価を含みます。
+呼び出し元に設定を許可するフィールドだけを列挙した明示的な readonly DTO を使って、マス代入の脆弱性を防止する方法を実証します。サーバー制御フィールド（`role`、`is_active`、`created_at`、`id`）は DTO から除外され、リポジトリでハードコードされます。完全なクラッカー思考攻撃評価を含みます。
 
 ---
 
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 ```
 
-`CHECK(role IN ('user', 'admin'))` は DB レベルのセーフティネットです。アプリケーションは作成時に常に `'user'` を `role` に書き込むため、通常の操作では制約はトリガーされません — バグや DB への直接アクセスから守ります。
+`CHECK(role IN ('user', 'admin'))` は DB レベルのセーフティネットです。アプリケーションは作成時に常に `'user'` を `role` に書き込むため、通常の操作でこの制約に違反することはありません。バグや DB への直接アクセスに対する備えです。
 
 ---
 
@@ -59,10 +59,10 @@ DTO にはちょうど 2 つのフィールド — `name` と `email` — があ
 | アプローチ | セキュリティモデル | 失敗モード |
 |---------|-------------|---------|
 | 明示的許可リスト（DTO）                  | 未知のフィールドはデフォルトで無視 | 安全 — 新しいフィールドは明示的に追加が必要 |
-| ブロックリスト（`unset($body['role'])`） | 既知の悪いものをブロック | 危険 — 新しい機密フィールドが忘れられる |
-| `array_intersect_key` | 既知のキーにフィルタリング | 許容可能 — キーが完全なら許可リストと同等 |
+| ブロックリスト（`unset($body['role'])`） | 既知の危険なフィールドをブロック | 危険 — 新しい機密フィールドの追加漏れが起きやすい |
+| `array_intersect_key` | 既知のキーにフィルタリング | 許容可能 — キーに漏れがなければ許可リストと同等 |
 
-明示的 DTO は安全に失敗します: スキーマに新しい機密カラムを追加しても自動的に公開されません — 開発者は明示的に DTO に追加する必要があります。
+明示的 DTO はフェイルセーフです: スキーマに新しい機密カラムを追加しても自動的に公開されません — 開発者は明示的に DTO に追加する必要があります。
 
 ---
 
@@ -128,7 +128,7 @@ public function create(CreateUserInput $input): User
 }
 ```
 
-`'user'` と `1` は INSERT のリテラル値です。ユーザー入力が `role` または `is_active` に影響する方法はありません。`CreateUserInput` DTO 型シグネチャが PHP 型レベルでこれを強制します。
+`'user'` と `1` は INSERT のリテラル値です。ユーザー入力が `role` や `is_active` に影響を与えることはできません。`CreateUserInput` DTO の型シグネチャが、PHP の型レベルでこれを強制します。
 
 ---
 
@@ -172,7 +172,7 @@ public function create(CreateUserInput $input): User
 
 **観察結果**: `created_at` は `CreateUserInput` にありません。リポジトリは書き込み時に `DateTimeImmutable` から `$now` を生成します。
 
-**判定**: 🚫 BLOCKED — 監査タイムスタンプはサーバーが生成し、クライアントが提供しません。
+**判定**: 🚫 BLOCKED — 監査タイムスタンプはサーバーが生成し、クライアントからは受け取りません。
 
 ---
 
@@ -184,7 +184,7 @@ public function create(CreateUserInput $input): User
 {"name": "Dave", "email": "dave@example.com", "id": 9999}
 ```
 
-**観察結果**: `id` は `CreateUserInput` にありません。INSERT は `AUTOINCREMENT` を使用します — `id` はユーザーが提供する値からではなく SQLite によって割り当てられます。
+**観察結果**: `id` は `CreateUserInput` にありません。INSERT には `id` が含まれず、カラムは `AUTOINCREMENT` です — `id` はユーザーが指定した値ではなく、SQLite によって割り当てられます。
 
 **判定**: 🚫 BLOCKED — 主キーの割り当ては常にサーバーサイドです。
 
@@ -229,7 +229,7 @@ public function create(CreateUserInput $input): User
 
 **観察結果**: 最初のリクエストは `201` で成功します。2 番目のリクエストは SQLite の `UNIQUE` 制約違反をトリガーします。現在の実装はこの例外をキャッチしません — 未処理のエラーとして伝播します。
 
-**判定**: ⚠️ EXPOSED — UNIQUE 制約違反をキャッチして、構造化された `409 Conflict` または `422 Unprocessable Entity` レスポンスを返してください。生の DB エラーを漏洩することはセキュリティと UX の問題です。
+**判定**: ⚠️ EXPOSED — UNIQUE 制約違反をキャッチして、構造化された `409 Conflict` または `422 Unprocessable Entity` レスポンスを返してください。生の DB エラーを漏らすことは、セキュリティ上も UX 上も問題です。
 
 ---
 
@@ -241,7 +241,7 @@ public function create(CreateUserInput $input): User
 {"name": "<script>alert(1)</script>", "email": "xss@example.com"}
 ```
 
-**観察結果**: コンテンツはそのまま保存され、JSON でそのまま返されます。API は HTML エンコードされた出力を行いません。
+**観察結果**: コンテンツはそのまま保存され、JSON でそのまま返されます。API は出力を HTML エンコードしません。
 
 **判定**: ACCEPTED BY DESIGN — JSON API は生のコンテンツを返します。レンダリング層が HTML に挿入する前にサニタイズする必要があります。
 
@@ -285,7 +285,7 @@ public function create(CreateUserInput $input): User
 {"name": "aaaa...aaaa (10000 文字)", "email": "x@example.com"}
 ```
 
-**観察結果**: リクエストは `201` で成功します。`name` または `email` には長さバリデーションが適用されません。SQLite は TEXT を固有の長さ制限なしで保存します。
+**観察結果**: リクエストは `201` で成功します。`name` または `email` には長さバリデーションが適用されません。SQLite の TEXT には固有の長さ制限がありません。
 
 **判定**: ⚠️ EXPOSED — 長さバリデーションを追加してください（例: `mb_strlen($name) > 255 → 422`）。最も外側の上限は、リクエストサイズを制限するミドルウェアに任せてください。
 
@@ -299,7 +299,7 @@ public function create(CreateUserInput $input): User
 {"name": "Grace", "email": "grace@example.com", "role": ["admin", "superuser"]}
 ```
 
-**観察結果**: `role` は `$body` から全く読み取られません。それが文字列、配列、または null であるかどうかは作成されたユーザーに影響しません。
+**観察結果**: `role` は `$body` から全く読み取られません。文字列、配列、null のいずれであっても、作成されるユーザーには影響しません。
 
 **判定**: 🚫 BLOCKED — DTO は `role` を完全に除外します。その型は無関係です。
 
@@ -316,13 +316,13 @@ public function create(CreateUserInput $input): User
 | ATK-05 | name/email 経由の SQL インジェクション | 🚫 BLOCKED |
 | ATK-06 | メール大文字小文字バイパス（`ADMIN@EXAMPLE.COM`） | 🚫 BLOCKED |
 | ATK-07 | 重複メール（エラー処理なし） | ⚠️ EXPOSED |
-| ATK-08 | name への XSS ペイロード | ACCEPTED BY DESIGN |
+| ATK-08 | name または email への XSS ペイロード | ACCEPTED BY DESIGN |
 | ATK-09 | 必須フィールドが欠落 | 🚫 BLOCKED |
-| ATK-10 | 型混乱（name を整数として） | 🚫 BLOCKED |
+| ATK-10 | 型混乱（name を整数として送信） | 🚫 BLOCKED |
 | ATK-11 | 非常に長い name または email（長さ制限なし） | ⚠️ EXPOSED |
-| ATK-12 | ロールを配列として | 🚫 BLOCKED |
+| ATK-12 | ロールを配列として送信 | 🚫 BLOCKED |
 
-**本番前に修正すべき本物の脆弱性**:
+**本番前に修正すべき実際の脆弱性**:
 1. **ATK-07** — UNIQUE 制約違反をキャッチして、ユーザー向けメッセージ付きの `409 Conflict` を返す
 2. **ATK-11** — `name` と `email` に `mb_strlen` 長さバリデーションを追加する
 

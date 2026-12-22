@@ -1,6 +1,6 @@
 # Planification de contenu — Publication temporisée avec états de cycle de vie
 
-Planifiez la publication de contenu à une date/heure future en utilisant une colonne `publish_at`, une machine à états (`draft → scheduled → published → archived`) et un endpoint **déclencheur de publication** qu'un job cron appelle pour basculer les articles échus.
+Planifiez la publication de contenu à une date/heure future en utilisant une colonne `publish_at`, une machine à états (`draft → scheduled → published → archived`) et un endpoint **déclencheur de publication** qu'un job cron appelle pour publier les articles arrivés à échéance.
 
 **Implémentation de référence :** `FT172 pubschedulelog` dans [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
 
@@ -48,14 +48,14 @@ CREATE TABLE articles (
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
 | `POST` | `/articles` | X-User-Id | Créer un brouillon |
-| `GET` | `/articles` | optionnel | Lister (`?status=published` est public ; les autres statuts nécessitent auth + ses propres articles uniquement) |
+| `GET` | `/articles` | optionnel | Lister (`?status=published` est public ; les autres statuts nécessitent une authentification et ne retournent que les articles de l'appelant) |
 | `GET` | `/articles/{id}` | optionnel | Obtenir un article (published = public, draft/scheduled = propriétaire uniquement) |
 | `PUT` | `/articles/{id}` | X-User-Id | Mettre à jour titre/corps (draft ou scheduled uniquement) |
 | `POST` | `/articles/{id}/schedule` | X-User-Id | Définir `publish_at` → passe à `scheduled` |
 | `POST` | `/articles/{id}/unschedule` | X-User-Id | Annuler la planification → revient à `draft` |
 | `POST` | `/articles/{id}/publish` | X-User-Id | Publier immédiatement |
 | `POST` | `/articles/{id}/archive` | X-User-Id | Archiver |
-| `POST` | `/articles/publish-due` | X-Admin-Key | Publication en masse de tous les articles planifiés échus |
+| `POST` | `/articles/publish-due` | X-Admin-Key | Publier en masse tous les articles planifiés arrivés à échéance |
 
 ---
 
@@ -117,11 +117,11 @@ public function publishDue(string $now): array
 }
 ```
 
-À appeler depuis un job cron toutes les minutes. Idempotent : réexécuter immédiatement ne trouve pas de nouveaux articles échus puisque `publish_at` est mis à `NULL` lors de la publication.
+À appeler depuis un job cron toutes les minutes. L'opération est idempotente : une réexécution immédiate ne trouve plus aucun article arrivé à échéance, puisque `publish_at` est mis à `NULL` lors de la publication.
 
 ### Prévention IDOR
 
-Les articles en brouillon et planifiés sont **réservés au propriétaire** — retourner 404 (pas 403) pour éviter de révéler l'existence :
+Les articles en brouillon et planifiés sont **réservés au propriétaire** — retourner 404 (pas 403) pour éviter de révéler leur existence :
 
 ```php
 if ($article->authorId !== $actorId) {
@@ -137,7 +137,7 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 }
 ```
 
-Ne jamais utiliser `!==` pour les comparaisons de secrets — utiliser `hash_equals()` pour empêcher les attaques par timing.
+Ne jamais utiliser `!==` pour les comparaisons de secrets — utiliser `hash_equals()` pour empêcher les attaques temporelles.
 
 ---
 
@@ -146,12 +146,12 @@ Ne jamais utiliser `!==` pour les comparaisons de secrets — utiliser `hash_equ
 | Risque | Atténuation |
 |---|---|
 | Injection de `publish_at` dans le passé | `strtotime($publishAt) <= strtotime($now)` → 422 |
-| Mutation d'état inter-utilisateurs | Vérification de propriété avant chaque transition ; 404 pas 403 |
+| Mutation d'état inter-utilisateurs | Vérification de propriété avant chaque transition ; 404, pas 403 |
 | Injection d'ID d'auteur via le corps | `authorId` pris uniquement depuis l'en-tête `X-User-Id` |
 | Injection de statut via le corps | Le champ `status` dans le corps PUT est ignoré ; transitions via des endpoints d'action dédiés |
-| Attaque par timing sur la clé admin | `hash_equals()` au lieu de `!==` |
-| Énumération d'articles non publiés | Le listing public filtre toujours par `status = published` ; lister les non-publiés nécessite auth et ne retourne que ses propres articles |
-| Édition après publication | PUT rejette les articles non-draft/scheduled avec 422 |
+| Attaque temporelle sur la clé admin | `hash_equals()` au lieu de `!==` |
+| Énumération d'articles non publiés | Le listing public filtre toujours par `status = published` ; lister les articles non publiés nécessite une authentification et ne retourne que les articles de l'appelant |
+| Édition après publication | PUT retourne 422 sauf si l'article est à l'état draft ou scheduled |
 | Double archivage | La garde de transition retourne 409 pour les transitions invalides |
 
 ---
@@ -170,7 +170,7 @@ Pour de plus gros volumes, passer à une file de jobs (voir [job-queue.md](./job
 
 ## Voir aussi
 
-- [Cycle de vie de brouillon de contenu](./content-draft-lifecycle.md) — draft/publié/archivé sans planification
+- [Cycle de vie de brouillon de contenu](./content-draft-lifecycle.md) — brouillon/publié/archivé sans planification
 - [File de jobs](./job-queue.md) — traitement en arrière-plan pour les déclencheurs de publication à grand volume
 - [Suppression douce](./soft-delete.md) — complément à l'archivage
 - [Piste d'audit](./audit-trail.md) — enregistrer qui a publié quoi et quand

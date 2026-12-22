@@ -1,6 +1,6 @@
 # How-to : API de préférences utilisateur
 
-> **Référence FT** : FT329 (`NENE2-FT/preflog`) — Dépôt de préférences par utilisateur avec validation de valeur typée, repli sur la valeur par défaut, rejet de clé inconnue, mutation réservée au propriétaire, 20 tests / 70 assertions PASS.
+> **Référence FT** : FT329 (`NENE2-FT/preflog`) — Stockage des préférences par utilisateur avec validation de valeur typée, repli sur la valeur par défaut, rejet de clé inconnue, mutation réservée au propriétaire, 20 tests / 70 assertions PASS.
 
 Ce guide montre comment construire un système de préférences utilisateur où les paramètres ont des domaines typés, des valeurs par défaut, et des flags `is_default` pour distinguer les valeurs personnalisées des valeurs par défaut.
 
@@ -17,11 +17,11 @@ CREATE TABLE user_preferences (
 );
 ```
 
-Les valeurs par défaut vivent dans le code applicatif, pas dans la DB.
+Les valeurs par défaut se trouvent dans le code applicatif, pas dans la DB.
 
 ## Clés de préférence et validation
 
-| Clé | Type | Défaut | Valeurs autorisées |
+| Clé | Type | Valeur par défaut | Valeurs autorisées |
 |-----|------|--------|--------------------|
 | `theme` | enum | `"light"` | `light`, `dark`, `system` |
 | `language` | enum | `"en"` | `en`, `ja`, `fr` |
@@ -134,9 +134,9 @@ private function validate(string $key, string $value): ?string
 
 | Anti-pattern | Risque |
 |---|---|
-| Accepter n'importe quelle chaîne pour `theme` | L'UI plante lors du rendu d'un thème inconnu ; valider l'enum |
-| Stocker les valeurs par défaut en DB | Chaque nouvel utilisateur nécessite un insert DB pour chaque défaut ; utiliser les valeurs par défaut côté code |
+| Accepter n'importe quelle chaîne pour `theme` | L'UI plante lors du rendu d'un thème inconnu ; valider par rapport à l'enum |
+| Stocker les valeurs par défaut en DB | Chaque nouvel utilisateur nécessite une insertion en base pour chaque valeur par défaut ; utiliser des valeurs par défaut définies dans le code |
 | Retourner un tableau vide quand aucune préférence n'est stockée | Le client doit gérer le cas "non défini" ; retourner toutes les clés avec les valeurs par défaut |
-| Omettre le flag `is_default` | Le client ne peut pas distinguer l'intention utilisateur du défaut système |
+| Omettre le flag `is_default` | Le client ne peut pas distinguer le choix de l'utilisateur de la valeur par défaut du système |
 | Autoriser le changement des préférences d'autres utilisateurs | Violation de la vie privée ; la vérification du propriétaire est obligatoire |
-| Accepter `"yes"/"no"` pour la préférence booléenne | Incohérent ; normaliser vers les chaînes `"true"/"false"` |
+| Accepter `"yes"/"no"` pour la préférence booléenne | Incohérent ; normaliser en chaînes `"true"/"false"` |

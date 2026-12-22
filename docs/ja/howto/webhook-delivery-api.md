@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT348 (`NENE2-FT/webhooklog`) — URL/シークレット/イベントフィルターによる Webhook 登録、サブスクライバーごとの配信ログ付きイベントディスパッチ、シークレットのマスキング、リトライ機構、成功/失敗ステータスの追跡、18 テスト PASS。
 
-このガイドでは、Webhook 配信システムの構築方法を説明します: エンドポイントサブスクライバーの登録、マッチするフックへのイベントディスパッチ、すべての配信試行のログ、失敗のリトライ。
+このガイドでは、Webhook 配信システムの構築方法を説明します: Webhook エンドポイントの登録、マッチするフックへのイベントのディスパッチ、すべての配信試行のログ記録、失敗した配信のリトライ。
 
 ## スキーマ
 
@@ -39,7 +39,7 @@ CREATE TABLE deliveries (
 | `POST`   | `/webhooks`                  | Webhook を登録する              |
 | `GET`    | `/webhooks`                  | すべての Webhook を一覧表示する |
 | `GET`    | `/webhooks/{id}`             | 単一の Webhook を取得する       |
-| `DELETE` | `/webhooks/{id}`             | Webhook を削除する（+ 配信）    |
+| `DELETE` | `/webhooks/{id}`             | Webhook を削除する（配信レコードも削除）    |
 | `GET`    | `/webhooks/{id}/deliveries`  | Webhook の配信を一覧表示する    |
 | `POST`   | `/events/dispatch`           | サブスクライバーにイベントをディスパッチする |
 | `POST`   | `/deliveries/{id}/retry`     | 失敗した配信をリトライする      |
@@ -81,7 +81,7 @@ POST /webhooks  {"events": []}
 → 422  // url は必須
 ```
 
-**シークレットのマスキング**: 保存されたシークレットは HMAC 署名にのみ使用されます。すべてのレスポンスで `"***"` を返してください — 実際のシークレット値は決して返さないこと。
+**シークレットのマスキング**: 保存されたシークレットは HMAC 署名にのみ使用されます。すべてのレスポンスで `"***"` を返してください — 実際のシークレット値は決して返さないでください。
 
 ## イベントのディスパッチ
 
@@ -116,7 +116,7 @@ POST /events/dispatch
 
 ### イベントマッチング
 
-以下の場合、Webhook はイベントを受信します:
+以下のいずれかを満たす場合、Webhook はイベントを受信します:
 1. `events` 配列が空（すべてを購読）**または**
 2. `event_type` が `events` 配列に含まれている
 
@@ -219,13 +219,13 @@ POST /deliveries/9999/retry
 ### ATK-01 — GET によるシークレット抽出 🚫 BLOCKED
 
 **Attack**: 攻撃者が Webhook を登録し、`GET /webhooks/{id}` を呼び出すか Webhook を一覧表示して署名シークレットを取得する。
-**Result**: BLOCKED — すべてのレスポンスが `"secret": "***"` を返す。実際のシークレットは DB に保存されているが、どのエンドポイントからも返されない。攻撃者は API 経由でシークレットを回収できない。
+**Result**: BLOCKED — すべてのレスポンスが `"secret": "***"` を返す。実際のシークレットは DB に保存されているが、どのエンドポイントからも返されない。攻撃者は API 経由でシークレットを取得できない。
 
 ---
 
 ### ATK-02 — 内部/プライベート URL への Webhook 登録（SSRF） ⚠️ EXPOSED
 
-**Attack**: 攻撃者が `url: "http://169.254.169.254/latest/meta-data"`（AWS メタデータエンドポイント）または `http://localhost:8200/admin` を登録する。イベントがディスパッチされると、サーバーが内部 URL を取得する。
+**Attack**: 攻撃者が `url: "http://169.254.169.254/latest/meta-data"`（AWS メタデータエンドポイント）または `http://localhost:8200/admin` を登録する。イベントがディスパッチされると、サーバーが内部 URL にアクセスする。
 **Result**: EXPOSED — webhooklog FT は登録 URL に URL バリデーションや SSRF ブロックを実装していない。本番環境では、登録前に URL がパブリック IP（ループバック、RFC1918 のプライベートアドレス、リンクローカル、メタデータサービスのいずれでもない）に解決されることを検証してください。SSRF ブロックパターンについては `docs/howto/url-shortener-ssrf-prevention.md` を参照してください。
 
 ---
@@ -233,21 +233,21 @@ POST /deliveries/9999/retry
 ### ATK-03 — 非アクティブな Webhook へのディスパッチ 🚫 BLOCKED
 
 **Attack**: 攻撃者が Webhook を削除してイベントをディスパッチし、キャッシュされたエンドポイントへの配信が引き続き発生することを期待する。
-**Result**: BLOCKED — ディスパッチクエリは `WHERE is_active = 1` でフィルタリングする。削除された Webhook はテーブルから削除される（`ON DELETE CASCADE`）ため、マッチングクエリには表示されない。
+**Result**: BLOCKED — ディスパッチクエリは `WHERE is_active = 1` でフィルタリングする。削除された Webhook は（`ON DELETE CASCADE` により配信レコードとともに）テーブルから消えるため、マッチングクエリの結果には現れない。
 
 ---
 
 ### ATK-04 — event_type フィールドによる SQL インジェクション 🚫 BLOCKED
 
 **Attack**: 攻撃者が `{"event_type": "'; DROP TABLE webhooks; --", "payload": {}}` を送信して Webhook 登録を破壊しようとする。
-**Result**: BLOCKED — `LIKE '%"' || ? || '"%'` マッチクエリは `event_type` にバインドされたパラメーターを使用する。PDO プリペアドステートメントが SQL インジェクションを防ぐ。悪意のある文字列はそのまま保存/マッチされる。
+**Result**: BLOCKED — `LIKE '%"' || ? || '"%'` マッチクエリは `event_type` に対してバインドパラメーターを使用する。PDO プリペアドステートメントが SQL インジェクションを防ぐ。悪意のある文字列はそのまま保存/マッチされる。
 
 ---
 
 ### ATK-05 — 細工した events 配列によるすべてのイベントへの購読 🚫 BLOCKED
 
 **Attack**: 攻撃者が `{"events": null}` または `{"events": "all"}` を送信し、文書化された空配列規約を使わずにすべてのイベントを購読しようとする。
-**Result**: BLOCKED — `events` は JSON 配列としてバリデーションされる。非配列の値は 422 を返す。リテラル `[]` のみが「すべてを購読する」パスをトリガーする。
+**Result**: BLOCKED — `events` は JSON 配列としてバリデーションされる。非配列の値は 422 を返す。「すべてを購読する」扱いになるのは、リテラルの `[]` だけである。
 
 ---
 
@@ -260,14 +260,14 @@ POST /deliveries/9999/retry
 
 ### ATK-07 — リトライによる配信済みイベントの再生 🚫 BLOCKED
 
-**Attack**: 攻撃者が**成功した**配信の `POST /deliveries/{id}/retry` を呼び出してサブスクライバーでイベントを再生しようとする。
-**Result**: BLOCKED — リトライは配信レコードを再取得し、保存されたペイロードを Webhook URL に再送信する。サブスクライバーは重複排除のべき等性キーを実装する必要がある。配信システム自体は成功した配信のリトライをブロックしないが、これは意図的な設計である（管理者のユースケース）。サブスクライバー側のべき等性がセーフガードである。
+**Attack**: 攻撃者が**成功した**配信の `POST /deliveries/{id}/retry` を呼び出してサブスクライバーにイベントを再送しようとする。
+**Result**: BLOCKED — リトライは配信レコードを再取得し、保存されたペイロードを Webhook URL に再送信する。サブスクライバーは重複排除のために冪等性キーを実装する必要がある。配信システム自体は成功した配信のリトライをブロックしないが、これは意図的な設計である（管理者のユースケース）。サブスクライバー側の冪等性が安全策となる。
 
 ---
 
 ### ATK-08 — 配信 ID の列挙による他の Webhook ログへのアクセス 🚫 BLOCKED
 
-**Attack**: 攻撃者が `GET /deliveries/{id}` を通じて配信 ID を反復して、所有していない Webhook の配信ログを読もうとする。
+**Attack**: 攻撃者が `GET /deliveries/{id}` を通じて配信 ID を順に試して、所有していない Webhook の配信ログを読もうとする。
 **Result**: BLOCKED — `GET /deliveries/{id}` エンドポイントは存在しない。配信は `GET /webhooks/{id}/deliveries` を通じて特定の Webhook の範囲内でのみアクセス可能である。Webhook の 404 チェックがアクセスを制限する。
 
 ---
@@ -295,8 +295,8 @@ POST /deliveries/9999/retry
 
 ### ATK-12 — サーバーサイドデータの持ち出しのためのペイロードインジェクション ✅ SAFE
 
-**Attack**: 攻撃者が `{"payload": {"__proto__": {"admin": true}}}` のイベントをディスパッチしてプロトタイプ汚染またはテンプレートインジェクションが配信に到達することを期待する。
-**Result**: SAFE — `payload` は JSON 文字列として保存され、サブスクライバーにそのまま転送される。PHP の JSON にはプロトタイプ汚染はない。テンプレートインジェクションには明示的なテンプレートエンジンが必要である。ペイロードは不透明なデータである。
+**Attack**: 攻撃者が `{"payload": {"__proto__": {"admin": true}}}` のイベントをディスパッチし、プロトタイプ汚染またはテンプレートインジェクションが配信に到達することを期待する。
+**Result**: SAFE — `payload` は JSON 文字列として保存され、サブスクライバーにそのまま転送される。PHP の JSON 処理ではプロトタイプ汚染は起こらない。テンプレートインジェクションには明示的なテンプレートエンジンが必要である。ペイロードは不透明なデータである。
 
 ---
 
@@ -308,16 +308,16 @@ POST /deliveries/9999/retry
 | ATK-02 | 内部 Webhook URL による SSRF | ⚠️ EXPOSED |
 | ATK-03 | 非アクティブ/削除済み Webhook へのディスパッチ | 🚫 BLOCKED |
 | ATK-04 | event_type による SQL インジェクション | 🚫 BLOCKED |
-| ATK-05 | 非配列 events によるすべてへの購読 | 🚫 BLOCKED |
+| ATK-05 | 配列でない events による全イベントの購読 | 🚫 BLOCKED |
 | ATK-06 | 無効な TLS 証明書への配信 | ✅ SAFE |
 | ATK-07 | リトライによる再生 | 🚫 BLOCKED |
-| ATK-08 | クロス Webhook の配信 ID 列挙 | 🚫 BLOCKED |
+| ATK-08 | Webhook をまたぐ配信 ID の列挙 | 🚫 BLOCKED |
 | ATK-09 | events 配列のオーバーフローによるメモリ枯渇 | ✅ SAFE |
 | ATK-10 | 重複 URL 登録 | ✅ SAFE |
 | ATK-11 | 他ユーザーの Webhook の削除 | 🚫 BLOCKED |
 | ATK-12 | ペイロードのプロトタイプ汚染 / テンプレートインジェクション | ✅ SAFE |
 
-**8 BLOCKED、3 SAFE、1 EXPOSED** — ATK-02（Webhook URL による SSRF）は本番環境での対策が必要です: 保存前に登録 URL をプライベート IP ブロックリストに対して検証してください。`docs/howto/url-shortener-ssrf-prevention.md` を参照してください。
+**7 BLOCKED、4 SAFE、1 EXPOSED** — ATK-02（Webhook URL による SSRF）は本番環境での対策が必要です: 保存前に登録 URL をプライベート IP ブロックリストに対して検証してください。`docs/howto/url-shortener-ssrf-prevention.md` を参照してください。
 
 ---
 
@@ -326,7 +326,7 @@ POST /deliveries/9999/retry
 | アンチパターン | リスク |
 |---|---|
 | 実際のシークレットをレスポンスで返す | 攻撃者がシークレットを使用して任意のイベントの有効な HMAC 署名を偽造できる |
-| Webhook 登録で URL バリデーションなし | SSRF: サーバーが内部メタデータエンドポイントにイベントを配信する |
+| Webhook 登録時の URL バリデーションなし | SSRF: サーバーが内部メタデータエンドポイントにイベントを配信する |
 | ディスパッチクエリに `is_active` フィルターなし | 非アクティブ/ソフトデリート済みの Webhook がイベントを受信し続ける |
 | ペイロードを PHP シリアライズ文字列として保存する | 攻撃者が制御するデータのデシリアライズがリモートコード実行をトリガーする |
 | Webhook ごとの配信ログなし | 配信失敗の診断や再生攻撃の検出ができない |

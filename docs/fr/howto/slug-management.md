@@ -62,7 +62,7 @@ final class SlugHelper
 
 ### Vérification d'unicité — Inclure les deux tables
 
-Lors de la vérification qu'un slug est "pris", vérifier **à la fois** `articles.slug` et `slug_history.old_slug`. Sinon, un nouvel article pourrait revendiquer un slug encore utilisé comme source de redirection :
+Pour savoir si un slug est "pris", vérifier **à la fois** `articles.slug` et `slug_history.old_slug`. Sinon, un nouvel article pourrait revendiquer un slug encore utilisé comme source de redirection :
 
 ```php
 private function slugExists(string $slug): bool
@@ -147,7 +147,7 @@ $newSlug = SlugHelper::makeUnique(
 
 | Méthode | Chemin | Description |
 |---|---|---|
-| `POST` | `/articles` | Créer un article — slug auto-dérivé du titre |
+| `POST` | `/articles` | Créer un article — slug dérivé automatiquement du titre |
 | `GET` | `/articles/{id}` | Obtenir par ID numérique |
 | `GET` | `/articles/by-slug/{slug}` | Obtenir par slug (200 actuel / 301 historique / 404) |
 | `PUT` | `/articles/{id}` | Mettre à jour titre/corps/slug ; ancien slug → historique |
@@ -184,4 +184,4 @@ src/Article/
 
 - [Suppression douce](./soft-delete.md) — combiner l'historique des slugs avec les enregistrements soft-supprimés
 - [Versionnement de contenu](./content-versioning.md) — historique des versions aux côtés de l'historique des slugs
-- [Cycle de vie des brouillons](./content-draft-lifecycle.md) — comportement des slugs à travers les états de brouillon
+- [Cycle de vie des brouillons](./content-draft-lifecycle.md) — comportement des slugs selon les états du brouillon

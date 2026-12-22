@@ -32,9 +32,9 @@ CREATE TABLE IF NOT EXISTS bookings (
 ```
 
 主要な制約:
-- `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — ユーザーごとにスロットごとに 1 つの予約。
+- `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — 1 ユーザーにつき、同じスロットの予約は 1 件まで。
 - `cancelled` ソフトデリートフラグ — 再予約を許可しながら履歴を保持します。
-- 定員はクエリ時に確認します（アクティブな予約数 vs resource.capacity）。
+- 定員はクエリ時に確認します（アクティブな予約数と resource.capacity を比較）。
 
 ---
 
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 ## 二重予約防止
 
-まず、ユーザーがすでにこのスロットを持っているか確認します（アプリケーションレベル）:
+まず、ユーザーがすでにこのスロットを予約しているか確認します（アプリケーションレベル）:
 
 ```php
 $stmt = $this->pdo->prepare(
@@ -79,7 +79,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ## IDOR 分離
 
-ユーザーは自分の予約のみ読み取り/キャンセルできます。存在を明かさないために 404 を返します（403 ではない）:
+ユーザーは自分の予約のみ読み取り/キャンセルできます。予約の存在を明かさないよう、403 ではなく 404 を返します:
 
 ```php
 if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {
@@ -91,7 +91,7 @@ if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {
 
 ## X-User-Id なしの管理者キャンセル
 
-管理者は自分のユーザー ID を提供せずに任意の予約をキャンセルできます:
+管理者は自分のユーザー ID を指定せずに任意の予約をキャンセルできます:
 
 ```php
 $isAdmin = $this->isAdmin($req);
@@ -120,8 +120,8 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 
 | 状況 | ステータス |
 |-----------|--------|
-| リソース作成済み | 201 |
-| 予約確認済み | 201 |
+| リソースを作成した | 201 |
+| 予約が確定した | 201 |
 | 予約が見つかった / 一覧 | 200 |
 | X-User-Id なし | 400 |
 | 無効なフィールド型 | 422 |
@@ -133,7 +133,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | 自分の予約をキャンセル | 200 |
 | 他のユーザーの予約をキャンセル | 403 |
 | 二重予約 | 409 |
-| 定員満杯 | 409 |
+| 定員に達している | 409 |
 
 ---
 
@@ -141,15 +141,15 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 
 | VULN | パターン | 防御 |
 |------|---------|---------|
-| A | IDOR: ユーザーが他の予約を見る | `WHERE user_id = :uid` + 404 |
+| A | IDOR: ユーザーが他のユーザーの予約を見る | `WHERE user_id = :uid` + 404 |
 | B | 負の resource_id | `is_int() + > 0` チェック |
-| C | ゼロの slot_hour（深夜） | 0〜23 の範囲で 0 を許可 |
+| C | slot_hour が 0（午前 0 時） | 0〜23 の範囲で 0 を許可 |
 | D | slot_date への SQL インジェクション | 正規表現バリデーション + パラメーター化クエリ |
 | E | 文字列 resource_id の型の混乱 | `is_int()` 厳密チェック |
 | F | 二重予約 | INSERT 前の存在チェック |
-| G | 定員オーバーフロー | COUNT vs 定員チェック |
+| G | 定員超過 | COUNT と定員の比較チェック |
 | H | X-User-Id なし | メッセージ付きの 400 |
 | I | 他のユーザーの予約をキャンセル | `user_id` 所有権チェック → 403 |
-| J | 一覧が他のユーザーのデータを漏洩 | `WHERE user_id = :uid` |
-| K | 管理者が任意の予約をキャンセル | `isAdmin` で所有権バイパス |
+| J | 一覧から他のユーザーのデータが漏洩 | `WHERE user_id = :uid` |
+| K | 管理者が任意の予約をキャンセル | `isAdmin` なら所有権チェックをバイパス |
 | L | slot_hour = 24（範囲外） | `$hour > 23` → 422 |

@@ -6,7 +6,7 @@
 
 ## PHPStan
 
-NENE2 は PHPStan level 8 を対象としています。Composer 経由で `hideyukimori/nene2` をインストールしたコンシューマープロジェクトは、`phpstan.neon` ファイルで独自のソース用に PHPStan を設定できます。
+NENE2 は PHPStan level 8 を対象としています。Composer 経由で `hideyukimori/nene2` をインストールした利用側のプロジェクトは、`phpstan.neon` ファイルで自分のソース向けに PHPStan を設定できます。
 
 ### 最小構成
 
@@ -21,7 +21,7 @@ parameters:
 
 ### メモリ制限
 
-PHPStan は多くのベンダーパッケージをインポートするプロジェクトの解析時にメモリ不足になる場合があります（nene2 + psr/* + nyholm/psr7 + phpunit スタブがすぐに積み重なります）。デフォルトの PHP メモリ制限は 128 MB で、多くの場合不足します。
+PHPStan は多くのベンダーパッケージをインポートするプロジェクトの解析時にメモリ不足になる場合があります（nene2 + psr/* + nyholm/psr7 + phpunit スタブで、使用量がすぐに膨らみます）。デフォルトの PHP メモリ制限は 128 MB で、多くの場合不足します。
 
 **PHPStan 2.x では `memory_limit` は CLI のみのオプションです — `phpstan.neon` には設定できません。**
 
@@ -31,7 +31,7 @@ PHPStan は多くのベンダーパッケージをインポートするプロジ
 phpstan analyse --level=8 --memory-limit=512M src tests
 ```
 
-または `composer.json` の `scripts` セクションに設定して一貫して適用されるようにします:
+または、常に同じ設定が適用されるように、`composer.json` の `scripts` セクションに設定します:
 
 ```json
 {
@@ -48,7 +48,7 @@ phpstan analyse --level=8 --memory-limit=512M src tests
 
 ### 誤検知の抑制
 
-PHPStan が修正できない誤検知を出力する場合（例: ベンダークラスの PHPDoc の不一致）、インラインで無視します:
+修正しようのない誤検知を PHPStan が報告する場合（例: ベンダークラスの PHPDoc の不一致）、インラインで無視します:
 
 ```php
 /** @phpstan-ignore-next-line */
@@ -100,7 +100,7 @@ public function __construct(private Foo $foo)
 }
 ```
 
-新しいクラスを書いた後は `composer cs:fix` を実行して手動修正を避けてください。
+新しいクラスを書いた後は、手作業で修正せずに済むよう `composer cs:fix` を実行してください。
 
 **`declare(strict_types=1)` の配置**: `declare_strict_types` ルールはこの宣言を自動的に追加します。手動で書いた場合、CS-Fixer がその周りの空白を正規化します。
 
@@ -129,4 +129,4 @@ composer cs:fix    # 修正を適用
 }
 ```
 
-問題を早期に発見するために毎回コミット前に `composer check` を実行してください。CI も同じコマンドを実行するべきです。
+問題を早期に発見するため、コミットの前には毎回 `composer check` を実行してください。CI でも同じコマンドを実行してください。

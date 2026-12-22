@@ -1,17 +1,17 @@
 # Stratégie de test de base de données
 
-Les tests d'adaptateurs de base de données de NENE2 sont déterministes par défaut et ne nécessitent pas de serveur de base de données propre au développeur.
+Les tests d'adaptateurs de base de données de NENE2 doivent être déterministes par défaut et ne pas nécessiter de serveur de base de données propre au développeur.
 
 ## Stratégie par défaut
 
-Les tests d'adaptateurs de base de données gérés par le framework utilisent d'abord une base de données SQLite en mémoire.
+Les tests d'adaptateurs de base de données maintenus par le framework utilisent en priorité des bases de données SQLite en mémoire.
 
 Raisons :
 
 - Les tests s'exécutent dans le conteneur PHP existant
 - Aucun identifiant MySQL ou PostgreSQL local n'est requis
 - Chaque test peut créer son propre schéma
-- Assez rapide pour `composer check`
+- Les tests restent assez rapides pour `composer check`
 - Les adaptateurs restent faciles à inspecter et à comprendre
 
 Commande par défaut pour les vérifications ciblées d'adaptateurs de base de données :
@@ -20,35 +20,35 @@ Commande par défaut pour les vérifications ciblées d'adaptateurs de base de d
 docker compose run --rm app composer test:database
 ```
 
-`composer check` continue d'exécuter la suite PHPUnit complète incluant les tests d'adaptateurs de base de données.
+`composer check` continue d'exécuter la suite PHPUnit complète, y compris les tests d'adaptateurs de base de données.
 
 ## Forme des tests
 
 Les tests d'adaptateurs de base de données doivent :
 
 - créer le schéma dans le test
-- utiliser des données petites et déterministes
+- utiliser de petits jeux de données déterministes
 - éviter les identifiants proches de ceux de la production
 - éviter de dépendre de l'état des migrations (sauf si le test concerne explicitement les migrations)
 - préférer des objets de configuration typés aux variables d'environnement brutes
-- placer les attentes SQL près de l'adaptateur testé
+- placer les assertions SQL près de l'adaptateur testé
 
 ## Base de données externe
 
 Pour les comportements d'adaptateur que SQLite ne peut pas couvrir, la vérification MySQL via Docker Compose est disponible.
 
-Démarrez le service et exécutez la commande opt-in :
+Démarrez le service et exécutez la commande facultative :
 
 ```bash
 docker compose up -d mysql
 docker compose run --rm app composer test:database:mysql
 ```
 
-Ce chemin vérifie la création de connexion PDO MySQL, l'exécution de requêtes paramétrées et le rollback de transaction contre un vrai service MySQL.
+Ce parcours vérifie la création d'une connexion PDO MySQL, l'exécution de requêtes paramétrées et le rollback d'une transaction sur un vrai service MySQL.
 
-Les tests de base de données externes restent opt-in jusqu'à ce que des conteneurs de service documentés et des identifiants sécurisés existent en CI. Ils ne bloquent pas le chemin `composer check` local par défaut.
+Les tests sur des bases de données externes restent facultatifs jusqu'à ce que des conteneurs de service documentés et des identifiants sécurisés existent en CI. Ils ne bloquent pas le parcours `composer check` local par défaut.
 
-Les valeurs par défaut Docker Compose sont des identifiants réservés au développement local. Remplacez-les au moyen de variables d'environnement si nécessaire, et ne commitez pas les vrais secrets de base de données.
+Les valeurs par défaut Docker Compose sont des identifiants réservés au développement local. Remplacez-les au moyen de variables d'environnement si nécessaire, et ne committez pas de vrais secrets de base de données.
 
 ## Tests de migration
 

@@ -14,7 +14,7 @@
 
 ## エンドポイント
 
-| Method | Path | 認証 | 説明 |
+| メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
 | `POST` | `/waitlist` | `X-User-Id` | ウェイティングリストに参加 |
 | `GET` | `/waitlist/me` | `X-User-Id` | 自分のエントリとポジションを取得 |
@@ -78,7 +78,7 @@ waiting ──→ approved
 ```
 
 - `waiting` は `approved` または `declined` にのみ遷移可能
-- 一度 terminal 状態になったら変更不可（`isTerminal()` で判定）
+- 一度終端状態になったら変更不可（`isTerminal()` で判定）
 - 待機中のユーザーのみ `DELETE /waitlist/me` で離脱可能
 
 ```php
@@ -181,11 +181,11 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 | 脅威 | 対策 |
 |---|---|
-| IDOR | `/waitlist/me` で自分のみ、レスポンスに `user_id` を含めない |
+| IDOR | `/waitlist/me` では自分のエントリのみ取得可能、レスポンスに `user_id` を含めない |
 | 管理者キー盗聴 | `hash_equals()` で定数時間比較 |
 | 整数オーバーフロー | `strlen > 18` ガード |
 | 重複参加 | `UNIQUE(user_id)` 制約 → 409 |
-| 状態遷移の不正 | `isTerminal()` で terminal 後の変更を禁止 |
+| 状態遷移の不正 | `isTerminal()` で終端状態になった後の変更を禁止 |
 | SQL インジェクション | PDO プリペアドステートメント |
 
 ## レスポンス例
@@ -215,7 +215,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ## 関連ガイド
 
-- [システムアナウンスメント管理](system-announcement-management.md) — 管理者キー認証パターン（同様の `hash_equals()` 使用）
-- [プライバシーコンセント管理](privacy-consent-management.md) — UPSERT と冪等操作
+- [システムアナウンス管理](system-announcement-management.md) — 管理者キー認証パターン（同様の `hash_equals()` 使用）
+- [プライバシー同意管理](privacy-consent-management.md) — UPSERT と冪等操作
 - [ソフトデリート](soft-delete.md) — 削除フラグパターン（離脱は物理削除）
-- [予約ダブルブッキング防止](prevent-double-booking.md) — UNIQUE 制約による競合防止
+- [二重予約の防止](prevent-double-booking.md) — UNIQUE 制約による競合防止

@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT248 (`NENE2-FT/flowlog`) — Content Approval Workflow API
 > **ATK**: FT248 — クラッカー視点の攻撃試験 (ATK-01 から ATK-12)
 
-`PostStatus` の `BackedEnum` が `canTransitionTo()` で遷移グラフを所有し、不正な遷移は
+`BackedEnum` である `PostStatus` が `canTransitionTo()` で遷移グラフを所有し、不正な遷移は
 `InvalidTransitionException → 409` を投げ、却下にはオプションの理由を添えられる、
 投稿の公開ライフサイクルを示します。クラッカー視点による完全な攻撃評価を含みます。
 
@@ -20,7 +20,7 @@
 | `POST` | `/posts/{id}/approve`      | 遷移: `submitted → approved`                               |
 | `POST` | `/posts/{id}/reject`       | 遷移: `submitted → rejected`（理由はオプション）           |
 
-> **静的なアクションルートをパラメーター付きより先に**: `/posts/{id}/submit`、`/approve`、
+> **静的なアクションルートをパラメーター付きルートより先に**: `/posts/{id}/submit`、`/approve`、
 > `/reject` は `/posts/{id}` より先に登録します。これによりリテラルなサブパスが
 > パラメーターセグメントに捕捉されなくなります。
 
@@ -79,7 +79,7 @@ draft → submitted → approved (終端)
 ```
 
 `Approved` と `Rejected` は終端ステートで、これ以上の遷移は許可されません。
-すでに承認された投稿を再度承認しようとすると `InvalidTransitionException` を投げます。
+すでに承認された投稿を再度承認しようとすると `InvalidTransitionException` が投げられます。
 
 ---
 
@@ -146,7 +146,7 @@ if ($raw !== '') {
 }
 ```
 
-空のボディ `{}` や `reason` フィールドの欠落はどちらも `null` になります。空白のみの
+空のボディの場合も、`reason` フィールドのない JSON ボディ（`{}` など）の場合も、理由は `null` になります。空白のみの
 理由文字列も `trim()` により `null` に正規化されます。理由は nullable な
 `reject_reason` カラムに格納されます。
 
@@ -182,9 +182,9 @@ curl -X POST http://localhost:8200/posts/1/approve
 ```
 
 **Observed**: `Draft` に対する `canTransitionTo(Approved)` は `false` を返す
-→ `InvalidTransitionException` → from/to のコンテキストを添えた `409 Conflict`。
+→ `InvalidTransitionException` → 遷移元と遷移先のステータスを含む `409 Conflict`。
 
-**Verdict**: **BLOCKED** — enum 所有の遷移グラフが不正なステートジャンプを防ぐ。
+**Verdict**: **BLOCKED** — enum が所有する遷移グラフが不正なステートジャンプを防ぐ。
 
 ---
 
@@ -249,7 +249,7 @@ GET /posts?status=published
 **Observed**: `201 Created` — `author` フィールドは検証なしでリクエストボディから
 そのまま取られる。任意の文字列が受け入れられる。
 
-**Verdict**: **EXPOSED** — `author` は暗号学的なバインディングなしでユーザー指定。
+**Verdict**: **EXPOSED** — `author` はユーザーが指定する値で、暗号学的な裏付けがない。
 本番では `author` を認証済みのセッション/トークンから導出すべきで、リクエストボディ
 から取ってはいけない。
 
@@ -264,7 +264,7 @@ GET /posts?status=published
 ```
 
 **Observed**: `createPost()` はボディの `status` フィールドを無視する — 常に
-`PostStatus::Draft->value` を INSERT する。余分なキーは静かに破棄される。
+`PostStatus::Draft->value` を INSERT する。余分なキーはエラーにならずに破棄される。
 
 **Verdict**: **BLOCKED** — コントローラーはハードコードされた
 `PostStatus::Draft->value` 値で INSERT を組み立てる。どのボディフィールドも
@@ -302,13 +302,13 @@ POST /posts/1.5/approve
 - `1.5` → `findById(1)` → 投稿 1 が存在すれば、その遷移がトリガーされる。
 
 **Verdict**: **PARTIALLY BLOCKED** — 数値でない文字列は 404 にマップされる。Float 文字列は
-静かに切り詰められる。厳格な ID 検証のために `ctype_digit()` を追加すべき。
+エラーにならずに切り詰められる。厳格な ID 検証のために `ctype_digit()` を追加すべき。
 
 ---
 
 ### ATK-10 — 空の title または空の author
 
-**Attack**: 空欄のフィールドで submit する。
+**Attack**: 空欄のフィールドで投稿を作成する。
 
 ```json
 {"title": "", "author": "x"}

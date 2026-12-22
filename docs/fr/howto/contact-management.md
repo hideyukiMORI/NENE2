@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT238 (`NENE2-FT/contactlog`) — API de gestion des contacts
 
-Montre une API de gestion de contacts avec un CRUD scopé par propriétaire, un système de groupes de contacts many-to-many, une recherche plein texte `LIKE` combinée à un filtre `EXISTS`, et des opérations d'appartenance de groupe idempotentes basées sur la gestion de `DatabaseConstraintException`.
+Ce guide présente une API de gestion de contacts avec un CRUD limité au propriétaire, un système de groupes de contacts many-to-many, une recherche de sous-chaîne `LIKE` combinée à un filtre `EXISTS`, et des opérations idempotentes d'appartenance à un groupe, qui s'appuient sur la gestion de `DatabaseConstraintException`.
 
 ---
 
@@ -11,7 +11,7 @@ Montre une API de gestion de contacts avec un CRUD scopé par propriétaire, un 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/owners/{ownerId}/contacts` | Créer un contact |
-| `GET` | `/owners/{ownerId}/contacts` | Rechercher des contacts (optionnel `?q=`, `?group_id=`) |
+| `GET` | `/owners/{ownerId}/contacts` | Rechercher des contacts (`?q=` et `?group_id=` optionnels) |
 | `GET` | `/owners/{ownerId}/contacts/{id}` | Obtenir un contact spécifique |
 | `PUT` | `/owners/{ownerId}/contacts/{id}` | Mettre à jour un contact (remplacement complet) |
 | `DELETE` | `/owners/{ownerId}/contacts/{id}` | Supprimer un contact |
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS contact_groups (
 Points de conception clés :
 - `contact_groups` utilise une `PRIMARY KEY (contact_id, group_id)` composite — il peut y avoir au maximum une ligne par paire (contact, groupe). Tenter d'insérer un doublon lève une erreur de contrainte.
 - `groups.UNIQUE(owner_id, name)` empêche les noms de groupe en doublon chez un même propriétaire.
-- `email`, `phone`, `notes` ont pour défaut `''` — pas besoin de gérer les NULL pour les champs optionnels.
+- `email`, `phone`, `notes` ont pour valeur par défaut `''` — pas besoin de gérer les NULL pour les champs optionnels.
 
 ---
 
@@ -76,7 +76,7 @@ public function findById(int $id, string $ownerId): ?Contact
 }
 ```
 
-Une requête pour `/owners/alice/contacts/5` où le contact 5 appartient à `bob` retourne `null` → `404 Not Found`. L'appelant ne peut pas distinguer "n'existe pas" de "ne vous appartient pas" — cela empêche la confirmation de l'existence d'un ID.
+Une requête pour `/owners/alice/contacts/5` où le contact 5 appartient à `bob` retourne `null` → `404 Not Found`. L'appelant ne peut pas distinguer "n'existe pas" de "ne vous appartient pas", ce qui l'empêche de confirmer l'existence d'un ID.
 
 ---
 
@@ -120,7 +120,7 @@ Patterns utilisés :
 
 ## Création de groupe : nom en doublon → 409
 
-`UNIQUE(owner_id, name)` sur `groups` fait d'un nom de groupe en doublon chez le même propriétaire une erreur de contrainte. Le repository la capture et retourne `null` :
+`UNIQUE(owner_id, name)` sur `groups` transforme un nom de groupe en doublon chez un même propriétaire en erreur de contrainte. Le repository la capture et retourne `null` :
 
 ```php
 public function createGroup(string $ownerId, string $name): ?array
@@ -180,7 +180,7 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
 }
 ```
 
-La `PRIMARY KEY (contact_id, group_id)` composite applique l'unicité au niveau DB. Le pattern capture-et-ignore rend l'opération sûre à appeler plusieurs fois — une appartenance déjà existante n'est pas une erreur du point de vue de l'appelant.
+La `PRIMARY KEY (contact_id, group_id)` composite garantit l'unicité au niveau DB. Le pattern capture-et-ignore permet d'appeler l'opération plusieurs fois sans risque — une appartenance déjà existante n'est pas une erreur du point de vue de l'appelant.
 
 Avant d'insérer l'appartenance, on vérifie que le `contact` et le `group` appartiennent tous deux à `$ownerId`. L'appartenance inter-propriétaires (le contact d'Alice ajouté au groupe de Bob) est ainsi empêchée.
 
@@ -188,7 +188,7 @@ Avant d'insérer l'appartenance, on vérifie que le `contact` et le `group` appa
 
 ## Suppression de l'appartenance à un groupe
 
-La suppression vérifie la propriété du contact et supprime si l'appartenance existe :
+La suppression vérifie que le contact appartient bien au propriétaire, puis supprime l'appartenance si elle existe :
 
 ```php
 public function removeFromGroup(int $contactId, int $groupId, string $ownerId): bool
@@ -207,7 +207,7 @@ public function removeFromGroup(int $contactId, int $groupId, string $ownerId): 
 }
 ```
 
-Retourner `false` quand l'appartenance n'existe pas entraîne un `404`, ce qui est correct : l'appelant a tenté de supprimer quelque chose qui n'est pas là.
+Retourner `false` quand l'appartenance n'existe pas entraîne un `404`, ce qui est correct : l'appelant a tenté de supprimer quelque chose qui n'existe pas.
 
 ---
 

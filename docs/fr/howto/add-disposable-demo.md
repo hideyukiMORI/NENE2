@@ -1,15 +1,15 @@
 # How-to : Ajouter une démo jetable
 
-Ce guide montre comment doter votre produit d'une **démo jetable à la manière d'une application de facturation** : un visiteur
+Ce guide montre comment doter votre produit d'une **démo jetable** : un visiteur
 ouvre `GET /demo/{template}`, l'application provisionne une toute nouvelle organisation éphémère,
 la remplit avec des données sectorielles réalistes, installe une session authentifiée et redirige
-en 302 vers le tenant fraîchement créé. Un balayeur cron détruit les organisations de démo après un
-TTL. « Réinitialiser la démo » consiste simplement à rappeler l'URL — une nouvelle organisation à
+en 302 vers le tenant fraîchement créé. Un sweeper lancé par cron détruit les organisations de démo après un
+TTL. « Réinitialiser la démo » consiste simplement à rouvrir l'URL — une nouvelle organisation à
 chaque fois.
 
-Le module du framework est `Nene2\Demo`. Il détient l'orchestration indépendante du produit
+Le module du framework est `Nene2\Demo`. Il prend en charge l'orchestration indépendante du produit
 (gate → throttle/capacité → allocation de slug avec réessai en cas de conflit → provision → seed → session)
-et la décision de balayage (TTL + dépassement). Vous implémentez quatre petites interfaces qui portent
+et la décision de balayage (TTL + dépassement). Vous implémentez cinq petites interfaces qui portent
 tout ce qui est spécifique au produit.
 
 **Prérequis** : une application NENE2 fonctionnelle avec un modèle d'organisation multi-tenant
@@ -23,7 +23,7 @@ tout ce qui est spécifique au produit.
 |---|---|
 | `StartDisposableDemoHandler` — l'orchestration HTTP | `DisposableOrgProvisionerInterface` — créer une organisation de démo + admin |
 | `DisposableDemoSweeper` — décision TTL / dépassement, `SweepReport` | `DisposableOrgReaperInterface` — détruire une organisation **et ses enfants** |
-| `CountingDemoCapacityGuard` — plafond à la création + throttle par IP | `DemoSessionSeaterInterface` — passation d'authentification + redirection |
+| `CountingDemoCapacityGuard` — plafond à la création + throttle par IP | `DemoSessionSeaterInterface` — transmission de l'authentification + redirection |
 | `DemoConfig` — réglages `DEMO_*` typés sur `AppConfig::$demo` | `DemoDataSeederInterface` — données seed sectorielles |
 | `DemoRouteRegistrar` — enregistre `GET /demo/{template}` | `DemoTemplateKeyInterface` — votre enum de templates |
 | `MinimalDemoErrorPageRenderer` — page d'erreur navigateur sans marque | `DemoErrorPageRendererInterface` — page d'erreur à votre marque (optionnelle) |
@@ -43,12 +43,12 @@ DEMO_MODE=1            # analyse stricte : seuls 1/true/yes l'activent ; désact
 # DEMO_SLUG_ATTEMPTS=5
 ```
 
-Avec `DEMO_MODE` non défini, l'endpoint répond par un simple 404 — vous pouvez livrer le câblage
-dormant et l'activer par déploiement.
+Si `DEMO_MODE` n'est pas défini, l'endpoint répond par un simple 404 — vous pouvez livrer le câblage
+inactif et l'activer déploiement par déploiement.
 
 ## 2. Définir la clé de template
 
-Un enum à valeurs de chaîne listant vos préréglages sectoriels seedables :
+Un enum adossé à des chaînes, qui liste les préréglages sectoriels disponibles pour le seed :
 
 ```php
 enum DemoTemplate: string implements DemoTemplateKeyInterface
@@ -71,9 +71,9 @@ enum DemoTemplate: string implements DemoTemplateKeyInterface
 ## 3. Implémenter le provisioner
 
 Une fine enveloppe autour de votre use case « créer une organisation » existant. Levez
-`SlugConflictException` sur un slug déjà pris (le handler réessaie avec un nouveau slug aléatoire),
+`SlugConflictException` si le slug est déjà pris (le handler réessaie avec un nouveau slug aléatoire),
 générez les identifiants admin éphémères en interne et retournez l'id de l'admin — le
-framework ne recherche jamais l'admin par un littéral de rôle :
+framework ne recherche jamais l'admin à partir d'un nom de rôle codé en dur :
 
 ```php
 final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInterface
@@ -105,10 +105,10 @@ final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInter
 Le contenu du seed vous appartient entièrement. Deux règles strictes :
 
 - **Écrivez via UNE SEULE connexion injectée** — le même exécuteur que la requête utilise déjà.
-  Un second PDO vers la même base de données provoque un deadlock sous SQLite (`database is locked`).
+  Une seconde connexion PDO vers la même base de données provoque un deadlock sous SQLite (`database is locked`).
 - **Chaque ligne porte le `$orgId` explicite** — la route de démo est sans organisation à l'entrée,
   le seed est donc une écriture cross-tenant délibérée dans l'organisation que vous venez de créer.
-  Ne comptez jamais sur un holder de tenant à portée requête ici.
+  Ne vous appuyez jamais ici sur un holder de tenant scopé par requête.
 
 ```php
 final class DemoDataSeeder implements DemoDataSeederInterface
@@ -127,13 +127,13 @@ final class DemoDataSeeder implements DemoDataSeederInterface
 ```
 
 Ancrez les dates du seed sur l'horloge injectée (des dates relatives « ce mois-ci » gardent la démo
-d'apparence actuelle) et bornez les événements historiques à aujourd'hui.
+à jour en apparence) et ne placez aucun événement historique après la date du jour.
 
 ## 5. Implémenter le seater
 
-C'est ici que vit l'authentification de votre produit, totalement isolée. Un produit à session
+C'est ici que réside l'authentification de votre produit, totalement isolée. Un produit à session
 par cookie émet ses cookies de connexion limités au nouveau tenant et redirige en 302 vers la SPA ;
-un produit à JWT bearer fait atterrir la SPA à sa manière :
+un produit à JWT Bearer passe la main à la SPA à sa manière :
 
 ```php
 final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
@@ -150,20 +150,20 @@ final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
 }
 ```
 
-Gardez la sémantique de session spécifique au produit (par ex. un cookie à usage unique où un
+Gardez la sémantique de session spécifique au produit (par ex. un cookie à usage unique avec lequel un
 rechargement renvoie à l'écran de connexion) à l'intérieur de cette classe — elle ne doit pas
 fuir dans l'orchestration.
 
 ## 6. Implémenter le reaper
 
-> **Avertissement** : le use case « supprimer une organisation » typique ne cascade **pas** vers
-> les tables enfants — supprimer uniquement la ligne d'organisation laisse des enfants orphelins
+> **Avertissement** : le use case « supprimer une organisation » typique ne se propage **pas** en cascade vers
+> les tables enfants — supprimer uniquement la ligne d'organisation laisse des lignes enfants orphelines
 > pour toujours. Le reaper est responsable du démantèlement complet, et le framework s'abstient
 > délibérément de deviner votre schéma.
 
 Supprimez d'abord les lignes enfants (y compris les petits-enfants accessibles uniquement via un
 parent), puis l'organisation, puis tout résidu hors base de données (fichiers, caches). `reap()`
-doit être **idempotent** : une organisation déjà balayée par une exécution concurrente est un
+doit être **idempotent** : trouver une organisation déjà balayée par une exécution concurrente compte comme un
 succès, pas une erreur — `DisposableDemoSweeper` s'appuie dessus et n'intercepte pas vos exceptions.
 
 ```php
@@ -218,7 +218,7 @@ produit a un middleware de résolution de tenant, exemptez `/demo/...` de la ré
 > **Avertissement** : les mêmes mises en garde que dans [Ajouter la limitation de débit](add-rate-limiting.md)
 > s'appliquent au throttle du guard : `InMemoryRateLimitStorage` ne partage pas son état entre les
 > workers PHP-FPM (utilisez Redis/Memcached/DB en production), et derrière un reverse proxy injectez
-> un `keyExtractor` qui lit votre en-tête d'IP transmise de confiance — sinon tous les clients
+> un `keyExtractor` qui lit votre en-tête de confiance contenant l'IP cliente transmise — sinon tous les clients
 > partagent un seul compteur.
 
 Le throttle du guard vaut par défaut **30 démarrages de démo par heure et par IP cliente**.
@@ -226,7 +226,7 @@ Si vous ajustez `throttleLimit`, gardez à l'esprit que ce style de démo est à
 par conception — « réinitialiser la démo » signifie recliquer sur le lien, et chaque clic
 consomme un démarrage — et que le NAT des bureaux et des opérateurs mobiles place de
 nombreux visiteurs légitimes derrière une seule IP. Une limite de 10/h a étouffé l'usage
-normal en production ; ne descendez pas plus bas.
+normal en production ; ne descendez pas aussi bas.
 
 ## 8. Optionnel : personnaliser la page d'erreur navigateur
 
@@ -256,8 +256,8 @@ $handler = new StartDisposableDemoHandler(
 
 Le framework impose les invariants de transport quel que soit le renderer câblé : la page
 conserve le statut d'erreur d'origine et l'en-tête `Retry-After` d'origine (429), et reçoit
-`X-Robots-Tag: noindex`. Les clients API (pas de `text/html` dans `Accept`) et la
-redirection de succès restent inchangés octet pour octet.
+`X-Robots-Tag: noindex`. Les réponses aux clients API (pas de `text/html` dans `Accept`) et la
+redirection de succès restent inchangées octet pour octet.
 
 Deux règles strictes pour les renderers personnalisés :
 
@@ -281,7 +281,7 @@ Deux règles strictes pour les renderers personnalisés :
   précisément parce que la page ne contient aucune entrée de requête. Le renderer fourni
   embarque déjà cette CSP.
 
-S'il vous faut plus qu'une page d'erreur différente — portes supplémentaires,
+S'il vous faut plus qu'une page d'erreur différente — contrôles supplémentaires,
 journalisation, post-traitement des réponses — `DemoRouteRegistrar` accepte n'importe
 quel `RequestHandlerInterface` PSR-15 : vous pouvez donc envelopper
 `StartDisposableDemoHandler` dans un décorateur au lieu de réimplémenter
@@ -309,7 +309,7 @@ echo count($report->reapedOrgIds) . " demo orgs swept\n";
 ```
 
 Deux critères se combinent : les organisations plus anciennes que `DEMO_TTL_HOURS` expirent, et
-seules les `DEMO_MAX_ORGS` plus récentes survivent quel que soit leur âge (assurance anti-emballement).
+seules les `DEMO_MAX_ORGS` plus récentes parmi les restantes sont conservées, pour éviter une croissance incontrôlée.
 Le sweeper ne voit jamais que les enregistrements que vous lui passez — le filtre `LIKE 'demo-%'`
 de votre requête est ce qui protège les organisations réelles, ne l'élargissez donc jamais.
 
@@ -323,7 +323,7 @@ de votre requête est ce qui protège les organisations réelles, ne l'élargiss
 | `{template}` inconnu | 404 `not-found` |
 | Throttle par IP dépassé | 429 `too-many-requests` + `Retry-After` |
 | Plafond d'organisations de démo atteint | 503 `demo-capacity-exceeded` |
-| Toutes les tentatives de slug en conflit | `SlugConflictException` s'échappe → 500 via le middleware d'erreur |
+| Toutes les tentatives de slug en conflit | `SlugConflictException` n'est pas interceptée → 500 via le middleware d'erreur |
 | Succès | ce que retourne votre seater (typiquement 302 + `Cache-Control: no-store`) |
 
 Les clients API reçoivent des Problem Details RFC 9457 ; les clients navigateur

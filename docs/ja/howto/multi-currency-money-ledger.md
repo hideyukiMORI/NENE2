@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS idx_entries_currency ON entries(currency);
 CREATE INDEX IF NOT EXISTS idx_entries_created  ON entries(created_at);
 ```
 
-`CHECK(amount_cents > 0)` は DB レベルで正の金額を強制します — バグや DB への直接アクセスに対するセーフティネットです。`CHECK(length(currency) = 3)` は ISO 4217 形式を強制します。`CHECK(type IN ('credit', 'debit'))` は無効な状態を防止します。
+`CHECK(amount_cents > 0)` は DB レベルで正の金額を強制します — バグや DB への直接アクセスに対するセーフティネットです。`CHECK(length(currency) = 3)` は ISO 4217 コードの 3 文字という長さを強制します。`CHECK(type IN ('credit', 'debit'))` は無効な状態を防止します。
 
 ---
 
@@ -49,7 +49,7 @@ $total = 10 + 20;     // int(30) — 常に正確
 
 `FLOAT` として保存された金額は合計するうちに丸め誤差を蓄積し、`===` で信頼できる比較ができません。整数最小単位（USD/EUR のセント、JPY の円）は常に正確です。表示変換（`$cents / 100.0`）はビジネスロジックではなくシリアライゼーション時にのみ行われます。
 
-**注意**: `JPY` などのゼロ小数点通貨は主単位をそのまま「セント」として保存します（つまり ¥1000 = 1000 セント）。この FT の `formatDecimal()` は常に小数点以下 2 桁を使います。本番実装では通貨の小数点桁数を調べる必要があります。
+**注意**: `JPY` など小数点以下の単位を持たない通貨は主単位をそのまま「セント」として保存します（つまり ¥1000 = 1000 セント）。この FT の `formatDecimal()` は常に小数点以下 2 桁を使います。本番実装では通貨ごとの小数点以下の桁数を調べる必要があります。
 
 ---
 
@@ -77,7 +77,7 @@ final readonly class Money
 }
 ```
 
-コンストラクターは自身の不変条件をバリデーションします。存在する `Money` オブジェクトは常に有効です — 呼び出し元は値を再チェックする必要がありません。`readonly` は構築後の変異を防止します。
+コンストラクターは自身の不変条件をバリデーションします。存在する `Money` オブジェクトは常に有効です — 呼び出し元は値を再チェックする必要がありません。`readonly` は構築後の変更を防止します。
 
 `formatDecimal()` は表示のみに使います。フォーマット済みの文字列を保存または比較しないでください。常に `amountCents` 整数を比較してください。
 
@@ -132,7 +132,7 @@ public function balanceByCurrency(): array
 
 `CASE WHEN type = 'credit' THEN amount_cents ELSE -amount_cents END` は符号反転を使って 1 回のパスで純額を計算します。負の `balance_cents` はデビットがクレジットを超えていることを意味します。
 
-**代替**: 2 つのクエリ（`SELECT SUM WHERE type = 'credit'` と `SELECT SUM WHERE type = 'debit'`）を PHP でマージ。単一クエリアプローチはより効率的で、引き算を SQL 側で完結させます。
+**代替**: 2 つのクエリ（`SELECT SUM WHERE type = 'credit'` と `SELECT SUM WHERE type = 'debit'`）を実行し、結果を PHP でマージする方法もあります。単一クエリアプローチはより効率的で、引き算を SQL 側で完結させます。
 
 ---
 
@@ -192,17 +192,17 @@ EUR 残高: 500.00 − 200.00 = 300.00 EUR。USD 残高: 1500.00 − 750.00 = 75
 
 | ストレージアプローチ | 精度 | トレードオフ |
 |----------------|------|---------|
-| `INTEGER` セント | 正確 | 表示変換が必要; 通貨が小数点桁数を指定しなければならない |
+| `INTEGER` セント | 正確 | 表示変換が必要。通貨ごとの小数点以下の桁数を把握しておく必要がある |
 | `DECIMAL(19,4)` | 正確 | DB ネイティブ; SQLite では利用不可; 表示用にフォーマット |
 | `FLOAT`/`REAL` | 損失あり | 金額には決して使わない — 丸め誤差が蓄積する |
-| `TEXT` ("10.50") | N/A | ソートと合計にキャストが必要; SQL での演算なし |
+| `TEXT` ("10.50") | N/A | ソートと合計にキャストが必要。SQL では演算できない |
 
-SQLite の `INTEGER` とセントは SQLite バックエンド API の最もシンプルで安全なアプローチです。MySQL/PostgreSQL では `DECIMAL(19,4)` がより一般的です。
+SQLite を使う API では、セントを `INTEGER` で保存するのが最もシンプルで安全なアプローチです。MySQL/PostgreSQL では `DECIMAL(19,4)` がより一般的です。
 
 ---
 
 ## 関連 howto
 
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 資金移動のためのアトミックマルチライト
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 資金移動のためのアトミックな複数書き込み
 - [`bulk-operations-partial-success.md`](bulk-operations-partial-success.md) — 部分的成功を伴うバルクエントリーインポート
 - [`leaderboard-ranking-api.md`](leaderboard-ranking-api.md) — SQL ウィンドウ関数を使った集計クエリ

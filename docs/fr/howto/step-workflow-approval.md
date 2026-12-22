@@ -2,10 +2,10 @@
 
 > **Référence FT** : FT247 (`NENE2-FT/stepflowlog`) — API de workflow par étapes avec approbation
 
-Démontre un système de workflow à deux niveaux où une définition de workflow réutilisable
+Ce guide présente un système de workflow à deux niveaux où une définition de workflow réutilisable
 contient une liste ordonnée d'étapes, et une exécution de workflow est une instance de cette définition
-progressant à travers les étapes via des actions d'approbation/rejet. Chaque action est enregistrée dans un
-journal d'historique d'audit.
+qui progresse d'étape en étape via des actions d'approbation/rejet. Chaque action est enregistrée dans un
+journal d'audit.
 
 ---
 
@@ -19,7 +19,7 @@ journal d'historique d'audit.
 | `POST` | `/runs` | Démarrer une exécution d'un workflow (échoue si le workflow n'a pas d'étapes) |
 | `GET` | `/runs/{id}` | Obtenir le statut d'exécution avec l'historique des actions |
 | `POST` | `/runs/{id}/approve` | Approuver l'étape actuelle (passe à l'étape suivante ou termine l'exécution) |
-| `POST` | `/runs/{id}/reject` | Rejeter l'étape actuelle (termine l'exécution comme rejetée) |
+| `POST` | `/runs/{id}/reject` | Rejeter l'étape actuelle (met fin à l'exécution, marquée comme rejetée) |
 
 ---
 
@@ -63,9 +63,9 @@ CREATE TABLE IF NOT EXISTS workflow_actions (
 );
 ```
 
-`UNIQUE(workflow_id, step_order)` empêche la duplication d'ordre dans un workflow.
+`UNIQUE(workflow_id, step_order)` empêche deux étapes d'un même workflow d'avoir le même ordre.
 `current_step_id` est nullable — `NULL` signifie que l'exécution est `completed` ou `rejected`
-(pas d'étape active). `action` a un `CHECK` au niveau DB pour `approve`/`reject`.
+(pas d'étape active). `action` a un `CHECK` au niveau DB qui n'autorise que `approve`/`reject`.
 
 ---
 
@@ -112,7 +112,7 @@ $runId = $this->repo->createRun($workflowId, $title, (int) $firstStep['id'], $no
 ```
 
 `409 Conflict` est retourné quand le workflow n'a pas d'étapes — une exécution ne peut pas progresser
-à travers un workflow sans étapes. La première étape (plus bas `step_order`) devient l'étape active.
+à travers un workflow sans étapes. La première étape (celle dont le `step_order` est le plus bas) devient l'étape active.
 
 ---
 
@@ -163,7 +163,7 @@ $this->repo->recordAction($id, $currentStepId, 'reject', $actor, $comment, $this
 $this->repo->updateRun($id, 'rejected', null, $this->now());
 ```
 
-`current_step_id` est défini à `null` au rejet — plus d'étape active. L'exécution
+`current_step_id` est mis à `null` lors du rejet — il n'y a plus d'étape active. L'exécution
 est terminale : les appels ultérieurs à `approve`/`reject` retournent `409` car `status !== 'in_progress'`.
 
 ---
@@ -231,8 +231,8 @@ $this->db->fetchOne(
 );
 ```
 
-`LEFT JOIN` (pas `INNER JOIN`) — quand `current_step_id` est `null` (exécution complétée/rejetée),
-les colonnes `ws.*` sont `null` plutôt que de faire disparaître la ligne.
+`LEFT JOIN` (et non `INNER JOIN`) est nécessaire : quand `current_step_id` est `null` (exécution terminée/rejetée),
+les colonnes `ws.*` sont `null` et la ligne est tout de même retournée.
 
 ---
 

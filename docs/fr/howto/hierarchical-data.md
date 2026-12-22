@@ -1,8 +1,8 @@
 # How-to : Données hiérarchiques avec chemin matérialisé
 
-> **Référence FT** : FT171 — Données hiérarchiques : chemin matérialisé `/1/3/7/`, INSERT puis UPDATE du chemin, sous-arbre via `WHERE path LIKE ? AND id != ?`, ancêtres depuis l'analyse du chemin, déplacement avec cascade vers les descendants, validations (profondeur max, circulaire, feuille seulement).
+> **Référence FT** : FT171 — Données hiérarchiques : chemin matérialisé `/1/3/7/`, INSERT puis UPDATE du chemin, sous-arbre via `WHERE path LIKE ? AND id != ?`, ancêtres obtenus par analyse du chemin, déplacement avec cascade vers les descendants, validations (profondeur max, circulaire, feuille seulement).
 
-Ce guide montre comment construire une API de catégories hiérarchiques avec le pattern chemin matérialisé — stockage de la hiérarchie comme chaîne de chemin (ex: `/1/3/7/`) pour des requêtes de sous-arbre O(1).
+Ce guide montre comment construire une API de catégories hiérarchiques avec le pattern chemin matérialisé — stockage de la hiérarchie sous forme de chaîne de chemin (ex. `/1/3/7/`) pour des requêtes de sous-arbre O(1).
 
 ## Schéma
 
@@ -34,7 +34,7 @@ Petit-fils:  /1/3/7/
 
 ## Création d'un nœud — INSERT puis UPDATE
 
-SQLite (et la plupart des DBs) ne permettent pas d'utiliser l'ID auto-généré dans le même INSERT. Utiliser une valeur temporaire puis mettre à jour :
+SQLite (comme la plupart des DB) ne permet pas d'utiliser l'ID auto-généré dans le même INSERT. Utiliser une valeur temporaire puis mettre à jour :
 
 ```php
 public function create(string $name, ?int $parentId, string $now): int
@@ -121,7 +121,7 @@ public function getAncestors(int $id): array
 
 ## Déplacement d'un nœud — Cascade vers les descendants
 
-Déplacer un nœud nécessite de mettre à jour le chemin de lui-même et de tous ses descendants :
+Déplacer un nœud nécessite de mettre à jour son propre chemin et celui de tous ses descendants :
 
 ```php
 public function move(int $id, ?int $newParentId): void
@@ -242,19 +242,19 @@ class CategoryCircularException extends DomainException {}
 class CategoryHasChildrenException extends DomainException {}
 ```
 
-Mapper vers les codes de statut HTTP appropriés dans le gestionnaire d'erreurs :
+Les associer aux codes de statut HTTP appropriés dans le gestionnaire d'erreurs :
 - `CategoryNotFoundException` → 404
 - `CategoryDepthException` → 422
 - `CategoryCircularException` → 422
-- `CategoryHasChildrenException` → 422
+- `CategoryHasChildrenException` → 409
 
 ## Compromis
 
 | Approche | Requête de sous-arbre | Déplacement | Profondeur |
 |----------|----------------------|-------------|------------|
 | **Chemin matérialisé** | O(1) LIKE sur index | O(n) mise à jour des descendants | Limitée par la longueur de chaîne |
-| Table de fermeture | O(1) JOIN | O(n²) mise à jour | Illimitée |
-| Ensembles imbriqués | O(1) `left BETWEEN` | O(n) renumération | Illimitée |
+| Table de fermeture | O(1) JOIN | O(sous-arbre × ancêtres) mise à jour | Illimitée |
+| Ensembles imbriqués | O(1) `left BETWEEN` | O(n) renumérotation | Illimitée |
 
 Le chemin matérialisé est le meilleur compromis pour les hiérarchies où les déplacements sont rares, avec des lectures fréquentes de sous-arbres.
 
@@ -262,7 +262,7 @@ Le chemin matérialisé est le meilleur compromis pour les hiérarchies où les 
 
 | Anti-pattern | Risque |
 |---|---|
-| Utiliser `parent_id` seul (adjacency list) | Les requêtes de sous-arbre nécessitent une récursion sur N niveaux |
+| Utiliser `parent_id` seul (liste d'adjacence) | Les requêtes de sous-arbre nécessitent une récursion sur N niveaux |
 | `path` sans index UNIQUE | Chemins dupliqués ; sous-arbres corrompus |
 | Mettre à jour `path` sans cascade vers les descendants | Les descendants ont des chemins invalides après déplacement |
 | Pas de garde de profondeur max | Les hiérarchies profondes causent des chemins extrêmement longs |

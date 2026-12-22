@@ -1,8 +1,8 @@
 # MCP ツールを追加する
 
-このガイドでは、NENE2 アプリケーションの API エンドポイントを MCP ツールとして公開し、AI アシスタント（Claude、Cursor など）がモデルコンテキストプロトコル経由でAPIを呼び出せるようにする方法を説明します。
+このガイドでは、NENE2 アプリケーションの API エンドポイントを MCP ツールとして公開し、AI アシスタント（Claude、Cursor など）が Model Context Protocol 経由で API を呼び出せるようにする方法を説明します。
 
-**前提条件**: ルートが 1 つ以上あり、`docs/openapi/openapi.yaml` ファイルがある動作する NENE2 アプリケーションがあること。まだの場合は [カスタムルートを追加する](./add-custom-route.md) から始めてください。
+**前提条件**: 1 つ以上のルートと `docs/openapi/openapi.yaml` ファイルを備えた、動作する NENE2 アプリケーションがあること。まだの場合は [カスタムルートを追加する](./add-custom-route.md) から始めてください。
 
 ---
 
@@ -98,7 +98,7 @@ composer require --dev symfony/yaml
 | `admin` | 管理アクション — 慎重に使用 |
 | `destructive` | データを永久削除 — 明示的な確認が必要 |
 
-まず `read` ツールのみから始め、認証が整ったら `write` ツールを追加してください。
+まず `read` ツールのみから始め、認証が整ったら `write` ツールを段階的に追加してください。
 
 ---
 
@@ -113,7 +113,7 @@ composer mcp
 - 各ツールの `operationId` が OpenAPI スペックに存在する
 - 各ツールのパスが OpenAPI パス定義と一致する
 - `safety` フィールドが 4 つの許可された値のいずれかである
-- `responseSchemaRef`（null でない場合）が実在するコンポーネントスキーマに解決する
+- `responseSchemaRef`（null でない場合）が実在するコンポーネントスキーマに解決される
 
 MCP サーバーを起動する前にエラーをすべて修正してください。
 
@@ -156,7 +156,7 @@ MCP サーバーを起動する前にエラーをすべて修正してくださ�
 NENE2_LOCAL_JWT_SECRET=your-local-secret
 ```
 
-この変数がない場合、書き込みツール呼び出しは MCP エラーを返し、リクエストを転送しません。
+この変数がない場合、書き込みツールの呼び出しは API に転送されず、MCP エラーが返ります。
 
 アプリケーション側でも対応するエンドポイントを `BearerTokenMiddleware` で保護します:
 
@@ -245,6 +245,6 @@ public function testListNotesToolIsPresent(): void
 
 ## 次のステップ
 
-- [JWT 認証を追加する](./add-jwt-authentication.md)
-- [レートリミットを追加する](./add-rate-limiting.md)
-- [ヘルスチェックを追加する](./add-health-check.md)
+- [JWT 認証を追加する](./add-jwt-authentication.md) — 書き込みツールのエンドポイントを保護する
+- [レート制限を追加する](./add-rate-limiting.md) — AI アシスタントによる API への過剰なリクエストを防ぐ
+- [ヘルスチェックを追加する](./add-health-check.md) — `getHealth` ツールは最初に用意する標準的な MCP ツール

@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT327 (`NENE2-FT/pinlog`) — Épingles d'articles par utilisateur avec positions séquentielles, limite max d'épingles, recompactage sans lacune à la suppression, réorganisation via PUT, isolation utilisateur, évaluation VULN, 19 tests / 26 assertions PASS.
 
-Ce guide montre comment créer une fonctionnalité d'articles épinglés où les utilisateurs maintiennent une liste ordonnée de jusqu'à 10 signets avec support de réorganisation par glisser-déposer.
+Ce guide montre comment créer une fonctionnalité d'articles épinglés où les utilisateurs gèrent une liste ordonnée de 10 signets au maximum, réorganisable par glisser-déposer.
 
 ## Schéma
 
@@ -26,7 +26,7 @@ CREATE TABLE pins (
 | `GET`   | `/pins` | Lister les épingles de l'utilisateur dans l'ordre |
 | `PUT`   | `/pins/order` | Réorganiser les épingles |
 
-Tous les endpoints nécessitent l'en-tête `X-User-Id`. Manquant → 401.
+Tous les endpoints nécessitent l'en-tête `X-User-Id`. S'il est absent, la réponse est 401.
 
 ## Épingler un article
 
@@ -71,7 +71,7 @@ DELETE /pins/3  X-User-Id: 1  → 404  // déjà supprimé
 
 ### Recompactage des positions après suppression
 
-La suppression d'une épingle recompacte les positions — pas de lacunes :
+La suppression d'une épingle recompacte les positions restantes, sans laisser de lacunes :
 
 ```
 Avant : [1→Art1, 2→Art2, 3→Art3]
@@ -139,12 +139,12 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-01 — IDOR lors du désépinglage ✅ SAFE
 
 **Risque** : L'utilisateur 2 désépingle les articles de l'utilisateur 1 en devinant les IDs d'articles.
-**Résultat** : SAFE — la requête DELETE inclut `WHERE user_id = $authUserId AND article_id = $articleId`. La suppression inter-utilisateurs trouve 0 lignes → 404.
+**Résultat** : SAFE — la requête DELETE inclut `WHERE user_id = $authUserId AND article_id = $articleId`. Une tentative de suppression par un autre utilisateur ne trouve aucune ligne → 404.
 
 ### V-02 — IDOR lors de la réorganisation ✅ SAFE
 
 **Risque** : L'utilisateur 2 réorganise la liste d'épingles de l'utilisateur 1.
-**Résultat** : SAFE — la réorganisation valide que tous les `article_ids` sont dans la liste d'épingles de l'utilisateur authentifié. Les IDs étrangers retournent 422.
+**Résultat** : SAFE — la réorganisation valide que tous les `article_ids` sont dans la liste d'épingles de l'utilisateur authentifié. Les IDs d'articles absents de cette liste retournent 422.
 
 ### V-03 — Contournement de la limite d'épingles ✅ SAFE
 
@@ -154,7 +154,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-04 — Épingler un article inexistant ✅ SAFE
 
 **Risque** : L'attaquant épingle `article_id=999999` pour insérer une référence FK orpheline.
-**Résultat** : SAFE — vérification d'existence effectuée avant l'insertion. Un article inexistant retourne 404.
+**Résultat** : SAFE — une vérification d'existence est effectuée avant l'insertion. Un article inexistant retourne 404.
 
 ### V-05 — Épingler les articles d'un autre utilisateur ✅ SAFE
 
@@ -164,7 +164,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-06 — Lacune de position après suppression expose l'ordre ✅ SAFE
 
 **Risque** : Les lacunes dans les positions (`1, 3`) révèlent qu'une suppression a eu lieu ; l'attaquant déduit l'historique de suppression.
-**Résultat** : SAFE — les positions sont immédiatement recompactées lors de la suppression. Les observateurs externes ne peuvent pas détecter l'ordre de suppression.
+**Résultat** : SAFE — les positions sont immédiatement recompactées lors de la suppression. Les observateurs externes ne peuvent pas détecter qu'une suppression a eu lieu.
 
 ### Résumé VULN
 
@@ -177,7 +177,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 | V-05 | Épinglage inter-utilisateurs | ✅ SAFE |
 | V-06 | La lacune expose l'historique de suppression | ✅ SAFE |
 
-**6 SAFE, 0 EXPOSED** — Pas de résultats critiques.
+**6 SAFE, 0 EXPOSED** — Aucune vulnérabilité critique.
 
 ---
 
@@ -185,8 +185,8 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 
 | Anti-pattern | Risque |
 |---|---|
-| Pas de limite max d'épingles | La liste non bornée dégrade les performances des requêtes et l'UX |
-| Laisser des lacunes de position après suppression | Les clients qui attendent des positions contiguës dysfonctionnent et doivent les renuméroter |
-| Pas de vérification d'existence de l'article lors de l'épinglage | Les références orphelines créent de la confusion lors du rendu des listes d'épingles |
+| Pas de limite max d'épingles | Une liste non bornée dégrade les performances des requêtes et l'UX |
+| Laisser des lacunes de position après suppression | Les clients qui attendent des positions contiguës dysfonctionnent ou doivent renuméroter la liste eux-mêmes |
+| Pas de vérification d'existence de l'article lors de l'épinglage | Les références orphelines perturbent les clients qui affichent les listes d'épingles |
 | Faire confiance à l'en-tête `X-User-Id` en production | N'importe quel client peut le définir ; utiliser une authentification signée (JWT, session) |
-| Pas de `UNIQUE(user_id, article_id)` | Les épingles dupliquées gonflent le compteur et créent de la confusion dans la logique de réorganisation |
+| Pas de `UNIQUE(user_id, article_id)` | Les épingles dupliquées gonflent le compteur et perturbent la logique de réorganisation |

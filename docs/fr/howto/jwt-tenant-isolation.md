@@ -1,8 +1,8 @@
 # How-to : Isolation multi-tenant JWT
 
-> **Référence FT** : FT342 (`NENE2-FT/tenantlog`) — API de notes multi-tenant avec authentification Bearer JWT, tenant_id intégré dans les claims du token, scoping strict des requêtes par tenant, IDOR inter-tenant bloqué avec 404, tenant_id jamais exposé dans les réponses, 13 tests / 30+ assertions PASS.
+> **Référence FT** : FT342 (`NENE2-FT/tenantlog`) — API de notes multi-tenant avec authentification Bearer JWT, tenant_id intégré dans les claims du token, limitation stricte des requêtes au tenant, IDOR inter-tenant bloqué avec 404, tenant_id jamais exposé dans les réponses, 13 tests / 30+ assertions PASS.
 
-Ce guide montre comment utiliser les tokens JWT pour transporter `tenant_id` comme claim, scoper toutes les requêtes au tenant authentifié et prévenir l'accès aux données inter-tenant.
+Ce guide montre comment utiliser les tokens JWT pour transporter `tenant_id` comme claim, limiter toutes les requêtes au tenant authentifié et empêcher l'accès aux données d'un autre tenant.
 
 ## Schéma
 
@@ -61,7 +61,7 @@ POST /auth/login
 }
 ```
 
-La claim `tenant_id` est la source faisant autorité pour l'identité de tenant — ne jamais faire confiance à un `tenant_id` provenant du corps de la requête ou des en-têtes.
+La claim `tenant_id` est la source qui fait autorité pour l'identité du tenant — ne jamais faire confiance à un `tenant_id` provenant du corps de la requête ou des en-têtes.
 
 ### Vérification
 
@@ -96,7 +96,7 @@ Authorization: Bearer <alice_token>
 // Token invalide → 401
 ```
 
-**`tenant_id` est toujours pris depuis la claim JWT, pas du corps de requête.**
+**`tenant_id` provient toujours de la claim JWT, jamais du corps de la requête.**
 
 ### Lister les notes
 
@@ -183,7 +183,7 @@ Authorization: Bearer $fakeToken
 → 401  // la vérification de signature échoue
 ```
 
-Le serveur rejette tout token dont la signature HMAC-SHA256 ne correspond pas au secret du serveur.
+Le serveur rejette tout token dont la signature HMAC-SHA256 ne peut pas être vérifiée avec le secret du serveur.
 
 ---
 
@@ -191,9 +191,9 @@ Le serveur rejette tout token dont la signature HMAC-SHA256 ne correspond pas au
 
 | Anti-pattern | Risque |
 |---|---|
-| Lire `tenant_id` du corps de requête ou des paramètres de requête | L'attaquant définit `tenant_id=2` pour accéder aux données d'un autre tenant |
+| Lire `tenant_id` dans le corps de la requête ou dans les paramètres de requête | L'attaquant définit `tenant_id=2` pour accéder aux données d'un autre tenant |
 | Retourner 403 pour l'accès inter-tenant | Confirme que la ressource existe dans un autre tenant — fuite d'information |
 | Inclure `tenant_id` dans les réponses de note | Expose la topologie interne des tenants ; inutile pour le client |
-| Sauter `AND tenant_id = ?` dans les requêtes | Fuite inter-tenant — l'attaquant avec token valide voit les données de tous les tenants |
+| Omettre `AND tenant_id = ?` dans les requêtes | Fuite inter-tenant — un attaquant muni d'un token valide voit les données de tous les tenants |
 | Stocker le secret JWT dans la config à côté des données | La compromission du secret permet de falsifier des tokens pour n'importe quel tenant |
-| Faire confiance à `tenant_id` de l'en-tête `X-Tenant-Id` | L'en-tête peut être défini par n'importe quel client ; ne faire confiance qu'aux claims JWT vérifiées |
+| Faire confiance au `tenant_id` fourni par l'en-tête `X-Tenant-Id` | L'en-tête peut être défini par n'importe quel client ; ne faire confiance qu'aux claims JWT vérifiées |

@@ -1,6 +1,6 @@
 # How-to : Workflow Brouillon → Publication → Archive
 
-> **Référence FT** : FT305 (`NENE2-FT/draftlog`) — Machine à états du cycle de vie d'article : transitions à sens unique draft→published→archived, accès en écriture auteur uniquement, les non-auteurs voient uniquement les articles publiés (les brouillons retournent 404), impossible de modifier les articles publiés, la liste publiée exclut les brouillons et archives, 20 tests / 28 assertions PASS.
+> **Référence FT** : FT305 (`NENE2-FT/draftlog`) — Machine à états du cycle de vie d'article : transitions à sens unique draft→published→archived, accès en écriture réservé à l'auteur, les non-auteurs voient uniquement les articles publiés (les brouillons retournent 404), impossible de modifier les articles publiés, la liste publiée exclut les brouillons et les articles archivés, 20 tests / 28 assertions PASS.
 
 Ce guide montre comment implémenter un cycle de vie de contenu où les articles démarrent comme brouillons, sont publiés pour devenir visibles, et peuvent être archivés pour les retirer des listes publiques.
 
@@ -56,7 +56,7 @@ if ($article['status'] !== 'published') {
 | `POST` | `/articles` | `X-User-Id` | Créer un article (démarre comme brouillon) |
 | `GET` | `/articles` | — | Lister les articles publiés uniquement |
 | `GET` | `/articles/{id}` | `X-User-Id` | Obtenir un article (vérification de visibilité) |
-| `PUT` | `/articles/{id}` | `X-User-Id` (auteur) | Mettre à jour le brouillon (uniquement si brouillon) |
+| `PUT` | `/articles/{id}` | `X-User-Id` (auteur) | Mettre à jour l'article (uniquement si brouillon) |
 | `POST` | `/articles/{id}/publish` | `X-User-Id` (auteur) | Publier |
 | `POST` | `/articles/{id}/archive` | `X-User-Id` (auteur) | Archiver |
 
@@ -80,7 +80,7 @@ if ($article['status'] !== 'published' && (int) $article['author_id'] !== $actor
 
 Les articles non publiés (brouillon ou archivé) retournent 404 aux non-auteurs. Cela empêche :
 - D'autres utilisateurs de lire des brouillons non publiés
-- De révéler si un article a été archivé
+- D'autres utilisateurs de savoir si un article a été archivé
 
 ## Impossible de modifier les articles publiés
 
@@ -94,7 +94,7 @@ if ((int) $article['author_id'] !== $actorId) {
 }
 ```
 
-Une fois publié, le contenu de l'article est figé. L'auteur doit dépublier (non pris en charge ici) pour modifier — dans cette conception, la publication est une porte à sens unique.
+Une fois publié, le contenu de l'article est figé. Le modifier nécessiterait de le dépublier, ce qui n'est pas pris en charge ici — dans cette conception, la publication est une porte à sens unique.
 
 ## Endpoint de liste — Publiés uniquement
 
@@ -121,10 +121,10 @@ if ((int) $article['author_id'] !== $actorId) {
 
 | Anti-pattern | Risque |
 |---|---|
-| Autoriser le statut dans le corps de création | Le client démarre l'article comme `'published'` en contournant le workflow de révision |
+| Autoriser le statut dans le corps de création | Le client crée directement un article `'published'`, en contournant l'étape de publication |
 | Retourner 403 à un non-auteur qui fait un GET sur un brouillon | Révèle que l'article existe ; utiliser 404 pour cacher le contenu non publié |
-| Autoriser la modification des articles publiés | Modifie rétroactivement le contenu en direct ; viole la confiance des lecteurs |
+| Autoriser la modification des articles publiés | Modifie rétroactivement le contenu en ligne ; trahit la confiance des lecteurs |
 | Autoriser la transition archive → published | Les articles archivés réapparaissent de façon inattendue |
 | Lister les brouillons dans la liste publique | Du contenu non publié est exposé avant d'être prêt |
 | Pas de `CHECK (status IN (...))` | Les insertions directes en DB peuvent définir des chaînes de statut arbitraires |
-| Les articles archivés retournent 200 aux non-auteurs | Indique aux non-auteurs que le contenu existait et a été archivé |
+| Retourner 200 aux non-auteurs pour les articles archivés | Indique aux non-auteurs que le contenu existait et a été archivé |

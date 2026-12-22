@@ -45,7 +45,7 @@ $tokenHash = hash('sha256', $rawToken);
 $reset     = $this->repo->findByTokenHashOrNull($tokenHash);
 ```
 
-Stocker un hash signifie qu'une fuite DB n'expose pas les tokens de réinitialisation utilisables — un attaquant devrait inverser SHA-256 sur une valeur aléatoire de 256 bits, ce qui est computationnellement infaisable.
+Stocker un hash signifie qu'une fuite DB n'expose aucun token de réinitialisation utilisable — un attaquant devrait inverser SHA-256 sur une valeur aléatoire de 256 bits, ce qui est infaisable en pratique, vu la puissance de calcul nécessaire.
 
 ## Prévention de l'énumération d'utilisateurs
 
@@ -67,7 +67,7 @@ Retourner 404 pour les emails inconnus permettrait à un attaquant d'énumérer 
 
 ## Usage unique
 
-Définir `used_at` quand la réinitialisation est finalisée. Rejeter tout token qui a `used_at IS NOT NULL` :
+Définir `used_at` quand la réinitialisation est finalisée. Rejeter tout token pour lequel `used_at IS NOT NULL` :
 
 ```php
 if ($reset->isUsed()) {
@@ -97,7 +97,7 @@ if ($reset->isUsed()) {
 }
 ```
 
-410 (Gone) distingue "expiré" de "utilisé" (409), donnant à l'utilisateur une information actionnable.
+410 (Gone) distingue "expiré" de "utilisé" (409), donnant à l'utilisateur une information exploitable.
 
 ## Invalidation des anciens tokens
 
@@ -135,11 +135,11 @@ Exposer `user_id` lierait le token de réinitialisation à un ID de compte utili
 |-----------|---------------|
 | Entropie du token | `bin2hex(random_bytes(32))` — 256 bits |
 | Stockage du token | Hash SHA-256 uniquement — token brut jamais en DB |
-| Énumération d'utilisateurs | Toujours 202 depuis `POST /password-reset` |
+| Énumération d'utilisateurs | `POST /password-reset` retourne toujours 202 |
 | Expiration | 1 heure ; vérifié au GET et au POST |
 | Usage unique | `used_at` défini à la finalisation ; 409 à la réutilisation |
-| Invalidation des anciens tokens | Tokens non utilisés précédents définis comme utilisés à la nouvelle demande |
-| Fuite de réponse | `user_id` et `token_hash` exclus de toutes les réponses |
+| Invalidation des anciens tokens | Tokens précédents non utilisés marqués comme utilisés à chaque nouvelle demande |
+| Fuite d'informations dans les réponses | `user_id` et `token_hash` exclus de toutes les réponses |
 | Hachage du mot de passe | Argon2id |
 
 ## Résumé des routes
@@ -148,4 +148,4 @@ Exposer `user_id` lierait le token de réinitialisation à un ID de compte utili
 |---------|--------|-------------|
 | `POST` | `/password-reset` | Demander une réinitialisation (toujours 202) |
 | `GET` | `/password-reset/{token}` | Vérifier la validité du token |
-| `POST` | `/password-reset/{token}` | Compléter la réinitialisation avec le nouveau mot de passe |
+| `POST` | `/password-reset/{token}` | Finaliser la réinitialisation avec le nouveau mot de passe |

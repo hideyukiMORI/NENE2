@@ -1,10 +1,10 @@
 # How-to : API de lot avec succès partiel
 
-> **Référence FT** : FT294 (`NENE2-FT/batchlog`) — INSERT en lot avec succès partiel : garde MAX_BATCH=50, validation indépendante par élément avec suivi d'index, réponse mixed created/errors (toujours 200), contraintes CHECK DB, validation de type JSON stricte via `is_int()`, 36 tests / 79 assertions PASS.
+> **Référence FT** : FT294 (`NENE2-FT/batchlog`) — INSERT en lot avec succès partiel : garde MAX_BATCH=50, validation indépendante par élément avec suivi d'index, réponse mixte created/errors (toujours 200), contraintes CHECK DB, validation de type JSON stricte via `is_int()`, 36 tests / 79 assertions PASS.
 >
 > **Précurseur FT** : FT182 (première couverture batchlog).
 
-Quand les clients soumettent un tableau d'éléments dans une seule requête, certains éléments peuvent être valides et d'autres invalides. Rejeter tout le lot sur n'importe quelle erreur gaspille les éléments valides ; ignorer silencieusement les erreurs cache les bugs. Le pattern _succès partiel_ accepte ce qu'il peut et signale ce qu'il ne peut pas — par élément, par index.
+Quand les clients soumettent un tableau d'éléments dans une seule requête, certains éléments peuvent être valides et d'autres invalides. Rejeter tout le lot à la moindre erreur fait perdre les éléments valides ; ignorer silencieusement les erreurs cache les bugs. Le pattern _succès partiel_ accepte ce qu'il peut et signale ce qu'il ne peut pas — par élément, par index.
 
 ---
 
@@ -12,10 +12,10 @@ Quand les clients soumettent un tableau d'éléments dans une seule requête, ce
 
 Les corps de tableau JSON introduisent deux couches de validation :
 
-1. **Niveau lot** — La forme globale de la requête est-elle valide ? (clé présente ? est-ce une liste ? le comptage est-il dans la plage ?)
+1. **Niveau lot** — La forme globale de la requête est-elle valide ? (clé présente ? est-ce une liste ? le nombre d'éléments est-il dans la plage ?)
 2. **Niveau élément** — Chaque élément individuel est-il valide ? (type ? plage ? champs requis ?)
 
-Traiter les deux couches de la même façon mène soit au sur-rejet (un mauvais élément tue tout le lot) soit à la sur-acceptation (les mauvais éléments sont silencieusement ignorés).
+Traiter les deux couches de la même façon mène soit à un rejet excessif (un seul élément invalide fait échouer tout le lot), soit à une acceptation excessive (les éléments invalides sont silencieusement ignorés).
 
 ---
 
@@ -24,11 +24,11 @@ Traiter les deux couches de la même façon mène soit au sur-rejet (un mauvais 
 | Scénario | Statut | Corps |
 |---|---|---|
 | Erreur au niveau lot (clé manquante, mauvais type, vide, surdimensionné) | `422` | `{"error": "..."}` |
-| Erreurs au niveau élément uniquement / mix succès+erreur | `200` | `{created, errors, total_created, total_errors}` |
+| Certains éléments valides, d'autres invalides | `200` | `{created, errors, total_created, total_errors}` |
 | Tous les éléments valides | `200` | `{created: [...], errors: [], ...}` |
 | Tous les éléments invalides | `200` | `{created: [], errors: [...], ...}` |
 
-**Pourquoi 200 pour tout-invalide ?** L'opération de lot elle-même a réussi — le serveur a traité chaque élément et pris une décision sur chacun. L'appelant sait ce qui s'est passé en inspectant `total_created` et `errors`. Utiliser 422 pour "certains éléments invalides" confondrait deux types d'échec différents.
+**Pourquoi 200 quand tous les éléments sont invalides ?** L'opération de lot elle-même a réussi — le serveur a traité chaque élément et pris une décision sur chacun. L'appelant sait ce qui s'est passé en inspectant `total_created` et `errors`. Utiliser 422 pour "certains éléments invalides" confondrait deux types d'échec différents.
 
 ---
 
@@ -48,7 +48,7 @@ V::bodyInt([5], 1, 999)       // → null     ✗ array
 
 La différence critique avec les chaînes de requête : `V::queryInt()` accepte la chaîne `"5"` (car les paramètres de requête sont toujours des chaînes), tandis que `V::bodyInt()` nécessite un `int` PHP (car JSON distingue `5` de `"5"`).
 
-**Attaque de confusion de types ATK-07** — envoyer `{"quantity": "5"}` au lieu de `{"quantity": 5}` doit échouer. `is_int()` est la seule vérification sûre.
+**Attaque par confusion de types** — envoyer `{"quantity": "5"}` au lieu de `{"quantity": 5}` doit échouer. `is_int()` est la seule vérification sûre.
 
 ---
 
@@ -118,7 +118,7 @@ return 200 with [
 
 ## array_is_list() — Objet JSON vs Tableau JSON au niveau élément
 
-`json_decode` de PHP mappe les objets JSON en tableaux associatifs et les tableaux JSON en tableaux liste. Utiliser `array_is_list()` pour les distinguer au niveau élément :
+`json_decode` de PHP mappe les objets JSON en tableaux associatifs et les tableaux JSON en tableaux de type liste. Utiliser `array_is_list()` pour les distinguer au niveau élément :
 
 ```php
 // Corps JSON : {"items": [{"name": "foo"}, "bar", 42, [1,2]]}
@@ -131,7 +131,7 @@ is_array([1, 2])                 // true
 array_is_list([1, 2])            // true → rejeté : liste ≠ objet ✗
 ```
 
-La garde `!is_array($rawItem) || array_is_list($rawItem)` attrape les scalaires, les tableaux JSON et tout ce qui n'est pas un objet JSON ordinaire.
+La garde `!is_array($rawItem) || array_is_list($rawItem)` intercepte les scalaires, les tableaux JSON et tout ce qui n'est pas un objet JSON ordinaire.
 
 ---
 
@@ -163,7 +163,7 @@ Signaler l'index d'entrée original dans chaque erreur pour que les clients puis
 // Erreurs de sortie : [{index: 1, error: "..."}, {index: 3, error: "..."}]
 ```
 
-Toujours caster l'index en `int` explicitement — les clés `foreach` peuvent être `string` quand le tableau PHP a été construit à partir d'un JSON non-séquentiel :
+Toujours caster l'index en `int` explicitement — les clés `foreach` peuvent être `string` quand le tableau PHP a été construit à partir d'un objet JSON plutôt que d'un tableau JSON :
 
 ```php
 $intIndex = (int) $index;
@@ -195,7 +195,7 @@ $intIndex = (int) $index;
 Le succès partiel crée un scénario écriture-puis-erreur. Si le client réessaie le lot complet après une défaillance réseau, les éléments précédemment créés peuvent être dupliqués. Options :
 
 - **Clé d'idempotence** : inclure un UUID généré par le client par lot ; le serveur le stocke et déduplique.
-- **Déduplication client** : le client trace quels index ont réussi et ne resoumet que les éléments échoués.
+- **Déduplication client** : le client garde la trace des index traités avec succès et ne soumet à nouveau que les éléments en échec.
 - **Unicité naturelle** : utiliser une contrainte unique (ex. ID externe) et traiter les erreurs de clé dupliquée comme un succès.
 
 Le FT `batchlog` utilise l'approche la plus simple (pas de clé d'idempotence) pour la clarté. Les API de lot en production devraient implémenter l'une des stratégies ci-dessus.
@@ -204,9 +204,9 @@ Le FT `batchlog` utilise l'approche la plus simple (pas de clé d'idempotence) p
 
 ## Notes de sécurité
 
-- **V::bodyInt() pour tous les champs numériques** — rejeter les chaînes, floats, bools, null dans le corps JSON.
-- **V::str() pour les champs chaîne** — rejette les non-chaînes, coupe les espaces, vérifie la longueur ; vérifier `=== ''` pour les champs requis après le trim.
-- **Scope utilisateur** — chaque élément est lié à l'ID utilisateur authentifié depuis l'en-tête (`V::userId()`), jamais depuis le corps de la requête.
+- **V::bodyInt() pour tous les champs numériques** — rejette les chaînes, les floats, les bools et null dans le corps JSON.
+- **V::str() pour les champs chaîne** — rejette les non-chaînes, supprime les espaces de début et de fin, vérifie la longueur ; vérifier `=== ''` pour les champs requis après le trim.
+- **Scope utilisateur** — chaque élément est lié à l'ID de l'utilisateur authentifié, issu de l'en-tête (`V::userId()`) et jamais du corps de la requête.
 - **Garde MAX_BATCH** — 422 avant d'itérer pour prévenir les DoS via des lots surdimensionnés.
 
 ---
@@ -218,6 +218,6 @@ Le FT `batchlog` utilise l'approche la plus simple (pas de clé d'idempotence) p
 | Erreur au niveau lot | 422 — toute la requête rejetée |
 | Erreur au niveau élément | 200 — signaler index + message dans `errors[]` |
 | Confusion de types en JSON | `V::bodyInt()` / `is_int()` — pas `is_numeric()` |
-| Objet JSON vs tableau | `!is_array() \|\| array_is_list()` — rejeter les deux |
+| Objet JSON vs tableau | `!is_array() \|\| array_is_list()` — rejeter les scalaires et les listes |
 | DoS par taille | `count($items) > MAX_BATCH` → 422 avant itération |
 | Corrélation d'erreurs | Préserver l'`$index` original dans la réponse d'erreur |

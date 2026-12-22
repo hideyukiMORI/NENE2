@@ -4,8 +4,8 @@ Les webhooks sortants notifient les systèmes tiers lorsque des événements se 
 
 ## Composants principaux
 
-- **Registre des endpoints** : stocke l'URL, le filtre d'événements et un secret hashé par abonné.
-- **File de livraison** : un enregistrement par paire (endpoint, événement), suivant le nombre de tentatives et le statut.
+- **Registre des endpoints** : stocke l'URL, le filtre d'événements et un secret haché par abonné.
+- **File de livraison** : un enregistrement par paire (endpoint, événement), qui suit le nombre de tentatives et le statut.
 - **Module de signature** : génère des signatures HMAC-SHA256 que le destinataire peut vérifier.
 - **Validateur d'URL** : bloque les cibles SSRF avant de stocker les endpoints.
 
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Seul le hash SHA-256 du secret est stocké. Le secret brut n'est jamais persisté — si la base de données est compromise, les hashes ne peuvent pas être inversés pour forger des signatures (en pratique, le hash SHA-256 d'un secret aléatoire de 32 octets ne peut pas être inversé).
+Seul le hash SHA-256 du secret est stocké. Le secret brut n'est jamais persisté — si la base de données est compromise, un attaquant ne peut pas utiliser les hashes pour forger des signatures, car le hash SHA-256 d'un secret aléatoire de 32 octets ne peut pas être inversé en pratique.
 
 ## Format de signature
 
@@ -46,7 +46,7 @@ X-Webhook-Signature: sha256={hex}
 X-Webhook-Timestamp: {unix_timestamp}
 ```
 
-Contenu signé : `{timestamp}.{body}` — liant la signature à la fois au payload et à un moment dans le temps.
+Contenu signé : `{timestamp}.{body}` — ce qui lie la signature à la fois au payload et à un instant précis.
 
 ```php
 public function sign(string $rawSecret, string $body, string $timestamp): string
@@ -58,11 +58,11 @@ public function sign(string $rawSecret, string $body, string $timestamp): string
 }
 ```
 
-Inclure le timestamp dans le contenu signé prévient les attaques de rejeu : un attaquant qui capture un webhook valide ne peut pas le réutiliser plus tard car le timestamp serait périmé. Les destinataires doivent rejeter les signatures plus anciennes qu'un seuil (ex. 5 minutes).
+Inclure le timestamp dans le contenu signé prévient les attaques de rejeu : un attaquant qui capture un webhook valide ne peut pas le réutiliser plus tard car le timestamp serait périmé. Les destinataires doivent rejeter les signatures dont l'âge dépasse un certain seuil (ex. 5 minutes).
 
 ## Prévention SSRF
 
-Valider chaque URL de webhook avant de la stocker. Au minimum, bloquer :
+Valider chaque URL de webhook avant de la stocker. Au minimum, effectuer ces vérifications :
 
 ```php
 final class UrlValidator
@@ -91,11 +91,11 @@ Noms d'hôte à bloquer : `localhost`, `*.local`, `*.internal`, `*.test`, `*.inv
 
 IPv6 : `::1`, `fc00::/7` (ULA), `fe80::/10` (lien-local).
 
-**DNS rebinding** : valider l'URL à l'enregistrement n'est pas suffisant — l'entrée DNS pourrait changer entre l'inscription du webhook et la livraison pour pointer vers une IP interne. En production, valider également l'IP résolue au moment de la livraison avant d'ouvrir la connexion TCP.
+**DNS rebinding** : valider l'URL à l'enregistrement n'est pas suffisant — l'entrée DNS pourrait changer entre l'enregistrement du webhook et la livraison et pointer vers une IP interne. En production, valider également l'IP résolue au moment de la livraison avant d'ouvrir la connexion TCP.
 
 ## Filtrage des réponses — ne jamais exposer les secrets
 
-La méthode `toArray()` sur `WebhookEndpoint` doit omettre à la fois `secret` et `secret_hash` :
+La méthode `toArray()` de `WebhookEndpoint` doit omettre à la fois `secret` et `secret_hash` :
 
 ```php
 public function toArray(): array
@@ -107,7 +107,7 @@ public function toArray(): array
 }
 ```
 
-Ceci s'applique à : GET /webhooks/{id}, liste des endpoints, et tout journal d'audit qui enregistre les métadonnées d'endpoint.
+Cela s'applique aux réponses de GET /webhooks/{id}, aux réponses de liste et à tout journal d'audit qui enregistre les métadonnées d'endpoint.
 
 ## Logique de retry
 
@@ -124,8 +124,8 @@ public function markFailed(int $id, string $error, ?int $httpStatus, string $now
 }
 ```
 
-- `attempt_count < max_retries` → le statut reste `pending` → le worker le reprend.
-- `attempt_count >= max_retries` → le statut devient `failed` → plus de retries.
+- `attempt_count < max_retries` → le statut reste `pending` → le worker reprend la livraison.
+- `attempt_count >= max_retries` → le statut devient `failed` → aucune nouvelle tentative.
 
 Les workers devraient implémenter un backoff exponentiel (ex. `2^attempt_count` secondes) pour éviter de surcharger un destinataire en difficulté.
 
@@ -142,10 +142,10 @@ Cela donne aux abonnés un moyen de mettre la livraison en pause sans supprimer 
 ## Décisions de conception
 
 **Pourquoi stocker `secret_hash` plutôt que le secret brut ?**
-Si la DB est compromise, l'attaquant ne peut pas extraire les secrets pour forger des signatures de webhook envoyées aux destinataires. Le secret brut est retourné une fois à la création et doit être stocké de manière sécurisée par l'appelant.
+Si la DB est compromise, l'attaquant ne peut pas extraire les secrets et s'en servir pour forger la signature de webhooks envoyés aux destinataires. Le secret brut est retourné une fois à la création et doit être stocké de manière sécurisée par l'appelant.
 
 **Pourquoi inclure le timestamp dans la signature ?**
-Les signatures sans timestamps sont rejouables indéfiniment. Inclure `{timestamp}.{body}` dans le HMAC signifie qu'un attaquant qui intercepte un webhook ne peut pas le renvoyer — les destinataires peuvent rejeter les timestamps en dehors d'une fenêtre de ±5 minutes.
+Les signatures sans timestamps sont rejouables indéfiniment. Inclure `{timestamp}.{body}` dans le HMAC signifie qu'un attaquant qui intercepte un webhook ne peut pas le renvoyer plus tard — les destinataires peuvent rejeter les timestamps en dehors d'une fenêtre de ±5 minutes.
 
 **Pourquoi valider l'URL à l'enregistrement, pas au dispatch ?**
-Bloquer les URLs invalides à l'enregistrement donne un retour immédiat à l'abonné et empêche les mauvaises données d'entrer dans la file de livraison. Les attaques de DNS rebinding nécessitent une validation supplémentaire au moment du dispatch.
+Bloquer les URLs invalides à l'enregistrement donne un retour immédiat à l'abonné et empêche les mauvaises données d'entrer dans la file de livraison. La prévention des attaques de DNS rebinding nécessite une validation supplémentaire au moment du dispatch.

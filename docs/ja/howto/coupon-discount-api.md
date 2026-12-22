@@ -52,7 +52,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` はキー比較に対するタイミングサイドチャネル攻撃を防止します。`adminKey` が空文字列（設定ミス）の場合、`isAdmin()` は false を返します — フェイルクローズ。
+`hash_equals()` はキー比較に対するタイミングサイドチャネル攻撃を防止します。`adminKey` が空文字列（設定ミス）の場合、`isAdmin()` は false を返すため、フェイルクローズになります。
 
 ## クーポンコード形式 — CODE_PATTERN
 
@@ -115,7 +115,7 @@ return match ($result) {
 };
 ```
 
-すべてのビジネスルール失敗は **409 Conflict** を返します（422 ではありません）。`match` 式は網羅的です — デフォルト分岐に到達するのは、リポジトリが成功を示す `'redeemed'` 文字列を返した場合のみです。
+ビジネスルール違反はすべて **409 Conflict** を返します（422 ではありません）。`match` 式は網羅的です — デフォルト分岐に到達するのは、リポジトリが成功を示す `'redeemed'` 文字列を返した場合のみです。
 
 ## ユーザー ID バリデーション
 
@@ -133,7 +133,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 - `ctype_digit()` — 純粋な数字文字列のみ受け入れ（`-`、`+`、スペースは不可）
 - `strlen > 18` — 64 ビット PHP での整数オーバーフローを防止（`PHP_INT_MAX` は 19 桁）
-- `$id > 0` — ゼロ ID は無効
+- `$id > 0` — ID が 0 の場合は無効
 
 ヘッダーが欠落または不正な場合は `null` → 400 Bad Request を返します。
 
@@ -141,7 +141,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 DB 制約がストレージレベルで二重利用を防止します。アプリケーションも挿入前にリポジトリ経由でチェックし、DB 例外に依存せずに `'already_redeemed'` を返します。
 
-異なる複数のユーザーは同じクーポンを（`max_uses` まで）利用できます。ブロックされるのは同じユーザーが同じクーポンを 2 回試みる場合だけです。
+異なる複数のユーザーは同じクーポンを（`max_uses` まで）利用できます。ブロックされるのは、同じユーザーが同じクーポンを再び利用しようとした場合だけです。
 
 ---
 

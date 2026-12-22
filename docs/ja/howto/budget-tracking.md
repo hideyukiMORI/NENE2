@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT244 (`NENE2-FT/budgetlog`) — 予算追跡 API
 > **ATK**: FT244 — クラッカー視点の攻撃テスト（ATK-01 から ATK-12）
 
-`income`/`expense`/`transfer` トランザクション種別、DB トランザクション内での残高チェックを持つ `TransferFundsUseCase`、`QueryStringParser` による複数フィルターのトランザクション一覧表示、カテゴリ集計を備えた複数アカウント対応の予算追跡 API を示します。
+複数アカウントに対応した予算追跡 API を示します。`income`/`expense`/`transfer` のトランザクション種別、DB トランザクション内で残高をチェックする `TransferFundsUseCase`、`QueryStringParser` による複数フィルター対応のトランザクション一覧、カテゴリ別の集計を備えています。
 
 ---
 
@@ -12,12 +12,12 @@
 | メソッド | パス | 説明 |
 |--------|-----------------------------------|------------------------------------------------------|
 | `GET` | `/accounts` | すべてのアカウントを一覧表示する |
-| `POST` | `/accounts` | アカウントを作成する（オプションの初期残高） |
+| `POST` | `/accounts` | アカウントを作成する（初期残高は任意） |
 | `GET` | `/accounts/{id}` | 単一アカウントを取得する |
 | `POST` | `/accounts/{id}/transactions` | 収入または支出トランザクションを記録する |
-| `GET` | `/accounts/{id}/transactions` | トランザクションを一覧表示する（フィルタリング可、ページネーション） |
+| `GET` | `/accounts/{id}/transactions` | トランザクションを一覧表示する（フィルタリング・ページネーション対応） |
 | `GET` | `/accounts/{id}/summary` | 残高 + カテゴリごとの収支 |
-| `POST` | `/transfers` | 2 つのアカウント間で資金を送金する |
+| `POST` | `/transfers` | 2 つのアカウント間で送金する |
 
 ---
 
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 );
 ```
 
-`balance` と `amount` は整数として保存されます（最小通貨単位、例: セント）。`type` は DB レベルで `CHECK(type IN ('income','expense','transfer'))` で制約されています。`recurring` は `INTEGER`（`0`/`1`）として保存され、PHP の `bool` にマップされます。
+`balance` と `amount` は整数として保存されます（最小通貨単位、例: セント）。`type` は DB レベルの `CHECK(type IN ('income','expense','transfer'))` によって制約されています。`recurring` は `INTEGER`（`0`/`1`）として保存され、PHP の `bool` にマップされます。
 
 ---
 
@@ -69,7 +69,7 @@ $delta = $type === 'income' ? $amount : -$amount;
 $this->accounts->updateBalance($id, $account->balance + $delta);
 ```
 
-残高は最初に読み取られ（`findById`）、PHP でデルタが適用されてから書き戻されます（`updateBalance`）。これは**アトミックではありません** — 同時リクエストがレース条件を引き起こす可能性があります（ATK-09 参照）。
+残高は最初に読み取られ（`findById`）、PHP でデルタが適用されてから書き戻されます（`updateBalance`）。これは**アトミックではありません** — 同時リクエストによって競合状態が発生する可能性があります（ATK-09 参照）。
 
 ---
 
@@ -113,7 +113,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 }
 ```
 
-リポジトリはトランザクションクロージャの**内側**で `$tx` エグゼキュータを使ってインスタンス化されます — これによりすべての読み取りと書き込みが同じ接続とトランザクション境界を共有することが保証されます。いずれかのステップがスローすると、トランザクション全体がロールバックされます。
+リポジトリはトランザクションクロージャの**内側**で `$tx` エグゼキュータを使ってインスタンス化されます — これによりすべての読み取りと書き込みが同じ接続とトランザクション境界を共有することが保証されます。いずれかのステップが例外をスローすると、トランザクション全体がロールバックされます。
 
 同一アカウントガードはコントローラーにあります:
 ```php
@@ -126,7 +126,7 @@ if ($fromId === $toId && $fromId > 0) {
 
 ## 複数フィルターのトランザクション一覧表示
 
-`GET /accounts/{id}/transactions` は複数の同時フィルターをサポートします:
+`GET /accounts/{id}/transactions` では、複数のフィルターを同時に指定できます:
 
 ```php
 $category  = QueryStringParser::string($req, 'category');
@@ -135,7 +135,7 @@ $maxAmount = QueryStringParser::int($req, 'max_amount');
 $recurring = QueryStringParser::bool($req, 'recurring');
 ```
 
-`QueryStringParser::int()` はパラメーターが存在しない場合 `null` を返します — フィルターなし。`QueryStringParser::bool()` は存在しない場合は `null`、`"true"/"1"` では `true`、`"false"/"0"` では `false` を返します。
+`QueryStringParser::int()` はパラメーターが存在しない場合 `null` を返すため、フィルターは適用されません。`QueryStringParser::bool()` は存在しない場合は `null`、`"true"/"1"` では `true`、`"false"/"0"` では `false` を返します。
 
 リポジトリは `WHERE` 句を動的に構築します:
 
@@ -191,7 +191,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 ### ATK-02 — 負の初期残高でのアカウント作成
 
-**攻撃**: 負残高チェックをバイパスする。
+**攻撃**: 負の残高のチェックをバイパスする。
 
 ```json
 {"name": "Attack", "initial_balance": -99999}
@@ -213,9 +213,9 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**観測結果**: `createTransaction` ハンドラーは残高を読み取ってから充足チェックなしに減算します。`100 - 99999 = -99899` — 残高は負の整数として書き込まれます。
+**観測結果**: `createTransaction` ハンドラーは残高を読み取った後、残高が足りるかどうかを確認せずに金額を減算します。`100 - 99999 = -99899` — 残高は負の整数として書き込まれます。
 
-**判定**: **EXPOSED** — `POST /accounts/{id}/transactions` は非負の残高制約を強制しません。`POST /transfers`（`TransferFundsUseCase` 経由）のみが `if ($from->balance < $amount)` をチェックします。支出トランザクションの `createTransaction` に残高充足チェックを追加してください。
+**判定**: **EXPOSED** — `POST /accounts/{id}/transactions` は非負の残高制約を強制しません。`POST /transfers`（`TransferFundsUseCase` 経由）のみが `if ($from->balance < $amount)` をチェックします。支出トランザクションの `createTransaction` に残高不足のチェックを追加してください。
 
 ---
 
@@ -227,7 +227,7 @@ curl -X POST /accounts/1/transactions \
 {"amount": 1, "type": "income", "category": "'; DROP TABLE transactions; --"}
 ```
 
-**観測結果**: すべての値はパラメータ化された `?` 値としてバインドされます。SQL との文字列連結は発生しません。インジェクションペイロードはリテラルテキストとして保存されます。
+**観測結果**: すべての値は `?` プレースホルダーにバインドされます。SQL との文字列連結は発生しません。インジェクションペイロードはリテラルテキストとして保存されます。
 
 **判定**: **BLOCKED** — パラメータ化クエリが SQL インジェクションを防止します。
 
@@ -241,7 +241,7 @@ curl -X POST /accounts/1/transactions \
 {"amount": 1.9, "type": "income", "category": "x"}
 ```
 
-**観測結果**: `(int) $body['amount']` が `1.9` を `1` に切り捨てます。金額 `1.9` はサイレントに受け入れられ `1` として保存されます。`1.9` が拒否（または `2` に丸め）されることを期待している呼び出し元は驚くでしょう。
+**観測結果**: `(int) $body['amount']` が `1.9` を `1` に切り捨てます。金額 `1.9` はサイレントに受け入れられ `1` として保存されます。`1.9` が拒否（または `2` に丸め）されることを期待している呼び出し元にとっては、想定外の動作になります。
 
 **判定**: **PARTIALLY BLOCKED** — 非整数の float が受け入れられてサイレントに切り捨てられます。非整数型を明示的に拒否するには `is_int($body['amount'])` を使用し、`1.9` に対して `422` を返してください。
 
@@ -264,7 +264,7 @@ curl -X POST /accounts/1/transactions \
 
 ### ATK-07 — 同一アカウントへの送金
 
-**攻撃**: アカウントからそれ自身に資金を送金する。
+**攻撃**: あるアカウントから同じアカウントへ送金する。
 
 ```json
 {"from_account_id": 1, "to_account_id": 1, "amount": 100}
@@ -292,7 +292,7 @@ curl -X POST /accounts/1/transactions \
 
 ### ATK-09 — 直接支出トランザクションでのレース条件
 
-**攻撃**: それぞれは残高チェックを通過するはずである（現状はチェック自体がない）ものの、合計では残高を超える 2 つの同時支出リクエストを送信する。
+**攻撃**: 単独なら残高チェックを通過するが（現状はチェック自体がない）、合計では残高を超える 2 つの支出リクエストを同時に送信する。
 
 **観測結果**: `createTransaction` はトランザクションなしに読み取り後更新パターンを使用します:
 1. スレッド A が `balance = 100` を読み取る
@@ -300,9 +300,9 @@ curl -X POST /accounts/1/transactions \
 3. スレッド A が 80 の支出を記録 → `balance = 20` を書き込む
 4. スレッド B が 80 の支出を記録 → `balance = 20` を書き込む（本来は -60 であるべき）
 
-`balance` カラムは正しい `-60` ではなく `20` で終わります — しかしより重要なのは、ビジネス制約（非負の残高）が直接トランザクションに対して全く強制されず、このパスではレースがなくても残高を超える引き出しができる点です。
+`balance` カラムは正しい `-60` ではなく `20` になります。しかし、より重要なのは、ビジネス制約（非負の残高）が直接トランザクションに対して全く強制されず、このパスではレースがなくても残高を超える引き出しができる点です。
 
-**判定**: **EXPOSED** — `createTransaction` パスには残高ガードもトランザクションラッピングもありません。修正方法: (1) `if ($type === 'expense' && $account->balance < $amount) → 422` を追加、(2) 読み取り後更新を DB トランザクションでラップする。
+**判定**: **EXPOSED** — `createTransaction` パスには残高ガードも DB トランザクションによる保護もありません。修正方法: (1) `if ($type === 'expense' && $account->balance < $amount) → 422` を追加、(2) 読み取り後更新を DB トランザクションでラップする。
 
 ---
 
@@ -330,9 +330,9 @@ curl -s http://localhost:8200/accounts/2/transactions
 {"amount": 1, "type": "income", "category": "x", "recurring": 0}
 ```
 
-**観測結果**: `(bool) $body['recurring']` が `"yes"` → `true`、`1` → `true`、`0` → `false` に強制します。真値と評価される文字列はどれも `recurring = true` になります。厳密な `is_bool()` チェックがありません。
+**観測結果**: `(bool) $body['recurring']` が `"yes"` → `true`、`1` → `true`、`0` → `false` に変換します。真値と評価される文字列はどれも `recurring = true` になります。厳密な `is_bool()` チェックがありません。
 
-**判定**: **PARTIALLY BLOCKED** — 非ブール型がサイレントに強制されます。厳密な型強制のために `is_bool($body['recurring'])` を使用し、非ブール入力に `422` を返してください。
+**判定**: **PARTIALLY BLOCKED** — 非ブール型の値が暗黙に変換されます。型を厳密にチェックするために `is_bool($body['recurring'])` を使用し、非ブール入力に `422` を返してください。
 
 ---
 
@@ -365,15 +365,15 @@ GET /accounts/1.5/transactions
 | ATK-06 | ゼロまたは負の金額 | BLOCKED |
 | ATK-07 | 同一アカウントへの送金 | BLOCKED |
 | ATK-08 | 残高不足での送金 | BLOCKED |
-| ATK-09 | 直接支出でのレース条件 | EXPOSED |
+| ATK-09 | 直接支出での競合状態 | EXPOSED |
 | ATK-10 | クロスアカウントデータアクセス（所有権なし） | EXPOSED |
-| ATK-11 | `recurring` 非ブール強制 | PARTIALLY BLOCKED |
+| ATK-11 | `recurring` の非ブール値の暗黙変換 | PARTIALLY BLOCKED |
 | ATK-12 | 非数値アカウント ID | PARTIALLY BLOCKED |
 
 **本番前に修正すべき実際の脆弱性**:
 1. **ATK-01 / ATK-10** — 認証とユーザーごとのアカウント所有権を追加する
-2. **ATK-03 / ATK-09** — `createTransaction` に残高充足チェック + DB トランザクションを追加する
-3. **ATK-05** — 厳密な型強制のために `(int)` キャストを `is_int()` チェックに置き換える
+2. **ATK-03 / ATK-09** — `createTransaction` に残高不足のチェック + DB トランザクションを追加する
+3. **ATK-05** — 型を厳密にチェックするため、`(int)` キャストを `is_int()` チェックに置き換える
 4. **ATK-11** — `(bool)` キャストを `is_bool()` チェックに置き換える
 5. **ATK-12** — ID パスパラメーターに `ctype_digit()` ガードを追加する
 

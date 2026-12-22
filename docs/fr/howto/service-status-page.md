@@ -24,7 +24,7 @@ Une API de page de statut de service nécessite :
 | `POST` | `/components` | X-Admin-Key | Créer un composant |
 | `PATCH` | `/components/{id}` | X-Admin-Key | Mettre à jour le statut d'un composant |
 | `GET` | `/incidents` | — | Lister les incidents (public, `?open=1` pour les actifs) |
-| `GET` | `/incidents/{id}` | — | Détail d'incident avec timeline de mises à jour |
+| `GET` | `/incidents/{id}` | — | Détail d'un incident avec la chronologie des mises à jour |
 | `POST` | `/incidents` | X-Admin-Key | Créer un incident |
 | `PATCH` | `/incidents/{id}` | X-Admin-Key | Mettre à jour le statut d'un incident |
 | `POST` | `/incidents/{id}/updates` | X-Admin-Key | Ajouter un message de mise à jour |
@@ -47,8 +47,8 @@ if (!$this->requireAdmin($request)) {
 ```
 
 **Pourquoi `V::secret()` et non `=== $key` :**
-- `===` court-circuite : le timing varie selon la longueur de correspondance → oracle de timing
-- `hash_equals()` est en temps constant quel que soit l'endroit où les chaînes diffèrent
+- `===` court-circuite : la durée d'exécution varie selon le nombre de caractères qui correspondent → oracle de timing
+- `hash_equals()` s'exécute en temps constant quel que soit l'endroit où les chaînes diffèrent
 - La garde `$expected !== ''` empêche d'accepter accidentellement des clés vides
 
 ---
@@ -74,7 +74,7 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 
 **Pourquoi le contrôle strict de l'enum est important :**
 - Sans lui, des chaînes arbitraires atteignent la DB
-- Les vecteurs d'injection SQL via `ORDER BY status` sont bloqués
+- Avec lui, les vecteurs d'injection SQL via `ORDER BY status` sont bloqués
 - La liste blanche est constituée des cas de l'enum lui-même — toujours synchronisée
 
 ---
@@ -111,8 +111,8 @@ if ($incident->status->isResolved()) {
 
 **Pourquoi 409 (Conflict) et non 422 (Unprocessable) :**
 - La requête est syntaxiquement valide
-- Le conflit est avec l'état actuel de la ressource
-- 409 communique "requête valide, mauvais timing"
+- Le conflit porte sur l'état actuel de la ressource
+- 409 signifie "requête valide, mauvais moment"
 
 ---
 
@@ -145,7 +145,7 @@ public function updateIncidentStatus(int $id, IncidentStatus $status): ?Incident
 }
 ```
 
-Le timestamp `resolved_at` est défini côté serveur — jamais depuis le body de la requête.
+Le timestamp `resolved_at` est défini côté serveur — jamais à partir du body de la requête.
 
 ---
 
@@ -216,10 +216,10 @@ PHP CS Fixer — propre
 |---|---|
 | Auth par clé admin | `V::secret()` — `hash_equals()` en temps constant, protège contre la clé vide |
 | Validation d'enum | `V::enum($raw, EnumClass::class)` — retourne l'enum typé ou null |
-| Garde de transition | Vérifier l'état actuel avant d'appliquer le changement — 409 pour résolu |
+| Garde de transition | Vérifier l'état actuel avant d'appliquer le changement — 409 si l'incident est résolu |
 | `resolved_at` | Timestamp défini côté serveur, jamais depuis le body de la requête |
 | IDs entiers | `ctype_digit()` + garde `> 0` — rejette chaînes, négatifs, zéro |
 | Lecture publique | Pas d'auth pour les endpoints GET — les pages de statut sont censées être publiques |
-| Historique immuable | Les mises à jour d'incident sont en append-only — pas d'édition/suppression |
+| Historique immuable | Les mises à jour d'incident sont en ajout seul (append-only) — ni modification ni suppression |
 
 Exemple complet : [`../NENE2-FT/statuslog/`](https://github.com/hideyukiMORI/NENE2-examples) dans le dépôt d'exemples.

@@ -1,7 +1,7 @@
 # PIN 認証・ロックアウト
 
-> **FT reference**: FT252 (`NENE2-FT/pinverifylog`) — PIN Verification with Lockout
-> **ATK**: FT252 — cracker-mindset attack test (ATK-01 through ATK-12)
+> **FT リファレンス**: FT252 (`NENE2-FT/pinverifylog`) — PIN 認証とロックアウト
+> **ATK**: FT252 — クラッカー視点の攻撃テスト（ATK-01〜ATK-12）
 
 6桁 PIN のブルートフォース防止・タイミング攻撃対策・管理者ロック解除の実装ガイド。
 HMAC-SHA256 ハッシュ保存・定数時間比較・試行回数ロックアウトを解説する。
@@ -17,7 +17,7 @@ HMAC-SHA256 ハッシュ保存・定数時間比較・試行回数ロックア�
 
 ## エンドポイント
 
-| Method | Path | 認証 | 説明 |
+| メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
 | `POST` | `/pins` | `X-Admin-Key` | PIN 作成 |
 | `POST` | `/pins/{id}/verify` | — | PIN 検証 |
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS pin_attempts (
 );
 ```
 
-ポジション: `locked_until` を ISO 8601 文字列として保存し、現在時刻と文字列比較（`$lockedUntil > $now`）でロック状態を判定する。変換コストなし。
+ポイント: `locked_until` を ISO 8601 文字列として保存し、現在時刻と文字列比較（`$lockedUntil > $now`）でロック状態を判定する。変換コストなし。
 
 ## HMAC-SHA256 PIN ハッシュ
 
@@ -129,7 +129,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-`adminKey` が空文字の場合は無条件で `false`（環境変数未設定でオープン管理者になるのを防ぐ）。
+`adminKey` が空文字列の場合は無条件で `false` を返す（環境変数が未設定のとき、誰でも管理者として操作できてしまうのを防ぐ）。
 
 ## ID バリデーション（VULN-A / ATK-07）
 
@@ -148,7 +148,7 @@ private function resolveId(ServerRequestInterface $request): ?int
 }
 ```
 
-`strlen($raw) > 18` で 64-bit 整数オーバーフローを防ぐ（`PHP_INT_MAX` は 19桁だが安全マージン）。
+`strlen($raw) > 18` で 64-bit 整数オーバーフローを防ぐ（`PHP_INT_MAX` は 19 桁だが、安全マージンを取って 18 桁までに制限する）。
 
 ## PIN バリデーション（VULN-D）
 
@@ -230,15 +230,15 @@ public function toAdminArray(): array
 |---|---|---|
 | ブルートフォース | ATK-01 | `max_attempts` 上限 → `locked_until` で 5分ロック |
 | タイミング攻撃（PIN） | ATK-02 / VULN-E | `hash_equals()` 定数時間比較 |
-| 管理者キー bypass | ATK-03 / VULN-H | `adminKey = ''` → false（fail-closed） |
+| 管理者キーのバイパス | ATK-03 / VULN-H | `adminKey = ''` → false（fail-closed） |
 | ID 列挙 | ATK-04 | 存在しない ID は 404（情報漏洩なし） |
-| SQL インジェクション（PIN 値） | ATK-05 / VULN-B | `ctype_digit` で数字のみ通過 → PDO prepared statement |
+| SQL インジェクション（PIN 値） | ATK-05 / VULN-B | `ctype_digit` で数字のみ通過 → PDO のプリペアドステートメント |
 | SQL インジェクション（ID） | ATK-06 / VULN-B | `ctype_digit + strlen > 18` ガード → 422 |
 | 整数オーバーフロー | ATK-07 / VULN-A / VULN-J | `strlen > 18` ガード |
-| ロックアウト bypass | ATK-08 | ロック確認は試行前・DB 永続化 |
-| アンロック後再攻撃 | ATK-09 | unlock 後 attempts = 0 リセット（正常動作） |
+| ロックアウトのバイパス | ATK-08 | ロック確認は試行前・DB 永続化 |
+| ロック解除後の再攻撃 | ATK-09 | ロック解除後に attempts を 0 にリセット（正常動作） |
 | ボディインジェクション | ATK-10 / VULN-I | 明示的フィールドのみ受け付け |
-| 管理者キータイミング | ATK-11 | `hash_equals()` 定数時間比較 |
+| タイミング攻撃（管理者キー） | ATK-11 | `hash_equals()` 定数時間比較 |
 | BIDI/Unicode ラベル | ATK-12 / VULN-L | `mb_strlen` で長さチェック、保存は PDO で安全 |
 | ReDoS | VULN-D | `ctype_digit()` で O(n)、正規表現なし |
 | 型混乱 | VULN-G | `!is_string($pin)` チェック |
@@ -248,7 +248,7 @@ public function toAdminArray(): array
 
 ## 関連ガイド
 
-- [アカウントロックアウト](account-lockout.md) — per-account 失敗カウント・423 設計
+- [アカウントロックアウト](account-lockout.md) — アカウントごとの失敗回数カウント・423 の設計
 - [OTP 認証システム](otp-authentication.md) — 同様のロックアウトパターン（最新 OTP のみ有効）
-- [Webhook シグネチャ検証](webhook-signature.md) — `hash_equals()` パターン
+- [Webhook 署名検証](webhook-signature.md) — `hash_equals()` パターン
 - [数値認証コード](numeric-verification-code.md) — 6桁コードの生成・検証フロー

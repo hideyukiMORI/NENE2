@@ -2,7 +2,7 @@
 
 **FT179 — isolationlog**
 
-Prévenir les fuites de données cross-tenant dans les APIs multi-tenant —
+Ce guide montre comment prévenir les fuites de données cross-tenant dans les APIs multi-tenant :
 requêtes SQL scopées, identité basée sur les en-têtes, et prévention d'injection dans le body.
 
 ---
@@ -10,7 +10,7 @@ requêtes SQL scopées, identité basée sur les en-têtes, et prévention d'inj
 ## La menace : IDOR cross-tenant
 
 Dans un système multi-tenant, chaque ressource appartient à un tenant.
-Un attaquant qui contrôle un compte tenant sonde les IDs d'autres tenants :
+Un attaquant qui contrôle un compte tenant sonde des IDs appartenant à d'autres tenants :
 
 ```
 GET /notes/42          X-Tenant-Id: 2   ← l'attaquant est le tenant 2
@@ -18,7 +18,7 @@ GET /notes/42          X-Tenant-Id: 2   ← l'attaquant est le tenant 2
 ```
 
 Si le serveur retourne la note, l'attaquant a lu les données d'un autre tenant —
-une **Insecure Direct Object Reference (IDOR)** à la frontière tenant.
+une **Insecure Direct Object Reference (IDOR)** à la frontière entre tenants.
 
 ---
 
@@ -36,7 +36,7 @@ Ne jamais interroger par ID seul. Toujours ajouter `AND tenant_id = ?` :
 'SELECT * FROM notes WHERE id = ? AND tenant_id = ?'
 ```
 
-Cela retourne `null` pour l'accès cross-tenant, qui devient un 404.
+Cela retourne `null` pour un accès cross-tenant, ce qui se traduit par un 404.
 L'attaquant n'apprend rien sur la note 42 — pas même si elle existe.
 
 ### 2. Les requêtes de liste sont toujours scopées
@@ -77,10 +77,10 @@ private function resolveTenantUser(ServerRequestInterface $request): array
 `V::userId()` rejette :
 - La chaîne vide (`ctype_digit('') === false`)
 - Zéro (`id <= 0`)
-- Les négatifs (`'-'` échoue `ctype_digit`)
-- Les chaînes flottantes (`'1.5'` échoue `ctype_digit`)
-- Le débordement de 20+ chiffres (garde strlen > 18)
-- Les tentatives d'injection SQL (`'1 OR 1=1'` échoue `ctype_digit`)
+- Les négatifs (`'-'` échoue au test `ctype_digit`)
+- Les chaînes représentant un flottant (`'1.5'` échoue au test `ctype_digit`)
+- Les débordements : 19 chiffres ou plus (garde strlen > 18)
+- Les tentatives d'injection SQL (`'1 OR 1=1'` échoue au test `ctype_digit`)
 
 ---
 
@@ -123,9 +123,9 @@ dans la table tenants, rompant l'intégrité référentielle.
 
 ## Liste de vérification d'attaques (ATK-01 à ATK-12)
 
-| # | Test | Attente |
+| # | Test | Résultat attendu |
 |---|------|---------|
-| ATK-01 | Pas d'en-têtes auth | 401 |
+| ATK-01 | Aucun en-tête d'authentification | 401 |
 | ATK-02 | GET cross-tenant (IDOR) | 404 — la note existe mais pas pour ce tenant |
 | ATK-03 | X-Tenant-Id : `"1"`, `1.5`, `+1`, `1 OR 1=1` | 401 — V::userId rejette |
 | ATK-04 | Body POST contient `tenant_id: 99` | 201 — tenant_id du body ignoré |
@@ -135,16 +135,16 @@ dans la table tenants, rompant l'intégrité référentielle.
 | ATK-08 | Création de tenant sans X-Admin-Key | 401 |
 | ATK-09 | Mauvais X-Admin-Key | 401 |
 | ATK-10 | Note pour un ID de tenant inexistant | 422 |
-| ATK-11 | Liste : T1 voit uniquement les notes T1, pas T2 | Imposé par SQL WHERE tenant_id |
+| ATK-11 | Liste : T1 voit uniquement ses propres notes, pas celles de T2 | Imposé par SQL WHERE tenant_id |
 | ATK-12 | `?limit=-1`, `?limit=10.5`, limit 20 chiffres | 422 — gardes V::queryInt |
 
 ---
 
 ## Stratégie de réponse : 404 et non 403
 
-Quand un IDOR cross-tenant est détecté, retourner **404** — pas 403 Forbidden.
+En cas de tentative d'accès cross-tenant, retourner **404** — pas 403 Forbidden.
 
-- `403` fait fuiter l'existence : "la ressource existe mais vous ne pouvez pas y accéder"
-- `404` ne révèle rien : "pas de telle ressource pour ce tenant"
+- `403` révèle l'existence de la ressource : "la ressource existe mais vous ne pouvez pas y accéder"
+- `404` ne révèle rien : "cette ressource n'existe pas pour ce tenant"
 
-Cela prévient les attaques d'énumération de tenant.
+Cela empêche les attaquants d'énumérer les ressources des autres tenants.

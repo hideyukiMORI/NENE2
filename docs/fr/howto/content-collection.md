@@ -21,7 +21,7 @@ Explique la visibilité, la prévention IDOR (existence non divulguée), l'ajout
 | `PUT` | `/collections/{id}` | Modifier le nom et la visibilité |
 | `DELETE` | `/collections/{id}` | Supprimer une collection |
 | `POST` | `/collections/{id}/items` | Ajouter un article (idempotent) |
-| `DELETE` | `/collections/{id}/items/{articleId}` | Supprimer un article |
+| `DELETE` | `/collections/{id}/items/{articleId}` | Retirer un article de la collection |
 
 ## Conception de la base de données
 
@@ -51,7 +51,7 @@ CREATE TABLE collection_items (
 ## Pattern d'existence non divulguée (prévention IDOR)
 
 L'accès à une collection privée retourne **404** et non 403.
-Retourner 403 révèlerait l'information "existe mais vous n'avez pas les droits".
+Retourner 403 révélerait que la collection existe mais que l'appelant n'a pas les droits.
 
 ```php
 if (!$isOwner && !$isPublic) {
@@ -124,4 +124,4 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Pour GET, la réponse 404/200 est déterminée par la combinaison public/privé et propriété — 403 n'est jamais utilisé.
+Pour GET, la réponse 404/200 dépend à la fois de la visibilité (publique ou privée) et de la propriété de la collection — 403 n'est jamais utilisé.

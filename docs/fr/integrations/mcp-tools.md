@@ -1,28 +1,28 @@
 # Politique d'intégration des outils MCP
 
-Les outils MCP de NENE2 doivent exposer les fonctionnalités applicatives via des frontières documentées, pas des raccourcis cachés vers la base de données ou le système de fichiers.
+Les outils MCP de NENE2 doivent exposer les fonctionnalités applicatives via des frontières documentées, et non via des raccourcis cachés vers la base de données ou le système de fichiers.
 
 ## Position
 
-L'intégration MCP est une couche d'intégration orientée API.
+MCP est une couche d'intégration orientée API. L'orientation de NENE2 en matière de livraison assistée par LLM est décrite dans `docs/integrations/llm-delivery-starter.md`.
 
-Direction par défaut :
+Orientation par défaut :
 
-- Dériver la forme des outils depuis OpenAPI lorsque c'est pratique
+- Dériver autant que possible la forme des outils à partir d'OpenAPI
 - Commencer par des outils d'inspection en lecture seule, puis ajouter des outils d'écriture avec des contrôles d'authentification explicites
 - Séparer les outils de développement local des outils de production
-- Exiger une autorisation et une politique d'audit explicites avant les outils de mutation
+- Exiger une politique explicite d'autorisation et d'audit avant d'ajouter des outils de modification
 - Éviter l'accès direct à la base de données depuis les outils MCP par défaut
 
 ## Sources des outils
 
 Sources recommandées pour les définitions d'outils :
 
-- Opérations OpenAPI d'API JSON publiques
+- Opérations OpenAPI des API JSON publiques
 - Services applicatifs documentés pour les outils internes n'utilisant pas HTTP
-- Commandes de maintenance explicites pour les workflows locaux uniquement
+- Commandes de maintenance explicites pour les workflows exclusivement locaux
 
-Évitez de créer des comportements MCP-only qui ne peuvent pas être exécutés et vérifiés via les frontières applicatives normales.
+Évitez de créer des comportements propres à MCP qui ne peuvent être ni exécutés ni vérifiés via les frontières applicatives normales.
 
 ## Catalogue
 
@@ -34,13 +34,13 @@ Il contient des métadonnées d'outils correspondant aux opérations OpenAPI liv
 docker compose run --rm app composer mcp
 ```
 
-`composer check` inclut cette validation.
+`composer check` inclut cette validation. L'orientation retenue pour la génération du catalogue est décrite dans `docs/integrations/openapi-to-mcp-catalog.md`.
 
 ## Niveaux de sécurité
 
-Chaque outil MCP doit être classifié avant implémentation :
+Chaque outil MCP doit être classé avant son implémentation :
 
-- `read` : retourne sans modifier l'état applicatif
+- `read` : retourne l'état applicatif sans le modifier
 - `write` : modifie l'état applicatif
 - `admin` : modifie la configuration, les permissions, la rétention de données ou l'état opérationnel
 - `destructive` : supprime des données ou effectue des opérations irréversibles
@@ -51,17 +51,17 @@ Le catalogue MCP local livré inclut déjà des outils `write` protégés par JW
 
 Les outils `write`, `admin` et `destructive` nécessitent :
 
-- Comportement d'authentification et autorisation documenté
+- Comportement d'authentification et d'autorisation documenté
 - Champs d'audit/journalisation
 - Propagation du request id
 - Comportement de confirmation explicite pour les actions destructives
 - Tests couvrant les échecs et les frontières de permissions
 
-Les frontières de clés API et jetons sont définies dans `docs/development/authentication-boundary.md`.
+Les frontières relatives aux clés d'API et aux jetons sont définies dans `docs/development/authentication-boundary.md`.
 
 ## Outils de développement local
 
-Les outils MCP locaux uniquement aident les agents à inspecter l'application de développement, mais leur portée doit être clairement limitée.
+Les outils MCP exclusivement locaux peuvent aider les agents à inspecter l'application de développement, mais leur portée doit rester clairement limitée. Les recommandations d'intégration du serveur MCP local se trouvent dans `docs/integrations/local-mcp-server.md` ; les commandes locales sûres sont documentées dans `docs/integrations/local-ai-commands.md`.
 
 Opérations autorisées pour les outils locaux :
 
@@ -72,31 +72,31 @@ Opérations autorisées pour les outils locaux :
 Opérations interdites pour les outils locaux :
 
 - Lire les secrets `.env`
-- Contourner l'autorisation applicative d'une manière qui ressemble au comportement de production
-- Modifier la base de données en dehors des commandes de test ou migration documentées
-- Dépendre de la disposition privée du système de fichiers du développeur
+- Contourner l'autorisation applicative d'une manière qui pourrait être prise pour le comportement de production
+- Modifier la base de données en dehors des commandes de test ou de migration documentées
+- Dépendre de l'arborescence de fichiers personnelle d'un développeur
 
 ## Outils de production
 
-Les outils MCP de production doivent être conçus comme des fonctionnalités produit, pas des raccourcis de débogage.
+Les outils MCP de production doivent être conçus comme des fonctionnalités produit, et non comme des raccourcis de débogage.
 
 Avant d'activer un outil de production, documentez :
 
 - Propriétaire et objectif
-- Credentials ou portées requis
+- Identifiants ou portées requis
 - Environnements autorisés
 - Limites de débit ou mesures anti-abus
 - Champs d'audit
-- Chemin de rollback ou réparation pour les mutations échouées
+- Procédure de rollback ou de remédiation en cas d'échec d'une modification
 
 ## Alignement avec OpenAPI
 
-Lorsqu'un outil se mappe à une opération API HTTP :
+Lorsqu'un outil correspond à une opération d'API HTTP :
 
 - Utiliser le summary et le schéma de l'opération OpenAPI comme point de départ
 - Faire correspondre les noms de paramètres au contrat API
 - Conserver le comportement d'erreur Problem Details
-- Inclure le request id dans les logs et métadonnées retournées lorsque c'est utile
+- Inclure le request id dans les logs et dans les métadonnées retournées lorsque c'est utile (voir `docs/integrations/ai-debugging.md` pour le débogage assisté par IA)
 
 Si un outil nécessite une forme qui ne correspond pas à l'API actuelle, mettez d'abord à jour le contrat API ou documentez pourquoi une frontière de service interne est meilleure.
 
@@ -114,17 +114,17 @@ Si un paramètre de chemin OpenAPI est de type `integer` (ex. `{year}`, `{id}`),
 }
 ```
 
-Les clients LLM doivent envoyer les paramètres de chemin entiers comme nombres JSON, pas comme chaînes :
+Les clients LLM doivent envoyer les paramètres de chemin de type entier sous forme de nombres JSON, et non de chaînes :
 
 ```json
 {"name": "getItemsByYear", "arguments": {"year": 2026}}
 ```
 
-Envoyer une chaîne (`"2026"`) sera rejeté par la validation de l'adaptateur si le schéma spécifie `"type": "integer"`. Cela s'applique à tout paramètre de chemin dont le schéma OpenAPI utilise `type: integer` ou `type: number`.
+Une valeur de type chaîne (`"2026"`) sera rejetée par la validation de l'adaptateur si le schéma spécifie `"type": "integer"`. Cela s'applique à tout paramètre de chemin dont le schéma OpenAPI utilise `type: integer` ou `type: number`.
 
 ## Non-objectifs
 
 - Fournir des outils d'accès direct à la base de données de production comme premier jalon MCP.
-- Comportement métier MCP-only contournant les tests HTTP/API.
+- Introduire un comportement métier propre à MCP qui contourne les tests HTTP/API.
 - Stocker des credentials MCP dans le dépôt.
-- Exposer des outils destructifs avant que les politiques d'authentification, autorisation et audit existent.
+- Exposer des outils destructifs avant que des politiques d'authentification, d'autorisation et d'audit soient en place.

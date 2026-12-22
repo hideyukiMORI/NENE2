@@ -2,8 +2,8 @@
 
 > **FT リファレンス**: FT241 (`NENE2-FT/projtrack`) — プロジェクト・タスク管理 API
 
-タスクがプロジェクトに属する 2 レベルのネストされたリソース API を実演します。
-親存在バリデーション、`array_key_exists()` を使った選択的 PATCH 更新、CHECK 制約を使ったステータス許可リスト、整数としての優先度、DELETE レスポンスでの `204 No Content` を含みます。
+タスクがプロジェクトに属する 2 階層にネストしたリソース API の実装例を示します。
+親リソースの存在確認、`array_key_exists()` を使った選択的 PATCH 更新、CHECK 制約を使ったステータス許可リスト、整数としての優先度、DELETE レスポンスでの `204 No Content` を含みます。
 
 ---
 
@@ -14,7 +14,7 @@
 | `GET` | `/projects` | プロジェクト一覧（ページネーション） |
 | `POST` | `/projects` | プロジェクトを作成する |
 | `GET` | `/projects/{id}` | 単一プロジェクトを取得する |
-| `DELETE` | `/projects/{id}` | プロジェクトを削除する（タスクにカスケード） |
+| `DELETE` | `/projects/{id}` | プロジェクトを削除する（タスクも連鎖削除） |
 | `GET` | `/projects/{projectId}/tasks` | プロジェクトのタスク一覧（ページネーション、フィルタリング可） |
 | `POST` | `/projects/{projectId}/tasks` | プロジェクト内にタスクを作成する |
 | `GET` | `/projects/{projectId}/tasks/{taskId}` | 単一タスクを取得する |
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 ```
 
-`status` は `CHECK(status IN (...))` で DB レベルにも制約があり、無効な値が紛れ込まないセーフティネットとなっています。`ON DELETE CASCADE` はプロジェクトを削除すると全タスクが自動削除されることを意味します。`priority` のデフォルトは `0` で、高い値が先にソートされます。
+`status` は `CHECK(status IN (...))` により DB レベルでも制約されており、無効な値が紛れ込むのを防ぐセーフティネットになっています。`ON DELETE CASCADE` により、プロジェクトを削除すると、そのタスクもすべて自動的に削除されます。`priority` のデフォルトは `0` で、値が大きいほど先に並びます。
 
 ---
 
@@ -91,9 +91,9 @@ public function findByProjectAndId(int $projectId, int $taskId): Task
 
 ## PATCH: `array_key_exists()` を使った選択的フィールド更新
 
-`PATCH /projects/{projectId}/tasks/{taskId}` は `title`、`status`、`priority` の任意のサブセットを受け付けます。リクエストボディに存在しないフィールドは保持されます。
+`PATCH /projects/{projectId}/tasks/{taskId}` は `title`、`status`、`priority` の任意のサブセットを受け付けます。リクエストボディに含まれないフィールドは、元の値が保持されます。
 
-`isset()` は「キーが存在しない」と「キーが存在して null」を区別できません。PATCH セマンティクスには `array_key_exists()` が正しいツールです:
+`isset()` は「キーが存在しない」と「キーが存在して null」を区別できません。PATCH セマンティクスには `array_key_exists()` が適しています:
 
 ```php
 $title    = null;
@@ -178,7 +178,7 @@ if (!is_string($body['status']) || !in_array($body['status'], $validStatuses, tr
 }
 ```
 
-`in_array(..., true)` — 厳密比較 — 値が許可された状態の 1 つと等しい文字列であることを確認します。DB の `CHECK` 制約が第 2 の防御層を提供しますが、アプリケーションレベルのチェックにより生の DB エラーではなく意味のあるエラーメッセージを持つ構造化された `422` が得られます。
+厳密比較の `in_array(..., true)` により、値が許可された状態のいずれかと等しい文字列であることを保証します。DB の `CHECK` 制約が第 2 の防御層を提供しますが、アプリケーションレベルでもチェックすることで、生の DB エラーではなく、わかりやすいエラーメッセージを含む構造化された `422` を返せます。
 
 ---
 
@@ -197,7 +197,7 @@ if ($status !== null && !in_array($status, $validStatuses, true)) {
 }
 ```
 
-`QueryStringParser::string()` はパラメーターが存在しない場合 `null` を返します — フィルターは適用されません。無効な値はリストを黙って空で返すのではなく `422 Unprocessable Entity` を返します。
+`QueryStringParser::string()` はパラメーターが存在しない場合 `null` を返すため、フィルターは適用されません。無効な値に対しては、黙って空のリストを返すのではなく `422 Unprocessable Entity` を返します。
 
 リポジトリは WHERE 句を動的に構築します:
 
@@ -253,7 +253,7 @@ public function delete(int $projectId, int $taskId): void
 }
 ```
 
-タスクが存在しない（または別のプロジェクトに属する）場合、DELETE が実行される前に `TaskNotFoundException` がスローされ → `404 Not Found` になります。
+タスクが存在しない（または別のプロジェクトに属する）場合、DELETE が実行される前に `TaskNotFoundException` がスローされ、クライアントには `404 Not Found` が返されます。
 
 ---
 
@@ -261,20 +261,20 @@ public function delete(int $projectId, int $taskId): void
 
 | ビルトイン | 目的 |
 |---|---|
-| `PaginationQueryParser::parse()` | 安全なデフォルト付きで `?limit=` と `?offset=` を読み取る |
+| `PaginationQueryParser::parse()` | `?limit=` と `?offset=` を安全なデフォルト値付きで読み取る |
 | `PaginationResponse` | `{ items, total, limit, offset }` エンベロープを生成する |
 | `ValidationException` / `ValidationError` | `errors` 配列付きの構造化された `422` |
 | `QueryStringParser::string()` | 名前付きクエリ文字列パラメーターを読み取り、存在しない場合は `null` を返す |
 | `JsonRequestBodyParser::parse()` | JSON ボディをデコードする |
 | `JsonResponseFactory::create()` | JSON レスポンスをエンコードする |
 | `JsonResponseFactory::createEmpty()` | ボディなしレスポンスを生成する（例: `204`） |
-| `Router::PARAMETERS_ATTRIBUTE` | リクエストからパスパラメーターを取得する |
+| `Router::PARAMETERS_ATTRIBUTE` | パスパラメーターの取得に使うリクエスト属性キー |
 
 ---
 
 ## 関連ハウツー
 
 - [`note-management-ownership.md`](note-management-ownership.md) — `WHERE id = ? AND owner_id = ?` を使った IDOR 防止
-- [`contact-management.md`](contact-management.md) — 多対多アソシエーション、検索フィルタリング
+- [`contact-management.md`](contact-management.md) — 多対多の関連、検索フィルタリング
 - [`document-versioning.md`](document-versioning.md) — `is_current` フラグを使った追記のみのバージョニング
 - [`scheduled-reminders.md`](scheduled-reminders.md) — V::userId() ヘッダーバリデーションパターン

@@ -30,7 +30,7 @@ public const array SORT_DIRS    = ['asc', 'desc'];
 $sql = "SELECT * FROM articles ORDER BY {$sortCol} {$sortDir} LIMIT ?";
 ```
 
-allowlist の値はあなたが制御する**ハードコードされた文字列**です。それらの値のみが SQL に到達します。
+allowlist の値は、開発者が管理する**ハードコードされた文字列**です。それらの値のみが SQL に到達します。
 
 ---
 
@@ -144,15 +144,15 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ## 重要なポイント
 
-1. **PSR-7 の後に `rawurldecode()` しない**: PSR-7 の `getQueryParams()` はすでにクエリ文字列を一度デコードします。再度 `rawurldecode()` を呼び出すと二重エンコードされた値が allowlist チェックを通り抜けることがあります。
+1. **PSR-7 の後に `rawurldecode()` しない**: PSR-7 の `getQueryParams()` はすでにクエリ文字列を一度デコードしています。再度 `rawurldecode()` を呼び出すと二重エンコードされた値が allowlist チェックを通り抜けることがあります。
 
 2. **`in_array($value, $allowlist, true)`**: 3 番目の引数 `true` は厳密な（型安全な）比較を有効にします。これがないと、PHP が文字列を整数に型変換するため `in_array(0, ['id', 'created_at'])` は `true` を返します。
 
-3. **大文字小文字区別チェック**: カラム名は小文字であり正確にマッチされるべきです。allowlist チェックの前に `strcasecmp` や `strtolower` を使わないでください — `CREATED_AT` は信頼の観点から `created_at` と同じトークンではありません。
+3. **大文字小文字区別チェック**: カラム名は小文字とし、完全一致で照合すべきです。allowlist チェックの前に `strcasecmp` や `strtolower` を使わないでください — `CREATED_AT` は信頼の観点から `created_at` と同じトークンではありません。
 
-4. **方向: `strtolower(trim())` は安全**: カラム名とは異なり、方向（`asc`/`desc`）は有効な値が 2 つだけです。allowlist 自体が網羅的で小文字のため、allowlist チェックの前にケースを正規化することは許容されます。
+4. **方向: `strtolower(trim())` は安全**: カラム名とは異なり、方向（`asc`/`desc`）は有効な値が 2 つだけです。allowlist 自体が網羅的で小文字のため、allowlist チェックの前に大文字小文字を正規化しても問題ありません。
 
-5. **契約を文書化する**: リポジトリメソッドはその入力を信頼することを文書化しなければなりません。呼び出し元は生のユーザー入力を渡してはいけません。
+5. **契約を文書化する**: リポジトリメソッドには、入力を信頼していることを明記しなければなりません。呼び出し元は生のユーザー入力を渡してはいけません。
 
 ---
 

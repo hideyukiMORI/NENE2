@@ -3,7 +3,7 @@
 ## 概要
 
 このガイドでは NENE2 を使って Payment Webhook 受信 API を実装する方法を説明します。
-HMAC-SHA256 署名検証・冪等処理（event_id UNIQUE 制約）・ステータス遷移ガードを提供します。
+HMAC-SHA256 署名検証・冪等処理（event_id UNIQUE 制約）・ステータス遷移ガードを扱います。
 
 ---
 
@@ -30,7 +30,7 @@ CREATE TABLE webhook_events (
 );
 ```
 
-`webhook_events.event_id` が**冪等処理**の核心。同じ event_id を 2 回受け取っても 1 回のみ処理する。
+`webhook_events.event_id` が**冪等処理**の核心です。同じ event_id を 2 回受け取っても、処理は 1 回しか行いません。
 
 ---
 
@@ -51,7 +51,7 @@ CREATE TABLE webhook_events (
                     ↘ failed
 ```
 
-遷移テーブルで管理:
+遷移テーブルで管理します:
 
 ```php
 private const array VALID_TRANSITIONS = [
@@ -61,7 +61,7 @@ private const array VALID_TRANSITIONS = [
 ];
 ```
 
-不正な遷移（failed → succeeded 等）は 409 Conflict を返す。
+不正な遷移（failed → succeeded 等）には 409 Conflict を返します。
 
 ---
 
@@ -69,7 +69,7 @@ private const array VALID_TRANSITIONS = [
 
 ### HMAC-SHA256 署名検証
 
-リクエストボディ全体を HMAC-SHA256 で検証する。Stripe 互換の `X-Webhook-Signature: sha256=<hex>` ヘッダーを使用:
+リクエストボディ全体を HMAC-SHA256 で検証します。Stripe 互換の `X-Webhook-Signature: sha256=<hex>` ヘッダーを使用します:
 
 ```php
 private function verifySignature(string $body, string $header): bool
@@ -83,11 +83,11 @@ private function verifySignature(string $body, string $header): bool
 }
 ```
 
-`hash_equals()` で定時間比較する。`===` や `strcmp()` は早期終了するため脆弱。
+`hash_equals()` で定数時間比較を行います。`===` や `strcmp()` は比較を途中で打ち切るため脆弱です。
 
 ### 冪等処理
 
-Webhook プロバイダーはリトライする。`event_id` で重複を排除:
+Webhook プロバイダーはリトライを行います。`event_id` で重複を排除します:
 
 ```php
 // 処理前に確認
@@ -109,12 +109,12 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 5. 200 processed を返す
 ```
 
-**署名検証を最初に行う**ことで、攻撃者が event_id テーブルを汚染できないようにする。
+**署名検証を最初に行う**ことで、攻撃者が event_id テーブルを汚染できないようにします。
 
 ### 不明なイベントタイプは 200 で返す
 
-プロバイダーが新しいイベントタイプを追加したとき、4xx を返すとリトライが発生する。
-不明なタイプは静かに 200 で返して記録する:
+プロバイダーが新しいイベントタイプを追加したとき、4xx を返すとリトライが発生します。
+不明なタイプにはエラーにせず 200 を返し、記録だけを残します:
 
 ```php
 // Unknown event type — acknowledge without processing
@@ -134,7 +134,7 @@ private function signedReq(string $path, array $body): ResponseInterface
 }
 ```
 
-`AppFactory::createSqlite($dbFile, self::SECRET)` で同じシークレットをアプリに渡す。
+`AppFactory::createSqlite($dbFile, self::SECRET)` で同じシークレットをアプリに渡します。
 
 ---
 

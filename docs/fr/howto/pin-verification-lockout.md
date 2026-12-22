@@ -1,18 +1,18 @@
 # Vérification PIN et blocage
 
 > **Référence FT** : FT252 (`NENE2-FT/pinverifylog`) — Vérification PIN avec blocage
-> **ATK** : FT252 — test d'attaque mentalité cracker (ATK-01 à ATK-12)
+> **ATK** : FT252 — test d'attaque dans la peau d'un cracker (ATK-01 à ATK-12)
 
-Guide d'implémentation de la prévention de brute force pour PIN à 6 chiffres, contre-mesures contre les attaques de timing, et déblocage administrateur.
+Guide d'implémentation de la prévention du brute force pour les PIN à 6 chiffres, des contre-mesures contre les attaques de timing et du déblocage par l'administrateur.
 Explique le stockage par hash HMAC-SHA256, la comparaison à temps constant et le blocage par comptage d'échecs.
 
-**Sécurité validée par FT192** : VULN-A~L tous Pass / ATK-01~12 tous Pass.
+**Sécurité validée par FT192** : VULN-A à VULN-L tous Pass / ATK-01 à ATK-12 tous Pass.
 
 ## Vue d'ensemble
 
 - L'administrateur crée un PIN (stockage par hash HMAC-SHA256 — pas de stockage en clair)
-- L'utilisateur vérifie le PIN (blocage à partir d'un nombre maximum d'échecs)
-- L'administrateur débloque
+- L'utilisateur vérifie le PIN (blocage une fois le nombre maximal d'échecs atteint)
+- L'administrateur débloque le PIN
 - L'historique des tentatives est enregistré comme journal d'audit
 
 ## Endpoints
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS pin_attempts (
 
 ## Hash HMAC-SHA256 du PIN
 
-Le PIN n'est pas stocké en clair mais haché avec HMAC-SHA256. Mélanger une clé secrète côté serveur (`$hmacSecret`) rend le brute force difficile en cas de fuite DB :
+Le PIN n'est pas stocké en clair mais haché avec HMAC-SHA256. L'ajout d'une clé secrète côté serveur (`$hmacSecret`) rend le brute force difficile en cas de fuite DB :
 
 ```php
 private function hashPin(string $pin): string
@@ -62,7 +62,7 @@ private function hashPin(string $pin): string
 
 ## Comparaison à temps constant (VULN-E / ATK-02)
 
-`===` court-circuite pendant la comparaison d'octets, permettant de deviner le hash correct par attaque de timing. `hash_equals()` compare toujours tous les octets :
+`===` court-circuite pendant la comparaison d'octets, ce qui permet de deviner le hash correct par attaque de timing. `hash_equals()` compare toujours tous les octets :
 
 ```php
 // ❌ Dangereux : devinable par attaque de timing
@@ -112,7 +112,7 @@ public function verify(int $id, string $pin): string
 }
 ```
 
-**Important** : Vérifier le blocage avant la tentative. Si on vérifie après, la dernière tentative qui atteint l'état de blocage pourrait passer.
+**Important** : Vérifier le blocage avant la tentative. Si on vérifie après, la dernière tentative, celle qui déclenche le blocage, pourrait passer.
 
 ## Clé admin fail-closed (VULN-H / ATK-03)
 
@@ -230,25 +230,25 @@ public function toAdminArray(): array
 |--------|-----------|--------------|
 | Brute force | ATK-01 | Limite `max_attempts` → blocage 5 min avec `locked_until` |
 | Attaque de timing (PIN) | ATK-02 / VULN-E | Comparaison à temps constant `hash_equals()` |
-| Contournement clé admin | ATK-03 / VULN-H | `adminKey = ''` → false (fail-closed) |
+| Contournement de la clé admin | ATK-03 / VULN-H | `adminKey = ''` → false (fail-closed) |
 | Énumération d'IDs | ATK-04 | ID inexistant → 404 (pas de fuite d'information) |
-| Injection SQL (valeur PIN) | ATK-05 / VULN-B | `ctype_digit` ne laisse passer que les chiffres → PDO prepared statement |
+| Injection SQL (valeur PIN) | ATK-05 / VULN-B | `ctype_digit` ne laisse passer que les chiffres → requête préparée PDO |
 | Injection SQL (ID) | ATK-06 / VULN-B | Garde `ctype_digit + strlen > 18` → 422 |
 | Dépassement d'entier | ATK-07 / VULN-A / VULN-J | Garde `strlen > 18` |
 | Contournement du blocage | ATK-08 | Vérification du blocage avant la tentative, persistance DB |
 | Nouvelle attaque après déblocage | ATK-09 | Remise à 0 de `attempts` après déblocage (comportement normal) |
-| Injection de corps | ATK-10 / VULN-I | N'accepter que les champs explicites |
+| Injection via le corps de la requête | ATK-10 / VULN-I | N'accepter que les champs explicites |
 | Timing de la clé admin | ATK-11 | Comparaison à temps constant `hash_equals()` |
 | Labels BIDI/Unicode | ATK-12 / VULN-L | Vérification de longueur avec `mb_strlen`, stockage sûr avec PDO |
 | ReDoS | VULN-D | `ctype_digit()` O(n), pas de regex |
 | Confusion de type | VULN-G | Vérification `!is_string($pin)` |
-| Dépassement de max_attempts | VULN-F | Vérification de plage 1~20 |
+| Dépassement de max_attempts | VULN-F | Vérification de la plage 1 à 20 |
 | SSRF | VULN-K | Pas de communication HTTP externe (N/A) |
 | Path traversal | VULN-C | Pas d'opérations sur fichiers (N/A) |
 
 ## Guides associés
 
-- [Blocage de compte](account-lockout.md) — comptage d'échecs par compte, conception 423
+- [Blocage de compte](account-lockout.md) — comptage d'échecs par compte, conception de la réponse 423
 - [Système d'authentification OTP](otp-authentication.md) — pattern de blocage similaire (seul le dernier OTP est valide)
 - [Vérification de signature Webhook](webhook-signature.md) — pattern `hash_equals()`
 - [Code de vérification numérique](numeric-verification-code.md) — flux de génération/vérification de code à 6 chiffres

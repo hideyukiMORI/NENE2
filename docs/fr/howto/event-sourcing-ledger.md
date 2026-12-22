@@ -23,7 +23,7 @@ CREATE TABLE events (
 );
 ```
 
-`events` est append-only. Il n'y a pas de `UPDATE` ou `DELETE` sur les événements. Chaque dépôt ou retrait ajoute une nouvelle ligne.
+`events` est append-only. Il n'y a ni `UPDATE` ni `DELETE` sur les événements. Chaque dépôt ou retrait ajoute une nouvelle ligne.
 
 ## Endpoints
 
@@ -86,7 +86,7 @@ if ($amount > $balance) {
 $this->repo->appendEvent($id, 'AccountWithdrawn', ['amount' => $amount], date('c'));
 ```
 
-Rejouer le solde avant d'accepter un retrait. La vérification du découvert se fait au niveau applicatif — pas dans les contraintes DB (la ligne d'événement n'a pas de notion de "solde après").
+Rejouer le solde avant d'accepter un retrait. La vérification du découvert se fait au niveau applicatif — et non via des contraintes DB (la ligne d'événement n'a pas de notion de "solde après").
 
 ## Isolation des comptes
 
@@ -100,7 +100,7 @@ Chaque compte a son propre `aggregate_id`. `replayBalance()` filtre par `aggrega
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker une colonne `balance` plutôt que rejouer | L'état mutable peut se désynchroniser ; les événements sont la vérité |
+| Stocker une colonne `balance` plutôt que de rejouer les événements | L'état mutable peut se désynchroniser ; les événements sont la vérité |
 | Autoriser la suppression d'événements | Supprimer des événements rend le calcul du solde incorrect rétroactivement |
 | Accepter un `amount` flottant | Les montants fractionnaires dans le payload corrompent le rejeu en nombres entiers |
 | Pas de vérification de découvert au niveau applicatif | Solde négatif possible car les événements n'ont pas de contrainte de solde |

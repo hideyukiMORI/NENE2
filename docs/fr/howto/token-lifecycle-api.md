@@ -4,7 +4,7 @@
 >
 > **Évaluation ATK** : ATK-01 à ATK-12 inclus à la fin de ce document.
 
-Démontre un système de tokens API scopés : émettre des tokens pour un utilisateur, les lister/révoquer, et vérifier un token brut au moment de l'accès. Les tokens sont stockés uniquement sous forme de hashes SHA-256 — le texte brut est retourné une fois à l'émission et jamais stocké.
+Ce guide présente un système de tokens API à portée limitée : émettre des tokens pour un utilisateur, les lister/révoquer, et vérifier un token brut au moment de l'accès. Les tokens sont stockés uniquement sous forme de hashes SHA-256 — le texte brut est retourné une fois à l'émission et jamais stocké.
 
 ---
 
@@ -31,7 +31,7 @@ CREATE TABLE tokens (
 ```
 
 Choix de conception clés :
-- `token_hash UNIQUE` — empêche l'émission accidentelle de doublons ; également la clé de recherche lors de la vérification
+- `token_hash UNIQUE` — empêche l'émission accidentelle de doublons ; sert aussi de clé de recherche lors de la vérification
 - `CHECK (scope IN (...))` — application de l'enum de portée au niveau DB
 - `revoked_at TEXT` — révocation douce ; `NULL` signifie actif, non-NULL signifie révoqué
 
@@ -112,7 +112,7 @@ if ($scope === null) {
 }
 ```
 
-La contrainte `CHECK` en DB fournit une deuxième couche d'application.
+La contrainte `CHECK` en DB fournit une deuxième couche de contrôle.
 
 ---
 
@@ -128,7 +128,7 @@ if ($actorId !== $userId) {
 }
 ```
 
-La révocation vérifie également que le token appartient à `userId`, pas seulement n'importe quel token :
+La révocation vérifie également que le token appartient à `userId`, et pas seulement qu'il existe :
 
 ```php
 if ($token['user_id'] !== $userId) {
@@ -167,85 +167,85 @@ if ($token['revoked']) {
 
 ### ATK-01 — Rejeu de token après révocation 🚫 BLOCKED
 
-**Attack**: Révoquer un token, puis utiliser la même valeur de token brut sur `/tokens/verify`.
-**Result**: BLOCKED — `verifyToken()` consulte `revoked_at` dans la ligne ; un `revoked_at` non-NULL provoque `valid: false`. Le token révoqué n'est pas supprimé, il est donc bien trouvé, mais la réponse est `{valid: false}`.
+**Attaque** : Révoquer un token, puis utiliser la même valeur de token brut sur `/tokens/verify`.
+**Résultat** : BLOCKED — `verifyToken()` consulte `revoked_at` dans la ligne ; un `revoked_at` non-NULL provoque `valid: false`. Le token révoqué n'est pas supprimé, il est donc bien trouvé, mais la réponse est `{valid: false}`.
 
 ---
 
 ### ATK-02 — Devinette de token par force brute 🚫 BLOCKED
 
-**Attack**: Soumettre des chaînes hex aléatoires de 64 caractères à `/tokens/verify` dans l'espoir de faire correspondre un hash de token valide.
-**Result**: BLOCKED — les tokens sont `bin2hex(random_bytes(32))` = 256 bits d'entropie. La probabilité d'une devinette réussie est `1 / 2^256`. Pas de limitation de débit dans ce FT, mais l'entropie seule rend la force brute infaisable sur le plan informatique.
+**Attaque** : Soumettre des chaînes hex aléatoires de 64 caractères à `/tokens/verify` dans l'espoir de faire correspondre un hash de token valide.
+**Résultat** : BLOCKED — les tokens sont `bin2hex(random_bytes(32))` = 256 bits d'entropie. La probabilité d'une devinette réussie est `1 / 2^256`. Pas de limitation de débit dans ce FT, mais l'entropie seule rend la force brute irréalisable en pratique.
 
 ---
 
 ### ATK-03 — IDOR : accès à la liste de tokens d'un autre utilisateur 🚫 BLOCKED
 
-**Attack**: Définir `X-User-Id: 1` et demander `GET /users/2/tokens`.
-**Result**: BLOCKED — `actorId (1) !== userId (2)` → 403 Forbidden.
+**Attaque** : Définir `X-User-Id: 1` et demander `GET /users/2/tokens`.
+**Résultat** : BLOCKED — `actorId (1) !== userId (2)` → 403 Forbidden.
 
 ---
 
 ### ATK-04 — IDOR : révoquer le token d'un autre utilisateur 🚫 BLOCKED
 
-**Attack**: En tant qu'utilisateur 1, appeler `DELETE /users/2/tokens/{tokenId}`.
-**Result**: BLOCKED — le handler de route vérifie `actorId !== userId` → 403 avant de récupérer le token.
+**Attaque** : En tant qu'utilisateur 1, appeler `DELETE /users/2/tokens/{tokenId}`.
+**Résultat** : BLOCKED — le handler de route vérifie `actorId !== userId` → 403 avant de récupérer le token.
 
 ---
 
 ### ATK-05 — Révocation de token cross-propriétaire (ID de token partagé) 🚫 BLOCKED
 
-**Attack**: En tant qu'utilisateur 2, appeler `DELETE /users/2/tokens/{tokenId}` où `tokenId` appartient à l'utilisateur 1.
-**Result**: BLOCKED — après que la vérification IDOR passe (actorId = userId = 2), `findTokenById` retourne le token, puis `$token['user_id'] !== $userId` → 403. La double vérification de propriété empêche la révocation cross-utilisateur.
+**Attaque** : En tant qu'utilisateur 2, appeler `DELETE /users/2/tokens/{tokenId}` où `tokenId` appartient à l'utilisateur 1.
+**Résultat** : BLOCKED — une fois la vérification IDOR passée (actorId = userId = 2), `findTokenById` retourne le token, puis `$token['user_id'] !== $userId` → 403. La double vérification de propriété empêche la révocation du token d'un autre utilisateur.
 
 ---
 
 ### ATK-06 — Injection de portée invalide 🚫 BLOCKED
 
-**Attack**: POST `/users/{id}/tokens` avec `{"scope": "superadmin"}`.
-**Result**: BLOCKED — `TokenScope::tryFrom('superadmin')` retourne `null` → 422. La contrainte CHECK en DB le bloquerait également si la couche applicative le laissait passer d'une façon ou d'une autre.
+**Attaque** : POST `/users/{id}/tokens` avec `{"scope": "superadmin"}`.
+**Résultat** : BLOCKED — `TokenScope::tryFrom('superadmin')` retourne `null` → 422. La contrainte CHECK en DB le bloquerait également si la couche applicative le laissait passer d'une façon ou d'une autre.
 
 ---
 
 ### ATK-07 — Extraction du texte brut du token depuis la DB 🚫 BLOCKED
 
-**Attack**: Si un attaquant obtient un accès en lecture à la table `tokens`, peut-il obtenir des tokens fonctionnels ?
-**Result**: BLOCKED — seul `token_hash` (SHA-256) est stocké. L'inversion de SHA-256 est infaisable sur le plan informatique. Le token brut est retourné une fois à l'émission et n'est pas conservé côté serveur.
+**Attaque** : Si un attaquant obtient un accès en lecture à la table `tokens`, peut-il obtenir des tokens fonctionnels ?
+**Résultat** : BLOCKED — seul `token_hash` (SHA-256) est stocké. L'inversion de SHA-256 est irréalisable en pratique. Le token brut est retourné une fois à l'émission et n'est pas conservé côté serveur.
 
 ---
 
 ### ATK-08 — Vérification avec token vide/malformé 🚫 BLOCKED
 
-**Attack**: POST `/tokens/verify` avec `{"token": ""}` ou `{"token": null}`.
-**Result**: BLOCKED — vérification de chaîne vide : `if ($token === '') → 422`. `null` est rejeté par la vérification `is_string()`. Le SHA-256 d'une chaîne vide ne correspondrait de toute façon à aucun hash stocké.
+**Attaque** : POST `/tokens/verify` avec `{"token": ""}` ou `{"token": null}`.
+**Résultat** : BLOCKED — vérification de chaîne vide : `if ($token === '') → 422`. `null` est rejeté par la vérification `is_string()`. Le SHA-256 d'une chaîne vide ne correspondrait de toute façon à aucun hash stocké.
 
 ---
 
 ### ATK-09 — Émission de token pour un utilisateur inexistant 🚫 BLOCKED
 
-**Attack**: POST `/users/9999/tokens` où l'utilisateur 9999 n'existe pas.
-**Result**: BLOCKED — `findUserById(9999)` retourne `false` → 404 avant qu'aucun token soit créé.
+**Attaque** : POST `/users/9999/tokens` où l'utilisateur 9999 n'existe pas.
+**Résultat** : BLOCKED — `findUserById(9999)` retourne `false` → 404 avant toute création de token.
 
 ---
 
 ### ATK-10 — Double révocation (idempotence) 🚫 BLOCKED
 
-**Attack**: Révoquer le même token deux fois en succession rapide.
-**Result**: BLOCKED — `revokeToken` utilise `WHERE revoked_at IS NULL` ; le deuxième appel retourne 0 lignes affectées. Le handler de route lit `$token['revoked'] === true` avant d'appeler le repo → 409 Conflict. Pas de fenêtre de condition de course pour que la double révocation réussisse.
+**Attaque** : Révoquer le même token deux fois en succession rapide.
+**Résultat** : BLOCKED — `revokeToken` utilise `WHERE revoked_at IS NULL` ; le deuxième appel n'affecte aucune ligne. Le handler de route lit `$token['revoked'] === true` avant d'appeler le repo → 409 Conflict. Aucune fenêtre de concurrence ne permet à une double révocation de réussir.
 
 ---
 
 ### ATK-11 — UserId négatif ou chaîne dans le chemin 🚫 BLOCKED
 
-**Attack**: `GET /users/-1/tokens` ou `GET /users/abc/tokens`.
-**Result**: BLOCKED — `is_numeric($params['userId'])` → cast `(int)`. `-1` devient -1 ; `findUserById(-1)` retourne false → 404. `abc` n'est pas numérique → `userId = 0` → 404.
+**Attaque** : `GET /users/-1/tokens` ou `GET /users/abc/tokens`.
+**Résultat** : BLOCKED — `is_numeric($params['userId'])` → cast `(int)`. La chaîne `-1` devient l'entier -1 ; `findUserById(-1)` retourne false → 404. `abc` n'est pas numérique → `userId = 0` → 404.
 
 ---
 
 ### ATK-12 — Dégradation de portée dans la réponse verify 🚫 BLOCKED
 
-**Attack**: Après avoir obtenu un token de portée `read`, essayer de forger `scope: write` dans la réponse verify en envoyant un corps de requête modifié.
-**Result**: BLOCKED — `/tokens/verify` n'accepte qu'une chaîne de token brut ; la portée est lue depuis la ligne DB, pas depuis un champ fourni par le client. Le client ne peut pas influencer la portée retournée.
+**Attaque** : Après avoir obtenu un token de portée `read`, essayer de forger `scope: write` dans la réponse verify en envoyant un corps de requête modifié.
+**Résultat** : BLOCKED — `/tokens/verify` n'accepte qu'une chaîne de token brut ; la portée est lue depuis la ligne DB, pas depuis un champ fourni par le client. Le client ne peut pas influencer la portée retournée.
 
 ---
 
@@ -264,10 +264,10 @@ if ($token['revoked']) {
 | ATK-09 | Émission de token pour un utilisateur inexistant | 🚫 BLOCKED |
 | ATK-10 | Condition de course de double révocation | 🚫 BLOCKED |
 | ATK-11 | UserId négatif/chaîne dans le chemin | 🚫 BLOCKED |
-| ATK-12 | Dégradation de portée via le corps verify | 🚫 BLOCKED |
+| ATK-12 | Élévation de portée via le corps de la requête verify | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
-Aucun problème critique relevé. Le stockage uniquement du hash, l'application de l'enum de portée et les doubles vérifications IDOR forment une surface de défense robuste.
+Aucun problème critique relevé. Le stockage uniquement du hash, l'application de l'enum de portée et les doubles vérifications IDOR forment une défense robuste.
 
 ---
 
@@ -275,9 +275,9 @@ Aucun problème critique relevé. Le stockage uniquement du hash, l'application 
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker le token brut en DB | Une fuite de lecture de DB expose tous les tokens ; les tokens ne peuvent pas être renouvelés sans action de l'utilisateur |
+| Stocker le token brut en DB | Une fuite de la DB en lecture expose tous les tokens ; les tokens ne peuvent pas être renouvelés sans action de l'utilisateur |
 | Utiliser MD5/SHA-1 pour le hash du token | Attaques par collision ; préférer SHA-256 ou BLAKE2 |
 | Accepter des chaînes de portée arbitraires | Sans validation `tryFrom()`, des portées `superadmin` peuvent être émises |
-| Pas de vérification de propriété sur la révocation | N'importe quel utilisateur authentifié peut révoquer n'importe quel token (IDOR) |
+| Pas de vérification de propriété lors de la révocation | N'importe quel utilisateur authentifié peut révoquer n'importe quel token (IDOR) |
 | Suppression physique des tokens à la révocation | La piste d'audit est perdue ; impossible de détecter le rejeu d'un token révoqué |
 | Retourner 404 pour un token déjà révoqué | Rend impossible la distinction entre "non trouvé" et "déjà révoqué" ; utiliser 409 |

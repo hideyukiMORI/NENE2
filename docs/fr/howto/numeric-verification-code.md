@@ -1,6 +1,6 @@
 # How-to : Code de vérification numérique
 
-> **Pattern éprouvé par FT188 verifylog** — Code de vérification SMS/email à 6 chiffres avec protection contre le brute-force, comparaison à temps constant, et prévention du replay. ATK-01〜12 tous Pass.
+> **Pattern éprouvé par FT188 verifylog** — Code de vérification SMS/email à 6 chiffres avec protection contre le brute-force, comparaison à temps constant, et prévention du replay. ATK-01 à ATK-12 : tous Pass.
 
 ---
 
@@ -8,17 +8,17 @@
 
 Un flux de vérification de contact (email ou téléphone) :
 
-1. **Demander un code** — le serveur génère un code aléatoire à 6 chiffres, l'envoie hors bande
+1. **Demander un code** — le serveur génère un code aléatoire à 6 chiffres et l'envoie hors bande
 2. **Soumettre le code** — l'utilisateur soumet le code ; 3 tentatives max avant verrouillage
-3. **Vérification du statut** — vérifier si une vérification a été complétée
+3. **Vérification du statut** — contrôler si une vérification a été menée à bien
 
 Garanties de sécurité :
 
 | Préoccupation | Technique |
 |---|---|
-| Brute force | 3 tentatives max → 429 Locked |
+| Brute force | 3 tentatives max → 429 (verrouillé) |
 | Attaque temporelle | `hash_equals()` comparaison à temps constant |
-| Replay du code | Code vérifié retourne 410 Gone |
+| Replay du code | Un code déjà vérifié retourne 410 Gone |
 | Énumération d'utilisateurs | `POST /verifications` retourne toujours 202 |
 | Mass assignment | `code_hash/verified_at` définis côté serveur uniquement |
 | Injection SQL | Paramètre de chemin entier uniquement (garde `ctype_digit` + `strlen > 18`) |
@@ -71,7 +71,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` utilise CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` conserve les zéros en tête (ex: `000042`).
+`random_int(0, 999999)` utilise un CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` conserve les zéros en tête (ex: `000042`).
 
 ---
 
@@ -84,7 +84,7 @@ return ['verification' => $v, 'plainCode' => $plainCode];
 $valid = hash_equals($v->codeHash, hash('sha256', $submittedCode));
 ```
 
-**Pourquoi pas `===` :** `===` court-circuite à la première discordance — un attaquant peut mesurer les différences de timing entre "premier octet erroné" et "tous les octets erronés" pour affiner le code correct caractère par caractère. `hash_equals()` est à temps constant quelle que soit la discordance.
+**Pourquoi pas `===` :** `===` court-circuite à la première discordance — un attaquant peut mesurer les différences de timing entre "premier octet erroné" et "tous les octets erronés" pour déduire le code correct caractère par caractère. `hash_equals()` est à temps constant quel que soit l'emplacement de la discordance.
 
 ---
 
@@ -139,7 +139,7 @@ private function handleRequest(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-Un 404 ou 422 pour un contact inconnu révèle "ce contact n'est pas enregistré." Toujours 202.
+Un 404 ou 422 pour un contact inconnu révèle "ce contact n'est pas enregistré." Toujours retourner 202 pour tout contact non vide.
 
 ---
 
@@ -182,15 +182,15 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 | ATK | Attaque | Défense |
 |-----|---------|---------|
 | 01 | Injection SQL dans `{id}` | `ctype_digit()` + garde strlen > 18 |
-| 02 | IDOR — check avec l'ID de vérification d'un autre | Même 404 — pas d'oracle de propriété |
-| 03 | Mass assignment (code_hash/verified_at depuis body) | Défini côté serveur uniquement |
+| 02 | IDOR — vérification avec l'ID de vérification d'un autre utilisateur | Même 404 — pas d'oracle de propriété |
+| 03 | Mass assignment (code_hash/verified_at depuis le corps) | Défini côté serveur uniquement |
 | 04 | XSS dans contact | Sortie JSON uniquement — pas de rendu HTML. Contact non retourné dans la réponse |
 | 05 | Brute force du code à 6 chiffres | 3 échecs → 429 Locked |
 | 06 | Contournement d'auth | `verified_at` défini par le serveur uniquement |
 | 07 | Confusion de type (code comme int/bool/array) | `is_string()` + `ctype_digit()` |
 | 08 | Dépassement d'entier dans `{id}` | Garde strlen > 18 |
-| 09 | Entrée de code style ReDoS | `ctype_digit()` O(n) |
-| 10 | Attaque temporelle sur la comparaison du code | `hash_equals()` temps constant |
+| 09 | Saisie de code de type ReDoS | `ctype_digit()` O(n) |
+| 10 | Attaque temporelle sur la comparaison du code | `hash_equals()` à temps constant |
 | 11 | Replay du code après succès | 410 Gone |
 | 12 | Injection CRLF dans les en-têtes | PSR-7 rejette au niveau HTTP |
 

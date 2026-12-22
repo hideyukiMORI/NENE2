@@ -48,7 +48,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_resource_time
 
 ## 重複検出
 
-2 つの時間範囲 `[A.start, A.end)` と `[B.start, B.end)` は次の場合に重複します:
+2 つの時間範囲 `[A.start, A.end)` と `[B.start, B.end)` は次の条件を満たす場合に限り重複します:
 
 ```
 A.start < B.end AND A.end > B.start
@@ -76,7 +76,7 @@ public function book(int $resourceId, int $userId, string $startsAt, string $end
 
 ## バリューオブジェクト
 
-ドメインの明確性のために readonly バリューオブジェクトを使用します:
+ドメインを明確に表現するため、readonly バリューオブジェクトを使用します:
 
 ```php
 final readonly class Booking
@@ -117,7 +117,7 @@ return $this->responseFactory->create([
 ]);
 ```
 
-ユーザーが他の人の予約をキャンセルしようとした場合、予約 ID はすでに可視なので（存在を隠していない）、キャンセルは 404 ではなく 403 を返します:
+ユーザーが他のユーザーの予約をキャンセルしようとした場合、予約 ID はすでに見えている（存在を隠していない）ため、404 ではなく 403 を返します:
 
 ```php
 /** @return 'cancelled'|'not_found'|'not_owner' */
@@ -144,7 +144,7 @@ public function cancel(int $id, int $userId): string
 この FT は VULN-A から VULN-L、ATK-01 から ATK-12 の全評価をパスしています:
 
 - **VULN-B**: マスアサインメントなし — リソース/予約フィールドは明示的にバインドされる
-- **VULN-C**: キャンセルは間違ったオーナーに 403 を返す; リソース/予約検索は型付き ID を使用する
+- **VULN-C**: 所有者以外によるキャンセルには 403 を返す。リソース/予約の検索には型付き ID を使用する
 - **VULN-D**: 管理者フェイルクローズ — 空の管理者キーは常に false を返す
 - **VULN-F**: ISO 8601 正規表現が日時インジェクションを防ぐ
 - **VULN-G**: `ctype_digit()` がすべての整数パスパラメーターをガードする

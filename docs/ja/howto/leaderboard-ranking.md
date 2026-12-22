@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS scores (
 CREATE INDEX IF NOT EXISTS idx_scores_game ON scores (game, score DESC);
 ```
 
-すべての試みが保存されます（アップサートなし）。これによりゲームごとのスコア履歴が可能になります。個人ベストはクエリ時に `MAX(score)` で導出されます。
+すべての送信が保存されます（アップサートなし）。これにより、ゲームごとのスコア履歴を保持できます。個人ベストはクエリ時に `MAX(score)` で導出されます。
 
 ## スコア送信
 
@@ -46,7 +46,7 @@ public function bestScore(int $userId, string $game): ?int
 }
 ```
 
-ハンドラーは確認とともに個人ベストを返します:
+ハンドラーは、確認メッセージとともに個人ベストを返します:
 
 ```json
 { "message": "Score recorded.", "best_score": 2000 }
@@ -54,7 +54,7 @@ public function bestScore(int $userId, string $game): ?int
 
 ## リーダーボードクエリ
 
-ユーザーごとのベストスコアを降順で、PHP でランクを追加します:
+ユーザーごとのベストスコアを降順で取得し、PHP でランクを付けます:
 
 ```php
 public function leaderboard(string $game, int $limit): array
@@ -95,15 +95,15 @@ public function leaderboard(string $game, int $limit): array
 
 | フィールド | ルール |
 |---------|-------|
-| `X-User-Id` ヘッダー | POST に必須; `ctype_digit`、1〜18 文字、値 > 0 |
+| `X-User-Id` ヘッダー | POST では必須。`ctype_digit`、1〜18 文字、値 > 0 |
 | `game` ボディ/クエリ | 必須、空でない、最大 64 文字 |
 | `score` ボディ | 整数 ≥ 0 のみ（`is_int($score) && $score >= 0`） |
-| `userId` パスパラメーター | `ctype_digit`、最大 18 文字、値 > 0; そうでなければ 404 |
+| `userId` パスパラメーター | `ctype_digit`、最大 18 文字、値 > 0。それ以外は 404 |
 | `limit` クエリ | 1〜100、デフォルト 10; 無効な値はサイレントにクランプ |
 
 文字列スコア（`"100"`）は値が数値でも `is_int()` が false を返すため 422 で拒否されます。
 
-ゼロは有効なスコアです — スコアがつかないプレイヤーがいるゲームで便利です。
+ゼロは有効なスコアです。得点できないプレイヤーがいる可能性のあるゲームで役立ちます。
 
 ## ルート
 
@@ -115,7 +115,7 @@ GET    /scores/{userId}     プレイヤーの全スコード（?game= 必須）
 
 ## ゲーム分離
 
-`game` カラムが名前空間として機能します。すべてのクエリで常に `WHERE game = :game` を含めてください。"tetris" でスコアを獲得したプレイヤーは "snake" リーダーボードには表示されません。
+`game` カラムが名前空間として機能します。すべてのクエリで常に `WHERE game = :game` を含めてください。"tetris" のスコアしか持たないプレイヤーが "snake" リーダーボードに表示されることはありません。
 
 ## 参照
 

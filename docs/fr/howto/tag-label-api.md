@@ -1,6 +1,6 @@
 # How-to : API de tags / étiquettes
 
-Ce guide démontre une API de tagging d'entités générique où des tags arbitraires peuvent être attachés à n'importe quel ID d'entité, avec recherche inverse basée sur les tags.
+Ce guide présente une API générique de tagging d'entités où des tags arbitraires peuvent être attachés à n'importe quel ID d'entité, avec recherche inverse basée sur les tags.
 
 ## Vue d'ensemble du pattern
 
@@ -54,7 +54,7 @@ Le handler `attachTag` utilise aussi find-or-create pour que les clients puissen
 
 ## Validation du nom de tag
 
-Les noms de tags sont normalisés en minuscules et validés avec une regex de format strict :
+Les noms de tags sont normalisés en minuscules et validés par une regex de format stricte :
 
 ```php
 private const string TAG_PATTERN = '/\A[a-z0-9-]{1,50}\z/';
@@ -65,7 +65,7 @@ if (!preg_match(self::TAG_PATTERN, $name)) {
 }
 ```
 
-Les espaces, majuscules, underscores et caractères spéciaux sont tous rejetés.
+Les majuscules sont converties en minuscules et les espaces en début et en fin de chaîne sont supprimés ; les espaces internes, les underscores et les autres caractères spéciaux sont rejetés.
 
 ## Recherche inverse (Tag → Entités)
 
@@ -97,7 +97,7 @@ Détacher un tag qui n'est pas attaché retourne 404.
 
 ## Validation de l'ID d'entité
 
-Les IDs d'entité sont validés avec `ctype_digit()` pour éviter ReDoS et assurer des entiers non négatifs :
+Les IDs d'entité sont validés avec `ctype_digit()` pour éviter les ReDoS, et seuls les entiers strictement positifs sont acceptés :
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {

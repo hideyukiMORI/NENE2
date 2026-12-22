@@ -4,10 +4,10 @@ Ce guide présente une API de catalogue de produits avec des opérations d'écri
 
 ## Vue d'ensemble du pattern
 
-- Les lectures du catalogue sont publiques ; les écritures (créer, supprimer) nécessitent un admin (`X-Admin-Key`).
-- Les SKUs sont alphanumériques en majuscules avec des tirets (`/\A[A-Z0-9\-]{1,32}\z/`).
+- Les lectures du catalogue sont publiques ; les écritures (créer, supprimer) nécessitent un accès admin (`X-Admin-Key`).
+- Les SKU sont composés de majuscules, de chiffres et de tirets (`/\A[A-Z0-9\-]{1,32}\z/`).
 - La suppression douce (`active = 0`) masque les produits sans perdre l'historique.
-- La recherche par mot-clé utilise `LIKE` avec une garde de longueur pour prévenir les « keyword bombs » (mots-clés démesurés).
+- La recherche par mot-clé utilise `LIKE` avec une garde de longueur pour empêcher les motifs de recherche démesurés.
 
 ## Schéma
 
@@ -79,7 +79,7 @@ La regex de SKU `/\A[A-Z0-9\-]{1,32}\z/` rejette `; DROP TABLE`, les guillemets,
 
 ## ATK-07 : Injection de wildcard dans la recherche
 
-`%` dans un mot-clé de recherche est traité comme un wildcard SQL LIKE — il correspond à tout. C'est intentionnel (les utilisateurs peuvent rechercher tout). Le LIKE est paramétré donc `%; DROP TABLE products; --` n'est pas exécuté comme SQL :
+`%` dans un mot-clé de recherche est traité comme un wildcard SQL LIKE — il correspond à tout. C'est intentionnel (les utilisateurs peuvent lister tous les produits). Le motif LIKE est paramétré, donc `%; DROP TABLE products; --` n'est pas exécuté comme SQL :
 
 ```sql
 WHERE name LIKE '%%; DROP TABLE products; --%'
@@ -89,11 +89,11 @@ Le résultat est juste une correspondance LIKE plus large, pas une injection.
 
 ## ATK-08 : Double suppression
 
-La méthode `delete()` du repository vérifie d'abord `findById()` (active=1 uniquement). Un produit soft-deleted retourne null → 404 lors de la deuxième suppression.
+La méthode `delete()` du repository appelle d'abord `findById()` (active=1 uniquement). Pour un produit déjà supprimé (suppression douce), cette méthode retourne null : la deuxième suppression retourne donc 404.
 
 ## ATK-09 : SKU trop long
 
-Le quantificateur de regex `{1,32}` rejette les SKUs de plus de 32 caractères avant d'atteindre la DB.
+Le quantificateur de regex `{1,32}` rejette les SKU de plus de 32 caractères avant qu'ils n'atteignent la DB.
 
 ## ATK-10 : Mauvaise clé admin
 
@@ -107,7 +107,7 @@ if ($keyword !== null && strlen($keyword) > 100) {
 }
 ```
 
-Prévient l'envoi d'un pattern LIKE de 10 Mo à la base de données.
+Cela empêche un client d'envoyer un motif LIKE de 10 Mo à la base de données.
 
 ## Suppression douce
 
@@ -130,4 +130,4 @@ DELETE /products/{id} Supprimer un produit (admin uniquement)
 
 - Source FT212 : `../NENE2-FT/productlog/`
 - Connexe : `docs/howto/inventory-management.md` (FT203, stock basé sur SKU)
-- Connexe : `docs/howto/session-token-management.md` (FT208, aussi ATK)
+- Connexe : `docs/howto/session-token-management.md` (FT208, couvre aussi les tests ATK)

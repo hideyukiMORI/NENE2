@@ -4,7 +4,7 @@
 >
 > Également validé dans FT222 (`NENE2-FT/notificationlog`) — évaluation VULN sur le même pattern.
 
-Ce guide montre comment construire un système de boîte de réception de notifications avec des notifications push à liste blanche de types, une protection IDOR par utilisateur, et un marquage en masse comme lu avec NENE2.
+Ce guide montre comment construire avec NENE2 un système de boîte de réception de notifications dont les types sont contrôlés par une liste blanche, avec une protection IDOR par utilisateur et un marquage en masse comme lu.
 
 ## Fonctionnalités
 
@@ -12,8 +12,8 @@ Ce guide montre comment construire un système de boîte de réception de notifi
 - Protection IDOR par utilisateur : les utilisateurs voient uniquement leurs propres notifications (404 en cas d'accès non autorisé)
 - Marquage comme lu unitaire et en masse avec vérification de propriété
 - Nombre de non-lus retourné à chaque listage
-- Filtre de non-lus uniquement optionnel et pagination
-- Admin fail-closed (refus par défaut)
+- Filtre optionnel limité aux non-lus et pagination
+- Contrôle admin fail-closed (aucun accès admin si la clé n'est pas configurée)
 
 ## Schéma
 
@@ -45,7 +45,7 @@ Pas de table `users` séparée — l'API fait confiance à l'en-tête `X-User-Id
 
 ## Liste blanche de types
 
-Les chaînes de type en forme libre sont rejetées pour prévenir les attaques d'injection et d'énumération :
+Les types en texte libre sont rejetés pour prévenir les attaques d'injection et d'énumération :
 
 ```php
 public const array ALLOWED_TYPES = [
@@ -58,7 +58,7 @@ public const array ALLOWED_TYPES = [
 ];
 ```
 
-Le gestionnaire de route valide avant tout accès DB :
+Le gestionnaire de route valide le type avant tout accès à la DB :
 
 ```php
 if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
@@ -142,19 +142,19 @@ public function markAsRead(int $id): string
 }
 ```
 
-Le gestionnaire de route retourne 200 pour `ok` et `already_read` — rendant l'endpoint sûr à appeler plusieurs fois sans effets secondaires.
+Le gestionnaire de route retourne 200 pour `ok` et `already_read` — l'endpoint peut donc être appelé plusieurs fois sans effet de bord supplémentaire.
 
 ## Patterns de sécurité
 
 | Pattern | Implémentation |
 |---------|----------------|
 | **Liste blanche de types** | `in_array($type, ALLOWED_TYPES, true)` — correspondance stricte |
-| **IDOR → 404** | Retourner 404 (pas 403) pour cacher l'existence utilisateur/notification |
+| **IDOR → 404** | Retourner 404 (pas 403) pour masquer l'existence de l'utilisateur ou de la notification |
 | **Vérification de propriété** | Récupérer la notification, vérifier `user_id` avant de marquer comme lu |
 | **Admin fail-closed** | `if ($this->adminKey === '') return false;` |
 | **`ctype_digit()`** | Validation de l'ID du paramètre de chemin — sûr contre le ReDoS |
-| **Limitation de pagination** | `max(1, min(100, $limit))` + liaison `PDO::PARAM_INT` |
-| **`is_int()` + `> 0`** | Vérification stricte user_id — rejette les floats, chaînes, négatifs |
+| **Bornage de la pagination** | `max(1, min(100, $limit))` + liaison `PDO::PARAM_INT` |
+| **`is_int()` + `> 0`** | Vérification stricte de user_id — rejette les floats, chaînes, négatifs |
 
 ---
 
@@ -163,8 +163,8 @@ Le gestionnaire de route retourne 200 pour `ok` et `already_read` — rendant l'
 | Anti-pattern | Risque |
 |---|---|
 | Accepter des chaînes `type` en forme libre | Les types non validés polluent la boîte de réception ; impossible de filtrer par catégories significatives |
-| Retourner 403 sur l'accès non autorisé à une notification | Révèle si la notification ou l'utilisateur existe — fuite d'information IDOR |
+| Retourner 403 en cas d'accès non autorisé à une notification | Révèle si la notification ou l'utilisateur existe — fuite d'information IDOR |
 | Retourner 404 lors du marquage comme lu avant la vérification de propriété | Un attaquant apprend que la notification existe et appartient à quelqu'un |
-| Permettre à `adminKey` vide de signifier "admin autorisé" | Fail-open (accès accordé par défaut) ; toute requête devient admin si aucune clé n'est configurée |
-| Faire confiance au `limit` brut de la chaîne de requête | Une requête avec `limit=999999` cause un scan de table complet |
-| Utiliser l'interpolation de chaîne dans LIMIT/OFFSET | `"LIMIT {$limit}"` avec entrée non validée permet l'injection SQL |
+| Interpréter un `adminKey` vide comme "admin autorisé" | Fail-open (accès accordé par défaut) ; toute requête devient admin si aucune clé n'est configurée |
+| Faire confiance au `limit` brut de la chaîne de requête | Une requête avec `limit=999999` provoque un parcours complet de la table |
+| Utiliser l'interpolation de chaîne dans LIMIT/OFFSET | `"LIMIT {$limit}"` avec une entrée non validée permet l'injection SQL |

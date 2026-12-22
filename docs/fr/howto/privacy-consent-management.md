@@ -6,7 +6,7 @@
 
 ## Ce que couvre ce guide
 
-Un flux de gestion du consentement vie privée :
+Un flux de gestion du consentement en matière de vie privée :
 
 1. **Accorder le consentement** — l'utilisateur accorde son consentement pour une finalité nommée
 2. **Retirer le consentement** — l'utilisateur retire son consentement
@@ -22,8 +22,8 @@ Garanties de sécurité :
 | Injection SQL dans purpose | `ctype_alnum()` — alphanumérique uniquement |
 | ReDoS dans purpose | `ctype_alnum()` O(n) — pas de regex |
 | Confusion de type | `is_string()` avant `ctype_alnum()` |
-| Énumération d'utilisateurs | Utilisateur inconnu retourne un tableau vide, pas 404 |
-| Condition de course sur grant/withdraw | Atomicité UPSERT sur `UNIQUE(user_id, purpose)` |
+| Énumération d'utilisateurs | Pour un utilisateur inconnu, retourner un tableau vide, pas 404 |
+| Condition de course sur grant/withdraw | Atomicité de l'UPSERT sur `UNIQUE(user_id, purpose)` |
 | Rejeu de consentement | L'historique est en ajout seul ; chaque changement est une nouvelle entrée |
 
 ---
@@ -50,7 +50,7 @@ CREATE TABLE consent_history (
 );
 ```
 
-`UNIQUE(user_id, purpose)` permet un upsert atomique. `consent_history` est en ajout seul — jamais mis à jour.
+`UNIQUE(user_id, purpose)` permet un UPSERT atomique. `consent_history` est en ajout seul — jamais mis à jour.
 
 ---
 
@@ -81,7 +81,7 @@ ON CONFLICT(user_id, purpose) DO UPDATE
 SET granted = 0, updated_at = :now
 ```
 
-L'UPSERT sur `UNIQUE(user_id, purpose)` est atomique — prévient les conditions de course où un grant+withdraw simultané pourrait créer une ligne dupliquée.
+L'UPSERT sur `UNIQUE(user_id, purpose)` est atomique, ce qui évite les conditions de course où un grant et un withdraw simultanés pourraient créer une ligne en double.
 
 ---
 
@@ -123,7 +123,7 @@ private function resolvePurpose(mixed $raw): ?string
 }
 ```
 
-`ctype_alnum()` accepte uniquement `[a-zA-Z0-9]` — rejetant les espaces, les tirets, les métacaractères SQL et les balises HTML en un seul passage O(n).
+`ctype_alnum()` accepte uniquement `[a-zA-Z0-9]` et rejette les espaces, les tirets, les métacaractères SQL et les balises HTML en un seul passage O(n).
 
 ---
 
@@ -142,7 +142,7 @@ public function listForUser(int $userId): array
 }
 ```
 
-Retourner 404 pour un utilisateur inconnu révèle "cet user_id n'existe pas." Toujours retourner 200 avec des données vides.
+Retourner 404 pour un utilisateur inconnu révèle que cet ID utilisateur n'existe pas. Toujours retourner 200 avec des données vides.
 
 ---
 
@@ -154,7 +154,7 @@ Retourner 404 pour un utilisateur inconnu révèle "cet user_id n'existe pas." T
 WHERE user_id = :user_id AND purpose = :purpose
 ```
 
-Aucune requête inter-utilisateurs ne touche jamais l'enregistrement d'un autre utilisateur.
+Aucune requête ne touche jamais l'enregistrement d'un autre utilisateur.
 
 ---
 
@@ -181,7 +181,7 @@ L'endpoint lui-même détermine la valeur de `granted`. Un champ dans le body ne
 | Historique | 200 | `{data: [{id, purpose, granted, created_at}, ...], total: N}` |
 | Utilisateur inconnu | 200 | `{data: [], total: 0}` — pas 404 |
 
-`user_id` n'est **jamais** inclus dans aucune réponse — il est implicite via `X-User-Id`.
+`user_id` n'est **jamais** inclus dans une réponse — il est déduit de `X-User-Id`.
 
 ---
 
@@ -194,13 +194,13 @@ L'endpoint lui-même détermine la valeur de `granted`. Un champ dans le body ne
 | C | Mass assignment (falsification du champ granted) | granted est déterminé par l'endpoint — body non utilisé |
 | D | XSS dans purpose | `ctype_alnum()` — alphanumérique uniquement |
 | E | Réécriture directe de l'état de consentement | grant/withdraw sont des endpoints indépendants |
-| F | Énumération d'utilisateurs | user_id inconnu retourne un tableau vide 200 |
+| F | Énumération d'utilisateurs | pour un user_id inconnu, réponse 200 avec un tableau vide |
 | G | Confusion de type (purpose comme int/array/null) | `is_string()` + `ctype_alnum()` |
 | H | Rejeu de consentement | l'historique est en ajout seul, un nouvel octroi crée une nouvelle entrée |
 | I | ReDoS dans purpose | `ctype_alnum()` O(n) |
 | J | Dépassement d'entier dans X-User-Id | garde strlen > 18 |
-| K | Condition de course grant+withdraw simultané | Atomicité UPSERT `UNIQUE(user_id, purpose)` |
-| L | Injection CRLF dans les en-têtes | PSR-7 refuse au niveau HTTP |
+| K | Condition de course entre grant et withdraw simultanés | Atomicité de l'UPSERT `UNIQUE(user_id, purpose)` |
+| L | Injection CRLF dans les en-têtes | PSR-7 la rejette au niveau HTTP |
 
 ---
 

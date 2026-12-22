@@ -1,6 +1,6 @@
 # How-to : Ajouter le masquage de données
 
-Masquer les champs PII (email, téléphone, nom) dans les réponses API par défaut, avec un chemin de démasquage admin audité.
+Masquer les champs PII (email, téléphone, nom) dans les réponses API par défaut, tout en offrant aux admins un moyen audité de les démasquer.
 
 ## Schéma
 
@@ -78,7 +78,7 @@ Exemples :
 
 ## Démasquage basé sur le rôle
 
-Le gestionnaire vérifie l'en-tête `X-Role`. L'accès admin nécessite `X-Accessor` pour imposer la piste d'audit :
+Le gestionnaire vérifie l'en-tête `X-Role`. L'accès admin nécessite `X-Accessor` pour imposer une piste d'audit :
 
 ```php
 $role     = $request->getHeaderLine('X-Role');
@@ -97,7 +97,7 @@ return $this->json->create($this->masker->applyMask($customer));  // masqué
 
 ## Journal d'audit
 
-Chaque démasquage admin écrit dans `mask_audit_log`. Le journal d'audit n'a pas de route DELETE ou UPDATE — il est en ajout uniquement par conception.
+Chaque démasquage effectué par un admin ajoute une entrée dans `mask_audit_log`. Le journal d'audit n'a pas de route DELETE ou UPDATE — il est en ajout uniquement par conception.
 
 ```php
 public function logAccess(int $customerId, string $accessor, string $now): void
@@ -112,7 +112,7 @@ public function logAccess(int $customerId, string $accessor, string $now): void
 ## Propriétés de sécurité
 
 - **Masqué par défaut** : toutes les réponses GET masquent les PII sauf si `X-Role: admin` est présent.
-- **Accesseur obligatoire** : le démasquage admin nécessite `X-Accessor` ; 403 si absent — pas d'accès admin anonyme.
-- **Audit immuable** : aucune route ne supprime ou met à jour les entrées d'audit.
-- **Stockage paramétré** : les PII sont stockées via des instructions préparées — les tentatives d'injection SQL sont stockées comme des littéraux.
-- **Précision de rôle** : seule la valeur exacte `admin` accorde le démasquage ; `ADMIN`, `superuser`, etc. sont traités comme des utilisateurs normaux.
+- **Identification obligatoire de l'auteur de l'accès** : le démasquage admin nécessite `X-Accessor` ; 403 si absent — pas d'accès admin anonyme.
+- **Audit immuable** : aucune route ne supprime ni ne met à jour les entrées d'audit.
+- **Stockage paramétré** : les PII sont stockées via des requêtes préparées — les tentatives d'injection SQL sont stockées comme des littéraux.
+- **Correspondance exacte du rôle** : seule la valeur exacte `admin` accorde le démasquage ; `ADMIN`, `superuser`, etc. sont traités comme des utilisateurs normaux.

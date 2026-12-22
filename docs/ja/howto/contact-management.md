@@ -1,8 +1,8 @@
 # How-to: 連絡先管理 API
 
-> **FT 参照**: FT238 (`NENE2-FT/contactlog`) — 連絡先管理 API
+> **FT リファレンス**: FT238 (`NENE2-FT/contactlog`) — 連絡先管理 API
 
-所有者スコープ付き CRUD、多対多の連絡先グループシステム、`LIKE` 全文検索と `EXISTS` グループフィルターの組み合わせ、`DatabaseConstraintException` ハンドリングに支えられた冪等なグループメンバーシップ操作を持つ連絡先管理 API を示します。
+所有者スコープ付き CRUD、多対多の連絡先グループシステム、`LIKE` 部分一致検索と `EXISTS` グループフィルターの組み合わせ、`DatabaseConstraintException` のハンドリングによって冪等にしたグループメンバーシップ操作を備えた連絡先管理 API の例を示します。
 
 ---
 
@@ -19,7 +19,7 @@
 | `PUT`    | `/owners/{ownerId}/contacts/{contactId}/groups/{groupId}` | 連絡先をグループに追加              |
 | `DELETE` | `/owners/{ownerId}/contacts/{contactId}/groups/{groupId}` | 連絡先をグループから削除            |
 
-`{ownerId}` はすべての操作を 1 人の所有者にスコープします — 1 人の所有者が作成した連絡先とグループは他者から見えません。
+`{ownerId}` はすべての操作の対象を 1 人の所有者に限定します — ある所有者が作成した連絡先とグループは他の所有者から見えません。
 
 ---
 
@@ -55,8 +55,8 @@ CREATE TABLE IF NOT EXISTS contact_groups (
 
 主な設計上の選択:
 - `contact_groups` は複合 `PRIMARY KEY (contact_id, group_id)` を使用しています —
-  (contact, group) ペア毎に最大 1 行となります。重複の挿入を試みると制約エラーになります。
-- `groups.UNIQUE(owner_id, name)` は 1 人の所有者内での重複グループ名を防ぎます。
+  (contact, group) ペアごとに最大 1 行です。重複の挿入を試みると制約エラーになります。
+- `groups.UNIQUE(owner_id, name)` は同じ所有者の中でグループ名が重複するのを防ぎます。
 - `email`、`phone`、`notes` は `''` をデフォルトとします — オプションフィールドの NULL ハンドリングが不要です。
 
 ---
@@ -78,7 +78,7 @@ public function findById(int $id, string $ownerId): ?Contact
 ```
 
 連絡先 5 が `bob` に属している場合、`/owners/alice/contacts/5` へのリクエストは
-`null` を返し → `404 Not Found` になります。呼び出し側は「存在しない」と「あなたのものではない」を
+結果が `null` になり、`404 Not Found` を返します。呼び出し側は「存在しない」と「あなたのものではない」を
 区別できません — これにより、呼び出し側は ID が存在するかどうかを確かめられません。
 
 ---
@@ -117,18 +117,18 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 使用しているパターン:
 - **動的な条件の蓄積**: 必須条件（`owner_id`）から始め、オプション条件を追加します。
   `implode(' AND ', $conditions)` が安全に結合します。
-- **`LIKE ? OR LIKE ?`**: パラメーター化された LIKE — SQL インジェクションなし。`%` ワイルドカードは
+- **`LIKE ? OR LIKE ?`**: パラメーター化された LIKE なので、SQL インジェクションは起きません。`%` ワイルドカードは
   PHP 文字列内にあり、ユーザー入力に由来するものではありません。ただし `$query` 自体が `%` や `_` を含む場合、
   SQLite はそれらの文字を LIKE ワイルドカードとして解釈します — リテラルマッチが必要な場合は
   `str_replace(['%', '_'], ['\\%', '\\_'], $query)` でエスケープしてください。
 - **`EXISTS (SELECT 1 ...)`**: 相関サブクエリにより、JOIN なしで指定グループに属する連絡先を
-  フィルターします（連絡先が複数グループに属する場合の重複行を回避）。
+  絞り込みます（連絡先が複数グループに属する場合の重複行を回避）。
 
 ---
 
 ## グループ作成: 重複名 → 409
 
-`groups` の `UNIQUE(owner_id, name)` により、所有者内での重複グループ名は制約エラーになります。
+`groups` の `UNIQUE(owner_id, name)` により、同じ所有者のグループ名が重複すると制約エラーになります。
 リポジトリはそれをキャッチして `null` を返します:
 
 ```php
@@ -191,16 +191,16 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
 
 複合 `PRIMARY KEY (contact_id, group_id)` が DB レベルで一意性を強制します。
 catch-and-ignore パターンにより操作を何度呼び出しても安全になります — すでに存在するメンバーシップは
-呼び出し側視点ではエラーではありません。
+呼び出し側から見ればエラーではありません。
 
 メンバーシップ挿入前に `contact` と `group` の両方が `$ownerId` に属することを検証します。
-クロス所有者メンバーシップ（alice の連絡先が bob のグループに追加される）は防がれます。
+所有者をまたぐメンバーシップ（alice の連絡先を bob のグループに追加するなど）は防止されます。
 
 ---
 
 ## グループメンバーシップの削除
 
-削除は連絡先の所有権を検証し、メンバーシップが存在すれば削除します:
+削除時は連絡先の所有権を検証し、メンバーシップが存在すれば削除します:
 
 ```php
 public function removeFromGroup(int $contactId, int $groupId, string $ownerId): bool

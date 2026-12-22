@@ -1,6 +1,6 @@
 # Authentification sans mot de passe (Magic Link)
 
-Guide d'implémentation de l'authentification sans mot de passe (Magic Link). Explique les patterns de conception sécurisés pour un système de lien à usage unique permettant l'authentification avec une seule adresse email.
+Guide d'implémentation de l'authentification sans mot de passe (Magic Link). Explique les patterns de conception sécurisés pour un système de lien à usage unique permettant de s'authentifier avec sa seule adresse email.
 
 ## Vue d'ensemble
 
@@ -15,7 +15,7 @@ L'authentification Magic Link fonctionne selon le flux suivant :
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `POST` | `/auth/request` | Présentation de l'email → génération du Magic Link (toujours 202) |
+| `POST` | `/auth/request` | Envoi de l'adresse email → génération du Magic Link (toujours 202) |
 | `POST` | `/auth/verify` | Vérification du token Magic Link → émission du token de session |
 | `POST` | `/auth/logout` | Invalidation de la session (toujours 204) |
 | `GET` | `/me` | Obtenir les informations de l'utilisateur authentifié |
@@ -63,7 +63,7 @@ $tokenHash = hash('sha256', $rawToken);
 // Seul rawToken est envoyé par email (sécurité en cas de fuite DB)
 ```
 
-Même si la DB fuite, le token ne peut pas être reconstitué depuis le hash. Même principe que le hachage de mot de passe.
+Même si la DB fuite, le token ne peut pas être reconstitué depuis le hash. C'est le même principe que pour le hachage des mots de passe.
 
 ### Prévention de l'énumération d'utilisateurs
 
@@ -164,7 +164,7 @@ public function findOrCreateUser(string $email, string $now): int
 }
 ```
 
-L'utilisateur est créé automatiquement à la première connexion. Caractéristique de l'authentification sans mot de passe.
+L'utilisateur est créé automatiquement à la première connexion. C'est une caractéristique de l'authentification sans mot de passe.
 
 ## Expiration du Magic Link
 
@@ -178,7 +178,7 @@ $sessionExpiresAt = date('c', time() + 86400);  // session : 24h
 
 ## Considérations pour la production
 
-- **Envoi d'email** : Ce FT inclut `token` dans la réponse (pour les tests). En production, envoyer par SMTP à l'adresse email de l'utilisateur et retirer du corps de la réponse.
+- **Envoi d'email** : Ce FT inclut `token` dans la réponse (pour les tests). En production, l'envoyer par SMTP à l'adresse email de l'utilisateur et le retirer du corps de la réponse.
 - **Rate limiting** : Limiter les requêtes sur `/auth/request` par IP / email.
 - **Invalidation des anciens liens non utilisés** : Quand `/auth/request` est appelé plusieurs fois avec le même email, envisager d'invalider explicitement les anciens liens non utilisés.
 - **HTTPS obligatoire** : Le token Magic Link étant inclus dans les paramètres URL, HTTPS est obligatoire (prévention des attaques de l'homme du milieu).

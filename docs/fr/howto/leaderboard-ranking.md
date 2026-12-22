@@ -1,12 +1,12 @@
 # How-to : API de classement de jeu
 
-Ce guide démontre la construction d'une API de leaderboard où les joueurs soumettent des scores par jeu, et le système suit les meilleurs personnels et produit des classements.
+Ce guide montre comment construire une API de leaderboard où les joueurs soumettent des scores par jeu, et le système suit les meilleurs scores personnels et produit des classements.
 
 ## Vue d'ensemble du pattern
 
 - Les joueurs soumettent des scores via `POST /scores` (identifiés par l'en-tête `X-User-Id`).
-- Chaque soumission est stockée ; le meilleur personnel (le score le plus élevé jamais obtenu) est retourné.
-- `GET /leaderboard?game=<nom>` retourne les top-N joueurs classés par leur meilleur personnel.
+- Chaque soumission est stockée ; le meilleur score personnel (le score le plus élevé jamais obtenu) est retourné.
+- `GET /leaderboard?game=<nom>` retourne les N meilleurs joueurs classés par meilleur score personnel.
 - `GET /scores/{userId}?game=<nom>` liste tous les scores bruts pour un joueur spécifique.
 - Les jeux sont entièrement isolés — les scores dans "tetris" n'affectent jamais "snake".
 
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS scores (
 CREATE INDEX IF NOT EXISTS idx_scores_game ON scores (game, score DESC);
 ```
 
-Toutes les tentatives sont stockées (pas d'upsert), ce qui permet l'historique de scores par jeu. Le meilleur personnel est dérivé avec `MAX(score)` au moment de la requête.
+Toutes les tentatives sont stockées (pas d'upsert), ce qui permet l'historique de scores par jeu. Le meilleur score personnel est calculé avec `MAX(score)` au moment de la requête.
 
 ## Soumission de score
 
@@ -46,7 +46,7 @@ public function bestScore(int $userId, string $game): ?int
 }
 ```
 
-Le gestionnaire retourne le meilleur personnel avec la confirmation :
+Le gestionnaire retourne le meilleur score personnel avec la confirmation :
 
 ```json
 { "message": "Score recorded.", "best_score": 2000 }
@@ -54,7 +54,7 @@ Le gestionnaire retourne le meilleur personnel avec la confirmation :
 
 ## Requête de leaderboard
 
-Meilleur score par utilisateur, trié descendant, avec rang ajouté en PHP :
+Meilleur score par utilisateur, trié par ordre décroissant, avec le rang ajouté en PHP :
 
 ```php
 public function leaderboard(string $game, int $limit): array
@@ -95,13 +95,13 @@ Réponse :
 
 | Champ | Règle |
 |-------|-------|
-| En-tête `X-User-Id` | Requis pour POST ; `ctype_digit`, 1-18 chars, valeur > 0 |
-| `game` corps/requête | Requis, non vide, max 64 chars |
+| En-tête `X-User-Id` | Requis pour POST ; `ctype_digit`, 1 à 18 caractères, valeur > 0 |
+| `game` corps/requête | Requis, non vide, 64 caractères max |
 | `score` corps | Entier ≥ 0 seulement (`is_int($score) && $score >= 0`) |
-| Paramètre de chemin `userId` | `ctype_digit`, max 18 chars, valeur > 0 ; sinon 404 |
+| Paramètre de chemin `userId` | `ctype_digit`, 18 caractères max, valeur > 0 ; sinon 404 |
 | `limit` requête | 1-100, défaut 10 ; valeurs invalides silencieusement plafonnées |
 
-Les scores chaînes (`"100"`) sont rejetés avec 422 car `is_int()` retourne false pour les chaînes même quand la valeur est numérique.
+Les scores de type chaîne (`"100"`) sont rejetés avec 422 car `is_int()` retourne false pour les chaînes même quand la valeur est numérique.
 
 Zéro est un score valide — utile pour les jeux où un joueur peut ne marquer aucun point.
 
@@ -115,9 +115,9 @@ GET    /scores/{userId}     Tous les scores pour un joueur (?game= requis)
 
 ## Isolation des jeux
 
-La colonne `game` agit comme espace de noms. Toujours inclure `WHERE game = :game` dans chaque requête. Un joueur qui marque des points dans "tetris" n'apparaîtra jamais sur le leaderboard "snake".
+La colonne `game` agit comme espace de noms. Inclure `WHERE game = :game` dans chaque requête. Un joueur qui n'a de scores que dans "tetris" n'apparaîtra jamais sur le leaderboard "snake".
 
 ## Voir aussi
 
 - Source FT206 : `../NENE2-FT/leaderboardlog/`
-- Connexe : `docs/howto/rate-limiting.md` (FT200), `docs/howto/coupon-redemption.md` (FT204)
+- Guides connexes : `docs/howto/rate-limiting.md` (FT200), `docs/howto/coupon-redemption.md` (FT204)

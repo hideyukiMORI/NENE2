@@ -6,14 +6,14 @@ Réservé au développement local. Ne réutilisez pas cette configuration pour l
 
 ## Prérequis
 
-Construire l'image PHP et démarrer l'API locale :
+Construisez l'image PHP et démarrez l'API locale :
 
 ```bash
 docker compose build app
 docker compose up -d app
 ```
 
-Vérifier que l'API est accessible :
+Vérifiez que l'API est accessible :
 
 ```bash
 curl -i http://localhost:8200/health
@@ -23,7 +23,7 @@ Le serveur MCP est un processus stdio. Ce n'est pas un serveur HTTP — il doit 
 
 ## Configuration stdio générique
 
-Pour les clients MCP acceptant commande, arguments et variables d'environnement :
+Utilisez cette structure pour les clients MCP qui acceptent une commande, des arguments et des variables d'environnement :
 
 ```json
 {
@@ -47,15 +47,15 @@ Pour les clients MCP acceptant commande, arguments et variables d'environnement 
 
 Pourquoi utiliser `http://app` :
 
-- Le processus serveur MCP fonctionne dans le conteneur `app` Docker Compose
-- Le service web cible est accessible par nom de service Compose
+- Le processus du serveur MCP s'exécute dans un conteneur Docker Compose `app`
+- Le service web cible est accessible par son nom de service Compose
 - `localhost` dans ce conteneur désigne le conteneur MCP ponctuel, pas le service web en cours d'exécution
 
 Ne commitez pas de secrets dans les configurations de client MCP versionnées. Si un futur outil local a besoin d'un identifiant, indiquez uniquement le nom de la variable d'environnement dans la documentation et définissez sa valeur en dehors du dépôt.
 
 ## Smoke check local
 
-Utilisez le script helper de smoke pour exécuter une séquence JSON-RPC complète sans boilerplate.
+Utilisez le script d'aide aux smoke tests pour exécuter une séquence JSON-RPC complète sans code répétitif.
 
 Le service app doit d'abord être démarré :
 
@@ -63,7 +63,7 @@ Le service app doit d'abord être démarré :
 docker compose up -d app
 ```
 
-Puis exécutez le helper :
+Puis exécutez le script :
 
 ```bash
 # initialize + tools/list uniquement
@@ -82,7 +82,7 @@ Le script transmet les messages au serveur MCP stdio, qui appelle le service `ap
 NENE2_LOCAL_API_BASE_URL=http://my-api bash tools/mcp-smoke.sh getHealth '{}'
 ```
 
-**Alternative manuelle** — pour plus de contrôle, pipez des lignes JSON-RPC brutes :
+**Alternative manuelle** — pour un contrôle plus fin, transmettez des lignes JSON-RPC brutes via un pipe. La réponse doit contenir le contenu structuré renvoyé par l'API HTTP locale documentée et peut inclure des métadonnées d'identifiant de requête :
 
 ```bash
 printf '%s\n' \
@@ -94,7 +94,7 @@ printf '%s\n' \
 
 ## Outils disponibles
 
-Le premier serveur local charge des outils read-only depuis `docs/mcp/tools.json`.
+Le premier serveur local charge des outils en lecture seule depuis `docs/mcp/tools.json`.
 
 Exemples actuels :
 
@@ -109,7 +109,7 @@ docker compose run --rm app composer mcp
 
 ### Types de paramètres de chemin
 
-Les outils mappés à des chemins OpenAPI avec des paramètres entiers (ex. `{year}`, `{id}`) nécessitent des nombres JSON dans les arguments `tools/call`, pas des chaînes.
+Les outils associés à des chemins OpenAPI avec des paramètres entiers (ex. `{year}`, `{id}`) nécessitent des nombres JSON dans les arguments `tools/call`, pas des chaînes.
 
 Correct :
 
@@ -123,7 +123,7 @@ Incorrect (rejeté si le schéma spécifie `integer`) :
 {"name": "getItemsByYear", "arguments": {"year": "2026"}}
 ```
 
-Consultez `inputSchema` de l'outil dans `docs/mcp/tools.json` pour les types attendus.
+Consultez l'`inputSchema` de l'outil dans `docs/mcp/tools.json` pour connaître le type attendu de chaque paramètre.
 
 ## Règles de sécurité
 
@@ -131,14 +131,14 @@ Opérations autorisées pour le client MCP local :
 
 - Appeler l'API HTTP locale documentée
 - Lire les métadonnées MCP versionnées via le serveur
-- Utiliser des outils read-only correspondant aux opérations OpenAPI
+- Utiliser des outils en lecture seule correspondant aux opérations OpenAPI
 
 Opérations interdites pour le client MCP local :
 
 - Lire les secrets `.env`
-- Appeler des APIs de production
+- Appeler des API de production
 - Exposer l'accès direct à la base de données ou au système de fichiers
-- Ajouter des outils write, admin ou destructifs sans Issue et conception ciblées
+- Ajouter des outils d'écriture, d'administration ou destructifs sans Issue ni conception ciblées
 - Commiter des configurations de client MCP spécifiques à l'utilisateur
 
 ## Documentation associée
@@ -146,5 +146,5 @@ Opérations interdites pour le client MCP local :
 - Recommandations pour le serveur MCP local : `docs/integrations/local-mcp-server.md`
 - Politique des outils MCP : `docs/integrations/mcp-tools.md`
 - Catalogue MCP : `docs/mcp/tools.json`
-- Guide de démarrage projet client : `docs/development/client-project-start.md`
+- Guide de démarrage d'un projet client : `docs/development/client-project-start.md`
 - Frontière d'authentification : `docs/development/authentication-boundary.md`

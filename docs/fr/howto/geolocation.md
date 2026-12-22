@@ -76,7 +76,7 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## Ordre d'enregistrement des routes
 
-Enregistrer les chemins fixes **avant** les chemins avec paramètres pour éviter que `nearby`/`bbox` soient parsés comme `{id}` :
+Enregistrer les chemins fixes **avant** les chemins avec paramètres pour éviter que `nearby`/`bbox` soient interprétés comme `{id}` :
 
 ```php
 $router->get('/places/nearby', $this->handleNearby(...));  // fixe — enregistrer en premier
@@ -98,7 +98,7 @@ if ($lat < -90.0 || $lat > 90.0) { /* 422 */ }
 
 ## Validation de la boîte englobante
 
-Rejeter les plages inversées avant d'interroger :
+Rejeter les plages inversées avant d'interroger la base :
 
 ```php
 assert(isset($vals['min_lat'], $vals['max_lat'], $vals['min_lng'], $vals['max_lng']));
@@ -108,7 +108,7 @@ if ($vals['min_lng'] > $vals['max_lng']) { throw new ValidationException([...]);
 
 ## Notes de sécurité
 
-- Toutes les entrées de coordonnées sont validées comme numériques et dans la plage, et les requêtes sont paramétrées pour prévenir l'injection SQL.
+- Toutes les coordonnées reçues sont validées (valeur numérique, comprise dans la plage autorisée), et les requêtes sont paramétrées pour empêcher l'injection SQL.
 - Rayon plafonné à `MAX_RADIUS_KM` (20 000 km) pour éviter les boîtes englobantes dégénérées.
 - Rayon négatif rejeté (422) avant l'exécution de la requête.
 - Chaînes NaN / non numériques rejetées par la vérification `is_numeric()`.

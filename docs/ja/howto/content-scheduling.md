@@ -2,7 +2,7 @@
 
 `publish_at` カラム、ステートマシン（`draft → scheduled → published → archived`）、および期日になった記事を公開するために cron ジョブが呼び出す**公開トリガー**エンドポイントを使って、コンテンツを将来の日時に公開するようスケジュールします。
 
-**参照実装:** `FT172 pubschedulelog` in
+**参照実装:** `FT172 pubschedulelog` —
 [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
 
 ---
@@ -49,7 +49,7 @@ CREATE TABLE articles (
 | メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
 | `POST` | `/articles` | X-User-Id | ドラフトを作成する |
-| `GET` | `/articles` | オプション | 一覧表示（`?status=published` はパブリック; 他のステータスは認証 + 自分の記事のみ） |
+| `GET` | `/articles` | オプション | 一覧表示（`?status=published` はパブリック; 他のステータスは認証が必須で、自分の記事のみを返す） |
 | `GET` | `/articles/{id}` | オプション | 記事を取得する（published = パブリック、draft/scheduled = オーナーのみ） |
 | `PUT` | `/articles/{id}` | X-User-Id | title/body を更新する（draft または scheduled のみ） |
 | `POST` | `/articles/{id}/schedule` | X-User-Id | `publish_at` を設定 → `scheduled` に移行 |
@@ -118,11 +118,11 @@ public function publishDue(string $now): array
 }
 ```
 
-cron ジョブから毎分呼び出します。冪等: `publish_at` は公開時に `NULL` にクリアされるため、すぐに再実行しても新たな期日の記事は見つかりません。
+cron ジョブから毎分呼び出します。冪等: `publish_at` は公開時に `NULL` にクリアされるため、すぐに再実行しても、期日を迎えた記事はもう見つかりません。
 
 ### IDOR 防止
 
-ドラフトとスケジュール済みの記事は**オーナーのみ**です — 存在を漏洩しないよう 403 ではなく 404 を返します:
+ドラフトとスケジュール済みの記事にアクセスできるのは**オーナーのみ**です — 存在が漏れないよう 403 ではなく 404 を返します:
 
 ```php
 if ($article->authorId !== $actorId) {
@@ -138,7 +138,7 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 }
 ```
 
-シークレットの比較には `!==` を使わず — タイミング攻撃を防ぐために `hash_equals()` を使用します。
+シークレットの比較には `!==` を使わず、タイミング攻撃を防ぐために `hash_equals()` を使用します。
 
 ---
 
@@ -146,13 +146,13 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 
 | リスク | 軽減策 |
 |---|---|
-| 過去の `publish_at` インジェクション | `strtotime($publishAt) <= strtotime($now)` → 422 |
-| クロスユーザーの状態変更 | 全遷移前にオーナーシップチェック; 404（403 ではない） |
+| 過去日時の `publish_at` の注入 | `strtotime($publishAt) <= strtotime($now)` → 422 |
+| 他ユーザーによる状態変更 | すべての遷移の前にオーナーシップをチェック; 404（403 ではない） |
 | ボディ経由の著者 ID インジェクション | `authorId` は `X-User-Id` ヘッダーからのみ取得 |
 | ボディ経由のステータスインジェクション | PUT ボディの `status` フィールドは無視; 遷移は専用アクションエンドポイント経由 |
 | 管理キーへのタイミング攻撃 | `!==` の代わりに `hash_equals()` を使用 |
-| 未公開記事の列挙 | パブリック一覧は常に `status = published` でフィルター; 非公開は認証 + 自分の記事のみ |
-| 公開後の編集 | PUT は非 draft/scheduled 記事を 422 で拒否 |
+| 未公開記事の列挙 | パブリック一覧は常に `status = published` でフィルター; 未公開記事の一覧は認証が必要で、自分の記事のみ返す |
+| 公開後の編集 | PUT は draft / scheduled 以外の記事を 422 で拒否 |
 | 二重アーカイブ | 遷移ガードが無効な遷移に 409 を返す |
 
 ---
@@ -165,7 +165,7 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
   -H "X-Admin-Key: $ADMIN_KEY"
 ```
 
-大量ワークロードの場合は、ジョブキュー（[job-queue.md](./job-queue.md) 参照）に移行し、キューワーカーから `publishDue()` を呼び出してください。
+処理量が多い場合は、ジョブキュー（[job-queue.md](./job-queue.md) 参照）に移行し、キューワーカーから `publishDue()` を呼び出してください。
 
 ---
 
@@ -173,5 +173,5 @@ if ($apiKey === '' || !hash_equals($expected, $apiKey)) {
 
 - [コンテンツドラフトライフサイクル](./content-draft-lifecycle.md) — スケジューリングなしの draft/published/archived
 - [ジョブキュー](./job-queue.md) — 大量公開トリガーのバックグラウンド処理
-- [ソフトデリート](./soft-delete.md) — アーカイブの補完
+- [ソフトデリート](./soft-delete.md) — アーカイブを補完する手法
 - [監査証跡](./audit-trail.md) — 誰が何をいつ公開したかの記録

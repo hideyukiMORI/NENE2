@@ -12,16 +12,16 @@
 - OpenAPI パス・レスポンススキーマ・例
 - ランタイムまたはハンドラーのテスト
 - `docs/openapi/openapi.yaml` を通じたコントラクトテスト
-- エンドポイントがツールになる場合の MCP カタログ更新
+- エンドポイントをツールにする場合の MCP カタログ更新
 - エンドポイントがプロジェクトポリシーやワークフローを変更する場合のドキュメント更新
 
 ## 標準手順
 
-1. フォーカスされた GitHub Issue を作成または再利用する。
+1. 範囲を絞った GitHub Issue を作成または再利用する。
 2. 最も小さい適切なハンドラー境界でランタイムルートを追加または更新する。
 3. `operationId`・例・成功スキーマ・Problem Details レスポンスを含む OpenAPI パスを追加する。
 4. 動作に近いテストを追加または更新する。
-5. フォーカスされたテストを最初に実行し、次に `docker compose run --rm app composer check` を実行する。
+5. まず対象を絞ったテストを実行し、次に `docker compose run --rm app composer check` を実行する。
 6. エンドポイントが Docker 経由で到達可能な場合は、ローカル HTTP スモークチェックを実行する。
 7. エンドポイントが現在の作業に影響する場合にのみ、`nene-origin/internal-docs/nene2/todo/current.md`・マイルストーンドキュメント・MCP カタログを更新する。
 
@@ -44,7 +44,7 @@ GET /examples/ping
 }
 ```
 
-このエンドポイントはワークフローを練習するために存在します。動作が増加するにつれて、アプリケーションエンドポイントはユースケースに委譲する薄いハンドラーへと移行するべきです。UseCase → Repository → Handler パターンについては `docs/development/domain-layer.md` を参照してください。
+このエンドポイントは、ワークフローを実際に試すためのものです。動作が増えるにつれて、アプリケーションエンドポイントはユースケースに委譲する薄いハンドラーへと移行するべきです。UseCase → Repository → Handler パターンについては `docs/development/domain-layer.md` を参照してください。
 
 ### パスパラメーター
 
@@ -68,7 +68,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 
 ### ユースケースを導入するタイミング
 
-ハンドラーにビジネスロジックが含まれる場合にユースケースを追加します:
+そのままではハンドラーにビジネスロジックが入ってしまう場合に、ユースケースを追加します:
 
 - 所有者やアカウントによるフィルタリング
 - 一意性や前提条件のチェック
@@ -79,25 +79,25 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 
 ## OpenAPI 要件
 
-出荷された各 JSON エンドポイントには以下を含める必要があります:
+提供する各 JSON エンドポイントには以下を含める必要があります:
 
 - 安定した `operationId`
 - 短い summary と安全な description
 - `200` レスポンススキーマと `ok` の例
 - `401`・`413`・`500` などの適切な Problem Details レスポンス
-- 対応するミドルウェアが存在する場合のみのセキュリティ要件
+- セキュリティ要件（対応するミドルウェアが存在する場合のみ）
 
 ランタイムコントラクトテストは `docs/openapi/openapi.yaml` を自動的に読み取り、JSON エンドポイントの文書化された `200` の例を検証します。
 
 ## テスト要件
 
-まず最も狭い有用なチェックを使用します:
+まず、役に立つ範囲で最も対象を絞ったチェックを実行します:
 
 ```bash
 docker compose run --rm app vendor/bin/phpunit tests/HttpRuntimeTest.php tests/OpenApi/RuntimeContractTest.php
 ```
 
-次に完全なバックエンドチェックを実行します:
+次に、バックエンド全体のチェックを実行します:
 
 ```bash
 docker compose run --rm app composer check
@@ -111,17 +111,17 @@ curl -i http://localhost:8200/examples/ping
 
 ## MCP との関係
 
-新しいエンドポイントが MCP ツールになる場合:
+新しいエンドポイントを MCP ツールにする場合:
 
 1. まず OpenAPI オペレーションを追加する。
-2. ツールがパブリック API 境界を安全に呼び出せる場合にのみ、`docs/mcp/tools.json` に read-only エントリを追加する。
+2. ツールが公開 API の境界を安全に呼び出せる場合にのみ、`docs/mcp/tools.json` に読み取り専用ツールのエントリを追加する。
 3. `docker compose run --rm app composer mcp` を実行する。
-4. 認証・認可・監査動作が文書化・実装されるまで、mutation・admin・destructive ツールはスコープ外のままにする。
+4. 認証・認可・監査動作が文書化・実装されるまで、変更・管理・破壊的操作を行うツールは対象外のままにする。
 
 ## 非目標
 
-- 手動ワークフローが有用であることが証明される前にエンドポイントファイルを自動生成する。
-- マジックなコントローラー検出でルートの動作を隠す。
+- 手動ワークフローの有用性が確かめられる前に、エンドポイントファイルを自動生成する。
+- 暗黙的なコントローラー検出によって、ルートの動作を見えなくする。
 - デフォルトですべてのエンドポイントの MCP カタログを更新する。
 - ルートとスキーマのパターンが安定する前にランタイム OpenAPI バリデーションを要求する。
 

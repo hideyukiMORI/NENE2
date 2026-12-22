@@ -1,10 +1,10 @@
 # Téléversement de fichier (base64 JSON)
 
-NENE2 est un framework JSON-first. Il n'a pas de parsing intégré de multipart/form-data. Le pattern recommandé pour le téléversement de fichiers dans une API JSON est de recevoir les fichiers sous forme de chaînes encodées en base64 dans le corps de la requête JSON.
+NENE2 est un framework JSON-first. Il n'intègre pas d'analyse de multipart/form-data. Le pattern recommandé pour le téléversement de fichiers dans une API JSON est de recevoir les fichiers sous forme de chaînes encodées en base64 dans le corps de la requête JSON.
 
 ## requestMaxBodyBytes — la première chose à configurer
 
-L'encodage base64 augmente la taille du payload d'environ 33%. Un fichier de 2 Mio devient ~2,7 Mio de caractères base64 avant la surcharge de l'enveloppe JSON.
+L'encodage base64 augmente la taille du payload d'environ 33 %. Un fichier de 2 Mio devient ~2,7 Mio de caractères base64, sans compter le surcoût de l'enveloppe JSON.
 
 La valeur par défaut de `requestMaxBodyBytes` de NENE2 est **1 Mio**. Cela signifie que les fichiers plus grands que ~750 Ko seront rejetés avec `413 Request Entity Too Large` avant que votre gestionnaire de route soit appelé.
 
@@ -28,7 +28,7 @@ new RuntimeApplicationFactory(
 
 ## Détection du type MIME — ne jamais faire confiance au client
 
-Toujours détecter le type MIME depuis les octets décodés réels en utilisant `finfo_buffer()`. Ne jamais se fier à l'en-tête `Content-Type` fourni par le client ni à l'extension du fichier — les deux peuvent être falsifiés.
+Toujours détecter le type MIME à partir des octets réellement décodés, avec `finfo_buffer()`. Ne jamais se fier à l'en-tête `Content-Type` fourni par le client ni à l'extension du fichier — les deux peuvent être falsifiés.
 
 ```php
 $bytes = base64_decode($base64Content, strict: true);
@@ -88,7 +88,7 @@ function sanitizeFilename(string $filename): string
 }
 ```
 
-**Toujours préfixer le nom de fichier stocké avec un token aléatoire** pour prévenir l'énumération :
+**Toujours préfixer le nom de fichier stocké avec un token aléatoire** pour empêcher l'énumération :
 
 ```php
 $stored = bin2hex(random_bytes(8)) . '_' . sanitizeFilename($original);
@@ -97,7 +97,7 @@ file_put_contents($storageDir . '/' . $stored, $bytes);
 
 ## Collision de nom de propriété d'exception PHP
 
-Lors de l'extension d'une classe d'exception intégrée, ne pas déclarer de propriété readonly nommée `$code`, `$message`, `$file`, ou `$line` — ces propriétés sont non-readonly sur la classe de base et PHP lèvera une erreur fatale :
+Lors de l'extension d'une classe d'exception intégrée, ne pas déclarer de propriété readonly nommée `$code`, `$message`, `$file`, ou `$line` — ces propriétés ne sont pas readonly dans la classe de base, donc PHP lève une erreur fatale :
 
 ```php
 // Erreur fatale : Cannot redeclare non-readonly property Exception::$code

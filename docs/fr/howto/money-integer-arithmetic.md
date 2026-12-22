@@ -1,6 +1,6 @@
 # How-to : Argent et arithmétique en entiers
 
-> **Scénarios associés** : DX Scénario 10, 23, 32, 36, 40, 43, 44, 50 — la source la plus fréquemment citée d'erreurs de précision silencieuses dans les scénarios financiers.
+> **Scénarios associés** : Scénarios DX 10, 23, 32, 36, 40, 43, 44 et 50 — l'arithmétique monétaire est la source la plus fréquemment citée d'erreurs de précision silencieuses dans les scénarios financiers.
 
 Les montants monétaires stockés en virgule flottante (`REAL` / `float`) accumulent des erreurs d'arrondi. `1001 * 0.05` en IEEE 754 produit `50.049999999999997`, pas `50.05`. L'approche correcte est de stocker et calculer les montants comme des **entiers dans la plus petite unité monétaire** (yen pour JPY, centimes pour USD/EUR).
 
@@ -30,18 +30,18 @@ CREATE TABLE orders (
 );
 ```
 
-Utiliser des contraintes `CHECK` pour appliquer des valeurs non-négatives au niveau DB.
+Utiliser des contraintes `CHECK` pour imposer des valeurs non négatives au niveau de la DB.
 
 ---
 
 ## Choisir la fonction d'arrondi
 
-Lors de la division d'entiers, il faut décider comment gérer le reste. **Décider et documenter cette politique avant d'écrire le code** — la changer plus tard affecte chaque enregistrement historique.
+Lors de la division d'entiers, il faut décider comment gérer le reste. **Décider et documenter cette politique avant d'écrire le code** — la changer plus tard affecte tous les enregistrements historiques.
 
 | Fonction | Comportement | Exemple : `intdiv(1, 3)` | Quand l'utiliser |
 |----------|--------------|--------------------------|------------------|
-| `intdiv($a, $b)` | Tronquer vers zéro | `0` | Frais de plateforme (le payeur garde le reste) |
-| `(int) round($a / $b)` | Arrondir au plus proche (la moitié vers le haut) | `0` (arrondit à 0) | Partage de factures, arrondi générique |
+| `intdiv($a, $b)` | Tronquer vers zéro | `0` | Frais de plateforme (celui qui paie les frais garde le reste) |
+| `(int) round($a / $b)` | Arrondir au plus proche (la moitié vers le haut) | `0` (arrondit à 0) | Partage d'une addition, arrondi générique |
 | `(int) ceil($a / $b)` | Arrondir vers le haut (plafond) | `1` | Calcul de taxe (toujours arrondir vers le haut pour l'État) |
 | `(int) floor($a / $b)` | Arrondir vers le bas (plancher) | `0` | Identique à intdiv pour les valeurs positives |
 
@@ -77,7 +77,7 @@ $total = array_sum(array_map(fn($p) => (int)round($p * 1.1), $items)); // peut d
 ```
 
 Si on stocke un `tax_rate`, le stocker en **points de base** (entier, 1/10000) :
-`10% = 1000 bps`. Évite la virgule flottante dans le stockage du taux lui-même.
+`10% = 1000 bps`. Cela évite les valeurs en virgule flottante dans le taux stocké lui-même.
 
 ```sql
 tax_rate_bps INTEGER NOT NULL DEFAULT 1000  -- 10.00%
@@ -116,7 +116,7 @@ function splitEvenly(int $totalYen, int $n): array
 // splitEvenly(100,  3) → [34,  33,  33]   (somme = 100)  ✅
 ```
 
-Ne jamais utiliser `round($total / $n)` pour chaque participant et considérer que c'est terminé — la somme sera souvent décalée de 1 yen.
+Ne jamais utiliser `round($total / $n)` pour chaque participant en pensant que cela suffit — la somme sera souvent décalée de 1 yen.
 
 ---
 
@@ -144,7 +144,7 @@ $fee = $this->db->fetchOne(
 // Tester si la version SQLite ou le comportement PDO est incertain.
 ```
 
-L'approche la plus sûre : **effectuer l'arithmétique en PHP avec `intdiv()`**, stocker le résultat, et utiliser l'arithmétique SQL uniquement pour la sommation (`SUM`, `COUNT`), pas pour le calcul par ligne.
+L'approche la plus sûre : **effectuer l'arithmétique en PHP avec `intdiv()`**, stocker le résultat, et n'utiliser SQL que pour l'agrégation (`SUM`, `COUNT`), et non pour le calcul ligne par ligne.
 
 ---
 
@@ -163,13 +163,13 @@ $yearsElapsed = (int) floor(
 $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed);
 ```
 
-`intdiv` tronque la dépréciation annuelle, ce qui signifie que l'actif se déprécie légèrement moins par an et que le reste apparaît comme dépréciation supplémentaire de la dernière année. C'est le comportement standard pour la dépréciation linéaire japonaise.
+`intdiv` tronque l'amortissement annuel, ce qui signifie que l'actif est amorti légèrement moins chaque année et que le reste apparaît comme amortissement supplémentaire la dernière année. C'est le comportement standard de l'amortissement linéaire japonais.
 
 ---
 
 ## Affichage à l'utilisateur
 
-Convertir en format lisible uniquement à la couche de réponse, jamais dans le domaine :
+Convertir en format lisible uniquement dans la couche de réponse, jamais dans le domaine :
 
 ```php
 final readonly class MoneyResponse
@@ -189,7 +189,7 @@ final readonly class MoneyResponse
 }
 ```
 
-Stocker `amountYen` (entier) pour les calculs ultérieurs ; `displayAmount` (chaîne) pour l'UI. Ne jamais stocker de chaînes formatées — elles ne peuvent pas être sommées.
+Stocker `amountYen` (entier) pour les calculs ultérieurs ; n'utiliser `displayAmount` (chaîne) que pour l'UI. Ne jamais stocker de chaînes formatées — elles ne peuvent pas être sommées.
 
 ---
 
@@ -201,21 +201,21 @@ Avant d'écrire tout calcul monétaire, répondre à ces questions :
    → Stocker comme entier dans cette unité ; documenter l'unité dans le nom de colonne (`amount_yen`, `price_cents`).
 
 2. **Direction d'arrondi** : `intdiv` (tronquer), `ceil`, `floor` ou `round` ?
-   → Choisir une ; ajouter un commentaire dans le code expliquant pourquoi.
+   → En choisir une ; ajouter un commentaire dans le code expliquant pourquoi.
 
 3. **Qui prend le reste** : lors d'un partage, qui absorbe la différence d'arrondi ?
    → Distribuer le reste explicitement (voir `splitEvenly` ci-dessus).
 
-4. **Stockage du taux de taxe** : points de base (`INTEGER`) pas pourcentage (`REAL`) ?
+4. **Stockage du taux de taxe** : points de base (`INTEGER`), et non fraction décimale (`REAL`) ?
    → `1000` pour 10%, `800` pour 8%, jamais `0.10` ou `0.08`.
 
-5. **Cumulatif ou par transaction** : accumuler la taxe par poste ou par total de facture ?
-   → Par transaction (un seul `intdiv`) est le standard pour les factures JPY.
+5. **Par poste ou par transaction** : calculer la taxe sur chaque poste ou sur le total de la facture ?
+   → Le calcul par transaction (un seul `intdiv`) est la norme pour les factures en JPY.
 
 ---
 
 ## Howtos associés
 
-- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — grand livre en double entrée avec objet de valeur `Money`
+- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — grand livre en partie double avec value object `Money`
 - [`point-ledger-api.md`](point-ledger-api.md) — système de points/crédits avec montants entiers
-- [`expense-tracking-api.md`](expense-tracking-api.md) — enregistrement de dépenses avec yen entier
+- [`expense-tracking-api.md`](expense-tracking-api.md) — enregistrement de dépenses en yens entiers

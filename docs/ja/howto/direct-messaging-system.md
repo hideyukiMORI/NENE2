@@ -4,7 +4,7 @@
 >
 > FT135 でも検証済み — 元の実装。
 
-このガイドでは、Twitter/Instagram スタイルのダイレクトメッセージ（DM）システムを構築します — ユーザーが互いに会話を開始し、メッセージを送信し、参加者のみが会話を読んだり送信したりできます。
+このガイドでは、Twitter/Instagram スタイルのダイレクトメッセージ（DM）システムを構築します — ユーザー同士が会話を開始してメッセージを送り合い、会話のメッセージを読んだり送信したりできるのは参加者だけです。
 
 **NENE2 バージョン**: ^1.5  
 **扱うトピック**: 会話スレッディング、参加者アクセス制御、方向非依存の会話ルックアップ、冪等な会話開始
@@ -13,12 +13,12 @@
 
 ## 構築するもの
 
-REST API で:
+次の要件を満たす REST API を構築します:
 
 - 任意の 2 ユーザーが会話を開始できる（冪等 — 再開始すると既存の会話を返す）
 - 参加者のみがメッセージを送信したり会話のメッセージを読んだりできる
 - ユーザーは自分の会話を一覧表示できる（他のユーザーの会話は一覧表示できない）
-- メッセージは会話内で最古順に並べられる
+- メッセージは会話内で古い順に並ぶ
 
 ---
 
@@ -53,7 +53,7 @@ CREATE TABLE messages (
 );
 ```
 
-`UNIQUE (initiator_id, recipient_id)` 制約は順序付きペアごとに 1 つの会話を強制します。アプリケーション層は逆方向（Bob→Alice は Alice→Bob と同じ会話を返す）を処理します。
+`UNIQUE (initiator_id, recipient_id)` 制約により、順序付きペアごとの会話は 1 つに限られます。逆方向（Bob→Alice でも Alice→Bob と同じ会話を返す）はアプリケーション層で処理します。
 
 ---
 
@@ -130,7 +130,7 @@ public function isParticipant(int $conversationId, int $userId): bool
 
 ## アクター識別 — X-User-Id ヘッダー
 
-保護されたエンドポイントは呼び出し元を識別するシンプルな `X-User-Id` ヘッダーを使用します。本番システムでは代わりに JWT クレームを使用します。
+保護された GET エンドポイントでは、呼び出し元の識別にシンプルな `X-User-Id` ヘッダーを使用します。本番システムでは代わりに JWT クレームを使用します。
 
 ```php
 private function resolveActorId(ServerRequestInterface $request): int
@@ -221,13 +221,13 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 
 ## メッセージの順序
 
-メッセージは `ORDER BY id ASC` を使用します — 最古順、チャット UI の慣例に合わせています。フォロー/通知リストは `ORDER BY id DESC`（最新順）を使用します。UI の期待に基づいて選択してください。
+メッセージは `ORDER BY id ASC`（古い順）を使用します。これはチャット UI の慣例に沿ったものです。フォロー/通知リストは `ORDER BY id DESC`（最新順）を使用します。UI の期待に基づいて選択してください。
 
 ---
 
 ## 脆弱性評価（FT135）
 
-12 の脆弱性テストで検証:
+次の攻撃を 12 件の脆弱性テストで検証しています:
 
 | ID | 攻撃 | 期待される結果 | 実際の結果 |
 |----|--------|----------|--------|
@@ -236,15 +236,15 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 | VULN-C | 他のユーザーの会話リストを読む（IDOR） | 403 | Pass |
 | VULN-D | listMessages で X-User-Id が欠落 | 404/403 | Pass |
 | VULN-E | 会話リストで X-User-Id が欠落 | 403 | Pass |
-| VULN-F | パスの負のユーザー ID | 404 | Pass |
-| VULN-G | パスのゼロの会話 ID | 404 | Pass |
+| VULN-F | パスに負のユーザー ID を指定 | 404 | Pass |
+| VULN-G | パスの会話 ID に 0 を指定 | 404 | Pass |
 | VULN-H | 非数値の X-User-Id ヘッダー | 200 以外 | Pass |
 | VULN-I | メッセージコンテンツの SQL インジェクション | 201（そのまま保存） | Pass |
 | VULN-J | メッセージコンテンツの XSS | 201（そのまま保存） | Pass |
-| VULN-K | 自己会話の試み | 422 | Pass |
+| VULN-K | 自分自身との会話を開始しようとする | 422 | Pass |
 | VULN-L | 100KB のメッセージコンテンツ | 201 または 413 | Pass |
 
-12 の脆弱性テストすべてが合格。脆弱性なし。
+12 件の脆弱性テストはすべて合格しました。脆弱性は見つかっていません。
 
 ---
 
@@ -264,12 +264,12 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 | アンチパターン | リスク |
 |---|---|
 | 会話を方向付きで `(user_a, user_b)` として保存 — A→B と B→A に 2 つの別々の行 | 同じ 2 ユーザーが重複した会話を蓄積する。方向非依存のルックアップが失敗する |
-| `CHECK (initiator_id != recipient_id)` 制約なし | ユーザーが自分自身にメッセージを送れる。混乱する自己会話を作成する |
+| `CHECK (initiator_id != recipient_id)` 制約なし | ユーザーが自分自身にメッセージを送れる。自分自身との紛らわしい会話が作られる |
 | `UNIQUE (initiator_id, recipient_id)` 制約なし | 並行する会話開始リクエストが同じペアで重複行を作成する |
 | 非参加者アクセスに 403 の代わりに 404 を返す | 非参加者に会話 ID の存在が分かる |
 | GET `/conversations/{id}/messages` で `JsonRequestBodyParser::parse()` を呼び出す | GET リクエストにボディはない。パーサーは 400 を返す |
-| 参加者確認の前にコンテンツの有効性を確認する | 情報漏洩 — 攻撃者が空のコンテンツを送信して 403 vs 422 を確認することで有効な会話 ID を探れる |
+| 参加者確認の前にコンテンツの有効性を確認する | 情報漏洩 — 攻撃者が空のコンテンツを送信し、403 と 422 のどちらが返るかを見ることで有効な会話 ID を探れる |
 | `int` へのキャストと `> 0` のチェックをせずに `is_numeric()` を使う               | `is_numeric("0")` は true。ユーザー ID 0 が有効として扱われる                                          |
-| 参加確認後のユーザー存在チェックをスキップ | `isParticipant()` は FK のみを確認する — DB にカスケードがない場合、削除または存在しないユーザーが残る |
+| 参加者確認の前のユーザー存在チェックをスキップ | `isParticipant()` は FK のみを確認する — DB にカスケードがない場合、削除済みのユーザーや存在しないユーザーが残ることがある |
 | 任意のユーザーが他のユーザーの会話を一覧表示することを許可 | IDOR — 会話リストを返す前に常に `actorId === targetUserId` を確認する |
 | メッセージのインデックスが `conversation_id` のみ                                 | インデックスに `id ASC` がないと大きなメッセージ履歴で ORDER BY が遅くなる                             |

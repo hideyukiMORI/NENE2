@@ -10,7 +10,7 @@ $now = new DateTimeImmutable('now', $utc);
 $stored = $now->format('c'); // ISO 8601 : "2024-01-15T09:30:00+00:00"
 ```
 
-Ne jamais stocker des heures locales dans la DB. Le stockage UTC élimine l'ambiguïté lors du passage à l'heure d'été (DST).
+Ne jamais stocker des heures locales dans la DB. Le stockage UTC élimine l'ambiguïté lors des changements d'heure (DST).
 
 ## Validation du fuseau horaire IANA
 
@@ -26,11 +26,11 @@ if (!in_array($timezone, $validZones, strict: true)) {
 }
 ```
 
-`DateTimeZone::listIdentifiers()` retourne tous les identifiants IANA valides (ex: `"America/New_York"`, `"Europe/Paris"`, `"Asia/Tokyo"`). Les abréviations comme `"EST"` ou `"PST"` sont ambiguës et ne doivent pas être acceptées.
+`DateTimeZone::listIdentifiers()` retourne tous les identifiants IANA valides (ex. `"America/New_York"`, `"Europe/Paris"`, `"Asia/Tokyo"`). Les abréviations comme `"EST"` ou `"PST"` sont ambiguës et ne doivent pas être acceptées.
 
 ## createFromFormat() vs constructeur
 
-Préférer `createFromFormat()` pour l'analyse de format strict :
+Préférer `createFromFormat()` pour une analyse stricte du format :
 
 ```php
 // Strict — rejette les dates invalides
@@ -47,7 +47,7 @@ $dt = new DateTimeImmutable($input); // éviter pour les entrées utilisateur
 
 ## Résolution du retour DST (heure dupliquée)
 
-Lors du passage à l'heure normale (ex: 2h→1h), une heure apparaît deux fois. PHP résout ceci :
+Lors du passage à l'heure normale (ex. 2 h → 1 h), une heure apparaît deux fois. PHP lève cette ambiguïté en choisissant la première occurrence (heure d'été) :
 
 ```php
 // Période DST ambiguë : 2024-11-03 01:30:00 America/New_York
@@ -66,7 +66,7 @@ La règle pratique : convertir en UTC immédiatement après l'analyse, stocker l
 
 ## SQLite et UTC
 
-SQLite stocke les datetimes comme TEXT. `datetime('now')` retourne toujours UTC :
+SQLite stocke les dates-heures au format TEXT. `datetime('now')` retourne toujours UTC :
 
 ```sql
 SELECT datetime('now');        -- "2024-01-15 09:30:00" (toujours UTC)
@@ -103,7 +103,7 @@ public function toUserTimezone(string $utcDatetime, string $timezone): string
 }
 ```
 
-Stocker en UTC, afficher dans le fuseau de l'utilisateur. Ne jamais stocker le fuseau horaire avec l'heure — stocker séparément et convertir à la demande.
+Stocker en UTC, afficher dans le fuseau de l'utilisateur. Ne pas intégrer le fuseau horaire à la valeur datetime : stocker son nom dans une colonne à part et convertir à la demande.
 
 ## Validation des entrées de date-heure
 

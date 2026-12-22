@@ -1,8 +1,8 @@
 # How-to : Isolation de tenant et prévention IDOR
 
-> **Référence FT** : FT318 (`NENE2-FT/isolationlog`) — Isolation des données multi-tenant, prévention IDOR cross-tenant, durcissement contre la confusion de type d'en-tête, prévention d'injection tenant_id dans le body, 34 tests / 133 assertions PASS.
+> **Référence FT** : FT318 (`NENE2-FT/isolationlog`) — Isolation des données multi-tenant, prévention IDOR cross-tenant, durcissement contre la confusion de type d'en-tête, prévention de l'injection de tenant_id dans le body, 34 tests / 133 assertions PASS.
 
-Ce guide montre comment imposer une isolation stricte des données au niveau tenant pour qu'aucun tenant ne puisse lire, modifier, ou énumérer les données d'un autre tenant — même s'il manipule les en-têtes ou les bodies de requête.
+Ce guide montre comment imposer une isolation stricte des données au niveau du tenant pour qu'aucun tenant ne puisse lire, modifier, ou énumérer les données d'un autre tenant — même s'il manipule les en-têtes ou le corps des requêtes.
 
 ## Schéma
 
@@ -31,7 +31,7 @@ Endpoints tenant → X-Tenant-Id: <int>  X-User-Id: <int>
 
 ### Règles de validation d'en-tête
 
-`X-Tenant-Id` et `X-User-Id` doivent passer la validation **entier positif strict** :
+`X-Tenant-Id` et `X-User-Id` doivent passer une validation **stricte d'entier positif** :
 
 | Entrée | Résultat |
 |--------|---------|
@@ -39,7 +39,7 @@ Endpoints tenant → X-Tenant-Id: <int>  X-User-Id: <int>
 | `"0"` | ❌ 401 — doit être > 0 |
 | `"-1"` | ❌ 401 — négatif rejeté |
 | `"1.5"` | ❌ 401 — flottant rejeté |
-| `"+1"` | ❌ 401 — préfixe signe rejeté |
+| `"+1"` | ❌ 401 — préfixe de signe rejeté |
 | `"1 OR 1=1"` | ❌ 401 — tentative d'injection SQL rejetée |
 | `""` (absent) | ❌ 401 — en-tête manquant |
 | `"99999999999999999999"` (20 chiffres) | ❌ 401 — débordement rejeté |
@@ -101,7 +101,7 @@ DELETE /notes/5  X-Tenant-Id: 2 → 404  // IDOR bloqué
 GET  /notes/5  X-Tenant-Id: 1  → 200   ✅
 ```
 
-Toutes les requêtes incluent `WHERE tenant_id = $tenantId`. Une ligne manquante retourne 404 — **pas 403** — pour prévenir l'énumération d'existence.
+Toutes les requêtes incluent `WHERE tenant_id = $tenantId`. Une ligne manquante retourne 404 — **pas 403** — pour empêcher l'énumération des ressources existantes.
 
 ### Isolation de liste
 
@@ -142,8 +142,8 @@ POST /notes  X-Tenant-Id: 9999  X-User-Id: 1
 | Anti-pattern | Risque |
 |---|---|
 | Faire confiance au `tenant_id` du body de la requête | L'attaquant assigne des notes à n'importe quel tenant |
-| Retourner 403 au lieu de 404 sur IDOR | 403 révèle que la ressource existe ; 404 prévient l'énumération |
-| Caster l'en-tête directement : `(int) $header` sans ctype_digit | `-1`, `+1`, `1.5`, le débordement produisent tous des entiers inattendus |
+| Retourner 403 au lieu de 404 en cas d'IDOR | 403 révèle que la ressource existe ; 404 empêche l'énumération |
+| Caster l'en-tête directement : `(int) $header` sans ctype_digit | `-1`, `+1`, `1.5` et les valeurs en débordement produisent tous des entiers inattendus |
 | Pas de `WHERE tenant_id = ?` dans les requêtes de liste | Fuite complète de données cross-tenant |
-| Partager la clé admin dans les réponses client | La clé admin doit rester côté serveur uniquement |
+| Inclure la clé admin dans les réponses au client | La clé admin doit rester côté serveur uniquement |
 | Autoriser `X-Tenant-Id: 0` | Zéro est souvent un état par défaut/non défini ; accepter uniquement les entiers positifs |

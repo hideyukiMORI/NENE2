@@ -1,6 +1,6 @@
 # Comment construire un gestionnaire de sessions multi-appareils
 
-> **Pattern prouvé par FT186 sessionlog** — suivi de sessions multi-appareils, prévention IDOR, garde contre le mass assignment, révocation sans oracle de timing.
+> **Pattern validé par FT186 sessionlog** — suivi de sessions multi-appareils, prévention IDOR, garde contre le mass assignment, révocation sans oracle de timing.
 
 ---
 
@@ -9,7 +9,7 @@
 Un gestionnaire de sessions multi-appareils permet aux utilisateurs de :
 
 1. **Créer des sessions** à la connexion (chaque appareil obtient son propre token)
-2. **Lister les sessions actives** scopées à leur ID utilisateur
+2. **Lister les sessions actives** limitées à leur ID utilisateur
 3. **Révoquer une session** (déconnexion d'un appareil)
 4. **Révoquer toutes les sessions sauf la courante** (déconnexion de tous les autres appareils)
 
@@ -17,13 +17,13 @@ Garanties de sécurité démontrées :
 
 | Préoccupation | Technique |
 |---|---|
-| Prévention IDOR | Toutes les mutations scopent `WHERE token = ? AND user_id = ?` |
+| Prévention IDOR | Toutes les mutations sont limitées par `WHERE token = ? AND user_id = ?` |
 | Mass assignment | `token`, `user_id`, `created_at`, `revoked_at` définis côté serveur uniquement |
-| Oracle de timing | 404 générique pour tous les échecs — pas de fuite de propriété |
-| Débordement d'entier | Garde strlen 18 chiffres de `V::queryInt()` |
-| Confusion de type | `V::str()` rejette les `device_name`/`ip_address` non-chaînes |
+| Oracle de timing | 404 générique pour tous les échecs — rien ne révèle à qui appartient la session |
+| Débordement d'entier | Garde strlen de `V::queryInt()` (18 chiffres maximum) |
+| Confusion de type | `V::str()` rejette les `device_name`/`ip_address` qui ne sont pas des chaînes |
 | Entropie du token | `bin2hex(random_bytes(32))` — 256 bits, 64 caractères hex |
-| Injection SQL | Requêtes paramétrées PDO + porte `/^[0-9a-f]{64}$/` |
+| Injection SQL | Requêtes paramétrées PDO + filtre `/^[0-9a-f]{64}$/` |
 
 ---
 
@@ -53,7 +53,7 @@ CREATE TABLE sessions (
 | `POST` | `/sessions` | `X-User-Id` | Créer une session |
 | `GET` | `/sessions` | `X-User-Id` | Lister ses propres sessions actives |
 | `DELETE` | `/sessions/{token}` | `X-User-Id` | Révoquer une session |
-| `DELETE` | `/sessions` | `X-User-Id` + `X-Current-Session` | Révoquer toutes sauf la courante |
+| `DELETE` | `/sessions` | `X-User-Id` + `X-Current-Session` | Révoquer toutes les sessions sauf la courante |
 
 ---
 
@@ -74,7 +74,7 @@ public function create(int $userId, ?string $deviceName, ?string $ipAddress): Se
 }
 ```
 
-`bin2hex(random_bytes(32))` produit 64 caractères hex minuscules depuis une source cryptographiquement sûre. Ne jamais accepter des tokens depuis l'entrée utilisateur.
+`bin2hex(random_bytes(32))` produit 64 caractères hex minuscules depuis une source cryptographiquement sûre. Ne jamais accepter de valeurs fournies par le client pour les nouveaux tokens.
 
 ---
 
@@ -97,7 +97,7 @@ public function revokeForUser(string $token, int $userId): bool
 }
 ```
 
-`rowCount() > 0` retourne `false` quand le token existe mais appartient à un autre utilisateur — le handler répond avec un 404 générique (voir section oracle de timing).
+`rowCount() > 0` vaut `false` quand le token existe mais appartient à un autre utilisateur — le handler répond avec un 404 générique (voir la section sur l'oracle de timing).
 
 ---
 
@@ -153,7 +153,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
 }
 ```
 
-Ne jamais distinguer "non trouvé" de "mauvais utilisateur" dans la réponse. Un attaquant qui connaît le token d'une victime ne doit pas savoir s'il est actif ou appartient à cet utilisateur.
+Ne jamais distinguer "non trouvé" de "mauvais utilisateur" dans la réponse. Un attaquant qui connaît le token d'une victime ne doit pas pouvoir déterminer si ce token est actif ou s'il appartient à cet utilisateur.
 
 ---
 
@@ -172,7 +172,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-L'appelant passe l'en-tête `X-Current-Session`. La condition sur `user_id` et la condition d'exclusion sont toutes deux imposées dans la requête unique.
+L'appelant transmet le token de la session courante dans l'en-tête `X-Current-Session`. La condition sur `user_id` et la condition d'exclusion sont toutes deux appliquées dans une seule requête.
 
 ---
 
@@ -191,13 +191,13 @@ if ($limit === null) {
 }
 ```
 
-`V::queryInt()` rejette les nombres négatifs, flottants, chaînes hex (`0x10`), et les nombres > 18 chiffres.
+`V::queryInt()` rejette les nombres négatifs, les flottants, les chaînes hex (`0x10`) et les nombres de plus de 18 chiffres.
 
 ---
 
 ## Validation du token de route
 
-Toujours valider le format du token au niveau de la route avant d'interroger la DB :
+Toujours valider le format du token dans le handler de route avant d'interroger la DB :
 
 ```php
 private const TOKEN_PATTERN = '/^[0-9a-f]{64}$/';
@@ -220,18 +220,18 @@ PHPStan level 8 — aucune erreur
 PHP CS Fixer — propre
 ```
 
-Couverture VULN-A~L :
+Couverture de VULN-A à VULN-L :
 
 | Vuln | Pattern | Test |
 |---|---|---|
-| A | Débordement 19 chiffres de limit | `testVulnALimitOverflow19Digits` |
+| A | Débordement de limit avec 19 chiffres | `testVulnALimitOverflow19Digits` |
 | B | Confusion de type device_name | `testVulnBDeviceNameAsInteger` |
 | C | Injection SQL dans le token | `testVulnCSqlInjectionToken` |
 | D | limit négatif/flottant/hex | `testVulnDNegativeLimitRejected` |
 | E | Révocation IDOR | `testVulnECannotRevokeOtherUsersSession` |
-| F | limit très longue de type ReDoS | `testVulnFVeryLongLimitRejected` |
+| F | limit très long de type ReDoS | `testVulnFVeryLongLimitRejected` |
 | H | Oracle de timing | `testVulnHSameResponseForAlreadyRevokedAndCrossUser` |
-| I | Token vide/court/traversal | `testVulnIEmptyTokenSegmentNotMatched` |
+| I | Token vide/court/avec traversée de chemin | `testVulnIEmptyTokenSegmentNotMatched` |
 | L | Mass assignment | `testVulnLTokenFromBodyIsIgnored` |
 
 Source : [`../NENE2-FT/sessionlog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/sessionlog)

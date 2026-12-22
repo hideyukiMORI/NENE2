@@ -1,7 +1,7 @@
 # Système d'avis et d'évaluation de produits
 
 Comment implémenter un système d'avis et d'évaluation de produits avec NENE2.
-Inclut la contrainte 1 utilisateur / 1 produit / 1 avis, l'agrégation des évaluations (moyenne, distribution) et les opérations CRUD.
+Ce guide couvre la contrainte d'un seul avis par utilisateur et par produit, l'agrégation des évaluations (moyenne, distribution) et les opérations CRUD.
 
 ---
 
@@ -9,9 +9,9 @@ Inclut la contrainte 1 utilisateur / 1 produit / 1 avis, l'agrégation des éval
 
 | Méthode | Chemin | Description | Auth |
 |---|---|---|---|
-| `POST` | `/products/{productId}/reviews` | Publier un avis | Requis |
-| `GET` | `/products/{productId}/reviews` | Liste des avis (curseur) | Requis |
-| `GET` | `/products/{productId}/reviews/summary` | Évaluation moyenne et distribution | Requis |
+| `POST` | `/products/{productId}/reviews` | Publier un avis | Requise |
+| `GET` | `/products/{productId}/reviews` | Liste des avis (curseur) | Requise |
+| `GET` | `/products/{productId}/reviews/summary` | Évaluation moyenne et distribution | Requise |
 | `PUT` | `/products/{productId}/reviews/{reviewId}` | Mettre à jour un avis | Propriétaire uniquement |
 | `DELETE` | `/products/{productId}/reviews/{reviewId}` | Supprimer un avis | Propriétaire uniquement |
 
@@ -38,7 +38,7 @@ CREATE TABLE reviews (
 
 ## Contrainte 1 utilisateur / 1 produit / 1 avis
 
-La contrainte `UNIQUE(product_id, user_id)` prévient les avis dupliqués au niveau de la couche données.
+La contrainte `UNIQUE(product_id, user_id)` empêche les avis en double au niveau de la couche de données.
 
 La couche applicative vérifie également en amont et retourne un 409 Conflict :
 
@@ -48,7 +48,7 @@ if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
 }
 ```
 
-Après suppression, la republication est possible (la contrainte UNIQUE est levée).
+Après suppression, l'utilisateur peut publier un nouvel avis (la contrainte UNIQUE ne s'applique plus).
 
 ---
 
@@ -102,7 +102,7 @@ GET /products/1/reviews/summary
 }
 ```
 
-S'il n'y a aucun avis, `"avg_rating": null`.
+S'il n'y a aucun avis, la réponse contient `"avg_rating": null`.
 
 ---
 
@@ -118,7 +118,7 @@ if ((int) $review['user_id'] !== $userId) {
 }
 ```
 
-La vérification croisée du `product_id` retourne également 404 si un ID d'avis d'un autre produit est spécifié.
+La vérification croisée du `product_id` permet aussi de retourner 404 lorsque l'ID indiqué est celui d'un avis portant sur un autre produit.
 
 ---
 

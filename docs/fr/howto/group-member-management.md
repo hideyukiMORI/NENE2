@@ -1,6 +1,6 @@
 # How-to : Gestion des membres de groupe
 
-> **Référence FT** : FT291 (`NENE2-FT/grouplog`) — Appartenance au groupe : enum MemberRole (owner/admin/member), UNIQUE(group_id, user_id), garde empêchant la suppression du owner, prévention IDOR inter-groupe, hiérarchie de rôles canManageMembers()/canChangeRoles(), VULN-A à L tous SAFE, 38 tests / 101 assertions PASS.
+> **Référence FT** : FT291 (`NENE2-FT/grouplog`) — Appartenance au groupe : enum MemberRole (owner/admin/member), UNIQUE(group_id, user_id), garde empêchant la suppression du propriétaire, prévention IDOR inter-groupe, hiérarchie de rôles canManageMembers()/canChangeRoles(), V-01 à V-12 tous SAFE, 38 tests / 101 assertions PASS.
 
 Ce guide montre comment construire un système de gestion de groupe avec contrôle des membres basé sur les rôles — propriétaires, admins et membres avec des permissions graduées.
 
@@ -62,9 +62,9 @@ enum MemberRole: string
 ```
 
 Capacités des rôles :
-- **Owner** : peut ajouter/supprimer des membres, changer les rôles, ne peut pas être supprimé
+- **Owner** : peut ajouter/supprimer des membres et changer les rôles ; ne peut pas être supprimé
 - **Admin** : peut ajouter/supprimer des membres, ne peut pas changer les rôles
-- **Member** : peut seulement quitter le groupe (se supprimer lui-même)
+- **Member** : peut lister les membres et quitter le groupe (se supprimer lui-même) ; ne peut pas gérer les autres membres
 
 ## Résolution de l'acteur
 
@@ -76,7 +76,7 @@ private function resolveActorId(ServerRequestInterface $request): int
 }
 ```
 
-Les en-têtes non numériques retournent 0 (invalide). Chaque opération privilégiée valide l'acteur contre la DB avant de procéder.
+Pour un en-tête non numérique, la méthode retourne 0 (invalide). Chaque opération privilégiée vérifie l'acteur dans la DB avant de continuer.
 
 ## Vérification d'appartenance avant toute opération
 
@@ -118,7 +118,7 @@ if ($targetRole === MemberRole::Owner) {
 }
 ```
 
-Le propriétaire est protégé de la suppression. Le transfert de propriété nécessiterait un endpoint dédié.
+Le propriétaire est protégé contre la suppression. Le transfert de propriété nécessiterait un endpoint dédié.
 
 ## Auto-départ vs. Suppression par admin
 
@@ -175,14 +175,14 @@ Seul le propriétaire peut promouvoir/rétrograder des membres. Le rôle `owner`
 ### V-04 — Escalade de privilèges : admin se promeut en owner ✅ SAFE
 
 **Risque** : Un admin essaie d'attribuer `role = 'owner'` via les endpoints add-member ou change-role.
-**Constatation** : SAFE — les deux endpoints rejettent `MemberRole::Owner` comme rôle assignable valide → 422.
+**Constatation** : SAFE — aucun des deux endpoints n'accepte `MemberRole::Owner` comme rôle attribuable → 422.
 
 ---
 
 ### V-05 — Escalade de privilèges : membre se promeut lui-même ✅ SAFE
 
 **Risque** : Un membre ordinaire appelle `PUT /groups/{id}/members/{self}/role`.
-**Constatation** : SAFE — `canChangeRoles()` est owner-only → le membre reçoit 403.
+**Constatation** : SAFE — `canChangeRoles()` est réservé au propriétaire → le membre reçoit 403.
 
 ---
 
@@ -210,14 +210,14 @@ Seul le propriétaire peut promouvoir/rétrograder des membres. Le rôle `owner`
 ### V-09 — Injection SQL dans le nom de groupe ✅ SAFE
 
 **Risque** : Le nom de groupe `'; DROP TABLE user_groups; --` supprime des données.
-**Constatation** : SAFE — toutes les requêtes utilisent des instructions paramétrées. La chaîne d'injection est stockée verbatim comme nom de groupe sans exécution.
+**Constatation** : SAFE — toutes les requêtes sont paramétrées. La chaîne d'injection est stockée verbatim comme nom de groupe sans exécution.
 
 ---
 
 ### V-10 — Opération de membre inter-groupe (IDOR) ✅ SAFE
 
 **Risque** : Le propriétaire du groupe A essaie de supprimer un membre du groupe B.
-**Constatation** : SAFE — `findMembership(groupId, actorId)` vérifie l'appartenance dans le groupe *cible*. Le propriétaire du groupe A n'a pas d'appartenance dans le groupe B → 403.
+**Constatation** : SAFE — `findMembership(groupId, actorId)` vérifie l'appartenance au groupe *cible*. Le propriétaire du groupe A n'est pas membre du groupe B → 403.
 
 ---
 
@@ -231,7 +231,7 @@ Seul le propriétaire peut promouvoir/rétrograder des membres. Le rôle `owner`
 ### V-12 — L'admin ne peut pas changer les rôles ✅ SAFE
 
 **Risque** : Un admin appelle `PUT /groups/{id}/members/{userId}/role` pour promouvoir des utilisateurs.
-**Constatation** : SAFE — `canChangeRoles()` est owner-only → l'admin reçoit 403.
+**Constatation** : SAFE — `canChangeRoles()` est réservé au propriétaire → l'admin reçoit 403.
 
 ---
 
@@ -250,10 +250,10 @@ Seul le propriétaire peut promouvoir/rétrograder des membres. Le rôle `owner`
 | V-09 | Injection SQL dans le nom de groupe | ✅ SAFE |
 | V-10 | IDOR inter-groupe (owner d'un autre groupe) | ✅ SAFE |
 | V-11 | ID de groupe négatif | ✅ SAFE |
-| V-12 | L'admin ne peut pas changer les rôles | ✅ SAFE |
+| V-12 | Escalade de privilèges : un admin change les rôles | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-La vérification d'appartenance avant chaque opération, la hiérarchie de rôles `canManageMembers()`/`canChangeRoles()`, et la garde de suppression du propriétaire préviennent tous les vecteurs d'escalade de privilèges et d'IDOR.
+La vérification d'appartenance avant chaque opération, la hiérarchie de rôles `canManageMembers()`/`canChangeRoles()`, et la protection contre la suppression du propriétaire bloquent tous les vecteurs d'escalade de privilèges et d'IDOR.
 
 ---
 
@@ -263,10 +263,10 @@ La vérification d'appartenance avant chaque opération, la hiérarchie de rôle
 |---|---|
 | Pas de vérification d'appartenance avant la liste des membres | Les non-membres énumèrent tous les utilisateurs du groupe (IDOR) |
 | Autoriser l'attribution du rôle `owner` via add-member | Tout admin peut prendre silencieusement la propriété |
-| Autoriser l'attribution du rôle `owner` via change-role | Pareil — vol de propriété avec une seule requête |
-| Ignorer la vérification `canManageMembers()` | Les membres ordinaires ajoutent/suppriment n'importe qui |
+| Autoriser l'attribution du rôle `owner` via change-role | Idem — vol de propriété en une seule requête |
+| Ignorer la vérification `canManageMembers()` | Les membres ordinaires peuvent ajouter ou supprimer n'importe qui |
 | Autoriser la suppression du propriétaire | Le groupe perd son utilisateur gestionnaire |
 | Pas de `UNIQUE(group_id, user_id)` | Le même utilisateur ajouté deux fois ; enregistrements d'appartenance dupliqués |
-| Vérification `is_numeric()` uniquement pour X-User-Id | `"1.5"` passe `is_numeric` ; utiliser le cast `(int)` + validation contre la DB |
-| Vérifier l'appartenance dans le groupe de l'acteur (pas le groupe cible) | IDOR inter-groupe : le propriétaire du groupe A modifie le groupe B |
+| Vérification `is_numeric()` uniquement pour X-User-Id | `"1.5"` passe `is_numeric` ; utiliser le cast `(int)` + vérification dans la DB |
+| Vérifier l'appartenance au groupe de l'acteur (et non au groupe cible) | IDOR inter-groupe : le propriétaire du groupe A modifie le groupe B |
 | Permettre à l'admin de changer les rôles | L'admin se promeut lui-même en owner ; contournement de la hiérarchie des rôles |

@@ -4,7 +4,7 @@ NENE2 stocke et retourne les chaînes en UTF-8. Ce guide couvre les pièges de l
 
 ## Utiliser `mb_strlen` pour les limites de comptage de caractères
 
-`strlen` compte les octets, pas les caractères. Le japonais, l'arabe et les emojis utilisent plusieurs octets par caractère.
+`strlen` compte les octets, pas les caractères. En UTF-8, les caractères japonais et arabes ainsi que les emojis occupent chacun plusieurs octets.
 
 ```php
 strlen('あ')              // 3 (octets)
@@ -29,7 +29,7 @@ if (mb_strlen($name, 'UTF-8') > self::NAME_MAX_CHARS) {
 
 ## Rejeter les octets null explicitement
 
-Les colonnes SQLite TEXT acceptent les octets null (`\x00`). Les opérations de chaîne PHP les gèrent aussi — mais les octets null dans les entrées utilisateur sont presque toujours des tentatives d'injection ou des bugs d'encodage. Les rejeter tôt :
+Les colonnes SQLite TEXT acceptent les octets nuls (`\x00`). Les opérations de chaîne PHP les gèrent aussi — mais les octets nuls dans les entrées utilisateur sont presque toujours des tentatives d'injection ou des bugs d'encodage. Les rejeter tôt :
 
 ```php
 if (str_contains($name, "\x00")) {
@@ -46,10 +46,10 @@ Appliquer cette vérification à chaque champ de chaîne avant les autres valida
 | Entrée | Codepoints | `mb_strlen` | Glyphes |
 |--------|-----------|-------------|---------|
 | `é` (précomposé) | 1 | 1 | 1 |
-| `é` (e + accent combiné) | 2 | 2 | 1 |
+| `é` (e + accent combinant) | 2 | 2 | 1 |
 | 👨‍👩‍👧 (famille ZWJ) | 5 | 5 | 1 |
 
-Pour la plupart des cas d'usage (noms d'utilisateur, biographies), le comptage par codepoints est suffisant. Si vous avez besoin de compter les caractères visibles, utiliser `grapheme_strlen()` de l'extension `intl` :
+Pour la plupart des cas d'usage (noms d'utilisateur, biographies), le comptage par codepoints est suffisant. Si vous avez besoin de compter les caractères visibles, utilisez `grapheme_strlen()` de l'extension `intl` :
 
 ```php
 grapheme_strlen('👨‍👩‍👧') // 1
@@ -60,13 +60,13 @@ Choisir la méthode de comptage qui correspond aux attentes de l'utilisateur pou
 
 ## Réponses JSON et caractères non-ASCII
 
-`JsonResponseFactory` encode les réponses avec `JSON_UNESCAPED_UNICODE`, donc les caractères non-ASCII apparaissent comme UTF-8 littéral dans le corps de la réponse :
+`JsonResponseFactory` encode les réponses avec `JSON_UNESCAPED_UNICODE` ; les caractères non ASCII apparaissent donc tels quels, en UTF-8, dans le corps de la réponse :
 
 ```json
 { "name": "田中太郎" }
 ```
 
-Si vous construisez un appel `json_encode` personnalisé ailleurs (ex. stocker des tags en JSON dans une colonne TEXT), ajouter le même flag :
+Si vous construisez un appel `json_encode` personnalisé ailleurs (ex. pour stocker des tags en JSON dans une colonne TEXT), ajoutez le même flag :
 
 ```php
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -98,7 +98,7 @@ private function validateName(string $raw): ?string
 
 Toujours écrire des tests pour :
 
-- Exactement `MAX` caractères (devrait passer) — utiliser un caractère Unicode pour vérifier la différence octet/char :
+- Exactement `MAX` caractères (devrait passer) — utiliser un caractère multi-octets pour vérifier que la limite compte les caractères et non les octets :
 
   ```php
   $name50 = str_repeat('あ', 50); // 150 octets, 50 chars — devrait passer
@@ -110,7 +110,7 @@ Toujours écrire des tests pour :
   $name51 = str_repeat('あ', 51); // devrait retourner 422 avec too_long
   ```
 
-- Rejet d'octet null :
+- Rejet d'un octet nul :
 
   ```php
   "Valid\x00Name" // devrait retourner 422 avec invalid

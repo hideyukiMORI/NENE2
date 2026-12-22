@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT258 (`NENE2-FT/bulklog`) — Création en lot / suppression en lot avec sémantique de succès partiel et HTTP 207 Multi-Status
 
-Montre comment gérer les opérations d'API en lot où certains éléments peuvent réussir et d'autres échouer. Chaque élément est traité indépendamment — un échec de validation pour l'élément N n'interrompt pas les éléments N+1 et suivants. La réponse porte deux tableaux : `created` (réussis) et `errors` (échoués avec raisons). HTTP 207 Multi-Status est retourné quand au moins un élément échoue ; 201 Created quand tous réussissent.
+Ce guide montre comment gérer les opérations d'API en lot où certains éléments peuvent réussir et d'autres échouer. Chaque élément est traité indépendamment — un échec de validation pour l'élément N n'empêche pas le traitement des éléments N+1 et suivants. La réponse contient deux tableaux : `created` (éléments créés) et `errors` (éléments en échec, avec les raisons). HTTP 207 Multi-Status est retourné quand au moins un élément échoue ; 201 Created quand tous réussissent.
 
 ---
 
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS items (
 );
 ```
 
-`sku TEXT NOT NULL UNIQUE` empêche les SKU en doublon au niveau DB. `price INTEGER` stocke le prix dans la plus petite unité monétaire (centimes) pour éviter les erreurs d'arrondi en virgule flottante.
+`sku TEXT NOT NULL UNIQUE` empêche les SKU en doublon au niveau de la base de données. `price INTEGER` stocke le prix dans la plus petite unité monétaire (centimes, yens) pour éviter les erreurs d'arrondi en virgule flottante.
 
 ---
 
@@ -100,10 +100,10 @@ public function bulkCreate(array $inputs, string $now): BulkResult
 ```
 
 **Décisions clés** :
-- `continue` sur échec de validation : les éléments échoués n'interrompent pas la boucle.
+- `continue` en cas d'échec de validation : les éléments en échec n'interrompent pas la boucle.
 - `$index` est inclus dans l'entrée d'erreur : les clients savent quelle position dans leur tableau d'entrée a échoué.
-- L'unicité du SKU est vérifiée en PHP (`skuExists()`) avant l'INSERT, pas capturée depuis les exceptions DB. Cela donne un message d'erreur plus propre au niveau applicatif plutôt qu'une violation de contrainte brute.
-- Tous les INSERT réussis partagent le même horodatage `$now` : le lot est traité comme un seul point dans le temps.
+- L'unicité du SKU est vérifiée en PHP (`skuExists()`) avant l'INSERT, et non déduite des exceptions de la base de données. On obtient ainsi un message d'erreur applicatif, plus clair qu'une violation de contrainte brute.
+- Tous les INSERT réussis partagent le même horodatage `$now` : le lot est traité comme un instant unique.
 
 ---
 
@@ -129,7 +129,7 @@ public function bulkDelete(array $ids): array
 }
 ```
 
-Les IDs introuvables sont suivis mais n'interrompent pas l'opération. La réponse permet à l'appelant d'auditer quels IDs ont été effectivement supprimés et lesquels étaient déjà absents. Retourner 200 (pas 207) est raisonnable ici car chaque élément demandé a été supprimé ou était déjà absent — il n'y a pas d'état "erreur".
+Les IDs introuvables sont consignés mais n'interrompent pas l'opération. La réponse permet à l'appelant de vérifier quels IDs ont été effectivement supprimés et lesquels étaient déjà absents. Retourner 200 (pas 207) est raisonnable ici car chaque élément demandé a été supprimé ou était déjà absent — il n'y a pas d'état "erreur".
 
 ---
 
@@ -165,9 +165,9 @@ private function bulkCreate(ServerRequestInterface $request): ResponseInterface
 | Tous échoués | `207 Multi-Status` | Échec complet — le tableau `created` est vide |
 | Pas de tableau `items` | `422 Unprocessable Entity` | Requête malformée |
 
-`207` signale au client : _ne pas supposer le succès — inspecter le corps_. Un client qui voit `201` peut supposer que tous les éléments ont été traités ; un client qui voit `207` doit vérifier `errors`.
+`207` signale au client : _ne pas présumer que tout a réussi — inspecter le corps_. Un client qui voit `201` peut supposer que tous les éléments ont été créés ; un client qui voit `207` doit vérifier `errors`.
 
-**Pourquoi pas 422 pour échec partiel ?** `422` signifie que toute la requête est rejetée. Les endpoints en lot avec succès partiel traitent bien certaines entrées avec succès, donc `422` serait trompeur.
+**Pourquoi pas 422 pour un échec partiel ?** `422` signifie que toute la requête est rejetée. Les endpoints en lot avec succès partiel traitent bien certaines entrées avec succès, donc `422` serait trompeur.
 
 ---
 
@@ -191,7 +191,7 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`array_filter($body['ids'], 'is_int')` supprime silencieusement les valeurs non entières du tableau IDs. C'est un choix de conception : les IDs malformés sont ignorés plutôt que de causer un 422. Une approche alternative est de rejeter toute la requête si un ID est non entier.
+`array_filter($body['ids'], 'is_int')` supprime silencieusement les valeurs non entières du tableau d'IDs. C'est un choix de conception : les IDs malformés sont ignorés plutôt que de provoquer une erreur 422. Une autre approche consiste à rejeter toute la requête si un ID n'est pas un entier.
 
 ---
 
@@ -223,7 +223,7 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`index` se réfère à la position dans le tableau `items` d'entrée (base 0). Le client peut corréler chaque erreur à l'entrée originale sans scanner le payload.
+`index` désigne la position dans le tableau `items` d'entrée (à partir de 0). Le client peut rattacher chaque erreur à l'entrée d'origine sans parcourir le payload.
 
 ### Suppression en lot — succès partiel
 
@@ -246,16 +246,16 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 
 | Approche | Comportement | Quand utiliser |
 |---|---|---|
-| Tout ou rien | Annuler tout si l'un échoue | Financier, inventaire — cohérence requise |
+| Tout ou rien | Tout annuler si un seul élément échoue | Finance, stocks — cohérence requise |
 | Succès partiel (ce pattern) | Traiter chaque élément indépendamment | Import/export, ingestion de données |
-| File de jobs fire-and-forget | Traitement async, résultats différés | Grands lots, jobs en arrière-plan |
+| File de jobs fire-and-forget | Traitement asynchrone, résultats différés | Grands lots, jobs en arrière-plan |
 
-Le succès partiel est approprié quand les éléments sont indépendants les uns des autres. Si le succès de l'élément A dépend du succès de l'élément B (ex. transfert de stock entre éléments), utiliser une transaction tout-ou-rien à la place.
+Le succès partiel est approprié quand les éléments sont indépendants les uns des autres. Si le succès de l'élément A dépend du succès de l'élément B (ex. transfert de stock entre éléments), utiliser plutôt une transaction tout-ou-rien.
 
 ---
 
 ## Guides associés
 
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — écriture multi-opérations atomique tout-ou-rien
-- [`job-queue-with-retry.md`](job-queue-with-retry.md) — traitement en lot async via file de jobs
+- [`job-queue-with-retry.md`](job-queue-with-retry.md) — traitement en lot asynchrone via une file de jobs
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — liste blanche DTO explicite pour chaque élément

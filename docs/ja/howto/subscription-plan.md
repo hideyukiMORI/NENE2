@@ -1,12 +1,12 @@
 # ハウツー: サブスクリプション / プラン管理 API（VULN-A〜L）
 
-このガイドでは、ユーザーがプランにサブスクライブできるサブスクリプション管理 API を実演します。重複防止、キャンセル、IDOR 保護が含まれます。
+このガイドでは、ユーザーがプランにサブスクライブできるサブスクリプション管理 API の実装例を示します。重複防止、キャンセル、IDOR 保護が含まれます。
 
 ## パターン概要
 
 - シードプランはスキーマ作成時に挿入されます（`free`、`starter`、`pro`、`annual`）。
-- ユーザーは `plan_id` を持つ `POST /subscriptions` でサブスクライブします。
-- 各（ユーザー、プラン）ペアは最大 1 つのアクティブなサブスクリプションを持てます。
+- ユーザーは `plan_id` を指定した `POST /subscriptions` でサブスクライブします。
+- （ユーザー、プラン）の組み合わせごとに、アクティブなサブスクリプションは最大 1 つです。
 - キャンセルするとステータスが `'cancelled'` に変わります。キャンセル済みのサブスクリプションは再度キャンセルできません。
 
 ## スキーマ
@@ -33,11 +33,11 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 
 ## VULN-A: SQL インジェクション
 
-すべてのクエリは PDO プリペアドステートメントを使用します。プラン名とユーザー ID は補間されません。
+すべてのクエリは PDO プリペアドステートメントを使用します。プラン名とユーザー ID が SQL に直接埋め込まれることはありません。
 
 ## VULN-C: IDOR
 
-非管理者ユーザーは自分自身のサブスクリプションのみにアクセスできます。別のユーザーのサブスクリプションへのアクセスは 404 を返します（403 ではなく）:
+非管理者ユーザーは自分自身のサブスクリプションにのみアクセスできます。別のユーザーのサブスクリプションへのアクセスは 404 を返します（403 ではなく）:
 
 ```php
 if (!$isAdmin && (int) $sub['user_id'] !== $uid) {
@@ -59,7 +59,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G: ReDoS
 
-パス ID は `ctype_digit()` + 長さ制限を使用します。非数値パス（`/subscriptions/abc`）はすぐに 404 を返します。
+パス ID は `ctype_digit()` と長さ制限で検証されます。非数値パス（`/subscriptions/abc`）はすぐに 404 を返します。
 
 ## VULN-J: 型の混乱
 
@@ -80,7 +80,7 @@ $stmt = $this->pdo->prepare(
 );
 ```
 
-すでにアクティブなプランにサブスクライブしようとすると 409 が返されます。
+すでにアクティブなサブスクリプションがあるプランにサブスクライブしようとすると 409 が返されます。
 
 ## キャンセルの冪等性
 
@@ -88,7 +88,7 @@ $stmt = $this->pdo->prepare(
 
 ## リッチなレスポンスのための JOIN
 
-サブスクリプションの詳細は JOIN 経由でプラン情報を含みます:
+サブスクリプションの詳細には、JOIN で取得したプラン情報が含まれます:
 
 ```sql
 SELECT s.*, p.name AS plan_name, p.price_cents, p.interval AS plan_interval
@@ -109,5 +109,5 @@ GET    /users/{userId}/subscriptions    ユーザーのサブスクリプショ�
 ## 関連
 
 - FT213 ソース: `../NENE2-FT/subscriptionlog/`
-- 関連: `docs/howto/coupon-redemption.md`（FT204、ステートフルなユーザーごとの制限）
+- 関連: `docs/howto/coupon-redemption.md`（FT204、ユーザーごとのステートフルな制限）
 - 関連: `docs/howto/wish-list-api.md`（FT207、VULN パターン）

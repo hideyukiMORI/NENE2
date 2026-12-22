@@ -1,8 +1,8 @@
 # How-to : API de grand livre de points
 
-> **Référence FT** : FT300 (`NENE2-FT/pointlog`) — API de grand livre de points : transactions earn/spend/adjust/expire, suivi du solde, prévention du découvert (CHECK balance_after >= 0), ajustement admin uniquement, idempotence reference_id, plafonds MAX_EARN=10000 / MAX_ADJUST=100000, ATK-01~12 tous BLOCKED, 30 tests / 66 assertions PASS.
+> **Référence FT** : FT300 (`NENE2-FT/pointlog`) — API de grand livre de points : transactions earn/spend/adjust/expire, suivi du solde, prévention du découvert (CHECK balance_after >= 0), ajustement admin uniquement, idempotence reference_id, plafonds MAX_EARN=10000 / MAX_ADJUST=100000, ATK-01 à ATK-12 tous BLOCKED, 30 tests / 66 assertions PASS.
 
-Ce guide montre comment créer un grand livre de points de fidélité où les utilisateurs gagnent et dépensent des points, les admins ajustent les soldes, et les IDs de référence préviennent les transactions dupliquées.
+Ce guide montre comment créer un grand livre de points de fidélité où les utilisateurs gagnent et dépensent des points, les admins ajustent les soldes, et les IDs de référence empêchent les transactions en double.
 
 ## Schéma
 
@@ -33,7 +33,7 @@ CREATE TABLE point_transactions (
 
 Trois contraintes CHECK en défense en profondeur :
 - `amount > 0` — pas de transactions nulles ou négatives au niveau DB
-- `balance_after >= 0` — le solde ne peut jamais devenir négatif en stockage
+- `balance_after >= 0` — le solde ne peut jamais devenir négatif en base
 - `type IN (...)` — seuls les types de transactions connus sont acceptés
 
 ## Endpoints
@@ -70,7 +70,7 @@ if ($actorId === null) {
 }
 ```
 
-L'accès inter-utilisateurs est ensuite vérifié pour earn/spend :
+L'accès inter-utilisateurs est ensuite vérifié pour les requêtes de solde, d'historique, earn et spend :
 
 ```php
 $targetUserId = (int) $this->routeParam($request, 'userId');
@@ -90,7 +90,7 @@ if ($amount === null || $amount <= 0) {
 }
 ```
 
-`is_int()` rejette :
+Les vérifications `is_int()` et `$amount <= 0` rejettent :
 - Floats : `10.5` — rejeté (422)
 - Chaînes : `"100"` — rejeté (422)
 - Booléens : `true` — rejeté (422)
@@ -113,7 +113,7 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 }
 ```
 
-Earn est plafonné par transaction à 10 000. L'ajustement admin est plafonné à 100 000 (plus élevé car c'est une opération de correction privilégiée).
+Le gain de points est plafonné à 10 000 par transaction. L'ajustement admin est plafonné à 100 000 (plus élevé car c'est une opération de correction privilégiée).
 
 ## Prévention du découvert
 
@@ -128,7 +128,7 @@ if ($balance < $amount) {
 }
 ```
 
-Vérifier le solde actuel avant de déduire. Retourner le solde actuel et le montant requis dans l'erreur aide les clients à afficher un message significatif aux utilisateurs.
+Vérifier le solde actuel avant de déduire des points. Retourner le solde actuel et le montant requis dans l'erreur aide les clients à afficher un message explicite aux utilisateurs.
 
 ## Ajustement admin
 
@@ -148,7 +148,7 @@ private function handleAdjust(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-Adjust vérifie `isAdmin()` **avant** de vérifier l'utilisateur cible — un non-admin obtient 403 immédiatement quelle que soit la cible. Le champ `adjust_type` (`'add'` par défaut / `'subtract'`) permet aux admins d'accorder et de déduire des points sans avoir besoin d'endpoints séparés.
+Le gestionnaire adjust vérifie `isAdmin()` **avant** de vérifier l'utilisateur cible — un non-admin obtient 403 immédiatement quelle que soit la cible. Le champ `adjust_type` (`'add'` par défaut / `'subtract'`) permet aux admins d'accorder et de déduire des points sans avoir besoin d'endpoints séparés.
 
 ## Idempotence reference_id
 
@@ -165,7 +165,7 @@ Quand un `reference_id` est fourni :
 - Premier appel → 201 Created avec nouvelle transaction
 - Appel répété avec le même `reference_id` → 200 OK avec la transaction originale (pas de nouvelle transaction créée)
 
-Cela prévient les doubles crédits sur les réessais réseau. La recherche de reference_id est **scopée par utilisateur** (`findByReferenceId($targetUserId, ...)`) donc le même reference_id peut être utilisé par différents utilisateurs sans conflit.
+Cela évite les doubles crédits lors des réessais réseau. La recherche de reference_id est **limitée à l'utilisateur** (`findByReferenceId($targetUserId, ...)`) donc le même reference_id peut être utilisé par différents utilisateurs sans conflit.
 
 ## Calcul du solde
 
@@ -182,7 +182,7 @@ public function getBalance(int $userId): int
 }
 ```
 
-La colonne `balance_after` sur chaque transaction stocke le solde courant. Obtenir le solde actuel est une seule requête `ORDER BY id DESC LIMIT 1` — pas d'agrégation SUM nécessaire.
+La colonne `balance_after` sur chaque transaction stocke le solde courant. Le solde actuel s'obtient par une seule requête `ORDER BY id DESC LIMIT 1` — pas d'agrégation SUM nécessaire.
 
 ## Forme de la réponse
 
@@ -209,7 +209,7 @@ private function formatTransaction(array $t): array
 ### ATK-01 — Accès au solde non authentifié 🚫 BLOCKED
 
 **Attaque** : `GET /users/2/points` sans en-tête `X-User-Id`.
-**Résultat** : BLOCKED — `requireUserId()` retourne null → 401 immédiatement. Pas de données retournées.
+**Résultat** : BLOCKED — `requireUserId()` retourne null → 401 immédiatement. Aucune donnée n'est retournée.
 
 ---
 
@@ -236,8 +236,8 @@ private function formatTransaction(array $t): array
 
 ### ATK-05 — Transaction de montant zéro 🚫 BLOCKED
 
-**Attaque** : `POST /users/2/points/earn` avec `amount: 0`, et séparément `amount: 0` pour spend.
-**Résultat** : BLOCKED — les deux retournent 422 (`amount <= 0`). Pas de transactions à valeur nulle créées.
+**Attaque** : `POST /users/2/points/earn` avec `amount: 0`, puis une requête spend distincte avec `amount: 0`.
+**Résultat** : BLOCKED — les deux retournent 422 (`amount <= 0`). Aucune transaction de montant nul n'est créée.
 
 ---
 
@@ -271,7 +271,7 @@ private function formatTransaction(array $t): array
 
 ### ATK-10 — Double débit via réutilisation de reference_id 🚫 BLOCKED
 
-**Attaque** : Dépenser 300 points avec `reference_id: "redemption-777"`, puis répéter.
+**Attaque** : Avec un solde de 1000, dépenser 300 points avec `reference_id: "redemption-777"`, puis répéter la requête.
 **Résultat** : BLOCKED — le deuxième appel retourne la transaction de dépense originale (200). Le solde reste 700 (pas 400).
 
 ---
@@ -279,7 +279,7 @@ private function formatTransaction(array $t): array
 ### ATK-11 — Injection SQL dans reference_id 🚫 BLOCKED
 
 **Attaque** : `reference_id: "' OR '1'='1' --"` dans une requête de gain.
-**Résultat** : BLOCKED — les requêtes paramétrées stockent la chaîne d'injection telle quelle. Le solde est de 100, pas corrompu. `reference_id` dans la réponse correspond exactement à la chaîne injectée (stockée comme données, pas interprétée comme SQL).
+**Résultat** : BLOCKED — les requêtes paramétrées stockent la chaîne d'injection telle quelle. Le solde est bien de 100, comme attendu, et n'est pas corrompu. `reference_id` dans la réponse correspond exactement à la chaîne injectée (stockée comme données, pas interprétée comme SQL).
 
 ---
 
@@ -295,8 +295,8 @@ private function formatTransaction(array $t): array
 | ID | Attaque | Résultat |
 |----|---------|----------|
 | ATK-01 | Accès au solde non authentifié | 🚫 BLOCKED |
-| ATK-02 | Espionnage du solde inter-utilisateurs | 🚫 BLOCKED |
-| ATK-03 | Auto-crédit vers un autre utilisateur | 🚫 BLOCKED |
+| ATK-02 | Consultation du solde d'un autre utilisateur | 🚫 BLOCKED |
+| ATK-03 | Attribution de points à un autre utilisateur | 🚫 BLOCKED |
 | ATK-04 | Gain de montant négatif | 🚫 BLOCKED |
 | ATK-05 | Transaction de montant zéro | 🚫 BLOCKED |
 | ATK-06 | Dépense avec découvert | 🚫 BLOCKED |
@@ -308,7 +308,7 @@ private function formatTransaction(array $t): array
 | ATK-12 | Montant float | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Pas de résultats critiques. La chaîne auth (401→403), la validation des montants (is_int + >0 + plafond), la garde contre le découvert et l'idempotence reference_id préviennent tous les vecteurs d'attaque connus.
+Aucune vulnérabilité critique. La chaîne d'authentification (401→403), la validation des montants (is_int + >0 + plafond), la garde contre le découvert et l'idempotence via reference_id bloquent tous les vecteurs d'attaque connus.
 
 ---
 
@@ -317,12 +317,12 @@ Pas de résultats critiques. La chaîne auth (401→403), la validation des mont
 | Anti-pattern | Risque |
 |---|---|
 | Pas de vérification `X-User-Id` (authentification ignorée) | Accès non authentifié à tous les soldes et transactions |
-| Gain inter-utilisateurs sans vérification admin | N'importe quel utilisateur gagne des points dans le compte d'un autre |
+| Gain inter-utilisateurs sans vérification admin | N'importe quel utilisateur peut ajouter des points au compte d'un autre |
 | `$amount > 0` sans `is_int()` | Float `10.5` passe ; les points fractionnaires corrompent l'intégrité du grand livre |
 | Pas de plafond MAX_EARN | L'attaquant gagne INT_MAX points en une seule requête |
-| Pas de vérification de découvert avant spend | Le solde devient négatif ; CHECK DB est le dernier recours, pas la garde principale |
-| Pas d'idempotence `reference_id` | Un réessai réseau double les crédits ou les charges |
+| Pas de vérification de découvert avant spend | Le solde devient négatif ; la contrainte CHECK en DB est le dernier recours, pas la protection principale |
+| Pas d'idempotence `reference_id` | Un réessai réseau double les crédits ou les débits |
 | Espace `reference_id` partagé entre utilisateurs | `order-1` de l'utilisateur A empêche l'utilisateur B d'utiliser la même référence |
-| `getBalance()` via agrégation SUM sur grandes tables | Scan de table complet par requête ; utiliser le total courant `balance_after` à la place |
-| Ajustement admin sans vérification de rôle en premier | Un non-admin soumet un grand ajustement ; vérifier le rôle avant toute logique métier |
-| Retourner 200 sur doublon sans le même corps de transaction | Le client ne peut pas vérifier l'idempotence ; doit retourner la transaction originale |
+| `getBalance()` via agrégation SUM sur grandes tables | Scan complet de la table à chaque requête ; utiliser le total courant `balance_after` à la place |
+| Ajustement admin sans vérification de rôle en premier | Un non-admin soumet un ajustement important ; vérifier le rôle avant toute logique métier |
+| Retourner 200 en cas de doublon sans la transaction originale dans le corps | Le client ne peut pas vérifier l'idempotence ; il faut retourner la transaction originale |

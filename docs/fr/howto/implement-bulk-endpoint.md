@@ -1,12 +1,12 @@
 # How-to : Implémenter un endpoint de création en masse
 
-Un endpoint de masse accepte plusieurs ressources en une seule requête — réduisant les allers-retours pour les imports par lot, les soumissions de scores et les workflows similaires. Ce guide couvre le pattern complet : parsing, validation par élément avec noms de champs indexés, limitation de taille et la route.
+Un endpoint de création en masse accepte plusieurs ressources en une seule requête, ce qui réduit les allers-retours pour les imports par lot, les soumissions de scores et les workflows similaires. Ce guide couvre le pattern complet : parsing, validation par élément avec noms de champs indexés, limitation de taille et route.
 
 ---
 
 ## 1. Schéma
 
-Le corps de la requête enveloppe les éléments dans une clé de tableau nommée pour que l'enveloppe puisse porter des métadonnées :
+Le corps de la requête place les éléments dans un tableau associé à une clé nommée, afin que l'enveloppe puisse contenir des métadonnées :
 
 ```json
 {
@@ -17,7 +17,7 @@ Le corps de la requête enveloppe les éléments dans une clé de tableau nommé
 }
 ```
 
-La réponse retourne le nombre créé et les éléments créés :
+La réponse contient le nombre d'éléments créés et les éléments eux-mêmes :
 
 ```json
 { "created": 2, "scores": [ /* ... */ ] }
@@ -27,7 +27,7 @@ La réponse retourne le nombre créé et les éléments créés :
 
 ## 2. Route
 
-Enregistrer la route de masse **avant** la route de ressource unique paramétrée pour éviter qu'elle ne soit masquée (voir [add-custom-route.md](add-custom-route.md)) :
+Enregistrer la route de création en masse **avant** la route paramétrée de ressource unique, pour éviter que celle-ci ne la masque (voir [add-custom-route.md](add-custom-route.md)) :
 
 ```php
 $router->post('/scores/bulk', $this->bulkSubmit(...)); // statique en premier
@@ -130,7 +130,7 @@ private function validateEntry(array $body, string $prefix = ''): array
 }
 ```
 
-**Pourquoi `$prefix` ?** `ValidationError` accepte n'importe quelle chaîne comme nom de champ. Passer `"scores[0]."` comme préfixe produit des champs d'erreur comme `"scores[0].player"` — indiquant clairement quelle entrée et quel champ a échoué. Un seul argument de préfixe suffit ; aucun changement de framework n'est nécessaire.
+**Pourquoi `$prefix` ?** `ValidationError` accepte n'importe quelle chaîne comme nom de champ. Passer `"scores[0]."` comme préfixe produit des champs d'erreur comme `"scores[0].player"`, ce qui indique clairement quelle entrée et quel champ ont échoué. Un seul argument de préfixe suffit ; aucune modification du framework n'est nécessaire.
 
 Le corps de réponse 422 résultant :
 
@@ -164,7 +164,7 @@ public function bulkCreate(array $entries, string $now): array
 }
 ```
 
-> **Atomicité** : La boucle ci-dessus insère une ligne à la fois. Envelopper dans
+> **Atomicité** : La boucle ci-dessus insère une ligne à la fois. L'envelopper dans
 > `DatabaseTransactionManagerInterface::transactional()` si vous avez besoin d'un comportement
 > tout-ou-rien — voir [use-transactions.md](use-transactions.md).
 
