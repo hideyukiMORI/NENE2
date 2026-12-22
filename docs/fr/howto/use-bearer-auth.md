@@ -24,11 +24,11 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-> **Note :** Le nom du paramètre est `authMiddleware`, pas `middlewares`. Utiliser `middlewares:` cause une `Error: Unknown named parameter` à l'exécution.
+> **Note :** Le nom du paramètre est `authMiddleware`, pas `middlewares`. Utiliser `middlewares:` provoque une `Error: Unknown named parameter` à l'exécution.
 
 ## Protéger toutes les routes vs. protection sélective
 
-`BearerTokenMiddleware` supporte quatre modes de correspondance de chemin (la première correspondance gagne) :
+`BearerTokenMiddleware` prend en charge quatre modes de correspondance de chemin (la première correspondance l'emporte) :
 
 ```php
 // 1. Protéger uniquement des chemins spécifiques (liste blanche)
@@ -54,7 +54,7 @@ $claims  = $request->getAttribute('nene2.auth.claims') ?? [];
 $ownerId = (string) ($claims['sub'] ?? '');
 ```
 
-Le type d'identifiant est stocké séparément :
+Le type d'information d'authentification est stocké séparément :
 
 ```php
 $credType = $request->getAttribute('nene2.auth.credential_type'); // 'bearer'
@@ -72,7 +72,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-> **Toujours inclure `exp`.** Les tokens sans `exp` sont traités comme non-expirables. C'est sûr pour les tests mais dangereux si de tels tokens atteignent la production. Si `exp` est absent, le vérificateur ignore la vérification d'expiration.
+> **Toujours inclure `exp`.** Les tokens sans `exp` sont considérés comme n'expirant jamais. C'est sans risque pour les tests, mais dangereux si de tels tokens atteignent la production. Si `exp` est absent, le vérificateur ignore la vérification d'expiration.
 
 ## Réponses d'erreur
 
@@ -92,13 +92,13 @@ Codes d'erreur dans `WWW-Authenticate` :
 
 | Menace | Protection |
 |--------|-----------|
-| Falsification de signature | HMAC-HS256, `hash_equals` en temps constant |
+| Falsification de signature | HMAC-SHA256 (HS256), `hash_equals` en temps constant |
 | Substitution d'algorithme (`alg:none`) | Seul `HS256` accepté |
 | Token expiré | Claim `exp` vérifié |
 | Token pas encore valide | Claim `nbf` vérifié |
-| Payload altéré | La signature couvre l'en-tête + le payload ; l'altération casse la signature |
+| Payload altéré | La signature couvre l'en-tête + le payload ; l'altération invalide la signature |
 
-> `LocalBearerTokenVerifier` est conçu pour le développement local et les tests. En production, injecter une implémentation de `TokenVerifierInterface` basée sur une bibliothèque (ex. firebase/php-jwt) qui supporte la rotation de clés et les algorithmes asymétriques.
+> `LocalBearerTokenVerifier` est conçu pour le développement local et les tests. En production, injecter une implémentation de `TokenVerifierInterface` basée sur une bibliothèque (ex. firebase/php-jwt) qui prend en charge la rotation de clés et les algorithmes asymétriques.
 
 ## Patterns de test
 

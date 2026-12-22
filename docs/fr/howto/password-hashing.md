@@ -1,6 +1,6 @@
 # How-to : Hachage de mot de passe
 
-Stocker et vérifier les mots de passe de manière sécurisée avec les fonctions natives PHP `password_hash()` / `password_verify()` avec NENE2.
+Stocker et vérifier les mots de passe de manière sécurisée dans NENE2 avec les fonctions natives de PHP `password_hash()` / `password_verify()`.
 
 ---
 
@@ -121,7 +121,7 @@ Le hash factice **doit** être une chaîne au format Argon2id valide commençant
 $result = password_verify($plaintext, $storedHash); // toujours correct
 ```
 
-Utiliser `password_needs_rehash()` à la connexion réussie pour mettre à niveau les hashes hérités de manière transparente :
+Utiliser `password_needs_rehash()` lors d'une connexion réussie pour mettre à niveau les hashes hérités de manière transparente :
 
 ```php
 if (password_verify($password, $user->passwordHash)) {
@@ -137,7 +137,7 @@ if (password_verify($password, $user->passwordHash)) {
 
 ## Ne jamais inclure `password_hash` dans la réponse
 
-`toArray()` ou des helpers similaires peuvent inclure chaque colonne. Lister explicitement uniquement les champs que vous avez l'intention de retourner.
+`toArray()` ou des helpers similaires peuvent inclure chaque colonne. N'indiquer explicitement que les champs que vous avez l'intention de retourner.
 
 ```php
 // ❌ Peut exposer password_hash si $user a une méthode toArray()

@@ -241,4 +241,4 @@ private function applyProjection(
 | Stocker le solde calculé dans `domain_events` | L'état dérivé appartient à la projection, pas au journal d'événements |
 | Autoriser des types d'événements arbitraires | La logique de projection n'a pas de gestionnaire → no-op silencieux ou crash |
 | Ajouter un événement sans mettre à jour la projection dans la même transaction | Fenêtre d'incohérence entre le journal d'événements et le modèle de lecture |
-| Pas de compteur de séquence par agrégat | Impossible de détecter les lacunes de rejeu ou les conflits d'écriture concurrents |
+| Pas de compteur de séquence par agrégat | Impossible de détecter les lacunes de rejeu ou les conflits entre écritures concurrentes |

@@ -103,10 +103,10 @@ La clause `WHERE version = ?` dans la requête UPDATE est le garde-fou atomique 
 
 | Aspect | Champ version (ce guide) | ETag / If-Match (voir `optimistic-locking-etag.md`) |
 |--------|--------------------------|------------------------------------------------------|
-| Protocole | Champ de corps | En-tête HTTP |
+| Protocole | Champ du corps | En-tête HTTP |
 | UX client | `"version": N` explicite en JSON | En-tête `If-Match: "vN"` |
-| Payload 409 | Peut retourner `current_version` | 412 — pas de corps standard |
-| Vérification manquante | 422 (`version` manquant) | 428 (`If-Match` manquant) |
+| Réponse en cas de conflit | Peut retourner `current_version` | 412 — pas de corps standard |
+| Version ou If-Match manquant | 422 (`version` manquant) | 428 (`If-Match` manquant) |
 
 ---
 
@@ -114,7 +114,7 @@ La clause `WHERE version = ?` dans la requête UPDATE est le garde-fou atomique 
 
 | Anti-pattern | Risque |
 |---|---|
-| Accepter PUT sans champ `version` | Mises à jour perdues : dernier qui écrit gagne silencieusement |
-| Retourner 200 sur version périmée | Écrasement silencieux des changements concurrents |
+| Accepter PUT sans champ `version` | Mises à jour perdues : la dernière écriture l'emporte silencieusement |
+| Retourner 200 en cas de version périmée | Écrasement silencieux des changements concurrents |
 | Vérifier la version uniquement dans le code applicatif (pas dans la clause WHERE) | Condition de course entre lecture et écriture |
-| Ne pas inclure `current_version` dans la réponse 409 | Le client doit re-GET pour récupérer ; l'inclure pour un réessai plus rapide |
+| Ne pas inclure `current_version` dans la réponse 409 | Le client doit refaire un GET pour reprendre ; l'inclure permet un réessai plus rapide |

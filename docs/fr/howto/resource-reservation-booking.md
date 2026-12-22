@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT335 (`NENE2-FT/reservationlog`) — Réservation de créneaux horaires de ressources avec prévention du chevauchement par intervalle semi-ouvert, user_id exclu des réponses publiques, protection IDOR à l'annulation (403), accès à deux niveaux admin/utilisateur, 30 tests / 70+ assertions PASS.
 
-Ce guide montre comment construire un système de réservation de salle/ressource : créer des ressources réservables (admin), réserver des créneaux horaires (utilisateurs), prévenir les chevauchements atomiquement et protéger la confidentialité des utilisateurs dans les réponses publiques.
+Ce guide montre comment construire un système de réservation de salle/ressource : créer des ressources réservables (admin), réserver des créneaux horaires (utilisateurs), empêcher les chevauchements de manière atomique et protéger la confidentialité des utilisateurs dans les réponses publiques.
 
 ## Schéma
 
@@ -162,7 +162,7 @@ X-User-Id: 101
 → 404
 ```
 
-**Retourner 403 (pas 404) pour l'annulation par le mauvais utilisateur** — retourner 404 permettrait aux utilisateurs de sonder les IDs de réservation d'autres utilisateurs. La réservation existe ; le demandeur n'en est pas le propriétaire.
+**Retourner 403 (pas 404) lorsqu'un utilisateur tente d'annuler la réservation d'un autre** — retourner 404 permettrait aux utilisateurs de sonder les IDs de réservation d'autres utilisateurs. La réservation existe ; le demandeur n'en est pas le propriétaire.
 
 ```php
 // Après annulation, le créneau est libre
@@ -215,7 +215,7 @@ GET /resources/1/bookings  (pas de clé admin)  → 401
 GET /resources/9999/bookings  X-Admin-Key: key  → 404
 ```
 
-L'admin reçoit `user_id` dans la réponse ; les endpoints utilisateurs publics ne retournent jamais `user_id`.
+L'admin reçoit `user_id` dans la réponse ; les endpoints destinés aux utilisateurs ne retournent jamais `user_id`.
 
 ---
 
@@ -225,7 +225,7 @@ L'admin reçoit `user_id` dans la réponse ; les endpoints utilisateurs publics 
 |---|---|
 | Vérification de chevauchement : `nouveau.starts_at < existant.ends_at AND nouveau.ends_at > existant.starts_at` (intervalles fermés) | Les créneaux adjacents (fin de A = début de B) sont rejetés comme chevauchants |
 | Retourner `user_id` dans les réponses de réservation publiques | Expose qui possède chaque réservation, permettant l'énumération des utilisateurs |
-| Retourner 404 pour l'annulation par le mauvais utilisateur | L'attaquant confirme que la réservation existe ; utiliser 403 pour reconnaître l'incompatibilité de propriété |
+| Retourner 404 lorsqu'un utilisateur tente d'annuler la réservation d'un autre | L'attaquant confirme que la réservation existe ; utiliser 403 pour signaler que l'utilisateur n'est pas le propriétaire |
 | Accepter `starts_at >= ends_at` | Les réservations à durée nulle ou négative corrompent les calculs de disponibilité |
-| Pas de scopage resource_id dans la requête de chevauchement | La réservation de l'utilisateur A sur la Ressource 1 bloque la Ressource 2 (faux conflit) |
-| Faire confiance à `user_id` du body de la requête | L'attaquant fait des réservations au nom de n'importe quel utilisateur ; toujours lire l'identité depuis l'en-tête `X-User-Id` |
+| Pas de filtrage par resource_id dans la requête de chevauchement | La réservation de l'utilisateur A sur la Ressource 1 bloque la Ressource 2 (faux conflit) |
+| Faire confiance au `user_id` du body de la requête | L'attaquant fait des réservations au nom de n'importe quel utilisateur ; toujours lire l'identité depuis l'en-tête `X-User-Id` |

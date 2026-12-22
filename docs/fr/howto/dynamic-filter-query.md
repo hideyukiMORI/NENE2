@@ -44,7 +44,7 @@ public function search(
 }
 ```
 
-**Pourquoi ça fonctionne** :
+**Pourquoi cela fonctionne** :
 - `$conditions` a toujours au moins un élément (la condition requise), donc `implode(' AND ', $conditions)` ne produit jamais une chaîne vide.
 - Chaque bloc optionnel ajoute à la fois le fragment SQL et sa valeur de binding — ils restent synchronisés.
 - Si tous les paramètres optionnels sont `null`, la requête se réduit à `WHERE deleted_at IS NULL`.
@@ -53,7 +53,7 @@ public function search(
 
 ## Anti-pattern : `WHERE 1=1`
 
-Une alternative courante est `WHERE 1=1` comme condition initiale, puis toujours ajouter `AND` :
+Une alternative courante consiste à utiliser `WHERE 1=1` comme condition initiale, puis à toujours ajouter `AND` :
 
 ```php
 // Fonctionne, mais moins clair :
@@ -117,13 +117,13 @@ public function searchProperties(
 }
 ```
 
-Conditions `min` et `max` séparées plutôt que `BETWEEN` — cela permet au client de fournir une seule borne (ex. "prix jusqu'à 5M, pas de limite inférieure").
+Utiliser des conditions `min` et `max` séparées plutôt que `BETWEEN` ; cela permet au client de fournir une seule borne (ex. "prix jusqu'à 5M, pas de limite inférieure").
 
 ---
 
 ## Filtre enum / liste blanche
 
-Quand une valeur de paramètre doit venir d'un ensemble fixe, valider avant d'ajouter à `$conditions` :
+Quand une valeur de paramètre doit provenir d'un ensemble fixe, la valider avant d'ajouter la condition à `$conditions` :
 
 ```php
 private const VALID_STATUSES = ['draft', 'published', 'archived'];
@@ -146,7 +146,7 @@ public function listByStatus(?string $status): array
 ```
 
 **Ne pas** interpoler `$status` directement dans la chaîne SQL même si cela semble sûr.
-Toujours utiliser un paramètre de binding (`?`) et laisser PDO gérer le quotage.
+Toujours utiliser un paramètre de binding (`?`) et laisser PDO gérer l'échappement.
 
 ---
 
@@ -171,7 +171,7 @@ public function filterByCategories(array $categoryIds): array
 ```
 
 `array_fill(0, count($ids), '?')` génère le bon nombre de placeholders `?`.
-Ne jamais utiliser `implode(',', $categoryIds)` pour construire une chaîne `IN (1,2,3)` — c'est de l'injection SQL.
+Ne jamais utiliser `implode(',', $categoryIds)` pour construire une chaîne `IN (1,2,3)` — cela ouvre la porte à une injection SQL.
 
 Pour la sémantique AND (éléments qui correspondent à **tous** les tags donnés), voir [`multi-value-tag-filter.md`](multi-value-tag-filter.md).
 
@@ -179,8 +179,8 @@ Pour la sémantique AND (éléments qui correspondent à **tous** les tags donn�
 
 ## ORDER BY sûr : interpolation par liste blanche
 
-Les noms de colonnes `ORDER BY` **ne peuvent pas** utiliser des paramètres de binding — ils doivent être interpolés.
-Toujours valider contre une liste blanche :
+Les noms de colonnes `ORDER BY` **ne peuvent pas** utiliser de paramètres de binding — ils doivent être interpolés.
+Toujours les valider par rapport à une liste blanche :
 
 ```php
 private const SORT_COLUMNS  = ['name', 'price_yen', 'created_at'];
@@ -267,7 +267,7 @@ $sortBy     = QueryStringParser::string($request, 'sort');       // ?string
 $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 ```
 
-Tous les helpers retournent `null` quand le paramètre est absent ou ne peut pas être parsé vers le type cible. Passer ces valeurs nullable directement à la méthode du repository — la méthode ignore les conditions où la valeur est `null`.
+Tous les helpers retournent `null` quand le paramètre est absent ou ne peut pas être converti vers le type cible. Passer ces valeurs, éventuellement `null`, directement à la méthode du repository — la méthode ignore les conditions où la valeur est `null`.
 
 ---
 
@@ -276,10 +276,10 @@ Tous les helpers retournent `null` quand le paramètre est absent ou ne peut pas
 | Erreur | Problème | Correction |
 |--------|---------|-----------|
 | `WHERE status = ?` avec binding `null` | SQLite évalue `status = NULL` → toujours false (devrait être `IS NULL`) | Ignorer la condition quand la valeur est `null` ; utiliser `IS NULL` uniquement quand on veut explicitement des lignes NULL |
-| `WHERE 1=1` sans condition requise | Fuite de toutes les lignes si tous les params optionnels sont absents et qu'il n'y a pas de filtre tenant/owner | Toujours inclure au moins une condition requise (tenant, owner, deleted_at) |
+| `WHERE 1=1` sans condition requise | Expose toutes les lignes si tous les paramètres optionnels sont absents et qu'il n'y a pas de filtre tenant/owner | Toujours inclure au moins une condition requise (tenant, owner, deleted_at) |
 | Interpoler `$status` directement | Injection SQL | Toujours utiliser le paramètre de binding `?` |
 | `IN (implode(',', $ids))` | Injection SQL | Utiliser `array_fill` + placeholders `?` |
-| Ajouter `LIMIT`/`OFFSET` à `$bindings` avant `COUNT(*)` | COUNT obtient des résultats incorrects | Construire `$bindings` de filtre en premier ; déployer (spread) dans COUNT, puis ajouter LIMIT/OFFSET pour la requête de données |
+| Ajouter `LIMIT`/`OFFSET` à `$bindings` avant `COUNT(*)` | COUNT retourne des résultats incorrects | Construire `$bindings` de filtre en premier ; déployer (spread) dans COUNT, puis ajouter LIMIT/OFFSET pour la requête de données |
 
 ---
 

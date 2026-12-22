@@ -12,7 +12,7 @@ en utilisant `ThrottleMiddleware` et `RateLimitStorageInterface`.
 > **Avertissement** : `InMemoryRateLimitStorage` (utilisé dans le démarrage rapide ci-dessous)
 > **ne convient pas à la production**. PHP-FPM lance plusieurs processus worker, et chaque
 > processus possède son propre stockage en mémoire. Un client dont les requêtes sont réparties entre 10 workers
-> est compté séparément par chaque worker — contournant de fait la limite.
+> est compté séparément par chaque worker, si bien que la limite est de fait contournée.
 > Utilisez un backend de stockage partagé (Redis, Memcached ou une base de données) dans
 > tout déploiement multi-processus ou multi-serveur.
 >
@@ -51,7 +51,7 @@ $app = (new RuntimeApplicationFactory(
 ```
 
 `ThrottleMiddleware` occupe la position 8 dans la pile de middlewares — après l'authentification,
-ce qui vous permet de limiter par utilisateur authentifié si vous le souhaitez (voir Extracteur de clé personnalisé ci-dessous).
+ce qui vous permet de limiter par utilisateur authentifié si vous le souhaitez (voir la section "Extracteur de clé personnalisé" ci-dessous).
 
 ---
 
@@ -61,8 +61,8 @@ Pour chaque requête, le middleware :
 
 1. Calcule une clé pour le client (par défaut : `REMOTE_ADDR`).
 2. Incrémente le compteur dans le backend de stockage.
-3. Si le compteur est **inférieur ou égal** à la limite — laisse passer la requête et ajoute les en-têtes de limitation.
-4. Si le compteur **dépasse** la limite — retourne `429 Too Many Requests` avec les Problem Details.
+3. Si le compteur est **inférieur ou égal** à la limite, laisse passer la requête et ajoute les en-têtes de limitation de débit.
+4. Si le compteur **dépasse** la limite, retourne `429 Too Many Requests` au format Problem Details.
 
 ### En-têtes de réponse
 
@@ -110,7 +110,7 @@ $throttle = new ThrottleMiddleware(
 
 ## Changer le backend de stockage
 
-`InMemoryRateLimitStorage` stocke les compteurs en mémoire du processus PHP. Ceux-ci sont réinitialisés
+`InMemoryRateLimitStorage` stocke les compteurs dans la mémoire du processus PHP. Ceux-ci sont réinitialisés
 à chaque requête dans les déploiements FPM et **ne sont pas partagés entre les processus**. En production,
 vous avez besoin d'un stockage partagé tel que Redis.
 
@@ -142,7 +142,7 @@ final class RedisRateLimitStorage implements RateLimitStorageInterface
 
 ## Décisions de conception
 
-Consultez [ADR 0010](/adr/0010-rate-limiting) pour la justification de :
+Consultez [ADR 0010](/adr/0010-rate-limiting) pour la justification des points suivants :
 - Choix de l'algorithme à fenêtre fixe
 - Clé par défaut basée sur l'IP
 - Conventions d'en-têtes (`X-RateLimit-*`, `Retry-After`)
@@ -153,4 +153,4 @@ Consultez [ADR 0010](/adr/0010-rate-limiting) pour la justification de :
 ## Étape suivante
 
 Consultez [Types Problem Details](../reference/problem-details-types.md) pour la forme complète de l'erreur `429`,
-ou [Ajouter un health check](./add-health-check.md) pour la fonctionnalité d'observabilité complémentaire.
+ou [Ajouter un health check](./add-health-check.md) pour une fonctionnalité d'observabilité complémentaire.

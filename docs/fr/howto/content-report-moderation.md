@@ -52,7 +52,7 @@ CREATE TABLE reports (
 ```
 
 `UNIQUE (reporter_id, article_id)` est la base de l'ajout idempotent.
-Les contraintes `CHECK` garantissent les statuts et raisons de signalement valides au niveau DB.
+Les contraintes `CHECK` garantissent au niveau DB la validité des statuts et des raisons de signalement.
 
 ## Signalement idempotent
 
@@ -68,7 +68,7 @@ $report = $this->repository->findReportById($id);
 return $this->responseFactory->create($this->formatReport($report ?? []), 201);
 ```
 
-Retour `201` = nouveau signalement, `200` = signalement existant (l'appelant distingue par le statut).
+Retour `201` = nouveau signalement, `200` = signalement existant (l'appelant distingue les deux cas grâce au code de statut HTTP).
 
 ## RBAC — Vérification du rôle
 
@@ -93,7 +93,7 @@ if (!$isModerator && !$isReporter) {
 ```
 
 `GET /reports/{id}` n'est consultable que par l'auteur du signalement ou par un modérateur.
-`reporter_id` n'est jamais récupéré depuis le corps de la requête — il est toujours défini depuis l'en-tête `X-User-Id`.
+`reporter_id` n'est jamais lu dans le corps de la requête — sa valeur provient toujours de l'en-tête `X-User-Id`.
 
 ## Transition de statut (à sens unique)
 
@@ -107,7 +107,7 @@ if ($report['status'] !== 'pending') {
 ```
 
 Un signalement qui est déjà passé à `resolved` ou `dismissed` ne peut plus être modifié.
-La contrainte `CHECK` de la DB constitue un filet de sécurité pour les oublis de validation côté application.
+La contrainte `CHECK` de la DB constitue un filet de sécurité en cas d'oubli de validation côté application.
 
 ## Récupération des paramètres de chemin
 
@@ -128,8 +128,8 @@ $id = (int) $request->getAttribute('id');
 $id = $this->repository->createReport($actorId, $articleId, $reason, $details, date('c'));
 ```
 
-`reporter_id` ignore le champ `reporter_id` du corps de la requête et utilise le `X-User-Id` authentifié.
-Cela empêche l'usurpation d'identité d'autres utilisateurs.
+Pour `reporter_id`, le champ `reporter_id` du corps de la requête est ignoré et le `X-User-Id` authentifié est utilisé.
+Cela empêche l'usurpation de l'identité d'autres utilisateurs.
 
 ## Exemple de réponse POST /reports
 

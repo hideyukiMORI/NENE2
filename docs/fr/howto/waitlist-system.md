@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id UNIQUE` applique une entrée par utilisateur au niveau DB — aucune vérification applicative n'est nécessaire pour se prémunir contre les conditions de concurrence.
+`user_id UNIQUE` garantit une seule entrée par utilisateur au niveau DB — aucune vérification applicative n'est nécessaire pour se prémunir contre les conditions de concurrence.
 
 ## Endpoints
 
@@ -77,7 +77,7 @@ if ($entry === null) {
 }
 ```
 
-Le repository retourne `null` quand `user_id` existe déjà (capturé depuis `DatabaseConstraintException`). La réponse est 409 Conflict.
+Le repository retourne `null` quand `user_id` existe déjà (détecté en capturant `DatabaseConstraintException`). La réponse est 409 Conflict.
 
 ## Suivi de position
 
@@ -88,7 +88,7 @@ $position = $this->repository->positionOf($entry);
 // SELECT COUNT(*) FROM waitlist_entries WHERE status = 'waiting' AND id <= ?
 ```
 
-La position est le rang dans la file `waiting`, numéroté à partir de 1. Les entrées approuvées/refusées ne comptent pas. Cela donne aux utilisateurs une place significative dans la file.
+La position est le rang dans la file `waiting`, numéroté à partir de 1. Les entrées approuvées/refusées ne comptent pas. Les utilisateurs connaissent ainsi leur place réelle dans la file.
 
 ## Transition admin avec match
 
@@ -106,7 +106,7 @@ private function handleTransition(int $id, WaitlistStatus $newStatus): ResponseI
 }
 ```
 
-`match` est exhaustif — le cas `default` capture toute valeur de retour inattendue du repository.
+La branche `default` rend le `match` exhaustif : elle capture toute valeur de retour inattendue du repository.
 
 ## Partir (uniquement en attente)
 
@@ -119,7 +119,7 @@ return match ($result) {
 };
 ```
 
-Une fois approuvé ou refusé, un utilisateur ne peut plus partir — la décision prise sur son entrée reste enregistrée. Cela empêche de contourner le système (se faire approuver puis partir pour éviter le suivi).
+Une fois approuvé ou refusé, un utilisateur ne peut plus quitter la liste — la décision prise sur son entrée reste enregistrée. Cela empêche de contourner le système (se faire approuver puis partir pour éviter le suivi).
 
 ## Authentification admin
 
@@ -133,7 +133,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-`hash_equals()` prévient les attaques temporelles. Une clé admin vide retourne toujours false (fail-closed).
+`hash_equals()` prévient les attaques temporelles. Si la clé admin est vide, la vérification retourne toujours false (fail-closed).
 
 ## Validation de la note
 
@@ -159,10 +159,10 @@ Les notes sont optionnelles (null si absentes/vides), max 500 caractères, tronq
 |---|---|
 | Pas de contrainte `UNIQUE(user_id)` | Des inscriptions concurrentes créent des entrées dupliquées ; condition de concurrence |
 | Enregistrer `/{id}` avant `/me` | `/waitlist/me` devient inaccessible — capturé par `{id}` qui correspond à `"me"` |
-| Autoriser la transition depuis l'état terminal | Entrée approuvée refusée après l'octroi d'accès ; machine d'états brisée |
+| Autoriser la transition depuis l'état terminal | Une entrée approuvée peut être refusée après l'octroi de l'accès ; machine d'états incohérente |
 | Autoriser le départ depuis l'état terminal | L'utilisateur approuvé part ; l'octroi d'accès devient orphelin |
 | Retourner la position en comptant toutes les entrées par `id ASC` | Compte les utilisateurs approuvés/refusés ; le numéro de position est trompeur |
 | Stocker la clé admin en DB | La rotation de clé nécessite une mise à jour DB ; utiliser une variable d'environnement |
 | Utiliser `==` au lieu de `hash_equals()` pour la clé admin | Une attaque temporelle révèle la clé caractère par caractère |
-| Pas de fail-closed pour l'admin | Une clé vide dans l'env autorise l'accès admin non authentifié |
-| Rejeter la note si trop longue | UX : tronquer est plus convivial que rejeter pour les métadonnées souples comme les notes |
+| Pas de contrôle fail-closed de la clé admin | Une clé vide dans l'env autorise l'accès admin non authentifié |
+| Rejeter la note si trop longue | UX : tronquer est plus convivial que rejeter pour des métadonnées secondaires comme les notes |

@@ -1,6 +1,6 @@
 # How-to : Suivi des habitudes
 
-> **Référence FT** : FT24 / ATK FT224 — Suivi des habitudes : fréquences allowlistées (daily/weekly/monthly), calcul de streak en arrière à partir d'aujourd'hui, `UNIQUE(habit_id, completed_on)` pour la déduplication, `ON DELETE CASCADE` pour le nettoyage des complétions.
+> **Référence FT** : FT24 / ATK FT224 — Suivi des habitudes : fréquences limitées à une liste blanche (daily/weekly/monthly), calcul de la streak en remontant à partir d'aujourd'hui, `UNIQUE(habit_id, completed_on)` pour la déduplication, `ON DELETE CASCADE` pour le nettoyage des complétions.
 
 Ce guide montre comment construire un tracker d'habitudes avec suivi de streak, fréquences validées et dates de complétion dédupliquées.
 
@@ -26,7 +26,7 @@ CREATE TABLE habit_completions (
 );
 ```
 
-`UNIQUE(habit_id, completed_on)` empêche les doublons si un utilisateur marque la même habitude deux fois le même jour. `ON DELETE CASCADE` supprime automatiquement toutes les complétions quand une habitude est supprimée.
+`UNIQUE(habit_id, completed_on)` empêche les doublons si un utilisateur marque deux fois la même habitude comme complétée le même jour. `ON DELETE CASCADE` supprime automatiquement toutes les complétions quand une habitude est supprimée.
 
 ## Endpoints
 
@@ -36,7 +36,7 @@ CREATE TABLE habit_completions (
 | `GET`      | `/habits`                                | Lister les habitudes de l'utilisateur |
 | `GET`      | `/habits/{id}`                           | Obtenir une habitude                |
 | `DELETE`   | `/habits/{id}`                           | Supprimer une habitude              |
-| `POST`     | `/habits/{id}/completions`               | Marquer comme complété              |
+| `POST`     | `/habits/{id}/completions`               | Marquer comme complétée              |
 | `GET`      | `/habits/{id}/completions`               | Lister les complétions              |
 | `GET`      | `/habits/{id}/streak`                    | Obtenir la streak actuelle          |
 
@@ -91,11 +91,11 @@ try {
 }
 ```
 
-Retourner 200 (pas 422) pour les doublons — la complétion est déjà enregistrée, donc la requête a réussi d'une certaine façon.
+Retourner 200 (pas 422) pour les doublons — la complétion est déjà enregistrée, la requête peut donc être considérée comme réussie.
 
 ## Calcul de streak — En arrière à partir d'aujourd'hui
 
-La streak est calculée en arrière depuis aujourd'hui, vérifiant les jours consécutifs :
+La streak est calculée en remontant à partir d'aujourd'hui et en vérifiant les jours consécutifs :
 
 ```php
 public function calculateStreak(int $habitId, string $today): int
@@ -115,7 +115,7 @@ public function calculateStreak(int $habitId, string $today): int
 }
 ```
 
-La boucle compte jusqu'à trouver un jour sans complétion. Si aujourd'hui n'est pas complété, la streak est 0.
+La boucle compte les jours jusqu'au premier jour sans complétion. S'il n'y a pas de complétion aujourd'hui, la streak vaut 0.
 
 ## Paramètre ?today= pour les tests
 
@@ -139,7 +139,7 @@ Toutes les requêtes sur les habitudes filtrent par `user_id` pour isoler les do
 $habits = $this->repo->findByUserId($actorId);
 ```
 
-Un utilisateur ne peut jamais voir ou modifier les habitudes d'un autre utilisateur.
+Un utilisateur ne peut jamais voir ni modifier les habitudes d'un autre utilisateur.
 
 ---
 
@@ -148,7 +148,7 @@ Un utilisateur ne peut jamais voir ou modifier les habitudes d'un autre utilisat
 ### ATK-01 — Pas d'en-tête X-User-Id ⚠️ EXPOSED
 
 **Attaque** : Envoyer `POST /habits` sans en-tête `X-User-Id`.
-**Résultat** : EXPOSED — Sans middleware d'auth, `resolveActorId()` retourne 0. Un utilisateur `id=0` n'existe pas, donc `findUserById(0)` retourne null → 404. Mais l'API accepte la requête et révèle un comportement. Un vrai middleware d'auth devrait être utilisé en production.
+**Résultat** : EXPOSED — Sans middleware d'auth, `resolveActorId()` retourne 0. Un utilisateur `id=0` n'existe pas, donc `findUserById(0)` retourne null → 404. Mais l'API traite tout de même la requête et révèle une partie de son comportement. Un vrai middleware d'auth devrait être utilisé en production.
 
 ---
 
@@ -169,7 +169,7 @@ Un utilisateur ne peut jamais voir ou modifier les habitudes d'un autre utilisat
 ### ATK-04 — Manipulation de ?today= ⚠️ EXPOSED
 
 **Attaque** : Envoyer `GET /habits/1/streak?today=1970-01-01` pour obtenir une streak de 0.
-**Résultat** : EXPOSED — Le paramètre `?today=` est intentionnel pour les tests, mais n'est pas limité en production. Un attaquant peut manipuler la date pour obtenir des résultats faux. Considérer la désactivation en production ou la restriction à `APP_ENV=test`.
+**Résultat** : EXPOSED — Le paramètre `?today=` est intentionnel pour les tests, mais n'est pas limité en production. Un attaquant peut manipuler la date pour obtenir des résultats erronés. Envisager de le désactiver en production ou de le restreindre à `APP_ENV=test`.
 
 ---
 
@@ -225,7 +225,7 @@ Un utilisateur ne peut jamais voir ou modifier les habitudes d'un autre utilisat
 ### ATK-12 — Streak avec complétion future 🚫 BLOCKED
 
 **Attaque** : Insérer une complétion avec `completed_on = "2099-12-31"` et appeler `/streak`.
-**Résultat** : BLOCKED — La boucle de streak commence à `$today` et va en arrière. Les dates futures ne font pas partie de la streak courante car elles sont après `$today`.
+**Résultat** : BLOCKED — La boucle de streak commence à `$today` et remonte dans le temps. Les dates futures ne font pas partie de la streak courante, car elles sont postérieures à `$today`.
 
 ---
 
@@ -234,7 +234,7 @@ Un utilisateur ne peut jamais voir ou modifier les habitudes d'un autre utilisat
 | ID | Attaque | Résultat |
 |----|---------|----------|
 | ATK-01 | Pas de X-User-Id | ⚠️ EXPOSED |
-| ATK-02 | Date invalide (format bon, valeur mauvaise) | ⚠️ EXPOSED |
+| ATK-02 | Date invalide (format correct, valeur invalide) | ⚠️ EXPOSED |
 | ATK-03 | Nom sans limite de longueur | ⚠️ EXPOSED |
 | ATK-04 | Manipulation de ?today= | ⚠️ EXPOSED |
 | ATK-05 | Fréquence invalide | 🚫 BLOCKED |
@@ -247,7 +247,7 @@ Un utilisateur ne peut jamais voir ou modifier les habitudes d'un autre utilisat
 | ATK-12 | Streak avec date future | 🚫 BLOCKED |
 
 **8 BLOCKED, 4 EXPOSED**
-Les 4 expositions (ATK-01~04) sont des lacunes de validation acceptables pour un FT basique sans middleware d'auth. En production : ajouter un middleware d'auth obligatoire, valider les dates via `DateTime::createFromFormat()`, limiter la longueur du nom, et désactiver `?today=` hors test.
+Les 4 expositions (ATK-01 à ATK-04) sont des lacunes de validation acceptables pour un FT basique sans middleware d'auth. En production : ajouter un middleware d'auth obligatoire, valider les dates via `DateTime::createFromFormat()`, limiter la longueur du nom, et désactiver `?today=` hors test.
 
 ---
 
@@ -257,7 +257,7 @@ Les 4 expositions (ATK-01~04) sont des lacunes de validation acceptables pour un
 |---|---|
 | Accepter n'importe quelle chaîne comme `frequency` | Données invalides en DB ; logique de streak cassée |
 | Pas de `UNIQUE(habit_id, completed_on)` | Doublons de complétion ; streak gonflée |
-| Calculer la streak à partir de la première complétion | Streak continue même avec des jours manqués |
-| Stocker `completed_at` avec heure | Déduplication difficile ; complétion AM/PM compte comme deux jours |
+| Calculer la streak à partir de la première complétion | La streak continue malgré des jours manqués |
+| Stocker `completed_at` avec heure | Déduplication difficile ; une complétion le matin et une autre le soir comptent comme deux jours |
 | Pas de `ON DELETE CASCADE` | Des complétions orphelines restent après suppression de l'habitude |
 | Pas de vérification de propriété | N'importe quel utilisateur peut lire/supprimer les habitudes d'un autre (IDOR) |

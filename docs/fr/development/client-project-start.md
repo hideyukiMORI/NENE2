@@ -2,7 +2,7 @@
 
 Ce guide explique comment adapter NENE2 pour en faire un petit projet d'API de type client.
 
-Il est volontairement pratique et manuel. L'objectif est de rendre crédible la première livraison du projet avant d'ajouter des générateurs ou de vastes couches de confort au niveau du framework.
+Il est volontairement pratique et manuel. L'objectif est de rendre crédible la première livraison du projet avant d'ajouter des générateurs ou de vastes couches utilitaires au framework.
 
 ## Point de départ
 
@@ -11,21 +11,21 @@ Utilisez ce guide lorsqu'un projet a besoin de :
 - une API JSON locale fonctionnelle
 - une documentation OpenAPI partageable tôt
 - un petit ensemble d'endpoints testés
-- une intégration React starter optionnelle
+- une intégration facultative du starter React
 - une inspection MCP locale sûre via des frontières API documentées
-- une authentification machine-client basique
-- un chemin de vérification de base de données basé sur Docker
+- une authentification de base pour les clients machine
+- un parcours de vérification de la base de données fondé sur Docker
 
-NENE2 est une fondation `v1.x`. Le runtime HTTP, le middleware et les frontières de configuration sont stables (voir [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Le code d'exemple sous `src/Example/` est fourni uniquement à titre de référence.
+NENE2 est une fondation `v1.x`. Le cœur du runtime HTTP, les middleware et les frontières de configuration sont stables (voir [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Le code d'exemple Note/Tag sous `src/Example/` est fourni uniquement à titre de référence.
 
 ## Sandbox de référence pour essais sur le terrain publics (optionnel)
 
-Après le premier milestone local, il peut être utile d'inspecter une **démo publique complète** qui est restée sur le chemin d'échafaudage documenté :
+Après le premier jalon local, il peut être utile d'inspecter une **démo publique achevée** qui a suivi la procédure d'échafaudage documentée :
 
 - Dépôt : [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) (basé sur NENE2 **`v0.1.1`**).
-- Contenu : APIs JSON en lecture seule modélisées sur une exposition, OpenAPI, PHPUnit, outils MCP locaux et notes d'essai sur le terrain.
+- Contenu : API JSON en lecture seule sur le thème d'une exposition, OpenAPI, PHPUnit, outils MCP locaux et notes d'essai sur le terrain en Markdown.
 
-Ce n'est **pas** un dépôt de produit officiel et il **n'implique aucune approbation** d'une quelconque exposition réelle. Toutes les données sont des **données de sandbox fictives** — lisez le `README.md` et `SECURITY.md` de ce projet avant de traiter les noms ou années comme des faits.
+Ce n'est **pas** un dépôt de produit officiel et il **n'implique aucune approbation** d'une quelconque exposition réelle. Toutes les données sont des **données de sandbox fictives** — lisez le `README.md` et `SECURITY.md` de ce projet avant de considérer les noms ou les années comme des faits.
 
 ## Démarrage depuis `composer require`
 
@@ -37,7 +37,7 @@ composer init --name="vendor/my-project" --no-interaction
 composer require hideyukimori/nene2:^1.5
 ```
 
-Puis créez les fichiers minimum manuellement :
+Créez ensuite manuellement les fichiers strictement nécessaires :
 
 **`.env`**
 ```dotenv
@@ -47,7 +47,7 @@ APP_NAME="My Project"
 DB_ADAPTER=sqlite
 ```
 
-**`public/index.php`** — contrôleur frontal utilisant le conteneur intégré :
+**`public/index.php`** — front controller utilisant le conteneur intégré :
 ```php
 <?php
 declare(strict_types=1);
@@ -67,7 +67,7 @@ $response  = $container->get(RequestHandlerInterface::class)->handle($request);
 $container->get(ResponseEmitter::class)->emit($response);
 ```
 
-Servez localement avec le serveur intégré de PHP :
+Lancez l'application en local avec le serveur intégré de PHP :
 ```bash
 php -S localhost:8080 -t public
 ```
@@ -112,27 +112,27 @@ curl -i http://localhost:8080/health
 curl -i http://localhost:8080/examples/ping
 ```
 
-URLs navigateur utiles :
+URL utiles à ouvrir dans le navigateur :
 
 - OpenAPI : `http://localhost:8080/openapi.php`
 - Interface Swagger : `http://localhost:8080/docs/`
 
 ## Renommage de la frontière du projet
 
-Avant d'ajouter du comportement applicatif, décidez de ce qui est propre au projet et de ce qui reste le socle du framework. Mettez d'abord à jour les métadonnées propres au projet :
+Avant d'ajouter du comportement applicatif, décidez de ce qui est propre au projet et de ce qui continue de relever du socle du framework. Mettez d'abord à jour les métadonnées propres au projet :
 
 - Description du projet dans `README.md`
-- Nom et description du package dans `composer.json`
+- Nom et description du paquet dans `composer.json`, lorsque le projet ne reste pas le paquet du framework NENE2
 - `info.title`, `info.description` et `info.version` OpenAPI
-- Les exemples par défaut qui ne décrivent plus NENE2 lui-même
+- Les exemples par défaut qui ne doivent plus décrire NENE2 lui-même
 
 ## Ajout du premier endpoint applicatif
 
 Utilisez `docs/development/endpoint-scaffold.md` pour chaque endpoint JSON livré.
 
 1. Créer ou réutiliser une Issue GitHub ciblée.
-2. Ajouter la route dans la plus petite frontière runtime claire.
-3. Ajouter le chemin OpenAPI, `operationId`, schéma et exemples.
+2. Ajouter la route dans la frontière du runtime la plus restreinte qui reste claire.
+3. Ajouter le chemin OpenAPI, l'`operationId`, le schéma et les exemples.
 4. Ajouter des tests runtime proches du comportement de l'endpoint.
 5. Laisser `tests/OpenApi/RuntimeContractTest.php` vérifier les exemples de succès documentés.
 6. Exécuter un smoke check HTTP local via Docker.
@@ -151,7 +151,7 @@ docker compose run --rm app composer check
 ## Ajouter MCP uniquement via des frontières API
 
 1. Ajouter ou confirmer l'opération OpenAPI.
-2. Ajouter une entrée read-only dans `docs/mcp/tools.json`.
+2. Ajouter une entrée pour un outil en lecture seule dans `docs/mcp/tools.json`.
 3. Exécuter `docker compose run --rm app composer mcp`.
 4. Effectuer un smoke test du serveur MCP local, uniquement avec des API locales.
 
@@ -187,8 +187,8 @@ COPY . .
 
 ## Configurer les outils de qualité
 
-Avec `declare_strict_types` dans `.php-cs-fixer.php`, le fixer est classé comme `risky` et
-nécessite `--allow-risky=yes`. Ajoutez-le aux scripts `composer.json` :
+Si vous activez la règle `declare_strict_types` dans `.php-cs-fixer.php`, notez qu'elle est classée comme `risky` et
+nécessite l'option `--allow-risky=yes`. Pour ne pas l'oublier, ajoutez-la aux scripts de votre `composer.json` :
 
 ```json
 {
@@ -208,21 +208,21 @@ docker compose run --rm app composer test:database:mysql
 
 ## Checklist de transfert
 
-Avant de transférer un projet style client, confirmez :
+Avant de livrer un projet de type client, vérifiez les points suivants :
 
-- `README.md` décrit le projet, pas juste le starter.
+- `README.md` décrit le projet, et pas seulement le starter.
 - `docs/openapi/openapi.yaml` correspond au comportement JSON livré.
 - L'interface Swagger se charge localement.
 - Les nouveaux endpoints ont des tests runtime et des exemples OpenAPI.
 - Les routes protégées documentent les credentials requis sans exposer les valeurs secrètes.
 - Les outils MCP, s'il y en a, appellent uniquement les frontières API documentées.
-- `docker compose run --rm app composer check` passe.
-- Le travail différé est visible dans `nene-origin/internal-docs/nene2/todo/current.md`.
+- `docker compose run --rm app composer check` réussit.
+- Le travail différé est visible dans `nene-origin/internal-docs/nene2/todo/current.md` ou dans un outil de suivi propre au projet.
 
 ## Prochains documents utiles
 
-- Politique de couche domaine : `docs/development/domain-layer.md`
+- Politique de la couche domaine : `docs/development/domain-layer.md`
 - Workflow d'échafaudage d'endpoint : `docs/development/endpoint-scaffold.md`
 - Recommandations pour le serveur MCP local : `docs/integrations/local-mcp-server.md`
-- Politique d'authentification : `docs/development/authentication-boundary.md`
+- Frontière d'authentification : `docs/development/authentication-boundary.md`
 - Stratégie de test de base de données : `docs/development/test-database-strategy.md`

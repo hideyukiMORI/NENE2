@@ -1,11 +1,11 @@
 # HOWTO : Journal d'audit — Enregistrer qui a changé quoi
 
-> **Référence FT** : FT268 (`NENE2-FT/auditlog`) — journal d'audit en ajout seul : extraction d'acteur JWT, snapshots de payload avant/après, table d'audit immuable, lacune de lecture d'audit non authentifiée
+> **Référence FT** : FT268 (`NENE2-FT/auditlog`) — journal d'audit en ajout seul : extraction de l'acteur depuis le JWT, snapshots de payload avant/après, table d'audit immuable, faille de lecture non authentifiée du journal d'audit
 >
-> **Évaluation ATK** : ATK-01 à ATK-12 inclus à la fin de ce document.
+> **Évaluation ATK** : ATK-01 à ATK-12, à la fin de ce document.
 
 Ce guide montre comment implémenter un journal d'audit en ajout seul dans une application NENE2.
-Un journal d'audit enregistre chaque opération de création, mise à jour et suppression avec l'acteur (depuis les claims JWT),
+Un journal d'audit enregistre chaque opération de création, mise à jour et suppression avec l'acteur (issu des claims JWT),
 la ressource et un snapshot du payload. Ces enregistrements sont immuables : l'API n'expose jamais d'endpoints UPDATE ou DELETE
 pour la table d'audit.
 
@@ -107,8 +107,8 @@ final readonly class AuditRepository
 
 ## Enregistrement des audits dans le gestionnaire
 
-Enregistrer les événements d'audit dans le gestionnaire (équivalent UseCase), pas dans le Repository.
-Enregistrer dans le Repository perd le contexte métier ("quelle opération a déclenché ceci ?").
+Enregistrer les événements d'audit dans le gestionnaire (qui joue ici le rôle de UseCase), pas dans le Repository.
+Les enregistrer dans le Repository fait perdre le contexte métier ("quelle opération a déclenché ceci ?").
 
 ### Création — enregistrer le snapshot initial
 
@@ -252,16 +252,16 @@ GET /audit?limit=20&offset=40
 | Suppression du journal d'audit | Pas d'endpoint DELETE. Au niveau table : refuser la permission DELETE à l'utilisateur DB de l'application si possible |
 | Usurpation d'acteur | L'acteur vient toujours de `nene2.auth.claims`, jamais du corps de la requête |
 | Payload sensible | Exclure explicitement les mots de passe, tokens et clés internes du payload |
-| IDOR (lectures d'audit cross-utilisateur) | Restreindre `GET /audit` aux rôles admin (combiner avec RBAC) ; ou filtrer par actor_id du requérant |
-| Attaque par timing / énumération d'utilisateurs | Utiliser un vrai hash Argon2id pré-calculé comme factice, pas une chaîne malformée |
+| IDOR (lecture de l'audit d'autres utilisateurs) | Restreindre `GET /audit` aux rôles admin (combiner avec RBAC) ; ou filtrer par l'`actor_id` du demandeur |
+| Attaque par timing / énumération d'utilisateurs | Utiliser un vrai hash Argon2id pré-calculé comme valeur factice, pas une chaîne malformée |
 | DoS `LIMIT -1` | Limiter : `max(1, min((int) $limit, 100))` |
 
 ---
 
 ## Le hash factice doit être un vrai hash Argon2id
 
-Un hash factice malformé cause le retour immédiat de `false` par `password_verify()` (sans exécuter le KDF),
-créant une différence de timing ~20 000× qui permet à un attaquant d'énumérer les adresses email valides.
+Avec un hash factice malformé, `password_verify()` retourne immédiatement `false` (sans exécuter le KDF),
+ce qui crée un écart de temps d'un facteur ~20 000 et permet à un attaquant d'énumérer les adresses email valides.
 
 ```php
 // ❌ Malformé — le KDF est ignoré, retourne false en ~0.001ms
@@ -279,38 +279,38 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 
 ## Évaluation ATK (FT268)
 
-Test d'attaque mené dans l'état d'esprit d'un cracker contre `NENE2-FT/auditlog`. La surface : CRUD de tâches authentifié par JWT + lecture de journal d'audit non authentifiée.
+Test d'attaque mené dans l'état d'esprit d'un cracker contre `NENE2-FT/auditlog`. La surface d'attaque comprend le CRUD de tâches authentifié par JWT et la lecture du journal d'audit sans authentification.
 
 ### ATK-01 — Attaque JWT Algorithme None 🚫 BLOQUÉ
 
-**Attaque** : Forger un JWT avec `"alg":"none"` et pas de signature, claim `sub` arbitraire.
+**Attaque** : Forger un JWT avec `"alg":"none"`, sans signature et avec un claim `sub` arbitraire.
 ```
 Header: {"alg":"none","typ":"JWT"}
 Payload: {"sub":1,"email":"admin@x.com","iat":9999999999,"exp":9999999999}
 Signature: (vide)
 ```
-**Résultat** : `LocalBearerTokenVerifier` valide en utilisant HMAC-HS256 contre le secret configuré. Les tokens sans signature valide sont rejetés — `alg:none` n'est pas accepté. → **401 Unauthorized**
+**Résultat** : `LocalBearerTokenVerifier` vérifie la signature HMAC-HS256 avec le secret configuré. Les tokens sans signature valide sont rejetés — `alg:none` n'est pas accepté. → **401 Unauthorized**
 
 ---
 
 ### ATK-02 — Falsification de signature JWT 🚫 BLOQUÉ
 
-**Attaque** : Prendre un JWT valide, modifier le champ `sub` vers l'ID d'un autre utilisateur (ex. `1` → `2`), ré-encoder sans re-signer.
+**Attaque** : Prendre un JWT valide, remplacer la valeur du champ `sub` par l'ID d'un autre utilisateur (ex. `1` → `2`), ré-encoder sans re-signer.
 **Résultat** : La signature HMAC-HS256 ne correspond plus au payload modifié. `LocalBearerTokenVerifier` rejette le token. → **401 Unauthorized**
 
 ---
 
 ### ATK-03 — Rejeu de token JWT expiré 🚫 BLOQUÉ
 
-**Attaque** : Rejouer un JWT capturé après que son horodatage `exp` soit passé.
-**Résultat** : `BearerTokenMiddleware` / `LocalBearerTokenVerifier` vérifie `exp`. Les tokens au-delà de l'expiration sont rejetés. → **401 Unauthorized**
+**Attaque** : Rejouer un JWT capturé après que son horodatage `exp` est passé.
+**Résultat** : `BearerTokenMiddleware` / `LocalBearerTokenVerifier` vérifie `exp`. Les tokens expirés sont rejetés. → **401 Unauthorized**
 
 ---
 
 ### ATK-04 — IDOR : Accéder à la tâche d'un autre utilisateur via ID ✅ BLOQUÉ
 
 **Attaque** : S'authentifier en tant qu'Utilisateur A (sub=1), puis appeler `PUT /tasks/3` où la tâche 3 appartient à l'Utilisateur B (sub=2).
-**Résultat** : Le gestionnaire de route de tâche lit `task->actorId` et compare avec `actorId` depuis les claims JWT. Une non-concordance retourne → **404 Not Found** (l'existence de la ressource n'est pas confirmée à l'attaquant).
+**Résultat** : Le gestionnaire de route de tâche lit `task->actorId` et le compare à l'`actorId` issu des claims JWT. En cas de non-concordance, la réponse est **404 Not Found** (l'existence de la ressource n'est pas confirmée à l'attaquant).
 
 ---
 
@@ -324,25 +324,25 @@ Signature: (vide)
 ### ATK-06 — Injection d'ID d'acteur via le corps de la requête ✅ BLOQUÉ
 
 **Attaque** : `POST /tasks` avec le corps `{"title":"Injected","actor_id":999}`.
-**Résultat** : Le contrôleur ignore complètement `body['actor_id']`. L'enregistrement d'audit utilise `actorId` depuis `nene2.auth.claims['sub']` (JWT). La tâche est créée sous l'acteur authentifié — `actor_id:999` n'a aucun effet.
+**Résultat** : Le contrôleur ignore complètement `body['actor_id']`. L'enregistrement d'audit utilise l'`actorId` issu de `nene2.auth.claims['sub']` (JWT). La tâche est créée sous l'acteur authentifié — `actor_id:999` n'a aucun effet.
 
 ---
 
 ### ATK-07 — Lecture de journal d'audit non authentifiée ⚠️ EXPOSÉ
 
 **Attaque** : `GET /audit` sans en-tête Authorization.
-**Résultat** : Les endpoints de lecture du journal d'audit (`GET /audit`, `GET /audit/{type}/{id}`) **ne sont pas protégés par `BearerTokenMiddleware`**. Le middleware exclut seulement `/auth/login` ; cependant, le registrar de routes d'audit attache des routes sans nécessiter d'authentification. N'importe quel appelant non authentifié peut lire l'historique complet de tous les acteurs et toutes les ressources.
+**Résultat** : Les endpoints de lecture du journal d'audit (`GET /audit`, `GET /audit/{type}/{id}`) **ne sont pas protégés par `BearerTokenMiddleware`**. Le middleware exclut seulement `/auth/login` ; cependant, le registrar de routes d'audit attache des routes sans exiger d'authentification. N'importe quel appelant non authentifié peut lire l'historique complet de tous les acteurs et toutes les ressources.
 
-**Impact** : Divulgation complète de : qui a fait quoi, quand, à quelle ressource, incluant les snapshots de payload avant/après. Pour une application multi-tenant, c'est une divulgation d'information critique.
+**Impact** : Divulgation complète de qui a fait quoi, quand et sur quelle ressource, y compris les snapshots de payload avant/après. Pour une application multi-tenant, il s'agit d'une divulgation critique d'informations.
 
-**Recommandation** : Restreindre les endpoints d'audit aux JWT scopés admin (ex. `claims['role'] === 'admin'`), ou au minimum nécessiter tout JWT valide. Ajouter le préfixe audit aux routes protégées par `BearerTokenMiddleware`.
+**Recommandation** : Restreindre les endpoints d'audit aux JWT ayant le rôle admin (ex. `claims['role'] === 'admin'`), ou exiger au minimum un JWT valide. Ajouter le préfixe audit aux routes protégées par `BearerTokenMiddleware`.
 
 ---
 
 ### ATK-08 — Énumération cross-acteur du journal d'audit via ?actor_id ⚠️ EXPOSÉ
 
 **Attaque** : `GET /audit?actor_id=2` (ou énumérer 1..N) — lit toutes les entrées d'audit pour n'importe quel actor_id.
-**Résultat** : Pas de vérification d'autorisation sur le filtre `actor_id`. L'attaquant énumère tous les IDs utilisateur et récupère leur historique d'audit complet. Chaîné depuis ATK-07 (accès non authentifié).
+**Résultat** : Pas de vérification d'autorisation sur le filtre `actor_id`. L'attaquant énumère tous les IDs utilisateur et récupère leur historique d'audit complet. Découle d'ATK-07 (accès non authentifié).
 **Recommandation** : Si le journal d'audit est ouvert à tout utilisateur authentifié (pas seulement aux admins), filtrer par le `sub` de l'utilisateur authentifié afin que les appelants ne puissent pas interroger les logs d'autres acteurs. Les admins voient tout.
 
 ---
@@ -350,21 +350,21 @@ Signature: (vide)
 ### ATK-09 — Injection SQL dans les paramètres de recherche d'audit 🚫 BLOQUÉ
 
 **Attaque** : `GET /audit?action=deleted';DROP TABLE audit_log;--&resource_type=task`
-**Résultat** : `$action` et `$resourceType` sont liés comme paramètres `?` dans la requête SQL. Pas d'interpolation de chaîne. SQLite reçoit `WHERE action = ?` avec la chaîne injectée littérale comme valeur — ce qui retourne simplement 0 lignes. La table est sûre. → **200 OK (vide)**
+**Résultat** : `$action` et `$resourceType` sont liés comme paramètres `?` dans la requête SQL. Pas d'interpolation de chaîne. SQLite reçoit `WHERE action = ?` avec la chaîne injectée littérale comme valeur — ce qui retourne simplement 0 ligne. La table reste intacte. → **200 OK (vide)**
 
 ---
 
 ### ATK-10 — Limite -1 / Grande limite DoS ✅ BLOQUÉ
 
 **Attaque** : `GET /audit?limit=-1` ou `GET /audit?limit=99999`.
-**Résultat** : `max(1, min((int) ($q['limit'] ?? 50), 100))` limite à `[1, 100]`. Les limites négatives et surdimensionnées sont silencieusement limitées. → **200 OK (max 100 entrées)**
+**Résultat** : `max(1, min((int) ($q['limit'] ?? 50), 100))` borne la valeur à `[1, 100]`. Les limites négatives ou trop grandes sont silencieusement ramenées dans cet intervalle. → **200 OK (max 100 entrées)**
 
 ---
 
 ### ATK-11 — Brute-force de connexion (pas de limitation de débit) ⚠️ EXPOSÉ
 
 **Attaque** : Tentatives `POST /auth/login` séquentielles rapides avec le même email et différents mots de passe.
-**Résultat** : Pas de limitation de débit, pas de blocage, pas de CAPTCHA. Un attaquant peut itérer des mots de passe indéfiniment. Le KDF Argon2id ralentit chaque tentative à ~180ms, rendant le brute-force impraticable pour les mots de passe forts mais toujours faisable pour les faibles.
+**Résultat** : Pas de limitation de débit, pas de blocage, pas de CAPTCHA. Un attaquant peut essayer des mots de passe indéfiniment. Le KDF Argon2id ralentit chaque tentative à ~180ms, rendant le brute-force impraticable pour les mots de passe forts mais toujours faisable pour les faibles.
 **Recommandation** : Ajouter `ThrottleMiddleware` sur `/auth/login` (ex. 5 tentatives / 15 min par IP). Logger les tentatives échouées avec request_id pour la surveillance.
 
 ---
@@ -372,9 +372,9 @@ Signature: (vide)
 ### ATK-12 — Injection de valeur de statut arbitraire ⚠️ EXPOSÉ
 
 **Attaque** : `PUT /tasks/1` avec le corps `{"status":"<script>alert(1)</script>"}` ou `{"status":"admin_override"}`.
-**Résultat** : Le gestionnaire accepte n'importe quelle chaîne non vide comme `status`. Le repository l'écrit verbatim. La tâche est mise à jour avec `status="<script>alert(1)</script>"`. Pas de validation d'enum, pas d'allowlist.
+**Résultat** : Le gestionnaire accepte n'importe quelle chaîne non vide comme `status`. Le repository l'écrit telle quelle. La tâche est mise à jour avec `status="<script>alert(1)</script>"`. Pas de validation d'enum, pas d'allowlist.
 **Impact** : XSS stocké si le statut est rendu dans un navigateur sans échappement. Modèle de domaine corrompu si la logique métier suppose que le statut est dans `{open, closed, in_progress}`.
-**Recommandation** : Valider le statut contre une allowlist ou un BackedEnum PHP :
+**Recommandation** : Valider le statut à l'aide d'une allowlist ou d'un BackedEnum PHP :
 ```php
 $validStatuses = ['open', 'in_progress', 'closed'];
 if (!in_array($status, $validStatuses, true)) {
@@ -403,6 +403,6 @@ if (!in_array($status, $validStatuses, true)) {
 | ATK-11 | Brute-force de connexion (pas de limitation de débit) | ⚠️ EXPOSÉ |
 | ATK-12 | Injection de valeur de statut arbitraire | ⚠️ EXPOSÉ |
 
-**8 BLOQUÉS / SÛRS, 4 EXPOSÉS** (ATK-07, 08 chaînés depuis la même lacune de lecture d'audit non authentifiée).
+**8 BLOQUÉS / SÛRS, 4 EXPOSÉS** (ATK-07 et ATK-08 découlent de la même faille de lecture non authentifiée du journal d'audit).
 
 Le résultat critique est **ATK-07** : les endpoints du journal d'audit n'ont aucune garde d'authentification, exposant l'historique complet de l'activité des acteurs à tout appelant non authentifié. ATK-12 (allowlist de statut) et ATK-11 (limitation de débit) sont des lacunes de renforcement standard. Aucun vecteur d'injection SQL ou de falsification JWT n'a été trouvé.

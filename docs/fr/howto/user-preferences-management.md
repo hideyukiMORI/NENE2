@@ -107,7 +107,7 @@ public function upsertPreference(int $userId, string $key, string $value, string
 }
 ```
 
-Combiné avec la contrainte `UNIQUE(user_id, pref_key)`, cela garantit une ligne par utilisateur par clé.
+Combiné avec la contrainte `UNIQUE(user_id, pref_key)`, cela garantit une seule ligne par utilisateur et par clé.
 
 ## Vérification de propriété (prévention IDOR)
 
@@ -144,11 +144,11 @@ Retourne 200 même si la préférence n'était pas définie (idempotence).
 }
 ```
 
-Retourner la liste des clés valides améliore l'auto-description de l'API.
+Retourner la liste des clés valides rend l'API plus autodescriptive.
 
 ## Patterns d'extension
 
-- **Catégorisation** : Ajouter un enum `PreferenceCategory` pour grouper UI, notifications, affichage, etc.
-- **Valeurs par défaut par type d'utilisateur** : Utiliser `defaultValue(UserType $type)` avec des conditions
+- **Catégorisation** : Ajouter un enum `PreferenceCategory` pour regrouper les clés par catégorie (UI, notifications, affichage, etc.)
+- **Valeurs par défaut par type d'utilisateur** : Utiliser `defaultValue(UserType $type)` avec un branchement selon le type d'utilisateur
 - **Journal d'audit** : `updated_at` + table d'historique des modifications pour suivre les changements de préférences
 - **Mise à jour en lot** : `PATCH /users/{id}/preferences` pour mettre à jour plusieurs préférences à la fois

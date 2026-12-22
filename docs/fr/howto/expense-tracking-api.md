@@ -1,6 +1,6 @@
 # How-to : API de suivi des dépenses
 
-> **Référence FT** : FT311 (`NENE2-FT/expenselog`) — Suivi des dépenses : validation du format de date YYYY-MM-DD, catégorie en chaîne libre (pas d'enum), agrégation de résumé mensuel par catégorie, pagination offset avec limit/offset, mise à jour partielle PATCH (seuls les champs fournis sont modifiés), filtre de plage de dates, route statique `/summary` avant dynamique `/{id}`, 34 tests / 67 assertions PASS.
+> **Référence FT** : FT311 (`NENE2-FT/expenselog`) — Suivi des dépenses : validation du format de date YYYY-MM-DD, catégorie en chaîne libre (pas d'enum), agrégation de résumé mensuel par catégorie, pagination offset avec limit/offset, mise à jour partielle PATCH (seuls les champs fournis sont modifiés), filtre de plage de dates, route statique `/summary` avant la route dynamique `/{id}`, 34 tests / 67 assertions PASS.
 
 Ce guide montre comment construire une API de suivi des dépenses avec filtrage par date, agrégation par catégorie, pagination et mises à jour partielles.
 
@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_expenses_date     ON expenses (date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
 ```
 
-Les index sur `date` et `category` permettent un filtrage rapide. `amount` en centimes entiers évite les problèmes de précision virgule flottante.
+Les index sur `date` et `category` permettent un filtrage rapide. `amount` en centimes entiers évite les problèmes de précision en virgule flottante.
 
 ## Endpoints
 
@@ -73,7 +73,7 @@ return $this->json->create([
 ]);
 ```
 
-Format du paramètre mois : `YYYY-MM`. Agrège toutes les dépenses de ce mois, groupées par catégorie.
+Format du paramètre mois : `YYYY-MM`. La requête agrège toutes les dépenses de ce mois, groupées par catégorie.
 
 ## Pagination — Basée sur l'offset
 
@@ -126,7 +126,7 @@ Tous les paramètres de filtre sont optionnels. Null signifie "pas de filtre sur
 | Anti-pattern | Risque |
 |---|---|
 | Enregistrer `/expenses/{id}` avant `/expenses/summary` | `"summary"` est interprété comme `id` ; endpoint summary inaccessible |
-| Stocker `amount` comme FLOAT | Précision virgule flottante : `0.1 + 0.2 ≠ 0.3` ; utiliser des centimes entiers |
+| Stocker `amount` comme FLOAT | Précision en virgule flottante : `0.1 + 0.2 ≠ 0.3` ; utiliser des centimes entiers |
 | Accepter n'importe quelle chaîne de date (ISO 8601 avec heure) | Comparaison de dates incohérente dans les clauses WHERE |
 | Enum de catégories fermé | Les nouvelles catégories nécessitent une migration de schéma |
 | `isset($body['field'])` pour PATCH | `isset()` retourne false pour `null` ; utiliser `array_key_exists()` |

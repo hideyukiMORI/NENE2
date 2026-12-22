@@ -1,8 +1,8 @@
 # How-to : Ajouter un gestionnaire d'exception de domaine
 
 Lorsqu'un gestionnaire de route lève une exception de domaine (ex. `OrderNotFoundException`, `InsufficientStockException`),
-le `ErrorHandlerMiddleware` de NENE2 délègue au premier `DomainExceptionHandlerInterface` enregistré
-qui déclare pouvoir gérer ce type d'exception. Cela garde les gestionnaires de route sans
+l'`ErrorHandlerMiddleware` de NENE2 délègue au premier `DomainExceptionHandlerInterface` enregistré
+qui déclare pouvoir gérer ce type d'exception. Cela évite d'encombrer les gestionnaires de route de
 blocs try/catch et regroupe la sérialisation des erreurs en un seul endroit.
 
 ## 1. Définir l'exception de domaine
@@ -128,10 +128,10 @@ Si une exception de domaine produit une **500 Internal Server Error** au lieu de
 
 1. **Gestionnaire non ajouté à `domainExceptionHandlers`** — vérifier que la classe du gestionnaire
    est bien incluse dans le tableau passé à `RuntimeApplicationFactory`.
-2. **Incompatibilité de la méthode `supports()`** — s'assurer que `supports()` vérifie la classe d'exception exacte
+2. **Incompatibilité de la méthode `supports()`** — s'assurer que `supports()` vérifie bien la classe d'exception
    qui est réellement levée. Si l'exception levée est une sous-classe et que `supports()`
    utilise `instanceof ExactClass`, les exceptions de classes enfant correspondront quand même. Mais si la
-   hiérarchie de classes est inversée (le gestionnaire vérifie un parent, l'exception est d'une branche différente),
+   vérification porte sur une sous-classe de l'exception levée ou sur une classe sans rapport avec elle,
    aucun gestionnaire ne correspondra.
 3. **Gestionnaire enregistré mais dans le mauvais ordre** — les gestionnaires sont essayés dans l'ordre. Si un gestionnaire
    attrape-tout apparaît en premier et que son `supports()` est trop large, il peut avaler des exceptions

@@ -3,8 +3,8 @@
 Ce guide explique comment effectuer des opérations atomiques multi-étapes en utilisant
 `DatabaseTransactionManagerInterface` dans NENE2.
 
-**Prérequis** : Vous avez un repository soutenu par `DatabaseQueryExecutorInterface`.
-Si ce n'est pas le cas, commencez par [Ajouter un endpoint soutenu par une base de données](./add-database-endpoint.md).
+**Prérequis** : Vous avez un repository qui s'appuie sur `DatabaseQueryExecutorInterface`.
+Si ce n'est pas le cas, commencez par [Ajouter un endpoint avec base de données](./add-database-endpoint.md).
 
 > **🚫 SQLite `:memory:` est incompatible avec `transactional()`.**
 >
@@ -23,7 +23,7 @@ Si ce n'est pas le cas, commencez par [Ajouter un endpoint soutenu par une base 
 
 ## Pourquoi utiliser les transactions dans NENE2
 
-`DatabaseTransactionManagerInterface` enveloppe plusieurs instructions SQL dans une seule transaction :
+`DatabaseTransactionManagerInterface` regroupe plusieurs instructions SQL dans une seule transaction :
 soit toutes réussissent (commit), soit toutes sont annulées en cas de `Throwable`.
 
 L'interface a une seule méthode :
@@ -32,7 +32,7 @@ L'interface a une seule méthode :
 public function transactional(callable $callback): mixed;
 ```
 
-Le callback reçoit un `DatabaseQueryExecutorInterface` **fraîchement créé** lié à la
+Le callback reçoit un `DatabaseQueryExecutorInterface` **nouvellement créé**, lié à la
 transaction ouverte. **Cet exécuteur est différent de celui que vous injectez au moment de la construction.**
 
 ---
@@ -41,16 +41,16 @@ transaction ouverte. **Cet exécuteur est différent de celui que vous injectez 
 
 > **Avertissement — ne pas réutiliser les repositories injectés à l'intérieur du callback.**
 >
-> Les repositories injectés au moment de la construction détiennent une **connexion différente** de
+> Les repositories injectés au moment de la construction utilisent une **connexion différente** de
 > celle sur laquelle la transaction s'exécute. Les utiliser à l'intérieur du callback signifie que
 > leurs requêtes s'exécutent en dehors de la transaction : les annulations ne défont pas ces
 > modifications, et les lignes non commitées écrites à l'intérieur du callback peuvent ne pas leur
 > être visibles.
 >
-> Cette erreur compile et les tests peuvent passer — le bug ne se manifeste que sous des
+> Le code contenant cette erreur compile et les tests peuvent passer — le bug ne se manifeste qu'avec des
 > écritures concurrentes ou quand vous comptez sur le comportement d'annulation.
 
-Parce que le callback fournit son propre exécuteur, vous devez **instancier les classes de repository
+Comme le callback fournit son propre exécuteur, vous devez **instancier les classes de repository
 à l'intérieur du callback** en utilisant l'exécuteur que le callback fournit.
 
 ```php
@@ -97,13 +97,13 @@ final class CreateOrderUseCase
 ### Pourquoi ne pas réutiliser les repositories injectés ?
 
 `PdoDatabaseTransactionManager::transactional()` ouvre une **nouvelle connexion** via
-`DatabaseConnectionFactoryInterface::create()` et commence une transaction sur elle.
+`DatabaseConnectionFactoryInterface::create()` et y démarre une transaction.
 L'exécuteur du callback est lié à cette connexion spécifique.
 
 Un `SqliteProductRepository` injecté détient un `PdoDatabaseQueryExecutor` séparé qui
-ouvre paresseusement sa propre connexion à la première utilisation. Les requêtes via le repository
+n'ouvre sa propre connexion qu'à la première utilisation. Les requêtes via le repository
 injecté s'exécutent sur cette autre connexion — en dehors de la transaction — donc une annulation
-ne les défait pas, et un insert via le repository injecté peut ne pas voir les lignes non commitées
+ne les défait pas, et une lecture via le repository injecté peut ne pas voir les lignes non commitées
 du callback.
 
 ---
@@ -112,9 +112,9 @@ du callback.
 
 Vous avez besoin de deux objets séparés :
 
-| Objet | Objectif |
+| Objet | Rôle |
 |-------|---------|
-| `PdoDatabaseQueryExecutor` | Lectures non-transactionnelles (ex. `GET /products`) |
+| `PdoDatabaseQueryExecutor` | Lectures non transactionnelles (ex. `GET /products`) |
 | `PdoDatabaseTransactionManager` | Enveloppe les écritures multi-étapes dans une transaction |
 
 Les deux partagent la même `PdoConnectionFactory` :
@@ -133,11 +133,11 @@ $createOrder = new CreateOrderUseCase($txManager);   // utilise $tx en interne
 
 ## Tester avec une base de données SQLite basée sur des fichiers
 
-Le SQLite en mémoire (`sqlite::memory:`) crée une **base de données séparée par connexion**, donc
+SQLite en mémoire (`sqlite::memory:`) crée une **base de données séparée par connexion**, donc
 `PdoDatabaseTransactionManager` (qui ouvre une nouvelle connexion par appel `transactional()`)
 ne verrait pas les lignes écrites par `PdoDatabaseQueryExecutor` et vice-versa.
 
-Utiliser un **fichier temporaire** à la place. `Nene2\Testing\DatabaseTestKit` câble l'exécuteur et
+Utilisez plutôt un **fichier temporaire**. `Nene2\Testing\DatabaseTestKit` câble l'exécuteur et
 le gestionnaire de transactions sur le même fichier en une ligne :
 
 ```php
@@ -170,7 +170,7 @@ Le kit se trouve dans `Nene2\Testing\DatabaseTestKit` (ADR 0012, API publique). 
 `PdoConnectionFactory` + `PdoDatabaseQueryExecutor` + `PdoDatabaseTransactionManager`, tous
 partageant le même fichier, de sorte que les tests n'ont besoin de référencer aucune classe
 `@internal` par son nom. `DatabaseTestKit::sqlite(':memory:')` ainsi que les combinaisons de
-configuration sous-jacentes sont bloqués au niveau de la factory.
+configuration sous-jacentes équivalentes sont rejetés par la factory.
 
 > **`DatabaseConfig::sqlite(string $path)`** est le raccourci équivalent lorsque vous voulez
 > garder un câblage explicite (par exemple pour injecter votre propre sous-classe de
@@ -184,7 +184,7 @@ configuration sous-jacentes sont bloqués au niveau de la factory.
 Un use case qui englobe plusieurs écritures n'est correct que si le chemin d'annulation **défait
 réellement** les écritures précédentes. Un test qui ne couvre que le cas nominal passera même si le
 use case oublie d'utiliser `$tx` — `$this->products` s'exécutera alors hors de la transaction et
-sera validé silencieusement. C'est le test d'annulation qui attrape le bug.
+sera validé silencieusement. C'est le test d'annulation qui détecte le bug.
 
 ### Annulation au niveau unitaire
 
@@ -253,5 +253,5 @@ callback, ce qui signifie que le use case connaît l'implémentation du reposito
 (`SqliteProductRepository`) plutôt que son interface. C'est une limitation connue.
 
 Une abstraction `RepositoryFactory` — une interface acceptée par les use cases qui peut produire
-un repository pour un exécuteur donné — restaurerait la dépendance uniquement par interface.
-Cela est suivi pour considération dans une future version de NENE2.
+un repository pour un exécuteur donné — permettrait de nouveau aux use cases de ne dépendre que d'interfaces.
+Cette piste est à l'étude pour une future version de NENE2.

@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT239 (`NENE2-FT/doclog`) — API de versionnement de documents
 
-Démontre un système de versionnement de documents en ajout uniquement où la version actuelle est suivie avec un drapeau `is_current`, le retour en arrière crée une nouvelle version (non destructif), et toutes les écritures multi-étapes sont enveloppées dans des transactions via `DatabaseTransactionManagerInterface`.
+Démontre un système de versionnement de documents append-only où la version actuelle est suivie par un drapeau `is_current`, le retour en arrière crée une nouvelle version (non destructif), et toutes les écritures multi-étapes sont enveloppées dans des transactions via `DatabaseTransactionManagerInterface`.
 
 ---
 
@@ -17,7 +17,7 @@ Démontre un système de versionnement de documents en ajout uniquement où la v
 | `POST`  | `/documents/{id}/versions`                  | Ajouter une nouvelle version                             |
 | `POST`  | `/documents/{id}/revert/{version}`          | Revenir à un numéro de version spécifique                |
 
-Les sous-routes statiques (`/documents/{id}/versions`) sont enregistrées avant la route paramétrisée `/documents/{id}` pour garantir un dispatch correct.
+Les sous-routes statiques (`/documents/{id}/versions`) sont enregistrées avant la route paramétrée `/documents/{id}` pour garantir un dispatch correct.
 
 ---
 
@@ -45,7 +45,7 @@ CREATE INDEX IF NOT EXISTS idx_versions_document ON document_versions(document_i
 
 `is_current` est un drapeau booléen (0/1) stocké comme INTEGER, contraint par `CHECK`. Au plus une ligne par document devrait avoir `is_current = 1`. `UNIQUE(document_id, version_num)` empêche les numéros de version en double pour le même document.
 
-**Comparaison avec l'entier `current_version`** : l'approche par drapeau `is_current` évite la nécessité de mettre à jour une colonne sur la table parente `documents` à chaque changement de version. Le drapeau est basculé sur la table `document_versions` directement dans la même transaction qui insère la nouvelle version.
+**Comparaison avec l'entier `current_version`** : l'approche par drapeau `is_current` évite d'avoir à mettre à jour un pointeur de version dans la table parente `documents` à chaque changement de version. Le drapeau est basculé sur la table `document_versions` directement dans la même transaction qui insère la nouvelle version.
 
 ---
 
@@ -64,7 +64,7 @@ $row = $this->executor->fetchOne(
 );
 ```
 
-`LEFT JOIN ... AND dv.is_current = 1` — la condition de jointure filtre uniquement sur la version actuelle. Pour un document sans versions, les colonnes jointes valent `NULL`, ce qui est hydraté en `currentVersion: null`.
+`LEFT JOIN ... AND dv.is_current = 1` — la condition de jointure filtre uniquement sur la version actuelle. Pour un document sans versions, les colonnes jointes valent `NULL` et sont hydratées en `currentVersion: null`.
 
 ---
 
@@ -96,7 +96,7 @@ public function addVersion(int $documentId, string $content, string $now): Docum
 }
 ```
 
-`DatabaseTransactionManagerInterface::transactional()` enveloppe la closure dans une transaction. Si une étape lève une exception, la transaction est annulée. Le paramètre `$tx` est l'exécuteur limité à la transaction — pas de connexion séparée nécessaire.
+`DatabaseTransactionManagerInterface::transactional()` enveloppe la closure dans une transaction. Si une étape lève une exception, la transaction est annulée. Le paramètre `$tx` est l'exécuteur limité à la transaction — aucune connexion séparée n'est nécessaire.
 
 ---
 
@@ -145,7 +145,7 @@ Cette approche préserve la piste d'audit complète — le retour en arrière lu
 
 ## VersionNotFoundException avec contexte structuré
 
-`VersionNotFoundException` porte à la fois l'ID du document et le numéro de version :
+`VersionNotFoundException` inclut dans son message à la fois l'ID du document et le numéro de version :
 
 ```php
 final class VersionNotFoundException extends \RuntimeException
@@ -157,7 +157,7 @@ final class VersionNotFoundException extends \RuntimeException
 }
 ```
 
-L'exception est levée à l'intérieur de la closure de transaction. Le gestionnaire d'exceptions la mappe à une réponse `404 Not Found`. Parce que l'exception est levée avant toute opération d'écriture dans le retour en arrière, la transaction est annulée proprement.
+L'exception est levée à l'intérieur de la closure de transaction. Le gestionnaire d'exceptions la mappe à une réponse `404 Not Found`. Comme l'exception est levée avant toute opération d'écriture dans le retour en arrière, la transaction est annulée proprement.
 
 ---
 
@@ -204,13 +204,13 @@ if ($errors !== []) {
 }
 ```
 
-`ValidationException` est capturée par le gestionnaire d'erreurs de NENE2 et convertie en une réponse Problem Details `422 Unprocessable Entity` avec un tableau `errors` structuré — identique à appeler `ProblemDetailsResponseFactory::create()` avec l'extension `errors`, mais via le chemin basé sur les exceptions.
+`ValidationException` est capturée par le gestionnaire d'erreurs de NENE2 et convertie en une réponse Problem Details `422 Unprocessable Entity` avec un tableau `errors` structuré — ce qui équivaut à appeler `ProblemDetailsResponseFactory::create()` avec l'extension `errors`, mais via le chemin basé sur les exceptions.
 
 ---
 
 ## Guides associés
 
 - [`content-versioning.md`](content-versioning.md) — pattern current_version basé sur un entier
-- [`audit-trail.md`](audit-trail.md) — patterns d'historique en ajout uniquement
+- [`audit-trail.md`](audit-trail.md) — patterns d'historique append-only
 - [`transactions.md`](transactions.md) — patterns DatabaseTransactionManagerInterface
-- [`use-transactions.md`](use-transactions.md) — envelopper les opérations multi-écriture
+- [`use-transactions.md`](use-transactions.md) — envelopper les opérations à écritures multiples

@@ -3,7 +3,7 @@
 > **Référence FT** : FT232 (`NENE2-FT/i18nlog`) — API de contenu multilingue
 > **ATK** : FT232 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Démontre une API d'articles multilingues où le contenu est stocké sous forme de traductions indexées par locale séparées de l'enregistrement article lui-même. Supporte la validation de locale BCP 47, la sémantique upsert pour les traductions, le fallback de locale pour la négociation de contenu, et l'état publié/brouillon par article.
+Ce guide présente une API d'articles multilingues où le contenu est stocké sous forme de traductions indexées par locale, séparées de l'enregistrement de l'article lui-même. L'API prend en charge la validation de locale BCP 47, la sémantique upsert pour les traductions, le fallback de locale pour la négociation de contenu, et l'état publié/brouillon par article.
 
 ---
 
@@ -63,7 +63,7 @@ Rejette :
 - Traversée de chemin : `../../etc/passwd`
 - Chaîne vide : `""`
 
-Cette regex est suffisante pour les formes courantes `language` et `language-REGION`. Pour le support BCP 47 complet (codes de script, balises de variante) une bibliothèque dédiée est nécessaire.
+Cette regex est suffisante pour les formes courantes `language` et `language-REGION`. Pour le support BCP 47 complet (codes de script, sous-tags de variante), une bibliothèque dédiée est nécessaire.
 
 ---
 
@@ -94,9 +94,9 @@ public function upsertTranslation(int $articleId, string $locale, string $title,
 }
 ```
 
-La contrainte `UNIQUE(article_id, locale)` dans le schéma agit comme filet de sécurité ; le SELECT-then-INSERT/UPDATE au niveau application évite la résolution silencieuse de conflit et permet le retour explicite de la ligne persistée.
+La contrainte `UNIQUE(article_id, locale)` dans le schéma agit comme filet de sécurité ; le SELECT-then-INSERT/UPDATE au niveau application évite la résolution silencieuse des conflits et permet le retour explicite de la ligne persistée.
 
-La validation du corps rejette le titre ou corps vide :
+La validation du corps de la requête rejette un titre ou un corps vide :
 
 ```php
 $title = isset($body['title']) && is_string($body['title']) ? trim($body['title']) : '';
@@ -146,7 +146,7 @@ public function toArray(?string $locale = null): array
 }
 ```
 
-Le champ `locale` dans la réponse indique à l'appelant quelle locale a effectivement été servie — utile quand un fallback a eu lieu (`?locale=zh` → l'article sert la traduction `en` parce qu'aucune traduction chinoise n'existe encore).
+Le champ `locale` dans la réponse indique à l'appelant quelle locale a effectivement été servie — utile quand un fallback a eu lieu (`?locale=zh` → la traduction `en` est servie parce qu'aucune traduction chinoise n'existe encore).
 
 ---
 
@@ -175,8 +175,8 @@ CREATE TABLE IF NOT EXISTS article_translations (
 
 Choix de design clés :
 - `published` est stocké comme `INTEGER` (booléen SQLite : 0/1) ; PHP le lit via `(bool) $row['published']`.
-- `UNIQUE(article_id, locale)` applique au plus une traduction par locale par article.
-- Pas de validation de langue dans la DB — la couche application applique le format BCP 47.
+- `UNIQUE(article_id, locale)` garantit au plus une traduction par locale et par article.
+- Pas de validation de langue dans la DB — la couche application impose le format BCP 47.
 - `article_translations.body` est du texte brut ; les appelants de l'API JSON sont responsables de l'assainissement avant le rendu en HTML.
 
 ---
@@ -185,7 +185,7 @@ Choix de design clés :
 
 ### ATK-01 — Pas d'authentification sur aucun endpoint
 
-**Attaque** : Créer ou modifier des articles sans aucune accréditation.
+**Attaque** : Créer ou modifier des articles sans fournir d'identifiants.
 
 ```bash
 curl -s -X POST http://localhost:8200/articles \
@@ -195,13 +195,13 @@ curl -s -X POST http://localhost:8200/articles \
 
 **Observé** : `201 Created` — pas de token requis. N'importe quel appelant peut créer, traduire ou publier des articles.
 
-**Verdict** : **EXPOSED** (par conception pour la démo FT232). Ajouter authentification et autorisation en production. Protéger `POST /articles` et `PUT .../translations/{locale}` derrière un rôle rédacteur ou admin.
+**Verdict** : **EXPOSED** (par conception pour la démo FT232). Ajouter une authentification et une autorisation en production. Protéger `POST /articles` et `PUT .../translations/{locale}` derrière un rôle rédacteur ou admin.
 
 ---
 
 ### ATK-02 — Traversée de chemin dans le paramètre locale
 
-**Attaque** : Utiliser des chaînes de traversée de chemin ou métacaractères shell comme paramètre de chemin `{locale}`.
+**Attaque** : Utiliser des chaînes de traversée de chemin ou des métacaractères shell comme paramètre de chemin `{locale}`.
 
 ```
 PUT /articles/1/translations/../../etc/passwd
@@ -209,9 +209,9 @@ PUT /articles/1/translations/../admin
 PUT /articles/1/translations/%2F%2Fetc
 ```
 
-**Observé** : La regex BCP 47 `/^[a-z]{2}(-[A-Z]{2})?$/` rejette tous ces cas — aucun ne correspond à deux lettres minuscules (éventuellement suivies d'un tiret et deux lettres majuscules). Réponse : `422 Unprocessable Entity`.
+**Observé** : La regex BCP 47 `/^[a-z]{2}(-[A-Z]{2})?$/` rejette tous ces cas — aucun ne correspond à deux lettres minuscules (éventuellement suivies d'un tiret et de deux lettres majuscules). Réponse : `422 Unprocessable Entity`.
 
-**Verdict** : **BLOCKED** — regex stricte ancrée avec `^` et `$` rejette les séquences de traversée.
+**Verdict** : **BLOCKED** — une regex stricte ancrée avec `^` et `$` rejette les séquences de traversée.
 
 ---
 
@@ -226,7 +226,7 @@ PUT /articles/1/translations/en" OR "1"="1
 
 **Observé** :
 1. La regex BCP 47 rejette immédiatement ces chaînes → `422` avant qu'aucun SQL ne s'exécute.
-2. Même si la regex était contournée, la locale est passée comme valeur `?` paramétrée — pas de concaténation de chaîne avec SQL.
+2. Même si la regex était contournée, la locale est liée à un placeholder `?` — pas de concaténation de chaîne avec SQL.
 
 **Verdict** : **BLOCKED** — double couche : liste blanche regex + requêtes paramétrées.
 
@@ -245,13 +245,13 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 
 **Observé** : `200 OK` — la traduction est acceptée et écrase toute traduction française existante. Aucune vérification de propriété n'existe.
 
-**Verdict** : **EXPOSED** — pas de modèle de propriété. Ajouter une colonne `created_by` et comparer avec l'appelant authentifié avant d'autoriser les écritures.
+**Verdict** : **EXPOSED** — pas de modèle de propriété. Ajouter une colonne `created_by` et la comparer à l'appelant authentifié avant d'autoriser les écritures.
 
 ---
 
 ### ATK-05 — Titre ou corps contenant uniquement des espaces
 
-**Attaque** : Envoyer un titre ou corps qui est vide après trimming.
+**Attaque** : Envoyer un titre ou un corps vide après suppression des espaces.
 
 ```json
 {"title": "   ", "body": "\t\n"}
@@ -279,13 +279,13 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 
 ### ATK-07 — Longueur illimitée du titre ou corps
 
-**Attaque** : Envoyer un titre ou corps de plusieurs mégaoctets.
+**Attaque** : Envoyer un titre ou un corps de plusieurs mégaoctets.
 
 ```python
 {"title": "A" * 1_000_000, "body": "B" * 5_000_000}
 ```
 
-**Observé** : Aucune limite de longueur n'est appliquée — les très grands payloads sont stockés et retournés. L'utilisation mémoire et I/O évolue avec la taille du payload. TEXT SQLite n'a pas de limite de taille pratique.
+**Observé** : Aucune limite de longueur n'est appliquée — les très grands payloads sont stockés et retournés. L'utilisation de la mémoire et des I/O croît avec la taille du payload. Le type TEXT de SQLite n'a en pratique pas de limite de taille.
 
 **Verdict** : **EXPOSED** — ajouter une vérification `maxlength` :
 ```php
@@ -296,7 +296,7 @@ if (mb_strlen($text) > 50000) {
     $errors[] = ['field' => 'body', 'code' => 'too_long', 'message' => 'body must not exceed 50 000 characters.'];
 }
 ```
-Appliquer aussi un middleware de taille de requête pour plafonner les octets de corps totaux avant l'analyse.
+Appliquer aussi un middleware de taille de requête pour plafonner la taille totale du corps avant l'analyse.
 
 ---
 
@@ -340,15 +340,15 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 
 ### ATK-10 — Manipulation de publication sans auth
 
-**Attaque** : Créer un article comme publié pour contourner la revue brouillon.
+**Attaque** : Créer un article comme publié pour contourner la revue des brouillons.
 
 ```json
 {"default_locale": "en", "published": true}
 ```
 
-**Observé** : `201 Created` — `published: true` est accepté immédiatement. Aucune revue de brouillon ni validation d'approbation n'existe ; n'importe quel appelant peut publier.
+**Observé** : `201 Created` — `published: true` est accepté immédiatement. Il n'existe ni revue des brouillons ni étape d'approbation ; n'importe quel appelant peut publier.
 
-**Verdict** : **EXPOSED** (même cause racine qu'ATK-01). Une action de publication devrait nécessiter au minimum un rôle rédacteur. Séparer le flag `published` du payload de création — nécessiter une action explicite `POST /articles/{id}/publish` protégée par autorisation.
+**Verdict** : **EXPOSED** (même cause racine qu'ATK-01). Une action de publication devrait nécessiter au minimum un rôle rédacteur. Séparer le flag `published` du payload de création — exiger une action explicite `POST /articles/{id}/publish` protégée par une autorisation.
 
 ---
 
@@ -362,13 +362,13 @@ GET /articles/1?locale=zh-TW
 
 **Observé** : `getTranslationWithFallback('zh-TW')` ne trouve pas de traduction chinoise et se replie sur `default_locale` (ex: `en`). Le champ `locale` dans la réponse affiche `en` — indiquant qu'un fallback a eu lieu. Aucun 404 ni erreur n'est retourné.
 
-**Verdict** : **ACCEPTED BY DESIGN** — le fallback silencieux est correct pour la livraison de contenu. Les appelants peuvent détecter le fallback en comparant la locale demandée avec `locale` dans la réponse. Si l'application stricte de locale est nécessaire, ajouter un paramètre `?strict=1`.
+**Verdict** : **ACCEPTED BY DESIGN** — le fallback silencieux est correct pour la livraison de contenu. Les appelants peuvent détecter le fallback en comparant la locale demandée avec `locale` dans la réponse. Si le respect strict de la locale est nécessaire, ajouter un paramètre `?strict=1`.
 
 ---
 
 ### ATK-12 — ID d'article non numérique
 
-**Attaque** : Passer une chaîne ou float comme ID d'article.
+**Attaque** : Passer une chaîne ou un float comme ID d'article.
 
 ```
 GET /articles/abc
@@ -377,10 +377,10 @@ GET /articles/0x10
 ```
 
 **Observé** :
-- `GET /articles/abc` → Le Router correspond au paramètre `{id}` ; `(int) 'abc'` = `0`. `findById(0)` retourne `null` → `404 Not Found`.
+- `GET /articles/abc` → Le Router fait correspondre la valeur au paramètre `{id}` ; `(int) 'abc'` = `0`. `findById(0)` retourne `null` → `404 Not Found`.
 - `GET /articles/1.5` → `(int) '1.5'` = `1`. Si l'article 1 existe, il est retourné. C'est une troncation silencieuse, pas une erreur.
 
-**Verdict** : **PARTIELLEMENT BLOCKED** — les chaînes non numériques se résolvent en 0 et retournent 404. Les floats sont silencieusement tronqués. Pour une validation stricte, ajouter :
+**Verdict** : **PARTIELLEMENT BLOCKED** — les chaînes non numériques sont converties en 0 et retournent 404. Les floats sont silencieusement tronqués. Pour une validation stricte, ajouter :
 ```php
 if (!ctype_digit((string) ($params['id'] ?? ''))) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, null, [
@@ -398,7 +398,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-01 | Pas d'authentification | EXPOSED |
 | ATK-02 | Traversée de chemin dans locale | BLOCKED |
 | ATK-03 | Injection SQL via locale | BLOCKED |
-| ATK-04 | IDOR : traduire un autre article | EXPOSED |
+| ATK-04 | IDOR : traduire l'article d'un autre utilisateur | EXPOSED |
 | ATK-05 | Titre/corps contenant uniquement des espaces | BLOCKED |
 | ATK-06 | XSS dans titre/corps | ACCEPTED BY DESIGN |
 | ATK-07 | Longueur illimitée titre/corps | EXPOSED |
@@ -409,9 +409,9 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-12 | ID d'article non numérique | PARTIELLEMENT BLOCKED |
 
 **Vraies vulnérabilités à corriger avant la production** :
-1. **ATK-01 / ATK-04 / ATK-10** — Ajouter authentification, vérifications de propriété et une action de publication séparée
+1. **ATK-01 / ATK-04 / ATK-10** — Ajouter une authentification, des vérifications de propriété et une action de publication séparée
 2. **ATK-07** — Ajouter des limites de longueur pour le titre et le corps
-3. **ATK-12** — Ajouter un garde `ctype_digit()` pour les paramètres d'ID
+3. **ATK-12** — Ajouter une vérification `ctype_digit()` pour les paramètres d'ID
 
 ---
 
@@ -419,4 +419,4 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 
 - [`approval-workflow.md`](approval-workflow.md) — machine à états pour la revue de contenu avant publication
 - [`bulk-status-update.md`](bulk-status-update.md) — patterns de mutation en masse avec succès partiel
-- [`media-watchlist.md`](media-watchlist.md) — statut backed par enum et champs nullable optionnels
+- [`media-watchlist.md`](media-watchlist.md) — statut reposant sur un enum et champs nullable optionnels

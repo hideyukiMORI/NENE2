@@ -71,7 +71,7 @@ Aucune gestion d'erreur supplémentaire n'est nécessaire dans le handler.
 
 ## Fonctionnement
 
-`PaginationQueryParser::parse()` lit `getQueryParams()` de la requête PSR-7, caste les valeurs en `int`, les valide et retourne un DTO `PaginationQuery`. Les valeurs non numériques sont castées en `0` (comportement PHP de `(int)`) puis interceptées par la vérification `limit < 1`.
+`PaginationQueryParser::parse()` lit `getQueryParams()` de la requête PSR-7, caste les valeurs en `int`, les valide et retourne un DTO `PaginationQuery`. Les valeurs non numériques sont castées en `0` (comportement du cast `(int)` de PHP) ; un `limit` non numérique est ensuite intercepté par la vérification `limit < 1`.
 
 ## Étape 4 — Utiliser `PaginationResponse` pour standardiser l'envelope
 
@@ -91,7 +91,7 @@ return $this->response->create(
 
 ## Étape 5 — Inclure le nombre total d'enregistrements (optionnel)
 
-Passez `total` quand le repository supporte une requête COUNT. Les clients s'en servent pour déterminer la dernière page sans requête supplémentaire :
+Passez `total` à `PaginationResponse` quand le repository prend en charge une requête COUNT. Les clients s'en servent pour déterminer la dernière page sans requête supplémentaire :
 
 ```php
 $total = $this->repository->countAll(); // SELECT COUNT(*) AS n FROM ...
@@ -104,7 +104,7 @@ return $this->response->create(
 Quand `total` est `null` (défaut), la clé est omise de la réponse.
 
 > **Compromis** : `COUNT(*)` ajoute une requête par appel. Omettez `total` si la collection est volumineuse et que le surcoût est
-> inacceptable et laissez les clients détecter la dernière page avec `items.length < limit`.
+> inacceptable, et demandez aux clients de détecter la dernière page avec `items.length < limit`.
 
 ## Étape 6 — Analyser d'autres paramètres de requête avec `QueryStringParser`
 
@@ -124,7 +124,7 @@ $tags = QueryStringParser::commaSeparated($request, 'tags'); // list<string>|nul
 $tags = QueryStringParser::array($request, 'tags'); // list<string>|null
 ```
 
-`commaSeparated()` découpe sur les virgules, supprime les espaces et les valeurs vides, et renvoie
+`commaSeparated()` découpe la valeur au niveau des virgules, supprime les espaces de début et de fin ainsi que les valeurs vides, et renvoie
 `null` si le paramètre est absent ou si la liste est vide après filtrage.
 
 `array()` gère les clés répétées à la manière de PHP (`?key[]=v1&key[]=v2`). Les implémentations

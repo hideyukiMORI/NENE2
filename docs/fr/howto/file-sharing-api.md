@@ -1,6 +1,6 @@
 # How-to : API de partage de fichiers
 
-> **Référence FT** : FT303 (`NENE2-FT/filelog`) — API de partage de fichiers : les fichiers privés retournent 404 (pas 403) aux non-propriétaires, suppression/changement de visibilité réservés au propriétaire, niveaux de permission view-share vs edit-share, `user_id` du corps ignoré (propriété depuis l'en-tête), limite de longueur de nom 255, taille `is_int()` stricte, VULN-A à L tous SAFE, 59 tests / 82 assertions PASS.
+> **Référence FT** : FT303 (`NENE2-FT/filelog`) — API de partage de fichiers : les fichiers privés retournent 404 (pas 403) aux non-propriétaires, suppression/changement de visibilité réservés au propriétaire, niveaux de permission view-share vs edit-share, `user_id` du corps ignoré (propriété depuis l'en-tête), longueur du nom limitée à 255 caractères, taille `is_int()` stricte, V-01 à V-12 tous SAFE, 59 tests / 82 assertions PASS.
 
 Ce guide montre comment construire une API de métadonnées de fichiers où les utilisateurs possèdent des fichiers, contrôlent la visibilité et partagent l'accès avec d'autres utilisateurs au niveau view ou edit.
 
@@ -75,7 +75,7 @@ $userId = $this->requireUserId($request);
 $id = $this->repo->create($userId, $name, $size, $mimeType, $description, $visibility, $now);
 ```
 
-Le `user_id` du fichier est toujours pris depuis l'en-tête `X-User-Id`. Tout `user_id` dans le corps de la requête est silencieusement ignoré. Cela prévient les attaques d'injection de propriété (VULN-E).
+Le `user_id` du fichier est toujours pris depuis l'en-tête `X-User-Id`. Tout `user_id` dans le corps de la requête est silencieusement ignoré. Cela prévient les attaques d'injection de propriété (V-05).
 
 ## View-Share vs Edit-Share — Deux niveaux
 
@@ -117,8 +117,8 @@ if (!is_string($name) || strlen($name) > 255 || $name === '') {
 }
 ```
 
-- `size` : `is_int()` rejette les flottants comme `1.5` (VULN-I)
-- `name` : max 255 caractères — prévient les crashs sur entrée surdimensionnée (VULN-H)
+- `size` : `is_int()` rejette les flottants comme `1.5` (V-09)
+- `name` : 255 caractères max — évite les crashs causés par une entrée surdimensionnée (V-08)
 - `visibility` : `in_array($value, ['private', 'public'], true)` liste blanche stricte
 
 ## Suppression de partage — Propriétaire uniquement
@@ -130,7 +130,7 @@ if ((int) $file['user_id'] !== $userId) {
 }
 ```
 
-L'utilisateur bénéficiaire du partage ne peut pas se retirer lui-même de la liste de partage — seul le propriétaire peut gérer les partages. Les non-propriétaires reçoivent 404 (pas 403) pour cacher l'existence du fichier (VULN-F).
+L'utilisateur bénéficiaire du partage ne peut pas se retirer lui-même de la liste de partage — seul le propriétaire peut gérer les partages. Les non-propriétaires reçoivent 404 (pas 403) pour cacher l'existence du fichier (V-06).
 
 ## Validation de l'ID utilisateur — Rejeter zéro et négatif
 
@@ -142,7 +142,7 @@ if ($userId <= 0) {
 }
 ```
 
-`X-User-Id: 0` et `X-User-Id: -1` retournent 401 (VULN-L). Seuls les entiers positifs sont des ID utilisateur valides.
+`X-User-Id: 0` et `X-User-Id: -1` retournent 401 (V-12). Seuls les entiers positifs sont des ID utilisateur valides.
 
 ---
 
@@ -172,7 +172,7 @@ if ($userId <= 0) {
 ### V-04 — Escalade de privilèges : view-share tente d'éditer ✅ SAFE
 
 **Risque** : L'utilisateur avec partage view-only appelle PUT pour modifier le fichier.
-**Constatation** : SAFE — la vérification d'édition nécessite `can_edit = 1` ; le view-share retourne 403.
+**Constatation** : SAFE — la vérification d'édition nécessite `can_edit = 1` ; un utilisateur view-share reçoit 403.
 
 ---
 
@@ -193,7 +193,7 @@ if ($userId <= 0) {
 ### V-07 — Injection SQL dans le champ nom ✅ SAFE
 
 **Risque** : `"name": "test'; DROP TABLE files; --"` détruit les données.
-**Constatation** : SAFE — les requêtes paramétrées stockent la chaîne d'injection comme données littérales. Table files intacte.
+**Constatation** : SAFE — les requêtes paramétrées stockent la chaîne d'injection comme données littérales. La table files reste intacte.
 
 ---
 
@@ -214,13 +214,13 @@ if ($userId <= 0) {
 ### V-10 — Edit-share escalade la visibilité vers public ✅ SAFE
 
 **Risque** : L'utilisateur edit-share définit `"visibility": "public"` pour exposer un fichier privé.
-**Constatation** : SAFE — les changements de visibilité sont réservés au propriétaire ; le champ visibility dans le corps PUT du edit-share est silencieusement ignoré.
+**Constatation** : SAFE — les changements de visibilité sont réservés au propriétaire ; le champ visibility dans le corps PUT d'un utilisateur edit-share est silencieusement ignoré.
 
 ---
 
 ### V-11 — Divulgation d'existence de fichier privé via 403 ✅ SAFE
 
-**Risque** : Une réponse 403 révèle que le fichier existe même aux utilisateurs non autorisés.
+**Risque** : Une réponse 403 révèle, même aux utilisateurs non autorisés, que le fichier existe.
 **Constatation** : SAFE — les non-propriétaires reçoivent 404, pas 403. L'existence du fichier n'est pas divulguée.
 
 ---
@@ -250,7 +250,7 @@ if ($userId <= 0) {
 | V-12 | Contournement d'auth via ID utilisateur invalide | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-Le pattern 404 pour fichier privé, la propriété par en-tête uniquement, les permissions de partage à deux niveaux, la validation stricte de type et la visibilité réservée au propriétaire préviennent tous les vecteurs IDOR et d'escalade de privilèges.
+Le pattern 404 pour les fichiers privés, la propriété déterminée uniquement par l'en-tête, les permissions de partage à deux niveaux, la validation stricte de type et la visibilité réservée au propriétaire bloquent tous les vecteurs d'IDOR et d'escalade de privilèges.
 
 ---
 
@@ -259,9 +259,9 @@ Le pattern 404 pour fichier privé, la propriété par en-tête uniquement, les 
 | Anti-pattern | Risque |
 |---|---|
 | Retourner 403 pour un fichier privé à un non-propriétaire | Révèle l'existence du fichier aux utilisateurs non autorisés |
-| Accepter `user_id` du corps de la requête pour la propriété | Tout utilisateur authentifié revendique la propriété de n'importe quel fichier |
+| Accepter `user_id` du corps de la requête pour la propriété | Tout utilisateur authentifié peut revendiquer la propriété de n'importe quel fichier |
 | Permettre au view-share d'appeler PUT | Les lecteurs bénéficiaires d'un partage peuvent modifier les métadonnées du fichier |
-| Permettre à l'edit-share de changer la visibilité | Les éditeurs bénéficiaires d'un partage exposent les fichiers privés au public |
+| Permettre à l'edit-share de changer la visibilité | Les éditeurs bénéficiaires d'un partage peuvent exposer des fichiers privés au public |
 | Permettre au bénéficiaire d'un partage de supprimer son propre partage | Les bénéficiaires d'un partage peuvent retirer au propriétaire la maîtrise des accès |
 | Accepter `size: 1.5` (flottant) | Confusion de type ; les tailles de fichier non entières corrompent le suivi de taille |
 | Pas de limite de longueur pour `name` | Les noms de fichier longs peuvent causer un dépassement de colonne DB ou des problèmes mémoire |

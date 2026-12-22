@@ -3,7 +3,7 @@
 > **Référence FT** : FT240 (`NENE2-FT/noteslog`) — API de gestion de notes
 > **ATK** : FT240 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Démontre une API de gestion de notes avec opérations scopées par propriétaire, identification par en-tête `X-Auth-User`, prévention IDOR via `WHERE id = ? AND owner_id = ?`, et mises à jour par fusion de champs qui préservent les champs non spécifiés.
+Ce guide présente une API de gestion de notes avec opérations scopées par propriétaire, identification par en-tête `X-Auth-User`, prévention IDOR via `WHERE id = ? AND owner_id = ?`, et mises à jour par fusion de champs qui préservent les champs non spécifiés.
 
 ---
 
@@ -13,9 +13,9 @@ Démontre une API de gestion de notes avec opérations scopées par propriétair
 |---------|--------|-------------|
 | `POST` | `/notes` | Créer une note (nécessite l'en-tête `X-Auth-User`) |
 | `GET` | `/notes` | Lister les notes appartenant à l'appelant |
-| `GET` | `/notes/{id}` | Obtenir une seule note (404 si non trouvée ou pas propriétaire) |
+| `GET` | `/notes/{id}` | Obtenir une seule note (404 si elle est introuvable ou si l'appelant n'en est pas propriétaire) |
 | `PUT` | `/notes/{id}` | Mettre à jour une note (fusion de champs : les champs omis sont conservés) |
-| `DELETE` | `/notes/{id}` | Supprimer une note (404 si non trouvée ou pas propriétaire) |
+| `DELETE` | `/notes/{id}` | Supprimer une note (404 si elle est introuvable ou si l'appelant n'en est pas propriétaire) |
 
 ---
 
@@ -32,7 +32,7 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 }
 ```
 
-`trim()` supprime les espaces en début/fin. Un en-tête vide après trim → `null` → `401 Unauthorized`. Toute chaîne non-vide est acceptée comme ID utilisateur valide — il n'y a pas de vérification de token.
+`trim()` supprime les espaces en début/fin. Un en-tête vide après suppression des espaces donne `null`, ce qui entraîne `401 Unauthorized`. Toute chaîne non vide est acceptée comme ID utilisateur valide — il n'y a pas de vérification de token.
 
 C'est intentionnellement faible à des fins de démonstration. En production, remplacer par des claims JWT vérifiés ou des sessions adossées à un cookie.
 
@@ -86,7 +86,7 @@ $this->repo->update($id, $authUser, $title, $noteBody);
 $updated = new Note($note->id, $note->ownerId, $title, $noteBody, $note->createdAt);
 ```
 
-Si seul `title` est fourni, `body` conserve sa valeur courante — et vice versa. Cela diffère d'un remplacement complet (sémantique `PUT`) — cela se comporte davantage comme `PATCH`. Pour une sémantique `PUT` stricte, exiger les deux champs et retourner `422` si l'un est absent.
+Si seul `title` est fourni, `body` conserve sa valeur courante — et vice versa. Ce comportement diffère d'un remplacement complet (sémantique `PUT`) et se rapproche davantage de `PATCH`. Pour une sémantique `PUT` stricte, exiger les deux champs et retourner `422` si l'un est absent.
 
 ---
 
@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS notes (
 CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 ```
 
-`body` est par défaut `''` — pas de colonne nullable pour le corps du texte. `owner_id` est une chaîne libre (la valeur `X-Auth-User`) ; pas de clé étrangère vers une table d'utilisateurs.
+`body` vaut `''` par défaut — pas de colonne nullable pour le corps du texte. `owner_id` est une chaîne libre (la valeur `X-Auth-User`) ; pas de clé étrangère vers une table d'utilisateurs.
 
 ---
 
@@ -152,7 +152,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 
 **Observé** : `findByIdAndOwner(1, 'bob')` ne trouve aucune ligne correspondant à `id = 1 AND owner_id = 'bob'` → retourne `null` → `404 Not Found`. Bob ne peut pas déterminer que la note 1 existe.
 
-**Verdict** : **BLOCKED** — requête scopée par propriétaire + 404 prévient l'IDOR.
+**Verdict** : **BLOCKED** — la requête scopée par propriétaire et la réponse 404 empêchent l'IDOR.
 
 ---
 
@@ -164,7 +164,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 {"title": "'; DROP TABLE notes; --", "body": "\" OR \"1\"=\"1"}
 ```
 
-**Observé** : Les valeurs sont stockées comme valeurs `?` paramétrées — pas de concaténation de chaîne avec SQL. Les payloads d'injection sont stockés comme texte littéral.
+**Observé** : Les valeurs sont liées à des placeholders `?` — pas de concaténation de chaîne avec SQL. Les payloads d'injection sont stockés comme texte littéral.
 
 **Verdict** : **BLOCKED** — les requêtes paramétrées préviennent toute injection SQL via les champs du corps.
 
@@ -201,7 +201,7 @@ curl -s http://localhost:8200/notes
 
 ### ATK-07 — Usurpation d'identité via valeur arbitraire `X-Auth-User`
 
-**Attaque** : Créer des notes avec une chaîne d'ID utilisateur privilégié.
+**Attaque** : Créer des notes avec la chaîne d'ID d'un utilisateur privilégié.
 
 ```bash
 # En supposant que 'admin' est un utilisateur spécial
@@ -227,7 +227,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 **Observé** : Le contenu est stocké tel quel et retourné verbatim en JSON. L'API JSON n'encode pas la sortie en HTML.
 
-**Verdict** : **ACCEPTED BY DESIGN** — les APIs JSON retournent du contenu brut. La couche de rendu doit assainir avant d'insérer dans le HTML. Documenter cette attente pour les consommateurs de l'API.
+**Verdict** : **ACCEPTED BY DESIGN** — les APIs JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML. Documenter cette attente pour les consommateurs de l'API.
 
 ---
 
@@ -248,7 +248,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 ### ATK-10 — ID de note non numérique
 
-**Attaque** : Passer une chaîne ou float comme `{id}`.
+**Attaque** : Passer une chaîne ou un float comme `{id}`.
 
 ```
 GET /notes/abc
@@ -259,7 +259,7 @@ GET /notes/1.5
 - `abc` → `findByIdAndOwner(0, ...)` → pas de ligne → `404 Not Found`.
 - `1.5` → `findByIdAndOwner(1, ...)` → si la note 1 appartient à l'appelant, elle est retournée.
 
-**Verdict** : **PARTIELLEMENT BLOCKED** — les chaînes non numériques aboutissent à un 404. Les floats sont silencieusement tronqués. Ajouter un garde `ctype_digit()` pour une validation stricte.
+**Verdict** : **PARTIELLEMENT BLOCKED** — les chaînes non numériques aboutissent à un 404. Les floats sont silencieusement tronqués. Ajouter une vérification `ctype_digit()` pour une validation stricte.
 
 ---
 
@@ -275,7 +275,7 @@ curl -s -X DELETE http://localhost:8200/notes/1    -H 'X-Auth-User: eve'
 
 **Observé** : Le repository exécute `DELETE FROM notes WHERE id = ? AND owner_id = ?`. Si aucune ligne ne correspond (inexistante ou mauvais propriétaire), `$deleted = false` → `404 Not Found`. La tentative d'Eve retourne le même 404 qu'une note inexistante.
 
-**Verdict** : **BLOCKED** — DELETE scopé par propriétaire + réponse 404 prévient la suppression cross-utilisateur.
+**Verdict** : **BLOCKED** — le DELETE scopé par propriétaire et la réponse 404 empêchent la suppression entre utilisateurs.
 
 ---
 
@@ -290,7 +290,7 @@ X-Auth-User: \t
 
 **Observé** : `trim('   ')` = `""` → `$userId !== ''` échoue → `401 Unauthorized`.
 
-**Verdict** : **BLOCKED** — `trim()` normalise les en-têtes contenant uniquement des espaces en vide.
+**Verdict** : **BLOCKED** — `trim()` ramène les en-têtes composés uniquement d'espaces à une chaîne vide.
 
 ---
 
@@ -306,14 +306,14 @@ X-Auth-User: \t
 | ATK-06 | En-tête X-Auth-User manquant | BLOCKED |
 | ATK-07 | Usurpation d'identité via valeur d'en-tête arbitraire | EXPOSED |
 | ATK-08 | XSS dans titre/corps | ACCEPTED BY DESIGN |
-| ATK-09 | Surprise de fusion de champs lors de mise à jour partielle | ACCEPTED BY DESIGN |
+| ATK-09 | Effet inattendu de la fusion de champs lors d'une mise à jour partielle | ACCEPTED BY DESIGN |
 | ATK-10 | ID de note non numérique | PARTIELLEMENT BLOCKED |
 | ATK-11 | Suppression de note non possédée/inexistante | BLOCKED |
 | ATK-12 | X-Auth-User contenant uniquement des espaces | BLOCKED |
 
 **Vraies vulnérabilités à corriger avant la production** :
-1. **ATK-01 / ATK-07** — Remplacer `X-Auth-User` par JWT signé ou vérification de session
-2. **ATK-10** — Ajouter un garde `ctype_digit()` pour les paramètres de chemin d'ID
+1. **ATK-01 / ATK-07** — Remplacer `X-Auth-User` par un JWT signé ou une vérification de session
+2. **ATK-10** — Ajouter une vérification `ctype_digit()` pour les paramètres d'ID dans le chemin
 
 ---
 

@@ -2,7 +2,7 @@
 
 **FT178 — patchlog**
 
-Implémentation de PATCH (RFC 7396 JSON Merge Patch) et sémantique PUT avec verrouillage optimiste via ETag, protection des champs immuables et intégration V.php.
+Ce guide montre comment implémenter PATCH (RFC 7396 JSON Merge Patch) et la sémantique PUT avec verrouillage optimiste via ETag, protection des champs immuables et intégration V.php.
 
 ---
 
@@ -10,11 +10,11 @@ Implémentation de PATCH (RFC 7396 JSON Merge Patch) et sémantique PUT avec ver
 
 `PUT` remplace la ressource entière. Les clients doivent envoyer chaque champ, même ceux qu'ils n'ont pas changés. Cela crée :
 
-- **Conditions de course** : des lecteurs concurrents voient tous deux la version 1, tous deux effectuent un PUT, le dernier gagne et supprime silencieusement les changements de l'autre.
+- **Conditions de course** : deux clients lisent la version 1 et envoient tous deux un PUT ; le dernier l'emporte et écrase silencieusement les modifications de l'autre.
 - **Gaspillage de bande passante** : payload complet même pour un changement d'un seul champ.
-- **Confusion de permissions** : écriture de champs que le client ne possède pas.
+- **Confusion de permissions** : le client doit écrire des champs qui ne lui appartiennent pas.
 
-`PATCH` avec **JSON Merge Patch (RFC 7396)** résout les deux derniers ; `ETag` / `If-Match` résout la condition de course pour PATCH et PUT.
+`PATCH` avec **JSON Merge Patch (RFC 7396)** résout les deux derniers problèmes ; `ETag` / `If-Match` résout la condition de course pour PATCH et PUT.
 
 ---
 
@@ -25,7 +25,7 @@ Le document de patch décrit les changements avec une règle simple :
 | Valeur du patch | Signification |
 |-----------------|---------------|
 | `"nouvelle valeur"` | Définir le champ à cette valeur |
-| `null` | Réinitialiser le champ (supprimer ou revenir au défaut) |
+| `null` | Réinitialiser le champ (supprimer ou revenir à la valeur par défaut) |
 | *(clé absente)* | Laisser le champ inchangé |
 
 ```json
@@ -83,7 +83,7 @@ public function etag(): string
 }
 ```
 
-Retourner `ETag` sur chaque réponse GET/PATCH/PUT :
+Retourner `ETag` dans chaque réponse GET/PATCH/PUT :
 
 ```php
 return $this->responseFactory->create($doc->toArray())
@@ -103,9 +103,9 @@ if ($ifMatch !== '' && $ifMatch !== $doc->etag()) {
 }
 ```
 
-**If-Match absent** : mise à jour sans vérification de conflit (dernier-écrit-gagne).
+**If-Match absent** : mise à jour sans vérification de conflit (la dernière écriture l'emporte).
 **If-Match présent et correspondant** : mise à jour concurrente sûre.
-**If-Match présent mais périmé** : 412 — le client doit re-récupérer et retenter.
+**If-Match présent mais périmé** : 412 — le client doit récupérer à nouveau le document et réessayer.
 
 ### Incrément de version en SQL
 
@@ -117,7 +117,7 @@ SET title = ?, version = version + 1, updated_at = ?
 WHERE id = ? AND version = ?
 ```
 
-La clause `WHERE version = ?` double-vérifie le verrou optimiste au niveau DB, empêchant une écriture concurrente de se glisser entre notre lecture et notre écriture.
+La clause `WHERE version = ?` vérifie une seconde fois le verrou optimiste au niveau DB, ce qui empêche une écriture concurrente de se glisser entre notre lecture et notre écriture.
 
 ---
 
@@ -160,13 +160,13 @@ if ($rawText !== null) {
 
 `V::str(null, ...)` retourne `null` car `null` n'est pas une chaîne.
 `V::str(chaîne_trop_longue, 10000)` retourne aussi `null`.
-Utiliser `?? ''` ramène les deux cas à une chaîne vide — acceptant silencieusement l'entrée trop longue.
+Utiliser `?? ''` ramène les deux cas à une chaîne vide, ce qui revient à accepter silencieusement l'entrée trop longue.
 
 ---
 
 ## Extraction de paramètre de route
 
-Le routeur NENE2 stocke les paramètres de chemin dans l'attribut `nene2.route.parameters`, pas comme attributs de requête individuels :
+Le routeur NENE2 stocke les paramètres de chemin dans l'attribut `nene2.route.parameters`, et non comme attributs de requête individuels :
 
 ```php
 // ❌ INCORRECT
@@ -180,17 +180,17 @@ $id = Router::param($request, 'id');  // lit depuis nene2.route.parameters
 
 ## Checklist d'attaque (ATK-01 à ATK-12)
 
-| # | Test | Attente |
+| # | Test | Résultat attendu |
 |---|------|---------|
 | ATK-01 | PATCH `{"id": 999}` | 422 — champ immuable |
 | ATK-02 | PATCH `{"owner_id": 99}` | 422 — champ immuable |
 | ATK-03 | PATCH `{"version": 999}` | 422 — champ immuable |
 | ATK-04 | PATCH `{"title": 42}` (confusion de type) | 422 — V::str rejette les non-chaînes |
 | ATK-05 | PATCH par non-propriétaire | 404 — protection IDOR |
-| ATK-06 | If-Match ETag périmé | 412 — conflit de verrou optimiste |
-| ATK-07 | PUT title requis manquant | 422 |
+| ATK-06 | If-Match avec un ETag périmé | 412 — conflit de verrou optimiste |
+| ATK-07 | PUT sans le title requis | 422 |
 | ATK-08 | PATCH vide `{}` | 200 — no-op valide (RFC 7396 §3) |
-| ATK-09 | PATCH `{"status": null}` | 200 — réinitialiser au défaut `draft` |
+| ATK-09 | PATCH `{"status": null}` | 200 — réinitialiser à la valeur par défaut `draft` |
 | ATK-10 | PATCH `{"status": 2}` (confusion de type) | 422 — V::enum rejette les non-chaînes |
 | ATK-11 | PATCH `{"__proto__": {...}}` | 200 — clé inconnue ignorée, pas de crash |
-| ATK-12 | `?limit=999999`, `?page=-1`, débordement 20 chiffres | 422 — gardes V::queryInt |
+| ATK-12 | `?limit=999999`, `?page=-1`, débordement avec 20 chiffres | 422 — gardes V::queryInt |

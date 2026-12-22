@@ -28,8 +28,8 @@ CREATE INDEX idx_scores_played_at ON scores (played_at);
 | Méthode    | Chemin                      | Description                               |
 |------------|-----------------------------|-------------------------------------------|
 | `POST`     | `/scores`                   | Soumettre un score unique                 |
-| `POST`     | `/scores/bulk`              | Soumission en masse de jusqu'à 100 scores |
-| `GET`      | `/scores`                   | Lister les scores (filtrer + paginer)     |
+| `POST`     | `/scores/bulk`              | Soumettre en masse jusqu'à 100 scores |
+| `GET`      | `/scores`                   | Lister les scores (avec filtres et pagination)     |
 | `GET`      | `/scores/leaderboard`       | Classement par joueur pour un jeu         |
 | `GET`      | `/scores/{id}`              | Obtenir un seul score                     |
 | `DELETE`   | `/scores/{id}`              | Supprimer un score                        |
@@ -56,7 +56,7 @@ POST /scores
 }
 ```
 
-Plusieurs scores par joueur par jeu sont autorisés — chaque partie est un enregistrement séparé.
+Plusieurs scores par joueur et par jeu sont autorisés — chaque partie est un enregistrement séparé.
 
 ### Validation
 
@@ -182,7 +182,7 @@ GET /scores/leaderboard?game=tetris
 }
 ```
 
-Chaque joueur apparaît **une fois** — avec son **meilleur** (plus haut) score sur toutes les parties, plus un `play_count`.
+Chaque joueur apparaît **une fois** — avec son **meilleur** score (le plus élevé) sur toutes les parties, plus un `play_count`.
 
 ### Limite Top-N
 
@@ -220,9 +220,9 @@ LIMIT ?
 
 | Anti-pattern | Risque |
 |---|---|
-| Rejeter les scores négatifs uniquement au niveau applicatif | La contrainte DB `CHECK(score >= 0)` est la garde finale ; la validation applicative peut être contournée |
-| Insérer les entrées en masse une par une sans transaction | Un échec partiel laisse la moitié du lot en DB ; impossible de distinguer les données validées (commit) des autres |
-| Valider les entrées en masse dans la boucle d'insertion | Les premières N entrées sont insérées avant que la validation échoue ; données partielles en DB |
+| Rejeter les scores négatifs uniquement au niveau applicatif | La contrainte DB `CHECK(score >= 0)` est le dernier garde-fou ; la validation applicative peut être contournée |
+| Insérer les entrées en masse une par une sans transaction | Un échec partiel laisse une partie du lot en DB ; impossible de distinguer les données validées (commit) des autres |
+| Valider les entrées en masse dans la boucle d'insertion | Les N premières entrées sont insérées avant que la validation échoue ; données partielles en DB |
 | Utiliser `score = MAX(score)` sans GROUP BY | Agrège toute la table sans groupement par joueur ; mauvais résultats de classement |
-| Retourner tous les joueurs dans le classement sans LIMIT | Scan et tri complet de table sans plafond ; risque DoS pour les grandes tables de scores |
+| Retourner tous les joueurs dans le classement sans LIMIT | Scan et tri complets de la table sans plafond ; risque de DoS pour les grandes tables de scores |
 | Calculer `best_score` en récupérant tous les scores en PHP | O(N) par joueur ; utiliser l'agrégation SQL `MAX()` |

@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT275 (`NENE2-FT/profilelog`) — Profil utilisateur : un seul profil par utilisateur (UNIQUE user_id), email validé avec FILTER_VALIDATE_EMAIL, limites de longueur de champ (display_name 100 / bio 500 / avatar_url 2048), URL d'avatar https uniquement, DatabaseConstraintException → 409, garde de propriété via X-User-Id, 32 tests PASS.
 
-Démontre un système utilisateur 1:1 : créer un utilisateur (email unique), créer/obtenir/mettre à jour son profil. Les champs de profil ont des limites de longueur appliquées et une contrainte de sécurité sur l'URL.
+Ce guide présente un système utilisateur-profil 1:1 : créer un utilisateur (avec un email unique), puis créer, obtenir et mettre à jour son profil. Les champs du profil sont soumis à des limites de longueur, et l'URL à une contrainte de sécurité.
 
 ---
 
@@ -26,7 +26,7 @@ CREATE TABLE profiles (
 );
 ```
 
-`user_id UNIQUE` applique l'invariant un-profil-par-utilisateur au niveau DB.
+`user_id UNIQUE` garantit l'invariant « un profil par utilisateur » au niveau DB.
 
 ---
 
@@ -72,7 +72,7 @@ final readonly class UserProfile
 }
 ```
 
-La longueur est vérifiée avec `mb_strlen()` (sûr pour les multi-octets) :
+La longueur est vérifiée avec `mb_strlen()` (compatible avec les caractères multi-octets) :
 
 ```php
 if (mb_strlen($displayName) > UserProfile::MAX_DISPLAY_NAME_LENGTH) {
@@ -126,4 +126,4 @@ if ($actorId !== $userId) {
 | Autoriser les URL d'avatar `http://` | Contenu mixte passif et surface potentielle de clickjacking |
 | Autoriser les URI `javascript:` ou `data:` | XSS si l'URL d'avatar est rendue comme `<a href>` ou `<img src>` |
 | Ne pas capturer `DatabaseConstraintException` | La violation UNIQUE devient un 500 au lieu d'un 409 |
-| Permettre à n'importe quel utilisateur de mettre à jour n'importe quel profil | IDOR — toujours vérifier acteur = propriétaire avant l'écriture |
+| Permettre à n'importe quel utilisateur de mettre à jour n'importe quel profil | IDOR — toujours vérifier que l'acteur est bien le propriétaire avant l'écriture |

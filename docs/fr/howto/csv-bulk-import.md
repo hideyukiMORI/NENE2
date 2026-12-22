@@ -39,7 +39,7 @@ CREATE TABLE imported_records (
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| POST | `/imports` | Importer un CSV (traitement synchrone, succès partiel supporté) |
+| POST | `/imports` | Importer un CSV (traitement synchrone, succès partiel pris en charge) |
 | GET | `/imports` | Liste des jobs d'import |
 | GET | `/imports/{importId}` | Résultat d'import + enregistrements |
 
@@ -157,7 +157,7 @@ $fields = str_getcsv($line);
 $fields = str_getcsv($line, ',', '"', '\\');
 ```
 
-De plus, `str_getcsv()` peut retourner `null` pour les champs vides. En PHP 8.4, `trim(null)` génère aussi un avertissement de dépréciation — le traiter explicitement :
+De plus, `str_getcsv()` peut retourner `null` pour les champs vides. En PHP 8.4, `trim(null)` génère aussi un avertissement de dépréciation ; il faut donc traiter ce cas explicitement :
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
@@ -165,7 +165,7 @@ $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), 
 
 ### Pattern de succès partiel
 
-Pour les imports en masse, il est pratique d'**importer uniquement les lignes valides + collecter les erreurs des lignes invalides** plutôt que de tout réussir ou tout échouer :
+Pour les imports en masse, il est pratique d'**importer uniquement les lignes valides + collecter les erreurs des lignes invalides** plutôt que de suivre une logique de tout ou rien :
 
 ```php
 $parsed = $this->importer->parse($csv);
@@ -185,7 +185,7 @@ Retourner `imported_rows` / `failed_rows` / `errors` dans la réponse :
 
 ### Détection des emails en doublon dans le lot
 
-Même si le même email apparaît sur plusieurs lignes du même fichier CSV, détecter en amont avec une hashmap côté importeur plutôt que de dépendre de la contrainte DB :
+Lorsque le même email apparaît sur plusieurs lignes d'un même fichier CSV, le détecter en amont avec une hashmap côté importeur plutôt que de dépendre de la contrainte DB :
 
 ```php
 $seenEmails = [];
@@ -201,7 +201,7 @@ Quand on capture les erreurs de contrainte DB, on ne sait plus clairement si la 
 
 ### Gestion des sauts de ligne CRLF
 
-Les CSV générés sous Windows utilisent `\r\n` comme saut de ligne. Traitement unifié avec `preg_split('/\r\n|\r|\n/', ...)` :
+Les CSV générés sous Windows utilisent `\r\n` comme saut de ligne. On les traite de façon uniforme avec `preg_split('/\r\n|\r|\n/', ...)` :
 
 ```php
 $lines = preg_split('/\r\n|\r|\n/', trim($csv));
@@ -219,7 +219,7 @@ json_encode($errors)
 $errors = json_decode((string) $job['errors'], true) ?? [];
 ```
 
-SQLite n'a pas de type JSON donc on utilise TEXT. MySQL aussi (on pourrait utiliser le type JSON pour de meilleures performances mais TEXT maintient la compatibilité).
+SQLite n'a pas de type JSON donc on utilise TEXT. On fait de même avec MySQL (le type JSON conviendrait aussi, mais TEXT préserve la compatibilité).
 
 ---
 

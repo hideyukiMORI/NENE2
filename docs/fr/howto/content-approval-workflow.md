@@ -3,7 +3,7 @@
 > **Référence FT** : FT248 (`NENE2-FT/flowlog`) — API de workflow d'approbation de contenu
 > **ATK** : FT248 — test d'attaque cracker-mindset (ATK-01 à ATK-12)
 
-Montre un cycle de vie de publication de posts où un `BackedEnum` `PostStatus` possède le graphe de transition via `canTransitionTo()`, les transitions invalides lancent `InvalidTransitionException → 409`, et le rejet comporte une raison optionnelle. Inclut une évaluation complète des attaques cracker-mindset.
+Ce guide présente un cycle de vie de publication de posts où un `BackedEnum` `PostStatus` définit le graphe de transition via `canTransitionTo()`, les transitions invalides lancent `InvalidTransitionException → 409`, et le rejet comporte une raison optionnelle. Il inclut également une évaluation complète des attaques cracker-mindset.
 
 ---
 
@@ -38,13 +38,13 @@ CREATE TABLE IF NOT EXISTS posts (
 );
 ```
 
-`status` a une contrainte `CHECK` au niveau DB en filet de sécurité ; l'application valide via `PostStatus::canTransitionTo()` avant toute écriture. `reject_reason` est nullable — uniquement défini lors d'un rejet.
+`status` a une contrainte `CHECK` au niveau DB comme filet de sécurité ; l'application valide via `PostStatus::canTransitionTo()` avant toute écriture. `reject_reason` est nullable — uniquement défini lors d'un rejet.
 
 ---
 
 ## `PostStatus` BackedEnum avec `canTransitionTo()`
 
-Le graphe de transition d'état est possédé par l'enum elle-même :
+Le graphe de transition d'état est défini par l'enum elle-même :
 
 ```php
 enum PostStatus: string
@@ -135,7 +135,7 @@ if ($raw !== '') {
 }
 ```
 
-Un corps vide `{}` ou un champ `reason` manquant donnent tous deux `null`. Une chaîne de raison composée uniquement d'espaces est également normalisée en `null` via `trim()`. La raison est stockée dans la colonne nullable `reject_reason`.
+Un corps vide et un corps JSON sans champ `reason` (comme `{}`) donnent tous deux `null`. Une chaîne de raison composée uniquement d'espaces est également normalisée en `null` via `trim()`. La raison est stockée dans la colonne nullable `reject_reason`.
 
 ---
 
@@ -143,14 +143,14 @@ Un corps vide `{}` ou un champ `reason` manquant donnent tous deux `null`. Une c
 
 ### ATK-01 — Pas d'authentification : n'importe qui peut approuver ou rejeter n'importe quel post
 
-**Attaque** : Approuver ou rejeter un post sans aucune accréditation.
+**Attaque** : Approuver ou rejeter un post sans fournir d'identifiants.
 
 ```bash
 curl -X POST http://localhost:8200/posts/1/approve
 curl -X POST http://localhost:8200/posts/1/reject
 ```
 
-**Observé** : Les deux réussissent avec `200 OK`. N'importe quel appelant peut pousser n'importe quel post dans n'importe quelle transition autorisée.
+**Observé** : Les deux réussissent avec `200 OK`. N'importe quel appelant peut faire passer n'importe quel post par n'importe quelle transition autorisée.
 
 **Verdict** : **EXPOSÉ** — ajouter une authentification et une autorisation basée sur les rôles. Seuls les reviewers désignés devraient pouvoir approuver/rejeter. La soumission devrait nécessiter l'authentification de l'auteur du post.
 
@@ -165,9 +165,9 @@ curl -X POST http://localhost:8200/posts/1/approve
 # le post 1 est en draft
 ```
 
-**Observé** : `canTransitionTo(Approved)` retourne `false` pour `Draft` → `InvalidTransitionException` → `409 Conflict` avec le contexte from/to dans la réponse.
+**Observé** : `canTransitionTo(Approved)` retourne `false` pour `Draft` → `InvalidTransitionException` → `409 Conflict` avec les statuts source et cible dans la réponse.
 
-**Verdict** : **BLOQUÉ** — le graphe de transition possédé par l'enum empêche les sauts d'état illégaux.
+**Verdict** : **BLOQUÉ** — le graphe de transition défini par l'enum empêche les sauts d'état illégaux.
 
 ---
 
@@ -212,19 +212,19 @@ GET /posts?status=published
 
 **Observé** : `PostStatus::tryFrom('hacked')` retourne `null` → `ValidationException` → `422 Unprocessable Entity` avec la liste des statuts valides.
 
-**Verdict** : **BLOQUÉ** — `BackedEnum::tryFrom()` + vérification explicite de null rejette les valeurs de statut inconnues.
+**Verdict** : **BLOQUÉ** — `BackedEnum::tryFrom()`, associé à une vérification explicite de null, rejette les valeurs de statut inconnues.
 
 ---
 
 ### ATK-06 — Usurpation d'auteur
 
-**Attaque** : Créer un post en se réclamant d'un auteur privilégié.
+**Attaque** : Créer un post en se faisant passer pour un auteur privilégié.
 
 ```json
 {"title": "Official announcement", "author": "admin"}
 ```
 
-**Observé** : `201 Created` — le champ `author` est pris mot pour mot depuis le corps de la requête sans vérification. N'importe quelle chaîne est acceptée.
+**Observé** : `201 Created` — le champ `author` est repris tel quel du corps de la requête, sans vérification. N'importe quelle chaîne est acceptée.
 
 **Verdict** : **EXPOSÉ** — `author` est fourni par l'utilisateur sans liaison cryptographique. En production, dériver `author` depuis la session/token authentifié, jamais depuis le corps de la requête.
 
@@ -252,9 +252,9 @@ GET /posts?status=published
 {"title": "<script>alert(1)</script>", "author": "x"}
 ```
 
-**Observé** : Le contenu est stocké tel quel et retourné mot pour mot en JSON. L'API n'encode pas la sortie HTML.
+**Observé** : Le contenu est stocké tel quel et retourné mot pour mot en JSON. L'API n'applique pas d'encodage HTML à la sortie.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — les APIs JSON retournent du contenu brut. La couche de rendu doit sanitiser avant d'insérer dans le HTML.
+**Verdict** : **ACCEPTÉ PAR CONCEPTION** — les API JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML.
 
 ---
 
@@ -271,13 +271,13 @@ POST /posts/1.5/approve
 - `abc` → `findById(0)` → aucune ligne → `PostNotFoundException` → `404 Not Found`.
 - `1.5` → `findById(1)` → si le post 1 existe, sa transition est déclenchée.
 
-**Verdict** : **PARTIELLEMENT BLOQUÉ** — les chaînes non numériques aboutissent à une 404. Les chaînes représentant des nombres décimaux sont silencieusement tronquées. Ajouter `ctype_digit()` pour une validation stricte des IDs.
+**Verdict** : **PARTIELLEMENT BLOQUÉ** — les chaînes non numériques aboutissent à un 404. Les chaînes représentant des nombres décimaux sont silencieusement tronquées. Ajouter `ctype_digit()` pour une validation stricte des IDs.
 
 ---
 
 ### ATK-10 — Titre vide ou auteur vide
 
-**Attaque** : Soumettre avec des champs vides.
+**Attaque** : Créer un post avec des champs vides.
 
 ```json
 {"title": "", "author": "x"}
@@ -303,7 +303,7 @@ curl -X POST http://localhost:8200/posts/1/reject -d '{"reason": ""}'
 
 **Observé** : Les trois cas produisent `null` pour `reject_reason`. Le rejet sans raison est accepté — la colonne est nullable.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — `reject_reason` est optionnel. Pour les workflows de production nécessitant une raison de rejet obligatoire, ajouter `if ($reason === null) → 422`.
+**Verdict** : **ACCEPTÉ PAR CONCEPTION** — `reject_reason` est optionnel. Pour les workflows de production qui exigent une raison de rejet, ajouter `if ($reason === null) → 422`.
 
 ---
 

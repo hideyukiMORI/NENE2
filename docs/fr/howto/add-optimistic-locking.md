@@ -107,8 +107,8 @@ public function updateIfMatch(int $id, string $title, int $expectedVersion): ?Do
 }
 ```
 
-La clause `WHERE version = ?` est la protection par verrouillage au niveau de la base de données. Si la version de la ligne
-a déjà été avancée par un écrivain concurrent, `execute()` retourne `0` (aucune ligne mise à jour) et
+La clause `WHERE version = ?` constitue, au niveau de la base de données, la protection contre les écritures concurrentes. Si la version de la ligne
+a déjà été incrémentée par une écriture concurrente, `execute()` retourne `0` (aucune ligne mise à jour) et
 l'appelant peut, dans ce cas aussi, retourner une réponse 412.
 
 ---
@@ -139,13 +139,13 @@ public function testLostUpdatePrevented(): void
 ## Notes
 
 - **Format ETag** : `"v{version}"` (basé sur un entier) est simple et prévisible dans les tests.
-  Les ETag de hash de contenu (`'"' . md5($body) . '"'`) sont plus robustes pour les ressources à adressage par contenu
+  Les ETag fondés sur un hash du contenu (`'"' . md5($body) . '"'`) sont plus robustes pour les ressources adressables par leur contenu
   mais plus difficiles à prédire dans les tests sans pré-calculer le hash.
 - **Wildcard `If-Match: *`** : La RFC 9110 définit `*` comme "réussir si la ressource a une
-  représentation courante" — c'est-à-dire qu'elle existe. Utile pour "mettre à jour si existe" sans connaître
+  représentation courante" — c'est-à-dire qu'elle existe. Utile pour "mettre à jour si la ressource existe" sans connaître
   la version. L'appelant doit quand même retourner 404 quand la ressource est absente.
 - **428 Precondition Required** (RFC 6585 §3) : le statut correct lorsque `If-Match` est requis
   mais absent. L'utiliser à la place de 400 ou 422 — la requête est bien formée ; la précondition est manquante.
-- **Fenêtre TOCTOU** : le pattern `findById()` + UPDATE conditionnel a une brève fenêtre de course
-  sur les bases de données multi-écrivains. Sous la sérialisation d'écriture de SQLite, c'est inoffensif. Sous PostgreSQL
-  en haute concurrence, envelopper les deux opérations dans une transaction `SERIALIZABLE`.
+- **Fenêtre TOCTOU** : le pattern `findById()` + UPDATE conditionnel laisse une brève fenêtre propice à une condition de course
+  sur les bases de données qui acceptent des écritures simultanées. Avec SQLite, qui sérialise les écritures, c'est sans conséquence. Sous PostgreSQL
+  en cas de forte concurrence, envelopper les deux opérations dans une transaction `SERIALIZABLE`.

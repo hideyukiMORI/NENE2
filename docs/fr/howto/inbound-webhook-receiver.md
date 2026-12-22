@@ -43,7 +43,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 }
 ```
 
-Ordre d'appel : **valider la signature d'abord**, puis vérification d'idempotence, puis stocker :
+Ordre d'appel : **valider d'abord la signature**, puis vérifier l'idempotence, puis stocker l'événement :
 
 ```php
 if (!$this->verifySignature($rawBody, $sigHeader, $source['secret'])) {
@@ -62,7 +62,7 @@ if ($existing !== null) {
 }
 ```
 
-La contrainte `UNIQUE(source_id, event_id)` est le garde-fou au niveau DB. La vérification PHP ci-dessus évite le chemin d'exception lors du premier doublon.
+La contrainte `UNIQUE(source_id, event_id)` est le garde-fou au niveau DB. La vérification PHP ci-dessus évite de passer par l'exception pour les doublons ordinaires (non concurrents).
 
 ## Ne jamais exposer le secret
 
@@ -82,7 +82,7 @@ if (!(bool) $source['active']) {
 
 ## Notes MySQL
 
-La contrainte `UNIQUE KEY uq_source_event (source_id, event_id)` fonctionne de la même façon en MySQL. Utiliser `VARCHAR(191)` pour les colonnes texte indexées pour rester dans la limite de longueur de clé InnoDB.
+La contrainte `UNIQUE KEY uq_source_event (source_id, event_id)` fonctionne de la même façon avec MySQL. Utiliser `VARCHAR(191)` pour les colonnes texte indexées afin de rester dans la limite de longueur de clé InnoDB.
 
 ### Exécuter les tests d'intégration MySQL
 
@@ -104,6 +104,6 @@ Sans `MYSQL_HOST`, les tests MySQL sont automatiquement ignorés (`markTestSkipp
 
 ## Notes de sécurité
 
-- `hash_equals()` prévient les attaques temporelles lors de la comparaison de signatures.
-- Le corps JSON brut est stocké tel quel ; ne pas parser avant la vérification de signature.
-- Le même `event_id` de deux sources différentes crée des enregistrements séparés — la contrainte UNIQUE est `(source_id, event_id)`, pas juste `event_id`.
+- `hash_equals()` empêche les attaques temporelles lors de la comparaison de signatures.
+- Le corps JSON brut est stocké tel quel ; ne pas le parser avant la vérification de la signature.
+- Le même `event_id` provenant de deux sources différentes crée des enregistrements séparés — la contrainte UNIQUE porte sur `(source_id, event_id)`, et pas seulement sur `event_id`.

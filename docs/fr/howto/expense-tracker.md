@@ -8,9 +8,9 @@ Pattern démontré par l'essai sur le terrain **expenselog** (FT223).
 
 - Créer, lire, mettre à jour, supprimer des dépenses (date, montant, catégorie, note)
 - Lister avec filtre de plage de dates (`?from=` / `?to=`) et filtre de catégorie
-- Agrégation de résumé mensuel (total par catégorie par mois)
-- Pagination avec compte total
-- Validation de liste blanche de catégorie
+- Agrégation de résumé mensuel (total par catégorie et par mois)
+- Pagination avec nombre total
+- Validation de la catégorie par liste blanche
 - Validation de montant : entier positif (centimes)
 
 ## Schéma
@@ -62,7 +62,7 @@ if (!$date || $date->format('Y-m-d') !== $dateStr) {
 }
 ```
 
-Validation par aller-retour : analyser puis reformater — garantit que la chaîne était canonique.
+La validation par aller-retour (analyser, reformater, puis comparer) garantit que la chaîne est sous forme canonique.
 
 ### Liste blanche de catégorie
 
@@ -89,7 +89,7 @@ public function findAll(
 ): array
 ```
 
-Les filtres sont optionnels — les les omettre pour les requêtes sur toute la période. Les dates sont comparées lexicographiquement (les chaînes ISO 8601 sont triables en UTC).
+Les filtres sont optionnels — les omettre pour les requêtes sur toute la période. Les dates sont comparées lexicographiquement (les chaînes de date ISO 8601 se trient dans l'ordre chronologique).
 
 ## Requête de résumé mensuel
 
@@ -133,7 +133,7 @@ if (isset($body['amount'])) {
 
 | Champ | Vérification | Raison |
 |-------|--------------|--------|
-| `amount` | `is_int() && > 0` | Rejette les flottants, zéro, négatifs |
-| `date` | Parse aller-retour `Y-m-d` | ISO 8601 canonique uniquement |
+| `amount` | `is_int() && > 0` | Rejette les flottants, zéro et les valeurs négatives |
+| `date` | Analyse aller-retour `Y-m-d` | ISO 8601 canonique uniquement |
 | `category` | `in_array(strict: true)` | Prévient les fautes de frappe et l'injection |
-| `limit` / `offset` | `max(1, min(100, $limit))` | Prévient DoS et injection SQL |
+| `limit` / `offset` | `max(1, min(100, $limit))` | Empêche les attaques DoS et l'injection SQL |

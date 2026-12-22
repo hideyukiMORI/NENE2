@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT313 (`NENE2-FT/flaglog`) — Gestion des drapeaux de fonctionnalités : drapeaux par environnement, déploiement progressif avec rollout_percent, remplacements par utilisateur, endpoint d'évaluation avec résolution des remplacements, validation des clés en snake_case, 18 tests / 29 assertions PASS.
 
-Ce guide montre comment construire un système de drapeaux de fonctionnalités supportant la configuration par environnement, les déploiements progressifs par pourcentage, et les remplacements par utilisateur.
+Ce guide montre comment construire un système de drapeaux de fonctionnalités prenant en charge la configuration par environnement, les déploiements progressifs par pourcentage, et les remplacements par utilisateur.
 
 ## Schéma
 
@@ -36,7 +36,7 @@ CREATE TABLE flag_overrides (
 | Méthode    | Chemin                                   | Description                                          |
 |------------|------------------------------------------|------------------------------------------------------|
 | `PUT`      | `/flags/{key}`                           | Créer ou mettre à jour un drapeau                    |
-| `GET`      | `/flags`                                 | Lister tous les drapeaux (optionnel `?environment=`) |
+| `GET`      | `/flags`                                 | Lister tous les drapeaux (`?environment=` optionnel) |
 | `GET`      | `/flags/{key}/evaluate`                  | Évaluer un drapeau pour un utilisateur (`?user_id=`) |
 | `PUT`      | `/flags/{key}/overrides/{userId}`        | Définir un remplacement par utilisateur              |
 | `DELETE`   | `/flags/{key}/overrides/{userId}`        | Supprimer un remplacement par utilisateur            |
@@ -113,7 +113,7 @@ GET /flags/{key}/evaluate?user_id={userId}
 ```
 
 Ordre de résolution :
-1. **Le remplacement gagne** : si une ligne `flag_overrides` existe pour `(key, environment, user_id)` → utiliser la valeur du remplacement
+1. **Le remplacement est prioritaire** : si une ligne `flag_overrides` existe pour `(key, environment, user_id)` → utiliser la valeur du remplacement
 2. **Drapeau désactivé** : si `enabled = false` → retourner `false` indépendamment du déploiement
 3. **Vérification du déploiement** : hacher `user_id` de manière déterministe → comparer à `rollout_percent`
 
@@ -165,9 +165,9 @@ Supprimer un remplacement inexistant → 404.
 
 | Anti-pattern | Risque |
 |---|---|
-| Autoriser un format de clé arbitraire (ex. traits d'union, majuscules) | Clés incohérentes entre équipes ; difficile à grep/référencer dans le code |
-| Pourcentage de déploiement > 100 | Erreur logique ; un déploiement à 110% signifie toujours activé même quand prévu comme progressif |
+| Autoriser un format de clé arbitraire (ex. traits d'union, majuscules) | Clés incohérentes entre équipes ; difficiles à rechercher (grep) et à référencer dans le code |
+| Pourcentage de déploiement > 100 | Erreur logique ; un déploiement à 110% signifie toujours activé même s'il était prévu comme progressif |
 | Pas de séparation d'environnement | Les drapeaux staging se répercutent en production ; les déploiements canary sont compromis |
-| Évaluer sans vérification de `user_id` | `crc32(null)` ou chaîne vide donne un bucketing déterministe mais incorrect |
-| Retourner 200 pour l'évaluation d'un drapeau manquant | L'appelant suppose que le drapeau existe ; traite silencieusement comme désactivé plutôt que de déclencher une alerte |
+| Évaluer sans vérification de `user_id` | `crc32(null)` ou chaîne vide donne une répartition déterministe mais incorrecte |
+| Retourner 200 pour l'évaluation d'un drapeau manquant | L'appelant suppose que le drapeau existe ; il le traite silencieusement comme désactivé plutôt que de déclencher une alerte |
 | État global des drapeaux en mémoire/cache sans TTL | Drapeaux périmés après changement du pourcentage de déploiement ; les changements ne se propagent pas |

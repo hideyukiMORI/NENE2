@@ -25,7 +25,7 @@ CREATE TABLE events (
 );
 ```
 
-`accounts` est la racine d'agrégat. `events` est le journal d'événements append-only. Il n'y a pas de colonne `balance` — elle est toujours calculée depuis les événements.
+`accounts` est la racine d'agrégat. `events` est le journal d'événements append-only. Il n'y a pas de colonne `balance` — le solde est toujours calculé à partir des événements.
 
 ## Types d'événements
 
@@ -93,8 +93,8 @@ if ($amount <= 0 || $amount > 1_000_000_000) {
 ```
 
 - `is_int()` rejette les valeurs flottantes (ex. `1.9`) que PHP tronquerait sinon silencieusement à `1`
-- La borne supérieure empêche le débordement d'entier lors de la somme de multiples grands dépôts
-- Rejeter au niveau API — ne pas laisser des montants invalides atteindre le journal d'événements
+- La borne supérieure empêche le débordement d'entier lors de l'addition de nombreux dépôts importants
+- Rejeter au niveau API — ne pas laisser de montants invalides atteindre le journal d'événements
 
 ## Fonds insuffisants
 
@@ -125,7 +125,7 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 | Propriété | Implémentation |
 |---|---|
 | Immuabilité des événements | Pas d'endpoint DELETE/UPDATE sur les événements |
-| Plage de montant | 1–1 000 000 000 (int) — rejette les flottants et les valeurs en débordement |
+| Plage de montant | 1–1 000 000 000 (int) — rejette les flottants et les valeurs provoquant un débordement |
 | Fonds insuffisants | Solde rejoué avant retrait ; 422 si insuffisant |
 | Isolation entre comptes | Toutes les requêtes filtrent par aggregate_id |
 | Injection de payload | Payload toujours `['amount' => int]` ; pas de clés contrôlées par l'utilisateur |

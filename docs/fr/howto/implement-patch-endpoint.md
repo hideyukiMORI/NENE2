@@ -9,7 +9,7 @@ Cela nécessite de distinguer trois états pour chaque champ :
 | Clé présente, valeur non nulle | Mettre à jour avec la nouvelle valeur |
 | Clé présente, valeur `null` | Effacer le champ (mettre à null) |
 
-`isset()` ne peut pas distinguer "absent" de "null explicite" — les deux retournent `false`.
+`isset()` ne peut pas distinguer "absent" de "null explicite" — la fonction retourne `false` dans les deux cas.
 Utiliser `array_key_exists()` à la place.
 
 ---
@@ -28,7 +28,7 @@ if (array_key_exists('is_read', $body)) {
 }
 ```
 
-Passer `$fields` à la méthode `update()` du repository. Si `$fields` est vide, l'appel est quand même valide — répondre avec l'état actuel de la ressource.
+Passer `$fields` à la méthode `update()` du repository. Si `$fields` est vide, l'appel reste valide — répondre avec l'état actuel de la ressource.
 
 ---
 
@@ -63,7 +63,7 @@ $router->patch(
 
 ## 3. Envoyer un corps PATCH vide
 
-Pour envoyer un PATCH sans champs (une opération no-op qui retourne l'état actuel), vous devez envoyer un **objet** JSON, pas un tableau.
+Pour envoyer un PATCH sans champs (un no-op qui retourne l'état actuel), vous devez envoyer un **objet** JSON, pas un tableau.
 
 ```php
 // INCORRECT : json_encode([]) === "[]"  → 400 Bad Request (tableau JSON)
@@ -80,7 +80,7 @@ Dans les helpers de test, passer `new \stdClass()` comme corps :
 $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 ```
 
-C'est parce que `JsonRequestBodyParser` rejette les tableaux JSON (voir le message `JsonBodyParseException` pour les détails). Un tableau PHP vide `[]` s'encode en tableau JSON `[]`, pas en objet JSON `{}`.
+C'est nécessaire, car `JsonRequestBodyParser` rejette les tableaux JSON (voir le message de `JsonBodyParseException` pour les détails). Un tableau PHP vide `[]` s'encode en tableau JSON `[]`, pas en objet JSON `{}`.
 
 ---
 
@@ -149,7 +149,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 
 ## 5. Contrat du repository
 
-Le `update()` du repository devrait accepter seulement les champs passés et retourner l'entité mise à jour (ou `null` si non trouvée) :
+La méthode `update()` du repository ne devrait modifier que les champs transmis et retourner l'entité mise à jour (ou `null` si elle est introuvable) :
 
 ```php
 /** @param array<string, mixed> $fields */

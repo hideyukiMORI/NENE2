@@ -1,9 +1,9 @@
 # How-to : API de gestion des quotas
 
 > **Référence FT** : FT236 (`NENE2-FT/quotalog`) — API de gestion des quotas
-> **ATK** : FT236 — test d'attaque dans l'état d'esprit d'un cracker (ATK-01 à ATK-12)
+> **ATK** : FT236 — test d'attaque du point de vue d'un cracker (ATK-01 à ATK-12)
 
-Démontre une API de gestion des quotas où chaque paire utilisateur/ressource possède une politique de taux configurable (horaire ou journalière), l'utilisation est suivie dans une table séparée, indexée par le début de la fenêtre, et un endpoint `consume` applique la limite avec `429 Too Many Requests` en cas de dépassement. `check` (lecture seule) et `consume` (mutation) sont des opérations séparées.
+Ce guide présente une API de gestion des quotas où chaque paire utilisateur/ressource possède une politique de quota configurable (horaire ou journalière), l'utilisation est suivie dans une table séparée, indexée par le début de la fenêtre, et un endpoint `consume` applique la limite avec `429 Too Many Requests` en cas de dépassement. `check` (lecture seule) et `consume` (mutation) sont des opérations séparées.
 
 ---
 
@@ -14,14 +14,14 @@ Démontre une API de gestion des quotas où chaque paire utilisateur/ressource p
 | `PUT` | `/quotas/{userId}/{resource}` | Créer ou mettre à jour une politique de quota |
 | `GET` | `/quotas/{userId}` | Lister toutes les politiques de quota d'un utilisateur |
 | `GET` | `/quotas/{userId}/{resource}` | Vérifier le statut de quota actuel (lecture seule) |
-| `POST` | `/quotas/{userId}/{resource}/consume` | Consommer une unité (retourne 429 si dépassé) |
+| `POST` | `/quotas/{userId}/{resource}/consume` | Consommer une unité (retourne 429 si le quota est dépassé) |
 | `POST` | `/quotas/{userId}/{resource}/reset` | Réinitialiser l'utilisation à zéro pour la fenêtre actuelle |
 
 ---
 
 ## QuotaWindow : calculer le début de la fenêtre
 
-`QuotaWindow` est un backed enum avec une méthode `windowStart()` qui arrondit le timestamp actuel à la limite de la fenêtre :
+`QuotaWindow` est un backed enum avec une méthode `windowStart()` qui ramène le timestamp actuel au début de la fenêtre :
 
 ```php
 enum QuotaWindow: string
@@ -41,7 +41,7 @@ enum QuotaWindow: string
 }
 ```
 
-`setTime(H, 0, 0)` arrondit à l'heure courante ; `setTime(0, 0, 0)` arrondit à minuit UTC. Le résultat est stocké comme clé `window_start` dans la table d'utilisation — toutes les requêtes dans la même fenêtre partagent la même valeur `window_start`.
+`setTime(H, 0, 0)` ramène au début de l'heure courante ; `setTime(0, 0, 0)` ramène à minuit UTC. Le résultat est stocké comme clé `window_start` dans la table d'utilisation — toutes les requêtes dans la même fenêtre partagent la même valeur `window_start`.
 
 ---
 
@@ -75,9 +75,9 @@ CREATE TABLE IF NOT EXISTS quota_usage (
 
 Séparer les politiques de l'utilisation signifie :
 - Les politiques persistent entre les fenêtres — pas besoin de les recréer à chaque période.
-- Les lignes d'utilisation sont automatiquement partitionnées par `window_start`. Les anciennes fenêtres s'accumulent dans la table ; un job en arrière-plan peut les élaguer.
-- `UNIQUE(user_id, resource)` sur les politiques prévient les configurations dupliquées.
-- `UNIQUE(user_id, resource, window_start)` sur l'utilisation assure un compteur par fenêtre.
+- Les lignes d'utilisation sont automatiquement partitionnées par `window_start`. Les anciennes fenêtres s'accumulent dans la table ; un job en arrière-plan peut les purger.
+- `UNIQUE(user_id, resource)` sur les politiques empêche les configurations en double.
+- `UNIQUE(user_id, resource, window_start)` sur l'utilisation garantit un seul compteur par fenêtre.
 
 ---
 
@@ -97,7 +97,7 @@ public function check(string $userId, string $resource, string $now): ?QuotaStat
 }
 ```
 
-`consume` vérifie la limite en premier, et n'incrémente que si autorisé :
+`consume` vérifie d'abord la limite et n'incrémente que si la consommation est autorisée :
 
 ```php
 public function consume(string $userId, string $resource, string $now): ?QuotaStatus
@@ -119,14 +119,14 @@ public function consume(string $userId, string $resource, string $now): ?QuotaSt
 }
 ```
 
-Le contrôleur mappe `allowed=false` vers `429 Too Many Requests` :
+Le contrôleur associe `allowed=false` à `429 Too Many Requests` :
 
 ```php
 $httpStatus = $status->allowed ? 200 : 429;
 return $this->json->create($status->toArray(), $httpStatus);
 ```
 
-`429` est sémantiquement correct pour l'épuisement du quota. Inclure un en-tête `Retry-After` en production pointant vers l'heure de réinitialisation de la fenêtre.
+`429` est sémantiquement correct pour l'épuisement du quota. En production, inclure un en-tête `Retry-After` indiquant quand la fenêtre se réinitialise.
 
 ---
 
@@ -162,7 +162,7 @@ private function incrementUsage(string $userId, string $resource, string $window
 
 ## Upsert de politique via `PUT`
 
-`PUT /quotas/{userId}/{resource}` est idempotent — il crée ou met à jour :
+`PUT /quotas/{userId}/{resource}` est idempotent — il crée ou met à jour la politique :
 
 ```php
 $window     = QuotaWindow::tryFrom($windowRaw);
@@ -231,7 +231,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 ### ATK-04 — Valeur `window` invalide
 
-**Attaque** : Envoyer une chaîne de fenêtre non supportée.
+**Attaque** : Envoyer une valeur de fenêtre non prise en charge.
 
 ```json
 {"window": "weekly", "limit_count": 100}
@@ -266,7 +266,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 {"window": "daily", "limit_count": 9.9}
 ```
 
-**Observé** : `is_int(9.9)` = `false` en PHP — la valeur décodée comme float depuis JSON (`float` type) ne passe pas la vérification. `$limitCount` vaut par défaut `-1` → la garde `< 1` se déclenche → `422`.
+**Observé** : `is_int(9.9)` = `false` en PHP — la valeur décodée depuis le JSON (de type `float`) ne passe pas la vérification. `$limitCount` vaut par défaut `-1` → la garde `< 1` se déclenche → `422`.
 
 **Verdict** : **BLOCKED** — la vérification de type stricte `is_int()` rejette les floats JSON.
 
@@ -282,7 +282,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **Observé** : `is_int()` passe (PHP représente ceci comme un `int`) ; la vérification `< 1` passe. La valeur est stockée et utilisée dans les comparaisons sans problème. Aucune limite supérieure n'existe.
 
-**Verdict** : **EXPOSED** — aucun maximum `limit_count` appliqué. Une limite très grande est effectivement équivalente à "pas de limite". Ajouter :
+**Verdict** : **EXPOSED** — aucun maximum n'est imposé à `limit_count`. Une limite très élevée équivaut en pratique à "pas de limite". Ajouter :
 ```php
 if ($limitCount > 1_000_000) {
     $errors[] = ['field' => 'limit_count', 'code' => 'too_large', 'message' => 'limit_count must not exceed 1 000 000.'];
@@ -295,7 +295,7 @@ if ($limitCount > 1_000_000) {
 
 **Attaque** : Envoyer deux requêtes `POST .../consume` simultanées quand `usage == limit - 1`.
 
-**Observé** : Les deux requêtes lisent `usage = limit - 1` avant qu'un incrément ne s'exécute. Les deux voient `usage < limitCount` → les deux appellent `incrementUsage()`. Les deux réussissent — l'utilisation se termine à `limit + 1`, les deux réponses retournent `allowed: true`.
+**Observé** : Les deux requêtes lisent `usage = limit - 1` avant que l'un ou l'autre des incréments ne s'exécute. Les deux voient `usage < limitCount` → les deux appellent `incrementUsage()`. Les deux réussissent — l'utilisation atteint finalement `limit + 1`, et les deux réponses retournent `allowed: true`.
 
 **Verdict** : **EXPOSED** — le pattern check-then-increment n'est pas atomique. Corriger avec une transaction :
 ```sql
@@ -321,21 +321,21 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 
 **Observé** : La traversée de chemin (`../`) subit un décodage d'URL avant le routage ; le routeur voit ces requêtes comme des chemins multi-segments et ne les fait pas correspondre à la route `{resource}`. Les caractères spéciaux sont stockés comme chaînes littérales via des requêtes paramétrées (voir ATK-02).
 
-**Verdict** : **BLOCKED** en pratique — le routeur rejette la traversée de chemin, SQL est sûr. Envisager d'ajouter une allowlist de noms de ressources ou une vérification de format si les noms de ressources doivent être restreints à des valeurs connues.
+**Verdict** : **BLOCKED** en pratique — le routeur rejette la traversée de chemin, et le SQL est sûr. Envisager d'ajouter une allowlist de noms de ressources ou une vérification de format si les noms de ressources doivent être restreints à des valeurs connues.
 
 ---
 
 ### ATK-10 — Réinitialiser le quota d'un autre utilisateur
 
-**Attaque** : Réinitialiser le compteur de quota d'un utilisateur différent pour contourner leur limitation.
+**Attaque** : Réinitialiser le compteur de quota d'un autre utilisateur pour contourner sa limitation.
 
 ```bash
 curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 ```
 
-**Observé** : `200 OK` — pas de vérification de propriété. N'importe quel appelant peut réinitialiser l'utilisation du quota de n'importe quel utilisateur, réactivant immédiatement leur accès.
+**Observé** : `200 OK` — pas de vérification de propriété. N'importe quel appelant peut réinitialiser l'utilisation du quota de n'importe quel utilisateur, ce qui rétablit immédiatement son accès.
 
-**Verdict** : **EXPOSED** — même cause racine que ATK-01. Réserver `reset` à un rôle admin.
+**Verdict** : **EXPOSED** — même cause racine qu'ATK-01. Réserver `reset` à un rôle admin.
 
 ---
 
@@ -364,7 +364,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 **Observé** : `$now` est calculé à l'intérieur du contrôleur via `new \DateTimeImmutable()` — il n'est pas fourni par l'utilisateur. L'appelant ne peut pas influencer le calcul de la fenêtre.
 
-**Verdict** : **BLOCKED** — l'horloge serveur est la seule source de temps. Pour les systèmes distribués avec plusieurs nœuds, s'assurer que tous les nœuds utilisent UTC et sont synchronisés NTP.
+**Verdict** : **BLOCKED** — l'horloge serveur est la seule source de temps. Pour les systèmes distribués avec plusieurs nœuds, s'assurer que tous les nœuds utilisent UTC et sont synchronisés par NTP.
 
 ---
 
@@ -378,11 +378,11 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 | ATK-04 | Valeur window invalide | BLOCKED |
 | ATK-05 | Consommer sans politique | BLOCKED |
 | ATK-06 | limit_count float | BLOCKED |
-| ATK-07 | limit_count extrêmement large | EXPOSED |
-| ATK-08 | Condition de course consume concurrent | EXPOSED |
+| ATK-07 | limit_count extrêmement grand | EXPOSED |
+| ATK-08 | Condition de course sur consume concurrent | EXPOSED |
 | ATK-09 | Nom de ressource arbitraire | BLOCKED |
 | ATK-10 | Réinitialiser le quota d'un autre utilisateur | EXPOSED |
-| ATK-11 | Longueur illimitée userId/resource | EXPOSED |
+| ATK-11 | Longueur illimitée de userId/resource | EXPOSED |
 | ATK-12 | Manipulation du début de fenêtre | BLOCKED |
 
 **Vulnérabilités réelles à corriger avant la production** :

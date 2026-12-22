@@ -1,6 +1,6 @@
 # Comment valider les datetimes ISO 8601 avec fuseau horaire
 
-Accepter des chaînes datetime contrôlées par l'utilisateur nécessite une validation soigneuse. Ce guide couvre les deux pièges les plus importants : **PHP acceptant silencieusement des offsets de fuseau horaire invalides**, et **la comparaison de chaînes échouant entre différents offsets de fuseau horaire**.
+Accepter des chaînes datetime contrôlées par l'utilisateur nécessite une validation soigneuse. Ce guide couvre les deux pièges les plus importants : **PHP accepte silencieusement les offsets de fuseau horaire invalides**, et **la comparaison de chaînes échoue entre des offsets de fuseau horaire différents**.
 
 ---
 
@@ -10,7 +10,7 @@ Accepter des chaînes datetime contrôlées par l'utilisateur nécessite une val
 V::isoDatetime(mixed $raw): ?string
 ```
 
-Valide une chaîne datetime au format offset `±HH:MM` :
+Valide une chaîne datetime avec un offset `±HH:MM` :
 
 ```
 ✅ 2024-01-15T12:30:00+09:00   (JST)
@@ -80,7 +80,7 @@ $dt->format(DATE_ATOM); // → '2024-01-15T12:30:00+09:00' ✓
 V::futureDatetime(mixed $raw, string $now): ?string
 ```
 
-Retourne la chaîne validée uniquement si la datetime est **strictement après** `$now`.
+Retourne la chaîne validée uniquement si le datetime est **strictement postérieur** à `$now`.
 
 ### Le bug critique : La comparaison de chaînes échoue entre fuseaux horaires
 
@@ -167,7 +167,7 @@ private function handleCreate(ServerRequestInterface $request): ResponseInterfac
 
 ## Préservation du fuseau horaire
 
-Stocker `remind_at` (ou tout datetime soumis par l'utilisateur) exactement tel que validé — ne pas convertir en UTC.
+Stocker `remind_at` (ou tout datetime soumis par l'utilisateur) exactement tel qu'il a été validé — ne pas convertir en UTC.
 
 ```php
 // ✅ Stocker la chaîne validée telle quelle
@@ -178,13 +178,13 @@ Stocker `remind_at` (ou tout datetime soumis par l'utilisateur) exactement tel q
 $reminder->remindAt  // → '2026-06-15T09:00:00+09:00'
 ```
 
-Cela respecte l'intention de l'utilisateur et évite la conversion implicite de fuseau horaire. Si votre application nécessite la normalisation UTC pour le tri/la comparaison en SQL, ajouter une colonne `remind_at_utc` séparée calculée au moment de l'écriture.
+Cela respecte l'intention de l'utilisateur et évite la conversion implicite de fuseau horaire. Si votre application nécessite une normalisation en UTC pour le tri ou la comparaison en SQL, ajouter une colonne `remind_at_utc` séparée calculée au moment de l'écriture.
 
 ---
 
 ## Entrées validées → SQL sécurisé
 
-Après `V::isoDatetime()` / `V::futureDatetime()`, la chaîne est sûre à insérer via une requête paramétrée. Ne jamais interpoler des chaînes datetime brutes dans du SQL.
+Une fois validée par `V::isoDatetime()` ou `V::futureDatetime()`, la chaîne peut être insérée sans risque via une requête paramétrée. Ne jamais interpoler des chaînes datetime brutes dans du SQL.
 
 ```php
 // ✅ Sûr — pré-validé, paramétré
@@ -199,6 +199,6 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 ## Références
 
 - FT181 — reminderlog : Validation Datetime ISO 8601 & API tenant compte du fuseau horaire
-- [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Date et Heure sur Internet
+- [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Date et heure sur Internet
 - [Base de données de fuseaux horaires IANA](https://www.iana.org/time-zones) — Référence d'offset UTC
 - `docs/howto/json-merge-patch.md` — utilise aussi isoDatetime pour created_at

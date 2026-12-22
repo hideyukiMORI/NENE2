@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT285 (`NENE2-FT/resetlog`) — Flux de réinitialisation de mot de passe : prévention de l'énumération d'utilisateurs (toujours 202), stockage du hash SHA-256 du token, TTL d'1 heure, token à usage unique (409 à la réutilisation), 410 Gone à l'expiration, nouveau hash Argon2id, 15 tests / 23 assertions PASS.
 >
-> **Évaluation VULN** : V-01 à V-10 inclus à la fin de ce document.
+> **Évaluation VULN** : V-01 à V-10 figurent à la fin de ce document.
 
 Ce guide montre comment implémenter un flux de réinitialisation de mot de passe sécurisé — les utilisateurs demandent une réinitialisation, reçoivent un token (généralement par email), et l'utilisent pour définir un nouveau mot de passe.
 
@@ -36,7 +36,7 @@ CREATE TABLE password_resets (
 |---------|--------|------|-------------|
 | `POST` | `/password-reset` | Aucune | Demander une réinitialisation de mot de passe |
 | `GET` | `/password-reset/{token}` | Aucune | Vérifier le statut du token |
-| `POST` | `/password-reset/{token}` | Aucune | Compléter la réinitialisation avec le nouveau mot de passe |
+| `POST` | `/password-reset/{token}` | Aucune | Finaliser la réinitialisation avec le nouveau mot de passe |
 
 ## Prévention de l'énumération d'utilisateurs
 
@@ -54,9 +54,9 @@ $rawToken = bin2hex(random_bytes(32));
 return $this->json->create(['status' => 'pending', 'token' => $rawToken], 202);
 ```
 
-Les emails valides et invalides retournent des réponses 202 identiques. Un attaquant ne peut pas déterminer quels emails sont enregistrés.
+Les demandes portant sur des emails enregistrés ou non retournent des réponses 202 identiques. Un attaquant ne peut pas déterminer quels emails sont enregistrés.
 
-> **Note de production** : Le token est retourné dans la réponse API ici pour la testabilité. En production, envoyer le token uniquement par email — ne jamais l'inclure dans la réponse API.
+> **Note de production** : Le token est retourné dans la réponse API ici pour faciliter les tests. En production, envoyer le token uniquement par email — ne jamais l'inclure dans la réponse API.
 
 ## Stockage du token — SHA-256 uniquement
 
@@ -70,7 +70,7 @@ $this->repo->createReset($user->id, $tokenHash, $expiresAt, $now);
 return $this->json->create(['status' => 'pending', 'token' => $rawToken], 202);
 ```
 
-La base de données stocke uniquement le hash SHA-256. Le token brut est envoyé à l'utilisateur (par email en production) et jamais stocké. Une fuite DB révèle des hashes — inutilisables sans les tokens bruts.
+La base de données stocke uniquement le hash SHA-256. Le token brut est envoyé à l'utilisateur (par email en production) et jamais stocké. Une fuite de la DB ne révèle que des hashes, inutilisables sans les tokens bruts.
 
 ## Validation du token
 
@@ -118,7 +118,7 @@ $this->repo->markUsed($tokenHash, $now);  // définit used_at = $now
 return $this->json->create(['status' => 'completed'], 200);
 ```
 
-Les deux opérations devraient être dans une transaction en production. Si `updatePasswordHash` réussit mais que `markUsed` échoue, le mot de passe est réinitialisé mais le token reste réutilisable.
+En production, les deux opérations devraient être exécutées dans une transaction. Si `updatePasswordHash` réussit mais que `markUsed` échoue, le mot de passe est réinitialisé mais le token reste réutilisable.
 
 ## Validation du mot de passe
 
@@ -138,17 +138,17 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 
 ### V-01 — Énumération d'utilisateurs via le timing/contenu de la réponse de réinitialisation 🛡️ SAFE
 
-**Menace** : L'attaquant envoie des demandes de réinitialisation pour de nombreux emails pour identifier les utilisateurs enregistrés.
+**Menace** : L'attaquant envoie des demandes de réinitialisation pour de nombreux emails afin d'identifier les utilisateurs enregistrés.
 **Défense** : Les emails enregistrés et non enregistrés retournent `202 { "status": "pending" }` avec un corps de réponse et un code de statut identiques. Pas de différence de timing (pas de vérification de hash de mot de passe nécessaire pour la demande de réinitialisation).
-**Résultat** : SAFE — l'énumération est impossible depuis la réponse API.
+**Résultat** : SAFE — l'énumération est impossible à partir de la réponse API.
 
 ---
 
 ### V-02 — Brute force de token 🛡️ SAFE
 
 **Menace** : L'attaquant devine des valeurs de token et les soumet pour réinitialiser n'importe quel compte.
-**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 suppositions/seconde, le brute force prendrait ~10^65 ans. La comparaison de hash SHA-256 prévient les attaques par extension de longueur et les oracles de timing.
-**Résultat** : SAFE — l'entropie de 256 bits est impossible à deviner.
+**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 tentatives/seconde, le brute force prendrait ~10^65 ans. La comparaison de hash SHA-256 prévient les attaques par extension de longueur et les oracles de timing.
+**Résultat** : SAFE — un token de 256 bits d'entropie est impossible à deviner.
 
 ---
 
@@ -172,14 +172,14 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 
 **Menace** : Soumettre `'; DROP TABLE password_resets; --` comme token.
 **Défense** : `hash('sha256', $rawToken)` produit une chaîne hex de 64 caractères quelle que soit l'entrée. Le hash est utilisé dans une requête paramétrée (`WHERE token_hash = ?`). L'injection SQL via le paramètre de chemin est impossible.
-**Résultat** : SAFE — le hachage + la requête paramétrée bloquent doublement l'injection.
+**Résultat** : SAFE — le hachage et la requête paramétrée bloquent chacun l'injection.
 
 ---
 
 ### V-06 — Token stocké en clair en DB 🛡️ SAFE
 
 **Menace** : Une fuite DB expose tous les tokens de réinitialisation actifs ; l'attaquant réinitialise chaque compte.
-**Défense** : La DB stocke uniquement `hash('sha256', $rawToken)`. Les tokens bruts sont retournés aux clients (ou envoyés par email). SHA-256 est à sens unique ; les hashes ne peuvent pas être inversés en tokens bruts sans brute force.
+**Défense** : La DB stocke uniquement `hash('sha256', $rawToken)`. Les tokens bruts sont retournés aux clients (ou envoyés par email). SHA-256 est à sens unique ; il est impossible de retrouver les tokens bruts à partir des hashes sans brute force.
 **Résultat** : SAFE — le stockage de hash SHA-256 protège les tokens au repos.
 
 ---
@@ -194,9 +194,9 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 
 ### V-08 — Prise de contrôle de compte par création de token de réinitialisation dupliqué 🛡️ SAFE
 
-**Menace** : L'attaquant prédit ou entre en collision avec le hash de token d'un autre utilisateur.
-**Défense** : `token_hash TEXT UNIQUE` — les hashes dupliqués sont rejetés par la DB. Avec 256 bits d'entropie, la probabilité de collision est négligeable (borne de l'anniversaire ~2^128 tentatives pour 50% de probabilité de collision).
-**Résultat** : SAFE — contrainte UNIQUE + entropie de 256 bits préviennent la collision.
+**Menace** : L'attaquant prédit le hash de token d'un autre utilisateur ou provoque une collision avec celui-ci.
+**Défense** : `token_hash TEXT UNIQUE` — les hashes dupliqués sont rejetés par la DB. Avec 256 bits d'entropie, la probabilité de collision est négligeable (borne des anniversaires : ~2^128 tentatives pour une probabilité de collision de 50 %).
+**Résultat** : SAFE — la contrainte UNIQUE et l'entropie de 256 bits préviennent les collisions.
 
 ---
 
@@ -211,7 +211,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 ### V-10 — L'endpoint de token révèle quelle étape a échoué (énumération) 🛡️ SAFE
 
 **Menace** : En comparant les réponses 404 vs 409 vs 410, l'attaquant cartographie l'état des tokens de réinitialisation.
-**Défense** : Les codes d'erreur révèlent l'état du cycle de vie du token (non trouvé/expiré/utilisé) mais pas les informations utilisateur. Savoir qu'un token est expiré ou utilisé n'identifie pas le titulaire du compte. La demande de réinitialisation retourne toujours 202 que l'email existe ou non.
+**Défense** : Les codes d'erreur révèlent l'état du cycle de vie du token (non trouvé/expiré/utilisé) mais pas les informations utilisateur. Savoir qu'un token est expiré ou utilisé n'identifie pas le titulaire du compte. La demande de réinitialisation retourne toujours 202, que l'email existe ou non.
 **Résultat** : SAFE — aucune information d'identité utilisateur n'est révélée par les réponses d'état du token.
 
 ---
@@ -232,7 +232,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 | V-10 | État du token révèle les infos utilisateur | 🛡️ SAFE |
 
 **10 SAFE, 0 EXPOSED**
-La prévention de l'énumération d'utilisateurs, l'entropie de token de 256 bits, le stockage de hash SHA-256, le hachage Argon2id des mots de passe et l'usage unique imposé préviennent tous les vecteurs de vulnérabilité testés.
+La prévention de l'énumération d'utilisateurs, l'entropie de token de 256 bits, le stockage de hash SHA-256, le hachage Argon2id des mots de passe et l'usage unique imposé bloquent tous les vecteurs d'attaque testés.
 
 ---
 
@@ -242,10 +242,10 @@ La prévention de l'énumération d'utilisateurs, l'entropie de token de 256 bit
 |---|---|
 | Retourner 404 pour email non enregistré, 202 pour enregistré | Énumération d'utilisateurs — l'attaquant cartographie les comptes enregistrés |
 | Stocker le token brut en DB | Une fuite DB expose tous les tokens de réinitialisation actifs ; prise de contrôle de compte massive |
-| Envoyer le token dans le corps de la réponse HTTP (production) | Token intercepté par les logs du navigateur, proxies ou JS ; envoyer uniquement par email |
+| Envoyer le token dans le corps de la réponse HTTP (production) | Le token peut fuiter via les logs du navigateur, les proxies ou du JS ; envoyer uniquement par email |
 | Pas d'expiration sur les tokens de réinitialisation | Les anciens tokens restent valides indéfiniment ; les tokens volés restent utilisables des mois plus tard |
 | Permettre la réutilisation du token après la réinitialisation du mot de passe | Attaque par replay de token après interception d'email |
 | Pas de longueur minimale de mot de passe | Les utilisateurs définissent `aa` comme nouveau mot de passe |
-| Retourner 200 pour GET `/password-reset/{token}` sur token utilisé | Le client ne peut pas distinguer valide de déjà utilisé |
+| Retourner 200 pour GET `/password-reset/{token}` sur token utilisé | Le client ne peut pas distinguer un token valide d'un token déjà utilisé |
 | Utiliser MD5/SHA-1 pour le hash de token | Des tables arc-en-ciel précalculées existent ; utiliser SHA-256 ou mieux |
-| Pas de transaction pour `updatePasswordHash` + `markUsed` | Condition de course : mot de passe mis à jour mais le token reste réutilisable |
+| Pas de transaction pour `updatePasswordHash` + `markUsed` | Échec partiel : le mot de passe est mis à jour, mais le token reste réutilisable |

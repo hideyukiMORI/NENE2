@@ -1,12 +1,12 @@
 # How-to : Pattern de token de rafraîchissement
 
-> **Référence FT** : FT281 (`NENE2-FT/refreshlog`) — Pattern de token de rafraîchissement : token d'accès de courte durée (JWT 5 min) + token de rafraîchissement de longue durée (7 jours), stockage de hash SHA-256, rotation de token à l'utilisation, détection d'attaque par rejeu (token révoqué → révoquer tout), déconnexion retourne toujours 204, 15 tests / 63 assertions PASS.
+> **Référence FT** : FT281 (`NENE2-FT/refreshlog`) — Pattern de token de rafraîchissement : token d'accès de courte durée (JWT 5 min) + token de rafraîchissement de longue durée (7 jours), stockage de hash SHA-256, rotation de token à l'utilisation, détection d'attaque par rejeu (token révoqué → révoquer tout), déconnexion retournant toujours 204, 15 tests / 63 assertions PASS.
 
 Ce guide montre comment implémenter le pattern de token de rafraîchissement — des tokens d'accès de courte durée pour la sécurité, des tokens de rafraîchissement pour la continuité de session.
 
 ## Pourquoi c'est important
 
-Les JWTs sont sans état. Une fois émis, ils ne peuvent pas être révoqués jusqu'à leur expiration. Une TTL de 5 minutes limite l'exposition si un token est volé. Les tokens de rafraîchissement étendent les sessions sans invites de mot de passe répétées, et peuvent faire l'objet d'une rotation (révocation et réémission) à chaque utilisation pour détecter les vols.
+Les JWT sont sans état. Une fois émis, ils ne peuvent pas être révoqués et restent valides jusqu'à leur expiration. Un TTL de 5 minutes limite l'exposition si un token est volé. Les tokens de rafraîchissement prolongent les sessions sans redemander le mot de passe, et peuvent faire l'objet d'une rotation (révocation et réémission) à chaque utilisation pour détecter les vols.
 
 ## Schéma
 
@@ -39,7 +39,7 @@ private const int ACCESS_TOKEN_TTL_SECONDS = 300; // 5 minutes — courte pour l
 // Tokens de rafraîchissement : 7 jours (RefreshTokenRepository::TTL_DAYS)
 ```
 
-Les tokens d'accès courts limitent l'exposition si volés. Les tokens de rafraîchissement longs permettent aux utilisateurs de rester connectés entre les sessions sans ressaisir les mots de passe.
+Les tokens d'accès de courte durée limitent l'exposition en cas de vol. Les tokens de rafraîchissement de longue durée permettent aux utilisateurs de rester connectés entre les sessions sans ressaisir les mots de passe.
 
 ## Émission de la paire de tokens
 
@@ -95,7 +95,7 @@ $this->refreshTokens->revoke($stored->id);      // révoquer l'ancien
 return $this->json->create($this->issueTokenPair($user));  // émettre une nouvelle paire
 ```
 
-Chaque rafraîchissement effectue une rotation du token. L'ancien token devient immédiatement invalide, donc un token de rafraîchissement volé ne peut être utilisé qu'une seule fois avant que la rotation l'invalide.
+Chaque rafraîchissement effectue une rotation du token. L'ancien token devient immédiatement invalide, donc un token de rafraîchissement volé ne peut être utilisé qu'une seule fois avant que la rotation ne l'invalide.
 
 ## Détection d'attaque par rejeu
 
@@ -111,7 +111,7 @@ if ($stored === null || !$stored->isValid()) {
 }
 ```
 
-Si un attaquant vole un token de rafraîchissement, l'utilise, et que le client légitime essaie ensuite de l'utiliser (maintenant révoqué) — le système détecte cela et révoque toutes les sessions de l'utilisateur, forçant une re-authentification.
+Si un attaquant vole et utilise un token de rafraîchissement, et que le client légitime tente ensuite d'utiliser ce même token (désormais révoqué), le système détecte la réutilisation et révoque toutes les sessions de l'utilisateur, ce qui l'oblige à se réauthentifier.
 
 ## La déconnexion retourne toujours 204
 
@@ -165,9 +165,9 @@ La révocation et l'expiration sont toutes deux vérifiées. Les tokens expirés
 |---|---|
 | Stocker le token de rafraîchissement brut en DB | Une fuite DB expose toutes les sessions actives |
 | Utiliser la suppression physique à la révocation | Impossible de détecter les attaques par rejeu (besoin de `revoked = 1` pour savoir que le token existait) |
-| TTL de token d'accès longue (heures/jours) | Un token volé fournit un accès à long terme ; annule l'utilité des tokens de rafraîchissement |
+| TTL de token d'accès long (heures/jours) | Un token volé fournit un accès à long terme ; annule l'utilité des tokens de rafraîchissement |
 | Retourner 401 à la déconnexion avec token invalide | L'attaquant peut sonder si un token est encore valide |
 | Pas de `jti` dans le token d'accès | Impossible de suivre les tokens individuels pour les listes de révocation futures |
-| Token unique (accès seul, pas de rafraîchissement) | L'utilisateur doit se re-authentifier toutes les 5 minutes, ou utiliser des TTL dangereusement longues |
+| Token unique (accès seul, pas de rafraîchissement) | L'utilisateur doit se re-authentifier toutes les 5 minutes, ou le token d'accès doit avoir un TTL dangereusement long |
 | MD5 ou SHA-1 pour le hash de token | Hash faible ; utiliser SHA-256 ou mieux |
 | Pas d'expiration sur les tokens de rafraîchissement | Les tokens de rafraîchissement vivent indéfiniment ; un token volé fournit un accès indéfini |

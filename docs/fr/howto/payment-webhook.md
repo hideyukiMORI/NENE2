@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 Ce guide explique comment implémenter une API de réception de Webhook de paiement avec NENE2.
-Il fournit la vérification de signature HMAC-SHA256, le traitement idempotent (contrainte UNIQUE event_id) et les gardes de transition d'état.
+Il fournit la vérification de signature HMAC-SHA256, le traitement idempotent (contrainte UNIQUE sur event_id) et les gardes de transition d'état.
 
 ---
 
@@ -51,7 +51,7 @@ CREATE TABLE webhook_events (
                  ↘ failed
 ```
 
-Géré avec une table de transitions :
+Les transitions sont gérées avec une table :
 
 ```php
 private const array VALID_TRANSITIONS = [
@@ -83,11 +83,11 @@ private function verifySignature(string $body, string $header): bool
 }
 ```
 
-Comparer à temps constant avec `hash_equals()`. `===` et `strcmp()` se terminent tôt et sont donc vulnérables.
+Comparer à temps constant avec `hash_equals()`. `===` et `strcmp()` s'arrêtent dès la première différence et sont donc vulnérables.
 
 ### Traitement idempotent
 
-Les fournisseurs de Webhook réessaient. Dédupliquer avec `event_id` :
+Les fournisseurs de Webhook renvoient les événements en cas d'échec. Dédupliquer avec `event_id` :
 
 ```php
 // Vérifier avant traitement
@@ -109,7 +109,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 5. Retourner 200 processed
 ```
 
-**Effectuer la vérification de signature en premier** pour empêcher les attaquants de contaminer la table event_id.
+**Effectuer la vérification de signature en premier** pour empêcher les attaquants de polluer la table des event_id.
 
 ### Retourner 200 pour les types d'événements inconnus
 

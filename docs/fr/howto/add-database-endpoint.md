@@ -49,7 +49,7 @@ final readonly class Product
 }
 ```
 
-`readonly` signifie que les propriétés sont définies une fois dans le constructeur et ne peuvent pas changer — équivalent à un objet gelé en JavaScript ou une dataclass avec `frozen=True` en Python.
+`readonly` signifie que les propriétés sont définies une seule fois dans le constructeur et ne peuvent plus changer — équivalent à un objet gelé en JavaScript ou à une dataclass avec `frozen=True` en Python.
 
 ### 2 — Définir l'interface repository
 
@@ -130,11 +130,11 @@ final readonly class PdoProductRepository implements ProductRepositoryInterface
 }
 ```
 
-Tout le SQL se trouve ici. Rien à l'extérieur de cette classe n'a besoin de savoir quelle base de données ou syntaxe de requête est utilisée.
+Tout le SQL se trouve ici. Rien à l'extérieur de cette classe n'a besoin de savoir quelle base de données ou quelle syntaxe de requête est utilisée.
 
 ### 5 — Câbler dans le contrôleur frontal
 
-Dans `public/index.php`, connectez les pièces et enregistrez la route :
+Dans `public/index.php`, assemblez les éléments et enregistrez la route :
 
 ```php
 <?php
@@ -190,7 +190,7 @@ $app = (new RuntimeApplicationFactory(
 ```
 
 > **Note pour la production** : Pour les applications plus grandes, déplacez le câblage dans un service provider
-> et injectez des objets de config typés plutôt que des chaînes de connexion PDO brutes.
+> et injectez des objets de configuration typés plutôt que des chaînes de connexion PDO brutes.
 > Voir `src/DependencyInjection/` et `docs/development/domain-layer.md` pour le pattern complet.
 
 ---
@@ -225,7 +225,7 @@ C'est le même principe que lorsqu'on mocke un service dans Jest ou qu'on utilis
 
 ## Structure des répertoires
 
-En suivant ce pattern, votre projet évoluera vers :
+En suivant ce pattern, votre projet prendra la forme suivante :
 
 ```
 src/
@@ -238,14 +238,14 @@ public/
   index.php                        ← câblage + routes
 ```
 
-Chaque ressource obtient son propre répertoire. Gardez le handler mince et le use case centré sur une opération.
+Chaque ressource a son propre répertoire. Gardez le handler mince et le use case centré sur une opération.
 
 ---
 
 ## Lever une erreur de validation depuis un handler
 
 Quand un handler doit rejeter une requête parce qu'une valeur de champ est hors limites ou
-viole une règle métier, lancez `ValidationException`. `ErrorHandlerMiddleware` la transforme
+viole une règle métier, levez `ValidationException`. `ErrorHandlerMiddleware` la transforme
 automatiquement en une réponse `422 validation-failed` Problem Details.
 
 ```php
@@ -274,7 +274,7 @@ Avec `DB_ADAPTER=sqlite`, le fichier `.db` est créé automatiquement, mais le s
 
 ### Approche A — script `composer db:init` (recommandée)
 
-Créer `database/schema.sql` :
+Créez `database/schema.sql` :
 
 ```sql
 CREATE TABLE IF NOT EXISTS products (
@@ -284,7 +284,7 @@ CREATE TABLE IF NOT EXISTS products (
 );
 ```
 
-Ajouter un script dans `composer.json` :
+Ajoutez un script dans `composer.json` :
 
 ```json
 {
@@ -294,7 +294,7 @@ Ajouter un script dans `composer.json` :
 }
 ```
 
-Exécuter une fois avant de démarrer le serveur :
+Exécutez-le une fois avant de démarrer le serveur :
 
 ```bash
 DB_NAME=./myapp.db composer db:init
@@ -302,7 +302,7 @@ DB_NAME=./myapp.db composer db:init
 
 ### Approche B — auto-initialisation dans le contrôleur frontal
 
-Pour les petits projets, vérifier l'existence du fichier dans `public_html/index.php` :
+Pour les petits projets, vérifiez dans `public_html/index.php`, avant de créer l'application, si le fichier de base de données existe :
 
 ```php
 // Appliquer le schéma SQLite automatiquement au premier démarrage.
@@ -322,4 +322,4 @@ if ($dbFile !== ':memory:' && !file_exists($dbFile)) {
 
 - Ajouter la documentation OpenAPI pour votre endpoint : voir `docs/development/endpoint-scaffold.md`
 - Ajouter des migrations de base de données : voir `docs/development/test-database-strategy.md`
-- Voir l'exemple Note intégré de NENE2 comme référence : `src/Example/Note/`
+- Consulter, comme référence, l'exemple Note intégré à NENE2 : `src/Example/Note/`

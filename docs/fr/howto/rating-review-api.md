@@ -19,7 +19,7 @@ CREATE TABLE ratings (
 );
 ```
 
-`UNIQUE(item_id, rater_id)` impose une évaluation par évaluateur par élément. `item_id` et `rater_id` sont des identifiants de chaîne opaques — aucune contrainte de clé étrangère requise.
+`UNIQUE(item_id, rater_id)` impose une seule évaluation par évaluateur et par élément. `item_id` et `rater_id` sont des identifiants opaques sous forme de chaînes — aucune contrainte de clé étrangère requise.
 
 ## Endpoints
 
@@ -76,7 +76,7 @@ GET /items/product-1/ratings
 }
 ```
 
-Les évaluations sont scopées à l'élément — les évaluations de `product-2` n'apparaissent jamais dans la liste de `product-1`.
+Les évaluations sont limitées à l'élément — les évaluations de `product-2` n'apparaissent jamais dans la liste de `product-1`.
 
 ## Résumé avec distribution
 
@@ -96,7 +96,7 @@ GET /items/product-2/ratings/summary
 → 200  {"count": 0, "average": 0.0, "distribution": {"1":0,"2":0,"3":0,"4":0,"5":0}}
 ```
 
-`distribution` retourne toujours les cinq clés même quand les comptes sont zéro — les clients peuvent afficher des barres d'étoiles sans vérifications null.
+`distribution` retourne toujours les cinq clés même quand les compteurs sont à zéro — les clients peuvent afficher des barres d'étoiles sans vérifier la présence de null.
 
 ## Obtenir une évaluation individuelle
 
@@ -118,7 +118,7 @@ DELETE /items/product-1/ratings/nobody
 → 404
 ```
 
-Après suppression, le résumé se recalcule immédiatement à la prochaine requête.
+Après suppression, le résumé est recalculé à la requête suivante.
 
 ```php
 // Avant : alice(5) + bob(1), average=3.0
@@ -135,36 +135,36 @@ GET /items/product-1/ratings/summary
 
 ### V-01 — Usurpation d'évaluation (IDOR sur raterId) ⚠️ EXPOSED
 
-**Risque** : N'importe quel client peut soumettre ou supprimer une évaluation en utilisant n'importe quel `raterId` de chemin.
-**Résultat** : EXPOSED — `raterId` dans l'URL n'est pas validé contre un acteur authentifié. Un attaquant peut publier un avis 1 étoile en tant que `raterId: "concurrent"` ou supprimer l'avis d'un autre utilisateur. Atténuation : authentifier l'évaluateur (session, JWT ou en-tête `X-User-Id`) et rejeter les requêtes où l'identité authentifiée ne correspond pas au `raterId` du chemin.
+**Risque** : N'importe quel client peut soumettre ou supprimer une évaluation en indiquant n'importe quel `raterId` dans le chemin.
+**Résultat** : EXPOSED — `raterId` dans l'URL n'est pas comparé à l'identité d'un acteur authentifié. Un attaquant peut publier un avis 1 étoile en tant que `raterId: "concurrent"` ou supprimer l'avis d'un autre utilisateur. Atténuation : authentifier l'évaluateur (session, JWT ou en-tête `X-User-Id`) et rejeter les requêtes où l'identité authentifiée ne correspond pas au `raterId` du chemin.
 
 ---
 
 ### V-02 — Contournement de plage de score 🛡️ SAFE
 
 **Risque** : L'attaquant soumet `score: 0` ou `score: 6` pour produire des données invalides ou biaiser les moyennes.
-**Résultat** : SAFE — Le score est validé à `[1, 5]` avant toute écriture DB. Les valeurs hors plage retournent 422. Le `CHECK (score BETWEEN 1 AND 5)` au niveau DB fournit une garde secondaire.
+**Résultat** : SAFE — Le score doit être compris dans `[1, 5]`, ce qui est vérifié avant toute écriture DB. Les valeurs hors plage retournent 422. Le `CHECK (score BETWEEN 1 AND 5)` au niveau DB fournit une garde secondaire.
 
 ---
 
 ### V-03 — Empoisonnement de moyenne via de fausses évaluations en masse ⚠️ EXPOSED
 
-**Risque** : L'attaquant enregistre des milliers d'ID utilisateurs et soumet des évaluations 1 étoile pour faire chuter la moyenne d'un produit.
-**Résultat** : EXPOSED — Pas de limitation de débit ni de vérification de compte appliquées à l'endpoint d'évaluation. Atténuation : exiger une ancienneté minimale du compte / la vérification email avant d'évaluer ; appliquer des limites de débit par IP et par utilisateur ; détecter les anomalies statistiques (burst soudain de scores bas).
+**Risque** : L'attaquant enregistre des milliers d'ID utilisateur et soumet des évaluations 1 étoile pour faire chuter la moyenne d'un produit.
+**Résultat** : EXPOSED — Aucune limitation de débit ni vérification de compte n'est appliquée à l'endpoint d'évaluation. Atténuation : exiger une ancienneté minimale du compte / la vérification email avant d'évaluer ; appliquer des limites de débit par IP et par utilisateur ; détecter les anomalies statistiques (burst soudain de scores bas).
 
 ---
 
 ### V-04 — XSS via le texte de l'avis ✅ SAFE
 
 **Risque** : L'attaquant stocke `<script>alert(1)</script>` dans `review` pour exécuter JavaScript sur les clients qui affichent l'avis en HTML.
-**Résultat** : SAFE — L'API retourne `application/json`. L'encodage JSON échappe les caractères spéciaux HTML (`<`, `>`, `&`). Tant que les clients analysent et affichent la valeur JSON comme texte (pas `innerHTML`), le XSS stocké est prévenu. L'encodage HTML côté serveur comme couche supplémentaire est recommandé.
+**Résultat** : SAFE — L'API retourne `application/json`. L'encodage JSON échappe les caractères spéciaux HTML (`<`, `>`, `&`). Tant que les clients analysent et affichent la valeur JSON comme texte (pas `innerHTML`), le XSS stocké est évité. L'encodage HTML côté serveur comme couche supplémentaire est recommandé.
 
 ---
 
 ### V-05 — Injection SQL via itemId / raterId 🛡️ SAFE
 
 **Risque** : L'attaquant envoie `item_id = "x' OR '1'='1"` ou `rater_id = "'; DROP TABLE ratings--"` pour manipuler la requête.
-**Résultat** : SAFE — Toutes les requêtes utilisent des instructions paramétrées (placeholders `?`). Les segments de chemin sont passés comme valeurs bind, jamais interpolés dans les chaînes SQL.
+**Résultat** : SAFE — Toutes les requêtes utilisent des instructions paramétrées (placeholders `?`). Les segments de chemin sont passés comme valeurs liées, jamais interpolés dans les chaînes SQL.
 
 ---
 
@@ -178,14 +178,14 @@ GET /items/product-1/ratings/summary
 ### V-07 — Troncature d'entier dans la moyenne du résumé 🛡️ SAFE
 
 **Risque** : Faire la moyenne de 3 évaluations (5+3+4=12, 12/3=4.0) pourrait perdre de la précision sur certains moteurs DB.
-**Résultat** : SAFE — `AVG()` dans SQLite retourne un float. PHP caste le résultat en `float` avant l'encodage. La troncature de style `(int)(5+3)/2` n'est pas utilisée.
+**Résultat** : SAFE — `AVG()` dans SQLite retourne un float. PHP caste le résultat en `float` avant l'encodage. Aucune troncature du type `(int)(5+3)/2` n'est utilisée.
 
 ---
 
 ### V-08 — Clés manquantes dans la distribution (crash client) 🛡️ SAFE
 
-**Risque** : Si `distribution` omet les clés pour les scores avec zéro évaluations, les clients qui accèdent à `distribution[1]` plantent avec `undefined`.
-**Résultat** : SAFE — L'API retourne toujours les cinq clés (`1`–`5`) initialisées à `0`. Les clients n'ont pas besoin de vérifications null défensives.
+**Risque** : Si `distribution` omet les clés pour les scores sans aucune évaluation, les clients qui accèdent à `distribution[1]` obtiennent `undefined` et peuvent planter.
+**Résultat** : SAFE — L'API retourne toujours les cinq clés (`1`–`5`) initialisées à `0`. Les clients n'ont pas besoin de vérifier défensivement la présence de null.
 
 ---
 
@@ -228,7 +228,7 @@ GET /items/product-1/ratings/summary
 |---|---|
 | Faire confiance à `raterId` du chemin sans authentification | N'importe quel client peut évaluer ou supprimer en tant que n'importe quel utilisateur |
 | Pas de `max_length` sur le texte de l'avis | Bombe de stockage — une seule requête écrit des gigaoctets dans la DB |
-| Retourner `null` pour les clés de distribution avec un compte zéro | Le code client qui accède à `distribution[2]` plante |
-| Recalculer la moyenne en PHP avec `array_sum` | Arithmétique float avec perte sur de grands ensembles ; laisser la DB faire `AVG()` |
+| Retourner `null` pour les clés de distribution dont le compteur est à zéro | Le code client qui accède à `distribution[2]` plante |
+| Recalculer la moyenne en PHP avec `array_sum` | Perte de précision en virgule flottante sur de grands jeux de données ; laisser la DB faire `AVG()` |
 | Pas de limite de débit par utilisateur | Les faux comptes en masse empoisonnent les moyennes de produits |
 | Utiliser `SELECT * FROM ratings` sans `WHERE item_id` | Fuite de données inter-éléments |

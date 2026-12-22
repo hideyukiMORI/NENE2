@@ -22,7 +22,7 @@ Les objets PSR-7 sont des value objects immuables. Un handler qui accepte `Serve
 
 ## Pourquoi des messages immuables ?
 
-Les messages PSR-7 sont immuables : `withHeader()`, `withBody()` et méthodes similaires retournent une nouvelle instance au lieu de muter l'existante. Cela élimine une classe de bugs où un middleware modifie silencieusement une requête qu'un handler ultérieur inspecte.
+Les messages PSR-7 sont immuables : `withHeader()`, `withBody()` et les méthodes similaires retournent une nouvelle instance au lieu de modifier l'instance existante. Cela élimine une classe de bugs où un middleware modifie silencieusement une requête qu'un handler ultérieur inspecte.
 
 ```php
 // Chaque middleware reçoit une copie propre — l'originale est inchangée
@@ -42,13 +42,13 @@ public function process(
 
 Cela signifie :
 
-- Tout middleware PSR-15 peut s'intégrer dans tout pipeline PSR-15.
+- Tout middleware PSR-15 peut s'intégrer dans n'importe quel pipeline PSR-15.
 - L'ordre du pipeline est du code explicite, pas un cycle de vie de framework caché.
-- Tester un middleware unitairement nécessite seulement un mock `RequestHandlerInterface`, pas un serveur en cours d'exécution.
+- Tester un middleware unitairement nécessite seulement un mock de `RequestHandlerInterface`, pas un serveur en cours d'exécution.
 
 ## Choix du package concret
 
-NENE2 utilise **Nyholm PSR-7** pour les objets de message et **Relay** pour le dispatcher de middleware (voir ADR 0001). Ce sont des packages légers qui implémentent les standards sans ajouter d'API spécifiques au framework.
+NENE2 utilise **Nyholm PSR-7** pour les objets de message et **Relay** pour le dispatcher de middleware (voir ADR 0001). Ce sont des paquets légers qui implémentent les standards sans y ajouter d'API propres à un framework.
 
 ## Compromis
 

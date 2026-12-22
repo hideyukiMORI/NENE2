@@ -1,6 +1,6 @@
 # Verrouillage optimiste
 
-Le verrouillage optimiste prévient le **problème de mise à jour perdue** — quand deux écrivains concurrents lisent tous les deux le même enregistrement, font des modifications indépendantes, et le second écrivain écrase silencieusement les changements du premier.
+Le verrouillage optimiste prévient le **problème de mise à jour perdue** — qui survient lorsque deux écrivains concurrents lisent le même enregistrement et y apportent des modifications indépendantes, et que le second écrase silencieusement les changements du premier.
 
 Utilisez le verrouillage optimiste quand :
 - Les conflits sont rares (la plupart des mises à jour réussissent)
@@ -25,7 +25,7 @@ temps | Écrivain A              | Écrivain B
       |                        | ← version: 1, 200 OK  ← Le titre de A est PERDU
 ```
 
-L'écrivain B écrase le changement de titre de l'écrivain A parce qu'aucun des deux n'a vérifié la modification concurrente.
+L'écrivain B écrase le changement de titre de l'écrivain A parce qu'aucun des deux n'a vérifié s'il y avait eu une modification concurrente.
 
 ## Schéma
 
@@ -83,7 +83,7 @@ $this->executor->execute('UPDATE ... SET version = ? ...', [$newVersion, $id, $e
 $this->executor->execute('UPDATE ... SET version = version + 1 ...', [$id, $expectedVersion]);
 ```
 
-La vérification `WHERE version = $expectedVersion` est le garde-fou ; `version = version + 1` garantit que la nouvelle valeur dépasse d'exactement une unité celle qui l'a franchi.
+La vérification `WHERE version = $expectedVersion` est le garde-fou ; `version = version + 1` garantit que la nouvelle valeur est exactement supérieure de 1 à la version qui a passé cette vérification.
 
 ## Intégration dans le Controller
 
@@ -138,7 +138,7 @@ Inclure `current_version` dans la réponse 409 permet au client de réessayer sa
 
 ## Payload de réponse
 
-Toujours inclure `version` dans chaque réponse pour que les clients aient toujours la dernière valeur :
+Incluez `version` dans chaque réponse pour que les clients aient toujours la dernière valeur :
 
 ```php
 /** @return array<string, mixed> */
@@ -158,20 +158,20 @@ private function serialize(Article $article): array
 
 | | Optimiste | Pessimiste |
 |---|---|---|
-| Mécanisme | `WHERE version = ?` + vérification 0 lignes | `SELECT ... FOR UPDATE` |
+| Mécanisme | `WHERE version = ?` + vérification du cas 0 ligne | `SELECT ... FOR UPDATE` |
 | Blocage en lecture | Aucun | Bloque les autres lecteurs |
-| Taux de conflit | Faible (la plupart des mises à jour réussissent) | Élevé (la contention est acceptable) |
-| Coût de réessai | Le client réessaie sur 409 | Attend la libération du verrou |
+| Taux de conflit adapté | Faible (la plupart des mises à jour réussissent) | Élevé (la contention est acceptable) |
+| Coût de réessai | Le client réessaie en cas de 409 | Attend la libération du verrou |
 | Support SQLite | ✅ | ❌ (non supporté) |
-| Idéal pour | Conflits rares, réessais pilotés par UX | Haute contention, opérations devant réussir |
+| Idéal pour | Conflits rares, réessais pilotés par l'interface utilisateur | Haute contention, opérations qui doivent impérativement réussir |
 
 ## Liste de vérification pour la revue de code
 
 - [ ] UPDATE inclut `AND version = ?` dans la clause WHERE
 - [ ] La valeur de retour de `execute()` (lignes affectées) est vérifiée — 0 signifie conflit ou non trouvé
-- [ ] Le cas 0 lignes distingue "non trouvé" de "conflit de version" (`findById` supplémentaire sur le chemin de conflit)
+- [ ] Le traitement du cas 0 ligne distingue "non trouvé" de "conflit de version" (`findById` supplémentaire sur le chemin de conflit)
 - [ ] `version = version + 1` est calculé en SQL, pas dans le code PHP applicatif
 - [ ] Chaque payload de réponse inclut `version` pour que le client ait toujours la dernière valeur
-- [ ] La réponse 409 inclut `current_version` pour le réessai client sans GET supplémentaire
+- [ ] La réponse 409 inclut `current_version` pour que le client puisse réessayer sans GET supplémentaire
 - [ ] `version` dans le corps de la requête est validé comme `int`, pas `string` (vérification `is_int()`)
 - [ ] Les tests couvrent : mise à jour réussie, mises à jour successives, conflit concurrent, réessai après conflit, 404, version manquante

@@ -45,7 +45,7 @@ CREATE TABLE purchases (
 );
 ```
 
-`UNIQUE (sale_id, user_id)` empêche un utilisateur d'acheter la même vente deux fois, même sous des requêtes concurrentes.
+`UNIQUE (sale_id, user_id)` empêche un utilisateur d'acheter deux fois dans la même vente, même en cas de requêtes concurrentes.
 
 ---
 
@@ -63,7 +63,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-Stocker `starts_at` / `ends_at` comme chaînes ISO 8601. La comparaison de chaînes fonctionne correctement pour ISO 8601 car le format est ordonné lexicographiquement.
+Stocker `starts_at` / `ends_at` sous forme de chaînes ISO 8601. La comparaison de chaînes fonctionne correctement pour ISO 8601 car l'ordre lexicographique de ce format correspond à l'ordre chronologique.
 
 ---
 
@@ -93,13 +93,13 @@ if ($purchased >= $sale['quantity']) {
 }
 ```
 
-`remaining` est dérivé au moment de la lecture : `$sale['quantity'] - $purchased`. Limiter à `max(0, $remaining)` pour éviter l'affichage négatif.
+`remaining` est dérivé au moment de la lecture : `$sale['quantity'] - $purchased`. Le borner avec `max(0, $remaining)` pour éviter d'afficher un nombre négatif.
 
 ---
 
 ## Un achat par utilisateur — contrainte UNIQUE
 
-`UNIQUE (sale_id, user_id)` empêche les doublons au niveau DB. `DatabaseConstraintException` mappe vers 409 :
+`UNIQUE (sale_id, user_id)` empêche les doublons au niveau DB. `DatabaseConstraintException` est convertie en 409 :
 
 ```php
 public function purchase(int $saleId, int $userId, string $now): bool
@@ -162,7 +162,7 @@ Les 12 tests d'attaque passent.
 |-------|------------|
 | Une colonne `remaining` mutable dérive en cas d'accès concurrents | Compter depuis la table `purchases`, dériver `remaining` au moment de la lecture |
 | Autoriser quantity=0 via l'API | Valider `$quantity > 0` dans le gestionnaire ; aussi `CHECK (quantity > 0)` dans le schéma |
-| Le prix négatif passe à travers | Valider `$price >= 0` ; aussi `CHECK (price >= 0)` dans le schéma |
-| L'utilisateur achète la même vente deux fois | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
+| Un prix négatif échappe à la validation | Valider `$price >= 0` ; aussi `CHECK (price >= 0)` dans le schéma |
+| L'utilisateur achète deux fois dans la même vente | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
 | Comparaison temporelle sur des chaînes non-ISO | Utiliser ISO 8601 (ex. `date('c')`) — l'ordre lexicographique est correct |
 | `ends_at` antérieur à `starts_at` | Valider `$starts_at < $ends_at` avant INSERT |

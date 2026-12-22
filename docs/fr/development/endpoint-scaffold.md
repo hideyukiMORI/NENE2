@@ -10,7 +10,7 @@ Un endpoint n'est complet que lorsque son comportement est visible dans tous les
 
 - Route runtime et handler
 - Chemin OpenAPI, schéma de réponse et exemples
-- Tests runtime ou handler
+- Tests du runtime ou des handlers
 - Tests de contrat via `docs/openapi/openapi.yaml`
 - Mise à jour du catalogue MCP si l'endpoint devient un outil
 - Mise à jour de la documentation si l'endpoint modifie les politiques ou workflows du projet
@@ -18,12 +18,12 @@ Un endpoint n'est complet que lorsque son comportement est visible dans tous les
 ## Procédure standard
 
 1. Créer ou réutiliser une Issue GitHub ciblée.
-2. Ajouter ou mettre à jour la route runtime à la plus petite frontière de handler appropriée.
+2. Ajouter ou mettre à jour la route runtime dans la frontière de handler appropriée la plus restreinte.
 3. Ajouter le chemin OpenAPI avec `operationId`, exemples, schéma de succès et réponses Problem Details.
 4. Ajouter ou mettre à jour les tests proches du comportement.
 5. Exécuter d'abord les tests ciblés, puis `docker compose run --rm app composer check`.
 6. Si l'endpoint est accessible via Docker, exécuter un smoke check HTTP local.
-7. Mettre à jour `nene-origin/internal-docs/nene2/todo/current.md`, les documents de milestone et le catalogue MCP uniquement si le travail actuel est impacté.
+7. Mettre à jour `nene-origin/internal-docs/nene2/todo/current.md`, les documents de jalon ou le catalogue MCP uniquement si l'endpoint a une incidence sur les travaux en cours.
 
 ## Route runtime
 
@@ -44,11 +44,11 @@ Réponse retournée :
 }
 ```
 
-Cet endpoint existe pour pratiquer le workflow. À mesure que le comportement s'enrichit, les endpoints applicatifs doivent migrer vers des handlers fins qui délèguent aux cas d'utilisation.
+Cet endpoint sert à mettre le workflow à l'épreuve. À mesure que le comportement s'enrichit, les endpoints applicatifs doivent migrer vers des handlers fins qui délèguent aux cas d'utilisation. Voir `docs/development/domain-layer.md` pour le pattern UseCase → Repository → Handler.
 
 ### Paramètres de chemin
 
-Le routeur stocke les paramètres de chemin correspondants dans un tableau nommé sous `Router::PARAMETERS_ATTRIBUTE` — ils ne sont pas définis comme des attributs PSR-7 individuels.
+Le routeur stocke les paramètres de chemin capturés dans un tableau associatif, sous `Router::PARAMETERS_ATTRIBUTE` — ils ne sont **pas** définis comme des attributs individuels de la requête PSR-7.
 
 ```php
 use Nene2\Routing\Router;
@@ -61,7 +61,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 });
 ```
 
-Écrire `$request->getAttribute('id')` retourne `null`. Lisez toujours depuis `Router::PARAMETERS_ATTRIBUTE`.
+Un appel à `$request->getAttribute('id')` retourne `null`. Lisez toujours depuis `Router::PARAMETERS_ATTRIBUTE`. Voir `src/Example/Note/GetNoteByIdHandler.php` pour un exemple d'utilisation complet.
 
 ## Exigences OpenAPI
 
@@ -100,16 +100,16 @@ curl -i http://localhost:8200/examples/ping
 Si un nouvel endpoint devient un outil MCP :
 
 1. Ajouter d'abord l'opération OpenAPI.
-2. Ajouter une entrée read-only dans `docs/mcp/tools.json` uniquement si l'outil peut appeler la frontière API publique en toute sécurité.
+2. Ajouter une entrée pour un outil en lecture seule dans `docs/mcp/tools.json` uniquement si l'outil peut appeler la frontière API publique en toute sécurité.
 3. Exécuter `docker compose run --rm app composer mcp`.
-4. Les outils de mutation, admin et destructifs restent hors périmètre jusqu'à ce que l'authentification, l'autorisation et le comportement d'audit soient documentés et implémentés.
+4. Laisser hors périmètre les outils de mutation, d'administration et destructifs jusqu'à ce que l'authentification, l'autorisation et le comportement d'audit soient documentés et implémentés.
 
 ## Non-objectifs
 
 - Générer automatiquement des fichiers d'endpoint avant que le workflow manuel ait prouvé son utilité.
 - Cacher le comportement des routes avec une détection magique de contrôleurs.
 - Mettre à jour le catalogue MCP pour tous les endpoints par défaut.
-- Exiger la validation OpenAPI runtime avant que les patterns de routes et schémas soient stables.
+- Exiger la validation OpenAPI à l'exécution avant que les patterns de routes et de schémas soient stables.
 
 ## Documentation associée
 
@@ -117,5 +117,5 @@ Si un nouvel endpoint devient un outil MCP :
 - OpenAPI : `docs/openapi/openapi.yaml`
 - Tests de contrat runtime : `tests/OpenApi/RuntimeContractTest.php`
 - Politique de validation des requêtes : `docs/development/request-validation.md`
-- Politique de couche domaine : `docs/development/domain-layer.md`
+- Politique de la couche domaine : `docs/development/domain-layer.md`
 - Politique des outils MCP : `docs/integrations/mcp-tools.md`

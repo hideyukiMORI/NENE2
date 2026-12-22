@@ -50,7 +50,7 @@ public function pin(int $userId, int $articleId, string $now): bool
 }
 ```
 
-Retour `true` → 201 Created, `false` → 200 OK (l'appelant décide du statut).
+Valeur de retour : `true` → 201 Created, `false` → 200 OK (l'appelant décide du statut).
 
 ## Cohérence de position après dés-épinglage
 
@@ -68,7 +68,7 @@ public function unpin(int $userId, int $articleId): bool
 }
 ```
 
-Cohérence automatique pour éviter les vides de position.
+Les positions sont réajustées automatiquement pour éviter tout trou dans la numérotation.
 
 ## Vérification de la limite
 
@@ -84,7 +84,7 @@ if ($this->repository->countPins($actorId) >= $this->repository->maxPins()) {
 }
 ```
 
-La vérification de limite est ignorée lors du ré-épinglage d'un article existant (idempotent).
+La vérification de la limite est ignorée lors du ré-épinglage d'un article existant (idempotent).
 
 ## Réordonnancement (reorder)
 
@@ -109,7 +109,7 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 }
 ```
 
-Si `article_ids` ne correspond pas exactement à la liste d'épingles actuelle (dans n'importe quel ordre), retour 422. Seul le réordonnancement est accepté, sans ajout ni suppression.
+Si `article_ids` ne correspond pas exactement à la liste d'épingles actuelle (sans tenir compte de l'ordre), la réponse est 422. Seul le réordonnancement est accepté, sans ajout ni suppression.
 
 ## Réponse GET /pins
 
@@ -123,7 +123,7 @@ Si `article_ids` ne correspond pas exactement à la liste d'épingles actuelle (
 }
 ```
 
-Trié par `position` ascendante. Récupéré avec JOIN et `ORDER BY p.position ASC`.
+Les épingles sont triées par `position` croissante et récupérées avec un JOIN et `ORDER BY p.position ASC`.
 
 ## Libération de la limite (dés-épingler pour permettre un nouvel épinglage)
 
@@ -131,4 +131,4 @@ Trié par `position` ascendante. Récupéré avec JOIN et `ORDER BY p.position A
 10 épingles → DELETE /pins/{id} → 9 épingles → POST /pins permet d'ajouter
 ```
 
-La limite est évaluée dynamiquement sur le comptage actuel, donc un nouvel épinglage est immédiatement possible après un désépinglage.
+La limite est évaluée dynamiquement d'après le nombre actuel d'épingles, donc un nouvel épinglage est immédiatement possible après un désépinglage.

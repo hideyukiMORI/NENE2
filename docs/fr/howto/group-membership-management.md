@@ -13,7 +13,7 @@ Ce guide explique comment construire un système de groupe où les utilisateurs 
 - `POST /groups` — créer un groupe (le créateur devient propriétaire)
 - `GET /groups/{groupId}/members` — lister les membres (membres uniquement)
 - `POST /groups/{groupId}/members` — ajouter un membre (owner/admin uniquement, rôle : member ou admin)
-- `DELETE /groups/{groupId}/members/{userId}` — supprimer un membre (owner/admin peut supprimer les autres ; chacun peut quitter le groupe de lui-même)
+- `DELETE /groups/{groupId}/members/{userId}` — supprimer un membre (owner/admin peut supprimer les autres ; chacun, sauf le propriétaire, peut quitter le groupe de lui-même)
 - `PUT /groups/{groupId}/members/{userId}/role` — changer le rôle (owner uniquement)
 
 ---
@@ -123,7 +123,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ## Gestionnaire d'ajout de membre — validation du rôle
 
-Le rôle `owner` ne peut pas être attribué via l'API add-member. Le même pattern que pour `TokenScope::tryFrom()` s'applique à `MemberRole::tryFrom()` :
+Le rôle `owner` ne peut pas être attribué via l'API add-member. Le gestionnaire valide le rôle avec `MemberRole::tryFrom()`, selon le même pattern que `TokenScope::tryFrom()` :
 
 ```php
 $role = MemberRole::tryFrom($roleValue);
@@ -137,7 +137,7 @@ if ($role === null || $role === MemberRole::Owner) {
 
 ## Supprimer un membre — auto-départ et suppression par admin
 
-Un membre peut quitter son propre groupe (auto-départ) sans droits admin. Les propriétaires et les admins peuvent supprimer les autres membres. Le propriétaire ne peut jamais être supprimé :
+Un membre peut quitter un groupe (auto-départ) sans droits d'admin. Les propriétaires et les admins peuvent supprimer les autres membres. Le propriétaire ne peut jamais être supprimé :
 
 ```php
 $isSelfLeave = $actorId === $userId;
@@ -157,7 +157,7 @@ if ($targetRole === MemberRole::Owner) {
 
 ## Démontage FK MySQL — l'ordre est important
 
-Lors de la réinitialisation MySQL dans les tests, définir `FOREIGN_KEY_CHECKS = 0` et supprimer d'abord les tables dépendantes par FK :
+Lors de la réinitialisation de MySQL dans les tests, définir `FOREIGN_KEY_CHECKS = 0` et supprimer d'abord les tables qui dépendent d'autres tables par FK :
 
 ```php
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
@@ -171,7 +171,7 @@ $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
 ## Évaluation des vulnérabilités (FT138)
 
-Douze tests de vulnérabilité vérifient :
+Douze tests de vulnérabilité vérifient les points suivants :
 
 | ID | Attaque | Résultat attendu | Résultat |
 |----|---------|-----------------|----------|
@@ -186,7 +186,7 @@ Douze tests de vulnérabilité vérifient :
 | VULN-I | Injection SQL dans le nom de groupe | 201 (verbatim) | Pass |
 | VULN-J | Opération de membre inter-groupe | 403 | Pass |
 | VULN-K | ID de groupe négatif | 404 | Pass |
-| VULN-L | L'admin ne peut pas changer les rôles | 403 | Pass |
+| VULN-L | Admin essaie de changer les rôles | 403 | Pass |
 
 Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 
@@ -197,8 +197,8 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 | Piège | Correction |
 |-------|------------|
 | Utiliser `groups` comme nom de table en MySQL | Utiliser `user_groups` — `groups` est un mot réservé MySQL |
-| Propriétaire non auto-ajouté aux appartenances | INSERT l'appartenance owner dans `createGroup()` |
+| Propriétaire non ajouté automatiquement aux appartenances | Insérer l'appartenance du propriétaire dans `createGroup()` |
 | Admin pouvant changer les rôles | `canChangeRoles()` retourne true uniquement pour `Owner` |
 | Autoriser le rôle `owner` via l'API add-member | Rejeter `role === MemberRole::Owner` → 422 |
-| Non-membre contournant 403 avec acteur manquant | Vérifier `findMembership(groupId, actorId) !== null` |
+| Non-membre contournant le 403 en omettant l'acteur | Vérifier `findMembership(groupId, actorId) !== null` |
 | DROP TABLE MySQL échoue avec les contraintes FK | `SET FOREIGN_KEY_CHECKS = 0` avant DROP |

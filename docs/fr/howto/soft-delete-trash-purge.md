@@ -2,9 +2,9 @@
 
 > **Référence FT** : FT257 (`NENE2-FT/softdeletelog`) — Pattern de suppression douce / corbeille / purge permanente avec colonne `deleted_at`
 
-Démontre un cycle de vie en trois étapes pour les enregistrements : actif → soft-supprimé (corbeille) → purgé définitivement.
+Ce guide présente un cycle de vie en trois étapes pour les enregistrements : actif → soft-supprimé (corbeille) → purgé définitivement.
 Les listes actives excluent automatiquement les enregistrements supprimés. Un endpoint corbeille dédié liste uniquement les enregistrements supprimés.
-La restauration retourne un enregistrement de la corbeille à l'état actif. La purge supprime physiquement l'enregistrement de la base de données (autorisée uniquement depuis la corbeille).
+La restauration ramène un enregistrement de la corbeille à l'état actif. La purge supprime physiquement l'enregistrement de la base de données (autorisée uniquement depuis la corbeille).
 
 ---
 
@@ -15,7 +15,7 @@ La restauration retourne un enregistrement de la corbeille à l'état actif. La 
 | `POST` | `/notes` | Créer une note |
 | `GET` | `/notes` | Lister les notes actives (exclut les soft-supprimées) |
 | `GET` | `/notes/trash` | Lister uniquement les notes dans la corbeille |
-| `GET` | `/notes/{id}` | Obtenir une note active unique |
+| `GET` | `/notes/{id}` | Obtenir une note active |
 | `DELETE` | `/notes/{id}` | Soft-supprimer une note (déplacer vers la corbeille) |
 | `POST` | `/notes/{id}/restore` | Restaurer de la corbeille vers l'état actif |
 | `DELETE` | `/notes/{id}/purge` | Supprimer définitivement (uniquement depuis la corbeille) |
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-`deleted_at TEXT NULL` est le marqueur de suppression douce. Quand `NULL`, l'enregistrement est actif ; quand défini à un timestamp ISO, l'enregistrement est dans la corbeille. Aucun booléen `is_deleted` séparé n'est nécessaire — le timestamp enregistre également _quand_ la suppression s'est produite, ce qui est utile pour les pistes d'audit et les jobs de purge basés sur TTL.
+`deleted_at TEXT NULL` est le marqueur de suppression douce. Quand `NULL`, l'enregistrement est actif ; quand la colonne contient un timestamp ISO, l'enregistrement est dans la corbeille. Aucun booléen `is_deleted` séparé n'est nécessaire — le timestamp enregistre également _quand_ la suppression s'est produite, ce qui est utile pour les pistes d'audit et les jobs de purge basés sur TTL.
 
 ---
 
@@ -62,7 +62,7 @@ final readonly class Note
 }
 ```
 
-`isDeleted()` encapsule la vérification null pour que les appelants n'aient pas besoin de connaître le détail d'implémentation.
+`isDeleted()` encapsule la comparaison à null pour que les appelants n'aient pas besoin de connaître le détail d'implémentation.
 
 ---
 
@@ -80,12 +80,12 @@ public function findById(int $id, bool $includeTrashed = false): ?Note
 }
 ```
 
-La valeur par défaut (`includeTrashed: false`) applique le filtre `deleted_at IS NULL` pour que les appelants obtiennent automatiquement le comportement sûr. Seuls la restauration et la purge ont besoin de voir les enregistrements dans la corbeille et passent `includeTrashed: true` explicitement.
+La valeur par défaut (`includeTrashed: false`) applique le filtre `deleted_at IS NULL` pour que les appelants obtiennent automatiquement le comportement sûr. Seules la restauration et la purge ont besoin de voir les enregistrements dans la corbeille et passent `includeTrashed: true` explicitement.
 
 **Pourquoi pas une méthode `findByIdIncludingTrashed()` séparée ?**
 
-Un paramètre booléen nommé est auto-documenté au site d'appel :
-- `findById($id)` — clairement actif uniquement
+Un paramètre booléen nommé se documente de lui-même à l'endroit de l'appel :
+- `findById($id)` — clairement limité aux notes actives
 - `findById($id, includeTrashed: true)` — tient clairement compte de la corbeille
 
 Une méthode séparée dupliquerait la logique d'hydratation ou nécessiterait un helper interne partagé.
@@ -112,7 +112,7 @@ public function listTrashed(): array
 }
 ```
 
-Les notes actives sont triées par temps de création (les plus récentes en premier). Les notes dans la corbeille sont triées par temps de suppression (les plus récemment supprimées en premier), ce qui est naturel pour une UI "récemment supprimé".
+Les notes actives sont triées par date de création (les plus récentes en premier). Les notes dans la corbeille sont triées par date de suppression (les plus récemment supprimées en premier), ce qui est naturel pour une UI "récemment supprimé".
 
 ---
 
@@ -135,7 +135,7 @@ public function softDelete(int $id, string $now): ?Note
 }
 ```
 
-`findById($id)` sans `includeTrashed` signifie que l'appel de `DELETE /notes/{id}` sur une note déjà dans la corbeille retourne `null` → 404. Cela prévient la confusion de double-suppression : un 404 ne permet pas au client de savoir si la note n'a jamais existé ou si elle était déjà dans la corbeille.
+`findById($id)` sans `includeTrashed` signifie que l'appel de `DELETE /notes/{id}` sur une note déjà dans la corbeille retourne `null` → 404. Une seconde suppression est donc sans effet, et le 404 ne permet pas au client de savoir si la note n'a jamais existé ou si elle était déjà dans la corbeille.
 
 ---
 
@@ -220,7 +220,7 @@ public function register(Router $router): void
 }
 ```
 
-`/notes/trash` doit être enregistré avant `/notes/{id}`. Si l'ordre était inversé, une requête `GET /notes/trash` correspondrait à `{id}` avec `id = "trash"`, échouerait au cast entier, et retournerait 404 ou 200 avec un corps vide au lieu de la liste de la corbeille.
+`/notes/trash` doit être enregistré avant `/notes/{id}`. Si l'ordre était inversé, une requête `GET /notes/trash` correspondrait à `{id}` avec `id = "trash"`, échouerait à la conversion en entier, et retournerait 404 ou 200 avec un corps vide au lieu de la liste de la corbeille.
 
 ---
 
@@ -229,10 +229,10 @@ public function register(Router $router): void
 | Action | Méthode | Pourquoi |
 |--------|---------|---------|
 | Suppression douce | `DELETE` | Le client entend supprimer la ressource de sa vue |
-| Restauration | `POST` | Pas idempotent (second appel retourne 404) ; `POST` est approprié |
+| Restauration | `POST` | Pas idempotent (un second appel retourne 404) ; `POST` est approprié |
 | Purge | `DELETE` | Le client entend une suppression permanente |
 
-`PATCH /notes/{id}` avec `{"deleted_at": null}` est une alternative pour la restauration, mais `POST /restore` est plus explicite et évite de fuiter le nom de colonne interne dans le contrat d'API.
+`PATCH /notes/{id}` avec `{"deleted_at": null}` est une alternative pour la restauration, mais `POST /restore` est plus explicite et évite d'exposer le nom de colonne interne dans le contrat d'API.
 
 ---
 
@@ -242,7 +242,7 @@ public function register(Router $router): void
 |---|---|---|---|---|
 | Timestamp `deleted_at` | `WHERE deleted_at IS NULL` | Timestamp + piste d'audit | `SET deleted_at = NULL` | `DELETE` physique |
 | Booléen `is_deleted` | `WHERE is_deleted = 0` | Booléen uniquement | `SET is_deleted = 0` | `DELETE` physique |
-| Table `deleted_notes` séparée | Pas de filtre nécessaire | Déplacer la ligne vers une autre table | Déplacer la ligne en retour | Supprimer de `deleted_notes` |
+| Table `deleted_notes` séparée | Pas de filtre nécessaire | Déplacer la ligne vers une autre table | Remettre la ligne dans la table d'origine | Supprimer de `deleted_notes` |
 
 `deleted_at` est le pattern le plus courant : une colonne, changement de schéma minimal, et un timestamp d'audit intégré sans coût supplémentaire.
 
@@ -251,5 +251,5 @@ public function register(Router $router): void
 ## Guides liés
 
 - [`article-versioning-api.md`](article-versioning-api.md) — historique des versions pour le contenu (pattern de piste d'audit)
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — whitelisting DTO explicite pour prévenir l'injection de champs
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — liste blanche explicite via DTO pour empêcher l'injection de champs
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — opérations multi-écritures atomiques

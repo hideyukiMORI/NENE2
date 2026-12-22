@@ -1,10 +1,10 @@
 # Comment construire un système de suivi d'utilisateurs avec NENE2
 
-Ce guide explique comment construire un système de suivi social de style Twitter/Instagram — les utilisateurs se suivent mutuellement, consultent les listes de followers/following, et vérifient le statut de suivi mutuel.
+Ce guide explique comment construire un système de suivi social à la Twitter/Instagram — les utilisateurs se suivent les uns les autres, consultent les listes de followers/following, et vérifient le statut de suivi mutuel.
 
 **Field Trial** : FT134  
 **Version NENE2** : ^1.5  
-**Sujets couverts** : follow/unfollow, écritures idempotentes, requêtes de graphe, application de contrainte souple
+**Sujets couverts** : follow/unfollow, écritures idempotentes, requêtes de graphe, application de contraintes souples
 
 ---
 
@@ -13,9 +13,9 @@ Ce guide explique comment construire un système de suivi social de style Twitte
 Une API REST qui permet aux utilisateurs de :
 
 - Suivre et ne plus suivre d'autres utilisateurs (follow idempotent, 204 pour unfollow)
-- Interroger les listes de followers/following (ordonnées par le plus récent en premier)
-- Vérifier les comptages de followers/following en un seul appel stats
-- Vérifier si un utilisateur spécifique en suit un autre
+- Interroger les listes de followers/following (triées du plus récent au plus ancien)
+- Consulter le nombre de followers/following en un seul appel stats
+- Vérifier si un utilisateur donné en suit un autre
 
 ---
 
@@ -43,7 +43,7 @@ CREATE TABLE follows (
 Deux contraintes font l'essentiel du travail au niveau DB :
 
 - `UNIQUE (follower_id, followee_id)` — empêche les lignes de suivi en double
-- `CHECK (follower_id != followee_id)` — empêche l'auto-suivi au niveau DB (l'application valide également ceci)
+- `CHECK (follower_id != followee_id)` — empêche l'auto-suivi au niveau DB (l'application effectue aussi cette vérification)
 
 ---
 
@@ -54,9 +54,9 @@ Deux contraintes font l'essentiel du travail au niveau DB :
 | `POST`    | `/users`                                        | Créer un utilisateur                   |
 | `POST`    | `/users/{followerId}/follow`                    | Suivre un utilisateur (idempotent)     |
 | `DELETE`  | `/users/{followerId}/follow/{followeeId}`       | Ne plus suivre un utilisateur          |
-| `GET`     | `/users/{userId}/stats`                         | Obtenir les comptages followers/following |
+| `GET`     | `/users/{userId}/stats`                         | Obtenir le nombre de followers/following |
 | `GET`     | `/users/{userId}/followers`                     | Lister les followers                   |
-| `GET`     | `/users/{userId}/following`                     | Lister les utilisateurs que cet utilisateur suit |
+| `GET`     | `/users/{userId}/following`                     | Lister les utilisateurs suivis par cet utilisateur |
 | `GET`     | `/users/{followerId}/is-following/{followeeId}` | Vérifier la relation de suivi          |
 
 ---
@@ -132,7 +132,7 @@ final class FollowRepository
 }
 ```
 
-La méthode `follow()` retourne `bool` pour signaler nouveau-vs-existant afin que le handler puisse émettre le statut HTTP correct sans requête supplémentaire.
+La méthode `follow()` retourne un `bool` indiquant si le suivi est nouveau, afin que le handler puisse émettre le statut HTTP correct sans requête supplémentaire.
 
 ---
 
@@ -174,7 +174,7 @@ private function followUser(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Pourquoi valider avant la vérification d'auto-suivi ?** Les vérifications 404 viennent d'abord pour que `POST /users/9999/follow` avec `followee_id: 9999` retourne 404 (l'utilisateur n'existe pas) plutôt que 422 (auto-suivi). Les erreurs d'existence ont la priorité.
+**Pourquoi vérifier que les deux utilisateurs existent avant la vérification d'auto-suivi ?** Les vérifications 404 viennent d'abord pour que `POST /users/9999/follow` avec `followee_id: 9999` retourne 404 (l'utilisateur n'existe pas) plutôt que 422 (auto-suivi). Les erreurs d'existence ont la priorité.
 
 ---
 
@@ -270,7 +270,7 @@ final class AppFactory
 
 ## Stratégie de test
 
-Chaque test s'exécute contre un fichier de base de données SQLite fraîchement créé dans `setUp()` et supprimé dans `tearDown()`.
+Chaque test s'exécute sur un nouveau fichier de base de données SQLite, créé dans `setUp()` et supprimé dans `tearDown()`.
 
 Cas clés :
 
@@ -327,7 +327,7 @@ public function testMutualFollow(): void
 
 ## Convention de tri
 
-`listFollowers` et `listFollowing` utilisent tous deux `ORDER BY f.id DESC` — l'utilisateur suivi le plus récemment apparaît en premier. Cela reflète le comportement de l'onglet "followers" de Twitter/Instagram.
+`listFollowers` et `listFollowing` utilisent tous deux `ORDER BY f.id DESC` — le suivi le plus récent apparaît en premier. Cela reflète le comportement de l'onglet "followers" de Twitter/Instagram.
 
 ---
 

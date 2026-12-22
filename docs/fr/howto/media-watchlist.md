@@ -1,8 +1,8 @@
 # How-to : API de liste de surveillance média
 
-> **Référence FT** : FT59 (`NENE2-FT/watchlog`) — API Media Watch List
+> **Référence FT** : FT59 (`NENE2-FT/watchlog`) — API de liste de visionnage
 
-Démontre une liste de surveillance média personnelle avec des enums backed de type `string` pour le statut et le type, des champs nullable optionnels utilisant `array_key_exists`, l'archivage/restauration via des endpoints d'action POST, et une note entière de 1 à 5. Toute la validation de statut et de type utilise `BackedEnum::tryFrom()` de PHP pour garantir que seules les valeurs connues sont acceptées.
+Ce guide présente une liste de visionnage personnelle avec des enums backed de type `string` pour le statut et le type, des champs nullable optionnels utilisant `array_key_exists`, l'archivage/restauration via des endpoints d'action POST, et une note entière de 1 à 5. Toute la validation de statut et de type utilise `BackedEnum::tryFrom()` de PHP pour garantir que seules les valeurs connues sont acceptées.
 
 ---
 
@@ -13,7 +13,7 @@ Démontre une liste de surveillance média personnelle avec des enums backed de 
 | `GET` | `/watch` | Lister les entrées (filtrées et paginées) |
 | `POST` | `/watch` | Ajouter une entrée à la liste |
 | `GET` | `/watch/{id}` | Obtenir une seule entrée |
-| `PATCH` | `/watch/{id}/status` | Mettre à jour le statut (et optionnellement la note/commentaire) |
+| `PATCH` | `/watch/{id}/status` | Mettre à jour le statut (et éventuellement la note et le commentaire) |
 | `POST` | `/watch/{id}/archive` | Déplacer l'entrée vers l'archive |
 | `POST` | `/watch/{id}/restore` | Restaurer une entrée archivée |
 | `DELETE` | `/watch/{id}` | Supprimer définitivement une entrée |
@@ -22,7 +22,7 @@ Démontre une liste de surveillance média personnelle avec des enums backed de 
 
 ## Validation par enum backed
 
-Le statut et le type de média sont validés avec `BackedEnum::tryFrom()`. L'enum sert aussi de type dans la sérialisation, donc la valeur de chaîne écrite dans la DB et la valeur de chaîne dans la réponse JSON restent synchronisées automatiquement.
+Le statut et le type de média sont validés avec `BackedEnum::tryFrom()`. L'enum sert aussi de type dans la sérialisation, donc la chaîne écrite dans la DB et celle de la réponse JSON restent synchronisées automatiquement.
 
 ```php
 enum WatchStatus: string
@@ -40,7 +40,7 @@ enum MediaType: string
 }
 ```
 
-Dans le contrôleur, `tryFrom()` retourne `null` pour les valeurs inconnues, ce qui correspond à un 422 :
+Dans le contrôleur, `tryFrom()` retourne `null` pour les valeurs inconnues, ce qui se traduit par un 422 :
 
 ```php
 $statusRaw = isset($body['status']) && is_string($body['status']) ? $body['status'] : null;
@@ -70,9 +70,9 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-Ce pattern — analyser, tenter la conversion en enum, valider — garde la logique de routage hors du code domaine. Le repository accepte `?WatchStatus` et `?MediaType` et filtre en conséquence.
+Ce pattern — analyser, tenter la conversion en enum, valider — maintient la logique d'analyse des paramètres de requête hors du code du domaine. Le repository accepte `?WatchStatus` et `?MediaType` et filtre en conséquence.
 
-**Filtres supportés** :
+**Filtres pris en charge** :
 - `?status=watching` — filtrer par statut
 - `?media_type=movie` — filtrer par type de média
 - `?include_archived=1` — inclure les entrées archivées (exclues par défaut)
@@ -82,7 +82,7 @@ Ce pattern — analyser, tenter la conversion en enum, valider — garde la logi
 
 ## Champs nullable avec `array_key_exists`
 
-`rating` et `note` sont nullable — les appelants peuvent les définir explicitement à `null` pour les effacer. Utiliser `isset()` manquerait un `null` explicitement envoyé. Utiliser `array_key_exists()` :
+`rating` et `note` sont nullable — les appelants peuvent les définir explicitement à `null` pour les effacer. Avec `isset()`, un `null` envoyé explicitement passerait inaperçu. Utiliser `array_key_exists()` :
 
 ```php
 // ✓ Correct : distingue absent de null explicite
@@ -102,7 +102,7 @@ if ($rating !== null) {
 
 ## Archive / restauration via endpoints d'action POST
 
-L'archivage et la restauration sont des mutations (ils changent l'état et enregistrent un horodatage), donc ils utilisent `POST`, pas `DELETE` ou `PATCH`. Cela suit le pattern d'endpoint d'action :
+L'archivage et la restauration sont des mutations (ils changent l'état et enregistrent un horodatage), donc ils utilisent `POST`, et non `DELETE` ni `PATCH`. Cela suit le pattern d'endpoint d'action :
 
 ```php
 // POST /watch/{id}/archive
@@ -124,7 +124,7 @@ private function restore(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`archive()` définit `archived_at` à l'horodatage courant ; `restore()` le remet à `null`. L'endpoint de liste cache les entrées archivées par défaut (`include_archived=false`).
+`archive()` définit `archived_at` à l'horodatage courant ; `restore()` le remet à `null`. L'endpoint de liste masque les entrées archivées par défaut (`include_archived=false`).
 
 Pourquoi `POST` et pas `DELETE` pour l'archivage ? `DELETE` implique une suppression permanente. L'archivage est un changement d'état réversible — l'entrée reste dans la DB et est récupérable. Nommer les endpoints d'après l'action (`/archive`, `/restore`) rend l'intention explicite.
 
@@ -147,9 +147,9 @@ CREATE TABLE watch_entries (
 );
 ```
 
-Les contraintes `CHECK` DB reflètent les cases d'enum — si un nouveau statut est ajouté à l'enum sans mettre à jour le `CHECK`, l'insertion échoue à la couche DB. Garder les deux synchronisés : ajouter le nouveau case à l'enum, au `CHECK`, et à toute migration.
+Les contraintes `CHECK` DB reflètent les cas de l'enum — si un nouveau statut est ajouté à l'enum sans que le `CHECK` soit mis à jour, toute insertion qui l'utilise échoue au niveau de la DB. Garder les deux synchronisés : ajouter le nouveau cas à l'enum, au `CHECK`, et à toute migration.
 
-`rating CHECK(rating IS NULL OR ...)` autorise correctement la colonne à être `NULL` tout en appliquant la plage 1–5 quand une valeur est présente.
+`rating CHECK(rating IS NULL OR ...)` autorise correctement la colonne à être `NULL` tout en imposant la plage 1–5 quand une valeur est présente.
 
 `archived_at TEXT` (nullable) agit comme indicateur d'archivage : `NULL` = actif, non-null = archivé. C'est le pattern minimal d'archivage logique — pas besoin d'une colonne `is_archived BOOLEAN` séparée.
 
@@ -162,7 +162,7 @@ CREATE INDEX idx_watch_status      ON watch_entries (status);
 CREATE INDEX idx_watch_archived_at ON watch_entries (archived_at);
 ```
 
-`idx_watch_archived_at` supporte le filtre courant `WHERE archived_at IS NULL` (entrées actives). SQLite peut utiliser cet index pour les conditions `IS NULL` via un pattern d'index partiel, mais un index simple est suffisant pour la plupart des listes de surveillance.
+`idx_watch_archived_at` prend en charge le filtre courant `WHERE archived_at IS NULL` (entrées actives). SQLite peut utiliser cet index pour les conditions `IS NULL`. Un index partiel est aussi possible, mais un index simple suffit pour la plupart des listes de visionnage.
 
 ---
 
@@ -186,7 +186,7 @@ private function serialize(WatchEntry $entry): array
 }
 ```
 
-`->value` sur un enum backed retourne la valeur de chaîne du case (ex: `'want-to-watch'`). Sérialiser les enums de cette façon plutôt qu'en appelant `->name` — le nom est l'identifiant PHP (`WantToWatch`), pas la valeur du contrat API.
+`->value` sur un enum backed retourne la chaîne associée au cas (ex: `'want-to-watch'`). Sérialiser les enums de cette façon plutôt qu'en appelant `->name` — le nom est l'identifiant PHP (`WantToWatch`), pas la valeur du contrat API.
 
 ---
 

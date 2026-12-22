@@ -2,9 +2,9 @@
 
 > **Référence FT** : FT245 (`NENE2-FT/agglog`) — API de rapports agrégés
 
-Démontre une API de rapports agrégés multi-dimensionnelle où une seule table de commandes
-est découpée en totaux récapitulatifs, répartition quotidienne, distribution par statut et articles en tête —
-le tout avec filtrage optionnel par plage de dates, `COALESCE` pour des agrégations sûres sur les zéros, et
+Présente une API de rapports agrégés multi-dimensionnelle où une seule table de commandes
+est découpée en totaux récapitulatifs, répartition quotidienne, distribution par statut et meilleurs articles —
+le tout avec filtrage optionnel par plage de dates, `COALESCE` pour des agrégations qui gèrent les `NULL`, et
 `COUNT(CASE WHEN...)` pour les décomptes conditionnels sans sous-requêtes.
 
 ---
@@ -14,7 +14,7 @@ le tout avec filtrage optionnel par plage de dates, `COALESCE` pour des agrégat
 | Méthode | Chemin | Description |
 |--------|----------------------|------------------------------------------------------|
 | `POST` | `/orders` | Enregistrer une commande |
-| `GET` | `/reports/summary` | Total commandes, revenu, valeur moyenne, nombre de complétées |
+| `GET` | `/reports/summary` | Nombre total de commandes, revenu, valeur moyenne des commandes, nombre de commandes terminées |
 | `GET` | `/reports/daily` | Revenu et nombre de commandes par jour |
 | `GET` | `/reports/by-status` | Nombre de commandes et revenu groupés par statut |
 | `GET` | `/reports/top-items` | Meilleurs articles par revenu (limités, classés) |
@@ -59,13 +59,13 @@ $row = $this->db->fetchOne(
 
 `COALESCE(SUM(amount), 0)` — retourne `0` au lieu de `NULL` quand la table n'a pas de
 lignes correspondantes. `SUM()` et `AVG()` retournent `NULL` sur des ensembles vides ; `COALESCE` convertit
-cela en un zéro sûr.
+ce résultat en zéro.
 
 `COUNT(CASE WHEN status = 'completed' THEN 1 END)` — compte uniquement les lignes où `status =
 'completed'`, sans sous-requête ni second passage. `CASE WHEN` retourne `NULL` pour les
-lignes non correspondantes ; `COUNT` ignore les `NULL`, donc seules les commandes complétées sont comptées.
+lignes non correspondantes ; `COUNT` ignore les `NULL`, donc seules les commandes terminées sont comptées.
 
-C'est équivalent à un `COUNT` filtré mais s'exécute en un seul scan, le rendant plus
+C'est équivalent à un `COUNT` filtré mais s'exécute en un seul scan, ce qui le rend plus
 efficace que des requêtes séparées pour chaque statut.
 
 ---
@@ -85,12 +85,12 @@ $rows = $this->db->fetchAll(
 ```
 
 `substr(created_at, 1, 10)` extrait les 10 premiers caractères (`YYYY-MM-DD`) de la
-chaîne datetime ISO, regroupant toutes les commandes du même jour calendaire. C'est une
+chaîne datetime ISO, de sorte que `GROUP BY` regroupe toutes les commandes du même jour calendaire. C'est une
 alternative à `strftime('%Y-%m-%d', created_at)` de SQLite pour les chaînes de timestamp au
 format ISO 8601 avec un préfixe fixe.
 
-`GROUP BY date` utilise l'alias — SQLite supporte les alias dans `GROUP BY` (contrairement à certaines
-autres bases de données qui nécessitent de répéter l'expression).
+`GROUP BY date` utilise l'alias — SQLite prend en charge les alias dans `GROUP BY` (contrairement à certaines
+autres bases de données qui obligent à répéter l'expression).
 
 ---
 
@@ -124,8 +124,8 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`ORDER BY revenue DESC LIMIT ?` — `LIMIT` paramétré sélectionne les N meilleurs articles par
-revenu total. Le paramètre de requête `limit` est limité côté serveur :
+Dans `ORDER BY revenue DESC LIMIT ?`, le `LIMIT` paramétré sélectionne les N meilleurs articles par
+revenu total. Le paramètre de requête `limit` est plafonné côté serveur :
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -134,8 +134,8 @@ $limit = min((int) $q['limit'], self::MAX_LIMIT);
 ```
 
 `min(..., MAX_LIMIT)` empêche les clients de demander plus de 100 articles. Note :
-`is_numeric($q['limit'])` est utilisé ici (plutôt que `is_int`) car les valeurs de chaîne de requête
-sont toujours des chaînes — `is_int` échouerait toujours sur les entrées de chaîne de requête.
+`is_numeric($q['limit'])` est utilisé ici (plutôt que `is_int`) car les valeurs issues de la chaîne de requête
+sont toujours des chaînes — `is_int` échouerait toujours sur ces valeurs.
 
 ---
 
@@ -164,7 +164,7 @@ private function dateFilter(?string $from, ?string $to): array
 
 Quand `from` et `to` sont tous les deux `null`, `$where` est `''` — la table entière est scannée.
 L'appelant intègre `{$where}` dans la chaîne SQL avant que la requête ne soit exécutée. Les
-valeurs réelles sont toujours paramétrées (`?`) — seul le mot-clé `WHERE` est interpolé.
+valeurs réelles sont toujours paramétrées (`?`) — seul le texte de la clause `WHERE`, marqueurs `?` compris, est interpolé.
 
 ---
 
@@ -185,11 +185,11 @@ private function isValidDate(string $date): bool
 ```
 
 Validation en deux étapes :
-1. `preg_match` — rejette rapidement les formats non correspondants sans surcharge d'objet date.
+1. `preg_match` — rejette rapidement les chaînes qui ne respectent pas le format, sans le coût de création d'un objet date.
 2. `createFromFormat` + `format()` en aller-retour — détecte les dates sémantiquement invalides comme
    `2026-02-30` (qui passe la regex, et que PHP ferait silencieusement déborder vers `2026-03-02`).
 
-La direction de la plage est également validée :
+L'ordre des bornes de la plage est également validé :
 ```php
 if ($from !== null && $to !== null && $from > $to) {
     $errors[] = new ValidationError('from', 'from must be before or equal to to', 'invalid');
@@ -197,13 +197,13 @@ if ($from !== null && $to !== null && $from > $to) {
 ```
 
 La comparaison de chaînes fonctionne correctement ici car les deux dates sont au format `YYYY-MM-DD` — un format
-où l'ordre lexicographique est égal à l'ordre chronologique.
+où l'ordre lexicographique correspond à l'ordre chronologique.
 
 ---
 
 ## Fonctions intégrées NENE2 utilisées
 
-| Intégré | Objectif |
+| Élément intégré | Rôle |
 |---|---|
 | `ValidationException` / `ValidationError` | `422` structuré avec tableau `errors` |
 | `JsonResponseFactory::create()` | Encode la réponse JSON |
@@ -213,7 +213,7 @@ où l'ordre lexicographique est égal à l'ordre chronologique.
 
 ## Howtos associés
 
-- [`event-analytics-api.md`](event-analytics-api.md) — analytique de blobs JSON avec `json_extract()`, regroupement `COUNT(DISTINCT)`
+- [`event-analytics-api.md`](event-analytics-api.md) — analyse de blobs JSON avec `json_extract()`, regroupement `COUNT(DISTINCT)`
 - [`cqrs-pattern.md`](cqrs-pattern.md) — Vue SQL comme modèle de lecture pour l'agrégation de commandes
 - [`credit-ledger.md`](credit-ledger.md) — calcul de solde `COALESCE(SUM(amount * direction), 0)`
-- [`admin-report-aggregation.md`](admin-report-aggregation.md) — patterns d'agrégation scopés admin
+- [`admin-report-aggregation.md`](admin-report-aggregation.md) — patterns d'agrégation réservés aux admins

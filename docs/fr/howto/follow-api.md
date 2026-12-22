@@ -1,8 +1,8 @@
 # How-to : API Suivre / Ne plus suivre
 
-> **Référence FT** : FT314 (`NENE2-FT/followlog`) — Graphe social de suivi : suivi idempotent (POST 201 la première fois, 200 à la répétition), prévention de l'auto-suivi (422), ne plus suivre (DELETE 204), compteurs de followers/following via stats, listes paginées ordonnées par plus récent d'abord, vérification de suivi, support du suivi mutuel, 20 tests / 72 assertions PASS.
+> **Référence FT** : FT314 (`NENE2-FT/followlog`) — Graphe social de suivi : suivi idempotent (POST 201 la première fois, 200 à la répétition), prévention de l'auto-suivi (422), ne plus suivre (DELETE 204), compteurs de followers/following via stats, listes paginées triées du plus récent au plus ancien, vérification de suivi, prise en charge du suivi mutuel, 20 tests / 72 assertions PASS.
 
-Ce guide montre comment construire un système de suivi social où les utilisateurs peuvent se suivre et se désabonner, avec des compteurs et des endpoints de liste de followers/following.
+Ce guide montre comment construire un système de suivi social où les utilisateurs peuvent se suivre et cesser de se suivre, avec des compteurs et des endpoints de liste de followers/following.
 
 ## Schéma
 
@@ -33,8 +33,8 @@ La contrainte `UNIQUE (follower_id, followee_id)` n'autorise qu'une seule ligne 
 | `DELETE`   | `/users/{id}/follow/{followeeId}`         | Ne plus suivre                           |
 | `GET`      | `/users/{id}/stats`                       | Obtenir les compteurs followers/following |
 | `GET`      | `/users/{id}/followers`                   | Lister les followers (plus récents d'abord) |
-| `GET`      | `/users/{id}/following`                   | Lister les suivis (plus récents d'abord) |
-| `GET`      | `/users/{id}/is-following/{targetId}`     | Vérifier si on suit                      |
+| `GET`      | `/users/{id}/following`                   | Lister les utilisateurs suivis (plus récents d'abord) |
+| `GET`      | `/users/{id}/is-following/{targetId}`     | Vérifier si l'utilisateur suit la cible                      |
 
 ## Suivi idempotent
 
@@ -83,7 +83,7 @@ DELETE /users/1/follow/2  // quand on ne suit pas
 → 404 Not Found
 ```
 
-Le cycle désabonnement-puis-réabonnement fonctionne correctement : DELETE → POST retourne à nouveau 201.
+Ne plus suivre un utilisateur puis le suivre de nouveau fonctionne correctement : DELETE → POST retourne à nouveau 201.
 
 ## Statistiques
 
@@ -116,7 +116,7 @@ GET /users/1/followers
 }
 ```
 
-- Ordonné par `follows.id DESC` (follower le plus récent d'abord).
+- Tri par `follows.id DESC` (follower le plus récent d'abord).
 - Même structure pour `GET /users/{id}/following`.
 - Utilisateur inconnu → 404.
 
@@ -130,7 +130,7 @@ GET /users/1/is-following/2  // après désabonnement
 → 200  {"following": false}
 ```
 
-Retourne `false` (pas 404) quand on ne suit pas — la vérification elle-même est toujours valide.
+Retourne `false` (pas 404) quand l'utilisateur ne suit pas la cible — la vérification elle-même est toujours valide.
 
 ## Suivi mutuel
 
@@ -142,7 +142,7 @@ GET /users/1/is-following/2  → {"following": true}
 GET /users/2/is-following/1  → {"following": true}
 ```
 
-Les suivis mutuels sont juste deux lignes de suivi séparées — pas de table ni de logique spéciale nécessaire.
+Un suivi mutuel correspond simplement à deux lignes de suivi distinctes — aucune table ni logique spéciale n'est nécessaire.
 
 ---
 
@@ -150,9 +150,9 @@ Les suivis mutuels sont juste deux lignes de suivi séparées — pas de table n
 
 | Anti-pattern | Risque |
 |---|---|
-| Retourner 409 pour un suivi en double | La logique de réessai client se casse ; les opérations idempotentes doivent retourner 200, pas une erreur |
-| Autoriser l'auto-suivi | Corrompt les stats (`followers_count` gonflé par l'auto-suivi) ; les fils semblent incorrects |
+| Retourner 409 pour un suivi en double | La logique de réessai du client ne fonctionne plus ; les opérations idempotentes doivent retourner 200, pas une erreur |
+| Autoriser l'auto-suivi | Corrompt les stats (`followers_count` gonflé par l'auto-suivi) ; les fils d'actualité semblent incorrects |
 | Pas de contrainte UNIQUE sur (follower_id, followee_id) | La condition de course sur des clics de suivi concurrents crée des lignes dupliquées |
 | DELETE d'un suivi inexistant retourne 204 | Le client ne peut pas distinguer "désabonné" de "jamais suivi" ; utiliser 404 |
-| Ordonner par nom ou ID au lieu de la récence | Les followers/followings les plus récents se perdent dans une longue liste ; les utilisateurs s'attendent à voir "qui m'a suivi récemment" |
-| Compteurs de suivi partagés entre utilisateurs | Les compteurs de followers se répercutent entre utilisateurs non liés ; toujours limiter par user_id |
+| Trier par nom ou par ID utilisateur au lieu de la date de suivi | Les followers/followings les plus récents se perdent dans une longue liste ; les utilisateurs s'attendent à voir "qui m'a suivi récemment" |
+| Compteurs de suivi partagés entre utilisateurs | Les compteurs de followers se mélangent entre utilisateurs sans lien ; toujours filtrer par user_id |

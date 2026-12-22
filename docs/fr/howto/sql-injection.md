@@ -22,7 +22,7 @@ Les payloads classiques (`' OR '1'='1`, `'; DROP TABLE products; --`, `UNION SEL
 
 ## Le piège ORDER BY — liste blanche requise
 
-**PDO ne peut pas paramétrer les noms de colonnes ni les éléments structuraux SQL.** `ORDER BY ?` ne fonctionne pas — il lie une valeur de chaîne littérale, pas une référence de colonne.
+**PDO ne peut pas paramétrer les noms de colonnes ni les éléments structurels du SQL.** `ORDER BY ?` ne fonctionne pas — il lie une valeur de chaîne littérale, pas une référence de colonne.
 
 Si un développeur met directement l'entrée utilisateur dans `ORDER BY`, cela devient un vecteur d'injection :
 
@@ -58,7 +58,7 @@ Le même principe s'applique à tout élément structurel SQL : noms de tables, 
 
 ## Clause IN avec longueur variable
 
-PDO ne supporte pas la liaison d'une liste de longueur variable directement. Construire la liste de placeholders explicitement :
+PDO ne permet pas de lier directement une liste de longueur variable. Construire la liste de placeholders explicitement :
 
 ```php
 $ids          = [1, 2, 3];
@@ -76,6 +76,6 @@ $rows         = $this->db->fetchAll(
 | Valeur de filtre (`WHERE col = ?`) | Placeholder `?` dans `$parameters` |
 | Valeur LIKE | `'%' \|\| ? \|\| '%'` — valeur dans `$parameters` |
 | Colonne ORDER BY | Liste blanche `in_array` + interpoler seulement après validation |
-| Direction ORDER | Normaliser en littéral `'ASC'` ou `'DESC'` |
-| Liste IN | Construire les placeholders `?` depuis `count()`, décomposer le tableau en paramètres |
-| Nom de table/colonne | Liste blanche uniquement — jamais accepter depuis l'entrée utilisateur |
+| Direction ORDER BY | Normaliser en littéral `'ASC'` ou `'DESC'` |
+| Liste IN | Construire les placeholders `?` depuis `count()`, passer le tableau comme paramètres |
+| Nom de table/colonne | Liste blanche uniquement — ne jamais interpoler l'entrée utilisateur brute |

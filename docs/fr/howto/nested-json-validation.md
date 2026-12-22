@@ -1,8 +1,8 @@
 # How-to : Validation JSON imbriquée
 
-> **Référence FT** : FT322 (`NENE2-FT/nestedlog`) — API de commande avec validation d'articles imbriqués, chemins d'erreur `items.N.field`, réponse unique multi-erreurs, codes d'erreur, calcul de total, 19 tests / 43 assertions PASS.
+> **Référence FT** : FT322 (`NENE2-FT/nestedlog`) — API de commande avec validation d'articles imbriqués, chemins d'erreur `items.N.field`, plusieurs erreurs dans une seule réponse, codes d'erreur, calcul de total, 19 tests / 43 assertions PASS.
 
-Ce guide montre comment valider des tableaux JSON imbriqués (ex: lignes de commande) et retourner des chemins d'erreur structurés qui identifient exactement quel champ imbriqué a échoué.
+Ce guide montre comment valider des tableaux JSON imbriqués (ex: articles d'une commande) et retourner des chemins d'erreur structurés qui identifient exactement quel champ imbriqué a échoué.
 
 ## Schéma
 
@@ -53,7 +53,7 @@ POST /orders
 
 ## Chemins d'erreur imbriqués — `items.N.field`
 
-Chaque erreur d'article inclut l'index du tableau dans le chemin du champ :
+Chaque erreur d'article inclut l'index de l'élément dans le chemin du champ :
 
 ```php
 POST /orders
@@ -99,8 +99,8 @@ POST /orders
 
 | Champ | Règle |
 |-------|-------|
-| `customer` | Requis, non-vide, max 200 caractères |
-| `items` | Requis, tableau non-vide |
+| `customer` | Requis, non vide, max 200 caractères |
+| `items` | Requis, tableau non vide |
 | `items[].product_id` | Entier, ≥ 1 |
 | `items[].quantity` | Entier, ≥ 1 |
 | `items[].unit_price` | Nombre (int ou float), > 0 |
@@ -172,5 +172,5 @@ final class OrderValidator
 | Retourner uniquement la première erreur | Le client doit soumettre, obtenir l'erreur, corriger, resoumettre N fois — UX terrible pour les formulaires en lot |
 | Chemin d'erreur plat `"product_id"` pour les articles imbriqués | Le client ne peut pas identifier quel article (index 0, 1, ...) a échoué |
 | Accepter silencieusement `unit_price: 0` | Les articles à prix zéro corrompent les totaux de commande |
-| Valider les articles seulement après que le niveau supérieur passe | Retarde le feedback ; collecter toutes les erreurs en un seul passage |
+| Ne valider les articles qu'une fois la validation du niveau supérieur réussie | Retarde le feedback ; collecter toutes les erreurs en un seul passage |
 | Arrêter la validation à la première erreur d'article | Masque d'autres erreurs dans les articles restants |

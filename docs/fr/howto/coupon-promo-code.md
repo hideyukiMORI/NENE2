@@ -140,8 +140,8 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 }
 ```
 
-`CHECK (discount_pct >= 1 AND discount_pct <= 100)` est aussi garanti côté DB,
-mais l'application rejette d'abord pour retourner un 422 approprié.
+La contrainte `CHECK (discount_pct >= 1 AND discount_pct <= 100)` est aussi appliquée côté DB,
+mais l'application rejette d'abord la valeur invalide afin de retourner un 422 approprié.
 
 ## Exemples de réponse
 
