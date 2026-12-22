@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT232 (`NENE2-FT/i18nlog`) — 多言語コンテンツ API
 > **ATK**: FT232 — クラッカー思考攻撃テスト（ATK-01 〜 ATK-12）
 
-コンテンツがロケールをキーとする翻訳としてアーティクルレコードとは別に保存される多言語アーティクル API を実証します。BCP 47 ロケールバリデーション、翻訳のアップサートセマンティクス、コンテンツネゴシエーションのためのロケールフォールバック、アーティクルごとの公開/下書き状態をサポートします。
+コンテンツを、ロケールをキーとする翻訳として、記事レコードとは別に保存する多言語記事 API を実証します。BCP 47 ロケールバリデーション、翻訳のアップサートセマンティクス、コンテンツネゴシエーションのためのロケールフォールバック、記事ごとの公開/下書き状態をサポートします。
 
 ---
 
@@ -11,9 +11,9 @@
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
-| `POST` | `/articles` | アーティクルを作成する（下書きまたは公開） |
-| `GET` | `/articles` | 公開済みアーティクルを一覧表示する（オプション `?locale=`） |
-| `GET` | `/articles/{id}` | 単一アーティクルを取得する（オプション `?locale=`） |
+| `POST` | `/articles` | 記事を作成する（下書きまたは公開） |
+| `GET` | `/articles` | 公開済み記事を一覧表示する（オプション `?locale=`） |
+| `GET` | `/articles/{id}` | 単一記事を取得する（オプション `?locale=`） |
 | `PUT` | `/articles/{id}/translations/{locale}` | 翻訳を作成または更新する（アップサート） |
 
 ---
@@ -27,7 +27,7 @@
 }
 ```
 
-`default_locale` はリクエストされたロケールが利用できない場合のフォールバック言語を設定します。`published` は一覧の可視性を制御します — 公開済みアーティクルのみが `GET /articles` に表示されます。
+`default_locale` はリクエストされたロケールが利用できない場合のフォールバック言語を設定します。`published` は一覧の可視性を制御します — 公開済み記事のみが `GET /articles` に表示されます。
 
 ```php
 $defaultLocale = isset($body['default_locale']) && is_string($body['default_locale'])
@@ -42,7 +42,7 @@ if (!preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $defaultLocale)) {
 }
 ```
 
-`$body['published'] === true`（厳格な等価）では、JSON `true` のみがフラグを設定します — その他の値（文字列 `"true"`、整数 `1`、省略）はアーティクルを下書きのままにします。
+`$body['published'] === true`（厳格な等価）では、JSON `true` のみがフラグを設定します — その他の値（文字列 `"true"`、整数 `1`、省略）は記事を下書きのままにします。
 
 ---
 
@@ -94,7 +94,7 @@ public function upsertTranslation(int $articleId, string $locale, string $title,
 }
 ```
 
-スキーマの `UNIQUE(article_id, locale)` 制約がバックストップとして機能します。アプリケーションレベルの SELECT-then-INSERT/UPDATE はサイレントな競合解決を避け、永続化された行の明示的な返却を可能にします。
+スキーマの `UNIQUE(article_id, locale)` 制約がバックストップとして機能します。アプリケーションレベルの SELECT-then-INSERT/UPDATE はサイレントな競合解決を避け、永続化された行をメソッドが明示的に返せるようにします。
 
 ボディバリデーションは空のタイトルまたはボディを拒否します:
 
@@ -174,10 +174,10 @@ CREATE TABLE IF NOT EXISTS article_translations (
 ```
 
 主要な設計の選択:
-- `published` は `INTEGER` として保存（SQLite boolean: 0/1）; PHP は `(bool) $row['published']` で読み取る。
-- `UNIQUE(article_id, locale)` はアーティクルごとにロケールあたり最大 1 つの翻訳を強制する。
+- `published` は `INTEGER` として保存（SQLite boolean: 0/1）。PHP は `(bool) $row['published']` で読み取る。
+- `UNIQUE(article_id, locale)` は記事ごとにロケールあたり最大 1 つの翻訳を強制する。
 - DB に言語バリデーションなし — アプリケーション層が BCP 47 フォーマットを強制する。
-- `article_translations.body` はプレーンテキスト; JSON API の呼び出し元は HTML でレンダリングする前のサニタイズに責任を持つ。
+- `article_translations.body` はプレーンテキスト。JSON API の呼び出し元は HTML でレンダリングする前のサニタイズに責任を持つ。
 
 ---
 
@@ -185,7 +185,7 @@ CREATE TABLE IF NOT EXISTS article_translations (
 
 ### ATK-01 — すべてのエンドポイントで認証なし
 
-**攻撃**: 認証情報なしでアーティクルを作成または変更する。
+**攻撃**: 認証情報なしで記事を作成または変更する。
 
 ```bash
 curl -s -X POST http://localhost:8200/articles \
@@ -193,9 +193,9 @@ curl -s -X POST http://localhost:8200/articles \
   -d '{"default_locale":"en","published":true}'
 ```
 
-**観察結果**: `201 Created` — トークン不要。任意の呼び出し元がアーティクルを作成、翻訳、公開できます。
+**観察結果**: `201 Created` — トークン不要。任意の呼び出し元が記事を作成、翻訳、公開できます。
 
-**判定**: ⚠️ EXPOSED（FT232 デモの設計による）。本番では認証と認可を追加してください。`POST /articles` と `PUT .../translations/{locale}` は、ライターまたは管理者ロールを持つユーザーに限定してください。
+**判定**: ⚠️ EXPOSED（FT232 デモでは意図的な仕様）。本番では認証と認可を追加してください。`POST /articles` と `PUT .../translations/{locale}` は、ライターまたは管理者ロールを持つユーザーに限定してください。
 
 ---
 
@@ -228,13 +228,13 @@ PUT /articles/1/translations/en" OR "1"="1
 1. BCP 47 正規表現がこれらの文字列を即座に拒否 → SQL が実行される前に `422`。
 2. 正規表現がバイパスされたとしても、ロケールはパラメーター化された `?` の値として渡されます — SQL との文字列連結なし。
 
-**判定**: 🚫 BLOCKED — 二重層: 正規表現許可リスト + パラメーター化クエリ。
+**判定**: 🚫 BLOCKED — 2 層の防御: 正規表現許可リスト + パラメーター化クエリ。
 
 ---
 
 ### ATK-04 — IDOR: 他のユーザーのアーティクルを翻訳する
 
-**攻撃**: 攻撃者が作成していないアーティクルの翻訳を書く。
+**攻撃**: 攻撃者が作成していない記事の翻訳を書く。
 
 ```bash
 # 攻撃者はアーティクル ID 1 が他のユーザーによって作成されたことを知っている
@@ -257,7 +257,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 {"title": "   ", "body": "\t\n"}
 ```
 
-**観察結果**: `trim()` が両方を空文字列に縮小します。両フィールドが `$errors` に追加されます。レスポンス: 構造化されたフィールドエラー付きの `422 Unprocessable Entity`。
+**観察結果**: `trim()` により、どちらも空文字列になります。両フィールドが `$errors` に追加されます。レスポンス: 構造化されたフィールドエラー付きの `422 Unprocessable Entity`。
 
 **判定**: 🚫 BLOCKED — 空文字列チェック前の `trim()` が空白のみの入力を処理します。
 
@@ -271,7 +271,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 {"title": "<script>alert(1)</script>", "body": "<img src=x onerror=alert(1)>"}
 ```
 
-**観察結果**: コンテンツはそのまま保存され、JSON でそのまま返されます。API 自体は HTML エンコードされた出力を行いません — HTML レンダラーではなく JSON API です。
+**観察結果**: コンテンツはそのまま保存され、JSON でそのまま返されます。API 自体は出力を HTML エンコードしません — HTML レンダラーではなく JSON API です。
 
 **判定**: ACCEPTED BY DESIGN — JSON API は生のコンテンツを返します。レンダリング層（ブラウザ、モバイルアプリ）が HTML エスケープに責任を持ちます。利用者が信頼できないコンテンツをサニタイズせずにレンダリングしないよう、API 仕様にこれを明記してください。
 
@@ -285,7 +285,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 {"title": "A" * 1_000_000, "body": "B" * 5_000_000}
 ```
 
-**観察結果**: 長さ制限が強制されません — 非常に大きなペイロードが保存されて返されます。メモリと I/O の使用量はペイロードサイズとともにスケールします。SQLite の `TEXT` には実際の長さ制限がありません。
+**観察結果**: 長さ制限が強制されません — 非常に大きなペイロードが保存されて返されます。メモリと I/O の使用量はペイロードサイズに比例して増加します。SQLite の `TEXT` には実用上の長さ制限がありません。
 
 **判定**: ⚠️ EXPOSED — `maxlength` チェックを追加してください:
 ```php
@@ -296,7 +296,7 @@ if (mb_strlen($text) > 50000) {
     $errors[] = ['field' => 'body', 'code' => 'too_long', 'message' => 'body must not exceed 50 000 characters.'];
 }
 ```
-パース前に合計ボディのバイトを制限するリクエストサイズミドルウェアも適用してください。
+パース前にボディ全体のバイト数を制限するリクエストサイズミドルウェアも適用してください。
 
 ---
 
@@ -313,9 +313,9 @@ PUT /articles/1/translations/fra       → 3 文字の ISO 639-2 コード
 ```
 
 **観察結果**: `/^[a-z]{2}(-[A-Z]{2})?$/` ですべて拒否:
-- `EN` — `[a-z]` に失敗
-- `en_US` — `_` が `(-[A-Z]{2})?` に失敗
-- `en-us` — `us` が `[A-Z]` に失敗
+- `EN` — `[a-z]` にマッチしない
+- `en_US` — `_` が `(-[A-Z]{2})?` にマッチしない
+- `en-us` — `us` が `[A-Z]` にマッチしない
 - `fra` — 3 文字なので、ちょうど 2 文字を要求する `{2}` にマッチしない
 
 **判定**: 🚫 BLOCKED — 正規表現は厳密です。正確な BCP 47 `ll` または `ll-RR` 形式のみが通過します。
@@ -324,7 +324,7 @@ PUT /articles/1/translations/fra       → 3 文字の ISO 639-2 コード
 
 ### ATK-09 — 存在しないアーティクルの翻訳
 
-**攻撃**: 存在しないアーティクル ID を対象にする。
+**攻撃**: 存在しない記事 ID を対象にする。
 
 ```bash
 curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
@@ -334,27 +334,27 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 
 **観察結果**: `findById(99999)` は `null` を返します。ハンドラーはボディを処理する前に `404 Not Found` を返します。
 
-**判定**: 🚫 BLOCKED — 翻訳を書く前にアーティクルの存在が確認されます。
+**判定**: 🚫 BLOCKED — 翻訳を書く前に記事の存在が確認されます。
 
 ---
 
 ### ATK-10 — 認証なしの公開操作
 
-**攻撃**: 下書きレビューをバイパスするためにアーティクルを公開として作成する。
+**攻撃**: 下書きレビューをバイパスするために記事を公開状態で作成する。
 
 ```json
 {"default_locale": "en", "published": true}
 ```
 
-**観察結果**: `201 Created` — `published: true` が即座に受け入れられます。下書きレビューまたは承認ゲートが存在しません; 任意の呼び出し元が公開できます。
+**観察結果**: `201 Created` — `published: true` が即座に受け入れられます。下書きレビューまたは承認ゲートが存在しないため、任意の呼び出し元が公開できます。
 
-**判定**: ⚠️ EXPOSED（ATK-01 と同じ根本原因）。公開アクションには少なくともライターロールが必要であるべきです。`published` フラグを作成ペイロードから分離してください — 認可でガードされた明示的な `POST /articles/{id}/publish` アクションを要求してください。
+**判定**: ⚠️ EXPOSED（ATK-01 と同じ根本原因）。公開アクションには少なくともライターロールを必須とすべきです。`published` フラグを作成ペイロードから分離してください — 認可でガードされた明示的な `POST /articles/{id}/publish` アクションを要求してください。
 
 ---
 
 ### ATK-11 — 不明な `?locale=` がサイレントにフォールバックする
 
-**攻撃**: 翻訳が保存されていないロケールでアーティクルをリクエストする。
+**攻撃**: 翻訳が保存されていないロケールで記事をリクエストする。
 
 ```
 GET /articles/1?locale=zh-TW
@@ -362,13 +362,13 @@ GET /articles/1?locale=zh-TW
 
 **観察結果**: `getTranslationWithFallback('zh-TW')` が中国語翻訳を見つけられず `default_locale`（例: `en`）にフォールバックします。レスポンスの `locale` フィールドに `en` が表示されます — フォールバックが発生したことを示します。404 またはエラーは返されません。
 
-**判定**: ACCEPTED BY DESIGN — サイレントフォールバックはコンテンツデリバリーとして正しいです。呼び出し元はリクエストされたロケールとレスポンスの `locale` を比較することでフォールバックを検出できます。厳格なロケール強制が必要な場合は `?strict=1` パラメーターを追加してください。
+**判定**: ACCEPTED BY DESIGN — サイレントなフォールバックは、コンテンツ配信では正しい動作です。呼び出し元はリクエストされたロケールとレスポンスの `locale` を比較することでフォールバックを検出できます。厳格なロケール強制が必要な場合は `?strict=1` パラメーターを追加してください。
 
 ---
 
 ### ATK-12 — 非数値のアーティクル ID
 
-**攻撃**: 文字列または浮動小数点数をアーティクル ID として渡す。
+**攻撃**: 文字列または浮動小数点数を記事 ID として渡す。
 
 ```
 GET /articles/abc
@@ -378,7 +378,7 @@ GET /articles/0x10
 
 **観察結果**:
 - `GET /articles/abc` → ルーターが `{id}` パラメーターにマッチ; `(int) 'abc'` = `0`。`findById(0)` は `null` を返す → `404 Not Found`。
-- `GET /articles/1.5` → `(int) '1.5'` = `1`。アーティクル 1 が存在すれば返される。これはサイレントな切り捨てであり、エラーではない。
+- `GET /articles/1.5` → `(int) '1.5'` = `1`。記事 1 が存在すれば返される。これはサイレントな切り捨てであり、エラーではない。
 
 **判定**: PARTIALLY BLOCKED — 非数値の文字列は 0 に解決されて 404 を返します。浮動小数点数はサイレントに切り捨てられます。厳格なバリデーションのためには以下を追加してください:
 ```php
@@ -398,17 +398,17 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-01 | 認証なし | ⚠️ EXPOSED |
 | ATK-02 | ロケールでのパストラバーサル | 🚫 BLOCKED |
 | ATK-03 | ロケール経由の SQL インジェクション | 🚫 BLOCKED |
-| ATK-04 | IDOR: 他のアーティクルを翻訳する | ⚠️ EXPOSED |
+| ATK-04 | IDOR: 他のユーザーの記事を翻訳する | ⚠️ EXPOSED |
 | ATK-05 | 空白のみのタイトル/ボディ | 🚫 BLOCKED |
 | ATK-06 | タイトル/ボディへの XSS | ACCEPTED BY DESIGN |
 | ATK-07 | タイトル/ボディの長さ制限なし | ⚠️ EXPOSED |
 | ATK-08 | BCP 47 ケース/セパレーターのバイパス | 🚫 BLOCKED |
-| ATK-09 | 存在しないアーティクルの翻訳 | 🚫 BLOCKED |
+| ATK-09 | 存在しない記事の翻訳 | 🚫 BLOCKED |
 | ATK-10 | 認証なしの公開 | ⚠️ EXPOSED |
 | ATK-11 | 不明な `?locale=` がサイレントにフォールバック | ACCEPTED BY DESIGN |
-| ATK-12 | 非数値のアーティクル ID | PARTIALLY BLOCKED |
+| ATK-12 | 非数値の記事 ID | PARTIALLY BLOCKED |
 
-**本番前に修正すべき本物の脆弱性**:
+**本番前に修正すべき実際の脆弱性**:
 1. **ATK-01 / ATK-04 / ATK-10** — 認証、所有権チェック、別個の公開アクションを追加する
 2. **ATK-07** — タイトルとボディの長さ制限を追加する
 3. **ATK-12** — ID パラメーターに `ctype_digit()` ガードを追加する
@@ -419,4 +419,4 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 
 - [`approval-workflow.md`](approval-workflow.md) — 公開前のコンテンツレビューのためのステートマシン
 - [`bulk-status-update.md`](bulk-status-update.md) — 部分的な成功を伴う一括更新パターン
-- [`media-watchlist.md`](media-watchlist.md) — enum バックのステータスとオプションの nullable フィールド
+- [`media-watchlist.md`](media-watchlist.md) — backed enum によるステータスとオプションの nullable フィールド

@@ -20,7 +20,7 @@ CREATE TABLE orders (
 | メソッド | パス | 説明 |
 |--------|------|-------------|
 | `POST` | `/orders` | 注文を挿入する |
-| `GET` | `/reports/summary` | 注文合計、収益、平均、完了数 |
+| `GET` | `/reports/summary` | 注文総数、収益、平均注文額、完了数 |
 | `GET` | `/reports/daily` | 日付ごとにグループ化した注文 |
 | `GET` | `/reports/by-status` | ステータスごとにグループ化した注文 |
 | `GET` | `/reports/top-items` | 収益上位 N 件のアイテム |
@@ -45,7 +45,7 @@ private function dateFilter(?string $from, ?string $to): array
 
 ## 日付バリデーション（インジェクションへのガード）
 
-クエリに到達する前に ISO-8601 でない日付を拒否します:
+ISO-8601 形式でない日付は、クエリに到達する前に拒否します:
 
 ```php
 private function isValidDate(string $date): bool
@@ -86,7 +86,7 @@ SELECT COUNT(*) AS total_orders,
 FROM orders {where}
 ```
 
-**日次ブレークダウン**（SQLite の日付サブストリング）:
+**日次ブレークダウン**（SQLite で日付部分を切り出す）:
 ```sql
 SELECT substr(created_at, 1, 10) AS date, COUNT(*) AS order_count, SUM(amount) AS revenue
 FROM orders {where}

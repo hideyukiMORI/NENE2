@@ -1,6 +1,6 @@
 # スラグ管理 — 衝突解決と履歴付きの一意な URL スラグ
 
-タイトルから URL セーフなスラグを生成し、衝突を自動的に解決し、**スラグ履歴テーブル**を保持することで古いスラグが受信リンクを壊さずに正規 URL にリダイレクトされるようにします。
+タイトルから URL セーフなスラグを生成し、衝突を自動的に解決し、**スラグ履歴テーブル**を保持することで、外部からのリンクを壊さずに古いスラグを正規 URL へリダイレクトします。
 
 **参照実装:** [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples) の `FT174 sluglog`
 
@@ -62,7 +62,7 @@ final class SlugHelper
 
 ### 一意性チェック — 両方のテーブルを含める
 
-スラグが「使用済み」かどうかを確認する際は、`articles.slug` と `slug_history.old_slug` の**両方**を確認してください。そうしないと、新しい記事がまだリダイレクトソースとして使用中のスラグを取得できてしまいます:
+スラグが「使用済み」かどうかを確認する際は、`articles.slug` と `slug_history.old_slug` の**両方**を確認してください。そうしないと、リダイレクト元としてまだ使用中のスラグを、新しい記事が取得できてしまいます:
 
 ```php
 private function slugExists(string $slug): bool
@@ -149,9 +149,9 @@ $newSlug = SlugHelper::makeUnique(
 |---|---|---|
 | `POST` | `/articles` | 記事を作成する — スラグはタイトルから自動導出 |
 | `GET` | `/articles/{id}` | 数値 ID で取得する |
-| `GET` | `/articles/by-slug/{slug}` | スラグで取得する（200 現在 / 301 履歴 / 404） |
+| `GET` | `/articles/by-slug/{slug}` | スラグで取得する（現在のスラグは 200 / 過去のスラグは 301 / 該当なしは 404） |
 | `PUT` | `/articles/{id}` | タイトル/ボディ/スラグを更新する; 古いスラグ → 履歴 |
-| `GET` | `/articles/{id}/slug-history` | 履歴スラグを一覧表示する |
+| `GET` | `/articles/{id}/slug-history` | 過去のスラグを一覧表示する |
 
 ---
 
@@ -162,7 +162,7 @@ $newSlug = SlugHelper::makeUnique(
 | 最初の "Hello World" | `hello-world` |
 | 2 番目の "Hello World" | `hello-world-2` |
 | 3 番目の "Hello World" | `hello-world-3` |
-| 記事をすでに使用済みのスラグに改名 | `taken-slug-2` |
+| 記事を `hello` からすでに使用済みのスラグに改名 | `taken-slug-2` |
 | 同じタイトル、スラグに変更なし | 履歴エントリなし、スラグ変更なし |
 | リクエストされたスラグが履歴エントリに一致 | 301 リダイレクトレスポンス       |
 
@@ -183,5 +183,5 @@ src/Article/
 ## 参照先
 
 - [ソフトデリート](./soft-delete.md) — スラグ履歴とソフトデリートレコードの組み合わせ
-- [コンテンツバージョニング](./content-versioning.md) — スラグ履歴と並んだバージョン履歴
-- [コンテンツドラフトライフサイクル](./content-draft-lifecycle.md) — ドラフトステートにまたがるスラグの動作
+- [コンテンツバージョニング](./content-versioning.md) — スラグ履歴と併用するバージョン履歴
+- [コンテンツドラフトライフサイクル](./content-draft-lifecycle.md) — ドラフトの各ステートにおけるスラグの動作

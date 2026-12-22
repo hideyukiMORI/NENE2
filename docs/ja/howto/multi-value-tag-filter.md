@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT250 (`NENE2-FT/tagfilterlog`) — マルチ値クエリパラメーターによるタグフィルタリング
 
-正規化された M:N 結合テーブルを使った投稿 API でのマルチタグフィルタリングを実証します。AND セマンティクス（**すべての**指定タグを持つ投稿）と OR セマンティクス（**いずれかの**指定タグを持つ投稿）をサポートし、2 つのクライアントサイドクエリ形式に対応します: カンマ区切り（`?tags=php,api`）と PHP スタイル配列（`?tags[]=php&tags[]=api`）。
+正規化された M:N 結合テーブルを使った投稿 API でのマルチタグフィルタリングを実証します。AND セマンティクス（**すべての**指定タグを持つ投稿）と OR セマンティクス（**いずれかの**指定タグを持つ投稿）をサポートし、2 つのクエリ文字列形式に対応します: カンマ区切り（`?tags=php,api`）と PHP スタイル配列（`?tags[]=php&tags[]=api`）。
 
 ---
 
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS post_tags (
 CREATE INDEX IF NOT EXISTS idx_post_tags_tag ON post_tags(tag);
 ```
 
-`PRIMARY KEY(post_id, tag)` は複合主キーです — 一意性を強制しつつ `(post_id, tag)` のインデックスとしても機能します。`tag` 単独の個別インデックスにより `post_id` に関係なく `WHERE tag IN (...)` ルックアップを効率化します。
+`PRIMARY KEY(post_id, tag)` は複合主キーです — 一意性を強制しつつ `(post_id, tag)` のインデックスとしても機能します。`tag` 単独の個別インデックスにより、`post_id` に関係なく `WHERE tag IN (...)` ルックアップが効率化されます。
 
 **代替: JSON カラムアプローチ**
 
@@ -53,7 +53,7 @@ $tags    = array_values(array_filter(array_map(
 ), static fn (string $s): bool => $s !== ''));
 ```
 
-タグはリクエストから抽出され、トリムされ、空でない文字列にフィルタリングされます。非文字列値（数値、null）は空文字列に強制変換されて削除されます。
+タグはリクエストから抽出され、トリムされ、空でない文字列だけが残されます。非文字列値（数値、null）は空文字列に強制変換されて削除されます。
 
 トランザクション内で:
 
@@ -76,7 +76,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-`array_unique()` + `sort()` は書き込み前に PHP で重複排除とアルファベット順化を行います。`INSERT OR IGNORE` は第 2 層の防御です — 複合 PK 制約が発火した場合（例: 並行書き込み）、例外をスローせずに挿入をスキップします。
+`array_unique()` + `sort()` は書き込み前に PHP で重複排除とアルファベット順のソートを行います。`INSERT OR IGNORE` は第 2 層の防御です — 複合 PK 制約が発火した場合（例: 並行書き込み）、例外をスローせずに挿入をスキップします。
 
 レスポンスはタグをソート済みの順序で返すため、呼び出し元には常に順序の安定したリストが返されます。
 
@@ -106,9 +106,9 @@ public function findByAllTags(array $tags): array
 }
 ```
 
-`WHERE pt.tag IN (...)` は少なくとも 1 つの一致するタグを持つ行に絞り込みます。`GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` は **すべての** N タグに一致した投稿のみを選択します。
+`WHERE pt.tag IN (...)` は少なくとも 1 つの一致するタグを持つ行に絞り込みます。`GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` は N 個の**すべての**タグに一致した投稿のみを選択します。
 
-**`CAST(? AS INTEGER)` が必要**: PDO はデフォルトですべてのパラメーターを文字列としてバインドします。SQLite では `COUNT(...)` (整数) を `'2'` (文字列) と比較することは単純なケースでは機能しますが、明示的なキャストがより安全で意図をドキュメント化します。
+**`CAST(? AS INTEGER)` が必要**: PDO はデフォルトですべてのパラメーターを文字列としてバインドします。SQLite では `COUNT(...)` (整数) を `'2'` (文字列) と比較することは単純なケースでは機能しますが、明示的にキャストするほうが安全で、意図も明確になります。
 
 ---
 
@@ -142,7 +142,7 @@ public function findByAnyTag(array $tags): array
 
 一覧エンドポイントは異なるクライアントに対応するために 2 つの形式でタグを受け付けます:
 
-| 形式 | 例 | ソース |
+| 形式 | 例 | パース方法 |
 |------|------|--------|
 | カンマ区切り | `?tags=php,api` | `QueryStringParser::commaSeparated()` |
 | PHP 配列スタイル | `?tags[]=php&tags[]=api` | PSR-7 `getQueryParams()` |
@@ -178,7 +178,7 @@ private function extractTags(ServerRequestInterface $request): array
 
 `QueryStringParser::commaSeparated()` は `?tags=php,api` を処理し、パラメーターが不在の場合は `null` を返します。`null` の場合、フォールバックは `getQueryParams()['tags']` をチェックします。PSR-7 実装は `?tags[]=php&tags[]=api` を PHP 配列としてパースします。
 
-mode パラメーターで AND vs OR を選択します:
+mode パラメーターで AND か OR かを選択します:
 
 ```php
 $mode  = QueryStringParser::string($request, 'mode') ?? 'all'; // 'all' = AND、'any' = OR
@@ -187,7 +187,7 @@ $posts = $mode === 'any'
     : $this->repository->findByAllTags($tags);
 ```
 
-不明な `mode` の値は AND にフォールスルーします（より安全なデフォルト — より少ない結果）。
+不明な `mode` の値は AND として扱われます（結果が少なくなる、より安全なデフォルト）。
 
 ---
 
@@ -244,4 +244,4 @@ ORDER BY p.created_at DESC
 - [`tagging-system.md`](tagging-system.md) — エンティティスコープの M:N 関係によるタグ/ラベル管理
 - [`tag-label-api.md`](tag-label-api.md) — タグエンティティ CRUD とリストフィルタリングを持つタグ分類
 - [`note-management-with-tags.md`](note-management-with-tags.md) — オーナースコープを持つノートタグ
-- [`cursor-pagination.md`](cursor-pagination.md) — タグフィルターとのカーソルページネーションの組み合わせ
+- [`cursor-pagination.md`](cursor-pagination.md) — カーソルページネーションとタグフィルターの組み合わせ

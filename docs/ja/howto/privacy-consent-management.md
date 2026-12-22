@@ -11,14 +11,14 @@
 1. **同意の付与** — ユーザーが指定された目的に対して同意を付与する
 2. **同意の撤回** — ユーザーが同意を撤回する
 3. **同意一覧** — すべての目的に対する現在の同意状態
-4. **履歴** — 目的ごとの不変な追記のみの監査ログ
+4. **履歴** — 目的ごとの監査ログ（追記のみで変更不可）
 
 セキュリティ保証:
 
 | 懸念事項 | 技術 |
 |---|---|
 | IDOR — 別ユーザーの同意 | すべてのクエリが `WHERE user_id = :user_id` でスコープを絞る |
-| マスアサインメント（granted フィールド） | `granted` はサーバー制御; ボディから上書き不可 |
+| マスアサインメント（granted フィールド） | `granted` はサーバー側で制御し、ボディからは上書き不可 |
 | purpose への SQL インジェクション | `ctype_alnum()` — 英数字のみ |
 | purpose の ReDoS | `ctype_alnum()` O(n) — 正規表現なし |
 | 型の混乱 | `ctype_alnum()` の前に `is_string()` |
@@ -50,7 +50,7 @@ CREATE TABLE consent_history (
 );
 ```
 
-`UNIQUE(user_id, purpose)` は原子的な upsert を可能にします。`consent_history` は追記のみで更新されません。
+`UNIQUE(user_id, purpose)` は原子的な UPSERT を可能にします。`consent_history` は追記のみで、既存の行が更新されることはありません。
 
 ---
 
@@ -81,7 +81,7 @@ ON CONFLICT(user_id, purpose) DO UPDATE
 SET granted = 0, updated_at = :now
 ```
 
-`UNIQUE(user_id, purpose)` に対する UPSERT は原子的です — 同時 grant+withdraw による重複行の作成を防ぎます。
+`UNIQUE(user_id, purpose)` に対する UPSERT は原子的なため、付与と撤回のリクエストが同時に届いても、競合によって重複行が作成されることはありません。
 
 ---
 
@@ -93,7 +93,7 @@ INSERT INTO consent_history (user_id, purpose, granted, created_at)
 VALUES (:user_id, :purpose, 1, :now)
 ```
 
-履歴は**更新されません** — すべての同意変更の監査ログです。これにより規制当局が同意が付与された時刻と撤回された時刻を検証できます。
+履歴は**更新されません** — すべての同意変更の監査ログです。これにより、規制当局は同意がいつ付与され、いつ撤回されたかを検証できます。
 
 ---
 
@@ -142,7 +142,7 @@ public function listForUser(int $userId): array
 }
 ```
 
-不明ユーザーに 404 を返すと「この user_id は存在しない」という情報を漏洩します。常に空データで 200 を返してください。
+不明ユーザーに 404 を返すと「この user_id は存在しない」という情報が漏洩します。常に空データで 200 を返してください。
 
 ---
 
@@ -154,7 +154,7 @@ public function listForUser(int $userId): array
 WHERE user_id = :user_id AND purpose = :purpose
 ```
 
-クロスユーザークエリが別のユーザーのレコードに触れることはありません。
+どのクエリも、別のユーザーのレコードに触れることはありません。
 
 ---
 
@@ -181,7 +181,7 @@ WHERE user_id = :user_id AND purpose = :purpose
 | 履歴 | 200 | `{data: [{id, purpose, granted, created_at}, ...], total: N}` |
 | 不明ユーザー | 200 | `{data: [], total: 0}` — 404 ではない |
 
-`user_id` はいかなるレスポンスにも**含まれません** — `X-User-Id` から暗黙的に取得されます。
+`user_id` はいかなるレスポンスにも**含まれません** — `X-User-Id` から自明であるためです。
 
 ---
 

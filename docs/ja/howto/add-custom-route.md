@@ -39,7 +39,7 @@ Express では `app.get('/items', (req, res) => res.json(...))` になります�
 
 ## パスパラメーターを追加する
 
-ルートパスに `{name}` 構文を使います。ハンドラー内では `Router::PARAMETERS_ATTRIBUTE` リクエスト属性からすべてのパスパラメーターを取得します。個別の属性ではなく名前付き配列として格納されています。
+ルートパスに `{name}` 構文を使います。ハンドラー内では `Router::PARAMETERS_ATTRIBUTE` リクエスト属性からすべてのパスパラメーターを取得します。個別の属性ではなく、パラメーター名をキーとする 1 つの配列に格納されています。
 
 ```php
 use Nene2\Routing\Router;
@@ -56,7 +56,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $req) use ($
 > **よくある間違い**: `$req->getAttribute('id')` は常に `null` を返します。
 > 必ず `$req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id']` を使ってください。
 
-Express では `req.params.id`、FastAPI では型付き関数引数です。NENE2 では明示的な配列読み取りです — より冗長ですが、クエリ文字列パラメーターと混同することはありません。
+Express では `req.params.id`、FastAPI では型付き関数引数です。NENE2 では配列から明示的に読み取ります。記述は長くなりますが、クエリ文字列パラメーターと混同することはありません。
 
 ### 複数のパラメーター
 
@@ -110,7 +110,7 @@ $router->post('/items', static function (ServerRequestInterface $req) use ($json
 
 > 本番エンドポイントでは、インラインバリデーションの代わりに
 > `ValidationException` とドメインレイヤーパターンを使ってください。
-> [DB 付きエンドポイントを追加する](./add-database-endpoint.md) を参照。
+> [DB 付きエンドポイントを追加する](./add-database-endpoint.md) を参照してください。
 
 ---
 
@@ -179,7 +179,7 @@ $router->post('/items/{id}/restore', static function (ServerRequestInterface $re
 ### 任意のボディを取るアクションエンドポイント
 
 アクションによっては省略可能な JSON ボディを受け取ります（例: 省略可能な `reason` を取る `reject`）。
-`JsonRequestBodyParser::parse()` はボディが空だと 400 を投げるため、パーサーを呼ぶ前に
+`JsonRequestBodyParser::parse()` はボディが空だと 400 レスポンスになる例外をスローするため、パーサーを呼ぶ前に
 空ボディかどうかを確認してください:
 
 ```php
@@ -216,7 +216,7 @@ $router->post('/items/{id}/reject', static function (ServerRequestInterface $req
 
 ## フレームワークの予約パス
 
-以下のパスは、あなたの route registrar が動く**前**に `RuntimeApplicationFactory` が登録します。
+以下のパスは、アプリケーション側の route registrar が実行される**前**に `RuntimeApplicationFactory` が登録します。
 フレームワークのルートが先に評価されるため、これらのパスにユーザーが登録したルートは決してマッチしません。
 
 | パス | メソッド | 説明 |

@@ -9,18 +9,18 @@
 連絡先確認フロー（メールまたは電話）:
 
 1. **コードをリクエスト** — サーバーがランダムな 6 桁コードを生成し、帯域外で配信する
-2. **コードを送信** — ユーザーがコードを送信する; ロックアウト前に最大 3 回の試行
+2. **コードを送信** — ユーザーがコードを送信する。試行は最大 3 回で、それを超えるとロックアウトされる
 3. **ステータス確認** — 確認が完了したかどうかを確認する
 
 セキュリティ保証:
 
 | 懸念事項 | 技術 |
 |---|---|
-| ブルートフォース | 最大 3 回の試行 → 429 Locked |
+| ブルートフォース | 最大 3 回の試行 → 429（ロック） |
 | タイミング攻撃 | `hash_equals()` 定数時間比較 |
 | コードリプレイ | 確認済みコードは 410 Gone を返す |
 | ユーザー列挙 | `POST /verifications` は常に 202 を返す |
-| マス代入 | `code_hash/verified_at` はサーバー側のみ設定 |
+| マス代入 | `code_hash/verified_at` はサーバー側でのみ設定 |
 | SQL インジェクション | 整数のみのパスパラメーター（ctype_digit + strlen > 18 ガード） |
 | 型の混乱 | `ctype_digit()` の前に `is_string()` チェック |
 | ReDoS | `ctype_digit()` O(n) — 正規表現なし |
@@ -71,7 +71,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` は CSPRNG を使用します。`str_pad(..., 6, '0', STR_PAD_LEFT)` は先頭ゼロを保証します（例: `000042`）。
+`random_int(0, 999999)` は CSPRNG を使用します。`str_pad(..., 6, '0', STR_PAD_LEFT)` は先頭のゼロを保持します（例: `000042`）。
 
 ---
 
@@ -139,7 +139,7 @@ private function handleRequest(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-不明な連絡先に 404 や 422 を返すと「この連絡先は登録されていない」という情報が漏洩します。常に 202 を返してください。
+不明な連絡先に 404 や 422 を返すと「この連絡先は登録されていない」という情報が漏洩します。空でない連絡先に対しては、常に 202 を返してください。
 
 ---
 
@@ -169,7 +169,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 | シナリオ | ステータス | ボディ |
 |---|---|---|
 | コード正解 | 200 | `{verified: true}` |
-| コード不正解、試行回数残あり | 422 | `{error: "Incorrect code.", attempts_left: N}` |
+| コード不正解、残り試行回数あり | 422 | `{error: "Incorrect code.", attempts_left: N}` |
 | 最大試行回数到達 | 429 | `{error: "Too many failed attempts. Request a new code."}` |
 | 既に確認済み（リプレイ） | 410 | `{error: "This verification has already been completed."}` |
 | 期限切れ | 410 | `{error: "Verification has expired. Request a new code."}` |
@@ -183,12 +183,12 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 |---|---|---|
 | 01 | `{id}` への SQL インジェクション | `ctype_digit()` + strlen > 18 ガード |
 | 02 | IDOR — 他者の verification ID で check | 同一 404 — ownership oracle なし |
-| 03 | マス代入（body から code_hash/verified_at） | サーバー側のみ設定 |
+| 03 | マス代入（body から code_hash/verified_at） | サーバー側でのみ設定 |
 | 04 | contact への XSS | JSON 出力のみ — HTML 非レンダリング。contact をレスポンスに返さない |
 | 05 | 6 桁コードのブルートフォース | 3 回失敗で 429 Locked |
-| 06 | 認証バイパス | verified_at はサーバーのみ設定 |
+| 06 | 認証バイパス | verified_at はサーバー側でのみ設定 |
 | 07 | 型の混乱（code を int/bool/array で送信） | `is_string()` + `ctype_digit()` |
-| 08 | `{id}` での整数オーバーフロー | strlen > 18 guard |
+| 08 | `{id}` での整数オーバーフロー | strlen > 18 ガード |
 | 09 | ReDoS スタイルのコード入力 | `ctype_digit()` O(n) |
 | 10 | コード比較へのタイミング攻撃 | `hash_equals()` 定数時間 |
 | 11 | 成功後のコードリプレイ | 410 Gone |

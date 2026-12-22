@@ -53,7 +53,7 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
 
 **`$request` の欠落** — `ProblemDetailsResponseFactory::create()` には PSR-7 リクエストが最初の引数として必要です。省略すると実行時に `ArgumentCountError` が発生します。
 
-**`type` に完全な URL を使用** — `type` にはスラッグ（例: `'not-found'`）を指定します。完全な URI は指定しません。ファクトリーが自動的に `https://nene2.dev/problems/`（または設定されたベース URL）を先頭に付加します。完全な URL を渡すと `https://nene2.dev/problems/https://nene2.dev/problems/not-found` のように二重のパスが生成されます。
+**`type` に完全な URL を使用** — `type` にはスラグ（例: `'not-found'`）を指定します。完全な URI は指定しません。ファクトリーが自動的に `https://nene2.dev/problems/`（または設定されたベース URL）を先頭に付加します。完全な URL を渡すと `https://nene2.dev/problems/https://nene2.dev/problems/not-found` のように二重のパスが生成されます。
 
 **正しいシグネチャ:**
 ```php
@@ -94,7 +94,7 @@ $router->get('/orders/{id}', static function (ServerRequestInterface $request) u
 });
 ```
 
-`ErrorHandlerMiddleware` が例外をキャッチし、`$domainExceptionHandlers` リストを走査し、各ハンドラーの `supports()` を呼び出し、最初にマッチしたハンドラーに委譲します。マッチするハンドラーがない場合、例外は予期しないサーバーエラー（500）として扱われます。
+`ErrorHandlerMiddleware` が例外をキャッチすると、`$domainExceptionHandlers` リストの各ハンドラーの `supports()` を順に呼び出し、最初にマッチしたハンドラーに処理を委譲します。マッチするハンドラーがない場合、例外は予期しないサーバーエラー（500）として扱われます。
 
 ## レスポンス形式
 
@@ -114,10 +114,10 @@ $router->get('/orders/{id}', static function (ServerRequestInterface $request) u
 
 ## トラブルシューティング: 期待したエラーコードではなく 500 が返される
 
-ドメイン例外が期待した 4xx レスポンスではなく **500 Internal Server Error** を生成する場合、最も一般的な原因はハンドラーの欠落または誤った登録です:
+ドメイン例外に対して、期待した 4xx レスポンスではなく **500 Internal Server Error** が返される場合、最も一般的な原因はハンドラーの欠落または誤った登録です:
 
 1. **`domainExceptionHandlers` にハンドラーが追加されていない** — `RuntimeApplicationFactory` に渡す配列にハンドラークラスが含まれているか再確認してください。
-2. **`supports()` メソッドの不一致** — `supports()` が実際にスローされる例外クラスを正しくチェックしているか確認してください。スローされた例外がサブクラスで `supports()` が `instanceof ExactClass` を使用している場合、子クラスの例外もマッチします。ただし、クラス階層が逆（ハンドラーが親をチェックし、例外が別のブランチ）の場合、ハンドラーはマッチしません。
-3. **ハンドラーは登録されているが順序が誤っている** — ハンドラーは順番に試行されます。キャッチオールハンドラーが最初に現れ、その `supports()` が広すぎる場合、後のハンドラーが処理すべき例外を飲み込む可能性があります。
+2. **`supports()` メソッドの不一致** — `supports()` が実際にスローされる例外クラスを正しくチェックしているか確認してください。スローされた例外がサブクラスで `supports()` が `instanceof ExactClass` を使用している場合、子クラスの例外もマッチします。ただし、スローされた例外のサブクラスや無関係なクラスをハンドラーがチェックしている場合、どのハンドラーもマッチしません。
+3. **ハンドラーは登録されているが順序が誤っている** — ハンドラーは順番に試行されます。キャッチオールハンドラーが先頭に登録されていて、その `supports()` が広すぎる場合、後のハンドラーが処理すべき例外を飲み込む可能性があります。
 
 簡易診断: `supports()` チェックの前に一時的に `error_log(get_class($exception))` を追加して実際の例外クラス名を出力してください。

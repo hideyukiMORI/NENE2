@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT253 (`NENE2-FT/txlog`) — データベーストランザクション境界: アトミックな注文と在庫管理
 
-NENE2 の `DatabaseTransactionManagerInterface::transactional()` の正しいパターンを実演します。リポジトリはトランザクションスコープの executor を使ってコールバック**内で**インスタンス化する必要があります — 事前に注入されたリポジトリは異なる接続で動作し、トランザクションが失敗しても書き込みは**ロールバックされません**。
+NENE2 の `DatabaseTransactionManagerInterface::transactional()` の正しいパターンを紹介します。リポジトリはトランザクションスコープの executor を使ってコールバック**内で**インスタンス化する必要があります — 事前に注入されたリポジトリは異なる接続で動作し、トランザクションが失敗しても書き込みは**ロールバックされません**。
 
 ---
 
@@ -100,7 +100,7 @@ final class OrderService
 }
 ```
 
-`transactional()` が渡すトランザクションスコープの `$executor` は同じ PDO 接続とトランザクションコンテキストを共有します。この executor を使ってコールバック内でリポジトリを作成することで、すべての書き込みが同じアトミックトランザクションに参加することが保証されます。
+`transactional()` が渡すトランザクションスコープの `$executor` は、そのトランザクションの PDO 接続に紐付けられています。この executor を使ってコールバック内でリポジトリを作成することで、すべての書き込みが同じアトミックトランザクションに参加することが保証されます。
 
 ---
 
@@ -120,14 +120,14 @@ public function decrement(int $productId, int $qty): void
 }
 ```
 
-読み取り後書き込みパターン（`getStock()` + `UPDATE`）はそれ自体ではアトミックではありません — 同時リクエストが同じ在庫を読み取り、両方が成功する可能性があります。本番使用には、これを `SELECT ... FOR UPDATE`（MySQL）でラップするか、楽観的チェックとして `UPDATE ... WHERE stock >= ?` を使用してください:
+読み取り後書き込みパターン（`getStock()` + `UPDATE`）はそれ自体ではアトミックではありません — 同時リクエストが同じ在庫を読み取り、両方が成功する可能性があります。本番使用には、`SELECT ... FOR UPDATE`（MySQL）で行をロックするか、楽観的チェックとして `UPDATE ... WHERE stock >= ?` を使用してください:
 
 ```sql
 UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
 -- 次に影響行 == 1 を確認する; 0 なら InsufficientStockException をスロー
 ```
 
-SQLite は `SELECT FOR UPDATE` をサポートしないため、`CHECK(stock >= 0)` 制約が DB レベルで同時競合をキャッチします — 2 番目の UPDATE が制約違反をスローし、例外として伝播してロールバックをトリガーします。
+SQLite は `SELECT FOR UPDATE` をサポートしないため、`CHECK(stock >= 0)` 制約が DB レベルで競合状態を検出します — 2 番目の UPDATE が制約違反をスローし、例外として伝播してロールバックをトリガーします。
 
 ---
 
@@ -140,7 +140,7 @@ foreach ($items as $item) {
 return $orders->create($items); // すべての減少が成功した場合のみ到達
 ```
 
-**最初**のアイテムが失敗した場合、在庫変更は行われません。**最後**のアイテムが失敗した場合、以前のすべての減少がロールバックされます。テストスイートは両方のケースを検証します:
+**最初**のアイテムが失敗した場合、在庫変更は行われません。**最後**のアイテムが失敗した場合、それまでの減算がすべてロールバックされます。テストスイートは両方のケースを検証します:
 
 ```php
 // Widget: 在庫 10; Gadget: 在庫 1。注文 [Widget×3, Gadget×5] は Gadget で失敗する。
@@ -196,7 +196,7 @@ foreach ($body['items'] as $i => $item) {
 }
 ```
 
-`is_int()` は JSON 浮動小数点数（`1.0`）と文字列（`"3"`）を拒否します。PHP の JSON デコーダーは JSON 整数値を PHP の `int` に変換するため、`is_int()` は JSON 入力に対して正しく機能します。クエリ文字列パラメーター（常に文字列）には `is_numeric()` のみを使用してください。
+`is_int()` は JSON 浮動小数点数（`1.0`）と文字列（`"3"`）を拒否します。PHP の JSON デコーダーは JSON 整数値を PHP の `int` に変換するため、`is_int()` は JSON 入力に対して正しく機能します。`is_numeric()` は、クエリ文字列パラメーター（常に文字列）に対してのみ使用してください。
 
 ---
 

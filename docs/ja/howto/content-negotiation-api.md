@@ -1,8 +1,8 @@
 # How-to: コンテンツネゴシエーション — JSON API
 
-> **FT リファレンス**: FT301 (`NENE2-FT/contentlog`) — JSON API のコンテンツネゴシエーション: `Accept` ヘッダーに関わらず常に `application/json` を返し、エラー (404/422/405) では `application/problem+json` を返し、POST で JSON 以外の `Content-Type` には 415 を返す。16 tests / 28 assertions PASS。
+> **FT リファレンス**: FT301 (`NENE2-FT/contentlog`) — JSON API のコンテンツネゴシエーション: `Accept` ヘッダーに関わらず常に `application/json` を返し、エラー (404/422/405) では `application/problem+json` を返し、POST で JSON 以外の `Content-Type` には 415 を返す。16 テスト / 28 アサーション PASS。
 
-このガイドでは、NENE2 のランタイムが JSON API の HTTP コンテンツネゴシエーションをどう扱うかを説明します。受け入れる `Accept` ヘッダーの値、`Content-Type` がいつ重要になるか、エラーレスポンスが `application/problem+json` をどう使うかをカバーします。
+このガイドでは、NENE2 のランタイムが JSON API の HTTP コンテンツネゴシエーションをどう扱うかを説明します。受け入れる `Accept` ヘッダーの値、`Content-Type` がどのような場合に意味を持つか、エラーレスポンスが `application/problem+json` をどう使うかをカバーします。
 
 ## 常に JSON — Accept ヘッダーを無視
 
@@ -19,7 +19,7 @@ NENE2 の JSON API は、クライアントが送る `Accept` ヘッダーに関
 | `application/xml` | `application/json` |
 | `text/plain` | `application/json` |
 
-これは純粋な API サービスに対する意図的な設計です。サーバーは API 専用であり、複数フォーマットをネゴシエートするサーバーではありません。`Accept: text/html` を送るクライアントも JSON を受け取ります。
+これは純粋な API サービスに対する意図的な設計です。サーバーは JSON だけを生成し、フォーマットのネゴシエーションは行いません。`Accept: text/html` を送るクライアントも JSON を受け取ります。
 
 ## エラーレスポンス — application/problem+json
 
@@ -93,7 +93,7 @@ $router->get('/articles', $this->listArticles(...));
 $router->get('/articles/{id}', $this->getArticle(...));
 ```
 
-`GET /articles`（リスト）は `GET /articles/{id}`（単一）より先に登録されます — もっともこの場合は両方とも GET でパスが異なるため、順序による捕捉の衝突は起きません。リストルートは静的パスを使い、単一ルートは `{id}` の動的キャプチャを使います。
+`GET /articles`（リスト）は `GET /articles/{id}`（単一）より先に登録されます — ただし、2 つのパスは異なり、互いのリクエストを捕捉することはないため、ここでは登録順は問題になりません。リストルートは静的パスを使い、単一ルートは `{id}` の動的キャプチャを使います。
 
 ---
 

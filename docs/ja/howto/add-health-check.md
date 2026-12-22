@@ -79,7 +79,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## DatabaseHealthCheck 参照実装を使う
 
-`src/Example/Health/DatabaseHealthCheck` は PDO データベース接続確認のための既製チェックです。`src/Example/` の一部なので、自分のプロジェクトにコピーして適用してください。
+`src/Example/Health/DatabaseHealthCheck` は PDO のデータベース接続を確認する、そのまま使えるチェックです。`src/Example/` の一部なので、自分のプロジェクトにコピーし、用途に合わせて調整してください。
 
 ```php
 use Nene2\Example\Health\DatabaseHealthCheck;
@@ -93,7 +93,7 @@ $app = (new RuntimeApplicationFactory(
 
 このチェックは `SELECT 1` を実行し、成功すれば `HealthStatus::Ok`、例外があれば `HealthStatus::Error` を返します。
 
-> **注意**: `DatabaseHealthCheck` は `src/Example/` にあり、参照実装です（安定 API 保証外）。
+> **注意**: `DatabaseHealthCheck` は `src/Example/` にあり、参照実装です（安定 API の保証対象外）。
 > アプリケーションにコピーして用途に合わせて調整してください。
 
 ---
@@ -140,4 +140,4 @@ $app = (new RuntimeApplicationFactory(
 ## 次のステップ
 
 完全な `/health` レスポンスのスキーマは [HTTP エンドポイント](../reference/http-endpoints.md) を参照するか、
-リクエスト保護として [レート制限を追加する](./add-rate-limiting.md) を参照してください。
+過剰なリクエストから保護する方法については [レート制限を追加する](./add-rate-limiting.md) を参照してください。

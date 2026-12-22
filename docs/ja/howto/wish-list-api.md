@@ -1,6 +1,6 @@
 # ハウツー: ウィッシュリスト API（VULN-A〜L セキュリティアセスメント）
 
-このガイドでは、フル CRUD、管理者オーバーライド、VULN-A から VULN-L をカバーするセキュリティ強化を持つパーソナルウィッシュリスト API を実演します。
+このガイドでは、フル CRUD、管理者オーバーライド、VULN-A から VULN-L をカバーするセキュリティ強化を備えたパーソナルウィッシュリスト API の例を示します。
 
 ## パターン概要
 
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_wishes_user ON wishes (user_id, priority DESC, id
 
 ## VULN-A: SQL インジェクション
 
-すべてのクエリは名前付きプレースホルダーを持つ PDO プリペアドステートメントを使用します。タイトル `'; DROP TABLE wishes; --` は損害なくそのまま保存されます:
+すべてのクエリは名前付きプレースホルダーを持つ PDO プリペアドステートメントを使用します。タイトル `'; DROP TABLE wishes; --` はそのまま文字列として保存されるだけで、害はありません:
 
 ```php
 $this->pdo->prepare(
@@ -37,7 +37,7 @@ $this->pdo->prepare(
 
 ## VULN-B: マスアサインメント
 
-`update()` ハンドラーは明示的なフィールド allowlist を維持します。クライアントが送信した `user_id`、`created_at`、`id` などのフィールドはサイレントに無視されます:
+`update()` ハンドラーは更新を許可するフィールドのリスト（allowlist）を明示的に定義しています。クライアントが送信した `user_id`、`created_at`、`id` などのフィールドはサイレントに無視されます:
 
 ```php
 $allowed = ['title', 'url', 'priority', 'fulfilled'];
@@ -66,7 +66,7 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 
 ## VULN-D: 管理者フェイルクローズド
 
-空の `adminKey` は管理者権限を付与しません。このガードがないと、未設定のデプロイメントはすべての `X-Admin-Key: ` ヘッダーを有効として扱います:
+空の `adminKey` は管理者権限を付与しません。このガードがないと、管理者キーが未設定のデプロイメントでは、`X-Admin-Key: ` ヘッダーの欠落や空の値が有効として扱われてしまいます:
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -128,7 +128,7 @@ GET    /users/{userId}/wishes  ユーザーのウィッシュを一覧表示す�
 | `title` | 空でない、最大 200 文字 |
 | `url` | オプション、最大 500 文字 |
 | `priority` | 整数 0〜100（文字列/浮動小数点数ではない）; デフォルト 0 |
-| `fulfilled` | PATCH での真偽値のみ（1/0 ではない） |
+| `fulfilled` | PATCH では真偽値のみ（1/0 は不可） |
 | `{id}` パス | `ctype_digit`、最大 18 文字、>0; そうでなければ 404 |
 
 ## 参照

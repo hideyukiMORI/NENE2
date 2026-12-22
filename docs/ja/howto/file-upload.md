@@ -1,14 +1,14 @@
 # ファイルアップロード（base64 JSON）
 
-NENE2 は JSON ファースト フレームワークです。multipart/form-data パースを組み込みでサポートしていません。JSON API でのファイルアップロードの推奨パターンは、JSON リクエストボディで base64 エンコードされた文字列としてファイルを受信することです。
+NENE2 は JSON ファーストのフレームワークです。multipart/form-data をパースする機能は組み込まれていません。JSON API でのファイルアップロードの推奨パターンは、JSON リクエストボディで base64 エンコードされた文字列としてファイルを受信することです。
 
 ## requestMaxBodyBytes — 最初に設定すること
 
-base64 エンコードはペイロードサイズを約 33% 増加させます。2 MiB のファイルは JSON エンベロープのオーバーヘッド前に約 2.7 MiB の base64 文字列になります。
+base64 エンコードはペイロードサイズを約 33% 増加させます。2 MiB のファイルは JSON エンベロープのオーバーヘッドを加える前の時点で、約 2.7 MiB の base64 文字列になります。
 
 NENE2 のデフォルト `requestMaxBodyBytes` は **1 MiB** です。つまり、約 750 KB を超えるファイルは、ルートハンドラーが呼ばれる前に `413 Request Entity Too Large` で拒否されます。
 
-**`requestMaxBodyBytes` には常に意図したファイルサイズ制限の少なくとも 1.4 倍を設定してください:**
+**`requestMaxBodyBytes` には、想定するファイルサイズ上限の 1.4 倍以上を必ず設定してください:**
 
 ```php
 new RuntimeApplicationFactory(
@@ -28,7 +28,7 @@ new RuntimeApplicationFactory(
 
 ## MIME タイプ検出 — クライアントを信頼してはいけない
 
-`finfo_buffer()` を使って実際にデコードされたバイト列から MIME タイプを常に検出してください。クライアントが提供する `Content-Type` ヘッダーやファイル拡張子には絶対に依存しないでください — 両方とも偽造できます。
+MIME タイプは必ず、`finfo_buffer()` を使って、デコード後の実際のバイト列から検出してください。クライアントが提供する `Content-Type` ヘッダーやファイル拡張子には絶対に依存しないでください — 両方とも偽造できます。
 
 ```php
 $bytes = base64_decode($base64Content, strict: true);
@@ -97,7 +97,7 @@ file_put_contents($storageDir . '/' . $stored, $bytes);
 
 ## PHP 例外プロパティ名の衝突
 
-組み込み例外クラスを継承する際、`$code`、`$message`、`$file`、`$line` という名前の readonly プロパティを宣言しないでください — これらはベースクラスで non-readonly であり、PHP は致命的なエラーをスローします:
+組み込み例外クラスを継承する際、`$code`、`$message`、`$file`、`$line` という名前の readonly プロパティを宣言しないでください — これらのプロパティは基底クラスでは readonly ではないため、PHP の致命的エラーになります:
 
 ```php
 // 致命的エラー: Cannot redeclare non-readonly property Exception::$code

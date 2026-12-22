@@ -15,7 +15,7 @@
 2. **アトミックな消費** — `UPDATE WHERE consumed=0` でダブルリードの競合状態を防ぐ
 3. **IDOR 防止** — 削除にはトークンとユーザーオーナーシップの両方が必要
 4. **マス代入ブロック** — consumed/token/created_at はサーバー側のみ
-5. **型安全性** — V::str() / V::userId() / V::queryInt() が非文字列入力を拒否
+5. **型安全性** — V::str() / V::userId() / V::queryInt() が型や形式の誤った入力を拒否
 
 ---
 
@@ -39,11 +39,11 @@
 | ATK-03 | マス代入（body に `consumed=1`） | サーバー側フィールドのみ | ✅ PASS |
 | ATK-04 | メッセージへの XSS ペイロード | JSON API — HTML レンダリングなし | ✅ PASS |
 | ATK-05 | ダブルエンコード / 不正なトークン | `/^[0-9a-f]{64}$/` フォーマットチェック | ✅ PASS |
-| ATK-06 | 読み取りでの認証バイパス | トークン自体が認証情報 — 設計による | ✅ PASS |
+| ATK-06 | 読み取りでの認証バイパス | トークン自体が認証情報 — 仕様どおり | ✅ PASS |
 | ATK-07 | message/password を非文字列で送信 | `V::str()` が `is_string()` を強制 | ✅ PASS |
 | ATK-08 | limit/offset に 20 桁の数値オーバーフロー | `V::queryInt()` の strlen > 18 ガード | ✅ PASS |
 | ATK-09 | limit パラメーターへの ReDoS | `ctype_digit()` — O(n)、バックトラッキングなし | ✅ PASS |
-| ATK-10 | トークンへのブルートフォース | `random_bytes(32)` = 2^256 エントロピー | ✅ PASS |
+| ATK-10 | トークンへのブルートフォース | `random_bytes(32)` = 256 ビットのエントロピー | ✅ PASS |
 | ATK-11 | 競合状態のダブルリード | `UPDATE WHERE consumed=0` + rowCount チェック | ✅ PASS |
 | ATK-12 | X-User-Id へのヘッダーインジェクション | `V::userId()` が `ctype_digit()` を強制 | ✅ PASS |
 
@@ -169,8 +169,8 @@ if (!hash_equals($secret->passwordHash, hash('sha256', $submittedPassword))) {
 }
 ```
 
-> **注意:** パスワード不正は 404 を返します（403 ではなく）。oracle 攻撃を防ぐためです。
-> シークレットはパスワード不正では消費されません — 正しいパスワードだけが消費します。
+> **注意:** パスワードが間違っている場合は、オラクル攻撃を防ぐため、403 ではなく 404 を返します。
+> パスワードが間違っている場合、シークレットは消費されません — 正しいパスワードが送信されたときだけ消費されます。
 
 ---
 
@@ -207,13 +207,13 @@ PHP CS Fixer — clean
 
 | パターン | ルール |
 |---|---|
-| アトミックな消費 | `UPDATE WHERE consumed=0` + `rowCount()` チェック — SELECT してから UPDATE ではない |
+| アトミックな消費 | `UPDATE WHERE consumed=0` + `rowCount()` チェック — SELECT で確認してから無条件に UPDATE するのではない |
 | トークンエントロピー | 最低 `random_bytes(32)`（256 ビット）— 連番 ID は使わない |
 | トークンフォーマット | 両端でアンカーされた許可リスト正規表現（`/^[0-9a-f]{64}$/`） |
-| IDOR | すべての書き込み操作は `token AND user_id` でスコープする |
+| IDOR | 削除操作は `token AND user_id` でスコープする |
 | マス代入 | トークン、consumed、created_at — サーバー側のみ、ボディからは絶対に取得しない |
 | パスワードタイミング | 定数時間比較に `hash_equals()` を使う |
 | パスワード不正       | 403 ではなく 404 — シークレットの存在を知らせない                                   |
-| メタデータ一覧 | 一覧エンドポイントからメッセージを省略 — 消費時のみ読み取り |
+| メタデータ一覧 | 一覧エンドポイントではメッセージを省略 — 返すのはシークレットの消費時のみ |
 
 完全な例: [`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples)

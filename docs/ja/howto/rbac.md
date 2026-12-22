@@ -1,6 +1,6 @@
 # ハウツー: ロールベースアクセス制御（RBAC）
 
-JWT クレームと `BearerTokenMiddleware` を使ったロールベースアクセス制御の実装。
+このガイドでは、JWT クレームと `BearerTokenMiddleware` を使ってロールベースアクセス制御を実装する方法を解説します。
 
 ---
 
@@ -33,10 +33,10 @@ if ($actualRole !== Role::Admin) {
 
 | アプローチ | メリット | デメリット |
 |---|---|---|
-| JWT クレームにロール | リクエストごとの DB クエリなし | ロール変更はトークンが期限切れになって初めて有効 |
-| リクエストごとの DB ルックアップ | 即座のロール変更 | すべての認証済みリクエストで追加クエリ |
+| JWT クレームにロールを含める | リクエストごとの DB クエリなし | ロール変更はトークンが期限切れになって初めて有効 |
+| リクエストごとの DB ルックアップ | ロール変更が即座に反映される | すべての認証済みリクエストで追加クエリ |
 
-多くのアプリケーションでは JWT アプローチが適切です。高セキュリティのコンテキスト（医療、金融、管理者権限失効）では機密性の高い操作に DB ルックアップを追加してください。
+多くのアプリケーションでは JWT アプローチが適切です。高いセキュリティが求められる場面（医療、金融、管理者権限の失効など）では、機密性の高い操作に DB ルックアップを追加してください。
 
 ```php
 // ログイン — クレームにロールを埋め込む
@@ -58,7 +58,7 @@ $token = $issuer->issue([
 | 状況 | ステータス |
 |---|---|
 | トークンなし / 期限切れ / 無効な署名 | **401** Unauthorized |
-| 有効なトークンだが不十分なロール | **403** Forbidden |
+| トークンは有効だがロールが不十分 | **403** Forbidden |
 | リソースが見つからない | **404** Not Found |
 
 ```php
@@ -78,7 +78,7 @@ if ($role !== Role::Admin) {
 
 ## `requireAuth()` / `requireRole()` パターン
 
-ルートレジストラーでの再利用可能なヘルパーペア:
+ルートレジストラーに用意する、再利用可能な 2 つのヘルパー:
 
 ```php
 use Nene2\Auth\TokenVerificationException;
@@ -165,7 +165,7 @@ private function deletePost(ServerRequestInterface $request): ResponseInterface
 
 ## `BearerTokenMiddleware` は HTTP メソッドで区別しない
 
-`BearerTokenMiddleware` は認証が必要かどうかを決めるために HTTP メソッドではなくリクエストパスを使用します。`GET /posts`（公開）と `POST /posts`（認証必要）が同じパスを共有する場合、ミドルウェアから `/posts` を除外してハンドラーで手動でトークンを検証します:
+`BearerTokenMiddleware` は、認証が必要かどうかを HTTP メソッドではなくリクエストパスで判断します。`GET /posts`（公開）と `POST /posts`（認証必要）が同じパスを共有する場合、ミドルウェアから `/posts` を除外してハンドラーで手動でトークンを検証します:
 
 ```php
 // ミドルウェア: /posts を完全に除外（GET と POST の両方をカバー）
@@ -175,7 +175,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 // POST /posts（パス /posts）の場合 — 除外されている → ハンドラーが手動で requireAuth() を呼び出す必要がある。
 ```
 
-上記の `requireAuth()` ヘルパーがこれを透過的に処理します: 存在する場合はミドルウェア属性から `nene2.auth.claims` を読み取り、存在しない場合は直接 `Authorization` ヘッダーを解析するフォールバックを行います。
+上記の `requireAuth()` ヘルパーがこれを透過的に処理します: ミドルウェアが設定した `nene2.auth.claims` リクエスト属性があればそれを読み取り、なければフォールバックとして `Authorization` ヘッダーを直接解析します。
 
 **代替案**: 曖昧さを完全に避けるために異なるパスプレフィックスを使用してください:
 - `GET /public/posts` — 認証なし
@@ -185,7 +185,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 
 ## `Role` enum パターン
 
-型安全なロール処理のためにバックドエナムを使ってください:
+型安全なロール処理のために backed enum を使ってください:
 
 ```php
 enum Role: string
@@ -225,10 +225,10 @@ return $this->json->createEmpty(204);
 
 ## コードレビューチェックリスト
 
-- [ ] `role` クレームは `Role::tryFrom()` でデコードされる（`Role::from()` ではない — 不明な値でスローする）
-- [ ] 権限不十分には 403、未認証には 401 が返される（両方を 401 にしない）
-- [ ] `requireRole()` も `requireAuth()` を呼び出す — 重複した認証チェック不要
-- [ ] `BearerTokenMiddleware` の除外が理解されている: 除外されたパスにはクレーム属性が設定されない
-- [ ] 除外されたパスのハンドラーは手動トークン検証で `requireAuth()` を呼び出す
+- [ ] `role` クレームは `Role::tryFrom()` でデコードされる（不明な値で例外をスローする `Role::from()` は使わない）
+- [ ] 権限不足には 403、未認証には 401 が返される（両方を 401 にしない）
+- [ ] `requireRole()` は `requireAuth()` も呼び出す — 認証チェックを重ねて書く必要はない
+- [ ] `BearerTokenMiddleware` の除外の仕組みを理解している: 除外されたパスにはクレーム属性が設定されない
+- [ ] 除外されたパスのハンドラーは `requireAuth()` を呼び出し、トークンを手動で検証する
 - [ ] 204 レスポンスは `create(null, 204)` ではなく `createEmpty(204)` を使用する
-- [ ] JWT ロールキャッシングが理解されている: ロール変更はトークン期限切れ後に有効になる
+- [ ] JWT にロールがキャッシュされることを理解している: ロール変更はトークンの期限が切れて初めて有効になる

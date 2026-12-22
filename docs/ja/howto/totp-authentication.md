@@ -31,7 +31,7 @@ CREATE TABLE used_totp_steps (
 );
 ```
 
-`used_totp_steps` テーブルが**リプレイ攻撃防止**の核心。使用済みの時間ステップを記録する。
+`used_totp_steps` テーブルが**リプレイ攻撃防止**の核心です。使用済みの時間ステップを記録します。
 
 ---
 
@@ -49,12 +49,12 @@ CREATE TABLE used_totp_steps (
 
 ## フレームワーク組み込みプリミティブ（推奨）
 
-v1.5 以降、危険な暗号部分は framework が提供する `Nene2\Auth\TotpAuthenticator` と
-`Nene2\Auth\RecoveryCodes` をそのまま使える（ADR 0009 の安定 public API）。
-RFC 6238 の計算・Base32・定数時間比較を各アプリで再実装する必要はない。
-`SecureTokenHelper` と同じく「危険な暗号は framework の1実装、enroll/challenge の
-HTTP フロー・enforce ポリシー・シークレットの at-rest 暗号化・リプレイ防止の永続化は
-アプリの責務」という分担。
+v1.5 以降、危険な暗号部分にはフレームワークが提供する `Nene2\Auth\TotpAuthenticator` と
+`Nene2\Auth\RecoveryCodes` をそのまま使えます（ADR 0009 の安定した公開 API）。
+RFC 6238 の計算・Base32・定数時間比較を各アプリで再実装する必要はありません。
+`SecureTokenHelper` と同じく「危険な暗号処理はフレームワークの 1 つの実装に任せ、enroll/challenge の
+HTTP フロー・強制ポリシー・シークレットの保存時の暗号化・リプレイ防止の永続化は
+アプリの責務」という分担です。
 
 ```php
 use Nene2\Auth\TotpAuthenticator;
@@ -79,8 +79,8 @@ $codes = RecoveryCodes::generate();       // 例: ["3f9ac-1b0e7-8d2f4-0a6c1", ..
 $repo->storeRecoveryHash($userId, RecoveryCodes::hash($codes[0]));
 ```
 
-次節以降は、このプリミティブが内部で行っている計算とセキュリティ設計の解説。
-自前実装や理解のための参考として残す。
+次節以降では、このプリミティブが内部で行っている計算とセキュリティ設計を解説します。
+自前で実装する場合や、仕組みを理解するための参考として残しています。
 
 ---
 
@@ -131,8 +131,8 @@ class TotpGenerator
 
 ### リプレイ攻撃防止
 
-TOTP コードは 30 秒間有効。同じコードを 2 回使われるとなりすましが可能。
-`used_totp_steps` テーブルで使用済み time_step を記録し、再利用を拒否する。
+TOTP コードは 30 秒間有効です。同じコードを 2 回使えると、なりすましが可能になります。
+`used_totp_steps` テーブルで使用済み time_step を記録し、再利用を拒否します。
 
 ```php
 $matchedStep = $this->totp->verify($secret, $code);
@@ -150,7 +150,7 @@ $this->repo->markStepUsed($userId, $matchedStep, $now);
 
 ### タイミング攻撃防止
 
-TOTP コードの比較には `hash_equals()` を使う。`===` や `strcmp()` は文字列比較を早期終了するため、応答時間から一致桁数が推測できる。
+TOTP コードの比較には `hash_equals()` を使います。`===` や `strcmp()` は文字列比較を早期終了するため、応答時間から一致桁数を推測できてしまいます。
 
 ```php
 // NG: タイミング攻撃に脆弱
@@ -162,14 +162,14 @@ if (hash_equals($expected, $inputCode)) { ... }
 
 ### window 幅（時刻ずれ対応）
 
-`window = 1` で現在ステップ ± 1（= ±30 秒）を許容する。
-スマートフォンの時刻ずれはほぼこの範囲に収まる。
-window を広げるとセキュリティが下がるため 1 を推奨。
+`window = 1` で現在ステップ ± 1（= ±30 秒）を許容します。
+スマートフォンの時刻ずれはほぼこの範囲に収まります。
+window を広げるとセキュリティが下がるため、1 を推奨します。
 
 ### ブルートフォースロックアウト
 
-3 回失敗で 15 分ロック（423 Locked）。
-ロック中は正しいコードでも拒否する（timing oracle 防止）:
+3 回失敗すると 15 分間ロックします（423 Locked）。
+ロック中は正しいコードでも拒否します（タイミングオラクルの防止）:
 
 ```php
 if ($this->repo->isLocked($userId, $now)) {
@@ -182,7 +182,7 @@ if ($this->repo->isLocked($userId, $now)) {
 1. `POST /users/{id}/totp/setup` でシークレット生成
 2. レスポンスの `secret`（Base32）または `otpauth_uri` を Authenticator アプリに登録
 3. `POST /users/{id}/totp/enable` で初回コードを検証して有効化
-4. 有効化前はシークレットが DB に保存されるが `is_enabled = false`
+4. 有効化するまで、シークレットは DB に保存されるが `is_enabled = false` のまま
 
 ```
 otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&digits=6&period=30
@@ -191,7 +191,7 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 ### 再セットアップで旧シークレット失効
 
 `POST /users/{id}/totp/setup` を再度呼ぶと旧シークレットが上書きされ、
-`used_totp_steps` も削除される。旧シークレットのコードは認証不可になる。
+`used_totp_steps` も削除されます。旧シークレットのコードでは認証できなくなります。
 
 ---
 
@@ -207,7 +207,7 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 | F | 旧シークレット悪用 | 再セットアップで旧シークレット・使用済みステップを削除 |
 | G | IDOR | コードはユーザーごとに独立した secret で検証 |
 | H | シークレット露出 | verify/enable レスポンスに secret を含めない |
-| I | 不正形式コード | 非一致 → 401（format バリデーションは任意） |
+| I | 不正形式コード | 不一致 → 401（format バリデーションは任意） |
 | J | 空コード | required バリデーションで 422 |
 | K | 未有効化での verify | `is_enabled` チェックで 409 |
 | L | 存在しないユーザー | findUser() → null → 404 |
@@ -216,8 +216,8 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 
 ## テスト上の注意
 
-TOTP コードは時刻依存のため、同じ time_step のコードを続けて使うとリプレイ扱いになる。
-テストでは `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` で異なるステップのコードを生成して使い分ける:
+TOTP コードは時刻依存のため、同じ time_step のコードを続けて使うとリプレイ扱いになります。
+テストでは `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` で異なるステップのコードを生成して使い分けます:
 
 ```php
 $enableCode  = $gen->computeCode($secret, $gen->currentTimeStep());     // enable に使用

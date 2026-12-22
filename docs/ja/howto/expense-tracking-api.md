@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT311 (`NENE2-FT/expenselog`) — 経費追跡: YYYY-MM-DD 日付フォーマットバリデーション、カテゴリー文字列（オープン、enum なし）、カテゴリー別月次サマリー集計、limit/offset によるオフセットページネーション、PATCH 部分更新（提供されたフィールドのみ変更）、日付範囲フィルター、動的 `/{id}` より前の静的 `/summary` ルート、34 テスト / 67 アサーション PASS。
 
-このガイドでは、日付フィルタリング、カテゴリー集計、ページネーション、部分更新を持つ経費追跡 API の構築方法を示します。
+このガイドでは、日付フィルタリング、カテゴリー集計、ページネーション、部分更新を備えた経費追跡 API の構築方法を示します。
 
 ## スキーマ
 
@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_expenses_date     ON expenses (date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
 ```
 
-`date` と `category` のインデックスが高速フィルタリングをサポートします。整数セントの `amount` は浮動小数点の精度問題を避けます。
+`date` と `category` のインデックスが高速フィルタリングをサポートします。`amount` をセント単位の整数で保存することで、浮動小数点の精度の問題を避けられます。
 
 ## エンドポイント
 
@@ -57,7 +57,7 @@ if ($category === null) {
 }
 ```
 
-カテゴリーは自由形式の文字列です（クローズド enum ではありません）。空でない文字列はすべて有効で、スキーマ変更なしに `"food"`、`"transport"`、`"entertainment"` のようなカテゴリーを許可します。
+カテゴリーは自由形式の文字列です（固定の enum ではありません）。空でない文字列はすべて有効で、スキーマ変更なしに `"food"`、`"transport"`、`"entertainment"` のようなカテゴリーを許可します。
 
 ## 月次サマリー — YYYY-MM フォーマット
 
@@ -104,7 +104,7 @@ $category = array_key_exists('category', $body) ? $body['category'] : null;
 $note     = array_key_exists('note', $body)     ? $body['note']     : null;
 ```
 
-`array_key_exists()` は「フィールドが未提供」と「フィールドが null として提供」を区別します。提供されたフィールドのみがバリデーションと更新の対象になります。
+`array_key_exists()` は「フィールドが指定されていない」場合と「フィールドに null が指定された」場合を区別します。提供されたフィールドのみがバリデーションと更新の対象になります。
 
 ## 日付範囲フィルター
 
@@ -117,7 +117,7 @@ $category = QueryStringParser::string($request, 'category');
 $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 ```
 
-すべてのフィルターパラメーターはオプションです。null はその次元でフィルターなしを意味します。
+すべてのフィルターパラメーターはオプションです。null は「その項目では絞り込まない」ことを意味します。
 
 ---
 
@@ -126,9 +126,9 @@ $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 | アンチパターン | リスク |
 |---|---|
 | `/expenses/summary` より前に `/expenses/{id}` を登録する | `"summary"` が `id` としてマッチする。summary エンドポイントに到達できない |
-| `amount` を FLOAT として保存する | 浮動小数点精度: `0.1 + 0.2 ≠ 0.3`。整数セントを使用する |
+| `amount` を FLOAT として保存する | 浮動小数点精度: `0.1 + 0.2 ≠ 0.3`。セント単位の整数を使用する |
 | 任意の日付文字列を受け付ける（時刻付き ISO 8601） | WHERE 句での不整合な日付比較 |
-| クローズドカテゴリー enum | 新しいカテゴリーにスキーママイグレーションが必要 |
+| カテゴリーを固定の enum にする | 新しいカテゴリーにスキーママイグレーションが必要 |
 | PATCH に `isset($body['field'])` を使用 | `isset()` は `null` に対して false を返す。`array_key_exists()` を使用する |
-| 一覧と同じフィルターを適用しない COUNT クエリ            | ページネーションの合計が実際のフィルタリングされたカウントと一致しない     |
-| date/category のインデックスなし | フィルタリングされたすべての一覧リクエストでフルテーブルスキャン |
+| 一覧と同じフィルターを適用しない COUNT クエリ            | ページネーションの合計が実際のフィルタリング後の件数と一致しない     |
+| date/category のインデックスなし | フィルタリングを伴う一覧リクエストのたびにフルテーブルスキャンになる |

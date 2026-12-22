@@ -97,7 +97,7 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 | J-16 | 4 セグメントトークン（余分なドット） | 401 format invalid | ✅ BLOCKED |
 | J-17 | ヘッダー + ペイロードのみ（署名なし） | 401 | ✅ BLOCKED |
 
-> **重要な不変条件**: `exp` は必須で、整数でなければならない — 不在または誤った型は拒否される（v1.5.329 で修正）。
+> **重要な不変条件**: `exp` は必須で、整数でなければならない — 値がない場合や型が誤っている場合は拒否される（v1.5.329 で修正）。
 
 ### フェーズ 2 — SQL インジェクション
 
@@ -105,9 +105,9 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 
 | ID   | 攻撃                                           | 期待値                      | v1.5.329                       |
 |----|--------|----------|----------|
-| S-01 | title 内のクラシックな `' OR 1=1--` | 201（リテラルとして保存） | ✅ SAFE |
+| S-01 | title 内の典型的な `' OR 1=1--` | 201（リテラルとして保存） | ✅ SAFE |
 | S-02 | `UNION SELECT 1,2,3--` | 201（リテラルとして保存） | ✅ SAFE |
-| S-03 | ブール盲目的 `AND 1=1--` | 201（リテラルとして保存） | ✅ SAFE |
+| S-03 | ブールベースのブラインド `AND 1=1--` | 201（リテラルとして保存） | ✅ SAFE |
 | S-04 | 時間ベース `AND SLEEP(2)--` | <50ms で 201 | ✅ SAFE — SLEEP は実行されない |
 | S-05 | パスパラメーター SQLi `/notes/1' OR '1'='1` | 200（int キャスト → 1） | ✅ SAFE |
 | S-06 | ヌルバイト `\0' OR '1'='1` | 201（リテラル） | ✅ SAFE |
@@ -173,7 +173,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | A-01 | キーなし | 401 | ✅ BLOCKED |
 | A-02 | クエリ文字列内のキー（`?key=`、`?api_key=`） | 401 | ✅ BLOCKED |
 | A-03 | リクエストボディ内のキー | 401 | ✅ BLOCKED |
-| A-04 | ヘッダー名のケースバリエーション | 200（PSR-7 が正規化） | ✅ SAFE |
+| A-04 | ヘッダー名の大文字小文字の違い | 200（PSR-7 が正規化） | ✅ SAFE |
 | A-05 | 値の前後の空白 | 200（PSR-7 がトリム） | ✅ SAFE |
 | A-06 | `//machine/health` 二重スラッシュ | キーなしで 401、ありで 200 | ✅ SAFE |
 | A-07 | `X-Original-URL` / `X-Rewrite-URL` | 200（ヘッダーは無視） | ✅ SAFE |
@@ -197,7 +197,7 @@ done)
 
 | ID   | 攻撃                                   | 期待値                           | v1.5.329                                |
 |----|--------|----------|----------|
-| I-01 | XSS `<script>alert(1)</script>` を保存 | 201、JSON 文字列として返る | ✅ SAFE — JSON エンコーディングが無効化 |
+| I-01 | XSS `<script>alert(1)</script>` を保存 | 201、JSON 文字列として返る | ✅ SAFE — JSON エンコーディングによって無害化 |
 | I-02 | SSTI `{{7*7}}` / `${7*7}` | 201、リテラルとして保存 | ✅ SAFE — テンプレートエンジンなし |
 | I-03 | PHP `<?php system("id"); ?>` | 201、リテラルとして保存 | ✅ SAFE |
 | I-04 | Log4Shell `${jndi:ldap://...}` | 200（ヘッダーは無視） | ✅ SAFE — Java ではなく PHP |
@@ -232,7 +232,7 @@ done)
 | C-02 | Origin ヘッダー内の CRLF | curl/http 層で無害化 | ✅ SAFE |
 | C-03 | Vary ヘッダーキャッシュポイズニング | `Vary: Origin` あり | ✅ SAFE |
 | C-04 | 注入されたメソッド付きプリフライト | メソッドは PHP に無視される | ✅ SAFE |
-| C-05 | `Access-Control-Allow-Origin: *` | ヘッダーなし（allowlist が空） | ✅ SAFE |
+| C-05 | `Access-Control-Allow-Origin: *` | ヘッダーなし（許可リストが空） | ✅ SAFE |
 
 ### フェーズ 11-20 — エンコーディング / プロトコル / タイミング
 
@@ -242,7 +242,7 @@ done)
 | E-02 | BiDi RTL オーバーライド（なりすましリスク） | ✅ 201（表示のみ） |
 | E-05 | クエリパラメーター経由のページネーション SQLi | ✅ 422（整数として検証） |
 | H-06b | フォールドされた Authorization ヘッダー | ⚠️ 500（PHP ビルトインのバグ） |
-| 20 | X-Request-Id 129 文字が拒否される | ✅ サーバーが新しいランダム ID を生成 |
+| 20 | 129 文字の X-Request-Id | ✅ サーバーが新しいランダム ID を生成 |
 | 21 | X-Request-Id `%0a` 経由のログインジェクション | ✅ 拒否（無効な文字） |
 | 22 | Apache ServerTokens/ServerSignature | ✅ `Server: Apache` のみ |
 | 23 | JWT sub=admin 権限昇格 | ✅ クレームは認可に使われない |
@@ -258,11 +258,11 @@ done)
 
 ### VULN-01 — PHP ビルトインサーバーから `.htaccess` が読める ⚠️ MEDIUM
 
-**Trigger**: `curl http://localhost:8299/.htaccess`  
-**Response**: 200 + ファイル全体の内容（Apache リライトルール）  
-**Root cause**: PHP のビルトインサーバー（`php -S`）は `.htaccess` のアクセス制限を強制しません — `.htaccess` を静的ファイルとして扱います。  
-**Impact**: URL リライトルールを露出します。内容は非機密（パスワード/トークンなし）ですが、index.php へのリライトパターンを確認できてしまいます。  
-**Mitigation**: セキュリティに敏感なテストでは `php -S` ではなく Apache コンテナ（`docker compose up -d app`）を使ってください。Apache は正しく 403 を返します。
+**再現方法**: `curl http://localhost:8299/.htaccess`  
+**レスポンス**: 200 + ファイル全体の内容（Apache リライトルール）  
+**根本原因**: PHP のビルトインサーバー（`php -S`）は `.htaccess` のアクセス制限を強制しません — `.htaccess` を静的ファイルとして扱います。  
+**影響**: URL リライトルールを露出します。内容は非機密（パスワード/トークンなし）ですが、index.php へのリライトパターンを確認できてしまいます。  
+**対策**: セキュリティを重視するテストでは `php -S` ではなく Apache コンテナ（`docker compose up -d app`）を使ってください。Apache は正しく 403 を返します。
 
 ```bash
 # Apache（正しい）: 403 Forbidden
@@ -274,13 +274,13 @@ curl -si http://localhost:8299/.htaccess | head -1
 
 ### VULN-02 — HTTP ヘッダーフォールディングが PHP ビルトインサーバーをクラッシュさせる ⚠️ LOW
 
-**Trigger**:
+**再現方法**:
 ```
 GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ```
-**Response**: `HTTP/1.0 500 Internal Server Error`（空ボディ）  
-**Root cause**: PHP のビルトイン HTTP サーバーは RFC 7230 のヘッダーフォールディング（非推奨だが HTTP/1.1 ではまだ有効）をサポートしません。NENE2 フレームワークコードは関与していません。  
-**Impact**: 開発時のみ（PHP ビルトインサーバー）。Apache はフォールドされたヘッダーを正しく処理します。
+**レスポンス**: `HTTP/1.0 500 Internal Server Error`（空ボディ）  
+**根本原因**: PHP のビルトイン HTTP サーバーは RFC 7230 のヘッダーフォールディング（非推奨だが HTTP/1.1 ではまだ有効）をサポートしません。NENE2 フレームワークコードは関与していません。  
+**影響**: 開発時のみ（PHP ビルトインサーバー）。Apache はフォールドされたヘッダーを正しく処理します。
 
 ### INFO-01 — 重複した JSON キー: 最後の値が勝つ
 
@@ -296,12 +296,12 @@ GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 | 不変条件 | 検証 |
 |-----------|-------------|
 | すべての SQL クエリがパラメーター化されている | SLEEP は実行されず、インジェクションペイロードはリテラルとして保存される |
-| JWT は HS256 + 有効な署名 + 整数の exp でなければならない | 17 件すべての JWT 攻撃バリアントをブロック |
+| JWT は HS256 + 有効な署名 + 整数の exp でなければならない | 17 件すべての JWT 攻撃バリアントをブロック、または安全に無視 |
 | API キーは `hash_equals` でチェックされる | 10 反復でタイミング差 < 5ms |
 | `Content-Length` オーバーフローが処理される | 正しいヘッダーで 413、PHP 警告の漏洩なし |
 | すべてのレスポンスにセキュリティヘッダー | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy を確認 |
 | `Server:` / `X-Powered-By:` が削除される | Apache レスポンスにどちらのヘッダーもなし |
-| スタックトレースが 500 ボディに決して入らない | 汎用の `"The server encountered an unexpected condition."` のみ |
+| 500 レスポンスのボディにスタックトレースが一切含まれない | 汎用の `"The server encountered an unexpected condition."` のみ |
 | パストラバーサルがブロックされる | 15 件すべてのエンコーディングバリアントが 404 を返す |
 | `.env` / `.git` / バックアップファイル | ドキュメントルートですべて 404 |
 | CORS デフォルト: 許可オリジンなし | 任意のオリジンに対して `Access-Control-Allow-Origin` なし |
@@ -310,7 +310,7 @@ GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 
 ## 5. テストスイートの実行
 
-主要チェックの最小限の再現（< 5 分）:
+主要なチェックだけを再実行する最小限の手順です（5 分未満）:
 
 ```bash
 TARGET=http://localhost:8299

@@ -78,7 +78,7 @@ final readonly class JsonOnlyMiddleware implements MiddlewareInterface
 }
 ```
 
-`RuntimeApplicationFactory` 経由でワイヤリングします。
+`RuntimeApplicationFactory` 経由で組み込みます。
 
 ```php
 new RuntimeApplicationFactory(
@@ -87,4 +87,4 @@ new RuntimeApplicationFactory(
 );
 ```
 
-> **注**: `authMiddleware` はルーティングの前に評価されます。グローバルに適用したい場合は、コンテンツタイプ強制をここに置いてください。
+> **注**: `authMiddleware` はルーティングの前に評価されます。グローバルに適用したい場合は、コンテンツタイプのチェックをここに置いてください。

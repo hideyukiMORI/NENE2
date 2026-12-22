@@ -7,13 +7,13 @@
 
 ## パターンまとめ
 
-| 懸念事項 | アプローチ |
+| 項目 | アプローチ |
 |---|---|
 | 排他的保持 | `holder_id INTEGER` — NULL = 利用可能、非 null = 保持中 |
 | チェックアウト競合 | 更新前に `holder_id IS NOT NULL` の場合 409 |
-| 誤った保持者のチェックイン | `holder_id != userId` の場合 403 |
-| 監査ログ | すべての状態変更時に追記専用の `asset_history` 行 |
-| IDOR 防止 | 公開 API は `holder_id` を隠す；表示には管理者キーが必要 |
+| 保持者以外によるチェックイン | `holder_id != userId` の場合 403 |
+| 監査ログ | 状態が変わるたびに、追記専用の `asset_history` に行を追加 |
+| IDOR 防止 | 公開 API は `holder_id` を隠す。表示には管理者キーが必要 |
 | 管理者キー | `hash_equals()` による定数時間比較、空キーはフェイルクローズ |
 | ユーザー識別               | `X-User-Id` ヘッダー、`ctype_digit()` + 長さガード、正規表現なし |
 
@@ -74,7 +74,7 @@ public function checkout(int $assetId, int $userId): string
 }
 ```
 
-`WHERE holder_id IS NULL` ガードにより、同時リクエスト下での二重チェックアウトを防止します（SQLite は書き込みをシリアライズするが、MySQL/PgSQL はトランザクションまたは `SELECT FOR UPDATE` が必要）。
+`WHERE holder_id IS NULL` ガードにより、同時リクエスト下での二重チェックアウトを防止します（SQLite は書き込みをシリアライズしますが、MySQL と PostgreSQL ではトランザクションまたは `SELECT FOR UPDATE` が必要です）。
 
 ---
 
@@ -127,7 +127,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-`ctype_digit()` は O(n) で ReDoS セーフです。長さキャップで整数オーバーフローを防止します。
+`ctype_digit()` は O(n) で ReDoS セーフです。長さの上限を設けることで整数オーバーフローを防止します。
 
 ---
 

@@ -1,9 +1,9 @@
 # ハウツー: 習慣トラッカー API
 
 > **FT リファレンス**: FT24 (`NENE2-FT/habitlog`) — ストリーク計算付き習慣トラッキング API
-> **ATK**: FT224 — クラッカーマインドセット攻撃テスト（ATK-01〜ATK-12）
+> **ATK**: FT224 — クラッカーの視点による攻撃テスト（ATK-01〜ATK-12）
 
-ストリーク計算、重複完了保護（409 Conflict）、頻度の許可リストを備えた習慣トラッキング REST API を実演します。ATK セクションは、クラッカーの視点で発見したすべての攻撃面を記録し、それぞれが防御されているか露出しているかを示します。
+このガイドでは、ストリーク計算、完了の重複防止（409 Conflict）、頻度の許可リストを備えた習慣トラッキング REST API を紹介します。ATK セクションは、クラッカーの視点で発見したすべての攻撃面を記録し、それぞれが防御されているか露出しているかを示します。
 
 ---
 
@@ -62,7 +62,7 @@ private function createHabit(ServerRequestInterface $req): mixed
 
 ## 重複保護付きの完了記録
 
-完了は `UNIQUE` 制約によって `(habit_id, completed_on)` でキー付けされます。同じ日付への 2 回目の POST は DB 行に触れずに **409 Conflict** を返します。
+完了記録は、`UNIQUE` 制約により `(habit_id, completed_on)` の組で一意に識別されます。同じ日付への 2 回目の POST は、既存の行を変更せずに **409 Conflict** を返します。
 
 ```sql
 -- schema.sql
@@ -89,13 +89,13 @@ public function complete(int $habitId, string $completedOn, string $note): Compl
 }
 ```
 
-コントローラーは `AlreadyCompletedException` → 409 にマップします。NENE2 のグローバルエラーハンドラーに届く前に処理されるため、レスポンスは正しい Problem Details を使用します。
+コントローラーは `AlreadyCompletedException` を 409 にマップします。NENE2 のグローバルエラーハンドラーに届く前に処理されるため、レスポンスは正しい Problem Details 形式になります。
 
 ---
 
 ## ストリーク計算
 
-ストリークは `$today` から連続した日次完了を遡ってカウントします。
+ストリークは、`$today` を起点に、連続した日次の完了を遡って数えます。
 
 ```php
 public function currentStreak(int $habitId, string $today): int
@@ -121,13 +121,13 @@ public function currentStreak(int $habitId, string $today): int
 }
 ```
 
-`?today=YYYY-MM-DD` で参照日付をオーバーライドできるため、`date()` をモックせずにテストが決定的になります。
+`?today=YYYY-MM-DD` で基準日を上書きできるため、`date()` をモックせずにテストが決定的になります。
 
 ---
 
 ## 日付フォーマットバリデーション
 
-`completed_on` フィールドはセマンティック解析ではなく正規表現でバリデーションされます:
+`completed_on` フィールドは日付としての妥当性ではなく、正規表現で形式だけがバリデーションされます:
 
 ```php
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $completedOn)) {
@@ -151,7 +151,7 @@ if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
 
 ## パスパラメーターの安全性
 
-パスの `{id}` は 0 フォールバック付きで `int` にキャストされます:
+パスの `{id}` は `int` にキャストされ、変換できない場合は 0 になります:
 
 ```php
 $id = (int) ($req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id'] ?? 0);
@@ -173,13 +173,13 @@ CREATE TABLE completions (
 );
 ```
 
-`ON DELETE CASCADE` により、親の習慣が削除されると完了も削除されます。SQLite 使用時は `PRAGMA foreign_keys = ON` で外部キー強制を有効にしてください。
+`ON DELETE CASCADE` により、親の習慣が削除されると完了も削除されます。SQLite 使用時は `PRAGMA foreign_keys = ON` で外部キー制約を有効にしてください。
 
 ---
 
 ## ATK — クラッカー攻撃テスト（FT224）
 
-以下の各結果は、攻撃ベクター、観察結果、および判定を記録します: **BLOCKED**（安全）、**EXPOSED**（実際の脆弱性）、**ACCEPTED BY DESIGN**（文書化された意図的なトレードオフ）。
+以下の各結果は、攻撃ベクター、観察結果、および判定を記録します: **BLOCKED**（安全）、**EXPOSED**（実際の脆弱性）、**PARTIALLY EXPOSED**（一部のケースが未対応）、**ACCEPTED BY DESIGN**（文書化された意図的なトレードオフ）。
 
 ### ATK-01 — すべてのエンドポイントで認証なし
 
@@ -212,7 +212,7 @@ DELETE /habits/1    → 誰が作成したかに関わらず習慣 #1 を削除
 **観察結果**: 一覧表示で `200 OK`、削除で `200 OK`。
 
 **判定**: **EXPOSED**（FT24 デモの設計上）。
-`user_id` カラム、書き込みパスでのオーナーシップチェック、未認可アクセスに 404（403 ではなく）を追加してください（IDOR 保護 — FT222 `notificationlog` 参照）。
+`user_id` カラムと書き込みパスでのオーナーシップチェックを追加し、未認可アクセスには 404（403 ではなく）を返してください（IDOR 保護 — FT222 `notificationlog` 参照）。
 
 ---
 
@@ -233,7 +233,7 @@ DELETE /habits/1    → 誰が作成したかに関わらず習慣 #1 を削除
 
 ### ATK-04 — セマンティック的に無効な日付が受け入れられる
 
-**攻撃**: 構造的には正しいがカレンダー的に無効な日付を送信する。
+**攻撃**: 形式は正しいが暦に存在しない日付を送信する。
 
 ```json
 {"completed_on": "2026-02-30"}
@@ -241,7 +241,7 @@ DELETE /habits/1    → 誰が作成したかに関わらず習慣 #1 を削除
 {"completed_on": "0000-00-00"}
 ```
 
-**観察結果**: `201 Created` — 正規表現 `^\d{4}-\d{2}-\d{2}$` が通過。PDO が文字列をそのまま保存。`DateTimeImmutable` が暗黙に正規化（例: `2026-02-30` が `2026-03-02` になる）し、ストリーク計算が壊れる。
+**観察結果**: `201 Created` — 正規表現 `^\d{4}-\d{2}-\d{2}$` を通過。PDO が文字列をそのまま保存。`DateTimeImmutable` が暗黙に正規化（例: `2026-02-30` が `2026-03-02` になる）し、ストリーク計算が壊れる。
 
 **判定**: **EXPOSED** — ラウンドトリップチェックを追加してください:
 ```php
@@ -266,7 +266,7 @@ GET  /habits/1.5
 
 **観察結果**: すべて `404 Not Found` を返す。`(int) "abc"` = `0`、`(int) "-1"` = `-1`、`(int) "1.5"` = `1`。これらの ID の習慣は存在しないため、`findById()` は `null` を返す。
 
-**判定**: **BLOCKED**（ID ≤ 0 の習慣は存在しないため、実質的に）。ただし `(int) "9abc"` = `9` — ID 9 の習慣が存在すれば返される。違いが重要な場合は厳密なパス ID バリデーションに `ctype_digit()` を使用してください。
+**判定**: 実質的に **BLOCKED**（ID ≤ 0 の習慣は存在しないため）。ただし `(int) "9abc"` = `9` — ID 9 の習慣が存在すれば返される。違いが重要な場合は厳密なパス ID バリデーションに `ctype_digit()` を使用してください。
 
 ---
 
@@ -281,7 +281,7 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **観察結果**: 2 回目のリクエストが `409 Conflict` を返す — DB 層で UNIQUE 制約が発動し、`AlreadyCompletedException` がキャッチされ、Problem Details レスポンスが返される。
 
-**判定**: **BLOCKED** — DB 制約が権威あるガード。アプリケーション層がそれを適切な 409 にマップする。
+**判定**: **BLOCKED** — DB 制約が最終的な防御となる。アプリケーション層がそれを適切な 409 にマップする。
 
 ---
 
@@ -295,13 +295,13 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **観察結果**: `201 Created`。ペイロードはそのまま保存され、JSON レスポンスでそのまま返される。
 
-**判定**: **ACCEPTED BY DESIGN** — これは JSON API。エスケープはレンダリングクライアントの責任です。サーバーはこれらのフィールドから HTML を生成しません。この契約を API 仕様に明確に記載してください。
+**判定**: **ACCEPTED BY DESIGN** — これは JSON API。エスケープは、表示するクライアント側の責任です。サーバーはこれらのフィールドから HTML を生成しません。この契約を API 仕様に明確に記載してください。
 
 ---
 
 ### ATK-08 — 極端に長い習慣名
 
-**攻撃**: ストレージを枯渇させたり低速なシリアライゼーションを引き起こすために、数万文字の名前を送信する。
+**攻撃**: ストレージを枯渇させたり、シリアライズを遅くしたりするために、数万文字の名前を送信する。
 
 ```php
 'name' => str_repeat('A', 50_000)
@@ -326,7 +326,7 @@ if (mb_strlen($name) > 200) {
 {"name": "   "}
 ```
 
-**観察結果**: `422 Unprocessable Entity` — `trim()` が値を `''` に折りたたみ、`required` バリデーションエラーをトリガーする。
+**観察結果**: `422 Unprocessable Entity` — `trim()` により値が `''` になり、`required` バリデーションエラーが発生する。
 
 **判定**: **BLOCKED** — 空文字列チェック前の `trim()` がこれをカバーする。
 
@@ -334,7 +334,7 @@ if (mb_strlen($name) > 200) {
 
 ### ATK-10 — `?today=` クエリパラメーターによるストリーク操作
 
-**攻撃**: 参照日付をオーバーライドして過去のストリークを主張する。
+**攻撃**: 基準日を上書きして、過去のストリークがあるように見せかける。
 
 ```http
 GET /habits/1/streak?today=2099-12-31
@@ -392,7 +392,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-01 | 認証なし | EXPOSED（設計上） |
 | ATK-02 | オーナーシップなし / IDOR | EXPOSED（設計上） |
 | ATK-03 | SQL インジェクション | BLOCKED |
-| ATK-04 | セマンティック的に無効な日付 | EXPOSED |
+| ATK-04 | 実在しない日付 | EXPOSED |
 | ATK-05 | 数値でないパス ID | BLOCKED |
 | ATK-06 | 重複完了 | BLOCKED |
 | ATK-07 | XSS ペイロード保存 | ACCEPTED BY DESIGN |
@@ -400,11 +400,11 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-09 | 空白のみの名前 | BLOCKED |
 | ATK-10 | `?today=` 操作 | PARTIALLY EXPOSED |
 | ATK-11 | 存在しない習慣の完了 | BLOCKED |
-| ATK-12 | QS でのパストラバーサル/インジェクション | BLOCKED |
+| ATK-12 | クエリ文字列でのパストラバーサル/インジェクション | BLOCKED |
 
 **本番前に修正すべき実際の脆弱性**:
 1. **ATK-01/02** — 認証とオーナーシップを追加する
-2. **ATK-04** — セマンティック日付バリデーション（`DateTimeImmutable` 経由のラウンドトリップ）を追加する
+2. **ATK-04** — 実在する日付かどうかのバリデーション（`DateTimeImmutable` 経由のラウンドトリップ）を追加する
 3. **ATK-08** — `name`/`note` に `mb_strlen()` 最大長チェックを追加する
 4. **ATK-10** — ビジネスロジックに渡す前に `?today=` をバリデーションする
 

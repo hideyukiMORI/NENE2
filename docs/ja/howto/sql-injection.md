@@ -18,7 +18,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-クラシックなペイロード（`' OR '1'='1`、`'; DROP TABLE products; --`、`UNION SELECT ...`）は PDO が SQL に補間しないためリテラル検索文字列になります。
+典型的なペイロード（`' OR '1'='1`、`'; DROP TABLE products; --`、`UNION SELECT ...`）は PDO が SQL に補間しないためリテラル検索文字列になります。
 
 ## ORDER BY の落とし穴 — ホワイトリストが必須
 
@@ -54,7 +54,7 @@ public function list(string $sortField, string $sortDir): array
 }
 ```
 
-同じ原則はすべての SQL 構造要素に適用されます: テーブル名、`GROUP BY` のカラム名、`HAVING`、`INSERT INTO ... (col1, col2)` — これらはいずれも PDO パラメーターとしてバインドできません。補間する前にホワイトリスト検証してください。
+同じ原則はすべての SQL 構造要素に適用されます: テーブル名、および `GROUP BY`、`HAVING`、`INSERT INTO ... (col1, col2)` で指定するカラム名 — これらはいずれも PDO パラメーターとしてバインドできません。補間する前にホワイトリストで検証してください。
 
 ## 可変長の IN 句
 
@@ -77,5 +77,5 @@ $rows         = $this->db->fetchAll(
 | LIKE 値 | `'%' \|\| ? \|\| '%'` — `$parameters` に値 |
 | ORDER BY カラム                 | ホワイトリスト `in_array` + チェックを通過した場合にのみ補間            |
 | ORDER BY 方向                   | リテラル `'ASC'` または `'DESC'` に正規化                               |
-| IN リスト | `count()` から `?` プレースホルダーを構築、配列をパラメーターとして展開 |
-| テーブル/カラム名 | ホワイトリストのみ — ユーザー入力から受け入れない |
+| IN リスト | `count()` から `?` プレースホルダーを構築、配列をパラメーターとして渡す |
+| テーブル/カラム名 | ホワイトリストのみ — 生のユーザー入力は決して補間しない |

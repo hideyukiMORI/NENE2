@@ -70,7 +70,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 
 ## 仕組み
 
-`PaginationQueryParser::parse()` は PSR-7 リクエストの `getQueryParams()` を読み取り、値を `int` にキャストしてバリデーションを行い、`PaginationQuery` DTO を返します。数値以外の値は `0` にキャストされ（PHP の `(int)` キャスト動作）、`limit < 1` チェックで捕捉されます。
+`PaginationQueryParser::parse()` は PSR-7 リクエストの `getQueryParams()` を読み取り、値を `int` にキャストしてバリデーションを行い、`PaginationQuery` DTO を返します。数値以外の値は `0` にキャストされます（PHP の `(int)` キャストの動作）。そのため、数値以外の `limit` は `limit < 1` チェックで捕捉されます。
 
 ## ステップ 4 — `PaginationResponse` でエンベロープを標準化する
 
@@ -100,9 +100,9 @@ return $this->response->create(
 );
 ```
 
-`total` が `null`（デフォルト）の場合、レスポンスにキーは含まれません。
+`total` が `null`（デフォルト）の場合、レスポンスにこのキーは含まれません。
 
-> **トレードオフ**: `COUNT(*)` はリクエストごとにクエリが 1 件追加されます。オーバーヘッドが
+> **トレードオフ**: `COUNT(*)` を使うと、リクエストごとにクエリが 1 件増えます。コレクションが大きく、オーバーヘッドが
 > 許容できない場合は `total` を省略し、クライアントに `items.length < limit` で最終ページを検出させてください。
 
 ## ステップ 6 — `QueryStringParser` でその他のクエリパラメーターをパースする

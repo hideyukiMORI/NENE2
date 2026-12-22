@@ -8,7 +8,7 @@
 
 **CSRF**（Cross-Site Request Forgery）は、悪意のあるページが被害者のブラウザをだまして、被害者のセッションクッキーを使って信頼されたサイトへの状態変更リクエストを送信させる攻撃です。
 
-NENE2 の `CorsMiddleware` は CORS を処理します。未知のオリジンからのリクエストを**ブロックしません**。`Origin: https://evil.example.com` を持つリクエストは通過してハンドラーに変更なく届きます — これは期待される動作です。CORS は *JavaScript が読み取れるもの*を制限するブラウザのセーフガードであり、*サーバーが受け入れるもの*ではありません。
+NENE2 の `CorsMiddleware` は CORS を処理します。未知のオリジンからのリクエストを**ブロックしません**。`Origin: https://evil.example.com` を持つリクエストは通過し、そのままハンドラーに届きます — これは期待される動作です。CORS は *JavaScript が読み取れるもの*を制限するブラウザのセーフガードであり、*サーバーが受け入れるもの*を制限するわけではありません。
 
 ```
 # これらはすべてハンドラーに届きます — CorsMiddleware はブロックしません
@@ -25,11 +25,11 @@ curl -X POST https://api.example.com/orders \
 
 ## JSON API がフォームベース API より CSRF に強い理由
 
-古典的な CSRF は HTML フォーム（`<form method="POST">`）を悪用します。ブラウザはフォーム送信を `Content-Type: application/x-www-form-urlencoded` または `multipart/form-data` で送信します — ブラウザはセッションクッキーを自動的に含めます。
+古典的な CSRF は HTML フォーム（`<form method="POST">`）を悪用します。ブラウザはフォームを `Content-Type: application/x-www-form-urlencoded` または `multipart/form-data` で送信し、セッションクッキーも自動的に含めます。
 
-`Content-Type: application/json` を持つリクエストは CORS 仕様の**「シンプルリクエスト」ではありません**。ブラウザはまずプリフライトの `OPTIONS` を送信します。CORS 設定に攻撃者のオリジンがリストアップされていない場合、ブラウザはプリフライトをブロックします — 実際のリクエストは届きません。
+`Content-Type: application/json` を持つリクエストは CORS 仕様の**「シンプルリクエスト」ではありません**。ブラウザはまずプリフライトの `OPTIONS` を送信します。CORS 設定に攻撃者のオリジンが登録されていない場合、プリフライトは失敗し、ブラウザは実際のリクエストを送信しません。
 
-ただし、**これで防げるのはブラウザベースの攻撃だけです**。サーバーや明示的なヘッダーを持つ `fetch()` 呼び出しは制限なしに `Content-Type: application/json` を API に送信できます。CORS プリフライトはサーバーではなくブラウザによって強制されます。
+ただし、**これで防げるのはブラウザベースの攻撃だけです**。サーバーやサーバーサイドの `fetch()` 呼び出しは、制限なしに `Content-Type: application/json` を API に送信できます。CORS プリフライトはサーバーではなくブラウザによって強制されます。
 
 ## 本当の保護: Bearer JWT
 
@@ -41,7 +41,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 
 CSRF 攻撃はクッキーを悪用することで機能します — ブラウザはクロスサイトリクエストに自動的にクッキーを添付します。`Authorization` ヘッダーが自動的に送信されることは**決して**ありません。`https://evil.example.com` の悪意あるページは、`https://app.example.com` からトークンを JavaScript で読み取れないため、被害者の JWT を含めることができません。
 
-Bearer JWT 認証を使用し、クッキーにトークンを保存しない限り、設計上 CSRF に脆弱ではありません。追加の CSRF トークンや `SameSite` 属性は不要です。
+Bearer JWT 認証を使用し、トークンをクッキーに保存しなければ、API は設計上 CSRF に対して脆弱ではありません。追加の CSRF トークンや `SameSite` 属性は不要です。
 
 ## クッキーベースのセッションを使用する場合
 
@@ -53,7 +53,7 @@ Bearer JWT 認証を使用し、クッキーにトークンを保存しない限
 Set-Cookie: session=...; SameSite=Strict; Secure; HttpOnly
 ```
 
-`SameSite=Strict` はブラウザがクロスサイトリクエストにクッキーを含めることを防ぎます。`SameSite=Lax` も、クロスサイトの `POST` をブロックする合理的なデフォルトです。
+`SameSite=Strict` はブラウザがクロスサイトリクエストにクッキーを含めることを防ぎます。`SameSite=Lax` も、クロスサイトの `POST` リクエストにはクッキーを送らない妥当なデフォルトです。
 
 ### オプション 2: Origin ヘッダーバリデーションミドルウェア
 
@@ -96,7 +96,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 |---|---|---|
 | `Authorization` ヘッダーの Bearer JWT | なし — ヘッダーは自動送信されない | 対応不要 |
 | クッキーセッション、SameSite=Strict | 非常に低い | `SameSite=Strict` を維持する |
-| クッキーセッション、SameSite なし | 高い | `SameSite` または Origin 強制を追加する |
+| クッキーセッション、SameSite なし | 高い | `SameSite` または Origin の検証を追加する |
 | カスタムヘッダーの API キー | なし — カスタムヘッダーは自動送信されない | 対応不要 |
 
 最もシンプルな方法: NENE2 の組み込み Bearer JWT 認証を使用し、API エンドポイントではクッキーベースのセッションを避けてください。

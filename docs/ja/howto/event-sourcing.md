@@ -78,7 +78,7 @@ public function replayBalance(int $aggregateId): int
 }
 ```
 
-`ORDER BY id ASC` は再生順序を保証します。`ORDER BY occurred_at ASC` は壊れやすい — 同じタイムスタンプを持つ 2 つのイベントは未定義の順序になります。
+`ORDER BY id ASC` は再生順序を保証します。`ORDER BY occurred_at ASC` は不安定です — 同じタイムスタンプを持つ 2 つのイベントの順序が定まりません。
 
 ## 金額バリデーション
 
@@ -127,7 +127,7 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 | イベントのイミュータビリティ | イベントに DELETE/UPDATE エンドポイントなし |
 | 金額範囲 | 1〜1,000,000,000（int）— 浮動小数点とオーバーフロー値を拒否 |
 | 残高不足 | 出金前に残高を再生。不足の場合は 422 |
-| クロスアカウント分離 | すべてのクエリが aggregate_id でフィルタリング |
+| アカウント間の分離 | すべてのクエリが aggregate_id でフィルタリング |
 | ペイロードインジェクション | ペイロードは常に `['amount' => int]`。ユーザー制御のキーなし |
 | イベントタイプインジェクション | イベントタイプは常に定数から。ユーザー制御の event_type なし |
 

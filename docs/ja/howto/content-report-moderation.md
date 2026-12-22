@@ -51,7 +51,7 @@ CREATE TABLE reports (
 );
 ```
 
-`UNIQUE (reporter_id, article_id)` が冪等追加の基盤。
+`UNIQUE (reporter_id, article_id)` が冪等な通報の基盤。
 `CHECK` 制約で有効なステータス・通報理由をDB層で保証。
 
 ## 冪等通報
@@ -68,7 +68,7 @@ $report = $this->repository->findReportById($id);
 return $this->responseFactory->create($this->formatReport($report ?? []), 201);
 ```
 
-戻り値 `201` = 新規通報、`200` = 既存通報（呼び出し元がステータスで判別）。
+ステータスコード `201` = 新規通報、`200` = 既存通報（呼び出し元がステータスで判別）。
 
 ## RBAC — ロールチェック
 
@@ -92,7 +92,7 @@ if (!$isModerator && !$isReporter) {
 }
 ```
 
-`GET /reports/{id}` は「自分の通報」か「モデレーター」だけが参照可能。
+`GET /reports/{id}` は通報した本人とモデレーターだけが参照可能。
 `reporter_id` はリクエストボディから取得せず、常に `X-User-Id` ヘッダーから設定する。
 
 ## ステータス遷移（一方向）
@@ -107,11 +107,11 @@ if ($report['status'] !== 'pending') {
 ```
 
 `resolved` や `dismissed` に一度遷移した通報は再操作できない。
-DB の `CHECK` 制約がアプリ層のバリデーション漏れをバックアップする。
+DB の `CHECK` 制約がアプリ層のバリデーション漏れを補う。
 
 ## パスパラメータ取得
 
-NENE2 Router は path params を `nene2.route.parameters` 属性に格納する。
+NENE2 Router はパスパラメータを `nene2.route.parameters` 属性に格納する。
 
 ```php
 // 正しい取得方法
@@ -128,7 +128,7 @@ $id = (int) $request->getAttribute('id');
 $id = $this->repository->createReport($actorId, $articleId, $reason, $details, date('c'));
 ```
 
-`reporter_id` はリクエストボディの `reporter_id` フィールドを無視し、
+`reporter_id` には、リクエストボディの `reporter_id` フィールドの値ではなく、
 認証された `X-User-Id` を使用する。これにより他ユーザーへのなりすましを防ぐ。
 
 ## POST /reports レスポンス例
