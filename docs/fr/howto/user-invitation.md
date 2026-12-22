@@ -1,6 +1,6 @@
 # Système d'invitation d'utilisateurs
 
-Invitez de nouveaux utilisateurs par email, appliquez l'expiration, et prévenez les abus avec des invitations basées sur des tokens.
+Invitez de nouveaux utilisateurs par email, faites respecter l'expiration et prévenez les abus avec des invitations basées sur des tokens.
 
 ## Vue d'ensemble
 
@@ -8,7 +8,7 @@ Un système d'invitation permet aux utilisateurs existants de parrainer la créa
 
 - Les tokens sont cryptographiquement aléatoires et non devinables.
 - L'expiration est vérifiée à la fois en lecture et en écriture.
-- Seul l'invitant original peut annuler une invitation.
+- Seul l'auteur d'une invitation peut l'annuler.
 - Les tokens acceptés et annulés ne peuvent pas être réutilisés.
 
 ## Schéma de base de données
@@ -36,13 +36,13 @@ CREATE TABLE invitations (
 
 ## Génération du token
 
-Toujours utiliser `bin2hex(random_bytes(32))` — 64 caractères hex, 256 bits d'entropie :
+Toujours utiliser `bin2hex(random_bytes(32))` — 64 caractères hexadécimaux, 256 bits d'entropie :
 
 ```php
 $token = bin2hex(random_bytes(32));
 ```
 
-Ne jamais utiliser des IDs séquentiels, des UUIDs, ou des chaînes courtes comme tokens d'invitation. Un token devinable permet à un attaquant d'accepter n'importe quelle invitation en attente.
+Ne jamais utiliser d'ID séquentiels, d'UUID ou de chaînes courtes comme tokens d'invitation. Un token devinable permet à un attaquant d'accepter n'importe quelle invitation en attente.
 
 ## Envoyer une invitation
 
@@ -59,7 +59,7 @@ $token     = bin2hex(random_bytes(32));
 $invite    = $this->repo->createInvitation($inviterId, $email, $token, $expiresAt, $now);
 ```
 
-Retourner 409 lors de l'invitation d'un email enregistré révèle le statut d'enregistrement à l'invitant. C'est acceptable dans les systèmes sur invitation où les invitants sont des utilisateurs de confiance. Dans les systèmes entièrement publics, envisager d'unifier la réponse à 202.
+Retourner 409 pour une adresse déjà enregistrée révèle à l'invitant qu'un compte existe. C'est acceptable dans les systèmes sur invitation où les invitants sont des utilisateurs de confiance. Dans les systèmes entièrement publics, envisager de retourner la même réponse 202 dans les deux cas.
 
 ## Accepter une invitation
 
@@ -83,7 +83,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-`isExpired` compare directement la chaîne du timestamp actuel — les chaînes datetime SQLite se trient lexicographiquement quand elles sont stockées comme `Y-m-d H:i:s` :
+`isExpired` compare directement les chaînes de timestamp — au format `Y-m-d H:i:s`, l'ordre lexicographique des chaînes correspond à l'ordre chronologique :
 
 ```php
 public function isExpired(string $now): bool
@@ -99,7 +99,7 @@ public function isPending(): bool
 
 ## Annuler une invitation
 
-La vérification du propriétaire s'appuie sur le champ `inviter_id` du corps de la requête (car il n'y a pas de middleware de session/JWT dans cet exemple minimal). En production, dériver l'acteur depuis un token authentifié à la place :
+La vérification du propriétaire s'appuie sur le champ `inviter_id` du corps de la requête (car il n'y a pas de middleware de session/JWT dans cet exemple minimal). En production, déterminer plutôt l'acteur à partir d'un token authentifié :
 
 ```php
 if ($invite->inviterId !== $inviterId) {
@@ -111,7 +111,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-Retourner 403 (pas 404) quand la vérification de propriété échoue — renvoyer 404 masquerait le fait que l'attaquant a trouvé un vrai token, mais 403 est la sémantique correcte ici puisque la ressource a été trouvée mais l'action est interdite.
+Retourner 403 (pas 404) quand la vérification de propriété échoue — renvoyer 404 masquerait le fait que l'attaquant a trouvé un vrai token, mais 403 est ici sémantiquement correct, car la ressource existe et l'action est interdite.
 
 ## Machine d'états
 
@@ -130,8 +130,8 @@ Une fois qu'une invitation quitte `pending`, aucune transition ultérieure n'est
 | Unicité du token | Contrainte UNIQUE sur `invitations.token` |
 | Expiration à la lecture | Vérifiée dans le handler avant toute écriture |
 | Prévention de réutilisation | Garde `isPending()` avant accept/cancel |
-| Contrôle du propriétaire | Vérification d'égalité `inviter_id` → 403 |
-| Pas de fuite de PII email | Le corps 409 n'expose pas l'email invité |
+| Contrôle du propriétaire | Comparaison de `inviter_id` → 403 |
+| Pas de fuite de données personnelles (email) | Le corps 409 n'expose pas l'email invité |
 | Injection SQL | Requêtes PDO paramétrées partout |
 
 ## Résumé des routes

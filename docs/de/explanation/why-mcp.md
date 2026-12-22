@@ -1,6 +1,6 @@
 # Warum MCP als KI-Integrationsgrenze?
 
-NENE2 integriert KI-Agenten über das Model Context Protocol (MCP) anstatt ihnen direkten Datenbank- oder Dateisystemzugriff zu geben. Diese Seite erklärt die Designentscheidung.
+NENE2 integriert KI-Agenten über das Model Context Protocol (MCP), anstatt ihnen direkten Datenbank- oder Dateisystemzugriff zu geben. Diese Seite erklärt die Designentscheidung.
 
 ## Wie die Grenze aussieht
 
@@ -27,7 +27,7 @@ Das OpenAPI-Dokument beschreibt, welche Operationen existieren, welche Eingaben 
 
 ### 2. Autorisierung lebt in der API-Schicht
 
-API-Key-Authentifizierung, CORS-Richtlinie und Request-Größenlimits werden in PSR-15-Middleware durchgesetzt. Eine direkte Datenbankverbindung umgeht all das.
+API-Schlüssel-Authentifizierung, CORS-Richtlinie und Request-Größenlimits werden in PSR-15-Middleware durchgesetzt. Eine direkte Datenbankverbindung umgeht all das.
 
 ### 3. Strukturierte Fehler helfen Agenten bei der Wiederherstellung
 
@@ -39,7 +39,7 @@ Der MCP-Server ruft dieselben Routen auf wie ein Browser, eine Testsuite oder ei
 
 - OpenAPI-Tests validieren das über MCP erreichbare Verhalten.
 - Das Request-Logging erfasst MCP-Operationen neben den Requests von Menschen.
-- Für die MCP-Pfade ist keine separate Testoberfläche für die Datenbank nötig.
+- Für die MCP-Pfade sind keine separaten Datenbanktests nötig.
 
 ## Warum gerade MCP?
 
@@ -53,7 +53,7 @@ Jedes MCP-Tool von NENE2 hat eine explizite Sicherheitsstufe:
 
 | Stufe | Beispiele | Anforderungen |
 |-------|----------|---------------|
-| `read` | `getHealth`, `getNote` | Nur API-Key |
+| `read` | `getHealth`, `getNote` | Nur API-Schlüssel |
 | `write` | `createNote`, `updateNote` | Wie oben |
 | `admin` | Hypothetische Rollenänderungen | Expliziter Bestätigungsschritt |
 | `destructive` | Batch-Löschungen | Für die lokale Entwicklung nicht vorgesehen |

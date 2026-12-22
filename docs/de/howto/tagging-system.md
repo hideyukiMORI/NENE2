@@ -1,10 +1,10 @@
 # Tagging-System (M:N)
 
-Tags an Beiträge über eine Many-to-Many-Join-Tabelle anhängen, mit atomarem Tag-Ersetzen und N+1-freiem Tag-Laden.
+Tags an Beiträge über eine Many-to-Many-Join-Tabelle anhängen, mit atomarem Ersetzen der Tags und Laden ohne N+1-Abfragen.
 
 ## Übersicht
 
-Ein Tagging-System hat drei Tabellen: `posts`, `tags` und `post_tags` (die Join-Tabelle). Beiträge und Tags haben eine M:N-Beziehung — ein Beitrag hat viele Tags, ein Tag gehört zu vielen Beiträgen.
+Ein Tagging-System hat drei Tabellen: `posts`, `tags` und `post_tags` (die Join-Tabelle). Beiträge und Tags haben eine M:N-Beziehung — ein Beitrag kann viele Tags haben, und ein Tag kann zu vielen Beiträgen gehören.
 
 ## Datenbankschema
 
@@ -58,14 +58,14 @@ public function setPostTags(int $postId, array $tagNames): array
 }
 ```
 
-- Löschen-dann-Einfügen macht die Operation idempotent: ein zweimaliger Aufruf mit demselben Payload führt zum selben Ergebnis.
+- Löschen-dann-Einfügen macht die Operation idempotent: Ein zweimaliger Aufruf mit demselben Payload führt zum selben Ergebnis.
 - `INSERT OR IGNORE` verhindert einen DB-Fehler, wenn derselbe Tag-Name zweimal im Request-Body vorkommt.
 - Unbekannte Tag-Namen werden stillschweigend übersprungen — der Client muss Tags erstellen, bevor er sie zuweist.
 - Um alle Tags zu löschen, `{"tags": []}` senden.
 
 ## N+1-Abfragen vermeiden
 
-Beim Laden einer Liste von Beiträgen (z. B. für tag-basierte Suche) alle Tags in einer einzelnen `IN`-Abfrage laden statt eine Abfrage pro Beitrag:
+Beim Laden einer Liste von Beiträgen (z. B. für tag-basierte Suche) alle Tags in einer einzelnen `IN`-Abfrage laden, statt pro Beitrag eine eigene Abfrage auszuführen:
 
 ```php
 private function findTagsByPostIds(array $postIds): array
@@ -93,11 +93,11 @@ private function findTagsByPostIds(array $postIds): array
 }
 ```
 
-Dies gibt `array<int, Tag[]>` zurück, indexiert nach Beitrags-ID. Insgesamt zwei Abfragen unabhängig von der Anzahl der Beiträge.
+Dies gibt `array<int, Tag[]>` zurück, indexiert nach Beitrags-ID. Das Laden der Beiträge und ihrer Tags erfordert insgesamt zwei Abfragen, unabhängig von der Anzahl der Beiträge.
 
 ## Tag-Eindeutigkeit
 
-Tags haben eine `UNIQUE`-Bedingung auf `name`. Doppelte Erstellung gibt 409 zurück:
+Tags haben eine `UNIQUE`-Bedingung auf `name`. Das erneute Anlegen eines vorhandenen Tags gibt 409 zurück:
 
 ```php
 public function createTag(string $name, string $now): ?Tag
@@ -127,7 +127,7 @@ WHERE t.name = ?
 ORDER BY p.id DESC
 ```
 
-Dann Tags für das Ergebnis-Set mit der `IN`-Abfrage oben stapelweise laden.
+Dann Tags für das Ergebnis-Set mit der obigen `IN`-Abfrage stapelweise laden.
 
 ## Routen-Übersicht
 
@@ -142,7 +142,7 @@ Dann Tags für das Ergebnis-Set mit der `IN`-Abfrage oben stapelweise laden.
 
 ## Design-Hinweise
 
-- Tags sind anwendungsverwaltete Entitäten, kein freier Text. Clients erstellen Tags zuerst, dann weisen sie sie zu.
+- Tags sind anwendungsverwaltete Entitäten, kein freier Text. Clients erstellen zuerst die Tags und weisen sie anschließend zu.
 - Unbekannte Tag-Namen in `PUT /posts/{id}/tags` werden stillschweigend ignoriert. Dies vermeidet einen Round-Trip zur Vorab-Validierung von Namen.
-- Tag-Namen sind in Antworten alphabetisch sortiert für deterministische Ausgabe.
-- `GET /tags/{name}/posts` gibt 404 zurück, wenn der Tag nicht existiert, und unterscheidet so „Tag unbekannt" von „Tag existiert, hat aber keine Beiträge" (was 200 mit leerem Array zurückgibt).
+- Tag-Namen sind in Antworten alphabetisch sortiert, damit die Ausgabe deterministisch ist.
+- `GET /tags/{name}/posts` gibt 404 zurück, wenn der Tag nicht existiert, und unterscheidet so „Tag unbekannt“ von „Tag existiert, hat aber keine Beiträge“ (was 200 mit leerem Array zurückgibt).

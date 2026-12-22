@@ -1,12 +1,12 @@
 # How-to: Warenkorb-API
 
 > **FT-Referenz**: FT269 (`NENE2-FT/cartlog`) — Warenkorb: `UNIQUE(user_id, product_id)` pro Benutzer,
-> Upsert zum Hinzufügen von Artikeln (Mengenakkumulation), `quantity=0`-Auto-Entfernen-Semantik,
-> Integer-Preis/Zwischensumme, `X-User-Id`-Header-Identifikation
+> Upsert zum Hinzufügen von Artikeln (Mengenakkumulation), automatisches Entfernen bei `quantity=0`,
+> Integer-Preis/Zwischensumme, Identifikation über den `X-User-Id`-Header
 >
 > Ebenfalls validiert in FT155 (`NENE2-FT/cartlog`-Vorläufer) — dasselbe Warenkorbmuster, SQLite, PHP 8.4.
 
-Demonstriert einen zustandsbehafteten Benutzer-Warenkorb: Artikel hinzufügen (mit Mengenakkumulation
+Diese Anleitung demonstriert einen zustandsbehafteten Warenkorb pro Benutzer: Artikel hinzufügen (mit Mengenakkumulation
 beim erneuten Hinzufügen), Mengen aktualisieren, Artikel entfernen und eine laufende Gesamtsumme anzeigen.
 Alle Preise werden als Integer (Cent oder Basiseinheiten) gespeichert — niemals als Float.
 
@@ -17,7 +17,7 @@ Alle Preise werden als Integer (Cent oder Basiseinheiten) gespeichert — niemal
 | Methode   | Pfad                        | Beschreibung                                         |
 |-----------|-----------------------------|------------------------------------------------------|
 | `GET`     | `/cart`                     | Warenkorbinhalt mit Zwischensummen und Gesamtsumme   |
-| `POST`    | `/cart/items`               | Produkt hinzufügen (Menge akkumuliert sich bei Wiederholung) |
+| `POST`    | `/cart/items`               | Produkt hinzufügen (Menge wird addiert, wenn es bereits im Warenkorb liegt) |
 | `PUT`     | `/cart/items/{productId}`   | Menge setzen (0 = Artikel entfernen)                 |
 | `DELETE`  | `/cart/items/{productId}`   | Bestimmten Artikel entfernen                         |
 | `DELETE`  | `/cart`                     | Gesamten Warenkorb leeren                            |
@@ -55,16 +55,16 @@ CREATE TABLE cart_items (
 ```
 
 Wesentliche Designentscheidungen:
-- `UNIQUE (user_id, product_id)` — eine Zeile pro (Benutzer, Produkt)-Paar. Das erneute Hinzufügen desselben Produkts akkumuliert die Menge, anstatt eine doppelte Zeile einzufügen.
+- `UNIQUE (user_id, product_id)` — eine Zeile pro (Benutzer, Produkt)-Paar. Das erneute Hinzufügen desselben Produkts erhöht die Menge, anstatt eine doppelte Zeile einzufügen.
 - `price INTEGER` — wird in der kleinsten Währungseinheit gespeichert (z.B. Cent). Für Geldbeträge niemals `FLOAT` verwenden.
-- `quantity INTEGER CHECK (quantity > 0)` — Zeilen mit null Menge werden gelöscht, nicht gespeichert.
-- Kein FK auf `cart_items.price` — der Preis wird aus `products.price` zum Abfragezeitpunkt gelesen (JOIN), nicht im Warenkorb gespeichert. Ändert sich der Produktpreis, spiegelt der Warenkorb den neuen Preis wider.
+- `quantity INTEGER CHECK (quantity > 0)` — Zeilen mit Menge 0 werden gelöscht, nicht gespeichert.
+- Keine Spalte `cart_items.price` — der Preis wird aus `products.price` zum Abfragezeitpunkt gelesen (JOIN), nicht im Warenkorb gespeichert. Ändert sich der Produktpreis, spiegelt der Warenkorb den neuen Preis wider.
 
 ---
 
 ## Upsert-Muster zum Hinzufügen von Artikeln
 
-Das Hinzufügen eines bereits im Warenkorb vorhandenen Artikels akkumuliert die Menge:
+Das Hinzufügen eines bereits im Warenkorb vorhandenen Artikels erhöht dessen Menge:
 
 ```php
 public function addItem(int $userId, int $productId, int $quantity, string $now): void
@@ -92,15 +92,15 @@ public function addItem(int $userId, int $productId, int $quantity, string $now)
 
 Das SELECT-then-INSERT/UPDATE-Muster vermeidet `INSERT OR REPLACE` (das `id` und `added_at` ändert)
 und vermeidet `ON CONFLICT DO UPDATE` (nicht über alle DB-Engines portierbar). Der
-`UNIQUE (user_id, product_id)`-Constraint schützt dennoch vor einem Race-Condition-Duplikat-INSERT.
+`UNIQUE (user_id, product_id)`-Constraint schützt dennoch vor doppelten INSERTs durch eine Race Condition.
 
-Antwortstatus: `201 Created`, wenn der Artikel neu war; `200 OK`, wenn die Menge auf einem vorhandenen Artikel akkumuliert wurde.
+Antwortstatus: `201 Created`, wenn der Artikel neu war; `200 OK`, wenn die Menge zu einem vorhandenen Artikel addiert wurde.
 
 ---
 
 ## Quantity=0 Auto-Entfernen-Semantik
 
-`PUT /cart/items/{productId}` mit `quantity: 0` entfernt den Artikel, anstatt eine Null-Mengen-Zeile zu speichern:
+`PUT /cart/items/{productId}` mit `quantity: 0` entfernt den Artikel, anstatt eine Zeile mit Menge 0 zu speichern:
 
 ```php
 if ($quantity === 0) {
@@ -112,7 +112,7 @@ $this->repo->updateQuantity($userId, $productId, $quantity, $now);
 ```
 
 Dies entspricht der üblichen Warenkorb-UX: Wird der Mengenwähler auf null gestellt, wird der Artikel entfernt.
-Das DB-`CHECK (quantity > 0)` erzwingt dies auch auf Speicherebene.
+Das DB-`CHECK (quantity > 0)` verhindert Zeilen mit Menge 0 auch auf Speicherebene.
 
 ---
 
@@ -160,7 +160,7 @@ Sowohl `price` als auch `subtotal` sind Integer. Der API-Consumer dividiert zur 
 
 ## Benutzeridentifikation via X-User-Id-Header
 
-Der FT verwendet einen einfachen `X-User-Id`-Header (kein JWT), um den Warenkorbbesitzer zu identifizieren:
+Der Feldversuch (FT) verwendet einen einfachen `X-User-Id`-Header (kein JWT), um den Warenkorbbesitzer zu identifizieren:
 
 ```php
 private function requireUserId(ServerRequestInterface $request): ?int
@@ -286,7 +286,7 @@ class AppFactory
 }
 ```
 
-Die Verwendung von `RuntimeApplicationFactory` stellt automatisch bereit: ValidationException → 422-Zuordnung,
+`RuntimeApplicationFactory` stellt automatisch Folgendes bereit: die Zuordnung von ValidationException → 422,
 Fehlerbehandlung und Sicherheits-Header.
 
 ---
@@ -320,6 +320,6 @@ $this->assertSame(0, $this->json($res)['count']);
 | `price` in `cart_items` beim Hinzufügen speichern | Veralteter Preis bei Produktpreisänderung; Streitigkeiten bei Rückerstattungen / überhöhten Abbuchungen |
 | `FLOAT` für Preise verwenden | Gleitkomma-Rundungsfehler in Finanzsummen |
 | `X-User-Id` in einer öffentlichen API verwenden | Trivial fälschbar; stattdessen JWT/Session verwenden |
-| `quantity: 0` eine Null-Zeile speichern lassen | Verstößt gegen `CHECK (quantity > 0)`; verwirrende Semantik |
+| Bei `quantity: 0` eine Zeile mit Menge 0 speichern | Verstößt gegen `CHECK (quantity > 0)`; verwirrende Semantik |
 | `INSERT OR REPLACE` für Upsert verwenden | Setzt `id` und `added_at` zurück; zerstört die reihenfolgeerhaltende Sortierung |
 | Kein `UNIQUE (user_id, product_id)`-Constraint | Race Condition erstellt doppelte Warenkorbzeilen |

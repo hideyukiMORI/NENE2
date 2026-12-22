@@ -1,8 +1,8 @@
 # How-to : Framework de tests A/B
 
-> **Référence FT** : FT293 (`NENE2-FT/ablog`) — Framework d'expériences A/B : attribution déterministe de variantes pondérées via crc32, machine d'états draft→active→stopped, attribution idempotente UNIQUE(experiment_id, user_id), agrégation CVR en SQL, 16 tests / 26 assertions PASS.
+> **Référence FT** : FT293 (`NENE2-FT/ablog`) — Framework d'expériences A/B : attribution déterministe et pondérée des variantes à partir d'une graine crc32, machine à états draft→active→stopped, attribution idempotente UNIQUE(experiment_id, user_id), agrégation CVR en SQL, 16 tests / 26 assertions PASS.
 
-Exécutez des expériences contrôlées en attribuant des utilisateurs à des variantes et en collectant des événements de conversion.
+Exécutez des expériences contrôlées en attribuant une variante à chaque utilisateur et en collectant des événements de conversion.
 
 ## Schéma
 
@@ -53,7 +53,7 @@ CREATE TABLE experiment_events (
 draft → active → stopped
 ```
 
-Rejeter les transitions invalides avec 422 :
+Rejetez les transitions invalides avec 422 :
 
 ```php
 private const array VALID_TRANSITIONS = [
@@ -70,7 +70,7 @@ if (!in_array($status, $allowed, true)) {
 
 ## Attribution déterministe de variante
 
-Les utilisateurs doivent toujours atterrir dans la même variante — utilisez `crc32` pour un compartiment reproductible et sans état :
+Chaque utilisateur doit toujours obtenir la même variante — utilisez `crc32` pour calculer un compartiment reproductible et sans état :
 
 ```php
 class VariantAssigner
@@ -94,7 +94,7 @@ class VariantAssigner
 }
 ```
 
-La DB stocke l'attribution au premier appel ; les appels suivants retournent la variante stockée : l'attribution reste ainsi déterministe et la base de données demeure la source de vérité.
+La base de données stocke l'attribution au premier appel ; les appels suivants retournent la variante stockée : l'attribution de chaque utilisateur reste ainsi la même et la base de données demeure la source de vérité.
 
 ## Attribution idempotente
 
@@ -124,7 +124,7 @@ GROUP BY ev.id, ev.name, ev.weight
 ORDER BY ev.id ASC
 ```
 
-Puis calculer le CVR en PHP :
+Calculez ensuite le CVR en PHP :
 
 ```php
 $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
@@ -133,9 +133,9 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 ## Garde-fous
 
 - Seules les expériences `active` acceptent les attributions (409 sinon).
-- Les événements nécessitent que l'utilisateur soit attribué (404 sinon).
-- `UNIQUE(experiment_id, user_id)` empêche la double attribution au niveau DB.
-- Les poids doivent être des entiers positifs ; les variantes à poids zéro sont rejetées (422).
+- Un événement n'est accepté que si une variante a déjà été attribuée à l'utilisateur (404 sinon).
+- `UNIQUE(experiment_id, user_id)` empêche la double attribution au niveau de la base de données.
+- Les poids doivent être des entiers positifs ; les variantes de poids nul sont rejetées (422).
 
 ---
 
@@ -143,10 +143,10 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 
 | Anti-pattern | Risque |
 |---|---|
-| Attribution aléatoire (non déterministe) | Le même utilisateur obtient des variantes différentes à chaque appel ; expérience incohérente |
+| Attribution aléatoire (non déterministe) | Le même utilisateur peut obtenir une variante différente à chaque appel, ce qui rend l'expérience utilisateur incohérente |
 | Pas de `UNIQUE(experiment_id, user_id)` | Les attributions concurrentes créent des lignes en doublon ; l'utilisateur se retrouve dans plusieurs variantes |
-| Autoriser l'attribution en statut `draft` ou `stopped` | Les expériences en draft n'ont pas de variantes valides ; les expériences arrêtées ne doivent pas collecter de nouvelles données |
+| Autoriser l'attribution en statut `draft` ou `stopped` | Les expériences à l'état de brouillon n'ont pas de variantes valides ; les expériences arrêtées ne doivent pas collecter de nouvelles données |
 | Autoriser les transitions de statut inverses | `stopped → active` rouvre une expérience fermée ; données historiques contaminées |
 | Pas de validation du poids (autoriser 0) | Un poids total de zéro cause une division par zéro dans le calcul du compartiment |
-| Calculer le CVR dans l'application avec toutes les lignes | Récupérer toutes les lignes puis boucler ; utiliser l'agrégation SQL `GROUP BY` à la place |
-| Pas de validation événement → attribution | Les événements sans attribution valide faussent les taux de conversion par variante |
+| Calculer le CVR dans l'application avec toutes les lignes | Oblige à récupérer toutes les lignes et à les parcourir en boucle ; utiliser plutôt l'agrégation SQL `GROUP BY` |
+| Ne pas vérifier que chaque événement correspond à une attribution valide | Les événements sans attribution valide faussent les taux de conversion par variante |

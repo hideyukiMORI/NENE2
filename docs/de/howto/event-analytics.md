@@ -1,11 +1,11 @@
 # How-to: Event-Analytics-API
 
-> **FT-Referenz**: FT51 (`NENE2-FT/statslog`) — Event-Analytics-API mit JSON-Property-
+> **FT-Referenz**: FT51 (`NENE2-FT/statslog`) — Event-Analytics-API mit JSON-Property-basierter
 > Filterung und Aggregationsabfragen
 
 Demonstriert eine Event-Tracking-API, die Analytics-Events mit beliebigen JSON-Properties
-speichert und Aggregations-Endpunkte für Pro-Tag-Anzahlen, Pro-Typ-Aufschlüsselungen
-und Unique-User-Metriken bereitstellt. Schlüsselmuster: `json_extract()`-Property-Filterung, `strftime()`-
+speichert und Aggregations-Endpunkte für Anzahlen pro Tag, Aufschlüsselungen pro Typ
+und Unique-User-Metriken bereitstellt. Zentrale Muster: `json_extract()`-Property-Filterung, `strftime()`-basierte
 Datumsgruppierung, statische Routen vor parametrisierten Routen und String-typisierte Benutzer-IDs.
 
 ---
@@ -37,13 +37,13 @@ $body = [
 ];
 ```
 
-`properties` wird als JSON-String gespeichert. Bei der Ausgabe wird es zurück zu einem Objekt dekodiert:
+`properties` wird als JSON-String gespeichert. Bei der Ausgabe wird es wieder in ein Objekt dekodiert:
 
 ```php
 'properties' => json_decode($event->properties, true, 512, JSON_THROW_ON_ERROR),
 ```
 
-Wenn `occurred_at` weggelassen wird, füllt der Server es mit der aktuellen UTC-Zeit:
+Wenn `occurred_at` weggelassen wird, setzt der Server die aktuelle UTC-Zeit ein:
 
 ```php
 $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
@@ -75,7 +75,7 @@ public function register(Router $router): void
 }
 ```
 
-**Regel**: immer konkrete Pfadsegmente vor Wildcard-Segmenten auf derselben Tiefe registrieren.
+**Regel**: Routen mit konkreten Pfadsegmenten immer vor Routen mit Wildcard-Segmenten auf derselben Ebene registrieren.
 
 ---
 
@@ -91,7 +91,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-Das JSONPath-Präfix `$.` wird in PHP angehängt, also wird `key = "path"` zu
+Das JSONPath-Präfix `$.` wird in PHP vorangestellt, also wird `key = "path"` zu
 `json_extract(properties, '$.path')`. Da beide Argumente parametrisiert sind,
 besteht kein SQL-Injection-Risiko, auch wenn `$propertyKey` Sonderzeichen enthält.
 
@@ -112,7 +112,7 @@ GROUP BY strftime('%Y-%m-%d', occurred_at)
 ORDER BY day ASC
 ```
 
-`strftime('%Y-%m-%d', ...)` kürzt einen ISO 8601-Datumstring auf seine Datumskomponente.
+`strftime('%Y-%m-%d', ...)` kürzt einen ISO-8601-Zeitstempel auf seine Datumskomponente.
 Dies funktioniert in SQLite, wenn `occurred_at` als UTC gespeichert ist (z. B. `2026-05-27T09:00:00Z`).
 Zeiten mit Nicht-UTC-Offsets werden nach ihrem rohen String gruppiert, nicht in Ortszeit umgerechnet —
 zur Schreibzeit auf UTC normalisieren, wenn Tagesgrenzen-Semantik wichtig ist.
@@ -131,7 +131,7 @@ ORDER BY day ASC
 ```
 
 `COUNT(DISTINCT user_id)` gibt die Anzahl der verschiedenen `user_id`-Werte zurück, die in
-jedem Bucket erscheinen. Dies ist eine Annäherung der täglich aktiven Benutzer (DAU), wenn `user_id`
+jedem Bucket erscheinen. Dies ist eine Annäherung an die Zahl der täglich aktiven Benutzer (DAU), wenn `user_id`
 ein stabiler externer Bezeichner ist (UUID, gehashte Geräte-ID usw.).
 
 ---
@@ -141,8 +141,8 @@ ein stabiler externer Bezeichner ist (UUID, gehashte Geräte-ID usw.).
 `user_id` wird als `TEXT NOT NULL` gespeichert, nicht als Integer-Fremdschlüssel. Dieses Design
 unterstützt:
 
-- UUID (`usr_01HQ...`)
-- Opaque-String-Bezeichner von einem Identity Provider
+- UUIDs (`usr_01HQ...`)
+- Opake String-Bezeichner eines Identity Providers
 - Anonyme Session-Tokens vor der Kontoerstellung
 
 Da das Feld freier Text ist, ist die Analytics-Schicht nicht an das Benutzer-Datenmodell gekoppelt.
@@ -153,7 +153,7 @@ eines Benutzerkontos aufgezeichnet werden.
 
 ## Standard-Datumsbereich-Fallback
 
-Aggregat-Endpunkte akzeptieren `?from=` und `?to=` als Query-Parameter. Wenn weggelassen, decken Standardwerte
+Aggregat-Endpunkte akzeptieren `?from=` und `?to=` als Query-Parameter. Fehlen sie, decken die Standardwerte
 einen sehr weiten Bereich ab:
 
 ```php
@@ -186,10 +186,10 @@ CREATE INDEX idx_events_user     ON events(user_id);
 Drei Indizes decken die drei Haupt-Abfragemuster ab:
 - `idx_events_occurred` — Datumsbereich-Aggregationen (`WHERE occurred_at >= ? AND < ?`)
 - `idx_events_type` — Typ-Filter (`WHERE event_type = ?`)
-- `idx_events_user` — Benutzer-Verlaufsuche (`WHERE user_id = ?`)
+- `idx_events_user` — Suche im Benutzerverlauf (`WHERE user_id = ?`)
 
 `json_extract()`-Abfragen auf `properties` werden in SQLite ohne generierte Spalte nicht durch Indizes unterstützt.
-Für hochvolumige Property-Filterung eine generierte Spalte hinzufügen:
+Bei umfangreicher Property-Filterung eine generierte Spalte hinzufügen:
 
 ```sql
 ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) STORED;
@@ -212,7 +212,7 @@ $properties = isset($body['properties']) && is_array($body['properties'])
 dekodiert würden, aber kein Objekt sind). `JSON_THROW_ON_ERROR` stellt sicher, dass Enkodierungsfehler
 als Exceptions auftauchen statt als stilles `false`.
 
-Bei der Serialisierung werden Properties zurück zu einem PHP-Array dekodiert und als verschachteltes
+Bei der Serialisierung werden Properties wieder in ein PHP-Array dekodiert und als verschachteltes
 Objekt in die Antwort eingebettet:
 
 ```php
@@ -226,4 +226,4 @@ Objekt in die Antwort eingebettet:
 - [`admin-report-aggregation.md`](admin-report-aggregation.md) — SQL-Aggregationsmuster für Admin-Berichte
 - [`shift-management.md`](shift-management.md) — Datumsbereichsbegrenzung, Aggregationsabfragen
 - [`pagination.md`](pagination.md) — `PaginationQueryParser` und `PaginationResponse`
-- [`iso-datetime-validation.md`](iso-datetime-validation.md) — ISO 8601-Round-Trip-Validierung für `occurred_at`
+- [`iso-datetime-validation.md`](iso-datetime-validation.md) — ISO-8601-Round-Trip-Validierung für `occurred_at`

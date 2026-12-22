@@ -1,15 +1,15 @@
 # How-to: Sitzungs- und Token-Management-API (ATK-01 bis 12)
 
-Diese Anleitung demonstriert eine sichere Sitzungstoken-API, die alle ATK-01 bis 12 Cracker-Mindset-Angriffsvektoren abdeckt.
+Diese Anleitung demonstriert eine sichere Sitzungstoken-API, die alle 12 Cracker-Mindset-Angriffsvektoren (ATK-01 bis ATK-12) abdeckt.
 
 ## Musterübersicht
 
 - `POST /sessions` — Neues opakes Token für einen Benutzer ausstellen (`X-User-Id` erforderlich).
-- `GET /sessions/{token}` — Token validieren (404 wenn widerrufen oder abgelaufen).
+- `GET /sessions/{token}` — Token validieren (404, wenn widerrufen oder abgelaufen).
 - `DELETE /sessions/{token}` — Token widerrufen (Eigentümer oder Admin).
 - `GET /users/{userId}/sessions` — Aktive Sitzungen auflisten (Eigentümer oder Admin).
 
-Tokens sind `bin2hex(random_bytes(32))` — 64 Kleinbuchstaben-Hex-Zeichen.
+Tokens sind `bin2hex(random_bytes(32))` — 64 Hex-Zeichen in Kleinschreibung.
 
 ## Schema
 
@@ -37,7 +37,7 @@ $token = bin2hex(random_bytes(32));  // 64 Kleinbuchstaben-Hex-Zeichen
 
 ## Token-Format-Validierung
 
-Vor jeder DB-Suche das Token-Format mit einem engen Regex validieren:
+Vor jeder DB-Suche das Token-Format mit einem strikten Regex validieren:
 
 ```php
 private const string TOKEN_PATTERN = '/\A[0-9a-f]{64}\z/';
@@ -52,11 +52,11 @@ private function pathToken(ServerRequestInterface $req): ?string
 }
 ```
 
-Das lehnt SQL-Injection-Payloads, überdimensionierte Eingaben, Großbuchstaben-Hex und Nicht-Hex-Strings vor jeder DB-Abfrage ab.
+Das lehnt SQL-Injection-Payloads, zu lange Eingaben, Hex-Strings in Großschreibung und Nicht-Hex-Strings vor jeder DB-Abfrage ab.
 
 ## ATK-01: SQL-Injection im Token-Pfad
 
-Der Token-Format-Regex lehnt `' OR '1'='1` sofort ab. Selbst wenn er durchkäme, verwendet die DB-Abfrage eine vorbereitete Anweisung:
+Der Token-Format-Regex lehnt `' OR '1'='1` sofort ab. Selbst wenn die Eingabe durchkäme, würde die DB-Abfrage ein Prepared Statement verwenden:
 
 ```php
 $stmt = $this->pdo->prepare('SELECT * FROM sessions WHERE token = :token');
@@ -67,8 +67,8 @@ $stmt->execute([':token' => $token]);
 
 Alle werden durch den Regex `/\A[0-9a-f]{64}\z/` abgelehnt:
 - Leerer String (Länge 0 ≠ 64)
-- Überdimensionierter String (256 Zeichen ≠ 64)
-- Nicht-Hex-Zeichen (`g`, `A`–`F` Großbuchstaben, Sonderzeichen)
+- Zu langer String (256 Zeichen ≠ 64)
+- Unzulässige Zeichen (`g`, Großbuchstaben `A`–`F`, Sonderzeichen)
 - Falsche Länge (63 oder 65 Zeichen)
 
 ## ATK-05: Integer-Überlauf in X-User-Id
@@ -122,7 +122,7 @@ if (!ctype_digit($raw) || strlen($raw) > 18) {
 
 ## ATK-10: Float-TTL
 
-`is_int()` ist PHPs strikte Typprüfung — `60.5` gibt `false` zurück:
+`is_int()` ist PHPs strikte Typprüfung — für `60.5` gibt sie `false` zurück:
 
 ```php
 if (!is_int($ttlRaw) || $ttlRaw < 1 || $ttlRaw > self::MAX_TTL) {
@@ -144,7 +144,7 @@ Ein Widerruf lässt sich nicht durch erneutes Senden eines DELETE rückgängig m
 
 ## ATK-12: Brute-Force-Token-Format-Ablehnung
 
-Jedes Token, das nicht genau 64 Kleinbuchstaben-Hex-Zeichen entspricht, wird mit 404 abgelehnt, bevor die Datenbank berührt wird. Brute-Force-Versuche treffen die Regex-Mauer, nicht die DB.
+Jedes Token, das nicht aus genau 64 Hex-Zeichen in Kleinschreibung besteht, wird mit 404 abgelehnt, bevor die Datenbank berührt wird. Brute-Force-Versuche treffen die Regex-Mauer, nicht die DB.
 
 ## IDOR: Eigentümer vs. Admin
 

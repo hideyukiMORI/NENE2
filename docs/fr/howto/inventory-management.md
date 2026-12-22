@@ -1,7 +1,7 @@
 # How-to : API de gestion des stocks
 
-Ce guide montre comment construire une API de gestion de stocks/inventaire avec des ajustements de stock et un suivi de l'historique avec NENE2.
-Pattern démontré par le field trial **inventorylog** (FT220, test d'attaque cracker ATK).
+Ce guide montre comment utiliser NENE2 pour construire une API de gestion des stocks avec ajustements de stock et suivi de l'historique.
+Ce pattern est illustré par le field trial **inventorylog** (FT220, test d'attaque cracker ATK).
 
 ## Fonctionnalités
 
@@ -85,8 +85,8 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **ATK-02** : Débordement d'entier dans `price_cents` → float rejeté par `is_int()` (422)
 - **ATK-03** : ID de chemin surdimensionné → garde `strlen > 18` (404)
 - **ATK-04** : Cas limite de mise à zéro du stock → autorisé (quantité = 0 est valide)
-- **ATK-05** : `quantity` surdimensionnée (> 1 000 000) → rejeté (422)
-- **ATK-06** : Clé admin incorrecte/vide → 403 (fermé par défaut)
+- **ATK-05** : `quantity` surdimensionnée (> 1 000 000) → rejetée (422)
+- **ATK-06** : Clé admin incorrecte/vide → 403 (fail-closed : refus par défaut)
 - **ATK-09** : Attaque par retrait excessif → `insufficient_stock` → 409, stock inchangé
 - **ATK-10** : `delta` float → rejeté par `is_int()` (422)
 - **ATK-11** : Requête sans corps → 400 (corps JSON requis)
@@ -94,8 +94,8 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 
 ## Patterns de sécurité
 
-- **Admin fermé par défaut** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
+- **Accès admin refusé par défaut (fail-closed)** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
 - **Vérifications strictes `is_int()`** : price_cents, quantity, delta — rejette les floats du JSON
-- **`ctype_digit()`** : Validation d'entier sûre contre ReDoS pour les IDs de chemin
+- **`ctype_digit()`** : Validation d'entier sans risque de ReDoS pour les ID de chemin
 - **Pattern SKU** : `/\A[A-Z0-9\-]{1,32}\z/` bloque les tentatives d'injection SQL
 - **Opérations atomiques** : mise à jour + insertion de log en séquence (dans une seule connexion)

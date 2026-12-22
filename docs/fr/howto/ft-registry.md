@@ -1,10 +1,10 @@
 # Registre FT
 
-Registre FT numéro → nom du projet → fichier howto.
-Utilisé quand on remonte l'historique et qu'on se demande « C'était quoi FT268 ? ».
+Registre : numéro FT → nom du projet → fichier howto.
+Utilisé quand on remonte l'historique et qu'on se demande « C'était quoi, FT268 ? ».
 
-> **Conseil auto-généré** : Extrait de l'en-tête `FT reference` de `docs/howto/`.
-> Quand un nouveau FT est ajouté, ajouter la ligne correspondante à ce fichier.
+> **Note générée automatiquement** : Extrait de l'en-tête `FT reference` de `docs/howto/`.
+> Quand un nouveau FT est ajouté, ajouter à ce fichier la ligne correspondante.
 
 ---
 
@@ -107,7 +107,7 @@ Utilisé quand on remonte l'historique et qu'on se demande « C'était quoi FT26
 
 ## Méthode de maintenance
 
-Quand un nouveau FT est ajouté, ajouter la ligne suivante (maintenir l'ordre par numéro FT) :
+Quand un nouveau FT est ajouté, ajouter la ligne suivante (en conservant l'ordre des numéros FT) :
 
 ```
 | FTxxx | <name>log | [<topic>.md](<topic>.md) | Normal/ATK/VULN |
@@ -119,7 +119,7 @@ Quand un nouveau FT est ajouté, ajouter la ligne suivante (maintenir l'ordre pa
 |------|---------|
 | **ATK** | Contient un test d'attaque cracker (ATK-01 à 12) |
 | **VULN** | Contient un diagnostic de vulnérabilités (VULN-A à L / V-01 à 10) |
-| **Normal** | How-to d'implémentation autre que ci-dessus |
+| **Normal** | How-to d'implémentation ne relevant pas des types ci-dessus |
 
 ### Commande de génération automatique (comme matériau)
 

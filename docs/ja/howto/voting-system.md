@@ -1,6 +1,6 @@
 # 投票システム（アップボート / ダウンボート）
 
-ユーザーがアイテムをアップボートまたはダウンボートできるようにします。各ユーザーはアイテムごとに最大 1 票を投じることができます。同じ方向に 2 回投票するとトグルオフになります。逆方向に投票すると投票が切り替わります。
+ユーザーがアイテムをアップボートまたはダウンボートできるようにします。各ユーザーはアイテムごとに最大 1 票を投じることができます。同じ方向に 2 回投票すると、投票が取り消されます（トグルオフ）。逆方向に投票すると投票が切り替わります。
 
 ## 概要
 
@@ -26,7 +26,7 @@ CREATE TABLE votes (
 );
 ```
 
-`UNIQUE (user_id, item_id)` 制約はデータベースレベルでユーザーごとアイテムごとに 1 票を強制します。`CHECK (direction IN ('up', 'down'))` はアプリケーションレベルのバリデーションがバイパスされた場合でも無効な値を防ぎます。
+`UNIQUE (user_id, item_id)` 制約はデータベースレベルで「1 ユーザー・1 アイテムにつき 1 票」を保証します。`CHECK (direction IN ('up', 'down'))` はアプリケーションレベルのバリデーションがバイパスされた場合でも無効な値を防ぎます。
 
 ## 方向の Enum
 
@@ -40,7 +40,7 @@ enum VoteDirection: string
 }
 ```
 
-`VoteDirection::tryFrom($dirStr)` でパースします — 無効な入力に対して `null` を返し、match/switch なしでクリーンな 422 処理を可能にします。
+`VoteDirection::tryFrom($dirStr)` でパースします — 無効な入力には `null` を返すため、match/switch なしで 422 の処理をすっきり書けます。
 
 ## トグルと切り替えのロジック
 
@@ -78,7 +78,7 @@ public function castVote(int $userId, int $itemId, VoteDirection $direction, str
 }
 ```
 
-戻り値 `?VoteDirection` はハンドラーに投票が設定されている（`'up'`/`'down'`）か削除された（`null`）かを知らせます。
+戻り値 `?VoteDirection` により、ハンドラーは投票が設定された（`'up'`/`'down'`）か、削除された（`null`）かを判別できます。
 
 ## すべての投票でスコアを返す
 
@@ -119,7 +119,7 @@ public function getScore(int $itemId): ItemScore
 
 ## ユーザーの投票状態
 
-UI が現在のユーザーがどの方向に投票したかを表示できるように（ボタンのハイライト用）、別のエンドポイントを設けます:
+現在のユーザーがどちらに投票したかを UI に表示できるように（ボタンのハイライト用）、別のエンドポイントを設けます:
 
 ```php
 // GET /items/{itemId}/vote/{userId}
@@ -133,9 +133,9 @@ return ['vote' => $current !== null ? $current->value : null];
 
 | 特性 | 実装 |
 |---|---|
-| ユーザーごとアイテムごとに 1 票 | `UNIQUE (user_id, item_id)` DB 制約 |
+| 1 ユーザー・1 アイテムにつき 1 票 | `UNIQUE (user_id, item_id)` DB 制約 |
 | 無効な方向を拒否 | `CHECK (direction IN ('up', 'down'))` + `VoteDirection::tryFrom()` |
-| 未知のユーザー/アイテム | 404 を返す — リソースの存在を漏洩しない |
+| 未知のユーザー/アイテム | 404 を返す — リソースの存在を明かさない |
 | トグルの安全性 | DELETE/UPDATE の前に現在の投票を確認する |
 
 ## ルートサマリー

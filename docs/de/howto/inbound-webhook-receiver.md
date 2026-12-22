@@ -30,7 +30,7 @@ CREATE TABLE inbound_events (
 
 ## HMAC-SHA256-Signaturvalidierung
 
-Jede Quelle hat ihr eigenes HMAC-Secret. Es niemals in Antworten exponieren.
+Jede Quelle hat ihr eigenes HMAC-Secret. Dieses Secret niemals in Antworten preisgeben.
 
 ```php
 private function verifySignature(string $body, string $header, string $secret): bool
@@ -43,7 +43,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 }
 ```
 
-Reihenfolge: **Zuerst Signatur validieren**, dann Idempotenz-Prüfung, dann speichern:
+Reihenfolge: **Zuerst die Signatur validieren**, dann die Idempotenz prüfen, dann das Event speichern:
 
 ```php
 if (!$this->verifySignature($rawBody, $sigHeader, $source['secret'])) {
@@ -62,7 +62,7 @@ if ($existing !== null) {
 }
 ```
 
-Der `UNIQUE(source_id, event_id)`-Constraint ist das DB-Level-Sicherheitsnetz. Die obige PHP-Prüfung vermeidet den Exception-Pfad beim ersten Duplikat.
+Der `UNIQUE(source_id, event_id)`-Constraint ist das Sicherheitsnetz auf DB-Ebene. Die obige PHP-Prüfung vermeidet den Exception-Pfad bei gewöhnlichen (nicht gleichzeitigen) Duplikaten.
 
 ## Secret niemals exponieren
 
@@ -105,5 +105,5 @@ Ohne `MYSQL_HOST` werden die MySQL-Tests automatisch übersprungen (`markTestSki
 ## Sicherheitshinweise
 
 - `hash_equals()` verhindert Timing-Angriffe beim Signaturvergleich.
-- Roher JSON-Body wird unverändert gespeichert; nicht vor der Signaturverifizierung parsen.
-- Dieselbe `event_id` von zwei verschiedenen Quellen erstellt separate Datensätze — der UNIQUE-Constraint gilt für `(source_id, event_id)`, nicht nur `event_id`.
+- Der rohe JSON-Body wird unverändert gespeichert; er darf nicht vor der Signaturverifizierung geparst werden.
+- Dieselbe `event_id` von zwei verschiedenen Quellen erstellt separate Datensätze — der UNIQUE-Constraint gilt für `(source_id, event_id)`, nicht nur für `event_id`.

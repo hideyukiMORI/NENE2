@@ -1,8 +1,8 @@
 # How-to : API d'export de données
 
-> **Référence FT** : FT312 (`NENE2-FT/exportlog`) — Export de données (style RGPD) : machine à états async `pending→ready` via téléchargement basé sur token, exclusion PII via `toPublicArray()` (password_hash et phone jamais dans la réponse GET ni dans le payload d'export), hachage de mot de passe ARGON2ID, token d'export 64 caractères hex, 410 Gone pour les exports expirés, 409 pour tentative de téléchargement en attente, 19 tests / 32 assertions PASS.
+> **Référence FT** : FT312 (`NENE2-FT/exportlog`) — Export de données (style RGPD) : machine à états async `pending→ready` via téléchargement basé sur token, exclusion PII via `toPublicArray()` (password_hash et phone jamais dans la réponse GET ni dans le payload d'export), hachage de mot de passe ARGON2ID, token d'export 64 caractères hex, 410 Gone pour les exports expirés, 409 pour une tentative de téléchargement d'un export en attente, 19 tests / 32 assertions PASS.
 
-Ce guide montre comment construire un système d'export de données utilisateur (portabilité selon l'Article 20 du RGPD) où les exports sont asynchrones, protégés par des tokens, et où les champs sensibles PII ne sont jamais divulgués.
+Ce guide montre comment construire un système d'export de données utilisateur (portabilité selon l'Article 20 du RGPD) où les exports sont asynchrones et protégés par des tokens, et où les champs PII sensibles ne sont jamais divulgués.
 
 ## Schéma
 
@@ -35,7 +35,7 @@ CREATE TABLE data_exports (
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/users` | Inscrire un utilisateur |
-| `GET` | `/users/{id}` | Obtenir un utilisateur (PII exclu) |
+| `GET` | `/users/{id}` | Obtenir un utilisateur (`phone` et `password_hash` exclus) |
 | `POST` | `/users/{id}/export` | Demander un export de données → 202 |
 | `POST` | `/exports/{token}/process` | Traiter l'export (worker async) |
 | `GET` | `/exports/{token}` | Télécharger l'export terminé |
@@ -58,7 +58,7 @@ final class User
 }
 ```
 
-La réponse `GET /users/{id}` appelle `toPublicArray()` — jamais le tableau complet. `phone` et `password_hash` sont stockés mais jamais retournés via API.
+Le gestionnaire de `GET /users/{id}` retourne le résultat de `toPublicArray()`, jamais le tableau complet. `phone` et `password_hash` sont stockés mais jamais retournés via l'API.
 
 La même exclusion s'applique au payload d'export : l'export est construit depuis `toPublicArray()` (ou équivalent), pas depuis une ligne DB brute.
 
@@ -68,7 +68,7 @@ La même exclusion s'applique au payload d'export : l'export est construit depui
 $passwordHash = password_hash($password, PASSWORD_ARGON2ID);
 ```
 
-ARGON2ID est l'algorithme moderne recommandé (gourmand en mémoire (memory-hard), résistant aux attaques GPU). `PASSWORD_BCRYPT` est acceptable mais plus faible contre le crackage GPU.
+ARGON2ID est l'algorithme moderne recommandé (gourmand en mémoire, dit « memory-hard », et résistant aux attaques GPU). `PASSWORD_BCRYPT` est acceptable mais plus faible contre le cassage par GPU.
 
 ## Export async — pending → ready
 
@@ -115,9 +115,9 @@ if ($export->status !== 'ready') {
 
 | État | Réponse de téléchargement |
 |---|---|
-| `pending` | 409 Conflict |
+| `pending` (non expiré) | 409 Conflict |
 | `ready` (non expiré) | 200 OK avec payload |
-| `ready` (expiré) | 410 Gone |
+| `pending` ou `ready` (expiré) | 410 Gone |
 
 410 Gone est utilisé pour les ressources expirées (RGPD : les données d'export ne devraient pas persister indéfiniment).
 
@@ -127,11 +127,11 @@ if ($export->status !== 'ready') {
 
 | Anti-pattern | Risque |
 |---|---|
-| Inclure `password_hash` dans la réponse GET | Hash de mot de passe exposé ; permet le crackage hors ligne |
-| Inclure `phone` dans la réponse GET sans auth | Fuite PII ; numéros de téléphone exposés à quiconque connaît l'ID utilisateur |
-| Inclure `password_hash` dans le payload d'export | Violation du RGPD ; l'export est un document de portabilité des données côté utilisateur |
+| Inclure `password_hash` dans la réponse GET | Hash de mot de passe exposé ; permet le cassage hors ligne |
+| Inclure `phone` dans la réponse GET sans auth | Fuite de PII ; numéros de téléphone exposés à quiconque connaît l'ID utilisateur |
+| Inclure `password_hash` dans le payload d'export | Violation du RGPD ; l'export est un document de portabilité des données destiné à l'utilisateur |
 | Utiliser `PASSWORD_MD5` ou `PASSWORD_DEFAULT` | Hachage de mot de passe faible ; passer à ARGON2ID |
-| Retourner 404 pour les exports expirés (pas 410) | 404 cache la distinction entre "n'a jamais existé" et "expiré" |
-| Retourner 200 pour le téléchargement en attente | Le client pense que l'export est prêt ; reçoit un payload vide ou cassé |
+| Retourner 404 pour les exports expirés (pas 410) | 404 masque la distinction entre "n'a jamais existé" et "expiré" |
+| Retourner 200 pour le téléchargement d'un export en attente | Le client pense que l'export est prêt ; il reçoit un payload vide ou invalide |
 | Token d'export court (< 64 caractères) | Token devinable ; n'importe qui peut télécharger l'export de n'importe quel utilisateur |
 | Pas de `expires_at` sur les exports | Les exports persistent indéfiniment ; problème de conformité RGPD |

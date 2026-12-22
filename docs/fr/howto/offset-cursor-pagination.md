@@ -52,7 +52,7 @@ GET /articles/offset?limit=10&offset=100
 → {"items": [], "has_more": false}
 ```
 
-`next_offset = offset + limit` quand `has_more`, sinon `null`.
+`next_offset = offset + limit` quand `has_more` vaut true, sinon `null`.
 
 ## Pagination par curseur
 
@@ -74,7 +74,7 @@ GET /articles/cursor?limit=10&after=5
 → {"items": [...], "has_more": false, "next_cursor": null}
 ```
 
-Le curseur est l'`id` du dernier article retourné : `WHERE id < $after ORDER BY id DESC LIMIT $limit + 1` (lire un de plus pour déterminer `has_more`).
+Le curseur est l'`id` du dernier article retourné : `WHERE id < $after ORDER BY id DESC LIMIT $limit + 1` (lire une ligne de plus pour déterminer `has_more`).
 
 ## Filtre de catégorie
 
@@ -90,7 +90,7 @@ GET /articles/by-category?category=tech&limit=5
 | Accès direct à une page quelconque | ✅ `?offset=50` | ❌ Parcours séquentiel obligatoire |
 | Total nécessaire | ✅ Toujours inclus | ❌ Coûteux |
 | Résultats cohérents lors d'insertions | ❌ Nouvelle ligne décale la page | ✅ Stable |
-| Performance sur grands datasets | ❌ `OFFSET N` scanne N lignes | ✅ `WHERE id < X` utilise l'index |
+| Performance sur de grands jeux de données | ❌ `OFFSET N` parcourt N lignes | ✅ `WHERE id < X` utilise l'index |
 | Défilement infini / flux | ❌ | ✅ |
 
 ---
@@ -100,6 +100,6 @@ GET /articles/by-category?category=tech&limit=5
 | Anti-pattern | Risque |
 |---|---|
 | Retourner `next_offset` même sur la dernière page | Le client fait une requête vide supplémentaire |
-| Utiliser `OFFSET N` sur des tables avec des millions de lignes | La DB scanne N lignes avant de retourner les résultats ; utiliser le curseur pour les grandes données |
-| Omettre `has_more` de la réponse curseur | Le client ne peut pas savoir s'il faut récupérer la page suivante |
-| Utiliser un horodatage comme curseur | Les horodatages dupliqués causent des lignes ignorées ou répétées ; utiliser un ID entier unique |
+| Utiliser `OFFSET N` sur des tables avec des millions de lignes | La DB parcourt N lignes avant de retourner les résultats ; utiliser le curseur pour les gros volumes de données |
+| Omettre `has_more` de la réponse de pagination par curseur | Le client ne peut pas savoir s'il faut récupérer la page suivante |
+| Utiliser un horodatage comme curseur | Des horodatages identiques entraînent des lignes ignorées ou répétées ; utiliser un ID entier unique |

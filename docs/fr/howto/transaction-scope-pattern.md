@@ -2,9 +2,9 @@
 
 > **Référence FT** : FT253 (`NENE2-FT/txlog`) — Frontières de transaction de base de données : commande atomique avec gestion d'inventaire
 
-Démontre le pattern correct pour `DatabaseTransactionManagerInterface::transactional()`
+Ce guide présente le pattern correct pour `DatabaseTransactionManagerInterface::transactional()`
 dans NENE2. Les repositories doivent être instanciés **à l'intérieur** du callback avec
-l'exécuteur scoped à la transaction — les repositories pré-injectés opèrent sur une connexion
+l'exécuteur lié à la transaction — les repositories pré-injectés opèrent sur une connexion
 différente et leurs écritures ne sont **pas** annulées si la transaction échoue.
 
 ---
@@ -49,7 +49,7 @@ de décrémenter, donc en fonctionnement normal la contrainte n'est jamais décl
 ## Le piège de la portée de l'exécuteur
 
 `DatabaseTransactionManagerInterface::transactional()` ouvre une transaction et passe un
-**exécuteur scoped à la transaction** au callback. Les écritures effectuées via cet exécuteur
+**exécuteur lié à la transaction** au callback. Les écritures effectuées via cet exécuteur
 font partie de la transaction et sont annulées si une exception est levée.
 
 **Incorrect : repository injecté avant la transaction**
@@ -107,8 +107,8 @@ final class OrderService
 }
 ```
 
-L'`$executor` scoped à la transaction passé par `transactional()` partage la même connexion
-PDO et le même contexte de transaction. Créer des repositories à l'intérieur du callback avec
+L'exécuteur `$executor` passé par `transactional()` est lié à la connexion
+PDO de la transaction. Créer des repositories à l'intérieur du callback avec
 cet exécuteur garantit que toutes leurs écritures participent à la même transaction atomique.
 
 ---
@@ -129,8 +129,8 @@ public function decrement(int $productId, int $qty): void
 }
 ```
 
-Le pattern lire-puis-écrire (`getStock()` + `UPDATE`) n'est pas atomique par lui-même —
-une requête concurrente pourrait lire le même stock et les deux pourraient réussir. En production,
+Le pattern lire-puis-écrire (`getStock()` + `UPDATE`) n'est pas atomique en soi —
+deux requêtes concurrentes pourraient lire la même valeur de stock et réussir toutes les deux. En production,
 verrouillez la ligne avec `SELECT ... FOR UPDATE` (MySQL) ou utilisez `UPDATE ... WHERE stock >= ?`
 comme vérification optimiste :
 
@@ -140,7 +140,7 @@ UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
 ```
 
 SQLite ne supporte pas `SELECT FOR UPDATE`, donc la contrainte `CHECK(stock >= 0)` capture les
-situations de concurrence au niveau DB — la deuxième mise à jour lèverait une violation de contrainte,
+situations de concurrence au niveau DB — la deuxième mise à jour provoquerait une violation de contrainte,
 qui se propage comme une exception et déclenche l'annulation.
 
 ---
@@ -186,7 +186,7 @@ try {
 ```
 
 `transactional()` capture l'exception, appelle `ROLLBACK`, puis la relance. L'appelant
-capture l'exception relancée et la mappe à une réponse Problem Details.
+capture l'exception relancée et la convertit en réponse Problem Details.
 
 ---
 
@@ -226,7 +226,7 @@ sont toujours des chaînes).
 |---------|----------------|
 | Créer des repositories à l'intérieur du callback | Injecter des repositories à la construction de la classe |
 | Passer `$executor` du callback aux nouveaux repositories | Utiliser `$this->executor` injecté dans le constructeur |
-| Laisser les exceptions se propager pour déclencher l'annulation | Attraper les exceptions silencieusement à l'intérieur du callback |
+| Laisser les exceptions se propager pour déclencher l'annulation | Capturer les exceptions silencieusement à l'intérieur du callback |
 | Retourner une valeur depuis le callback | Retourner `void` quand vous avez besoin de l'ID inséré |
 
 ---

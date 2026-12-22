@@ -2,7 +2,7 @@
 
 ## 概要
 
-このガイドでは NENE2 を使って全文検索とオートコンプリートエンドポイントを実装する方法を説明します。
+このガイドでは NENE2 を使って全文検索とオートコンプリートのエンドポイントを実装する方法を説明します。
 LIKE 検索による複数フィールド横断検索・関連度スコアリング・プレフィックス補完を REST API として提供します。
 
 ---
@@ -164,7 +164,7 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ### LIKE の特殊文字エスケープ
 
-`%` と `_` は SQL の LIKE ワイルドカード。ユーザー入力をそのまま渡すと意図しない全件マッチや SQL インジェクションに近い挙動が起きる。
+`%` と `_` は SQL の LIKE ワイルドカードです。ユーザー入力をそのまま渡すと、意図しない全件マッチや SQL インジェクションに近い挙動が起きます。
 
 ```php
 // NG: ユーザーが "%_" を入力すると全件ヒット
@@ -178,11 +178,11 @@ private function escapeLike(string $value): string
 // SQL: WHERE name LIKE ? ESCAPE '!'
 ```
 
-エスケープ文字には `!` を使うことでバックスラッシュのエスケープ地獄（SQL/PHP 二重エスケープ）を避ける。
+エスケープ文字に `!` を使うことで、バックスラッシュの煩雑な二重エスケープ（SQL と PHP）を避けます。
 
 ### 関連度スコアリング
 
-LIKE 検索は全件に同じ重みを与えるが、`CASE WHEN` で簡易スコアを付ける:
+LIKE 検索ではヒットした全件が同じ重みになるため、`CASE WHEN` で簡易スコアを付けます:
 
 | スコア | 条件 | 例 |
 |---|---|---|
@@ -197,12 +197,12 @@ CASE WHEN LOWER(name) = ? THEN 0
 END AS relevance
 ```
 
-パラメータは `[$lq (完全一致用文字列), $prefix (前方一致パターン), ...WHERE句パラメータ, $limit, $offset]` の順で渡す。
+パラメータは `[$lq (完全一致用文字列), $prefix (前方一致パターン), ...WHERE句パラメータ, $limit, $offset]` の順で渡します。
 
 ### オートコンプリートは前方一致のみ
 
-検索（`%query%`）とオートコンプリート（`query%`）は用途が異なる。
-オートコンプリートで「含む」検索を返すと予測変換として不自然になる。
+検索（`%query%`）とオートコンプリート（`query%`）は用途が異なります。
+オートコンプリートで部分一致の結果を返すと、入力候補として不自然になります。
 
 ```php
 // 前方一致のみ: "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
@@ -215,7 +215,7 @@ $rows = $this->db->fetchAll(
 
 ### limit クランプ
 
-クライアントが任意の limit を送れると全件取得が可能になる。必ずサーバー側でクランプする。
+クライアントが任意の limit を送れると、全件取得が可能になります。必ずサーバー側でクランプしてください。
 
 ```php
 private function clamp(int $value, int $min, int $max): int
@@ -236,7 +236,7 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 | MySQL FULLTEXT | MySQL | `MATCH ... AGAINST` で AND/OR/フレーズ検索 |
 | PostgreSQL `tsvector` | PgSQL | GIN インデックス・言語ステミング対応 |
 
-プロトタイプや小規模なら LIKE で十分。数十万行以上では FTS に移行すること。
+プロトタイプや小規模なデータなら LIKE で十分です。数十万行以上では FTS に移行してください。
 
 ---
 

@@ -1,6 +1,6 @@
 # How-to : Construire un système de réactions emoji avec NENE2
 
-Ce guide décrit la construction d'un système de réactions où les utilisateurs réagissent aux posts avec des emojis, avec des compteurs groupés et le suivi des réactions par utilisateur.
+Ce guide décrit la construction d'un système de réactions qui permet aux utilisateurs de réagir aux posts avec des emojis et qui fournit des compteurs groupés ainsi qu'un suivi des réactions par utilisateur.
 
 **Essai terrain** : FT143
 **Version NENE2** : ^1.5
@@ -11,7 +11,7 @@ Ce guide décrit la construction d'un système de réactions où les utilisateur
 ## Ce que nous construisons
 
 - `POST /posts` — créer un post
-- `POST /posts/{id}/reactions` — ajouter une réaction (chaîne emoji, une par emoji par utilisateur)
+- `POST /posts/{id}/reactions` — ajouter une réaction (chaîne emoji ; une seule réaction par emoji et par utilisateur)
 - `DELETE /posts/{id}/reactions/{emoji}` — supprimer une réaction (la sienne uniquement)
 - `GET /posts/{id}/reactions` — obtenir les compteurs de réactions et les réactions de l'utilisateur courant
 
@@ -32,7 +32,7 @@ CREATE TABLE reactions (
 );
 ```
 
-`UNIQUE (post_id, user_id, emoji)` — une ligne par emoji par utilisateur par post. Le même utilisateur peut réagir avec différents emojis (👍 et ❤️ = 2 lignes). Plusieurs utilisateurs peuvent utiliser le même emoji (chacun obtient sa propre ligne).
+`UNIQUE (post_id, user_id, emoji)` — une ligne par emoji, par utilisateur et par post. Le même utilisateur peut réagir avec différents emojis (👍 et ❤️ = 2 lignes). Plusieurs utilisateurs peuvent utiliser le même emoji (chacun obtient sa propre ligne).
 
 ---
 
@@ -53,7 +53,7 @@ public function addReaction(int $postId, int $userId, string $emoji, string $now
 }
 ```
 
-Le gestionnaire retourne 409 quand `addReaction()` retourne `false`. Pas de vérification d'existence séparée nécessaire.
+Le gestionnaire retourne 409 quand `addReaction()` retourne `false`. Aucune vérification d'existence séparée n'est nécessaire.
 
 ---
 
@@ -67,7 +67,7 @@ GROUP BY emoji
 ORDER BY cnt DESC, emoji ASC
 ```
 
-Trié par compteur décroissant (emoji le plus populaire en premier), puis alphabétiquement comme critère de départage. Le résultat se mappe directement à un `array<string, int>` PHP :
+Trié par compteur décroissant (emoji le plus populaire en premier), puis alphabétiquement comme critère de départage. Le résultat correspond directement à un `array<string, int>` PHP :
 
 ```php
 $counts = [];
@@ -83,7 +83,7 @@ foreach ($rows as $row) {
 
 ## Réactions par utilisateur (acteur optionnel)
 
-L'endpoint `GET /reactions` accepte un en-tête optionnel `X-User-Id`. Quand présent, la réponse inclut la liste des emojis que l'appelant a utilisés :
+L'endpoint `GET /reactions` accepte un en-tête optionnel `X-User-Id`. S'il est présent, la réponse inclut la liste des emojis que l'appelant a utilisés :
 
 ```php
 $actorId       = (int) $request->getHeaderLine('X-User-Id');
@@ -102,7 +102,7 @@ if (mb_strlen($emoji) > 8) {
 }
 ```
 
-`mb_strlen` compte les points de code Unicode, pas les octets. Un seul emoji comme 🧑‍💻 (personne : technologiste) représente 3 points de code ; une limite de 8 caractères convient à la plupart des séquences emoji. Ajuster selon vos besoins.
+`mb_strlen` compte les points de code Unicode, pas les octets. Un seul emoji comme 🧑‍💻 (informaticien) représente 3 points de code ; une limite de 8 points de code convient à la plupart des séquences emoji. Ajuster selon vos besoins.
 
 ---
 
@@ -118,7 +118,7 @@ $this->pdo->exec('DROP TABLE IF EXISTS users');
 $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 ```
 
-Le schéma MySQL utilise `VARCHAR(32)` pour les emojis (pas `TEXT`) pour pouvoir inclure la colonne dans une clé UNIQUE sans longueur de préfixe. `VARCHAR(32)` stocke jusqu'à 32 caractères, ce qui couvre toutes les séquences emoji.
+Le schéma MySQL utilise `VARCHAR(32)` pour les emojis (pas `TEXT`) afin que la colonne puisse faire partie d'une clé UNIQUE sans longueur de préfixe. `VARCHAR(32)` stocke jusqu'à 32 caractères, ce qui couvre toutes les séquences emoji.
 
 ---
 
@@ -127,7 +127,7 @@ Le schéma MySQL utilise `VARCHAR(32)` pour les emojis (pas `TEXT`) pour pouvoir
 | Piège | Correction |
 |-------|-----------|
 | Autoriser les réactions emoji en double | `UNIQUE (post_id, user_id, emoji)` + capturer `DatabaseConstraintException` |
-| Utiliser `strlen()` pour la longueur d'emoji | Utiliser `mb_strlen()` — les emojis sont Unicode multi-octets |
+| Utiliser `strlen()` pour la longueur d'emoji | Utiliser `mb_strlen()` — les emojis sont des caractères Unicode multi-octets |
 | La colonne de compteur mutable se désynchronise | Compter depuis la table `reactions` avec `GROUP BY emoji` |
-| Support emoji MySQL manquant | Utiliser le charset `utf8mb4` et `VARCHAR` (pas `CHAR`) pour la colonne emoji |
-| `is_array()` sur le résultat `fetchAll` est toujours true | Ignorer la vérification ; `fetchAll` retourne déjà `array<int, array<string, mixed>>` |
+| Prise en charge des emojis absente dans MySQL | Utiliser le charset `utf8mb4` et `VARCHAR` (pas `CHAR`) pour la colonne emoji |
+| `is_array()` sur le résultat `fetchAll` est toujours true | Omettre la vérification ; `fetchAll` retourne déjà `array<int, array<string, mixed>>` |

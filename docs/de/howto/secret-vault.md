@@ -1,7 +1,7 @@
 # How-to: Persönliche Geheimnis-Tresor-API
 
-Demonstriert benutzerspezifischen Key-Value-Speicher mit HMAC-Integrität, IDOR-Prävention und Metadatenzugriff nur für Admins.
-Feldversuch: FT195 (`../NENE2-FT/vaultlog/`). Enthält VULN-A bis L Sicherheitsprüfung.
+Diese Anleitung demonstriert einen benutzerspezifischen Key-Value-Speicher mit HMAC-Integrität, IDOR-Prävention und Metadatenzugriff nur für Admins.
+Feldversuch: FT195 (`../NENE2-FT/vaultlog/`). Enthält eine Sicherheitsprüfung von VULN-A bis VULN-L.
 
 ---
 
@@ -13,9 +13,9 @@ Feldversuch: FT195 (`../NENE2-FT/vaultlog/`). Enthält VULN-A bis L Sicherheitsp
 | Admin sieht niemals Werte | Admin-Endpunkte geben nur `user_id + key` zurück |
 | HMAC-Integrität | `HMAC-SHA256(userId|key|value, secret)` wird pro Eintrag gespeichert |
 | Key-Validierung | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — sicher, kein ReDoS-Risiko |
-| Benutzer-ID-Validierung | `ctype_digit()` + Längenguard + `> 0`-Prüfung |
+| Benutzer-ID-Validierung | `ctype_digit()` + Längenprüfung + `> 0`-Prüfung |
 | Admin-Key | `hash_equals()` zeitkonstant, fail-closed bei leerem Key |
-| Upsert | `UNIQUE(user_id, key_name)` → erste Speicherung (201) oder Aktualisierung (200) |
+| Upsert | `UNIQUE(user_id, key_name)` → erster Schreibvorgang speichert (201), spätere aktualisieren (200) |
 
 ---
 
@@ -47,7 +47,7 @@ CREATE TABLE vault_entries (
 );
 ```
 
-Der `UNIQUE(user_id, key_name)`-Constraint erzwingt einen Eintrag pro (Benutzer, Key)-Paar.
+Der `UNIQUE(user_id, key_name)`-Constraint erzwingt einen Eintrag pro Paar (Benutzer, Key).
 
 ---
 
@@ -68,7 +68,7 @@ if (!$this->repo->verifyIntegrity($entry)) {
 }
 ```
 
-Das erkennt direkte DB-Manipulation (z.B. ein kompromittierter DBA, der Werte ohne die API ändert).
+Das erkennt direkte DB-Manipulation (z.B. wenn über ein kompromittiertes DBA-Konto Werte an der API vorbei geändert werden).
 
 ---
 
@@ -80,8 +80,8 @@ Jede Abfrage enthält `user_id = :uid`:
 SELECT * FROM vault_entries WHERE user_id = :uid AND key_name = :key
 ```
 
-Benutzer 200, der Key `private-key` von Benutzer 100 abfragt, erhält 404 — identisch mit "nicht gefunden",
-so lässt sich nicht ermitteln, welche Keys für andere Benutzer existieren.
+Benutzer 200, der den Key `private-key` von Benutzer 100 abfragt, erhält 404 — dieselbe Antwort wie bei einem nicht vorhandenen Key,
+sodass sich nicht ermitteln lässt, welche Keys für andere Benutzer existieren.
 
 Admin-Endpunkte geben niemals `value` zurück:
 
@@ -108,14 +108,14 @@ private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';
 ```
 
 `\A`- und `\z`-Anker verhindern Teilübereinstimmungen. Die Zeichenklasse ist minimal:
-Kleinbuchstaben alphanumerisch, Bindestrich, Unterstrich. Die Länge ist auf `{1,64}` begrenzt — keine Backtracking-Amplifikation.
+Kleinbuchstaben, Ziffern, Bindestrich und Unterstrich. Die Länge ist auf `{1,64}` begrenzt — keine Backtracking-Amplifikation.
 
-Das lehnt ab:
+Abgelehnt werden damit:
 - Großbuchstaben (`UPPER_CASE`)
 - Leerzeichen oder Sonderzeichen
 - Path-Traversal-Fragmente (`../etc/passwd`)
-- SQL-injizierbare Strings (`' OR '1'='1`)
-- Leerer String oder Strings > 64 Zeichen
+- SQL-Injection-Strings (`' OR '1'='1`)
+- Leere Strings oder Strings mit mehr als 64 Zeichen
 
 ---
 
@@ -161,24 +161,24 @@ Der Handler ordnet diese den HTTP-Statuscodes zu.
 
 | Prüfung | Test | Ergebnis |
 |---|---|---|
-| VULN-A | SQL-Injection in Key-Param / Body | BESTANDEN — Key-Validierung lehnt vor Abfrage ab |
+| VULN-A | SQL-Injection in Key-Param / Body | BESTANDEN — Key-Validierung lehnt die Eingabe vor der Abfrage ab |
 | VULN-B | IDOR: Benutzer liest/löscht Key eines anderen | BESTANDEN — 404 bei benutzerübergreifendem Zugriff |
-| VULN-C | Liste gibt nur eigene Einträge zurück | BESTANDEN — WHERE user_id begrenzt |
+| VULN-C | Liste gibt nur eigene Einträge zurück | BESTANDEN — durch WHERE user_id eingeschränkt |
 | VULN-D | Admin-Key Brute-Force / Bypass | BESTANDEN — hash_equals + fail-closed |
 | VULN-E | XSS im Wert | BESTANDEN — unverändert gespeichert, JSON-Antwort, kein HTML |
 | VULN-F | Key-Upsert-Idempotenz | BESTANDEN — letzter Schreibvorgang gewinnt, keine Duplikate |
 | VULN-G | Path-Traversal im Key | BESTANDEN — Muster lehnt `..` und Schrägstriche ab |
-| VULN-H | Negative / null Benutzer-ID | BESTANDEN — ctype_digit + > 0 Guard |
+| VULN-H | Negative Benutzer-ID / Benutzer-ID 0 | BESTANDEN — ctype_digit + > 0 Guard |
 | VULN-I | Sehr große Benutzer-ID (Überlauf) | BESTANDEN — strlen > 18 Guard |
 | VULN-J | Null-Byte im Pfad | BESTANDEN — Router / Muster lehnen ab |
-| VULN-K | Überlanger Key im Body | BESTANDEN — 422 Validierung |
+| VULN-K | Überlanger Key im Body | BESTANDEN — Validierung liefert 422 |
 | VULN-L | Leeres HMAC-Secret (kein Absturz) | BESTANDEN — deterministischer HMAC mit leerem Key, kein Absturz |
 
 ---
 
 ## Test-Hinweise
 
-- `AppFactory::create(?PDO, ?string adminKey, ?string hmacSecret)` — alle injizierbar für Unit-Tests.
+- `AppFactory::create(?PDO, ?string adminKey, ?string hmacSecret)` — alle Parameter für Unit-Tests injizierbar.
 - `withParsedBody($body)` ist in Test-Helfern erforderlich (Nyholm PSR-7 parst JSON nicht automatisch).
-- IDOR-Tests: als Benutzer 100 speichern, Zugriff als Benutzer 200 versuchen → muss 404 erhalten.
-- Admin-Tests: überprüfen, dass `value`-Key in jedem Antwort-Array fehlt.
+- IDOR-Tests: als Benutzer 100 speichern, Zugriff als Benutzer 200 versuchen → muss 404 liefern.
+- Admin-Tests: überprüfen, dass der Key `value` in jedem Antwort-Array fehlt.

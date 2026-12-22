@@ -1,8 +1,8 @@
 # How-to: API-Nutzungsmessung & Kontingent-Verwaltung
 
-> **FT-Referenz**: FT321 (`NENE2-FT/meterlog`) — Tägliches Kontingent-Management pro Benutzer, durch Maschinenschlüssel geschützte Nutzungserfassung, Aufschlüsselung pro Endpunkt, IDOR-Schutz, Garantie, dass die verbleibende Menge niemals negativ wird, 24 Tests / 92 Assertions PASS.
+> **FT-Referenz**: FT321 (`NENE2-FT/meterlog`) — Verwaltung täglicher Kontingente pro Benutzer, durch Maschinenschlüssel geschützte Nutzungserfassung, Aufschlüsselung pro Endpunkt, IDOR-Schutz, Garantie, dass die verbleibende Menge niemals negativ wird, 24 Tests / 92 Assertions PASS.
 
-Diese Anleitung zeigt, wie Sie ein Nutzungsmesssystem aufbauen, das API-Aufrufe pro Benutzer pro Tag verfolgt und konfigurierbare Tageskontingente durchsetzt.
+Diese Anleitung zeigt, wie Sie ein Nutzungsmesssystem aufbauen, das API-Aufrufe pro Benutzer und Tag erfasst und konfigurierbare Tageskontingente durchsetzt.
 
 ## Schema
 
@@ -135,14 +135,14 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ### V-01 — Kontingent-Admin ohne Schlüssel ✅ SICHER
 
-**Risiko**: Nicht authentifizierter Aufrufer setzt Kontingent auf 0 oder INT_MAX für beliebigen Benutzer.
-**Befund**: SICHER — `POST /quotas` erfordert `X-Admin-Key`. Fehlender oder falscher Schlüssel gibt 401 zurück.
+**Risiko**: Ein nicht authentifizierter Aufrufer setzt das Kontingent eines beliebigen Benutzers auf 0 oder INT_MAX.
+**Befund**: SICHER — `POST /quotas` erfordert `X-Admin-Key`. Ein fehlender oder falscher Schlüssel führt zu 401.
 
 ---
 
 ### V-02 — Groß-/Kleinschreibung/Varianten-Admin-Schlüssel-Bypass ✅ SICHER
 
-**Risiko**: Angreifer versucht `ADMIN-SECRET`, `admin_secret`, `""` um die Schlüsselprüfung zu umgehen.
+**Risiko**: Angreifer versucht `ADMIN-SECRET`, `admin_secret`, `""`, um die Schlüsselprüfung zu umgehen.
 **Befund**: SICHER — Exakte `hash_equals()`-Übereinstimmung. Alle Varianten geben 401 zurück.
 
 ---
@@ -164,7 +164,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-05 — SQL-Injection im Endpunkt-Feld ✅ SICHER
 
 **Risiko**: `"'; DROP TABLE usage_events; --"` beschädigt die DB.
-**Befund**: SICHER — Parametrisierte Abfragen. Injection wird als literaler String gespeichert. Tabelle überlebt.
+**Befund**: SICHER — Parametrisierte Abfragen. Injection wird als literaler String gespeichert. Die Tabelle bleibt erhalten.
 
 ---
 
@@ -178,7 +178,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-07 — IDOR bei der Aufschlüsselung ✅ SICHER
 
 **Risiko**: Benutzer liest Endpunkt-Nutzungsmuster eines anderen Benutzers.
-**Befund**: SICHER — `X-User-Id` wird mit `{id}` aus dem Pfad verglichen. Nichtübereinstimmung → 403. Admin umgeht dies.
+**Befund**: SICHER — `X-User-Id` wird mit `{id}` aus dem Pfad verglichen. Nichtübereinstimmung → 403. Für Admins entfällt diese Prüfung.
 
 ---
 
@@ -208,7 +208,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 | ID | Schwachstelle | Befund |
 |----|---------------|---------|
 | V-01 | Kontingent-Admin ohne Schlüssel | ✅ SICHER |
-| V-02 | Schlüssel-Groß-/Kleinschreibungs-Bypass | ✅ SICHER |
+| V-02 | Umgehung durch abweichende Schreibweise des Schlüssels | ✅ SICHER |
 | V-03 | Nicht-positiver daily_limit | ✅ SICHER |
 | V-04 | Nutzung ohne Maschinenschlüssel | ✅ SICHER |
 | V-05 | SQL-Injection im Endpunkt | ✅ SICHER |
@@ -227,7 +227,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 | Anti-Pattern | Risiko |
 |---|---|
 | `remaining` negativ werden lassen | Verwirrende negative Zahlen; Gate-Logik versagt |
-| Kein Maschinenschlüssel bei der Nutzungserfassung | Beliebiger Client erhöht/verringert Kontingent eines anderen Benutzers |
+| Kein Maschinenschlüssel bei der Nutzungserfassung | Jeder Client kann die Nutzung eines anderen Benutzers künstlich erhöhen und so dessen Kontingent aufbrauchen |
 | Keine IDOR-Prüfung bei der Aufschlüsselung | Endpunkt-Nutzungsmuster werden an unbefugte Benutzer weitergegeben |
 | Nutzung vor Kontingentprüfung erfassen | Abgelehnte Aufrufe verbrauchen trotzdem Kontingent |
 | `daily_limit=0` erlauben | Benutzer von Anfang an dauerhaft ausgesperrt |

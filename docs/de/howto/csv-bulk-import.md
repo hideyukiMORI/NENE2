@@ -39,7 +39,7 @@ CREATE TABLE imported_records (
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
-| POST | `/imports` | CSV importieren (synchrone Verarbeitung, Teilerfolg-Unterstützung) |
+| POST | `/imports` | CSV importieren (synchrone Verarbeitung, Teilerfolge möglich) |
 | GET | `/imports` | Import-Jobs auflisten |
 | GET | `/imports/{importId}` | Import-Ergebnis + Datensätze abrufen |
 
@@ -147,7 +147,7 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ### PHP 8.4: str_getcsv() $escape-Pflicht
 
-In PHP 8.4 wurde der `$escape`-Parameter von `str_getcsv()` obligatorisch (Übergangszeitraum für Standardwertänderung).
+In PHP 8.4 wurde der `$escape`-Parameter von `str_getcsv()` obligatorisch (Übergangsphase vor der Änderung des Standardwerts).
 Ohne explizite Angabe tritt eine Deprecation-Warnung auf.
 
 ```php
@@ -186,7 +186,7 @@ In der Antwort `imported_rows` / `failed_rows` / `errors` zurückgeben:
 
 ### Erkennung doppelter E-Mails im Batch
 
-Selbst wenn dieselbe E-Mail mehrfach in derselben CSV-Datei vorkommt, sollte nicht auf DB-Constraints vertraut werden, sondern der Importer verwendet eine Hash-Map zur Vorab-Erkennung:
+Kommt dieselbe E-Mail in einer CSV-Datei mehrfach vor, verlässt sich der Importer nicht auf DB-Constraints, sondern erkennt die Duplikate vorab mithilfe einer Hash-Map:
 
 ```php
 $seenEmails = [];
@@ -198,11 +198,11 @@ if (isset($seenEmails[$email])) {
 $seenEmails[$email] = true;
 ```
 
-Das Abfangen von DB-Constraint-Fehlern macht unklar, ob die Zeile tatsächlich eingefügt wurde, und liefert unklare Fehlermeldungen. Die Vorab-Erkennung ist expliziter und UX-freundlicher.
+Werden stattdessen DB-Constraint-Fehler abgefangen, bleibt offen, ob die Zeile tatsächlich eingefügt wurde, und die Fehlermeldungen sind wenig aussagekräftig. Die Vorab-Erkennung ist expliziter und benutzerfreundlicher.
 
 ### CRLF-Unterstützung
 
-Windows-generierte CSV-Dateien verwenden `\r\n` als Zeilenumbruch. Mit `preg_split('/\r\n|\r|\n/', ...)` einheitlich verarbeiten:
+Unter Windows erzeugte CSV-Dateien verwenden `\r\n` als Zeilenumbruch. Mit `preg_split('/\r\n|\r|\n/', ...)` einheitlich verarbeiten:
 
 ```php
 $lines = preg_split('/\r\n|\r|\n/', trim($csv));
@@ -220,7 +220,7 @@ json_encode($errors)
 $errors = json_decode((string) $job['errors'], true) ?? [];
 ```
 
-SQLite hat keinen JSON-Typ, daher wird TEXT als Ersatz verwendet. MySQL verhält sich ähnlich (JSON-Typ kann verwendet werden, aber für Kompatibilität wurde TEXT gewählt).
+SQLite hat keinen JSON-Typ, daher wird TEXT als Ersatz verwendet. Bei MySQL wird ebenso verfahren (der JSON-Typ wäre möglich, aus Kompatibilitätsgründen wurde aber TEXT gewählt).
 
 ---
 

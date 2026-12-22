@@ -1,15 +1,15 @@
 # How-to: Bestenliste & Punktzahl-Tracking-API
 
-Diese Anleitung zeigt, wie ein Bestenlisten-System mit Punktzahl-Einreichung, Top-N-Rankings mittels Aggregation der Bestwerte pro Benutzer und persönlicher Punktzahlhistorie mit NENE2 aufgebaut wird.
+Diese Anleitung zeigt, wie mit NENE2 ein Bestenlisten-System mit Punktzahl-Einreichung, Top-N-Rankings mittels Aggregation der Bestwerte pro Benutzer und persönlicher Punktzahlhistorie aufgebaut wird.
 Das Muster wird im **leaderboardlog**-Feldversuch (FT206) demonstriert.
 
 ## Funktionen
 
-- Punktzahl-Einreichung pro Benutzer pro Spiel (`X-User-Id`-Header)
-- Top-N-Bestenliste: beste Punktzahl pro Benutzer absteigend gerankt (`MAX(score) GROUP BY user_id`)
+- Punktzahl-Einreichung pro Benutzer und Spiel (`X-User-Id`-Header)
+- Top-N-Bestenliste: beste Punktzahl pro Benutzer, absteigend sortiert (`MAX(score) GROUP BY user_id`)
 - Persönliche Punktzahlhistorie für jede Benutzer-/Spielkombination
 - Abfrage der persönlichen Bestleistung
-- Konfigurierbares Limit (begrenzt 1–100)
+- Konfigurierbares Limit (1–100; für Werte außerhalb des Bereichs gilt der Standardwert 10)
 
 ## Schema
 
@@ -51,9 +51,9 @@ if (!is_int($score) || $score < 0) {
 Wichtige Punkte:
 - `is_int($score)` — strenge Prüfung; lehnt Floats (`1.5`) und Strings aus JSON ab
 - Spielname auf 64 Zeichen begrenzt — verhindert DoS durch übermäßig große Spielnamen
-- Punktzahl nicht negativ — verhindert Injektion negativer Punktzahlen
+- Punktzahl darf nicht negativ sein — verhindert das Einschleusen negativer Punktzahlen
 
-Gibt den aktualisierten Bestwert bei 201 zurück:
+Bei Erfolg (201) gibt der Endpunkt den aktualisierten persönlichen Bestwert zurück:
 
 ```json
 { "message": "Score recorded.", "best_score": 9800 }
@@ -87,7 +87,7 @@ public function leaderboard(string $game, int $limit): array
 }
 ```
 
-- `MAX(score) GROUP BY user_id` — eine Zeile pro Benutzer, ihre persönliche Bestleistung
+- `MAX(score) GROUP BY user_id` — eine Zeile pro Benutzer mit dessen persönlicher Bestleistung
 - `ORDER BY best_score DESC` — höchste Punktzahl zuerst
 - `PDO::PARAM_INT`-Bindung für LIMIT — SQL-Injection-sicher
 
@@ -111,7 +111,7 @@ if ($limit < 1 || $limit > 100) {
 }
 ```
 
-Ungültige oder außerhalb des Bereichs liegende Limits werden stillschweigend auf 10 zurückgesetzt — clientseitig angegebenen Integers für LIMIT niemals vertrauen.
+Ungültige oder außerhalb des Bereichs liegende Limits werden stillschweigend auf 10 zurückgesetzt — vom Client gelieferten Integer-Werten für LIMIT niemals vertrauen.
 
 ## Validierungsmuster
 
@@ -119,5 +119,5 @@ Ungültige oder außerhalb des Bereichs liegende Limits werden stillschweigend a
 |-------|-------|--------|
 | `score` | `is_int($score) && $score >= 0` | Lehnt Floats, Strings, negative Werte ab |
 | `game` | `strlen($game) <= 64` | Verhindert übermäßig große Eingaben |
-| `limit` | `ctype_digit()` + Bereichsbegrenzung | ReDoS-sicher, begrenzt |
+| `limit` | `ctype_digit()` + Bereichsprüfung | ReDoS-sicher, begrenzt |
 | `userId` (Pfad) | `ctype_digit()` + `> 0` | Validiert vor DB-Abfrage |

@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT348 (`NENE2-FT/webhooklog`) — Webhook-Registrierung mit URL/Secret/Event-Filter, Event-Dispatch mit Zustellungsprotokoll pro Subscriber, Secret-Maskierung, Wiederholungsmechanismus, Erfolgs-/Fehlerstatus-Verfolgung, 18 Tests BESTANDEN.
 
-Diese Anleitung zeigt, wie ein Webhook-Zustellungssystem aufgebaut wird: Endpoint-Subscriber registrieren, Events an passende Hooks weiterleiten, jeden Zustellversuch protokollieren und fehlgeschlagene Zustellungen wiederholen.
+Diese Anleitung zeigt, wie ein Webhook-Zustellungssystem aufgebaut wird: Webhook-Endpunkte registrieren, Events an passende Hooks weiterleiten, jeden Zustellversuch protokollieren und fehlgeschlagene Zustellungen wiederholen.
 
 ## Schema
 
@@ -219,21 +219,21 @@ POST /deliveries/9999/retry
 ### ATK-01 — Secret-Extraktion via GET 🚫 BLOCKED
 
 **Attack**: Angreifer registriert einen Webhook und ruft dann `GET /webhooks/{id}` auf oder listet Webhooks auf, um das Signing-Secret abzurufen.
-**Result**: BLOCKED — Jede Antwort gibt `"secret": "***"` zurück. Das tatsächliche Secret ist in der DB gespeichert, wird aber durch keinen Endpunkt zurückgegeben. Angreifer kann das Secret nicht über die API abrufen.
+**Result**: BLOCKED — Jede Antwort gibt `"secret": "***"` zurück. Das tatsächliche Secret ist in der DB gespeichert, wird aber von keinem Endpunkt zurückgegeben. Angreifer kann das Secret nicht über die API abrufen.
 
 ---
 
 ### ATK-02 — Webhook mit interner/privater URL registrieren (SSRF) ⚠️ EXPOSED
 
 **Attack**: Angreifer registriert `url: "http://169.254.169.254/latest/meta-data"` (AWS-Metadaten-Endpunkt) oder `http://localhost:8200/admin`. Wenn ein Event ausgelöst wird, ruft der Server die interne URL ab.
-**Result**: EXPOSED — Das webhooklog-FT implementiert keine URL-Validierung oder SSRF-Blockierung für registrierte URLs. In der Produktion muss vor der Registrierung validiert werden, dass die URL auf eine öffentliche IP aufgelöst wird (kein Loopback, privater RFC1918-Bereich, Link-Local oder Metadatendienst). Siehe `docs/howto/url-shortener-ssrf-prevention.md` für das SSRF-Blockierungsmuster.
+**Result**: EXPOSED — Das webhooklog-FT implementiert keine URL-Validierung oder SSRF-Blockierung für registrierte URLs. In der Produktion muss vor der Registrierung validiert werden, dass die URL auf eine öffentliche IP aufgelöst wird (keine Loopback-, private RFC-1918-, Link-Local- oder Metadatendienst-Adresse). Siehe `docs/howto/url-shortener-ssrf-prevention.md` für das SSRF-Blockierungsmuster.
 
 ---
 
 ### ATK-03 — Dispatch an inaktiven Webhook 🚫 BLOCKED
 
-**Attack**: Angreifer löscht einen Webhook und löst dann ein Event aus, in der Hoffnung, dass die Zustellung immer noch an einem gecachten Endpoint erfolgt.
-**Result**: BLOCKED — Dispatch-Abfrage filtert `WHERE is_active = 1`. Gelöschte Webhooks werden aus der Tabelle entfernt (`ON DELETE CASCADE`), erscheinen also nie in der Matching-Abfrage.
+**Attack**: Angreifer löscht einen Webhook und löst dann ein Event aus, in der Hoffnung, dass die Zustellung immer noch an einen gecachten Endpunkt erfolgt.
+**Result**: BLOCKED — Dispatch-Abfrage filtert `WHERE is_active = 1`. Gelöschte Webhooks werden aus der Tabelle entfernt (samt ihren Zustellungen, via `ON DELETE CASCADE`) und erscheinen daher nie in der Matching-Abfrage.
 
 ---
 
@@ -246,7 +246,7 @@ POST /deliveries/9999/retry
 
 ### ATK-05 — Alle Events via präpariertem events-Array abonnieren 🚫 BLOCKED
 
-**Attack**: Angreifer sendet `{"events": null}` oder `{"events": "all"}` in der Hoffnung, alle Events zu abonnieren ohne die dokumentierte Leerarray-Konvention zu verwenden.
+**Attack**: Angreifer sendet `{"events": null}` oder `{"events": "all"}` in der Hoffnung, alle Events zu abonnieren, ohne die dokumentierte Leerarray-Konvention zu verwenden.
 **Result**: BLOCKED — `events` wird als JSON-Array validiert. Nicht-Array-Werte geben 422 zurück. Nur ein wörtliches `[]` löst den "alle abonnieren"-Pfad aus.
 
 ---
@@ -267,15 +267,15 @@ POST /deliveries/9999/retry
 
 ### ATK-08 — Zustellungs-IDs aufzählen um auf Logs anderer Webhooks zuzugreifen 🚫 BLOCKED
 
-**Attack**: Angreifer iteriert Zustellungs-IDs via `GET /deliveries/{id}` um Zustellungslogs für Webhooks zu lesen, die ihm nicht gehören.
+**Attack**: Angreifer iteriert über Zustellungs-IDs via `GET /deliveries/{id}`, um Zustellungslogs für Webhooks zu lesen, die ihm nicht gehören.
 **Result**: BLOCKED — Es gibt keinen `GET /deliveries/{id}`-Endpunkt; Zustellungen sind nur im Kontext eines bestimmten Webhooks über `GET /webhooks/{id}/deliveries` zugänglich. Die Webhook-404-Prüfung steuert den Zugang.
 
 ---
 
 ### ATK-09 — events-Array überlaufen um Speicher zu erschöpfen ✅ SAFE
 
-**Attack**: Angreifer sendet `{"events": [... 10.000 Event-Typen ...]}` um Speicher beim JSON-Parsen oder Speichern zu erschöpfen.
-**Result**: SAFE — Request-Größenbeschränkungs-Middleware (Standard 1 MB) lehnt überdimensionierte Bodies ab. Anwendungsseitige Array-Längenvalidierung (z. B. `max: 50 Events`) bietet einen zweiten Guard.
+**Attack**: Angreifer sendet `{"events": [... 10.000 Event-Typen ...]}`, um den Arbeitsspeicher beim JSON-Parsen oder Speichern zu erschöpfen.
+**Result**: SAFE — Die Middleware zur Begrenzung der Request-Größe (Standard: 1 MB) lehnt zu große Bodies ab. Anwendungsseitige Array-Längenvalidierung (z. B. `max: 50 Events`) bietet einen zweiten Guard.
 
 ---
 
@@ -295,8 +295,8 @@ POST /deliveries/9999/retry
 
 ### ATK-12 — Payload injizieren um serverseitige Daten zu exfiltrieren ✅ SAFE
 
-**Attack**: Angreifer löst ein Event mit `{"payload": {"__proto__": {"admin": true}}}` aus, in der Hoffnung, Prototype-Pollution oder Template-Injection zur Zustellung zu nutzen.
-**Result**: SAFE — `payload` wird als JSON-String gespeichert und wörtlich an den Subscriber weitergeleitet. Die JSON-Verarbeitung von PHP ist nicht anfällig für Prototype-Pollution; Template-Injection erfordert eine explizite Template-Engine. Das Payload ist opake Daten.
+**Attack**: Angreifer löst ein Event mit `{"payload": {"__proto__": {"admin": true}}}` aus, in der Hoffnung, dass Prototype-Pollution oder Template-Injection bis in die Zustellung durchschlägt.
+**Result**: SAFE — `payload` wird als JSON-String gespeichert und wörtlich an den Subscriber weitergeleitet. Die JSON-Verarbeitung von PHP ist nicht anfällig für Prototype-Pollution; Template-Injection erfordert eine explizite Template-Engine. Das Payload besteht aus opaken Daten.
 
 ---
 
@@ -309,15 +309,15 @@ POST /deliveries/9999/retry
 | ATK-03 | Dispatch an inaktiven/gelöschten Webhook | 🚫 BLOCKED |
 | ATK-04 | SQL-Injection via event_type | 🚫 BLOCKED |
 | ATK-05 | Alle abonnieren via Nicht-Array-Events | 🚫 BLOCKED |
-| ATK-06 | Zustellung an ungültiges TLS-Zertifikat | ✅ SAFE |
+| ATK-06 | Zustellung an einen Endpunkt mit ungültigem TLS-Zertifikat | ✅ SAFE |
 | ATK-07 | Wiederholen via Retry | 🚫 BLOCKED |
 | ATK-08 | Zustellungs-IDs webhook-übergreifend aufzählen | 🚫 BLOCKED |
-| ATK-09 | events-Array-Speichererschöpfung | ✅ SAFE |
+| ATK-09 | Speichererschöpfung durch ein übergroßes events-Array | ✅ SAFE |
 | ATK-10 | Doppelte URL-Registrierung | ✅ SAFE |
 | ATK-11 | Webhook eines anderen Benutzers löschen | 🚫 BLOCKED |
 | ATK-12 | Prototype-Pollution / Template-Injection im Payload | ✅ SAFE |
 
-**8 BLOCKED, 3 SAFE, 1 EXPOSED** — ATK-02 (SSRF via Webhook-URL) erfordert Produktionsminderung: registrierte URLs vor der Speicherung gegen eine Blocklist privater IPs validieren. Siehe `docs/howto/url-shortener-ssrf-prevention.md`.
+**7 BLOCKED, 4 SAFE, 1 EXPOSED** — ATK-02 (SSRF via Webhook-URL) erfordert in der Produktion eine Gegenmaßnahme: registrierte URLs vor der Speicherung gegen eine Blocklist privater IPs validieren. Siehe `docs/howto/url-shortener-ssrf-prevention.md`.
 
 ---
 
@@ -328,6 +328,6 @@ POST /deliveries/9999/retry
 | Tatsächliches Secret in einer Antwort zurückgeben | Angreifer kann das Secret verwenden, um gültige HMAC-Signaturen für jedes Event zu fälschen |
 | Keine URL-Validierung bei Webhook-Registrierung | SSRF: Server liefert Events an interne Metadaten-Endpunkte |
 | Kein `is_active`-Filter in Dispatch-Abfrage | Inaktive/soft-gelöschte Webhooks empfangen weiterhin Events |
-| Payload als PHP-serialisierten String speichern | Deserialisierung angreifer-kontrollierter Daten löst Remote-Code-Execution aus |
+| Payload als PHP-serialisierten String speichern | Deserialisierung vom Angreifer kontrollierter Daten löst Remote-Code-Execution aus |
 | Kein Zustellungsprotokoll pro Webhook | Weder lassen sich Zustellungsfehler diagnostizieren noch Replay-Angriffe erkennen |
-| Kein Wiederholungsmechanismus | Transiente Fehler verlieren Event-Zustellungen dauerhaft |
+| Kein Wiederholungsmechanismus | Bei vorübergehenden Fehlern gehen Event-Zustellungen dauerhaft verloren |

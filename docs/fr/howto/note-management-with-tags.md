@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Ce guide couvre la construction d'une API de gestion de notes taguées avec NENE2. Les fonctionnalités incluent l'isolation par utilisateur, le filtrage par tag, la recherche par mot-clé en texte intégral, et le CRUD avec application de propriété.
+Ce guide couvre la construction d'une API de gestion de notes taguées avec NENE2. Les fonctionnalités incluent l'isolation par utilisateur, le filtrage par tag, la recherche par mot-clé et le CRUD avec contrôle de propriété.
 
 **Implémentation de référence** : `../NENE2-FT/notelog/`
 
@@ -60,7 +60,7 @@ ORDER BY n.id DESC
 
 ## Recherche par mot-clé
 
-Recherche en texte intégral dans le titre et le corps avec `LIKE` :
+Recherche par mot-clé dans le titre et le corps avec `LIKE` :
 
 ```sql
 SELECT * FROM notes
@@ -68,13 +68,13 @@ WHERE user_id = :uid AND (title LIKE :kw OR body LIKE :kw)
 ORDER BY id DESC
 ```
 
-Le placeholder `:kw` est `'%' . $keyword . '%'`. Les requêtes paramétrées préviennent l'injection SQL.
+Le placeholder `:kw` est lié à `'%' . $keyword . '%'`. Les requêtes paramétrées préviennent l'injection SQL.
 
 ---
 
 ## Analyse des tags
 
-Les tags doivent être des tableaux de chaînes ; normaliser en minuscules :
+Les tags doivent former un tableau de chaînes ; les normaliser en minuscules :
 
 ```php
 private function parseTags(mixed $raw): ?array
@@ -94,7 +94,7 @@ private function parseTags(mixed $raw): ?array
 
 ## Pattern IDOR / Propriété
 
-Toutes les opérations de lecture et d'écriture sont scopées à `user_id`. Retourner 404 (pas 403) sur les lectures pour éviter de révéler l'existence ; retourner 403 sur les écritures pour que l'utilisateur sache que la ressource existe mais qu'il n'a pas la permission :
+Toutes les opérations de lecture et d'écriture sont scopées à `user_id`. Retourner 404 (pas 403) sur les lectures pour éviter de révéler l'existence de la note ; retourner 403 sur les écritures pour que l'utilisateur sache que la note existe mais qu'il n'a pas la permission de la modifier :
 
 ```php
 // Lecture : 404 pour prévenir la divulgation d'information
@@ -112,7 +112,7 @@ if ((int) $note['user_id'] !== $userId) {
 
 ## Mise à jour partielle (PUT)
 
-Pour tout champ, accepter que `null` signifie "pas de changement" :
+Traiter un champ omis ou `null` comme "pas de changement" :
 
 ```php
 $title    = isset($body['title']) ? trim((string) $body['title']) : null;
@@ -129,10 +129,10 @@ Dans le repository, mettre à jour uniquement les champs non-null.
 | Situation | Statut |
 |-----------|--------|
 | Note créée | 201 |
-| Note récupérée / liste | 200 |
+| Note récupérée / notes listées | 200 |
 | Note mise à jour / supprimée | 200 |
 | Pas de X-User-Id | 400 |
 | Titre vide | 422 |
-| Valeurs de tag non-string | 422 |
-| Note non trouvée (ou IDOR) | 404 |
-| Mise à jour/suppression de la note d'un autre | 403 |
+| Valeurs de tag autres que des chaînes | 422 |
+| Note non trouvée (ou lecture de la note d'un autre utilisateur) | 404 |
+| Mise à jour/suppression de la note d'un autre utilisateur | 403 |

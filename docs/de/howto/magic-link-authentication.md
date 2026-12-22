@@ -1,8 +1,8 @@
 # How-to: Magic-Link-Authentifizierung
 
-> **FT-Referenz**: FT309 (`NENE2-FT/magiclog`) — Magic-Link-Authentifizierung: Token als SHA-256-Hash gespeichert (niemals im Klartext), 15-Minuten-TTL, used_at verhindert Wiederverwendung, Ablauf vor used_at geprüft, Session-Token mit 64+ Hex-Zeichen als SHA-256-Hash gespeichert, widerrufene/abgelaufene Sessions abgelehnt, 202 immer bei /auth/request (Benutzer-Enumerations-Prävention), Bearer-Token erforderlich (X-User-Id-Header ignoriert), VULN-A~L alle SAFE, 43 Tests / 91 Assertions PASS.
+> **FT-Referenz**: FT309 (`NENE2-FT/magiclog`) — Magic-Link-Authentifizierung: Token als SHA-256-Hash gespeichert (niemals im Klartext), 15-Minuten-TTL, used_at verhindert Wiederverwendung, Ablauf vor used_at geprüft, Session-Token mit 64+ Hex-Zeichen als SHA-256-Hash gespeichert, widerrufene/abgelaufene Sessions abgelehnt, immer 202 bei /auth/request (Schutz vor Benutzer-Enumeration), Bearer-Token erforderlich (X-User-Id-Header ignoriert), V-01 bis V-12 alle SAFE, 43 Tests / 91 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein passwortloses Magic-Link-Authentifizierungssystem aufgebaut wird, bei dem die Sicherheit von Token-Entropie, Hash-Speicherung, kurzer TTL und Einmal-Nutzungs-Erzwingung abhängt.
+Diese Anleitung zeigt, wie ein passwortloses Magic-Link-Authentifizierungssystem aufgebaut wird, bei dem die Sicherheit von Token-Entropie, Hash-Speicherung, kurzer TTL und erzwungener Einmalnutzung abhängt.
 
 ## Schema
 
@@ -34,7 +34,7 @@ CREATE TABLE auth_sessions (
 );
 ```
 
-Sowohl `magic_links.token_hash` als auch `auth_sessions.session_token_hash` speichern SHA-256-Hashes. Rohe Token werden niemals gespeichert.
+Sowohl `magic_links.token_hash` als auch `auth_sessions.session_token_hash` speichern SHA-256-Hashes. Rohe Tokens werden niemals gespeichert.
 
 ## Endpunkte
 
@@ -59,7 +59,7 @@ $this->repo->createMagicLink($userId, $tokenHash, $expiresAt);
 return ['token' => $rawToken];
 ```
 
-Das rohe Token wird in der Antwort zurückgegeben (wird als URL-Parameter in der E-Mail gesendet). Nur der SHA-256-Hash wird gespeichert. `UNIQUE(token_hash)` verhindert Hash-Kollisionen.
+Das rohe Token wird an den Aufrufer zurückgegeben, der es dem Benutzer als URL-Parameter in der E-Mail sendet. Nur der SHA-256-Hash wird gespeichert. `UNIQUE(token_hash)` stellt sicher, dass keine zwei Zeilen denselben Hash haben.
 
 ## Session-Token
 
@@ -100,7 +100,7 @@ $this->repo->markUsed($magicLink['id'], date('c'));
 // 5. Session erstellen
 ```
 
-Ablauf wird **vor** `used_at` geprüft. Wenn ein Token sowohl abgelaufen als auch verwendet ist, lautet der Fehler "expired" — nicht "already been used". Dies verhindert Timing-Angriffe, bei denen ein Angreifer prüft, ob ein Token verwendet wurde.
+Ablauf wird **vor** `used_at` geprüft. Wenn ein Token sowohl abgelaufen als auch verwendet ist, lautet der Fehler "expired" — nicht "already been used". So kann ein Angreifer nicht aus der Fehlermeldung ablesen, ob ein abgelaufenes Token jemals verwendet wurde.
 
 ## Benutzer-Enumerations-Prävention — Immer 202
 
@@ -120,7 +120,7 @@ public function handleRequest(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-Nicht existierende E-Mail-Adressen geben dieselbe 202-Antwort zurück wie gültige. Niemals die Meldung "E-Mail nicht gefunden" zurückgeben.
+Anfragen für nicht registrierte E-Mail-Adressen erhalten dieselbe 202-Antwort wie Anfragen für registrierte. Die Meldung "E-Mail nicht gefunden" wird niemals zurückgegeben.
 
 ## Session-Validierung
 
@@ -140,11 +140,11 @@ if ($session['expires_at'] < date('c')) {
 }
 ```
 
-Drei Session-Prüfungen: Existenz → widerrufen → abgelaufen. Widerrufene Sessions nach Logout geben "revoked" zurück — im Unterschied zu "expired", damit die Fehlermeldungen eindeutig sind.
+Drei Session-Prüfungen: Existenz → widerrufen → abgelaufen. Durch Logout widerrufene Sessions geben "revoked" zurück — im Unterschied zu "expired", damit die Fehlermeldungen eindeutig sind.
 
 ## X-User-Id-Header für Auth ignoriert
 
-Der `/me`-Endpunkt erfordert ein gültiges `Bearer`-Session-Token. Der `X-User-Id`-Header (der von anderen Endpunkten als praktische Auth verwendet wird) wird hier explizit ignoriert:
+Der `/me`-Endpunkt erfordert ein gültiges `Bearer`-Session-Token. Der `X-User-Id`-Header (der von anderen Endpunkten als bequeme Form der Authentifizierung verwendet wird) wird hier explizit ignoriert:
 
 ```php
 // Nur Bearer-Token-Authentifizierung — X-User-Id wird nicht akzeptiert
@@ -182,7 +182,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 ### V-04 — Logout macht Session ungültig ✅ SAFE
 
 **Risiko**: Session-Cookie/Token funktioniert nach Logout weiterhin.
-**Befund**: SAFE — Logout setzt `revoked_at`; nachfolgendes `/me` mit dem Token gibt 401 "revoked" zurück.
+**Befund**: SAFE — Logout setzt `revoked_at`; ein nachfolgender Aufruf von `/me` mit dem Token gibt 401 "revoked" zurück.
 
 ---
 
@@ -202,7 +202,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ### V-07 — Abgelaufene Session abgelehnt ✅ SAFE
 
-**Risiko**: Alte Session von vor langer Zeit funktioniert noch.
+**Risiko**: Eine vor langer Zeit erstellte Session funktioniert noch.
 **Befund**: SAFE — `expires_at`-Prüfung verweigert Zugriff; Fehlermeldung lautet "expired".
 
 ---
@@ -216,7 +216,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ### V-09 — Magic-Link läuft innerhalb von 15 Minuten ab ✅ SAFE
 
-**Risiko**: Langlebiger Magic-Link ermöglicht verzögerte Abfangung und Replay.
+**Risiko**: Langlebiger Magic-Link ermöglicht verzögertes Abfangen und Replay.
 **Befund**: SAFE — TTL ≤ 900 Sekunden (15 Minuten) durch Test bestätigt.
 
 ---
@@ -224,13 +224,13 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 ### V-10 — Session hat Ablaufzeit ✅ SAFE
 
 **Risiko**: Session läuft nie ab; alte Tokens bleiben unbegrenzt gültig.
-**Befund**: SAFE — `expires_at` wird bei Session-Erstellung in der Zukunft gesetzt; nicht-null bestätigt.
+**Befund**: SAFE — `expires_at` wird bei der Session-Erstellung auf einen Zeitpunkt in der Zukunft gesetzt; nachweislich nicht null.
 
 ---
 
 ### V-11 — Session-Token hat ausreichende Entropie ✅ SAFE
 
-**Risiko**: Kurzes Session-Token brute-forcebar.
+**Risiko**: Ein kurzes Session-Token lässt sich per Brute Force erraten.
 **Befund**: SAFE — `bin2hex(random_bytes(32))` = 64 Hex-Zeichen = 256-Bit-Entropie.
 
 ---
@@ -246,14 +246,14 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 | ID | Schwachstelle | Befund |
 |----|---------------|---------|
-| V-01 | Reihenfolge Ablauf vs. used_at-Prüfung | ✅ SAFE |
+| V-01 | Reihenfolge von Ablauf- und used_at-Prüfung | ✅ SAFE |
 | V-02 | Session-Token im Klartext in DB | ✅ SAFE |
-| V-03 | Wiederverwendung des verwendeten Magic-Links | ✅ SAFE |
+| V-03 | Wiederverwendung eines bereits verwendeten Magic-Links | ✅ SAFE |
 | V-04 | Session gültig nach Logout | ✅ SAFE |
 | V-05 | E-Mail-Enumeration | ✅ SAFE |
 | V-06 | Zugriff mit widerrufener Session | ✅ SAFE |
 | V-07 | Zugriff mit abgelaufener Session | ✅ SAFE |
-| V-08 | Magic-Link-Token in DB | ✅ SAFE |
+| V-08 | Magic-Link-Token im Klartext in DB | ✅ SAFE |
 | V-09 | Magic-Link-TTL > 15 Min | ✅ SAFE |
 | V-10 | Keine Session-Ablaufzeit | ✅ SAFE |
 | V-11 | Geringe Entropie beim Session-Token | ✅ SAFE |
@@ -269,10 +269,10 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 |---|---|
 | Rohes Magic-Link-Token in DB speichern | DB-Breach ermöglicht Authentifizierung als beliebiger Benutzer |
 | Rohes Session-Token in DB speichern | DB-Breach ermöglicht einem Angreifer die Übernahme aller aktiven Sessions |
-| used_at vor expires_at prüfen | Timing-Leck enthüllt, ob Token verwendet wurde |
+| used_at vor expires_at prüfen | Fehlermeldung verrät, ob ein abgelaufenes Token verwendet wurde |
 | Fehler für nicht existierende E-Mail zurückgeben | Angreifer enumeriert registrierte E-Mails |
 | Keine TTL für Magic-Links | Unbegrenzt gültige Tokens; verzögerter Abfangangriff |
 | Keine Session-Ablaufzeit | Sessions bleiben unbegrenzt gültig |
-| X-User-Id für Bearer-Auth akzeptieren | Header-basierter Auth-Bypass ohne Token |
-| Token mit geringer Entropie (`rand()` oder 8-stellig) | Brute-forcierbare Tokens |
-| Denselben Magic-Link für mehrere Sessions wiederverwenden | Die Offenlegung eines einzigen Tokens gewährt Zugriff auf alle nachfolgenden Sessions |
+| X-User-Id anstelle eines Bearer-Tokens akzeptieren | Header-basierter Auth-Bypass ohne Token |
+| Token mit geringer Entropie (`rand()` oder nur 8 Zeichen) | Per Brute Force erratbare Tokens |
+| Denselben Magic-Link für mehrere Sessions wiederverwenden | Die Offenlegung eines einzigen Tokens ermöglicht es einem Angreifer, weitere Sessions zu erstellen |

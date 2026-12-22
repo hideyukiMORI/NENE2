@@ -14,7 +14,7 @@
 | メソッド | パス | 説明 |
 |--------|------|------|
 | `POST`   | `/notes`               | ノートを作成する                                     |
-| `GET`    | `/notes`               | アクティブなノートを一覧表示する（ソフトデリート除外） |
+| `GET`    | `/notes`               | アクティブなノートを一覧表示する（ソフトデリート済みを除く） |
 | `GET`    | `/notes/trash`         | ゴミ箱にあるノートのみを一覧表示する                 |
 | `GET`    | `/notes/{id}`          | 単一のアクティブなノートを取得する                   |
 | `DELETE` | `/notes/{id}`          | ノートをソフトデリートする（ゴミ箱に移動）           |
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-`deleted_at TEXT NULL` がソフトデリートマーカーです。`NULL` の場合はレコードがアクティブで、ISO タイムスタンプが設定されている場合はゴミ箱にあります。別の `is_deleted` ブーリアンは不要です — タイムスタンプは削除が_いつ_起こったかも記録し、監査証跡や TTL ベースのパージジョブに役立ちます。
+`deleted_at TEXT NULL` がソフトデリートマーカーです。`NULL` の場合はレコードがアクティブで、ISO タイムスタンプが設定されている場合はゴミ箱にあります。別の `is_deleted` ブーリアンは不要です — タイムスタンプは削除が*いつ*行われたかも記録し、監査証跡や TTL ベースのパージジョブに役立ちます。
 
 ---
 
@@ -81,15 +81,15 @@ public function findById(int $id, bool $includeTrashed = false): ?Note
 }
 ```
 
-デフォルト（`includeTrashed: false`）は `deleted_at IS NULL` フィルターを適用するため、呼び出し元は安全な動作を自動的に得ます。リストアとパージだけがゴミ箱のレコードを見る必要があり、明示的に `includeTrashed: true` を渡します。
+デフォルト（`includeTrashed: false`）は `deleted_at IS NULL` フィルターを適用するため、呼び出し元では自動的に安全な動作になります。リストアとパージだけがゴミ箱のレコードを見る必要があり、明示的に `includeTrashed: true` を渡します。
 
-**なぜ別の `findByIdIncludingTrashed()` メソッドではないのか?**
+**なぜ `findByIdIncludingTrashed()` メソッドを別に用意しないのか?**
 
-名前付きブーリアンパラメーターは呼び出し元で自己文書化されます:
-- `findById($id)` — 明らかにアクティブのみ
-- `findById($id, includeTrashed: true)` — 明らかにゴミ箱対応
+名前付きブーリアンパラメーターなら、呼び出し箇所を見るだけで意味が分かります:
+- `findById($id)` — アクティブのみが対象だと一目で分かる
+- `findById($id, includeTrashed: true)` — ゴミ箱も対象だと一目で分かる
 
-別メソッドはハイドレーションロジックを複製するか、内部共有ヘルパーを必要とします。
+別メソッドにすると、ハイドレーションロジックが重複するか、内部の共有ヘルパーが必要になります。
 
 ---
 
@@ -113,7 +113,7 @@ public function listTrashed(): array
 }
 ```
 
-アクティブなノートは作成時間（新しい順）でソートされます。ゴミ箱のノートは削除時間（最近削除された順）でソートされます。これは「最近削除された」UI に自然です。
+アクティブなノートは作成日時（新しい順）でソートされます。ゴミ箱のノートは削除日時（最近削除された順）でソートされます。これは「最近削除した項目」のような UI に適しています。
 
 ---
 
@@ -136,7 +136,7 @@ public function softDelete(int $id, string $now): ?Note
 }
 ```
 
-`includeTrashed` なしの `findById($id)` は、すでにゴミ箱にあるノートに `DELETE /notes/{id}` を呼び出すと `null` → 404 を返します。これにより二重削除の混乱を防ぎます: クライアントはノートがそもそも存在しなかったのか、すでにゴミ箱にあるのかを 404 から区別できません。
+`includeTrashed` なしの `findById($id)` は、すでにゴミ箱にあるノートに `DELETE /notes/{id}` を呼び出すと `null` → 404 を返します。そのため 2 回目の削除は何の効果もなく、クライアントは 404 から、ノートがそもそも存在しなかったのか、すでにゴミ箱にあるのかを区別できません。
 
 ---
 
@@ -159,7 +159,7 @@ public function restore(int $id): ?Note
 }
 ```
 
-`includeTrashed: true` がここで必要です — ノートは削除されているため、デフォルトフィルターがそれを隠します。
+ここでは `includeTrashed: true` が必要です — ノートは削除済みなので、デフォルトのフィルターでは除外されてしまいます。
 `!$note->isDeleted()` ガードはアクティブなノートを拒否します: アクティブなノートのリストアを呼び出すと `null` → 404 を返します。これにより、リストアを繰り返しても害はありません: 2 回リストアを呼び出すクライアントは最初の呼び出しで 200、2 回目で 404 を受け取ります。
 
 ---
@@ -202,7 +202,7 @@ public function purge(int $id): bool
           [gone — 物理 DELETE]
 ```
 
-`active → trash` は可逆です。`trash → gone` は不可逆です。`active → gone` への直接パスはありません: パージには事前のソフトデリートステップが必要です。
+`active → trash` は可逆です。`trash → gone` は不可逆です。`active → gone` の直接の遷移はありません: パージには事前のソフトデリートステップが必要です。
 
 ---
 
@@ -229,11 +229,11 @@ public function register(Router $router): void
 
 | アクション | メソッド | 理由 |
 |----------|--------|------|
-| ソフトデリート | `DELETE` | クライアントはリソースをビューから削除したい |
+| ソフトデリート | `DELETE` | クライアントは自分のビューからリソースを取り除くことを意図する |
 | リストア | `POST` | べき等でない（2 回目の呼び出しは 404 を返す）; `POST` が適切 |
 | パージ | `DELETE` | クライアントは完全な削除を意図する |
 
-`PATCH /notes/{id}` と `{"deleted_at": null}` はリストアの代替ですが、`POST /restore` の方がより明示的で、内部カラム名を API 契約に漏洩させません。
+`{"deleted_at": null}` を指定した `PATCH /notes/{id}` もリストアの代替手段ですが、`POST /restore` の方がより明示的で、内部カラム名を API 契約に漏洩させません。
 
 ---
 
@@ -252,5 +252,5 @@ public function register(Router $router): void
 ## 関連 howto
 
 - [`article-versioning-api.md`](article-versioning-api.md) — コンテンツのバージョン履歴（監査証跡パターン）
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — フィールドインジェクションを防ぐ明示的な DTO ホワイトリスティング
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — アトミックなマルチ書き込み操作
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — フィールドインジェクションを防ぐ明示的な DTO のホワイトリスト化
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 複数の書き込みをアトミックに行う操作

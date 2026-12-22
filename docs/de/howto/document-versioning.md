@@ -45,7 +45,7 @@ CREATE INDEX IF NOT EXISTS idx_versions_document ON document_versions(document_i
 
 `is_current` ist ein boolesches Flag (0/1), gespeichert als INTEGER, eingeschränkt durch `CHECK`. Höchstens eine Zeile pro Dokument sollte `is_current = 1` haben. `UNIQUE(document_id, version_num)` verhindert doppelte Versionsnummern für dasselbe Dokument.
 
-**Vergleich mit `current_version` als Integer**: Der `is_current`-Flag-Ansatz vermeidet die Notwendigkeit, eine Spalte in der übergeordneten `documents`-Tabelle zu aktualisieren, wenn die Version wechselt. Das Flag wird direkt in der `document_versions`-Tabelle in derselben Transaktion umgeschaltet, die die neue Version einfügt.
+**Vergleich mit `current_version` als Integer**: Der `is_current`-Flag-Ansatz erspart es, bei jedem Versionswechsel einen Versionszeiger in der übergeordneten `documents`-Tabelle zu aktualisieren. Das Flag wird direkt in der `document_versions`-Tabelle in derselben Transaktion umgeschaltet, die die neue Version einfügt.
 
 ---
 
@@ -70,7 +70,7 @@ $row = $this->executor->fetchOne(
 
 ## Version hinzufügen: Drei-Schritt-Transaktion
 
-Das Hinzufügen einer Version erfordert vier aufeinanderfolgende Operationen, eingeschlossen in eine Transaktion:
+Das Hinzufügen einer Version erfordert vier aufeinanderfolgende Operationen innerhalb einer Transaktion:
 
 ```php
 public function addVersion(int $documentId, string $content, string $now): Document
@@ -96,7 +96,7 @@ public function addVersion(int $documentId, string $content, string $now): Docum
 }
 ```
 
-`DatabaseTransactionManagerInterface::transactional()` schließt den Closure in eine Transaktion ein. Wenn ein Schritt eine Exception wirft, wird die Transaktion zurückgerollt. Der `$tx`-Parameter ist der auf die Transaktion begrenzte Executor — keine separate Verbindung erforderlich.
+`DatabaseTransactionManagerInterface::transactional()` schließt die Closure in eine Transaktion ein. Wenn ein Schritt eine Exception wirft, wird die Transaktion zurückgerollt. Der `$tx`-Parameter ist der auf die Transaktion begrenzte Executor — keine separate Verbindung erforderlich.
 
 ---
 
@@ -145,7 +145,7 @@ Dieser Ansatz bewahrt den vollständigen Audit-Trail — der Revert selbst ist i
 
 ## VersionNotFoundException mit strukturiertem Kontext
 
-`VersionNotFoundException` enthält sowohl die Dokument-ID als auch die Versionsnummer:
+`VersionNotFoundException` enthält in ihrer Meldung sowohl die Dokument-ID als auch die Versionsnummer:
 
 ```php
 final class VersionNotFoundException extends \RuntimeException
@@ -157,7 +157,7 @@ final class VersionNotFoundException extends \RuntimeException
 }
 ```
 
-Die Exception wird innerhalb des Transaktions-Closures geworfen. Der Exception-Handler bildet sie auf eine `404 Not Found`-Antwort ab. Da die Exception vor Schreiboperationen im Revert geworfen wird, wird die Transaktion sauber zurückgerollt.
+Die Exception wird innerhalb der Transaktions-Closure geworfen. Der Exception-Handler bildet sie auf eine `404 Not Found`-Antwort ab. Da die Exception vor allen Schreiboperationen des Reverts geworfen wird, wird die Transaktion sauber zurückgerollt.
 
 ---
 
@@ -204,7 +204,7 @@ if ($errors !== []) {
 }
 ```
 
-`ValidationException` wird vom Error-Handler von NENE2 abgefangen und in eine `422 Unprocessable Entity` Problem Details-Antwort mit einem strukturierten `errors`-Array umgewandelt — identisch mit dem Aufruf von `ProblemDetailsResponseFactory::create()` mit `errors`-Erweiterung, aber über den Exception-basierten Pfad.
+`ValidationException` wird vom Error-Handler von NENE2 abgefangen und in eine Problem-Details-Antwort (`422 Unprocessable Entity`) mit einem strukturierten `errors`-Array umgewandelt — identisch mit dem Aufruf von `ProblemDetailsResponseFactory::create()` mit der `errors`-Erweiterung, aber über den Exception-basierten Pfad.
 
 ---
 
@@ -213,4 +213,4 @@ if ($errors !== []) {
 - [`content-versioning.md`](content-versioning.md) — Integer-basiertes current_version-Muster
 - [`audit-trail.md`](audit-trail.md) — Append-only-Historienmuster
 - [`transactions.md`](transactions.md) — DatabaseTransactionManagerInterface-Muster
-- [`use-transactions.md`](use-transactions.md) — Mehrstufige Schreibvorgänge einschließen
+- [`use-transactions.md`](use-transactions.md) — Mehrere Schreibvorgänge in einer Transaktion zusammenfassen

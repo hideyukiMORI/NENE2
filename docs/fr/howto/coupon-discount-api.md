@@ -1,8 +1,8 @@
 # How-to : API de codes de réduction coupon
 
-> **Référence FT** : FT302 (`NENE2-FT/couponlog`) — API de codes de réduction coupon : création réservée aux admins avec `X-Admin-Key` (hash_equals), `CODE_PATTERN` `[A-Z0-9]{4,32}` normalisation automatique en majuscules, UNIQUE(coupon_id, user_id) empêche le double rachat, expiré/épuisé/doublon → 409, 26 tests / 50 assertions PASS.
+> **Référence FT** : FT302 (`NENE2-FT/couponlog`) — API de codes de réduction (coupons) : création réservée aux admins avec `X-Admin-Key` (hash_equals), `CODE_PATTERN` `[A-Z0-9]{4,32}` avec normalisation automatique en majuscules, UNIQUE(coupon_id, user_id) empêche la double utilisation, expiré/épuisé/doublon → 409, 26 tests / 50 assertions PASS.
 
-Ce guide montre comment construire un système de coupons où les admins créent des codes de réduction et les utilisateurs les rachètent selon des limites d'usage et des dates d'expiration.
+Ce guide montre comment construire un système de coupons où les admins créent des codes de réduction que les utilisateurs peuvent utiliser, dans le respect des limites d'usage et des dates d'expiration.
 
 ## Schéma
 
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 ```
 
-`UNIQUE(coupon_id, user_id)` empêche le même utilisateur de racheter deux fois le même coupon. L'index sur `code` accélère les recherches par chaîne de code.
+`UNIQUE(coupon_id, user_id)` empêche le même utilisateur d'utiliser deux fois le même coupon. L'index sur `code` accélère les recherches par chaîne de code.
 
 ## Endpoints
 
@@ -37,8 +37,8 @@ CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 |---------|--------|------|-------------|
 | `POST` | `/coupons` | `X-Admin-Key` | Créer un coupon (admin uniquement) |
 | `GET` | `/coupons/{code}` | — | Obtenir les détails d'un coupon |
-| `POST` | `/coupons/{code}/redeem` | `X-User-Id` | Racheter un coupon |
-| `GET` | `/coupons/{code}/redemptions` | `X-Admin-Key` | Lister les rachats (admin uniquement) |
+| `POST` | `/coupons/{code}/redeem` | `X-User-Id` | Utiliser un coupon |
+| `GET` | `/coupons/{code}/redemptions` | `X-Admin-Key` | Lister les utilisations (admin uniquement) |
 
 ## Authentification admin — hash_equals
 
@@ -52,7 +52,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` empêche les attaques par canal auxiliaire de timing sur la comparaison de clé. Si `adminKey` est une chaîne vide (mal configuré), `isAdmin()` retourne false — refus par défaut (fail closed).
+`hash_equals()` empêche les attaques temporelles par canal auxiliaire sur la comparaison de clé. Si `adminKey` est une chaîne vide (mal configuré), `isAdmin()` retourne false — refus par défaut (fail closed).
 
 ## Format du code coupon — CODE_PATTERN
 
@@ -64,7 +64,7 @@ private const string CODE_PATTERN = '/\A[A-Z0-9]{4,32}\z/';
 - 4–32 caractères
 - Ancres `\A` / `\z` (correspondance sur toute la chaîne, pas seulement une sous-chaîne)
 
-Les codes d'entrée sont normalisés en majuscules avant validation :
+Les codes reçus sont normalisés en majuscules avant validation :
 
 ```php
 $code = strtoupper(trim((string) ($body['code'] ?? '')));
@@ -115,7 +115,7 @@ return match ($result) {
 };
 ```
 
-Tous les échecs de règle métier retournent **409 Conflict** (pas 422). L'expression `match` est exhaustive — la branche par défaut ne se déclenche que sur un succès avec la chaîne `'redeemed'` du repository.
+Tous les échecs liés aux règles métier retournent **409 Conflict** (pas 422). L'expression `match` est exhaustive — la branche par défaut ne s'exécute que lorsque le repository retourne la chaîne de succès `'redeemed'`.
 
 ## Validation de l'ID utilisateur
 
@@ -131,17 +131,17 @@ private function uid(ServerRequestInterface $req): ?int
 }
 ```
 
-- `ctype_digit()` — seules les chaînes de chiffres purs sont acceptées (pas de `-`, `+`, espaces)
-- `strlen > 18` — prévient le dépassement d'entier sur PHP 64-bit (`PHP_INT_MAX` fait 19 chiffres)
-- `$id > 0` — ID zéro non valide
+- `ctype_digit()` — seules les chaînes composées uniquement de chiffres sont acceptées (pas de `-`, `+`, espaces)
+- `strlen > 18` — évite le dépassement d'entier sur PHP 64 bits (`PHP_INT_MAX` fait 19 chiffres)
+- `$id > 0` — un ID égal à zéro n'est pas valide
 
 Retourne `null` → 400 Bad Request si l'en-tête est absent ou malformé.
 
 ## UNIQUE(coupon_id, user_id) — Rachat idempotent
 
-La contrainte DB empêche le double rachat au niveau stockage. L'application vérifie aussi via le repository avant d'insérer, retournant `'already_redeemed'` plutôt que de dépendre d'une exception DB.
+La contrainte DB empêche la double utilisation au niveau du stockage. L'application vérifie aussi via le repository avant d'insérer, retournant `'already_redeemed'` plutôt que de dépendre d'une exception DB.
 
-Plusieurs utilisateurs différents peuvent racheter le même coupon (jusqu'à `max_uses`). Seul le même utilisateur essayant le même coupon deux fois est bloqué.
+Des utilisateurs différents peuvent utiliser le même coupon (jusqu'à `max_uses`). Seule une deuxième utilisation par le même utilisateur est bloquée.
 
 ---
 
@@ -149,13 +149,13 @@ Plusieurs utilisateurs différents peuvent racheter le même coupon (jusqu'à `m
 
 | Anti-pattern | Risque |
 |---|---|
-| `==` ordinaire pour la comparaison de clé admin | Attaque par timing révèle la longueur / correspondances partielles de la clé |
-| `adminKey` vide permet l'accès admin | Clé admin mal configurée = accès ouvert — échec fermé |
+| `==` ordinaire pour la comparaison de clé admin | Une attaque temporelle révèle la longueur de la clé ou des correspondances partielles |
+| `adminKey` vide permet l'accès admin | Clé admin mal configurée = accès ouvert — refuser par défaut (fail closed) |
 | Recherche de code sensible à la casse | `"summer50"` et `"SUMMER50"` traités comme des coupons différents |
-| `discount` sans `is_int()` | Float `9.99` accepté ; centimes fractionnaires corrompent le grand livre |
+| `discount` sans `is_int()` | Float `9.99` accepté ; des fractions de centime corrompent le grand livre |
 | 422 pour expiré/épuisé | Ce sont des conflits d'état métier, pas des erreurs de validation — utiliser 409 |
-| Pas de UNIQUE(coupon_id, user_id) | Une race condition permet au même utilisateur de racheter deux fois simultanément |
-| Pas de borne supérieure sur `max_uses` | L'attaquant crée un coupon avec `max_uses: 999999999` pour une remise effectivement illimitée |
-| Ignorer `strlen > N` sur l'ID utilisateur | Les très grandes chaînes d'entiers débordent silencieusement le cast `(int)` |
-| Pas d'index sur la colonne `code` | Scan complet de table sur chaque recherche de coupon |
-| Retourner la liste des rachats à un non-admin | Révèle quels IDs utilisateur ont racheté — fuite de confidentialité |
+| Pas de UNIQUE(coupon_id, user_id) | Une race condition permet au même utilisateur d'utiliser le coupon deux fois simultanément |
+| Pas de borne supérieure sur `max_uses` | Un attaquant crée un coupon avec `max_uses: 999999999` pour une remise effectivement illimitée |
+| Omettre la vérification `strlen > N` sur l'ID utilisateur | Les très longues chaînes d'entiers provoquent un dépassement silencieux lors du cast `(int)` |
+| Pas d'index sur la colonne `code` | Scan complet de la table à chaque recherche de coupon |
+| Retourner la liste des utilisations à un non-admin | Révèle quels ID utilisateur ont utilisé le coupon — atteinte à la confidentialité |

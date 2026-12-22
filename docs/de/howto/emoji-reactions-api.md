@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT306 (`NENE2-FT/emojilog`) — Emoji-Reaktionen: UNIQUE(post_id, user_id, emoji) erlaubt dasselbe Emoji von mehreren Benutzern, verhindert aber, dass ein Benutzer zweimal mit demselben Emoji reagiert, mb_strlen max 8 Zeichen, urldecode() für Emoji im DELETE-Pfad, user_reactions zeigt die Reaktionen des aktuellen Akteurs, Reaktionen geordnet nach Anzahl DESC, 18 Tests / 28 Assertions bestanden.
 
-Diese Anleitung zeigt, wie ein Emoji-Reaktionssystem implementiert wird, bei dem mehrere Benutzer auf einen Beitrag mit beliebigen Emojis reagieren können, aber jeder Benutzer ein gegebenes Emoji nur einmal pro Beitrag verwenden kann.
+Diese Anleitung zeigt, wie ein Emoji-Reaktionssystem implementiert wird, bei dem mehrere Benutzer mit beliebigen Emojis auf einen Beitrag reagieren können, aber jeder Benutzer ein bestimmtes Emoji nur einmal pro Beitrag verwenden kann.
 
 ## Schema
 
@@ -24,7 +24,7 @@ CREATE TABLE reactions (
 - Verschiedene Emojis vom gleichen Benutzer: Alice kann sowohl `👍` als auch `❤️` verwenden
 
 Verhindert aber:
-- Gleicher Benutzer + gleiches Emoji zweimal: Alice kann `👍` auf demselben Beitrag nicht zweimal verwenden
+- Gleicher Benutzer + gleiches Emoji zweimal: Alice kann `👍` bei demselben Beitrag nicht zweimal verwenden
 
 ## Endpunkte
 
@@ -52,7 +52,7 @@ if (!$added) {
 ```
 
 - `is_string()`-Prüfung lehnt Nicht-String-Typen ab
-- `trim()` vor Leer-Prüfung verhindert Emojis, die nur aus Leerzeichen bestehen
+- `trim()` vor der Prüfung auf einen leeren String verhindert Emojis, die nur aus Leerzeichen bestehen
 - `mb_strlen()` — nicht `strlen()` — für korrekte Multibyte-Zeichenzählung
 - Doppeltes Hinzufügen → 409 Conflict (nicht 422)
 
@@ -86,7 +86,7 @@ return $this->responseFactory->create([
 ]);
 ```
 
-`user_reactions` ist leer, wenn kein `X-User-Id`-Header angegeben wird — dieses Feld zeigt die Reaktionen des aktuellen Betrachters, um Frontends dabei zu helfen, aktive Reaktionen hervorzuheben.
+`user_reactions` ist leer, wenn kein `X-User-Id`-Header angegeben wird — dieses Feld zeigt die Reaktionen des aktuellen Betrachters, damit Frontends diese hervorheben können.
 
 ---
 

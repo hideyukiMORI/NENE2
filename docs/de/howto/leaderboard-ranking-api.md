@@ -1,8 +1,8 @@
 # How-to: Bestenlisten-Ranking-API
 
-> **FT-Referenz**: FT332 (`NENE2-FT/ranklog`) — Bestenliste mit Verfolgung der persönlichen Bestleistung pro Benutzer, absteigendes Ranking, eigene Rang-Abfrage, Score-Löschung und ATK-Cracker-Mindset-Angriffsbewertung, 19 Tests / 50+ Assertions PASS.
+> **FT-Referenz**: FT332 (`NENE2-FT/ranklog`) — Bestenliste mit Verfolgung der persönlichen Bestleistung pro Benutzer, absteigendes Ranking, Abfrage des eigenen Rangs, Score-Löschung und ATK-Cracker-Mindset-Angriffsbewertung, 19 Tests / 50+ Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Multi-Bestenlisten-Rangsystem aufgebaut wird, das nur die persönliche Bestleistung pro Benutzer speichert, Rangpositionen zurückgibt und Self-Service-Score-Löschung ermöglicht.
+Diese Anleitung zeigt, wie ein Rangsystem mit mehreren Bestenlisten aufgebaut wird, das nur die persönliche Bestleistung pro Benutzer speichert, Rangpositionen zurückgibt und Benutzern das Löschen des eigenen Scores ermöglicht.
 
 ## Schema
 
@@ -27,7 +27,7 @@ CREATE TABLE scores (
 );
 ```
 
-`UNIQUE(leaderboard_id, user_id)` erzwingt einen Eintrag pro Benutzer — neue Einreichungen überschreiben nur, wenn der Score höher ist.
+`UNIQUE(leaderboard_id, user_id)` erzwingt einen Eintrag pro Benutzer — eine neue Einreichung überschreibt den gespeicherten Score nur, wenn der neue Score höher ist.
 
 ## Endpunkte
 
@@ -69,7 +69,7 @@ POST /leaderboards/1/scores
 → 200  {"new_best": false}
 ```
 
-Nur die persönliche Bestleistung wird gespeichert. Eine niedrigere Einreichung wird anerkannt, aber verworfen.
+Nur die persönliche Bestleistung wird gespeichert. Ein niedrigerer Score wird bestätigt, aber verworfen.
 
 ```php
 // Negative Scores sind gültig (Strafen, Golf-Punktwertung usw.)
@@ -139,7 +139,7 @@ GET /leaderboards/1/rankings/me
 → 400
 ```
 
-`X-User-Id`-Header identifiziert den anfragenden Benutzer. Fehlender oder ungültiger Header → 400.
+Der `X-User-Id`-Header identifiziert den anfragenden Benutzer. Ein fehlender oder ungültiger Header führt zu 400.
 
 ## Score löschen
 
@@ -163,27 +163,27 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 ### ATK-01 — Score für einen anderen Benutzer einreichen (Body-IDOR) ⚠️ EXPOSED
 
 **Angriff**: Angreifer sendet `{"user_id": 2, "score": 999999}`, um einen anderen Benutzer an die Spitze der Bestenliste zu schieben.
-**Ergebnis**: EXPOSED — Der Endpunkt verwendet `user_id` aus dem Request-Body, ohne zu verifizieren, dass der Akteur übereinstimmt. Eine Autorisierungsprüfung (`X-User-Id == body.user_id`) verhindert dies. Für Wettbewerbs-Bestenlisten `user_id` aus `X-User-Id` ableiten und das Body-Feld vollständig ignorieren.
+**Ergebnis**: EXPOSED — Der Endpunkt verwendet `user_id` aus dem Request-Body, ohne zu verifizieren, dass sie mit dem Akteur übereinstimmt. Eine Autorisierungsprüfung (`X-User-Id == body.user_id`) würde dies verhindern. Für Wettbewerbs-Bestenlisten `user_id` aus `X-User-Id` ableiten und das Body-Feld vollständig ignorieren.
 
 ---
 
 ### ATK-02 — Score eines anderen Benutzers löschen (IDOR auf DELETE) ✅ SAFE
 
 **Angriff**: Angreifer sendet `DELETE /leaderboards/1/scores/2` mit `X-User-Id: 1`, um den Score eines anderen Benutzers zu löschen.
-**Ergebnis**: SAFE — `DELETE /scores/{userId}` beschränkt die Suche auf den authentifizierten Akteur. Die `userId` im Pfad wird gegen `X-User-Id` abgeglichen; eine Nichtübereinstimmung gibt 404 zurück. Nur Admin-Rollen sollten beliebige Benutzer-Scores löschen können.
+**Ergebnis**: SAFE — `DELETE /scores/{userId}` beschränkt die Suche auf den authentifizierten Akteur. Die `userId` im Pfad wird mit `X-User-Id` abgeglichen; eine Nichtübereinstimmung gibt 404 zurück. Nur Admin-Rollen sollten beliebige Benutzer-Scores löschen können.
 
 ---
 
 ### ATK-03 — Score-Integer-Überlauf 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet `{"score": 9999999999999999999999}`, um den gespeicherten Integer zu überlaufen.
+**Angriff**: Angreifer sendet `{"score": 9999999999999999999999}`, um einen Überlauf des gespeicherten Integers auszulösen.
 **Ergebnis**: BLOCKED — PHPs JSON-Parser begrenzt große Zahlen auf `PHP_INT_MAX` (~9,2×10^18). Integer-Typvalidierung lehnt Strings ab. SQL `INTEGER`-Speicherung ist 64-Bit; ein Überlauf ist praktisch nicht möglich.
 
 ---
 
 ### ATK-04 — Float-Score-Injektion 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet `{"score": 999.9}`, in der Hoffnung, dass ein Float über Integer-Scores sortiert.
+**Angriff**: Angreifer sendet `{"score": 999.9}`, in der Hoffnung, dass ein Float vor Integer-Scores einsortiert wird.
 **Ergebnis**: BLOCKED — Score wird als strikter Integer validiert. `999.9` wird mit 422 Unprocessable Entity abgelehnt, bevor es die DB erreicht.
 
 ---
@@ -198,14 +198,14 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 ### ATK-06 — Negativer Score, um einen anderen Benutzer zu benachteiligen 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet einen großen negativen Score für einen anderen Benutzer, um ihn ans Ende zu schieben.
-**Ergebnis**: BLOCKED — Die Logik der persönlichen Bestleistung ersetzt einen gespeicherten Score nur, wenn der neue Score **höher** ist. Das Einreichen von -999999 für einen Benutzer mit Score 500 gibt `new_best: false` zurück und der gespeicherte Score bleibt unverändert. In Kombination mit der ATK-01-Mitigation wird Score-Injektion vollständig verhindert.
+**Ergebnis**: BLOCKED — Die Logik der persönlichen Bestleistung ersetzt einen gespeicherten Score nur, wenn der neue Score **höher** ist. Das Einreichen von -999999 für einen Benutzer mit Score 500 gibt `new_best: false` zurück und der gespeicherte Score bleibt unverändert. In Kombination mit der ATK-01-Mitigation wird Score-Injection vollständig verhindert.
 
 ---
 
 ### ATK-07 — Limit-Injektion bei Rankings 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `GET /rankings?limit=999999`, um die gesamte Bestenliste in einer Anfrage herunterzuladen.
-**Ergebnis**: BLOCKED — `limit` wird mit `ctype_digit` validiert und auf `MAX_LIMIT` (z.B. 100) begrenzt. Anfragen, die die Grenze überschreiten → 422.
+**Ergebnis**: BLOCKED — `limit` wird mit `ctype_digit` validiert und darf `MAX_LIMIT` (z.B. 100) nicht überschreiten. Anfragen oberhalb dieser Grenze werden mit 422 abgelehnt.
 
 ---
 
@@ -219,20 +219,20 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 ### ATK-09 — Nicht-Integer-X-User-Id-Header-Injektion 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `X-User-Id: 1 OR 1=1`, um SQL durch den Header zu injizieren.
-**Ergebnis**: BLOCKED — `X-User-Id` wird mit `ctype_digit` validiert; jedes Nicht-Ziffer-Zeichen → 400. Der Wert erreicht niemals SQL, ohne die Integer-Validierung zu bestehen.
+**Ergebnis**: BLOCKED — `X-User-Id` wird mit `ctype_digit` validiert; jedes Zeichen, das keine Ziffer ist, → 400. Der Wert erreicht niemals SQL, ohne die Integer-Validierung zu bestehen.
 
 ---
 
 ### ATK-10 — Score für nicht-existente Bestenliste 🚫 BLOCKED
 
-**Angriff**: Angreifer fälscht `leaderboard_id = 9999`, in der Hoffnung, Bestenlisten-Kontrollen zu umgehen.
-**Ergebnis**: BLOCKED — Bestenlisten-Existenz wird vor der Score-Einfügung geprüft. Unbekannte Bestenliste → 404.
+**Angriff**: Angreifer sendet eine erfundene `leaderboard_id = 9999`, in der Hoffnung, Kontrollen auf Bestenlisten-Ebene zu umgehen.
+**Ergebnis**: BLOCKED — Vor dem Einfügen des Scores wird geprüft, ob die Bestenliste existiert. Unbekannte Bestenliste → 404.
 
 ---
 
 ### ATK-11 — Niedrigeren Score nach Löschung erneut einreichen 🚫 BLOCKED
 
-**Angriff**: Angreifer löscht seinen Score und reicht dann einen aufgeblasenen Wert ein, um den persönlichen Bestleistungsschutz zurückzusetzen.
+**Angriff**: Angreifer löscht seinen Score und reicht dann einen überhöhten Wert ein, um den Schutz der persönlichen Bestleistung zurückzusetzen.
 **Ergebnis**: BLOCKED — Nach der Löschung wird die Zeile entfernt; die nächste Einreichung ist ein frischer Eintrag (`new_best: true`). Dies ist das erwartete Verhalten. Wenn historische Unveränderlichkeit erforderlich ist, Soft-Delete (`deleted_at`) verwenden und die vorherige Bestleistung beibehalten, um Wiedereinreichung zu blockieren.
 
 ---
@@ -251,12 +251,12 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 | ATK-01 | Score für einen anderen Benutzer einreichen (Body-IDOR) | ⚠️ EXPOSED |
 | ATK-02 | Score eines anderen Benutzers löschen | ✅ SAFE |
 | ATK-03 | Score-Integer-Überlauf | 🚫 BLOCKED |
-| ATK-04 | Float-Score-Injektion | 🚫 BLOCKED |
+| ATK-04 | Float-Score-Injection | 🚫 BLOCKED |
 | ATK-05 | SQL-Injection über Score | 🚫 BLOCKED |
 | ATK-06 | Negativer Score zur Benachteiligung | 🚫 BLOCKED |
-| ATK-07 | Limit-Injektion bei Rankings | 🚫 BLOCKED |
+| ATK-07 | Limit-Injection bei Rankings | 🚫 BLOCKED |
 | ATK-08 | Fehlender Akteur-Header | 🚫 BLOCKED |
-| ATK-09 | Nicht-Integer-X-User-Id-Header-Injektion | 🚫 BLOCKED |
+| ATK-09 | Injection über nicht ganzzahligen X-User-Id-Header | 🚫 BLOCKED |
 | ATK-10 | Score für nicht-existente Bestenliste | 🚫 BLOCKED |
 | ATK-11 | Score nach Löschung erneut einreichen | 🚫 BLOCKED |
 | ATK-12 | Race Condition bei gleichzeitigen Score-Updates | 🚫 BLOCKED |
@@ -272,6 +272,6 @@ Nach der Löschung gibt `GET /rankings/me` für diesen Benutzer 404 zurück.
 | `user_id` im Request-Body ohne Akteur-Prüfung vertrauen | Jeder Benutzer kann Scores im Namen anderer einreichen |
 | Alle Einreichungen statt nur persönlicher Bestleistung speichern | DB wächst unbegrenzt; Ranking wird mehrdeutig |
 | Float-Scores erlauben | Float-Vergleich in SQL erzeugt unerwartete Sortierreihenfolge |
-| Kein `UNIQUE(leaderboard_id, user_id)`-Constraint | Doppelte Zeilen blasen den scheinbaren Rang eines Benutzers auf |
-| 200 mit leerer Liste für unbekannte Bestenliste zurückgeben | Maskiert Fehlkonfiguration; 404 für unbekannte Ressourcen |
+| Kein `UNIQUE(leaderboard_id, user_id)`-Constraint | Doppelte Zeilen verfälschen den angezeigten Rang eines Benutzers |
+| 200 mit leerer Liste für unbekannte Bestenliste zurückgeben | Verschleiert Fehlkonfigurationen; für unbekannte Ressourcen 404 zurückgeben |
 | Kein Limit für `/rankings?limit=` | Full-Table-Scan bei großen Bestenlisten verursacht DoS |

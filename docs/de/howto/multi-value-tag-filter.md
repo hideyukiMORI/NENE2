@@ -1,8 +1,8 @@
 # How-to: Multi-Wert-Tag-Filter-API
 
-> **FT-Referenz**: FT250 (`NENE2-FT/tagfilterlog`) — Multi-Wert-Query-Parameter-Tag-Filterung
+> **FT-Referenz**: FT250 (`NENE2-FT/tagfilterlog`) — Tag-Filterung über Query-Parameter mit mehreren Werten
 
-Demonstriert die Multi-Tag-Filterung einer Posts-API mit einer normalisierten M:N-Join-Tabelle. Unterstützt AND-Semantik (Posts, die **alle** angegebenen Tags haben) und OR-Semantik (Posts, die **irgendein** angegebenes Tag haben), mit zwei clientseitigen Query-Formaten: kommagetrennt (`?tags=php,api`) und PHP-Array-Stil (`?tags[]=php&tags[]=api`).
+Demonstriert die Multi-Tag-Filterung einer Posts-API mit einer normalisierten M:N-Join-Tabelle. Unterstützt AND-Semantik (Posts, die **alle** angegebenen Tags haben) und OR-Semantik (Posts, die **mindestens eines** der angegebenen Tags haben), mit zwei Query-String-Formaten: kommagetrennt (`?tags=php,api`) und PHP-Array-Stil (`?tags[]=php&tags[]=api`).
 
 ---
 
@@ -53,7 +53,7 @@ $tags    = array_values(array_filter(array_map(
 ), static fn (string $s): bool => $s !== ''));
 ```
 
-Tags werden aus dem Request extrahiert, getrimmt und auf nicht-leere Strings gefiltert. Nicht-String-Werte (Zahlen, Nulls) werden zu leeren Strings umgewandelt und verworfen.
+Tags werden aus dem Request extrahiert, getrimmt und auf nicht-leere Strings gefiltert. Nicht-String-Werte (Zahlen, Nulls) werden in leere Strings umgewandelt und verworfen.
 
 Innerhalb einer Transaktion:
 
@@ -76,7 +76,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-`array_unique()` + `sort()` dedupliziert und sortiert alphabetisch in PHP vor dem Schreiben. `INSERT OR IGNORE` ist eine zweite Verteidigungsschicht — wenn der zusammengesetzte PK-Constraint auslöst (z.B. bei gleichzeitigem Schreiben), wird der Insert übersprungen, statt eine Exception zu werfen.
+`array_unique()` und `sort()` deduplizieren die Tags vor dem Schreiben in PHP und sortieren sie alphabetisch. `INSERT OR IGNORE` ist eine zweite Verteidigungsschicht — wenn der zusammengesetzte PK-Constraint greift (z. B. bei gleichzeitigem Schreiben), wird der Insert übersprungen, statt eine Exception zu werfen.
 
 Die Antwort gibt Tags in sortierter Reihenfolge zurück, sodass Aufrufer immer eine stabile Liste sehen.
 
@@ -106,9 +106,9 @@ public function findByAllTags(array $tags): array
 }
 ```
 
-`WHERE pt.tag IN (...)` schränkt auf Zeilen ein, die mindestens ein übereinstimmendes Tag haben. `GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` wählt nur Posts aus, die **alle** N Tags haben.
+`WHERE pt.tag IN (...)` schränkt das Ergebnis auf Zeilen ein, die mindestens ein übereinstimmendes Tag haben. `GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` wählt nur Posts aus, die **alle** N Tags haben.
 
-**`CAST(? AS INTEGER)` ist erforderlich**: PDO bindet alle Parameter standardmäßig als Strings. In SQLite funktioniert der Vergleich von `COUNT(...)` (ein Integer) mit `'2'` (einem String) zur Laufzeit für einfache Fälle, aber der explizite Cast ist sicherer und dokumentiert die Absicht.
+**`CAST(? AS INTEGER)` ist erforderlich**: PDO bindet alle Parameter standardmäßig als Strings. In SQLite funktioniert der Vergleich von `COUNT(...)` (einem Integer) mit `'2'` (einem String) zur Laufzeit in einfachen Fällen, aber der explizite Cast ist sicherer und dokumentiert die Absicht.
 
 ---
 
@@ -134,7 +134,7 @@ public function findByAnyTag(array $tags): array
 }
 ```
 
-`SELECT DISTINCT` verhindert doppelte Zeilen, wenn ein Post mehrere Tags aus der IN-Liste trifft. Keine `HAVING`-Klausel nötig — ein einziges übereinstimmendes Tag qualifiziert den Post.
+`SELECT DISTINCT` verhindert doppelte Zeilen, wenn ein Post mehrere Tags aus der IN-Liste hat. Keine `HAVING`-Klausel nötig — ein einziges übereinstimmendes Tag qualifiziert den Post.
 
 ---
 
@@ -142,7 +142,7 @@ public function findByAnyTag(array $tags): array
 
 Der Listen-Endpunkt akzeptiert Tags in zwei Formaten für verschiedene Clients:
 
-| Format | Beispiel | Quelle |
+| Format | Beispiel | Geparst durch |
 |--------|---------|--------|
 | Kommagetrennt | `?tags=php,api` | `QueryStringParser::commaSeparated()` |
 | PHP-Array-Stil | `?tags[]=php&tags[]=api` | PSR-7 `getQueryParams()` |
@@ -176,9 +176,9 @@ private function extractTags(ServerRequestInterface $request): array
 }
 ```
 
-`QueryStringParser::commaSeparated()` verarbeitet `?tags=php,api` und gibt `null` zurück, wenn der Parameter fehlt. Bei `null` prüft der Fallback `getQueryParams()['tags']`, was PSR-7-Implementierungen aus `?tags[]=php&tags[]=api` als PHP-Array parsen.
+`QueryStringParser::commaSeparated()` verarbeitet `?tags=php,api` und gibt `null` zurück, wenn der Parameter fehlt. Bei `null` prüft der Fallback `getQueryParams()['tags']`, das PSR-7-Implementierungen aus `?tags[]=php&tags[]=api` als PHP-Array parsen.
 
-Der Mode-Parameter wählt AND vs OR:
+Der Mode-Parameter legt fest, ob AND- oder OR-Semantik gilt:
 
 ```php
 $mode  = QueryStringParser::string($request, 'mode') ?? 'all'; // 'all' = AND, 'any' = OR
@@ -213,7 +213,7 @@ private function hydrateWithTags(array $row): Post
 }
 ```
 
-Dies führt eine zusätzliche Abfrage pro Post aus, um seine Tags zu laden. Für kleine Datensätze ist das akzeptabel. Für große Ergebnismengen durch eine einzige `GROUP_CONCAT`- oder `json_group_array`-Abfrage ersetzen:
+Dies führt eine zusätzliche Abfrage pro Post aus, um seine Tags zu laden. Für kleine Datensätze ist das akzeptabel. Bei großen Ergebnismengen diese Abfragen durch eine einzige `GROUP_CONCAT`- oder `json_group_array`-Abfrage ersetzen:
 
 ```sql
 SELECT p.*, GROUP_CONCAT(pt.tag ORDER BY pt.tag) AS tags_csv
@@ -231,8 +231,8 @@ Dann `tags_csv` in PHP mit `explode(',', ...)` aufteilen. Hinweis: SQLites `GROU
 
 | Modus | SQL-Muster | Posts mit `[php, api]` vs `[php]` vs `[js]` |
 |-------|------------|----------------------------------------------|
-| AND (`mode=all`) | `HAVING COUNT(DISTINCT tag) = N` | Nur `[php, api]` trifft `?tags=php,api` |
-| OR (`mode=any`) | `SELECT DISTINCT` | Sowohl `[php, api]` als auch `[php]` treffen `?tags=php,api` |
+| AND (`mode=all`) | `HAVING COUNT(DISTINCT tag) = N` | Nur `[php, api]` passt zu `?tags=php,api` |
+| OR (`mode=any`) | `SELECT DISTINCT` | Sowohl `[php, api]` als auch `[php]` passen zu `?tags=php,api` |
 | Keine Tags | Kein Filter | Alle Posts werden zurückgegeben |
 
 Eine leere Tag-Liste (`tags=[]` oder fehlende `tags`) gibt in beiden Modi immer alle Posts zurück.
@@ -241,7 +241,7 @@ Eine leere Tag-Liste (`tags=[]` oder fehlende `tags`) gibt in beiden Modi immer 
 
 ## Verwandte Anleitungen
 
-- [`tagging-system.md`](tagging-system.md) — Tag/Label-Verwaltung mit entitätsbezogenen M:N-Beziehungen
+- [`tagging-system.md`](tagging-system.md) — Tag-/Label-Verwaltung mit entitätsbezogenen M:N-Beziehungen
 - [`tag-label-api.md`](tag-label-api.md) — Tag-Taxonomie mit Tag-Entity-CRUD und Listenfilterung
 - [`note-management-with-tags.md`](note-management-with-tags.md) — Notiz-Tags mit Eigentümer-Scoping
 - [`cursor-pagination.md`](cursor-pagination.md) — Cursor-Paginierung mit Tag-Filter kombinieren

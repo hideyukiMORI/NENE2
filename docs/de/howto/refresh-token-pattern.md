@@ -1,12 +1,12 @@
 # How-to: Refresh-Token-Muster
 
-> **FT-Referenz**: FT281 (`NENE2-FT/refreshlog`) — Refresh-Token-Muster: kurzlebiger Access-Token (5 Min JWT) + langlebiger Refresh-Token (7 Tage), SHA-256-Hash-Speicherung, Token-Rotation bei Verwendung, Replay-Angriff-Erkennung (widerrufenes Token → alle widerrufen), Logout gibt immer 204 zurück, 15 Tests / 63 Assertions bestanden.
+> **FT-Referenz**: FT281 (`NENE2-FT/refreshlog`) — Refresh-Token-Muster: kurzlebiges Access-Token (JWT, 5 Min.) + langlebiges Refresh-Token (7 Tage), SHA-256-Hash-Speicherung, Token-Rotation bei Verwendung, Erkennung von Replay-Angriffen (widerrufenes Token → alle Tokens widerrufen), Logout gibt immer 204 zurück, 15 Tests / 63 Assertions bestanden.
 
-Dieses Handbuch zeigt, wie man das Refresh-Token-Muster implementiert — kurzlebige Access-Tokens für Sicherheit, Refresh-Tokens für Sitzungskontinuität.
+Diese Anleitung zeigt, wie man das Refresh-Token-Muster implementiert — kurzlebige Access-Tokens für Sicherheit, Refresh-Tokens für Sitzungskontinuität.
 
 ## Warum es wichtig ist
 
-JWTs sind zustandslos. Einmal ausgestellt können sie nicht widerrufen werden, bis sie ablaufen. Eine TTL von 5 Minuten begrenzt die Exposition, wenn ein Token gestohlen wird. Refresh-Tokens verlängern Sitzungen ohne wiederholte Passwort-Eingabeaufforderungen, und können bei jeder Verwendung rotiert (widerrufen und neu ausgestellt) werden, um Diebstahl zu erkennen.
+JWTs sind zustandslos. Einmal ausgestellt, lassen sie sich nicht widerrufen und bleiben bis zu ihrem Ablauf gültig. Eine TTL von 5 Minuten begrenzt den Schaden, wenn ein Token gestohlen wird. Refresh-Tokens verlängern Sitzungen ohne wiederholte Passwortabfragen und können bei jeder Verwendung rotiert (widerrufen und neu ausgestellt) werden, um Diebstahl zu erkennen.
 
 ## Schema
 
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 ```
 
-`token_hash` speichert SHA-256 des rohen Tokens — niemals den rohen Wert. `revoked` ist ein Soft-Delete-Flag (statt hartem Löschen, damit Replays erkannt werden können).
+`token_hash` speichert den SHA-256-Hash des rohen Tokens — niemals den rohen Wert. `revoked` ist ein Soft-Delete-Flag (statt hartem Löschen, damit Replays erkannt werden können).
 
 ## Endpunkte
 
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 | `POST` | `/auth/login` | Keine | E-Mail + Passwort → Access-Token + Refresh-Token |
 | `POST` | `/auth/refresh` | Refresh-Token im Body | Refresh-Token rotieren, neues Paar ausstellen |
 | `POST` | `/auth/logout` | Refresh-Token im Body | Refresh-Token widerrufen |
-| `GET` | `/auth/me` | Bearer Access-Token | Aktuelle Benutzerinfo abrufen |
+| `GET` | `/auth/me` | Bearer-Access-Token | Informationen zum aktuellen Benutzer abrufen |
 
 ## Token-Lebensdauer
 
@@ -77,7 +77,7 @@ public function issue(int $userId): string
 }
 ```
 
-Wenn die DB verletzt wird, bekommen Angreifer Hashes — nutzlos ohne die rohen Tokens, die Clients halten.
+Wird die DB kompromittiert, erhalten Angreifer nur Hashes — nutzlos ohne die rohen Tokens, die sich bei den Clients befinden.
 
 ## Token-Rotation
 
@@ -87,7 +87,7 @@ $this->refreshTokens->revoke($stored->id);      // alt widerrufen
 return $this->json->create($this->issueTokenPair($user));  // neues Paar ausstellen
 ```
 
-Jede Aktualisierung rotiert das Token. Das alte Token wird sofort ungültig, sodass ein gestohlenes Refresh-Token nur einmal verwendet werden kann, bevor die Rotation es ungültig macht.
+Bei jedem Refresh wird das Token rotiert. Das alte Token wird sofort ungültig, sodass ein gestohlenes Refresh-Token nur einmal verwendet werden kann, bevor die Rotation es ungültig macht.
 
 ## Replay-Angriff-Erkennung
 
@@ -121,19 +121,19 @@ private function logout(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Das Zurückgeben von 401 für ein bereits widerrufenes Token beim Logout würde einem Angreifer erlauben zu sondieren, ob ein Token bereits widerrufen wurde.
+Würde der Logout für ein bereits widerrufenes Token 401 zurückgeben, könnte ein Angreifer herausfinden, ob ein Token bereits widerrufen wurde.
 
 ## Sicherheitseigenschaften-Zusammenfassung
 
 | Eigenschaft | Implementierung |
 |---|---|
-| Access-Token-TTL | 5 Minuten (Diebstahl-Exposition minimieren) |
+| Access-Token-TTL | 5 Minuten (minimiert den Schaden bei Diebstahl) |
 | Refresh-Token-TTL | 7 Tage (Sitzungskontinuität) |
 | Token-Speicherung | Nur SHA-256-Hash; roher Wert niemals gespeichert |
 | Token-Rotation | Altes Token bei jeder erfolgreichen Aktualisierung widerrufen |
 | Replay-Erkennung | Widerrufenes Token erneut verwendet → alle Benutzersitzungen widerrufen |
 | Logout | Immer 204 (niemals die Token-Gültigkeit preisgeben) |
-| `jti`-Claim | Einzigartig pro Token (zukünftige Widerruf-Verfolgung) |
+| `jti`-Claim | Eindeutig pro Token (für die künftige Nachverfolgung von Widerrufen) |
 
 ---
 
@@ -141,11 +141,11 @@ Das Zurückgeben von 401 für ein bereits widerrufenes Token beim Logout würde 
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Rohen Refresh-Token in DB speichern | DB-Einbruch exponiert alle aktiven Sitzungen |
-| Hartes Löschen beim Widerrufen verwenden | Replay-Angriffe können nicht erkannt werden (benötigt `revoked = 1` um zu wissen, dass das Token existierte) |
-| Lange Access-Token-TTL (Stunden/Tage) | Gestohlenes Token bietet langfristigen Zugang |
+| Rohes Refresh-Token in der DB speichern | Ein DB-Einbruch legt alle aktiven Sitzungen offen |
+| Hartes Löschen beim Widerrufen verwenden | Replay-Angriffe können nicht erkannt werden (`revoked = 1` ist nötig, um zu wissen, dass das Token existierte) |
+| Lange Access-Token-TTL (Stunden/Tage) | Gestohlenes Token bietet langfristigen Zugang; Refresh-Tokens verlieren ihren Zweck |
 | 401 beim Logout mit ungültigem Token zurückgeben | Angreifer kann sondieren, ob ein Token noch gültig ist |
-| Kein `jti` im Access-Token | Einzelne Tokens können nicht für zukünftige Widerruf-Listen verfolgt werden |
-| Einzelnes Token (nur Access, kein Refresh) | Benutzer muss sich alle 5 Minuten erneut authentifizieren, oder gefährlich lange TTLs verwenden |
+| Kein `jti` im Access-Token | Einzelne Tokens lassen sich nicht für künftige Sperrlisten nachverfolgen |
+| Einzelnes Token (nur Access, kein Refresh) | Benutzer müssen sich alle 5 Minuten erneut authentifizieren, oder das Access-Token benötigt eine gefährlich lange TTL |
 | MD5 oder SHA-1 für Token-Hash | Schwacher Hash; SHA-256 oder besser verwenden |
-| Kein Ablauf bei Refresh-Tokens | Refresh-Tokens leben ewig; ein gestohlenes Token bietet unbegrenzten Zugang |
+| Kein Ablauf bei Refresh-Tokens | Refresh-Tokens bleiben unbegrenzt gültig; ein gestohlenes Token gewährt dauerhaften Zugriff |

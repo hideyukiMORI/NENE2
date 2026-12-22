@@ -1,6 +1,6 @@
 # How-to: Gutschein-Rabattcode-API
 
-> **FT-Referenz**: FT302 (`NENE2-FT/couponlog`) — Gutschein-Rabattcode-API: Nur-Admin-Erstellung mit `X-Admin-Key` (hash_equals), CODE_PATTERN `[A-Z0-9]{4,32}` automatische Normalisierung zu Großbuchstaben, `UNIQUE(coupon_id, user_id)` verhindert doppeltes Einlösen, abgelaufen/erschöpft/Duplikat → 409, 26 Tests / 50 Assertions PASS.
+> **FT-Referenz**: FT302 (`NENE2-FT/couponlog`) — Gutschein-Rabattcode-API: Erstellung nur durch Admins mit `X-Admin-Key` (hash_equals), CODE_PATTERN `[A-Z0-9]{4,32}` mit automatischer Normalisierung zu Großbuchstaben, `UNIQUE(coupon_id, user_id)` verhindert doppeltes Einlösen, abgelaufen/erschöpft/Duplikat → 409, 26 Tests / 50 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Gutscheinsystem aufgebaut wird, bei dem Admins Rabattcodes erstellen und Benutzer diese unter Beachtung von Nutzungslimits und Ablaufdaten einlösen.
 
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 CREATE INDEX IF NOT EXISTS idx_coupons_code ON coupons (code);
 ```
 
-`UNIQUE(coupon_id, user_id)` verhindert, dass derselbe Benutzer denselben Gutschein zweimal einlöst. Der Index auf `code` beschleunigt die Suche nach Code-String.
+`UNIQUE(coupon_id, user_id)` verhindert, dass derselbe Benutzer denselben Gutschein zweimal einlöst. Der Index auf `code` beschleunigt die Suche anhand des Codes.
 
 ## Endpunkte
 
@@ -77,7 +77,7 @@ if (!preg_match(self::CODE_PATTERN, $code)) {
 }
 ```
 
-Ein Benutzer, der `"summer50"` sendet, erhält denselben Gutschein wie `"SUMMER50"` — das System normalisiert automatisch zu Großbuchstaben. `pathCode()` normalisiert auch Pfadparameter zu Großbuchstaben, sodass `GET /coupons/summer50` und `GET /coupons/SUMMER50` denselben Gutschein auflösen.
+Ein Benutzer, der `"summer50"` sendet, erhält denselben Gutschein wie `"SUMMER50"` — das System normalisiert automatisch zu Großbuchstaben. `pathCode()` normalisiert auch Pfadparameter zu Großbuchstaben, sodass `GET /coupons/summer50` und `GET /coupons/SUMMER50` zum selben Gutschein führen.
 
 ## Gutscheinerstellungs-Validierung
 
@@ -115,7 +115,7 @@ return match ($result) {
 };
 ```
 
-Alle Geschäftsregelverstoße geben **409 Conflict** zurück (nicht 422). Der `match`-Ausdruck ist erschöpfend — der Default-Zweig wird nur bei einem erfolgreichen `'redeemed'`-String aus dem Repository ausgelöst.
+Alle Geschäftsregelverstoße geben **409 Conflict** zurück (nicht 422). Der `match`-Ausdruck ist erschöpfend — der Default-Zweig wird nur ausgeführt, wenn das Repository den Erfolgs-String `'redeemed'` zurückgibt.
 
 ## Benutzer-ID-Validierung
 
@@ -133,15 +133,15 @@ private function uid(ServerRequestInterface $req): ?int
 
 - `ctype_digit()` — nur reine Ziffern-Strings akzeptiert (kein `-`, `+`, Leerzeichen)
 - `strlen > 18` — verhindert Integer-Überlauf bei 64-Bit-PHP (`PHP_INT_MAX` hat 19 Stellen)
-- `$id > 0` — Null-ID ist nicht gültig
+- `$id > 0` — eine ID von 0 ist ungültig
 
-Gibt `null` zurück → 400 Bad Request, wenn der Header fehlt oder fehlformatiert ist.
+Gibt `null` zurück → 400 Bad Request, wenn der Header fehlt oder fehlerhaft formatiert ist.
 
 ## UNIQUE(coupon_id, user_id) — Idempotentes Einlösen
 
-Der DB-Constraint verhindert doppeltes Einlösen auf Storage-Ebene. Die Anwendung prüft auch über das Repository vor dem Einfügen und gibt `'already_redeemed'` zurück, anstatt auf eine DB-Exception zu warten.
+Der DB-Constraint verhindert doppeltes Einlösen auf Storage-Ebene. Die Anwendung prüft dies vor dem Einfügen zusätzlich über das Repository und gibt `'already_redeemed'` zurück, anstatt auf eine DB-Exception zu warten.
 
-Mehrere verschiedene Benutzer können denselben Gutschein einlösen (bis zu `max_uses`). Nur wenn derselbe Benutzer denselben Gutschein zweimal versucht, wird er blockiert.
+Mehrere verschiedene Benutzer können denselben Gutschein einlösen (bis zu `max_uses`). Blockiert wird nur ein zweites Einlösen durch denselben Benutzer.
 
 ---
 
@@ -151,11 +151,11 @@ Mehrere verschiedene Benutzer können denselben Gutschein einlösen (bis zu `max
 |---|---|
 | Einfaches `==` für Admin-Schlüssel-Vergleich | Timing-Angriff enthüllt Schlüssellänge / Teilübereinstimmungen |
 | Leerer `adminKey` erlaubt Admin-Zugriff | Fehlkonfigurierter Admin-Schlüssel wird zu offenem Zugriff — fail closed |
-| Groß-/Kleinschreibung-sensitiver Code-Lookup | `"summer50"` und `"SUMMER50"` als unterschiedliche Gutscheine behandelt |
+| Code-Suche mit Unterscheidung von Groß- und Kleinschreibung | `"summer50"` und `"SUMMER50"` werden als unterschiedliche Gutscheine behandelt |
 | `discount` ohne `is_int()` | Float `9.99` wird akzeptiert; Cent-Bruchteile verfälschen das Ledger |
 | 422 für abgelaufen/erschöpft | Dies sind Geschäftszustands-Konflikte, keine Validierungsfehler — 409 verwenden |
-| Kein `UNIQUE(coupon_id, user_id)` | Race Condition erlaubt gleichzeitiges zweifaches Einlösen desselben Benutzers |
+| Kein `UNIQUE(coupon_id, user_id)` | Race Condition erlaubt demselben Benutzer, gleichzeitig zweimal einzulösen |
 | Keine `max_uses`-Obergrenze | Angreifer erstellt Gutschein mit `max_uses: 999999999` für effektiv unbegrenzten Rabatt |
-| `strlen > N` bei Benutzer-ID überspringen | Sehr große Ganzzahl-Strings überlaufen `(int)`-Cast stillschweigend |
+| Prüfung `strlen > N` bei der Benutzer-ID überspringen | Bei sehr großen Ganzzahl-Strings läuft der `(int)`-Cast stillschweigend über |
 | Kein Index auf `code`-Spalte | Vollständiger Tabellen-Scan bei jeder Gutschein-Suche |
-| Einlösungsliste an Nicht-Admin zurückgeben | Enthüllt welche Benutzer-IDs eingelöst haben — Datenschutzverletzung |
+| Einlösungsliste an Nicht-Admin zurückgeben | Enthüllt, welche Benutzer-IDs den Gutschein eingelöst haben — Datenschutzverletzung |

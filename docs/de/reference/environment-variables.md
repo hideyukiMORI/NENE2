@@ -17,22 +17,22 @@ Setzen Sie diese in `.env` (von phpdotenv geladen) oder exportieren Sie sie vor 
 | Variable | Typ | Standard | Beschreibung |
 |---|---|---|---|
 | `NENE2_MACHINE_API_KEY` | string | *(leer — deaktiviert)* | API-Schlüssel, der im `X-NENE2-API-Key`-Header für Machine-Client-Endpunkte erwartet wird. Leer lassen, um den Machine-Key-Pfad zu deaktivieren. |
-| `NENE2_LOCAL_JWT_SECRET` | string | *(leer — deaktiviert)* | HMAC-HS256-Geheimnis, das `LocalBearerTokenVerifier` verwendet. Aktiviert die Bearer-JWT-Prüfung für `GET /examples/protected` und schützt die Schreibwerkzeuge des lokalen MCP-Servers. Leer lassen, um die JWT-Authentifizierung zu deaktivieren und nur lesenden MCP-Zugriff zuzulassen. Bei Auflösung über `Nene2\Auth\GuardedJwtSecretResolver` schlägt ein leerer Wert fail-closed fehl, sofern nicht der unten stehende Entwicklungs-Opt-in gesetzt ist (niemals in der Produktion). |
-| `NENE2_ALLOW_DEV_SECRET` | boolean (strikt) | `false` | Entwicklungs-Opt-in, das `Nene2\Auth\GuardedJwtSecretResolver` liest (verfügbar als `AppConfig::$allowDevSecret`). Akzeptiert **nur** `1`, `true` oder `yes` (Groß-/Kleinschreibung egal, getrimmt); jeder andere Wert — auch ein Tippfehler — bedeutet Opt-out. Wenn `NENE2_LOCAL_JWT_SECRET` in einer `local`/`test`-Umgebung nicht gesetzt ist, erlaubt dies das vom Produkt injizierte Entwicklungsgeheimnis. **In der Produktion ignoriert** — dort wird immer fail-closed abgebrochen. Siehe [ADR 0013](../adr/0013-guarded-jwt-secret-resolution.md). |
+| `NENE2_LOCAL_JWT_SECRET` | string | *(leer — deaktiviert)* | HS256-Geheimnis (HMAC-SHA256), das von `LocalBearerTokenVerifier` verwendet wird. Aktiviert die Bearer-JWT-Prüfung für `GET /examples/protected` und schützt die Schreib-Tools des lokalen MCP-Servers. Leer lassen, um die JWT-Authentifizierung zu deaktivieren und nur lesenden MCP-Zugriff zuzulassen. Bei Auflösung über `Nene2\Auth\GuardedJwtSecretResolver` führt ein leerer Wert zum Abbruch (fail-closed), sofern nicht das unten beschriebene Opt-in für das Entwicklungsgeheimnis gesetzt ist (in der Produktion wird das Opt-in ignoriert). |
+| `NENE2_ALLOW_DEV_SECRET` | boolean (strikt) | `false` | Opt-in für das Entwicklungsgeheimnis, das von `Nene2\Auth\GuardedJwtSecretResolver` ausgewertet wird (verfügbar als `AppConfig::$allowDevSecret`). Akzeptiert **nur** `1`, `true` oder `yes` (Groß-/Kleinschreibung und umgebende Leerzeichen werden ignoriert); jeder andere Wert — auch ein Tippfehler — gilt als nicht aktiviert. Wenn `NENE2_LOCAL_JWT_SECRET` in einer `local`/`test`-Umgebung nicht gesetzt ist, erlaubt dies das vom Produkt injizierte Entwicklungsgeheimnis. **In der Produktion ignoriert** — dort wird immer fail-closed abgebrochen. Siehe [ADR 0013](../adr/0013-guarded-jwt-secret-resolution.md). |
 
 ## Lokaler MCP-Server
 
 | Variable | Typ | Standard | Beschreibung |
 |---|---|---|---|
-| `NENE2_LOCAL_API_BASE_URL` | string | *(erforderlich)* | Basis-URL für API-Proxying durch den MCP-Server (z.B. `http://app`). Erforderlich, wenn der MCP-Server in Docker Compose läuft. |
+| `NENE2_LOCAL_API_BASE_URL` | string | *(erforderlich)* | Basis-URL, an die der lokale MCP-Server API-Aufrufe weiterleitet (z. B. `http://app`). Erforderlich, wenn der MCP-Server in Docker Compose läuft. |
 
 ## Datenbank
 
 | Variable | Typ | Standard | Beschreibung |
 |---|---|---|---|
-| `DATABASE_URL` | string | *(leer — verwendet `DB_*`)* | Vollständige Datenbankverbindungs-URL. Wenn nicht leer, überschreibt alle `DB_*`-Variablen. |
-| `DB_ADAPTER` | string | `mysql` | Datenbanktreiber. Gültig: `sqlite`, `mysql`, `pgsql` (experimentell — siehe [PostgreSQL verwenden](../howto/use-postgresql.md)). |
-| `DB_HOST` | string | `127.0.0.1` | Datenbankhost. **Von SQLite nicht verwendet.** Innerhalb von Docker Compose überschreibt `compose.yaml` diesen Wert für den `app`-Dienst mit `mysql`. |
+| `DATABASE_URL` | string | *(leer — verwendet `DB_*`)* | Vollständige Datenbankverbindungs-URL. Wenn sie nicht leer ist, überschreibt sie alle einzelnen `DB_*`-Variablen. |
+| `DB_ADAPTER` | string | `mysql` | Datenbanktreiber. Gültige Werte: `sqlite`, `mysql`, `pgsql` (experimentell — siehe [PostgreSQL verwenden](../howto/use-postgresql.md)). |
+| `DB_HOST` | string | `127.0.0.1` | Hostname oder IP-Adresse der Datenbank. **Von SQLite nicht verwendet.** Innerhalb von Docker Compose überschreibt `compose.yaml` diesen Wert für den `app`-Dienst mit `mysql`. |
 | `DB_PORT` | integer | `3306` | Datenbankport (1–65535). **Für SQLite nicht validiert.** |
 | `DB_NAME` | string | `nene2` | Datenbankname. Bei SQLite: Dateipfad (z. B. `/tmp/myapp.sqlite`). |
 | `DB_USER` | string | `nene2` | Datenbankbenutzername. **Von SQLite nicht verwendet.** |

@@ -2,11 +2,11 @@
 
 > **FT-Referenz**: FT349 (`NENE2-FT/workflowlog`) — Zustandsautomaten-Workflow-Instanzen mit
 > fest codierter Übergangs-Map, `allowed_next` in Antworten, Übergangshistorie-Protokoll, Erzwingung
-> terminaler Zustände, Status-Filter bei Liste; 13 Tests PASS.
+> terminaler Zustände, Zustandsfilter beim Auflisten; 13 Tests PASS.
 
 Diese Anleitung zeigt, wie eine Workflow-Engine mit einem Zustandsautomaten aufgebaut wird: erlaubte
-Zustandsübergänge definieren, Workflow-Instanzen erstellen, sie mit Akteur-Zuordnung durch Zustände
-führen und die vollständige Überganghistorie protokollieren.
+Zustandsübergänge definieren, Workflow-Instanzen erstellen, sie unter Angabe des Akteurs durch die Zustände
+führen und die vollständige Übergangshistorie protokollieren.
 
 ## Schema
 
@@ -76,7 +76,7 @@ POST /workflows/order/instances
 }
 ```
 
-`allowed_next` wird aus der Übergangs-Map berechnet — reflektiert stets den aktuellen Zustand.
+`allowed_next` wird aus der Übergangs-Map berechnet und spiegelt daher stets den aktuellen Zustand wider.
 
 ### Unbekannter Workflow → 404
 
@@ -127,7 +127,7 @@ GET /workflows/order/instances/1
 }
 ```
 
-`history` ist immer chronologisch geordnet (ASC nach `occurred_at`). Der Listen-Endpunkt lässt `history` für die Performance weg.
+`history` ist immer chronologisch geordnet (ASC nach `occurred_at`). Der Listen-Endpunkt lässt `history` aus Performance-Gründen weg.
 
 ## Übergänge auslösen
 
@@ -258,9 +258,9 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 
 | Anti-Muster | Risiko |
 |---|---|
-| `allowed_next` in DB speichern | Veraltete Daten wenn Übergangs-Map sich ändert; immer aus aktuellem Zustand berechnen |
+| `allowed_next` in DB speichern | Veraltete Daten, wenn sich die Übergangs-Map ändert; immer aus aktuellem Zustand berechnen |
 | Freie `to_state`-Eingabe ohne Allowlist-Prüfung erlauben | Angreifer kann Zustand auf beliebigen Wert setzen und Workflow-Logik umgehen |
-| Übergangsprotokollierung weglassen | Kein Audit-Protokoll; weder kann die Workflow-Historie rekonstruiert noch können feststeckende Instanzen debuggt werden |
-| Für terminale Zustände ein nicht leeres `allowed_next` zurückgeben | Führt Aufrufer irre; terminale Zustände haben stets leeres `allowed_next` |
-| 404 für ungültigen Übergang zurückgeben | 404 verbirgt den Unterschied zwischen „Instanz nicht gefunden" und „Übergang nicht erlaubt"; 409 für letzteren verwenden |
+| Übergangsprotokollierung weglassen | Kein Audit-Protokoll; die Workflow-Historie lässt sich nicht rekonstruieren, und hängende Instanzen lassen sich nicht debuggen |
+| Für terminale Zustände ein nicht leeres `allowed_next` zurückgeben | Führt Aufrufer irre; terminale Zustände haben stets ein leeres `allowed_next` |
+| 404 für ungültigen Übergang zurückgeben | 404 verbirgt den Unterschied zwischen „Instanz nicht gefunden“ und „Übergang nicht erlaubt“; für Letzteres 409 verwenden |
 | Kein `workflow`-Feld in Instanzen-Tabelle | Instanzen verschiedener Workflow-Typen können nicht unterschieden werden; keine workflow-übergreifende Abfrage möglich |

@@ -1,15 +1,15 @@
 # How-to: Einladungs-/Empfehlungs-API
 
-Diese Anleitung zeigt, wie ein tokenbasiertes Einladungssystem mit Ablaufdatum und Einmalnutzung mit NENE2 aufgebaut wird.
+Diese Anleitung zeigt, wie mit NENE2 ein tokenbasiertes Einladungssystem mit Ablaufdatum und Einmalnutzung aufgebaut wird.
 Das Muster wird im **invitelog**-Feldversuch (FT221) demonstriert.
 
 ## Funktionen
 
-- Einladungstoken generieren (`bin2hex(random_bytes(16))` = 32 Kleinbuchstaben-Hex-Zeichen)
+- Einladungstoken generieren (`bin2hex(random_bytes(16))` = 32 Hex-Zeichen in Kleinschreibung)
 - Ablaufdatum pro Einladung festlegen (ISO 8601)
-- Einladung annehmen/nutzen (einmalig, verfolgt Eingeladenen)
+- Einladung annehmen/nutzen (einmalig, speichert den Eingeladenen)
 - Benutzerbezogene Einladungsliste (IDOR-Schutz: Benutzer können nur ihre eigene Liste einsehen)
-- Status-Lebenszyklus: `pending → used` (abgelaufen bei Nutzung erkannt)
+- Status-Lebenszyklus: `pending → used` (Ablauf wird bei der Nutzung erkannt)
 
 ## Schema
 
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS invitations (
 | `POST` | `/invitations` | Benutzer | Einladung erstellen (gibt Token zurück) |
 | `GET` | `/invitations/{token}` | Öffentlich (Token = Secret) | Einladungsstatus abrufen |
 | `POST` | `/invitations/{token}/use` | Benutzer | Einladung annehmen |
-| `GET` | `/users/{userId}/invitations` | Benutzer (nur Selbst) | Eigene Einladungen auflisten |
+| `GET` | `/users/{userId}/invitations` | Benutzer (nur für sich selbst) | Eigene Einladungen auflisten |
 
 ## Token-Generierung
 
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS invitations (
 $token = bin2hex(random_bytes(16)); // 32 Kleinbuchstaben-Hex-Zeichen, kryptografisch sicher
 ```
 
-Token-Muster validiert in Pfadparametern:
+Das Token im Pfad wird gegen dieses Muster validiert:
 
 ```php
 /** Token: 32 Kleinbuchstaben-Hex-Zeichen (16 zufällige Bytes) */
@@ -79,12 +79,12 @@ if ($callerUid !== $targetUid) {
 }
 ```
 
-Der `GET /invitations/{token}`-Endpunkt verwendet das Token selbst als Secret — das Wissen um das Token gewährt Zugriff. Dies ist das "Token = Fähigkeit"-Muster.
+Der `GET /invitations/{token}`-Endpunkt verwendet das Token selbst als Secret — das Wissen um das Token gewährt Zugriff. Dies ist das "Token = Capability"-Muster.
 
 ## Sicherheitsmuster
 
 - **`bin2hex(random_bytes(16))`**: Kryptografisch sicheres Token mit 128-Bit-Entropie
-- **Token-Mustervalidierung**: `/\A[0-9a-f]{32}\z/` — blockiert SQL-Injection, überdimensionierte Token
+- **Token-Mustervalidierung**: `/\A[0-9a-f]{32}\z/` — blockiert SQL-Injection und überlange Token
 - **`ctype_digit()`**: ReDoS-sichere Integer-Validierung für Benutzer-ID-Pfadparameter
 - **ISO 8601-Ablaufvalidierung**: Regex-Muster + lexikografischer Vergleich (UTC)
-- **Ablauf bei Nutzung geprüft**: Nicht vorgefiltert — Token-Suche gibt Ergebnis zurück, dann wird Ablauf geprüft
+- **Ablauf bei Nutzung geprüft**: Die Token-Suche filtert abgelaufene Einladungen nicht heraus; der Ablauf wird erst geprüft, nachdem die Einladung gefunden wurde

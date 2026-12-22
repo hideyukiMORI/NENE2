@@ -1,14 +1,14 @@
 # How-to: Eine Einweg-Demo hinzufügen
 
-Diese Anleitung zeigt, wie Sie Ihrem Produkt eine **Einweg-Demo im Rechnungsstil** geben: Ein Besucher
+Diese Anleitung zeigt, wie Sie Ihrem Produkt eine **Einweg-Demo** geben: Ein Besucher
 öffnet `GET /demo/{template}`, die Anwendung provisioniert eine brandneue Wegwerf-Organisation, befüllt
 sie mit realistischen Branchendaten, richtet eine authentifizierte Session ein und leitet per 302-Redirect
-in den frischen Tenant weiter. Ein Cron-Sweeper zerstört Demo-Organisationen nach Ablauf einer TTL.
-„Demo zurücksetzen" bedeutet einfach, die URL erneut aufzurufen — jedes Mal eine neue Organisation.
+in den frischen Tenant weiter. Ein Cron-Sweeper löscht Demo-Organisationen nach Ablauf einer TTL.
+„Demo zurücksetzen“ bedeutet einfach, die URL erneut aufzurufen — jedes Mal eine neue Organisation.
 
 Das Framework-Modul ist `Nene2\Demo`. Es übernimmt die produktunabhängige Orchestrierung
 (Gate → Throttle/Kapazität → Slug-Zuweisung mit Konflikt-Retry → Provisionierung → Seeding → Session-Einrichtung)
-sowie die Sweep-Entscheidung (TTL + Überlauf). Sie implementieren vier kleine Interfaces, die
+sowie die Sweep-Entscheidung (TTL + Überlauf). Sie implementieren fünf kleine Interfaces, die
 alles Produktspezifische tragen.
 
 **Voraussetzung**: eine funktionierende NENE2-Anwendung mit einem mandantenfähigen Organisationsmodell
@@ -21,7 +21,7 @@ alles Produktspezifische tragen.
 | Framework (`Nene2\Demo`) | Sie (das Produkt) |
 |---|---|
 | `StartDisposableDemoHandler` — die HTTP-Orchestrierung | `DisposableOrgProvisionerInterface` — eine Demo-Organisation + Admin erstellen |
-| `DisposableDemoSweeper` — TTL-/Überlauf-Entscheidung, `SweepReport` | `DisposableOrgReaperInterface` — eine Organisation **samt ihren Kindern** zerstören |
+| `DisposableDemoSweeper` — TTL-/Überlauf-Entscheidung, `SweepReport` | `DisposableOrgReaperInterface` — eine Organisation **samt ihren Kindzeilen** löschen |
 | `CountingDemoCapacityGuard` — Obergrenze zur Erstellungszeit + Pro-IP-Throttle | `DemoSessionSeaterInterface` — Auth-Übergabe + Redirect |
 | `DemoConfig` — typisierte `DEMO_*`-Einstellungen auf `AppConfig::$demo` | `DemoDataSeederInterface` — Branchen-Seed-Daten |
 | `DemoRouteRegistrar` — registriert `GET /demo/{template}` | `DemoTemplateKeyInterface` — Ihr Template-Enum |
@@ -47,7 +47,7 @@ Verdrahtung inaktiv ausliefern und sie pro Deployment aktivieren.
 
 ## 2. Den Template-Schlüssel definieren
 
-Ein string-backed Enum Ihrer befüllbaren Branchen-Presets:
+Ein String-basiertes Enum mit den Branchen-Presets, für die Sie Seed-Daten bereitstellen:
 
 ```php
 enum DemoTemplate: string implements DemoTemplateKeyInterface
@@ -69,10 +69,10 @@ enum DemoTemplate: string implements DemoTemplateKeyInterface
 
 ## 3. Den Provisioner implementieren
 
-Ein dünner Wrapper um Ihren bestehenden „Organisation erstellen"-Use-Case. Werfen Sie bei einem
+Ein dünner Wrapper um Ihren bestehenden „Organisation erstellen“-Use-Case. Werfen Sie bei einem
 bereits vergebenen Slug eine `SlugConflictException` (der Handler versucht es mit einem frischen
 Zufalls-Slug erneut), erzeugen Sie intern Wegwerf-Admin-Zugangsdaten und geben Sie die Admin-ID
-zurück — das Framework sucht den Admin niemals über ein Rollen-Literal:
+zurück — das Framework sucht den Admin niemals über einen fest codierten Rollennamen:
 
 ```php
 final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInterface
@@ -101,12 +101,12 @@ final readonly class DemoOrgProvisioner implements DisposableOrgProvisionerInter
 
 ## 4. Den Seeder implementieren
 
-Der Seed-Inhalt gehört ganz Ihnen. Zwei harte Regeln:
+Der Seed-Inhalt gehört ganz Ihnen. Zwei verbindliche Regeln:
 
 - **Schreiben Sie über EINE injizierte Verbindung** — denselben Executor, den der Request bereits
-  verwendet. Ein zweites PDO auf dieselbe Datenbank verursacht unter SQLite einen Deadlock
+  verwendet. Eine zweite PDO-Verbindung zu derselben Datenbank verursacht unter SQLite einen Deadlock
   (`database is locked`).
-- **Jede Zeile trägt die explizite `$orgId`** — die Demo-Route ist beim Eintritt organisationslos,
+- **Jede Zeile trägt die explizite `$orgId`** — beim Aufruf der Demo-Route gibt es noch keinen Organisationskontext,
   das Seeding ist also ein bewusster mandantenübergreifender Schreibvorgang in die gerade erstellte
   Organisation. Verlassen Sie sich hier niemals auf einen request-gebundenen Tenant-Holder.
 
@@ -126,12 +126,12 @@ final class DemoDataSeeder implements DemoDataSeederInterface
 }
 ```
 
-Verankern Sie befüllte Datumswerte an der injizierten Clock (relative „dieser Monat"-Daten lassen
-die Demo aktuell wirken) und begrenzen Sie historische Ereignisse auf heute.
+Leiten Sie die Datumswerte der Seed-Daten von der injizierten Clock ab (relative „dieser Monat“-Daten lassen
+die Demo aktuell wirken) und datieren Sie vergangene Ereignisse spätestens auf heute.
 
 ## 5. Den Seater implementieren
 
-Hier lebt die Authentifizierung Ihres Produkts, vollständig isoliert. Ein Cookie-Session-Produkt
+Hier befindet sich die Authentifizierung Ihres Produkts, vollständig isoliert. Ein Cookie-Session-Produkt
 stellt seine Login-Cookies bezogen auf den neuen Tenant aus und leitet per 302 in die SPA weiter;
 ein JWT-Bearer-Produkt bringt den Besucher auf seine eigene Weise in die SPA:
 
@@ -150,17 +150,17 @@ final readonly class DemoSessionSeater implements DemoSessionSeaterInterface
 }
 ```
 
-Behalten Sie produktspezifische Session-Semantik (z. B. ein Einmal-Cookie, bei dem ein Neuladen
+Belassen Sie produktspezifische Session-Semantik (z. B. ein Einmal-Cookie, bei dem ein Neuladen
 auf den Login-Bildschirm zurückführt) innerhalb dieser Klasse — sie darf nicht in die
 Orchestrierung durchsickern.
 
 ## 6. Den Reaper implementieren
 
-> **Warnung**: Der typische „Organisation löschen"-Use-Case kaskadiert **nicht** auf Kindtabellen —
-> wer nur die Organisationszeile löscht, lässt verwaiste Kinder für immer zurück. Der Reaper
+> **Warnung**: Der typische „Organisation löschen“-Use-Case kaskadiert **nicht** auf Kindtabellen —
+> wer nur die Organisationszeile löscht, lässt dauerhaft verwaiste Kindzeilen zurück. Der Reaper
 > ist für den vollständigen Abbau verantwortlich, und das Framework versucht bewusst nicht, Ihr Schema zu erraten.
 
-Löschen Sie zuerst Kindzeilen (einschließlich Enkeln, die nur über einen Elternteil erreichbar sind),
+Löschen Sie zuerst Kindzeilen (einschließlich Enkelzeilen, die nur über eine Elternzeile erreichbar sind),
 dann die Organisation, dann alle Rückstände außerhalb der Datenbank (Datei-Stempel, Caches).
 `reap()` muss **idempotent** sein: Eine bereits von einem parallelen Lauf weggeräumte Organisation
 ist ein Erfolg, kein Fehler — `DisposableDemoSweeper` verlässt sich darauf und fängt Ihre
@@ -226,14 +226,14 @@ Das Throttle des Guards erlaubt standardmäßig **30 Demo-Starts pro Stunde und 
 Wenn Sie `throttleLimit` anpassen, bedenken Sie, dass dieser Demo-Stil konstruktionsbedingt
 auf einmalige Nutzung ausgelegt ist — „Demo zurücksetzen“ heißt, den Link erneut anzuklicken, und jeder Klick
 verbraucht einen Start — und dass Büro- und Mobilfunk-NAT viele legitime Besucher hinter
-einer einzigen IP bündelt. Ein Limit von 10/h hat in der Produktion die normale Nutzung
-abgewürgt; gehen Sie nicht darunter.
+einer einzigen IP bündelt. Ein Limit von 10/h hat in der Produktion legitime Besucher
+blockiert; setzen Sie das Limit nicht so niedrig an.
 
 ## 8. Optional: die Browser-Fehlerseite branden
 
 Die Demo-Start-Route ist die einzige Route, die echte Menschen in einem **Browser** öffnen
 (ein Vertriebsinteressent klickt auf einen Empfehlungslink). Der Handler verhandelt seine
-Fehler daher per Content-Negotiation: Enthält der `Accept`-Header der Anfrage `text/html`,
+Fehlerantworten daher per Content-Negotiation: Enthält der `Accept`-Header der Anfrage `text/html`,
 wird das 4xx/5xx-Problem-Details-JSON durch eine HTML-Seite aus dem von Ihnen injizierten
 `DemoErrorPageRendererInterface` ersetzt. Standard ist der mitgelieferte
 `MinimalDemoErrorPageRenderer` — eine minimale, markenfreie englische Karte —, es
@@ -257,10 +257,10 @@ $handler = new StartDisposableDemoHandler(
 
 Das Framework erzwingt die Transport-Invarianten unabhängig vom verdrahteten Renderer:
 Die Seite behält den ursprünglichen Fehlerstatus und den ursprünglichen
-`Retry-After`-Header (429) und erhält `X-Robots-Tag: noindex`. API-Clients (kein
+`Retry-After`-Header (429) und erhält `X-Robots-Tag: noindex`. Antworten an API-Clients (kein
 `text/html` im `Accept`) und der Erfolgs-Redirect bleiben byteidentisch.
 
-Zwei harte Regeln für eigene Renderer:
+Zwei verbindliche Regeln für eigene Renderer:
 
 - **Niemals Request-Eingaben in die Seite übernehmen.** Das Interface erhält bewusst nur
   den Statuscode und die Retry-Sekunden — alle Texte müssen aus festem Text plus
@@ -279,7 +279,7 @@ Zwei harte Regeln für eigene Renderer:
   ```
 
   Fügen Sie `script-src 'unsafe-inline'` nur hinzu, wenn die Seite wirklich ein Script
-  trägt (z. B. einen Retry-Countdown). Inline-Freigaben sind hier genau deshalb sicher,
+  enthält (z. B. einen Retry-Countdown). Inline-Freigaben sind hier genau deshalb sicher,
   weil die Seite keinerlei Request-Eingaben enthält. Der mitgelieferte Renderer liefert
   diese CSP bereits mit.
 
@@ -310,9 +310,9 @@ echo count($report->reapedOrgIds) . " demo orgs swept\n";
 ```
 
 Zwei Kriterien wirken zusammen: Organisationen, die älter als `DEMO_TTL_HOURS` sind, laufen ab,
-und unabhängig vom Alter überleben nur die neuesten `DEMO_MAX_ORGS` (Absicherung gegen
+und von den übrigen bleiben nur die neuesten `DEMO_MAX_ORGS` erhalten (Absicherung gegen
 unkontrolliertes Wachstum). Der Sweeper sieht immer nur die Datensätze, die Sie ihm übergeben — der
-`LIKE 'demo-%'`-Filter Ihrer Abfrage ist das, was echte Organisationen schützt, weiten Sie ihn
+`LIKE 'demo-%'`-Filter Ihrer Abfrage schützt echte Organisationen; weiten Sie ihn
 also niemals aus.
 
 ---

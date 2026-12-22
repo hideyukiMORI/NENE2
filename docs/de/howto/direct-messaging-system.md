@@ -4,7 +4,7 @@
 >
 > Auch in FT135 validiert — ursprüngliche Implementierung.
 
-Diese Anleitung führt durch den Aufbau eines Twitter/Instagram-artigen Direktnachrichten-Systems (DM) — Benutzer starten Konversationen miteinander, senden Nachrichten, und nur Teilnehmer können Nachrichten in einer Konversation lesen oder senden.
+Diese Anleitung führt durch den Aufbau eines Direktnachrichten-Systems (DM) im Stil von Twitter/Instagram — Benutzer starten Konversationen miteinander und senden Nachrichten; nur Teilnehmer können Nachrichten in einer Konversation lesen oder senden.
 
 **NENE2-Version**: ^1.5  
 **Behandelte Themen**: Konversations-Threading, Teilnehmer-Zugriffskontrolle, richtungsunabhängige Konversationssuche, idempotenter Konversationsstart
@@ -113,7 +113,7 @@ public function findOrCreateConversation(int $initiatorId, int $recipientId, str
 
 ## Teilnehmerprüfung
 
-Vor dem Lesen von Nachrichten oder dem Senden prüfen, ob der Aufrufer an der Konversation teilnimmt:
+Vor dem Lesen oder Senden von Nachrichten prüfen, ob der Aufrufer an der Konversation teilnimmt:
 
 ```php
 public function isParticipant(int $conversationId, int $userId): bool
@@ -130,7 +130,7 @@ public function isParticipant(int $conversationId, int $userId): bool
 
 ## Akteur-Identität — X-User-Id-Header
 
-Geschützte Endpunkte verwenden einen einfachen `X-User-Id`-Header zur Identifikation des Aufrufers. Produktionssysteme würden stattdessen einen JWT-Claim verwenden.
+Geschützte GET-Endpunkte verwenden einen einfachen `X-User-Id`-Header zur Identifikation des Aufrufers. Produktionssysteme würden stattdessen einen JWT-Claim verwenden.
 
 ```php
 private function resolveActorId(ServerRequestInterface $request): int
@@ -187,7 +187,7 @@ private function sendMessage(ServerRequestInterface $request): ResponseInterface
 
 ## Nachrichten-Lesen-Handler — GET ohne Body
 
-Für GET-Endpunkte, die Identität erfordern (`listMessages`, `listUserConversations`), kommt der Akteur aus dem `X-User-Id`-Header. **`JsonRequestBodyParser::parse()` darf nicht auf GET-Anfragen aufgerufen werden** — es gibt 400 zurück, weil GET-Anfragen keinen JSON-Body haben.
+Für GET-Endpunkte, die Identität erfordern (`listMessages`, `listUserConversations`), kommt der Akteur aus dem `X-User-Id`-Header. **`JsonRequestBodyParser::parse()` darf nicht bei GET-Anfragen aufgerufen werden** — es gibt 400 zurück, weil GET-Anfragen keinen JSON-Body haben.
 
 ```php
 private function listMessages(ServerRequestInterface $request): ResponseInterface
@@ -221,13 +221,13 @@ private function listMessages(ServerRequestInterface $request): ResponseInterfac
 
 ## Nachrichten-Sortierung
 
-Nachrichten verwenden `ORDER BY id ASC` — älteste zuerst, entsprechend Chat-UI-Konventionen. Follow-/Benachrichtigungslisten verwenden `ORDER BY id DESC` (neueste zuerst). Die Wahl hängt von der UI-Erwartung ab.
+Nachrichten verwenden `ORDER BY id ASC` — älteste zuerst, wie in Chat-UIs üblich. Follow-/Benachrichtigungslisten verwenden `ORDER BY id DESC` (neueste zuerst). Die Wahl hängt davon ab, was die Benutzer von der UI erwarten.
 
 ---
 
 ## Schwachstellenbewertung (FT135)
 
-Zwölf Schwachstellentests verifizieren:
+Zwölf Schwachstellentests decken die folgenden Angriffe ab:
 
 | ID | Angriff | Erwartet | Ergebnis |
 |----|---------|----------|---------|
@@ -237,12 +237,12 @@ Zwölf Schwachstellentests verifizieren:
 | VULN-D | Fehlender X-User-Id bei Nachrichtenliste | 404/403 | Bestanden |
 | VULN-E | Fehlender X-User-Id bei Konversationsliste | 403 | Bestanden |
 | VULN-F | Negative Benutzer-ID im Pfad | 404 | Bestanden |
-| VULN-G | Null-Konversations-ID im Pfad | 404 | Bestanden |
+| VULN-G | Konversations-ID 0 im Pfad | 404 | Bestanden |
 | VULN-H | Nicht-numerischer X-User-Id-Header | nicht 200 | Bestanden |
 | VULN-I | SQL-Injection im Nachrichteninhalt | 201 (unverändert gespeichert) | Bestanden |
 | VULN-J | XSS im Nachrichteninhalt | 201 (unverändert gespeichert) | Bestanden |
-| VULN-K | Selbst-Konversationsversuch | 422 | Bestanden |
-| VULN-L | 100 KB Nachrichteninhalt | 201 oder 413 | Bestanden |
+| VULN-K | Versuch einer Konversation mit sich selbst | 422 | Bestanden |
+| VULN-L | Nachrichteninhalt von 100 KB | 201 oder 413 | Bestanden |
 
 Alle 12 Schwachstellentests bestanden. Keine Schwachstellen gefunden.
 
@@ -252,10 +252,10 @@ Alle 12 Schwachstellentests bestanden. Keine Schwachstellen gefunden.
 
 | Fallstrick | Lösung |
 |---------|-----|
-| `JsonRequestBodyParser::parse()` auf GET-Anfragen aufrufen | Nur für POST/PUT/PATCH-Handler aufrufen, die einen Body erwarten |
-| `UNIQUE (initiator_id, recipient_id)` verhindert nicht A→B und B→A als zwei Konversationen | Richtungsunabhängig mit OR-Abfrage vor INSERT suchen |
+| `JsonRequestBodyParser::parse()` bei GET-Anfragen aufrufen | Nur für POST/PUT/PATCH-Handler aufrufen, die einen Body erwarten |
+| `UNIQUE (initiator_id, recipient_id)` verhindert nicht, dass A→B und B→A als zwei Konversationen gespeichert werden | Richtungsunabhängig mit OR-Abfrage vor INSERT suchen |
 | Teilnehmer nach Inhaltsvalidierung prüfen | Teilnehmer *vor* Inhalt prüfen, um Informationslecks zu vermeiden |
-| Jede Nicht-Null-Ganzzahl als Akteur-ID ohne Benutzerexistenzprüfung akzeptieren | Immer `findUserById(actorId)` vor der Teilnahmeprüfung verifizieren |
+| Jede Ganzzahl ungleich 0 als Akteur-ID akzeptieren, ohne die Existenz des Benutzers zu prüfen | Vor der Teilnahmeprüfung immer mit `findUserById(actorId)` prüfen, ob der Benutzer existiert |
 
 ---
 
@@ -263,13 +263,13 @@ Alle 12 Schwachstellentests bestanden. Keine Schwachstellen gefunden.
 
 | Anti-Muster | Risiko |
 |---|---|
-| Konversationen als `(user_a, user_b)` mit Richtung speichern — zwei getrennte Zeilen für A→B und B→A | Dieselben zwei Benutzer akkumulieren doppelte Konversationen; richtungsunabhängige Suche schlägt fehl |
+| Konversationen als `(user_a, user_b)` mit Richtung speichern — zwei getrennte Zeilen für A→B und B→A | Für dieselben zwei Benutzer sammeln sich doppelte Konversationen an; richtungsunabhängige Suche schlägt fehl |
 | Kein `CHECK (initiator_id != recipient_id)`-Constraint | Benutzer können sich selbst Nachrichten schicken, was verwirrende Selbst-Konversationen erzeugt |
 | Kein `UNIQUE (initiator_id, recipient_id)`-Constraint | Gleichzeitige Konversationsstart-Anfragen erstellen doppelte Zeilen für dasselbe Paar |
 | 404 statt 403 bei Nicht-Teilnehmer-Zugriff zurückgeben | Verrät die Existenz der Konversations-ID an Nicht-Teilnehmer |
 | `JsonRequestBodyParser::parse()` bei GET `/conversations/{id}/messages` aufrufen | GET-Anfragen haben keinen Body; der Parser gibt 400 zurück |
-| Inhaltsvalidierung vor Teilnehmerprüfung | Informationsleck — Angreifer kann gültige Konversations-IDs sondieren, indem leerer Inhalt gesendet und 403 vs. 422 beobachtet wird |
+| Inhaltsvalidierung vor Teilnehmerprüfung | Informationsleck — Angreifer kann gültige Konversations-IDs sondieren, indem er leeren Inhalt sendet und auf 403 oder 422 achtet |
 | `is_numeric()` verwenden, ohne in `int` zu casten und anschließend `> 0` zu prüfen | `is_numeric("0")` ist true; Benutzer-ID 0 würde als gültig behandelt |
-| Benutzerexistenzprüfung nach Teilnehmerprüfung überspringen | `isParticipant()` prüft nur FK — gelöschte oder nicht vorhandene Benutzer können noch erscheinen, wenn die DB kein Cascade hat |
+| Benutzerexistenzprüfung vor der Teilnehmerprüfung überspringen | `isParticipant()` prüft nur FK — gelöschte oder nicht vorhandene Benutzer können noch erscheinen, wenn die DB kein Cascade hat |
 | Jedem Benutzer erlauben, die Konversationen eines anderen Benutzers aufzulisten | IDOR — immer `actorId === targetUserId` vor der Rückgabe der Konversationsliste verifizieren |
-| Nur nach `conversation_id` für Nachrichten indexieren | Fehlt `id ASC` im Index, wird ORDER BY bei großen Nachrichtenhistorien langsam |
+| Nachrichten nur über `conversation_id` indexieren | Fehlt `id ASC` im Index, wird ORDER BY bei großen Nachrichtenhistorien langsam |

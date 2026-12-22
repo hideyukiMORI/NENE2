@@ -1,6 +1,6 @@
 # How-to: Optimistic Locking mit ETag / If-Match
 
-> **FT-Referenz**: FT320 (`NENE2-FT/locklog`) — Dokumentversionierung mit ETag-Header, If-Match für Mutationen erforderlich (428), Ablehnung veralteter ETags (412), Schutz vor Lost-Update, 15 Tests / 30 Assertions PASS.
+> **FT-Referenz**: FT320 (`NENE2-FT/locklog`) — Dokumentversionierung mit ETag-Header, If-Match für Mutationen erforderlich (428), Ablehnung veralteter ETags (412), Schutz vor Lost Updates, 15 Tests / 30 Assertions PASS.
 
 Diese Anleitung zeigt, wie optimistische Nebenläufigkeitskontrolle mit HTTP-ETags implementiert wird, um Lost Updates ohne pessimistisches DB-Locking zu verhindern.
 
@@ -16,7 +16,7 @@ CREATE TABLE documents (
 );
 ```
 
-`version` ist das maßgebliche Nebenläufigkeits-Token. ETag ist `"v{version}"`.
+`version` ist das maßgebliche Nebenläufigkeits-Token. Der ETag ist `"v{version}"`.
 
 ## Endpunkte
 
@@ -135,41 +135,41 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-01 — ETag-Brute-Force zur Umgehung der Vorbedingung ✅ SAFE
 
 **Angriff**: Angreifer probiert `"v1"`, `"v2"`, `"v3"` durch, bis er die aktuelle Version findet, um ein Update zu erzwingen.
-**Ergebnis**: SAFE — ETag-Brute-Force ist bei einem einfachen sequentiellen Zähler möglich, aber das Update ist trotzdem ein legitimer Schreibvorgang. Die 412-Antwort verrät nichts über die aktuelle Version; der Angreifer muss GET aufrufen, um zu bestätigen. In besonders schützenswerten Szenarien opake ETags verwenden (z.B. `hash('sha256', $version . $secret)`).
+**Ergebnis**: SAFE — ETag-Brute-Force ist bei einem einfachen sequentiellen Zähler möglich, aber das Update ist trotzdem ein legitimer Schreibvorgang. Die 412-Antwort verrät nichts über die aktuelle Version; der Angreifer muss GET aufrufen, um sie zu bestätigen. In besonders schützenswerten Szenarien opake ETags verwenden (z.B. `hash('sha256', $version . $secret)`).
 
 ---
 
 ### ATK-02 — If-Match weglassen, um bedingungslosen Schreibvorgang zu erzwingen 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet PUT ohne `If-Match`-Header in der Hoffnung, der Server akzeptiert bedingungslose Schreibvorgänge.
-**Ergebnis**: BLOCKED — Fehlendes `If-Match` gibt 428 Precondition Required zurück. Der Endpunkt lehnt alle Schreibvorgänge ohne Lock-Token ab.
+**Angriff**: Angreifer sendet PUT ohne `If-Match`-Header in der Hoffnung, dass der Server bedingungslose Schreibvorgänge akzeptiert.
+**Ergebnis**: BLOCKED — Fehlt `If-Match`, gibt der Server 428 Precondition Required zurück. Der Endpunkt lehnt alle Schreibvorgänge ohne Lock-Token ab.
 
 ---
 
 ### ATK-03 — Wildcard If-Match: * zur Umgehung des Versionschecks 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet `If-Match: *`, um unbedingt zu überschreiben und Nebenläufigkeit zu ignorieren.
-**Ergebnis**: BLOCKED — Wildcard wird per Design akzeptiert (passt auf jede vorhandene Version), aber das Dokument muss existieren (sonst 404). Dies entspricht der HTTP-Spezifikation: `*` bedeutet „existiert"; für Admin-Operationen ist das akzeptabel. Für benutzerorientierte Mutation Wildcard auf Admin-Rollen beschränken.
+**Angriff**: Angreifer sendet `If-Match: *`, um das Dokument ohne Vorbedingung zu überschreiben und die Nebenläufigkeit zu ignorieren.
+**Ergebnis**: BLOCKED — Wildcard wird per Design akzeptiert (passt auf jede vorhandene Version), aber das Dokument muss existieren (sonst 404). Dies entspricht der HTTP-Spezifikation: `*` bedeutet „existiert“; für Admin-Operationen ist das akzeptabel. Bei Mutationen durch Endbenutzer die Wildcard auf Admin-Rollen beschränken.
 
 ---
 
 ### ATK-04 — Race Condition — Gleichzeitige Schreibvorgänge mit demselben ETag 🚫 BLOCKED
 
-**Angriff**: Zwei Clients senden gleichzeitig PUT mit `"v1"`. Beide passieren den ETag-Check, bevor einer aktualisiert.
-**Ergebnis**: BLOCKED — Das DB-UPDATE verwendet `WHERE version = $expectedVersion`. Der zweite Schreibvorgang findet die Version bereits inkrementiert und aktualisiert 0 Zeilen → gibt 412 zurück. Atomar auf DB-Ebene.
+**Angriff**: Zwei Clients senden gleichzeitig PUT mit `"v1"`. Beide bestehen den ETag-Check, bevor einer von ihnen das Update ausführt.
+**Ergebnis**: BLOCKED — Das DB-UPDATE verwendet `WHERE version = $expectedVersion`. Der zweite Schreibvorgang findet die Version bereits inkrementiert vor und aktualisiert 0 Zeilen → gibt 412 zurück. Atomar auf DB-Ebene.
 
 ---
 
 ### ATK-05 — Beliebigen ETag-Wert injizieren 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet `If-Match: "v999999"` für ein Dokument bei Version 1 in der Hoffnung, der Server überspringt die Validierung.
+**Angriff**: Angreifer sendet `If-Match: "v999999"` für ein Dokument bei Version 1 in der Hoffnung, dass der Server die Validierung überspringt.
 **Ergebnis**: BLOCKED — ETag wird mit dem gespeicherten `"v{version}"`-String verglichen. `"v999999" ≠ "v1"` → 412.
 
 ---
 
 ### ATK-06 — Header-Injection via If-Match 🚫 BLOCKED
 
-**Angriff**: Angreifer sendet `If-Match: "v1"\r\nX-Admin: true`, um Antwort-Header zu injizieren.
+**Angriff**: Angreifer sendet `If-Match: "v1"\r\nX-Admin: true`, um einen zusätzlichen Request-Header zu injizieren.
 **Ergebnis**: BLOCKED — PSR-7-Header-Parsing entfernt CR/LF aus Header-Werten. Der injizierte Header erreicht die Anwendungsschicht nie.
 
 ---
@@ -177,21 +177,21 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-07 — Löschen mit veraltetem ETag 🚫 BLOCKED
 
 **Angriff**: Angreifer erhält einen alten ETag, wartet darauf, dass das Dokument aktualisiert wird, und sendet dann DELETE mit dem veralteten ETag.
-**Ergebnis**: BLOCKED — DELETE prüft ETag genau wie PUT. Veralteter ETag gibt 412 zurück; das Dokument überlebt.
+**Ergebnis**: BLOCKED — DELETE prüft ETag genau wie PUT. Ein veralteter ETag führt zu 412; das Dokument bleibt erhalten.
 
 ---
 
 ### ATK-08 — Negative Version im ETag 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `If-Match: "v-1"` oder `If-Match: "v0"`.
-**Ergebnis**: BLOCKED — Version beginnt bei 1 und erhöht sich nur. `"v-1"` und `"v0"` stimmen nie mit einer gespeicherten Version überein.
+**Ergebnis**: BLOCKED — Die Version beginnt bei 1 und wird immer nur erhöht. `"v-1"` und `"v0"` stimmen nie mit einer gespeicherten Version überein.
 
 ---
 
 ### ATK-09 — Vorherigen erfolgreichen ETag wiederholen 🚫 BLOCKED
 
 **Angriff**: Nach einem erfolgreichen Update (`v1→v2`) wiederholt der Angreifer `If-Match: "v2"`, um ein weiteres Update vorzunehmen.
-**Ergebnis**: BLOCKED — Das ist gültiges Verhalten — der Angreifer hat ein aktuelles Token. Das eigentliche Problem: Ein Dritter darf das Token eines anderen Nutzers nicht verwenden können. Autorisierung (Eigentümerprüfung) ist der Schutz; ETag verhindert nur gleichzeitige Kollision.
+**Ergebnis**: BLOCKED — Das ist gültiges Verhalten — der Angreifer hat ein aktuelles Token. Das eigentliche Problem: Ein Dritter darf das Token eines anderen Nutzers nicht verwenden können. Autorisierung (Eigentümerprüfung) ist der Schutz; der ETag verhindert nur Kollisionen bei gleichzeitigen Zugriffen.
 
 ---
 
@@ -204,7 +204,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### ATK-11 — ETag-Spoofing in Antwort 🚫 BLOCKED
 
-**Angriff**: Angreifer gestaltet eine Anfrage so, dass der Server einen gefälschten `ETag: "v999"` zurückgibt, was andere Clients glauben lässt, das Dokument sei bei Version 999.
+**Angriff**: Angreifer gestaltet eine Anfrage so, dass der Server einen gefälschten `ETag: "v999"` zurückgibt, sodass andere Clients glauben, das Dokument liege in Version 999 vor.
 **Ergebnis**: BLOCKED — ETag wird immer aus `$doc['version']` in der DB berechnet. Keine Benutzereingabe beeinflusst den zurückgegebenen ETag.
 
 ---
@@ -241,8 +241,8 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 | Anti-Muster | Risiko |
 |---|---|
-| PUT/DELETE ohne If-Match erlauben | Jeder Schreibvorgang ohne Lock-Token verursacht Lost Updates |
-| 200 bei veraltetem ETag zurückgeben (stilles Überschreiben) | Lost Update: Letzter Schreiber gewinnt, gleichzeitige Bearbeitungen werden still verworfen |
-| Veränderbaren ETag verwenden (z.B. `Last-Modified`-Zeitstempel) | Uhrendrift verursacht unberechtigte 412-Antworten oder falsche Übereinstimmungen |
-| Wildcard-`*`-If-Match-Support weglassen | Bricht Admin-Tooling und RFC-7232-Konformität |
-| Keinen DB-seitigen Versionscheck in der WHERE-Klausel | Anwendungscheck gelingt, aber gleichzeitiger DB-Schreibvorgang läuft durch |
+| PUT/DELETE ohne If-Match erlauben | Jeder Schreibvorgang ohne Lock-Token kann Lost Updates verursachen |
+| 200 bei veraltetem ETag zurückgeben (stilles Überschreiben) | Lost Update: Letzter Schreiber gewinnt, gleichzeitige Bearbeitungen werden stillschweigend verworfen |
+| Zeitstempelbasierten ETag verwenden (z.B. einen `Last-Modified`-Wert) | Uhrendrift verursacht unberechtigte 412-Antworten oder falsche Übereinstimmungen |
+| Unterstützung der Wildcard `*` in If-Match weglassen | Admin-Tooling funktioniert nicht mehr und die RFC-7232-Konformität geht verloren |
+| Kein DB-seitiger Versionscheck in der WHERE-Klausel | Die Prüfung in der Anwendung ist erfolgreich, aber ein gleichzeitiger DB-Schreibvorgang kommt trotzdem durch |

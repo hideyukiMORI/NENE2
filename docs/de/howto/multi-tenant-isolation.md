@@ -6,7 +6,7 @@ Diese Anleitung beschreibt den Aufbau einer Multi-Tenant-API mit NENE2, bei der 
 
 ## Die Grundregel: `tenant_id`-Filter in jeder Abfrage
 
-Das Weglassen des Mandanten-Filters aus einer einzigen Abfrage gibt stillschweigend die Daten aller Mandanten zurück:
+Fehlt der Mandanten-Filter in nur einer einzigen Abfrage, gibt sie stillschweigend die Daten aller Mandanten zurück:
 
 ```sql
 -- ❌ Kein Mandanten-Filter — gibt Datensätze aller Mandanten zurück
@@ -56,13 +56,13 @@ public function delete(int $id, int $tenantId): bool
 }
 ```
 
-Das `ForTenant`-Suffix zwingt Aufrufer, die Mandanten-ID anzugeben. Außerdem vereinfacht es Code-Reviews: Jede Methode ohne dieses Suffix ist ein Kandidat für IDOR-Überprüfung.
+Das `ForTenant`-Suffix signalisiert, dass Aufrufer die Mandanten-ID angeben müssen. Außerdem vereinfacht es Code-Reviews: Jede Methode ohne dieses Suffix ist ein Kandidat für eine IDOR-Prüfung.
 
 ---
 
 ## `tenant_id` im JWT einbetten
 
-Die Mandantenzugehörigkeit einmalig beim Login auflösen und im Token einbetten. Dies vermeidet einen DB-Round-Trip bei jeder Anfrage und hält den Mandanten-Kontext manipulationssicher (die JWT-Signatur deckt ihn ab).
+Die Mandantenzugehörigkeit einmalig beim Login auflösen und im Token einbetten. Dies vermeidet einen DB-Round-Trip bei jeder Anfrage und macht Manipulationen am Mandanten-Kontext erkennbar (die JWT-Signatur deckt ihn ab).
 
 ```php
 $now   = time();
@@ -119,13 +119,13 @@ if ($note === null) {
 }
 ```
 
-Wenn `WHERE id = ? AND tenant_id = ?` nichts trifft, gibt das Repository `null` zurück und der Handler gibt 404 zurück — keine explizite mandantenübergreifende Prüfung notwendig.
+Wenn `WHERE id = ? AND tenant_id = ?` keine Zeile findet, gibt das Repository `null` zurück und der Handler gibt 404 zurück — keine explizite mandantenübergreifende Prüfung notwendig.
 
 ---
 
 ## `tenant_id` aus Antworten ausschließen
 
-`tenant_id` ist ein Infrastruktur-Identifier. Das Exponieren in Antworten ermöglicht Angreifern, alle Mandanten-IDs zu enumerieren, und dient als Ausgangspunkt für gezielte Angriffe:
+`tenant_id` ist ein Infrastruktur-Identifier. Wird er in Antworten offengelegt, können Angreifer alle Mandanten-IDs enumerieren und ihn als Ausgangspunkt für gezielte Angriffe nutzen:
 
 ```php
 // ❌ tenant_id leckt in der Antwort
@@ -194,13 +194,13 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-Jede mandanten-bezogene Tabelle trägt einen `tenant_id NOT NULL` Foreign Key. Dies wird auf DB-Ebene zusätzlich zu den anwendungsseitigen Filtern durchgesetzt.
+Jede mandantenbezogene Tabelle hat einen `tenant_id NOT NULL`-Fremdschlüssel. Dieser Constraint wird auf DB-Ebene zusätzlich zu den anwendungsseitigen Filtern durchgesetzt.
 
 ---
 
 ## Code-Review-Checkliste
 
-Bei der Überprüfung von Multi-Tenant-Code prüfen:
+Beim Review von Multi-Tenant-Code Folgendes sicherstellen:
 
 1. Jedes `SELECT`, `UPDATE` und `DELETE` enthält `WHERE tenant_id = ?`
 2. `tenant_id` stammt aus dem JWT-Claim, nicht aus einem URL-Parameter oder Request-Body
@@ -250,7 +250,7 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 }
 ```
 
-Happy-Path-Tests überprüfen nur, dass die eigenen Mandantendaten funktionieren. Mandantenübergreifende Tests sind der einzige Weg, Isolationsfehler zu erkennen.
+Happy-Path-Tests überprüfen nur, dass der Zugriff auf die Daten des eigenen Mandanten funktioniert. Mandantenübergreifende Tests sind der einzige Weg, Isolationsfehler zu erkennen.
 
 ---
 

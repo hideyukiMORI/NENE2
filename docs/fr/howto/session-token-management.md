@@ -1,6 +1,6 @@
 # How-to : API de gestion de sessions / tokens (ATK-01~12)
 
-Ce guide démontre une API de tokens de session sécurisée couvrant tous les vecteurs d'attaque cracker-mindset ATK-01~12.
+Ce guide présente une API de tokens de session sécurisée qui couvre les 12 vecteurs d'attaque cracker-mindset (ATK-01 à ATK-12).
 
 ## Vue d'ensemble du pattern
 
@@ -37,7 +37,7 @@ $token = bin2hex(random_bytes(32));  // 64 caractères hex minuscules
 
 ## Validation du format de token
 
-Avant tout lookup DB, valider le format du token avec un regex strict :
+Avant toute recherche en DB, valider le format du token avec une regex stricte :
 
 ```php
 private const string TOKEN_PATTERN = '/\A[0-9a-f]{64}\z/';
@@ -52,11 +52,11 @@ private function pathToken(ServerRequestInterface $req): ?string
 }
 ```
 
-Cela rejette les payloads d'injection SQL, les entrées surdimensionnées, l'hex majuscule et les chaînes non-hex avant toute requête DB.
+Cela rejette les payloads d'injection SQL, les entrées trop longues, les caractères hex majuscules et les chaînes non-hex avant toute requête DB.
 
 ## ATK-01 : Injection SQL dans le chemin token
 
-Le regex de format de token rejette `' OR '1'='1` immédiatement. Même s'il passait, la requête DB utilise une requête paramétrée :
+La regex de format de token rejette `' OR '1'='1` immédiatement. Même si cette valeur passait, la requête DB est paramétrée :
 
 ```php
 $stmt = $this->pdo->prepare('SELECT * FROM sessions WHERE token = :token');
@@ -65,10 +65,10 @@ $stmt->execute([':token' => $token]);
 
 ## ATK-02~04 : Attaques sur le format de token
 
-Tous rejetés par le regex `/\A[0-9a-f]{64}\z/` :
+La regex `/\A[0-9a-f]{64}\z/` rejette tous les cas suivants :
 - Chaîne vide (longueur 0 ≠ 64)
-- Chaîne surdimensionnée (256 caractères ≠ 64)
-- Caractères non-hex (`g`, `A`–`F` majuscules, caractères spéciaux)
+- Chaîne trop longue (256 caractères ≠ 64)
+- Caractères non autorisés (`g`, `A`–`F` majuscules, caractères spéciaux)
 - Longueur incorrecte (63 ou 65 caractères)
 
 ## ATK-05 : Débordement d'entier dans X-User-Id
@@ -88,7 +88,7 @@ $id = (int) $raw;
 return $id > 0 ? $id : null;
 ```
 
-`0` et les valeurs négatives retournent `null`, ce qui déclenche 400.
+`0` et les valeurs négatives retournent `null`, ce qui déclenche une réponse 400.
 
 ## ATK-07 : Clé admin fail-closed
 
@@ -104,11 +104,11 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` prévient les attaques par timing lors de la comparaison de la clé.
+`hash_equals()` empêche les attaques temporelles lors de la comparaison de la clé.
 
 ## ATK-08 : Contournement d'auth via X-User-Id: 0
 
-`uid()` retourne `null` pour ID=0 → 400, pas 200.
+Pour l'ID 0, `uid()` retourne `null` ; la réponse est donc 400, pas 200.
 
 ## ATK-09 : ID utilisateur non numérique dans le chemin de liste
 
@@ -122,7 +122,7 @@ if (!ctype_digit($raw) || strlen($raw) > 18) {
 
 ## ATK-10 : TTL flottant
 
-`is_int()` est la vérification de type stricte de PHP — `60.5` retourne `false` :
+`is_int()` est la vérification de type stricte de PHP — elle retourne `false` pour `60.5` :
 
 ```php
 if (!is_int($ttlRaw) || $ttlRaw < 1 || $ttlRaw > self::MAX_TTL) {
@@ -144,12 +144,12 @@ Les sessions déjà révoquées ne peuvent pas être "dé-révoquées" en renvoy
 
 ## ATK-12 : Rejet du format de token par brute-force
 
-Tout token ne correspondant pas exactement à 64 caractères hex minuscules est rejeté avec 404 avant de toucher la base de données. Les tentatives de brute-force heurtent le mur du regex, pas la DB.
+Tout token ne correspondant pas exactement à 64 caractères hex minuscules est rejeté avec 404 avant d'atteindre la base de données. Les tentatives de brute-force se heurtent à la regex, pas à la DB.
 
 ## IDOR : Propriétaire vs Admin
 
-- Les non-propriétaires qui révoquent ou listent les sessions d'un autre utilisateur reçoivent 404 (pas 403).
-- Les admins utilisent l'en-tête `X-Admin-Key` ; fail-closed quand la clé n'est pas configurée.
+- Les non-propriétaires qui tentent de révoquer ou de lister les sessions d'un autre utilisateur reçoivent 404 (pas 403).
+- Les admins utilisent l'en-tête `X-Admin-Key` ; l'accès admin est refusé (fail-closed) quand la clé n'est pas configurée.
 
 ## Voir aussi
 

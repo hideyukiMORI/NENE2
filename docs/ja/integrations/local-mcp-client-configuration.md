@@ -49,7 +49,7 @@ MCP サーバーは stdio プロセスです。HTTP サーバーではなく、M
 
 - MCP サーバープロセスは Docker Compose の `app` コンテナー内で動作する
 - ターゲット Web サービスは Compose サービス名で到達可能
-- そのコンテナー内の `localhost` はワンオフ MCP コンテナーを参照し、実行中の Web サービスではない
+- そのコンテナー内の `localhost` は、実行中の Web サービスではなく、ワンオフの MCP コンテナー自身を指す
 
 コミットされた MCP クライアント設定にシークレットを含めないでください。将来のローカルツールが認証情報を必要とする場合は、ドキュメントに環境変数名のみを記載し、値はリポジトリ外で設定してください。
 
@@ -92,7 +92,7 @@ printf '%s\n' \
   | docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/local-mcp-server.php
 ```
 
-レスポンスには文書化されたローカル HTTP API からの構造化コンテンツが含まれ、request id メタデータが含まれる場合があります。
+レスポンスには文書化されたローカル HTTP API からの構造化コンテンツが含まれ、リクエスト ID のメタデータも含まれる場合があります。
 
 ## 利用可能なツール
 
@@ -111,7 +111,7 @@ docker compose run --rm app composer mcp
 
 ### パスパラメーターの型
 
-整数パラメーター（例: `{year}`・`{id}`）を持つ OpenAPI パスにマッピングされるツールは、文字列ではなく `tools/call` の引数で JSON 数値を必要とします。
+整数パラメーター（例: `{year}`・`{id}`）を持つ OpenAPI パスにマッピングされるツールでは、`tools/call` の引数に、文字列ではなく JSON の数値を渡す必要があります。
 
 正しい例:
 
@@ -139,8 +139,8 @@ docker compose run --rm app composer mcp
 
 - `.env` のシークレットを読み取る
 - 本番 API を呼び出す
-- 直接のデータベースまたはファイルシステムアクセスを公開する
-- フォーカスされた設計と Issue なしに write・admin・destructive ツールを追加する
+- データベースやファイルシステムへの直接アクセスを公開する
+- 目的を絞った設計と Issue なしに write・admin・destructive ツールを追加する
 - ユーザー固有の MCP クライアント設定をコミットする
 
 ## 関連ドキュメント

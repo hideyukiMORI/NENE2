@@ -1,6 +1,6 @@
 # Ajouter un health check
 
-Ce guide montre comment étendre l'endpoint `GET /health` avec des contrôles de dépendances
+Ce guide montre comment étendre l'endpoint `GET /health` avec des health checks portant sur les dépendances
 en utilisant `HealthCheckInterface`.
 
 **Prérequis** : Vous avez une application NENE2 fonctionnelle. Sinon, commencez par le [Tutoriel](../tutorial/first-api.md).
@@ -51,7 +51,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Réponse saine (200 OK) :
+Réponse lorsque tous les checks réussissent (200 OK) :
 ```json
 { "service": "NENE2", "status": "ok", "timestamp": "...", "checks": { "cache": "ok" } }
 ```
@@ -66,7 +66,7 @@ Réponse dégradée (503 Service Unavailable) :
 ## Utiliser l'implémentation de référence DatabaseHealthCheck
 
 `src/Example/Health/DatabaseHealthCheck` est un check prêt à l'emploi pour la connectivité PDO.
-Il fait partie de `src/Example/` — copiez-le et adaptez-le à votre propre projet.
+Il fait partie de `src/Example/` — copiez-le et adaptez-le à votre propre projet. Le check exécute `SELECT 1` et retourne `HealthStatus::Ok` en cas de succès et `HealthStatus::Error` en cas d'exception.
 
 ```php
 use Nene2\Example\Health\DatabaseHealthCheck;
@@ -110,5 +110,5 @@ le check affiche `"error"`. Vous n'avez pas besoin de capturer les exceptions da
 
 ## Étape suivante
 
-Consultez [Endpoints HTTP](../reference/http-endpoints.md) pour le schéma complet de réponse `/health`,
-ou [Ajouter la limitation de débit](./add-rate-limiting.md) pour la protection des requêtes.
+Consultez [Endpoints HTTP](../reference/http-endpoints.md) pour le schéma complet de la réponse de `/health`,
+ou [Ajouter la limitation de débit](./add-rate-limiting.md) pour vous protéger contre un nombre excessif de requêtes.

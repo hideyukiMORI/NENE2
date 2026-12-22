@@ -53,8 +53,8 @@ CREATE TABLE cart_items (
 主要な設計上の選択:
 - `UNIQUE (user_id, product_id)` — （ユーザー、商品）ペアごとに 1 行。同じ商品を再追加すると重複行を挿入する代わりに数量が累積されます。
 - `price INTEGER` — 最小通貨単位（例: セント）で保存。金額には `FLOAT` を使わないでください。
-- `quantity INTEGER CHECK (quantity > 0)` — ゼロ数量の行は保存されず削除されます。
-- `cart_items.price` カラムなし — 価格はクエリ時に `products.price` から読み取られます（JOIN）、カートには保存されません。商品価格が変わると、カートは新しい価格を反映します。
+- `quantity INTEGER CHECK (quantity > 0)` — 数量ゼロの行は保存されず、削除されます。
+- `cart_items.price` カラムなし — 価格はクエリ時に `products.price` から読み取られ（JOIN）、カートには保存されません。商品価格が変わると、カートは新しい価格を反映します。
 
 ---
 
@@ -86,7 +86,7 @@ public function addItem(int $userId, int $productId, int $quantity, string $now)
 }
 ```
 
-SELECT → INSERT/UPDATE パターンにより `INSERT OR REPLACE`（`id` と `added_at` が変わる）や `ON CONFLICT DO UPDATE`（すべての DB エンジンに移植可能ではない）を避けられます。`UNIQUE (user_id, product_id)` 制約は競合状態による重複 INSERT に対してもガードします。
+SELECT → INSERT/UPDATE パターンにより `INSERT OR REPLACE`（`id` と `added_at` が変わる）や `ON CONFLICT DO UPDATE`（すべての DB エンジンで使えるわけではない）を避けられます。`UNIQUE (user_id, product_id)` 制約は、競合状態による重複 INSERT も防ぎます。
 
 レスポンスステータス: 新しい商品の場合は `201 Created`、既存の商品の数量が累積された場合は `200 OK`。
 
@@ -94,7 +94,7 @@ SELECT → INSERT/UPDATE パターンにより `INSERT OR REPLACE`（`id` と `a
 
 ## quantity=0 自動削除セマンティクス
 
-`quantity: 0` を指定した `PUT /cart/items/{productId}` は、ゼロ数量の行を保存する代わりに商品を削除します:
+`quantity: 0` を指定した `PUT /cart/items/{productId}` は、数量ゼロの行を保存するのではなく、商品を削除します:
 
 ```php
 if ($quantity === 0) {
@@ -105,7 +105,7 @@ if ($quantity === 0) {
 $this->repo->updateQuantity($userId, $productId, $quantity, $now);
 ```
 
-これは一般的なショッピングカート UX と一致します: ステッパーをゼロまで下げると商品が削除されます。DB の `CHECK (quantity > 0)` もストレージレベルでこれを強制します。
+これは一般的なショッピングカート UX と一致します: ステッパーをゼロまで下げると商品が削除されます。DB の `CHECK (quantity > 0)` も、ストレージレベルで数量ゼロの行を防ぎます。
 
 ---
 
@@ -173,7 +173,7 @@ if ($this->repo->findUserById($userId) === null) {
 }
 ```
 
-**本番注意**: `X-User-Id` は確認済みの JWT またはセッショントークンに置き換えてください。ヘッダーはごく簡単に偽装できます — 任意の呼び出し元が任意の `user_id` を主張できます。`X-User-Id` は信頼された内部サービス間のコンテキストのみに使用し、公開 API には使用しないでください。
+**本番環境での注意**: `X-User-Id` は検証済みの JWT またはセッショントークンに置き換えてください。ヘッダーはごく簡単に偽装できます — 任意の呼び出し元が任意の `user_id` を主張できます。`X-User-Id` は信頼された内部サービス間のコンテキストのみに使用し、公開 API には使用しないでください。
 
 ---
 
@@ -304,9 +304,9 @@ $this->assertSame(0, $this->json($res)['count']);
 
 | アンチパターン | リスク |
 |---|---|
-| 追加時に `cart_items` に `price` を保存する | 商品価格が変わると古い価格になる; 返金/過剰請求の問題 |
-| 価格に `FLOAT` を使用する | 金融合計での浮動小数点丸め誤差 |
+| 追加時に `cart_items` に `price` を保存する | 商品価格が変わると古い価格になる; 返金/過剰請求をめぐるトラブル |
+| 価格に `FLOAT` を使用する | 金額の合計で浮動小数点の丸め誤差が生じる |
 | 公開 API で `X-User-Id` を使用する | 簡単に偽装できる; 代わりに JWT/セッションを使用する |
-| `quantity: 0` のゼロ行を保存する | `CHECK (quantity > 0)` に違反; 混乱するセマンティクス |
-| アップサートに `INSERT OR REPLACE` を使用する | `id` と `added_at` がリセットされる; 順序保持ソートが壊れる |
+| `quantity: 0` で数量ゼロの行を保存できるようにする | `CHECK (quantity > 0)` に違反; セマンティクスが紛らわしい |
+| アップサートに `INSERT OR REPLACE` を使用する | `id` と `added_at` がリセットされる; 追加順を保つソートが崩れる |
 | `UNIQUE (user_id, product_id)` 制約なし | 競合状態でカートに重複行が作成される |

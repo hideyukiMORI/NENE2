@@ -14,10 +14,10 @@ Il couvre le pattern Cache-Aside (lookaside), l'expiration basée sur le TTL, l'
 | GET | `/products` | Liste des produits (avec cache) |
 | GET | `/products/{id}` | Détail d'un produit (avec cache) |
 | POST | `/products` | Créer un produit (invalide le cache de liste) |
-| PUT | `/products/{id}` | Mettre à jour un produit (invalide individuel + liste) |
-| DELETE | `/products/{id}` | Supprimer un produit (invalide individuel + liste) |
+| PUT | `/products/{id}` | Mettre à jour un produit (invalide le cache individuel et celui de la liste) |
+| DELETE | `/products/{id}` | Supprimer un produit (invalide le cache individuel et celui de la liste) |
 | POST | `/cache/clear` | Vider tout le cache |
-| GET | `/cache/stats` | Nombre de hits, misses, entrées |
+| GET | `/cache/stats` | Nombre de hits, de misses et d'entrées |
 
 ---
 
@@ -87,7 +87,7 @@ class InMemoryCache implements CacheInterface
 
 ### Pattern Cache-Aside
 
-Vérifier le cache à la lecture, et en cas de miss, récupérer depuis la DB et stocker dans le cache :
+Vérifier le cache à la lecture et, en cas de miss, récupérer les données depuis la DB et les stocker dans le cache :
 
 ```php
 public function handleGet(int $id): ResponseInterface
@@ -135,13 +135,13 @@ $this->cache->delete('products:list');
 | Avec filtre | `products:category:3:page:2` |
 | Scopé par utilisateur | `user:7:cart` |
 
-Pour les caches de collection, choisir entre **TTL court si les écritures sont fréquentes** ou **suppression à l'écriture**.
+Pour les caches de collection, choisir entre **TTL court si les écritures sont fréquentes** et **suppression à l'écriture**.
 
 ### Directives de conception du TTL
 
 | Nature des données | TTL recommandé |
 |---|---|
-| Données maîtres statiques (catégories, etc.) | 5 à 60 minutes |
+| Données de référence statiques (catégories, etc.) | 5 à 60 minutes |
 | Stock, prix (fréquence de mise à jour modérée) | 30 à 60 secondes |
 | Données liées aux sessions utilisateur | Jusqu'à l'expiration de la session selon les besoins |
 | Données nécessitant du temps réel | Ne pas mettre en cache |
@@ -163,7 +163,7 @@ $res = $this->req('GET', '/products/1');
 $this->assertFalse($data['cached']); // expiré → cache miss
 ```
 
-Utiliser `function () use (&$time)` car `static fn()` de PHP ne supporte pas la capture par référence.
+Utiliser `function () use (&$time)` car `static fn()` de PHP ne prend pas en charge la capture par référence.
 
 ### Observabilité avec les statistiques de cache
 

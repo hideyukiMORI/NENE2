@@ -1,10 +1,10 @@
 # ハウツー: PostgreSQL の使用方法
 
-NENE2 の `PdoConnectionFactory` は `pgsql` アダプターをすぐに使える形でサポートします。このガイドでは、MySQL や SQLite のデフォルトと異なるセットアップ手順と PostgreSQL 固有のパターンについて説明します。
+NENE2 の `PdoConnectionFactory` は `pgsql` アダプターをすぐに使える形でサポートします。このガイドでは、セットアップ手順と、MySQL や SQLite のデフォルトとは異なる PostgreSQL 固有のパターンについて説明します。
 
 ## Docker Compose のセットアップ
 
-`postgres` サービスを追加し、`app` サービスの環境変数を設定してください:
+`postgres` イメージを使うサービスを追加し、`app` サービスの環境変数を設定してください:
 
 ```yaml
 # compose.yaml
@@ -81,7 +81,7 @@ Phinx はカラム型を PostgreSQL 型に自動的にマッピングします�
 
 `DatabaseQueryExecutorInterface::lastInsertId()` は PostgreSQL では `0` を返します。`PDO::lastInsertId()` には NENE2 が追跡しないシーケンス名の引数が必要なためです。
 
-INSERT SQL に `RETURNING id` を付けた `fetchOne()` を使用して、単一のラウンドトリップで生成された主キーを取得してください:
+INSERT SQL に `RETURNING id` を付けた `fetchOne()` を使用して、1 回のラウンドトリップで生成された主キーを取得してください:
 
 ```php
 // ✓ PostgreSQL 対応パターン
@@ -92,7 +92,7 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` は標準的な PostgreSQL SQL であり、SQLite ≥ 3.35（2021 年）でもサポートされています。MySQL/MariaDB では**サポートされていません** — 両方をターゲットにする場合はリポジトリ実装を DB 固有に保ってください。
+`RETURNING id` は PostgreSQL の標準的な構文であり、SQLite ≥ 3.35（2021 年）でもサポートされています。MySQL/MariaDB では**サポートされていません** — PostgreSQL と MySQL/MariaDB の両方を対象にする場合は、リポジトリの実装を DB ごとに分けてください。
 
 ### なぜ lastInsertId() を使わないのか?
 
@@ -100,7 +100,7 @@ PostgreSQL のシーケンスはデフォルトで `{table}_{column}_seq` とい
 
 ## テスト間のデータリセット
 
-テストの分離には各テストケース間でテーブルをリセットする必要があります。正しい SQL はアダプターによって異なります:
+テストを互いに独立させるには、テストケースごとにテーブルをリセットする必要があります。正しい SQL はアダプターによって異なります:
 
 ```php
 protected function setUp(): void
@@ -117,11 +117,11 @@ protected function setUp(): void
 }
 ```
 
-`TRUNCATE … RESTART IDENTITY CASCADE` は PostgreSQL 固有です。`RESTART IDENTITY` はシーケンスをリセットし、次の挿入が `id = 1` を返すようにして、テストのアサーションを決定論的に保ちます。`CASCADE` は同じ文で依存テーブルを切り捨てます。
+`TRUNCATE … RESTART IDENTITY CASCADE` は PostgreSQL 固有です。`RESTART IDENTITY` はシーケンスをリセットし、次の挿入が `id = 1` を返すようにして、テストのアサーションを決定論的に保ちます。`CASCADE` を付けると、依存するテーブルも同じ文で空にします。
 
 ## 文字エンコーディング — pgsql では DB_CHARSET が無視される
 
-`pgsql` DSN には `charset` パラメーターが含まれません。`DB_CHARSET` / `DatabaseConfig::charset` は `pgsql` アダプターでは無視されます — `mysql` アダプターのみが DSN でこれを使用します。
+`pgsql` DSN には `charset` パラメーターが含まれません。`DB_CHARSET` / `DatabaseConfig::charset` は `pgsql` アダプターでは警告なしに無視されます — `mysql` アダプターのみが DSN でこれを使用します。
 
 PostgreSQL は接続時に `server_encoding` からクライアントエンコーディングを決定します。デフォルトロケールで作成されたデータベースは **UTF-8** を使用し、ほとんどの場合これが期待する設定です。
 

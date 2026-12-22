@@ -1,10 +1,10 @@
 # Unicode-Eingaben validieren
 
-NENE2 speichert und gibt Strings als UTF-8 zurück. Diese Anleitung behandelt die Fallstricke der Unicode-bewussten Validierung und deren Handhabung.
+NENE2 speichert Strings als UTF-8 und gibt sie als UTF-8 zurück. Diese Anleitung behandelt die Fallstricke der Unicode-bewussten Validierung und den Umgang damit.
 
 ## `mb_strlen` für Zeichenanzahl-Limits verwenden
 
-`strlen` zählt Bytes, keine Zeichen. Japanisch, Arabisch und Emoji verwenden mehrere Bytes pro Zeichen.
+`strlen` zählt Bytes, keine Zeichen. Japanische und arabische Zeichen sowie Emojis belegen in UTF-8 jeweils mehrere Bytes.
 
 ```php
 strlen('あ')              // 3 (Bytes)
@@ -29,7 +29,7 @@ if (mb_strlen($name, 'UTF-8') > self::NAME_MAX_CHARS) {
 
 ## Null-Bytes explizit ablehnen
 
-SQLite-TEXT-Spalten akzeptieren Null-Bytes (`\x00`). PHP-String-Operationen behandeln sie ebenfalls — aber Null-Bytes in Benutzereingaben sind fast immer Injektionsversuche oder Kodierungsfehler. Sie frühzeitig ablehnen:
+SQLite-TEXT-Spalten akzeptieren Null-Bytes (`\x00`). PHP-String-Operationen kommen ebenfalls damit zurecht — aber Null-Bytes in Benutzereingaben sind fast immer Injektionsversuche oder Kodierungsfehler. Solche Eingaben frühzeitig ablehnen:
 
 ```php
 if (str_contains($name, "\x00")) {
@@ -41,7 +41,7 @@ Diese Prüfung auf jedes String-Feld vor anderen Validierungen (Länge, Format e
 
 ## Graphem-Cluster vs. Codepoints
 
-`mb_strlen` zählt Unicode-_Codepoints_. Ein sichtbares Glyph (Graphem-Cluster) kann aus mehreren Codepoints bestehen:
+`mb_strlen` zählt Unicode-_Codepoints_. Eine sichtbare Glyphe (Graphem-Cluster) kann aus mehreren Codepoints bestehen:
 
 | Eingabe | Codepoints | `mb_strlen` | Glyphen |
 |---------|-----------|-------------|---------|
@@ -66,7 +66,7 @@ Die Zählmethode wählen, die der Benutzererwartung für das jeweilige Feld ents
 { "name": "田中太郎" }
 ```
 
-Bei einem eigenen `json_encode`-Aufruf anderswo (z. B. Tags als JSON in einer TEXT-Spalte speichern) dasselbe Flag hinzufügen:
+Bei einem eigenen `json_encode`-Aufruf anderswo (z. B. beim Speichern von Tags als JSON in einer TEXT-Spalte) dasselbe Flag hinzufügen:
 
 ```php
 $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -98,7 +98,7 @@ private function validateName(string $raw): ?string
 
 Immer Tests schreiben für:
 
-- Genau `MAX` Zeichen (sollte bestehen) — Unicode-Zeichen verwenden, um Byte-/Zeichen-Unterschied zu verifizieren:
+- Genau `MAX` Zeichen (sollte bestehen) — ein Mehrbyte-Zeichen verwenden, um zu prüfen, dass das Limit Zeichen und nicht Bytes zählt:
 
   ```php
   $name50 = str_repeat('あ', 50); // 150 Bytes, 50 Zeichen — sollte bestehen

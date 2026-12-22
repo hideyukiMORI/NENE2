@@ -24,7 +24,7 @@ Content-Type: application/problem+json
 
 ## Request-Body Content-Type
 
-`JsonRequestBodyParser::parse()` prüft den `Content-Type`-Header der eingehenden Anfrage nicht. Es versucht, den Body bedingungslos als JSON zu dekodieren:
+`JsonRequestBodyParser::parse()` prüft den `Content-Type`-Header der eingehenden Anfrage nicht. Die Methode versucht in jedem Fall, den Body als JSON zu dekodieren:
 
 ```php
 // Alle drei erreichen JsonRequestBodyParser::parse() identisch:
@@ -35,11 +35,11 @@ Content-Type: application/problem+json
 
 Das bedeutet:
 - Ein gültiger JSON-Body ohne `Content-Type` wird akzeptiert — liberale Eingabe-Policy.
-- Ein form-kodierter Body (`name=Alice&age=30`) führt zu einem 400 Bad Request (JSON-Parse-Fehler), nicht zu 415 Unsupported Media Type.
+- Ein formularkodierter Body (`name=Alice&age=30`) führt zu einem 400 Bad Request (JSON-Parse-Fehler), nicht zu 415 Unsupported Media Type.
 
 ## Wenn Sie 406- oder 415-Antworten benötigen
 
-Eine Middleware hinzufügen, die die `Accept`- und `Content-Type`-Header vor dem Route-Handler inspiziert:
+Eine Middleware hinzufügen, die die `Accept`- und `Content-Type`-Header prüft, bevor der Route-Handler ausgeführt wird:
 
 ```php
 use Psr\Http\Message\ResponseInterface;
@@ -87,4 +87,4 @@ new RuntimeApplicationFactory(
 );
 ```
 
-> **Hinweis:** `authMiddleware` wird vor dem Routing ausgewertet. Content-Type-Erzwingung hier platzieren, wenn sie global angewendet werden soll.
+> **Hinweis:** `authMiddleware` wird vor dem Routing ausgewertet. Die Prüfung des Content-Type hier platzieren, wenn sie global gelten soll.

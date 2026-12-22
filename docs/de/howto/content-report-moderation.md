@@ -1,14 +1,14 @@
 # Content-Meldung und Moderation
 
-Implementierungsleitfaden für ein Inhalts-Melde- und Moderationssystem für Artikel.
-Erläutert RBAC (rollenbasierte Zugriffskontrolle), IDOR-Prävention, idempotente Meldungen und einseitige Statusübergänge.
+Implementierungsleitfaden für ein System zum Melden und Moderieren von Inhalten (Artikeln).
+Erläutert RBAC (rollenbasierte Zugriffskontrolle), IDOR-Prävention, idempotente Meldungen und Statusübergänge in nur eine Richtung.
 
 ## Überblick
 
 - Benutzer melden Artikel (idempotent: erneutes Melden desselben Artikels gibt 200 zurück)
-- Nur Moderatoren können die Meldungsliste einsehen, Meldungen lösen oder abweisen
+- Nur Moderatoren können die Meldungsliste einsehen, Meldungen erledigen oder abweisen
 - Melder können nur ihre eigenen Meldungen einsehen (IDOR-Prävention)
-- Status folgt dem einseitigen Übergang: `pending → resolved / dismissed`
+- Der Status ändert sich nur in eine Richtung: `pending → resolved / dismissed`
 
 ## Endpunkte
 
@@ -17,7 +17,7 @@ Erläutert RBAC (rollenbasierte Zugriffskontrolle), IDOR-Prävention, idempotent
 | `POST` | `/reports` | Artikel melden (idempotent) |
 | `GET` | `/reports` | Meldungsliste (nur Moderatoren) |
 | `GET` | `/reports/{id}` | Meldungsdetails (eigene Meldung oder Moderator) |
-| `PUT` | `/reports/{id}/resolve` | Meldung lösen (nur Moderatoren) |
+| `PUT` | `/reports/{id}/resolve` | Meldung erledigen (nur Moderatoren) |
 | `PUT` | `/reports/{id}/dismiss` | Meldung abweisen (nur Moderatoren) |
 
 ## Datenbankdesign
@@ -79,7 +79,7 @@ if ($actor === null || $actor['role'] !== 'moderator') {
 }
 ```
 
-Moderator-exklusive Endpunkte validieren die Rolle am Anfang des Handlers.
+Endpunkte, die Moderatoren vorbehalten sind, prüfen die Rolle am Anfang des Handlers.
 
 ## IDOR-Prävention
 
@@ -92,7 +92,7 @@ if (!$isModerator && !$isReporter) {
 }
 ```
 
-`GET /reports/{id}` ist nur für "eigene Meldungen" oder "Moderatoren" zugänglich.
+`GET /reports/{id}` ist nur für den jeweiligen Melder und für Moderatoren zugänglich.
 `reporter_id` wird nicht aus dem Request-Body entnommen, sondern immer aus dem `X-User-Id`-Header gesetzt.
 
 ## Statusübergang (einseitig)
@@ -107,11 +107,11 @@ if ($report['status'] !== 'pending') {
 ```
 
 Meldungen, die einmal zu `resolved` oder `dismissed` übergegangen sind, können nicht erneut bearbeitet werden.
-Der DB-`CHECK`-Constraint sichert die Validierung auf Anwendungsebene ab.
+Der DB-`CHECK`-Constraint fängt Lücken in der Validierung auf Anwendungsebene ab.
 
 ## Pfadparameter abrufen
 
-Der NENE2-Router speichert Path-Params im `nene2.route.parameters`-Attribut.
+Der NENE2-Router speichert Pfadparameter im `nene2.route.parameters`-Attribut.
 
 ```php
 // Korrekte Methode

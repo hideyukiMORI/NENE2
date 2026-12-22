@@ -1,8 +1,8 @@
 # How-to: Collection-API (Benutzerkuratierte Listen)
 
-> **FT-Referenz**: FT299 (`NENE2-FT/collectionlog`) — Benutzerkuratierte Artikel-Collections: Sichtbarkeit is_public/privat (404 für Nicht-Eigentümer bei privaten Collections), `UNIQUE(collection_id, article_id)`-Deduplizierung, Positions-Sortierung, nur-Eigentümer-Schreibzugriff, 20 Tests / 34 Assertions PASS.
+> **FT-Referenz**: FT299 (`NENE2-FT/collectionlog`) — Von Benutzern kuratierte Artikel-Collections: öffentliche/private Sichtbarkeit (404 für Nicht-Eigentümer bei privaten Collections), `UNIQUE(collection_id, article_id)`-Deduplizierung, Sortierung nach Position, Schreibzugriff nur für Eigentümer, 20 Tests / 34 Assertions PASS.
 
-Diese Anleitung zeigt, wie eine benutzerkuratierte Collection-API aufgebaut wird, bei der Benutzer benannte Listen erstellen, Artikel dazu hinzufügen und die öffentliche/private Sichtbarkeit steuern.
+Diese Anleitung zeigt, wie eine API für von Benutzern kuratierte Collections aufgebaut wird, mit der Benutzer benannte Listen erstellen, Artikel hinzufügen und die öffentliche/private Sichtbarkeit steuern.
 
 ## Schema
 
@@ -29,7 +29,7 @@ CREATE TABLE collection_items (
 );
 ```
 
-`UNIQUE(collection_id, article_id)` verhindert, dass derselbe Artikel zweimal in einer Collection erscheint. `position` ermöglicht geordnete Anzeige.
+`UNIQUE(collection_id, article_id)` verhindert, dass derselbe Artikel zweimal in einer Collection erscheint. `position` ermöglicht eine geordnete Anzeige.
 
 ## Endpunkte
 
@@ -53,7 +53,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-Nicht-Eigentümer, die versuchen, auf eine private Collection zuzugreifen, erhalten 404 — nicht 403. Dies verhindert die Enthüllung der Existenz privater Collections.
+Nicht-Eigentümer, die versuchen, auf eine private Collection zuzugreifen, erhalten 404 — nicht 403. So wird die Existenz privater Collections nicht preisgegeben.
 
 ## Nur-Eigentümer-Schreibzugriff
 
@@ -63,7 +63,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Hinzufügen, Entfernen, Aktualisieren und Löschen erfordern, dass der Akteur der Collection-Eigentümer ist. Anders als bei der Sichtbarkeit geben Schreibzugriffsfehler 403 zurück (die Existenz der Collection ist an diesem Punkt bereits bekannt).
+Hinzufügen, Entfernen, Aktualisieren und Löschen setzen voraus, dass der Akteur Eigentümer der Collection ist. Anders als bei fehlender Sichtbarkeit wird bei verweigertem Schreibzugriff 403 zurückgegeben (die Existenz der Collection ist an diesem Punkt bereits bekannt).
 
 ## UNIQUE(collection_id, article_id) — Deduplizierung
 
@@ -83,7 +83,7 @@ $this->repository->addItem($id, $articleId, date('c'));
 $isPublic = isset($body['is_public']) && $body['is_public'] === true;
 ```
 
-`is_public` wird in SQLite als INTEGER (0/1) gespeichert. Beim Lesen: `(bool) $collection['is_public']`. Beim Schreiben: strenge `=== true`-Prüfung verhindert, dass der String `"true"` öffentlichen Zugriff aktiviert.
+`is_public` wird in SQLite als INTEGER (0/1) gespeichert. Beim Lesen: `(bool) $collection['is_public']`. Beim Schreiben: Eine strikte `=== true`-Prüfung verhindert, dass der String `"true"` öffentlichen Zugriff aktiviert.
 
 ## Antwortstruktur
 
@@ -114,10 +114,10 @@ private function formatCollection(array $collection, array $items): array
 
 | Anti-Pattern | Risiko |
 |---|---|
-| 403 für privaten Collection-Zugriff zurückgeben | Enthüllt die Existenz der Collection gegenüber Nicht-Eigentümern (Informationsoffenlegung) |
+| 403 beim Zugriff auf private Collections zurückgeben | Verrät Nicht-Eigentümern die Existenz der Collection (Informationsoffenlegung) |
 | Beliebigen Benutzern erlauben, Elemente zu beliebigen Collections hinzuzufügen | Nicht-Eigentümer injizieren Inhalte in fremde Collections |
 | Kein `UNIQUE(collection_id, article_id)` | Gleicher Artikel zweimal hinzugefügt; verwirrende doppelte Einträge |
-| String `"true"` für `is_public` akzeptieren | Typverwirrung: jeder String ist bei losem Vergleich truthy |
-| Kein Positionsfeld | Elemente erscheinen immer in Einfüge-Reihenfolge; keine Neuanordnung möglich |
-| Collection löschen ohne Eigentumsrecht-Prüfung | Beliebiger Benutzer löscht beliebige Collection |
-| `item_count` ohne Einbeziehung von Elementen exponieren | Enthüllt Collection-Größe auch für Nicht-Eigentümer privater Collections |
+| String `"true"` für `is_public` akzeptieren | Typverwechslung: Jeder String ist bei losem Vergleich truthy |
+| Kein Positionsfeld | Elemente erscheinen immer in der Einfügereihenfolge; keine Neuanordnung möglich |
+| Collection ohne Eigentümerprüfung löschen | Jeder Benutzer kann jede Collection löschen |
+| `item_count` ausgeben, ohne die Elemente mitzuliefern | Verrät die Größe der Collection auch Nicht-Eigentümern privater Collections |

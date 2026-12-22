@@ -8,7 +8,7 @@
 
 ## パターン
 
-HTTP ハンドラーとデータベースの間には 3 層のパターンがあります:
+NENE2 では、HTTP ハンドラーとデータベースの間に 3 層のパターンを採用しています:
 
 ```
 HTTP Handler
@@ -49,7 +49,7 @@ final readonly class Product
 }
 ```
 
-`readonly` はコンストラクターでプロパティを一度だけセットし、変更できないことを意味します。JavaScript のフリーズされたオブジェクトや Python の `frozen=True` の dataclass に相当します。
+`readonly` は、プロパティがコンストラクターで一度だけ設定され、以後は変更できないことを意味します。JavaScript のフリーズされたオブジェクトや Python の `frozen=True` の dataclass に相当します。
 
 ### 2 — リポジトリインターフェースを定義する
 
@@ -68,7 +68,7 @@ interface ProductRepositoryInterface
 }
 ```
 
-インターフェースは _何ができるか_ を宣言し、_どうやるか_ は宣言しません。これにより、テストで実際のデータベースをインメモリのフェイクに差し替えられます。
+インターフェースは _何ができるか_ を宣言し、_どう実現するか_ は宣言しません。これにより、テストで実際のデータベースをインメモリのフェイクに差し替えられます。
 
 ### 3 — ユースケースを定義する
 
@@ -92,7 +92,7 @@ final readonly class GetProductByIdUseCase
 }
 ```
 
-ユースケースは HTTP も SQL も知りません。リポジトリを受け取り、それを呼び出すだけです。データベースなしでテストするのが簡単です。
+ユースケースは HTTP も SQL も知りません。リポジトリを受け取り、それを呼び出すだけです。そのため、データベースなしで簡単にテストできます。
 
 ### 4 — PDO でリポジトリを実装する
 
@@ -191,7 +191,7 @@ $app = (new RuntimeApplicationFactory(
 
 > **本番向け注記**: 大きなアプリケーションでは、ワイヤリングをサービスプロバイダーに移し、
 > 生の PDO 接続文字列の代わりに型付き設定オブジェクトを注入してください。
-> フルパターンは `src/DependencyInjection/` と `docs/development/domain-layer.md` を参照。
+> 完全なパターンについては `src/DependencyInjection/` と `docs/development/domain-layer.md` を参照してください。
 
 ---
 
@@ -219,13 +219,13 @@ $result  = $useCase->execute(1);
 assert($result->name === 'Widget');
 ```
 
-Jest でサービスをモックしたり、pytest でテストダブルを使うのと同じパターンです。
+Jest でサービスをモックしたり、pytest でテストダブルを使ったりするのと同じパターンです。
 
 ---
 
 ## ディレクトリ構成
 
-このパターンに従うと、プロジェクトは次のように成長します:
+このパターンに従うと、プロジェクトは次のような構成になります:
 
 ```
 src/
@@ -267,20 +267,20 @@ if ($price <= 0) {
 
 | パラメーター | 用途 |
 |---|---|
-| `field` | 失敗したリクエストフィールド名 |
+| `field` | 検証に失敗したリクエストフィールドの名前（リクエストボディまたはパスのキーと一致） |
 | `message` | 人が読める失敗の説明 |
-| `code`       | 機械可読なエラーコード（例: `required`、`out_of_range`、`too_long`） |
+| `code`       | 機械可読なエラーコード（snake_case を使用。例: `required`、`out_of_range`、`too_long`） |
 
 ---
 
 ## SQLite データベースの初期化
 
 `DB_ADAPTER=sqlite` を使用する場合、データベースファイルは自動作成されますが、
-スキーマの適用は開発者が行う必要があります。よく使われる 2 つのパターンを示します。
+スキーマは、最初のリクエストの前に開発者が適用する必要があります。よく使われる 2 つのパターンを示します。
 
 ### パターン A — `composer db:init` スクリプト（推奨）
 
-`database/schema.sql` を作成する:
+`database/schema.sql` を作成します:
 
 ```sql
 CREATE TABLE IF NOT EXISTS products (
@@ -290,7 +290,7 @@ CREATE TABLE IF NOT EXISTS products (
 );
 ```
 
-`composer.json` にスクリプトを追加する:
+`composer.json` にスクリプトを追加します:
 
 ```json
 {
@@ -300,7 +300,7 @@ CREATE TABLE IF NOT EXISTS products (
 }
 ```
 
-サーバー起動前に一度実行する:
+サーバーの起動前に一度実行します:
 
 ```bash
 DB_NAME=./myapp.db composer db:init
@@ -308,7 +308,7 @@ DB_NAME=./myapp.db composer db:init
 
 ### パターン B — フロントコントローラーで自動初期化
 
-小規模プロジェクト向けに、`public_html/index.php` でファイルの存在を確認する:
+小規模なプロジェクトでは、`public_html/index.php` でアプリケーションを生成する前に、データベースファイルが存在するかを確認します:
 
 ```php
 // 初回起動時に SQLite スキーマを自動適用する。
@@ -319,8 +319,8 @@ if ($dbFile !== ':memory:' && !file_exists($dbFile)) {
 }
 ```
 
-> **トレードオフ**: パターン A は初期化を明示的にし CI で再現しやすい。
-> パターン B は開発時に便利だが、起動ロジックがフロントコントローラーに混入する。
+> **トレードオフ**: パターン A は初期化が明示的になり、CI でも再現しやすくなります。
+> パターン B は開発時に便利ですが、起動ロジックがフロントコントローラーに混入します。
 
 ---
 

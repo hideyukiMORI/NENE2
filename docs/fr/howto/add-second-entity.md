@@ -2,7 +2,7 @@
 
 Ce guide explique comment ajouter une deuxième entité de domaine en suivant le même modèle que les exemples intégrés `Note` et `Tag`.
 
-**Prérequis** : Avoir complété [Ajouter un endpoint avec BDD](./add-database-endpoint.md).
+**Prérequis** : Avoir suivi [Ajouter un endpoint avec BDD](./add-database-endpoint.md).
 
 ---
 
@@ -28,7 +28,7 @@ Seul `RuntimeServiceProvider` reçoit le nouveau registrar et le gestionnaire d'
 
 ### 1 — RouteRegistrar
 
-Les paramètres de chemin (ex. `id` dans `/products/{id}`) sont lus dans les handlers via `Router::PARAMETERS_ATTRIBUTE`, pas comme attributs PSR-7 individuels :
+Les paramètres de chemin (ex. `id` dans `/products/{id}`) sont lus dans les handlers via `Router::PARAMETERS_ATTRIBUTE` et non comme des attributs PSR-7 individuels :
 
 ```php
 $params = $request->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);

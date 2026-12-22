@@ -1,7 +1,7 @@
 # How-to: Abonnement-Plan-Verwaltung
 
 > **FT-Referenz**: FT328 (`NENE2-FT/planlog`) — Plan-Katalog, Abonnement-Lebenszyklus pro Benutzer
-> (abonnieren / wechseln / kündigen), nur-Eigentümer-Zugriff, ATK-Bewertung; 20 Tests / 69 Assertions PASS.
+> (abonnieren / wechseln / kündigen), Zugriff nur für Eigentümer, ATK-Bewertung; 20 Tests / 69 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Abonnement-Verwaltungs-API aufgebaut wird, bei der Benutzer einen von
 mehreren vordefinierten Plänen abonnieren, den Plan wechseln und kündigen können.
@@ -28,7 +28,7 @@ CREATE TABLE subscriptions (
 );
 ```
 
-Vorab angelegte Pläne: `free` (0), `pro` (980), `enterprise` (9800).
+Vorab angelegte Pläne (Preise in Cent): `free` (0), `pro` (980), `enterprise` (9800).
 
 ## Authentifizierungsmodell
 
@@ -129,7 +129,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-01 — Abonnement für anderen Benutzer erstellen 🚫 BLOCKIERT
 
 **Angriff**: Angreifer sendet `POST /users/1/subscription  X-Actor-Id: 2`, um ein Abonnement auf dem Konto des Opfers zu starten.
-**Ergebnis**: BLOCKIERT — Akteur-ID wird mit Pfad-Benutzer-ID verglichen. Mismatch → 403.
+**Ergebnis**: BLOCKIERT — Die Akteur-ID wird mit der Benutzer-ID im Pfad verglichen. Bei Abweichung → 403.
 
 ---
 
@@ -149,21 +149,21 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-04 — Doppeltes Abonnement zur Zahlung-Umgehung 🚫 BLOCKIERT
 
-**Angriff**: Zwei schnelle `POST /subscribe`-Anfragen einreichen, in der Hoffnung, dass eine vor dem UNIQUE-Constraint landet.
-**Ergebnis**: BLOCKIERT — `UNIQUE(user_id)` auf der Abonnement-Tabelle verhindert doppelte Zeilen. Zweites Insert löst Constraint aus → 409.
+**Angriff**: Zwei schnelle `POST /subscribe`-Anfragen einreichen, in der Hoffnung, dass beide eingefügt werden, bevor der UNIQUE-Constraint greift.
+**Ergebnis**: BLOCKIERT — `UNIQUE(user_id)` auf der Abonnement-Tabelle verhindert doppelte Zeilen. Das zweite Insert verletzt den Constraint → 409.
 
 ---
 
 ### ATK-05 — Abonnieren mit ungültigem Plan-Slug ✅ SICHER
 
 **Angriff**: `{"plan": "'; DROP TABLE plans; --"}` oder unbekannte Slugs.
-**Ergebnis**: SICHER — Plan-Existenz wird via parametrisierten SELECT geprüft. SQL-Injection wird verhindert. Unbekannter Slug → 404.
+**Ergebnis**: SICHER — Ob der Plan existiert, wird über ein parametrisiertes SELECT geprüft. SQL-Injection wird verhindert. Unbekannter Slug → 404.
 
 ---
 
 ### ATK-06 — Gekündigtes Abonnement via PUT reaktivieren 🚫 BLOCKIERT
 
-**Angriff**: Nach Kündigung sendet Angreifer PUT, um ohne Neuabonnierung (ohne Zahlung) zu reaktivieren.
+**Angriff**: Nach der Kündigung sendet der Angreifer ein PUT, um das Abonnement ohne Neuabschluss (und damit ohne Zahlung) zu reaktivieren.
 **Ergebnis**: BLOCKIERT — PUT auf ein gekündigtes Abonnement gibt 409 zurück. Erforderlich ist ein neues Abonnement (POST), bei dem Zahlungsprüfungen erzwungen werden können.
 
 ---
@@ -184,7 +184,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ### ATK-09 — Akteur-ID-Typverwirrung 🚫 BLOCKIERT
 
-**Angriff**: `X-Actor-Id: 1abc` oder `X-Actor-Id: 1.0` um den Integer-Vergleich zu verwirren.
+**Angriff**: `X-Actor-Id: 1abc` oder `X-Actor-Id: 1.0`, um den Integer-Vergleich zu verwirren.
 **Ergebnis**: BLOCKIERT — Akteur-ID wird als positive Ganzzahl validiert. Nicht-Ziffern → 401.
 
 ---
@@ -192,20 +192,20 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-10 — Plan-Slugs via Trial-and-Error enumerieren 🚫 BLOCKIERT
 
 **Angriff**: `{"plan": "internal"}`, `{"plan": "vip"}` usw. ausprobieren, um verborgene Pläne zu entdecken.
-**Ergebnis**: BLOCKIERT — Unbekannter Plan → 404. Kein Nebeneffekt wird erzeugt. Ratenbegrenzung schützt vor Enumeration im großen Maßstab.
+**Ergebnis**: BLOCKIERT — Unbekannter Plan → 404. Es entstehen keine Nebeneffekte. Ratenbegrenzung schützt vor Enumeration im großen Maßstab.
 
 ---
 
 ### ATK-11 — Gleichen Plan abonnieren (No-Op-Angriff) 🚫 BLOCKIERT
 
-**Angriff**: PUT mit demselben aktuellen Plan-Slug, um ein Abrechnungsereignis auszulösen.
-**Ergebnis**: BLOCKIERT — Wechsel zum gleichen Plan gibt 200 zurück (ein beabsichtigtes No-Op); kein Abrechnungsereignis wird für identische Pläne ausgelöst.
+**Angriff**: Ein PUT mit dem Slug des aktuellen Plans senden, um ein Abrechnungsereignis auszulösen.
+**Ergebnis**: BLOCKIERT — Wechsel zum gleichen Plan gibt 200 zurück (ein beabsichtigtes No-Op); für einen identischen Plan wird kein Abrechnungsereignis ausgelöst.
 
 ---
 
 ### ATK-12 — IDOR via numerische Benutzer-ID-Inkrementierung ✅ SICHER
 
-**Angriff**: Angreifer erhöht Benutzer-ID (`/users/1`, `/users/2`, ...) um Abonnements zu enumerieren.
+**Angriff**: Angreifer erhöht die Benutzer-ID (`/users/1`, `/users/2`, ...), um Abonnements zu enumerieren.
 **Ergebnis**: SICHER — Alle Abonnement-Endpunkte erfordern Akteur == Pfad-Benutzer. Anderer Akteur → 403. Enumeration enthüllt keine Daten.
 
 ---
@@ -217,10 +217,10 @@ GET /users/1/subscription  X-Actor-Id: 1
 | ATK-01 | Für anderen Benutzer abonnieren | 🚫 BLOCKIERT |
 | ATK-02 | Abonnement eines anderen Benutzers kündigen | 🚫 BLOCKIERT |
 | ATK-03 | Anderen Benutzer herabstufen | 🚫 BLOCKIERT |
-| ATK-04 | Doppeltes Abonnement zur Umgehung | 🚫 BLOCKIERT |
+| ATK-04 | Umgehung durch doppeltes Abonnement | 🚫 BLOCKIERT |
 | ATK-05 | Ungültige Plan-Slug-Injection | ✅ SICHER |
 | ATK-06 | Nach Kündigung via PUT reaktivieren | 🚫 BLOCKIERT |
-| ATK-07 | Nicht-existierenden Benutzer abonnieren | 🚫 BLOCKIERT |
+| ATK-07 | Für nicht existierenden Benutzer abonnieren | 🚫 BLOCKIERT |
 | ATK-08 | Ohne Auth lesen | 🚫 BLOCKIERT |
 | ATK-09 | Akteur-ID-Typverwirrung | 🚫 BLOCKIERT |
 | ATK-10 | Plan-Slug-Enumeration | 🚫 BLOCKIERT |
@@ -238,4 +238,4 @@ GET /users/1/subscription  X-Actor-Id: 1
 | PUT auf gekündigtem Abonnement erlauben | Angreifer reaktiviert ohne Zahlung |
 | Kein UNIQUE-Constraint auf user_id | Gleichzeitige Abonnements erstellen mehrere Zeilen |
 | 404 statt 403 für benutzerübergreifende Zugriffe zurückgeben | 404 verbirgt zwar die Existenz, aber auch den Autorisierungsfehler; 403 explizit verwenden |
-| Abonnement bei Kündigung hard-deleten | Die Audit-Spur geht verloren; `status: cancelled` + `cancelled_at` verwenden |
+| Abonnement bei Kündigung per Hard Delete löschen | Die Audit-Spur geht verloren; `status: cancelled` + `cancelled_at` verwenden |

@@ -1,6 +1,6 @@
 # How-to: Benutzereinstellungen-API
 
-> **FT-Referenz**: FT329 (`NENE2-FT/preflog`) — Benutzerspezifischer Einstellungsspeicher mit typisierter Wertvalidierung, Standard-Fallback, Ablehnung unbekannter Schlüssel, Nur-Eigentümer-Mutation, 20 Tests / 70 Assertions BESTANDEN.
+> **FT-Referenz**: FT329 (`NENE2-FT/preflog`) — Benutzerspezifischer Einstellungsspeicher mit typisierter Wertvalidierung, Standard-Fallback, Ablehnung unbekannter Schlüssel, Änderung nur durch den Eigentümer, 20 Tests / 70 Assertions BESTANDEN.
 
 Diese Anleitung zeigt, wie ein Benutzereinstellungssystem aufgebaut wird, bei dem Einstellungen typisierte Wertebereiche, Standardwerte und `is_default`-Flags haben, um angepasste von Standardwerten zu unterscheiden.
 
@@ -17,7 +17,7 @@ CREATE TABLE user_preferences (
 );
 ```
 
-Standardwerte leben im Anwendungscode, nicht in der DB.
+Standardwerte liegen im Anwendungscode, nicht in der DB.
 
 ## Einstellungsschlüssel & Validierung
 
@@ -33,12 +33,12 @@ Standardwerte leben im Anwendungscode, nicht in der DB.
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
-| `GET` | `/users/{id}/preferences` | Alle abrufen (mit Standards) |
-| `PUT` | `/users/{id}/preferences/{key}` | Einen setzen (nur Eigentümer) |
+| `GET` | `/users/{id}/preferences` | Alle Einstellungen abrufen (mit Standardwerten) |
+| `PUT` | `/users/{id}/preferences/{key}` | Eine Einstellung setzen (nur Eigentümer) |
 
 ## Alle Einstellungen abrufen
 
-Gibt alle 5 Schlüssel zurück — gespeicherter Wert falls gesetzt, sonst Standard:
+Gibt alle 5 Schlüssel zurück — den gespeicherten Wert, falls gesetzt, sonst den Standardwert:
 
 ```php
 GET /users/1/preferences
@@ -134,9 +134,9 @@ private function validate(string $key, string $value): ?string
 
 | Anti-Muster | Risiko |
 |-------------|--------|
-| Beliebigen String für `theme` akzeptieren | UI stürzt beim Rendern unbekannter Themes ab; Enum validieren |
-| Standardwerte in der DB speichern | Jeder neue Benutzer erfordert einen DB-Insert für jeden Standard; Code-seitige Standards verwenden |
-| Leeres Array zurückgeben, wenn keine Prefs gespeichert | Client muss "nicht gesetzt"-Fall behandeln; alle Schlüssel mit Standards zurückgeben |
-| `is_default`-Flag weglassen | Client kann Benutzerabsicht nicht von Systemstandard unterscheiden |
+| Beliebigen String für `theme` akzeptieren | UI stürzt beim Rendern unbekannter Themes ab; gegen das Enum validieren |
+| Standardwerte in der DB speichern | Jeder neue Benutzer erfordert einen DB-Insert für jeden Standardwert; Standardwerte im Code verwenden |
+| Leeres Array zurückgeben, wenn keine Einstellungen gespeichert sind | Client muss den Fall "nicht gesetzt" behandeln; alle Schlüssel mit Standardwerten zurückgeben |
+| `is_default`-Flag weglassen | Client kann Benutzerabsicht nicht vom Systemstandard unterscheiden |
 | Änderung der Einstellungen anderer Benutzer erlauben | Datenschutzverletzung; Eigentümerprüfung ist obligatorisch |
-| `"yes"/"no"` für Boolean-Pref akzeptieren | Inkonsistent; auf `"true"/"false"`-Strings normalisieren |
+| `"yes"/"no"` für Boolean-Einstellungen akzeptieren | Inkonsistent; auf `"true"/"false"`-Strings normalisieren |

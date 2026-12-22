@@ -7,7 +7,7 @@ Erklärt idempotente Transaktionen (reference_id), Saldo-Untergrenzenschutz und 
 
 - Benutzer können Punkte verdienen (earn) und ausgeben (spend)
 - Nur Admins können Punkte direkt anpassen (adjust: add/subtract)
-- Saldo wird über `balance_after`-Transaktionsakkumulation verwaltet
+- Saldo wird durch Fortschreiben von `balance_after` in jeder Transaktion verwaltet
 - Idempotente Transaktionen per `reference_id` (verhindert Doppelgutschriften und -abbuchungen)
 - Betragsobergrenzen (MAX_EARN_PER_TRANSACTION) verhindern betrügerische Massengutschriften
 
@@ -54,7 +54,7 @@ public function getBalance(int $userId): int
 ```
 
 Das `balance_after` der neuesten Transaktion ist der aktuelle Saldo.
-Da keine separate Saldotabelle gepflegt wird, ist die Transaktionshistorie die einzige Wahrheitsquelle (SSOT).
+Da keine separate Saldotabelle gepflegt wird, ist die Transaktionshistorie die Single Source of Truth (SSOT).
 
 ## Idempotente Transaktionen (reference_id)
 
@@ -69,7 +69,7 @@ if ($referenceId !== null) {
 ```
 
 Wenn `reference_id` bereits existiert, wird die vorhandene Transaktion zurückgegeben (200).
-Verhindert Doppelgutschriften und Doppelabbuchungen.
+Das verhindert Doppelgutschriften und Doppelabbuchungen.
 
 ## Saldoprüfung bei Punkteausgabe
 
@@ -85,7 +85,7 @@ if ($balance < $amount) {
 $balanceAfter = $balance - $amount;  // immer >= 0
 ```
 
-Saldoprüfung auf Anwendungsebene als doppelte Verteidigung mit DB-CHECK-Constraint.
+Die Saldoprüfung auf Anwendungsebene bildet zusammen mit dem CHECK-Constraint der DB eine doppelte Absicherung.
 
 ## Admin-Anpassung (adjust)
 
@@ -113,11 +113,11 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 }
 ```
 
-Verhindert Angriffe, bei denen in einer einzigen Transaktion große Mengen von Punkten unrechtmäßig vergeben werden.
+Das verhindert Angriffe, bei denen in einer einzigen Transaktion große Mengen von Punkten unrechtmäßig vergeben werden.
 
 ## Zugangskontrolle
 
-Der eigene Saldo und die eigene Historie können nur vom Eigentümer eingesehen werden. Admins können alle Benutzer einsehen und verwalten.
+Der eigene Saldo und die eigene Historie können nur vom Eigentümer eingesehen werden. Admins können die Daten aller Benutzer einsehen und verwalten.
 
 ```php
 if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
@@ -125,7 +125,7 @@ if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
 }
 ```
 
-Earn/Spend können nur auf eigene Punkte angewendet werden (man kann keine Punkte eines anderen erhöhen).
+Earn/Spend können nur auf eigene Punkte angewendet werden (man kann die Punkte anderer Benutzer nicht selbst erhöhen).
 
 ## Antwort-Beispiele
 

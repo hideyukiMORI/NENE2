@@ -4,7 +4,7 @@ Ce guide explique comment construire un système de gestion d'articles avec une 
 
 **Field Trial** : FT142
 **Version NENE2** : ^1.5
-**Sujets couverts** : machine à états avec enum, gardes de transition, vérification de propriété de l'auteur, liste publique filtrée par statut, stabilité du tri à la même seconde
+**Sujets couverts** : machine à états avec enum, gardes de transition, vérification que l'appelant est bien l'auteur, liste publique filtrée par statut, stabilité du tri à la même seconde
 
 ---
 
@@ -86,7 +86,7 @@ Transitions valides :
 
 ## Visibilité de l'auteur — brouillon caché aux autres
 
-Les non-auteurs ne peuvent pas lire les brouillons. Retourner 404 (pas 403) pour éviter de révéler que l'article existe :
+Les non-auteurs ne peuvent lire ni les brouillons ni les articles archivés. Retourner 404 (pas 403) pour éviter de révéler que l'article existe :
 
 ```php
 if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
@@ -94,7 +94,7 @@ if ($article['status'] !== 'published' && $article['author_id'] !== $actorId) {
 }
 ```
 
-Retourner 403 confirmerait que l'article existe. 404 est le bon choix pour du contenu qui n'est pas encore public.
+Retourner 403 confirmerait que l'article existe. 404 est le bon choix pour du contenu qui n'est pas public.
 
 ---
 
@@ -106,7 +106,7 @@ Quand plusieurs articles sont publiés dans la même seconde, `ORDER BY publishe
 SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC
 ```
 
-Un `id` plus élevé signifie créé plus tard, ce qui revient à trier par ordre d'insertion dans la même seconde.
+Un `id` plus élevé signifie que l'article a été créé plus tard ; cela revient donc à trier par ordre d'insertion inverse (du plus récent au plus ancien) au sein d'une même seconde.
 
 ---
 
@@ -114,7 +114,7 @@ Un `id` plus élevé signifie créé plus tard, ce qui revient à trier par ordr
 
 | Piège | Correction |
 |-------|-----------|
-| Retourner 403 pour les lectures de brouillon par des non-auteurs | Retourner 404 — empêche la révélation de l'existence du contenu |
+| Retourner 403 pour les lectures de brouillon par des non-auteurs | Retourner 404 — évite de révéler que l'article existe |
 | Autoriser la réouverture `published → draft` | `canEdit()` retourne false sauf pour `Draft` ; pas d'endpoint "dépublication" |
 | Publier un article déjà publié | `canPublish()` retourne false pour `Published` → 422 |
 | Archiver un brouillon | `canArchive()` retourne false sauf pour `Published` → 422 |

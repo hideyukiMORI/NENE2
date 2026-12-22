@@ -1,6 +1,6 @@
 # How-to : Contrôle d'accès basé sur les rôles (RBAC)
 
-Implémenter le contrôle d'accès basé sur les rôles avec les claims JWT et `BearerTokenMiddleware`.
+Ce guide montre comment implémenter le contrôle d'accès basé sur les rôles avec les claims JWT et `BearerTokenMiddleware`.
 
 ---
 
@@ -174,9 +174,9 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 // Pour POST /posts (chemin /posts) — exclu → le handler doit appeler requireAuth() manuellement.
 ```
 
-Le helper `requireAuth()` ci-dessus gère cela de manière transparente : il lit `nene2.auth.claims` depuis l'attribut middleware s'il est présent, et se replie sur l'analyse de l'en-tête `Authorization` directement sinon.
+Le helper `requireAuth()` ci-dessus gère cela de manière transparente : il lit l'attribut de requête `nene2.auth.claims` défini par le middleware s'il est présent ; sinon, il analyse directement l'en-tête `Authorization`.
 
-**Alternative** : utiliser des préfixes de chemin distincts pour éviter l'ambiguïté entièrement :
+**Alternative** : utiliser des préfixes de chemin distincts pour éviter toute ambiguïté :
 - `GET /public/posts` — pas d'auth
 - `POST /posts` — auth requise (le middleware peut protéger `/posts` sans conflit)
 
@@ -224,10 +224,10 @@ return $this->json->createEmpty(204);
 
 ## Liste de contrôle de revue de code
 
-- [ ] Le claim `role` est décodé avec `Role::tryFrom()` (pas `Role::from()` — lève une exception sur les valeurs inconnues)
-- [ ] 403 est retourné pour les permissions insuffisantes, 401 pour non authentifié (pas les deux en 401)
-- [ ] `requireRole()` appelle aussi `requireAuth()` — pas de vérifications auth dupliquées nécessaires
-- [ ] L'exclusion `BearerTokenMiddleware` est comprise : les chemins exclus ne reçoivent pas l'attribut claims
+- [ ] Le claim `role` est décodé avec `Role::tryFrom()` (pas `Role::from()`, qui lève une exception sur les valeurs inconnues)
+- [ ] 403 est retourné pour les permissions insuffisantes, 401 pour les requêtes non authentifiées (et non 401 dans les deux cas)
+- [ ] `requireRole()` appelle aussi `requireAuth()` — aucune vérification d'authentification en double n'est nécessaire
+- [ ] L'exclusion dans `BearerTokenMiddleware` est comprise : les chemins exclus ne reçoivent pas l'attribut claims
 - [ ] Les handlers sur les chemins exclus appellent `requireAuth()` avec la vérification manuelle de token
-- [ ] Les réponses 204 utilisent `createEmpty(204)` pas `create(null, 204)`
+- [ ] Les réponses 204 utilisent `createEmpty(204)`, et non `create(null, 204)`
 - [ ] La mise en cache du rôle JWT est comprise : les changements de rôle ne prennent effet qu'après l'expiration du token

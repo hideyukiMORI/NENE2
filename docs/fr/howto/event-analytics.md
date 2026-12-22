@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT51 (`NENE2-FT/statslog`) — API d'analytique d'événements avec filtrage de propriétés JSON et requêtes d'agrégation
 
-Démontre une API de suivi d'événements qui stocke des événements analytiques avec des propriétés JSON arbitraires et expose des endpoints d'agrégation pour les compteurs par jour, les ventilations par type, et les métriques d'utilisateurs uniques. Patterns clés : filtrage de propriétés `json_extract()`, regroupement de dates par `strftime()`, routes statiques avant routes paramétrisées, et IDs utilisateur de type chaîne.
+Démontre une API de suivi d'événements qui stocke des événements analytiques avec des propriétés JSON arbitraires et expose des endpoints d'agrégation pour les compteurs par jour, les ventilations par type, et les métriques d'utilisateurs uniques. Patterns clés : filtrage de propriétés avec `json_extract()`, regroupement de dates par `strftime()`, routes statiques avant routes paramétrées, et IDs utilisateur de type chaîne.
 
 ---
 
@@ -51,7 +51,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ## Ordre des routes : statiques avant paramétrisées
 
-Le routeur évalue les routes dans l'ordre d'enregistrement. Un chemin statique comme `/events/by-property` doit être enregistré **avant** le paramétrisé `/events/{id}`, sinon le segment `by-property` serait capturé comme `{id}` :
+Le routeur évalue les routes dans l'ordre d'enregistrement. Un chemin statique comme `/events/by-property` doit être enregistré **avant** la route paramétrée `/events/{id}`, sinon le segment `by-property` serait capturé comme `{id}` :
 
 ```php
 public function register(Router $router): void
@@ -69,13 +69,13 @@ public function register(Router $router): void
 }
 ```
 
-**Règle** : toujours enregistrer les segments de chemin concrets avant les segments wildcard au même niveau de profondeur.
+**Règle** : toujours enregistrer les routes à segments de chemin concrets avant les routes à segments wildcard au même niveau de profondeur.
 
 ---
 
 ## Filtrage de propriétés JSON avec `json_extract()`
 
-SQLite (≥ 3.38) et MySQL supportent `json_extract()` pour interroger dans les colonnes JSON stockées. La clé est passée comme expression JSONPath paramétrisée :
+SQLite (≥ 3.38) et MySQL prennent en charge `json_extract()` pour interroger le contenu des colonnes JSON stockées. La clé est passée comme expression JSONPath paramétrée :
 
 ```php
 $rows = $this->executor->fetchAll(
@@ -84,7 +84,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-Le préfixe JSONPath `$.` est ajouté en PHP, donc `key = "path"` devient `json_extract(properties, '$.path')`. Comme les deux arguments sont paramétrisés, il n'y a pas de risque d'injection SQL même si `$propertyKey` contient des caractères spéciaux.
+Le préfixe JSONPath `$.` est ajouté en PHP, donc `key = "path"` devient `json_extract(properties, '$.path')`. Comme les deux arguments sont paramétrés, il n'y a pas de risque d'injection SQL même si `$propertyKey` contient des caractères spéciaux.
 
 > **Limite de profondeur** : `$.path` accède au niveau supérieur. Pour l'accès imbriqué (`$.browser.name`), l'appelant passe `browser.name` comme clé. Les chemins profonds peuvent être surprenants — documenter les formes de clé supportées dans votre spec OpenAPI.
 
@@ -101,7 +101,7 @@ GROUP BY strftime('%Y-%m-%d', occurred_at)
 ORDER BY day ASC
 ```
 
-`strftime('%Y-%m-%d', ...)` tronque une chaîne datetime ISO 8601 à sa composante date. Cela fonctionne dans SQLite quand `occurred_at` est stocké en UTC (ex. `2026-05-27T09:00:00Z`). Les heures stockées avec des offsets non-UTC seront regroupées par leur chaîne brute, pas converties en heure locale — normaliser en UTC à l'écriture si la sémantique de limite de journée est importante.
+`strftime('%Y-%m-%d', ...)` tronque une chaîne datetime ISO 8601 à sa composante date. Cela fonctionne dans SQLite quand `occurred_at` est stocké en UTC (ex. `2026-05-27T09:00:00Z`). Les heures stockées avec des offsets non-UTC seront regroupées selon leur chaîne brute, sans conversion en heure locale — normaliser en UTC à l'écriture si les limites de journée ont de l'importance.
 
 ---
 
@@ -116,7 +116,7 @@ GROUP BY strftime('%Y-%m-%d', occurred_at)
 ORDER BY day ASC
 ```
 
-`COUNT(DISTINCT user_id)` retourne le nombre de valeurs `user_id` distinctes qui apparaissent dans chaque tranche. C'est une approximation des Utilisateurs Actifs Quotidiens (UAQ) quand `user_id` est un identifiant externe stable (UUID, ID d'appareil haché, etc.).
+`COUNT(DISTINCT user_id)` retourne le nombre de valeurs `user_id` distinctes qui apparaissent dans chaque tranche. C'est une approximation du nombre d'utilisateurs actifs quotidiens (DAU) quand `user_id` est un identifiant externe stable (UUID, ID d'appareil haché, etc.).
 
 ---
 
@@ -128,20 +128,20 @@ ORDER BY day ASC
 - Identifiants de chaîne opaques d'un fournisseur d'identité
 - Tokens de session anonymes avant la création de compte
 
-Comme le champ est du texte libre, la couche analytique ne se couple pas au modèle de données utilisateur. Il n'y a pas de clé étrangère `REFERENCES users(id)` — les événements peuvent être enregistrés avant ou après la création d'un compte utilisateur.
+Comme le champ est du texte libre, la couche analytique n'est pas couplée au modèle de données utilisateur. Il n'y a pas de clé étrangère `REFERENCES users(id)` — les événements peuvent être enregistrés avant ou après la création d'un compte utilisateur.
 
 ---
 
 ## Repli de plage de dates par défaut
 
-Les endpoints d'agrégation acceptent les paramètres de requête `?from=` et `?to=`. Quand omis, les valeurs par défaut couvrent une très large plage :
+Les endpoints d'agrégation acceptent les paramètres de requête `?from=` et `?to=`. Quand ils sont omis, les valeurs par défaut couvrent une très large plage :
 
 ```php
 $from = QueryStringParser::string($request, 'from') ?? '2000-01-01T00:00:00Z';
 $to   = QueryStringParser::string($request, 'to')   ?? '2100-01-01T00:00:00Z';
 ```
 
-C'est pratique pour l'usage de démonstration mais pourrait être coûteux sur un grand ensemble de données en production. En production, exiger des plages de dates explicites et plafonner la durée maximale (voir [`shift-management.md`](shift-management.md) pour un pattern de plafonnement).
+C'est pratique pour une démonstration mais pourrait être coûteux sur un grand ensemble de données en production. En production, exiger des plages de dates explicites et plafonner la durée maximale (voir [`shift-management.md`](shift-management.md) pour un pattern de plafonnement).
 
 ---
 
@@ -167,7 +167,7 @@ Trois index couvrent les trois formes principales de requête :
 - `idx_events_type` — filtre de type (`WHERE event_type = ?`)
 - `idx_events_user` — recherche d'historique utilisateur (`WHERE user_id = ?`)
 
-Les requêtes `json_extract()` sur `properties` ne sont pas supportées par les index dans SQLite sans colonne générée. Pour le filtrage de propriétés à fort volume, envisager d'ajouter une colonne générée :
+Les requêtes `json_extract()` sur `properties` ne peuvent pas utiliser d'index dans SQLite sans colonne générée. Pour le filtrage de propriétés à fort volume, envisager d'ajouter une colonne générée :
 
 ```sql
 ALTER TABLE events ADD COLUMN prop_path TEXT GENERATED ALWAYS AS (json_extract(properties, '$.path')) STORED;
@@ -186,7 +186,7 @@ $properties = isset($body['properties']) && is_array($body['properties'])
     : '{}';
 ```
 
-`is_array($body['properties'])` rejette les scalaires et tableaux JSON (qui se décoderaient en tableau PHP mais ne sont pas un objet). Stocker avec `JSON_THROW_ON_ERROR` garantit que les échecs d'encodage remontent comme exceptions plutôt que `false` silencieux.
+`is_array($body['properties'])` rejette les scalaires et tableaux JSON (qui se décoderaient en tableau PHP mais ne sont pas un objet). Stocker avec `JSON_THROW_ON_ERROR` garantit que les échecs d'encodage remontent sous forme d'exceptions plutôt que d'un `false` silencieux.
 
 À la sérialisation, les propriétés sont décodées en tableau PHP et intégrées comme objet imbriqué dans la réponse :
 
@@ -201,4 +201,4 @@ $properties = isset($body['properties']) && is_array($body['properties'])
 - [`admin-report-aggregation.md`](admin-report-aggregation.md) — patterns d'agrégation SQL pour les rapports admin
 - [`shift-management.md`](shift-management.md) — plafonnement de plage de dates, requêtes d'agrégation
 - [`pagination.md`](pagination.md) — `PaginationQueryParser` et `PaginationResponse`
-- [`iso-datetime-validation.md`](iso-datetime-validation.md) — validation round-trip ISO 8601 pour `occurred_at`
+- [`iso-datetime-validation.md`](iso-datetime-validation.md) — validation ISO 8601 par aller-retour pour `occurred_at`

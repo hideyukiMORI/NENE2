@@ -2,7 +2,7 @@
 
 > **Référence FT** : `NENE2-FT/softdelete` — Suppression douce via timestamp `deleted_at`, restauration (seules les notes soft-supprimées peuvent être restaurées), suppression permanente (seules les notes soft-supprimées peuvent être définitivement supprimées), 14 tests PASS.
 
-Ce guide montre comment implémenter trois états de suppression : actif, soft-supprimé (récupérable) et définitivement supprimé (disparu). Comparer avec `docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog) qui ajoute une vue corbeille dédiée et une purge en masse.
+Ce guide montre comment implémenter trois états d'un enregistrement : actif, soft-supprimé (récupérable) et définitivement supprimé (disparu). Comparer avec `docs/howto/soft-delete-trash-restore.md` (FT340 softdeletelog), qui ajoute une vue corbeille dédiée et une purge en masse.
 
 ## Schéma
 
@@ -95,7 +95,7 @@ POST /notes/2/restore   // la note 2 n'a jamais été supprimée
 → 404
 ```
 
-Seules les notes soft-supprimées peuvent être restaurées. Les notes actives retournent 404 lors de la restauration.
+Seules les notes soft-supprimées peuvent être restaurées. Restaurer une note active retourne 404.
 
 ```sql
 UPDATE notes SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL
@@ -158,5 +158,5 @@ Actif      Disparu (hard deleted)
 | Autoriser la suppression permanente d'une note active | Court-circuite le filet de sécurité de la suppression douce ; les données disparaissent sans fenêtre de récupération |
 | Retourner 200 lors de la restauration d'une note active | Les appelants ne peuvent pas savoir si la restauration était nécessaire ; utiliser 404 pour signaler "pas dans la corbeille" |
 | Pas d'index sur `deleted_at` | Scan complet de table pour chaque requête de liste ; `WHERE deleted_at IS NULL` est lent sans index |
-| Hard delete immédiat sur `DELETE /notes/{id}` | Aucune récupération possible ; utiliser d'abord la suppression douce |
-| Exposer `deleted_at` dans la liste active | Les clients voient le champ ; encombre visuellement les réponses ; le filtrer ou utiliser `null` |
+| Suppression physique immédiate sur `DELETE /notes/{id}` | Aucune récupération possible ; utiliser d'abord la suppression douce |
+| Exposer `deleted_at` dans la liste active | Les clients voient le champ ; il encombre visuellement les réponses ; le filtrer ou utiliser `null` |

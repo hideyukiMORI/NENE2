@@ -1,8 +1,8 @@
 # How-to: Gruppenmitglieder-Verwaltung
 
-> **FT-Referenz**: FT291 (`NENE2-FT/grouplog`) — Gruppenmitgliedschaft: MemberRole-Enum (owner/admin/member), UNIQUE(group_id, user_id), Owner-kann-nicht-entfernt-werden-Guard, Cross-Group-IDOR-Prävention, canManageMembers()/canChangeRoles()-Rollenhierarchie, VULN-A–L alle SAFE, 38 Tests / 101 Assertions bestanden.
+> **FT-Referenz**: FT291 (`NENE2-FT/grouplog`) — Gruppenmitgliedschaft: MemberRole-Enum (owner/admin/member), UNIQUE(group_id, user_id), Guard gegen das Entfernen des Owners, Cross-Group-IDOR-Prävention, canManageMembers()/canChangeRoles()-Rollenhierarchie, V-01 bis V-12 alle SAFE, 38 Tests / 101 Assertions bestanden.
 
-Diese Anleitung zeigt, wie ein Gruppenverwaltungssystem mit rollenbasierter Mitgliedschaftskontrolle aufgebaut wird — Eigentümer, Admins und Mitglieder mit abgestuften Berechtigungen.
+Diese Anleitung zeigt, wie ein Gruppenverwaltungssystem mit rollenbasierter Mitgliedschaftskontrolle aufgebaut wird — Owner, Admins und Mitglieder mit abgestuften Berechtigungen.
 
 ## Schema
 
@@ -62,9 +62,9 @@ enum MemberRole: string
 ```
 
 Rollenfähigkeiten:
-- **Owner**: kann Mitglieder hinzufügen/entfernen, Rollen ändern, kann nicht entfernt werden
+- **Owner**: kann Mitglieder hinzufügen/entfernen und Rollen ändern; kann nicht entfernt werden
 - **Admin**: kann Mitglieder hinzufügen/entfernen, kann keine Rollen ändern
-- **Member**: kann nur die Gruppe verlassen (sich selbst entfernen)
+- **Member**: kann Mitglieder auflisten und die Gruppe verlassen (sich selbst entfernen); kann andere nicht verwalten
 
 ## Actor-Auflösung
 
@@ -76,7 +76,7 @@ private function resolveActorId(ServerRequestInterface $request): int
 }
 ```
 
-Nicht-numerische Header geben 0 zurück (ungültig). Jede privilegierte Operation validiert den Actor gegen die DB, bevor sie fortfährt.
+Bei nicht-numerischen Headern gibt die Methode 0 zurück (ungültig). Jede privilegierte Operation validiert den Actor gegen die DB, bevor sie fortfährt.
 
 ## Mitgliedschaftsprüfung vor jeder Operation
 
@@ -118,7 +118,7 @@ if ($targetRole === MemberRole::Owner) {
 }
 ```
 
-Der Owner ist vor Entfernung geschützt. Eine Eigentumsübertragung würde einen dedizierten Endpunkt erfordern.
+Der Owner ist vor Entfernung geschützt. Eine Übertragung der Eigentümerschaft würde einen dedizierten Endpunkt erfordern.
 
 ## Selbstverlassen vs. Admin-Entfernung
 
@@ -130,7 +130,7 @@ if (!$isSelfLeave && !$actorRole->canManageMembers()) {
 }
 ```
 
-Mitglieder können sich selbst entfernen (Self-Leave) ohne Admin-Rechte. Das Entfernen eines anderen Benutzers erfordert `canManageMembers()`.
+Mitglieder können sich ohne Admin-Rechte selbst entfernen (Self-Leave). Das Entfernen eines anderen Benutzers erfordert `canManageMembers()`.
 
 ## Rollenänderung — Nur Owner
 
@@ -145,7 +145,7 @@ if ($role === null || $role === MemberRole::Owner) {
 }
 ```
 
-Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nicht zugewiesen werden (verhindert stille Eigentümerschaftsdiebstähle).
+Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nicht zugewiesen werden (das verhindert eine unbemerkte Übernahme der Eigentümerschaft).
 
 ---
 
@@ -153,85 +153,85 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 
 ### V-01 — IDOR: Nicht-Mitglied liest Mitgliederliste ✅ SAFE
 
-**Risk**: Nicht-Mitglied ruft `GET /groups/{id}/members` auf, um Benutzer zu enumerieren.
-**Finding**: SAFE — `findMembership(groupId, actorId) === null` → 403, bevor Daten zurückgegeben werden.
+**Risiko**: Nicht-Mitglied ruft `GET /groups/{id}/members` auf, um Benutzer zu enumerieren.
+**Befund**: SAFE — `findMembership(groupId, actorId) === null` → 403, bevor Daten zurückgegeben werden.
 
 ---
 
 ### V-02 — IDOR: Nicht-Mitglied fügt jemanden zur Gruppe hinzu ✅ SAFE
 
-**Risk**: Nicht-Mitglied ruft `POST /groups/{id}/members` auf, um Benutzer einzuschleusen.
-**Finding**: SAFE — gleiche Mitgliedschaftsprüfung; Nicht-Mitglied → 403.
+**Risiko**: Nicht-Mitglied ruft `POST /groups/{id}/members` auf, um Benutzer einzuschleusen.
+**Befund**: SAFE — gleiche Mitgliedschaftsprüfung; Nicht-Mitglied → 403.
 
 ---
 
 ### V-03 — Privilegienerweiterung: Reguläres Mitglied fügt ein anderes Mitglied hinzu ✅ SAFE
 
-**Risk**: Reguläres Mitglied (`role = 'member'`) versucht, einen neuen Benutzer hinzuzufügen.
-**Finding**: SAFE — `canManageMembers()` gibt false für `Member` zurück → 403.
+**Risiko**: Reguläres Mitglied (`role = 'member'`) versucht, einen neuen Benutzer hinzuzufügen.
+**Befund**: SAFE — `canManageMembers()` gibt false für `Member` zurück → 403.
 
 ---
 
 ### V-04 — Privilegienerweiterung: Admin befördert zum Owner ✅ SAFE
 
-**Risk**: Admin versucht, `role = 'owner'` über add-member oder change-role-Endpunkte zuzuweisen.
-**Finding**: SAFE — beide Endpunkte lehnen `MemberRole::Owner` als zulässige Rolle ab → 422.
+**Risiko**: Admin versucht, `role = 'owner'` über die add-member- oder change-role-Endpunkte zuzuweisen.
+**Befund**: SAFE — keiner der beiden Endpunkte akzeptiert `MemberRole::Owner` als zuweisbare Rolle → 422.
 
 ---
 
 ### V-05 — Privilegienerweiterung: Mitglied befördert sich selbst ✅ SAFE
 
-**Risk**: Reguläres Mitglied ruft `PUT /groups/{id}/members/{self}/role` auf.
-**Finding**: SAFE — `canChangeRoles()` gibt false für `Member` und `Admin` zurück → 403.
+**Risiko**: Reguläres Mitglied ruft `PUT /groups/{id}/members/{self}/role` auf.
+**Befund**: SAFE — `canChangeRoles()` gibt false für `Member` und `Admin` zurück → 403.
 
 ---
 
 ### V-06 — Owner-Entfernung ✅ SAFE
 
-**Risk**: Admin versucht, den Gruppen-Owner zu entfernen.
-**Finding**: SAFE — `if ($targetRole === MemberRole::Owner)` → 422.
+**Risiko**: Admin versucht, den Gruppen-Owner zu entfernen.
+**Befund**: SAFE — `if ($targetRole === MemberRole::Owner)` → 422.
 
 ---
 
 ### V-07 — Fehlende X-User-Id bei Gruppenerstellung ✅ SAFE
 
-**Risk**: Anfrage ohne `X-User-Id` erstellt Gruppe ohne gültigen Owner.
-**Finding**: SAFE — `resolveActorId()` gibt 0 bei fehlendem/ungültigem Header zurück → `findUserById(0)` gibt null zurück → 404.
+**Risiko**: Anfrage ohne `X-User-Id` erstellt Gruppe ohne gültigen Owner.
+**Befund**: SAFE — `resolveActorId()` gibt 0 bei fehlendem/ungültigem Header zurück → `findUserById(0)` gibt null zurück → 404.
 
 ---
 
 ### V-08 — Nicht-numerische X-User-Id ✅ SAFE
 
-**Risk**: Header `X-User-Id: admin` umgeht die numerische Actor-Validierung.
-**Finding**: SAFE — `is_numeric($header)` gibt false für nicht-numerische Strings zurück → gibt 0 zurück → abgelehnt.
+**Risiko**: Header `X-User-Id: admin` umgeht die numerische Actor-Validierung.
+**Befund**: SAFE — `is_numeric($header)` gibt false für nicht-numerische Strings zurück → gibt 0 zurück → abgelehnt.
 
 ---
 
 ### V-09 — SQL-Injection im Gruppennamen ✅ SAFE
 
-**Risk**: Gruppenname `'; DROP TABLE user_groups; --` löscht Daten.
-**Finding**: SAFE — alle Abfragen verwenden parametrisierte Statements. Injection-String wird wörtlich als Gruppenname gespeichert ohne Ausführung.
+**Risiko**: Gruppenname `'; DROP TABLE user_groups; --` löscht Daten.
+**Befund**: SAFE — alle Abfragen verwenden parametrisierte Statements. Injection-String wird wörtlich als Gruppenname gespeichert, ohne ausgeführt zu werden.
 
 ---
 
 ### V-10 — Cross-Group-Mitgliederoperation (IDOR) ✅ SAFE
 
-**Risk**: Owner von Gruppe A versucht, ein Mitglied aus Gruppe B zu entfernen.
-**Finding**: SAFE — `findMembership(groupId, actorId)` prüft Mitgliedschaft in der *Zielgruppe*. Owner von Gruppe A hat keine Mitgliedschaft in Gruppe B → 403.
+**Risiko**: Owner von Gruppe A versucht, ein Mitglied aus Gruppe B zu entfernen.
+**Befund**: SAFE — `findMembership(groupId, actorId)` prüft Mitgliedschaft in der *Zielgruppe*. Owner von Gruppe A hat keine Mitgliedschaft in Gruppe B → 403.
 
 ---
 
 ### V-11 — Negative Gruppen-ID ✅ SAFE
 
-**Risk**: `GET /groups/-1/members` verursacht DB-Fehler oder unerwartetes Verhalten.
-**Finding**: SAFE — `is_numeric($params['groupId']) ? (int)$params['groupId'] : 0` akzeptiert `-1` als numerisch, aber `findGroupById(-1)` gibt null zurück → 404.
+**Risiko**: `GET /groups/-1/members` verursacht DB-Fehler oder unerwartetes Verhalten.
+**Befund**: SAFE — `is_numeric($params['groupId']) ? (int)$params['groupId'] : 0` akzeptiert `-1` als numerisch, aber `findGroupById(-1)` gibt null zurück → 404.
 
 ---
 
 ### V-12 — Admin kann keine Rollen ändern ✅ SAFE
 
-**Risk**: Admin ruft `PUT /groups/{id}/members/{userId}/role` auf, um Benutzer zu befördern.
-**Finding**: SAFE — `canChangeRoles()` ist dem Owner vorbehalten → Admin erhält 403.
+**Risiko**: Admin ruft `PUT /groups/{id}/members/{userId}/role` auf, um Benutzer zu befördern.
+**Befund**: SAFE — `canChangeRoles()` ist dem Owner vorbehalten → Admin erhält 403.
 
 ---
 
@@ -250,10 +250,10 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 | V-09 | SQL-Injection im Gruppennamen | ✅ SAFE |
 | V-10 | Cross-Group-IDOR (Owner einer anderen Gruppe) | ✅ SAFE |
 | V-11 | Negative Gruppen-ID | ✅ SAFE |
-| V-12 | Admin kann keine Rollen ändern | ✅ SAFE |
+| V-12 | Privilegienerweiterung: Admin ändert Rollen | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-Mitgliedschaftsprüfung vor jeder Operation, `canManageMembers()`/`canChangeRoles()`-Rollenhierarchie und Owner-Entfernungs-Guard verhindern alle Privilegienerweiterungs- und IDOR-Vektoren.
+Mitgliedschaftsprüfung vor jeder Operation, `canManageMembers()`/`canChangeRoles()`-Rollenhierarchie und der Guard gegen das Entfernen des Owners verhindern alle Privilegienerweiterungs- und IDOR-Vektoren.
 
 ---
 
@@ -263,10 +263,10 @@ Mitgliedschaftsprüfung vor jeder Operation, `canManageMembers()`/`canChangeRole
 |---|---|
 | Keine Mitgliedschaftsprüfung vor dem Auflisten von Mitgliedern | Nicht-Mitglieder enumerieren alle Gruppenbenutzer (IDOR) |
 | `owner`-Rollenzuweisung über add-member erlauben | Jeder Admin kann still die Eigentümerschaft übernehmen |
-| `owner`-Rollenzuweisung über change-role erlauben | Gleiches — Eigentümerschaftsdiebstahl mit einer Anfrage |
+| `owner`-Rollenzuweisung über change-role erlauben | Dasselbe — Übernahme der Eigentümerschaft mit einer einzigen Anfrage |
 | `canManageMembers()`-Prüfung überspringen | Reguläre Mitglieder können jeden hinzufügen/entfernen |
-| Owner-Entfernung erlauben | Gruppe verliert ihren Verwaltungsbenutzer |
+| Owner-Entfernung erlauben | Die Gruppe verliert den Benutzer, der sie verwaltet |
 | Kein `UNIQUE(group_id, user_id)` | Gleicher Benutzer zweimal hinzugefügt; doppelte Mitgliedschaftseinträge |
-| Nur eine `is_numeric()`-Prüfung für X-User-Id | `"1.5"` besteht `is_numeric`; `(int)`-Cast + gegen DB validieren |
-| Mitgliedschaft in Actors eigener Gruppe prüfen (nicht Zielgruppe) | Cross-Group-IDOR: Owner von Gruppe A modifiziert Gruppe B |
+| Nur eine `is_numeric()`-Prüfung für X-User-Id | `"1.5"` besteht `is_numeric`; `(int)`-Cast verwenden und gegen die DB validieren |
+| Mitgliedschaft in der eigenen Gruppe des Actors prüfen (nicht in der Zielgruppe) | Cross-Group-IDOR: Owner von Gruppe A modifiziert Gruppe B |
 | Admin Rollen ändern lassen | Admin befördert sich selbst zum Owner; Rollenhierarchie-Bypass |

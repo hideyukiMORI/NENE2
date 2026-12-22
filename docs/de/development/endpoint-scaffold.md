@@ -1,33 +1,33 @@
 # Endpoint-Scaffold-Workflow
 
-Dieser Workflow stellt sicher, dass ein neuer NENE2-JSON-Endpunkt über Laufzeitcode, OpenAPI, Tests und optionale MCP-Metadaten hinweg konsistent ist.
+Dieser Workflow stellt sicher, dass ein neuer NENE2-JSON-Endpoint über Laufzeitcode, OpenAPI, Tests und optionale MCP-Metadaten hinweg konsistent ist.
 
 Er ist derzeit bewusst manuell gehalten. Das Ziel ist es, die Schritte zu klären, bevor Generatoren hinzugefügt werden.
 
 ## Position
 
-Ein Endpunkt ist erst vollständig, wenn sein Verhalten an allen relevanten Stellen sichtbar ist:
+Ein Endpoint ist erst vollständig, wenn sein Verhalten an allen relevanten Stellen sichtbar ist:
 
 - Laufzeitroute und Handler
 - OpenAPI-Pfad, Antwortschema und Beispiele
 - Laufzeit- oder Handler-Tests
-- Vertragstests über `docs/openapi/openapi.yaml`
-- MCP-Katalog-Update, wenn der Endpunkt ein Tool wird
-- Dokumentations-Update, wenn der Endpunkt Projektrichtlinien oder -workflows ändert
+- Vertragstests anhand von `docs/openapi/openapi.yaml`
+- Aktualisierung des MCP-Katalogs, wenn der Endpoint ein Tool werden soll
+- Aktualisierung der Dokumentation, wenn der Endpoint Projektrichtlinien oder -workflows ändert
 
 ## Standardverfahren
 
-1. Ein fokussiertes GitHub Issue erstellen oder wiederverwenden.
+1. Ein klar abgegrenztes GitHub Issue erstellen oder wiederverwenden.
 2. Die Laufzeitroute an der kleinsten geeigneten Handler-Grenze hinzufügen oder aktualisieren.
 3. Den OpenAPI-Pfad mit `operationId`, Beispielen, Erfolgsschema und Problem-Details-Antworten hinzufügen.
 4. Tests nahe am Verhalten hinzufügen oder aktualisieren.
-5. Zuerst fokussierte Tests ausführen, dann `docker compose run --rm app composer check`.
-6. Wenn der Endpunkt über Docker erreichbar ist, einen lokalen HTTP-Smoke-Check ausführen.
-7. `nene-origin/internal-docs/nene2/todo/current.md`, Milestone-Dokumente und MCP-Katalog nur aktualisieren, wenn die aktuelle Arbeit betroffen ist.
+5. Zuerst die gezielten Tests ausführen, dann `docker compose run --rm app composer check`.
+6. Wenn der Endpoint über Docker erreichbar ist, einen lokalen HTTP-Smoke-Check ausführen.
+7. `nene-origin/internal-docs/nene2/todo/current.md`, Milestone-Dokumente oder den MCP-Katalog nur aktualisieren, wenn der Endpoint die aktuelle Arbeit betrifft.
 
 ## Laufzeitroute
 
-Im aktuellen minimalen Runtime liegen die Beispielrouten in `RuntimeApplicationFactory`.
+In der aktuellen minimalen Laufzeit liegen die Beispielrouten in `RuntimeApplicationFactory`.
 
 Scaffold-Beispiel:
 
@@ -44,11 +44,11 @@ Zurückgegebene Antwort:
 }
 ```
 
-Dieser Endpunkt existiert zum Üben des Workflows. Mit wachsendem Funktionsumfang sollten Anwendungsendpunkte zu dünnen Handlern migrieren, die an Use-Cases delegieren.
+Dieser Endpoint dient dazu, den Workflow durchzuspielen. Mit wachsendem Funktionsumfang sollten sich Anwendungs-Endpoints zu dünnen Handlern entwickeln, die an Use-Cases delegieren. Das Muster UseCase → Repository → Handler finden Sie in `docs/development/domain-layer.md`.
 
 ### Pfadparameter
 
-Der Router speichert übereinstimmende Pfadparameter als benanntes Array unter `Router::PARAMETERS_ATTRIBUTE` — nicht als einzelne PSR-7-Request-Attribute.
+Der Router speichert die ermittelten Pfadparameter als assoziatives Array unter `Router::PARAMETERS_ATTRIBUTE` — nicht als einzelne PSR-7-Request-Attribute.
 
 ```php
 use Nene2\Routing\Router;
@@ -61,35 +61,35 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 });
 ```
 
-Ein Aufruf von `$request->getAttribute('id')` gibt `null` zurück. Immer von `Router::PARAMETERS_ATTRIBUTE` lesen.
+Ein Aufruf von `$request->getAttribute('id')` gibt `null` zurück. Lesen Sie immer aus `Router::PARAMETERS_ATTRIBUTE`. Ein vollständiges Beispiel finden Sie in `src/Example/Note/GetNoteByIdHandler.php`.
 
 ## OpenAPI-Anforderungen
 
-Jeder ausgelieferte JSON-Endpunkt muss enthalten:
+Jeder ausgelieferte JSON-Endpoint sollte Folgendes enthalten:
 
 - eine stabile `operationId`
-- eine kurze Zusammenfassung und sichere Beschreibung
+- eine kurze Zusammenfassung und eine unbedenkliche Beschreibung
 - `200`-Antwortschema und `ok`-Beispiel
 - geeignete Problem-Details-Antworten (`401`, `413`, `500` usw.)
-- Sicherheitsanforderungen nur wenn entsprechende Middleware existiert
+- Sicherheitsanforderungen nur, wenn entsprechende Middleware existiert
 
-Laufzeit-Vertragstests lesen automatisch `docs/openapi/openapi.yaml` und validieren dokumentierte `200`-Beispiele für JSON-Endpunkte.
+Laufzeit-Vertragstests lesen automatisch `docs/openapi/openapi.yaml` und validieren dokumentierte `200`-Beispiele für JSON-Endpoints.
 
 ## Testanforderungen
 
-Zuerst die am engsten gefasste sinnvolle Prüfung verwenden:
+Verwenden Sie zuerst die am engsten gefassten sinnvollen Prüfungen:
 
 ```bash
 docker compose run --rm app vendor/bin/phpunit tests/HttpRuntimeTest.php tests/OpenApi/RuntimeContractTest.php
 ```
 
-Dann die vollständige Backend-Prüfung ausführen:
+Führen Sie dann die vollständige Backend-Prüfung aus:
 
 ```bash
 docker compose run --rm app composer check
 ```
 
-Für über Docker bereitgestellte Endpunkte einen lokalen Smoke-Check ausführen:
+Führen Sie für Endpoints, die über Docker bereitgestellt werden, einen lokalen Smoke-Check aus:
 
 ```bash
 curl -i http://localhost:8200/examples/ping
@@ -97,25 +97,25 @@ curl -i http://localhost:8200/examples/ping
 
 ## Beziehung zu MCP
 
-Wenn ein neuer Endpunkt ein MCP-Tool wird:
+Wenn ein neuer Endpoint ein MCP-Tool werden soll:
 
 1. Zuerst die OpenAPI-Operation hinzufügen.
-2. Einen Read-only-Eintrag in `docs/mcp/tools.json` nur hinzufügen, wenn das Tool die öffentliche API-Grenze sicher aufrufen kann.
+2. Einen Eintrag für ein Read-only-Tool in `docs/mcp/tools.json` nur hinzufügen, wenn das Tool die öffentliche API-Grenze sicher aufrufen kann.
 3. `docker compose run --rm app composer mcp` ausführen.
-4. Mutations-, Admin- und destruktive Tools bleiben außerhalb des Geltungsbereichs, bis Authentifizierungs-, Autorisierungs- und Audit-Verhalten dokumentiert und implementiert sind.
+4. Schreibende, administrative und destruktive Tools ausklammern, bis das Verhalten für Authentifizierung, Autorisierung und Audit dokumentiert und implementiert ist.
 
 ## Nicht-Ziele
 
-- Endpunkt-Dateien automatisch generieren, bevor sich der manuelle Workflow als nützlich erwiesen hat.
-- Routenverhalten mit magischer Controller-Erkennung verstecken.
-- Den MCP-Katalog standardmäßig für alle Endpunkte aktualisieren.
-- Laufzeit-OpenAPI-Validierung erfordern, bevor Routen- und Schema-Muster stabil sind.
+- Endpoint-Dateien automatisch generieren, bevor sich der manuelle Workflow als nützlich erwiesen hat.
+- Routenverhalten hinter magischer Controller-Erkennung verbergen.
+- Den MCP-Katalog standardmäßig für jeden Endpoint aktualisieren.
+- OpenAPI-Validierung zur Laufzeit voraussetzen, bevor Routen- und Schema-Muster stabil sind.
 
 ## Verwandte Dokumentation
 
-- Runtime: `src/Http/RuntimeApplicationFactory.php`
+- Laufzeit: `src/Http/RuntimeApplicationFactory.php`
 - OpenAPI: `docs/openapi/openapi.yaml`
 - Laufzeit-Vertragstests: `tests/OpenApi/RuntimeContractTest.php`
-- Anforderungsvalidierungsrichtlinie: `docs/development/request-validation.md`
+- Richtlinie zur Request-Validierung: `docs/development/request-validation.md`
 - Domain-Layer-Richtlinie: `docs/development/domain-layer.md`
 - MCP-Tool-Richtlinie: `docs/integrations/mcp-tools.md`

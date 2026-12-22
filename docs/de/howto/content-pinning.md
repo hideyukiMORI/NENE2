@@ -7,7 +7,7 @@ Erläutert geordnetes Anheften, Obergrenzenverwaltung, idempotentes Hinzufügen 
 
 - Benutzer heften Artikel an (max. 10)
 - `position`-Spalte für Reihenfolgeverwaltung (beginnt bei 1)
-- Idempotentes Hinzufügen (200 bei bestehend, 201 bei neu)
+- Idempotentes Hinzufügen (200, wenn bereits vorhanden, 201, wenn neu)
 - Nach dem Ablösen wird `position` automatisch reindexiert
 - Reihenfolge kann über `PUT /pins/order` beliebig geändert werden
 
@@ -16,8 +16,8 @@ Erläutert geordnetes Anheften, Obergrenzenverwaltung, idempotentes Hinzufügen 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
 | `POST` | `/pins` | Artikel anheften (idempotent) |
-| `DELETE` | `/pins/{articleId}` | Ablösen |
-| `GET` | `/pins` | Angeheftete Liste (geordnet) |
+| `DELETE` | `/pins/{articleId}` | Anheftung lösen |
+| `GET` | `/pins` | Liste der angehefteten Artikel (geordnet) |
 | `PUT` | `/pins/order` | Reihenfolge ändern |
 
 ## Datenbankdesign
@@ -50,7 +50,7 @@ public function pin(int $userId, int $articleId, string $now): bool
 }
 ```
 
-Rückgabewert `true` → 201 Created, `false` → 200 OK (Aufrufer entscheidet den Status).
+Rückgabewert `true` → 201 Created, `false` → 200 OK (der Aufrufer bestimmt den Status).
 
 ## Positions-Reindexierung nach dem Ablösen
 
@@ -68,7 +68,7 @@ public function unpin(int $userId, int $articleId): bool
 }
 ```
 
-Verhindert Lücken in der Positionsabfolge durch automatische Reindexierung.
+Die automatische Reindexierung verhindert Lücken in der Positionsabfolge.
 
 ## Obergrenzprüfung
 
@@ -109,7 +109,7 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 }
 ```
 
-Wenn `article_ids` nicht exakt mit der aktuellen Anheftungsliste (ungeordnet) übereinstimmt → 422.
+Wenn `article_ids` nicht exakt mit der aktuellen Anheftungsliste übereinstimmt (unabhängig von der Reihenfolge) → 422.
 Es werden nur Reihenfolgeänderungen akzeptiert, keine Hinzufügungen oder Löschungen.
 
 ## GET /pins-Antwort
@@ -124,7 +124,7 @@ Es werden nur Reihenfolgeänderungen akzeptiert, keine Hinzufügungen oder Lösc
 }
 ```
 
-Sortiert nach `position` aufsteigend. Per `ORDER BY p.position ASC` über JOIN abgerufen.
+Sortiert nach `position` aufsteigend. Abgerufen per JOIN mit `ORDER BY p.position ASC`.
 
 ## Oberlimit aufheben (Ablösen ermöglicht neues Anheften)
 
@@ -132,4 +132,4 @@ Sortiert nach `position` aufsteigend. Per `ORDER BY p.position ASC` über JOIN a
 10 angeheftet → DELETE /pins/{id} → 9 → POST /pins ermöglicht Hinzufügen
 ```
 
-Das Limit wird dynamisch anhand der aktuellen Anzahl bewertet, sodass direkt nach dem Ablösen neu angeheftet werden kann.
+Das Limit wird dynamisch anhand der aktuellen Anzahl geprüft, sodass direkt nach dem Ablösen neu angeheftet werden kann.

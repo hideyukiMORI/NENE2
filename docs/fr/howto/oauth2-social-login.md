@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Ce guide explique comment implémenter une connexion sociale via le flux Authorization Code OAuth2 avec NENE2. Inclut la prévention CSRF (paramètre state), la prévention du replay de code, la révocation de session et un test d'attaque cracker (ATK-01〜12).
+Ce guide explique comment implémenter une connexion sociale via le flux Authorization Code OAuth2 avec NENE2. Il couvre la prévention CSRF (paramètre state), la prévention du replay de code, la révocation de session et un test d'attaque cracker (ATK-01 à ATK-12).
 
 ---
 
@@ -44,7 +44,7 @@ CREATE TABLE used_oauth_codes (
 );
 ```
 
-`oauth_states.used_at` et `used_oauth_codes` sont le cœur de la **prévention CSRF et du replay de code**.
+`oauth_states.used_at` et `used_oauth_codes` sont le cœur de la **prévention des attaques CSRF et du replay de code**.
 
 ---
 
@@ -86,7 +86,7 @@ Client                 Serveur                  Fournisseur OAuth
 
 ### Prévention CSRF (paramètre state)
 
-Le callback OAuth2 arrive via les paramètres URL, permettant à un attaquant de rediriger une victime vers une URL de callback malveillante (CSRF). Prévention avec `state` :
+Le callback OAuth2 arrive via les paramètres d'URL, ce qui permet à un attaquant de rediriger une victime vers une URL de callback malveillante (CSRF). Prévention avec `state` :
 
 1. Générer un state aléatoire dans `/auth/oauth/start` et le stocker en DB
 2. Vérifier le state dans le callback
@@ -112,7 +112,7 @@ $this->repo->markCodeUsed($code, $now);
 
 ### Ordre de consommation state et code
 
-Vérification state → vérification code → **interroger le fournisseur → marquer state et code comme utilisés simultanément**. Si le fournisseur échoue, ni le state ni le code ne sont consommés (possibilité de réessayer).
+Vérification state → vérification code → **interroger le fournisseur → marquer simultanément state et code comme utilisés**. Si le fournisseur échoue, ni le state ni le code ne sont consommés (possibilité de réessayer).
 
 ### Authentification par token Bearer
 
@@ -166,16 +166,16 @@ public function isStateValid(string $state, string $now): bool
 
 | # | Scénario d'attaque | Contre-mesure | Statut attendu |
 |---|---|---|---|
-| ATK-01 | CSRF : paramètre state manquant | Validation required | 422 |
+| ATK-01 | CSRF : paramètre state manquant | Validation du champ requis | 422 |
 | ATK-02 | CSRF : valeur state falsifiée | Vérification DB → state inconnu rejeté | 400 |
 | ATK-03 | Réutilisation d'un state utilisé | Après enregistrement `used_at`, non réutilisable | 400 |
 | ATK-04 | Réutilisation d'un state légitime intercepté | Expiration immédiate après 1 utilisation | 400 |
 | ATK-05 | Replay du code d'autorisation | Enregistrement dans `used_oauth_codes` | 400 |
-| ATK-06 | Code d'autorisation invalide | Le mock fournisseur retourne null | 401 |
-| ATK-07 | Injection de redirect ouvert | start n'accepte pas redirect_uri | auth_url sans domaine malveillant |
+| ATK-06 | Code d'autorisation invalide | Le mock du fournisseur retourne null | 401 |
+| ATK-07 | Injection de redirection ouverte | start n'accepte pas redirect_uri | auth_url sans domaine malveillant |
 | ATK-08 | Réutilisation de session après déconnexion | `revoked_at` défini → findSession échoue | 401 |
 | ATK-09 | Token de session invalide | Vérification DB → token non enregistré rejeté | 401 |
-| ATK-10 | Accès à /me sans authentification | Bearer non défini → 401 | 401 |
+| ATK-10 | Accès à /me sans authentification | Bearer absent → 401 | 401 |
 | ATK-11 | Injection SQL dans le paramètre state | Neutralisé par prepared statement | 400/422 |
 | ATK-12 | /me avec session d'un autre utilisateur | Le token est lié à user_id | user.id différent |
 
@@ -190,7 +190,7 @@ tests/
     AttackTest.php  — 12 tests d'attaque cracker (ATK-01〜12)
 ```
 
-Total 22 tests / 36 assertions.
+Total : 22 tests / 36 assertions.
 
 ---
 

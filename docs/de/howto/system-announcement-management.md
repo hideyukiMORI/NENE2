@@ -1,7 +1,7 @@
 # So bauen Sie ein Systemankündigungs-Management
 
-> **Muster bewiesen durch FT190 announcelog** — Zeitbasierte Systemankündigungen mit
-> Admin-Key-Authentifizierung, Pro-Benutzer-Ausblendung und Prioritätssortierung. 38 Tests / 93 Assertions PASS.
+> **Muster erprobt in FT190 announcelog** — Zeitbasierte Systemankündigungen mit
+> Admin-Key-Authentifizierung, Ausblendung pro Benutzer und Sortierung nach Priorität. 38 Tests / 93 Assertions PASS.
 
 ---
 
@@ -9,9 +9,9 @@
 
 Eine Systemankündigungs-API zum Verbreiten von Wartungshinweisen, Feature-Updates und Warnmeldungen:
 
-1. **Erstellen/Aktualisieren/Löschen** — Nur-Admin-Operationen via zeitkonstantem Key-Vergleich
-2. **Aktive auflisten** — nach UTC-Zeit über `starts_at` / `ends_at` gefiltert
-3. **Ausblenden** — Pro-Benutzer-Opt-out, persistent als idempotentes UPSERT
+1. **Erstellen/Aktualisieren/Löschen** — nur für Admins, geschützt durch einen zeitkonstanten Key-Vergleich
+2. **Aktive auflisten** — nach `starts_at` / `ends_at` gefiltert, verglichen in UTC
+3. **Ausblenden** — Opt-out pro Benutzer, per idempotentem UPSERT gespeichert
 
 ---
 
@@ -73,11 +73,11 @@ private function isAdmin(ServerRequestInterface $request): bool
 ```
 
 **Warum nicht `===`:** Ein Zeichenkettenvergleich bricht beim ersten abweichenden Zeichen ab. Ein Angreifer kann
-Timing-Unterschiede messen, um Teil-Präfix-Übereinstimmungen zu finden, dann Zeichen für Zeichen
-brute-forcen. `hash_equals()` benötigt unabhängig davon, wo der Mismatch ist, konstante Zeit.
+Timing-Unterschiede messen, um übereinstimmende Präfixe zu finden, und den Key dann Zeichen für Zeichen
+per Brute-Force ermitteln. `hash_equals()` benötigt konstante Zeit, unabhängig davon, an welcher Stelle die Abweichung liegt.
 
 **Fail-Closed:** Eine leere `adminKey`-Konfiguration gibt immer `false` zurück — es gibt keinen
-versehentlichen „offenen Admin"-Modus.
+versehentlichen „offenen Admin“-Modus.
 
 ---
 
@@ -92,7 +92,7 @@ WHERE starts_at <= :now AND ends_at > :now
 ORDER BY priority DESC, id DESC
 ```
 
-ISO-8601-Zeichenketten in UTC sortieren lexikografisch korrekt — `'2025-06-01T...' > '2025-05-01T...'`.
+ISO-8601-Zeichenketten in UTC lassen sich lexikografisch korrekt sortieren — `'2025-06-01T...' > '2025-05-01T...'`.
 Stets UTC in der Datenbank verwenden.
 
 Die Bedingung `ends_at > :now` (striktes Größer-als) bedeutet, dass eine Ankündigung genau bei `ends_at` abläuft,
@@ -110,7 +110,7 @@ ON CONFLICT(user_id, announcement_id) DO NOTHING
 ```
 
 Ruft ein Benutzer `POST /announcements/5/dismiss` zweimal auf, ist das unbedenklich — der zweite Aufruf
-gelingt stillschweigend. Der Client muss nie zuerst prüfen.
+gelingt stillschweigend. Der Client muss nie vorab prüfen.
 
 ---
 
@@ -144,8 +144,8 @@ if ($body['ends_at'] <= $body['starts_at']) {
 }
 ```
 
-Eine Ankündigung mit `ends_at <= starts_at` ist unmittelbar nach der Erstellung unsichtbar —
-validieren und ablehnen anstatt stillschweigend fehlerhafte Daten zu akzeptieren.
+Eine Ankündigung mit `ends_at <= starts_at` ist nie sichtbar, auch nicht unmittelbar nach der Erstellung —
+also validieren und ablehnen, anstatt fehlerhafte Daten stillschweigend zu akzeptieren.
 
 ---
 
@@ -158,7 +158,7 @@ validieren und ablehnen anstatt stillschweigend fehlerhafte Daten zu akzeptieren
 | Erfolgreich gelöscht | 200 | `{deleted: true}` |
 | Aktive auflisten | 200 | `{data: [...], total: N}` |
 | Ausblenden | 200 | `{dismissed: true}` |
-| Admin-Key fehlend/falsch | 401 | `{error: "Admin key required."}` |
+| Admin-Key fehlt oder ist falsch | 401 | `{error: "Admin key required."}` |
 | Nicht gefunden | 404 | `{error: "Announcement not found."}` |
 | Validierung fehlgeschlagen | 422 | `{error: "..."}` |
 

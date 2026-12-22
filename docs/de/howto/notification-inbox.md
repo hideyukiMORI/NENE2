@@ -1,19 +1,19 @@
 # How-to: Benachrichtigungs-Posteingang-API
 
-> **FT-Referenz**: FT271 (`NENE2-FT/notificationlog`) — Benachrichtigungs-Posteingang: Benachrichtigungserstellung mit Typ-Allowlist, IDOR-Schutz pro Benutzer (404 nicht 403), Admin-Fail-Closed-Muster, Bulk-Als-Gelesen-Markieren, is_read-Idempotenz, Paginierungs-Begrenzung mit PDO::PARAM_INT-Bindung, 31 Tests / 98 Assertions PASS.
+> **FT-Referenz**: FT271 (`NENE2-FT/notificationlog`) — Benachrichtigungs-Posteingang: Benachrichtigungserstellung mit Typ-Allowlist, IDOR-Schutz pro Benutzer (404, nicht 403), Admin-Fail-Closed-Muster, gesammeltes Markieren als gelesen, is_read-Idempotenz, Begrenzung der Paginierungswerte mit PDO::PARAM_INT-Bindung, 31 Tests / 98 Assertions PASS.
 >
-> Ebenfalls validiert in FT222 (`NENE2-FT/notificationlog`) — VULN-Bewertung zum gleichen Muster.
+> Ebenfalls validiert in FT222 (`NENE2-FT/notificationlog`) — VULN-Bewertung desselben Musters.
 
-Diese Anleitung zeigt, wie ein Benachrichtigungs-Posteingang-System mit typenbasierter Allowlist für Push-Benachrichtigungen, IDOR-Schutz pro Benutzer und Bulk-Als-Gelesen-Markieren mit NENE2 aufgebaut wird.
+Diese Anleitung zeigt, wie ein Benachrichtigungs-Posteingang-System mit Typ-Allowlist für Benachrichtigungen, IDOR-Schutz pro Benutzer und gesammeltem Markieren als gelesen mit NENE2 aufgebaut wird.
 
 ## Funktionen
 
-- Nur-Admin-Benachrichtigungserstellung mit Typ-Allowlist
+- Erstellung von Benachrichtigungen nur durch Admins, mit Typ-Allowlist
 - IDOR-Schutz pro Benutzer: Benutzer sehen nur ihre eigenen Benachrichtigungen (404 bei unberechtigtem Zugriff)
-- Einzel- und Bulk-Als-Gelesen-Markieren mit Eigentumsverifizierung
-- Ungelesen-Anzahl bei jeder Auflistung zurückgegeben
+- Einzelnes und gesammeltes Markieren als gelesen mit Eigentumsprüfung
+- Anzahl der ungelesenen Benachrichtigungen bei jeder Auflistung zurückgegeben
 - Optionaler Nur-Ungelesen-Filter und Paginierung
-- Admin Fail-Closed
+- Fail-Closed-Admin-Prüfung (kein Admin-Zugriff, wenn der Key nicht konfiguriert ist)
 
 ## Schema
 
@@ -39,13 +39,13 @@ Keine separate `users`-Tabelle — die API vertraut dem `X-User-Id`-Header (in d
 | Methode | Pfad | Auth | Beschreibung |
 |--------|------|------|-------------|
 | `POST` | `/notifications` | Admin | Benachrichtigung für einen Benutzer erstellen |
-| `GET` | `/users/{userId}/notifications` | Eigener / Admin | Benachrichtigungen auflisten |
-| `POST` | `/notifications/{id}/read` | Eigener / Admin | Eine Benachrichtigung als gelesen markieren |
-| `POST` | `/users/{userId}/notifications/read-all` | Eigener / Admin | Alle als gelesen markieren |
+| `GET` | `/users/{userId}/notifications` | Eigener Benutzer / Admin | Benachrichtigungen auflisten |
+| `POST` | `/notifications/{id}/read` | Eigener Benutzer / Admin | Eine Benachrichtigung als gelesen markieren |
+| `POST` | `/users/{userId}/notifications/read-all` | Eigener Benutzer / Admin | Alle als gelesen markieren |
 
 ## Typ-Allowlist
 
-Freitext-Typ-Strings werden abgelehnt, um Injection- und Enumeration-Angriffe zu verhindern:
+Freitext-Typ-Strings werden abgelehnt, um Injection- und Enumerationsangriffe zu verhindern:
 
 ```php
 public const array ALLOWED_TYPES = [
@@ -69,7 +69,7 @@ if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
 
 ## IDOR-Schutz
 
-Benutzer können nur ihre eigenen Benachrichtigungen lesen. Ein 404 (nicht 403) wird bei unberechtigtem Zugriff zurückgegeben, um Benutzer-ID-Enumeration zu verhindern:
+Benutzer können nur ihre eigenen Benachrichtigungen lesen. Bei unberechtigtem Zugriff wird 404 (nicht 403) zurückgegeben, um Benutzer-ID-Enumeration zu verhindern:
 
 ```php
 private function isSelfOrAdmin(ServerRequestInterface $req, int $ownerId): bool
@@ -82,7 +82,7 @@ private function isSelfOrAdmin(ServerRequestInterface $req, int $ownerId): bool
 }
 ```
 
-Als-Gelesen-Markieren verifiziert auch die Eigentümerschaft vor der Aktion:
+Auch beim Markieren als gelesen wird zuerst die Eigentümerschaft geprüft:
 
 ```php
 // POST /notifications/{id}/read Handler
@@ -142,15 +142,15 @@ public function markAsRead(int $id): string
 }
 ```
 
-Der Routen-Handler gibt 200 sowohl für `ok` als auch für `already_read` zurück — wodurch der Endpunkt mehrfach ohne Nebenwirkungen aufrufbar ist.
+Der Routen-Handler gibt 200 sowohl für `ok` als auch für `already_read` zurück — sodass der Endpunkt mehrfach ohne zusätzliche Nebenwirkungen aufgerufen werden kann.
 
 ## Sicherheitsmuster
 
 | Muster | Implementierung |
 |---------|----------------|
 | **Typ-Allowlist** | `in_array($type, ALLOWED_TYPES, true)` — strenge Übereinstimmung |
-| **IDOR → 404** | 404 (nicht 403) zurückgeben, um Benutzer-/Benachrichtigungs-Existenz zu verbergen |
-| **Eigentumsverifizierung** | Benachrichtigung abrufen, `user_id` prüfen bevor als gelesen markiert wird |
+| **IDOR → 404** | 404 (nicht 403) zurückgeben, um die Existenz von Benutzern und Benachrichtigungen zu verbergen |
+| **Eigentumsverifizierung** | Benachrichtigung abrufen, `user_id` prüfen, bevor sie als gelesen markiert wird |
 | **Admin Fail-Closed** | `if ($this->adminKey === '') return false;` |
 | **`ctype_digit()`** | Pfadparameter-ID-Validierung — ReDoS-sicher |
 | **Paginierungs-Begrenzung** | `max(1, min(100, $limit))` + `PDO::PARAM_INT`-Bindung |
@@ -162,9 +162,9 @@ Der Routen-Handler gibt 200 sowohl für `ok` als auch für `already_read` zurüc
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Freiform-`type`-String akzeptieren | Unvalidierte Typen verschmutzen den Posteingang; keine Möglichkeit, nach sinnvollen Kategorien zu filtern |
+| Beliebigen `type`-String akzeptieren | Unvalidierte Typen verschmutzen den Posteingang; keine Möglichkeit, nach sinnvollen Kategorien zu filtern |
 | 403 bei unberechtigtem Benachrichtigungszugriff zurückgeben | Offenbart, ob die Benachrichtigung oder der Benutzer existiert — IDOR-Informationsleck |
 | 404 von Als-Gelesen-Markieren vor der Eigentumsüberprüfung zurückgeben | Ein Angreifer erfährt, dass die Benachrichtigung existiert und jemandem gehört |
 | Leeres `adminKey` als "Admin erlaubt" interpretieren | Fail-Open; jede Anfrage wird zum Admin, wenn kein Key konfiguriert ist |
-| Dem rohen `limit` aus dem Query-String vertrauen | Eine Anfrage mit `limit=999999` verursacht vollständigen Tabellenscan |
+| Dem rohen `limit` aus dem Query-String vertrauen | Eine Anfrage mit `limit=999999` verursacht einen vollständigen Tabellenscan |
 | String-Interpolation in LIMIT/OFFSET verwenden | `"LIMIT {$limit}"` mit unvalidierter Eingabe ermöglicht SQL-Injection |

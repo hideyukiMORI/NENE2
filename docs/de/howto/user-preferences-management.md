@@ -1,12 +1,12 @@
 # Benutzereinstellungen-Verwaltung
 
 Implementierungsanleitung für die Verwaltung von Benutzereinstellungen (Preferences).
-Einstellungswerte können für einen vordefinierten Schlüsselsatz mit typisierter Validierung gespeichert, aktualisiert und zurückgesetzt werden.
+Einstellungswerte können für einen vordefinierten Schlüsselsatz mit Typvalidierung gespeichert, aktualisiert und zurückgesetzt werden.
 
 ## Überblick
 
 - Einstellungsschlüssel werden per Enum verwaltet (unbekannte Schlüssel → 422)
-- Werte werden pro Schlüssel typvalidiert
+- Der Typ jedes Werts wird pro Schlüssel validiert
 - Änderung fremder Einstellungen → 403 (Eigentümerschaftsprüfung)
 - Nicht gesetzte Schlüssel geben den Standardwert zurück (`is_default: true`)
 - DELETE setzt auf Standardwert zurück
@@ -15,9 +15,9 @@ Einstellungswerte können für einen vordefinierten Schlüsselsatz mit typisiert
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
-| `GET` | `/users/{id}/preferences` | Einstellungsliste abrufen (alle Schlüssel, inkl. Standards) |
+| `GET` | `/users/{id}/preferences` | Einstellungsliste abrufen (alle Schlüssel, inkl. Standardwerten) |
 | `PUT` | `/users/{id}/preferences/{key}` | Einstellungswert aktualisieren (Upsert) |
-| `DELETE` | `/users/{id}/preferences/{key}` | Einstellung zurücksetzen (auf Standard) |
+| `DELETE` | `/users/{id}/preferences/{key}` | Einstellung zurücksetzen (auf den Standardwert) |
 
 ## Datenbankdesign
 
@@ -34,7 +34,7 @@ CREATE TABLE user_preferences (
 ```
 
 Werte werden immer als `TEXT` gespeichert. Die Typinterpretation erfolgt auf Client-Seite
-(`items_per_page: "20"` → Frontend macht `parseInt()`).
+(`items_per_page: "20"` → das Frontend ruft `parseInt()` auf).
 
 ## Einstellungsschlüssel-Enum
 
@@ -107,7 +107,7 @@ public function upsertPreference(int $userId, string $key, string $value, string
 }
 ```
 
-In Kombination mit dem UNIQUE(user_id, pref_key)-Constraint wird 1 Zeile pro Benutzer pro Schlüssel garantiert.
+In Kombination mit dem UNIQUE(user_id, pref_key)-Constraint wird genau eine Zeile pro Benutzer und Schlüssel garantiert.
 
 ## Eigentümerschaftsprüfung (IDOR-Prävention)
 
@@ -133,7 +133,7 @@ return $this->responseFactory->create([
 ], 200);
 ```
 
-Auch wenn noch nicht gesetzt (erster DELETE), wird 200 zurückgegeben (Idempotenz).
+Auch wenn die Einstellung noch nicht gesetzt ist (erster DELETE), wird 200 zurückgegeben (Idempotenz).
 
 ## Antwort bei unbekanntem Schlüssel
 
@@ -144,11 +144,11 @@ Auch wenn noch nicht gesetzt (erster DELETE), wird 200 zurückgegeben (Idempoten
 }
 ```
 
-Die Rückgabe der gültigen Schlüsselliste erhöht die Selbsterklärungsfähigkeit der API.
+Die Rückgabe der gültigen Schlüsselliste macht die API selbsterklärender.
 
 ## Erweiterungsmuster
 
 - **Kategorisierung**: `PreferenceCategory`-Enum hinzufügen und nach UI, Benachrichtigungen, Anzeige etc. gruppieren
-- **Benutzertypspezifische Standards**: `defaultValue(UserType $type)` für bedingte Verzweigung
+- **Benutzertypspezifische Standardwerte**: `defaultValue(UserType $type)` zur Fallunterscheidung
 - **Audit-Log**: `updated_at` + Änderungshistorie-Tabelle zur Verfolgung von Einstellungsänderungen
 - **Batch-Update**: `PATCH /users/{id}/preferences` zur gleichzeitigen Aktualisierung mehrerer Einstellungen

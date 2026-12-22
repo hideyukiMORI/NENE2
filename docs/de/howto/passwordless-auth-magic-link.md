@@ -1,10 +1,10 @@
 # Passwortlose Authentifizierung (Magic Link)
 
-Implementierungsanleitung für passwortlose Authentifizierung (Magic Link). Beschreibt sichere Designmuster für ein Einmalig-Link-System, das allein mit einer E-Mail-Adresse authentifiziert.
+Implementierungsanleitung für passwortlose Authentifizierung (Magic Link). Beschreibt sichere Designmuster für ein System mit Einmal-Links, bei dem zur Authentifizierung allein die E-Mail-Adresse genügt.
 
 ## Übersicht
 
-Magic-Link-Authentifizierung funktioniert mit folgendem Ablauf:
+Magic-Link-Authentifizierung läuft wie folgt ab:
 
 1. Benutzer sendet E-Mail-Adresse
 2. Server generiert ein Einmal-Token (Magic Link) und sendet es per E-Mail
@@ -18,7 +18,7 @@ Magic-Link-Authentifizierung funktioniert mit folgendem Ablauf:
 | `POST` | `/auth/request` | E-Mail-Adresse angeben → Magic Link generieren (immer 202) |
 | `POST` | `/auth/verify` | Magic-Link-Token verifizieren → Session-Token ausstellen |
 | `POST` | `/auth/logout` | Session ungültig machen (immer 204) |
-| `GET` | `/me` | Authentifizierte Benutzerinformationen abrufen |
+| `GET` | `/me` | Informationen zum authentifizierten Benutzer abrufen |
 
 ## Datenbankdesign
 
@@ -63,7 +63,7 @@ $tokenHash = hash('sha256', $rawToken);
 // rawToken wird nur per E-Mail gesendet (Sicherheit bei DB-Kompromiss)
 ```
 
-Selbst wenn die DB kompromittiert wird, können Token aus den Hashes nicht wiederhergestellt werden. Gleiches Prinzip wie Passwort-Hashing.
+Selbst wenn die DB kompromittiert wird, lassen sich die Token nicht aus den Hashes rekonstruieren. Gleiches Prinzip wie Passwort-Hashing.
 
 ### Benutzer-Enumerations-Prävention
 
@@ -91,7 +91,7 @@ if ($link['used_at'] !== null) {
 }
 ```
 
-Verhindert, dass bekannt wird, ob ein abgelaufenes Token „verwendet" wurde (verhindert Timing-Informationsleck).
+So lässt sich nicht erkennen, ob ein abgelaufenes Token bereits „verwendet“ wurde (verhindert ein Informationsleck über das Timing).
 
 ### Einmalige Verwendung (Replay-Angriffs-Prävention)
 
@@ -148,7 +148,7 @@ private function extractBearerToken(ServerRequestInterface $request): string
 }
 ```
 
-`X-User-Id`-Header nicht für Authentifizierung verwenden. Nur `Authorization: Bearer <token>`.
+Den `X-User-Id`-Header nicht zur Authentifizierung verwenden, sondern nur `Authorization: Bearer <token>`.
 
 ## Automatische Neubenutzererstellung
 
@@ -164,7 +164,7 @@ public function findOrCreateUser(string $email, string $now): int
 }
 ```
 
-Benutzer werden beim ersten Login automatisch erstellt. Eigenschaft der passwortlosen Authentifizierung.
+Benutzer werden beim ersten Login automatisch erstellt. Das ist ein Merkmal der passwortlosen Authentifizierung.
 
 ## Magic-Link-Ablaufzeiten
 
@@ -182,4 +182,4 @@ $sessionExpiresAt = date('c', time() + 86400);  // session: 24h
   In der Produktion per SMTP an die E-Mail-Adresse des Benutzers senden und aus der Antwort entfernen.
 - **Rate Limiting**: Anfragen an `/auth/request` nach IP / E-Mail begrenzen.
 - **Ungültigmachung alter unbenutzter Links**: Bei mehrmaligem Aufrufen von `/auth/request` mit derselben E-Mail erwägen, alte unbenutzte Links explizit ungültig zu machen.
-- **HTTPS erforderlich**: Magic-Link-Token befinden sich in URL-Parametern, daher ist HTTPS Pflicht (Man-in-the-Middle-Angriffs-Prävention).
+- **HTTPS erforderlich**: Magic-Link-Token befinden sich in URL-Parametern, daher ist HTTPS Pflicht (Schutz vor Man-in-the-Middle-Angriffen).

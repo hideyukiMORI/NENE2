@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT43 (`NENE2-FT/shiftlog`) — Mitarbeiter-Dienstplan-API
 > **VULN**: FT225 — Sicherheits- und Schwachstellenbewertung (V-01 bis V-12)
 
-Demonstriert eine Mitarbeiter-Dienstplan-API mit Überschneidungserkennung, transaktionsgebundenen
+Diese Anleitung demonstriert eine Mitarbeiter-Dienstplan-API mit Überschneidungserkennung, transaktionsgebundenen
 Prüfungen, ISO-8601-Datumsvergleichen und benutzerdefinierten Exception-Handlern für Domänenfehler.
 Der VULN-Abschnitt bewertet systematisch jede Angriffsfläche und dokumentiert jeden Befund.
 
@@ -22,7 +22,7 @@ Der VULN-Abschnitt bewertet systematisch jede Angriffsfläche und dokumentiert j
 | `DELETE`  | `/shifts/{id}`                | Schicht löschen                                 |
 | `GET`     | `/schedule`                   | Schichten in einem Datumsfenster (`?from=&to=`) |
 | `GET`     | `/summary/weekly`             | Stunden pro Mitarbeiter pro Woche               |
-| `GET`     | `/summary/overtime`           | Mitarbeiter über einem Stundenschwellenwert     |
+| `GET`     | `/summary/overtime`           | Mitarbeiter, die einen Stundenschwellenwert überschreiten     |
 
 ---
 
@@ -37,7 +37,7 @@ $body = [
 ];
 ```
 
-`is_int()` / `is_string()` — strikte JSON-Typprüfungen werden angewendet. Leere Zeichenketten
+Es werden strikte JSON-Typprüfungen (`is_int()` / `is_string()`) angewendet. Leere Zeichenketten
 werden nach `trim()` abgelehnt.
 
 ```php
@@ -88,7 +88,7 @@ return $this->txManager->transactional(
 Die Überschneidungsbedingung `starts_at < $endsAt AND ends_at > $startsAt` behandelt korrekt alle
 vier Überschneidungskonfigurationen (teilweise von links, teilweise von rechts, enthalten und enthaltend).
 
-**Warum transaktional?** Ohne Transaktion können zwei gleichzeitige Anfragen beide die Überschneidungsprüfung
+**Warum transaktional?** Ohne Transaktion können zwei parallele Anfragen beide die Überschneidungsprüfung
 gleichzeitig bestehen und widersprüchliche Schichten erstellen. Die Transaktion serialisiert die
 Lesen-Prüfen-Schreiben-Sequenz.
 
@@ -106,7 +106,7 @@ if ($endsAt <= $startsAt) {
 }
 ```
 
-Das Schema fügt `CHECK(ends_at > starts_at)` als Absicherung hinzu. Beide Schichten zusammen
+Das Schema fügt `CHECK(ends_at > starts_at)` als Absicherung hinzu. Beide Ebenen zusammen
 stellen sicher, dass ungültige Bereiche nie den Datenspeicher erreichen.
 
 ---
@@ -114,7 +114,7 @@ stellen sicher, dass ungültige Bereiche nie den Datenspeicher erreichen.
 ## ISO-8601-Datumszeichenketten-Vergleich
 
 Schichtzeiten werden als ISO-8601-Zeichenketten (`2026-05-27T09:00:00+09:00`) gespeichert und
-in SQL lexikografisch verglichen. Dies funktioniert korrekt **nur wenn alle Zeiten denselben
+in SQL lexikografisch verglichen. Dies funktioniert korrekt **nur, wenn alle Zeiten denselben
 Zeitzonenversatz oder UTC verwenden**. Vergleiche mit gemischten Offsets können falsche Ergebnisse liefern:
 
 ```
@@ -178,7 +178,7 @@ if ($threshold <= 0) {
 ```
 
 Hinweis: `QueryStringParser::int()` wird zuerst verwendet (lehnt nicht-numerische Zeichenketten ab),
-dann wird auf `float` gecastet. Dies verhindert, dass `NaN` / `Infinity` die Geschäftsschicht erreicht.
+dann wird das Ergebnis auf `float` gecastet. Dies verhindert, dass `NaN` / `Infinity` die Geschäftslogik erreichen.
 
 ---
 
@@ -205,8 +205,8 @@ CREATE TABLE shifts (
 ```
 
 `ON DELETE CASCADE` entfernt die Schichten eines Mitarbeiters, wenn dieser gelöscht wird.
-DB-Ebene-`CHECK`-Constraints sind Defense-in-Depth-Absicherungen, nicht die primäre
-Validierungsschicht — die Anwendungsebenen-Validierung muss 422 zurückgeben, bevor irgendein DB-INSERT erfolgt.
+`CHECK`-Constraints auf DB-Ebene sind Defense-in-Depth-Absicherungen, nicht die primäre
+Validierungsebene — die Validierung auf Anwendungsebene muss 422 zurückgeben, bevor irgendein DB-INSERT erfolgt.
 
 ---
 
@@ -218,7 +218,7 @@ oder **BY DESIGN AKZEPTIERT**.
 
 ### V-01 — Keine Authentifizierung auf einem beliebigen Endpunkt
 
-**Angriff**: Mitarbeiter erstellen, Schichten einplanen oder löschen ohne Anmeldedaten.
+**Angriff**: Ohne Anmeldedaten Mitarbeiter erstellen sowie Schichten einplanen oder löschen.
 
 ```http
 POST /employees
@@ -227,11 +227,11 @@ POST /employees
 DELETE /shifts/1
 ```
 
-**Beobachtet**: Beide sind erfolgreich. Kein Token, keine Session und kein API-Key ist erforderlich.
+**Beobachtet**: Beide Anfragen sind erfolgreich. Kein Token, keine Session und kein API-Key ist erforderlich.
 
-**Urteil**: **EXPONIERT** (by design für FT43 Demo).
-Produktive Planungssysteme MÜSSEN Mutationen hinter Authentifizierung absichern.
-`MachineApiKeyMiddleware` (env: `NENE2_MACHINE_API_KEY`) oder JWT Bearer verwenden.
+**Urteil**: **EXPONIERT** (by design für die FT43-Demo).
+Produktive Planungssysteme MÜSSEN Mutationen durch Authentifizierung absichern.
+`MachineApiKeyMiddleware` (env: `NENE2_MACHINE_API_KEY`) oder JWT-Bearer-Authentifizierung verwenden.
 
 ---
 
@@ -243,10 +243,10 @@ Produktive Planungssysteme MÜSSEN Mutationen hinter Authentifizierung absichern
 DELETE /shifts/1   # gelingt für jeden authentifizierten oder nicht-authentifizierten Aufrufer
 ```
 
-**Beobachtet**: `204 No Content` unabhängig von der Aufrufer-Identität.
+**Beobachtet**: `204 No Content` unabhängig von der Identität des Aufrufers.
 
-**Urteil**: **EXPONIERT** (by design für FT43 Demo).
-Eine Manager/Admin-Rollenprüfung vor dem Löschen hinzufügen oder Schichten an einen anfragenden Benutzer knüpfen.
+**Urteil**: **EXPONIERT** (by design für die FT43-Demo).
+Vor dem Löschen eine Prüfung auf die Manager-/Admin-Rolle hinzufügen oder jede Schicht einem Benutzer zuordnen und nur diesem das Löschen erlauben.
 
 ---
 
@@ -259,7 +259,7 @@ Eine Manager/Admin-Rollenprüfung vor dem Löschen hinzufügen oder Schichten an
 {"starts_at": "2026-01-01' OR '1'='1", "ends_at": "2026-01-02", "employee_id": 1}
 ```
 
-**Beobachtet**: Mitarbeiter wird mit der Injection-Zeichenkette als Namen erstellt. `starts_at` der Schicht
+**Beobachtet**: Der Mitarbeiter wird mit der Injection-Zeichenkette als Namen erstellt. `starts_at` der Schicht
 wird in einer parametrisierten Abfrage verwendet, so dass keine SQL-Injection stattfindet.
 
 **Urteil**: **BLOCKIERT** — alle Abfragen verwenden PDO-parametrisierte Statements. Die gespeicherte
@@ -274,18 +274,18 @@ denselben Mitarbeiter senden.
 
 **Beobachtet**: Die Überschneidungsprüfung läuft innerhalb von `transactional()`. SQLite serialisiert
 Schreibvorgänge mit WAL-Mode-Locking; MySQL/PostgreSQL verwenden `REPEATABLE READ` oder `SERIALIZABLE`-
-Isolation, wenn der Transaktions-Manager korrekt konfiguriert ist. Beide gleichzeitigen Inserts
+Isolation, wenn der Transaktions-Manager korrekt konfiguriert ist. Die zwei gleichzeitigen Anfragen
 können nicht beide die Überschneidungsprüfung bestehen.
 
-**Urteil**: **BLOCKIERT** — transaktionale Überschneidungsprüfung verhindert Doppelbuchungen unter
-Gleichzeitigkeit. Prüfen, ob die Isolationsstufe zur DB-Engine passt; der WAL-Standardmodus von
+**Urteil**: **BLOCKIERT** — transaktionale Überschneidungsprüfung verhindert Doppelbuchungen bei
+gleichzeitigen Zugriffen. Prüfen, ob die Isolationsstufe zur DB-Engine passt; der WAL-Standardmodus von
 SQLite ist für Single-Node-Deployments ausreichend.
 
 ---
 
 ### V-05 — ends_at ≤ starts_at wird akzeptiert
 
-**Angriff**: Eine Schicht einreichen, bei der die Endzeit vor oder gleich der Startzeit liegt.
+**Angriff**: Eine Schicht einreichen, bei der die Endzeit vor der Startzeit liegt oder mit ihr identisch ist.
 
 ```json
 {"employee_id": 1, "starts_at": "2026-05-27T10:00:00Z", "ends_at": "2026-05-27T09:00:00Z"}
@@ -295,7 +295,7 @@ SQLite ist für Single-Node-Deployments ausreichend.
 **Beobachtet**: `422 Unprocessable Entity` — die Anwendung vergleicht Zeichenketten (`$endsAt <= $startsAt`)
 vor dem Einfügen. Das DB-`CHECK(ends_at > starts_at)` ist eine Absicherung.
 
-**Urteil**: **BLOCKIERT** — Zwei-Schichten-Validierung (Anwendung + DB-Constraint).
+**Urteil**: **BLOCKIERT** — zweistufige Validierung (Anwendung + DB-Constraint).
 
 ---
 
@@ -310,12 +310,12 @@ vor dem Einfügen. Das DB-`CHECK(ends_at > starts_at)` ist eine Absicherung.
 ```
 
 **Beobachtet**:
-- Negativ/null: Die Anwendung validiert `hourly_rate > 0` NICHT auf Controller-Ebene.
-  Ein negativer Wert umgeht die App-Prüfung und trifft auf das DB-`CHECK(hourly_rate > 0)`,
+- Negativ/0: Die Anwendung validiert `hourly_rate > 0` NICHT auf Controller-Ebene.
+  Ein negativer Wert oder 0 erreicht daher das DB-`CHECK(hourly_rate > 0)`,
   das eine DB-Exception auslöst. Ohne einen expliziten Handler wird daraus ein 500.
 - String `"free"`: `is_numeric()` gibt false zurück, daher wird dies mit 422 abgelehnt.
 
-**Urteil**: **TEILWEISE EXPONIERT** — Anwendungsebenen-Validierung vor dem DB-Insert hinzufügen:
+**Urteil**: **TEILWEISE EXPONIERT** — Validierung auf Anwendungsebene vor dem DB-Insert hinzufügen:
 ```php
 if (!isset($body['hourly_rate'])
     || !is_numeric($body['hourly_rate'])
@@ -328,7 +328,7 @@ if (!isset($body['hourly_rate'])
 
 ### V-07 — Semantisch ungültige ISO-8601-Datetime
 
-**Angriff**: Eine Schicht mit einer strukturell plausiblen, aber kalenderungültigen Datetime einreichen.
+**Angriff**: Eine Schicht mit einer strukturell plausiblen, aber kalendarisch ungültigen Datetime einreichen.
 
 ```json
 {"starts_at": "2026-02-30T00:00:00Z", "ends_at": "2026-02-30T08:00:00Z", "employee_id": 1}
@@ -358,7 +358,7 @@ GET /summary/weekly?from=1900-01-01&to=2099-12-31
 ```
 
 **Beobachtet**: Die Abfrage läuft über alle Zeilen in der Tabelle. Bei einem großen Datensatz
-kann dies zu übermäßigem Speicherverbrauch oder einer mehrsekundigen Antwort führen.
+kann dies zu übermäßigem Speicherverbrauch oder einer Antwortzeit von mehreren Sekunden führen.
 
 **Urteil**: **EXPONIERT** — den maximal erlaubten Bereich (z.B. 90 Tage) auf Controller-Ebene begrenzen:
 ```php
@@ -373,7 +373,7 @@ if ($diff->days > $maxDays) {
 
 ### V-09 — Unbegrenzter Mitarbeitername / Rolle Länge
 
-**Angriff**: Einen Mitarbeiter mit einem Namen oder einer Rolle von Zehntausenden von Zeichen erstellen.
+**Angriff**: Einen Mitarbeiter erstellen, dessen Name oder Rolle Zehntausende Zeichen lang ist.
 
 ```json
 {"name": "AAAA... (50000 Zeichen)", "role": "Y", "hourly_rate": 10}
@@ -398,7 +398,7 @@ if (mb_strlen($name) > 100) {
 {"employee_id": 1, "starts_at": "...", "ends_at": "...", "location": "BBBB... (50000 Zeichen)"}
 ```
 
-**Beobachtet**: `201 Created` — kein Längenlimit wird erzwungen.
+**Beobachtet**: `201 Created` — es wird kein Längenlimit erzwungen.
 
 **Urteil**: **EXPONIERT** — `mb_strlen($location) <= 200`-Prüfung hinzufügen.
 
@@ -412,9 +412,9 @@ if (mb_strlen($name) > 100) {
 {"name": "<script>alert(1)</script>", "role": "Admin", "hourly_rate": 1}
 ```
 
-**Beobachtet**: `201 Created`. Wert wird unverändert in JSON-Antworten zurückgegeben.
+**Beobachtet**: `201 Created`. Der Wert wird unverändert in JSON-Antworten zurückgegeben.
 
-**Urteil**: **BY DESIGN AKZEPTIERT** — dies ist eine JSON API; Escaping liegt in der Verantwortung
+**Urteil**: **BY DESIGN AKZEPTIERT** — dies ist eine JSON-API; Escaping liegt in der Verantwortung
 des HTML-Rendering-Clients. Der Server gibt kein HTML aus diesen Feldern aus.
 Den Vertrag in der OpenAPI-Spezifikation dokumentieren.
 
@@ -422,7 +422,7 @@ Den Vertrag in der OpenAPI-Spezifikation dokumentieren.
 
 ### V-12 — Nicht-numerische Pfad-IDs
 
-**Angriff**: Nicht-Ziffer- oder negative Werte als `{id}` übergeben.
+**Angriff**: Nicht numerische oder negative Werte als `{id}` übergeben.
 
 ```http
 GET /shifts/abc
@@ -431,11 +431,11 @@ DELETE /employees/0
 ```
 
 **Beobachtet**: `404 Not Found` in jedem Fall. `(int) "abc"` = `0`; keine Schicht/kein Mitarbeiter
-mit ID 0 oder negativ existiert, also wirft `findShiftById(0)` `ShiftNotFoundException`,
+mit der ID 0 oder einer negativen ID existiert, also wirft `findShiftById(0)` `ShiftNotFoundException`,
 die der Handler auf 404 abbildet.
 
 **Urteil**: **BLOCKIERT** in der Praxis. Hinweis: `(int) "9abc"` = `9` — wenn ein Datensatz mit
-ID 9 existiert, würde er zurückgegeben. `ctype_digit()` für strikte Pfad-ID-Validierung verwenden,
+ID 9 existiert, wird er zurückgegeben. `ctype_digit()` für strikte Pfad-ID-Validierung verwenden,
 wenn der Unterschied wichtig ist.
 
 ---
@@ -457,7 +457,7 @@ wenn der Unterschied wichtig ist.
 | V-11 | XSS-Payload-Speicherung | BY DESIGN AKZEPTIERT |
 | V-12 | Nicht-numerische Pfad-IDs | BLOCKIERT |
 
-**Echte Schwachstellen vor der Produktion beheben**:
+**Echte Schwachstellen, die vor dem Produktiveinsatz zu beheben sind**:
 1. **V-01/02** — Authentifizierung und rollenbasierte Autorisierung hinzufügen
 2. **V-06** — `hourly_rate > 0`-Validierung auf Anwendungsebene hinzufügen
 3. **V-07** — ISO-8601-Round-Trip-Validierung für Datetime-Felder hinzufügen
@@ -469,6 +469,6 @@ wenn der Unterschied wichtig ist.
 ## Verwandte Anleitungen
 
 - [`notification-inbox.md`](notification-inbox.md) — IDOR-Schutzmuster (404 bei unbefugtem Lesen/Schreiben)
-- [`prevent-double-booking.md`](prevent-double-booking.md) — Transaktionale Doppelbuchungs-Prävention
+- [`prevent-double-booking.md`](prevent-double-booking.md) — Transaktionale Vermeidung von Doppelbuchungen
 - [`expense-tracker.md`](expense-tracker.md) — ISO-8601-Round-Trip-Datumsvalidierung
 - [`resource-booking.md`](resource-booking.md) — Datumsbereichsbegrenzung und Zeitfenster-Abfragen

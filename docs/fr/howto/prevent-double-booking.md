@@ -5,7 +5,7 @@ Les systèmes de réservation ont deux modes de défaillance distincts qui doive
 1. **Réservation dupliquée** — le même utilisateur essaie de réserver le même créneau deux fois
 2. **Dépassement de capacité** — le nombre de réservations dépasserait la limite du créneau
 
-Les deux aboutissent à un INSERT rejeté, mais nécessitent des réponses d'erreur différentes.
+Les deux demandes doivent être rejetées, mais elles nécessitent des réponses d'erreur différentes.
 Ce guide montre comment les distinguer et se protéger contre les conflits concurrents.
 
 ---
@@ -37,7 +37,7 @@ La contrainte `UNIQUE(slot_id, user_id)` est le filet de sécurité — elle pr�
 
 ## 2. Distinguer doublon de surcharge avec une vérification explicite
 
-`DatabaseConstraintException` ne porte pas d'information au niveau colonne permettant de savoir quelle contrainte a été déclenchée. Pour retourner des réponses 409 différentes, vérifier chaque condition avant l'INSERT :
+`DatabaseConstraintException` ne fournit aucune information au niveau des colonnes permettant de savoir quelle contrainte a été déclenchée. Pour retourner des réponses 409 différentes, vérifier chaque condition avant l'INSERT :
 
 ```php
 public function reserve(int $slotId, string $userId): ?Reservation
@@ -67,7 +67,7 @@ public function reserve(int $slotId, string $userId): ?Reservation
 }
 ```
 
-Utiliser une **exception de domaine** (`AlreadyReservedException`) pour la règle métier orientée utilisateur, pas `DatabaseConstraintException` — qui signale un événement au niveau base de données, pas une condition métier.
+Utiliser une **exception de domaine** (`AlreadyReservedException`) pour la règle métier visible par l'utilisateur, pas `DatabaseConstraintException` — qui signale un événement au niveau base de données, pas une condition métier.
 
 ---
 
@@ -117,7 +117,7 @@ deux requêtes concurrentes peuvent toutes deux passer la vérification de capac
 | Base de données | Comportement |
 |----------------|-------------|
 | **SQLite** | Sérialisation des écritures par base de données : une seule écriture s'exécute à la fois. Le second INSERT heurte la contrainte UNIQUE et lance `DatabaseConstraintException`. Sûr. |
-| **PostgreSQL** sous haute concurrence | Deux requêtes avec `user_id` différents peuvent toutes deux passer la vérification `available > 0` et toutes deux insérer, dépassant brièvement la capacité de 1. La contrainte UNIQUE ne se déclenche pas (utilisateurs différents). |
+| **PostgreSQL** sous haute concurrence | Deux requêtes avec `user_id` différents peuvent toutes deux passer la vérification `available > 0` et toutes deux insérer, dépassant ainsi la capacité d'une unité. La contrainte UNIQUE ne se déclenche pas (utilisateurs différents). |
 
 **Correction pour PostgreSQL** : envelopper la vérification et l'INSERT dans une transaction `SERIALIZABLE`, ou utiliser `SELECT ... FOR UPDATE` sur la ligne du créneau pour la verrouiller avant lecture :
 
@@ -135,7 +135,7 @@ Pour SQLite, la contrainte UNIQUE seule est une protection suffisante.
 
 ## 6. Tester les scénarios de style concurrent
 
-Les tests séquentiels ne peuvent pas reproduire une vraie concurrence, mais ils peuvent vérifier l'intention :
+Les tests séquentiels ne peuvent pas reproduire une vraie concurrence, mais ils peuvent vérifier le résultat attendu :
 
 ```php
 public function testLostUpdateSimulation(): void
@@ -168,7 +168,7 @@ public function testCancelFreesCapacity(): void
 
 ## Notes
 
-- La contrainte UNIQUE est une **garde de dernier recours** — elle attrape les bugs dans la logique applicative.
-  Ne jamais s'appuyer dessus comme mécanisme principal de contrôle de la capacité, car elle ne peut pas distinguer un doublon d'utilisateur d'un dépassement de capacité.
-- **Annuler et re-réserver** : quand un utilisateur annule, supprimer de `reservations`. Le comptage de capacité diminue automatiquement via la requête `COUNT(r.id)`. Pas besoin d'une mise à jour explicite "libérer le créneau".
-- **Annulation idempotente** : `DELETE WHERE slot_id = ? AND user_id = ?` retourne 0 lignes si la réservation n'existe pas — mapper cela à 404, pas 500.
+- La contrainte UNIQUE est une **garde de dernier recours** — elle intercepte les bugs de la logique applicative.
+  Ne jamais s'appuyer dessus comme mécanisme principal de contrôle de la capacité, car elle ne peut pas distinguer une réservation en double d'un dépassement de capacité.
+- **Annuler et re-réserver** : quand un utilisateur annule, supprimer la ligne de `reservations`. Le nombre de places réservées diminue automatiquement via la requête `COUNT(r.id)`. Pas besoin d'une mise à jour explicite "libérer le créneau".
+- **Annulation idempotente** : `DELETE WHERE slot_id = ? AND user_id = ?` n'affecte aucune ligne si la réservation n'existe pas — renvoyer alors 404, pas 500.

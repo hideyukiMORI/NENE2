@@ -3,7 +3,7 @@
 > **Référence FT** : FT85 (`NENE2-FT/bulkupdatelog`) — API de mise à jour de statut en lot
 > **VULN** : FT231 — évaluation sécurité / vulnérabilités (V-01 à V-10)
 
-Présente deux patterns pour la mutation de statut en lot : mises à jour par élément (chaque élément reçoit son propre statut cible) et mise à jour homogène en lot (tous les éléments reçoivent le même statut). Les deux prennent en charge le succès partiel — la réponse rapporte quels IDs ont réussi et lesquels ont échoué.
+Ce guide présente deux patterns pour mettre à jour des statuts en lot : mises à jour par élément (chaque élément reçoit son propre statut cible) et mise à jour homogène en lot (tous les éléments reçoivent le même statut). Les deux prennent en charge le succès partiel — la réponse indique quels IDs ont réussi, et l'endpoint par élément indique aussi lesquels ont échoué.
 
 ---
 
@@ -84,7 +84,7 @@ public function bulkUpdateStatus(array $items, string $now): BulkUpdateResult
 }
 ```
 
-Le statut HTTP est toujours `200 OK` — même quand tous les éléments échouent. L'appelant doit inspecter `failed` pour détecter les erreurs par élément.
+Une fois la requête validée, le statut HTTP est toujours `200 OK` — même quand tous les éléments échouent. L'appelant doit inspecter `failed` pour détecter les erreurs par élément.
 
 ---
 
@@ -103,7 +103,7 @@ if ($ids === []) {
 }
 ```
 
-Les valeurs non entières sont silencieusement filtrées via `array_filter(..., is_int(...))`. Après filtrage, si le résultat est vide, une 422 est retournée.
+Les valeurs non entières sont silencieusement filtrées via `array_filter(..., is_int(...))`. Après filtrage, si le résultat est vide, une réponse 422 est retournée.
 
 ```php
 public function bulkSetStatus(array $ids, TaskStatus $status, string $now): array
@@ -125,13 +125,13 @@ public function bulkSetStatus(array $ids, TaskStatus $status, string $now): arra
 }
 ```
 
-`implode(',', array_fill(0, count($ids), '?'))` génère le bon nombre de placeholders `?` — sûr, paramétré.
+`implode(',', array_fill(0, count($ids), '?'))` génère le bon nombre de placeholders `?`, de sorte que la requête reste paramétrée et sûre.
 
 ---
 
 ## Liste blanche de statut (enum backed)
 
-`TaskStatus` est un enum string backed avec quatre cas :
+`TaskStatus` est un enum backed de type string, avec quatre cas :
 
 ```php
 enum TaskStatus: string
@@ -143,7 +143,7 @@ enum TaskStatus: string
 }
 ```
 
-`TaskStatus::tryFrom($string)` retourne `null` pour les valeurs de statut inconnues, que le gestionnaire de lot traduit en un échec pour l'élément concerné. Le schéma ajoute `CHECK(status IN (...))` comme filet de sécurité au niveau DB.
+`TaskStatus::tryFrom($string)` retourne `null` pour les valeurs de statut inconnues, que le gestionnaire de lot traduit en un échec pour l'élément concerné. Le schéma ajoute `CHECK(status IN (...))` comme filet de sécurité au niveau de la base de données.
 
 ---
 
@@ -186,9 +186,9 @@ CREATE TABLE tasks (
 {"updates": [{"id": i, "status": "done"} for i in range(100_000)]}
 ```
 
-**Observé** : Traité en boucle — chaque élément exécute un `UPDATE` individuel. Pour 100 000 éléments, cela exécute 100 000 instructions SQL individuelles dans une boucle serrée sans limite de taille de lot.
+**Observé** : Traité en boucle — chaque élément exécute un `UPDATE` individuel. Pour 100 000 éléments, cela exécute à la chaîne 100 000 instructions SQL individuelles, sans limite de taille de lot.
 
-**Verdict** : **EXPOSÉ** — ajouter une limite maximale de taille de lot :
+**Verdict** : **EXPOSÉ** — fixer une taille maximale de lot :
 ```php
 $maxBatchSize = 500;
 if (count($updates) > $maxBatchSize) {
@@ -200,7 +200,7 @@ if (count($updates) > $maxBatchSize) {
 
 ### V-03 — Injection SQL via la clause `IN`
 
-**Attaque** : Tenter d'injecter du SQL dans le tableau `ids` utilisé dans `IN (?)`.
+**Attaque** : Tenter d'injecter du SQL via le tableau `ids` utilisé dans `IN (?)`.
 
 ```json
 {"ids": ["1; DROP TABLE tasks; --", 1, 2]}
@@ -266,7 +266,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Observé** : Les deux mises à jour réussissent. Le second UPDATE écrase le premier — la tâche finit en `cancelled`. Aucune déduplication n'a lieu.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — la sémantique last-write-wins est cohérente pour la gestion de tâches simple. Si les conflits doivent être rejetés, dédupliquer les `ids` avant traitement et retourner une erreur sur les doublons.
+**Verdict** : **ACCEPTÉ PAR CONCEPTION** — la sémantique last-write-wins est acceptable pour une gestion de tâches simple. Si les conflits doivent être rejetés, rechercher les doublons dans les `ids` avant le traitement et retourner une erreur s'il y en a.
 
 ---
 
@@ -282,7 +282,7 @@ if (count($updates) > $maxBatchSize) {
 L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune ligne. Réponse :
 `{"requested": 2, "updated": 0, "ids": []}`.
 
-**Verdict** : **BLOQUÉ** en pratique (aucune ligne affectée). Aucune erreur n'est retournée pour les IDs inexistants — c'est cohérent avec le pattern de succès partiel. Ajouter une garde d'entier positif si les IDs négatifs doivent être rejetés avec 422.
+**Verdict** : **BLOQUÉ** en pratique (aucune ligne affectée). Aucune erreur n'est retournée pour les IDs inexistants — c'est cohérent avec le pattern de succès partiel. Ajouter une vérification d'entier positif si les IDs négatifs doivent être rejetés avec 422.
 
 ---
 
@@ -296,7 +296,7 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 **Observé** : `{"requested": 2, "updated": 0, "ids": []}` — pas d'erreur, pas d'indication que les tâches n'existent pas.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — modèle de succès partiel. Documenter ce comportement dans la spécification API. Si les appelants ont besoin de distinguer "tâche inexistante" de "tâche déjà dans le statut cible", la réponse peut inclure une liste `not_found`.
+**Verdict** : **ACCEPTÉ PAR CONCEPTION** — modèle de succès partiel. Documenter ce comportement dans la spécification de l'API. Si les appelants ont besoin de distinguer "tâche inexistante" de "tâche déjà dans le statut cible", la réponse peut inclure une liste `not_found`.
 
 ---
 
@@ -304,9 +304,9 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 **Attaque** : Envoyer deux requêtes `PATCH /tasks/done` simultanées pour le même ensemble d'IDs.
 
-**Observé** : Les deux instructions UPDATE s'exécutent sur la DB. Le verrouillage au niveau ligne de SQLite signifie qu'un UPDATE se termine en premier, puis le second UPDATE s'exécute sur des lignes déjà en `done`. Les deux réponses retournent les IDs `updated` (puisque les lignes existent toujours avec `status = done`).
+**Observé** : Les deux instructions UPDATE s'exécutent sur la DB. Le verrouillage au niveau ligne de SQLite signifie qu'un UPDATE se termine en premier, puis le second UPDATE s'exécute sur des lignes déjà passées à `done`. Les deux réponses retournent les IDs `updated` (puisque les lignes existent toujours avec `status = done`).
 
-**Verdict** : **BLOQUÉ** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les IDs définis à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes suivent la règle last-write-wins.
+**Verdict** : **BLOQUÉ** — écritures idempotentes. Les deux requêtes produisent le même résultat (tous les IDs passent à `done`). Pour les mises à jour de `status` où le statut cible diffère selon l'appelant, les écritures concurrentes suivent la règle last-write-wins.
 
 ---
 
@@ -327,7 +327,7 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 **Vulnérabilités réelles à corriger avant la production** :
 1. **V-01** — Ajouter l'authentification et l'autorisation
-2. **V-02** — Ajouter une limite maximale de taille de lot (ex. 500 éléments)
+2. **V-02** — Fixer une taille maximale de lot (ex. 500 éléments)
 
 ---
 
@@ -335,4 +335,4 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 - [`implement-bulk-endpoint.md`](implement-bulk-endpoint.md) — création en lot avec erreurs par élément
 - [`batch-api-partial-success.md`](batch-api-partial-success.md) — patterns de succès partiel
-- [`approval-workflow.md`](approval-workflow.md) — transitions de statut avec garde d'enum
+- [`approval-workflow.md`](approval-workflow.md) — transitions de statut contrôlées par un enum

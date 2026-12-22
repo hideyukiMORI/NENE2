@@ -1,6 +1,6 @@
 # Eine Route hinzufügen
 
-Diese Anleitung zeigt, wie man GET- und POST-Routen mit Pfadparametern zu einer NENE2-Anwendung hinzufügt.
+Diese Anleitung zeigt, wie Sie GET- und POST-Routen mit Pfadparametern zu einer NENE2-Anwendung hinzufügen.
 
 **Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung. Falls nicht, beginnen Sie mit dem [Tutorial](../tutorial/first-api.md).
 
@@ -8,7 +8,7 @@ Diese Anleitung zeigt, wie man GET- und POST-Routen mit Pfadparametern zu einer 
 
 ## Eine einfache GET-Route hinzufügen
 
-Routen werden über `routeRegistrars` registriert — ein Array von Funktionen, die jeweils den Router empfangen und Routen darauf registrieren.
+Routen werden über `routeRegistrars` registriert — ein Array von Funktionen, die jeweils den Router erhalten und Routen darin registrieren.
 
 ```php
 use Nene2\Http\JsonResponseFactory;
@@ -129,7 +129,7 @@ routeRegistrars: [
 ],
 ```
 
-Oder teilen Sie auf mehrere Registrar-Funktionen auf, wenn die Routenliste lang wird.
+Oder teilen Sie die Routen der Übersichtlichkeit halber auf mehrere Registrar-Funktionen auf, wenn die Routenliste lang wird.
 
 > **Reihenfolge der Routenregistrierung**: Der Router matcht in der **Registrierungsreihenfolge**.
 > Registrieren Sie **statische Routen immer vor parametrisierten**, wenn beide dasselbe Präfix teilen.
@@ -181,7 +181,7 @@ $router->post('/items/{id}/restore', static function (ServerRequestInterface $re
 ### Aktions-Endpunkte mit optionalem Body
 
 Manche Aktionen akzeptieren einen optionalen JSON-Body (z. B. eine `reject`-Aktion mit optionalem
-`reason`). `JsonRequestBodyParser::parse()` wirft bei leerem Body einen 400 — prüfen Sie daher auf
+`reason`). `JsonRequestBodyParser::parse()` wirft bei leerem Body eine Exception, die zu einer 400-Antwort führt — prüfen Sie daher auf
 einen leeren Body, bevor Sie den Parser aufrufen:
 
 ```php
@@ -219,7 +219,7 @@ $router->post('/items/{id}/reject', static function (ServerRequestInterface $req
 ## Reservierte Framework-Pfade
 
 Die folgenden Pfade werden von `RuntimeApplicationFactory` registriert, **bevor** Ihre
-Route-Registrars laufen. Von Nutzern registrierte Routen für diese Pfade matchen nie, weil die
+Registrar-Funktionen laufen. Von Ihnen registrierte Routen für diese Pfade matchen nie, weil die
 Routen des Frameworks zuerst geprüft werden.
 
 | Pfad | Methode | Beschreibung |
@@ -251,11 +251,11 @@ private function delete(ServerRequestInterface $request): ResponseInterface
 ```
 
 > **Warum nicht `create([], 204)`?** Ein leeres Array erzeugt einen JSON-Body `{}`.
-> `createEmpty()` liefert eine wirklich body-lose Antwort, was für 204 No Content korrekt ist.
+> `createEmpty()` liefert eine Antwort ganz ohne Body, wie es für 204 No Content korrekt ist.
 
 ---
 
 ## Nächster Schritt
 
-Wenn Ihre Route aus einer Datenbank lesen oder in sie schreiben muss, siehe
+Wenn Ihre Route aus einer Datenbank lesen oder in sie schreiben muss, lesen Sie
 [Datenbankendpunkt hinzufügen](./add-database-endpoint.md).

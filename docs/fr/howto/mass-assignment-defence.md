@@ -3,7 +3,7 @@
 > **Référence FT** : FT256 (`NENE2-FT/masslog`) — Pattern de défense contre la mass assignment avec liste blanche explicite par DTO
 > **ATK** : FT256 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Démontre comment prévenir les vulnérabilités de mass assignment en utilisant un DTO readonly explicite qui ne place sur liste blanche que les champs que les appelants sont autorisés à définir. Les champs contrôlés par le serveur (`role`, `is_active`, `created_at`, `id`) sont exclus du DTO et codés en dur dans le repository. Inclut une évaluation complète avec une mentalité de cracker.
+Ce guide montre comment prévenir les vulnérabilités de mass assignment en utilisant un DTO readonly explicite qui n'accepte que les champs que les appelants sont autorisés à définir. Les champs contrôlés par le serveur (`role`, `is_active`, `created_at`, `id`) sont exclus du DTO et codés en dur dans le repository. Il inclut également une évaluation d'attaque complète menée dans l'esprit d'un cracker.
 
 ---
 
@@ -55,11 +55,11 @@ Le DTO a exactement deux champs — `name` et `email`. Il n'y a pas de champ `ro
 
 **Pourquoi c'est mieux qu'une liste noire** :
 
-| Approche | Modèle de sécurité | Mode d'échec |
+| Approche | Modèle de sécurité | Mode de défaillance |
 |---|---|---|
 | Liste blanche explicite (DTO) | Ignorer l'inconnu par défaut | Sûr — les nouveaux champs doivent être explicitement ajoutés |
-| Liste noire (`unset($body['role'])`) | Bloquer ce qui est connu comme dangereux | Dangereux — les nouveaux champs sensibles sont oubliés |
-| `array_intersect_key` | Filtrer aux clés connues | Acceptable — équivalent à la liste blanche si les clés sont complètes |
+| Liste noire (`unset($body['role'])`) | Bloquer ce qui est connu comme dangereux | Dangereux — les nouveaux champs sensibles sont facilement oubliés |
+| `array_intersect_key` | Filtrer sur les clés connues | Acceptable — équivalent à la liste blanche si les clés sont complètes |
 
 Un DTO explicite échoue de façon sécurisée : ajouter une nouvelle colonne sensible au schéma ne l'expose pas automatiquement — le développeur doit l'ajouter explicitement au DTO.
 
@@ -101,7 +101,7 @@ private function createUser(ServerRequestInterface $request): ResponseInterface
 
 Le contrôleur lit `$body['name']` et `$body['email']` explicitement. Toutes les autres clés dans `$body` sont silencieusement ignorées — elles ne sont jamais lues ni transmises nulle part.
 
-L'email est normalisé en minuscules (`strtolower`) avant de créer le DTO, évitant les emails dupliqués qui diffèrent seulement par la casse.
+L'email est normalisé en minuscules (`strtolower`) avant de créer le DTO, ce qui évite les doublons d'emails qui ne diffèrent que par la casse.
 
 ---
 
@@ -149,7 +149,7 @@ public function create(CreateUserInput $input): User
 
 ### ATK-02 — Manipulation de l'état du compte : injecter `is_active: false`
 
-**Attaque** : Créer un utilisateur avec `is_active = false` pour créer un compte désactivé ou tester si le champ est modifiable.
+**Attaque** : Envoyer `is_active = false` pour créer un compte désactivé ou pour tester si le champ est modifiable.
 
 ```json
 {"name": "Bob", "email": "bob@example.com", "is_active": false}
@@ -183,7 +183,7 @@ public function create(CreateUserInput $input): User
 {"name": "Dave", "email": "dave@example.com", "id": 9999}
 ```
 
-**Observé** : `id` n'est pas dans `CreateUserInput`. L'INSERT utilise `AUTOINCREMENT` — l'`id` est assigné par SQLite, pas depuis une valeur fournie par l'utilisateur.
+**Observé** : `id` n'est pas dans `CreateUserInput`. L'INSERT n'inclut pas cette colonne, déclarée en `AUTOINCREMENT` — l'`id` est attribué par SQLite, et non tiré d'une valeur fournie par l'utilisateur.
 
 **Verdict** : **BLOCKED** — l'assignation de clé primaire est toujours côté serveur.
 
@@ -211,9 +211,9 @@ public function create(CreateUserInput $input): User
 {"name": "Eve", "email": "ADMIN@EXAMPLE.COM"}
 ```
 
-**Observé** : Le contrôleur applique `strtolower()` avant de passer au DTO. `ADMIN@EXAMPLE.COM` et `admin@example.com` se normalisent en `admin@example.com`. La contrainte `UNIQUE` prévient un second enregistrement.
+**Observé** : Le contrôleur applique `strtolower()` avant de passer l'email au DTO. `ADMIN@EXAMPLE.COM` et `admin@example.com` sont tous deux normalisés en `admin@example.com`. La contrainte `UNIQUE` empêche un second enregistrement.
 
-**Verdict** : **BLOCKED** — normalisation de casse + contrainte UNIQUE préviennent les comptes dupliqués.
+**Verdict** : **BLOCKED** — la normalisation de la casse et la contrainte UNIQUE empêchent les comptes en double.
 
 ---
 
@@ -242,7 +242,7 @@ public function create(CreateUserInput $input): User
 
 **Observé** : Le contenu est stocké tel quel et retourné verbatim en JSON. L'API n'encode pas la sortie en HTML.
 
-**Verdict** : **ACCEPTED BY DESIGN** — les APIs JSON retournent du contenu brut. La couche de rendu doit assainir avant d'insérer dans le HTML.
+**Verdict** : **ACCEPTED BY DESIGN** — les APIs JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML.
 
 ---
 
@@ -256,7 +256,7 @@ public function create(CreateUserInput $input): User
 {}
 ```
 
-**Observé** : Chacun retourne `422 Unprocessable Entity` avec un tableau `errors` structuré identifiant le champ manquant par nom.
+**Observé** : Chaque requête retourne `422 Unprocessable Entity` avec un tableau `errors` structuré identifiant le champ manquant par son nom.
 
 **Verdict** : **BLOCKED** — vérifications de présence explicites pour chaque champ requis.
 
@@ -298,7 +298,7 @@ public function create(CreateUserInput $input): User
 {"name": "Grace", "email": "grace@example.com", "role": ["admin", "superuser"]}
 ```
 
-**Observé** : `role` n'est pas lu depuis `$body` du tout. Qu'il soit une chaîne, un tableau ou null n'a aucun effet sur l'utilisateur créé.
+**Observé** : `role` n'est jamais lu depuis `$body`. Qu'il soit une chaîne, un tableau ou null n'a aucun effet sur l'utilisateur créé.
 
 **Verdict** : **BLOCKED** — le DTO exclut entièrement `role` ; son type est sans importance.
 
@@ -308,21 +308,21 @@ public function create(CreateUserInput $input): User
 
 | # | Vecteur d'attaque | Verdict |
 |---|-------------------|---------|
-| ATK-01 | Escalade de role via `role: "admin"` | BLOCKED |
-| ATK-02 | Manipulation d'état via `is_active: false` | BLOCKED |
+| ATK-01 | Escalade de privilèges via `role: "admin"` | BLOCKED |
+| ATK-02 | Manipulation de l'état du compte via `is_active: false` | BLOCKED |
 | ATK-03 | Antidatage via `created_at` | BLOCKED |
 | ATK-04 | Détournement d'ID via `id: 9999` | BLOCKED |
 | ATK-05 | Injection SQL via name/email | BLOCKED |
-| ATK-06 | Contournement casse email (`ADMIN@EXAMPLE.COM`) | BLOCKED |
-| ATK-07 | Email dupliqué (pas d'erreur gracieuse) | EXPOSED |
-| ATK-08 | Payload XSS dans name | ACCEPTED BY DESIGN |
+| ATK-06 | Contournement par la casse de l'email (`ADMIN@EXAMPLE.COM`) | BLOCKED |
+| ATK-07 | Email dupliqué (erreur non gérée proprement) | EXPOSED |
+| ATK-08 | Payload XSS dans name ou email | ACCEPTED BY DESIGN |
 | ATK-09 | Champs requis manquants | BLOCKED |
 | ATK-10 | Confusion de type (name comme entier) | BLOCKED |
 | ATK-11 | Nom ou email très long (pas de limite de longueur) | EXPOSED |
 | ATK-12 | Role comme tableau | BLOCKED |
 
 **Vraies vulnérabilités à corriger avant la production** :
-1. **ATK-07** — Capturer la violation de contrainte UNIQUE ; retourner `409 Conflict` avec un message utilisateur
+1. **ATK-07** — Capturer la violation de contrainte UNIQUE ; retourner `409 Conflict` avec un message destiné à l'utilisateur
 2. **ATK-11** — Ajouter une validation de longueur `mb_strlen` pour `name` et `email`
 
 ---

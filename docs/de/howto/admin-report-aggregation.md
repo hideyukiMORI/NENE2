@@ -1,6 +1,6 @@
 # Admin-Berichtsaggregation hinzufügen
 
-Dashboard-ähnliche Aggregations-Endpunkte mit Datumsbereichen, Gruppierung und Limit-Clamping erstellen.
+Aggregations-Endpunkte im Dashboard-Stil mit Datumsbereichsfiltern, Gruppierung und Limit-Clamping erstellen.
 
 ## Schema
 
@@ -45,7 +45,7 @@ private function dateFilter(?string $from, ?string $to): array
 
 ## Datumsvalidierung (Schutz vor Injection)
 
-Nicht-ISO-8601-Daten ablehnen, bevor sie die Abfrage erreichen:
+Datumsangaben, die nicht ISO 8601 entsprechen, ablehnen, bevor sie die Abfrage erreichen:
 
 ```php
 private function isValidDate(string $date): bool
@@ -86,7 +86,7 @@ SELECT COUNT(*) AS total_orders,
 FROM orders {where}
 ```
 
-**Tägliche Aufschlüsselung** (SQLite-Datum-Substring):
+**Tägliche Aufschlüsselung** (Datums-Substring in SQLite):
 ```sql
 SELECT substr(created_at, 1, 10) AS date, COUNT(*) AS order_count, SUM(amount) AS revenue
 FROM orders {where}
@@ -102,7 +102,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## Sicherheitshinweise
 
-- Alle Query-Parameter werden vor der Verwendung validiert — SQL-Injection über `from`/`to`/`limit` wird mit 422 abgelehnt.
+- Alle Query-Parameter werden vor der Verwendung validiert — SQL-Injection-Versuche über `from`/`to`/`limit` werden daher mit 422 abgelehnt.
 - Artikelnamen und Kunden-IDs werden über parametrisierte Abfragen gespeichert — Sonderzeichen und Injection-Versuche bleiben reine Zeichenketten.
-- `COALESCE(SUM(...), 0)` verhindert NULL in Zusammenfassungen, wenn keine Zeilen passen.
-- Limit auf `MAX_LIMIT` begrenzt — verhindert Ressourcenerschöpfung durch große `LIMIT`-Werte.
+- `COALESCE(SUM(...), 0)` verhindert NULL in Zusammenfassungen, wenn es keine passenden Zeilen gibt.
+- Das Limit wird auf `MAX_LIMIT` begrenzt — das verhindert Ressourcenerschöpfung durch große `LIMIT`-Werte.

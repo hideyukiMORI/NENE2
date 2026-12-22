@@ -22,7 +22,7 @@ Content-Type: application/problem+json
 
 ### 1. Les clients peuvent gérer les erreurs de façon générique
 
-Un client qui connaît RFC 9457 peut afficher `title` et `status` pour toute erreur de toute API RFC 9457, sans connaître l'application spécifique. Les champs propres à l'application, comme `errors`, sont des extensions additives : ils ajoutent des détails sans casser les handlers génériques.
+Un client qui connaît RFC 9457 peut afficher `title` et `status` pour toute erreur de toute API RFC 9457, sans connaître l'application en question. Les champs propres à l'application, comme `errors`, sont des extensions additives : ils ajoutent des détails sans casser les handlers génériques.
 
 ### 2. `Content-Type: application/problem+json` est lisible par machine
 
@@ -34,7 +34,7 @@ Chaque type de problème a une URI comme `https://nene2.dev/problems/validation-
 
 - Stable — elle identifie toujours l'erreur même lorsque différentes erreurs partagent le même code de statut HTTP
 - Documentable — l'URI peut pointer vers une documentation lisible par un humain
-- Exploitable côté client — un client peut aiguiller sur la chaîne `type` plutôt que d'analyser le `title`
+- Exploitable côté client — un client peut choisir son traitement d'après la chaîne `type` plutôt que d'analyser le `title`
 
 ### 4. C'est un standard publié
 
@@ -44,10 +44,10 @@ RFC 9457 (successeur de RFC 7807) est un standard IETF publié. L'utiliser signi
 
 | Bénéfice | Coût |
 |---------|------|
-| Type d'erreur lisible par machine | Exige de choisir un schéma d'URI `type` |
+| Type d'erreur lisible par une machine | Exige de choisir un schéma d'URI `type` |
 | Contrats client stables | Plus verbeux que `{"error": "..."}` |
 | Modèle d'extension additif | Les clients doivent comprendre le standard de base |
 
 ## Les URIs `nene2.dev`
 
-Les URIs `type` de NENE2 utilisent actuellement `https://nene2.dev/problems/...` comme domaine de substitution. Avant la mise en production, le déployeur doit soit enregistrer `nene2.dev` et y héberger la documentation des problèmes, soit remplacer l'URL de base par un domaine propre au projet dans `ProblemDetailsResponseFactory`. Cette décision est suivie dans le cadre de la phase 26 (Production Deployment Guide).
+Les URI `type` de NENE2 utilisent actuellement `https://nene2.dev/problems/...` comme URL de base provisoire. Avant la mise en production, la personne chargée du déploiement doit soit enregistrer `nene2.dev` et y héberger la documentation des problèmes, soit remplacer l'URL de base par un domaine propre au projet dans `ProblemDetailsResponseFactory`. Cette décision est suivie dans le cadre de la phase 26 (Production Deployment Guide).

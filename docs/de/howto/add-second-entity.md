@@ -20,7 +20,7 @@ src/Example/YourEntity/
   YourEntityServiceProvider.php  ← DI-Konfiguration + Routen-Registrar
 ```
 
-Nur `RuntimeServiceProvider` erhält den neuen Registrar und Exception-Handler — **`RuntimeApplicationFactory` bleibt unverändert**.
+Nur `RuntimeServiceProvider` erhält den neuen Registrar und den neuen Exception-Handler — **`RuntimeApplicationFactory` bleibt unverändert**.
 
 ---
 
@@ -28,7 +28,7 @@ Nur `RuntimeServiceProvider` erhält den neuen Registrar und Exception-Handler �
 
 ### 1 — RouteRegistrar
 
-Pfadparameter (z. B. `id` in `/products/{id}`) werden in Handler-Methoden aus `Router::PARAMETERS_ATTRIBUTE` gelesen, nicht als individuelle PSR-7-Attribute:
+Pfadparameter (z. B. `id` in `/products/{id}`) werden in Handler-Methoden aus `Router::PARAMETERS_ATTRIBUTE` gelesen, nicht als einzelne PSR-7-Attribute:
 
 ```php
 $params = $request->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);
@@ -56,7 +56,7 @@ final readonly class ProductRouteRegistrar
 
 ### 2 — ServiceProvider
 
-Registrar unter dem Schlüssel `nene2.route_registrar.product` in `register()` eintragen.
+Registrieren Sie den Routen-Registrar in `register()` unter dem Schlüssel `nene2.route_registrar.product`.
 
 ### 3 — In RuntimeServiceProvider verdrahten
 
@@ -75,4 +75,4 @@ return new RuntimeApplicationFactory(
 );
 ```
 
-Details siehe englische Version oder die Beispiele `Note`/`Tag` in `src/Example/`.
+Details finden Sie in der englischen Version dieser Seite oder in den Beispielen `Note`/`Tag` unter `src/Example/`.

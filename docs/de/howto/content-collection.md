@@ -9,7 +9,7 @@ Erläutert Sichtbarkeitseinstellungen, IDOR-Prävention (Verbergen der Existenz)
 - Jeder Collection werden Artikel hinzugefügt (max. 50)
 - `is_public`-Flag: Öffentliche Collections sind für jedermann einsehbar
 - Private Collections geben 404 für Nicht-Eigentümer zurück (Muster zum Verbergen der Existenz)
-- Artikel hinzufügen ist idempotent (200 bei bestehend, 201 bei neu)
+- Das Hinzufügen von Artikeln ist idempotent (200, wenn bereits vorhanden, 201, wenn neu)
 - `position` wird nach dem Löschen eines Elements automatisch reindexiert
 
 ## Endpunkte
@@ -50,8 +50,8 @@ CREATE TABLE collection_items (
 
 ## Existenzvertauschlichungs-Muster (IDOR-Prävention)
 
-Zugriff auf private Collections gibt **404** zurück, nicht 403.
-Da 403 die Information "existiert, aber keine Berechtigung" preisgeben würde.
+Der Zugriff auf private Collections gibt **404** zurück, nicht 403.
+Denn 403 würde die Information "existiert, aber keine Berechtigung" preisgeben.
 
 ```php
 if (!$isOwner && !$isPublic) {
@@ -124,4 +124,4 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Bei GET wird basierend auf Sichtbarkeit und Eigentumsrecht zwischen 404/200 unterschieden, ohne 403 zu verwenden.
+Bei GET wird je nach Sichtbarkeit und Eigentümer 404 oder 200 zurückgegeben, nie 403.

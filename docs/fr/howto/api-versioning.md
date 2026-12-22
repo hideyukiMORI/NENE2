@@ -19,7 +19,7 @@ Les deux versions partagent les mêmes tables de base de données. Les clients V
 |----------|-----------------|-----------------|-----------------|
 | `POST` | `/v1/notes` | `/v2/notes` | Créer une note |
 | `GET` | `/v1/notes` | `/v2/notes` | Lister les notes |
-| `GET` | `/v1/notes/{id}`| `/v2/notes/{id}`| Obtenir une note unique |
+| `GET` | `/v1/notes/{id}`| `/v2/notes/{id}`| Obtenir une note |
 
 ## Forme de réponse V1
 
@@ -74,7 +74,7 @@ Les deux versions partagent les mêmes tables de base de données. Les clients V
 
 ## En-têtes de dépréciation V1
 
-Chaque réponse V1 porte trois en-têtes informant les clients de migrer :
+Chaque réponse V1 porte trois en-têtes invitant les clients à migrer :
 
 ```
 Deprecation: true
@@ -126,7 +126,7 @@ GET /v2/notes/5
 }
 ```
 
-Les clients V1 ne voient jamais `tags` (pas dans la forme de réponse V1), même si la note a des tags d'une écriture V2.
+Les clients V1 ne voient jamais `tags` (absent de la forme de réponse V1), même si la note a des tags issus d'une écriture via V2.
 
 ## Schéma
 
@@ -215,7 +215,7 @@ POST /v2/notes  {"body": "no title"}
 → 422  // title est requis
 ```
 
-Les deux versions requièrent `title`. V1 accepte `content` comme champ de corps ; V2 accepte `body`.
+Les deux versions requièrent `title`. V1 accepte `content` comme champ pour le corps de la note ; V2 accepte `body`.
 
 ---
 
@@ -223,9 +223,9 @@ Les deux versions requièrent `title`. V1 accepte `content` comme champ de corps
 
 | Anti-pattern | Risque |
 |---|---|
-| Tables DB différentes par version | Les lectures inter-version se cassent ; les données migrent mal quand les versions ne partagent aucun état |
+| Tables DB différentes par version | Les lectures entre versions ne fonctionnent plus ; les données migrent mal quand les versions ne partagent aucun état |
 | Retourner `Deprecation: true` sur V2 | Les clients ne peuvent pas distinguer quelle version est actuelle |
-| Pas d'en-tête `Link` avec successeur | Les clients dépréciés ne savent pas où migrer |
+| Pas d'en-tête `Link` avec successeur | Les clients de la version dépréciée ne savent pas vers quoi migrer |
 | Renommer la colonne DB `body` → `content` pour V1 | Tout le code V2 doit changer ; utiliser le transformateur de réponse pour renommer, pas le schéma |
-| Coder en dur la date Sunset dans les tests | Les tests échouent après la date Sunset ; utiliser une constante future ou une valeur de config |
-| Exposer `tags` dans la réponse V1 | Les clients V1 reçoivent un champ qu'ils ne comprennent pas ; les contrats de forme se cassent silencieusement |
+| Coder en dur la date Sunset dans les tests | Les tests échouent après la date Sunset ; utiliser une constante fixée loin dans le futur ou une valeur de config |
+| Exposer `tags` dans la réponse V1 | Les clients V1 reçoivent un champ qu'ils ne comprennent pas ; les contrats de forme sont rompus silencieusement |

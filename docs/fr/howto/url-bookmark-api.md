@@ -1,8 +1,8 @@
 # How-to : API de marque-pages URL avec filtrage par tag
 
-> **Référence FT** : FT265 (`NENE2-FT/linklog`) — API de marque-pages URL : contrainte UNIQUE sur URL, stockage de tags séparés par virgules, correspondance de tags par LIKE
+> **Référence FT** : FT265 (`NENE2-FT/linklog`) — API de marque-pages URL : contrainte UNIQUE sur URL, stockage de tags séparés par des virgules, correspondance de tags par LIKE
 
-Démontre une API de marque-pages qui stocke les URLs avec des tags dans une colonne TEXT séparée par des virgules. Les URLs dupliquées sont détectées via une contrainte `UNIQUE` et remontent comme `DuplicateUrlException` mappée à 409 Conflict. Le filtrage par tags utilise quatre patterns LIKE pour faire correspondre un tag quelle que soit sa position dans la chaîne séparée par des virgules.
+Ce guide présente une API de marque-pages qui stocke les URLs avec leurs tags dans une colonne TEXT séparée par des virgules. Les URLs dupliquées sont détectées via une contrainte `UNIQUE` et remontent sous la forme d'une `DuplicateUrlException`, convertie en 409 Conflict. Le filtrage par tags utilise quatre patterns LIKE pour faire correspondre un tag quelle que soit sa position dans la chaîne séparée par des virgules.
 
 ---
 
@@ -11,7 +11,7 @@ Démontre une API de marque-pages qui stocke les URLs avec des tags dans une col
 | Méthode   | Chemin        | Description                                         |
 |-----------|---------------|-----------------------------------------------------|
 | `POST`    | `/links`      | Créer un marque-page                               |
-| `GET`     | `/links`      | Lister les marque-pages (recherche + filtre tag, paginé) |
+| `GET`     | `/links`      | Lister les marque-pages (recherche + filtre par tag, paginé) |
 | `GET`     | `/links/{id}` | Obtenir un seul marque-page                        |
 | `DELETE`  | `/links/{id}` | Supprimer un marque-page                           |
 
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS links (
 );
 ```
 
-`url TEXT NOT NULL UNIQUE` impose un marque-page par URL au niveau DB.
+`url TEXT NOT NULL UNIQUE` impose un seul marque-page par URL au niveau DB.
 `tags TEXT` stocke une liste séparée par des virgules (ex. `"php,api,rest"`). Cela évite une
 table de jointure `link_tags` séparée pour les cas d'usage à petite échelle.
 
@@ -40,11 +40,11 @@ table de jointure `link_tags` séparée pour les cas d'usage à petite échelle.
 
 | Approche | Complexité de requête | Quand utiliser |
 |---|---|---|
-| TEXT séparé par virgules | Patterns LIKE (4 par tag) | Petits datasets ; requêtes de tags rares |
+| TEXT séparé par des virgules | Patterns LIKE (4 par tag) | Petits datasets ; requêtes de tags rares |
 | Table de jointure M:N (`link_tags`) | JOIN + GROUP BY ou IN | Grands datasets ; filtrage AND/OR fréquent |
 | FTS5 avec colonne tags | `WHERE fts MATCH ?` | Recherche plein texte sur plusieurs colonnes |
 
-Le TEXT séparé par virgules est plus simple à implémenter et convient quand le nombre de liens
+Le TEXT séparé par des virgules est plus simple à implémenter et convient quand le nombre de liens
 et de tags est modeste. Pour les datasets avec des milliers de liens et des requêtes de tags
 complexes (filtre AND, comptages exacts), une table de jointure (voir
 [`multi-value-tag-filter.md`](multi-value-tag-filter.md)) est préférable.
@@ -56,7 +56,7 @@ complexes (filtre AND, comptages exacts), une table de jointure (voir
 Un tag stocké dans une colonne séparée par des virgules peut apparaître dans quatre positions :
 1. **Correspondance exacte** : `tags = 'php'` (seul tag)
 2. **Au début** : `tags LIKE 'php,%'` (premier de plusieurs)
-3. **Au milieu** : `tags LIKE '%,php,%'` (pas premier, pas dernier)
+3. **Au milieu** : `tags LIKE '%,php,%'` (ni premier ni dernier)
 4. **À la fin** : `tags LIKE '%,php'` (dernier de plusieurs)
 
 ```php
@@ -71,9 +71,9 @@ if ($tags !== null) {
 }
 ```
 
-Les quatre patterns sont liés par AND par tag : un lien doit correspondre à tous les tags demandés. Cela implémente un filtre AND sur les tags. Chaque `?` est un binding paramétré — pas de risque d'injection.
+Pour chaque tag, les quatre patterns sont combinés par OR, et les groupes ainsi obtenus sont combinés par AND : un lien doit correspondre à tous les tags demandés. Cela implémente un filtre AND sur les tags. Chaque `?` est un binding paramétré — pas de risque d'injection.
 
-**Limitation** : une requête pour le tag `ph` ne correspondrait PAS à un tag stocké `php` parce que les patterns vérifient les délimiteurs exacts (`,` ou limites de chaîne). Les tags sont mis en correspondance par valeur de chaîne exacte, pas par sous-chaîne.
+**Remarque** : une requête pour le tag `ph` ne correspond PAS à un tag stocké `php` parce que les patterns vérifient les délimiteurs exacts (`,` ou limites de chaîne). Les tags sont mis en correspondance par valeur de chaîne exacte, pas par sous-chaîne.
 
 ---
 
@@ -143,7 +143,7 @@ if ($search !== null) {
 }
 ```
 
-La requête de recherche est appliquée aux colonnes `title` et `url`. Un seul binding `$search` est répété pour les deux colonnes. Comme pour le filtrage par tags, le joker `%` est ajouté par le code de l'application et ne provient pas de l'entrée utilisateur — le terme de recherche de l'utilisateur est lié comme paramètre.
+La requête de recherche est appliquée aux colonnes `title` et `url`. La même valeur `$search` est répétée pour les deux colonnes. Comme pour le filtrage par tags, le joker `%` est ajouté par le code de l'application et ne provient pas de l'entrée utilisateur — le terme de recherche de l'utilisateur est lié comme paramètre.
 
 ---
 
@@ -160,6 +160,6 @@ Correspond aux liens qui ont à la fois `php` et `api` dans leur colonne `tags` 
 
 ## Howtos liés
 
-- [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — table de jointure M:N avec filtrage AND/OR de tags (pour les plus grands datasets)
+- [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — table de jointure M:N avec filtrage AND/OR de tags (pour les datasets plus volumineux)
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — recherche plein texte FTS5 comme alternative à LIKE
 - [`sql-injection-defence.md`](sql-injection-defence.md) — patterns LIKE paramétrés et défense contre l'injection

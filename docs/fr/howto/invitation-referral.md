@@ -1,7 +1,7 @@
 # How-to : API d'invitation / parrainage
 
-Ce guide montre comment construire un système d'invitation basé sur les tokens avec expiration et utilisation unique avec NENE2.
-Pattern démontré par le field trial **invitelog** (FT221).
+Ce guide montre comment utiliser NENE2 pour construire un système d'invitation à base de tokens, avec expiration et usage unique.
+Ce pattern est illustré par le field trial **invitelog** (FT221).
 
 ## Fonctionnalités
 
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS invitations (
 $token = bin2hex(random_bytes(16)); // 32 caractères hex minuscules, cryptographiquement sécurisé
 ```
 
-Pattern de token validé dans les paramètres de chemin :
+Le token présent dans le chemin est validé avec ce pattern :
 
 ```php
 /** Token : 32 caractères hex minuscules (16 octets aléatoires) */
@@ -79,12 +79,12 @@ if ($callerUid !== $targetUid) {
 }
 ```
 
-L'endpoint `GET /invitations/{token}` utilise le token lui-même comme secret — connaître le token donne l'accès. C'est le pattern "token = capacité".
+L'endpoint `GET /invitations/{token}` utilise le token lui-même comme secret — connaître le token donne accès à l'invitation. C'est le pattern "token = capacité".
 
 ## Patterns de sécurité
 
 - **`bin2hex(random_bytes(16))`** : Token cryptographiquement sécurisé, entropie 128 bits
-- **Validation de pattern de token** : `/\A[0-9a-f]{32}\z/` — bloque l'injection SQL, les tokens surdimensionnés
-- **`ctype_digit()`** : Validation d'entier sûre contre ReDoS pour les paramètres de chemin d'ID utilisateur
+- **Validation de pattern de token** : `/\A[0-9a-f]{32}\z/` — bloque l'injection SQL et les tokens trop longs
+- **`ctype_digit()`** : Validation d'entier sans risque de ReDoS pour les paramètres de chemin contenant l'ID utilisateur
 - **Validation d'expiration ISO 8601** : Pattern regex + comparaison lexicographique (UTC)
-- **Expiration vérifiée lors de l'utilisation** : Pas pré-filtrée — la recherche de token retourne le résultat, puis l'expiration est vérifiée
+- **Expiration vérifiée lors de l'utilisation** : La recherche de token n'écarte pas les invitations expirées ; l'expiration est vérifiée une fois l'invitation trouvée

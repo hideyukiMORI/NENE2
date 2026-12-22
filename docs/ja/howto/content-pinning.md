@@ -68,7 +68,7 @@ public function unpin(int $userId, int $articleId): bool
 }
 ```
 
-位置にギャップが生まれないよう自動整合する。
+位置に欠番が生じないよう自動で詰め直す。
 
 ## 上限チェック
 
@@ -84,7 +84,7 @@ if ($this->repository->countPins($actorId) >= $this->repository->maxPins()) {
 }
 ```
 
-既存の記事を再ピン（冪等）する場合は上限チェックをスキップする。
+ピン留め済みの記事を再度ピン留めする場合（冪等）は上限チェックをスキップする。
 
 ## 順序変更（reorder）
 
@@ -124,7 +124,7 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 }
 ```
 
-`position` 昇順でソート。`ORDER BY p.position ASC` で JOIN して取得。
+`position` 昇順でソート。記事テーブルと JOIN し、`ORDER BY p.position ASC` で並べて取得。
 
 ## 上限解放（unpin して新規ピン可能に）
 

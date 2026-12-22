@@ -1,12 +1,12 @@
 # How-to: Multi-Gerät-Sitzungsverwaltung
 
-> **Muster erprobt durch FT186 sessionlog** — Multi-Gerät-Sitzungsverfolgung, IDOR-Prävention, Mass-Assignment-Guard, Widerruf ohne Timing-Oracle.
+> **Muster erprobt durch FT186 sessionlog** — Sitzungsverfolgung über mehrere Geräte, IDOR-Prävention, Mass-Assignment-Guard, Widerruf ohne Timing-Oracle.
 
 ---
 
 ## Was behandelt wird
 
-Ein Multi-Gerät-Sitzungsmanager ermöglicht Benutzern:
+Mit einer Sitzungsverwaltung für mehrere Geräte können Benutzer:
 
 1. **Sitzungen erstellen** beim Login (jedes Gerät erhält sein eigenes Token)
 2. **Aktive Sitzungen auflisten**, begrenzt auf ihre Benutzer-ID
@@ -19,11 +19,11 @@ Demonstrierte Sicherheitsgarantien:
 |---|---|
 | IDOR-Prävention | Alle Mutationen sind beschränkt auf `WHERE token = ? AND user_id = ?` |
 | Mass Assignment | `token`, `user_id`, `created_at`, `revoked_at` nur serverseitig gesetzt |
-| Timing-Oracle | Generisches 404 für alle Fehler — kein Eigentümerschaftsleck |
+| Timing-Oracle | Generisches 404 für alle Fehler — kein Rückschluss auf den Eigentümer |
 | Integer-Überlauf | `V::queryInt()` strlen-Guard mit maximal 18 Ziffern |
-| Typverwechslung | `V::str()` lehnt nicht-String `device_name`/`ip_address` ab |
+| Typverwechslung | `V::str()` lehnt `device_name`/`ip_address` ab, wenn sie keine Strings sind |
 | Token-Entropie | `bin2hex(random_bytes(32))` — 256-Bit, 64 Hex-Zeichen |
-| SQL-Injection | PDO parametrisierte Abfragen + `/^[0-9a-f]{64}$/`-Gate |
+| SQL-Injection | Parametrisierte PDO-Abfragen + `/^[0-9a-f]{64}$/`-Gate |
 
 ---
 
@@ -42,7 +42,7 @@ CREATE TABLE sessions (
 );
 ```
 
-`revoked_at IS NULL` ist das Aktiv-Sitzungs-Prädikat. Soft Delete vermeidet den Verlust der Prüfhistorie.
+`revoked_at IS NULL` ist die Bedingung für aktive Sitzungen. Soft Delete bewahrt die Audit-Historie.
 
 ---
 
@@ -53,7 +53,7 @@ CREATE TABLE sessions (
 | `POST` | `/sessions` | `X-User-Id` | Sitzung erstellen |
 | `GET` | `/sessions` | `X-User-Id` | Eigene aktive Sitzungen auflisten |
 | `DELETE` | `/sessions/{token}` | `X-User-Id` | Eine Sitzung widerrufen |
-| `DELETE` | `/sessions` | `X-User-Id` + `X-Current-Session` | Alle außer aktueller widerrufen |
+| `DELETE` | `/sessions` | `X-User-Id` + `X-Current-Session` | Alle außer der aktuellen widerrufen |
 
 ---
 
@@ -74,7 +74,7 @@ public function create(int $userId, ?string $deviceName, ?string $ipAddress): Se
 }
 ```
 
-`bin2hex(random_bytes(32))` erzeugt 64 Kleinbuchstaben-Hex-Zeichen aus einer kryptographisch sicheren Quelle. Niemals Tokens aus Benutzereingaben akzeptieren.
+`bin2hex(random_bytes(32))` erzeugt 64 Hex-Zeichen in Kleinschreibung aus einer kryptographisch sicheren Quelle. Für neue Tokens niemals vom Client gelieferte Werte akzeptieren.
 
 ---
 
@@ -97,7 +97,7 @@ public function revokeForUser(string $token, int $userId): bool
 }
 ```
 
-`rowCount() > 0` gibt `false` zurück, wenn das Token existiert, aber einem anderen Benutzer gehört — der Handler antwortet mit einem generischen 404 (siehe Timing-Oracle-Abschnitt).
+`rowCount() > 0` ergibt `false`, wenn das Token existiert, aber einem anderen Benutzer gehört — der Handler antwortet mit einem generischen 404 (siehe Timing-Oracle-Abschnitt).
 
 ---
 
@@ -153,7 +153,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
 }
 ```
 
-Niemals "nicht gefunden" von "falscher Benutzer" in der Antwort unterscheiden. Ein Angreifer, der das Token eines Opfers kennt, darf nicht erfahren, ob es aktiv ist oder diesem Benutzer gehört.
+In der Antwort niemals zwischen "nicht gefunden" und "falscher Benutzer" unterscheiden. Ein Angreifer, der das Token eines Opfers kennt, darf nicht erfahren, ob es aktiv ist oder diesem Benutzer gehört.
 
 ---
 
@@ -172,7 +172,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-Der Aufrufer übergibt den `X-Current-Session`-Header. Sowohl `user_id` als auch die Ausschlussbedingung werden in ein und derselben Abfrage durchgesetzt.
+Der Aufrufer übergibt das aktuelle Sitzungstoken im `X-Current-Session`-Header. Sowohl `user_id` als auch die Ausschlussbedingung werden in ein und derselben Abfrage durchgesetzt.
 
 ---
 
@@ -191,13 +191,13 @@ if ($limit === null) {
 }
 ```
 
-`V::queryInt()` lehnt negative Zahlen, Floats, Hex-Strings (`0x10`) und Zahlen > 18 Ziffern ab.
+`V::queryInt()` lehnt negative Zahlen, Floats, Hex-Strings (`0x10`) und Zahlen mit mehr als 18 Ziffern ab.
 
 ---
 
 ## Route-Token-Validierung
 
-Das Token-Format immer auf der Route-Ebene validieren, bevor die DB abgefragt wird:
+Das Token-Format immer im Route-Handler validieren, bevor die DB abgefragt wird:
 
 ```php
 private const TOKEN_PATTERN = '/^[0-9a-f]{64}$/';
@@ -208,7 +208,7 @@ if ($rawToken === null || !preg_match(self::TOKEN_PATTERN, $rawToken)) {
 }
 ```
 
-Das blockiert SQL-Injection-Strings, Path-Traversal-Versuche und kurze/lange Tokens vor jeder Datenbankinteraktion.
+Das blockiert SQL-Injection-Strings, Path-Traversal-Versuche und Tokens falscher Länge vor jeder Datenbankinteraktion.
 
 ---
 
@@ -220,14 +220,14 @@ PHPStan Level 8 — keine Fehler
 PHP CS Fixer — sauber
 ```
 
-VULN-A bis L-Abdeckung:
+Abdeckung von VULN-A bis VULN-L:
 
 | Vuln | Muster | Test |
 |---|---|---|
-| A | limit 19-Ziffer-Überlauf | `testVulnALimitOverflow19Digits` |
-| B | device_name Typverwechslung | `testVulnBDeviceNameAsInteger` |
+| A | Überlauf durch 19-stelliges limit | `testVulnALimitOverflow19Digits` |
+| B | Typverwechslung bei device_name | `testVulnBDeviceNameAsInteger` |
 | C | SQL-Injection im Token | `testVulnCSqlInjectionToken` |
-| D | negatives/float/hex limit | `testVulnDNegativeLimitRejected` |
+| D | limit negativ, als Float oder als Hex | `testVulnDNegativeLimitRejected` |
 | E | IDOR-Widerruf | `testVulnECannotRevokeOtherUsersSession` |
 | F | ReDoS-ähnliches langes limit | `testVulnFVeryLongLimitRejected` |
 | H | Timing-Oracle | `testVulnHSameResponseForAlreadyRevokedAndCrossUser` |

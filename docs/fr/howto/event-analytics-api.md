@@ -3,7 +3,7 @@
 > **Référence FT** : FT243 (`NENE2-FT/statslog`) — API d'analytique d'événements
 > **VULN** : FT243 — évaluation des vulnérabilités (V-01 à V-10)
 
-Démontre une API d'ingestion et d'agrégation d'événements où les événements d'analytique bruts sont enregistrés avec un blob JSON `properties`, interrogés avec `json_extract()` de SQLite, et agrégés en statistiques par jour / par type / utilisateurs uniques. Inclut une évaluation complète des vulnérabilités de la conception non authentifiée.
+Démontre une API d'ingestion et d'agrégation d'événements où les événements analytiques bruts sont enregistrés avec un blob JSON `properties`, interrogés avec `json_extract()` de SQLite, et agrégés en statistiques par jour / par type / utilisateurs uniques. Inclut une évaluation complète des vulnérabilités de cette conception sans authentification.
 
 ---
 
@@ -19,7 +19,7 @@ Démontre une API d'ingestion et d'agrégation d'événements où les événemen
 | `GET`   | `/stats/per-type`        | Nombre d'événements groupé par type                      |
 | `GET`   | `/stats/unique-users`    | Nombre d'utilisateurs uniques groupé par jour            |
 
-> **Routes statiques avant paramétrisées** : `/events/by-property` est enregistré avant `/events/{id}` pour que le routeur dispatche le chemin littéral correctement.
+> **Routes statiques avant routes paramétrées** : `/events/by-property` est enregistré avant `/events/{id}` pour que le routeur dispatche le chemin littéral correctement.
 
 ---
 
@@ -46,7 +46,7 @@ CREATE INDEX IF NOT EXISTS idx_events_user     ON events(user_id);
 
 ## Création d'événement : blob JSON de propriétés
 
-`POST /events` accepte un objet `properties` flexible aux côtés des `event_type` et `user_id` requis :
+`POST /events` accepte un objet `properties` flexible en plus des champs requis `event_type` et `user_id` :
 
 ```php
 $eventType  = trim((string) $body['event_type']);
@@ -61,8 +61,8 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 ```
 
 - `properties` doit être un objet JSON (vérification `is_array()`) — les valeurs scalaires sont remplacées par `'{}'`.
-- `occurred_at` est fourni par l'appelant ou prend par défaut l'instant présent — pas d'imposition côté serveur qu'il tombe dans une plage valide.
-- `JSON_THROW_ON_ERROR` garantit que le JSON intermédiaire malformé lève immédiatement plutôt que de produire `false`.
+- `occurred_at` est fourni par l'appelant ou prend par défaut l'instant présent — le serveur ne vérifie pas qu'il se situe dans une plage valide.
+- `JSON_THROW_ON_ERROR` garantit qu'un échec d'encodage lève immédiatement une exception plutôt que de produire `false`.
 
 Désérialisation à la lecture :
 ```php
@@ -82,9 +82,9 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-`json_extract(properties, '$.page')` extrait le champ `page` du blob JSON. Le chemin `'$.' . $propertyKey` est construit par concaténation, **pas** paramétrisé en tant que chemin — le `json_extract()` de SQLite accepte uniquement une chaîne de chemin littérale, pas un paramètre lié pour l'expression de chemin. La clé vient d'une chaîne de requête mais n'est pas validée davantage (voir V-05).
+`json_extract(properties, '$.page')` extrait le champ `page` du blob JSON. Le chemin `'$.' . $propertyKey` est construit par concaténation, **pas** paramétré en tant que chemin — le `json_extract()` de SQLite accepte uniquement une chaîne de chemin littérale, pas un paramètre lié pour l'expression de chemin. La clé vient d'une chaîne de requête mais n'est pas validée davantage (voir V-05).
 
-`= ?` compare la valeur extraite avec le `$propertyValue` fourni comme binding paramétrisé — l'injection SQL via la valeur est bloquée. La concaténation de chemin est la frontière à auditer.
+`= ?` compare la valeur extraite avec le `$propertyValue` fourni comme binding paramétré — l'injection SQL via la valeur est bloquée. La concaténation de chemin est la frontière à auditer.
 
 ---
 
@@ -103,7 +103,7 @@ $rows = $this->executor->fetchAll(
 );
 ```
 
-`strftime('%Y-%m-%d', occurred_at)` tronque l'horodatage à une date. `GROUP BY` sur la même expression regroupe tous les événements du même jour. `$from` et `$to` sont tous les deux paramétrisés — pas de concaténation de chaîne dans le SQL.
+`strftime('%Y-%m-%d', occurred_at)` tronque l'horodatage à une date. `GROUP BY` sur la même expression regroupe tous les événements du même jour. `$from` et `$to` sont tous les deux paramétrés — pas de concaténation de chaîne dans le SQL.
 
 ### Nombre d'événements par type
 
@@ -155,9 +155,9 @@ Des valeurs par défaut larges (`2000-01-01` à `2100-01-01`) garantissent que l
 
 ### V-01 — Pas d'authentification : n'importe qui peut enregistrer des événements
 
-**Risque** : N'importe quel appelant peut soumettre des événements avec des `event_type` et `user_id` arbitraires. Il n'y a pas de clé API, session, ou vérification de token.
+**Risque** : N'importe quel appelant peut soumettre des événements avec des `event_type` et `user_id` arbitraires. Il n'y a aucune vérification de clé API, de session ou de token.
 
-**Impact** : Un attaquant peut polluer l'ensemble de données d'analytique avec des millions de faux événements, biaiser les statistiques, et usurper n'importe quel ID utilisateur.
+**Impact** : Un attaquant peut polluer le jeu de données analytiques avec des millions de faux événements, biaiser les statistiques, et usurper n'importe quel ID utilisateur.
 
 **Verdict** : **EXPOSÉ** — ajouter une authentification par clé API ou JWT pour l'endpoint d'écriture. Les statistiques en lecture seule peuvent rester publiques, mais l'ingestion doit être authentifiée.
 
@@ -195,15 +195,15 @@ Des valeurs par défaut larges (`2000-01-01` à `2100-01-01`) garantissent que l
 {"event_type": "purchase", "user_id": "alice", "occurred_at": "2020-01-01T00:00:00Z"}
 ```
 
-**Impact** : Les attaquants peuvent insérer des événements dans n'importe quel créneau historique (antidater) ou loin dans le futur, distordant les statistiques temporelles.
+**Impact** : Les attaquants peuvent insérer des événements dans n'importe quel créneau historique (antidater) ou loin dans le futur, ce qui fausse les statistiques temporelles.
 
-**Verdict** : **EXPOSÉ** — valider que `occurred_at` tombe dans une fenêtre acceptable (ex. dernières 24 heures à +5 minutes) et rejeter les horodatages hors plage.
+**Verdict** : **EXPOSÉ** — valider que `occurred_at` se situe dans une fenêtre acceptable (ex. de 24 heures dans le passé à 5 minutes dans le futur) et rejeter les horodatages hors plage.
 
 ---
 
 ### V-05 — Concaténation de chemin `json_extract()` : injection de chemin JSON
 
-**Risque** : La clé de propriété est concaténée directement dans l'expression de chemin JSON : `'$.' . $propertyKey`. Il n'y a pas de validation que `$propertyKey` est un identifiant sûr.
+**Risque** : La clé de propriété est concaténée directement dans l'expression de chemin JSON : `'$.' . $propertyKey`. Rien ne vérifie que `$propertyKey` est un identifiant sûr.
 
 **Attaque** :
 ```
@@ -225,7 +225,7 @@ Devient : `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite interprète l
 {"event_type": "aaaa....(10000 chars)", "user_id": "x"}
 ```
 
-**Impact** : Cardinalité non bornée dans `GROUP BY event_type` peut causer une pression mémoire. Gonflement du stockage par des chaînes très longues.
+**Impact** : Une cardinalité non bornée dans `GROUP BY event_type` peut causer une pression mémoire. Des chaînes très longues gonflent aussi le stockage.
 
 **Verdict** : **EXPOSÉ** — ajouter une vérification de longueur maximale (ex. 100 caractères) et optionnellement une liste blanche de types d'événements.
 
@@ -239,9 +239,9 @@ Devient : `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite interprète l
 GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 ```
 
-**Observé** : `$from` et `$to` sont tous les deux liés comme valeurs paramétrisées (placeholders `?`). Le moteur SQL les traite comme des chaînes littérales, pas des fragments SQL.
+**Observé** : `$from` et `$to` sont tous les deux liés comme valeurs paramétrées (placeholders `?`). Le moteur SQL les traite comme des chaînes littérales, pas des fragments SQL.
 
-**Verdict** : **BLOQUÉ** — les requêtes paramétrisées empêchent l'injection SQL via les paramètres de plage de dates.
+**Verdict** : **BLOQUÉ** — les requêtes paramétrées empêchent l'injection SQL via les paramètres de plage de dates.
 
 ---
 
@@ -253,7 +253,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 {"event_type": "x", "user_id": "y", "properties": {"data": "AAAA....(1Mo)"}}
 ```
 
-**Impact** : Chaque grand événement consomme un stockage significatif. L'insertion en masse de grands événements peut épuiser l'espace disque.
+**Impact** : Chaque grand événement consomme un espace de stockage important. L'insertion en masse de grands événements peut épuiser l'espace disque.
 
 **Verdict** : **EXPOSÉ** — ajouter une vérification de taille sur la valeur brute `properties` (ex. `strlen($raw) > 65535 → 422`). S'appuyer sur le middleware de taille de requête comme limite externe.
 
@@ -271,11 +271,11 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 ### V-10 — Exposition des statistiques : `COUNT(DISTINCT user_id)` fuit le compteur d'utilisateurs
 
-**Risque** : `GET /stats/unique-users` retourne le compte des IDs utilisateur distincts par jour.
+**Risque** : `GET /stats/unique-users` retourne le nombre d'IDs utilisateur distincts par jour.
 
-**Impact** : Sans authentification, cela divulgue les compteurs d'utilisateurs actifs quotidiens — une métrique métier sensible.
+**Impact** : Sans authentification, cela divulgue le nombre d'utilisateurs actifs quotidiens — une métrique métier sensible.
 
-**Verdict** : **EXPOSÉ** (même racine que V-02). Restreindre ou authentifier les endpoints de statistiques.
+**Verdict** : **EXPOSÉ** (même cause que V-02). Restreindre ou authentifier les endpoints de statistiques.
 
 ---
 
@@ -299,8 +299,8 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 2. **V-03** — Dériver `user_id` de l'identité vérifiée, pas du corps de la requête
 3. **V-04** — Valider que `occurred_at` tombe dans une fenêtre de temps acceptable
 4. **V-05** — Ajouter la validation `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)`
-5. **V-06** — Ajouter une vérification de longueur maximale `event_type` (ex. 100 chars)
-6. **V-08** — Ajouter une limite de taille `properties` (ex. 64 Ko)
+5. **V-06** — Ajouter une vérification de longueur maximale pour `event_type` (ex. 100 caractères)
+6. **V-08** — Ajouter une limite de taille pour `properties` (ex. 64 Ko)
 7. **V-09** — Appliquer la limitation de débit sur POST /events
 
 ---
@@ -308,6 +308,6 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 ## Guides associés
 
 - [`event-sourcing.md`](event-sourcing.md) — pattern de journal d'événements immuable
-- [`api-usage-metering.md`](api-usage-metering.md) — API mesurée avec imposition de quota
+- [`api-usage-metering.md`](api-usage-metering.md) — API à usage mesuré avec application de quotas
 - [`quota-management.md`](quota-management.md) — quota par ressource avec QuotaWindow
 - [`cursor-pagination.md`](cursor-pagination.md) — pagination efficace pour les flux d'événements à fort volume

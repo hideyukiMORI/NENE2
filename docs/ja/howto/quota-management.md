@@ -3,7 +3,7 @@
 > **FT リファレンス**: FT236 (`NENE2-FT/quotalog`) — クォータ管理 API
 > **ATK**: FT236 — クラッカー視点の攻撃テスト（ATK-01〜ATK-12）
 
-各ユーザー/リソースペアに設定可能なレートポリシー（時間単位または日単位）があり、使用量がウィンドウ開始時刻をキーとする別テーブルで追跡され、超過時に `consume` エンドポイントが `429 Too Many Requests` で制限を強制するクォータ管理 API を実演します。`check`（読み取り専用）と `consume`（変更）は独立した操作です。
+クォータ管理 API の実装例を示します。ユーザーとリソースの組み合わせごとに、クォータポリシー（時間単位または日単位）を設定できます。使用量はウィンドウ開始時刻をキーとする別テーブルで追跡し、上限を超えると `consume` エンドポイントが `429 Too Many Requests` を返します。`check`（読み取り専用）と `consume`（状態を変更）は独立した操作です。
 
 ---
 
@@ -21,7 +21,7 @@
 
 ## QuotaWindow: ウィンドウ開始時刻の計算
 
-`QuotaWindow` は現在のタイムスタンプをウィンドウ境界に切り下げる `windowStart()` メソッドを持つバックドエナムです:
+`QuotaWindow` は現在のタイムスタンプをウィンドウ境界に切り下げる `windowStart()` メソッドを持つ backed enum です:
 
 ```php
 enum QuotaWindow: string
@@ -41,7 +41,7 @@ enum QuotaWindow: string
 }
 ```
 
-`setTime(H, 0, 0)` は現在の時間に切り下げ、`setTime(0, 0, 0)` は UTC 深夜に切り下げます。結果は使用量テーブルの `window_start` キーとして保存されます — 同じウィンドウ内のすべてのリクエストが同じ `window_start` 値を共有します。
+`setTime(H, 0, 0)` は現在の時の 0 分 0 秒に切り下げ、`setTime(0, 0, 0)` は UTC の午前 0 時に切り下げます。結果は使用量テーブルの `window_start` キーとして保存されます — 同じウィンドウ内のすべてのリクエストが同じ `window_start` 値を共有します。
 
 ---
 
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS quota_usage (
 ```
 
 ポリシーと使用量を分離することで:
-- ポリシーはウィンドウをまたいで持続します — 各期間に再作成する必要はありません。
+- ポリシーはウィンドウをまたいで持続します — 期間ごとに再作成する必要はありません。
 - 使用量行は `window_start` で自動的にパーティション分割されます。古いウィンドウはテーブルに蓄積されていくため、バックグラウンドジョブで削除できます。
 - ポリシーの `UNIQUE(user_id, resource)` は重複した設定を防ぎます。
 - 使用量の `UNIQUE(user_id, resource, window_start)` はウィンドウごとに 1 つのカウンターを保証します。
@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS quota_usage (
 
 ## check と consume
 
-`check` は読み取り専用です — 変更なしで残量を計算します:
+`check` は読み取り専用です — 何も変更せずに残量を計算します:
 
 ```php
 public function check(string $userId, string $resource, string $now): ?QuotaStatus
@@ -126,7 +126,7 @@ $httpStatus = $status->allowed ? 200 : 429;
 return $this->json->create($status->toArray(), $httpStatus);
 ```
 
-`429` はクォータ超過に意味的に正しいです。本番では `Retry-After` ヘッダーをウィンドウのリセット時刻に設定してください。
+クォータ超過を表すステータスとして、`429` は意味的に適切です。本番では、ウィンドウがいつリセットされるかを示す `Retry-After` ヘッダーを付けてください。
 
 ---
 
@@ -162,7 +162,7 @@ private function incrementUsage(string $userId, string $resource, string $window
 
 ## `PUT` によるポリシー upsert
 
-`PUT /quotas/{userId}/{resource}` は冪等です — 作成または更新を行います:
+`PUT /quotas/{userId}/{resource}` は冪等です — ポリシーを作成または更新します:
 
 ```php
 $window     = QuotaWindow::tryFrom($windowRaw);
@@ -177,7 +177,7 @@ if ($limitCount < 1) {
 }
 ```
 
-`is_int()` の厳密チェックは JSON の浮動小数点数と文字列を拒否します。`limitCount < 1` は少なくとも 1 を要求します — ゼロと負の値は拒否されます。
+`is_int()` の厳密チェックは JSON の浮動小数点数と文字列を拒否します。`limitCount < 1` のチェックにより 1 以上の値が必須となり、ゼロと負の値は拒否されます。
 
 ---
 
@@ -185,7 +185,7 @@ if ($limitCount < 1) {
 
 ### ATK-01 — 認証なし
 
-**Attack**: 認証情報なしで任意のユーザーのクォータポリシーを作成または代理消費する。
+**Attack**: 認証情報なしで、任意のユーザーのクォータポリシーを作成する、または任意のユーザーになりすまして消費する。
 
 ```bash
 curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
@@ -193,9 +193,9 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
   -d '{"window":"daily","limit_count":10}'
 ```
 
-**Observed**: `200 OK` — トークン不要。誰でも任意のユーザーのクォータを設定または枯渇させられます。
+**Observed**: `200 OK` — トークン不要。誰でも、任意のユーザーのクォータを設定したり枯渇させたりできます。
 
-**Verdict**: **EXPOSED**（FT236 デモでは設計上）。認証を追加し、ポリシー管理を管理者ロールに、消費をオーナーユーザーのトークンに制限してください。
+**Verdict**: **EXPOSED**（FT236 のデモでは意図的な仕様）。認証を追加し、ポリシー管理は管理者ロールに、消費は所有者本人のトークンに限定してください。
 
 ---
 
@@ -225,7 +225,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 **Observed**: `$limitCount < 1` チェックが発動 → `limit_count` の構造化エラーで `422 Unprocessable Entity`。
 
-**Verdict**: **BLOCKED** — アプリケーション層で最小 `limit_count` 1 が強制されます。
+**Verdict**: **BLOCKED** — アプリケーション層で `limit_count` の最小値 1 が強制されます。
 
 ---
 
@@ -240,13 +240,13 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 **Observed**: `QuotaWindow::tryFrom('weekly')` が `null` を返す → `window` の構造化エラーで `422`。
 
-**Verdict**: **BLOCKED** — バックドエナムの `tryFrom()` が不明なウィンドウ値を拒否します。
+**Verdict**: **BLOCKED** — backed enum の `tryFrom()` が不明なウィンドウ値を拒否します。
 
 ---
 
 ### ATK-05 — ポリシーなしでの消費
 
-**Attack**: ポリシーが設定されていないユーザー/リソースに `POST .../consume` を呼び出す。
+**Attack**: ポリシーが設定されていないユーザー/リソースに対して `POST .../consume` を呼び出す。
 
 ```bash
 curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
@@ -280,9 +280,9 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 {"window": "daily", "limit_count": 9223372036854775807}
 ```
 
-**Observed**: `is_int()` は通過します（PHP はこれを `int` として表現）; `< 1` チェックも通過します。値は問題なく保存されて比較に使用されます。上限は存在しません。
+**Observed**: `is_int()` は通過します（PHP はこれを `int` として表現します）。`< 1` チェックも通過します。値は問題なく保存されて比較に使用されます。上限は存在しません。
 
-**Verdict**: **EXPOSED** — 最大 `limit_count` が強制されていません。非常に大きな制限は実質的に「制限なし」と同じです。追加してください:
+**Verdict**: **EXPOSED** — 最大 `limit_count` が強制されていません。非常に大きな制限は実質的に「制限なし」と同じです。次のチェックを追加してください:
 ```php
 if ($limitCount > 1_000_000) {
     $errors[] = ['field' => 'limit_count', 'code' => 'too_large', 'message' => 'limit_count must not exceed 1 000 000.'];
@@ -295,7 +295,7 @@ if ($limitCount > 1_000_000) {
 
 **Attack**: `usage == limit - 1` の時に 2 つの同時 `POST .../consume` リクエストを送信する。
 
-**Observed**: 両方のリクエストがインクリメント実行前に `usage = limit - 1` を読み取ります。両方が `usage < limitCount` を確認 → 両方が `incrementUsage()` を呼び出します。両方が成功 — 使用量は `limit + 1` で終わり、両方のレスポンスが `allowed: true` を返します。
+**Observed**: 両方のリクエストがインクリメント実行前に `usage = limit - 1` を読み取ります。両方が `usage < limitCount` を確認 → 両方が `incrementUsage()` を呼び出します。どちらも成功し、最終的な使用量は `limit + 1` になり、両方のレスポンスが `allowed: true` を返します。
 
 **Verdict**: **EXPOSED** — チェック→インクリメントパターンは原子的ではありません。トランザクションで修正してください:
 ```sql
@@ -311,7 +311,7 @@ COMMIT;
 
 ### ATK-09 — 不明または任意の `{resource}` 名
 
-**Attack**: 意図されていなかったリソース名を使用する。
+**Attack**: 想定されていないリソース名を使用する。
 
 ```
 PUT /quotas/user-1/../../../../etc/passwd
@@ -321,19 +321,19 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 
 **Observed**: パストラバーサル（`../`）はルーティング前に URL デコードされ、ルーターはそれを複数セグメントのパスとみなすため、`{resource}` ルートにマッチしません。特殊文字はパラメーター化クエリ経由でリテラル文字列として保存されます（ATK-02 参照）。
 
-**Verdict**: 事実上 **BLOCKED** — ルーターがパストラバーサルを拒否し、SQL は安全です。リソース名を既知の値に制限すべき場合はリソース名の許可リストまたはフォーマットチェックの追加を検討してください。
+**Verdict**: 事実上 **BLOCKED** — ルーターがパストラバーサルを拒否し、SQL は安全です。リソース名を既知の値に制限すべき場合は、許可リストまたはフォーマットチェックの追加を検討してください。
 
 ---
 
 ### ATK-10 — 別ユーザーのクォータリセット
 
-**Attack**: 別のユーザーのクォータカウンターをリセットしてスロットリングを回避する。
+**Attack**: 別のユーザーのクォータカウンターをリセットして、そのユーザーへのスロットリングを回避する。
 
 ```bash
 curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 ```
 
-**Observed**: `200 OK` — 所有権チェックなし。任意の呼び出し元が任意のユーザーのクォータ使用量をリセットし、即座にアクセスを再有効化できます。
+**Observed**: `200 OK` — 所有権チェックなし。任意の呼び出し元が任意のユーザーのクォータ使用量をリセットし、そのユーザーのアクセスを即座に回復させられます。
 
 **Verdict**: **EXPOSED** — ATK-01 と同じ根本原因。`reset` を管理者ロールに制限してください。
 
@@ -347,7 +347,7 @@ curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 PUT /quotas/<10000 文字>/<5000 文字>
 ```
 
-**Observed**: 長い文字列は制限なしに `TEXT` カラムに受け入れられて保存されます。非常に長いキーでのインデックスパフォーマンスが低下します。
+**Observed**: 長い文字列は制限なしに `TEXT` カラムに受け入れられて保存されます。キーが非常に長いと、インデックスの性能が低下します。
 
 **Verdict**: **EXPOSED** — 長さガードを追加してください:
 ```php
@@ -360,7 +360,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 ### ATK-12 — クロックドリフトによる `window_start` 操作
 
-**Attack**: 呼び出し元が `$now` に影響を与えられる場合、ウィンドウ開始時刻をずらして人工的にウィンドウを延長または再開できます。
+**Attack**: 呼び出し元が `$now` に影響を与えられる場合、ウィンドウ開始時刻をずらして、ウィンドウを不正に延長したり最初からやり直したりできる。
 
 **Observed**: `$now` はコントローラー内で `new \DateTimeImmutable()` を通じて計算されます — ユーザーが指定したものではありません。呼び出し元はウィンドウ計算に影響を与えられません。
 
@@ -398,4 +398,4 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 - [`rate-limiting.md`](rate-limiting.md) — ミドルウェアレベルのレート制限
 - [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — スライディングウィンドウカウンター
 - [`api-usage-metering.md`](api-usage-metering.md) — API キーごとの使用量追跡
-- [`credit-ledger.md`](credit-ledger.md) — クォータ類似システム向けのクレジット/デビットモデル
+- [`credit-ledger.md`](credit-ledger.md) — クォータに似たシステム向けのクレジット/デビットモデル

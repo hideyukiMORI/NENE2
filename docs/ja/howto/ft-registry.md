@@ -3,7 +3,7 @@
 FT 番号 → プロジェクト名 → howto ファイルの台帳。
 「FT268 って何だっけ？」と遡るときに使う。
 
-> **Auto-generated hint**: `docs/howto/` の `FT reference` ヘッダーから抽出。
+> **自動生成のヒント**: `docs/howto/` の `FT reference` ヘッダーから抽出。
 > 新規 FT を追加したら、対応する行をこのファイルに追記すること。
 
 ---

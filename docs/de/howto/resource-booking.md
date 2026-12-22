@@ -2,7 +2,7 @@
 
 ## Übersicht
 
-Diese Anleitung behandelt den Aufbau einer Ressourcenbuchungs-API mit NENE2. Funktionen umfassen Kapazitätsdurchsetzung, Doppelbuchungsprävention, IDOR-Isolation pro Benutzer und Admin-Stornierung.
+Diese Anleitung behandelt den Aufbau einer Ressourcenbuchungs-API mit NENE2. Zu den Funktionen gehören die Durchsetzung von Kapazitätsgrenzen, die Vermeidung von Doppelbuchungen, IDOR-Isolation pro Benutzer und die Stornierung durch Admins.
 
 **Referenzimplementierung**: `../NENE2-FT/bookinglog/`
 
@@ -31,8 +31,8 @@ CREATE TABLE IF NOT EXISTS bookings (
 );
 ```
 
-Schlüsselconstraints:
-- `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — eine Buchung pro Benutzer pro Slot.
+Wichtige Constraints:
+- `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — eine Buchung pro Benutzer und Slot.
 - `cancelled` Soft-Delete-Flag — die Historie bleibt erhalten, während Wiederbuchungen möglich sind.
 - Kapazität wird zur Abfragezeit geprüft (Anzahl aktiver Buchungen vs. resource.capacity).
 
@@ -79,7 +79,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ## IDOR-Isolation
 
-Benutzer können nur ihre eigenen Buchungen lesen/stornieren. 404 (nicht 403) zurückgeben, um die Existenz nicht preiszugeben:
+Benutzer können nur ihre eigenen Buchungen lesen/stornieren. 404 (nicht 403) zurückgeben, um nicht preiszugeben, dass die Buchung existiert:
 
 ```php
 if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {
@@ -91,7 +91,7 @@ if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {
 
 ## Admin storniert ohne X-User-Id
 
-Admin kann jede Buchung ohne eigene Benutzer-ID stornieren:
+Ein Admin kann jede Buchung stornieren, ohne eine eigene Benutzer-ID anzugeben:
 
 ```php
 $isAdmin = $this->isAdmin($req);
@@ -133,7 +133,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | Eigene Buchung stornieren | 200 |
 | Buchung eines anderen stornieren | 403 |
 | Doppelbuchung | 409 |
-| Kapazität voll | 409 |
+| Kapazität erschöpft | 409 |
 
 ---
 
@@ -141,15 +141,15 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 
 | VULN | Muster | Abwehr |
 |---|---|---|
-| A | IDOR: Benutzer sieht andere Buchung | `WHERE user_id = :uid` + 404 |
+| A | IDOR: Benutzer sieht die Buchung eines anderen Benutzers | `WHERE user_id = :uid` + 404 |
 | B | Negative resource_id | `is_int() + > 0`-Prüfung |
 | C | slot_hour 0 (Mitternacht) | Bereich 0-23 erlaubt 0 |
 | D | SQL-Injection in slot_date | Regex-Validierung + parametrisierte Abfrage |
 | E | Type Juggling mit String-resource_id | `is_int()` strenge Prüfung |
 | F | Doppelbuchung | Existenzprüfung vor INSERT |
-| G | Kapazitätsüberlauf | COUNT vs. Kapazitätsprüfung |
+| G | Kapazitätsüberlauf | Prüfung von COUNT gegen die Kapazität |
 | H | Kein X-User-Id | 400 mit Meldung |
 | I | Buchung eines anderen Benutzers stornieren | `user_id`-Eigentümerprüfung → 403 |
 | J | Liste gibt Daten anderer Benutzer preis | `WHERE user_id = :uid` |
-| K | Admin storniert beliebige Buchung | `isAdmin` umgeht Eigentümerschaft |
+| K | Admin storniert beliebige Buchung | `isAdmin` umgeht die Eigentümerprüfung |
 | L | slot_hour = 24 (außerhalb des Bereichs) | `$hour > 23` → 422 |

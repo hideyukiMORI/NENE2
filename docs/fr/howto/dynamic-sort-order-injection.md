@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT341 (`NENE2-FT/sortlog`) — API de tri/filtrage dynamique avec prévention d'injection SQL ORDER BY via liste blanche, liste blanche de filtre de statut, validation O(n) insensible au ReDoS, 40+ tests couvrant VULN-A à VULN-L et ATK-01 à ATK-12, tous PASS.
 
-Ce guide montre comment implémenter un endpoint de liste triable et filtrable de façon sûre. Comme `ORDER BY` ne peut pas utiliser de placeholders paramétrisés en SQL, la colonne et la direction doivent être validées contre une liste blanche stricte avant interpolation.
+Ce guide montre comment implémenter un endpoint de liste triable et filtrable de façon sûre. Comme `ORDER BY` ne peut pas utiliser de placeholders paramétrés en SQL, la colonne et la direction doivent être validées par rapport à une liste blanche stricte avant interpolation.
 
 ## Schéma
 
@@ -49,7 +49,7 @@ GET /articles?sort=title&order=asc&status=published
 
 ## Validation par liste blanche — Le seul pattern sûr
 
-Les clauses `ORDER BY` **ne peuvent pas utiliser des valeurs de binding paramétrisées**. Le nom de colonne doit être interpolé directement dans le SQL. Cela rend la validation par liste blanche obligatoire.
+Les clauses `ORDER BY` **ne peuvent pas utiliser de valeurs de binding paramétrées**. Le nom de colonne doit être interpolé directement dans le SQL. Cela rend la validation par liste blanche obligatoire.
 
 ```php
 private const SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
@@ -80,10 +80,10 @@ public function parseStatus(?string $status): ?string
 }
 ```
 
-**Pourquoi `in_array()` plutôt que regex :**
+**Pourquoi `in_array()` plutôt qu'une regex :**
 - `in_array($v, $list, true)` est O(n) — insensible au ReDoS
-- La regex `/^[a-z_]+$/` sur des payloads attaquants de 50 caractères peut causer un backtracking catastrophique
-- Le troisième argument strict (`true`) active la comparaison type-safe
+- La regex `/^[a-z_]+$/` sur des payloads de 50 caractères contrôlés par l'attaquant peut causer un backtracking catastrophique
+- Le troisième argument (`true`) active une comparaison stricte, qui tient compte des types
 
 ### Sensibilité à la casse
 
@@ -113,7 +113,7 @@ $sql .= ' LIMIT ?';
 $params[] = $limit;
 ```
 
-`ORDER BY` utilise des valeurs interpolées de liste blanche ; les valeurs de la clause `WHERE` utilisent toujours des placeholders `?`.
+`ORDER BY` utilise des valeurs interpolées issues de la liste blanche ; les valeurs de la clause `WHERE` utilisent toujours des placeholders `?`.
 
 ## Payloads rejetés
 
@@ -167,7 +167,7 @@ GET /articles?limit=50                         → 200
 
 ## Sécurité de timing
 
-Chaque rejet est instantané (<100ms). La vérification de liste blanche utilise `in_array()` qui court-circuite à la première non-correspondance — pas de backtracking regex :
+Chaque rejet est instantané (<100ms). La vérification de liste blanche utilise `in_array()`, qui effectue au plus une comparaison par entrée de la liste blanche — pas de backtracking regex :
 
 ```php
 // Payload ReDoS : "aaaa...a!" (50 a + '!')
@@ -181,9 +181,9 @@ Chaque rejet est instantané (<100ms). La vérification de liste blanche utilise
 | Anti-pattern | Risque |
 |---|---|
 | Interpoler `?sort=` directement : `ORDER BY $sort` | Injection SQL — l'attaquant contrôle entièrement la clause `ORDER BY` |
-| Valider avec regex `/^[a-z_]+$/` uniquement | ReDoS sur des payloads de 50+ caractères ; autorise les noms de colonnes inconnus comme `password` |
+| Valider uniquement avec la regex `/^[a-z_]+$/` | ReDoS sur des payloads de 50+ caractères ; autorise les noms de colonnes inconnus comme `password` |
 | Comparaison insensible à la casse (`strcasecmp`) | `ORDER BY CREATED_AT` est du SQL valide mais contourne les tests sensibles à la casse |
-| Paramétrer `ORDER BY $sort` comme valeur de binding | La plupart des drivers DB le traitent silencieusement comme un littéral ou lancent une erreur |
+| Paramétrer `ORDER BY $sort` comme valeur de binding | La plupart des drivers DB le traitent silencieusement comme un littéral ou lèvent une erreur |
 | Ne mettre en liste blanche que `sort`, pas la direction `order` | `order=asc; UNION SELECT ...` contourne la vérification de colonne |
 | Faire confiance au tableau `sort[]` après le parsing PSR-7 | `implode(', ', $sort)` avec injection de tableau produit un ORDER BY multi-colonnes |
 | Omettre la liste blanche du filtre `status` | `status=admin' OR '1'='1` devient `WHERE status = 'admin' OR '1'='1'` |

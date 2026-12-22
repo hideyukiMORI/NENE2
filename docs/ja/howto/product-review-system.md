@@ -1,13 +1,13 @@
 # 商品レビュー・評価システム
 
-商品レビュー・評価システムを NENE2 で実装する方法。
+商品レビュー・評価システムを NENE2 で実装する方法を説明します。
 1 ユーザー 1 商品 1 レビューの制約、評価集計（平均・分布）、CRUD を含みます。
 
 ---
 
 ## エンドポイント一覧
 
-| Method | Path | 説明 | 認証 |
+| メソッド | パス | 説明 | 認証 |
 |---|---|---|---|
 | `POST` | `/products/{productId}/reviews` | レビュー投稿 | 必須 |
 | `GET` | `/products/{productId}/reviews` | レビュー一覧（カーソル） | 必須 |
@@ -38,7 +38,7 @@ CREATE TABLE reviews (
 
 ## 1 ユーザー 1 商品 1 レビューの強制
 
-`UNIQUE(product_id, user_id)` 制約でデータ層から二重レビューを防ぎます。
+`UNIQUE(product_id, user_id)` 制約により、データ層で二重レビューを防ぎます。
 
 アプリ層でも事前チェックし、409 Conflict を返します:
 
@@ -48,7 +48,7 @@ if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
 }
 ```
 
-削除後は再投稿可能です（UNIQUE 制約が解除されるため）。
+削除後は再投稿可能です（行が削除され、UNIQUE 制約に違反しなくなるため）。
 
 ---
 
@@ -102,7 +102,7 @@ GET /products/1/reviews/summary
 }
 ```
 
-レビュー 0 件の場合は `"avg_rating": null`。
+レビューが 0 件の場合は `"avg_rating": null` になります。
 
 ---
 
@@ -132,7 +132,7 @@ GET /products/1/reviews?limit=20&before_id=42
 → { items: [...], next_cursor: null }
 ```
 
-`next_cursor: null` で末尾到達。
+`next_cursor: null` は、末尾に到達したことを示します。
 
 ---
 

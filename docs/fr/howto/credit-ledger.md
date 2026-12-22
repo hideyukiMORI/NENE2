@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT234 (`NENE2-FT/creditslog`) — API de grand livre de crédits
 
-Montre un grand livre de crédits append-only où les soldes ne sont jamais stockés directement — ils sont calculés au moment de la requête avec `SUM(amount * direction)`. Prend en charge l'acquisition de crédits, la dépense de crédits avec une garde contre le découvert, l'acquisition idempotente via une clé unique, et un historique de transactions filtrable.
+Ce guide présente un grand livre de crédits append-only où les soldes ne sont jamais stockés directement — ils sont calculés au moment de la requête avec `SUM(amount * direction)`. Il prend en charge l'acquisition de crédits, la dépense de crédits avec une garde contre le découvert, l'acquisition idempotente via une clé unique, et un historique de transactions filtrable.
 
 ---
 
@@ -11,9 +11,9 @@ Montre un grand livre de crédits append-only où les soldes ne sont jamais stoc
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/users/{userId}/credits/earn` | Acquérir des crédits (ajouter au solde) |
-| `POST` | `/users/{userId}/credits/spend` | Dépenser des crédits (déduire du solde, 409 sur découvert) |
+| `POST` | `/users/{userId}/credits/spend` | Dépenser des crédits (déduire du solde, 409 en cas de découvert) |
 | `GET` | `/users/{userId}/credits/balance` | Obtenir le solde actuel |
-| `GET` | `/users/{userId}/credits/transactions` | Lister l'historique des transactions (optionnel `?type=`) |
+| `GET` | `/users/{userId}/credits/transactions` | Lister l'historique des transactions (`?type=` optionnel) |
 
 ---
 
@@ -36,7 +36,7 @@ CREATE INDEX IF NOT EXISTS idx_credit_transactions_user ON credit_transactions (
 ```
 
 Avantages du pattern avec colonne `direction` :
-- `CHECK(amount > 0)` garantit que le montant brut est toujours positif — pas de bugs de double-négation accidentels lors de l'insertion.
+- `CHECK(amount > 0)` garantit que le montant brut est toujours positif — pas de bug accidentel de double négation lors de l'insertion.
 - `CHECK(direction IN (1, -1))` contraint le multiplicateur à deux valeurs valides.
 - La formule de solde est uniforme : `SUM(amount * direction)` — pas de branchement conditionnel dans l'agrégation.
 - Un type `adjust` est disponible pour les corrections manuelles (ex. remboursements, crédits admin) en utilisant l'une ou l'autre direction.
@@ -61,13 +61,13 @@ public function balance(string $userId): int
 
 `COALESCE(..., 0)` gère le cas où un utilisateur n'a pas de transactions — `SUM` d'un ensemble vide retourne `NULL` en SQL, ce qui serait de toute façon converti en `0`, mais `COALESCE` rend l'intention explicite.
 
-L'index sur `user_id` assure que l'agrégation `SUM` ne scanne que les lignes de cet utilisateur. Pour les grands livres importants, une colonne de solde mise en cache avec verrouillage optimiste ou des snapshots event-sourcés vaut la peine d'être envisagée (voir `add-optimistic-locking.md`).
+L'index sur `user_id` garantit que l'agrégation `SUM` ne parcourt que les lignes de cet utilisateur. Pour les grands livres importants, une colonne de solde mise en cache avec verrouillage optimiste ou des snapshots event-sourcés vaut la peine d'être envisagée (voir `add-optimistic-locking.md`).
 
 ---
 
 ## Acquisition avec clé d'idempotence optionnelle
 
-Fournir `idempotency_key` rend l'opération d'acquisition sûre à réessayer — une clé en doublon retourne la transaction originale au lieu d'en insérer une nouvelle :
+Fournir `idempotency_key` permet de réessayer l'opération d'acquisition sans risque — une clé en doublon retourne la transaction originale au lieu d'en insérer une nouvelle :
 
 ```php
 public function earn(string $userId, int $amount, string $description, ?string $idempotencyKey): CreditTransaction
@@ -104,7 +104,7 @@ public function earn(string $userId, int $amount, string $description, ?string $
 }
 ```
 
-La contrainte `UNIQUE` sur `idempotency_key` fait de la DB l'autorité — l'application capture `DatabaseConstraintException` et récupère la ligne existante. Cela évite une race condition SELECT-avant-INSERT : deux retries concurrents avec la même clé aboutiront à exactement un INSERT réussi.
+La contrainte `UNIQUE` sur `idempotency_key` fait de la DB l'autorité — l'application capture `DatabaseConstraintException` et récupère la ligne existante. Cela évite une race condition SELECT-avant-INSERT : deux nouvelles tentatives concurrentes avec la même clé n'aboutiront qu'à un seul INSERT réussi.
 
 ---
 
@@ -137,9 +137,9 @@ try {
 }
 ```
 
-`409 Conflict` est préféré à `422 Unprocessable Entity` car la requête est valide — c'est l'état du solde qui l'empêche. Un appelant qui réessaie après avoir acquis plus de crédits réussira.
+`409 Conflict` est préféré à `422 Unprocessable Entity` car la requête est valide — c'est le solde actuel qui l'empêche d'aboutir. Un appelant qui réessaie après avoir acquis plus de crédits réussira.
 
-> **Note de concurrence** : la vérification du solde et l'insertion ne sont pas enveloppées dans une transaction. Deux requêtes de dépense concurrentes peuvent toutes les deux lire un solde suffisant et toutes les deux insérer, laissant le solde négatif. Envelopper dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser les écritures sérialisées de SQLite pour garantir un résultat correct en cas de concurrence.
+> **Note de concurrence** : la vérification du solde et l'insertion ne sont pas enveloppées dans une transaction. Deux requêtes de dépense concurrentes peuvent toutes les deux lire un solde suffisant et toutes les deux insérer, ce qui rend le solde négatif. Les envelopper dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser les écritures sérialisées de SQLite pour garantir un résultat correct en cas de concurrence.
 
 ---
 
@@ -185,7 +185,7 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 
 | Colonne | But |
 |---------|-----|
-| `amount` | Toujours positif ; `CHECK(amount > 0)` l'applique |
+| `amount` | Toujours positif ; `CHECK(amount > 0)` le garantit |
 | `direction` | `+1` (acquisition) ou `-1` (dépense) ; `CHECK(direction IN (1, -1))` |
 | `type` | Libellé lisible : `earn`, `spend`, `adjust` ; liste d'autorisation `CHECK` |
 | `idempotency_key` | Clé `UNIQUE` optionnelle pour les opérations d'acquisition réessayables sans risque |

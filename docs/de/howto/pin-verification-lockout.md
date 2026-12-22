@@ -4,15 +4,15 @@
 > **ATK**: FT252 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
 Implementierungsanleitung für Brute-Force-Prävention bei 6-stelligen PINs, Timing-Angriffs-Gegenmaßnahmen und Administrator-Entsperrung.
-Erklärt HMAC-SHA256-Hash-Speicherung, zeitkonstanten Vergleich und Sperrung nach Versuchen.
+Erklärt HMAC-SHA256-Hash-Speicherung, zeitkonstanten Vergleich und Sperrung nach zu vielen Fehlversuchen.
 
-**FT192 Sicherheit validiert**: VULN-A~L alle PASS / ATK-01~12 alle PASS.
+**Sicherheit validiert (FT192)**: VULN-A bis VULN-L alle PASS / ATK-01 bis ATK-12 alle PASS.
 
 ## Übersicht
 
 - Administrator erstellt PIN (HMAC-SHA256-Hash-Speicherung — kein Klartext gespeichert)
 - Benutzer verifiziert PIN (Sperrung nach Erreichen der maximalen Fehleranzahl)
-- Administrator entsperrt
+- Administrator hebt die Sperre auf
 - Versuchshistorie wird als Audit-Log aufgezeichnet
 
 ## Endpunkte
@@ -21,7 +21,7 @@ Erklärt HMAC-SHA256-Hash-Speicherung, zeitkonstanten Vergleich und Sperrung nac
 |---|---|---|---|
 | `POST` | `/pins` | `X-Admin-Key` | PIN erstellen |
 | `POST` | `/pins/{id}/verify` | — | PIN verifizieren |
-| `GET` | `/pins/{id}` | `X-Admin-Key` | Status prüfen (verbleibende Versuche, Sperrdauer) |
+| `GET` | `/pins/{id}` | `X-Admin-Key` | Status prüfen (verbleibende Versuche, Ende der Sperre) |
 | `POST` | `/pins/{id}/unlock` | `X-Admin-Key` | Entsperren |
 | `DELETE` | `/pins/{id}` | `X-Admin-Key` | PIN löschen |
 
@@ -112,7 +112,7 @@ public function verify(int $id, string $pin): string
 }
 ```
 
-**Wichtig**: Sperrprüfung vor dem Versuch durchführen. Prüfung nach dem Versuch könnte ermöglichen, dass der letzte Versuch, der die Sperre auslöst, durchkommt.
+**Wichtig**: Sperrprüfung vor dem Versuch durchführen. Erfolgt die Prüfung erst nach dem Versuch, könnte der letzte Versuch, der die Sperre auslöst, noch durchkommen.
 
 ## Administrator-Key fail-closed (VULN-H / ATK-03)
 
@@ -129,7 +129,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-Wenn `adminKey` ein leerer String ist, wird bedingungslos `false` zurückgegeben (verhindert, dass eine nicht gesetzte Umgebungsvariable eine offene Admin-Berechtigung verursacht).
+Wenn `adminKey` ein leerer String ist, wird bedingungslos `false` zurückgegeben (verhindert, dass bei nicht gesetzter Umgebungsvariable jeder Admin-Rechte erhält).
 
 ## ID-Validierung (VULN-A / ATK-07)
 
@@ -176,7 +176,7 @@ private function validatePin(mixed $pin): ?string
 
 ## Antwort-Design
 
-**PIN-Hash niemals in Antworten einschließen.** Gilt auch für Administratorantworten:
+**Den PIN-Hash niemals in Antworten aufnehmen.** Gilt auch für Administratorantworten:
 
 ```php
 public function toAdminArray(): array
@@ -236,19 +236,19 @@ public function toAdminArray(): array
 | SQL-Injection (ID) | ATK-06 / VULN-B | `ctype_digit + strlen > 18` Schutz → 422 |
 | Integer-Überlauf | ATK-07 / VULN-A / VULN-J | `strlen > 18` Schutz |
 | Sperrumgehung | ATK-08 | Sperrprüfung vor Versuch, DB-Persistenz |
-| Wiederangriff nach Entsperren | ATK-09 | Nach unlock wird attempts = 0 zurückgesetzt (normales Verhalten) |
+| Wiederangriff nach Entsperren | ATK-09 | Nach unlock wird attempts auf 0 zurückgesetzt (normales Verhalten) |
 | Body-Injection | ATK-10 / VULN-I | Nur explizite Felder akzeptiert |
 | Administrator-Key-Timing | ATK-11 | `hash_equals()` zeitkonstanter Vergleich |
 | BIDI/Unicode-Label | ATK-12 / VULN-L | `mb_strlen` für Längenprüfung, PDO-Speicherung sicher |
 | ReDoS | VULN-D | `ctype_digit()` O(n), kein Regex |
 | Typverwechslung | VULN-G | `!is_string($pin)` Prüfung |
-| max_attempts-Überlauf | VULN-F | Bereichsprüfung 1~20 |
+| max_attempts-Überlauf | VULN-F | Bereichsprüfung 1–20 |
 | SSRF | VULN-K | Keine externe HTTP-Kommunikation (N/A) |
 | Pfad-Traversal | VULN-C | Keine Dateioperationen (N/A) |
 
 ## Verwandte Anleitungen
 
-- [Account-Sperrung](account-lockout.md) — Per-Account-Fehleranzahl, 423-Design
+- [Account-Sperrung](account-lockout.md) — Fehleranzahl pro Account, 423-Design
 - [OTP-Authentifizierungssystem](otp-authentication.md) — Ähnliches Sperrmuster (nur neuestes OTP gültig)
 - [Webhook-Signaturverifizierung](webhook-signature.md) — `hash_equals()`-Muster
-- [Numerischer Verifizierungscode](numeric-verification-code.md) — 6-stelliger Code-Generierungs- und Verifizierungsablauf
+- [Numerischer Verifizierungscode](numeric-verification-code.md) — Ablauf zum Generieren und Verifizieren 6-stelliger Codes

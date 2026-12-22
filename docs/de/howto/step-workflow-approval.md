@@ -2,10 +2,10 @@
 
 > **FT-Referenz**: FT247 (`NENE2-FT/stepflowlog`) — Schritt-Workflow-Genehmigungs-API
 
-Demonstriert ein zweistufiges Workflow-System, bei dem eine wiederverwendbare Workflow-Definition
+Diese Anleitung demonstriert ein Workflow-System mit zwei Ebenen, bei dem eine wiederverwendbare Workflow-Definition
 eine geordnete Liste von Schritten enthält und ein Workflow-Lauf eine Instanz dieser Definition ist,
-die durch Schritte via Genehmigungs-/Ablehnungsaktionen voranschreitet. Jede Aktion wird in einem
-Audit-Historie-Protokoll aufgezeichnet.
+die über Genehmigungs-/Ablehnungsaktionen Schritt für Schritt voranschreitet. Jede Aktion wird in einem
+Audit-Protokoll aufgezeichnet.
 
 ---
 
@@ -18,7 +18,7 @@ Audit-Historie-Protokoll aufgezeichnet.
 | `POST`  | `/workflows/{id}/steps`   | Schritt zu einem Workflow hinzufügen (automatisch geordnet)        |
 | `POST`  | `/runs`                   | Lauf eines Workflows starten (schlägt fehl, wenn Workflow keine Schritte hat) |
 | `GET`   | `/runs/{id}`              | Laufstatus mit Aktionshistorie abrufen                             |
-| `POST`  | `/runs/{id}/approve`      | Aktuellen Schritt genehmigen (rückt zum nächsten Schritt oder schließt ab) |
+| `POST`  | `/runs/{id}/approve`      | Aktuellen Schritt genehmigen (rückt zum nächsten Schritt vor oder schließt den Lauf ab) |
 | `POST`  | `/runs/{id}/reject`       | Aktuellen Schritt ablehnen (beendet Lauf als abgelehnt)            |
 
 ---
@@ -63,9 +63,9 @@ CREATE TABLE IF NOT EXISTS workflow_actions (
 );
 ```
 
-`UNIQUE(workflow_id, step_order)` verhindert doppelte Reihenfolge innerhalb eines Workflows.
+`UNIQUE(workflow_id, step_order)` verhindert doppelte Reihenfolgenummern innerhalb eines Workflows.
 `current_step_id` ist nullable — `NULL` bedeutet, dass der Lauf `completed` oder `rejected` ist
-(kein aktiver Schritt). `action` hat einen `CHECK` auf DB-Ebene für `approve`/`reject`.
+(kein aktiver Schritt). `action` hat einen `CHECK` auf DB-Ebene, der nur `approve`/`reject` zulässt.
 
 ---
 
@@ -86,7 +86,7 @@ $stepId    = $this->repo->addStep($id, $name, $stepOrder);
 ```
 
 `step_order` beginnt bei `1` und erhöht sich um `1` für jeden neuen Schritt. Der `UNIQUE`-Constraint
-verhindert, dass zwei Schritte dieselbe Reihenfolge teilen. Schritte werden stets in Reihenfolge
+verhindert, dass zwei Schritte dieselbe Reihenfolgenummer haben. Schritte werden stets in dieser Reihenfolge
 zurückgegeben:
 
 ```php
@@ -113,7 +113,7 @@ $runId = $this->repo->createRun($workflowId, $title, (int) $firstStep['id'], $no
 ```
 
 `409 Conflict` wird zurückgegeben, wenn der Workflow keine Schritte hat — ein Lauf kann durch
-einen schrittlosen Workflow nicht voranschreiten. Der erste Schritt (niedrigstes `step_order`)
+einen Workflow ohne Schritte nicht voranschreiten. Der erste Schritt (niedrigstes `step_order`)
 wird zum aktiven Schritt.
 
 ---
@@ -165,7 +165,7 @@ $this->repo->recordAction($id, $currentStepId, 'reject', $actor, $comment, $this
 $this->repo->updateRun($id, 'rejected', null, $this->now());
 ```
 
-`current_step_id` wird bei Ablehnung auf `null` gesetzt — kein aktiver Schritt verbleibt. Der Lauf
+`current_step_id` wird bei Ablehnung auf `null` gesetzt — es verbleibt kein aktiver Schritt. Der Lauf
 ist terminal: weitere `approve`/`reject`-Aufrufe geben `409` zurück, da `status !== 'in_progress'`.
 
 ---
@@ -214,7 +214,7 @@ $this->db->fetchAll(
                  rejected
 ```
 
-Die Zustände `completed` und `rejected` sind terminal — keine weiteren Zustandsübergänge sind erlaubt.
+Die Zustände `completed` und `rejected` sind terminal — weitere Zustandsübergänge sind nicht erlaubt.
 Jedes `approve`/`reject` auf einem terminalen Lauf gibt `409 Conflict` zurück.
 
 ---
@@ -233,14 +233,14 @@ $this->db->fetchOne(
 );
 ```
 
-`LEFT JOIN` (nicht `INNER JOIN`) — wenn `current_step_id` `null` ist (abgeschlossener/abgelehnter
-Lauf), sind `ws.*`-Spalten `null`, anstatt dass die Zeile verschwindet.
+`LEFT JOIN` (nicht `INNER JOIN`) ist erforderlich: Wenn `current_step_id` `null` ist (abgeschlossener/abgelehnter
+Lauf), sind die `ws.*`-Spalten `null`, und die Zeile wird trotzdem zurückgegeben.
 
 ---
 
 ## Verwandte Anleitungen
 
 - [`approval-workflow.md`](approval-workflow.md) — Genehmigungs-Muster mit pending/approved/rejected-Zuständen
-- [`state-machine-audit-log.md`](state-machine-audit-log.md) — Zustandsübergangs-Aufzeichnung und InvalidTransitionException
+- [`state-machine-audit-log.md`](state-machine-audit-log.md) — Aufzeichnung von Zustandsübergängen und InvalidTransitionException
 - [`multi-step-workflow.md`](multi-step-workflow.md) — Sequenzielles mehrstufiges Formular-/Prozessmuster
-- [`audit-trail.md`](audit-trail.md) — Nur-anfügen-Ereignisaufzeichnungs-Muster
+- [`audit-trail.md`](audit-trail.md) — Muster für Append-only-Ereignisaufzeichnung

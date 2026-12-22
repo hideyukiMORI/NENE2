@@ -2,7 +2,7 @@
 
 NENE2 traite l'authentification comme une frontière d'application explicite, et non comme de la magie de framework cachée.
 
-Cette politique définit l'orientation initiale concernant les clés d'API et les jetons utilisés par les clients machine, les outils MCP et les futurs middlewares d'authentification.
+Cette politique définit l'orientation initiale concernant les clés API et les jetons utilisés par les clients machine, les outils MCP et les futurs middleware d'authentification.
 
 ## Position
 
@@ -14,7 +14,7 @@ L'orientation par défaut est la suivante :
 - Les jetons Bearer servent à l'authentification d'un utilisateur ou d'un service lorsqu'une application les adopte.
 - L'authentification par session appartient aux applications qui ont besoin de sessions navigateur côté serveur.
 - Les schémas de sécurité OpenAPI ne doivent être ajoutés que lorsque le comportement middleware correspondant existe.
-- Les secrets ne doivent jamais être commités, journalisés ou exposés via les métadonnées MCP.
+- Les secrets ne doivent jamais être committés, journalisés ou exposés via les métadonnées MCP.
 
 Le premier parcours de middleware implémenté est une vérification de clé API, sur les endpoints destinés aux clients machine, au moyen de :
 
@@ -26,13 +26,13 @@ La valeur de la clé est chargée depuis `NENE2_MACHINE_API_KEY` lorsqu'elle est
 
 ## Clés API
 
-Les clés API sont des identifiants de longue durée destinés aux clients non humains.
+Les clés API sont des credentials de longue durée destinés aux clients non humains.
 
 Utiliser les clés API pour :
 
 - les outils MCP locaux qui appellent des API HTTP locales
-- les outils d'inspection service-à-service
-- les clients machine nécessitant un accès stable et délimité
+- les outils d'inspection de service à service
+- les clients machine nécessitant un accès stable et limité à des portées définies
 
 Les clés API doivent avoir :
 
@@ -51,25 +51,25 @@ Les jetons Bearer sont des credentials de requête envoyés dans l'en-tête `Aut
 
 Utiliser les jetons Bearer pour :
 
-- les jetons utilisateur de courte durée
-- les jetons de service avec des portées explicites
-- les futurs flux OAuth ou jeton first-party
+- l'authentification de courte durée des utilisateurs
+- l'authentification de services avec des portées explicites
+- les futurs flux OAuth ou flux de jetons first-party
 
 Les jetons Bearer doivent être traités comme des secrets même lorsqu'ils sont de courte durée.
 
-Le framework ne doit pas prescrire un format de jeton avant qu'un adaptateur d'authentification existe. Des adaptateurs pourront plus tard prendre en charge les JWT, les jetons opaques ou les jetons d'un fournisseur d'identité externe.
+Le framework ne doit pas imposer de format de jeton particulier tant qu'il n'existe pas d'adaptateur d'authentification. Des adaptateurs pourront plus tard prendre en charge les JWT, les jetons opaques ou les jetons d'un fournisseur d'identité externe.
 
 ## Portées
 
 Les portées décrivent les capacités autorisées.
 
-La nomenclature initiale des portées doit rester petite et lisible :
+La nomenclature initiale des portées doit rester restreinte et lisible :
 
 - `read:system`
 - `read:health`
 - `read:docs`
 - `write:*` uniquement après la conception des outils d'écriture
-- `admin:*` uniquement après la documentation de la politique admin
+- `admin:*` uniquement une fois la politique d'administration documentée
 
 Les outils MCP doivent déclarer les portées minimales requises avant l'utilisation en production.
 
@@ -79,22 +79,22 @@ Le développement local peut utiliser des credentials fictifs uniquement lorsqu'
 
 Les outils locaux peuvent :
 
-- appeler des endpoints HTTP locaux sans identifiants lorsque l'endpoint est volontairement public
+- appeler des endpoints HTTP locaux sans credentials lorsque l'endpoint est volontairement public
 - utiliser des clés API de test générées en dehors du dépôt
-- documenter les noms de variables d'environnement requises sans valeurs
+- documenter les noms des variables d'environnement requises, sans leurs valeurs
 
 Les outils locaux ne doivent pas :
 
 - lire les valeurs `.env` via des outils MCP
-- afficher des credentials dans la sortie de commande
-- dépendre du stockage privé des credentials du développeur
-- contourner l'authentification d'une manière qui ressemble au comportement de production
+- afficher des credentials dans la sortie des commandes
+- dépendre de l'espace privé où un développeur stocke ses credentials
+- contourner l'authentification d'une manière qui pourrait être confondue avec le comportement de production
 
 ## Attentes de production
 
-L'authentification de production nécessite une conception explicite avant l'implémentation.
+L'authentification en production nécessite une conception explicite avant l'implémentation.
 
-Avant d'activer les credentials de production, documenter :
+Avant d'activer les credentials de production, documentez :
 
 - le type de credential
 - le propriétaire et le processus de rotation
@@ -112,10 +112,10 @@ Les logs peuvent inclure :
 
 - l'identifiant de requête
 - le type de credential
-- l'identifiant du propriétaire du credential lorsque c'est sûr
+- l'identifiant du propriétaire du credential lorsque cela ne présente aucun risque
 - les noms de portées
 - le résultat de l'authentification
-- la catégorie de raison d'échec
+- la catégorie du motif d'échec
 
 Les logs ne doivent pas inclure :
 
@@ -123,7 +123,7 @@ Les logs ne doivent pas inclure :
 - les jetons Bearer
 - les cookies
 - les en-têtes d'autorisation
-- les hachages d'identifiants lorsqu'ils pourraient faciliter des attaques
+- les hachages de credentials lorsqu'ils pourraient faciliter des attaques
 
 ## OpenAPI et MCP
 

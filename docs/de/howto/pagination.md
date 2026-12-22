@@ -8,10 +8,10 @@ Für die Paginierung von Listen-Endpunkten stehen zwei Muster zur Verfügung: **
 |---|---|---|
 | Implementierung | Einfach | Moderat (fetch+1-Muster) |
 | Gesamtanzahl | Erfordert `COUNT(*)` | Nicht benötigt |
-| Tiefe-Seiten-Geschwindigkeit | Sinkt linear | Konstant (Index-Seek) |
+| Geschwindigkeit bei tiefen Seiten | Sinkt linear | Konstant (Index-Seek) |
 | Seitennummer-UI | Einfach | Schwierig |
 | Infinite Scroll / Feed | Fragil (Zeilen-Drift) | Stabil |
-| Datenänderungen beim Durchsuchen | Kann Zeilen-Drift verursachen | Stabil |
+| Datenänderungen beim Blättern | Kann Zeilen-Drift verursachen | Stabil |
 
 **Faustregel:** OFFSET für Admin-Tabellen mit Seitenzahlen und kleinen Datensätzen verwenden. Cursor für Feeds, Infinite Scroll und jede Tabelle mit mehr als ~10.000 Zeilen.
 
@@ -40,7 +40,7 @@ private function listByOffset(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-**Warum OFFSET langsamer wird**: Die Datenbank muss alle Zeilen vor dem Offset scannen und verwerfen. Bei `OFFSET 5000` liest die Engine 5001 Zeilen und verwirft die ersten 5000. Mit SQLite überprüfen:
+**Warum OFFSET langsamer wird**: Die Datenbank muss alle Zeilen vor dem Offset scannen und verwerfen. Bei `OFFSET 5000` und einem Limit von 20 liest die Engine 5020 Zeilen und verwirft die ersten 5000. Mit SQLite überprüfen:
 
 ```sql
 EXPLAIN QUERY PLAN
@@ -51,7 +51,7 @@ SELECT * FROM articles ORDER BY id DESC LIMIT 20 OFFSET 5000;
 
 ## Cursor-Paginierung
 
-Der Cursor ist die `id` der zuletzt gesehenen Zeile. Jede Seite holt Zeilen "vor" dem Cursor (für absteigende Reihenfolge) mit `WHERE id < cursor`, was der Index mit einem Seek bedient — keine Zeilen vor dem Cursor werden berührt.
+Der Cursor ist die `id` der zuletzt gesehenen Zeile. Jede Seite holt Zeilen "vor" dem Cursor (für absteigende Reihenfolge) mit `WHERE id < cursor`, was der Index mit einem Seek bedient — die Zeilen früherer Seiten werden nie gelesen.
 
 ```php
 private function listByCursor(ServerRequestInterface $request): ResponseInterface
@@ -96,10 +96,10 @@ Um zu wissen, ob es eine nächste Seite gibt, ohne ein `COUNT(*)` abzusetzen:
 
 1. `limit + 1` Zeilen anfordern.
 2. Wenn das Ergebnis mehr als `limit` Zeilen hat, gibt es eine nächste Seite.
-3. Die letzte Zeile verwerfen (`array_pop`) vor der Rückgabe.
+3. In diesem Fall die überzählige letzte Zeile vor der Rückgabe verwerfen (`array_pop`).
 4. Die `id` der letzten verbleibenden Zeile als `next_cursor` verwenden.
 
-Dies vermeidet eine extra Abfrage auf Kosten des Abrufens einer extra Zeile.
+Das spart eine zusätzliche Abfrage, dafür wird immer eine zusätzliche Zeile abgerufen.
 
 ### Client-Verwendung
 
@@ -116,13 +116,13 @@ GET /articles/cursor?limit=20&after=22
 
 ## Limit-Klemmung
 
-Das Limit immer auf einen vernünftigen Bereich klemmen, um unbegrenzte Abfragen zu verhindern:
+Das Limit immer auf einen sinnvollen Bereich begrenzen, um unbegrenzte Abfragen zu verhindern:
 
 ```php
 $limit = max(1, min(100, QueryStringParser::int($request, 'limit', 20) ?? 20));
 ```
 
-Dies akzeptiert `1–100` und verwendet standardmäßig `20`, wenn der Parameter fehlt.
+Dies begrenzt den Wert auf `1–100` und verwendet standardmäßig `20`, wenn der Parameter fehlt.
 
 ## Wann von OFFSET zu Cursor wechseln
 
@@ -135,7 +135,7 @@ Eine grobe Richtlinie basierend auf Tabellengröße und typischer Seitentiefe:
 | 10.000–100.000 | Tief (Seite 10+) | Cursor bevorzugt |
 | > 100.000 | Beliebig | Cursor stark empfohlen |
 
-Unabhängig vom verwendeten Ansatz einen Index auf die Sortierspalte hinzufügen:
+Unabhängig vom verwendeten Ansatz einen Index auf der Sortierspalte anlegen:
 
 ```sql
 CREATE INDEX idx_articles_id_desc ON articles (id DESC);

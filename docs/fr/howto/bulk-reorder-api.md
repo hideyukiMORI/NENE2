@@ -2,17 +2,17 @@
 
 Une interface de glisser-déposer envoie *l'intégralité* du nouvel ordre d'une liste dans une seule requête : `[itemC, itemA, itemD, itemB]`. Un serveur naïf exécute un `UPDATE` par élément — N allers-retours et un ordre à moitié appliqué si l'un échoue.
 
-La bonne forme est **une transaction** qui réécrit chaque position avec des valeurs attribuées par le serveur, scopée au tableau du propriétaire. La façon de l'écrire dépend d'une seule chose : **si `position` porte ou non une contrainte `UNIQUE (board_id, position)`.**
+La bonne approche est **une transaction** qui réécrit chaque position avec des valeurs attribuées par le serveur, limitée au tableau du propriétaire. La façon de l'écrire dépend d'une seule chose : **si `position` porte ou non une contrainte `UNIQUE (board_id, position)`.**
 
 > **Piège vérifié (FT352).** SQLite vérifie `UNIQUE` **par ligne** au fur et à mesure qu'un `UPDATE` est appliqué. Donc *toute* instruction qui échange des positions — même un unique `CASE WHEN` sur toutes les lignes — place transitoirement deux lignes à la même position et échoue avec `UNIQUE constraint failed: items.board_id, items.position`. Une seule instruction suffit **uniquement quand `position` n'a pas de contrainte `UNIQUE`** (§1). Avec la contrainte, il faut une écriture en deux phases à l'intérieur d'une transaction (§1.1). La preuve exécutable est dans [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
 
-**Prérequis** : Une table avec une colonne entière `position` scopée à un parent (`board_id`, `list_id`, …). Voir [Content pinning](content-pinning.md) pour le cas à élément unique.
+**Prérequis** : Une table avec une colonne entière `position` rattachée à un parent (`board_id`, `list_id`, …). Voir [Content pinning](content-pinning.md) pour le cas à élément unique.
 
 ---
 
 ## 1. Une seule instruction (pas de contrainte `UNIQUE` sur `position`)
 
-Le client envoie uniquement la *liste ordonnée des ids*. Le serveur dérive les positions de l'index dans la liste reçue — il ne fait jamais confiance aux numéros de position fournis par le client. Quand `position` est juste une colonne indexée (pas de `UNIQUE`), une seule instruction suffit :
+Le client envoie uniquement la *liste ordonnée des ids*. Le serveur dérive les positions de l'index dans la liste reçue — il ne fait jamais confiance aux numéros de position fournis par le client. Quand `position` est une simple colonne indexée (pas de `UNIQUE`), une seule instruction suffit :
 
 ```php
 /**
@@ -41,7 +41,7 @@ public function reorder(int $boardId, array $orderedIds): int
 }
 ```
 
-Vérifié contre SQLite — réorganiser `[1,2,3,4]` vers les ids `[3,1,4,2]` en une seule instruction :
+Vérifié avec SQLite — réorganisation des ids `[1,2,3,4]` en `[3,1,4,2]` en une seule instruction :
 
 ```
 affected = 4
@@ -86,7 +86,7 @@ public function reorder(int $boardId, array $orderedIds): void
 }
 ```
 
-`-1 - position` mappe `0,1,2,…` vers `-1,-2,-3,…` — des valeurs distinctes qui ne peuvent pas entrer en collision avec les `0..n-1` finaux. Voir [Use transactions](use-transactions.md) pour la règle `transactional()` (instancier les repositories *à l'intérieur* du callback). Le `testReorderAdjacentSwapDoesNotCollide` de `reorderlog` exerce exactement l'échange qui casse une instruction unique.
+`-1 - position` transforme `0,1,2,…` en `-1,-2,-3,…` — des valeurs distinctes qui ne peuvent pas entrer en collision avec les `0..n-1` finaux. Voir [Use transactions](use-transactions.md) pour la règle `transactional()` (instancier les repositories *à l'intérieur* du callback). Le `testReorderAdjacentSwapDoesNotCollide` de `reorderlog` teste précisément l'échange qui fait échouer une instruction unique.
 
 ---
 
@@ -102,9 +102,9 @@ if ($updated !== count($orderedIds)) {
 }
 ```
 
-Ce seul contrôle neutralise l'essentiel de la surface d'attaque ci-dessous : tout id qui appartient à un autre tableau, ou qui n'existe pas, ne correspond tout simplement pas au `WHERE`, donc le décompte est insuffisant et toute la réorganisation est rejetée.
+Ce seul contrôle bloque la plupart des attaques ci-dessous : tout id qui appartient à un autre tableau, ou qui n'existe pas, ne correspond tout simplement pas au `WHERE`, donc le décompte est insuffisant et toute la réorganisation est rejetée.
 
-> Enveloppez le contrôle du décompte et l'`UPDATE` dans `transactional()` si vous mutez aussi des lignes liées ; l'`UPDATE` unique est déjà atomique en lui-même. Voir [Use transactions](use-transactions.md).
+> Enveloppez le contrôle du décompte et l'`UPDATE` dans `transactional()` si vous modifiez aussi des lignes liées ; l'`UPDATE` unique est déjà atomique en lui-même. Voir [Use transactions](use-transactions.md).
 
 ---
 
@@ -114,15 +114,15 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 
 ### ATK-01 — Réorganiser un tableau que vous ne possédez pas (IDOR) 🚫 BLOCKED
 
-**Attaque** : Envoyer un tableau `ids` valide mais un `boardId` appartenant à un autre utilisateur.
-**Résultat** : BLOCKED — la propriété est vérifiée avant la requête (`board.owner_id === caller`), retournant `404` ; même si cette vérification était omise, `WHERE board_id = ?` ne correspondrait à aucune des lignes désignées par les ids de l'appelant, donc le décompte affecté serait 0 et la requête serait rejetée.
+**Attaque** : Envoyer une liste `ids` valide mais un `boardId` appartenant à un autre utilisateur.
+**Résultat** : BLOCKED — la propriété est vérifiée avant la requête (`board.owner_id === caller`) et un `404` est renvoyé en cas d'échec ; même si cette vérification était omise, `WHERE board_id = ?` ne correspondrait à aucune des lignes désignées par les ids de l'appelant, donc le nombre de lignes affectées serait de 0 et la requête serait rejetée.
 
 ---
 
 ### ATK-02 — Faire passer en fraude un élément étranger dans l'ordre 🚫 BLOCKED
 
 **Attaque** : Inclure un `id` d'un tableau différent pour le déplacer ou le faire fuiter.
-**Résultat** : BLOCKED — `WHERE board_id = ? AND id IN (...)` exclut l'id étranger ; décompte affecté < taille de la requête → `422`, aucune écriture partielle.
+**Résultat** : BLOCKED — `WHERE board_id = ? AND id IN (...)` exclut l'id étranger ; nombre de lignes affectées < taille de la requête → `422`, aucune écriture partielle.
 
 ---
 
@@ -135,15 +135,15 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 
 ### ATK-04 — Injecter des numéros de position explicites 🚫 BLOCKED
 
-**Attaque** : Envoyer `{ "ids": [...], "positions": [99, -1, ...] }` en espérant que le serveur les honore.
-**Résultat** : BLOCKED — le serveur ignore toute position client ; `position` est l'index dans la liste envoyée. Les champs de corps supplémentaires sont supprimés par le DTO readonly.
+**Attaque** : Envoyer `{ "ids": [...], "positions": [99, -1, ...] }` en espérant que le serveur les prenne en compte.
+**Résultat** : BLOCKED — le serveur ignore toute position fournie par le client ; `position` est l'index dans la liste envoyée. Les champs supplémentaires du corps de la requête sont écartés par le DTO readonly.
 
 ---
 
 ### ATK-05 — Injection SQL via id / position 🚫 BLOCKED
 
 **Attaque** : `ids: ["1); DROP TABLE items;--", ...]`.
-**Résultat** : BLOCKED — chaque id et position est un paramètre lié ; les placeholders `CASE`/`IN` sont générés par décompte, jamais par concaténation de chaînes.
+**Résultat** : BLOCKED — chaque id et position est un paramètre lié ; les placeholders `CASE`/`IN` sont générés d'après le nombre d'ids, et les valeurs du client ne sont jamais concaténées dans le SQL.
 
 ---
 
@@ -157,7 +157,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 ### ATK-07 — Payload surdimensionné (DoS) 🚫 BLOCKED
 
 **Attaque** : Poster 1 000 000 d'ids pour construire un `CASE` géant.
-**Résultat** : BLOCKED — `RequestSizeLimitMiddleware` plafonne le corps, et le handler rejette les listes d'ids plus longues que le nombre de lignes du tableau.
+**Résultat** : BLOCKED — `RequestSizeLimitMiddleware` plafonne la taille du corps, et le handler rejette les listes d'ids plus longues que le nombre de lignes du tableau.
 
 ---
 
@@ -171,7 +171,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 ### ATK-09 — Course de réorganisations concurrentes 🚫 BLOCKED
 
 **Attaque** : Déclencher deux réorganisations simultanément pour entrelacer les positions.
-**Résultat** : BLOCKED — chaque réorganisation s'exécute dans une seule transaction ; le dernier écrivain l'emporte avec un ordre `0..n-1` entièrement cohérent, jamais un mélange entrelacé. L'écriture en deux phases (§1.1) garde l'état intermédiaire à l'intérieur de la transaction, donc un lecteur concurrent ne voit jamais un ordre partiel ou en collision.
+**Résultat** : BLOCKED — chaque réorganisation s'exécute dans une seule transaction ; la dernière écriture l'emporte avec un ordre `0..n-1` entièrement cohérent, jamais un mélange entrelacé. L'écriture en deux phases (§1.1) maintient l'état intermédiaire à l'intérieur de la transaction, donc un lecteur concurrent ne voit jamais un ordre partiel ou en collision.
 
 ---
 
@@ -185,14 +185,14 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 ### ATK-11 — Ordre vide pour effacer les positions 🚫 BLOCKED
 
 **Attaque** : `ids: []`.
-**Résultat** : BLOCKED — les tableaux vides échouent à la validation (`min 1`), et un `IN ()` vide serait une erreur de syntaxe qui ne s'exécute jamais.
+**Résultat** : BLOCKED — les listes vides échouent à la validation (`min 1`), et un `IN ()` vide serait une erreur de syntaxe qui ne s'exécute jamais.
 
 ---
 
 ### ATK-12 — Énumération inter-locataires des ids de tableau 🚫 BLOCKED
 
-**Attaque** : Itérer sur `boardId` pour découvrir lesquels existent via des réponses différentes.
-**Résultat** : BLOCKED — les tableaux inconnus et non possédés retournent tous deux un `404` identique ; aucun oracle de décompte ou de timing ne les distingue.
+**Attaque** : Parcourir les valeurs de `boardId` pour découvrir, d'après les différences entre les réponses, quels tableaux existent.
+**Résultat** : BLOCKED — les tableaux inconnus et ceux qui n'appartiennent pas à l'appelant retournent un `404` identique ; aucun oracle de décompte ou de timing ne les distingue.
 
 ---
 
@@ -200,7 +200,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 
 | ID | Attaque | Résultat |
 |----|--------|--------|
-| ATK-01 | Réorganiser un tableau non possédé (IDOR) | 🚫 BLOCKED |
+| ATK-01 | Réorganiser le tableau d'un autre utilisateur (IDOR) | 🚫 BLOCKED |
 | ATK-02 | Faire passer un élément étranger | 🚫 BLOCKED |
 | ATK-03 | Ordre partiel / trous | 🚫 BLOCKED |
 | ATK-04 | Injecter des positions explicites | 🚫 BLOCKED |
@@ -208,17 +208,17 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 | ATK-06 | Ids dupliqués | 🚫 BLOCKED |
 | ATK-07 | Payload surdimensionné | 🚫 BLOCKED |
 | ATK-08 | Ids non entiers / négatifs | 🚫 BLOCKED |
-| ATK-09 | Course de réorganisations concurrentes | 🚫 BLOCKED |
+| ATK-09 | Race condition entre réorganisations concurrentes | 🚫 BLOCKED |
 | ATK-10 | Débordement / éparpillement de position | 🚫 BLOCKED |
 | ATK-11 | Ordre vide | 🚫 BLOCKED |
 | ATK-12 | Énumération des ids de tableau | 🚫 BLOCKED |
 
-**12 BLOCKED, 0 EXPOSED.** Aucun constat critique. La combinaison de *positions attribuées par le serveur* (index dans la liste, jamais l'entrée client) et du *contrôle d'intégrité décompte affecté / ensemble d'ids* contre un `WHERE` scopé au tableau ferme la surface de réorganisation. Le seul piège de *correction* (qui n'est pas un constat de sécurité) est la contrainte `UNIQUE (board_id, position)` : elle fait échouer une instruction `CASE` unique sur tout échange, donc utilisez l'écriture transactionnelle en deux phases du §1.1 — vérifiée dans [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
+**12 BLOCKED, 0 EXPOSED.** Aucun constat critique. La combinaison de *positions attribuées par le serveur* (index dans la liste, jamais l'entrée client) et du *contrôle d'intégrité (nombre de lignes affectées / ensemble d'ids)* avec un `WHERE` limité au tableau élimine la surface d'attaque de la réorganisation. Le seul piège en matière d'*exactitude* (qui n'est pas un constat de sécurité) est la contrainte `UNIQUE (board_id, position)` : elle fait échouer une instruction `CASE` unique sur tout échange, donc utilisez l'écriture transactionnelle en deux phases du §1.1 — vérifiée dans [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
 
 ---
 
 ## Guides associés
 
-- [Content pinning](content-pinning.md) — gestion de position à élément unique
+- [Content pinning](content-pinning.md) — gestion de la position d'un seul élément
 - [Pin / bookmark ordering](pin-bookmark-ordering.md) — ordre par utilisateur
-- [Use transactions](use-transactions.md) — envelopper atomiquement les réorganisations multi-tables
+- [Use transactions](use-transactions.md) — exécuter de façon atomique les réorganisations multi-tables

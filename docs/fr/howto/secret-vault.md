@@ -1,7 +1,7 @@
 # How-To : API de coffre-fort à secrets personnel
 
-Démontre un stockage clé-valeur par utilisateur avec intégrité HMAC, prévention IDOR et accès aux métadonnées réservé à l'admin.
-Field trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VULN-A~L.
+Ce guide présente un stockage clé-valeur par utilisateur avec intégrité HMAC, prévention IDOR et accès aux métadonnées réservé à l'admin.
+Field trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VULN-A à VULN-L.
 
 ---
 
@@ -12,10 +12,10 @@ Field trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VUL
 | Isolation utilisateur | `WHERE user_id = :uid` sur chaque requête — IDOR impossible |
 | L'admin ne voit jamais les valeurs | Les endpoints admin retournent uniquement `user_id + key` |
 | Intégrité HMAC | `HMAC-SHA256(userId|key|value, secret)` stocké par entrée |
-| Validation de clé | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — sûr, sans risque ReDoS |
+| Validation de clé | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — sûr, sans risque de ReDoS |
 | Validation d'ID utilisateur | `ctype_digit()` + garde de longueur + vérification `> 0` |
-| Clé admin | `hash_equals()` en temps constant, fail-closed sur clé vide |
-| Upsert | `UNIQUE(user_id, key_name)` → premier stockage (201) ou mise à jour (200) |
+| Clé admin | `hash_equals()` en temps constant, fail-closed si la clé est vide |
+| Upsert | `UNIQUE(user_id, key_name)` → la première écriture crée l'entrée (201), les suivantes la mettent à jour (200) |
 
 ---
 
@@ -24,9 +24,9 @@ Field trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VUL
 | Méthode | Chemin | Auth | Description |
 |---|---|---|---|
 | `POST` | `/vault` | `X-User-Id` | Stocker ou mettre à jour un secret |
-| `GET` | `/vault` | `X-User-Id` | Lister les clés secrètes de l'utilisateur (sans les valeurs) |
-| `GET` | `/vault/{key}` | `X-User-Id` | Obtenir la valeur secrète de l'utilisateur |
-| `DELETE` | `/vault/{key}` | `X-User-Id` | Supprimer le secret de l'utilisateur |
+| `GET` | `/vault` | `X-User-Id` | Lister les clés des secrets de l'utilisateur (sans les valeurs) |
+| `GET` | `/vault/{key}` | `X-User-Id` | Obtenir la valeur d'un secret de l'utilisateur |
+| `DELETE` | `/vault/{key}` | `X-User-Id` | Supprimer un secret de l'utilisateur |
 | `GET` | `/admin/vault` | `X-Admin-Key` | Lister tous les utilisateurs + clés (sans les valeurs) |
 | `GET` | `/admin/vault/{userId}` | `X-Admin-Key` | Lister les clés d'un utilisateur spécifique |
 
@@ -60,7 +60,7 @@ private function computeHmac(int $userId, string $key, string $value): string
 }
 ```
 
-Sur GET, le handler vérifie le HMAC stocké :
+Lors d'un GET, le handler vérifie le HMAC stocké :
 
 ```php
 if (!$this->repo->verifyIntegrity($entry)) {
@@ -68,7 +68,7 @@ if (!$this->repo->verifyIntegrity($entry)) {
 }
 ```
 
-Cela détecte toute altération directe en DB (par exemple, un DBA compromis modifiant les valeurs sans passer par l'API).
+Cela détecte toute altération directe en DB (par exemple, un compte DBA compromis qui modifie les valeurs sans passer par l'API).
 
 ---
 
@@ -80,8 +80,8 @@ Chaque requête inclut `user_id = :uid` :
 SELECT * FROM vault_entries WHERE user_id = :uid AND key_name = :key
 ```
 
-L'utilisateur 200 qui interroge la clé `private-key` appartenant à l'utilisateur 100 reçoit un 404 — identique à "non trouvé",
-empêchant l'énumération des clés existantes pour d'autres utilisateurs.
+L'utilisateur 200 qui interroge la clé `private-key` appartenant à l'utilisateur 100 reçoit un 404 — la même réponse que pour une clé inexistante,
+ce qui empêche d'énumérer les clés existantes des autres utilisateurs.
 
 Les endpoints admin ne retournent jamais `value` :
 
@@ -107,14 +107,14 @@ public function toAdminArray(): array
 private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';
 ```
 
-Les ancres `\A` et `\z` préviennent les correspondances partielles. La classe de caractères est minimale :
-alphanumérique minuscule, tiret, underscore. La longueur est bornée `{1,64}` — pas d'amplification par backtracking.
+Les ancres `\A` et `\z` empêchent les correspondances partielles. La classe de caractères est minimale :
+caractères alphanumériques minuscules, tiret, underscore. La longueur est bornée par `{1,64}` — pas d'amplification par backtracking.
 
 Cela rejette :
 - Les lettres majuscules (`UPPER_CASE`)
 - Les espaces ou caractères spéciaux
 - Les fragments de traversée de chemin (`../etc/passwd`)
-- Les chaînes injectables SQL (`' OR '1'='1`)
+- Les chaînes d'injection SQL (`' OR '1'='1`)
 - La chaîne vide ou les chaînes > 64 caractères
 
 ---
@@ -132,7 +132,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 ```
 
 - `ctype_digit()` rejette les nombres négatifs (le signe `-` n'est pas un chiffre)
-- `strlen > 18` prévient le débordement d'entier (`PHP_INT_MAX` a 19 chiffres)
+- `strlen > 18` empêche le débordement d'entier (`PHP_INT_MAX` a 19 chiffres)
 - `> 0` rejette `"0"` comme ID utilisateur invalide
 
 ---
@@ -152,8 +152,8 @@ public function store(int $userId, string $key, string $value): string
 }
 ```
 
-Retourne `'stored'` (201) à la première écriture, `'updated'` (200) à l'écrasement.
-Le handler mappe ces valeurs aux codes de statut HTTP.
+Retourne `'stored'` (201) à la première écriture, `'updated'` (200) en cas d'écrasement.
+Le handler convertit ces valeurs en codes de statut HTTP.
 
 ---
 
@@ -161,18 +161,18 @@ Le handler mappe ces valeurs aux codes de statut HTTP.
 
 | Vérification | Test | Résultat |
 |---|---|---|
-| VULN-A | Injection SQL dans le paramètre de clé / le body | PASS — la validation de clé rejette avant la requête |
+| VULN-A | Injection SQL dans le paramètre de clé / le body | PASS — la validation de clé rejette l'entrée avant l'exécution de la requête |
 | VULN-B | IDOR : un utilisateur lit/supprime la clé d'un autre | PASS — 404 sur accès cross-utilisateur |
-| VULN-C | La liste retourne uniquement ses propres entrées | PASS — WHERE user_id scopé |
+| VULN-C | La liste retourne uniquement ses propres entrées | PASS — requête limitée par WHERE user_id |
 | VULN-D | Brute force / contournement de la clé admin | PASS — hash_equals + fail-closed |
-| VULN-E | XSS dans la valeur | PASS — stocké tel quel, réponse JSON pas HTML |
+| VULN-E | XSS dans la valeur | PASS — stocké tel quel ; la réponse est en JSON, pas en HTML |
 | VULN-F | Idempotence upsert de clé | PASS — la dernière écriture gagne, pas de doublons |
 | VULN-G | Traversée de chemin dans la clé | PASS — le pattern rejette `..` et les slashes |
 | VULN-H | user-id négatif / zéro | PASS — garde ctype_digit + > 0 |
 | VULN-I | user-id très grand (débordement) | PASS — garde strlen > 18 |
-| VULN-J | Octet nul dans le chemin | PASS — le routeur / pattern rejette |
+| VULN-J | Octet nul dans le chemin | PASS — rejeté par le routeur ou par le pattern de clé |
 | VULN-K | Clé trop longue dans le body | PASS — validation 422 |
-| VULN-L | Secret HMAC vide (pas de panique) | PASS — HMAC déterministe avec clé vide, pas de crash |
+| VULN-L | Secret HMAC vide (sans plantage) | PASS — HMAC déterministe avec clé vide, pas de crash |
 
 ---
 

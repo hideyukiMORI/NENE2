@@ -1,6 +1,6 @@
 # Ressourcen-Eigentumsrechte durchsetzen (IDOR-Prävention)
 
-Insecure Direct Object Reference (IDOR) ist die #1-API-Schwachstelle (OWASP API Security Top 10).
+Insecure Direct Object Reference (IDOR) ist die API-Schwachstelle Nr. 1 (OWASP API Security Top 10).
 Sie tritt auf, wenn ein Benutzer durch das Erraten oder Enumerieren von IDs auf die Ressourcen eines anderen Benutzers zugreifen oder diese ändern kann.
 
 NENE2 bietet keine automatische Eigentumsdurchsetzung — jedes Repository und jeder Handler muss sie explizit implementieren. Diese Anleitung zeigt die empfohlenen Muster.
@@ -65,7 +65,7 @@ public function delete(int $id, string $ownerId): bool
 **Warum SQL-Ebene besser als Anwendungsebene ist:**
 - Eine App-Level-Prüfung kann umgangen werden, wenn ein Entwickler vergisst, sie aufzurufen
 - Eine SQL-Level-Prüfung kann nicht übersprungen werden — die Zeile eines falschen Eigentümers wird einfach nicht zurückgegeben
-- `null` für "nicht gefunden" und "falscher Eigentümer" zurückzugeben verhindert, dass der Aufrufer versehentlich auf einen Fall verzweigt, den er nicht kennen sollte
+- `null` für "nicht gefunden" und "falscher Eigentümer" zurückzugeben, verhindert, dass der Aufrufer versehentlich einen Fall gesondert behandelt, den er nicht kennen sollte
 
 ---
 
@@ -141,6 +141,6 @@ public function testListDoesNotLeakCrossTenantData(): void
 
 ## Hinweise
 
-- **Warum 404 falsch wirkt**: 404 für eine Ressource zurückzugeben, die in der URL sichtbar ist, fühlt sich "unehrlich" an. Das ist es — aber OWASP empfiehlt es ausdrücklich, um ID-Enumerationsangriffe zu verhindern. Der Kompromiss ist akzeptierte Sicherheitspraxis.
-- **Admin-Bypass**: Wenn Sie Admin-Routen haben, die jede Ressource sehen können, halten Sie diese auf einem separaten Pfad-Präfix mit einer separaten Eigentumsprüfung (oder keiner Prüfung). Die Eigentumsmethoden nicht mit "is admin"-Flags komplizieren.
-- **Datenbankschema**: Immer einen Index auf `owner_id` hinzufügen (und auf `(owner_id, id)` für Compound-Suchen). Ohne Index ist jede Pro-Benutzer-Abfrage ein Full-Table-Scan.
+- **Warum 404 falsch wirkt**: 404 für eine Ressource zurückzugeben, die tatsächlich existiert, fühlt sich "unehrlich" an. Das ist es — aber OWASP empfiehlt es ausdrücklich, um ID-Enumerationsangriffe zu verhindern. Der Kompromiss ist akzeptierte Sicherheitspraxis.
+- **Admin-Bypass**: Wenn Sie Admin-Routen haben, die jede Ressource sehen können, legen Sie diese unter ein separates Pfad-Präfix mit einer separaten Eigentumsprüfung (oder keiner Prüfung). Die Eigentumsmethoden nicht mit "is admin"-Flags verkomplizieren.
+- **Datenbankschema**: Immer einen Index auf `owner_id` hinzufügen (und auf `(owner_id, id)` für kombinierte Suchen). Ohne Index ist jede Pro-Benutzer-Abfrage ein Full-Table-Scan.

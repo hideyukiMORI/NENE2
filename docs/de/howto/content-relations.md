@@ -1,6 +1,6 @@
 # Content Relations — Typisierte M:N-Selbstreferenzielle Verknüpfungen
 
-Artikel (oder beliebige Ressourcen) mithilfe einer **Verbindungstabelle mit einer `relation_type`-Spalte** miteinander verknüpfen. Unterstützung asymmetrischer Typen (Sequel ↔ Prequel) mit automatischem inversen Einfügen sowie symmetrischer Typen (related, reference) mit derselben inversen Logik.
+Artikel (oder beliebige Ressourcen) mithilfe einer **Verbindungstabelle mit einer `relation_type`-Spalte** miteinander verknüpfen. Das Muster unterstützt asymmetrische Typen (Sequel ↔ Prequel), bei denen die inverse Relation automatisch eingefügt wird, sowie symmetrische Typen (related, reference) mit derselben Logik.
 
 **Referenzimplementierung:** `FT173 relatedlog` in
 [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
@@ -14,7 +14,7 @@ Artikel (oder beliebige Ressourcen) mithilfe einer **Verbindungstabelle mit eine
 | Ressourcen mit typisierten Kanten miteinander verknüpft sind | Nur nicht-typisierte "verwandte" Links benötigt werden |
 | Asymmetrische Kanten benötigt werden (A ist Sequel von B) | Ein einfaches Tagging-System ausreicht |
 | Bidirektionale Abfragen schnell bleiben müssen | Graph-Traversierung über viele Hops erforderlich ist |
-| Relationstyp das UI-Verhalten beeinflusst ("Sequels anzeigen") | — |
+| Der Relationstyp das UI-Verhalten bestimmt ("Sequels anzeigen") | — |
 
 ---
 
@@ -46,7 +46,7 @@ CREATE TABLE article_relations (
 
 - Der `UNIQUE (article_id, related_id, relation_type)`-Constraint verhindert doppelte Kanten gleichen Typs. Dasselbe Paar kann **mehrere** Typen haben (z.B. A → B sowohl `related` als auch `reference`).
 - `CHECK (article_id != related_id)` verhindert Selbst-Schleifen auf DB-Ebene.
-- **Beide Richtungen werden gespeichert**: Das Hinzufügen von `A → B (sequel)` fügt auch `B → A (prequel)` ein. Dadurch werden Abfragen pro Artikel trivial (`WHERE article_id = ?`) ohne Joins.
+- **Beide Richtungen werden gespeichert**: Das Hinzufügen von `A → B (sequel)` fügt auch `B → A (prequel)` ein. Dadurch sind Abfragen pro Artikel trivial (`WHERE article_id = ?`) und kommen ohne Joins aus.
 
 ---
 
@@ -137,7 +137,7 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
 | `POST` | `/articles` | Artikel erstellen |
-| `GET` | `/articles/{id}` | Artikel mit eingebetteten Relationen-Stubs abrufen |
+| `GET` | `/articles/{id}` | Artikel mit eingebetteten Stubs der verknüpften Artikel abrufen |
 | `POST` | `/articles/{id}/relations` | Relation hinzufügen (+ automatisches Einfügen der Inversen) |
 | `GET` | `/articles/{id}/relations` | Relationen auflisten (`?type=sequel` zum Filtern) |
 | `DELETE` | `/articles/{id}/relations/{relatedId}` | Relation entfernen (`?type=sequel` erforderlich) |
@@ -175,7 +175,7 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 DELETE /articles/1/relations/2?type=sequel
 ```
 
-Der `type`-Query-Parameter ist **erforderlich** — ein Paar kann gleichzeitig mehrere Relationstypen haben, sodass der Typ disambiguiert, welche Kante entfernt werden soll.
+Der `type`-Query-Parameter ist **erforderlich** — ein Paar kann gleichzeitig mehrere Relationstypen haben, sodass erst der Typ eindeutig festlegt, welche Kante entfernt werden soll.
 
 ---
 
@@ -197,18 +197,18 @@ src/Article/
 
 | Szenario | Verhalten |
 |----------|-----------|
-| Selbst-Relation (`article_id == related_id`) | 422 — im Handler vor DB geprüft |
-| Doppelter Typ zwischen gleichem Paar | 409 Conflict |
+| Selbst-Relation (`article_id == related_id`) | 422 — im Handler vor dem DB-Zugriff geprüft |
+| Doppelter Typ beim selben Paar | 409 Conflict |
 | Gleiches Paar mit anderem Typ | 201 — gültig, als separate Zeilen gespeichert |
 | Nicht existierende Relation entfernen | 404 |
 | Entfernen ohne `type`-Parameter | 422 |
-| Fehlende Artikel | 404 für jede ungültige ID |
+| Fehlende Artikel | 404, wenn eine der beiden Artikel-IDs nicht existiert |
 
 ---
 
 ## Siehe auch
 
-- [Tagging-System (M:N)](./tagging-system.md) — Ressource-zu-Tag M:N ohne typisierte Kanten
+- [Tagging-System (M:N)](./tagging-system.md) — M:N-Beziehung zwischen Ressourcen und Tags ohne typisierte Kanten
 - [Threaded Comments](./threaded-comments.md) — Selbstreferenzieller `parent_id`
 - [Hierarchical Data](./hierarchical-data.md) — Baumstruktur mit materialisierten Pfaden
 - [User Follow System](./user-follow-system.md) — Gerichtetes M:N zwischen Benutzern

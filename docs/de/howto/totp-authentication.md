@@ -2,7 +2,7 @@
 
 ## Übersicht
 
-Diese Anleitung erklärt, wie RFC 6238 TOTP (Time-based One-Time Password) Zwei-Faktor-Authentifizierung mit NENE2 implementiert wird. Es werden Google Authenticator/Authy-kompatible Geheimnis-Generierung, Code-Verifizierung, Replay-Angriff-Prävention und Brute-Force-Lockout bereitgestellt.
+Diese Anleitung erklärt, wie Zwei-Faktor-Authentifizierung per TOTP (Time-based One-Time Password) nach RFC 6238 mit NENE2 implementiert wird. Behandelt werden das Generieren von Geheimnissen (kompatibel mit Google Authenticator und Authy), die Code-Verifizierung, der Schutz vor Replay-Angriffen und der Brute-Force-Lockout.
 
 ---
 
@@ -30,7 +30,7 @@ CREATE TABLE used_totp_steps (
 );
 ```
 
-Die `used_totp_steps`-Tabelle ist der Kern der **Replay-Angriff-Prävention**. Sie zeichnet verwendete Zeitschritte auf.
+Die `used_totp_steps`-Tabelle ist der Kern des **Schutzes vor Replay-Angriffen**. Sie zeichnet verwendete Zeitschritte auf.
 
 ---
 
@@ -134,8 +134,8 @@ class TotpGenerator
 
 ### Replay-Angriff-Prävention
 
-TOTP-Codes sind 30 Sekunden lang gültig. Wenn derselbe Code zweimal verwendet wird, ist Identitätsbetrug möglich.
-Die `used_totp_steps`-Tabelle zeichnet verwendete time_steps auf und verweigert die Wiederverwendung.
+TOTP-Codes sind 30 Sekunden lang gültig. Kann derselbe Code zweimal verwendet werden, kann sich ein Angreifer als der Benutzer ausgeben.
+In der `used_totp_steps`-Tabelle werden verwendete time_steps festgehalten; eine Wiederverwendung wird abgelehnt.
 
 ```php
 $matchedStep = $this->totp->verify($secret, $code);
@@ -165,7 +165,7 @@ if (hash_equals($expected, $inputCode)) { ... }
 
 ### Fenstergröße (Zeitversatz-Toleranz)
 
-`window = 1` erlaubt aktuellen Schritt ± 1 (= ±30 Sekunden).
+`window = 1` erlaubt den aktuellen Schritt ± 1 (= ±30 Sekunden).
 Zeitversätze bei Smartphones liegen fast immer in diesem Bereich.
 Das Fenster zu vergrößern verringert die Sicherheit; 1 wird empfohlen.
 
@@ -194,7 +194,7 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 ### Re-Setup macht altes Geheimnis ungültig
 
 Ein erneuter Aufruf von `POST /users/{id}/totp/setup` überschreibt das alte Geheimnis,
-und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses können nicht mehr authentifiziert werden.
+und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses werden nicht mehr akzeptiert.
 
 ---
 
@@ -207,11 +207,11 @@ und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses kö
 | C | Korrekter Code während Sperre | Zuerst Sperrprüfung durchführen, Code überhaupt nicht verifizieren |
 | D | Unbefugte 2FA-Deaktivierung | DELETE erfordert ebenfalls gültigen Code |
 | E | Unbefugte 2FA-Aktivierung | Code-Verifizierung bei enable erforderlich |
-| F | Missbrauch alten Geheimnisses | Bei Re-Setup altes Geheimnis und verwendete Schritte löschen |
-| G | IDOR | Codes werden pro Benutzer mit unabhängigem secret verifiziert |
-| H | Geheimnis-Exposure | secret nicht in verify/enable-Antworten einschließen |
+| F | Missbrauch des alten Geheimnisses | Bei Re-Setup altes Geheimnis und verwendete Schritte löschen |
+| G | IDOR | Codes werden pro Benutzer mit einem eigenen Geheimnis verifiziert |
+| H | Offenlegung des Geheimnisses | Geheimnis nicht in verify-/enable-Antworten aufnehmen |
 | I | Fehlerhaftes Code-Format | Nicht übereinstimmend → 401 (Format-Validierung optional) |
-| J | Leerer Code | Required-Validierung gibt 422 zurück |
+| J | Leerer Code | Pflichtfeldprüfung gibt 422 zurück |
 | K | verify ohne Aktivierung | `is_enabled`-Prüfung gibt 409 zurück |
 | L | Nicht existierender Benutzer | findUser() → null → 404 |
 
@@ -219,7 +219,7 @@ und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses kö
 
 ## Hinweise zum Testen
 
-Da TOTP-Codes zeitabhängig sind, wird derselbe Code bei aufeinanderfolgender Verwendung als Replay behandelt.
+Da TOTP-Codes zeitabhängig sind, wird ein Code desselben time_step bei erneuter Verwendung als Replay behandelt.
 In Tests `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` verwenden, um Codes verschiedener Schritte zu generieren:
 
 ```php

@@ -88,7 +88,7 @@ Sans `?collection=`, tous les marque-pages sont retournés. Avec `?collection=fa
 
 ## Scope utilisateur — Prévention IDOR
 
-Chaque endpoint valide `userId` contre la DB avant de retourner des données :
+Chaque endpoint vérifie `userId` dans la DB avant de retourner des données :
 
 ```php
 if ($userId <= 0 || !$this->repo->findUserById($userId)) {
@@ -107,7 +107,7 @@ Demander `/users/999/bookmarks` en tant qu'utilisateur différent retourne 404 (
 | Pas de `UNIQUE(user_id, item_id)` | L'utilisateur met le même élément en marque-page plusieurs fois ; doublons déroutants |
 | Retourner 200 sur un marque-page en doublon | Le client ne peut pas distinguer "ajouté" de "existe déjà" ; utiliser 409 |
 | Accepter `item_id` comme chaîne depuis le corps | Confusion de type JSON : `"5"` ≠ `5` ; utiliser `is_int()` |
-| Enregistrer `/{itemId}` avant `/count` | `GET /users/1/bookmarks/count` résout en `itemId = "count"` (mauvais gestionnaire) |
-| Pas de vérification d'existence utilisateur | Un userId inexistant retourne une liste vide au lieu de 404 |
+| Enregistrer `/{itemId}` avant `/count` | `GET /users/1/bookmarks/count` est résolu en `itemId = "count"` (mauvais gestionnaire) |
+| Pas de vérification de l'existence de l'utilisateur | Un userId inexistant retourne une liste vide au lieu de 404 |
 | Pas de scope utilisateur dans les requêtes | L'Utilisateur A voit les marque-pages de l'Utilisateur B (IDOR) |
-| Pas de défaut de collection | Le champ `collection` manquant plante ou laisse `NULL` dans la DB |
+| Pas de collection par défaut | L'absence du champ `collection` provoque un plantage ou laisse `NULL` dans la DB |

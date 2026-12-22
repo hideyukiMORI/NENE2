@@ -20,7 +20,7 @@ CREATE TABLE orders (
 | Méthode | Chemin | Description |
 |--------|------|-------------|
 | `POST` | `/orders` | Insérer une commande |
-| `GET` | `/reports/summary` | Total commandes, revenu, moyenne, nombre de complétées |
+| `GET` | `/reports/summary` | Nombre total de commandes, revenu, moyenne, nombre de commandes terminées |
 | `GET` | `/reports/daily` | Commandes groupées par date |
 | `GET` | `/reports/by-status` | Commandes groupées par statut |
 | `GET` | `/reports/top-items` | Top N articles par revenu |
@@ -29,7 +29,7 @@ Paramètres de requête (tous les rapports) : `from=YYYY-MM-DD`, `to=YYYY-MM-DD`
 
 ## Filtre de plage de dates (paramétré sécurisé)
 
-Construire la clause WHERE dynamiquement, passer les valeurs comme paramètres liés — ne jamais interpoler :
+Construire la clause WHERE dynamiquement et passer les valeurs comme paramètres liés, sans jamais les interpoler :
 
 ```php
 private function dateFilter(?string $from, ?string $to): array
@@ -45,7 +45,7 @@ private function dateFilter(?string $from, ?string $to): array
 
 ## Validation des dates (protection contre l'injection)
 
-Rejeter les dates non-ISO-8601 avant qu'elles n'atteignent la requête :
+Rejeter les dates non conformes à ISO 8601 avant qu'elles n'atteignent la requête :
 
 ```php
 private function isValidDate(string $date): bool
@@ -102,7 +102,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## Notes de sécurité
 
-- Tous les paramètres de requête validés avant utilisation — l'injection SQL via `from`/`to`/`limit` est rejetée avec 422.
-- Les noms d'articles et IDs clients stockés via des requêtes paramétrées — les caractères spéciaux et les tentatives d'injection sont des chaînes littérales.
+- Tous les paramètres de requête sont validés avant utilisation : les tentatives d'injection SQL via `from`/`to`/`limit` sont rejetées avec 422.
+- Les noms d'articles et les IDs clients sont stockés via des requêtes paramétrées : les caractères spéciaux et les tentatives d'injection restent de simples chaînes littérales.
 - `COALESCE(SUM(...), 0)` empêche les NULL dans les résumés quand aucune ligne ne correspond.
-- La valeur de limit est plafonnée à `MAX_LIMIT` — empêche l'épuisement des ressources par des valeurs `LIMIT` énormes.
+- La valeur de limit est plafonnée à `MAX_LIMIT`, ce qui empêche l'épuisement des ressources par des valeurs `LIMIT` énormes.

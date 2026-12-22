@@ -1,6 +1,6 @@
 # Types Problem Details
 
-NENE2 retourne `application/problem+json` pour toutes les réponses d'erreur, conformément à [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457). Chaque réponse d'erreur comprend les champs `type` (URI), `title`, `status`, `detail` et `instance`.
+NENE2 retourne `application/problem+json` pour toutes les réponses d'erreur, conformément à la [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457). Chaque réponse d'erreur comprend les champs `type` (URI), `title`, `status`, `detail` et `instance`.
 
 ## Catalogue des types
 
@@ -10,9 +10,9 @@ NENE2 retourne `application/problem+json` pour toutes les réponses d'erreur, co
 | `…/method-not-allowed` | 405 | Method Not Allowed | Mauvaise méthode HTTP pour une route connue ; l'en-tête `Allow` liste les méthodes valides |
 | `…/invalid-json` | 400 | Invalid JSON | Corps de requête vide, syntaxiquement invalide ou qui n'est pas un objet JSON |
 | `…/validation-failed` | 422 | Validation Failed | Corps de requête invalide ou champs obligatoires manquants |
-| `…/unauthorized` | 401 | Unauthorized | Token Bearer absent ou invalide sur un endpoint protégé |
+| `…/unauthorized` | 401 | Unauthorized | Jeton Bearer absent ou invalide sur un endpoint protégé |
 | `…/too-many-requests` | 429 | Too Many Requests | Limite de débit dépassée (`ThrottleMiddleware`) ; en-tête `Retry-After` inclus |
-| `…/payload-too-large` | 413 | Payload Too Large | Corps de requête dépassant la limite configurée |
+| `…/payload-too-large` | 413 | Payload Too Large | Corps de requête dépassant la limite de taille configurée |
 | `…/internal-server-error` | 500 | Internal Server Error | Exception non gérée ; les détails ne sont pas exposés au client |
 
 Préfixe URI de base : `https://nene2.dev/problems/`

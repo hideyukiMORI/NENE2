@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT72 (`NENE2-FT/deadletterlog`) — API de file d'attente de messages morts
 
-Démontre une file d'attente de messages fiable avec des retentatives à backoff exponentiel et une file d'attente de messages morts. Les messages échoués sont automatiquement replanifiés avec des délais croissants ; après épuisement de toutes les retentatives, ils passent à l'état `dead` où ils peuvent être inspectés et rejoués. Prend en charge plusieurs files nommées via le paramètre de chemin.
+Ce guide présente une file d'attente de messages fiable avec des retentatives à backoff exponentiel et une file d'attente de messages morts. Les messages en échec sont automatiquement replanifiés avec des délais croissants ; après épuisement de toutes les retentatives, ils passent à l'état `dead` où ils peuvent être inspectés et rejoués. Le système prend en charge plusieurs files nommées via le paramètre de chemin.
 
 ---
 
@@ -66,7 +66,7 @@ if ($maxRetries < 1 || $maxRetries > 10) {
 
 ## Réclamer le prochain message pending
 
-Un worker appelle `POST /queues/{queue}/claim` pour retirer un message de la file de façon atomique :
+Un worker appelle `POST /queues/{queue}/claim` pour retirer un message de la file :
 
 ```php
 public function claim(string $queue, string $now): ?Message
@@ -93,15 +93,15 @@ public function claim(string $queue, string $now): ?Message
 }
 ```
 
-`retry_after <= now` filtre les messages qui attendent entre les retentatives. Les messages sont réclamés dans l'ordre FIFO (`ORDER BY created_at ASC`).
+`retry_after <= now` exclut les messages qui attendent entre deux retentatives. Les messages sont réclamés dans l'ordre FIFO (`ORDER BY created_at ASC`).
 
-> **Note sur l'atomicité** : Sans transaction, deux workers concurrents peuvent réclamer le même message s'ils lisent tous les deux la même ligne avant qu'un UPDATE s'exécute. Envelopper le SELECT + UPDATE dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser `UPDATE ... WHERE status = 'pending' RETURNING id` pour une réclamation véritablement atomique.
+> **Note sur l'atomicité** : Sans transaction, deux workers concurrents peuvent réclamer le même message s'ils lisent tous les deux la même ligne avant que l'un des deux UPDATE ne s'exécute. Envelopper le SELECT + UPDATE dans une transaction avec `SELECT ... FOR UPDATE` (MySQL/PostgreSQL) ou utiliser `UPDATE ... WHERE status = 'pending' RETURNING id` pour une réclamation véritablement atomique.
 
 ---
 
 ## Gestion des échecs avec backoff exponentiel
 
-Quand un worker signale un échec (`POST .../fail`), le repository planifie soit une retentative, soit promeut le message dans la file de messages morts :
+Quand un worker signale un échec (`POST .../fail`), le repository soit planifie une retentative, soit déplace le message vers la file d'attente de messages morts :
 
 ```php
 public function fail(int $id, string $error, string $now): ?Message
@@ -142,18 +142,18 @@ public function fail(int $id, string $error, string $now): ?Message
 | Tentative | Secondes de backoff | Formule |
 |-----------|---------------------|---------|
 | 1er échec | 2 s | 2^1 |
-| 2ème échec | 4 s | 2^2 |
-| 3ème échec | 8 s | 2^3 |
-| 4ème échec | 16 s | 2^4 |
-| 5ème échec | → dead | retentatives épuisées |
+| 2e échec | 4 s | 2^2 |
+| 3e échec | 8 s | 2^3 |
+| 4e échec | 16 s | 2^4 |
+| 5e échec | → dead | retentatives épuisées |
 
-`min(2 ** $newRetryCount, 3600)` plafonne le backoff maximum à 1 heure. Pour les grands compteurs de retentatives, cela évite les délais de plusieurs jours tout en donnant au service le temps de se rétablir.
+`min(2 ** $newRetryCount, 3600)` plafonne le backoff à 1 heure. Lorsque le nombre de retentatives est élevé, cela évite des délais de plusieurs jours tout en donnant au service le temps de se rétablir.
 
 ---
 
 ## Rejouer des messages morts
 
-Un message mort peut être rejoué en le réinitialisant à `pending` avec l'état de retentative effacé :
+Un message mort peut être rejoué en le remettant à `pending` et en effaçant son état de retentative :
 
 ```php
 public function replay(int $id, string $now): ?Message
@@ -175,7 +175,7 @@ public function replay(int $id, string $now): ?Message
 
 `retry_count` est réinitialisé à 0 pour que le message obtienne à nouveau le budget complet de `max_retries`. La valeur `max_retries` originale est préservée.
 
-> **Bonne pratique** : avant de rejouer, corriger la cause sous-jacente de l'échec. Rejouer dans un système cassé repeuplera simplement la DLQ.
+> **Bonne pratique** : avant de rejouer, corriger la cause sous-jacente de l'échec. Rejouer des messages dans un système défaillant ne fera que remplir à nouveau la DLQ.
 
 ---
 
@@ -213,7 +213,7 @@ CREATE TABLE messages (
 Choix de conception clés :
 - `payload` est une chaîne opaque — la file n'inspecte ni ne valide le contenu des messages.
 - `last_error` stocke le message d'échec le plus récent pour le débogage.
-- `retry_after` est `NULL` pour les nouveaux messages et effacé au replay, permettant à `retry_after <= now` de fonctionner sans cas spéciaux.
+- `retry_after` est `NULL` pour les nouveaux messages et effacé au replay ; la requête de réclamation considère `NULL` comme prêt à être réclamé, en plus de `retry_after <= now`.
 
 ---
 
@@ -239,7 +239,7 @@ while (true) {
 }
 ```
 
-Garder les cycles claim-to-succeed/fail courts. Un traitement long sans délai d'expiration laisse les messages à l'état `processing` indéfiniment si le worker plante. Ajouter une colonne `processing_timeout` et un job de reaper pour récupérer les messages expirés.
+Réduire au minimum le délai entre la réclamation d'un message et son marquage comme réussi ou échoué. Un traitement long sans délai d'expiration laisse les messages à l'état `processing` indéfiniment si le worker plante. Ajouter une colonne `processing_timeout` et un job de nettoyage (reaper) pour récupérer les messages expirés.
 
 ---
 

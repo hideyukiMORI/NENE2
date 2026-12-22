@@ -1,6 +1,6 @@
 # Passwort-Reset-Ablauf
 
-Einen sicheren token-basierten Passwort-Reset implementieren: Anforderung → Verifizierung → Abschluss.
+Einen sicheren tokenbasierten Passwort-Reset implementieren: Anforderung → Verifizierung → Abschluss.
 
 ## Überblick
 
@@ -45,7 +45,7 @@ $tokenHash = hash('sha256', $rawToken);
 $reset     = $this->repo->findByTokenHashOrNull($tokenHash);
 ```
 
-Einen Hash zu speichern bedeutet, dass ein DB-Einbruch keine verwendbaren Reset-Tokens exponiert — ein Angreifer müsste SHA-256 auf einem 256-Bit-Zufallswert umkehren, was rechnerisch nicht machbar ist.
+Da nur ein Hash gespeichert wird, legt ein DB-Einbruch keine verwendbaren Reset-Tokens offen — ein Angreifer müsste SHA-256 für einen 256-Bit-Zufallswert umkehren, was rechnerisch nicht machbar ist.
 
 ## Benutzer-Enumerationsprävention
 
@@ -63,11 +63,11 @@ if ($user === null) {
 return $this->json->create(['status' => 'pending', 'token' => $rawToken], 202);
 ```
 
-404 für unbekannte E-Mails zurückzugeben würde einem Angreifer erlauben, registrierte Konten durch Sondieren von E-Mail-Adressen zu enumerieren.
+Würde für unbekannte E-Mail-Adressen 404 zurückgegeben, könnte ein Angreifer durch Ausprobieren von E-Mail-Adressen registrierte Konten ermitteln.
 
 ## Einmalige Verwendung
 
-`used_at` setzen, wenn der Reset abgeschlossen wird. Jedes Token ablehnen, das `used_at IS NOT NULL` hat:
+`used_at` setzen, wenn der Reset abgeschlossen wird. Jedes Token ablehnen, für das `used_at IS NOT NULL` gilt:
 
 ```php
 if ($reset->isUsed()) {
@@ -86,7 +86,7 @@ public function isUsed(): bool
 
 ## Ablauf
 
-Ablauf sowohl bei GET (Status-Check) als auch POST (Abschluss) erzwingen. Ablauf immer vor `isUsed()` prüfen:
+Ablauf sowohl bei GET (Status-Check) als auch bei POST (Abschluss) erzwingen. Ablauf immer vor `isUsed()` prüfen:
 
 ```php
 if ($reset->isExpired($now)) {
@@ -114,7 +114,7 @@ Ohne dies hätte ein Benutzer, der eine Reset-E-Mail verloren hat und eine neue 
 
 ## Antwort-Bereinigung
 
-`GET /password-reset/{token}` darf `user_id` oder `token_hash` nicht in der Antwort exponieren:
+`GET /password-reset/{token}` darf weder `user_id` noch `token_hash` in der Antwort preisgeben:
 
 ```php
 public function toArray(): array
@@ -127,13 +127,13 @@ public function toArray(): array
 }
 ```
 
-`user_id` zu exponieren würde das Reset-Token mit einer Benutzer-Konto-ID verknüpfen, was unnötig ist, da das Token selbst der Autorisierungsnachweis ist.
+Die Offenlegung von `user_id` würde das Reset-Token mit einer Benutzerkonto-ID verknüpfen, was unnötig ist, da das Token selbst der Autorisierungsnachweis ist.
 
 ## Sicherheitseigenschaften
 
 | Eigenschaft | Implementierung |
 |-------------|----------------|
-| Token-Entropie | `bin2hex(random_bytes(32))` — 256 Bits |
+| Token-Entropie | `bin2hex(random_bytes(32))` — 256 Bit |
 | Token-Speicherung | Nur SHA-256-Hash — Roh-Token niemals in DB |
 | Benutzer-Enumeration | Immer 202 von `POST /password-reset` |
 | Ablauf | 1 Stunde; bei GET und POST geprüft |

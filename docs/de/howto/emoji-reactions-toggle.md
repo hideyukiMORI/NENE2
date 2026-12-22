@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT263 (`NENE2-FT/reactionlog`) — Emoji-Reaktionen: Toggle (Hinzufügen/Entfernen), gruppierte Zählungen, Reaktionsliste pro Benutzer
 
-Demonstriert eine Reaktions-API, bei der jeder Benutzer auf ein beliebiges Ziel (Beitrag, Kommentar usw.) mit beliebigen Emojis oder Reaktionstypen reagieren kann. Ein einziger `PUT`-Endpunkt schaltet die Reaktion um: fügt sie hinzu, wenn nicht vorhanden, entfernt sie, wenn bereits vorhanden. Gruppierte Zählungen pro Reaktionstyp werden in einer Zusammenfassungsabfrage zurückgegeben. Eine zusammengesetzte `UNIQUE`-Constraint erzwingt höchstens eine Reaktion pro Benutzer und Typ, und `DatabaseConstraintException` behandelt gleichzeitige Toggle-Race-Conditions.
+Demonstriert eine Reaktions-API, bei der jeder Benutzer auf ein beliebiges Ziel (Beitrag, Kommentar usw.) mit beliebigen Emojis oder Reaktionstypen reagieren kann. Ein einziger `PUT`-Endpunkt schaltet die Reaktion um: fügt sie hinzu, wenn nicht vorhanden, entfernt sie, wenn bereits vorhanden. Gruppierte Zählungen pro Reaktionstyp werden in einer Zusammenfassungsabfrage zurückgegeben. Ein zusammengesetzter `UNIQUE`-Constraint erzwingt höchstens eine Reaktion pro Benutzer und Typ für jedes Ziel, und `DatabaseConstraintException` behandelt Race Conditions bei gleichzeitigen Toggles.
 
 ---
 
@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_reactions_target ON reactions (target_id, target_
 CREATE INDEX IF NOT EXISTS idx_reactions_user   ON reactions (user_id);
 ```
 
-`UNIQUE(target_id, target_type, reaction_type, user_id)` erzwingt einen Eintrag pro eindeutiger (Ziel, Benutzer, Reaktion)-Kombination. Ein Versuch, ein Duplikat einzufügen, löst eine Constraint-Verletzung aus, die die Anwendung als `DatabaseConstraintException` abfängt.
+`UNIQUE(target_id, target_type, reaction_type, user_id)` erzwingt einen Eintrag pro eindeutiger Kombination aus Ziel, Benutzer und Reaktion. Ein Versuch, ein Duplikat einzufügen, löst eine Constraint-Verletzung aus, die die Anwendung als `DatabaseConstraintException` abfängt.
 
 `target_type` ermöglicht es demselben Reaktionssystem, mehrere Entitätstypen (`post`, `comment`, `message`) ohne separate Tabellen zu bedienen.
 
@@ -75,7 +75,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
 3. Wenn nicht gefunden: `INSERT` → `true` zurückgeben (hinzugefügt).
 4. Wenn `INSERT` mit UNIQUE-Verletzung (`DatabaseConstraintException`) fehlschlägt: Eine gleichzeitige Anfrage hat dieselbe Zeile zwischen unserem `SELECT` und `INSERT` eingefügt. Als "entfernt" behandeln (der gleichzeitige Toggle hat gewonnen) → `false` zurückgeben.
 
-**Warum `SELECT` dann `INSERT`?** Eine Alternative ist `INSERT OR IGNORE` und Prüfen von `changes() == 0`, um den Fall zu erkennen, dass die Zeile bereits existierte. Der explizite `SELECT`-Ansatz macht die Absicht klarer und liefert einen saubereren Rückgabewert (hinzugefügt vs. entfernt) ohne eine nachfolgende Abfrage.
+**Warum erst `SELECT`, dann `INSERT`?** Eine Alternative ist, `INSERT OR IGNORE` zu verwenden und `changes() == 0` zu prüfen, um den Fall zu erkennen, dass die Zeile bereits existierte. Der explizite `SELECT`-Ansatz macht die Absicht klarer und liefert einen saubereren Rückgabewert (hinzugefügt vs. entfernt) ohne eine nachfolgende Abfrage.
 
 ---
 
@@ -93,7 +93,7 @@ return $this->json->create([
 ], $added ? 201 : 200);
 ```
 
-`201 Created` wenn die Reaktion hinzugefügt wird; `200 OK` wenn sie entfernt wird. Das `added`-Feld im Response-Body ermöglicht es Clients, die beiden Fälle ohne Prüfung des Statuscodes zu unterscheiden.
+`201 Created`, wenn die Reaktion hinzugefügt wird; `200 OK`, wenn sie entfernt wird. Das `added`-Feld im Response-Body ermöglicht es Clients, die beiden Fälle ohne Prüfung des Statuscodes zu unterscheiden.
 
 **Warum `PUT` für Toggle?** `PUT` ist laut HTTP-Semantik idempotent. Ein Einzelbenutzer-Toggle ist in seiner Wirkung idempotent (zwei identische `PUT`s kehren zum Ursprungszustand zurück). Alternativ ist `POST` für einen nicht-idempotenten Toggle akzeptabel; die Wahl hängt von der Team-Konvention ab.
 
@@ -135,9 +135,9 @@ public function summary(string $targetId, string $targetType, ?string $userId): 
 
 Zwei Abfragen:
 1. Gruppierte Zählungen: `GROUP BY reaction_type ORDER BY cnt DESC` — beliebteste zuerst.
-2. Pro-Benutzer-Reaktionen (wenn `$userId` angegeben): welche Reaktionstypen dieser Benutzer angewendet hat.
+2. Reaktionen pro Benutzer (wenn `$userId` angegeben ist): welche Reaktionstypen dieser Benutzer verwendet hat.
 
-`ORDER BY cnt DESC` stellt die am häufigsten verwendeten Reaktionen an erste Stelle, was typischer Anzeigepriorität entspricht.
+`ORDER BY cnt DESC` stellt die am häufigsten verwendeten Reaktionen an erste Stelle, was der üblichen Anzeigereihenfolge entspricht.
 
 ---
 
@@ -159,7 +159,7 @@ Zwei Abfragen:
 }
 ```
 
-`counts` ist eine Abbildung von Reaktionstyp auf Zählung. `user_reactions` ist die Liste der Reaktionen, die `alice` angewendet hat. Der Client kann `👍` hervorheben, um Alices aktive Reaktion anzuzeigen.
+`counts` ist eine Zuordnung von Reaktionstyp zu Anzahl. `user_reactions` ist die Liste der Reaktionen, die `alice` verwendet hat. Der Client kann `👍` hervorheben, um Alices aktive Reaktion anzuzeigen.
 
 ---
 
@@ -184,12 +184,12 @@ Gibt 404 zurück, wenn keine passende Reaktion gefunden wurde (`$count == 0`).
 
 ## Zusammengesetzte UNIQUE-Constraint als Sicherheitsnetz
 
-Die `UNIQUE(target_id, target_type, reaction_type, user_id)`-Constraint:
+Der `UNIQUE(target_id, target_type, reaction_type, user_id)`-Constraint:
 - **Primäre Durchsetzung**: verhindert doppelte Reaktionen auf DB-Ebene.
 - **Sekundärer Vorteil**: fängt Race Conditions ab, die an der `SELECT`-Prüfung vorbeischlüpfen.
 - **Anwendungslogik**: `toggle()` fängt `DatabaseConstraintException` ab und behandelt sie als Entfernung.
 
-Ohne die Constraint würde ein Race zwischen zwei gleichzeitigen `PUT`-Anfragen vom gleichen Benutzer zwei identische Zeilen einfügen. Die Constraint + Exception-Handler bewahren die Invariante (eine Zeile pro Benutzer pro Reaktionstyp) auch unter Nebenläufigkeit.
+Ohne den Constraint würde ein Race zwischen zwei gleichzeitigen `PUT`-Anfragen desselben Benutzers zwei identische Zeilen einfügen. Constraint und Exception-Handler bewahren die Invariante (eine Zeile pro Benutzer pro Reaktionstyp) auch unter Nebenläufigkeit.
 
 ---
 
@@ -199,7 +199,7 @@ Ohne die Constraint würde ein Race zwischen zwei gleichzeitigen `PUT`-Anfragen 
 |---|---|---|
 | Toggle-Endpunkt | `PUT` | Semantisch angemessen; idempotent |
 | Reaktionsidentität | 4-Spalten-Composite-Key | Keine separate Reaktionstyp-Tabelle erforderlich |
-| `target_type` | PATH-Parameter | Ermöglicht einem Endpunkt, mehrere Entitätstypen zu bedienen |
+| `target_type` | Pfadparameter | Ermöglicht einem Endpunkt, mehrere Entitätstypen zu bedienen |
 | `user_id` im Request-Body | Pflichtfeld | Vermeidet Auth-Middleware für dieses FT |
 | `user_id` in der Zusammenfassung | Query-Parameter | Optional — Zusammenfassung ist öffentlich; Pro-Benutzer-Detail ist opt-in |
 

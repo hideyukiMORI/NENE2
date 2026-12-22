@@ -7,7 +7,7 @@ Un verrou distribué empêche les processus concurrents d'exécuter une section 
 - **Ressource** : le nom de la chose verrouillée (ex. `job:42`, `report:monthly-2026-05`)
 - **Propriétaire** : un token qui identifie le détenteur du verrou — seul le propriétaire peut libérer ou renouveler
 - **Expiration (TTL)** : les verrous expirent automatiquement pour qu'un propriétaire planté ne puisse pas détenir un verrou indéfiniment
-- **Réclamation de verrou périmé** : un verrou expiré peut être repris par un nouveau propriétaire
+- **Reprise d'un verrou périmé** : un verrou expiré peut être repris par un nouveau propriétaire
 
 ## Schéma
 
@@ -21,7 +21,7 @@ CREATE TABLE distributed_locks (
 );
 ```
 
-La contrainte `UNIQUE` sur `resource` garantit qu'il n'existe qu'une seule ligne par ressource. Les INSERTs concurrents sont sérialisés au niveau DB.
+La contrainte `UNIQUE` sur `resource` garantit qu'il n'existe qu'une seule ligne par ressource. Les INSERT concurrents sont sérialisés au niveau DB.
 
 ## Logique d'acquisition
 
@@ -71,7 +71,7 @@ return match ($result) {
 
 ## Renouvellement TTL
 
-Les tâches longues ont besoin d'étendre leur verrou avant qu'il expire. Seul le propriétaire actuel peut renouveler — un renouvellement par un mauvais propriétaire retourne 409 (pas 403) car il signale un conflit d'état, pas un refus de permission :
+Les tâches longues doivent prolonger leur verrou avant qu'il n'expire. Seul le propriétaire actuel peut renouveler — une tentative de renouvellement par un autre propriétaire retourne 409 (pas 403) car elle signale un conflit d'état, pas un refus de permission :
 
 ```php
 if ($existing->isExpired($now)) {
@@ -94,18 +94,18 @@ public function isExpired(string $now): bool
 }
 ```
 
-Cela signifie que `GET /locks/{resource}` retourne 404 pour les verrous expirés (traitant les expirés comme inexistants), et `POST /locks/{resource}` laisse un nouveau propriétaire réclamer un verrou expiré.
+Cela signifie que `GET /locks/{resource}` retourne 404 pour les verrous expirés (un verrou expiré est traité comme inexistant), et que `POST /locks/{resource}` permet à un nouveau propriétaire de reprendre un verrou expiré.
 
 ## Décisions de conception
 
 **Pourquoi pas Redis SETNX ?**
-Redis donne un SETNX atomique avec TTL en une seule commande et est le standard de production pour le verrouillage à haut débit. Le verrouillage adossé à la base de données est plus simple à déployer (pas de service supplémentaire), cohérent avec le reste de vos données transactionnelles, et suffisant pour les scénarios de contention faible à moyenne (jobs en arrière-plan, génération de rapport, traitement par lot).
+Redis offre un SETNX atomique avec TTL en une seule commande et est le standard de production pour le verrouillage à haut débit. Le verrouillage adossé à la base de données est plus simple à déployer (pas de service supplémentaire), cohérent avec le reste de vos données transactionnelles, et suffisant pour les scénarios de contention faible à moyenne (jobs en arrière-plan, génération de rapports, traitement par lots).
 
 **Pourquoi pas DELETE+INSERT lors de la re-acquisition ?**
-UPDATE préserve l'ID de ligne et est atomique. DELETE+INSERT créerait une brève fenêtre où aucune ligne de verrou n'existe, permettant à un processus concurrent d'INSERTer et de voler le verrou.
+UPDATE préserve l'ID de ligne et est atomique. DELETE+INSERT créerait une brève fenêtre où aucune ligne de verrou n'existe, permettant à un processus concurrent d'exécuter un INSERT et de voler le verrou.
 
 **Pourquoi séparer `acquired_at` de `expires_at` ?**
 `acquired_at` est l'horodatage du moment où la propriété a été établie pour la dernière fois (utile pour l'audit). `expires_at` change au renouvellement. Les garder séparés évite l'ambiguïté.
 
 **Non-bloquant par conception**
-L'endpoint de verrou retourne immédiatement avec `acquired: false` plutôt que de bloquer jusqu'à ce que le verrou soit disponible. Les appelants implémentent leur propre stratégie de retentative (backoff exponentiel, file de messages morts, etc.) selon leurs exigences de délai.
+L'endpoint de verrou retourne immédiatement avec `acquired: false` plutôt que de bloquer jusqu'à ce que le verrou soit disponible. Les appelants implémentent leur propre stratégie de nouvelle tentative (backoff exponentiel, file de lettres mortes, etc.) selon leurs contraintes de délai d'attente.

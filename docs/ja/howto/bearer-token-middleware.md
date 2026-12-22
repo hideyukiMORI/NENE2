@@ -1,6 +1,6 @@
 # ハウツー: Bearer トークンミドルウェア（JWT 認証のエッジケース）
 
-> **FT リファレンス**: FT273 (`NENE2-FT/authlog`) — BearerTokenMiddleware JWT 認証: alg=none 拒否、署名改ざん検出、exp/nbf 強制、WWW-Authenticate ヘッダー、サブごとのデータ分離、IDOR → 404、18 テスト / 26 アサーション PASS。
+> **FT リファレンス**: FT273 (`NENE2-FT/authlog`) — BearerTokenMiddleware JWT 認証: alg=none 拒否、署名改ざん検出、exp/nbf 強制、WWW-Authenticate ヘッダー、sub ごとのデータ分離、IDOR → 404、18 テスト / 26 アサーション PASS。
 >
 > **VULN アセスメント**: V-01 から V-10 がこのドキュメントの末尾に含まれています。
 
@@ -42,7 +42,7 @@ private function resolveOwnerId(ServerRequestInterface $request): string
 
 ## WWW-Authenticate ヘッダー
 
-401 時、ミドルウェアは `WWW-Authenticate: Bearer realm="api"` を発行します。
+401 を返すとき、ミドルウェアは `WWW-Authenticate: Bearer realm="api"` を付与します。
 期限切れトークンの場合、ヘッダーに `error="invalid_token"` が含まれます:
 
 ```
@@ -58,35 +58,35 @@ RFC 6750 への準拠により、クライアントは「トークンなし」�
 ### V-01 — alg=none アルゴリズム置換 ✅ SAFE
 
 **リスク**: 攻撃者が `"alg":"none"` と `sub: admin` を主張する署名なしのペイロードで JWT を作成する。
-**所見**: SAFE — `LocalBearerTokenVerifier` は HMAC-HS256 のみを受け入れます。`alg=none` トークンは署名検証で拒否されます。テスト `testWrongAlgorithmHeaderReturns401` が 401 を確認します。
+**所見**: SAFE — `LocalBearerTokenVerifier` は HMAC-HS256 のみを受け入れます。`alg=none` トークンは署名検証で拒否されます。テスト `testWrongAlgorithmHeaderReturns401` で、401 が返ることを確認しています。
 
 ---
 
 ### V-02 — 署名の改ざん ✅ SAFE
 
 **リスク**: 攻撃者が有効な JWT を傍受し、ペイロードを変更（例: `sub` を `admin` に変更）してヘッダーと元の署名を維持したまま送信する。
-**所見**: SAFE — HMAC-HS256 署名は `header.payload` をカバーします。いかなる変更も MAC を無効化します。`testTamperedPayloadReturns401` が 401 を確認します。
+**所見**: SAFE — HMAC-HS256 署名は `header.payload` をカバーします。少しでも変更すると MAC が一致しなくなります。`testTamperedPayloadReturns401` で、401 が返ることを確認しています。
 
 ---
 
 ### V-03 — 期限切れトークンのリプレイ ✅ SAFE
 
-**リスク**: セッションが無効になった後に期限切れトークンをリプレイする。
-**所見**: SAFE — `exp` クレームが検証されます。`exp < time()` のトークンは拒否されます。`testExpiredTokenReturns401` が `WWW-Authenticate` の `invalid_token` 付きの 401 を確認します。
+**リスク**: 本来セッションが終了しているはずの時点より後に、期限切れトークンをリプレイする。
+**所見**: SAFE — `exp` クレームが検証されます。`exp < time()` のトークンは拒否されます。`testExpiredTokenReturns401` で、`WWW-Authenticate` に `invalid_token` を含む 401 が返ることを確認しています。
 
 ---
 
 ### V-04 — Not-before（nbf）バイパス ✅ SAFE
 
-**リスク**: 将来の `nbf`（まだ有効でない）を持つトークンがアクティベーション時間前に使用される。
-**所見**: SAFE — `nbf` が強制されます。`testNbfInFutureReturns401` が 401 を確認します。
+**リスク**: 将来の `nbf`（まだ有効でない）を持つトークンが、有効になる時刻より前に使用される。
+**所見**: SAFE — `nbf` は必ず検証されます。`testNbfInFutureReturns401` で、401 が返ることを確認しています。
 
 ---
 
 ### V-05 — 誤った Authorization スキーム ✅ SAFE
 
 **リスク**: 攻撃者が `Authorization: Basic dXNlcjpwYXNz` を送信するか `Bearer ` プレフィックスを省略する。
-**所見**: SAFE — ミドルウェアは `Bearer ` プレフィックス付きのトークンのみを受け入れます。`Basic` と裸のトークン文字列は両方とも 401 を返します。
+**所見**: SAFE — ミドルウェアは `Bearer ` プレフィックス付きのトークンのみを受け入れます。`Basic` でもプレフィックスのないトークン文字列でも 401 を返します。
 
 ---
 
@@ -100,14 +100,14 @@ RFC 6750 への準拠により、クライアントは「トークンなし」�
 ### V-07 — 誤った署名シークレット ✅ SAFE
 
 **リスク**: JWT フォーマットを知っている攻撃者が異なるシークレットでトークンに署名する。
-**所見**: SAFE — シークレットが異なる場合 HMAC 検証が失敗します。`testWrongSecretSignatureReturns401` が 401 を確認します。
+**所見**: SAFE — シークレットが異なる場合 HMAC 検証が失敗します。`testWrongSecretSignatureReturns401` で、401 が返ることを確認しています。
 
 ---
 
 ### V-08 — IDOR: クロスユーザーデータアクセス ✅ SAFE
 
 **リスク**: ユーザー A がエントリ ID を知るか推測することでユーザー B のデータを読み取ろうとする。
-**所見**: SAFE — `findByIdAndOwner($id, $ownerId)` がルックアップを JWT の `sub` にスコープします。クロスユーザーリクエストはエントリが存在することを明らかにしないよう 404（403 ではない）を返します。
+**所見**: SAFE — `findByIdAndOwner($id, $ownerId)` がルックアップを JWT の `sub` にスコープします。他ユーザーのエントリへのリクエストには、エントリの存在を明かさないよう、403 ではなく 404 を返します。
 
 ---
 
@@ -121,7 +121,7 @@ RFC 6750 への準拠により、クライアントは「トークンなし」�
 ### V-10 — exp クレームなしのトークン ✅ SAFE（許容可能）
 
 **リスク**: `exp` クレームなしのトークンが発行され、事実上有効期限なしになる。
-**所見**: SAFE（設計上）— `LocalBearerTokenVerifier` はクレームが存在する場合のみ `exp` を検証します。`exp` なしのトークンは受け入れられます。これはサービス間通信シナリオのための意図的なトレードオフです。必要に応じて本番環境ではより厳格なベリファイアを通じて `exp` を強制してください。
+**所見**: SAFE（設計上）— `LocalBearerTokenVerifier` はクレームが存在する場合のみ `exp` を検証します。`exp` なしのトークンは受け入れられます。これはサービス間通信シナリオのための意図的なトレードオフです。必要に応じて本番環境ではより厳格なベリファイアで `exp` を必須にしてください。
 
 ---
 
@@ -149,9 +149,9 @@ RFC 6750 への準拠により、クライアントは「トークンなし」�
 
 | アンチパターン | リスク |
 |---|---|
-| `alg=none` トークンを受け入れる | 攻撃者が署名を省略することで任意の識別子を偽造できる |
+| `alg=none` トークンを受け入れる | 攻撃者が署名を省略することで任意のユーザーになりすませる |
 | `exp` バリデーションをスキップする | 盗まれたトークンが無期限に有効のまま |
-| IDOR に 403 を返す | リソースが存在して誰かのものであることを明らかにする |
-| JWT `sub` の代わりに `X-User-Id` ヘッダーを使用する | ヘッダーは簡単になりすましできる。JWT クレームは暗号学的に束縛されている |
-| 環境間で署名シークレットを共有する | 開発環境の漏洩が本番トークンを侵害する |
+| IDOR に 403 を返す | リソースが存在し、それが他人のものであることを明かしてしまう |
+| JWT `sub` の代わりに `X-User-Id` ヘッダーを使用する | ヘッダーは簡単になりすましできる。JWT クレームは暗号学的に保護されている |
+| 環境間で署名シークレットを共有する | 開発環境でシークレットが漏洩すると、本番のトークンも危険にさらされる |
 | 2048 ビット未満の `RS256` キーを使用する | 因数分解攻撃に脆弱 |

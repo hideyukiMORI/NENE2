@@ -13,10 +13,10 @@
 
 ## エンドポイント
 
-| Method | Path | 説明 |
+| メソッド | パス | 説明 |
 |---|---|---|
 | `POST` | `/wishlists` | ウィッシュリスト作成 |
-| `GET` | `/wishlists/{id}` | ウィッシュリスト取得（公開 or 自分） |
+| `GET` | `/wishlists/{id}` | ウィッシュリスト取得（公開または自分のもの） |
 | `PUT` | `/wishlists/{id}` | 名前・公開設定変更 |
 | `DELETE` | `/wishlists/{id}` | ウィッシュリスト削除 |
 | `POST` | `/wishlists/{id}/items` | 商品を追加（冪等） |

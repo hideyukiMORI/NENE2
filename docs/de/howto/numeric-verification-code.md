@@ -1,6 +1,6 @@
 # Anleitung: Numerischen Verifizierungscode aufbauen
 
-> **Muster bewiesen durch FT188 verifylog** — 6-stelliger SMS/E-Mail-Verifizierungscode mit Brute-Force-Schutz, zeitkonstantem Vergleich und Replay-Prävention. ATK-01~12 alle Pass.
+> **In FT188 verifylog erprobtes Muster** — 6-stelliger SMS-/E-Mail-Verifizierungscode mit Brute-Force-Schutz, zeitkonstantem Vergleich und Replay-Prävention. ATK-01~12 alle Pass.
 
 ---
 
@@ -8,13 +8,13 @@
 
 Ein Kontaktverifizierungsablauf (E-Mail oder Telefon):
 
-1. **Code anfordern** — Server generiert einen zufälligen 6-stelligen Code, stellt ihn Out-of-Band zu
+1. **Code anfordern** — Server generiert einen zufälligen 6-stelligen Code und stellt ihn out-of-band zu
 2. **Code einreichen** — Benutzer reicht den Code ein; max. 3 Versuche vor der Sperrung
 3. **Statusprüfung** — Überprüfen, ob eine Verifizierung abgeschlossen wurde
 
 Sicherheitsgarantien:
 
-| Bedenken | Technik |
+| Risiko | Technik |
 |---|---|
 | Brute Force | Max. 3 Versuche → 429 Gesperrt |
 | Timing-Angriff | `hash_equals()` zeitkonstanter Vergleich |
@@ -52,7 +52,7 @@ CREATE TABLE verifications (
 |---|---|---|
 | `POST` | `/verifications` | Code anfordern (immer 202) |
 | `POST` | `/verifications/{id}/check` | Code einreichen (max. 3 Versuche) |
-| `GET` | `/verifications/{id}` | Statusprüfung (kein Code offenbart) |
+| `GET` | `/verifications/{id}` | Statusprüfung (Code wird nicht offengelegt) |
 
 ---
 
@@ -71,7 +71,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` verwendet CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` stellt führende Nullen sicher (z.B. `000042`).
+`random_int(0, 999999)` verwendet einen CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` behält führende Nullen bei (z.B. `000042`).
 
 ---
 
@@ -84,7 +84,7 @@ return ['verification' => $v, 'plainCode' => $plainCode];
 $valid = hash_equals($v->codeHash, hash('sha256', $submittedCode));
 ```
 
-**Warum nicht `===`:** `===` bricht beim ersten Mismatch ab (Short-Circuit) — ein Angreifer kann Timing-Unterschiede zwischen "erstes Byte falsch" und "alle Bytes falsch" messen, um den korrekten Code zeichenweise einzugrenzen. `hash_equals()` ist zeitkonstant unabhängig davon, wo der Mismatch auftritt.
+**Warum nicht `===`:** `===` bricht beim ersten Mismatch ab (Short-Circuit) — ein Angreifer kann Timing-Unterschiede zwischen "erstes Byte falsch" und "alle Bytes falsch" messen, um den korrekten Code zeichenweise einzugrenzen. `hash_equals()` ist zeitkonstant, unabhängig davon, wo der Mismatch auftritt.
 
 ---
 
@@ -139,7 +139,7 @@ private function handleRequest(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-Ein 404 oder 422 für einen unbekannten Kontakt verrät: "Dieser Kontakt ist nicht registriert." Immer 202.
+Ein 404 oder 422 für einen unbekannten Kontakt verrät: "Dieser Kontakt ist nicht registriert." Für jeden nicht leeren Kontakt immer 202 zurückgeben.
 
 ---
 
@@ -182,15 +182,15 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 | ATK | Angriff | Verteidigung |
 |---|---|---|
 | 01 | SQL-Injection in `{id}` | `ctype_digit()` + strlen > 18 Guard |
-| 02 | IDOR — Check mit fremder Verification-ID | Gleiche 404 — kein Eigentumsindikator |
+| 02 | IDOR — Check mit fremder Verification-ID | Gleiche 404-Antwort — kein Rückschluss auf den Eigentümer möglich |
 | 03 | Mass Assignment (code_hash/verified_at aus Body) | Nur serverseitig gesetzt |
 | 04 | XSS im Kontakt | Nur JSON-Ausgabe — kein HTML-Rendering; Kontakt nicht in Antwort |
-| 05 | Brute Force 6-stelliger Code | 3 Fehlschläge → 429 Gesperrt |
+| 05 | Brute Force auf den 6-stelligen Code | 3 Fehlschläge → 429 Gesperrt |
 | 06 | Auth-Bypass | verified_at nur serverseitig gesetzt |
 | 07 | Typverwechslung (Code als int/bool/array) | `is_string()` + `ctype_digit()` |
 | 08 | Integer-Overflow in `{id}` | strlen > 18 Guard |
 | 09 | ReDoS-artige Code-Eingabe | `ctype_digit()` O(n) |
-| 10 | Timing-Angriff auf Code-Vergleich | `hash_equals()` konstante Zeit |
+| 10 | Timing-Angriff auf Code-Vergleich | `hash_equals()` in konstanter Zeit |
 | 11 | Code-Replay nach Erfolg | 410 Gone |
 | 12 | CRLF-Injection in Headern | PSR-7 lehnt auf HTTP-Ebene ab |
 

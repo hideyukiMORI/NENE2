@@ -1,8 +1,8 @@
 # How-to: Flash Sale API
 
-> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash Sale API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Lagerbestand-Erschöpfungs-Prüfung, negativer Preis/Null-Menge → 422, invertierte Daten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions bestanden.
+> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash Sale API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions bestanden.
 
-Diese Anleitung zeigt, wie ein Flash-Sale-System aufgebaut wird, bei dem Benutzer begrenzte Lagerbestände innerhalb eines Zeitfensters kaufen können, mit Race-Condition-Schutz und Angriffsprävention.
+Diese Anleitung zeigt, wie ein Flash-Sale-System aufgebaut wird, bei dem Benutzer Produkte mit begrenztem Lagerbestand innerhalb eines Zeitfensters kaufen können, mit Race-Condition-Schutz und Angriffsprävention.
 
 ## Schema
 
@@ -31,7 +31,7 @@ CREATE TABLE purchases (
 );
 ```
 
-`CHECK (quantity > 0)` und `CHECK (price >= 0)` erzwingen Geschäftsregeln auf DB-Ebene. `UNIQUE(sale_id, user_id)` verhindert, dass derselbe Benutzer denselben Sale zweimal kauft — auch bei gleichzeitigen Anfragen.
+`CHECK (quantity > 0)` und `CHECK (price >= 0)` erzwingen Geschäftsregeln auf DB-Ebene. `UNIQUE(sale_id, user_id)` verhindert, dass derselbe Benutzer im selben Sale zweimal kauft — auch bei gleichzeitigen Anfragen.
 
 ## Endpunkte
 
@@ -59,8 +59,8 @@ if ($endsAt <= $startsAt) {
 
 Drei Regeln werden durch Validierung auf Anwendungsebene durchgesetzt (die ersten beiden zusätzlich durch DB-`CHECK`-Constraints):
 - `price >= 0` — kostenlose Sales erlaubt (`0`), negative Preise nicht
-- `quantity > 0` — Sales mit Null-Menge können nicht erstellt werden
-- `ends_at > starts_at` — Zeitinversion abgelehnt
+- `quantity > 0` — Sales mit der Menge 0 können nicht erstellt werden
+- `ends_at > starts_at` — vertauschte oder gleiche Zeiten werden abgelehnt
 
 ## Kauf — Zeitfenster-Prüfung
 
@@ -74,7 +74,7 @@ if ($now > $sale['ends_at']) {
 }
 ```
 
-Kaufversuche außerhalb des Sale-Fensters geben 422 zurück. Die Prüfung verwendet server-seitiges `date('c')` — Clients können die Zeit nicht manipulieren.
+Kaufversuche außerhalb des Sale-Fensters geben 422 zurück. Die Prüfung verwendet serverseitiges `date('c')` — Clients können die Zeit nicht manipulieren.
 
 ## Lagerbestand-Prüfung
 
@@ -85,7 +85,7 @@ if ($purchaseCount >= $sale['quantity']) {
 }
 ```
 
-Vorhandene Käufe gegen die `quantity` des Sales zählen, bevor eingefügt wird. Bei ausverkauft 422 mit `"error": "sold out"` zurückgeben.
+Vor dem Einfügen die vorhandenen Käufe zählen und mit der `quantity` des Sales vergleichen. Ist der Sale ausverkauft, 422 mit `"error": "sold out"` zurückgeben.
 
 ## UNIQUE(sale_id, user_id) — Doppelkauf-Prävention
 
@@ -99,7 +99,7 @@ try {
 }
 ```
 
-Die DB-`UNIQUE(sale_id, user_id)`-Constraint ist die letzte Absicherung gegen Race Conditions. Erster Kauf gelingt (201); jedes Duplikat gibt 409 Conflict zurück.
+Der DB-Constraint `UNIQUE(sale_id, user_id)` ist die letzte Absicherung gegen gleichzeitige Doppelkäufe. Der erste Kauf gelingt (201); jedes Duplikat gibt 409 Conflict zurück.
 
 ## User-ID-Validierung
 
@@ -117,7 +117,7 @@ if ($user === null) {
 ```
 
 - Fehlende oder nicht-numerische `X-User-Id` → 400
-- Nicht-existierende User-ID → 404 (IDOR-Prävention — kein Kauf als Geisterbenutzer)
+- Nicht-existierende User-ID → 404 (IDOR-Prävention — kein Kauf als nicht existierender Benutzer)
 
 ---
 
@@ -140,20 +140,20 @@ if ($user === null) {
 ### ATK-03 — Nicht-numerischer X-User-Id-Header 🚫 BLOCKED
 
 **Angriff**: `X-User-Id: admin` (String-Wert).
-**Ergebnis**: BLOCKED — `ctype_digit()`-Prüfung lehnt nicht-numerische Werte ab; nicht 201.
+**Ergebnis**: BLOCKED — `ctype_digit()`-Prüfung lehnt nicht-numerische Werte ab → 400.
 
 ---
 
 ### ATK-04 — Negative Sale-ID in URL 🚫 BLOCKED
 
 **Angriff**: `POST /sales/-1/purchase`.
-**Ergebnis**: BLOCKED — für die negative ID wird kein Sale gefunden; nicht 201.
+**Ergebnis**: BLOCKED — für die negative ID wird kein Sale gefunden, daher wird der Kauf abgelehnt (nicht 201).
 
 ---
 
 ### ATK-05 — Kauf vor Sale-Start 🚫 BLOCKED
 
-**Angriff**: Sale erstellen, der in 1 Stunde beginnt; sofort versuchen zu kaufen.
+**Angriff**: Sale erstellen, der in 1 Stunde beginnt; sofort einen Kauf versuchen.
 **Ergebnis**: BLOCKED — `$now < $sale['starts_at']`-Prüfung → 422.
 
 ---
@@ -168,7 +168,7 @@ if ($user === null) {
 ### ATK-07 — Doppelkauf desselben Sales 🚫 BLOCKED
 
 **Angriff**: Derselbe Benutzer kauft denselben Sale zweimal in rascher Folge.
-**Ergebnis**: BLOCKED — erster Kauf 201; zweiter Kauf 409 (UNIQUE-Constraint oder Anwendungsebene-Prüfung).
+**Ergebnis**: BLOCKED — erster Kauf 201; zweiter Kauf 409 (UNIQUE-Constraint oder Prüfung auf Anwendungsebene).
 
 ---
 
@@ -222,10 +222,10 @@ if ($user === null) {
 | ATK-09 | Sale mit quantity=0 erstellen | 🚫 BLOCKED |
 | ATK-10 | Sale mit negativem Preis erstellen | 🚫 BLOCKED |
 | ATK-11 | Kauf als nicht-existierender Benutzer | 🚫 BLOCKED |
-| ATK-12 | Invertierte Sale-Daten | 🚫 BLOCKED |
+| ATK-12 | Vertauschte Sale-Zeiten | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Server-seitige Zeitfenster-Prüfung, Lagerbestand-Zähler-Guard, UNIQUE-Constraint und strikte Eingabevalidierung verhindern alle bekannten Angriffsvektoren.
+Die serverseitige Zeitfensterprüfung, die Prüfung des Lagerbestands, der UNIQUE-Constraint und die strikte Eingabevalidierung verhindern alle bekannten Angriffsvektoren.
 
 ---
 
@@ -233,12 +233,12 @@ Server-seitige Zeitfenster-Prüfung, Lagerbestand-Zähler-Guard, UNIQUE-Constrai
 
 | Anti-Muster | Risiko |
 |---|---|
-| Client-geliefertem Timestamp für Zeitprüfung vertrauen | Clients senden vergangene/zukünftige Timestamps, um das Fenster zu umgehen |
+| Bei der Zeitprüfung einem vom Client gelieferten Timestamp vertrauen | Clients senden vergangene/zukünftige Timestamps, um das Fenster zu umgehen |
 | Kein `UNIQUE(sale_id, user_id)` | Gleichzeitige Anfragen erlauben demselben Benutzer unter Last, zweimal zu kaufen |
 | Lagerbestand ohne Race-Condition-Guard prüfen | Zwischen Lagerbestand-Prüfung und Einfügen kann eine andere Anfrage den Bestand erschöpfen |
-| Sale-Erstellung mit `quantity: 0` erlauben | Sale mit Null-Menge kann nie gekauft werden; verwirrender Edge Case |
+| Sale-Erstellung mit `quantity: 0` erlauben | In einem Sale mit der Menge 0 kann nie etwas gekauft werden; verwirrender Edge Case |
 | `price: -999` akzeptieren | Negativpreis-Kauf schreibt dem Käufer Geld gut, statt ihn zu belasten |
 | Keine Benutzer-Existenzprüfung | Ghost-User-IDs (nicht in DB) umgehen Audit-Trails |
-| `$endsAt >= $startsAt` (Gleichheit erlauben) | Gleicher Start/Ende erzeugt Null-Dauer-Fenster — sofort abgelaufen |
-| Nicht-numerischer X-User-Id akzeptiert | Der String `"admin"` wird durch den `(int)`-Cast zu `0`; umgeht Auth |
+| `$endsAt >= $startsAt` (Gleichheit erlauben) | Gleiche Start- und Endzeit ergibt ein Fenster ohne Dauer — sofort abgelaufen |
+| Nicht-numerischer X-User-Id akzeptiert | Der String `"admin"` wird durch den `(int)`-Cast zu `0` und umgeht damit die Authentifizierung |
 | 409 für Zeitfenster-Fehler zurückgeben | Zeitverletzungen sind Business-Validierungsfehler (422), keine Zustandskonflikte |

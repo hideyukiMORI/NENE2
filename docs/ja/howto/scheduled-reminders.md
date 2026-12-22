@@ -2,7 +2,7 @@
 
 > **FT リファレンス**: FT235 (`NENE2-FT/reminderlog`) — スケジュールリマインダー API
 
-タイムゾーン対応の将来日時バリデーション、ヘッダーによる軽量なリクエストごとのユーザー識別、オーナーシップスコープクエリによる IDOR 防止、リマインダーキャンセル時の 404/409 の区別を実演します。
+タイムゾーン対応の将来日時バリデーション、ヘッダーを使ったリクエストごとの軽量なユーザー識別、所有者で絞り込むクエリによる IDOR 防止、リマインダーキャンセル時の 404/409 の区別を備えたリマインダー API の実装例です。
 
 ---
 
@@ -50,7 +50,7 @@ public static function userId(string $header): ?int
 ```
 
 主要な特性:
-- `ctype_digit()` — ReDoS 耐性、`0`、`-1`、`1.5`、`abc`、空文字列を拒否します。
+- `ctype_digit()` — ReDoS 耐性があり、`-1`、`1.5`、`abc`、空文字列を拒否します。
 - `strlen > 18` — `(int)` キャスト前のオーバーフローガード（PHP_INT_MAX は 19 桁）。
 - `$id > 0` — パース後の整数ゼロを拒否します。
 
@@ -60,7 +60,7 @@ public static function userId(string $header): ?int
 
 ## 将来日時バリデーション（タイムゾーン対応）
 
-`remind_at` は、明示的なタイムゾーンオフセット付きの有効な ISO 8601 日時でなければならず、**かつ**現在時刻より厳密に将来でなければなりません:
+`remind_at` は、明示的なタイムゾーンオフセット付きの有効な ISO 8601 日時でなければならず、**かつ**現在時刻より後でなければなりません（同時刻は不可）:
 
 ```php
 $now      = (new DateTimeImmutable())->format(DATE_ATOM);
@@ -137,7 +137,7 @@ public function findForUser(int $id, int $userId): ?Reminder
 }
 ```
 
-リマインダーが別のユーザーに属している場合、`findForUser()` は `null` を返します — 呼び出し元は「リマインダーが存在しない」と区別できない `404 Not Found` を受け取ります。`403 Forbidden` を返すと ID が存在することが確認でき、列挙情報が漏洩します。
+リマインダーが別のユーザーに属している場合、`findForUser()` は `null` を返します — 呼び出し元は、「リマインダーが存在しない」場合と区別できない `404 Not Found` を受け取ります。`403 Forbidden` を返すと ID の存在が確認でき、ID の列挙が可能になります。
 
 ---
 
@@ -163,7 +163,7 @@ if ($reminder->status !== ReminderStatus::Pending) {
 $this->repository->cancel($id, $userId);
 ```
 
-DB レベルのキャンセルには安全バックストップとしてステータスガードが含まれています:
+DB レベルのキャンセルには最後の安全策としてステータスガードが含まれています:
 
 ```php
 public function cancel(int $id, int $userId): bool
@@ -183,7 +183,7 @@ UPDATE の `WHERE status = 'pending'` により、競合状態（2 つの並行�
 
 ## クエリパラメーターバリデーション（`?limit=` と `?status=`）
 
-`limit` は `V::queryInt()` を使用し、キーが存在しない（デフォルトを使用）と無効な値（422 を返す）を区別します:
+`limit` は `V::queryInt()` を使用し、キーが存在しない場合（デフォルトを使用）と値が無効な場合（422 を返す）を区別します:
 
 ```php
 $limit = V::queryInt(
@@ -202,7 +202,7 @@ if ($limit === null) {
 }
 ```
 
-`?status=` は `V::enum()` を使用してバックド enum に対してバリデーションします:
+`?status=` は `V::enum()` を使用し、backed enum に照らして検証します:
 
 ```php
 $status = V::enum($rawStatus, ReminderStatus::class);
@@ -236,11 +236,11 @@ CREATE INDEX idx_reminders_user   ON reminders (user_id, id);
 CREATE INDEX idx_reminders_status ON reminders (status, id);
 ```
 
-`remind_at` は送信者のタイムゾーンオフセット付きの元の ISO 8601 文字列として保存されます（例: `2026-06-01T09:00:00+09:00`）。DB は UTC に正規化しません — アプリケーションが正しい比較に責任を持ちます（`V::futureDatetime()` 参照）。
+`remind_at` は送信者のタイムゾーンオフセット付きの元の ISO 8601 文字列として保存されます（例: `2026-06-01T09:00:00+09:00`）。DB は UTC に正規化しません — 正しく比較するのはアプリケーションの責任です（`V::futureDatetime()` 参照）。
 
 2 つのインデックス:
 - `(user_id, id)` — ユーザーごとの一覧とキャンセル検索をカバーする
-- `(status, id)` — 実行すべき `pending` リマインダーをフェッチするポーラークエリをカバーする
+- `(status, id)` — 発火時刻になった `pending` リマインダーをフェッチするポーラークエリをカバーする
 
 ---
 

@@ -140,7 +140,7 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 }
 ```
 
-`CHECK (discount_pct >= 1 AND discount_pct <= 100)` は DB 側でも保証するが、
+`CHECK (discount_pct >= 1 AND discount_pct <= 100)` により DB 側でも保証されるが、
 アプリ層でも先に拒否して適切な 422 を返す。
 
 ## レスポンス例

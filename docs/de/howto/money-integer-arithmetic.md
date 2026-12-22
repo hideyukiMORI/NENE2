@@ -1,6 +1,6 @@
 # How-to: Geldbeträge und Integer-Arithmetik
 
-> **Verwandte Szenarien**: DX Szenario 10, 23, 32, 36, 40, 43, 44, 50 — Geldarithmetik ist in Finanzszenarien die am häufigsten genannte Quelle stiller Präzisionsfehler.
+> **Verwandte Szenarien**: DX-Szenarien 10, 23, 32, 36, 40, 43, 44 und 50 — Geldarithmetik ist in Finanzszenarien die am häufigsten genannte Quelle stiller Präzisionsfehler.
 
 Geldbeträge, die als Fließkommazahlen (`REAL` / `float`) gespeichert werden, akkumulieren Rundungsfehler. `1001 * 0.05` in IEEE 754 ergibt `50.049999999999997`, nicht `50.05`. Der korrekte Ansatz ist, Beträge als **Integer in der kleinsten Währungseinheit** zu speichern und zu berechnen (Yen für JPY, Cent für USD/EUR).
 
@@ -40,10 +40,10 @@ Beim Teilen von Integern muss entschieden werden, wie mit dem Rest umgegangen wi
 
 | Funktion | Verhalten | Beispiel: `intdiv(1, 3)` | Wann verwenden |
 |----------|----------|------------------------|-------------|
-| `intdiv($a, $b)` | Abschneiden gegen null | `0` | Plattformgebühren (Zahler behält Rest) |
-| `(int) round($a / $b)` | Kaufmännisches Runden | `0` (rundet auf 0) | Rechnungsaufteilung, generisches Runden |
+| `intdiv($a, $b)` | Abschneiden in Richtung null | `0` | Plattformgebühren (Zahler behält Rest) |
+| `(int) round($a / $b)` | Kaufmännisches Runden | `0` (rundet auf 0) | Rechnungsaufteilung, allgemeines Runden |
 | `(int) ceil($a / $b)` | Aufrunden (Ceiling) | `1` | Steuerberechnung (immer aufrunden für den Staat) |
-| `(int) floor($a / $b)` | Abrunden (Floor) | `0` | Gleich wie intdiv für positive Werte |
+| `(int) floor($a / $b)` | Abrunden (Floor) | `0` | Für positive Werte identisch mit intdiv |
 
 ### Plattformgebühr (5 %) — wer behält den Rest?
 
@@ -143,7 +143,7 @@ $fee = $this->db->fetchOne(
 // Dies testen, wenn die SQLite-Version oder das PDO-Verhalten unklar ist.
 ```
 
-Der sicherste Ansatz: **Arithmetik in PHP mit `intdiv()` durchführen**, das Ergebnis speichern und SQL-Arithmetik nur für Summierungen (`SUM`, `COUNT`) verwenden, nicht für Berechnungen pro Zeile.
+Der sicherste Ansatz: **Arithmetik in PHP mit `intdiv()` durchführen**, das Ergebnis speichern und SQL nur für Aggregationen (`SUM`, `COUNT`) verwenden, nicht für Berechnungen pro Zeile.
 
 ---
 
@@ -188,7 +188,7 @@ final readonly class MoneyResponse
 }
 ```
 
-`amountYen` (Integer) für weitere Berechnungen speichern; `displayAmount` (String) für die UI. Niemals formatierte Strings speichern — sie können nicht summiert werden.
+`amountYen` (Integer) für weitere Berechnungen speichern; `displayAmount` (String) nur für die UI verwenden. Niemals formatierte Strings speichern — sie können nicht summiert werden.
 
 ---
 
@@ -200,21 +200,21 @@ Vor dem Schreiben einer Geldberechnung diese Fragen beantworten:
    → Als Integer in dieser Einheit speichern; die Einheit im Spaltennamen dokumentieren (`amount_yen`, `price_cents`).
 
 2. **Rundungsrichtung**: `intdiv` (abschneiden), `ceil`, `floor` oder `round`?
-   → Eine wählen; einen Kommentar im Code hinzufügen, der erklärt warum.
+   → Eine wählen; einen Kommentar im Code hinzufügen, der die Wahl begründet.
 
-3. **Wer erhält den Rest**: Wer absorbiert bei der Aufteilung den Rundungsunterschied?
+3. **Wer erhält den Rest**: Wer trägt bei der Aufteilung die Rundungsdifferenz?
    → Den Rest explizit verteilen (siehe `splitEvenly` oben).
 
-4. **Steuersatz-Speicherung**: Basispunkte (`INTEGER`) nicht Prozent (`REAL`)?
+4. **Steuersatz-Speicherung**: Basispunkte (`INTEGER`) statt Dezimalbruch (`REAL`)?
    → `1000` für 10 %, `800` für 8 %, niemals `0.10` oder `0.08`.
 
-5. **Kumulativ oder pro Transaktion**: Steuer pro Einzelposten oder auf die Rechnungssumme berechnen?
+5. **Pro Einzelposten oder pro Transaktion**: Steuer pro Einzelposten oder auf die Rechnungssumme berechnen?
    → Pro Transaktion (einzelnes `intdiv`) ist Standard für JPY-Rechnungen.
 
 ---
 
 ## Verwandte Anleitungen
 
-- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — doppeltes Buchführungssystem mit `Money`-Value-Object
+- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — Kontobuch mit doppelter Buchführung und `Money`-Value-Object
 - [`point-ledger-api.md`](point-ledger-api.md) — Punkte-/Kreditsystem mit Integer-Beträgen
 - [`expense-tracking-api.md`](expense-tracking-api.md) — Ausgabenerfassung mit Integer-Yen

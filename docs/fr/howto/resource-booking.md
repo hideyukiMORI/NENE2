@@ -32,9 +32,9 @@ CREATE TABLE IF NOT EXISTS bookings (
 ```
 
 Contraintes clés :
-- `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — une réservation par utilisateur par créneau.
-- Flag de suppression douce `cancelled` — préserver l'historique tout en permettant la re-réservation.
-- Capacité vérifiée au moment de la requête (compter les réservations actives vs resource.capacity).
+- `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — une seule réservation par utilisateur et par créneau.
+- Flag de suppression douce `cancelled` — préserve l'historique tout en permettant de réserver à nouveau.
+- Capacité vérifiée au moment de la requête (en comparant le nombre de réservations actives à resource.capacity).
 
 ---
 
@@ -79,7 +79,7 @@ if ($count >= (int) $resource['capacity']) {
 
 ## Isolation IDOR
 
-Les utilisateurs ne peuvent lire/annuler que leurs propres réservations. Retourner 404 (pas 403) pour éviter de révéler l'existence :
+Les utilisateurs ne peuvent lire/annuler que leurs propres réservations. Retourner 404 (pas 403) pour ne pas révéler l'existence de la réservation :
 
 ```php
 if (!$this->isAdmin($req) && (int) $booking['user_id'] !== $uid) {
@@ -133,7 +133,7 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | Annuler sa propre réservation | 200 |
 | Annuler la réservation d'un autre | 403 |
 | Double réservation | 409 |
-| Capacité pleine | 409 |
+| Capacité atteinte | 409 |
 
 ---
 
@@ -145,11 +145,11 @@ $result = $this->repo->cancel($id, $uid ?? 0, $isAdmin);
 | B | resource_id négatif | vérification `is_int() + > 0` |
 | C | slot_hour zéro (minuit) | la plage 0-23 autorise 0 |
 | D | Injection SQL dans slot_date | Validation regex + requête paramétrée |
-| E | Jonglage de type resource_id en chaîne | vérification stricte `is_int()` |
+| E | resource_id envoyé sous forme de chaîne (type juggling) | vérification stricte `is_int()` |
 | F | Double réservation | Vérification d'existence avant INSERT |
-| G | Débordement de capacité | Vérification COUNT vs capacity |
+| G | Dépassement de capacité | Vérification COUNT vs capacity |
 | H | Pas de X-User-Id | 400 avec message |
 | I | Annuler la réservation d'un autre utilisateur | vérification de propriété `user_id` → 403 |
-| J | La liste fuit les données d'un autre utilisateur | `WHERE user_id = :uid` |
+| J | La liste divulgue les données d'autres utilisateurs | `WHERE user_id = :uid` |
 | K | L'admin annule n'importe quelle réservation | `isAdmin` contourne la vérification de propriété |
 | L | slot_hour = 24 (hors plage) | `$hour > 23` → 422 |

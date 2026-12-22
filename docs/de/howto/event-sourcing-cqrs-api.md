@@ -1,6 +1,6 @@
 # How-to: Event Sourcing & CQRS API
 
-> **FT-Referenz**: `NENE2-FT/eventstore` — Append-Only-Event-Log mit Per-Aggregat-Sequenznummern, Allowlist für Event-Typen, Read-Model-Projektion aus Events neu aufgebaut, Kontostandverfolgung, 17 Tests PASS.
+> **FT-Referenz**: `NENE2-FT/eventstore` — Append-Only-Event-Log mit Sequenznummern pro Aggregat, Allowlist für Event-Typen, aus Events neu aufgebaute Read-Model-Projektion, Kontostandverfolgung, 17 Tests PASS.
 
 Diese Anleitung zeigt, wie Event Sourcing implementiert wird: Jede Zustandsänderung als unveränderliches Event speichern, den aktuellen Zustand aus dem Event-Log berechnen und eine Read-Model-Projektion bereitstellen.
 
@@ -30,7 +30,7 @@ CREATE TABLE account_projections (
 );
 ```
 
-`UNIQUE(aggregate_id, sequence)` verhindert doppelte Event-Einfügungen. Die Projektion wird immer aus dem Event-Log abgeleitet — sie kann jederzeit durch Wiedergabe neu aufgebaut werden.
+`UNIQUE(aggregate_id, sequence)` verhindert doppelte Event-Einfügungen. Die Projektion wird immer aus dem Event-Log abgeleitet — sie kann jederzeit durch Wiedergabe der Events neu aufgebaut werden.
 
 ## Event-Typen (Allowlist)
 
@@ -51,7 +51,7 @@ Unbekannte Event-Typen geben 422 zurück. Nur Events anhängen, die explizite Ha
 |--------|-------------------------------|---------------------------------|
 | `POST` | `/accounts`                   | Konto eröffnen (erzeugt AccountOpened) |
 | `GET`  | `/accounts`                   | Alle Kontoprojektionen auflisten |
-| `GET`  | `/accounts/{id}`              | Kontoprojektion abrufen (404 wenn nicht gefunden) |
+| `GET`  | `/accounts/{id}`              | Kontoprojektion abrufen (404, wenn nicht gefunden) |
 | `POST` | `/accounts/{id}/events`       | Event an Konto anhängen |
 | `GET`  | `/accounts/{id}/events`       | Event-Log für Konto auflisten |
 
@@ -220,8 +220,8 @@ private function applyEventToProjection(string $aggregateId, string $eventType, 
 
 | Anti-Muster | Risiko |
 |---|---|
-| Events aktualisieren oder löschen | Verletzt Event-Sourcing-Unveränderlichkeit; macht Audit-Trail unzuverlässig |
-| `MAX(sequence)` ohne Transaktion | Race-Condition: zwei gleichzeitige Anfügevorgänge bekommen dieselbe Sequenznummer; UNIQUE-Constraint fängt es ab |
-| Projektion ohne Transaktion aktualisieren | Event wurde angehängt, aber Projektion nicht aktualisiert; inkonsistenter Zustand |
-| Beliebige Event-Typen ohne Allowlist akzeptieren | Ungültige Events verunreinigen das Log; machen Projektions-Handler komplex |
-| Projektion als einzige Quelle der Wahrheit behandeln | Projektion kann aus Events neu aufgebaut werden; das Log ist die kanonische Quelle |
+| Zeilen in `domain_events` per UPDATE oder DELETE ändern | Zerstört den Audit-Trail; Projektionen passen nicht mehr zur Historie |
+| Kein `UNIQUE(aggregate_id, sequence)` | Doppelte Events verfälschen die Projektion bei der Wiedergabe |
+| Event anhängen, ohne die Projektion in derselben Transaktion zu aktualisieren | Zeitfenster, in dem Event-Log und Read-Model nicht übereinstimmen |
+| Beliebige Event-Typen erlauben | Projektionslogik hat keinen Handler → stiller No-op oder Absturz |
+| Berechneten Kontostand in `domain_events` speichern | Abgeleiteter Zustand gehört in die Projektion, nicht ins Event-Log |

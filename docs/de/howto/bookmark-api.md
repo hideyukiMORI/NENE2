@@ -19,7 +19,7 @@ CREATE TABLE bookmarks (
 );
 ```
 
-`UNIQUE(user_id, item_id)` stellt sicher, dass jeder Benutzer ein Element genau einmal mit einem Lesezeichen versehen kann. Das `collection`-Feld gruppiert Lesezeichen in benannte Listen (Standard: `'default'`).
+`UNIQUE(user_id, item_id)` stellt sicher, dass jeder Benutzer ein Element höchstens einmal mit einem Lesezeichen versehen kann. Das `collection`-Feld gruppiert Lesezeichen in benannte Listen (Standard: `'default'`).
 
 ## Endpunkte
 
@@ -33,7 +33,7 @@ CREATE TABLE bookmarks (
 
 ## Reihenfolge der Routen-Registrierung
 
-`/users/{userId}/bookmarks/count` muss **vor** `/users/{userId}/bookmarks/{itemId}` registriert werden, um zu verhindern, dass `count` als `{itemId}` aufgefangen wird:
+`/users/{userId}/bookmarks/count` muss **vor** `/users/{userId}/bookmarks/{itemId}` registriert werden, um zu verhindern, dass `count` als `{itemId}` interpretiert wird:
 
 ```php
 $router->get('/users/{userId}/bookmarks', $this->listBookmarks(...));
@@ -72,7 +72,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` erfordert `is_int()` — der JSON-String `"5"` wird abgelehnt. Die `UNIQUE`-Constraint in der DB fängt Race Conditions ab; das Repository sollte die Constraint-Verletzung abfangen und 409 zurückgeben.
+`item_id` erfordert `is_int()` — der JSON-String `"5"` wird abgelehnt. Der `UNIQUE`-Constraint in der DB fängt Race Conditions ab; das Repository sollte die Constraint-Verletzung abfangen und 409 zurückgeben.
 
 ## Sammlungsfilter bei der Auflistung
 
@@ -84,7 +84,7 @@ $collection = isset($query['collection']) && is_string($query['collection']) && 
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-Ohne `?collection=` werden alle Lesezeichen zurückgegeben. Mit `?collection=favorites` wird nur diese Sammlung zurückgegeben. Ein leerer Collection-Query-Parameter wird als "kein Filter" behandelt.
+Ohne `?collection=` werden alle Lesezeichen zurückgegeben. Mit `?collection=favorites` wird nur diese Sammlung zurückgegeben. Ein leerer `collection`-Query-Parameter wird als "kein Filter" behandelt.
 
 ## User-Scoping — IDOR-Prävention
 
@@ -110,4 +110,4 @@ Ein Aufruf von `/users/999/bookmarks` als anderer Benutzer gibt 404 zurück (nic
 | `/{itemId}` vor `/count` registrieren | `GET /users/1/bookmarks/count` wird zu `itemId = "count"` aufgelöst (falscher Handler) |
 | Keine Benutzer-Existenzprüfung | Nicht existierende userId gibt leere Liste statt 404 zurück |
 | Kein User-Scoping in Abfragen | Benutzer A sieht die Lesezeichen von Benutzer B (IDOR) |
-| Kein Collection-Standard | Fehlendes `collection`-Feld führt zu Absturz oder `NULL` in der DB |
+| Kein Standardwert für `collection` | Fehlendes `collection`-Feld führt zu Absturz oder `NULL` in der DB |

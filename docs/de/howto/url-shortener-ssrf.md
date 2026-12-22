@@ -1,23 +1,23 @@
 # URL-Verkürzer-API & SSRF-Prävention
 
-**FT183** — `shortlog`-Field-Trial (Schwachstellen-Diagnose VULN-A～L).
+**FT183** — `shortlog`-Field-Trial (Schwachstellenbewertung VULN-A bis VULN-L).
 
 Ein URL-Verkürzer lässt Benutzer beliebige URLs als Weiterleitungsziele einreichen. Wenn die
 Weiterleitung serverseitig (z. B. für Link-Vorschau oder Analysen) ohne Validierung verfolgt wird,
 können Angreifer sie auf interne Dienste richten — dies ist ein **Server-Side Request Forgery (SSRF)**-Angriff.
 
-Diese Anleitung behandelt SSRF-Prävention neben der vollständigen VULN-A～L-Sicherheitsüberprüfung
+Diese Anleitung behandelt SSRF-Prävention neben der vollständigen Sicherheitsüberprüfung (VULN-A bis VULN-L)
 der Shortlog-Implementierung.
 
 ---
 
 ## SSRF: Das Kernrisiko
 
-Ein URL-Verkürzer speichert und ruft möglicherweise eine angreifer-kontrollierte URL ab. SSRF
-ermöglicht einem Angreifer:
+Ein URL-Verkürzer speichert eine vom Angreifer kontrollierte URL und ruft sie möglicherweise ab. SSRF
+ermöglicht es einem Angreifer:
 
 - Interne Dienste zu erreichen: `http://10.0.0.1/admin`, `http://192.168.1.1/`
-- Cloud-Metadaten zu treffen: `http://169.254.169.254/latest/meta-data/` (AWS IMDS)
+- Cloud-Metadaten abzurufen: `http://169.254.169.254/latest/meta-data/` (AWS IMDS)
 - Lokale Dateien zu lesen: `file:///etc/passwd`
 - Browser-Skripte auszuführen: `javascript:alert(1)`
 - Auf Loopback-Dienste zuzugreifen: `http://127.0.0.1:8080/`
@@ -46,7 +46,7 @@ if (!in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
 }
 ```
 
-`parse_url()` ist kein Regex — er kann nicht für ReDoS ausgenutzt werden (VULN-F).
+`parse_url()` ist kein Regex — die Funktion kann nicht für ReDoS ausgenutzt werden (VULN-F).
 
 ### Schritt 2 — Host-/IP-Validierung
 
@@ -100,7 +100,7 @@ function isBlockedIp(string $ip): bool
 
 DNS-Rebinding-Angriffe ändern die IP einer Domain _nach_ der Validierung. Für
 kritische Anwendungsfälle die URL auch _zum Abrufzeitpunkt_ validieren (nicht nur beim Speichern),
-oder eine Netzwerk-Ebene-Egress-Firewall verwenden, die private Bereiche blockiert.
+oder eine Egress-Firewall auf Netzwerkebene verwenden, die private Bereiche blockiert.
 
 ---
 
@@ -168,15 +168,15 @@ V::str($body['slug'] ?? null, 20)            // → null für Nicht-String
 
 ### VULN-C — SQL-Injection
 
-Alle Abfragen verwenden PDO-parametrisierte Statements:
+Alle Abfragen verwenden parametrisierte PDO-Statements:
 
 ```php
 'SELECT ... FROM links WHERE slug = :slug LIMIT 1'
 // → $stmt->execute([':slug' => $slug])
 ```
 
-`'; DROP TABLE links; --'` schlägt bei Slug-Format-Validierung (SLUG_PATTERN) fehl,
-bevor die DB erreicht wird. Selbst wenn sie die DB erreichte, verhindern parametrisierte Abfragen
+`'; DROP TABLE links; --'` scheitert an der Slug-Format-Validierung (SLUG_PATTERN),
+bevor die DB erreicht wird. Selbst wenn der String die DB erreichen würde, verhinderten parametrisierte Abfragen
 die Ausführung.
 
 ```
@@ -202,7 +202,7 @@ DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 ```
 
 `DELETE /links/user-a-slug` von Benutzer B mit seiner eigenen `X-User-Id` gibt 404 zurück
-(die Zeile ist nicht gelöscht; sie entspricht einfach nicht der WHERE-Klausel).
+(die Zeile wird nicht gelöscht; sie erfüllt einfach die WHERE-Klausel nicht).
 
 ```
 ✅ BESTANDEN — Eigentümerschaft auf DB-Ebene durchgesetzt; 404 vermeidet Aufzählung
@@ -211,7 +211,7 @@ DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 ### VULN-F — ReDoS-Immunität
 
 URL-Validierung verwendet `parse_url()` (C-Erweiterung, kein Backtracking).
-Slug-Validierung verwendet einen einfachen verankerten Regex ohne Alternationsgruppen.
+Slug-Validierung verwendet einen einfachen verankerten Regex ohne verschachtelte Quantoren.
 `V::queryInt()` verwendet `ctype_digit()` (O(n), immun gegen Backtracking).
 
 ```
@@ -228,9 +228,9 @@ N/A
 
 ### VULN-H — Timing-Angriffe auf Geheimnis-Vergleich
 
-`V::secret()` delegiert an `hash_equals()` — Konstantzeit unabhängig davon, wo
-Strings sich unterscheiden. Vermeidet Early-Exit-String-Vergleich, der Längen-/Präfixinformationen
-über Timing leckt.
+`V::secret()` delegiert an `hash_equals()` — mit konstanter Laufzeit, unabhängig davon, wo
+sich die Strings unterscheiden. Dies vermeidet einen vorzeitig abbrechenden String-Vergleich, der Längen-/Präfixinformationen
+über das Timing preisgeben würde.
 
 ```
 ✅ BESTANDEN — hash_equals() verhindert Timing-Oracle
@@ -238,7 +238,7 @@ Strings sich unterscheiden. Vermeidet Early-Exit-String-Vergleich, der Längen-/
 
 ### VULN-I — Leeres-erwartetes-Geheimnis-Bypass
 
-`V::secret('', '')` → `false`. Ein unkonfigurierter API-Schlüssel gewährt niemals Zugriff:
+`V::secret('', '')` → `false`. Ein nicht konfigurierter API-Schlüssel gewährt niemals Zugriff:
 
 ```php
 return $expected !== '' && hash_equals($expected, $actual);
@@ -254,7 +254,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 Round-Trip-Vergleich. `2024-02-30T00:00:00+00:00` wird in PHP zum 1. März weitergerechnet;
 der neu formatierte String entspricht nicht der Eingabe → null.
 
-`+25:00` Offset: von expliziter `$tzHours > 14` Bereichsprüfung abgefangen (ohne die Prüfung akzeptiert PHP den Wert stillschweigend, und auch der Round-Trip besteht – die explizite Prüfung ist also zwingend).
+Offset `+25:00`: wird von der expliziten Bereichsprüfung `$tzHours > 14` abgefangen (ohne die Prüfung akzeptiert PHP den Wert stillschweigend, und auch der Round-Trip besteht – die explizite Prüfung ist also zwingend).
 
 ```
 ✅ BESTANDEN — Round-Trip fängt Überlauf-Daten; explizite Offset-Bereichsprüfung fängt +25:00
@@ -276,7 +276,7 @@ Mit `UrlValidator`:
 | `http://10.0.0.1/` | Private IP (`NO_PRIV_RANGE`) |
 | `http://192.168.1.1/` | Private IP |
 | `http://169.254.169.254/` | Reservierte IP (`NO_RES_RANGE`) |
-| `http://private.internal/` | Löst auf 10.0.0.1 → blockiert |
+| `http://private.internal/` | Wird zu 10.0.0.1 aufgelöst → blockiert |
 | `javascript:alert(1)` | Schema nicht in `['http','https']` |
 | `file:///etc/passwd` | Schema nicht in Allowlist |
 | `ftp://example.com/` | Schema nicht in Allowlist |
@@ -309,7 +309,7 @@ einfach ignoriert — der Controller liest sie nie.
 | VULN-F | ReDoS | ✅ BESTANDEN |
 | VULN-G | Pfad-Traversal | N/A |
 | VULN-H | Timing-Angriffe | ✅ BESTANDEN |
-| VULN-I | Leeres-Geheimnis-Bypass | ✅ BESTANDEN |
+| VULN-I | Umgehung durch leeres Geheimnis | ✅ BESTANDEN |
 | VULN-J | DateTime-Überlauf | ✅ BESTANDEN |
 | VULN-K | SSRF | ✅ BESTANDEN |
 | VULN-L | Mass Assignment | ✅ BESTANDEN |

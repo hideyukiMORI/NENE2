@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT242 (`NENE2-FT/cursorlog`) — API de pagination basée sur curseur
 
-Montre la pagination basée sur curseur (keyset) comme alternative à la pagination par offset. Les éléments sont récupérés en utilisant un curseur basé sur l'ID (`WHERE id < ?`), l'astuce `limit+1` détecte `has_more` sans une requête COUNT, et la réponse porte une valeur `next_cursor` que l'appelant passe dans la requête suivante.
+Ce guide présente la pagination par curseur (keyset) comme alternative à la pagination par offset. Les éléments sont récupérés en utilisant un curseur basé sur l'ID (`WHERE id < ?`), l'astuce `limit+1` détecte `has_more` sans une requête COUNT, et la réponse contient une valeur `next_cursor` que l'appelant passe dans la requête suivante.
 
 ---
 
@@ -18,15 +18,15 @@ Montre la pagination basée sur curseur (keyset) comme alternative à la paginat
 
 ## Pagination par offset vs. curseur
 
-| Préoccupation | Offset (`LIMIT ? OFFSET ?`) | Curseur (`WHERE id < ? ORDER BY id`) |
+| Critère | Offset (`LIMIT ? OFFSET ?`) | Curseur (`WHERE id < ? ORDER BY id`) |
 |---|---|---|
-| Performance sur de grands ensembles | Se dégrade — la DB doit sauter N lignes | Constant — recherche d'index à la position du curseur |
+| Performance sur de grands ensembles | Se dégrade — la DB doit sauter N lignes | Constante — recherche d'index à la position du curseur |
 | Résultats stables | Les nouvelles lignes décalent les pages suivantes | Stable — ancré à une ligne spécifique |
 | Accès aléatoire | Supporté (`?page=5`) | Non supporté (sens unique) |
 | Nombre total | Nécessite une requête `COUNT(*)` séparée | Pas de total nécessaire (utiliser l'indicateur `has_more`) |
-| Type de curseur | Offset entier (basé sur la position) | Valeur d'identité de ligne (basé sur l'ID) |
+| Type de curseur | Offset entier (basé sur la position) | Valeur d'identité de ligne (basée sur l'ID) |
 
-La pagination par curseur est préférable pour les flux à fort volume et en temps réel où le décalage par offset (nouvelles lignes insérées entre pages) cause des lignes en doublon ou manquantes.
+La pagination par curseur est préférable pour les flux à fort volume et en temps réel où le décalage des offsets (nouvelles lignes insérées entre deux pages) entraîne des lignes en doublon ou manquantes.
 
 ---
 
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 ```
 
-Un index descendant sur `id` supporte `ORDER BY id DESC` efficacement. L'`INTEGER PRIMARY KEY` de SQLite est déjà un alias pour `rowid`, donc l'index explicite accélère les requêtes de plage au-delà de ce que la clé primaire seule fournit.
+Un index décroissant sur `id` permet d'exécuter efficacement `ORDER BY id DESC`. L'`INTEGER PRIMARY KEY` de SQLite est déjà un alias pour `rowid`, donc l'index explicite accélère les requêtes de plage au-delà de ce que la clé primaire seule fournit.
 
 ---
 
@@ -89,13 +89,13 @@ public function paginate(?int $afterCursor, int $limit): CursorPage
 ```
 
 Étapes clés :
-1. **Borner la limite** : `max(1, min(100, $limit))` — prévient les requêtes à 0 lignes ou incontrôlées.
-2. **Récupérer `limit + 1`** : Si plus de `$limit` lignes reviennent, une page suivante existe.
-3. **Supprimer l'extra** : `array_pop($rows)` supprime la (limit+1)-ième ligne utilisée uniquement pour la détection.
+1. **Borner la limite** : `max(1, min(100, $limit))` — évite les requêtes à 0 ligne ou incontrôlées.
+2. **Récupérer `limit + 1`** : Si plus de `$limit` lignes sont retournées, il existe une page suivante.
+3. **Retirer la ligne supplémentaire** : `array_pop($rows)` supprime la (limit+1)-ième ligne utilisée uniquement pour la détection.
 4. **Calculer `nextCursor`** : L'`id` du dernier élément devient le curseur que l'appelant envoie ensuite.
-5. **`$hasMore = false`** quand `$nextCursor === null` — pas d'autres pages.
+5. **`$nextCursor === null`** quand `$hasMore = false` — pas d'autres pages.
 
-La première page n'a pas de curseur (`$afterCursor === null`), retournant les posts les plus récents. Chaque requête suivante envoie `?cursor=<nextCursor>` pour continuer là où elle s'est arrêtée.
+La première page n'a pas de curseur (`$afterCursor === null`) et retourne donc les posts les plus récents. Chaque requête suivante envoie `?cursor=<nextCursor>` pour reprendre là où la page précédente s'est arrêtée.
 
 ---
 
@@ -153,11 +153,11 @@ private function list(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`ctype_digit($cursorRaw)` valide la chaîne du curseur avant de la caster en `int` :
-- `ctype_digit()` retourne `false` pour les chaînes vides, les signes négatifs, les floats et les chaînes non numériques — tous traités comme "pas de curseur" (première page).
-- Un curseur invalide revient à la première page plutôt que de retourner une erreur — les appelants passant un curseur périmé ou invalide voient la première page, pas un `400`.
+`ctype_digit($cursorRaw)` valide la chaîne du curseur avant de la convertir en `int` :
+- `ctype_digit()` retourne `false` pour les chaînes vides, les nombres négatifs, les nombres décimaux et les chaînes non numériques — tous traités comme "pas de curseur" (première page).
+- En cas de curseur invalide, l'API revient à la première page plutôt que de retourner une erreur — les appelants passant un curseur périmé ou invalide voient la première page, pas un `400`.
 
-C'est un choix pragmatique : les curseurs invalides sont silencieusement traités comme absents. Pour des APIs plus strictes, retourner `422 Unprocessable Entity` quand `$cursorRaw` est non-null mais échoue `ctype_digit()`.
+C'est un choix pragmatique : les curseurs invalides sont silencieusement traités comme absents. Pour des API plus strictes, retourner `422 Unprocessable Entity` quand `$cursorRaw` n'est pas null mais ne passe pas `ctype_digit()`.
 
 ---
 
@@ -167,10 +167,10 @@ C'est un choix pragmatique : les curseurs invalides sont silencieusement traité
 $limit = max(1, min(100, $limit));
 ```
 
-- Minimum `1` : prévient les requêtes à zéro ligne.
+- Minimum `1` : évite les requêtes à zéro ligne.
 - Maximum `100` : plafonne la taille de page pour éviter les récupérations incontrôlées.
 
-La limitation se produit dans le repository plutôt que dans le contrôleur, garantissant qu'aucun appelant de `paginate()` ne peut contourner les limites. Le contrôleur lit `$query['limit']` avec un défaut de `10` quand absent.
+Le bornage s'effectue dans le repository plutôt que dans le contrôleur, garantissant qu'aucun appelant de `paginate()` ne peut contourner les limites. Le contrôleur lit `$query['limit']` avec une valeur par défaut de `10` s'il est absent.
 
 ---
 
@@ -178,8 +178,8 @@ La limitation se produit dans le repository plutôt que dans le contrôleur, gar
 
 | Paramètre de requête | Type | Défaut | Comportement |
 |---|---|---|---|
-| `?limit=N` | entier | 10 | Éléments par page (limité 1–100) |
-| `?cursor=ID` | chaîne entière | absent | Récupérer les éléments avec `id < ID` ; absent = première page |
+| `?limit=N` | entier | 10 | Éléments par page (borné entre 1 et 100) |
+| `?cursor=ID` | chaîne représentant un entier | absent | Récupérer les éléments avec `id < ID` ; absent = première page |
 
 | Champ de réponse | Type | Signification |
 |---|---|---|
@@ -194,11 +194,11 @@ La limitation se produit dans le repository plutôt que dans le contrôleur, gar
 Les classes intégrées `PaginationQueryParser` / `PaginationResponse` de NENE2 utilisent `LIMIT ? OFFSET ?`. Les utiliser quand :
 - L'accès aléatoire à une page est requis (`?page=5`).
 - Le nombre total d'éléments est affiché à l'utilisateur.
-- L'ensemble de données est petit et croît rarement pendant la traversée.
+- L'ensemble de données est petit et croît rarement pendant le parcours.
 
 Utiliser la pagination par curseur quand :
 - Les données du flux croissent continuellement (chat, flux d'activité, logs).
-- Une traversée stable sous charge d'insertion est requise.
+- Un parcours stable sous charge d'insertion est requis.
 - L'ensemble de données est suffisamment grand pour que `OFFSET N` devienne lent.
 
 ---

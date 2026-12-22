@@ -1,9 +1,9 @@
 # Einen Domain-Exception-Handler hinzufügen
 
-Wenn ein Routen-Handler eine Domain-Exception wirft (z.B. `OrderNotFoundException`, `InsufficientStockException`),
+Wenn ein Routen-Handler eine Domain-Exception wirft (z. B. `OrderNotFoundException`, `InsufficientStockException`),
 delegiert NENE2s `ErrorHandlerMiddleware` an den ersten registrierten `DomainExceptionHandlerInterface`,
 der sich für die Behandlung dieses Exception-Typs zuständig erklärt. Dadurch bleiben Routen-Handler
-frei von try/catch-Blöcken und die Fehlerserialisierung ist an einem zentralen Ort.
+frei von try/catch-Blöcken und die Fehlerserialisierung erfolgt an einer zentralen Stelle.
 
 ## 1. Die Domain-Exception definieren
 
@@ -55,9 +55,9 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
 ### Häufige Fehler
 
 **Fehlendes `$request`** — `ProblemDetailsResponseFactory::create()` erfordert die PSR-7-Anfrage
-als erstes Argument. Das Weglassen verursacht einen Laufzeit-`ArgumentCountError`.
+als erstes Argument. Fehlt sie, tritt zur Laufzeit ein `ArgumentCountError` auf.
 
-**Vollständige URL in `type`** — `type` nimmt einen Slug (z.B. `'not-found'`), nicht die vollständige URI.
+**Vollständige URL in `type`** — `type` nimmt einen Slug (z. B. `'not-found'`), nicht die vollständige URI.
 Die Factory stellt `https://nene2.dev/problems/` (oder die konfigurierte Basis-URL) automatisch voran.
 Das Übergeben der vollständigen URL erzeugt einen doppelten Pfad wie
 `https://nene2.dev/problems/https://nene2.dev/problems/not-found`.
@@ -128,13 +128,13 @@ Wenn eine Domain-Exception einen **500 Internal Server Error** statt des erwarte
 
 1. **Handler nicht zu `domainExceptionHandlers` hinzugefügt** — überprüfen Sie, ob die Handler-Klasse
    im Array enthalten ist, das an `RuntimeApplicationFactory` übergeben wird.
-2. **`supports()`-Methode stimmt nicht überein** — stellen Sie sicher, dass `supports()` für die genaue
+2. **`supports()`-Methode stimmt nicht überein** — stellen Sie sicher, dass `supports()` auf die
    Exception-Klasse prüft, die tatsächlich geworfen wird. Wenn die geworfene Exception eine Unterklasse
-   ist und `supports()` `instanceof ExactClass` verwendet, passen auch Kind-Klassen-Exceptions. Aber wenn
-   die Klassenhierarchie umgekehrt ist (Handler prüft einen Elternteil, Exception ist ein anderer Zweig),
+   ist und `supports()` `instanceof ExactClass` verwendet, passen auch Exceptions von Unterklassen. Aber wenn
+   der Handler auf eine Unterklasse der geworfenen Exception oder auf eine nicht verwandte Klasse prüft,
    passt kein Handler.
 3. **Handler registriert, aber falsche Reihenfolge** — Handler werden der Reihe nach geprüft. Wenn ein
-   Catch-all-Handler zuerst erscheint und sein `supports()` zu breit ist, kann er Exceptions verschlucken,
+   Catch-all-Handler zuerst erscheint und sein `supports()` zu weit gefasst ist, kann er Exceptions verschlucken,
    die ein späterer Handler behandeln sollte.
 
 Zur schnellen Diagnose: vorübergehend `error_log(get_class($exception))` vor der `supports()`-Prüfung

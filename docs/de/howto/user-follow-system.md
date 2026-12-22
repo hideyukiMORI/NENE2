@@ -1,20 +1,20 @@
 # Benutzer-Follow-System mit NENE2 aufbauen
 
-Diese Anleitung führt durch den Aufbau eines Twitter/Instagram-ähnlichen sozialen Follow-Systems — Benutzer folgen sich gegenseitig, sehen Follower-/Following-Listen und prüfen gegenseitigen Follow-Status.
+Diese Anleitung führt durch den Aufbau eines sozialen Follow-Systems nach dem Vorbild von Twitter/Instagram — Benutzer folgen sich gegenseitig, sehen Follower-/Following-Listen und prüfen, ob sie sich gegenseitig folgen.
 
 **Field Trial**: FT134  
 **NENE2-Version**: ^1.5  
-**Behandelte Themen**: Follow/Unfollow, idempotente Schreibvorgänge, Graph-Abfragen, Soft-Constraint-Enforcement
+**Behandelte Themen**: Follow/Unfollow, idempotente Schreibvorgänge, Graph-Abfragen, Durchsetzung von Soft Constraints
 
 ---
 
 ## Was wird gebaut
 
-Eine REST API, die Benutzern erlaubt:
+Eine REST-API, die es Benutzern ermöglicht:
 
-- Andere Benutzer zu folgen und zu entfolgen (idempotenter Follow, 204 Unfollow)
-- Follower-/Following-Listen abzufragen (geordnet nach neuesten zuerst)
-- Follower-/Following-Anzahl in einem Stat-Aufruf zu prüfen
+- Anderen Benutzern zu folgen und zu entfolgen (idempotenter Follow, 204 Unfollow)
+- Follower-/Following-Listen abzufragen (neueste zuerst)
+- Follower-/Following-Anzahl mit einem einzigen Stats-Aufruf zu prüfen
 - Zu prüfen, ob ein bestimmter Benutzer einem anderen folgt
 
 ---
@@ -43,7 +43,7 @@ CREATE TABLE follows (
 Zwei Constraints leisten die Hauptarbeit auf DB-Ebene:
 
 - `UNIQUE (follower_id, followee_id)` — verhindert doppelte Follow-Zeilen
-- `CHECK (follower_id != followee_id)` — verhindert Self-Follow auf DB-Ebene (Anwendung validiert das ebenfalls)
+- `CHECK (follower_id != followee_id)` — verhindert Self-Follow auf DB-Ebene (die Anwendung prüft das ebenfalls)
 
 ---
 
@@ -52,8 +52,8 @@ Zwei Constraints leisten die Hauptarbeit auf DB-Ebene:
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
 | `POST` | `/users` | Benutzer erstellen |
-| `POST` | `/users/{followerId}/follow` | Benutzer folgen (idempotent) |
-| `DELETE` | `/users/{followerId}/follow/{followeeId}` | Benutzer entfolgen |
+| `POST` | `/users/{followerId}/follow` | Einem Benutzer folgen (idempotent) |
+| `DELETE` | `/users/{followerId}/follow/{followeeId}` | Einem Benutzer entfolgen |
 | `GET` | `/users/{userId}/stats` | Follower-/Following-Anzahl abrufen |
 | `GET` | `/users/{userId}/followers` | Follower auflisten |
 | `GET` | `/users/{userId}/following` | Benutzer auflisten, denen dieser Benutzer folgt |
@@ -132,7 +132,7 @@ final class FollowRepository
 }
 ```
 
-Die `follow()`-Methode gibt `bool` zurück, um neu-vs-existierend zu signalisieren, damit der Handler den richtigen HTTP-Status senden kann, ohne eine zusätzliche Abfrage.
+Die `follow()`-Methode gibt einen `bool` zurück, der anzeigt, ob der Follow neu ist, damit der Handler ohne zusätzliche Abfrage den richtigen HTTP-Status senden kann.
 
 ---
 
@@ -174,7 +174,7 @@ private function followUser(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**Warum vor der Self-Follow-Prüfung validieren?** Die 404-Prüfungen kommen zuerst, sodass `POST /users/9999/follow` mit `followee_id: 9999` 404 (Benutzer existiert nicht) statt 422 (Self-Follow) zurückgibt. Existenzfehler haben Priorität.
+**Warum vor der Self-Follow-Prüfung prüfen, ob beide Benutzer existieren?** Die 404-Prüfungen kommen zuerst, sodass `POST /users/9999/follow` mit `followee_id: 9999` 404 (Benutzer existiert nicht) statt 422 (Self-Follow) zurückgibt. Existenzfehler haben Vorrang.
 
 ---
 
@@ -203,7 +203,7 @@ private function unfollowUser(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-Hinweis: `createEmpty(204)` — `JsonResponseFactory` hat eine dedizierte Methode für Body-lose Antworten.
+Hinweis: `createEmpty(204)` — `JsonResponseFactory` hat eine dedizierte Methode für Antworten ohne Body.
 
 ---
 

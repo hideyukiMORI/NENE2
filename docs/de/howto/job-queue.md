@@ -1,10 +1,10 @@
 # Hintergrund-Job-Queue mit Retry und Idempotenz
 
-Diese Anleitung behandelt die Implementierung einer persistenten Hintergrund-Job-Queue in NENE2-Anwendungen. Das Muster unterstützt Prioritätswarteschlangen, automatischen Retry mit Backoff-Zählern und idempotente Job-Erstellung.
+Diese Anleitung behandelt die Implementierung einer persistenten Hintergrund-Job-Queue in NENE2-Anwendungen. Das Muster unterstützt Prioritätswarteschlangen, automatischen Retry mit Retry-Zähler und idempotente Job-Erstellung.
 
 ## Kernkonzepte
 
-Eine Job-Queue entkoppelt Arbeit von HTTP-Request-Zyklen. Der HTTP-Handler reiht einen Job ein und kehrt sofort zurück; ein separater Worker-Prozess beansprucht und führt Jobs aus.
+Eine Job-Queue entkoppelt Arbeit von HTTP-Request-Zyklen. Der HTTP-Handler reiht einen Job ein und antwortet sofort; ein separater Worker-Prozess beansprucht Jobs und führt sie aus.
 
 Wichtige Zustände: `pending` → `running` → `completed` oder `failed` (mit automatischem Wiedereinreihen, wenn Wiederholungen verbleiben).
 
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 ```
 
-`idempotency_key UNIQUE` wird auf Datenbankebene erzwungen, nicht nur auf Anwendungsebene. Das verhindert Race Conditions, bei denen zwei gleichzeitige HTTP-Anfragen beide die Anwendungsebenenprüfung bestehen und beide ein INSERT versuchen.
+`idempotency_key UNIQUE` wird auf Datenbankebene erzwungen, nicht nur auf Anwendungsebene. Das verhindert Race Conditions, bei denen zwei gleichzeitige HTTP-Anfragen beide die Prüfung auf Anwendungsebene bestehen und beide ein INSERT versuchen.
 
 ## Job-Lebenszyklus
 
@@ -69,11 +69,11 @@ public function fail(int $id, string $error, string $now): ?Job
 }
 ```
 
-Das `error`-Feld speichert den **zuletzt aufgetretenen** Fehlergrund auch bei Wiedereinreihung, was Operatoren einen Diagnose-Trail auf dem Job-Datensatz gibt.
+Das `error`-Feld speichert den **zuletzt aufgetretenen** Fehlergrund auch bei Wiedereinreihung, sodass Betreiber am Job-Datensatz Diagnoseinformationen finden.
 
 ## Idempotenz
 
-Einen `idempotency_key` beim Erstellen eines Jobs übergeben, um die Operation für Wiederholungsversuche vom HTTP-Client sicher zu machen:
+Einen `idempotency_key` beim Erstellen eines Jobs übergeben, damit der HTTP-Client die Operation gefahrlos wiederholen kann:
 
 ```http
 POST /jobs
@@ -113,7 +113,7 @@ ORDER BY priority DESC, created_at ASC
 LIMIT 1
 ```
 
-Prioritätsstufen (Integer-Werte gespeichert, menschenlesbare Labels exponiert):
+Prioritätsstufen (Integer-Werte gespeichert, menschenlesbare Labels nach außen ausgegeben):
 
 | Label | Wert |
 |-------|------|
@@ -142,7 +142,7 @@ Worker identifizieren sich mit `worker_id`, damit Operatoren sehen können, welc
 
 ## Blockierte-Job-Erkennung
 
-Jobs im `running`-Status mit einem `claimed_at`-Zeitstempel, der älter als ein Schwellenwert ist, sind blockiert (Worker abgestürzt). Ein Wartungsprozess sollte sie erkennen und wiedereinreihen:
+Jobs im `running`-Status mit einem `claimed_at`-Zeitstempel, der älter als ein Schwellenwert ist, gelten als blockiert (der Worker ist wahrscheinlich abgestürzt). Ein Wartungsprozess sollte sie erkennen und wiedereinreihen:
 
 ```sql
 UPDATE jobs
@@ -167,6 +167,6 @@ Der erste `fail`-Aufruf überführt den Job sofort in den Zustand `failed`.
 
 **Warum Retry-Logik im Repository, nicht im Worker?** Die Entscheidung zum Wiedereinreihen ist eine Datenschicht-Invariante (retry_count < max_retries), keine Geschäftslogik. Sie im Repository zu platzieren, hält Worker einfach und verhindert Inkonsistenz durch Worker, die die Prüfung unterschiedlich implementieren.
 
-**Warum `UNIQUE`-Constraint auf idempotency_key auf DB-Ebene?** Anwendungsebenenprüfungen haben Race Conditions unter gleichzeitigen Anfragen. Der DB-Constraint ist der maßgebliche Schutz; die Anwendungsebenenprüfung ist eine Optimierung, um nicht auf Exception-Handling angewiesen zu sein.
+**Warum `UNIQUE`-Constraint auf idempotency_key auf DB-Ebene?** Prüfungen auf Anwendungsebene sind bei gleichzeitigen Anfragen anfällig für Race Conditions. Der DB-Constraint ist der maßgebliche Schutz; die Prüfung auf Anwendungsebene ist eine Optimierung, um nicht auf Exception-Handling angewiesen zu sein.
 
-**Warum Priorität als Integer speichern?** Ermöglicht das Hinzufügen von Zwischen-Prioritätsstufen später ohne Schema-Änderungen. Das menschenlesbare Label wird abgeleitet, nicht gespeichert.
+**Warum Priorität als Integer speichern?** So lassen sich später ohne Schema-Änderungen Zwischenstufen hinzufügen. Das menschenlesbare Label wird abgeleitet, nicht gespeichert.

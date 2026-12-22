@@ -1,8 +1,8 @@
 # How-to: Pin / Lesezeichen mit Reihenfolge
 
-> **FT-Referenz**: FT327 (`NENE2-FT/pinlog`) — Benutzerbezogene Artikel-Pins mit sequentiellen Positionen, Maximal-Pin-Limit, lückenlose Neuanordnung beim Löschen, Neuanordnung via PUT, Benutzerisolation, VULN-Assessment, 19 Tests / 26 Assertions PASS.
+> **FT-Referenz**: FT327 (`NENE2-FT/pinlog`) — Benutzerbezogene Artikel-Pins mit sequentiellen Positionen, Maximal-Pin-Limit, lückenlose Verdichtung der Positionen beim Löschen, Neuanordnung via PUT, Benutzerisolation, VULN-Assessment, 19 Tests / 26 Assertions PASS.
 
-Diese Anleitung zeigt, wie eine Artikel-Pin-Funktion erstellt wird, bei der Benutzer eine geordnete Liste mit bis zu 10 Lesezeichen mit Drag-Reorder-Unterstützung führen.
+Diese Anleitung zeigt, wie eine Artikel-Pin-Funktion erstellt wird, bei der Benutzer eine geordnete Liste mit bis zu 10 Lesezeichen führen, die sich per Drag-and-drop neu anordnen lässt.
 
 ## Schema
 
@@ -26,7 +26,7 @@ CREATE TABLE pins (
 | `GET`   | `/pins` | Pins des Benutzers in Reihenfolge auflisten |
 | `PUT`   | `/pins/order` | Pins neu anordnen |
 
-Alle Endpunkte erfordern den `X-User-Id`-Header. Fehlend → 401.
+Alle Endpunkte erfordern den `X-User-Id`-Header. Fehlt er, wird 401 zurückgegeben.
 
 ## Artikel Pinnen
 
@@ -71,7 +71,7 @@ DELETE /pins/3  X-User-Id: 1  → 404  // bereits entfernt
 
 ### Positionsverdichtung nach Löschen
 
-Beim Löschen eines Pins werden die Positionen lückenlos neu verdichtet:
+Beim Löschen eines Pins rücken die verbleibenden Positionen lückenlos auf:
 
 ```
 Vorher: [1→Art1, 2→Art2, 3→Art3]
@@ -144,12 +144,12 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 ### V-02 — IDOR beim Neuanordnen ✅ SAFE
 
 **Risiko**: Benutzer 2 ordnet die Pin-Liste von Benutzer 1 neu.
-**Befund**: SAFE — Neuanordnung validiert, dass alle `article_ids` in der Pin-Liste des authentifizierten Benutzers sind. Fremde IDs geben 422 zurück.
+**Befund**: SAFE — Neuanordnung validiert, dass alle `article_ids` in der Pin-Liste des authentifizierten Benutzers enthalten sind. Artikel-IDs außerhalb dieser Liste führen zu 422.
 
 ### V-03 — Pin-Limit-Bypass ✅ SAFE
 
 **Risiko**: Angreifer sendet gleichzeitige Pin-Anfragen, um das 10-Pin-Limit zu überschreiten.
-**Befund**: SAFE — `UNIQUE(user_id, article_id)` verhindert Duplikate. Pin-Anzahl wird vor dem Insert geprüft. Gleichzeitige Inserts laufen auf den Unique-Constraint.
+**Befund**: SAFE — `UNIQUE(user_id, article_id)` verhindert Duplikate. Pin-Anzahl wird vor dem Insert geprüft. Gleichzeitige Inserts laufen gegen den Unique-Constraint.
 
 ### V-04 — Nicht existierenden Artikel pinnen ✅ SAFE
 
@@ -163,8 +163,8 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 
 ### V-06 — Positions-Lücke nach Löschen enthüllt Reihenfolge ✅ SAFE
 
-**Risiko**: Lücken in Positionen (`1, 3`) verraten, dass ein Löschen stattgefunden hat; Angreifer schließt auf Löschhistorie.
-**Befund**: SAFE — Positionen werden sofort beim Löschen verdichtet. Externe Beobachter können die Löschreihenfolge nicht erkennen.
+**Risiko**: Lücken in Positionen (`1, 3`) verraten, dass ein Löschen stattgefunden hat; Angreifer schließt daraus auf die Löschhistorie.
+**Befund**: SAFE — Positionen werden sofort beim Löschen verdichtet. Externe Beobachter können nicht erkennen, dass etwas gelöscht wurde.
 
 ### VULN-Zusammenfassung
 
@@ -189,4 +189,4 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 | Positions-Lücken nach Löschen lassen | Clients, die lückenlose Positionen erwarten, funktionieren nicht mehr und müssen selbst neu nummerieren |
 | Artikel-Existenzprüfung beim Pinnen überspringen | Hängende Referenzen verwirren Clients beim Rendern von Pin-Listen |
 | `X-User-Id`-Header in Produktion vertrauen | Jeder Client kann ihn setzen; signierte Authentifizierung verwenden (JWT, Session) |
-| Kein `UNIQUE(user_id, article_id)` | Duplikat-Pins blähen Anzahl auf und verwirren Neuanordnungslogik |
+| Kein `UNIQUE(user_id, article_id)` | Doppelte Pins blähen die Anzahl auf und bringen die Neuanordnungslogik durcheinander |

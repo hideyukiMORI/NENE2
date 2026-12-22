@@ -1,12 +1,12 @@
 # How-to: Soft Delete, Papierkorb und dauerhafter Purge
 
-> **FT-Referenz**: FT257 (`NENE2-FT/softdeletelog`) — Soft Delete / Papierkorb / dauerhaftes Purge-Muster
+> **FT-Referenz**: FT257 (`NENE2-FT/softdeletelog`) — Muster für Soft Delete / Papierkorb / dauerhaften Purge
 > mit `deleted_at`-Spalte
 
-Demonstriert einen dreistufigen Lebenszyklus für Datensätze: aktiv → soft-gelöscht (Papierkorb) →
+Diese Anleitung demonstriert einen dreistufigen Lebenszyklus für Datensätze: aktiv → soft-gelöscht (Papierkorb) →
 dauerhaft gelöscht. Aktive Listen schließen gelöschte Datensätze automatisch aus. Ein dedizierter
 Papierkorb-Endpunkt listet nur gelöschte Datensätze auf. Wiederherstellen bringt einen Datensatz
-vom Papierkorb zurück auf aktiv. Purge entfernt den Datensatz physisch aus der Datenbank
+aus dem Papierkorb in den aktiven Zustand zurück. Purge entfernt den Datensatz physisch aus der Datenbank
 (nur erlaubt, solange er sich im Papierkorb befindet).
 
 ---
@@ -20,7 +20,7 @@ vom Papierkorb zurück auf aktiv. Purge entfernt den Datensatz physisch aus der 
 | `GET`     | `/notes/trash`         | Nur Papierkorb-Notizen auflisten                    |
 | `GET`     | `/notes/{id}`          | Eine einzelne aktive Notiz abrufen                  |
 | `DELETE`  | `/notes/{id}`          | Notiz soft-löschen (in Papierkorb verschieben)      |
-| `POST`    | `/notes/{id}/restore`  | Aus Papierkorb auf aktiv wiederherstellen           |
+| `POST`    | `/notes/{id}/restore`  | Aus dem Papierkorb wiederherstellen (wieder aktiv)           |
 | `DELETE`  | `/notes/{id}/purge`    | Dauerhaft löschen (nur aus Papierkorb)              |
 
 > **Routenreihenfolge**: `/notes/trash` muss vor `/notes/{id}` registriert werden, damit das
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-`deleted_at TEXT NULL` ist der Soft-Delete-Marker. Bei `NULL` ist der Datensatz aktiv; wenn auf
+`deleted_at TEXT NULL` ist der Soft-Delete-Marker. Bei `NULL` ist der Datensatz aktiv; ist die Spalte auf
 einen ISO-Zeitstempel gesetzt, befindet sich der Datensatz im Papierkorb. Kein separates `is_deleted`-
 Boolean ist nötig — der Zeitstempel zeichnet auch auf, _wann_ das Löschen stattfand, was für
 Audit-Protokolle und TTL-basierte Purge-Jobs nützlich ist.
@@ -93,9 +93,9 @@ sehen und übergeben `includeTrashed: true` explizit.
 
 **Warum keine separate `findByIdIncludingTrashed()`-Methode?**
 
-Ein benannter Boolean-Parameter ist an der Aufrufstelle selbst-dokumentierend:
-- `findById($id)` — klar nur-aktiv
-- `findById($id, includeTrashed: true)` — klar papierkorb-bewusst
+Ein benannter Boolean-Parameter ist an der Aufrufstelle selbstdokumentierend:
+- `findById($id)` — eindeutig nur aktive Datensätze
+- `findById($id, includeTrashed: true)` — eindeutig einschließlich Papierkorb
 
 Eine separate Methode würde die Hydration-Logik duplizieren oder einen internen gemeinsamen Helfer erfordern.
 
@@ -122,7 +122,7 @@ public function listTrashed(): array
 ```
 
 Aktive Notizen werden nach Erstellungszeit sortiert (neueste zuerst). Papierkorb-Notizen werden
-nach Löschzeit sortiert (zuletzt gelöschte zuerst), was für eine „kürzlich gelöscht"-UI natürlich ist.
+nach Löschzeit sortiert (zuletzt gelöschte zuerst), was für eine „Kürzlich gelöscht“-Ansicht naheliegend ist.
 
 ---
 
@@ -146,7 +146,7 @@ public function softDelete(int $id, string $now): ?Note
 ```
 
 `findById($id)` ohne `includeTrashed` bedeutet, dass `DELETE /notes/{id}` auf einer bereits im
-Papierkorb befindlichen Notiz `null` → 404 zurückgibt. Dies verhindert Doppel-Lösch-Verwirrung:
+Papierkorb befindlichen Notiz `null` → 404 zurückgibt. Ein zweites Löschen hat daher keine Wirkung, und
 ein Client kann aus einem 404 nicht ableiten, ob die Notiz nie existiert hat oder bereits im Papierkorb lag.
 
 ---
@@ -219,7 +219,7 @@ Datenzerstörung über den falschen Endpunkt — ein Client muss explizit soft-l
 ```
 
 `aktiv → Papierkorb` ist umkehrbar. `Papierkorb → weg` ist irreversibel. Es gibt keinen direkten
-Weg von `aktiv → weg`: Purge erfordert einen vorherigen Soft-Delete-Schritt.
+Übergang `aktiv → weg`: Purge erfordert einen vorherigen Soft-Delete-Schritt.
 
 ---
 
@@ -239,7 +239,7 @@ public function register(Router $router): void
 ```
 
 `/notes/trash` muss vor `/notes/{id}` registriert werden. Wäre die Reihenfolge umgekehrt, würde
-eine `GET /notes/trash`-Anfrage `{id}` mit `id = "trash"` matchen, den Integer-Cast fehlschlagen
+eine `GET /notes/trash`-Anfrage auf `{id}` mit `id = "trash"` treffen, den Integer-Cast fehlschlagen
 lassen und 404 oder 200 mit leerem Body statt der Papierkorbliste zurückgeben.
 
 ---
@@ -249,8 +249,8 @@ lassen und 404 oder 200 mit leerem Body statt der Papierkorbliste zurückgeben.
 | Aktion          | Methode   | Warum                                                              |
 |-----------------|-----------|--------------------------------------------------------------------|
 | Soft Delete     | `DELETE`  | Client möchte die Ressource aus seiner Ansicht entfernen           |
-| Wiederherstellen | `POST`   | Nicht idempotent (zweiter Aufruf gibt 404 zurück); `POST` passend  |
-| Purge           | `DELETE`  | Client möchte dauerhafte Entfernung                                |
+| Wiederherstellen | `POST`   | Nicht idempotent (zweiter Aufruf gibt 404 zurück); `POST` ist passend  |
+| Purge           | `DELETE`  | Client möchte die Ressource dauerhaft entfernen                                |
 
 `PATCH /notes/{id}` mit `{"deleted_at": null}` ist eine Alternative für die Wiederherstellung,
 aber `POST /restore` ist expliziter und vermeidet das Preisgeben des internen Spaltennamens im
@@ -262,7 +262,7 @@ API-Vertrag.
 
 | Ansatz | Aktiv-Filter | Gelöscht-Marker | Wiederherstellen | Purge |
 |---|---|---|---|---|
-| `deleted_at`-Zeitstempel | `WHERE deleted_at IS NULL` | Zeitstempel + Audit-Spur | `SET deleted_at = NULL` | Physisches `DELETE` |
+| `deleted_at`-Zeitstempel | `WHERE deleted_at IS NULL` | Zeitstempel + Audit-Trail | `SET deleted_at = NULL` | Physisches `DELETE` |
 | `is_deleted`-Boolean | `WHERE is_deleted = 0` | Nur Boolean | `SET is_deleted = 0` | Physisches `DELETE` |
 | Separate `deleted_notes`-Tabelle | Kein Filter nötig | Zeile in andere Tabelle verschieben | Zeile zurückverschieben | Aus `deleted_notes` löschen |
 
@@ -273,6 +273,6 @@ Audit-Zeitstempel ohne zusätzliche Kosten.
 
 ## Verwandte Anleitungen
 
-- [`article-versioning-api.md`](article-versioning-api.md) — Versionshistorie für Inhalte (Audit-Spur-Muster)
+- [`article-versioning-api.md`](article-versioning-api.md) — Versionshistorie für Inhalte (Audit-Trail-Muster)
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — Explizites DTO-Whitelisting zur Verhinderung von Feld-Injection
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — Atomare Multi-Write-Operationen

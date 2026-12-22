@@ -1,10 +1,10 @@
 # So behandeln Sie Zeitzonen
 
-PHPs Zeitzonenbehandlung hat mehrere stille Fehler-Modi. Diese Anleitung behandelt die Muster und Fallstricke aus realen NENE2-Field-Trials.
+Die Zeitzonenbehandlung in PHP kann auf mehrere Arten unbemerkt fehlschlagen. Diese Anleitung behandelt die Muster und Fallstricke aus realen NENE2-Field-Trials.
 
 ## Immer die Zeitzone angeben, wenn `DateTimeImmutable` erstellt wird
 
-`new DateTimeImmutable('now')` verwendet die Server-`date.timezone`-ini-Einstellung, die zwischen Umgebungen unterschiedlich ist. Immer `UTC` explizit für server-seitige Timestamps übergeben:
+`new DateTimeImmutable('now')` verwendet die ini-Einstellung `date.timezone` des Servers, die sich je nach Umgebung unterscheidet. Für serverseitige Timestamps immer explizit `UTC` übergeben:
 
 ```php
 // Fragil — hängt vom server's date.timezone ab
@@ -14,7 +14,7 @@ $now = new \DateTimeImmutable('now');
 $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 ```
 
-Für gespeicherte Timestamps als ISO8601 UTC formatieren:
+Zu speichernde Timestamps als ISO 8601 in UTC formatieren:
 
 ```php
 $now->format('Y-m-d\TH:i:s\Z') // → "2026-05-20T15:00:00Z"
@@ -22,7 +22,7 @@ $now->format('Y-m-d\TH:i:s\Z') // → "2026-05-20T15:00:00Z"
 
 ## IANA-Zeitzonenbezeichner explizit validieren
 
-PHPs `DateTimeZone`-Konstruktor akzeptiert Zeitzonenabkürzungen wie `"EST"` ohne Exception, aber sie sind keine kanonischen IANA-Bezeichner. `"America/New_York"` ist die korrekte IANA-Form.
+PHPs `DateTimeZone`-Konstruktor akzeptiert Zeitzonenabkürzungen wie `"EST"` ohne Exception, obwohl sie keine kanonischen IANA-Bezeichner sind. `"America/New_York"` ist die korrekte IANA-Form.
 
 ```php
 // Dies gelingt — aber "EST" ist kein IANA-Bezeichner
@@ -45,7 +45,7 @@ Ohne die `listIdentifiers()`-Prüfung werden `"EST"`, `"PST"` und ähnliche Abk�
 
 ## Lokale Datetime-Strings mit `createFromFormat` parsen
 
-Beim Akzeptieren eines lokalen Datetime-Werts aus Benutzereingaben (ohne Zeitzonenoffset), `createFromFormat` mit dem expliziten Format und der Zeitzone verwenden:
+Bei der Übernahme eines lokalen Datetime-Werts aus Benutzereingaben (ohne Zeitzonenoffset) `createFromFormat` mit explizitem Format und expliziter Zeitzone verwenden:
 
 ```php
 $tz    = new \DateTimeZone('Asia/Tokyo');
@@ -70,11 +70,11 @@ Immer UTC in der Datenbank speichern. Den ursprünglichen Zeitzonennamen daneben
 
 ## DST-Übergang: Mehrdeutige Wanduhr-Zeiten
 
-Während "Zurückfallen"-Übergängen (z. B. `America/New_York` am ersten Sonntag im November) kommen manche Wanduhrzeiten zweimal vor:
+Bei der Umstellung von Sommer- auf Winterzeit (z. B. `America/New_York` am ersten Sonntag im November) kommen manche lokalen Uhrzeiten zweimal vor:
 
-- `2026-11-01 01:30 AM` existiert sowohl in EDT (UTC-4) als auch EST (UTC-5)
+- `2026-11-01 01:30 AM` existiert sowohl in EDT (UTC-4) als auch in EST (UTC-5)
 
-PHP löst die Mehrdeutigkeit auf, indem es das **erste Vorkommen** wählt (Sommer-/DST-Zeit):
+PHP löst die Mehrdeutigkeit auf, indem es das **erste Vorkommen** wählt (Sommerzeit, DST):
 
 ```php
 $dt = \DateTimeImmutable::createFromFormat(
@@ -117,7 +117,7 @@ function localToUtc(string $localDatetime, string $ianaTimezone): \DateTimeImmut
 
 ## Multi-Timezone-Listenabfragen
 
-Beim Auflisten von in UTC gespeicherten Ereignissen in die Zeitzone des Betrachters konvertieren:
+In UTC gespeicherte Ereignisse beim Auflisten in die Zeitzone des Betrachters konvertieren:
 
 ```php
 $viewTz = QueryStringParser::string($request, 'timezone');
@@ -163,7 +163,7 @@ SELECT * FROM logs WHERE STRFTIME('%Y-%m', created_at) = '2026-05';
 
 ### Die Falle: "heute" unterscheidet sich je nach Zeitzone
 
-Wenn die Benutzer in JST (UTC+9) sind, beginnt "heute" in JST 9 Stunden vor "heute" in UTC. `DATE('now')` in SQLite gibt das UTC-Datum zurück — das ist eine Abweichung.
+Wenn die Benutzer in JST (UTC+9) sind, beginnt "heute" in JST 9 Stunden vor "heute" in UTC. `DATE('now')` in SQLite gibt das UTC-Datum zurück, daher können beide voneinander abweichen.
 
 ```php
 // Falsch: SQLite DATE('now') = UTC-Datum, nicht das lokale Datum des Benutzers
@@ -177,7 +177,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-Für einen Dienst, bei dem "heute" UTC bedeutet, ist `DATE('now')` in Ordnung. Für benutzerseitige "heute fällig"-Funktionen, die Grenze in PHP mit der Zeitzone des Benutzers berechnen und als Bind-Parameter übergeben.
+Für einen Dienst, bei dem "heute" UTC bedeutet, ist `DATE('now')` in Ordnung. Bei "heute fällig"-Funktionen für Benutzer die Grenze in PHP mit der Zeitzone des Benutzers berechnen und als Bind-Parameter übergeben.
 
 ### Dynamisches Intervall mit einem Spaltenwert
 
@@ -191,7 +191,7 @@ SELECT * FROM cards WHERE next_review_at <= DATE('now');
 SELECT DATE('now', '+' || interval_days || ' days') AS next_date FROM cards;
 ```
 
-Dies ist nützlich in einem `UPDATE`-Statement beim Vorrücken eines Zeitplans:
+Dies ist nützlich in einem `UPDATE`-Statement beim Fortschreiben eines Zeitplans:
 
 ```php
 $this->db->execute(
@@ -208,9 +208,9 @@ $this->db->execute(
 | `%Y-%m` | `2026-05` | Jahr-Monat-Gruppierung |
 | `%Y-%W` | `2026-22` | Jahr + **Sonntag-beginnende** Wochennummer (0–53) |
 | `%H:%M:%S` | `11:30:00` | Nur Zeit |
-| `%s` | Unix-Timestamp | Ganzzahl-Sekunden seit Epoch |
+| `%s` | Unix-Timestamp | Sekunden seit der Unix-Epoche (Ganzzahl) |
 
-**`%W` beginnt am Sonntag**, nicht ISO 8601 (Montag-beginnend). Für Montag-beginnende Wochennummern, die Wochengrenze in PHP berechnen:
+**`%W` beginnt am Sonntag**, nicht ISO 8601 (Montag-beginnend). Für Wochennummern mit Wochenbeginn Montag die Wochengrenze in PHP berechnen:
 
 ```php
 // Den Montag der aktuellen ISO-Woche abrufen

@@ -1,10 +1,10 @@
 # PostgreSQL verwenden
 
-NENE2s `PdoConnectionFactory` unterstützt den `pgsql`-Adapter von Haus aus. Diese Anleitung behandelt die Einrichtungsschritte und PostgreSQL-spezifische Muster, die sich von MySQL und SQLite unterscheiden.
+NENE2s `PdoConnectionFactory` unterstützt den `pgsql`-Adapter von Haus aus. Diese Anleitung behandelt die Einrichtungsschritte und PostgreSQL-spezifische Muster, die von den Standardvorgaben für MySQL und SQLite abweichen.
 
 ## Docker Compose-Einrichtung
 
-Einen `postgres`-Service hinzufügen und die Umgebungsvariablen für den `app`-Service setzen:
+Einen Service mit dem `postgres`-Image hinzufügen und die Umgebungsvariablen für den `app`-Service setzen:
 
 ```yaml
 # compose.yaml
@@ -37,7 +37,7 @@ services:
 
 ## Dockerfile — pdo_pgsql-Erweiterung
 
-Die `pdo_pgsql`-Erweiterung ist im `php:8.4-cli`-Basis-Image nicht standardmäßig aktiviert. Sie zum `Dockerfile` hinzufügen:
+Die `pdo_pgsql`-Erweiterung ist im `php:8.4-cli`-Basis-Image nicht standardmäßig aktiviert. Die Erweiterung im `Dockerfile` ergänzen:
 
 ```dockerfile
 FROM php:8.4-cli
@@ -52,7 +52,7 @@ WORKDIR /var/www/html
 
 ## Phinx-Migrationskonfiguration
 
-`charset` aus der Phinx-Umgebungskonfiguration bei Verwendung von `pgsql` weglassen — PostgreSQL verwendet diesen Schlüssel nicht:
+Bei Verwendung von `pgsql` den Schlüssel `charset` in der Phinx-Umgebungskonfiguration weglassen — PostgreSQL verwendet diesen Schlüssel nicht:
 
 ```php
 // phinx.php
@@ -79,7 +79,7 @@ Phinx mappt seine Spaltentypen automatisch auf PostgreSQL-Typen. Häufige Zuordn
 
 ## ID nach INSERT ermitteln — RETURNING id verwenden
 
-`DatabaseQueryExecutorInterface::lastInsertId()` gibt auf PostgreSQL `0` zurück, weil `PDO::lastInsertId()` ein Sequenzname-Argument erfordert, das NENE2 nicht verfolgt.
+`DatabaseQueryExecutorInterface::lastInsertId()` gibt unter PostgreSQL `0` zurück, weil `PDO::lastInsertId()` den Sequenznamen als Argument benötigt, den NENE2 nicht vorhält.
 
 `fetchOne()` mit `RETURNING id` im INSERT-SQL verwenden, um den generierten Primärschlüssel in einem einzigen Roundtrip abzurufen:
 
@@ -92,15 +92,15 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` ist Standard-SQL von PostgreSQL und wird auch von SQLite >= 3.35 (2021) unterstützt. Es wird von MySQL/MariaDB **nicht** unterstützt — Repository-Implementierungen DB-spezifisch halten, wenn beide Zieldatenbanken unterstützt werden sollen.
+`RETURNING id` ist Standardsyntax von PostgreSQL und wird auch von SQLite >= 3.35 (2021) unterstützt. Es wird von MySQL/MariaDB **nicht** unterstützt — Repository-Implementierungen DB-spezifisch halten, wenn sowohl PostgreSQL als auch MySQL/MariaDB unterstützt werden sollen.
 
 ### Warum nicht lastInsertId()?
 
-PostgreSQL-Sequenzen sind standardmäßig `{table}_{column}_seq` benannt (z. B. `reviews_id_seq`). `PDO::lastInsertId('reviews_id_seq')` würde funktionieren, aber `DatabaseQueryExecutorInterface` stellt keinen Sequenzname-Parameter bereit. `RETURNING id` ist sauberer und vermeidet die Kopplung.
+PostgreSQL-Sequenzen sind standardmäßig `{table}_{column}_seq` benannt (z. B. `reviews_id_seq`). `PDO::lastInsertId('reviews_id_seq')` würde funktionieren, aber `DatabaseQueryExecutorInterface` bietet keinen Parameter für den Sequenznamen. `RETURNING id` ist sauberer und vermeidet die Kopplung.
 
 ## Testdaten zwischen Tests zurücksetzen
 
-Testisolation erfordert das Zurücksetzen der Tabelle zwischen jedem Testfall. Das korrekte SQL unterscheidet sich je nach Adapter:
+Testisolation erfordert das Zurücksetzen der Tabelle zwischen den Testfällen. Das korrekte SQL unterscheidet sich je nach Adapter:
 
 ```php
 protected function setUp(): void
@@ -123,7 +123,7 @@ protected function setUp(): void
 
 Der `pgsql`-DSN enthält keinen `charset`-Parameter. `DB_CHARSET` / `DatabaseConfig::charset` wird für den `pgsql`-Adapter stillschweigend ignoriert — nur der `mysql`-Adapter verwendet ihn im DSN.
 
-PostgreSQL bestimmt die Client-Kodierung aus `server_encoding` zum Verbindungszeitpunkt. Mit dem Standard-Locale erstellte Datenbanken verwenden **UTF-8**, was fast immer das Gewünschte ist.
+PostgreSQL bestimmt die Client-Kodierung beim Verbindungsaufbau anhand von `server_encoding`. Mit dem Standard-Locale erstellte Datenbanken verwenden **UTF-8**, was fast immer das Gewünschte ist.
 
 Um eine bestimmte Kodierung zu erzwingen, `DATABASE_URL` mit dem `options`-Parameter verwenden:
 
@@ -131,4 +131,4 @@ Um eine bestimmte Kodierung zu erzwingen, `DATABASE_URL` mit dem `options`-Param
 DATABASE_URL=pgsql://myapp:secret@db:5432/myapp?options=--client_encoding%3DUTF8
 ```
 
-Oder nach dem Verbindungsaufbau einen `SET`-Befehl ausgeben (nicht direkt über `PdoDatabaseQueryExecutor` möglich — dafür wäre eine benutzerdefinierte Connection Factory erforderlich).
+Oder nach dem Verbindungsaufbau einen `SET`-Befehl absetzen (nicht direkt über `PdoDatabaseQueryExecutor` möglich — dafür wäre eine benutzerdefinierte Connection Factory erforderlich).

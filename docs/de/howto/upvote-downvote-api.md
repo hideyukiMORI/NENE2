@@ -1,8 +1,8 @@
 # Anleitung: Upvote-/Downvote-API
 
-> **FT-Referenz**: FT347 (`NENE2-FT/votelog`) — Benutzer-spezifisches Upvote/Downvote mit Toggle-Off (gleiche Richtung zweimal entfernt Stimme), Richtungswechsel (auf→ab atomar), Score-Aggregation (Upvotes − Downvotes), UNIQUE(user_id, item_id)-Bedingung, 15 Tests BESTANDEN.
+> **FT-Referenz**: FT347 (`NENE2-FT/votelog`) — Upvote/Downvote pro Benutzer mit Toggle-Off (zweimal dieselbe Richtung entfernt die Stimme), Richtungswechsel (up→down, atomar), Score-Aggregation (Upvotes − Downvotes), UNIQUE(user_id, item_id)-Bedingung, 15 Tests BESTANDEN.
 
-Diese Anleitung zeigt, wie ein Reddit/Stack Overflow-ähnliches Abstimmungssystem implementiert wird: Jeder Benutzer kann eine Stimme pro Element abgeben, sie durch erneute Abstimmung in derselben Richtung zurücknehmen oder die Richtung ändern.
+Diese Anleitung zeigt, wie ein Abstimmungssystem im Stil von Reddit/Stack Overflow implementiert wird: Jeder Benutzer kann eine Stimme pro Element abgeben, sie durch erneute Abstimmung in derselben Richtung zurücknehmen oder die Richtung ändern.
 
 ## Schema
 
@@ -31,7 +31,7 @@ CREATE TABLE votes (
 );
 ```
 
-`UNIQUE(user_id, item_id)` erzwingt eine Stimme pro Benutzer pro Element. `CHECK(direction IN ('up', 'down'))` lehnt jeden anderen Wert auf DB-Ebene ab.
+`UNIQUE(user_id, item_id)` erzwingt eine Stimme pro Benutzer und Element. `CHECK(direction IN ('up', 'down'))` lehnt jeden anderen Wert auf DB-Ebene ab.
 
 ## Endpunkte
 
@@ -66,7 +66,7 @@ POST /items/1/vote
 
 ## Toggle-Off (Gleiche Richtung zweimal)
 
-Ein zweites Abstimmen in **derselben Richtung** entfernt die Stimme:
+Eine zweite Abstimmung in **derselben Richtung** entfernt die Stimme:
 
 ```php
 // Erste Stimme
@@ -78,11 +78,11 @@ POST /items/1/vote  {"user_id": 42, "direction": "up"}
 → 200  {"vote": null, "score": {"score": 0}}
 ```
 
-`vote: null` bedeutet, der Benutzer hat keine aktive Stimme für dieses Element.
+`vote: null` bedeutet, dass der Benutzer keine aktive Stimme für dieses Element hat.
 
 ## Richtungswechsel
 
-Eine Abstimmung in die **entgegengesetzte Richtung** kippt die bestehende Stimme atomar:
+Eine Abstimmung in die **entgegengesetzte Richtung** kehrt die bestehende Stimme atomar um:
 
 ```php
 // Mit Upvote beginnen
@@ -224,8 +224,8 @@ GET /items/1/score
 | Anti-Muster | Risiko |
 |---|---|
 | Kein `UNIQUE(user_id, item_id)` | Benutzer können mehrmals abstimmen und Scores aufblähen |
-| `INSERT OR REPLACE` für Richtungswechsel | Generiert neue `id` und `created_at`; verliert Abstimmungshistorie; bricht Prüfpfade |
+| `INSERT OR REPLACE` für Richtungswechsel | Generiert neue Werte für `id` und `created_at`; Abstimmungshistorie geht verloren; Prüfpfade werden unterbrochen |
 | 409 bei Toggle-Off zurückgeben | Toggle-Off ist erwartetes Verhalten, kein Fehler; neuen (null) Stimm-Status zurückgeben |
 | Score in Anwendung durch Laden aller Stimmen berechnen | O(N) pro Anfrage; SQL-Aggregation mit einzelner Abfrage verwenden |
 | `direction: null` im Body zum Entfernen der Stimme erlauben | Mehrdeutig; Toggle-Muster (gleiche Richtung zweimal) oder separaten DELETE-Endpunkt verwenden |
-| `COALESCE` in Score-Aggregation weglassen | `SUM()` gibt `NULL` zurück, wenn keine Zeilen übereinstimmen; `null − null` verursacht Abstürze oder falschen Typ |
+| `COALESCE` in Score-Aggregation weglassen | `SUM()` gibt `NULL` zurück, wenn keine Zeilen übereinstimmen; `null − null` führt zu Abstürzen oder liefert den falschen Typ |

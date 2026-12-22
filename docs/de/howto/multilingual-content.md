@@ -42,7 +42,7 @@ if (!preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $defaultLocale)) {
 }
 ```
 
-`$body['published'] === true` (strenge Gleichheit) bedeutet, dass JSON `true` das Flag setzt — jeder andere Wert (String `"true"`, Integer `1`, weggelassen) lässt den Artikel als Entwurf.
+`$body['published'] === true` (strenge Gleichheit) bedeutet, dass nur JSON `true` das Flag setzt — jeder andere Wert (String `"true"`, Integer `1`, weggelassen) lässt den Artikel als Entwurf.
 
 ---
 
@@ -94,9 +94,9 @@ public function upsertTranslation(int $articleId, string $locale, string $title,
 }
 ```
 
-Der `UNIQUE(article_id, locale)`-Constraint im Schema dient als Rückhalt; das SELECT-then-INSERT/UPDATE auf Anwendungsebene vermeidet stille Konfliktlösung und ermöglicht die explizite Rückgabe der persistierten Zeile.
+Der `UNIQUE(article_id, locale)`-Constraint im Schema dient als zusätzliche Absicherung; das SELECT-then-INSERT/UPDATE auf Anwendungsebene vermeidet stille Konfliktlösung und ermöglicht die explizite Rückgabe der persistierten Zeile.
 
-Body-Validierung lehnt leeren Titel oder Body ab:
+Die Validierung des Request-Bodys lehnt einen leeren Titel oder Body ab:
 
 ```php
 $title = isset($body['title']) && is_string($body['title']) ? trim($body['title']) : '';
@@ -111,7 +111,7 @@ if ($text === '') {
 }
 ```
 
-`trim()` vor der Leer-Prüfung stellt sicher, dass auch nur-aus-Leerzeichen bestehende Strings die Validierung nicht bestehen.
+`trim()` vor der Leer-Prüfung stellt sicher, dass auch Strings, die nur aus Leerzeichen bestehen, die Validierung nicht bestehen.
 
 ---
 
@@ -146,7 +146,7 @@ public function toArray(?string $locale = null): array
 }
 ```
 
-Das `locale`-Feld in der Antwort zeigt dem Aufrufer, welche Locale tatsächlich geliefert wurde — nützlich wenn Fallback auftrat (`?locale=zh` → Artikel liefert `en`-Übersetzung, weil noch keine chinesische Übersetzung existiert).
+Das `locale`-Feld in der Antwort zeigt dem Aufrufer, welche Locale tatsächlich geliefert wurde — nützlich, wenn ein Fallback stattgefunden hat (`?locale=zh` → die `en`-Übersetzung wird geliefert, weil noch keine chinesische Übersetzung existiert).
 
 ---
 
@@ -175,7 +175,7 @@ CREATE TABLE IF NOT EXISTS article_translations (
 
 Wichtige Designentscheidungen:
 - `published` wird als `INTEGER` gespeichert (SQLite-Boolean: 0/1); PHP liest es über `(bool) $row['published']`.
-- `UNIQUE(article_id, locale)` erzwingt höchstens eine Übersetzung pro Locale pro Artikel.
+- `UNIQUE(article_id, locale)` erzwingt höchstens eine Übersetzung pro Locale und Artikel.
 - Keine Sprachvalidierung in der DB — die Anwendungsschicht erzwingt das BCP-47-Format.
 - `article_translations.body` ist Klartext; JSON-API-Aufrufer sind verantwortlich für das Bereinigen vor dem Rendern in HTML.
 
@@ -195,7 +195,7 @@ curl -s -X POST http://localhost:8200/articles \
 
 **Beobachtet**: `201 Created` — kein Token erforderlich. Jeder Aufrufer kann Artikel erstellen, übersetzen oder veröffentlichen.
 
-**Urteil**: **EXPOSED** (by Design für FT232-Demo). Authentifizierung und Autorisierung für die Produktion hinzufügen. `POST /articles` und `PUT .../translations/{locale}` hinter einer Autoren- oder Admin-Rolle sichern.
+**Urteil**: **EXPOSED** (beabsichtigt für die FT232-Demo). Authentifizierung und Autorisierung für die Produktion hinzufügen. `POST /articles` und `PUT .../translations/{locale}` durch eine Autoren- oder Admin-Rolle absichern.
 
 ---
 
@@ -209,7 +209,7 @@ PUT /articles/1/translations/../admin
 PUT /articles/1/translations/%2F%2Fetc
 ```
 
-**Beobachtet**: Der BCP-47-Regex `/^[a-z]{2}(-[A-Z]{2})?$/` lehnt alle davon ab — keiner entspricht zwei Kleinbuchstaben (optional gefolgt von einem Bindestrich und zwei Großbuchstaben). Antwort: `422 Unprocessable Entity`.
+**Beobachtet**: Der BCP-47-Regex `/^[a-z]{2}(-[A-Z]{2})?$/` lehnt sie alle ab — keiner dieser Strings besteht aus zwei Kleinbuchstaben (optional gefolgt von einem Bindestrich und zwei Großbuchstaben). Antwort: `422 Unprocessable Entity`.
 
 **Urteil**: **BLOCKED** — der strenge, mit `^` und `$` verankerte Regex lehnt Traversierungssequenzen ab.
 
@@ -225,10 +225,10 @@ PUT /articles/1/translations/en" OR "1"="1
 ```
 
 **Beobachtet**:
-1. Der BCP-47-Regex lehnt diese Strings sofort ab → `422` bevor SQL ausgeführt wird.
-2. Selbst wenn der Regex umgangen würde, wird die Locale als parametrisierter `?`-Wert übergeben — keine String-Konkatenation mit SQL.
+1. Der BCP-47-Regex lehnt diese Strings sofort ab → `422`, bevor SQL ausgeführt wird.
+2. Selbst wenn der Regex umgangen würde, wird die Locale an einen `?`-Platzhalter gebunden — keine String-Konkatenation mit SQL.
 
-**Urteil**: **BLOCKED** — doppelte Schicht: Regex-Allowlist + parametrisierte Abfragen.
+**Urteil**: **BLOCKED** — zwei Schichten: Regex-Allowlist + parametrisierte Abfragen.
 
 ---
 
@@ -243,7 +243,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
   -d '{"title":"Hacked","body":"Attacker content"}'
 ```
 
-**Beobachtet**: `200 OK` — Übersetzung wird akzeptiert und überschreibt jede vorhandene französische Übersetzung. Kein Eigentumscheck existiert.
+**Beobachtet**: `200 OK` — Übersetzung wird akzeptiert und überschreibt jede vorhandene französische Übersetzung. Es gibt keine Eigentumsprüfung.
 
 **Urteil**: **EXPOSED** — kein Eigentumsmodell. Eine `created_by`-Spalte hinzufügen und mit dem authentifizierten Aufrufer vergleichen, bevor Schreibvorgänge erlaubt werden.
 
@@ -259,7 +259,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 
 **Beobachtet**: `trim()` reduziert beide auf leere Strings. Beide Felder werden zu `$errors` hinzugefügt. Antwort: `422 Unprocessable Entity` mit strukturierten Feldfehlern.
 
-**Urteil**: **BLOCKED** — `trim()` vor der Leer-String-Prüfung behandelt nur-aus-Leerzeichen bestehende Eingaben.
+**Urteil**: **BLOCKED** — `trim()` vor der Leer-String-Prüfung fängt Eingaben ab, die nur aus Leerzeichen bestehen.
 
 ---
 
@@ -273,7 +273,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 
 **Beobachtet**: Inhalt wird unverändert gespeichert und wörtlich in JSON zurückgegeben. Die API selbst führt kein HTML-Encoding der Ausgabe durch — es ist eine JSON-API, kein HTML-Renderer.
 
-**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück; die Rendering-Schicht (Browser, mobile App) ist für HTML-Escaping verantwortlich. Dies klar in der API-Spec dokumentieren, damit Consumer unvertrauten Inhalt nicht ohne Bereinigung rendern.
+**Urteil**: **ACCEPTED BY DESIGN** — JSON-APIs geben rohen Inhalt zurück; die Rendering-Schicht (Browser, mobile App) ist für HTML-Escaping verantwortlich. Dies klar in der API-Spec dokumentieren, damit Consumer nicht vertrauenswürdige Inhalte nicht ohne Bereinigung rendern.
 
 ---
 
@@ -285,7 +285,7 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
 {"title": "A" * 1_000_000, "body": "B" * 5_000_000}
 ```
 
-**Beobachtet**: Kein Längenlimit wird erzwungen — sehr große Payloads werden gespeichert und zurückgegeben. Speicher- und I/O-Nutzung skalieren mit der Payload-Größe. SQLite `TEXT` hat kein praktisches Größenlimit.
+**Beobachtet**: Es wird kein Längenlimit erzwungen — sehr große Payloads werden gespeichert und zurückgegeben. Speicher- und I/O-Nutzung skalieren mit der Payload-Größe. SQLite `TEXT` hat kein praktisches Größenlimit.
 
 **Urteil**: **EXPOSED** — eine `maxlength`-Prüfung hinzufügen:
 ```php
@@ -296,7 +296,7 @@ if (mb_strlen($text) > 50000) {
     $errors[] = ['field' => 'body', 'code' => 'too_long', 'message' => 'body must not exceed 50 000 characters.'];
 }
 ```
-Außerdem eine Request-Size-Middleware-Begrenzung anwenden, um die gesamten Body-Bytes vor dem Parsen zu begrenzen.
+Außerdem die Gesamtgröße des Bodys vor dem Parsen mit einer Request-Size-Middleware begrenzen.
 
 ---
 
@@ -346,9 +346,9 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 {"default_locale": "en", "published": true}
 ```
 
-**Beobachtet**: `201 Created` — `published: true` wird sofort akzeptiert. Kein Entwurfsprüfungs- oder Genehmigungsgate existiert; jeder Aufrufer kann veröffentlichen.
+**Beobachtet**: `201 Created` — `published: true` wird sofort akzeptiert. Es gibt weder eine Entwurfsprüfung noch eine Genehmigungsstufe; jeder Aufrufer kann veröffentlichen.
 
-**Urteil**: **EXPOSED** (gleiche Ursache wie ATK-01). Eine Veröffentlichungsaktion sollte mindestens eine Autoren-Rolle erfordern. Das `published`-Flag vom Erstellungs-Payload trennen — eine explizite `POST /articles/{id}/publish`-Aktion erfordern, die durch Autorisierung gesichert ist.
+**Urteil**: **EXPOSED** (gleiche Ursache wie ATK-01). Eine Veröffentlichungsaktion sollte mindestens eine Autoren-Rolle erfordern. Das `published`-Flag vom Erstellungs-Payload trennen — eine explizite `POST /articles/{id}/publish`-Aktion verlangen, die durch Autorisierung gesichert ist.
 
 ---
 
@@ -360,9 +360,9 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 GET /articles/1?locale=zh-TW
 ```
 
-**Beobachtet**: `getTranslationWithFallback('zh-TW')` findet keine chinesische Übersetzung und fällt auf `default_locale` zurück (z.B. `en`). Das `locale`-Feld in der Antwort zeigt `en` — das zeigt, dass ein Fallback stattgefunden hat. Kein 404 oder Fehler wird zurückgegeben.
+**Beobachtet**: `getTranslationWithFallback('zh-TW')` findet keine chinesische Übersetzung und fällt auf `default_locale` zurück (z. B. `en`). Das `locale`-Feld in der Antwort enthält `en` — das zeigt, dass ein Fallback stattgefunden hat. Es wird weder ein 404 noch ein anderer Fehler zurückgegeben.
 
-**Urteil**: **ACCEPTED BY DESIGN** — stilles Fallback ist korrekt für die Content-Delivery. Aufrufer können Fallback erkennen, indem sie die angeforderte Locale mit `locale` in der Antwort vergleichen. Wenn strikte Locale-Erzwingung benötigt wird, einen `?strict=1`-Parameter hinzufügen.
+**Urteil**: **ACCEPTED BY DESIGN** — ein stiller Fallback ist für die Content-Delivery korrekt. Aufrufer können einen Fallback erkennen, indem sie die angeforderte Locale mit `locale` in der Antwort vergleichen. Wenn strikte Locale-Erzwingung benötigt wird, einen `?strict=1`-Parameter hinzufügen.
 
 ---
 
@@ -378,9 +378,9 @@ GET /articles/0x10
 
 **Beobachtet**:
 - `GET /articles/abc` → der Router matcht den `{id}`-Parameter; `(int) 'abc'` = `0`. `findById(0)` gibt `null` zurück → `404 Not Found`.
-- `GET /articles/1.5` → `(int) '1.5'` = `1`. Wenn Artikel 1 existiert, wird er zurückgegeben. Das ist eine stille Abschneidung, kein Fehler.
+- `GET /articles/1.5` → `(int) '1.5'` = `1`. Wenn Artikel 1 existiert, wird er zurückgegeben. Der Wert wird stillschweigend abgeschnitten, es tritt kein Fehler auf.
 
-**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings werden zu 0 aufgelöst und geben 404 zurück. Floats werden stillschweigend abgeschnitten. Für strenge Validierung hinzufügen:
+**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings werden zu 0 aufgelöst und geben 404 zurück. Floats werden stillschweigend abgeschnitten. Für eine strenge Validierung Folgendes hinzufügen:
 ```php
 if (!ctype_digit((string) ($params['id'] ?? ''))) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, null, [
@@ -398,7 +398,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-01 | Keine Authentifizierung | EXPOSED |
 | ATK-02 | Pfad-Traversierung in Locale | BLOCKED |
 | ATK-03 | SQL-Injection über Locale | BLOCKED |
-| ATK-04 | IDOR: anderen Artikel übersetzen | EXPOSED |
+| ATK-04 | IDOR: Artikel eines anderen Benutzers übersetzen | EXPOSED |
 | ATK-05 | Nur-Leerzeichen-Titel/Body | BLOCKED |
 | ATK-06 | XSS in Titel/Body | ACCEPTED BY DESIGN |
 | ATK-07 | Unbegrenzter Titel/Body | EXPOSED |
@@ -408,8 +408,8 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-11 | Unbekannte `?locale=` fällt stillschweigend zurück | ACCEPTED BY DESIGN |
 | ATK-12 | Nicht-numerische Artikel-ID | TEILWEISE BLOCKED |
 
-**Echte Schwachstellen, die vor der Produktion behoben werden müssen**:
-1. **ATK-01 / ATK-04 / ATK-10** — Authentifizierung, Eigentumskontrollen und eine separate Veröffentlichungsaktion hinzufügen
+**Echte Schwachstellen, die vor dem Produktiveinsatz behoben werden müssen**:
+1. **ATK-01 / ATK-04 / ATK-10** — Authentifizierung, Eigentumsprüfungen und eine separate Veröffentlichungsaktion hinzufügen
 2. **ATK-07** — Titel- und Body-Längenlimits hinzufügen
 3. **ATK-12** — `ctype_digit()`-Guard für ID-Parameter hinzufügen
 
@@ -419,4 +419,4 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 
 - [`approval-workflow.md`](approval-workflow.md) — Zustandsmaschine für Inhaltsprüfung vor der Veröffentlichung
 - [`bulk-status-update.md`](bulk-status-update.md) — Massenmutations-Muster mit Teilerfolg
-- [`media-watchlist.md`](media-watchlist.md) — Enum-backed-Status und optionale nullable Felder
+- [`media-watchlist.md`](media-watchlist.md) — Enum-basierter Status und optionale nullable Felder

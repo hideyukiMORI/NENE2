@@ -1,18 +1,18 @@
 # How-to: RBAC + JWT-Authentifizierung
 
-> **FT-Referenz**: FT279 (`NENE2-FT/rbaclog`) — Rollenbasierte Zugriffskontrolle mit JWT: Argon2id-Passwort-Hashing mit Timing-Angriffs-Schutz, Rollen-Claim im JWT, Unterscheidung 401 vs. 403, BearerTokenMiddleware mit manuellem Fallback, 14 Tests / 48 Assertions bestanden.
+> **FT-Referenz**: FT279 (`NENE2-FT/rbaclog`) — Rollenbasierte Zugriffskontrolle mit JWT: Argon2id-Passwort-Hashing mit Schutz vor Timing-Angriffen, Rollen-Claim im JWT, Unterscheidung 401 vs. 403, BearerTokenMiddleware mit manuellem Fallback, 14 Tests / 48 Assertions bestanden.
 >
 > **VULN-Assessment**: V-01 bis V-10 am Ende dieses Dokuments enthalten.
 
-Diese Anleitung zeigt, wie ein rollenbasiertes Zugriffskontrollsystem (RBAC) mit JWT-Tokens in NENE2 gebaut wird.
+Diese Anleitung zeigt, wie ein rollenbasiertes Zugriffskontrollsystem (RBAC) mit JWTs in NENE2 gebaut wird.
 
 ## Funktionen
 
-- E-Mail + Passwort-Login (Argon2id-Hashing)
+- Login mit E-Mail und Passwort (Argon2id-Hashing)
 - Rollen-Claim im JWT eingebettet (`user` / `admin`)
 - Öffentliche, authentifizierte und Nur-Admin-Endpunkte
-- `BearerTokenMiddleware` mit per-Handler-Fallback
-- Korrekte `401 Unauthorized` vs. `403 Forbidden`-Semantik
+- `BearerTokenMiddleware` mit Fallback pro Handler
+- Korrekte Semantik von `401 Unauthorized` und `403 Forbidden`
 
 ## Schema
 
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS posts (
 
 ## Login mit Timing-Angriffs-Schutz
 
-Der Dummy-Hash-Trick stellt sicher, dass der Login immer gleich lang dauert, ob die E-Mail existiert oder nicht:
+Der Dummy-Hash-Trick stellt sicher, dass der Login immer gleich lang dauert, unabhängig davon, ob die E-Mail-Adresse existiert:
 
 ```php
 $user = $this->users->findByEmail(trim($body['email']));
@@ -110,7 +110,7 @@ Diese Unterscheidung ist für Clients wichtig: Ein `401` sollte eine erneute Anm
 
 ## BearerTokenMiddleware mit Fallback
 
-Einige Pfade bedienen sowohl öffentliche als auch geschützte Methoden (z.B. `GET /posts` ist öffentlich, `POST /posts` ist authentifiziert). Die Middleware schließt den Pfad vollständig aus, und Handler, die Auth benötigen, rufen `requireAuth()` manuell auf:
+Einige Pfade bedienen sowohl öffentliche als auch geschützte Methoden (z. B. `GET /posts` ist öffentlich, `POST /posts` ist authentifiziert). Die Middleware schließt den Pfad vollständig aus, und Handler, die Auth benötigen, rufen `requireAuth()` manuell auf:
 
 ```php
 $authMiddleware = new BearerTokenMiddleware(
@@ -149,7 +149,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-01 — Rollenerweiterung via gefälschtem JWT-Claim 🛡️ SAFE
 
-**Bedrohung**: Angreifer erstellt einen JWT mit `"role": "admin"` und signiert ihn mit einem zufälligen Secret.
+**Bedrohung**: Angreifer erstellt ein JWT mit `"role": "admin"` und signiert es mit einem zufälligen Secret.
 **Abwehr**: `LocalBearerTokenVerifier` validiert die HMAC-HS256-Signatur gegen das Server-Secret. Ein nicht übereinstimmendes Secret verursacht `TokenVerificationException` → 401.
 **Ergebnis**: SAFE — Signaturverifizierung verhindert Claim-Fälschung.
 
@@ -158,24 +158,24 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-02 — Timing-Angriff via E-Mail-Enumeration beim Login 🛡️ SAFE
 
 **Bedrohung**: Angreifer sendet Login-Anfragen für unbekannte vs. bekannte E-Mails und misst die Antwortzeit zur Enumeration gültiger Konten.
-**Abwehr**: Für unbekannte E-Mails wird `password_verify()` gegen einen Dummy-Argon2id-Hash aufgerufen (gleiche Kostenparameter). Beide Pfade dauern ~200ms. Die Login-Fehlermeldung ist identisch für falsche E-Mail und falsches Passwort.
+**Abwehr**: Für unbekannte E-Mails wird `password_verify()` gegen einen Dummy-Argon2id-Hash aufgerufen (gleiche Kostenparameter). Beide Pfade dauern ~200ms. Die Login-Fehlermeldung ist bei unbekannter E-Mail-Adresse und bei falschem Passwort identisch.
 **Ergebnis**: SAFE — Timing ist ausgeglichen; Fehlermeldung ist generisch.
 
 ---
 
 ### V-03 — Abgelaufenes Token als gültig akzeptiert 🛡️ SAFE
 
-**Bedrohung**: Angreifer verwendet ein erfasstes JWT nach Ablauf wieder.
-**Abwehr**: `LocalBearerTokenVerifier` prüft den `exp`-Claim gegen `time()`. Abgelaufene Tokens werfen `TokenVerificationException` → 401.
+**Bedrohung**: Angreifer verwendet ein abgefangenes JWT nach dessen Ablauf erneut.
+**Abwehr**: `LocalBearerTokenVerifier` prüft den `exp`-Claim gegen `time()`. Abgelaufene Tokens lösen `TokenVerificationException` aus → 401.
 **Ergebnis**: SAFE — `exp`-Prüfung wird durchgesetzt.
 
 ---
 
 ### V-04 — Rollendegradierung durch Modifizieren des JWT-Payloads (ohne erneutes Signieren) 🛡️ SAFE
 
-**Bedrohung**: Angreifer base64-dekodiert den JWT-Payload, ändert `"role": "user"` zu `"role": "admin"`, kodiert erneut und sendet mit ursprünglicher Signatur.
-**Abwehr**: JWT-Signatur deckt Header + Payload ab. Das Modifizieren des Payloads macht die Signatur ungültig → `TokenVerificationException` → 401.
-**Ergebnis**: SAFE — Payload-Manipulation durch HMAC erkannt.
+**Bedrohung**: Angreifer base64-dekodiert den JWT-Payload, ändert `"role": "user"` zu `"role": "admin"`, kodiert ihn erneut und sendet ihn mit der ursprünglichen Signatur.
+**Abwehr**: Die JWT-Signatur deckt Header + Payload ab. Das Modifizieren des Payloads macht die Signatur ungültig → `TokenVerificationException` → 401.
+**Ergebnis**: SAFE — Payload-Manipulation wird durch den HMAC erkannt.
 
 ---
 
@@ -183,7 +183,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 **Bedrohung**: Angreifer meldet sich als `user` an und versucht `DELETE /posts/{id}`.
 **Abwehr**: `requireRole($request, Role::Admin)` prüft den JWT-`role`-Claim. Ein `user`-Token hat `role: 'user'` → `Role::tryFrom('user') !== Role::Admin` → 403.
-**Ergebnis**: SAFE — 403 Forbidden zurückgegeben; Benutzer-Token kann sich nicht zu Admin erhöhen.
+**Ergebnis**: SAFE — 403 Forbidden zurückgegeben; mit einem Benutzer-Token lassen sich keine Admin-Rechte erlangen.
 
 ---
 
@@ -198,23 +198,23 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 ### V-07 — 401 vs. 403 Verwechslung (Informationsleck) 🛡️ SAFE
 
 **Bedrohung**: Falsche 401/403-Verwendung gibt preis, ob eine Ressource existiert oder ob der Benutzer authentifiziert ist.
-**Abwehr**: System gibt 401 für nicht-authentifizierten Zugriff zurück (kein/ungültiges Token) und 403 für authentifizierten Zugriff mit unzureichender Rolle. Die Unterscheidung ist semantisch korrekt und gibt keine Ressourcenexistenz über die Rollenanforderung hinaus preis.
-**Ergebnis**: SAFE — 401/403-Semantik ist korrekt.
+**Abwehr**: Das System gibt 401 für nicht authentifizierten Zugriff zurück (kein/ungültiges Token) und 403 für authentifizierten Zugriff mit unzureichender Rolle. Die Unterscheidung ist semantisch korrekt und verrät nur die Rollenanforderung, nicht aber, ob die Ressource existiert.
+**Ergebnis**: SAFE — die 401/403-Semantik ist korrekt; die Tests `test401MeansNotAuthenticated` und `test403MeansAuthenticatedButForbidden` bestehen beide.
 
 ---
 
 ### V-08 — Ungültiger Rollen-String im JWT-Bypass 🛡️ SAFE
 
-**Bedrohung**: Angreifer erstellt einen JWT (mit gültigem Secret, z.B. kompromittiertes Secret-Szenario) und setzt `role` auf einen unbekannten Wert wie `"superadmin"`.
+**Bedrohung**: Angreifer erstellt ein JWT (mit dem gültigen Secret signiert, z. B. nachdem das Secret kompromittiert wurde) und setzt `role` auf einen unbekannten Wert wie `"superadmin"`.
 **Abwehr**: `Role::tryFrom((string) ($claims['role'] ?? ''))` gibt `null` für unbekannte Strings zurück → `null !== Role::Admin` → 403.
-**Ergebnis**: SAFE — `tryFrom()` ist null-sicher; unbekannte Rollen werden als unzureichend behandelt.
+**Ergebnis**: SAFE — `tryFrom()` gibt `null` zurück, statt eine Exception zu werfen; unbekannte Rollen werden als unzureichend behandelt.
 
 ---
 
 ### V-09 — SQL-Injection via E-Mail-Feld beim Login 🛡️ SAFE
 
 **Bedrohung**: Angreifer sendet `{"email": "' OR '1'='1", "password": "anything"}`.
-**Abwehr**: `findByEmail()` verwendet parametrisierte Abfrage (`WHERE email = ?`). Der injizierte String wird als literaler Wert behandelt, nicht als SQL.
+**Abwehr**: `findByEmail()` verwendet eine parametrisierte Abfrage (`WHERE email = ?`). Der injizierte String wird als literaler Wert behandelt, nicht als SQL.
 **Ergebnis**: SAFE — parametrisierte Abfragen verhindern SQL-Injection.
 
 ---
@@ -223,7 +223,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 **Bedrohung**: Bei einem DB-Einbruch sind Passwörter lesbar.
 **Abwehr**: `password_hash($password, PASSWORD_ARGON2ID)` mit Kostenparametern `m=65536,t=4,p=1`. Nur der Argon2id-Hash wird gespeichert; das Klartext-Passwort wird niemals persistiert.
-**Ergebnis**: SAFE — Argon2id ist der aktuell empfohlene Algorithmus (RFC 9106); PBKDF2/bcrypt/scrypt würden ebenfalls bestehen.
+**Ergebnis**: SAFE — Argon2id ist der aktuell empfohlene Algorithmus (RFC 9106); PBKDF2/bcrypt/scrypt würden die Prüfung ebenfalls bestehen.
 
 ---
 
@@ -232,11 +232,11 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | ID | Bedrohung | Ergebnis |
 |----|-----------|---------|
 | V-01 | Rechteausweitung via gefälschtem JWT | 🛡️ SAFE |
-| V-02 | Timing-Angriff via E-Mail-Enumeration | 🛡️ SAFE |
+| V-02 | E-Mail-Enumeration via Timing-Angriff | 🛡️ SAFE |
 | V-03 | Abgelaufenes Token akzeptiert | 🛡️ SAFE |
 | V-04 | JWT-Payload-Manipulation ohne erneutes Signieren | 🛡️ SAFE |
 | V-05 | Admin-Endpunkt mit Benutzerrollen-Token | 🛡️ SAFE |
-| V-06 | Nicht-authentifizierter Zugriff auf geschützten Endpunkt | 🛡️ SAFE |
+| V-06 | Nicht authentifizierter Zugriff auf geschützten Endpunkt | 🛡️ SAFE |
 | V-07 | 401 vs. 403 Verwechslung | 🛡️ SAFE |
 | V-08 | Bypass durch unbekannten Rollen-String | 🛡️ SAFE |
 | V-09 | SQL-Injection via E-Mail-Feld | 🛡️ SAFE |
@@ -253,10 +253,10 @@ Argon2id-Hashing, HMAC-signiertes JWT, `Role::tryFrom()`-Guard und parametrisier
 |---|---|
 | Rolle in DB speichern und bei jeder Anfrage nachschlagen | Zusätzliche DB-Abfrage pro Anfrage; Rollenänderung erfordert Token-Widerruf-Logik |
 | `Role::from()` statt `Role::tryFrom()` verwenden | Unbekannte Rollen-Strings werfen `ValueError` — 500 statt 403 |
-| 403 für nicht-authentifizierte Anfragen zurückgeben | Führt Clients in die Irre — 403 sollte "authentifiziert aber verboten" bedeuten, nicht "nicht angemeldet" |
-| 401 für falschen Rollen-Zugriff zurückgeben | Client versucht möglicherweise, sich erneut anzumelden, statt "Zugriff verweigert" anzuzeigen |
+| 403 für nicht authentifizierte Anfragen zurückgeben | Führt Clients in die Irre — 403 sollte "authentifiziert, aber verboten" bedeuten, nicht "nicht angemeldet" |
+| 401 bei Zugriff mit falscher Rolle zurückgeben | Client versucht möglicherweise, sich erneut anzumelden, statt "Zugriff verweigert" anzuzeigen |
 | Dummy-Hash beim Login überspringen | Timing-Angriff gibt gültige E-Mail-Adressen preis |
 | Passwörter als MD5/SHA1/Klartext speichern | Brute-Force- oder Rainbow-Table-Angriffe legen bei einem DB-Einbruch alle Passwörter offen |
-| Berechtigungen (nicht Rollen) im JWT einbetten | Berechtigungsänderungen erfordern Token-Neuausstellung; Rollen sind stabil, Berechtigungen ändern sich |
+| Berechtigungen statt Rollen ins JWT einbetten | Berechtigungsänderungen erfordern Token-Neuausstellung; Rollen sind stabil, Berechtigungen ändern sich |
 | `alg: none` JWT erlauben | Angreifer kann Tokens durch vollständiges Entfernen der Signatur fälschen |
 | `str_contains($role, 'admin')` statt Enum-Prüfung verwenden | `"not-admin"` oder `"superadmin"` könnten unerwartet übereinstimmen |

@@ -1,6 +1,6 @@
 # Paginierung hinzufügen
 
-Diese Anleitung zeigt, wie Sie mit dem `PaginationQueryParser`-Helper aus `Nene2\Http` eine Paginierung mit `?limit=` / `?offset=` zu einem Collection-Endpoint hinzufügen.
+Diese Anleitung zeigt, wie Sie einem Collection-Endpunkt mit dem `PaginationQueryParser`-Helper aus `Nene2\Http` eine Paginierung per `?limit=` / `?offset=` hinzufügen.
 
 ## Voraussetzungen
 
@@ -9,7 +9,7 @@ Diese Anleitung zeigt, wie Sie mit dem `PaginationQueryParser`-Helper aus `Nene2
 
 ## Schritt 1 — `PaginationQueryParser::parse()` aufrufen
 
-Ersetzen Sie die manuelle Query-Parameter-Extraktion durch den Parser. Er validiert die Werte und wirft `ValidationException` (→ 422), wenn sie außerhalb des Bereichs liegen.
+Ersetzen Sie die manuelle Query-Parameter-Extraktion durch den Parser. Er validiert die Werte und wirft `ValidationException` (→ 422), wenn sie außerhalb des zulässigen Bereichs liegen.
 
 ```php
 use Nene2\Http\PaginationQueryParser;
@@ -30,7 +30,7 @@ public function handle(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`PaginationQuery` ist ein readonly DTO mit zwei Eigenschaften: `limit: int` und `offset: int`.
+`PaginationQuery` ist ein Readonly-DTO mit zwei Eigenschaften: `limit: int` und `offset: int`.
 
 ## Schritt 2 — Limits anpassen (optional)
 
@@ -71,11 +71,11 @@ Im Handler ist keine zusätzliche Fehlerbehandlung erforderlich.
 
 ## So funktioniert es
 
-`PaginationQueryParser::parse()` liest `getQueryParams()` aus der PSR-7-Anfrage, castet Werte zu `int`, validiert sie und gibt ein `PaginationQuery`-DTO zurück. Nicht-numerische Werte werden zu `0` gecastet (PHP-`(int)`-Cast-Verhalten) und dann durch die `limit < 1`-Prüfung abgefangen.
+`PaginationQueryParser::parse()` liest `getQueryParams()` aus der PSR-7-Anfrage, castet Werte zu `int`, validiert sie und gibt ein `PaginationQuery`-DTO zurück. Nicht-numerische Werte werden dabei zu `0` (so verhält sich der `(int)`-Cast in PHP); ein nicht-numerisches `limit` wird dann durch die Prüfung `limit < 1` abgefangen.
 
 ## Schritt 4 — `PaginationResponse` zur Standardisierung des Envelopes verwenden
 
-`PaginationResponse` ist ein readonly DTO, das den Standard-Listenantwort-Envelope aufbaut:
+`PaginationResponse` ist ein Readonly-DTO, das den Standard-Envelope für Listenantworten aufbaut. Verwenden Sie es, statt das Array manuell zusammenzusetzen:
 
 ```php
 use Nene2\Http\PaginationResponse;
@@ -101,7 +101,7 @@ return $this->response->create(
 );
 ```
 
-Wenn `total` `null` ist, wird der Schlüssel weggelassen.
+Wenn `total` `null` ist (der Standardwert), wird der Schlüssel in der Antwort weggelassen.
 
 > **Abwägung**: `COUNT(*)` kostet eine zusätzliche Abfrage pro Request. Lassen Sie `total` weg,
 > wenn die Collection groß und der Overhead nicht akzeptabel ist, und weisen Sie die Clients an, die letzte Seite über `items.length < limit` zu erkennen.
@@ -124,18 +124,18 @@ $tags = QueryStringParser::commaSeparated($request, 'tags'); // list<string>|nul
 $tags = QueryStringParser::array($request, 'tags'); // list<string>|null
 ```
 
-`commaSeparated()` trennt an Kommas, entfernt Leerzeichen und leere Werte und gibt `null` zurück,
+`commaSeparated()` trennt an Kommas, entfernt umgebende Leerzeichen sowie leere Werte und gibt `null` zurück,
 wenn der Parameter fehlt oder nach dem Filtern eine leere Liste ergibt.
 
 `array()` verarbeitet wiederholte Schlüssel im PHP-Stil (`?key[]=v1&key[]=v2`). PSR-7-Implementierungen
-parsen diese in `getQueryParams()` zu `['key' => ['v1', 'v2']]`. Gibt `null` zurück, wenn der
+parsen diese in `getQueryParams()` zu `['key' => ['v1', 'v2']]`. Die Methode gibt `null` zurück, wenn der
 Schlüssel fehlt oder der Wert kein Array ist.
 
 ## Siehe auch
 
 - `src/Example/Note/ListNotesHandler.php` — Referenzimplementierung mit `PaginationResponse`
 - `src/Example/Tag/ListTagsHandler.php` — zweites Beispiel
-- `Nene2\Http\PaginationQuery` — readonly DTO
+- `Nene2\Http\PaginationQuery` — Readonly-DTO für geparste Parameter
 - `Nene2\Http\PaginationQueryParser` — die Parser-Klasse
 - `Nene2\Http\PaginationResponse` — das Listen-Envelope-DTO
 - `Nene2\Http\QueryStringParser` — typisierte Helfer für weitere Query-Parameter

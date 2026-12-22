@@ -1,6 +1,6 @@
 # ハウツー: タグ / ラベル API
 
-このガイドでは、任意のタグを任意のエンティティ ID に添付でき、タグベースの逆引き検索が可能な汎用エンティティタグ付け API を実演します。
+このガイドでは、任意のタグを任意のエンティティ ID に付けることができ、タグベースの逆引き検索が可能な汎用エンティティタグ付け API の実装例を示します。
 
 ## パターン概要
 
@@ -9,9 +9,9 @@
 - `POST /tags` — タグを作成または取得する（find-or-create; 冪等）。
 - `GET /tags` — すべての既知のタグを一覧表示する。
 - `GET /tags/{tag}/entities` — 逆引き: どのエンティティがこのタグを持っているか？
-- `POST /entities/{entityId}/tags` — エンティティにタグを添付する。
+- `POST /entities/{entityId}/tags` — エンティティにタグを付ける。
 - `GET /entities/{entityId}/tags` — エンティティのすべてのタグを一覧表示する。
-- `DELETE /entities/{entityId}/tags/{tag}` — エンティティからタグを切り離す。
+- `DELETE /entities/{entityId}/tags/{tag}` — エンティティからタグを外す。
 
 ## スキーマ
 
@@ -50,7 +50,7 @@ public function findOrCreate(string $name): array
 }
 ```
 
-`attachTag` ハンドラーも find-or-create を使用するため、クライアントは別途作成ステップなしにタグを添付できます。
+`attachTag` ハンドラーも find-or-create を使用するため、クライアントは事前にタグを作成しなくてもタグを付けられます。
 
 ## タグ名バリデーション
 
@@ -65,7 +65,7 @@ if (!preg_match(self::TAG_PATTERN, $name)) {
 }
 ```
 
-スペース、大文字、アンダースコア、特殊文字はすべて拒否されます。
+大文字は小文字に変換され、前後の空白は取り除かれます。途中のスペース、アンダースコア、その他の特殊文字は拒否されます。
 
 ## 逆引き（タグ → エンティティ）
 
@@ -86,18 +86,18 @@ SELECT entity_id FROM entity_tags WHERE tag_id = :tid ORDER BY entity_id ASC
 
 ## 添付/切り離しの冪等性
 
-同じエンティティに同じタグを 2 回添付すると `"attached": false` で 200 が返されます（201 ではなく）:
+同じエンティティに同じタグを 2 回付けると、201 ではなく 200 が `"attached": false` とともに返されます:
 
 ```php
 $attached = $this->repo->attach($entityId, (int) $tag['id']);
 return $this->json([...], $attached ? 201 : 200);
 ```
 
-添付されていないタグを切り離すと 404 が返されます。
+付いていないタグを外そうとすると 404 が返されます。
 
 ## エンティティ ID バリデーション
 
-エンティティ ID は ReDoS を防ぎ非負整数を保証するために `ctype_digit()` で検証されます:
+エンティティ ID は ReDoS を避けるために `ctype_digit()` で検証され、正の整数だけが受け入れられます:
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {

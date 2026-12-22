@@ -4,17 +4,17 @@ NENE2s Datenbankadapter-Tests sollten standardmäßig deterministisch sein und k
 
 ## Standardstrategie
 
-Framework-verwaltete Datenbankadapter-Tests verwenden zunächst eine SQLite-In-Memory-Datenbank.
+Die vom Framework gepflegten Datenbankadapter-Tests verwenden zunächst eine SQLite-In-Memory-Datenbank.
 
 Gründe:
 
 - Tests laufen innerhalb des vorhandenen PHP-Containers
 - Keine lokalen MySQL- oder PostgreSQL-Anmeldedaten erforderlich
 - Jeder Test kann sein eigenes Schema erstellen
-- Schnell genug für `composer check`
-- Einfach zu inspizieren und zu verstehen
+- Tests bleiben schnell genug für `composer check`
+- Adapter bleiben leicht zu untersuchen und nachzuvollziehen
 
-Standardbefehl für fokussierte Datenbankadapter-Prüfungen:
+Standardbefehl für gezielte Datenbankadapter-Prüfungen:
 
 ```bash
 docker compose run --rm app composer test:database
@@ -35,7 +35,7 @@ Datenbankadapter-Tests sollten:
 
 ## Externe Datenbank
 
-Für Adapter-Verhalten, das SQLite nicht abdecken kann, ist MySQL-Verifizierung über Docker Compose verfügbar.
+Für Adapter-Verhalten, das SQLite nicht abdecken kann, steht eine MySQL-Verifikation über Docker Compose zur Verfügung.
 
 Service starten und Opt-in-Befehl ausführen:
 
@@ -44,11 +44,11 @@ docker compose up -d mysql
 docker compose run --rm app composer test:database:mysql
 ```
 
-Dieser Pfad verifiziert PDO MySQL-Verbindungserstellung, parametrierte Query-Ausführung und Transaktions-Rollback gegen einen echten MySQL-Service.
+Dieser Pfad verifiziert den Aufbau der PDO-MySQL-Verbindung, die parametrisierte Query-Ausführung und das Transaktions-Rollback gegen einen echten MySQL-Service.
 
-Externe Datenbanktests bleiben Opt-in, bis dokumentierte Service-Container und sichere Anmeldedaten in CI vorhanden sind. Sie blockieren nicht den lokalen Standardpfad mit `composer check`.
+Externe Datenbanktests bleiben Opt-in, bis dokumentierte Service-Container und sichere Anmeldedaten in der CI vorhanden sind. Sie blockieren nicht den lokalen Standardpfad mit `composer check`.
 
-Die Standardwerte in Docker Compose sind Anmeldedaten ausschließlich für die lokale Entwicklung. Bei Bedarf mit Umgebungsvariablen überschreiben, und echte Datenbankgeheimnisse nicht committen.
+Die Standardwerte in Docker Compose sind Anmeldedaten ausschließlich für die lokale Entwicklung. Überschreiben Sie sie bei Bedarf über Umgebungsvariablen und committen Sie keine echten Datenbank-Secrets.
 
 ## Migrationstest
 

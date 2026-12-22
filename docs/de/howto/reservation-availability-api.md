@@ -1,6 +1,6 @@
 # How-to: Reservierungs- und Verfügbarkeits-API
 
-> **FT-Referenz**: FT336 (`NENE2-FT/reservelog`) — Ressourcenreservierungssystem mit Überlappungserkennung für halboffene Intervalle, statusbewusster Verfügbarkeitsabfrage, Stornieren-und-Wiederbuchungs-Semantik und ATK Cracker-Mindset-Angriffsassessment, 16 Tests / 30+ Assertions bestanden.
+> **FT-Referenz**: FT336 (`NENE2-FT/reservelog`) — Ressourcenreservierungssystem mit Überlappungserkennung für halboffene Intervalle, statusbewusster Verfügbarkeitsabfrage, Semantik für Stornieren und erneutes Buchen sowie ATK-Assessment (Cracker-Mindset-Angriffstest), 16 Tests / 30+ Assertions bestanden.
 
 Diese Anleitung zeigt, wie eine zustandslose Reservierungs-API gebaut wird, bei der Buchungen einen Lebenszyklus haben (`active` → `cancelled`) und die Verfügbarkeitsansicht nach Datumsbereich und Status filtert.
 
@@ -24,7 +24,7 @@ CREATE TABLE reservations (
 );
 ```
 
-`status` verfolgt, ob ein Slot aktiv oder storniert ist. Nur `active`-Reservierungen blockieren künftige Buchungen.
+`status` verfolgt, ob eine Reservierung aktiv oder storniert ist. Nur `active`-Reservierungen blockieren künftige Buchungen.
 
 ## Endpunkte
 
@@ -75,7 +75,7 @@ POST /reservations
 
 ### Überlappungsprävention
 
-Überlappungsprüfung verwendet **halboffene Intervalle**: `[starts_at, ends_at)`.
+Die Überlappungsprüfung verwendet **halboffene Intervalle**: `[starts_at, ends_at)`.
 
 ```php
 // Bestehend: 09:00–10:00
@@ -124,7 +124,7 @@ DELETE /reservations/999
 → 404
 ```
 
-**Stornierung ist soft**: Der Datensatz wird mit `status = 'cancelled'` beibehalten. Stornierte Slots werden für Wiederbuchungen freigegeben.
+**Die Stornierung ist ein Soft Delete**: Der Datensatz bleibt mit `status = 'cancelled'` erhalten. Stornierte Slots werden für neue Buchungen freigegeben.
 
 ```php
 // Nach Stornierung kann derselbe Slot wieder gebucht werden
@@ -163,15 +163,15 @@ GET /resources/1/availability
 
 ### ATK-02 — Doppelbuchung via schnelles Stornieren + Wiederbuchungs-Race 🚫 BLOCKED
 
-**Angriff**: Angreifer storniert eine Reservierung und übermittelt sie gleichzeitig neu, um den Slot exklusiv zu halten, während andere blockiert sind.
-**Ergebnis**: BLOCKED — Stornierung setzt `status = 'cancelled'` und die Überlappungsabfrage filtert nach `status = 'active'`. DB-Zeilensperrung verhindert, dass gleichzeitiges Stornieren+Buchen einen inkonsistenten Zustand sieht. Der Slot wird sauber freigegeben, bevor die nächste Buchung erfolgreich sein kann.
+**Angriff**: Angreifer storniert eine Reservierung und reicht sie gleichzeitig erneut ein, um den Slot exklusiv zu halten, während andere blockiert sind.
+**Ergebnis**: BLOCKED — Stornierung setzt `status = 'cancelled'` und die Überlappungsabfrage filtert nach `status = 'active'`. Zeilensperren in der DB verhindern, dass beim gleichzeitigen Stornieren und Buchen ein inkonsistenter Zustand gelesen wird. Der Slot wird sauber freigegeben, bevor die nächste Buchung erfolgreich sein kann.
 
 ---
 
 ### ATK-03 — Überlappung injizieren um eine andere Buchung zu überschreiben 🚫 BLOCKED
 
 **Angriff**: Angreifer übermittelt eine Buchung mit `starts_at`, das genau mit der Grenze einer bestehenden Buchung übereinstimmt, in der Hoffnung, angrenzende Slots "zu absorbieren".
-**Ergebnis**: BLOCKED — Halboffene Intervallsemantik ist streng. `starts_at == existing.ends_at` ist angrenzend, nicht überlappend. Jede eingeschleuste Teilüberlappung wird durch die SQL-Konfliktabfrage erfasst.
+**Ergebnis**: BLOCKED — Die Semantik halboffener Intervalle ist strikt. `starts_at == existing.ends_at` ist angrenzend, nicht überlappend. Jede eingeschleuste Teilüberlappung wird durch die SQL-Konfliktabfrage erfasst.
 
 ---
 
@@ -185,7 +185,7 @@ GET /resources/1/availability
 ### ATK-05 — Überlauf `resource_id` um nicht erreichbare Ressourcen zuzugreifen 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `resource_id: 9999999999999999999`, um die Validierung zu umgehen.
-**Ergebnis**: BLOCKED — `resource_id` wird als positive Ganzzahl validiert. Überlaufwerte → 422. Die Ressourcenexistenzprüfung gibt 404 für unbekannte IDs zurück, bevor Buchungslogik läuft.
+**Ergebnis**: BLOCKED — `resource_id` wird als positive Ganzzahl validiert. Überlaufwerte → 422. Die Ressourcenexistenzprüfung gibt 404 für unbekannte IDs zurück, bevor die Buchungslogik ausgeführt wird.
 
 ---
 
@@ -198,15 +198,15 @@ GET /resources/1/availability
 
 ### ATK-07 — Verfügbarkeitsabfrage mit massivem Datumsbereich (DoS) ⚠️ EXPOSED
 
-**Angriff**: Angreifer sendet `GET /resources/1/availability?from=2000-01-01&to=2099-12-31`, um einen Hundert-Jahre-Dump zurückzugeben.
-**Ergebnis**: EXPOSED — Keine maximale Bereichsbegrenzung wird durchgesetzt. Ein großer Datumsbereich gibt alle Reservierungen in diesem Fenster zurück, was möglicherweise einen langsamen DB-Scan verursacht. Abhilfe: Das `to - from`-Fenster begrenzen (z.B. 31 Tage) und 422 zurückgeben, wenn es überschritten wird.
+**Angriff**: Angreifer sendet `GET /resources/1/availability?from=2000-01-01&to=2099-12-31`, um Daten aus hundert Jahren abzurufen.
+**Ergebnis**: EXPOSED — Es wird keine Obergrenze für den Zeitraum durchgesetzt. Ein großer Datumsbereich gibt alle Reservierungen in diesem Fenster zurück, was möglicherweise einen langsamen DB-Scan verursacht. Abhilfe: Das `to - from`-Fenster begrenzen (z. B. auf 31 Tage) und 422 zurückgeben, wenn es überschritten wird.
 
 ---
 
 ### ATK-08 — Slot in der Vergangenheit buchen 🚫 BLOCKED
 
 **Angriff**: Angreifer übermittelt `starts_at: "2020-01-01 00:00:00"`, um eine historische Reservierung zu erstellen und möglicherweise Berichte zu manipulieren.
-**Ergebnis**: BLOCKED — Der Server validiert `ends_at > starts_at`, erfordert aber standardmäßig nicht, dass `starts_at` in der Zukunft liegt. Für Produktionssysteme `starts_at >= now()`-Validierung hinzufügen, um vergangene Buchungen abzulehnen.
+**Ergebnis**: BLOCKED — Der Server validiert `ends_at > starts_at`, erfordert aber standardmäßig nicht, dass `starts_at` in der Zukunft liegt. Für Produktionssysteme `starts_at >= now()`-Validierung hinzufügen, um Buchungen in der Vergangenheit abzulehnen.
 
 ---
 
@@ -219,7 +219,7 @@ GET /resources/1/availability
 
 ### ATK-10 — Verfügbarkeit für nicht existierende Ressource 🚫 BLOCKED
 
-**Angriff**: Angreifer fragt `GET /resources/9999/availability?from=...&to=...` ab, in der Hoffnung, Daten zu lecken oder Auth zu umgehen.
+**Angriff**: Angreifer fragt `GET /resources/9999/availability?from=...&to=...` ab, in der Hoffnung, an fremde Daten zu gelangen oder die Authentifizierung zu umgehen.
 **Ergebnis**: BLOCKED — Ressourcenexistenz wird geprüft; unbekannte Ressource → 404.
 
 ---
@@ -227,14 +227,14 @@ GET /resources/1/availability
 ### ATK-11 — Zu langes Buchender-Feld (Speichermissbrauch) ⚠️ EXPOSED
 
 **Angriff**: Angreifer übermittelt einen 1-MB-`booker`-String, um Speicher zu erschöpfen.
-**Ergebnis**: EXPOSED — Keine maximale Länge bei `booker` durchgesetzt. Abhilfe: Eine `MAX_BOOKER_LENGTH`-Konstante hinzufügen (z.B. 255 Zeichen) und 422 zurückgeben, wenn sie überschritten wird.
+**Ergebnis**: EXPOSED — Für `booker` wird keine maximale Länge durchgesetzt. Abhilfe: Eine `MAX_BOOKER_LENGTH`-Konstante hinzufügen (z. B. 255 Zeichen) und 422 zurückgeben, wenn sie überschritten wird.
 
 ---
 
 ### ATK-12 — Mehrfache Stornierungen um Slots für Flash-Buchungsangriff freizugeben 🚫 BLOCKED
 
 **Angriff**: Angreifer storniert vorab viele Reservierungen gleichzeitig und bucht sie schnell wieder, um eine Ressource zu monopolisieren.
-**Ergebnis**: BLOCKED — Jedes Stornieren+Wiederbuchungs-Paar muss die Überlappungsabfrage bestehen. Die DB serialisiert Schreibvorgänge pro Zeile; von gleichzeitigen Versuchen für denselben Slot kann nur einer gelingen.
+**Ergebnis**: BLOCKED — Jedes Paar aus Stornierung und erneuter Buchung muss die Überlappungsprüfung bestehen. Die DB serialisiert Schreibvorgänge pro Zeile; von gleichzeitigen Versuchen für denselben Slot kann nur einer gelingen.
 
 ---
 
@@ -243,19 +243,19 @@ GET /resources/1/availability
 | ID | Angriff | Ergebnis |
 |----|---------|---------|
 | ATK-01 | Reservierung eines anderen stornieren | ⚠️ EXPOSED |
-| ATK-02 | Doppelbuchung via Stornieren + Wiederbuchungs-Race | 🚫 BLOCKED |
-| ATK-03 | Überlappungsinjektion um angrenzende Slots zu absorbieren | 🚫 BLOCKED |
+| ATK-02 | Doppelbuchung durch Race Condition beim Stornieren und Wiederbuchen | 🚫 BLOCKED |
+| ATK-03 | Überlappungsinjektion, um angrenzende Slots zu absorbieren | 🚫 BLOCKED |
 | ATK-04 | SQL-Injection via booker-Feld | 🚫 BLOCKED |
-| ATK-05 | Überlauf resource_id | 🚫 BLOCKED |
+| ATK-05 | Überlauf von resource_id | 🚫 BLOCKED |
 | ATK-06 | Bereits stornierte Reservierung stornieren (Zustandsverwirrung) | 🚫 BLOCKED |
 | ATK-07 | Verfügbarkeitsabfrage mit riesigem Datumsbereich | ⚠️ EXPOSED |
 | ATK-08 | Slot in der Vergangenheit buchen | 🚫 BLOCKED |
-| ATK-09 | Ungültige Datumsformat-Injektion | 🚫 BLOCKED |
+| ATK-09 | Injektion eines ungültigen Datumsformats | 🚫 BLOCKED |
 | ATK-10 | Verfügbarkeit für nicht existierende Ressource | 🚫 BLOCKED |
-| ATK-11 | Buchender-Feld zu lang | ⚠️ EXPOSED |
+| ATK-11 | booker-Feld zu lang | ⚠️ EXPOSED |
 | ATK-12 | Flash-Buchungs-Monopolisierung | 🚫 BLOCKED |
 
-**9 BLOCKED, 3 EXPOSED** — Kritisch: Stornierung authentifizieren; Verfügbarkeits-Datumsbereich begrenzen; Länge des Buchender-Felds begrenzen.
+**9 BLOCKED, 3 EXPOSED** — Kritisch: Stornierung authentifizieren; Datumsbereich der Verfügbarkeitsabfrage begrenzen; Länge des booker-Felds begrenzen.
 
 ---
 
@@ -264,8 +264,8 @@ GET /resources/1/availability
 | Anti-Muster | Risiko |
 |---|---|
 | Keine Auth bei DELETE /reservations/{id} | Jeder Client kann jede Buchung stornieren |
-| Stornierte Reservierungen hard-löschen | Slot-Historie geht verloren; Verfügbarkeitslücken erscheinen im Prüfungsprotokoll |
+| Stornierte Reservierungen physisch löschen (Hard Delete) | Slot-Historie geht verloren; Verfügbarkeitslücken erscheinen im Audit-Log |
 | Kein Statusfilter in Überlappungsabfrage | Stornierte Slots blockieren neue Buchungen |
 | Geschlossene Intervalle bei Überlappungsprüfung | Angrenzende Slots (Ende = Start) werden fälschlicherweise als Konflikte abgelehnt |
 | Kein maximaler Datumsbereich bei Verfügbarkeit | Großer Bereich verursacht Full-Table-Scan |
-| `starts_at >= ends_at` akzeptieren | Null oder negative Dauer erzeugt Logikfehler |
+| `starts_at >= ends_at` akzeptieren | Eine Dauer von 0 oder eine negative Dauer führt zu Logikfehlern |

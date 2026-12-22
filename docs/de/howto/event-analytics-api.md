@@ -5,8 +5,8 @@
 
 Demonstriert eine Event-Ingestion- und Aggregations-API, bei der rohe Analytics-Events
 mit einem JSON-`properties`-Blob aufgezeichnet, mit SQLite `json_extract()` abgefragt und
-in Pro-Tag-/Pro-Typ-/Unique-User-Statistiken aggregiert werden. Enthält eine vollständige
-Schwachstellenbewertung des nicht-authentifizierten Designs.
+zu Statistiken pro Tag, pro Typ und über eindeutige Benutzer aggregiert werden. Enthält eine vollständige
+Schwachstellenbewertung des Designs ohne Authentifizierung.
 
 ---
 
@@ -20,7 +20,7 @@ Schwachstellenbewertung des nicht-authentifizierten Designs.
 | `GET`  | `/events/{id}`         | Ein einzelnes Event abrufen |
 | `GET`  | `/stats/per-day`       | Event-Anzahl nach Tag gruppiert |
 | `GET`  | `/stats/per-type`      | Event-Anzahl nach Event-Typ gruppiert |
-| `GET`  | `/stats/unique-users`  | Anzahl einzigartiger Benutzer nach Tag gruppiert |
+| `GET`  | `/stats/unique-users`  | Anzahl eindeutiger Benutzer nach Tag gruppiert |
 
 > **Statische Routen vor parametrisierten**: `/events/by-property` wird vor
 > `/events/{id}` registriert, damit der Router den Literalpfad korrekt dispatcht.
@@ -68,8 +68,8 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 ```
 
 - `properties` muss ein JSON-Objekt sein (`is_array()`-Prüfung) — skalare Werte fallen auf `'{}'` zurück.
-- `occurred_at` wird vom Aufrufer angegeben oder standardmäßig auf jetzt gesetzt — keine serverseitige Erzwingung, dass es in einem gültigen Bereich liegt.
-- `JSON_THROW_ON_ERROR` stellt sicher, dass fehlerhaftes Zwischen-JSON sofort eine Exception wirft, anstatt `false` zu erzeugen.
+- `occurred_at` wird vom Aufrufer angegeben oder standardmäßig auf die aktuelle Zeit gesetzt — der Server erzwingt nicht, dass der Wert in einem gültigen Bereich liegt.
+- `JSON_THROW_ON_ERROR` stellt sicher, dass ein Kodierungsfehler sofort eine Exception auslöst, anstatt `false` zu erzeugen.
 
 Deserialisierung beim Lesen:
 ```php
@@ -93,8 +93,8 @@ $rows = $this->executor->fetchAll(
 Der Pfad `'$.' . $propertyKey` wird durch Konkatenation konstruiert, **nicht** als Pfad selbst parametrisiert
 — SQLites `json_extract()` akzeptiert nur einen Literal-Pfad-String, keinen gebundenen Parameter für den Pfadausdruck. Der Schlüssel kommt aus einem Query-String, wird aber nicht weiter validiert (siehe V-05).
 
-`= ?` vergleicht den extrahierten Wert mit dem bereitgestellten `$propertyValue` als parametrisierten
-Binding — SQL-Injection über den Wert ist blockiert. Die Pfadkonkatenation ist die zu prüfende Grenze.
+`= ?` vergleicht den extrahierten Wert mit dem bereitgestellten `$propertyValue` als parametrisiertem
+Binding — SQL-Injection über den Wert ist blockiert. Die Pfadkonkatenation ist die Stelle, die geprüft werden muss.
 
 ---
 
@@ -169,11 +169,11 @@ Tage) begrenzen, um Full-Table-Scans auf großen Datensätzen zu vermeiden.
 
 ### V-01 — Keine Authentifizierung: Jeder kann Events aufzeichnen
 
-**Risiko**: Jeder Aufrufer kann Events mit beliebigen `event_type` und `user_id` senden. Es gibt
+**Risiko**: Jeder Aufrufer kann Events mit beliebigen Werten für `event_type` und `user_id` senden. Es gibt
 keine API-Schlüssel-, Sitzungs- oder Token-Prüfung.
 
-**Auswirkung**: Ein Angreifer kann den Analytics-Datensatz mit Millionen gefälschter Events verseuchen,
-Statistiken verzerren und jede Benutzer-ID imitieren.
+**Auswirkung**: Ein Angreifer kann den Analytics-Datensatz mit Millionen gefälschter Events verunreinigen,
+Statistiken verzerren und sich als jeder beliebige Benutzer ausgeben.
 
 **Urteil**: **EXPOSED** — API-Schlüssel oder JWT-Authentifizierung für den Schreibendpunkt hinzufügen.
 Read-only-Statistiken können öffentlich bleiben, aber die Aufnahme muss authentifiziert sein.
@@ -202,11 +202,11 @@ Aufrufer diese Identität besitzt.
 {"event_type": "login", "user_id": "alice", "occurred_at": "2026-01-01T00:00:00Z"}
 ```
 
-**Auswirkung**: Ein Angreifer kann Aktivitäten für jede Benutzer-ID fälschen und Pro-Benutzer-
+**Auswirkung**: Ein Angreifer kann Aktivitäten für jede Benutzer-ID fälschen und benutzerbezogene
 Statistiken sowie Unique-User-Zählungen manipulieren.
 
 **Urteil**: **EXPOSED** — in authentifizierten Kontexten `user_id` aus der verifizierten Identität
-im Token/Sitzung ableiten, nie aus dem Request-Body.
+im Token bzw. in der Sitzung ableiten, nie aus dem Request-Body.
 
 ---
 
@@ -229,7 +229,7 @@ weit in die Zukunft, was Zeitreihenstatistiken verzerrt.
 ### V-05 — `json_extract()`-Pfadkonkatenation: JSON-Pfad-Injection
 
 **Risiko**: Der Property-Schlüssel wird direkt in den JSON-Pfadausdruck konkateniert:
-`'$.' . $propertyKey`. Es gibt keine Validierung, dass `$propertyKey` ein sicherer Bezeichner ist.
+`'$.' . $propertyKey`. Es wird nicht geprüft, ob `$propertyKey` ein sicherer Bezeichner ist.
 
 **Angriff**:
 ```
@@ -257,7 +257,7 @@ High-Cardinality-Typen blähen das `countPerType`-Ergebnis auf.
 ```
 
 **Auswirkung**: Unbeschränkte Kardinalität in `GROUP BY event_type` kann Speicherdruck verursachen.
-Speicheraufblähung durch sehr lange Strings.
+Sehr lange Strings blähen außerdem den belegten Speicherplatz auf.
 
 **Urteil**: **EXPOSED** — Längenbeschränkung hinzufügen (z. B. 100 Zeichen) und optional
 eine Event-Typ-Allowlist.
@@ -275,20 +275,20 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 **Beobachtet**: Sowohl `$from` als auch `$to` werden als parametrisierte Werte gebunden (`?`-Platzhalter).
 Die SQL-Engine behandelt sie als Literal-Strings, nicht als SQL-Fragmente.
 
-**Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern SQL-Injection über Datumparameter.
+**Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern SQL-Injection über Datumsparameter.
 
 ---
 
 ### V-08 — Properties-Größe: keine Begrenzung für JSON-Blob
 
 **Risiko**: `properties` wird als `TEXT` ohne Größenvalidierung gespeichert. Ein Angreifer kann
-mehrmegabyte-große JSON-Objekte senden.
+mehrere Megabyte große JSON-Objekte senden.
 
 ```json
 {"event_type": "x", "user_id": "y", "properties": {"data": "AAAA....(1MB)"}}
 ```
 
-**Auswirkung**: Jedes große Event verbraucht erheblichen Speicherplatz. Masseneinspielung großer Events
+**Auswirkung**: Jedes große Event verbraucht erheblichen Speicherplatz. Das massenhafte Einfügen großer Events
 kann den Festplattenplatz erschöpfen.
 
 **Urteil**: **EXPOSED** — Größenprüfung für den rohen `properties`-Wert hinzufügen
@@ -303,7 +303,7 @@ kann den Festplattenplatz erschöpfen.
 **Auswirkung**: Ein einzelner Client kann Millionen Events pro Sekunde senden und dabei
 Datenbank und Speicher überlasten.
 
-**Urteil**: **EXPOSED** — `ThrottleMiddleware` oder Per-IP-/Per-API-Key-Rate-Limiting
+**Urteil**: **EXPOSED** — `ThrottleMiddleware` oder Rate-Limiting pro IP bzw. pro API-Schlüssel
 am Schreibendpunkt anwenden.
 
 ---
@@ -324,17 +324,17 @@ Geschäftskennzahl.
 | # | Schwachstelle | Urteil |
 |---|---------------|---------|
 | V-01 | Keine Authentifizierung am Schreibendpunkt | EXPOSED |
-| V-02 | Statistik-Endpunkte weltweit lesbar | EXPOSED |
+| V-02 | Statistik-Endpunkte öffentlich lesbar | EXPOSED |
 | V-03 | `user_id` nicht verifiziert (Identitätsfälschung) | EXPOSED |
 | V-04 | `occurred_at` vom Benutzer angegeben (Rück-/Zukunftsdatierung) | EXPOSED |
 | V-05 | `json_extract()`-Pfadkonkatenation | PARTIALLY BLOCKED |
-| V-06 | `event_type` keine Allowlist / Längenbegrenzung | EXPOSED |
+| V-06 | `event_type` ohne Allowlist / Längenbegrenzung | EXPOSED |
 | V-07 | SQL-Injection über Datumsbereich-Parameter | BLOCKED |
 | V-08 | Keine Größenbegrenzung für `properties`-JSON-Blob | EXPOSED |
 | V-09 | Kein Rate-Limiting bei POST /events | EXPOSED |
 | V-10 | Unique-User-Anzahl gibt DAU-Kennzahlen preis | EXPOSED |
 
-**Kritische Korrekturen vor der Produktion**:
+**Kritische Korrekturen vor dem Produktionseinsatz**:
 1. **V-01 / V-02 / V-10** — Authentifizierung (API-Schlüssel oder JWT) für Schreib- und Statistik-Endpunkte hinzufügen
 2. **V-03** — `user_id` aus verifizierter Identität ableiten, nicht aus dem Request-Body
 3. **V-04** — Validieren, dass `occurred_at` in einem akzeptablen Zeitfenster liegt
@@ -348,6 +348,6 @@ Geschäftskennzahl.
 ## Verwandte Anleitungen
 
 - [`event-sourcing.md`](event-sourcing.md) — unveränderliches Event-Log-Muster
-- [`api-usage-metering.md`](api-usage-metering.md) — gemessene API mit Kontingentdurchsetzung
+- [`api-usage-metering.md`](api-usage-metering.md) — API mit Nutzungsmessung und Kontingentdurchsetzung
 - [`quota-management.md`](quota-management.md) — Pro-Ressource-Kontingent mit QuotaWindow
 - [`cursor-pagination.md`](cursor-pagination.md) — effiziente Paginierung für hochvolumige Event-Feeds

@@ -1,6 +1,6 @@
 # Datenbankendpunkt hinzufügen
 
-Diese Anleitung zeigt, wie man einen Endpunkt hinzufügt, der eine Datenbank liest und beschreibt, und dabei dem Domain-Layer-Pattern von NENE2 folgt.
+Diese Anleitung zeigt, wie Sie nach dem Domain-Layer-Pattern von NENE2 einen Endpunkt hinzufügen, der aus einer Datenbank liest und in sie schreibt.
 
 **Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung mit einer registrierten Route. Falls nicht, beginnen Sie mit [Eine Route hinzufügen](./add-custom-route.md).
 
@@ -26,7 +26,7 @@ Das ist die gleiche Trennung wie in FastAPI mit einer Service-Schicht oder in No
 
 ## Beispiel: eine `Product`-Ressource
 
-Wir werden `GET /products/{id}` als konkretes Beispiel aufbauen.
+Als konkretes Beispiel erstellen wir `GET /products/{id}`.
 
 ### 1 — Die Domain-Entität definieren
 
@@ -49,7 +49,7 @@ final readonly class Product
 }
 ```
 
-`readonly` bedeutet, dass Eigenschaften einmal im Konstruktor gesetzt werden und sich nicht ändern können — äquivalent zu einem gefrorenen Objekt in JavaScript oder einer Dataclass mit `frozen=True` in Python.
+`readonly` bedeutet, dass Eigenschaften einmal im Konstruktor gesetzt werden und sich nicht ändern können — vergleichbar mit einem eingefrorenen Objekt in JavaScript oder einer Dataclass mit `frozen=True` in Python.
 
 ### 2 — Das Repository-Interface definieren
 
@@ -92,7 +92,7 @@ final readonly class GetProductByIdUseCase
 }
 ```
 
-Der Use Case weiß nichts über HTTP oder SQL. Er empfängt ein Repository und ruft es auf. Das macht es einfach, ohne Datenbank zu testen.
+Der Use Case weiß nichts über HTTP oder SQL. Er erhält ein Repository und ruft es auf. Dadurch lässt er sich leicht ohne Datenbank testen.
 
 ### 4 — Das Repository mit PDO implementieren
 
@@ -274,7 +274,7 @@ manuell eingespielt werden. Zwei gängige Muster:
 
 ### Muster A — `composer db:init`-Skript (empfohlen)
 
-`database/schema.sql` erstellen:
+Erstellen Sie `database/schema.sql`:
 
 ```sql
 CREATE TABLE IF NOT EXISTS products (
@@ -284,7 +284,7 @@ CREATE TABLE IF NOT EXISTS products (
 );
 ```
 
-Skript in `composer.json` eintragen:
+Tragen Sie ein Skript in `composer.json` ein:
 
 ```json
 {
@@ -294,7 +294,7 @@ Skript in `composer.json` eintragen:
 }
 ```
 
-Einmalig vor dem Serverstart ausführen:
+Führen Sie es einmalig vor dem Serverstart aus:
 
 ```bash
 DB_NAME=./myapp.db composer db:init
@@ -302,7 +302,7 @@ DB_NAME=./myapp.db composer db:init
 
 ### Muster B — Auto-Initialisierung im Front-Controller
 
-Für kleine Projekte: Dateiexistenz in `public_html/index.php` prüfen:
+Lassen Sie in kleinen Projekten `public_html/index.php` prüfen, ob die Datenbankdatei existiert, bevor die Anwendung erstellt wird:
 
 ```php
 // Schema beim ersten Start automatisch einspielen.
@@ -320,6 +320,6 @@ if ($dbFile !== ':memory:' && !file_exists($dbFile)) {
 
 ## Nächste Schritte
 
-- OpenAPI-Dokumentation für Ihren Endpoint hinzufügen: siehe `docs/development/endpoint-scaffold.md`
+- OpenAPI-Dokumentation für Ihren Endpunkt hinzufügen: siehe `docs/development/endpoint-scaffold.md`
 - Datenbankmigrationen hinzufügen: siehe `docs/development/test-database-strategy.md`
 - NENE2s eingebautes Note-Beispiel als Referenz ansehen: `src/Example/Note/`

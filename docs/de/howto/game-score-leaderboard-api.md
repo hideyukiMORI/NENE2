@@ -1,8 +1,8 @@
 # How-to: Game Score & Leaderboard API
 
-> **FT-Referenz**: FT259 (`NENE2-FT/scorelog`) — Game-Score-Einreichung mit Bulk-Insert (max 100, alles-oder-nichts), Pro-Spieler-Leaderboard mit `best_score`-Aggregation und `play_count`, Prävention negativer Punktzahlen, Paginierung, 20 Tests bestanden.
+> **FT-Referenz**: FT259 (`NENE2-FT/scorelog`) — Einreichen von Game-Scores mit Bulk-Insert (max. 100, Alles-oder-nichts), Leaderboard pro Spieler mit `best_score`-Aggregation und `play_count`, Prävention negativer Punktzahlen, Paginierung, 20 Tests bestanden.
 
-Diese Anleitung zeigt, wie ein Spielstand-System aufgebaut wird: individuelle Spielstände aufzeichnen, Ergebnisse bulk-importieren und sortierte Leaderboards pro Spiel berechnen.
+Diese Anleitung zeigt, wie ein System zur Punkteerfassung für Spiele aufgebaut wird: einzelne Punktzahlen aufzeichnen, Ergebnisse per Bulk-Import übernehmen und Leaderboards mit Rangfolge pro Spiel berechnen.
 
 ## Schema
 
@@ -27,12 +27,12 @@ CREATE INDEX idx_scores_played_at ON scores (played_at);
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
-| `POST` | `/scores` | Einen Spielstand einreichen |
-| `POST` | `/scores/bulk` | Bis zu 100 Spielstände bulk-einreichen |
-| `GET` | `/scores` | Spielstände auflisten (Filter + Paginierung) |
-| `GET` | `/scores/leaderboard` | Pro-Spieler-Leaderboard für ein Spiel |
-| `GET` | `/scores/{id}` | Einzelnen Spielstand abrufen |
-| `DELETE` | `/scores/{id}` | Spielstand löschen |
+| `POST` | `/scores` | Eine einzelne Punktzahl einreichen |
+| `POST` | `/scores/bulk` | Bis zu 100 Punktzahlen gesammelt einreichen |
+| `GET` | `/scores` | Punktzahlen auflisten (Filter + Paginierung) |
+| `GET` | `/scores/leaderboard` | Leaderboard pro Spieler für ein Spiel |
+| `GET` | `/scores/{id}` | Einzelne Punktzahl abrufen |
+| `DELETE` | `/scores/{id}` | Punktzahl löschen |
 
 ## Spielstand einreichen
 
@@ -56,7 +56,7 @@ POST /scores
 }
 ```
 
-Mehrere Spielstände pro Spieler pro Spiel sind erlaubt — jede Partie ist ein separater Eintrag.
+Mehrere Punktzahlen pro Spieler und Spiel sind erlaubt — jede Partie ist ein separater Eintrag.
 
 ### Validierung
 
@@ -137,7 +137,7 @@ POST /scores/bulk  {"scores": [...101 Einträge...]}
 → 422  // max 100 Einträge pro Bulk-Request
 ```
 
-**Alles-oder-nichts**: Alle Einträge validieren, bevor irgendwelche eingefügt werden. Eine DB-Transaktion für Atomarität verwenden.
+**Alles-oder-nichts**: Alle Einträge validieren, bevor auch nur einer eingefügt wird. Eine DB-Transaktion verwenden, um Atomarität sicherzustellen.
 
 ### Bulk-Implementierung
 
@@ -182,7 +182,7 @@ GET /scores/leaderboard?game=tetris
 }
 ```
 
-Jeder Spieler erscheint **einmal** — mit seinem **besten** (höchsten) Spielstand über alle Partien, plus `play_count`.
+Jeder Spieler erscheint **einmal** — mit seiner **besten** (höchsten) Punktzahl über alle Partien hinweg, dazu `play_count`.
 
 ### Top-N-Limit
 
@@ -212,7 +212,7 @@ ORDER BY best_score DESC
 LIMIT ?
 ```
 
-`RANK() OVER (ORDER BY MAX(score) DESC)` weist Spielern mit gleicher Punktzahl denselben Rang zu (Lücken bei nachfolgenden Rängen). Bei gewünschter lückenloser Rangfolge `DENSE_RANK()` verwenden.
+`RANK() OVER (ORDER BY MAX(score) DESC)` weist Spielern mit gleicher Punktzahl denselben Rang zu und lässt danach Lücken in der Rangfolge. Für eine lückenlose Rangfolge `DENSE_RANK()` verwenden.
 
 ---
 
@@ -221,7 +221,7 @@ LIMIT ?
 | Anti-Muster | Risiko |
 |---|---|
 | Negative Punktzahlen nur auf Anwendungsebene verhindern | `CHECK(score >= 0)`-DB-Constraint ist die letzte Absicherung; Anwendungsvalidierung kann umgangen werden |
-| Bulk-Einträge einzeln ohne Transaktion einfügen | Teilfehler lässt die Hälfte des Batches in der DB; unmöglich zu unterscheiden, was committet wurde und was nicht |
+| Bulk-Einträge einzeln ohne Transaktion einfügen | Ein Teilfehler hinterlässt einen Teil des Batches in der DB; unmöglich zu unterscheiden, was committet wurde und was nicht |
 | Bulk-Einträge innerhalb der Insert-Schleife validieren | Erste N Einträge werden eingefügt, bevor die Validierung fehlschlägt; Teildaten in DB |
 | `score = MAX(score)` ohne GROUP BY verwenden | Aggregiert die gesamte Tabelle ohne Spieler-Gruppierung; falsches Leaderboard-Ergebnis |
 | Alle Spieler im Leaderboard ohne LIMIT zurückgeben | Full-Table-Scan und Sortierung ohne Begrenzung; DoS-Risiko bei großen Score-Tabellen |

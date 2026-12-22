@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT235 (`NENE2-FT/reminderlog`) — API de rappels programmés
 
-Démontre une API de planification de rappels avec validation de datetime future tenant compte des fuseaux horaires, identification légère par utilisateur via en-tête, prévention IDOR via requêtes filtrées par propriétaire, et distinction 404/409 lors de l'annulation d'un rappel.
+Ce guide présente une API de planification de rappels avec validation de datetime future tenant compte des fuseaux horaires, identification légère de l'utilisateur à chaque requête via un en-tête, prévention IDOR via requêtes filtrées par propriétaire, et distinction 404/409 lors de l'annulation d'un rappel.
 
 ---
 
@@ -20,7 +20,7 @@ Toutes les routes nécessitent l'en-tête `X-User-Id`.
 
 ## Identification légère de l'utilisateur via en-tête
 
-Plutôt que Bearer JWT, cette API utilise un en-tête entier `X-User-Id` comme mécanisme d'authentification/identification minimal :
+Plutôt qu'un JWT Bearer, cette API utilise un en-tête `X-User-Id` contenant un entier comme mécanisme d'authentification/identification minimal :
 
 ```php
 $userId = V::userId($request->getHeaderLine('X-User-Id'));
@@ -50,17 +50,17 @@ public static function userId(string $header): ?int
 ```
 
 Propriétés clés :
-- `ctype_digit()` — immunisé aux ReDoS, rejette `0`, `-1`, `1.5`, `abc`, chaîne vide.
-- `strlen > 18` — garde de débordement avant le cast `(int)` (PHP_INT_MAX est à 19 chiffres).
-- `$id > 0` — rejette le zéro entier analysé.
+- `ctype_digit()` — immunisé contre les ReDoS ; rejette `-1`, `1.5`, `abc` et la chaîne vide.
+- `strlen > 18` — garde de débordement avant le cast `(int)` (PHP_INT_MAX compte 19 chiffres).
+- `$id > 0` — rejette la valeur zéro après conversion en entier.
 
-Pour la production, remplacer par une validation JWT ou de session. Le pattern `X-User-Id` est adapté aux services internes où la passerelle en amont a déjà authentifié l'utilisateur et transmet son ID.
+En production, remplacer ce mécanisme par une validation JWT ou de session. Le pattern `X-User-Id` est adapté aux services internes où la passerelle en amont a déjà authentifié l'utilisateur et transmet son ID.
 
 ---
 
 ## Validation de datetime future (tenant compte des fuseaux horaires)
 
-`remind_at` doit être un datetime ISO 8601 valide avec un décalage de fuseau horaire explicite **et** doit être strictement dans le futur par rapport à maintenant :
+`remind_at` doit être un datetime ISO 8601 valide avec un décalage de fuseau horaire explicite **et** doit être strictement dans le futur :
 
 ```php
 $now      = (new DateTimeImmutable())->format(DATE_ATOM);
@@ -74,7 +74,7 @@ if ($remindAt === null) {
 }
 ```
 
-`V::futureDatetime()` compose deux vérifications :
+`V::futureDatetime()` combine deux vérifications :
 
 ```php
 public static function futureDatetime(mixed $raw, string $now): ?string
@@ -141,7 +141,7 @@ public function findForUser(int $id, int $userId): ?Reminder
 
 Si le rappel appartient à un autre utilisateur, `findForUser()` retourne `null` — l'appelant
 reçoit `404 Not Found`, indiscernable de "le rappel n'existe pas". Retourner
-`403 Forbidden` confirmerait que l'ID existe, révélant des informations d'énumération.
+`403 Forbidden` confirmerait que l'ID existe, ce qui permettrait d'énumérer les ID.
 
 ---
 
@@ -182,13 +182,13 @@ public function cancel(int $id, int $userId): bool
 }
 ```
 
-`WHERE status = 'pending'` dans le UPDATE assure qu'une condition de course (deux requêtes d'annulation concurrentes) résulte en seulement une ligne mise à jour.
+`WHERE status = 'pending'` dans l'UPDATE garantit qu'en cas de condition de course (deux requêtes d'annulation concurrentes), une seule ligne est mise à jour.
 
 ---
 
 ## Validation des paramètres de requête (`?limit=` et `?status=`)
 
-`limit` utilise `V::queryInt()` qui distingue clé absente (utiliser la valeur par défaut) de valeur invalide (retourner 422) :
+`limit` utilise `V::queryInt()`, qui distingue une clé absente (utiliser la valeur par défaut) d'une valeur invalide (retourner 422) :
 
 ```php
 $limit = V::queryInt(
@@ -207,7 +207,7 @@ if ($limit === null) {
 }
 ```
 
-`?status=` utilise `V::enum()` pour valider contre le backed enum :
+`?status=` utilise `V::enum()` pour valider la valeur à l'aide du backed enum :
 
 ```php
 $status = V::enum($rawStatus, ReminderStatus::class);
@@ -241,7 +241,7 @@ CREATE INDEX idx_reminders_user   ON reminders (user_id, id);
 CREATE INDEX idx_reminders_status ON reminders (status, id);
 ```
 
-`remind_at` est stocké comme la chaîne ISO 8601 originale avec le décalage de fuseau horaire du soumetteur
+`remind_at` est stocké comme la chaîne ISO 8601 originale avec le décalage de fuseau horaire de l'auteur de la requête
 (ex. `2026-06-01T09:00:00+09:00`). La DB ne normalise pas en UTC — l'application est responsable de la comparaison correcte (voir `V::futureDatetime()`).
 
 Deux index :

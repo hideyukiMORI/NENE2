@@ -1,6 +1,6 @@
 # How-to: ISO 8601-Datumszeit mit Zeitzone validieren
 
-Das Akzeptieren von benutzerkontrollierten Datums-/Zeit-Strings erfordert sorgfältige Validierung. Diese Anleitung behandelt die zwei wichtigsten Fallstricke: **PHP, das ungültige Zeitzonen-Offsets stillschweigend akzeptiert**, und **String-Vergleich, der über verschiedene Zeitzonen-Offsets hinweg fehlschlägt**.
+Das Akzeptieren von benutzerkontrollierten Datums-/Zeit-Strings erfordert sorgfältige Validierung. Diese Anleitung behandelt die zwei wichtigsten Fallstricke: **PHP akzeptiert ungültige Zeitzonen-Offsets stillschweigend**, und **String-Vergleiche liefern bei unterschiedlichen Zeitzonen-Offsets falsche Ergebnisse**.
 
 ---
 
@@ -10,7 +10,7 @@ Das Akzeptieren von benutzerkontrollierten Datums-/Zeit-Strings erfordert sorgf�
 V::isoDatetime(mixed $raw): ?string
 ```
 
-Validiert einen Datums-/Zeit-String im `±HH:MM`-Offset-Format:
+Validiert einen Datums-/Zeit-String mit `±HH:MM`-Offset:
 
 ```
 ✅ 2024-01-15T12:30:00+09:00   (JST)
@@ -80,7 +80,7 @@ $dt->format(DATE_ATOM); // → '2024-01-15T12:30:00+09:00' ✓
 V::futureDatetime(mixed $raw, string $now): ?string
 ```
 
-Gibt den validierten String nur zurück, wenn die Datumszeit **strikt nach** `$now` liegt.
+Gibt den validierten String nur zurück, wenn der Zeitpunkt **strikt nach** `$now` liegt.
 
 ### Der kritische Fehler: String-Vergleich schlägt über Zeitzonen fehl
 
@@ -167,7 +167,7 @@ private function handleCreate(ServerRequestInterface $request): ResponseInterfac
 
 ## Zeitzonenerhaltung
 
-`remind_at` (oder jede vom Benutzer eingereichte Datumszeit) genau wie validiert speichern — nicht nach UTC konvertieren.
+`remind_at` (oder jeden anderen vom Benutzer übermittelten Zeitstempel) genau so speichern, wie er validiert wurde — nicht nach UTC konvertieren.
 
 ```php
 // ✅ Den validierten String unverändert speichern
@@ -178,13 +178,13 @@ private function handleCreate(ServerRequestInterface $request): ResponseInterfac
 $reminder->remindAt  // → '2026-06-15T09:00:00+09:00'
 ```
 
-Dies respektiert die Absicht des Benutzers und vermeidet implizite Zeitzonenkonvertierung. Wenn die Anwendung UTC-Normalisierung für die SQL-Sortierung/-Vergleich benötigt, eine separate `remind_at_utc`-Spalte hinzufügen, die beim Schreiben berechnet wird.
+Dies respektiert die Absicht des Benutzers und vermeidet implizite Zeitzonenkonvertierung. Wenn die Anwendung für Sortierung oder Vergleiche in SQL eine UTC-Normalisierung benötigt, eine separate `remind_at_utc`-Spalte hinzufügen, die beim Schreiben berechnet wird.
 
 ---
 
 ## Validierte Eingaben → sicheres SQL
 
-Nach `V::isoDatetime()` / `V::futureDatetime()` ist der String sicher für die Einfügung über eine parametrisierte Abfrage. Niemals rohe Datums-/Zeit-Strings in SQL interpolieren.
+Nach `V::isoDatetime()` / `V::futureDatetime()` kann der String sicher über eine parametrisierte Abfrage eingefügt werden. Niemals rohe Datums-/Zeit-Strings in SQL interpolieren.
 
 ```php
 // ✅ Sicher — vorvalidiert, parametrisiert

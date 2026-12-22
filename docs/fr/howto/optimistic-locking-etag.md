@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT320 (`NENE2-FT/locklog`) — Versionnage de document avec en-tête ETag, If-Match requis pour les mutations (428), rejet d'ETag périmé (412), prévention des mises à jour perdues, 15 tests / 30 assertions PASS.
 
-Ce guide montre comment implémenter le contrôle de concurrence optimiste avec les ETags HTTP, en prévenant les mises à jour perdues sans verrouillage pessimiste en DB.
+Ce guide montre comment implémenter le contrôle de concurrence optimiste avec les ETags HTTP, pour prévenir les mises à jour perdues sans recourir à un verrouillage pessimiste en DB.
 
 ## Schéma
 
@@ -44,7 +44,7 @@ GET /documents/1
 {"id": 1, "title": "Hello", "version": 1}
 ```
 
-Le client stocke l'ETag et l'envoie en `If-Match` lors de la prochaine mutation.
+Le client stocke l'ETag et le renvoie dans l'en-tête `If-Match` lors de la prochaine mutation.
 
 ## PUT — Verrou optimiste
 
@@ -142,34 +142,34 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-02 — Omission de If-Match pour forcer une écriture inconditionnelle 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie un PUT sans en-tête `If-Match`, espérant que le serveur accepte les écritures inconditionnelles.
-**Résultat** : BLOCKED — `If-Match` manquant retourne 428 Precondition Required. L'endpoint rejette toutes les écritures sans jeton de verrou.
+**Résultat** : BLOCKED — Un en-tête `If-Match` manquant retourne 428 Precondition Required. L'endpoint rejette toutes les écritures sans jeton de verrou.
 
 ---
 
 ### ATK-03 — Wildcard If-Match: * pour contourner la vérification de version 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `If-Match: *` pour écraser inconditionnellement, ignorant la concurrence.
-**Résultat** : BLOCKED — Le wildcard est accepté par design (correspond à toute version existante) mais le document doit exister (404 sinon). C'est conforme à la spec HTTP : `*` signifie "existe" ; acceptable pour les opérations admin. Pour les mutations utilisateur, restreindre le wildcard aux rôles admin.
+**Résultat** : BLOCKED — Le wildcard est accepté par conception (correspond à toute version existante) mais le document doit exister (404 sinon). C'est conforme à la spec HTTP : `*` signifie "existe" ; acceptable pour les opérations admin. Pour les mutations utilisateur, restreindre le wildcard aux rôles admin.
 
 ---
 
 ### ATK-04 — Condition de course — Écritures concurrentes avec le même ETag 🚫 BLOCKED
 
 **Attaque** : Deux clients envoient simultanément un PUT avec `"v1"`. Les deux passent la vérification ETag avant que l'un ou l'autre ne mette à jour.
-**Résultat** : BLOCKED — L'UPDATE en DB utilise `WHERE version = $expectedVersion`. La seconde écriture trouve la version déjà incrémentée et met à jour 0 lignes → retourne 412. Atomique au niveau DB.
+**Résultat** : BLOCKED — L'UPDATE en DB utilise `WHERE version = $expectedVersion`. La seconde écriture trouve la version déjà incrémentée et ne met à jour aucune ligne, puis retourne 412. Atomique au niveau DB.
 
 ---
 
 ### ATK-05 — Injection de valeur ETag arbitraire 🚫 BLOCKED
 
-**Attaque** : L'attaquant envoie `If-Match: "v999999"` pour un document en version 1, espérant que le serveur saute la validation.
+**Attaque** : L'attaquant envoie `If-Match: "v999999"` pour un document en version 1, en espérant que le serveur n'effectue pas la validation.
 **Résultat** : BLOCKED — L'ETag est comparé avec la chaîne `"v{version}"` stockée. `"v999999" ≠ "v1"` → 412.
 
 ---
 
 ### ATK-06 — Injection d'en-tête via If-Match 🚫 BLOCKED
 
-**Attaque** : L'attaquant envoie `If-Match: "v1"\r\nX-Admin: true` pour injecter des en-têtes de réponse.
+**Attaque** : L'attaquant envoie `If-Match: "v1"\r\nX-Admin: true` pour injecter un en-tête de requête supplémentaire.
 **Résultat** : BLOCKED — L'analyse des en-têtes PSR-7 supprime les CR/LF des valeurs d'en-tête. L'en-tête injecté n'atteint jamais la couche applicative.
 
 ---
@@ -184,27 +184,27 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-08 — Version négative dans ETag 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `If-Match: "v-1"` ou `If-Match: "v0"`.
-**Résultat** : BLOCKED — La version commence à 1 et ne fait qu'incrémenter. `"v-1"` et `"v0"` ne correspondent jamais à une version stockée.
+**Résultat** : BLOCKED — La version commence à 1 et ne fait que s'incrémenter. `"v-1"` et `"v0"` ne correspondent jamais à une version stockée.
 
 ---
 
 ### ATK-09 — Replay du précédent ETag réussi 🚫 BLOCKED
 
 **Attaque** : Après une mise à jour réussie (`v1→v2`), l'attaquant rejoue `If-Match: "v2"` pour faire une autre mise à jour.
-**Résultat** : SAFE — C'est un comportement valide — l'attaquant a un jeton courant. Le problème est qu'un tiers ne devrait pas pouvoir utiliser le jeton d'un autre utilisateur. L'autorisation (vérification de propriété) est le garde ; ETag ne prévient que les collisions concurrentes.
+**Résultat** : SAFE — C'est un comportement valide — l'attaquant a un jeton courant. Le problème est qu'un tiers ne devrait pas pouvoir utiliser le jeton d'un autre utilisateur. L'autorisation (vérification de propriété) est le garde-fou ; l'ETag ne prévient que les collisions concurrentes.
 
 ---
 
 ### ATK-10 — Dépassement du compteur de version 🚫 BLOCKED
 
 **Attaque** : Forcer le compteur de version à déborder en faisant des millions de mises à jour.
-**Résultat** : BLOCKED — Les entiers PHP sont en 64 bits (max ~9,2 × 10^18). Atteindre le dépassement est infaisable en pratique. Le rate limiting protège contre les boucles de mise à jour rapide.
+**Résultat** : BLOCKED — Les entiers PHP sont en 64 bits (max ~9,2 × 10^18). Atteindre le dépassement est infaisable en pratique. Le rate limiting protège contre les boucles de mises à jour rapides.
 
 ---
 
 ### ATK-11 — Usurpation d'ETag dans la réponse 🚫 BLOCKED
 
-**Attaque** : L'attaquant crée une requête pour que le serveur retourne un `ETag: "v999"` usurpé, faisant croire aux autres clients que le document est en version 999.
+**Attaque** : L'attaquant forge une requête pour que le serveur retourne un `ETag: "v999"` usurpé, faisant croire aux autres clients que le document est en version 999.
 **Résultat** : BLOCKED — L'ETag est toujours calculé depuis `$doc['version']` en DB. Aucune entrée utilisateur n'affecte l'ETag retourné.
 
 ---
@@ -223,7 +223,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | ATK-01 | Brute force d'ETag | ✅ SAFE (séquentiel, voir note) |
 | ATK-02 | Omission de If-Match | 🚫 BLOCKED |
 | ATK-03 | Contournement wildcard If-Match | 🚫 BLOCKED |
-| ATK-04 | Course d'écriture concurrente | 🚫 BLOCKED |
+| ATK-04 | Condition de course entre écritures concurrentes | 🚫 BLOCKED |
 | ATK-05 | ETag arbitraire injecté | 🚫 BLOCKED |
 | ATK-06 | Injection d'en-tête via If-Match | 🚫 BLOCKED |
 | ATK-07 | Suppression avec ETag périmé | 🚫 BLOCKED |
@@ -233,7 +233,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | ATK-11 | Usurpation d'ETag dans la réponse | 🚫 BLOCKED |
 | ATK-12 | DELETE sans If-Match | 🚫 BLOCKED |
 
-**10 BLOCKED, 2 SAFE, 0 EXPOSED** — Pas de résultats critiques.
+**10 BLOCKED, 2 SAFE, 0 EXPOSED** — Aucune vulnérabilité critique.
 
 ---
 
@@ -241,8 +241,8 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 | Anti-pattern | Risque |
 |---|---|
-| Autoriser PUT/DELETE sans If-Match | Toute écriture sans jeton de verrou cause des mises à jour perdues |
-| Retourner 200 sur ETag périmé (écrasement silencieux) | Mise à jour perdue : dernier qui écrit gagne, éditions concurrentes silencieusement ignorées |
-| Utiliser ETag mutable (ex. horodatage `Last-Modified`) | Un décalage d'horloge cause des 412 intempestifs ou de fausses correspondances |
+| Autoriser PUT/DELETE sans If-Match | Toute écriture sans jeton de verrou peut causer des mises à jour perdues |
+| Retourner 200 sur ETag périmé (écrasement silencieux) | Mise à jour perdue : le dernier à écrire l'emporte, les modifications concurrentes sont perdues silencieusement |
+| Utiliser un ETag basé sur un horodatage (ex. une valeur `Last-Modified`) | Un décalage d'horloge cause des 412 intempestifs ou de fausses correspondances |
 | Ne pas supporter le wildcard `*` de If-Match | Casse les outils admin et la conformité RFC 7232 |
-| Pas de vérification de version au niveau DB dans la clause WHERE | La vérification applicative passe mais une écriture DB concurrente passe à travers |
+| Pas de vérification de version au niveau DB dans la clause WHERE | La vérification applicative réussit, mais une écriture DB concurrente s'intercale |

@@ -1,6 +1,6 @@
 # How-to: Punktkonto-API
 
-> **FT-Referenz**: FT300 (`NENE2-FT/pointlog`) — Punktkonto-API: earn/spend/adjust/expire-Transaktionen, Saldo-Tracking, Überziehungsschutz (CHECK balance_after >= 0), nur Admin-Anpassung, reference_id-Idempotenz, MAX_EARN=10000 / MAX_ADJUST=100000 Obergrenzen, ATK-01~12 alle BLOCKED, 30 Tests / 66 Assertions PASS.
+> **FT-Referenz**: FT300 (`NENE2-FT/pointlog`) — Punktekonto-API: earn/spend/adjust/expire-Transaktionen, Saldo-Tracking, Überziehungsschutz (CHECK balance_after >= 0), Anpassung nur durch Admins, reference_id-Idempotenz, MAX_EARN=10000 / MAX_ADJUST=100000 Obergrenzen, ATK-01 bis ATK-12 alle BLOCKED, 30 Tests / 66 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Loyalitätspunkte-Konto erstellt wird, bei dem Benutzer Punkte verdienen und ausgeben, Admins Salden anpassen und Reference-IDs Doppeltransaktionen verhindern.
 
@@ -32,7 +32,7 @@ CREATE TABLE point_transactions (
 ```
 
 Drei CHECK-Constraints als Defense-in-Depth:
-- `amount > 0` — keine Null- oder negativen Transaktionen auf DB-Ebene
+- `amount > 0` — keine Transaktionen mit einem Betrag von 0 oder weniger auf DB-Ebene
 - `balance_after >= 0` — Saldo kann im Speicher nie negativ werden
 - `type IN (...)` — nur bekannte Transaktionstypen akzeptiert
 
@@ -70,7 +70,7 @@ if ($actorId === null) {
 }
 ```
 
-Benutzerübergreifender Zugriff wird dann für earn/spend geprüft:
+Benutzerübergreifender Zugriff wird dann für Saldo-, Historien-, Earn- und Spend-Anfragen geprüft:
 
 ```php
 $targetUserId = (int) $this->routeParam($request, 'userId');
@@ -90,7 +90,7 @@ if ($amount === null || $amount <= 0) {
 }
 ```
 
-`is_int()` lehnt ab:
+Die Prüfungen `is_int()` und `$amount <= 0` lehnen ab:
 - Floats: `10.5` — abgelehnt (422)
 - Strings: `"100"` — abgelehnt (422)
 - Booleans: `true` — abgelehnt (422)
@@ -113,7 +113,7 @@ if ($amount > self::MAX_EARN_PER_TRANSACTION) {
 }
 ```
 
-Earn ist pro Transaktion auf 10.000 begrenzt. Admin-Adjust ist auf 100.000 begrenzt (höher, da es sich um eine privilegierte Korrekturoperation handelt).
+Gutschriften (earn) sind pro Transaktion auf 10.000 begrenzt. Admin-Anpassungen (adjust) sind auf 100.000 begrenzt (höher, da es sich um eine privilegierte Korrekturoperation handelt).
 
 ## Überziehungsschutz
 
@@ -148,7 +148,7 @@ private function handleAdjust(ServerRequestInterface $request): ResponseInterfac
 }
 ```
 
-Adjust prüft `isAdmin()` **vor** der Prüfung des Zielbenutzers — ein Nicht-Admin erhält sofort 403, unabhängig vom Ziel. Das `adjust_type`-Feld (`'add'`-Standard / `'subtract'`) ermöglicht Admins, sowohl Punkte zu gewähren als auch abzuziehen, ohne separate Endpunkte zu benötigen.
+Der Adjust-Handler prüft `isAdmin()` **vor** der Prüfung des Zielbenutzers — ein Nicht-Admin erhält sofort 403, unabhängig vom Ziel. Das `adjust_type`-Feld (`'add'`-Standard / `'subtract'`) ermöglicht Admins, sowohl Punkte zu gewähren als auch abzuziehen, ohne separate Endpunkte zu benötigen.
 
 ## reference_id-Idempotenz
 
@@ -182,7 +182,7 @@ public function getBalance(int $userId): int
 }
 ```
 
-Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. Den aktuellen Saldo zu erhalten ist eine einzelne `ORDER BY id DESC LIMIT 1`-Abfrage — keine SUM-Aggregation benötigt.
+Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. Für den aktuellen Saldo genügt eine einzelne `ORDER BY id DESC LIMIT 1`-Abfrage — keine SUM-Aggregation nötig.
 
 ---
 
@@ -218,14 +218,14 @@ Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. D
 
 ### ATK-05 — Null-Betrags-Transaktion 🚫 BLOCKED
 
-**Angriff**: `POST /users/2/points/earn` mit `amount: 0` und separat `amount: 0` zum Ausgeben.
+**Angriff**: `POST /users/2/points/earn` mit `amount: 0` sowie eine separate Spend-Anfrage mit `amount: 0`.
 **Ergebnis**: BLOCKED — Beide geben 422 zurück (`amount <= 0`). Keine Null-Transaktionen erstellt.
 
 ---
 
 ### ATK-06 — Überziehungsausgabe 🚫 BLOCKED
 
-**Angriff**: 100 Punkte verdienen, dann versuchen 101 auszugeben.
+**Angriff**: 100 Punkte verdienen, dann versuchen, 101 auszugeben.
 **Ergebnis**: BLOCKED — `$balance (100) < $amount (101)` → 422 mit `insufficient points`. Saldo bleibt 100. DB `CHECK (balance_after >= 0)` bietet zusätzliche Absicherung.
 
 ---
@@ -253,7 +253,7 @@ Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. D
 
 ### ATK-10 — Doppelabzug via reference_id-Wiederverwendung 🚫 BLOCKED
 
-**Angriff**: 300 Punkte mit `reference_id: "redemption-777"` ausgeben, dann wiederholen.
+**Angriff**: Bei einem Saldo von 1000 Punkten 300 davon mit `reference_id: "redemption-777"` ausgeben, dann die Anfrage wiederholen.
 **Ergebnis**: BLOCKED — Zweiter Aufruf gibt die ursprüngliche Ausgabe-Transaktion zurück (200). Saldo bleibt 700 (nicht 400).
 
 ---
@@ -261,7 +261,7 @@ Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. D
 ### ATK-11 — SQL-Injection in reference_id 🚫 BLOCKED
 
 **Angriff**: `reference_id: "' OR '1'='1' --"` in einer Earn-Anfrage.
-**Ergebnis**: BLOCKED — Parametrisierte Abfragen speichern den Injection-String wörtlich. Saldo ist 100, nicht korrumpiert. `reference_id` in der Antwort entspricht exakt dem injizierten String (als Daten gespeichert, nicht als SQL interpretiert).
+**Ergebnis**: BLOCKED — Parametrisierte Abfragen speichern den Injection-String wörtlich. Der Saldo beträgt wie erwartet 100 und ist nicht verfälscht. `reference_id` in der Antwort entspricht exakt dem injizierten String (als Daten gespeichert, nicht als SQL interpretiert).
 
 ---
 
@@ -277,11 +277,11 @@ Die `balance_after`-Spalte in jeder Transaktion speichert den laufenden Saldo. D
 | ID | Angriff | Ergebnis |
 |----|--------|--------|
 | ATK-01 | Nicht-authentifizierter Saldo-Zugriff | 🚫 BLOCKED |
-| ATK-02 | Benutzerübergreifendes Saldo-Spähen | 🚫 BLOCKED |
-| ATK-03 | Selbst-Gewährung an anderen Benutzer | 🚫 BLOCKED |
+| ATK-02 | Ausspähen des Saldos eines anderen Benutzers | 🚫 BLOCKED |
+| ATK-03 | Punktevergabe an einen anderen Benutzer | 🚫 BLOCKED |
 | ATK-04 | Negativer Betrag beim Verdienen | 🚫 BLOCKED |
 | ATK-05 | Null-Betrags-Transaktion | 🚫 BLOCKED |
-| ATK-06 | Überziehungsausgabe | 🚫 BLOCKED |
+| ATK-06 | Ausgabe über den Saldo hinaus | 🚫 BLOCKED |
 | ATK-07 | Normaler Benutzer führt Anpassung durch | 🚫 BLOCKED |
 | ATK-08 | Übermäßiger Earn-Betrag (>MAX) | 🚫 BLOCKED |
 | ATK-09 | Doppelgutschrift via reference_id | 🚫 BLOCKED |
@@ -299,12 +299,12 @@ Keine kritischen Befunde. Auth-Kette (401→403), Betragsvalidierung (is_int + >
 | Anti-Muster | Risiko |
 |---|---|
 | Kein `X-User-Id`-Check (Authentifizierung übersprungen) | Nicht-authentifizierter Zugriff auf alle Salden und Transaktionen |
-| Benutzerübergreifendes Verdienen ohne Admin-Check | Jeder Benutzer verdient Punkte auf dem Konto eines anderen Benutzers |
-| `$amount > 0` ohne `is_int()` | Float `10.5` besteht; Bruchteile von Punkten korrumpieren die Konto-Integrität |
-| Kein MAX_EARN-Cap | Angreifer verdient INT_MAX Punkte in einer Anfrage |
+| Benutzerübergreifendes Verdienen ohne Admin-Check | Jeder Benutzer kann dem Konto eines beliebigen anderen Benutzers Punkte gutschreiben |
+| `$amount > 0` ohne `is_int()` | Float `10.5` besteht; Bruchteile von Punkten beeinträchtigen die Integrität des Punktekontos |
+| Keine MAX_EARN-Obergrenze | Angreifer verdient INT_MAX Punkte in einer Anfrage |
 | Kein Überziehungscheck vor Ausgabe | Saldo wird negativ; DB CHECK ist letztes Mittel, nicht primärer Schutz |
 | Keine `reference_id`-Idempotenz | Netzwerk-Wiederholung verdoppelt Gutschriften oder Abbuchungen |
-| Geteilter `reference_id`-Raum für alle Benutzer | `order-1` von Benutzer A blockiert Benutzer B bei Verwendung derselben Referenz |
+| Geteilter `reference_id`-Raum für alle Benutzer | `order-1` von Benutzer A hindert Benutzer B daran, dieselbe Referenz zu verwenden |
 | `getBalance()` via SUM-Aggregation bei großen Tabellen | Vollständiger Tabellen-Scan pro Anfrage; stattdessen die laufende Summe in `balance_after` verwenden |
-| Admin-Adjust ohne Rollenprüfung zuerst | Nicht-Admin sendet große Anpassung; Rolle vor jeder Geschäftslogik prüfen |
-| Bei Duplikat 200 ohne denselben Transaktions-Body zurückgeben | Client kann Idempotenz nicht verifizieren; muss ursprüngliche Transaktion zurückgeben |
+| Admin-Anpassung ohne vorherige Rollenprüfung | Nicht-Admin sendet große Anpassung; Rolle vor jeder Geschäftslogik prüfen |
+| Bei einem Duplikat 200 ohne die ursprüngliche Transaktion im Body zurückgeben | Client kann die Idempotenz nicht verifizieren; der Server muss die ursprüngliche Transaktion zurückgeben |

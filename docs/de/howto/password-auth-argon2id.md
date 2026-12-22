@@ -1,6 +1,6 @@
 # How-to: Passwort-Authentifizierung mit Argon2id
 
-> **FT-Referenz**: FT331 (`NENE2-FT/pwdlog`) — Benutzerregistrierung und Login mit Argon2id-Passwort-Hashing, Passwort/Hash niemals in Antworten exponiert, Benutzer-Enumerations-Prävention (gleiche 401 für falsches Passwort und unbekannte E-Mail), Rehash bei Algorithmus-Migration, 14 Tests / 40 Assertions PASS.
+> **FT-Referenz**: FT331 (`NENE2-FT/pwdlog`) — Benutzerregistrierung und Login mit Argon2id-Passwort-Hashing, Passwort/Hash niemals in Antworten offengelegt, Benutzer-Enumerations-Prävention (gleiche 401 für falsches Passwort und unbekannte E-Mail), Rehash bei Algorithmus-Migration, 14 Tests / 40 Assertions PASS.
 
 Diese Anleitung zeigt, wie sichere passwortbasierte Authentifizierung aufgebaut wird: Passwörter sicher mit Argon2id speichern, Anmeldedaten niemals in Antworten preisgeben und verhindern, dass Angreifer registrierte E-Mail-Adressen aufzählen.
 
@@ -76,7 +76,7 @@ POST /login  {"email": "ghost@example.com", "password": "any"}
 → 401  {"type": ".../invalid-credentials", "detail": "Invalid email or password"}
 ```
 
-**Beide Fälle geben dieselbe 401 mit identischer `detail`-Meldung zurück.** Die Rückgabe von 404 für unbekannte E-Mail würde Angreifern ermöglichen, die Benutzerdatenbank zu sondieren.
+**Beide Fälle geben dieselbe 401 mit identischer `detail`-Meldung zurück.** Die Rückgabe von 404 für eine unbekannte E-Mail-Adresse würde es Angreifern ermöglichen, die Benutzerdatenbank zu sondieren.
 
 ```php
 // Test: gleicher detail-String
@@ -118,7 +118,7 @@ if ($row === null || !password_verify($plaintext, $row['password_hash'])) {
 
 ### Algorithmische Migrations-Rehash
 
-Beim Upgrade von bcrypt auf Argon2id beim erfolgreichen Login erneut hashen:
+Beim Umstieg von bcrypt auf Argon2id das Passwort nach erfolgreichem Login neu hashen:
 
 ```php
 if (password_needs_rehash($row['password_hash'], PASSWORD_ARGON2ID)) {
@@ -127,7 +127,7 @@ if (password_needs_rehash($row['password_hash'], PASSWORD_ARGON2ID)) {
 }
 ```
 
-Benutzer werden bei ihrer nächsten Anmeldung still auf den stärkeren Algorithmus migriert — kein erzwungenes Passwort-Reset erforderlich.
+Benutzer werden bei ihrer nächsten Anmeldung unbemerkt auf den stärkeren Algorithmus migriert — kein erzwungenes Passwort-Reset erforderlich.
 
 ### Niemals Anmeldedaten zurückgeben
 
@@ -151,7 +151,7 @@ private function toPublic(array $user): array
 | 404 für unbekannte E-Mail beim Login zurückgeben | Benutzer-Enumeration: Angreifer entdeckt, welche E-Mails registriert sind |
 | Unterschiedliche `detail`-Meldung für falsches Passwort vs. unbekannte E-Mail zurückgeben | Verrät, welche Bedingung fehlgeschlagen ist |
 | Passwort als MD5 oder SHA-1 speichern | Rainbow-Table-Angriff knackt alle Passwörter innerhalb von Stunden |
-| Passwort als bcrypt speichern ohne Migrationspfad | Kann nicht auf stärkeren Algorithmus upgraden ohne erzwungenes Reset |
+| Passwort als bcrypt speichern ohne Migrationspfad | Ein Umstieg auf einen stärkeren Algorithmus ist ohne erzwungenes Reset nicht möglich |
 | `password_hash` in einer Antwort zurückgeben | Hash kann für Offline-Brute-Force verwendet werden |
 | `password_needs_rehash()` beim Login überspringen | Alte schwache Hashes bleiben für immer bestehen, auch nach Algorithmus-Upgrade |
 | `===` für Hash-Vergleich verwenden | Timing-Angriff verrät Hash-Bytes; immer `password_verify()` verwenden |

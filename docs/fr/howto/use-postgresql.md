@@ -1,10 +1,10 @@
 # Comment utiliser PostgreSQL
 
-Le `PdoConnectionFactory` de NENE2 supporte l'adaptateur `pgsql` nativement. Ce guide couvre les étapes de configuration et les patterns spécifiques à PostgreSQL qui diffèrent des valeurs par défaut de MySQL et SQLite.
+Le `PdoConnectionFactory` de NENE2 prend en charge nativement l'adaptateur `pgsql`. Ce guide couvre les étapes de configuration et les patterns spécifiques à PostgreSQL qui diffèrent des valeurs par défaut de MySQL et SQLite.
 
 ## Configuration Docker Compose
 
-Ajouter un service `postgres` et définir les variables d'environnement pour le service `app` :
+Ajouter un service utilisant l'image `postgres` et définir les variables d'environnement pour le service `app` :
 
 ```yaml
 # compose.yaml
@@ -37,7 +37,7 @@ services:
 
 ## Dockerfile — extension pdo_pgsql
 
-L'extension `pdo_pgsql` n'est pas activée par défaut dans l'image de base `php:8.4-cli`. L'ajouter à votre `Dockerfile` :
+L'extension `pdo_pgsql` n'est pas activée par défaut dans l'image de base `php:8.4-cli`. Ajoutez-la à votre `Dockerfile` :
 
 ```dockerfile
 FROM php:8.4-cli
@@ -52,7 +52,7 @@ WORKDIR /var/www/html
 
 ## Configuration des migrations Phinx
 
-Omettre `charset` de la configuration d'environnement Phinx lors de l'utilisation de `pgsql` — PostgreSQL n'utilise pas cette clé :
+Omettre `charset` de la configuration d'environnement Phinx lorsque vous utilisez `pgsql` — PostgreSQL n'utilise pas cette clé :
 
 ```php
 // phinx.php
@@ -80,9 +80,9 @@ Phinx mappe ses types de colonnes vers les types PostgreSQL automatiquement. Map
 ## Obtenir l'ID après INSERT — utiliser RETURNING id
 
 `DatabaseQueryExecutorInterface::lastInsertId()` retourne `0` sur PostgreSQL parce que
-`PDO::lastInsertId()` nécessite un argument de nom de séquence que NENE2 ne suit pas.
+`PDO::lastInsertId()` exige en argument un nom de séquence, que NENE2 ne conserve pas.
 
-Utiliser `fetchOne()` avec `RETURNING id` dans votre SQL INSERT pour récupérer la clé primaire générée
+Utiliser `fetchOne()` avec `RETURNING id` dans votre requête INSERT pour récupérer la clé primaire générée
 en un seul aller-retour :
 
 ```php
@@ -94,7 +94,7 @@ $row = $this->executor->fetchOne(
 $id = (int) ($row['id'] ?? 0);
 ```
 
-`RETURNING id` est du SQL PostgreSQL standard et est également supporté par SQLite ≥ 3.35 (2021). Il n'est **pas** supporté par MySQL/MariaDB — gardez vos implémentations de repository spécifiques à la DB si vous devez cibler les deux.
+`RETURNING id` fait partie de la syntaxe standard de PostgreSQL et est également pris en charge par SQLite ≥ 3.35 (2021). Il n'est **pas** pris en charge par MySQL/MariaDB — gardez des implémentations de repository propres à chaque base de données si vous devez cibler à la fois PostgreSQL et MySQL/MariaDB.
 
 ### Pourquoi pas lastInsertId() ?
 
@@ -103,7 +103,7 @@ Les séquences PostgreSQL sont nommées `{table}_{colonne}_seq` par défaut (ex.
 
 ## Réinitialiser les données de test entre les tests
 
-L'isolation des tests nécessite de réinitialiser la table entre chaque cas de test. Le SQL correct diffère selon l'adaptateur :
+L'isolation des tests nécessite de réinitialiser la table entre les cas de test. Le SQL correct diffère selon l'adaptateur :
 
 ```php
 protected function setUp(): void
@@ -120,7 +120,7 @@ protected function setUp(): void
 }
 ```
 
-`TRUNCATE … RESTART IDENTITY CASCADE` est spécifique à PostgreSQL. `RESTART IDENTITY` réinitialise la séquence pour que le prochain insert retourne `id = 1`, gardant les assertions de test déterministes.
+`TRUNCATE … RESTART IDENTITY CASCADE` est spécifique à PostgreSQL. `RESTART IDENTITY` réinitialise la séquence pour que la prochaine insertion retourne `id = 1`, ce qui garde les assertions de test déterministes.
 `CASCADE` tronque les tables dépendantes dans la même instruction.
 
 ## Encodage de caractères — DB_CHARSET est ignoré pour pgsql
@@ -128,7 +128,7 @@ protected function setUp(): void
 Le DSN `pgsql` n'inclut pas de paramètre `charset`. `DB_CHARSET` / `DatabaseConfig::charset`
 est silencieusement ignoré pour l'adaptateur `pgsql` — seul l'adaptateur `mysql` l'utilise dans le DSN.
 
-PostgreSQL détermine l'encodage client depuis `server_encoding` au moment de la connexion. Les bases de données créées avec la locale par défaut utilisent **UTF-8**, ce qui est presque toujours ce que vous voulez.
+PostgreSQL détermine l'encodage client à partir de `server_encoding` au moment de la connexion. Les bases de données créées avec la locale par défaut utilisent **UTF-8**, ce qui est presque toujours ce que vous voulez.
 
 Pour forcer un encodage spécifique, utiliser `DATABASE_URL` avec le paramètre `options` :
 
@@ -136,5 +136,5 @@ Pour forcer un encodage spécifique, utiliser `DATABASE_URL` avec le paramètre 
 DATABASE_URL=pgsql://myapp:secret@db:5432/myapp?options=--client_encoding%3DUTF8
 ```
 
-Ou émettre une commande `SET` après l'établissement de la connexion (non possible directement via
+Ou émettre une commande `SET` après l'établissement de la connexion (impossible directement via
 `PdoDatabaseQueryExecutor` — vous auriez besoin d'une factory de connexion personnalisée).

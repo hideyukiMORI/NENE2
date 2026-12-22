@@ -1,12 +1,12 @@
 # How-to: Spiel-Bestenliste & Ranking-API
 
-Diese Anleitung demonstriert den Aufbau einer Bestenlisten-API, bei der Spieler Punktzahlen pro Spiel einreichen und das System persönliche Bestleistungen verfolgt und gerankte Bestenlisten erstellt.
+Diese Anleitung demonstriert den Aufbau einer Bestenlisten-API, bei der Spieler Punktzahlen pro Spiel einreichen und das System persönliche Bestleistungen verfolgt und nach Rang sortierte Bestenlisten erstellt.
 
 ## Übersicht des Musters
 
 - Spieler reichen Punktzahlen über `POST /scores` ein (identifiziert durch den `X-User-Id`-Header).
 - Jede Einreichung wird gespeichert; die persönliche Bestleistung (höchste je erzielte Punktzahl) wird zurückgegeben.
-- `GET /leaderboard?game=<name>` gibt die Top-N-Spieler nach ihrer persönlichen Bestleistung gerankt zurück.
+- `GET /leaderboard?game=<name>` gibt die Top-N-Spieler sortiert nach ihrer persönlichen Bestleistung zurück.
 - `GET /scores/{userId}?game=<name>` listet alle rohen Punktzahlen für einen bestimmten Spieler auf.
 - Spiele sind vollständig isoliert — Punktzahlen in "tetris" beeinflussen niemals "snake".
 
@@ -54,7 +54,7 @@ Der Handler gibt die persönliche Bestleistung zusammen mit der Bestätigung zur
 
 ## Bestenlisten-Abfrage
 
-Beste Punktzahl pro Benutzer, absteigend sortiert, mit in PHP hinzugefügtem Rang:
+Beste Punktzahl pro Benutzer, absteigend sortiert; der Rang wird in PHP ergänzt:
 
 ```php
 public function leaderboard(string $game, int $limit): array
@@ -103,7 +103,7 @@ Antwort:
 
 String-Punktzahlen (`"100"`) werden mit 422 abgelehnt, da `is_int()` für Strings false zurückgibt, auch wenn der Wert numerisch ist.
 
-Null ist eine gültige Punktzahl — nützlich für Spiele, bei denen ein Spieler möglicherweise gar keine Punkte erzielt.
+0 ist eine gültige Punktzahl — nützlich für Spiele, bei denen ein Spieler möglicherweise gar keine Punkte erzielt.
 
 ## Routen
 
@@ -115,7 +115,7 @@ GET    /scores/{userId}     Alle Punktzahlen eines Spielers (?game= erforderlich
 
 ## Spielisolation
 
-Die `game`-Spalte fungiert als Namespace. Immer `WHERE game = :game` in jede Abfrage aufnehmen. Ein Spieler, der in "tetris" Punkte erzielt, erscheint niemals auf der "snake"-Bestenliste.
+Die `game`-Spalte fungiert als Namespace. Immer `WHERE game = :game` in jede Abfrage aufnehmen. Ein Spieler, der nur in "tetris" Punktzahlen hat, erscheint niemals auf der "snake"-Bestenliste.
 
 ## Weitere Informationen
 

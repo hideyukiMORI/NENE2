@@ -1,13 +1,13 @@
 # How-to : Gestion de check-out / check-in d'actifs
 
-Démontre le suivi exclusif de possession d'actifs avec un journal d'audit en ajout seul.
+Montre comment suivre la possession exclusive d'actifs avec un journal d'audit en ajout seul.
 Field trial : FT194 (`../NENE2-FT/assetlog/`).
 
 ---
 
 ## Résumé du pattern
 
-| Préoccupation | Approche |
+| Aspect | Approche |
 |---|---|
 | Possession exclusive | `holder_id INTEGER` — NULL = disponible, non-null = détenu |
 | Conflit de check-out | 409 si `holder_id IS NOT NULL` avant la mise à jour |
@@ -25,7 +25,7 @@ Field trial : FT194 (`../NENE2-FT/assetlog/`).
 |---|---|---|---|
 | `POST` | `/assets` | `X-Admin-Key` | Créer un actif |
 | `GET` | `/assets` | — | Lister tous les actifs |
-| `GET` | `/assets/{id}` | — | Obtenir un actif unique |
+| `GET` | `/assets/{id}` | — | Obtenir un actif |
 | `POST` | `/assets/{id}/checkout` | `X-User-Id` | Check-out d'un actif |
 | `POST` | `/assets/{id}/checkin` | `X-User-Id` | Check-in d'un actif |
 | `GET` | `/assets/{id}/history` | — | Historique d'audit |
@@ -74,7 +74,7 @@ public function checkout(int $assetId, int $userId): string
 }
 ```
 
-La garde `WHERE holder_id IS NULL` empêche le double check-out même sous des requêtes concurrentes
+La garde `WHERE holder_id IS NULL` empêche le double check-out même en cas de requêtes concurrentes
 (SQLite sérialise les écritures ; MySQL/PgSQL ont besoin d'une transaction ou de `SELECT FOR UPDATE`).
 
 ---
@@ -128,7 +128,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-`ctype_digit()` est O(n) et sûr contre les ReDoS. Le plafond de longueur empêche le débordement d'entier.
+`ctype_digit()` s'exécute en O(n) et ne présente pas de risque de ReDoS. Le plafond de longueur empêche le débordement d'entier.
 
 ---
 
@@ -148,5 +148,5 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 - `AppFactory::create(?PDO, ?string)` accepte SQLite en mémoire pour les tests unitaires.
 - `withParsedBody($body)` doit être appelé sur les requêtes de test — Nyholm PSR-7 n'analyse pas automatiquement le JSON.
-- Les assertions de liste/get publiques vérifient que la clé `holder_id` est absente (`assertArrayNotHasKey`).
+- Les assertions sur les réponses publiques (liste et détail) vérifient que la clé `holder_id` est absente (`assertArrayNotHasKey`).
 - Test de cycle de vie : check-out → conflit → check-in → re-check-out par un utilisateur différent.

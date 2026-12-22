@@ -1,6 +1,6 @@
 # How-to: Rollenbasierte Zugriffskontrolle (RBAC)
 
-Implementierung rollenbasierter Zugriffskontrolle mit JWT-Claims und `BearerTokenMiddleware`.
+Diese Anleitung zeigt, wie rollenbasierte Zugriffskontrolle mit JWT-Claims und `BearerTokenMiddleware` implementiert wird.
 
 ---
 
@@ -36,7 +36,7 @@ if ($actualRole !== Role::Admin) {
 | Rolle in JWT-Claims | Keine DB-Abfrage pro Anfrage | Rollenänderungen werden erst nach Token-Ablauf wirksam |
 | DB-Lookup pro Anfrage | Sofortige Rollenänderungen | Zusätzliche Abfrage bei jeder authentifizierten Anfrage |
 
-Für die meisten Anwendungen ist der JWT-Ansatz angemessen. Für hochsicherheitskritische Kontexte (Medizin, Finanzen, Admin-Privilegien-Widerruf) eine DB-Abfrage bei sensiblen Operationen hinzufügen.
+Für die meisten Anwendungen ist der JWT-Ansatz angemessen. Für Kontexte mit hohen Sicherheitsanforderungen (Medizin, Finanzen, Entzug von Admin-Rechten) eine DB-Abfrage bei sensiblen Operationen hinzufügen.
 
 ```php
 // Login — Rolle in Claims einbetten
@@ -165,7 +165,7 @@ private function deletePost(ServerRequestInterface $request): ResponseInterface
 
 ## `BearerTokenMiddleware` unterscheidet nicht nach HTTP-Methode
 
-`BearerTokenMiddleware` verwendet den Request-Pfad, nicht die HTTP-Methode, um zu entscheiden, ob Authentifizierung erforderlich ist. Wenn `GET /posts` (öffentlich) und `POST /posts` (auth-erforderlich) denselben Pfad teilen, `/posts` von der Middleware ausschließen und das Token manuell im Handler verifizieren:
+`BearerTokenMiddleware` verwendet den Request-Pfad, nicht die HTTP-Methode, um zu entscheiden, ob Authentifizierung erforderlich ist. Wenn `GET /posts` (öffentlich) und `POST /posts` (Authentifizierung erforderlich) denselben Pfad teilen, `/posts` von der Middleware ausschließen und das Token manuell im Handler verifizieren:
 
 ```php
 // Middleware: /posts vollständig ausschließen (deckt sowohl GET als auch POST ab)
@@ -175,7 +175,7 @@ $auth = new BearerTokenMiddleware($problems, $verifier, excludedPaths: ['/auth/l
 // Für POST /posts (Pfad /posts) — ausgeschlossen → Handler muss requireAuth() manuell aufrufen.
 ```
 
-Der `requireAuth()`-Helfer oben behandelt dies transparent: er liest `nene2.auth.claims` aus dem Middleware-Attribut, wenn vorhanden, und fällt auf das direkte Parsen des `Authorization`-Headers zurück, wenn nicht.
+Der `requireAuth()`-Helfer oben behandelt dies transparent: Er liest das von der Middleware gesetzte Request-Attribut `nene2.auth.claims`, falls vorhanden, und parst andernfalls direkt den `Authorization`-Header.
 
 **Alternative**: Unterschiedliche Pfad-Präfixe verwenden, um die Mehrdeutigkeit vollständig zu vermeiden:
 - `GET /public/posts` — keine Auth
@@ -185,7 +185,7 @@ Der `requireAuth()`-Helfer oben behandelt dies transparent: er liest `nene2.auth
 
 ## `Role`-Enum-Muster
 
-Ein backed Enum für typsicheres Rollen-Handling verwenden:
+Ein Backed Enum für den typsicheren Umgang mit Rollen verwenden:
 
 ```php
 enum Role: string
@@ -225,10 +225,10 @@ return $this->json->createEmpty(204);
 
 ## Code-Review-Checkliste
 
-- [ ] `role`-Claim wird mit `Role::tryFrom()` dekodiert (nicht `Role::from()` — wirft bei unbekannten Werten)
-- [ ] 403 wird für unzureichende Berechtigungen zurückgegeben, 401 für nicht-authentifiziert (nicht beide als 401)
+- [ ] `role`-Claim wird mit `Role::tryFrom()` dekodiert (nicht mit `Role::from()`, das bei unbekannten Werten eine Exception wirft)
+- [ ] 403 wird für unzureichende Berechtigungen zurückgegeben, 401 für nicht authentifizierte Anfragen (nicht 401 für beide Fälle)
 - [ ] `requireRole()` ruft auch `requireAuth()` auf — keine doppelten Auth-Prüfungen nötig
-- [ ] `BearerTokenMiddleware`-Ausschluss wird verstanden: ausgeschlossene Pfade erhalten das Claims-Attribut nicht
+- [ ] Der Pfadausschluss in `BearerTokenMiddleware` ist verstanden: Ausgeschlossene Pfade erhalten das Claims-Attribut nicht
 - [ ] Handler auf ausgeschlossenen Pfaden rufen `requireAuth()` mit manueller Token-Verifizierung auf
 - [ ] 204-Antworten verwenden `createEmpty(204)`, nicht `create(null, 204)`
 - [ ] JWT-Rollen-Caching ist verstanden: Rollenänderungen werden erst nach Token-Ablauf wirksam

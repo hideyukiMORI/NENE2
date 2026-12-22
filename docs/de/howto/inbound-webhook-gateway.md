@@ -1,8 +1,8 @@
 # How-to: Inbound-Webhook-Gateway
 
-> **FT-Referenz**: FT317 (`NENE2-FT/inboundlog`) — Inbound-Webhook-Gateway mit HMAC-SHA256-Signaturverifizierung pro Quelle, Idempotenz via event_id-Deduplizierung, Secret wird niemals in Antworten exponiert, 17 Tests / 18 Assertions PASS.
+> **FT-Referenz**: FT317 (`NENE2-FT/inboundlog`) — Inbound-Webhook-Gateway mit HMAC-SHA256-Signaturverifizierung pro Quelle, Idempotenz via event_id-Deduplizierung, Secret wird niemals in Antworten preisgegeben, 17 Tests / 18 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Multi-Source-Inbound-Webhook-Empfänger gebaut wird, der die Authentizität von Anfragen vor der Verarbeitung validiert.
+Diese Anleitung zeigt, wie ein Inbound-Webhook-Empfänger für mehrere Quellen aufgebaut wird, der die Authentizität von Anfragen vor der Verarbeitung validiert.
 
 ## Schema
 
@@ -102,7 +102,7 @@ POST /sources/1/receive  {"event_type": "x"}  → 422
 
 ## Doppeltes Event — Idempotenz
 
-Anbieter-Wiederholungsversuche sind üblich — `event_id`-Deduplizierung verhindert Doppelverarbeitung:
+Wiederholungsversuche der Anbieter kommen häufig vor — die `event_id`-Deduplizierung verhindert eine doppelte Verarbeitung:
 
 ```php
 // Erste Zustellung
@@ -135,8 +135,8 @@ GET /events/9999
 
 | Anti-Muster | Risiko |
 |---|---|
-| `secret` in der Quellantwort zurückgeben | Gibt den Signierschlüssel an jeden Client weiter, der die API-Antwort lesen kann |
-| `===` statt `hash_equals()` für Signatur verwenden | Timing-Angriff enthüllt HMAC Byte für Byte |
-| Kein `event_id`-Dedup | Anbieter-Wiederholungsversuche verursachen Doppelverarbeitung (doppelte Belastungen, doppelte E-Mails) |
-| Signatur nach JSON-Parsing verifizieren | Angreifer kann Body so konstruieren, dass er JSON-Parsing besteht, aber an der HMAC-Prüfung scheitert; immer zuerst rohe Bytes verifizieren |
-| Ein einzelnes globales Secret für alle Quellen | Kompromittierung einer Integration exponiert alle |
+| `secret` in der Antwort zu einer Quelle zurückgeben | Gibt den Signierschlüssel an jeden Client weiter, der die API-Antwort lesen kann |
+| `===` statt `hash_equals()` für die Signatur verwenden | Ein Timing-Angriff enthüllt den HMAC Byte für Byte |
+| Keine `event_id`-Deduplizierung | Wiederholungsversuche der Anbieter verursachen eine doppelte Verarbeitung (doppelte Belastungen, doppelte E-Mails) |
+| Signatur nach JSON-Parsing verifizieren | Nicht authentifizierte Eingaben erreichen den JSON-Parser; immer zuerst die rohen Bytes verifizieren |
+| Ein einzelnes globales Secret für alle Quellen | Die Kompromittierung einer einzigen Integration gefährdet alle |

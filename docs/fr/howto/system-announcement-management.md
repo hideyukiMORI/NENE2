@@ -1,16 +1,16 @@
 # Comment construire la gestion des annonces système
 
-> **Pattern prouvé par FT190 announcelog** — Annonces système basées sur le temps avec authentification par clé admin, rejet par utilisateur, et ordonnancement par priorité. 38 tests / 93 assertions PASS.
+> **Pattern validé par FT190 announcelog** — Annonces système basées sur le temps avec authentification par clé admin, masquage par utilisateur et tri par priorité. 38 tests / 93 assertions PASS.
 
 ---
 
 ## Ce que ce guide couvre
 
-Une API d'annonces système pour diffuser des avis de maintenance, mises à jour de fonctionnalités, et alertes :
+Une API d'annonces système pour diffuser des avis de maintenance, des mises à jour de fonctionnalités et des alertes :
 
-1. **Créer/Mettre à jour/Supprimer** — opérations réservées à l'admin via comparaison de clé en temps constant
-2. **Lister les actives** — filtré par `starts_at` / `ends_at` en UTC
-3. **Rejeter** — opt-out par utilisateur persisté comme UPSERT idempotent
+1. **Créer/Mettre à jour/Supprimer** — opérations réservées à l'admin, protégées par une comparaison de clé en temps constant
+2. **Lister les actives** — filtrage par `starts_at` / `ends_at`, comparés en UTC
+3. **Masquer** — opt-out par utilisateur, persisté par un UPSERT idempotent
 
 ---
 
@@ -37,7 +37,7 @@ CREATE TABLE announcement_dismissals (
 );
 ```
 
-`UNIQUE(user_id, announcement_id)` permet le rejet idempotent. `starts_at` / `ends_at` sont des chaînes ISO 8601 — la comparaison lexicographique fonctionne correctement pour les datetimes UTC.
+`UNIQUE(user_id, announcement_id)` permet un masquage idempotent. `starts_at` / `ends_at` sont des chaînes ISO 8601 — la comparaison lexicographique fonctionne correctement pour les datetimes UTC.
 
 ---
 
@@ -49,7 +49,7 @@ CREATE TABLE announcement_dismissals (
 | `PUT` | `/announcements/{id}` | `X-Admin-Key` | Mettre à jour une annonce (200) |
 | `DELETE` | `/announcements/{id}` | `X-Admin-Key` | Supprimer une annonce (200) |
 | `GET` | `/announcements` | `X-User-Id` optionnel | Lister les annonces actuellement actives |
-| `POST` | `/announcements/{id}/dismiss` | `X-User-Id` | Rejeter pour cet utilisateur (200) |
+| `POST` | `/announcements/{id}/dismiss` | `X-User-Id` | Masquer pour cet utilisateur (200) |
 
 ---
 
@@ -70,7 +70,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-**Pourquoi pas `===` :** La comparaison de chaîne court-circuite à la première non-concordance. Un attaquant peut mesurer les différences de timing pour trouver des correspondances de préfixe partiel, puis faire du brute-force caractère par caractère. `hash_equals()` prend un temps constant quelle que soit la position de la non-concordance.
+**Pourquoi pas `===` :** La comparaison de chaînes s'arrête à la première différence. Un attaquant peut mesurer les différences de timing pour découvrir des préfixes corrects, puis deviner la clé par force brute, caractère par caractère. `hash_equals()` prend un temps constant quelle que soit la position de la non-concordance.
 
 **Fail-closed :** Une configuration `adminKey` vide retourne toujours `false` — il n'y a pas de mode "admin ouvert" accidentel.
 
@@ -87,7 +87,7 @@ WHERE starts_at <= :now AND ends_at > :now
 ORDER BY priority DESC, id DESC
 ```
 
-Les chaînes ISO 8601 en UTC se trient lexicographiquement de manière correcte — `'2025-06-01T...' > '2025-05-01T...'`. Toujours utiliser UTC dans la base de données.
+Les chaînes ISO 8601 en UTC se trient correctement par ordre lexicographique — `'2025-06-01T...' > '2025-05-01T...'`. Toujours utiliser UTC dans la base de données.
 
 `ends_at > :now` (strictement supérieur à) signifie qu'une annonce expire précisément à `ends_at`, pas une seconde après.
 
@@ -102,7 +102,7 @@ VALUES (:user_id, :announcement_id, :now)
 ON CONFLICT(user_id, announcement_id) DO NOTHING
 ```
 
-Un utilisateur appelant `POST /announcements/5/dismiss` deux fois est sûr — le second appel réussit silencieusement. Le client n'a jamais besoin de vérifier d'abord.
+Appeler `POST /announcements/5/dismiss` deux fois est sans risque — le second appel réussit silencieusement. Le client n'a jamais besoin de vérifier au préalable.
 
 ---
 
@@ -141,13 +141,13 @@ Une annonce avec `ends_at <= starts_at` n'est jamais visible, pas même juste ap
 
 ## Conception des réponses
 
-| Scénario | Statut | Body |
+| Scénario | Statut | Corps |
 |---|---|---|
 | Création réussie | 201 | `{announcement: {id, title, body, starts_at, ends_at, priority}}` |
 | Mise à jour réussie | 200 | `{announcement: {...}}` |
 | Suppression réussie | 200 | `{deleted: true}` |
 | Lister les actives | 200 | `{data: [...], total: N}` |
-| Rejeter | 200 | `{dismissed: true}` |
+| Masquer | 200 | `{dismissed: true}` |
 | Clé admin manquante/incorrecte | 401 | `{error: "Admin key required."}` |
 | Non trouvé | 404 | `{error: "Announcement not found."}` |
 | Validation échouée | 422 | `{error: "..."}` |

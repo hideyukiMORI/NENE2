@@ -76,7 +76,7 @@ POST /login  {"email": "fantome@example.com", "password": "n'importe"}
 → 401  {"type": ".../invalid-credentials", "detail": "Invalid email or password"}
 ```
 
-**Les deux cas retournent le même 401 avec le message `detail` identique.** Retourner 404 pour un email inconnu permettrait aux attaquants de sonder la base de données utilisateurs.
+**Les deux cas retournent le même 401 avec un message `detail` identique.** Retourner 404 pour un email inconnu permettrait aux attaquants de sonder la base de données utilisateurs.
 
 ```php
 // Test : même chaîne detail
@@ -127,7 +127,7 @@ if (password_needs_rehash($row['password_hash'], PASSWORD_ARGON2ID)) {
 }
 ```
 
-Les utilisateurs sont silencieusement migrés vers l'algorithme plus fort la prochaine fois qu'ils se connectent — pas de réinitialisation de mot de passe forcée requise.
+Les utilisateurs sont silencieusement migrés vers l'algorithme plus fort la prochaine fois qu'ils se connectent — sans réinitialisation forcée du mot de passe.
 
 ### Ne jamais retourner les credentials
 

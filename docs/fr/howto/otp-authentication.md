@@ -1,6 +1,6 @@
 # How-to : Système d'authentification OTP
 
-> **Référence FT** : FT290 (`NENE2-FT/otplog`) — Authentification OTP : code numérique à 6 chiffres avec stockage du hash SHA-256, blocage par brute force (3 tentatives → 10 min), TTL de l'OTP (5 min), prévention de l'attaque par replay via `used_at`, token de session avec SHA-256 + révocation, prévention de l'énumération d'utilisateurs via endpoint toujours-202, ATK-01~12 PASS, 35 tests / 44 assertions PASS.
+> **Référence FT** : FT290 (`NENE2-FT/otplog`) — Authentification OTP : code numérique à 6 chiffres avec stockage du hash SHA-256, blocage contre le brute force (3 tentatives → 10 min), TTL de l'OTP (5 min), prévention de l'attaque par replay via `used_at`, token de session avec SHA-256 + révocation, prévention de l'énumération d'utilisateurs via un endpoint de demande qui répond toujours 202, ATK-01 à ATK-12 PASS, 35 tests / 44 assertions PASS.
 
 Ce guide montre comment créer un système d'authentification OTP (One-Time Password) sans mot de passe où les utilisateurs reçoivent un code à 6 chiffres et l'échangent contre un token de session.
 
@@ -38,7 +38,7 @@ CREATE TABLE otp_sessions (
 
 Points de conception clés :
 - `code_hash` stocke le SHA-256 de l'OTP, jamais le code brut.
-- `attempt_count` + `locked_until` implémentent le blocage par brute force par ligne OTP.
+- `attempt_count` + `locked_until` implémentent le blocage contre le brute force pour chaque ligne OTP.
 - `used_at` prévient les attaques par replay (l'OTP ne peut être utilisé qu'une seule fois).
 - `session_token_hash` stocke le SHA-256 du token de session ; `UNIQUE` prévient les collisions.
 - `revoked_at` permet la déconnexion explicite sans supprimer la ligne.
@@ -65,7 +65,7 @@ $codeHash = hash('sha256', $rawCode);
 $this->repository->createOtp($userId, $codeHash, $now);
 ```
 
-`str_pad` garantit les zéros de début (ex. `random_int(0, 999999)` retournant `42` → `'000042'`). Le code brut est envoyé par email à l'utilisateur ; seul le hash est stocké. `random_int()` est cryptographiquement sûr.
+`str_pad` complète les nombres courts avec des zéros en tête (ex. `random_int(0, 999999)` retournant `42` → `'000042'`). Le code brut est envoyé par email à l'utilisateur ; seul le hash est stocké. `random_int()` est cryptographiquement sûr.
 
 ## Prévention de l'énumération d'utilisateurs — Toujours 202
 
@@ -78,7 +78,7 @@ return $this->responseFactory->create([
 ], 202);
 ```
 
-Que l'email existe ou non, la réponse est toujours `202 Accepted`. Un attaquant ne peut pas distinguer "le compte existe" de "le compte n'existe pas."
+Que l'email existe ou non, la réponse est toujours `202 Accepted`. Un attaquant ne peut pas distinguer "le compte existe" de "le compte n'existe pas".
 
 ## Création automatique d'utilisateur à la première demande
 
@@ -124,7 +124,7 @@ if (!hash_equals((string) $otp['code_hash'], $codeHash)) {
 }
 ```
 
-L'ordre des vérifications est important : blocage → expiration → utilisé → code. Incrémenter `attempt_count` uniquement sur un code erroné — pas lors du blocage ou de l'expiration.
+L'ordre des vérifications est important : blocage → expiration → utilisé → code. N'incrémenter `attempt_count` qu'en cas de code erroné — pas en cas de blocage ou d'expiration.
 
 ## Blocage par brute force
 
@@ -147,7 +147,7 @@ public function incrementAttempt(int $otpId, string $now): void
 }
 ```
 
-Après `MAX_ATTEMPTS` (3) codes erronés, `locked_until` est défini 10 minutes dans le futur. La vérification de blocage se produit avant toute comparaison de code, donc les tentatives pendant le blocage ne réinitialisent pas le minuteur.
+Après `MAX_ATTEMPTS` (3) codes erronés, `locked_until` est fixé à 10 minutes plus tard. La vérification de blocage a lieu avant toute comparaison de code, donc les tentatives pendant le blocage ne réinitialisent pas le minuteur.
 
 ## Dernier OTP uniquement — Nouvelle demande remplace l'ancienne
 
@@ -161,7 +161,7 @@ public function findLatestOtpForUser(int $userId): ?array
 }
 ```
 
-Plusieurs demandes d'OTP créent plusieurs lignes, mais seule la dernière est utilisée pour la vérification. Les anciens OTPs sont de fait invalidés — les soumettre retourne 401.
+Plusieurs demandes d'OTP créent plusieurs lignes, mais seule la dernière est utilisée pour la vérification. Les anciens OTP sont de fait invalidés — les soumettre retourne 401.
 
 ## Token de session — SHA-256 + Révocation
 
@@ -177,7 +177,7 @@ return $this->responseFactory->create([
 ], 200);
 ```
 
-Seul le hash SHA-256 est stocké. Si la DB est compromise, les tokens bruts ne sont jamais exposés.
+Seul le hash SHA-256 est stocké. Même si la DB est compromise, les tokens bruts ne sont pas exposés.
 
 ## Extraction du token Bearer
 
@@ -192,7 +192,7 @@ private function extractBearerToken(ServerRequestInterface $request): string
 }
 ```
 
-Une chaîne vide après `Bearer ` (ex. `Authorization: Bearer `) est traitée comme manquante — retourne 401.
+Une chaîne vide après `Bearer ` (ex. `Authorization: Bearer `) est traitée comme un token manquant et retourne 401.
 
 ## Déconnexion — Succès silencieux
 
@@ -214,7 +214,7 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 ### ATK-01 — Brute force OTP 🚫 BLOCKED
 
 **Attaque** : Essayer toutes les combinaisons `000000`–`999999` séquentiellement.
-**Résultat** : BLOCKED — après `MAX_ATTEMPTS` (3) codes erronés, `locked_until` est défini 10 minutes dans le futur. Les tentatives suivantes retournent 429 jusqu'à l'expiration du blocage.
+**Résultat** : BLOCKED — après `MAX_ATTEMPTS` (3) codes erronés, `locked_until` est fixé à 10 minutes plus tard. Les tentatives suivantes retournent 429 jusqu'à l'expiration du blocage.
 
 ---
 
@@ -228,7 +228,7 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 ### ATK-03 — Énumération d'utilisateurs via /otp/request 🚫 BLOCKED
 
 **Attaque** : Sonder `/otp/request` avec des emails connus et inconnus pour découvrir quels comptes existent.
-**Résultat** : BLOCKED — les emails existants et non existants retournent toujours `202 Accepted` avec des corps de réponse identiques.
+**Résultat** : BLOCKED — les demandes portant sur des emails enregistrés ou non retournent toujours `202 Accepted` avec des corps de réponse identiques.
 
 ---
 
@@ -242,13 +242,13 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 ### ATK-05 — Injection SQL dans le champ email 🚫 BLOCKED
 
 **Attaque** : Soumettre `'; DROP TABLE users; --` comme email.
-**Résultat** : BLOCKED — `filter_var($email, FILTER_VALIDATE_EMAIL)` rejette les chaînes d'injection comme format email invalide avant toute requête DB. Toutes les requêtes utilisent des instructions paramétrées.
+**Résultat** : BLOCKED — `filter_var($email, FILTER_VALIDATE_EMAIL)` rejette les chaînes d'injection en tant qu'adresses email invalides avant toute requête DB. Toutes les requêtes sont paramétrées.
 
 ---
 
 ### ATK-06 — Code à 5 chiffres (trop court) 🚫 BLOCKED
 
-**Attaque** : Soumettre un code de 5 caractères pour contourner la vérification de format OTP.
+**Attaque** : Soumettre un code à 5 chiffres pour contourner la vérification de format OTP.
 **Résultat** : BLOCKED — `/^\d{6}$/` exige exactement 6 chiffres. Retourne 422.
 
 ---
@@ -269,7 +269,7 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 
 ### ATK-09 — Devinette de token aléatoire 🚫 BLOCKED
 
-**Attaque** : Soumettre une chaîne hex de 64 caractères aléatoires comme token Bearer.
+**Attaque** : Soumettre une chaîne hexadécimale aléatoire de 64 caractères comme token Bearer.
 **Résultat** : BLOCKED — le hash SHA-256 du token aléatoire ne correspond à aucun `session_token_hash`. Retourne 401. L'espace des tokens est de 2^256.
 
 ---
@@ -284,14 +284,14 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 ### ATK-11 — Code alphabétique (non numérique) 🚫 BLOCKED
 
 **Attaque** : Soumettre `abcdef` comme code OTP.
-**Résultat** : BLOCKED — `/^\d{6}$/` exige uniquement des chiffres décimaux. Retourne 422 avant toute interaction DB.
+**Résultat** : BLOCKED — `/^\d{6}$/` n'accepte que des chiffres décimaux. Retourne 422 avant toute interaction DB.
 
 ---
 
 ### ATK-12 — Nouvelle demande d'OTP invalide l'ancien code 🚫 BLOCKED (par conception)
 
 **Attaque** : Obtenir un OTP valide, laisser la victime en demander un nouveau, puis soumettre le code original.
-**Résultat** : BLOCKED — `findLatestOtpForUser()` récupère uniquement `ORDER BY id DESC LIMIT 1`. L'ancien OTP est supplanté ; le soumettre retourne 401 (mauvais hash de code pour le dernier OTP).
+**Résultat** : BLOCKED — `findLatestOtpForUser()` récupère uniquement la dernière ligne (`ORDER BY id DESC LIMIT 1`). L'ancien OTP est remplacé ; le soumettre retourne 401 (mauvais hash de code pour le dernier OTP).
 
 ---
 
@@ -302,18 +302,18 @@ La déconnexion retourne toujours 200 — elle ne révèle pas si le token étai
 | ATK-01 | Brute force OTP | 🚫 BLOCKED |
 | ATK-02 | Attaque par replay (OTP utilisé) | 🚫 BLOCKED |
 | ATK-03 | Énumération d'utilisateurs via /otp/request | 🚫 BLOCKED |
-| ATK-04 | Vérification utilisateur inexistant | 🚫 BLOCKED |
+| ATK-04 | Vérification pour un utilisateur inexistant | 🚫 BLOCKED |
 | ATK-05 | Injection SQL dans email | 🚫 BLOCKED |
 | ATK-06 | Code à 5 chiffres (trop court) | 🚫 BLOCKED |
 | ATK-07 | Code à 7 chiffres (trop long) | 🚫 BLOCKED |
 | ATK-08 | Réutilisation de session après déconnexion | 🚫 BLOCKED |
-| ATK-09 | Devinette de token aléatoire | 🚫 BLOCKED |
+| ATK-09 | Tentative de deviner un token au hasard | 🚫 BLOCKED |
 | ATK-10 | Token Bearer vide | 🚫 BLOCKED |
 | ATK-11 | Code alphabétique | 🚫 BLOCKED |
 | ATK-12 | Ancien OTP invalidé par nouvelle demande | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Le stockage basé sur le hash, le blocage par brute force, la protection anti-replay `used_at`, la validation de format et la prévention de l'énumération par une réponse toujours 202 couvrent tous les vecteurs d'attaque OTP critiques.
+Le stockage basé sur le hash, le blocage contre le brute force, la protection anti-replay `used_at`, la validation de format et la prévention de l'énumération par une réponse toujours 202 couvrent tous les vecteurs d'attaque OTP critiques.
 
 ---
 
@@ -321,14 +321,14 @@ Le stockage basé sur le hash, le blocage par brute force, la protection anti-re
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker le code OTP brut en DB | La compromission DB expose tous les OTPs actifs ; toujours les hacher avec SHA-256 |
-| Pas de blocage par brute force | Un OTP à 6 chiffres a 10^6 combinaisons — brute-forçable en secondes sans blocage |
+| Stocker le code OTP brut en DB | Une compromission de la DB expose tous les OTP actifs ; toujours les hacher avec SHA-256 |
+| Pas de blocage contre le brute force | Un OTP à 6 chiffres a 10^6 combinaisons — il peut être cassé par force brute en quelques secondes sans blocage |
 | Retourner 404 pour email inconnu sur verify | Révèle quels emails ont des comptes (énumération d'utilisateurs) |
 | Retourner un statut différent pour email connu/inconnu sur /request | Même risque d'énumération ; toujours retourner 202 |
-| Pas de flag `used_at` | L'OTP peut être rejoué indéfiniment jusqu'à son expiration |
-| Accepter des codes alphabétiques ou non-6-chiffres | Contourne le contrat de format ; ajouter une vérification `/^\d{6}$/` |
+| Pas de flag `used_at` | L'OTP peut être rejoué autant de fois que voulu jusqu'à son expiration |
+| Accepter des codes alphabétiques ou qui ne comportent pas exactement 6 chiffres | Contourne le contrat de format ; ajouter une vérification `/^\d{6}$/` |
 | Stocker le token de session brut en DB | Une fuite DB expose toutes les sessions ; stocker uniquement le hash SHA-256 |
 | Supprimer la ligne de session à la déconnexion | Impossible de détecter les tokens révoqués ; utiliser `revoked_at` pour une révocation logique (soft revoke) |
 | Révéler le succès/échec de la déconnexion selon la validité du token | Les attaquants sondent la validité des tokens via la déconnexion ; toujours retourner 200 |
-| Utiliser `findAllOtpsForUser()` et choisir le valide | Plusieurs OTPs actifs créent de la confusion ; utiliser `ORDER BY id DESC LIMIT 1` |
-| Pas de limite de longueur d'email | la RFC 5321 fixe le maximum à 254 caractères ; une entrée surdimensionnée cause des problèmes DB/email |
+| Utiliser `findAllOtpsForUser()` et en choisir un valide | Plusieurs OTP actifs rendent l'état ambigu ; utiliser `ORDER BY id DESC LIMIT 1` |
+| Pas de limite de longueur d'email | La RFC 5321 fixe le maximum à 254 caractères ; une entrée surdimensionnée cause des problèmes DB/email |

@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT24 (`NENE2-FT/habitlog`) — Habit-Tracking-API mit Streak-Berechnung
 > **ATK**: FT224 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Demonstriert eine Habit-Tracking-REST-API mit Streak-Berechnung, Schutz vor doppelten Abschlüssen (409 Conflict) und Frequenz-Allowlisting. Der ATK-Abschnitt dokumentiert jede Angriffsfläche, die sich mit dem Cracker-Mindset finden lässt, und notiert, ob jede verteidigt oder exponiert ist.
+Diese Anleitung demonstriert eine Habit-Tracking-REST-API mit Streak-Berechnung, Schutz vor doppelten Abschlüssen (409 Conflict) und Frequenz-Allowlisting. Der ATK-Abschnitt dokumentiert jede Angriffsfläche, die sich aus Angreifersicht finden lässt, und hält jeweils fest, ob sie abgesichert oder angreifbar ist.
 
 ---
 
@@ -15,7 +15,7 @@ Demonstriert eine Habit-Tracking-REST-API mit Streak-Berechnung, Schutz vor dopp
 | `POST`    | `/habits`                     | Habit erstellen                                   |
 | `GET`     | `/habits/{id}`                | Einzelnes Habit abrufen                           |
 | `DELETE`  | `/habits/{id}`                | Habit löschen (kaskadiert)                        |
-| `POST`    | `/habits/{id}/completions`    | Abschluss erfassen (idempotent auf Datums-Ebene)  |
+| `POST`    | `/habits/{id}/completions`    | Abschluss erfassen (einer pro Datum)  |
 | `GET`     | `/habits/{id}/completions`    | Abschlüsse für ein Habit auflisten                |
 | `GET`     | `/habits/{id}/streak`         | Aktueller Streak (`?today=YYYY-MM-DD`)            |
 
@@ -62,7 +62,7 @@ private function createHabit(ServerRequestInterface $req): mixed
 
 ## Abschlüsse mit doppeltem Schutz erfassen
 
-Abschlüsse werden über eine `UNIQUE`-Constraint auf `(habit_id, completed_on)` eindeutig identifiziert. Ein zweiter POST für dasselbe Datum gibt **409 Conflict** zurück, ohne die Datenbankzeile zu berühren.
+Abschlüsse werden über einen `UNIQUE`-Constraint auf `(habit_id, completed_on)` eindeutig identifiziert. Ein zweiter POST für dasselbe Datum gibt **409 Conflict** zurück, ohne die bestehende Zeile zu ändern.
 
 ```sql
 -- schema.sql
@@ -89,13 +89,13 @@ public function complete(int $habitId, string $completedOn, string $note): Compl
 }
 ```
 
-Der Controller mappt `AlreadyCompletedException` → 409, bevor der globale Fehlerhandler von NENE2 sie sieht, sodass die Antwort korrekt Problem Details verwendet.
+Der Controller bildet `AlreadyCompletedException` auf 409 ab, bevor der globale Fehlerhandler von NENE2 sie sieht, sodass die Antwort korrekt Problem Details verwendet.
 
 ---
 
 ## Streak-Berechnung
 
-Streak zählt rückwärts von `$today` durch aufeinanderfolgende tägliche Abschlüsse.
+Der Streak wird ab `$today` rückwärts über aufeinanderfolgende tägliche Abschlüsse gezählt.
 
 ```php
 public function currentStreak(int $habitId, string $today): int
@@ -121,7 +121,7 @@ public function currentStreak(int $habitId, string $today): int
 }
 ```
 
-`?today=YYYY-MM-DD` überschreibt das Referenzdatum, sodass Tests deterministisch sind ohne `date()` zu mocken.
+`?today=YYYY-MM-DD` überschreibt das Referenzdatum, sodass Tests deterministisch sind, ohne `date()` zu mocken.
 
 ---
 
@@ -151,13 +151,13 @@ if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
 
 ## Pfadparameter-Sicherheit
 
-Pfad-`{id}` wird mit Zero-Fallback zu `int` gecastet:
+Der Pfadparameter `{id}` wird mit dem Fallback-Wert 0 nach `int` gecastet:
 
 ```php
 $id = (int) ($req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id'] ?? 0);
 ```
 
-Nicht-numerische Strings werden zu `0`. Kein Habit mit `id = 0` existiert, sodass der Handler in eine `null`-Prüfung läuft und 404 zurückgibt. Damit ist `ctype_digit()` hier nicht nötig, aber beachten Sie, dass `(int) "9abc"` `9` ergibt — eine Route, die Nicht-Ziffern-Pfade ablehnen muss, sollte stattdessen `ctype_digit()` verwenden.
+Nicht-numerische Strings werden zu `0`. Ein Habit mit `id = 0` gibt es nicht, sodass der Handler in eine `null`-Prüfung läuft und 404 zurückgibt. Damit ist `ctype_digit()` hier nicht nötig, aber beachten Sie, dass `(int) "9abc"` `9` ergibt — eine Route, die Nicht-Ziffern-Pfade ablehnen muss, sollte stattdessen `ctype_digit()` verwenden.
 
 ---
 
@@ -179,7 +179,7 @@ CREATE TABLE completions (
 
 ## ATK — Cracker-Angriffstest (FT224)
 
-Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis und das Urteil: **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle) oder **ACCEPTED BY DESIGN** (absichtlicher Kompromiss dokumentiert).
+Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis und das Urteil: **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle) oder **ACCEPTED BY DESIGN** (bewusster, dokumentierter Kompromiss).
 
 ### ATK-01 — Keine Authentifizierung auf einem Endpunkt
 
@@ -195,7 +195,7 @@ Content-Type: application/json
 **Beobachtet**: `201 Created` — Erfolg ohne Token, Session oder Key.
 
 **Urteil**: **EXPOSED** (by design für FT24 Demo).
-Produktions-Habit-Tracker MÜSSEN Mutationen hinter Authentifizierung schützen.
+Habit-Tracker im Produktivbetrieb MÜSSEN Mutationen durch Authentifizierung schützen.
 Die `MachineApiKeyMiddleware` von NENE2 oder JWT-Bearer-Middleware deckt dies ab.
 
 ---
@@ -241,7 +241,7 @@ Eine `user_id`-Spalte, Eigentümerschaftsprüfung auf Schreibpfaden und 404 (nic
 {"completed_on": "0000-00-00"}
 ```
 
-**Beobachtet**: `201 Created` — Regex `^\d{4}-\d{2}-\d{2}$` passiert; PDO speichert den String wörtlich; `DateTimeImmutable` normalisiert es still (z. B. `2026-02-30` wird zu `2026-03-02`), was Streak-Zählungen korrumpiert.
+**Beobachtet**: `201 Created` — der Wert passiert die Regex `^\d{4}-\d{2}-\d{2}$`; PDO speichert den String wörtlich; `DateTimeImmutable` normalisiert es still (z. B. `2026-02-30` wird zu `2026-03-02`), was die Streak-Zählung verfälscht.
 
 **Urteil**: **EXPOSED** — Roundtrip-Prüfung hinzufügen:
 ```php
@@ -266,7 +266,7 @@ GET  /habits/1.5
 
 **Beobachtet**: Alle geben `404 Not Found` zurück. `(int) "abc"` = `0`, `(int) "-1"` = `-1`, `(int) "1.5"` = `1`. Kein Habit existiert bei diesen IDs, also gibt `findById()` `null` zurück.
 
-**Urteil**: **BLOCKED** in der Praxis (kein Habit mit ID ≤ 0 existiert). Jedoch ergibt `(int) "9abc"` = `9` — wenn ein Habit mit ID 9 existiert, würde es zurückgegeben. `ctype_digit()` für strikte Pfad-ID-Validierung verwenden, wenn der Unterschied wichtig ist.
+**Urteil**: **BLOCKED** in der Praxis (kein Habit mit ID ≤ 0 existiert). Allerdings ergibt `(int) "9abc"` den Wert `9` — existiert ein Habit mit der ID 9, wird es zurückgegeben. `ctype_digit()` für strikte Pfad-ID-Validierung verwenden, wenn der Unterschied wichtig ist.
 
 ---
 
@@ -279,9 +279,9 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 POST /habits/1/completions {"completed_on": "2026-05-20"}
 ```
 
-**Beobachtet**: Zweite Anfrage gibt `409 Conflict` zurück — die UNIQUE-Constraint auf DB-Ebene löst aus, `AlreadyCompletedException` wird abgefangen, und eine Problem-Details-Antwort wird zurückgegeben.
+**Beobachtet**: Zweite Anfrage gibt `409 Conflict` zurück — der UNIQUE-Constraint auf DB-Ebene greift, `AlreadyCompletedException` wird abgefangen, und eine Problem-Details-Antwort wird zurückgegeben.
 
-**Urteil**: **BLOCKED** — die DB-Constraint ist der maßgebliche Guard; die Anwendungsschicht mappt es auf eine wohlgeformte 409.
+**Urteil**: **BLOCKED** — der DB-Constraint ist der maßgebliche Guard; die Anwendungsschicht bildet den Verstoß auf eine wohlgeformte 409-Antwort ab.
 
 ---
 
@@ -295,7 +295,7 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **Beobachtet**: `201 Created`. Der Payload wird wörtlich gespeichert und unverändert in JSON-Antworten zurückgegeben.
 
-**Urteil**: **ACCEPTED BY DESIGN** — dies ist eine JSON-API; Escaping ist die Verantwortung des Rendering-Clients. Der Server produziert kein HTML aus diesen Feldern. Diesen Vertrag klar in der API-Spezifikation dokumentieren.
+**Urteil**: **ACCEPTED BY DESIGN** — dies ist eine JSON-API; für das Escaping ist der rendernde Client verantwortlich. Der Server produziert kein HTML aus diesen Feldern. Diesen Vertrag klar in der API-Spezifikation dokumentieren.
 
 ---
 
@@ -309,7 +309,7 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **Beobachtet**: `201 Created` — kein Längenlimit wird auf Anwendungsebene durchgesetzt. SQLite TEXT ist unbegrenzt; die Zeile wird eingefügt.
 
-**Urteil**: **EXPOSED** — eine Max-Längenprüfung hinzufügen (z. B. 200 Zeichen) im Validierungsblock des Controllers und 422 zurückgeben:
+**Urteil**: **EXPOSED** — im Validierungsblock des Controllers eine Prüfung der Maximallänge (z. B. 200 Zeichen) hinzufügen und 422 zurückgeben:
 ```php
 if (mb_strlen($name) > 200) {
     $errors[] = new ValidationError('name', 'Name must not exceed 200 characters.', 'max_length');
@@ -341,7 +341,7 @@ GET /habits/1/streak?today=2099-12-31
 GET /habits/1/streak?today=not-a-date
 ```
 
-**Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft bei dem fehlerhaften Wert intern eine Exception (wird zu 500 im Standard-Fehlerhandler).
+**Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft bei dem fehlerhaften Wert intern eine Exception (die der Standard-Fehlerhandler in eine 500-Antwort umwandelt).
 
 **Urteil**: **TEILWEISE EXPOSED** — `today` mit einer Regex- oder Roundtrip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
 ```php
@@ -378,9 +378,9 @@ GET /habits?frequency=../../../etc/passwd
 GET /habits?frequency='; DROP TABLE habits; --
 ```
 
-**Beobachtet**: Beide geben `200 OK` mit einem leeren `habits`-Array zurück. Der `frequency`-Wert wird nur in `array_filter` mit einem strengen `===`-Vergleich gegen gespeicherte Werte verwendet. Keine DB-Abfrage wird daraus konstruiert.
+**Beobachtet**: Beide geben `200 OK` mit einem leeren `habits`-Array zurück. Der `frequency`-Wert wird nur in `array_filter` mit einem strengen `===`-Vergleich gegen gespeicherte Werte verwendet. Daraus wird keine DB-Abfrage erzeugt.
 
-**Urteil**: **BLOCKED** — Filter-by-Query-Param wird im PHP-Speicher angewendet, nicht als rohe SQL-`WHERE`-Klausel. Keine Datei-I/O oder Shell-Ausführung wird ausgelöst.
+**Urteil**: **BLOCKED** — der Filter über den Query-Parameter wird von PHP im Arbeitsspeicher angewendet, nicht als rohe SQL-`WHERE`-Klausel. Es wird weder Datei-I/O noch eine Shell-Ausführung ausgelöst.
 
 ---
 
@@ -395,16 +395,16 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-05 | Nicht-numerische Pfad-ID | BLOCKED |
 | ATK-06 | Doppelter Abschluss | BLOCKED |
 | ATK-07 | XSS-Payload-Speicherung | ACCEPTED BY DESIGN |
-| ATK-08 | Unbegrenzter Namensstring | EXPOSED |
+| ATK-08 | Unbegrenzte Namenslänge | EXPOSED |
 | ATK-09 | Nur-Leerzeichen-Name | BLOCKED |
 | ATK-10 | `?today=`-Manipulation | TEILWEISE EXPOSED |
 | ATK-11 | Abschluss eines nicht-existierenden Habits | BLOCKED |
 | ATK-12 | Path Traversal / Injection in QS | BLOCKED |
 
-**Echte Schwachstellen, die vor Produktion behoben werden müssen**:
+**Echte Schwachstellen, die vor dem Produktivbetrieb behoben werden müssen**:
 1. **ATK-01/02** — Authentifizierung und Eigentümerschaft hinzufügen
 2. **ATK-04** — Semantische Datumsvalidierung hinzufügen (Roundtrip via `DateTimeImmutable`)
-3. **ATK-08** — `mb_strlen()` Max-Längenprüfung auf `name`/`note` hinzufügen
+3. **ATK-08** — Prüfung der Maximallänge von `name`/`note` mit `mb_strlen()` hinzufügen
 4. **ATK-10** — `?today=` vor der Weitergabe an die Geschäftslogik validieren
 
 ---
@@ -413,4 +413,4 @@ GET /habits?frequency='; DROP TABLE habits; --
 
 - [`notification-inbox.md`](notification-inbox.md) — IDOR-Schutz-Muster (404 bei unbefugtem Lesen)
 - [`expense-tracker.md`](expense-tracker.md) — strikte `is_int()`-Typprüfungen und ISO-Datum-Roundtrip-Validierung
-- [`session-management.md`](session-management.md) — Authentifizierungsschicht, die auf diesem Muster aufgebaut werden kann
+- [`session-management.md`](session-management.md) — Authentifizierungsschicht, die auf dieses Muster aufgesetzt werden kann

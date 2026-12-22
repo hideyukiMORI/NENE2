@@ -4,9 +4,9 @@
 > LIKE-Injection, ORDER BY-Allowlist
 > **ATK**: FT264 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Demonstriert die drei hauptsächlichen SQL-Injection-Vektoren in einer PHP-API — Wert-Injection,
+Diese Anleitung demonstriert die drei wichtigsten SQL-Injection-Vektoren in einer PHP-API — Wert-Injection,
 LIKE-Wildcard-Injection und ORDER BY-Spalten-Injection — sowie die korrekte Abwehr für jeden.
-Enthält eine vollständige Cracker-Mindset-Angriffsbewertung.
+Sie enthält außerdem eine vollständige Cracker-Mindset-Angriffsbewertung.
 
 ---
 
@@ -48,7 +48,7 @@ $rows = $db->fetchAll('SELECT * FROM products WHERE id = ?', [$id]);
 ```
 
 Der `?`-Platzhalter von PDO bindet den Wert als typisierten Parameter. Der Wert wird nie in den
-SQL-String interpoliert. Ein Angreifer, der `id = "1; DROP TABLE products; --"` sendet, bekommt
+SQL-String interpoliert. Sendet ein Angreifer `id = "1; DROP TABLE products; --"`, wird
 seine gesamte Eingabe als wörtliche Zeichenkette gebunden — das SQL wird nicht geändert.
 
 ### 2. LIKE-Wildcard-Injection: parametrisierte Wildcards
@@ -68,7 +68,7 @@ $rows = $db->fetchAll(
 wird als Parameter gebunden — die `%`-Wildcards sind Literale im SQL-String, nicht aus Benutzereingaben.
 
 **LIKE-Metazeichen-Escape**: `%` und `_` in der Benutzereingabe `$q` werden in dieser Implementierung
-NICHT escaped. Eine Suche nach `%` würde alles treffen. Für Produktion LIKE-Metazeichen escapen:
+NICHT escaped. Eine Suche nach `%` würde alles treffen. Für den Produktiveinsatz LIKE-Metazeichen escapen:
 
 ```php
 $escaped = str_replace(['%', '_', '\\'], ['\\%', '\\_', '\\\\'], $q);
@@ -97,7 +97,7 @@ public function search(string $query = '', string $sortField = 'id', string $sor
 
 `ORDER BY` kann keine parametrisierten Platzhalter verwenden — der Spaltenname muss interpoliert werden.
 Die korrekte Abwehr ist eine explizite Allowlist: nur Werte in `ALLOWED_SORT_FIELDS` dürfen im SQL-String
-erscheinen. Jeder andere Wert wirft eine Exception (400 im Controller).
+erscheinen. Jeder andere Wert löst eine Exception aus (400 im Controller).
 
 `sortDir` wird genau auf `'ASC'` oder `'DESC'` abgebildet — Benutzereingaben werden nie direkt interpoliert.
 
@@ -107,7 +107,7 @@ erscheinen. Jeder andere Wert wirft eine Exception (400 im Controller).
 
 ### ATK-01 — Klassische SELECT-Injection via GET-Parameter
 
-**Angriff**: SQL via die Suchabfrage `?q=' OR '1'='1` einschleusen.
+**Angriff**: SQL über die Suchabfrage `?q=' OR '1'='1` einschleusen.
 
 ```
 GET /products?q=' OR '1'='1
@@ -130,7 +130,7 @@ GET /products?q='; DROP TABLE products; --
 ```
 
 **Beobachtet**: Der Payload wird als LIKE-Parameterwert gebunden. `'; DROP TABLE products; --` wird
-als wörtlicher Text gesucht. Die Tabelle wird nicht gedroppt.
+als wörtlicher Text gesucht. Die Tabelle wird nicht gelöscht.
 
 **Urteil**: **BLOCKIERT** — parametrisierte Abfragen können keine eingeschleusten Anweisungen ausführen.
 
@@ -160,7 +160,7 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 ```
 
 **Beobachtet**: Der dekodierte Wert `(SELECT name FROM users LIMIT 1)` ist nicht in `ALLOWED_SORT_FIELDS`.
-`InvalidSortFieldException` wird geworfen. 400 zurückgegeben.
+`InvalidSortFieldException` wird geworfen, und es wird 400 zurückgegeben.
 
 **Urteil**: **BLOCKIERT** — Allowlist lehnt jeden Wert ab, der nicht in der bekannten Spaltenliste steht, einschließlich Unterabfragen.
 
@@ -168,15 +168,15 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 
 ### ATK-05 — ORDER BY-Injection: Richtungsmanipulation
 
-**Angriff**: SQL via den Sortierrichtungsparameter einschleusen.
+**Angriff**: SQL über den Sortierrichtungsparameter einschleusen.
 
 ```
 GET /products?order=DESC;%20DROP%20TABLE%20products;--
 ```
 
 **Beobachtet**: `strtolower($sortDir) === 'desc'` ist `false` für den eingeschleusten Wert. Die Richtung
-fällt durch auf `'ASC'`. Das eingeschleuste SQL wird nie interpoliert. 200 zurückgegeben mit Produkten in
-ASC-Reihenfolge sortiert.
+fällt auf `'ASC'` zurück. Das eingeschleuste SQL wird nie interpoliert. Die Antwort ist 200 mit Produkten in
+aufsteigender Reihenfolge.
 
 **Urteil**: **BLOCKIERT** — Richtung wird genau auf `'ASC'` oder `'DESC'` abgebildet, nie interpoliert.
 
@@ -200,7 +200,7 @@ keine Benutzerdaten zurückgegeben.
 
 ### ATK-07 — ID-Injection via Pfadparameter
 
-**Angriff**: SQL via den Pfadparameter einschleusen.
+**Angriff**: SQL über den Pfadparameter einschleusen.
 
 ```
 GET /products/1;%20DROP%20TABLE%20products;
@@ -208,7 +208,7 @@ GET /products/1;%20DROP%20TABLE%20products;
 
 **Beobachtet**: Der Pfadparameter `{id}` wird durch `(int) $params['id']` auf int gecastet. Das SQL
 wird zu `WHERE id = 1` — das Injection-Suffix wird durch den Cast abgeschnitten. Die Tabelle wird
-nicht gedroppt.
+nicht gelöscht.
 
 **Urteil**: **BLOCKIERT** — `(int)`-Cast schneidet beim ersten Nicht-Ziffer-Zeichen ab.
 
@@ -223,7 +223,7 @@ GET /products?q=' AND '1'='1
 GET /products?q=' AND '1'='2
 ```
 
-**Beobachtet**: Beide Zeichenketten werden als LIKE-Parameter gebunden. Beide geben Produkte zurück,
+**Beobachtet**: Beide Zeichenketten werden als LIKE-Parameter gebunden. Beide geben nur Produkte zurück,
 deren Name oder Beschreibung den jeweiligen wörtlichen Text enthält (`' AND '1'='1` bei der ersten Abfrage). Keine der Abfragen ändert
 die SQL-WHERE-Logik. Beide geben dasselbe (leere) Ergebnisset zurück.
 
@@ -241,7 +241,7 @@ GET /products
 ```
 
 **Beobachtet**: Das `INSERT` verwendet parametrisiertes `?` — der Injection-Payload wird als Literaltext
-gespeichert. Die `SELECT *`- und `LIKE`-Abfragen verwenden ebenfalls parametrisierte Abfragen. Der Payload
+gespeichert. Die `SELECT *`- und `LIKE`-Abfragen sind ebenfalls parametrisiert. Der Payload
 wird als Zeichenkettenwert zurückgegeben, nie als SQL ausgeführt.
 
 **Urteil**: **BLOCKIERT** — alle Lese- und Schreibpfade verwenden parametrisierte Abfragen.
@@ -260,7 +260,7 @@ GET /products?q=%25   (URL-dekodiert: %)
 trifft jede Zeile. Alle Produkte werden zurückgegeben.
 
 **Urteil**: **EXPONIERT** — `%` und `_` in Benutzereingaben werden nicht escaped. Eine Suche nach `%`
-trifft alles; eine Suche nach `_` trifft jedes einzelne Zeichen. LIKE-Metazeichen escapen oder
+trifft alles; eine Suche nach `_` trifft jeden nicht leeren Wert. LIKE-Metazeichen escapen oder
 das Verhalten als beabsichtigt dokumentieren.
 
 ---
@@ -273,9 +273,9 @@ das Verhalten als beabsichtigt dokumentieren.
 GET /products?q=widget%00extra
 ```
 
-**Beobachtet**: PHPs `?`-Bindung übergibt die rohe Zeichenkette einschließlich des Null-Bytes an
+**Beobachtet**: Die `?`-Bindung von PDO übergibt die rohe Zeichenkette einschließlich des Null-Bytes an
 SQLites parametrisierte Abfrage. SQLite behandelt das Null-Byte als Teil der Zeichenkette. `LIKE '%widget\0extra%'`
-trifft keine normalen Produktnamen. Keine Injection tritt auf.
+trifft keine normalen Produktnamen. Es findet keine Injection statt.
 
 **Urteil**: **BLOCKIERT** — parametrisierte Abfragen behandeln Null-Bytes als wörtlichen Zeichenketteninhalt.
 
@@ -290,7 +290,7 @@ GET /products?q=test'; INSERT INTO products VALUES (99,'hacked','x',0,''); --
 ```
 
 **Beobachtet**: PDO führt nur eine Anweisung pro `query()`/`prepare()`-Aufruf aus — gestapelte Abfragen
-werden standardmäßig nicht unterstützt. Selbst wenn PDO mehrere Anweisungen erlaubte, wird der Wert als
+werden standardmäßig nicht unterstützt. Selbst wenn PDO mehrere Anweisungen erlaubte, würde der Wert als
 Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wörtlicher LIKE-Suchtext behandelt.
 
 **Urteil**: **BLOCKIERT** — parametrisierte Bindung + PDO-Single-Statement-Modus verhindern gestapelte Abfragen.
@@ -303,19 +303,19 @@ Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wör
 |---|---|---|
 | ATK-01 | Klassische SELECT-Injection via `?q=` | BLOCKIERT |
 | ATK-02 | DROP TABLE via Suche | BLOCKIERT |
-| ATK-03 | ORDER BY unbekannte Spalte | BLOCKIERT |
-| ATK-04 | ORDER BY Unterabfrage-Injection | BLOCKIERT |
+| ATK-03 | Unbekannte Spalte in ORDER BY | BLOCKIERT |
+| ATK-04 | Unterabfrage-Injection in ORDER BY | BLOCKIERT |
 | ATK-05 | Sortierrichtungs-Injection | BLOCKIERT |
 | ATK-06 | UNION SELECT via Suche | BLOCKIERT |
-| ATK-07 | ID-Injection via Pfadparam | BLOCKIERT |
+| ATK-07 | ID-Injection via Pfadparameter | BLOCKIERT |
 | ATK-08 | Boolean-basierte blinde Injection | BLOCKIERT |
 | ATK-09 | Second-Order-Injection | BLOCKIERT |
 | ATK-10 | LIKE-Metazeichen-Flut (`%`) | EXPONIERT |
 | ATK-11 | Null-Byte-Injection | BLOCKIERT |
 | ATK-12 | Gestapelte Abfragen | BLOCKIERT |
 
-**Echte Schwachstellen vor der Produktion beheben**:
-1. **ATK-10** — LIKE-Metazeichen (`%`, `_`, `\`) vor der Bindung escapen, um Wildcard-Flutung zu verhindern.
+**Echte Schwachstellen, die vor dem Produktiveinsatz zu beheben sind**:
+1. **ATK-10** — LIKE-Metazeichen (`%`, `_`, `\`) vor der Bindung escapen, um eine Wildcard-Flut zu verhindern.
 
 ---
 
@@ -333,6 +333,6 @@ Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wör
 
 ## Verwandte Anleitungen
 
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — Explizites DTO-Whitelisting als umfassenderes Abwehrmuster
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — Explizites DTO-Allowlisting als umfassenderes Abwehrmuster
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5 als Alternative zu LIKE für Volltextsuche
 - [`jwt-authentication.md`](jwt-authentication.md) — VULN-Bewertung einschließlich SQL-Injection (V-08)

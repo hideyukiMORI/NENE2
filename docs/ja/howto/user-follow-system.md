@@ -12,9 +12,9 @@
 
 ユーザーが以下を行える REST API:
 
-- 他のユーザーをフォロー/アンフォローする（冪等フォロー、204 アンフォロー）
+- 他のユーザーをフォロー/アンフォローする（フォローは冪等、アンフォローは 204 を返す）
 - フォロワー/フォロー中リストをクエリする（最新順）
-- 1 回の stat コールでフォロワー/フォロー中数を確認する
+- 1 回の stats 呼び出しでフォロワー/フォロー中数を確認する
 - 特定のユーザーが別のユーザーをフォローしているか確認する
 
 ---
@@ -132,7 +132,7 @@ final class FollowRepository
 }
 ```
 
-`follow()` メソッドは `bool` を返して新規か既存かを示し、ハンドラーが余分なクエリなしで正しい HTTP ステータスを発行できるようにします。
+`follow()` メソッドは `bool` を返して新規か既存かを示し、ハンドラーが余分なクエリなしで正しい HTTP ステータスを返せるようにします。
 
 ---
 
@@ -174,7 +174,7 @@ private function followUser(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-**なぜ自己フォローチェックの前にバリデーションするのか?** 404 チェックが先に来ることで、`followee_id: 9999` の `POST /users/9999/follow` が 422（自己フォロー）ではなく 404（ユーザーが存在しない）を返します。存在エラーが優先されます。
+**なぜ自己フォローチェックの前に両方のユーザーの存在を確認するのか?** 404 チェックが先に来ることで、`followee_id: 9999` の `POST /users/9999/follow` が 422（自己フォロー）ではなく 404（ユーザーが存在しない）を返します。ユーザーが存在しないことのエラーが優先されます。
 
 ---
 
@@ -327,7 +327,7 @@ public function testMutualFollow(): void
 
 ## 並び順の規約
 
-`listFollowers` と `listFollowing` の両方が `ORDER BY f.id DESC` を使用します — 最近フォローしたユーザーが最初に表示されます。これは Twitter/Instagram の「フォロワー」タブの動作を反映しています。
+`listFollowers` と `listFollowing` の両方が `ORDER BY f.id DESC` を使用します — 最も新しいフォローが先頭に表示されます。これは Twitter/Instagram の「フォロワー」タブの動作に倣ったものです。
 
 ---
 
@@ -336,7 +336,7 @@ public function testMutualFollow(): void
 | 落とし穴 | 修正方法 |
 |---|---|
 | 自己フォローチェックで未知のユーザーに 422 を返す | 自己フォローチェックの*前*にユーザーの存在を検証する |
-| パスから `followee_id` を読み取る | `followee_id` はリクエストボディにある; `followeeId` は DELETE のパスパラメーター |
+| `followee_id` をボディではなくパスから読み取る | `followee_id` はリクエストボディにある; `followeeId` は DELETE のパスパラメーター |
 | `createJson()` を使用する | メソッドは `create(array $data, int $status = 200)` |
 | ボディ付き 200 に `createEmpty()` を使用する | `createEmpty()` は 204 No Content にのみ使用する |
 | `JsonRequestBodyParser::parse()` の呼び出しを忘れる | JSON ボディを読み取るすべてのハンドラーで手動で呼び出す必要がある |

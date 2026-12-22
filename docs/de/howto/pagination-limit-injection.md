@@ -1,8 +1,8 @@
 # How-to: Paginierungsgrenze & Limit-Injection-Prävention
 
-> **FT-Referenz**: FT319 (`NENE2-FT/limitlog`) — Offset- und Cursor-Paginierung mit strikter Limit/Seite-Validierung, MAX_LIMIT-Begrenzung, ReDoS-sichere ctype_digit-Validierung, 20 Tests / 384 Assertions PASS.
+> **FT-Referenz**: FT319 (`NENE2-FT/limitlog`) — Offset- und Cursor-Paginierung mit strikter Validierung von Limit und Seite, MAX_LIMIT-Begrenzung, ReDoS-sichere ctype_digit-Validierung, 20 Tests / 384 Assertions PASS.
 
-Diese Anleitung zeigt, wie sichere Paginierung mit Offset- und Cursor-Strategien implementiert wird und dabei Integer-Grenzangriffe und Limit-Injection verhindert werden.
+Diese Anleitung zeigt, wie sichere Paginierung mit Offset- und Cursor-Strategien implementiert wird und dabei Integer-Grenzwertangriffe und Limit-Injection verhindert werden.
 
 ## Konstanten
 
@@ -46,7 +46,7 @@ GET /articles/cursor?after=37&limit=5
 → 200  {"data": [...], "next_cursor": null, "has_more": false}
 ```
 
-Cursor ist die `id` des letzten Elements: `WHERE id < $after ORDER BY id DESC LIMIT $limit`.
+Der Cursor ist die `id` des letzten Elements: `WHERE id < $after ORDER BY id DESC LIMIT $limit`.
 
 ## Autorenfilter
 
@@ -97,7 +97,7 @@ function parseQueryInt(string $raw, int $min, int $max): int
 | `" 10"` | ❌ Abgelehnt | Leerzeichen ist keine Ziffer |
 | `"0x10"` | ❌ Abgelehnt | `x` ist keine Ziffer |
 | `"10\x00"` | ❌ Abgelehnt | Null-Byte ist keine Ziffer |
-| 20-stelliger String | ❌ Abgelehnt | strlen > 18 Schutz |
+| 20-stelliger String | ❌ Abgelehnt | Schutz durch strlen > 18 |
 | ReDoS-Payload `"1...1x"` | ❌ Abgelehnt (schnell) | O(n)-Scan, kein Backtracking |
 
 ### Fehlerfälle
@@ -119,7 +119,7 @@ GET /articles?limit=5&limit=1000
 // PHP nimmt letzten Wert: 1000 → überschreitet MAX_LIMIT → 422
 ```
 
-Die meisten PSR-7-Implementierungen nehmen das letzte Vorkommen. Entweder 422 (letzter Wert über MAX) oder 200 mit dem gültigen Wert ist akzeptabel — niemals 1000 still verwenden.
+Die meisten PSR-7-Implementierungen nehmen das letzte Vorkommen. Entweder 422 (letzter Wert über MAX) oder 200 mit dem gültigen Wert ist akzeptabel, aber der Server darf niemals stillschweigend 1000 verwenden.
 
 ## Große Seitennummer
 
@@ -128,7 +128,7 @@ GET /articles?page=999999&limit=10
 → 200  {"data": [], "has_more": false}  // leer, kein Absturz
 ```
 
-Eine riesige Seitennummer hinter der letzten Seite ist weiterhin gültig — gibt leere Daten zurück, keinen Fehler.
+Eine riesige Seitennummer hinter der letzten Seite ist weiterhin gültig — sie liefert leere Daten, keinen Fehler.
 
 ---
 
@@ -136,9 +136,9 @@ Eine riesige Seitennummer hinter der letzten Seite ist weiterhin gültig — gib
 
 | Anti-Muster | Risiko |
 |---|---|
-| `(int) $raw` ohne `ctype_digit` | `-1`, `1.5`, `" 10"` werden alle still zu Integern gecastet |
+| `(int) $raw` ohne `ctype_digit` | `-1`, `1.5`, `" 10"` werden alle stillschweigend zu Integern gecastet |
 | Regex `/^\d+$/` für Integer-Validierung | Katastrophales Backtracking (ReDoS) bei langen gemischten Eingaben |
 | Keine MAX_LIMIT-Obergrenze | `limit=999999` dumpt die gesamte Tabelle in einer Anfrage |
-| `page=0` erlauben | `OFFSET = (0-1)*limit = -limit` korrumpiert oder macht die SQL-Abfrage fehlerhaft |
-| Nur strlen-Überlauf-Schutz | `"1.5"` ist 3 Zeichen — kurz genug zum Bestehen, aber kein gültiger Integer |
-| Keine Mindestprüfung für `author_id` | `author_id=0` gibt leere Ergebnisse still zurück; semantisch ungültig |
+| `page=0` erlauben | `OFFSET = (0-1)*limit = -limit` macht die SQL-Abfrage ungültig oder verursacht einen Fehler |
+| Nur strlen-Überlauf-Schutz | `"1.5"` hat 3 Zeichen — kurz genug, um die Prüfung zu bestehen, aber kein gültiger Integer |
+| Keine Mindestprüfung für `author_id` | `author_id=0` ist semantisch ungültig, liefert aber stillschweigend ein leeres Ergebnis |

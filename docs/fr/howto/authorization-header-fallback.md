@@ -16,9 +16,9 @@ NENE2 fournit un correctif standard en deux volets (voir ADR 0019) :
 
 1. **Frontend** : `@hideyukimori/nene2-client` (≥ 1.1.0) duplique le jeton dans
    `X-Authorization: Bearer <token>` sur chaque requête, en plus de l'en-tête standard.
-2. **Backend** : `Nene2\Middleware\AuthorizationHeaderFallbackMiddleware` adopte le miroir
+2. **Backend** : `Nene2\Middleware\AuthorizationHeaderFallbackMiddleware` reprend l'en-tête miroir
    **uniquement quand `Authorization` est absent ou vide**. Les hôtes qui transmettent
-   l'en-tête standard restent inchangés octet pour octet.
+   l'en-tête standard ne sont absolument pas affectés.
 
 ---
 
@@ -93,5 +93,5 @@ les journaux d'accès et les proxys intermédiaires.
 - La valeur du miroir est adoptée telle quelle (`Bearer <token>` inclus). La validation du
   jeton reste entièrement à la charge de votre middleware d'authentification — un miroir
   invalide échoue exactement comme un en-tête standard invalide.
-- La précédence est toujours : un `Authorization` non vide gagne ; le miroir n'est
+- L'ordre de priorité est toujours le même : un `Authorization` non vide l'emporte ; le miroir n'est
   consulté que si l'en-tête standard est absent ou vide.

@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 Ce guide explique comment implémenter une API de gestion de métadonnées de fichiers avec NENE2.
-Il ne s'agit pas de stocker des fichiers réels, mais de gérer les métadonnées (nom, taille, type MIME, description, visibilité) et de supporter le partage entre utilisateurs avec des permissions (view/edit).
+Il ne s'agit pas de stocker des fichiers réels, mais de gérer les métadonnées (nom, taille, type MIME, description, visibilité) et de prendre en charge le partage entre utilisateurs avec des permissions (view/edit).
 
 ---
 
@@ -47,7 +47,7 @@ CREATE TABLE file_shares (
 
 | Méthode    | Chemin                                | Description                                              |
 |------------|---------------------------------------|----------------------------------------------------------|
-| `GET`      | `/files`                              | Liste des fichiers accessibles (les miens + partagés)   |
+| `GET`      | `/files`                              | Liste des fichiers accessibles (ceux de l'utilisateur + ceux partagés avec lui)   |
 | `POST`     | `/files`                              | Créer des métadonnées de fichier                        |
 | `GET`      | `/files/{fileId}`                     | Obtenir le fichier (propriétaire, public ou partagé uniquement) |
 | `PUT`      | `/files/{fileId}`                     | Mettre à jour (propriétaire ou partage edit)            |
@@ -77,7 +77,7 @@ Partage view (file_shares.can_edit = 0) ou fichier public
 ### Non-divulgation d'existence (prévention IDOR)
 
 Retourner **404** pour les fichiers privés des autres utilisateurs (pas 403).
-403 implique "le fichier existe mais vous n'avez pas accès", ce qui facilite les attaques de devinage d'ID.
+Un 403 laisse entendre que « le fichier existe mais vous n'y avez pas accès », ce qui facilite les attaques par devinette d'ID.
 
 ```php
 if ((int) $file['user_id'] !== $userId) {
@@ -116,7 +116,7 @@ return $this->db->fetchAll(
 
 ## Prévention de l'escalade de visibilité
 
-Même les partages avec droits d'édition ne peuvent pas changer `visibility`. Seul le propriétaire peut le changer.
+Même les utilisateurs disposant d'un partage avec droits d'édition ne peuvent pas modifier `visibility`. Seul le propriétaire peut le faire.
 
 ```php
 // Only owner can change visibility
@@ -175,7 +175,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | VULN-C | IDOR : mise à jour de fichiers d'autres utilisateurs | Pass (retourne 404) |
 | VULN-D | Escalade de privilèges : utilisateur view-share effectue une opération edit | Pass (retourne 403) |
 | VULN-E | Injection de propriété : user_id dans le corps | Pass (ignoré) |
-| VULN-F | Usurpation de suppression de partage : le destinataire du partage supprime son propre partage | Pass (retourne 404) |
+| VULN-F | Suppression de partage par usurpation : le destinataire du partage supprime son propre partage | Pass (retourne 404) |
 | VULN-G | Injection SQL : champ nom de fichier | Pass (requêtes paramétrées) |
 | VULN-H | Nom trop long : 300 caractères | Pass (retourne 422) |
 | VULN-I | Confusion de type : float pour size | Pass (retourne 422) |
@@ -191,16 +191,16 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 |---|---|---|
 | ATK-01 | Usurpation : GET du fichier d'un autre utilisateur | Pass (retourne 404) |
 | ATK-02 | Usurpation : DELETE du fichier d'un autre utilisateur | Pass (retourne 404) |
-| ATK-03 | Utilisateur view-share tente PUT pour éditer | Pass (retourne 403) |
+| ATK-03 | Un utilisateur view-share tente d'éditer via PUT | Pass (retourne 403) |
 | ATK-04 | Injection de user_id dans le corps pour usurper la propriété | Pass (ignoré) |
 | ATK-05 | Traversée de chemin : `../../etc/passwd` | Pass (retourne 404) |
-| ATK-06 | Tentative d'accès avec ID chaîne | Pass (retourne 404) |
+| ATK-06 | Tentative d'accès avec un ID sous forme de chaîne | Pass (retourne 404) |
 | ATK-07 | Envoi d'en-tête X-User-Id vide | Pass (retourne 401) |
 | ATK-08 | Injection SQL : champ mime_type | Pass (requêtes paramétrées) |
-| ATK-09 | Envoi de description ultra-longue (10000 chars) | Pass (stocké sans troncature, name > 255 → 422) |
-| ATK-10 | Utilisateur edit-share escalade visibility vers public | Pass (ignoré) |
+| ATK-09 | Envoi d'une description ultra-longue (10 000 caractères) | Pass (stockée sans troncature, name > 255 → 422) |
+| ATK-10 | Un utilisateur edit-share fait passer visibility à public | Pass (ignoré) |
 | ATK-11 | Le destinataire du partage tente de supprimer son partage | Pass (retourne 404) |
-| ATK-12 | Sondage d'existence : deviner l'ID de fichier d'un autre | Pass (retourne 404) |
+| ATK-12 | Sondage d'existence : deviner l'ID d'un fichier d'un autre utilisateur | Pass (retourne 404) |
 
 ---
 

@@ -51,7 +51,7 @@ CREATE TABLE file_shares (
 | `GET` | `/files` | アクセス可能ファイル一覧（自分のもの + 共有されたもの） |
 | `POST` | `/files` | ファイルメタデータ作成 |
 | `GET` | `/files/{fileId}` | ファイル取得（所有者・公開・共有先のみ） |
-| `PUT` | `/files/{fileId}` | 更新（所有者 or edit 共有） |
+| `PUT` | `/files/{fileId}` | 更新（所有者または edit 共有） |
 | `DELETE` | `/files/{fileId}` | 削除（所有者のみ） |
 | `POST` | `/files/{fileId}/shares` | ユーザーと共有 |
 | `DELETE` | `/files/{fileId}/shares/{userId}` | 共有解除（所有者のみ） |
@@ -78,7 +78,7 @@ view 共有 (file_shares.can_edit = 0) または public ファイル
 ### 存在非公開（IDOR 防止）
 
 他ユーザーのプライベートファイルには **404** を返す（403 ではない）。
-403 は「ファイルは存在するがアクセス権がない」を暗示し、ID 推測攻撃を助長するため。
+403 は「ファイルは存在するがアクセス権がない」ことを示してしまい、ID 推測攻撃を助長するため。
 
 ```php
 if ((int) $file['user_id'] !== $userId) {
@@ -179,8 +179,8 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | VULN-F | 共有削除なりすまし: 共有相手が自分の共有を削除 | Pass（404 を返す） |
 | VULN-G | SQL インジェクション: ファイル名 | Pass（パラメータ化クエリ） |
 | VULN-H | 長すぎる name: 300文字 | Pass（422 を返す） |
-| VULN-I | 型混乱: size にフロート | Pass（422 を返す） |
-| VULN-J | 可視性エスカレーション: 編集共有者が visibility 変更 | Pass（無視される） |
+| VULN-I | 型混乱: size に浮動小数点数 | Pass（422 を返す） |
+| VULN-J | 可視性エスカレーション: edit 共有者が visibility を変更 | Pass（無視される） |
 | VULN-K | 存在推測: 403 vs 404 | Pass（404 を返す） |
 | VULN-L | 認証バイパス: X-User-Id=0 / 負値 | Pass（401 を返す） |
 
@@ -198,10 +198,10 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | ATK-06 | 文字列 ID でアクセス試行 | Pass（404 を返す） |
 | ATK-07 | X-User-Id ヘッダーを空文字で送信 | Pass（401 を返す） |
 | ATK-08 | SQL インジェクション: mime_type フィールド | Pass（パラメータ化クエリ） |
-| ATK-09 | 超長 description（10000文字）送信 | Pass（保存されるが切り捨てなし・255超 name は 422） |
+| ATK-09 | 超長 description（10000文字）送信 | Pass（切り捨てずにそのまま保存される。255 文字を超える name は 422） |
 | ATK-10 | edit 共有者が visibility を public に昇格 | Pass（無視される） |
 | ATK-11 | 共有相手が自分への共有を削除試行 | Pass（404 を返す） |
-| ATK-12 | 存在プロービング: 他人のファイル ID を推測 | Pass（404 を返す） |
+| ATK-12 | 存在の探索: 他人のファイル ID を推測 | Pass（404 を返す） |
 
 ---
 

@@ -14,7 +14,7 @@ NENE2 fournit une couche de rendu HTML minimale sans dépendances externes :
 | Classe | Rôle |
 |---|---|
 | `NativePhpViewRenderer` | Rend les templates `.php` dans une portée isolée |
-| `HtmlEscaper` | Échappe les valeurs pour une sortie HTML sûre (`htmlspecialchars` / UTF-8 / guillemets complets) |
+| `HtmlEscaper` | Échappe les valeurs pour une sortie HTML sûre (`htmlspecialchars` / UTF-8 / guillemets simples et doubles) |
 | `HtmlResponseFactory` | Encapsule le HTML rendu dans une réponse PSR-7 `text/html; charset=utf-8` |
 | `TemplateNotFoundException` | Levée si le fichier template n'existe pas ou si le chemin est invalide |
 
@@ -38,7 +38,7 @@ my-app/
 
 Ce que chaque template reçoit :
 
-- `$e` — assistant d'échappement (`HtmlEscaper::escape()`). Toujours l'utiliser pour les valeurs utilisateur.
+- `$e` — assistant d'échappement (`HtmlEscaper::escape()`). Utilisez-le toujours pour les données fournies par l'utilisateur.
 - Chaque clé du tableau `$data` passé à `render()` est injectée comme variable individuelle.
 
 **`templates/home.php`**
@@ -77,7 +77,7 @@ Ce que chaque template reçoit :
 
 ## 2. Câbler le renderer dans le ServiceProvider
 
-Enregistrez `NativePhpViewRenderer` et `HtmlResponseFactory` dans le `ServiceProviderInterface` de votre application :
+Enregistrez `NativePhpViewRenderer` et `HtmlResponseFactory` dans l'implémentation de `ServiceProviderInterface` de votre application :
 
 ```php
 use Nene2\DependencyInjection\ContainerBuilder;
@@ -169,7 +169,7 @@ $router->get('/notes', new NoteListHandler($container->get(HtmlResponseFactory::
 - Le chemin du template est vide
 - Le chemin du template contient `..` (traversée de répertoire bloquée)
 
-Enregistrez un handler d'exception de domaine pour retourner une réponse HTTP appropriée :
+Enregistrez un gestionnaire d'exception de domaine pour retourner une réponse HTTP appropriée :
 
 ```php
 use Nene2\Error\DomainExceptionHandlerInterface;
@@ -246,7 +246,7 @@ public function testHomeReturnsHtml(): void
 
 ## Notes de conception
 
-- Les templates s'exécutent dans une portée de closure, ils n'ont donc pas accès à `$this` ni aux internes de classe. Les variables sont injectées via `extract()` + `EXTR_SKIP` (les variables existantes ne sont pas écrasées).
+- Les templates s'exécutent dans une portée de closure, ils n'ont donc accès ni à `$this` ni aux éléments internes des classes. Les variables sont injectées via `extract()` + `EXTR_SKIP` (les variables existantes ne sont pas écrasées).
 - `HtmlEscaper` utilise `ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5`. `"` et `'` sont tous deux échappés, et les séquences UTF-8 invalides sont substituées plutôt que supprimées.
 - La traversée de répertoire (`../`) est bloquée à l'étape de résolution de chemin. Aucun accès au système de fichiers n'a lieu avant cette vérification.
 

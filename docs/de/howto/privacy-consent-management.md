@@ -1,30 +1,30 @@
 # How-to: Datenschutz-Einwilligungsverwaltung
 
-> **Muster erprobt durch FT189 consentlog** — DSGVO-konforme Einwilligungsverfolgung mit unveränderlichem Verlauf, IDOR-Prävention und Schutz vor Benutzer-Enumeration. VULN-A bis L alle bestanden.
+> **Muster erprobt durch FT189 consentlog** — Einwilligungsverfolgung nach DSGVO-Vorbild mit unveränderlichem Verlauf, IDOR-Prävention und Schutz vor Benutzer-Enumeration. VULN-A bis L alle bestanden.
 
 ---
 
 ## Was behandelt wird
 
-Ein Datenschutz-Einwilligungsmanagement-Ablauf:
+Ein Ablauf zur Verwaltung von Datenschutz-Einwilligungen:
 
 1. **Einwilligung erteilen** — Benutzer erteilt Einwilligung für einen benannten Zweck
 2. **Einwilligung widerrufen** — Benutzer widerruft Einwilligung
 3. **Einwilligungen auflisten** — aktueller Einwilligungsstatus für alle Zwecke
-4. **Verlauf** — unveränderliches, nur-anhängendes Protokoll pro Zweck
+4. **Verlauf** — unveränderliches Append-only-Audit-Log pro Zweck
 
 Sicherheitsgarantien:
 
 | Problem | Technik |
 |---|---|
 | IDOR — Einwilligungen eines anderen Benutzers | Alle Abfragen sind auf `WHERE user_id = :user_id` eingeschränkt |
-| Mass Assignment (granted-Feld) | `granted` wird vom Server gesteuert; Body kann nicht überschreiben |
+| Mass Assignment (granted-Feld) | `granted` wird vom Server gesteuert; der Body kann den Wert nicht überschreiben |
 | SQL-Injection in purpose | `ctype_alnum()` — nur alphanumerische Zeichen |
 | ReDoS in purpose | `ctype_alnum()` O(n) — kein Regex |
 | Typverwechslung | `is_string()` vor `ctype_alnum()` |
-| Benutzer-Enumeration | Unbekannter Benutzer gibt leeres Array zurück, kein 404 |
+| Benutzer-Enumeration | Für unbekannte Benutzer wird ein leeres Array zurückgegeben, kein 404 |
 | Race Condition bei Erteilung/Widerruf | UPSERT-Atomarität auf `UNIQUE(user_id, purpose)` |
-| Einwilligungs-Replay | Verlauf ist nur-anhängend; jede Änderung ist ein neuer Eintrag |
+| Einwilligungs-Replay | Der Verlauf ist append-only; jede Änderung ist ein neuer Eintrag |
 
 ---
 
@@ -50,7 +50,7 @@ CREATE TABLE consent_history (
 );
 ```
 
-`UNIQUE(user_id, purpose)` ermöglicht atomaren UPSERT. `consent_history` ist nur-anhängend — wird niemals aktualisiert.
+`UNIQUE(user_id, purpose)` ermöglicht atomaren UPSERT. `consent_history` ist append-only — Einträge werden niemals aktualisiert.
 
 ---
 
@@ -61,7 +61,7 @@ CREATE TABLE consent_history (
 | `POST` | `/consents` | `X-User-Id` | Einwilligung erteilen (201) |
 | `DELETE` | `/consents/{purpose}` | `X-User-Id` | Einwilligung widerrufen (200) |
 | `GET` | `/consents` | `X-User-Id` | Aktuelle Einwilligungen auflisten |
-| `GET` | `/consents/{purpose}/history` | `X-User-Id` | Prüfungsverlauf (nur-anhängend) |
+| `GET` | `/consents/{purpose}/history` | `X-User-Id` | Audit-Verlauf (append-only) |
 
 ---
 
@@ -81,7 +81,7 @@ ON CONFLICT(user_id, purpose) DO UPDATE
 SET granted = 0, updated_at = :now
 ```
 
-UPSERT auf `UNIQUE(user_id, purpose)` ist atomar — verhindert Race Conditions, bei denen gleichzeitiges Erteilen+Widerrufen eine doppelte Zeile erstellen könnte.
+UPSERT auf `UNIQUE(user_id, purpose)` ist atomar — verhindert Race Conditions, bei denen durch gleichzeitiges Erteilen und Widerrufen eine doppelte Zeile entstehen könnte.
 
 ---
 
@@ -93,7 +93,7 @@ INSERT INTO consent_history (user_id, purpose, granted, created_at)
 VALUES (:user_id, :purpose, 1, :now)
 ```
 
-Der Verlauf wird **niemals aktualisiert** — er ist ein Prüfungsprotokoll jeder Einwilligungsänderung. Das ermöglicht es Behörden zu überprüfen, wann die Einwilligung erteilt und wann sie widerrufen wurde.
+Der Verlauf wird **niemals aktualisiert** — er ist ein Audit-Log aller Einwilligungsänderungen. So können Aufsichtsbehörden überprüfen, wann die Einwilligung erteilt und wann sie widerrufen wurde.
 
 ---
 
@@ -142,7 +142,7 @@ public function listForUser(int $userId): array
 }
 ```
 
-Das Zurückgeben von 404 für einen unbekannten Benutzer gibt preis: "Diese user_id existiert nicht." Immer 200 mit leeren Daten zurückgeben.
+Eine 404-Antwort für einen unbekannten Benutzer verrät, dass die Benutzer-ID nicht existiert. Immer 200 mit leeren Daten zurückgeben.
 
 ---
 
@@ -154,7 +154,7 @@ Das Zurückgeben von 404 für einen unbekannten Benutzer gibt preis: "Diese user
 WHERE user_id = :user_id AND purpose = :purpose
 ```
 
-Keine benutzerübergreifende Abfrage berührt jemals den Datensatz eines anderen Benutzers.
+Keine Abfrage greift jemals auf den Datensatz eines anderen Benutzers zu.
 
 ---
 
@@ -189,17 +189,17 @@ Der Endpunkt selbst bestimmt den `granted`-Wert. Ein Body-Feld kann ihn niemals 
 
 | VULN | Angriff | Abwehr |
 |---|---|---|
-| A | SQL-Injection in X-User-Id | `ctype_digit()` + strlen > 18 Guard |
+| A | SQL-Injection in X-User-Id | `ctype_digit()` + Längenprüfung (strlen > 18) |
 | B | IDOR — Einwilligungen eines anderen Benutzers manipulieren | Alle Abfragen mit `WHERE user_id = :user_id` |
-| C | Mass Assignment (granted-Feld manipulieren) | granted wird vom Endpunkt bestimmt — Body nicht verwendet |
+| C | Mass Assignment (granted-Feld manipulieren) | granted wird vom Endpunkt bestimmt — der Body wird nicht verwendet |
 | D | XSS in purpose | `ctype_alnum()` — nur alphanumerisch |
 | E | Direktes Überschreiben des Einwilligungsstatus | Erteilen/Widerrufen sind separate Endpunkte |
-| F | Benutzer-Enumeration | Unbekannte user_id gibt leeres Array 200 zurück |
+| F | Benutzer-Enumeration | Unbekannte user_id liefert ein leeres Array mit Status 200 |
 | G | Typverwechslung (purpose als int/array/null) | `is_string()` + `ctype_alnum()` |
-| H | Einwilligungs-Replay | Verlauf ist nur-anhängend, erneutes Erteilen ist neuer Eintrag |
+| H | Einwilligungs-Replay | Der Verlauf ist append-only, erneutes Erteilen erzeugt einen neuen Eintrag |
 | I | ReDoS in purpose | `ctype_alnum()` O(n) |
-| J | Integer-Überlauf in X-User-Id | strlen > 18 Guard |
-| K | Gleichzeitige grant+withdraw Race Condition | `UNIQUE(user_id, purpose)` UPSERT-Atomarität |
+| J | Integer-Überlauf in X-User-Id | Längenprüfung (strlen > 18) |
+| K | Race Condition bei gleichzeitigem Erteilen und Widerrufen | `UNIQUE(user_id, purpose)` UPSERT-Atomarität |
 | L | CRLF-Injection in Headern | PSR-7 lehnt auf HTTP-Ebene ab |
 
 ---

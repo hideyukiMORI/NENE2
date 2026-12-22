@@ -2,7 +2,7 @@
 
 URL-sichere Slugs aus Titeln generieren, Kollisionen automatisch auflösen und eine
 **Slug-Verlaufstabelle** führen, sodass alte Slugs auf die kanonische URL weiterleiten,
-ohne eingehende Links zu unterbrechen.
+ohne dass eingehende Links ins Leere laufen.
 
 **Referenzimplementierung:** `FT174 sluglog` in
 [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples)
@@ -65,7 +65,7 @@ final class SlugHelper
 
 ### Eindeutigkeitsprüfung — Beide Tabellen einbeziehen
 
-Bei der Prüfung, ob ein Slug „vergeben" ist, **beide** Tabellen prüfen: `articles.slug` und
+Bei der Prüfung, ob ein Slug „vergeben“ ist, **beide** Tabellen prüfen: `articles.slug` und
 `slug_history.old_slug`. Andernfalls könnte ein neuer Artikel einen Slug beanspruchen, der noch
 aktiv als Weiterleitungsquelle verwendet wird:
 
@@ -138,7 +138,7 @@ if ($newSlug !== $article->slug) {
 ### Kollisionsbehandlung bei Aktualisierung
 
 Bei der Berechnung des neuen Slugs für einen aktualisierten Artikel den aktuellen Slug des Artikels
-aus der „exists"-Prüfung ausschließen — andernfalls würde er unnötigerweise auf `-2` hochzählen:
+aus der „exists“-Prüfung ausschließen — andernfalls würde der Slug unnötigerweise auf `-2` hochgezählt:
 
 ```php
 $newSlug = SlugHelper::makeUnique(
@@ -165,12 +165,12 @@ $newSlug = SlugHelper::makeUnique(
 
 | Szenario | Ergebnis |
 |---|---|
-| Erstes „Hallo Welt" | `hallo-welt` |
-| Zweites „Hallo Welt" | `hallo-welt-2` |
-| Drittes „Hallo Welt" | `hallo-welt-3` |
+| Erstes „Hallo Welt“ | `hallo-welt` |
+| Zweites „Hallo Welt“ | `hallo-welt-2` |
+| Drittes „Hallo Welt“ | `hallo-welt-3` |
 | Artikel von `hello` auf einen bereits vergebenen Slug umbenannt | `vergeben-slug-2` |
 | Gleicher Titel, keine Slug-Änderung | Kein Verlaufseintrag, Slug unverändert |
-| Angefragter Slug passt zu einem Verlaufseintrag | 301 Weiterleitungsantwort |
+| Angefragter Slug passt zu einem Verlaufseintrag | 301-Weiterleitungsantwort |
 
 ---
 

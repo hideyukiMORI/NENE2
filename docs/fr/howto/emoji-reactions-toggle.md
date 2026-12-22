@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT263 (`NENE2-FT/reactionlog`) — Réactions emoji : bascule (ajout/suppression), compteurs groupés, liste de réactions par utilisateur
 
-Démontre une API de réactions où chaque utilisateur peut réagir à n'importe quelle cible (post, commentaire, etc.) avec n'importe quel emoji ou type de réaction. Un seul endpoint `PUT` bascule la réaction : l'ajoute si absente, la supprime si déjà présente. Les compteurs groupés par type de réaction sont retournés dans une requête de résumé. Une contrainte `UNIQUE` composite impose une réaction par utilisateur par type, et `DatabaseConstraintException` gère les races de bascule concurrentes.
+Démontre une API de réactions où chaque utilisateur peut réagir à n'importe quelle cible (post, commentaire, etc.) avec n'importe quel emoji ou type de réaction. Un seul endpoint `PUT` bascule la réaction : il l'ajoute si elle est absente et la supprime si elle est déjà présente. Les compteurs groupés par type de réaction sont retournés dans une requête de résumé. Une contrainte `UNIQUE` composite impose une seule réaction par utilisateur et par type sur chaque cible, et `DatabaseConstraintException` gère les conditions de concurrence entre bascules simultanées.
 
 ---
 
@@ -75,7 +75,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
 3. Si non trouvée : `INSERT` → retourner `true` (ajoutée).
 4. Si l'`INSERT` échoue avec une violation UNIQUE (`DatabaseConstraintException`) : une requête concurrente a inséré la même ligne entre notre `SELECT` et notre `INSERT`. Traiter cela comme "supprimé" (la bascule concurrente a gagné) → retourner `false`.
 
-**Pourquoi `SELECT` puis `INSERT` ?** Une alternative est `INSERT OR IGNORE` et vérifier `changes() == 0` pour détecter le cas où la ligne existait déjà. L'approche `SELECT` explicite rend l'intention plus claire et produit une valeur de retour plus propre (ajouté vs supprimé) sans nécessiter une requête ultérieure.
+**Pourquoi `SELECT` puis `INSERT` ?** Une alternative consiste à utiliser `INSERT OR IGNORE` et à vérifier `changes() == 0` pour détecter le cas où la ligne existait déjà. L'approche `SELECT` explicite rend l'intention plus claire et produit une valeur de retour plus propre (ajouté vs supprimé) sans nécessiter de requête ultérieure.
 
 ---
 
@@ -95,7 +95,7 @@ return $this->json->create([
 
 `201 Created` quand la réaction est ajoutée ; `200 OK` quand elle est supprimée. Le champ `added` dans le corps de la réponse permet aux clients de distinguer les deux cas sans vérifier le code de statut.
 
-**Pourquoi `PUT` pour la bascule ?** `PUT` est idempotent par sémantique HTTP. Une bascule mono-utilisateur est idempotente dans ses effets (deux `PUT` identiques reviennent à l'état original). Alternativement, `POST` est acceptable pour une bascule non idempotente ; le choix dépend de la convention d'équipe.
+**Pourquoi `PUT` pour la bascule ?** `PUT` est idempotent selon la sémantique HTTP. Une bascule mono-utilisateur est idempotente dans ses effets (deux `PUT` identiques reviennent à l'état original). Sinon, `POST` est acceptable pour une bascule non idempotente ; le choix dépend des conventions de l'équipe.
 
 ---
 
@@ -137,7 +137,7 @@ Deux requêtes :
 1. Compteurs groupés : `GROUP BY reaction_type ORDER BY cnt DESC` — les plus populaires en premier.
 2. Réactions par utilisateur (si `$userId` est fourni) : quels types de réactions cet utilisateur a appliqués.
 
-`ORDER BY cnt DESC` met les réactions les plus utilisées en premier, correspondant à la priorité d'affichage typique.
+`ORDER BY cnt DESC` met les réactions les plus utilisées en premier, ce qui correspond à l'ordre d'affichage habituel.
 
 ---
 
@@ -159,7 +159,7 @@ Deux requêtes :
 }
 ```
 
-`counts` est une map qui associe à chaque type de réaction son compteur. `user_reactions` est la liste des réactions qu'`alice` a appliquées. Le client peut mettre en évidence `👍` pour indiquer la réaction active d'alice.
+`counts` est une map qui associe à chaque type de réaction son compteur. `user_reactions` est la liste des réactions qu'`alice` a appliquées. Le client peut mettre en évidence `👍` pour indiquer la réaction active d'Alice.
 
 ---
 
@@ -178,18 +178,18 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 
 `DELETE /reactions/{targetType}/{targetId}/{reactionType}` avec `user_id` dans le corps supprime une réaction spécifique sans sémantique de bascule. Utile quand le client veut supprimer un type de réaction spécifique quel que soit l'état actuel.
 
-Retourne 404 si aucune réaction correspondante n'a été trouvée (`$count == 0`).
+L'endpoint retourne 404 si aucune réaction correspondante n'a été trouvée (`$count == 0`).
 
 ---
 
 ## Contrainte UNIQUE composite comme filet de sécurité
 
 La contrainte `UNIQUE(target_id, target_type, reaction_type, user_id)` :
-- **Imposition primaire** : empêche les réactions en double au niveau DB.
-- **Bénéfice secondaire** : intercepte les conditions de concurrence qui échappent à la vérification `SELECT`.
+- **Rôle principal** : empêche les réactions en double au niveau DB.
+- **Avantage secondaire** : intercepte les conditions de concurrence qui échappent à la vérification `SELECT`.
 - **Logique applicative** : `toggle()` capture `DatabaseConstraintException` et le traite comme une suppression.
 
-Sans la contrainte, une race entre deux requêtes `PUT` concurrentes du même utilisateur insérerait deux lignes identiques. La contrainte + le gestionnaire d'exception maintient l'invariant (une ligne par utilisateur par type de réaction) même sous concurrence.
+Sans la contrainte, une condition de concurrence entre deux requêtes `PUT` concurrentes du même utilisateur insérerait deux lignes identiques. La contrainte et le gestionnaire d'exception maintiennent l'invariant (une ligne par utilisateur et par type de réaction) même en cas de concurrence.
 
 ---
 
@@ -198,9 +198,9 @@ Sans la contrainte, une race entre deux requêtes `PUT` concurrentes du même ut
 | Décision | Choix | Justification |
 |---|---|---|
 | Endpoint de bascule | `PUT` | Sémantiquement approprié ; idempotent |
-| Identité de réaction | Clé composite à 4 colonnes | Pas de table de types de réaction séparée nécessaire |
-| `target_type` | Paramètre PATH | Permet à un endpoint de servir plusieurs types d'entités |
-| `user_id` dans le corps de requête | Champ requis | Évite de nécessiter un middleware d'auth pour ce FT |
+| Identité de réaction | Clé composite à 4 colonnes | Aucune table séparée de types de réaction n'est nécessaire |
+| `target_type` | Paramètre de chemin | Permet à un endpoint de servir plusieurs types d'entités |
+| `user_id` dans le corps de requête | Champ requis | Évite d'avoir besoin d'un middleware d'auth pour ce FT |
 | `user_id` dans le résumé | Paramètre de requête | Optionnel — le résumé est public ; le détail par utilisateur est opt-in |
 
 ---

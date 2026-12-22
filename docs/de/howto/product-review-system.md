@@ -1,7 +1,7 @@
 # Produkt-Bewertungs- und Rezensionssystem
 
-Implementierung eines Produkt-Bewertungs- und Rezensionssystems in NENE2.
-Enthält die Einschränkung 1 Benutzer–1 Produkt–1 Rezension, Bewertungsaggregation (Durchschnitt, Verteilung) und CRUD.
+Diese Anleitung zeigt, wie ein Produkt-Bewertungs- und Rezensionssystem in NENE2 implementiert wird.
+Sie behandelt die Beschränkung auf eine Rezension pro Benutzer und Produkt, die Aggregation der Bewertungen (Durchschnitt, Verteilung) und CRUD.
 
 ---
 
@@ -40,7 +40,7 @@ CREATE TABLE reviews (
 
 Der `UNIQUE(product_id, user_id)`-Constraint verhindert doppelte Rezensionen auf Datenbankebene.
 
-Vorabprüfung auch auf Anwendungsebene mit 409 Conflict:
+Zusätzlich auf Anwendungsebene vorab prüfen und 409 Conflict zurückgeben:
 
 ```php
 if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
@@ -69,7 +69,7 @@ if (!isset($body['rating']) || !is_int($body['rating'])) {
 | `4.5` (float) | 422 |
 | `0` | 422 |
 | `6` | 422 |
-| Ausgelassen | 422 |
+| Nicht angegeben | 422 |
 
 ---
 

@@ -9,13 +9,13 @@ Field Trial: FT194 (`../NENE2-FT/assetlog/`).
 
 | Aspekt | Ansatz |
 |---|---|
-| Exklusives Halten | `holder_id INTEGER` — NULL = verfügbar, nicht-null = gehalten |
-| Ausleih-Konflikt | 409 wenn `holder_id IS NOT NULL` vor dem Aktualisieren |
-| Rückgabe durch falschen Halter | 403 wenn `holder_id != userId` |
+| Exklusive Ausleihe | `holder_id INTEGER` — NULL = verfügbar, nicht NULL = ausgeliehen |
+| Ausleih-Konflikt | 409, wenn vor dem Aktualisieren `holder_id IS NOT NULL` gilt |
+| Rückgabe durch falschen Halter | 403, wenn `holder_id != userId` |
 | Prüfprotokoll | Append-only `asset_history`-Zeilen bei jeder Zustandsänderung |
-| IDOR-Verhinderung | Öffentliche API verbirgt `holder_id`; Admin-Schlüssel erforderlich zum Anzeigen |
+| IDOR-Prävention | Öffentliche API verbirgt `holder_id`; zum Anzeigen ist der Admin-Schlüssel erforderlich |
 | Admin-Schlüssel | `hash_equals()`-Vergleich in konstanter Zeit, fail-closed bei leerem Schlüssel |
-| Benutzeridentität | `X-User-Id`-Header; `ctype_digit()` + Längenschutz, kein Regex |
+| Benutzeridentität | `X-User-Id`-Header; `ctype_digit()` + Längenprüfung, kein Regex |
 
 ---
 
@@ -75,7 +75,7 @@ public function checkout(int $assetId, int $userId): string
 ```
 
 Der `WHERE holder_id IS NULL`-Guard verhindert Doppelausleihen selbst bei gleichzeitigen Anfragen
-(SQLite serialisiert Schreibvorgänge; MySQL/PgSQL benötigen eine Transaktion oder `SELECT FOR UPDATE`).
+(SQLite serialisiert Schreibvorgänge; MySQL und PostgreSQL benötigen eine Transaktion oder `SELECT FOR UPDATE`).
 
 ---
 
@@ -128,7 +128,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-`ctype_digit()` ist O(n) und ReDoS-sicher. Längenbegrenzung verhindert Integer-Überlauf.
+`ctype_digit()` ist O(n) und ReDoS-sicher. Die Längenbegrenzung verhindert einen Integer-Überlauf.
 
 ---
 
@@ -148,5 +148,5 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 - `AppFactory::create(?PDO, ?string)` akzeptiert In-Memory-SQLite für Unit-Tests.
 - `withParsedBody($body)` muss für Test-Anfragen aufgerufen werden — Nyholm PSR-7 parst JSON nicht automatisch.
-- Öffentliche Listen-/Abruf-Assertions prüfen, dass der `holder_id`-Schlüssel fehlt (`assertArrayNotHasKey`).
+- Die Assertions für öffentliche Listen- und Einzelabrufe prüfen, dass der `holder_id`-Schlüssel fehlt (`assertArrayNotHasKey`).
 - Lebenszyklustest: Ausleihen → Konflikt → Rückgabe → Erneutes Ausleihen durch anderen Benutzer.

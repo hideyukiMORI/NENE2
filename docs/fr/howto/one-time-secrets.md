@@ -10,11 +10,11 @@
 Un secret à usage unique stocke un message chiffré qui ne peut être lu qu'une seule fois. Après la première lecture réussie, le secret est consommé définitivement.
 
 Exigences de sécurité :
-1. **Entropie de token 256 bits** — le brute force est computationnellement infaisable
+1. **Entropie du token de 256 bits** — le brute force est computationnellement infaisable
 2. **Consommation atomique** — `UPDATE WHERE consumed=0` prévient les conditions de course de double lecture
-3. **Prévention IDOR** — la suppression nécessite à la fois le token + la propriété utilisateur
-4. **Mass assignment bloqué** — consumed/token/created_at sont côté serveur uniquement
-5. **Sûreté de type** — V::str() / V::userId() / V::queryInt() rejettent les entrées non-string
+3. **Prévention IDOR** — la suppression nécessite à la fois le token et la qualité de propriétaire
+4. **Mass assignment bloqué** — consumed/token/created_at sont définis uniquement côté serveur
+5. **Sûreté de type** — V::str() / V::userId() / V::queryInt() rejettent les entrées dont le type ou le format est incorrect
 
 ---
 
@@ -39,11 +39,11 @@ Exigences de sécurité :
 | ATK-04 | Payload XSS dans message | API JSON — pas de rendu HTML | ✅ PASS |
 | ATK-05 | Token double-encodé / malformé | Vérification de format `/^[0-9a-f]{64}$/` | ✅ PASS |
 | ATK-06 | Contournement d'auth à la lecture | Le token EST le credential — par conception | ✅ PASS |
-| ATK-07 | Message/password comme non-string | `V::str()` applique `is_string()` | ✅ PASS |
-| ATK-08 | Dépassement 20 chiffres dans limit/offset | Garde `V::queryInt()` strlen > 18 | ✅ PASS |
+| ATK-07 | Message/password qui n'est pas une chaîne | `V::str()` applique `is_string()` | ✅ PASS |
+| ATK-08 | Dépassement avec un nombre à 20 chiffres dans limit/offset | Garde `V::queryInt()` strlen > 18 | ✅ PASS |
 | ATK-09 | ReDoS dans paramètre limit | `ctype_digit()` — O(n), pas de retour arrière | ✅ PASS |
-| ATK-10 | Brute force du token | `random_bytes(32)` = 2^256 entropie | ✅ PASS |
-| ATK-11 | Condition de course double lecture | `UPDATE WHERE consumed=0` + vérification rowCount | ✅ PASS |
+| ATK-10 | Brute force du token | `random_bytes(32)` = 256 bits d'entropie | ✅ PASS |
+| ATK-11 | Condition de course de double lecture | `UPDATE WHERE consumed=0` + vérification rowCount | ✅ PASS |
 | ATK-12 | Injection d'en-tête dans X-User-Id | `V::userId()` applique `ctype_digit()` | ✅ PASS |
 
 **12/12 : PASS**
@@ -80,7 +80,7 @@ if ($update->rowCount() === 0) {
 return Secret::fromRow($secret);
 ```
 
-**Pourquoi ça marche :** SQLite et la plupart des SGBDR garantissent que `UPDATE WHERE consumed=0` est atomique. Seul un écrivain concurrent peut changer `consumed` de 0→1. Le perdant a `rowCount()` = 0.
+**Pourquoi ça marche :** SQLite et la plupart des SGBDR garantissent que `UPDATE WHERE consumed=0` est atomique. Un seul écrivain concurrent peut faire passer `consumed` de 0 à 1. Pour le perdant, `rowCount()` retourne 0.
 
 ---
 
@@ -167,8 +167,8 @@ if (!hash_equals($secret->passwordHash, hash('sha256', $submittedPassword))) {
 }
 ```
 
-> **Note :** Un mauvais mot de passe retourne 404 (pas 403) pour prévenir les attaques oracle.
-> Le secret N'EST PAS consommé avec un mauvais mot de passe — seul le bon mot de passe le consomme.
+> **Note :** Un mauvais mot de passe retourne 404 (pas 403) pour empêcher les attaques par oracle.
+> Le secret N'EST PAS consommé si le mot de passe est incorrect — seul le bon mot de passe le consomme.
 
 ---
 
@@ -205,13 +205,13 @@ PHP CS Fixer — propre
 
 | Pattern | Règle |
 |---------|-------|
-| Consommation atomique | `UPDATE WHERE consumed=0` + vérification `rowCount()` — pas SELECT puis UPDATE |
+| Consommation atomique | `UPDATE WHERE consumed=0` + vérification `rowCount()` — et non une vérification par SELECT suivie d'un UPDATE inconditionnel |
 | Entropie du token | `random_bytes(32)` minimum (256 bits) — jamais d'IDs séquentiels |
-| Format du token | Regex liste blanche ancrée aux deux bouts (`/^[0-9a-f]{64}$/`) |
-| IDOR | Toutes les opérations d'écriture scopées par `token AND user_id` |
+| Format du token | Regex liste blanche ancrée aux deux extrémités (`/^[0-9a-f]{64}$/`) |
+| IDOR | Les suppressions sont scopées par `token AND user_id` |
 | Mass assignment | Token, consumed, created_at — côté serveur uniquement, jamais depuis le corps |
 | Timing du mot de passe | `hash_equals()` pour comparaison à temps constant |
 | Mauvais mot de passe | 404 pas 403 — évite de confirmer l'existence du secret |
 | Liste de métadonnées | Omettre le message de l'endpoint de liste — il n'est retourné qu'à la consommation |
 
-Exemple complet : [`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples) dans le repository d'exemples.
+Exemple complet : [`../NENE2-FT/onetimelog/`](https://github.com/hideyukiMORI/NENE2-examples) dans le dépôt d'exemples.

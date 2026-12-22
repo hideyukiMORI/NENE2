@@ -1,10 +1,10 @@
 # How-to : Middleware de token Bearer (Cas limites d'auth JWT)
 
-> **Référence FT** : FT273 (`NENE2-FT/authlog`) — Auth JWT BearerTokenMiddleware : rejet alg=none, détection de falsification de signature, application exp/nbf, en-tête WWW-Authenticate, isolation des données par sub, IDOR → 404, 18 tests / 26 assertions PASS.
+> **Référence FT** : FT273 (`NENE2-FT/authlog`) — Auth JWT BearerTokenMiddleware : rejet alg=none, détection de falsification de signature, contrôle de exp/nbf, en-tête WWW-Authenticate, isolation des données par sub, IDOR → 404, 18 tests / 26 assertions PASS.
 >
-> **Évaluation VULN** : V-01 à V-10 inclus à la fin de ce document.
+> **Évaluation VULN** : V-01 à V-10, à la fin de ce document.
 
-Démontre l'utilisation du `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) de NENE2 pour protéger les routes. Tous les cas limites de validation JWT sont gérés par le middleware ; les contrôleurs ne reçoivent que les claims décodées via `nene2.auth.claims`.
+Montre comment utiliser le `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HMAC-HS256) de NENE2 pour protéger les routes. Tous les cas limites de validation JWT sont gérés par le middleware ; les contrôleurs ne reçoivent que les claims décodées via `nene2.auth.claims`.
 
 ---
 
@@ -42,7 +42,7 @@ La claim `sub` est l'identité canonique de l'utilisateur. L'utiliser comme `own
 
 ## En-tête WWW-Authenticate
 
-Sur 401, le middleware émet `WWW-Authenticate: Bearer realm="api"`.
+En cas de 401, le middleware émet `WWW-Authenticate: Bearer realm="api"`.
 Pour les tokens expirés, l'en-tête inclut `error="invalid_token"` :
 
 ```
@@ -71,7 +71,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 
 ### V-03 — Rejeu de token expiré ✅ SAFE
 
-**Risque** : Un token expiré est rejoué après que la session devrait être invalide.
+**Risque** : Un token expiré est rejoué alors que la session aurait dû être terminée.
 **Résultat** : SAFE — La claim `exp` est validée ; les tokens avec `exp < time()` sont rejetés. `testExpiredTokenReturns401` confirme 401 avec `invalid_token` dans `WWW-Authenticate`.
 
 ---
@@ -92,7 +92,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 
 ### V-06 — Structure de token malformée ✅ SAFE
 
-**Risque** : L'attaquant envoie des tokens avec 2 parties, 4 parties, payload non-base64 ou des chaînes aléatoires pour sonder la gestion des erreurs.
+**Risque** : L'attaquant envoie des tokens en 2 ou 4 parties, des tokens dont le payload n'est pas en base64 ou des chaînes aléatoires pour sonder la gestion des erreurs.
 **Résultat** : SAFE — toutes les variantes malformées retournent 401. Les tokens qui ne comportent pas 3 parties et le base64 invalide sont rejetés avant toute extraction de claim.
 
 ---
@@ -107,7 +107,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 ### V-08 — IDOR : accès aux données cross-utilisateur ✅ SAFE
 
 **Risque** : L'Utilisateur A tente de lire les données de l'Utilisateur B en connaissant ou devinant l'ID d'entrée.
-**Résultat** : SAFE — `findByIdAndOwner($id, $ownerId)` scope la recherche au `sub` JWT. Une requête cross-utilisateur retourne 404 (pas 403) pour éviter de révéler que l'entrée existe.
+**Résultat** : SAFE — `findByIdAndOwner($id, $ownerId)` limite la recherche au `sub` du JWT. Une requête visant les données d'un autre utilisateur retourne 404 (pas 403) pour éviter de révéler que l'entrée existe.
 
 ---
 
@@ -120,8 +120,8 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 
 ### V-10 — Token sans claim exp ✅ SAFE (acceptable)
 
-**Risque** : Un token sans claim `exp` est émis, devenant effectivement non-expirant.
-**Résultat** : SAFE (par conception) — `LocalBearerTokenVerifier` valide `exp` seulement si la claim est présente. Les tokens sans `exp` sont acceptés. C'est un compromis délibéré pour les scénarios service-à-service ; les déploiements en production devraient appliquer `exp` via un vérificateur plus strict si nécessaire.
+**Risque** : Un token sans claim `exp` est émis et, dans les faits, n'expire jamais.
+**Résultat** : SAFE (par conception) — `LocalBearerTokenVerifier` valide `exp` seulement si la claim est présente. Les tokens sans `exp` sont acceptés. C'est un compromis délibéré pour les scénarios service-à-service ; les déploiements en production devraient imposer `exp` via un vérificateur plus strict si nécessaire.
 
 ---
 
@@ -136,12 +136,12 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 | V-05 | Mauvais schéma Authorization | ✅ SAFE |
 | V-06 | Structure de token malformée | ✅ SAFE |
 | V-07 | Mauvais secret de signature | ✅ SAFE |
-| V-08 | Accès aux données IDOR cross-utilisateur | ✅ SAFE |
+| V-08 | IDOR : accès aux données d'un autre utilisateur | ✅ SAFE |
 | V-09 | Isolation des données par utilisateur | ✅ SAFE |
 | V-10 | Token sans claim exp | ✅ SAFE (par conception) |
 
 **10 SAFE, 0 EXPOSÉS**
-Aucune vulnérabilité critique. Le `BearerTokenMiddleware` gère tous les vecteurs d'attaque JWT standard ; le code applicatif n'a besoin que d'utiliser la claim `sub` pour le scope de propriété.
+Aucune vulnérabilité critique. Le `BearerTokenMiddleware` gère tous les vecteurs d'attaque JWT standard ; il suffit au code applicatif d'utiliser la claim `sub` pour limiter l'accès au propriétaire.
 
 ---
 
@@ -151,7 +151,7 @@ Aucune vulnérabilité critique. Le `BearerTokenMiddleware` gère tous les vecte
 |---|---|
 | Accepter les tokens `alg=none` | L'attaquant peut forger n'importe quelle identité en omettant la signature |
 | Ignorer la validation `exp` | Les tokens volés restent valides indéfiniment |
-| Retourner 403 sur IDOR | Révèle que la ressource existe et appartient à quelqu'un d'autre |
+| Retourner 403 en cas d'IDOR | Révèle que la ressource existe et appartient à quelqu'un d'autre |
 | Utiliser l'en-tête `X-User-Id` au lieu du `sub` JWT | L'en-tête est trivialement falsifiable ; la claim JWT est cryptographiquement liée |
 | Partager le secret de signature entre les environnements | Une fuite dans l'env de dev compromet les tokens de production |
 | Utiliser des clés `RS256` inférieures à 2048 bits | Vulnérables aux attaques par factorisation |

@@ -1,6 +1,6 @@
 # How-to : Publication programmée d'articles
 
-> **Référence FT** : FT330 (`NENE2-FT/pubschedulelog`) — Cycle de vie brouillon/programmé/publié/archivé d'articles, accès aux brouillons réservé au propriétaire, articles publiés publics, déclencheur de publication programmée, 34 tests / 95 assertions PASS.
+> **Référence FT** : FT330 (`NENE2-FT/pubschedulelog`) — Cycle de vie brouillon/programmé/publié/archivé d'articles, accès aux brouillons réservé au propriétaire, articles publiés accessibles à tous, déclencheur de publication programmée, 34 tests / 95 assertions PASS.
 
 Ce guide montre comment construire un système de gestion d'articles avec publication différée : les auteurs rédigent des brouillons, les programment pour une heure future, et un job en arrière-plan (ou un appel API) les fait passer à l'état publié.
 
@@ -42,10 +42,10 @@ Seules les transitions indiquées ci-dessus sont autorisées ; toute autre trans
 | `PUT` | `/articles/{id}` | Mettre à jour le brouillon (`X-User-Id` requis) |
 | `POST` | `/articles/{id}/publish` | Publier immédiatement |
 | `POST` | `/articles/{id}/schedule` | Programmer pour une heure future |
-| `POST` | `/articles/{id}/unschedule` | Retourner à l'état brouillon |
+| `POST` | `/articles/{id}/unschedule` | Remettre à l'état brouillon |
 | `POST` | `/articles/{id}/archive` | Archiver un article publié |
 | `GET` | `/articles` | Lister (avec filtre `?status=`) |
-| `POST` | `/publish-due` | Déclencher les articles programmés dont publish_at est dépassé |
+| `POST` | `/publish-due` | Publier les articles programmés dont publish_at est dépassé |
 
 ## Créer un brouillon
 
@@ -99,7 +99,7 @@ POST /articles/1/unschedule  X-User-Id: 1
 
 ## Déclencher les articles programmés
 
-Un cron job ou un endpoint admin fait passer tous les articles programmés avec `publish_at <= now` :
+Un cron job ou un endpoint admin fait passer à l'état publié tous les articles programmés dont `publish_at <= now` :
 
 ```php
 POST /publish-due
@@ -120,7 +120,7 @@ GET /articles?status=draft  X-User-Id: 1  → 200  // seulement ses propres brou
 | Anti-pattern | Risque |
 |---|---|
 | Montrer le brouillon à un utilisateur non authentifié | Fuite de contenu non publié |
-| Permettre la programmation dans le passé | L'article se publierait "immédiatement" via le job déclencheur, contournant la révision |
-| Utiliser now() de l'horloge murale dans les tests pour le déclencheur de programmation | Les tests deviennent dépendants du temps ; utiliser un force-insert avec un `publish_at` passé dans les tests |
-| Suppression physique à l'archivage | Perdre la piste d'audit ; utiliser le champ status |
-| Permettre la transition archived → published | Ramène du contenu supprimé ; exiger une re-publication explicite |
+| Permettre la programmation dans le passé | L'article serait publié "immédiatement" par le job déclencheur, sans passer par la relecture |
+| Utiliser l'heure système (now()) dans les tests du déclencheur de programmation | Les tests deviennent dépendants du temps ; insérer directement dans les tests un article programmé avec un `publish_at` passé |
+| Suppression physique à l'archivage | La piste d'audit est perdue ; utiliser plutôt le champ status |
+| Permettre la transition archived → published | Remet en ligne du contenu retiré ; exiger une republication explicite |

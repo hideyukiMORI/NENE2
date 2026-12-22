@@ -1,8 +1,8 @@
 # How-to : API vote positif / vote négatif
 
-> **Référence FT** : FT347 (`NENE2-FT/votelog`) — Vote positif/négatif par utilisateur avec désactivation par bascule (même direction deux fois supprime le vote), changement de direction (positif→négatif atomiquement), agrégation de score (votes positifs − votes négatifs), contrainte `UNIQUE(user_id, item_id)`, 15 tests PASS.
+> **Référence FT** : FT347 (`NENE2-FT/votelog`) — Vote positif/négatif par utilisateur avec désactivation par bascule (voter deux fois dans la même direction supprime le vote), changement de direction (positif→négatif atomiquement), agrégation de score (votes positifs − votes négatifs), contrainte `UNIQUE(user_id, item_id)`, 15 tests PASS.
 
-Ce guide montre comment implémenter un système de vote de style Reddit/Stack Overflow : chaque utilisateur peut voter une fois par élément, désactiver son vote en revotant dans la même direction, ou changer de direction.
+Ce guide montre comment implémenter un système de vote de style Reddit/Stack Overflow : chaque utilisateur peut voter une fois par élément, retirer son vote en revotant dans la même direction, ou changer de direction.
 
 ## Schéma
 
@@ -31,13 +31,13 @@ CREATE TABLE votes (
 );
 ```
 
-`UNIQUE(user_id, item_id)` impose un vote par utilisateur par élément. `CHECK(direction IN ('up', 'down'))` rejette toute autre valeur au niveau DB.
+`UNIQUE(user_id, item_id)` impose un seul vote par utilisateur et par élément. `CHECK(direction IN ('up', 'down'))` rejette toute autre valeur au niveau DB.
 
 ## Endpoints
 
 | Méthode | Chemin                        | Description                      |
 |---------|-------------------------------|----------------------------------|
-| `POST`  | `/items/{id}/vote`            | Voter, basculer, ou changer de vote |
+| `POST`  | `/items/{id}/vote`            | Voter, retirer ou inverser son vote |
 | `GET`   | `/items/{id}/score`           | Obtenir le score de l'élément    |
 | `GET`   | `/items/{id}/vote/{userId}`   | Obtenir le vote actuel de l'utilisateur |
 
@@ -107,7 +107,7 @@ GET /items/1/score
 }
 ```
 
-Score pour un élément sans votes :
+Score d'un élément sans vote :
 
 ```php
 GET /items/1/score   // aucun vote encore
