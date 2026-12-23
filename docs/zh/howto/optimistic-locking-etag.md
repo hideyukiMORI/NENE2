@@ -146,10 +146,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-03 — 通配符 If-Match: * 绕过版本检查 🚫 BLOCKED
+### ATK-03 — 通配符 If-Match: * 绕过版本检查 ✅ ALLOWED（设计如此）
 
 **攻击**：攻击者发送 `If-Match: *` 以无条件覆盖，无视并发控制。
-**结果**：🚫 BLOCKED——通配符按设计被接受（匹配任何现有版本），但文档必须存在（不存在时返回 404）。这符合 HTTP 规范：`*` 表示“存在”；对于管理员操作是可接受的。对于面向用户的变更，应只允许管理员角色使用通配符。
+**结果**：ALLOWED（设计如此）——通配符按设计被接受（匹配任何现有版本），但文档必须存在（不存在时返回 404）。这符合 HTTP 规范：`*` 表示“存在”；对于管理员操作是可接受的。对于面向用户的变更，应只允许管理员角色使用通配符。
 
 ---
 
@@ -222,7 +222,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 |----|--------|--------|
 | ATK-01 | ETag 暴力破解 | ✅ SAFE（顺序计数，但请参见上文说明） |
 | ATK-02 | 省略 If-Match | 🚫 BLOCKED |
-| ATK-03 | 通配符 If-Match 绕过 | 🚫 BLOCKED |
+| ATK-03 | 通配符 If-Match 绕过 | ✅ ALLOWED（设计如此） |
 | ATK-04 | 并发写入竞态 | 🚫 BLOCKED |
 | ATK-05 | 注入任意 ETag | 🚫 BLOCKED |
 | ATK-06 | 通过 If-Match 的请求头注入 | 🚫 BLOCKED |
@@ -233,7 +233,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | ATK-11 | 响应中的 ETag 欺骗 | 🚫 BLOCKED |
 | ATK-12 | DELETE 不带 If-Match | 🚫 BLOCKED |
 
-**10 BLOCKED，2 SAFE，0 EXPOSED**——未发现严重问题。
+**9 BLOCKED，2 SAFE，1 ALLOWED（设计如此），0 EXPOSED**——未发现严重问题。
 
 ---
 

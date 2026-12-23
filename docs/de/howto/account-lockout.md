@@ -251,10 +251,10 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 
 ---
 
-### ATK-05 — Status-Endpunkt enthüllt Sperrstatus 🚫 BLOCKED (by design)
+### ATK-05 — Status-Endpunkt enthüllt Sperrstatus ⚠️ EXPOSED
 
 **Angriff**: `GET /auth/status/{email}` verwenden, um herauszufinden, ob eine E-Mail-Adresse gesperrt ist.
-**Ergebnis**: BY DESIGN — der Status-Endpunkt ist für Client-UX gedacht („in 15 Min. erneut versuchen“). In der Produktion sollte dieser rate-limitiert oder authentifizierungspflichtig sein. Er gibt Zeitangaben zur Sperrung preis, aber keine Passwortinformationen.
+**Ergebnis**: EXPOSED — der Status-Endpunkt verlangt in diesem FT keine Authentifizierung, sodass jeder herausfinden kann, ob eine E-Mail-Adresse gesperrt ist. Der Status-Endpunkt ist für Client-UX gedacht („in 15 Min. erneut versuchen“). In der Produktion sollte dieser rate-limitiert oder authentifizierungspflichtig sein. Er gibt Zeitangaben zur Sperrung preis, aber keine Passwortinformationen.
 
 ---
 
@@ -300,7 +300,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 
 ---
 
-### ATK-12 — Anhaltende Kontosperrung des Opfers (Verfügbarkeitsangriff) 🚫 BLOCKED (mitigated)
+### ATK-12 — Anhaltende Kontosperrung des Opfers (Verfügbarkeitsangriff) ⚠️ MITIGATED
 
 **Angriff**: Ein böswilliger Benutzer lässt wiederholt den Login für die E-Mail des Opfers fehlschlagen, um die Sperrung dauerhaft aufrechtzuerhalten.
 **Ergebnis**: MITIGATED — die Sperrung ist zeitbasiert (15 Minuten). Sie läuft automatisch ab; eine dauerhafte Sperre gibt es nicht. Ein anhaltender Angriff kann die 15-minütige Sperrung immer wieder erneuern, kann das Konto aber nicht dauerhaft deaktivieren. Produktionshärtung: CAPTCHA, IP-basiertes Rate-Limiting und E-Mail-Benachrichtigung des Benutzers.
@@ -315,16 +315,16 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 | ATK-02 | Korrektes Passwort nach der Sperrung | 🚫 BLOCKED |
 | ATK-03 | Test über nicht existierende E-Mail | 🚫 BLOCKED (by design) |
 | ATK-04 | Race-Condition beim Fehlerzähler | 🚫 BLOCKED |
-| ATK-05 | Status-Endpunkt enthüllt Sperrstatus | 🚫 BLOCKED (by design) |
+| ATK-05 | Status-Endpunkt enthüllt Sperrstatus | ⚠️ EXPOSED |
 | ATK-06 | SQL-Injection über E-Mail | 🚫 BLOCKED |
 | ATK-07 | DoS durch übermäßig langen E-Mail-String | 🚫 BLOCKED |
 | ATK-08 | Fehlende Pflichtfelder | 🚫 BLOCKED |
 | ATK-09 | Zähler über anderes Konto zurücksetzen | 🚫 BLOCKED |
 | ATK-10 | Nur-Leerzeichen-E-Mail | 🚫 BLOCKED |
 | ATK-11 | Nicht-String-E-Mail-Typ | 🚫 BLOCKED |
-| ATK-12 | Anhaltende Kontosperrung des Opfers | 🚫 BLOCKED (mitigated) |
+| ATK-12 | Anhaltende Kontosperrung des Opfers | ⚠️ MITIGATED |
 
-**12 BLOCKED / MITIGATED, 0 EXPOSED**
+**11 BLOCKED / MITIGATED, 1 EXPOSED**
 Sperrprüfung vor der Passwortverifizierung, parametrisierte Abfragen, Eingabelängenvalidierung und zeitbasierter Ablauf stoppen oder entschärfen die übrigen getesteten Angriffsvektoren.
 
 ---

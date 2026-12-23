@@ -182,7 +182,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 
 ---
 
-### ATK-12 — Nom de ressource extrêmement long pour causer un DoS ⚠️ PARTIALLY BLOCKED (note de conception)
+### ATK-12 — Nom de ressource extrêmement long pour causer un DoS ⚠️ PARTIALLY BLOCKED
 
 **Attaque** : Envoyer une chaîne de 10 Mo comme paramètre de chemin `{resource}`.
 **Résultat** : PARTIALLY BLOCKED — la ressource provient du chemin de l'URL ; sa longueur est donc plafonnée par la limite de longueur d'URL du serveur web (généralement 8 Ko). Pas de validation explicite de longueur au niveau applicatif dans ce FT. En production, ajouter `if (strlen($resource) > 255)` → 422. La DB stocke tout ce que l'application lui transmet.
@@ -204,9 +204,9 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 | ATK-09 | Réacquisition par le même propriétaire | ✅ ALLOWED (par conception) |
 | ATK-10 | Condition de course lors d'acquisitions concurrentes | 🚫 BLOCKED |
 | ATK-11 | GET d'un verrou expiré/inexistant | 🚫 BLOCKED |
-| ATK-12 | Nom de ressource extrêmement long | ⚠️ DESIGN NOTE |
+| ATK-12 | Nom de ressource extrêmement long | ⚠️ PARTIALLY BLOCKED |
 
-**10 BLOCKED, 1 ALLOWED (par conception), 1 DESIGN NOTE, 0 EXPOSED**
+**10 BLOCKED, 1 ALLOWED (par conception), 1 PARTIALLY BLOCKED, 0 EXPOSED**
 La vérification de propriétaire, la protection `UNIQUE(resource)` contre les conditions de course, la validation TTL et les requêtes paramétrées bloquent tous les vecteurs d'attaque critiques.
 
 ---

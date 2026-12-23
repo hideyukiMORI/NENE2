@@ -12,7 +12,7 @@ Outbound webhooks notify third-party systems when events occur in your applicati
 
 ## Core components
 
-- **Endpoint registry**: stores the URL, event filter, and a hashed secret per subscriber.
+- **Endpoint registry**: stores the URL, event filter, and an encrypted secret per subscriber.
 - **Delivery queue**: one record per (endpoint, event) pair, tracking attempt count and status.
 - **Signer**: generates HMAC-SHA256 signatures that the receiver can verify.
 - **URL validator**: blocks SSRF targets before storing endpoints.
@@ -24,7 +24,7 @@ CREATE TABLE webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,       -- SHA-256 of raw secret; raw secret never stored
+    secret_encrypted TEXT NOT NULL,     -- raw secret, encrypted with a key kept outside the DB
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -45,7 +45,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Only the SHA-256 hash of the secret is stored. The raw secret is never persisted — if the database is compromised, an attacker cannot use the hashes to forge signatures, because the SHA-256 hash of a random 32-byte secret cannot practically be reversed.
+The secret is stored encrypted, never in plaintext. It is encrypted rather than hashed because signing each delivery needs the raw value, and a hash cannot be turned back into it. Keep the encryption key outside the database (an environment variable or a secrets manager), so that a database dump alone does not let an attacker forge signatures.
 
 ## Signature format
 
@@ -103,14 +103,14 @@ IPv6: `::1`, `fc00::/7` (ULA), `fe80::/10` (link-local).
 
 ## Response filtering — never expose secrets
 
-The `toArray()` method on `WebhookEndpoint` must omit both `secret` and `secret_hash`:
+The `toArray()` method on `WebhookEndpoint` must omit both `secret` and `secret_encrypted`:
 
 ```php
 public function toArray(): array
 {
     return [
         'id', 'url', 'event_type', 'max_retries', 'active', 'created_at',
-        // secret_hash intentionally absent
+        // secret_encrypted intentionally absent
     ];
 }
 ```
@@ -149,8 +149,8 @@ This gives subscribers a way to pause delivery without deleting their registrati
 
 ## Design decisions
 
-**Why store `secret_hash` instead of the raw secret?**
-If the DB is compromised, the attacker cannot extract the secrets and use them to forge signatures on webhooks sent to receivers. The raw secret is returned once at creation time and must be stored securely by the caller.
+**Why store `secret_encrypted` instead of the plaintext secret — and why not a hash?**
+If only the DB is compromised, the attacker cannot read the secrets and use them to forge signatures on webhooks sent to receivers, because the key is kept elsewhere. A hash would be safer still at rest, but it cannot sign: every delivery needs the raw value. The raw secret is returned once at creation time and must be stored securely by the caller.
 
 **Why include the timestamp in the signature?**
 Signatures without timestamps are replayable indefinitely. Including `{timestamp}.{body}` in the HMAC means an attacker who intercepts a webhook cannot resend it later — receivers can reject timestamps outside a ±5-minute window.

@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,   -- hash SHA-256 du secret brut
+    secret_encrypted TEXT NOT NULL, -- secret brut, chiffré avec une clé conservée hors de la DB
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` stocke le hash SHA-256 du secret brut — jamais le secret lui-même. Le flag `active` permet de désactiver logiquement un endpoint sans supprimer l'historique de livraison.
+`secret_encrypted` stocke le secret brut sous forme chiffrée, jamais en clair. Il est chiffré plutôt que haché, car la signature de chaque livraison nécessite la valeur brute, et un hash ne permet pas de la retrouver. Le flag `active` permet de désactiver logiquement un endpoint sans supprimer l'historique de livraison.
 
 ## Protection SSRF — UrlValidator
 
@@ -106,32 +106,52 @@ final class WebhookSigner
         $mac     = hash_hmac('sha256', $payload, $rawSecret);
         return 'sha256=' . $mac;
     }
-
-    public function hashSecret(string $rawSecret): string
-    {
-        return hash('sha256', $rawSecret);
-    }
 }
 ```
 
 Le format de signature `sha256=<hex>` est le même que celui des webhooks GitHub. L'**horodatage est inclus dans le contenu signé** (`timestamp.body`) — cela permet aux destinataires de prévenir les attaques par rejeu : s'ils rejettent les anciens horodatages, une signature capturée à l'instant T ne peut pas être rejouée à l'instant T+1h.
 
-## Stockage du secret — Hash, jamais en clair
+## Stockage du secret — Chiffré, jamais en clair
 
 ```php
+final class SecretVault
+{
+    // $key : 32 octets aléatoires issus d'une variable d'environnement ou d'un gestionnaire de secrets — jamais de la DB
+    public function __construct(private readonly string $key) {}
+
+    public function encrypt(string $rawSecret): string
+    {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        return base64_encode($nonce . sodium_crypto_secretbox($rawSecret, $nonce, $this->key));
+    }
+
+    public function decrypt(string $stored): string
+    {
+        $raw   = (string) base64_decode($stored, true);
+        $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $plain = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $nonce, $this->key);
+        if ($plain === false) {
+            throw new \RuntimeException('Webhook secret could not be decrypted.');
+        }
+        return $plain;
+    }
+}
+
 // À la création de l'endpoint :
-$secretHash = $this->signer->hashSecret($rawSecret);
-$this->repo->createEndpoint($url, $eventType, $secretHash, $maxRetries);
+$this->repo->createEndpoint($url, $eventType, $this->vault->encrypt($rawSecret), $maxRetries);
+
+// À chaque livraison : déchiffrer, signer, puis laisser la valeur brute sortir de la portée
+$signature = $this->signer->sign($this->vault->decrypt($endpoint['secret_encrypted']), $body, $timestamp);
 
 // Retourner le secret brut UNE FOIS à l'appelant :
 return $this->json->create([
     'id'     => $endpointId,
     'secret' => $rawSecret,  // affiché uniquement à la création
-    // stocké comme : secret_hash = SHA-256($rawSecret)
+    // stocké comme : secret_encrypted = encrypt($rawSecret)
 ]);
 ```
 
-Le secret brut est retourné à l'appelant **une seule fois** au moment de la création. Les réponses `GET /endpoints/{id}` ultérieures n'incluent jamais `secret` ni `secret_hash`.
+Le secret brut est retourné à l'appelant **une seule fois** au moment de la création. Les réponses `GET /endpoints/{id}` ultérieures n'incluent jamais `secret` ni `secret_encrypted`. Le prototype FT308 ne stocke qu'un hash et reçoit le secret brut à chaque appel de dispatch ; ce guide stocke plutôt le secret chiffré, afin que le serveur puisse signer les livraisons de lui-même.
 
 ```php
 // Réponse GET endpoint — secret NON inclus
@@ -142,7 +162,7 @@ return $this->json->create([
     'active'     => (bool) $endpoint['active'],
     'max_retries'=> (int) $endpoint['max_retries'],
     'created_at' => $endpoint['created_at'],
-    // 'secret_hash' intentionnellement omis
+    // 'secret_encrypted' intentionnellement omis
 ]);
 ```
 
@@ -231,7 +251,7 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 ### ATK-09 — Fuite du secret via GET endpoint 🚫 BLOCKED
 
 **Attaque** : `GET /endpoints/{id}` pour récupérer le secret stocké.
-**Résultat** : BLOCKED — La réponse GET omet entièrement les champs `secret` et `secret_hash`.
+**Résultat** : BLOCKED — La réponse GET omet entièrement les champs `secret` et `secret_encrypted`.
 
 ---
 
@@ -274,7 +294,7 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 | ATK-12 | Signature forgée | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator bloque tous les vecteurs SSRF testés ci-dessus. Le HMAC lié à l'horodatage permet aux destinataires de rejeter les rejeux. Secret stocké comme hash, jamais retourné après la création.
+UrlValidator bloque tous les vecteurs SSRF testés ci-dessus. Le HMAC lié à l'horodatage permet aux destinataires de rejeter les rejeux. Secret stocké chiffré, jamais retourné après la création.
 
 ---
 
@@ -282,7 +302,8 @@ UrlValidator bloque tous les vecteurs SSRF testés ci-dessus. Le HMAC lié à l'
 
 | Anti-pattern | Risque |
 |---|---|
-| Stocker le secret brut du webhook en DB | Une violation de la DB expose tous les secrets ; le hash SHA-256 est à sens unique |
+| Stocker le secret du webhook en clair | Une violation de la DB expose tous les secrets ; le chiffrer avec une clé conservée hors de la DB |
+| Ne stocker qu'un hash du secret du webhook | La signature nécessite la valeur brute ; un hash ne peut pas la fournir |
 | Retourner le secret dans la réponse GET | Toute fuite d'API admin expose tous les secrets de webhook |
 | HMAC sur le corps uniquement (sans horodatage) | Attaque par rejeu : signature capturée réutilisée indéfiniment |
 | Autoriser les URL de webhook `http://` | Interception des payloads de webhook en transit |

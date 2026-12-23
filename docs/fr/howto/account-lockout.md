@@ -251,10 +251,10 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 
 ---
 
-### ATK-05 — L'endpoint de statut révèle l'état de verrouillage 🚫 BLOCKED (par conception)
+### ATK-05 — L'endpoint de statut révèle l'état de verrouillage ⚠️ EXPOSED
 
 **Attaque** : `GET /auth/status/{email}` pour découvrir si une adresse email est verrouillée.
-**Résultat** : BY DESIGN — l'endpoint de statut est prévu pour l'UX client (« réessayez dans 15 min »). En production, il faudrait lui appliquer une limitation de débit ou exiger une authentification. Il révèle l'échéance du verrouillage, mais aucune information sur le mot de passe.
+**Résultat** : EXPOSED — l'endpoint de statut n'exige aucune authentification dans ce FT : n'importe qui peut savoir si une adresse email est verrouillée. L'endpoint de statut est prévu pour l'UX client (« réessayez dans 15 min »). En production, il faudrait lui appliquer une limitation de débit ou exiger une authentification. Il révèle l'échéance du verrouillage, mais aucune information sur le mot de passe.
 
 ---
 
@@ -300,7 +300,7 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 
 ---
 
-### ATK-12 — Verrouillage prolongé d'une victime (attaque contre la disponibilité) 🚫 BLOCKED (atténué)
+### ATK-12 — Verrouillage prolongé d'une victime (attaque contre la disponibilité) ⚠️ MITIGATED
 
 **Attaque** : Un utilisateur malveillant provoque de manière répétée des échecs de connexion sur l'email de la victime afin de maintenir un verrouillage permanent.
 **Résultat** : MITIGATED — le verrouillage est basé sur le temps (15 minutes). Il expire automatiquement ; pas d'interdiction permanente. Une attaque soutenue peut renouveler sans cesse le verrouillage de 15 minutes mais ne peut pas désactiver le compte de façon permanente. Renforcement en production : CAPTCHA, limitation de débit par IP et notification de l'utilisateur par email.
@@ -315,16 +315,16 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 | ATK-02 | Mot de passe correct après verrouillage | 🚫 BLOCKED |
 | ATK-03 | Sondage via email inexistant | 🚫 BLOCKED (par conception) |
 | ATK-04 | Condition de course sur le compteur d'échecs | 🚫 BLOCKED |
-| ATK-05 | L'endpoint de statut révèle l'état de verrouillage | 🚫 BLOCKED (par conception) |
+| ATK-05 | L'endpoint de statut révèle l'état de verrouillage | ⚠️ EXPOSED |
 | ATK-06 | Injection SQL via email | 🚫 BLOCKED |
 | ATK-07 | DoS par email surdimensionné | 🚫 BLOCKED |
 | ATK-08 | Champs requis manquants | 🚫 BLOCKED |
 | ATK-09 | Réinitialisation du compteur via un autre compte | 🚫 BLOCKED |
 | ATK-10 | Email composé uniquement d'espaces | 🚫 BLOCKED |
 | ATK-11 | Email d'un type autre que chaîne | 🚫 BLOCKED |
-| ATK-12 | Verrouillage prolongé de la victime | 🚫 BLOCKED (atténué) |
+| ATK-12 | Verrouillage prolongé de la victime | ⚠️ MITIGATED |
 
-**12 BLOCKED / MITIGATED, 0 EXPOSED**
+**11 BLOCKED / MITIGATED, 1 EXPOSED**
 La vérification du verrouillage avant celle du mot de passe, les requêtes paramétrées, la validation de la longueur des entrées et l'expiration automatique bloquent ou atténuent les autres vecteurs d'attaque testés.
 
 ---

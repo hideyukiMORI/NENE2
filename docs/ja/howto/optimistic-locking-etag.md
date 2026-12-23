@@ -146,10 +146,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-03 — ワイルドカード If-Match: * でバージョンチェックをバイパス 🚫 BLOCKED
+### ATK-03 — ワイルドカード If-Match: * でバージョンチェックをバイパス ✅ ALLOWED（設計上）
 
 **攻撃**: 攻撃者が並行制御を無視して無条件に上書きしようと、`If-Match: *` を送信する。
-**結果**: BLOCKED — ワイルドカードは仕様として受け付けますが（既存のどのバージョンにもマッチします）、ドキュメントが存在している必要があります（存在しなければ 404）。これは HTTP 仕様に沿った動作です。`*` は「存在する」ことを意味し、管理操作では許容されます。ユーザー向けの変更操作では、ワイルドカードを管理者ロールに制限してください。
+**結果**: ALLOWED（設計上） — ワイルドカードは仕様として受け付けますが（既存のどのバージョンにもマッチします）、ドキュメントが存在している必要があります（存在しなければ 404）。これは HTTP 仕様に沿った動作です。`*` は「存在する」ことを意味し、管理操作では許容されます。ユーザー向けの変更操作では、ワイルドカードを管理者ロールに制限してください。
 
 ---
 
@@ -222,7 +222,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 |----|--------|--------|
 | ATK-01 | ETag ブルートフォース | ✅ SAFE（連番、注記参照） |
 | ATK-02 | If-Match の省略 | 🚫 BLOCKED |
-| ATK-03 | ワイルドカード If-Match バイパス | 🚫 BLOCKED |
+| ATK-03 | ワイルドカード If-Match バイパス | ✅ ALLOWED（設計上） |
 | ATK-04 | 並行書き込みの競合状態 | 🚫 BLOCKED |
 | ATK-05 | 任意の ETag の注入 | 🚫 BLOCKED |
 | ATK-06 | If-Match を介したヘッダーインジェクション | 🚫 BLOCKED |
@@ -233,7 +233,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | ATK-11 | レスポンスでの ETag スプーフィング | 🚫 BLOCKED |
 | ATK-12 | If-Match なしの削除 | 🚫 BLOCKED |
 
-**10 BLOCKED, 2 SAFE, 0 EXPOSED** — 重大な発見なし。
+**9 BLOCKED, 2 SAFE, 1 ALLOWED（設計上）, 0 EXPOSED** — 重大な発見なし。
 
 ---
 

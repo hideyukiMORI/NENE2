@@ -4,7 +4,7 @@ Les webhooks sortants notifient les systèmes tiers lorsque des événements se 
 
 ## Composants principaux
 
-- **Registre des endpoints** : stocke l'URL, le filtre d'événements et un secret haché par abonné.
+- **Registre des endpoints** : stocke l'URL, le filtre d'événements et un secret chiffré par abonné.
 - **File de livraison** : un enregistrement par paire (endpoint, événement), qui suit le nombre de tentatives et le statut.
 - **Module de signature** : génère des signatures HMAC-SHA256 que le destinataire peut vérifier.
 - **Validateur d'URL** : bloque les cibles SSRF avant de stocker les endpoints.
@@ -16,7 +16,7 @@ CREATE TABLE webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,       -- SHA-256 du secret brut ; le secret brut n'est jamais stocké
+    secret_encrypted TEXT NOT NULL,     -- secret brut, chiffré avec une clé conservée hors de la DB
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Seul le hash SHA-256 du secret est stocké. Le secret brut n'est jamais persisté — si la base de données est compromise, un attaquant ne peut pas utiliser les hashes pour forger des signatures, car le hash SHA-256 d'un secret aléatoire de 32 octets ne peut pas être inversé en pratique.
+Le secret est stocké chiffré, jamais en clair. Il est chiffré plutôt que haché, car la signature de chaque livraison nécessite la valeur brute, et un hash ne permet pas de la retrouver. Conservez la clé de chiffrement hors de la base de données (variable d'environnement ou gestionnaire de secrets), afin qu'un dump de la base de données ne suffise pas à un attaquant pour forger des signatures.
 
 ## Format de la signature
 
@@ -95,14 +95,14 @@ IPv6 : `::1`, `fc00::/7` (ULA), `fe80::/10` (lien-local).
 
 ## Filtrage des réponses — ne jamais exposer les secrets
 
-La méthode `toArray()` de `WebhookEndpoint` doit omettre à la fois `secret` et `secret_hash` :
+La méthode `toArray()` de `WebhookEndpoint` doit omettre à la fois `secret` et `secret_encrypted` :
 
 ```php
 public function toArray(): array
 {
     return [
         'id', 'url', 'event_type', 'max_retries', 'active', 'created_at',
-        // secret_hash intentionnellement absent
+        // secret_encrypted intentionnellement absent
     ];
 }
 ```
@@ -141,8 +141,8 @@ Cela donne aux abonnés un moyen de mettre la livraison en pause sans supprimer 
 
 ## Décisions de conception
 
-**Pourquoi stocker `secret_hash` plutôt que le secret brut ?**
-Si la DB est compromise, l'attaquant ne peut pas extraire les secrets et s'en servir pour forger la signature de webhooks envoyés aux destinataires. Le secret brut est retourné une fois à la création et doit être stocké de manière sécurisée par l'appelant.
+**Pourquoi stocker `secret_encrypted` plutôt que le secret en clair — et pourquoi pas un hash ?**
+Si seule la DB est compromise, l'attaquant ne peut pas lire les secrets et s'en servir pour forger la signature de webhooks envoyés aux destinataires, car la clé est conservée ailleurs. Un hash serait encore plus sûr au repos, mais il ne permet pas de signer : chaque livraison nécessite la valeur brute. Le secret brut est retourné une fois à la création et doit être stocké de manière sécurisée par l'appelant.
 
 **Pourquoi inclure l'horodatage dans la signature ?**
 Les signatures sans horodatages sont rejouables indéfiniment. Inclure `{timestamp}.{body}` dans le HMAC signifie qu'un attaquant qui intercepte un webhook ne peut pas le renvoyer plus tard — les destinataires peuvent rejeter les horodatages en dehors d'une fenêtre de ±5 minutes.

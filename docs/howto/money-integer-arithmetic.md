@@ -180,7 +180,6 @@ $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed)
 
 `intdiv` truncates the annual depreciation, which means the asset depreciates slightly
 less per year; the remainder has to be added to the final year's depreciation (the code above does not do this).
-This is the standard behavior for Japanese straight-line depreciation.
 
 ---
 

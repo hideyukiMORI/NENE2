@@ -259,10 +259,10 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 
 ---
 
-### ATK-05 — Status endpoint reveals lockout state 🚫 BLOCKED (by design)
+### ATK-05 — Status endpoint reveals lockout state ⚠️ EXPOSED
 
 **Attack**: `GET /auth/status/{email}` to discover whether an email address is locked out.
-**Result**: BY DESIGN — the status endpoint is intended for client UX ("try again in 15 min"). In production, this should be rate-limited or require authentication. It reveals lockout timing but not password information.
+**Result**: EXPOSED — the status endpoint has no authentication in this FT, so anyone can learn whether an email address is locked out. The status endpoint is intended for client UX ("try again in 15 min"). In production, this should be rate-limited or require authentication. It reveals lockout timing but not password information.
 
 ---
 
@@ -308,7 +308,7 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 
 ---
 
-### ATK-12 — Sustained lockout of victim (availability attack) 🚫 BLOCKED (mitigated)
+### ATK-12 — Sustained lockout of victim (availability attack) ⚠️ MITIGATED
 
 **Attack**: A malicious user repeatedly fails to log in with the victim's email to keep the account locked indefinitely.
 **Result**: MITIGATED — lockout is time-based (15 minutes). It expires automatically; there is no permanent ban. A sustained attack can keep renewing the 15-minute lockout but cannot permanently disable the account. Production hardening: CAPTCHA, IP-based rate limiting, and email notification to the user.
@@ -323,16 +323,16 @@ For most applications, the trade-off favors brute-force protection. The lockout 
 | ATK-02 | Correct password after lockout | 🚫 BLOCKED |
 | ATK-03 | Probe via nonexistent email | 🚫 BLOCKED (by design) |
 | ATK-04 | Race condition on failure count | 🚫 BLOCKED |
-| ATK-05 | Status endpoint reveals lockout state | 🚫 BLOCKED (by design) |
+| ATK-05 | Status endpoint reveals lockout state | ⚠️ EXPOSED |
 | ATK-06 | SQL injection via email | 🚫 BLOCKED |
 | ATK-07 | Oversized email DoS | 🚫 BLOCKED |
 | ATK-08 | Missing required fields | 🚫 BLOCKED |
 | ATK-09 | Reset counter via other account | 🚫 BLOCKED |
 | ATK-10 | Whitespace-only email | 🚫 BLOCKED |
 | ATK-11 | Non-string email type | 🚫 BLOCKED |
-| ATK-12 | Sustained lockout of victim | 🚫 BLOCKED (mitigated) |
+| ATK-12 | Sustained lockout of victim | ⚠️ MITIGATED |
 
-**12 BLOCKED / MITIGATED, 0 EXPOSED**
+**11 BLOCKED / MITIGATED, 1 EXPOSED**
 Checking the lockout before password verification, parameterized queries, input length validation, and time-based expiry stop or mitigate the other tested attack vectors.
 
 ---

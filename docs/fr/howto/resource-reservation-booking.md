@@ -225,7 +225,7 @@ L'admin reçoit `user_id` dans la réponse ; les endpoints destinés aux utilisa
 |---|---|
 | Vérification de chevauchement : `nouveau.starts_at <= existant.ends_at AND nouveau.ends_at >= existant.starts_at` (intervalles fermés) | Les créneaux adjacents (fin de A = début de B) sont rejetés comme chevauchants |
 | Retourner `user_id` dans les réponses de réservation publiques | Expose qui possède chaque réservation, permettant l'énumération des utilisateurs |
-| Retourner 404 lorsqu'un utilisateur tente d'annuler la réservation d'un autre | Masque au client que l'utilisateur n'est pas le propriétaire ; utiliser 403 pour le signaler |
+| Retourner 404 sans le documenter lorsqu'un utilisateur tente d'annuler la réservation d'un autre | Le client ne peut pas distinguer un mauvais ID d'un défaut de permission ; utiliser 403, sauf s'il faut masquer l'existence de la réservation |
 | Accepter `starts_at >= ends_at` | Les réservations à durée nulle ou négative corrompent les calculs de disponibilité |
 | Pas de filtrage par resource_id dans la requête de chevauchement | La réservation de l'utilisateur A sur la Ressource 1 bloque la Ressource 2 (faux conflit) |
 | Faire confiance au `user_id` du corps de la requête | L'attaquant fait des réservations au nom de n'importe quel utilisateur ; toujours lire l'identité depuis l'en-tête `X-User-Id` |

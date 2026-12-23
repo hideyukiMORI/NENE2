@@ -162,7 +162,7 @@ $yearsElapsed = (int) floor(
 $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed);
 ```
 
-`intdiv` schneidet die Nachkommastellen der jährlichen Abschreibung ab, sodass pro Jahr etwas weniger abgeschrieben wird; der Rest muss zur Abschreibung des letzten Jahres addiert werden (der obige Code tut dies nicht). Das ist das Standardverhalten für die japanische lineare Abschreibung.
+`intdiv` schneidet die Nachkommastellen der jährlichen Abschreibung ab, sodass pro Jahr etwas weniger abgeschrieben wird; der Rest muss zur Abschreibung des letzten Jahres addiert werden (der obige Code tut dies nicht).
 
 ---
 

@@ -146,10 +146,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-03 — Wildcard If-Match: * zur Umgehung des Versions-Checks 🚫 BLOCKED
+### ATK-03 — Wildcard If-Match: * zur Umgehung des Versions-Checks ✅ ALLOWED (by design)
 
 **Angriff**: Angreifer sendet `If-Match: *`, um das Dokument ohne Vorbedingung zu überschreiben und die Nebenläufigkeit zu ignorieren.
-**Ergebnis**: BLOCKED — Wildcard wird per Design akzeptiert (passt auf jede vorhandene Version), aber das Dokument muss existieren (sonst 404). Dies entspricht der HTTP-Spezifikation: `*` bedeutet „existiert“; für Admin-Operationen ist das akzeptabel. Bei Mutationen durch Endbenutzer die Wildcard auf Admin-Rollen beschränken.
+**Ergebnis**: ALLOWED (by design) — Wildcard wird per Design akzeptiert (passt auf jede vorhandene Version), aber das Dokument muss existieren (sonst 404). Dies entspricht der HTTP-Spezifikation: `*` bedeutet „existiert“; für Admin-Operationen ist das akzeptabel. Bei Mutationen durch Endbenutzer die Wildcard auf Admin-Rollen beschränken.
 
 ---
 
@@ -222,7 +222,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 |----|--------|--------|
 | ATK-01 | ETag-Brute-Force | ✅ SAFE (sequentiell, aber siehe Hinweis) |
 | ATK-02 | If-Match weglassen | 🚫 BLOCKED |
-| ATK-03 | Wildcard-If-Match-Bypass | 🚫 BLOCKED |
+| ATK-03 | Wildcard-If-Match-Bypass | ✅ ALLOWED (by design) |
 | ATK-04 | Race-Condition beim gleichzeitigen Schreiben | 🚫 BLOCKED |
 | ATK-05 | Beliebigen ETag injizieren | 🚫 BLOCKED |
 | ATK-06 | Header-Injection via If-Match | 🚫 BLOCKED |
@@ -233,7 +233,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | ATK-11 | ETag-Spoofing in Antwort | 🚫 BLOCKED |
 | ATK-12 | Löschen ohne If-Match | 🚫 BLOCKED |
 
-**10 BLOCKED, 2 SAFE, 0 EXPOSED** — Keine kritischen Befunde.
+**9 BLOCKED, 2 SAFE, 1 ALLOWED (by design), 0 EXPOSED** — Keine kritischen Befunde.
 
 ---
 

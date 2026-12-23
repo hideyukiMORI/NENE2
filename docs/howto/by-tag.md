@@ -2118,7 +2118,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [Full-Text Search and Autocomplete API Implementation Guide](search-autocomplete.md)
 - [How-to: Product Catalog API (ATK-01 through ATK-10)](product-catalog.md)
 
-## `secret-hashing` (1)
+## `secret-encryption` (1)
 
 - [How-to: Webhook Delivery System](webhook-delivery-system.md)
 

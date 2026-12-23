@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,   -- SHA-256-Hash des rohen Secrets
+    secret_encrypted TEXT NOT NULL, -- rohes Secret, verschlüsselt mit einem Schlüssel außerhalb der DB
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` speichert den SHA-256-Hash des rohen Secrets — niemals das Secret selbst. Das `active`-Flag ermöglicht es, einen Endpunkt zu deaktivieren, ohne den Zustellungsverlauf zu löschen.
+`secret_encrypted` speichert das rohe Secret verschlüsselt, niemals im Klartext. Es wird verschlüsselt statt gehasht, weil zum Signieren jeder Zustellung der Rohwert benötigt wird und sich ein Hash nicht in ihn zurückverwandeln lässt. Das `active`-Flag ermöglicht es, einen Endpunkt zu deaktivieren, ohne den Zustellungsverlauf zu löschen.
 
 ## SSRF-Schutz — UrlValidator
 
@@ -106,32 +106,52 @@ final class WebhookSigner
         $mac     = hash_hmac('sha256', $payload, $rawSecret);
         return 'sha256=' . $mac;
     }
-
-    public function hashSecret(string $rawSecret): string
-    {
-        return hash('sha256', $rawSecret);
-    }
 }
 ```
 
 Das Signaturformat `sha256=<hex>` ist dasselbe Muster wie bei GitHub-Webhooks. Der **Zeitstempel ist im signierten Inhalt enthalten** (`timestamp.body`) — damit können Empfänger Replay-Angriffe verhindern: Wenn sie alte Zeitstempel ablehnen, kann eine zum Zeitpunkt T abgefangene Signatur zum Zeitpunkt T+1h nicht erneut verwendet werden.
 
-## Secret-Speicherung — Hash, niemals Klartext
+## Secret-Speicherung — Verschlüsselt, niemals Klartext
 
 ```php
+final class SecretVault
+{
+    // $key: 32 zufällige Bytes aus einer Umgebungsvariable oder einem Secrets-Manager — niemals aus der DB
+    public function __construct(private readonly string $key) {}
+
+    public function encrypt(string $rawSecret): string
+    {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        return base64_encode($nonce . sodium_crypto_secretbox($rawSecret, $nonce, $this->key));
+    }
+
+    public function decrypt(string $stored): string
+    {
+        $raw   = (string) base64_decode($stored, true);
+        $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $plain = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $nonce, $this->key);
+        if ($plain === false) {
+            throw new \RuntimeException('Webhook secret could not be decrypted.');
+        }
+        return $plain;
+    }
+}
+
 // Bei Endpoint-Erstellung:
-$secretHash = $this->signer->hashSecret($rawSecret);
-$this->repo->createEndpoint($url, $eventType, $secretHash, $maxRetries);
+$this->repo->createEndpoint($url, $eventType, $this->vault->encrypt($rawSecret), $maxRetries);
+
+// Bei jeder Zustellung: entschlüsseln, signieren und den Rohwert aus dem Gültigkeitsbereich fallen lassen
+$signature = $this->signer->sign($this->vault->decrypt($endpoint['secret_encrypted']), $body, $timestamp);
 
 // Das rohe Secret einmalig an den Aufrufer zurückgeben:
 return $this->json->create([
     'id'     => $endpointId,
     'secret' => $rawSecret,  // nur bei Erstellung gezeigt
-    // gespeichert als: secret_hash = SHA-256($rawSecret)
+    // gespeichert als: secret_encrypted = encrypt($rawSecret)
 ]);
 ```
 
-Das rohe Secret wird dem Aufrufer **nur einmalig** bei der Erstellung zurückgegeben. Nachfolgende `GET /endpoints/{id}`-Antworten enthalten niemals `secret` oder `secret_hash`.
+Das rohe Secret wird dem Aufrufer **nur einmalig** bei der Erstellung zurückgegeben. Nachfolgende `GET /endpoints/{id}`-Antworten enthalten niemals `secret` oder `secret_encrypted`. Der FT308-Prototyp speichert nur einen Hash und erhält das rohe Secret bei jedem Dispatch-Aufruf; diese Anleitung speichert das Secret stattdessen verschlüsselt, damit der Server Zustellungen selbstständig signieren kann.
 
 ```php
 // GET Endpoint-Antwort — Secret NICHT enthalten
@@ -142,7 +162,7 @@ return $this->json->create([
     'active'     => (bool) $endpoint['active'],
     'max_retries'=> (int) $endpoint['max_retries'],
     'created_at' => $endpoint['created_at'],
-    // 'secret_hash' absichtlich weggelassen
+    // 'secret_encrypted' absichtlich weggelassen
 ]);
 ```
 
@@ -231,7 +251,7 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 ### ATK-09 — Secret-Leak via GET-Endpunkt 🚫 BLOCKED
 
 **Angriff**: `GET /endpoints/{id}`, um das gespeicherte Secret abzurufen.
-**Ergebnis**: BLOCKED — GET-Antwort lässt `secret`- und `secret_hash`-Felder vollständig weg.
+**Ergebnis**: BLOCKED — GET-Antwort lässt `secret`- und `secret_encrypted`-Felder vollständig weg.
 
 ---
 
@@ -274,7 +294,7 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 | ATK-12 | Gefälschte Signatur | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator blockiert alle oben getesteten SSRF-Vektoren. Ein Zeitstempel-gebundener HMAC ermöglicht es Empfängern, Replays abzulehnen. Secret als Hash gespeichert, nach Erstellung nicht mehr zurückgegeben.
+UrlValidator blockiert alle oben getesteten SSRF-Vektoren. Ein Zeitstempel-gebundener HMAC ermöglicht es Empfängern, Replays abzulehnen. Secret verschlüsselt gespeichert, nach Erstellung nicht mehr zurückgegeben.
 
 ---
 
@@ -282,7 +302,8 @@ UrlValidator blockiert alle oben getesteten SSRF-Vektoren. Ein Zeitstempel-gebun
 
 | Anti-Pattern | Risiko |
 |-------------|--------|
-| Rohes Webhook-Secret in DB speichern | DB-Sicherheitsverletzung legt alle Secrets offen; ein SHA-256-Hash ist nicht umkehrbar |
+| Webhook-Secret im Klartext speichern | DB-Sicherheitsverletzung legt alle Secrets offen; mit einem außerhalb der DB aufbewahrten Schlüssel verschlüsseln |
+| Nur einen Hash des Webhook-Secrets speichern | Zum Signieren wird der Rohwert benötigt; ein Hash kann ihn nicht liefern |
 | Secret in GET-Antwort zurückgeben | Jedes Admin-API-Leak enthüllt alle Webhook-Secrets |
 | HMAC nur über Body (kein Zeitstempel) | Replay-Angriff: erfasste Signatur unbegrenzt wiederverwendbar |
 | `http://`-Webhook-URLs erlauben | Abhören von Webhook-Payloads im Netzwerkverkehr |

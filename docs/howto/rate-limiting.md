@@ -204,7 +204,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-02 — Bypass per-IP limit by using different IP addresses 🚫 BLOCKED (mitigated)
+### ATK-02 — Bypass per-IP limit by using different IP addresses ⚠️ MITIGATED
 
 **Attack**: Attacker uses multiple IPs (botnet, VPN rotation) to send requests under the limit from each IP.
 **Result**: MITIGATED — each IP has its own bucket; individual IPs are rate-limited. Distributed attacks from many IPs cannot be stopped by single-node rate limiting. Production mitigation: CAPTCHA, WAF, CDN-level rate limiting, or authenticated rate limits.
@@ -246,10 +246,10 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-08 — Probe rate limit timing to infer system load 🚫 BLOCKED (irrelevant)
+### ATK-08 — Probe rate limit timing to infer system load ✅ SAFE
 
 **Attack**: Measure `Retry-After` to determine server load or request patterns.
-**Result**: IRRELEVANT — `Retry-After` returns the time remaining in the fixed window, not system load. It reveals when the window resets but no internal metrics.
+**Result**: SAFE — `Retry-After` returns the time remaining in the fixed window, not system load. It reveals when the window resets but no internal metrics.
 
 ---
 
@@ -286,19 +286,19 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ID | Attack | Result |
 |----|--------|--------|
 | ATK-01 | Exhaust limit to block legitimate users (DoS) | 🚫 BLOCKED (by design) |
-| ATK-02 | Multiple IPs to bypass per-IP limit | 🚫 BLOCKED (mitigated) |
+| ATK-02 | Multiple IPs to bypass per-IP limit | ⚠️ MITIGATED |
 | ATK-03 | Spoof X-Forwarded-For | 🚫 BLOCKED (design note) |
 | ATK-04 | Window boundary burst | 🚫 BLOCKED (design limitation) |
 | ATK-05 | Manipulate X-RateLimit-* request headers | 🚫 BLOCKED |
 | ATK-06 | Different path to bypass limit | 🚫 BLOCKED |
 | ATK-07 | Race condition to exceed limit | 🚫 BLOCKED |
-| ATK-08 | Infer system load from Retry-After | 🚫 BLOCKED (irrelevant) |
+| ATK-08 | Infer system load from Retry-After | ✅ SAFE |
 | ATK-09 | Missing Retry-After causes retry loops | 🚫 BLOCKED |
 | ATK-10 | Fake API key for unlimited bucket | 🚫 BLOCKED (by design) |
 | ATK-11 | Empty key merges all traffic | 🚫 BLOCKED |
 | ATK-12 | InMemoryStorage multiplies limit in production | 🚫 BLOCKED (documented) |
 
-**12 BLOCKED / MITIGATED, 0 EXPOSED**
+**11 BLOCKED / MITIGATED, 1 SAFE, 0 EXPOSED**
 Separate per-IP buckets, a default key based on REMOTE_ADDR, and a mandatory `Retry-After` header prevent all tested attack vectors.
 
 ---

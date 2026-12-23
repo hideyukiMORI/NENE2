@@ -182,7 +182,7 @@ enum ReleaseResult
 
 ---
 
-### ATK-12 — 超长资源名称导致 DoS ⚠️ PARTIALLY BLOCKED（设计说明）
+### ATK-12 — 超长资源名称导致 DoS ⚠️ PARTIALLY BLOCKED
 
 **攻击**：发送 10 MB 的字符串作为 `{resource}` 路径参数。
 **结果**：PARTIALLY BLOCKED——资源来自 URL 路径，受 Web 服务器路径长度限制（通常为 8KB）。本 FT 中没有显式的应用层长度校验。在生产环境中，应添加 `if (strlen($resource) > 255)` → 422。数据库会存储应用程序传入的任何值。
@@ -204,9 +204,9 @@ enum ReleaseResult
 | ATK-09 | 同一所有者重新获取 | ✅ ALLOWED（设计如此） |
 | ATK-10 | 并发获取竞态条件 | 🚫 BLOCKED |
 | ATK-11 | GET 已过期/不存在的锁 | 🚫 BLOCKED |
-| ATK-12 | 超长资源名称 | ⚠️ DESIGN NOTE |
+| ATK-12 | 超长资源名称 | ⚠️ PARTIALLY BLOCKED |
 
-**10 BLOCKED，1 ALLOWED（设计如此），1 DESIGN NOTE，0 EXPOSED**
+**10 BLOCKED，1 ALLOWED（设计如此），1 PARTIALLY BLOCKED，0 EXPOSED**
 所有者校验、`UNIQUE(resource)` 竞态防护、TTL 校验和参数化查询可抵御所有关键攻击向量。
 
 ---

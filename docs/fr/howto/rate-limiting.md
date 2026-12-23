@@ -196,7 +196,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-02 — Contourner la limite par IP en utilisant différentes adresses IP 🚫 BLOCKED (atténué)
+### ATK-02 — Contourner la limite par IP en utilisant différentes adresses IP ⚠️ MITIGATED
 
 **Attaque** : L'attaquant utilise plusieurs IP (botnet, rotation VPN) pour envoyer des requêtes sous la limite depuis chaque IP.
 **Résultat** : MITIGATED — chaque IP a son propre compartiment ; les IP individuelles sont limitées. Les attaques distribuées depuis de nombreuses IP ne peuvent pas être arrêtées par une limitation de débit à nœud unique. Atténuation en production : CAPTCHA, WAF, limitation de débit au niveau CDN, ou limites de débit pour les requêtes authentifiées.
@@ -238,10 +238,10 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-08 — Sonder le temps de réponse de la limitation pour inférer la charge serveur 🚫 BLOCKED (non pertinent)
+### ATK-08 — Sonder le temps de réponse de la limitation pour inférer la charge serveur ✅ SAFE
 
 **Attaque** : Mesurer `Retry-After` pour déterminer la charge serveur ou les patterns de requête.
-**Résultat** : IRRELEVANT — `Retry-After` retourne le temps restant dans la fenêtre fixe, pas la charge du serveur. Il révèle quand la fenêtre se réinitialise mais aucune métrique interne.
+**Résultat** : SAFE — `Retry-After` retourne le temps restant dans la fenêtre fixe, pas la charge du serveur. Il révèle quand la fenêtre se réinitialise mais aucune métrique interne.
 
 ---
 
@@ -278,19 +278,19 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ID | Attaque | Résultat |
 |----|---------|----------|
 | ATK-01 | Épuiser la limite pour bloquer les utilisateurs légitimes (DoS) | 🚫 BLOCKED (par conception) |
-| ATK-02 | Plusieurs IP pour contourner la limite par IP | 🚫 BLOCKED (atténué) |
+| ATK-02 | Plusieurs IP pour contourner la limite par IP | ⚠️ MITIGATED |
 | ATK-03 | Usurper X-Forwarded-For | 🚫 BLOCKED (note de conception) |
 | ATK-04 | Burst à la jonction de deux fenêtres | 🚫 BLOCKED (limitation de conception) |
 | ATK-05 | Manipuler les en-têtes de requête X-RateLimit-* | 🚫 BLOCKED |
 | ATK-06 | Chemin différent pour contourner la limite | 🚫 BLOCKED |
 | ATK-07 | Condition de course pour dépasser la limite | 🚫 BLOCKED |
-| ATK-08 | Inférer la charge serveur depuis Retry-After | 🚫 BLOCKED (non pertinent) |
+| ATK-08 | Inférer la charge serveur depuis Retry-After | ✅ SAFE |
 | ATK-09 | L'absence de Retry-After provoque des boucles de nouvelles tentatives | 🚫 BLOCKED |
 | ATK-10 | Fausse clé d'API pour un compartiment illimité | 🚫 BLOCKED (par conception) |
 | ATK-11 | Clé vide fusionne tout le trafic | 🚫 BLOCKED |
 | ATK-12 | InMemoryStorage multiplie la limite en production | 🚫 BLOCKED (documenté) |
 
-**12 BLOCKED / MITIGATED, 0 EXPOSED**
+**11 BLOCKED / MITIGATED, 1 SAFE, 0 EXPOSED**
 Les compartiments séparés par IP, la clé REMOTE_ADDR par défaut et l'en-tête `Retry-After` obligatoire neutralisent tous les vecteurs d'attaque testés.
 
 ---

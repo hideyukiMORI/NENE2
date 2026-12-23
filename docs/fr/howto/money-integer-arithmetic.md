@@ -163,7 +163,7 @@ $yearsElapsed = (int) floor(
 $currentValue = max($salvageValue, $purchasePrice - $annualDepr * $yearsElapsed);
 ```
 
-`intdiv` tronque l'amortissement annuel, ce qui signifie que l'actif est amorti légèrement moins chaque année ; le reste doit être ajouté à l'amortissement de la dernière année (le code ci-dessus ne le fait pas). C'est le comportement standard de l'amortissement linéaire japonais.
+`intdiv` tronque l'amortissement annuel, ce qui signifie que l'actif est amorti légèrement moins chaque année ; le reste doit être ajouté à l'amortissement de la dernière année (le code ci-dessus ne le fait pas).
 
 ---
 
