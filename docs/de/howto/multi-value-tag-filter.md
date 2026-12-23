@@ -229,7 +229,7 @@ Dann `tags_csv` in PHP mit `explode(',', ...)` aufteilen. Hinweis: SQLites `GROU
 
 ## Vergleich: AND vs. OR
 
-| Modus | SQL-Muster | Posts mit `[php, api]` vs `[php]` vs `[js]` |
+| Modus | SQL-Muster | Posts mit `[php, api]` vs. `[php]` vs. `[js]` |
 |-------|------------|----------------------------------------------|
 | AND (`mode=all`) | `HAVING COUNT(DISTINCT tag) = N` | Nur `[php, api]` passt zu `?tags=php,api` |
 | OR (`mode=any`) | `SELECT DISTINCT` | Sowohl `[php, api]` als auch `[php]` passen zu `?tags=php,api` |

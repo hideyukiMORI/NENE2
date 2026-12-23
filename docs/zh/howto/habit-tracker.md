@@ -89,7 +89,7 @@ public function complete(int $habitId, string $completedOn, string $note): Compl
 }
 ```
 
-控制器会在 NENE2 的全局错误处理程序介入之前将 `AlreadyCompletedException` 映射为 409，因此响应能正确使用 Problem Details。
+控制器会在 NENE2 的全局错误处理器介入之前将 `AlreadyCompletedException` 映射为 409，因此响应能正确使用 Problem Details。
 
 ---
 
@@ -157,7 +157,7 @@ if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
 $id = (int) ($req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id'] ?? 0);
 ```
 
-非数字字符串变为 `0`。不存在 `id = 0` 的习惯，因此处理程序经过 `null` 检查后返回 404。这里无需 `ctype_digit()`，但注意 `(int) "9abc"` 得到 `9`——如果路由必须拒绝非数字路径，应改用 `ctype_digit()`。
+非数字字符串变为 `0`。不存在 `id = 0` 的习惯，因此处理器经过 `null` 检查后返回 404。这里无需 `ctype_digit()`，但注意 `(int) "9abc"` 得到 `9`——如果路由必须拒绝非数字路径，应改用 `ctype_digit()`。
 
 ---
 
@@ -342,7 +342,7 @@ GET /habits/1/streak?today=2099-12-31
 GET /habits/1/streak?today=not-a-date
 ```
 
-**观察**：`today=2099-12-31` → streak = 0（未来没有完成记录）。`today=not-a-date` → PHP 的 `DateTimeImmutable` 遇到格式不正确的值时会抛出内部异常（默认错误处理程序会将其转为 500）。
+**观察**：`today=2099-12-31` → streak = 0（未来没有完成记录）。`today=not-a-date` → PHP 的 `DateTimeImmutable` 遇到格式不正确的值时会抛出内部异常（默认错误处理器会将其转为 500）。
 
 **判定**：**PARTIALLY EXPOSED** — 在传给 `currentStreak()` 前用正则或往返检查校验 `today`：
 ```php

@@ -112,7 +112,7 @@ if ($errors !== []) {
     throw new ValidationException($errors);
 }
 
-// 用可为 null 的参数调用数据仓库——null 时数据仓库使用现有值
+// 用可为 null 的参数调用仓储——null 时仓储使用现有值
 $entity = $this->repository->update(
     id:       $id,
     amount:   is_int($amount) ? $amount : null,

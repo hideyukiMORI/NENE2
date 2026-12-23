@@ -110,7 +110,7 @@ if ($amount > $balance) {
 $event = $this->repo->appendEvent($id, DomainEvent::TYPE_WITHDRAWN, ['amount' => $amount], $now);
 ```
 
-余额检查在处理器中进行（不在仓库中），因为这是业务规则，而非数据完整性约束。
+余额检查在处理器中进行（不在仓储中），因为这是业务规则，而非数据完整性约束。
 
 ## 事件隔离
 

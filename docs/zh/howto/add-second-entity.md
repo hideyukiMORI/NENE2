@@ -47,7 +47,7 @@ final readonly class Product
 }
 ```
 
-### 2 — 仓库接口与 PDO 适配器
+### 2 — 仓储接口与 PDO 适配器
 
 ```php
 // src/Example/Product/ProductRepositoryInterface.php

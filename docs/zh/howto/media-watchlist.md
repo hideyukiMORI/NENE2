@@ -70,7 +70,7 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-这个模式——解析、尝试枚举转换、校验——将查询解析逻辑与领域代码隔离。数据仓库接受 `?WatchStatus` 和 `?MediaType` 并相应过滤。
+这个模式——解析、尝试枚举转换、校验——将查询解析逻辑与领域代码隔离。仓储接受 `?WatchStatus` 和 `?MediaType` 并相应过滤。
 
 **支持的过滤器**：
 - `?status=watching` — 按状态过滤

@@ -10,8 +10,8 @@ related: [webhook-delivery, inbound-webhook-receiver, webhook-signature-verifica
 
 ## Overview
 
-This guide explains how to implement an API that receives payment webhooks with NENE2.
-It provides HMAC-SHA256 signature verification, idempotent processing (a UNIQUE constraint on event_id), and status transition guards.
+This guide explains how to use NENE2 to implement an API that receives payment webhooks.
+It covers HMAC-SHA256 signature verification, idempotent processing (a UNIQUE constraint on event_id), and status transition guards.
 
 ---
 
@@ -38,7 +38,7 @@ CREATE TABLE webhook_events (
 );
 ```
 
-`webhook_events.event_id` is the core of **idempotent processing**. Even if the same event_id is received twice, it is processed only once.
+`webhook_events.event_id` is the core of **idempotent processing**. Even if the same `event_id` is received twice, it is processed only once.
 
 ---
 

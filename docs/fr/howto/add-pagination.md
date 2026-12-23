@@ -9,7 +9,7 @@ Ce guide explique comment ajouter la pagination `?limit=` / `?offset=` à un end
 
 ## Étape 1 — Appeler `PaginationQueryParser::parse()`
 
-Remplacez l'extraction manuelle des paramètres de requête par le parseur. Il valide les valeurs et lance `ValidationException` (→ 422) si elles sont hors plage.
+Remplacez l'extraction manuelle des paramètres de requête par le parseur. Il valide les valeurs et lève `ValidationException` (→ 422) si elles sont hors plage.
 
 ```php
 use Nene2\Http\PaginationQueryParser;
@@ -47,7 +47,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 
 ## Étape 3 — Gérer l'erreur 422
 
-`PaginationQueryParser::parse()` lance `ValidationException` quand :
+`PaginationQueryParser::parse()` lève `ValidationException` quand :
 
 - `limit < 1` ou `limit > $maxLimit`
 - `offset < 0`

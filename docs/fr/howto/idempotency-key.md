@@ -152,7 +152,7 @@ Si deux requêtes concurrentes avec la même clé passent toutes les deux la rec
 ### ATK-06 — Clé Idempotency-Key extrêmement longue 🚫 BLOCKED (note de conception)
 
 **Attaque** : Envoyer une clé de plusieurs mégaoctets.
-**Résultat** : BLOCKED (note de conception) — SQLite stocke la clé telle quelle ; des clés très longues dégradent les performances de recherche, mais ne provoquent pas de plantage. En production, ajouter une limite de longueur (ex: `strlen($key) > 255 → 400`).
+**Résultat** : BLOCKED (note de conception) — SQLite stocke la clé telle quelle ; des clés très longues dégradent les performances de recherche, mais ne provoquent pas de plantage. En production, ajouter une limite de longueur (ex. `strlen($key) > 255 → 400`).
 
 ---
 
@@ -180,7 +180,7 @@ Si deux requêtes concurrentes avec la même clé passent toutes les deux la rec
 ### ATK-10 — Débordement d'entier dans le montant 🚫 BLOCKED (note de conception)
 
 **Attaque** : Envoyer `{ "amount": 9999999999999999999 }` (au-delà de PHP_INT_MAX).
-**Résultat** : BLOCKED (note de conception) — PHP convertit silencieusement les très grands entiers JSON en float. `is_int()` rejette ces floats et n'accepte que les entiers compris dans la plage représentable. En production, ajouter une vérification de borne supérieure (ex: amount > 10_000_000 → 422).
+**Résultat** : BLOCKED (note de conception) — PHP convertit silencieusement les très grands entiers JSON en float. `is_int()` rejette ces floats et n'accepte que les entiers compris dans la plage représentable. En production, ajouter une vérification de borne supérieure (ex. amount > 10_000_000 → 422).
 
 ---
 

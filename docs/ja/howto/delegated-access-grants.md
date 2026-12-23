@@ -177,7 +177,7 @@ if ($grant === null || $grant->grantorId !== $callerId) {
 | ATK-04 | グランティー以外のユーザーがグラントを使用（IDOR） | 403 ではなく 404 |
 | ATK-05 | グランター以外のユーザーがグラントを失効（IDOR） | 403 ではなく 404。元のグラントは有効なまま |
 | ATK-06 | 作成時に過去の `expires_at` | `strtotime($expiresAt) <= strtotime($now)` → 422 |
-| ATK-07 | `grantee_id` の型混同 | `is_int()` 厳格チェック。`"2"`、`null`、`true`、`2.5` を拒否 |
+| ATK-07 | `grantee_id` の型の混乱 | `is_int()` 厳格チェック。`"2"`、`null`、`true`、`2.5` を拒否 |
 | ATK-08 | `resource` のパストラバーサル | 不透明なストレージ。ファイルシステムアクセスなし |
 | ATK-09 | `resource`/`scope` の SQL インジェクション | パラメーター化クエリ。scope enum が注入値を拒否 |
 | ATK-10 | `resource` の Unicode/BIDI | そのまま保存。ホモグリフや BIDI を含む文字列は別のリソースとして扱われる |

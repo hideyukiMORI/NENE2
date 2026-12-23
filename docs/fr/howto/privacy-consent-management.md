@@ -1,6 +1,6 @@
 # Comment implémenter la gestion du consentement en matière de vie privée
 
-> **Pattern éprouvé par FT189 consentlog** — Suivi du consentement de type RGPD avec historique immuable, prévention IDOR et résistance à l'énumération d'utilisateurs. VULN-A à L tous réussis.
+> **Pattern éprouvé par FT189 consentlog** — Suivi du consentement de type RGPD avec historique immuable, prévention IDOR et résistance à l'énumération d'utilisateurs. VULN-A à L tous Pass.
 
 ---
 
@@ -185,7 +185,7 @@ L'endpoint lui-même détermine la valeur de `granted`. Un champ dans le body ne
 
 ---
 
-## VULN-A à L : tous réussis
+## VULN-A à L : tous Pass
 
 | VULN | Attaque | Défense |
 |---|---|---|
@@ -210,7 +210,7 @@ L'endpoint lui-même détermine la valeur de `granted`. Un champ dans le body ne
 51 tests / 142 assertions — tout PASS
 PHPStan level 8 — pas d'erreurs
 PHP CS Fixer — propre
-VULN-A à L tous réussis
+VULN-A à L tous Pass
 ```
 
 Source : [`../NENE2-FT/consentlog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/consentlog)

@@ -156,17 +156,17 @@ if ($raw !== '') {
 
 ### ATK-01 — 認証なし: 誰でも任意の投稿を承認・却下できる
 
-**Attack**: 認証情報なしで投稿を承認または却下する。
+**攻撃**: 認証情報なしで投稿を承認または却下する。
 
 ```bash
 curl -X POST http://localhost:8200/posts/1/approve
 curl -X POST http://localhost:8200/posts/1/reject
 ```
 
-**Observed**: どちらも `200 OK` で成功する。任意の呼び出し元が任意の投稿を
+**観察結果**: どちらも `200 OK` で成功する。任意の呼び出し元が任意の投稿を
 許可されたどの遷移にも進められる。
 
-**Verdict**: **EXPOSED** — 認証とロールベース認可を追加すべき。承認・却下できるのは
+**判定**: **EXPOSED** — 認証とロールベース認可を追加すべき。承認・却下できるのは
 指定されたレビュアーのみとすべき。submit には投稿の著者が認証されていることを
 要求すべき。
 
@@ -174,23 +174,23 @@ curl -X POST http://localhost:8200/posts/1/reject
 
 ### ATK-02 — 不正なステート遷移: draft を approve
 
-**Attack**: まだ `draft` ステータスの投稿を承認しようとする。
+**攻撃**: まだ `draft` ステータスの投稿を承認しようとする。
 
 ```bash
 curl -X POST http://localhost:8200/posts/1/approve
 # 投稿 1 は draft
 ```
 
-**Observed**: `Draft` に対する `canTransitionTo(Approved)` は `false` を返す
+**観察結果**: `Draft` に対する `canTransitionTo(Approved)` は `false` を返す
 → `InvalidTransitionException` → 遷移元と遷移先のステータスを含む `409 Conflict`。
 
-**Verdict**: **BLOCKED** — enum が所有する遷移グラフが不正なステートジャンプを防ぐ。
+**判定**: **BLOCKED** — enum が所有する遷移グラフが不正なステートジャンプを防ぐ。
 
 ---
 
 ### ATK-03 — 二重承認: すでに承認された投稿を再度承認
 
-**Attack**: 投稿を 2 度承認する。
+**攻撃**: 投稿を 2 度承認する。
 
 ```bash
 curl -X POST http://localhost:8200/posts/1/submit
@@ -198,58 +198,58 @@ curl -X POST http://localhost:8200/posts/1/approve
 curl -X POST http://localhost:8200/posts/1/approve  # 2 回目の approve
 ```
 
-**Observed**: 3 回目のリクエスト: `Approved` からの `canTransitionTo(Approved)` は `false`
+**観察結果**: 3 回目のリクエスト: `Approved` からの `canTransitionTo(Approved)` は `false`
 → `409 Conflict`。投稿は `Approved` ステートのまま。
 
-**Verdict**: **BLOCKED** — `Approved` は終端ステートで、enum は終端ステートからの
+**判定**: **BLOCKED** — `Approved` は終端ステートで、enum は終端ステートからの
 すべての遷移に対して明示的に `false` を返す。
 
 ---
 
 ### ATK-04 — title または body 経由の SQL インジェクション
 
-**Attack**: SQL メタ文字を埋め込む。
+**攻撃**: SQL メタ文字を埋め込む。
 
 ```json
 {"title": "'; DROP TABLE posts; --", "author": "x"}
 ```
 
-**Observed**: 値はパラメーター化された `?` プレースホルダー経由でバインドされる。
+**観察結果**: 値はパラメーター化された `?` プレースホルダー経由でバインドされる。
 インジェクションペイロードはリテラルなテキストとして保存される。
 
-**Verdict**: **BLOCKED** — パラメーター化クエリが SQL インジェクションを防ぐ。
+**判定**: **BLOCKED** — パラメーター化クエリが SQL インジェクションを防ぐ。
 
 ---
 
 ### ATK-05 — 不正なステータスフィルタ値
 
-**Attack**: 一覧エンドポイントに未知のステータスを渡す。
+**攻撃**: 一覧エンドポイントに未知のステータスを渡す。
 
 ```
 GET /posts?status=hacked
 GET /posts?status=published
 ```
 
-**Observed**: `PostStatus::tryFrom('hacked')` は `null` を返す → `ValidationException`
+**観察結果**: `PostStatus::tryFrom('hacked')` は `null` を返す → `ValidationException`
 → 有効なステータス一覧を添えた `422 Unprocessable Entity`。
 
-**Verdict**: **BLOCKED** — `BackedEnum::tryFrom()` と明示的な null チェックが
+**判定**: **BLOCKED** — `BackedEnum::tryFrom()` と明示的な null チェックが
 未知のステータス値を拒否する。
 
 ---
 
 ### ATK-06 — 著者なりすまし
 
-**Attack**: 特権を持つ著者であると主張して投稿を作成する。
+**攻撃**: 特権を持つ著者であると主張して投稿を作成する。
 
 ```json
 {"title": "Official announcement", "author": "admin"}
 ```
 
-**Observed**: `201 Created` — `author` フィールドは検証なしでリクエストボディから
+**観察結果**: `201 Created` — `author` フィールドは検証なしでリクエストボディから
 そのまま取られる。任意の文字列が受け入れられる。
 
-**Verdict**: **EXPOSED** — `author` はユーザーが指定する値で、暗号学的な裏付けがない。
+**判定**: **EXPOSED** — `author` はユーザーが指定する値で、暗号学的な裏付けがない。
 本番では `author` を認証済みのセッション/トークンから導出すべきで、リクエストボディ
 から取ってはいけない。
 
@@ -257,16 +257,16 @@ GET /posts?status=published
 
 ### ATK-07 — マスアサインメント: 作成時に `status` を注入
 
-**Attack**: 作成時に `status` を直接 `approved` に設定する。
+**攻撃**: 作成時に `status` を直接 `approved` に設定する。
 
 ```json
 {"title": "Instant publish", "author": "x", "status": "approved"}
 ```
 
-**Observed**: `createPost()` はボディの `status` フィールドを無視する — 常に
+**観察結果**: `createPost()` はボディの `status` フィールドを無視する — 常に
 `PostStatus::Draft->value` を INSERT する。余分なキーはエラーにならずに破棄される。
 
-**Verdict**: **BLOCKED** — コントローラーはハードコードされた
+**判定**: **BLOCKED** — コントローラーはハードコードされた
 `PostStatus::Draft->value` 値で INSERT を組み立てる。どのボディフィールドも
 これを上書きできない。
 
@@ -274,41 +274,41 @@ GET /posts?status=published
 
 ### ATK-08 — title / body / author への XSS ペイロード
 
-**Attack**: script タグを保存する。
+**攻撃**: script タグを保存する。
 
 ```json
 {"title": "<script>alert(1)</script>", "author": "x"}
 ```
 
-**Observed**: コンテンツはそのまま保存され、JSON 内でそのまま返される。API は出力を
+**観察結果**: コンテンツはそのまま保存され、JSON 内でそのまま返される。API は出力を
 HTML エンコードしない。
 
-**Verdict**: **ACCEPTED BY DESIGN** — JSON API は生のコンテンツを返す。レンダリング層が
+**判定**: **ACCEPTED BY DESIGN** — JSON API は生のコンテンツを返す。レンダリング層が
 HTML に挿入する前にサニタイズすべき。
 
 ---
 
 ### ATK-09 — 数値でない投稿 ID
 
-**Attack**: `{id}` に文字列または float を使う。
+**攻撃**: `{id}` に文字列または float を使う。
 
 ```
 POST /posts/abc/approve
 POST /posts/1.5/approve
 ```
 
-**Observed**: `(int) 'abc'` = `0`、`(int) '1.5'` = `1`。
+**観察結果**: `(int) 'abc'` = `0`、`(int) '1.5'` = `1`。
 - `abc` → `findById(0)` → 行なし → `PostNotFoundException` → `404 Not Found`。
 - `1.5` → `findById(1)` → 投稿 1 が存在すれば、その遷移がトリガーされる。
 
-**Verdict**: **PARTIALLY BLOCKED** — 数値でない文字列は 404 にマップされる。Float 文字列は
+**判定**: **PARTIALLY BLOCKED** — 数値でない文字列は 404 にマップされる。Float 文字列は
 エラーにならずに切り詰められる。厳格な ID 検証のために `ctype_digit()` を追加すべき。
 
 ---
 
 ### ATK-10 — 空の title または空の author
 
-**Attack**: 空欄のフィールドで投稿を作成する。
+**攻撃**: 空欄のフィールドで投稿を作成する。
 
 ```json
 {"title": "", "author": "x"}
@@ -316,17 +316,17 @@ POST /posts/1.5/approve
 {"title": "   ", "author": "   "}
 ```
 
-**Observed**: `trim($body['title']) === ''` と `trim($body['author']) === ''` の
+**観察結果**: `trim($body['title']) === ''` と `trim($body['author']) === ''` の
 チェックが発火 → `ValidationException` → `422`。
 
-**Verdict**: **BLOCKED** — trim と空文字チェックが空文字と空白のみの値の両方を
+**判定**: **BLOCKED** — trim と空文字チェックが空文字と空白のみの値の両方を
 カバーする。
 
 ---
 
 ### ATK-11 — 理由を指定せずに reject
 
-**Attack**: 空ボディまたは `reason` フィールドなしで却下する。
+**攻撃**: 空ボディまたは `reason` フィールドなしで却下する。
 
 ```bash
 curl -X POST http://localhost:8200/posts/1/reject
@@ -334,17 +334,17 @@ curl -X POST http://localhost:8200/posts/1/reject -d '{}'
 curl -X POST http://localhost:8200/posts/1/reject -d '{"reason": ""}'
 ```
 
-**Observed**: 3 ケースすべてで `reject_reason` は `null` になる。理由なしの却下は
+**観察結果**: 3 ケースすべてで `reject_reason` は `null` になる。理由なしの却下は
 受け入れられる — カラムは nullable。
 
-**Verdict**: **ACCEPTED BY DESIGN** — `reject_reason` はオプション。理由必須の本番
+**判定**: **ACCEPTED BY DESIGN** — `reject_reason` はオプション。理由必須の本番
 ワークフローでは `if ($reason === null) → 422` を追加すべき。
 
 ---
 
 ### ATK-12 — 却下済みの投稿を reject（二重却下）
 
-**Attack**: すでに却下された投稿を再度却下しようとする。
+**攻撃**: すでに却下された投稿を再度却下しようとする。
 
 ```bash
 curl -X POST http://localhost:8200/posts/1/submit
@@ -352,17 +352,17 @@ curl -X POST http://localhost:8200/posts/1/reject
 curl -X POST http://localhost:8200/posts/1/reject  # 2 回目の reject
 ```
 
-**Observed**: `Rejected` からの `canTransitionTo(Rejected)` は `false` を返す
+**観察結果**: `Rejected` からの `canTransitionTo(Rejected)` は `false` を返す
 → `409 Conflict`。
 
-**Verdict**: **BLOCKED** — `Rejected` は終端ステートで、enum は終端ステートからの
+**判定**: **BLOCKED** — `Rejected` は終端ステートで、enum は終端ステートからの
 すべての遷移に対して明示的に `false` を返す。
 
 ---
 
 ## ATK サマリ
 
-| # | 攻撃ベクトル | Verdict |
+| # | 攻撃ベクター | 判定 |
 |---|---------------|---------|
 | ATK-01 | approve/reject に認証なし | EXPOSED |
 | ATK-02 | 不正な遷移（draft を approve） | BLOCKED |

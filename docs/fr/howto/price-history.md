@@ -1,7 +1,7 @@
 # How-to : API d'historique des prix de produit
 
 > **Référence FT** : FT67 (`NENE2-FT/pricelog`) — API d'historique des prix de produit
-> **ATK** : FT228 — test d'attaque dans la peau d'un cracker (ATK-01 à ATK-12)
+> **ATK** : FT228 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
 Ce guide présente une API d'historique des prix où chaque produit conserve une chronologie de paliers de prix (périodes effectives). Le prix actuel et le prix à tout moment donné peuvent être interrogés. La section ATK documente douze vecteurs d'attaque avec leurs verdicts.
 
@@ -120,7 +120,7 @@ if ($amount === null || $amount < 0) {
 
 ---
 
-## ATK — Test d'attaque cracker (FT228)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT228)
 
 ### ATK-01 — Pas d'authentification
 
@@ -176,7 +176,7 @@ GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 
 **Observé** : `201 Created`.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — `amount === 0` est intentionnellement autorisé (plans d'essai, promotions). Documenter que `amount` est exprimé en centimes et que 0 signifie gratuit. Si le prix zéro n'est pas valide pour votre domaine, changer `$amount < 0` en `$amount <= 0`.
+**Verdict** : **ACCEPTED BY DESIGN** — `amount === 0` est intentionnellement autorisé (plans d'essai, promotions). Documenter que `amount` est exprimé en centimes et que 0 signifie gratuit. Si le prix zéro n'est pas valide pour votre domaine, changer `$amount < 0` en `$amount <= 0`.
 
 ---
 
@@ -241,7 +241,7 @@ GET /products/1/prices/at?datetime=2026-02-30T00:00:00Z
 
 **Observé** : Les deux retournent `404 Not Found` — les chaînes sont comparées lexicographiquement aux valeurs `effective_from` stockées et ne correspondent à rien. Pas d'exception lancée.
 
-**Verdict** : **PARTIELLEMENT EXPOSED** — l'endpoint accepte silencieusement les dates invalides et retourne 404, ce qui peut dérouter les appelants attendant un 422. Ajouter une validation de format :
+**Verdict** : **PARTIALLY EXPOSED** — l'endpoint accepte silencieusement les dates invalides et retourne 404, ce qui peut dérouter les appelants attendant un 422. Ajouter une validation de format :
 ```php
 $dt = DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $datetime);
 if ($dt === false) {
@@ -263,7 +263,7 @@ if ($dt === false) {
 
 **Observé** : `201 Created`. `currentPrice()` retourne toujours le prix précédent (l'`effective_from` du palier futur est > now), mais `priceAt("2099-12-31T01:00:00Z")` retourne le nouveau palier.
 
-**Verdict** : **ACCEPTÉ PAR CONCEPTION** — les prix programmés sont un cas d'utilisation légitime. Le documenter dans la spec API. Si la programmation doit être restreinte aux admins, exiger une authentification et vérifier `effective_from <= now + 30 days` pour les appelants non-admin.
+**Verdict** : **ACCEPTED BY DESIGN** — les prix programmés sont un cas d'utilisation légitime. Le documenter dans la spec API. Si la programmation doit être restreinte aux admins, exiger une authentification et vérifier `effective_from <= now + 30 days` pour les appelants non-admin.
 
 ---
 
@@ -320,12 +320,12 @@ POST /products/0/prices
 | ATK-01 | Pas d'authentification | EXPOSED (par conception) |
 | ATK-02 | Manipulation de prix antidatée | EXPOSED |
 | ATK-03 | Injection SQL via `?datetime=` | BLOCKED |
-| ATK-04 | Prix à montant zéro | ACCEPTÉ PAR CONCEPTION |
+| ATK-04 | Prix à montant zéro | ACCEPTED BY DESIGN |
 | ATK-05 | Montant négatif | BLOCKED |
 | ATK-06 | Injection de code de devise (pas d'allowlist) | EXPOSED |
 | ATK-07 | Montant extrêmement élevé | BLOCKED |
-| ATK-08 | Format datetime invalide | PARTIELLEMENT EXPOSED |
-| ATK-09 | `effective_from` futur (prix programmé) | ACCEPTÉ PAR CONCEPTION |
+| ATK-08 | Format datetime invalide | PARTIALLY EXPOSED |
+| ATK-09 | `effective_from` futur (prix programmé) | ACCEPTED BY DESIGN |
 | ATK-10 | Condition de course entre appels setPrice concurrents | EXPOSED |
 | ATK-11 | Produit inexistant | BLOCKED |
 | ATK-12 | IDs de chemin non numériques | BLOCKED |

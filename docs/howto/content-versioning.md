@@ -11,7 +11,7 @@ related: [document-versioning, article-versioning-api, draft-publish-workflow]
 ## Overview
 
 This guide explains how to implement content versioning with NENE2: full history retention, access to specific versions, and rollback.
-Every version of an article is kept append-only, and the article can be rolled back to any revision.
+Every version of an article is kept append-only, and the article can be rolled back to any version.
 
 ---
 
@@ -85,7 +85,7 @@ public function update(int $id, string $title, string $body, string $now): bool
 
 ### Rollback = Saved as a New Version
 
-A rollback is the operation of creating a new version from the content of a specific version.
+A rollback creates a new version from the content of a specific version.
 As a result, **the rollback itself stays in the history** and can be used for auditing:
 
 ```
@@ -123,12 +123,12 @@ When `find()` is called again after a rollback, PHPStan may treat the null check
 Designing `formatArticle(?array)` to accept null makes the assert unnecessary:
 
 ```php
-// NG: PHPStan treats the assert as "always true"
+// Bad: PHPStan treats the assert as "always true"
 $article = $this->repo->find($id);
 assert($article !== null);
 return $this->json->create($this->formatArticle($article));
 
-// OK: design formatArticle to accept null
+// Good: design formatArticle to accept null
 return $this->json->create(array_merge($this->formatArticle($this->repo->find($id)), ['rolled_back_from' => $version]));
 ```
 

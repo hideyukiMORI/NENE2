@@ -99,7 +99,7 @@ Réponse :
 | `game` corps/requête | Requis, non vide, 64 caractères max |
 | `score` corps | Entier ≥ 0 seulement (`is_int($score) && $score >= 0`) |
 | Paramètre de chemin `userId` | `ctype_digit`, 18 caractères max, valeur > 0 ; sinon 404 |
-| `limit` requête | 1-100, défaut 10 ; valeurs invalides silencieusement remplacées par 10 |
+| Paramètre de requête `limit` | 1-100, défaut 10 ; valeurs invalides silencieusement remplacées par 10 |
 
 Les scores de type chaîne (`"100"`) sont rejetés avec 422 car `is_int()` retourne false pour les chaînes même quand la valeur est numérique.
 

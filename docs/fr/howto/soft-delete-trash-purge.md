@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT257 (`NENE2-FT/softdeletelog`) — Pattern de suppression douce / corbeille / purge permanente avec colonne `deleted_at`
 
-Ce guide présente un cycle de vie en trois étapes pour les enregistrements : actif → soft-supprimé (corbeille) → purgé définitivement.
+Ce guide présente un cycle de vie en trois étapes pour les enregistrements : actif → supprimé logiquement (corbeille) → purgé définitivement.
 Les listes actives excluent automatiquement les enregistrements supprimés. Un endpoint corbeille dédié liste uniquement les enregistrements supprimés.
 La restauration ramène un enregistrement de la corbeille à l'état actif. La purge supprime physiquement l'enregistrement de la base de données (autorisée uniquement depuis la corbeille).
 
@@ -13,10 +13,10 @@ La restauration ramène un enregistrement de la corbeille à l'état actif. La p
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/notes` | Créer une note |
-| `GET` | `/notes` | Lister les notes actives (exclut les soft-supprimées) |
+| `GET` | `/notes` | Lister les notes actives (exclut celles supprimées logiquement) |
 | `GET` | `/notes/trash` | Lister uniquement les notes dans la corbeille |
 | `GET` | `/notes/{id}` | Obtenir une note active |
-| `DELETE` | `/notes/{id}` | Soft-supprimer une note (déplacer vers la corbeille) |
+| `DELETE` | `/notes/{id}` | Supprimer logiquement une note (déplacer vers la corbeille) |
 | `POST` | `/notes/{id}/restore` | Restaurer de la corbeille vers l'état actif |
 | `DELETE` | `/notes/{id}/purge` | Supprimer définitivement (uniquement depuis la corbeille) |
 
@@ -178,7 +178,7 @@ public function purge(int $id): bool
 }
 ```
 
-`purge()` ne fonctionne que sur les enregistrements dans la corbeille (`isDeleted()` doit être true). Appeler `DELETE /notes/{id}/purge` sur une note active retourne `false` → 404. Cela protège contre la destruction accidentelle de données via le mauvais endpoint — un client doit explicitement soft-supprimer avant de pouvoir purger.
+`purge()` ne fonctionne que sur les enregistrements dans la corbeille (`isDeleted()` doit être true). Appeler `DELETE /notes/{id}/purge` sur une note active retourne `false` → 404. Cela protège contre la destruction accidentelle de données via le mauvais endpoint — un client doit explicitement supprimer la note logiquement avant de pouvoir la purger.
 
 ---
 

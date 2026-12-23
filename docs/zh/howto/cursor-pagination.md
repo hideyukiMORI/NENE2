@@ -49,7 +49,7 @@ CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 
 ## 游标逻辑：`WHERE id < ? ORDER BY id DESC LIMIT ?`
 
-仓库多获取一行（`limit + 1`）来检测是否还有更多页：
+仓储多获取一行（`limit + 1`）来检测是否还有更多页：
 
 ```php
 /**
@@ -170,7 +170,7 @@ $limit = max(1, min(100, $limit));
 - 最小值 `1`：防止零行查询。
 - 最大值 `100`：限制页大小以避免一次获取过多数据。
 
-裁剪在仓库而非控制器中进行，确保 `paginate()` 的调用者无法绕过边界。控制器读取 `$query['limit']`，缺失时默认取 `10`。
+裁剪在仓储而非控制器中进行，确保 `paginate()` 的调用者无法绕过边界。控制器读取 `$query['limit']`，缺失时默认取 `10`。
 
 ---
 

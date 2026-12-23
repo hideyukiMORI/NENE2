@@ -8,7 +8,7 @@ related: [pin-bookmark-ordering, bookmark-api, content-collection]
 
 # Content Pinning
 
-Implementation guide for pinning content (articles).
+An implementation guide to pinning content (articles).
 It covers ordered pins, limit enforcement, idempotent adds, and automatic position realignment.
 
 ## Overview
@@ -16,7 +16,7 @@ It covers ordered pins, limit enforcement, idempotent adds, and automatic positi
 - Users pin articles (up to 10)
 - Order is managed with the `position` column (starting at 1)
 - Idempotent add (200 if already pinned, 201 if new)
-- Positions close up automatically after an unpin
+- Gaps in the positions are closed automatically after an unpin
 - The order can be changed freely with `PUT /pins/order`
 
 ## Endpoints
@@ -117,7 +117,7 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 }
 ```
 
-If `article_ids` does not exactly match the current pin list (in any order), the response is 422.
+If `article_ids` does not contain exactly the same articles as the current pin list (the order may differ), the response is 422.
 Only reordering is accepted, with no additions or removals.
 
 ## GET /pins Response

@@ -8,7 +8,7 @@ related: [coupon-discount-api, coupon-redemption]
 
 # Coupon and Promo Code Management
 
-Implementation guide for a coupon system with admin RBAC, per-user usage tracking, expiry, and usage limits.
+An implementation guide to a coupon system with admin RBAC, per-user usage tracking, expiry, and usage limits.
 
 ## Overview
 
@@ -17,17 +17,17 @@ Implementation guide for a coupon system with admin RBAC, per-user usage trackin
 - `discount_pct`: integer from 1 to 100 (validation required)
 - `max_uses = 0` means no limit
 - `expires_at` is an ISO 8601 string (NULL = no expiry)
-- user_id is taken **only from the X-User-Id header** (it cannot be injected through the body)
+- `user_id` is taken **only from the `X-User-Id` header** (it cannot be injected through the body)
 
 ## Endpoints
 
 | Method | Path | Description | Access |
 |---|---|---|---|
-| `POST` | `/coupons` | Create a coupon | admin |
+| `POST` | `/coupons` | Create a coupon | Admin |
 | `GET` | `/coupons/{code}` | Get coupon information | Anyone |
 | `POST` | `/coupons/{code}/use` | Use a coupon (once per user) | Authenticated |
-| `GET` | `/coupons/{code}/uses` | List usage history | admin |
-| `DELETE` | `/coupons/{code}` | Deactivate a coupon | admin |
+| `GET` | `/coupons/{code}/uses` | List usage history | Admin |
+| `DELETE` | `/coupons/{code}` | Deactivate a coupon | Admin |
 
 ## Database Schema
 
@@ -64,7 +64,7 @@ CREATE TABLE coupon_uses (
 );
 ```
 
-`UNIQUE (coupon_id, user_id)` prevents the same user from using a coupon twice at the DB level.
+At the DB level, `UNIQUE (coupon_id, user_id)` prevents the same user from using a coupon twice.
 
 ## Admin Check Pattern
 
@@ -182,11 +182,11 @@ but the application layer rejects invalid values first and returns a proper 422.
 
 ## Preventing user_id Injection
 
-Always take user_id from the `X-User-Id` header.
+Always take `user_id` from the `X-User-Id` header.
 Ignore any `user_id` field in the request body.
 
 ```php
-// NG: $userId = (int) $body['user_id'];  // attacker-controlled
-// OK:
+// Bad: $userId = (int) $body['user_id'];  // attacker-controlled
+// Good:
 $actorId = $this->requireUserId($request);  // X-User-Id header only
 ```

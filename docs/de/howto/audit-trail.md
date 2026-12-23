@@ -331,7 +331,7 @@ Signatur: (leer)
 ### ATK-07 — Unauthentifiziertes Audit-Log-Lesen ⚠️ EXPOSED
 
 **Angriff**: `GET /audit` ohne Authorization-Header.
-**Ergebnis**: Die Audit-Log-Lese-Endpunkte (`GET /audit`, `GET /audit/{type}/{id}`) sind **nicht durch `BearerTokenMiddleware`** geschützt. Der Audit-Route-Registrar bindet seine Routen ein, ohne Authentifizierung zu verlangen. Jeder unauthentifizierte Aufrufer kann die vollständige Audit-Historie aller Akteure und Ressourcen lesen.
+**Ergebnis**: Die Audit-Log-Lese-Endpunkte (`GET /audit`, `GET /audit/{type}/{id}`) sind **nicht durch `BearerTokenMiddleware`** geschützt. Der Audit-Routen-Registrar bindet seine Routen ein, ohne Authentifizierung zu verlangen. Jeder unauthentifizierte Aufrufer kann die vollständige Audit-Historie aller Akteure und Ressourcen lesen.
 
 **Auswirkung**: Vollständige Offenlegung, wer was wann mit welcher Ressource getan hat, einschließlich Vorher/Nachher-Payload-Snapshots. Bei einer Multi-Tenant-Anwendung ist dies eine kritische Informationsoffenlegung.
 

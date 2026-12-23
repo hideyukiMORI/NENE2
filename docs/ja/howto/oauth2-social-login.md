@@ -13,7 +13,7 @@ CSRF 防止（state パラメーター）・コードリプレイ防止・セッ
 CREATE TABLE users (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     provider   TEXT    NOT NULL,
-    subject    TEXT    NOT NULL,  -- OAuth プロバイダが発行するユーザー識別子
+    subject    TEXT    NOT NULL,  -- OAuth プロバイダーが発行するユーザー識別子
     name       TEXT    NOT NULL,
     email      TEXT,
     created_at TEXT    NOT NULL,

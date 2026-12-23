@@ -1,6 +1,6 @@
 # How-to : API de classement (leaderboard)
 
-> **Référence FT** : FT332 (`NENE2-FT/ranklog`) — Leaderboard avec suivi du meilleur score personnel par utilisateur, classement décroissant, consultation de son propre rang, suppression de score, et évaluation des attaques ATK dans l'état d'esprit d'un cracker, 19 tests / 50+ assertions PASS.
+> **Référence FT** : FT332 (`NENE2-FT/ranklog`) — Leaderboard avec suivi du meilleur score personnel par utilisateur, classement décroissant, consultation de son propre rang, suppression de score, et évaluation des attaques ATK dans l'esprit d'un cracker, 19 tests / 50+ assertions PASS.
 
 Ce guide montre comment construire un système de classement multi-leaderboard qui ne stocke que le meilleur score personnel de chaque utilisateur, retourne les rangs et permet à chacun de supprimer son propre score.
 
@@ -177,7 +177,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 ### ATK-03 — Débordement d'entier de score 🚫 BLOCKED
 
 **Attaque** : L'attaquant soumet `{"score": 9999999999999999999999}` pour provoquer un débordement de l'entier stocké.
-**Résultat** : BLOCKED — Le parser JSON de PHP décode les entiers supérieurs à `PHP_INT_MAX` (~9,2×10^18) comme des floats. La validation du type entier rejette les floats et les chaînes. Le stockage SQL `INTEGER` est 64 bits ; le débordement est infaisable en pratique.
+**Résultat** : BLOCKED — Le parseur JSON de PHP décode les entiers supérieurs à `PHP_INT_MAX` (~9,2×10^18) comme des floats. La validation du type entier rejette les floats et les chaînes. Le stockage SQL `INTEGER` est 64 bits ; le débordement est infaisable en pratique.
 
 ---
 
@@ -205,7 +205,7 @@ Après suppression, `GET /rankings/me` pour cet utilisateur retourne 404.
 ### ATK-07 — Injection de limite sur les classements 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `GET /rankings?limit=999999` pour extraire le leaderboard entier en une requête.
-**Résultat** : BLOCKED — `limit` est validé avec `ctype_digit` et ne doit pas dépasser `MAX_LIMIT` (ex: 100). Les requêtes qui dépassent cette limite sont rejetées avec 422.
+**Résultat** : BLOCKED — `limit` est validé avec `ctype_digit` et ne doit pas dépasser `MAX_LIMIT` (ex. 100). Les requêtes qui dépassent cette limite sont rejetées avec 422.
 
 ---
 

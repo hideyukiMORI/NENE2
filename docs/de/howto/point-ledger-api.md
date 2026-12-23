@@ -204,7 +204,7 @@ private function formatTransaction(array $t): array
 
 ---
 
-## ATK Assessment — Cracker-Mindset-Angriffstest
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — Nicht authentifizierter Saldo-Zugriff 🚫 BLOCKED
 

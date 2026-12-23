@@ -170,7 +170,7 @@ public function bulkCreate(array $entries, string $now): array
 
 ---
 
-## 6. How-tos associés
+## 6. Guides associés
 
 - [`add-pagination.md`](add-pagination.md) — pattern d'endpoint de liste
 - [`use-transactions.md`](use-transactions.md) — envelopper les insertions en masse dans une transaction

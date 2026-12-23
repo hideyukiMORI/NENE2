@@ -8,7 +8,7 @@ related: [product-review-system, shopping-cart-api, soft-delete]
 
 # How-to: Product Catalog API (ATK-01~12)
 
-This guide demonstrates a product catalog API with admin-only write operations, keyword search, and soft delete — covering ATK-01~10 cracker attack vectors.
+This guide demonstrates a product catalog API with admin-only write operations, keyword search, and soft delete — covering cracker attack vectors ATK-01 through ATK-10.
 
 ## Pattern Overview
 

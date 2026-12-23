@@ -4,7 +4,7 @@ Ce guide explique comment construire un système de vente flash à durée et à 
 
 **Essai sur le terrain** : FT140  
 **Version NENE2** : ^1.5  
-**Sujets couverts** : validation de fenêtre temporelle, comptage de stock avec COUNT(*), contrainte UNIQUE pour un achat par utilisateur, expression `match` pour le statut, test d'attaque cracker
+**Sujets couverts** : validation de fenêtre temporelle, comptage de stock avec COUNT(*), contrainte UNIQUE pour un achat par utilisateur, expression `match` pour le statut, test d'attaque dans l'esprit d'un cracker
 
 ---
 

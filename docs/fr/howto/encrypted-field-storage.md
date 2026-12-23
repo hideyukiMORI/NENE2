@@ -265,7 +265,7 @@ PHP CS Fixer — propre
 
 **Menace** : Si un même nonce est utilisé deux fois avec la même clé, GCM perd toutes ses garanties de confidentialité et d'authenticité.
 **Mitigation** : `random_bytes(12)` est appelé dans `encrypt()` à chaque invocation. L'espace de nonce 96 bits et `random_bytes()` rendent la probabilité de collision négligeable pour tout volume d'utilisation réaliste (la limite sûre est de moins de 2^32 chiffrements sur la durée de vie d'une clé).
-**Résultat** : Sûr.
+**Résultat** : Safe.
 
 ---
 
@@ -273,7 +273,7 @@ PHP CS Fixer — propre
 
 **Menace** : La falsification de texte chiffré passe inaperçue ; l'attaquant inverse des bits pour manipuler le texte clair déchiffré.
 **Mitigation** : `openssl_decrypt()` vérifie le tag d'authentification GCM de 16 octets avant de retourner le texte clair. La modification d'un seul bit suffit à lui faire retourner `false`, que `FieldCrypto::decrypt()` transforme en `\RuntimeException`. L'application la capture et retourne `500` ; aucun texte clair partiel n'est exposé.
-**Résultat** : Sûr.
+**Résultat** : Safe.
 
 ---
 
@@ -306,7 +306,7 @@ PHP CS Fixer — propre
 
 **Menace** : Un utilisateur authentifié modifie l'enregistrement chiffré d'un autre utilisateur.
 **Mitigation** : Toutes les requêtes d'écriture incluent `AND user_id = :user_id`. Si l'enregistrement appartient à un utilisateur différent, `rowCount()` retourne 0 et le contrôleur retourne 404. L'attaquant apprend seulement que l'enregistrement n'existe pas (pour lui).
-**Résultat** : Sûr, en supposant que l'authentification est présente (voir V-06).
+**Résultat** : Safe, en supposant que l'authentification est présente (voir V-06).
 
 ---
 
@@ -322,7 +322,7 @@ PHP CS Fixer — propre
 
 **Menace** : Comparer `email_idx` depuis une source non fiable avec `===` révèle des informations temporelles caractère par caractère.
 **Mitigation** : `findByEmail()` passe l'index aveugle calculé comme paramètre SQL. La comparaison se produit à l'intérieur de la recherche d'index B-tree de SQLite, qui n'est pas un oracle de timing du côté PHP. Aucune comparaison de chaîne PHP des valeurs d'index aveugle n'a lieu.
-**Résultat** : Sûr.
+**Résultat** : Safe.
 
 ---
 

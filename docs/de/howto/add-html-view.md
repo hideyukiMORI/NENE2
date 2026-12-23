@@ -210,7 +210,7 @@ $app = (new RuntimeApplicationFactory(
 
 ## 6. HTML- und JSON-Endpunkte mischen
 
-JSON- und HTML-Endpunkte koexistieren im gleichen `Router`. Eine spezielle Konfiguration ist nicht nötig:
+JSON- und HTML-Endpunkte koexistieren im selben `Router`. Eine spezielle Konfiguration ist nicht nötig:
 
 ```php
 $registerRoutes = static function (Router $router) use ($container): void {

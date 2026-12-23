@@ -260,7 +260,7 @@ GET /notes/1.5
 - `abc` → `findByIdAndOwner(0, ...)` → keine Zeile → `404 Not Found`.
 - `1.5` → `findByIdAndOwner(1, ...)` → wenn Notiz 1 dem Aufrufer gehört, wird sie zurückgegeben.
 
-**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings führen zu 404. Floats werden stillschweigend abgeschnitten. `ctype_digit()`-Guard für strenge Validierung hinzufügen.
+**Urteil**: **PARTIALLY BLOCKED** — nicht-numerische Strings führen zu 404. Floats werden stillschweigend abgeschnitten. `ctype_digit()`-Guard für strenge Validierung hinzufügen.
 
 ---
 
@@ -308,7 +308,7 @@ X-Auth-User: \t
 | ATK-07 | Identitätsvortäuschung über beliebigen Header-Wert | EXPOSED |
 | ATK-08 | XSS in Titel/Body | ACCEPTED BY DESIGN |
 | ATK-09 | Unerwartetes Feld-Merge-Verhalten bei Teilupdates | ACCEPTED BY DESIGN |
-| ATK-10 | Nicht-numerische Notiz-ID | TEILWEISE BLOCKED |
+| ATK-10 | Nicht-numerische Notiz-ID | PARTIALLY BLOCKED |
 | ATK-11 | Nicht vorhandene/nicht eigene Notiz löschen | BLOCKED |
 | ATK-12 | Nur-Leerzeichen-X-Auth-User | BLOCKED |
 

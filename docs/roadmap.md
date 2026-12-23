@@ -615,7 +615,7 @@ Goal: validate that the v1.4.0 scaffold workflow is sufficient to build a third 
 from scratch without leaning on the existing Note/Tag implementation as a crutch.
 
 Project: **hoplog** — craft beer tasting notes JSON API (`hideyukimori/nene2: ^1.4`,
-PHP 8.4, 3 domains / 15 routes, PHPUnit 18/18, PHPStan level 8, CS-Fixer clean).
+PHP 8.4, 3 domains / 15 routes, PHPUnit 18/18, PHPStan level 8, PHP-CS-Fixer clean).
 
 - Implemented Brewery / Beer / TastingNote domains with full CRUD + list pagination
 - All quality checks passed (`composer check`)
@@ -649,7 +649,7 @@ Goal: address the highest-impact documentation gaps and one design fix found in 
 - #424: Add documentation on environment variables when using the SQLite adapter (F-4 docs high)
 - #425: Exempt `DB_HOST` / `DB_USER` / `DB_CHARSET` from validation with the SQLite adapter (F-4 design high)
 - #427: Add the last-wins rule of `ContainerBuilder::set()`, a `ValidationException` construction example, and PHP-CS-Fixer `--allow-risky=yes` (F-1/F-7/F-9)
-- #428: Publish a recommended Dockerfile based on php:8.4-cli in the How-to (F-3)
+- #428: Publish a recommended Dockerfile based on php:8.4-cli in the howto (F-3)
 
 ## Phase 61: FT10 Follow-up — Feature Improvements (#426, #429)
 
@@ -737,7 +737,7 @@ Three-tier auth (public / Bearer / API key), M:N (Post ↔ Tag), SQLite.
 App: **postboard** — message board API (CompositeAuthMiddleware + M:N + JWT + API Key)
 
 Result: 31/31 PHPUnit, PHPStan level 8, PHP-CS-Fixer all passing. 4 friction points (F-1 to F-4).
-F-1 most important: CompositeAuthMiddleware was not included in v1.4.1 → resolved with the v1.4.2 release (Issue #481).
+F-1 was the most important: CompositeAuthMiddleware was not included in v1.4.1 → resolved with the v1.4.2 release (Issue #481).
 
 ## Phase 70: Howto Library Sprint — Phase I: Documentation Catch-up ✓
 

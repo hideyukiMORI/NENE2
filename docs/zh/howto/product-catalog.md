@@ -35,7 +35,7 @@ $stmt->bindValue(':kw', $kw, PDO::PARAM_STR);
 
 `%` 通配符是传给参数化查询的字面值的一部分——不会发生字符串插值。
 
-## ATK-02：管理员故障关闭
+## ATK-02：管理员校验 fail-closed（失败即拒绝）
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool

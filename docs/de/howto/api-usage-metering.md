@@ -168,7 +168,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ---
 
-### V-06 — Nicht-positive user_id in der Nutzung ✅ SAFE
+### V-06 — Nicht positive user_id in der Nutzung ✅ SAFE
 
 **Risiko**: `user_id=0/-1` fügt Zeile für nicht existierenden Benutzer ein.
 **Befund**: SAFE — 422 für `user_id <= 0`.
@@ -209,10 +209,10 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 |----|---------------|---------|
 | V-01 | Kontingent-Admin ohne Schlüssel | ✅ SAFE |
 | V-02 | Umgehung durch abweichende Schreibweise des Schlüssels | ✅ SAFE |
-| V-03 | Nicht-positiver daily_limit | ✅ SAFE |
+| V-03 | Nicht positives daily_limit | ✅ SAFE |
 | V-04 | Nutzung ohne Maschinenschlüssel | ✅ SAFE |
 | V-05 | SQL-Injection im Endpunkt | ✅ SAFE |
-| V-06 | Nicht-positive user_id | ✅ SAFE |
+| V-06 | Nicht positive user_id | ✅ SAFE |
 | V-07 | IDOR bei der Aufschlüsselung | ✅ SAFE |
 | V-08 | Ungültiges Datumsformat | ✅ SAFE |
 | V-09 | Negatives verbleibendes Kontingent | ✅ SAFE |

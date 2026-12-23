@@ -103,7 +103,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Route-Registrars laufen, nachdem die eingebauten Framework-Routen registriert wurden. Lesen Sie Pfadparameter immer über `Router::PARAMETERS_ATTRIBUTE` aus. Details finden Sie in `docs/development/endpoint-scaffold.md`.
+Routen-Registrare werden ausgeführt, nachdem die eingebauten Framework-Routen registriert wurden. Lesen Sie Pfadparameter immer über `Router::PARAMETERS_ATTRIBUTE` aus. Details finden Sie in `docs/development/endpoint-scaffold.md`.
 
 ## Erste lokale Einrichtung
 
@@ -194,11 +194,11 @@ Wenn ein Endpoint zu einem lokalen MCP-Tool werden soll:
 
 Die Anleitung zum lokalen MCP-Server finden Sie in `docs/integrations/local-mcp-server.md`.
 
-Machen Sie über MCP-Tools keinen direkten Zugriff auf Datenbank oder Dateisystem und kein nur in der Produktion vorhandenes Verhalten zugänglich.
+Stellen Sie über MCP-Tools weder direkten Datenbank- oder Dateisystemzugriff noch ausschließlich in der Produktion vorhandenes Verhalten bereit.
 
 ## Pfade für Maschinen-Clients schützen
 
-Verwenden Sie den vorhandenen Header `X-NENE2-API-Key` ausschließlich für Machine-Client-Pfade.
+Verwenden Sie den vorhandenen Header `X-NENE2-API-Key` ausschließlich für Pfade von Maschinen-Clients.
 
 Für lokale Tests:
 
@@ -298,7 +298,7 @@ Prüfen Sie vor der Übergabe eines Projekts im Stil eines Kundenprojekts Folgen
 - Lokale MCP-Client-Konfiguration: `docs/integrations/local-mcp-client-configuration.md`
 - MCP-Tool-Richtlinie: `docs/integrations/mcp-tools.md`
 - Authentifizierungsgrenze: `docs/development/authentication-boundary.md`
-- Machine-Client-Smoke-Workflow: `docs/development/machine-client-smoke.md`
+- Smoke-Ablauf für Maschinen-Clients: `docs/development/machine-client-smoke.md`
 - Datenbanktest-Strategie: `docs/development/test-database-strategy.md`
 - Release-Richtlinie: `docs/development/release-v0.1.x-policy.md`
 - Aktueller Meilenstein: `docs/milestones/2026-05-client-delivery-hardening.md`

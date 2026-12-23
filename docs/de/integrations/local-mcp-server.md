@@ -105,7 +105,7 @@ Lokale Tools sollten, soweit praktikabel, auf vorhandene Katalog- oder OpenAPI-O
 Empfohlene Metadaten:
 
 - Tool-Name
-- Sicherheitslevel (`read`, `write`, `admin` oder `destructive`)
+- Sicherheitsstufe (`read`, `write`, `admin` oder `destructive`)
 - Quell-Operation oder -Kommando
 - Erforderliche Scopes (falls vorhanden)
 - Ob das Tool HTTP aufruft

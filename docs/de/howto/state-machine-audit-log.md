@@ -236,7 +236,7 @@ gültigen Status auflistet.
 
 ---
 
-### V-04 — Nicht-numerische Auftrags-ID
+### V-04 — Nicht numerische Auftrags-ID
 
 **Angriff**: Zeichenkette oder Float als `{id}` übergeben.
 
@@ -248,7 +248,7 @@ GET /orders/1.5
 **Beobachtet**: `(int) 'abc'` = 0, `(int) '1.5'` = 1. Bei `abc` gibt `findById(0)` `null` zurück
 → `404 Not Found`. Bei `1.5` wird, wenn Auftrag 1 existiert, dieser zurückgegeben — stille Kürzung.
 
-**Urteil**: **PARTIALLY BLOCKED** — nicht-numerische Zeichenketten führen zu 404. Floats werden
+**Urteil**: **PARTIALLY BLOCKED** — nicht numerische Zeichenketten führen zu 404. Floats werden
 still gekürzt. `ctype_digit()`-Schutz für strikte Validierung hinzufügen.
 
 ---
@@ -365,7 +365,7 @@ if (mb_strlen($title) > 500) {
 | V-01 | Keine Authentifizierung | EXPOSED |
 | V-02 | Ungültiger Status-Wert | BLOCKED |
 | V-03 | Unerlaubter Übergang von terminalem Zustand | BLOCKED |
-| V-04 | Nicht-numerische Auftrags-ID | PARTIALLY BLOCKED |
+| V-04 | Nicht numerische Auftrags-ID | PARTIALLY BLOCKED |
 | V-05 | Übergangshistorie nicht auf Aufrufer beschränkt | EXPOSED |
 | V-06 | SQL-Injection via Status-Body | BLOCKED |
 | V-07 | Selbst-Übergang (gleicher Status) | BLOCKED |

@@ -137,7 +137,7 @@ if ($viewTz !== null) {
 
 ## SQLite 固有: `datetime('now')` は常に UTC を返す
 
-SQLite の組み込み日時関数は、サーバーの OS タイムゾーンや PHP の `date.timezone` 設定に関わらず、デフォルトでは **UTC** で動作します。
+SQLite の組み込み日時関数は、サーバーの OS タイムゾーンや PHP の `date.timezone` 設定にかかわらず、デフォルトでは **UTC** で動作します。
 
 ```sql
 SELECT datetime('now');          -- → "2026-05-27 11:30:00"  (UTC)

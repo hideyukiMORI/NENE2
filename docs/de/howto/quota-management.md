@@ -293,7 +293,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **Beobachtet**: Die `is_int()`-Prüfung wird bestanden (PHP repräsentiert dies als `int`), ebenso die `< 1`-Prüfung. Der Wert wird gespeichert und problemlos in Vergleichen verwendet. Es existiert keine Obergrenze.
 
-**Urteil**: **EXPOSED** — für `limit_count` wird kein Höchstwert erzwungen. Ein sehr hohes Limit ist praktisch gleichbedeutend mit "kein Limit". Folgendes hinzufügen:
+**Urteil**: **EXPOSED** — für `limit_count` wird kein Höchstwert erzwungen. Ein sehr hohes Limit ist praktisch gleichbedeutend mit „kein Limit“. Folgendes hinzufügen:
 ```php
 if ($limitCount > 1_000_000) {
     $errors[] = ['field' => 'limit_count', 'code' => 'too_large', 'message' => 'limit_count must not exceed 1 000 000.'];
@@ -316,7 +316,7 @@ SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
 UPDATE quota_usage SET usage = usage + 1 WHERE ...;
 COMMIT;
 ```
-Oder unter PostgreSQL `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage` verwenden; wird keine Zeile zurückgegeben, ist das Kontingent überschritten.
+Oder unter PostgreSQL `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage` verwenden; wird keine Zeile zurückgegeben, ist die Quota überschritten.
 
 ---
 
@@ -373,7 +373,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 **Angriff**: Wenn der Aufrufer `$now` beeinflussen kann, kann er den Fensterstart verschieben, um ein Fenster künstlich zu verlängern oder neu zu starten.
 
-**Beobachtet**: `$now` wird innerhalb des Controllers über `new \DateTimeImmutable()` berechnet — er wird nicht vom Benutzer geliefert. Der Aufrufer kann die Fensterberechnung nicht beeinflussen.
+**Beobachtet**: `$now` wird innerhalb des Controllers über `new \DateTimeImmutable()` berechnet — der Wert stammt nicht vom Benutzer. Der Aufrufer kann die Fensterberechnung nicht beeinflussen.
 
 **Urteil**: **BLOCKED** — die Server-Uhr ist die einzige Zeitquelle. In verteilten Systemen mit mehreren Knoten sicherstellen, dass alle Knoten UTC verwenden und per NTP synchronisiert sind.
 

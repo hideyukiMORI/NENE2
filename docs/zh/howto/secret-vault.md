@@ -11,9 +11,9 @@
 | 用户隔离 | 每个查询都有 `WHERE user_id = :uid`——不可能发生 IDOR |
 | 管理员永远看不到值 | 管理员端点只返回 `user_id + key` |
 | HMAC 完整性 | `HMAC-SHA256(userId\|key\|value, secret)` 按条目存储 |
-| 密钥名称校验 | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)`——安全，无 ReDoS 风险 |
+| 键名校验 | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)`——安全，无 ReDoS 风险 |
 | 用户 ID 校验 | `ctype_digit()` + 长度检查 + `> 0` 检查 |
-| 管理员密钥 | `hash_equals()` 恒定时间比较，密钥为空时一律拒绝（故障关闭） |
+| 管理员密钥 | `hash_equals()` 恒定时间比较，密钥为空时一律拒绝（fail-closed） |
 | Upsert | `UNIQUE(user_id, key_name)` → 首次写入时存储（201），后续写入时更新（200） |
 
 ---
@@ -23,11 +23,11 @@
 | 方法 | 路径 | 认证 | 说明 |
 |---|---|---|---|
 | `POST` | `/vault` | `X-User-Id` | 存储或更新密钥 |
-| `GET` | `/vault` | `X-User-Id` | 列出用户的密钥名称（无值） |
+| `GET` | `/vault` | `X-User-Id` | 列出用户的键名（无值） |
 | `GET` | `/vault/{key}` | `X-User-Id` | 获取用户的密钥值 |
 | `DELETE` | `/vault/{key}` | `X-User-Id` | 删除用户的密钥 |
-| `GET` | `/admin/vault` | `X-Admin-Key` | 列出所有用户及其密钥名称（无值） |
-| `GET` | `/admin/vault/{userId}` | `X-Admin-Key` | 列出特定用户的密钥名称 |
+| `GET` | `/admin/vault` | `X-Admin-Key` | 列出所有用户及其键名（无值） |
+| `GET` | `/admin/vault/{userId}` | `X-Admin-Key` | 列出特定用户的键名 |
 
 ---
 
@@ -46,7 +46,7 @@ CREATE TABLE vault_entries (
 );
 ```
 
-`UNIQUE(user_id, key_name)` 约束强制每个（用户，密钥名称）对只有一条记录。
+`UNIQUE(user_id, key_name)` 约束强制每个（用户，键名）对只有一条记录。
 
 ---
 
@@ -79,7 +79,7 @@ if (!$this->repo->verifyIntegrity($entry)) {
 SELECT * FROM vault_entries WHERE user_id = :uid AND key_name = :key
 ```
 
-用户 200 查询用户 100 拥有的密钥 `private-key` 会得到 404——与"未找到"完全相同，从而防止攻击者枚举其他用户拥有哪些密钥。
+用户 200 查询用户 100 拥有的键 `private-key` 会得到 404——与"未找到"完全相同，从而防止攻击者枚举其他用户拥有哪些键。
 
 管理员端点从不返回 `value`：
 
@@ -99,7 +99,7 @@ public function toAdminArray(): array
 
 ---
 
-## 密钥名称校验
+## 键名校验
 
 ```php
 private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';
@@ -157,17 +157,17 @@ public function store(int $userId, string $key, string $value): string
 
 | 检查 | 测试 | 结果 |
 |---|---|---|
-| VULN-A | 密钥参数/请求体中的 SQL 注入 | PASS——密钥名称校验在执行查询前就会拒绝该输入 |
-| VULN-B | IDOR：用户读取/删除其他用户的密钥 | PASS——跨用户访问返回 404 |
+| VULN-A | 键参数/请求体中的 SQL 注入 | PASS——键名校验在执行查询前就会拒绝该输入 |
+| VULN-B | IDOR：用户读取/删除其他用户的键 | PASS——跨用户访问返回 404 |
 | VULN-C | 列表只返回自己的条目 | PASS——由 `WHERE user_id` 限定范围 |
-| VULN-D | 管理员密钥暴力破解/绕过 | PASS——`hash_equals` + 故障关闭 |
+| VULN-D | 管理员密钥暴力破解/绕过 | PASS——`hash_equals` + fail-closed |
 | VULN-E | 值中的 XSS | PASS——原样存储，JSON 响应不是 HTML |
-| VULN-F | 密钥 upsert 幂等性 | PASS——以最后一次写入为准，无重复 |
-| VULN-G | 密钥中的路径遍历 | PASS——模式拒绝 `..` 和斜杠 |
+| VULN-F | 键 upsert 幂等性 | PASS——以最后一次写入为准，无重复 |
+| VULN-G | 键中的路径遍历 | PASS——模式拒绝 `..` 和斜杠 |
 | VULN-H | 负数/零用户 ID | PASS——`ctype_digit` + `> 0` 检查 |
 | VULN-I | 极大用户 ID（溢出） | PASS——`strlen > 18` 检查 |
 | VULN-J | 路径中的空字节 | PASS——路由器/模式拒绝 |
-| VULN-K | 请求体中的密钥过长 | PASS——422 校验 |
+| VULN-K | 请求体中的键过长 | PASS——422 校验 |
 | VULN-L | 空 HMAC 密钥（不崩溃） | PASS——空密钥下仍生成确定性的 HMAC，不崩溃 |
 
 ---

@@ -38,7 +38,7 @@ return $this->problems->create($request, 'not-found', 'Article Not Found', 404, 
 
 Clients können Fehler entweder am HTTP-Statuscode oder am `Content-Type: application/problem+json`-Header erkennen.
 
-## Request Content-Type — POST-Bodies
+## Request Content-Type — POST-Bodys
 
 Für `POST`-Anfragen mit einem JSON-Body verwendet NENE2 `JsonRequestBodyParser::parse()`:
 
@@ -105,5 +105,5 @@ $router->get('/articles/{id}', $this->getArticle(...));
 | `text/json` statt `application/json` verwenden | Kein standardisierter MIME-Typ; einige Clients erkennen ihn nicht |
 | Reines `application/json` für Fehlerantworten zurückgeben | Clients können Fehler anhand des Content-Type nicht von Erfolgsantworten unterscheiden; `application/problem+json` verwenden |
 | Das `errors`-Array bei Validierungsfehlern weglassen | Clients können keine feldspezifischen Fehlermeldungen an Benutzer anzeigen |
-| `Content-Type: text/plain` für JSON-Bodies akzeptieren | Mehrdeutige Eingabe; explizit angeben, welche Content-Types akzeptiert werden |
+| `Content-Type: text/plain` für JSON-Bodys akzeptieren | Mehrdeutige Eingabe; explizit angeben, welche Content-Types akzeptiert werden |
 | Trimmen nach der Validierung | `trim()` muss vor der Prüfung auf leere Strings erfolgen; `" "` würde die Prüfung bestehen, wenn Sie vor dem Trimmen prüfen |

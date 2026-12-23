@@ -3,7 +3,7 @@
 > **FT 参考**：FT67（`NENE2-FT/pricelog`）——产品价格历史 API
 > **ATK**：FT228——破解者思维攻击测试（ATK-01 到 ATK-12）
 
-本文演示一个价格历史 API，其中每个产品都维护一条价格层级（生效期间）时间线。可以查询当前价格以及任意时间点的价格。ATK 部分记录了十二个攻击向量及其通过/失败结论。
+本文演示一个价格历史 API，其中每个产品都维护一条价格档位（生效期间）时间线。可以查询当前价格以及任意时间点的价格。ATK 部分记录了十二个攻击向量及其通过/失败结论。
 
 ---
 
@@ -14,22 +14,22 @@
 | `POST` | `/products` | 创建产品 |
 | `GET` | `/products` | 列出所有产品 |
 | `GET` | `/products/{id}` | 获取单个产品 |
-| `POST` | `/products/{id}/prices` | 设置新价格（开启新层级） |
+| `POST` | `/products/{id}/prices` | 设置新价格（开启新档位） |
 | `GET` | `/products/{id}/prices` | 列出完整价格历史 |
 | `GET` | `/products/{id}/prices/current` | 当前有效价格 |
 | `GET` | `/products/{id}/prices/at` | 特定时间的价格（`?datetime=`） |
 
 ---
 
-## 价格层级模型
+## 价格档位模型
 
-每个价格都有 `effective_from` 和 `effective_to` 时间戳。满足以下条件时，该层级为"有效"状态：
+每个价格都有 `effective_from` 和 `effective_to` 时间戳。满足以下条件时，该档位为"有效"状态：
 
 ```
 effective_from <= now  AND  (effective_to IS NULL  OR  effective_to > now)
 ```
 
-`effective_to IS NULL` 表示该层级尚无结束日期（开放区间）。
+`effective_to IS NULL` 表示该档位尚无结束日期（开放区间）。
 
 ```sql
 CREATE TABLE price_tiers (
@@ -45,12 +45,12 @@ CREATE TABLE price_tiers (
 
 ---
 
-## 设置价格：关闭旧层级，开启新层级
+## 设置价格：关闭旧档位，开启新档位
 
 ```php
 public function setPrice(int $productId, int $amount, string $currency, string $effectiveFrom): PriceTier
 {
-    // 关闭在新 effective_from 之前开始的任何开放层级
+    // 关闭在新 effective_from 之前开始的任何开放档位
     $this->db->execute(
         'UPDATE price_tiers
          SET effective_to = ?
@@ -58,7 +58,7 @@ public function setPrice(int $productId, int $amount, string $currency, string $
         [$effectiveFrom, $productId, $effectiveFrom],
     );
 
-    // 开启新层级
+    // 开启新档位
     $id = $this->db->insert(
         'INSERT INTO price_tiers (product_id, amount, currency, effective_from, effective_to, created_at)
          VALUES (?, ?, ?, ?, NULL, ?)',
@@ -68,12 +68,12 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 }
 ```
 
-UPDATE 关闭 `effective_from <= newEffectiveFrom` 的任何开放层级。这正确处理了三种场景：
-- **新 effective_from 在未来**：在未来日期关闭当前层级。
-- **新 effective_from 在过去**：如果旧层级在新日期或之前开始，则回溯其关闭时间，并开启新的历史层级。
-- **重复的 effective_from**：在旧层级开始的同一时刻将其关闭（持续时间为零），然后开启新层级。
+UPDATE 关闭 `effective_from <= newEffectiveFrom` 的任何开放档位。这正确处理了三种场景：
+- **新 effective_from 在未来**：在未来日期关闭当前档位。
+- **新 effective_from 在过去**：如果旧档位在新日期或之前开始，则回溯其关闭时间，并开启新的历史档位。
+- **重复的 effective_from**：在旧档位开始的同一时刻将其关闭（持续时间为零），然后开启新档位。
 
-> **并发注意**：UPDATE 和 INSERT 未包装在事务中。两个带相同 `effective_from` 的并发 `setPrice` 调用都可能通过 UPDATE 阶段并都 INSERT，留下两个开放层级（`effective_to IS NULL`）。查询使用 `ORDER BY effective_from DESC LIMIT 1`，因此返回哪个层级是不确定的，而且历史记录已损坏。为确保并发下的正确性，请将这两条语句包装在 `transactional()` 中。
+> **并发注意**：UPDATE 和 INSERT 未包裹在事务中。两个带相同 `effective_from` 的并发 `setPrice` 调用都可能通过 UPDATE 阶段并都 INSERT，留下两个开放档位（`effective_to IS NULL`）。查询使用 `ORDER BY effective_from DESC LIMIT 1`，因此返回哪个档位是不确定的，而且历史记录已损坏。为确保并发下的正确性，请将这两条语句包裹在 `transactional()` 中。
 
 ---
 
@@ -97,7 +97,7 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 
 这里对以 TEXT 存储的 ISO 8601 日期时间按字典序进行字符串比较。这**只有在所有日期时间使用相同格式和时区时**才能正确工作（如全部 UTC `2026-05-27 09:00:00`）。混合格式或时区偏移会产生错误结果。
 
-**示例**：如果 `effective_from` 存储为 `"2026-05-27T09:00:00+09:00"`（JST），而 `?datetime=2026-05-27T00:30:00Z`（UTC，晚 30 分钟），字符串比较会将其排在层级开始时间之前，可能返回错误的层级。在写入时将所有日期时间规范化为 UTC。
+**示例**：如果 `effective_from` 存储为 `"2026-05-27T09:00:00+09:00"`（JST），而 `?datetime=2026-05-27T00:30:00Z`（UTC，晚 30 分钟），字符串比较会将其排在档位开始时间之前，可能返回错误的档位。在写入时将所有日期时间规范化为 UTC。
 
 ---
 
@@ -146,7 +146,7 @@ POST /products/1/prices
 {"amount": 0, "currency": "USD", "effective_from": "2020-01-01T00:00:00Z"}
 ```
 
-**实际结果**：`201 Created`。UPDATE 会将在该日期或之前开始的所有开放层级于 `2020-01-01` 关闭，并插入一个从 2020 年起生效的零价格新层级。此后，针对过去日期的历史查询（`priceAt`）会返回这个回溯设置的价格。
+**实际结果**：`201 Created`。UPDATE 会将在该日期或之前开始的所有开放档位于 `2020-01-01` 关闭，并插入一个从 2020 年起生效的零价格新档位。此后，针对过去日期的历史查询（`priceAt`）会返回这个回溯设置的价格。
 
 **结论**：**EXPOSED**——没有认证就没有所有者来授权回溯。有认证时，要求 `effective_from >= now()`，除非调用者是管理员。
 
@@ -261,7 +261,7 @@ if ($dt === false) {
 {"amount": 999, "currency": "USD", "effective_from": "2099-12-31T00:00:00Z"}
 ```
 
-**实际结果**：`201 Created`。`currentPrice()` 仍返回之前的价格（未来层级的 `effective_from > now`），但 `priceAt("2099-12-31T01:00:00Z")` 会返回新层级。
+**实际结果**：`201 Created`。`currentPrice()` 仍返回之前的价格（未来档位的 `effective_from > now`），但 `priceAt("2099-12-31T01:00:00Z")` 会返回新档位。
 
 **结论**：**ACCEPTED BY DESIGN**——计划定价是合法用例。应在 API 规范中加以说明。如果只允许管理员安排计划价格，则应要求认证，并对非管理员调用者检查 `effective_from <= now + 30 days`。
 
@@ -271,9 +271,9 @@ if ($dt === false) {
 
 **攻击**：同时发送两个带相同 `effective_from` 的 `POST /products/1/prices`。
 
-**实际结果**：没有包装 UPDATE + INSERT 的事务时，两个请求可能都通过 UPDATE 阶段并都 INSERT，创建两个开放层级（`effective_to IS NULL`）。查询使用 `ORDER BY effective_from DESC LIMIT 1`，因此结果是不确定的。
+**实际结果**：如果没有用事务包裹 UPDATE + INSERT，两个请求可能都通过 UPDATE 阶段并各自执行 INSERT，从而创建两个开放档位（`effective_to IS NULL`）。查询使用 `ORDER BY effective_from DESC LIMIT 1`，因此结果是不确定的。
 
-**结论**：**EXPOSED**——将 `setPrice` 包装在 `transactional()` 中：
+**结论**：**EXPOSED**——请将 `setPrice` 包裹在 `transactional()` 中：
 ```php
 return $this->txManager->transactional(function ($tx) use (...) {
     // 在事务内先 UPDATE 再 INSERT
@@ -335,7 +335,7 @@ POST /products/0/prices
 2. **ATK-02**——仅允许管理员调用者回溯（或完全禁止）
 3. **ATK-06**——按 ISO 4217 白名单校验 `currency`
 4. **ATK-08**——DB 查询前校验 `?datetime=` 格式
-5. **ATK-10**——将 `setPrice` 的 UPDATE+INSERT 包装在事务中
+5. **ATK-10**——将 `setPrice` 的 UPDATE+INSERT 包裹在事务中
 
 ---
 

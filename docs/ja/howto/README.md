@@ -112,7 +112,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [ページネーション](pagination.md) | OFFSET とカーソルのトレードオフ |
 | [ページネーションを追加する](add-pagination.md) | カーソルまたは OFFSET ページネーションの実装 |
 | [API バージョニング](api-versioning.md) | URI プレフィックス、Deprecation/Sunset ヘッダー |
-| [コンテントネゴシエーション](content-negotiation.md) | Accept ヘッダー処理 |
+| [コンテンツネゴシエーション](content-negotiation.md) | Accept ヘッダー処理 |
 | [ETag と条件付きリクエスト](etag-conditional-requests.md) | 304、412、428 |
 | [レート制限](rate-limiting.md) | ThrottleMiddleware、ユーザーごとの制限 |
 | [ネストした JSON バリデーション](nested-json-validation.md) | ドット記法でのエラー表記、深いバリデーション |

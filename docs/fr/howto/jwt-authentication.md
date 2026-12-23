@@ -48,7 +48,7 @@ $token = $verifier->issue([
 
 ## Lecture des claims dans un gestionnaire
 
-`BearerTokenMiddleware` stocke les claims décodées dans l'attribut de requête `nene2.auth.claims` après vérification réussie :
+`BearerTokenMiddleware` stocke les claims décodés dans l'attribut de requête `nene2.auth.claims` après vérification réussie :
 
 ```php
 private function me(ServerRequestInterface $request): ResponseInterface
@@ -143,7 +143,7 @@ Utiliser un secret aléatoire fort dans tous les environnements. En production, 
 
 ## Révocation de token
 
-JWT est sans état — il n'y a pas de révocation intégrée. Les tokens restent valides jusqu'à `exp`. Si vous avez besoin d'une révocation immédiate (ex: déconnexion, changement de mot de passe) :
+JWT est sans état — il n'y a pas de révocation intégrée. Les tokens restent valides jusqu'à `exp`. Si vous avez besoin d'une révocation immédiate (ex. déconnexion, changement de mot de passe) :
 
 - Stocker une liste de blocage de tokens dans Redis avec un TTL correspondant à `exp`
 - Ou utiliser des tokens de courte durée (15 minutes) avec des tokens de rafraîchissement
@@ -164,9 +164,9 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ---
 
-## Checklist de revue de code
+## Liste de contrôle de revue de code
 
-- [ ] La claim `exp` est un timestamp Unix (int), pas une chaîne de date
+- [ ] Le claim `exp` est un timestamp Unix (int), pas une chaîne de date
 - [ ] Le secret JWT est lu depuis une variable d'environnement (pas codé en dur)
 - [ ] `LocalBearerTokenVerifier` n'est pas utilisé en production (utiliser une implémentation de bibliothèque)
 - [ ] L'attribut `nene2.auth.claims` est comparé à null avant utilisation
@@ -205,7 +205,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 **Impact** : Un attaquant peut effectuer un nombre illimité de tentatives de connexion. Argon2id est intentionnellement lent (~100ms), mais sans rate limiting, des requêtes distribuées peuvent quand même essayer des milliers de mots de passe.
 
-**Verdict** : **EXPOSED** — ajouter `ThrottleMiddleware` sur `POST /auth/login` (ex: 5 req/min/IP). Retourner 429 avec `Retry-After`.
+**Verdict** : **EXPOSED** — ajouter `ThrottleMiddleware` sur `POST /auth/login` (ex. 5 req/min/IP). Retourner 429 avec `Retry-After`.
 
 ---
 
@@ -226,7 +226,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Risque** : Les JWT émis restent valides jusqu'à `exp`. Les tokens volés, ou les tokens appartenant à des utilisateurs supprimés, restent acceptés pendant une durée pouvant atteindre 1 heure.
 
-**Verdict** : **EXPOSED** — implémenter une liste de blocage de tokens (ex: `revoked_tokens(jti TEXT PK, revoked_at TEXT)`) ou utiliser des tokens de courte durée (15 min) avec des tokens de rafraîchissement.
+**Verdict** : **EXPOSED** — implémenter une liste de blocage de tokens (ex. `revoked_tokens(jti TEXT PK, revoked_at TEXT)`) ou utiliser des tokens de courte durée (15 min) avec des tokens de rafraîchissement.
 
 ---
 
@@ -274,7 +274,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-09 — Pas de validation du format email
 
-**Risque** : N'importe quelle chaîne non vide est acceptée comme email (ex: `"not-an-email"`).
+**Risque** : N'importe quelle chaîne non vide est acceptée comme email (ex. `"not-an-email"`).
 
 **Impact** : Calcul Argon2id gaspillé ; utilisateurs invalides en DB ; flux de réinitialisation de mot de passe cassés.
 
@@ -314,7 +314,7 @@ if (strlen($jwtSecret) < 32) {
 
 ---
 
-## How-tos associés
+## Guides associés
 
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — verrouillage contre le brute-force pour la vérification de PIN
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — middleware de rate limiting

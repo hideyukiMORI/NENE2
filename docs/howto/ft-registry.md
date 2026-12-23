@@ -10,14 +10,14 @@ difficulty: beginner
 A registry mapping FT number → project name → howto file.
 Use it to look back and answer "What was FT268 again?"
 
-> **Auto-generated hint**: Extracted from the `FT reference` headers in `docs/howto/`.
+> **Auto-generation hint**: Extracted from the `FT reference` headers in `docs/howto/`.
 > When you add a new FT, append the corresponding row to this file.
 
 ---
 
 ## Registry
 
-| FT | Project | howto file | Type |
+| FT | Project | Howto file | Type |
 |----|------------|----------------|--------|
 | FT24 | habitlog | [habit-tracker.md](habit-tracker.md) | ATK |
 | FT43 | shiftlog | [shift-management.md](shift-management.md) | VULN |
@@ -126,7 +126,7 @@ When you add a new FT, append the following row (keep FT number order):
 |--------|------|
 | **ATK** | Includes a cracker attack test (ATK-01 to 12) |
 | **VULN** | Includes a vulnerability assessment (VULN-A to L / V-01 to 10) |
-| **Standard** | Any implementation how-to other than the above |
+| **Standard** | Any implementation howto other than the above |
 
 ### Auto-Generation Command (as Source Material)
 

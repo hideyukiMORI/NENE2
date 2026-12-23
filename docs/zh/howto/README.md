@@ -119,9 +119,9 @@
 | [habit-tracker.md](habit-tracker.md) | 操作指南：习惯追踪 API |
 | [handle-timezones.md](handle-timezones.md) | 如何处理时区 |
 | [hierarchical-data.md](hierarchical-data.md) | 层级数据——自引用 FK + 物化路径 |
-| [idempotency-key-api.md](idempotency-key-api.md) | 操作指南：幂等性密钥 API |
-| [idempotency-key.md](idempotency-key.md) | 操作指南：幂等性密钥（请求去重） |
-| [idempotency.md](idempotency.md) | 操作指南：幂等性密钥模式 |
+| [idempotency-key-api.md](idempotency-key-api.md) | 操作指南：幂等键 API |
+| [idempotency-key.md](idempotency-key.md) | 操作指南：幂等键（请求去重） |
+| [idempotency.md](idempotency.md) | 操作指南：幂等键模式 |
 | [implement-bulk-endpoint.md](implement-bulk-endpoint.md) | 操作指南：实现批量创建端点 |
 | [implement-patch-endpoint.md](implement-patch-endpoint.md) | 操作指南：实现 PATCH 端点 |
 | [inbound-webhook-gateway.md](inbound-webhook-gateway.md) | 操作指南：入站 Webhook 网关 |

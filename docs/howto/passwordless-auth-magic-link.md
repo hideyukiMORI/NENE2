@@ -8,15 +8,15 @@ related: [magic-link-authentication, otp-authentication, one-time-secrets]
 
 # Passwordless Auth (Magic Link)
 
-Implementation guide for passwordless authentication (Magic Link). It explains secure design patterns
+An implementation guide to passwordless authentication (magic links). It explains secure design patterns
 for a one-time link system that authenticates users with only an email address.
 
 ## Overview
 
-Magic Link authentication works as follows:
+Magic link authentication works as follows:
 
 1. The user submits their email address
-2. The server generates a one-time token (Magic Link) and sends it by email
+2. The server generates a one-time token (magic link) and sends it by email
 3. The user submits the token and receives a session token
 4. The user accesses the API with the session token
 
@@ -24,8 +24,8 @@ Magic Link authentication works as follows:
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/auth/request` | Submit an email address → generate a Magic Link (always 202) |
-| `POST` | `/auth/verify` | Verify the Magic Link token → issue a session token |
+| `POST` | `/auth/request` | Submit an email address → generate a magic link (always 202) |
+| `POST` | `/auth/verify` | Verify the magic link token → issue a session token |
 | `POST` | `/auth/logout` | Revoke the session (always 204) |
 | `GET` | `/me` | Get the authenticated user's information |
 
@@ -109,7 +109,7 @@ This avoids revealing whether an expired token had been used (prevents leaking t
 $this->repository->markMagicLinkUsed($linkId, $now);
 ```
 
-The same Magic Link cannot be used twice. This prevents reuse of an intercepted link.
+The same magic link cannot be used twice. This prevents reuse of an intercepted link.
 
 ### Session Revocation (logout)
 
@@ -157,7 +157,7 @@ private function extractBearerToken(ServerRequestInterface $request): string
 }
 ```
 
-The `X-User-Id` header is not used for authentication. Only `Authorization: Bearer <token>` is.
+The `X-User-Id` header is not used for authentication. Only `Authorization: Bearer <token>` is used.
 
 ## Automatic User Creation
 
@@ -177,8 +177,8 @@ The user is created automatically on first login. This is characteristic of pass
 
 ## Magic Link Expiry
 
-- **Magic Link**: 15 minutes (900 seconds) — allows time to open the email and click
-- **Session Token**: 24 hours (86400 seconds) — a typical API session
+- **Magic link**: 15 minutes (900 seconds) — allows time to open the email and click
+- **Session token**: 24 hours (86400 seconds) — a typical API session
 
 ```php
 $expiresAt = date('c', time() + 900);    // magic link: 15 min
@@ -192,5 +192,5 @@ $sessionExpiresAt = date('c', time() + 86400);  // session: 24h
 - **Rate limiting**: rate-limit requests to `/auth/request` by IP / email.
 - **Invalidating old unused links**: when `/auth/request` is called several times with the same email,
   consider explicitly invalidating the old unused links.
-- **HTTPS required**: the Magic Link token is included in a URL parameter,
+- **HTTPS required**: the magic link token is included in a URL parameter,
   so HTTPS is mandatory (prevents man-in-the-middle attacks).

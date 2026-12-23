@@ -241,7 +241,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-08 — Sonder le timing de limitation pour inférer la charge serveur 🚫 BLOCKED (non pertinent)
 
 **Attaque** : Mesurer `Retry-After` pour déterminer la charge serveur ou les patterns de requête.
-**Résultat** : NON PERTINENT — `Retry-After` retourne le temps restant dans la fenêtre fixe, pas la charge du serveur. Il révèle quand la fenêtre se réinitialise mais aucune métrique interne.
+**Résultat** : IRRELEVANT — `Retry-After` retourne le temps restant dans la fenêtre fixe, pas la charge du serveur. Il révèle quand la fenêtre se réinitialise mais aucune métrique interne.
 
 ---
 

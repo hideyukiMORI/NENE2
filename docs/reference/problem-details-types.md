@@ -11,7 +11,7 @@ Every error response includes `type` (a URI), `title`, `status`, and `instance` 
 | `…/method-not-allowed` | 405 | Method Not Allowed | Wrong HTTP method for a known route; `Allow` header lists valid methods |
 | `…/invalid-json` | 400 | Invalid JSON | Request body is empty, syntactically invalid, or not a JSON object |
 | `…/validation-failed` | 422 | Validation Failed | Invalid request body or missing required fields |
-| `…/unauthorized` | 401 | Unauthorized | Missing or invalid bearer token or API key on a protected endpoint |
+| `…/unauthorized` | 401 | Unauthorized | Missing or invalid Bearer token or API key on a protected endpoint |
 | `…/too-many-requests` | 429 | Too Many Requests | Rate limit exceeded (`ThrottleMiddleware`); includes `Retry-After` header |
 | `…/payload-too-large` | 413 | Payload Too Large | Request body exceeds the configured size limit |
 | `…/internal-server-error` | 500 | Internal Server Error | Unhandled exception; details are not exposed to the client |

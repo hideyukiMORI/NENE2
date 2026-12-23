@@ -11,7 +11,7 @@ related: [circuit-breaker, add-database-endpoint]
 ## Overview
 
 This guide explains how to implement application caching with NENE2.
-It exposes the Cache-Aside (look-aside) pattern, TTL-based expiry, invalidation on write, and cache statistics through a REST API.
+It demonstrates the Cache-Aside (look-aside) pattern, TTL-based expiry, invalidation on write, and cache statistics through a REST API.
 
 ---
 

@@ -51,7 +51,7 @@ factory に渡している `allowedOrigins` だけで CORS 設定は完了です
 
 ```php
 $stack = [
-    // ... request id、ロギング、セキュリティヘッダ、CORS、エラーハンドリング ...
+    // ... request id、ロギング、セキュリティヘッダー、CORS、エラーハンドリング ...
     new AuthorizationHeaderFallbackMiddleware(),
     $bearerMiddleware,
 ];

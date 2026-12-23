@@ -39,5 +39,5 @@ features:
 
   - icon: 🔬
     title: PHPStan niveau 8
-    details: Analyse statique à un niveau strict. Si ça passe PHPStan, ça ne vous surprendra pas en production. Fonctionne avec PHPUnit et PHP-CS-Fixer dès l'installation.
+    details: Analyse statique à un niveau strict. Un code validé par PHPStan ne vous surprendra pas à l'exécution. Fonctionne avec PHPUnit et PHP-CS-Fixer dès l'installation.
 ---

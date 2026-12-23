@@ -137,13 +137,13 @@ if ($viewTz !== null) {
 
 ## SQLite-spezifisch: `datetime('now')` gibt immer UTC zurück
 
-SQLites eingebaute Datum-/Zeitfunktionen arbeiten standardmäßig in **UTC**, unabhängig von der OS-Zeitzone des Servers oder PHPs `date.timezone`-Einstellung.
+SQLites eingebaute Datums-/Zeitfunktionen arbeiten standardmäßig in **UTC**, unabhängig von der OS-Zeitzone des Servers oder PHPs `date.timezone`-Einstellung.
 
 ```sql
 SELECT datetime('now');          -- → "2026-05-27 11:30:00"  (UTC)
 SELECT date('now');              -- → "2026-05-27"            (UTC-Datum)
 SELECT date('now', '+1 day');    -- → "2026-05-28"            (UTC + 1 Tag)
-SELECT datetime('now', '+9 hours'); -- → lokale JST-Annäherung (manualem Offset — vermeiden)
+SELECT datetime('now', '+9 hours'); -- → lokale JST-Annäherung (manueller Offset — vermeiden)
 ```
 
 **Das ist normalerweise das, was man will**: Timestamps als UTC TEXT speichern und in UTC vergleichen.
@@ -206,7 +206,7 @@ $this->db->execute(
 |--------|---------|------------|
 | `%Y-%m-%d` | `2026-05-27` | Vollständiges Datum |
 | `%Y-%m` | `2026-05` | Jahr-Monat-Gruppierung |
-| `%Y-%W` | `2026-21` | Jahr + **Montag-beginnende** Wochennummer (00–53) |
+| `%Y-%W` | `2026-21` | Jahr + Wochennummer mit **Montag als Wochenbeginn** (00–53) |
 | `%H:%M:%S` | `11:30:00` | Nur Zeit |
 | `%s` | Unix-Timestamp | Sekunden seit der Unix-Epoche (Ganzzahl) |
 

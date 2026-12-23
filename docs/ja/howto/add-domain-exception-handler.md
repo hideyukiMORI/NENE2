@@ -40,7 +40,7 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
     {
         return $this->probs->create(
             request: $request,        // ← 必須: レスポンスの 'instance' を設定するために使用
-            type: 'not-found',        // ← スラッグのみ — ファクトリーがベース URL を先頭に付加する
+            type: 'not-found',        // ← スラグのみ — ファクトリーがベース URL を先頭に付加する
             title: 'Not Found',
             status: 404,
             detail: $exception->getMessage(),
@@ -59,7 +59,7 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
 ```php
 $this->probs->create(
     request: $request,   // ServerRequestInterface
-    type: 'not-found',   // スラッグ
+    type: 'not-found',   // スラグ
     title: 'Not Found',  // 人が読めるタイトル
     status: 404,         // HTTP ステータスコード
     detail: '...',       // オプションの詳細文字列

@@ -113,4 +113,4 @@ GET    /users/{userId}/uploads  Uploads eines Benutzers auflisten (Eigentümer o
 ## Siehe auch
 
 - FT210-Quelle: `../NENE2-FT/uploadlog/`
-- Verwandt: `docs/howto/wish-list-api.md` (FT207, enthält ebenfalls ein Vulnerability Assessment)
+- Verwandt: `docs/howto/wish-list-api.md` (FT207, enthält ebenfalls eine Schwachstellenbewertung)

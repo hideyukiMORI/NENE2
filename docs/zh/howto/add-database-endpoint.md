@@ -20,7 +20,7 @@ RepositoryInterface ← 数据库操作，定义为接口
 PdoRepository    ← 实际的 SQL 查询
 ```
 
-这种职责分离与 FastAPI 中的服务层、Node.js 中的仓库模式是一样的。HTTP 处理器保持精简；用例持有逻辑；仓库负责持久化。
+这种职责分离与 FastAPI 中的服务层、Node.js 中的仓储模式是一样的。HTTP 处理器保持精简；用例持有逻辑；仓储负责持久化。
 
 ---
 
@@ -85,7 +85,7 @@ final readonly class Product
 
 `readonly` 意味着属性在构造函数中设置一次后不可更改——相当于 JavaScript 中的冻结对象或 Python 中 `frozen=True` 的 dataclass。
 
-### 2 — 定义仓库接口
+### 2 — 定义仓储接口
 
 创建 `src/MyApp/Product/ProductRepositoryInterface.php`：
 
@@ -126,9 +126,9 @@ final readonly class GetProductByIdUseCase
 }
 ```
 
-用例对 HTTP 或 SQL 一无所知。它接收仓库并调用它。因此无需数据库即可轻松测试。
+用例对 HTTP 或 SQL 一无所知。它接收仓储并调用它。因此无需数据库即可轻松测试。
 
-### 4 — 用 PDO 实现仓库
+### 4 — 用 PDO 实现仓储
 
 创建 `src/MyApp/Product/PdoProductRepository.php`：
 
@@ -367,7 +367,7 @@ public/
 | 方法 | 用途 | 返回 | 说明 |
 |---|---|---|---|
 | `create(array $data, int $status = 200)` | 单个对象 / 标量载荷 | `{...}`（JSON 对象） | 默认选择。如果 `$data` 是列表则抛出异常。 |
-| `createList(array $items, int $status = 200)` | 顶层数组载荷 | `[...]`（JSON 数组） | 用于返回纯列表（无信封）的 `GET /things` 端点。 |
+| `createList(array $items, int $status = 200)` | 顶层数组载荷 | `[...]`（JSON 数组） | 用于返回纯列表（无外层包装）的 `GET /things` 端点。 |
 | `createEmpty(int $status = 204)` | 无响应体 | ``（空响应体，无 `Content-Type`） | 用于 DELETE/PUT/PATCH 成功后的 `204 No Content`。不要调用 `create(null, 204)`——无响应体的响应根本不应经过 `create()`。 |
 
 ```php
@@ -525,9 +525,9 @@ if ($dbFile !== ':memory:' && !file_exists($dbFile)) {
 
 ## 多对多关系（M:N）
 
-NENE2 没有专门的 M:N 抽象——使用连接表，并在拥有该关系的仓库中添加 `attach` / `detach` 方法。
+NENE2 没有专门的 M:N 抽象——使用连接表，并在拥有该关系的仓储中添加 `attach` / `detach` 方法。
 
-### Schema
+### 数据库结构
 
 ```sql
 -- SQLite
@@ -545,7 +545,7 @@ $pdo = new PDO('sqlite::memory:');
 $pdo->exec('PRAGMA foreign_keys = ON');
 ```
 
-### 仓库方法
+### 仓储方法
 
 在 `PostRepositoryInterface` 中添加 `attachTag` 和 `detachTag`：
 
@@ -704,7 +704,7 @@ $connection->getPdo()->exec('PRAGMA foreign_keys = ON');
 ```
 
 > **注意**：如果您仅在开发中使用 SQLite，且 FK 强制执行并不关键
-> （例如应用程序在仓库层校验 FK），则可以省略此 PRAGMA。
+> （例如应用程序在仓储层校验 FK），则可以省略此 PRAGMA。
 > Schema SQL 中的 FK 声明仍可作为预期关系的文档。
 
 ---
@@ -741,7 +741,7 @@ $id = $this->executor->lastInsertId();
 
 SQLite 3.9+（随 PHP 捆绑）支持 FTS5 扩展，可实现高效的全文搜索。推荐的模式使用**内容表**（content table）——FTS 索引映射一张普通表，并由触发器保持两者同步。
 
-### Schema
+### 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS articles (
@@ -863,7 +863,7 @@ final readonly class CreateOrderUseCase
     {
         return $this->txManager->transactional(
             function (DatabaseQueryExecutorInterface $db) use ($productId, $quantity): Order {
-                // 使用事务执行器构建仓库，而不是使用 $this。
+                // 使用事务执行器构建仓储，而不是使用 $this。
                 $products = new PdoProductRepository($db);
                 $orders   = new PdoOrderRepository($db);
 
@@ -886,15 +886,15 @@ final readonly class CreateOrderUseCase
 > **`$db` 陷阱（请读一遍）。** 事务管理器会打开自己的连接，并将一个全新的
 > `DatabaseQueryExecutorInterface` 传给您的回调。
 > **请使用这个 `$db` 参数**，而不是 `$this->db`，也不是预先注入的
-> `$this->products`。基于 `$this->db` 构建的仓库运行在另一个连接上，会导致：
+> `$this->products`。基于 `$this->db` 构建的仓储运行在另一个连接上，会导致：
 >
 > - 对事务尚未提交的行返回 `null`（静默的 bug——`findById` 在回调执行过程中返回 `null`）
 > - 在事务之外写入行，因此回滚无法撤销它们
 >
-> 上面的写法（在回调内部用 `$db` 构造仓库）是惯用的解决方法。
-> 若要注入仓库工厂而不是内联构造仓库，其变体请参见 `use-transactions.md`。
+> 上面的写法（在回调内部用 `$db` 构造仓储）是惯用的解决方法。
+> 如果想注入仓储工厂，而不是内联构造仓储，请参见 `use-transactions.md` 中的变体写法。
 
-仓库的 `decrementStock` 使用原子的 `UPDATE ... WHERE stock >= ?` 来避免竞态条件：
+仓储的 `decrementStock` 使用原子的 `UPDATE ... WHERE stock >= ?` 来避免竞态条件：
 
 ```php
 public function decrementStock(int $productId, int $quantity): int
@@ -927,7 +927,7 @@ $container->bind(
 
 `DatabaseTransactionManagerInterface` 已由 NENE2 核心的 `DatabaseServiceProvider` 注册——您只需将其声明为构造函数依赖即可。
 
-该用例**不会**从容器接收仓库。仓库是在回调内部由 `$db` 参数构建的（见上面的代码片段）。如果在同一个类中还需要在事务范围之外进行只读的仓库访问，请注入 `RepositoryFactoryInterface`，或基于默认执行器预先构建仓库；只需让事务路径与非事务路径使用各自独立的连接。
+该用例**不会**从容器接收仓储。仓储是在回调内部由 `$db` 参数构建的（见上面的代码片段）。如果在同一个类中还需要在事务范围之外进行只读的仓储访问，请注入 `RepositoryFactoryInterface`，或基于默认执行器预先构建仓储；只需让事务路径与非事务路径使用各自独立的连接。
 
 ### 何时使用事务
 

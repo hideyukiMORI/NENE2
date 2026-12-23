@@ -228,7 +228,7 @@ NENE2-Fehlerantworten enthalten eine `type`-URI wie:
 https://nene2.dev/problems/validation-failed
 ```
 
-`nene2.dev` ist die registrierte Domain des NENE2-Frameworks. Die eingebauten Fehlertyp-Seiten werden dort automatisch aufgelöst — für die Standardfehlertypen ist keine Konfiguration erforderlich.
+`nene2.dev` ist die registrierte Domain des NENE2-Frameworks. Die eingebauten Fehlertyp-Seiten sind dort ohne weiteres Zutun erreichbar — für die Standardfehlertypen ist keine Konfiguration erforderlich.
 
 Wenn Ihr Projekt **eigene Problemtypen** definiert (z.B. `payment-failed`) und diese URIs unter Ihrer eigenen Domain auflösen sollen, setzen Sie `PROBLEM_DETAILS_BASE_URL` in `.env`:
 

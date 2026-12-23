@@ -52,7 +52,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` 可防止针对密钥比较的时序侧信道攻击。如果 `adminKey` 是空字符串（配置错误），`isAdmin()` 返回 false——出错时拒绝访问（fail closed）。
+`hash_equals()` 可防止针对密钥比较的时序侧信道攻击。如果 `adminKey` 是空字符串（配置错误），`isAdmin()` 返回 false——出错时拒绝访问（fail-closed）。
 
 ## 优惠码格式——CODE_PATTERN
 
@@ -115,7 +115,7 @@ return match ($result) {
 };
 ```
 
-所有业务规则失败都返回 **409 Conflict**（而非 422）。`match` 表达式是穷举的——默认分支仅在仓库返回成功的 `'redeemed'` 字符串时触发。
+所有业务规则失败都返回 **409 Conflict**（而非 422）。`match` 表达式是穷举的——默认分支仅在仓储返回成功的 `'redeemed'` 字符串时触发。
 
 ## 用户 ID 校验
 
@@ -139,7 +139,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 ## UNIQUE(coupon_id, user_id)——每用户限兑一次
 
-数据库约束在存储层面防止重复兑换。应用在插入前也通过仓库检查，返回 `'already_redeemed'` 而非依赖数据库异常。
+数据库约束在存储层面防止重复兑换。应用在插入前也通过仓储检查，返回 `'already_redeemed'` 而非依赖数据库异常。
 
 多个不同用户可以兑换同一优惠券（直至 `max_uses`）。只有同一用户尝试对同一优惠券兑换两次时才被阻止。
 
@@ -150,7 +150,7 @@ private function uid(ServerRequestInterface $req): ?int
 | 反模式 | 风险 |
 |---|---|
 | 使用普通 `==` 进行管理员密钥比较 | 时序攻击会泄露密钥长度或部分匹配情况 |
-| 空 `adminKey` 允许管理员访问 | 配置错误的管理员密钥变成开放访问——应在出错时拒绝访问（fail closed） |
+| 空 `adminKey` 允许管理员访问 | 配置错误的管理员密钥变成开放访问——应在出错时拒绝访问（fail-closed） |
 | 区分大小写的优惠码查找 | `"summer50"` 和 `"SUMMER50"` 被视为不同优惠券 |
 | `discount` 未用 `is_int()` 校验 | 接受浮点数 `9.99`；不足一分的小数金额会破坏账本 |
 | 过期/耗尽时返回 422 | 这些是业务状态冲突，而非校验错误——使用 409 |

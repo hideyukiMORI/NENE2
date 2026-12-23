@@ -1,6 +1,6 @@
 # ハウツー: Webhook 配信システム
 
-> **FT リファレンス**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook 配信システム: UrlValidator による SSRF 保護（HTTPS のみ、プライベート IP ブロックリスト、CRLF インジェクション防止）、タイムスタンプバインドによる HMAC-SHA256 署名、SHA-256 ハッシュとして保存されるシークレット（平文なし）、GET レスポンスでシークレットを返さない、非アクティブエンドポイントの配信スキップ、イベントタイプの分離、ATK-01〜12 すべて BLOCKED、31 テスト / 47 アサーション PASS。
+> **FT リファレンス**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook 配信システム: UrlValidator による SSRF 保護（HTTPS のみ、プライベート IP ブロックリスト、CRLF インジェクション防止）、タイムスタンプを署名対象に含む HMAC-SHA256 署名、SHA-256 ハッシュとして保存されるシークレット（平文なし）、GET レスポンスでシークレットを返さない、非アクティブエンドポイントの配信スキップ、イベントタイプの分離、ATK-01〜12 すべて BLOCKED、31 テスト / 47 アサーション PASS。
 
 このガイドでは、Webhook シークレットを保護し、URL を検証して SSRF 攻撃を防ぎ、ペイロードにタイムスタンプ付きで署名してリプレイ攻撃を防ぐ Webhook 配信システムの構築方法を説明します。
 
@@ -114,7 +114,7 @@ final class WebhookSigner
 }
 ```
 
-署名フォーマット `sha256=<hex>` は GitHub Webhook で使用されているのと同じパターンです。**タイムスタンプは署名対象に含まれています**（`timestamp.body`）— これにより受信側はリプレイ攻撃を防げます: 受信側が古いタイムスタンプを拒否すれば、時刻 T にキャプチャされた署名を時刻 T+1h に再生することはできません。
+署名フォーマット `sha256=<hex>` は GitHub Webhook で使用されているのと同じパターンです。**タイムスタンプは署名対象に含まれています**（`timestamp.body`）— これにより受信側はリプレイ攻撃を防げます: 受信側が古いタイムスタンプを拒否すれば、時刻 T にキャプチャされた署名を時刻 T+1h にリプレイすることはできません。
 
 ## シークレットの保存 — ハッシュ、平文は絶対に保存しない
 
@@ -174,85 +174,85 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 
 ### ATK-01 — ループバック IPv4（127.x.x.x）による SSRF 🚫 BLOCKED
 
-**Attack**: `url: "https://127.0.0.1/admin"` でエンドポイントを登録する。
-**Result**: BLOCKED — UrlValidator がプライベート IPv4 レンジを検出 → 422。
+**攻撃**: `url: "https://127.0.0.1/admin"` でエンドポイントを登録する。
+**結果**: BLOCKED — UrlValidator がプライベート IPv4 レンジを検出 → 422。
 
 ---
 
 ### ATK-02 — 0.0.0.0 による SSRF 🚫 BLOCKED
 
-**Attack**: `url: "https://0.0.0.0/internal"`。
-**Result**: BLOCKED — `FILTER_FLAG_NO_RES_RANGE` で予約済み IP レンジをブロック → 422。
+**攻撃**: `url: "https://0.0.0.0/internal"`。
+**結果**: BLOCKED — `FILTER_FLAG_NO_RES_RANGE` で予約済み IP レンジをブロック → 422。
 
 ---
 
 ### ATK-03 — プライベートレンジ 10.x.x.x による SSRF 🚫 BLOCKED
 
-**Attack**: `url: "https://10.0.0.1/internal"`。
-**Result**: BLOCKED — プライベート IPv4 レンジ → 422。
+**攻撃**: `url: "https://10.0.0.1/internal"`。
+**結果**: BLOCKED — プライベート IPv4 レンジ → 422。
 
 ---
 
 ### ATK-04 — プライベートレンジ 172.16-31.x.x による SSRF 🚫 BLOCKED
 
-**Attack**: `url: "https://172.16.0.1/internal"`。
-**Result**: BLOCKED — プライベート IPv4 レンジ → 422。
+**攻撃**: `url: "https://172.16.0.1/internal"`。
+**結果**: BLOCKED — プライベート IPv4 レンジ → 422。
 
 ---
 
 ### ATK-05 — HTTP スキームのダウングレード 🚫 BLOCKED
 
-**Attack**: `url: "http://example.com/hook"`（非 HTTPS）。
-**Result**: BLOCKED — スキームチェック: `https` のみ許可 → 422。
+**攻撃**: `url: "http://example.com/hook"`（非 HTTPS）。
+**結果**: BLOCKED — スキームチェック: `https` のみ許可 → 422。
 
 ---
 
 ### ATK-06 — file:// スキーム 🚫 BLOCKED
 
-**Attack**: `url: "file:///etc/passwd"`。
-**Result**: BLOCKED — スキームチェックが非 HTTPS をブロック → 422。
+**攻撃**: `url: "file:///etc/passwd"`。
+**結果**: BLOCKED — スキームチェックが非 HTTPS をブロック → 422。
 
 ---
 
 ### ATK-07 — URL への CRLF インジェクション 🚫 BLOCKED
 
-**Attack**: `url: "https://example.com/\r\nX-Injected: header"`。
-**Result**: BLOCKED — `str_contains($url, "\r")` チェック → 422。
+**攻撃**: `url: "https://example.com/\r\nX-Injected: header"`。
+**結果**: BLOCKED — `str_contains($url, "\r")` チェック → 422。
 
 ---
 
 ### ATK-08 — URL 内のヌルバイト 🚫 BLOCKED
 
-**Attack**: `url: "https://example.com/\0hidden"`。
-**Result**: BLOCKED — `str_contains($url, "\0")` チェック → 422。
+**攻撃**: `url: "https://example.com/\0hidden"`。
+**結果**: BLOCKED — `str_contains($url, "\0")` チェック → 422。
 
 ---
 
 ### ATK-09 — GET エンドポイント経由のシークレット漏洩 🚫 BLOCKED
 
-**Attack**: `GET /endpoints/{id}` で保存されたシークレットを取得する。
-**Result**: BLOCKED — GET レスポンスは `secret` と `secret_hash` フィールドを完全に省略する。
+**攻撃**: `GET /endpoints/{id}` で保存されたシークレットを取得する。
+**結果**: BLOCKED — GET レスポンスは `secret` と `secret_hash` フィールドを完全に省略する。
 
 ---
 
 ### ATK-10 — ディスパッチレスポンス経由のシークレット漏洩 🚫 BLOCKED
 
-**Attack**: ディスパッチレスポンスのボディにシークレット情報が含まれていないか調べる。
-**Result**: BLOCKED — ディスパッチレスポンスには配信メタデータのみが含まれ、シークレットフィールドはない。
+**攻撃**: ディスパッチレスポンスのボディにシークレット情報が含まれていないか調べる。
+**結果**: BLOCKED — ディスパッチレスポンスには配信メタデータのみが含まれ、シークレットフィールドはない。
 
 ---
 
 ### ATK-11 — リプレイ攻撃（キャプチャされた署名） 🚫 BLOCKED
 
-**Attack**: 署名済み Webhook をキャプチャして後で同じ署名で再生する。
-**Result**: BLOCKED — 署名は `HMAC(timestamp.body, secret)`。タイムスタンプは署名対象に含まれるため攻撃者は更新できず、古いタイムスタンプを拒否する受信側はリプレイを拒否する。
+**攻撃**: 署名済み Webhook をキャプチャして後で同じ署名でリプレイする。
+**結果**: BLOCKED — 署名は `HMAC(timestamp.body, secret)`。タイムスタンプは署名対象に含まれるため攻撃者は更新できず、古いタイムスタンプを拒否する受信側はリプレイを拒否する。
 
 ---
 
 ### ATK-12 — 誤ったシークレットによる署名偽造 🚫 BLOCKED
 
-**Attack**: 推測した/異なるシークレットで HMAC を計算し、有効な署名として送信する。
-**Result**: BLOCKED — 受信者は共有された生のシークレットで HMAC を再計算する。偽造された HMAC は一致しない。
+**攻撃**: 推測した/異なるシークレットで HMAC を計算し、有効な署名として送信する。
+**結果**: BLOCKED — 受信者は共有された生のシークレットで HMAC を再計算する。偽造された HMAC は一致しない。
 
 ---
 
@@ -274,7 +274,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 | ATK-12 | 署名偽造 | 🚫 BLOCKED |
 
 **12 BLOCKED、0 EXPOSED**
-UrlValidator が、上記でテストしたすべての SSRF ベクターをブロックします。タイムスタンプバインド HMAC により、受信側はリプレイを拒否できます。シークレットはハッシュとして保存され、作成後は返されません。
+UrlValidator が、上記でテストしたすべての SSRF ベクターをブロックします。タイムスタンプを署名対象に含む HMAC により、受信側はリプレイを拒否できます。シークレットはハッシュとして保存され、作成後は返されません。
 
 ---
 

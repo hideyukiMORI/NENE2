@@ -140,7 +140,7 @@ public function cancel(int $id, int $userId): string
 - **Längenprüfung für Notizen**: `mb_strlen($note) > 500` gibt 422 zurück
 - **Kaskadierendes Löschen**: `ON DELETE CASCADE` stellt sicher, dass Buchungen zusammen mit ihrer Ressource entfernt werden
 
-## VULN + ATK-Assessment (FT216)
+## VULN- und ATK-Bewertung (FT216)
 
 Dieser FT besteht die vollständigen Prüfungen VULN-A bis VULN-L und ATK-01 bis ATK-12:
 

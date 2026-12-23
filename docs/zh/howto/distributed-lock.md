@@ -108,14 +108,14 @@ enum ReleaseResult
 ### ATK-01 — 获取被他人持有的锁 🚫 BLOCKED
 
 **攻击**：攻击者尝试在另一进程持有 `locks/payment:42` 时获取该锁。
-**结果**：BLOCKED——仓库检查 `existing.owner === $caller_owner`。不同所有者且未过期 → 返回 `null` → `{ acquired: false }`。无错误，无崩溃——攻击者只是获取不到锁。
+**结果**：BLOCKED——仓储检查 `existing.owner === $caller_owner`。不同所有者且未过期 → 返回 `null` → `{ acquired: false }`。无错误，无崩溃——攻击者只是获取不到锁。
 
 ---
 
 ### ATK-02 — 释放他人的锁 🚫 BLOCKED
 
 **攻击**：攻击者发送 `DELETE /locks/payment:42`，携带 `{ "owner": "attacker" }` 强制释放锁。
-**结果**：BLOCKED——仓库检查 `lock.owner === $body_owner`。不匹配 → `ReleaseResult::Forbidden` → 403。
+**结果**：BLOCKED——仓储检查 `lock.owner === $body_owner`。不匹配 → `ReleaseResult::Forbidden` → 403。
 
 ---
 
@@ -185,7 +185,7 @@ enum ReleaseResult
 ### ATK-12 — 超长资源名称导致 DoS ⚠️ PARTIALLY BLOCKED（设计说明）
 
 **攻击**：发送 10 MB 的字符串作为 `{resource}` 路径参数。
-**结果**：部分 BLOCKED——资源来自 URL 路径，受 Web 服务器路径长度限制（通常为 8KB）。本 FT 中没有显式的应用层长度校验。在生产环境中，应添加 `if (strlen($resource) > 255)` → 422。数据库会存储应用程序传入的任何值。
+**结果**：PARTIALLY BLOCKED——资源来自 URL 路径，受 Web 服务器路径长度限制（通常为 8KB）。本 FT 中没有显式的应用层长度校验。在生产环境中，应添加 `if (strlen($resource) > 255)` → 422。数据库会存储应用程序传入的任何值。
 
 ---
 

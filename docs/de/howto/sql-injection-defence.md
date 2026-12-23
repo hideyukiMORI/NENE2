@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS products (
 // ❌ String-Interpolation — injizierbar
 $rows = $db->fetchAll("SELECT * FROM products WHERE id = {$id}");
 
-// ✅ Parametrisiert — der Treiber escaped alle Werte
+// ✅ Parametrisiert — der Treiber escapt alle Werte
 $rows = $db->fetchAll('SELECT * FROM products WHERE id = ?', [$id]);
 ```
 
@@ -54,7 +54,7 @@ seine gesamte Eingabe als wörtliche Zeichenkette gebunden — das SQL wird nich
 ### 2. LIKE-Wildcard-Injection: parametrisierte Wildcards
 
 ```php
-// ❌ Interpoliertes LIKE — injizierbar, und Wildcards werden nicht escapiert
+// ❌ Interpoliertes LIKE — injizierbar, und Wildcards werden nicht escapt
 $rows = $db->fetchAll("SELECT * FROM products WHERE name LIKE '%{$q}%'");
 
 // ✅ Parametrisierte Wildcard — der ?-Wert wird nach der ||-Konkatenation gebunden
@@ -68,7 +68,7 @@ $rows = $db->fetchAll(
 wird als Parameter gebunden — die `%`-Wildcards sind Literale im SQL-String, nicht aus Benutzereingaben.
 
 **LIKE-Metazeichen-Escape**: `%` und `_` in der Benutzereingabe `$q` werden in dieser Implementierung
-NICHT escaped. Eine Suche nach `%` würde alles treffen. Für den Produktiveinsatz LIKE-Metazeichen escapen:
+NICHT escapt. Eine Suche nach `%` würde alles treffen. Für den Produktiveinsatz LIKE-Metazeichen escapen:
 
 ```php
 $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
@@ -259,7 +259,7 @@ GET /products?q=%25   (URL-dekodiert: %)
 **Beobachtet**: `$q = '%'` wird als LIKE-Parameter gebunden. `LIKE '%' || '%' || '%'` = `LIKE '%%%'`
 trifft jede Zeile. Alle Produkte werden zurückgegeben.
 
-**Urteil**: **EXPOSED** — `%` und `_` in Benutzereingaben werden nicht escaped. Eine Suche nach `%`
+**Urteil**: **EXPOSED** — `%` und `_` in Benutzereingaben werden nicht escapt. Eine Suche nach `%`
 trifft alles; eine Suche nach `_` trifft jeden nicht leeren Wert. LIKE-Metazeichen escapen oder
 das Verhalten als beabsichtigt dokumentieren.
 

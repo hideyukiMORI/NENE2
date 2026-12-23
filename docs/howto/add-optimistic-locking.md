@@ -156,4 +156,4 @@ public function testLostUpdatePrevented(): void
   but absent. Use it instead of 400 or 422 — the request is well-formed; the precondition is missing.
 - **TOCTOU window**: another writer can change the row between `findById()` and the conditional UPDATE.
   The `version = ?` condition covers this gap: the UPDATE then affects 0 rows and the caller returns 412.
-  No `SERIALIZABLE` transaction is needed, on PostgreSQL either.
+  No `SERIALIZABLE` transaction is needed, not even on PostgreSQL.

@@ -296,7 +296,7 @@ L'UPDATE s'exécute avec `WHERE id IN (0, -1)`, qui ne correspond à aucune lign
 
 **Observé** : `{"requested": 2, "updated": 0, "ids": []}` — pas d'erreur, pas d'indication que les tâches n'existent pas.
 
-**Verdict** : **ACCEPTED BY DESIGN** — modèle de succès partiel. Documenter ce comportement dans la spécification de l'API. Si les appelants ont besoin de distinguer "tâche inexistante" de "tâche déjà dans le statut cible", la réponse peut inclure une liste `not_found`.
+**Verdict** : **ACCEPTED BY DESIGN** — modèle de succès partiel. Documenter ce comportement dans la spécification de l'API. Si les appelants ont besoin de distinguer « tâche inexistante » de « tâche déjà dans le statut cible », la réponse peut inclure une liste `not_found`.
 
 ---
 

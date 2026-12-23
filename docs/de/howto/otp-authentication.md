@@ -209,7 +209,7 @@ Der Logout gibt immer 200 zurück — er verrät nicht, ob das Token gültig war
 
 ---
 
-## ATK Assessment — Cracker-Mindset-Angriffstest
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — OTP-Brute-Force 🚫 BLOCKED
 
@@ -228,7 +228,7 @@ Der Logout gibt immer 200 zurück — er verrät nicht, ob das Token gültig war
 ### ATK-03 — Benutzer-Enumeration via /otp/request 🚫 BLOCKED
 
 **Angriff**: `/otp/request` mit bekannten und unbekannten E-Mails sondieren, um herauszufinden, welche Konten existieren.
-**Ergebnis**: BLOCKED — Anfragen für registrierte und nicht registrierte E-Mail-Adressen liefern immer `202 Accepted` mit identischen Response-Bodies.
+**Ergebnis**: BLOCKED — Anfragen für registrierte und nicht registrierte E-Mail-Adressen liefern immer `202 Accepted` mit identischen Response-Bodys.
 
 ---
 

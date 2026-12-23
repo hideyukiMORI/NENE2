@@ -76,7 +76,7 @@ $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) us
 });
 ```
 
-`array_unique()` + `sort()` dédupliquent et trient par ordre alphabétique en PHP avant l'écriture. `INSERT OR IGNORE` est une deuxième couche de défense — si la contrainte de clé primaire composite se déclenche (ex: une écriture concurrente), l'insertion est ignorée plutôt que de lancer une exception.
+`array_unique()` + `sort()` dédupliquent et trient par ordre alphabétique en PHP avant l'écriture. `INSERT OR IGNORE` est une deuxième couche de défense — si la contrainte de clé primaire composite se déclenche (ex. une écriture concurrente), l'insertion est ignorée plutôt que de lever une exception.
 
 La réponse retourne les tags triés pour que les appelants voient toujours une liste stable.
 

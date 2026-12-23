@@ -183,7 +183,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-12 — Des écritures concurrentes réussissent toutes les deux 🚫 BLOCKED
+### ATK-12 — Deux écritures concurrentes réussissent toutes les deux 🚫 BLOCKED
 
 **Attaque** : Deux requêtes PATCH identiques envoyées simultanément avec la même `version`.
 **Résultat** : BLOCKED — `UPDATE … WHERE version = ?` est atomique. La DB sérialise les écritures concurrentes ; le second UPDATE ne correspond à aucune ligne, ce que l'application détecte avant de retourner 409.
@@ -205,7 +205,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 | ATK-09 | current_version falsifié dans le corps | 🚫 BLOCKED |
 | ATK-10 | Injection SQL via version | 🚫 BLOCKED |
 | ATK-11 | Replay de version réussie | 🚫 BLOCKED |
-| ATK-12 | Écritures concurrentes réussissent toutes les deux | 🚫 BLOCKED |
+| ATK-12 | Deux écritures concurrentes réussissent toutes les deux | 🚫 BLOCKED |
 
 **11 BLOCKED, 1 SAFE, 0 EXPOSED** — Aucun problème critique.
 

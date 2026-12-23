@@ -1,9 +1,9 @@
 # How-to : Défense contre l'injection SQL
 
 > **Référence FT** : FT264 (`NENE2-FT/injectionlog`) — Défense contre l'injection SQL : requêtes paramétrées, injection LIKE, liste blanche ORDER BY
-> **ATK** : FT264 — test d'attaque cracker-mindset (ATK-01 à ATK-12)
+> **ATK** : FT264 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Ce guide présente les trois principaux vecteurs d'injection SQL dans une API PHP — injection de valeur, injection de wildcard LIKE, et injection de colonne ORDER BY — et la défense correcte pour chacun. Il comprend aussi une évaluation complète des attaques cracker-mindset.
+Ce guide présente les trois principaux vecteurs d'injection SQL dans une API PHP — injection de valeur, injection de wildcard LIKE, et injection de colonne ORDER BY — et la défense correcte pour chacun. Il comprend aussi une évaluation d'attaque complète menée dans l'esprit d'un cracker.
 
 ---
 
@@ -100,7 +100,7 @@ dans la chaîne SQL. Toute autre valeur lève une exception (400 dans le contrô
 
 ---
 
-## ATK — Test d'attaque cracker-mindset (FT264)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT264)
 
 ### ATK-01 — Injection SELECT classique via paramètre GET
 

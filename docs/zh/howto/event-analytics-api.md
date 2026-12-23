@@ -213,7 +213,7 @@ GET /events/by-property?key=x%22%5D+OR+1%3D1+--&value=y
 
 **观察**：`json_extract()` 将整个第二个参数视为路径表达式。格式错误的路径（`$.x"] OR 1=1 --`）对每一行返回 `NULL`——没有 SQL 注入。但该行为依赖于 SQLite 的 JSON 实现——纵深防御方法是用 `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)` 验证 `$propertyKey`。
 
-**结论**：**部分 BLOCKED**——SQLite 的 `json_extract()` 会将路径参数隔离在沙盒中。添加显式键校验（`[a-zA-Z_][a-zA-Z0-9_]*`）以实现纵深防御。
+**结论**：**PARTIALLY BLOCKED**——SQLite 的 `json_extract()` 会将路径参数隔离在沙盒中。添加显式键校验（`[a-zA-Z_][a-zA-Z0-9_]*`）以实现纵深防御。
 
 ---
 
@@ -287,7 +287,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 | V-02 | 统计端点任何人都可读取 | EXPOSED |
 | V-03 | `user_id` 未验证（身份欺骗） | EXPOSED |
 | V-04 | `occurred_at` 由用户提供（倒填时间/填写未来时间） | EXPOSED |
-| V-05 | `json_extract()` 路径拼接 | 部分 BLOCKED |
+| V-05 | `json_extract()` 路径拼接 | PARTIALLY BLOCKED |
 | V-06 | `event_type` 无白名单/长度限制 | EXPOSED |
 | V-07 | 通过日期范围参数的 SQL 注入 | BLOCKED |
 | V-08 | `properties` JSON blob 无大小限制 | EXPOSED |

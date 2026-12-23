@@ -32,7 +32,7 @@
 }
 ```
 
-仓库逐项处理，并分别收集成功项和失败项：
+仓储逐项处理，并分别收集成功项和失败项：
 
 ```php
 public function bulkUpdateStatus(array $items, string $now): BulkUpdateResult

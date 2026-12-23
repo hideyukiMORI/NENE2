@@ -11,7 +11,7 @@ related: [bulk-operations-partial-success, batch-api-partial-success]
 ## Overview
 
 This guide explains how to implement a CSV bulk import API with NENE2.
-It provides row-level validation, partial success, error collection, and import history management as a REST API.
+It covers row-level validation, partial success, error collection, and import history management, all exposed as a REST API.
 
 ---
 
@@ -159,10 +159,10 @@ In PHP 8.4 the `$escape` parameter of `str_getcsv()` became required (a transiti
 Omitting it triggers a deprecation.
 
 ```php
-// NG: PHP 8.4 deprecation
+// Bad: PHP 8.4 deprecation
 $fields = str_getcsv($line);
 
-// OK: pass $escape explicitly (RFC 4180 compatible)
+// Good: pass $escape explicitly (RFC 4180 compatible)
 $fields = str_getcsv($line, ',', '"', '\\');
 ```
 
@@ -195,7 +195,7 @@ The response returns `imported_rows` / `failed_rows` / `errors`:
 ### Detecting Duplicate Emails within a Batch
 
 When the same email appears on several rows of one CSV file, do not rely on a DB constraint;
-detect it up front in the importer with a hash map:
+detect the duplicates up front in the importer with a hash map:
 
 ```php
 $seenEmails = [];
@@ -230,7 +230,7 @@ json_encode($errors)
 $errors = json_decode((string) $job['errors'], true) ?? [];
 ```
 
-SQLite has no JSON type, so TEXT is used instead. The same applies to MySQL (its JSON type would also work, but TEXT was chosen for compatibility).
+SQLite has no JSON type, so TEXT is used instead. MySQL also uses TEXT here (its JSON type would also work, but TEXT was chosen for compatibility).
 
 ---
 

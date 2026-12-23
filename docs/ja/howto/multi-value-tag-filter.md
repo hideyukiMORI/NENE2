@@ -108,7 +108,7 @@ public function findByAllTags(array $tags): array
 
 `WHERE pt.tag IN (...)` は少なくとも 1 つの一致するタグを持つ行に絞り込みます。`GROUP BY p.id HAVING COUNT(DISTINCT pt.tag) = N` は N 個の**すべての**タグに一致した投稿のみを選択します。
 
-**`CAST(? AS INTEGER)` が必要**: PDO はデフォルトですべてのパラメーターを文字列としてバインドします。SQLite では `COUNT(...)` (整数) が `'2'` (文字列) と等しくなることはないため、キャストがないとフィルターは 1 行も返しません。
+**`CAST(? AS INTEGER)` が必要**: PDO はデフォルトですべてのパラメーターを文字列としてバインドします。SQLite では `COUNT(...)`（整数）が `'2'`（文字列）と等しくなることはないため、キャストがないとフィルターは 1 行も返しません。
 
 ---
 

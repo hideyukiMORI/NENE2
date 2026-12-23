@@ -23,7 +23,7 @@ features:
 
   - icon: 📄
     title: OpenAPI 优先
-    details: 您发布的每个端点都附带 OpenAPI 契约。内置 Swagger UI。契约是交给客户端的内容，而非事后的补充。
+    details: 您发布的每个端点都附带 OpenAPI 契约。内置 Swagger UI。契约是交给客户的内容，而非事后的补充。
 
   - icon: 🤖
     title: MCP 就绪
@@ -39,5 +39,5 @@ features:
 
   - icon: 🔬
     title: PHPStan 8 级
-    details: 严格级别的静态分析。通过 PHPStan 就不会在运行时出现意外。与 PHPUnit 和 PHP-CS-Fixer 开箱即用。
+    details: 严格级别的静态分析。通过 PHPStan 就不会在运行时出现意外。开箱即可与 PHPUnit 和 PHP-CS-Fixer 配合使用。
 ---

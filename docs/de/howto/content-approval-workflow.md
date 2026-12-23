@@ -258,7 +258,7 @@ GET /posts?status=published
 
 ---
 
-### ATK-09 — Nicht-numerische Post-ID
+### ATK-09 — Nicht numerische Post-ID
 
 **Angriff**: Einen String oder Float als `{id}` verwenden.
 
@@ -271,7 +271,7 @@ POST /posts/1.5/approve
 - `abc` → `findById(0)` → keine Zeile → `PostNotFoundException` → `404 Not Found`.
 - `1.5` → `findById(1)` → wenn Post 1 existiert, wird dessen Übergang ausgelöst.
 
-**Urteil**: **PARTIALLY BLOCKED** — Nicht-numerische Strings werden auf 404 abgebildet. Float-Strings werden stillschweigend abgeschnitten. `ctype_digit()` für strikte ID-Validierung hinzufügen.
+**Urteil**: **PARTIALLY BLOCKED** — Nicht numerische Strings werden auf 404 abgebildet. Float-Strings werden stillschweigend abgeschnitten. `ctype_digit()` für strikte ID-Validierung hinzufügen.
 
 ---
 
@@ -335,7 +335,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # zweite Ablehnung
 | ATK-06 | Vortäuschen einer fremden Autorenidentität | EXPOSED |
 | ATK-07 | Mass Assignment von Status bei Erstellung | BLOCKED |
 | ATK-08 | XSS-Payload in Inhalt | ACCEPTED BY DESIGN |
-| ATK-09 | Nicht-numerische Post-ID | PARTIALLY BLOCKED |
+| ATK-09 | Nicht numerische Post-ID | PARTIALLY BLOCKED |
 | ATK-10 | Leerer Titel oder leerer Autor | BLOCKED |
 | ATK-11 | Ablehnen ohne Grund (optional) | ACCEPTED BY DESIGN |
 | ATK-12 | Doppelte Ablehnung | BLOCKED |

@@ -58,7 +58,7 @@ $input = new CreateUserInput(
 $user = $this->repo->create($input);
 ```
 
-在数据仓库中，直接使用 DTO 的属性：
+在仓储中，直接使用 DTO 的属性：
 
 ```php
 public function create(CreateUserInput $input): User
@@ -78,7 +78,7 @@ public function create(CreateUserInput $input): User
 
 | 字段 | 攻击意图 | 防御 |
 |-------|---------------|---------|
-| `role=admin` | 权限提升 | `role` 不在 `CreateUserInput` 中；在数据仓库中始终设为 `'user'` |
+| `role=admin` | 权限提升 | `role` 不在 `CreateUserInput` 中；在仓储中始终设为 `'user'` |
 | `is_active=false` | 创建禁用账户或锁定用户 | `is_active` 不在 DTO 中；始终设为 `1` |
 | `id=9999` | 覆盖主键 | `id` 不在 DTO 中；由 SQLite 自动分配 |
 | `created_at=2000-01-01` | 伪造审计时间戳 | `created_at` 不在 DTO 中；始终设为当前时间 |
@@ -141,8 +141,8 @@ return $this->json->create(['id' => $user->id, ...], 201);
 
 ## 代码审查清单
 
-- [ ] 请求体字段在传给数据仓库之前已映射到 DTO
+- [ ] 请求体字段在传给仓储之前已映射到 DTO
 - [ ] DTO 只包含用户允许提供的字段
-- [ ] 服务端控制的字段（`role`、`is_active`、时间戳、主键）在数据仓库中设置，不从 `$body` 读取
+- [ ] 服务端控制的字段（`role`、`is_active`、时间戳、主键）在仓储中设置，不从 `$body` 读取
 - [ ] 响应显式列出返回字段；不使用通配符 `SELECT *`，也不将数据库行直接序列化为 JSON
 - [ ] 测试验证额外的请求字段被忽略，不影响持久化的值

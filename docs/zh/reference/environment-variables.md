@@ -17,8 +17,8 @@ NENE2 识别的所有环境变量。
 | 变量 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `NENE2_MACHINE_API_KEY` | string | *(空 — 禁用)* | 机器客户端端点 `X-NENE2-API-Key` 请求头所需的 API 密钥。留空则完全禁用机器密钥路径。 |
-| `NENE2_LOCAL_JWT_SECRET` | string | *(空 — 禁用)* | `LocalBearerTokenVerifier` 使用的 HS256（HMAC-SHA256）密钥。启用 `GET /examples/protected` 的 Bearer JWT 校验，并保护本地 MCP 服务器的写入工具。留空则禁用 JWT 认证，仅允许只读 MCP 访问。通过 `Nene2\Auth\GuardedJwtSecretResolver` 解析时，除非启用了下面的开发密钥选项，否则空值会按 fail closed 处理（生产环境会忽略该选项）。 |
-| `NENE2_ALLOW_DEV_SECRET` | boolean（严格） | `false` | `Nene2\Auth\GuardedJwtSecretResolver` 读取的开发密钥启用选项（通过 `AppConfig::$allowDevSecret` 暴露）。**仅**接受 `1`、`true` 或 `yes`（不区分大小写、去除首尾空白）；任何其他值——包括拼写错误——都视为未启用。当 `local`/`test` 环境中未设置 `NENE2_LOCAL_JWT_SECRET` 时，此项允许使用产品注入的开发密钥。**在生产环境中被忽略**——生产环境始终 fail closed。参见 [ADR 0013](../../adr/0013-guarded-jwt-secret-resolution.md)。 |
+| `NENE2_LOCAL_JWT_SECRET` | string | *(空 — 禁用)* | `LocalBearerTokenVerifier` 使用的 HS256（HMAC-SHA256）密钥。启用 `GET /examples/protected` 的 Bearer JWT 校验，并保护本地 MCP 服务器的写入工具。留空则禁用 JWT 认证，仅允许只读 MCP 访问。通过 `Nene2\Auth\GuardedJwtSecretResolver` 解析时，除非启用了下面的开发密钥选项，否则空值会按 fail-closed（失败即拒绝）处理（生产环境会忽略该选项）。 |
+| `NENE2_ALLOW_DEV_SECRET` | boolean（严格） | `false` | `Nene2\Auth\GuardedJwtSecretResolver` 读取的开发密钥启用选项（通过 `AppConfig::$allowDevSecret` 暴露）。**仅**接受 `1`、`true` 或 `yes`（不区分大小写、去除首尾空白）；任何其他值——包括拼写错误——都视为未启用。当 `local`/`test` 环境中未设置 `NENE2_LOCAL_JWT_SECRET` 时，此项允许使用产品注入的开发密钥。**在生产环境中被忽略**——生产环境始终 fail-closed。参见 [ADR 0013](../../adr/0013-guarded-jwt-secret-resolution.md)。 |
 
 ## 本地 MCP 服务器
 

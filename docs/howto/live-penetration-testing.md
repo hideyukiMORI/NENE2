@@ -172,7 +172,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | B-05 | Integer overflow ID | 404 | ✅ SAFE |
 | B-06 | DELETE then re-access same ID | 404 | ✅ SAFE |
 | B-07 | Concurrent DELETE race | all 404 (idempotent) | ✅ SAFE |
-| B-08 | Body over the 1MB limit | 413 | ✅ BLOCKED |
+| B-08 | Body over the 1 MB limit | 413 | ✅ BLOCKED |
 
 ### Phase 6 — API Key Bypass
 

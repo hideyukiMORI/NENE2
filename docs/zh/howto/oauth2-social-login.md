@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南说明如何使用 NENE2 实现基于 OAuth2 Authorization Code Flow 的社交登录。包含 CSRF 防护（state 参数）、授权码重放防护、会话失效以及破解者攻击测试（ATK-01〜12）。
+本指南说明如何使用 NENE2 实现基于 OAuth2 Authorization Code Flow 的社交登录。包含 CSRF 防护（state 参数）、授权码重放防护、会话失效以及破解者攻击测试（ATK-01 至 ATK-12）。
 
 ---
 
@@ -162,7 +162,7 @@ public function isStateValid(string $state, string $now): bool
 
 ---
 
-## 破解者攻击测试 ATK-01〜12（全部通过）
+## 破解者攻击测试 ATK-01 至 ATK-12（全部通过）
 
 | # | 攻击场景 | 对策 | 预期状态码 |
 |---|---|---|---|
@@ -187,7 +187,7 @@ public function isStateValid(string $state, string $now): bool
 tests/
   OAuth/
     OAuthTest.php   — 10 项功能测试
-    AttackTest.php  — 12 项破解者攻击测试（ATK-01〜12）
+    AttackTest.php  — 12 项破解者攻击测试（ATK-01 至 ATK-12）
 ```
 
 共 22 个测试 / 36 个断言。

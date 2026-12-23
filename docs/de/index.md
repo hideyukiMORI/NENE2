@@ -27,7 +27,7 @@ features:
 
   - icon: 🤖
     title: MCP-bereit
-    details: Ein lokaler MCP-Server stellt Ihre API als Werkzeuge bereit, die KI-Agenten (Claude, Cursor) direkt aufrufen können. Keine spezielle Integration — er liest aus einem Werkzeugkatalog, der auf Ihren OpenAPI-Vertrag abgestimmt ist.
+    details: Ein lokaler MCP-Server stellt Ihre API als Tools bereit, die KI-Agenten (Claude, Cursor) direkt aufrufen können. Keine spezielle Integration — er liest aus einem Tool-Katalog, der auf Ihren OpenAPI-Vertrag abgestimmt ist.
 
   - icon: 🛡️
     title: RFC 9457 Fehler
@@ -39,5 +39,5 @@ features:
 
   - icon: 🔬
     title: PHPStan Level 8
-    details: Statische Analyse auf einer strengen Stufe. Wenn es PHPStan besteht, überrascht es Sie nicht zur Laufzeit. Funktioniert sofort mit PHPUnit und PHP-CS-Fixer.
+    details: Statische Analyse auf einer strengen Stufe. Code, der PHPStan besteht, überrascht Sie zur Laufzeit nicht. Funktioniert sofort mit PHPUnit und PHP-CS-Fixer.
 ---

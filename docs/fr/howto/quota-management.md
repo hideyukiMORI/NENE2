@@ -1,7 +1,7 @@
 # How-to : API de gestion des quotas
 
 > **Référence FT** : FT236 (`NENE2-FT/quotalog`) — API de gestion des quotas
-> **ATK** : FT236 — test d'attaque du point de vue d'un cracker (ATK-01 à ATK-12)
+> **ATK** : FT236 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
 Ce guide présente une API de gestion des quotas où chaque paire utilisateur/ressource possède une politique de quota configurable (horaire ou journalière), l'utilisation est suivie dans une table séparée, indexée par le début de la fenêtre, et un endpoint `consume` applique la limite avec `429 Too Many Requests` en cas de dépassement. `check` (lecture seule) et `consume` (mutation) sont des opérations séparées.
 
@@ -181,7 +181,7 @@ La vérification stricte `is_int()` rejette les floats et les chaînes JSON. La 
 
 ---
 
-## ATK — Test d'attaque du point de vue d'un cracker (FT236)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT236)
 
 ### ATK-01 — Pas d'authentification
 

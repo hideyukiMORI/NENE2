@@ -30,7 +30,7 @@ CREATE TABLE bookmarks (
 
 ## Ajout idempotent
 
-Vérifier l'existence d'un marque-page avant d'insérer. En cas de conflit (race condition), capturer `DatabaseConstraintException` et retourner l'enregistrement existant :
+Vérifier l'existence d'un marque-page avant d'insérer. En cas de conflit (condition de course), capturer `DatabaseConstraintException` et retourner l'enregistrement existant :
 
 ```php
 public function add(int $userId, int $itemId, string $collection, string $now): Bookmark
@@ -59,7 +59,7 @@ public function add(int $userId, int $itemId, string $collection, string $now): 
 }
 ```
 
-Le pattern vérification-puis-insertion gère le cas courant efficacement. La capture de `DatabaseConstraintException` gère la race condition en cas de requêtes concurrentes.
+Le pattern vérification-puis-insertion gère le cas courant efficacement. La capture de `DatabaseConstraintException` gère la condition de course en cas de requêtes concurrentes.
 
 ## Filtrage par collection
 
@@ -149,7 +149,7 @@ protected function tearDown(): void
 | Propriété | Implémentation |
 |---|---|
 | Un marque-page par utilisateur et par élément | Contrainte DB `UNIQUE (user_id, item_id)` |
-| Race condition à l'ajout | Capture de `DatabaseConstraintException` → retour du marque-page existant |
+| Condition de course à l'ajout | Capture de `DatabaseConstraintException` → retour du marque-page existant |
 | Isolation des utilisateurs | Toutes les requêtes filtrent par `user_id` |
 | Suppression d'un marque-page inexistant | Retourne 404 (l'échec n'est pas silencieux) |
 

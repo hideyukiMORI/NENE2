@@ -4,7 +4,7 @@ Diese Anleitung führt durch den Aufbau eines Gruppensystems, bei dem Benutzer G
 
 **Field Trial**: FT138  
 **NENE2-Version**: ^1.5  
-**Behandelte Themen**: rollenbasierte Mitgliedschaft, automatischer Owner-Join, Self-Leave, Falle durch ein in MySQL reserviertes Wort (`groups`), Vulnerability Assessment
+**Behandelte Themen**: rollenbasierte Mitgliedschaft, automatischer Owner-Join, Self-Leave, Falle durch ein in MySQL reserviertes Wort (`groups`), Schwachstellenbewertung
 
 ---
 
@@ -169,7 +169,7 @@ $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
 ---
 
-## Vulnerability Assessment (FT138)
+## Schwachstellenbewertung (FT138)
 
 Zwölf Vulnerability-Tests prüfen Folgendes:
 

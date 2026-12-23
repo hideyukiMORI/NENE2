@@ -181,9 +181,9 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 ### V-02 — Le type de travail est n'importe quelle chaîne : aucune allowlist appliquée
 
-**Risque** : `type` accepte n'importe quelle chaîne non vide. Un attaquant peut mettre en file des travaux de types que le système ne gère pas (ex: `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
+**Risque** : `type` accepte n'importe quelle chaîne non vide. Un attaquant peut mettre en file des travaux de types que le système ne gère pas (ex. `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
 
-**Impact** : Si le worker répartit les travaux selon `type` (ex: `match($job->type) { ... }`), les types inconnus lancent une `UnhandledMatchError` ou déclenchent des gestionnaires par défaut inattendus.
+**Impact** : Si le worker répartit les travaux selon `type` (ex. `match($job->type) { ... }`), les types inconnus lèvent une `UnhandledMatchError` ou déclenchent des handlers par défaut inattendus.
 
 **Verdict** : **EXPOSED** — valider `type` contre une allowlist de types de travaux connus. Retourner `422` pour les types inconnus. Exemple :
 
@@ -256,7 +256,7 @@ Puis vérifier `changes() = 1`. Sur SQLite, envelopper le claim dans `BEGIN IMME
 
 **Impact** : Un payload de plusieurs mégaoctets consomme du stockage et de la mémoire quand le travail est récupéré par les workers ou listé dans la file.
 
-**Verdict** : **EXPOSED** — ajouter une vérification de taille de payload (ex: `strlen($json) > 65536 → 422`). S'appuyer sur le middleware de taille de requête comme limite externe.
+**Verdict** : **EXPOSED** — ajouter une vérification de taille de payload (ex. `strlen($json) > 65536 → 422`). S'appuyer sur le middleware de taille de requête comme limite externe.
 
 ---
 
@@ -280,7 +280,7 @@ Puis vérifier `changes() = 1`. Sur SQLite, envelopper le claim dans `BEGIN IMME
 
 **Observé** : Le travail existant est retourné inchangé. La requête de l'attaquant ne crée PAS un nouveau travail — la contrainte `UNIQUE` et la vérification au niveau de l'application l'empêchent toutes deux. L'attaquant apprend que le travail existe (via le `200` retourné) mais ne peut pas le modifier.
 
-**Verdict** : **PARTIALLY BLOCKED** — la création de doublon est bloquée. Cependant, l'attaquant peut énumérer l'existence des travaux en sondant les clés d'idempotence. Utiliser des clés aléatoires longues (ex: UUID v4) pour rendre l'énumération infaisable. La réponse à une clé correspondante divulgue à la fois l'existence du travail et son statut.
+**Verdict** : **PARTIALLY BLOCKED** — la création de doublon est bloquée. Cependant, l'attaquant peut énumérer l'existence des travaux en sondant les clés d'idempotence. Utiliser des clés aléatoires longues (ex. UUID v4) pour rendre l'énumération infaisable. La réponse à une clé correspondante divulgue à la fois l'existence du travail et son statut.
 
 ---
 
@@ -318,7 +318,7 @@ Puis vérifier `changes() = 1`. Sur SQLite, envelopper le claim dans `BEGIN IMME
 
 ---
 
-## How-tos associés
+## Guides associés
 
 - [`notification-queue.md`](notification-queue.md) — API de file de notifications (notiflog FT214)
 - [`idempotency.md`](idempotency.md) — pattern de clé d'idempotence pour les requêtes POST

@@ -121,7 +121,7 @@ if ($user === null) {
 
 ---
 
-## Évaluation ATK — Test d'attaque cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Injection SQL dans le nom du produit 🚫 BLOCKED
 

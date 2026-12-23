@@ -137,7 +137,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $completedOn)) {
 }
 ```
 
-Dies lehnt `"not-a-date"` korrekt ab, akzeptiert aber `"2026-02-30"`. Für strenge semantische Validierung einen `DateTimeImmutable`-Roundtrip hinzufügen:
+Dies lehnt `"not-a-date"` korrekt ab, akzeptiert aber `"2026-02-30"`. Für strenge semantische Validierung einen `DateTimeImmutable`-Round-Trip hinzufügen:
 
 ```php
 // Strengere Validierung (für Produktion empfohlen):
@@ -243,7 +243,7 @@ Eine `user_id`-Spalte, Eigentümerschaftsprüfung auf Schreibpfaden und 404 (nic
 
 **Beobachtet**: `201 Created` — der Wert passiert die Regex `^\d{4}-\d{2}-\d{2}$`; PDO speichert den String wörtlich; `DateTimeImmutable` normalisiert es still (z. B. `2026-02-30` wird zu `2026-03-02`), was die Streak-Zählung verfälscht.
 
-**Urteil**: **EXPOSED** — Roundtrip-Prüfung hinzufügen:
+**Urteil**: **EXPOSED** — Round-Trip-Prüfung hinzufügen:
 ```php
 $dt = DateTimeImmutable::createFromFormat('Y-m-d', $completedOn);
 if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
@@ -343,7 +343,7 @@ GET /habits/1/streak?today=not-a-date
 
 **Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft bei dem fehlerhaften Wert intern eine Exception (die der Standard-Fehlerhandler in eine 500-Antwort umwandelt).
 
-**Urteil**: **PARTIALLY EXPOSED** — `today` mit einer Regex- oder Roundtrip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
+**Urteil**: **PARTIALLY EXPOSED** — `today` mit einer Regex- oder Round-Trip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
 ```php
 $today = QueryStringParser::string($req, 'today') ?? date('Y-m-d');
 $dt    = DateTimeImmutable::createFromFormat('Y-m-d', $today);
@@ -403,7 +403,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 
 **Echte Schwachstellen, die vor dem Produktivbetrieb behoben werden müssen**:
 1. **ATK-01/02** — Authentifizierung und Eigentümerschaft hinzufügen
-2. **ATK-04** — Semantische Datumsvalidierung hinzufügen (Roundtrip via `DateTimeImmutable`)
+2. **ATK-04** — Semantische Datumsvalidierung hinzufügen (Round-Trip via `DateTimeImmutable`)
 3. **ATK-08** — Prüfung der Maximallänge von `name`/`note` mit `mb_strlen()` hinzufügen
 4. **ATK-10** — `?today=` vor der Weitergabe an die Geschäftslogik validieren
 
@@ -412,5 +412,5 @@ GET /habits?frequency='; DROP TABLE habits; --
 ## Verwandte Anleitungen
 
 - [`notification-inbox.md`](notification-inbox.md) — IDOR-Schutz-Muster (404 bei unbefugtem Lesen)
-- [`expense-tracker.md`](expense-tracker.md) — strikte `is_int()`-Typprüfungen und ISO-Datum-Roundtrip-Validierung
+- [`expense-tracker.md`](expense-tracker.md) — strikte `is_int()`-Typprüfungen und ISO-Datum-Round-Trip-Validierung
 - [`session-management.md`](session-management.md) — Authentifizierungsschicht, die auf dieses Muster aufgesetzt werden kann

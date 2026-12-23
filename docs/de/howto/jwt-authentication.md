@@ -234,7 +234,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Risiko**: Keine `POST /auth/register`-Route vorhanden. Testbenutzer müssen direkt in die DB eingefügt werden, was die Passwort-Hashing-Richtlinie der Anwendung umgeht.
 
-**Urteil**: **DESIGN-LÜCKE** — `POST /auth/register` mit E-Mail-Validierung und Argon2id-Hashing hinzufügen.
+**Urteil**: **DESIGN GAP** — `POST /auth/register` mit E-Mail-Validierung und Argon2id-Hashing hinzufügen.
 
 ---
 
@@ -250,7 +250,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Risiko**: `TOKEN_TTL_SECONDS = 3600`. Gestohlene Token bleiben bis zu einer Stunde gültig.
 
-**Urteil**: **DESIGN-ERWÄGUNG** — 1 Stunde ist für die meisten APIs akzeptabel. Für sensible Operationen kürzere TTLs (5–15 Min) mit Refresh-Token verwenden. TTL konfigurierbar machen.
+**Urteil**: **DESIGN CONSIDERATION** — 1 Stunde ist für die meisten APIs akzeptabel. Für sensible Operationen kürzere TTLs (5–15 Min) mit Refresh-Token verwenden. TTL konfigurierbar machen.
 
 ---
 
@@ -297,9 +297,9 @@ if (strlen($jwtSecret) < 32) {
 | V-01 | Kein Brute-Force-Schutz | EXPOSED |
 | V-02 | JWT-Secret-Stärke (umgebungsabhängig) | EXPOSED |
 | V-03 | Kein Token-Widerruf | EXPOSED |
-| V-04 | Kein Registrierungs-Endpunkt | DESIGN-LÜCKE |
+| V-04 | Kein Registrierungs-Endpunkt | DESIGN GAP |
 | V-05 | E-Mail-Groß-/Kleinschreibung / keine Normalisierung | EXPOSED |
-| V-06 | Token-TTL 1 Stunde | DESIGN-ERWÄGUNG |
+| V-06 | Token-TTL 1 Stunde | DESIGN CONSIDERATION |
 | V-07 | password_hash nicht in JWT-Claims | SAFE |
 | V-08 | SQL-Injection über E-Mail | BLOCKED |
 | V-09 | Keine E-Mail-Format-Validierung | EXPOSED |

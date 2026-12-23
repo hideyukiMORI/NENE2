@@ -102,16 +102,16 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [feature-flags.md](feature-flags.md) | How-to: Feature-Flags-API |
 | [feedback-collection.md](feedback-collection.md) | How-to: Feedback-Sammlungs-API |
 | [file-metadata-sharing.md](file-metadata-sharing.md) | Implementierungsleitfaden: Datei-Metadaten-Verwaltung und Freigabe-API |
-| [file-sharing-api.md](file-sharing-api.md) | How-to: File Sharing API |
+| [file-sharing-api.md](file-sharing-api.md) | How-to: File-Sharing-API |
 | [file-upload-metadata.md](file-upload-metadata.md) | How-to: File Upload Metadata API (VULN-A–L) |
 | [file-upload.md](file-upload.md) | Datei-Upload (Base64-JSON) |
-| [fixed-window-rate-limiter.md](fixed-window-rate-limiter.md) | How-to: Fixed-Window Rate Limiter |
-| [flash-sale-api.md](flash-sale-api.md) | How-to: Flash Sale API |
+| [fixed-window-rate-limiter.md](fixed-window-rate-limiter.md) | How-to: Fixed-Window-Rate-Limiter |
+| [flash-sale-api.md](flash-sale-api.md) | How-to: Flash-Sale-API |
 | [flash-sale-system.md](flash-sale-system.md) | So bauen Sie ein Flash-Sale-System mit NENE2 |
 | [follow-api.md](follow-api.md) | How-to: Follow / Unfollow API |
 | [ft-registry.md](ft-registry.md) | FT-Registry |
 | [game-score-leaderboard-api.md](game-score-leaderboard-api.md) | How-to: Game Score & Leaderboard API |
-| [geolocation-api.md](geolocation-api.md) | How-to: Geolocation API |
+| [geolocation-api.md](geolocation-api.md) | How-to: Geolocation-API |
 | [geolocation.md](geolocation.md) | So fügen Sie Geolocation-Suche hinzu |
 | [group-member-management.md](group-member-management.md) | How-to: Gruppenmitglieder-Verwaltung |
 | [group-membership-management.md](group-membership-management.md) | So bauen Sie eine Gruppenmitgliedschaftsverwaltung mit NENE2 |

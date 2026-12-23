@@ -227,7 +227,7 @@ $limiter = new SqliteRateLimiter($executor, limit: 3, windowSeconds: 60);
 ```
 
 `limit` and `windowSeconds` are injected at construction. Different endpoints can use
-different limiter instances with different configurations (use distinct keys for each, because they share one table):
+different limiter instances with different configurations (use distinct keys for each limiter, because they share one table):
 
 ```php
 $globalLimiter = new SqliteRateLimiter($executor, limit: 100, windowSeconds: 60);

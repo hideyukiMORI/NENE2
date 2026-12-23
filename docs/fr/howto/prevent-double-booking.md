@@ -116,7 +116,7 @@ deux requêtes concurrentes peuvent toutes deux passer la vérification de capac
 
 | Base de données | Comportement |
 |----------------|-------------|
-| **SQLite** | Sérialisation des écritures par base de données : une seule écriture s'exécute à la fois. Pour un même utilisateur, le second INSERT heurte la contrainte UNIQUE et lance `DatabaseConstraintException`. Pour des utilisateurs différents, la contrainte ne se déclenche pas ; la capacité nécessite donc toujours la transaction ci-dessous. |
+| **SQLite** | Sérialisation des écritures par base de données : une seule écriture s'exécute à la fois. Pour un même utilisateur, le second INSERT heurte la contrainte UNIQUE et lève `DatabaseConstraintException`. Pour des utilisateurs différents, la contrainte ne se déclenche pas ; la capacité nécessite donc toujours la transaction ci-dessous. |
 | **PostgreSQL** sous haute concurrence | Deux requêtes avec `user_id` différents peuvent toutes deux passer la vérification `available > 0` et toutes deux insérer, dépassant ainsi la capacité d'une unité. La contrainte UNIQUE ne se déclenche pas (utilisateurs différents). |
 
 **Correction pour PostgreSQL** : envelopper la vérification et l'INSERT dans une transaction `SERIALIZABLE`, ou utiliser `SELECT ... FOR UPDATE` sur la ligne du créneau pour la verrouiller avant lecture :

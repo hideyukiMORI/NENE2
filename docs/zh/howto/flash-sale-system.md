@@ -117,7 +117,7 @@ public function purchase(int $saleId, int $userId, string $now): bool
 }
 ```
 
-当 `purchase()` 返回 `false` 时，处理程序返回 409。
+当 `purchase()` 返回 `false` 时，处理器返回 409。
 
 ---
 
@@ -161,7 +161,7 @@ $status = match (true) {
 | 陷阱 | 解决方案 |
 |------|----------|
 | 可变 `remaining` 列在并发下失准 | 从 `purchases` 表计数，读取时计算 `remaining` |
-| API 允许 quantity=0 | 在处理程序中校验 `$quantity > 0`；schema 中也添加 `CHECK (quantity > 0)` |
+| API 允许 quantity=0 | 在处理器中校验 `$quantity > 0`；schema 中也添加 `CHECK (quantity > 0)` |
 | 负价格漏网 | 校验 `$price >= 0`；schema 中也添加 `CHECK (price >= 0)` |
 | 用户对同一特卖购买两次 | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
 | 非 ISO 字符串的时间比较 | 使用 ISO 8601（如 `date('c')`）——按字典序比较即可得到正确结果 |

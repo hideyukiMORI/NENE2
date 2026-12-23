@@ -162,7 +162,7 @@ foreach ($this->subtree($id) as $desc) {
 src/Category/
 ├── Category.php                    # readonly 实体
 ├── CategoryRepository.php          # 树操作（创建 / 列出 / 子树 / 祖先 / 移动 / 删除）
-├── RouteRegistrar.php              # 将 HTTP 处理程序连接到 Router
+├── RouteRegistrar.php              # 将 HTTP 处理器连接到 Router
 ├── CategoryNotFoundException.php
 ├── CategoryDepthException.php
 ├── CategoryCircularException.php

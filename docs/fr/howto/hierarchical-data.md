@@ -187,4 +187,4 @@ Le chemin matérialisé est le meilleur compromis pour les arbres de profondeur 
 
 - [Ajouter un endpoint avec base de données](./add-database-endpoint.md)
 - [Ajouter la pagination](./add-pagination.md)
-- [Suppression logique](./soft-delete.md)
+- [Suppression douce](./soft-delete.md)

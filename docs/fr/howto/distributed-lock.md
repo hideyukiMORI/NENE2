@@ -51,8 +51,8 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
     }
 
     if ($existing->isExpired($now) || $existing->owner === $owner) {
-        // Expiré → re-acquérir (UPDATE remplace l'ancienne ligne)
-        // Même propriétaire → re-acquérir (étendre ou re-verrouiller)
+        // Expiré → réacquérir (UPDATE remplace l'ancienne ligne)
+        // Même propriétaire → réacquérir (prolonger ou reverrouiller)
         $this->executor->execute('UPDATE distributed_locks SET owner = ?, expires_at = ?, acquired_at = ? WHERE resource = ?', ...);
         return $this->findByResource($resource);
     }
@@ -122,7 +122,7 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 ### ATK-03 — Voler le verrou après expiration 🚫 BLOCKED (par conception)
 
 **Attaque** : L'attaquant attend l'expiration du verrou, puis l'acquiert.
-**Résultat** : BLOCKED (par conception) — les verrous expirés peuvent être re-acquis par n'importe quel propriétaire. C'est le comportement prévu : c'est par l'expiration basée sur le TTL que les détenteurs plantés perdent leurs verrous. Réduire le risque d'attaques basées sur le TTL nécessite une coordination (renouvellement par heartbeat).
+**Résultat** : BLOCKED (par conception) — les verrous expirés peuvent être réacquis par n'importe quel propriétaire. C'est le comportement prévu : c'est par l'expiration basée sur le TTL que les détenteurs plantés perdent leurs verrous. Réduire le risque d'attaques basées sur le TTL nécessite une coordination (renouvellement par heartbeat).
 
 ---
 
@@ -164,11 +164,11 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 ### ATK-09 — Acquérir plusieurs fois avec le même propriétaire ✅ ALLOWED (par conception)
 
 **Attaque** : Le même propriétaire réacquiert un verrou qu'il détient pour le prolonger sans utiliser `/renew`.
-**Résultat** : ALLOWED (par conception) — `$existing->owner === $owner` → UPDATE (re-acquisition/extension). La re-acquisition par le même propriétaire est idempotente et sûre ; elle met à jour `expires_at` et `acquired_at`.
+**Résultat** : ALLOWED (par conception) — `$existing->owner === $owner` → UPDATE (réacquisition/prolongation). La réacquisition par le même propriétaire est idempotente et sûre ; elle met à jour `expires_at` et `acquired_at`.
 
 ---
 
-### ATK-10 — Race condition : deux propriétaires acquièrent en concurrence 🚫 BLOCKED
+### ATK-10 — Condition de course : deux propriétaires acquièrent en concurrence 🚫 BLOCKED
 
 **Attaque** : Deux processus voient tous les deux qu'il n'y a pas de verrou et tentent simultanément un INSERT.
 **Résultat** : BLOCKED — la contrainte `UNIQUE(resource)` garantit qu'un seul INSERT réussit. Le perdant capture `\RuntimeException` et retourne `null` → `{ acquired: false }`. Un seul propriétaire gagne.
@@ -201,12 +201,12 @@ Utiliser un enum (pas des chaînes magiques) garantit une gestion exhaustive dan
 | ATK-06 | Injection SQL via chemin resource | 🚫 BLOCKED |
 | ATK-07 | Contournement par propriétaire vide | 🚫 BLOCKED |
 | ATK-08 | Contournement de la vérification de type par un TTL non entier | 🚫 BLOCKED |
-| ATK-09 | Re-acquisition par même propriétaire | ✅ ALLOWED (par conception) |
-| ATK-10 | Race condition lors d'acquisitions concurrentes | 🚫 BLOCKED |
+| ATK-09 | Réacquisition par le même propriétaire | ✅ ALLOWED (par conception) |
+| ATK-10 | Condition de course lors d'acquisitions concurrentes | 🚫 BLOCKED |
 | ATK-11 | GET d'un verrou expiré/inexistant | 🚫 BLOCKED |
-| ATK-12 | Nom de ressource extrêmement long | ⚠️ NOTE DE CONCEPTION |
+| ATK-12 | Nom de ressource extrêmement long | ⚠️ DESIGN NOTE |
 
-**10 BLOCKED, 1 ALLOWED (par conception), 1 NOTE DE CONCEPTION, 0 EXPOSED**
+**10 BLOCKED, 1 ALLOWED (par conception), 1 DESIGN NOTE, 0 EXPOSED**
 La vérification de propriétaire, la protection `UNIQUE(resource)` contre les conditions de concurrence, la validation TTL et les requêtes paramétrées bloquent tous les vecteurs d'attaque critiques.
 
 ---
@@ -215,12 +215,12 @@ La vérification de propriétaire, la protection `UNIQUE(resource)` contre les c
 
 | Anti-pattern | Risque |
 |---|---|
-| Pas de contrainte `UNIQUE(resource)` | Race condition : deux propriétaires acquièrent tous les deux le verrou ; vulnérabilité TOCTOU |
+| Pas de contrainte `UNIQUE(resource)` | Condition de course : deux propriétaires acquièrent tous les deux le verrou ; vulnérabilité TOCTOU |
 | Libération sans vérification de propriétaire | N'importe quel processus peut libérer n'importe quel verrou ; aucune garantie d'exclusivité |
 | Pas de TTL sur les verrous | Le verrou d'un détenteur planté persiste indéfiniment ; deadlock système |
-| Accepter un TTL de 0 ou négatif | Le verrou est déjà expiré à la création ; immédiatement re-acquérable |
+| Accepter un TTL de 0 ou négatif | Le verrou est déjà expiré à la création ; immédiatement réacquérable |
 | Retourner 404 en cas de non-concordance du propriétaire (libération) | L'appelant ne peut pas distinguer "le verrou n'existe pas" de "mauvais propriétaire" ; utiliser 403 |
 | Accepter chaîne/float comme TTL | `"3600"` semble valide mais `is_int` échoue ; une vérification stricte du type prévient les bugs subtils |
 | Stocker le propriétaire sans validation | Un propriétaire vide contourne la vérification de propriété ; toujours vérifier que le propriétaire n'est pas vide |
 | Pas de limite de longueur sur resource | La limite de chemin du serveur web est le seul garde-fou ; ajouter une validation explicite |
-| Renouveler les verrous expirés | Un verrou expiré n'appartient à personne ; re-acquérir plutôt que renouveler |
+| Renouveler les verrous expirés | Un verrou expiré n'appartient à personne ; réacquérir plutôt que renouveler |

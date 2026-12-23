@@ -215,9 +215,9 @@ Das blockiert SQL-Injection-Strings, Path-Traversal-Versuche und Tokens falscher
 ## Testergebnisse (FT186)
 
 ```
-54 tests / 116 assertions — all PASS
-PHPStan level 8 — no errors
-PHP CS Fixer — clean
+54 Tests / 116 Assertions — alle PASS
+PHPStan Level 8 — keine Fehler
+PHP CS Fixer — sauber
 ```
 
 Abdeckung von VULN-A bis VULN-L (G, J und K werden hier nicht abgedeckt):

@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT276 (`NENE2-FT/csrflog`) — Idempotency-Key-Header für zustandsändernde Anfragen: UNIQUE-DB-Constraint, Replay gibt ursprüngliches Ergebnis zurück (200), Body-Änderungen beim Replay werden ignoriert, Race Condition durch Abfangen der DatabaseConstraintException behandelt, 15 Tests / 30 Assertions PASS.
 >
-> **ATK-Assessment**: ATK-01 bis ATK-12 am Ende dieses Dokuments enthalten.
+> **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments enthalten.
 
 Verhindern, dass Wiederholungsversuche nach Netzwerkfehlern doppelte Bestellungen oder andere Ressourcen erzeugen, indem Clients bei jeder zustandsändernden Anfrage einen `Idempotency-Key`-Header mitschicken müssen.
 
@@ -197,7 +197,7 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 ### ATK-09 — CSRF über ursprungsübergreifende Browser-Anfrage 🚫 BLOCKED (Design)
 
 **Angriff**: Eine bösartige Website sendet aus dem Browser eine ursprungsübergreifende `POST /orders`-Anfrage.
-**Ergebnis**: BLOCKED (by design) — JSON-APIs erfordern `Content-Type: application/json`. Browser-CSRF-Angriffe können über `<form>` nur formular-kodierte oder Nur-Text-Bodies ohne Preflight senden. Ein JSON-Body löst einen CORS-Preflight aus; die CORS-Richtlinie des Servers entscheidet, ob ursprungsübergreifende Schreibvorgänge erlaubt sind. Zusätzlich bietet der verpflichtende benutzerdefinierte Header `Idempotency-Key` einen zweiten Schutz, da auch eine ursprungsübergreifende Anfrage mit einem benutzerdefinierten Header einen Preflight auslöst.
+**Ergebnis**: BLOCKED (by design) — JSON-APIs erfordern `Content-Type: application/json`. Browser-CSRF-Angriffe können über `<form>` nur formularkodierte oder Nur-Text-Bodys ohne Preflight senden. Ein JSON-Body löst einen CORS-Preflight aus; die CORS-Richtlinie des Servers entscheidet, ob ursprungsübergreifende Schreibvorgänge erlaubt sind. Zusätzlich bietet der verpflichtende benutzerdefinierte Header `Idempotency-Key` einen zweiten Schutz, da auch eine ursprungsübergreifende Anfrage mit einem benutzerdefinierten Header einen Preflight auslöst.
 
 ---
 

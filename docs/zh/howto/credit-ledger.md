@@ -139,7 +139,7 @@ try {
 
 `409 Conflict` 优于 `422 Unprocessable Entity`，因为请求本身是有效的——只是当前余额不足以让它成功。调用者积累更多积分后重试即可成功。
 
-> **并发说明**：余额检查和插入没有包装在事务中。两个并发的消费请求可能都读取到足够的余额并都插入，导致余额变为负数。将其包装在带 `SELECT ... FOR UPDATE`（MySQL/PostgreSQL）的事务中，或在 SQLite 中使用 `BEGIN IMMEDIATE` 事务，以保证并发正确性。
+> **并发说明**：余额检查和插入没有包裹在事务中。两个并发的消费请求可能都读取到足够的余额并都插入，导致余额变为负数。请将其包裹在带 `SELECT ... FOR UPDATE`（MySQL/PostgreSQL）的事务中，或在 SQLite 中使用 `BEGIN IMMEDIATE` 事务，以保证并发正确性。
 
 ---
 
@@ -201,4 +201,4 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 - [`multi-currency-wallet.md`](multi-currency-wallet.md) ——多币种余额管理
 - [`point-loyalty-system.md`](point-loyalty-system.md) ——带等级的积分积累/兑换
 - [`add-optimistic-locking.md`](add-optimistic-locking.md) ——带版本保护的缓存余额
-- [`transactions.md`](transactions.md) ——将余额检查和插入包装在事务中
+- [`transactions.md`](transactions.md) ——将余额检查和插入包裹在事务中

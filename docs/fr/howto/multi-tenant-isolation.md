@@ -198,7 +198,7 @@ Chaque table scopée par tenant porte une clé étrangère `tenant_id NOT NULL`.
 
 ---
 
-## Checklist de revue de code
+## Liste de contrôle de revue de code
 
 Lors de la revue de code multi-tenant, vérifier :
 

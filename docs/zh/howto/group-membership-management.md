@@ -91,7 +91,7 @@ enum MemberRole: string
 }
 ```
 
-枚举上的能力方法将授权逻辑从处理程序中分离出去。
+枚举上的能力方法将授权逻辑从处理器中分离出去。
 
 ---
 
@@ -121,9 +121,9 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ---
 
-## 添加成员处理程序——角色校验
+## 添加成员处理器——角色校验
 
-无法通过添加成员 API 分配 `owner` 角色。处理程序使用 `MemberRole::tryFrom()` 校验角色，与 `TokenScope::tryFrom()` 采用相同的模式：
+无法通过添加成员 API 分配 `owner` 角色。处理器使用 `MemberRole::tryFrom()` 校验角色，与 `TokenScope::tryFrom()` 采用相同的模式：
 
 ```php
 $role = MemberRole::tryFrom($roleValue);

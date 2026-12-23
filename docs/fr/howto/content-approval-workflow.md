@@ -1,9 +1,9 @@
 # How-to : Workflow d'approbation de contenu
 
 > **Référence FT** : FT248 (`NENE2-FT/flowlog`) — API de workflow d'approbation de contenu
-> **ATK** : FT248 — test d'attaque cracker-mindset (ATK-01 à ATK-12)
+> **ATK** : FT248 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Ce guide présente un cycle de vie de publication de posts où un `BackedEnum` `PostStatus` définit le graphe de transition via `canTransitionTo()`, les transitions invalides lancent `InvalidTransitionException → 409`, et le rejet comporte une raison optionnelle. Il inclut également une évaluation complète des attaques cracker-mindset.
+Ce guide présente un cycle de vie de publication de posts où un `BackedEnum` `PostStatus` définit le graphe de transition via `canTransitionTo()`, les transitions invalides lèvent `InvalidTransitionException → 409`, et le rejet comporte une raison optionnelle. Il inclut également une évaluation d'attaque complète menée dans l'esprit d'un cracker.
 
 ---
 
@@ -72,7 +72,7 @@ draft → submitted → approved (terminal)
                  → rejected  (terminal)
 ```
 
-`Approved` et `Rejected` sont des états terminaux — aucune autre transition n'est autorisée. Tenter d'approuver un post déjà approuvé lance `InvalidTransitionException`.
+`Approved` et `Rejected` sont des états terminaux — aucune autre transition n'est autorisée. Tenter d'approuver un post déjà approuvé lève `InvalidTransitionException`.
 
 ---
 
@@ -116,7 +116,7 @@ if ($statusStr !== null) {
 }
 ```
 
-`BackedEnum::tryFrom()` retourne `null` pour les valeurs de chaîne inconnues plutôt que de lancer une exception. La vérification explicite de `null` produit un `422` structuré avec un message d'erreur lisible listant les valeurs valides.
+`BackedEnum::tryFrom()` retourne `null` pour les valeurs de chaîne inconnues plutôt que de lever une exception. La vérification explicite de `null` produit un `422` structuré avec un message d'erreur lisible listant les valeurs valides.
 
 ---
 
@@ -139,7 +139,7 @@ Un corps vide et un corps JSON sans champ `reason` (comme `{}`) donnent tous deu
 
 ---
 
-## ATK — Test d'attaque cracker-mindset (FT248)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT248)
 
 ### ATK-01 — Pas d'authentification : n'importe qui peut approuver ou rejeter n'importe quel post
 
@@ -226,7 +226,7 @@ GET /posts?status=published
 
 **Observé** : `201 Created` — le champ `author` est repris tel quel du corps de la requête, sans vérification. N'importe quelle chaîne est acceptée.
 
-**Verdict** : **EXPOSED** — `author` est fourni par l'utilisateur sans liaison cryptographique. En production, dériver `author` depuis la session/token authentifié, jamais depuis le corps de la requête.
+**Verdict** : **EXPOSED** — `author` est fourni par l'utilisateur sans liaison cryptographique. En production, dériver `author` de la session ou du token authentifiés, jamais depuis le corps de la requête.
 
 ---
 

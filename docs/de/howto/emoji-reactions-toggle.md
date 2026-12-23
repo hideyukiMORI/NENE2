@@ -95,7 +95,7 @@ return $this->json->create([
 
 `201 Created`, wenn die Reaktion hinzugefügt wird; `200 OK`, wenn sie entfernt wird. Das `added`-Feld im Response-Body ermöglicht es Clients, die beiden Fälle ohne Prüfung des Statuscodes zu unterscheiden.
 
-**Warum `PUT` für Toggle?** `PUT` ist laut HTTP-Semantik idempotent, ein Toggle jedoch nicht: Zwei identische `PUT`s kehren zum Ursprungszustand zurück. `POST` ist daher die strengere Wahl für einen Toggle; hier `PUT` zu verwenden, ist eine Team-Konvention.
+**Warum `PUT` für Toggle?** `PUT` ist laut HTTP-Semantik idempotent, ein Toggle jedoch nicht: Zwei identische `PUT`s führen zum Ursprungszustand zurück. `POST` ist daher die strengere Wahl für einen Toggle; hier `PUT` zu verwenden, ist eine Team-Konvention.
 
 ---
 

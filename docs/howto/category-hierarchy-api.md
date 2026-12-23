@@ -302,7 +302,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-07 — Deep Chain CTE Depth Bomb ✅ SAFE
 
 **Attack**: Attacker creates a chain more than 1000 levels deep to make recursive CTE queries expensive.
-**Result**: SAFE — SQLite sets no default recursion limit for CTEs, so a very long chain only makes each traversal slower. In practice, rate limiting and the cost of creating one node per request make this impractical. Add a `MAX_DEPTH` guard on insert (e.g., reject `depth > 20`) for production deployments.
+**Result**: SAFE — SQLite sets no default recursion limit for CTEs, so a very long chain only makes each traversal slower. Rate limiting and the cost of creating one node per request make this attack impractical. Add a `MAX_DEPTH` guard on insert (e.g., reject `depth > 20`) for production deployments.
 
 ---
 

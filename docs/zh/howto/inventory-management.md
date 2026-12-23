@@ -86,7 +86,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **ATK-03**：超大路径 ID → `strlen > 18` 防护（404）
 - **ATK-04**：库存扣减到零的边界情况 → 允许（数量 = 0 是有效的）
 - **ATK-05**：超大 `quantity`（> 1,000,000）→ 被拒绝（422）
-- **ATK-06**：错误/空管理员密钥 → 403（故障关闭）
+- **ATK-06**：错误/空管理员密钥 → 403（fail-closed，失败即拒绝）
 - **ATK-09**：过度消耗攻击 → `insufficient_stock` → 409，库存不变
 - **ATK-10**：浮点数 `delta` → 被 `is_int()` 拒绝（422）
 - **ATK-11**：无请求体的请求 → 400（需要 JSON 请求体）
@@ -94,7 +94,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 
 ## 安全模式
 
-- **管理员故障关闭**：在 `hash_equals()` 之前执行 `if ($this->adminKey === '') return false;`
+- **管理员校验 fail-closed**：在 `hash_equals()` 之前执行 `if ($this->adminKey === '') return false;`
 - **`is_int()` 严格检查**：price_cents、quantity、delta——拒绝来自 JSON 的浮点数
 - **`ctype_digit()`**：路径 ID 的整数校验，无 ReDoS 风险
 - **SKU 模式**：`/\A[A-Z0-9\-]{1,32}\z/` 拦截 SQL 注入尝试

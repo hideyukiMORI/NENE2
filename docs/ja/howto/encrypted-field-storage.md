@@ -283,7 +283,7 @@ PHP CS Fixer — クリーン
 
 **脅威**: エラーハンドラーが `\RuntimeException::getMessage()`（"Decryption failed — tag mismatch or corrupt ciphertext."）を API レスポンスにシリアライズし、攻撃者に整合性のシグナルを漏らす。
 **判定**: `APP_DEBUG=true` モードでは完全なメッセージとスタックトレースが表示される可能性がある。`APP_DEBUG=false` モードでも、デフォルトハンドラーが例外クラス名を露出する可能性がある。
-**推奨**: デバッグモードに関わらず、汎用的な `"internal-error"` Problem Details ボディを持つ `500` にマッピングする専用の `DecryptionFailedExceptionHandler` を追加する。タグ検証の失敗はサーバーサイドのみでログに記録する。
+**推奨**: デバッグモードにかかわらず、汎用的な `"internal-error"` Problem Details ボディを持つ `500` にマッピングする専用の `DecryptionFailedExceptionHandler` を追加する。タグ検証の失敗はサーバーサイドのみでログに記録する。
 
 ---
 

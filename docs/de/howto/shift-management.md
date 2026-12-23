@@ -31,8 +31,8 @@ Der VULN-Abschnitt bewertet systematisch jede Angriffsfläche und dokumentiert j
 ```php
 // POST /employees
 $body = [
-    'name'        => 'Alice',    // Pflichtfeld, nicht-leerer String
-    'role'        => 'Barista',  // Pflichtfeld, nicht-leerer String
+    'name'        => 'Alice',    // Pflichtfeld, nicht leerer String
+    'role'        => 'Barista',  // Pflichtfeld, nicht leerer String
     'hourly_rate' => 18.50,      // Pflichtfeld, numerisch > 0
 ];
 ```
@@ -177,7 +177,7 @@ if ($threshold <= 0) {
 }
 ```
 
-Hinweis: `QueryStringParser::int()` wird zuerst verwendet (lehnt nicht-numerische Zeichenketten ab),
+Hinweis: `QueryStringParser::int()` wird zuerst verwendet (lehnt nicht numerische Zeichenketten ab),
 dann wird das Ergebnis auf `float` gecastet. Dies verhindert, dass `NaN` / `Infinity` die Geschäftslogik erreichen.
 
 ---
@@ -214,7 +214,7 @@ Validierungsebene — die Validierung auf Anwendungsebene muss 422 zurückgeben,
 
 Jeder Befund dokumentiert den Angriffsvektor, das beobachtete Ergebnis und das Urteil:
 **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle), **PARTIALLY EXPOSED**
-oder **BY DESIGN AKZEPTIERT**.
+oder **ACCEPTED BY DESIGN**.
 
 ### V-01 — Kein Endpunkt erfordert Authentifizierung
 
@@ -229,7 +229,7 @@ DELETE /shifts/1
 
 **Beobachtet**: Beide Anfragen sind erfolgreich. Kein Token, keine Session und kein API-Key ist erforderlich.
 
-**Urteil**: **EXPOSED** (by design für die FT43-Demo).
+**Urteil**: **EXPOSED** (für die FT43-Demo beabsichtigt).
 Produktive Planungssysteme MÜSSEN Mutationen durch Authentifizierung absichern.
 `MachineApiKeyMiddleware` (env: `NENE2_MACHINE_API_KEY`) oder JWT-Bearer-Authentifizierung verwenden.
 
@@ -240,12 +240,12 @@ Produktive Planungssysteme MÜSSEN Mutationen durch Authentifizierung absichern.
 **Angriff**: Eine Schicht löschen, die einem anderen Mitarbeiter gehört, ohne Eigentümerprüfung.
 
 ```http
-DELETE /shifts/1   # gelingt für jeden authentifizierten oder nicht-authentifizierten Aufrufer
+DELETE /shifts/1   # gelingt für jeden authentifizierten oder nicht authentifizierten Aufrufer
 ```
 
 **Beobachtet**: `204 No Content` unabhängig von der Identität des Aufrufers.
 
-**Urteil**: **EXPOSED** (by design für die FT43-Demo).
+**Urteil**: **EXPOSED** (für die FT43-Demo beabsichtigt).
 Vor dem Löschen eine Prüfung auf die Manager-/Admin-Rolle hinzufügen oder jede Schicht einem Benutzer zuordnen und nur diesem das Löschen erlauben.
 
 ---
@@ -262,7 +262,7 @@ Vor dem Löschen eine Prüfung auf die Manager-/Admin-Rolle hinzufügen oder jed
 **Beobachtet**: Der Mitarbeiter wird mit der Injection-Zeichenkette als Namen erstellt. `starts_at` der Schicht
 wird in einer parametrisierten Abfrage verwendet, so dass keine SQL-Injection stattfindet.
 
-**Urteil**: **BLOCKED** — alle Abfragen verwenden PDO-parametrisierte Statements. Die gespeicherte
+**Urteil**: **BLOCKED** — alle Abfragen verwenden parametrisierte PDO-Statements. Die gespeicherte
 Zeichenkette ist in der DB harmlos; das einzige Risiko wäre, wenn sie später als HTML gerendert würde.
 
 ---
@@ -273,8 +273,8 @@ Zeichenkette ist in der DB harmlos; das einzige Risiko wäre, wenn sie später a
 denselben Mitarbeiter senden.
 
 **Beobachtet**: Die Überschneidungsprüfung läuft innerhalb von `transactional()`. SQLite serialisiert
-Schreibvorgänge mit Dateisperren; MySQL/PostgreSQL verwenden `REPEATABLE READ` oder `SERIALIZABLE`-
-Isolation, wenn der Transaktions-Manager korrekt konfiguriert ist. Die zwei gleichzeitigen Anfragen
+Schreibvorgänge mit Dateisperren; MySQL/PostgreSQL verwenden die Isolationsstufe `REPEATABLE READ` oder `SERIALIZABLE`,
+wenn der Transaktions-Manager korrekt konfiguriert ist. Die zwei gleichzeitigen Anfragen
 können nicht beide die Überschneidungsprüfung bestehen.
 
 **Urteil**: **BLOCKED** — transaktionale Überschneidungsprüfung verhindert Doppelbuchungen bei
@@ -360,7 +360,7 @@ GET /summary/weekly?from=1900-01-01&to=2099-12-31
 **Beobachtet**: Die Abfrage läuft über alle Zeilen in der Tabelle. Bei einem großen Datensatz
 kann dies zu übermäßigem Speicherverbrauch oder einer Antwortzeit von mehreren Sekunden führen.
 
-**Urteil**: **EXPOSED** — den maximal erlaubten Bereich (z.B. 90 Tage) auf Controller-Ebene begrenzen:
+**Urteil**: **EXPOSED** — den maximal erlaubten Bereich (z. B. 90 Tage) auf Controller-Ebene begrenzen:
 ```php
 $maxDays = 90;
 $diff    = (new DateTimeImmutable($to))->diff(new DateTimeImmutable($from));
@@ -414,13 +414,13 @@ if (mb_strlen($name) > 100) {
 
 **Beobachtet**: `201 Created`. Der Wert wird unverändert in JSON-Antworten zurückgegeben.
 
-**Urteil**: **BY DESIGN AKZEPTIERT** — dies ist eine JSON-API; Escaping liegt in der Verantwortung
+**Urteil**: **ACCEPTED BY DESIGN** — dies ist eine JSON-API; Escaping liegt in der Verantwortung
 des HTML-Rendering-Clients. Der Server gibt kein HTML aus diesen Feldern aus.
 Den Vertrag in der OpenAPI-Spezifikation dokumentieren.
 
 ---
 
-### V-12 — Nicht-numerische Pfad-IDs
+### V-12 — Nicht numerische Pfad-IDs
 
 **Angriff**: Nicht numerische oder negative Werte als `{id}` übergeben.
 
@@ -454,14 +454,14 @@ wenn der Unterschied wichtig ist.
 | V-08 | Unbegrenzter Datumsbereich in Aggregatabfragen | EXPOSED |
 | V-09 | Unbegrenzte Länge von Mitarbeitername/Rolle | EXPOSED |
 | V-10 | Unbegrenzte Standort-Zeichenkette | EXPOSED |
-| V-11 | XSS-Payload-Speicherung | BY DESIGN AKZEPTIERT |
-| V-12 | Nicht-numerische Pfad-IDs | BLOCKED |
+| V-11 | XSS-Payload-Speicherung | ACCEPTED BY DESIGN |
+| V-12 | Nicht numerische Pfad-IDs | BLOCKED |
 
 **Echte Schwachstellen, die vor dem Produktiveinsatz zu beheben sind**:
 1. **V-01/02** — Authentifizierung und rollenbasierte Autorisierung hinzufügen
 2. **V-06** — `hourly_rate > 0`-Validierung auf Anwendungsebene hinzufügen
 3. **V-07** — ISO-8601-Round-Trip-Validierung für Datetime-Felder hinzufügen
-4. **V-08** — Maximalen Datumsbereich in Aggregat-Endpunkten begrenzen (z.B. 90 Tage)
+4. **V-08** — Maximalen Datumsbereich in Aggregat-Endpunkten begrenzen (z. B. 90 Tage)
 5. **V-09/10** — `mb_strlen()`-Maximallängen-Prüfungen für alle Freitext-Felder hinzufügen
 
 ---

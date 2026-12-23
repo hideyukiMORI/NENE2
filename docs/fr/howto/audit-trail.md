@@ -279,9 +279,9 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 
 ## Évaluation ATK (FT268)
 
-Test d'attaque mené dans l'état d'esprit d'un cracker contre `NENE2-FT/auditlog`. La surface d'attaque comprend le CRUD de tâches authentifié par JWT et la lecture du journal d'audit sans authentification.
+Test d'attaque mené dans l'esprit d'un cracker contre `NENE2-FT/auditlog`. La surface d'attaque comprend le CRUD de tâches authentifié par JWT et la lecture du journal d'audit sans authentification.
 
-### ATK-01 — Attaque JWT Algorithme None 🚫 BLOCKED
+### ATK-01 — Attaque JWT avec l'algorithme « none » 🚫 BLOCKED
 
 **Attaque** : Forger un JWT avec `"alg":"none"`, sans signature et avec un claim `sub` arbitraire.
 ```
@@ -354,17 +354,17 @@ Signature: (vide)
 
 ---
 
-### ATK-10 — Limite -1 / Grande limite DoS ✅ BLOCKED
+### ATK-10 — DoS par limite à -1 ou limite excessive ✅ BLOCKED
 
 **Attaque** : `GET /audit?limit=-1` ou `GET /audit?limit=99999`.
 **Résultat** : `max(1, min((int) ($q['limit'] ?? 50), 100))` borne la valeur à `[1, 100]`. Les limites négatives ou trop grandes sont silencieusement ramenées dans cet intervalle. → **200 OK (max 100 entrées)**
 
 ---
 
-### ATK-11 — Brute-force de connexion (pas de limitation de débit) ⚠️ EXPOSED
+### ATK-11 — Attaque par force brute sur la connexion (pas de limitation de débit) ⚠️ EXPOSED
 
 **Attaque** : Tentatives `POST /auth/login` séquentielles rapides avec le même email et différents mots de passe.
-**Résultat** : Pas de limitation de débit, pas de blocage, pas de CAPTCHA. Un attaquant peut essayer des mots de passe indéfiniment. Le KDF Argon2id ralentit chaque tentative à ~180ms, rendant le brute-force impraticable pour les mots de passe forts mais toujours faisable pour les faibles.
+**Résultat** : Pas de limitation de débit, pas de blocage, pas de CAPTCHA. Un attaquant peut essayer des mots de passe indéfiniment. Le KDF Argon2id ralentit chaque tentative à ~180ms, rendant l'attaque par force brute impraticable pour les mots de passe forts mais toujours faisable pour les faibles.
 **Recommandation** : Ajouter `ThrottleMiddleware` sur `/auth/login` (ex. 5 tentatives / 15 min par IP). Logger les tentatives échouées avec request_id pour la surveillance.
 
 ---
@@ -399,8 +399,8 @@ if (!in_array($status, $validStatuses, true)) {
 | ATK-07 | Lecture de journal d'audit non authentifiée | ⚠️ EXPOSED |
 | ATK-08 | Énumération d'audit cross-acteur | ⚠️ EXPOSED |
 | ATK-09 | Injection SQL dans la recherche d'audit | 🚫 BLOCKED |
-| ATK-10 | Limite -1 / limite surdimensionnée DoS | ✅ BLOCKED |
-| ATK-11 | Brute-force de connexion (pas de limitation de débit) | ⚠️ EXPOSED |
+| ATK-10 | DoS par limite à -1 ou limite excessive | ✅ BLOCKED |
+| ATK-11 | Attaque par force brute sur la connexion (pas de limitation de débit) | ⚠️ EXPOSED |
 | ATK-12 | Injection de valeur de statut arbitraire | ⚠️ EXPOSED |
 
 **8 BLOCKED / SAFE, 4 EXPOSED** (ATK-07 et ATK-08 découlent de la même faille de lecture non authentifiée du journal d'audit).

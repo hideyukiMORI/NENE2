@@ -21,7 +21,7 @@
 
 ## QuotaWindow：计算窗口开始时间
 
-`QuotaWindow` 是带有 `windowStart()` 方法的带底层值枚举（backed enum），将当前时间戳向下取整到窗口边界：
+`QuotaWindow` 是一个带底层值的枚举（backed enum），其 `windowStart()` 方法将当前时间戳向下取整到窗口边界：
 
 ```php
 enum QuotaWindow: string
@@ -195,7 +195,7 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
 
 **结果**：`200 OK`——无需令牌。任何人都可以设置或耗尽任意用户的配额。
 
-**裁定**：**EXPOSED**（FT236 演示版本有意如此设计）。添加认证；策略管理仅限管理员角色，消耗操作仅限所属用户的令牌。
+**结论**：**EXPOSED**（FT236 演示版本有意如此设计）。添加认证；策略管理仅限管理员角色，消耗操作仅限所属用户的令牌。
 
 ---
 
@@ -210,7 +210,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 **结果**：资源字符串直接作为参数化的 `?` 值传递给所有查询——没有字符串插值。注入的 SQL 作为字面字符串存储/比较，不被执行。
 
-**裁定**：🚫 **BLOCKED**——参数化查询防止通过路径参数的注入。
+**结论**：🚫 **BLOCKED**——参数化查询防止通过路径参数的注入。
 
 ---
 
@@ -225,7 +225,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 **结果**：`$limitCount < 1` 检查触发 → `422 Unprocessable Entity`，带有 `limit_count` 的结构化错误。
 
-**裁定**：🚫 **BLOCKED**——在应用层强制要求 `limit_count` 至少为 1。
+**结论**：🚫 **BLOCKED**——在应用层强制要求 `limit_count` 至少为 1。
 
 ---
 
@@ -240,7 +240,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 **结果**：`QuotaWindow::tryFrom('weekly')` 返回 `null` → `422`，带有 `window` 的结构化错误。
 
-**裁定**：🚫 **BLOCKED**——backed enum 的 `tryFrom()` 拒绝未知窗口值。
+**结论**：🚫 **BLOCKED**——backed enum 的 `tryFrom()` 拒绝未知窗口值。
 
 ---
 
@@ -254,7 +254,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **结果**：`findPolicy()` 返回 `null` → `404 Not Found`，带有 Problem Details 响应。
 
-**裁定**：🚫 **BLOCKED**——无策略则无法消耗。调用方必须在消耗之前配置策略。
+**结论**：🚫 **BLOCKED**——无策略则无法消耗。调用方必须在消耗之前配置策略。
 
 ---
 
@@ -268,7 +268,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **结果**：PHP 中 `is_int(9.9)` = `false`——从 JSON 解码的浮点值（`float` 类型）未通过检查。`$limitCount` 默认为 `-1` → `< 1` 守卫条件触发 → `422`。
 
-**裁定**：🚫 **BLOCKED**——`is_int()` 严格类型检查拒绝 JSON 浮点数。
+**结论**：🚫 **BLOCKED**——`is_int()` 严格类型检查拒绝 JSON 浮点数。
 
 ---
 
@@ -282,7 +282,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **结果**：`is_int()` 通过（PHP 将其表示为 `int`）；`< 1` 检查通过。值被存储并用于比较，没有问题。不存在上限。
 
-**裁定**：⚠️ **EXPOSED**——未对 `limit_count` 设置上限。非常大的限制实际上等同于"无限制"。添加：
+**结论**：⚠️ **EXPOSED**——未对 `limit_count` 设置上限。非常大的限制实际上等同于"无限制"。添加：
 ```php
 if ($limitCount > 1_000_000) {
     $errors[] = ['field' => 'limit_count', 'code' => 'too_large', 'message' => 'limit_count must not exceed 1 000 000.'];
@@ -291,13 +291,13 @@ if ($limitCount > 1_000_000) {
 
 ---
 
-### ATK-08 — 并发消耗时的竞态条件
+### ATK-08 — 达到上限时并发消耗的竞态条件
 
 **攻击**：当 `usage == limit - 1` 时同时发送两个 `POST .../consume` 请求。
 
 **结果**：两个请求都在任一递增操作执行之前读到了 `usage = limit - 1`。两者都看到 `usage < limitCount` → 两者都调用 `incrementUsage()`。两者都成功——usage 最终为 `limit + 1`，两个响应都返回 `allowed: true`。
 
-**裁定**：⚠️ **EXPOSED**——先检查后递增的模式不是原子的。用事务修复：
+**结论**：⚠️ **EXPOSED**——先检查后递增的模式不是原子的。用事务修复：
 ```sql
 BEGIN;
 SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
@@ -321,7 +321,7 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 
 **结果**：路径遍历（`../`）在路由之前被 URL 解码；路由器将其视为多段路径，不匹配 `{resource}` 路由。特殊字符通过参数化查询作为字面字符串存储（见 ATK-02）。
 
-**裁定**：🚫 实际上 **BLOCKED**——路由器拒绝路径遍历，SQL 是安全的。如果资源名称应限制为已知值，考虑添加资源名称白名单或格式检查。
+**结论**：🚫 实际上 **BLOCKED**——路由器拒绝路径遍历，SQL 是安全的。如果资源名称应限制为已知值，考虑添加资源名称白名单或格式检查。
 
 ---
 
@@ -335,7 +335,7 @@ curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 
 **结果**：`200 OK`——无所有权检查。任何调用方都可以重置任意用户的配额使用量，立即恢复其访问。
 
-**裁定**：⚠️ **EXPOSED**——与 ATK-01 根源相同。将 `reset` 限制为仅管理员角色可用。
+**结论**：⚠️ **EXPOSED**——与 ATK-01 根源相同。将 `reset` 限制为仅管理员角色可用。
 
 ---
 
@@ -349,7 +349,7 @@ PUT /quotas/<10000 字符>/<5000 字符>
 
 **结果**：长字符串被接受并存储在无限制的 `TEXT` 列中。非常长的键会降低索引性能。
 
-**裁定**：⚠️ **EXPOSED**——添加长度限制：
+**结论**：⚠️ **EXPOSED**——添加长度限制：
 ```php
 if (strlen($userId) > 255 || strlen($resource) > 255) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, ...);
@@ -364,13 +364,13 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 **结果**：`$now` 在控制器内通过 `new \DateTimeImmutable()` 计算——不是用户提供的。调用方无法影响窗口计算。
 
-**裁定**：🚫 **BLOCKED**——服务器时钟是唯一的时间源。对于有多个节点的分布式系统，应确保所有节点使用 UTC，并通过 NTP 同步时间。
+**结论**：🚫 **BLOCKED**——服务器时钟是唯一的时间源。对于有多个节点的分布式系统，应确保所有节点使用 UTC，并通过 NTP 同步时间。
 
 ---
 
 ## ATK 汇总
 
-| # | 攻击向量 | 裁定 |
+| # | 攻击向量 | 结论 |
 |---|---------------|---------|
 | ATK-01 | 无认证 | ⚠️ EXPOSED |
 | ATK-02 | 通过资源路径参数的 SQL 注入 | 🚫 BLOCKED |
@@ -387,7 +387,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 **生产前需修复的真实漏洞**：
 1. **ATK-01 / ATK-10** — 添加认证与授权
-2. **ATK-08** — 将 consume 包装在事务中（使“先检查后递增”成为原子操作）
+2. **ATK-08** — 将 consume 包裹在事务中（使“先检查后递增”成为原子操作）
 3. **ATK-07** — 添加 `limit_count` 的上限
 4. **ATK-11** — 添加路径参数值的长度限制
 

@@ -1,6 +1,6 @@
 # How-to : API de réservation et de disponibilité
 
-> **Référence FT** : FT336 (`NENE2-FT/reservelog`) — Système de réservation de ressources avec détection de chevauchement par intervalle semi-ouvert, requête de disponibilité tenant compte des statuts, sémantique d'annulation puis de nouvelle réservation, et évaluation d'attaques ATK dans l'état d'esprit d'un cracker, 16 tests / 30+ assertions PASS.
+> **Référence FT** : FT336 (`NENE2-FT/reservelog`) — Système de réservation de ressources avec détection de chevauchement par intervalle semi-ouvert, requête de disponibilité tenant compte des statuts, sémantique d'annulation puis de nouvelle réservation, et évaluation d'attaques ATK dans l'esprit d'un cracker, 16 tests / 30+ assertions PASS.
 
 Ce guide montre comment construire une API de réservation sans état où les réservations ont un cycle de vie (`active` → `cancelled`) et la vue de disponibilité filtre par plage de dates et statut.
 

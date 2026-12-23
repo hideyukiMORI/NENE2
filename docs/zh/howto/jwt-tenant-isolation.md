@@ -156,7 +156,7 @@ $request = $request->withAttribute('user_id', $claims['sub']);
 // 控制器从请求属性读取（绝不从请求体读取）
 $tenantId = (int) $request->getAttribute('tenant_id');
 
-// 数据仓库始终限定到租户范围
+// 仓储始终限定到租户范围
 public function findById(int $id, int $tenantId): ?array
 {
     $stmt = $this->db->prepare(

@@ -1,6 +1,6 @@
 # How-to: Webhook-Zustellungssystem
 
-> **FT-Referenz**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook-Zustellungssystem: SSRF-Schutz via UrlValidator (nur HTTPS, private-IP-Blocklist, CRLF-Injection-Prävention), HMAC-SHA256-Signatur mit Timestamp-Bindung, Secret als SHA-256-Hash gespeichert (niemals Klartext), Secret nicht in GET-Antworten zurückgegeben, deaktivierte Endpunkte überspringen Zustellung, Event-Typ-Isolation, ATK-01 bis ATK-12 alle BLOCKED, 31 Tests / 47 Assertions PASS.
+> **FT-Referenz**: FT308 (`NENE2-FT/webhookdeliverylog`) — Webhook-Zustellungssystem: SSRF-Schutz via UrlValidator (nur HTTPS, Blocklist für private IPs, CRLF-Injection-Prävention), HMAC-SHA256-Signatur mit Timestamp-Bindung, Secret als SHA-256-Hash gespeichert (niemals Klartext), Secret nicht in GET-Antworten zurückgegeben, deaktivierte Endpunkte überspringen Zustellung, Event-Typ-Isolation, ATK-01 bis ATK-12 alle BLOCKED, 31 Tests / 47 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Webhook-Zustellungssystem aufgebaut wird, bei dem Webhook-Secrets geschützt sind, URLs gegen SSRF-Angriffe validiert werden und Payloads mit Timestamps signiert werden, um Replay-Angriffe zu verhindern.
 
@@ -170,89 +170,89 @@ Ein Endpunkt, der `order.created` abonniert, empfängt keine `order.cancelled`-E
 
 ---
 
-## ATK Assessment — Cracker-Mindset-Angriffstest
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — SSRF via Loopback IPv4 (127.x.x.x) 🚫 BLOCKED
 
-**Attack**: Endpunkt mit `url: "https://127.0.0.1/admin"` registrieren.
-**Result**: BLOCKED — UrlValidator erkennt privaten IPv4-Bereich → 422.
+**Angriff**: Endpunkt mit `url: "https://127.0.0.1/admin"` registrieren.
+**Ergebnis**: BLOCKED — UrlValidator erkennt privaten IPv4-Bereich → 422.
 
 ---
 
 ### ATK-02 — SSRF via 0.0.0.0 🚫 BLOCKED
 
-**Attack**: `url: "https://0.0.0.0/internal"`.
-**Result**: BLOCKED — reservierter IP-Bereich durch `FILTER_FLAG_NO_RES_RANGE` blockiert → 422.
+**Angriff**: `url: "https://0.0.0.0/internal"`.
+**Ergebnis**: BLOCKED — reservierter IP-Bereich durch `FILTER_FLAG_NO_RES_RANGE` blockiert → 422.
 
 ---
 
 ### ATK-03 — SSRF via privatem Bereich 10.x.x.x 🚫 BLOCKED
 
-**Attack**: `url: "https://10.0.0.1/internal"`.
-**Result**: BLOCKED — privater IPv4-Bereich → 422.
+**Angriff**: `url: "https://10.0.0.1/internal"`.
+**Ergebnis**: BLOCKED — privater IPv4-Bereich → 422.
 
 ---
 
 ### ATK-04 — SSRF via privatem Bereich 172.16-31.x.x 🚫 BLOCKED
 
-**Attack**: `url: "https://172.16.0.1/internal"`.
-**Result**: BLOCKED — privater IPv4-Bereich → 422.
+**Angriff**: `url: "https://172.16.0.1/internal"`.
+**Ergebnis**: BLOCKED — privater IPv4-Bereich → 422.
 
 ---
 
 ### ATK-05 — HTTP-Schema-Downgrade 🚫 BLOCKED
 
-**Attack**: `url: "http://example.com/hook"` (Nicht-HTTPS).
-**Result**: BLOCKED — Schema-Prüfung: nur `https` erlaubt → 422.
+**Angriff**: `url: "http://example.com/hook"` (Nicht-HTTPS).
+**Ergebnis**: BLOCKED — Schema-Prüfung: nur `https` erlaubt → 422.
 
 ---
 
 ### ATK-06 — file://-Schema 🚫 BLOCKED
 
-**Attack**: `url: "file:///etc/passwd"`.
-**Result**: BLOCKED — Schema-Prüfung blockiert Nicht-HTTPS → 422.
+**Angriff**: `url: "file:///etc/passwd"`.
+**Ergebnis**: BLOCKED — Schema-Prüfung blockiert Nicht-HTTPS → 422.
 
 ---
 
 ### ATK-07 — CRLF-Injection in URL 🚫 BLOCKED
 
-**Attack**: `url: "https://example.com/\r\nX-Injected: header"`.
-**Result**: BLOCKED — `str_contains($url, "\r")`-Prüfung → 422.
+**Angriff**: `url: "https://example.com/\r\nX-Injected: header"`.
+**Ergebnis**: BLOCKED — `str_contains($url, "\r")`-Prüfung → 422.
 
 ---
 
 ### ATK-08 — Null-Byte in URL 🚫 BLOCKED
 
-**Attack**: `url: "https://example.com/\0hidden"`.
-**Result**: BLOCKED — `str_contains($url, "\0")`-Prüfung → 422.
+**Angriff**: `url: "https://example.com/\0hidden"`.
+**Ergebnis**: BLOCKED — `str_contains($url, "\0")`-Prüfung → 422.
 
 ---
 
 ### ATK-09 — Secret-Leak via GET-Endpoint 🚫 BLOCKED
 
-**Attack**: `GET /endpoints/{id}`, um das gespeicherte Secret abzurufen.
-**Result**: BLOCKED — GET-Antwort lässt `secret`- und `secret_hash`-Felder vollständig weg.
+**Angriff**: `GET /endpoints/{id}`, um das gespeicherte Secret abzurufen.
+**Ergebnis**: BLOCKED — GET-Antwort lässt `secret`- und `secret_hash`-Felder vollständig weg.
 
 ---
 
 ### ATK-10 — Secret-Leak via Dispatch-Antwort 🚫 BLOCKED
 
-**Attack**: Dispatch-Antwort-Body auf Secret-Material untersuchen.
-**Result**: BLOCKED — Dispatch-Antwort enthält nur Zustellungs-Metadaten, keine Secret-Felder.
+**Angriff**: Dispatch-Antwort-Body auf Secret-Material untersuchen.
+**Ergebnis**: BLOCKED — Dispatch-Antwort enthält nur Zustellungs-Metadaten, keine Secret-Felder.
 
 ---
 
 ### ATK-11 — Replay-Angriff (erfasste Signatur) 🚫 BLOCKED
 
-**Attack**: Signierten Webhook erfassen und später mit derselben Signatur erneut senden.
-**Result**: BLOCKED — Signatur ist `HMAC(timestamp.body, secret)`. Der Timestamp ist signiert, daher kann ein Angreifer ihn nicht erneuern, und ein Empfänger, der alte Timestamps ablehnt, weist den Replay zurück.
+**Angriff**: Signierten Webhook erfassen und später mit derselben Signatur erneut senden.
+**Ergebnis**: BLOCKED — Signatur ist `HMAC(timestamp.body, secret)`. Der Timestamp ist signiert, daher kann ein Angreifer ihn nicht erneuern, und ein Empfänger, der alte Timestamps ablehnt, weist den Replay zurück.
 
 ---
 
 ### ATK-12 — Gefälschte Signatur mit falschem Secret 🚫 BLOCKED
 
-**Attack**: HMAC mit einem geratenen/anderen Secret berechnen und als gültige Signatur einreichen.
-**Result**: BLOCKED — Der Empfänger berechnet den HMAC mit dem gemeinsamen rohen Secret neu; der gefälschte HMAC stimmt nicht überein.
+**Angriff**: HMAC mit einem geratenen/anderen Secret berechnen und als gültige Signatur einreichen.
+**Ergebnis**: BLOCKED — Der Empfänger berechnet den HMAC mit dem gemeinsamen rohen Secret neu; der gefälschte HMAC stimmt nicht überein.
 
 ---
 

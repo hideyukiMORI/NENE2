@@ -1,6 +1,6 @@
-# How-to: File Sharing API
+# How-to: File-Sharing-API
 
-> **FT-Referenz**: FT303 (`NENE2-FT/filelog`) — File Sharing API: Private Dateien geben 404 (nicht 403) an Nicht-Eigentümer zurück, Löschen/Sichtbarkeitsänderung nur für Eigentümer, Berechtigungsstufen View-Share und Edit-Share, `user_id` im Body ignoriert (Eigentümerschaft aus Header), Name-Längenlimit 255, `size` strikt per `is_int()` geprüft, V-01 bis V-12 alle SAFE, 59 Tests / 82 Assertions PASS.
+> **FT-Referenz**: FT303 (`NENE2-FT/filelog`) — File-Sharing-API: Private Dateien geben 404 (nicht 403) an Nicht-Eigentümer zurück, Löschen/Sichtbarkeitsänderung nur für Eigentümer, Berechtigungsstufen View-Share und Edit-Share, `user_id` im Body ignoriert (Eigentümerschaft aus Header), Name-Längenlimit 255, `size` strikt per `is_int()` geprüft, V-01 bis V-12 alle SAFE, 59 Tests / 82 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Datei-Metadaten-API aufgebaut wird, bei der Benutzer Dateien besitzen, die Sichtbarkeit steuern und anderen Benutzern view- oder edit-Zugriff gewähren können.
 
@@ -146,7 +146,7 @@ if ($userId <= 0) {
 
 ---
 
-## Vulnerability Assessment
+## Schwachstellenbewertung
 
 ### V-01 — IDOR: Private Datei durch anderen Benutzer zugänglich ✅ SAFE
 

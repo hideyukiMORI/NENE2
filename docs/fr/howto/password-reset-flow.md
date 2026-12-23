@@ -144,10 +144,10 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 
 ---
 
-### V-02 — Brute force de token 🛡️ SAFE
+### V-02 — Attaque par force brute sur le token 🛡️ SAFE
 
 **Menace** : L'attaquant devine des valeurs de token et les soumet pour réinitialiser n'importe quel compte.
-**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 tentatives/seconde, le brute force prendrait ~10^65 ans. Rechercher le token par son hash SHA-256 évite aussi un oracle de timing sur le token brut.
+**Défense** : `bin2hex(random_bytes(32))` génère 256 bits d'entropie (64 caractères hex). À 10 000 tentatives/seconde, une attaque par force brute prendrait ~10^65 ans. Rechercher le token par son hash SHA-256 évite aussi un oracle de timing sur le token brut.
 **Résultat** : SAFE — un token de 256 bits d'entropie est impossible à deviner.
 
 ---
@@ -179,7 +179,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 ### V-06 — Token stocké en clair en DB 🛡️ SAFE
 
 **Menace** : Une fuite DB expose tous les tokens de réinitialisation actifs ; l'attaquant réinitialise chaque compte.
-**Défense** : La DB stocke uniquement `hash('sha256', $rawToken)`. Les tokens bruts sont retournés aux clients (ou envoyés par email). SHA-256 est à sens unique ; il est impossible de retrouver les tokens bruts à partir des hashes sans brute force.
+**Défense** : La DB stocke uniquement `hash('sha256', $rawToken)`. Les tokens bruts sont retournés aux clients (ou envoyés par email). SHA-256 est à sens unique ; il est impossible de retrouver les tokens bruts à partir des hashes sans attaque par force brute.
 **Résultat** : SAFE — le stockage de hash SHA-256 protège les tokens au repos.
 
 ---
@@ -221,7 +221,7 @@ Minimum 8 caractères ; appliqué à la fois lors de l'inscription et de la réi
 | ID | Menace | Résultat |
 |----|--------|----------|
 | V-01 | Énumération d'utilisateurs via la réponse de réinitialisation | 🛡️ SAFE |
-| V-02 | Brute force de token | 🛡️ SAFE |
+| V-02 | Attaque par force brute sur le token | 🛡️ SAFE |
 | V-03 | Replay de token après utilisation | 🛡️ SAFE |
 | V-04 | Token expiré accepté | 🛡️ SAFE |
 | V-05 | Injection SQL via chemin de token | 🛡️ SAFE |

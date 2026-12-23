@@ -39,5 +39,5 @@ features:
 
   - icon: 🔬
     title: PHPStan level 8
-    details: Static analysis at a strict level. If it passes PHPStan, it won't surprise you at runtime. Works alongside PHPUnit and PHP-CS-Fixer out of the box.
+    details: Static analysis at a strict level. Code that passes PHPStan won't surprise you at runtime. Works alongside PHPUnit and PHP-CS-Fixer out of the box.
 ---

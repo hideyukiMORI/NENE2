@@ -114,7 +114,7 @@ GET /flags/{key}/evaluate?user_id={userId}
 
 解決順序:
 1. **オーバーライドが優先**: `(key, environment, user_id)` の `flag_overrides` 行が存在する場合 → オーバーライド値を使用
-2. **フラグ無効**: `enabled = false` の場合 → ロールアウトに関わらず `false` を返す
+2. **フラグ無効**: `enabled = false` の場合 → ロールアウトにかかわらず `false` を返す
 3. **ロールアウトチェック**: `user_id` を決定論的にハッシュ化 → `rollout_percent` と比較
 
 ```php

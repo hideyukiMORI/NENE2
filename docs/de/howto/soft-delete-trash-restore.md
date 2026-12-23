@@ -182,7 +182,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-03 — Papierkorb ohne Auth leeren (Massenzerstörung) ⚠️ EXPOSED
 
 **Angriff**: Jeder Client ruft `POST /notes/trash/purge` auf, um alle im Papierkorb befindlichen Notizen aller Benutzer dauerhaft zu vernichten.
-**Ergebnis**: EXPOSED — Es gibt keine Authentifizierungsprüfung auf `POST /notes/trash/purge`. Ohne Einschränkung pro Benutzer kann ein nicht-authentifizierter Client alle Papierkorb-Daten aller Benutzer irreversibel löschen. Abhilfe: Authentifizierung erforderlich machen; Purge auf den Papierkorb des authentifizierten Benutzers beschränken; für einen globalen Purge die Admin-Rolle verlangen.
+**Ergebnis**: EXPOSED — Es gibt keine Authentifizierungsprüfung auf `POST /notes/trash/purge`. Ohne Einschränkung pro Benutzer kann ein nicht authentifizierter Client alle Papierkorb-Daten aller Benutzer irreversibel löschen. Abhilfe: Authentifizierung erforderlich machen; Purge auf den Papierkorb des authentifizierten Benutzers beschränken; für einen globalen Purge die Admin-Rolle verlangen.
 
 ---
 
@@ -195,7 +195,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ### ATK-05 — Aktive Notiz wiederherstellen (Zustand korrumpieren) 🚫 BLOCKED
 
-**Angriff**: Angreifer ruft `POST /notes/1/restore` auf einer aktiven (nicht-gelöschten) Notiz auf, um `deleted_at = null` bedingungslos zu erzwingen.
+**Angriff**: Angreifer ruft `POST /notes/1/restore` auf einer aktiven (nicht gelöschten) Notiz auf, um `deleted_at = null` bedingungslos zu erzwingen.
 **Ergebnis**: BLOCKED — `restore` fragt `WHERE id = ? AND deleted_at IS NOT NULL` ab. Aktive Notizen passen nicht → 404. Idempotent: Das Wiederherstellen einer bereits aktiven Notiz ändert nichts und liefert 404.
 
 ---
@@ -214,7 +214,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ---
 
-### ATK-08 — Gelöschte Notiz aktualisieren (Ghost schreiben) 🚫 BLOCKED
+### ATK-08 — Gelöschte Notiz aktualisieren (Ghost-Schreibvorgang) 🚫 BLOCKED
 
 **Angriff**: Angreifer hat eine veraltete Sitzungsreferenz auf eine gelöschte Notiz und sendet eine PUT-Anfrage, um sie zu ändern.
 **Ergebnis**: BLOCKED — `PUT /notes/{id}` fragt `WHERE id = ? AND deleted_at IS NULL` ab. Soft-gelöschte Notizen bestehen diese Prüfung nicht → 404. Die Aktualisierung wird abgelehnt.
@@ -238,14 +238,14 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-11 — Titel zu lang (Speichermissbrauch) ⚠️ EXPOSED
 
 **Angriff**: Angreifer reicht eine 10 MB große Titelzeichenkette ein, um den Datenbankspeicher zu erschöpfen.
-**Ergebnis**: EXPOSED — Es wird keine maximale Länge für `title` oder `body` erzwungen. Abhilfe: `MAX_TITLE_LENGTH` (z.B. 500 Zeichen) und `MAX_BODY_LENGTH` (z.B. 100.000 Zeichen) hinzufügen und 422 zurückgeben, wenn diese überschritten werden. Request-Size-Middleware bietet einen sekundären Schutz.
+**Ergebnis**: EXPOSED — Es wird keine maximale Länge für `title` oder `body` erzwungen. Abhilfe: `MAX_TITLE_LENGTH` (z. B. 500 Zeichen) und `MAX_BODY_LENGTH` (z. B. 100.000 Zeichen) hinzufügen und 422 zurückgeben, wenn diese überschritten werden. Request-Size-Middleware bietet einen sekundären Schutz.
 
 ---
 
 ### ATK-12 — Pin-Überflutung (massenhaft angepinnte Notizen) ⚠️ EXPOSED
 
 **Angriff**: Angreifer erstellt Tausende angepinnter Notizen, um alle echten Notizen vom Anfang der aktiven Liste zu verdrängen.
-**Ergebnis**: EXPOSED — Keine Begrenzung der Anzahl angepinnter Notizen. Jede Notiz kann mit `is_pinned: true` erstellt werden. Abhilfe: maximale Anzahl angepinnter Notizen pro Benutzer begrenzen (z.B. 10); bei Überschreitung 422 zurückgeben.
+**Ergebnis**: EXPOSED — Keine Begrenzung der Anzahl angepinnter Notizen. Jede Notiz kann mit `is_pinned: true` erstellt werden. Abhilfe: maximale Anzahl angepinnter Notizen pro Benutzer begrenzen (z. B. 10); bei Überschreitung 422 zurückgeben.
 
 ---
 

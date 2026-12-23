@@ -181,7 +181,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 - [ ] In Produktion wird ein gemeinsamer Speicher (Redis, Memcached oder datenbankgestützt) über `RateLimitStorageInterface` injiziert
 - [ ] `keyExtractor` verwendet die richtige Granularität: IP, Benutzer oder API-Schlüssel (nicht immer `REMOTE_ADDR`)
 - [ ] Hinter einem Reverse Proxy: `X-Forwarded-For` wird nur von einem vertrauenswürdigen Proxy übernommen, nicht aus beliebigen Client-Headern
-- [ ] `limit` und `windowSeconds` passen zum erwarteten Datenverkehr des Endpunkts (Login-Endpunkte: strenger; schreibgeschützte APIs: großzügiger)
+- [ ] `limit` und `windowSeconds` passen zum erwarteten Datenverkehr des Endpunkts (Login-Endpunkte: strenger; rein lesende APIs: großzügiger)
 - [ ] Der benannte Parameter `throttleMiddleware` (nicht `middlewares`) wird mit `RuntimeApplicationFactory` verwendet
 - [ ] Tests verwenden `InMemoryRateLimitStorage` und ein niedriges `limit` (z. B. 3), um das 429-Verhalten ohne Wartezeiten zu prüfen
 
@@ -206,7 +206,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-03 — X-Forwarded-For fälschen, um IP-basiertes Limit zu umgehen 🚫 BLOCKED (Designhinweis)
 
 **Angriff**: Angreifer sendet `X-Forwarded-For: 10.0.0.1`, um bei jeder Anfrage als andere IP zu erscheinen.
-**Ergebnis**: BLOCKED (wenn korrekt konfiguriert) — Standardschlüssel verwendet `REMOTE_ADDR` (server-gesetzt), nicht vom Client gelieferte Header. Wird `X-Forwarded-For` als Schlüssel verwendet, darf der Header nur von einem vertrauenswürdigen Proxy übernommen werden. **Nicht vertrauenswürdige Client-Header als Ratenbegrenzungsschlüssel zu verwenden ist ein Anti-Pattern — siehe "Was man NICHT tun sollte".**
+**Ergebnis**: BLOCKED (wenn korrekt konfiguriert) — Standardschlüssel verwendet `REMOTE_ADDR` (vom Server gesetzt), nicht vom Client gelieferte Header. Wird `X-Forwarded-For` als Schlüssel verwendet, darf der Header nur von einem vertrauenswürdigen Proxy übernommen werden. **Nicht vertrauenswürdige Client-Header als Ratenbegrenzungsschlüssel zu verwenden, ist ein Anti-Pattern — siehe „Was man NICHT tun sollte“.**
 
 ---
 
@@ -259,17 +259,17 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-11 — Leeren Ratenbegrenzungsschlüssel senden 🚫 BLOCKED
+### ATK-11 — Leeren Ratenbegrenzungsschlüssel senden, um den gesamten Traffic in einem Bucket zusammenzuführen 🚫 BLOCKED
 
 **Angriff**: `REMOTE_ADDR` aus den Server-Parametern entfernen, um einen leeren Schlüssel zu erzwingen, in der Hoffnung, dass sich der gesamte Traffic einen Bucket teilt.
 **Ergebnis**: BLOCKED — wenn `REMOTE_ADDR` fehlt, wird der Schlüssel zu `ip:` (das Präfix, gefolgt von einer leeren Zeichenkette). Dadurch entsteht ein einziger gemeinsamer Bucket für alle unbekannten IPs. Das ist in Produktion unerwünscht, umgeht aber das Limit selbst nicht.
 
 ---
 
-### ATK-12 — InMemoryRateLimitStorage in Produktion verwenden 🚫 BLOCKED (Designwarnung)
+### ATK-12 — InMemoryRateLimitStorage in Produktion verwenden, um eine Isolation pro Prozess zu erreichen 🚫 BLOCKED (Designwarnung)
 
 **Angriff**: Ein Operator deployt versehentlich mit `InMemoryRateLimitStorage` in Produktion. Jeder PHP-FPM-Worker hat sein eigenes Array, sodass 10 Worker das Limit effektiv mit 10 multiplizieren.
-**Ergebnis**: BLOCKED (durch Dokumentationswarnung) — bekanntes Anti-Pattern, oben dokumentiert. Produktionsumgebungen müssen einen gemeinsamen Speicher verwenden (Redis, DB-basiert).
+**Ergebnis**: BLOCKED (durch Dokumentationswarnung) — bekanntes Anti-Pattern, oben dokumentiert. Die Code-Review-Checkliste weist ausdrücklich darauf hin. Produktionsumgebungen müssen einen gemeinsamen Speicher verwenden (Redis, DB-basiert).
 
 ---
 

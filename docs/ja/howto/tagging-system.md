@@ -93,7 +93,7 @@ private function findTagsByPostIds(array $postIds): array
 }
 ```
 
-これは投稿 ID をキーとした `array<int, Tag[]>` を返します。投稿とそのタグの読み込みは、投稿数に関わらず合計 2 つのクエリで済みます。
+これは投稿 ID をキーとした `array<int, Tag[]>` を返します。投稿とそのタグの読み込みは、投稿数にかかわらず合計 2 つのクエリで済みます。
 
 ## タグの一意性
 

@@ -155,7 +155,7 @@ WHERE status = 'running'
 
 ## max_retries=0 pour les travaux non relançables
 
-Certains travaux ne doivent pas être relancés (ex: paiements, webhooks externes où le replay causerait des dommages). Définir `max_retries: 0` lors de la création :
+Certains travaux ne doivent pas être relancés (ex. paiements, webhooks externes où le replay causerait des dommages). Définir `max_retries: 0` lors de la création :
 
 ```json
 { "type": "charge-card", "max_retries": 0, "idempotency_key": "charge-order-99" }

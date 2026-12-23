@@ -307,7 +307,7 @@ public function create(CreateUserInput $input): User
 
 ## ATK サマリー
 
-| # | 攻撃ベクトル | 判定 |
+| # | 攻撃ベクター | 判定 |
 |---|------------|------|
 | ATK-01 | `role: "admin"` によるロール昇格 | 🚫 BLOCKED |
 | ATK-02 | `is_active: false` によるアカウント状態操作 | 🚫 BLOCKED |

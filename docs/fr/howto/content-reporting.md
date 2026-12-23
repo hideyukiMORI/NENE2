@@ -152,4 +152,4 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 | Retourner le signalement d'un autre utilisateur | IDOR — toujours vérifier que signalant === acteur ou que l'acteur est modérateur |
 | Pas de champ `resolution_note` | Les modérateurs ne peuvent pas expliquer pourquoi un signalement a été rejeté plutôt que résolu |
 | Pas de champ `resolved_by` | Impossible d'auditer quel modérateur a agi |
-| CHECK DB uniquement, pas de validation applicative | La DB lance une exception sur une raison invalide ; l'utilisateur reçoit 500 au lieu de 422 |
+| CHECK DB uniquement, pas de validation applicative | La DB lève une exception sur une raison invalide ; l'utilisateur reçoit 500 au lieu de 422 |

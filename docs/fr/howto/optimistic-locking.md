@@ -165,7 +165,7 @@ private function serialize(Article $article): array
 | Support SQLite | ✅ | ❌ (non supporté) |
 | Idéal pour | Conflits rares, réessais pilotés par l'interface utilisateur | Haute contention, opérations qui doivent impérativement réussir |
 
-## Liste de vérification pour la revue de code
+## Liste de contrôle de revue de code
 
 - [ ] UPDATE inclut `AND version = ?` dans la clause WHERE
 - [ ] La valeur de retour de `execute()` (lignes affectées) est vérifiée — 0 signifie conflit ou non trouvé

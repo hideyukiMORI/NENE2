@@ -326,10 +326,10 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-### ATK-12 — Race condition : vérification hasChildren avant l'insertion d'un enfant 🚫 BLOCKED
+### ATK-12 — Condition de course : vérification hasChildren avant l'insertion d'un enfant 🚫 BLOCKED
 
 **Attaque** : Deux requêtes concurrentes : une vérifie `hasChildren()` (retourne false) et procède à la suppression ; une autre crée un nouvel enfant juste avant que la suppression s'exécute.
-**Résultat** : BLOCKED — La contrainte FK `ON DELETE RESTRICT` au niveau DB empêche la suppression si une ligne enfant existe au moment où le `DELETE` s'exécute. Même si la vérification `hasChildren()` au niveau applicatif est sujette à une race condition, la contrainte DB reste le dernier garde-fou.
+**Résultat** : BLOCKED — La contrainte FK `ON DELETE RESTRICT` au niveau DB empêche la suppression si une ligne enfant existe au moment où le `DELETE` s'exécute. Même si la vérification `hasChildren()` au niveau applicatif est sujette à une condition de course, la contrainte DB reste le dernier garde-fou.
 
 ---
 
@@ -348,7 +348,7 @@ DELETE FROM categories WHERE id = ?
 | ATK-09 | Exposition involontaire de sous-arbre par endpoint enfants | ✅ SAFE |
 | ATK-10 | Épuisement de la mémoire par un champ name trop long | ✅ SAFE (middleware de limite de taille) |
 | ATK-11 | Élagage séquentiel du sous-arbre | ✅ SAFE (opération valide) |
-| ATK-12 | Race condition hasChildren + insertion enfant | 🚫 BLOCKED |
+| ATK-12 | Condition de course hasChildren + insertion enfant | 🚫 BLOCKED |
 
 **8 BLOCKED, 4 SAFE, 0 EXPOSED** — Aucun constat critique. Ajouter une garde `MAX_DEPTH` à l'insertion pour les déploiements en production.
 

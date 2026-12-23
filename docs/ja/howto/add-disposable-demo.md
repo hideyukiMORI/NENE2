@@ -228,7 +228,7 @@ $handler = new StartDisposableDemoHandler(
 ## 8. 任意: ブラウザ向けエラーページをブランド化する
 
 デモ開始ルートは、実際の利用者が**ブラウザ**で開く唯一のルートです（営業の見込み客が紹介
-リンクをクリックする）。そのためハンドラーは、エラー応答の形式をコンテントネゴシエーションで切り替えます:
+リンクをクリックする）。そのためハンドラーは、エラー応答の形式をコンテンツネゴシエーションで切り替えます:
 リクエストの `Accept` ヘッダーに `text/html` が含まれる場合、4xx/5xx の Problem Details JSON は、
 あなたが注入する `DemoErrorPageRendererInterface` の HTML ページに置き換えられます。既定は
 同梱の `MinimalDemoErrorPageRenderer`（ブランド要素のない、英語の最小限のカード）なので、そのままでも

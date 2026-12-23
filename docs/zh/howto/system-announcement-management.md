@@ -72,7 +72,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 **为什么不用 `===`：** 字符串比较在第一个不匹配处短路。攻击者可以通过测量时序差异找到部分前缀匹配，然后逐字符暴力破解。`hash_equals()` 无论不匹配出现在何处，耗时都保持恒定。
 
-**故障关闭（fail-closed）：** 空 `adminKey` 配置始终返回 `false`——不会出现意外的"开放管理员"模式。
+**fail-closed（失败即拒绝）：** 空 `adminKey` 配置始终返回 `false`——不会出现意外的"开放管理员"模式。
 
 ---
 

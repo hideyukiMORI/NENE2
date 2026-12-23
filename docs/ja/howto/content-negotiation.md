@@ -15,7 +15,7 @@ NENE2 は JSON ファーストのフレームワークです。コンテンツ�
 
 **NENE2 は決して `406 Not Acceptable` を返しません。** RFC 9110 は、受け入れ可能な型がない場合のために 406 を定義していますが（§15.5.7）、代わりにサーバーが `Accept` ヘッダーを無視することも認めています（§12.5.1）。JSON 専用 API サーバーにとっては、常に JSON を返すのが最もシンプルでよくある選択です。
 
-エラーレスポンスは `Accept` に関わらず `application/problem+json` (RFC 9457) を使います。
+エラーレスポンスは `Accept` にかかわらず `application/problem+json` (RFC 9457) を使います。
 
 ```
 HTTP/1.1 404 Not Found

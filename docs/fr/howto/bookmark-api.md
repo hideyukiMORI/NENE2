@@ -1,8 +1,8 @@
 # How-to : API de marque-pages
 
-> **Référence FT** : FT295 (`NENE2-FT/bookmarklog`) — Gestion des marque-pages : UNIQUE(user_id, item_id) empêche les marque-pages en doublon, regroupement par collection avec filtre optionnel, accès scopé par utilisateur (prévention IDOR), 409 sur doublon, 22 tests / 64 assertions PASS.
+> **Référence FT** : FT295 (`NENE2-FT/bookmarklog`) — Gestion des marque-pages : UNIQUE(user_id, item_id) empêche les marque-pages en doublon, regroupement par collection avec filtre optionnel, accès cloisonné par utilisateur (prévention IDOR), 409 sur doublon, 22 tests / 64 assertions PASS.
 
-Ce guide montre comment construire une API de marque-pages où les utilisateurs sauvegardent des éléments dans des collections nommées avec déduplication et contrôle d'accès scopé par utilisateur.
+Ce guide montre comment construire une API de marque-pages où les utilisateurs sauvegardent des éléments dans des collections nommées avec déduplication et contrôle d'accès cloisonné par utilisateur.
 
 ## Schéma
 
@@ -72,7 +72,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` nécessite `is_int()` — la chaîne JSON `"5"` est rejetée. La contrainte `UNIQUE` dans la DB intercepte les race conditions ; le repository devrait capturer la violation de contrainte et retourner 409.
+`item_id` nécessite `is_int()` — la chaîne JSON `"5"` est rejetée. La contrainte `UNIQUE` dans la DB intercepte les conditions de course ; le repository devrait capturer la violation de contrainte et retourner 409.
 
 ## Filtre de collection sur la liste
 
@@ -96,7 +96,7 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 }
 ```
 
-Demander `/users/999/bookmarks` retourne 404 quand l'utilisateur 999 n'existe pas. Toutes les requêtes sont scopées au `userId` du chemin. L'exemple ne vérifie pas qui est l'appelant ; en production, comparer donc aussi `userId` à l'utilisateur authentifié.
+Demander `/users/999/bookmarks` retourne 404 quand l'utilisateur 999 n'existe pas. Toutes les requêtes sont limitées au `userId` du chemin. L'exemple ne vérifie pas qui est l'appelant ; en production, comparer donc aussi `userId` à l'utilisateur authentifié.
 
 ---
 

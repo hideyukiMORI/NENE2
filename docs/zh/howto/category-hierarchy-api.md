@@ -259,7 +259,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-02 — 创建时使用不存在的父 ID 🚫 BLOCKED
 
 **攻击**：攻击者发送 `{"name": "Orphan", "parent_id": 9999}` 来创建一个悬空分类。
-**结果**：BLOCKED——仓库在插入前查找父节点；找不到父节点则抛出 `CategoryNotFoundException` → 404。不会创建孤儿记录。
+**结果**：BLOCKED——仓储在插入前查找父节点；找不到父节点则抛出 `CategoryNotFoundException` → 404。不会创建孤儿记录。
 
 ---
 
@@ -273,7 +273,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-04 — 对不存在分类进行 CTE 遍历 🚫 BLOCKED
 
 **攻击**：攻击者请求 `/categories/9999/ancestors` 或 `/categories/9999/descendants` 来探测数据。
-**结果**：BLOCKED——仓库在运行 CTE 之前验证分类是否存在。找不到分类 → `CategoryNotFoundException` → 404。不会泄露数据。
+**结果**：BLOCKED——仓储在运行 CTE 之前验证分类是否存在。找不到分类 → `CategoryNotFoundException` → 404。不会泄露数据。
 
 ---
 

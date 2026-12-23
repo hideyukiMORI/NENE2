@@ -90,7 +90,7 @@ return $id > 0 ? $id : null;
 
 `0` 和负值返回 `null`，触发 400。
 
-## ATK-07：管理员密钥故障关闭
+## ATK-07：管理员密钥 fail-closed（失败即拒绝）
 
 空的 `adminKey` 永远不会授予管理员权限：
 
@@ -149,7 +149,7 @@ if ($session === null || (int) $session['revoked'] === 1) {
 ## IDOR：所有者与管理员
 
 - 非所有者吊销或列出其他用户的 session 时得到 404（而非 403）。
-- 管理员使用 `X-Admin-Key` 请求头；未配置密钥时一律拒绝管理员访问（故障关闭）。
+- 管理员使用 `X-Admin-Key` 请求头；未配置密钥时一律拒绝管理员访问（fail-closed）。
 
 ## 参见
 

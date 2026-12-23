@@ -13,7 +13,7 @@ Das _Partial-Success_-Muster akzeptiert, was es kann, und meldet, was es nicht k
 
 ## Das Kernproblem
 
-JSON-Array-Bodies bringen zwei Validierungsebenen mit sich:
+JSON-Array-Bodys bringen zwei Validierungsebenen mit sich:
 
 1. **Batch-Ebene** — Ist die Gesamtform der Anfrage gültig? (Schlüssel vorhanden? Ist es eine Liste? Liegt die Anzahl im Bereich?)
 2. **Element-Ebene** — Ist jedes einzelne Element gültig? (Typ? Bereich? Pflichtfelder?)

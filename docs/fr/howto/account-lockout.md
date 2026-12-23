@@ -223,7 +223,7 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 
 ## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
-### ATK-01 — Brute-force jusqu'au verrouillage 🚫 BLOCKED
+### ATK-01 — Attaque par force brute jusqu'au verrouillage 🚫 BLOCKED
 
 **Attaque** : Envoyer au moins 5 tentatives de connexion échouées avec de mauvais mots de passe pour un email connu.
 **Résultat** : BLOCKED — après 5 échecs, `failed_count >= MAX_ATTEMPTS` définit `locked_until = now + 15 min`. Les tentatives suivantes reçoivent 423 `account-locked` avant que le mot de passe soit vérifié.
@@ -254,7 +254,7 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 ### ATK-05 — L'endpoint de statut révèle l'état de verrouillage 🚫 BLOCKED (par conception)
 
 **Attaque** : `GET /auth/status/{email}` pour découvrir si une adresse email est verrouillée.
-**Résultat** : PAR CONCEPTION — l'endpoint de statut est prévu pour l'UX client (« réessayez dans 15 min »). En production, il faudrait lui appliquer une limitation de débit ou exiger une authentification. Il révèle l'échéance du verrouillage, mais aucune information sur le mot de passe.
+**Résultat** : BY DESIGN — l'endpoint de statut est prévu pour l'UX client (« réessayez dans 15 min »). En production, il faudrait lui appliquer une limitation de débit ou exiger une authentification. Il révèle l'échéance du verrouillage, mais aucune information sur le mot de passe.
 
 ---
 
@@ -311,7 +311,7 @@ Pour la plupart des applications, le compromis penche en faveur de la protection
 
 | ID | Attaque | Résultat |
 |----|--------|--------|
-| ATK-01 | Brute-force jusqu'au verrouillage | 🚫 BLOCKED |
+| ATK-01 | Attaque par force brute jusqu'au verrouillage | 🚫 BLOCKED |
 | ATK-02 | Mot de passe correct après verrouillage | 🚫 BLOCKED |
 | ATK-03 | Sondage via email inexistant | 🚫 BLOCKED (par conception) |
 | ATK-04 | Condition de course sur le compteur d'échecs | 🚫 BLOCKED |

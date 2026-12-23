@@ -1,9 +1,9 @@
 # Anleitung: URL-Lesezeichen-API mit Tag-Filterung
 
-> **FT-Referenz**: FT265 (`NENE2-FT/linklog`) — URL-Lesezeichen-API: UNIQUE-URL-Bedingung, komma-getrennte Tag-Speicherung, LIKE-basiertes Tag-Matching
+> **FT-Referenz**: FT265 (`NENE2-FT/linklog`) — URL-Lesezeichen-API: UNIQUE-Constraint auf der URL, kommagetrennte Tag-Speicherung, LIKE-basiertes Tag-Matching
 
 Diese Anleitung demonstriert eine Lesezeichen-API, die URLs mit ihren Tags in einer kommagetrennten TEXT-Spalte speichert.
-Doppelte URLs werden über eine `UNIQUE`-Bedingung erkannt und als `DuplicateUrlException`
+Doppelte URLs werden über einen `UNIQUE`-Constraint erkannt und als `DuplicateUrlException`
 auf 409 Conflict abgebildet. Tag-Filterung verwendet vier LIKE-Muster, um einen Tag unabhängig
 von seiner Position in der kommagetrennten Zeichenkette zu finden.
 
@@ -34,12 +34,12 @@ CREATE TABLE IF NOT EXISTS links (
 ```
 
 `url TEXT NOT NULL UNIQUE` erzwingt ein Lesezeichen pro URL auf DB-Ebene.
-`tags TEXT` speichert eine komma-getrennte Liste (z. B. `"php,api,rest"`). Dies vermeidet eine separate
+`tags TEXT` speichert eine kommagetrennte Liste (z. B. `"php,api,rest"`). Dies vermeidet eine separate
 `link_tags`-Join-Tabelle für kleine Anwendungsfälle.
 
 ---
 
-## Tags: komma-getrennter TEXT vs. M:N-Join-Tabelle
+## Tags: kommagetrennter TEXT vs. M:N-Join-Tabelle
 
 | Ansatz | Abfrage-Komplexität | Wann verwenden |
 |--------|---------------------|----------------|
@@ -55,7 +55,7 @@ Anzahlen) ist eine Join-Tabelle (siehe [`multi-value-tag-filter.md`](multi-value
 
 ## Tag-LIKE-Matching: Vier Muster
 
-Ein in einer komma-getrennten Spalte gespeicherter Tag kann an vier Positionen erscheinen:
+Ein in einer kommagetrennten Spalte gespeicherter Tag kann an vier Positionen erscheinen:
 1. **Exakte Übereinstimmung**: `tags = 'php'` (einziger Tag)
 2. **Am Anfang**: `tags LIKE 'php,%'` (erster von mehreren)
 3. **In der Mitte**: `tags LIKE '%,php,%'` (nicht erster, nicht letzter)
@@ -82,7 +82,7 @@ Zeichenkettenwert verglichen, nicht als Teilzeichenkette.
 
 ---
 
-## Serialisierung und Deserialisierung komma-getrennter Tags
+## Serialisierung und Deserialisierung kommagetrennter Tags
 
 **Speichern**: `implode(',', $tags)` — `['php', 'api', 'rest']` → `'php,api,rest'`
 
@@ -92,7 +92,7 @@ $tagsStr = (string) $row['tags'];
 $tags    = $tagsStr === '' ? [] : array_values(array_filter(explode(',', $tagsStr)));
 ```
 
-`array_filter()` entfernt leere Strings, die durch führende/nachfolgende Kommas oder Doppelkommas entstehen (und auch einen Tag namens `0`).
+`array_filter()` entfernt leere Strings, die durch führende/nachfolgende Kommas oder Doppelkommas entstehen (und auch ein Tag namens `0`).
 `array_values()` indiziert das Array neu, sodass eine `list<string>` entsteht.
 
 **Tag-Abfrage-Parsing**: `?tags=php,api` → nach Komma aufteilen → `['php', 'api']`

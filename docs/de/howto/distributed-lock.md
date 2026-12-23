@@ -185,7 +185,7 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 ### ATK-12 — Extrem langer Ressourcenname als DoS-Angriff ⚠️ PARTIALLY BLOCKED (Designhinweis)
 
 **Angriff**: Einen 10 MB großen String als Pfadparameter `{resource}` senden.
-**Ergebnis**: TEILWEISE BLOCKED — die Ressource kommt aus dem URL-Pfad, daher ist ihre Länge durch das URL-Längenlimit des Webservers begrenzt (typischerweise 8 KB). Keine explizite Längenvalidierung auf Anwendungsebene ist in diesem FT vorhanden. In der Produktion `if (strlen($resource) > 255)` → 422 hinzufügen. Die DB speichert, was die Anwendung übergibt.
+**Ergebnis**: PARTIALLY BLOCKED — die Ressource kommt aus dem URL-Pfad, daher ist ihre Länge durch das URL-Längenlimit des Webservers begrenzt (typischerweise 8 KB). Keine explizite Längenvalidierung auf Anwendungsebene ist in diesem FT vorhanden. In der Produktion `if (strlen($resource) > 255)` → 422 hinzufügen. Die DB speichert, was die Anwendung übergibt.
 
 ---
 
@@ -204,9 +204,9 @@ Die Verwendung eines Enums (keine magischen Strings) stellt sicher, dass `match`
 | ATK-09 | Erneuter Erwerb durch denselben Eigentümer | ✅ ALLOWED (by design) |
 | ATK-10 | Race Condition bei gleichzeitigem Erwerb | 🚫 BLOCKED |
 | ATK-11 | GET abgelaufene/nicht existierende Sperre | 🚫 BLOCKED |
-| ATK-12 | Extrem langer Ressourcenname | ⚠️ DESIGNHINWEIS |
+| ATK-12 | Extrem langer Ressourcenname | ⚠️ DESIGN NOTE |
 
-**10 BLOCKED, 1 ALLOWED (by design), 1 DESIGNHINWEIS, 0 EXPOSED**
+**10 BLOCKED, 1 ALLOWED (by design), 1 DESIGN NOTE, 0 EXPOSED**
 Eigentümerverifizierung, `UNIQUE(resource)`-Race-Schutz, TTL-Validierung und parametrisierte Abfragen verhindern alle kritischen Angriffsvektoren.
 
 ---

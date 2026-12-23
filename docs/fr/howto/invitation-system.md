@@ -63,7 +63,7 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 }
 ```
 
-La regex valide uniquement le format. La gestion du fuseau horaire (UTC vs local) relève de l'application — utiliser un fuseau horaire cohérent (ex: UTC) évite les cas limites.
+La regex valide uniquement le format. La gestion du fuseau horaire (UTC vs local) relève de l'application — utiliser un fuseau horaire cohérent (ex. UTC) évite les cas limites.
 
 ## Cycle de vie du statut
 
@@ -86,7 +86,7 @@ return match ($result) {
 };
 ```
 
-`match` est exhaustif (contrairement à `switch`) : il n'y a pas de fall-through, et une valeur non traitée lance une `UnhandledMatchError` sauf s'il existe une branche `default`. Le repository retourne un code de résultat sous forme de chaîne, que le gestionnaire convertit proprement en réponse HTTP.
+`match` est exhaustif (contrairement à `switch`) : il n'y a pas de fall-through, et une valeur non traitée lève une `UnhandledMatchError` sauf s'il existe une branche `default`. Le repository retourne un code de résultat sous forme de chaîne, que le handler convertit proprement en réponse HTTP.
 
 ## Repository — Utilisation
 

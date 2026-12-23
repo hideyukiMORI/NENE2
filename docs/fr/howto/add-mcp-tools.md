@@ -196,7 +196,7 @@ $authMiddleware = $secret !== null
     ? new BearerTokenMiddleware(
         $problemDetails,
         new LocalBearerTokenVerifier($secret),
-        protectedPathPrefixes: ['/notes'],  // toutes les méthodes sur /notes et /notes/{id} exigent un jeton
+        protectedPathPrefixes: ['/notes'],  // toutes les méthodes sur /notes et /notes/{id} exigent un token
     )
     : null;
 
@@ -208,7 +208,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Le serveur MCP émet son propre jeton à partir du même secret ; transmettez-lui donc ce secret au démarrage (voir étape 6).
+Le serveur MCP émet son propre token à partir du même secret ; transmettez-lui donc ce secret au démarrage (voir étape 6).
 
 ---
 

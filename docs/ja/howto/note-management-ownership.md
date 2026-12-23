@@ -1,7 +1,7 @@
 # ハウツー: オーナーシップ付きノート管理
 
 > **FT リファレンス**: FT240 (`NENE2-FT/noteslog`) — ノート管理 API
-> **ATK**: FT240 — クラッカーマインド攻撃テスト（ATK-01 〜 ATK-12）
+> **ATK**: FT240 — クラッカー視点の攻撃テスト（ATK-01〜ATK-12）
 
 オーナースコープ付きの操作、`X-Auth-User` ヘッダーによるユーザー識別、`WHERE id = ? AND owner_id = ?` による IDOR 防止、省略されたフィールドの値を保持するフィールドマージ更新を備えたノート管理 API を実証します。
 
@@ -107,7 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ---
 
-## ATK — クラッカーマインド攻撃テスト（FT240）
+## ATK — クラッカー視点の攻撃テスト（FT240）
 
 ### ATK-01 — `X-Auth-User` は容易に偽造できる
 
@@ -179,7 +179,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 {"title": ""}
 ```
 
-**観察結果**: `trim($body['title'])` により、どちらも `""` になります。`title === ''` のチェックに該当し → `422 Unprocessable Entity`。
+**観察結果**: `trim($body['title'])` により、どちらも `""` になります。`title === ''` のチェックに該当 → `422 Unprocessable Entity`。
 
 **判定**: **BLOCKED** — `trim()` と空文字列チェックが、空白のみの入力に対処します。
 
@@ -296,7 +296,7 @@ X-Auth-User: \t
 
 ## ATK サマリー
 
-| # | 攻撃ベクトル | 判定 |
+| # | 攻撃ベクター | 判定 |
 |---|---------------|---------|
 | ATK-01 | X-Auth-User は容易に偽造できる | EXPOSED |
 | ATK-02 | X-Auth-User への改行インジェクション | BLOCKED |

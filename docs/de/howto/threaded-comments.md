@@ -64,7 +64,7 @@ public function softDelete(int $id): void
 }
 ```
 
-Beim Laden des Baums werden gelöschte Kommentare mit `[deleted]`-Bodies zurückgegeben, damit die Thread-Struktur kohärent bleibt — Leser sehen einen Platzhalter, wo der gelöschte Kommentar war, und seine Kindkommentare sind noch sichtbar.
+Beim Laden des Baums werden gelöschte Kommentare mit `[deleted]`-Bodys zurückgegeben, damit die Thread-Struktur kohärent bleibt — Leser sehen einen Platzhalter, wo der gelöschte Kommentar war, und seine Kindkommentare sind noch sichtbar.
 
 Ein Versuch, auf einen gelöschten Kommentar zu antworten, gibt 409 zurück:
 

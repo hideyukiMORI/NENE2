@@ -177,7 +177,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 ---
 
-## ATK-01 bis ATK-12: alle bestanden
+## ATK-01 bis ATK-12: alle Pass
 
 | ATK | Angriff | Verteidigung |
 |---|---|---|

@@ -160,7 +160,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 
 ---
 
-### V-07 — Audit-Log für Nicht-Admin nicht zugänglich ✅ SAFE
+### V-07 — Audit-Log für Nicht-Admins nicht zugänglich ✅ SAFE
 
 **Risiko**: Nicht-Admin liest `GET /customers/1/audit`, um herauszufinden, wer auf seine Daten zugegriffen hat.
 **Befund**: SAFE — Audit-Endpunkt prüft `X-Role: admin`. Nicht-Admin → 403.
@@ -184,7 +184,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 ### V-10 — XSS-Payload als Literal gespeichert ✅ SAFE
 
 **Risiko**: `"name": "<script>alert(1)</script>"` wird in einem Browser ausgeführt.
-**Befund**: SAFE — API gibt `application/json` zurück, das Browser nicht als HTML rendern. JSON-Encoding escapet `<` und `>` nicht. Kein HTML-Rendering in der API-Schicht.
+**Befund**: SAFE — API gibt `application/json` zurück, das Browser nicht als HTML rendern. JSON-Encoding escapt `<` und `>` nicht. Kein HTML-Rendering in der API-Schicht.
 
 ---
 
@@ -212,7 +212,7 @@ Das Audit-Log hat keine Lösch- oder Aktualisierungsroute. Einträge sind dauerh
 | V-04 | IDOR: Nicht-Admin liest Roh-PII | ✅ SAFE |
 | V-05 | Rollenerhöhung via X-Role-Header | ✅ SAFE |
 | V-06 | Admin ohne X-Accessor | ✅ SAFE |
-| V-07 | Audit-Log für Nicht-Admin zugänglich | ✅ SAFE |
+| V-07 | Audit-Log für Nicht-Admins zugänglich | ✅ SAFE |
 | V-08 | Verhalten bei nicht existierendem Kunden | ✅ SAFE |
 | V-09 | Absturz durch extrem langen Input | ✅ SAFE |
 | V-10 | XSS-Payload im Namen | ✅ SAFE |

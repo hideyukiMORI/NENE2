@@ -1,6 +1,6 @@
 # How-to : API de suppression douce, corbeille et restauration
 
-> **Référence FT** : FT340 (`NENE2-FT/softlog`) — API de notes avec suppression douce (deleted_at), vue corbeille, restauration, suppression physique permanente, purge en masse, tri avec les notes épinglées en premier, et évaluation d'attaque cracker-mindset ATK, 26 tests / 60+ assertions PASS.
+> **Référence FT** : FT340 (`NENE2-FT/softlog`) — API de notes avec suppression douce (deleted_at), vue corbeille, restauration, suppression physique permanente, purge en masse, tri avec les notes épinglées en premier, et évaluation des attaques ATK dans l'esprit d'un cracker, 26 tests / 60+ assertions PASS.
 
 Ce guide montre comment implémenter un cycle de vie de suppression en deux étapes : les éléments sont d'abord supprimés doucement (déplacés vers la corbeille) et peuvent ensuite être soit restaurés, soit effacés définitivement via une suppression physique explicite ou une purge en masse.
 
@@ -159,7 +159,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ---
 
-## Évaluation ATK — Test d'attaque cracker-mindset
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Suppression physique sans suppression douce préalable 🚫 BLOCKED
 

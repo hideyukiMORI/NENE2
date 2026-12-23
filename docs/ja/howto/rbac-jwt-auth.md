@@ -149,81 +149,81 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ### V-01 — 偽造 JWT クレームによるロール昇格 🛡️ SAFE
 
-**Threat**: 攻撃者が `"role": "admin"` を持つ JWT を作成し、ランダムなシークレットで署名する。
-**Defense**: `LocalBearerTokenVerifier` がサーバーのシークレットを使って HS256 署名を検証します。シークレットが一致しない場合は `TokenVerificationException` → 401 になります。
-**Result**: SAFE — 署名検証がクレーム偽造を防ぎます。
+**脅威**: 攻撃者が `"role": "admin"` を持つ JWT を作成し、ランダムなシークレットで署名する。
+**対策**: `LocalBearerTokenVerifier` がサーバーのシークレットを使って HS256 署名を検証します。シークレットが一致しない場合は `TokenVerificationException` → 401 になります。
+**結果**: SAFE — 署名検証がクレーム偽造を防ぎます。
 
 ---
 
 ### V-02 — ログイン時のタイミング攻撃によるメール列挙 🛡️ SAFE
 
-**Threat**: 攻撃者が未登録のメールアドレスと登録済みのメールアドレスでログインリクエストを送信し、レスポンス時間を測定して有効なアカウントを列挙する。
-**Defense**: 不明なメールの場合、`password_verify()` がダミーの Argon2id ハッシュ（同じコストパラメーター）に対して呼び出されます。両方のパスが約 200ms かかります。ログイン失敗時のメッセージは、メールアドレスが未登録の場合もパスワードが間違っている場合も同一です。
-**Result**: SAFE — タイミングが均等化され、エラーメッセージが汎用的です。
+**脅威**: 攻撃者が未登録のメールアドレスと登録済みのメールアドレスでログインリクエストを送信し、レスポンス時間を測定して有効なアカウントを列挙する。
+**対策**: 不明なメールの場合、`password_verify()` がダミーの Argon2id ハッシュ（同じコストパラメーター）に対して呼び出されます。両方のパスが約 200ms かかります。ログイン失敗時のメッセージは、メールアドレスが未登録の場合もパスワードが間違っている場合も同一です。
+**結果**: SAFE — タイミングが均等化され、エラーメッセージが汎用的です。
 
 ---
 
 ### V-03 — 期限切れトークンが有効として受け入れられる 🛡️ SAFE
 
-**Threat**: 攻撃者が、キャプチャした JWT を期限切れ後に再利用する。
-**Defense**: `LocalBearerTokenVerifier` が `exp` クレームを `time()` と照合します。期限切れトークンの場合は `TokenVerificationException` がスローされ、401 になります。
-**Result**: SAFE — `exp` チェックが強制されます。
+**脅威**: 攻撃者が、キャプチャした JWT を期限切れ後に再利用する。
+**対策**: `LocalBearerTokenVerifier` が `exp` クレームを `time()` と照合します。期限切れトークンの場合は `TokenVerificationException` がスローされ、401 になります。
+**結果**: SAFE — `exp` チェックが強制されます。
 
 ---
 
 ### V-04 — JWT ペイロードの変更（再署名なし）によるロール昇格 🛡️ SAFE
 
-**Threat**: 攻撃者が JWT ペイロードを base64 デコードし、`"role": "user"` を `"role": "admin"` に変更し、再エンコードして元の署名で送信する。
-**Defense**: JWT の署名はヘッダー + ペイロードを対象としています。ペイロードを変更すると署名が無効になる → `TokenVerificationException` → 401。
-**Result**: SAFE — ペイロード改ざんが HMAC によって検出されます。
+**脅威**: 攻撃者が JWT ペイロードを base64 デコードし、`"role": "user"` を `"role": "admin"` に変更し、再エンコードして元の署名で送信する。
+**対策**: JWT の署名はヘッダー + ペイロードを対象としています。ペイロードを変更すると署名が無効になる → `TokenVerificationException` → 401。
+**結果**: SAFE — ペイロード改ざんが HMAC によって検出されます。
 
 ---
 
 ### V-05 — ユーザーロールで管理者エンドポイントにアクセス 🛡️ SAFE
 
-**Threat**: 攻撃者が `user` としてログインして `DELETE /posts/{id}` を試みる。
-**Defense**: `requireRole($request, Role::Admin)` が JWT の `role` クレームを確認します。`user` トークンは `role: 'user'` を持つ → `Role::tryFrom('user') !== Role::Admin` → 403。
-**Result**: SAFE — 403 Forbidden が返されます。ユーザートークンで管理者に昇格することはできません。
+**脅威**: 攻撃者が `user` としてログインして `DELETE /posts/{id}` を試みる。
+**対策**: `requireRole($request, Role::Admin)` が JWT の `role` クレームを確認します。`user` トークンは `role: 'user'` を持つ → `Role::tryFrom('user') !== Role::Admin` → 403。
+**結果**: SAFE — 403 Forbidden が返されます。ユーザートークンで管理者に昇格することはできません。
 
 ---
 
 ### V-06 — 保護されたエンドポイントへの未認証アクセス 🛡️ SAFE
 
-**Threat**: 攻撃者が Authorization ヘッダーなしで `POST /posts` または `DELETE /posts/{id}` を送信する。
-**Defense**: `requireAuth()` が `Bearer ` プレフィックスを確認します。ヘッダーがなければ 401 `unauthorized` になります。
-**Result**: SAFE — 401 Unauthorized が返されます。
+**脅威**: 攻撃者が Authorization ヘッダーなしで `POST /posts` または `DELETE /posts/{id}` を送信する。
+**対策**: `requireAuth()` が `Bearer ` プレフィックスを確認します。ヘッダーがなければ 401 `unauthorized` になります。
+**結果**: SAFE — 401 Unauthorized が返されます。
 
 ---
 
 ### V-07 — 401 と 403 の混乱（情報漏洩）🛡️ SAFE
 
-**Threat**: 401/403 の使い分けを誤ると、リソースの有無やユーザーが認証済みかどうかが知られてしまう。
-**Defense**: システムは未認証アクセス（トークンなし/無効）に 401 を、不十分なロールの認証済みアクセスに 403 を返します。この区別は意味的に正しく、明らかになるのはロール要件だけで、リソースが存在するかどうかは明かしません。
-**Result**: SAFE — 401/403 のセマンティクスは正しく、`test401MeansNotAuthenticated` と `test403MeansAuthenticatedButForbidden` の両テストが通過します。
+**脅威**: 401/403 の使い分けを誤ると、リソースの有無やユーザーが認証済みかどうかが知られてしまう。
+**対策**: システムは未認証アクセス（トークンなし/無効）に 401 を、不十分なロールの認証済みアクセスに 403 を返します。この区別は意味的に正しく、明らかになるのはロール要件だけで、リソースが存在するかどうかは明かしません。
+**結果**: SAFE — 401/403 のセマンティクスは正しく、`test401MeansNotAuthenticated` と `test403MeansAuthenticatedButForbidden` の両テストが通過します。
 
 ---
 
 ### V-08 — JWT の無効なロール文字列によるバイパス 🛡️ SAFE
 
-**Threat**: 攻撃者が、有効なシークレットを使って（例: シークレットが漏洩した場合）JWT を作成し、`role` を `"superadmin"` のような不明な値に設定する。
-**Defense**: `Role::tryFrom((string) ($claims['role'] ?? ''))` は不明な文字列に `null` を返す → `null !== Role::Admin` → 403。
-**Result**: SAFE — `tryFrom()` は例外をスローせず `null` を返すため、不明なロールは権限不足として扱われます。
+**脅威**: 攻撃者が、有効なシークレットを使って（例: シークレットが漏洩した場合）JWT を作成し、`role` を `"superadmin"` のような不明な値に設定する。
+**対策**: `Role::tryFrom((string) ($claims['role'] ?? ''))` は不明な文字列に `null` を返す → `null !== Role::Admin` → 403。
+**結果**: SAFE — `tryFrom()` は例外をスローせず `null` を返すため、不明なロールは権限不足として扱われます。
 
 ---
 
 ### V-09 — ログイン時のメールフィールドへの SQL インジェクション 🛡️ SAFE
 
-**Threat**: 攻撃者が `{"email": "' OR '1'='1", "password": "anything"}` を送信する。
-**Defense**: `findByEmail()` はパラメーター化クエリを使用します（`WHERE email = ?`）。インジェクションされた文字列はリテラル値として扱われ、SQL としては扱われません。
-**Result**: SAFE — パラメーター化クエリが SQL インジェクションを防ぎます。
+**脅威**: 攻撃者が `{"email": "' OR '1'='1", "password": "anything"}` を送信する。
+**対策**: `findByEmail()` はパラメーター化クエリを使用します（`WHERE email = ?`）。インジェクションされた文字列はリテラル値として扱われ、SQL としては扱われません。
+**結果**: SAFE — パラメーター化クエリが SQL インジェクションを防ぎます。
 
 ---
 
 ### V-10 — パスワードが平文で保存される 🛡️ SAFE
 
-**Threat**: DB が侵害された場合、パスワードが読み取られてしまう。
-**Defense**: コストパラメーター `m=65536,t=4,p=1` で `password_hash($password, PASSWORD_ARGON2ID)` を使用します。Argon2id ハッシュのみが保存され、平文パスワードは永続化されません。
-**Result**: SAFE — Argon2id は現在推奨されるアルゴリズムです（RFC 9106）。PBKDF2/bcrypt/scrypt でも合格となります。
+**脅威**: DB が侵害された場合、パスワードが読み取られてしまう。
+**対策**: コストパラメーター `m=65536,t=4,p=1` で `password_hash($password, PASSWORD_ARGON2ID)` を使用します。Argon2id ハッシュのみが保存され、平文パスワードは永続化されません。
+**結果**: SAFE — Argon2id は現在推奨されるアルゴリズムです（RFC 9106）。PBKDF2/bcrypt/scrypt でも合格となります。
 
 ---
 

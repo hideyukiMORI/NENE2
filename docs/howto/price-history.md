@@ -116,7 +116,7 @@ all UTC `2026-05-27 09:00:00`). Mixing formats or timezone offsets produces wron
 
 **Example**: If `effective_from` is stored as `"2026-05-27T09:00:00+09:00"` (JST) and
 `?datetime=2026-05-27T00:30:00Z` (UTC, 30 minutes later), the string comparison sorts it
-before the tier start and may return the wrong tier. Normalise all datetimes to UTC at write time.
+before the tier start and may return the wrong tier. Normalize all datetimes to UTC at write time.
 
 ---
 

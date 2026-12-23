@@ -32,7 +32,7 @@ Draft ──submit──▶ Submitted ──review──▶ UnderReview
 
 ## 编码在枚举中的状态转换规则
 
-状态转换规则存在于枚举内部——而非仓库或控制器中：
+状态转换规则存在于枚举内部——而非仓储或控制器中：
 
 ```php
 enum ApprovalStatus: string
@@ -81,9 +81,9 @@ enum ApprovalStatus: string
 
 ---
 
-## 在仓库中保护状态转换
+## 在仓储中保护状态转换
 
-仓库在执行 UPDATE 查询之前检查 `canTransitionTo()`：
+仓储在执行 UPDATE 查询之前检查 `canTransitionTo()`：
 
 ```php
 public function submit(int $id, string $now): ?ApprovalRequest
@@ -163,7 +163,7 @@ private function reject(ServerRequestInterface $request): ResponseInterface
 已拒绝的请求返工时，审核人和审核备注会被清除，以便下一个审核人从头开始：
 
 ```php
-// 仓库：返工（已拒绝 → 草稿）
+// 仓储：返工（已拒绝 → 草稿）
 $this->db->execute(
     "UPDATE requests SET status = 'draft', reviewer = NULL, review_note = NULL, reviewed_at = NULL, updated_at = ? WHERE id = ?",
     [$now, $id],
@@ -228,7 +228,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 1. 在 `ApprovalStatus` 中添加 `case Cancelled = 'cancelled';`。
 2. 在 `Draft`、`Submitted` 和 `UnderReview` 的 `allowedTransitions()` 中添加 `self::Cancelled`，并添加一个 `self::Cancelled => []` 分支。
 3. 添加 `POST /requests/{id}/cancel` 路由和处理器。
-4. 在仓库中编写数据库 UPDATE。
+4. 在仓储中编写数据库 UPDATE。
 5. 更新数据库结构的 `CHECK` 约束（如果已添加）。
 
 枚举是唯一的真实来源——无需更改其他文件即可加入该转换的校验。

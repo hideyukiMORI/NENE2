@@ -1,8 +1,8 @@
 # Anleitung: API-Token-Lifecycle-Verwaltung
 
-> **FT-Referenz**: FT272 (`NENE2-FT/tokenlog`) — API-Token-Lebenszyklus: SHA-256-Hash-Speicherung (Klartext wird nie gespeichert), Scope-Enum (read/write/admin) mit DB-CHECK-Bedingung, IDOR-Guard (actorId muss userId entsprechen), Soft-Revoke via revoked_at, Verifizierungs-Endpunkt gibt valid/user_id/scope zurück, 29 Tests / 70 Assertions PASS.
+> **FT-Referenz**: FT272 (`NENE2-FT/tokenlog`) — API-Token-Lebenszyklus: SHA-256-Hash-Speicherung (Klartext wird nie gespeichert), Scope-Enum (read/write/admin) mit DB-CHECK-Constraint, IDOR-Guard (actorId muss userId entsprechen), Soft-Revoke via revoked_at, Verifizierungs-Endpunkt gibt valid/user_id/scope zurück, 29 Tests / 70 Assertions PASS.
 >
-> **ATK-Assessment**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
+> **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 
 Diese Anleitung demonstriert ein scope-basiertes API-Token-System: Tokens für einen Benutzer ausgeben, auflisten/widerrufen und ein Rohtoken zum Zugriffszeitpunkt verifizieren. Tokens werden nur als SHA-256-Hashes gespeichert — der Klartext wird einmal bei der Ausgabe zurückgegeben und nie gespeichert.
 
@@ -112,7 +112,7 @@ if ($scope === null) {
 }
 ```
 
-Die DB-`CHECK`-Bedingung bietet eine zweite Durchsetzungsschicht.
+Der DB-`CHECK`-Constraint bietet eine zweite Durchsetzungsschicht.
 
 ---
 
@@ -163,7 +163,7 @@ if ($token['revoked']) {
 
 ---
 
-## ATK-Assessment — Cracker-Mindset-Angriffstest
+## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
 ### ATK-01 — Token-Replay nach Widerruf 🚫 BLOCKED
 
@@ -203,7 +203,7 @@ if ($token['revoked']) {
 ### ATK-06 — Injektion eines ungültigen Scopes 🚫 BLOCKED
 
 **Angriff**: POST `/users/{id}/tokens` mit `{"scope": "superadmin"}`.
-**Ergebnis**: BLOCKED — `TokenScope::tryFrom('superadmin')` gibt `null` zurück → 422. Die DB-CHECK-Bedingung würde es auch blockieren, wenn die Anwendungsschicht es irgendwie durchließe.
+**Ergebnis**: BLOCKED — `TokenScope::tryFrom('superadmin')` gibt `null` zurück → 422. Der DB-CHECK-Constraint würde es auch blockieren, wenn die Anwendungsschicht es irgendwie durchließe.
 
 ---
 

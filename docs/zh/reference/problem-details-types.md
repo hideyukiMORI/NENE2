@@ -86,6 +86,6 @@ NENE2 的所有错误响应均返回 `application/problem+json`，遵循 [RFC 94
 
 1. 创建领域异常类（如 `ProductNotFoundException`）。
 2. 实现 `DomainExceptionHandlerInterface`，调用 `ProblemDetailsResponseFactory::create()` 并传入您的类型 slug。
-3. 通过 `RuntimeApplicationFactory` 的 `domainExceptionHandlers` 参数注册处理程序。
+3. 通过 `RuntimeApplicationFactory` 的 `domainExceptionHandlers` 参数注册处理器。
 
 请参考 `NoteNotFoundExceptionHandler` 和 `TagNotFoundExceptionHandler` 的具体实现。

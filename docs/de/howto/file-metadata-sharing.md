@@ -171,18 +171,18 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 | ID | Schwachstelle | Ergebnis |
 |---|---|---|
-| VULN-A | IDOR: Direktzugriff auf private Datei eines anderen Benutzers | Bestanden (gibt 404 zurück) |
-| VULN-B | IDOR: Datei eines anderen Benutzers löschen | Bestanden (gibt 404 zurück) |
-| VULN-C | IDOR: Datei eines anderen Benutzers aktualisieren | Bestanden (gibt 404 zurück) |
-| VULN-D | Rechteeskalation: Benutzer mit view-Freigabe versucht edit-Operation | Bestanden (gibt 403 zurück) |
-| VULN-E | Eigentümerschafts-Injektion: user_id im Body | Bestanden (wird ignoriert) |
-| VULN-F | Freigabe-Lösch-Spoofing: Freigabe-Empfänger löscht eigene Freigabe | Bestanden (gibt 404 zurück) |
-| VULN-G | SQL-Injection: Dateiname | Bestanden (parametrisierte Abfragen) |
-| VULN-H | Zu langer name: 300 Zeichen | Bestanden (gibt 422 zurück) |
-| VULN-I | Typverwechslung: Float für size | Bestanden (gibt 422 zurück) |
-| VULN-J | Sichtbarkeits-Eskalation: Benutzer mit edit-Freigabe ändert visibility | Bestanden (wird ignoriert) |
-| VULN-K | Existenz-Erkennung: 403 vs. 404 | Bestanden (gibt 404 zurück) |
-| VULN-L | Authentifizierungs-Bypass: X-User-Id=0 / negativer Wert | Bestanden (gibt 401 zurück) |
+| VULN-A | IDOR: Direktzugriff auf private Datei eines anderen Benutzers | Pass (gibt 404 zurück) |
+| VULN-B | IDOR: Datei eines anderen Benutzers löschen | Pass (gibt 404 zurück) |
+| VULN-C | IDOR: Datei eines anderen Benutzers aktualisieren | Pass (gibt 404 zurück) |
+| VULN-D | Rechteeskalation: Benutzer mit view-Freigabe versucht edit-Operation | Pass (gibt 403 zurück) |
+| VULN-E | Eigentümerschafts-Injektion: user_id im Body | Pass (wird ignoriert) |
+| VULN-F | Freigabe-Lösch-Spoofing: Freigabe-Empfänger löscht eigene Freigabe | Pass (gibt 404 zurück) |
+| VULN-G | SQL-Injection: Dateiname | Pass (parametrisierte Abfragen) |
+| VULN-H | Zu langer name: 300 Zeichen | Pass (gibt 422 zurück) |
+| VULN-I | Typverwechslung: Float für size | Pass (gibt 422 zurück) |
+| VULN-J | Sichtbarkeits-Eskalation: Benutzer mit edit-Freigabe ändert visibility | Pass (wird ignoriert) |
+| VULN-K | Existenz-Erkennung: 403 vs. 404 | Pass (gibt 404 zurück) |
+| VULN-L | Authentifizierungs-Bypass: X-User-Id=0 / negativer Wert | Pass (gibt 401 zurück) |
 
 ---
 
@@ -190,18 +190,18 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 | ID | Angriffsszenario | Ergebnis |
 |---|---|---|
-| ATK-01 | Spoofing: GET der Datei eines anderen Benutzers | Bestanden (gibt 404 zurück) |
-| ATK-02 | Spoofing: DELETE der Datei eines anderen Benutzers | Bestanden (gibt 404 zurück) |
-| ATK-03 | Benutzer mit view-Freigabe versucht Bearbeitung per PUT | Bestanden (gibt 403 zurück) |
-| ATK-04 | user_id in den Body injiziert, um einen anderen Eigentümer vorzutäuschen | Bestanden (wird ignoriert) |
-| ATK-05 | Path-Traversal: `../../etc/passwd` | Bestanden (gibt 404 zurück) |
-| ATK-06 | Zugriffsversuch mit String-ID | Bestanden (gibt 404 zurück) |
-| ATK-07 | X-User-Id-Header als leere Zeichenkette gesendet | Bestanden (gibt 401 zurück) |
-| ATK-08 | SQL-Injection: mime_type-Feld | Bestanden (parametrisierte Abfragen) |
-| ATK-09 | Extrem lange description (10.000 Zeichen) | Bestanden (wird gespeichert, ohne Kürzung; name > 255 gibt 422) |
-| ATK-10 | Benutzer mit edit-Freigabe setzt visibility auf public | Bestanden (wird ignoriert) |
-| ATK-11 | Freigabe-Empfänger versucht, die eigene Freigabe zu löschen | Bestanden (gibt 404 zurück) |
-| ATK-12 | Existenz-Sondierung: Datei-IDs anderer Benutzer raten | Bestanden (gibt 404 zurück) |
+| ATK-01 | Spoofing: GET der Datei eines anderen Benutzers | Pass (gibt 404 zurück) |
+| ATK-02 | Spoofing: DELETE der Datei eines anderen Benutzers | Pass (gibt 404 zurück) |
+| ATK-03 | Benutzer mit view-Freigabe versucht Bearbeitung per PUT | Pass (gibt 403 zurück) |
+| ATK-04 | user_id in den Body injiziert, um einen anderen Eigentümer vorzutäuschen | Pass (wird ignoriert) |
+| ATK-05 | Path-Traversal: `../../etc/passwd` | Pass (gibt 404 zurück) |
+| ATK-06 | Zugriffsversuch mit String-ID | Pass (gibt 404 zurück) |
+| ATK-07 | X-User-Id-Header als leere Zeichenkette gesendet | Pass (gibt 401 zurück) |
+| ATK-08 | SQL-Injection: mime_type-Feld | Pass (parametrisierte Abfragen) |
+| ATK-09 | Extrem lange description (10.000 Zeichen) | Pass (wird gespeichert, ohne Kürzung; name > 255 gibt 422) |
+| ATK-10 | Benutzer mit edit-Freigabe setzt visibility auf public | Pass (wird ignoriert) |
+| ATK-11 | Freigabe-Empfänger versucht, die eigene Freigabe zu löschen | Pass (gibt 404 zurück) |
+| ATK-12 | Existenz-Sondierung: Datei-IDs anderer Benutzer raten | Pass (gibt 404 zurück) |
 
 ---
 

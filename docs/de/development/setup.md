@@ -26,7 +26,7 @@ Wichtige Umgebungsvariablen:
 | `APP_ENV` | `local` | Laufzeitumgebung |
 | `NENE2_MACHINE_API_KEY` | *(leer)* | Leer lassen, um Machine-Client-Auth in der lokalen Entwicklung zu deaktivieren |
 | `DB_ADAPTER` | `mysql` | `sqlite` oder `mysql` |
-| `DB_HOST` | `127.0.0.1` | Standardwert für den Host; auf `mysql` (den Docker-Compose-Service-Namen) setzen, um MySQL aus dem `app`-Container zu erreichen |
+| `DB_HOST` | `127.0.0.1` | Standardwert für Ausführungen auf dem Host; auf `mysql` (den Docker-Compose-Service-Namen) setzen, um MySQL aus dem `app`-Container zu erreichen |
 
 ## 2. Erstellen und Installieren
 

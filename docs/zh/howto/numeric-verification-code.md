@@ -1,6 +1,6 @@
 # 操作指南：数字验证码
 
-> **经 FT188 verifylog 验证的模式**——带暴力破解保护、恒定时间比较和重放防御的 6 位短信/邮件验证码。ATK-01〜12 全部通过。
+> **经 FT188 verifylog 验证的模式**——带暴力破解保护、恒定时间比较和重放防御的 6 位短信/邮件验证码。ATK-01 至 ATK-12 全部通过。
 
 ---
 
@@ -177,7 +177,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 ---
 
-## ATK-01〜12 全部通过
+## ATK-01 至 ATK-12 全部通过
 
 | ATK | 攻击 | 防御 |
 |---|---|---|
@@ -202,7 +202,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 48 个测试 / 103 个断言——全部 PASS
 PHPStan level 8——无错误
 PHP CS Fixer——干净
-ATK-01〜12 全部通过
+ATK-01 至 ATK-12 全部通过
 ```
 
 源码：[`../NENE2-FT/verifylog/`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/verifylog)

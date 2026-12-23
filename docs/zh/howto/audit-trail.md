@@ -365,7 +365,7 @@ Signature: （空）
 ### ATK-12 — 任意状态值注入 ⚠️ EXPOSED
 
 **攻击**：`PUT /tasks/1` 请求体为 `{"status":"<script>alert(1)</script>"}` 或 `{"status":"admin_override"}`。
-**结果**：处理器接受任何非空字符串作为 `status`。仓库按原样写入。任务被更新为 `status="<script>alert(1)</script>"`。没有枚举验证，没有白名单。
+**结果**：处理器接受任何非空字符串作为 `status`。仓储按原样写入。任务被更新为 `status="<script>alert(1)</script>"`。没有枚举验证，没有白名单。
 **影响**：如果状态在浏览器中未经转义就被渲染，则存在存储型 XSS。如果业务逻辑假设状态在 `{open, closed, in_progress}` 中，则领域模型会被破坏。
 **建议**：使用白名单或 PHP BackedEnum 验证状态：
 ```php

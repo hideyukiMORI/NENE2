@@ -154,7 +154,7 @@ Des utilisateurs différents peuvent utiliser le même coupon (jusqu'à `max_use
 | Recherche de code sensible à la casse | `"summer50"` et `"SUMMER50"` traités comme des coupons différents |
 | `discount` sans `is_int()` | Float `9.99` accepté ; des fractions de centime corrompent le grand livre |
 | 422 pour expiré/épuisé | Ce sont des conflits d'état métier, pas des erreurs de validation — utiliser 409 |
-| Pas de UNIQUE(coupon_id, user_id) | Une race condition permet au même utilisateur d'utiliser le coupon deux fois simultanément |
+| Pas de UNIQUE(coupon_id, user_id) | Une condition de course permet au même utilisateur d'utiliser le coupon deux fois simultanément |
 | Pas de borne supérieure sur `max_uses` | Un attaquant crée un coupon avec `max_uses: 999999999` pour une remise effectivement illimitée |
 | Omettre la vérification `strlen > N` sur l'ID utilisateur | Les très longues chaînes d'entiers provoquent un dépassement silencieux lors du cast `(int)` |
 | Pas d'index sur la colonne `code` | Scan complet de la table à chaque recherche de coupon |

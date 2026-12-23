@@ -189,7 +189,7 @@ La contrainte `UNIQUE(target_id, target_type, reaction_type, user_id)` :
 - **Avantage secondaire** : intercepte les conditions de concurrence qui échappent à la vérification `SELECT`.
 - **Logique applicative** : `toggle()` capture `DatabaseConstraintException` et le traite comme une suppression.
 
-Sans la contrainte, une condition de concurrence entre deux requêtes `PUT` concurrentes du même utilisateur insérerait deux lignes identiques. La contrainte et le gestionnaire d'exception maintiennent l'invariant (une ligne par utilisateur et par type de réaction) même en cas de concurrence.
+Sans la contrainte, une condition de course entre deux requêtes `PUT` concurrentes du même utilisateur insérerait deux lignes identiques. La contrainte et le gestionnaire d'exception maintiennent l'invariant (une ligne par utilisateur et par type de réaction) même en cas de concurrence.
 
 ---
 

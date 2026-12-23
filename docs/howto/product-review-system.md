@@ -56,7 +56,7 @@ if ($this->repository->findByProductAndUser($productId, $userId) !== null) {
 }
 ```
 
-After deletion, the user can post again (because the UNIQUE constraint no longer applies).
+After deletion, the user can post again (because the deleted row no longer conflicts with the UNIQUE constraint).
 
 ---
 

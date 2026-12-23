@@ -11,7 +11,7 @@ related: [file-sharing-api, enforce-resource-ownership, delegated-access-grants]
 ## Overview
 
 This guide explains how to implement a file metadata management API with NENE2.
-It does not store actual files; it manages metadata (name, size, MIME type, description, visibility)
+The API does not store actual files; it manages metadata (name, size, MIME type, description, visibility)
 and supports sharing between users (view/edit permissions).
 
 ---
@@ -58,8 +58,8 @@ CREATE TABLE file_shares (
 |---|---|---|
 | `GET` | `/files` | List accessible files (your own + shared with you) |
 | `POST` | `/files` | Create file metadata |
-| `GET` | `/files/{fileId}` | Get a file (owner, public, or shared users only) |
-| `PUT` | `/files/{fileId}` | Update (owner or edit share) |
+| `GET` | `/files/{fileId}` | Get a file (owner, shared users, or anyone if the file is public) |
+| `PUT` | `/files/{fileId}` | Update (owner or users with an edit share) |
 | `DELETE` | `/files/{fileId}` | Delete (owner only) |
 | `POST` | `/files/{fileId}/shares` | Share with a user |
 | `DELETE` | `/files/{fileId}/shares/{userId}` | Remove a share (owner only) |

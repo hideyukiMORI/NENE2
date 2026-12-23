@@ -136,7 +136,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-02 — Abonnement eines anderen Benutzers kündigen 🚫 BLOCKED
 
 **Angriff**: Angreifer kündigt das kostenpflichtige Abonnement des Opfers via `DELETE /users/1/subscription  X-Actor-Id: 2`.
-**Ergebnis**: BLOCKED — Dieselbe Akteur/Pfad-Prüfung. 403 zurückgegeben.
+**Ergebnis**: BLOCKED — Dieselbe Prüfung von Akteur und Pfad. 403 zurückgegeben.
 
 ---
 
@@ -182,7 +182,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ---
 
-### ATK-09 — Akteur-ID-Typverwirrung 🚫 BLOCKED
+### ATK-09 — Typverwechslung bei Pfad-/Akteur-ID 🚫 BLOCKED
 
 **Angriff**: `X-Actor-Id: 1abc` oder `X-Actor-Id: 1.0`, um den Integer-Vergleich zu verwirren.
 **Ergebnis**: BLOCKED — Akteur-ID wird als positive Ganzzahl validiert. Nicht-Ziffern → 401.
@@ -218,13 +218,13 @@ GET /users/1/subscription  X-Actor-Id: 1
 | ATK-02 | Abonnement eines anderen Benutzers kündigen | 🚫 BLOCKED |
 | ATK-03 | Anderen Benutzer herabstufen | 🚫 BLOCKED |
 | ATK-04 | Umgehung durch doppeltes Abonnement | 🚫 BLOCKED |
-| ATK-05 | Ungültige Plan-Slug-Injection | ✅ SAFE |
+| ATK-05 | Injection eines ungültigen Plan-Slugs | ✅ SAFE |
 | ATK-06 | Nach Kündigung via PUT reaktivieren | 🚫 BLOCKED |
 | ATK-07 | Für nicht existierenden Benutzer abonnieren | 🚫 BLOCKED |
 | ATK-08 | Ohne Auth lesen | 🚫 BLOCKED |
-| ATK-09 | Akteur-ID-Typverwirrung | 🚫 BLOCKED |
+| ATK-09 | Typverwechslung bei der Akteur-ID | 🚫 BLOCKED |
 | ATK-10 | Plan-Slug-Enumeration | 🚫 BLOCKED |
-| ATK-11 | Gleicher-Plan-No-Op-Angriff | 🚫 BLOCKED |
+| ATK-11 | No-Op-Angriff mit gleichem Plan | 🚫 BLOCKED |
 | ATK-12 | IDOR via Benutzer-ID-Inkrementierung | ✅ SAFE |
 
 **10 BLOCKED, 2 SAFE, 0 EXPOSED** — Keine kritischen Befunde.

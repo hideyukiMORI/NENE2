@@ -226,7 +226,7 @@ Der Authentifizierungsablauf übergibt `$now` als Parameter, wodurch die Logik m
 | Rohen Schlüssel in DB speichern | Vollständige Offenlegung bei einem Einbruch in die DB |
 | `===` für Hash-Vergleich verwenden | Timing-Angriff verrät, wie viele führende Zeichen des Hashs übereinstimmen |
 | Typ-Präfix (`nk`) als DB-Suchindex verwenden | O(n)-Tabellenscan; Timing-Kanal |
-| `key_hash` in Listen-/Detail-Antworten zurückgeben | Setzt die Hashes ohne jeden Nutzen einer Offline-Analyse aus |
+| `key_hash` in Listen-/Detail-Antworten zurückgeben | Setzt die Hashes unnötig einer Offline-Analyse aus |
 | Bei der Rotation den alten Schlüssel widerrufen, bevor der neue erstellt ist | Besitzer wird bei einem DB-Fehler ausgesperrt |
 | Verschiedene Fehler für "Schlüssel nicht gefunden" vs. "Schlüssel abgelaufen" zurückgeben | Orakel für die Existenz von Schlüsseln |
 | `X-Api-Key`-Header protokollieren | Schlüssel gelangt in Log-Speicher |

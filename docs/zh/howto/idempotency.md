@@ -1,4 +1,4 @@
-# 操作指南：幂等性密钥模式
+# 操作指南：幂等键模式
 
 > **FT 参考**：FT276（`NENE2-FT/csrflog`）——状态变更请求的 Idempotency-Key 请求头：UNIQUE DB 约束，重放返回原始结果（200），重放时忽略请求体变更，通过捕获 DatabaseConstraintException 处理竞态条件，15 个测试 / 30 个断言 PASS。
 >
@@ -14,7 +14,7 @@ Stripe 以及许多其他生产 API 都使用这一模式。
 
 ## 数据库结构
 
-在幂等性密钥列上添加 `UNIQUE` 约束。仅凭这一个约束就能处理下文所述的竞态条件。
+在幂等键列上添加 `UNIQUE` 约束。仅凭这一个约束就能处理下文所述的竞态条件。
 
 ```sql
 CREATE TABLE orders (
@@ -57,7 +57,7 @@ try {
     $order = $repo->create($key, $item, $quantity, $totalPrice);
     return $json->create($order->toArray(), 201);
 } catch (DatabaseConstraintException) {
-    // 另一个相同密钥的请求抢先完成——返回其结果
+    // 另一个相同幂等键的请求抢先完成——返回其结果
     $existing = $repo->findByIdempotencyKey($key);
     if ($existing !== null) {
         return $json->create($existing->toArray(), 200);
@@ -97,7 +97,7 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 
 ### 重放忽略请求体
 
-如果客户端用相同的 `Idempotency-Key` 发送了不同的请求体，返回的是**原始**结果。服务端将匹配的密钥视为该请求已被处理的证明，无论请求体内容如何。
+如果客户端用相同的 `Idempotency-Key` 发送了不同的请求体，返回的是**原始**结果。服务端将匹配的幂等键视为该请求已被处理的证明，无论请求体内容如何。
 
 ```
 POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 1, price: 9.99}
@@ -107,15 +107,15 @@ POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 99, price: 0.01}
 → 200 OK  {id: 1, quantity: 1}   ← 原始订单，请求体被忽略
 ```
 
-这是有意为之。如果客户端想创建真正不同的资源，必须使用新的密钥。
+这是有意为之。如果客户端想创建真正不同的资源，必须使用新的幂等键。
 
 ### UNIQUE 约束作为竞态条件防护
 
-两个携带相同密钥的并发请求会产生竞争。DB 的 `UNIQUE` 约束确保只有一个插入成功。失败方捕获 `DatabaseConstraintException` 并获取成功方的记录。
+两个携带相同幂等键的并发请求会产生竞争。DB 的 `UNIQUE` 约束确保只有一个插入成功。失败方捕获 `DatabaseConstraintException` 并获取成功方的记录。
 
-## 客户端应使用什么作为密钥
+## 客户端应使用什么作为幂等键
 
-UUID v4 是最常见的选择。客户端在发送请求前生成密钥并本地存储，以便在需要时用相同的密钥重试。
+UUID v4 是最常见的选择。客户端在发送请求前生成幂等键并本地存储，以便在需要时用相同的幂等键重试。
 
 ```js
 // 客户端（JavaScript）
@@ -154,19 +154,19 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 
 ### ATK-03 — 用修改后的请求体重放以更改订单内容 🚫 BLOCKED
 
-**攻击**：用密钥 `uuid-abc` 和 `{quantity: 1}` 发送 `POST /orders`。重放时使用相同密钥但 `{quantity: 99}`。
+**攻击**：用幂等键 `uuid-abc` 和 `{quantity: 1}` 发送 `POST /orders`。重放时使用相同幂等键但 `{quantity: 99}`。
 **结果**：BLOCKED — 服务端通过 `idempotency_key` 找到已有记录，并在读取请求体之前就立即返回。新请求体从未被处理。
 
 ---
 
-### ATK-04 — 用不同密钥创建两个订单 ✅ SAFE（预期行为）
+### ATK-04 — 用不同幂等键创建两个订单 ✅ SAFE（预期行为）
 
 **攻击**：使用两个不同的 `Idempotency-Key` 值合法地创建两个订单。
-**结果**：SAFE（符合设计）— 不同密钥是不同的请求。两个订单都被创建。这是预期行为：幂等性以密钥为单位，而非以请求体为单位。
+**结果**：SAFE（符合设计）— 不同幂等键是不同的请求。两个订单都被创建。这是预期行为：幂等性以幂等键为单位，而非以请求体为单位。
 
 ---
 
-### ATK-05 — 竞态条件：两个并发请求使用相同密钥 🚫 BLOCKED
+### ATK-05 — 竞态条件：两个并发请求使用相同幂等键 🚫 BLOCKED
 
 **攻击**：在任一请求完成前并发发送两个相同请求。
 **结果**：BLOCKED — 两个请求都通过了 `findByIdempotencyKey` 检查（尚无已有记录），但只有一个 INSERT 成功。失败方捕获 `DatabaseConstraintException`，获取成功方的记录并以 200 返回。UNIQUE 约束是竞态防护。
@@ -175,7 +175,7 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 
 ### ATK-06 — 负数数量注入 🚫 BLOCKED
 
-**攻击**：发送 `{item: "widget", quantity: -1, price: 9.99}` 并携带有效密钥。
+**攻击**：发送 `{item: "widget", quantity: -1, price: 9.99}` 并携带有效幂等键。
 **结果**：BLOCKED — `if ($quantity <= 0)` → 422 校验错误。不创建任何订单。
 
 ---
@@ -197,7 +197,7 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 ### ATK-09 — 通过跨域浏览器请求的 CSRF 🚫 BLOCKED（设计）
 
 **攻击**：恶意网站从浏览器发起跨域 `POST /orders` 请求。
-**结果**：BLOCKED（符合设计）— JSON API 要求 `Content-Type: application/json`。在不触发预检请求的情况下，浏览器 CSRF 攻击只能通过 `<form>` 发送表单编码或纯文本请求体。JSON 请求体会触发 CORS 预检请求；服务端的 CORS 策略决定是否允许跨域写入。此外，要求自定义的 `Idempotency-Key` 头部还提供了一层额外保护，因为带有自定义头部的跨域请求同样会触发预检请求。
+**结果**：BLOCKED（符合设计）— JSON API 要求 `Content-Type: application/json`。在不触发预检请求的情况下，浏览器 CSRF 攻击只能通过 `<form>` 发送表单编码或纯文本请求体。JSON 请求体会触发 CORS 预检请求；服务端的 CORS 策略决定是否允许跨域写入。此外，要求自定义的 `Idempotency-Key` 请求头还提供了一层额外保护，因为带有自定义请求头的跨域请求同样会触发预检请求。
 
 ---
 
@@ -218,7 +218,7 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 ### ATK-12 — 通过 Idempotency-Key 的 SQL 注入 🚫 BLOCKED
 
 **攻击**：发送 `Idempotency-Key: '; DROP TABLE orders; --`。
-**结果**：BLOCKED — 密钥仅用于参数化查询（`WHERE idempotency_key = ?`）。通过请求头值进行 SQL 注入不可行。
+**结果**：BLOCKED — 幂等键仅用于参数化查询（`WHERE idempotency_key = ?`）。通过请求头值进行 SQL 注入不可行。
 
 ---
 
@@ -227,17 +227,17 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 | ID | 攻击 | 结果 |
 |----|------|------|
 | ATK-01 | 缺少 Idempotency-Key | 🚫 BLOCKED |
-| ATK-02 | 空/仅含空白字符的密钥 | 🚫 BLOCKED |
+| ATK-02 | 空/仅含空白字符的幂等键 | 🚫 BLOCKED |
 | ATK-03 | 用修改后的请求体重放 | 🚫 BLOCKED |
-| ATK-04 | 不同密钥 = 不同订单 | ✅ SAFE（预期行为） |
-| ATK-05 | 相同密钥的竞态条件 | 🚫 BLOCKED |
+| ATK-04 | 不同幂等键 = 不同订单 | ✅ SAFE（预期行为） |
+| ATK-05 | 相同幂等键的竞态条件 | 🚫 BLOCKED |
 | ATK-06 | 负数数量 | 🚫 BLOCKED |
 | ATK-07 | 零数量 | 🚫 BLOCKED |
 | ATK-08 | 缺少请求体字段 | 🚫 BLOCKED |
 | ATK-09 | 通过跨域 POST 的 CSRF | 🚫 BLOCKED |
 | ATK-10 | 负数价格 | 🚫 BLOCKED |
 | ATK-11 | 浮点数/字符串数量强制转换 | 🚫 BLOCKED |
-| ATK-12 | 通过密钥请求头的 SQL 注入 | 🚫 BLOCKED |
+| ATK-12 | 通过幂等键请求头的 SQL 注入 | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE，0 EXPOSED**
-幂等性密钥模式、参数化查询和严格的 `is_int()` 校验防御了所有已测试的攻击向量。
+幂等键模式、参数化查询和严格的 `is_int()` 校验防御了所有已测试的攻击向量。

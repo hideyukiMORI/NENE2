@@ -86,7 +86,7 @@ return match ($result) {
 };
 ```
 
-`match` は網羅的です（`switch` と異なり）: フォールスルーはなく、`default` アームがない場合、処理されない値は `UnhandledMatchError` をスローします。Repository は文字列の結果コードを返し、ハンドラーはそれを HTTP レスポンスに簡潔にマップします。
+`switch` と異なり、`match` は網羅的です。フォールスルーはなく、`default` アームがない場合、処理されない値は `UnhandledMatchError` をスローします。リポジトリは文字列の結果コードを返し、ハンドラーはそれを HTTP レスポンスに簡潔にマップします。
 
 ## Repository — 引き換え
 

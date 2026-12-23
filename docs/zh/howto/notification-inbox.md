@@ -1,6 +1,6 @@
 # 操作指南：通知收件箱 API
 
-> **FT 参考**：FT271（`NENE2-FT/notificationlog`）——通知收件箱：带类型允许列表的通知创建，按用户的 IDOR 保护（404 而非 403），管理员故障关闭模式，批量标记为已读，is_read 幂等性，带 PDO::PARAM_INT 绑定的分页钳制，31 个测试 / 98 个断言 PASS。
+> **FT 参考**：FT271（`NENE2-FT/notificationlog`）——通知收件箱：带类型允许列表的通知创建，按用户的 IDOR 保护（404 而非 403），管理员校验 fail-closed 模式，批量标记为已读，is_read 幂等性，带 PDO::PARAM_INT 绑定的分页范围限制，31 个测试 / 98 个断言 PASS。
 >
 > 同样在 FT222（`NENE2-FT/notificationlog`）中验证——对相同模式的 VULN 评估。
 
@@ -13,7 +13,7 @@
 - 单条和批量标记为已读，并验证所有权
 - 每次列表查询都返回未读数
 - 可选的"仅未读"过滤器和分页
-- 管理员检查采用故障关闭策略（未配置密钥时不授予管理员权限）
+- 管理员检查采用 fail-closed 策略（未配置密钥时不授予管理员权限）
 
 ## 数据库结构
 
@@ -96,13 +96,13 @@ if (!$this->isSelfOrAdmin($req, (int) $notification['user_id'])) {
 }
 ```
 
-## 管理员故障关闭
+## 管理员校验 fail-closed（失败即拒绝）
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
 {
     if ($this->adminKey === '') {
-        return false;   // 故障关闭：未配置密钥时不允许管理员
+        return false;   // fail-closed：未配置密钥时不允许管理员
     }
     $key = $req->getHeaderLine('X-Admin-Key');
     return $key !== '' && hash_equals($this->adminKey, $key);
@@ -111,7 +111,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## 分页
 
-`limit` 和 `offset` 在数据仓库中被限制在允许范围内——绝不直接信任客户端提供的值：
+`limit` 和 `offset` 在仓储中被限制在允许范围内——绝不直接信任客户端提供的值：
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -151,9 +151,9 @@ public function markAsRead(int $id): string
 | **类型允许列表** | `in_array($type, ALLOWED_TYPES, true)` — 严格匹配 |
 | **IDOR → 404** | 返回 404（非 403）以隐藏用户/通知是否存在 |
 | **所有权验证** | 获取通知，在标记为已读前检查 `user_id` |
-| **管理员故障关闭** | `if ($this->adminKey === '') return false;` |
+| **管理员校验 fail-closed** | `if ($this->adminKey === '') return false;` |
 | **`ctype_digit()`** | 路径参数 ID 校验——不受 ReDoS 影响 |
-| **分页钳制** | `max(1, min(100, $limit))` + `PDO::PARAM_INT` 绑定 |
+| **分页范围限制** | `max(1, min(100, $limit))` + `PDO::PARAM_INT` 绑定 |
 | **`is_int()` + `> 0`** | 严格 user_id 检查——拒绝浮点数、字符串、负数 |
 
 ---
@@ -165,6 +165,6 @@ public function markAsRead(int $id): string
 | 接受自由格式 `type` 字符串 | 未经校验的类型污染收件箱；无法按有意义的类别过滤 |
 | 未授权通知访问返回 403 | 暴露通知或用户是否存在——IDOR 信息泄露 |
 | 标记为已读接口对"不存在"和"非所有者"返回不同的响应 | 攻击者知道通知存在并属于某人 |
-| 允许空 `adminKey` 表示"允许管理员" | 故障开放；如果未配置密钥，任何请求都成为管理员 |
+| 允许空 `adminKey` 表示"允许管理员" | fail-open（失败即放行）；如果未配置密钥，任何请求都成为管理员 |
 | 直接信任查询字符串中的原始 `limit` | `limit=999999` 的请求导致全表扫描 |
 | 在 LIMIT/OFFSET 中使用字符串插值 | 带未校验输入的 `"LIMIT {$limit}"` 允许 SQL 注入 |

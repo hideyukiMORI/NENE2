@@ -98,7 +98,7 @@ private function send(ServerRequestInterface $req): ResponseInterface
 | 请求体 `type` | 以下之一：info、warning、error、success |
 | 请求体 `title` | 非空，最多 200 字符 |
 | `X-User-Id` 请求头 | 读取/删除必填；`ctype_digit`，> 0 |
-| `X-Admin-Key` 请求头 | 发送必填；为空时一律拒绝（故障关闭） |
+| `X-Admin-Key` 请求头 | 发送必填；为空时一律拒绝（fail-closed） |
 
 ## 路由
 

@@ -92,10 +92,10 @@ return $this->response->create(
 
 ## 步骤 5 — 包含总记录数（可选）
 
-当仓库支持计数查询时，向 `PaginationResponse` 传入 `total`，客户端无需额外请求即可判断最后一页：
+当仓储支持计数查询时，向 `PaginationResponse` 传入 `total`，客户端无需额外请求即可判断最后一页：
 
 ```php
-// 在仓库中：
+// 在仓储中：
 public function countAll(): int
 {
     $rows = $this->query->select('SELECT COUNT(*) AS n FROM widgets', []);

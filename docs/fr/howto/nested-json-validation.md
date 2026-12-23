@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT322 (`NENE2-FT/nestedlog`) — API de commande avec validation d'articles imbriqués, chemins d'erreur `items.N.field`, plusieurs erreurs dans une seule réponse, codes d'erreur, calcul de total, 19 tests / 43 assertions PASS.
 
-Ce guide montre comment valider des tableaux JSON imbriqués (ex: articles d'une commande) et retourner des chemins d'erreur structurés qui identifient exactement quel champ imbriqué a échoué.
+Ce guide montre comment valider des tableaux JSON imbriqués (ex. articles d'une commande) et retourner des chemins d'erreur structurés qui identifient exactement quel champ imbriqué a échoué.
 
 ## Schéma
 
@@ -99,7 +99,7 @@ POST /orders
 
 | Champ | Règle |
 |-------|-------|
-| `customer` | Requis, non vide, max 200 octets (`strlen()`) |
+| `customer` | Requis, non vide (espaces seuls refusés), max 200 octets (`strlen()`) |
 | `items` | Requis, tableau non vide |
 | `items[].product_id` | Entier, ≥ 1 |
 | `items[].quantity` | Entier, ≥ 1 |
@@ -161,7 +161,7 @@ final class OrderValidator
 | `required` | Champ manquant ou vide |
 | `max-length` | Dépasse la longueur maximale |
 | `min-value` | En dessous de la valeur minimale (int/float) |
-| `invalid-type` | Mauvais type (ex: chaîne là où un int est attendu) |
+| `invalid-type` | Mauvais type (ex. chaîne là où un int est attendu) |
 
 ---
 
