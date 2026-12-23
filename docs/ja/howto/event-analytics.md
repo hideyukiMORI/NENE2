@@ -51,7 +51,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ## ルート順序: パラメーター化ルートより先に静的ルート
 
-ルーターは登録順序でルートをマッチングします。`/events/by-property` のような静的パスは、パラメーター化された `/events/{id}` の**前に**登録する必要があります。さもないと、`by-property` セグメントが `{id}` としてキャプチャされます:
+ルーターは登録順序にかかわらず、パスパラメーターの少ないルートを先に試します。そのため `/events/by-property` のような静的パスは、パラメーター化された `/events/{id}` より**先に**試され、`by-property` セグメントが `{id}` としてキャプチャされることはありません:
 
 ```php
 public function register(Router $router): void
@@ -59,7 +59,7 @@ public function register(Router $router): void
     $router->post('/events', $this->createEvent(...));
     $router->get('/events', $this->listEvents(...));
 
-    // ✓ 静的ルートを先に — さもないと "by-property" が {id} に飲み込まれる
+    // 静的ルート: 常に {id} より先に試される
     $router->get('/events/by-property', $this->eventsByProperty(...));
     $router->get('/events/{id}', $this->showEvent(...));
 
@@ -69,7 +69,7 @@ public function register(Router $router): void
 }
 ```
 
-**ルール**: 同じ深さでは、具体的なパスセグメントを持つルートを、ワイルドカードセグメントを持つルートより常に先に登録してください。
+**ルール**: 登録順序が影響するのは、パスパラメーターの数が同じルート同士だけです。その場合は先に登録したほうが優先されます。
 
 ---
 

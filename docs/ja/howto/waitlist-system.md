@@ -1,6 +1,6 @@
 # ハウツー: ウェイトリストシステム
 
-> **FT リファレンス**: FT287 (`NENE2-FT/waitlistlog`) — ウェイトリストシステム: UNIQUE(user_id) による 1 エントリ制約、waiting→approved/declined ステートマシン、isTerminal() ガード、/waitlist/me を /{id} より前に登録（ルートキャプチャ防止）、X-Admin-Key 認証、待機ポジションの追跡、39 テスト / 98 アサーション PASS。
+> **FT リファレンス**: FT287 (`NENE2-FT/waitlistlog`) — ウェイトリストシステム: UNIQUE(user_id) による 1 エントリ制約、waiting→approved/declined ステートマシン、isTerminal() ガード、/waitlist/me は /{id} ルートにキャプチャされない、X-Admin-Key 認証、待機ポジションの追跡、39 テスト / 98 アサーション PASS。
 
 このガイドでは、ユーザーがキューに参加し管理者がエントリを承認または拒否するウェイトリストシステムの構築方法を説明します。
 
@@ -32,16 +32,12 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 
 ## ルート登録順序
 
-パスパラメーターがリテラル文字列 `"me"` をキャプチャするのを防ぐために、`/waitlist/me` は `/waitlist/{id}` の**前に**登録する必要があります:
+`/waitlist/me` と `/waitlist/{id}/…` の各ルートは、どちらを先に登録してもかまいません。ルーターはパスパラメーターの少ないルートを先に試すため、パスパラメーターがリテラル文字列 `"me"` をキャプチャすることはありません:
 
 ```php
-// 正しい: 静的パスを動的パスの前に登録
+// どちらの順序でも動作する: /waitlist/me はパラメーターがないため先に試される
 $this->router->get('/waitlist/me', $this->handleMe(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-
-// 間違い: {id} が "me" をキャプチャする
-$this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-$this->router->get('/waitlist/me', $this->handleMe(...));  // 到達不能
 ```
 
 ## ステートマシン
@@ -158,7 +154,6 @@ private function resolveNote(mixed $raw): ?string
 | アンチパターン | リスク |
 |---|---|
 | `UNIQUE(user_id)` 制約がない | 並行参加で重複エントリが作成される。競合状態 |
-| `/me` より前に `/{id}` を登録する | `/waitlist/me` が到達不能になる — `{id}` が `"me"` をキャプチャしてマッチしてしまう |
 | 終端状態からの遷移を許可する | アクセス付与後に承認済みエントリが拒否される。ステートマシンが壊れる |
 | 終端状態からの離脱を許可する | 承認済みユーザーが離脱する。付与済みのアクセス権だけが残ってしまう |
 | すべてのエントリを `id ASC` でカウントしてポジションを返す | 承認/拒否済みのユーザーまで数えてしまう。ポジション番号が誤解を招く |

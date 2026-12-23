@@ -670,7 +670,7 @@ SQLite は、デフォルトでは `FOREIGN KEY` 制約を強制**しません**
 PRAGMA foreign_keys = ON;
 ```
 
-`PdoConnectionFactory` はこの PRAGMA を自動設定しません。スキーマで FK 制約を宣言し、DB レベルで強制したいアプリケーションは、接続後に PRAGMA を実行しなければなりません。
+`PdoConnectionFactory` は、アダプターが `sqlite` のとき、作成するすべての接続でこの PRAGMA を自動的に実行します。自分で実行する必要があるのは、テストなどで直接開いた PDO 接続だけです。
 
 ### テストで有効にする方法
 
@@ -681,34 +681,6 @@ $pdo = new \PDO('sqlite:' . $dbFile);
 $pdo->exec('PRAGMA foreign_keys = ON');
 $pdo->exec(file_get_contents('database/schema.sql'));
 ```
-
-### 本番で有効にする方法（フロントコントローラー / サービスプロバイダー）
-
-`PdoConnectionFactory::create()` を呼び出した後、返された接続で PRAGMA を実行します。方法の 1 つは、カスタムの `ServiceProvider` です:
-
-```php
-use Nene2\Database\DatabaseConnectionFactoryInterface;
-use Nene2\DependencyInjection\ContainerBuilder;
-
-$builder->addProvider(new class implements \Nene2\DependencyInjection\ServiceProviderInterface {
-    public function register(ContainerBuilder $b): void
-    {
-        // 既存のファクトリーをラップし、新しい接続のたびに PRAGMA を実行する。
-        // これは FK 制約を使う SQLite でのみ必要。
-    }
-});
-```
-
-または、シンプルなプロジェクトでは、ブートストラップ後に PRAGMA を明示的に実行します:
-
-```php
-$connection = $container->get(DatabaseConnectionFactoryInterface::class)->create();
-$connection->getPdo()->exec('PRAGMA foreign_keys = ON');
-```
-
-> **注記**: SQLite を開発でのみ使い、FK の強制が重要でない場合
-> （例: アプリケーションがリポジトリ層で FK を検証している場合）は、この PRAGMA を省略できます。
-> スキーマ SQL の FK 宣言は、意図したリレーションを示すドキュメントとして残ります。
 
 ---
 

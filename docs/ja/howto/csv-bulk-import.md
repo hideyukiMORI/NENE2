@@ -74,7 +74,7 @@ class CsvImporter
 
         foreach ($lines as $i => $line) {
             // PHP 8.4: $escape パラメーターを明示しないと deprecation
-            $fields = str_getcsv($line, ',', '"', '\\');
+            $fields = str_getcsv($line, ',', '"', '');
             $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
 
             if ($i === 0) {
@@ -92,7 +92,7 @@ class CsvImporter
         }
         $headers = array_map(
             static fn(?string $h): string => trim((string) ($h ?? '')),
-            str_getcsv($firstLine, ',', '"', '\\'),
+            str_getcsv($firstLine, ',', '"', ''),
         );
         return array_map('strtolower', $headers) === self::REQUIRED_HEADERS;
     }
@@ -145,20 +145,20 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ## 設計上の注意
 
-### PHP 8.4: str_getcsv() の $escape 必須化
+### PHP 8.4: str_getcsv() には `$escape` を明示する
 
-PHP 8.4 で `str_getcsv()` の `$escape` パラメーターが必須になった（デフォルト値変更への移行期間）。
-明示しないと deprecation が発生します。
+PHP 8.4 では、`$escape` のデフォルト値に頼ることが非推奨になりました。このデフォルト値が将来のバージョンで変わるためです。
+引数を省略しても動作しますが、deprecation の通知が出ます。
 
 ```php
 // NG: PHP 8.4 deprecation
 $fields = str_getcsv($line);
 
-// OK: $escape を明示する（RFC 4180 互換）
-$fields = str_getcsv($line, ',', '"', '\\');
+// OK: $escape を明示する。'' なら PHP 独自のエスケープが無効になる（RFC 4180）
+$fields = str_getcsv($line, ',', '"', '');
 ```
 
-また、`str_getcsv()` は空フィールドに `null` を返すことがあります。PHP 8.4 では `trim(null)` も deprecation になるため明示的に処理する:
+空行に対しては、`str_getcsv()` は `[null]` を返します。`trim()` に `null` を渡すことは PHP 8.1 から非推奨なので、明示的に処理します:
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);

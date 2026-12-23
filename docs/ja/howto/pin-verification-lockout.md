@@ -152,7 +152,7 @@ private function resolveId(ServerRequestInterface $request): ?int
 
 ## PIN バリデーション（VULN-D）
 
-`ctype_digit()` を使います。正規表現（`/^[0-9]+$/`）は ReDoS の可能性があり O(n²) になりうるが、`ctype_digit()` は O(n) で安全:
+`ctype_digit()` を使います。単純で厳密です。`/^[0-9]+$/` の `$` は末尾の改行の前にもマッチしますが、`ctype_digit()` は `"1234\n"` を拒否します:
 
 ```php
 private function validatePin(mixed $pin): ?string
@@ -166,7 +166,7 @@ private function validatePin(mixed $pin): ?string
         return 'pin must be between 4 and 8 digits.';
     }
 
-    if (!ctype_digit($pin)) { // O(n)、ReDoS なし
+    if (!ctype_digit($pin)) { // 数字のみ
         return 'pin must contain only digits.';
     }
 

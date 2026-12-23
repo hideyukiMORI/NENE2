@@ -33,11 +33,11 @@ CREATE TABLE bookmarks (
 
 ## ルート登録順序
 
-`/users/{userId}/bookmarks/count` は `/users/{userId}/bookmarks/{itemId}` の**前に**登録して、`count` が `{itemId}` としてキャプチャされるのを防ぐ必要があります:
+`/users/{userId}/bookmarks/count` と `/users/{userId}/bookmarks/{itemId}` は、どちらを先に登録してもかまいません。ルーターはパスパラメーターの少ないルートを先に試すため、`GET /users/1/bookmarks/count` が `{itemId}` としてキャプチャされることはありません:
 
 ```php
 $router->get('/users/{userId}/bookmarks', $this->listBookmarks(...));
-$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // 動的より先に静的
+$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // パラメーターが少ないため {itemId} より先に試される
 $router->get('/users/{userId}/bookmarks/{itemId}', $this->getBookmark(...));
 ```
 
@@ -107,7 +107,6 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 | `UNIQUE(user_id, item_id)` なし               | ユーザーが同じアイテムを複数回ブックマークでき、紛らわしい重複が生じる                          |
 | 重複ブックマークに 200 を返す                 | クライアントが「追加済み」と「すでに存在する」を区別できない。409 を使用する          |
 | ボディから `item_id` を文字列として受け入れる | JSON 型の混乱: `"5"` ≠ `5`。`is_int()` を使用する                                     |
-| `/{itemId}` を `/count` より前に登録する | `GET /users/1/bookmarks/count` が `itemId = "count"` に解決される（誤ったハンドラー） |
 | ユーザー存在チェックなし | 存在しない userId が 404 ではなく空リストを返す |
 | クエリでユーザースコープなし | ユーザー A にユーザー B のブックマークが見えてしまう（IDOR） |
 | コレクションデフォルトなし | `collection` フィールドの欠落でクラッシュするか DB に `NULL` が残る |

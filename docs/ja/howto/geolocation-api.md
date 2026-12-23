@@ -30,7 +30,7 @@ CREATE TABLE places (
 | `GET` | `/places/nearby` | 半径内の場所を検索する |
 | `GET` | `/places/bbox` | バウンディングボックス内の場所を検索する |
 
-静的パス（`/places/nearby`、`/places/bbox`）は動的パス `/places/{id}` より**先に**登録してください。`nearby` と `bbox` が `{id}` にキャプチャされるのを防ぐためです。
+静的パス（`/places/nearby`、`/places/bbox`）と動的パス `/places/{id}` は、どちらを先に登録してもかまいません。ルーターはパスパラメーターの少ないルートを先に試すため、`GET /places/nearby` と `GET /places/bbox` が `{id}` にキャプチャされることはありません。
 
 ## 座標バリデーション
 
@@ -260,6 +260,5 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 | 最大半径制限なし | `radius_km=999999999` がフルテーブルスキャンを実行。高コストなバウンディングボックスクエリによる DoS |
 | バウンディングボックス事前フィルターをスキップする | Haversine がすべての行で実行される。近傍クエリごとに O(n) |
 | 反転バウンディングボックスを許可する                 | `min_lat > max_lat` はエラーを出さずに空の結果を返すか、予期しない動作を引き起こす                            |
-| `/nearby` と `/bbox` より前に `/{id}` を登録する | `GET /places/nearby` が `{id}` にキャプチャされる → 404 または誤ったハンドラー |
 | 座標を TEXT として保存する | バウンディングボックス SQL の `BETWEEN` は数値比較が必要。TEXT の比較は辞書順になる |
 | `max(..., 0.001)` なしで `cos(deg2rad($lat))` を使う | 極（lat = ±90）でゼロ除算が発生する |

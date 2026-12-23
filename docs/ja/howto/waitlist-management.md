@@ -146,12 +146,12 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 ## ルート登録順序
 
-`GET /waitlist/me` は `GET /waitlist` よりも先に登録します。
-後から登録すると `me` が `{id}` として捕捉される可能性があるため:
+ここでは登録順序は問題になりません。ルーターは常にパスパラメーターの少ないルートを先に試すため、
+`/waitlist/me` が `{id}` ルートに捕捉されることはありません:
 
 ```php
 $this->router->post('/waitlist',            $this->handleJoin(...));
-$this->router->get('/waitlist/me',          $this->handleMe(...));      // /waitlist より先
+$this->router->get('/waitlist/me',          $this->handleMe(...));
 $this->router->delete('/waitlist/me',       $this->handleLeave(...));
 $this->router->get('/waitlist',             $this->handleAdminList(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
@@ -182,7 +182,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | 脅威 | 対策 |
 |---|---|
 | IDOR | `/waitlist/me` では自分のエントリのみ取得可能、レスポンスに `user_id` を含めない |
-| 管理者キー盗聴 | `hash_equals()` で定数時間比較 |
+| 管理者キーへのタイミング攻撃 | `hash_equals()` で定数時間比較 |
 | 整数オーバーフロー | `strlen > 18` ガード |
 | 重複参加 | `UNIQUE(user_id)` 制約 → 409 |
 | 状態遷移の不正 | `isTerminal()` で終端状態になった後の変更を禁止 |

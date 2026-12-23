@@ -75,7 +75,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 ## イベント受信
 
 ```php
-// 送信者（例: Stripe）が計算:
+// 送信者（例: GitHub）が計算:
 $sig = 'sha256=' . hash_hmac('sha256', $rawBody, $sharedSecret);
 
 POST /sources/1/receive
