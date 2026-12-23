@@ -1,7 +1,7 @@
 ---
 title: "How-to: Webhook Delivery System"
 category: infrastructure
-tags: [webhook, ssrf, hmac, signature, secret-hashing]
+tags: [webhook, ssrf, hmac, signature, secret-encryption]
 difficulty: advanced
 related: [webhook-delivery-api, webhook-delivery, webhook-signature-verification]
 ---
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,   -- SHA-256 hash of the raw secret
+    secret_encrypted TEXT NOT NULL, -- raw secret, encrypted with a key kept outside the DB
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` stores the SHA-256 hash of the raw secret — never the secret itself. The `active` flag allows soft-disabling an endpoint without deleting delivery history.
+`secret_encrypted` stores the raw secret encrypted, never in plaintext. It is encrypted rather than hashed because signing each delivery needs the raw value, and a hash cannot be turned back into it. The `active` flag allows soft-disabling an endpoint without deleting delivery history.
 
 ## SSRF Protection — UrlValidator
 
@@ -114,32 +114,52 @@ final class WebhookSigner
         $mac     = hash_hmac('sha256', $payload, $rawSecret);
         return 'sha256=' . $mac;
     }
-
-    public function hashSecret(string $rawSecret): string
-    {
-        return hash('sha256', $rawSecret);
-    }
 }
 ```
 
 The signature format `sha256=<hex>` is the same pattern used by GitHub webhooks. The **timestamp is included in the signed content** (`timestamp.body`) — this lets receivers prevent replay attacks: if they reject old timestamps, a signature captured at time T cannot be replayed at time T+1h.
 
-## Secret Storage — Hash, Never Plaintext
+## Secret Storage — Encrypt, Never Plaintext
 
 ```php
+final class SecretVault
+{
+    // $key: 32 random bytes from an environment variable or a secrets manager — never from the DB
+    public function __construct(private readonly string $key) {}
+
+    public function encrypt(string $rawSecret): string
+    {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        return base64_encode($nonce . sodium_crypto_secretbox($rawSecret, $nonce, $this->key));
+    }
+
+    public function decrypt(string $stored): string
+    {
+        $raw   = (string) base64_decode($stored, true);
+        $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $plain = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $nonce, $this->key);
+        if ($plain === false) {
+            throw new \RuntimeException('Webhook secret could not be decrypted.');
+        }
+        return $plain;
+    }
+}
+
 // On endpoint creation:
-$secretHash = $this->signer->hashSecret($rawSecret);
-$this->repo->createEndpoint($url, $eventType, $secretHash, $maxRetries);
+$this->repo->createEndpoint($url, $eventType, $this->vault->encrypt($rawSecret), $maxRetries);
+
+// On each delivery: decrypt, sign, and let the raw value go out of scope
+$signature = $this->signer->sign($this->vault->decrypt($endpoint['secret_encrypted']), $body, $timestamp);
 
 // Return the raw secret ONCE to the caller:
 return $this->json->create([
     'id'     => $endpointId,
     'secret' => $rawSecret,  // shown only at creation
-    // stored as: secret_hash = SHA-256($rawSecret)
+    // stored as: secret_encrypted = encrypt($rawSecret)
 ]);
 ```
 
-The raw secret is returned to the caller **only once** at creation time. Subsequent `GET /endpoints/{id}` responses never include `secret` or `secret_hash`.
+The raw secret is returned to the caller **only once** at creation time. Subsequent `GET /endpoints/{id}` responses never include `secret` or `secret_encrypted`. The FT308 prototype stores only a hash and receives the raw secret with every dispatch call; this guide stores the secret encrypted instead, so that the server can sign deliveries on its own.
 
 ```php
 // GET endpoint response — secret NOT included
@@ -150,7 +170,7 @@ return $this->json->create([
     'active'     => (bool) $endpoint['active'],
     'max_retries'=> (int) $endpoint['max_retries'],
     'created_at' => $endpoint['created_at'],
-    // 'secret_hash' intentionally omitted
+    // 'secret_encrypted' intentionally omitted
 ]);
 ```
 
@@ -239,7 +259,7 @@ An endpoint subscribed to `order.created` does not receive `order.cancelled` eve
 ### ATK-09 — Secret Leak via GET Endpoint 🚫 BLOCKED
 
 **Attack**: `GET /endpoints/{id}` to retrieve the stored secret.
-**Result**: BLOCKED — GET response omits `secret` and `secret_hash` fields entirely.
+**Result**: BLOCKED — GET response omits `secret` and `secret_encrypted` fields entirely.
 
 ---
 
@@ -282,7 +302,7 @@ An endpoint subscribed to `order.created` does not receive `order.cancelled` eve
 | ATK-12 | Forged signature | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator blocks all the SSRF vectors tested above. Timestamp-bound HMAC lets receivers reject replays. Secret stored as hash, never returned after creation.
+UrlValidator blocks all the SSRF vectors tested above. Timestamp-bound HMAC lets receivers reject replays. Secret stored encrypted, never returned after creation.
 
 ---
 
@@ -290,7 +310,8 @@ UrlValidator blocks all the SSRF vectors tested above. Timestamp-bound HMAC lets
 
 | Anti-pattern | Risk |
 |---|---|
-| Store raw webhook secret in DB | DB breach exposes all secrets; SHA-256 hash is one-way |
+| Store the webhook secret in plaintext | A DB breach exposes all secrets; encrypt it with a key kept outside the DB |
+| Store only a hash of the webhook secret | Signing needs the raw value; a hash cannot produce it |
 | Return secret in GET response | Any admin API leak exposes all webhook secrets |
 | HMAC over body only (no timestamp) | Replay attack: captured signature reused indefinitely |
 | Allow `http://` webhook URLs | Traffic eavesdropping on webhook payloads |
