@@ -234,7 +234,7 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: State Machine Workflow API](state-machine-workflow-api.md) | intermediate | `state-machine` `workflow` `transitions` `terminal-state` `audit-log` |
 | [How-to: Step-Based Workflow with Approval](step-workflow-approval.md) | advanced | `workflow` `state-machine` `approval` `multi-step` |
 | [How-to: Webhook Delivery API](webhook-delivery-api.md) | intermediate | `webhook` `delivery` `retry` `event-dispatch` |
-| [How-to: Webhook Delivery System](webhook-delivery-system.md) | advanced | `webhook` `ssrf` `hmac` `signature` `secret-hashing` |
+| [How-to: Webhook Delivery System](webhook-delivery-system.md) | advanced | `webhook` `ssrf` `hmac` `signature` `secret-encryption` |
 | [Outbound Webhook Delivery](webhook-delivery.md) | intermediate | `webhook` `outbound` `ssrf` `signature` |
 | [Payment Webhook Receiver Implementation Guide](payment-webhook.md) | intermediate | `webhook` `payment` `signature-verification` `idempotency` |
 | [Rate Limiting](rate-limiting.md) | intermediate | `rate-limiting` `throttle` `fixed-window` `middleware` `http-429` |
