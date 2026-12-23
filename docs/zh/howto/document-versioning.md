@@ -17,7 +17,7 @@
 | `POST` | `/documents/{id}/versions` | 添加新版本 |
 | `POST` | `/documents/{id}/revert/{version}` | 回滚到指定版本号 |
 
-静态子路由（`/documents/{id}/versions`）需在参数化的 `/documents/{id}` 路由之前注册，以确保正确分发。
+`/documents/{id}/versions` 比 `/documents/{id}` 多一个路径段，因此无论注册顺序如何，两条路由都不会捕获对方的请求。
 
 ---
 
@@ -68,7 +68,7 @@ $row = $this->executor->fetchOne(
 
 ---
 
-## 添加版本：三步事务
+## 添加版本：四步事务
 
 添加版本需要按顺序执行四个操作，并包裹在事务中：
 

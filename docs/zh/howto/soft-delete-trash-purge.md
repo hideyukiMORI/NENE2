@@ -20,7 +20,7 @@
 | `POST` | `/notes/{id}/restore` | 从回收站恢复为活跃状态 |
 | `DELETE` | `/notes/{id}/purge` | 永久删除（只允许回收站中的记录） |
 
-> **路由顺序**：`/notes/trash` 必须在 `/notes/{id}` 之前注册，以免字面段 `trash` 被捕获为路径参数。
+> **路由顺序**：`/notes/trash` 与 `/notes/{id}` 可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `GET /notes/trash` 始终会到达自己的处理器。
 
 ---
 
@@ -211,7 +211,7 @@ public function register(Router $router): void
 {
     $router->post('/notes',              $this->create(...));
     $router->get('/notes',               $this->listActive(...));
-    $router->get('/notes/trash',         $this->listTrashed(...));   // ← 必须在 {id} 之前
+    $router->get('/notes/trash',         $this->listTrashed(...));   // ← 先于 {id} 匹配
     $router->get('/notes/{id}',          $this->get(...));
     $router->delete('/notes/{id}',       $this->softDelete(...));
     $router->post('/notes/{id}/restore', $this->restore(...));
@@ -219,7 +219,7 @@ public function register(Router $router): void
 }
 ```
 
-`/notes/trash` 必须在 `/notes/{id}` 之前注册。如果顺序相反，`GET /notes/trash` 请求会以 `id = "trash"` 匹配到 `{id}`，整数转换失败，返回 404 或带空响应体的 200，而不是回收站列表。
+`/notes/trash` 与 `/notes/{id}` 的注册顺序无关紧要。路由器会先匹配路径参数较少的路由，因此 `GET /notes/trash` 请求会返回回收站列表，绝不会以 `id = "trash"` 匹配到 `{id}`。
 
 ---
 

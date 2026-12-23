@@ -19,7 +19,7 @@
 | `GET` | `/stats/per-type` | 按事件类型分组的计数 |
 | `GET` | `/stats/unique-users` | 按日期分组的唯一用户数 |
 
-> **静态路由优先于参数化路由**：`/events/by-property` 必须在 `/events/{id}` 之前注册，确保路由器正确分发字面路径。
+> **静态路由优先于参数化路由**：无论注册顺序如何，路由器都会先匹配 `/events/by-property`，再匹配 `/events/{id}`，因此能正确分发字面路径。
 
 ---
 

@@ -68,7 +68,7 @@ private const array VALID_TRANSITIONS = [
 
 ### HMAC-SHA256 签名验证
 
-对整个请求体进行 HMAC-SHA256 验证。使用 Stripe 兼容的 `X-Webhook-Signature: sha256=<hex>` 请求头：
+对整个请求体进行 HMAC-SHA256 验证。使用 GitHub 风格的 `X-Webhook-Signature: sha256=<hex>` 请求头：
 
 ```php
 private function verifySignature(string $body, string $header): bool
@@ -108,7 +108,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 5. 返回 200 processed
 ```
 
-**签名验证必须最先执行**，以防止攻击者污染 event_id 表。
+**签名验证必须最先执行**，以防止攻击者污染 `webhook_events` 表。
 
 ### 未知事件类型返回 200
 

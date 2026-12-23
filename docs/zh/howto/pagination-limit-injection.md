@@ -59,7 +59,7 @@ GET /articles/by-author?author_id=2&limit=10
 
 ## limit 校验——`ctype_digit` 模式
 
-使用 `ctype_digit()` 进行 O(n) 校验——与正则 `^\d+$` 不同，免疫 ReDoS：
+使用 `ctype_digit()` 进行 O(n) 校验——正则 `^\d+$` 中的 `$` 还会匹配末尾换行符之前的位置，而 `ctype_digit()` 会拒绝 `"10\n"`：
 
 ```php
 /**
@@ -137,7 +137,7 @@ GET /articles?page=999999&limit=10
 | 反模式 | 风险 |
 |---|---|
 | 未使用 `ctype_digit` 直接执行 `(int) $raw` | `-1`、`1.5`、`" 10"` 全都静默转换为整数 |
-| 使用正则 `/^\d+$/` 进行整数校验 | 对长混合输入造成灾难性回溯（ReDoS） |
+| 使用正则 `/^\d+$/` 进行整数校验 | `$` 还会匹配末尾换行符之前的位置，因此 `"10\n"` 会通过 |
 | 无 MAX_LIMIT 上限 | `limit=999999` 一次请求转储整张表 |
 | 允许 `page=0` | `OFFSET = (0-1)*limit = -limit` 破坏 SQL 查询或导致其报错 |
 | 只用 strlen 做溢出防护 | `"1.5"` 只有 3 个字符——短到足以通过检查，但不是有效整数 |

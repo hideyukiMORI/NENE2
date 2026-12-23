@@ -27,11 +27,11 @@
 
 ## 2. 路由
 
-在带参数的单资源路由**之前**注册批量路由，以避免路由被遮蔽（参见 [add-custom-route.md](add-custom-route.md)）：
+批量路由与带参数的单资源路由可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `/scores/{id}` 绝不会遮蔽 `/scores/bulk`（参见 [add-custom-route.md](add-custom-route.md)）：
 
 ```php
-$router->post('/scores/bulk', $this->bulkSubmit(...)); // 静态路由优先
-$router->post('/scores/{id}', $this->show(...));        // 带参数路由在后
+$router->post('/scores/bulk', $this->bulkSubmit(...)); // 静态路由：先匹配
+$router->post('/scores/{id}', $this->show(...));        // 带参数路由：后匹配
 ```
 
 ---

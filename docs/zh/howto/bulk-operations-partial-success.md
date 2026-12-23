@@ -15,7 +15,7 @@
 | `POST` | `/items/bulk` | 批量创建项目（部分成功） |
 | `DELETE` | `/items/bulk` | 按 ID 批量删除项目（部分成功） |
 
-> **路由顺序**：`/items/bulk` 必须在 `/items/{id}` 之前注册，以防止字面量段 `bulk` 被捕获为路径参数。
+> **路由顺序**：`/items/bulk` 与 `/items/{id}` 可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `POST /items/bulk` 和 `DELETE /items/bulk` 始终会到达各自的处理器。
 
 ---
 

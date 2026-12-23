@@ -146,12 +146,12 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 ## 路由注册顺序
 
-`GET /waitlist/me` 必须在 `GET /waitlist` 之前注册。
-否则 `me` 可能被 `{id}` 捕获：
+此处的注册顺序无关紧要：路由器总是先匹配路径参数较少的路由，
+因此 `/waitlist/me` 绝不会被 `{id}` 路由捕获：
 
 ```php
 $this->router->post('/waitlist',            $this->handleJoin(...));
-$this->router->get('/waitlist/me',          $this->handleMe(...));      // 在 /waitlist 之前
+$this->router->get('/waitlist/me',          $this->handleMe(...));
 $this->router->delete('/waitlist/me',       $this->handleLeave(...));
 $this->router->get('/waitlist',             $this->handleAdminList(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
@@ -182,7 +182,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | 威胁 | 对策 |
 |---|---|
 | IDOR | `/waitlist/me` 只允许访问自己的条目，响应不含 `user_id` |
-| 管理员密钥嗅探 | `hash_equals()` 恒定时间比较 |
+| 针对管理员密钥的时序攻击 | `hash_equals()` 恒定时间比较 |
 | 整数溢出 | `strlen > 18` 守卫 |
 | 重复加入 | `UNIQUE(user_id)` 约束 → 409 |
 | 非法状态转换 | `isTerminal()` 禁止在进入终止状态后再变更 |

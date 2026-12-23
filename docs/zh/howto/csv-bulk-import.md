@@ -73,7 +73,7 @@ class CsvImporter
 
         foreach ($lines as $i => $line) {
             // PHP 8.4：不显式指定 $escape 参数会产生 deprecation
-            $fields = str_getcsv($line, ',', '"', '\\');
+            $fields = str_getcsv($line, ',', '"', '');
             $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
 
             if ($i === 0) {
@@ -91,7 +91,7 @@ class CsvImporter
         }
         $headers = array_map(
             static fn(?string $h): string => trim((string) ($h ?? '')),
-            str_getcsv($firstLine, ',', '"', '\\'),
+            str_getcsv($firstLine, ',', '"', ''),
         );
         return array_map('strtolower', $headers) === self::REQUIRED_HEADERS;
     }
@@ -144,19 +144,19 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ## 设计说明
 
-### PHP 8.4：str_getcsv() 的 $escape 必须指定
+### PHP 8.4：向 str_getcsv() 显式传递 `$escape`
 
-PHP 8.4 中 `str_getcsv()` 的 `$escape` 参数变为必填（默认值更改的过渡期）。不指定会触发弃用警告。
+PHP 8.4 弃用了对 `$escape` 默认值的依赖，因为该默认值将在未来版本中更改。省略该参数仍可运行，但会触发弃用警告。
 
 ```php
 // 不好：PHP 8.4 deprecation
 $fields = str_getcsv($line);
 
-// 好：显式指定 $escape（RFC 4180 兼容）
-$fields = str_getcsv($line, ',', '"', '\\');
+// 好：显式指定 $escape；'' 会禁用 PHP 专有的转义机制（RFC 4180）
+$fields = str_getcsv($line, ',', '"', '');
 ```
 
-此外，`str_getcsv()` 对空字段可能返回 `null`。PHP 8.4 中 `trim(null)` 也会触发弃用警告，因此需要显式处理：
+对于空行，`str_getcsv()` 返回 `[null]`。自 PHP 8.1 起，向 `trim()` 传递 `null` 已被弃用，因此需要显式处理：
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);

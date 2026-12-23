@@ -151,7 +151,7 @@ private function resolveId(ServerRequestInterface $request): ?int
 
 ## PIN 校验（VULN-D）
 
-使用 `ctype_digit()`。正则表达式（`/^[0-9]+$/`）可能存在 ReDoS 风险，最坏情况为 O(n²)，而 `ctype_digit()` 是 O(n) 且安全：
+使用 `ctype_digit()`。它简单且严格：`/^[0-9]+$/` 中的 `$` 还会匹配末尾换行符之前的位置，而 `ctype_digit()` 会拒绝 `"1234\n"`：
 
 ```php
 private function validatePin(mixed $pin): ?string
@@ -165,7 +165,7 @@ private function validatePin(mixed $pin): ?string
         return 'pin must be between 4 and 8 digits.';
     }
 
-    if (!ctype_digit($pin)) { // O(n)，无 ReDoS
+    if (!ctype_digit($pin)) { // 仅限数字
         return 'pin must contain only digits.';
     }
 
