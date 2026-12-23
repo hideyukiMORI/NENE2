@@ -27,11 +27,11 @@ Die Antwort gibt die Anzahl der erstellten Items und die Items selbst zurück:
 
 ## 2. Route
 
-Die Bulk-Route **vor** der parametrisierten Einzelressourcen-Route registrieren, damit sie nicht von dieser verdeckt wird (siehe [add-custom-route.md](add-custom-route.md)):
+Die Bulk-Route und die parametrisierte Einzelressourcen-Route können in beliebiger Reihenfolge registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher verdeckt `/scores/{id}` nie `/scores/bulk` (siehe [add-custom-route.md](add-custom-route.md)):
 
 ```php
-$router->post('/scores/bulk', $this->bulkSubmit(...)); // statisch zuerst
-$router->post('/scores/{id}', $this->show(...));        // parametrisiert danach
+$router->post('/scores/bulk', $this->bulkSubmit(...)); // statisch: zuerst geprüft
+$router->post('/scores/{id}', $this->show(...));        // parametrisiert: danach geprüft
 ```
 
 ---

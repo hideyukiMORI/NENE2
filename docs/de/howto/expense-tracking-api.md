@@ -34,7 +34,7 @@ Indizes auf `date` und `category` unterstützen schnelles Filtern. `amount` in I
 | `PATCH` | `/expenses/{id}` | Teilaktualisierung |
 | `DELETE` | `/expenses/{id}` | Löschen |
 
-**Routen-Reihenfolge**: `/expenses/summary` muss **vor** `/expenses/{id}` registriert werden — sonst wird `summary` als `id`-Parameter erfasst.
+**Routen-Reihenfolge**: `/expenses/summary` und `/expenses/{id}` können in beliebiger Reihenfolge registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher wird `GET /expenses/summary` nie als `id`-Parameter erfasst.
 
 ## Datumsvalidierung — YYYY-MM-DD
 
@@ -125,7 +125,6 @@ Alle Filterparameter sind optional. Der Wert null bedeutet "kein Filter für die
 
 | Anti-Pattern | Risiko |
 |---|---|
-| `/expenses/{id}` vor `/expenses/summary` registrieren | `"summary"` wird als `id` interpretiert; Summary-Endpunkt nicht erreichbar |
 | `amount` als FLOAT speichern | Gleitkommagenauigkeit: `0.1 + 0.2 ≠ 0.3`; Integer-Cent verwenden |
 | Beliebigen Datums-String akzeptieren (ISO 8601 mit Zeit) | Inkonsistente Datumsvergleiche in WHERE-Klauseln |
 | Geschlossenes Kategorie-Enum | Neue Kategorien erfordern Schemamigration |

@@ -33,11 +33,11 @@ CREATE TABLE bookmarks (
 
 ## Reihenfolge der Routenregistrierung
 
-`/users/{userId}/bookmarks/count` muss **vor** `/users/{userId}/bookmarks/{itemId}` registriert werden, um zu verhindern, dass `count` als `{itemId}` interpretiert wird:
+`/users/{userId}/bookmarks/count` und `/users/{userId}/bookmarks/{itemId}` können in beliebiger Reihenfolge registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher wird `GET /users/1/bookmarks/count` nie als `{itemId}` interpretiert:
 
 ```php
 $router->get('/users/{userId}/bookmarks', $this->listBookmarks(...));
-$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // statisch vor dynamisch
+$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // weniger Parameter: vor {itemId} geprüft
 $router->get('/users/{userId}/bookmarks/{itemId}', $this->getBookmark(...));
 ```
 
@@ -107,7 +107,6 @@ Ein Aufruf von `/users/999/bookmarks` gibt 404 zurück, wenn Benutzer 999 nicht 
 | Kein `UNIQUE(user_id, item_id)` | Benutzer kann dasselbe Element mehrfach mit einem Lesezeichen versehen; verwirrende Duplikate |
 | Bei doppeltem Lesezeichen 200 zurückgeben | Client kann "hinzugefügt" nicht von "bereits vorhanden" unterscheiden; 409 verwenden |
 | `item_id` als String aus dem Body akzeptieren | JSON-Typkonfusion: `"5"` ≠ `5`; `is_int()` verwenden |
-| `/{itemId}` vor `/count` registrieren | `GET /users/1/bookmarks/count` wird zu `itemId = "count"` aufgelöst (falscher Handler) |
 | Keine Benutzer-Existenzprüfung | Nicht existierende userId gibt leere Liste statt 404 zurück |
 | Kein User-Scoping in Abfragen | Benutzer A sieht die Lesezeichen von Benutzer B (IDOR) |
 | Kein Standardwert für `collection` | Fehlendes `collection`-Feld führt zu Absturz oder `NULL` in der DB |

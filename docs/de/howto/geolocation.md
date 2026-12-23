@@ -76,14 +76,14 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## Reihenfolge der Routenregistrierung
 
-Feste Pfade **vor** Muster-Pfaden registrieren, damit `nearby`/`bbox` nicht als `{id}` geparst werden:
+Feste Pfade und Muster-Pfade können in beliebiger Reihenfolge registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher werden `GET /places/nearby` und `GET /places/bbox` nie als `{id}` geparst:
 
 ```php
-$router->get('/places/nearby', $this->handleNearby(...));  // fest — zuerst registrieren
-$router->get('/places/bbox',   $this->handleBbox(...));    // fest — zuerst registrieren
+$router->get('/places/nearby', $this->handleNearby(...));  // fest — zuerst geprüft
+$router->get('/places/bbox',   $this->handleBbox(...));    // fest — zuerst geprüft
 $router->get('/places',        $this->handleList(...));
 $router->post('/places',       $this->handleCreate(...));
-$router->get('/places/{id}',   $this->handleGet(...));     // Muster — zuletzt registrieren
+$router->get('/places/{id}',   $this->handleGet(...));     // Muster — zuletzt geprüft
 $router->delete('/places/{id}',$this->handleDelete(...));
 ```
 

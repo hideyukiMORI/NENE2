@@ -131,20 +131,16 @@ routeRegistrars: [
 
 Oder teilen Sie die Routen der Übersichtlichkeit halber auf mehrere Registrar-Funktionen auf, wenn die Routenliste lang wird.
 
-> **Reihenfolge der Routenregistrierung**: Der Router matcht in der **Registrierungsreihenfolge**.
-> Registrieren Sie **statische Routen immer vor parametrisierten**, wenn beide dasselbe Präfix teilen.
-> Wenn Sie zuerst `GET /items/{id}` und danach `GET /items/summary` registrieren, matcht eine Anfrage
-> an `/items/summary` die `{id}`-Route mit `id = "summary"` — das ergibt einen verwirrenden
-> domänenspezifischen 404 statt eines Routing-Fehlers.
+> **Reihenfolge der Routenregistrierung**: Der Router prüft Routen mit weniger Pfadparametern zuerst,
+> unabhängig von der Registrierungsreihenfolge. Auch wenn Sie zuerst `GET /items/{id}` und danach
+> `GET /items/summary` registrieren, erreicht eine Anfrage an `/items/summary` den `summary`-Handler.
+> Die Registrierungsreihenfolge zählt nur zwischen Routen mit gleich vielen Pfadparametern:
+> Die zuerst registrierte gewinnt.
 >
 > ```php
-> // FALSCH — /items/summary matcht {id} mit id="summary"
+> // Funktioniert in beiden Reihenfolgen — /items/summary hat keine Parameter und wird daher zuerst geprüft
 > $router->get('/items/{id}',    $this->show(...));
-> $router->get('/items/summary', $this->summary(...)); // wird nie erreicht
->
-> // RICHTIG — statisches Segment zuerst gematcht
 > $router->get('/items/summary', $this->summary(...));
-> $router->get('/items/{id}',    $this->show(...));
 > ```
 
 ---

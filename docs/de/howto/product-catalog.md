@@ -1,4 +1,4 @@
-# How-to: Produktkatalog-API (ATK-01 bis ATK-12)
+# How-to: Produktkatalog-API (ATK-01 bis ATK-10)
 
 Diese Anleitung demonstriert eine Produktkatalog-API mit Schreiboperationen nur für Admins, Stichwortsuche und Soft Delete — und deckt die Cracker-Angriffsvektoren ATK-01 bis ATK-10 ab.
 

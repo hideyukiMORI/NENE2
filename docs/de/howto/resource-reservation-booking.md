@@ -223,7 +223,7 @@ Admins erhalten `user_id` in der Antwort; die Endpunkte für Benutzer geben `use
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Überlappungsprüfung: geschlossene Intervalle | Angrenzende Slots (Ende von A = Start von B) werden fälschlicherweise als überlappend abgelehnt |
+| Überlappungsprüfung: `new.starts_at <= existing.ends_at AND new.ends_at >= existing.starts_at` (geschlossene Intervalle) | Angrenzende Slots (Ende von A = Start von B) werden fälschlicherweise als überlappend abgelehnt |
 | `user_id` in öffentlichen Buchungsantworten zurückgeben | Gibt preis, wem welche Buchung gehört, und ermöglicht so Benutzer-Enumeration |
 | 404 bei Stornierung durch den falschen Benutzer zurückgeben | Verbirgt die fehlende Eigentümerschaft vor dem Client; 403 verwenden, um sie anzuzeigen |
 | `starts_at >= ends_at` akzeptieren | Buchungen mit einer Dauer von 0 oder mit negativer Dauer verfälschen Verfügbarkeitsberechnungen |

@@ -75,7 +75,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 ## Events empfangen
 
 ```php
-// Absender (z. B. Stripe) berechnet:
+// Absender (z. B. GitHub) berechnet:
 $sig = 'sha256=' . hash_hmac('sha256', $rawBody, $sharedSecret);
 
 POST /sources/1/receive

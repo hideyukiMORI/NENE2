@@ -16,8 +16,9 @@ Die Suche verwendet `MATCH`; die Ergebnisse werden über `fts.rank` nach Relevan
 | `GET`   | `/posts`         | Alle Beiträge auflisten                 |
 | `GET`   | `/posts/search`  | Volltextsuche (`?q=`)                   |
 
-> **Routenreihenfolge**: `/posts/search` muss **vor** `/posts/{id}` registriert werden,
-> damit das literale Segment `search` nicht als Pfadparameter erfasst wird.
+> **Routenreihenfolge**: `/posts/search` und `/posts/{id}` können in beliebiger Reihenfolge
+> registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher erreicht
+> `GET /posts/search` immer den eigenen Handler.
 
 ---
 

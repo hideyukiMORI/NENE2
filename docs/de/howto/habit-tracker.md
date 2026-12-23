@@ -173,7 +173,7 @@ CREATE TABLE completions (
 );
 ```
 
-`ON DELETE CASCADE` stellt sicher, dass Abschlüsse entfernt werden, wenn das übergeordnete Habit gelöscht wird. Fremdschlüssel-Durchsetzung mit `PRAGMA foreign_keys = ON` bei SQLite aktivieren.
+`ON DELETE CASCADE` stellt sicher, dass Abschlüsse entfernt werden, wenn das übergeordnete Habit gelöscht wird. Fremdschlüssel-Durchsetzung mit `PRAGMA foreign_keys = ON` bei SQLite aktivieren (`PdoConnectionFactory` erledigt das automatisch).
 
 ---
 

@@ -30,7 +30,7 @@ Der Typ `REAL` speichert IEEE-754-Double-Precision-Floats. Es gibt keine Koordin
 | `GET` | `/places/nearby` | Orte im Radius finden |
 | `GET` | `/places/bbox` | Orte in Bounding-Box finden |
 
-Statische Pfade (`/places/nearby`, `/places/bbox`) werden **vor** dem dynamischen Pfad `/places/{id}` registriert, damit `nearby` und `bbox` nicht als `{id}` erfasst werden.
+Statische Pfade (`/places/nearby`, `/places/bbox`) und der dynamische Pfad `/places/{id}` können in beliebiger Reihenfolge registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher werden `GET /places/nearby` und `GET /places/bbox` nie als `{id}` erfasst.
 
 ## Koordinatenvalidierung
 
@@ -260,6 +260,5 @@ Invertierte Bounding-Boxes (min > max) werden abgelehnt. Eine invertierte Bbox w
 | Kein Limit für den Radius | `radius_km=999999999` löst einen Full-Table-Scan aus; DoS durch teure Bounding-Box-Abfrage |
 | Bounding-Box-Vorfilter überspringen | Haversine wird für alle Zeilen berechnet; O(n) bei jeder Nearby-Abfrage |
 | Invertierte Bounding-Box erlauben | `min_lat > max_lat` gibt stillschweigend leere Ergebnisse zurück oder verursacht unerwartetes Verhalten |
-| `/{id}` vor `/nearby` und `/bbox` registrieren | `GET /places/nearby` wird von `{id}` erfasst → 404 oder falscher Handler |
 | Koordinaten als TEXT speichern | Bounding-Box-SQL `BETWEEN` erfordert numerischen Vergleich; TEXT-Vergleich ist lexikografisch |
 | `cos(deg2rad($lat))` ohne `max(..., 0.001)` | Division durch Null an den Polen (lat = ±90) |

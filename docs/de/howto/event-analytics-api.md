@@ -22,8 +22,8 @@ Schwachstellenbewertung des Designs ohne Authentifizierung.
 | `GET`  | `/stats/per-type`      | Event-Anzahl nach Event-Typ gruppiert |
 | `GET`  | `/stats/unique-users`  | Anzahl eindeutiger Benutzer nach Tag gruppiert |
 
-> **Statische Routen vor parametrisierten**: `/events/by-property` wird vor
-> `/events/{id}` registriert, damit der Router den Literalpfad korrekt dispatcht.
+> **Statische Routen vor parametrisierten**: Der Router prüft `/events/by-property` unabhängig von der
+> Registrierungsreihenfolge vor `/events/{id}` und dispatcht den Literalpfad daher korrekt.
 
 ---
 

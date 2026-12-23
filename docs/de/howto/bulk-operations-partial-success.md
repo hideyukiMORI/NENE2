@@ -18,7 +18,7 @@ HTTP 207 Multi-Status wird zurückgegeben, wenn mindestens ein Element fehlschl�
 | `POST`   | `/items/bulk` | Mehrere Elemente auf einmal erstellen (Teilerfolg) |
 | `DELETE` | `/items/bulk` | Mehrere Elemente auf einmal anhand ihrer ID löschen (Teilerfolg) |
 
-> **Routenreihenfolge**: `/items/bulk` muss vor `/items/{id}` registriert werden, damit das literale Segment `bulk` nicht als Pfadparameter interpretiert wird.
+> **Routenreihenfolge**: `/items/bulk` und `/items/{id}` können in beliebiger Reihenfolge registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher erreichen `POST /items/bulk` und `DELETE /items/bulk` immer ihre eigenen Handler.
 
 ---
 

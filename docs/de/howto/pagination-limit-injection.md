@@ -59,7 +59,7 @@ GET /articles/by-author?author_id=2&limit=10
 
 ## Limit-Validierung — `ctype_digit`-Muster
 
-`ctype_digit()` für O(n)-Validierung verwenden — immun gegen ReDoS, anders als Regex `^\d+$`:
+`ctype_digit()` für O(n)-Validierung verwenden — anders als die Regex `^\d+$`, deren `$` auch vor einem abschließenden Zeilenumbruch matcht, lehnt die Funktion `"10\n"` ab:
 
 ```php
 /**
@@ -137,7 +137,7 @@ Eine riesige Seitennummer hinter der letzten Seite ist weiterhin gültig — sie
 | Anti-Pattern | Risiko |
 |---|---|
 | `(int) $raw` ohne `ctype_digit` | `-1`, `1.5`, `" 10"` werden alle stillschweigend zu Integern gecastet |
-| Regex `/^\d+$/` für Integer-Validierung | Katastrophales Backtracking (ReDoS) bei langen gemischten Eingaben |
+| Regex `/^\d+$/` für Integer-Validierung | `$` matcht auch vor einem abschließenden Zeilenumbruch, daher wird `"10\n"` akzeptiert |
 | Keine MAX_LIMIT-Obergrenze | `limit=999999` dumpt die gesamte Tabelle in einer Anfrage |
 | `page=0` erlauben | `OFFSET = (0-1)*limit = -limit` macht die SQL-Abfrage ungültig oder verursacht einen Fehler |
 | Nur strlen-Überlauf-Schutz | `"1.5"` hat 3 Zeichen — kurz genug, um die Prüfung zu bestehen, aber kein gültiger Integer |

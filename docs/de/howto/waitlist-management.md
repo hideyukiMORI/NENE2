@@ -146,12 +146,12 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 ## Reihenfolge der Routenregistrierung
 
-`GET /waitlist/me` muss **vor** `GET /waitlist` registriert werden.
-Andernfalls wird `me` möglicherweise als `{id}` erfasst:
+Die Registrierungsreihenfolge spielt hier keine Rolle: Der Router prüft Routen mit weniger Pfadparametern immer zuerst,
+daher kann `/waitlist/me` nie von einer `{id}`-Route erfasst werden:
 
 ```php
 $this->router->post('/waitlist',            $this->handleJoin(...));
-$this->router->get('/waitlist/me',          $this->handleMe(...));      // vor /waitlist registrieren
+$this->router->get('/waitlist/me',          $this->handleMe(...));
 $this->router->delete('/waitlist/me',       $this->handleLeave(...));
 $this->router->get('/waitlist',             $this->handleAdminList(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
@@ -182,7 +182,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | Bedrohung | Gegenmaßnahme |
 |-----------|---------------|
 | IDOR | `/waitlist/me` nur für sich selbst, keine `user_id` in der Antwort |
-| Admin-Schlüssel-Abhören | `hash_equals()` für zeitkonstanten Vergleich |
+| Timing-Angriff auf den Admin-Schlüssel | `hash_equals()` für zeitkonstanten Vergleich |
 | Integer-Überlauf | `strlen > 18`-Guard |
 | Doppelter Beitritt | `UNIQUE(user_id)`-Constraint → 409 |
 | Ungültige Zustandsübergänge | `isTerminal()` verhindert Änderungen nach Erreichen eines terminalen Zustands |
