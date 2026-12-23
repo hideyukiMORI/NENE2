@@ -4,7 +4,7 @@
 
 ## 核心组件
 
-- **端点注册表**：每个订阅者存储 URL、事件过滤器和经过哈希的密钥。
+- **端点注册表**：每个订阅者存储 URL、事件过滤器和经过加密的密钥。
 - **投递队列**：每个（端点，事件）组合对应一条记录，跟踪尝试次数和状态。
 - **签名器**：生成接收方可以验证的 HMAC-SHA256 签名。
 - **URL 校验器**：在存储端点之前阻断 SSRF 目标。
@@ -16,7 +16,7 @@ CREATE TABLE webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,       -- 原始 secret 的 SHA-256；原始 secret 从不存储
+    secret_encrypted TEXT NOT NULL,     -- 原始 secret，使用保存在 DB 之外的密钥加密
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-只存储密钥的 SHA-256 哈希。原始密钥从不持久化——如果数据库被攻破，哈希无法被还原以伪造签名（随机 32 字节密钥的 SHA-256 哈希实际上无法被逆推）。
+密钥加密存储，绝不以明文存储。之所以加密而不是哈希，是因为每次投递的签名都需要原始值，而哈希无法还原为原始值。请将加密密钥保存在数据库之外（环境变量或密钥管理服务），这样攻击者仅凭数据库转储无法伪造签名。
 
 ## 签名格式
 
@@ -95,14 +95,14 @@ IPv6：`::1`、`fc00::/7`（ULA）、`fe80::/10`（链路本地）。
 
 ## 响应过滤——永远不暴露密钥
 
-`WebhookEndpoint` 的 `toArray()` 方法必须省略 `secret` 和 `secret_hash`：
+`WebhookEndpoint` 的 `toArray()` 方法必须省略 `secret` 和 `secret_encrypted`：
 
 ```php
 public function toArray(): array
 {
     return [
         'id', 'url', 'event_type', 'max_retries', 'active', 'created_at',
-        // secret_hash 有意缺失
+        // secret_encrypted 有意缺失
     ];
 }
 ```
@@ -141,8 +141,8 @@ SELECT * FROM webhook_endpoints WHERE event_type = ? AND active = 1
 
 ## 设计决策
 
-**为什么存储 `secret_hash` 而不是原始密钥？**
-如果 DB 被攻破，攻击者无法提取密钥来伪造发送给接收方的 webhook 签名。原始密钥在创建时一次性返回，必须由调用者安全存储。
+**为什么存储 `secret_encrypted` 而不是明文密钥？又为什么不用哈希？**
+如果只有 DB 被攻破，攻击者无法读取密钥来伪造发送给接收方的 webhook 签名，因为加密密钥保存在别处。单就静态存储而言，哈希会更安全，但哈希无法用于签名：每次投递都需要原始值。原始密钥在创建时一次性返回，必须由调用者安全存储。
 
 **为什么在签名中包含时间戳？**
 没有时间戳的签名可以无限期重放。在 HMAC 中包含 `{timestamp}.{body}` 意味着拦截到 webhook 的攻击者无法在事后重新发送它——接收方可以拒绝 ±5 分钟窗口之外的时间戳。

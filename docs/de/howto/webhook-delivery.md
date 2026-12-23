@@ -4,7 +4,7 @@ Ausgehende Webhooks benachrichtigen Drittsysteme, wenn Ereignisse in der Anwendu
 
 ## Kernkomponenten
 
-- **Endpunkt-Registry**: speichert URL, Event-Filter und ein gehashtes Secret pro Subscriber.
+- **Endpunkt-Registry**: speichert URL, Event-Filter und ein verschlüsseltes Secret pro Subscriber.
 - **Delivery-Queue**: ein Datensatz pro (Endpunkt, Event)-Paar, verfolgt Versuchsanzahl und Status.
 - **Signer**: generiert HMAC-SHA256-Signaturen, die der Empfänger verifizieren kann.
 - **URL-Validator**: blockiert SSRF-Ziele vor der Speicherung von Endpunkten.
@@ -16,7 +16,7 @@ CREATE TABLE webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,       -- SHA-256 des rohen Secrets; rohes Secret wird nie gespeichert
+    secret_encrypted TEXT NOT NULL,     -- rohes Secret, verschlüsselt mit einem Schlüssel außerhalb der DB
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-Nur der SHA-256-Hash des Secrets wird gespeichert. Das rohe Secret wird nie persistiert — wenn die Datenbank kompromittiert wird, kann ein Angreifer mit den Hashes keine Signaturen fälschen, weil sich der SHA-256-Hash eines zufälligen 32-Byte-Secrets praktisch nicht umkehren lässt.
+Das Secret wird verschlüsselt gespeichert, niemals im Klartext. Es wird verschlüsselt statt gehasht, weil zum Signieren jeder Zustellung der Rohwert benötigt wird und sich ein Hash nicht in ihn zurückverwandeln lässt. Der Verschlüsselungsschlüssel gehört an einen Ort außerhalb der Datenbank (Umgebungsvariable oder Secrets-Manager), damit ein Angreifer allein mit einem Datenbank-Dump keine Signaturen fälschen kann.
 
 ## Signaturformat
 
@@ -95,14 +95,14 @@ IPv6: `::1`, `fc00::/7` (ULA), `fe80::/10` (link-local).
 
 ## Antwortfilterung — Secrets niemals preisgeben
 
-Die `toArray()`-Methode von `WebhookEndpoint` muss sowohl `secret` als auch `secret_hash` weglassen:
+Die `toArray()`-Methode von `WebhookEndpoint` muss sowohl `secret` als auch `secret_encrypted` weglassen:
 
 ```php
 public function toArray(): array
 {
     return [
         'id', 'url', 'event_type', 'max_retries', 'active', 'created_at',
-        // secret_hash absichtlich weggelassen
+        // secret_encrypted absichtlich weggelassen
     ];
 }
 ```
@@ -141,8 +141,8 @@ Das gibt Subscribern eine Möglichkeit, die Zustellung zu pausieren, ohne ihre R
 
 ## Designentscheidungen
 
-**Warum `secret_hash` statt des rohen Secrets speichern?**
-Wenn die DB kompromittiert wird, kann der Angreifer die Secrets nicht extrahieren und damit keine Signaturen für an Empfänger gesendete Webhooks fälschen. Das rohe Secret wird einmalig bei der Erstellung zurückgegeben und muss vom Aufrufer sicher gespeichert werden.
+**Warum `secret_encrypted` statt des Secrets im Klartext speichern — und warum keinen Hash?**
+Wenn nur die DB kompromittiert wird, kann der Angreifer die Secrets nicht lesen und damit keine Signaturen für an Empfänger gesendete Webhooks fälschen, weil der Schlüssel an anderer Stelle aufbewahrt wird. Ein Hash wäre im Ruhezustand noch sicherer, kann aber nicht signieren: Jede Zustellung benötigt den Rohwert. Das rohe Secret wird einmalig bei der Erstellung zurückgegeben und muss vom Aufrufer sicher gespeichert werden.
 
 **Warum den Zeitstempel in die Signatur einbeziehen?**
 Signaturen ohne Zeitstempel sind unbegrenzt wiederholbar. Da `{timestamp}.{body}` in den HMAC eingeht, kann ein Angreifer, der einen Webhook abfängt, ihn später nicht erneut senden — Empfänger können Zeitstempel außerhalb eines ±5-Minuten-Fensters ablehnen.

@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,   -- 原始 secret 的 SHA-256 哈希
+    secret_encrypted TEXT NOT NULL, -- 原始 secret，使用保存在 DB 之外的密钥加密
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` 存储原始密钥的 SHA-256 哈希——从不存储密钥本身。`active` 标志允许软禁用端点而不删除投递历史。
+`secret_encrypted` 存储加密后的原始密钥，绝不以明文存储。之所以加密而不是哈希，是因为每次投递的签名都需要原始值，而哈希无法还原为原始值。`active` 标志允许软禁用端点而不删除投递历史。
 
 ## SSRF 防护——UrlValidator
 
@@ -106,32 +106,52 @@ final class WebhookSigner
         $mac     = hash_hmac('sha256', $payload, $rawSecret);
         return 'sha256=' . $mac;
     }
-
-    public function hashSecret(string $rawSecret): string
-    {
-        return hash('sha256', $rawSecret);
-    }
 }
 ```
 
 签名格式 `sha256=<hex>` 与 GitHub webhooks 使用的模式相同。**时间戳包含在签名内容中**（`timestamp.body`）——这使接收方能够防止重放攻击：如果接收方拒绝旧的时间戳，在时间 T 捕获的签名就无法在时间 T+1h 被重放。
 
-## 密钥存储——只存哈希，绝不存明文
+## 密钥存储——加密存储，绝不存明文
 
 ```php
+final class SecretVault
+{
+    // $key：来自环境变量或密钥管理服务的 32 个随机字节——绝不来自 DB
+    public function __construct(private readonly string $key) {}
+
+    public function encrypt(string $rawSecret): string
+    {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        return base64_encode($nonce . sodium_crypto_secretbox($rawSecret, $nonce, $this->key));
+    }
+
+    public function decrypt(string $stored): string
+    {
+        $raw   = (string) base64_decode($stored, true);
+        $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $plain = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $nonce, $this->key);
+        if ($plain === false) {
+            throw new \RuntimeException('Webhook secret could not be decrypted.');
+        }
+        return $plain;
+    }
+}
+
 // 创建端点时：
-$secretHash = $this->signer->hashSecret($rawSecret);
-$this->repo->createEndpoint($url, $eventType, $secretHash, $maxRetries);
+$this->repo->createEndpoint($url, $eventType, $this->vault->encrypt($rawSecret), $maxRetries);
+
+// 每次投递时：解密、签名，然后让原始值离开作用域
+$signature = $this->signer->sign($this->vault->decrypt($endpoint['secret_encrypted']), $body, $timestamp);
 
 // 仅一次将原始 secret 返回给调用者：
 return $this->json->create([
     'id'     => $endpointId,
     'secret' => $rawSecret,  // 仅在创建时显示
-    // 存储为：secret_hash = SHA-256($rawSecret)
+    // 存储为：secret_encrypted = encrypt($rawSecret)
 ]);
 ```
 
-原始密钥仅在创建时**一次性**返回给调用者。后续的 `GET /endpoints/{id}` 响应绝不包含 `secret` 或 `secret_hash`。
+原始密钥仅在创建时**一次性**返回给调用者。后续的 `GET /endpoints/{id}` 响应绝不包含 `secret` 或 `secret_encrypted`。FT308 原型只存储哈希，并在每次分发调用时接收原始密钥；本指南则改为加密存储密钥，使服务器能够自行为投递签名。
 
 ```php
 // GET 端点响应——不包含 secret
@@ -142,7 +162,7 @@ return $this->json->create([
     'active'     => (bool) $endpoint['active'],
     'max_retries'=> (int) $endpoint['max_retries'],
     'created_at' => $endpoint['created_at'],
-    // 'secret_hash' 有意省略
+    // 'secret_encrypted' 有意省略
 ]);
 ```
 
@@ -231,7 +251,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 ### ATK-09 — 通过 GET 端点泄露密钥 🚫 BLOCKED
 
 **攻击**：`GET /endpoints/{id}` 以获取存储的密钥。
-**结果**：BLOCKED——GET 响应完全省略 `secret` 和 `secret_hash` 字段。
+**结果**：BLOCKED——GET 响应完全省略 `secret` 和 `secret_encrypted` 字段。
 
 ---
 
@@ -274,7 +294,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 | ATK-12 | 伪造签名 | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator 阻断上文测试的所有 SSRF 向量。时间戳绑定的 HMAC 使接收方能够拒绝重放。密钥以哈希存储，创建后不再返回。
+UrlValidator 阻断上文测试的所有 SSRF 向量。时间戳绑定的 HMAC 使接收方能够拒绝重放。密钥加密存储，创建后不再返回。
 
 ---
 
@@ -282,7 +302,8 @@ UrlValidator 阻断上文测试的所有 SSRF 向量。时间戳绑定的 HMAC �
 
 | 反模式 | 风险 |
 |---|---|
-| 在 DB 中存储原始 webhook 密钥 | DB 泄露会暴露所有密钥；SHA-256 哈希是单向的 |
+| 以明文存储 webhook 密钥 | DB 泄露会暴露所有密钥；应使用保存在 DB 之外的加密密钥对其加密 |
+| 只存储 webhook 密钥的哈希 | 签名需要原始值；哈希无法得出原始值 |
 | 在 GET 响应中返回密钥 | 任何管理 API 泄露都会暴露所有 webhook 密钥 |
 | 仅对请求体计算 HMAC（无时间戳） | 重放攻击：捕获的签名可以无限期重用 |
 | 允许 `http://` webhook URL | Webhook 载荷在传输中被窃听 |

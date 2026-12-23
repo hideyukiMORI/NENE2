@@ -4,7 +4,7 @@
 
 ## コアコンポーネント
 
-- **エンドポイントレジストリ**: サブスクライバーごとに URL、イベントフィルター、ハッシュ化されたシークレットを保存する。
+- **エンドポイントレジストリ**: サブスクライバーごとに URL、イベントフィルター、暗号化されたシークレットを保存する。
 - **配信キュー**:（エンドポイント、イベント）ペアごとに 1 レコードを持ち、試行回数とステータスを追跡する。
 - **署名コンポーネント**: 受信者が検証できる HMAC-SHA256 署名を生成する。
 - **URL バリデーター**: エンドポイントを保存する前に SSRF ターゲットをブロックする。
@@ -16,7 +16,7 @@ CREATE TABLE webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,       -- 生のシークレットの SHA-256。生のシークレットは保存しない
+    secret_encrypted TEXT NOT NULL,     -- 生のシークレット。DB の外に置いた鍵で暗号化して保存
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -37,7 +37,7 @@ CREATE TABLE webhook_deliveries (
 );
 ```
 
-シークレットの SHA-256 ハッシュのみが保存されます。生のシークレットは永続化されません — DB が侵害されても、ハッシュを逆算して署名を偽造することはできません（ランダムな 32 バイトシークレットの SHA-256 ハッシュを逆算することは事実上不可能です）。
+シークレットは暗号化して保存し、平文では絶対に保存しません。ハッシュ化ではなく暗号化するのは、配信ごとの署名に生の値が必要で、ハッシュからは元の値に戻せないためです。暗号化の鍵はデータベースの外（環境変数またはシークレットマネージャー）に置いてください。そうすれば、データベースのダンプだけを入手した攻撃者は署名を偽造できません。
 
 ## 署名形式
 
@@ -95,14 +95,14 @@ IPv6: `::1`、`fc00::/7`（ULA）、`fe80::/10`（リンクローカル）。
 
 ## レスポンスフィルタリング — シークレットを絶対に露出しない
 
-`WebhookEndpoint` の `toArray()` メソッドは `secret` と `secret_hash` の両方を省略する必要があります:
+`WebhookEndpoint` の `toArray()` メソッドは `secret` と `secret_encrypted` の両方を省略する必要があります:
 
 ```php
 public function toArray(): array
 {
     return [
         'id', 'url', 'event_type', 'max_retries', 'active', 'created_at',
-        // secret_hash は意図的に除外
+        // secret_encrypted は意図的に除外
     ];
 }
 ```
@@ -141,8 +141,8 @@ SELECT * FROM webhook_endpoints WHERE event_type = ? AND active = 1
 
 ## 設計上の決定
 
-**なぜ生のシークレットではなく `secret_hash` を保存するのか?**
-DB が侵害されても、攻撃者はシークレットを取り出せないため、受信者に送られる Webhook の署名を偽造できません。生のシークレットは作成時に 1 回だけ返され、呼び出し元が安全に保管する必要があります。
+**なぜ平文のシークレットではなく `secret_encrypted` を保存するのか? なぜハッシュではないのか?**
+侵害されたのが DB だけであれば、鍵は別の場所にあるため、攻撃者はシークレットを読み取れず、受信者に送られる Webhook の署名を偽造できません。保存時の安全性だけを見ればハッシュのほうが高いものの、ハッシュでは署名できません。配信のたびに生の値が必要です。生のシークレットは作成時に 1 回だけ返され、呼び出し元が安全に保管する必要があります。
 
 **なぜ署名にタイムスタンプを含めるのか?**
 タイムスタンプのない署名は無期限に再生可能です。HMAC に `{timestamp}.{body}` を含めると、Webhook を傍受した攻撃者は後から再送できなくなります — 受信者が ±5 分の範囲外のタイムスタンプを拒否できるためです。

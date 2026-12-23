@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,   -- 生のシークレットの SHA-256 ハッシュ
+    secret_encrypted TEXT NOT NULL, -- 生のシークレット。DB の外に置いた鍵で暗号化して保存
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 ```
 
-`secret_hash` は生のシークレットの SHA-256 ハッシュを保存します — シークレット自体は保存しません。`active` フラグを使うと、配信履歴を削除せずにエンドポイントを無効化できます。
+`secret_encrypted` は生のシークレットを暗号化して保存します。平文では絶対に保存しません。ハッシュ化ではなく暗号化するのは、配信ごとの署名に生の値が必要で、ハッシュからは元の値に戻せないためです。`active` フラグを使うと、配信履歴を削除せずにエンドポイントを無効化できます。
 
 ## SSRF 防止 — UrlValidator
 
@@ -106,32 +106,52 @@ final class WebhookSigner
         $mac     = hash_hmac('sha256', $payload, $rawSecret);
         return 'sha256=' . $mac;
     }
-
-    public function hashSecret(string $rawSecret): string
-    {
-        return hash('sha256', $rawSecret);
-    }
 }
 ```
 
 署名フォーマット `sha256=<hex>` は GitHub Webhook で使用されているのと同じパターンです。**タイムスタンプは署名対象に含まれています**（`timestamp.body`）— これにより受信側はリプレイ攻撃を防げます: 受信側が古いタイムスタンプを拒否すれば、時刻 T にキャプチャされた署名を時刻 T+1h にリプレイすることはできません。
 
-## シークレットの保存 — ハッシュ、平文は絶対に保存しない
+## シークレットの保存 — 暗号化する、平文は絶対に保存しない
 
 ```php
+final class SecretVault
+{
+    // $key: 環境変数またはシークレットマネージャーから取得した 32 バイトの乱数 — DB からは絶対に取得しない
+    public function __construct(private readonly string $key) {}
+
+    public function encrypt(string $rawSecret): string
+    {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        return base64_encode($nonce . sodium_crypto_secretbox($rawSecret, $nonce, $this->key));
+    }
+
+    public function decrypt(string $stored): string
+    {
+        $raw   = (string) base64_decode($stored, true);
+        $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $plain = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $nonce, $this->key);
+        if ($plain === false) {
+            throw new \RuntimeException('Webhook secret could not be decrypted.');
+        }
+        return $plain;
+    }
+}
+
 // エンドポイント作成時:
-$secretHash = $this->signer->hashSecret($rawSecret);
-$this->repo->createEndpoint($url, $eventType, $secretHash, $maxRetries);
+$this->repo->createEndpoint($url, $eventType, $this->vault->encrypt($rawSecret), $maxRetries);
+
+// 配信のたびに: 復号して署名し、生の値はスコープの外に出して破棄
+$signature = $this->signer->sign($this->vault->decrypt($endpoint['secret_encrypted']), $body, $timestamp);
 
 // 生のシークレットを呼び出し元に 1 回だけ返す:
 return $this->json->create([
     'id'     => $endpointId,
     'secret' => $rawSecret,  // 作成時のみ表示
-    // 保存: secret_hash = SHA-256($rawSecret)
+    // 保存: secret_encrypted = encrypt($rawSecret)
 ]);
 ```
 
-生のシークレットは作成時に**1 回だけ**呼び出し元に返されます。それ以降の `GET /endpoints/{id}` レスポンスには `secret` も `secret_hash` も含まれません。
+生のシークレットは作成時に**1 回だけ**呼び出し元に返されます。それ以降の `GET /endpoints/{id}` レスポンスには `secret` も `secret_encrypted` も含まれません。FT308 のプロトタイプはハッシュだけを保存し、ディスパッチを呼び出すたびに生のシークレットを受け取ります。このガイドでは、サーバーが単独で配信に署名できるように、シークレットを暗号化して保存します。
 
 ```php
 // GET エンドポイントレスポンス — シークレットは含まない
@@ -142,7 +162,7 @@ return $this->json->create([
     'active'     => (bool) $endpoint['active'],
     'max_retries'=> (int) $endpoint['max_retries'],
     'created_at' => $endpoint['created_at'],
-    // 'secret_hash' は意図的に省略
+    // 'secret_encrypted' は意図的に省略
 ]);
 ```
 
@@ -231,7 +251,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 ### ATK-09 — GET エンドポイント経由のシークレット漏洩 🚫 BLOCKED
 
 **攻撃**: `GET /endpoints/{id}` で保存されたシークレットを取得する。
-**結果**: BLOCKED — GET レスポンスは `secret` と `secret_hash` フィールドを完全に省略する。
+**結果**: BLOCKED — GET レスポンスは `secret` と `secret_encrypted` フィールドを完全に省略する。
 
 ---
 
@@ -274,7 +294,7 @@ $endpoints = $this->repo->findActiveEndpointsByType($eventType);
 | ATK-12 | 署名偽造 | 🚫 BLOCKED |
 
 **12 BLOCKED、0 EXPOSED**
-UrlValidator が、上記でテストしたすべての SSRF ベクターをブロックします。タイムスタンプを署名対象に含む HMAC により、受信側はリプレイを拒否できます。シークレットはハッシュとして保存され、作成後は返されません。
+UrlValidator が、上記でテストしたすべての SSRF ベクターをブロックします。タイムスタンプを署名対象に含む HMAC により、受信側はリプレイを拒否できます。シークレットは暗号化して保存され、作成後は返されません。
 
 ---
 
@@ -282,7 +302,8 @@ UrlValidator が、上記でテストしたすべての SSRF ベクターをブ�
 
 | アンチパターン | リスク |
 |---|---|
-| 生の Webhook シークレットを DB に保存する | DB 侵害ですべてのシークレットが露出する。SHA-256 ハッシュは一方向 |
+| Webhook シークレットを平文で保存する | DB 侵害ですべてのシークレットが露出する。DB の外に置いた鍵で暗号化する |
+| Webhook シークレットのハッシュだけを保存する | 署名には生の値が必要で、ハッシュからは作れない |
 | GET レスポンスでシークレットを返す | 管理者 API の漏洩ですべての Webhook シークレットが露出する |
 | ボディのみの HMAC（タイムスタンプなし） | リプレイ攻撃: キャプチャされた署名が無期限に再利用される |
 | `http://` Webhook URL を許可する | Webhook ペイロードの通信傍受 |
