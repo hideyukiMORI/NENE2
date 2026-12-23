@@ -186,7 +186,7 @@ private function serialize(WatchEntry $entry): array
 }
 ```
 
-`->value` sur un enum backed retourne la chaîne associée au cas (ex: `'want-to-watch'`). Sérialiser les enums de cette façon plutôt qu'en appelant `->name` — le nom est l'identifiant PHP (`WantToWatch`), pas la valeur du contrat API.
+`->value` sur un enum backed retourne la chaîne associée au cas (ex. `'want-to-watch'`). Sérialiser les enums de cette façon plutôt qu'en appelant `->name` — le nom est l'identifiant PHP (`WantToWatch`), pas la valeur du contrat API.
 
 ---
 

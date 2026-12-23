@@ -8,7 +8,7 @@ related: [content-reporting, comment-thread]
 
 # Content Report & Moderation
 
-Implementation guide for a content (article) reporting and moderation system.
+An implementation guide to a content (article) reporting and moderation system.
 It covers RBAC (role-based access control), IDOR prevention, idempotent reports, and one-way status transitions.
 
 ## Overview
@@ -24,7 +24,7 @@ It covers RBAC (role-based access control), IDOR prevention, idempotent reports,
 |---|---|---|
 | `POST` | `/reports` | Report an article (idempotent) |
 | `GET` | `/reports` | List reports (moderators only) |
-| `GET` | `/reports/{id}` | Get a report (your own report or moderator) |
+| `GET` | `/reports/{id}` | Get a report (its reporter or a moderator only) |
 | `PUT` | `/reports/{id}/resolve` | Resolve a report (moderators only) |
 | `PUT` | `/reports/{id}/dismiss` | Dismiss a report (moderators only) |
 
@@ -59,7 +59,7 @@ CREATE TABLE reports (
 );
 ```
 
-`UNIQUE (reporter_id, article_id)` is the foundation of the idempotent add.
+`UNIQUE (reporter_id, article_id)` is the foundation of idempotent reporting.
 The `CHECK` constraints guarantee valid statuses and report reasons at the DB layer.
 
 ## Idempotent Reporting
@@ -100,7 +100,7 @@ if (!$isModerator && !$isReporter) {
 }
 ```
 
-`GET /reports/{id}` is accessible only to the report's own reporter or a moderator.
+`GET /reports/{id}` is accessible only to the user who filed the report or to a moderator.
 `reporter_id` is never taken from the request body; it is always set from the `X-User-Id` header.
 
 ## Status Transitions (One-Way)
@@ -115,7 +115,7 @@ if ($report['status'] !== 'pending') {
 ```
 
 Once a report has moved to `resolved` or `dismissed`, it cannot be acted on again.
-The DB `CHECK` constraint backs up any validation missed in the application layer.
+The DB `CHECK` constraint is a safety net for invalid values that the application layer misses.
 
 ## Reading Path Parameters
 

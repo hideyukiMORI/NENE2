@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE INDEX IF NOT EXISTS idx_posts_id ON posts(id DESC);
 ```
 
-Ein absteigender Index auf `id` unterstützt `ORDER BY id DESC` effizient. SQLites `INTEGER PRIMARY KEY` ist bereits ein Alias für `rowid`, daher bedient bereits der Primärschlüssel allein diese Bereichsabfragen, und der explizite Index bringt kaum zusätzlichen Nutzen.
+Ein absteigender Index auf `id` unterstützt `ORDER BY id DESC` effizient. SQLites `INTEGER PRIMARY KEY` ist bereits ein Alias für `rowid`, daher bedient der Primärschlüssel allein diese Bereichsabfragen, und der explizite Index bringt kaum zusätzlichen Nutzen.
 
 ---
 

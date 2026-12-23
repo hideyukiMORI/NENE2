@@ -143,7 +143,7 @@ Les boîtes englobantes inversées (min > max) sont rejetées. Une bbox inversé
 
 ---
 
-## Évaluation ATK — Test d'attaque cracker
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
 ### ATK-01 — Injection SQL dans le champ name 🚫 BLOCKED
 

@@ -149,7 +149,7 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 
 ---
 
-## Vulnerability Assessment
+## Schwachstellenbewertung
 
 ### V-01 — IDOR: Nicht-Mitglied liest Mitgliederliste ✅ SAFE
 

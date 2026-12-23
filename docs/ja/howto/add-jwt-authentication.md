@@ -219,7 +219,7 @@ final class AuthRouteRegistrar
 }
 ```
 
-> ハンドラは `ResponseInterface` を返す必要があります。上のサンプルは簡略化したものです。実際のコードでは、各結果を `JsonResponseFactory::create($data)` で包んで JSON レスポンスを作ります。
+> ハンドラーは `ResponseInterface` を返す必要があります。上のサンプルは簡略化したものです。実際のコードでは、各結果を `JsonResponseFactory::create($data)` で包んで JSON レスポンスを作ります。
 
 ---
 

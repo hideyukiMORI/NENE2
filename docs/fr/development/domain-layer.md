@@ -33,7 +33,7 @@ Règles :
 - Une méthode par interface de cas d'utilisation, toujours nommée `execute`.
 - L'entrée et la sortie sont des DTO readonly typés, jamais des tableaux bruts ou des objets PSR-7.
 - L'interface se trouve à côté de son implémentation ou au-dessus, et non dans un répertoire du framework.
-- Les cas d'utilisation peuvent lancer des exceptions spécifiques au domaine pour les violations d'invariants auxquelles les appelants doivent réagir.
+- Les cas d'utilisation peuvent lever des exceptions spécifiques au domaine pour les violations d'invariants auxquelles les appelants doivent réagir.
 - Les cas d'utilisation ne connaissent ni HTTP, ni les sessions, ni les templates, ni les files d'attente.
 - Les cas d'utilisation n'appellent pas directement le conteneur PSR-11.
 
@@ -117,7 +117,7 @@ Règles :
 
 - Les noms de méthodes utilisent des termes du domaine, pas des verbes SQL : `findById`, pas `selectById`.
 - Les types de retour utilisent des objets du domaine ou des types primitifs, pas des lignes de résultat PDO ou des tableaux bruts.
-- Utilisez un type de retour nullable (`?Item`) plutôt que de lancer une exception pour « non trouvé » lorsque l'absence est un cas valide ; ne lancez une exception que si l'absence signale une erreur de programmation.
+- Utilisez un type de retour nullable (`?Item`) plutôt que de lever une exception pour « non trouvé » lorsque l'absence est un cas valide ; ne levez une exception que si l'absence signale une erreur de programmation.
 - Les interfaces se trouvent dans le namespace applicatif, et non dans `src/Database/`.
 
 ### Objet du domaine
@@ -335,7 +335,7 @@ Les classes de test d'adaptateur étendent la classe de cas de test de base de d
 
 ## Gestion des erreurs
 
-- Lancez des exceptions de domaine nommées pour les violations d'invariants métier (`ItemAlreadyExistsException`, `ItemNotFoundException`).
+- Levez des exceptions de domaine nommées pour les violations d'invariants métier (`ItemAlreadyExistsException`, `ItemNotFoundException`).
 - Convertissez les exceptions de domaine en Problem Details à la frontière d'erreur HTTP, et non dans les cas d'utilisation.
 - Ajoutez une entrée de correspondance dans `src/Error/ErrorHandlerMiddleware.php` ou dans le gestionnaire d'erreurs équivalent.
 - N'exposez pas les erreurs SQL, les traces d'appels ou les identifiants internes dans les réponses d'erreur.

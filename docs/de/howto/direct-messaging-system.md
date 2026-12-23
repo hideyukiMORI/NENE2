@@ -231,18 +231,18 @@ Zwölf Schwachstellentests decken die folgenden Angriffe ab:
 
 | ID | Angriff | Erwartet | Ergebnis |
 |----|---------|----------|---------|
-| VULN-A | Nachrichten aus einer fremden Konversation lesen (IDOR) | 403 | Bestanden |
-| VULN-B | Nachricht in eine Konversation senden, an der man nicht teilnimmt (IDOR) | 403 | Bestanden |
-| VULN-C | Konversationsliste eines anderen Benutzers lesen (IDOR) | 403 | Bestanden |
-| VULN-D | Fehlender X-User-Id bei Nachrichtenliste | 404/403 | Bestanden |
-| VULN-E | Fehlender X-User-Id bei Konversationsliste | 403 | Bestanden |
-| VULN-F | Negative Benutzer-ID im Pfad | 404 | Bestanden |
-| VULN-G | Konversations-ID 0 im Pfad | 404 | Bestanden |
-| VULN-H | Nicht-numerischer X-User-Id-Header | nicht 200 | Bestanden |
-| VULN-I | SQL-Injection im Nachrichteninhalt | 201 (unverändert gespeichert) | Bestanden |
-| VULN-J | XSS im Nachrichteninhalt | 201 (unverändert gespeichert) | Bestanden |
-| VULN-K | Versuch einer Konversation mit sich selbst | 422 | Bestanden |
-| VULN-L | Nachrichteninhalt von 100 KB | 201 oder 413 | Bestanden |
+| VULN-A | Nachrichten aus einer fremden Konversation lesen (IDOR) | 403 | Pass |
+| VULN-B | Nachricht in eine Konversation senden, an der man nicht teilnimmt (IDOR) | 403 | Pass |
+| VULN-C | Konversationsliste eines anderen Benutzers lesen (IDOR) | 403 | Pass |
+| VULN-D | Fehlender X-User-Id bei Nachrichtenliste | 404/403 | Pass |
+| VULN-E | Fehlender X-User-Id bei Konversationsliste | 403 | Pass |
+| VULN-F | Negative Benutzer-ID im Pfad | 404 | Pass |
+| VULN-G | Konversations-ID 0 im Pfad | 404 | Pass |
+| VULN-H | Nicht-numerischer X-User-Id-Header | nicht 200 | Pass |
+| VULN-I | SQL-Injection im Nachrichteninhalt | 201 (unverändert gespeichert) | Pass |
+| VULN-J | XSS im Nachrichteninhalt | 201 (unverändert gespeichert) | Pass |
+| VULN-K | Versuch einer Konversation mit sich selbst | 422 | Pass |
+| VULN-L | Nachrichteninhalt von 100 KB | 201 oder 413 | Pass |
 
 Alle 12 Schwachstellentests bestanden. Keine Schwachstellen gefunden.
 

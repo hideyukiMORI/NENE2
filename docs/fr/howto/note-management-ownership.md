@@ -259,7 +259,7 @@ GET /notes/1.5
 - `abc` → `findByIdAndOwner(0, ...)` → pas de ligne → `404 Not Found`.
 - `1.5` → `findByIdAndOwner(1, ...)` → si la note 1 appartient à l'appelant, elle est retournée.
 
-**Verdict** : **PARTIELLEMENT BLOCKED** — les chaînes non numériques aboutissent à un 404. Les floats sont silencieusement tronqués. Ajouter une vérification `ctype_digit()` pour une validation stricte.
+**Verdict** : **PARTIALLY BLOCKED** — les chaînes non numériques aboutissent à un 404. Les floats sont silencieusement tronqués. Ajouter une vérification `ctype_digit()` pour une validation stricte.
 
 ---
 
@@ -307,7 +307,7 @@ X-Auth-User: \t
 | ATK-07 | Usurpation d'identité via valeur d'en-tête arbitraire | EXPOSED |
 | ATK-08 | XSS dans titre/corps | ACCEPTED BY DESIGN |
 | ATK-09 | Effet inattendu de la fusion de champs lors d'une mise à jour partielle | ACCEPTED BY DESIGN |
-| ATK-10 | ID de note non numérique | PARTIELLEMENT BLOCKED |
+| ATK-10 | ID de note non numérique | PARTIALLY BLOCKED |
 | ATK-11 | Suppression de note non possédée/inexistante | BLOCKED |
 | ATK-12 | X-Auth-User contenant uniquement des espaces | BLOCKED |
 

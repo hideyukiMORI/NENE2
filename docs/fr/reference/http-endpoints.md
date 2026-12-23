@@ -35,7 +35,7 @@ Chaque réponse JSON suit les schémas définis dans `docs/openapi/openapi.yaml`
 
 | Méthode | Chemin | Auth | Succès | Erreurs |
 |---|---|---|---|---|
-| `GET` | `/examples/protected` | Jeton `Bearer` | `200` | `401` |
+| `GET` | `/examples/protected` | Token `Bearer` | `200` | `401` |
 
 Les requêtes vers l'endpoint protégé doivent inclure un en-tête `Authorization: Bearer <token>` valide contenant un JWT signé avec `NENE2_LOCAL_JWT_SECRET`.
 

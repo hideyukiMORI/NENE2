@@ -102,7 +102,7 @@ $priority = isset($body['priority']) && is_string($body['priority'])
 ```
 
 By design, an invalid priority value falls back to `'medium'` instead of causing an error.
-Unknown priorities sent by clients for forward compatibility can be handled safely.
+For forward compatibility, unknown priorities sent by clients can be handled safely.
 
 ## GET /wishlists/{id} Example Response
 
@@ -151,4 +151,4 @@ if ((int) $wishlist['user_id'] !== $actorId) {
 }
 ```
 
-The same pattern is used for all of PUT/DELETE/POST items.
+The same pattern is used for the PUT, DELETE, and POST items endpoints.

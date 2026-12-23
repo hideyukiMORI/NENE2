@@ -104,7 +104,7 @@ $category = array_key_exists('category', $body) ? $body['category'] : null;
 $note     = array_key_exists('note', $body)     ? $body['note']     : null;
 ```
 
-`array_key_exists()` peut distinguer "champ non fourni" de "champ fourni comme null" ; les lignes ci-dessus associent les deux cas à `null`, donc conserver son résultat si un champ peut être effacé avec `null`. Seuls les champs fournis sont validés et mis à jour.
+`array_key_exists()` peut distinguer « champ non fourni » de « champ fourni comme null » ; les lignes ci-dessus associent les deux cas à `null`, donc conserver son résultat si un champ peut être effacé avec `null`. Seuls les champs fournis sont validés et mis à jour.
 
 ## Filtre de plage de dates
 

@@ -104,7 +104,7 @@ public function earn(string $userId, int $amount, string $description, ?string $
 }
 ```
 
-La contrainte `UNIQUE` sur `idempotency_key` fait de la DB l'autorité — l'application capture `DatabaseConstraintException` et récupère la ligne existante. Cela évite une race condition SELECT-avant-INSERT : deux nouvelles tentatives concurrentes avec la même clé n'aboutiront qu'à un seul INSERT réussi.
+La contrainte `UNIQUE` sur `idempotency_key` fait de la DB l'autorité — l'application capture `DatabaseConstraintException` et récupère la ligne existante. Cela évite une condition de course SELECT-avant-INSERT : deux nouvelles tentatives concurrentes avec la même clé n'aboutiront qu'à un seul INSERT réussi.
 
 ---
 

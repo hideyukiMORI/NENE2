@@ -57,13 +57,13 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 
 ## 管理员认证模式
 
-在 `X-Admin-Key` 请求头中传入共享密钥。使用故障关闭逻辑：
+在 `X-Admin-Key` 请求头中传入共享密钥。使用 fail-closed（失败即拒绝）逻辑：
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
 {
     if ($this->adminKey === '') {
-        return false;          // 故障关闭：未配置密钥 → 永远不是管理员
+        return false;          // fail-closed：未配置密钥 → 永远不是管理员
     }
     return hash_equals($this->adminKey, $req->getHeaderLine('X-Admin-Key'));
 }
@@ -178,7 +178,7 @@ ORDER BY po.id ASC
 
 ## 安全说明
 
-- **管理员密钥故障关闭**：空密钥意味着没有人是管理员。
+- **管理员密钥 fail-closed**：空密钥意味着没有人是管理员。
 - **使用 `hash_equals()`** 防止针对管理员密钥比较的时序攻击。
 - **UNIQUE 约束** 是权威性的重复投票防护——仅靠应用层检查在并发负载下不够充分。
 - **选项所有权检查** 防止使用来自不同投票的选项投票。

@@ -137,7 +137,7 @@ public function toAdminArray(): array
 ## Admin Authentication
 
 Compare the `X-Admin-Key` header in constant time with `hash_equals()`.
-An empty adminKey always yields `false` (fail-closed):
+An empty `adminKey` always yields `false` (fail-closed):
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -225,5 +225,5 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 - [System Announcement Management](system-announcement-management.md) — admin key authentication pattern (also uses `hash_equals()`)
 - [Privacy Consent Management](privacy-consent-management.md) — UPSERT and idempotent operations
-- [Soft Delete](soft-delete.md) — deletion flag pattern (leaving the waitlist is a physical delete)
+- [Soft Delete](soft-delete.md) — deletion flag pattern (leaving the waitlist is a hard delete)
 - [Preventing Double Booking](prevent-double-booking.md) — preventing conflicts with a UNIQUE constraint

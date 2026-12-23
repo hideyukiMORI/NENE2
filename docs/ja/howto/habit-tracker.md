@@ -206,7 +206,7 @@ NENE2 の `MachineApiKeyMiddleware` または JWT Bearer ミドルウェアが�
 
 ```http
 GET /habits         → システム内のすべての習慣を一覧表示
-DELETE /habits/1    → 誰が作成したかに関わらず習慣 #1 を削除
+DELETE /habits/1    → 誰が作成したかにかかわらず習慣 #1 を削除
 ```
 
 **観察結果**: 一覧表示で `200 OK`、削除で `200 OK`。

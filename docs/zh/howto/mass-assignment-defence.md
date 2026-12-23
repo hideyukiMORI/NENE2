@@ -3,7 +3,7 @@
 > **FT 参考**：FT256（`NENE2-FT/masslog`）——带显式 DTO 白名单的批量赋值防御模式
 > **ATK**：FT256——破解者思维攻击测试（ATK-01 至 ATK-12）
 
-演示如何使用显式的只读 DTO 防止批量赋值漏洞；该 DTO 只包含允许调用者设置的字段。服务端控制的字段（`role`、`is_active`、`created_at`、`id`）被排除在 DTO 之外，并在数据仓库中硬编码。包含完整的破解者思维攻击评估。
+演示如何使用显式的只读 DTO 防止批量赋值漏洞；该 DTO 只包含允许调用者设置的字段。服务端控制的字段（`role`、`is_active`、`created_at`、`id`）被排除在 DTO 之外，并在仓储中硬编码。包含完整的破解者思维攻击评估。
 
 ---
 
@@ -169,7 +169,7 @@ public function create(CreateUserInput $input): User
 {"name": "Carol", "email": "carol@example.com", "created_at": "2000-01-01 00:00:00"}
 ```
 
-**观察结果**：`created_at` 不在 `CreateUserInput` 中。数据仓库在写入时从 `DateTimeImmutable` 生成 `$now`。
+**观察结果**：`created_at` 不在 `CreateUserInput` 中。仓储在写入时从 `DateTimeImmutable` 生成 `$now`。
 
 **结论**：🚫 BLOCKED——审计时间戳由服务端生成，而非客户端提供。
 

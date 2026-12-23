@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT285 (`NENE2-FT/resetlog`) — Passwort-Reset-Ablauf: Benutzer-Enumerations-Prävention (immer 202), SHA-256-Token-Hash-Speicherung, 1-Stunden-TTL, Einmal-Token (409 bei Wiederverwendung), 410 Gone bei Ablauf, Argon2id-Hash für das neue Passwort, 15 Tests / 23 Assertions PASS.
 >
-> **VULN-Assessment**: V-01 bis V-10 am Ende dieses Dokuments.
+> **VULN-Bewertung**: V-01 bis V-10 am Ende dieses Dokuments.
 
 Diese Anleitung zeigt, wie ein sicherer Passwort-Reset-Ablauf implementiert wird — Benutzer fordern einen Reset an, erhalten ein Token (üblicherweise per E-Mail) und verwenden es, um ein neues Passwort festzulegen.
 
@@ -134,7 +134,7 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 
 ---
 
-## VULN Assessment — Schwachstellendiagnose
+## VULN — Schwachstellenbewertung
 
 ### V-01 — Benutzer-Enumeration via Reset-Antwort-Timing/Inhalt 🛡️ SAFE
 

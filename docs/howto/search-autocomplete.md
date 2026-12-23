@@ -11,7 +11,7 @@ related: [sqlite-fts5-search, use-fts5-search, dynamic-filter-query]
 ## Overview
 
 This guide explains how to implement full-text search and autocomplete endpoints with NENE2.
-It provides cross-field search using LIKE, relevance scoring, and prefix completion as a REST API.
+It covers cross-field search using LIKE, relevance scoring, and prefix completion, all exposed as a REST API.
 
 ---
 
@@ -175,10 +175,10 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 `%` and `_` are SQL LIKE wildcards. Passing user input through as is causes unintended matches on every row and behavior close to SQL injection.
 
 ```php
-// NG: every row matches if the user enters "%_"
+// Bad: every row matches if the user enters "%_"
 $this->db->fetchAll('SELECT * FROM products WHERE name LIKE ?', ['%' . $query . '%']);
 
-// OK: escape the special characters
+// Good: escape the special characters
 private function escapeLike(string $value): string
 {
     return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
@@ -186,7 +186,7 @@ private function escapeLike(string $value): string
 // SQL: WHERE name LIKE ? ESCAPE '!'
 ```
 
-Using `!` as the escape character avoids backslash escaping hell (double escaping in SQL and PHP).
+Using `!` as the escape character avoids double-escaping backslashes in SQL and PHP.
 
 ### Relevance Scoring
 
@@ -194,7 +194,7 @@ A LIKE search gives every row the same weight, so `CASE WHEN` is used to add a s
 
 | Score | Condition | Example |
 |---|---|---|
-| 0 | Name matches exactly | Searching for "Apple iPhone 15" with "apple iphone 15" |
+| 0 | Name matches exactly | The query "apple iphone 15" matches the name "Apple iPhone 15" |
 | 1 | Name starts with the query | Products starting with "Apple" |
 | 2 | Contained in the name, description, or category | Description contains "ergonomic" |
 
@@ -210,7 +210,7 @@ Pass the parameters in the order `[$lq (exact-match string), $prefix (prefix-mat
 ### Autocomplete Uses Prefix Matching Only
 
 Search (`%query%`) and autocomplete (`query%`) serve different purposes.
-Returning "contains" matches from autocomplete feels unnatural as predictive input.
+Returning "contains" matches from autocomplete feels unnatural for type-ahead suggestions.
 
 ```php
 // Prefix match only: "Apple" → ["Apple iPhone 15", "Apple Watch Series 9"]
@@ -239,10 +239,10 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 | Technique | Applies to | Characteristics |
 |---|---|---|
-| `LIKE '%query%'` | SQLite / MySQL / PgSQL | Small to medium scale. Cannot use an index (the prefix match `LIKE 'q%'` can) |
+| `LIKE '%query%'` | SQLite / MySQL / PostgreSQL | Small to medium scale. Cannot use an index (the prefix match `LIKE 'q%'` can) |
 | SQLite FTS5 virtual table | SQLite | Fast full-text search. Configurable tokenizer and built-in ranking |
 | MySQL FULLTEXT | MySQL | AND/OR/phrase search with `MATCH ... AGAINST` |
-| PostgreSQL `tsvector` | PgSQL | GIN index and language stemming support |
+| PostgreSQL `tsvector` | PostgreSQL | GIN index and language stemming support |
 
 LIKE is sufficient for prototypes and small-scale use. Move to FTS at several hundred thousand rows or more.
 

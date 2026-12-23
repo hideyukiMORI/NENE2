@@ -50,7 +50,7 @@ CREATE TABLE price_tiers (
 ```php
 public function setPrice(int $productId, int $amount, string $currency, string $effectiveFrom): PriceTier
 {
-    // 新しい effective_from より前に始まる開放ティアをすべて閉じる
+    // 新しい effective_from より前に始まる、終了日が未設定のティアをすべて閉じる
     $this->db->execute(
         'UPDATE price_tiers
          SET effective_to = ?
@@ -68,12 +68,12 @@ public function setPrice(int $productId, int $amount, string $currency, string $
 }
 ```
 
-UPDATE は `effective_from <= newEffectiveFrom` の開放ティアをすべて閉じます。これにより 3 つのシナリオを正しく処理します:
+UPDATE は `effective_from <= newEffectiveFrom` で終了日が未設定のティアをすべて閉じます。これにより 3 つのシナリオを正しく処理します:
 - **将来の effective_from**: 現在のティアを将来の日付で閉じます。
 - **過去の effective_from**: 古いティアが新しい日付以前に開始していた場合はその終了日を過去の日付に設定し、過去の日付で始まる新しいティアを開きます。
 - **同じ effective_from**: 古いティアを開始と同じ瞬間に閉じ（ゼロ期間）、新しいティアを開きます。
 
-> **並行性の注意**: UPDATE と INSERT はトランザクションでラップされていません。同じ `effective_from` で 2 つの並行 `setPrice` 呼び出しが両方とも UPDATE フェーズを通過して両方 INSERT し、2 つの開放ティア（`effective_to IS NULL`）が残る可能性があります。クエリは `ORDER BY effective_from DESC LIMIT 1` を使用するため、どちらのティアが返るかは非決定的になり、履歴も壊れます。並行実行時の正しさを保証するには、両方の文を `transactional()` でラップしてください。
+> **並行性の注意**: UPDATE と INSERT はトランザクションでラップされていません。同じ `effective_from` で 2 つの並行 `setPrice` 呼び出しが両方とも UPDATE フェーズを通過して両方 INSERT し、終了日が未設定のティア（`effective_to IS NULL`）が 2 つ残る可能性があります。クエリは `ORDER BY effective_from DESC LIMIT 1` を使用するため、どちらのティアが返るかは非決定的になり、履歴も壊れます。並行実行時の正しさを保証するには、両方の文を `transactional()` でラップしてください。
 
 ---
 
@@ -146,7 +146,7 @@ POST /products/1/prices
 {"amount": 0, "currency": "USD", "effective_from": "2020-01-01T00:00:00Z"}
 ```
 
-**観測結果**: `201 Created`。UPDATE が、その日付以前に開始した開放ティアを `2020-01-01` で閉じ、2020 年以降のゼロ価格ティアが挿入されます。過去の日付の `priceAt` クエリがさかのぼった価格を返すようになります。
+**観測結果**: `201 Created`。UPDATE が、その日付以前に開始した、終了日が未設定のティアを `2020-01-01` で閉じ、2020 年以降のゼロ価格ティアが挿入されます。過去の日付の `priceAt` クエリがさかのぼった価格を返すようになります。
 
 **判定**: **EXPOSED** — 認証がないため、さかのぼりを認可する主体が存在しません。
 認証があれば、呼び出し元が管理者でない限り `effective_from >= now()` を要求してください。
@@ -272,7 +272,7 @@ if ($dt === false) {
 
 **攻撃**: 同じ `effective_from` で 2 つの `POST /products/1/prices` を同時に送信する。
 
-**観測結果**: UPDATE + INSERT をラップするトランザクションなしでは、両方のリクエストが UPDATE フェーズを通過して両方 INSERT し、2 つの開放ティア（`effective_to IS NULL`）が作成される可能性があります。クエリは `ORDER BY effective_from DESC LIMIT 1` を使用するため、結果は非決定的です。
+**観測結果**: UPDATE + INSERT をラップするトランザクションなしでは、両方のリクエストが UPDATE フェーズを通過して両方 INSERT し、終了日が未設定のティア（`effective_to IS NULL`）が 2 つ作成される可能性があります。クエリは `ORDER BY effective_from DESC LIMIT 1` を使用するため、結果は非決定的です。
 
 **判定**: **EXPOSED** — `setPrice` を `transactional()` でラップしてください:
 ```php

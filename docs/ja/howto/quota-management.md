@@ -185,7 +185,7 @@ if ($limitCount < 1) {
 
 ### ATK-01 — 認証なし
 
-**Attack**: 認証情報なしで、任意のユーザーのクォータポリシーを作成する、または任意のユーザーになりすまして消費する。
+**攻撃**: 認証情報なしで、任意のユーザーのクォータポリシーを作成する、または任意のユーザーになりすまして消費する。
 
 ```bash
 curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
@@ -193,96 +193,96 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
   -d '{"window":"daily","limit_count":10}'
 ```
 
-**Observed**: `200 OK` — トークン不要。誰でも、任意のユーザーのクォータを設定したり枯渇させたりできます。
+**観察結果**: `200 OK` — トークン不要。誰でも、任意のユーザーのクォータを設定したり枯渇させたりできます。
 
-**Verdict**: **EXPOSED**（FT236 のデモでは意図的な仕様）。認証を追加し、ポリシー管理は管理者ロールに、消費は所有者本人のトークンに限定してください。
+**判定**: **EXPOSED**（FT236 のデモでは意図的な仕様）。認証を追加し、ポリシー管理は管理者ロールに、消費は所有者本人のトークンに限定してください。
 
 ---
 
 ### ATK-02 — `{resource}` パスパラメーターへの SQL インジェクション
 
-**Attack**: リソース名に SQL メタ文字を埋め込む。
+**攻撃**: リソース名に SQL メタ文字を埋め込む。
 
 ```
 PUT /quotas/user-1/api'; DROP TABLE quota_policies; --
 POST /quotas/user-1/" OR "1"="1/consume
 ```
 
-**Observed**: リソース文字列はすべてのクエリでパラメーター化された `?` 値として直接渡されます — 文字列補間はありません。インジェクションされた SQL はリテラル文字列として保存/比較され、実行されません。
+**観察結果**: リソース文字列はすべてのクエリでパラメーター化された `?` 値として直接渡されます — 文字列補間はありません。インジェクションされた SQL はリテラル文字列として保存/比較され、実行されません。
 
-**Verdict**: **BLOCKED** — パラメーター化クエリがパスパラメーター経由のインジェクションを防ぎます。
+**判定**: **BLOCKED** — パラメーター化クエリがパスパラメーター経由のインジェクションを防ぎます。
 
 ---
 
 ### ATK-03 — 負またはゼロの `limit_count`
 
-**Attack**: 別のユーザーのアクセスを無効にするために 0 または -1 の制限を設定する。
+**攻撃**: 別のユーザーのアクセスを無効にするために 0 または -1 の制限を設定する。
 
 ```json
 {"window": "daily", "limit_count": 0}
 {"window": "daily", "limit_count": -999}
 ```
 
-**Observed**: `$limitCount < 1` チェックが発動 → `limit_count` の構造化エラーで `422 Unprocessable Entity`。
+**観察結果**: `$limitCount < 1` チェックが発動 → `limit_count` の構造化エラーで `422 Unprocessable Entity`。
 
-**Verdict**: **BLOCKED** — アプリケーション層で `limit_count` の最小値 1 が強制されます。
+**判定**: **BLOCKED** — アプリケーション層で `limit_count` の最小値 1 が強制されます。
 
 ---
 
 ### ATK-04 — 無効な `window` 値
 
-**Attack**: サポートされていないウィンドウ文字列を送信する。
+**攻撃**: サポートされていないウィンドウ文字列を送信する。
 
 ```json
 {"window": "weekly", "limit_count": 100}
 {"window": "minutely", "limit_count": 100}
 ```
 
-**Observed**: `QuotaWindow::tryFrom('weekly')` が `null` を返す → `window` の構造化エラーで `422`。
+**観察結果**: `QuotaWindow::tryFrom('weekly')` が `null` を返す → `window` の構造化エラーで `422`。
 
-**Verdict**: **BLOCKED** — backed enum の `tryFrom()` が不明なウィンドウ値を拒否します。
+**判定**: **BLOCKED** — backed enum の `tryFrom()` が不明なウィンドウ値を拒否します。
 
 ---
 
 ### ATK-05 — ポリシーなしでの消費
 
-**Attack**: ポリシーが設定されていないユーザー/リソースに対して `POST .../consume` を呼び出す。
+**攻撃**: ポリシーが設定されていないユーザー/リソースに対して `POST .../consume` を呼び出す。
 
 ```bash
 curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 ```
 
-**Observed**: `findPolicy()` が `null` を返す → Problem Details レスポンスで `404 Not Found`。
+**観察結果**: `findPolicy()` が `null` を返す → Problem Details レスポンスで `404 Not Found`。
 
-**Verdict**: **BLOCKED** — ポリシーなし → 消費不可。呼び出し元は消費前にポリシーを設定する必要があります。
+**判定**: **BLOCKED** — ポリシーなし → 消費不可。呼び出し元は消費前にポリシーを設定する必要があります。
 
 ---
 
 ### ATK-06 — 浮動小数点の `limit_count`
 
-**Attack**: 整数の代わりに float を送信する。
+**攻撃**: 整数の代わりに float を送信する。
 
 ```json
 {"window": "daily", "limit_count": 9.9}
 ```
 
-**Observed**: PHP では `is_int(9.9)` = `false` — JSON からデコードされた float 値（`float` 型）がチェックに失敗します。`$limitCount` がデフォルトの `-1` になる → `< 1` ガードが発動 → `422`。
+**観察結果**: PHP では `is_int(9.9)` = `false` — JSON からデコードされた float 値（`float` 型）がチェックに失敗します。`$limitCount` がデフォルトの `-1` になる → `< 1` ガードが発動 → `422`。
 
-**Verdict**: **BLOCKED** — `is_int()` の厳密型チェックが JSON の浮動小数点数を拒否します。
+**判定**: **BLOCKED** — `is_int()` の厳密型チェックが JSON の浮動小数点数を拒否します。
 
 ---
 
 ### ATK-07 — 極端に大きな `limit_count`
 
-**Attack**: `PHP_INT_MAX` または `9999999999` の limit_count を設定する。
+**攻撃**: `PHP_INT_MAX` または `9999999999` の limit_count を設定する。
 
 ```json
 {"window": "daily", "limit_count": 9223372036854775807}
 ```
 
-**Observed**: `is_int()` は通過します（PHP はこれを `int` として表現します）。`< 1` チェックも通過します。値は問題なく保存されて比較に使用されます。上限は存在しません。
+**観察結果**: `is_int()` は通過します（PHP はこれを `int` として表現します）。`< 1` チェックも通過します。値は問題なく保存されて比較に使用されます。上限は存在しません。
 
-**Verdict**: **EXPOSED** — 最大 `limit_count` が強制されていません。非常に大きな制限は実質的に「制限なし」と同じです。次のチェックを追加してください:
+**判定**: **EXPOSED** — 最大 `limit_count` が強制されていません。非常に大きな制限は実質的に「制限なし」と同じです。次のチェックを追加してください:
 ```php
 if ($limitCount > 1_000_000) {
     $errors[] = ['field' => 'limit_count', 'code' => 'too_large', 'message' => 'limit_count must not exceed 1 000 000.'];
@@ -293,11 +293,11 @@ if ($limitCount > 1_000_000) {
 
 ### ATK-08 — 制限到達時の並行消費のレースコンディション
 
-**Attack**: `usage == limit - 1` の時に 2 つの同時 `POST .../consume` リクエストを送信する。
+**攻撃**: `usage == limit - 1` の時に 2 つの同時 `POST .../consume` リクエストを送信する。
 
-**Observed**: 両方のリクエストがインクリメント実行前に `usage = limit - 1` を読み取ります。両方が `usage < limitCount` を確認 → 両方が `incrementUsage()` を呼び出します。どちらも成功し、最終的な使用量は `limit + 1` になり、両方のレスポンスが `allowed: true` を返します。
+**観察結果**: 両方のリクエストがインクリメント実行前に `usage = limit - 1` を読み取ります。両方が `usage < limitCount` を確認 → 両方が `incrementUsage()` を呼び出します。どちらも成功し、最終的な使用量は `limit + 1` になり、両方のレスポンスが `allowed: true` を返します。
 
-**Verdict**: **EXPOSED** — チェック→インクリメントパターンは原子的ではありません。トランザクションで修正してください:
+**判定**: **EXPOSED** — チェック→インクリメントパターンは原子的ではありません。トランザクションで修正してください:
 ```sql
 BEGIN;
 SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
@@ -311,7 +311,7 @@ COMMIT;
 
 ### ATK-09 — 不明または任意の `{resource}` 名
 
-**Attack**: 想定されていないリソース名を使用する。
+**攻撃**: 想定されていないリソース名を使用する。
 
 ```
 PUT /quotas/user-1/../../../../etc/passwd
@@ -319,37 +319,37 @@ PUT /quotas/user-1/system::admin
 POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 ```
 
-**Observed**: パストラバーサル（`../`）はルーティング前に URL デコードされ、ルーターはそれを複数セグメントのパスとみなすため、`{resource}` ルートにマッチしません。特殊文字はパラメーター化クエリ経由でリテラル文字列として保存されます（ATK-02 参照）。
+**観察結果**: パストラバーサル（`../`）はルーティング前に URL デコードされ、ルーターはそれを複数セグメントのパスとみなすため、`{resource}` ルートにマッチしません。特殊文字はパラメーター化クエリ経由でリテラル文字列として保存されます（ATK-02 参照）。
 
-**Verdict**: 事実上 **BLOCKED** — ルーターがパストラバーサルを拒否し、SQL は安全です。リソース名を既知の値に制限すべき場合は、許可リストまたはフォーマットチェックの追加を検討してください。
+**判定**: 事実上 **BLOCKED** — ルーターがパストラバーサルを拒否し、SQL は安全です。リソース名を既知の値に制限すべき場合は、許可リストまたはフォーマットチェックの追加を検討してください。
 
 ---
 
 ### ATK-10 — 別ユーザーのクォータリセット
 
-**Attack**: 別のユーザーのクォータカウンターをリセットして、そのユーザーへのスロットリングを回避する。
+**攻撃**: 別のユーザーのクォータカウンターをリセットして、そのユーザーへのスロットリングを回避する。
 
 ```bash
 curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 ```
 
-**Observed**: `200 OK` — 所有権チェックなし。任意の呼び出し元が任意のユーザーのクォータ使用量をリセットし、そのユーザーのアクセスを即座に回復させられます。
+**観察結果**: `200 OK` — 所有権チェックなし。任意の呼び出し元が任意のユーザーのクォータ使用量をリセットし、そのユーザーのアクセスを即座に回復させられます。
 
-**Verdict**: **EXPOSED** — ATK-01 と同じ根本原因。`reset` を管理者ロールに制限してください。
+**判定**: **EXPOSED** — ATK-01 と同じ根本原因。`reset` を管理者ロールに制限してください。
 
 ---
 
 ### ATK-11 — `{userId}` と `{resource}` の長さ制限なし
 
-**Attack**: 非常に長いパスセグメント値を送信する。
+**攻撃**: 非常に長いパスセグメント値を送信する。
 
 ```
 PUT /quotas/<10000 文字>/<5000 文字>
 ```
 
-**Observed**: 長い文字列は制限なしに `TEXT` カラムに受け入れられて保存されます。キーが非常に長いと、インデックスの性能が低下します。
+**観察結果**: 長い文字列は制限なしに `TEXT` カラムに受け入れられて保存されます。キーが非常に長いと、インデックスの性能が低下します。
 
-**Verdict**: **EXPOSED** — 長さガードを追加してください:
+**判定**: **EXPOSED** — 長さガードを追加してください:
 ```php
 if (strlen($userId) > 255 || strlen($resource) > 255) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, ...);
@@ -360,11 +360,11 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 ### ATK-12 — クロックドリフトによる `window_start` 操作
 
-**Attack**: 呼び出し元が `$now` に影響を与えられる場合、ウィンドウ開始時刻をずらして、ウィンドウを不正に延長したり最初からやり直したりできる。
+**攻撃**: 呼び出し元が `$now` に影響を与えられる場合、ウィンドウ開始時刻をずらして、ウィンドウを不正に延長したり最初からやり直したりできる。
 
-**Observed**: `$now` はコントローラー内で `new \DateTimeImmutable()` を通じて計算されます — ユーザーが指定したものではありません。呼び出し元はウィンドウ計算に影響を与えられません。
+**観察結果**: `$now` はコントローラー内で `new \DateTimeImmutable()` を通じて計算されます — ユーザーが指定したものではありません。呼び出し元はウィンドウ計算に影響を与えられません。
 
-**Verdict**: **BLOCKED** — サーバークロックが唯一の時刻ソースです。複数ノードの分散システムでは、すべてのノードが UTC を使用して NTP 同期されていることを確認してください。
+**判定**: **BLOCKED** — サーバークロックが唯一の時刻ソースです。複数ノードの分散システムでは、すべてのノードが UTC を使用して NTP 同期されていることを確認してください。
 
 ---
 

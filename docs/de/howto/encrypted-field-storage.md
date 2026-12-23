@@ -267,7 +267,7 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` anhand des Bedrohungsmodells für
 
 **Bedrohung**: Wenn dieselbe Nonce jemals zweimal unter demselben Schlüssel verwendet wird, verliert GCM alle Vertraulichkeits- und Authentizitätsgarantien.
 **Gegenmaßnahme**: `random_bytes(12)` wird bei jeder `encrypt()`-Ausführung aufgerufen. Der 96-Bit-Nonce-Raum und `random_bytes()` machen die Kollisionswahrscheinlichkeit für jedes realistische Nutzungsvolumen vernachlässigbar (< 2^32 Verschlüsselungen pro Schlüssellebensdauer ist die sichere Grenze).
-**Befund**: Sicher.
+**Befund**: Safe.
 
 ---
 
@@ -275,7 +275,7 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` anhand des Bedrohungsmodells für
 
 **Bedrohung**: Chiffretext-Manipulation bleibt unerkannt; Angreifer kippt Bits, um entschlüsselten Klartext zu manipulieren.
 **Gegenmaßnahme**: `openssl_decrypt()` verifiziert den 16-Byte-GCM-Authentifizierungs-Tag vor der Rückgabe von Klartext. Bei jeder Änderung eines einzelnen Bits wird `false` zurückgegeben, was `FieldCrypto::decrypt()` in eine geworfene `\RuntimeException` umwandelt. Die Anwendung fängt sie ab und gibt `500` zurück; kein partieller Klartext wird preisgegeben.
-**Befund**: Sicher.
+**Befund**: Safe.
 
 ---
 
@@ -308,7 +308,7 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` anhand des Bedrohungsmodells für
 
 **Bedrohung**: Ein authentifizierter Benutzer ändert den verschlüsselten Eintrag eines anderen Benutzers.
 **Gegenmaßnahme**: Alle Schreibabfragen enthalten `AND user_id = :user_id`. Wenn der Eintrag einem anderen Benutzer gehört, gibt `rowCount()` 0 zurück und der Controller gibt 404 zurück. Der Angreifer erfährt nur, dass der Eintrag (für ihn) nicht existiert.
-**Befund**: Sicher, vorausgesetzt Authentifizierung ist vorhanden (siehe V-06).
+**Befund**: Safe, vorausgesetzt Authentifizierung ist vorhanden (siehe V-06).
 
 ---
 
@@ -324,7 +324,7 @@ Sicherheitsbewertung von `NENE2-FT/encryptlog` anhand des Bedrohungsmodells für
 
 **Bedrohung**: Der Vergleich von `email_idx` aus einer nicht vertrauenswürdigen Quelle mit `===` verrät zeichenweise Timing-Informationen.
 **Gegenmaßnahme**: `findByEmail()` übergibt den berechneten Blind-Index als SQL-Parameter. Der Vergleich erfolgt innerhalb von SQLites B-Tree-Index-Suche, die von der PHP-Seite aus kein Timing-Orakel darstellt. Kein PHP-seitiger String-Vergleich von Blind-Index-Werten findet statt.
-**Befund**: Sicher.
+**Befund**: Safe.
 
 ---
 

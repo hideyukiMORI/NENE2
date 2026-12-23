@@ -3,7 +3,7 @@
 > **FT 参考**：FT255（`NENE2-FT/queuelog`）——带重试和幂等性的后台任务队列
 > **VULN**：FT255——漏洞评估（V-01 至 V-10）
 
-本指南演示基于 SQLite 的持久化任务队列。任务具有优先级，通过 `pending → running → completed|failed` 状态机流转，失败时支持自动重试，且可配置重试次数上限。幂等性密钥防止重复创建任务。包含完整的漏洞评估。
+本指南演示基于 SQLite 的持久化任务队列。任务具有优先级，通过 `pending → running → completed|failed` 状态机流转，失败时支持自动重试，且可配置重试次数上限。幂等键防止重复创建任务。包含完整的漏洞评估。
 
 ---
 
@@ -11,7 +11,7 @@
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
-| `POST` | `/jobs` | 将任务入队（可选幂等性密钥） |
+| `POST` | `/jobs` | 将任务入队（可选幂等键） |
 | `GET`  | `/jobs` | 列出任务（可按状态过滤） |
 | `GET`  | `/jobs/{id}` | 获取单个任务 |
 | `POST` | `/jobs/claim` | Worker 认领下一个待处理任务 |
@@ -135,7 +135,7 @@ public function fail(int $id, string $error, string $now): ?Job
 
 ---
 
-## 幂等性密钥：创建时去重
+## 幂等键：创建时去重
 
 ```php
 if ($idempotencyKey !== null) {
@@ -274,13 +274,13 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 
 ---
 
-### V-09 — 幂等性密钥碰撞：攻击者猜测合法密钥
+### V-09 — 幂等键碰撞：攻击者猜测合法幂等键
 
-**攻击**：猜测或枚举合法调用者的幂等性密钥，并提交带有不同载荷的相同任务。
+**攻击**：猜测或枚举合法调用者的幂等键，并提交带有不同载荷的相同任务。
 
 **观察结果**：已有任务原样返回。攻击者的请求不会创建新任务——`UNIQUE` 约束和应用级检查都阻止了这一点。攻击者能通过返回的 `200` 得知任务存在，但无法修改它。
 
-**结论**：⚠️ PARTIALLY BLOCKED——重复创建被阻止。但攻击者可通过探测幂等性密钥枚举任务是否存在。使用长随机密钥（例如 UUID v4）使枚举不可行。匹配密钥的响应会泄露任务存在及其状态。
+**结论**：⚠️ PARTIALLY BLOCKED——重复创建被阻止。但攻击者可通过探测幂等键枚举任务是否存在。使用长随机幂等键（例如 UUID v4）使枚举不可行。匹配幂等键的响应会泄露任务存在及其状态。
 
 ---
 
@@ -306,7 +306,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 | V-06 | 认领时的竞态条件（非原子） | ⚠️ EXPOSED |
 | V-07 | 载荷大小：无限制 | ⚠️ EXPOSED |
 | V-08 | 通过 type/payload 的 SQL 注入 | 🚫 BLOCKED |
-| V-09 | 幂等性密钥碰撞/枚举 | ⚠️ PARTIALLY BLOCKED |
+| V-09 | 幂等键碰撞/枚举 | ⚠️ PARTIALLY BLOCKED |
 | V-10 | 列表中的错误消息泄露 | ⚠️ EXPOSED |
 
 **投入生产环境前必须修复的关键问题**：
@@ -321,6 +321,6 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 ## 相关操作指南
 
 - [`notification-queue.md`](notification-queue.md) — 通知队列 API（notiflog FT214）
-- [`idempotency.md`](idempotency.md) — POST 请求的幂等性密钥模式
+- [`idempotency.md`](idempotency.md) — POST 请求的幂等键模式
 - [`dead-letter-queue.md`](dead-letter-queue.md) — 带重试的死信队列（deadletterlog FT72）
 - [`transactions.md`](transactions.md) — 用事务包裹队列操作

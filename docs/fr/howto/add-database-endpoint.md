@@ -842,7 +842,7 @@ $rows = $this->executor->fetchAll($sql, [$query . '*', $limit, $offset]);
 ```
 
 Ajoutez `'*'` à la chaîne de recherche pour une **correspondance par préfixe** (`php*` correspond à
-"PHP", "phpstan", etc.). Omettez-le pour une correspondance sur le mot exact.
+« PHP », « phpstan », etc.). Omettez-le pour une correspondance sur le mot exact.
 
 > **Combinaison avec d'autres filtres** : Pour combiner la recherche FTS avec des clauses WHERE ordinaires
 > (ex. `AND source = ?`), ajoutez les conditions supplémentaires après le prédicat `MATCH` dans la même

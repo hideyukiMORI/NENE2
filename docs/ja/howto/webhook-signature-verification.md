@@ -148,118 +148,118 @@ JSON を先に解析して再シリアライズすると、バイト内容が異
 
 ### ATK-01 — 署名ヘッダーの欠如
 
-**Attack**: `X-Webhook-Signature` ヘッダーなしで Webhook を送信する。
+**攻撃**: `X-Webhook-Signature` ヘッダーなしで Webhook を送信する。
 
 ```bash
 POST /webhook
 {"event_type": "user.created"}
 ```
 
-**Observed**: `verify()` は計算の前に `$header === ''` をチェックする。401 Problem Details を返す:
+**観察結果**: `verify()` は計算の前に `$header === ''` をチェックする。401 Problem Details を返す:
 `"Missing X-Webhook-Signature header."` イベントは保存されない。
 
-**Verdict**: **BLOCKED** — 欠落したヘッダーは署名計算の前にキャッチされる。
+**判定**: **BLOCKED** — 欠落したヘッダーは署名計算の前にキャッチされる。
 
 ---
 
 ### ATK-02 — 改ざんされた署名（1 文字の変更）
 
-**Attack**: 有効な署名を取得して hex 文字を 1 つ変更する。
+**攻撃**: 有効な署名を取得して hex 文字を 1 つ変更する。
 
 ```
 X-Webhook-Signature: t=<valid-ts>,v1=<valid-hmac-but-one-char-wrong>
 ```
 
-**Observed**: `hash_equals($expectedSig, $receivedSig)` が `false` を返す。401 が返される。
+**観察結果**: `hash_equals($expectedSig, $receivedSig)` が `false` を返す。401 が返される。
 比較は定数時間 — レスポンスタイムは何文字マッチするかによって変わらない。
 
-**Verdict**: **BLOCKED** — `hash_equals()` は改ざんされた署名を拒否しながらタイミングオラクルを防ぐ。
+**判定**: **BLOCKED** — `hash_equals()` は改ざんされた署名を拒否しながらタイミングオラクルを防ぐ。
 
 ---
 
 ### ATK-03 — 誤ったシークレットを使った署名
 
-**Attack**: 異なる HMAC シークレットでリクエストに署名する。
+**攻撃**: 異なる HMAC シークレットでリクエストに署名する。
 
 ```
 X-Webhook-Signature: t=<now>,v1=<hmac-with-wrong-secret>
 ```
 
-**Observed**: `computeSignature()` はサーバーのシークレットを使用する。攻撃者の HMAC（異なるシークレットで計算）は異なる hex 文字列を生成する。`hash_equals()` が失敗する。401 が返される。
+**観察結果**: `computeSignature()` はサーバーのシークレットを使用する。攻撃者の HMAC（異なるシークレットで計算）は異なる hex 文字列を生成する。`hash_equals()` が失敗する。401 が返される。
 
-**Verdict**: **BLOCKED** — シークレットなしでは有効な署名を偽造できない。
+**判定**: **BLOCKED** — シークレットなしでは有効な署名を偽造できない。
 
 ---
 
 ### ATK-04 — リプレイ攻撃: 有効な古い署名
 
-**Attack**: 正当な `X-Webhook-Signature` ヘッダーをキャプチャして 10 分後に再生する。
+**攻撃**: 正当な `X-Webhook-Signature` ヘッダーをキャプチャして 10 分後に再生する。
 
 ```
 X-Webhook-Signature: t=<10分前のタイムスタンプ>,v1=<valid-hmac>
 ```
 
-**Observed**: `checkTimestamp($timestamp)` が `abs(time() - $timestamp)` を計算する。
+**観察結果**: `checkTimestamp($timestamp)` が `abs(time() - $timestamp)` を計算する。
 10 分 = 600 秒 > 300 秒の許容誤差。`SignatureException` がスローされる。401 が返される。
 
-**Verdict**: **BLOCKED** — 300 秒のタイムスタンプ許容誤差を超えたリプレイは拒否される。
+**判定**: **BLOCKED** — 300 秒のタイムスタンプ許容誤差を超えたリプレイは拒否される。
 
 ---
 
 ### ATK-05 — 未来のタイムスタンプ: リプレイ防御バイパスの試み
 
-**Attack**: 有効期間を延ばすために遠い未来のタイムスタンプでリクエストに事前署名する。
+**攻撃**: 有効期間を延ばすために遠い未来のタイムスタンプでリクエストに事前署名する。
 
 ```
 X-Webhook-Signature: t=<now + 3600>,v1=<hmac-with-future-ts>
 ```
 
-**Observed**: `abs(time() - $timestamp)` = 3600 > 300。`SignatureException` がスローされる。401 が返される。
+**観察結果**: `abs(time() - $timestamp)` = 3600 > 300。`SignatureException` がスローされる。401 が返される。
 `abs()` は未来のタイムスタンプも拒否されることを意味する — チェックは対称的。
 
-**Verdict**: **BLOCKED** — `abs()` により、過去・未来を問わず、許容範囲外のタイムスタンプは確実に拒否される。
+**判定**: **BLOCKED** — `abs()` により、過去・未来を問わず、許容範囲外のタイムスタンプは確実に拒否される。
 
 ---
 
 ### ATK-06 — 有効な署名を持つボディの改ざん
 
-**Attack**: 有効な Webhook を傍受する。`X-Webhook-Signature` ヘッダーを保持して JSON ボディを変更する。
+**攻撃**: 有効な Webhook を傍受する。`X-Webhook-Signature` ヘッダーを保持して JSON ボディを変更する。
 
 ```
 X-Webhook-Signature: t=<valid-ts>,v1=<valid-hmac-over-original-body>
 Body: {"event_type": "user.deleted"}   ← "user.created" から変更
 ```
 
-**Observed**: HMAC は `"<timestamp>.<original-body>"` に対して計算されている。変更されたボディは
+**観察結果**: HMAC は `"<timestamp>.<original-body>"` に対して計算されている。変更されたボディは
 異なる HMAC を生成する。`hash_equals()` が失敗する。401 が返される。
 
-**Verdict**: **BLOCKED** — 署名はタイムスタンプをボディにバインドする。どちらかを変更すると署名が無効になる。
+**判定**: **BLOCKED** — 署名はタイムスタンプをボディにバインドする。どちらかを変更すると署名が無効になる。
 
 ---
 
 ### ATK-07 — 不正な形式のヘッダー: タイムスタンプなし
 
-**Attack**: `t=` コンポーネントなしで署名ヘッダーを送信する。
+**攻撃**: `t=` コンポーネントなしで署名ヘッダーを送信する。
 
 ```
 X-Webhook-Signature: v1=<some-hmac>
 ```
 
-**Observed**: `parseHeader()` は `isset($parts['t'], $parts['v1'])` をチェックする。`t` が欠落している場合は
+**観察結果**: `parseHeader()` は `isset($parts['t'], $parts['v1'])` をチェックする。`t` が欠落している場合は
 `SignatureException('Malformed X-Webhook-Signature header.')` をスローする。401 が返される。
 
-**Verdict**: **BLOCKED** — ヘッダーパーサーが必須フィールドの存在を確認する。
+**判定**: **BLOCKED** — ヘッダーパーサーが必須フィールドの存在を確認する。
 
 ---
 
 ### ATK-08 — サーバー側のシークレットが空
 
-**Attack scenario**: サーバーが空の HMAC シークレット（`''`）で誤設定されている。
+**攻撃シナリオ**: サーバーが空の HMAC シークレット（`''`）で誤設定されている。
 
-**Observed**: PHP の `hash_hmac()` では空のシークレットは有効である — 決定論的な hex 文字列を生成する。空のシークレットに気づいた攻撃者は有効な署名を偽造できる:
+**観察結果**: PHP の `hash_hmac()` では空のシークレットは有効である — 決定論的な hex 文字列を生成する。空のシークレットに気づいた攻撃者は有効な署名を偽造できる:
 `hash_hmac('sha256', "{$timestamp}.{$body}", '')`。
 
-**Verdict**: **EXPOSED（設定ミス）** — 検証クラスは空のシークレットを拒否しない。
+**判定**: **EXPOSED（設定ミス）** — 検証クラスは空のシークレットを拒否しない。
 アプリケーション設定レイヤーは起動時に `WEBHOOK_SECRET` が空でないことをバリデーションする必要があります。
 フェイルクローズドデフォルト: シークレットが空の場合、すべての Webhook を拒否する。
 
@@ -274,57 +274,57 @@ if ($secret === '') {
 
 ### ATK-09 — HMAC バイパス: 空の値で `v1=` を送信
 
-**Attack**: 署名を空文字列に設定する: `X-Webhook-Signature: t=<now>,v1=`。
+**攻撃**: 署名を空文字列に設定する: `X-Webhook-Signature: t=<now>,v1=`。
 
-**Observed**: `parseHeader()` は `$parts['v1'] === ''` をチェックする。`v1` が空の場合は
+**観察結果**: `parseHeader()` は `$parts['v1'] === ''` をチェックする。`v1` が空の場合は
 `SignatureException('Malformed X-Webhook-Signature header.')` をスローする。401 が返される。
 
-**Verdict**: **BLOCKED** — 空の署名は `hash_equals()` が呼ばれる前にパーサーで拒否される。
+**判定**: **BLOCKED** — 空の署名は `hash_equals()` が呼ばれる前にパーサーで拒否される。
 
 ---
 
 ### ATK-10 — タイムスタンプインジェクション: 非数字のタイムスタンプ
 
-**Attack**: 純粋な整数でないタイムスタンプを送信する: `t=1234abc`。
+**攻撃**: 純粋な整数でないタイムスタンプを送信する: `t=1234abc`。
 
 ```
 X-Webhook-Signature: t=1234abc,v1=<some-hmac>
 ```
 
-**Observed**: `parseHeader()` は `ctype_digit($parts['t'])` をチェックする。数字以外の文字が含まれている場合は
+**観察結果**: `parseHeader()` は `ctype_digit($parts['t'])` をチェックする。数字以外の文字が含まれている場合は
 `SignatureException('Malformed X-Webhook-Signature header.')` をスローする。401 が返される。
 
-**Verdict**: **BLOCKED** — `ctype_digit()` はタイムスタンプが純粋な整数文字列であることを保証する。
+**判定**: **BLOCKED** — `ctype_digit()` はタイムスタンプが純粋な整数文字列であることを保証する。
 
 ---
 
 ### ATK-11 — ヘッダーインジェクション: HMAC hex のカンマ
 
-**Attack**: パーサーを混乱させるために `v1` 値にカンマを注入する。
+**攻撃**: パーサーを混乱させるために `v1` 値にカンマを注入する。
 
 ```
 X-Webhook-Signature: t=<now>,v1=abc,def
 ```
 
-**Observed**: `parseHeader()` は各チャンクに対して `explode('=', $chunk, 2)` を呼び出す。ヘッダーは
+**観察結果**: `parseHeader()` は各チャンクに対して `explode('=', $chunk, 2)` を呼び出す。ヘッダーは
 まず `,` で分割され（`['t=<now>', 'v1=abc', 'def']` を生成）、次に各チャンクが
 limit 2 で `=` で分割される。`def` チャンクは `['def', '']` になり重要なものを上書きしない。
 `v1` の値は `abc` で、有効な HMAC hex ではない。`hash_equals()` が失敗する。401 が返される。
 
-**Verdict**: **BLOCKED** — パーサーは余分なチャンクを無視し、`hash_equals()` が途中で切れた署名を拒否する。
+**判定**: **BLOCKED** — パーサーは余分なチャンクを無視し、`hash_equals()` が途中で切れた署名を拒否する。
 
 ---
 
 ### ATK-12 — 大きなボディ: ペイロードサイズ攻撃
 
-**Attack**: 数 MB のボディで Webhook を送信する。
+**攻撃**: 数 MB のボディで Webhook を送信する。
 
-**Observed**: 検証クラスは `hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret)` を計算する。
+**観察結果**: 検証クラスは `hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret)` を計算する。
 `hash_hmac()` はどれだけ大きな入力でも処理できる。出力は常に 64 hex 文字。
 検証クラスのレベルでは明示的なサイズ制限が適用されていない。100 MB のボディは署名が有効で
 タイムスタンプが許容範囲内であれば受け入れられる。
 
-**Verdict**: **EXPOSED** — Webhook エンドポイントにリクエストサイズ制限がない。リソース枯渇を防ぐために
+**判定**: **EXPOSED** — Webhook エンドポイントにリクエストサイズ制限がない。リソース枯渇を防ぐために
 前段にリクエストサイズを制限するミドルウェア（例: 1 MB 制限）を追加してください。サイズ制限は検証クラスの責務ではありません — 外側のミドルウェアレイヤーで扱うべきものです。
 
 ---
@@ -364,7 +364,7 @@ Bearer トークンは送信者がトークンを知っていることのみを�
 
 ### なぜ `===` ではなく `hash_equals()` なのか?
 
-PHP の `===` は短絡比較です: 2 つの文字が異なると停止します。攻撃者は 2 つの文字列を比較するのにかかる時間を測定して、先頭の何文字がマッチするかを推測できます。これにより、期待される署名を 1 バイトずつ割り出すタイミングオラクル攻撃が可能になります。`hash_equals()` は文字列がどこで分岐するかに関わらず定数時間で実行されます。
+PHP の `===` は短絡比較です: 2 つの文字が異なると停止します。攻撃者は 2 つの文字列を比較するのにかかる時間を測定して、先頭の何文字がマッチするかを推測できます。これにより、期待される署名を 1 バイトずつ割り出すタイミングオラクル攻撃が可能になります。`hash_equals()` は文字列がどこで分岐するかにかかわらず定数時間で実行されます。
 
 ---
 

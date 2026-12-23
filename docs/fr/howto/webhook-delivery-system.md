@@ -41,7 +41,7 @@ final class UrlValidator
 {
     public function validate(string $url): ?string
     {
-        // Bloquer l'injection CRLF et les octets null
+        // Bloquer l'injection CRLF et les octets nuls
         if (str_contains($url, "\n") || str_contains($url, "\r") || str_contains($url, "\0")) {
             return 'URL contains illegal control characters.';
         }
@@ -221,7 +221,7 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 
 ---
 
-### ATK-08 — Octet null dans l'URL 🚫 BLOCKED
+### ATK-08 — Octet nul dans l'URL 🚫 BLOCKED
 
 **Attaque** : `url: "https://example.com/\0hidden"`.
 **Résultat** : BLOCKED — vérification `str_contains($url, "\0")` → 422.
@@ -267,7 +267,7 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 | ATK-05 | Dégradation du schéma HTTP | 🚫 BLOCKED |
 | ATK-06 | Schéma file:// | 🚫 BLOCKED |
 | ATK-07 | Injection CRLF dans l'URL | 🚫 BLOCKED |
-| ATK-08 | Octet null dans l'URL | 🚫 BLOCKED |
+| ATK-08 | Octet nul dans l'URL | 🚫 BLOCKED |
 | ATK-09 | Fuite du secret via GET | 🚫 BLOCKED |
 | ATK-10 | Fuite du secret via dispatch | 🚫 BLOCKED |
 | ATK-11 | Attaque de rejeu | 🚫 BLOCKED |

@@ -51,7 +51,7 @@ $token = $verifier->issue([
 ]);
 ```
 
-**`exp` must be a Unix timestamp (int).** Passing a date string (`'2026-06-01'`) is rejected with 401, because `LocalBearerTokenVerifier` requires `exp` to be present and to be an integer.
+**`exp` must be a Unix timestamp (int).** A date string (`'2026-06-01'`) is rejected with 401, because `LocalBearerTokenVerifier` requires `exp` to be present and to be an integer.
 
 ---
 

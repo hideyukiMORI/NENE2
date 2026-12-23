@@ -360,7 +360,7 @@ curl -s -X PUT http://localhost:8200/articles/99999/translations/en \
 GET /articles/1?locale=zh-TW
 ```
 
-**Observé** : `getTranslationWithFallback('zh-TW')` ne trouve pas de traduction chinoise et se replie sur `default_locale` (ex: `en`). Le champ `locale` dans la réponse affiche `en` — indiquant qu'un fallback a eu lieu. Aucun 404 ni erreur n'est retourné.
+**Observé** : `getTranslationWithFallback('zh-TW')` ne trouve pas de traduction chinoise et se replie sur `default_locale` (ex. `en`). Le champ `locale` dans la réponse affiche `en` — indiquant qu'un fallback a eu lieu. Aucun 404 ni erreur n'est retourné.
 
 **Verdict** : **ACCEPTED BY DESIGN** — le fallback silencieux est correct pour la livraison de contenu. Les appelants peuvent détecter le fallback en comparant la locale demandée avec `locale` dans la réponse. Si le respect strict de la locale est nécessaire, ajouter un paramètre `?strict=1`.
 
@@ -380,7 +380,7 @@ GET /articles/0x10
 - `GET /articles/abc` → Le Router fait correspondre la valeur au paramètre `{id}` ; `(int) 'abc'` = `0`. `findById(0)` retourne `null` → `404 Not Found`.
 - `GET /articles/1.5` → `(int) '1.5'` = `1`. Si l'article 1 existe, il est retourné. C'est une troncation silencieuse, pas une erreur.
 
-**Verdict** : **PARTIELLEMENT BLOCKED** — les chaînes non numériques sont converties en 0 et retournent 404. Les floats sont silencieusement tronqués. Pour une validation stricte, ajouter :
+**Verdict** : **PARTIALLY BLOCKED** — les chaînes non numériques sont converties en 0 et retournent 404. Les floats sont silencieusement tronqués. Pour une validation stricte, ajouter :
 ```php
 if (!ctype_digit((string) ($params['id'] ?? ''))) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, null, [
@@ -406,7 +406,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-09 | Traduction pour article inexistant | BLOCKED |
 | ATK-10 | Publication sans auth | EXPOSED |
 | ATK-11 | `?locale=` inconnu se replie silencieusement | ACCEPTED BY DESIGN |
-| ATK-12 | ID d'article non numérique | PARTIELLEMENT BLOCKED |
+| ATK-12 | ID d'article non numérique | PARTIALLY BLOCKED |
 
 **Vraies vulnérabilités à corriger avant la production** :
 1. **ATK-01 / ATK-04 / ATK-10** — Ajouter une authentification, des vérifications de propriété et une action de publication séparée

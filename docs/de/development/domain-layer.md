@@ -251,7 +251,7 @@ Nach Domain-Konzept gruppieren, nicht nach Layer-Typ. Top-Level-Verzeichnisse wi
 
 ## PSR-11-Container-Verdrahtung
 
-Registrieren Sie Use-Cases und Repositories in einem fokussierten Service Provider:
+Registrieren Sie Use-Cases und Repositories in einem klar abgegrenzten Service Provider:
 
 ```php
 final class ItemServiceProvider implements ServiceProviderInterface
@@ -318,7 +318,7 @@ Ein `InMemoryItemRepository` implementiert `ItemRepositoryInterface` und verwend
 
 ### Repository-Adapter-Integrationstests
 
-Adapter-Tests führen echtes SQL gegen die Testdatenbank aus. Verwenden Sie den fokussierten Datenbanktest-Befehl:
+Adapter-Tests führen echtes SQL gegen die Testdatenbank aus. Verwenden Sie den gezielten Befehl für Datenbanktests:
 
 ```bash
 docker compose run --rm app composer test:database

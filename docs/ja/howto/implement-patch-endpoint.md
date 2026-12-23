@@ -28,7 +28,7 @@ if (array_key_exists('is_read', $body)) {
 }
 ```
 
-`$fields` を repository の `update()` メソッドに渡してください。`$fields` が空の場合でも呼び出しは有効です — リソースの現在の状態で応答してください。
+`$fields` をリポジトリの `update()` メソッドに渡してください。`$fields` が空の場合でも呼び出しは有効です — リソースの現在の状態で応答してください。
 
 ---
 
@@ -86,7 +86,7 @@ $response = $this->request('PATCH', "/entries/{$id}", new \stdClass());
 
 ## 4. PATCH フィールドのバリデーション
 
-**存在する**フィールドのみをバリデーションしてください。存在しないフィールドのバリデーションはスキップしてください — それらは変更されません。repository のシグネチャでは nullable パラメーターを使用し、`null` を「既存の値を維持する」という意味にします（この方式では、明示的な `null` でフィールドをクリアすることはできません）:
+**存在する**フィールドのみをバリデーションしてください。存在しないフィールドのバリデーションはスキップしてください — それらは変更されません。リポジトリのシグネチャでは nullable パラメーターを使用し、`null` を「既存の値を維持する」という意味にします（この方式では、明示的な `null` でフィールドをクリアすることはできません）:
 
 ```php
 $body   = JsonRequestBodyParser::parse($request);
@@ -114,7 +114,7 @@ if ($errors !== []) {
     throw new ValidationException($errors);
 }
 
-// nullable 引数で repository を呼び出す — null のとき repository は既存の値を使用
+// nullable 引数でリポジトリを呼び出す — null のときリポジトリは既存の値を使用
 $entity = $this->repository->update(
     id:       $id,
     amount:   is_int($amount) ? $amount : null,
@@ -124,7 +124,7 @@ $entity = $this->repository->update(
 );
 ```
 
-repository では `??` を使って既存の値にフォールバックしてください:
+リポジトリでは `??` を使って既存の値にフォールバックしてください:
 
 ```php
 public function update(int $id, ?int $amount, ?string $category, ?string $date, string $now): Entity
@@ -149,7 +149,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 
 ## 5. Repository コントラクト
 
-repository の `update()` は渡されたフィールドのみを変更し、更新されたエンティティ（見つからない場合は `null`）を返すようにします:
+リポジトリの `update()` は渡されたフィールドのみを変更し、更新されたエンティティ（見つからない場合は `null`）を返すようにします:
 
 ```php
 /** @param array<string, mixed> $fields */

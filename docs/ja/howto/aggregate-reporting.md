@@ -108,7 +108,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`ORDER BY revenue DESC LIMIT ?` — パラメータ化された `LIMIT` で総収益の上位 N 件のアイテムを選択します。`limit` クエリパラメーターはサーバー側でクランプされます:
+`ORDER BY revenue DESC LIMIT ?` — パラメーター化された `LIMIT` で総収益の上位 N 件のアイテムを選択します。`limit` クエリパラメーターはサーバー側でクランプされます:
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -142,7 +142,7 @@ private function dateFilter(?string $from, ?string $to): array
 }
 ```
 
-`from` と `to` の両方が `null` の場合、`$where` は `''` — テーブル全体がスキャンされます。呼び出し元はクエリが実行される前に `{$where}` を SQL 文字列に埋め込みます。実際の値は依然としてパラメータ化（`?`）されており、補間されるのは、プレースホルダーを含む `WHERE` 句のテキストだけです。
+`from` と `to` の両方が `null` の場合、`$where` は `''` — テーブル全体がスキャンされます。呼び出し元はクエリが実行される前に `{$where}` を SQL 文字列に埋め込みます。実際の値は依然としてパラメーター化（`?`）されており、補間されるのは、プレースホルダーを含む `WHERE` 句のテキストだけです。
 
 ---
 

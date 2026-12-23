@@ -1,7 +1,7 @@
 # Vérification PIN et blocage
 
 > **Référence FT** : FT252 (`NENE2-FT/pinverifylog`) — Vérification PIN avec blocage
-> **ATK** : FT252 — test d'attaque dans la peau d'un cracker (ATK-01 à ATK-12)
+> **ATK** : FT252 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
 Guide d'implémentation de la prévention du brute force pour les PIN à 6 chiffres, des contre-mesures contre les attaques de timing et du déblocage par l'administrateur.
 Explique le stockage par hash HMAC-SHA256, la comparaison à temps constant et le blocage par comptage d'échecs.

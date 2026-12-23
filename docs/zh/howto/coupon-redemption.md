@@ -122,7 +122,7 @@ if ($code === '') {
 
 ## 安全模式
 
-- **管理员认证失败即拒绝（fail closed）**：`if ($this->adminKey === '') return false;` 在 `hash_equals()` 之前
+- **管理员认证 fail-closed（失败即拒绝）**：`if ($this->adminKey === '') return false;` 在 `hash_equals()` 之前
 - **优惠码格式**：正则 `/\A[A-Z0-9]{4,32}\z/` 之于优惠码，相当于 `ctype_digit()` 之于数字 ID
 - **`is_int()`**：对 `discount` 和 `max_uses` 的严格类型检查——拒绝浮点数
 - **ISO 8601 有效期**：正则校验 + 字典序比较（UTC 字符串）

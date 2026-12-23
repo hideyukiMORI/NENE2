@@ -1,10 +1,10 @@
 # URL 短链 API 与 SSRF 防护
 
-**FT183** — `shortlog` 现场试验（漏洞诊断 VULN-A〜L）。
+**FT183** — `shortlog` 现场试验（漏洞诊断 VULN-A 至 VULN-L）。
 
 URL 短链服务让用户提交任意 URL 作为重定向目标。如果重定向在服务器端执行（例如用于链接预览或分析）而不加验证，攻击者可以将其指向内部服务——这是**服务器端请求伪造**（SSRF）攻击。
 
-本指南涵盖 SSRF 防护，以及针对 shortlog 实现进行的完整 VULN-A〜L 安全审计。
+本指南涵盖 SSRF 防护，以及针对 shortlog 实现进行的完整 VULN-A 至 VULN-L 安全审计。
 
 ---
 
@@ -133,7 +133,7 @@ $validator = new UrlValidator($stubResolver);
 
 ---
 
-## VULN-A〜L 评估结果
+## VULN-A 至 VULN-L 评估结果
 
 ### VULN-A — 整数溢出（`limit` 查询参数）
 

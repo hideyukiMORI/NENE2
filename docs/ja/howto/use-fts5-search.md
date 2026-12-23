@@ -81,7 +81,7 @@ General error: 1 no such column: text
 ```
 
 ```
-full-text   ← エラー: 'text' がカラム名として読まれる — でもカラムではない
+full-text   ← エラー: 'text' がカラム名として読まれる — しかしカラムではない
 full text   ← OK: AND クエリ（"full" と "text" の両方にマッチ）
 "full text" ← OK: フレーズクエリ（正確な連続順序）
 ```

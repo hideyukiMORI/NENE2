@@ -86,7 +86,7 @@ ConditionalWriteHelper::check($request, $this->problems, $etag, require: false);
 
 ---
 
-## 4. 在仓库中使用条件 UPDATE
+## 4. 在仓储中使用条件 UPDATE
 
 ```php
 public function updateIfMatch(int $id, string $title, int $expectedVersion): ?Document

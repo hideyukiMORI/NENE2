@@ -60,7 +60,7 @@ if ($violations !== []) {
 
 ### PATCH vide est valide (no-op)
 
-RFC 7396 autorise un patch vide `{}` :
+La RFC 7396 autorise un patch vide `{}` :
 
 ```php
 // Pas de clés dans $patch → ignorer UPDATE, retourner le document actuel inchangé

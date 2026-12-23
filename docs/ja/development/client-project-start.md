@@ -243,6 +243,8 @@ COPY . .
 | `libsqlite3-dev` | `pdo_sqlite` のビルド依存関係 |
 | `libonig-dev`    | `mbstring` のビルド依存関係（NENE2 の一部の依存パッケージが使用） |
 
+MySQL サービスを含む完全な Docker Compose 構成については、NENE2 リポジトリの `compose.yaml` を参考にしてください。
+
 ## クライアントプロジェクトの品質ツールセットアップ
 
 `.php-cs-fixer.php` に `declare_strict_types` を含める場合、そのフィクサーは `risky` に分類されるため、

@@ -105,7 +105,7 @@ $id = (int) ($row['id'] ?? 0);
 ```
 
 `RETURNING id` is standard PostgreSQL syntax and is also supported by SQLite ≥ 3.35 (2021). It is
-**not** supported by MySQL (MariaDB supports it since 10.5) — keep your repository implementations DB-specific if you need
+**not** supported by MySQL (MariaDB has supported it since 10.5) — keep your repository implementations DB-specific if you need
 to target both PostgreSQL and MySQL/MariaDB.
 
 ### Why not lastInsertId()?

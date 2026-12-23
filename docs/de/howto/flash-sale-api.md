@@ -1,6 +1,6 @@
-# How-to: Flash Sale API
+# How-to: Flash-Sale-API
 
-> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash Sale API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions PASS.
+> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash-Sale-API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Flash-Sale-System aufgebaut wird, bei dem Benutzer Produkte mit begrenztem Lagerbestand innerhalb eines Zeitfensters kaufen können, mit Race-Condition-Schutz und Angriffsprävention.
 
@@ -116,8 +116,8 @@ if ($user === null) {
 }
 ```
 
-- Fehlende oder nicht-numerische `X-User-Id` → 400
-- Nicht-existierende User-ID → 404 (Existenzprüfung — kein Kauf als nicht existierender Benutzer)
+- Fehlende oder nicht numerische `X-User-Id` → 400
+- Nicht existierende User-ID → 404 (Existenzprüfung — kein Kauf als nicht existierender Benutzer)
 
 ---
 
@@ -137,10 +137,10 @@ if ($user === null) {
 
 ---
 
-### ATK-03 — Nicht-numerischer X-User-Id-Header 🚫 BLOCKED
+### ATK-03 — Nicht numerischer X-User-Id-Header 🚫 BLOCKED
 
 **Angriff**: `X-User-Id: admin` (String-Wert).
-**Ergebnis**: BLOCKED — `ctype_digit()`-Prüfung lehnt nicht-numerische Werte ab → 400.
+**Ergebnis**: BLOCKED — `ctype_digit()`-Prüfung lehnt nicht numerische Werte ab → 400.
 
 ---
 
@@ -193,7 +193,7 @@ if ($user === null) {
 
 ---
 
-### ATK-11 — Kauf als nicht-existierender Benutzer 🚫 BLOCKED
+### ATK-11 — Kauf als nicht existierender Benutzer 🚫 BLOCKED
 
 **Angriff**: `X-User-Id: 99999` (ID, die nicht in der users-Tabelle existiert).
 **Ergebnis**: BLOCKED — `findUser($actorId) === null` → 404.
@@ -213,7 +213,7 @@ if ($user === null) {
 |----|---------|----------|
 | ATK-01 | SQL-Injection im Produktnamen | 🚫 BLOCKED |
 | ATK-02 | Kauf ohne X-User-Id | 🚫 BLOCKED |
-| ATK-03 | Nicht-numerischer X-User-Id | 🚫 BLOCKED |
+| ATK-03 | Nicht numerischer X-User-Id | 🚫 BLOCKED |
 | ATK-04 | Negative Sale-ID in URL | 🚫 BLOCKED |
 | ATK-05 | Kauf vor Sale-Start | 🚫 BLOCKED |
 | ATK-06 | Kauf nach Sale-Ende | 🚫 BLOCKED |
@@ -221,7 +221,7 @@ if ($user === null) {
 | ATK-08 | Lagerbestand erschöpfen, dann kaufen | 🚫 BLOCKED |
 | ATK-09 | Sale mit quantity=0 erstellen | 🚫 BLOCKED |
 | ATK-10 | Sale mit negativem Preis erstellen | 🚫 BLOCKED |
-| ATK-11 | Kauf als nicht-existierender Benutzer | 🚫 BLOCKED |
+| ATK-11 | Kauf als nicht existierender Benutzer | 🚫 BLOCKED |
 | ATK-12 | Vertauschte Sale-Zeiten | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
@@ -240,5 +240,5 @@ Die serverseitige Zeitfensterprüfung, die Prüfung des Lagerbestands, der UNIQU
 | `price: -999` akzeptieren | Negativpreis-Kauf schreibt dem Käufer Geld gut, statt ihn zu belasten |
 | Keine Benutzer-Existenzprüfung | Ghost-User-IDs (nicht in DB) umgehen Audit-Trails |
 | `$endsAt >= $startsAt` (Gleichheit erlauben) | Gleiche Start- und Endzeit ergibt ein Fenster ohne Dauer — sofort abgelaufen |
-| Nicht-numerischer X-User-Id akzeptiert | Der String `"admin"` wird durch den `(int)`-Cast zu `0` und umgeht damit die Authentifizierung |
+| Nicht numerischer X-User-Id akzeptiert | Der String `"admin"` wird durch den `(int)`-Cast zu `0` und umgeht damit die Authentifizierung |
 | 409 für Zeitfenster-Fehler zurückgeben | Zeitverletzungen sind Business-Validierungsfehler (422), keine Zustandskonflikte |

@@ -125,7 +125,7 @@ final readonly class AdminCreateUserInput
 
 Dieses DTO nur in Code-Pfaden verwenden, die die Identität des Aufrufers bereits verifiziert haben (z. B. über einen Machine-API-Key oder interne Service-Authentifizierung). Niemals einen öffentlichen HTTP-Endpunkt bereitstellen, der `AdminCreateUserInput` direkt akzeptiert.
 
-## `create()` vs `createList()` für Antworten
+## `create()` vs. `createList()` für Antworten
 
 Beim Zurückgeben einer Liste `createList()` statt `create()` verwenden:
 

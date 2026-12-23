@@ -76,7 +76,7 @@ draft → submitted → approved（终态）
 
 ---
 
-## 仓库转换方法
+## 仓储转换方法
 
 ```php
 public function transition(int $id, PostStatus $targetStatus, string $now, ?string $rejectReason = null): Post

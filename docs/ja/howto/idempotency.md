@@ -97,7 +97,7 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 
 ### リプレイはボディを無視する
 
-クライアントが異なるボディで同じ `Idempotency-Key` を送信した場合、**元の**結果が返されます。サーバーは、ボディの内容に関わらず、キーの一致をリクエストが既に処理済みであることの証拠として扱います。
+クライアントが異なるボディで同じ `Idempotency-Key` を送信した場合、**元の**結果が返されます。サーバーは、ボディの内容にかかわらず、キーの一致をリクエストが既に処理済みであることの証拠として扱います。
 
 ```
 POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 1, price: 9.99}
@@ -136,7 +136,7 @@ PSR-7 ヘッダー名は大文字小文字を区別しません。`getHeaderLine
 
 ---
 
-## ATK アセスメント — クラッカーマインドセット攻撃テスト
+## ATK アセスメント — クラッカー視点の攻撃テスト
 
 ### ATK-01 — 重複チェックをバイパスするための Idempotency-Key の省略 🚫 BLOCKED
 

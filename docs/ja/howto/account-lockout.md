@@ -56,7 +56,7 @@ if ($user === null || !$user->verifyPassword($pass)) {
     return 401; // Unauthorized
 }
 
-// 3. 成功 — カウンタをリセットする
+// 3. 成功 — カウンターをリセットする
 $this->repo->resetState($email, $now);
 return 200;
 ```
@@ -251,7 +251,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 
 ---
 
-### ATK-05 — ステータスエンドポイントがロックアウト状態を明らかにする 🚫 BLOCKED (by design)
+### ATK-05 — ステータスエンドポイントがロックアウト状態を明らかにする 🚫 BLOCKED（設計上）
 
 **攻撃**: `GET /auth/status/{email}` でメールアドレスがロックアウトされているかどうかを調べる。
 **結果**: BY DESIGN — ステータスエンドポイントはクライアントの UX（「15 分後に再試行してください」）のためのものです。本番環境ではレート制限または認証が必要です。ロックアウトのタイミングは明らかになりますが、パスワード情報は明らかになりません。
@@ -315,7 +315,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 | ATK-02 | ロックアウト後に正しいパスワード | 🚫 BLOCKED |
 | ATK-03 | 存在しないメールアドレスで探索 | 🚫 BLOCKED（設計上） |
 | ATK-04 | 失敗カウントでの競合状態 | 🚫 BLOCKED |
-| ATK-05 | ステータスエンドポイントがロックアウト状態を公開 | 🚫 BLOCKED (by design) |
+| ATK-05 | ステータスエンドポイントがロックアウト状態を公開 | 🚫 BLOCKED（設計上） |
 | ATK-06 | メールアドレスへの SQL インジェクション | 🚫 BLOCKED |
 | ATK-07 | 過大なメールアドレス DoS | 🚫 BLOCKED |
 | ATK-08 | 必須フィールドの欠如 | 🚫 BLOCKED |
@@ -325,7 +325,7 @@ MYSQL_HOST=127.0.0.1 MYSQL_PORT=3308 MYSQL_DATABASE=ft_test \
 | ATK-12 | 被害者の継続的なロックアウト | 🚫 BLOCKED（緩和済み） |
 
 **12 BLOCKED / MITIGATED, 0 EXPOSED**
-パスワード検証前のロックアウトチェック、パラメーター化クエリ、入力長バリデーション、時間経過による自動解除によって、テストしたその他の攻撃ベクトルを阻止または緩和します。
+パスワード検証前のロックアウトチェック、パラメーター化クエリ、入力長バリデーション、時間経過による自動解除によって、テストしたその他の攻撃ベクターを阻止または緩和します。
 
 ---
 

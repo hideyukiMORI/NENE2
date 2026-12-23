@@ -10,7 +10,7 @@
 Un secret à usage unique stocke un message qui ne peut être lu qu'une seule fois. Après la première lecture réussie, le secret est consommé définitivement.
 
 Exigences de sécurité :
-1. **Entropie du token de 256 bits** — le brute force est computationnellement infaisable
+1. **Entropie du token de 256 bits** — la force brute est computationnellement infaisable
 2. **Consommation atomique** — `UPDATE WHERE consumed=0` prévient les conditions de course de double lecture
 3. **Prévention IDOR** — la suppression nécessite à la fois le token et la qualité de propriétaire
 4. **Mass assignment bloqué** — consumed/token/created_at sont définis uniquement côté serveur
@@ -42,7 +42,7 @@ Exigences de sécurité :
 | ATK-07 | Message/password qui n'est pas une chaîne | `V::str()` applique `is_string()` | ✅ PASS |
 | ATK-08 | Dépassement avec un nombre à 20 chiffres dans limit/offset | Garde `V::queryInt()` strlen > 18 | ✅ PASS |
 | ATK-09 | ReDoS dans paramètre limit | `ctype_digit()` — O(n), pas de retour arrière | ✅ PASS |
-| ATK-10 | Brute force du token | `random_bytes(32)` = 256 bits d'entropie | ✅ PASS |
+| ATK-10 | Force brute sur le token | `random_bytes(32)` = 256 bits d'entropie | ✅ PASS |
 | ATK-11 | Condition de course de double lecture | `UPDATE WHERE consumed=0` + vérification rowCount | ✅ PASS |
 | ATK-12 | Injection d'en-tête dans X-User-Id | `V::userId()` applique `ctype_digit()` | ✅ PASS |
 
@@ -91,7 +91,7 @@ $token = bin2hex(random_bytes(32)); // 64 caractères hex = 32 octets = 256 bits
 ```
 
 - `random_bytes()` utilise le CSPRNG de l'OS (équivalent à `/dev/urandom`)
-- 2^256 tokens à 10^12 essais/seconde ≈ 10^57 ans de brute force
+- 2^256 tokens à 10^12 essais/seconde ≈ 10^57 ans d'attaque par force brute
 - Les tokens sont uniques dans la DB (contrainte `UNIQUE`)
 
 ---

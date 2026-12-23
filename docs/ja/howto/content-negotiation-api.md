@@ -1,12 +1,12 @@
 # How-to: コンテンツネゴシエーション — JSON API
 
-> **FT リファレンス**: FT301 (`NENE2-FT/contentlog`) — JSON API のコンテンツネゴシエーション: `Accept` ヘッダーに関わらず常に `application/json` を返し、エラー (404/422/405) では `application/problem+json` を返し、POST で JSON 以外の `Content-Type` には 415 を返す。16 テスト / 28 アサーション PASS。
+> **FT リファレンス**: FT301 (`NENE2-FT/contentlog`) — JSON API のコンテンツネゴシエーション: `Accept` ヘッダーにかかわらず常に `application/json` を返し、エラー (404/422/405) では `application/problem+json` を返し、POST で JSON 以外の `Content-Type` には 415 を返す。16 テスト / 28 アサーション PASS。
 
 このガイドでは、NENE2 のランタイムが JSON API の HTTP コンテンツネゴシエーションをどう扱うかを説明します。受け入れる `Accept` ヘッダーの値、`Content-Type` がどのような場合に意味を持つか、エラーレスポンスが `application/problem+json` をどう使うかをカバーします。
 
 ## 常に JSON — Accept ヘッダーを無視
 
-NENE2 の JSON API は、クライアントが送る `Accept` ヘッダーに関わらず、成功レスポンスでは `application/json` を返します。
+NENE2 の JSON API は、クライアントが送る `Accept` ヘッダーにかかわらず、成功レスポンスでは `application/json` を返します。
 
 | 送信された Accept ヘッダー | レスポンスの Content-Type |
 |---|---|
@@ -23,7 +23,7 @@ NENE2 の JSON API は、クライアントが送る `Accept` ヘッダーに関
 
 ## エラーレスポンス — application/problem+json
 
-エラーレスポンスは、`Accept` ヘッダーに関わらず `application/problem+json` (RFC 9457) を使います。
+エラーレスポンスは、`Accept` ヘッダーにかかわらず `application/problem+json` (RFC 9457) を使います。
 
 | シナリオ | ステータス | Content-Type |
 |---|---|---|
@@ -46,7 +46,7 @@ JSON ボディを持つ `POST` リクエストには、NENE2 は `JsonRequestBod
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-パーサー自体は `Content-Type` を参照しません。`text/plain` のように JSON ではない型が明示されたリクエストを 415 で拒否するかどうかは、アプリケーション側の責任です（ミドルウェアの例は[コンテントネゴシエーション](content-negotiation.md)を参照）。ボディが有効な JSON で、`Content-Type` ヘッダーがまったく付いていないリクエストは受け入れられます:
+パーサー自体は `Content-Type` を参照しません。`text/plain` のように JSON ではない型が明示されたリクエストを 415 で拒否するかどうかは、アプリケーション側の責任です（ミドルウェアの例は[コンテンツネゴシエーション](content-negotiation.md)を参照）。ボディが有効な JSON で、`Content-Type` ヘッダーがまったく付いていないリクエストは受け入れられます:
 
 ```
 POST /articles (Content-Type なし、JSON ボディ) → 201 Created ✅

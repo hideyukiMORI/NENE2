@@ -1,6 +1,6 @@
 # How-to: Pin / Lesezeichen mit Reihenfolge
 
-> **FT-Referenz**: FT327 (`NENE2-FT/pinlog`) — Benutzerbezogene Artikel-Pins mit sequentiellen Positionen, Maximal-Pin-Limit, lückenlose Verdichtung der Positionen beim Löschen, Neuanordnung via PUT, Benutzerisolation, VULN-Assessment, 19 Tests / 26 Assertions PASS.
+> **FT-Referenz**: FT327 (`NENE2-FT/pinlog`) — Benutzerbezogene Artikel-Pins mit sequentiellen Positionen, Maximal-Pin-Limit, lückenlose Verdichtung der Positionen beim Löschen, Neuanordnung via PUT, Benutzerisolation, VULN-Bewertung, 19 Tests / 26 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine Artikel-Pin-Funktion erstellt wird, bei der Benutzer eine geordnete Liste mit bis zu 10 Lesezeichen führen, die sich per Drag-and-drop neu anordnen lässt.
 

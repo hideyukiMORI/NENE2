@@ -191,7 +191,7 @@ $hashToCheck = $user !== null ? $user->passwordHash : $dummyHash;
 // ⚠️  順序が重要: password_verify() は || $user === null より前に
 // 短絡評価は $user が先にチェックされると password_verify() をスキップする。
 if (!password_verify($body['password'], $hashToCheck) || $user === null) {
-    return 401;  // メールが不明かパスワードが間違っているかに関わらず同じエラー
+    return 401;  // メールが不明かパスワードが間違っているかにかかわらず同じエラー
 }
 ```
 

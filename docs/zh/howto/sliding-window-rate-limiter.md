@@ -60,13 +60,13 @@ public function check(int $userId, string $endpoint): string
 
 ---
 
-## 管理员重置与故障关闭模式
+## 管理员重置与 fail-closed（失败即拒绝）模式
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
 {
     if ($this->adminKey === '') {
-        return false;     // 故障关闭：未配置密钥时拦截所有管理员访问
+        return false;     // fail-closed：未配置密钥时拦截所有管理员访问
     }
     return hash_equals($this->adminKey, $req->getHeaderLine('X-Admin-Key'));
 }
@@ -131,7 +131,7 @@ $raw    = $params['userId'] ?? '';
 | ATK-02 | 空 endpoint 字符串 | 422 校验 |
 | ATK-03 | 129 字符 endpoint（DoS） | 长度限制 422 |
 | ATK-04 | endpoint 中的 SQL 注入 | 参数化查询 |
-| ATK-05 | 非管理员重置尝试 | 403 故障关闭 |
+| ATK-05 | 非管理员重置尝试 | 403 fail-closed |
 | ATK-06 | 错误管理员密钥 | 403 hash_equals() |
 | ATK-07 | 路径中负数 userId | 404 |
 | ATK-08 | 零 userId | 404 |

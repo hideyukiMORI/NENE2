@@ -169,7 +169,7 @@ private function handleRegister(...) { ... }
 
 ---
 
-## Liste de vérification pour la revue de code
+## Liste de contrôle de revue de code
 
 - [ ] `password_hash()` avec `PASSWORD_ARGON2ID` est utilisé (pas MD5, SHA-1, bcrypt ou `PASSWORD_DEFAULT`)
 - [ ] `password_verify()` est utilisé pour la comparaison (pas `===`, `hash_equals()` ou comparaison personnalisée)

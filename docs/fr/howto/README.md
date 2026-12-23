@@ -140,7 +140,7 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [leaderboard-ranking-system.md](leaderboard-ranking-system.md) | Comment construire un leaderboard (système de classement) avec NENE2 |
 | [leaderboard-ranking.md](leaderboard-ranking.md) | How-to : API de classement de jeu |
 | [leaderboard-scores.md](leaderboard-scores.md) | How-to : API de suivi de scores et leaderboard |
-| [live-penetration-testing.md](live-penetration-testing.md) | How-to : Test de pénétration sur un conteneur en fonctionnement |
+| [live-penetration-testing.md](live-penetration-testing.md) | How-to : Test d'intrusion sur un conteneur en fonctionnement |
 | [live-poll-system.md](live-poll-system.md) | How-to : Système de sondage en direct |
 | [magic-link-authentication.md](magic-link-authentication.md) | How-to : Authentification par magic link |
 | [mass-assignment-defence.md](mass-assignment-defence.md) | How-to : Défense contre la mass assignment avec DTO explicite |

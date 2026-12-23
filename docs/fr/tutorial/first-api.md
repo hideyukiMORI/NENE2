@@ -67,7 +67,7 @@ DB_ADAPTER=sqlite
 EOF
 ```
 
-`.env` fonctionne comme dans Node.js. Le chargeur de configuration de NENE2 le lit ; le front controller minimal de l'étape 4 ne charge pas encore la configuration.
+`.env` fonctionne comme dans Node.js. Le chargeur de configuration de NENE2 le lit ; le contrôleur frontal minimal de l'étape 4 ne charge pas encore la configuration.
 
 ---
 

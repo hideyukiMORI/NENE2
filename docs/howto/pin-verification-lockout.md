@@ -120,7 +120,7 @@ public function verify(int $id, string $pin): string
 }
 ```
 
-**Important**: Check the lock before the attempt. If you check afterwards, the final attempt that reaches the locked state may get through.
+**Important**: Check the lock before the attempt. If you check afterward, the final attempt that reaches the locked state may get through.
 
 ## Fail-Closed Admin Key (VULN-H / ATK-03)
 

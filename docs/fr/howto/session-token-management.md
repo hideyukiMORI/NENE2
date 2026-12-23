@@ -1,6 +1,6 @@
 # How-to : API de gestion de sessions / tokens (ATK-01~12)
 
-Ce guide présente une API de tokens de session sécurisée qui couvre les 12 vecteurs d'attaque cracker-mindset (ATK-01 à ATK-12).
+Ce guide présente une API de tokens de session sécurisée qui couvre les 12 vecteurs du test d'attaque mené dans l'esprit d'un cracker (ATK-01 à ATK-12).
 
 ## Vue d'ensemble du pattern
 
@@ -142,9 +142,9 @@ if ($session === null || (int) $session['revoked'] === 1) {
 
 Les sessions déjà révoquées ne peuvent pas être "dé-révoquées" en renvoyant un DELETE.
 
-## ATK-12 : Rejet des tentatives de brute-force par le format du token
+## ATK-12 : Rejet des tentatives par force brute grâce au format du token
 
-Tout token ne correspondant pas exactement à 64 caractères hex minuscules est rejeté avec 404 avant d'atteindre la base de données. Les tentatives de brute-force se heurtent à la regex, pas à la DB.
+Tout token ne correspondant pas exactement à 64 caractères hex minuscules est rejeté avec 404 avant d'atteindre la base de données. Les tentatives par force brute se heurtent à la regex, pas à la DB.
 
 ## IDOR : Propriétaire vs Admin
 

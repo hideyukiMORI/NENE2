@@ -182,6 +182,6 @@ src/Article/
 
 ## Voir aussi
 
-- [Suppression douce](./soft-delete.md) — combiner l'historique des slugs avec les enregistrements soft-supprimés
+- [Suppression douce](./soft-delete.md) — combiner l'historique des slugs avec les enregistrements supprimés logiquement
 - [Versionnement de contenu](./content-versioning.md) — historique des versions aux côtés de l'historique des slugs
 - [Cycle de vie des brouillons](./content-draft-lifecycle.md) — comportement des slugs selon les états du brouillon

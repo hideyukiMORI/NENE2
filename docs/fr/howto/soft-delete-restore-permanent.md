@@ -1,8 +1,8 @@
 # How-to : Suppression douce, restauration et suppression permanente
 
-> **Référence FT** : `NENE2-FT/softdelete` — Suppression douce via timestamp `deleted_at`, restauration (seules les notes soft-supprimées peuvent être restaurées), suppression permanente (seules les notes soft-supprimées peuvent être définitivement supprimées), 14 tests PASS.
+> **Référence FT** : `NENE2-FT/softdelete` — Suppression douce via timestamp `deleted_at`, restauration (seules les notes supprimées logiquement peuvent être restaurées), suppression permanente (seules les notes supprimées logiquement peuvent être définitivement supprimées), 14 tests PASS.
 
-Ce guide montre comment implémenter trois états d'un enregistrement : actif, soft-supprimé (récupérable) et définitivement supprimé (disparu). Comparer avec `docs/howto/soft-delete-trash-restore.md` (FT340 softlog), qui ajoute une vue corbeille dédiée et une purge en masse.
+Ce guide montre comment implémenter trois états d'un enregistrement : actif, supprimé logiquement (récupérable) et définitivement supprimé (disparu). Comparer avec `docs/howto/soft-delete-trash-restore.md` (FT340 softlog), qui ajoute une vue corbeille dédiée et une purge en masse.
 
 ## Schéma
 
@@ -19,7 +19,7 @@ CREATE TABLE notes (
 CREATE INDEX idx_notes_deleted ON notes(deleted_at);
 ```
 
-`deleted_at IS NULL` → actif. `deleted_at IS NOT NULL` → soft-supprimé.
+`deleted_at IS NULL` → actif. `deleted_at IS NOT NULL` → supprimé logiquement.
 
 ## Endpoints
 
@@ -29,8 +29,8 @@ CREATE INDEX idx_notes_deleted ON notes(deleted_at);
 | `GET` | `/notes` | Lister les notes actives uniquement |
 | `GET` | `/notes/{id}` | Obtenir une note (404 si supprimée) |
 | `DELETE` | `/notes/{id}` | Suppression douce (définit deleted_at) |
-| `POST` | `/notes/{id}/restore` | Restaurer une note soft-supprimée |
-| `DELETE` | `/notes/{id}/permanent` | Supprimer définitivement une note soft-supprimée |
+| `POST` | `/notes/{id}/restore` | Restaurer une note supprimée logiquement |
+| `DELETE` | `/notes/{id}/permanent` | Supprimer définitivement une note supprimée logiquement |
 
 ## Créer une note
 
@@ -54,7 +54,7 @@ GET /notes
 → 200  {"items": [{...notes actives...}], "total": 2}
 ```
 
-Retourne uniquement les notes avec `deleted_at IS NULL`. Les notes soft-supprimées sont invisibles ici.
+Retourne uniquement les notes avec `deleted_at IS NULL`. Les notes supprimées logiquement sont invisibles ici.
 
 ## Suppression douce
 
@@ -95,7 +95,7 @@ POST /notes/2/restore   // la note 2 n'a jamais été supprimée
 → 404
 ```
 
-Seules les notes soft-supprimées peuvent être restaurées. Restaurer une note active retourne 404.
+Seules les notes supprimées logiquement peuvent être restaurées. Restaurer une note active retourne 404.
 
 ```sql
 UPDATE notes SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL

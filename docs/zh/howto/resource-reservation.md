@@ -133,7 +133,7 @@ public function cancel(int $id, int $userId): string
 
 ## 安全模式
 
-- **管理员故障关闭**：`hash_equals()` 前执行 `if ($this->adminKey === '') return false;`
+- **管理员校验 fail-closed（失败即拒绝）**：`hash_equals()` 前执行 `if ($this->adminKey === '') return false;`
 - **`ctype_digit()`**：路径 ID 的 ReDoS 安全整数校验
 - **ISO 8601 校验**：正则模式 + 字典序比较（UTC 下有效）
 - **备注长度限制**：`mb_strlen($note) > 500` 返回 422
@@ -145,10 +145,10 @@ public function cancel(int $id, int $userId): string
 
 - **VULN-B**：无批量赋值——资源/预订字段被显式绑定
 - **VULN-C**：非所有者取消时返回 403；资源/预订查找使用类型化 ID
-- **VULN-D**：管理员故障关闭——空管理员密钥始终返回 false
+- **VULN-D**：管理员校验 fail-closed——空管理员密钥始终返回 false
 - **VULN-F**：ISO 8601 正则防止日期时间注入
 - **VULN-G**：`ctype_digit()` 校验所有整数路径参数
 - **ATK-01**：SQL 注入通过参数化查询被阻止
 - **ATK-02/03**：ID 中的整数溢出被 `strlen > 18` 守卫条件阻止
-- **ATK-06**：认证绕过被故障关闭的管理员检查阻止
+- **ATK-06**：认证绕过被 fail-closed 的管理员检查阻止
 - **ATK-09**：重叠逻辑正确防止重复预订

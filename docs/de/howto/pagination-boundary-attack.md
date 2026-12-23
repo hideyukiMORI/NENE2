@@ -46,7 +46,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
         return null;  // Signal: Aufrufer muss 422 zurückgeben
     }
 
-    // PHP-stillen Überlauf verhindern: (int)"99999999999999999999" wird zu PHP_INT_MAX
+    // Stillen Überlauf in PHP verhindern: (int)"99999999999999999999" wird zu PHP_INT_MAX
     if (strlen($raw) > 18) {
         return null;
     }

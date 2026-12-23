@@ -99,7 +99,7 @@ if ((int) $article['author_id'] !== $actorId) {
 ## 列表端点——仅展示已发布内容
 
 ```php
-// 仓库：SELECT WHERE status = 'published' ORDER BY published_at DESC
+// 仓储：SELECT WHERE status = 'published' ORDER BY published_at DESC
 $articles = $this->repo->listPublished();
 ```
 

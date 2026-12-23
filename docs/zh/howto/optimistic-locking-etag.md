@@ -191,7 +191,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-09 — 重放之前成功的 ETag ✅ SAFE
 
 **攻击**：成功更新（`v1→v2`）后，攻击者重放 `If-Match: "v2"` 进行另一次更新。
-**结论**：✅ SAFE——这是有效行为——攻击者拥有当前令牌。需要防范的是第三方使用其他用户的令牌。起防护作用的是授权（所有权检查）；ETag 只防止并发冲突。
+**结论**：✅ SAFE——这是有效行为：攻击者持有的就是当前令牌。需要防范的是第三方使用其他用户的令牌。起防护作用的是授权（所有权检查）；ETag 只防止并发冲突。
 
 ---
 

@@ -127,5 +127,5 @@ if ($code === '') {
 - **Pattern de code** : la regex `/\A[A-Z0-9]{4,32}\z/` joue pour les codes le rôle que `ctype_digit()` joue pour les ID numériques
 - **`is_int()`** : vérification de type stricte pour `discount` et `max_uses` — rejette les floats
 - **Expiration ISO 8601** : validation par regex + comparaison lexicographique (chaînes UTC)
-- **Incrément atomique** : `UPDATE SET used_count = used_count + 1` empêche les mises à jour perdues du compteur (la vérification de `max_uses` est un SELECT séparé, donc la limite elle-même reste sujette à une race condition)
+- **Incrément atomique** : `UPDATE SET used_count = used_count + 1` empêche les mises à jour perdues du compteur (la vérification de `max_uses` est un SELECT séparé, donc la limite elle-même reste sujette à une condition de course)
 - **Contrainte UNIQUE** : filet de sécurité au niveau de la base de données contre les doublons

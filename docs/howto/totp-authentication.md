@@ -11,7 +11,7 @@ related: [otp-authentication, numeric-verification-code]
 ## Overview
 
 This guide explains how to implement RFC 6238 TOTP (Time-based One-Time Password) two-factor authentication with NENE2.
-It provides secret generation compatible with Google Authenticator and Authy, code verification, replay attack prevention, and brute-force lockout.
+It covers secret generation compatible with Google Authenticator and Authy, code verification, replay attack prevention, and brute-force lockout.
 
 ---
 
@@ -47,7 +47,7 @@ The `used_totp_steps` table is the core of **replay attack prevention**. It reco
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/users/{id}/totp/setup` | Generate a TOTP secret (register it in the app after it is returned) |
+| POST | `/users/{id}/totp/setup` | Generate a TOTP secret (register it in the authenticator app after it is returned) |
 | POST | `/users/{id}/totp/enable` | Verify a code and enable 2FA |
 | POST | `/users/{id}/totp/verify` | Verify a code (login flow) |
 | DELETE | `/users/{id}/totp` | Disable 2FA (valid code required) |
@@ -60,9 +60,9 @@ The `used_totp_steps` table is the core of **replay attack prevention**. It reco
 Since v1.5, the dangerous cryptographic parts can be handled directly by `Nene2\Auth\TotpAuthenticator` and
 `Nene2\Auth\RecoveryCodes`, which the framework provides (stable public API under ADR 0009).
 There is no need for each app to reimplement the RFC 6238 computation, Base32, or constant-time comparison.
-As with `SecureTokenHelper`, the division of responsibility is that "the dangerous cryptography is a single implementation in the framework, while the enroll/challenge
+As with `SecureTokenHelper`, responsibility is divided: the framework provides the single implementation of the dangerous cryptography, while the enroll/challenge
 HTTP flow, the enforcement policy, at-rest encryption of secrets, and persistence for replay prevention are
-the application's responsibility".
+the application's responsibility.
 
 ```php
 use Nene2\Auth\TotpAuthenticator;
@@ -88,7 +88,7 @@ $repo->storeRecoveryHash($userId, RecoveryCodes::hash($codes[0]));
 ```
 
 The following sections explain the computation these primitives perform internally and the security design.
-They are kept as a reference for writing your own implementation or understanding how it works.
+They are kept as a reference for writing your own implementation or understanding how TOTP works.
 
 ---
 
@@ -140,7 +140,7 @@ class TotpGenerator
 ### Replay Attack Prevention
 
 A TOTP code is valid for 30 seconds. If the same code can be used twice, impersonation is possible.
-Record used time_steps in the `used_totp_steps` table and reject reuse.
+Record used time steps in the `used_totp_steps` table and reject reuse.
 
 ```php
 $matchedStep = $this->totp->verify($secret, $code);
@@ -161,10 +161,10 @@ $this->repo->markStepUsed($userId, $matchedStep, $now);
 Use `hash_equals()` to compare TOTP codes. `===` and `strcmp()` end the string comparison early, so the number of matching digits can be inferred from the response time.
 
 ```php
-// NG: vulnerable to timing attacks
+// Bad: vulnerable to timing attacks
 if ($expected === $inputCode) { ... }
 
-// OK: constant-time comparison
+// Good: constant-time comparison
 if (hash_equals($expected, $inputCode)) { ... }
 ```
 
@@ -190,7 +190,7 @@ if ($this->repo->isLocked($userId, $now)) {
 1. Generate a secret with `POST /users/{id}/totp/setup`
 2. Register the `secret` (Base32) or `otpauth_uri` from the response in an authenticator app
 3. Verify the first code with `POST /users/{id}/totp/enable` to enable 2FA
-4. Before it is enabled, the secret is stored in the database but `is_enabled = false`
+4. Until 2FA is enabled, the secret is stored in the database with `is_enabled = false`
 
 ```
 otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&digits=6&period=30
@@ -207,7 +207,7 @@ also deletes the `used_totp_steps` records. Codes from the old secret can no lon
 
 | # | Item | Countermeasure |
 |---|---|---|
-| A | Replay attack | Record used time_steps in `used_totp_steps` |
+| A | Replay attack | Record used time steps in `used_totp_steps` |
 | B | Brute force | 15-minute lock after 3 failures (423) |
 | C | Correct code while locked | Check the lock first and perform no code verification at all |
 | D | Unauthorized 2FA disabling | DELETE also requires a valid code |
@@ -216,7 +216,7 @@ also deletes the `used_totp_steps` records. Codes from the old secret can no lon
 | G | IDOR | Codes are verified against a separate secret for each user |
 | H | Secret exposure | verify/enable responses do not include the secret |
 | I | Malformed code | No match → 401 (format validation is optional) |
-| J | Empty code | 422 from required validation |
+| J | Empty code | 422 from required-field validation |
 | K | verify before enabling | 409 from the `is_enabled` check |
 | L | Nonexistent user | findUser() → null → 404 |
 
@@ -224,7 +224,7 @@ also deletes the `used_totp_steps` records. Codes from the old secret can no lon
 
 ## Testing Notes
 
-TOTP codes are time-dependent, so using a code for the same time_step twice in a row is treated as a replay.
+TOTP codes are time-dependent, so using a code for the same time step twice in a row is treated as a replay.
 In tests, use `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` to generate codes for different steps:
 
 ```php

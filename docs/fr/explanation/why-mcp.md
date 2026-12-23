@@ -54,7 +54,7 @@ Les outils MCP de NENE2 portent un niveau de sécurité explicite :
 | Niveau | Exemples | Exigences |
 |-------|----------|-----------|
 | `read` | `getHealth`, `getExampleNoteById` | Clé API uniquement |
-| `write` | `createExampleNote`, `updateExampleNoteById` | Un jeton Bearer (`NENE2_LOCAL_JWT_SECRET`) |
+| `write` | `createExampleNote`, `updateExampleNoteById` | Un token Bearer (`NENE2_LOCAL_JWT_SECRET`) |
 | `admin` | Modifications de rôles (hypothétiques) | Étape de confirmation explicite |
 | `destructive` | Suppressions en masse | Hors périmètre en développement local |
 

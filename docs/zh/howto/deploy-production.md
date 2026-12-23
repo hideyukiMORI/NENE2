@@ -97,7 +97,7 @@ services:
 ```
 
 ```bash
-# .env.production （位于服务器上，不在 git 中）
+# .env.production（位于服务器上，不在 git 中）
 APP_ENV=production
 APP_DEBUG=false
 DB_ADAPTER=mysql

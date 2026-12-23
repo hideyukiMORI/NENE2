@@ -292,9 +292,9 @@ Une requête vers `/products/1` ne correspond pas et passe sans authentification
 
 ---
 
-## Étape 5 — Lire les claims dans un handler
+## Étape 5 — Lire les claims dans un handler protégé
 
-Après avoir vérifié le token, `BearerTokenMiddleware` stocke les claims décodées dans un attribut de
+Après avoir vérifié le token, `BearerTokenMiddleware` stocke les claims décodés dans un attribut de
 requête. Lisez-les dans votre handler :
 
 ```php
@@ -302,7 +302,7 @@ $claims = $request->getAttribute('nene2.auth.claims');
 $userId = (int) ($claims['sub'] ?? 0);
 ```
 
-Utilisez la claim `sub` pour limiter les requêtes à l'utilisateur authentifié :
+Utilisez le claim `sub` pour limiter les requêtes à l'utilisateur authentifié :
 
 ```php
 $router->get('/tasks', function (ServerRequestInterface $request) use ($listTasks): mixed {

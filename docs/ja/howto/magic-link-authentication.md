@@ -115,7 +115,7 @@ public function handleRequest(ServerRequestInterface $request): ResponseInterfac
         $rawToken = bin2hex(random_bytes(32));
         $this->repo->createMagicLink($user['id'], hash('sha256', $rawToken), ...);
     }
-    // メールが存在するかどうかに関わらず常に 202 を返す
+    // メールが存在するかどうかにかかわらず常に 202 を返す
     return $this->json->create(['message' => 'If registered, a magic link has been sent.'], 202);
 }
 ```

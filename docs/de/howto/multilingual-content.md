@@ -380,7 +380,7 @@ GET /articles/0x10
 - `GET /articles/abc` → der Router matcht den `{id}`-Parameter; `(int) 'abc'` = `0`. `findById(0)` gibt `null` zurück → `404 Not Found`.
 - `GET /articles/1.5` → `(int) '1.5'` = `1`. Wenn Artikel 1 existiert, wird er zurückgegeben. Der Wert wird stillschweigend abgeschnitten, es tritt kein Fehler auf.
 
-**Urteil**: **TEILWEISE BLOCKED** — nicht-numerische Strings werden zu 0 aufgelöst und geben 404 zurück. Floats werden stillschweigend abgeschnitten. Für eine strenge Validierung Folgendes hinzufügen:
+**Urteil**: **PARTIALLY BLOCKED** — nicht-numerische Strings werden zu 0 aufgelöst und geben 404 zurück. Floats werden stillschweigend abgeschnitten. Für eine strenge Validierung Folgendes hinzufügen:
 ```php
 if (!ctype_digit((string) ($params['id'] ?? ''))) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, null, [
@@ -406,7 +406,7 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-09 | Übersetzung für nicht existierenden Artikel | BLOCKED |
 | ATK-10 | Veröffentlichen ohne Auth | EXPOSED |
 | ATK-11 | Unbekannte `?locale=` fällt stillschweigend zurück | ACCEPTED BY DESIGN |
-| ATK-12 | Nicht-numerische Artikel-ID | TEILWEISE BLOCKED |
+| ATK-12 | Nicht-numerische Artikel-ID | PARTIALLY BLOCKED |
 
 **Echte Schwachstellen, die vor dem Produktiveinsatz behoben werden müssen**:
 1. **ATK-01 / ATK-04 / ATK-10** — Authentifizierung, Eigentumsprüfungen und eine separate Veröffentlichungsaktion hinzufügen

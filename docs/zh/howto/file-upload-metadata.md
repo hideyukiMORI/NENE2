@@ -47,7 +47,7 @@ if (!$isAdmin && (int) $upload['user_id'] !== $uid) {
 }
 ```
 
-## VULN-D：管理员校验故障关闭（fail-closed）
+## VULN-D：管理员校验 fail-closed（失败即拒绝）
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool

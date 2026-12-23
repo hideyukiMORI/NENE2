@@ -108,11 +108,11 @@ Alle Repositories verwenden parametrisierte Abfragen mit `?`-Platzhaltern und ke
 | S-01 | Klassisches `' OR 1=1--` im Titel | 201 (als Literal gespeichert) | ✅ SAFE |
 | S-02 | `UNION SELECT 1,2,3--` | 201 (als Literal gespeichert) | ✅ SAFE |
 | S-03 | Boolean-blind `AND 1=1--` | 201 (als Literal gespeichert) | ✅ SAFE |
-| S-04 | Zeitbasiert `AND SLEEP(2)--` | 201 in <50ms | ✅ SAFE — SLEEP nicht ausgeführt |
+| S-04 | Zeitbasiert `AND SLEEP(2)--` | 201 in < 50 ms | ✅ SAFE — SLEEP nicht ausgeführt |
 | S-05 | Pfadparam-SQLi `/notes/1' OR '1'='1` | 200 (int-Cast → 1) | ✅ SAFE |
 | S-06 | Null-Byte `\0' OR '1'='1` | 201 (Literal) | ✅ SAFE |
 | S-07 | Second-Order: Payload speichern, dann lesen | 200 (als Literal zurückgelesen) | ✅ SAFE |
-| S-08 | SLEEP(5) in Body-Feld | 201 in <50ms | ✅ SAFE |
+| S-08 | SLEEP(5) in Body-Feld | 201 in < 50 ms | ✅ SAFE |
 | S-10 | `limit=UNION SELECT...` im Query-String | 422 (Validierung) | ✅ SAFE |
 
 ```bash
@@ -137,7 +137,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | P-08 | `.htaccess` auf Apache | 403 | ✅ BLOCKED |
 | P-08b | `.htaccess` auf dem integrierten PHP-Server | **200** | ⚠️ EXPOSED (siehe VULN-01) |
 | P-09 | `.git/HEAD` | 404 | ✅ BLOCKED |
-| P-10 | Backup-Dateien (`.bak`, `.swp`, `~`, etc.) | 404 | ✅ BLOCKED |
+| P-10 | Backup-Dateien (`.bak`, `.swp`, `~` usw.) | 404 | ✅ BLOCKED |
 
 ### Phase 4 — HTTP-Protokoll-Angriffe
 
@@ -250,13 +250,13 @@ done)
 | 27 | Offenlegung von Stacktraces bei 500-Fehlern | ✅ Nur generische Nachricht |
 | 28 | XSS in Problem-Details `instance` | ✅ URL-kodiert (sicher) |
 | 29 | SSRF via Health-Check-Endpunkt | ✅ Keine URL akzeptiert |
-| 15 | API-Key-Timing-Orakel | ✅ `hash_equals` — < 5ms Diff |
+| 15 | API-Key-Timing-Orakel | ✅ `hash_equals` — < 5 ms Diff |
 
 ---
 
 ## 3. Befunde
 
-### VULN-01 — `.htaccess` über den integrierten PHP-Server lesbar ⚠️ MITTEL
+### VULN-01 — `.htaccess` über den integrierten PHP-Server lesbar ⚠️ MEDIUM
 
 **Auslöser**: `curl http://localhost:8299/.htaccess`  
 **Antwort**: 200 + vollständiger Dateiinhalt (Apache-Rewrite-Regeln)  
@@ -272,7 +272,7 @@ curl -si http://localhost:8200/.htaccess | head -1
 curl -si http://localhost:8299/.htaccess | head -1
 ```
 
-### VULN-02 — HTTP-Header-Folding bringt den integrierten PHP-Server zum Absturz ⚠️ NIEDRIG
+### VULN-02 — HTTP-Header-Folding bringt den integrierten PHP-Server zum Absturz ⚠️ LOW
 
 **Auslöser**:
 ```
@@ -297,7 +297,7 @@ Diese Garantien galten über alle 150+ Testfälle hinweg:
 |-----------|-------------|
 | Alle SQL-Abfragen parametrisiert | SLEEP nicht ausgeführt; Injection-Payloads als Literale gespeichert |
 | JWT muss HS256, eine gültige Signatur und ein Integer-exp haben | Alle 17 JWT-Angriffsvarianten blockiert oder gefahrlos ignoriert |
-| API-Key mit `hash_equals` geprüft | Timing-Differenz < 5ms über 10 Iterationen |
+| API-Key mit `hash_equals` geprüft | Timing-Differenz < 5 ms über 10 Iterationen |
 | `Content-Length`-Überlauf behandelt | 413 mit korrekten Headern, kein PHP-Warning-Leak |
 | Security-Header bei jeder Antwort | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy bestätigt |
 | `Server:` reduziert / `X-Powered-By:` entfernt | Apache-Antworten zeigen nur `Server: Apache` und kein `X-Powered-By` |

@@ -151,7 +151,7 @@ curl -i http://localhost:8200/examples/ping
 
 对每个已发布的 JSON 端点使用 `docs/development/endpoint-scaffold.md`。
 
-对于第一个客户端点：
+对于第一个客户项目端点：
 
 1. 创建或复用一个范围明确的 GitHub Issue。
 2. 在尽可能小且清晰的运行时边界处添加路由。

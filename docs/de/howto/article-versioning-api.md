@@ -108,12 +108,12 @@ public function update(int $id, string $title, string $body, string $now): bool
 Die Versionsnummer wird gelesen, in PHP inkrementiert und dann zurückgeschrieben. Ohne eine
 Transaktion können gleichzeitige Aktualisierungen doppelte Versionsnummern erzeugen — der
 `UNIQUE(article_id, version)`-Constraint fängt dies ab, aber das `UPDATE` in `articles` könnte
-bereits erfolgreich sein, bevor der `INSERT` in `article_versions` fehlschlägt, wodurch der
+bereits erfolgreich sein, bevor das `INSERT` in `article_versions` fehlschlägt, wodurch der
 Inhalt des Artikels nicht mehr zu seinem Verlauf passen würde.
 
 ---
 
-## Rollback: nicht-destruktiv (als neue Version kopieren)
+## Rollback: nicht destruktiv (als neue Version kopieren)
 
 ```php
 public function rollback(int $id, int $version, string $now): bool
@@ -174,17 +174,17 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 **Auswirkung**: Ein Angreifer kann jeden Artikel überschreiben, seinen Inhalt auf eine frühere Version zurücksetzen oder den gesamten Versionsverlauf aufzählen.
 
-**Urteil**: **EXPOSED** — Authentifizierung hinzufügen (API-Schlüssel, JWT oder Session). Aktualisierung und Rollback sollten voraussetzen, dass der Aufrufer als Besitzer des Artikels authentifiziert ist.
+**Urteil**: **EXPOSED** — Authentifizierung hinzufügen (API-Schlüssel, JWT oder Session). Aktualisierung und Rollback sollten voraussetzen, dass der Aufrufer als Eigentümer des Artikels authentifiziert ist.
 
 ---
 
-### V-02 — Keine Besitzprüfung: jeder authentifizierte Benutzer kann jeden Artikel ändern
+### V-02 — Keine Eigentümerprüfung: Jeder authentifizierte Benutzer kann jeden Artikel ändern
 
-**Risiko**: Selbst mit Authentifizierung gibt es keine Abfrage, die auf den Besitzer eingeschränkt ist. Jeder authentifizierte Benutzer kann den Artikel eines anderen Benutzers aktualisieren.
+**Risiko**: Selbst mit Authentifizierung gibt es keine Abfrage, die auf den Eigentümer eingeschränkt ist. Jeder authentifizierte Benutzer kann den Artikel eines anderen Benutzers aktualisieren.
 
 **Auswirkung**: Ohne `WHERE id = ? AND owner_id = ?` sind Artikel enumerierbar und von jedem mit einem gültigen Token änderbar.
 
-**Urteil**: **EXPOSED** — eine `owner_id`-Spalte zu `articles` hinzufügen. Besitz mit `WHERE id = ? AND owner_id = ?` in allen Schreiboperationen durchsetzen.
+**Urteil**: **EXPOSED** — eine `owner_id`-Spalte zu `articles` hinzufügen. Eigentümerschaft mit `WHERE id = ? AND owner_id = ?` in allen Schreiboperationen durchsetzen.
 
 ---
 
@@ -194,7 +194,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 **Auswirkung**: Ein Angreifer kann den Verlauf von Entwurfsinhalten auslesen, den der Autor möglicherweise nicht veröffentlichen wollte.
 
-**Urteil**: **EXPOSED** — alle Lesevorgänge auf den Besitzer beschränken: nur der Artikelbesitzer (oder Rollen mit expliziter Leseberechtigung) sollte den Versionsverlauf sehen.
+**Urteil**: **EXPOSED** — alle Lesevorgänge auf den Eigentümer beschränken: Nur der Eigentümer des Artikels (oder Rollen mit expliziter Leseberechtigung) sollte den Versionsverlauf sehen.
 
 ---
 
@@ -241,7 +241,7 @@ gewesen sein und bei beiden Anfragen `current_version = 4` gesetzt haben, mit nu
 
 **Risiko**: Sowohl `create()` als auch `update()` führen zwei sequenzielle Schreibvorgänge ohne umschließende DB-Transaktion durch.
 
-**Auswirkung**: Wenn der zweite Schreibvorgang fehlschlägt (z.B. Constraint-Verletzung, Verbindungsfehler), befindet sich das System in einem inkonsistenten Zustand: `articles.current_version` kann von der Anzahl der `article_versions`-Zeilen abweichen, oder ein Artikel könnte ohne Versionseintrag existieren.
+**Auswirkung**: Wenn der zweite Schreibvorgang fehlschlägt (z. B. Constraint-Verletzung, Verbindungsfehler), befindet sich das System in einem inkonsistenten Zustand: `articles.current_version` kann von der Anzahl der `article_versions`-Zeilen abweichen, oder ein Artikel könnte ohne Versionseintrag existieren.
 
 **Urteil**: **EXPOSED** — gepaarte Schreibvorgänge in `DatabaseTransactionManagerInterface::transactional()` einschließen.
 
@@ -267,9 +267,9 @@ POST /articles/1/rollback  {"version": 5}
 
 **Risiko**: `body` akzeptiert Strings beliebiger Länge ohne Validierung.
 
-**Auswirkung**: Mehrere Megabyte große Bodies verbrauchen bei jedem Lesen Speicherplatz und Arbeitsspeicher.
+**Auswirkung**: Mehrere Megabyte große Bodys verbrauchen bei jedem Lesen Speicherplatz und Arbeitsspeicher.
 
-**Urteil**: **EXPOSED** — eine Body-Längenprüfung hinzufügen (z.B. `strlen($body) > 1_000_000 → 422`).
+**Urteil**: **EXPOSED** — eine Body-Längenprüfung hinzufügen (z. B. `strlen($body) > 1_000_000 → 422`).
 Request-Größen-Middleware als äußere Grenze verwenden.
 
 ---
@@ -294,18 +294,18 @@ Request-Größen-Middleware als äußere Grenze verwenden.
 | # | Schwachstelle | Urteil |
 |---|---------------|---------|
 | V-01 | Fehlende Authentifizierung an allen Endpunkten | EXPOSED |
-| V-02 | Keine Besitzprüfung (jeder Benutzer kann jeden Artikel ändern) | EXPOSED |
+| V-02 | Keine Eigentümerprüfung (jeder Benutzer kann jeden Artikel ändern) | EXPOSED |
 | V-03 | IDOR beim Versionsverlauf | EXPOSED |
 | V-04 | Race Condition beim Versionsnummern-Inkrement | EXPOSED |
 | V-05 | SQL-Injection über title/body | BLOCKED |
 | V-06 | Unbegrenzte Versionsliste (keine Paginierung) | EXPOSED |
-| V-07 | Nicht-transaktionale gepaarte Schreibvorgänge | EXPOSED |
+| V-07 | Nicht transaktionale gepaarte Schreibvorgänge | EXPOSED |
 | V-08 | Rollback auf Version eines anderen Artikels | BLOCKED |
 | V-09 | Keine Body-Größenbeschränkung | EXPOSED |
 | V-10 | Rollback auf Version 0 / negativ | BLOCKED |
 
 **Kritische Korrekturen vor dem Produktionseinsatz**:
-1. **V-01 / V-02 / V-03** — Authentifizierung und Besitzprüfung über `owner_id` hinzufügen
+1. **V-01 / V-02 / V-03** — Authentifizierung und Eigentümerprüfung über `owner_id` hinzufügen
 2. **V-04 / V-07** — Alle Operationen mit mehreren Schreibvorgängen in `transactional()` einschließen; atomares Inkrement der Version verwenden
 3. **V-06** — `LIMIT ? OFFSET ?`-Paginierung zur Versionsliste hinzufügen
 4. **V-09** — Body-Größenvalidierung hinzufügen

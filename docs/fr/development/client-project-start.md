@@ -18,7 +18,7 @@ Utilisez ce guide lorsqu'un projet a besoin de :
 
 NENE2 est une fondation `v1.x`. Le cœur du runtime HTTP, les middleware et les frontières de configuration sont stables (voir [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)). Le code d'exemple Note/Tag sous `src/Example/` est fourni uniquement à titre de référence.
 
-## Sandbox de référence d'un essai sur le terrain public (facultatif)
+## Sandbox public de référence issu d'un essai sur le terrain (facultatif)
 
 Après le premier jalon local, il peut être utile d'inspecter une **démo publique achevée** qui a suivi la procédure d'échafaudage documentée :
 
@@ -47,7 +47,7 @@ APP_NAME="My Project"
 DB_ADAPTER=sqlite
 ```
 
-**`public/index.php`** — front controller utilisant le conteneur intégré :
+**`public/index.php`** — contrôleur frontal utilisant le conteneur intégré :
 ```php
 <?php
 declare(strict_types=1);
@@ -143,7 +143,7 @@ Laissez les éléments suivants inchangés, sauf si l'application en est réelle
 
 - Les namespaces bas niveau du framework dans `src/`
 - La forme des Problem Details
-- Le comportement du request id
+- Le comportement de l'identifiant de requête
 - Le workflow d'échafaudage d'endpoint
 - Les commandes de test et d'analyse statique
 
@@ -160,7 +160,7 @@ Pour le premier endpoint client :
 5. Laisser `tests/OpenApi/RuntimeContractTest.php` vérifier les exemples de succès documentés.
 6. Exécuter un smoke check HTTP local via Docker.
 
-Gardez les premiers endpoints minces. Déplacez le comportement vers des use cases ou de petits services dès qu'une route dépasse la simple démonstration du runtime. Voir `docs/development/domain-layer.md` pour la convention UseCase → RepositoryInterface → adaptateur PDO et le pattern de câblage du conteneur.
+Gardez les premiers endpoints minces. Déplacez le comportement vers des cas d'utilisation ou de petits services dès qu'une route dépasse la simple démonstration du runtime. Voir `docs/development/domain-layer.md` pour la convention UseCase → RepositoryInterface → adaptateur PDO et le pattern de câblage du conteneur.
 
 ## Garder OpenAPI comme contrat de livraison
 

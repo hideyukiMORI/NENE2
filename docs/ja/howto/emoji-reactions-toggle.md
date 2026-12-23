@@ -176,7 +176,7 @@ public function remove(string $targetId, string $targetType, string $reactionTyp
 }
 ```
 
-ボディに `user_id` を含む `DELETE /reactions/{targetType}/{targetId}/{reactionType}` は、トグルセマンティクスなしに特定のリアクションを削除します。現在の状態に関わらず特定のリアクションタイプを削除したいクライアントに便利です。
+ボディに `user_id` を含む `DELETE /reactions/{targetType}/{targetId}/{reactionType}` は、トグルセマンティクスなしに特定のリアクションを削除します。現在の状態にかかわらず特定のリアクションタイプを削除したいクライアントに便利です。
 
 一致するリアクションが見つからない場合は 404 を返します（`$count == 0`）。
 

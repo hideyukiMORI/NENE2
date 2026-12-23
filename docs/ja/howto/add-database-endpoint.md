@@ -338,7 +338,7 @@ preg_match('#^[a-z]+/[a-z]+\z#', $contentType);
 [$type, $subtype] = explode('/', $contentType, 2) + [null, null];
 ```
 
-`\z` アンカーは対象文字列の最後の位置にのみ一致します（末尾の改行は許容しません）。Content-Type / MIME / スラッグのバリデーションでは、通常これが望ましい動作です。
+`\z` アンカーは対象文字列の最後の位置にのみ一致します（末尾の改行は許容しません）。Content-Type / MIME / スラグのバリデーションでは、通常これが望ましい動作です。
 
 ---
 

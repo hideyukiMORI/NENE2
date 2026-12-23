@@ -1,8 +1,8 @@
-# How-to: Fixed-Window Rate Limiter
+# How-to: Fixed-Window-Rate-Limiter
 
-> **FT-Referenz**: FT251 (`NENE2-FT/ratelimitlog`) — Fixed-Window Rate Limiting mit SQLite-Upsert
+> **FT-Referenz**: FT251 (`NENE2-FT/ratelimitlog`) — Fixed-Window-Rate-Limiting mit SQLite-Upsert
 
-Diese Anleitung demonstriert einen in SQLite gespeicherten Fixed-Window Rate Limiter. Für jedes `(key, window_start)`-Paar wird ein Request-Zähler geführt. Wenn der Zähler das konfigurierte Limit überschreitet, wird der Request mit `429 Too Many Requests` und einem `Retry-After`-Header abgelehnt.
+Diese Anleitung demonstriert einen in SQLite gespeicherten Fixed-Window-Rate-Limiter. Für jedes `(key, window_start)`-Paar wird ein Request-Zähler geführt. Wenn der Zähler das konfigurierte Limit überschreitet, wird der Request mit `429 Too Many Requests` und einem `Retry-After`-Header abgelehnt.
 
 ---
 
@@ -78,7 +78,7 @@ private function truncateToWindow(string $now): string
 `$ts % $windowSeconds` ist der Offset innerhalb des aktuellen Fensters. Zieht man ihn ab, erhält man den Start-Timestamp des Fensters. Für ein 60-Sekunden-Fenster bei `2026-01-01T00:00:45Z`:
 
 ```
-ts     = 1767225645  (Unix-Timestamp)
+ts     = 1767225645  (Unix-Zeitstempel)
 ts % 60 = 45
 bucket = 1767225645 - 45 = 1767225600  → 2026-01-01T00:00:00Z
 ```

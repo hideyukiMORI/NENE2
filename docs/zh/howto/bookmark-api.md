@@ -72,7 +72,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` 需要 `is_int()`——JSON 字符串 `"5"` 会被拒绝。数据库中的 `UNIQUE` 约束捕获竞争条件；仓库应捕获约束违规并返回 409。
+`item_id` 需要 `is_int()`——JSON 字符串 `"5"` 会被拒绝。数据库中的 `UNIQUE` 约束捕获竞争条件；仓储应捕获约束违规并返回 409。
 
 ## 列表的集合过滤
 

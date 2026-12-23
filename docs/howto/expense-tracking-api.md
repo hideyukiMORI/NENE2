@@ -112,7 +112,7 @@ $category = array_key_exists('category', $body) ? $body['category'] : null;
 $note     = array_key_exists('note', $body)     ? $body['note']     : null;
 ```
 
-`array_key_exists()` can distinguish "field not provided" from "field provided as null"; the lines above map both cases to `null`, so keep its result if a field can be cleared with `null`. Only provided fields are validated and updated.
+`array_key_exists()` can distinguish "field not provided" from "field provided as null"; the lines above map both cases to `null`, so keep the `array_key_exists()` result if a field can be cleared with `null`. Only provided fields are validated and updated.
 
 ## Date-Range Filter
 

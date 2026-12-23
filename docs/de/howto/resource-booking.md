@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 Wichtige Constraints:
 - `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — eine Buchung pro Benutzer und Slot.
-- `cancelled` Soft-Delete-Flag — die Historie bleibt erhalten, während andere Benutzer den Slot erneut buchen können (der `UNIQUE`-Constraint erfasst auch stornierte Zeilen, daher kann derselbe Benutzer das nicht).
+- `cancelled` als Soft-Delete-Flag — die Historie bleibt erhalten, während andere Benutzer den Slot erneut buchen können (der `UNIQUE`-Constraint erfasst auch stornierte Zeilen, daher kann derselbe Benutzer das nicht).
 - Kapazität wird zur Abfragezeit geprüft (Anzahl aktiver Buchungen vs. resource.capacity).
 
 ---

@@ -120,7 +120,7 @@ $noteBody = isset($body['body']) ? (string) $body['body'] : null;
 $tags     = (isset($body['tags'])) ? $this->parseTags($body['tags']) : null;
 ```
 
-在数据仓库中，只更新非 null 的字段。
+在仓储中，只更新非 null 的字段。
 
 ---
 

@@ -1,9 +1,9 @@
 # How-to : Suivi des habitudes
 
 > **Référence FT** : FT24 (`NENE2-FT/habitlog`) — API de suivi des habitudes avec calcul de streak
-> **ATK** : FT224 — test d'attaque mentalité cracker (ATK-01 à ATK-12)
+> **ATK** : FT224 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Ce guide présente une API REST de suivi des habitudes avec calcul de streak, protection contre les complétions en double (409 Conflict) et allowlist de fréquences. La section ATK documente chaque surface d'attaque trouvée en raisonnant comme un attaquant et indique si elle est défendue ou exposée.
+Ce guide présente une API REST de suivi des habitudes avec calcul de la série en cours (« streak »), protection contre les complétions en double (409 Conflict) et liste blanche de fréquences. La section ATK documente chaque surface d'attaque trouvée en raisonnant comme un attaquant et indique si elle est défendue ou exposée.
 
 ---
 
@@ -32,7 +32,7 @@ $body = [
 ];
 ```
 
-`frequency` est validé par rapport à une allowlist explicite. Toute autre valeur retourne 422.
+`frequency` est validé par rapport à une liste blanche explicite. Toute autre valeur retourne 422.
 
 ```php
 private function createHabit(ServerRequestInterface $req): mixed
@@ -192,7 +192,7 @@ Content-Type: application/json
 {"name": "Attacker habit", "frequency": "daily"}
 ```
 
-**Observé** : `201 Created` — succès sans jeton, session ni clé.
+**Observé** : `201 Created` — succès sans token, session ni clé.
 
 **Verdict** : **EXPOSED** (par conception pour la démo FT24).
 En production, un tracker d'habitudes DOIT protéger les mutations par une authentification. Le `MachineApiKeyMiddleware` de NENE2 ou le middleware JWT Bearer couvre ce besoin.
@@ -226,7 +226,7 @@ Ajouter une colonne `user_id`, une vérification de propriété sur les chemins 
 
 **Observé** : Le nom est stocké verbatim. La complétion est rejetée par la regex de format de date avant d'atteindre la couche DB.
 
-**Verdict** : **BLOCKED** — toutes les requêtes utilisent des instructions paramétrées PDO. L'allowlist de fréquences bloque l'injection via ce champ au niveau de l'application.
+**Verdict** : **BLOCKED** — toutes les requêtes utilisent des instructions paramétrées PDO. La liste blanche de fréquences bloque l'injection via ce champ au niveau de l'application.
 
 ---
 
@@ -240,7 +240,7 @@ Ajouter une colonne `user_id`, une vérification de propriété sur les chemins 
 {"completed_on": "0000-00-00"}
 ```
 
-**Observé** : `201 Created` — la regex `^\d{4}-\d{2}-\d{2}$` passe ; PDO stocke la chaîne verbatim ; `DateTimeImmutable` la normalise silencieusement (ex : `2026-02-30` devient `2026-03-02`), ce qui fausse le décompte de la streak.
+**Observé** : `201 Created` — la regex `^\d{4}-\d{2}-\d{2}$` passe ; PDO stocke la chaîne verbatim ; `DateTimeImmutable` la normalise silencieusement (ex. `2026-02-30` devient `2026-03-02`), ce qui fausse le décompte de la streak.
 
 **Verdict** : **EXPOSED** — ajouter une vérification aller-retour :
 ```php
@@ -280,7 +280,7 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **Observé** : La seconde requête retourne `409 Conflict` — la contrainte UNIQUE se déclenche au niveau de la DB, `AlreadyCompletedException` est interceptée et une réponse Problem Details est retournée.
 
-**Verdict** : **BLOCKED** — la contrainte DB est le garde-fou qui fait autorité ; la couche application la traduit en un 409 bien formé.
+**Verdict** : **BLOCKED** — la contrainte DB est le garde-fou qui fait autorité ; la couche applicative la traduit en un 409 bien formé.
 
 ---
 
@@ -308,7 +308,7 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **Observé** : `201 Created` — aucune limite de longueur n'est appliquée au niveau de l'application. Le type TEXT de SQLite n'est pas borné ; la ligne est insérée.
 
-**Verdict** : **EXPOSED** — ajouter une vérification de longueur maximale (ex : 200 caractères) dans le bloc de validation du contrôleur et retourner 422 :
+**Verdict** : **EXPOSED** — ajouter une vérification de longueur maximale (ex. 200 caractères) dans le bloc de validation du contrôleur et retourner 422 :
 ```php
 if (mb_strlen($name) > 200) {
     $errors[] = new ValidationError('name', 'Name must not exceed 200 characters.', 'max_length');
@@ -398,7 +398,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-09 | Nom composé uniquement d'espaces | BLOCKED |
 | ATK-10 | Manipulation de `?today=` | PARTIALLY EXPOSED |
 | ATK-11 | Complétion d'une habitude inexistante | BLOCKED |
-| ATK-12 | Traversée de chemin / injection dans la query string | BLOCKED |
+| ATK-12 | Traversée de chemin / injection dans la chaîne de requête | BLOCKED |
 
 **Vulnérabilités réelles à corriger avant la production** :
 1. **ATK-01/02** — Ajouter l'authentification et la propriété
@@ -408,7 +408,7 @@ GET /habits?frequency='; DROP TABLE habits; --
 
 ---
 
-## How-tos associés
+## Guides associés
 
 - [`notification-inbox.md`](notification-inbox.md) — pattern de protection IDOR (404 sur lecture non autorisée)
 - [`expense-tracker.md`](expense-tracker.md) — vérifications de type strictes avec `is_int()` et validation aller-retour des dates ISO

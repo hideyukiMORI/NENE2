@@ -267,7 +267,7 @@ Les 12 tests de vulnérabilité passent. Aucune vulnérabilité trouvée.
 | Pas de contrainte `CHECK (initiator_id != recipient_id)` | Les utilisateurs peuvent s'envoyer des messages à eux-mêmes, créant des auto-conversations déroutantes |
 | Pas de contrainte `UNIQUE (initiator_id, recipient_id)` | Des requêtes concurrentes de démarrage de conversation créent des lignes en double pour la même paire |
 | Retourner 404 au lieu de 403 en cas d'accès par un non-participant | Révèle l'existence de l'ID de conversation aux non-participants |
-| Appeler `JsonRequestBodyParser::parse()` sur GET `/conversations/{id}/messages` | Les requêtes GET n'ont pas de corps ; le parser retourne 400 |
+| Appeler `JsonRequestBodyParser::parse()` sur GET `/conversations/{id}/messages` | Les requêtes GET n'ont pas de corps ; le parseur retourne 400 |
 | Vérifier la validité du contenu avant la vérification du participant | Fuite d'informations — l'attaquant peut sonder les IDs de conversation valides en envoyant du contenu vide et en observant si la réponse est 403 ou 422 |
 | Utiliser `is_numeric()` sans cast vers `int` ni vérification `> 0` | `is_numeric("0")` est true ; l'ID utilisateur 0 serait traité comme valide |
 | Omettre la vérification d'existence de l'utilisateur avant la vérification de participant | `isParticipant()` vérifie uniquement les FK — les utilisateurs supprimés ou inexistants peuvent toujours apparaître si la DB n'a pas de cascade |

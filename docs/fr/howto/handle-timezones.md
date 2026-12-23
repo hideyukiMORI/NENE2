@@ -208,7 +208,7 @@ $this->db->execute(
 | `%Y-%m` | `2026-05` | Regroupement par année-mois |
 | `%Y-%W` | `2026-21` | Année + numéro de semaine **commençant le lundi** (00–53) |
 | `%H:%M:%S` | `11:30:00` | Heure seule |
-| `%s` | Timestamp Unix | Secondes entières depuis l'epoch |
+| `%s` | Horodatage Unix | Secondes entières depuis l'époque Unix |
 
 **Les semaines de `%W` commencent le lundi, mais la numérotation ne suit pas ISO 8601.** Pour des semaines ISO, calculer les limites de la semaine en PHP :
 

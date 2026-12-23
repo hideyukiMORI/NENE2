@@ -87,7 +87,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
     }
 
     $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) use ($fromId, $toId, $amount, $description): void {
-        // 在回调内用事务执行器实例化仓库
+        // 在回调内用事务执行器实例化仓储
         $accounts     = new SqliteAccountRepository($tx);
         $transactions = new SqliteTransactionRepository($tx);
 
@@ -113,7 +113,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 }
 ```
 
-仓库在事务回调**内部**用 `$tx` 执行器实例化——这确保所有读写共享同一个连接和事务边界。如果任何步骤抛出异常，整个事务回滚。
+仓储在事务回调**内部**用 `$tx` 执行器实例化——这确保所有读写共享同一个连接和事务边界。如果任何步骤抛出异常，整个事务回滚。
 
 禁止向同一账户转账的检查位于控制器中：
 ```php
@@ -137,7 +137,7 @@ $recurring = QueryStringParser::bool($req, 'recurring');
 
 `QueryStringParser::int()` 在参数不存在时返回 `null`，此时不应用该过滤条件。`QueryStringParser::bool()` 在不存在时返回 `null`，`"true"/"1"` 时为 `true`，`"false"/"0"` 时为 `false`。
 
-仓库动态构建 `WHERE` 子句：
+仓储动态构建 `WHERE` 子句：
 
 ```php
 if ($category !== null)  { $where[] = 'category = ?'; $params[] = $category; }
@@ -160,7 +160,7 @@ return $this->json->create([
 ]);
 ```
 
-仓库使用带 `SUM(amount)` 的 `GROUP BY category`：
+仓储使用带 `SUM(amount)` 的 `GROUP BY category`：
 
 ```sql
 SELECT category, SUM(amount) AS total

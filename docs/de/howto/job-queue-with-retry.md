@@ -181,9 +181,9 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 ### V-02 — Job-Typ ist ein beliebiger String: keine Allowlist erzwungen
 
-**Risiko**: `type` akzeptiert beliebige nicht-leere Strings. Ein Angreifer kann Jobs mit Typen einreihen, die das System nicht behandelt (z.B. `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
+**Risiko**: `type` akzeptiert beliebige nicht-leere Strings. Ein Angreifer kann Jobs mit Typen einreihen, die das System nicht behandelt (z. B. `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
 
-**Auswirkung**: Wenn der Worker basierend auf `type` dispatcht (z.B. `match($job->type) { ... }`), werfen unbekannte Typen einen `UnhandledMatchError` oder lösen unerwartete Standard-Handler aus.
+**Auswirkung**: Wenn der Worker basierend auf `type` dispatcht (z. B. `match($job->type) { ... }`), werfen unbekannte Typen einen `UnhandledMatchError` oder lösen unerwartete Standard-Handler aus.
 
 **Urteil**: **EXPOSED** — `type` gegen eine Allowlist bekannter Job-Typen validieren. `422` für unbekannte Typen zurückgeben. Beispiel:
 
@@ -256,7 +256,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass ein 
 
 **Auswirkung**: Ein mehrere Megabyte großer Payload verbraucht Speicherplatz und Arbeitsspeicher, wenn der Job von Workern abgerufen oder in der Queue aufgelistet wird.
 
-**Urteil**: **EXPOSED** — eine Payload-Größenprüfung hinzufügen (z.B. `strlen($json) > 65536 → 422`). Request-Size-Middleware als äußeres Limit verwenden.
+**Urteil**: **EXPOSED** — eine Payload-Größenprüfung hinzufügen (z. B. `strlen($json) > 65536 → 422`). Request-Size-Middleware als äußeres Limit verwenden.
 
 ---
 
@@ -280,7 +280,7 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass ein 
 
 **Beobachtet**: Der vorhandene Job wird unverändert zurückgegeben. Die Anfrage des Angreifers erstellt KEINEN neuen Job — sowohl der `UNIQUE`-Constraint als auch die Prüfung auf Anwendungsebene verhindern dies. Der Angreifer erfährt, dass der Job existiert (über die zurückgegebene `200`), kann ihn aber nicht modifizieren.
 
-**Urteil**: **PARTIALLY BLOCKED** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenz-Keys enumerieren. Lange zufällige Keys (z.B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
+**Urteil**: **PARTIALLY BLOCKED** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenz-Keys enumerieren. Lange zufällige Keys (z. B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
 
 ---
 

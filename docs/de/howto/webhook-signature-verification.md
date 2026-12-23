@@ -148,118 +148,118 @@ Wenn JSON zuerst geparst und dann neu serialisiert wird, kann sich der Byte-Inha
 
 ### ATK-01 — Fehlender Signatur-Header
 
-**Attack**: Webhook ohne `X-Webhook-Signature`-Header senden.
+**Angriff**: Webhook ohne `X-Webhook-Signature`-Header senden.
 
 ```bash
 POST /webhook
 {"event_type": "user.created"}
 ```
 
-**Observed**: `verify()` prüft `$header === ''` vor jeder Berechnung. Gibt 401 Problem Details zurück:
+**Beobachtet**: `verify()` prüft `$header === ''` vor jeder Berechnung. Gibt 401 Problem Details zurück:
 `"Missing X-Webhook-Signature header."` Kein Event wird gespeichert.
 
-**Verdict**: **BLOCKED** — fehlender Header wird vor der Signaturberechnung abgefangen.
+**Urteil**: **BLOCKED** — fehlender Header wird vor der Signaturberechnung abgefangen.
 
 ---
 
 ### ATK-02 — Manipulierte Signatur (Ein-Zeichen-Änderung)
 
-**Attack**: Eine gültige Signatur nehmen und ein Hex-Zeichen ändern.
+**Angriff**: Eine gültige Signatur nehmen und ein Hex-Zeichen ändern.
 
 ```
 X-Webhook-Signature: t=<valid-ts>,v1=<valid-hmac-but-one-char-wrong>
 ```
 
-**Observed**: `hash_equals($expectedSig, $receivedSig)` gibt `false` zurück. 401 wird zurückgegeben.
+**Beobachtet**: `hash_equals($expectedSig, $receivedSig)` gibt `false` zurück. 401 wird zurückgegeben.
 Der Vergleich läuft in konstanter Zeit — die Antwortzeit hängt nicht davon ab, wie viele Zeichen übereinstimmen.
 
-**Verdict**: **BLOCKED** — `hash_equals()` verhindert ein Timing-Orakel und lehnt zugleich manipulierte Signaturen ab.
+**Urteil**: **BLOCKED** — `hash_equals()` verhindert ein Timing-Orakel und lehnt zugleich manipulierte Signaturen ab.
 
 ---
 
 ### ATK-03 — Falsches Secret verwendet
 
-**Attack**: Anfrage mit einem anderen HMAC-Secret signieren.
+**Angriff**: Anfrage mit einem anderen HMAC-Secret signieren.
 
 ```
 X-Webhook-Signature: t=<now>,v1=<hmac-with-wrong-secret>
 ```
 
-**Observed**: `computeSignature()` verwendet das Server-Secret. Der HMAC des Angreifers (mit einem anderen Secret berechnet) ergibt einen anderen Hex-String. `hash_equals()` schlägt fehl. 401 zurückgegeben.
+**Beobachtet**: `computeSignature()` verwendet das Server-Secret. Der HMAC des Angreifers (mit einem anderen Secret berechnet) ergibt einen anderen Hex-String. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — ohne das Secret kann keine gültige Signatur gefälscht werden.
+**Urteil**: **BLOCKED** — ohne das Secret kann keine gültige Signatur gefälscht werden.
 
 ---
 
 ### ATK-04 — Replay-Angriff: gültige alte Signatur
 
-**Attack**: Einen legitimen `X-Webhook-Signature`-Header erfassen und 10 Minuten später wiederholen.
+**Angriff**: Einen legitimen `X-Webhook-Signature`-Header erfassen und 10 Minuten später wiederholen.
 
 ```
 X-Webhook-Signature: t=<timestamp-from-10-minutes-ago>,v1=<valid-hmac>
 ```
 
-**Observed**: `checkTimestamp($timestamp)` berechnet `abs(time() - $timestamp)`.
+**Beobachtet**: `checkTimestamp($timestamp)` berechnet `abs(time() - $timestamp)`.
 10 Minuten = 600 Sekunden > 300-Sekunden-Toleranz. `SignatureException` wird geworfen. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — Replays außerhalb der 300-Sekunden-Timestamp-Toleranz werden abgelehnt.
+**Urteil**: **BLOCKED** — Replays außerhalb der 300-Sekunden-Timestamp-Toleranz werden abgelehnt.
 
 ---
 
 ### ATK-05 — Zukünftiger Timestamp: Replay-Schutz-Umgehungsversuch
 
-**Attack**: Anfrage mit einem weit in der Zukunft liegenden Timestamp vorsignieren, um das Gültigkeitsfenster zu erweitern.
+**Angriff**: Anfrage mit einem weit in der Zukunft liegenden Timestamp vorsignieren, um das Gültigkeitsfenster zu erweitern.
 
 ```
 X-Webhook-Signature: t=<now + 3600>,v1=<hmac-with-future-ts>
 ```
 
-**Observed**: `abs(time() - $timestamp)` = 3600 > 300. `SignatureException` geworfen. 401 zurückgegeben.
+**Beobachtet**: `abs(time() - $timestamp)` = 3600 > 300. `SignatureException` geworfen. 401 zurückgegeben.
 `abs()` bedeutet, dass zukünftige Timestamps ebenfalls abgelehnt werden — die Prüfung ist symmetrisch.
 
-**Verdict**: **BLOCKED** — `abs()` stellt sicher, dass sowohl vergangene als auch zukünftige Timestamps außerhalb des Toleranzfensters abgelehnt werden.
+**Urteil**: **BLOCKED** — `abs()` stellt sicher, dass sowohl vergangene als auch zukünftige Timestamps außerhalb des Toleranzfensters abgelehnt werden.
 
 ---
 
 ### ATK-06 — Body-Manipulation mit gültiger Signatur
 
-**Attack**: Gültigen Webhook abfangen. `X-Webhook-Signature`-Header behalten, aber JSON-Body ändern.
+**Angriff**: Gültigen Webhook abfangen. `X-Webhook-Signature`-Header behalten, aber JSON-Body ändern.
 
 ```
 X-Webhook-Signature: t=<valid-ts>,v1=<valid-hmac-over-original-body>
 Body: {"event_type": "user.deleted"}   ← geändert von "user.created"
 ```
 
-**Observed**: Der HMAC wurde über `"<timestamp>.<original-body>"` berechnet. Der modifizierte Body
+**Beobachtet**: Der HMAC wurde über `"<timestamp>.<original-body>"` berechnet. Der modifizierte Body
 ergibt einen anderen HMAC. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — die Signatur bindet den Timestamp an den Body. Wird eines von beiden geändert, ist die Signatur ungültig.
+**Urteil**: **BLOCKED** — die Signatur bindet den Timestamp an den Body. Wird eines von beiden geändert, ist die Signatur ungültig.
 
 ---
 
 ### ATK-07 — Fehlerhafter Header: fehlender Timestamp
 
-**Attack**: Signatur-Header ohne `t=`-Komponente einreichen.
+**Angriff**: Signatur-Header ohne `t=`-Komponente einreichen.
 
 ```
 X-Webhook-Signature: v1=<some-hmac>
 ```
 
-**Observed**: `parseHeader()` prüft `isset($parts['t'], $parts['v1'])`. Fehlendes `t` wirft
+**Beobachtet**: `parseHeader()` prüft `isset($parts['t'], $parts['v1'])`. Fehlendes `t` wirft
 `SignatureException('Malformed X-Webhook-Signature header.')`. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — Header-Parser setzt Pflichtfelder durch.
+**Urteil**: **BLOCKED** — Header-Parser setzt Pflichtfelder durch.
 
 ---
 
 ### ATK-08 — Leeres Secret auf dem Server
 
-**Attack scenario**: Der Server ist mit einem leeren HMAC-Secret (`''`) falsch konfiguriert.
+**Angriffsszenario**: Der Server ist mit einem leeren HMAC-Secret (`''`) falsch konfiguriert.
 
-**Observed**: Ein leeres Secret ist in PHPs `hash_hmac()` gültig — es produziert einen deterministischen Hex-String. Ein Angreifer, der das leere Secret entdeckt, kann gültige Signaturen fälschen:
+**Beobachtet**: Ein leeres Secret ist in PHPs `hash_hmac()` gültig — es produziert einen deterministischen Hex-String. Ein Angreifer, der das leere Secret entdeckt, kann gültige Signaturen fälschen:
 `hash_hmac('sha256', "{$timestamp}.{$body}", '')`.
 
-**Verdict**: **EXPOSED (Fehlkonfiguration)** — der Verifier lehnt kein leeres Secret ab.
+**Urteil**: **EXPOSED (Fehlkonfiguration)** — der Verifier lehnt kein leeres Secret ab.
 Die Anwendungs-Konfigurationsschicht muss beim Start validieren, dass `WEBHOOK_SECRET` nicht leer ist.
 Fail-Closed-Standard: wenn das Secret leer ist, alle Webhooks ablehnen.
 
@@ -274,57 +274,57 @@ if ($secret === '') {
 
 ### ATK-09 — HMAC-Bypass: `v1=` mit leerem Wert einreichen
 
-**Attack**: Signatur auf leeren String setzen: `X-Webhook-Signature: t=<now>,v1=`.
+**Angriff**: Signatur auf leeren String setzen: `X-Webhook-Signature: t=<now>,v1=`.
 
-**Observed**: `parseHeader()` prüft `$parts['v1'] === ''`. Ein leeres `v1` wirft
+**Beobachtet**: `parseHeader()` prüft `$parts['v1'] === ''`. Ein leeres `v1` wirft
 `SignatureException('Malformed X-Webhook-Signature header.')`. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — leere Signatur wird im Parser abgelehnt, bevor `hash_equals()` aufgerufen wird.
+**Urteil**: **BLOCKED** — leere Signatur wird im Parser abgelehnt, bevor `hash_equals()` aufgerufen wird.
 
 ---
 
 ### ATK-10 — Timestamp-Injection: Nicht-Ziffern-Timestamp
 
-**Attack**: Timestamp einreichen, der kein reiner Integer ist: `t=1234abc`.
+**Angriff**: Timestamp einreichen, der kein reiner Integer ist: `t=1234abc`.
 
 ```
 X-Webhook-Signature: t=1234abc,v1=<some-hmac>
 ```
 
-**Observed**: `parseHeader()` prüft `ctype_digit($parts['t'])`. Zeichen, die keine Ziffern sind, führen zu
+**Beobachtet**: `parseHeader()` prüft `ctype_digit($parts['t'])`. Zeichen, die keine Ziffern sind, führen zu
 `SignatureException('Malformed X-Webhook-Signature header.')`. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — `ctype_digit()` setzt durch, dass der Timestamp ein reiner Integer-String ist.
+**Urteil**: **BLOCKED** — `ctype_digit()` setzt durch, dass der Timestamp ein reiner Integer-String ist.
 
 ---
 
 ### ATK-11 — Header-Injection: Komma im HMAC-Hex
 
-**Attack**: Komma in den `v1`-Wert injizieren, um den Parser zu verwirren.
+**Angriff**: Komma in den `v1`-Wert injizieren, um den Parser zu verwirren.
 
 ```
 X-Webhook-Signature: t=<now>,v1=abc,def
 ```
 
-**Observed**: `parseHeader()` verwendet `explode('=', $chunk, 2)` mit Limit 2. Der Header wird
+**Beobachtet**: `parseHeader()` verwendet `explode('=', $chunk, 2)` mit Limit 2. Der Header wird
 zuerst an `,` geteilt (ergibt `['t=<now>', 'v1=abc', 'def']`), dann wird jeder Chunk an
 `=` mit Limit 2 geteilt. Der `def`-Chunk wird `['def', '']` und überschreibt nichts Kritisches.
 Der `v1`-Wert ist `abc`, kein gültiger HMAC-Hex. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
-**Verdict**: **BLOCKED** — der Parser ignoriert den überzähligen Chunk, und `hash_equals()` lehnt die abgeschnittene Signatur ab.
+**Urteil**: **BLOCKED** — der Parser ignoriert den überzähligen Chunk, und `hash_equals()` lehnt die abgeschnittene Signatur ab.
 
 ---
 
 ### ATK-12 — Großer Body: Payload-Größenangriff
 
-**Attack**: Webhook mit einem mehrere Megabyte großen Body senden.
+**Angriff**: Webhook mit einem mehrere Megabyte großen Body senden.
 
-**Observed**: Der Verifier berechnet `hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret)`.
+**Beobachtet**: Der Verifier berechnet `hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret)`.
 `hash_hmac()` verarbeitet beliebig große Eingaben; die Ausgabe ist immer 64 Hex-Zeichen.
 Kein explizites Größenlimit wird auf Verifier-Ebene angewendet. Ein 100-MB-Body würde akzeptiert, wenn
 die Signatur gültig und der Timestamp aktuell ist.
 
-**Verdict**: **EXPOSED** — kein Request-Größenlimit am Webhook-Endpunkt. Request-Größen-Middleware
+**Urteil**: **EXPOSED** — kein Request-Größenlimit am Webhook-Endpunkt. Request-Größen-Middleware
 (z. B. 1-MB-Limit) vorschalten, um Ressourcenerschöpfung zu verhindern. Der Verifier sollte
 nicht für Größenlimits zuständig sein — das ist Aufgabe einer äußeren Middleware-Schicht.
 
@@ -378,5 +378,5 @@ Zeichen seiner Schätzung übereinstimmen, und so die erwartete Signatur Byte f�
 ## Verwandte Anleitungen
 
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — `hash_equals()` und HMAC-SHA256 für PIN-Speicherung + Sperrung
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — Cracker-Mindset-ATK-Assessment-Muster
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — Cracker-Mindset-ATK-Bewertungsmuster
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — Rate Limiting als Ergänzung zur Signaturverifikation

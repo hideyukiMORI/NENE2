@@ -95,13 +95,13 @@ public function claim(string $queue, string $now): ?Message
 
 `retry_after <= now` 过滤掉正在重试等待中的消息。消息按 FIFO 顺序认领（`ORDER BY created_at ASC`）。
 
-> **原子性说明**：没有事务保护时，两个并发 worker 可能在任一 UPDATE 执行前都读取到同一行，从而认领同一条消息。应将 SELECT + UPDATE 包装在带 `SELECT ... FOR UPDATE`（MySQL/PostgreSQL）的事务中，或使用 `UPDATE ... WHERE status = 'pending' RETURNING id` 实现真正的原子认领。
+> **原子性说明**：没有事务保护时，两个并发 worker 可能在任一 UPDATE 执行前都读取到同一行，从而认领同一条消息。应将 SELECT + UPDATE 包裹在带 `SELECT ... FOR UPDATE`（MySQL/PostgreSQL）的事务中，或使用 `UPDATE ... WHERE status = 'pending' RETURNING id` 实现真正的原子认领。
 
 ---
 
 ## 指数退避失败处理
 
-当 worker 报告失败（`POST .../fail`）时，仓库层要么安排重试，要么将消息转入死信队列：
+当 worker 报告失败（`POST .../fail`）时，仓储层要么安排重试，要么将消息转入死信队列：
 
 ```php
 public function fail(int $id, string $error, string $now): ?Message

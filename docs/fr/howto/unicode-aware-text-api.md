@@ -1,8 +1,8 @@
 # How-to : API de texte avec gestion Unicode
 
-> **Référence FT** : FT345 (`NENE2-FT/unicodelog`) — API de profil avec validation compatible Unicode : `mb_strlen` pour le comptage de caractères, rejet des octets null, prise en charge de plusieurs systèmes d'écriture (japonais, emoji, séquences ZWJ, arabe, mixte), gestion de `JSON_UNESCAPED_UNICODE`, 22 tests PASS.
+> **Référence FT** : FT345 (`NENE2-FT/unicodelog`) — API de profil avec validation compatible Unicode : `mb_strlen` pour le comptage de caractères, rejet des octets nuls, prise en charge de plusieurs systèmes d'écriture (japonais, emoji, séquences ZWJ, arabe, mixte), gestion de `JSON_UNESCAPED_UNICODE`, 22 tests PASS.
 
-Ce guide montre comment gérer le texte Unicode en toute sécurité dans une API : compter correctement les caractères (pas les octets), rejeter les octets null, accepter les entrées multilingues et prévenir les vulnérabilités liées à l'encodage.
+Ce guide montre comment gérer le texte Unicode en toute sécurité dans une API : compter correctement les caractères (pas les octets), rejeter les octets nuls, accepter les entrées multilingues et prévenir les vulnérabilités liées à l'encodage.
 
 ## Schéma
 
@@ -90,7 +90,7 @@ $name51 = str_repeat('あ', 51);  // 51 caractères → 422 (too_long)
 ```php
 function validateUnicodeField(string $value, string $field, int $maxChars): void
 {
-    // Rejeter d'abord les octets null
+    // Rejeter d'abord les octets nuls
     if (str_contains($value, "\x00")) {
         throw new ValidationException($field, 'invalid', 'Null bytes are not allowed');
     }
@@ -119,9 +119,9 @@ $familyEmoji = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
 → 201 Created  // stocké et retourné correctement
 ```
 
-## Rejet des octets null
+## Rejet des octets nuls
 
-Les octets null (`\x00`) dans les champs de texte sont un vecteur d'injection — ils peuvent tronquer les chaînes dans les bibliothèques en C et contourner la validation dans certains parseurs.
+Les octets nuls (`\x00`) dans les champs de texte sont un vecteur d'injection — ils peuvent tronquer les chaînes dans les bibliothèques en C et contourner la validation dans certains parseurs.
 
 ```php
 POST /profiles  {"name": "Alice\x00Bob", "bio": "test", "tags": []}
@@ -129,13 +129,13 @@ POST /profiles  {"name": "Alice\x00Bob", "bio": "test", "tags": []}
 {"errors": [{"field": "name", "code": "invalid", "detail": "Null bytes are not allowed"}]}
 
 POST /profiles  {"name": "Valid", "bio": "bio with \x00 null", "tags": []}
-→ 422  // octet null dans bio
+→ 422  // octet nul dans bio
 
 POST /profiles  {"name": "Valid", "bio": "", "tags": ["tag\x00bad"]}
-→ 422  // octet null dans la valeur de tag
+→ 422  // octet nul dans la valeur de tag
 ```
 
-Rejeter les octets null **avant** la validation de longueur et **avant** le stockage.
+Rejeter les octets nuls **avant** la validation de longueur et **avant** le stockage.
 
 ## Validation des tags
 
@@ -203,16 +203,16 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 
 ## Évaluation des vulnérabilités
 
-### V-01 — Injection d'octet null ✅ SAFE
+### V-01 — Injection d'octet nul ✅ SAFE
 
-**Risque** : Les octets null (`\x00`) peuvent tronquer le traitement de chaînes C dans certaines extensions PHP, contourner la validation, ou provoquer un comportement inattendu chez les consommateurs en aval.
-**Constat** : SAFE — La vérification explicite `str_contains($value, "\x00")` rejette tous les octets null dans `name`, `bio`, et chaque tag avant le stockage. Retourne 422.
+**Risque** : Les octets nuls (`\x00`) peuvent tronquer le traitement de chaînes C dans certaines extensions PHP, contourner la validation, ou provoquer un comportement inattendu chez les consommateurs en aval.
+**Constat** : SAFE — La vérification explicite `str_contains($value, "\x00")` rejette tous les octets nuls dans `name`, `bio`, et chaque tag avant le stockage. Retourne 422.
 
 ---
 
 ### V-02 — Débordement de comptage d'octets via caractères multi-octets ✅ SAFE
 
-**Risque** : Si `strlen()` est utilisé pour les limites, un champ avec 50 caractères japonais (150 octets) est rejeté comme "trop long" alors qu'il devrait passer. À l'inverse, porter la limite à 150 octets pour compenser laisserait passer une chaîne ASCII de 150 caractères.
+**Risque** : Si `strlen()` est utilisé pour les limites, un champ avec 50 caractères japonais (150 octets) est rejeté comme « trop long » alors qu'il devrait passer. À l'inverse, porter la limite à 150 octets pour compenser laisserait passer une chaîne ASCII de 150 caractères.
 **Constat** : SAFE — `mb_strlen($value, 'UTF-8')` compte les codepoints, pas les octets. 50 caractères japonais = 50 codepoints → passe `max: 50`. 51 caractères japonais = 51 → rejeté. Les emojis (4 octets chacun) sont correctement comptés comme 1 codepoint chacun.
 
 ---
@@ -262,7 +262,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 ### V-09 — Injection de substitution de direction (RTLO) ✅ SAFE
 
 **Risque** : L'attaquant intègre des caractères de contrôle Unicode (U+202E, U+200F) dans un nom pour inverser le texte affiché et tromper les utilisateurs de l'UI.
-**Constat** : SAFE — L'API stocke le texte verbatim ; l'assainissement à l'affichage relève du frontend. La validation rejette les octets null mais pas les autres caractères de contrôle Unicode. Pour les interfaces d'administration, supprimer ou échapper U+202E, U+200F, U+2066–U+2069 (caractères de formatage directionnel) avant le rendu.
+**Constat** : SAFE — L'API stocke le texte verbatim ; l'assainissement à l'affichage relève du frontend. La validation rejette les octets nuls mais pas les autres caractères de contrôle Unicode. Pour les interfaces d'administration, supprimer ou échapper U+202E, U+200F, U+2066–U+2069 (caractères de formatage directionnel) avant le rendu.
 
 ---
 
@@ -277,7 +277,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 
 | ID | Vulnérabilité | Résultat |
 |----|---------------|---------|
-| V-01 | Injection d'octet null | ✅ SAFE |
+| V-01 | Injection d'octet nul | ✅ SAFE |
 | V-02 | Débordement de comptage d'octets via caractères multi-octets | ✅ SAFE |
 | V-03 | Injection de type dans le tableau de tags | ✅ SAFE |
 | V-04 | Injection SQL via payload Unicode | ✅ SAFE |
@@ -297,7 +297,7 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 | Anti-pattern | Risque |
 |---|---|
 | `strlen($name) > 50` pour la limite de caractères | Rejette une entrée japonaise valide de 50 caractères (150 octets) ; relever la limite à 150 octets pour compenser autoriserait 150 caractères ASCII |
-| Pas de vérification d'octet null | `"Alice\x00Bob"` peut être stocké comme `"Alice"` dans les contextes de chaînes C ; contourne les vérifications d'unicité |
+| Pas de vérification d'octet nul | `"Alice\x00Bob"` peut être stocké comme `"Alice"` dans les contextes de chaînes C ; contourne les vérifications d'unicité |
 | `preg_match('/^\w+$/', $name)` pour les noms Unicode | `\w` est uniquement ASCII en PHP sans le flag `u` ; rejette toutes les entrées non-ASCII |
 | Supposer qu'une séquence ZWJ compte pour un seul caractère | `mb_strlen` compte chaque séquence ZWJ comme plusieurs codepoints ; c'est le comportement attendu |
 | Stocker les tags comme chaîne séparée par des virgules | Impossible de découper de façon fiable des tags dont la valeur contient des virgules ; utiliser un tableau JSON |

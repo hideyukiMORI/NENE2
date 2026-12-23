@@ -157,7 +157,7 @@ Les notes sont optionnelles (null si absentes/vides), max 500 caractères, tronq
 
 | Anti-pattern | Risque |
 |---|---|
-| Pas de contrainte `UNIQUE(user_id)` | Des inscriptions concurrentes créent des entrées dupliquées ; condition de concurrence |
+| Pas de contrainte `UNIQUE(user_id)` | Des inscriptions concurrentes créent des entrées dupliquées ; condition de course |
 | Enregistrer `/{id}` avant `/me` | `/waitlist/me` devient inaccessible — capturé par `{id}` qui correspond à `"me"` |
 | Autoriser la transition depuis l'état terminal | Une entrée approuvée peut être refusée après l'octroi de l'accès ; machine d'états incohérente |
 | Autoriser le départ depuis l'état terminal | L'utilisateur approuvé part ; l'octroi d'accès devient orphelin |

@@ -16,7 +16,7 @@ SELECT id, title, body FROM notes WHERE id = ?
 SELECT id, title, body FROM notes WHERE id = ? AND tenant_id = ?
 ```
 
-为数据仓库方法添加 `ForTenant` 后缀，使契约可见：
+为仓储方法添加 `ForTenant` 后缀，使契约可见：
 
 ```php
 public function findByIdForTenant(int $id, int $tenantId): ?Note
@@ -119,7 +119,7 @@ if ($note === null) {
 }
 ```
 
-当 `WHERE id = ? AND tenant_id = ?` 没有匹配时，数据仓库返回 `null`，处理器返回 404——不需要显式的跨租户检查。
+当 `WHERE id = ? AND tenant_id = ?` 没有匹配时，仓储返回 `null`，处理器返回 404——不需要显式的跨租户检查。
 
 ---
 

@@ -109,7 +109,7 @@ $this->assertArrayNotHasKey('deleted_at', $data);
 
 ## Services internes de confiance
 
-Quand un service interne doit créer un utilisateur admin (ex: un service de provisionnement), utiliser un DTO séparé :
+Quand un service interne doit créer un utilisateur admin (ex. un service de provisionnement), utiliser un DTO séparé :
 
 ```php
 final readonly class AdminCreateUserInput
@@ -123,7 +123,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-N'utiliser ce DTO que dans des chemins de code qui ont déjà vérifié l'identité de l'appelant (ex: par une clé API machine ou une authentification de service interne). Ne jamais exposer un endpoint HTTP public qui accepte `AdminCreateUserInput` directement.
+N'utiliser ce DTO que dans des chemins de code qui ont déjà vérifié l'identité de l'appelant (ex. par une clé API machine ou une authentification de service interne). Ne jamais exposer un endpoint HTTP public qui accepte `AdminCreateUserInput` directement.
 
 ## `create()` vs `createList()` pour les réponses
 
@@ -139,7 +139,7 @@ return $this->json->create(['id' => $user->id, ...], 201);
 
 `create()` attend `array<string, mixed>` (un objet). Passer directement la sortie de `array_map()` à `create()` provoque une erreur de type PHPStan au niveau 8, car `array_map` retourne une `list<T>`.
 
-## Checklist de revue de code
+## Liste de contrôle de revue de code
 
 - [ ] Les champs du corps de requête sont mappés vers un DTO avant d'être passés au repository
 - [ ] Le DTO ne contient que les champs que l'utilisateur est autorisé à fournir

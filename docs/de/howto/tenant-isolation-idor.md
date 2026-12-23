@@ -1,8 +1,8 @@
 # Anleitung: Mandantenisolierung & IDOR-Prävention
 
-> **FT-Referenz**: FT318 (`NENE2-FT/isolationlog`) — Multi-Mandanten-Datenisolierung, mandantenübergreifende IDOR-Prävention, Absicherung der Header gegen Typverwirrung, Schutz vor tenant_id-Injektion über den Body, 34 Tests / 133 Assertions PASS.
+> **FT-Referenz**: FT318 (`NENE2-FT/isolationlog`) — Multi-Mandanten-Datenisolierung, mandantenübergreifende IDOR-Prävention, Absicherung der Header gegen Typverwechslung, Schutz vor tenant_id-Injektion über den Body, 34 Tests / 133 Assertions PASS.
 
-Diese Anleitung zeigt, wie eine strikte Datenisolierung auf Mandantenebene durchgesetzt wird, sodass kein Mandant die Daten eines anderen lesen, ändern oder aufzählen kann — selbst wenn er Header oder Request-Bodies manipuliert.
+Diese Anleitung zeigt, wie eine strikte Datenisolierung auf Mandantenebene durchgesetzt wird, sodass kein Mandant die Daten eines anderen lesen, ändern oder aufzählen kann — selbst wenn er Header oder Request-Bodys manipuliert.
 
 ## Schema
 

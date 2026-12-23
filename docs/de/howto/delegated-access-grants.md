@@ -177,7 +177,7 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 | ATK-04 | Falscher Empfänger verwendet Erteilung (IDOR) | 404, nicht 403 |
 | ATK-05 | Nicht-Erteiler widerruft Erteilung (IDOR) | 404, nicht 403; ursprüngliche Erteilung bleibt aktiv |
 | ATK-06 | `expires_at` liegt bei der Erstellung in der Vergangenheit | `strtotime($expiresAt) <= strtotime($now)` → 422 |
-| ATK-07 | Typverwirrung bei `grantee_id` | Strikte `is_int()`-Prüfung; lehnt `"2"`, `null`, `true`, `2.5` ab |
+| ATK-07 | Typverwechslung bei `grantee_id` | Strikte `is_int()`-Prüfung; lehnt `"2"`, `null`, `true`, `2.5` ab |
 | ATK-08 | Path Traversal in `resource` | Opake Speicherung; kein Dateisystemzugriff |
 | ATK-09 | SQL-Injection in `resource`/`scope` | Parametrisierte Abfragen; Scope-Enum lehnt injizierte Werte ab |
 | ATK-10 | Unicode/BIDI in `resource` | Wird unverändert gespeichert; Varianten mit Homoglyphen oder BIDI-Zeichen gelten als unterschiedliche Ressourcen |

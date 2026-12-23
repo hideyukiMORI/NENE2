@@ -8,7 +8,7 @@ related: [collection-api, bookmark-api, content-pinning]
 
 # Content Collections
 
-Implementation guide for a system of curated article collections (public/private).
+An implementation guide to a system of curated article collections (public/private).
 It covers visibility settings, IDOR prevention (hiding existence), idempotent adds, and keeping positions contiguous.
 
 ## Overview
@@ -102,7 +102,7 @@ public function removeItem(int $collectionId, int $articleId): void
 }
 ```
 
-Items after the removed position are shifted forward by one to close the gap.
+The `position` of each item after the removed one is decreased by one to close the gap.
 
 ## GET /collections/{id} Response Example
 

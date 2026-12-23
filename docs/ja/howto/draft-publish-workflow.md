@@ -67,7 +67,7 @@ $id = $this->repo->create($actorId, $title, $body);
 return $this->responseFactory->create(['id' => $id, 'status' => 'draft'], 201);
 ```
 
-作成時の `status` は、ボディのフィールドに関わらず常に `'draft'` です。クライアントは初期ステータスを選択できません。
+作成時の `status` は、ボディのフィールドにかかわらず常に `'draft'` です。クライアントは初期ステータスを選択できません。
 
 ## 可視性 — 非著者は公開済みのみ表示
 

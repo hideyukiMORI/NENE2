@@ -167,10 +167,10 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 `%` et `_` sont des wildcards SQL LIKE. Passer l'entrée utilisateur directement peut causer une correspondance involontaire avec tous les enregistrements ou un comportement similaire à l'injection SQL.
 
 ```php
-// NG : si l'utilisateur saisit "%_", tout correspond
+// Incorrect : si l'utilisateur saisit "%_", tout correspond
 $this->db->fetchAll('SELECT * FROM products WHERE name LIKE ?', ['%' . $query . '%']);
 
-// OK : échapper les caractères spéciaux
+// Correct : échapper les caractères spéciaux
 private function escapeLike(string $value): string
 {
     return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);

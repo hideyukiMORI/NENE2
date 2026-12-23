@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 Key constraints:
 - `UNIQUE (resource_id, user_id, slot_date, slot_hour)` — one booking per user per slot.
-- `cancelled` soft-delete flag — preserve history while allowing other users to rebook the slot (the `UNIQUE` constraint also covers cancelled rows, so the same user cannot).
+- `cancelled` soft-delete flag — preserve history while allowing other users to rebook the slot (the `UNIQUE` constraint also covers cancelled rows, so the same user cannot rebook it).
 - Capacity checked at query time (count active bookings vs resource.capacity).
 
 ---

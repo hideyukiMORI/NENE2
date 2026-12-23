@@ -15,7 +15,7 @@ It covers idempotent transactions (reference_id), balance floor protection, and 
 
 - Users can earn and spend points
 - Only admins can adjust points directly (adjust: add/subtract)
-- The balance is managed by accumulating each transaction's `balance_after`
+- The balance is tracked through the `balance_after` value stored with each transaction
 - Idempotent transactions via `reference_id` (prevents double earning and double spending)
 - An amount cap (MAX_EARN_PER_TRANSACTION), rather than `max_uses`, prevents fraudulent bulk earning
 
@@ -125,7 +125,7 @@ This prevents attacks that fraudulently grant a large number of points in a sing
 
 ## Access Control
 
-Only the owner can view their own balance and history. Admins can view and operate on all users.
+Regular users can view only their own balance and history. Admins can view and operate on the points of all users.
 
 ```php
 if ($targetUserId !== $actorId && !$this->isAdmin($request)) {

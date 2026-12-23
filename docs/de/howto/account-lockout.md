@@ -300,7 +300,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 
 ---
 
-### ATK-12 — Anhaltende Kontosperrung des Opfers (Verfügbarkeitsangriff) 🚫 BLOCKED (mitigiert)
+### ATK-12 — Anhaltende Kontosperrung des Opfers (Verfügbarkeitsangriff) 🚫 BLOCKED (gemildert)
 
 **Angriff**: Ein böswilliger Benutzer lässt wiederholt die Anmeldung für die E-Mail des Opfers fehlschlagen, um die Sperrung dauerhaft aufrechtzuerhalten.
 **Ergebnis**: MITIGATED — die Sperrung ist zeitbasiert (15 Minuten). Sie läuft automatisch ab; eine dauerhafte Sperre gibt es nicht. Ein anhaltender Angriff kann die 15-minütige Sperrung immer wieder erneuern, kann das Konto aber nicht dauerhaft deaktivieren. Produktionshärtung: CAPTCHA, IP-basiertes Rate-Limiting und E-Mail-Benachrichtigung des Benutzers.
@@ -322,7 +322,7 @@ Für die meisten Anwendungen fällt die Abwägung zugunsten des Brute-Force-Schu
 | ATK-09 | Zähler über anderes Konto zurücksetzen | 🚫 BLOCKED |
 | ATK-10 | Nur-Leerzeichen-E-Mail | 🚫 BLOCKED |
 | ATK-11 | Nicht-String-E-Mail-Typ | 🚫 BLOCKED |
-| ATK-12 | Anhaltende Kontosperrung des Opfers | 🚫 BLOCKED (mitigiert) |
+| ATK-12 | Anhaltende Kontosperrung des Opfers | 🚫 BLOCKED (gemildert) |
 
 **12 BLOCKED / MITIGATED, 0 EXPOSED**
 Sperrprüfung vor der Passwortverifizierung, parametrisierte Abfragen, Eingabelängenvalidierung und zeitbasierter Ablauf stoppen oder entschärfen die übrigen getesteten Angriffsvektoren.

@@ -273,7 +273,7 @@ curl -s -X DELETE http://localhost:8200/notes/1    -H 'X-Auth-User: eve'
 # （笔记 1 属于 alice）
 ```
 
-**观察结果**：数据仓库运行 `DELETE FROM notes WHERE id = ? AND owner_id = ?`。如果没有行匹配（不存在或所有者不匹配），`$deleted = false` → `404 Not Found`。Eve 的尝试与笔记不存在时返回相同的 404。
+**观察结果**：仓储运行 `DELETE FROM notes WHERE id = ? AND owner_id = ?`。如果没有行匹配（不存在或所有者不匹配），`$deleted = false` → `404 Not Found`。Eve 的尝试与笔记不存在时返回相同的 404。
 
 **结论**：🚫 BLOCKED——限定所有者的 DELETE + 404 响应可防止跨用户删除。
 

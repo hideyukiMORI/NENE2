@@ -117,12 +117,12 @@ GROUP BY s.id
 | **SQLite** | 写入按数据库串行化：一次只有一个写入运行。对于同一用户，第二个 INSERT 触及 UNIQUE 约束并抛出 `DatabaseConstraintException`。对于不同用户，该约束不会触发，因此容量仍需要下文的事务来保护。|
 | 高并发下的 **PostgreSQL** | 两个带不同 `user_id` 的请求可能都通过 `available > 0` 检查并都 INSERT，导致超出容量 1 个。UNIQUE 约束不触发（不同用户）。|
 
-**PostgreSQL 的修复方案**：将检查和 INSERT 包装在 `SERIALIZABLE` 事务中，或在读取之前使用 `SELECT ... FOR UPDATE` 锁定时间段行：
+**PostgreSQL 的修复方案**：将检查和 INSERT 包裹在 `SERIALIZABLE` 事务中，或在读取之前使用 `SELECT ... FOR UPDATE` 锁定时间段行：
 
 ```php
 $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) use ($slotId, $userId): ?Reservation {
     $db = new SqliteBookingRepository($tx);
-    // 此闭包中的所有查询共享相同的可序列化快照
+    // 此闭包中的所有查询共享相同的可串行化快照
     return $db->reserveWithinTransaction($slotId, $userId);
 });
 ```

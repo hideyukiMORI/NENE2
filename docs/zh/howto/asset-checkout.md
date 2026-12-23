@@ -133,7 +133,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ## 错误映射
 
-| 仓库返回值 | HTTP 状态码 |
+| 仓储返回值 | HTTP 状态码 |
 |---|---|
 | `success` | 200 / 201 |
 | `not_found` | 404 |

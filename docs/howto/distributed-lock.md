@@ -193,7 +193,7 @@ Using an enum (not magic strings) ensures exhaustive handling in `match`.
 ### ATK-12 — Extremely long resource name to cause DoS ⚠️ PARTIALLY BLOCKED (design note)
 
 **Attack**: Send a 10 MB string as the `{resource}` path parameter.
-**Result**: PARTIALLY BLOCKED — the resource comes from the URL path, so its length is capped by the web server's URL length limit (typically 8KB). No explicit application-level length validation is present in this FT. In production, add `if (strlen($resource) > 255)` → 422. The DB stores whatever the application passes.
+**Result**: PARTIALLY BLOCKED — the resource comes from the URL path, so its length is capped by the web server's URL length limit (typically 8 KB). No explicit application-level length validation is present in this FT. In production, add `if (strlen($resource) > 255)` → 422. The DB stores whatever the application passes.
 
 ---
 

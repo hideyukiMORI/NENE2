@@ -178,18 +178,18 @@ Die Listenantwort enthält `id`, `scope`, `label`, `created_at`, `revoked` (bool
 
 | Angriff | Erwartet | Ergebnis |
 |--------|----------|--------|
-| ATK-01: Token für anderen Benutzer ausstellen (IDOR) | 403 | Bestanden |
-| ATK-02: Tokens eines anderen Benutzers auflisten (IDOR) | 403 | Bestanden |
-| ATK-03: Token eines anderen Benutzers über dessen Pfad widerrufen | 403 | Bestanden |
-| ATK-04: Token eines anderen Benutzers über eigenen Pfad widerrufen | 403 | Bestanden |
-| ATK-05: Ungültiger Scope (`superuser`) | 422 | Bestanden |
-| ATK-06: Widerrufenen Token für Verifizierung verwenden | valid=false | Bestanden |
-| ATK-07: Zufälligen Token per Brute-Force erraten | valid=false | Bestanden |
-| ATK-08: SQL-Injection im Verifizierungs-Body | valid=false | Bestanden |
-| ATK-09: Nicht-numerische X-User-Id (`admin`) | nicht 201 | Bestanden |
-| ATK-10: Negative Benutzer-ID | 404 | Bestanden |
-| ATK-11: 10-KB-Scope-String | 422 | Bestanden |
-| ATK-12: Leerer oder nur aus Leerzeichen bestehender Token | 422 | Bestanden |
+| ATK-01: Token für anderen Benutzer ausstellen (IDOR) | 403 | Pass |
+| ATK-02: Tokens eines anderen Benutzers auflisten (IDOR) | 403 | Pass |
+| ATK-03: Token eines anderen Benutzers über dessen Pfad widerrufen | 403 | Pass |
+| ATK-04: Token eines anderen Benutzers über eigenen Pfad widerrufen | 403 | Pass |
+| ATK-05: Ungültiger Scope (`superuser`) | 422 | Pass |
+| ATK-06: Widerrufenen Token für Verifizierung verwenden | valid=false | Pass |
+| ATK-07: Zufälligen Token per Brute-Force erraten | valid=false | Pass |
+| ATK-08: SQL-Injection im Verifizierungs-Body | valid=false | Pass |
+| ATK-09: Nicht-numerische X-User-Id (`admin`) | nicht 201 | Pass |
+| ATK-10: Negative Benutzer-ID | 404 | Pass |
+| ATK-11: 10-KB-Scope-String | 422 | Pass |
+| ATK-12: Leerer oder nur aus Leerzeichen bestehender Token | 422 | Pass |
 
 Alle 12 Angriffstests bestanden.
 

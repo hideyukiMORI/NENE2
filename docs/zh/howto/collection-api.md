@@ -70,7 +70,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 数据库约束防止同一篇文章在收藏集中出现两次。应用在插入前检查重复：
 
 ```php
-// 仓库在 addItem() 之前检查 findItem()
+// 仓储在 addItem() 之前检查 findItem()
 if ($this->repository->findItem($id, $articleId) !== null) {
     return $this->responseFactory->create(['error' => 'article already in collection'], 409);
 }

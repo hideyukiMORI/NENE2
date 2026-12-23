@@ -116,7 +116,7 @@ final class RateLimitExceededException extends \DomainException
 }
 ```
 
-异常携带 `retryAfter`（当前窗口到期前的秒数）。处理程序将其映射为带 `Retry-After` 响应头的 `429` Problem Details 响应：
+异常携带 `retryAfter`（当前窗口到期前的秒数）。处理器将其映射为带 `Retry-After` 响应头的 `429` Problem Details 响应：
 
 ```php
 public function handle(Throwable $exception, ServerRequestInterface $request): ResponseInterface

@@ -193,7 +193,7 @@ enum Role: string
 }
 
 // ❌ Role::from() 对未知值抛出异常
-$role = Role::from($claims['role']);  // 如果是 'superuser' 或 '' 则 ValueError
+$role = Role::from($claims['role']);  // 如果是 'superuser' 或 ''，则抛出 ValueError
 
 // ✅ Role::tryFrom() 对未知值返回 null
 $role = Role::tryFrom((string) ($claims['role'] ?? ''));

@@ -51,7 +51,7 @@ SlugHelper::fromTitle('---')                  // → "untitled"
 
 Regeln:
 1. Alles in Kleinbuchstaben umwandeln
-2. Nicht-alphanumerische Zeichen durch `-` ersetzen
+2. Nicht alphanumerische Zeichen durch `-` ersetzen
 3. Aufeinanderfolgende Bindestriche zusammenfassen
 4. Führende/abschließende Bindestriche entfernen
 5. `"untitled"` zurückgeben, wenn das Ergebnis leer ist
@@ -205,7 +205,7 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ---
 
-### V-04 — Slug-Verlauf IDOR ✅ SAFE
+### V-04 — IDOR beim Slug-Verlauf ✅ SAFE
 
 **Risiko**: Angreifer ruft `GET /articles/{id}/slug-history` für den Artikel eines anderen Benutzers auf, um frühere Titel herauszufinden.
 **Befund**: SAFE — Der Slug-Verlauf besteht aus öffentlichen Metadaten. Wenn Artikel öffentlich sind, gilt das auch für ihren Verlauf. Wenn Artikel Autorisierung erfordern, dieselbe Auth-Prüfung konsequent auf den `/slug-history`-Endpunkt anwenden.
@@ -215,14 +215,14 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 ### V-05 — Unendliche Weiterleitungsschleife via Slug-Verlauf ✅ SAFE
 
 **Risiko**: Artikel A wird auf Slug B umbenannt; Artikel B wird auf Slug A umbenannt — `GET /by-slug/a` → Weiterleitung auf B → Weiterleitung auf A (unendliche Schleife).
-**Befund**: SAFE — Die Implementierung sucht den **aktuellen** Slug in `articles.slug`, prüft dann `slug_history` nur für alte Slugs. Eine 301-Antwort zeigt stets auf den aktuellen kanonischen Slug. Clients, die Weiterleitungen folgen, erreichen den kanonischen Slug in einem Hop.
+**Befund**: SAFE — Die Implementierung sucht den **aktuellen** Slug in `articles.slug` und prüft dann `slug_history` nur für alte Slugs. Eine 301-Antwort zeigt stets auf den aktuellen kanonischen Slug. Clients, die Weiterleitungen folgen, erreichen die kanonische URL in einem Hop.
 
 ---
 
-### V-06 — Slug-Kollisionsmissbrauch (Sequenzieller Zählererschöpfungsangriff) ⚠️ EXPOSED
+### V-06 — Missbrauch von Slug-Kollisionen (Erschöpfung des sequenziellen Zählers) ⚠️ EXPOSED
 
 **Risiko**: Angreifer erstellt tausende Artikel mit dem Titel „popular“, um entweder „popular-2“ bis „popular-9999“ zu reservieren (und die Artikel danach zu löschen) oder teure Zählerscans zu erzwingen.
-**Befund**: EXPOSED — Keine Ratenbegrenzung bei der Artikelerstellung. Der `makeUnique`-Zählerscan benötigt O(n) DB-Abfragen. Abhilfe: POST /articles pro Benutzer ratenbegrenzen; Slug-Zähler bei einem vernünftigen Limit deckeln (z.B. 99); oberhalb dieses Limits ein zufälliges Suffix verwenden.
+**Befund**: EXPOSED — Keine Ratenbegrenzung bei der Artikelerstellung. Der `makeUnique`-Zählerscan benötigt O(n) DB-Abfragen. Abhilfe: POST /articles pro Benutzer ratenbegrenzen; Slug-Zähler bei einem vernünftigen Limit deckeln (z. B. 99); oberhalb dieses Limits ein zufälliges Suffix verwenden.
 
 ---
 
@@ -235,15 +235,15 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 
 ### V-08 — Unicode/Homograph-Slug-Angriff ⚠️ EXPOSED
 
-**Risiko**: Angreifer erstellt einen Artikel mit einem Unicode-Titel, der zu denselben Bytes wie ein vorhandener ASCII-Slug normalisiert wird (z.B. `café` → `caf`), um eine visuell verwirrende URL zu erzeugen.
-**Befund**: EXPOSED — `SlugHelper::fromTitle()` verwendet `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`. Nicht-ASCII-Zeichen werden durch `-` ersetzt, was zu unerwarteten Kollisionen oder zu Slugs führen kann, die auf `untitled` zurückfallen. Abhilfe: Unicode vor der Slug-Generierung nach ASCII transliterieren (z.B. mit `iconv`); danach verbleibende Nicht-ASCII-Zeichen durch `-` ersetzen.
+**Risiko**: Angreifer erstellt einen Artikel mit einem Unicode-Titel, der zu denselben Bytes wie ein vorhandener ASCII-Slug normalisiert wird (z. B. `café` → `caf`), um eine visuell verwirrende URL zu erzeugen.
+**Befund**: EXPOSED — `SlugHelper::fromTitle()` verwendet `preg_replace('/[^a-z0-9]+/', '-', strtolower($title))`. Nicht-ASCII-Zeichen werden durch `-` ersetzt, was zu unerwarteten Kollisionen oder zu Slugs führen kann, die auf `untitled` zurückfallen. Abhilfe: Unicode vor der Slug-Generierung nach ASCII transliterieren (z. B. mit `iconv`); danach verbleibende Nicht-ASCII-Zeichen durch `-` ersetzen.
 
 ---
 
 ### V-09 — XSS via im Slug gespeicherten Titel ✅ SAFE
 
 **Risiko**: Titel `<script>alert(1)</script>` erzeugt Slug `script-alert-1-script` — sicherer alphanumerischer Output.
-**Befund**: SAFE — `SlugHelper::fromTitle()` ersetzt alle nicht-alphanumerischen Zeichen durch `-`. Der Slug-Output ist stets `[a-z0-9-]`, was HTML-Injection durch den Slug unmöglich macht.
+**Befund**: SAFE — `SlugHelper::fromTitle()` ersetzt alle nicht alphanumerischen Zeichen durch `-`. Der Slug-Output ist stets `[a-z0-9-]`, was HTML-Injection durch den Slug unmöglich macht.
 
 ---
 
@@ -261,9 +261,9 @@ des Body ohne Titeländerung lässt den Verlauf unverändert.
 | V-01 | Pfad-Traversal via Slug | ✅ SAFE |
 | V-02 | SQL-Injection via Slug | ✅ SAFE |
 | V-03 | Slug-Enumeration | ⚠️ EXPOSED |
-| V-04 | Slug-Verlauf IDOR | ✅ SAFE |
+| V-04 | IDOR beim Slug-Verlauf | ✅ SAFE |
 | V-05 | Unendliche Weiterleitungsschleife | ✅ SAFE |
-| V-06 | Kollisionszählererschöpfung | ⚠️ EXPOSED |
+| V-06 | Erschöpfung des Kollisionszählers | ⚠️ EXPOSED |
 | V-07 | Explizite Slug-Überschreibung | ✅ SAFE |
 | V-08 | Unicode-Homograph-Angriff | ⚠️ EXPOSED |
 | V-09 | XSS via Titel | ✅ SAFE |

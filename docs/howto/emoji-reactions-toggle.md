@@ -116,7 +116,7 @@ return $this->json->create([
 in the response body lets clients distinguish the two cases without checking the status code.
 
 **Why `PUT` for toggle?** `PUT` is idempotent by HTTP semantics, but a toggle is not:
-two identical `PUT`s return to the original state. `POST` is therefore the stricter choice
+two identical `PUT`s restore the original state. `POST` is therefore the stricter choice
 for a toggle; using `PUT` here is a team convention.
 
 ---

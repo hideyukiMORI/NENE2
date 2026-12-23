@@ -1,6 +1,6 @@
-# How-to : Test de pénétration sur un conteneur en fonctionnement
+# How-to : Test d'intrusion sur un conteneur en fonctionnement
 
-Ce guide documente comment exécuter un test de pénétration offensif contre une application NENE2 dans un conteneur en fonctionnement — de la configuration jusqu'à l'ensemble des phases d'attaque — et consigne les résultats canoniques de la session de test v1.5.329 (2026-05-31, 150+ cas).
+Ce guide documente comment mener un test d'intrusion offensif contre une application NENE2 dans un conteneur en fonctionnement — de la configuration jusqu'à l'ensemble des phases d'attaque — et consigne les résultats canoniques de la session de test v1.5.329 (2026-05-31, plus de 150 cas).
 
 Le test adopte un **état d'esprit de cracker** : on suppose que l'attaquant a un accès complet au code source (boîte blanche), a lu toute la documentation publique, et essaiera toutes les classes d'attaque connues avant d'abandonner.
 

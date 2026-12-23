@@ -49,7 +49,7 @@ POST /users/1/follow  {"followee_id": 2}
 ```
 
 ```php
-// 处理程序逻辑
+// 处理器逻辑
 try {
     $this->repo->follow($followerId, $followeeId);
     return $json->ok($response, ['following' => true, ...], 201);

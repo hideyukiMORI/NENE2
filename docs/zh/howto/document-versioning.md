@@ -2,7 +2,7 @@
 
 > **FT 参考**：FT239（`NENE2-FT/doclog`）——文档版本管理 API
 
-演示一个仅追加（append-only）的文档版本管理系统，其中通过 `is_current` 标志追踪当前版本，回滚操作创建新版本（非破坏性），所有多步写入均通过 `DatabaseTransactionManagerInterface` 包装在事务中执行。
+演示一个仅追加（append-only）的文档版本管理系统，其中通过 `is_current` 标志追踪当前版本，回滚操作创建新版本（非破坏性），所有多步写入均通过 `DatabaseTransactionManagerInterface` 包裹在事务中执行。
 
 ---
 
@@ -70,7 +70,7 @@ $row = $this->executor->fetchOne(
 
 ## 添加版本：三步事务
 
-添加版本需要按顺序执行四个操作，并包装在事务中：
+添加版本需要按顺序执行四个操作，并包裹在事务中：
 
 ```php
 public function addVersion(int $documentId, string $content, string $now): Document
@@ -96,7 +96,7 @@ public function addVersion(int $documentId, string $content, string $now): Docum
 }
 ```
 
-`DatabaseTransactionManagerInterface::transactional()` 将闭包包装在事务中。如果任何步骤抛出异常，事务就会回滚。`$tx` 参数是绑定到该事务的执行器——无需额外连接。
+`DatabaseTransactionManagerInterface::transactional()` 将闭包包裹在事务中。如果任何步骤抛出异常，事务就会回滚。`$tx` 参数是绑定到该事务的执行器——无需额外连接。
 
 ---
 
@@ -213,4 +213,4 @@ if ($errors !== []) {
 - [`content-versioning.md`](content-versioning.md) ——基于整数 current_version 的模式
 - [`audit-trail.md`](audit-trail.md) ——仅追加历史记录模式
 - [`transactions.md`](transactions.md) ——DatabaseTransactionManagerInterface 模式
-- [`use-transactions.md`](use-transactions.md) ——包装多步写入操作
+- [`use-transactions.md`](use-transactions.md) ——包裹多步写入操作

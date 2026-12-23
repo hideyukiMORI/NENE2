@@ -157,7 +157,7 @@ return $this->json->create($this->serialize($article), 201)
 
 Ils peuvent être utilisés ensemble : ETag pour la mise en cache HTTP, version pour la détection de conflit au niveau DB (voir [optimistic-locking.md](optimistic-locking.md)).
 
-## Liste de contrôle pour la revue de code
+## Liste de contrôle de revue de code
 
 - [ ] La chaîne ETag inclut les guillemets doubles qui l'entourent (`'"' . md5(...) . '"'`)
 - [ ] La génération d'ETag est en un seul endroit (méthode d'entité), pas dupliquée entre les gestionnaires

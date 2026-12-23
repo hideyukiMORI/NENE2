@@ -28,7 +28,7 @@ Das ist die gleiche Trennung wie in FastAPI mit einer Service-Schicht oder in No
 
 Bevor Sie das folgende Beispiel durcharbeiten, sollte das Autoload-Mapping stimmen. NENE2 (und jedes
 Composer-Paket) bildet per PSR-4 ein **Namespace-Präfix** auf ein **Verzeichnis im Dateisystem** ab.
-Passen beide nicht zusammen, meldet PHP die Klasse zur Laufzeit als "not found", obwohl die Datei
+Passen beide nicht zusammen, meldet PHP die Klasse zur Laufzeit als „not found“, obwohl die Datei
 existiert.
 
 ```jsonc
@@ -432,7 +432,7 @@ if ($price <= 0) {
 }
 ```
 
-`ValidationError` benötigt drei nicht-leere Strings:
+`ValidationError` benötigt drei nicht leere Strings:
 
 | Parameter | Zweck |
 |---|---|
@@ -440,7 +440,7 @@ if ($price <= 0) {
 | `message` | Für Menschen lesbare Beschreibung des Fehlers |
 | `code` | Maschinenlesbarer Fehlercode (in snake_case, z. B. `required`, `out_of_range`, `too_long`) |
 
-Mehrere Fehler lassen sich in einem Wurf melden:
+Mehrere Fehler lassen sich mit einer einzigen Exception melden:
 
 ```php
 throw new ValidationException([
@@ -492,7 +492,7 @@ $this->table('registrations')
 
 Die `change()`-Methode von Phinx kann ein `CREATE TABLE`, das vor einem später fehlgeschlagenen Schritt
 erfolgreich war, nicht immer zurückrollen. Die Tabelle existiert dann in MySQL, erscheint aber nicht in `phinxlog`, sodass das
-nächste `migrations:migrate` mit "Table already exists." fehlschlägt.
+nächste `migrations:migrate` mit „Table already exists.“ fehlschlägt.
 
 Manuelle Bereinigung:
 
@@ -837,7 +837,7 @@ $sql = 'SELECT a.*
 $rows = $this->executor->fetchAll($sql, [$query . '*', $limit, $offset]);
 ```
 
-Hängen Sie `'*'` an den Suchstring an, um eine **Präfixsuche** durchzuführen (`php*` findet "PHP", "phpstan" usw.).
+Hängen Sie `'*'` an den Suchstring an, um eine **Präfixsuche** durchzuführen (`php*` findet „PHP“, „phpstan“ usw.).
 Lassen Sie es für die exakte Wortsuche weg.
 
 > **Kombination mit anderen Filtern**: Wenn Sie die FTS-Suche mit regulären WHERE-Klauseln mischen
@@ -993,8 +993,8 @@ Der Use Case erhält **keine** Repositories aus dem Container. Repositories
 werden im Callback aus dem `$db`-Parameter erzeugt (siehe das Snippet oben).
 Wenn Sie in derselben Klasse außerhalb des transaktionalen Bereichs auch lesenden Repository-Zugriff
 benötigen, injizieren Sie ein `RepositoryFactoryInterface` oder erzeugen Sie Repositories vorab aus
-dem Standard-Executor; halten Sie nur den transaktionalen und den nicht-transaktionalen
-Pfad auf getrennten Verbindungen.
+dem Standard-Executor; achten Sie nur darauf, dass der transaktionale und der nicht transaktionale
+Pfad getrennte Verbindungen verwenden.
 
 ### Wann Transaktionen verwenden
 

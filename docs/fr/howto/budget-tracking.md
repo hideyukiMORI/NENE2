@@ -1,7 +1,7 @@
 # How-to : API de suivi budgétaire
 
 > **Référence FT** : FT244 (`NENE2-FT/budgetlog`) — API de suivi budgétaire
-> **ATK** : FT244 — test d'attaque mené dans l'état d'esprit d'un cracker (ATK-01 à ATK-12)
+> **ATK** : FT244 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
 Montre une API de suivi budgétaire multi-comptes avec les types de transaction `income`/`expense`/`transfer`, `TransferFundsUseCase` avec vérification du solde dans une transaction DB, liste de transactions à filtres multiples avec `QueryStringParser` et agrégation par catégorie.
 
@@ -69,7 +69,7 @@ $delta = $type === 'income' ? $amount : -$amount;
 $this->accounts->updateBalance($id, $account->balance + $delta);
 ```
 
-Le solde est d'abord lu (`findById`), le delta est appliqué en PHP, puis le résultat est réécrit (`updateBalance`). Ceci **n'est pas atomique** — les requêtes concurrentes peuvent créer une race condition (voir ATK-09).
+Le solde est d'abord lu (`findById`), le delta est appliqué en PHP, puis le résultat est réécrit (`updateBalance`). Ceci **n'est pas atomique** — les requêtes concurrentes peuvent créer une condition de course (voir ATK-09).
 
 ---
 
@@ -113,7 +113,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 }
 ```
 
-Les repositories sont instanciés **à l'intérieur** de la closure de transaction avec l'exécuteur `$tx` — cela assure que toutes les lectures et écritures partagent la même connexion et frontière de transaction. Si une étape lance une exception, toute la transaction est annulée.
+Les repositories sont instanciés **à l'intérieur** de la closure de transaction avec l'exécuteur `$tx` — cela assure que toutes les lectures et écritures partagent la même connexion et frontière de transaction. Si une étape lève une exception, toute la transaction est annulée.
 
 La garde interdisant un transfert vers le même compte se trouve dans le contrôleur :
 ```php
@@ -172,7 +172,7 @@ ORDER BY total DESC
 
 ---
 
-## ATK — Test d'attaque dans l'état d'esprit d'un cracker (FT244)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT244)
 
 ### ATK-01 — Pas d'authentification : comptes et transactions sont publics
 
@@ -185,7 +185,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 **Observé** : Les deux endpoints retournent des données sans authentification. N'importe quel appelant peut énumérer tous les comptes et leurs soldes.
 
-**Verdict** : **EXPOSED** — ajouter une authentification (clé API, JWT, ou session) à tous les endpoints. Les comptes devraient être scopés par utilisateur.
+**Verdict** : **EXPOSED** — ajouter une authentification (clé API, JWT, ou session) à tous les endpoints. Les comptes devraient être cloisonnés par utilisateur.
 
 ---
 
@@ -290,7 +290,7 @@ curl -X POST /accounts/1/transactions \
 
 ---
 
-### ATK-09 — Race condition sur une transaction de dépense directe
+### ATK-09 — Condition de course sur une transaction de dépense directe
 
 **Attaque** : Soumettre deux requêtes de dépense concurrentes qui passeraient chacune une vérification du solde (inexistante à ce jour) mais qui, ensemble, dépassent le solde.
 
@@ -300,9 +300,9 @@ curl -X POST /accounts/1/transactions \
 3. Thread A enregistre une dépense de 80 → écrit `balance = 20`
 4. Thread B enregistre une dépense de 80 → écrit `balance = 20` (devrait être -60)
 
-La colonne `balance` se retrouve à `20` au lieu de la valeur correcte `-60` — mais, plus grave encore, la contrainte métier (solde non négatif) n'est jamais appliquée pour les transactions directes, de sorte que ce chemin peut mettre un compte à découvert même sans race condition.
+La colonne `balance` se retrouve à `20` au lieu de la valeur correcte `-60` — mais, plus grave encore, la contrainte métier (solde non négatif) n'est jamais appliquée pour les transactions directes, de sorte que ce chemin peut mettre un compte à découvert même sans condition de course.
 
-**Verdict** : **EXPOSED** — le chemin `createTransaction` ne vérifie pas le solde et ne s'exécute pas dans une transaction. Corriger en : (1) ajoutant `if ($type === 'expense' && $account->balance < $amount) → 422`, et (2) enveloppant la lecture-puis-mise-à-jour dans une transaction DB.
+**Verdict** : **EXPOSED** — le chemin `createTransaction` ne vérifie pas le solde et ne s'exécute pas dans une transaction. Pour corriger : (1) ajouter `if ($type === 'expense' && $account->balance < $amount) → 422`, et (2) envelopper la lecture-puis-mise-à-jour dans une transaction DB.
 
 ---
 
@@ -316,7 +316,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 **Observé** : L'endpoint retourne toutes les transactions du compte 2 sans vérification de propriété. Comme il n'y a pas d'authentification, n'importe quel appelant peut lire n'importe quel compte.
 
-**Verdict** : **EXPOSED** (même cause racine qu'ATK-01). Les comptes doivent être scopés à un utilisateur authentifié — `WHERE account_id = ? AND owner_id = ?`.
+**Verdict** : **EXPOSED** (même cause racine qu'ATK-01). Les comptes doivent être rattachés à un utilisateur authentifié — `WHERE account_id = ? AND owner_id = ?`.
 
 ---
 
@@ -362,10 +362,10 @@ GET /accounts/1.5/transactions
 | ATK-03 | Une dépense rend le solde négatif | EXPOSED |
 | ATK-04 | Injection SQL via category/description | BLOCKED |
 | ATK-05 | Montant float silencieusement tronqué | PARTIALLY BLOCKED |
-| ATK-06 | Montant zéro ou négatif | BLOCKED |
+| ATK-06 | Montant nul ou négatif | BLOCKED |
 | ATK-07 | Transfert vers le même compte | BLOCKED |
 | ATK-08 | Transfert avec des fonds insuffisants | BLOCKED |
-| ATK-09 | Race condition sur dépense directe | EXPOSED |
+| ATK-09 | Condition de course sur une dépense directe | EXPOSED |
 | ATK-10 | Accès aux données d'un autre compte (pas de propriété) | EXPOSED |
 | ATK-11 | Conversion des valeurs non booléennes de `recurring` | PARTIALLY BLOCKED |
 | ATK-12 | ID de compte non numérique | PARTIALLY BLOCKED |

@@ -21,7 +21,7 @@ Avec l'autowiring, répondre à « comment cette classe est-elle construite ? »
 
 ### 2. Les erreurs se manifestent au démarrage, pas à l'exécution
 
-Un binding explicite référençant une classe manquante est visible pour l'analyse statique et échoue à la résolution du service ; le front controller résout le runtime et ses routes avant de dispatcher une requête. Une erreur d'autowiring peut n'apparaître que lorsqu'un chemin de code spécifique est exécuté en production.
+Un binding explicite référençant une classe manquante est visible pour l'analyse statique et échoue à la résolution du service ; le contrôleur frontal résout le runtime et ses routes avant de dispatcher une requête. Une erreur d'autowiring peut n'apparaître que lorsqu'un chemin de code spécifique est exécuté en production.
 
 ### 3. Les agents IA et l'analyse statique peuvent suivre le graphe
 

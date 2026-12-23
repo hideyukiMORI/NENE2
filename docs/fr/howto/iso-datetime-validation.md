@@ -16,7 +16,7 @@ Valide une chaîne datetime avec un offset `±HH:MM` :
 ✅ 2024-01-15T12:30:00+09:00   (JST)
 ✅ 2024-06-01T00:00:00+00:00   (UTC)
 ✅ 2024-12-31T23:59:59-05:00   (EST)
-✅ 2026-06-15T09:00:00-14:00   (UTC−14, limite inférieure ; utilisé par aucun fuseau horaire réel)
+✅ 2026-06-15T09:00:00-14:00   (UTC−14, limite inférieure ; n'est utilisé par aucun fuseau horaire réel)
 ✅ 2026-06-15T09:00:00+14:00   (UTC+14, Kiribati)
 
 ❌ 2024-01-15                   (date seule, pas d'heure)

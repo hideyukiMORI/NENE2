@@ -169,7 +169,7 @@ Schreib-Tools rufen `POST`-, `PUT`- oder `PATCH`-Endpunkte auf (für `DELETE` ve
 }
 ```
 
-`LocalMcpServer` setzt Argumente, die im Pfad vorkommen (z.B. `{id}`), in die URL ein und sendet die übrigen Argumente als Felder des JSON-Request-Bodys.
+`LocalMcpServer` setzt Argumente, die im Pfad vorkommen (z. B. `{id}`), in die URL ein und sendet die übrigen Argumente als Felder des JSON-Request-Bodys.
 
 ---
 

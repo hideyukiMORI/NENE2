@@ -20,7 +20,7 @@
 
 ## 为什么在 NENE2 中使用事务
 
-`DatabaseTransactionManagerInterface` 将多条 SQL 语句包装在单个事务中：要么全部成功（提交），要么在抛出任何 `Throwable` 时全部回滚。
+`DatabaseTransactionManagerInterface` 将多条 SQL 语句包裹在单个事务中：要么全部成功（提交），要么在抛出任何 `Throwable` 时全部回滚。
 
 该接口有一个方法：
 
@@ -98,7 +98,7 @@ final class CreateOrderUseCase
 | 对象 | 用途 |
 |---|---|
 | `PdoDatabaseQueryExecutor` | 非事务性读取（如 `GET /products`） |
-| `PdoDatabaseTransactionManager` | 将多步写入包装在事务中 |
+| `PdoDatabaseTransactionManager` | 将多步写入包裹在事务中 |
 
 两者共享同一个 `PdoConnectionFactory`：
 

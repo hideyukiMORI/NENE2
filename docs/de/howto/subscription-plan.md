@@ -64,7 +64,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 Pfad-IDs werden mit `ctype_digit()` und einer Längenbegrenzung validiert. Nicht-numerische Pfade (`/subscriptions/abc`)
 geben sofort 404 zurück.
 
-## VULN-J: Typverwirrung
+## VULN-J: Typverwechslung
 
 ```php
 $planId = $body['plan_id'] ?? null;

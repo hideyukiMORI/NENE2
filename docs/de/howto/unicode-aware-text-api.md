@@ -201,7 +201,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ---
 
-## Schwachstellen-Assessment
+## Schwachstellenbewertung
 
 ### V-01 — Null-Byte-Injektion ✅ SAFE
 
@@ -219,7 +219,7 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 
 ### V-03 — Tag-Array-Injektion ✅ SAFE
 
-**Risiko**: Angreifer sendet Nicht-String-Werte im Tags-Array (Integer, Objekte, Arrays), um Typverwirrung in nachgelagertem Code auszunutzen.
+**Risiko**: Angreifer sendet Nicht-String-Werte im Tags-Array (Integer, Objekte, Arrays), um Typverwechslung in nachgelagertem Code auszunutzen.
 **Befund**: SAFE — Jedes Tag-Element wird typgeprüft (`is_string()`). Nicht-String-Werte geben 422 zurück. Tag-Anzahl ist ebenfalls auf 10 begrenzt.
 
 ---
@@ -300,5 +300,5 @@ Clients, die Standard-JSON-Parser verwenden, sehen die korrekten Unicode-Werte. 
 | Keine Null-Byte-Prüfung | `"Alice\x00Bob"` kann in C-String-Kontexten als `"Alice"` gespeichert werden; umgeht Eindeutigkeits-Prüfungen |
 | `preg_match('/^\w+$/', $name)` für Unicode-Namen | `\w` ist nur ASCII in PHP ohne das `u`-Flag; lehnt alle Nicht-ASCII-Eingaben ab |
 | Annehmen, dass eine ZWJ-Sequenz als ein Zeichen zählt | `mb_strlen` zählt jede ZWJ-Sequenz als mehrere Codepoints; das ist erwartetes Verhalten |
-| Tags als komma-getrennte Zeichenkette speichern | Lässt sich nicht zuverlässig aufteilen, wenn Tag-Werte Kommas enthalten; JSON-Array verwenden |
+| Tags als kommagetrennte Zeichenkette speichern | Lässt sich nicht zuverlässig aufteilen, wenn Tag-Werte Kommas enthalten; JSON-Array verwenden |
 | Tags als JSON-String statt Array zurückgeben | Clients müssen doppelt dekodieren; gespeichertes JSON immer vor der Antwort dekodieren |

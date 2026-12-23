@@ -213,7 +213,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 **风险**：如果 `NENE2_LOCAL_JWT_SECRET` 为空或过弱（`secret`、`test`），HS256 签名密钥可能被暴力破解或猜出。带管理员声明的伪造令牌将被接受。
 
-**结论**：⚠️ EXPOSED——添加启动时的故障关闭检查：
+**结论**：⚠️ EXPOSED——添加启动时的 fail-closed（失败即拒绝）检查：
 ```php
 if (strlen($jwtSecret) < 32) {
     throw new \RuntimeException('NENE2_LOCAL_JWT_SECRET must be at least 32 random bytes.');
@@ -307,7 +307,7 @@ if (strlen($jwtSecret) < 32) {
 
 **投入生产环境前必须修复的关键问题**：
 1. **V-01** — `ThrottleMiddleware` 用于 `POST /auth/login`（5 次/分钟/IP）
-2. **V-02** — 启动时 JWT 密钥故障关闭校验（`strlen >= 32`）
+2. **V-02** — 启动时 JWT 密钥 fail-closed 校验（`strlen >= 32`）
 3. **V-03** — 令牌吊销列表或短 TTL + 刷新令牌
 4. **V-05** — 注册和登录时将邮箱规范化为小写
 5. **V-09** — 在注册和登录时添加 `filter_var($email, FILTER_VALIDATE_EMAIL)`

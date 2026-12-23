@@ -34,7 +34,7 @@
 CREATE TABLE consents (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL,
-    purpose    TEXT    NOT NULL,  -- 英数字スラッグ: 'marketing', 'analytics' 等
+    purpose    TEXT    NOT NULL,  -- 英数字スラグ: 'marketing', 'analytics' 等
     granted    INTEGER NOT NULL DEFAULT 1,  -- 1=付与, 0=撤回
     created_at TEXT    NOT NULL,
     updated_at TEXT    NOT NULL,

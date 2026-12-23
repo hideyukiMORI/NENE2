@@ -55,4 +55,4 @@ Les URI `type` de NENE2 utilisent `https://nene2.dev/problems/...` comme URL de 
 - soit conserver la valeur par défaut, qui pointe vers les pages de types d'erreurs du framework,
 - soit remplacer l'URL de base par un domaine propre au projet via `PROBLEM_DETAILS_BASE_URL`.
 
-Cette décision est suivie dans le cadre de la phase 26 (Production Deployment Guide).
+Cette décision est suivie dans le cadre de la phase 26 (Guide de déploiement en production).

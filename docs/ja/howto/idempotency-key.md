@@ -112,7 +112,7 @@ UNIQUE(idempotency_key)
 
 ---
 
-## ATK アセスメント — クラッカーマインドセット攻撃テスト
+## ATK アセスメント — クラッカー視点の攻撃テスト
 
 ### ATK-01 — Idempotency-Key ヘッダーへの SQL インジェクション 🚫 BLOCKED
 

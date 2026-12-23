@@ -24,7 +24,7 @@ GET  /tasks/{id}      →  受保护 — 需要 Bearer 令牌
 | 类 / 接口 | 职责 |
 |---|---|
 | `TokenIssuerInterface` | 签发已签名 JWT 的契约 |
-| `TokenVerifierInterface` | 验证 JWT 并返回 Claims 的契约 |
+| `TokenVerifierInterface` | 验证 JWT 并返回声明的契约 |
 | `LocalBearerTokenVerifier` | 仅用于开发的 HS256 实现（同时实现上述两个接口） |
 | `BearerTokenMiddleware` | 强制要求请求携带 Bearer 令牌的 PSR-15 中间件 |
 | `RuntimeApplicationFactory` | 接受任何 `MiddlewareInterface` 作为 `$authMiddleware` |
@@ -64,7 +64,7 @@ final readonly class User
 }
 ```
 
-### 2b — 仓库接口
+### 2b — 仓储接口
 
 ```php
 <?php
@@ -286,16 +286,16 @@ $authMiddleware = new BearerTokenMiddleware(
 
 ---
 
-## 第 5 步 — 在处理器中读取 Claims
+## 第 5 步 — 在处理器中读取声明
 
-`BearerTokenMiddleware` 验证令牌后，会将解码后的 Claims 存储为请求属性。在处理器中读取它们：
+`BearerTokenMiddleware` 验证令牌后，会将解码后的声明存储为请求属性。在处理器中读取它们：
 
 ```php
 $claims = $request->getAttribute('nene2.auth.claims');
 $userId = (int) ($claims['sub'] ?? 0);
 ```
 
-使用 `sub` Claim 将查询范围限定为已认证的用户：
+使用 `sub` 声明将查询范围限定为已认证的用户：
 
 ```php
 $router->get('/tasks', function (ServerRequestInterface $request) use ($listTasks): mixed {

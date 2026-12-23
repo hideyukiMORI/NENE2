@@ -11,6 +11,6 @@
 | 售罄 | `remaining <= 0` 时返回 409 Conflict |
 | 重复购买 | `UNIQUE(event_id, user_id)` → 捕获并发重复购买 |
 | 取消时的 IDOR | `user_id` 所有权检查 → 不匹配时返回 403 |
-| 管理员密钥 | `hash_equals()` 故障关闭（fail-closed） |
+| 管理员密钥 | `hash_equals()` fail-closed（失败即拒绝） |
 
 ## ATK-01~12 结果：全部 PASS

@@ -136,6 +136,6 @@ return $problems->create($request, 'service-unavailable', 'Circuit is open.', 50
 | half_open 状態がない                                                      | 回路が open → closed に直接遷移し、プローブで確認してから復帰させることができない |
 | 回路 open 時に 200 を返す | 呼び出し側が成功と勘違いし、ダウンストリームエラーが隠れる |
 | 503 レスポンスに `open_until` がない | 呼び出し側が即座に再試行（thundering herd）。リトライタイミングを含めること |
-| 文字列 `"true"` を成功として受け入れる | JSON 型混同。`is_bool()` を厳密に使う |
+| 文字列 `"true"` を成功として受け入れる | JSON 型の混乱。`is_bool()` を厳密に使う |
 | `maybeTransitionToHalfOpen()` を先に呼ばずに `isCallAllowed()` をチェック | open 回路が half_open にならず、`open_until` を過ぎるとプローブ状態を経ずに呼び出しが通過する |
 | インメモリ状態のみ | ワーカー再起動で状態消失。PHP-FPM ワーカー間で共有なし |

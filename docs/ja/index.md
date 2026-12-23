@@ -39,5 +39,5 @@ features:
 
   - icon: 🔬
     title: PHPStan レベル 8
-    details: 厳格なレベルの静的解析。PHPStan を通れば、実行時に驚かされません。PHPUnit・PHP-CS-Fixer とすぐに連携して動きます。
+    details: 厳格なレベルの静的解析。PHPStan を通れば、実行時に思わぬ挙動で驚かされることはありません。PHPUnit・PHP-CS-Fixer とすぐに連携して動きます。
 ---

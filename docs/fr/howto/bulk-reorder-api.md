@@ -86,7 +86,7 @@ public function reorder(int $boardId, array $orderedIds): void
 }
 ```
 
-`-1 - position` transforme `0,1,2,…` en `-1,-2,-3,…` — des valeurs distinctes qui ne peuvent pas entrer en collision avec les `0..n-1` finaux. Voir [Use transactions](use-transactions.md) pour la règle `transactional()` (instancier les repositories *à l'intérieur* du callback). Le `testReorderAdjacentSwapDoesNotCollide` de `reorderlog` teste précisément l'échange qui fait échouer une instruction unique.
+`-1 - position` transforme `0,1,2,…` en `-1,-2,-3,…` — des valeurs distinctes qui ne peuvent pas entrer en collision avec les `0..n-1` finaux. Voir [Utiliser les transactions de base de données](use-transactions.md) pour la règle `transactional()` (instancier les repositories *à l'intérieur* du callback). Le `testReorderAdjacentSwapDoesNotCollide` de `reorderlog` teste précisément l'échange qui fait échouer une instruction unique.
 
 ---
 
@@ -104,13 +104,13 @@ if ($updated !== count($orderedIds)) {
 
 Ce seul contrôle bloque la plupart des attaques ci-dessous : tout id qui appartient à un autre tableau, ou qui n'existe pas, ne correspond tout simplement pas au `WHERE`, donc le décompte est insuffisant et toute la réorganisation est rejetée.
 
-> Enveloppez l'`UPDATE` et le contrôle du décompte dans `transactional()` afin qu'un contrôle en échec annule l'`UPDATE` ; l'`UPDATE` unique est atomique, mais il a déjà été appliqué au moment où le contrôle s'exécute. Voir [Use transactions](use-transactions.md).
+> Enveloppez l'`UPDATE` et le contrôle du décompte dans `transactional()` afin qu'un contrôle en échec annule l'`UPDATE` ; l'`UPDATE` unique est atomique, mais il a déjà été appliqué au moment où le contrôle s'exécute. Voir [Utiliser les transactions de base de données](use-transactions.md).
 
 ---
 
 ## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker
 
-Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authentifié, `board_id` scopé à l'appelant.
+Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authentifié, `board_id` limité à l'appelant.
 
 ### ATK-01 — Réorganiser un tableau que vous ne possédez pas (IDOR) 🚫 BLOCKED
 
@@ -168,7 +168,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 
 ---
 
-### ATK-09 — Race condition entre réorganisations concurrentes 🚫 BLOCKED
+### ATK-09 — Condition de course entre réorganisations concurrentes 🚫 BLOCKED
 
 **Attaque** : Déclencher deux réorganisations simultanément pour entrelacer les positions.
 **Résultat** : BLOCKED — chaque réorganisation s'exécute dans une seule transaction ; la dernière écriture l'emporte avec un ordre `0..n-1` entièrement cohérent, jamais un mélange entrelacé. L'écriture en deux phases (§1.1) maintient l'état intermédiaire à l'intérieur de la transaction, donc un lecteur concurrent ne voit jamais un ordre partiel ou en collision.
@@ -208,7 +208,7 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 | ATK-06 | Ids dupliqués | 🚫 BLOCKED |
 | ATK-07 | Payload surdimensionné | 🚫 BLOCKED |
 | ATK-08 | Ids non entiers / négatifs | 🚫 BLOCKED |
-| ATK-09 | Race condition entre réorganisations concurrentes | 🚫 BLOCKED |
+| ATK-09 | Condition de course entre réorganisations concurrentes | 🚫 BLOCKED |
 | ATK-10 | Débordement / éparpillement de position | 🚫 BLOCKED |
 | ATK-11 | Ordre vide | 🚫 BLOCKED |
 | ATK-12 | Énumération des ids de tableau | 🚫 BLOCKED |
@@ -221,4 +221,4 @@ Cible : `PUT /boards/{boardId}/order` avec le corps `{ "ids": [...] }`, authenti
 
 - [Content pinning](content-pinning.md) — gestion de la position d'un seul élément
 - [Pin / bookmark ordering](pin-bookmark-ordering.md) — ordre par utilisateur
-- [Use transactions](use-transactions.md) — exécuter de façon atomique les réorganisations multi-tables
+- [Utiliser les transactions de base de données](use-transactions.md) — exécuter de façon atomique les réorganisations multi-tables

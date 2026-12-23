@@ -120,7 +120,7 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 
 ## 创建分组：重复名称 → 409
 
-`groups` 上的 `UNIQUE(owner_id, name)` 使同一所有者下的重复分组名称触发约束错误。仓库捕获该错误并返回 `null`：
+`groups` 上的 `UNIQUE(owner_id, name)` 使同一所有者下的重复分组名称触发约束错误。仓储捕获该错误并返回 `null`：
 
 ```php
 public function createGroup(string $ownerId, string $name): ?array

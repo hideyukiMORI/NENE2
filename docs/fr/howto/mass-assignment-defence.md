@@ -286,7 +286,7 @@ public function create(CreateUserInput $input): User
 
 **Observé** : La requête réussit avec `201`. Aucune validation de longueur n'est appliquée à `name` ou `email`. SQLite stocke TEXT sans limite de longueur inhérente.
 
-**Verdict** : **EXPOSED** — ajouter une validation de longueur (ex: `mb_strlen($name) > 255 → 422`). S'appuyer sur le middleware de taille de requête comme limite externe.
+**Verdict** : **EXPOSED** — ajouter une validation de longueur (ex. `mb_strlen($name) > 255 → 422`). S'appuyer sur le middleware de taille de requête comme limite externe.
 
 ---
 

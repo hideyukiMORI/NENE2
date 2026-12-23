@@ -296,7 +296,7 @@ $res = $this->req('GET', '/cart', ['X-User-Id' => '2']);
 $this->assertSame(0, $this->json($res)['count']);
 ```
 
-> **Mise en garde SQLite FK** : `PdoConnectionFactory` définit `PRAGMA foreign_keys = ON`. Lors de l'insertion des données de test via une instance PDO séparée, définir le même pragma sur cette connexion — sinon les lignes dont la cible FK n'existe pas sont insérées sans erreur, et les JOINs les excluent ensuite silencieusement.
+> **Mise en garde SQLite FK** : `PdoConnectionFactory` définit `PRAGMA foreign_keys = ON`. Lors de l'insertion des données de test via une instance PDO séparée, définir le même pragma sur cette connexion — sinon les lignes dont la cible FK n'existe pas sont insérées sans erreur, et les jointures les excluent ensuite silencieusement.
 
 ---
 
@@ -309,4 +309,4 @@ $this->assertSame(0, $this->json($res)['count']);
 | Utiliser `X-User-Id` dans une API publique | Très facile à falsifier ; utiliser JWT/session à la place |
 | Autoriser `quantity: 0` à stocker une ligne à quantité nulle | Viole `CHECK (quantity > 0)` ; sémantique confuse |
 | Utiliser `INSERT OR REPLACE` pour l'upsert | Réinitialise `id` et `added_at` ; casse le tri qui préserve l'ordre d'ajout |
-| Pas de contrainte `UNIQUE (user_id, product_id)` | Une condition de concurrence crée des lignes de panier en double |
+| Pas de contrainte `UNIQUE (user_id, product_id)` | Une condition de course crée des lignes de panier en double |

@@ -5,7 +5,7 @@
 
 Diese Anleitung demonstriert eine Preishistorie-API, bei der jedes Produkt eine Zeitleiste von Preisstufen
 (Geltungszeiträume) führt. Der aktuelle Preis und der Preis zu einem beliebigen Zeitpunkt können
-abgefragt werden. Der ATK-Abschnitt dokumentiert zwölf Angriffsvektoren mit Bestanden/Nicht-bestanden-Urteilen.
+abgefragt werden. Der ATK-Abschnitt dokumentiert zwölf Angriffsvektoren mit Pass/Fail-Urteilen.
 
 ---
 
@@ -37,7 +37,7 @@ effective_from <= now  AND  (effective_to IS NULL  OR  effective_to > now)
 CREATE TABLE price_tiers (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     product_id     INTEGER NOT NULL REFERENCES products(id),
-    amount         INTEGER NOT NULL,       -- Cent (nicht-negativ)
+    amount         INTEGER NOT NULL,       -- Cent (nicht negativ)
     currency       TEXT    NOT NULL DEFAULT 'USD',
     effective_from TEXT    NOT NULL,
     effective_to   TEXT,                  -- NULL = offen (aktuell)
@@ -103,7 +103,7 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 ```
 
 Der Vergleich ist ein lexikografischer Zeichenkettenvergleich auf ISO-8601-Zeitangaben, die als TEXT gespeichert sind.
-Er funktioniert **nur dann korrekt, wenn alle Zeitangaben dasselbe Format und dieselbe Zeitzone verwenden** (z.B.
+Er funktioniert **nur dann korrekt, wenn alle Zeitangaben dasselbe Format und dieselbe Zeitzone verwenden** (z. B.
 durchgehend UTC `2026-05-27 09:00:00`). Gemischte Formate oder Zeitzonen-Offsets führen zu falschen Ergebnissen.
 
 **Beispiel**: Ist `effective_from` als `"2026-05-27T09:00:00+09:00"` (JST) gespeichert und lautet die Anfrage
@@ -327,7 +327,7 @@ liefert eine Not-Found-Antwort im Problem-Details-Format, bevor `setPrice` aufge
 
 ---
 
-### ATK-12 — Nicht-numerische Pfad-IDs
+### ATK-12 — Nicht numerische Pfad-IDs
 
 **Angriff**: Zeichenketten, die nicht nur aus Ziffern bestehen, als `{id}` übergeben.
 
@@ -360,7 +360,7 @@ der ID 9 würde gefunden. Verwenden Sie bei Bedarf `ctype_digit()` für eine str
 | ATK-09 | Zukünftiges `effective_from` (geplanter Preis) | ACCEPTED BY DESIGN |
 | ATK-10 | Race Condition bei gleichzeitigem setPrice | EXPOSED |
 | ATK-11 | Nicht vorhandenes Produkt | BLOCKED |
-| ATK-12 | Nicht-numerische Pfad-IDs | BLOCKED |
+| ATK-12 | Nicht numerische Pfad-IDs | BLOCKED |
 
 **Tatsächliche Schwachstellen, die vor dem Produktionseinsatz zu beheben sind**:
 1. **ATK-01** — Authentifizierung/Autorisierung hinzufügen
@@ -373,7 +373,7 @@ der ID 9 würde gefunden. Verwenden Sie bei Bedarf `ctype_digit()` für eine str
 
 ## Verwandte Anleitungen
 
-- [`expense-tracker.md`](expense-tracker.md) — `is_int()`-Betragsvalidierung und ISO-8601-Datums-Roundtrip
+- [`expense-tracker.md`](expense-tracker.md) — `is_int()`-Betragsvalidierung und ISO-8601-Datums-Round-Trip
 - [`habit-tracker.md`](habit-tracker.md) — Muster ATK-01 bis ATK-12 (vorheriger ATK-Zyklus)
 - [`prevent-double-booking.md`](prevent-double-booking.md) — transaktionales Lesen-Prüfen-Schreiben
 - [`iso-datetime-validation.md`](iso-datetime-validation.md) — strikte ISO-8601-Validierung

@@ -4,7 +4,7 @@
 >
 > **Évaluation VULN** : V-01 à V-10, à la fin de ce document.
 
-Montre comment utiliser le `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HS256) de NENE2 pour protéger les routes. Tous les cas limites de validation JWT sont gérés par le middleware ; les contrôleurs ne reçoivent que les claims décodées via `nene2.auth.claims`.
+Montre comment utiliser le `BearerTokenMiddleware` + `LocalBearerTokenVerifier` (HS256) de NENE2 pour protéger les routes. Tous les cas limites de validation JWT sont gérés par le middleware ; les contrôleurs ne reçoivent que les claims décodés via `nene2.auth.claims`.
 
 ---
 
@@ -36,7 +36,7 @@ private function resolveOwnerId(ServerRequestInterface $request): string
 }
 ```
 
-La claim `sub` est l'identité canonique de l'utilisateur. L'utiliser comme `owner_id` assure l'isolation des données par utilisateur sans aucune recherche supplémentaire.
+Le claim `sub` est l'identité canonique de l'utilisateur. L'utiliser comme `owner_id` assure l'isolation des données par utilisateur sans aucune recherche supplémentaire.
 
 ---
 
@@ -72,7 +72,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 ### V-03 — Rejeu de token expiré ✅ SAFE
 
 **Risque** : Un token expiré est rejoué alors que la session aurait dû être terminée.
-**Résultat** : SAFE — La claim `exp` est validée ; les tokens avec `exp < time()` sont rejetés. `testExpiredTokenReturns401` confirme 401 avec `invalid_token` dans `WWW-Authenticate`.
+**Résultat** : SAFE — Le claim `exp` est validé ; les tokens avec `exp < time()` sont rejetés. `testExpiredTokenReturns401` confirme 401 avec `invalid_token` dans `WWW-Authenticate`.
 
 ---
 
@@ -121,7 +121,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 ### V-10 — Token sans claim exp ✅ SAFE (acceptable)
 
 **Risque** : Un token sans claim `exp` est émis et, dans les faits, n'expire jamais.
-**Résultat** : SAFE (par conception) — `LocalBearerTokenVerifier` valide `exp` seulement si la claim est présente. Les tokens sans `exp` sont acceptés. C'est un compromis délibéré pour les scénarios service-à-service ; les déploiements en production devraient imposer `exp` via un vérificateur plus strict si nécessaire.
+**Résultat** : SAFE (par conception) — `LocalBearerTokenVerifier` valide `exp` seulement si le claim est présent. Les tokens sans `exp` sont acceptés. C'est un compromis délibéré pour les scénarios service-à-service ; les déploiements en production devraient imposer `exp` via un vérificateur plus strict si nécessaire.
 
 ---
 
@@ -141,7 +141,7 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 | V-10 | Token sans claim exp | ✅ SAFE (par conception) |
 
 **10 SAFE, 0 EXPOSED**
-Aucune vulnérabilité critique. Le `BearerTokenMiddleware` gère tous les vecteurs d'attaque JWT standard ; il suffit au code applicatif d'utiliser la claim `sub` pour limiter l'accès au propriétaire.
+Aucune vulnérabilité critique. Le `BearerTokenMiddleware` gère tous les vecteurs d'attaque JWT standard ; il suffit au code applicatif d'utiliser le claim `sub` pour limiter l'accès au propriétaire.
 
 ---
 
@@ -152,6 +152,6 @@ Aucune vulnérabilité critique. Le `BearerTokenMiddleware` gère tous les vecte
 | Accepter les tokens `alg=none` | L'attaquant peut forger n'importe quelle identité en omettant la signature |
 | Ignorer la validation `exp` | Les tokens volés restent valides indéfiniment |
 | Retourner 403 en cas d'IDOR | Révèle que la ressource existe et appartient à quelqu'un d'autre |
-| Utiliser l'en-tête `X-User-Id` au lieu du `sub` JWT | L'en-tête est trivialement falsifiable ; la claim JWT est cryptographiquement liée |
+| Utiliser l'en-tête `X-User-Id` au lieu du `sub` JWT | L'en-tête est trivialement falsifiable ; le claim JWT est cryptographiquement lié |
 | Partager le secret de signature entre les environnements | Une fuite dans l'env de dev compromet les tokens de production |
 | Utiliser des clés `RS256` inférieures à 2048 bits | Vulnérables aux attaques par factorisation |

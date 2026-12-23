@@ -61,7 +61,7 @@ POST /auth/login
 }
 ```
 
-La claim `tenant_id` est la source qui fait autorité pour l'identité du tenant — ne jamais faire confiance à un `tenant_id` provenant du corps de la requête ou des en-têtes.
+Le claim `tenant_id` est la source qui fait autorité pour l'identité du tenant — ne jamais faire confiance à un `tenant_id` provenant du corps de la requête ou des en-têtes.
 
 ### Vérification
 
@@ -75,7 +75,7 @@ Un token altéré (signature invalide) → 401.
 
 ## Endpoints limités au tenant
 
-Toutes les opérations sur les notes nécessitent un token Bearer valide. Le `tenant_id` est extrait des claims JWT vérifiées.
+Toutes les opérations sur les notes nécessitent un token Bearer valide. Le `tenant_id` est extrait des claims JWT vérifiés.
 
 ### Créer une note
 
@@ -96,7 +96,7 @@ Authorization: Bearer <alice_token>
 // Token invalide → 401
 ```
 
-**`tenant_id` provient toujours de la claim JWT, jamais du corps de la requête.**
+**`tenant_id` provient toujours du claim JWT, jamais du corps de la requête.**
 
 ### Lister les notes
 
@@ -196,4 +196,4 @@ Le serveur rejette tout token dont la signature HMAC-SHA256 ne peut pas être v�
 | Inclure `tenant_id` dans les réponses de note | Expose la topologie interne des tenants ; inutile pour le client |
 | Omettre `AND tenant_id = ?` dans les requêtes | Fuite inter-tenant — un attaquant muni d'un token valide voit les données de tous les tenants |
 | Stocker le secret JWT dans la config à côté des données | La compromission du secret permet de falsifier des tokens pour n'importe quel tenant |
-| Faire confiance au `tenant_id` fourni par l'en-tête `X-Tenant-Id` | L'en-tête peut être défini par n'importe quel client ; ne faire confiance qu'aux claims JWT vérifiées |
+| Faire confiance au `tenant_id` fourni par l'en-tête `X-Tenant-Id` | L'en-tête peut être défini par n'importe quel client ; ne faire confiance qu'aux claims JWT vérifiés |

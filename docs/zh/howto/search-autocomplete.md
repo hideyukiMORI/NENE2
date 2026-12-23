@@ -229,8 +229,8 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 | 方式 | 适用 | 特点 |
 |---|---|---|
-| `LIKE '%query%'` | SQLite / MySQL / PgSQL | 小~中规模。无法使用索引（前缀匹配 `LIKE 'q%'` 可以使用） |
-| SQLite FTS5 虚拟表 | SQLite | 高速全文搜索。可配置分词器，内置排名 |
+| `LIKE '%query%'` | SQLite / MySQL / PgSQL | 适合中小规模。无法使用索引（前缀匹配 `LIKE 'q%'` 可以使用） |
+| SQLite FTS5 虚拟表 | SQLite | 快速全文搜索。可配置分词器，内置排名 |
 | MySQL FULLTEXT | MySQL | `MATCH ... AGAINST` 支持 AND/OR/短语搜索 |
 | PostgreSQL `tsvector` | PgSQL | GIN 索引、语言词干化支持 |
 

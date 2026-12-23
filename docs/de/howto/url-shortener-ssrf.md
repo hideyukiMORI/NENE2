@@ -106,7 +106,7 @@ oder eine Egress-Firewall auf Netzwerkebene verwenden, die private Bereiche bloc
 
 ## Resolver für Tests injizieren
 
-DNS-Aufrufe in Unit-Tests sind langsam und nicht-deterministisch. Den Resolver
+DNS-Aufrufe in Unit-Tests sind langsam und nicht deterministisch. Den Resolver
 injizierbar machen:
 
 ```php
@@ -142,7 +142,7 @@ $validator = new UrlValidator($stubResolver);
 
 ---
 
-## Assessment-Ergebnisse VULN-A bis VULN-L
+## Bewertungsergebnisse VULN-A bis VULN-L
 
 ### VULN-A — Integer-Überlauf (`limit`-Query-Parameter)
 
@@ -153,7 +153,7 @@ $validator = new UrlValidator($stubResolver);
 ✅ PASS — Überlaufschutz verhindert stillen PHP_INT_MAX-Wrap
 ```
 
-### VULN-B — Typverwirrung (URL / Slug aus JSON-Body)
+### VULN-B — Typverwechslung (URL / Slug aus JSON-Body)
 
 `V::str()` erzwingt `is_string()` — lehnt `int 42`, `bool true`, `null` ab.
 
@@ -205,7 +205,7 @@ DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 (die Zeile wird nicht gelöscht; sie erfüllt einfach die WHERE-Klausel nicht).
 
 ```
-✅ PASS — Eigentümerschaft auf DB-Ebene durchgesetzt; 404 vermeidet Aufzählung
+✅ PASS — Eigentümerschaft auf DB-Ebene durchgesetzt; 404 verhindert Enumeration
 ```
 
 ### VULN-F — ReDoS-Immunität
@@ -215,7 +215,7 @@ Slug-Validierung verwendet einen einfachen verankerten Regex ohne verschachtelte
 `V::queryInt()` verwendet `ctype_digit()` (O(n), immun gegen Backtracking).
 
 ```
-✅ PASS — kein exponentieller-Backtracking-Regex auf nicht-vertrauenswürdiger Eingabe
+✅ PASS — kein Regex mit exponentiellem Backtracking auf nicht vertrauenswürdiger Eingabe
 ```
 
 ### VULN-G — Pfad-Traversal
@@ -245,7 +245,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 ```
 
 ```
-✅ PASS — leeres Erwartetes gibt immer false zurück
+✅ PASS — ein leerer Erwartungswert ergibt immer false
 ```
 
 ### VULN-J — ISO 8601-Datums-Überlauf in `expires_at`
@@ -297,12 +297,12 @@ einfach ignoriert — der Controller liest sie nie.
 
 ---
 
-## VULN-Assessment-Zusammenfassung
+## Zusammenfassung der VULN-Bewertung
 
 | ID | Schwachstelle | Status |
 |----|---------------|--------|
 | VULN-A | Integer-Überlauf | ✅ PASS |
-| VULN-B | Typverwirrung | ✅ PASS |
+| VULN-B | Typverwechslung | ✅ PASS |
 | VULN-C | SQL-Injection | ✅ PASS |
 | VULN-D | Parameter-Pollution | ✅ PASS |
 | VULN-E | IDOR | ✅ PASS |

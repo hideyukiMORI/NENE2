@@ -46,7 +46,7 @@ Pour les requêtes `POST` avec un corps JSON, NENE2 utilise `JsonRequestBodyPars
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-Le parser lui-même ne regarde pas `Content-Type` ; rejeter avec 415 un type non-JSON explicite tel que `text/plain` relève de l'application (voir [Négociation de contenu](content-negotiation.md) pour un middleware). Si le corps est du JSON valide et que la requête ne comporte aucun en-tête `Content-Type`, la requête est acceptée :
+Le parseur lui-même ne regarde pas `Content-Type` ; rejeter avec 415 un type non-JSON explicite tel que `text/plain` relève de l'application (voir [Négociation de contenu](content-negotiation.md) pour un middleware). Si le corps est du JSON valide et que la requête ne comporte aucun en-tête `Content-Type`, la requête est acceptée :
 
 ```
 POST /articles (pas de Content-Type, corps JSON) → 201 Created ✅

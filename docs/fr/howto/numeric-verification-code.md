@@ -71,7 +71,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` utilise un CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` conserve les zéros en tête (ex: `000042`).
+`random_int(0, 999999)` utilise un CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` conserve les zéros en tête (ex. `000042`).
 
 ---
 

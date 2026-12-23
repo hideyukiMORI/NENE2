@@ -174,12 +174,12 @@ return $this->json->create([
 
 ## Clés étrangères et suppression douce
 
-Quand d'autres tables font référence à un enregistrement soft-supprimé :
+Quand d'autres tables font référence à un enregistrement supprimé logiquement :
 - La suppression douce ne brise pas les contraintes de clé étrangère — la ligne existe encore
 - La suppression physique (purge) peut violer les contraintes s'il existe des lignes qui y font référence
 - Avant la purge, vérifier s'il existe des enregistrements dépendants ou leur appliquer la suppression douce en cascade
 
-## Liste de vérification pour la revue de code
+## Liste de contrôle de revue de code
 
 - [ ] Chaque requête pour les enregistrements actifs inclut `AND deleted_at IS NULL`
 - [ ] La valeur par défaut de `findById()` est `$includeTrashed = false` — les appelants doivent l'activer explicitement

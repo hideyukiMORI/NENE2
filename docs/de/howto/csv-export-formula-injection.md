@@ -188,11 +188,11 @@ Halten Sie die Neutralisierung in der Exportschicht (eine kleine `CsvWriter`-Kla
 | V-05 | Tabulator- / CR-Präfix-Umgehung | ✅ SAFE |
 | V-06 | Spaltenverschiebung durch Komma / Anführungszeichen / Zeilenumbruch | ✅ SAFE |
 | V-07 | Dateiname-Header-Injection | ✅ SAFE |
-| V-08 | Content-Sniffing / Inline-Render | ✅ SAFE |
+| V-08 | Content-Sniffing / Inline-Rendering | ✅ SAFE |
 | V-09 | Verstümmelung negativer Zahlen | ✅ SAFE |
 | V-10 | Abwehrzentralisierung | ✅ SAFE |
 
-**10 SAFE, 0 EXPOSED.** Keine kritischen Befunde. Die Regel zum Neutralisieren des führenden Zeichens (mit einem numerischen Schutz) plus RFC-4180-Quoting und eine `attachment`-Download-Antwort schließen die CSV-Injection-Angriffsfläche. Der einzige verbleibende Vorbehalt ist kosmetischer Natur: Das neutralisierende `'` ist in einigen Nicht-Tabellenkalkulations-CSV-Parsern als führendes Apostroph sichtbar — akzeptabel, da die Alternative Codeausführung in der Tabellenkalkulation des Empfängers wäre.
+**10 SAFE, 0 EXPOSED.** Keine kritischen Befunde. Die Regel zum Neutralisieren des führenden Zeichens (mit einem numerischen Schutz) plus RFC-4180-Quoting und eine `attachment`-Download-Antwort schließen die CSV-Injection-Angriffsfläche. Der einzige verbleibende Vorbehalt ist kosmetischer Natur: Das neutralisierende `'` ist in einigen CSV-Parsern außerhalb von Tabellenkalkulationen als führendes Apostroph sichtbar — akzeptabel, da die Alternative Codeausführung in der Tabellenkalkulation des Empfängers wäre.
 
 ---
 

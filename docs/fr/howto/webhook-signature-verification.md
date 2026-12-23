@@ -1,7 +1,7 @@
 # How-to : Vérification de signature de webhook avec HMAC-SHA256
 
 > **Référence FT** : FT260 (`NENE2-FT/hmaclog`) — Vérification de signature de webhook : HMAC-SHA256, comparaison à temps constant, prévention des attaques de rejeu
-> **ATK** : FT260 — test d'attaque cracker-mindset (ATK-01 à ATK-12)
+> **ATK** : FT260 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
 Ce guide montre comment vérifier les requêtes de webhook entrantes à l'aide d'une signature HMAC-SHA256 de style Stripe.
 L'en-tête de signature lie un timestamp au corps de la requête, empêchant à la fois la falsification et les attaques de rejeu.
@@ -144,7 +144,7 @@ Si le JSON est parsé en premier puis re-sérialisé, le contenu en octets peut 
 
 ---
 
-## ATK — Test d'attaque cracker-mindset (FT260)
+## ATK — Test d'attaque dans l'esprit d'un cracker (FT260)
 
 ### ATK-01 — En-tête de signature manquant
 
@@ -363,5 +363,5 @@ Le `===` de PHP est une comparaison à court-circuit : il s'arrête dès que deu
 ## Guides liés
 
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — `hash_equals()` et HMAC-SHA256 pour le stockage PIN + verrouillage
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — pattern d'évaluation ATK cracker-mindset
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — pattern d'évaluation ATK dans l'esprit d'un cracker
 - [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — limitation de débit comme complément à la vérification de signature

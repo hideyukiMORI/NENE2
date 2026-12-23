@@ -287,5 +287,5 @@ CQRS 增加了结构性开销。在以下情况下使用它：
 
 - [`event-sourcing.md`](event-sourcing.md) ——由事件存储支持的 CQRS 写入侧
 - [`approval-workflow.md`](approval-workflow.md) ——订单状态转换的状态机
-- [`transactions.md`](transactions.md) ——将 Command 写入包装在事务中
+- [`transactions.md`](transactions.md) ——将 Command 写入包裹在事务中
 - [`batch-api-partial-success.md`](batch-api-partial-success.md) ——带逐项结果的批量 Command

@@ -209,4 +209,4 @@ GET /cache/stats
 
 ## 参考实现
 
-`../NENE2-FT/cachelog/` — FT161 实地试验（20 个测试，涵盖 TTL 过期、写入失效、统计功能）
+`../NENE2-FT/cachelog/` — FT161 实地试验（20 个测试，涵盖 TTL 过期、写入时失效、统计功能）

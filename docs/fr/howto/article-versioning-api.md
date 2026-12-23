@@ -177,14 +177,14 @@ un contenu potentiellement volumineux dans la réponse de liste.
 **Impact** : Un attaquant peut écraser n'importe quel article, revenir à une version précédente de son contenu,
 ou énumérer tout l'historique des versions.
 
-**Verdict** : **EXPOSED** — ajouter l'authentification (clé API, JWT ou session). La mise à jour/retour arrière
-devrait exiger que l'appelant soit authentifié en tant que propriétaire de l'article.
+**Verdict** : **EXPOSED** — ajouter l'authentification (clé API, JWT ou session). La mise à jour et le retour arrière
+devraient exiger que l'appelant soit authentifié en tant que propriétaire de l'article.
 
 ---
 
 ### V-02 — Pas de propriété : n'importe quel utilisateur authentifié peut modifier n'importe quel article
 
-**Risque** : Même avec l'authentification, il n'y a pas de requête scopée par propriétaire. Tout utilisateur authentifié
+**Risque** : Même avec l'authentification, il n'y a pas de requête limitée au propriétaire. Tout utilisateur authentifié
 peut mettre à jour l'article de n'importe quel autre utilisateur.
 
 **Impact** : Sans `WHERE id = ? AND owner_id = ?`, les articles sont énumérables et
@@ -270,7 +270,7 @@ nombre de lignes de `article_versions`, ou un article peut exister sans enregist
 article différent.
 
 ```bash
-# L'article 1 a les versions 1-3 ; L'article 2 a les versions 1-5
+# L'article 1 a les versions 1-3 ; l'article 2 a les versions 1-5
 POST /articles/1/rollback  {"version": 5}
 ```
 
@@ -278,7 +278,7 @@ POST /articles/1/rollback  {"version": 5}
 — il ne trouve que les versions appartenant à l'article 1. Une version qui existe pour l'article 2
 n'est pas retournée.
 
-**Verdict** : **BLOCKED** — la recherche de version est scopée par `article_id`.
+**Verdict** : **BLOCKED** — la recherche de version est limitée à `article_id`.
 
 ---
 

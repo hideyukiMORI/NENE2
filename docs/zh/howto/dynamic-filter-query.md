@@ -265,7 +265,7 @@ $sortBy     = QueryStringParser::string($request, 'sort');       // ?string
 $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 ```
 
-所有辅助方法在参数缺失或无法解析为目标类型时返回 `null`。将这些可空值直接传给仓库方法——方法会跳过值为 `null` 的条件。
+所有辅助方法在参数缺失或无法解析为目标类型时返回 `null`。将这些可空值直接传给仓储方法——方法会跳过值为 `null` 的条件。
 
 ---
 

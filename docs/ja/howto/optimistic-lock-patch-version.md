@@ -104,7 +104,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## ATK アセスメント — クラッカーマインド攻撃テスト
+## ATK アセスメント — クラッカー視点の攻撃テスト
 
 ### ATK-01 — バージョンブルートフォースで上書き ✅ SAFE
 

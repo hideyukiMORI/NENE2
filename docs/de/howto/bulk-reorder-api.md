@@ -10,7 +10,7 @@ Der richtige Ansatz ist **eine Transaktion**, die jede Position mit vom Server v
 
 ---
 
-## 1. Eine Anweisung (keine `UNIQUE`-Beschränkung auf `position`)
+## 1. Eine Anweisung (kein `UNIQUE`-Constraint auf `position`)
 
 Der Client sendet nur die *geordnete Liste der IDs*. Der Server leitet die Positionen aus dem Array-Index ab — er vertraut niemals vom Client gelieferten Positionsnummern. Wenn `position` nur eine indexierte Spalte ist (kein `UNIQUE`), reicht eine einzelne Anweisung aus:
 
@@ -154,14 +154,14 @@ Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiz
 
 ---
 
-### ATK-07 — Überdimensionierte Payload (DoS) 🚫 BLOCKED
+### ATK-07 — Überdimensionierter Payload (DoS) 🚫 BLOCKED
 
 **Angriff**: 1.000.000 IDs posten, um ein riesiges `CASE` aufzubauen.
 **Ergebnis**: BLOCKED — `RequestSizeLimitMiddleware` begrenzt die Größe des Bodys, und der Handler lehnt Arrays ab, die größer sind als die Zeilenanzahl des Boards.
 
 ---
 
-### ATK-08 — Nicht-ganzzahlige / negative IDs 🚫 BLOCKED
+### ATK-08 — Nicht ganzzahlige / negative IDs 🚫 BLOCKED
 
 **Angriff**: `ids: ["abc", -1, 1.5]`.
 **Ergebnis**: BLOCKED — die DTO-Validierung wandelt jeden Eintrag um und prüft, ob er eine positive Ganzzahl ist (`422` bei Fehlschlag), bevor SQL ausgeführt wird.
@@ -206,14 +206,14 @@ Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiz
 | ATK-04 | Explizite Positionen einschleusen | 🚫 BLOCKED |
 | ATK-05 | SQL-Injection | 🚫 BLOCKED |
 | ATK-06 | Doppelte IDs | 🚫 BLOCKED |
-| ATK-07 | Überdimensionierte Payload | 🚫 BLOCKED |
-| ATK-08 | Nicht-ganzzahlige / negative IDs | 🚫 BLOCKED |
+| ATK-07 | Überdimensionierter Payload | 🚫 BLOCKED |
+| ATK-08 | Nicht ganzzahlige / negative IDs | 🚫 BLOCKED |
 | ATK-09 | Race Condition bei gleichzeitiger Neusortierung | 🚫 BLOCKED |
 | ATK-10 | Positionsüberlauf / Lücken | 🚫 BLOCKED |
 | ATK-11 | Leere Reihenfolge | 🚫 BLOCKED |
 | ATK-12 | Board-ID-Enumeration | 🚫 BLOCKED |
 
-**12 BLOCKED, 0 EXPOSED.** Keine kritischen Befunde. Die Kombination aus *vom Server vergebenen Positionen* (Array-Index, niemals Client-Eingabe) und der *Integritätsprüfung über die Anzahl betroffener Zeilen und die ID-Menge* mit einem auf das Board beschränkten `WHERE` schließt die Angriffsfläche beim Neusortieren. Die eine *Korrektheits*-Falle (kein Sicherheitsbefund) ist die `UNIQUE (board_id, position)`-Beschränkung: Sie lässt eine einzelne `CASE`-Anweisung bei jedem Tausch fehlschlagen, verwenden Sie daher den zweiphasigen transaktionalen Schreibvorgang aus §1.1 — verifiziert in [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
+**12 BLOCKED, 0 EXPOSED.** Keine kritischen Befunde. Die Kombination aus *vom Server vergebenen Positionen* (Array-Index, niemals Client-Eingabe) und der *Integritätsprüfung über die Anzahl betroffener Zeilen und die ID-Menge* mit einem auf das Board beschränkten `WHERE` schließt die Angriffsfläche beim Neusortieren. Die eine *Korrektheits*-Falle (kein Sicherheitsbefund) ist der `UNIQUE (board_id, position)`-Constraint: Er lässt eine einzelne `CASE`-Anweisung bei jedem Tausch fehlschlagen. Verwenden Sie daher den zweiphasigen transaktionalen Schreibvorgang aus §1.1 — verifiziert in [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
 
 ---
 

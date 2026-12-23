@@ -69,7 +69,7 @@ final class UrlValidator
 {
     public function validate(string $url): ?string
     {
-        // Bloquer l'injection CRLF/octet null
+        // Bloquer l'injection CRLF/octet nul
         if (str_contains($url, "\n") || str_contains($url, "\r") || str_contains($url, "\0")) {
             return 'URL contains illegal control characters.';
         }

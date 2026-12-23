@@ -123,7 +123,7 @@ $this->repo->markCodeUsed($code, $now);
 
 ### Order of Consuming state and code
 
-Verify state → verify code → **query the provider → mark state and code as used together**.
+Verify state → verify code → **query the provider → mark the state and the code as used at the same time**.
 If the provider fails, neither the state nor the code is consumed (the user can retry).
 
 ### Bearer Token Authentication
@@ -178,7 +178,7 @@ public function isStateValid(string $state, string $now): bool
 
 | # | Attack scenario | Countermeasure | Expected status |
 |---|---|---|---|
-| ATK-01 | CSRF: missing state parameter | required validation | 422 |
+| ATK-01 | CSRF: missing state parameter | Required-field validation | 422 |
 | ATK-02 | CSRF: forged state value | DB lookup → unknown state is rejected | 400 |
 | ATK-03 | Reuse of a used state | Cannot be reused once `used_at` is recorded | 400 |
 | ATK-04 | Hijacking and reusing a legitimate state | Invalidated immediately after one use | 400 |
@@ -187,7 +187,7 @@ public function isStateValid(string $state, string $now): bool
 | ATK-07 | Open redirect injection | start does not accept redirect_uri | auth_url does not contain the evil domain |
 | ATK-08 | Session reuse after logout | `revoked_at` set → findSession fails | 401 |
 | ATK-09 | Invalid session token | DB lookup → unregistered token is rejected | 401 |
-| ATK-10 | Accessing /me without authentication | Bearer not set → 401 | 401 |
+| ATK-10 | Accessing /me without authentication | No Bearer token → 401 | 401 |
 | ATK-11 | SQL injection in the state parameter | Neutralized by prepared statements | 400/422 |
 | ATK-12 | /me with a different user's session | The token is bound to user_id | Different user.id |
 

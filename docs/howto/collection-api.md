@@ -71,7 +71,7 @@ if ((int) $collection['user_id'] !== $actorId) {
 }
 ```
 
-Add, remove, update, and delete operations require the actor to be the collection owner. Unlike visibility failures, write-access failures return 403. For a private collection, this tells a non-owner that it exists; return 404 here too if that matters.
+Add, remove, update, and delete operations require the actor to be the collection owner. Unlike visibility failures, write-access failures return 403. For a private collection, the 403 tells a non-owner that the collection exists; return 404 here too if you need to hide that.
 
 ## UNIQUE(collection_id, article_id) — Deduplication
 
