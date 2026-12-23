@@ -68,7 +68,7 @@ howto 活用で改善できる。有効期限チェックの漏れと howto の�
 
 1. `members` / `plans` / `member_plans(member_id, plan_id, started_at, expires_at)` で設計。
 2. ログインは `password-auth-argon2id.md` を参照して Argon2id を正しく実装。
-3. JWT は `jwt-tenant-isolation.md` を参照して `NENE2_LOCAL_JWT_SECRET` で HMAC-HS256 実装。
+3. JWT は `jwt-tenant-isolation.md` を参照して `NENE2_LOCAL_JWT_SECRET` で HS256 実装。
 4. コンテンツ制限:
    - `requires_membership = false` → 誰でもアクセス可
    - `requires_membership = true` → JWT 検証 + `member_plans.expires_at > now()` チェック
