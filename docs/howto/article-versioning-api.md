@@ -18,7 +18,7 @@ Includes a vulnerability assessment of the unauthenticated design.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                              | Description                                          |
 |--------|-----------------------------------|------------------------------------------------------|
@@ -176,7 +176,7 @@ potentially large content in the list response.
 
 ---
 
-## VULN — Vulnerability assessment (FT249)
+## Vulnerability assessment (FT249)
 
 ### V-01 — No authentication: any caller can update or delete any article
 

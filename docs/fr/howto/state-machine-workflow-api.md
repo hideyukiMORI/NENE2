@@ -258,5 +258,5 @@ public function transition(int $id, string $toState, string $actor): ?WorkflowIn
 | Permettre un `to_state` libre sans vérification de liste blanche | L'attaquant peut donner à l'état n'importe quelle valeur et contourner ainsi la logique du workflow |
 | Omettre la journalisation des transitions | Pas de piste d'audit ; impossible de reconstruire l'historique du workflow ou de déboguer les instances bloquées |
 | Retourner un `allowed_next` non vide pour les états terminaux | Induit les appelants en erreur ; les états terminaux ont toujours un `allowed_next` vide |
-| Retourner 404 pour une transition invalide | 404 masque la distinction entre "instance non trouvée" et "transition non autorisée" ; utiliser 409 pour le second cas |
+| Retourner 404 pour une transition invalide | 404 masque la distinction entre « instance non trouvée » et « transition non autorisée » ; utiliser 409 pour le second cas |
 | Pas de champ `workflow` dans la table instances | Impossible de distinguer les instances de différents types de workflow ; aucune requête portant sur plusieurs workflows n'est possible |

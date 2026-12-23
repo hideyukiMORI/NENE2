@@ -14,7 +14,7 @@ Feature flags let you toggle functionality at runtime without deploying code. Th
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                                  | Description                              |
 |----------|---------------------------------------|------------------------------------------|

@@ -1,4 +1,4 @@
-# Implementierungsanleitung für Payment-Webhook-Empfang
+# Implementierungsleitfaden für Payment-Webhook-Empfang
 
 ## Übersicht
 
@@ -7,7 +7,7 @@ Die API bietet HMAC-SHA256-Signaturverifizierung, idempotente Verarbeitung (UNIQ
 
 ---
 
-## DB-Schema
+## Schema
 
 ```sql
 CREATE TABLE payments (
@@ -34,7 +34,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## Endpunktdesign
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
@@ -44,7 +44,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## Status-Übergänge
+## Zustandsautomat
 
 ```
 [created] → pending → succeeded → refunded
@@ -61,11 +61,11 @@ private const array VALID_TRANSITIONS = [
 ];
 ```
 
-Ungültige Übergänge (z.B. failed → succeeded) geben 409 Conflict zurück.
+Ungültige Übergänge (z. B. failed → succeeded) geben 409 Conflict zurück.
 
 ---
 
-## Designpunkte
+## Designhinweise
 
 ### HMAC-SHA256-Signaturverifizierung
 
@@ -176,4 +176,4 @@ private function signedReq(string $path, array $body): ResponseInterface
 
 ## Referenzimplementierung
 
-`../NENE2-FT/paymentlog/` — FT163 Feldversuch (18 Tests, Signaturverifizierung, idempotente Verarbeitung, Übergangs-Schutz)
+`../NENE2-FT/paymentlog/` — FT163 Field Trial (18 Tests, Signaturverifizierung, idempotente Verarbeitung, Übergangs-Schutz)

@@ -39,7 +39,7 @@ NENE2 の標準認証は `Authorization` ヘッダーの Bearer JWT を使用し
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 ```
 
-CSRF 攻撃はクッキーを悪用することで機能します — ブラウザはクロスサイトリクエストに自動的にクッキーを添付します。`Authorization` ヘッダーが自動的に送信されることは**決して**ありません。`https://evil.example.com` の悪意あるページは、`https://app.example.com` からトークンを JavaScript で読み取れないため、被害者の JWT を含めることができません。
+CSRF 攻撃はクッキーを悪用することで機能します — ブラウザはクロスサイトリクエストに自動的にクッキーを添付します。`Authorization` ヘッダーが自動的に送信されることは**決して**ありません。`https://evil.example.com` の悪意あるページは、`https://app.example.com` からトークンを JavaScript で読み取れないため、被害者の JWT を含められません。
 
 Bearer JWT 認証を使用し、トークンをクッキーに保存しなければ、API は設計上 CSRF に対して脆弱ではありません。追加の CSRF トークンや `SameSite` 属性は不要です。
 

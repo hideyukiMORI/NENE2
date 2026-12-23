@@ -8,14 +8,14 @@ related: [url-shortener-ssrf-prevention]
 
 # URL Shortener API & SSRF Prevention
 
-**FT183** — `shortlog` field trial (vulnerability assessment, VULN-A to VULN-L).
+**FT183** — `shortlog` Field Trial (vulnerability assessment, VULN-A through VULN-L).
 
 A URL shortener lets users submit arbitrary URLs as redirect targets. If the
 redirect is followed server-side (e.g., for link preview or analytics) without
 validation, attackers can point it at internal services — this is a **Server-Side
 Request Forgery (SSRF)** attack.
 
-This guide covers SSRF prevention alongside the full VULN-A to VULN-L security audit
+This guide covers SSRF prevention alongside the full VULN-A through VULN-L security audit
 run against the shortlog implementation.
 
 ---
@@ -151,7 +151,7 @@ $validator = new UrlValidator($stubResolver);
 
 ---
 
-## VULN-A〜L Assessment Results
+## Vulnerability Assessment (VULN-A through VULN-L)
 
 ### VULN-A — Integer overflow (`limit` query parameter)
 
@@ -308,7 +308,7 @@ simply ignored — the controller never reads them.
 
 ---
 
-## VULN Assessment Summary
+## VULN Summary
 
 | ID | Vulnerability | Status |
 |---|---|---|

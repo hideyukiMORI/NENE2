@@ -1,6 +1,6 @@
 # 操作指南：用户档案 API
 
-> **FT 参考**：FT275（`NENE2-FT/profilelog`）— 用户档案：每用户一个档案（UNIQUE user_id）、使用 FILTER_VALIDATE_EMAIL 验证邮箱、字段长度限制（display_name 100 / bio 500 / avatar_url 2048）、仅 https 头像 URL、DatabaseConstraintException → 409、通过 X-User-Id 进行所有权验证，32 tests 全部 PASS。
+> **FT 参考**：FT275（`NENE2-FT/profilelog`）——用户档案：每用户一个档案（UNIQUE user_id）、使用 FILTER_VALIDATE_EMAIL 校验邮箱、字段长度限制（display_name 100 / bio 500 / avatar_url 2048）、仅 https 头像 URL、DatabaseConstraintException → 409、通过 X-User-Id 进行所有权验证，32 个测试 PASS。
 
 演示用户与档案的 1:1 关系：创建用户（邮箱唯一）、创建/获取/更新其档案。档案字段有强制长度限制和 URL 安全约束。
 
@@ -26,13 +26,13 @@ CREATE TABLE profiles (
 );
 ```
 
-`user_id UNIQUE` 在 DB 层强制保证"每个用户只能有一个档案"这一不变量。
+`user_id UNIQUE` 在 DB 层强制保证“每个用户只能有一个档案”这一不变量。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | `POST` | `/users` | 创建用户（需要邮箱，且唯一） |
 | `POST` | `/users/{userId}/profile` | 为用户创建档案 |
@@ -41,7 +41,7 @@ CREATE TABLE profiles (
 
 ---
 
-## 邮箱验证
+## 邮箱校验
 
 ```php
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -116,11 +116,11 @@ if ($actorId !== $userId) {
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|
-| 不验证邮箱格式 | 无效邮箱被存储；后续发送静默失败 |
+| 不校验邮箱格式 | 无效邮箱被存储；后续发送静默失败 |
 | `profiles` 中 `user_id` 无 UNIQUE | 可能产生重复档案；GET 返回不可预测的行 |
 | 使用 `strlen()` 限制 display_name | 多字节字符（emoji、CJK）计数错误 |
 | 允许 `http://` 头像 URL | 混合内容警告；图片流量在传输途中可能被读取或篡改 |

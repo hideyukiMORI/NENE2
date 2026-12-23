@@ -25,8 +25,8 @@ GET  /tasks/{id}      →  保護 — Bearer トークン必須
 
 | クラス / インターフェース | 役割 |
 |---|---|
-| `TokenIssuerInterface` | 署名済み JWT を発行するコントラクト |
-| `TokenVerifierInterface` | JWT を検証してクレームを返すコントラクト |
+| `TokenIssuerInterface` | 署名済み JWT を発行する契約 |
+| `TokenVerifierInterface` | JWT を検証してクレームを返す契約 |
 | `LocalBearerTokenVerifier` | 開発用の HS256 実装（両インターフェースを実装） |
 | `BearerTokenMiddleware` | リクエストに Bearer トークンを必須とする PSR-15 ミドルウェア |
 | `RuntimeApplicationFactory` | `$authMiddleware` として任意の `MiddlewareInterface` を受け取る |

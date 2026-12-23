@@ -1,6 +1,6 @@
 # How-to: A/B-Testing-Framework
 
-> **FT-Referenz**: FT293 (`NENE2-FT/ablog`) — A/B-Experiment-Framework: gewichtete deterministische Variantenzuweisung via crc32-Seed, Zustandsmaschine draft→active→stopped, UNIQUE(experiment_id, user_id) idempotente Zuweisung, CVR-Aggregation in SQL, 16 Tests / 26 Assertions PASS.
+> **FT-Referenz**: FT293 (`NENE2-FT/ablog`) — A/B-Experiment-Framework: gewichtete deterministische Variantenzuweisung via crc32-Seed, Zustandsautomat draft→active→stopped, UNIQUE(experiment_id, user_id) idempotente Zuweisung, CVR-Aggregation in SQL, 16 Tests / 26 Assertions PASS.
 
 Führen Sie kontrollierte Experimente durch, indem Sie Benutzer Varianten zuweisen und Conversion-Events erfassen.
 
@@ -34,7 +34,7 @@ CREATE TABLE experiment_events (
 );
 ```
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
@@ -47,7 +47,7 @@ CREATE TABLE experiment_events (
 | `POST` | `/experiments/{id}/events` | Conversion-Event erfassen |
 | `GET` | `/experiments/{id}/results` | Aggregierte CVR pro Variante |
 
-## Status-Lebenszyklus
+## Zustandsautomat
 
 ```
 draft → active → stopped
@@ -135,11 +135,11 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 - Nur `active`-Experimente akzeptieren Zuweisungen (andernfalls 409).
 - Events erfordern eine Zuweisung des Benutzers (andernfalls 404).
 - `UNIQUE(experiment_id, user_id)` verhindert Doppelzuweisungen auf DB-Ebene.
-- Gewichte müssen positive Ganzzahlen sein; Varianten mit dem Gewicht 0 werden abgelehnt (422).
+- Gewichte müssen positive Integer sein; Varianten mit dem Gewicht 0 werden abgelehnt (422).
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

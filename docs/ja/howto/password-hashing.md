@@ -42,7 +42,7 @@ NENE2 の `PdoDatabaseQueryExecutor` はすべての制約違反（UNIQUE、FK�
 ```php
 use Nene2\Database\DatabaseConstraintException;
 
-// ❌ ここには到達しない — PDOException は既にラップされている
+// ❌ ここには到達しない — PDOException はすでにラップされている
 catch (\PDOException $e) {
     if (str_contains($e->getMessage(), 'UNIQUE constraint failed')) { ... }
 }
@@ -87,7 +87,7 @@ final class UserRepository
 
 ## ユーザー列挙防止（タイミング攻撃）
 
-メールが見つからない場合に即座に 401 を返すと、タイミングの差から、メールが存在するかどうかがわかってしまいます。見つからない場合は即座にレスポンスが返り、パスワードが間違っている場合は Argon2id の計算時間がそのままかかるためです。
+メールが見つからない場合に即座に 401 を返すと、タイミングの差から、メールが存在するかどうかが分かってしまいます。見つからない場合は即座にレスポンスが返り、パスワードが間違っている場合は Argon2id の計算時間がそのままかかるためです。
 
 ```php
 // ❌ タイミング漏洩 — 見つからない場合が測定可能なほど速い
@@ -108,7 +108,7 @@ if (!password_verify($password, $hashToCheck) || $user === null) {
 }
 ```
 
-ダミーハッシュは `$argon2id$` で始まる有効な Argon2id 形式文字列**でなければなりません**。そうでない場合、`password_verify()` はショートサーキットして即座に `false` を返し、タイミング漏洩が再発します。
+ダミーハッシュは `$argon2id$` で始まる有効な Argon2id 形式文字列**でなければなりません**。そうでない場合、`password_verify()` は短絡して即座に `false` を返し、タイミング漏洩が再発します。
 
 ---
 
@@ -155,7 +155,7 @@ return $this->json->create([
 
 ## `RouteRegistrar::register()` の名前の競合
 
-NENE2 の `RouteRegistrar` コントラクトはパブリックな `register(Router $router)` メソッドを要求します。ルートハンドラーを `register()` と命名**しないでください** — PHP は重複したメソッド名を拒否します。
+NENE2 の `RouteRegistrar` 契約は公開の `register(Router $router)` メソッドを要求します。ルートハンドラーを `register()` と命名**しないでください** — PHP は重複したメソッド名を拒否します。
 
 ```php
 // ❌ 致命的エラー: RouteRegistrar::register() を再宣言できない

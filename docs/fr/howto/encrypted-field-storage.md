@@ -8,7 +8,7 @@
 
 ---
 
-## Ce que couvre ce guide
+## Vue d'ensemble
 
 Stocker des champs sensibles (nom, email, NSS, carte de crédit) chiffrés au repos tout en les rendant recherchables :
 
@@ -201,13 +201,13 @@ $pt = openssl_decrypt($ct, self::ALGO, $this->encKey, OPENSSL_RAW_DATA, $nonce, 
 
 if ($pt === false) {
     // Incompatibilité de tag = ligne DB falsifiée OU mauvaise clé
-    // Lever — laisser le gestionnaire d'erreur global retourner 500
+    // Lever — laisser le gestionnaire d'erreurs global retourner 500
     // NE PAS retourner 400 — un 400 est une erreur client ; c'est une défaillance d'intégrité interne
     throw new \RuntimeException('Decryption failed.');
 }
 ```
 
-Retourner 400 laisserait entendre que le client a envoyé de mauvaises données. Un 500 signale correctement "problème d'intégrité côté serveur" et ne révèle pas quel champ a échoué ni pourquoi.
+Retourner 400 laisserait entendre que le client a envoyé de mauvaises données. Un 500 signale correctement « problème d'intégrité côté serveur » et ne révèle pas quel champ a échoué ni pourquoi.
 
 ---
 
@@ -249,7 +249,7 @@ PHP CS Fixer — propre
 
 ---
 
-## Évaluation VULN (FT267)
+## Évaluation des vulnérabilités (FT267)
 
 Évaluation de sécurité de `NENE2-FT/encryptlog` selon le modèle de menace du chiffrement au niveau des champs.
 
@@ -265,7 +265,7 @@ PHP CS Fixer — propre
 
 **Menace** : Si un même nonce est utilisé deux fois avec la même clé, GCM perd toutes ses garanties de confidentialité et d'authenticité.
 **Mitigation** : `random_bytes(12)` est appelé dans `encrypt()` à chaque invocation. L'espace de nonce 96 bits et `random_bytes()` rendent la probabilité de collision négligeable pour tout volume d'utilisation réaliste (la limite sûre est de moins de 2^32 chiffrements sur la durée de vie d'une clé).
-**Résultat** : Safe.
+**Constat** : Safe.
 
 ---
 
@@ -273,14 +273,14 @@ PHP CS Fixer — propre
 
 **Menace** : La falsification de texte chiffré passe inaperçue ; l'attaquant inverse des bits pour manipuler le texte clair déchiffré.
 **Mitigation** : `openssl_decrypt()` vérifie le tag d'authentification GCM de 16 octets avant de retourner le texte clair. La modification d'un seul bit suffit à lui faire retourner `false`, que `FieldCrypto::decrypt()` transforme en `\RuntimeException`. L'application la capture et retourne `500` ; aucun texte clair partiel n'est exposé.
-**Résultat** : Safe.
+**Constat** : Safe.
 
 ---
 
 ### V-04 — La réponse API révèle le détail de l'erreur de déchiffrement ⚠️ EXPOSED
 
 **Menace** : Le gestionnaire d'erreurs sérialise `\RuntimeException::getMessage()` ("Decryption failed — tag mismatch or corrupt ciphertext.") dans la réponse API, révélant un signal d'intégrité aux attaquants.
-**Résultat** : En mode `APP_DEBUG=true`, le message complet et la trace de pile peuvent apparaître. En mode `APP_DEBUG=false`, le gestionnaire par défaut peut encore exposer le nom de la classe d'exception.
+**Constat** : En mode `APP_DEBUG=true`, le message complet et la trace de pile peuvent apparaître. En mode `APP_DEBUG=false`, le handler par défaut peut encore exposer le nom de la classe d'exception.
 **Recommandation** : Ajouter un `DecryptionFailedExceptionHandler` dédié qui retourne `500` avec un corps Problem Details générique `"internal-error"` quel que soit le mode debug. L'échec de vérification de tag doit être journalisé uniquement côté serveur.
 
 ---
@@ -296,8 +296,8 @@ PHP CS Fixer — propre
 ### V-06 — Pas d'authentification / Autorisation sur les endpoints ⚠️ EXPOSED
 
 **Menace** : N'importe quel appelant non authentifié peut créer, lire, mettre à jour et supprimer des enregistrements vault pour des valeurs `user_id` arbitraires.
-**Résultat** : Le FT expose `/vault/{userId}/records` sans clé API, JWT, ou vérification de session. Le paramètre de chemin `user_id` est fourni par l'appelant.
-**Recommandation** : Exiger une authentification (clé API ou JWT) et dériver `$userId` du token vérifié — ne jamais faire confiance à un `user_id` fourni par l'appelant. Ajouter `requireScope()` ou un middleware d'auth équivalent.
+**Constat** : Le FT expose `/vault/{userId}/records` sans clé d'API, JWT, ou vérification de session. Le paramètre de chemin `user_id` est fourni par l'appelant.
+**Recommandation** : Exiger une authentification (clé d'API ou JWT) et dériver `$userId` du token vérifié — ne jamais faire confiance à un `user_id` fourni par l'appelant. Ajouter `requireScope()` ou un middleware d'auth équivalent.
 **Note FT** : Contrainte de périmètre délibérée pour le FT. L'utilisation en production nécessite une authentification.
 
 ---
@@ -306,14 +306,14 @@ PHP CS Fixer — propre
 
 **Menace** : Un utilisateur authentifié modifie l'enregistrement chiffré d'un autre utilisateur.
 **Mitigation** : Toutes les requêtes d'écriture incluent `AND user_id = :user_id`. Si l'enregistrement appartient à un utilisateur différent, `rowCount()` retourne 0 et le contrôleur retourne 404. L'attaquant apprend seulement que l'enregistrement n'existe pas (pour lui).
-**Résultat** : Safe, en supposant que l'authentification est présente (voir V-06).
+**Constat** : Safe, en supposant que l'authentification est présente (voir V-06).
 
 ---
 
 ### V-08 — Absence de rotation de clé / de rechiffrement ⚠️ EXPOSED
 
 **Menace** : Quand `VAULT_ENC_KEY` fait l'objet d'une rotation, les données chiffrées avec la clé précédente ne peuvent plus être déchiffrées. Il n'y a pas de stratégie de migration pour le rechiffrement.
-**Résultat** : Pas de versionnement de clé, pas d'utilitaire de re-chiffrement, et aucune migration documentée.
+**Constat** : Pas de versionnage de clé, pas d'utilitaire de re-chiffrement, et aucune migration documentée.
 **Recommandation** : Préfixer chaque blob chiffré avec un identifiant de version de clé (ex. `v1:<base64>`). Au déchiffrement, lire la version et sélectionner la clé correspondante. Fournir un script de migration qui déchiffre avec l'ancienne clé et rechiffre avec la nouvelle clé dans une transaction.
 
 ---
@@ -321,15 +321,15 @@ PHP CS Fixer — propre
 ### V-09 — Comparaison temporelle d'index aveugle ✅ BLOCKED
 
 **Menace** : Comparer `email_idx` depuis une source non fiable avec `===` révèle des informations temporelles caractère par caractère.
-**Mitigation** : `findByEmail()` passe l'index aveugle calculé comme paramètre SQL. La comparaison se produit à l'intérieur de la recherche d'index B-tree de SQLite, qui n'est pas un oracle de timing du côté PHP. Aucune comparaison de chaîne PHP des valeurs d'index aveugle n'a lieu.
-**Résultat** : Safe.
+**Mitigation** : `findByEmail()` passe l'index aveugle calculé comme paramètre SQL. La comparaison se produit à l'intérieur de la recherche d'index B-tree de SQLite, qui n'est pas un oracle temporel du côté PHP. Aucune comparaison de chaîne PHP des valeurs d'index aveugle n'a lieu.
+**Constat** : Safe.
 
 ---
 
 ### V-10 — Données déchiffrées en mémoire / Journaux ⚠️ EXPOSED
 
 **Menace** : Le texte clair déchiffré (nom, email, notes) apparaît dans : les traces d'exception PHP, le middleware de journalisation de requêtes (si le corps est journalisé), la sortie d'erreur, les spans APM.
-**Résultat** : Le middleware de journalisation de corps de requête journalise le corps POST avant le chiffrement — les champs en texte clair sont dans le journal. Si `VaultRecord` est inclus dans un contexte d'exception, les champs déchiffrés apparaissent dans la trace de pile.
+**Constat** : Le middleware de journalisation de corps de requête journalise le corps POST avant le chiffrement — les champs en texte clair sont dans le journal. Si `VaultRecord` est inclus dans un contexte d'exception, les champs déchiffrés apparaissent dans la trace de pile.
 **Recommandation** :
 1. Exclure les payloads vault en texte clair de la journalisation du corps de requête (masquer ou ignorer les routes `/vault`).
 2. Implémenter `__debugInfo()` sur `VaultRecord` pour expurger les champs sensibles des sorties de var_dump et de la sérialisation des exceptions.

@@ -7,7 +7,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |---------|------------------|-----------------------------------------------------|
@@ -164,7 +164,7 @@ CREATE TABLE tasks (
 
 ## 漏洞评估（FT231）
 
-### V-01 — 任何端点均无认证
+### V-01 — 所有端点均无认证
 
 **攻击**：不提供凭据批量取消所有任务。
 
@@ -291,9 +291,9 @@ if (count($updates) > $maxBatchSize) {
 {"ids": [99999, 100000]}
 ```
 
-**观察结果**：`{"requested": 2, "updated": 0, "ids": []}` ——没有错误，没有任务不存在的提示。
+**观察结果**：`{"requested": 2, "updated": 0, "ids": []}`——没有错误，没有任务不存在的提示。
 
-**结论**：**ACCEPTED BY DESIGN**——部分成功模型。在 API 规范中记录此行为。如果调用者需要区分"没有此任务"和"任务已处于目标状态"，响应可以包含 `not_found` 列表。
+**结论**：**ACCEPTED BY DESIGN**——部分成功模型。在 API 规范中记录此行为。如果调用者需要区分“没有此任务”和“任务已处于目标状态”，响应可以包含 `not_found` 列表。
 
 ---
 
@@ -307,7 +307,7 @@ if (count($updates) > $maxBatchSize) {
 
 ---
 
-## 漏洞总结
+## VULN 汇总
 
 | # | 攻击向量 | 结论 |
 |---|---------------|---------|
@@ -323,13 +323,13 @@ if (count($updates) > $maxBatchSize) {
 | V-10 | 并发批量更新 | BLOCKED |
 
 **投入生产前需要修复的真实漏洞**：
-1. **V-01** ——添加认证和授权
-2. **V-02** ——添加最大批次大小限制（例如 500 个项目）
+1. **V-01**——添加认证和授权
+2. **V-02**——添加最大批次大小限制（例如 500 个项目）
 
 ---
 
 ## 相关操作指南
 
-- [`implement-bulk-endpoint.md`](implement-bulk-endpoint.md) ——带逐项错误的批量创建
-- [`batch-api-partial-success.md`](batch-api-partial-success.md) ——部分成功模式
-- [`approval-workflow.md`](approval-workflow.md) ——带枚举保护的状态转换
+- [`implement-bulk-endpoint.md`](implement-bulk-endpoint.md)——带逐项错误的批量创建
+- [`batch-api-partial-success.md`](batch-api-partial-success.md)——部分成功模式
+- [`approval-workflow.md`](approval-workflow.md)——带枚举保护的状态转换

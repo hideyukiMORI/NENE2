@@ -7,10 +7,10 @@ de rafraîchissement de longue durée. La propriété clé est la **rotation** :
 
 ## Pourquoi deux tokens ?
 
-| Token | TTL | Stockage | Usage |
+| Token | TTL | Stockage | Rôle  |
 |---|---|---|---|
 | Token d'accès | 5 min | Mémoire client | Authentifie les requêtes API (sans état, pas de recherche DB) |
-| Token de rafraîchissement | 7 jours | DB (hashé) | Émet de nouveaux tokens d'accès ; géré via rotation |
+| Token de rafraîchissement | 7 jours | DB (haché) | Émet de nouveaux tokens d'accès ; géré via rotation |
 
 Un token d'accès de courte durée limite les dommages en cas de fuite — il expire en quelques minutes. Le
 token de rafraîchissement prolonge la session sans nécessiter de reconnexion, mais il est révocable parce
@@ -32,7 +32,7 @@ CREATE TABLE refresh_tokens (
 ```
 
 `token_hash` — toujours stocker le hash, jamais le token brut. En cas de fuite de la DB,
-les tokens hashés ne peuvent pas être utilisés directement.
+les tokens hachés ne peuvent pas être utilisés directement.
 
 ---
 
@@ -98,7 +98,7 @@ Chaque requête de rafraîchissement doit révoquer l'ancien token avant d'en é
 ```php
 private function refresh(ServerRequestInterface $request): ResponseInterface
 {
-    // ... analyser le body, trouver le token stocké ...
+    // ... analyser le corps, trouver le token stocké ...
 
     if ($stored === null || !$stored->isValid()) {
         // La réutilisation d'un token révoqué est une potentielle attaque par rejeu —
@@ -139,7 +139,7 @@ Cela permettrait à un attaquant de sonder si un token est encore actif :
 ```php
 private function logout(ServerRequestInterface $request): ResponseInterface
 {
-    // ... analyser le body ...
+    // ... analyser le corps ...
 
     $stored = $this->refreshTokens->findByRaw($body['refresh_token']);
 
@@ -171,13 +171,13 @@ public function isValid(): bool
 ```
 
 La comparaison de chaînes fonctionne pour les dates ISO-8601 de même format et de même fuseau horaire, car elles se trient lexicographiquement. Si vous stockez
-les timestamps comme entiers Unix, comparez-les plutôt à `time()`.
+les horodatages comme entiers Unix, comparez-les plutôt à `time()`.
 
 ---
 
 ## BearerTokenMiddleware : exclure les chemins refresh/logout
 
-Les endpoints de rafraîchissement et de déconnexion reçoivent un token de rafraîchissement dans le body, pas un token d'accès Bearer dans l'en-tête Authorization. Excluez-les de `BearerTokenMiddleware` :
+Les endpoints de rafraîchissement et de déconnexion reçoivent un token de rafraîchissement dans le corps, pas un token d'accès Bearer dans l'en-tête Authorization. Excluez-les de `BearerTokenMiddleware` :
 
 ```php
 $authMiddleware = new BearerTokenMiddleware(
@@ -255,4 +255,4 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 
 - `docs/howto/jwt-authentication.md` — Émission JWT, BearerTokenMiddleware, `nene2.auth.claims`
 - `docs/howto/password-hashing.md` — Argon2id, pattern de hash factice pour la prévention d'énumération d'utilisateurs
-- `docs/field-trials/2026-05-field-trial-113.md` — Field trial de rotation de token de rafraîchissement
+- `docs/field-trials/2026-05-field-trial-113.md` — Field Trial de rotation de token de rafraîchissement

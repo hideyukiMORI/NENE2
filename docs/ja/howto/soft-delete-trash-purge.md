@@ -4,12 +4,12 @@
 
 レコードの 3 ステージライフサイクルを実演します: アクティブ → ソフトデリート（ゴミ箱）→ 完全パージ。
 アクティブリストは削除されたレコードを自動的に除外します。専用のゴミ箱エンドポイントは削除されたレコードのみを一覧表示します。
-リストアはレコードをゴミ箱からアクティブに戻します。パージはレコードをデータベースから物理的に削除します
+復元はレコードをゴミ箱からアクティブに戻します。パージはレコードをデータベースから物理的に削除します
 （ゴミ箱にある間のみ許可）。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -18,7 +18,7 @@
 | `GET`    | `/notes/trash`         | ゴミ箱にあるノートのみを一覧表示する                 |
 | `GET`    | `/notes/{id}`          | 単一のアクティブなノートを取得する                   |
 | `DELETE` | `/notes/{id}`          | ノートをソフトデリートする（ゴミ箱に移動）           |
-| `POST`   | `/notes/{id}/restore`  | ゴミ箱からアクティブにリストアする                   |
+| `POST`   | `/notes/{id}/restore`  | ゴミ箱からアクティブに復元する                   |
 | `DELETE` | `/notes/{id}/purge`    | 完全削除する（ゴミ箱からのみ）                       |
 
 > **ルート順序**: `/notes/trash` は `/notes/{id}` より前に登録しなければなりません。そうしないとリテラルセグメント `trash` がパスパラメーターとしてキャプチャされます。
@@ -81,7 +81,7 @@ public function findById(int $id, bool $includeTrashed = false): ?Note
 }
 ```
 
-デフォルト（`includeTrashed: false`）は `deleted_at IS NULL` フィルターを適用するため、呼び出し元では自動的に安全な動作になります。リストアとパージだけがゴミ箱のレコードを見る必要があり、明示的に `includeTrashed: true` を渡します。
+デフォルト（`includeTrashed: false`）は `deleted_at IS NULL` フィルターを適用するため、呼び出し元では自動的に安全な動作になります。復元とパージだけがゴミ箱のレコードを見る必要があり、明示的に `includeTrashed: true` を渡します。
 
 **なぜ `findByIdIncludingTrashed()` メソッドを別に用意しないのか?**
 
@@ -140,7 +140,7 @@ public function softDelete(int $id, string $now): ?Note
 
 ---
 
-## リストア
+## 復元
 
 ```php
 public function restore(int $id): ?Note
@@ -160,7 +160,7 @@ public function restore(int $id): ?Note
 ```
 
 ここでは `includeTrashed: true` が必要です — ノートは削除済みなので、デフォルトのフィルターでは除外されてしまいます。
-`!$note->isDeleted()` ガードはアクティブなノートを拒否します: アクティブなノートのリストアを呼び出すと `null` → 404 を返します。これにより、リストアを繰り返しても害はありません: 2 回リストアを呼び出すクライアントは最初の呼び出しで 200、2 回目で 404 を受け取ります。
+`!$note->isDeleted()` ガードはアクティブなノートを拒否します: アクティブなノートの復元を呼び出すと `null` → 404 を返します。これにより、復元を繰り返しても害はありません: 2 回復元を呼び出すクライアントは最初の呼び出しで 200、2 回目で 404 を受け取ります。
 
 ---
 
@@ -230,16 +230,16 @@ public function register(Router $router): void
 | アクション | メソッド | 理由 |
 |----------|--------|------|
 | ソフトデリート | `DELETE` | クライアントは自分のビューからリソースを取り除くことを意図する |
-| リストア | `POST` | べき等でない（2 回目の呼び出しは 404 を返す）; `POST` が適切 |
+| 復元 | `POST` | 冪等でない（2 回目の呼び出しは 404 を返す）。`POST` が適切 |
 | パージ | `DELETE` | クライアントは完全な削除を意図する |
 
-`{"deleted_at": null}` を指定した `PATCH /notes/{id}` もリストアの代替手段ですが、`POST /restore` の方がより明示的で、内部カラム名を API 契約に漏洩させません。
+`{"deleted_at": null}` を指定した `PATCH /notes/{id}` も復元の代替手段ですが、`POST /restore` の方がより明示的で、内部カラム名を API 契約に漏洩させません。
 
 ---
 
 ## 設計比較
 
-| アプローチ | アクティブフィルター | 削除マーカー | リストア | パージ |
+| アプローチ | アクティブフィルター | 削除マーカー | 復元 | パージ |
 |---|---|---|---|---|
 | `deleted_at` タイムスタンプ | `WHERE deleted_at IS NULL` | タイムスタンプ + 監査証跡 | `SET deleted_at = NULL` | 物理 `DELETE` |
 | `is_deleted` ブーリアン | `WHERE is_deleted = 0` | ブーリアンのみ | `SET is_deleted = 0` | 物理 `DELETE` |
@@ -249,8 +249,8 @@ public function register(Router $router): void
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`article-versioning-api.md`](article-versioning-api.md) — コンテンツのバージョン履歴（監査証跡パターン）
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — フィールドインジェクションを防ぐ明示的な DTO のホワイトリスト化
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — フィールドインジェクションを防ぐ明示的な DTO の許可リスト化
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 複数の書き込みをアトミックに行う操作

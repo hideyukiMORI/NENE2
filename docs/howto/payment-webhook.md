@@ -1,12 +1,12 @@
 ---
-title: "Receiving Payment Webhooks Implementation Guide"
+title: "Payment Webhook Receiver Implementation Guide"
 category: infrastructure
 tags: [webhook, payment, signature-verification, idempotency]
 difficulty: intermediate
 related: [webhook-delivery, inbound-webhook-receiver, webhook-signature-verification]
 ---
 
-# Receiving Payment Webhooks Implementation Guide
+# Payment Webhook Receiver Implementation Guide
 
 ## Overview
 
@@ -15,7 +15,7 @@ It covers HMAC-SHA256 signature verification, idempotent processing (a UNIQUE co
 
 ---
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE payments (
@@ -42,7 +42,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## Endpoint Design
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|
@@ -52,7 +52,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## Status Transitions
+## State Machine
 
 ```
 [created] → pending → succeeded → refunded
@@ -129,7 +129,7 @@ Silently acknowledge unknown types with 200 and record them:
 return null; // → 200 processed
 ```
 
-### Testing: Generate Signatures with an Injected SECRET
+### Testing: Generating Signatures with an Injected Secret
 
 ```php
 private const string SECRET = 'test-webhook-secret';
@@ -184,4 +184,4 @@ Pass the same secret to the app with `AppFactory::createSqlite($dbFile, self::SE
 
 ## Reference Implementation
 
-`../NENE2-FT/paymentlog/` — FT163 field trial (18 tests, signature verification, idempotent processing, transition guards)
+`../NENE2-FT/paymentlog/` — FT163 Field Trial (18 tests, signature verification, idempotent processing, transition guards)

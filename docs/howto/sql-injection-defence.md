@@ -1,23 +1,23 @@
 ---
-title: "How-to: SQL Injection Defence"
+title: "How-to: SQL Injection Defense"
 category: security
 tags: [sql-injection, parameterized-queries, like-injection, orderby-injection, attack-hardening]
 difficulty: intermediate
 related: [sql-orderby-injection, dynamic-sort-order-injection, mass-assignment-defence]
 ---
 
-# How-to: SQL Injection Defence
+# How-to: SQL Injection Defense
 
-> **FT reference**: FT264 (`NENE2-FT/injectionlog`) — SQL injection defence: parameterized queries, LIKE injection, ORDER BY allowlist
+> **FT reference**: FT264 (`NENE2-FT/injectionlog`) — SQL injection defense: parameterized queries, LIKE injection, ORDER BY allowlist
 > **ATK**: FT264 — cracker-mindset attack test (ATK-01 through ATK-12)
 
 This guide demonstrates the three main SQL injection vectors in a PHP API — value injection, LIKE wildcard
-injection, and ORDER BY column injection — and the correct defence for each. It also includes a full
+injection, and ORDER BY column injection — and the correct defense for each. It also includes a full
 cracker-mindset attack assessment.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path            | Description                              |
 |----------|-----------------|------------------------------------------|
@@ -103,14 +103,14 @@ public function search(string $query = '', string $sortField = 'id', string $sor
 ```
 
 `ORDER BY` cannot use parameterized placeholders — the column name must be interpolated.
-The correct defence is an explicit allowlist: only values in `ALLOWED_SORT_FIELDS` may appear
+The correct defense is an explicit allowlist: only values in `ALLOWED_SORT_FIELDS` may appear
 in the SQL string. Any other value throws an exception (400 in the controller).
 
 `sortDir` is mapped to exactly `'ASC'` or `'DESC'` — user input is never directly interpolated.
 
 ---
 
-## ATK — Cracker-mindset attack test (FT264)
+## ATK assessment — cracker-mindset attack test (FT264)
 
 ### ATK-01 — Classic SELECT injection via GET parameter
 
@@ -265,7 +265,7 @@ which matches every row. All products are returned.
 
 **Verdict**: **EXPOSED** — `%` and `_` in user input are not escaped. A search for `%` matches
 everything; a search for `_` matches any non-empty value. Escape LIKE metacharacters or document
-the behaviour as intentional.
+the behavior as intentional.
 
 ---
 
@@ -323,7 +323,7 @@ parameter (not interpolated). The injected INSERT is treated as literal LIKE sea
 
 ---
 
-## Defence summary
+## Defense summary
 
 | Surface | Vulnerable pattern | Safe pattern |
 |---|---|---|
@@ -337,6 +337,6 @@ parameter (not interpolated). The injected INSERT is treated as literal LIKE sea
 
 ## Related howtos
 
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explicit DTO allowlisting as a broader defence pattern
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explicit DTO allowlisting as a broader defense pattern
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5 as an alternative to LIKE for full-text search
 - [`jwt-authentication.md`](jwt-authentication.md) — VULN assessment including SQL injection (V-08)

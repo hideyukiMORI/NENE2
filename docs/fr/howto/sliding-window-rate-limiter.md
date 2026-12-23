@@ -8,7 +8,7 @@ Ce guide explique comment construire un limiteur de débit à fenêtre glissante
 
 ---
 
-## Conception du schéma
+## Schéma
 
 ```sql
 CREATE TABLE IF NOT EXISTS rate_events (
@@ -26,7 +26,7 @@ L'index sur `(user_id, endpoint, created_at)` rend la requête COUNT rapide à g
 
 ---
 
-## Table des routes
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
@@ -96,7 +96,7 @@ $raw    = $params['userId'] ?? '';
 
 ---
 
-## Validation
+## Règles de validation
 
 - `endpoint` : chaîne non vide, max 128 caractères
 - `X-User-Id` : `ctype_digit()` + entier positif
@@ -145,5 +145,5 @@ $raw    = $params['userId'] ?? '';
 ## Notes
 
 - **Concurrence** : La séquence vérification puis enregistrement laisse une petite fenêtre de concurrence TOCTOU. Pour une utilisation en production à forte concurrence, envisager des compteurs atomiques (Redis INCR + EXPIRE) ou un verrouillage au niveau de la base de données.
-- **Fuseaux horaires** : Tous les timestamps doivent utiliser UTC pour éviter les surprises liées à l'heure d'été ou aux fuseaux horaires.
+- **Fuseaux horaires** : Tous les horodatages doivent utiliser UTC pour éviter les surprises liées à l'heure d'été ou aux fuseaux horaires.
 - **Croissance du stockage** : Les anciens événements s'accumulent. Ajouter un job de nettoyage périodique : `DELETE FROM rate_events WHERE created_at < :cutoff`.

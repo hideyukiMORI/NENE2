@@ -6,7 +6,7 @@
 
 ---
 
-## 工作流状态
+## 状态机
 
 ```
 Draft ──submit──▶ Submitted ──review──▶ UnderReview
@@ -62,11 +62,11 @@ enum ApprovalStatus: string
 }
 ```
 
-`canTransitionTo()` 是判断转换是否有效的唯一真实来源。添加新的允许转换只需更新 `allowedTransitions()`。
+`canTransitionTo()` 是判断转换是否有效的唯一事实来源。添加新的允许转换只需更新 `allowedTransitions()`。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|-------------------------------|----------------------------------------|
@@ -103,7 +103,7 @@ public function submit(int $id, string $now): ?ApprovalRequest
 }
 ```
 
-对"未找到"和"无效转换"都返回 `null` 是有意的简化。在生产环境中，应通过返回类型化结果或抛出领域异常来区分 404（未找到）和 409（已找到但转换无效）。
+对“未找到”和“无效转换”都返回 `null` 是有意的简化。在生产环境中，应通过返回类型化结果或抛出领域异常来区分 404（未找到）和 409（已找到但转换无效）。
 
 控制器负责 `null → 409 Conflict` 的映射：
 
@@ -231,13 +231,13 @@ private function list(ServerRequestInterface $request): ResponseInterface
 4. 在仓储中编写数据库 UPDATE。
 5. 更新数据库结构的 `CHECK` 约束（如果已添加）。
 
-枚举是唯一的真实来源——无需更改其他文件即可加入该转换的校验。
+枚举是唯一的事实来源——无需更改其他文件即可加入该转换的校验。
 
 ---
 
 ## 相关操作指南
 
-- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) ——草稿→发布生命周期（更简单的状态机）
-- [`media-watchlist.md`](media-watchlist.md) ——使用 `tryFrom()` 的带值枚举（backed enum）验证
-- [`add-custom-route.md`](add-custom-route.md) ——POST 动作端点模式
-- [`multi-step-workflow.md`](multi-step-workflow.md) ——通用多步骤工作流模式
+- [`content-draft-lifecycle.md`](content-draft-lifecycle.md)——草稿→发布生命周期（更简单的状态机）
+- [`media-watchlist.md`](media-watchlist.md)——使用 `tryFrom()` 的带值枚举（backed enum）校验
+- [`add-custom-route.md`](add-custom-route.md)——POST 动作端点模式
+- [`multi-step-workflow.md`](multi-step-workflow.md)——通用多步骤工作流模式

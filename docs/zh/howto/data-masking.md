@@ -1,6 +1,6 @@
 # 操作指南：数据脱敏
 
-默认对 API 响应中的 PII 字段（邮箱、电话、姓名）进行脱敏处理，并提供带审计追踪的管理员明文查看路径。
+默认对 API 响应中的 PII 字段（邮箱、电话、姓名）进行脱敏处理，并提供带审计跟踪的管理员明文查看路径。
 
 ## 数据库结构
 
@@ -21,7 +21,7 @@ CREATE TABLE mask_audit_log (
 );
 ```
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -29,7 +29,7 @@ CREATE TABLE mask_audit_log (
 | `GET` | `/customers/{id}` | 获取客户（默认脱敏，管理员可查明文） |
 | `GET` | `/customers/{id}/audit` | 查看审计日志（仅限管理员） |
 
-## 脱敏规则
+## 脱敏模式
 
 ```php
 class MaskService
@@ -78,7 +78,7 @@ class MaskService
 
 ## 基于角色的明文访问
 
-处理器读取 `X-Role` 头。管理员访问时必须提供 `X-Accessor` 以强制执行审计追踪：
+处理器读取 `X-Role` 头。管理员访问时必须提供 `X-Accessor` 以强制执行审计跟踪：
 
 ```php
 $role     = $request->getHeaderLine('X-Role');
@@ -109,7 +109,7 @@ public function logAccess(int $customerId, string $accessor, string $now): void
 }
 ```
 
-## 安全特性
+## 安全属性
 
 - **默认脱敏**：所有 GET 响应均脱敏 PII，除非携带 `X-Role: admin`。
 - **强制提供访问者标识**：管理员明文访问必须提供 `X-Accessor`；缺失时返回 403，杜绝匿名管理员访问。

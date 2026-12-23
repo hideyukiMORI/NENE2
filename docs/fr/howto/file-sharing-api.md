@@ -151,90 +151,90 @@ if ($userId <= 0) {
 ### V-01 — IDOR : fichier privé accessible par un autre utilisateur ✅ SAFE
 
 **Risque** : L'utilisateur B lit le fichier privé de l'utilisateur A.
-**Constatation** : SAFE — les fichiers privés retournent 404 aux non-propriétaires sans entrée de partage.
+**Constat** : SAFE — les fichiers privés retournent 404 aux non-propriétaires sans entrée de partage.
 
 ---
 
 ### V-02 — IDOR : supprimer le fichier d'un autre utilisateur ✅ SAFE
 
 **Risque** : L'utilisateur B supprime le fichier de l'utilisateur A.
-**Constatation** : SAFE — la suppression vérifie la propriété ; le non-propriétaire reçoit 404. Le fichier existe toujours après une tentative échouée.
+**Constat** : SAFE — la suppression vérifie la propriété ; le non-propriétaire reçoit 404. Le fichier existe toujours après une tentative échouée.
 
 ---
 
 ### V-03 — IDOR : mettre à jour le fichier d'un autre utilisateur ✅ SAFE
 
 **Risque** : L'utilisateur B met à jour le nom/métadonnées du fichier de l'utilisateur A.
-**Constatation** : SAFE — la mise à jour vérifie la propriété ; le non-propriétaire sans edit-share reçoit 404.
+**Constat** : SAFE — la mise à jour vérifie la propriété ; le non-propriétaire sans edit-share reçoit 404.
 
 ---
 
 ### V-04 — Escalade de privilèges : view-share tente d'éditer ✅ SAFE
 
 **Risque** : L'utilisateur avec partage view-only appelle PUT pour modifier le fichier.
-**Constatation** : SAFE — la vérification d'édition nécessite `can_edit = 1` ; un utilisateur view-share reçoit 403.
+**Constat** : SAFE — la vérification d'édition nécessite `can_edit = 1` ; un utilisateur view-share reçoit 403.
 
 ---
 
 ### V-05 — Injection de propriété : user_id dans le corps de la requête ✅ SAFE
 
 **Risque** : `{ "user_id": 99, "name": "..." }` attribue le fichier à l'utilisateur 99.
-**Constatation** : SAFE — `user_id` du corps est silencieusement ignoré ; la propriété vient toujours de l'en-tête `X-User-Id`.
+**Constat** : SAFE — `user_id` du corps est silencieusement ignoré ; la propriété vient toujours de l'en-tête `X-User-Id`.
 
 ---
 
 ### V-06 — Suppression de partage par un non-propriétaire ✅ SAFE
 
 **Risque** : L'utilisateur bénéficiaire du partage se retire lui-même de la liste de partage.
-**Constatation** : SAFE — l'endpoint de suppression de partage vérifie la propriété du fichier ; le non-propriétaire reçoit 404.
+**Constat** : SAFE — l'endpoint de suppression de partage vérifie la propriété du fichier ; le non-propriétaire reçoit 404.
 
 ---
 
 ### V-07 — Injection SQL dans le champ nom ✅ SAFE
 
 **Risque** : `"name": "test'; DROP TABLE files; --"` détruit les données.
-**Constatation** : SAFE — les requêtes paramétrées stockent la chaîne d'injection comme données littérales. La table files reste intacte.
+**Constat** : SAFE — les requêtes paramétrées stockent la chaîne d'injection comme données littérales. La table files reste intacte.
 
 ---
 
 ### V-08 — Nom surdimensionné cause un crash ✅ SAFE
 
 **Risque** : Un nom de 300 caractères cause une erreur DB ou un épuisement mémoire.
-**Constatation** : SAFE — la validation `strlen($name) > 255` retourne 422 avant l'insertion.
+**Constat** : SAFE — la validation `strlen($name) > 255` retourne 422 avant l'insertion.
 
 ---
 
 ### V-09 — Confusion de type avec taille flottante ✅ SAFE
 
 **Risque** : `"size": 1.5` passe la validation et corrompt le suivi de taille.
-**Constatation** : SAFE — `is_int($size)` rejette les flottants → 422.
+**Constat** : SAFE — `is_int($size)` rejette les flottants → 422.
 
 ---
 
 ### V-10 — Edit-share escalade la visibilité vers public ✅ SAFE
 
 **Risque** : L'utilisateur edit-share définit `"visibility": "public"` pour exposer un fichier privé.
-**Constatation** : SAFE — les changements de visibilité sont réservés au propriétaire ; le champ visibility dans le corps PUT d'un utilisateur edit-share est silencieusement ignoré.
+**Constat** : SAFE — les changements de visibilité sont réservés au propriétaire ; le champ visibility dans le corps PUT d'un utilisateur edit-share est silencieusement ignoré.
 
 ---
 
 ### V-11 — Divulgation d'existence de fichier privé via 403 ✅ SAFE
 
 **Risque** : Une réponse 403 révèle, même aux utilisateurs non autorisés, que le fichier existe.
-**Constatation** : SAFE — les non-propriétaires reçoivent 404, pas 403. L'existence du fichier n'est pas divulguée.
+**Constat** : SAFE — les non-propriétaires reçoivent 404, pas 403. L'existence du fichier n'est pas divulguée.
 
 ---
 
 ### V-12 — Contournement d'auth via X-User-Id: 0 ou négatif ✅ SAFE
 
 **Risque** : `X-User-Id: 0` ou `X-User-Id: -1` contourne la vérification utilisateur.
-**Constatation** : SAFE — `ctype_digit()` + vérification `$userId <= 0` retourne 401 pour les valeurs zéro et négatives.
+**Constat** : SAFE — `ctype_digit()` + vérification `$userId <= 0` retourne 401 pour les valeurs zéro et négatives.
 
 ---
 
 ### Résumé VULN
 
-| ID | Vulnérabilité | Constatation |
+| ID | Vulnérabilité | Constat      |
 |----|---------------|--------------|
 | V-01 | IDOR : accès fichier privé | ✅ SAFE |
 | V-02 | IDOR : supprimer le fichier d'un autre utilisateur | ✅ SAFE |
@@ -254,7 +254,7 @@ Le pattern 404 pour les fichiers privés, la propriété déterminée uniquement
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

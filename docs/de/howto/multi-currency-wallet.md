@@ -10,4 +10,4 @@ Field Trial: FT198 (`../NENE2-FT/walletlog/`). Enthält ein Sicherheitsaudit (VU
 - IDOR: `WHERE user_id = :uid` bei jeder Wallet- und Transaktionsabfrage
 - Währung gegen eine serverseitig definierte Allow-List validiert
 
-## VULN-A~L: ALLE PASS
+## VULN-A bis VULN-L: ALLE PASS

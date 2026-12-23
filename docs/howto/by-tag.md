@@ -50,7 +50,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `admin-auth` (4)
 
 - [How-To: Personal Secret Vault API](secret-vault.md)
-- [How-to: Product Catalog API (ATK-01~12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
 - [How-to: Resource Reservation & Booking API](resource-reservation-booking.md)
 - [How-To: Service Status Page API](service-status-page.md)
 
@@ -159,7 +159,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `atomic-consumption` (1)
 
-- [How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test](one-time-secrets.md)
+- [How-To: One-Time Secret API & ATK-01 through ATK-12 Cracker Attack Test](one-time-secrets.md)
 
 ## `atomic-update` (1)
 
@@ -172,9 +172,9 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `attack-hardening` (3)
 
-- [How-to: Product Catalog API (ATK-01~12)](product-catalog.md)
-- [How-to: Session / Token Management API (ATK-01~12)](session-token-management.md)
-- [How-to: SQL Injection Defence](sql-injection-defence.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
+- [How-to: Session / Token Management API (ATK-01 through ATK-12)](session-token-management.md)
+- [How-to: SQL Injection Defense](sql-injection-defence.md)
 
 ## `audit` (1)
 
@@ -243,7 +243,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How-to: Credit Ledger API](credit-ledger.md)
 - [How-to: Event Sourcing Ledger](event-sourcing-ledger.md)
-- [Point and Loyalty System](point-loyalty-system.md)
+- [Points and Loyalty System](point-loyalty-system.md)
 
 ## `base64` (1)
 
@@ -318,7 +318,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `brute-force-protection` (4)
 
 - [How to Build Numeric Verification Code](numeric-verification-code.md)
-- [How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test](one-time-secrets.md)
+- [How-To: One-Time Secret API & ATK-01 through ATK-12 Cracker Attack Test](one-time-secrets.md)
 - [How-to: OTP Authentication System](otp-authentication.md)
 - [PIN Verification and Lockout](pin-verification-lockout.md)
 
@@ -384,7 +384,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `catalog` (1)
 
-- [How-to: Product Catalog API (ATK-01~12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
 
 ## `categories` (3)
 
@@ -532,7 +532,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-To: Document Template Engine](document-template-engine.md)
 - [How-to: Note Management with Ownership](note-management-ownership.md)
 - [How-to: Note Management with Tags](note-management-with-tags.md)
-- [How-to: Wish List API (VULN-A~L Security Assessment)](wish-list-api.md)
+- [How-to: Wish List API (VULN-A through VULN-L Security Assessment)](wish-list-api.md)
 
 ## `csrf` (1)
 
@@ -713,8 +713,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [Add a Database-backed Endpoint](add-database-endpoint.md)
 - [How-to: Implement a PATCH Endpoint](implement-patch-endpoint.md)
-- [How-to: Mass Assignment Defence with Explicit DTO](mass-assignment-defence.md)
-- [Mass Assignment Defence](mass-assignment.md)
+- [How-to: Mass Assignment Defense with Explicit DTO](mass-assignment-defence.md)
+- [Mass Assignment Defense](mass-assignment.md)
 
 ## `duplicate-prevention` (1)
 
@@ -874,7 +874,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `file-upload` (2)
 
 - [File upload (base64 JSON)](file-upload.md)
-- [How-to: File Upload Metadata API (VULN-A~L)](file-upload-metadata.md)
+- [How-to: File Upload Metadata API (VULN-A through VULN-L)](file-upload-metadata.md)
 
 ## `filtering` (4)
 
@@ -1060,8 +1060,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Idempotency-Key Pattern](idempotency.md)
 - [How-to: Inbound Webhook Gateway](inbound-webhook-gateway.md)
 - [How-to: Point Ledger API](point-ledger-api.md)
-- [Point and Loyalty System](point-loyalty-system.md)
-- [Receiving Payment Webhooks Implementation Guide](payment-webhook.md)
+- [Payment Webhook Receiver Implementation Guide](payment-webhook.md)
+- [Points and Loyalty System](point-loyalty-system.md)
 
 ## `idempotency-key` (1)
 
@@ -1089,10 +1089,10 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Resource Reservation & Booking API](resource-reservation-booking.md)
 - [How-to: Resource Reservation / Time Slot Booking API](resource-reservation.md)
 - [How-to: Scheduled Reminders API](scheduled-reminders.md)
-- [How-to: Subscription / Plan Management API (VULN-A~L)](subscription-plan.md)
+- [How-to: Subscription / Plan Management API (VULN-A through VULN-L)](subscription-plan.md)
 - [How-to: Tenant Isolation & Cross-Tenant IDOR Prevention](tenant-isolation.md)
 - [How-to: Tenant Isolation & IDOR Prevention](tenant-isolation-idor.md)
-- [How-to: Wish List API (VULN-A~L Security Assessment)](wish-list-api.md)
+- [How-to: Wish List API (VULN-A through VULN-L Security Assessment)](wish-list-api.md)
 - [Wishlist Management](wishlist-management.md)
 
 ## `idor-prevention` (7)
@@ -1131,8 +1131,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `input-validation` (2)
 
-- [How-to: Mass Assignment Defence with Explicit DTO](mass-assignment-defence.md)
-- [Mass Assignment Defence](mass-assignment.md)
+- [How-to: Mass Assignment Defense with Explicit DTO](mass-assignment-defence.md)
+- [Mass Assignment Defense](mass-assignment.md)
 
 ## `integer-arithmetic` (2)
 
@@ -1274,7 +1274,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `like-injection` (1)
 
-- [How-to: SQL Injection Defence](sql-injection-defence.md)
+- [How-to: SQL Injection Defense](sql-injection-defence.md)
 
 ## `like-query` (1)
 
@@ -1321,7 +1321,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `loyalty` (2)
 
 - [How-to: Point Ledger API](point-ledger-api.md)
-- [Point and Loyalty System](point-loyalty-system.md)
+- [Points and Loyalty System](point-loyalty-system.md)
 
 ## `magic-link` (2)
 
@@ -1349,9 +1349,9 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `mass-assignment` (3)
 
-- [How-to: Mass Assignment Defence with Explicit DTO](mass-assignment-defence.md)
+- [How-to: Mass Assignment Defense with Explicit DTO](mass-assignment-defence.md)
 - [How-to: URL Shortener with SSRF Prevention](url-shortener-ssrf-prevention.md)
-- [Mass Assignment Defence](mass-assignment.md)
+- [Mass Assignment Defense](mass-assignment.md)
 
 ## `materialized-path` (1)
 
@@ -1378,7 +1378,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `metadata` (2)
 
 - [File Metadata Management and Sharing API Implementation Guide](file-metadata-sharing.md)
-- [How-to: File Upload Metadata API (VULN-A~L)](file-upload-metadata.md)
+- [How-to: File Upload Metadata API (VULN-A through VULN-L)](file-upload-metadata.md)
 
 ## `metering` (1)
 
@@ -1491,7 +1491,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `one-time-secret` (1)
 
-- [How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test](one-time-secrets.md)
+- [How-To: One-Time Secret API & ATK-01 through ATK-12 Cracker Attack Test](one-time-secrets.md)
 
 ## `one-time-token` (1)
 
@@ -1504,7 +1504,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `opaque-token` (1)
 
-- [How-to: Session / Token Management API (ATK-01~12)](session-token-management.md)
+- [How-to: Session / Token Management API (ATK-01 through ATK-12)](session-token-management.md)
 
 ## `optimistic-locking` (6)
 
@@ -1526,7 +1526,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `orderby-injection` (2)
 
 - [How to Prevent SQL ORDER BY Injection](sql-orderby-injection.md)
-- [How-to: SQL Injection Defence](sql-injection-defence.md)
+- [How-to: SQL Injection Defense](sql-injection-defence.md)
 
 ## `ordering` (5)
 
@@ -1576,7 +1576,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How to enforce resource ownership (IDOR prevention)](enforce-resource-ownership.md)
 - [How-to: File Sharing API](file-sharing-api.md)
-- [How-to: File Upload Metadata API (VULN-A~L)](file-upload-metadata.md)
+- [How-to: File Upload Metadata API (VULN-A through VULN-L)](file-upload-metadata.md)
 - [How-to: Note Management with Ownership](note-management-ownership.md)
 - [How-to: Note Management with Tags](note-management-with-tags.md)
 - [How-to: Scheduled Reminders API](scheduled-reminders.md)
@@ -1603,7 +1603,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `parameterized-queries` (2)
 
 - [How to Prevent SQL ORDER BY Injection](sql-orderby-injection.md)
-- [How-to: SQL Injection Defence](sql-injection-defence.md)
+- [How-to: SQL Injection Defense](sql-injection-defence.md)
 
 ## `parent-child` (1)
 
@@ -1654,7 +1654,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `payment` (2)
 
 - [How-to: Idempotency Key API](idempotency-key-api.md)
-- [Receiving Payment Webhooks Implementation Guide](payment-webhook.md)
+- [Payment Webhook Receiver Implementation Guide](payment-webhook.md)
 
 ## `pdo` (2)
 
@@ -1720,13 +1720,13 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `plan` (2)
 
-- [How-to: Subscription / Plan Management API (VULN-A~L)](subscription-plan.md)
+- [How-to: Subscription / Plan Management API (VULN-A through VULN-L)](subscription-plan.md)
 - [How-to: Subscription Plan Management](subscription-plan-management.md)
 
 ## `points` (2)
 
 - [How-to: Point Ledger API](point-ledger-api.md)
-- [Point and Loyalty System](point-loyalty-system.md)
+- [Points and Loyalty System](point-loyalty-system.md)
 
 ## `poll` (2)
 
@@ -1894,7 +1894,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: PII Masking API](pii-masking.md)
 - [How-to: RBAC + JWT Authentication](rbac-jwt-auth.md)
 - [How-To: Role-Based Access Control (RBAC)](rbac.md)
-- [Point and Loyalty System](point-loyalty-system.md)
+- [Points and Loyalty System](point-loyalty-system.md)
 
 ## `reactions` (3)
 
@@ -2037,7 +2037,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How to Build a Multi-Device Session Manager](session-management.md)
 - [How-to: API Token Lifecycle Management](token-lifecycle-api.md)
-- [How-to: Session / Token Management API (ATK-01~12)](session-token-management.md)
+- [How-to: Session / Token Management API (ATK-01 through ATK-12)](session-token-management.md)
 
 ## `rfc-4180` (1)
 
@@ -2116,7 +2116,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `search` (2)
 
 - [Full-Text Search and Autocomplete API Implementation Guide](search-autocomplete.md)
-- [How-to: Product Catalog API (ATK-01~12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
 
 ## `secret-hashing` (1)
 
@@ -2133,8 +2133,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `security-assessment` (2)
 
-- [How-to: Subscription / Plan Management API (VULN-A~L)](subscription-plan.md)
-- [How-to: Wish List API (VULN-A~L Security Assessment)](wish-list-api.md)
+- [How-to: Subscription / Plan Management API (VULN-A through VULN-L)](subscription-plan.md)
+- [How-to: Wish List API (VULN-A through VULN-L Security Assessment)](wish-list-api.md)
 
 ## `security-hardening` (1)
 
@@ -2158,7 +2158,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How to Build a Multi-Device Session Manager](session-management.md)
 - [How-To: JWT Refresh Token Rotation](refresh-token-rotation.md)
-- [How-to: Session / Token Management API (ATK-01~12)](session-token-management.md)
+- [How-to: Session / Token Management API (ATK-01 through ATK-12)](session-token-management.md)
 
 ## `session-token` (1)
 
@@ -2198,7 +2198,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How to Add an Inbound Webhook Receiver](inbound-webhook-receiver.md)
 - [How-to: Inbound Webhook Gateway](inbound-webhook-gateway.md)
-- [Receiving Payment Webhooks Implementation Guide](payment-webhook.md)
+- [Payment Webhook Receiver Implementation Guide](payment-webhook.md)
 
 ## `signed-url` (2)
 
@@ -2243,7 +2243,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `soft-delete` (7)
 
-- [How-to: Product Catalog API (ATK-01~12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
 - [How-to: Resource Booking System](resource-booking.md)
 - [How-to: Soft Delete, Restore, and Permanent Delete](soft-delete-restore-permanent.md)
 - [How-to: Soft Delete, Trash & Restore API](soft-delete-trash-restore.md)
@@ -2268,7 +2268,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 - [How to Prevent SQL ORDER BY Injection](sql-orderby-injection.md)
 - [How-to: Dynamic Sort & Filter with ORDER BY Injection Prevention](dynamic-sort-order-injection.md)
-- [How-to: SQL Injection Defence](sql-injection-defence.md)
+- [How-to: SQL Injection Defense](sql-injection-defence.md)
 - [SQL injection defense](sql-injection.md)
 
 ## `sqlite` (4)
@@ -2346,7 +2346,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `subscription` (2)
 
-- [How-to: Subscription / Plan Management API (VULN-A~L)](subscription-plan.md)
+- [How-to: Subscription / Plan Management API (VULN-A through VULN-L)](subscription-plan.md)
 - [How-to: Subscription Plan Management](subscription-plan-management.md)
 
 ## `substitution` (1)
@@ -2478,9 +2478,9 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Invitation / Referral API](invitation-referral.md)
 - [How-to: Invitation System](invitation-system.md)
 - [How-to: Magic Link Authentication](magic-link-authentication.md)
-- [How-To: One-Time Secret API & ATK-01~12 Cracker Attack Test](one-time-secrets.md)
+- [How-To: One-Time Secret API & ATK-01 through ATK-12 Cracker Attack Test](one-time-secrets.md)
 - [How-to: Password Reset Flow](password-reset-flow.md)
-- [How-to: Session / Token Management API (ATK-01~12)](session-token-management.md)
+- [How-to: Session / Token Management API (ATK-01 through ATK-12)](session-token-management.md)
 - [Password Reset Flow](password-reset.md)
 - [Signed URLs](signed-urls.md)
 - [User Invitation System](user-invitation.md)
@@ -2705,7 +2705,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `vulnerability-assessment` (2)
 
-- [How-to: File Upload Metadata API (VULN-A~L)](file-upload-metadata.md)
+- [How-to: File Upload Metadata API (VULN-A through VULN-L)](file-upload-metadata.md)
 - [URL Shortener API & SSRF Prevention](url-shortener-ssrf.md)
 
 ## `waitlist` (2)
@@ -2729,7 +2729,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 - [How-to: Webhook Delivery System](webhook-delivery-system.md)
 - [How-to: Webhook Signature Verification with HMAC-SHA256](webhook-signature-verification.md)
 - [Outbound Webhook Delivery](webhook-delivery.md)
-- [Receiving Payment Webhooks Implementation Guide](payment-webhook.md)
+- [Payment Webhook Receiver Implementation Guide](payment-webhook.md)
 - [Webhook Signature Verification](webhook-signature.md)
 
 ## `where-clause` (1)
@@ -2738,8 +2738,8 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `whitelist` (2)
 
-- [How-to: Mass Assignment Defence with Explicit DTO](mass-assignment-defence.md)
-- [Mass Assignment Defence](mass-assignment.md)
+- [How-to: Mass Assignment Defense with Explicit DTO](mass-assignment-defence.md)
+- [Mass Assignment Defense](mass-assignment.md)
 
 ## `window-functions` (1)
 
@@ -2751,7 +2751,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `wishlist` (2)
 
-- [How-to: Wish List API (VULN-A~L Security Assessment)](wish-list-api.md)
+- [How-to: Wish List API (VULN-A through VULN-L Security Assessment)](wish-list-api.md)
 - [Wishlist Management](wishlist-management.md)
 
 ## `withdraw` (1)

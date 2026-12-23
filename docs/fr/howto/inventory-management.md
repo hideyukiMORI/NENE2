@@ -1,7 +1,7 @@
 # How-to : API de gestion des stocks
 
 Ce guide montre comment utiliser NENE2 pour construire une API de gestion des stocks avec ajustements de stock et suivi de l'historique.
-Ce pattern est illustré par le field trial **inventorylog** (FT220, test d'attaque cracker ATK).
+Ce pattern est illustré par le Field Trial **inventorylog** (FT220, test d'attaque cracker ATK).
 
 ## Fonctionnalités
 
@@ -56,7 +56,7 @@ public function adjust(int $id, int $delta, string $reason): string
     $newQty = (int) $item['quantity'] + $delta;
     if ($newQty < 0) return 'insufficient_stock'; // → 409
 
-    // Mise à jour + log (envelopper les deux dans une transaction en production)
+    // Mise à jour + journal (envelopper les deux dans une transaction en production)
     $this->pdo->prepare(
         'UPDATE items SET quantity = :qty, updated_at = :now WHERE id = :id'
     )->execute([':qty' => $newQty, ':now' => $now, ':id' => $id]);
@@ -78,7 +78,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 }
 ```
 
-## Résultats du test d'attaque cracker ATK (FT220)
+## Résultats des tests d'attaque cracker (FT220)
 
 - **ATK-01** : Injection SQL dans SKU → bloqué par le pattern `/\A[A-Z0-9\-]{1,32}\z/` (422)
 - **ATK-01** : Injection SQL dans l'ID de chemin → bloqué par `ctype_digit()` (404)
@@ -98,4 +98,4 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **Vérifications strictes `is_int()`** : price_cents, quantity, delta — rejette les floats du JSON
 - **`ctype_digit()`** : Validation d'entier sans risque de ReDoS pour les ID de chemin
 - **Pattern SKU** : `/\A[A-Z0-9\-]{1,32}\z/` bloque les tentatives d'injection SQL
-- **Écritures séquentielles** : mise à jour, puis insertion de log, sur une seule connexion (envelopper les deux dans une transaction pour les rendre atomiques)
+- **Écritures séquentielles** : mise à jour, puis insertion de journal, sur une seule connexion (envelopper les deux dans une transaction pour les rendre atomiques)

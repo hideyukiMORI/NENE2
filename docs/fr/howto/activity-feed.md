@@ -1,6 +1,6 @@
 # How-to : API de fil d'actualité / timeline
 
-> **Référence FT** : FT277 (`NENE2-FT/feedlog`) — Fil d'actualité : événements avec allowlist de types (9 types), payload JSON par événement, fil scopé par utilisateur avec IDOR → 404, bornage de la pagination (max 100), admin fail-closed, 24 tests / 37 assertions PASS.
+> **Référence FT** : FT277 (`NENE2-FT/feedlog`) — Fil d'actualité : événements avec liste blanche de types (9 types), payload JSON par événement, fil limité à l'utilisateur avec IDOR → 404, bornage de la pagination (max 100), admin fail-closed, 24 tests / 37 assertions PASS.
 >
 > Également validé dans FT219 (`NENE2-FT/feedlog` précurseur) — évaluation VULN sur le même pattern.
 
@@ -8,9 +8,9 @@ Ce guide montre comment construire un système de fil d'actualité avec des év�
 
 ## Fonctionnalités
 
-- Publier des événements d'activité typés (types strictement limités à une allowlist)
+- Publier des événements d'activité typés (types strictement limités à une liste blanche)
 - Stockage de payload JSON (métadonnées arbitraires par type d'événement)
-- Fil scopé par utilisateur avec protection IDOR (retourne 404 pour les accès non autorisés)
+- Fil limité à l'utilisateur avec protection IDOR (retourne 404 pour les accès non autorisés)
 - Filtrage par type d'événement via paramètre de requête
 - Pagination par ordre antéchronologique (les plus récents en premier)
 - L'admin peut publier des événements au nom des utilisateurs
@@ -35,11 +35,11 @@ CREATE INDEX IF NOT EXISTS idx_events_type ON events (type, id DESC);
 | Méthode | Chemin | Auth | Description |
 |--------|------|------|-------------|
 | `POST` | `/events` | Utilisateur | Publier un événement d'activité |
-| `GET` | `/users/{userId}/feed` | Utilisateur (lui-même ou admin) | Obtenir le fil avec filtre de type optionnel |
+| `GET` | `/users/{userId}/feed` | Utilisateur (lui-même ou admin) | Obtenir le fil avec filtre de type facultatif |
 
-## Allowlist de types d'événements (VULN-B)
+## Liste blanche de types d'événements (VULN-B)
 
-L'allowlist stricte des types d'événements empêche l'injection d'événements arbitraires :
+La liste blanche stricte des types d'événements empêche l'injection d'événements arbitraires :
 
 ```php
 private const array ALLOWED_TYPES = [
@@ -96,7 +96,7 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 
 Les types inconnus dans le paramètre `?type=` sont silencieusement ignorés (null = aucun filtre appliqué).
 
-## Résultats de l'évaluation VULN (FT219)
+## Résultats de l'évaluation des vulnérabilités (FT219)
 
 - **VULN-B** : `in_array(..., strict: true)` rejette tout type d'événement non listé
 - **VULN-C** : Une tentative d'IDOR reçoit un 404, ce qui masque l'existence du fil aux appelants non autorisés

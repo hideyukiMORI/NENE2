@@ -8,11 +8,11 @@ related: [pii-masking, personal-data-export, data-masking]
 
 # How to Build Privacy Consent Management
 
-> **Pattern proven by FT189 consentlog** — GDPR-style consent tracking with immutable history, IDOR prevention, and user enumeration resistance. VULN-A to L all Pass.
+> **Pattern proven by FT189 consentlog** — GDPR-style consent tracking with immutable history, IDOR prevention, and user enumeration resistance. VULN-A through VULN-L all Pass.
 
 ---
 
-## What This Covers
+## Overview
 
 A privacy consent management flow:
 
@@ -62,7 +62,7 @@ CREATE TABLE consent_history (
 
 ---
 
-## API
+## Endpoints
 
 | Method | Path | Header | Description |
 |---|---|---|---|
@@ -193,7 +193,7 @@ The endpoint itself determines the `granted` value. A body field can never overr
 
 ---
 
-## VULN-A to L All Pass
+## VULN-A through VULN-L All Pass
 
 | VULN | Attack | Defense |
 |---|---|---|

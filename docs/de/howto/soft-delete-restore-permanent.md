@@ -7,7 +7,7 @@
 Diese Anleitung zeigt, wie drei Datensatzzustände implementiert werden: aktiv, soft-gelöscht
 (wiederherstellbar) und dauerhaft gelöscht (endgültig entfernt). Siehe zum Vergleich
 `docs/howto/soft-delete-trash-restore.md` (FT340 softlog), das eine dedizierte
-Papierkorb-Ansicht und Massen-Purge hinzufügt.
+Papierkorb-Ansicht und Bulk-Purge hinzufügt.
 
 ## Schema
 
@@ -138,7 +138,7 @@ DELETE FROM notes WHERE id = ? AND deleted_at IS NOT NULL
 -- Wenn 0 Zeilen betroffen → Notiz ist aktiv oder existiert nicht → 404
 ```
 
-## Zustandsdiagramm
+## Zustandsautomat
 
 ```
 Aktiv
@@ -160,7 +160,7 @@ verhindert versehentliche Hard Deletes aus dem aktiven Zustand.
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Dauerhaftes Löschen einer aktiven Notiz erlauben | Übergeht das Soft-Delete-Sicherheitsnetz; Daten sind ohne Wiederherstellungsmöglichkeit verloren |
 | 200 bei Wiederherstellen einer aktiven Notiz zurückgeben | Aufrufer kann nicht feststellen, ob die Wiederherstellung nötig war; 404 signalisiert „nicht im Papierkorb“ |

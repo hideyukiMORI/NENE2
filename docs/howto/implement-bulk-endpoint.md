@@ -37,7 +37,7 @@ The response contains the number of items created and the items themselves:
 
 ## 2. Route
 
-Register the bulk route **before** the parameterised single-resource route to avoid shadowing
+Register the bulk route **before** the parameterized single-resource route to avoid shadowing
 (see [add-custom-route.md](add-custom-route.md)):
 
 ```php
@@ -180,11 +180,11 @@ public function bulkCreate(array $entries, string $now): array
 
 > **Atomicity**: The loop above inserts one row at a time. Wrap it in
 > `DatabaseTransactionManagerInterface::transactional()` if you need all-or-nothing
-> behaviour — see [use-transactions.md](use-transactions.md).
+> behavior — see [use-transactions.md](use-transactions.md).
 
 ---
 
-## 6. Related how-tos
+## 6. Related howtos
 
 - [`add-pagination.md`](add-pagination.md) — list endpoint pattern
 - [`use-transactions.md`](use-transactions.md) — wrap bulk inserts in a transaction

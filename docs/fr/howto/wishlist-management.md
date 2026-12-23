@@ -6,7 +6,7 @@ Couvre le pattern d'existence non divulguée, l'ajout idempotent et les paramèt
 ## Vue d'ensemble
 
 - Les utilisateurs créent des listes de souhaits nommées (publiques/privées)
-- Chaque liste de souhaits peut contenir des produits (`priority` : high/medium/low, `note` optionnelle)
+- Chaque liste de souhaits peut contenir des produits (`priority` : high/medium/low, `note` facultative)
 - Les listes de souhaits privées retournent 404 aux non-propriétaires (pattern d'existence non divulguée)
 - L'ajout de produit est idempotent (200 si existant, 201 si nouveau)
 - Pas d'ordre (pas de gestion de position) — principale différence avec la collection de contenu (FT149)
@@ -22,7 +22,7 @@ Couvre le pattern d'existence non divulguée, l'ajout idempotent et les paramèt
 | `POST` | `/wishlists/{id}/items` | Ajouter un produit (idempotent) |
 | `DELETE` | `/wishlists/{id}/items/{productId}` | Supprimer un produit |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE wishlists (

@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南说明如何使用 NENE2 实现支付 Webhook 接收 API。内容涵盖 HMAC-SHA256 签名验证、幂等处理（event_id UNIQUE 约束）以及状态转换检查。
+本指南说明如何使用 NENE2 实现支付 webhook 接收 API。内容涵盖 HMAC-SHA256 签名验证、幂等处理（event_id UNIQUE 约束）以及状态转换检查。
 
 ---
 
@@ -33,17 +33,17 @@ CREATE TABLE webhook_events (
 
 ---
 
-## 端点设计
+## 端点
 
 | 方法 | 路径 | 描述 |
 |---|---|---|
-| POST | `/webhooks/payment` | 接收并处理 Webhook 事件 |
+| POST | `/webhooks/payment` | 接收并处理 webhook 事件 |
 | GET | `/payments` | 支付列表 |
 | GET | `/payments/{id}` | 支付详情 |
 
 ---
 
-## 状态转换
+## 状态机
 
 ```
 [created] → pending → succeeded → refunded
@@ -64,7 +64,7 @@ private const array VALID_TRANSITIONS = [
 
 ---
 
-## 设计要点
+## 设计说明
 
 ### HMAC-SHA256 签名验证
 
@@ -132,7 +132,7 @@ private function signedReq(string $path, array $body): ResponseInterface
 }
 ```
 
-使用 `AppFactory::createSqlite($dbFile, self::SECRET)` 将相同的 secret 传入应用。
+使用 `AppFactory::createSqlite($dbFile, self::SECRET)` 将相同的密钥传入应用。
 
 ---
 
@@ -174,4 +174,4 @@ private function signedReq(string $path, array $body): ResponseInterface
 
 ## 参考实现
 
-`../NENE2-FT/paymentlog/` — FT163 实地试验（18 个测试、签名验证、幂等处理、转换检查）
+`../NENE2-FT/paymentlog/`——FT163 Field Trial（18 个测试、签名验证、幂等处理、转换检查）

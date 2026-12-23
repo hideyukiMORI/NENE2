@@ -233,7 +233,7 @@ GET /items/1/score
 |---|---|
 | No `UNIQUE(user_id, item_id)` | Users can vote multiple times, inflating scores |
 | `INSERT OR REPLACE` for direction change | Generates a new `id` and `created_at`; loses vote history; breaks audit trails |
-| Return 409 on toggle-off | Toggle-off is expected behaviour, not an error; return the new (null) vote state |
+| Return 409 on toggle-off | Toggle-off is expected behavior, not an error; return the new (null) vote state |
 | Compute score in application by fetching all votes | O(N) per request; use SQL aggregation with a single query |
 | Allow `direction: null` to remove vote via body | Ambiguous; use the toggle pattern (same direction twice) or a separate DELETE endpoint |
 | Skip `COALESCE` in score aggregation | `SUM()` returns `NULL` when no rows match; the API returns `null` instead of `0` |

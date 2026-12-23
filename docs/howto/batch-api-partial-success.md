@@ -200,7 +200,7 @@ $intIndex = (int) $index;
 
 ---
 
-## Response Schema
+## Response Shape
 
 ```json
 {

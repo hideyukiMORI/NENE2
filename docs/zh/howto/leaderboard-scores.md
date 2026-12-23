@@ -1,7 +1,7 @@
 # 操作指南：排行榜与分数追踪 API
 
 本指南展示如何使用 NENE2 构建支持分数提交、按每用户最佳成绩汇总的前 N 名排行以及个人分数历史的排行榜系统。
-该模式已在 **leaderboardlog** 实地试验（FT206）中得到演示。
+该模式已在 **leaderboardlog** Field Trial（FT206）中得到演示。
 
 ## 功能特性
 
@@ -49,7 +49,7 @@ if (!is_int($score) || $score < 0) {
 ```
 
 关键点：
-- `is_int($score)` — 严格检查；拒绝来自 JSON 的浮点数（`1.5`）和字符串
+- `is_int($score)`——严格检查；拒绝来自 JSON 的浮点数（`1.5`）和字符串
 - 游戏名称限制 64 字符——防止超长游戏名称引发 DoS
 - 分数非负——防止负分注入
 
@@ -87,8 +87,8 @@ public function leaderboard(string $game, int $limit): array
 }
 ```
 
-- `MAX(score) GROUP BY user_id` — 每个用户一行，取个人最佳
-- `ORDER BY best_score DESC` — 最高分优先
+- `MAX(score) GROUP BY user_id`——每个用户一行，取个人最佳
+- `ORDER BY best_score DESC`——最高分优先
 - LIMIT 使用 `PDO::PARAM_INT` 绑定——防 SQL 注入
 
 示例响应：
@@ -115,7 +115,7 @@ if ($limit < 1 || $limit > 100) {
 
 ## 校验模式
 
-| 输入 | 检查 | 原因 |
+| 输入 | 检查项 | 原因 |
 |------|------|------|
 | `score` | `is_int($score) && $score >= 0` | 拒绝浮点数、字符串、负数 |
 | `game` | `strlen($game) <= 64` | 防止超大输入 |

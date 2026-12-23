@@ -34,7 +34,7 @@ CREATE TABLE workflow_actions (
 );
 ```
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|-------------|
@@ -42,11 +42,11 @@ CREATE TABLE workflow_actions (
 | `GET` | `/workflows/{id}` | Workflow + Schritte abrufen |
 | `POST` | `/workflows/{id}/steps` | Einen Schritt anhängen (automatisch geordnet) |
 | `POST` | `/runs` | Einen neuen Run starten (beginnt bei Schritt 1) |
-| `GET` | `/runs/{id}` | Run-Zustand + vollständige Aktionshistorie abrufen |
+| `GET` | `/runs/{id}` | Run-Zustand + vollständigen Aktionsverlauf abrufen |
 | `POST` | `/runs/{id}/approve` | Aktuellen Schritt genehmigen |
 | `POST` | `/runs/{id}/reject` | Ablehnen → beendet den Run |
 
-## Zustandsmaschine
+## Zustandsautomat
 
 ```
 in_progress --approve (weitere Schritte)--> in_progress (nächster Schritt)
@@ -56,7 +56,7 @@ in_progress --reject (beliebiger Schritt)--> rejected
 
 Abgeschlossene und abgelehnte Runs geben bei weiteren approve/reject-Aufrufen 409 zurück.
 
-## Automatische Schrittordnung
+## Automatische Reihenfolge der Schritte
 
 Append-only: jeder neue Schritt erhält `max(step_order) + 1`:
 
@@ -100,9 +100,9 @@ if ((string) $run['status'] !== 'in_progress') {
 }
 ```
 
-## Historien-Join
+## Verlaufs-Join
 
-Die vollständige Aktionshistorie mit Schrittnamen in der `GET /runs/{id}`-Antwort zurückgeben:
+Den vollständigen Aktionsverlauf mit Schrittnamen in der `GET /runs/{id}`-Antwort zurückgeben:
 
 ```sql
 SELECT wa.*, ws.name AS step_name
@@ -112,7 +112,7 @@ WHERE wa.run_id = ?
 ORDER BY wa.id ASC
 ```
 
-## Wichtige Designentscheidungen
+## Designentscheidungen
 
 - **Append-only-Schritte**: `step_order` ist monoton; keine Neuordnung nach der Erstellung.
 - **Ablehnen beendet sofort**: die Ablehnung eines beliebigen Schritts beendet den Run (keine Teilgenehmigung).

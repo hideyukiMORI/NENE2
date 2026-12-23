@@ -294,7 +294,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-07 — Tiefe Kette als CTE-Tiefenbombe ✅ SAFE
 
 **Angriff**: Der Angreifer erstellt eine über 1000 Ebenen tiefe Kette, um rekursive CTE-Abfragen teuer zu machen.
-**Ergebnis**: SAFE — SQLite setzt für CTEs kein Standard-Rekursionslimit, daher verlangsamt eine sehr lange Kette lediglich jede Traversierung. In der Praxis machen Rate Limiting und der Aufwand, für jeden Knoten eine eigene Anfrage zu senden, dies unpraktikabel. Für Produktionsumgebungen einen `MAX_DEPTH`-Schutz beim Einfügen hinzufügen (z. B. `depth > 20` ablehnen).
+**Ergebnis**: SAFE — SQLite setzt für CTEs kein Standard-Rekursionslimit, daher verlangsamt eine sehr lange Kette lediglich jede Traversierung. In der Praxis machen Rate-Limiting und der Aufwand, für jeden Knoten eine eigene Anfrage zu senden, dies unpraktikabel. Für Produktionsumgebungen einen `MAX_DEPTH`-Schutz beim Einfügen hinzufügen (z. B. `depth > 20` ablehnen).
 
 ---
 
@@ -326,10 +326,10 @@ DELETE FROM categories WHERE id = ?
 
 ---
 
-### ATK-12 — Race Condition: hasChildren-Prüfung vor Kind-Einfügung 🚫 BLOCKED
+### ATK-12 — Race-Condition: hasChildren-Prüfung vor Kind-Einfügung 🚫 BLOCKED
 
 **Angriff**: Zwei gleichzeitige Anfragen: Eine prüft `hasChildren()` (gibt false zurück) und fährt mit dem Löschen fort; eine andere erstellt kurz vor der Ausführung des Deletes ein neues Kind.
-**Ergebnis**: BLOCKED — Der FK-Constraint `ON DELETE RESTRICT` auf DB-Ebene verhindert das Löschen, wenn bei der Ausführung des `DELETE` eine Kind-Zeile existiert. Selbst wenn bei der anwendungsseitigen `hasChildren()`-Prüfung eine Race Condition auftritt, ist der DB-Constraint die letzte Schutzlinie.
+**Ergebnis**: BLOCKED — Der FK-Constraint `ON DELETE RESTRICT` auf DB-Ebene verhindert das Löschen, wenn bei der Ausführung des `DELETE` eine Kind-Zeile existiert. Selbst wenn bei der anwendungsseitigen `hasChildren()`-Prüfung eine Race-Condition auftritt, ist der DB-Constraint die letzte Schutzlinie.
 
 ---
 
@@ -348,13 +348,13 @@ DELETE FROM categories WHERE id = ?
 | ATK-09 | Children-Endpunkt mit unbeabsichtigter Subtree-Exposition | ✅ SAFE |
 | ATK-10 | Großes Namensfeld erschöpft Arbeitsspeicher | ✅ SAFE (Size-Limit-Middleware) |
 | ATK-11 | Sequenzielles Subtree-Beschneiden | ✅ SAFE (gültige Operation) |
-| ATK-12 | Race Condition hasChildren + Kind-Einfügung | 🚫 BLOCKED |
+| ATK-12 | Race-Condition hasChildren + Kind-Einfügung | 🚫 BLOCKED |
 
 **8 BLOCKED, 4 SAFE, 0 EXPOSED** — Keine kritischen Befunde. `MAX_DEPTH`-Schutz beim Einfügen für Produktionsumgebungen hinzufügen.
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

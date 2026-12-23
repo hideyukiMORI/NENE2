@@ -154,7 +154,7 @@ private function uid(ServerRequestInterface $req): ?int
 | 区分大小写的优惠码查找 | `"summer50"` 和 `"SUMMER50"` 被视为不同优惠券 |
 | `discount` 未用 `is_int()` 校验 | 接受浮点数 `9.99`；不足一分的小数金额会破坏账本 |
 | 过期/耗尽时返回 422 | 这些是业务状态冲突，而非校验错误——使用 409 |
-| 无 UNIQUE(coupon_id, user_id) | 竞争条件允许同一用户并发兑换两次 |
+| 无 UNIQUE(coupon_id, user_id) | 竞态条件允许同一用户并发兑换两次 |
 | 无 `max_uses` 上限 | 攻击者创建 `max_uses: 999999999` 的优惠券，实现无限折扣 |
 | 跳过用户 ID 的 `strlen > N` 检查 | 非常大的整数字符串在 `(int)` 转换时静默溢出 |
 | `code` 列无索引 | 每次优惠券查找都是全表扫描 |

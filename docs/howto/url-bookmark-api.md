@@ -17,7 +17,7 @@ its position in the comma-separated string.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path          | Description                                     |
 |----------|---------------|-------------------------------------------------|
@@ -181,4 +181,4 @@ Matches links that have BOTH `php` AND `api` in their `tags` column:
 
 - [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — M:N join table with AND/OR tag filtering (for larger datasets)
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — FTS5 full-text search as an alternative to LIKE
-- [`sql-injection-defence.md`](sql-injection-defence.md) — parameterized LIKE patterns and injection defence
+- [`sql-injection-defence.md`](sql-injection-defence.md) — parameterized LIKE patterns and injection defense

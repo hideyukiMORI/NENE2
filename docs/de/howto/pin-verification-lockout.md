@@ -3,7 +3,7 @@
 > **FT-Referenz**: FT252 (`NENE2-FT/pinverifylog`) — PIN-Verifizierung mit Sperrung
 > **ATK**: FT252 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Implementierungsanleitung für Brute-Force-Prävention bei 6-stelligen PINs, Timing-Angriffs-Gegenmaßnahmen und Administrator-Entsperrung.
+Implementierungsleitfaden für Brute-Force-Prävention bei 6-stelligen PINs, Timing-Angriffs-Gegenmaßnahmen und Administrator-Entsperrung.
 Erklärt HMAC-SHA256-Hash-Speicherung, zeitkonstanten Vergleich und Sperrung nach zu vielen Fehlversuchen.
 
 **Sicherheit validiert (FT192)**: VULN-A bis VULN-L alle Pass / ATK-01 bis ATK-12 alle Pass.
@@ -13,7 +13,7 @@ Erklärt HMAC-SHA256-Hash-Speicherung, zeitkonstanten Vergleich und Sperrung nac
 - Administrator erstellt PIN (HMAC-SHA256-Hash-Speicherung — kein Klartext gespeichert)
 - Benutzer verifiziert PIN (Sperrung nach Erreichen der maximalen Fehleranzahl)
 - Administrator hebt die Sperre auf
-- Versuchshistorie wird als Audit-Log aufgezeichnet
+- Versuchsverlauf wird als Audit-Log aufgezeichnet
 
 ## Endpunkte
 
@@ -25,7 +25,7 @@ Erklärt HMAC-SHA256-Hash-Speicherung, zeitkonstanten Vergleich und Sperrung nac
 | `POST` | `/pins/{id}/unlock` | `X-Admin-Key` | Entsperren |
 | `DELETE` | `/pins/{id}` | `X-Admin-Key` | PIN löschen |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS pins (
@@ -51,7 +51,7 @@ Ansatz: `locked_until` als ISO-8601-String speichern und Sperrstatus durch Strin
 
 ## HMAC-SHA256-PIN-Hash
 
-PIN nicht im Klartext speichern, sondern mit HMAC-SHA256 hashen. Das Einmischen eines serverseitigen Geheimnisses (`$hmacSecret`) macht Brute-Force bei einer Kompromittierung der DB schwieriger:
+PIN nicht im Klartext speichern, sondern mit HMAC-SHA256 hashen. Das Einmischen eines serverseitigen Secrets (`$hmacSecret`) macht Brute-Force bei einer Kompromittierung der DB schwieriger:
 
 ```php
 private function hashPin(string $pin): string
@@ -114,7 +114,7 @@ public function verify(int $id, string $pin): string
 
 **Wichtig**: Sperrprüfung vor dem Versuch durchführen. Erfolgt die Prüfung erst nach dem Versuch, könnte der letzte Versuch, der die Sperre auslöst, noch durchkommen.
 
-## Administrator-Key fail-closed (VULN-H / ATK-03)
+## Admin-Schlüssel fail-closed (VULN-H / ATK-03)
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -174,7 +174,7 @@ private function validatePin(mixed $pin): ?string
 }
 ```
 
-## Antwort-Design
+## Response-Design
 
 **Den PIN-Hash niemals in Antworten aufnehmen.** Gilt auch für Administratorantworten:
 
@@ -195,7 +195,7 @@ public function toAdminArray(): array
 }
 ```
 
-## Antwort-Beispiele
+## Beispielantworten
 
 ```json
 // POST /pins (201)
@@ -230,7 +230,7 @@ public function toAdminArray(): array
 |---|---|---|
 | Brute-Force | ATK-01 | `max_attempts`-Limit → `locked_until` 5-Minuten-Sperre |
 | Timing-Angriff (PIN) | ATK-02 / VULN-E | `hash_equals()` zeitkonstanter Vergleich |
-| Administrator-Key-Bypass | ATK-03 / VULN-H | `adminKey = ''` → false (fail-closed) |
+| Admin-Schlüssel-Bypass | ATK-03 / VULN-H | `adminKey = ''` → false (fail-closed) |
 | ID-Enumeration | ATK-04 | Nicht existierende ID gibt 404 zurück (kein Informationsleck) |
 | SQL-Injection (PIN-Wert) | ATK-05 / VULN-B | `ctype_digit` lässt nur Ziffern durch → PDO Prepared Statement |
 | SQL-Injection (ID) | ATK-06 / VULN-B | `ctype_digit + strlen > 18` Schutz → 422 |
@@ -238,17 +238,17 @@ public function toAdminArray(): array
 | Sperrumgehung | ATK-08 | Sperrprüfung vor Versuch, DB-Persistenz |
 | Wiederangriff nach Entsperren | ATK-09 | Nach unlock wird attempts auf 0 zurückgesetzt (normales Verhalten) |
 | Body-Injection | ATK-10 / VULN-I | Nur explizite Felder akzeptiert |
-| Administrator-Key-Timing | ATK-11 | `hash_equals()` zeitkonstanter Vergleich |
+| Admin-Schlüssel-Timing | ATK-11 | `hash_equals()` zeitkonstanter Vergleich |
 | BIDI/Unicode-Label | ATK-12 / VULN-L | `mb_strlen` für Längenprüfung, PDO-Speicherung sicher |
 | ReDoS | VULN-D | `ctype_digit()` O(n), kein Regex |
 | Typverwechslung | VULN-G | `!is_string($pin)` Prüfung |
 | max_attempts-Überlauf | VULN-F | Bereichsprüfung 1–20 |
 | SSRF | VULN-K | Keine externe HTTP-Kommunikation (N/A) |
-| Pfad-Traversal | VULN-C | Keine Dateioperationen (N/A) |
+| Path-Traversal | VULN-C | Keine Dateioperationen (N/A) |
 
 ## Verwandte Anleitungen
 
-- [Account-Sperrung](account-lockout.md) — Fehleranzahl pro Account, 423-Design
+- [Kontosperrung](account-lockout.md) — Fehleranzahl pro Account, 423-Design
 - [OTP-Authentifizierungssystem](otp-authentication.md) — Ähnliches Sperrmuster (nur neuestes OTP gültig)
 - [Webhook-Signaturverifizierung](webhook-signature.md) — `hash_equals()`-Muster
 - [Numerischer Verifizierungscode](numeric-verification-code.md) — Ablauf zum Generieren und Verifizieren 6-stelliger Codes

@@ -1,6 +1,6 @@
-# How-to: Anfrage-Deduplizierung
+# How-to: Request-Deduplizierung
 
-Doppelte Verarbeitung durch wiederholte Netzwerkanfragen oder Doppelklicks mit einem `Idempotency-Key`-Header verhindern. Der Server cacht Antworten pro Key und gibt sie bei nachfolgenden Anfragen mit demselben Key erneut zurück.
+Doppelte Verarbeitung durch wiederholte Netzwerkanfragen oder Doppelklicks mit einem `Idempotency-Key`-Header verhindern. Der Server cacht Antworten pro Schlüssel und gibt sie bei nachfolgenden Anfragen mit demselben Schlüssel erneut zurück.
 
 ## Schema
 
@@ -17,12 +17,12 @@ CREATE TABLE idempotency_keys (
 );
 ```
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| `POST` | `/payments` | Zahlung verarbeiten (Idempotency-Key erforderlich) |
-| `POST` | `/orders` | Bestellung erstellen (Idempotency-Key erforderlich) |
+| `POST` | `/payments` | Zahlung verarbeiten (Idempotenzschlüssel erforderlich) |
+| `POST` | `/orders` | Bestellung erstellen (Idempotenzschlüssel erforderlich) |
 
 ## Handler-Muster
 
@@ -35,7 +35,7 @@ if ($key === '') {
     return $this->json->create(['error' => 'Idempotency-Key-Header ist erforderlich'], 400);
 }
 
-// 2. Gecachte Antwort zurückgeben wenn Key bereits verwendet
+// 2. Gecachte Antwort zurückgeben wenn Schlüssel bereits verwendet
 $cached = $this->repo->find($key);
 if ($cached !== null && $cached['expires_at'] >= $this->now()) {
     $body = json_decode($cached['response_body'], true);
@@ -71,7 +71,7 @@ if (!is_int($rawAmount) && !(is_string($rawAmount) && ctype_digit($rawAmount))) 
 
 ## TTL und Ablauf
 
-Keys laufen nach 24 Stunden (86400 Sekunden) ab. Eine Anfrage, deren Key abgelaufen ist, wird als neu behandelt — derselbe Key kann nach dem Ablauf wiederverwendet werden:
+Schlüssel laufen nach 24 Stunden (86400 Sekunden) ab. Eine Anfrage, deren Schlüssel abgelaufen ist, wird als neu behandelt — derselbe Schlüssel kann nach dem Ablauf wiederverwendet werden:
 
 ```php
 private const int TTL_SECONDS = 86400;
@@ -83,8 +83,8 @@ $expiresAt = (new \DateTimeImmutable($now, new \DateTimeZone('UTC')))
 
 ## Sicherheitseigenschaften
 
-- **SQL-Injection via Key-Header**: parametrisierte Abfragen speichern bösartige Keys als Literale.
+- **SQL-Injection via Schlüssel-Header**: parametrisierte Abfragen speichern bösartige Schlüssel als Literale.
 - **Replay-Flut**: 10 identische Anfragen erstellen genau 1 Datensatz in der Geschäftstabelle.
-- **Key nur aus Leerzeichen**: `trim()` vor der Prüfung auf einen leeren Wert verhindert, dass `"   "` als gültiger Key akzeptiert wird.
+- **Schlüssel nur aus Leerzeichen**: `trim()` vor der Prüfung auf einen leeren Wert verhindert, dass `"   "` als gültiger Schlüssel akzeptiert wird.
 - **Typ-Injection in numerischen Feldern**: die `ctype_digit()`-Prüfung lehnt Strings ab, die nur teilweise numerisch sind.
 - **Keine Preisgabe von Interna**: 400/422-Antworten enthalten nur die `error`- oder `errors`-Felder — keine Pfade, Stack-Traces oder Engine-Details.

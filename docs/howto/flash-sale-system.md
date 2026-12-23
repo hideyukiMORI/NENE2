@@ -27,7 +27,7 @@ This guide walks through building a time-limited, quantity-constrained flash sal
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE flash_sales (

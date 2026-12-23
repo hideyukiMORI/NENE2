@@ -1,8 +1,8 @@
-# How-to: Inhalts-Meldesystem
+# How-to: Content-Meldesystem
 
-> **FT-Referenz**: FT289 (`NENE2-FT/reportlog`) — Inhaltsmeldungen: Gründe per Allowlist (ReportReason-Enum), `UNIQUE(reporter_id, article_id)` mit idempotentem 200 bei Duplikat, pending→resolved/dismissed-Zustandsmaschine, Auflisten/Erledigen/Abweisen nur für Moderatoren, `CHECK`-Constraints auf DB-Ebene, 32 Tests / 58 Assertions PASS.
+> **FT-Referenz**: FT289 (`NENE2-FT/reportlog`) — Content-Meldungen: Gründe per Allowlist (ReportReason-Enum), `UNIQUE(reporter_id, article_id)` mit idempotentem 200 bei Duplikat, pending→resolved/dismissed-Zustandsautomat, Auflisten/Erledigen/Abweisen nur für Moderatoren, `CHECK`-Constraints auf DB-Ebene, 32 Tests / 58 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Inhalts-Meldesystem aufgebaut wird, bei dem Benutzer Inhalte melden und Moderatoren Meldungen prüfen und erledigen.
+Diese Anleitung zeigt, wie ein Content-Meldesystem aufgebaut wird, bei dem Benutzer Inhalte melden und Moderatoren Meldungen prüfen und erledigen.
 
 ## Schema
 
@@ -86,7 +86,7 @@ return $this->responseFactory->create($this->formatReport(...), 201);
 
 `UNIQUE(reporter_id, article_id)` sichert dies auf DB-Ebene ab. Die Anwendung prüft zuerst, um eine benutzerfreundliche Antwort zurückzugeben, aber der UNIQUE-Constraint ist das Sicherheitsnetz.
 
-## Status-Lebenszyklus
+## Zustandsautomat
 
 ```
 pending ──→ resolved (Moderator-Aktion)
@@ -140,12 +140,12 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|
 | Beliebigen Freitext als Grund akzeptieren | Tippfehler, Injection, unendliche Kategorien; Enum-Allowlist verwenden |
-| Kein `UNIQUE(reporter_id, article_id)` | Derselbe Benutzer reicht Dutzende Meldungen für denselben Artikel ein; aufgeblähte Warteschlange |
+| Kein `UNIQUE(reporter_id, article_id)` | Derselbe Benutzer reicht Dutzende Meldungen für denselben Artikel ein; aufgeblähte Queue |
 | 409 bei doppelter Meldung zurückgeben | Verletzt die retry-sichere Idempotenz; ein Duplikat sollte 200 mit der vorhandenen Meldung liefern, keinen Fehler |
 | Übergang von resolved/dismissed erlauben | Erledigte Meldung wird erneut geöffnet; Prüfpfad wird unzuverlässig |
 | Keine Moderator-Rollenprüfung beim Auflisten/Erledigen | Beliebiger Benutzer liest alle Meldungen; Datenschutzverletzung + Umgehung des Prüfpfads |

@@ -1,19 +1,19 @@
 # ハウツー: 通知受信トレイ API
 
-> **FT リファレンス**: FT271 (`NENE2-FT/notificationlog`) — 通知受信トレイ: タイプ許可リスト付き通知作成、ユーザーごとの IDOR 保護（403 ではなく 404）、管理者フェイルクローズドパターン、一括既読、is_read べき等性、PDO::PARAM_INT バインディングによるページネーションクランプ、31 テスト / 98 アサーション PASS。
+> **FT リファレンス**: FT271 (`NENE2-FT/notificationlog`) — 通知受信トレイ: タイプ許可リスト付き通知作成、ユーザーごとの IDOR 防止（403 ではなく 404）、管理者フェイルクローズパターン、一括既読、is_read 冪等性、PDO::PARAM_INT バインディングによるページネーションクランプ、31 テスト / 98 アサーション PASS。
 >
 > FT222 (`NENE2-FT/notificationlog`) でも同じパターンの VULN アセスメントが検証済みです。
 
-このガイドでは NENE2 を使ってタイプ許可リスト付きの通知、ユーザーごとの IDOR 保護、一括既読機能を持つ通知受信トレイシステムの構築方法を解説します。
+このガイドでは NENE2 を使ってタイプ許可リスト付きの通知、ユーザーごとの IDOR 防止、一括既読機能を持つ通知受信トレイシステムの構築方法を解説します。
 
 ## 機能
 
 - 管理者のみの通知作成とタイプ許可リスト
-- ユーザーごとの IDOR 保護: ユーザーは自分の通知のみ閲覧可能（未認可アクセスには 404）
-- オーナーシップ検証付きの単一および一括既読
+- ユーザーごとの IDOR 防止: ユーザーは自分の通知のみ閲覧可能（未認可アクセスには 404）
+- 所有権検証付きの単一および一括既読
 - 一覧取得ごとに未読件数を返す
 - オプションの未読のみフィルターとページネーション
-- フェイルクローズドの管理者チェック（キーが未設定なら管理者アクセスを一切許可しない）
+- フェイルクローズの管理者チェック（キーが未設定なら管理者アクセスを一切許可しない）
 
 ## スキーマ
 
@@ -67,7 +67,7 @@ if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
 }
 ```
 
-## IDOR 保護
+## IDOR 防止
 
 ユーザーは自分の通知のみ閲覧できます。未認可アクセスにはユーザー ID 列挙を防ぐために 404（403 ではなく）を返します:
 
@@ -82,7 +82,7 @@ private function isSelfOrAdmin(ServerRequestInterface $req, int $ownerId): bool
 }
 ```
 
-既読にする処理でも、実行前にオーナーシップを検証します:
+既読にする処理でも、実行前に所有権を検証します:
 
 ```php
 // POST /notifications/{id}/read ハンドラー
@@ -90,19 +90,19 @@ $notification = $this->repo->findById($id);
 if ($notification === null) {
     return $this->problem(404, 'not-found', 'Notification not found.');
 }
-// IDOR: オーナーまたは管理者のみ既読にできる
+// IDOR: 所有者または管理者のみ既読にできる
 if (!$this->isSelfOrAdmin($req, (int) $notification['user_id'])) {
     return $this->problem(404, 'not-found', 'Notification not found.');
 }
 ```
 
-## 管理者フェイルクローズド
+## 管理者フェイルクローズ
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
 {
     if ($this->adminKey === '') {
-        return false;   // フェイルクローズド: キーが設定されていない場合は管理者なし
+        return false;   // フェイルクローズ: キーが設定されていない場合は管理者なし
     }
     $key = $req->getHeaderLine('X-Admin-Key');
     return $key !== '' && hash_equals($this->adminKey, $key);
@@ -127,7 +127,7 @@ $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
 $stmt->bindValue(':off', $offset, PDO::PARAM_INT);
 ```
 
-## 既読マークのべき等性
+## 既読マークの冪等性
 
 ```php
 /** @return 'ok'|'not_found'|'already_read' */
@@ -150,21 +150,21 @@ public function markAsRead(int $id): string
 |---------|------|
 | **タイプ許可リスト** | `in_array($type, ALLOWED_TYPES, true)` — 厳密な一致 |
 | **IDOR → 404** | ユーザー/通知の存在を隠すために 404（403 ではなく）を返す |
-| **オーナーシップ検証** | 通知を取得し、既読前に `user_id` を確認する |
-| **管理者フェイルクローズド** | `if ($this->adminKey === '') return false;` |
+| **所有権検証** | 通知を取得し、既読前に `user_id` を確認する |
+| **管理者フェイルクローズ** | `if ($this->adminKey === '') return false;` |
 | **`ctype_digit()`** | パスパラメーター ID バリデーション — ReDoS セーフ |
 | **ページネーションクランプ** | `max(1, min(100, $limit))` + `PDO::PARAM_INT` バインディング |
 | **`is_int()` + `> 0`** | 厳密な user_id チェック — float、文字列、負の値を拒否 |
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|
 | 自由形式の `type` 文字列を受け入れる | 未バリデーションのタイプが受信トレイを汚染する。意味のあるカテゴリでフィルタリングできなくなる |
 | 未認可の通知アクセスに 403 を返す | 通知またはユーザーが存在するかどうかを明かす — IDOR 情報漏洩 |
-| 既読化処理で「存在しない」と「オーナーではない」に異なるレスポンスを返す | 通知が存在し、誰かのものであることを攻撃者に知られる                                         |
+| 既読化処理で「存在しない」と「所有者ではない」に異なるレスポンスを返す | 通知が存在し、誰かのものであることを攻撃者に知られる                                         |
 | 空の `adminKey` を「管理者として許可」とみなす | フェイルオープン。キーが設定されていない場合、どのリクエストも管理者になる |
 | クエリ文字列からの生の `limit` を信頼する | `limit=999999` のリクエストがフルテーブルスキャンを引き起こす |
 | LIMIT/OFFSET に文字列補間を使う | 未バリデーションの入力で `"LIMIT {$limit}"` が SQL インジェクションを可能にする |

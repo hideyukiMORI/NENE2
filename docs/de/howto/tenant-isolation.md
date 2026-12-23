@@ -1,15 +1,15 @@
-# Anleitung: Mandantenisolierung & mandantenübergreifende IDOR-Prävention
+# How-to: Mandantentrennung & mandantenübergreifende IDOR-Prävention
 
 **FT179 — isolationlog**
 
-Diese Anleitung zeigt, wie sich mandantenübergreifende Datenlecks in Multi-Mandanten-APIs verhindern lassen —
-mit mandantenbezogenen SQL-Abfragen, header-basierter Identität und Schutz vor Body-Injektion.
+Diese Anleitung zeigt, wie sich mandantenübergreifende Datenlecks in mandantenfähigen APIs verhindern lassen —
+mit mandantenbezogenen SQL-Abfragen, headerbasierter Identität und Schutz vor Body-Injection.
 
 ---
 
 ## Die Bedrohung: Mandantenübergreifendes IDOR
 
-In einem Multi-Mandanten-System gehört jede Ressource zu einem Mandanten.
+In einem mandantenfähigen System gehört jede Ressource zu einem Mandanten.
 Ein Angreifer, der ein Mandantenkonto kontrolliert, probiert IDs anderer Mandanten durch:
 
 ```
@@ -22,7 +22,7 @@ eine **Insecure Direct Object Reference (IDOR)** an der Mandantengrenze.
 
 ---
 
-## Das Isolierungsmuster
+## Das Isolationsmuster
 
 ### 1. Alle Lesevorgänge auf SQL-Ebene auf den Mandanten beschränken
 
@@ -42,7 +42,7 @@ Der Angreifer erfährt nichts über Notiz 42 — nicht einmal, ob sie existiert.
 ### 2. Listen-Abfragen sind immer auf den Mandanten beschränkt
 
 ```php
-// ❌ FALSCH — könnte mit ?tenant_id=... Injektion ergänzt werden
+// ❌ FALSCH — könnte mit ?tenant_id=... Injection ergänzt werden
 'SELECT * FROM notes ORDER BY id DESC LIMIT ?'
 
 // ✅ KORREKT — WHERE tenant_id = ? ist nie optional
@@ -59,7 +59,7 @@ DELETE FROM notes WHERE id = ? AND tenant_id = ?
 
 ---
 
-## Header-basierte Mandantenidentität
+## Headerbasierte Mandantenidentität
 
 `X-Tenant-Id` + `X-User-Id`-Header für mandantenbezogene Endpunkte verwenden.
 Beide mit `V::userId()` validieren (ctype_digit + Überlaufschutz + > 0):
@@ -84,7 +84,7 @@ private function resolveTenantUser(ServerRequestInterface $request): array
 
 ---
 
-## Body-Injektions-Prävention
+## Body-Injection-Prävention
 
 Angreifer können `tenant_id` im POST-Body mitschicken und so versuchen, eine
 Ressource einem anderen Mandanten zuzuweisen:

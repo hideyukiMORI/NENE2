@@ -8,7 +8,7 @@
 
 ---
 
-## スキーマ設計
+## スキーマ
 
 ```sql
 CREATE TABLE IF NOT EXISTS rate_events (
@@ -26,11 +26,11 @@ CREATE INDEX IF NOT EXISTS idx_rate_events_user_endpoint
 
 ---
 
-## ルートテーブル
+## エンドポイント
 
 | メソッド | パス | 認証 | 説明 |
 |--------|------|------|------|
-| `POST` | `/rate/check` | ユーザー | リクエストを記録する; 制限超過時は 429 を返す |
+| `POST` | `/rate/check` | ユーザー | リクエストを記録する。制限超過時は 429 を返す |
 | `GET` | `/rate/status` | ユーザー | ユーザー/エンドポイントの現在の使用状況 |
 | `DELETE` | `/rate/reset/{userId}` | 管理者 | ユーザーのカウンターをリセットする |
 
@@ -96,7 +96,7 @@ $raw    = $params['userId'] ?? '';
 
 ---
 
-## バリデーション
+## バリデーションルール
 
 - `endpoint`: 空でない文字列、最大 128 文字
 - `X-User-Id`: `ctype_digit()` + 正の整数
@@ -123,7 +123,7 @@ $raw    = $params['userId'] ?? '';
 
 ---
 
-## カバーされた ATK 攻撃パターン
+## カバーする ATK パターン
 
 | ATK | パターン | 防御 |
 |-----|---------|------|

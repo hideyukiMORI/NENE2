@@ -349,7 +349,7 @@ Adapter test classes extend the project's database test case (see `docs/developm
 - Service locator calls inside use cases or domain objects.
 - Business logic inside middleware or router callbacks.
 
-## Related Work
+## Related
 
 - Coding standards: `docs/development/coding-standards.md`
 - Request validation policy: `docs/development/request-validation.md`

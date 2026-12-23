@@ -1,8 +1,8 @@
-# Anleitung: Upvote-/Downvote-API
+# How-to: Upvote-/Downvote-API
 
 > **FT-Referenz**: FT347 (`NENE2-FT/votelog`) — Upvote/Downvote pro Benutzer mit Toggle-Off (zweimal dieselbe Richtung entfernt die Stimme), Richtungswechsel (up→down, atomar), Score-Aggregation (Upvotes − Downvotes), UNIQUE(user_id, item_id)-Constraint, 15 Tests PASS.
 
-Diese Anleitung zeigt, wie ein Abstimmungssystem im Stil von Reddit/Stack Overflow implementiert wird: Jeder Benutzer kann eine Stimme pro Element abgeben, sie durch erneute Abstimmung in derselben Richtung zurücknehmen oder die Richtung ändern.
+Diese Anleitung zeigt, wie ein Abstimmungssystem im Stil von Reddit/Stack-Overflow implementiert wird: Jeder Benutzer kann eine Stimme pro Element abgeben, sie durch erneute Abstimmung in derselben Richtung zurücknehmen oder die Richtung ändern.
 
 ## Schema
 
@@ -221,10 +221,10 @@ GET /items/1/score
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Kein `UNIQUE(user_id, item_id)` | Benutzer können mehrmals abstimmen und Scores aufblähen |
-| `INSERT OR REPLACE` für Richtungswechsel | Generiert neue Werte für `id` und `created_at`; Abstimmungshistorie geht verloren; Prüfpfade werden unterbrochen |
+| `INSERT OR REPLACE` für Richtungswechsel | Generiert neue Werte für `id` und `created_at`; Abstimmungsverlauf geht verloren; Prüfpfade werden unterbrochen |
 | 409 bei Toggle-Off zurückgeben | Toggle-Off ist erwartetes Verhalten, kein Fehler; neuen (null) Stimm-Status zurückgeben |
 | Score in Anwendung durch Laden aller Stimmen berechnen | O(N) pro Anfrage; SQL-Aggregation mit einzelner Abfrage verwenden |
 | `direction: null` im Body zum Entfernen der Stimme erlauben | Mehrdeutig; Toggle-Muster (gleiche Richtung zweimal) oder separaten DELETE-Endpunkt verwenden |

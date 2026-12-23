@@ -1,6 +1,6 @@
-# Anleitung: Mandantenisolierung & IDOR-Prävention
+# How-to: Mandantentrennung & IDOR-Prävention
 
-> **FT-Referenz**: FT318 (`NENE2-FT/isolationlog`) — Multi-Mandanten-Datenisolierung, mandantenübergreifende IDOR-Prävention, Absicherung der Header gegen Typverwechslung, Schutz vor tenant_id-Injektion über den Body, 34 Tests / 133 Assertions PASS.
+> **FT-Referenz**: FT318 (`NENE2-FT/isolationlog`) — Mandantentrennung, mandantenübergreifende IDOR-Prävention, Absicherung der Header gegen Typverwechslung, Schutz vor tenant_id-Injection über den Body, 34 Tests / 133 Assertions PASS.
 
 Diese Anleitung zeigt, wie eine strikte Datenisolierung auf Mandantenebene durchgesetzt wird, sodass kein Mandant die Daten eines anderen lesen, ändern oder aufzählen kann — selbst wenn er Header oder Request-Bodys manipuliert.
 
@@ -103,7 +103,7 @@ GET  /notes/5  X-Tenant-Id: 1  → 200   ✅
 
 Alle Abfragen enthalten `WHERE tenant_id = $tenantId`. Eine fehlende Zeile gibt 404 zurück — **nicht 403** — um zu verhindern, dass sich vorhandene Ressourcen enumerieren lassen.
 
-### Listen-Isolierung
+### Listen-Isolation
 
 ```php
 // T1 hat 2 Notizen, T2 hat 1 Notiz
@@ -139,11 +139,11 @@ POST /notes  X-Tenant-Id: 9999  X-User-Id: 1
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Der `tenant_id` aus dem Request-Body vertrauen | Angreifer weist Notizen einem beliebigen Mandanten zu |
 | 403 statt 404 bei IDOR zurückgeben | 403 enthüllt, dass die Ressource existiert; 404 verhindert Enumeration |
-| Header direkt casten: `(int) $header` ohne ctype_digit | `-1`, `+1`, `1.5` und Überlaufwerte ergeben allesamt unerwartete Integer |
+| Header direkt casten: `(int) $header` ohne ctype_digit | `-1`, `+1`, `1.5` und Überlauf-Werte ergeben allesamt unerwartete Integer |
 | Kein `WHERE tenant_id = ?` in Listen-Abfragen | Vollständiges mandantenübergreifendes Datenleck |
 | Admin-Schlüssel in Antworten an Clients aufnehmen | Der Admin-Schlüssel muss auf dem Server bleiben |
 | `X-Tenant-Id: 0` erlauben | 0 ist oft ein Standardwert oder steht für „nicht gesetzt“; nur positive Integer akzeptieren |

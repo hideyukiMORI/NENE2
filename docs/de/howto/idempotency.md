@@ -1,20 +1,20 @@
-# How-to: Idempotency-Key-Muster
+# How-to: Idempotenzschlüssel-Muster
 
-> **FT-Referenz**: FT276 (`NENE2-FT/csrflog`) — Idempotency-Key-Header für zustandsändernde Anfragen: UNIQUE-DB-Constraint, Replay gibt ursprüngliches Ergebnis zurück (200), Body-Änderungen beim Replay werden ignoriert, Race Condition durch Abfangen der DatabaseConstraintException behandelt, 15 Tests / 30 Assertions PASS.
+> **FT-Referenz**: FT276 (`NENE2-FT/csrflog`) — Idempotency-Key-Header für zustandsändernde Anfragen: UNIQUE-DB-Constraint, Replay gibt ursprüngliches Ergebnis zurück (200), Body-Änderungen beim Replay werden ignoriert, Race-Condition durch Abfangen der DatabaseConstraintException behandelt, 15 Tests / 30 Assertions PASS.
 >
 > **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments enthalten.
 
 Verhindern, dass Wiederholungsversuche nach Netzwerkfehlern doppelte Bestellungen oder andere Ressourcen erzeugen, indem Clients bei jeder zustandsändernden Anfrage einen `Idempotency-Key`-Header mitschicken müssen.
 
-## Warum es wichtig ist
+## Warum das wichtig ist
 
 Wenn ein Client `POST /orders` sendet und die Netzwerkverbindung abbricht, bevor die Antwort eintrifft, wird er es in der Regel erneut versuchen. Ohne Idempotenz erstellt dieser Wiederholungsversuch eine zweite Bestellung. Mit einem `Idempotency-Key` kann der Server den Wiederholungsversuch erkennen und stattdessen das ursprüngliche Ergebnis zurückgeben.
 
 Stripe und viele andere Produktions-APIs verwenden genau dieses Muster.
 
-## Datenbankschema
+## Schema
 
-Der Idempotency-Key-Spalte einen `UNIQUE`-Constraint hinzufügen. Dieser einzelne Constraint behandelt die unten beschriebene Race Condition.
+Der Idempotenzschlüssel-Spalte einen `UNIQUE`-Constraint hinzufügen. Dieser einzelne Constraint behandelt die unten beschriebene Race-Condition.
 
 ```sql
 CREATE TABLE orders (
@@ -52,12 +52,12 @@ if ($existing !== null) {
 $body = json_decode((string) $request->getBody(), true);
 // ... Felder validieren ...
 
-// 4. Erstellen — UNIQUE-Constraint behandelt die Race Condition
+// 4. Erstellen — UNIQUE-Constraint behandelt die Race-Condition
 try {
     $order = $repo->create($key, $item, $quantity, $totalPrice);
     return $json->create($order->toArray(), 201);
 } catch (DatabaseConstraintException) {
-    // Eine andere Anfrage mit demselben Key hat das Rennen gewonnen — deren Ergebnis zurückgeben
+    // Eine andere Anfrage mit demselben Schlüssel hat das Rennen gewonnen — deren Ergebnis zurückgeben
     $existing = $repo->findByIdempotencyKey($key);
     if ($existing !== null) {
         return $json->create($existing->toArray(), 200);
@@ -80,7 +80,7 @@ public function findByIdempotencyKey(string $key): ?Order
 
 public function create(string $key, string $item, int $quantity, float $totalPrice): Order
 {
-    // Wirft DatabaseConstraintException bei UNIQUE-Verletzung (Race Condition)
+    // Wirft DatabaseConstraintException bei UNIQUE-Verletzung (Race-Condition)
     $this->executor->insert(
         'INSERT INTO orders (idempotency_key, item, quantity, total_price, created_at) VALUES (?, ?, ?, ?, ?)',
         [$key, $item, $quantity, $totalPrice, (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM)],
@@ -89,7 +89,7 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 }
 ```
 
-## Wichtige Designentscheidungen
+## Designentscheidungen
 
 ### Replay gibt 200 zurück, nicht 201
 
@@ -97,7 +97,7 @@ Die zweite Anfrage ist ein Replay, keine Erstellung. `200 OK` teilt dem Client m
 
 ### Replay ignoriert den Body
 
-Wenn der Client denselben `Idempotency-Key` mit einem anderen Body sendet, wird das **ursprüngliche** Ergebnis zurückgegeben. Der Server behandelt einen übereinstimmenden Key als Beweis dafür, dass die Anfrage bereits verarbeitet wurde, unabhängig davon, was im Body steht.
+Wenn der Client denselben `Idempotency-Key` mit einem anderen Body sendet, wird das **ursprüngliche** Ergebnis zurückgegeben. Der Server behandelt einen übereinstimmenden Schlüssel als Beweis dafür, dass die Anfrage bereits verarbeitet wurde, unabhängig davon, was im Body steht.
 
 ```
 POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 1, price: 9.99}
@@ -107,15 +107,15 @@ POST /orders  Idempotency-Key: uuid-abc  body: {quantity: 99, price: 0.01}
 → 200 OK  {id: 1, quantity: 1}   ← ursprüngliche Bestellung, Body ignoriert
 ```
 
-Das ist beabsichtigt. Wenn der Client eine wirklich andere Ressource erstellen möchte, muss er einen neuen Key verwenden.
+Das ist beabsichtigt. Wenn der Client eine wirklich andere Ressource erstellen möchte, muss er einen neuen Schlüssel verwenden.
 
 ### UNIQUE-Constraint als Race-Condition-Schutz
 
-Zwei gleichzeitige Anfragen mit demselben Key konkurrieren. Der `UNIQUE`-Constraint der DB stellt sicher, dass nur ein INSERT erfolgreich ist. Der Verlierer fängt `DatabaseConstraintException` ab und ruft die Zeile des Gewinners ab.
+Zwei gleichzeitige Anfragen mit demselben Schlüssel konkurrieren. Der `UNIQUE`-Constraint der DB stellt sicher, dass nur ein INSERT erfolgreich ist. Der Verlierer fängt `DatabaseConstraintException` ab und ruft die Zeile des Gewinners ab.
 
-## Was Clients als Key verwenden sollten
+## Was Clients als Schlüssel verwenden sollten
 
-UUID v4 ist die gebräuchlichste Wahl. Der Client generiert den Key vor dem Senden der Anfrage und speichert ihn lokal, damit er die Anfrage bei Bedarf mit demselben Key wiederholen kann.
+UUID v4 ist die gebräuchlichste Wahl. Der Client generiert den Schlüssel vor dem Senden der Anfrage und speichert ihn lokal, damit er die Anfrage bei Bedarf mit demselben Schlüssel wiederholen kann.
 
 ```js
 // Client-seitig (JavaScript)
@@ -138,14 +138,14 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ## ATK-Bewertung — Cracker-Mindset-Angriffstest
 
-### ATK-01 — Idempotency-Key weglassen, um Duplikatprüfung zu umgehen 🚫 BLOCKED
+### ATK-01 — Idempotenzschlüssel weglassen, um Duplikatprüfung zu umgehen 🚫 BLOCKED
 
 **Angriff**: `POST /orders` ohne den `Idempotency-Key`-Header senden.
 **Ergebnis**: BLOCKED — `trim($request->getHeaderLine('Idempotency-Key')) === ''` → 422 mit dem Problem Detail `missing-idempotency-key`. Es wird keine Bestellung erstellt.
 
 ---
 
-### ATK-02 — Leeren Idempotency-Key senden 🚫 BLOCKED
+### ATK-02 — Leeren Idempotenzschlüssel senden 🚫 BLOCKED
 
 **Angriff**: `Idempotency-Key: ` (nur Leerzeichen) senden.
 **Ergebnis**: BLOCKED — `trim()` reduziert Strings, die nur aus Leerzeichen bestehen, auf `''` → derselbe 422-Fehler wie bei ATK-01.
@@ -154,19 +154,19 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ### ATK-03 — Replay mit geändertem Body, um Bestellungsinhalt zu ändern 🚫 BLOCKED
 
-**Angriff**: `POST /orders` mit Key `uuid-abc` und `{quantity: 1}` senden. Beim Replay denselben Key mit `{quantity: 99}` verwenden.
+**Angriff**: `POST /orders` mit Schlüssel `uuid-abc` und `{quantity: 1}` senden. Beim Replay denselben Schlüssel mit `{quantity: 99}` verwenden.
 **Ergebnis**: BLOCKED — der Server findet die vorhandene Zeile über `idempotency_key` und gibt sie sofort zurück, bevor der Body gelesen wird. Der neue Body wird nie verarbeitet.
 
 ---
 
-### ATK-04 — Zwei Bestellungen mit unterschiedlichen Keys erstellen ✅ SAFE (beabsichtigt)
+### ATK-04 — Zwei Bestellungen mit unterschiedlichen Schlüsseln erstellen ✅ SAFE (beabsichtigt)
 
 **Angriff**: Zwei verschiedene `Idempotency-Key`-Werte verwenden, um legitim zwei Bestellungen zu erstellen.
-**Ergebnis**: SAFE (by design) — verschiedene Keys sind verschiedene Anfragen. Beide Bestellungen werden erstellt. Dies ist das beabsichtigte Verhalten: Idempotenz gilt pro Key, nicht pro Body.
+**Ergebnis**: SAFE (by design) — verschiedene Schlüssel sind verschiedene Anfragen. Beide Bestellungen werden erstellt. Dies ist das beabsichtigte Verhalten: Idempotenz gilt pro Schlüssel, nicht pro Body.
 
 ---
 
-### ATK-05 — Race Condition: zwei gleichzeitige Anfragen mit demselben Key 🚫 BLOCKED
+### ATK-05 — Race-Condition: zwei gleichzeitige Anfragen mit demselben Schlüssel 🚫 BLOCKED
 
 **Angriff**: Zwei identische Anfragen gleichzeitig senden, bevor eine davon abgeschlossen ist.
 **Ergebnis**: BLOCKED — beide Anfragen passieren die `findByIdempotencyKey`-Prüfung (noch keine vorhandene Zeile), aber nur ein INSERT gelingt. Der Verlierer fängt `DatabaseConstraintException` ab, ruft die Zeile des Gewinners ab und gibt sie mit 200 zurück. Der UNIQUE-Constraint ist der Race-Schutz.
@@ -175,7 +175,7 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ### ATK-06 — Injection einer negativen Menge 🚫 BLOCKED
 
-**Angriff**: `{item: "widget", quantity: -1, price: 9.99}` mit einem gültigen Key senden.
+**Angriff**: `{item: "widget", quantity: -1, price: 9.99}` mit einem gültigen Schlüssel senden.
 **Ergebnis**: BLOCKED — `if ($quantity <= 0)` → 422 Validierungsfehler. Es wird keine Bestellung erstellt.
 
 ---
@@ -215,10 +215,10 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 ---
 
-### ATK-12 — SQL-Injection über Idempotency-Key 🚫 BLOCKED
+### ATK-12 — SQL-Injection über Idempotenzschlüssel 🚫 BLOCKED
 
 **Angriff**: `Idempotency-Key: '; DROP TABLE orders; --` senden.
-**Ergebnis**: BLOCKED — der Key wird nur in parametrisierten Abfragen verwendet (`WHERE idempotency_key = ?`). SQL-Injection über den Header-Wert ist nicht möglich.
+**Ergebnis**: BLOCKED — der Schlüssel wird nur in parametrisierten Abfragen verwendet (`WHERE idempotency_key = ?`). SQL-Injection über den Header-Wert ist nicht möglich.
 
 ---
 
@@ -226,18 +226,18 @@ PSR-7-Header-Namen sind case-insensitive. `getHeaderLine('Idempotency-Key')`, `g
 
 | ID | Angriff | Ergebnis |
 |----|---------|----------|
-| ATK-01 | Fehlender Idempotency-Key | 🚫 BLOCKED |
-| ATK-02 | Leerer oder nur aus Leerzeichen bestehender Key | 🚫 BLOCKED |
+| ATK-01 | Fehlender Idempotenzschlüssel | 🚫 BLOCKED |
+| ATK-02 | Leerer oder nur aus Leerzeichen bestehender Schlüssel | 🚫 BLOCKED |
 | ATK-03 | Replay mit geändertem Body | 🚫 BLOCKED |
-| ATK-04 | Verschiedene Keys = verschiedene Bestellungen | ✅ SAFE (beabsichtigt) |
-| ATK-05 | Race Condition bei gleichem Key | 🚫 BLOCKED |
+| ATK-04 | Verschiedene Schlüssel = verschiedene Bestellungen | ✅ SAFE (beabsichtigt) |
+| ATK-05 | Race-Condition bei gleichem Schlüssel | 🚫 BLOCKED |
 | ATK-06 | Negative Menge | 🚫 BLOCKED |
 | ATK-07 | Menge 0 | 🚫 BLOCKED |
 | ATK-08 | Fehlende Body-Felder | 🚫 BLOCKED |
 | ATK-09 | CSRF über ursprungsübergreifenden POST | 🚫 BLOCKED |
 | ATK-10 | Negativer Preis | 🚫 BLOCKED |
 | ATK-11 | Typumwandlung der Menge (Float/String) | 🚫 BLOCKED |
-| ATK-12 | SQL-Injection über Key-Header | 🚫 BLOCKED |
+| ATK-12 | SQL-Injection über Schlüssel-Header | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
-Das Idempotency-Key-Muster, parametrisierte Abfragen und strenge `is_int()`-Validierung verhindern alle getesteten Angriffsvektoren.
+Das Idempotenzschlüssel-Muster, parametrisierte Abfragen und strenge `is_int()`-Validierung verhindern alle getesteten Angriffsvektoren.

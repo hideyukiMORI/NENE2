@@ -136,7 +136,7 @@ private function validate(string $key, string $value): ?string
 |---|---|
 | Accepter n'importe quelle chaîne pour `theme` | L'UI plante lors du rendu d'un thème inconnu ; valider par rapport à l'enum |
 | Stocker les valeurs par défaut en DB | Chaque nouvel utilisateur nécessite une insertion en base pour chaque valeur par défaut ; utiliser des valeurs par défaut définies dans le code |
-| Retourner un tableau vide quand aucune préférence n'est stockée | Le client doit gérer le cas "non défini" ; retourner toutes les clés avec les valeurs par défaut |
+| Retourner un tableau vide quand aucune préférence n'est stockée | Le client doit gérer le cas « non défini » ; retourner toutes les clés avec les valeurs par défaut |
 | Omettre le flag `is_default` | Le client ne peut pas distinguer le choix de l'utilisateur de la valeur par défaut du système |
 | Autoriser le changement des préférences d'autres utilisateurs | Violation de la vie privée ; la vérification du propriétaire est obligatoire |
 | Accepter `"yes"/"no"` pour la préférence booléenne | Incohérent ; normaliser en chaînes `"true"/"false"` |

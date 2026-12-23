@@ -22,7 +22,7 @@ NENE2 は標準の 2 段構えの解決策を同梱しています（ADR 0019 �
 
 ---
 
-## 既定パイプラインで有効化する
+## デフォルトパイプラインで有効化する
 
 `RuntimeApplicationFactory` の opt-in フラグ 1 つです:
 
@@ -31,12 +31,12 @@ $app = (new RuntimeApplicationFactory(
     $psr17, $psr17,
     routeRegistrars: [/* ... */],
     authMiddleware:  $bearerMiddleware,
-    enableAuthorizationHeaderFallback: true, // 既定は off
+    enableAuthorizationHeaderFallback: true, // デフォルトは off
 ))->create();
 ```
 
 有効化すると、フォールバックは認証ステージの先頭 — マシン API キーチェックの前、
-注入された認証ミドルウェアの前 — で実行されるため、資格情報を読むすべての
+注入された認証ミドルウェアの前 — で実行されるため、認証情報を読むすべての
 ミドルウェアが復元済みのヘッダーを参照します。HTTP メソッドにもパスにも依存しません。
 
 フロントエンドと API が**別オリジン**にある場合は、ブラウザのプリフライトもミラーヘッダーを
@@ -51,7 +51,7 @@ factory に渡している `allowedOrigins` だけで CORS 設定は完了です
 
 ```php
 $stack = [
-    // ... request id、ロギング、セキュリティヘッダー、CORS、エラーハンドリング ...
+    // ... request id、ロギング、セキュリティヘッダー、CORS、エラー処理 ...
     new AuthorizationHeaderFallbackMiddleware(),
     $bearerMiddleware,
 ];
@@ -67,12 +67,12 @@ $request = AuthorizationHeaderFallbackMiddleware::apply($request);
 
 ## 有効化してはいけないケース
 
-フォールバックを有効化すると、`X-Authorization` は `Authorization` と資格情報として
+フォールバックを有効化すると、`X-Authorization` は `Authorization` と認証情報として
 等価になります。ヘッダーが*偶発的に*剥がされるホストではまさに正解ですが、上流が
 *意図的に*剥がしている構成ではまさに誤りです:
 
 - ゲートウェイ自身が認証を行い、信頼済みの ID 情報を後段へ渡す構成。
-- 信頼できないクライアントからの資格情報を WAF がフィルタする構成。
+- 信頼できないクライアントからの認証情報を WAF がフィルターする構成。
 
 こうした構成ではミラーが、クライアント側で制御できるバイパス手段になってしまいます。フラグを off のまま
 にするか、上流で `X-Authorization` も併せて剥がしてください。
@@ -80,7 +80,7 @@ $request = AuthorizationHeaderFallbackMiddleware::apply($request);
 また、アクセスログや中間プロキシでは `X-Authorization` を `Authorization` と同じ
 機密度で扱ってください。
 
-## 補足
+## 注意事項
 
 - ヘッダー名は**固定**です（`AuthorizationHeaderFallbackMiddleware::FALLBACK_HEADER`、
   `X-Authorization`）。フロントエンドクライアントとの間でフリート全体が共有する取り決めであり、

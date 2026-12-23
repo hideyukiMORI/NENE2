@@ -35,9 +35,9 @@ CREATE TABLE used_totp_steps (
 
 ---
 
-## 端点设计
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | POST | `/users/{id}/totp/setup` | 生成 TOTP 密钥（返回后注册到 Authenticator 应用） |
 | POST | `/users/{id}/totp/enable` | 校验验证码并启用 2FA |
@@ -125,7 +125,7 @@ class TotpGenerator
 
 ---
 
-## 设计要点
+## 设计说明
 
 ### 重放攻击防护
 
@@ -203,16 +203,16 @@ otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&d
 | D | 非法禁用 2FA | DELETE 也需要有效的验证码 |
 | E | 非法启用 2FA | enable 必须校验验证码 |
 | F | 旧密钥被利用 | 重新设置时删除旧密钥和已使用的时间步 |
-| G | IDOR | 验证码使用每个用户独立的 secret 进行校验 |
-| H | 密钥泄露 | verify/enable 响应中不包含 secret |
-| I | 格式错误的验证码 | 不匹配 → 401（格式验证可选） |
-| J | 空验证码 | required 验证返回 422 |
+| G | IDOR | 验证码使用每个用户独立的密钥进行校验 |
+| H | 密钥泄露 | verify/enable 响应中不包含密钥 |
+| I | 格式错误的验证码 | 不匹配 → 401（格式校验可选） |
+| J | 空验证码 | required 校验返回 422 |
 | K | 未启用时进行 verify | 通过 `is_enabled` 检查返回 409 |
 | L | 不存在的用户 | findUser() → null → 404 |
 
 ---
 
-## 测试注意事项
+## 测试说明
 
 由于 TOTP 验证码依赖时间，连续使用相同 time_step 的验证码会被视为重放。
 测试中使用 `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` 生成不同时间步的验证码：
@@ -227,4 +227,4 @@ $disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // 用�
 
 ## 参考实现
 
-`../NENE2-FT/totplog/` — FT159 现场试验（21 项测试 + 12 项漏洞诊断 = 32 项测试）
+`../NENE2-FT/totplog/`——FT159 Field Trial（21 项测试 + 12 项漏洞诊断 = 32 项测试）

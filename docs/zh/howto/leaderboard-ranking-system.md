@@ -2,7 +2,7 @@
 
 本指南介绍如何构建一个用户可提交分数、查看排名并检查自身排名的排行榜。每个用户在每个排行榜上只保留最佳分数。
 
-**实地试验**：FT141  
+**Field Trial**：FT141  
 **NENE2 版本**：^1.5  
 **涵盖主题**：最佳分数 UPDATE 模式，使用 COUNT(*) 计算排名，分数所有权检查，查询参数限制，漏洞评估
 
@@ -10,11 +10,11 @@
 
 ## 我们要构建的内容
 
-- `POST /leaderboards` — 创建排行榜
-- `POST /leaderboards/{id}/scores` — 提交分数（仅保留个人最佳）
-- `GET /leaderboards/{id}/rankings` — 前 N 名排行（分数降序，`?limit=N`）
-- `GET /leaderboards/{id}/rankings/me` — 调用者自身的排名和分数
-- `DELETE /leaderboards/{id}/scores/{userId}` — 删除自己的分数（仅所有者）
+- `POST /leaderboards`——创建排行榜
+- `POST /leaderboards/{id}/scores`——提交分数（仅保留个人最佳）
+- `GET /leaderboards/{id}/rankings`——前 N 名排行（分数降序，`?limit=N`）
+- `GET /leaderboards/{id}/rankings/me`——调用者自身的排名和分数
+- `DELETE /leaderboards/{id}/scores/{userId}`——删除自己的分数（仅所有者）
 
 ---
 
@@ -39,7 +39,7 @@ CREATE TABLE scores (
 );
 ```
 
-`UNIQUE (leaderboard_id, user_id)` — 每个排行榜每个用户只有一条分数记录；出现新的个人最佳时会覆盖该记录。
+`UNIQUE (leaderboard_id, user_id)`——每个排行榜每个用户只有一条分数记录；出现新的个人最佳时会覆盖该记录。
 
 ---
 
@@ -142,7 +142,7 @@ if ($limit <= 0 || $limit > 100) {
 | VULN-I | 字符串分数（类型混淆） | 422 | 通过 |
 | VULN-J | DELETE 缺少 X-User-Id | 400 | 通过 |
 | VULN-K | 分数提交中 user_id=0 | 422 | 通过 |
-| VULN-L | `?limit=99999`（超大限制） | 200 + 钳制 | 通过 |
+| VULN-L | `?limit=99999`（超大限制） | 200 + 限制范围 | 通过 |
 
 所有 12 个漏洞测试通过。未发现漏洞。
 
@@ -150,10 +150,10 @@ if ($limit <= 0 || $limit > 100) {
 
 ## 常见陷阱
 
-| 陷阱 | 解决方案 |
+| 陷阱 | 修复方法 |
 |------|----------|
 | 存储所有提交的分数而非最佳 | 在 INSERT 前进行 `findScore()` 检查；更高时 UPDATE |
 | 使用旧版 SQLite 中可能不存在的 RANK() | `COUNT(*) WHERE score > ?` 给出等效排名 |
 | 分数 DELETE 上的 IDOR | 检查 `$actorId !== $userId` → 403 |
-| 未限制的 limit 参数导致全表扫描 | 将 `limit` 钳制到 1–100 范围 |
+| 未限制的 limit 参数导致全表扫描 | 将 `limit` 限制在 1–100 范围 |
 | 未做 `is_int()` 检查就接受浮点数/字符串分数 | `!is_int($score)` 会拒绝 PHP 8 JSON 解码产生的浮点数和字符串 |

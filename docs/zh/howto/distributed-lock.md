@@ -2,9 +2,9 @@
 
 > **FT 参考**：FT288（`NENE2-FT/distlocklog`）——分布式锁：UNIQUE(resource) DB 约束，所有者验证，基于 TTL 的过期机制，已过期的锁可重新获取（设计如此），ReleaseResult 枚举（Released/NotFound/Forbidden），所有者不匹配时返回 403，16 个测试 / 27 个断言 PASS。
 >
-> **ATK 评估**：本文末尾包含 ATK-01 到 ATK-12。
+> **ATK 评估**：本文末尾包含 ATK-01 至 ATK-12。
 
-本指南演示如何实现分布式锁 API——通过颁发租约锁来防止对同一资源的并发操作。
+本指南演示如何实现分布式锁 API——通过授予租约锁来防止对同一资源的并发操作。
 
 ## 什么是分布式锁？
 
@@ -99,11 +99,11 @@ enum ReleaseResult
 { "acquired": false, "resource": "payment:42" }
 ```
 
-`acquired: false` 不是错误——意味着"稍后重试"。不返回 4xx 状态码；调用者应重试。
+`acquired: false` 不是错误——意味着“稍后重试”。不返回 4xx 状态码；调用者应重试。
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — 获取被他人持有的锁 🚫 BLOCKED
 
@@ -168,7 +168,7 @@ enum ReleaseResult
 
 ---
 
-### ATK-10 — 并发获取的竞争条件 🚫 BLOCKED
+### ATK-10 — 并发获取的竞态条件 🚫 BLOCKED
 
 **攻击**：两个进程都发现没有锁，同时尝试 INSERT。
 **结果**：BLOCKED——`UNIQUE(resource)` 约束确保只有一个 INSERT 成功。失败方捕获 `\RuntimeException` 并返回 `null` → `{ acquired: false }`。只有一个所有者获胜。
@@ -189,7 +189,7 @@ enum ReleaseResult
 
 ---
 
-### ATK 总结
+### ATK 汇总
 
 | ID | 攻击 | 结果 |
 |----|------|------|
@@ -202,12 +202,12 @@ enum ReleaseResult
 | ATK-07 | 空所有者绕过 | 🚫 BLOCKED |
 | ATK-08 | 非整数 TTL 类型绕过 | 🚫 BLOCKED |
 | ATK-09 | 同一所有者重新获取 | ✅ ALLOWED（设计如此） |
-| ATK-10 | 并发获取竞争条件 | 🚫 BLOCKED |
+| ATK-10 | 并发获取竞态条件 | 🚫 BLOCKED |
 | ATK-11 | GET 已过期/不存在的锁 | 🚫 BLOCKED |
-| ATK-12 | 超长资源名称 | ⚠️ 设计说明 |
+| ATK-12 | 超长资源名称 | ⚠️ DESIGN NOTE |
 
-**10 BLOCKED，1 ALLOWED（设计如此），1 设计说明，0 EXPOSED**
-所有者验证、`UNIQUE(resource)` 竞争保护、TTL 校验和参数化查询可抵御所有关键攻击向量。
+**10 BLOCKED，1 ALLOWED（设计如此），1 DESIGN NOTE，0 EXPOSED**
+所有者校验、`UNIQUE(resource)` 竞态防护、TTL 校验和参数化查询可抵御所有关键攻击向量。
 
 ---
 
@@ -215,11 +215,11 @@ enum ReleaseResult
 
 | 反模式 | 风险 |
 |--------|------|
-| 无 `UNIQUE(resource)` 约束 | 竞争条件：两个所有者都获取锁；TOCTOU 漏洞 |
+| 无 `UNIQUE(resource)` 约束 | 竞态条件：两个所有者都获取锁；TOCTOU 漏洞 |
 | 释放时不验证所有者 | 任何进程都能释放任何锁；无法保证独占性 |
 | 锁无 TTL | 崩溃持有者的锁永久存在；系统死锁 |
 | 接受 0 或负数 TTL | 锁创建时已过期；立即可被重新获取 |
-| 释放时所有者不匹配返回 404 | 调用者无法区分"锁不存在"和"所有者错误"；应返回 403 |
+| 释放时所有者不匹配返回 404 | 调用者无法区分“锁不存在”和“所有者错误”；应返回 403 |
 | 接受字符串/浮点数作为 TTL | `"3600"` 看起来有效但 `is_int` 失败；严格类型检查防止隐蔽 bug |
 | 存储所有者时不校验 | 空所有者会绕过所有权检查；始终校验所有者非空 |
 | 无资源长度限制 | Web 服务器路径限制是唯一防线；应添加显式校验 |

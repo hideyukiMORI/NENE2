@@ -2,7 +2,7 @@
 
 本指南介绍如何构建群组系统，用户可以创建群组、邀请具有不同角色（owner/admin/member）的成员、管理成员资格并控制角色晋升。
 
-**实地试验**：FT138
+**Field Trial**：FT138
 **NENE2 版本**：^1.5
 **涵盖主题**：基于角色的成员资格，所有者自动加入，主动离开，MySQL 保留字陷阱（`groups`），漏洞评估
 
@@ -10,11 +10,11 @@
 
 ## 我们要构建的内容
 
-- `POST /groups` — 创建群组（创建者成为所有者）
-- `GET /groups/{groupId}/members` — 列出成员（仅成员可查）
-- `POST /groups/{groupId}/members` — 添加成员（仅所有者/管理员，角色：member 或 admin）
-- `DELETE /groups/{groupId}/members/{userId}` — 移除成员（所有者/管理员可移除他人；除所有者外，任何人都可主动离开）
-- `PUT /groups/{groupId}/members/{userId}/role` — 更改角色（仅所有者）
+- `POST /groups`——创建群组（创建者成为所有者）
+- `GET /groups/{groupId}/members`——列出成员（仅成员可查）
+- `POST /groups/{groupId}/members`——添加成员（仅所有者/管理员，角色：member 或 admin）
+- `DELETE /groups/{groupId}/members/{userId}`——移除成员（所有者/管理员可移除他人；除所有者外，任何人都可主动离开）
+- `PUT /groups/{groupId}/members/{userId}/role`——更改角色（仅所有者）
 
 ---
 
@@ -173,7 +173,7 @@ $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
 十二项漏洞测试验证了以下内容：
 
-| ID | 攻击 | 期望 | 结果 |
+| ID | 攻击 | 预期 | 结果 |
 |----|------|------|------|
 | VULN-A | IDOR：非成员读取成员列表 | 403 | 通过 |
 | VULN-B | IDOR：非成员添加成员 | 403 | 通过 |
@@ -194,7 +194,7 @@ $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 
 ## 常见陷阱
 
-| 陷阱 | 解决方案 |
+| 陷阱 | 修复方法 |
 |------|----------|
 | 在 MySQL 中使用 `groups` 作为表名 | 使用 `user_groups`——`groups` 是 MySQL 保留字 |
 | 所有者未自动添加到 memberships | 在 `createGroup()` 中 INSERT 所有者成员资格 |

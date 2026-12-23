@@ -21,7 +21,7 @@ parameters:
 
 ### Limite mémoire
 
-PHPStan peut manquer de mémoire lors de l'analyse d'un projet qui importe de nombreux packages vendor (nene2 + psr/* + nyholm/psr7 + les stubs phpunit s'accumulent rapidement). La limite mémoire PHP par défaut est de 128 Mo, ce qui est souvent trop bas.
+PHPStan peut manquer de mémoire lors de l'analyse d'un projet qui importe de nombreux paquets vendor (nene2 + psr/* + nyholm/psr7 + les stubs phpunit s'accumulent rapidement). La limite mémoire PHP par défaut est de 128 Mo, ce qui est souvent trop bas.
 
 **Dans PHPStan 2.x, `memory_limit` est une option CLI uniquement — elle ne peut pas être définie dans `phpstan.neon`.**
 

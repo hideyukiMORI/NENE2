@@ -2,7 +2,7 @@
 
 本指南演示如何构建排行榜 API，玩家按游戏提交分数，系统追踪个人最佳并生成带名次的排行榜。
 
-## 模式概述
+## 概述
 
 - 玩家通过 `POST /scores` 提交分数（由 `X-User-Id` 请求头标识）。
 - 每次提交都被存储；返回个人最佳（有史以来最高分）。
@@ -105,7 +105,7 @@ public function leaderboard(string $game, int $limit): array
 
 零是有效分数——适用于玩家可能得零分的游戏。
 
-## 路由
+## 端点
 
 ```
 POST   /scores              提交分数（需要 X-User-Id）
@@ -117,7 +117,7 @@ GET    /scores/{userId}     玩家的所有分数（?game= 必填）
 
 `game` 列充当命名空间。每个查询中始终包含 `WHERE game = :game`。只在 "tetris" 中有分数的玩家永远不会出现在 "snake" 排行榜上。
 
-## 参见
+## 相关内容
 
 - FT206 源码：`../NENE2-FT/leaderboardlog/`
 - 相关：`docs/howto/rate-limiting.md`（FT200），`docs/howto/coupon-redemption.md`（FT204）

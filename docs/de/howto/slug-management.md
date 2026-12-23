@@ -174,7 +174,7 @@ $newSlug = SlugHelper::makeUnique(
 
 ---
 
-## Domain-Schicht-Struktur
+## Struktur der Domänenschicht
 
 ```
 src/Article/
@@ -186,8 +186,8 @@ src/Article/
 
 ---
 
-## Siehe auch
+## Verwandte Anleitungen
 
 - [Soft Delete](./soft-delete.md) — Slug-Verlauf mit soft-gelöschten Datensätzen kombinieren
-- [Inhalts-Versionierung](./content-versioning.md) — Versionshistorie neben Slug-Verlauf
-- [Inhalts-Entwurfs-Lebenszyklus](./content-draft-lifecycle.md) — Slug-Verhalten über Entwurfszustände hinweg
+- [Content-Versionierung](./content-versioning.md) — Versionsverlauf neben Slug-Verlauf
+- [Content-Entwurfs-Lebenszyklus](./content-draft-lifecycle.md) — Slug-Verhalten über Entwurfszustände hinweg

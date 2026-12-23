@@ -1,16 +1,16 @@
 ---
-title: "Mass Assignment Defence"
+title: "Mass Assignment Defense"
 category: security
 tags: [mass-assignment, dto, whitelist, input-validation]
 difficulty: beginner
 related: [mass-assignment-defence, enforce-resource-ownership]
 ---
 
-# Mass Assignment Defence
+# Mass Assignment Defense
 
 Mass assignment is a vulnerability where an attacker adds extra fields to a request body â€” such as `role=admin` or `is_active=false` â€” and the server unintentionally persists them.
 
-NENE2 has no `create($body)` magic method that would make this easy to trigger accidentally. Even so, the DTO whitelist pattern is the correct and explicit defence.
+NENE2 has no `create($body)` magic method that would make this easy to trigger accidentally. Even so, the DTO whitelist pattern is the correct and explicit defense.
 
 ## The Vulnerability
 
@@ -36,7 +36,7 @@ An attacker sends:
 
 Because `$body['role']` is read from the request, the attacker's account is stored with `role=admin` in the database.
 
-## The Defence: Explicit DTO Whitelist
+## The Defense: Explicit DTO Whitelist
 
 Define a DTO that only contains the fields a user is allowed to supply:
 
@@ -84,7 +84,7 @@ Even if the attacker sends `role=admin`, `$input` only has `name` and `email` â€
 
 ## Attack Scenarios Covered
 
-| Field | Attack intent | Defence |
+| Field | Attack intent | Defense |
 |-------|---------------|---------|
 | `role=admin` | Privilege escalation | `role` is not in `CreateUserInput`; always set to `'user'` in repository |
 | `is_active=false` | Create disabled account or lock a user | `is_active` not in DTO; always set to `1` |
@@ -93,7 +93,7 @@ Even if the attacker sends `role=admin`, `$input` only has `name` and `email` â€
 
 ## Response Field Control
 
-The defence extends to the response: never return DB rows directly. Explicitly map what to include:
+The defense extends to the response: never return DB rows directly. Explicitly map what to include:
 
 ```php
 return $this->json->create([

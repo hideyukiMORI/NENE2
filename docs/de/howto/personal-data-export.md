@@ -1,12 +1,12 @@
 # Export personenbezogener Daten
 
-Ein Daten-Export im Sinne der DSGVO ermöglicht es Benutzern, alle ihre personenbezogenen Daten herunterzuladen. Im Vordergrund stehen der Ausschluss sensibler Felder aus der Export-Nutzlast, sichere Download-Token und die Durchsetzung der Ablaufzeit.
+Ein Daten-Export im Sinne der DSGVO ermöglicht es Benutzern, alle ihre personenbezogenen Daten herunterzuladen. Im Vordergrund stehen der Ausschluss sensibler Felder aus der Export-Payload, sichere Download-Token und die Durchsetzung der Ablaufzeit.
 
 ## Kernkomponenten
 
 - **Export-Job**: ein Datensatz, der einen Benutzer mit einem opaken Download-Token verknüpft, mit Status (pending → ready) und einem Ablauf-Zeitstempel.
-- **Verarbeitungsschritt**: eine Worker-seitige Operation, die die Nutzlast aufbaut und den Job als bereit markiert.
-- **Download**: ruft die Nutzlast per Token ab und prüft den Ablauf vor der Ausgabe.
+- **Verarbeitungsschritt**: eine Worker-seitige Operation, die die Payload aufbaut und den Job als bereit markiert.
+- **Download**: ruft die Payload per Token ab und prüft den Ablauf vor der Ausgabe.
 
 ## Schema
 
@@ -33,7 +33,7 @@ $token = bin2hex(random_bytes(32));
 
 ## Ausschluss sensibler Felder
 
-Die Export-Nutzlast darf niemals Anmeldedaten oder Felder enthalten, in deren Export der Benutzer nicht explizit eingewilligt hat. Diese Felder auf Repository-Ebene ausschließen, nicht in der HTTP-Schicht:
+Die Export-Payload darf niemals Zugangsdaten oder Felder enthalten, in deren Export der Benutzer nicht explizit eingewilligt hat. Diese Felder auf Repository-Ebene ausschließen, nicht in der HTTP-Schicht:
 
 ```php
 public function processExport(string $token, User $user, array $activities, string $now): DataExport
@@ -72,9 +72,9 @@ if ($export->isExpired($now)) {
 }
 ```
 
-Ohne die Prüfung in `processExport` würde ein Worker, der einen veralteten Job erhält, die Benutzerdaten in die DB schreiben, auch wenn das Download-Fenster bereits geschlossen ist, was verwaiste Datensätze mit sensibler Nutzlast erzeugt.
+Ohne die Prüfung in `processExport` würde ein Worker, der einen veralteten Job erhält, die Benutzerdaten in die DB schreiben, auch wenn das Download-Fenster bereits geschlossen ist, was verwaiste Datensätze mit sensibler Payload erzeugt.
 
-## Status-Ablauf
+## Zustandsautomat
 
 ```
 pending ──(process aufgerufen, nicht abgelaufen)──▶ ready ──(download aufgerufen)──▶ [Nutzlast serviert]
@@ -90,10 +90,10 @@ pending ──(process aufgerufen, nicht abgelaufen)──▶ ready ──(downl
 ## Designentscheidungen
 
 **Warum ein separater `process`-Schritt statt synchroner Generierung?**
-Export-Nutzlasten können groß sein (jahrelange Aktivitätsdaten). Synchrone Generierung im HTTP-Handler birgt das Risiko von Timeouts und bindet einen Worker. Das asynchrone Muster ermöglicht es dem Benutzer, einen Export anzufordern und später nachzusehen. In diesem FT wird der Verarbeitungsschritt als API bereitgestellt, um den Aufruf durch einen Worker zu simulieren.
+Export-Payloads können groß sein (jahrelange Aktivitätsdaten). Synchrone Generierung im HTTP-Handler birgt das Risiko von Timeouts und bindet einen Worker. Das asynchrone Muster ermöglicht es dem Benutzer, einen Export anzufordern und später nachzusehen. In diesem FT wird der Verarbeitungsschritt als API bereitgestellt, um den Aufruf durch einen Worker zu simulieren.
 
 **Warum in der Download-URL das Token statt der Export-ID verwenden?**
 Eine sequentielle Integer-ID ist IDOR-anfällig — Benutzer 1 könnte den Export von Benutzer 2 herunterladen, indem er die ID inkrementiert. Ein opakes Zufalls-Token macht die Download-URL nicht erratbar.
 
 **Soll `process` ein öffentlicher Endpunkt sein?**
-In der Produktion nicht. Der Process-Endpunkt sollte nur von internen Workern aufgerufen werden (via API-Key, internes Netzwerk oder Queue). In diesem FT ist er zu Testzwecken öffentlich erreichbar. Die Token-Entropie bietet einigen Schutz, ersetzt aber keine ordnungsgemäße Worker-Authentifizierung.
+In der Produktion nicht. Der Process-Endpunkt sollte nur von internen Workern aufgerufen werden (via API-Schlüssel, internes Netzwerk oder Queue). In diesem FT ist er zu Testzwecken öffentlich erreichbar. Die Token-Entropie bietet einigen Schutz, ersetzt aber keine ordnungsgemäße Worker-Authentifizierung.

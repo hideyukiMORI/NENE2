@@ -207,16 +207,16 @@ if ($role === null || $role !== Role::Admin) {
 
 ## 204 No Content — utiliser `createEmpty()`
 
-`JsonResponseFactory::create()` requiert un argument `array`. Pour les réponses 204 sans body, utiliser `createEmpty()` :
+`JsonResponseFactory::create()` requiert un argument `array`. Pour les réponses 204 sans corps, utiliser `createEmpty()` :
 
 ```php
 // ❌ Erreur de type — create() n'accepte pas null
 return $this->json->create(null, 204);
 
-// ❌ Retourne un objet JSON vide {} (le body devrait être absent pour 204)
+// ❌ Retourne un objet JSON vide {} (le corps devrait être absent pour 204)
 return $this->json->create([], 204);
 
-// ✅ Correct — pas de body, statut correct
+// ✅ Correct — pas de corps, statut correct
 return $this->json->createEmpty(204);
 ```
 

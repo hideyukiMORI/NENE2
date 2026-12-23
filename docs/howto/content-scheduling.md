@@ -17,7 +17,7 @@ a state machine (`draft → scheduled → published → archived`), and a
 
 ---
 
-## Status Lifecycle
+## State Machine
 
 ```
 draft ──┬──► scheduled ──► published ──► archived
@@ -183,7 +183,7 @@ For higher-volume workloads, move to a job queue (see
 
 ---
 
-## See Also
+## Related howtos
 
 - [Content Draft Lifecycle](./content-draft-lifecycle.md) — draft/published/archived without scheduling
 - [Job Queue](./job-queue.md) — background processing for high-volume publish triggers

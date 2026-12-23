@@ -1,6 +1,6 @@
-# How-to : Suppression douce, corbeille et purge permanente
+# How-to : Suppression logique, corbeille et purge permanente
 
-> **Référence FT** : FT257 (`NENE2-FT/softdeletelog`) — Pattern de suppression douce / corbeille / purge permanente avec colonne `deleted_at`
+> **Référence FT** : FT257 (`NENE2-FT/softdeletelog`) — Pattern de suppression logique / corbeille / purge permanente avec colonne `deleted_at`
 
 Ce guide présente un cycle de vie en trois étapes pour les enregistrements : actif → supprimé logiquement (corbeille) → purgé définitivement.
 Les listes actives excluent automatiquement les enregistrements supprimés. Un endpoint corbeille dédié liste uniquement les enregistrements supprimés.
@@ -8,7 +8,7 @@ La restauration ramène un enregistrement de la corbeille à l'état actif. La p
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -37,11 +37,11 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 ```
 
-`deleted_at TEXT NULL` est le marqueur de suppression douce. Quand `NULL`, l'enregistrement est actif ; quand la colonne contient un timestamp ISO, l'enregistrement est dans la corbeille. Aucun booléen `is_deleted` séparé n'est nécessaire — le timestamp enregistre également _quand_ la suppression s'est produite, ce qui est utile pour les pistes d'audit et les jobs de purge basés sur TTL.
+`deleted_at TEXT NULL` est le marqueur de suppression logique. Quand `NULL`, l'enregistrement est actif ; quand la colonne contient un horodatage ISO, l'enregistrement est dans la corbeille. Aucun booléen `is_deleted` séparé n'est nécessaire — l'horodatage enregistre également _quand_ la suppression s'est produite, ce qui est utile pour les pistes d'audit et les jobs de purge basés sur TTL.
 
 ---
 
-## Objet domaine
+## Objet de domaine
 
 ```php
 final readonly class Note
@@ -112,11 +112,11 @@ public function listTrashed(): array
 }
 ```
 
-Les notes actives sont triées par date de création (les plus récentes en premier). Les notes dans la corbeille sont triées par date de suppression (les plus récemment supprimées en premier), ce qui est naturel pour une UI "récemment supprimé".
+Les notes actives sont triées par date de création (les plus récentes en premier). Les notes dans la corbeille sont triées par date de suppression (les plus récemment supprimées en premier), ce qui est naturel pour une UI « récemment supprimé ».
 
 ---
 
-## Suppression douce
+## Suppression logique
 
 ```php
 public function softDelete(int $id, string $now): ?Note
@@ -182,7 +182,7 @@ public function purge(int $id): bool
 
 ---
 
-## Machine d'états
+## Machine à états
 
 ```
            POST /notes
@@ -201,7 +201,7 @@ public function purge(int $id): bool
           [disparu — DELETE physique]
 ```
 
-`actif → corbeille` est réversible. `corbeille → disparu` est irréversible. Il n'y a pas de chemin direct de `actif → disparu` : la purge nécessite une étape préalable de suppression douce.
+`actif → corbeille` est réversible. `corbeille → disparu` est irréversible. Il n'y a pas de chemin direct de `actif → disparu` : la purge nécessite une étape préalable de suppression logique.
 
 ---
 
@@ -228,7 +228,7 @@ public function register(Router $router): void
 
 | Action | Méthode | Pourquoi |
 |--------|---------|---------|
-| Suppression douce | `DELETE` | Le client entend supprimer la ressource de sa vue |
+| Suppression logique | `DELETE` | Le client entend supprimer la ressource de sa vue |
 | Restauration | `POST` | Pas idempotent (un second appel retourne 404) ; `POST` est approprié |
 | Purge | `DELETE` | Le client entend une suppression permanente |
 
@@ -236,19 +236,19 @@ public function register(Router $router): void
 
 ---
 
-## Comparaison de conception
+## Comparaison des conceptions
 
 | Approche | Filtre actif | Marqueur de suppression | Restauration | Purge |
 |---|---|---|---|---|
-| Timestamp `deleted_at` | `WHERE deleted_at IS NULL` | Timestamp + piste d'audit | `SET deleted_at = NULL` | `DELETE` physique |
+| Horodatage `deleted_at` | `WHERE deleted_at IS NULL` | Horodatage + piste d'audit | `SET deleted_at = NULL` | `DELETE` physique |
 | Booléen `is_deleted` | `WHERE is_deleted = 0` | Booléen uniquement | `SET is_deleted = 0` | `DELETE` physique |
 | Table `deleted_notes` séparée | Pas de filtre nécessaire | Déplacer la ligne vers une autre table | Remettre la ligne dans la table d'origine | Supprimer de `deleted_notes` |
 
-`deleted_at` est le pattern le plus courant : une colonne, changement de schéma minimal, et un timestamp d'audit intégré sans coût supplémentaire.
+`deleted_at` est le pattern le plus courant : une colonne, changement de schéma minimal, et un horodatage d'audit intégré sans coût supplémentaire.
 
 ---
 
-## Guides liés
+## Guides associés
 
 - [`article-versioning-api.md`](article-versioning-api.md) — historique des versions pour le contenu (pattern de piste d'audit)
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — liste blanche explicite via DTO pour empêcher l'injection de champs

@@ -1,8 +1,8 @@
-# Eine zweite Domain-Entität hinzufügen
+# Eine zweite Domänenentität hinzufügen
 
-Diese Anleitung zeigt, wie eine zweite Domain-Entität neben den eingebauten Beispielen `Note` und `Tag` nach dem Multi-Entity-Muster von NENE2 hinzugefügt wird.
+Diese Anleitung zeigt, wie eine zweite Domänenentität neben den eingebauten Beispielen `Note` und `Tag` nach dem Multi-Entitäts-Muster von NENE2 hinzugefügt wird.
 
-**Voraussetzung**: Sie haben [Datenbankendpunkt hinzufügen](./add-database-endpoint.md) abgeschlossen und verstehen das Drei-Schichten-Muster UseCase → Repository → Handler.
+**Voraussetzung**: Sie haben [Datenbankendpunkt hinzufügen](./add-database-endpoint.md) abgeschlossen und verstehen das Drei-Schichten-Muster Use-Case → Repository → Handler.
 
 ---
 
@@ -29,7 +29,7 @@ src/Example/YourEntity/
 
 Wir erstellen vollständiges CRUD für `/examples/products` — nach demselben Muster wie bei `Note` und `Tag`.
 
-### 1 — Domain-Entität
+### 1 — Domänenentität
 
 ```php
 // src/Example/Product/Product.php
@@ -83,9 +83,9 @@ final readonly class PdoProductRepository implements ProductRepositoryInterface
 }
 ```
 
-### 3 — Use Cases und Handler
+### 3 — Use-Cases und Handler
 
-Folgen Sie demselben Muster wie bei `GetNoteByIdUseCase` / `GetNoteByIdHandler`. Jeder Use Case ist eine Klasse mit einer einzigen Methode; jeder Handler wandelt das Ergebnis in eine JSON-Antwort um.
+Folgen Sie demselben Muster wie bei `GetNoteByIdUseCase` / `GetNoteByIdHandler`. Jeder Use-Case ist eine Klasse mit einer einzigen Methode; jeder Handler wandelt das Ergebnis in eine JSON-Antwort um.
 
 Pfadparameter (z. B. `id` in `/products/{id}`) werden aus dem Request-Attribut `Router::PARAMETERS_ATTRIBUTE`
 gelesen — sie sind **nicht** als einzelne PSR-7-Attribute verfügbar.
@@ -100,7 +100,7 @@ public function handle(ServerRequestInterface $request): ResponseInterface
     $params = $request->getAttribute(Router::PARAMETERS_ATTRIBUTE, []);
     $id     = (int) ($params['id'] ?? 0);
 
-    // $id validieren, Use Case aufrufen, Antwort zurückgeben …
+    // $id validieren, Use-Case aufrufen, Antwort zurückgeben …
 }
 ```
 
@@ -148,7 +148,7 @@ final readonly class ProductRouteRegistrar
 }
 ```
 
-### 5 — Service Provider
+### 5 — Service-Provider
 
 ```php
 // src/Example/Product/ProductServiceProvider.php

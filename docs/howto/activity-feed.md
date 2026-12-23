@@ -82,7 +82,7 @@ private function decode(array $row): array
 }
 ```
 
-## IDOR Protection (VULN-C)
+## IDOR Prevention (VULN-C)
 
 Feed access returns 404 (not 403) when an unauthorized user tries to view another user's feed:
 
@@ -104,7 +104,7 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 
 Unknown types in the `?type=` parameter are silently ignored (null = no filter applied).
 
-## VULN Assessment Results (FT219)
+## Vulnerability Assessment Results (FT219)
 
 - **VULN-B**: `in_array(..., strict: true)` prevents any unlisted event type
 - **VULN-C**: IDOR returns 404 to hide feed existence from unauthorized callers

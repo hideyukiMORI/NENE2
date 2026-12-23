@@ -41,7 +41,7 @@ Points clés :
 | `POST` | `/invitations/{token}/use` | `X-User-Id` | Utiliser une invitation |
 | `GET` | `/users/{userId}/invitations` | `X-User-Id` (soi-même seulement) | Lister les invitations de l'utilisateur |
 
-## Génération de token
+## Génération du token
 
 ```php
 /** Token : 32 caractères hex minuscules (16 octets aléatoires = entropie 128 bits) */
@@ -65,7 +65,7 @@ if (!preg_match(self::ISO_DATE_PATTERN, $expiresAt)) {
 
 La regex valide uniquement le format. La gestion du fuseau horaire (UTC vs local) relève de l'application — utiliser un fuseau horaire cohérent (ex. UTC) évite les cas limites.
 
-## Cycle de vie du statut
+## Machine à états
 
 ```
 pending → used (unidirectionnel, irréversible)
@@ -148,7 +148,7 @@ private function uid(ServerRequestInterface $req): ?int
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
@@ -158,6 +158,6 @@ private function uid(ServerRequestInterface $req): ?int
 | Pas de validation d'expiration lors de l'utilisation | Les invitations expirées restent utilisables indéfiniment |
 | Retourner 403 lors de la vérification IDOR de la liste d'invitations | Révèle que l'utilisateur cible existe ; utiliser 404 pour empêcher l'énumération |
 | Utilisation sans transaction | Deux requêtes concurrentes peuvent voir `pending` et réussir toutes les deux — double utilisation |
-| Soft delete (`deleted_at`) au lieu d'une colonne de statut | La colonne de statut est auto-documentée ; `pending`/`used` est plus clair que null/non-null |
+| Suppression logique (`deleted_at`) au lieu d'une colonne de statut | La colonne de statut est auto-documentée ; `pending`/`used` est plus clair que null/non-null |
 | Accepter n'importe quelle chaîne comme `expires_at` | Injection SQL possible si la requête n'est pas paramétrée ; utiliser une requête paramétrée + validation de format |
 | Remettre le statut à `pending` pour un token expiré | Permet la réutilisation de tokens déjà expirés |

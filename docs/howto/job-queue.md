@@ -16,7 +16,7 @@ A job queue decouples work from HTTP request cycles. The HTTP handler enqueues a
 
 Key states: `pending` → `running` → `completed` or `failed` (with automatic requeue when retries remain).
 
-## Schema design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS jobs (

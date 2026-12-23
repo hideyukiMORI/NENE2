@@ -7,7 +7,7 @@ Ce guide présente une API de gestion des quotas où chaque paire utilisateur/re
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -21,7 +21,7 @@ Ce guide présente une API de gestion des quotas où chaque paire utilisateur/re
 
 ## QuotaWindow : calculer le début de la fenêtre
 
-`QuotaWindow` est un backed enum avec une méthode `windowStart()` qui ramène le timestamp actuel au début de la fenêtre :
+`QuotaWindow` est un backed enum avec une méthode `windowStart()` qui ramène l'horodatage actuel au début de la fenêtre :
 
 ```php
 enum QuotaWindow: string
@@ -181,11 +181,11 @@ La vérification stricte `is_int()` rejette les floats et les chaînes JSON. La 
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT236)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT236)
 
 ### ATK-01 — Pas d'authentification
 
-**Attaque** : Créer une politique de quota ou consommer au nom de n'importe quel utilisateur sans credentials.
+**Attaque** : Créer une politique de quota ou consommer au nom de n'importe quel utilisateur sans identifiants.
 
 ```bash
 curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
@@ -282,7 +282,7 @@ curl -s -X POST http://localhost:8200/quotas/user-ghost/api-calls/consume
 
 **Observé** : `is_int()` passe (PHP représente ceci comme un `int`) ; la vérification `< 1` passe. La valeur est stockée et utilisée dans les comparaisons sans problème. Aucune limite supérieure n'existe.
 
-**Verdict** : **EXPOSED** — aucun maximum n'est imposé à `limit_count`. Une limite très élevée équivaut en pratique à "pas de limite". Ajouter :
+**Verdict** : **EXPOSED** — aucun maximum n'est imposé à `limit_count`. Une limite très élevée équivaut en pratique à « pas de limite ». Ajouter :
 ```php
 if ($limitCount > 1_000_000) {
     $errors[] = ['field' => 'limit_count', 'code' => 'too_large', 'message' => 'limit_count must not exceed 1 000 000.'];
@@ -321,7 +321,7 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 
 **Observé** : La traversée de chemin (`../`) subit un décodage d'URL avant le routage ; le routeur voit ces requêtes comme des chemins multi-segments et ne les fait pas correspondre à la route `{resource}`. Les caractères spéciaux sont stockés comme chaînes littérales via des requêtes paramétrées (voir ATK-02).
 
-**Verdict** : **BLOCKED** en pratique — le routeur rejette la traversée de chemin, et le SQL est sûr. Envisager d'ajouter une allowlist de noms de ressources ou une vérification de format si les noms de ressources doivent être restreints à des valeurs connues.
+**Verdict** : **BLOCKED** en pratique — le routeur rejette la traversée de chemin, et le SQL est sûr. Envisager d'ajouter une liste blanche de noms de ressources ou une vérification de format si les noms de ressources doivent être restreints à des valeurs connues.
 
 ---
 
@@ -397,5 +397,5 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 - [`rate-limiting.md`](rate-limiting.md) — limitation de débit au niveau middleware
 - [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — compteur de fenêtre glissante
-- [`api-usage-metering.md`](api-usage-metering.md) — suivi d'utilisation par clé API
+- [`api-usage-metering.md`](api-usage-metering.md) — suivi d'utilisation par clé d'API
 - [`credit-ledger.md`](credit-ledger.md) — modèle crédit/débit pour les systèmes de type quota

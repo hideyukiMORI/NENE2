@@ -1,6 +1,6 @@
-# How-To: Asset-Ausleihe / -Rückgabe-Verwaltung
+# How-to: Verwaltung von Asset-Ausleihe und -Rückgabe
 
-Demonstriert die Nachverfolgung exklusiver Asset-Ausleihen mit einem Append-only-Prüfprotokoll.
+Demonstriert die Nachverfolgung exklusiver Asset-Ausleihen mit einem Append-only-Audit-Log.
 Field Trial: FT194 (`../NENE2-FT/assetlog/`).
 
 ---
@@ -12,14 +12,14 @@ Field Trial: FT194 (`../NENE2-FT/assetlog/`).
 | Exklusive Ausleihe | `holder_id INTEGER` — NULL = verfügbar, nicht NULL = ausgeliehen |
 | Ausleih-Konflikt | 409, wenn vor dem Aktualisieren `holder_id IS NOT NULL` gilt |
 | Rückgabe durch falschen Halter | 403, wenn `holder_id != userId` |
-| Prüfprotokoll | Append-only `asset_history`-Zeilen bei jeder Zustandsänderung |
+| Audit-Log | Append-only `asset_history`-Zeilen bei jeder Zustandsänderung |
 | IDOR-Prävention | Öffentliche API verbirgt `holder_id`; zum Anzeigen ist der Admin-Schlüssel erforderlich |
 | Admin-Schlüssel | `hash_equals()`-Vergleich in konstanter Zeit, fail-closed bei leerem Schlüssel |
 | Benutzeridentität | `X-User-Id`-Header; `ctype_digit()` + Längenprüfung, kein Regex |
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |---|---|---|---|
@@ -28,11 +28,11 @@ Field Trial: FT194 (`../NENE2-FT/assetlog/`).
 | `GET` | `/assets/{id}` | — | Einzelnes Asset abrufen |
 | `POST` | `/assets/{id}/checkout` | `X-User-Id` | Asset ausleihen |
 | `POST` | `/assets/{id}/checkin` | `X-User-Id` | Asset zurückgeben |
-| `GET` | `/assets/{id}/history` | — | Prüfprotokoll |
+| `GET` | `/assets/{id}/history` | — | Audit-Log |
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE assets (
@@ -79,7 +79,7 @@ Prüfen Sie zusätzlich die Anzahl der betroffenen Zeilen: `0` bedeutet, dass ei
 
 ---
 
-## IDOR-Verhinderung
+## IDOR-Prävention
 
 ```php
 // Öffentliche Antwort — kein holder_id
@@ -144,7 +144,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ---
 
-## Test-Hinweise
+## Testhinweise
 
 - `AppFactory::create(?PDO, ?string)` akzeptiert In-Memory-SQLite für Unit-Tests.
 - `withParsedBody($body)` muss für Test-Anfragen aufgerufen werden — Nyholm PSR-7 parst JSON nicht automatisch.

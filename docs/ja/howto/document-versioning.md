@@ -6,7 +6,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|-------------------------------------------|------------------------------------------------------|
@@ -161,7 +161,7 @@ final class VersionNotFoundException extends \RuntimeException
 
 ---
 
-## NENE2 ビルトイン: PaginationQueryParser と PaginationResponse
+## NENE2 組み込み: PaginationQueryParser と PaginationResponse
 
 一覧エンドポイントは NENE2 のページネーションヘルパーを使用します:
 
@@ -187,7 +187,7 @@ private function listDocuments(ServerRequestInterface $request): ResponseInterfa
 
 ---
 
-## NENE2 ビルトイン: ValidationException と ValidationError
+## NENE2 組み込み: ValidationException と ValidationError
 
 入力バリデーションは NENE2 の構造化バリデーションヘルパーを使用します:
 

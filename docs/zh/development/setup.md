@@ -41,7 +41,7 @@ docker compose run --rm app composer install
 docker compose run --rm app composer check
 ```
 
-该命令依次运行 PHPUnit、PHPStan、PHP-CS-Fixer、OpenAPI 验证、MCP 目录验证、一致性检查和版本检查。全新克隆后应全部通过。
+该命令依次运行 PHPUnit、PHPStan、PHP-CS-Fixer、OpenAPI 校验、MCP 目录校验、一致性检查和版本检查。全新克隆后应全部通过。
 
 ## 4. 启动 Web 服务器
 
@@ -143,7 +143,7 @@ curl -i -H 'X-Request-Id: my-trace-id' http://localhost:8200/health
 # 同一 ID 会出现在响应头和 docker compose logs 中
 ```
 
-## 故障排除
+## 故障排查
 
 **全新克隆时 `composer check` 失败**
 先运行 `docker compose run --rm app composer install`。`vendor/` 目录未被提交。

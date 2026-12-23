@@ -273,12 +273,12 @@ $categoryId = QueryStringParser::int($request, 'category_id');   // ?int
 
 ---
 
-## よくある間違い
+## よくある落とし穴
 
 | 間違い | 問題 | 修正 |
 |---------|---------|-----|
 | `null` バインディングで `WHERE status = ?` | SQLite は `status = NULL` を評価 → 決して true にならない（`IS NULL` を使うべき） | 値が `null` の場合は条件をスキップ。NULL 行が明示的に必要な場合のみ `IS NULL` を使用 |
-| 必須条件なしの `WHERE 1=1` | オプションパラメーターが 1 つも指定されず、テナント/オーナーフィルターもない場合、全行が漏洩する | 常に少なくとも 1 つの必須条件を含める（テナント、オーナー、deleted_at） |
+| 必須条件なしの `WHERE 1=1` | オプションパラメーターが 1 つも指定されず、テナント/所有者フィルターもない場合、全行が漏洩する | 常に少なくとも 1 つの必須条件を含める（テナント、所有者、deleted_at） |
 | `$status` を直接補間 | SQL インジェクション | 常に `?` バインドパラメーターを使用 |
 | `IN (implode(',', $ids))` | SQL インジェクション | `array_fill` + `?` プレースホルダーを使用 |
 | `COUNT(*)` の前に `LIMIT`/`OFFSET` を `$bindings` に追加 | COUNT の結果が誤ったものになる | まずフィルター `$bindings` を構築。COUNT に展開し、データクエリに LIMIT/OFFSET を追加 |

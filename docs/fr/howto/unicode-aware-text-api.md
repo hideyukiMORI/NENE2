@@ -269,13 +269,13 @@ Les clients utilisant des parseurs JSON standard voient les valeurs Unicode corr
 ### V-10 — Collision de normalisation Unicode ✅ SAFE
 
 **Risque** : Deux noms qui semblent identiques mais diffèrent par leur forme de normalisation (NFC vs NFD) pourraient être traités comme des utilisateurs différents, ce qui créerait une confusion entre comptes.
-**Constat** : SAFE — L'API n'impose pas la normalisation NFC ; elle stocke ce qu'elle reçoit. Pour les cas d'usage nécessitant une unicité canonique (champs jouant le rôle d'une adresse e-mail), normaliser en NFC avant le stockage et ajouter un index unique sur la forme normalisée. Les noms de profils sont uniquement pour l'affichage dans ce FT, donc la collision n'est pas un problème de sécurité.
+**Constat** : SAFE — L'API n'impose pas la normalisation NFC ; elle stocke ce qu'elle reçoit. Pour les cas d'usage nécessitant une unicité canonique (champs jouant le rôle d'une adresse email), normaliser en NFC avant le stockage et ajouter un index unique sur la forme normalisée. Les noms de profils sont uniquement pour l'affichage dans ce FT, donc la collision n'est pas un problème de sécurité.
 
 ---
 
 ### Résumé VULN
 
-| ID | Vulnérabilité | Résultat |
+| ID | Vulnérabilité | Constat  |
 |----|---------------|---------|
 | V-01 | Injection d'octet nul | ✅ SAFE |
 | V-02 | Débordement de comptage d'octets via caractères multi-octets | ✅ SAFE |

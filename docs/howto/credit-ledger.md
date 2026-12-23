@@ -17,7 +17,7 @@ filterable transaction history.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                                   | Description                                     |
 |--------|----------------------------------------|-------------------------------------------------|

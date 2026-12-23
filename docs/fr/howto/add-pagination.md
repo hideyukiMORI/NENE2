@@ -32,7 +32,7 @@ public function handle(ServerRequestInterface $request): ResponseInterface
 
 `PaginationQuery` est un DTO readonly avec deux propriétés : `limit: int` et `offset: int`.
 
-## Étape 2 — Personnaliser les limites (optionnel)
+## Étape 2 — Personnaliser les limites (facultatif)
 
 Passez `$defaultLimit` et `$maxLimit` pour remplacer les valeurs par défaut (20 et 100) :
 
@@ -40,7 +40,7 @@ Passez `$defaultLimit` et `$maxLimit` pour remplacer les valeurs par défaut (20
 $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit: 50);
 ```
 
-| Paramètre | Défaut | Signification |
+| Paramètre | Valeur par défaut | Signification |
 |---|---|---|
 | `$defaultLimit` | `20` | Utilisé quand `?limit=` est absent |
 | `$maxLimit` | `100` | Valeur maximale autorisée ; retourne 422 si dépassée |
@@ -91,7 +91,7 @@ return $this->response->create(
 
 `toArray()` retourne `['items' => ..., 'limit' => ..., 'offset' => ...]`.
 
-## Étape 5 — Inclure le nombre total d'enregistrements (optionnel)
+## Étape 5 — Inclure le nombre total d'enregistrements (facultatif)
 
 Passez `total` à `PaginationResponse` quand le repository prend en charge une requête COUNT. Les clients s'en servent pour déterminer la dernière page sans requête supplémentaire :
 
@@ -150,11 +150,11 @@ $tags = QueryStringParser::commaSeparated($request, 'tags'); // list<string>|nul
 $tags = QueryStringParser::array($request, 'tags'); // list<string>|null
 ```
 
-`commaSeparated()` découpe la valeur au niveau des virgules, supprime les espaces de début et de fin ainsi que les valeurs vides, et renvoie
+`commaSeparated()` découpe la valeur au niveau des virgules, supprime les espaces de début et de fin ainsi que les valeurs vides, et retourne
 `null` si le paramètre est absent ou si la liste est vide après filtrage.
 
 `array()` gère les clés répétées à la manière de PHP (`?key[]=v1&key[]=v2`). Les implémentations
-PSR-7 les analysent en `['key' => ['v1', 'v2']]` dans `getQueryParams()`. Renvoie `null` si la clé
+PSR-7 les analysent en `['key' => ['v1', 'v2']]` dans `getQueryParams()`. Retourne `null` si la clé
 est absente ou si la valeur n'est pas un tableau.
 
 ## Voir aussi

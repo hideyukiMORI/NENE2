@@ -9,7 +9,7 @@ mit `QueryStringParser` und Kategorieaggregation.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
@@ -73,7 +73,7 @@ $delta = $type === 'income' ? $amount : -$amount;
 $this->accounts->updateBalance($id, $account->balance + $delta);
 ```
 
-Der Saldo wird zuerst gelesen (`findById`), dann das Delta in PHP angewendet und das Ergebnis zurückgeschrieben (`updateBalance`). Dies ist **nicht atomar** — gleichzeitige Anfragen können eine Race Condition erzeugen (siehe ATK-09).
+Der Saldo wird zuerst gelesen (`findById`), dann das Delta in PHP angewendet und das Ergebnis zurückgeschrieben (`updateBalance`). Dies ist **nicht atomar** — gleichzeitige Anfragen können eine Race-Condition erzeugen (siehe ATK-09).
 
 ---
 
@@ -91,7 +91,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
     }
 
     $this->txManager->transactional(function (DatabaseQueryExecutorInterface $tx) use ($fromId, $toId, $amount, $description): void {
-        // Repositories innerhalb des Callbacks mit dem Transaktions-Executor instanzieren
+        // Repositorys innerhalb des Callbacks mit dem Transaktions-Executor instanzieren
         $accounts     = new SqliteAccountRepository($tx);
         $transactions = new SqliteTransactionRepository($tx);
 
@@ -117,7 +117,7 @@ public function execute(int $fromId, int $toId, int $amount, string $description
 }
 ```
 
-Repositories werden **innerhalb** der Transaktions-Closure mit dem `$tx`-Executor instanziiert — dies stellt sicher, dass alle Lese- und Schreibvorgänge dieselbe Verbindung und Transaktionsgrenze nutzen. Wenn ein Schritt eine Exception wirft, wird die gesamte Transaktion zurückgerollt.
+Repositorys werden **innerhalb** der Transaktions-Closure mit dem `$tx`-Executor instanziiert — dies stellt sicher, dass alle Lese- und Schreibvorgänge dieselbe Verbindung und Transaktionsgrenze nutzen. Wenn ein Schritt eine Exception wirft, wird die gesamte Transaktion zurückgerollt.
 
 Die Prüfung auf identische Konten befindet sich im Controller:
 ```php
@@ -177,7 +177,7 @@ ORDER BY total DESC
 
 ---
 
-## ATK — Cracker-Mindset-Angriffstest (FT244)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT244)
 
 ### ATK-01 — Keine Authentifizierung: Konten und Transaktionen sind öffentlich
 
@@ -190,7 +190,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 **Beobachtet**: Beide Endpunkte geben Daten ohne Authentifizierung zurück. Jeder Aufrufer kann alle Konten und ihre Salden enumerieren.
 
-**Urteil**: **EXPOSED** — Authentifizierung (API-Key, JWT oder Session) zu allen Endpunkten hinzufügen. Konten sollten benutzerbezogen sein.
+**Urteil**: **EXPOSED** — Authentifizierung (API-Schlüssel, JWT oder Session) zu allen Endpunkten hinzufügen. Konten sollten benutzerbezogen sein.
 
 ---
 
@@ -218,7 +218,7 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**Beobachtet**: Der `createTransaction`-Handler liest den Saldo und zieht den Betrag ohne Deckungsprüfung ab. `100 - 99999 = -99899` — der Saldo wird als negative Ganzzahl geschrieben.
+**Beobachtet**: Der `createTransaction`-Handler liest den Saldo und zieht den Betrag ohne Deckungsprüfung ab. `100 - 99999 = -99899` — der Saldo wird als negativer Integer geschrieben.
 
 **Urteil**: **EXPOSED** — `POST /accounts/{id}/transactions` verhindert keinen negativen Saldo. Nur `POST /transfers` (via `TransferFundsUseCase`) prüft `if ($from->balance < $amount)`. Eine Deckungsprüfung in `createTransaction` für Ausgabentransaktionen hinzufügen.
 
@@ -295,7 +295,7 @@ curl -X POST /accounts/1/transactions \
 
 ---
 
-### ATK-09 — Race Condition bei direkter Ausgabentransaktion
+### ATK-09 — Race-Condition bei direkter Ausgabentransaktion
 
 **Angriff**: Zwei gleichzeitige Ausgaben-Anfragen senden, die jeweils einzeln eine Saldoprüfung bestehen würden (derzeit gibt es keine), aber zusammen den Saldo überschreiten.
 
@@ -305,7 +305,7 @@ curl -X POST /accounts/1/transactions \
 3. Thread A erfasst Ausgabe von 80 → schreibt `balance = 20`
 4. Thread B erfasst Ausgabe von 80 → schreibt `balance = 20` (sollte -60 sein)
 
-Die `balance`-Spalte endet bei `20` statt beim korrekten Wert `-60` — noch kritischer ist aber: Die Geschäftsregel (nicht-negativer Saldo) wird für direkte Transaktionen überhaupt nicht erzwungen, sodass dieser Pfad ein Konto auch ohne Race Condition überziehen kann.
+Die `balance`-Spalte endet bei `20` statt beim korrekten Wert `-60` — noch kritischer ist aber: Die Geschäftsregel (nicht negativer Saldo) wird für direkte Transaktionen überhaupt nicht erzwungen, sodass dieser Pfad ein Konto auch ohne Race-Condition überziehen kann.
 
 **Urteil**: **EXPOSED** — der `createTransaction`-Pfad hat keinen Saldo-Guard und läuft nicht in einer Transaktion. Behebung: (1) `if ($type === 'expense' && $account->balance < $amount) → 422` hinzufügen und (2) das Lesen und Schreiben in eine DB-Transaktion einschließen.
 
@@ -327,7 +327,7 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 ### ATK-11 — `recurring`-Feld: Umwandlung in Wahrheitswerte
 
-**Angriff**: Nicht-boolesche Werte für `recurring` senden.
+**Angriff**: Nicht boolesche Werte für `recurring` senden.
 
 ```json
 {"amount": 1, "type": "income", "category": "x", "recurring": "yes"}
@@ -337,11 +337,11 @@ curl -s http://localhost:8200/accounts/2/transactions
 
 **Beobachtet**: `(bool) $body['recurring']` wandelt `"yes"` → `true`, `1` → `true`, `0` → `false` um. Jeder String, der als wahr gilt, setzt `recurring = true`. Es gibt keine strikte `is_bool()`-Prüfung.
 
-**Urteil**: **PARTIALLY BLOCKED** — Nicht-boolesche Typen werden stillschweigend umgewandelt. `is_bool($body['recurring'])` für strikte Typprüfung verwenden und `422` für nicht-booleschen Input zurückgeben.
+**Urteil**: **PARTIALLY BLOCKED** — Nicht boolesche Typen werden stillschweigend umgewandelt. `is_bool($body['recurring'])` für strikte Typprüfung verwenden und `422` für nicht booleschen Input zurückgeben.
 
 ---
 
-### ATK-12 — Nicht-numerische Konto-ID im Pfad
+### ATK-12 — Nicht numerische Konto-ID im Pfad
 
 **Angriff**: Einen String als ID im Pfadparameter übergeben.
 
@@ -354,7 +354,7 @@ GET /accounts/1.5/transactions
 - `abc` → `findById(0)` → gibt `null` zurück → `404 Not Found`.
 - `1.5` → `findById(1)` → wenn Konto 1 existiert, wird es stillschweigend zurückgegeben.
 
-**Urteil**: **PARTIALLY BLOCKED** — nicht-numerische Strings werden auf 404 abgebildet. Float-Strings werden stillschweigend abgeschnitten. `ctype_digit()`-Validierung für strenge Pfadparameter-Prüfung hinzufügen.
+**Urteil**: **PARTIALLY BLOCKED** — nicht numerische Strings werden auf 404 abgebildet. Float-Strings werden stillschweigend abgeschnitten. `ctype_digit()`-Validierung für strenge Pfadparameter-Prüfung hinzufügen.
 
 ---
 
@@ -370,10 +370,10 @@ GET /accounts/1.5/transactions
 | ATK-06 | Betrag 0 oder negativ | BLOCKED |
 | ATK-07 | Überweisung auf dasselbe Konto | BLOCKED |
 | ATK-08 | Überweisung mit unzureichendem Saldo | BLOCKED |
-| ATK-09 | Race Condition bei direkter Ausgabe | EXPOSED |
+| ATK-09 | Race-Condition bei direkter Ausgabe | EXPOSED |
 | ATK-10 | Kontoübergreifender Datenzugriff (keine Eigentümerprüfung) | EXPOSED |
-| ATK-11 | Typumwandlung nicht-boolescher `recurring`-Werte | PARTIALLY BLOCKED |
-| ATK-12 | Nicht-numerische Konto-ID | PARTIALLY BLOCKED |
+| ATK-11 | Typumwandlung nicht boolescher `recurring`-Werte | PARTIALLY BLOCKED |
+| ATK-12 | Nicht numerische Konto-ID | PARTIALLY BLOCKED |
 
 **Echte Schwachstellen, die vor dem Produktionseinsatz behoben werden müssen**:
 1. **ATK-01 / ATK-10** — Authentifizierung hinzufügen und Konten ihrem Eigentümer zuordnen

@@ -11,7 +11,7 @@ indem Sie `ThrottleMiddleware` und `RateLimitStorageInterface` verwenden.
 
 > **Warnung**: `InMemoryRateLimitStorage` (unten im Schnellstart gezeigt) ist **nicht für den
 > Produktionsbetrieb geeignet**. PHP-FPM startet mehrere Worker-Prozesse, die keinen Speicher
-> teilen, und der In-Memory-Speicher wird bei jedem Request neu aufgebaut. Der Zähler summiert sich daher
+> teilen, und der In-Memory-Speicher wird bei jeder Anfrage neu aufgebaut. Der Zähler summiert sich daher
 > nie auf, und das Limit wird faktisch umgangen. Verwenden Sie in jedem
 > Mehrprozess- oder Mehrserver-Deployment ein gemeinsames Speicher-Backend (Redis, Memcached
 > oder eine Datenbank).
@@ -64,7 +64,7 @@ Bei jeder Anfrage geht die Middleware wie folgt vor:
 3. Liegt der Zähler **auf oder unter** dem Limit, lässt sie die Anfrage durch und fügt Rate-Limit-Header hinzu.
 4. Wenn der Zähler **das Limit überschreitet**, gibt sie `429 Too Many Requests` mit Problem Details zurück.
 
-### Antwort-Header
+### Response-Header
 
 Jede Antwort (einschließlich 429) enthält diese Header:
 
@@ -75,7 +75,7 @@ Jede Antwort (einschließlich 429) enthält diese Header:
 | `X-RateLimit-Reset` | Unix-Zeitstempel, zu dem das Zeitfenster zurückgesetzt wird |
 | `Retry-After` | Sekunden, bis das Zeitfenster zurückgesetzt wird (nur bei 429) |
 
-### 429-Antwort-Body
+### 429-Response-Body
 
 ```json
 {
@@ -112,7 +112,7 @@ $throttle = new ThrottleMiddleware(
 ## Speicher-Backend austauschen
 
 `InMemoryRateLimitStorage` speichert Zähler im PHP-Prozessspeicher. Dieser Speicher wird in FPM-Deployments
-bei jedem Request zurückgesetzt und **nicht zwischen Prozessen geteilt**. Für die Produktion
+bei jeder Anfrage zurückgesetzt und **nicht zwischen Prozessen geteilt**. Für die Produktion
 benötigen Sie einen gemeinsam genutzten Speicher wie Redis.
 
 Implementieren Sie `RateLimitStorageInterface`:
@@ -169,4 +169,4 @@ Siehe [ADR 0010](/adr/0010-rate-limiting) für die Begründung folgender Entsche
 ## Nächster Schritt
 
 Siehe [Problem-Details-Typen](../reference/problem-details-types.md) für die vollständige `429`-Fehlerstruktur
-oder [Health Check hinzufügen](./add-health-check.md) für eine ergänzende Observability-Funktion.
+oder [Health-Check hinzufügen](./add-health-check.md) für eine ergänzende Observability-Funktion.

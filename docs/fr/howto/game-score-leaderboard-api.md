@@ -216,7 +216,7 @@ LIMIT ?
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

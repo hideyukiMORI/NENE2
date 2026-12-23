@@ -12,7 +12,7 @@ Ce guide montre comment construire avec NENE2 un système de boîte de réceptio
 - Protection IDOR par utilisateur : les utilisateurs voient uniquement leurs propres notifications (404 en cas d'accès non autorisé)
 - Marquage comme lu unitaire et en masse avec vérification de propriété
 - Nombre de non-lus retourné à chaque listage
-- Filtre optionnel limité aux non-lus et pagination
+- Filtre facultatif limité aux non-lus et pagination
 - Contrôle admin fail-closed (aucun accès admin si la clé n'est pas configurée)
 
 ## Schéma
@@ -58,7 +58,7 @@ public const array ALLOWED_TYPES = [
 ];
 ```
 
-Le gestionnaire de route valide le type avant tout accès à la DB :
+Le handler de route valide le type avant tout accès à la DB :
 
 ```php
 if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
@@ -67,9 +67,9 @@ if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
 }
 ```
 
-## Protection IDOR
+## Prévention IDOR
 
-Les utilisateurs peuvent uniquement lire leurs propres notifications. Un 404 (pas 403) est retourné en cas d'accès non autorisé pour prévenir l'énumération des IDs utilisateur :
+Les utilisateurs peuvent uniquement lire leurs propres notifications. Un 404 (pas 403) est retourné en cas d'accès non autorisé pour prévenir l'énumération des ID utilisateur :
 
 ```php
 private function isSelfOrAdmin(ServerRequestInterface $req, int $ownerId): bool
@@ -85,7 +85,7 @@ private function isSelfOrAdmin(ServerRequestInterface $req, int $ownerId): bool
 Le marquage comme lu vérifie aussi la propriété avant d'agir :
 
 ```php
-// Gestionnaire POST /notifications/{id}/read
+// Handler POST /notifications/{id}/read
 $notification = $this->repo->findById($id);
 if ($notification === null) {
     return $this->problem(404, 'not-found', 'Notification not found.');
@@ -142,7 +142,7 @@ public function markAsRead(int $id): string
 }
 ```
 
-Le gestionnaire de route retourne 200 pour `ok` et `already_read` — l'endpoint peut donc être appelé plusieurs fois sans effet de bord supplémentaire.
+Le handler de route retourne 200 pour `ok` et `already_read` — l'endpoint peut donc être appelé plusieurs fois sans effet de bord supplémentaire.
 
 ## Patterns de sécurité
 
@@ -158,13 +158,13 @@ Le gestionnaire de route retourne 200 pour `ok` et `already_read` — l'endpoint
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Accepter des chaînes `type` en forme libre | Les types non validés polluent la boîte de réception ; impossible de filtrer par catégories significatives |
 | Retourner 403 en cas d'accès non autorisé à une notification | Révèle si la notification ou l'utilisateur existe — fuite d'information IDOR |
 | Retourner des réponses différentes pour « introuvable » et « pas le propriétaire » lors du marquage comme lu | Un attaquant apprend que la notification existe et appartient à quelqu'un |
-| Interpréter un `adminKey` vide comme "admin autorisé" | Fail-open (accès accordé par défaut) ; toute requête devient admin si aucune clé n'est configurée |
+| Interpréter un `adminKey` vide comme « admin autorisé » | Fail-open (accès accordé par défaut) ; toute requête devient admin si aucune clé n'est configurée |
 | Faire confiance au `limit` brut de la chaîne de requête | Une requête avec `limit=999999` provoque un parcours complet de la table |
 | Utiliser l'interpolation de chaîne dans LIMIT/OFFSET | `"LIMIT {$limit}"` avec une entrée non validée permet l'injection SQL |

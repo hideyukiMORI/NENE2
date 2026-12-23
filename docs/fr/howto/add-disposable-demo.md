@@ -8,7 +8,7 @@ TTL. « Réinitialiser la démo » consiste simplement à rouvrir l'URL — une 
 chaque fois.
 
 Le module du framework est `Nene2\Demo`. Il prend en charge l'orchestration indépendante du produit
-(gate → throttle/capacité → allocation de slug avec réessai en cas de conflit → provision → seed → session)
+(gate → throttle/capacité → allocation de slug avec nouvelle tentative en cas de conflit → provision → seed → session)
 et la décision de balayage (TTL + dépassement). Vous implémentez cinq petites interfaces qui portent
 tout ce qui est spécifique au produit.
 
@@ -26,7 +26,7 @@ tout ce qui est spécifique au produit.
 | `CountingDemoCapacityGuard` — plafond à la création + throttle par IP | `DemoSessionSeaterInterface` — transmission de l'authentification + redirection |
 | `DemoConfig` — réglages `DEMO_*` typés sur `AppConfig::$demo` | `DemoDataSeederInterface` — données seed sectorielles |
 | `DemoRouteRegistrar` — enregistre `GET /demo/{template}` | `DemoTemplateKeyInterface` — votre enum de templates |
-| `MinimalDemoErrorPageRenderer` — page d'erreur navigateur sans marque | `DemoErrorPageRendererInterface` — page d'erreur à votre marque (optionnelle) |
+| `MinimalDemoErrorPageRenderer` — page d'erreur navigateur sans marque | `DemoErrorPageRendererInterface` — page d'erreur à votre marque (facultative) |
 
 ---
 
@@ -70,7 +70,7 @@ enum DemoTemplate: string implements DemoTemplateKeyInterface
 
 ## 3. Implémenter le provisioner
 
-Une fine enveloppe autour de votre use case « créer une organisation » existant. Levez
+Une fine enveloppe autour de votre cas d'usage « créer une organisation » existant. Levez
 `SlugConflictException` si le slug est déjà pris (le handler réessaie avec un nouveau slug aléatoire),
 générez les identifiants admin éphémères en interne et retournez l'id de l'admin — le
 framework ne recherche jamais l'admin à partir d'un nom de rôle codé en dur :
@@ -108,7 +108,7 @@ Le contenu du seed vous appartient entièrement. Deux règles strictes :
   Une seconde connexion PDO vers la même base de données provoque un deadlock sous SQLite (`database is locked`).
 - **Chaque ligne porte le `$orgId` explicite** — la route de démo est sans organisation à l'entrée,
   le seed est donc une écriture cross-tenant délibérée dans l'organisation que vous venez de créer.
-  Ne vous appuyez jamais ici sur un holder de tenant scopé par requête.
+  Ne vous appuyez jamais ici sur un holder de tenant propre à la requête.
 
 ```php
 final class DemoDataSeeder implements DemoDataSeederInterface
@@ -156,7 +156,7 @@ fuir dans l'orchestration.
 
 ## 6. Implémenter le reaper
 
-> **Avertissement** : le use case « supprimer une organisation » typique ne se propage **pas** en cascade vers
+> **Avertissement** : le cas d'usage « supprimer une organisation » typique ne se propage **pas** en cascade vers
 > les tables enfants — supprimer uniquement la ligne d'organisation laisse des lignes enfants orphelines
 > pour toujours. Le reaper est responsable du démantèlement complet, et le framework s'abstient
 > délibérément de deviner votre schéma.
@@ -228,7 +228,7 @@ consomme un démarrage — et que le NAT des bureaux et des opérateurs mobiles 
 nombreux visiteurs légitimes derrière une seule IP. Une limite de 10/h a étouffé l'usage
 normal en production ; ne descendez pas aussi bas.
 
-## 8. Optionnel : personnaliser la page d'erreur navigateur
+## 8. Facultatif : personnaliser la page d'erreur navigateur
 
 La route de démarrage de démo est la seule route que de vraies personnes ouvrent dans un
 **navigateur** (un prospect commercial cliquant sur un lien de recommandation). Le handler
@@ -277,7 +277,7 @@ Deux règles strictes pour les renderers personnalisés :
   ```
 
   N'ajoutez `script-src 'unsafe-inline'` que si la page contient réellement un script
-  (p. ex. un compte à rebours de nouvel essai). Les autorisations inline sont sûres ici
+  (ex. un compte à rebours de nouvel essai). Les autorisations inline sont sûres ici
   précisément parce que la page ne contient aucune entrée de requête. Le renderer fourni
   embarque déjà cette CSP.
 

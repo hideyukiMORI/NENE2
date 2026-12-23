@@ -7,7 +7,7 @@
 
 ---
 
-## このパターンを使うべき場面
+## 使う場面
 
 | 使うべき場合 | 代替を検討する場合 |
 |---|---|
@@ -42,7 +42,7 @@ CREATE TABLE article_relations (
 );
 ```
 
-### 設計メモ
+### 設計上の注意
 
 - `UNIQUE (article_id, related_id, relation_type)` 制約により、同じ型の重複エッジが防止されます。同じペアでも**複数**の型を持てます（例: A → B を `related` かつ `reference` として）。
 - `CHECK (article_id != related_id)` はデータベースレベルで自己ループを防止します。
@@ -144,7 +144,7 @@ public function removeRelation(int $articleId, int $relatedId, RelationType $typ
 
 ---
 
-## レスポンス形状
+## レスポンス形式
 
 ### GET /articles/{id} — 関連を埋め込んで取得
 

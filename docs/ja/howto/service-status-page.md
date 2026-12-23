@@ -1,28 +1,28 @@
 # ハウツー: サービスステータスページ API
 
-> **NENE2 フィールドトライアル 185** — コンポーネントヘルストラッキング、インシデントライフサイクル管理、`V::secret()` + `hash_equals()` による管理者キー保護。
+> **NENE2 Field Trial 185** — コンポーネントヘルストラッキング、インシデントライフサイクル管理、`V::secret()` + `hash_equals()` による管理者キー保護。
 
 ---
 
-## このトライアルが証明すること
+## この Field Trial が実証すること
 
 サービスステータスページ API には以下が必要です:
 1. **コンポーネントステータストラッキング** — operational / degraded / partial_outage / major_outage
 2. **インシデントライフサイクル** — investigating → identified → monitoring → resolved
 3. **イミュータビリティガード** — 解決済みインシデントは更新不可（再オープンを防ぐ）
 4. **管理者キー保護** — `V::secret()` が書き込み操作に定数時間比較を強制
-5. **ステータス enum 強制** — `V::enum()` allowlist が未知の値の注入を防ぐ
+5. **ステータス enum 強制** — `V::enum()` 許可リストが未知の値の注入を防ぐ
 
 ---
 
-## API
+## エンドポイント
 
 | メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
-| `GET` | `/components` | — | すべてのコンポーネントを一覧表示する（パブリック） |
+| `GET` | `/components` | — | すべてのコンポーネントを一覧表示する（公開） |
 | `POST` | `/components` | X-Admin-Key | コンポーネントを作成する |
 | `PATCH` | `/components/{id}` | X-Admin-Key | コンポーネントステータスを更新する |
-| `GET`    | `/incidents`              | —           | インシデントを一覧表示する（パブリック。`?open=1` でアクティブなもののみ） |
+| `GET`    | `/incidents`              | —           | インシデントを一覧表示する（公開。`?open=1` でアクティブなもののみ） |
 | `GET` | `/incidents/{id}` | — | 更新タイムライン付きのインシデント詳細 |
 | `POST` | `/incidents` | X-Admin-Key | インシデントを作成する |
 | `PATCH` | `/incidents/{id}` | X-Admin-Key | インシデントステータスを更新する |
@@ -74,11 +74,11 @@ $component = $this->repository->updateComponentStatus($id, $statusEnum);
 **enum 強制が重要な理由:**
 - enum 強制がなければ、任意の文字列が DB に到達する
 - SQL の `ORDER BY status` インジェクションベクターをブロックする
-- allowlist は enum 自身のケース — 常に同期されている
+- 許可リストは enum 自身のケース — 常に同期されている
 
 ---
 
-## インシデントライフサイクルとトランジションガード
+## インシデントライフサイクルと遷移ガード
 
 ```php
 enum IncidentStatus: string
@@ -95,11 +95,11 @@ enum IncidentStatus: string
 }
 ```
 
-**すべての書き込みハンドラーのトランジションガード:**
+**すべての書き込みハンドラーの遷移ガード:**
 ```php
 $incident = $this->repository->findIncidentById($id);
 
-// 解決済みインシデントはイミュータブル — 誤った再オープンを防ぐ
+// 解決済みインシデントは不変 — 誤った再オープンを防ぐ
 if ($incident->status->isResolved()) {
     return $this->responseFactory->create(
         ['error' => 'Resolved incidents cannot be updated.'],
@@ -215,10 +215,10 @@ PHP CS Fixer — クリーン
 |---|---|
 | 管理者キー認証 | `V::secret()` — 定数時間 `hash_equals()`、空キーは拒否 |
 | enum バリデーション | `V::enum($raw, EnumClass::class)` — 型付き enum または null を返す |
-| トランジションガード | 変更を適用する前に現在の状態を確認 — 解決済みには 409 |
+| 遷移ガード | 変更を適用する前に現在の状態を確認 — 解決済みには 409 |
 | `resolved_at` | サーバーが設定するタイムスタンプ、リクエストボディからは取得しない |
 | 整数 ID | `ctype_digit()` + `> 0` ガード — 文字列、負の数、ゼロを拒否 |
-| パブリック読み取り | GET エンドポイントに認証なし — ステータスページはパブリックを前提 |
-| イミュータブル履歴 | インシデント更新は追記のみ — 編集/削除なし |
+| 公開読み取り | GET エンドポイントに認証なし — ステータスページは公開を前提 |
+| 不変履歴 | インシデント更新は追記専用 — 編集/削除なし |
 
 完全な例: [`../NENE2-FT/statuslog/`](https://github.com/hideyukiMORI/NENE2-examples)（examples リポジトリ）

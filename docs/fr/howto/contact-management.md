@@ -6,12 +6,12 @@ Ce guide présente une API de gestion de contacts avec un CRUD limité au propri
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/owners/{ownerId}/contacts` | Créer un contact |
-| `GET` | `/owners/{ownerId}/contacts` | Rechercher des contacts (`?q=` et `?group_id=` optionnels) |
+| `GET` | `/owners/{ownerId}/contacts` | Rechercher des contacts (`?q=` et `?group_id=` facultatifs) |
 | `GET` | `/owners/{ownerId}/contacts/{id}` | Obtenir un contact spécifique |
 | `PUT` | `/owners/{ownerId}/contacts/{id}` | Mettre à jour un contact (remplacement complet) |
 | `DELETE` | `/owners/{ownerId}/contacts/{id}` | Supprimer un contact |
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS contact_groups (
 Points de conception clés :
 - `contact_groups` utilise une `PRIMARY KEY (contact_id, group_id)` composite — il peut y avoir au maximum une ligne par paire (contact, groupe). Tenter d'insérer un doublon lève une erreur de contrainte.
 - `groups.UNIQUE(owner_id, name)` empêche les noms de groupe en doublon chez un même propriétaire.
-- `email`, `phone`, `notes` ont pour valeur par défaut `''` — pas besoin de gérer les NULL pour les champs optionnels.
+- `email`, `phone`, `notes` ont pour valeur par défaut `''` — pas besoin de gérer les NULL pour les champs facultatifs.
 
 ---
 
@@ -76,13 +76,13 @@ public function findById(int $id, string $ownerId): ?Contact
 }
 ```
 
-Une requête pour `/owners/alice/contacts/5` où le contact 5 appartient à `bob` retourne `null` → `404 Not Found`. L'appelant ne peut pas distinguer "n'existe pas" de "ne vous appartient pas", ce qui l'empêche de confirmer l'existence d'un ID.
+Une requête pour `/owners/alice/contacts/5` où le contact 5 appartient à `bob` retourne `null` → `404 Not Found`. L'appelant ne peut pas distinguer « n'existe pas » de « ne vous appartient pas », ce qui l'empêche de confirmer l'existence d'un ID.
 
 ---
 
 ## Recherche : filtre LIKE dynamique + EXISTS
 
-L'endpoint de liste construit une clause `WHERE` dynamique basée sur les paramètres de requête optionnels :
+L'endpoint de liste construit une clause `WHERE` dynamique basée sur les paramètres de requête facultatifs :
 
 ```php
 public function search(string $ownerId, ?string $query, ?string $groupId): array
@@ -112,8 +112,8 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 ```
 
 Patterns utilisés :
-- **Accumulation de conditions dynamiques** : commencer par les conditions requises (`owner_id`) et ajouter les optionnelles. `implode(' AND ', $conditions)` les joint en toute sécurité.
-- **`LIKE ? OR LIKE ?`** : LIKE paramétré — pas d'injection SQL. Les wildcards `%` se trouvent dans la chaîne PHP, pas dans l'entrée utilisateur. Cependant, si `$query` contient lui-même `%` ou `_`, ces caractères sont interprétés comme des wildcards LIKE par SQLite — les échapper avec `str_replace(['%', '_'], ['\\%', '\\_'], $query)` et ajouter `ESCAPE '\'` à chaque `LIKE` si une correspondance littérale est requise.
+- **Accumulation de conditions dynamiques** : commencer par les conditions requises (`owner_id`) et ajouter les facultatives. `implode(' AND ', $conditions)` les joint en toute sécurité.
+- **`LIKE ? OR LIKE ?`** : LIKE paramétré — pas d'injection SQL. Les jokers `%` se trouvent dans la chaîne PHP, pas dans l'entrée utilisateur. Cependant, si `$query` contient lui-même `%` ou `_`, ces caractères sont interprétés comme des jokers LIKE par SQLite — les échapper avec `str_replace(['%', '_'], ['\\%', '\\_'], $query)` et ajouter `ESCAPE '\'` à chaque `LIKE` si une correspondance littérale est requise.
 - **`EXISTS (SELECT 1 ...)`** : sous-requête corrélée qui filtre les contacts appartenant à un groupe donné sans JOIN, de sorte que chaque contact apparaît au plus une fois.
 
 ---

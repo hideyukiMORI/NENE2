@@ -49,7 +49,7 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
 }
 ```
 
-### 常见错误
+### 常见陷阱
 
 **缺少 `$request`**——`ProblemDetailsResponseFactory::create()` 需要 PSR-7 请求作为第一个参数。省略它会导致运行时 `ArgumentCountError`。
 

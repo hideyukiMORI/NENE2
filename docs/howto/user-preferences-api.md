@@ -10,7 +10,7 @@ related: [user-preferences-management]
 
 > **FT reference**: FT329 (`NENE2-FT/preflog`) — Per-user preference store with typed value validation, default fallback, unknown-key rejection, owner-only mutation, 20 tests / 70 assertions PASS.
 
-This guide shows how to build a user preferences system where settings have typed domains, defaults, and `is_default` flags to distinguish customised values from default values.
+This guide shows how to build a user preferences system where settings have typed domains, defaults, and `is_default` flags to distinguish customized values from default values.
 
 ## Schema
 
@@ -147,4 +147,4 @@ private function validate(string $key, string $value): ?string
 | Return empty array when no prefs stored | Client must handle "not set" case; return all keys with defaults |
 | Omit `is_default` flag | Client cannot distinguish user intent from system default |
 | Allow changing other users' preferences | Privacy violation; owner check is mandatory |
-| Accept `"yes"/"no"` for boolean pref | Inconsistent; normalise to `"true"/"false"` strings |
+| Accept `"yes"/"no"` for boolean pref | Inconsistent; normalize to `"true"/"false"` strings |

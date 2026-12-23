@@ -4,9 +4,9 @@
 
 ---
 
-## 端点列表
+## 端点
 
-| 方法 | 路径 | 说明 | 认证 |
+| 方法 | 路径 | 描述 | 认证 |
 |---|---|---|---|
 | `POST` | `/products/{productId}/reviews` | 提交评价 | 必需 |
 | `GET` | `/products/{productId}/reviews` | 评价列表（游标分页） | 必需 |
@@ -135,6 +135,6 @@ GET /products/1/reviews?limit=20&before_id=42
 
 ---
 
-## 实现示例（FT154）
+## 参考实现（FT154）
 
 `../NENE2-FT/reviewlog/`

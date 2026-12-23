@@ -6,11 +6,11 @@ Ce guide présente le filtrage multi-tags sur une API de posts utilisant une tab
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| `POST` | `/posts` | Créer un post avec tableau de tags optionnel |
+| `POST` | `/posts` | Créer un post avec tableau de tags facultatif |
 | `GET` | `/posts` | Lister les posts (filtrable par tags, AND ou OR) |
 | `GET` | `/posts/{id}` | Obtenir un seul post avec ses tags |
 
@@ -176,7 +176,7 @@ private function extractTags(ServerRequestInterface $request): array
 }
 ```
 
-`QueryStringParser::commaSeparated()` gère `?tags=php,api` et retourne `null` si le paramètre est absent. S'il retourne `null`, le fallback vérifie `getQueryParams()['tags']`, que les implémentations PSR-7 construisent à partir de `?tags[]=php&tags[]=api` sous forme de tableau PHP.
+`QueryStringParser::commaSeparated()` gère `?tags=php,api` et retourne `null` si le paramètre est absent. S'il retourne `null`, le repli vérifie `getQueryParams()['tags']`, que les implémentations PSR-7 construisent à partir de `?tags[]=php&tags[]=api` sous forme de tableau PHP.
 
 Le paramètre mode sélectionne la sémantique AND ou OR :
 
@@ -241,7 +241,7 @@ Une liste de tags vide (`tags=[]` ou `tags` absent) retourne toujours tous les p
 
 ## Guides associés
 
-- [`tagging-system.md`](tagging-system.md) — gestion de tags/labels avec relations M:N scopées par entité
+- [`tagging-system.md`](tagging-system.md) — gestion de tags/labels avec relations M:N propres à chaque entité
 - [`tag-label-api.md`](tag-label-api.md) — taxonomie de tags avec CRUD d'entité tag et filtrage de liste
 - [`note-management-with-tags.md`](note-management-with-tags.md) — tags de notes avec scoping par propriétaire
 - [`cursor-pagination.md`](cursor-pagination.md) — combinaison de la pagination par curseur et du filtrage par tags

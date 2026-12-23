@@ -52,7 +52,7 @@ public function search(
 
 ---
 
-## Anti-Muster: `WHERE 1=1`
+## Anti-Pattern: `WHERE 1=1`
 
 Eine verbreitete Alternative ist `WHERE 1=1` als Startbedingung, an die dann immer `AND` angehängt wird:
 
@@ -254,7 +254,7 @@ Zuerst `$bindings` für die Filterbedingungen aufbauen, dann per Spread-Operator
 
 ## Optionale Query-Parameter parsen
 
-`QueryStringParser`-Helfer verwenden, um `null`-sichere typisierte Werte aus dem Request zu erhalten:
+`QueryStringParser`-Helfer verwenden, um `null`-sichere typisierte Werte aus der Anfrage zu erhalten:
 
 ```php
 use Nene2\Http\QueryStringParser;
@@ -271,12 +271,12 @@ Alle Helfer geben `null` zurück, wenn der Parameter fehlt oder nicht in den Zie
 
 ---
 
-## Häufige Fehler
+## Häufige Fallstricke
 
 | Fehler | Problem | Lösung |
 |---------|---------|-----|
 | `WHERE status = ?` mit `null`-Bindung | SQLite wertet `status = NULL` aus → nie true (sollte `IS NULL` sein) | Bedingung überspringen, wenn der Wert `null` ist; `IS NULL` nur verwenden, wenn explizit NULL-Zeilen gewünscht werden |
-| `WHERE 1=1` ohne erforderliche Bedingung | Gibt alle Zeilen preis, wenn alle optionalen Parameter fehlen und kein Tenant/Owner-Filter vorhanden ist | Immer mindestens eine erforderliche Bedingung einschließen (Tenant, Owner, deleted_at) |
+| `WHERE 1=1` ohne erforderliche Bedingung | Gibt alle Zeilen preis, wenn alle optionalen Parameter fehlen und kein Mandanten-/Eigentümer-Filter vorhanden ist | Immer mindestens eine erforderliche Bedingung einschließen (Mandant, Eigentümer, deleted_at) |
 | `$status` direkt interpolieren | SQL-Injection | Immer `?`-Bind-Parameter verwenden |
 | `IN (implode(',', $ids))` | SQL-Injection | `array_fill` + `?`-Platzhalter verwenden |
 | `LIMIT`/`OFFSET` vor `COUNT(*)` zu `$bindings` hinzufügen | COUNT liefert falsche Ergebnisse | Zuerst Filter-`$bindings` aufbauen; per Spread an COUNT übergeben, dann LIMIT/OFFSET für Datenabfrage anhängen |

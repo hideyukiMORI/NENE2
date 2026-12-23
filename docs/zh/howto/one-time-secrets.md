@@ -1,48 +1,48 @@
-# 操作指南：一次性秘密 API 与 ATK-01~12 破解者攻击测试
+# 操作指南：一次性秘密 API 与 ATK-01 至 ATK-12 攻击者思维攻击测试
 
-> **NENE2 实地试验 184** — 破解者攻击测试循环（ATK-01~12）。
-> 令牌即凭证。原子消费防止竞态条件。
+> **NENE2 Field Trial 184**——攻击者思维攻击测试循环（ATK-01 至 ATK-12）。
+> 令牌即凭据。原子消费防止竞态条件。
 
 ---
 
-## 本试验证明了什么
+## 本次试验证明了什么
 
 一次性秘密保存的是只能读取一次的消息。第一次成功读取后，该秘密即被永久消费。
 
 安全要求：
-1. **256 位令牌熵** — 暴力破解在计算上不可行
-2. **原子消费** — `UPDATE WHERE consumed=0` 防止重复读取的竞态条件
-3. **IDOR 防护** — 删除需要令牌 + 用户所有权双重验证
-4. **阻止批量赋值** — consumed/token/created_at 仅由服务端设置
-5. **类型安全** — V::str() / V::userId() / V::queryInt() 拒绝类型或格式错误的输入
+1. **256 位令牌熵**——暴力破解在计算上不可行
+2. **原子消费**——`UPDATE WHERE consumed=0` 防止重复读取的竞态条件
+3. **IDOR 防护**——删除需要令牌 + 用户所有权双重验证
+4. **阻止批量赋值**——consumed/token/created_at 仅由服务端设置
+5. **类型安全**——V::str() / V::userId() / V::queryInt() 拒绝类型或格式错误的输入
 
 ---
 
-## API
+## 端点
 
 | 方法 | 路径 | 认证 | 描述 |
 |---|---|---|---|
 | `POST` | `/secrets` | X-User-Id | 创建一次性秘密 |
 | `GET` | `/secrets` | X-User-Id | 列出自己的秘密（仅元数据，不含消息） |
-| `GET` | `/secrets/{token}` | — | 读取并消费（令牌即凭证） |
+| `GET` | `/secrets/{token}` | — | 读取并消费（令牌即凭据） |
 | `DELETE` | `/secrets/{token}` | X-User-Id | 读取前取消（必须是所有者） |
 
 ---
 
-## ATK-01~12 结果
+## ATK-01 至 ATK-12 结果
 
 | ID | 攻击向量 | 防御 | 结果 |
 |---|---|---|---|
-| ATK-01 | token 中的 SQL 注入 | PDO 参数化查询 | ✅ PASS |
+| ATK-01 | 令牌中的 SQL 注入 | PDO 参数化查询 | ✅ PASS |
 | ATK-02 | IDOR 跨用户删除 | `WHERE token=? AND user_id=?` | ✅ PASS |
-| ATK-03 | 批量赋值（body 中的 `consumed=1`） | 字段仅由服务端设置 | ✅ PASS |
+| ATK-03 | 批量赋值（请求体中的 `consumed=1`） | 字段仅由服务端设置 | ✅ PASS |
 | ATK-04 | message 中的 XSS 载荷 | JSON API——不渲染 HTML | ✅ PASS |
-| ATK-05 | 双重编码 / 格式错误的 token | `/^[0-9a-f]{64}$/` 格式检查 | ✅ PASS |
-| ATK-06 | 读取时的认证绕过 | 令牌即凭证——设计如此 | ✅ PASS |
+| ATK-05 | 双重编码 / 格式错误的令牌 | `/^[0-9a-f]{64}$/` 格式检查 | ✅ PASS |
+| ATK-06 | 读取时的认证绕过 | 令牌即凭据——设计如此 | ✅ PASS |
 | ATK-07 | message/password 为非字符串 | `V::str()` 强制 `is_string()` | ✅ PASS |
 | ATK-08 | limit/offset 中的 20 位溢出 | `V::queryInt()` strlen > 18 检查 | ✅ PASS |
 | ATK-09 | limit 参数的 ReDoS | `ctype_digit()`——O(n)，无回溯 | ✅ PASS |
-| ATK-10 | 暴力破解 token | `random_bytes(32)` = 256 位熵 | ✅ PASS |
+| ATK-10 | 暴力破解令牌 | `random_bytes(32)` = 256 位熵 | ✅ PASS |
 | ATK-11 | 利用竞态条件重复读取 | `UPDATE WHERE consumed=0` + rowCount 检查 | ✅ PASS |
 | ATK-12 | X-User-Id 中的请求头注入 | `V::userId()` 强制 `ctype_digit()` | ✅ PASS |
 
@@ -129,7 +129,7 @@ return $stmt->rowCount() > 0;
 服务端字段**绝不从请求体读取**：
 
 ```php
-// POST /secrets 处理器——只接受 body 中的 message、password、expires_at
+// POST /secrets 处理器——只接受请求体中的 message、password、expires_at
 $token        = bin2hex(random_bytes(32));  // 服务端生成
 $consumed     = 0;                          // 始终从未消费开始
 $createdAt    = (new DateTimeImmutable())->format(DateTimeInterface::ATOM); // 服务端时间
@@ -207,9 +207,9 @@ PHP CS Fixer——干净
 |---|---|
 | 原子消费 | `UPDATE WHERE consumed=0` + `rowCount()` 检查——不是先用 SELECT 检查、再执行无条件的 UPDATE |
 | 令牌熵 | 最少 `random_bytes(32)`（256 位）——绝不使用顺序 ID |
-| 令牌格式 | 两端锚定的允许列表正则（`/^[0-9a-f]{64}$/`） |
+| 令牌格式 | 两端锚定的白名单正则（`/^[0-9a-f]{64}$/`） |
 | IDOR | 删除操作按 `token AND user_id` 限定范围 |
-| 批量赋值 | token、consumed、created_at——仅服务端，绝不从 body 读取 |
+| 批量赋值 | 令牌、consumed、created_at——仅服务端，绝不从请求体读取 |
 | 密码时序 | `hash_equals()` 进行恒定时间比较 |
 | 密码错误 | 404 而非 403——避免确认秘密是否存在 |
 | 元数据列表 | 从列表端点省略 message——只在消费时返回 |

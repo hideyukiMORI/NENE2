@@ -33,7 +33,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-In Express wäre das `app.get('/items', (req, res) => res.json(...))`. Das Muster ist identisch — Route, Handler, Response.
+In Express wäre das `app.get('/items', (req, res) => res.json(...))`. Das Muster ist identisch — Route, Handler, Antwort.
 
 ---
 
@@ -103,12 +103,12 @@ $router->post('/items', static function (ServerRequestInterface $req) use ($json
         return $json->create(['error' => 'name is required'], 422);
     }
 
-    // In einem echten Endpoint würden Sie hier in die Datenbank speichern.
+    // In einem echten Endpunkt würden Sie hier in die Datenbank speichern.
     return $json->create(['name' => $name], 201);
 });
 ```
 
-> Für Produktions-Endpunkte verwenden Sie `ValidationException` und das Domain-Layer-Pattern
+> Für Produktions-Endpunkte verwenden Sie `ValidationException` und das Domänenschicht-Muster
 > statt Inline-Validierung. Siehe [Datenbankendpunkt hinzufügen](./add-database-endpoint.md).
 
 ---
@@ -226,7 +226,7 @@ Routen des Frameworks zuerst geprüft werden.
 |---|---|---|
 | `/` | GET | Smoke-Endpunkt des Frameworks (Name, Beschreibung, Status) |
 | `/health` | GET | Health-Check |
-| `/machine/health` | GET | Health-Check für Maschinen-Clients (erfordert API-Key) |
+| `/machine/health` | GET | Health-Check für Maschinen-Clients (erfordert API-Schlüssel) |
 | `/examples/ping` | GET | Beispiel-Ping |
 | `/examples/protected` | GET | Beispiel für einen geschützten Endpunkt (bei konfiguriertem JWT) |
 

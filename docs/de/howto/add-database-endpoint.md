@@ -1,14 +1,14 @@
 # Datenbankendpunkt hinzufügen
 
-Diese Anleitung zeigt, wie Sie nach dem Domain-Layer-Pattern von NENE2 einen Endpunkt hinzufügen, der aus einer Datenbank liest und in sie schreibt.
+Diese Anleitung zeigt, wie Sie nach dem Domänenschicht-Muster von NENE2 einen Endpunkt hinzufügen, der aus einer Datenbank liest und in sie schreibt.
 
 **Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung mit einer registrierten Route. Falls nicht, beginnen Sie mit [Eine Route hinzufügen](./add-custom-route.md).
 
 ---
 
-## Das Pattern
+## Das Muster
 
-NENE2 verwendet ein Drei-Schichten-Pattern zwischen dem HTTP-Handler und der Datenbank:
+NENE2 verwendet ein Drei-Schichten-Muster zwischen dem HTTP-Handler und der Datenbank:
 
 ```
 HTTP Handler
@@ -20,7 +20,7 @@ RepositoryInterface ← Datenbankoperationen, als Interface definiert
 PdoRepository    ← die eigentlichen SQL-Queries
 ```
 
-Das ist die gleiche Trennung wie in FastAPI mit einer Service-Schicht oder in Node.js mit einem Repository-Pattern. Der HTTP-Handler bleibt schlank; der Use Case enthält die Logik; das Repository verwaltet die Persistenz.
+Das ist die gleiche Trennung wie in FastAPI mit einer Service-Schicht oder in Node.js mit einem Repository-Muster. Der HTTP-Handler bleibt schlank; der Use-Case enthält die Logik; das Repository verwaltet die Persistenz.
 
 ---
 
@@ -75,7 +75,7 @@ das neue Mapping übernimmt.
 
 Als konkretes Beispiel erstellen wir `GET /products/{id}`.
 
-### 1 — Die Domain-Entität definieren
+### 1 — Die Domänenentität definieren
 
 Erstellen Sie `src/MyApp/Product/Product.php`:
 
@@ -117,7 +117,7 @@ interface ProductRepositoryInterface
 
 Das Interface deklariert *was getan werden kann*, nicht *wie*. Das ermöglicht es, eine echte Datenbank in Tests durch einen In-Memory-Fake zu ersetzen.
 
-### 3 — Den Use Case definieren
+### 3 — Den Use-Case definieren
 
 Erstellen Sie `src/MyApp/Product/GetProductByIdUseCase.php`:
 
@@ -139,7 +139,7 @@ final readonly class GetProductByIdUseCase
 }
 ```
 
-Der Use Case weiß nichts über HTTP oder SQL. Er erhält ein Repository und ruft es auf. Dadurch lässt er sich leicht ohne Datenbank testen.
+Der Use-Case weiß nichts über HTTP oder SQL. Er erhält ein Repository und ruft es auf. Dadurch lässt er sich leicht ohne Datenbank testen.
 
 ### 4 — Das Repository mit PDO implementieren
 
@@ -177,9 +177,9 @@ final readonly class PdoProductRepository implements ProductRepositoryInterface
 }
 ```
 
-Alle SQL-Statements befinden sich hier. Nichts außerhalb dieser Klasse muss wissen, welche Datenbank oder Abfragesyntax verwendet wird.
+Alle SQL-Anweisungen befinden sich hier. Nichts außerhalb dieser Klasse muss wissen, welche Datenbank oder Abfragesyntax verwendet wird.
 
-### 5 — Im Front Controller verdrahten
+### 5 — Im Front-Controller verdrahten
 
 In `public/index.php` verbinden Sie die Teile und registrieren die Route:
 
@@ -201,7 +201,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $psr17 = new Psr17Factory();
 $json  = new JsonResponseFactory($psr17, $psr17);
 
-// Datenbank und Use Case verdrahten.
+// Datenbank und Use-Case verdrahten.
 $pdo     = new PDO('mysql:host=127.0.0.1;dbname=myapp', 'user', 'password');
 $useCase = new GetProductByIdUseCase(new PdoProductRepository($pdo));
 
@@ -236,9 +236,9 @@ $app = (new RuntimeApplicationFactory(
 // ... Request-Handling (wie im Tutorial)
 ```
 
-> **Produktionshinweis**: Für größere Anwendungen verschieben Sie die Verdrahtung in einen Service Provider
+> **Produktionshinweis**: Für größere Anwendungen verschieben Sie die Verdrahtung in einen Service-Provider
 > und injizieren Sie typisierte Config-Objekte statt roher PDO-Verbindungsstrings.
-> Siehe `src/DependencyInjection/` und `docs/development/domain-layer.md` für das vollständige Pattern.
+> Siehe `src/DependencyInjection/` und `docs/development/domain-layer.md` für das vollständige Muster.
 
 > **Pfadparameter**: Routenparameter wie `{id}` werden gemeinsam in einem Array-Attribut abgelegt, nicht als
 > einzelne Request-Attribute. Verwenden Sie immer `Router::PARAMETERS_ATTRIBUTE`, um sie auszulesen:
@@ -255,7 +255,7 @@ $app = (new RuntimeApplicationFactory(
 
 ---
 
-## Den Use Case ohne Datenbank testen
+## Den Use-Case ohne Datenbank testen
 
 Da `GetProductByIdUseCase` von `ProductRepositoryInterface` abhängt (nicht von `PdoProductRepository`), können Sie ihn mit einem einfachen In-Memory-Fake testen:
 
@@ -279,7 +279,7 @@ $result  = $useCase->execute(1);
 assert($result->name === 'Widget');
 ```
 
-Das ist das gleiche Pattern wie das Mocken eines Services in Jest oder die Verwendung eines Test-Doubles in pytest.
+Das ist das gleiche Muster wie das Mocken eines Services in Jest oder die Verwendung eines Test-Doubles in pytest.
 
 ### Fallen beim Schreiben von Tests, die man sich merken sollte
 
@@ -372,7 +372,7 @@ in der Regel gewünscht ist.
 
 ## Verzeichnisstruktur
 
-Nach diesem Pattern sieht Ihr Projekt so aus:
+Nach diesem Muster sieht Ihr Projekt so aus:
 
 ```
 src/
@@ -386,7 +386,7 @@ public/
   index.php                          ← Verdrahtung + Routen
 ```
 
-Jede Ressource bekommt ihr eigenes Verzeichnis. Halten Sie den Handler schlank und den Use Case auf eine Operation fokussiert.
+Jede Ressource bekommt ihr eigenes Verzeichnis. Halten Sie den Handler schlank und den Use-Case auf eine Operation fokussiert.
 
 ---
 
@@ -449,7 +449,7 @@ throw new ValidationException([
 ]);
 ```
 
-Der resultierende Antwort-Body:
+Der resultierende Response-Body:
 
 ```json
 {
@@ -689,7 +689,7 @@ public function vote(int $pollId, string $voterKey): void
 `DatabaseConstraintException extends DatabaseConnectionException`, daher bleiben bestehende
 `catch (DatabaseConnectionException)`-Blöcke unberührt.
 
-### Upsert-Pattern
+### Upsert-Muster
 
 Für Insert-oder-Update (Upsert) fangen Sie `DatabaseConstraintException` ab und aktualisieren stattdessen:
 
@@ -726,7 +726,7 @@ $pdo->exec('PRAGMA foreign_keys = ON');
 $pdo->exec(file_get_contents('database/schema.sql'));
 ```
 
-### In der Produktion aktivieren (Front-Controller / Service Provider)
+### In der Produktion aktivieren (Front-Controller / Service-Provider)
 
 Führen Sie nach dem Aufruf von `PdoConnectionFactory::create()` das PRAGMA auf der zurückgegebenen Verbindung aus.
 Eine Möglichkeit ist ein eigener `ServiceProvider`:
@@ -781,14 +781,14 @@ $id = $this->executor->lastInsertId();
 
 > **PostgreSQL**: `lastInsertId()` liefert unter PostgreSQL ohne Sequenznamen `0`.
 > Hängen Sie `RETURNING id` an das INSERT an und rufen Sie stattdessen `fetchOne()` auf.
-> Das vollständige Pattern finden Sie unter [`use-postgresql.md`](use-postgresql.md).
+> Das vollständige Muster finden Sie unter [`use-postgresql.md`](use-postgresql.md).
 
 ---
 
 ## Volltextsuche mit SQLite FTS5
 
 SQLite 3.9+ (in PHP enthalten) unterstützt die FTS5-Erweiterung für effiziente Volltextsuche.
-Das empfohlene Pattern verwendet eine **Content-Tabelle** — der FTS-Index spiegelt eine reguläre Tabelle,
+Das empfohlene Muster verwendet eine **Content-Tabelle** — der FTS-Index spiegelt eine reguläre Tabelle,
 und Trigger halten beide synchron.
 
 ### Schema
@@ -837,7 +837,7 @@ $sql = 'SELECT a.*
 $rows = $this->executor->fetchAll($sql, [$query . '*', $limit, $offset]);
 ```
 
-Hängen Sie `'*'` an den Suchstring an, um eine **Präfixsuche** durchzuführen (`php*` findet „PHP“, „phpstan“ usw.).
+Hängen Sie `'*'` an den Such-String an, um eine **Präfixsuche** durchzuführen (`php*` findet „PHP“, „phpstan“ usw.).
 Lassen Sie es für die exakte Wortsuche weg.
 
 > **Kombination mit anderen Filtern**: Wenn Sie die FTS-Suche mit regulären WHERE-Klauseln mischen
@@ -919,7 +919,7 @@ final readonly class CreateOrderUseCase
     {
         return $this->txManager->transactional(
             function (DatabaseQueryExecutorInterface $db) use ($productId, $quantity): Order {
-                // Repositories aus dem transaktionalen Executor erzeugen, nicht aus $this.
+                // Repositorys aus dem transaktionalen Executor erzeugen, nicht aus $this.
                 $products = new PdoProductRepository($db);
                 $orders   = new PdoOrderRepository($db);
 
@@ -942,18 +942,18 @@ final readonly class CreateOrderUseCase
 > **Die `$db`-Falle (einmal lesen).** Der Transaktionsmanager öffnet seine eigene
 > Verbindung und übergibt Ihrem Callback einen frischen `DatabaseQueryExecutorInterface`.
 > **Verwenden Sie diesen `$db`-Parameter**, nicht `$this->db` und nicht das vorab injizierte
-> `$this->products`. Aus `$this->db` erzeugte Repositories arbeiten auf einer anderen
+> `$this->products`. Aus `$this->db` erzeugte Repositorys arbeiten auf einer anderen
 > Verbindung und werden:
 >
 > - `null` für Zeilen zurückgeben, die die Transaktion noch nicht committet hat (stiller Fehler — `findById` liefert mitten im Callback `null`)
 > - Zeilen außerhalb der Transaktion schreiben, sodass ein Rollback sie nicht rückgängig macht
 >
-> Die obige Form (Repositories im Callback aus `$db` erzeugen) ist die
-> idiomatische Lösung. Die Variante, die Repository-Factories injiziert, statt sie inline
+> Die obige Form (Repositorys im Callback aus `$db` erzeugen) ist die
+> idiomatische Lösung. Die Variante, die Repository-Factorys injiziert, statt sie inline
 > zu erzeugen, finden Sie in `use-transactions.md`.
 
 Die Methode `decrementStock` des Repositorys verwendet ein atomares `UPDATE ... WHERE stock >= ?`, um
-Race Conditions zu vermeiden:
+Race-Conditions zu vermeiden:
 
 ```php
 public function decrementStock(int $productId, int $quantity): int
@@ -967,7 +967,7 @@ public function decrementStock(int $productId, int $quantity): int
 
 > **Kein `SELECT ... FOR UPDATE` in SQLite.** SQLite unterstützt kein pessimistisches Locking
 > auf Zeilenebene. Ein `SELECT ... FOR UPDATE` wird von MySQL/PostgreSQL geparst, löst
-> in SQLite aber einen Syntaxfehler aus. Das obige atomare Pattern `UPDATE ... WHERE`
+> in SQLite aber einen Syntaxfehler aus. Das obige atomare Muster `UPDATE ... WHERE`
 > ist die datenbankübergreifende Alternative: Nur eine Zeile mit ausreichendem Bestand wird
 > aktualisiert, und die Anzahl betroffener Zeilen verrät Ihnen, ob Sie das Rennen gewonnen haben.
 > Wenden Sie dieselbe Form auf Anwendungsfälle wie „einen von N beanspruchen“, „einen Slot reservieren“ oder
@@ -975,7 +975,7 @@ public function decrementStock(int $productId, int $quantity): int
 
 ### `DatabaseTransactionManagerInterface` injizieren
 
-Registrieren Sie den Use Case in Ihrem Service Provider:
+Registrieren Sie den Use-Case in Ihrem Service-Provider:
 
 ```php
 $container->bind(
@@ -989,10 +989,10 @@ $container->bind(
 `DatabaseTransactionManagerInterface` ist bereits durch den
 `DatabaseServiceProvider` im Kern von NENE2 registriert — Sie müssen es nur als Konstruktorabhängigkeit deklarieren.
 
-Der Use Case erhält **keine** Repositories aus dem Container. Repositories
+Der Use-Case erhält **keine** Repositorys aus dem Container. Repositorys
 werden im Callback aus dem `$db`-Parameter erzeugt (siehe das Snippet oben).
 Wenn Sie in derselben Klasse außerhalb des transaktionalen Bereichs auch lesenden Repository-Zugriff
-benötigen, injizieren Sie ein `RepositoryFactoryInterface` oder erzeugen Sie Repositories vorab aus
+benötigen, injizieren Sie ein `RepositoryFactoryInterface` oder erzeugen Sie Repositorys vorab aus
 dem Standard-Executor; achten Sie nur darauf, dass der transaktionale und der nicht transaktionale
 Pfad getrennte Verbindungen verwenden.
 
@@ -1000,11 +1000,11 @@ Pfad getrennte Verbindungen verwenden.
 
 | Situation | Transaktion verwenden? |
 |-----------|-----------------|
-| Einzelnes INSERT oder UPDATE | Nein — ein einzelnes SQL-Statement ist standardmäßig atomar |
+| Einzelnes INSERT oder UPDATE | Nein — eine einzelne SQL-Anweisung ist standardmäßig atomar |
 | INSERT + INSERT (zwei Tabellen) | **Ja** — müssen gemeinsam gelingen oder fehlschlagen |
 | INSERT + UPDATE (z. B. Bestellung + Bestand) | **Ja** |
 | Rein lesende SELECT-Abfragen | Nein |
-| UPDATE mit vorangehendem SELECT zur Validierung | **Ja** — verhindert eine Race Condition zwischen Prüfung und Aktualisierung |
+| UPDATE mit vorangehendem SELECT zur Validierung | **Ja** — verhindert eine Race-Condition zwischen Prüfung und Aktualisierung |
 
 Eine ausführlichere Anleitung einschließlich Rollback-Tests finden Sie unter [`use-transactions.md`](use-transactions.md).
 
@@ -1015,6 +1015,6 @@ Eine ausführlichere Anleitung einschließlich Rollback-Tests finden Sie unter [
 - OpenAPI-Dokumentation für Ihren Endpunkt hinzufügen: siehe `docs/development/endpoint-scaffold.md`
 - Datenbankmigrationen hinzufügen: siehe `docs/development/test-database-strategy.md`
 - NENE2s eingebautes Note-Beispiel als Referenz ansehen: `src/Example/Note/`
-- Pattern für PATCH-Endpunkte: siehe [`implement-patch-endpoint.md`](implement-patch-endpoint.md)
+- Muster für PATCH-Endpunkte: siehe [`implement-patch-endpoint.md`](implement-patch-endpoint.md)
 - Transaktionen im Detail: siehe [`use-transactions.md`](use-transactions.md)
 - Dynamische Listenfilterung: siehe [`dynamic-filter-query.md`](dynamic-filter-query.md)

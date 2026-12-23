@@ -1,12 +1,12 @@
-# 添加速率限制
+# 添加限流
 
-本指南演示如何使用 `ThrottleMiddleware` 和 `RateLimitStorageInterface` 为您的 NENE2 应用添加请求速率限制保护。
+本指南演示如何使用 `ThrottleMiddleware` 和 `RateLimitStorageInterface` 为你的 NENE2 应用添加请求限流保护。
 
-**前提条件**：您已有一个可运行的 NENE2 应用。如果还没有，请先阅读[教程](../tutorial/first-api.md)。
+**前提条件**：你已有一个可运行的 NENE2 应用。如果还没有，请先阅读[教程](../tutorial/first-api.md)。
 
 ---
 
-## 生产环境要求 — 共享存储
+## 生产环境要求——共享存储
 
 > **警告**：下面快速开始中使用的 `InMemoryRateLimitStorage` **不适用于生产环境**。
 > PHP-FPM 会启动多个互不共享内存的 worker 进程，并且内存存储在每次请求时都会重新创建。
@@ -47,7 +47,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-`ThrottleMiddleware` 位于中间件栈的第 8 位——在认证之后，因此您可以选择按已认证用户进行限制
+`ThrottleMiddleware` 位于中间件栈的第 8 位——在认证之后，因此你可以选择按已认证用户进行限制
 （参见下方的[自定义键提取器](#自定义键提取器)）。
 
 ---
@@ -58,7 +58,7 @@ $app = (new RuntimeApplicationFactory(
 
 1. 为客户端计算一个键（默认：`REMOTE_ADDR`）。
 2. 在存储后端递增计数器。
-3. 如果计数器**不超过**限制——放行请求并添加速率限制响应头。
+3. 如果计数器**不超过**限制——放行请求并添加限流响应头。
 4. 如果计数器**超过**限制——返回带有 Problem Details 的 `429 Too Many Requests`。
 
 ### 响应头
@@ -109,7 +109,7 @@ $throttle = new ThrottleMiddleware(
 ## 替换存储后端
 
 `InMemoryRateLimitStorage` 将计数器存储在 PHP 进程内存中。在 FPM 部署中每次请求后都会重置，
-且**不在进程间共享**。在生产环境中，您需要使用 Redis 等共享存储。
+且**不在进程间共享**。在生产环境中，你需要使用 Redis 等共享存储。
 
 实现 `RateLimitStorageInterface`：
 

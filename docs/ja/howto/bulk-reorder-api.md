@@ -110,7 +110,7 @@ if ($updated !== count($orderedIds)) {
 
 ## ATK アセスメント — クラッカー視点の攻撃テスト
 
-ターゲット: ボディ `{ "ids": [...] }` を持つ `PUT /boards/{boardId}/order`、認証済み、`board_id` は呼び出し元にスコープされている。
+ターゲット: ボディ `{ "ids": [...] }` を持つ `PUT /boards/{boardId}/order`、認証済み、`board_id` は呼び出し元にスコープされています。
 
 ### ATK-01 — 所有していないボードの並べ替え（IDOR）🚫 BLOCKED
 
@@ -217,7 +217,7 @@ if ($updated !== count($orderedIds)) {
 
 ---
 
-## 関連
+## 関連ハウツー
 
 - [コンテンツのピン留め](content-pinning.md) — 単一アイテムの位置管理
 - [ピン / ブックマークの順序](pin-bookmark-ordering.md) — ユーザーごとの順序

@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT233 (`NENE2-FT/cqrslog`) — API du pattern CQRS
 
-Ce guide présente la séparation des responsabilités entre commandes et requêtes (CQRS) : le côté écriture accepte des Commandes et modifie le modèle d'écriture ; le côté lecture accepte des Requêtes et lit depuis un modèle de lecture dénormalisé (SQL VIEW). Les deux côtés partagent la même base de données SQLite mais ont des classes de gestionnaires séparées, des objets modèles séparés et aucun état partagé en mémoire.
+Ce guide présente la séparation des responsabilités entre commandes et requêtes (CQRS) : le côté écriture accepte des Commandes et modifie le modèle d'écriture ; le côté lecture accepte des Requêtes et lit depuis un modèle de lecture dénormalisé (SQL VIEW). Les deux côtés partagent la même base de données SQLite mais ont des classes de handlers séparées, des objets modèles séparés et aucun état partagé en mémoire.
 
 ---
 
@@ -19,7 +19,7 @@ Ce guide présente la séparation des responsabilités entre commandes et requê
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Côté | Description |
 |---------|--------|------|-------------|
@@ -32,7 +32,7 @@ Ce guide présente la séparation des responsabilités entre commandes et requê
 
 ## Objets Command (côté écriture)
 
-Les objets Command sont des value objects immuables qui transmettent les données validées au gestionnaire :
+Les objets Command sont des value objects immuables qui transmettent les données validées au handler :
 
 ```php
 final readonly class PlaceOrderCommand
@@ -61,7 +61,7 @@ Les objets Command ne contiennent aucune logique métier — ce sont des contene
 
 ---
 
-## Gestionnaire de commandes (modèle d'écriture)
+## Handler de commandes (modèle d'écriture)
 
 `OrderCommandHandler` est responsable de toutes les mutations. Il écrit dans les tables normalisées :
 
@@ -99,7 +99,7 @@ final readonly class OrderCommandHandler
 }
 ```
 
-Le gestionnaire retourne des valeurs primitives (`int` orderId, `bool` success) — pas des objets du modèle de lecture. Une fois qu'un objet Command a été exécuté avec succès, le contrôleur interroge à nouveau le côté lecture pour obtenir la forme de réponse.
+Le handler retourne des valeurs primitives (`int` orderId, `bool` success) — pas des objets du modèle de lecture. Une fois qu'un objet Command a été exécuté avec succès, le contrôleur interroge à nouveau le côté lecture pour obtenir la forme de réponse.
 
 ---
 
@@ -119,11 +119,11 @@ final readonly class ListOrderSummariesQuery
 }
 ```
 
-Envelopper les paramètres de requête dans des objets rend le contrat du gestionnaire de requêtes explicite et évite l'abus de types primitifs (« primitive obsession ») dans les signatures des gestionnaires.
+Envelopper les paramètres de requête dans des objets rend le contrat du handler de requêtes explicite et évite l'abus de types primitifs (« primitive obsession ») dans les signatures des handlers.
 
 ---
 
-## Gestionnaire de requêtes (modèle de lecture)
+## Handler de requêtes (modèle de lecture)
 
 `OrderQueryHandler` lit depuis `order_summary`, une VUE SQL qui dénormalise la jointure au niveau DB :
 
@@ -197,7 +197,7 @@ LEFT JOIN order_items oi ON oi.order_id = o.id
 GROUP BY o.id;
 ```
 
-La vue fournit une surface de requête stable — le gestionnaire de requêtes n'a pas besoin de connaître la jointure normalisée `orders`/`order_items`. Si le modèle d'écriture change sa structure de tables, seule la définition de la vue doit être mise à jour, pas le gestionnaire de requêtes.
+La vue fournit une surface de requête stable — le handler de requêtes n'a pas besoin de connaître la jointure normalisée `orders`/`order_items`. Si le modèle d'écriture change sa structure de tables, seule la définition de la vue doit être mise à jour, pas le handler de requêtes.
 
 `total_cents` exprime le montant total en centimes entiers (pas d'erreurs d'arrondi en virgule flottante). Le `?? 0` dans `hydrate()` protège contre `NULL` quand aucun article n'existe.
 
@@ -244,7 +244,7 @@ private function placeOrder(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-Ce pattern "commande puis requête" évite au côté écriture de connaître la forme de la réponse et garantit que la réponse reflète toujours la projection de la vue (y compris les champs calculés comme `total_cents`).
+Ce pattern « commande puis requête » évite au côté écriture de connaître la forme de la réponse et garantit que la réponse reflète toujours la projection de la vue (y compris les champs calculés comme `total_cents`).
 
 Les articles sont validés avant la création de l'objet Command :
 

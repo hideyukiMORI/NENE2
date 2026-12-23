@@ -9,7 +9,7 @@ ft: FT292
 
 # How-to: Idempotency Key (Request Deduplication)
 
-> **FT reference**: FT292 (`NENE2-FT/deduplog`) — Idempotency key deduplication: UNIQUE(idempotency_key) DB constraint, 24h TTL after which a key can be processed again, `replayed: true` flag on cached responses, parameterized queries prevent injection, ATK-01 to ATK-12 all BLOCKED, 24 tests / 57 assertions PASS.
+> **FT reference**: FT292 (`NENE2-FT/deduplog`) — Idempotency key deduplication: UNIQUE(idempotency_key) DB constraint, 24h TTL after which a key can be processed again, `replayed: true` flag on cached responses, parameterized queries prevent injection, ATK-01 through ATK-12 all BLOCKED, 24 tests / 57 assertions PASS.
 
 This guide shows how to implement idempotency keys — a header-based mechanism that ensures repeated requests (such as retries after network failures) produce the same result without duplicate side effects.
 

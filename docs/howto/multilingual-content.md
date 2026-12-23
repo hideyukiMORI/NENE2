@@ -18,7 +18,7 @@ negotiation, and publish/draft state per article.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                                    | Description                                   |
 |--------|-----------------------------------------|-----------------------------------------------|
@@ -197,11 +197,11 @@ Key design choices:
 - `published` is stored as `INTEGER` (SQLite boolean: 0/1); PHP reads it via `(bool) $row['published']`.
 - `UNIQUE(article_id, locale)` enforces at most one translation per locale per article.
 - No language validation in the DB — the application layer enforces BCP 47 format.
-- `article_translations.body` is plain text; JSON API callers are responsible for sanitising before rendering in HTML.
+- `article_translations.body` is plain text; JSON API callers are responsible for sanitizing before rendering in HTML.
 
 ---
 
-## ATK — Cracker-mindset attack test (FT232)
+## ATK assessment — cracker-mindset attack test (FT232)
 
 ### ATK-01 — No authentication on any endpoint
 
@@ -216,7 +216,7 @@ curl -s -X POST http://localhost:8200/articles \
 **Observed**: `201 Created` — no token required. Any caller can create, translate, or
 publish articles.
 
-**Verdict**: **EXPOSED** (by design for the FT232 demo). Add authentication and authorisation
+**Verdict**: **EXPOSED** (by design for the FT232 demo). Add authentication and authorization
 for production. Gate `POST /articles` and `PUT .../translations/{locale}` behind a
 writer or admin role.
 
@@ -254,7 +254,7 @@ PUT /articles/1/translations/en" OR "1"="1
 1. The BCP 47 regex immediately rejects these strings → `422` before any SQL runs.
 2. Even if the regex were bypassed, the locale is bound to a `?` placeholder — no string concatenation with SQL.
 
-**Verdict**: **BLOCKED** — two layers: regex allowlist + parameterised queries.
+**Verdict**: **BLOCKED** — two layers: regex allowlist + parameterized queries.
 
 ---
 
@@ -305,7 +305,7 @@ does not HTML-encode output — it is a JSON API, not an HTML renderer.
 
 **Verdict**: **ACCEPTED BY DESIGN** — JSON APIs return raw content; the rendering
 layer (browser, mobile app) is responsible for HTML escaping. Document this clearly in
-the API spec so consumers do not render untrusted content without sanitisation.
+the API spec so consumers do not render untrusted content without sanitization.
 
 ---
 
@@ -385,7 +385,7 @@ or approval gate exists; any caller can publish.
 
 **Verdict**: **EXPOSED** (same root cause as ATK-01). A publish action should require at
 minimum a writer role. Separate the `published` flag from the create payload — require
-an explicit `POST /articles/{id}/publish` action guarded by authorisation.
+an explicit `POST /articles/{id}/publish` action guarded by authorization.
 
 ---
 

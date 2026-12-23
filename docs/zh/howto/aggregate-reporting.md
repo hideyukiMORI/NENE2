@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|----------------------|------------------------------------------------------|
@@ -51,9 +51,9 @@ $row = $this->db->fetchOne(
 );
 ```
 
-`COALESCE(SUM(amount), 0)` ——当表中没有匹配行时返回 `0` 而非 `NULL`。`SUM()` 和 `AVG()` 对空集返回 `NULL`；`COALESCE` 将其转换为安全的零值。
+`COALESCE(SUM(amount), 0)`——当表中没有匹配行时返回 `0` 而非 `NULL`。`SUM()` 和 `AVG()` 对空集返回 `NULL`；`COALESCE` 将其转换为安全的零值。
 
-`COUNT(CASE WHEN status = 'completed' THEN 1 END)` ——无需子查询或第二次扫描，只计算 `status = 'completed'` 的行。`CASE WHEN` 对不匹配的行返回 `NULL`；`COUNT` 忽略 `NULL`，因此只统计已完成的订单。
+`COUNT(CASE WHEN status = 'completed' THEN 1 END)`——无需子查询或第二次扫描，只计算 `status = 'completed'` 的行。`CASE WHEN` 对不匹配的行返回 `NULL`；`COUNT` 忽略 `NULL`，因此只统计已完成的订单。
 
 这等价于带过滤条件的 `COUNT`，但只需一次扫描，比针对每个状态分别查询更高效。
 
@@ -108,7 +108,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-`ORDER BY revenue DESC LIMIT ?` ——参数化的 `LIMIT` 按总收入选取前 N 个商品。`limit` 查询参数在服务器端被截断：
+`ORDER BY revenue DESC LIMIT ?`——参数化的 `LIMIT` 按总收入选取前 N 个商品。`limit` 查询参数在服务器端被截断：
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -116,7 +116,7 @@ private const int MAX_LIMIT = 100;
 $limit = min((int) $q['limit'], self::MAX_LIMIT);
 ```
 
-`min(..., MAX_LIMIT)` 防止客户端请求超过 100 个商品。注意：请先用 `is_numeric($q['limit'])`（而非 `is_int`）验证该值，因为查询字符串的值始终是字符串——`is_int` 对查询字符串输入永远返回 false。
+`min(..., MAX_LIMIT)` 防止客户端请求超过 100 个商品。注意：请先用 `is_numeric($q['limit'])`（而非 `is_int`）校验该值，因为查询字符串的值始终是字符串——`is_int` 对查询字符串输入永远返回 false。
 
 ---
 
@@ -146,9 +146,9 @@ private function dateFilter(?string $from, ?string $to): array
 
 ---
 
-## 日期验证：`createFromFormat()` 往返验证
+## 日期校验：`createFromFormat()` 往返校验
 
-将 `from` 和 `to` 作为 YYYY-MM-DD 字符串接受时，需要验证日期是否格式正确且语义有效（例如，`2026-02-30` 应被拒绝）：
+将 `from` 和 `to` 作为 YYYY-MM-DD 字符串接受时，需要校验日期是否格式正确且语义有效（例如，`2026-02-30` 应被拒绝）：
 
 ```php
 private function isValidDate(string $date): bool
@@ -161,11 +161,11 @@ private function isValidDate(string $date): bool
 }
 ```
 
-两步验证：
-1. `preg_match` ——快速拒绝不匹配格式的输入，无需创建日期对象。
-2. `createFromFormat` + 往返 `format()` ——检测语义无效的日期，如 `2026-02-30`（它能通过正则验证，而 PHP 会将其静默顺延为 `2026-03-02`）。
+两步校验：
+1. `preg_match`——快速拒绝不匹配格式的输入，无需创建日期对象。
+2. `createFromFormat` + 往返 `format()`——检测语义无效的日期，如 `2026-02-30`（它能通过正则验证，而 PHP 会将其静默顺延为 `2026-03-02`）。
 
-日期范围方向也会被验证：
+日期范围方向也会被校验：
 ```php
 if ($from !== null && $to !== null && $from > $to) {
     $errors[] = new ValidationError('from', 'from must be before or equal to to', 'invalid');
@@ -188,7 +188,7 @@ if ($from !== null && $to !== null && $from > $to) {
 
 ## 相关操作指南
 
-- [`event-analytics-api.md`](event-analytics-api.md) ——带 `json_extract()`、`COUNT(DISTINCT)` 分组的 JSON blob 分析
-- [`cqrs-pattern.md`](cqrs-pattern.md) ——使用 SQL VIEW 作为订单聚合的读模型
-- [`credit-ledger.md`](credit-ledger.md) ——`COALESCE(SUM(amount * direction), 0)` 余额计算
-- [`admin-report-aggregation.md`](admin-report-aggregation.md) ——面向管理员的聚合模式
+- [`event-analytics-api.md`](event-analytics-api.md)——带 `json_extract()`、`COUNT(DISTINCT)` 分组的 JSON blob 分析
+- [`cqrs-pattern.md`](cqrs-pattern.md)——使用 SQL VIEW 作为订单聚合的读模型
+- [`credit-ledger.md`](credit-ledger.md)——`COALESCE(SUM(amount * direction), 0)` 余额计算
+- [`admin-report-aggregation.md`](admin-report-aggregation.md)——面向管理员的聚合模式

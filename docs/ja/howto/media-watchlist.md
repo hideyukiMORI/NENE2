@@ -2,27 +2,27 @@
 
 > **FT リファレンス**: FT59 (`NENE2-FT/watchlog`) — メディアウォッチリスト API
 
-ステータスとタイプに backed 文字列 enum、`array_key_exists` を使ったオプションの nullable フィールド、POST アクションエンドポイントによるアーカイブ/リストア、1〜5 の整数評価を備えたパーソナルメディアウォッチリストを実証します。すべてのステータスとタイプのバリデーションは PHP の `BackedEnum::tryFrom()` を使って既知の値のみが受け入れられることを保証します。
+ステータスとタイプに backed 文字列 enum、`array_key_exists` を使ったオプションの nullable フィールド、POST アクションエンドポイントによるアーカイブ/復元、1〜5 の整数評価を備えたパーソナルメディアウォッチリストを実証します。すべてのステータスとタイプのバリデーションは PHP の `BackedEnum::tryFrom()` を使って既知の値のみが受け入れられることを保証します。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
-| `GET` | `/watch` | エントリーを一覧表示する（フィルタリングとページネーション） |
-| `POST` | `/watch` | ウォッチリストにエントリーを追加する |
-| `GET` | `/watch/{id}` | 単一エントリーを取得する |
+| `GET` | `/watch` | エントリを一覧表示する（フィルタリングとページネーション） |
+| `POST` | `/watch` | ウォッチリストにエントリを追加する |
+| `GET` | `/watch/{id}` | 単一エントリを取得する |
 | `PATCH` | `/watch/{id}/status` | ステータスを更新する（オプションで評価/ノート） |
-| `POST` | `/watch/{id}/archive` | エントリーをアーカイブに移動する |
-| `POST` | `/watch/{id}/restore` | アーカイブされたエントリーをリストアする |
-| `DELETE` | `/watch/{id}` | エントリーを永続的に削除する |
+| `POST` | `/watch/{id}/archive` | エントリをアーカイブに移動する |
+| `POST` | `/watch/{id}/restore` | アーカイブされたエントリを復元する |
+| `DELETE` | `/watch/{id}` | エントリを永続的に削除する |
 
 ---
 
 ## Backed enum バリデーション
 
-ステータスとメディアタイプは `BackedEnum::tryFrom()` でバリデーションされます。enum はシリアライゼーションの型としても機能するため、DB に書き込まれた文字列値と JSON レスポンスの文字列値は自動的に同期します。
+ステータスとメディアタイプは `BackedEnum::tryFrom()` でバリデーションされます。enum はシリアライズの型としても機能するため、DB に書き込まれた文字列値と JSON レスポンスの文字列値は自動的に同期します。
 
 ```php
 enum WatchStatus: string
@@ -53,11 +53,11 @@ if ($statusRaw === null) {
 }
 ```
 
-2 段階チェックは「フィールドなし」（required）と「フィールドはあるが無効」（invalid_value）を区別し、より良いエラーメッセージを生成します。
+2 段階チェックは「フィールドなし」（required）と「フィールドはあるが無効」（invalid_value）を区別し、よりよいエラーメッセージを生成します。
 
 ---
 
-## enum 型フィルタによる一覧表示
+## enum 型フィルターによる一覧表示
 
 クエリパラメーターは `QueryStringParser` でパースされ、`tryFrom()` でバリデーションされます:
 
@@ -70,12 +70,12 @@ if ($statusRaw !== null && $status === null) {
 }
 ```
 
-このパターン（パース → enum 変換の試行 → バリデーション）により、クエリ解析のロジックがドメインコードに入り込むのを防ぎます。リポジトリは `?WatchStatus` と `?MediaType` を受け取り、それに応じてフィルタリングします。
+このパターン（パース → enum 変換の試行 → バリデーション）により、クエリパースのロジックがドメインコードに入り込むのを防ぎます。リポジトリは `?WatchStatus` と `?MediaType` を受け取り、それに応じてフィルタリングします。
 
 **サポートされるフィルター**:
 - `?status=watching` — ステータスでフィルタリング
 - `?media_type=movie` — メディアタイプでフィルタリング
-- `?include_archived=1` — アーカイブ済みエントリーを含める（デフォルトは除外）
+- `?include_archived=1` — アーカイブ済みエントリを含める（デフォルトは除外）
 - `?limit=20&offset=0` — ページネーション
 
 ---
@@ -100,9 +100,9 @@ if ($rating !== null) {
 
 ---
 
-## POST アクションエンドポイントによるアーカイブ/リストア
+## POST アクションエンドポイントによるアーカイブ/復元
 
-アーカイブとリストアは更新操作（状態を変更してタイムスタンプを記録）なので、`DELETE` や `PATCH` ではなく `POST` を使います。これはアクションエンドポイントパターンに従っています:
+アーカイブと復元は更新操作（状態を変更してタイムスタンプを記録）なので、`DELETE` や `PATCH` ではなく `POST` を使います。これはアクションエンドポイントパターンに従っています:
 
 ```php
 // POST /watch/{id}/archive
@@ -124,9 +124,9 @@ private function restore(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`archive()` は `archived_at` を現在のタイムスタンプに設定します。`restore()` は `null` に戻します。一覧エンドポイントはデフォルトでアーカイブ済みエントリーを隠します（`include_archived=false`）。
+`archive()` は `archived_at` を現在のタイムスタンプに設定します。`restore()` は `null` に戻します。一覧エンドポイントはデフォルトでアーカイブ済みエントリを隠します（`include_archived=false`）。
 
-なぜアーカイブに `DELETE` ではなく `POST` なのか？`DELETE` は永続的な削除を意味します。アーカイブはソフトな状態変化 — エントリーは DB に残り、回復可能です。エンドポイントにアクション名を付ける（`/archive`、`/restore`）ことで意図が明確になります。
+なぜアーカイブに `DELETE` ではなく `POST` なのか？`DELETE` は永続的な削除を意味します。アーカイブはソフトな状態変化 — エントリは DB に残り、回復可能です。エンドポイントにアクション名を付ける（`/archive`、`/restore`）ことで意図が明確になります。
 
 ---
 
@@ -162,11 +162,11 @@ CREATE INDEX idx_watch_status      ON watch_entries (status);
 CREATE INDEX idx_watch_archived_at ON watch_entries (archived_at);
 ```
 
-`idx_watch_archived_at` は一般的な `WHERE archived_at IS NULL` フィルター（アクティブエントリー）をサポートします。SQLite は `IS NULL` 条件にこのインデックスを使用できます。パーシャルインデックスを使う方法もありますが、ほとんどのウォッチリストには通常のインデックスで十分です。
+`idx_watch_archived_at` は一般的な `WHERE archived_at IS NULL` フィルター（アクティブエントリ）をサポートします。SQLite は `IS NULL` 条件にこのインデックスを使用できます。パーシャルインデックスを使う方法もありますが、ほとんどのウォッチリストには通常のインデックスで十分です。
 
 ---
 
-## シリアライゼーション
+## シリアライズ
 
 ```php
 /** @return array<string, mixed> */
@@ -190,7 +190,7 @@ backed enum の `->value` は case の文字列値を返します（例: `'want-
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — ステータス遷移を伴うステートマシン
 - [`soft-delete.md`](soft-delete.md) — `deleted_at` タイムスタンプによるソフトデリート

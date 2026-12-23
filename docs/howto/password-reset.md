@@ -17,7 +17,7 @@ A password reset flow has three steps:
 2. User verifies the token is still valid before presenting the reset form.
 3. User submits a new password — the token is consumed and the password is updated.
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE password_resets (
@@ -150,7 +150,7 @@ Exposing `user_id` would link the reset token to a user account ID, which is unn
 | Response leakage | `user_id` and `token_hash` excluded from all responses |
 | Password hashing | Argon2id |
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

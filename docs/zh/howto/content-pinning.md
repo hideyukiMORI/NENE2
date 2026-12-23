@@ -19,7 +19,7 @@
 | `GET` | `/pins` | 置顶列表（有序） |
 | `PUT` | `/pins/order` | 更改置顶顺序 |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE pins (
@@ -49,7 +49,7 @@ public function pin(int $userId, int $articleId, string $now): bool
 }
 ```
 
-返回 `true` → 201 Created，`false` → 200 OK（由调用方决定状态码）。
+返回 `true` → 201 Created，`false` → 200 OK（由调用者决定状态码）。
 
 ## 取消置顶后的位置重排
 

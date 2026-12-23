@@ -19,7 +19,7 @@ CREATE TABLE articles (
 );
 ```
 
-## Transitions de statut
+## Machine à états
 
 ```
 draft ──publier──► published ──archiver──► archived
@@ -120,7 +120,7 @@ GET /articles?status=draft  X-User-Id: 1  → 200  // seulement ses propres brou
 | Anti-pattern | Risque |
 |---|---|
 | Montrer le brouillon à un utilisateur non authentifié | Fuite de contenu non publié |
-| Permettre la programmation dans le passé | L'article serait publié "immédiatement" par le job déclencheur, sans passer par la relecture |
+| Permettre la programmation dans le passé | L'article serait publié « immédiatement » par le job déclencheur, sans passer par la revue |
 | Utiliser l'heure système (now()) dans les tests du déclencheur de programmation | Les tests deviennent dépendants du temps ; insérer directement dans les tests un article programmé avec un `publish_at` passé |
 | Suppression physique à l'archivage | La piste d'audit est perdue ; utiliser plutôt le champ status |
 | Permettre la transition archived → published | Remet en ligne du contenu retiré ; exiger une republication explicite |

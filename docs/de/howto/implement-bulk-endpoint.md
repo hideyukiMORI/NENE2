@@ -1,12 +1,12 @@
 # How-to: Bulk-Create-Endpunkt implementieren
 
-Ein Bulk-Endpunkt akzeptiert mehrere Ressourcen in einer einzigen Anfrage — dadurch werden Round-Trips für Batch-Importe, Score-Einreichungen und ähnliche Workflows reduziert. Diese Anleitung behandelt das vollständige Muster: Parsing, Pro-Item-Validierung mit indizierten Fehlerfeldern, Größenbeschränkung und die Route.
+Ein Bulk-Endpunkt akzeptiert mehrere Ressourcen in einer einzigen Anfrage — dadurch werden Round-Trips für Batch-Importe, Punktzahl-Einreichungen und ähnliche Workflows reduziert. Diese Anleitung behandelt das vollständige Muster: Parsing, Pro-Item-Validierung mit indizierten Fehlerfeldern, Größenbeschränkung und die Route.
 
 ---
 
 ## 1. Schema
 
-Der Request-Body fasst die Items unter einem benannten Array-Key zusammen, damit der Envelope auch Metadaten enthalten kann:
+Der Request-Body fasst die Items unter einem benannten Array-Schlüssel zusammen, damit der Envelope auch Metadaten enthalten kann:
 
 ```json
 {

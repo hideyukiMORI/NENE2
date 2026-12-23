@@ -3,15 +3,15 @@
 > **FT-Referenz**: FT255 (`NENE2-FT/queuelog`) — Hintergrund-Job-Queue mit Retry und Idempotenz
 > **VULN**: FT255 — Schwachstellenanalyse (V-01 bis V-10)
 
-Diese Anleitung demonstriert eine persistente Job-Queue auf SQLite-Basis. Jobs haben Prioritätsstufen, durchlaufen eine `pending → running → completed|failed`-Zustandsmaschine und unterstützen automatische Wiederholung bei Fehlschlag mit einem konfigurierbaren Wiederholungslimit. Ein Idempotenz-Key verhindert doppelte Job-Erstellung. Die Anleitung enthält außerdem eine vollständige Schwachstellenanalyse.
+Diese Anleitung demonstriert eine persistente Job-Queue auf SQLite-Basis. Jobs haben Prioritätsstufen, durchlaufen einen `pending → running → completed|failed`-Zustandsautomaten und unterstützen automatische Wiederholung bei Fehlschlag mit einem konfigurierbaren Wiederholungslimit. Ein Idempotenzschlüssel verhindert doppelte Job-Erstellung. Die Anleitung enthält außerdem eine vollständige Schwachstellenanalyse.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
-| `POST` | `/jobs` | Job einreihen (optionaler Idempotenz-Key) |
+| `POST` | `/jobs` | Job einreihen (optionaler Idempotenzschlüssel) |
 | `GET`  | `/jobs` | Jobs auflisten (nach Status filterbar) |
 | `GET`  | `/jobs/{id}` | Einen einzelnen Job abrufen |
 | `POST` | `/jobs/claim` | Worker beansprucht nächsten ausstehenden Job |
@@ -96,7 +96,7 @@ public function claim(string $workerId, string $now): ?Job
 
 `ORDER BY priority DESC, created_at ASC` wählt den Job mit der höchsten Priorität und bei gleicher Priorität den ältesten (FIFO). `LIMIT 1` stellt sicher, dass nur ein Job ausgewählt wird.
 
-Diese Beanspruchung ist **nicht-atomar** (siehe V-06). Für ein Einzelworker-Setup ist das akzeptabel. Für gleichzeitige Worker `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE` (MySQL) oder ein bedingtes UPDATE (`status = 'pending' AND id = ?`) mit `changes()`-Prüfung verwenden.
+Diese Beanspruchung ist **nicht atomar** (siehe V-06). Für ein Einzelworker-Setup ist das akzeptabel. Für gleichzeitige Worker `BEGIN IMMEDIATE` (SQLite), `SELECT … LIMIT 1 FOR UPDATE` (MySQL) oder ein bedingtes UPDATE (`status = 'pending' AND id = ?`) mit `changes()`-Prüfung verwenden.
 
 ---
 
@@ -135,7 +135,7 @@ Bei Wiedereinreihung setzt das Update `claimed_at = NULL` und `worker_id = NULL`
 
 ---
 
-## Idempotenz-Key: Deduplizierung bei Erstellung
+## Idempotenzschlüssel: Deduplizierung bei Erstellung
 
 ```php
 if ($idempotencyKey !== null) {
@@ -149,11 +149,11 @@ $job = $this->repo->create($type, ..., $idempotencyKey, $maxRetries);
 return $this->json->create($job->toArray(), 201);
 ```
 
-Wenn ein Job mit demselben `idempotency_key` bereits existiert, wird der vorhandene Job mit `200 OK` zurückgegeben, anstatt ein Duplikat zu erstellen. Ein neuer Job gibt `201 Created` zurück. Der `UNIQUE`-Constraint auf `idempotency_key` bietet einen zweiten Schutz gegen Race Conditions.
+Wenn ein Job mit demselben `idempotency_key` bereits existiert, wird der vorhandene Job mit `200 OK` zurückgegeben, anstatt ein Duplikat zu erstellen. Ein neuer Job gibt `201 Created` zurück. Der `UNIQUE`-Constraint auf `idempotency_key` bietet einen zweiten Schutz gegen Race-Conditions.
 
 ---
 
-## Zustandsmaschine
+## Zustandsautomat
 
 ```
 pending ──(claim)──→ running ──(complete)──→ completed (terminal)
@@ -167,7 +167,7 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 ---
 
-## VULN — Schwachstellenanalyse (FT255)
+## Schwachstellenbewertung (FT255)
 
 ### V-01 — Keine Authentifizierung: jeder Aufrufer kann Jobs einreihen, beanspruchen oder abschließen
 
@@ -175,13 +175,13 @@ pending ──(claim)──→ running ──(complete)──→ completed (term
 
 **Auswirkung**: Ein Angreifer kann beliebige Jobs mit beliebigem Typ und Payload einreihen, legitime Jobs beanspruchen, um echte Worker an der Verarbeitung zu hindern, und Jobs als abgeschlossen oder fehlgeschlagen markieren, ohne die tatsächliche Arbeit auszuführen.
 
-**Urteil**: **EXPOSED** — Authentifizierung hinzufügen. Worker-Endpunkte (`/jobs/claim`, `/jobs/{id}/complete`, `/jobs/{id}/fail`) sollten einen Worker-API-Key oder JWT erfordern. Das Einreihen sollte auf authentifizierte Produzenten beschränkt sein.
+**Urteil**: **EXPOSED** — Authentifizierung hinzufügen. Worker-Endpunkte (`/jobs/claim`, `/jobs/{id}/complete`, `/jobs/{id}/fail`) sollten einen Worker-API-Schlüssel oder JWT erfordern. Das Einreihen sollte auf authentifizierte Produzenten beschränkt sein.
 
 ---
 
 ### V-02 — Job-Typ ist ein beliebiger String: keine Allowlist erzwungen
 
-**Risiko**: `type` akzeptiert beliebige nicht-leere Strings. Ein Angreifer kann Jobs mit Typen einreihen, die das System nicht behandelt (z. B. `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
+**Risiko**: `type` akzeptiert beliebige nicht leere Strings. Ein Angreifer kann Jobs mit Typen einreihen, die das System nicht behandelt (z. B. `"DROP TABLE"`, `"shutdown"`, `"admin_task"`).
 
 **Auswirkung**: Wenn der Worker basierend auf `type` dispatcht (z. B. `match($job->type) { ... }`), werfen unbekannte Typen einen `UnhandledMatchError` oder lösen unerwartete Standard-Handler aus.
 
@@ -205,7 +205,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 **Beobachtet**: Die Anfrage gelingt mit `201`. Der Spam-Job befindet sich nun an vorderster Stelle der Queue und wird vor allen legitimen hochprioritären Jobs beansprucht.
 
-**Urteil**: **EXPOSED** — beschränken, wer hohe Prioritätsstufen setzen kann. Produzenten ohne erhöhtes Vertrauen sollten auf `low` oder `medium` beschränkt sein. `critical` von nicht-authentifizierten Aufrufern ablehnen.
+**Urteil**: **EXPOSED** — beschränken, wer hohe Prioritätsstufen setzen kann. Produzenten ohne erhöhtes Vertrauen sollten auf `low` oder `medium` beschränkt sein. `critical` von nicht authentifizierten Aufrufern ablehnen.
 
 ---
 
@@ -215,7 +215,7 @@ if (!in_array($type, ['email', 'pdf', 'sync'], true)) {
 
 **Beobachtet**: Der Claim gelingt — der Job wird der gefälschten Worker-ID zugewiesen. Der legitime Worker kann das nicht von seinen eigenen Claims unterscheiden.
 
-**Urteil**: **EXPOSED** — `worker_id` sollte von einer authentifizierten Identität abgeleitet werden (API-Key → Worker-Name), nicht vom Aufrufer geliefert. Vom Aufrufer gelieferten Worker-IDs niemals vertrauen.
+**Urteil**: **EXPOSED** — `worker_id` sollte von einer authentifizierten Identität abgeleitet werden (API-Schlüssel → Worker-Name), nicht vom Aufrufer geliefert. Vom Aufrufer gelieferten Worker-IDs niemals vertrauen.
 
 ---
 
@@ -234,7 +234,7 @@ POST /jobs/1/complete
 
 ---
 
-### V-06 — Race Condition beim Claim: nicht-atomares SELECT + UPDATE
+### V-06 — Race-Condition beim Claim: nicht atomares SELECT + UPDATE
 
 **Risiko**: `claim()` führt zuerst `SELECT … LIMIT 1` und dann `UPDATE … WHERE id = ?` aus. Zwei gleichzeitige Worker könnten denselben Job auswählen, bevor einer davon ihn aktualisiert.
 
@@ -274,13 +274,13 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass ein 
 
 ---
 
-### V-09 — Idempotenz-Key-Kollision: Angreifer errät einen legitimen Key
+### V-09 — Idempotenzschlüssel-Kollision: Angreifer errät einen legitimen Schlüssel
 
-**Angriff**: Den Idempotenz-Key eines legitimen Aufrufers erraten oder enumerieren und denselben Job mit einem anderen Payload einreichen.
+**Angriff**: Den Idempotenzschlüssel eines legitimen Aufrufers erraten oder enumerieren und denselben Job mit einem anderen Payload einreichen.
 
 **Beobachtet**: Der vorhandene Job wird unverändert zurückgegeben. Die Anfrage des Angreifers erstellt KEINEN neuen Job — sowohl der `UNIQUE`-Constraint als auch die Prüfung auf Anwendungsebene verhindern dies. Der Angreifer erfährt, dass der Job existiert (über die zurückgegebene `200`), kann ihn aber nicht modifizieren.
 
-**Urteil**: **PARTIALLY BLOCKED** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenz-Keys enumerieren. Lange zufällige Keys (z. B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Key verrät die Existenz des Jobs und dessen Status.
+**Urteil**: **PARTIALLY BLOCKED** — doppelte Erstellung ist blockiert. Der Angreifer kann jedoch die Existenz von Jobs durch Ausprobieren von Idempotenzschlüsseln enumerieren. Lange zufällige Schlüssel (z. B. UUID v4) verwenden, um Enumeration unpraktikabel zu machen. Die Antwort auf einen übereinstimmenden Schlüssel verrät die Existenz des Jobs und dessen Status.
 
 ---
 
@@ -302,17 +302,17 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass ein 
 | V-02 | Job-Typ: keine Allowlist | EXPOSED |
 | V-03 | Prioritätsmanipulation (kritische Jobs) | EXPOSED |
 | V-04 | Worker-ID-Spoofing | EXPOSED |
-| V-05 | Job-Zustandsübernahme (keine Eigentumsprüfung) | EXPOSED |
-| V-06 | Race Condition beim Claim (nicht-atomar) | EXPOSED |
+| V-05 | Job-Zustandsübernahme (keine Eigentümerprüfung) | EXPOSED |
+| V-06 | Race-Condition beim Claim (nicht atomar) | EXPOSED |
 | V-07 | Payload-Größe: kein Limit | EXPOSED |
 | V-08 | SQL-Injection über type/payload | BLOCKED |
-| V-09 | Idempotenz-Key-Kollision / Enumeration | PARTIALLY BLOCKED |
+| V-09 | Idempotenzschlüssel-Kollision / Enumeration | PARTIALLY BLOCKED |
 | V-10 | Fehlermeldungs-Offenlegung in Liste | EXPOSED |
 
 **Kritische Korrekturen vor Produktionseinsatz**:
 1. **V-01** — Authentifizierung für Produzenten und Worker hinzufügen (separate Authentifizierungsebenen)
 2. **V-02** — `type` gegen eine bekannte Allowlist validieren
-3. **V-03 / V-04 / V-05** — Einschränken, wer hohe Prioritätsstufen setzen darf; Worker-Identität aus einer authentifizierten Session ableiten; `worker_id`-Eigentumsprüfung hinzufügen
+3. **V-03 / V-04 / V-05** — Einschränken, wer hohe Prioritätsstufen setzen darf; Worker-Identität aus einer authentifizierten Session ableiten; `worker_id`-Eigentümerprüfung hinzufügen
 4. **V-06** — Atomaren Claim verwenden (`UPDATE … WHERE … AND status='pending'` + `changes() = 1`)
 5. **V-10** — Worker-Fehlermeldungen vor Speicherung bereinigen; Sichtbarkeit einschränken
 
@@ -321,6 +321,6 @@ Dann `changes() = 1` prüfen. Bei SQLite verhindert `BEGIN IMMEDIATE`, dass ein 
 ## Verwandte Anleitungen
 
 - [`notification-queue.md`](notification-queue.md) — Benachrichtigungs-Queue-API (notiflog FT214)
-- [`idempotency.md`](idempotency.md) — Idempotenz-Key-Muster für POST-Anfragen
+- [`idempotency.md`](idempotency.md) — Idempotenzschlüssel-Muster für POST-Anfragen
 - [`dead-letter-queue.md`](dead-letter-queue.md) — Dead-Letter-Queue mit Retry (deadletterlog FT72)
 - [`transactions.md`](transactions.md) — Queue-Operationen in Transaktionen kapseln

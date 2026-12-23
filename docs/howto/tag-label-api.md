@@ -10,7 +10,7 @@ related: [tagging-system, note-management-with-tags, multi-value-tag-filter]
 
 This guide demonstrates a generic entity tagging API where arbitrary tags can be attached to any entity ID, with tag-based reverse lookup.
 
-## Pattern Overview
+## Overview
 
 - Tags are stored globally and identified by a slug (`a-z0-9-`, 1–50 chars).
 - Any entity (identified by integer ID) can have multiple tags.
@@ -115,7 +115,7 @@ $id = (int) $raw;
 return $id > 0 ? $id : null;
 ```
 
-## Routes
+## Endpoints
 
 ```
 POST   /tags                           Create or retrieve a tag
@@ -126,7 +126,7 @@ GET    /entities/{entityId}/tags       List tags for entity
 DELETE /entities/{entityId}/tags/{tag} Detach tag from entity
 ```
 
-## See Also
+## Related
 
 - FT209 source: `../NENE2-FT/taglog/`
 - Related: `docs/howto/note-taking.md` (FT202, tag-based note search)

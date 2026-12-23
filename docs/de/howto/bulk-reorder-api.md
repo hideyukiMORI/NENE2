@@ -1,10 +1,10 @@
 # How-to: Bulk-Reorder-API (Drag-and-Drop-Sortierung)
 
-Eine Drag-and-Drop-Oberfläche sendet die *gesamte* neue Reihenfolge einer Liste in einer Anfrage: `[itemC, itemA, itemD, itemB]`. Ein naiver Server führt ein `UPDATE` pro Element aus. Das kostet N Roundtrips und hinterlässt eine nur halb angewendete Reihenfolge, wenn eines davon fehlschlägt.
+Eine Drag-and-Drop-Oberfläche sendet die *gesamte* neue Reihenfolge einer Liste in einer Anfrage: `[itemC, itemA, itemD, itemB]`. Ein naiver Server führt ein `UPDATE` pro Element aus. Das kostet N Round-Trips und hinterlässt eine nur halb angewendete Reihenfolge, wenn eines davon fehlschlägt.
 
 Der richtige Ansatz ist **eine Transaktion**, die jede Position mit vom Server vergebenen Werten neu schreibt, eingeschränkt auf das Board des Eigentümers. Wie sie geschrieben wird, hängt von einer Sache ab: **ob `position` eine `UNIQUE (board_id, position)`-Beschränkung hat.**
 
-> **Verifizierte Tücke (FT352).** SQLite prüft `UNIQUE` **pro Zeile**, während ein `UPDATE` angewendet wird. Daher setzt *jede* Anweisung, die Positionen vertauscht — selbst ein einzelnes `CASE WHEN` über alle Zeilen — vorübergehend zwei Zeilen auf dieselbe Position und schlägt mit `UNIQUE constraint failed: items.board_id, items.position` fehl. Eine einzelne Anweisung reicht **nur aus, wenn `position` keine `UNIQUE`-Beschränkung hat** (§1). Mit der Beschränkung benötigen Sie einen zweiphasigen Schreibvorgang innerhalb einer Transaktion (§1.1). Der lauffähige Beweis befindet sich in [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
+> **Verifizierte Tücke (FT352).** SQLite prüft `UNIQUE` **pro Zeile**, während ein `UPDATE` angewendet wird. Daher setzt *jede* Anweisung, die Positionen vertauscht — selbst ein einzelnes `CASE WHEN` über alle Zeilen — vorübergehend zwei Zeilen auf dieselbe Position und schlägt mit `UNIQUE constraint failed: items.board_id, items.position` fehl. Eine einzelne Anweisung reicht **nur aus, wenn `position` keine `UNIQUE`-Beschränkung hat** (1). Mit der Beschränkung benötigen Sie einen zweiphasigen Schreibvorgang innerhalb einer Transaktion (1.1). Der lauffähige Beweis befindet sich in [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
 
 **Voraussetzung**: Eine Tabelle mit einer Integer-Spalte `position`, deren Werte jeweils innerhalb eines übergeordneten Elements (`board_id`, `list_id`, …) gelten. Siehe [Content-Pinning](content-pinning.md) für den Einzelelement-Fall.
 
@@ -86,7 +86,7 @@ public function reorder(int $boardId, array $orderedIds): void
 }
 ```
 
-`-1 - position` bildet `0,1,2,…` auf `-1,-2,-3,…` ab — verschiedene Werte, die nicht mit den endgültigen `0..n-1` kollidieren können. Siehe [Transaktionen verwenden](use-transactions.md) für die `transactional()`-Regel (Repositories *innerhalb* des Callbacks instanziieren). Der Test `testReorderAdjacentSwapDoesNotCollide` von `reorderlog` prüft genau den Tausch, der eine einzelne Anweisung zum Scheitern bringt.
+`-1 - position` bildet `0,1,2,…` auf `-1,-2,-3,…` ab — verschiedene Werte, die nicht mit den endgültigen `0..n-1` kollidieren können. Siehe [Transaktionen verwenden](use-transactions.md) für die `transactional()`-Regel (Repositorys *innerhalb* des Callbacks instanziieren). Der Test `testReorderAdjacentSwapDoesNotCollide` von `reorderlog` prüft genau den Tausch, der eine einzelne Anweisung zum Scheitern bringt.
 
 ---
 
@@ -164,14 +164,14 @@ Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiz
 ### ATK-08 — Nicht ganzzahlige / negative IDs 🚫 BLOCKED
 
 **Angriff**: `ids: ["abc", -1, 1.5]`.
-**Ergebnis**: BLOCKED — die DTO-Validierung wandelt jeden Eintrag um und prüft, ob er eine positive Ganzzahl ist (`422` bei Fehlschlag), bevor SQL ausgeführt wird.
+**Ergebnis**: BLOCKED — die DTO-Validierung wandelt jeden Eintrag um und prüft, ob er ein positiver Integer ist (`422` bei Fehlschlag), bevor SQL ausgeführt wird.
 
 ---
 
-### ATK-09 — Race Condition bei gleichzeitiger Neusortierung 🚫 BLOCKED
+### ATK-09 — Race-Condition bei gleichzeitiger Neusortierung 🚫 BLOCKED
 
 **Angriff**: Zwei Neusortierungen gleichzeitig auslösen, um Positionen zu vermischen.
-**Ergebnis**: BLOCKED — jede Neusortierung läuft in einer Transaktion; der letzte Schreiber gewinnt mit einer vollständig konsistenten `0..n-1`-Reihenfolge, niemals mit einer Mischung aus beiden. Der zweiphasige Schreibvorgang (§1.1) hält den Zwischenzustand innerhalb der Transaktion, sodass ein gleichzeitiger Leser nie eine partielle oder kollidierende Reihenfolge sieht.
+**Ergebnis**: BLOCKED — jede Neusortierung läuft in einer Transaktion; der letzte Schreiber gewinnt mit einer vollständig konsistenten `0..n-1`-Reihenfolge, niemals mit einer Mischung aus beiden. Der zweiphasige Schreibvorgang (1.1) hält den Zwischenzustand innerhalb der Transaktion, sodass ein gleichzeitiger Leser nie eine partielle oder kollidierende Reihenfolge sieht.
 
 ---
 
@@ -208,17 +208,17 @@ Ziel: `PUT /boards/{boardId}/order` mit dem Body `{ "ids": [...] }`, authentifiz
 | ATK-06 | Doppelte IDs | 🚫 BLOCKED |
 | ATK-07 | Überdimensionierter Payload | 🚫 BLOCKED |
 | ATK-08 | Nicht ganzzahlige / negative IDs | 🚫 BLOCKED |
-| ATK-09 | Race Condition bei gleichzeitiger Neusortierung | 🚫 BLOCKED |
+| ATK-09 | Race-Condition bei gleichzeitiger Neusortierung | 🚫 BLOCKED |
 | ATK-10 | Positionsüberlauf / Lücken | 🚫 BLOCKED |
 | ATK-11 | Leere Reihenfolge | 🚫 BLOCKED |
 | ATK-12 | Board-ID-Enumeration | 🚫 BLOCKED |
 
-**12 BLOCKED, 0 EXPOSED.** Keine kritischen Befunde. Die Kombination aus *vom Server vergebenen Positionen* (Array-Index, niemals Client-Eingabe) und der *Integritätsprüfung über die Anzahl betroffener Zeilen und die ID-Menge* mit einem auf das Board beschränkten `WHERE` schließt die Angriffsfläche beim Neusortieren. Die eine *Korrektheits*-Falle (kein Sicherheitsbefund) ist der `UNIQUE (board_id, position)`-Constraint: Er lässt eine einzelne `CASE`-Anweisung bei jedem Tausch fehlschlagen. Verwenden Sie daher den zweiphasigen transaktionalen Schreibvorgang aus §1.1 — verifiziert in [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
+**12 BLOCKED, 0 EXPOSED.** Keine kritischen Befunde. Die Kombination aus *vom Server vergebenen Positionen* (Array-Index, niemals Client-Eingabe) und der *Integritätsprüfung über die Anzahl betroffener Zeilen und die ID-Menge* mit einem auf das Board beschränkten `WHERE` schließt die Angriffsfläche beim Neusortieren. Die eine *Korrektheits*-Falle (kein Sicherheitsbefund) ist der `UNIQUE (board_id, position)`-Constraint: Er lässt eine einzelne `CASE`-Anweisung bei jedem Tausch fehlschlagen. Verwenden Sie daher den zweiphasigen transaktionalen Schreibvorgang aus 1.1 — verifiziert in [`NENE2-examples/reorderlog`](https://github.com/hideyukiMORI/NENE2-examples/tree/main/reorderlog).
 
 ---
 
 ## Verwandte Anleitungen
 
 - [Content-Pinning](content-pinning.md) — Positionsverwaltung für Einzelelemente
-- [Pin- / Bookmark-Sortierung](pin-bookmark-ordering.md) — Sortierung pro Benutzer
+- [Pin- / Lesezeichen-Sortierung](pin-bookmark-ordering.md) — Sortierung pro Benutzer
 - [Transaktionen verwenden](use-transactions.md) — Neusortierungen über mehrere Tabellen atomar ausführen

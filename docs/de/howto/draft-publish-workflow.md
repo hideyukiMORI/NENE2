@@ -1,8 +1,8 @@
 # How-to: Workflow „Entwurf → Veröffentlichen → Archivieren“
 
-> **FT-Referenz**: FT305 (`NENE2-FT/draftlog`) — Artikel-Lebenszyklus-Zustandsmaschine: draft→published→archived Einweg-Übergänge, Schreibzugriff nur für den Autor, Nicht-Autoren sehen nur veröffentlichte Artikel (Entwürfe geben 404 zurück), veröffentlichte Artikel können nicht bearbeitet werden, Liste der veröffentlichten Artikel schließt Entwürfe und archivierte Artikel aus, 20 Tests / 28 Assertions PASS.
+> **FT-Referenz**: FT305 (`NENE2-FT/draftlog`) — Artikel-Lebenszyklus-Zustandsautomat: draft→published→archived Einweg-Übergänge, Schreibzugriff nur für den Autor, Nicht-Autoren sehen nur veröffentlichte Artikel (Entwürfe geben 404 zurück), veröffentlichte Artikel können nicht bearbeitet werden, Liste der veröffentlichten Artikel schließt Entwürfe und archivierte Artikel aus, 20 Tests / 28 Assertions PASS.
 
-Diese Anleitung zeigt, wie ein Inhaltslebenszyklus implementiert wird, bei dem Artikel als Entwürfe beginnen, veröffentlicht werden, um sichtbar zu werden, und archiviert werden können, um sie aus öffentlichen Auflistungen zu entfernen.
+Diese Anleitung zeigt, wie ein Content-Lebenszyklus implementiert wird, bei dem Artikel als Entwürfe beginnen, veröffentlicht werden, um sichtbar zu werden, und archiviert werden können, um sie aus öffentlichen Auflistungen zu entfernen.
 
 ## Schema
 
@@ -24,7 +24,7 @@ CREATE TABLE articles (
 
 `CHECK (status IN (...))` stellt sicher, dass nur bekannte Zustände gespeichert werden. Die Zeitstempel `published_at` und `archived_at` protokollieren, wann Übergänge stattfanden.
 
-## Zustandsmaschine
+## Zustandsautomat
 
 ```
 draft ──(POST /publish)──▶ published ──(POST /archive)──▶ archived
@@ -119,7 +119,7 @@ if ((int) $article['author_id'] !== $actorId) {
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Status im Create-Body erlauben | Client erstellt einen Artikel direkt als `'published'` und umgeht den Veröffentlichungsschritt |
 | 403 zurückgeben, wenn ein Nicht-Autor einen Entwurf per GET abruft | Verrät, dass der Artikel existiert; 404 verwenden, um unveröffentlichten Inhalt zu verbergen |

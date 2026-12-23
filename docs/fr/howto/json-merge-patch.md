@@ -140,7 +140,7 @@ $title = V::str($body['title'] ?? null, 200);
 $status = V::enum($body['status'] ?? null, DocumentStatus::class);
 ```
 
-### Le piège `?? ''` pour les champs de corps optionnels
+### Le piège `?? ''` pour les champs de corps facultatifs
 
 ```php
 // ❌ INCORRECT — contourne le retour null de V::str pour les entrées trop longues
@@ -178,7 +178,7 @@ $id = Router::param($request, 'id');  // lit depuis nene2.route.parameters
 
 ---
 
-## Checklist d'attaque (ATK-01 à ATK-12)
+## Liste de contrôle d'attaque (ATK-01 à ATK-12)
 
 | # | Test | Résultat attendu |
 |---|------|---------|

@@ -24,7 +24,7 @@ cp .env.example .env
 | 変数 | デフォルト | 用途 |
 |---|---|---|
 | `APP_ENV` | `local` | 実行環境 |
-| `NENE2_MACHINE_API_KEY` | _(空)_     | ローカル開発ではマシンクライアント認証を無効にするため空のままにする |
+| `NENE2_MACHINE_API_KEY` | _（空）_     | ローカル開発ではマシンクライアント認証を無効にするため空のままにする |
 | `DB_ADAPTER` | `mysql` | `sqlite` または `mysql` |
 | `DB_HOST` | `127.0.0.1` | ホスト側のデフォルト。`app` コンテナ内から MySQL に接続する場合は `mysql`（Docker Compose のサービス名）に設定 |
 
@@ -156,7 +156,7 @@ ports:
 ```
 
 **マイグレーション実行時に MySQL 接続が拒否される**
-`docker compose up -d mysql` 後、`mysql` コンテナの準備が整うまで数秒かかります。少し待ってから再試行してください。
+`docker compose up -d mysql` 後、`mysql` コンテナの準備が整うまで数秒かかります。少し待ってからリトライしてください。
 
 **`DB_HOST` のデフォルトは `127.0.0.1` だが、Docker 内で接続が拒否される**
 `.env.example` はホスト側での実行用に `DB_HOST=127.0.0.1` を設定しています。`app` コンテナ内では `.env` で `DB_HOST` が設定されていない場合に限り `compose.yaml` が `DB_HOST=mysql` を注入するため、`docker compose up` を使う場合は、`.env` がこの値を `127.0.0.1` に上書きしていないか確認してください。

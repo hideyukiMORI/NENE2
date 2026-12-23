@@ -7,7 +7,7 @@ Diese Anleitung zeigt zwei Muster für Bulk-Statusänderungen: Pro-Element-Updat
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|-------------|
@@ -162,11 +162,11 @@ CREATE TABLE tasks (
 
 ---
 
-## VULN — Sicherheitsbewertung (FT231)
+## Schwachstellenbewertung (FT231)
 
 ### V-01 — Kein Endpunkt erfordert Authentifizierung
 
-**Angriff**: Ohne Anmeldedaten alle Aufgaben per Bulk-Update abbrechen.
+**Angriff**: Ohne Zugangsdaten alle Aufgaben per Bulk-Update abbrechen.
 
 ```json
 {"updates": [{"id": 1, "status": "cancelled"}, {"id": 2, "status": "cancelled"}]}
@@ -279,7 +279,7 @@ if (count($updates) > $maxBatchSize) {
 
 **Beobachtet**: `is_int(0)` = true, `is_int(-1)` = true — beide bestehen den Filter. Das UPDATE läuft mit `WHERE id IN (0, -1)`, was auf keine Zeile zutrifft. Antwort: `{"requested": 2, "updated": 0, "ids": []}`.
 
-**Urteil**: **BLOCKED** im Ergebnis (keine Zeilen betroffen). Für nicht existierende IDs wird kein Fehler zurückgegeben — dies ist konsistent mit dem Teilerfolg-Muster. Eine Prüfung auf positive Ganzzahlen hinzufügen, wenn negative IDs mit 422 abgelehnt werden sollen.
+**Urteil**: **BLOCKED** im Ergebnis (keine Zeilen betroffen). Für nicht existierende IDs wird kein Fehler zurückgegeben — dies ist konsistent mit dem Teilerfolg-Muster. Eine Prüfung auf positive Integer hinzufügen, wenn negative IDs mit 422 abgelehnt werden sollen.
 
 ---
 

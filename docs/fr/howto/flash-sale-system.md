@@ -2,7 +2,7 @@
 
 Ce guide explique comment construire un système de vente flash à durée et à quantité limitées où les utilisateurs peuvent acheter un produit à un prix réduit pendant une fenêtre de vente.
 
-**Essai sur le terrain** : FT140  
+**Field Trial** : FT140  
 **Version NENE2** : ^1.5  
 **Sujets couverts** : validation de fenêtre temporelle, comptage de stock avec COUNT(*), contrainte UNIQUE pour un achat par utilisateur, expression `match` pour le statut, test d'attaque dans l'esprit d'un cracker
 
@@ -18,7 +18,7 @@ Ce guide explique comment construire un système de vente flash à durée et à 
 
 ---
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE flash_sales (
@@ -117,7 +117,7 @@ public function purchase(int $saleId, int $userId, string $now): bool
 }
 ```
 
-Le gestionnaire retourne 409 quand `purchase()` retourne `false`.
+Le handler retourne 409 quand `purchase()` retourne `false`.
 
 ---
 
@@ -137,7 +137,7 @@ Trois états : `upcoming`, `active`, `ended`. L'expression `match` est exhaustiv
 
 ## Résultats des tests d'attaque cracker (FT140)
 
-| ID | Attaque | Résultat attendu | Résultat |
+| ID | Attaque | Attendu          | Résultat |
 |----|---------|------------------|----------|
 | ATK-01 | Injection SQL dans le nom du produit | 201 (stocké verbatim) | Pass |
 | ATK-02 | Achat sans X-User-Id | 400 | Pass |
@@ -161,7 +161,7 @@ Les 12 tests d'attaque passent.
 | Piège | Correction |
 |-------|------------|
 | Une colonne `remaining` mutable dérive en cas d'accès concurrents | Compter depuis la table `purchases`, dériver `remaining` au moment de la lecture |
-| Autoriser quantity=0 via l'API | Valider `$quantity > 0` dans le gestionnaire ; aussi `CHECK (quantity > 0)` dans le schéma |
+| Autoriser quantity=0 via l'API | Valider `$quantity > 0` dans le handler ; aussi `CHECK (quantity > 0)` dans le schéma |
 | Un prix négatif échappe à la validation | Valider `$price >= 0` ; aussi `CHECK (price >= 0)` dans le schéma |
 | L'utilisateur achète deux fois dans la même vente | `UNIQUE (sale_id, user_id)` + `DatabaseConstraintException` → 409 |
 | Comparaison temporelle sur des chaînes non-ISO | Utiliser ISO 8601 (ex. `date('c')`) — l'ordre lexicographique est correct |

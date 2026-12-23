@@ -47,7 +47,7 @@ comments and docblocks never trip a rule):
   `GuardedJwtSecretResolver`'s dev-secret slot — `fromConfig()`'s second
   argument, or the constructor's `devSecret` parameter (fourth positional, or
   the named argument `devSecret:`, the shape products with a custom secret env
-  key use) — directly, or via the constant it initialises in the same file — is
+  key use) — directly, or via the constant it initializes in the same file — is
   exempt, since the resolver refuses it in production (this is the design's
   "+ `GuardedJwtSecretResolver` unused" condition, and the canonical 2026-07-05
   fleet fail-close shape). The exemption is narrow: only what actually flows
@@ -68,7 +68,7 @@ comments and docblocks never trip a rule):
 
 Rules that the design classified as `warn`/`info` (getenv, installer/pagination
 reinvention, dead dependencies, "no validation") are **deliberately excluded** —
-record #16's lesson is institutionalised: dead-dependency and absence-of-use
+record #16's lesson is institutionalized: dead-dependency and absence-of-use
 checks stay off the gate.
 
 Gradual adoption and false-positive relief use three mechanisms:

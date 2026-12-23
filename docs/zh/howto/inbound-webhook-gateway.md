@@ -1,8 +1,8 @@
 # 操作指南：入站 Webhook 网关
 
-> **FT 参考**：FT317（`NENE2-FT/inboundlog`）——按来源进行 HMAC-SHA256 签名验证的入站 Webhook 网关，基于 event_id 的幂等性去重，密钥从不在响应中暴露，17 个测试 / 18 个断言 PASS。
+> **FT 参考**：FT317（`NENE2-FT/inboundlog`）——按来源进行 HMAC-SHA256 签名验证的入站 webhook 网关，基于 event_id 的幂等性去重，密钥从不在响应中暴露，17 个测试 / 18 个断言 PASS。
 
-本指南展示如何构建多来源入站 Webhook 接收器，在处理前验证请求真实性。
+本指南展示如何构建多来源入站 webhook 接收器，在处理前校验请求真实性。
 
 ## 数据库结构
 
@@ -30,8 +30,8 @@ CREATE TABLE webhook_events (
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
-| `POST` | `/sources` | 注册新 Webhook 来源 |
-| `POST` | `/sources/{id}/receive` | 接收 Webhook 事件 |
+| `POST` | `/sources` | 注册新 webhook 来源 |
+| `POST` | `/sources/{id}/receive` | 接收 webhook 事件 |
 | `GET`  | `/sources/{id}/events` | 列出某来源的事件 |
 | `GET`  | `/events/{id}` | 获取单个事件 |
 
@@ -53,7 +53,7 @@ POST /sources  {"name": "github"}  → 422  // 需要 secret
 
 ## HMAC-SHA256 签名验证
 
-每个入站 Webhook 必须在 `X-Webhook-Signature` 请求头中包含原始请求体的 HMAC-SHA256 签名：
+每个入站 webhook 必须在 `X-Webhook-Signature` 请求头中包含原始请求体的 HMAC-SHA256 签名：
 
 ```
 X-Webhook-Signature: sha256=<hex_digest>
@@ -66,7 +66,7 @@ private function verifySignature(string $body, string $header, string $secret): 
         return false;
     }
     $expected = hash_hmac('sha256', $body, $secret);
-    return hash_equals($expected, substr($header, 7));  // 常量时间比较
+    return hash_equals($expected, substr($header, 7));  // 恒定时间比较
 }
 ```
 

@@ -17,11 +17,11 @@ admin RBAC・ユーザーごとの利用追跡・有効期限・上限制御を�
 |---|---|---|---|
 | `POST` | `/coupons` | クーポン作成 | admin |
 | `GET` | `/coupons/{code}` | クーポン情報取得 | 誰でも |
-| `POST` | `/coupons/{code}/use` | クーポン利用（1ユーザー1回） | 認証済み |
+| `POST` | `/coupons/{code}/use` | クーポン利用（1 ユーザー 1 回） | 認証済み |
 | `GET` | `/coupons/{code}/uses` | 利用履歴一覧 | admin |
 | `DELETE` | `/coupons/{code}` | クーポン無効化 | admin |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE users (
@@ -56,7 +56,7 @@ CREATE TABLE coupon_uses (
 );
 ```
 
-`UNIQUE (coupon_id, user_id)` が同一ユーザーによる二重利用を DB レベルで防止する。
+`UNIQUE (coupon_id, user_id)` が同一ユーザーによる二重利用を DB レベルで防止します。
 
 ## admin チェックパターン
 
@@ -102,7 +102,7 @@ if ($coupon['expires_at'] !== null && $now > $coupon['expires_at']) { return 422
 // 5. max_uses チェック（0 は無制限）
 if ($maxUses > 0 && $coupon['use_count'] >= $maxUses) { return 422 'limit reached'; }
 
-// 6. ユーザー重複チェック（UNIQUE 制約のアプリ層確認）
+// 6. ユーザー重複チェック（UNIQUE 制約のアプリケーション層確認）
 $existing = $this->repository->findUse($coupon['id'], $actorId);
 if ($existing !== null) { return 422 'already used'; }
 
@@ -128,8 +128,8 @@ public function recordUse(int $couponId, int $userId, string $now): int
 }
 ```
 
-`use_count` のインクリメントは INSERT と同じ処理で実行する。
-MySQL では並行アクセス時に `use_count = use_count + 1` がアトミックに機能する。
+`use_count` のインクリメントは INSERT と同じ処理で実行します。
+MySQL では並行アクセス時に `use_count = use_count + 1` がアトミックに機能します。
 
 ## discount_pct バリデーション
 
@@ -141,7 +141,7 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 ```
 
 `CHECK (discount_pct >= 1 AND discount_pct <= 100)` により DB 側でも保証されるが、
-アプリ層でも先に拒否して適切な 422 を返す。
+アプリケーション層でも先に拒否して適切な 422 を返します。
 
 ## レスポンス例
 
@@ -172,10 +172,10 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 }
 ```
 
-## user_id 注入防止
+## user_id 注入の防止
 
-user_id は必ず `X-User-Id` ヘッダーから取得する。
-リクエストボディの `user_id` フィールドは無視する。
+user_id は必ず `X-User-Id` ヘッダーから取得します。
+リクエストボディの `user_id` フィールドは無視します。
 
 ```php
 // NG: $userId = (int) $body['user_id'];  // 攻撃者に操作される

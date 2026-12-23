@@ -7,7 +7,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -167,7 +167,7 @@ pending ──(claim)──→ running ──(complete)──→ completed（终
 
 ---
 
-## VULN——漏洞评估（FT255）
+## 漏洞评估（FT255）
 
 ### V-01 — 无认证：任何调用者都能入队、认领或完成任何任务
 
@@ -260,7 +260,7 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 
 ---
 
-### V-08 — 通过 type 或 payload 的 SQL 注入
+### V-08 — 通过 type 或载荷的 SQL 注入
 
 **攻击**：在 `type` 或 `payload` 字段中嵌入 SQL 元字符。
 
@@ -310,17 +310,17 @@ WHERE id = (SELECT id FROM jobs WHERE status='pending' ORDER BY priority DESC, c
 | V-10 | 列表中的错误消息泄露 | ⚠️ EXPOSED |
 
 **投入生产环境前必须修复的关键问题**：
-1. **V-01** — 为生产者和 worker 添加认证（单独的认证级别）
-2. **V-02** — 根据已知白名单校验 `type`
-3. **V-03 / V-04 / V-05** — 限制可以设置高优先级的主体；从经认证的会话派生 worker 身份；添加 `worker_id` 所有权检查
-4. **V-06** — 使用原子认领（`UPDATE … WHERE … AND status='pending'` + `changes() = 1`）
-5. **V-10** — 存储前对 worker 错误消息进行脱敏；限制可见性
+1. **V-01**——为生产者和 worker 添加认证（单独的认证级别）
+2. **V-02**——根据已知白名单校验 `type`
+3. **V-03 / V-04 / V-05**——限制可以设置高优先级的主体；从经认证的会话派生 worker 身份；添加 `worker_id` 所有权检查
+4. **V-06**——使用原子认领（`UPDATE … WHERE … AND status='pending'` + `changes() = 1`）
+5. **V-10**——存储前对 worker 错误消息进行脱敏；限制可见性
 
 ---
 
 ## 相关操作指南
 
-- [`notification-queue.md`](notification-queue.md) — 通知队列 API（notiflog FT214）
-- [`idempotency.md`](idempotency.md) — POST 请求的幂等键模式
-- [`dead-letter-queue.md`](dead-letter-queue.md) — 带重试的死信队列（deadletterlog FT72）
-- [`transactions.md`](transactions.md) — 用事务包裹队列操作
+- [`notification-queue.md`](notification-queue.md)——通知队列 API（notiflog FT214）
+- [`idempotency.md`](idempotency.md)——POST 请求的幂等键模式
+- [`dead-letter-queue.md`](dead-letter-queue.md)——带重试的死信队列（deadletterlog FT72）
+- [`transactions.md`](transactions.md)——用事务包裹队列操作

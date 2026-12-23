@@ -2,14 +2,14 @@
 
 Einen sicheren tokenbasierten Passwort-Reset implementieren: Anforderung → Verifizierung → Abschluss.
 
-## Überblick
+## Übersicht
 
 Ein Passwort-Reset-Ablauf hat drei Schritte:
-1. Benutzer fordert einen Reset an — ein zeitbegrenztes Token wird generiert und gesendet (z.B. per E-Mail).
+1. Benutzer fordert einen Reset an — ein zeitbegrenztes Token wird generiert und gesendet (z. B. per E-Mail).
 2. Benutzer verifiziert, dass das Token noch gültig ist, bevor das Reset-Formular angezeigt wird.
 3. Benutzer reicht ein neues Passwort ein — Token wird verbraucht und Passwort aktualisiert.
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE password_resets (
@@ -47,7 +47,7 @@ $reset     = $this->repo->findByTokenHashOrNull($tokenHash);
 
 Da nur ein Hash gespeichert wird, legt ein DB-Einbruch keine verwendbaren Reset-Tokens offen — ein Angreifer müsste SHA-256 für einen 256-Bit-Zufallswert umkehren, was rechnerisch nicht machbar ist.
 
-## Benutzer-Enumerationsprävention
+## Benutzer-Enumerations-Prävention
 
 `POST /password-reset` muss immer 202 zurückgeben, auch für unbekannte E-Mail-Adressen:
 
@@ -112,7 +112,7 @@ $this->executor->execute(
 
 Ohne dies hätte ein Benutzer, der eine Reset-E-Mail verloren hat und eine neue anfordert, zwei gültige Tokens gleichzeitig im Umlauf — beide könnten verwendet werden, um das Passwort zurückzusetzen.
 
-## Antwort-Bereinigung
+## Response-Bereinigung
 
 `GET /password-reset/{token}` darf weder `user_id` noch `token_hash` in der Antwort preisgeben:
 
@@ -139,10 +139,10 @@ Die Offenlegung von `user_id` würde das Reset-Token mit einer Benutzerkonto-ID 
 | Ablauf | 1 Stunde; bei GET und POST geprüft |
 | Einmalige Verwendung | `used_at` bei Abschluss gesetzt; 409 bei Wiederverwendung |
 | Altes Token invalidieren | Vorherige ungenutzte Tokens bei neuer Anfrage als verwendet markiert |
-| Antwort-Leck | `user_id` und `token_hash` aus allen Antworten ausgeschlossen |
+| Response-Leck | `user_id` und `token_hash` aus allen Antworten ausgeschlossen |
 | Passwort-Hashing | Argon2id |
 
-## Routen-Zusammenfassung
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|-------------|

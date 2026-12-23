@@ -1,12 +1,12 @@
-# Implementierungsanleitung für die TOTP-Zwei-Faktor-Authentifizierung
+# Implementierungsleitfaden für die TOTP-Zwei-Faktor-Authentifizierung
 
 ## Übersicht
 
-Diese Anleitung erklärt, wie Zwei-Faktor-Authentifizierung per TOTP (Time-based One-Time Password) nach RFC 6238 mit NENE2 implementiert wird. Behandelt werden das Generieren von Geheimnissen (kompatibel mit Google Authenticator und Authy), die Code-Verifizierung, der Schutz vor Replay-Angriffen und der Brute-Force-Lockout.
+Diese Anleitung erklärt, wie Zwei-Faktor-Authentifizierung per TOTP (Time-based One-Time Password) nach RFC 6238 mit NENE2 implementiert wird. Behandelt werden das Generieren von Secrets (kompatibel mit Google Authenticator und Authy), die Code-Verifizierung, der Schutz vor Replay-Angriffen und der Brute-Force-Lockout.
 
 ---
 
-## DB-Schema
+## Schema
 
 ```sql
 CREATE TABLE totp_secrets (
@@ -34,11 +34,11 @@ Die `used_totp_steps`-Tabelle ist der Kern des **Schutzes vor Replay-Angriffen**
 
 ---
 
-## Endpunkt-Design
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
-| POST | `/users/{id}/totp/setup` | TOTP-Geheimnis generieren (nach Rückgabe in App registrieren) |
+| POST | `/users/{id}/totp/setup` | TOTP-Secret generieren (nach Rückgabe in App registrieren) |
 | POST | `/users/{id}/totp/enable` | Code verifizieren und 2FA aktivieren |
 | POST | `/users/{id}/totp/verify` | Code verifizieren (Login-Flow) |
 | DELETE | `/users/{id}/totp` | 2FA deaktivieren (gültiger Code erforderlich) |
@@ -54,7 +54,7 @@ bereitgestellten `Nene2\Auth\TotpAuthenticator` und `Nene2\Auth\RecoveryCodes` g
 Vergleich müssen nicht in jeder Anwendung neu implementiert werden.
 Wie bei `SecureTokenHelper` gilt die Aufteilung: Die riskante Kryptografie liefert das Framework in
 einer einzigen Implementierung, während der HTTP-Flow für Enroll/Challenge, die Enforce-Policy, die
-At-Rest-Verschlüsselung des Geheimnisses und die Persistenz zur Replay-Prävention in der
+At-Rest-Verschlüsselung des Secrets und die Persistenz zur Replay-Prävention in der
 Verantwortung der Anwendung liegen.
 
 ```php
@@ -63,7 +63,7 @@ use Nene2\Auth\RecoveryCodes;
 
 $totp = new TotpAuthenticator();          // digits=6 / period=30 / sha1 / window=1
 
-// Registrierung: Geheimnis erzeugen → otpauth-URI für den QR-Code
+// Registrierung: Secret erzeugen → otpauth-URI für den QR-Code
 $secret = $totp->generateSecret();
 $uri    = $totp->provisioningUri($secret, 'alice@example.com', 'NENE2');
 
@@ -130,9 +130,9 @@ class TotpGenerator
 
 ---
 
-## Designpunkte
+## Designhinweise
 
-### Replay-Angriff-Prävention
+### Replay-Angriffs-Prävention
 
 TOTP-Codes sind 30 Sekunden lang gültig. Kann derselbe Code zweimal verwendet werden, kann sich ein Angreifer als der Benutzer ausgeben.
 In der `used_totp_steps`-Tabelle werden verwendete time_steps festgehalten; eine Wiederverwendung wird abgelehnt.
@@ -151,7 +151,7 @@ if ($this->repo->isStepUsed($userId, $matchedStep)) {
 $this->repo->markStepUsed($userId, $matchedStep, $now);
 ```
 
-### Timing-Angriff-Prävention
+### Timing-Angriffs-Prävention
 
 Für den Vergleich von TOTP-Codes `hash_equals()` verwenden. `===` oder `strcmp()` beenden den String-Vergleich vorzeitig, sodass aus der Antwortzeit auf die Anzahl übereinstimmender Stellen geschlossen werden kann.
 
@@ -169,10 +169,10 @@ if (hash_equals($expected, $inputCode)) { ... }
 Zeitversätze bei Smartphones liegen fast immer in diesem Bereich.
 Das Fenster zu vergrößern verringert die Sicherheit; 1 wird empfohlen.
 
-### Brute-Force-Lockout
+### Brute-Force-Sperrung
 
 Nach 3 Fehlversuchen 15 Minuten sperren (423 Locked).
-Während der Sperre wird auch ein korrekter Code abgelehnt (Timing-Oracle-Prävention):
+Während der Sperre wird auch ein korrekter Code abgelehnt (Timing-Orakel-Prävention):
 
 ```php
 if ($this->repo->isLocked($userId, $now)) {
@@ -182,19 +182,19 @@ if ($this->repo->isLocked($userId, $now)) {
 
 ### Setup-Flow
 
-1. `POST /users/{id}/totp/setup` zum Generieren des Geheimnisses aufrufen
+1. `POST /users/{id}/totp/setup` zum Generieren des Secrets aufrufen
 2. Das `secret` (Base32) oder `otpauth_uri` aus der Antwort in der Authenticator-App registrieren
 3. `POST /users/{id}/totp/enable` mit dem ersten Code zum Aktivieren aufrufen
-4. Vor der Aktivierung ist das Geheimnis in der DB gespeichert, aber `is_enabled = false`
+4. Vor der Aktivierung ist das Secret in der DB gespeichert, aber `is_enabled = false`
 
 ```
 otpauth://totp/NENE2:alice?secret=JBSWY3DPEHPK3PXP&issuer=NENE2&algorithm=SHA1&digits=6&period=30
 ```
 
-### Re-Setup macht altes Geheimnis ungültig
+### Re-Setup macht altes Secret ungültig
 
-Ein erneuter Aufruf von `POST /users/{id}/totp/setup` überschreibt das alte Geheimnis,
-und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses werden nicht mehr akzeptiert.
+Ein erneuter Aufruf von `POST /users/{id}/totp/setup` überschreibt das alte Secret,
+und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Secrets werden nicht mehr akzeptiert.
 
 ---
 
@@ -207,9 +207,9 @@ und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses wer
 | C | Korrekter Code während Sperre | Zuerst Sperrprüfung durchführen, Code überhaupt nicht verifizieren |
 | D | Unbefugte 2FA-Deaktivierung | DELETE erfordert ebenfalls gültigen Code |
 | E | Unbefugte 2FA-Aktivierung | Code-Verifizierung bei enable erforderlich |
-| F | Missbrauch des alten Geheimnisses | Bei Re-Setup altes Geheimnis und verwendete Schritte löschen |
-| G | IDOR | Codes werden pro Benutzer mit einem eigenen Geheimnis verifiziert |
-| H | Offenlegung des Geheimnisses | Geheimnis nicht in verify-/enable-Antworten aufnehmen |
+| F | Missbrauch des alten Secrets | Bei Re-Setup altes Secret und verwendete Schritte löschen |
+| G | IDOR | Codes werden pro Benutzer mit einem eigenen Secret verifiziert |
+| H | Offenlegung des Secrets | Secret nicht in verify-/enable-Antworten aufnehmen |
 | I | Fehlerhaftes Code-Format | Nicht übereinstimmend → 401 (Format-Validierung optional) |
 | J | Leerer Code | Pflichtfeldprüfung gibt 422 zurück |
 | K | verify ohne Aktivierung | `is_enabled`-Prüfung gibt 409 zurück |
@@ -217,7 +217,7 @@ und `used_totp_steps` wird ebenfalls gelöscht. Codes des alten Geheimnisses wer
 
 ---
 
-## Hinweise zum Testen
+## Testhinweise
 
 Da TOTP-Codes zeitabhängig sind, wird ein Code desselben time_step bei erneuter Verwendung als Replay behandelt.
 In Tests `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` verwenden, um Codes verschiedener Schritte zu generieren:

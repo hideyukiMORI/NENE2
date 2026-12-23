@@ -1,4 +1,4 @@
-# Content Relations — Typisierte selbstreferenzielle M:N-Verknüpfungen
+# Content-Beziehungen — Typisierte selbstreferenzielle M:N-Verknüpfungen
 
 Artikel (oder beliebige Ressourcen) mithilfe einer **Verbindungstabelle mit einer `relation_type`-Spalte** miteinander verknüpfen. Das Muster unterstützt asymmetrische Typen (Sequel ↔ Prequel), bei denen die inverse Relation automatisch eingefügt wird, sowie symmetrische Typen (related, reference) mit derselben Logik.
 
@@ -7,11 +7,11 @@ Artikel (oder beliebige Ressourcen) mithilfe einer **Verbindungstabelle mit eine
 
 ---
 
-## Wann dieses Muster verwenden
+## Wann verwenden
 
 | Dieses Muster verwenden, wenn… | Alternativen in Betracht ziehen, wenn… |
 |-------------------------------|----------------------------------------|
-| Ressourcen mit typisierten Kanten miteinander verknüpft sind | Nur nicht-typisierte "verwandte" Links benötigt werden |
+| Ressourcen mit typisierten Kanten miteinander verknüpft sind | Nur nicht typisierte "verwandte" Links benötigt werden |
 | Asymmetrische Kanten benötigt werden (A ist Sequel von B) | Ein einfaches Tagging-System ausreicht |
 | Bidirektionale Abfragen schnell bleiben müssen | Graph-Traversierung über viele Hops erforderlich ist |
 | Der Relationstyp das UI-Verhalten bestimmt ("Sequels anzeigen") | — |
@@ -42,9 +42,9 @@ CREATE TABLE article_relations (
 );
 ```
 
-### Design-Hinweise
+### Designhinweise
 
-- Der `UNIQUE (article_id, related_id, relation_type)`-Constraint verhindert doppelte Kanten gleichen Typs. Dasselbe Paar kann **mehrere** Typen haben (z.B. A → B sowohl `related` als auch `reference`).
+- Der `UNIQUE (article_id, related_id, relation_type)`-Constraint verhindert doppelte Kanten gleichen Typs. Dasselbe Paar kann **mehrere** Typen haben (z. B. A → B sowohl `related` als auch `reference`).
 - `CHECK (article_id != related_id)` verhindert Selbst-Schleifen auf DB-Ebene.
 - **Beide Richtungen werden gespeichert**: Das Hinzufügen von `A → B (sequel)` fügt auch `B → A (prequel)` ein. Dadurch sind Abfragen pro Artikel trivial (`WHERE article_id = ?`) und kommen ohne Joins aus.
 
@@ -179,7 +179,7 @@ Der `type`-Query-Parameter ist **erforderlich** — ein Paar kann gleichzeitig m
 
 ---
 
-## Domain-Layer-Struktur
+## Struktur der Domänenschicht
 
 ```
 src/Article/
@@ -206,9 +206,9 @@ src/Article/
 
 ---
 
-## Siehe auch
+## Verwandte Anleitungen
 
 - [Tagging-System (M:N)](./tagging-system.md) — M:N-Beziehung zwischen Ressourcen und Tags ohne typisierte Kanten
 - [Threaded Comments](./threaded-comments.md) — Selbstreferenzieller `parent_id`
-- [Hierarchical Data](./hierarchical-data.md) — Baumstruktur mit materialisierten Pfaden
-- [User Follow System](./user-follow-system.md) — Gerichtetes M:N zwischen Benutzern
+- [Hierarchische Daten](./hierarchical-data.md) — Baumstruktur mit materialisierten Pfaden
+- [Benutzer-Follow-System mit NENE2 aufbauen](./user-follow-system.md) — Gerichtetes M:N zwischen Benutzern

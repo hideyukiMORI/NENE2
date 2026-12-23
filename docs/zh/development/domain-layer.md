@@ -51,7 +51,7 @@ final readonly class CreateItemInput
 ```
 
 - 默认为 `readonly` 和 `final`。
-- 构造函数接收已验证的值；格式验证在调用用例之前在处理器中进行。
+- 构造函数接收已校验的值；格式校验在调用用例之前在处理器中进行。
 - 业务不变量（唯一性、状态规则）在用例内检查，而非在此处。
 
 ### 输出 DTO
@@ -207,7 +207,7 @@ final class CreateItemHandler
 规则：
 
 - 处理器不包含业务逻辑。
-- 格式验证和 DTO 构建在此处进行。业务不变量保留在用例中。
+- 格式校验和 DTO 构建在此处进行。业务不变量保留在用例中。
 - 处理器不直接调用仓储。
 - 处理器通过构造函数注入接收用例，并以接口作为类型声明。
 
@@ -349,10 +349,10 @@ docker compose run --rm app composer test:database:mysql
 - 在用例或领域对象内使用服务定位器调用。
 - 在中间件或路由器回调中编写业务逻辑。
 
-## 相关文档
+## 相关内容
 
 - 编码规范：`docs/development/coding-standards.md`
-- 请求验证策略：`docs/development/request-validation.md`
+- 请求校验策略：`docs/development/request-validation.md`
 - 数据库适配器边界：`src/Database/`
 - 测试数据库策略：`docs/development/test-database-strategy.md`
 - 依赖注入策略：`docs/development/dependency-injection.md`

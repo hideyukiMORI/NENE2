@@ -2,7 +2,7 @@
 
 > **Référence FT** : FT338 (`NENE2-FT/signedlog`) — Génération d'URL signée HMAC-SHA256 avec TTL, détection d'altération (401), expiration (410 Gone), tokens liés à la ressource, et rejet en cas de mauvais secret, 16 tests / 40+ assertions PASS.
 
-Ce guide montre comment générer des URL signées à durée limitée qui permettent le téléchargement non authentifié de fichiers privés — sans exposer d'informations d'identification à longue durée de vie.
+Ce guide montre comment générer des URL signées à durée limitée qui permettent le téléchargement non authentifié de fichiers privés — sans exposer d'identifiants à longue durée de vie.
 
 ## Schéma
 
@@ -92,7 +92,7 @@ GET /download?token=totally-invalid-garbage
 → 401
 ```
 
-**410 Gone** (pas 401) pour les tokens expirés : l'URL existait et était valide — elle a simplement expiré. Cela permet aux clients de distinguer "jamais valide" de "autrefois valide, maintenant périmé".
+**410 Gone** (pas 401) pour les tokens expirés : l'URL existait et était valide — elle a simplement expiré. Cela permet aux clients de distinguer « jamais valide » de « autrefois valide, maintenant périmé ».
 
 ## Format du token — HMAC-SHA256
 
@@ -175,6 +175,6 @@ $signer->verify($token, $now);  // null — HMAC non correspondant
 | Vérifier l'expiration avant de vérifier le HMAC | L'attaquant sonde l'expiration sur des tokens forgés pour en déduire l'heure du serveur |
 | Inclure uniquement user_id dans le payload du token, pas file_id | Le token de l'utilisateur 1 pour le fichier 1 est réutilisable pour accéder au fichier 2 de l'utilisateur 1 |
 | Utiliser `md5()` ou `sha1()` au lieu de HMAC-SHA256 | Hash avec clé requis ; le hash sans clé est trivialement falsifiable |
-| Retourner 401 pour les tokens expirés | 410 dit au client "le token était réel mais périmé" ; permet au client de redemander une URL signée |
-| Journaliser la valeur du token dans les logs d'accès | Le token accorde l'accès — le traiter comme un mot de passe ; le masquer ou l'omettre dans les logs |
-| Utiliser un secret faible ou prévisible | La clé doit avoir au moins 32 octets aléatoires ; ne jamais la dériver du timestamp ou du nom d'hôte |
+| Retourner 401 pour les tokens expirés | 410 dit au client « le token était réel mais périmé » ; permet au client de redemander une URL signée |
+| Journaliser la valeur du token dans les journaux d'accès | Le token accorde l'accès — le traiter comme un mot de passe ; le masquer ou l'omettre dans les journaux |
+| Utiliser un secret faible ou prévisible | La clé doit avoir au moins 32 octets aléatoires ; ne jamais la dériver de l'horodatage ou du nom d'hôte |

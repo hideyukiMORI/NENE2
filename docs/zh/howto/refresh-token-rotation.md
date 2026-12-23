@@ -1,6 +1,6 @@
 # 操作指南：JWT 刷新令牌轮换
 
-本指南介绍如何实现短期访问令牌与长期刷新令牌的组合。关键特性是**轮换**：每次使用刷新令牌时立即撤销它并颁发一个新的。重用已撤销的刷新令牌会触发该用户所有令牌的撤销。
+本指南介绍如何实现短期访问令牌与长期刷新令牌的组合。关键特性是**轮换**：每次使用刷新令牌时立即吊销它并签发一个新的。重用已吊销的刷新令牌会触发该用户所有令牌的吊销。
 
 ---
 
@@ -9,9 +9,9 @@
 | 令牌 | TTL | 存储 | 用途 |
 |---|---|---|---|
 | 访问令牌 | 5 分钟 | 客户端内存 | 认证 API 请求（无状态，无 DB 查询） |
-| 刷新令牌 | 7 天 | DB（哈希） | 颁发新访问令牌；通过轮换管理 |
+| 刷新令牌 | 7 天 | DB（哈希） | 签发新访问令牌；通过轮换管理 |
 
-短期访问令牌限制了泄露时的损害——几分钟内过期。刷新令牌延长会话而无需重新登录，但它是可撤销的，因为它存在于数据库中。
+短期访问令牌限制了泄露时的损害——几分钟内过期。刷新令牌延长会话而无需重新登录，但它是可吊销的，因为它存在于数据库中。
 
 ---
 
@@ -32,15 +32,15 @@ CREATE TABLE refresh_tokens (
 
 ---
 
-## 颁发令牌
+## 签发令牌
 
 ### 访问令牌：添加 `jti` 保证唯一性
 
-没有 `jti`，同一用户在同一秒颁发的两个令牌是相同的——它们的载荷字节完全相同。`jti`（JWT ID）保证每个令牌唯一，是未来访问令牌黑名单的基础：
+没有 `jti`，同一用户在同一秒签发的两个令牌是相同的——它们的载荷字节完全相同。`jti`（JWT ID）保证每个令牌唯一，是未来访问令牌黑名单的基础：
 
 ```php
 $accessToken = $this->issuer->issue([
-    'jti'   => bin2hex(random_bytes(8)),  // 每次颁发唯一
+    'jti'   => bin2hex(random_bytes(8)),  // 每次签发唯一
     'sub'   => $user->id,
     'email' => $user->email,
     'iat'   => time(),
@@ -87,7 +87,7 @@ public function findByRaw(string $raw): ?RefreshToken
 
 ## 令牌轮换
 
-每次刷新请求必须在颁发新令牌之前撤销旧令牌：
+每次刷新请求必须在签发新令牌之前吊销旧令牌：
 
 ```php
 private function refresh(ServerRequestInterface $request): ResponseInterface
@@ -95,8 +95,8 @@ private function refresh(ServerRequestInterface $request): ResponseInterface
     // ... 解析请求体，查找存储的令牌 ...
 
     if ($stored === null || !$stored->isValid()) {
-        // 已撤销令牌的重用是潜在的重放攻击——
-        // 撤销用户的所有令牌以强制重新认证。
+        // 已吊销令牌的重用是潜在的重放攻击——
+        // 吊销用户的所有令牌以强制重新认证。
         if ($stored !== null && $stored->revoked) {
             $this->refreshTokens->revokeAllForUser($stored->userId);
         }
@@ -112,14 +112,14 @@ private function refresh(ServerRequestInterface $request): ResponseInterface
 
     $user = $this->users->findById($stored->userId);
 
-    // 轮换：先撤销旧令牌，再颁发新令牌对
+    // 轮换：先吊销旧令牌，再签发新令牌对
     $this->refreshTokens->revoke($stored->id);
 
     return $this->json->create($this->issueTokenPair($user));
 }
 ```
 
-**重用检测**：如果已撤销的刷新令牌到达 `/auth/refresh` 端点，这意味着要么是用户在重放旧令牌（不常见），要么是攻击者盗取了该令牌。`revokeAllForUser()` 强制每个会话重新认证，从而限制影响范围。
+**重用检测**：如果已吊销的刷新令牌到达 `/auth/refresh` 端点，这意味着要么是用户在重放旧令牌（不常见），要么是攻击者盗取了该令牌。`revokeAllForUser()` 强制每个会话重新认证，从而限制影响范围。
 
 ---
 
@@ -180,7 +180,7 @@ $authMiddleware = new BearerTokenMiddleware(
 
 ---
 
-## 响应格式
+## 响应结构
 
 ```json
 {
@@ -199,7 +199,7 @@ $authMiddleware = new BearerTokenMiddleware(
 
 1. `token_hash` 列存储 `hash('sha256', $raw)`——从不存储原始值
 2. 在刷新处理器中，`revoke()` 在 `issueTokenPair()` 之前调用
-3. 已撤销令牌重用触发 `revokeAllForUser()`（不仅仅是 401）
+3. 已吊销令牌重用触发 `revokeAllForUser()`（不仅仅是 401）
 4. 登出始终返回 204——不按条件返回 401/404
 5. 访问令牌 TTL 较短（≤ 15 分钟）
 6. 访问令牌中存在 `jti` 声明
@@ -225,13 +225,13 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 {
     $tokens = $this->login();
 
-    // 轮换一次——旧令牌现在已被撤销
+    // 轮换一次——旧令牌现在已被吊销
     $newTokens = $this->json($this->post('/auth/refresh', ['refresh_token' => $tokens['refresh_token']]));
 
-    // 攻击者重放旧（已撤销）刷新令牌——触发 revokeAllForUser()
+    // 攻击者重放旧（已吊销）刷新令牌——触发 revokeAllForUser()
     $this->post('/auth/refresh', ['refresh_token' => $tokens['refresh_token']]);
 
-    // 新颁发的刷新令牌现在也被撤销
+    // 新签发的刷新令牌现在也被吊销
     $res = $this->post('/auth/refresh', ['refresh_token' => (string) $newTokens['refresh_token']]);
     $this->assertSame(401, $res->getStatusCode());
 }
@@ -239,8 +239,8 @@ public function testRefreshTokenReuseRevokesAllUserTokens(): void
 
 ---
 
-## 参阅
+## 相关内容
 
-- [`jwt-authentication.md`](jwt-authentication.md) — JWT 颁发、BearerTokenMiddleware、`nene2.auth.claims`
-- [`password-hashing.md`](password-hashing.md) — Argon2id、用于防用户枚举的哑值哈希模式
-- `docs/field-trials/2026-05-field-trial-113.md` — 刷新令牌轮换实地试验
+- [`jwt-authentication.md`](jwt-authentication.md)——JWT 签发、BearerTokenMiddleware、`nene2.auth.claims`
+- [`password-hashing.md`](password-hashing.md)——Argon2id、用于防用户枚举的哑值哈希模式
+- `docs/field-trials/2026-05-field-trial-113.md`——刷新令牌轮换 Field Trial

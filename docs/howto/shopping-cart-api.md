@@ -16,7 +16,7 @@ This guide demonstrates a stateful per-user shopping cart: add items (with quant
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                        | Description                              |
 |----------|-----------------------------|------------------------------------------|
@@ -288,7 +288,7 @@ Using `RuntimeApplicationFactory` automatically provides validation-exception â†
 
 ---
 
-## Testing patterns
+## Test patterns
 
 ```php
 // Re-adding the same product accumulates quantity

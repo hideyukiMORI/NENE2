@@ -15,7 +15,7 @@ Every version of an article is kept append-only, and the article can be rolled b
 
 ---
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE articles (
@@ -83,7 +83,7 @@ public function update(int $id, string $title, string $body, string $now): bool
 
 **Benefits**: any version can be read at any time. DB rollback and logical rollback are independent of each other.
 
-### Rollback = Saved as a New Version
+### A Rollback Is Saved as a New Version
 
 A rollback creates a new version from the content of a specific version.
 As a result, **the rollback itself stays in the history** and can be used for auditing:
@@ -134,7 +134,7 @@ return $this->json->create(array_merge($this->formatArticle($this->repo->find($i
 
 ---
 
-## Response Examples
+## Example Responses
 
 ### POST /articles
 
@@ -176,4 +176,4 @@ return $this->json->create(array_merge($this->formatArticle($this->repo->find($i
 
 ## Reference Implementation
 
-`../NENE2-FT/contentvlog/` — FT162 field trial (18 tests; append-only history, rollback)
+`../NENE2-FT/contentvlog/` — FT162 Field Trial (18 tests; append-only history, rollback)

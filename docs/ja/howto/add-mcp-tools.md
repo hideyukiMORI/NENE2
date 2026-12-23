@@ -100,7 +100,7 @@ composer require --dev symfony/yaml
 
 | フィールド | 必須 | 説明 |
 |---|---|---|
-| `name` | Yes | ユニークなキャメルケース識別子 |
+| `name` | Yes | 一意のキャメルケース識別子 |
 | `title` | Yes | 人間向けラベル |
 | `description` | Yes | AI アシスタントに目的を説明するテキスト |
 | `safety` | Yes | `read` / `write` / `admin` / `destructive` |

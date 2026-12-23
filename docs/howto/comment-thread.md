@@ -10,7 +10,7 @@ related: [threaded-comments, threaded-comments-api, content-report-moderation]
 
 This guide demonstrates resource-scoped comment threads with pagination, author-only deletion, and admin override.
 
-## Pattern Overview
+## Overview
 
 - Comments belong to a resource (identified by an integer ID).
 - Any authenticated user can post a comment on any resource.
@@ -94,7 +94,7 @@ All list queries include `WHERE resource_id = :rid`, ensuring comments for resou
 | `limit` query | Integer 1–100; default 20 |
 | `offset` query | Non-negative integer; default 0 |
 
-## Routes
+## Endpoints
 
 ```
 POST   /resources/{resourceId}/comments  Post a comment (X-User-Id required)
@@ -102,7 +102,7 @@ GET    /resources/{resourceId}/comments  List comments (paginated, public)
 DELETE /comments/{id}                   Delete comment (author or admin)
 ```
 
-## See Also
+## Related
 
 - FT211 source: `../NENE2-FT/commentlog/`
 - Related: `docs/howto/note-taking.md` (FT202, note CRUD)

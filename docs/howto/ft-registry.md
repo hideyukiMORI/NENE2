@@ -124,11 +124,11 @@ When you add a new FT, append the following row (keep FT number order):
 
 | Type | Criterion |
 |--------|------|
-| **ATK** | Includes a cracker attack test (ATK-01 to 12) |
-| **VULN** | Includes a vulnerability assessment (VULN-A to L / V-01 to 10) |
+| **ATK** | Includes a cracker attack test (ATK-01 through ATK-12) |
+| **VULN** | Includes a vulnerability assessment (VULN-A through VULN-L / V-01 through V-10) |
 | **Standard** | Any implementation howto other than the above |
 
-### Auto-Generation Command (as Source Material)
+### Auto-Generation Command (Extracts the Source Data)
 
 ```bash
 # Extract registry source material from the FT reference headers

@@ -1,7 +1,7 @@
 # How-to : API de versionnage d'articles
 
 > **Référence FT** : FT249 (`NENE2-FT/contentvlog`) — API de versionnage d'articles
-> **VULN** : FT249 — évaluation de vulnérabilité (V-01 à V-10)
+> **VULN** : FT249 — évaluation des vulnérabilités (V-01 à V-10)
 
 Présente un système de versionnage d'articles où une colonne de type entier `current_version`
 sur la table `articles` indique la dernière version, chaque mise à jour ajoute une ligne à
@@ -10,7 +10,7 @@ Inclut une évaluation des vulnérabilités de cette conception sans authentific
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |--------|-----------------------------------|------------------------------------------------------|
@@ -168,7 +168,7 @@ un contenu potentiellement volumineux dans la réponse de liste.
 
 ---
 
-## VULN — Évaluation des vulnérabilités (FT249)
+## Évaluation des vulnérabilités (FT249)
 
 ### V-01 — Pas d'authentification : n'importe quel appelant peut mettre à jour ou supprimer n'importe quel article
 
@@ -177,7 +177,7 @@ un contenu potentiellement volumineux dans la réponse de liste.
 **Impact** : Un attaquant peut écraser n'importe quel article, revenir à une version précédente de son contenu,
 ou énumérer tout l'historique des versions.
 
-**Verdict** : **EXPOSED** — ajouter l'authentification (clé API, JWT ou session). La mise à jour et le retour arrière
+**Verdict** : **EXPOSED** — ajouter l'authentification (clé d'API, JWT ou session). La mise à jour et le retour arrière
 devraient exiger que l'appelant soit authentifié en tant que propriétaire de l'article.
 
 ---

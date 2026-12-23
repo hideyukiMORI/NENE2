@@ -136,7 +136,7 @@ PATCH /articles/1         → 200 { id: 1, version: 3, ... }
 
 在 409 响应中包含 `current_version` 让客户端无需额外 GET 即可重试。
 
-## 响应载荷
+## 响应结构
 
 在每个响应中都包含 `version`，以便客户端始终拥有最新值：
 
@@ -169,7 +169,7 @@ private function serialize(Article $article): array
 
 - [ ] UPDATE 的 WHERE 子句包含 `AND version = ?`
 - [ ] 检查 `execute()` 返回值（受影响行数）——0 表示冲突或未找到
-- [ ] 0 行情况区分"未找到"和"版本冲突"（在冲突路径上额外执行一次 `findById`）
+- [ ] 0 行情况区分“未找到”和“版本冲突”（在冲突路径上额外执行一次 `findById`）
 - [ ] `version = version + 1` 在 SQL 中计算，而非在 PHP 应用代码中
 - [ ] 每个响应载荷包含 `version` 以便客户端始终拥有最新值
 - [ ] 409 响应包含 `current_version` 以便客户端无需额外 GET 即可重试

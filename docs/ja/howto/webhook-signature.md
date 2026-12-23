@@ -98,7 +98,7 @@ final class WebhookVerifier
 
 ## コントローラーへの組み込み
 
-JSON 解析の前に生ボディを読み取ってください — 署名は生のバイト列に対して計算されます:
+JSON パースの前に生ボディを読み取ってください — 署名は生のバイト列に対して計算されます:
 
 ```php
 private function receive(ServerRequestInterface $request): ResponseInterface
@@ -117,7 +117,7 @@ private function receive(ServerRequestInterface $request): ResponseInterface
         );
     }
 
-    // 検証後に安全に解析できる
+    // 検証後に安全にパースできる
     $body = json_decode($rawBody, true);
     // ...
 }
@@ -216,7 +216,7 @@ public function testTamperedPayloadReturns401(): void
 - [ ] `hash_equals()` が署名比較に使用されており、`===` や `==` ではない
 - [ ] タイムスタンプが、ヘッダーだけでなく署名対象ペイロード（`"<t>.<body>"`）にも含まれている
 - [ ] タイムスタンプの許容範囲がチェックされている（`abs(time() - $timestamp) > TOLERANCE`）
-- [ ] 生ボディが解析前に読み取られ、署名が生のバイトに対して検証されている
+- [ ] 生ボディがパース前に読み取られ、署名が生のバイトに対して検証されている
 - [ ] Webhook シークレットが環境変数から取得されており、ハードコードされていない
 - [ ] 署名の失敗に 401 が返されている（403 や 400 ではない）
 - [ ] エラーメッセージがシークレットや期待される署名値を露出していない

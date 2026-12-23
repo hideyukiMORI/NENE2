@@ -2,7 +2,7 @@
 
 **FT177 — limitlog**
 
-Robuste Validierung von Integer-Parametern für Offset- und Cursor-basierte Paginierung —
+Robuste Validierung von Integer-Parametern für Offset- und cursorbasierte Paginierung —
 verhindert DB-Dumps, Überläufe, Typverwechslung und ReDoS.
 
 ---
@@ -19,7 +19,7 @@ Angreifer sondieren diese routinemäßig mit:
 | Float-Injection | `limit=10.5`, `limit=1e2` | Stiller Cast: `(int)"10.5" === 10` |
 | Mit Leerzeichen aufgefüllt / vorzeichenbehaftet | `limit=+10`, `limit= 10` | Stilles Trimmen: `(int)" 10" === 10` |
 | Integer-Überlauf | `limit=99999999999999999999` | Wird stillschweigend zu `PHP_INT_MAX` |
-| Nicht-numerisch | `limit=abc`, `limit=1;DROP TABLE` | Typfehler oder Injection |
+| Nicht numerisch | `limit=abc`, `limit=1;DROP TABLE` | Typfehler oder Injection |
 | Hex / Oktal | `limit=0x10`, `limit=010` | `0x` → scheitert an ctype; `010` kommt durch! |
 | Doppelter Parameter | `?limit=5&limit=1000` | Der letzte Wert verdeckt den validierten |
 | ReDoS-Payload | `limit=111...1x` | Exponentielles Regex-Backtracking |
@@ -80,7 +80,7 @@ Das ist sicher, weil PHP eine führende Null beim Cast von String zu Integer nic
 
 ---
 
-## Cursor-basierte Paginierung
+## Cursorbasierte Paginierung
 
 ```php
 // Eine zusätzliche Zeile abrufen, um has_more zu bestimmen — keine COUNT-Abfrage nötig
@@ -142,13 +142,13 @@ Der `strlen($raw) > 18`-Schutz verhindert dies vor dem Cast. Jeder Wert mit bis 
 | VULN-C | Float-String `10.5`, `1e2`, `1.0` | 422 — `.` und `e` scheitern an ctype_digit |
 | VULN-D | Mit Leerzeichen aufgefüllt `%2010`, `10%20`, `%2B10` | 422 — Leerzeichen/`+` scheitern an ctype_digit |
 | VULN-E | Überlauf `9999...` (20 Stellen) | 422 — Schutz durch strlen > 18 |
-| VULN-F | Nicht-numerisch, hex `0x10`, SQL-Injection | 422 — ctype_digit lehnt alle ab |
+| VULN-F | Nicht numerisch, hex `0x10`, SQL-Injection | 422 — ctype_digit lehnt alle ab |
 | VULN-G | `page=0` (Offset-Paginierung) | 422 — Schutz durch min=1 |
 | VULN-H | Cursor-Grenze: `after=0` ist gültig, ein Cursor mit Überlauf gibt 422 zurück | Gemischt |
 | VULN-I | `author_id=0`, `-1`, `abc`, `1.5` | 422 |
 | VULN-J | Sehr große Seitennummer (page=999999) | 200 leer — darf nicht abstürzen |
 | VULN-K | Doppelter Parameter `?limit=5&limit=1000` | 200 (sicher) oder 422 — niemals > MAX |
-| VULN-L | ReDoS-Payload `111...1x` (50 Stellen + x) | 422 in < 100ms |
+| VULN-L | ReDoS-Payload `111...1x` (50 Stellen + x) | 422 in < 100 ms |
 
 ---
 

@@ -1,6 +1,6 @@
 # Workflow d'échafaudage d'endpoint
 
-Ce workflow maintient la cohérence des nouveaux endpoints JSON de NENE2 entre le code runtime, OpenAPI, les tests et les métadonnées MCP optionnelles.
+Ce workflow maintient la cohérence des nouveaux endpoints JSON de NENE2 entre le code runtime, OpenAPI, les tests et les métadonnées MCP facultatives.
 
 Il est volontairement manuel pour le moment. L'objectif est de clarifier les étapes avant d'ajouter des générateurs.
 
@@ -21,7 +21,7 @@ Un endpoint n'est complet que lorsque son comportement est visible dans tous les
 2. Ajouter ou mettre à jour la route runtime dans la frontière de handler appropriée la plus restreinte.
 3. Ajouter le chemin OpenAPI avec `operationId`, exemples, schéma de succès et réponses Problem Details.
 4. Ajouter ou mettre à jour les tests proches du comportement.
-5. **Lorsqu'une nouvelle entité introduit une nouvelle table de base de données** : ajouter une migration Phinx dans `database/migrations/` et un snapshot du schéma dans `database/schema/`. Exécuter `composer migrations:migrate` avant les smoke tests HTTP.
+5. **Lorsqu'une nouvelle entité introduit une nouvelle table de base de données** : ajouter une migration Phinx dans `database/migrations/` et un instantané du schéma dans `database/schema/`. Exécuter `composer migrations:migrate` avant les smoke tests HTTP.
 6. Exécuter d'abord les tests ciblés, puis `docker compose run --rm app composer check`.
 7. Si l'endpoint est accessible via Docker, exécuter un smoke check HTTP local.
 8. Mettre à jour `nene-origin/internal-docs/nene2/todo/current.md`, les documents de jalon ou le catalogue MCP uniquement si l'endpoint a une incidence sur les travaux en cours.
@@ -45,7 +45,7 @@ Réponse retournée :
 }
 ```
 
-Cet endpoint sert à mettre le workflow à l'épreuve. À mesure que le comportement s'enrichit, les endpoints applicatifs doivent migrer vers des handlers fins qui délèguent aux cas d'utilisation. Voir `docs/development/domain-layer.md` pour le pattern UseCase → Repository → Handler.
+Cet endpoint sert à mettre le workflow à l'épreuve. À mesure que le comportement s'enrichit, les endpoints applicatifs doivent migrer vers des handlers fins qui délèguent aux cas d'usage. Voir `docs/development/domain-layer.md` pour le pattern UseCase → Repository → Handler.
 
 ### Paramètres de chemin
 
@@ -67,16 +67,16 @@ Un appel à `$request->getAttribute('id')` retourne `null`. Lisez toujours depui
 
 Voir `src/Example/Note/GetNoteByIdHandler.php` pour un exemple d'utilisation complet.
 
-### Quand introduire un cas d'utilisation
+### Quand introduire un cas d'usage
 
-Ajoutez un cas d'utilisation lorsque le handler contiendrait sinon de la logique métier :
+Ajoutez un cas d'usage lorsque le handler contiendrait sinon de la logique métier :
 
 - filtrage par propriétaire ou par compte
 - vérification de l'unicité ou de préconditions
 - application de règles de transition d'état
 - coordination de plusieurs repositories
 
-Gardez les endpoints de smoke test et de santé sous forme de handlers simples, sans cas d'utilisation.
+Gardez les endpoints de smoke test et de santé sous forme de handlers simples, sans cas d'usage.
 
 ## Exigences OpenAPI
 
@@ -126,7 +126,7 @@ Si un nouvel endpoint devient un outil MCP :
 - Mettre à jour le catalogue MCP pour tous les endpoints par défaut.
 - Exiger la validation OpenAPI à l'exécution avant que les patterns de routes et de schémas soient stables.
 
-## Documentation associée
+## Voir aussi
 
 - Runtime : `src/Http/RuntimeApplicationFactory.php`
 - OpenAPI : `docs/openapi/openapi.yaml`

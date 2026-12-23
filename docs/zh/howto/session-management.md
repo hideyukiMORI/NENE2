@@ -1,17 +1,17 @@
-# 操作指南：多设备 Session 管理器
+# 操作指南：多设备会话管理器
 
-> **FT186 sessionlog 验证的模式** — 多设备 session 跟踪、IDOR 防护、批量赋值防护、无时序预言机的吊销机制。
+> **FT186 sessionlog 验证的模式**——多设备会话跟踪、IDOR 防护、批量赋值防护、无时序预言机的吊销机制。
 
 ---
 
-## 本指南涵盖内容
+## 概述
 
-多设备 session 管理器允许用户：
+多设备会话管理器允许用户：
 
-1. **创建 session**（登录时，每个设备获得独立令牌）
-2. **列出活跃 session**（作用域限定为自己的用户 ID）
-3. **吊销单个 session**（从一台设备登出）
-4. **吊销除当前以外的所有 session**（从所有其他设备登出）
+1. **创建会话**（登录时，每个设备获得独立令牌）
+2. **列出活跃会话**（作用域限定为自己的用户 ID）
+3. **吊销单个会话**（从一台设备登出）
+4. **吊销除当前以外的所有会话**（从所有其他设备登出）
 
 演示的安全保证：
 
@@ -22,7 +22,7 @@
 | 所有权预言机 | 所有失败均返回通用 404——不泄露所有权信息 |
 | 整数溢出 | `V::queryInt()` 18 位数字的长度检查 |
 | 类型混淆 | `V::str()` 拒绝非字符串的 `device_name`/`ip_address` |
-| 令牌熵 | `bin2hex(random_bytes(32))` — 256 位，64 个十六进制字符 |
+| 令牌熵 | `bin2hex(random_bytes(32))`——256 位，64 个十六进制字符 |
 | SQL 注入 | PDO 参数化查询 + `/^[0-9a-f]{64}$/` 格式检查 |
 
 ---
@@ -42,18 +42,18 @@ CREATE TABLE sessions (
 );
 ```
 
-`revoked_at IS NULL` 是活跃 session 的判断条件。软删除可以保留审计历史记录。
+`revoked_at IS NULL` 是活跃会话的判断条件。软删除可以保留审计历史记录。
 
 ---
 
-## API 设计
+## 端点
 
-| 方法 | 路径 | 请求头 | 说明 |
+| 方法 | 路径 | 请求头 | 描述 |
 |---|---|---|---|
-| `POST` | `/sessions` | `X-User-Id` | 创建 session |
-| `GET` | `/sessions` | `X-User-Id` | 列出自己的活跃 session |
-| `DELETE` | `/sessions/{token}` | `X-User-Id` | 吊销单个 session |
-| `DELETE` | `/sessions` | `X-User-Id` + `X-Current-Session` | 吊销除当前以外的所有 session |
+| `POST` | `/sessions` | `X-User-Id` | 创建会话 |
+| `GET` | `/sessions` | `X-User-Id` | 列出自己的活跃会话 |
+| `DELETE` | `/sessions/{token}` | `X-User-Id` | 吊销单个会话 |
+| `DELETE` | `/sessions` | `X-User-Id` + `X-Current-Session` | 吊销除当前以外的所有会话 |
 
 ---
 
@@ -153,11 +153,11 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
 }
 ```
 
-永远不要在响应中区分"未找到"和"用户不匹配"。知道受害者令牌的攻击者不应得知它是否活跃、是否属于该用户。
+永远不要在响应中区分“未找到”和“用户不匹配”。知道受害者令牌的攻击者不应得知它是否活跃、是否属于该用户。
 
 ---
 
-## 核心模式：吊销除当前以外的所有 Session
+## 核心模式：吊销除当前以外的所有会话
 
 ```php
 public function revokeAllExcept(int $userId, string $currentToken): int
@@ -172,7 +172,7 @@ public function revokeAllExcept(int $userId, string $currentToken): int
 }
 ```
 
-调用者通过 `X-Current-Session` 请求头传入当前 session 的令牌。`user_id` 和排除条件都在单次查询中强制执行。
+调用者通过 `X-Current-Session` 请求头传入当前会话的令牌。`user_id` 和排除条件都在单次查询中强制执行。
 
 ---
 
@@ -220,13 +220,13 @@ PHPStan level 8 — 无错误
 PHP CS Fixer — 干净
 ```
 
-VULN-A~L 覆盖（此处未涵盖 G、J 和 K）：
+VULN-A 至 VULN-L 覆盖（此处未涵盖 G、J 和 K）：
 
 | 漏洞 | 模式 | 测试 |
 |---|---|---|
 | A | limit 19 位数字溢出 | `testVulnALimitOverflow19Digits` |
 | B | device_name 类型混淆 | `testVulnBDeviceNameAsInteger` |
-| C | token 中的 SQL 注入 | `testVulnCSqlInjectionToken` |
+| C | 令牌中的 SQL 注入 | `testVulnCSqlInjectionToken` |
 | D | 负数/浮点数/十六进制 limit | `testVulnDNegativeLimitRejected` |
 | E | IDOR 吊销 | `testVulnECannotRevokeOtherUsersSession` |
 | F | ReDoS 风格的超长 limit | `testVulnFVeryLongLimitRejected` |

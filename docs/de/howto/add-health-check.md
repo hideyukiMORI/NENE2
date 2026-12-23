@@ -1,13 +1,13 @@
-# Health Check hinzufügen
+# Health-Check hinzufügen
 
-Diese Anleitung zeigt, wie Sie den `GET /health`-Endpunkt um Health Checks für Abhängigkeiten erweitern,
+Diese Anleitung zeigt, wie Sie den `GET /health`-Endpunkt um Health-Checks für Abhängigkeiten erweitern,
 indem Sie `HealthCheckInterface` verwenden.
 
 **Voraussetzung**: Sie haben eine funktionierende NENE2-Anwendung. Falls nicht, beginnen Sie mit dem [Tutorial](../tutorial/first-api.md).
 
 ---
 
-## Funktionsweise der Health Checks
+## Funktionsweise der Health-Checks
 
 `GET /health` gibt immer einen Basis-Payload zurück:
 
@@ -100,7 +100,7 @@ Der Check führt `SELECT 1` aus und gibt bei Erfolg `HealthStatus::Ok` und bei j
 
 ---
 
-## Mehrere Health Checks
+## Mehrere Health-Checks
 
 Übergeben Sie so viele Checks wie nötig. Jeder Check läuft unabhängig; schlägt einer fehl, verschlechtert sich der Gesamtstatus.
 

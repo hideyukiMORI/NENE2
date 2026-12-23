@@ -15,7 +15,7 @@ It covers cross-field search using LIKE, relevance scoring, and prefix completio
 
 ---
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE products (
@@ -30,7 +30,7 @@ CREATE TABLE products (
 
 ---
 
-## Endpoint Design
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|
@@ -129,7 +129,7 @@ class SearchRepository
 }
 ```
 
-### RouteRegistrar (excerpt)
+### RouteRegistrar (Excerpt)
 
 ```php
 public function register(Router $router): void
@@ -307,4 +307,4 @@ LIKE is sufficient for prototypes and small-scale use. Move to FTS at several hu
 
 ## Reference Implementation
 
-`../NENE2-FT/searchlog/` — FT157 field trial (22 tests)
+`../NENE2-FT/searchlog/` — FT157 Field Trial (22 tests)

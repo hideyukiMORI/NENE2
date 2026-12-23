@@ -1,12 +1,12 @@
-# How-to: Produktkatalog-API (ATK-01 bis 12)
+# How-to: Produktkatalog-API (ATK-01 bis ATK-12)
 
 Diese Anleitung demonstriert eine Produktkatalog-API mit Schreiboperationen nur für Admins, Stichwortsuche und Soft Delete — und deckt die Cracker-Angriffsvektoren ATK-01 bis ATK-10 ab.
 
-## Musterübersicht
+## Übersicht
 
 - Lesezugriffe auf den Katalog sind öffentlich; Schreibvorgänge (Erstellen, Löschen) erfordern Admin-Zugriff (`X-Admin-Key`).
 - SKUs bestehen aus Großbuchstaben, Ziffern und Bindestrichen (`/\A[A-Z0-9\-]{1,32}\z/`).
-- Soft Delete (`active = 0`) blendet Produkte aus, ohne dass die Historie verloren geht.
+- Soft Delete (`active = 0`) blendet Produkte aus, ohne dass der Verlauf verloren geht.
 - Stichwortsuche verwendet `LIKE` mit Längenbegrenzung, um überlange Suchmuster zu verhindern.
 
 ## Schema
@@ -35,7 +35,7 @@ $stmt->bindValue(':kw', $kw, PDO::PARAM_STR);
 
 Der `%`-Platzhalter ist Teil des Literalwerts, der an eine parametrisierte Abfrage übergeben wird — es findet keine Interpolation statt.
 
-## ATK-02: Admin Fail-Closed
+## ATK-02: Admin-Fail-closed
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -47,7 +47,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-Leerer Admin-Key → immer 403. Falscher Key → `hash_equals()` verhindert Timing-Lecks.
+Leerer Admin-Schlüssel → immer 403. Falscher Schlüssel → `hash_equals()` verhindert Timing-Lecks.
 
 ## ATK-03: Integer-Überlauf bei Produkt-ID
 
@@ -95,7 +95,7 @@ Das `delete()` des Repository ruft zunächst `findById()` auf (nur active=1). F�
 
 Der Regex-Quantor `{1,32}` lehnt SKUs mit mehr als 32 Zeichen ab, bevor die DB erreicht wird.
 
-## ATK-10: Falscher Admin-Key
+## ATK-10: Falscher Admin-Schlüssel
 
 Der `hash_equals()`-Vergleich benötigt immer gleich viel Zeit, unabhängig davon, wie viele Zeichen übereinstimmen.
 
@@ -117,7 +117,7 @@ $this->pdo->prepare('UPDATE products SET active = 0 WHERE id = :id')->execute(['
 
 Alle Leseabfragen enthalten `WHERE active = 1`. Gelöschte Produkte werden unsichtbar, ohne physisch entfernt zu werden.
 
-## Routen
+## Endpunkte
 
 ```
 POST   /products      Produkt erstellen (nur Admin)
@@ -126,7 +126,7 @@ GET    /products/{id} Produkt abrufen (öffentlich)
 DELETE /products/{id} Produkt soft-löschen (nur Admin)
 ```
 
-## Siehe auch
+## Verwandte Themen
 
 - FT212-Quelle: `../NENE2-FT/productlog/`
 - Verwandt: `docs/howto/inventory-management.md` (FT203, SKU-basierter Bestand)

@@ -104,14 +104,14 @@ return $this->buildTree($roots, $rowMap, $childIds);
 
 在递归组装 readonly 值对象树时，PHPStan 需要清晰的类型边界。有效的模式：
 
-1. **第一遍** — 从原始行构建 `array<int, array<string, mixed>> $rowMap` 和 `array<int, int[]> $childIds`。此时还不创建值对象。
-2. **第二遍** — `buildTree()` 只接受 `int[]` ID 和两个映射，递归处理，并用组装完整的子节点数组对 `Comment` 对象进行水合（hydrate）。
+1. **第一遍**——从原始行构建 `array<int, array<string, mixed>> $rowMap` 和 `array<int, int[]> $childIds`。此时还不创建值对象。
+2. **第二遍**——`buildTree()` 只接受 `int[]` ID 和两个映射，递归处理，并用组装完整的子节点数组对 `Comment` 对象进行水合（hydrate）。
 
 这避免了在同一个数组中混合 `Comment` 对象和 `int` ID，否则会产生 PHPStan 无法收窄的联合类型。
 
-## 路由概览
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | `POST` | `/posts` | 创建文章 |
 | `GET` | `/posts/{id}` | 获取文章 |

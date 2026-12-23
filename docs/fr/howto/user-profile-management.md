@@ -10,7 +10,7 @@ Une API de gestion de profil comprend les opérations suivantes :
 - **Obtenir un profil** — récupérer les données de profil actuelles
 - **Mettre à jour un profil** — remplacer les champs du profil (réservé au propriétaire)
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -48,7 +48,7 @@ Sans ce catch, un email dupliqué provoque une exception non gérée qui expose 
 
 ## Validation de l'URL d'avatar
 
-N'autoriser que les URLs `https://` pour bloquer les schémas `javascript:`, `data:`, `file://`, et `http://` :
+N'autoriser que les URL `https://` pour bloquer les schémas `javascript:`, `data:`, `file://`, et `http://` :
 
 ```php
 private function isValidAvatarUrl(string $url): bool
@@ -126,7 +126,7 @@ Cela empêche un deuxième `POST /users/{userId}/profile` d'écraser silencieuse
 | Contrôle du propriétaire | En-tête `X-User-Id` (à remplacer par un claim JWT en production) |
 | Un profil par utilisateur | Contrainte DB `UNIQUE (user_id)` + vérification 409 dans le handler |
 
-## Résumé des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|

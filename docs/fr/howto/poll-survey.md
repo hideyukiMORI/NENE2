@@ -1,7 +1,7 @@
 # How-to : API de sondage / enquête
 
 Ce guide montre comment créer un système de sondage et d'enquête avec prévention des votes dupliqués en utilisant NENE2.
-Ce pattern est illustré par le field trial **polllog** (FT217).
+Ce pattern est illustré par le Field Trial **polllog** (FT217).
 
 ## Fonctionnalités
 
@@ -139,6 +139,6 @@ if (!(bool) $poll['is_public'] && !$this->isAdmin($req)) {
 
 - **Admin fail-closed** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
 - **`is_int()`** : Vérification de type stricte pour `option_id` — rejette les floats/chaînes
-- **`ctype_digit()`** : Validation d'entier résistante aux ReDoS pour les IDs de chemin
-- **Injection d'option inter-sondage** : `WHERE id = :oid AND poll_id = :pid` empêche l'utilisation d'une option d'un autre sondage
+- **`ctype_digit()`** : Validation d'entier résistante aux ReDoS pour les ID de chemin
+- **Injection d'option inter-sondages** : `WHERE id = :oid AND poll_id = :pid` empêche l'utilisation d'une option d'un autre sondage
 - **`is_bool()`** : Vérification stricte du flag `is_public` — rejette `1`/`0`/`"true"`, etc.

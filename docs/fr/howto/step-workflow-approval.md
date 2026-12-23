@@ -9,7 +9,7 @@ journal d'audit.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -241,4 +241,4 @@ les colonnes `ws.*` sont `null` et la ligne est tout de même retournée.
 - [`approval-workflow.md`](approval-workflow.md) — Pattern d'approbation avec états pending/approved/rejected
 - [`state-machine-audit-log.md`](state-machine-audit-log.md) — Enregistrement des transitions d'état et InvalidTransitionException
 - [`multi-step-workflow.md`](multi-step-workflow.md) — Pattern de formulaire/processus séquentiel multi-étapes
-- [`audit-trail.md`](audit-trail.md) — Patterns d'enregistrement d'événements append-only
+- [`audit-trail.md`](audit-trail.md) — Patterns d'enregistrement d'événements en ajout seul

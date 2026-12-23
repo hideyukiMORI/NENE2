@@ -1,8 +1,8 @@
 # How-to : API de livraison de webhooks
 
-> **Référence FT** : FT348 (`NENE2-FT/webhooklog`) — Enregistrement de webhook avec filtres URL/secret/événement, dispatch d'événements avec journalisation de livraison par abonné, masquage du secret, mécanisme de retry, suivi du statut success/failed, 18 tests PASS.
+> **Référence FT** : FT348 (`NENE2-FT/webhooklog`) — Enregistrement de webhook avec filtres URL/secret/événement, dispatch d'événements avec journalisation de livraison par abonné, masquage du secret, mécanisme de nouvelle tentative, suivi du statut success/failed, 18 tests PASS.
 
-Ce guide montre comment construire un système de livraison de webhooks : enregistrer des endpoints abonnés, dispatcher des événements vers les hooks correspondants, journaliser chaque tentative de livraison et relancer celles qui échouent.
+Ce guide montre comment construire un système de livraison de webhooks : enregistrer des endpoints abonnés, dispatcher des événements vers les hooks correspondants, journaliser chaque tentative de livraison et réessayer celles qui échouent.
 
 ## Schéma
 
@@ -30,7 +30,7 @@ CREATE TABLE deliveries (
 );
 ```
 
-`events = '[]'` (tableau vide) signifie "s'abonner à tous les événements". `ON DELETE CASCADE` supprime les enregistrements de livraison quand un webhook est supprimé.
+`events = '[]'` (tableau vide) signifie « s'abonner à tous les événements ». `ON DELETE CASCADE` supprime les enregistrements de livraison quand un webhook est supprimé.
 
 ## Endpoints
 
@@ -42,7 +42,7 @@ CREATE TABLE deliveries (
 | `DELETE` | `/webhooks/{id}` | Supprimer le webhook (+ livraisons) |
 | `GET` | `/webhooks/{id}/deliveries` | Lister les livraisons d'un webhook |
 | `POST` | `/events/dispatch` | Dispatcher un événement aux abonnés |
-| `POST` | `/deliveries/{id}/retry` | Relancer une livraison échouée |
+| `POST` | `/deliveries/{id}/retry` | Réessayer une livraison échouée |
 
 ## Enregistrer un webhook
 
@@ -194,7 +194,7 @@ GET /webhooks/9999/deliveries
 → 404
 ```
 
-## Relancer une livraison échouée
+## Réessayer une livraison échouée
 
 ```php
 POST /deliveries/2/retry
@@ -226,7 +226,7 @@ POST /deliveries/9999/retry
 ### ATK-02 — Enregistrement d'un webhook avec URL interne/privée (SSRF) ⚠️ EXPOSED
 
 **Attaque** : L'attaquant enregistre `url: "http://169.254.169.254/latest/meta-data"` (endpoint de métadonnées AWS) ou `http://localhost:8200/admin`. Quand un événement est dispatché, le serveur envoie une requête à l'URL interne.
-**Résultat** : EXPOSED — Le FT webhooklog n'implémente pas de validation d'URL ni de blocage SSRF sur les URLs enregistrées. En production, valider que l'URL se résout vers une IP publique (et non vers une adresse loopback, privée au sens de la RFC 1918, link-local ou de service de métadonnées) avant l'enregistrement. Voir `docs/howto/url-shortener-ssrf-prevention.md` pour le pattern de blocage SSRF.
+**Résultat** : EXPOSED — Le FT webhooklog n'implémente pas de validation d'URL ni de blocage SSRF sur les URL enregistrées. En production, valider que l'URL se résout vers une IP publique (et non vers une adresse loopback, privée au sens de la RFC 1918, link-local ou de service de métadonnées) avant l'enregistrement. Voir `docs/howto/url-shortener-ssrf-prevention.md` pour le pattern de blocage SSRF.
 
 ---
 
@@ -247,7 +247,7 @@ POST /deliveries/9999/retry
 ### ATK-05 — S'abonner à tous les événements via un tableau events forgé 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie `{"events": null}` ou `{"events": "all"}` espérant s'abonner à tous les événements sans utiliser la convention du tableau vide documentée.
-**Résultat** : BLOCKED — `events` est validé comme un tableau JSON. Les valeurs non-tableau retournent 422. Seul un `[]` littéral déclenche le chemin "s'abonner à tout".
+**Résultat** : BLOCKED — `events` est validé comme un tableau JSON. Les valeurs non-tableau retournent 422. Seul un `[]` littéral déclenche le chemin « s'abonner à tout ».
 
 ---
 
@@ -258,23 +258,23 @@ POST /deliveries/9999/retry
 
 ---
 
-### ATK-07 — Rejeu d'un événement livré via retry 🚫 BLOCKED
+### ATK-07 — Rejeu d'un événement livré via nouvelle tentative 🚫 BLOCKED
 
 **Attaque** : L'attaquant appelle `POST /deliveries/{id}/retry` pour une livraison **réussie** afin de rejouer un événement chez l'abonné.
-**Résultat** : BLOCKED — Le retry récupère l'enregistrement de livraison et renvoie le payload stocké à l'URL du webhook. L'abonné doit implémenter des clés d'idempotence pour dédupliquer. Le système de livraison lui-même ne bloque pas le retry des livraisons réussies, ce qui est intentionnel (cas d'utilisation admin). L'idempotence côté abonné est la protection.
+**Résultat** : BLOCKED — La nouvelle tentative récupère l'enregistrement de livraison et renvoie le payload stocké à l'URL du webhook. L'abonné doit implémenter des clés d'idempotence pour dédupliquer. Le système de livraison lui-même ne bloque pas la nouvelle tentative de livraison des événements déjà livrés, ce qui est intentionnel (cas d'usage admin). L'idempotence côté abonné est la protection.
 
 ---
 
-### ATK-08 — Énumération des IDs de livraison pour accéder aux logs d'autres webhooks 🚫 BLOCKED
+### ATK-08 — Énumération des ID de livraison pour accéder aux journaux d'autres webhooks 🚫 BLOCKED
 
-**Attaque** : L'attaquant parcourt les IDs de livraison via `GET /deliveries/{id}` pour lire les logs de livraison de webhooks qu'il ne possède pas.
+**Attaque** : L'attaquant parcourt les ID de livraison via `GET /deliveries/{id}` pour lire les journaux de livraison de webhooks qu'il ne possède pas.
 **Résultat** : BLOCKED — Il n'y a pas d'endpoint `GET /deliveries/{id}` ; les livraisons sont accessibles uniquement dans le périmètre d'un webhook spécifique via `GET /webhooks/{id}/deliveries`. La vérification 404 du webhook protège l'accès.
 
 ---
 
 ### ATK-09 — Débordement du tableau events pour épuiser la mémoire ✅ SAFE
 
-**Attaque** : L'attaquant envoie `{"events": [... 10 000 types d'événements ...]}` pour épuiser la mémoire lors du parsing JSON ou du stockage.
+**Attaque** : L'attaquant envoie `{"events": [... 10 000 types d'événements ...]}` pour épuiser la mémoire lors de l'analyse JSON ou du stockage.
 **Résultat** : SAFE — Le middleware de limite de taille de requête (1 Mo par défaut) rejette les corps trop volumineux. La validation de longueur de tableau au niveau applicatif (ex. `max: 50 événements`) fournit une deuxième protection.
 
 ---
@@ -310,14 +310,14 @@ POST /deliveries/9999/retry
 | ATK-04 | Injection SQL via event_type | 🚫 BLOCKED |
 | ATK-05 | Abonnement à tout via une valeur events qui n'est pas un tableau | 🚫 BLOCKED |
 | ATK-06 | Livraison vers un endpoint au certificat TLS invalide | ✅ SAFE |
-| ATK-07 | Rejeu via retry | 🚫 BLOCKED |
-| ATK-08 | Énumération des IDs de livraison inter-webhook | 🚫 BLOCKED |
+| ATK-07 | Rejeu via nouvelle tentative | 🚫 BLOCKED |
+| ATK-08 | Énumération des ID de livraison inter-webhooks | 🚫 BLOCKED |
 | ATK-09 | Débordement du tableau events — épuisement mémoire | ✅ SAFE |
 | ATK-10 | Enregistrement d'URL dupliquée | ✅ SAFE |
 | ATK-11 | Suppression du webhook d'un autre utilisateur | 🚫 BLOCKED |
 | ATK-12 | Pollution de prototype / injection de template dans le payload | ✅ SAFE |
 
-**7 BLOCKED, 4 SAFE, 1 EXPOSED** — ATK-02 (SSRF via URL de webhook) nécessite une atténuation en production : comparer les URLs enregistrées à une liste de blocage d'IP privées avant le stockage. Voir `docs/howto/url-shortener-ssrf-prevention.md`.
+**7 BLOCKED, 4 SAFE, 1 EXPOSED** — ATK-02 (SSRF via URL de webhook) nécessite une atténuation en production : comparer les URL enregistrées à une liste de blocage d'IP privées avant le stockage. Voir `docs/howto/url-shortener-ssrf-prevention.md`.
 
 ---
 
@@ -329,5 +329,5 @@ POST /deliveries/9999/retry
 | Pas de validation d'URL à l'enregistrement du webhook | SSRF : le serveur livre des événements aux endpoints de métadonnées internes |
 | Pas de filtre `is_active` dans la requête de dispatch | Les webhooks inactifs ou supprimés logiquement continuent de recevoir des événements |
 | Stocker le payload comme une chaîne PHP sérialisée | La désérialisation de données contrôlées par l'attaquant déclenche l'exécution de code à distance |
-| Pas de journal de livraison par webhook | Impossible de diagnostiquer les échecs de livraison ou de détecter les attaques de rejeu |
-| Pas de mécanisme de retry | Un échec transitoire entraîne la perte définitive de livraisons d'événements |
+| Pas de journal de livraison par webhook | Impossible de diagnostiquer les échecs de livraison ou de détecter les attaques par rejeu |
+| Pas de mécanisme de nouvelle tentative | Un échec transitoire entraîne la perte définitive de livraisons d'événements |

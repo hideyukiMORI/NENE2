@@ -1,7 +1,7 @@
 # How-to: Ressourcenreservierung / Zeitfenster-Buchungs-API
 
 Diese Anleitung zeigt, wie ein Zeitfenster-Buchungssystem mit Überlappungsprävention in NENE2 gebaut wird.
-Das Muster wird im Feldversuch **reservationlog** (FT216) demonstriert.
+Das Muster wird im Field Trial **reservationlog** (FT216) demonstriert.
 
 ## Funktionen
 
@@ -75,9 +75,9 @@ public function book(int $resourceId, int $userId, string $startsAt, string $end
 }
 ```
 
-## Value Objects
+## Value-Objects
 
-Für ein klares Domänenmodell Readonly Value Objects verwenden:
+Für ein klares Domänenmodell Readonly Value-Objects verwenden:
 
 ```php
 final readonly class Booking
@@ -144,9 +144,9 @@ public function cancel(int $id, int $userId): string
 
 Dieser FT besteht die vollständigen Prüfungen VULN-A bis VULN-L und ATK-01 bis ATK-12:
 
-- **VULN-B**: Kein Mass Assignment — Ressourcen- und Buchungsfelder werden explizit gebunden
+- **VULN-B**: Kein Mass-Assignment — Ressourcen- und Buchungsfelder werden explizit gebunden
 - **VULN-C**: Die Stornierung gibt bei falschem Eigentümer 403 zurück; Ressourcen- und Buchungsabfragen verwenden typisierte IDs
-- **VULN-D**: Admin fail-closed — leerer Admin-Key gibt immer false zurück
+- **VULN-D**: Admin fail-closed — leerer Admin-Schlüssel gibt immer false zurück
 - **VULN-F**: ISO 8601-Regex verhindert Datetime-Injection
 - **VULN-G**: `ctype_digit()` sichert alle Integer-Pfadparameter ab
 - **ATK-01**: SQL-Injection durch parametrisierte Abfragen geblockt

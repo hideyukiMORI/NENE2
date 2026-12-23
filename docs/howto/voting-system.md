@@ -19,7 +19,7 @@ A voting system involves:
 - **Score**: upvotes − downvotes, returned with every vote response
 - **Current vote**: retrieve a user's current vote for an item (for UI highlighting)
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE votes (
@@ -146,7 +146,7 @@ Returns `null` when the user has not voted (or toggled their vote off).
 | Unknown user/item | Returns 404 |
 | Toggle safety | Checks current vote before DELETE/UPDATE |
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

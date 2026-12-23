@@ -52,7 +52,7 @@ final class User
             'email'      => $this->email,
             'name'       => $this->name,
             'created_at' => $this->createdAt,
-            // phone と password_hash は意図的にパブリックビューから除外
+            // phone と password_hash は意図的に公開ビューから除外
         ];
     }
 }
@@ -91,7 +91,7 @@ $token = bin2hex(random_bytes(32)); // 64 文字の 16 進数
 **プロセスハンドラー:**
 ```php
 if ($export->status === 'ready') {
-    return 200; // 既に処理済み、冪等
+    return 200; // すでに処理済み、冪等
 }
 if ($export->expiresAt < date('c')) {
     return 410; // 期限切れ — 処理しない

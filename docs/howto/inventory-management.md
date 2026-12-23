@@ -10,7 +10,7 @@ ft: FT220
 # How-to: Inventory Management API
 
 This guide shows how to use NENE2 to build an inventory / stock management API with stock adjustments and history tracking.
-This pattern is demonstrated by the **inventorylog** field trial (FT220, ATK cracker attack test).
+This pattern is demonstrated by the **inventorylog** Field Trial (FT220, ATK cracker attack test).
 
 ## Features
 
@@ -87,7 +87,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 }
 ```
 
-## ATK Cracker Test Results (FT220)
+## Cracker Attack Test Results (FT220)
 
 - **ATK-01**: SQL injection in SKU → blocked by `/\A[A-Z0-9\-]{1,32}\z/` pattern (422)
 - **ATK-01**: SQL injection in path ID → blocked by `ctype_digit()` (404)

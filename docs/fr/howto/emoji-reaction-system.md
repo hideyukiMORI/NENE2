@@ -2,7 +2,7 @@
 
 Ce guide décrit la construction d'un système de réactions qui permet aux utilisateurs de réagir aux posts avec des emojis et qui fournit des compteurs groupés ainsi qu'un suivi des réactions par utilisateur.
 
-**Essai terrain** : FT143
+**Field Trial** : FT143
 **Version NENE2** : ^1.5
 **Sujets couverts** : contrainte UNIQUE(post_id, user_id, emoji), compteurs GROUP BY emoji, suivi des réactions par utilisateur, validation de longueur d'emoji, tests d'intégration MySQL
 
@@ -17,7 +17,7 @@ Ce guide décrit la construction d'un système de réactions qui permet aux util
 
 ---
 
-## Schéma de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE reactions (
@@ -53,7 +53,7 @@ public function addReaction(int $postId, int $userId, string $emoji, string $now
 }
 ```
 
-Le gestionnaire retourne 409 quand `addReaction()` retourne `false`. Aucune vérification d'existence séparée n'est nécessaire.
+Le handler retourne 409 quand `addReaction()` retourne `false`. Aucune vérification d'existence séparée n'est nécessaire.
 
 ---
 
@@ -81,9 +81,9 @@ foreach ($rows as $row) {
 
 ---
 
-## Réactions par utilisateur (acteur optionnel)
+## Réactions par utilisateur (acteur facultatif)
 
-L'endpoint `GET /posts/{id}/reactions` accepte un en-tête optionnel `X-User-Id`. S'il est présent, la réponse inclut la liste des emojis que l'appelant a utilisés :
+L'endpoint `GET /posts/{id}/reactions` accepte un en-tête facultatif `X-User-Id`. S'il est présent, la réponse inclut la liste des emojis que l'appelant a utilisés :
 
 ```php
 $actorId       = (int) $request->getHeaderLine('X-User-Id');

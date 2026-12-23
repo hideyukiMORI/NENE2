@@ -2,11 +2,11 @@
 
 > **Référence FT** : FT301 (`NENE2-FT/contentlog`) — Négociation de contenu pour API JSON : retourne toujours `application/json` quel que soit l'en-tête `Accept`, `application/problem+json` pour les erreurs (404/422/405), 415 pour les POST avec un `Content-Type` non-JSON, 16 tests / 28 assertions PASS.
 
-Ce guide couvre la façon dont le runtime de NENE2 gère la négociation de contenu HTTP pour les APIs JSON — quelles valeurs d'en-tête `Accept` sont acceptées, dans quels cas `Content-Type` est pris en compte, et comment les réponses d'erreur utilisent `application/problem+json`.
+Ce guide couvre la façon dont le runtime de NENE2 gère la négociation de contenu HTTP pour les API JSON — quelles valeurs d'en-tête `Accept` sont acceptées, dans quels cas `Content-Type` est pris en compte, et comment les réponses d'erreur utilisent `application/problem+json`.
 
 ## Toujours JSON — Ignorer l'en-tête Accept
 
-Les APIs JSON NENE2 retournent `application/json` pour les réponses de succès quel que soit l'en-tête `Accept` envoyé par le client :
+Les API JSON NENE2 retournent `application/json` pour les réponses de succès quel que soit l'en-tête `Accept` envoyé par le client :
 
 | En-tête Accept envoyé | Content-Type de réponse |
 |---|---|

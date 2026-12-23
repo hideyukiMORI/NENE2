@@ -9,7 +9,7 @@ NENE2 的数据库适配器测试默认应具有确定性，且不应依赖开�
 原因：
 
 - 测试在现有 PHP 容器内运行
-- 无需本地 MySQL 或 PostgreSQL 凭证
+- 无需本地 MySQL 或 PostgreSQL 凭据
 - 每个测试可以创建自己的 schema
 - 运行速度足以满足 `composer check`
 - 适配器仍然易于检查和理解
@@ -28,7 +28,7 @@ docker compose run --rm app composer test:database
 
 - 在测试内创建 schema
 - 使用小规模、确定性的数据集
-- 避免使用类似生产环境的凭证
+- 避免使用类似生产环境的凭据
 - 避免依赖迁移状态（除非测试明确针对迁移）
 - 优先使用类型化配置对象而非原始环境变量
 - 将 SQL 预期值放在被测适配器附近
@@ -46,13 +46,13 @@ docker compose run --rm app composer test:database:mysql
 
 该路径针对真实的 MySQL 服务，验证 PDO MySQL 的连接创建、参数化查询执行和事务回滚。
 
-在 CI 具备有文档记录的服务容器和安全凭证之前，外部数据库测试保持可选。它不会阻塞默认的本地 `composer check` 路径。
+在 CI 具备有文档记录的服务容器和安全凭据之前，外部数据库测试保持可选。它不会阻塞默认的本地 `composer check` 路径。
 
-Docker Compose 默认使用仅限本地的开发凭证。必要时用环境变量覆盖，不要提交真实的数据库机密信息。
+Docker Compose 默认使用仅限本地的开发凭据。必要时用环境变量覆盖，不要提交真实的数据库机密信息。
 
 ## 迁移测试
 
-迁移测试应与 Repository 适配器测试分离。
+迁移测试应与仓储适配器测试分离。
 
 引入迁移测试时，需定义：
 

@@ -1,6 +1,6 @@
-# 操作指南：使用 Bearer Token 认证
+# 操作指南：使用 Bearer 令牌认证
 
-NENE2 提供 `BearerTokenMiddleware` 和 `LocalBearerTokenVerifier`，用于基于 JWT 的认证。本指南涵盖设置、配置、token 颁发和常见陷阱。
+NENE2 提供 `BearerTokenMiddleware` 和 `LocalBearerTokenVerifier`，用于基于 JWT 的认证。本指南涵盖设置、配置、令牌签发和常见陷阱。
 
 ## 设置
 
@@ -54,13 +54,13 @@ $claims  = $request->getAttribute('nene2.auth.claims') ?? [];
 $ownerId = (string) ($claims['sub'] ?? '');
 ```
 
-凭证类型单独存储：
+凭据类型单独存储：
 
 ```php
 $credType = $request->getAttribute('nene2.auth.credential_type'); // 'bearer'
 ```
 
-## 颁发 Token（本地/测试）
+## 签发令牌（本地/测试）
 
 `LocalBearerTokenVerifier` 也实现了 `TokenIssuerInterface`：
 
@@ -72,11 +72,11 @@ $token = $verifier->issue([
 ]);
 ```
 
-> **始终包含 `exp`。** 没有 `exp` 的 Token 被视为永不过期。这对测试是安全的，但如果此类 Token 流入生产环境，则很危险。如果 `exp` 缺失，验证器会跳过过期检查。
+> **始终包含 `exp`。** 没有 `exp` 的令牌被视为永不过期。这对测试是安全的，但如果此类令牌流入生产环境，则很危险。如果 `exp` 缺失，验证器会跳过过期检查。
 
 ## 错误响应
 
-验证失败时，`BearerTokenMiddleware` 返回带有 `WWW-Authenticate` 头部的 `401 Unauthorized` Problem Details 响应：
+验证失败时，`BearerTokenMiddleware` 返回带有 `WWW-Authenticate` 响应头的 `401 Unauthorized` Problem Details 响应：
 
 ```
 HTTP/1.1 401 Unauthorized
@@ -84,9 +84,9 @@ WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description
 Content-Type: application/problem+json
 ```
 
-`WWW-Authenticate` 中的错误代码：
-- `missing_token` — 无 `Authorization` 头部
-- `invalid_token` — 错误的 scheme、已过期、签名无效、格式错误、算法错误、`nbf` 晚于当前时间
+`WWW-Authenticate` 中的错误码：
+- `missing_token`——无 `Authorization` 请求头
+- `invalid_token`——错误的 scheme、已过期、签名无效、格式错误、算法错误、`nbf` 晚于当前时间
 
 ## `LocalBearerTokenVerifier` 的安全属性
 
@@ -94,9 +94,9 @@ Content-Type: application/problem+json
 |------|------|
 | 签名伪造 | HMAC-SHA256（HS256），恒定时间 `hash_equals` |
 | 算法替换（`alg:none`） | 只接受 `HS256` |
-| 过期 Token | 检查 `exp` 声明 |
-| 尚未生效的 Token | 检查 `nbf` 声明 |
-| 篡改有效载荷 | 签名覆盖 header + payload；篡改会破坏签名 |
+| 过期令牌 | 检查 `exp` 声明 |
+| 尚未生效的令牌 | 检查 `nbf` 声明 |
+| 篡改载荷 | 签名覆盖头部 + 载荷；篡改会破坏签名 |
 
 > `LocalBearerTokenVerifier` 为本地开发和测试设计。在生产环境中，注入支持密钥轮换和非对称算法的 `TokenVerifierInterface` 库实现（例如 firebase/php-jwt）。
 
@@ -106,12 +106,12 @@ Content-Type: application/problem+json
 // 在 setUp() 中：使用测试密钥创建验证器
 $this->verifier = new LocalBearerTokenVerifier('test-secret');
 
-// 为用户颁发有效 token
+// 为用户签发有效 token
 $token = $this->verifier->issue(['sub' => 'alice', 'exp' => time() + 3600]);
 
-// 颁发已过期 token（用于负向测试）
+// 签发已过期 token（用于负向测试）
 $expired = $this->verifier->issue(['sub' => 'alice', 'exp' => time() - 1]);
 
-// 颁发尚未生效的 token
+// 签发尚未生效的 token
 $future = $this->verifier->issue(['sub' => 'alice', 'nbf' => time() + 3600, 'exp' => time() + 7200]);
 ```

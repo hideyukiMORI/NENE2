@@ -11,7 +11,7 @@
 - ランタイムルートとハンドラー
 - OpenAPI パス・レスポンススキーマ・例
 - ランタイムまたはハンドラーのテスト
-- `docs/openapi/openapi.yaml` を通じたコントラクトテスト
+- `docs/openapi/openapi.yaml` を通じた契約テスト
 - エンドポイントをツールにする場合の MCP カタログ更新
 - エンドポイントがプロジェクトポリシーやワークフローを変更する場合のドキュメント更新
 
@@ -88,7 +88,7 @@ $router->get('/items/{id}', static function (ServerRequestInterface $request) us
 - `401`・`413`・`500` などの適切な Problem Details レスポンス
 - セキュリティ要件（対応するミドルウェアが存在する場合のみ）
 
-ランタイムコントラクトテストは `docs/openapi/openapi.yaml` を自動的に読み取り、JSON エンドポイントの文書化された `200` の例を検証します。
+ランタイム契約テストは `docs/openapi/openapi.yaml` を自動的に読み取り、JSON エンドポイントの文書化された `200` の例を検証します。
 
 ## テスト要件
 
@@ -119,18 +119,18 @@ curl -i http://localhost:8200/examples/ping
 3. `docker compose run --rm app composer mcp` を実行する。
 4. 認証・認可・監査動作が文書化・実装されるまで、変更・管理・破壊的操作を行うツールは対象外のままにする。
 
-## 非目標
+## 目指さないこと
 
 - 手動ワークフローの有用性が確かめられる前に、エンドポイントファイルを自動生成する。
 - 暗黙的なコントローラー検出によって、ルートの動作を見えなくする。
 - デフォルトですべてのエンドポイントの MCP カタログを更新する。
 - ルートとスキーマのパターンが安定する前にランタイム OpenAPI バリデーションを要求する。
 
-## 関連ドキュメント
+## 関連
 
 - ランタイム: `src/Http/RuntimeApplicationFactory.php`
 - OpenAPI: `docs/openapi/openapi.yaml`
-- ランタイムコントラクトテスト: `tests/OpenApi/RuntimeContractTest.php`
-- リクエストバリデーションポリシー: `docs/development/request-validation.md`
-- ドメインレイヤーポリシー: `docs/development/domain-layer.md`
+- ランタイム契約テスト: `tests/OpenApi/RuntimeContractTest.php`
+- リクエストバリデーションの方針: `docs/development/request-validation.md`
+- ドメイン層の方針: `docs/development/domain-layer.md`
 - MCP ツールポリシー: `docs/integrations/mcp-tools.md`

@@ -256,4 +256,4 @@ $application = (new RuntimeApplicationFactory(
 
 ## 添加 MCP 工具
 
-端点上线后，在 `docs/mcp/tools.json` 中添加条目，并运行 `composer mcp` 进行验证。`safety` 字段的说明参见 [MCP 工具策略](../integrations/mcp-tools.md)——写入工具要求设置 `NENE2_LOCAL_JWT_SECRET`。
+端点上线后，在 `docs/mcp/tools.json` 中添加条目，并运行 `composer mcp` 进行校验。`safety` 字段的说明参见 [MCP 工具策略](../integrations/mcp-tools.md)——写入工具要求设置 `NENE2_LOCAL_JWT_SECRET`。

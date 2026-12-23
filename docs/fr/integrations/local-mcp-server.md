@@ -96,7 +96,7 @@ NENE2_LOCAL_MCP_API_KEY=<set outside the repository>
 
 Les identifiants doivent respecter `docs/development/authentication-boundary.md`.
 
-Les outils locaux qui n'ont pas besoin d'authentification ne doivent pas laisser croire qu'ils exigent des identifiants. Les outils qui en exigent doivent documenter les portées requises, et non les valeurs brutes des secrets.
+Les outils locaux qui n'ont pas besoin d'authentification ne doivent pas laisser croire qu'ils exigent des identifiants. Les outils qui en exigent doivent documenter les scopes requis, et non les valeurs brutes des secrets.
 
 ## Forme des outils
 
@@ -107,7 +107,7 @@ Métadonnées recommandées :
 - Nom de l'outil
 - Niveau de sécurité (`read`, `write`, `admin` ou `destructive`)
 - Opération source ou commande
-- Portées requises (s'il y en a)
+- Scopes requis (s'il y en a)
 - Indication précisant si l'outil effectue des appels HTTP
 - Indication précisant si l'outil retourne des métadonnées de request id
 
@@ -152,7 +152,7 @@ Avant toute intégration MCP de production, documentez :
 
 - Le responsable
 - Les environnements autorisés
-- Les identifiants et les portées
+- Les identifiants et les scopes
 - Les champs d'audit
 - Les limites de débit ou mesures anti-abus
 - Le comportement en cas d'échec et de rollback

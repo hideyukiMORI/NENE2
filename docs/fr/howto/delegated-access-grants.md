@@ -1,6 +1,6 @@
 # How-to : Délégations d'accès
 
-> **Référence FT** : FT282 (`NENE2-FT/grantlog`) — Délégations d'accès : accès aux ressources limité dans le temps et en portée (read/write/admin), UNIQUE(grantor, grantee, resource) + CHECK(grantor != grantee), IDOR → 404, révocation soft-delete, suivi du nombre d'utilisations, hiérarchie GrantScope.satisfies(), 23 tests / 71 assertions PASS.
+> **Référence FT** : FT282 (`NENE2-FT/grantlog`) — Délégations d'accès : accès aux ressources limité dans le temps et en portée (read/write/admin), UNIQUE(grantor, grantee, resource) + CHECK(grantor != grantee), IDOR → 404, révocation par suppression logique, suivi du nombre d'utilisations, hiérarchie GrantScope.satisfies(), 23 tests / 71 assertions PASS.
 >
 > Également validé dans FT176 — implémentation originale.
 
@@ -10,7 +10,7 @@ Délégation d'accès par utilisateur, limitée dans le temps, révocable — un
 
 ## Vue d'ensemble
 
-Les délégations d'accès permettent à un utilisateur (`grantor`) de donner à un autre utilisateur (`grantee`) un accès à un identifiant de ressource, limité dans le temps et dans sa portée. Par exemple : "partager document:42 en lecture seule avec l'utilisateur 7, expire dans 24 heures, révocable à tout moment."
+Les délégations d'accès permettent à un utilisateur (`grantor`) de donner à un autre utilisateur (`grantee`) un accès à un identifiant de ressource, limité dans le temps et dans sa portée. Par exemple : « partager document:42 en lecture seule avec l'utilisateur 7, expire dans 24 heures, révocable à tout moment. »
 
 Propriétés clés :
 
@@ -80,9 +80,9 @@ Vérifier **d'abord la révocation**, puis l'expiration — les deux chemins ret
 
 ---
 
-## Endpoints HTTP
+## Endpoints
 
-| Méthode | Chemin | Auth | Objectif |
+| Méthode | Chemin | Auth | Rôle     |
 |---------|--------|------|---------|
 | `POST` | `/grants` | `X-User-Id` (grantor) | Créer une délégation |
 | `GET` | `/grants/issued` | `X-User-Id` | Lister les délégations émises par l'appelant |
@@ -102,7 +102,7 @@ Vérifier **d'abord la révocation**, puis l'expiration — les deux chemins ret
 | `expires_at` | ISO 8601 valide ; doit être dans le futur ; ≤ 30 jours à partir de maintenant |
 | Auto-délégation | `grantee_id == grantor X-User-Id` → 422 |
 
-### Parsing strict de champ entier
+### Analyse stricte d'un champ entier
 
 Une vulnérabilité courante est la coercition de type implicite — accepter `"2"` (chaîne JSON) comme `2` (int). Utiliser une vérification de type explicite :
 
@@ -163,7 +163,7 @@ Le même pattern s'applique à `POST /grants/{id}/use` — retourner 404 si l'ap
 | Le grantor appelle `POST /grants/{id}/use` (sa propre délégation) | 404 — le grantor n'est pas le grantee |
 | Le grantee appelle `DELETE /grants/{id}` | 404 — le grantee n'est pas le grantor |
 | L'utilisateur 3 appelle l'un ou l'autre de ces endpoints sur une délégation entre les utilisateurs 1 et 2 | 404 — IDOR |
-| `X-User-Id: 0` ou `X-User-Id: -1` | 401 — IDs non positifs rejetés |
+| `X-User-Id: 0` ou `X-User-Id: -1` | 401 — ID non positifs rejetés |
 | `X-User-Id` manquant | 401 |
 
 ---
@@ -208,5 +208,5 @@ Le même pattern s'applique à `POST /grants/{id}/use` — retourner 404 si l'ap
 | Vérification de scope sans hiérarchie `satisfies()` | Un utilisateur `write` doit passer séparément les vérifications `read` ; utiliser la hiérarchie pour qu'un scope couvre tous les niveaux inférieurs |
 | Pas de TTL maximum sur `expires_at` | Le grantor crée des délégations de 100 ans ; accès de fait permanent, sans réexamen |
 | Pas de limite de longueur sur resource | Une chaîne resource de 10 Mo cause des recherches d'index lentes et une allocation mémoire |
-| Vérifier l'expiration avant la révocation | Une délégation révoquée + expirée devrait afficher "révoquée" — la révocation gagne dans la machine à états |
+| Vérifier l'expiration avant la révocation | Une délégation révoquée + expirée devrait afficher « révoquée » — la révocation gagne dans la machine à états |
 | Suivre `used_count` côté client | Le client rapporte le compteur d'utilisation ; c'est le serveur qui doit gérer le compteur |

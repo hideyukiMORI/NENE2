@@ -1,6 +1,6 @@
 # How-to: Flash-Sale-API
 
-> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash-Sale-API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01–12 alle BLOCKED, 29 Tests / 42 Assertions PASS.
+> **FT-Referenz**: FT304 (`NENE2-FT/salelog`) — Flash-Sale-API: Zeitfenster-Validierung (Sale noch nicht gestartet → 422, beendet → 422), UNIQUE(sale_id, user_id) verhindert Doppelkauf, Prüfung auf ausverkauften Lagerbestand, negativer Preis/Menge 0 → 422, vertauschte Start-/Endzeiten abgelehnt, ATK-01 bis ATK-12 alle BLOCKED, 29 Tests / 42 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Flash-Sale-System aufgebaut wird, bei dem Benutzer Produkte mit begrenztem Lagerbestand innerhalb eines Zeitfensters kaufen können, mit Race-Condition-Schutz und Angriffsprävention.
 
@@ -38,7 +38,7 @@ CREATE TABLE purchases (
 | Methode | Pfad | Auth | Beschreibung |
 |---------|------|------|--------------|
 | `POST` | `/products` | — | Produkt erstellen |
-| `POST` | `/sales` | — | Flash Sale erstellen |
+| `POST` | `/sales` | — | Flash-Sale erstellen |
 | `GET` | `/sales` | — | Aktive Sales auflisten |
 | `GET` | `/sales/{id}` | — | Sale-Details abrufen |
 | `POST` | `/sales/{id}/purchase` | `X-User-Id` | Kaufen (Zeitprüfung) |
@@ -85,7 +85,7 @@ if ($purchaseCount >= $sale['quantity']) {
 }
 ```
 
-Vor dem Einfügen die vorhandenen Käufe zählen und mit der `quantity` des Sales vergleichen. Ist der Sale ausverkauft, 422 mit `"error": "sold out"` zurückgeben. Für sich allein schützt diese Prüfung nicht vor einer Race Condition mit einem gleichzeitigen Kauf; führen Sie die Prüfung und das Einfügen in einer einzigen schreibsperrenden Transaktion aus.
+Vor dem Einfügen die vorhandenen Käufe zählen und mit der `quantity` des Sales vergleichen. Ist der Sale ausverkauft, 422 mit `"error": "sold out"` zurückgeben. Für sich allein schützt diese Prüfung nicht vor einer Race-Condition mit einem gleichzeitigen Kauf; führen Sie die Prüfung und das Einfügen in einer einzigen schreibsperrenden Transaktion aus.
 
 ## UNIQUE(sale_id, user_id) — Doppelkauf-Prävention
 
@@ -101,7 +101,7 @@ try {
 
 Der DB-Constraint `UNIQUE(sale_id, user_id)` ist die letzte Absicherung gegen gleichzeitige Doppelkäufe. Der erste Kauf gelingt (201); jedes Duplikat gibt 409 Conflict zurück.
 
-## User-ID-Validierung
+## Benutzer-ID-Validierung
 
 ```php
 $actorIdRaw = $request->getHeaderLine('X-User-Id');
@@ -117,7 +117,7 @@ if ($user === null) {
 ```
 
 - Fehlende oder nicht numerische `X-User-Id` → 400
-- Nicht existierende User-ID → 404 (Existenzprüfung — kein Kauf als nicht existierender Benutzer)
+- Nicht existierende Benutzer-ID → 404 (Existenzprüfung — kein Kauf als nicht existierender Benutzer)
 
 ---
 
@@ -231,14 +231,14 @@ Die serverseitige Zeitfensterprüfung, die Prüfung des Lagerbestands, der UNIQU
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
-| Bei der Zeitprüfung einem vom Client gelieferten Timestamp vertrauen | Clients senden vergangene/zukünftige Timestamps, um das Fenster zu umgehen |
+| Bei der Zeitprüfung einem vom Client gelieferten Zeitstempel vertrauen | Clients senden vergangene/zukünftige Zeitstempel, um das Fenster zu umgehen |
 | Kein `UNIQUE(sale_id, user_id)` | Gleichzeitige Anfragen erlauben demselben Benutzer unter Last, zweimal zu kaufen |
 | Lagerbestand ohne Race-Condition-Guard prüfen | Zwischen Lagerbestand-Prüfung und Einfügen kann eine andere Anfrage den Bestand erschöpfen |
-| Sale-Erstellung mit `quantity: 0` erlauben | In einem Sale mit der Menge 0 kann nie etwas gekauft werden; verwirrender Edge Case |
+| Sale-Erstellung mit `quantity: 0` erlauben | In einem Sale mit der Menge 0 kann nie etwas gekauft werden; verwirrender Edge-Case |
 | `price: -999` akzeptieren | Negativpreis-Kauf schreibt dem Käufer Geld gut, statt ihn zu belasten |
-| Keine Benutzer-Existenzprüfung | Ghost-User-IDs (nicht in DB) umgehen Audit-Trails |
+| Keine Benutzer-Existenzprüfung | Ghost-Benutzer-IDs (nicht in DB) umgehen Audit-Trails |
 | `$endsAt >= $startsAt` (Gleichheit erlauben) | Gleiche Start- und Endzeit ergibt ein Fenster ohne Dauer — sofort abgelaufen |
 | Nicht numerischer X-User-Id akzeptiert | Der String `"admin"` wird durch den `(int)`-Cast zu `0` und umgeht damit die Authentifizierung |
 | 409 für Zeitfenster-Fehler zurückgeben | Zeitverletzungen sind Business-Validierungsfehler (422), keine Zustandskonflikte |

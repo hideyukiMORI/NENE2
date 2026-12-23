@@ -1,11 +1,11 @@
-# ハウツー: ワンタイムシークレット API & ATK-01〜12 クラッカー攻撃テスト
+# ハウツー: ワンタイムシークレット API & ATK-01〜ATK-12 クラッカー視点の攻撃テスト
 
-> **NENE2 フィールドトライアル 184** — クラッカー攻撃テストサイクル（ATK-01〜12）。
+> **NENE2 Field Trial 184** — クラッカー視点の攻撃テストサイクル（ATK-01〜ATK-12）。
 > トークン自体が認証情報。アトミックな消費が競合状態を防ぎます。
 
 ---
 
-## このトライアルが実証すること
+## この Field Trial が実証すること
 
 ワンタイムシークレットは 1 回だけ読めるメッセージを保存します。
 最初の読み取りが成功すると、シークレットは永久に消費されます。
@@ -13,30 +13,30 @@
 セキュリティ要件:
 1. **256 ビットトークンエントロピー** — ブルートフォースは計算上不可能
 2. **アトミックな消費** — `UPDATE WHERE consumed=0` でダブルリードの競合状態を防ぐ
-3. **IDOR 防止** — 削除にはトークンとユーザーオーナーシップの両方が必要
-4. **マス代入ブロック** — consumed/token/created_at はサーバー側のみ
+3. **IDOR 防止** — 削除にはトークンとユーザー所有権の両方が必要
+4. **マスアサインメントブロック** — consumed/token/created_at はサーバー側のみ
 5. **型安全性** — V::str() / V::userId() / V::queryInt() が型や形式の誤った入力を拒否
 
 ---
 
-## API
+## エンドポイント
 
 | メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
 | `POST` | `/secrets` | X-User-Id | ワンタイムシークレットを作成する |
 | `GET` | `/secrets` | X-User-Id | 自分のシークレット一覧（メタデータのみ、メッセージなし） |
 | `GET` | `/secrets/{token}` | — | 読み取り + 消費（トークン自体が認証情報） |
-| `DELETE` | `/secrets/{token}` | X-User-Id | 読み取り前にキャンセル（オーナーのみ） |
+| `DELETE` | `/secrets/{token}` | X-User-Id | 読み取り前にキャンセル（所有者のみ） |
 
 ---
 
-## ATK-01〜12 結果
+## ATK-01〜ATK-12 結果
 
 | ID | 攻撃ベクター | 防御 | 結果 |
 |---|---|---|---|
 | ATK-01 | トークンへの SQL インジェクション | PDO パラメーター化クエリ | ✅ PASS |
 | ATK-02 | IDOR クロスユーザー削除 | `WHERE token=? AND user_id=?` | ✅ PASS |
-| ATK-03 | マス代入（body に `consumed=1`） | サーバー側フィールドのみ | ✅ PASS |
+| ATK-03 | マスアサインメント（body に `consumed=1`） | サーバー側フィールドのみ | ✅ PASS |
 | ATK-04 | メッセージへの XSS ペイロード | JSON API — HTML レンダリングなし | ✅ PASS |
 | ATK-05 | ダブルエンコード / 不正なトークン | `/^[0-9a-f]{64}$/` フォーマットチェック | ✅ PASS |
 | ATK-06 | 読み取りでの認証バイパス | トークン自体が認証情報 — 仕様どおり | ✅ PASS |
@@ -114,7 +114,7 @@ if (!preg_match(self::TOKEN_PATTERN, $rawToken)) {
 ## IDOR 防止（ATK-02）
 
 ```php
-// DELETE にはトークンのオーナーシップと user_id の一致の両方が必要
+// DELETE にはトークンの所有権と user_id の一致の両方が必要
 $stmt = $pdo->prepare(
     'DELETE FROM secrets WHERE token = :token AND user_id = :user_id AND consumed = 0'
 );
@@ -126,7 +126,7 @@ return $stmt->rowCount() > 0;
 
 ---
 
-## マス代入防止（ATK-03）
+## マスアサインメント防止（ATK-03）
 
 サーバー側フィールドはリクエストボディから**絶対に読み取りません**:
 
@@ -137,7 +137,7 @@ $consumed     = 0;                          // 常に未消費で開始
 $createdAt    = (new DateTimeImmutable())->format(DateTimeInterface::ATOM); // サーバー時刻
 $passwordHash = $password !== null ? hash('sha256', $password) : null;     // サーバー側でハッシュ化
 
-// body['consumed']、body['token']、body['user_id']、body['created_at'] はサイレントに無視される
+// body['consumed']、body['token']、body['user_id']、body['created_at'] は黙って無視される
 ```
 
 ---
@@ -203,7 +203,7 @@ PHP CS Fixer — clean
 
 ---
 
-## 主要ポイント
+## 主要なポイント
 
 | パターン | ルール |
 |---|---|
@@ -211,7 +211,7 @@ PHP CS Fixer — clean
 | トークンエントロピー | 最低 `random_bytes(32)`（256 ビット）— 連番 ID は使わない |
 | トークンフォーマット | 両端でアンカーされた許可リスト正規表現（`/^[0-9a-f]{64}$/`） |
 | IDOR | 削除操作は `token AND user_id` でスコープする |
-| マス代入 | トークン、consumed、created_at — サーバー側のみ、ボディからは絶対に取得しない |
+| マスアサインメント | トークン、consumed、created_at — サーバー側のみ、ボディからは絶対に取得しない |
 | パスワードタイミング | 定数時間比較に `hash_equals()` を使う |
 | パスワード不正       | 403 ではなく 404 — シークレットの存在を知らせない                                   |
 | メタデータ一覧 | 一覧エンドポイントではメッセージを省略 — 返すのはシークレットの消費時のみ |

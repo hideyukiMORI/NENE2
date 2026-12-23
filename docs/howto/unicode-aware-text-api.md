@@ -213,7 +213,7 @@ Clients using standard JSON parsers see the correct Unicode values. Both forms a
 
 ### V-01 — Null Byte Injection ✅ SAFE
 
-**Risk**: Null bytes (`\x00`) can truncate C-string processing in some PHP extensions, bypass validation, or create unexpected behaviour in downstream consumers.
+**Risk**: Null bytes (`\x00`) can truncate C-string processing in some PHP extensions, bypass validation, or create unexpected behavior in downstream consumers.
 **Finding**: SAFE — Explicit `str_contains($value, "\x00")` check rejects all null bytes in `name`, `bio`, and each tag before storage. Returns 422.
 
 ---
@@ -307,6 +307,6 @@ Clients using standard JSON parsers see the correct Unicode values. Both forms a
 | `strlen($name) > 50` for character limit | Rejects valid 50-char Japanese input (150 bytes); raising the limit to 150 bytes to compensate would allow 150-char ASCII |
 | No null byte check | `"Alice\x00Bob"` may be stored as `"Alice"` in C-string contexts; bypasses uniqueness checks |
 | `preg_match('/^\w+$/', $name)` for Unicode names | `\w` is ASCII-only in PHP without the `u` flag; rejects all non-ASCII input |
-| Assume that a ZWJ sequence counts as one character | `mb_strlen` counts each ZWJ sequence as multiple codepoints; this is expected behaviour |
+| Assume that a ZWJ sequence counts as one character | `mb_strlen` counts each ZWJ sequence as multiple codepoints; this is expected behavior |
 | Store tags as comma-separated string | Cannot reliably split the string when tag values contain commas; use a JSON array |
 | Return tags as JSON string, not array | Clients must double-decode; always decode stored JSON before returning in response |

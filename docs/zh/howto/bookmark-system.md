@@ -30,7 +30,7 @@ CREATE TABLE bookmarks (
 
 ## 幂等添加
 
-在插入之前检查是否存在书签。如果发生冲突（竞争条件），捕获 `DatabaseConstraintException` 并返回已有记录：
+在插入之前检查是否存在书签。如果发生冲突（竞态条件），捕获 `DatabaseConstraintException` 并返回已有记录：
 
 ```php
 public function add(int $userId, int $itemId, string $collection, string $now): Bookmark
@@ -47,7 +47,7 @@ public function add(int $userId, int $itemId, string $collection, string $now): 
             [$userId, $itemId, $collection, $now],
         );
     } catch (DatabaseConstraintException) {
-        // 竞争条件——另一个请求先完成；返回已有书签
+        // 竞态条件——另一个请求先完成；返回已有书签
         $found = $this->find($userId, $itemId);
         if ($found !== null) {
             return $found;
@@ -59,7 +59,7 @@ public function add(int $userId, int $itemId, string $collection, string $now): 
 }
 ```
 
-先检查后插入的模式高效地处理常见情况。捕获 `DatabaseConstraintException` 则用于处理并发请求下的竞争条件。
+先检查后插入的模式高效地处理常见情况。捕获 `DatabaseConstraintException` 则用于处理并发请求下的竞态条件。
 
 ## 集合过滤
 
@@ -146,14 +146,14 @@ protected function tearDown(): void
 
 ## 安全属性
 
-| 属性 | 实现方式 |
+| 属性 | 实现 |
 |---|---|
 | 每个用户每个条目一个书签 | `UNIQUE (user_id, item_id)` 数据库约束 |
-| 添加时的竞争条件 | 捕获 `DatabaseConstraintException` → 返回已有记录 |
+| 添加时的竞态条件 | 捕获 `DatabaseConstraintException` → 返回已有记录 |
 | 用户隔离 | 所有查询按 `user_id` 过滤 |
 | 删除不存在的书签 | 返回 404（不会静默忽略） |
 
-## 路由摘要
+## 端点
 
 | 方法 | 路径 | 描述 |
 |---|---|---|

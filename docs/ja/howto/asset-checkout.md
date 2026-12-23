@@ -1,7 +1,7 @@
 # ハウツー: 資産チェックアウト / チェックイン管理
 
 資産の排他的な保持状況を、追記専用の監査ログ付きで追跡する方法を示します。
-フィールドトライアル: FT194 (`../NENE2-FT/assetlog/`)。
+Field Trial: FT194 (`../NENE2-FT/assetlog/`)。
 
 ---
 
@@ -19,7 +19,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 認証 | 説明 |
 |---|---|---|---|
@@ -32,7 +32,7 @@
 
 ---
 
-## データベーススキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE assets (
@@ -143,9 +143,9 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ---
 
-## テストに関する注意
+## テスト上の注意
 
 - `AppFactory::create(?PDO, ?string)` はユニットテスト用のインメモリ SQLite を受け入れます。
-- `withParsedBody($body)` はテストリクエストで呼び出す必要があります — Nyholm PSR-7 は JSON を自動解析しません。
+- `withParsedBody($body)` はテストリクエストで呼び出す必要があります — Nyholm PSR-7 は JSON を自動パースしません。
 - 公開の一覧/取得のアサーションで `holder_id` キーが存在しないことを確認します（`assertArrayNotHasKey`）。
 - ライフサイクルテスト: チェックアウト → 競合 → チェックイン → 別ユーザーによる再チェックアウト。

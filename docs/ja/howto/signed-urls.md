@@ -139,7 +139,7 @@ public function verifyWithRotation(string $token, string $now, array $secrets): 
 
 失効可能なトークンが必要な場合は、ブロックリストテーブル（`revoked_tokens`）を管理し、検証時に確認してください。これは、ステートレスの利点を手放す代わりに失効を可能にするトレードオフです。
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|

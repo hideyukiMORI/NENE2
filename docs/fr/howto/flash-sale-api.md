@@ -229,7 +229,7 @@ La vérification de fenêtre temporelle côté serveur, le contrôle du décompt
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

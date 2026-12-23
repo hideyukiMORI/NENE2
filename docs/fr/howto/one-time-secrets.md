@@ -1,11 +1,11 @@
-# How-to : API de secrets à usage unique et test d'attaque cracker ATK-01~12
+# How-to : API de secrets à usage unique et test d'attaque cracker ATK-01 à ATK-12
 
-> **NENE2 Field Trial 184** — Cycle de test d'attaque cracker (ATK-01~12).
-> Le token EST le credential. La consommation atomique prévient les conditions de course.
+> **NENE2 Field Trial 184** — Cycle de test d'attaque cracker (ATK-01 à ATK-12).
+> Le token EST l'identifiant. La consommation atomique prévient les conditions de course.
 
 ---
 
-## Ce que ce trial prouve
+## Ce que ce Field Trial démontre
 
 Un secret à usage unique stocke un message qui ne peut être lu qu'une seule fois. Après la première lecture réussie, le secret est consommé définitivement.
 
@@ -18,27 +18,27 @@ Exigences de sécurité :
 
 ---
 
-## API
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
 | `POST` | `/secrets` | X-User-Id | Créer un secret à usage unique |
 | `GET` | `/secrets` | X-User-Id | Lister ses propres secrets (métadonnées uniquement, pas de message) |
-| `GET` | `/secrets/{token}` | — | Lire + consommer (le token EST le credential) |
+| `GET` | `/secrets/{token}` | — | Lire + consommer (le token EST l'identifiant) |
 | `DELETE` | `/secrets/{token}` | X-User-Id | Annuler avant lecture (réservé au propriétaire) |
 
 ---
 
-## Résultats ATK-01~12
+## Résultats ATK-01 à ATK-12
 
 | ID | Vecteur d'attaque | Défense | Résultat |
 |----|---|---|---|
 | ATK-01 | Injection SQL dans le token | Requêtes paramétrées PDO | ✅ PASS |
-| ATK-02 | Suppression IDOR cross-utilisateur | `WHERE token=? AND user_id=?` | ✅ PASS |
-| ATK-03 | Mass assignment (`consumed=1` dans body) | Champs côté serveur uniquement | ✅ PASS |
+| ATK-02 | Suppression IDOR inter-utilisateurs | `WHERE token=? AND user_id=?` | ✅ PASS |
+| ATK-03 | Mass assignment (`consumed=1` dans le corps) | Champs côté serveur uniquement | ✅ PASS |
 | ATK-04 | Payload XSS dans message | API JSON — pas de rendu HTML | ✅ PASS |
 | ATK-05 | Token double-encodé / malformé | Vérification de format `/^[0-9a-f]{64}$/` | ✅ PASS |
-| ATK-06 | Contournement d'auth à la lecture | Le token EST le credential — par conception | ✅ PASS |
+| ATK-06 | Contournement d'auth à la lecture | Le token EST l'identifiant — par conception | ✅ PASS |
 | ATK-07 | Message/password qui n'est pas une chaîne | `V::str()` applique `is_string()` | ✅ PASS |
 | ATK-08 | Dépassement avec un nombre à 20 chiffres dans limit/offset | Garde `V::queryInt()` strlen > 18 | ✅ PASS |
 | ATK-09 | ReDoS dans paramètre limit | `ctype_digit()` — O(n), pas de retour arrière | ✅ PASS |
@@ -129,11 +129,11 @@ return $stmt->rowCount() > 0;
 Les champs côté serveur ne sont **jamais lus depuis le corps de la requête** :
 
 ```php
-// Gestionnaire POST /secrets — seuls message, password, expires_at sont acceptés depuis le corps
+// Handler POST /secrets — seuls message, password, expires_at sont acceptés depuis le corps
 $token        = bin2hex(random_bytes(32));  // généré côté serveur
 $consumed     = 0;                          // commence toujours non consommé
 $createdAt    = (new DateTimeImmutable())->format(DateTimeInterface::ATOM); // heure serveur
-$passwordHash = $password !== null ? hash('sha256', $password) : null;     // hashé côté serveur
+$passwordHash = $password !== null ? hash('sha256', $password) : null;     // haché côté serveur
 
 // body['consumed'], body['token'], body['user_id'], body['created_at'] sont silencieusement ignorés
 ```
@@ -155,13 +155,13 @@ $limit = V::queryInt($params, 'limit', 1, 100, 20);
 
 ---
 
-## Protection par mot de passe optionnelle
+## Protection par mot de passe facultative
 
 ```php
 // Stockage : hash SHA-256 uniquement (pas en clair)
 $passwordHash = $password !== null ? hash('sha256', $password) : null;
 
-// Vérification : comparaison à temps constant (sûre contre le timing)
+// Vérification : comparaison à temps constant (sûre contre les attaques temporelles)
 if (!hash_equals($secret->passwordHash, hash('sha256', $submittedPassword))) {
     return null; // mauvais mot de passe → 404 silencieux (pas d'oracle)
 }
@@ -201,16 +201,16 @@ PHP CS Fixer — propre
 
 ---
 
-## Points clés à retenir
+## Points clés
 
 | Pattern | Règle |
 |---------|-------|
 | Consommation atomique | `UPDATE WHERE consumed=0` + vérification `rowCount()` — et non une vérification par SELECT suivie d'un UPDATE inconditionnel |
-| Entropie du token | `random_bytes(32)` minimum (256 bits) — jamais d'IDs séquentiels |
+| Entropie du token | `random_bytes(32)` minimum (256 bits) — jamais d'ID séquentiels |
 | Format du token | Regex liste blanche ancrée aux deux extrémités (`/^[0-9a-f]{64}$/`) |
-| IDOR | Les suppressions sont scopées par `token AND user_id` |
+| IDOR | Les suppressions sont limitées par `token AND user_id` |
 | Mass assignment | Token, consumed, created_at — côté serveur uniquement, jamais depuis le corps |
-| Timing du mot de passe | `hash_equals()` pour comparaison à temps constant |
+| Attaque temporelle sur le mot de passe | `hash_equals()` pour comparaison à temps constant |
 | Mauvais mot de passe | 404 pas 403 — évite de confirmer l'existence du secret |
 | Liste de métadonnées | Omettre le message de l'endpoint de liste — il n'est retourné qu'à la consommation |
 

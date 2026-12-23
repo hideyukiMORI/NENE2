@@ -8,7 +8,7 @@ Diese Anleitung beschreibt die Mindestschritte für den Betrieb einer NENE2-basi
 
 ## 1. Produktions-Docker-Image erstellen
 
-Das Entwicklungs-Image mountet das Quellverzeichnis und enthält Entwicklungswerkzeuge. Für die Produktion erstellen Sie ein eigenständiges Image mit nur den Runtime-Abhängigkeiten.
+Das Entwicklungs-Image mountet das Quellverzeichnis und enthält Entwicklungswerkzeuge. Für die Produktion erstellen Sie ein eigenständiges Image mit nur den Laufzeitabhängigkeiten.
 
 Erstellen Sie `docker/php/Dockerfile.prod`:
 
@@ -79,8 +79,8 @@ Fügen Sie niemals eine `.env`-Datei in ein Produktions-Image ein. Injizieren Si
 | `DB_PORT` | `3306` |
 | `DB_NAME` | Ihr Datenbankname |
 | `DB_USER` | Ihr Datenbankbenutzer |
-| `DB_PASSWORD` | Aus dem Secret Store — niemals hartcodieren |
-| `NENE2_MACHINE_API_KEY` | Aus dem Secret Store — niemals hartcodieren |
+| `DB_PASSWORD` | Aus dem Secret-Store — niemals hartcodieren |
+| `NENE2_MACHINE_API_KEY` | Aus dem Secret-Store — niemals hartcodieren |
 
 ### Beispiel: Docker Compose mit Secrets-Datei
 
@@ -176,7 +176,7 @@ Caddy stellt TLS-Zertifikate automatisch über Let's Encrypt bereit.
 > 1. Implementieren Sie `TokenVerifierInterface` und `TokenIssuerInterface` mit einer
 >    produktionstauglichen Bibliothek wie [`firebase/php-jwt`](https://github.com/firebase/php-jwt)
 >    oder [`lcobucci/jwt`](https://github.com/lcobucci/jwt).
-> 2. Verwenden Sie asymmetrische Schlüssel (RS256 oder ES256), damit die API Token verifizieren
+> 2. Verwenden Sie asymmetrische Schlüssel (RS256 oder ES256), damit die API Tokens verifizieren
 >    kann, ohne den Signaturschlüssel zu besitzen.
 > 3. Halten Sie `NENE2_LOCAL_JWT_SECRET` aus Ihrer Produktionsumgebung heraus — die Variable gehört nur in
 >    `.env`-Dateien für die Entwicklung.
@@ -191,9 +191,9 @@ Prüfen Sie, bevor Sie Traffic annehmen:
 
 - [ ] `APP_ENV=production` — deaktiviert Entwicklungs-Fehlerdetails
 - [ ] `APP_DEBUG=false` — unterdrückt Stack-Traces in HTTP-Antworten
-- [ ] Datenbank-Zugangsdaten stammen aus einem Secret Store, nicht aus einer `.env` im Image
+- [ ] Datenbank-Zugangsdaten stammen aus einem Secret-Store, nicht aus einer `.env` im Image
 - [ ] `NENE2_MACHINE_API_KEY` ist ein starker Zufallswert (≥ 32 Zeichen)
-- [ ] JWT: `LocalBearerTokenVerifier` durch eine Produktionsbibliothek ersetzt (siehe §4 oben)
+- [ ] JWT: `LocalBearerTokenVerifier` durch eine Produktionsbibliothek ersetzt (siehe 4 oben)
 - [ ] `NENE2_LOCAL_JWT_SECRET` ist in Produktion **nicht** gesetzt
 - [ ] Container-Port nur an Loopback (`127.0.0.1:8080`) oder ein privates Netzwerk gebunden, nicht an `0.0.0.0`
 - [ ] TLS am Reverse-Proxy terminiert
@@ -208,7 +208,7 @@ Prüfen Sie, bevor Sie Traffic annehmen:
 # Health Check
 curl -fsS https://api.example.com/health
 
-# Smoke-Check für Machine-Clients
+# Smoke-Check für Maschinen-Clients
 curl -fsS -H 'X-NENE2-API-Key: <key>' https://api.example.com/machine/health
 ```
 
@@ -230,7 +230,7 @@ https://nene2.dev/problems/validation-failed
 
 `nene2.dev` ist die registrierte Domain des NENE2-Frameworks. Die eingebauten Fehlertyp-Seiten sind dort ohne weiteres Zutun erreichbar — für die Standardfehlertypen ist keine Konfiguration erforderlich.
 
-Wenn Ihr Projekt **eigene Problemtypen** definiert (z.B. `payment-failed`) und diese URIs unter Ihrer eigenen Domain auflösen sollen, setzen Sie `PROBLEM_DETAILS_BASE_URL` in `.env`:
+Wenn Ihr Projekt **eigene Problemtypen** definiert (z. B. `payment-failed`) und diese URIs unter Ihrer eigenen Domain auflösen sollen, setzen Sie `PROBLEM_DETAILS_BASE_URL` in `.env`:
 
 ```ini
 PROBLEM_DETAILS_BASE_URL=https://problems.example.com/
@@ -240,9 +240,9 @@ Die `type`-URI sollte stabil sein. Wird sie nach dem Start geändert, funktionie
 
 ---
 
-## Weiterführende Dokumentation
+## Verwandte Themen
 
 - [Tutorial: Ihre erste API](../tutorial/first-api.md)
-- [HOWTO: Datenbankendpunkt hinzufügen](add-database-endpoint.md)
+- [How-to: Datenbankendpunkt hinzufügen](add-database-endpoint.md)
 - [Entwicklung: Einrichtungsanleitung](../development/setup.md)
 - [Erklärung: Warum Problem Details?](../explanation/why-problem-details.md)

@@ -8,7 +8,7 @@ Ce guide présente un panier d'achat avec état, propre à chaque utilisateur : 
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -211,7 +211,7 @@ Les vérifications de type (`is_int`) rejettent les quantités de type flottant 
 
 ---
 
-## Exemples de réponses
+## Exemples de réponse
 
 **GET /cart** :
 ```json

@@ -1,10 +1,10 @@
 # How-to : Gestion du cycle de vie des tokens API
 
-> **Référence FT** : FT272 (`NENE2-FT/tokenlog`) — Cycle de vie des tokens API : stockage du hash SHA-256 (le texte brut n'est jamais persisté), enum de portée (read/write/admin) avec contrainte CHECK en DB, garde IDOR (actorId doit correspondre à userId), révocation douce via revoked_at, l'endpoint verify retourne valid/user_id/scope, 29 tests / 70 assertions PASS.
+> **Référence FT** : FT272 (`NENE2-FT/tokenlog`) — Cycle de vie des tokens API : stockage du hash SHA-256 (le texte brut n'est jamais persisté), enum de scope (read/write/admin) avec contrainte CHECK en DB, garde IDOR (actorId doit correspondre à userId), révocation logique via revoked_at, l'endpoint verify retourne valid/user_id/scope, 29 tests / 70 assertions PASS.
 >
 > **Évaluation ATK** : ATK-01 à ATK-12 inclus à la fin de ce document.
 
-Ce guide présente un système de tokens API à portée limitée : émettre des tokens pour un utilisateur, les lister/révoquer, et vérifier un token brut au moment de l'accès. Les tokens sont stockés uniquement sous forme de hashes SHA-256 — le texte brut est retourné une fois à l'émission et jamais stocké.
+Ce guide présente un système de tokens API à scope limité : émettre des tokens pour un utilisateur, les lister/révoquer, et vérifier un token brut au moment de l'accès. Les tokens sont stockés uniquement sous forme de hashes SHA-256 — le texte brut est retourné une fois à l'émission et jamais stocké.
 
 ---
 
@@ -32,12 +32,12 @@ CREATE TABLE tokens (
 
 Choix de conception clés :
 - `token_hash UNIQUE` — empêche l'émission accidentelle de doublons ; sert aussi de clé de recherche lors de la vérification
-- `CHECK (scope IN (...))` — application de l'enum de portée au niveau DB
-- `revoked_at TEXT` — révocation douce ; `NULL` signifie actif, non-NULL signifie révoqué
+- `CHECK (scope IN (...))` — application de l'enum de scope au niveau DB
+- `revoked_at TEXT` — révocation logique ; `NULL` signifie actif, non-NULL signifie révoqué
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode   | Chemin                              | Description                                |
 |-----------|-------------------------------------|--------------------------------------------|
@@ -93,7 +93,7 @@ public function verifyToken(string $rawToken): ?array
 
 ---
 
-## Application de la portée
+## Application du scope
 
 `TokenScope` est un backed enum PHP ; `tryFrom()` rejette les valeurs inconnues avant tout accès à la DB :
 
@@ -116,7 +116,7 @@ La contrainte `CHECK` en DB fournit une deuxième couche de contrôle.
 
 ---
 
-## Garde IDOR
+## Prévention IDOR
 
 L'émission, le listage et la révocation de tokens exigent que l'acteur soit le propriétaire :
 
@@ -140,7 +140,7 @@ if ($token['user_id'] !== $userId) {
 
 ## Révocation
 
-La révocation douce définit `revoked_at` ; l'UPDATE s'applique uniquement si `revoked_at IS NULL` :
+La révocation logique définit `revoked_at` ; l'UPDATE s'applique uniquement si `revoked_at IS NULL` :
 
 ```php
 public function revokeToken(int $tokenId, string $now): bool
@@ -193,14 +193,14 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-05 — Révocation de token cross-propriétaire (ID de token partagé) 🚫 BLOCKED
+### ATK-05 — Révocation de token inter-propriétaires (ID de token partagé) 🚫 BLOCKED
 
 **Attaque** : En tant qu'utilisateur 2, appeler `DELETE /users/2/tokens/{tokenId}` où `tokenId` appartient à l'utilisateur 1.
 **Résultat** : BLOCKED — une fois la vérification IDOR passée (actorId = userId = 2), `findTokenById` retourne le token, puis `$token['user_id'] !== $userId` → 403. La double vérification de propriété empêche la révocation du token d'un autre utilisateur.
 
 ---
 
-### ATK-06 — Injection de portée invalide 🚫 BLOCKED
+### ATK-06 — Injection de scope invalide 🚫 BLOCKED
 
 **Attaque** : POST `/users/{id}/tokens` avec `{"scope": "superadmin"}`.
 **Résultat** : BLOCKED — `TokenScope::tryFrom('superadmin')` retourne `null` → 422. La contrainte CHECK en DB le bloquerait également si la couche applicative le laissait passer d'une façon ou d'une autre.
@@ -242,10 +242,10 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-12 — Élévation de portée dans la réponse verify 🚫 BLOCKED
+### ATK-12 — Élévation de scope dans la réponse verify 🚫 BLOCKED
 
-**Attaque** : Après avoir obtenu un token de portée `read`, essayer de forger `scope: write` dans la réponse verify en envoyant un corps de requête modifié.
-**Résultat** : BLOCKED — `/tokens/verify` n'accepte qu'une chaîne de token brut ; la portée est lue depuis la ligne DB, pas depuis un champ fourni par le client. Le client ne peut pas influencer la portée retournée.
+**Attaque** : Après avoir obtenu un token de scope `read`, essayer de forger `scope: write` dans la réponse verify en envoyant un corps de requête modifié.
+**Résultat** : BLOCKED — `/tokens/verify` n'accepte qu'une chaîne de token brut ; le scope est lu depuis la ligne DB, pas depuis un champ fourni par le client. Le client ne peut pas influencer le scope retourné.
 
 ---
 
@@ -257,17 +257,17 @@ if ($token['revoked']) {
 | ATK-02 | Devinette de token par force brute | 🚫 BLOCKED |
 | ATK-03 | IDOR : lire la liste de tokens d'un autre utilisateur | 🚫 BLOCKED |
 | ATK-04 | IDOR : révoquer les tokens d'un autre utilisateur | 🚫 BLOCKED |
-| ATK-05 | Révocation de token cross-propriétaire | 🚫 BLOCKED |
-| ATK-06 | Injection de portée invalide | 🚫 BLOCKED |
+| ATK-05 | Révocation de token inter-propriétaires | 🚫 BLOCKED |
+| ATK-06 | Injection de scope invalide | 🚫 BLOCKED |
 | ATK-07 | Extraction du texte brut depuis la DB | 🚫 BLOCKED |
 | ATK-08 | Token vide/malformé lors de la vérification | 🚫 BLOCKED |
 | ATK-09 | Émission de token pour un utilisateur inexistant | 🚫 BLOCKED |
 | ATK-10 | Condition de course de double révocation | 🚫 BLOCKED |
 | ATK-11 | UserId négatif/chaîne dans le chemin | 🚫 BLOCKED |
-| ATK-12 | Élévation de portée via le corps de la requête verify | 🚫 BLOCKED |
+| ATK-12 | Élévation de scope via le corps de la requête verify | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
-Aucun problème critique relevé. Le stockage uniquement du hash, l'application de l'enum de portée et les doubles vérifications IDOR forment une défense robuste.
+Aucun problème critique relevé. Le stockage uniquement du hash, l'application de l'enum de scope et les doubles vérifications IDOR forment une défense robuste.
 
 ---
 
@@ -277,7 +277,7 @@ Aucun problème critique relevé. Le stockage uniquement du hash, l'application 
 |---|---|
 | Stocker le token brut en DB | Une fuite de la DB en lecture expose tous les tokens ; les tokens ne peuvent pas être renouvelés sans action de l'utilisateur |
 | Utiliser MD5/SHA-1 pour le hash du token | Attaques par collision ; préférer SHA-256 ou BLAKE2 |
-| Accepter des chaînes de portée arbitraires | Sans validation `tryFrom()`, des portées `superadmin` peuvent être émises |
+| Accepter des chaînes de scope arbitraires | Sans validation `tryFrom()`, des scopes `superadmin` peuvent être émis |
 | Pas de vérification de propriété lors de la révocation | N'importe quel utilisateur authentifié peut révoquer n'importe quel token (IDOR) |
 | Suppression physique des tokens à la révocation | La piste d'audit est perdue ; impossible de détecter le rejeu d'un token révoqué |
-| Retourner 404 pour un token déjà révoqué | Rend impossible la distinction entre "non trouvé" et "déjà révoqué" ; utiliser 409 |
+| Retourner 404 pour un token déjà révoqué | Rend impossible la distinction entre « non trouvé » et « déjà révoqué » ; utiliser 409 |

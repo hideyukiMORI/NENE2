@@ -1,4 +1,4 @@
-# Comment passer un état scopé par requête entre les middlewares et les handlers
+# Comment passer un état propre à la requête entre les middlewares et les handlers
 
 Certains middlewares extraient une valeur de la requête entrante — un ID de tenant, un claim JWT décodé, un contexte de trace — et les handlers de routes ont besoin de cette valeur en aval. Ce guide présente le pattern recommandé, fondé sur `RequestScopedHolder`.
 

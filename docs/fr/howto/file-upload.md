@@ -6,7 +6,7 @@ NENE2 est un framework JSON-first. Il n'intègre pas d'analyse de multipart/form
 
 L'encodage base64 augmente la taille du payload d'environ 33 %. Un fichier de 2 Mio devient ~2,7 Mio de caractères base64, sans compter le surcoût de l'enveloppe JSON.
 
-La valeur par défaut de `requestMaxBodyBytes` de NENE2 est **1 Mio**. Cela signifie que les fichiers plus grands que ~750 Ko seront rejetés avec `413 Request Entity Too Large` avant que votre gestionnaire de route soit appelé.
+La valeur par défaut de `requestMaxBodyBytes` de NENE2 est **1 Mio**. Cela signifie que les fichiers plus grands que ~750 Ko seront rejetés avec `413 Request Entity Too Large` avant que votre handler de route soit appelé.
 
 **Toujours définir `requestMaxBodyBytes` à au moins 1,4× votre limite de taille de fichier prévue :**
 
@@ -143,7 +143,7 @@ final class FileValidator
 }
 ```
 
-L'intégrer au gestionnaire de route :
+L'intégrer au handler de route :
 
 ```php
 $body     = JsonRequestBodyParser::parse($request);

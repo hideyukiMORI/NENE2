@@ -85,7 +85,7 @@ $this->executor->execute('UPDATE ... SET version = version + 1 ...', [$id, $expe
 
 La vérification `WHERE version = $expectedVersion` est le garde-fou ; `version = version + 1` garantit que la nouvelle valeur est exactement supérieure de 1 à la version qui a passé cette vérification.
 
-## Intégration dans le Controller
+## Intégration dans le contrôleur
 
 Le client doit lire la `version` courante et la renvoyer à chaque mise à jour :
 
@@ -136,7 +136,7 @@ PATCH /articles/1         → 200 { id: 1, version: 3, ... }
 
 Inclure `current_version` dans la réponse 409 permet au client de réessayer sans GET supplémentaire.
 
-## Payload de réponse
+## Forme de la réponse
 
 Incluez `version` dans chaque réponse pour que les clients aient toujours la dernière valeur :
 
@@ -161,17 +161,17 @@ private function serialize(Article $article): array
 | Mécanisme | `WHERE version = ?` + vérification du cas 0 ligne | `SELECT ... FOR UPDATE` |
 | Blocage en lecture | Aucun | Bloque les autres lectures verrouillantes et les écritures |
 | Taux de conflit adapté | Faible (la plupart des mises à jour réussissent) | Élevé (la contention est acceptable) |
-| Coût de réessai | Le client réessaie en cas de 409 | Attend la libération du verrou |
+| Coût de nouvelle tentative | Le client réessaie en cas de 409 | Attend la libération du verrou |
 | Support SQLite | ✅ | ❌ (non supporté) |
-| Idéal pour | Conflits rares, réessais pilotés par l'interface utilisateur | Haute contention, opérations qui doivent impérativement réussir |
+| Idéal pour | Conflits rares, nouvelles tentatives pilotées par l'interface utilisateur | Haute contention, opérations qui doivent impérativement réussir |
 
 ## Liste de contrôle de revue de code
 
 - [ ] UPDATE inclut `AND version = ?` dans la clause WHERE
 - [ ] La valeur de retour de `execute()` (lignes affectées) est vérifiée — 0 signifie conflit ou non trouvé
-- [ ] Le traitement du cas 0 ligne distingue "non trouvé" de "conflit de version" (`findById` supplémentaire sur le chemin de conflit)
+- [ ] Le traitement du cas 0 ligne distingue « non trouvé » de « conflit de version » (`findById` supplémentaire sur le chemin de conflit)
 - [ ] `version = version + 1` est calculé en SQL, pas dans le code PHP applicatif
 - [ ] Chaque payload de réponse inclut `version` pour que le client ait toujours la dernière valeur
 - [ ] La réponse 409 inclut `current_version` pour que le client puisse réessayer sans GET supplémentaire
 - [ ] `version` dans le corps de la requête est validé comme `int`, pas `string` (vérification `is_int()`)
-- [ ] Les tests couvrent : mise à jour réussie, mises à jour successives, conflit concurrent, réessai après conflit, 404, version manquante
+- [ ] Les tests couvrent : mise à jour réussie, mises à jour successives, conflit concurrent, nouvelle tentative après conflit, 404, version manquante

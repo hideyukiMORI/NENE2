@@ -19,7 +19,7 @@ CREATE TABLE inbound_events (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -105,5 +105,5 @@ Sans `MYSQL_HOST`, les tests MySQL sont automatiquement ignorés (`markTestSkipp
 ## Notes de sécurité
 
 - `hash_equals()` empêche les attaques temporelles lors de la comparaison de signatures.
-- Le corps JSON brut est stocké tel quel ; ne pas le parser avant la vérification de la signature.
+- Le corps JSON brut est stocké tel quel ; ne pas l'analyser avant la vérification de la signature.
 - Le même `event_id` provenant de deux sources différentes crée des enregistrements séparés — la contrainte UNIQUE porte sur `(source_id, event_id)`, et pas seulement sur `event_id`.

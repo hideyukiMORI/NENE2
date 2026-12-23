@@ -1,8 +1,8 @@
 # How-to : Raccourcisseur d'URL avec prévention SSRF
 
-> **Référence FT** : FT337 (`NENE2-FT/shortlog`) — Raccourcisseur d'URL avec blocage SSRF (IPs privées, loopback, link-local, schémas dangereux), validation de slug, prévention d'assignation de masse, validation de date ISO 8601, parsing de limite sécurisé contre ReDoS, 50+ tests PASS.
+> **Référence FT** : FT337 (`NENE2-FT/shortlog`) — Raccourcisseur d'URL avec blocage SSRF (IP privées, loopback, link-local, schémas dangereux), validation de slug, prévention du mass assignment, validation de date ISO 8601, analyse de la limite protégée contre les ReDoS, 50+ tests PASS.
 
-Ce guide montre comment construire un raccourcisseur d'URL qui accepte uniquement les URLs publiques sûres, valide les slugs, empêche l'assignation de masse et protège contre le Server-Side Request Forgery (SSRF).
+Ce guide montre comment construire un raccourcisseur d'URL qui accepte uniquement les URL publiques sûres, valide les slugs, empêche le mass assignment et protège contre le Server-Side Request Forgery (SSRF).
 
 ## Schéma
 
@@ -49,7 +49,7 @@ X-User-Id: 1
 }
 ```
 
-`slug` est optionnel — auto-généré (`[a-z0-9_-]+`) si omis.
+`slug` est facultatif — auto-généré (`[a-z0-9_-]+`) si omis.
 
 ### Authentification manquante
 
@@ -96,7 +96,7 @@ POST /links  {"original_url": "https://..."+"x".repeat(2030)}  → 422  // trop 
 
 ## Prévention SSRF
 
-Bloquer les URLs qui amèneraient le serveur à appeler l'infrastructure interne :
+Bloquer les URL qui amèneraient le serveur à appeler l'infrastructure interne :
 
 ### Schémas bloqués
 
@@ -130,7 +130,7 @@ POST /links  {"original_url": "https://8.8.8.8/"}            → 201  ✅
 
 ### Noms d'hôte qui se résolvent en IP privées
 
-Les noms d'hôtes qui se résolvent en IPs privées sont également bloqués :
+Les noms d'hôtes qui se résolvent en IP privées sont également bloqués :
 
 ```php
 // "private.internal" se résout en 10.0.0.1 → bloqué
@@ -183,7 +183,7 @@ public function validate(string $url): bool
 }
 ```
 
-## Prévention d'assignation de masse
+## Prévention de mass assignment
 
 ```php
 // L'attaquant essaie de définir click_count ou created_at

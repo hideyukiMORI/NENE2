@@ -4,7 +4,7 @@ This guide shows how to connect a local MCP client to the NENE2 stdio MCP server
 
 It is for local development only. Do not reuse this configuration for production MCP deployment.
 
-## Preconditions
+## Prerequisites
 
 Build the PHP image and start the local API:
 
@@ -143,7 +143,7 @@ Local MCP clients must not:
 - add write, admin, or destructive tools without a focused design and Issue
 - commit user-specific MCP client configuration
 
-## Related Work
+## Related
 
 - Local MCP server guidance: `docs/integrations/local-mcp-server.md`
 - MCP tool policy: `docs/integrations/mcp-tools.md`

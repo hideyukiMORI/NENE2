@@ -1,10 +1,10 @@
-# How-to: File Upload Metadata API (VULN-A–L)
+# How-to: Datei-Upload-Metadaten-API (VULN-A bis VULN-L)
 
 Diese Anleitung zeigt, wie sich Metadaten von Datei-Uploads sicher verwalten lassen, und behandelt ausgewählte Punkte der Checkliste VULN-A bis VULN-L.
 
-## Muster-Übersicht
+## Übersicht
 
-Dateien werden von dieser API nicht gespeichert — nur ihre Metadaten (Dateiname, MIME-Typ, Größe) werden erfasst. Der eigentliche Dateitransfer erfolgt separat (z. B. direkt zu S3). Dies ist ein gängiges Muster zur Nachverfolgung von Upload-Historien und zur Durchsetzung von Constraints.
+Dateien werden von dieser API nicht gespeichert — nur ihre Metadaten (Dateiname, MIME-Typ, Größe) werden erfasst. Der eigentliche Dateitransfer erfolgt separat (z. B. direkt zu S3). Dies ist ein gängiges Muster zur Nachverfolgung von Upload-Verläufen und zur Durchsetzung von Constraints.
 
 ## Schema
 
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS uploads (
 
 Alle Abfragen verwenden PDO Prepared Statements. Von Benutzern eingereichte Dateinamen und MIME-Typen werden niemals in SQL-Strings interpoliert.
 
-## VULN-B: Mass Assignment + MIME-Allowlist
+## VULN-B: Mass-Assignment + MIME-Allowlist
 
 Nur eine explizite Allowlist von MIME-Typen wird akzeptiert:
 
@@ -47,7 +47,7 @@ if (!$isAdmin && (int) $upload['user_id'] !== $uid) {
 }
 ```
 
-## VULN-D: Admin Fail-Closed
+## VULN-D: Admin fail-closed
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -59,7 +59,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-## VULN-F: Path Traversal
+## VULN-F: Path-Traversal
 
 Verzeichnis-Trennzeichen und `..` werden in Dateinamen abgelehnt:
 
@@ -91,7 +91,7 @@ Die Größe 0 und negative Größen werden abgelehnt.
 - `size_bytes` muss `is_int()` bestehen — String `"1024"` und Float `100.5` werden abgelehnt.
 - `is_public` muss `is_bool()` bestehen — String `"true"` und Integer `1` werden abgelehnt.
 
-## Validierungs-Zusammenfassung
+## Validierungsregeln
 
 | Feld | Regel |
 |------|-------|
@@ -101,7 +101,7 @@ Die Größe 0 und negative Größen werden abgelehnt.
 | `size_bytes` | Integer 1–104.857.600 (100 MiB) |
 | `is_public` | Nur Boolean |
 
-## Routen
+## Endpunkte
 
 ```
 POST   /uploads              Upload-Metadaten registrieren (X-User-Id erforderlich)
@@ -110,7 +110,7 @@ DELETE /uploads/{id}         Eintrag löschen (Eigentümer oder Admin)
 GET    /users/{userId}/uploads  Uploads eines Benutzers auflisten (Eigentümer oder Admin)
 ```
 
-## Siehe auch
+## Verwandte Themen
 
 - FT210-Quelle: `../NENE2-FT/uploadlog/`
 - Verwandt: `docs/howto/wish-list-api.md` (FT207, enthält ebenfalls eine Schwachstellenbewertung)

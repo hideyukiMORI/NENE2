@@ -7,7 +7,7 @@ Ce guide présente une API REST de suivi des habitudes avec calcul de la série 
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode  | Chemin                        | Description                                   |
 |----------|-------------------------------|-----------------------------------------------|
@@ -27,7 +27,7 @@ Ce guide présente une API REST de suivi des habitudes avec calcul de la série 
 // POST /habits
 $body = [
     'name'        => 'Morning Run',        // obligatoire, chaîne non vide
-    'description' => 'Run 5 km',           // optionnel
+    'description' => 'Run 5 km',           // facultatif
     'frequency'   => 'daily',              // 'daily' | 'weekly' | 'monthly'
 ];
 ```
@@ -177,11 +177,11 @@ CREATE TABLE completions (
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT224)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT224)
 
 Chaque constat ci-dessous documente un vecteur d'attaque, le résultat observé et le verdict : **BLOCKED** (sécurisé), **EXPOSED** (vulnérabilité réelle), **PARTIALLY EXPOSED** (certains cas non gérés) ou **ACCEPTED BY DESIGN** (compromis intentionnel et documenté).
 
-### ATK-01 — Pas d'authentification sur les endpoints
+### ATK-01 — Aucune authentification sur les endpoints
 
 **Attaque** : Créer, lire ou supprimer des habitudes sans aucun identifiant.
 
@@ -252,7 +252,7 @@ if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
 
 ---
 
-### ATK-05 — IDs de chemin non numériques
+### ATK-05 — ID de chemin non numériques
 
 **Attaque** : Envoyer des valeurs non numériques ou négatives comme `{id}`.
 
@@ -265,7 +265,7 @@ GET  /habits/1.5
 
 **Observé** : Toutes retournent `404 Not Found`. `(int) "abc"` = `0`, `(int) "-1"` = `-1`, `(int) "1.5"` = `1`. Aucune habitude n'existe avec l'ID 0 ou -1, donc `findById()` retourne `null` ; `/habits/1.5` ne retourne 404 que lorsque l'habitude 1 n'existe pas.
 
-**Verdict** : **BLOCKED** en pratique (aucune habitude avec un ID ≤ 0 n'existe). Cependant, `(int) "9abc"` = `9` — si une habitude avec l'ID 9 existe, elle sera retournée. Utiliser `ctype_digit()` pour une validation stricte des IDs de chemin quand la différence compte.
+**Verdict** : **BLOCKED** en pratique (aucune habitude avec un ID ≤ 0 n'existe). Cependant, `(int) "9abc"` = `9` — si une habitude avec l'ID 9 existe, elle sera retournée. Utiliser `ctype_digit()` pour une validation stricte des ID de chemin quand la différence compte.
 
 ---
 

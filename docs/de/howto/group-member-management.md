@@ -76,7 +76,7 @@ private function resolveActorId(ServerRequestInterface $request): int
 }
 ```
 
-Bei nicht-numerischen Headern gibt die Methode 0 zurück (ungültig). Jede privilegierte Operation validiert den Actor gegen die DB, bevor sie fortfährt.
+Bei nicht numerischen Headern gibt die Methode 0 zurück (ungültig). Jede privilegierte Operation validiert den Actor gegen die DB, bevor sie fortfährt.
 
 ## Mitgliedschaftsprüfung vor jeder Operation
 
@@ -165,21 +165,21 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 
 ---
 
-### V-03 — Privilegienerweiterung: Reguläres Mitglied fügt ein anderes Mitglied hinzu ✅ SAFE
+### V-03 — Rechteausweitung: Reguläres Mitglied fügt ein anderes Mitglied hinzu ✅ SAFE
 
 **Risiko**: Reguläres Mitglied (`role = 'member'`) versucht, einen neuen Benutzer hinzuzufügen.
 **Befund**: SAFE — `canManageMembers()` gibt false für `Member` zurück → 403.
 
 ---
 
-### V-04 — Privilegienerweiterung: Admin befördert jemanden zum Owner ✅ SAFE
+### V-04 — Rechteausweitung: Admin befördert jemanden zum Owner ✅ SAFE
 
 **Risiko**: Admin versucht, `role = 'owner'` über die add-member- oder change-role-Endpunkte zuzuweisen.
 **Befund**: SAFE — keiner der beiden Endpunkte akzeptiert `MemberRole::Owner` als zuweisbare Rolle → 422.
 
 ---
 
-### V-05 — Privilegienerweiterung: Mitglied befördert sich selbst ✅ SAFE
+### V-05 — Rechteausweitung: Mitglied befördert sich selbst ✅ SAFE
 
 **Risiko**: Reguläres Mitglied ruft `PUT /groups/{id}/members/{self}/role` auf.
 **Befund**: SAFE — `canChangeRoles()` gibt false für `Member` und `Admin` zurück → 403.
@@ -200,17 +200,17 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 
 ---
 
-### V-08 — Nicht-numerische X-User-Id ✅ SAFE
+### V-08 — Nicht numerische X-User-Id ✅ SAFE
 
 **Risiko**: Header `X-User-Id: admin` umgeht die numerische Actor-Validierung.
-**Befund**: SAFE — `is_numeric($header)` gibt false für nicht-numerische Strings zurück → gibt 0 zurück → abgelehnt.
+**Befund**: SAFE — `is_numeric($header)` gibt false für nicht numerische Strings zurück → gibt 0 zurück → abgelehnt.
 
 ---
 
 ### V-09 — SQL-Injection im Gruppennamen ✅ SAFE
 
 **Risiko**: Gruppenname `'; DROP TABLE user_groups; --` löscht Daten.
-**Befund**: SAFE — alle Abfragen verwenden parametrisierte Statements. Injection-String wird wörtlich als Gruppenname gespeichert, ohne ausgeführt zu werden.
+**Befund**: SAFE — alle Abfragen verwenden parametrisierte Anweisungen. Injection-String wird wörtlich als Gruppenname gespeichert, ohne ausgeführt zu werden.
 
 ---
 
@@ -241,25 +241,25 @@ Nur der Owner kann Mitglieder befördern/degradieren. Die `owner`-Rolle kann nic
 |----|---------------|--------|
 | V-01 | IDOR: Nicht-Mitglied liest Mitgliederliste | ✅ SAFE |
 | V-02 | IDOR: Nicht-Mitglied fügt Mitglied hinzu | ✅ SAFE |
-| V-03 | Privilegienerweiterung: Mitglied fügt Mitglied hinzu | ✅ SAFE |
-| V-04 | Privilegienerweiterung: Admin → Owner | ✅ SAFE |
-| V-05 | Privilegienerweiterung: Mitglied befördert sich | ✅ SAFE |
+| V-03 | Rechteausweitung: Mitglied fügt Mitglied hinzu | ✅ SAFE |
+| V-04 | Rechteausweitung: Admin → Owner | ✅ SAFE |
+| V-05 | Rechteausweitung: Mitglied befördert sich | ✅ SAFE |
 | V-06 | Owner-Entfernung | ✅ SAFE |
 | V-07 | Fehlende X-User-Id bei Erstellung | ✅ SAFE |
-| V-08 | Nicht-numerische X-User-Id | ✅ SAFE |
+| V-08 | Nicht numerische X-User-Id | ✅ SAFE |
 | V-09 | SQL-Injection im Gruppennamen | ✅ SAFE |
 | V-10 | Cross-Group-IDOR (Owner einer anderen Gruppe) | ✅ SAFE |
 | V-11 | Negative Gruppen-ID | ✅ SAFE |
-| V-12 | Privilegienerweiterung: Admin ändert Rollen | ✅ SAFE |
+| V-12 | Rechteausweitung: Admin ändert Rollen | ✅ SAFE |
 
 **12 SAFE, 0 EXPOSED**
-Mitgliedschaftsprüfung vor jeder Operation, `canManageMembers()`/`canChangeRoles()`-Rollenhierarchie und der Guard gegen das Entfernen des Owners verhindern alle Privilegienerweiterungs- und IDOR-Vektoren.
+Mitgliedschaftsprüfung vor jeder Operation, `canManageMembers()`/`canChangeRoles()`-Rollenhierarchie und der Guard gegen das Entfernen des Owners verhindern alle Rechteausweitungs- und IDOR-Vektoren.
 
 ---
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Keine Mitgliedschaftsprüfung vor dem Auflisten von Mitgliedern | Nicht-Mitglieder enumerieren alle Gruppenbenutzer (IDOR) |
 | `owner`-Rollenzuweisung über add-member erlauben | Jeder Admin kann still die Eigentümerschaft übernehmen |

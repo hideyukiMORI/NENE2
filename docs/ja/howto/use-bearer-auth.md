@@ -31,10 +31,10 @@ $app = (new RuntimeApplicationFactory(
 `BearerTokenMiddleware` は 4 つのパスマッチングモードをサポートします（最初にマッチしたものが適用されます）:
 
 ```php
-// 1. 特定のパスのみ保護する（allowlist）
+// 1. 特定のパスのみ保護する（許可リスト）
 new BearerTokenMiddleware($problems, $verifier, protectedPaths: ['/me', '/entries']);
 
-// 2. プレフィックスで始まるパスを保護する（プレフィックス allowlist）
+// 2. プレフィックスで始まるパスを保護する（プレフィックス許可リスト）
 new BearerTokenMiddleware($problems, $verifier, protectedPathPrefixes: ['/api/', '/me/']);
 
 // 3. リスト以外のすべてを保護する（blocklist — よく使われるパターン）
@@ -54,7 +54,7 @@ $claims  = $request->getAttribute('nene2.auth.claims') ?? [];
 $ownerId = (string) ($claims['sub'] ?? '');
 ```
 
-クレデンシャルタイプは別途保存されます:
+認証情報タイプは別途保存されます:
 
 ```php
 $credType = $request->getAttribute('nene2.auth.credential_type'); // 'bearer'
@@ -96,7 +96,7 @@ Content-Type: application/problem+json
 | アルゴリズム置換（`alg:none`） | `HS256` のみ受け入れる |
 | 期限切れトークン | `exp` クレームを確認 |
 | まだ有効になっていないトークン | `nbf` クレームを確認                                            |
-| ペイロード改ざん | 署名がヘッダー + ペイロードをカバー; 改ざんで署名が無効化される |
+| ペイロード改ざん | 署名がヘッダー + ペイロードをカバー。改ざんで署名が無効化される |
 
 > `LocalBearerTokenVerifier` はローカル開発とテスト向けに設計されています。本番環境では、キーローテーションと非対称アルゴリズムをサポートする、ライブラリベースの `TokenVerifierInterface` 実装（例: firebase/php-jwt）を注入してください。
 

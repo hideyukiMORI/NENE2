@@ -1,8 +1,8 @@
-# How-to: Game Score & Leaderboard API
+# How-to: API für Spiel-Punktzahlen & Bestenlisten
 
-> **FT-Referenz**: FT259 (`NENE2-FT/scorelog`) — Einreichen von Game-Scores mit Bulk-Insert (max. 100, Alles-oder-nichts), Leaderboard pro Spieler mit `best_score`-Aggregation und `play_count`, Prävention negativer Punktzahlen, Paginierung, 20 Tests PASS.
+> **FT-Referenz**: FT259 (`NENE2-FT/scorelog`) — Einreichen von Spiel-Punktzahlen mit Bulk-Insert (max. 100, Alles-oder-nichts), Bestenliste pro Spieler mit `best_score`-Aggregation und `play_count`, Prävention negativer Punktzahlen, Paginierung, 20 Tests PASS.
 
-Diese Anleitung zeigt, wie ein System zur Punkteerfassung für Spiele aufgebaut wird: einzelne Punktzahlen aufzeichnen, Ergebnisse per Bulk-Import übernehmen und Leaderboards mit Rangfolge pro Spiel berechnen.
+Diese Anleitung zeigt, wie ein System zur Punkteerfassung für Spiele aufgebaut wird: einzelne Punktzahlen aufzeichnen, Ergebnisse per Bulk-Import übernehmen und Bestenlisten mit Rangfolge pro Spiel berechnen.
 
 ## Schema
 
@@ -21,7 +21,7 @@ CREATE INDEX idx_scores_player    ON scores (player);
 CREATE INDEX idx_scores_played_at ON scores (played_at);
 ```
 
-`CHECK(score >= 0)` verhindert negative Punktzahlen auf DB-Ebene. Indizes auf `game` und `player` unterstützen gefilterte Listen- und Leaderboard-Abfragen.
+`CHECK(score >= 0)` verhindert negative Punktzahlen auf DB-Ebene. Indizes auf `game` und `player` unterstützen gefilterte Listen- und Bestenlisten-Abfragen.
 
 ## Endpunkte
 
@@ -30,7 +30,7 @@ CREATE INDEX idx_scores_played_at ON scores (played_at);
 | `POST` | `/scores` | Eine einzelne Punktzahl einreichen |
 | `POST` | `/scores/bulk` | Bis zu 100 Punktzahlen gesammelt einreichen |
 | `GET` | `/scores` | Punktzahlen auflisten (Filter + Paginierung) |
-| `GET` | `/scores/leaderboard` | Leaderboard pro Spieler für ein Spiel |
+| `GET` | `/scores/leaderboard` | Bestenliste pro Spieler für ein Spiel |
 | `GET` | `/scores/{id}` | Einzelne Punktzahl abrufen |
 | `DELETE` | `/scores/{id}` | Punktzahl löschen |
 
@@ -134,7 +134,7 @@ POST /scores/bulk
 
 // Über 100 Einträge
 POST /scores/bulk  {"scores": [...101 Einträge...]}
-→ 422  // max 100 Einträge pro Bulk-Request
+→ 422  // max 100 Einträge pro Bulk-Anfrage
 ```
 
 **Alles-oder-nichts**: Alle Einträge validieren, bevor auch nur einer eingefügt wird. Eine DB-Transaktion verwenden, um Atomarität sicherzustellen.
@@ -165,7 +165,7 @@ public function bulkSubmit(array $entries): array
 }
 ```
 
-## Leaderboard
+## Bestenliste
 
 ```php
 GET /scores/leaderboard?game=tetris
@@ -197,7 +197,7 @@ GET /scores/leaderboard          // fehlendes game
 → 422
 ```
 
-### Leaderboard-SQL
+### Bestenlisten-SQL
 
 ```sql
 SELECT
@@ -218,11 +218,11 @@ LIMIT ?
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Negative Punktzahlen nur auf Anwendungsebene verhindern | `CHECK(score >= 0)`-DB-Constraint ist die letzte Absicherung; Anwendungsvalidierung kann umgangen werden |
 | Bulk-Einträge einzeln ohne Transaktion einfügen | Ein Teilfehler hinterlässt einen Teil des Batches in der DB; unmöglich zu unterscheiden, was committet wurde und was nicht |
 | Bulk-Einträge innerhalb der Insert-Schleife validieren | Erste N Einträge werden eingefügt, bevor die Validierung fehlschlägt; Teildaten in DB |
-| `score = MAX(score)` ohne GROUP BY verwenden | Aggregiert die gesamte Tabelle ohne Spieler-Gruppierung; falsches Leaderboard-Ergebnis |
-| Alle Spieler im Leaderboard ohne LIMIT zurückgeben | Full-Table-Scan und Sortierung ohne Begrenzung; DoS-Risiko bei großen Score-Tabellen |
-| `best_score` durch Abrufen aller Scores in PHP berechnen | O(N) pro Spieler; SQL `MAX()`-Aggregation verwenden |
+| `score = MAX(score)` ohne GROUP BY verwenden | Aggregiert die gesamte Tabelle ohne Spieler-Gruppierung; falsches Bestenlisten-Ergebnis |
+| Alle Spieler in der Bestenliste ohne LIMIT zurückgeben | Full-Table-Scan und Sortierung ohne Begrenzung; DoS-Risiko bei großen Punktzahl-Tabellen |
+| `best_score` durch Abrufen aller Punktzahlen in PHP berechnen | O(N) pro Spieler; SQL `MAX()`-Aggregation verwenden |

@@ -1,16 +1,16 @@
 # How-to: SQL-Injection-Abwehr
 
 > **FT-Referenz**: FT264 (`NENE2-FT/injectionlog`) — SQL-Injection-Abwehr: parametrisierte Abfragen,
-> LIKE-Injection, ORDER BY-Allowlist
+> LIKE-Injection, ORDER-BY-Allowlist
 > **ATK**: FT264 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
 Diese Anleitung demonstriert die drei wichtigsten SQL-Injection-Vektoren in einer PHP-API — Wert-Injection,
-LIKE-Wildcard-Injection und ORDER BY-Spalten-Injection — sowie die korrekte Abwehr für jeden.
+LIKE-Wildcard-Injection und ORDER-BY-Spalten-Injection — sowie die korrekte Abwehr für jeden.
 Sie enthält außerdem eine vollständige Cracker-Mindset-Angriffsbewertung.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad            | Beschreibung                               |
 |-----------|-----------------|--------------------------------------------|
@@ -49,7 +49,7 @@ $rows = $db->fetchAll('SELECT * FROM products WHERE id = ?', [$id]);
 
 Der `?`-Platzhalter von PDO bindet den Wert als typisierten Parameter. Der Wert wird nie in den
 SQL-String interpoliert. Sendet ein Angreifer `id = "1; DROP TABLE products; --"`, wird
-seine gesamte Eingabe als wörtliche Zeichenkette gebunden — das SQL wird nicht geändert.
+seine gesamte Eingabe als wörtlicher String gebunden — das SQL wird nicht geändert.
 
 ### 2. LIKE-Wildcard-Injection: parametrisierte Wildcards
 
@@ -64,7 +64,7 @@ $rows = $db->fetchAll(
 );
 ```
 
-`'%' || ? || '%'` ist Standard-SQL-Zeichenketten-Konkatenation (SQLite, PostgreSQL). Der `?`-Wert
+`'%' || ? || '%'` ist Standard-SQL-String-Konkatenation (SQLite, PostgreSQL). Der `?`-Wert
 wird als Parameter gebunden — die `%`-Wildcards sind Literale im SQL-String, nicht aus Benutzereingaben.
 
 **LIKE-Metazeichen-Escape**: `%` und `_` in der Benutzereingabe `$q` werden in dieser Implementierung
@@ -75,7 +75,7 @@ $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
 $rows = $db->fetchAll("... WHERE name LIKE '%' || ? || '%' ESCAPE '\\'", [$escaped]);
 ```
 
-### 3. ORDER BY-Injection: Spalten-Allowlist
+### 3. ORDER-BY-Injection: Spalten-Allowlist
 
 ```php
 private const array ALLOWED_SORT_FIELDS = ['id', 'name', 'category', 'price'];
@@ -103,7 +103,7 @@ erscheinen. Jeder andere Wert löst eine Exception aus (400 im Controller).
 
 ---
 
-## ATK — Cracker-Mindset-Angriffstest (FT264)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT264)
 
 ### ATK-01 — Klassische SELECT-Injection via GET-Parameter
 
@@ -113,7 +113,7 @@ erscheinen. Jeder andere Wert löst eine Exception aus (400 im Controller).
 GET /products?q=' OR '1'='1
 ```
 
-**Beobachtet**: `$q` wird als `?`-Parameter in `LIKE '%' || ? || '%'` gebunden. Die gesamte Zeichenkette
+**Beobachtet**: `$q` wird als `?`-Parameter in `LIKE '%' || ? || '%'` gebunden. Der gesamte String
 `' OR '1'='1` wird als wörtlicher Textwert behandelt, nach dem gesucht wird. Es werden keine
 zusätzlichen Zeilen zurückgegeben.
 
@@ -121,7 +121,7 @@ zusätzlichen Zeilen zurückgegeben.
 
 ---
 
-### ATK-02 — DROP TABLE-Injection via Suche
+### ATK-02 — DROP-TABLE-Injection via Suche
 
 **Angriff**: Eine destruktive Anweisung einschleusen.
 
@@ -136,7 +136,7 @@ als wörtlicher Text gesucht. Die Tabelle wird nicht gelöscht.
 
 ---
 
-### ATK-03 — ORDER BY-Spalten-Injection: beliebige Spalte
+### ATK-03 — ORDER-BY-Spalten-Injection: beliebige Spalte
 
 **Angriff**: Eine nicht erkannte Sortierspalte einschleusen.
 
@@ -151,7 +151,7 @@ GET /products?sort=password
 
 ---
 
-### ATK-04 — ORDER BY-Injection: Unterabfrage-Injection
+### ATK-04 — ORDER-BY-Injection: Unterabfrage-Injection
 
 **Angriff**: Eine Unterabfrage als Sortierspalte einschleusen.
 
@@ -166,7 +166,7 @@ GET /products?sort=(SELECT%20name%20FROM%20users%20LIMIT%201)
 
 ---
 
-### ATK-05 — ORDER BY-Injection: Richtungsmanipulation
+### ATK-05 — ORDER-BY-Injection: Richtungsmanipulation
 
 **Angriff**: SQL über den Sortierrichtungsparameter einschleusen.
 
@@ -190,7 +190,7 @@ aufsteigender Reihenfolge.
 GET /products?q=' UNION SELECT id,name,email,password,'' FROM users --
 ```
 
-**Beobachtet**: Die vollständige Injection-Zeichenkette wird als LIKE-Parameterwert gebunden. Das
+**Beobachtet**: Der vollständige Injection-String wird als LIKE-Parameterwert gebunden. Das
 `UNION SELECT` wird als wörtlicher Text in den Spalten `name` und `description` gesucht. Es werden
 keine Benutzerdaten zurückgegeben.
 
@@ -223,7 +223,7 @@ GET /products?q=' AND '1'='1
 GET /products?q=' AND '1'='2
 ```
 
-**Beobachtet**: Beide Zeichenketten werden als LIKE-Parameter gebunden. Beide geben nur Produkte zurück,
+**Beobachtet**: Beide Strings werden als LIKE-Parameter gebunden. Beide geben nur Produkte zurück,
 deren Name oder Beschreibung den jeweiligen wörtlichen Text enthält (`' AND '1'='1` bei der ersten Abfrage). Keine der Abfragen ändert
 die SQL-WHERE-Logik. Beide geben dasselbe (leere) Ergebnisset zurück.
 
@@ -242,7 +242,7 @@ GET /products
 
 **Beobachtet**: Das `INSERT` verwendet parametrisiertes `?` — der Injection-Payload wird als Literaltext
 gespeichert. Die `SELECT *`- und `LIKE`-Abfragen sind ebenfalls parametrisiert. Der Payload
-wird als Zeichenkettenwert zurückgegeben, nie als SQL ausgeführt.
+wird als String-Wert zurückgegeben, nie als SQL ausgeführt.
 
 **Urteil**: **BLOCKED** — alle Lese- und Schreibpfade verwenden parametrisierte Abfragen.
 
@@ -273,11 +273,11 @@ das Verhalten als beabsichtigt dokumentieren.
 GET /products?q=widget%00extra
 ```
 
-**Beobachtet**: Die `?`-Bindung von PDO übergibt die rohe Zeichenkette einschließlich des Null-Bytes an
-SQLites parametrisierte Abfrage. SQLite behandelt das Null-Byte als Teil der Zeichenkette. `LIKE '%widget\0extra%'`
+**Beobachtet**: Die `?`-Bindung von PDO übergibt den rohen String einschließlich des Null-Bytes an
+SQLites parametrisierte Abfrage. SQLite behandelt das Null-Byte als Teil des Strings. `LIKE '%widget\0extra%'`
 trifft keine normalen Produktnamen. Es findet keine Injection statt.
 
-**Urteil**: **BLOCKED** — parametrisierte Abfragen behandeln Null-Bytes als wörtlichen Zeichenketteninhalt.
+**Urteil**: **BLOCKED** — parametrisierte Abfragen behandeln Null-Bytes als wörtlichen String-Inhalt.
 
 ---
 
@@ -325,8 +325,8 @@ Parameter gebunden (nicht interpoliert). Das eingeschleuste INSERT wird als wör
 |---|---|---|
 | Wert in WHERE | `WHERE id = {$id}` | `WHERE id = ?` mit `[$id]` |
 | LIKE-Suche | `WHERE name LIKE '%{$q}%'` | `WHERE name LIKE '%' \|\| ? \|\| '%'` |
-| ORDER BY-Spalte | `ORDER BY {$sortField}` | `in_array($sortField, ALLOWED, true)` + interpolieren |
-| ORDER BY-Richtung | `ORDER BY col {$dir}` | `$dir === 'desc' ? 'DESC' : 'ASC'` |
+| ORDER-BY-Spalte | `ORDER BY {$sortField}` | `in_array($sortField, ALLOWED, true)` + interpolieren |
+| ORDER-BY-Richtung | `ORDER BY col {$dir}` | `$dir === 'desc' ? 'DESC' : 'ASC'` |
 | Pfadparameter-ID | `WHERE id = {$id}` | `(int) $id` + parametrisiert |
 
 ---

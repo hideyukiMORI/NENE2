@@ -155,7 +155,7 @@ $throttle = new ThrottleMiddleware($problemDetails, new RedisRateLimitStorage($r
 結果: 約 2 秒で 200 リクエスト
 ```
 
-これが問題になる場合は、`RateLimitStorageInterface` の実装でスライディングウィンドウまたはトークンバケットアルゴリズムを採用してください。インターフェイスとミドルウェアはアルゴリズムに依存しません。
+これが問題になる場合は、`RateLimitStorageInterface` の実装でスライディングウィンドウまたはトークンバケットアルゴリズムを採用してください。インターフェースとミドルウェアはアルゴリズムに依存しません。
 
 ## ルートごとの制限
 
@@ -231,10 +231,10 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 
 ---
 
-### ATK-07 — 制限を超えるためのレースコンディション 🚫 BLOCKED
+### ATK-07 — 制限を超えるための競合状態 🚫 BLOCKED
 
 **攻撃**: 残りカウントが 1 の時に 61 件の並行リクエストを送信して制限を超える。
-**結果**: BLOCKED — `InMemoryRateLimitStorage` は単一プロセス内で PHP のシーケンシャルなリクエスト処理に依存しています。マルチプロセス本番デプロイメントでは、原子的なインクリメント操作（Redis の `INCR`）が必要です。ミドルウェアの設計上、並行処理への対応はストレージ実装が担う必要があります。
+**結果**: BLOCKED — `InMemoryRateLimitStorage` は単一プロセス内で PHP のシーケンシャルなリクエスト処理に依存しています。マルチプロセス本番デプロイでは、アトミックなインクリメント操作（Redis の `INCR`）が必要です。ミドルウェアの設計上、並行処理への対応はストレージ実装が担う必要があります。
 
 ---
 
@@ -269,7 +269,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 ### ATK-12 — 本番で InMemoryRateLimitStorage を使用してプロセスごとの分離を得る 🚫 BLOCKED（設計上の警告）
 
 **攻撃**: オペレーターが誤って `InMemoryRateLimitStorage` を使ったまま本番にデプロイする。各 PHP-FPM ワーカーは独自の配列を持つため、10 ワーカーでは実効的に制限が 10 倍になります。
-**結果**: BLOCKED（ドキュメントの警告により）— これは上記で文書化された既知のアンチパターンです。コードレビューチェックリストでも明示的に指摘しています。本番デプロイメントは共有ストレージ（Redis、DB など）を使用する必要があります。
+**結果**: BLOCKED（ドキュメントの警告により）— これは上記で文書化された既知のアンチパターンです。コードレビューチェックリストでも明示的に指摘しています。本番デプロイは共有ストレージ（Redis、DB など）を使用する必要があります。
 
 ---
 
@@ -283,7 +283,7 @@ async function fetchWithRetry(url: string, options: RequestInit): Promise<Respon
 | ATK-04 | ウィンドウ境界バースト | 🚫 BLOCKED（設計上の制限） |
 | ATK-05 | X-RateLimit-* リクエストヘッダーの操作 | 🚫 BLOCKED |
 | ATK-06 | 異なるパスで制限を回避 | 🚫 BLOCKED |
-| ATK-07 | 制限を超えるレースコンディション | 🚫 BLOCKED |
+| ATK-07 | 制限を超える競合状態 | 🚫 BLOCKED |
 | ATK-08 | Retry-After からシステム負荷を推測 | 🚫 BLOCKED（無関係） |
 | ATK-09 | Retry-After の欠如によるリトライループ | 🚫 BLOCKED |
 | ATK-10 | 無制限バケットのための偽 API キー | 🚫 BLOCKED（設計上） |
@@ -295,14 +295,14 @@ IP ごとの別々のバケット、デフォルトの REMOTE_ADDR キー、必�
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|
-| 本番で `InMemoryRateLimitStorage` を使用する | PHP-FPM ワーカーはメモリを共有しない; 実効制限 = 設定された制限 × ワーカー数 |
+| 本番で `InMemoryRateLimitStorage` を使用する | PHP-FPM ワーカーはメモリを共有しない。実効制限 = 設定された制限 × ワーカー数 |
 | 信頼できないクライアントの `X-Forwarded-For` をキーにする | 攻撃者が任意の IP を偽装し、レート制限を回避できる |
 | すべてのクライアントに 1 つのグローバルバケットを使用する | 1 つのクライアントが制限に達すると、他のすべてのクライアントもブロックされる |
-| レート制限の超過時に 429 ではなく 403 を返す | クライアントが「禁止」と「リクエスト過多」を区別できない; `Retry-After` が存在しない |
+| レート制限の超過時に 429 ではなく 403 を返す | クライアントが「禁止」と「リクエスト過多」を区別できない。`Retry-After` が存在しない |
 | 429 に `Retry-After` ヘッダーなし | クライアントが即座にリトライし、ウィンドウのリセット時にリクエストが殺到する（thundering herd） |
 | 機密エンドポイントに `limit` を高く設定しすぎる | limit=10000 のログインエンドポイントは事実上保護されていない |
 | ログイン/パスワードリセットエンドポイントにレート制限なし | ロックアウトやスロットルなしでブルートフォース攻撃が成功する |

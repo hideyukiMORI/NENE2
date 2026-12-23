@@ -6,8 +6,8 @@ NENE2 构建在 PSR-7、PSR-15 和 PSR-17 之上，而非自定义 HTTP 抽象�
 
 | 标准 | 定义内容 |
 |------|---------|
-| PSR-7 | `RequestInterface`、`ResponseInterface`、`StreamInterface` — HTTP 消息的结构 |
-| PSR-15 | `MiddlewareInterface`、`RequestHandlerInterface` — 中间件和处理器的组合方式 |
+| PSR-7 | `RequestInterface`、`ResponseInterface`、`StreamInterface`——HTTP 消息的结构 |
+| PSR-15 | `MiddlewareInterface`、`RequestHandlerInterface`——中间件和处理器的组合方式 |
 | PSR-17 | 创建 PSR-7 对象的工厂接口 |
 
 ## 为什么不使用自定义抽象？

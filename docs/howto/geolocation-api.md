@@ -9,7 +9,7 @@ ft: FT296
 
 # How-to: Geolocation API
 
-> **FT reference**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine distance calculation, coordinate validation (lat ±90, lng ±180), nearby search with bounding-box pre-filter, max radius clamp (20,000 km), inverted bounding-box guard, ATK-01 to ATK-12 all BLOCKED, 25 tests / 40 assertions PASS.
+> **FT reference**: FT296 (`NENE2-FT/geoloclog`) — Geolocation API: Haversine distance calculation, coordinate validation (lat ±90, lng ±180), nearby search with bounding-box pre-filter, max radius clamp (20,000 km), inverted bounding-box guard, ATK-01 through ATK-12 all BLOCKED, 25 tests / 40 assertions PASS.
 
 This guide shows how to build a place/location API with coordinate validation, proximity search (nearby), and bounding-box search.
 

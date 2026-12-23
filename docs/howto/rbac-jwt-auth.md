@@ -153,7 +153,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-## VULN Assessment — Vulnerability Diagnosis
+## Vulnerability Assessment
 
 ### V-01 — Role elevation via forged JWT claim 🛡️ SAFE
 

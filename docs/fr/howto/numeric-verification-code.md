@@ -1,10 +1,10 @@
 # How-to : Code de vérification numérique
 
-> **Pattern éprouvé par FT188 verifylog** — Code de vérification SMS/email à 6 chiffres avec protection contre le brute-force, comparaison à temps constant, et prévention du replay. ATK-01 à ATK-12 : tous Pass.
+> **Pattern éprouvé par FT188 verifylog** — Code de vérification SMS/email à 6 chiffres avec protection contre la force brute, comparaison à temps constant, et prévention du rejeu. ATK-01 à ATK-12 : tous Pass.
 
 ---
 
-## Ce que cela couvre
+## Vue d'ensemble
 
 Un flux de vérification de contact (email ou téléphone) :
 
@@ -16,9 +16,9 @@ Garanties de sécurité :
 
 | Préoccupation | Technique |
 |---|---|
-| Brute force | 3 tentatives max → 429 (verrouillé) |
+| Force brute | 3 tentatives max → 429 (verrouillé) |
 | Attaque temporelle | `hash_equals()` comparaison à temps constant |
-| Replay du code | Un code déjà vérifié retourne 410 Gone |
+| Rejeu du code | Un code déjà vérifié retourne 410 Gone |
 | Énumération d'utilisateurs | `POST /verifications` retourne toujours 202 |
 | Mass assignment | `code_hash/verified_at` définis côté serveur uniquement |
 | Injection SQL | Paramètre de chemin entier uniquement (garde `ctype_digit` + `strlen > 18`) |
@@ -46,7 +46,7 @@ CREATE TABLE verifications (
 
 ---
 
-## API
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -84,7 +84,7 @@ return ['verification' => $v, 'plainCode' => $plainCode];
 $valid = hash_equals($v->codeHash, hash('sha256', $submittedCode));
 ```
 
-**Pourquoi pas `===` :** `===` court-circuite à la première discordance — un attaquant peut mesurer les différences de timing entre "premier octet erroné" et "tous les octets erronés" pour déduire le code correct caractère par caractère. `hash_equals()` est à temps constant quel que soit l'emplacement de la discordance.
+**Pourquoi pas `===` :** `===` court-circuite à la première discordance — un attaquant peut mesurer les différences temporelles entre « premier octet erroné » et « tous les octets erronés » pour déduire le code correct caractère par caractère. `hash_equals()` est à temps constant quel que soit l'emplacement de la discordance.
 
 ---
 
@@ -96,8 +96,8 @@ public function check(int $id, string $submittedCode): string
     $v = $this->fetchById($id);
 
     if ($v === null)        return 'not_found';
-    if ($v->isVerified())   return 'already';   // ATK-11: garde contre le replay
-    if ($v->isLocked())     return 'locked';    // ATK-05: garde contre le brute force
+    if ($v->isVerified())   return 'already';   // ATK-11: garde contre le rejeu
+    if ($v->isLocked())     return 'locked';    // ATK-05: garde contre la force brute
     if ($v->isExpired())    return 'expired';
 
     // Incrémenter AVANT la vérification — prévient l'exploitation de condition de course
@@ -119,7 +119,7 @@ Incrémenter les tentatives **avant** la comparaison garantit que des requêtes 
 
 ---
 
-## Pattern central : Prévention de l'énumération d'utilisateurs
+## Pattern principal : Prévention de l'énumération d'utilisateurs
 
 ```php
 // POST /verifications — retourne TOUJOURS 202
@@ -139,7 +139,7 @@ private function handleRequest(ServerRequestInterface $request): ResponseInterfa
 }
 ```
 
-Un 404 ou 422 pour un contact inconnu révèle "ce contact n'est pas enregistré." Toujours retourner 202 pour tout contact non vide.
+Un 404 ou 422 pour un contact inconnu révèle « ce contact n'est pas enregistré. » Toujours retourner 202 pour tout contact non vide.
 
 ---
 
@@ -171,7 +171,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 | Code correct | 200 | `{verified: true}` |
 | Code erroné, tentatives restantes | 422 | `{error: "Incorrect code.", attempts_left: N}` |
 | Tentatives max atteintes | 429 | `{error: "Too many failed attempts. Request a new code."}` |
-| Déjà vérifié (replay) | 410 | `{error: "This verification has already been completed."}` |
+| Déjà vérifié (rejeu) | 410 | `{error: "This verification has already been completed."}` |
 | Expiré | 410 | `{error: "Verification has expired. Request a new code."}` |
 | Non trouvé | 404 | `{error: "Verification not found."}` |
 
@@ -185,13 +185,13 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 | 02 | IDOR — vérification avec l'ID de vérification d'un autre utilisateur | Même 404 — pas d'oracle de propriété |
 | 03 | Mass assignment (code_hash/verified_at depuis le corps) | Défini côté serveur uniquement |
 | 04 | XSS dans contact | Sortie JSON uniquement — pas de rendu HTML. Contact non retourné dans la réponse |
-| 05 | Brute force du code à 6 chiffres | 3 échecs → 429 Locked |
+| 05 | Force brute du code à 6 chiffres | 3 échecs → 429 Locked |
 | 06 | Contournement d'auth | `verified_at` défini par le serveur uniquement |
 | 07 | Confusion de type (code comme int/bool/array) | `is_string()` + `ctype_digit()` |
 | 08 | Dépassement d'entier dans `{id}` | Garde strlen > 18 |
 | 09 | Saisie de code de type ReDoS | `ctype_digit()` O(n) |
 | 10 | Attaque temporelle sur la comparaison du code | `hash_equals()` à temps constant |
-| 11 | Replay du code après succès | 410 Gone |
+| 11 | Rejeu du code après succès | 410 Gone |
 | 12 | Injection CRLF dans les en-têtes | PSR-7 rejette au niveau HTTP |
 
 ---

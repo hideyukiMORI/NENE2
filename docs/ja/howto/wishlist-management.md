@@ -1,13 +1,13 @@
 # ウィッシュリスト管理
 
 優先度・メモ付きウィッシュリストの実装ガイド。
-存在非公開パターン・冪等追加・複数パスパラメータを解説する。
+存在非公開パターン・冪等追加・複数パスパラメーターを解説します。
 
 ## 概要
 
 - ユーザーが名前付きウィッシュリストを作成（公開/非公開）
 - 各ウィッシュリストに商品を追加（`priority`: high/medium/low、任意の `note`）
-- 非公開ウィッシュリストは非オーナーに 404（存在非公開パターン）
+- 非公開ウィッシュリストは所有者以外に 404（存在非公開パターン）
 - 商品追加は冪等（既存なら 200、新規なら 201）
 - 順序なし（position 管理なし）— コンテンツコレクション（FT149）との主な違い
 
@@ -22,7 +22,7 @@
 | `POST` | `/wishlists/{id}/items` | 商品を追加（冪等） |
 | `DELETE` | `/wishlists/{id}/items/{productId}` | 商品を削除 |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE wishlists (
@@ -49,7 +49,7 @@ CREATE TABLE wishlist_items (
 );
 ```
 
-コンテンツコレクション（FT149）と異なり `position` カラムがない。
+コンテンツコレクション（FT149）と異なり `position` カラムがありません。
 `UNIQUE (wishlist_id, product_id)` は冪等追加の DB レベル防御。
 
 ## 存在非公開パターン
@@ -63,7 +63,7 @@ if (!$isOwner && !$isPublic) {
 }
 ```
 
-GET のみ 404 を返す。PUT/DELETE/POST items は 403 を返し、オーナー権限がないことを明示する。
+GET のみ 404 を返します。PUT/DELETE/POST items は 403 を返し、所有者権限がないことを明示します。
 
 ## 冪等アイテム追加
 
@@ -94,7 +94,7 @@ $priority = isset($body['priority']) && is_string($body['priority'])
 ```
 
 無効な priority 値はエラーではなく `'medium'` にフォールバックする設計。
-クライアントが前方互換性のために送信した未知の priority を安全に処理できる。
+クライアントが前方互換性のために送信した未知の priority を安全に処理できます。
 
 ## GET /wishlists/{id} レスポンス例
 
@@ -132,7 +132,7 @@ $priority = isset($body['priority']) && is_string($body['priority'])
 |---|---|---|
 | 順序 | position 管理あり | なし（追加順） |
 | アイテムメタデータ | なし | priority + note |
-| 上限 | 50件 | なし |
+| 上限 | 50 件 | なし |
 | ユースケース | 読書リスト・キュレーション | 欲しいものリスト・ギフト登録 |
 
 ## 所有権チェックパターン

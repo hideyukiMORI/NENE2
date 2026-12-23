@@ -20,14 +20,14 @@ RepositoryInterface ← opérations base de données, définies comme interface
 PdoRepository    ← les vraies requêtes SQL
 ```
 
-C'est la même séparation que dans FastAPI avec une couche service, ou dans Node.js avec un pattern repository. Le handler HTTP reste mince ; le use case contient la logique ; le repository gère la persistance.
+C'est la même séparation que dans FastAPI avec une couche service, ou dans Node.js avec un pattern repository. Le handler HTTP reste mince ; le cas d'usage contient la logique ; le repository gère la persistance.
 
 ---
 
 ## Namespace PSR-4 et emplacement des fichiers
 
 Avant de suivre l'exemple ci-dessous, vérifiez que la correspondance d'autoload est correcte. NENE2
-(comme tout package Composer) associe un **préfixe de namespace** à un **répertoire du système de
+(comme tout paquet Composer) associe un **préfixe de namespace** à un **répertoire du système de
 fichiers** via PSR-4. S'ils ne correspondent pas, PHP signale à l'exécution que la classe est
 « introuvable », alors même que le fichier existe.
 
@@ -117,7 +117,7 @@ interface ProductRepositoryInterface
 
 L'interface déclare *ce qui peut être fait*, pas *comment*. Cela vous permet de remplacer une vraie base de données par une implémentation factice en mémoire dans les tests.
 
-### 3 — Définir le use case
+### 3 — Définir le cas d'usage
 
 Créez `src/MyApp/Product/GetProductByIdUseCase.php` :
 
@@ -139,7 +139,7 @@ final readonly class GetProductByIdUseCase
 }
 ```
 
-Le use case ne sait rien de HTTP ni de SQL. Il reçoit un repository et l'appelle. Cela facilite les tests sans base de données.
+Le cas d'usage ne sait rien de HTTP ni de SQL. Il reçoit un repository et l'appelle. Cela facilite les tests sans base de données.
 
 ### 4 — Implémenter le repository avec PDO
 
@@ -201,7 +201,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $psr17 = new Psr17Factory();
 $json  = new JsonResponseFactory($psr17, $psr17);
 
-// Câbler la base de données et le use case.
+// Câbler la base de données et le cas d'usage.
 $pdo     = new PDO('mysql:host=127.0.0.1;dbname=myapp', 'user', 'password');
 $useCase = new GetProductByIdUseCase(new PdoProductRepository($pdo));
 
@@ -256,7 +256,7 @@ $app = (new RuntimeApplicationFactory(
 
 ---
 
-## Tester le use case sans base de données
+## Tester le cas d'usage sans base de données
 
 Comme `GetProductByIdUseCase` dépend de `ProductRepositoryInterface` (pas de `PdoProductRepository`), vous pouvez le tester avec une simple implémentation factice en mémoire :
 
@@ -387,7 +387,7 @@ public/
   index.php                        ← câblage + routes
 ```
 
-Chaque ressource a son propre répertoire. Gardez le handler mince et le use case centré sur une opération.
+Chaque ressource a son propre répertoire. Gardez le handler mince et le cas d'usage centré sur une opération.
 
 ---
 
@@ -396,7 +396,7 @@ Chaque ressource a son propre répertoire. Gardez le handler mince et le use cas
 `JsonResponseFactory` fournit trois méthodes. Choisissez celle qui correspond à la forme de votre
 payload — elles existent pour exprimer une intention, pas seulement pour varier la syntaxe.
 
-| Méthode | À utiliser pour | Retourne | Remarques |
+| Méthode | À utiliser pour | Retour   | Notes     |
 |---|---|---|---|
 | `create(array $data, int $status = 200)` | Objet unique / payload scalaire | `{...}` (objet JSON) | La méthode par défaut. Lève une exception si `$data` est une liste. |
 | `createList(array $items, int $status = 200)` | Payload dont la racine est un tableau | `[...]` (tableau JSON) | À utiliser pour les endpoints `GET /things` qui retournent une simple liste (sans enveloppe). |
@@ -652,7 +652,7 @@ $router->post('/me/posts/{id}/tags/{tagId}', function (ServerRequestInterface $r
 });
 ```
 
-### Remarque sur MySQL
+### Note sur MySQL
 
 MySQL ne prend pas en charge `INSERT OR IGNORE`. Utilisez `INSERT IGNORE` à la place :
 
@@ -755,7 +755,7 @@ $connection = $container->get(DatabaseConnectionFactoryInterface::class)->create
 $connection->getPdo()->exec('PRAGMA foreign_keys = ON');
 ```
 
-> **Remarque** : Si vous n'utilisez SQLite qu'en développement et que l'application des FK n'est pas
+> **Note** : Si vous n'utilisez SQLite qu'en développement et que l'application des FK n'est pas
 > critique (par exemple si votre application valide les FK au niveau du repository), vous pouvez omettre ce PRAGMA.
 > Les déclarations FK de votre schéma SQL continuent de documenter les relations prévues.
 
@@ -793,7 +793,7 @@ $id = $this->executor->lastInsertId();
 
 SQLite 3.9+ (fourni avec PHP) prend en charge l'extension FTS5 pour une recherche plein texte efficace.
 Le pattern recommandé utilise une **table de contenu** (content table) — l'index FTS double une table
-ordinaire, et des triggers les maintiennent synchronisés.
+ordinaire, et des déclencheurs les maintiennent synchronisés.
 
 ### Schéma
 
@@ -979,7 +979,7 @@ public function decrementStock(int $productId, int $quantity): int
 
 ### Injecter `DatabaseTransactionManagerInterface`
 
-Enregistrez le use case dans votre service provider :
+Enregistrez le cas d'usage dans votre service provider :
 
 ```php
 $container->bind(
@@ -993,7 +993,7 @@ $container->bind(
 `DatabaseTransactionManagerInterface` est déjà enregistré par le `DatabaseServiceProvider` du cœur de
 NENE2 — il vous suffit de le déclarer comme dépendance du constructeur.
 
-Le use case ne reçoit **pas** de repositories depuis le conteneur. Les repositories sont construits
+Le cas d'usage ne reçoit **pas** de repositories depuis le conteneur. Les repositories sont construits
 dans le callback à partir du paramètre `$db` (voir l'extrait ci-dessus). Si vous avez aussi besoin,
 dans la même classe, d'un accès en lecture seule aux repositories en dehors de la portée
 transactionnelle, injectez une `RepositoryFactoryInterface` ou construisez au préalable les

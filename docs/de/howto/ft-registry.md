@@ -117,8 +117,8 @@ Bei neuen FTs folgende Zeile eintragen (Sortierung nach FT-Nummer beibehalten):
 
 | Typ | Kriterium |
 |-----|-----------|
-| **ATK** | Enthält Cracker-Angriffstests (ATK-01–12) |
-| **VULN** | Enthält Schwachstellenbewertung (VULN-A–L / V-01–10) |
+| **ATK** | Enthält Cracker-Angriffstests (ATK-01 bis ATK-12) |
+| **VULN** | Enthält Schwachstellenbewertung (VULN-A bis VULN-L / V-01 bis V-10) |
 | **Standard** | Alle anderen Implementierungs-How-tos |
 
 ### Befehl zur automatischen Generierung (als Rohmaterial)

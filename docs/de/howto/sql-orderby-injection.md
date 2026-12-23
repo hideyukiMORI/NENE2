@@ -15,7 +15,7 @@ für Spaltennamen oder Sortierrichtungen in `ORDER BY`:
 // ❌ FALSCH — schützt NICHT gegen Injection
 $stmt = $pdo->prepare("SELECT * FROM articles ORDER BY ? ?");
 $stmt->execute([$column, $direction]);
-// Viele Datenbanktreiber behandeln ORDER BY-Argumente als Literale, nicht als Bezeichner.
+// Viele Datenbanktreiber behandeln ORDER-BY-Argumente als Literale, nicht als Bezeichner.
 ```
 
 Ein Angreifer, der `?sort=SLEEP(5)` oder `?sort=(SELECT password FROM users LIMIT 1)` sendet, kann
@@ -33,7 +33,7 @@ public const array SORT_DIRS    = ['asc', 'desc'];
 $sql = "SELECT * FROM articles ORDER BY {$sortCol} {$sortDir} LIMIT ?";
 ```
 
-Die Allowlist-Werte sind **hardcodierte Zeichenketten**, die Sie kontrollieren. Nur diese Werte erreichen
+Die Allowlist-Werte sind **hardcodierte Strings**, die Sie kontrollieren. Nur diese Werte erreichen
 jemals SQL.
 
 ---
@@ -132,8 +132,8 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 | Angriff | Eingabe | Ergebnis |
 |---|---|---|
-| DROP TABLE-Injection | `?sort='; DROP TABLE articles--` | 422 — nicht in Allowlist |
-| UNION SELECT-Exfiltration | `?sort=1; SELECT password` | 422 — nicht in Allowlist |
+| DROP-TABLE-Injection | `?sort='; DROP TABLE articles--` | 422 — nicht in Allowlist |
+| UNION-SELECT-Exfiltration | `?sort=1; SELECT password` | 422 — nicht in Allowlist |
 | Unterabfrage-Extraktion | `?sort=(SELECT name FROM sqlite_master)` | 422 — nicht in Allowlist |
 | Zeitbasierter Blind-Angriff | `?sort=SLEEP(5)` | 422 — nicht in Allowlist |
 | Spaltenindex-Injection | `?sort=1` | 422 — nicht in Allowlist |
@@ -155,7 +155,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 2. **`in_array($value, $allowlist, true)`**: Das dritte Argument `true` aktiviert den strikten
    (typsicheren) Vergleich. Ohne es gibt `in_array(true, ['id', 'created_at'])` `true` zurück,
-   weil PHP Zeichenketten in Booleans umwandelt.
+   weil PHP Strings in Booleans umwandelt.
 
 3. **Case-sensitive Prüfung**: Spaltennamen sollten kleingeschrieben und exakt abgeglichen werden.
    `strcasecmp` oder `strtolower` niemals vor der Allowlist-Prüfung verwenden — `CREATED_AT` ist
@@ -172,6 +172,6 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 ## Verwandte Themen
 
-- FT180 — sortlog: Prävention von SQL ORDER BY-Injection bei dynamischer Sortierung/Filterung
+- FT180 — sortlog: Prävention von SQL-ORDER-BY-Injection bei dynamischer Sortierung/Filterung
 - [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) — URI-Kodierung
 - [PSR-7](https://www.php-fig.org/psr/psr-7/) — `ServerRequestInterface::getQueryParams()`

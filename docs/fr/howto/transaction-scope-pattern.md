@@ -9,7 +9,7 @@ différente et leurs écritures ne sont **pas** annulées si la transaction éch
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin    | Description                                                  |
 |---------|-----------|--------------------------------------------------------------|
@@ -231,7 +231,7 @@ sont toujours des chaînes).
 
 ---
 
-## Howtos liés
+## Guides associés
 
 - [`transactions.md`](transactions.md) — référence de l'API `DatabaseTransactionManagerInterface`
 - [`use-transactions.md`](use-transactions.md) — ajouter des transactions à un endpoint existant

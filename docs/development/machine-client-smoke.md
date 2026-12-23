@@ -95,7 +95,7 @@ docker compose up -d app
 - Do not reuse the local smoke key in production.
 - Production machine-client authentication needs an explicit policy covering ownership, scope, rotation, storage, and auditing before use.
 
-## Related Work
+## Related
 
 - Authentication boundary: `docs/development/authentication-boundary.md`
 - Middleware security: `docs/development/middleware-security.md`

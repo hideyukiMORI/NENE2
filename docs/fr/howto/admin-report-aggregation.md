@@ -15,7 +15,7 @@ CREATE TABLE orders (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |--------|------|-------------|
@@ -66,7 +66,7 @@ if ($from !== null && $to !== null && $from > $to) {
 }
 ```
 
-## Limitation du paramètre limit
+## Bornage de la limite
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -103,6 +103,6 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 ## Notes de sécurité
 
 - `from` et `to` sont validés (422 en cas d'échec) et `limit` est converti en entier avant utilisation : les tentatives d'injection SQL via ces paramètres n'atteignent jamais la requête.
-- Les noms d'articles et les IDs clients sont stockés via des requêtes paramétrées : les caractères spéciaux et les tentatives d'injection restent de simples chaînes littérales.
+- Les noms d'articles et les ID clients sont stockés via des requêtes paramétrées : les caractères spéciaux et les tentatives d'injection restent de simples chaînes littérales.
 - `COALESCE(SUM(...), 0)` empêche les NULL dans les résumés quand aucune ligne ne correspond.
 - La valeur de limit est plafonnée à `MAX_LIMIT`, ce qui empêche l'épuisement des ressources par des valeurs `LIMIT` énormes.

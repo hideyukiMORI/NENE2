@@ -8,7 +8,7 @@
 
 主要なステータス: `pending` → `running` → `completed` または `failed`（リトライが残っている場合は自動的に再エンキュー）。
 
-## スキーマ設計
+## スキーマ
 
 ```sql
 CREATE TABLE IF NOT EXISTS jobs (
@@ -142,14 +142,14 @@ loop:
 
 ## 停止ジョブの検出
 
-`running` ステータスで `claimed_at` タイムスタンプが閾値より古いジョブは、停止しているとみなされます（おそらくワーカーがクラッシュしています）。メンテナンスプロセスがそれらを検出して再エンキューすべきです:
+`running` ステータスで `claimed_at` タイムスタンプがしきい値より古いジョブは、停止しているとみなされます（おそらくワーカーがクラッシュしています）。メンテナンスプロセスがそれらを検出して再エンキューすべきです:
 
 ```sql
 UPDATE jobs
 SET status = 'pending', retry_count = retry_count + 1,
     claimed_at = NULL, worker_id = NULL, updated_at = ?
 WHERE status = 'running'
-  AND claimed_at < ?             -- タイムアウト閾値より古い
+  AND claimed_at < ?             -- タイムアウトしきい値より古い
   AND retry_count < max_retries
 ```
 
@@ -163,7 +163,7 @@ WHERE status = 'running'
 
 最初の `fail` 呼び出しで即座にジョブが `failed` に遷移します。
 
-## 設計上の判断
+## 設計上の決定
 
 **なぜリトライロジックをワーカーではなくリポジトリに置くのか？** 再エンキューの判断はデータ層の不変条件（retry_count < max_retries）であり、ビジネスロジックではありません。リポジトリに置くことでワーカーをシンプルに保ち、チェックの実装がワーカーごとに異なることによる不整合を防げます。
 

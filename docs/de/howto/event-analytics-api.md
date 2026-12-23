@@ -10,7 +10,7 @@ Schwachstellenbewertung des Designs ohne Authentifizierung.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------------------------|------------------------------------------------------|
@@ -165,12 +165,12 @@ Tage) begrenzen, um Full-Table-Scans auf großen Datensätzen zu vermeiden.
 
 ---
 
-## VULN — Schwachstellenbewertung (FT243)
+## Schwachstellenbewertung (FT243)
 
 ### V-01 — Keine Authentifizierung: Jeder kann Events aufzeichnen
 
 **Risiko**: Jeder Aufrufer kann Events mit beliebigen Werten für `event_type` und `user_id` senden. Es gibt
-keine API-Schlüssel-, Sitzungs- oder Token-Prüfung.
+keine API-Schlüssel-, Session- oder Token-Prüfung.
 
 **Auswirkung**: Ein Angreifer kann den Analytics-Datensatz mit Millionen gefälschter Events verunreinigen,
 Statistiken verzerren und sich als jeder beliebige Benutzer ausgeben.
@@ -193,7 +193,7 @@ Analytics-Betrachter). Wenn Statistiken absichtlich öffentlich sind, dies als D
 
 ---
 
-### V-03 — `user_id` ist vom Benutzer angegeben: keine Identitätsverifikation
+### V-03 — `user_id` ist vom Benutzer angegeben: keine Identitätsverifizierung
 
 **Risiko**: `user_id` wird direkt aus dem Request-Body ohne Nachweis übernommen, dass der
 Aufrufer diese Identität besitzt.
@@ -206,7 +206,7 @@ Aufrufer diese Identität besitzt.
 Statistiken sowie Unique-User-Zählungen manipulieren.
 
 **Urteil**: **EXPOSED** — in authentifizierten Kontexten `user_id` aus der verifizierten Identität
-im Token bzw. in der Sitzung ableiten, nie aus dem Request-Body.
+im Token bzw. in der Session ableiten, nie aus dem Request-Body.
 
 ---
 
@@ -249,7 +249,7 @@ Explizite Schlüsselvalidierung (`[a-zA-Z_][a-zA-Z0-9_]*`) für Defense in Depth
 
 ### V-06 — Unbeschränkter event_type: keine Allowlist
 
-**Risiko**: `event_type` akzeptiert jeden nicht-leeren String. Sehr lange Strings oder
+**Risiko**: `event_type` akzeptiert jeden nicht leeren String. Sehr lange Strings oder
 High-Cardinality-Typen blähen das `countPerType`-Ergebnis auf.
 
 ```json

@@ -131,7 +131,7 @@ public static function futureDatetime(mixed $raw, string $now): ?string
 }
 ```
 
-### Utilisation dans un gestionnaire de route
+### Utilisation dans un handler de route
 
 ```php
 private function handleCreate(ServerRequestInterface $request): ResponseInterface
@@ -196,7 +196,7 @@ $sql = "INSERT INTO reminders (remind_at) VALUES ('{$_POST['remind_at']}')";
 
 ---
 
-## Références
+## Voir aussi
 
 - FT181 — reminderlog : Validation Datetime ISO 8601 & API tenant compte du fuseau horaire
 - [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) — Date et heure sur Internet

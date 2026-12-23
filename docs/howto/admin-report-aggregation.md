@@ -23,7 +23,7 @@ CREATE TABLE orders (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|

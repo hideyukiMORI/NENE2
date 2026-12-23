@@ -99,7 +99,7 @@ Créez `docs/mcp/tools.json`. Chaque entrée dans `tools` correspond à un endpo
 
 ### Champs d'un outil
 
-| Champ | Requis | Description |
+| Champ | Obligatoire | Description |
 |---|---|---|
 | `name` | Oui | Identifiant camelCase unique |
 | `title` | Oui | Libellé lisible par l'humain |

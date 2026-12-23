@@ -1,6 +1,6 @@
 # How-to : Grand livre en Event Sourcing
 
-> **Référence FT** : FT310 (`NENE2-FT/eventsourcelog`) — Grand livre de comptes en event sourcing : journal d'événements immuable (append-only), `replayBalance()` rejoue tous les événements pour calculer le solde courant, événements de dépôt/retrait jamais supprimés, validation stricte des montants avec `is_int()`, montant maximum 1 000 000 000, comptes séparés sans partage de solde, 17 tests / 24 assertions PASS.
+> **Référence FT** : FT310 (`NENE2-FT/eventsourcelog`) — Grand livre de comptes en event sourcing : journal d'événements immuable (en ajout seul), `replayBalance()` rejoue tous les événements pour calculer le solde courant, événements de dépôt/retrait jamais supprimés, validation stricte des montants avec `is_int()`, montant maximum 1 000 000 000, comptes séparés sans partage de solde, 17 tests / 24 assertions PASS.
 
 Ce guide montre comment implémenter un grand livre de comptes avec l'event sourcing : le solde courant n'est pas stocké directement — il est dérivé en rejouant tous les événements passés.
 
@@ -23,7 +23,7 @@ CREATE TABLE events (
 );
 ```
 
-`events` est append-only. Il n'y a ni `UPDATE` ni `DELETE` sur les événements. Chaque dépôt ou retrait ajoute une nouvelle ligne.
+`events` est en ajout seul. Il n'y a ni `UPDATE` ni `DELETE` sur les événements. Chaque dépôt ou retrait ajoute une nouvelle ligne.
 
 ## Endpoints
 
@@ -86,7 +86,7 @@ if ($amount > $balance) {
 $this->repo->appendEvent($id, 'AccountWithdrawn', ['amount' => $amount], date('c'));
 ```
 
-Rejouer le solde avant d'accepter un retrait. La vérification du découvert se fait au niveau applicatif — et non via des contraintes DB (la ligne d'événement n'a pas de notion de "solde après").
+Rejouer le solde avant d'accepter un retrait. La vérification du découvert se fait au niveau applicatif — et non via des contraintes DB (la ligne d'événement n'a pas de notion de « solde après »).
 
 ## Isolation des comptes
 
@@ -96,7 +96,7 @@ Chaque compte a son propre `aggregate_id`. `replayBalance()` filtre par `aggrega
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

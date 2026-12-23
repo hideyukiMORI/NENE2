@@ -62,7 +62,7 @@ final readonly class JsonOnlyMiddleware implements MiddlewareInterface
                 'This API only produces application/json.');
         }
 
-        // ステート変更リクエストに JSON Content-Type を強制
+        // 状態変更リクエストに JSON Content-Type を強制
         $method      = strtoupper($request->getMethod());
         $contentType = $request->getHeaderLine('Content-Type');
         if (in_array($method, ['POST', 'PUT', 'PATCH'], true)

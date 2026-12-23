@@ -6,7 +6,7 @@ Persister l'état comme une séquence immuable d'événements de domaine. Dériv
 
 L'event sourcing stocke **ce qui s'est passé** (événements) plutôt que **ce qui est** (état courant). Le solde d'un compte n'est pas stocké ; il est calculé en rejouant tous les événements de dépôt et de retrait. Les événements sont immuables — ils ne sont jamais mis à jour ni supprimés.
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE accounts (
@@ -25,7 +25,7 @@ CREATE TABLE events (
 );
 ```
 
-`accounts` est la racine d'agrégat. `events` est le journal d'événements append-only. Il n'y a pas de colonne `balance` — le solde est toujours calculé à partir des événements.
+`accounts` est la racine d'agrégat. `events` est le journal d'événements en ajout seul. Il n'y a pas de colonne `balance` — le solde est toujours calculé à partir des événements.
 
 ## Types d'événements
 
@@ -80,7 +80,7 @@ public function replayBalance(int $aggregateId): int
 
 `ORDER BY id ASC` garantit l'ordre de rejeu. `ORDER BY occurred_at ASC` est fragile — deux événements avec le même horodatage auraient un ordre indéfini.
 
-## Validation des montants
+## Validation du montant
 
 Valider strictement les montants avant d'ajouter des événements :
 
@@ -110,7 +110,7 @@ if ($amount > $balance) {
 $event = $this->repo->appendEvent($id, DomainEvent::TYPE_WITHDRAWN, ['amount' => $amount], $now);
 ```
 
-La vérification du solde se fait dans le gestionnaire (pas dans le repository) car c'est une règle métier, pas une contrainte d'intégrité des données.
+La vérification du solde se fait dans le handler (pas dans le repository) car c'est une règle métier, pas une contrainte d'intégrité des données.
 
 ## Isolation des événements
 
@@ -131,7 +131,7 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 | Injection de payload | Payload toujours `['amount' => int]` ; pas de clés contrôlées par l'utilisateur |
 | Injection de type d'événement | Type d'événement toujours depuis des constantes ; pas d'event_type contrôlé par l'utilisateur |
 
-## Récapitulatif des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---|---|---|

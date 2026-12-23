@@ -1,6 +1,6 @@
 # How-to : API de collections (listes composées par les utilisateurs)
 
-> **Référence FT** : FT299 (`NENE2-FT/collectionlog`) — Collections d'articles composées par les utilisateurs : visibilité publique/privée (404 renvoyé aux non-propriétaires pour les collections privées), déduplication UNIQUE(collection_id, article_id), ordre par position, accès en écriture réservé au propriétaire, 20 tests / 34 assertions PASS.
+> **Référence FT** : FT299 (`NENE2-FT/collectionlog`) — Collections d'articles composées par les utilisateurs : visibilité publique/privée (404 retourné aux non-propriétaires pour les collections privées), déduplication UNIQUE(collection_id, article_id), ordre par position, accès en écriture réservé au propriétaire, 20 tests / 34 assertions PASS.
 
 Ce guide montre comment construire une API de collections personnalisées où les utilisateurs créent des listes nommées, y ajoutent des articles et contrôlent la visibilité publique ou privée.
 

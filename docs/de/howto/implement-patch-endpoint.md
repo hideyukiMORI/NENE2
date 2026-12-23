@@ -5,9 +5,9 @@ Dies erfordert die Unterscheidung von drei Zuständen für jedes Feld:
 
 | Zustand | Bedeutung |
 |---|---|
-| Key im Body fehlt | Dieses Feld unverändert lassen |
-| Key vorhanden, Wert nicht null | Auf neuen Wert aktualisieren |
-| Key vorhanden, Wert `null` | Feld leeren (auf null setzen) |
+| Schlüssel im Body fehlt | Dieses Feld unverändert lassen |
+| Schlüssel vorhanden, Wert nicht null | Auf neuen Wert aktualisieren |
+| Schlüssel vorhanden, Wert `null` | Feld leeren (auf null setzen) |
 
 `isset()` kann "fehlend" und "explizites null" nicht unterscheiden — es gibt in beiden Fällen `false` zurück.
 Stattdessen `array_key_exists()` verwenden.
@@ -143,7 +143,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 }
 ```
 
-> **Warum `array_key_exists` statt `isset`?** `isset($body['field'])` gibt `false` zurück, sowohl für fehlende Keys als auch für Keys mit dem Wert `null`. Bei PATCH ist dieser Unterschied wichtig: "nicht gesendet" bedeutet "vorhandenen Wert behalten", während `null` möglicherweise "dieses Feld leeren" bedeutet. Für die PATCH-Felderkennung immer `array_key_exists` verwenden.
+> **Warum `array_key_exists` statt `isset`?** `isset($body['field'])` gibt `false` zurück, sowohl für fehlende Schlüssel als auch für Schlüssel mit dem Wert `null`. Bei PATCH ist dieser Unterschied wichtig: "nicht gesendet" bedeutet "vorhandenen Wert behalten", während `null` möglicherweise "dieses Feld leeren" bedeutet. Für die PATCH-Felderkennung immer `array_key_exists` verwenden.
 
 ---
 

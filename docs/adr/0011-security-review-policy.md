@@ -15,7 +15,7 @@ categories:
   `abc`) bypassed both the header check and the body-stream fallback, allowing unlimited payload
   delivery with no limit enforcement.
 - `BearerTokenMiddleware`: `WWW-Authenticate` header values were built from
-  `TokenVerificationException::getMessage()` without sanitisation. An exception message
+  `TokenVerificationException::getMessage()` without sanitization. An exception message
   containing `"` or `\r\n` (CRLF) could produce a malformed or split header — a class of
   HTTP response splitting and header injection vulnerabilities.
 
@@ -36,7 +36,7 @@ Before each minor or major release, one review pass is conducted from an attacke
 assume the defaults are misconfigured, assume attacker-controlled input reaches every parameter,
 and attempt to find bypasses, injections, and information-disclosure paths. Findings are triaged
 as P1 (critical / exploitable bypass), P2 (injection / privilege escalation), or P3 (footgun /
-defence-in-depth gap) and tracked in GitHub Issues.
+defense-in-depth gap) and tracked in GitHub Issues.
 
 ### 2. HTTP security invariants for middleware
 
@@ -75,7 +75,7 @@ dedicated test before the fix is merged. Tests are named to make the security in
 
 **Costs**
 - Consumer code that passes `allowedOrigins: ['*']` will receive a runtime `\InvalidArgumentException`
-  after upgrading. This is intentional — the previous silent behaviour was always wrong.
+  after upgrading. This is intentional — the previous silent behavior was always wrong.
 - Consumer code that passes `maxAge: 0` to `CorsMiddleware` will also receive an exception.
   Positive integers only.
 

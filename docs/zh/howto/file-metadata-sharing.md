@@ -38,13 +38,13 @@ CREATE TABLE file_shares (
 
 **设计要点**
 
-- `visibility CHECK (visibility IN ('private', 'public'))` — DB 层面约束有效值
-- `can_edit CHECK (can_edit IN (0, 1))` — SQLite 的布尔值为 INTEGER 0/1
-- `UNIQUE (file_id, shared_with_user_id)` — 防止对同一用户重复共享
+- `visibility CHECK (visibility IN ('private', 'public'))`——DB 层面约束有效值
+- `can_edit CHECK (can_edit IN (0, 1))`——SQLite 的布尔值为 INTEGER 0/1
+- `UNIQUE (file_id, shared_with_user_id)`——防止对同一用户重复共享
 
 ---
 
-## 端点设计
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -78,7 +78,7 @@ view 共享 (file_shares.can_edit = 0) 或 public 文件
 ### 隐藏文件是否存在（IDOR 防护）
 
 对其他用户的私有文件返回 **404**（而非 403）。
-403 会暗示"文件存在但无访问权限"，从而助长 ID 猜测攻击。
+403 会暗示“文件存在但无访问权限”，从而助长 ID 猜测攻击。
 
 ```php
 if ((int) $file['user_id'] !== $userId) {
@@ -109,7 +109,7 @@ return $this->db->fetchAll(
 );
 ```
 
-- 使用 `LEFT JOIN` 连接共享表，并用 `WHERE` 获取"自己的 OR 共享给自己的"
+- 使用 `LEFT JOIN` 连接共享表，并用 `WHERE` 获取“自己的 OR 共享给自己的”
 - 公开文件不包含在列表中（可通过 GET 单独查看）
 - `CASE WHEN` 计算所有者标志和编辑权限
 
@@ -205,7 +205,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 ---
 
-## 测试要点
+## 测试说明
 
 ```php
 // 其他用户的私有文件返回 404（而非 403）

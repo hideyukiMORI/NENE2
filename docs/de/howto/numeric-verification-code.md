@@ -1,10 +1,10 @@
 # How-to: Numerischen Verifizierungscode implementieren
 
-> **In FT188 verifylog erprobtes Muster** — 6-stelliger SMS-/E-Mail-Verifizierungscode mit Brute-Force-Schutz, zeitkonstantem Vergleich und Replay-Prävention. ATK-01~12 alle Pass.
+> **In FT188 verifylog erprobtes Muster** — 6-stelliger SMS-/E-Mail-Verifizierungscode mit Brute-Force-Schutz, zeitkonstantem Vergleich und Replay-Prävention. ATK-01 bis ATK-12 alle Pass.
 
 ---
 
-## Was behandelt wird
+## Übersicht
 
 Ein Kontaktverifizierungsablauf (E-Mail oder Telefon):
 
@@ -16,11 +16,11 @@ Sicherheitsgarantien:
 
 | Risiko | Technik |
 |---|---|
-| Brute Force | Max. 3 Versuche → 429 Gesperrt |
+| Brute-Force | Max. 3 Versuche → 429 Gesperrt |
 | Timing-Angriff | `hash_equals()` zeitkonstanter Vergleich |
 | Code-Replay | Verifizierter Code gibt 410 Gone zurück |
 | Benutzer-Enumeration | `POST /verifications` gibt immer 202 zurück |
-| Mass Assignment | `code_hash/verified_at` nur serverseitig gesetzt |
+| Mass-Assignment | `code_hash/verified_at` nur serverseitig gesetzt |
 | SQL-Injection | Nur-Integer-Pfadparameter (ctype_digit + strlen > 18 Guard) |
 | Typverwechslung | `is_string()`-Prüfung vor `ctype_digit()` |
 | ReDoS | `ctype_digit()` O(n) — kein Regex |
@@ -46,7 +46,7 @@ CREATE TABLE verifications (
 
 ---
 
-## API
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
@@ -71,7 +71,7 @@ VALUES (:contact, :code_hash, :expires_at, :now)
 return ['verification' => $v, 'plainCode' => $plainCode];
 ```
 
-`random_int(0, 999999)` verwendet einen CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` behält führende Nullen bei (z.B. `000042`).
+`random_int(0, 999999)` verwendet einen CSPRNG. `str_pad(..., 6, '0', STR_PAD_LEFT)` behält führende Nullen bei (z. B. `000042`).
 
 ---
 
@@ -164,7 +164,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 ---
 
-## Antwort-Design
+## Response-Design
 
 | Szenario | Status | Body |
 |---|---|---|
@@ -183,12 +183,12 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 |---|---|---|
 | 01 | SQL-Injection in `{id}` | `ctype_digit()` + strlen > 18 Guard |
 | 02 | IDOR — Check mit fremder Verification-ID | Gleiche 404-Antwort — kein Rückschluss auf den Eigentümer möglich |
-| 03 | Mass Assignment (code_hash/verified_at aus Body) | Nur serverseitig gesetzt |
+| 03 | Mass-Assignment (code_hash/verified_at aus Body) | Nur serverseitig gesetzt |
 | 04 | XSS im Kontakt | Nur JSON-Ausgabe — kein HTML-Rendering; Kontakt nicht in Antwort |
-| 05 | Brute Force auf den 6-stelligen Code | 3 Fehlschläge → 429 Gesperrt |
+| 05 | Brute-Force auf den 6-stelligen Code | 3 Fehlschläge → 429 Gesperrt |
 | 06 | Auth-Bypass | verified_at nur serverseitig gesetzt |
 | 07 | Typverwechslung (Code als int/bool/array) | `is_string()` + `ctype_digit()` |
-| 08 | Integer-Overflow in `{id}` | strlen > 18 Guard |
+| 08 | Integer-Überlauf in `{id}` | strlen > 18 Guard |
 | 09 | ReDoS-artige Code-Eingabe | `ctype_digit()` O(n) |
 | 10 | Timing-Angriff auf Code-Vergleich | `hash_equals()` in konstanter Zeit |
 | 11 | Code-Replay nach Erfolg | 410 Gone |

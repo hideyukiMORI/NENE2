@@ -1,7 +1,7 @@
 # ハウツー: HMAC-SHA256 による Webhook 署名検証
 
-> **FT リファレンス**: FT260 (`NENE2-FT/hmaclog`) — Webhook 署名検証: HMAC-SHA256、タイミングセーフな比較、リプレイ攻撃防止
-> **ATK**: FT260 — クラッカー思考攻撃テスト（ATK-01 から ATK-12）
+> **FT リファレンス**: FT260 (`NENE2-FT/hmaclog`) — Webhook 署名検証: HMAC-SHA256、タイミング安全な比較、リプレイ攻撃防止
+> **ATK**: FT260 — クラッカー視点の攻撃テスト（ATK-01 から ATK-12）
 
 Stripe スタイルの HMAC-SHA256 署名を使用して受信 Webhook リクエストを検証する方法を示します。
 署名ヘッダーはタイムスタンプをリクエストボディにバインドし、偽造とリプレイ攻撃の両方を防ぎます。
@@ -9,7 +9,7 @@ Stripe スタイルの HMAC-SHA256 署名を使用して受信 Webhook リクエ
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -69,7 +69,7 @@ final class WebhookVerifier
 
         $expectedSig = $this->computeSignature($timestamp, $rawBody);
 
-        // 重要: hash_equals は定時間; === は NOT
+        // 重要: hash_equals は定数時間。=== は NOT
         if (!hash_equals($expectedSig, $receivedSig)) {
             throw new SignatureException('Signature mismatch.');
         }
@@ -117,7 +117,7 @@ final class WebhookVerifier
 ```php
 private function receive(ServerRequestInterface $request): ResponseInterface
 {
-    $rawBody = (string) $request->getBody();   // 解析済みでなく生のバイトでなければならない
+    $rawBody = (string) $request->getBody();   // パース済みでなく生のバイトでなければならない
 
     try {
         $this->verifier->verify($request, $rawBody);
@@ -125,7 +125,7 @@ private function receive(ServerRequestInterface $request): ResponseInterface
         return $this->problems->create($request, 'invalid-signature', 'Invalid webhook signature.', 401, $e->getMessage());
     }
 
-    $body = json_decode($rawBody, true);       // 検証後にのみ解析する
+    $body = json_decode($rawBody, true);       // 検証後にのみパースする
     if (!is_array($body) || !isset($body['event_type']) || !is_string($body['event_type'])) {
         return $this->problems->create($request, 'invalid-body', 'event_type (string) is required.', 400);
     }
@@ -138,13 +138,13 @@ private function receive(ServerRequestInterface $request): ResponseInterface
 **重要な順序**:
 1. 生ボディを文字列として読み取る — HMAC は元のバイト列そのものに対して計算されている。
 2. 生ボディに対して署名を検証する。
-3. 検証が成功した後にのみ JSON を解析する。
+3. 検証が成功した後にのみ JSON をパースする。
 
-JSON を先に解析して再シリアライズすると、バイト内容が異なる場合があり（キーの順序、空白）、HMAC チェックに失敗します。
+JSON を先にパースして再シリアライズすると、バイト内容が異なる場合があり（キーの順序、空白）、HMAC チェックに失敗します。
 
 ---
 
-## ATK — クラッカー視点の攻撃テスト（FT260）
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT260）
 
 ### ATK-01 — 署名ヘッダーの欠如
 
@@ -260,8 +260,8 @@ X-Webhook-Signature: v1=<some-hmac>
 `hash_hmac('sha256', "{$timestamp}.{$body}", '')`。
 
 **判定**: **EXPOSED（設定ミス）** — 検証クラスは空のシークレットを拒否しない。
-アプリケーション設定レイヤーは起動時に `WEBHOOK_SECRET` が空でないことをバリデーションする必要があります。
-フェイルクローズドデフォルト: シークレットが空の場合、すべての Webhook を拒否する。
+アプリケーション設定層は起動時に `WEBHOOK_SECRET` が空でないことをバリデーションする必要があります。
+フェイルクローズデフォルト: シークレットが空の場合、すべての Webhook を拒否する。
 
 ```php
 // 推奨される起動時ガード
@@ -325,7 +325,7 @@ limit 2 で `=` で分割される。`def` チャンクは `['def', '']` にな�
 タイムスタンプが許容範囲内であれば受け入れられる。
 
 **判定**: **EXPOSED** — Webhook エンドポイントにリクエストサイズ制限がない。リソース枯渇を防ぐために
-前段にリクエストサイズを制限するミドルウェア（例: 1 MB 制限）を追加してください。サイズ制限は検証クラスの責務ではありません — 外側のミドルウェアレイヤーで扱うべきものです。
+前段にリクエストサイズを制限するミドルウェア（例: 1 MB 制限）を追加してください。サイズ制限は検証クラスの責務ではありません — 外側のミドルウェア層で扱うべきものです。
 
 ---
 
@@ -347,7 +347,7 @@ limit 2 で `=` で分割される。`def` チャンクは `['def', '']` にな�
 | ATK-12 | 大きなボディ / リソース枯渇 | EXPOSED |
 
 **本番前に修正すべき実際の脆弱性**:
-1. **ATK-08** — 起動時に空のシークレットを拒否するフェイルクローズドなガード（`if ($secret === '') throw`）
+1. **ATK-08** — 起動時に空のシークレットを拒否するフェイルクローズなガード（`if ($secret === '') throw`）
 2. **ATK-12** — Webhook ルートの前段にリクエストサイズを制限するミドルウェア（例: 1 MB 制限）
 
 ---
@@ -368,7 +368,7 @@ PHP の `===` は短絡比較です: 2 つの文字が異なると停止しま�
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — PIN ストレージ + ロックアウトのための `hash_equals()` と HMAC-SHA256
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — クラッカー思考 ATK アセスメントパターン

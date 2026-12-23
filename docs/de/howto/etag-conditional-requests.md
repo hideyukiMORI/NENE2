@@ -1,6 +1,6 @@
-# ETag und bedingte Requests
+# ETag und bedingte Anfragen
 
-> **FT-Referenz**: FT307 (`NENE2-FT/etaglog`) — ETag-bedingte Requests: `If-None-Match`→304, `If-Modified-Since`→304, `If-Match`→412 veraltet / 428 fehlend, Wildcard `If-Match: *` wird durchgelassen, ETag ändert sich nach jedem Update, 15 Tests PASS.
+> **FT-Referenz**: FT307 (`NENE2-FT/etaglog`) — ETag-bedingte Anfragen: `If-None-Match`→304, `If-Modified-Since`→304, `If-Match`→412 veraltet / 428 fehlend, Wildcard `If-Match: *` wird durchgelassen, ETag ändert sich nach jedem Update, 15 Tests PASS.
 
 ETags ermöglichen es Clients, das erneute Herunterladen unveränderter Inhalte zu vermeiden und veralteten Zustand vor dem Schreiben zu erkennen. NENE2 stellt zwei Helfer für die häufigsten Muster bereit.
 
@@ -105,15 +105,15 @@ Ein Client kann `If-Match: *` senden, um auszudrücken: "fortfahren, wenn die Re
 
 ### If-Match optional machen
 
-Standardmäßig (`$require = true`) führt ein fehlender `If-Match`-Header zu 428. Um Schreibvorgänge ohne Vorbedingungsheader zu erlauben:
+Standardmäßig (`$require = true`) führt ein fehlender `If-Match`-Header zu 428. Um Schreibvorgänge ohne Vorbedingungs-Header zu erlauben:
 
 ```php
 ConditionalWriteHelper::check($request, $this->problems, $article->etag(), require: false);
 ```
 
-Dies nur lockern, wenn optimistisches Sperren für die Ressource tatsächlich optional ist.
+Dies nur lockern, wenn optimistisches Locking für die Ressource tatsächlich optional ist.
 
-## Client-Flow
+## Client-Ablauf
 
 ```
 POST /articles            → 201 { id: 1, ... }  ETag: "abc123"
@@ -151,9 +151,9 @@ return $this->json->create($this->serialize($article), 201)
 | | ETag (HTTP-Header) | Version-Feld (Body) |
 |---|---|---|
 | Wo geprüft | HTTP-Header | Request-Body |
-| Granularität | Inhalts-Hash | Ganzzahlzähler |
+| Granularität | Content-Hash | Integer-Zähler |
 | Client muss sich merken | ETag-Wert | Versionsnummer |
-| Am besten für | HTTP-Caching + optimistisches Sperren | Konflikterkennung auf API-Ebene |
+| Am besten für | HTTP-Caching + optimistisches Locking | Konflikterkennung auf API-Ebene |
 
 Sie können zusammen verwendet werden: ETag für HTTP-Caching, Version für Konflikterkennung auf DB-Ebene (siehe [optimistic-locking.md](optimistic-locking.md)).
 

@@ -39,7 +39,7 @@ Cela signifie :
 
 ## Si vous avez besoin de réponses 406 ou 415
 
-Ajouter un middleware qui inspecte les en-têtes `Accept` et `Content-Type` avant l'exécution du gestionnaire de route :
+Ajouter un middleware qui inspecte les en-têtes `Accept` et `Content-Type` avant l'exécution du handler de route :
 
 ```php
 use Psr\Http\Message\ResponseInterface;
@@ -55,7 +55,7 @@ final readonly class JsonOnlyMiddleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        // Appliquer Accept JSON-only (optionnel — la plupart des clients envoient */* ou application/json)
+        // Appliquer Accept JSON-only (facultatif — la plupart des clients envoient */* ou application/json)
         $accept = $request->getHeaderLine('Accept');
         if ($accept !== '' && $accept !== '*/*' && !str_contains($accept, 'application/json')) {
             return $this->problems->create($request, 'not-acceptable', 'Not Acceptable', 406,

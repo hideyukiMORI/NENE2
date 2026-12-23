@@ -31,7 +31,7 @@ It covers dynamic position calculation, a state machine, IDOR prevention, and ad
 | `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | Approve an entry |
 | `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | Decline an entry |
 
-## Database Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS waitlist_entries (
@@ -152,7 +152,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-## Route Order
+## Route Registration Order
 
 Register `GET /waitlist/me` before `GET /waitlist`.
 If it is registered later, `me` may be captured as `{id}`:
@@ -185,7 +185,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## Security Points
+## Security Notes
 
 | Threat | Countermeasure |
 |---|---|
@@ -221,7 +221,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## Related Guides
+## Related howtos
 
 - [System Announcement Management](system-announcement-management.md) — admin key authentication pattern (also uses `hash_equals()`)
 - [Privacy Consent Management](privacy-consent-management.md) — UPSERT and idempotent operations

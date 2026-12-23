@@ -17,9 +17,9 @@ CREATE TABLE idempotency_keys (
 );
 ```
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |--------|------|-------------|
 | `POST` | `/payments` | 处理支付（需要 `Idempotency-Key`） |
 | `POST` | `/orders` | 创建订单（需要 `Idempotency-Key`） |

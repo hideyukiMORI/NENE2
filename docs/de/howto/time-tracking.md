@@ -1,15 +1,15 @@
-# Anleitung: Zeiterfassungs-API
+# How-to: Zeiterfassungs-API
 
 > **FT-Referenz**: FT246 (`NENE2-FT/timelog`) — Zeiterfassungs-API
 
-Diese Anleitung demonstriert eine Stoppuhr-basierte Zeiterfassungs-API, bei der ein Zeiterfassungs-Eintrag eine `start_time`
+Diese Anleitung demonstriert eine stoppuhrbasierte Zeiterfassungs-API, bei der ein Zeiterfassungs-Eintrag eine `start_time`
 und eine nullable `end_time` hat (`NULL` = läuft, nicht-`NULL` = gestoppt), nur ein Timer gleichzeitig
 laufen kann, die Dauer über SQLites `strftime('%s', ...)` berechnet wird und tägliche Zusammenfassungen
 die gesamten erfassten Sekunden pro Kalendertag aggregieren.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad              | Beschreibung                                                      |
 |-----------|-------------------|------------------------------------------------------------------|

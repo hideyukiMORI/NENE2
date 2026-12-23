@@ -6,7 +6,7 @@
 
 ## コアルール: すべてのクエリに `tenant_id` フィルターを入れる
 
-たった 1 つのクエリでもテナントフィルターを省略すると、すべてのテナントのデータがサイレントに返されます:
+たった 1 つのクエリでもテナントフィルターを省略すると、すべてのテナントのデータが黙って返されます:
 
 ```sql
 -- ❌ テナントフィルターなし — すべてのテナントのレコードを返す
@@ -168,7 +168,7 @@ PHPUnit の `assertIsList()` は 0 から始まる連続した整数キーを持
 
 ---
 
-## スキーマ設計
+## スキーマ
 
 ```sql
 CREATE TABLE IF NOT EXISTS tenants (
@@ -254,9 +254,9 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 
 ---
 
-## 参照
+## 関連
 
 - `docs/howto/jwt-authentication.md` — JWT の発行と検証
 - `docs/howto/rbac.md` — JWT 上のロールベースアクセス制御
 - `docs/howto/enforce-resource-ownership.md` — ユーザーごとの所有権チェック
-- `docs/field-trials/2026-05-field-trial-112.md` — マルチテナント分離フィールドトライアル
+- `docs/field-trials/2026-05-field-trial-112.md` — マルチテナント分離 Field Trial

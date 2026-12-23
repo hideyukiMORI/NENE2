@@ -1,21 +1,21 @@
-# ハウツー: オーナーシップ付きノート管理
+# ハウツー: 所有権付きノート管理
 
 > **FT リファレンス**: FT240 (`NENE2-FT/noteslog`) — ノート管理 API
 > **ATK**: FT240 — クラッカー視点の攻撃テスト（ATK-01〜ATK-12）
 
-オーナースコープ付きの操作、`X-Auth-User` ヘッダーによるユーザー識別、`WHERE id = ? AND owner_id = ?` による IDOR 防止、省略されたフィールドの値を保持するフィールドマージ更新を備えたノート管理 API を実証します。
+所有者スコープ付きの操作、`X-Auth-User` ヘッダーによるユーザー識別、`WHERE id = ? AND owner_id = ?` による IDOR 防止、省略されたフィールドの値を保持するフィールドマージ更新を備えたノート管理 API を実証します。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
 | `POST` | `/notes` | ノートを作成する（`X-Auth-User` ヘッダーが必要） |
 | `GET` | `/notes` | 呼び出し元が所有するノートを一覧表示する |
-| `GET` | `/notes/{id}` | 単一ノートを取得する（存在しない、またはオーナーでない場合は 404） |
+| `GET` | `/notes/{id}` | 単一ノートを取得する（存在しない、または所有者でない場合は 404） |
 | `PUT` | `/notes/{id}` | ノートを更新する（フィールドマージ: 省略されたフィールドは保持される） |
-| `DELETE` | `/notes/{id}` | ノートを削除する（存在しない、またはオーナーでない場合は 404） |
+| `DELETE` | `/notes/{id}` | ノートを削除する（存在しない、または所有者でない場合は 404） |
 
 ---
 
@@ -44,8 +44,8 @@ private function resolveAuthUser(ServerRequestInterface $request): ?string
 
 ```php
 /**
- * 指定されたオーナーが所有する場合にのみノートを返す。
- * 「存在しない」と「オーナーが違う」のどちらでも null を返す — 呼び出し元はどちらの場合も 404 を返し、
+ * 指定された所有者が所有する場合にのみノートを返す。
+ * 「存在しない」と「所有者が違う」のどちらでも null を返す — 呼び出し元はどちらの場合も 404 を返し、
  * IDOR による情報漏洩を防ぐ（リソースが存在するかどうかを明かさない）。
  */
 public function findByIdAndOwner(int $id, string $ownerId): ?Note
@@ -59,7 +59,7 @@ public function findByIdAndOwner(int $id, string $ownerId): ?Note
 }
 ```
 
-このメソッドは「存在しない」場合も「オーナーが違う」場合も `null` を返します。コントローラーはどちらの場合も同じ `404 Not Found` レスポンスを使います:
+このメソッドは「存在しない」場合も「所有者が違う」場合も `null` を返します。コントローラーはどちらの場合も同じ `404 Not Found` レスポンスを使います:
 
 ```php
 $note = $this->repo->findByIdAndOwner($id, $authUser);
@@ -107,7 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ---
 
-## ATK — クラッカー視点の攻撃テスト（FT240）
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT240）
 
 ### ATK-01 — `X-Auth-User` は容易に偽造できる
 
@@ -152,7 +152,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 
 **観察結果**: `findByIdAndOwner(1, 'bob')` では `id = 1 AND owner_id = 'bob'` に一致する行が見つからない → `null` を返す → `404 Not Found`。Bob はノート 1 が存在するかどうかを判断できません。
 
-**判定**: **BLOCKED** — オーナーシップでスコープしたクエリと 404 が IDOR を防ぎます。
+**判定**: **BLOCKED** — 所有権でスコープしたクエリと 404 が IDOR を防ぎます。
 
 ---
 
@@ -273,9 +273,9 @@ curl -s -X DELETE http://localhost:8200/notes/1    -H 'X-Auth-User: eve'
 # （ノート 1 は alice のもの）
 ```
 
-**観察結果**: リポジトリは `DELETE FROM notes WHERE id = ? AND owner_id = ?` を実行します。一致する行がなければ（存在しない、またはオーナーが違う）、`$deleted = false` → `404 Not Found`。Eve の試みにも、存在しないノートと同じ 404 が返されます。
+**観察結果**: リポジトリは `DELETE FROM notes WHERE id = ? AND owner_id = ?` を実行します。一致する行がなければ（存在しない、または所有者が違う）、`$deleted = false` → `404 Not Found`。Eve の試みにも、存在しないノートと同じ 404 が返されます。
 
-**判定**: **BLOCKED** — オーナーでスコープした DELETE と 404 レスポンスが、他のユーザーのノートの削除を防ぎます。
+**判定**: **BLOCKED** — 所有者でスコープした DELETE と 404 レスポンスが、他のユーザーのノートの削除を防ぎます。
 
 ---
 
@@ -317,7 +317,7 @@ X-Auth-User: \t
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`use-bearer-auth.md`](use-bearer-auth.md) — 署名付き Bearer トークン認証
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR 防止パターン

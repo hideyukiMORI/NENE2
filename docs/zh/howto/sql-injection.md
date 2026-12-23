@@ -18,7 +18,7 @@ $rows = $this->db->fetchAll(
 );
 ```
 
-经典负载（`' OR '1'='1`、`'; DROP TABLE products; --`、`UNION SELECT ...`）变成字面搜索字符串，因为 PDO 永远不会将它们插入到 SQL 中。
+经典载荷（`' OR '1'='1`、`'; DROP TABLE products; --`、`UNION SELECT ...`）变成字面搜索字符串，因为 PDO 永远不会将它们插入到 SQL 中。
 
 ## ORDER BY 陷阱——需要白名单
 
@@ -33,7 +33,7 @@ $rows = $this->db->fetchAll("SELECT * FROM products ORDER BY {$sort} ASC");
 // ?sort=id;+DROP+TABLE+products;+-- 会执行 DROP
 ```
 
-**插入列名之前始终根据显式白名单进行验证：**
+**插入列名之前始终根据显式白名单进行校验：**
 
 ```php
 private const array ALLOWED_SORT_FIELDS = ['id', 'name', 'price', 'created_at'];
@@ -54,7 +54,7 @@ public function list(string $sortField, string $sortDir): array
 }
 ```
 
-同样的原则适用于任何 SQL 结构元素：表名，以及 `GROUP BY`、`HAVING` 或 `INSERT INTO ... (col1, col2)` 中的列名——这些都不能作为 PDO 参数绑定。请先用白名单验证，再拼接到 SQL 中。
+同样的原则适用于任何 SQL 结构元素：表名，以及 `GROUP BY`、`HAVING` 或 `INSERT INTO ... (col1, col2)` 中的列名——这些都不能作为 PDO 参数绑定。请先用白名单校验，再拼接到 SQL 中。
 
 ## 可变长度的 IN 子句
 
@@ -69,12 +69,12 @@ $rows         = $this->db->fetchAll(
 );
 ```
 
-## 汇总
+## 总结
 
 | 输入类型 | 安全方式 |
 |---|---|
 | 过滤值（`WHERE col = ?`） | `$parameters` 中的 `?` 占位符 |
-| LIKE 值 | `'%' \|\| ? \|\| '%'` — `$parameters` 中的值 |
+| LIKE 值 | `'%' \|\| ? \|\| '%'`——`$parameters` 中的值 |
 | ORDER BY 列 | 白名单 `in_array` + 通过后才插入 |
 | ORDER BY 方向 | 规范化为字面量 `'ASC'` 或 `'DESC'` |
 | IN 列表 | 从 `count()` 构建 `?` 占位符，将数组作为参数传入 |

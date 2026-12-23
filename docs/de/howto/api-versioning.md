@@ -141,9 +141,9 @@ CREATE TABLE notes (
 );
 ```
 
-Die zugrunde liegende Spalte heißt `body`. V1 mappt sie im Antwort-Transformator auf `content`.
+Die zugrunde liegende Spalte heißt `body`. V1 mappt sie im Response-Transformator auf `content`.
 
-## Implementierung — Antwort-Transformatoren
+## Implementierung — Response-Transformatoren
 
 ```php
 // V1-Transformator — mappt "body"-Spalte → "content"-Feld, versteckt tags/updated_at
@@ -219,13 +219,13 @@ Beide Versionen erfordern `title`. V1 akzeptiert `content` als Body-Feld; V2 akz
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|
 | Verschiedene DB-Tabellen pro Version | Versionsübergreifende Lesevorgänge scheitern; Daten lassen sich schlecht migrieren, wenn Versionen keinen gemeinsamen Zustand haben |
 | `Deprecation: true` bei V2 zurückgeben | Clients können nicht unterscheiden, welche Version aktuell ist |
 | Kein `Link`-Header mit Nachfolger | Clients der veralteten Version wissen nicht, wohin sie migrieren sollen |
-| DB-Spalte `body` → `content` für V1 umbenennen | Der gesamte V2-Code muss geändert werden; Antwort-Transformator zur Umbenennung verwenden, nicht das Schema |
+| DB-Spalte `body` → `content` für V1 umbenennen | Der gesamte V2-Code muss geändert werden; Response-Transformator zur Umbenennung verwenden, nicht das Schema |
 | Sunset-Datum in Tests fest codieren | Tests schlagen nach dem Sunset-Datum fehl; stattdessen eine Konstante mit einem Datum in der Zukunft oder einen Konfigurationswert verwenden |
 | `tags` in V1-Antworten ausgeben | V1-Clients erhalten ein Feld, das sie nicht verstehen; Strukturverträge brechen stillschweigend |

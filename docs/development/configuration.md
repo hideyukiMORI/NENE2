@@ -77,7 +77,7 @@ The initial application config includes:
 
 - `APP_ENV`: `local`, `test`, or `production`. **Secure by default**: when unset or
   empty, it resolves to `production` (the most restrictive environment), so a forgotten
-  `APP_ENV` in a deployment never silently enables `local`-tier behaviour such as the
+  `APP_ENV` in a deployment never silently enables `local`-tier behavior such as the
   development-secret path. Development must set `APP_ENV=local` explicitly.
 - `APP_DEBUG`: boolean value
 - `APP_NAME`: non-empty application name

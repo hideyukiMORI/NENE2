@@ -18,12 +18,12 @@ Use this guide when a project needs:
 
 NENE2 is a `v1.x` foundation. The core HTTP runtime, middleware, and config boundaries are stable (see [ADR 0009](../adr/0009-v1.0-public-api-scope.md)). Example Note/Tag code under `src/Example/` is reference-only.
 
-## Public field trial reference sandbox (optional)
+## Public Field Trial reference sandbox (optional)
 
 After the first local milestone, it can help to inspect a **completed public demo** that stayed on the documented scaffold path:
 
 - Repository: [`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) (based on NENE2 **`v0.1.1`**).
-- Contents: read-only, exhibition-themed JSON APIs, OpenAPI, PHPUnit, local MCP tools, and Markdown field-trial notes.
+- Contents: read-only, exhibition-themed JSON APIs, OpenAPI, PHPUnit, local MCP tools, and Markdown Field Trial notes.
 
 It is **not** an official product repository and **does not imply endorsement** of any real exhibition. All data is **fictional sandbox data** — read that project’s `README.md` and `SECURITY.md` before treating names or years as facts.
 

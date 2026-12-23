@@ -1,13 +1,13 @@
-# OAuth2 Social Login の実装ガイド
+# OAuth2 ソーシャルログインの実装ガイド
 
 ## 概要
 
 このガイドでは NENE2 を使って OAuth2 Authorization Code Flow による Social Login を実装する方法を説明します。
-CSRF 防止（state パラメーター）・コードリプレイ防止・セッション無効化・クラッカー攻撃試験（ATK-01〜12）を含みます。
+CSRF 対策（state パラメーター）・コードリプレイ防止・セッション無効化・クラッカー視点の攻撃テスト（ATK-01〜ATK-12）を含みます。
 
 ---
 
-## DB スキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE users (
@@ -49,7 +49,7 @@ CREATE TABLE used_oauth_codes (
 
 ---
 
-## エンドポイント設計
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -83,9 +83,9 @@ Client                 Server                   OAuth Provider
 
 ---
 
-## 設計のポイント
+## 設計上の注意
 
-### CSRF 防止（state パラメーター）
+### CSRF 対策（state パラメーター）
 
 OAuth2 コールバックは URL パラメーターで届くため、攻撃者は被害者を悪意あるコールバック URL に誘導できます（CSRF）。
 これを `state` で防ぎます:
@@ -166,7 +166,7 @@ public function isStateValid(string $state, string $now): bool
 
 ---
 
-## クラッカー攻撃試験 ATK-01〜12（全 Pass）
+## クラッカー視点の攻撃テスト ATK-01〜ATK-12（全 Pass）
 
 | # | 攻撃シナリオ | 対策 | 期待ステータス |
 |---|---|---|---|
@@ -191,7 +191,7 @@ public function isStateValid(string $state, string $now): bool
 tests/
   OAuth/
     OAuthTest.php   — 機能テスト 10 件
-    AttackTest.php  — クラッカー攻撃試験 12 件 (ATK-01〜12)
+    AttackTest.php  — クラッカー視点の攻撃テスト 12 件 (ATK-01〜ATK-12)
 ```
 
 合計 22 テスト / 36 アサーション。
@@ -200,4 +200,4 @@ tests/
 
 ## 参照実装
 
-`../NENE2-FT/oauthlog/` — FT160 フィールドトライアル（22 テスト + クラッカー攻撃試験 12 件）
+`../NENE2-FT/oauthlog/` — FT160 Field Trial（22 テスト + クラッカー視点の攻撃テスト 12 件）

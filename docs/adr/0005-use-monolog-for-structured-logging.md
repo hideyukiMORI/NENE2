@@ -9,7 +9,7 @@
 ## Context
 
 NENE2 has a PSR-3 `LoggerInterface` binding in the DI container, but it was wired to `Psr\Log\NullLogger` — discarding all log output.
-Structured, machine-readable logs are needed before the second field trial to diagnose request failures and observe behaviour in production-like environments.
+Structured, machine-readable logs are needed before the second Field Trial to diagnose request failures and observe behavior in production-like environments.
 
 Requirements:
 - PSR-3 compatible (no leakage of `monolog/monolog` into domain or use-case code)
@@ -30,7 +30,7 @@ Use **Monolog 3.x** as the concrete PSR-3 implementation.
 
 | Option | Reason not chosen |
 |---|---|
-| Keep `NullLogger` | No observability; can't diagnose field trial issues |
+| Keep `NullLogger` | No observability; can't diagnose Field Trial issues |
 | Custom PSR-3 JSON logger | Unnecessary maintenance burden; Monolog is the PHP standard |
 | File handler | Requires volume management; stderr is the 12-factor standard |
 | Log level via env variable | Extra env var complexity; `APP_DEBUG` is already available |

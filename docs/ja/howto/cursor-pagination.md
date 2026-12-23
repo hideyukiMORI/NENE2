@@ -1,12 +1,12 @@
-# ハウツー: カーソルベースページネーション
+# ハウツー: カーソルベースのページネーション
 
-> **FT リファレンス**: FT242 (`NENE2-FT/cursorlog`) — カーソルベースページネーション API
+> **FT リファレンス**: FT242 (`NENE2-FT/cursorlog`) — カーソルベースのページネーション API
 
 オフセットページネーションの代替として、カーソルベース（キーセット）ページネーションの実装例を示します。ID ベースのカーソル（`WHERE id < ?`）を使ってアイテムを取得し、`limit+1` のトリックで COUNT クエリなしに `has_more` を検出し、呼び出し元が次のリクエストで渡す `next_cursor` の値をレスポンスに含めます。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------------|----------------------------------------------|
@@ -162,7 +162,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## limit クランプ
+## limit のクランプ
 
 ```php
 $limit = max(1, min(100, $limit));
@@ -175,24 +175,24 @@ $limit = max(1, min(100, $limit));
 
 ---
 
-## ページネーションコントラクトまとめ
+## ページネーション契約まとめ
 
 | クエリパラメーター | 型 | デフォルト | 動作 |
 |---|---|---|---|
 | `?limit=N` | 整数 | 10 | ページあたりアイテム数（1〜100 でクランプ） |
-| `?cursor=ID`       | 整数文字列 | なし       | `id < ID` のアイテムを取得; 省略時 = 最初のページ |
+| `?cursor=ID`       | 整数文字列 | なし       | `id < ID` のアイテムを取得。省略時 = 最初のページ |
 
 | レスポンスフィールド | 型 | 意味 |
 |---|---|---|
 | `items` | 配列 | このページのシリアライズされたアイテム |
-| `next_cursor` | int \| null | 次のリクエストで `?cursor=` として渡す; `null` = 最後のページ |
+| `next_cursor` | int \| null | 次のリクエストで `?cursor=` として渡す。`null` = 最後のページ |
 | `has_more` | bool | さらにページが存在する場合は `true` |
 
 ---
 
 ## オフセットページネーションとの比較
 
-NENE2 の `PaginationQueryParser` / `PaginationResponse` ビルトインは `LIMIT ? OFFSET ?` を使用します。
+NENE2 の `PaginationQueryParser` / `PaginationResponse` 組み込みは `LIMIT ? OFFSET ?` を使用します。
 以下の場合はそちらを使用してください:
 - ランダムページアクセスが必要な場合（`?page=5`）。
 - 総アイテム数をユーザーに表示する場合。

@@ -1,12 +1,12 @@
-# How-to : API de suivi de scores et leaderboard
+# How-to : API de suivi de scores et classement
 
-Ce guide montre comment construire avec NENE2 un système de leaderboard avec soumission de scores, classements top-N fondés sur le meilleur score de chaque utilisateur et historique personnel des scores.
-Ce pattern est illustré par le field trial **leaderboardlog** (FT206).
+Ce guide montre comment construire avec NENE2 un système de classement avec soumission de scores, classements top-N fondés sur le meilleur score de chaque utilisateur et historique personnel des scores.
+Ce pattern est illustré par le Field Trial **leaderboardlog** (FT206).
 
 ## Fonctionnalités
 
 - Soumission de score par utilisateur et par jeu (en-tête `X-User-Id`)
-- Leaderboard top-N : meilleur score par utilisateur, par ordre décroissant (`MAX(score) GROUP BY user_id`)
+- Classement top-N : meilleur score par utilisateur, par ordre décroissant (`MAX(score) GROUP BY user_id`)
 - Historique de scores personnel pour toute combinaison utilisateur/jeu
 - Requête de meilleur score personnel
 - Limite configurable (1 à 100 ; 10 par défaut pour les valeurs hors plage)
@@ -31,7 +31,7 @@ CREATE INDEX IF NOT EXISTS idx_scores_user ON scores (user_id, game);
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
 | `POST` | `/scores` | Utilisateur | Soumettre un score |
-| `GET` | `/leaderboard?game=<jeu>` | Public | Leaderboard top-N |
+| `GET` | `/leaderboard?game=<jeu>` | Public | Classement top-N |
 | `GET` | `/scores/{userId}?game=<jeu>` | Public | Historique de scores de l'utilisateur |
 
 ## Soumission de score
@@ -102,7 +102,7 @@ Exemple de réponse :
 }
 ```
 
-## Plafonnement de limite
+## Bornage de la limite
 
 ```php
 $limit = ctype_digit($limitRaw) ? (int) $limitRaw : 10;

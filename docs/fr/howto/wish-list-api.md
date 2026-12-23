@@ -1,8 +1,8 @@
-# How-to : API de liste de souhaits (Évaluation de sécurité VULN-A~L)
+# How-to : API de liste de souhaits (Évaluation de sécurité VULN-A à VULN-L)
 
 Ce guide présente une API de liste de souhaits personnelle avec CRUD complet, privilèges admin et durcissement de la sécurité couvrant une sélection de vérifications de VULN-A à VULN-L.
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 - Les utilisateurs gèrent des listes de souhaits privées via `POST /wishes`, `GET /wishes/{id}`, `PATCH /wishes/{id}`, `DELETE /wishes/{id}`.
 - `GET /users/{userId}/wishes` liste les souhaits d'un utilisateur (propriétaire ou admin uniquement).
@@ -37,7 +37,7 @@ $this->pdo->prepare(
 
 ## VULN-B : Mass Assignment
 
-Le handler `update()` maintient une liste d'autorisation explicite des champs. Les champs comme `user_id`, `created_at` ou `id` envoyés par un client sont silencieusement ignorés :
+Le handler `update()` maintient une liste blanche explicite des champs. Les champs comme `user_id`, `created_at` ou `id` envoyés par un client sont silencieusement ignorés :
 
 ```php
 $allowed = ['title', 'url', 'priority', 'fulfilled'];
@@ -64,7 +64,7 @@ if (!$isAdmin && $callerUid !== $targetUid) {
 }
 ```
 
-## VULN-D : Admin Fail-Closed
+## VULN-D : Admin fail-closed
 
 Un `adminKey` vide n'accorde jamais de privilèges admin. Sans cette garde, un déploiement non configuré traiterait un en-tête `X-Admin-Key: ` absent ou vide comme valide :
 
@@ -110,7 +110,7 @@ $f = $body['fulfilled'];
 if (!is_bool($f)) { return 422; }
 ```
 
-## Routes
+## Endpoints
 
 ```
 POST   /wishes                 Créer un souhait (X-User-Id requis)
@@ -120,13 +120,13 @@ DELETE /wishes/{id}            Supprimer le souhait (propriétaire ou admin)
 GET    /users/{userId}/wishes  Lister les souhaits d'un utilisateur (propriétaire ou admin)
 ```
 
-## Résumé de validation
+## Règles de validation
 
 | Champ | Règle |
 |---|---|
 | `X-User-Id` | Requis pour POST/PATCH ; `ctype_digit`, >0 |
 | `title` | Non vide, max 200 caractères |
-| `url` | Optionnel, max 500 caractères |
+| `url` | Facultatif, max 500 caractères |
 | `priority` | Entier 0–100 (pas chaîne/flottant) ; par défaut 0 |
 | `fulfilled` | Booléen uniquement (pas 1/0) sur PATCH |
 | Paramètre `{id}` | `ctype_digit`, max 18 caractères, >0 ; sinon 404 |

@@ -84,7 +84,7 @@ public function cancel(int $id, int $userId, bool $isAdmin): string
 }
 ```
 
-## Protection IDOR
+## Prévention IDOR
 
 Les endpoints propres à un utilisateur retournent `404` (pas `403`) quand un utilisateur accède à la ressource d'un autre :
 
@@ -115,18 +115,18 @@ return match ($result) {
 ## Patterns de sécurité
 
 - **Admin fail-closed** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
-- **`ctype_digit()`** : validation d'entier résistante aux ReDoS pour les IDs dans les chemins et en-têtes
+- **`ctype_digit()`** : validation d'entier résistante aux ReDoS pour les ID dans les chemins et en-têtes
 - **`is_int()`** : vérification de type stricte — rejette les floats (ex. `1.5`) passés en JSON
 - **Limite du nombre d'articles** : 50 articles au maximum par commande pour prévenir les payloads surdimensionnés
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Stocker le prix en FLOAT | Erreurs d'arrondi en virgule flottante dans les totaux (utiliser des centimes INTEGER) |
-| Accepter des chaînes SKU libres | Surface d'injection ; allowlist avec regex (ex. `[A-Z0-9\-]{1,32}`) |
+| Accepter des chaînes SKU libres | Surface d'injection ; liste blanche avec regex (ex. `[A-Z0-9\-]{1,32}`) |
 | Pas de limite max d'articles | L'attaquant envoie un tableau de 10 000 articles causant une boucle INSERT lente |
 | Calculer le total côté client | Le client peut envoyer n'importe quel total ; toujours le calculer à partir de `quantity × unit_cents` |
 | Retourner 403 lorsqu'un utilisateur accède à la commande d'un autre | Révèle que la commande existe ; utiliser 404 pour cacher son existence |

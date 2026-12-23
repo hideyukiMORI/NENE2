@@ -2,7 +2,7 @@
 
 本指南介绍如何构建一个带有草稿/发布/归档状态机的文章管理系统，其中只有作者可以进行状态转换，并且只有已发布的文章对读者可见。
 
-**实地试验**：FT142  
+**Field Trial**：FT142  
 **NENE2 版本**：^1.5  
 **涵盖主题**：带枚举的状态机、转换守卫、作者所有权检查、按状态过滤的公开列表、同秒排序稳定性
 
@@ -10,12 +10,12 @@
 
 ## 我们要构建的内容
 
-- `POST /articles` ——创建文章（始终以 `draft` 状态开始）
-- `GET /articles` ——仅列出已发布的文章
-- `GET /articles/{id}` ——获取文章（作者可看任意状态；其他人只能看 `published`）
-- `PUT /articles/{id}` ——编辑文章（仅限草稿，仅限作者）
-- `POST /articles/{id}/publish` ——转换 `draft → published`（仅限作者）
-- `POST /articles/{id}/archive` ——转换 `published → archived`（仅限作者）
+- `POST /articles`——创建文章（始终以 `draft` 状态开始）
+- `GET /articles`——仅列出已发布的文章
+- `GET /articles/{id}`——获取文章（作者可看任意状态；其他人只能看 `published`）
+- `PUT /articles/{id}`——编辑文章（仅限草稿，仅限作者）
+- `POST /articles/{id}/publish`——转换 `draft → published`（仅限作者）
+- `POST /articles/{id}/archive`——转换 `published → archived`（仅限作者）
 
 ---
 
@@ -112,10 +112,10 @@ SELECT ... FROM articles WHERE status = 'published' ORDER BY published_at DESC, 
 
 ## 常见陷阱
 
-| 陷阱 | 修复 |
+| 陷阱 | 修复方法 |
 |------|------|
 | 非作者读取草稿时返回 403 | 返回 404——避免泄露文章是否存在 |
-| 允许通过 `published → draft` 将文章改回草稿 | `canEdit()` 在非 `Draft` 时返回 false；没有"取消发布"端点 |
+| 允许通过 `published → draft` 将文章改回草稿 | `canEdit()` 在非 `Draft` 时返回 false；没有“取消发布”端点 |
 | 发布已发布的文章 | `canPublish()` 对 `Published` 返回 false → 422 |
 | 归档草稿 | `canArchive()` 在非 `Published` 时返回 false → 422 |
 | 同一时间戳下的列表顺序不确定 | 添加 `id DESC` 作为次要排序 |

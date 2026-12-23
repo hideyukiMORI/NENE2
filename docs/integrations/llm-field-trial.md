@@ -1,8 +1,8 @@
 # LLM Field Trial Direction
 
 > **Status (2026-07): historical direction.** This document captured the next practical
-> step at the `v0.1.1` delivery-starter checkpoint. The first field trial has since been
-> run, and the field-trial loop has grown to FT352; on 2026-07-04 the loop was given lower priority (no fixed
+> step at the `v0.1.1` delivery-starter checkpoint. The first Field Trial has since been
+> run, and the Field Trial loop has grown to FT352; on 2026-07-04 the loop was given lower priority (no fixed
 > deadline) in favor of the installer toolkit and business lanes. For current work see
 > `nene-origin/internal-docs/nene2/todo/current.md`; for the loop mechanics see `nene-origin/internal-docs/nene2/todo/ft-loop-workflow.md`.
 
@@ -12,7 +12,7 @@ It is based on external review feedback, treated as a useful perspective rather 
 
 ## Position
 
-NENE2 is ready for a first field trial in a small client-style project.
+NENE2 is ready for a first Field Trial in a small client-style project.
 
 The goal is not to prove broad framework popularity. The goal is to prove that the existing API, OpenAPI, MCP, auth, database, and documentation boundaries help real delivery work.
 
@@ -26,9 +26,9 @@ The most useful next evidence is:
 
 ## Why This Matters
 
-Until the field trial happens, NENE2 is still mostly a well-prepared starter.
+Until the Field Trial happens, NENE2 is still mostly a well-prepared starter.
 
-After the field trial, NENE2 will have evidence that:
+After the Field Trial, NENE2 will have evidence that:
 
 - its docs are usable outside the original implementation chat
 - its MCP integration works in an actual LLM-assisted workflow
@@ -39,7 +39,7 @@ This is a better success signal than adding broad framework features early.
 
 ## Field Trial Shape
 
-The first field trial should stay small.
+The first Field Trial should stay small.
 
 Recommended scenario:
 
@@ -50,7 +50,7 @@ Recommended scenario:
 5. Connect a local MCP client using `docs/integrations/local-mcp-client-configuration.md`.
 6. Call at least one MCP tool, such as `getHealth`, through the local server.
 7. Record the request id, command or client action, result, and any friction.
-8. Write a short field-trial report before expanding the framework.
+8. Write a short Field Trial report before expanding the framework.
 
 ## Evidence to Record
 
@@ -95,12 +95,12 @@ Prefer claims like:
 - Marketing copy.
 - Broad framework comparisons.
 - Adding write/admin/destructive MCP tools.
-- Building generators before the first field trial exposes real repetition.
+- Building generators before the first Field Trial exposes real repetition.
 
-## Related Work
+## Related
 
 - Public reference sandbox (`v0.1.1` fork, read-only demo): [`sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial) — see its `README.md` for affiliation and data disclaimers.
-- Field-trial report skeleton: `docs/templates/field-trial-report.md`
+- Field Trial report skeleton: `docs/templates/field-trial-report.md`
 - Roadmap: `docs/roadmap.md`
 - Current milestone: `docs/milestones/2026-05-field-trial.md`
 - Client project start guide: `docs/development/client-project-start.md`

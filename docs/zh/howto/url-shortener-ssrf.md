@@ -1,8 +1,8 @@
 # URL 短链 API 与 SSRF 防护
 
-**FT183** — `shortlog` 现场试验（漏洞诊断 VULN-A 至 VULN-L）。
+**FT183**——`shortlog` Field Trial（漏洞诊断 VULN-A 至 VULN-L）。
 
-URL 短链服务让用户提交任意 URL 作为重定向目标。如果重定向在服务器端执行（例如用于链接预览或分析）而不加验证，攻击者可以将其指向内部服务——这是**服务器端请求伪造**（SSRF）攻击。
+URL 短链服务让用户提交任意 URL 作为重定向目标。如果重定向在服务器端执行（例如用于链接预览或分析）而不加校验，攻击者可以将其指向内部服务——这是**服务器端请求伪造**（SSRF）攻击。
 
 本指南涵盖 SSRF 防护，以及针对 shortlog 实现进行的完整 VULN-A 至 VULN-L 安全审计。
 
@@ -18,11 +18,11 @@ URL 短链服务存储并可能获取攻击者控制的 URL。SSRF 允许攻击�
 - 在访问者的浏览器中运行脚本（属于 XSS 而非 SSRF）：`javascript:alert(1)`
 - 访问回环服务：`http://127.0.0.1:8080/`
 
-**修复方案：** 在存储之前验证 URL 的 scheme _和_ 目标 IP。
+**修复方案：** 在存储之前校验 URL 的 scheme _和_ 目标 IP。
 
 ---
 
-## URL 验证策略（VULN-K）
+## URL 校验策略（VULN-K）
 
 ### 第一步——scheme 白名单
 
@@ -42,7 +42,7 @@ if (!in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
 
 `parse_url()` 不是正则表达式——不会被 ReDoS 利用（VULN-F）。
 
-### 第二步——Host / IP 验证
+### 第二步——Host / IP 校验
 
 ```php
 $host = strtolower($parts['host']);
@@ -92,7 +92,7 @@ function isBlockedIp(string $ip): bool
 
 ### DNS 重绑定注意事项
 
-DNS 重绑定攻击在验证通过*之后*改变域名的 IP。对于关键用例，在*获取时*也验证 URL（不仅仅是存储时），或者使用阻断私有范围的网络层出口防火墙。
+DNS 重绑定攻击在校验通过*之后*改变域名的 IP。对于关键用例，在*获取时*也校验 URL（不仅仅是存储时），或者使用阻断私有范围的网络层出口防火墙。
 
 ---
 
@@ -154,7 +154,7 @@ V::str($body['slug'] ?? null, 20)            // → 非字符串时返回 null
 ```
 
 ```
-✅ PASS — 在任何 URL 或 slug 验证之前强制字符串类型
+✅ PASS — 在任何 URL 或 slug 校验之前强制字符串类型
 ```
 
 ### VULN-C — SQL 注入
@@ -166,7 +166,7 @@ V::str($body['slug'] ?? null, 20)            // → 非字符串时返回 null
 // → $stmt->execute([':slug' => $slug])
 ```
 
-`'; DROP TABLE links; --'` 在到达 DB 之前在 slug 格式验证（SLUG_PATTERN）处失败。即使到达 DB，参数化查询也能防止其被执行。
+`'; DROP TABLE links; --'` 在到达 DB 之前在 slug 格式校验（SLUG_PATTERN）处失败。即使到达 DB，参数化查询也能防止其被执行。
 
 ```
 ✅ PASS — 参数化查询 + slug 白名单
@@ -196,8 +196,8 @@ DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 
 ### VULN-F — ReDoS 免疫
 
-URL 验证使用 `parse_url()`（C 扩展，无回溯）。
-Slug 验证使用不含嵌套量词的简单锚定正则。
+URL 校验使用 `parse_url()`（C 扩展，无回溯）。
+Slug 校验使用不含嵌套量词的简单锚定正则。
 `V::queryInt()` 使用 `ctype_digit()`（O(n)，不受回溯影响）。
 
 ```
@@ -244,7 +244,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 
 ### VULN-K — SSRF
 
-没有 URL 验证时：`http://127.0.0.1/admin`、`http://169.254.169.254/`、`http://10.0.0.1/`、`javascript:alert(1)`、`file:///etc/passwd` 都会被存储并可能被获取。
+没有 URL 校验时：`http://127.0.0.1/admin`、`http://169.254.169.254/`、`http://10.0.0.1/`、`javascript:alert(1)`、`file:///etc/passwd` 都会被存储并可能被获取。
 
 有了 `UrlValidator`：
 
@@ -275,7 +275,7 @@ return $expected !== '' && hash_equals($expected, $actual);
 
 ---
 
-## VULN 评估汇总
+## VULN 汇总
 
 | ID | 漏洞 | 状态 |
 |---|---|---|
@@ -324,6 +324,6 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 | 测试中的 DNS 解析 | 可注入的 `ipResolver` 回调 |
 | Slug 安全 | 字符白名单正则（锚定，无回溯） |
 | URL 类型强制 | `V::str()` → URL 解析前的 `is_string()` |
-| 过期验证 | 带往返检查 + 偏移量范围检查的 `V::isoDatetime()` |
+| 过期校验 | 带往返检查 + 偏移量范围检查的 `V::isoDatetime()` |
 | IDOR 防护 | 所有写入查询中的 `WHERE slug = ? AND user_id = ?` |
-| 批量赋值 | 服务器端字段在 Repository 中设置，控制器中忽略 |
+| 批量赋值 | 服务器端字段在仓储中设置，控制器中忽略 |

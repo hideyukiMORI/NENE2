@@ -1,7 +1,7 @@
 # How-to: API für einen persönlichen Secret-Tresor
 
 Diese Anleitung demonstriert einen benutzerspezifischen Key-Value-Speicher mit HMAC-Integrität, IDOR-Prävention und Metadatenzugriff nur für Admins.
-Feldversuch: FT195 (`../NENE2-FT/vaultlog/`). Enthält eine Sicherheitsprüfung von VULN-A bis VULN-L.
+Field Trial: FT195 (`../NENE2-FT/vaultlog/`). Enthält eine Sicherheitsprüfung von VULN-A bis VULN-L.
 
 ---
 
@@ -12,27 +12,27 @@ Feldversuch: FT195 (`../NENE2-FT/vaultlog/`). Enthält eine Sicherheitsprüfung 
 | Benutzerisolation | `WHERE user_id = :uid` bei jeder Abfrage — IDOR unmöglich |
 | Admin sieht niemals Werte | Admin-Endpunkte geben nur `user_id + key` zurück |
 | HMAC-Integrität | `HMAC-SHA256(userId\|key\|value, secret)` wird pro Eintrag gespeichert |
-| Key-Validierung | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — sicher, kein ReDoS-Risiko |
+| Schlüsselvalidierung | `preg_match('/\A[a-z0-9_-]{1,64}\z/', $key)` — sicher, kein ReDoS-Risiko |
 | Benutzer-ID-Validierung | `ctype_digit()` + Längenprüfung + `> 0`-Prüfung |
-| Admin-Key | `hash_equals()` zeitkonstant, fail-closed bei leerem Key |
+| Admin-Schlüssel | `hash_equals()` zeitkonstant, fail-closed bei leerem Schlüssel |
 | Upsert | `UNIQUE(user_id, key_name)` → erster Schreibvorgang speichert (201), spätere aktualisieren (200) |
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |---|---|---|---|
-| `POST` | `/vault` | `X-User-Id` | Geheimnis speichern oder aktualisieren |
-| `GET` | `/vault` | `X-User-Id` | Geheimnis-Keys des Benutzers auflisten (keine Werte) |
-| `GET` | `/vault/{key}` | `X-User-Id` | Geheimnis-Wert des Benutzers abrufen |
-| `DELETE` | `/vault/{key}` | `X-User-Id` | Geheimnis des Benutzers löschen |
-| `GET` | `/admin/vault` | `X-Admin-Key` | Alle Benutzer + Keys auflisten (keine Werte) |
-| `GET` | `/admin/vault/{userId}` | `X-Admin-Key` | Keys eines bestimmten Benutzers auflisten |
+| `POST` | `/vault` | `X-User-Id` | Secret speichern oder aktualisieren |
+| `GET` | `/vault` | `X-User-Id` | Secret-Schlüssel des Benutzers auflisten (keine Werte) |
+| `GET` | `/vault/{key}` | `X-User-Id` | Secret-Wert des Benutzers abrufen |
+| `DELETE` | `/vault/{key}` | `X-User-Id` | Secret des Benutzers löschen |
+| `GET` | `/admin/vault` | `X-Admin-Key` | Alle Benutzer + Schlüssel auflisten (keine Werte) |
+| `GET` | `/admin/vault/{userId}` | `X-Admin-Key` | Schlüssel eines bestimmten Benutzers auflisten |
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE vault_entries (
@@ -47,7 +47,7 @@ CREATE TABLE vault_entries (
 );
 ```
 
-Der `UNIQUE(user_id, key_name)`-Constraint erzwingt einen Eintrag pro Paar (Benutzer, Key).
+Der `UNIQUE(user_id, key_name)`-Constraint erzwingt einen Eintrag pro Paar (Benutzer, Schlüssel).
 
 ---
 
@@ -68,7 +68,7 @@ if (!$this->repo->verifyIntegrity($entry)) {
 }
 ```
 
-Das erkennt direkte DB-Manipulation (z.B. wenn über ein kompromittiertes DBA-Konto Werte an der API vorbei geändert werden).
+Das erkennt direkte DB-Manipulation (z. B. wenn über ein kompromittiertes DBA-Konto Werte an der API vorbei geändert werden).
 
 ---
 
@@ -80,8 +80,8 @@ Jede Abfrage enthält `user_id = :uid`:
 SELECT * FROM vault_entries WHERE user_id = :uid AND key_name = :key
 ```
 
-Benutzer 200, der den Key `private-key` von Benutzer 100 abfragt, erhält 404 — dieselbe Antwort wie bei einem nicht vorhandenen Key,
-sodass sich nicht ermitteln lässt, welche Keys für andere Benutzer existieren.
+Benutzer 200, der den Schlüssel `private-key` von Benutzer 100 abfragt, erhält 404 — dieselbe Antwort wie bei einem nicht vorhandenen Schlüssel,
+sodass sich nicht ermitteln lässt, welche Schlüssel für andere Benutzer existieren.
 
 Admin-Endpunkte geben niemals `value` zurück:
 
@@ -101,7 +101,7 @@ public function toAdminArray(): array
 
 ---
 
-## Key-Validierung
+## Schlüsselvalidierung
 
 ```php
 private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';
@@ -161,24 +161,24 @@ Der Handler ordnet diese den HTTP-Statuscodes zu.
 
 | Prüfung | Test | Ergebnis |
 |---|---|---|
-| VULN-A | SQL-Injection in Key-Param / Body | PASS — Key-Validierung lehnt die Eingabe vor der Abfrage ab |
-| VULN-B | IDOR: Benutzer liest/löscht Key eines anderen | PASS — 404 bei benutzerübergreifendem Zugriff |
+| VULN-A | SQL-Injection in Schlüssel-Param / Body | PASS — Schlüsselvalidierung lehnt die Eingabe vor der Abfrage ab |
+| VULN-B | IDOR: Benutzer liest/löscht Schlüssel eines anderen | PASS — 404 bei benutzerübergreifendem Zugriff |
 | VULN-C | Liste gibt nur eigene Einträge zurück | PASS — durch WHERE user_id eingeschränkt |
-| VULN-D | Brute-Force / Bypass beim Admin-Key | PASS — hash_equals + fail-closed |
+| VULN-D | Brute-Force / Bypass beim Admin-Schlüssel | PASS — hash_equals + fail-closed |
 | VULN-E | XSS im Wert | PASS — unverändert gespeichert, JSON-Antwort, kein HTML |
-| VULN-F | Key-Upsert-Idempotenz | PASS — letzter Schreibvorgang gewinnt, keine Duplikate |
-| VULN-G | Path-Traversal im Key | PASS — Muster lehnt `..` und Schrägstriche ab |
+| VULN-F | Schlüssel-Upsert-Idempotenz | PASS — letzter Schreibvorgang gewinnt, keine Duplikate |
+| VULN-G | Path-Traversal im Schlüssel | PASS — Muster lehnt `..` und Schrägstriche ab |
 | VULN-H | Negative Benutzer-ID / Benutzer-ID 0 | PASS — Guard mit ctype_digit und > 0 |
 | VULN-I | Sehr große Benutzer-ID (Überlauf) | PASS — Guard mit strlen > 18 |
 | VULN-J | Null-Byte im Pfad | PASS — Router / Muster lehnen ab |
-| VULN-K | Überlanger Key im Body | PASS — Validierung liefert 422 |
-| VULN-L | Leeres HMAC-Secret (kein Absturz) | PASS — deterministischer HMAC mit leerem Key, kein Absturz |
+| VULN-K | Überlanger Schlüssel im Body | PASS — Validierung liefert 422 |
+| VULN-L | Leeres HMAC-Secret (kein Absturz) | PASS — deterministischer HMAC mit leerem Schlüssel, kein Absturz |
 
 ---
 
-## Test-Hinweise
+## Testhinweise
 
 - `AppFactory::create(?PDO, ?string adminKey, ?string hmacSecret)` — alle Parameter für Unit-Tests injizierbar.
 - `withParsedBody($body)` ist in Test-Helfern erforderlich (Nyholm PSR-7 parst JSON nicht automatisch).
 - IDOR-Tests: als Benutzer 100 speichern, Zugriff als Benutzer 200 versuchen → muss 404 liefern.
-- Admin-Tests: überprüfen, dass der Key `value` in jedem Antwort-Array fehlt.
+- Admin-Tests: überprüfen, dass der Schlüssel `value` in jedem Response-Array fehlt.

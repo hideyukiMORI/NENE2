@@ -51,7 +51,7 @@ Pourquoi utiliser `http://app` :
 - Le service web cible est accessible par son nom de service Compose
 - `localhost` dans ce conteneur désigne le conteneur MCP ponctuel, pas le service web en cours d'exécution
 
-Ne commitez pas de secrets dans les configurations de client MCP versionnées. Si un futur outil local a besoin d'un identifiant, indiquez uniquement le nom de la variable d'environnement dans la documentation et définissez sa valeur en dehors du dépôt.
+Ne committez pas de secrets dans les configurations de client MCP versionnées. Si un futur outil local a besoin d'un identifiant, indiquez uniquement le nom de la variable d'environnement dans la documentation et définissez sa valeur en dehors du dépôt.
 
 ## Smoke check local
 
@@ -82,7 +82,7 @@ Le script transmet les messages au serveur MCP stdio, qui appelle le service `ap
 NENE2_LOCAL_API_BASE_URL=http://my-api bash tools/mcp-smoke.sh getHealth '{}'
 ```
 
-**Alternative manuelle** — pour un contrôle plus fin, transmettez des lignes JSON-RPC brutes via un pipe. La réponse doit contenir le contenu structuré renvoyé par l'API HTTP locale documentée et peut inclure des métadonnées d'identifiant de requête :
+**Alternative manuelle** — pour un contrôle plus fin, transmettez des lignes JSON-RPC brutes via un pipe. La réponse doit contenir le contenu structuré retourné par l'API HTTP locale documentée et peut inclure des métadonnées d'identifiant de requête :
 
 ```bash
 printf '%s\n' \
@@ -139,9 +139,9 @@ Opérations interdites pour le client MCP local :
 - Appeler des API de production
 - Exposer l'accès direct à la base de données ou au système de fichiers
 - Ajouter des outils d'écriture, d'administration ou destructifs sans Issue ni conception ciblées
-- Commiter des configurations de client MCP spécifiques à l'utilisateur
+- Committer des configurations de client MCP spécifiques à l'utilisateur
 
-## Documentation associée
+## Voir aussi
 
 - Recommandations pour le serveur MCP local : `docs/integrations/local-mcp-server.md`
 - Politique des outils MCP : `docs/integrations/mcp-tools.md`

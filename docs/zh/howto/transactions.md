@@ -3,11 +3,11 @@
 使用 `DatabaseTransactionManagerInterface::transactional()` 执行原子性多步骤操作。
 如果任何步骤抛出异常，回调中的所有更改都会自动回滚。
 
-## 关键规则：在回调内部实例化 Repository
+## 关键规则：在回调内部实例化仓储
 
-> **警告：** 在构造时注入的 Repository 使用*不同的* PDO 连接，在**事务外部**执行。回滚不会撤销它们的更改。
+> **警告：** 在构造时注入的仓储使用*不同的* PDO 连接，在**事务外部**执行。回滚不会撤销它们的更改。
 
-`PdoConnectionFactory` 每次调用时都会创建一个新连接。`transactional()` 开启事务时，在*新连接*上开启。任何在此调用之前创建的 Repository（例如通过构造函数 DI 注入的）持有不同的连接——该连接不属于事务。
+`PdoConnectionFactory` 每次调用时都会创建一个新连接。`transactional()` 开启事务时，在*新连接*上开启。任何在此调用之前创建的仓储（例如通过构造函数 DI 注入的）持有不同的连接——该连接不属于事务。
 
 ### 正确模式
 
@@ -77,7 +77,7 @@ try {
 
 ---
 
-## 预验证 + 原子操作模式
+## 预校验 + 原子操作模式
 
 上述快速失败模式在第一个缺货商品处停止，客户端不知道其他失败。
 当用户体验很重要时，先收集所有错误，然后原子性地执行：
@@ -85,7 +85,7 @@ try {
 ```php
 public function placeOrder(array $items): int
 {
-    // 第一阶段：在事务外验证所有商品（只读）
+    // 第一阶段：在事务外校验所有商品（只读）
     $errors = [];
     foreach ($items as $item) {
         $stock = $this->getStockSnapshot($item['product_id']);
@@ -118,7 +118,7 @@ public function placeOrder(array $items): int
 ```
 
 **权衡：**
-- 第一阶段的读取不属于事务，因此并发请求可能在第一阶段和第二阶段之间耗尽库存。数据库 `CHECK (stock >= 0)` 约束（或 `decrement()` 在库存为负时抛出异常）会拦截这种竞争情况。
+- 第一阶段的读取不属于事务，因此并发请求可能在第一阶段和第二阶段之间耗尽库存。数据库 `CHECK (stock >= 0)` 约束（或 `decrement()` 在库存为负时抛出异常）会拦截这种竞态情况。
 - 对大多数应用这是可以接受的。若需要严格正确性，使用 `SELECT ... FOR UPDATE`（SQLite 不支持）或可串行化隔离级别。
 
 ---
@@ -142,7 +142,7 @@ assertSame(10, $this->inventory->getStock(1), 'Widget 必须回滚到 10');
 assertSame(0, $this->orders->count(), '未创建订单');
 ```
 
-模拟 Repository 的单元测试无法捕获这类 bug——只有针对真实 SQLite/MySQL 数据库运行的集成测试才能验证回滚正确性。
+模拟仓储的单元测试无法捕获这类 bug——只有针对真实 SQLite/MySQL 数据库运行的集成测试才能验证回滚正确性。
 
 ---
 

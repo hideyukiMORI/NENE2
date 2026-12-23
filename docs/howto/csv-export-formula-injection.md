@@ -204,7 +204,7 @@ Keep the neutralization in the export layer (a small `CsvWriter` class), not sca
 
 ---
 
-## Related
+## Related howtos
 
 - [CSV bulk import](csv-bulk-import.md) — the input side (partial success, duplicate detection)
 - [Data export API](data-export-api.md) — async token-protected export flow

@@ -49,7 +49,7 @@ the existing five.
   name, columns, id type, single-payload vs before/after) **without a
   re-migration**, so adoption is one step and schema migration is a later step.
 - Respect NENE2 boundaries: raw SQL through `DatabaseQueryExecutorInterface`,
-  parameterised queries, `JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE`.
+  parameterized queries, `JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE`.
 
 ## Decision
 

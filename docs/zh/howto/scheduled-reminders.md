@@ -6,9 +6,9 @@
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---------|-----------------------------|-------------------------------------------------------|
 | `POST`  | `/reminders`                | 创建提醒（需要未来的 `remind_at`） |
 | `GET`   | `/reminders`                | 列出调用者的提醒（可按状态过滤） |
@@ -50,11 +50,11 @@ public static function userId(string $header): ?int
 ```
 
 关键属性：
-- `ctype_digit()` — 免疫 ReDoS，拒绝 `-1`、`1.5`、`abc` 和空字符串。
-- `strlen > 18` — `(int)` 转换前的溢出检查（`PHP_INT_MAX` 是 19 位数字）。
-- `$id > 0` — 拒绝解析后的整数零。
+- `ctype_digit()`——免疫 ReDoS，拒绝 `-1`、`1.5`、`abc` 和空字符串。
+- `strlen > 18`——`(int)` 转换前的溢出检查（`PHP_INT_MAX` 是 19 位数字）。
+- `$id > 0`——拒绝解析后的整数零。
 
-在生产环境中，请将其替换为 JWT 或 session 校验。`X-User-Id` 模式适用于上游网关已认证用户并转发其 ID 的内部服务。
+在生产环境中，请将其替换为 JWT 或会话校验。`X-User-Id` 模式适用于上游网关已认证用户并转发其 ID 的内部服务。
 
 ---
 
@@ -137,7 +137,7 @@ public function findForUser(int $id, int $userId): ?Reminder
 }
 ```
 
-如果提醒属于另一个用户，`findForUser()` 返回 `null`——调用者收到 `404 Not Found`，与"提醒不存在"无法区分。返回 `403 Forbidden` 则会确认该 ID 存在，使 ID 枚举成为可能。
+如果提醒属于另一个用户，`findForUser()` 返回 `null`——调用者收到 `404 Not Found`，与“提醒不存在”无法区分。返回 `403 Forbidden` 则会确认该 ID 存在，使 ID 枚举成为可能。
 
 ---
 
@@ -239,8 +239,8 @@ CREATE INDEX idx_reminders_status ON reminders (status, id);
 `remind_at` 存储为带提交者时区偏移的原始 ISO 8601 字符串（例如 `2026-06-01T09:00:00+09:00`）。DB 不会将其规范化为 UTC——由应用负责正确比较（见 `V::futureDatetime()`）。
 
 两个索引：
-- `(user_id, id)` — 覆盖按用户列出提醒和取消提醒时的查找
-- `(status, id)` — 覆盖轮询器获取到期 `pending` 提醒的查询
+- `(user_id, id)`——覆盖按用户列出提醒和取消提醒时的查找
+- `(status, id)`——覆盖轮询器获取到期 `pending` 提醒的查询
 
 ---
 
@@ -259,9 +259,9 @@ enum ReminderStatus: string
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`iso-datetime-validation.md`](iso-datetime-validation.md) — ISO 8601 日期时间校验模式
-- [`content-scheduling.md`](content-scheduling.md) — 带未来 `publish_at` 的定时发布
-- [`approval-workflow.md`](approval-workflow.md) — 状态转换中的 404/409 区分
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR 防护模式
+- [`iso-datetime-validation.md`](iso-datetime-validation.md)——ISO 8601 日期时间校验模式
+- [`content-scheduling.md`](content-scheduling.md)——带未来 `publish_at` 的定时发布
+- [`approval-workflow.md`](approval-workflow.md)——状态转换中的 404/409 区分
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md)——IDOR 防护模式

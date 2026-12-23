@@ -34,7 +34,7 @@ CREATE TABLE workflow_actions (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -58,7 +58,7 @@ Les runs terminés et rejetés retournent 409 sur toute demande ultérieure d'ap
 
 ## Ordonnancement automatique des étapes
 
-Ajout uniquement : chaque nouvelle étape obtient `max(step_order) + 1` :
+ajout seul : chaque nouvelle étape obtient `max(step_order) + 1` :
 
 ```php
 $existingSteps = $this->repo->findSteps($workflowId);
@@ -112,7 +112,7 @@ WHERE wa.run_id = ?
 ORDER BY wa.id ASC
 ```
 
-## Décisions de design clés
+## Décisions de conception
 
 - **Étapes en ajout seul** : `step_order` est monotone ; pas de réordonnancement après création.
 - **Le rejet termine immédiatement** : le rejet d'une étape quelconque met fin au run (pas d'approbation partielle).

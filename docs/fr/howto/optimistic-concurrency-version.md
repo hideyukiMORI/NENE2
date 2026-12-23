@@ -110,11 +110,11 @@ La clause `WHERE version = ?` dans la requête UPDATE est le garde-fou atomique 
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Accepter PUT sans champ `version` | Mises à jour perdues : la dernière écriture l'emporte silencieusement |
 | Retourner 200 en cas de version périmée | Écrasement silencieux des changements concurrents |
 | Vérifier la version uniquement dans le code applicatif (pas dans la clause WHERE) | Condition de course entre lecture et écriture |
-| Ne pas inclure `current_version` dans la réponse 409 | Le client doit refaire un GET pour reprendre ; l'inclure permet un réessai plus rapide |
+| Ne pas inclure `current_version` dans la réponse 409 | Le client doit refaire un GET pour reprendre ; l'inclure permet une nouvelle tentative plus rapide |

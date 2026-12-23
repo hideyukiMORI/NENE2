@@ -1,13 +1,13 @@
 # How-to: API für mehrsprachige Inhalte
 
-> **FT-Referenz**: FT232 (`NENE2-FT/i18nlog`) — Mehrsprachige Inhalts-API
+> **FT-Referenz**: FT232 (`NENE2-FT/i18nlog`) — Mehrsprachige Content-API
 > **ATK**: FT232 — Cracker-Mindset-Angriffstests (ATK-01 bis ATK-12)
 
 Demonstriert eine mehrsprachige Artikel-API, bei der Inhalte als nach Locale indizierte Übersetzungen separat vom Artikeldatensatz selbst gespeichert werden. Unterstützt BCP-47-Locale-Validierung, Upsert-Semantik für Übersetzungen, Locale-Fallback für Content-Negotiation und Veröffentlichungs-/Entwurfsstatus pro Artikel.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|-----------------------------------------|-----------------------------------------------|
@@ -181,11 +181,11 @@ Wichtige Designentscheidungen:
 
 ---
 
-## ATK — Cracker-Mindset-Angriffstests (FT232)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT232)
 
 ### ATK-01 — Kein Endpunkt erfordert Authentifizierung
 
-**Angriff**: Artikel ohne Anmeldedaten erstellen oder ändern.
+**Angriff**: Artikel ohne Zugangsdaten erstellen oder ändern.
 
 ```bash
 curl -s -X POST http://localhost:8200/articles \
@@ -243,9 +243,9 @@ curl -s -X PUT http://localhost:8200/articles/1/translations/fr \
   -d '{"title":"Hacked","body":"Attacker content"}'
 ```
 
-**Beobachtet**: `200 OK` — Übersetzung wird akzeptiert und überschreibt jede vorhandene französische Übersetzung. Es gibt keine Eigentumsprüfung.
+**Beobachtet**: `200 OK` — Übersetzung wird akzeptiert und überschreibt jede vorhandene französische Übersetzung. Es gibt keine Eigentümerprüfung.
 
-**Urteil**: **EXPOSED** — kein Eigentumsmodell. Eine `created_by`-Spalte hinzufügen und mit dem authentifizierten Aufrufer vergleichen, bevor Schreibvorgänge erlaubt werden.
+**Urteil**: **EXPOSED** — kein Eigentümermodell. Eine `created_by`-Spalte hinzufügen und mit dem authentifizierten Aufrufer vergleichen, bevor Schreibvorgänge erlaubt werden.
 
 ---
 
@@ -366,7 +366,7 @@ GET /articles/1?locale=zh-TW
 
 ---
 
-### ATK-12 — Nicht-numerische Artikel-ID
+### ATK-12 — Nicht numerische Artikel-ID
 
 **Angriff**: Einen String oder Float als Artikel-ID übergeben.
 
@@ -380,7 +380,7 @@ GET /articles/0x10
 - `GET /articles/abc` → der Router matcht den `{id}`-Parameter; `(int) 'abc'` = `0`. `findById(0)` gibt `null` zurück → `404 Not Found`.
 - `GET /articles/1.5` → `(int) '1.5'` = `1`. Wenn Artikel 1 existiert, wird er zurückgegeben. Der Wert wird stillschweigend abgeschnitten, es tritt kein Fehler auf.
 
-**Urteil**: **PARTIALLY BLOCKED** — nicht-numerische Strings werden zu 0 aufgelöst und geben 404 zurück. Floats werden stillschweigend abgeschnitten. Für eine strenge Validierung Folgendes hinzufügen:
+**Urteil**: **PARTIALLY BLOCKED** — nicht numerische Strings werden zu 0 aufgelöst und geben 404 zurück. Floats werden stillschweigend abgeschnitten. Für eine strenge Validierung Folgendes hinzufügen:
 ```php
 if (!ctype_digit((string) ($params['id'] ?? ''))) {
     return $this->problems->create($request, 'validation-failed', 'Validation Failed', 422, null, [
@@ -406,10 +406,10 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-09 | Übersetzung für nicht existierenden Artikel | BLOCKED |
 | ATK-10 | Veröffentlichen ohne Auth | EXPOSED |
 | ATK-11 | Unbekannte `?locale=` fällt stillschweigend zurück | ACCEPTED BY DESIGN |
-| ATK-12 | Nicht-numerische Artikel-ID | PARTIALLY BLOCKED |
+| ATK-12 | Nicht numerische Artikel-ID | PARTIALLY BLOCKED |
 
 **Echte Schwachstellen, die vor dem Produktiveinsatz behoben werden müssen**:
-1. **ATK-01 / ATK-04 / ATK-10** — Authentifizierung, Eigentumsprüfungen und eine separate Veröffentlichungsaktion hinzufügen
+1. **ATK-01 / ATK-04 / ATK-10** — Authentifizierung, Eigentümerprüfungen und eine separate Veröffentlichungsaktion hinzufügen
 2. **ATK-07** — Titel- und Body-Längenlimits hinzufügen
 3. **ATK-12** — `ctype_digit()`-Guard für ID-Parameter hinzufügen
 
@@ -417,6 +417,6 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 
 ## Verwandte Anleitungen
 
-- [`approval-workflow.md`](approval-workflow.md) — Zustandsmaschine für Inhaltsprüfung vor der Veröffentlichung
-- [`bulk-status-update.md`](bulk-status-update.md) — Massenmutations-Muster mit Teilerfolg
+- [`approval-workflow.md`](approval-workflow.md) — Zustandsautomat für Inhaltsprüfung vor der Veröffentlichung
+- [`bulk-status-update.md`](bulk-status-update.md) — Bulk-Mutations-Muster mit Teilerfolg
 - [`media-watchlist.md`](media-watchlist.md) — Enum-basierter Status und optionale nullable Felder

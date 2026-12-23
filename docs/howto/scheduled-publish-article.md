@@ -27,7 +27,7 @@ CREATE TABLE articles (
 );
 ```
 
-## Status Transitions
+## State Machine
 
 ```
 draft ──publish──► published ──archive──► archived

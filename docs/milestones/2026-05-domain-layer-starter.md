@@ -12,7 +12,7 @@ This milestone should turn "the infrastructure is in place" into "there is a wor
 
 ## Theme
 
-The field trial exposed the central gap: NENE2's infrastructure layer (routing, DI, config, database, MCP) is in place, but a client project that clones the repository has no example of how a real endpoint should delegate to a use case and repository. The only examples are `getHealth` and `getFrameworkSmoke`, which test infrastructure rather than application logic.
+The Field Trial exposed the central gap: NENE2's infrastructure layer (routing, DI, config, database, MCP) is in place, but a client project that clones the repository has no example of how a real endpoint should delegate to a use case and repository. The only examples are `getHealth` and `getFrameworkSmoke`, which test infrastructure rather than application logic.
 
 The next work should add a domain layer convention without making NENE2 a full-stack framework:
 

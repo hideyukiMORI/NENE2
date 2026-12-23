@@ -1,14 +1,14 @@
 # How-to: Einladungs-/Empfehlungs-API
 
 Diese Anleitung zeigt, wie mit NENE2 ein tokenbasiertes Einladungssystem mit Ablaufdatum und Einmalnutzung aufgebaut wird.
-Das Muster wird im **invitelog**-Feldversuch (FT221) demonstriert.
+Das Muster wird im **invitelog**-Field-Trial (FT221) demonstriert.
 
 ## Funktionen
 
-- Einladungstoken generieren (`bin2hex(random_bytes(16))` = 32 Hex-Zeichen in Kleinschreibung)
+- Einladungs-Token generieren (`bin2hex(random_bytes(16))` = 32 Hex-Zeichen in Kleinschreibung)
 - Ablaufdatum pro Einladung festlegen (ISO 8601)
 - Einladung annehmen/nutzen (einmalig, speichert den Eingeladenen)
-- Benutzerbezogene Einladungsliste (IDOR-Schutz: Benutzer können nur ihre eigene Liste einsehen)
+- Benutzerbezogene Einladungsliste (IDOR-Prävention: Benutzer können nur ihre eigene Liste einsehen)
 - Status-Lebenszyklus: `pending → used` (Ablauf wird bei der Nutzung erkannt)
 
 ## Schema
@@ -68,7 +68,7 @@ public function use(string $token, int $inviteeId): string
 }
 ```
 
-## IDOR-Schutz
+## IDOR-Prävention
 
 Der Einladungslisten-Endpunkt erlaubt Benutzern nur den Zugriff auf die eigene Liste:
 

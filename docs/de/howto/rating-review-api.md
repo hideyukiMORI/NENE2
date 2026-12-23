@@ -150,7 +150,7 @@ GET /items/product-1/ratings/summary
 ### V-03 — Verfälschung des Durchschnitts durch massenhafte Fake-Bewertungen ⚠️ EXPOSED
 
 **Risiko**: Angreifer registriert Tausende von Benutzer-IDs und sendet 1-Stern-Bewertungen, um den Durchschnitt eines Produkts zu drücken.
-**Befund**: EXPOSED — keine Ratenbegrenzung oder Kontoverifizierung beim Bewertungsendpunkt. Gegenmaßnahme: Kontoalter bzw. E-Mail-Verifizierung vor dem Bewerten verlangen, Ratenlimits pro IP und pro Benutzer anwenden und statistische Anomalien erkennen (plötzliche Häufung niedriger Scores).
+**Befund**: EXPOSED — kein Rate-Limiting und keine Kontoverifizierung beim Bewertungsendpunkt. Gegenmaßnahme: Kontoalter bzw. E-Mail-Verifizierung vor dem Bewerten verlangen, Rate-Limits pro IP und pro Benutzer anwenden und statistische Anomalien erkennen (plötzliche Häufung niedriger Scores).
 
 ---
 
@@ -218,7 +218,7 @@ GET /items/product-1/ratings/summary
 | V-09 | Artikelübergreifendes Datenleck | 🛡️ SAFE |
 | V-10 | Gleitkomma-Score zur Umgehung der Integer-Validierung | 🛡️ SAFE |
 
-**7 SAFE, 3 EXPOSED** — Kritisch: `raterId` authentifizieren; `review`-Längenbegrenzung hinzufügen; Ratenbegrenzung gegen Massen-Fake-Bewertungen anwenden.
+**7 SAFE, 3 EXPOSED** — Kritisch: `raterId` authentifizieren; `review`-Längenbegrenzung hinzufügen; Rate-Limiting gegen Massen-Fake-Bewertungen anwenden.
 
 ---
 
@@ -230,5 +230,5 @@ GET /items/product-1/ratings/summary
 | Kein `max_length` für Rezensionstext | Speicherbombe — eine einzige Anfrage schreibt Gigabytes in die DB |
 | `null` für Verteilungsschlüssel mit Anzahl 0 zurückgeben | Client-Code, der auf `distribution[2]` zugreift, stürzt ab |
 | Durchschnitt in PHP mit `array_sum` neu berechnen | Verlustbehaftete Float-Arithmetik bei großen Datensätzen; stattdessen `AVG()` der Datenbank verwenden |
-| Kein Ratenlimit pro Benutzer | Massenhaft angelegte Fake-Konten verfälschen Produktdurchschnitte |
+| Kein Rate-Limit pro Benutzer | Massenhaft angelegte Fake-Konten verfälschen Produktdurchschnitte |
 | `SELECT * FROM ratings` ohne `WHERE item_id` verwenden | Artikelübergreifendes Datenleck |

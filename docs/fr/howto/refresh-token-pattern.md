@@ -21,15 +21,15 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 ```
 
-`token_hash` stocke le SHA-256 du token brut — jamais la valeur brute. `revoked` est un flag de suppression douce (utilisé à la place d'une suppression physique afin de pouvoir détecter les rejeux).
+`token_hash` stocke le SHA-256 du token brut — jamais la valeur brute. `revoked` est un flag de suppression logique (utilisé à la place d'une suppression physique afin de pouvoir détecter les rejeux).
 
 ## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---------|--------|------|-------------|
 | `POST` | `/auth/login` | Aucune | Email + mot de passe → token d'accès + token de rafraîchissement |
-| `POST` | `/auth/refresh` | Token de rafraîchissement dans le body | Effectuer la rotation du token de rafraîchissement, émettre une nouvelle paire |
-| `POST` | `/auth/logout` | Token de rafraîchissement dans le body | Révoquer le token de rafraîchissement |
+| `POST` | `/auth/refresh` | Token de rafraîchissement dans le corps | Effectuer la rotation du token de rafraîchissement, émettre une nouvelle paire |
+| `POST` | `/auth/logout` | Token de rafraîchissement dans le corps | Révoquer le token de rafraîchissement |
 | `GET` | `/auth/me` | Token d'accès Bearer | Obtenir les informations de l'utilisateur actuel |
 
 ## Durées de vie des tokens
@@ -145,7 +145,7 @@ public function isValid(): bool
 
 La révocation et l'expiration sont toutes deux vérifiées. Les tokens expirés mais non révoqués sont également rejetés.
 
-## Résumé des propriétés de sécurité
+## Propriétés de sécurité
 
 | Propriété | Implémentation |
 |---|---|

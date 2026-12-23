@@ -17,7 +17,7 @@ updates that preserve unspecified fields.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path           | Description                                          |
 |----------|----------------|------------------------------------------------------|
@@ -125,7 +125,7 @@ string (the `X-Auth-User` value); no foreign key to a users table exists.
 
 ---
 
-## ATK — Cracker-mindset attack test (FT240)
+## ATK assessment — cracker-mindset attack test (FT240)
 
 ### ATK-01 — `X-Auth-User` is trivially forgeable
 
@@ -158,7 +158,7 @@ X-Auth-User: alice\r\nX-Injected: evil
 **Observed**: PSR-7 (Nyholm) strips or rejects invalid header characters. The header
 value is a plain string — CRLF injection at the HTTP layer is handled by the server
 (Swoole, Apache, Nginx) before it reaches the application. `trim()` removes leading/
-trailing whitespace but does not add a further defence against embedded control chars.
+trailing whitespace but does not add a further defense against embedded control chars.
 
 **Verdict**: **BLOCKED** in practice — HTTP servers reject malformed headers before
 they reach the application layer.
@@ -192,7 +192,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 **Observed**: The values are bound to `?` placeholders — no string
 concatenation with SQL. The injection payloads are stored as literal text.
 
-**Verdict**: **BLOCKED** — parameterised queries prevent all SQL injection via body fields.
+**Verdict**: **BLOCKED** — parameterized queries prevent all SQL injection via body fields.
 
 ---
 
@@ -260,7 +260,7 @@ no way to distinguish a real admin from an attacker who knows the string `"admin
 not HTML-encode output.
 
 **Verdict**: **ACCEPTED BY DESIGN** — JSON APIs return raw content. The rendering layer
-must sanitise the content before inserting it into HTML. Document this expectation for API consumers.
+must sanitize the content before inserting it into HTML. Document this expectation for API consumers.
 
 ---
 
@@ -278,7 +278,7 @@ must sanitise the content before inserting it into HTML. Document this expectati
 unchanged — this matches the intent of a merge-update API but may surprise callers
 expecting full replacement (`PUT` semantics).
 
-**Verdict**: **ACCEPTED BY DESIGN** — documented merge-update behaviour. If strict
+**Verdict**: **ACCEPTED BY DESIGN** — documented merge-update behavior. If strict
 `PUT` semantics are desired, require all fields.
 
 ---
@@ -330,7 +330,7 @@ X-Auth-User: \t
 
 **Observed**: `trim('   ')` = `""` → `$userId !== ''` fails → `401 Unauthorized`.
 
-**Verdict**: **BLOCKED** — `trim()` normalises whitespace-only headers to empty.
+**Verdict**: **BLOCKED** — `trim()` normalizes whitespace-only headers to empty.
 
 ---
 

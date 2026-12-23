@@ -1,6 +1,6 @@
-# How-to: JWT-Multi-Mandanten-Isolation
+# How-to: Mandantentrennung mit JWT
 
-> **FT-Referenz**: FT342 (`NENE2-FT/tenantlog`) — Multi-Mandanten-Notiz-API mit JWT-Bearer-Authentifizierung, tenant_id in Token-Claims eingebettet, strikte Beschränkung der Abfragen auf den jeweiligen Mandanten, mandantenübergreifendes IDOR mit 404 blockiert, tenant_id wird niemals in Antworten preisgegeben, 13 Tests / 30+ Assertions PASS.
+> **FT-Referenz**: FT342 (`NENE2-FT/tenantlog`) — Mandantenfähige Notiz-API mit JWT-Bearer-Authentifizierung, tenant_id in Token-Claims eingebettet, strikte Beschränkung der Abfragen auf den jeweiligen Mandanten, mandantenübergreifendes IDOR mit 404 blockiert, tenant_id wird niemals in Antworten preisgegeben, 13 Tests / 30+ Assertions PASS.
 
 Diese Anleitung zeigt, wie JWT-Token verwendet werden, um `tenant_id` als Claim zu tragen, alle Abfragen auf den authentifizierten Mandanten zu beschränken und mandantenübergreifenden Datenzugriff zu verhindern.
 
@@ -45,7 +45,7 @@ POST /auth/login
 {"email": "alice@acme.com", "password": "password"}
 → 200  {"token": "eyJhbGci..."}
 
-// Falsche Anmeldedaten oder unbekannte E-Mail
+// Falsche Zugangsdaten oder unbekannte E-Mail
 → 401  {"type": ".../invalid-credentials", "detail": "Invalid email or password"}
 // Beide Fehler geben dieselbe Meldung zurück (Benutzer-Enumerations-Prävention)
 ```
@@ -189,7 +189,7 @@ Der Server lehnt jedes Token ab, dessen HMAC-SHA256-Signatur nicht mit dem Serve
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `tenant_id` aus Request-Body oder Query-Parametern lesen | Angreifer setzt `tenant_id=2`, um auf Daten eines anderen Mandanten zuzugreifen |
 | 403 bei mandantenübergreifendem Zugriff zurückgeben | Bestätigt, dass die Ressource in einem anderen Mandanten existiert — Informationsleck |

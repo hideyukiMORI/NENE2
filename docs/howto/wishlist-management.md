@@ -30,7 +30,7 @@ It covers the existence-hiding pattern, idempotent adds, and multiple path param
 | `POST` | `/wishlists/{id}/items` | Add a product (idempotent) |
 | `DELETE` | `/wishlists/{id}/items/{productId}` | Remove a product |
 
-## Database Design
+## Schema
 
 ```sql
 CREATE TABLE wishlists (
@@ -73,7 +73,7 @@ if (!$isOwner && !$isPublic) {
 
 Only GET returns 404. PUT/DELETE/POST items return 403 to make the lack of owner permission explicit.
 
-## Idempotent Item Addition
+## Idempotent Item Add
 
 ```php
 $existing = $this->repository->findItem($id, $productId);
@@ -134,7 +134,7 @@ For forward compatibility, unknown priorities sent by clients can be handled saf
 }
 ```
 
-## Differences Between Collections and Wishlists
+## Differences between Collections and Wishlists
 
 | Aspect | Collection (FT149) | Wishlist (FT151) |
 |---|---|---|

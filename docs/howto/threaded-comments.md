@@ -14,7 +14,7 @@ Implement self-referencing comment threads with depth limits and soft delete.
 
 A threaded comment system has one table that references itself. Each comment knows its `parent_id` (null for top-level), its `depth` (0-based), and its `status`. Replies nest inside their parent in the response tree.
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE comments (
@@ -117,7 +117,7 @@ When assembling a tree of readonly value objects recursively, PHPStan needs clea
 
 This avoids mixing `Comment` objects and `int` IDs in the same array, which would cause a union type that PHPStan cannot narrow.
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

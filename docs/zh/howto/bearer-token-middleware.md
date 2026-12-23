@@ -1,4 +1,4 @@
-# 操作指南：Bearer Token 中间件（JWT 认证边界情况）
+# 操作指南：Bearer 令牌中间件（JWT 认证边界情况）
 
 > **FT 参考**：FT273（`NENE2-FT/authlog`）——BearerTokenMiddleware JWT 认证：alg=none 拒绝，签名篡改检测，exp/nbf 强制执行，WWW-Authenticate 响应头，按 sub 的数据隔离，IDOR → 404，18 个测试 / 26 个断言 PASS。
 >
@@ -21,7 +21,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-中间件在任何路由处理器运行之前在请求上设置 `nene2.auth.claims`。如果验证失败，它在处理器被调用之前返回带有 `WWW-Authenticate: Bearer` 的 401。
+中间件在任何路由处理器运行之前在请求上设置 `nene2.auth.claims`。如果校验失败，它在处理器被调用之前返回带有 `WWW-Authenticate: Bearer` 的 401。
 
 ---
 
@@ -49,7 +49,7 @@ private function resolveOwnerId(ServerRequestInterface $request): string
 WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description="..."
 ```
 
-遵循 RFC 6750 可让客户端区分"无令牌"和"无效令牌"。
+遵循 RFC 6750 可让客户端区分“无令牌”和“无效令牌”。
 
 ---
 
@@ -72,7 +72,7 @@ WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description
 ### V-03 — 过期令牌重放 ✅ SAFE
 
 **风险**：在会话本应结束之后重放过期令牌。
-**结论**：SAFE——`exp` 声明经过验证；`exp < time()` 的令牌被拒绝。`testExpiredTokenReturns401` 确认返回 401，`WWW-Authenticate` 中带有 `invalid_token`。
+**结论**：SAFE——`exp` 声明经过校验；`exp < time()` 的令牌被拒绝。`testExpiredTokenReturns401` 确认返回 401，`WWW-Authenticate` 中带有 `invalid_token`。
 
 ---
 
@@ -121,11 +121,11 @@ WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description
 ### V-10 — 无 exp 声明的令牌 ✅ SAFE（可接受）
 
 **风险**：签发没有 `exp` 声明的令牌，使其实际上永不过期。
-**结论**：SAFE（设计如此）——`LocalBearerTokenVerifier` 只在声明存在时验证 `exp`。没有 `exp` 的令牌被接受。这是服务间场景的有意权衡；如果需要，生产部署应通过更严格的验证器强制要求 `exp`。
+**结论**：SAFE（设计如此）——`LocalBearerTokenVerifier` 只在声明存在时校验 `exp`。没有 `exp` 的令牌被接受。这是服务间场景的有意权衡；如果需要，生产部署应通过更严格的校验器强制要求 `exp`。
 
 ---
 
-### 漏洞总结
+### VULN 汇总
 
 | ID | 漏洞 | 结论 |
 |----|---------------|---------|
@@ -140,7 +140,7 @@ WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description
 | V-09 | 按用户数据隔离 | ✅ SAFE |
 | V-10 | 无 exp 声明的令牌 | ✅ SAFE（设计如此） |
 
-**10 项 SAFE，0 项 EXPOSED**
+**10 SAFE，0 EXPOSED**
 无严重漏洞。`BearerTokenMiddleware` 处理所有标准 JWT 攻击向量；应用代码只需使用 `sub` 声明进行所有权范围限定。
 
 ---
@@ -150,7 +150,7 @@ WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description
 | 反模式 | 风险 |
 |---|---|
 | 接受 `alg=none` 令牌 | 攻击者可以通过省略签名来伪造任何身份 |
-| 跳过 `exp` 验证 | 被盗令牌永久有效 |
+| 跳过 `exp` 校验 | 被盗令牌永久有效 |
 | IDOR 时返回 403 | 透露资源存在且属于他人 |
 | 使用 `X-User-Id` 请求头代替 JWT `sub` | 请求头极易伪造；JWT 声明是密码学绑定的 |
 | 在不同环境间共享签名密钥 | 开发环境泄露会危及生产令牌 |

@@ -86,7 +86,7 @@ Also available: `$request->getAttribute('nene2.auth.credential_type')` returns `
 
 `BearerTokenMiddleware` supports three modes, plus a protect-all default — the first non-empty configuration wins:
 
-| Configuration | Behaviour | When to use |
+| Configuration | Behavior | When to use |
 |---|---|---|
 | `protectedPaths: ['/me', '/admin']` | Only the exact paths listed are protected | Public paths are the majority |
 | `protectedPathPrefixes: ['/api/']` | Paths starting with a listed prefix are protected | Protecting a whole sub-tree |
@@ -207,7 +207,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ---
 
-## VULN — Vulnerability assessment (FT261)
+## Vulnerability assessment (FT261)
 
 ### V-01 — No brute-force protection on login
 

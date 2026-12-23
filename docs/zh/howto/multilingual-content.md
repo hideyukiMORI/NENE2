@@ -1,13 +1,13 @@
 # 操作指南：多语言内容 API
 
 > **FT 参考**：FT232（`NENE2-FT/i18nlog`）——多语言内容 API
-> **ATK**：FT232——破解者思维攻击测试（ATK-01 至 ATK-12）
+> **ATK**：FT232——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
 演示一个多语言文章 API，内容以按区域设置区分的翻译形式存储，与文章记录本身分离。支持 BCP 47 区域设置校验、翻译的 upsert 语义、内容协商的区域设置回退，以及按文章管理发布/草稿状态。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|-----------------------------------------|-----------------------------------------------|
@@ -181,9 +181,9 @@ CREATE TABLE IF NOT EXISTS article_translations (
 
 ---
 
-## ATK——破解者思维攻击测试（FT232）
+## ATK 评估——攻击者思维攻击测试（FT232）
 
-### ATK-01 — 任何端点都无需认证
+### ATK-01 — 所有端点均无认证
 
 **攻击**：无需任何凭据创建或修改文章。
 
@@ -209,7 +209,7 @@ PUT /articles/1/translations/../admin
 PUT /articles/1/translations/%2F%2Fetc
 ```
 
-**观察结果**：BCP 47 正则 `/^[a-z]{2}(-[A-Z]{2})?$/` 拒绝所有这些——没有一个符合"两个小写字母（后面可跟连字符和两个大写字母）"的格式。响应：`422 Unprocessable Entity`。
+**观察结果**：BCP 47 正则 `/^[a-z]{2}(-[A-Z]{2})?$/` 拒绝所有这些——没有一个符合“两个小写字母（后面可跟连字符和两个大写字母）”的格式。响应：`422 Unprocessable Entity`。
 
 **结论**：🚫 BLOCKED——以 `^` 和 `$` 锚定的严格正则拒绝遍历序列。
 
@@ -228,7 +228,7 @@ PUT /articles/1/translations/en" OR "1"="1
 1. BCP 47 正则立即拒绝这些字符串 → 在任何 SQL 运行之前就返回 `422`。
 2. 即使绕过正则，区域设置也会绑定到 `?` 占位符——不与 SQL 进行字符串拼接。
 
-**结论**：🚫 BLOCKED——双重防护：正则允许列表 + 参数化查询。
+**结论**：🚫 BLOCKED——双重防护：正则白名单 + 参数化查询。
 
 ---
 
@@ -313,10 +313,10 @@ PUT /articles/1/translations/fra       → 三字母 ISO 639-2 代码
 ```
 
 **观察结果**：`/^[a-z]{2}(-[A-Z]{2})?$/` 全部拒绝：
-- `EN`、`EN-us` — 不符合 `[a-z]`
-- `en_US` — `_` 不符合 `(-[A-Z]{2})?`
-- `en-us` — `us` 不符合 `[A-Z]`
-- `fra` — 三个字符不符合 `{2}`（要求恰好两个字符）
+- `EN`、`EN-us`——不符合 `[a-z]`
+- `en_US`——`_` 不符合 `(-[A-Z]{2})?`
+- `en-us`——`us` 不符合 `[A-Z]`
+- `fra`——三个字符不符合 `{2}`（要求恰好两个字符）
 
 **结论**：🚫 BLOCKED——正则精确；只有准确的 BCP 47 `ll` 或 `ll-RR` 形式才能通过。
 
@@ -409,14 +409,14 @@ if (!ctype_digit((string) ($params['id'] ?? ''))) {
 | ATK-12 | 非数字文章 ID | ⚠️ PARTIALLY BLOCKED |
 
 **生产前需修复的真实漏洞**：
-1. **ATK-01 / ATK-04 / ATK-10** — 添加认证、所有权检查以及独立的发布操作
-2. **ATK-07** — 添加标题和正文长度限制
-3. **ATK-12** — 为 ID 参数添加 `ctype_digit()` 检查
+1. **ATK-01 / ATK-04 / ATK-10**——添加认证、所有权检查以及独立的发布操作
+2. **ATK-07**——添加标题和正文长度限制
+3. **ATK-12**——为 ID 参数添加 `ctype_digit()` 检查
 
 ---
 
 ## 相关操作指南
 
-- [`approval-workflow.md`](approval-workflow.md) — 发布前内容审核的状态机
-- [`bulk-status-update.md`](bulk-status-update.md) — 支持部分成功的批量变更模式
-- [`media-watchlist.md`](media-watchlist.md) — 基于枚举的状态和可选的可空字段
+- [`approval-workflow.md`](approval-workflow.md)——发布前内容审核的状态机
+- [`bulk-status-update.md`](bulk-status-update.md)——支持部分成功的批量变更模式
+- [`media-watchlist.md`](media-watchlist.md)——基于枚举的状态和可选的可空字段

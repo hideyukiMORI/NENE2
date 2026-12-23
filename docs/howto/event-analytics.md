@@ -14,11 +14,11 @@ related: [event-analytics-api, api-usage-metering, aggregate-reporting]
 Demonstrates an event tracking API that stores analytics events with arbitrary JSON
 properties and exposes aggregation endpoints for per-day counts, per-type breakdowns,
 and unique user metrics. Key patterns: `json_extract()` property filtering, `strftime()`
-date bucketing, static routes before parameterised routes, and string-typed user IDs.
+date bucketing, static routes before parameterized routes, and string-typed user IDs.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                      | Description                                         |
 |--------|---------------------------|-----------------------------------------------------|
@@ -61,10 +61,10 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ---
 
-## Route ordering: static before parameterised
+## Route registration order: static before parameterized
 
 The router matches routes in registration order. A static path like `/events/by-property`
-must be registered **before** the parameterised `/events/{id}`; otherwise, the segment
+must be registered **before** the parameterized `/events/{id}`; otherwise, the segment
 `by-property` would be captured as `{id}`:
 
 ```php
@@ -91,7 +91,7 @@ same depth.
 ## JSON property filtering with `json_extract()`
 
 SQLite (≥ 3.38) and MySQL support `json_extract()` to query inside stored JSON columns.
-The key is passed as a parameterised JSONPath expression:
+The key is passed as a parameterized JSONPath expression:
 
 ```php
 $rows = $this->executor->fetchAll(
@@ -101,7 +101,7 @@ $rows = $this->executor->fetchAll(
 ```
 
 The JSONPath prefix `$.` is prepended in PHP, so `key = "path"` becomes
-`json_extract(properties, '$.path')`. Because both arguments are parameterised,
+`json_extract(properties, '$.path')`. Because both arguments are parameterized,
 there is no SQL injection risk even if `$propertyKey` contains special characters.
 
 > **Depth limit**: `$.path` accesses the top level. For nested access
@@ -124,7 +124,7 @@ ORDER BY day ASC
 `strftime('%Y-%m-%d', ...)` truncates an ISO 8601 datetime string to its date component.
 This works in SQLite when `occurred_at` is stored as UTC (e.g. `2026-05-27T09:00:00Z`).
 Times stored with non-UTC offsets are converted to UTC before bucketing, not to
-local time — normalise to UTC at write time if day-boundary semantics matter.
+local time — normalize to UTC at write time if day-boundary semantics matter.
 
 ---
 
@@ -222,7 +222,7 @@ $properties = isset($body['properties']) && is_array($body['properties'])
 to a PHP array). Passing `JSON_THROW_ON_ERROR` ensures that encoding
 failures surface as exceptions rather than as a silent `false`.
 
-On serialisation, properties are decoded back to a PHP array and embedded as a nested
+On serialization, properties are decoded back to a PHP array and embedded as a nested
 object in the response:
 
 ```php

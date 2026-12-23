@@ -16,7 +16,7 @@ This guide covers building a live poll API with NENE2, including admin-gated pol
 
 ---
 
-## Schema Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS polls (
@@ -51,7 +51,7 @@ Key constraints:
 
 ---
 
-## Route Table
+## Endpoints
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
@@ -173,7 +173,7 @@ ORDER BY po.id ASC
 
 ---
 
-## Validation Checklist
+## Validation Rules
 
 - `question`: non-empty string
 - `options`: array of ≥ 2 non-empty strings

@@ -4,12 +4,12 @@
 
 Demonstriert einen mehrstufigen Genehmigungs-Workflow, bei dem eine Anfrage durch definierte
 Zustände (Draft → Submitted → UnderReview → Approved/Rejected) läuft. Ungültige Übergänge
-geben 409 Conflict zurück. Die Zustandsmaschine ist direkt im Backed Enum `ApprovalStatus`
+geben 409 Conflict zurück. Der Zustandsautomat ist direkt im Backed Enum `ApprovalStatus`
 über eine `allowedTransitions()`-Methode kodiert.
 
 ---
 
-## Workflow-Zustände
+## Zustandsautomat
 
 ```
 Draft ──submit──▶ Submitted ──review──▶ UnderReview
@@ -71,7 +71,7 @@ Um einen neuen Übergang zu erlauben, muss nur `allowedTransitions()` angepasst 
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|-------------------------------|----------------------------------------|
@@ -110,7 +110,7 @@ public function submit(int $id, string $now): ?ApprovalRequest
 
 Sowohl bei "nicht gefunden" als auch bei "ungültiger Übergang" `null` zurückzugeben, ist eine bewusste
 Vereinfachung. In der Produktion zwischen 404 (nicht gefunden) und 409 (gefunden, aber ungültiger
-Übergang) unterscheiden, indem ein typisiertes Ergebnis zurückgegeben oder Domain-Exceptions geworfen werden.
+Übergang) unterscheiden, indem ein typisiertes Ergebnis zurückgegeben oder Domänen-Exceptions geworfen werden.
 
 Der Controller mappt `null → 409 Conflict`:
 
@@ -246,7 +246,7 @@ Das Enum ist die einzige maßgebliche Stelle — für den Übergangsschutz muss 
 
 ## Verwandte Anleitungen
 
-- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — draft → publish-Lebenszyklus (einfachere Zustandsmaschine)
+- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — draft → publish-Lebenszyklus (einfacherer Zustandsautomat)
 - [`media-watchlist.md`](media-watchlist.md) — Backed-Enum-Validierung mit `tryFrom()`
 - [`add-custom-route.md`](add-custom-route.md) — POST-Aktions-Endpunkt-Muster
 - [`multi-step-workflow.md`](multi-step-workflow.md) — generische mehrstufige Workflow-Muster

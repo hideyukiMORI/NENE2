@@ -119,9 +119,9 @@ echo $response->getBody();
 **主な行の説明**:
 
 - `require .../vendor/autoload.php` — インストール済みパッケージをすべて利用可能にする（JS の `import` に近い）
-- `$psr17 = new Psr17Factory()` — HTTP オブジェクトファクトリを生成する（リクエストやレスポンスのビルダーのようなもの）
+- `$psr17 = new Psr17Factory()` — HTTP オブジェクトファクトリーを生成する（リクエストやレスポンスのビルダーのようなもの）
 - `RuntimeApplicationFactory` — ミドルウェアパイプライン全体を組み立てる
-- `routeRegistrars` — 独自のルートを追加する場所（詳しくは HOWTO ドキュメントを参照）
+- `routeRegistrars` — 独自のルートを追加する場所（詳しくはハウツードキュメントを参照）
 - `$router->get('/hello', ...)` — GET ルートを登録する（Express の `app.get('/hello', ...)` 相当）
 - `$json->create([...])` — PHP 配列から JSON レスポンスを生成する
 
@@ -177,7 +177,7 @@ curl http://localhost:8080/health
 
 ---
 
-## ステップ 7 — エラーハンドリングを確認する
+## ステップ 7 — エラー処理を確認する
 
 NENE2 はすべてのエラーに対して [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) を返します。存在しないルートを呼び出してみましょう:
 

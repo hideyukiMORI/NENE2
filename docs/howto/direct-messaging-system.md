@@ -30,7 +30,7 @@ A REST API where:
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -65,7 +65,7 @@ The `UNIQUE (initiator_id, recipient_id)` constraint enforces one conversation p
 
 ---
 
-## API endpoints
+## Endpoints
 
 | Method | Path                                   | Description                                  |
 |--------|----------------------------------------|----------------------------------------------|

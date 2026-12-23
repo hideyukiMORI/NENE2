@@ -1,14 +1,14 @@
 # How-to: Lagerbestandsverwaltung
 
-## Überblick
+## Übersicht
 
-Diese Anleitung behandelt den Aufbau einer Inventarverwaltungs-API mit NENE2. Zu den Funktionen gehören SKU-basierte Artikelregistrierung, Ein-/Auslagerungsvorgänge, Verhinderung negativer Lagerbestände und Transaktionshistorie.
+Diese Anleitung behandelt den Aufbau einer Inventarverwaltungs-API mit NENE2. Zu den Funktionen gehören SKU-basierte Artikelregistrierung, Ein-/Auslagerungsvorgänge, Verhinderung negativer Lagerbestände und Transaktionsverlauf.
 
 **Referenzimplementierung**: `../NENE2-FT/inventorylog/`
 
 ---
 
-## Schema-Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS items (
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 
 ---
 
-## Routentabelle
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 | `GET` | `/inventory/items/{id}` | Artikel nach ID abrufen |
 | `POST` | `/inventory/items/{id}/in` | Einlagerung (Wareneingang) |
 | `POST` | `/inventory/items/{id}/out` | Auslagerung (Versand) |
-| `GET` | `/inventory/items/{id}/history` | Transaktionshistorie |
+| `GET` | `/inventory/items/{id}/history` | Transaktionsverlauf |
 
 ---
 
@@ -83,7 +83,7 @@ $this->pdo->prepare('UPDATE items SET stock = stock - :qty, updated_at = :now WH
 
 ## Mengenvalidierung
 
-Nicht-Integer- und nicht-positive Mengen ablehnen:
+Nicht-Integer- und nicht positive Mengen ablehnen:
 
 ```php
 $qty = $body['quantity'] ?? null;
@@ -102,7 +102,7 @@ Dies fängt sowohl `"50"` (String) als auch `-1` (negativ) ab.
 |-----------|--------|
 | Artikel erstellt | 201 |
 | Lagerbestand hinzugefügt / reduziert | 200 |
-| Artikel / Historie gefunden | 200 |
+| Artikel / Verlauf gefunden | 200 |
 | Fehlendes oder leeres Feld | 422 |
 | Ungültiges SKU-Format | 422 |
 | Nicht ganzzahlige oder nicht positive Menge | 422 |

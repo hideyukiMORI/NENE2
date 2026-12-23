@@ -1,6 +1,6 @@
 # 如何添加入站 Webhook 接收器
 
-接收来自多个外部服务的 Webhook，按来源验证 HMAC 签名，并以幂等方式存储事件。
+接收来自多个外部服务的 webhook，按来源验证 HMAC 签名，并以幂等方式存储事件。
 
 ## 数据库结构
 
@@ -19,12 +19,12 @@ CREATE TABLE inbound_events (
 );
 ```
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
-| `POST` | `/sources` | 注册 Webhook 来源 |
-| `POST` | `/sources/{id}/receive` | 接收 Webhook |
+| `POST` | `/sources` | 注册 webhook 来源 |
+| `POST` | `/sources/{id}/receive` | 接收 webhook |
 | `GET` | `/sources/{id}/events` | 列出已接收的事件 |
 | `GET` | `/events/{id}` | 获取特定事件 |
 

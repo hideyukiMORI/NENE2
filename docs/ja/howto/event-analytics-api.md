@@ -3,11 +3,11 @@
 > **FT リファレンス**: FT243 (`NENE2-FT/statslog`) — イベントアナリティクス API
 > **VULN**: FT243 — 脆弱性アセスメント（V-01〜V-10）
 
-イベントの取り込みと集計を行う API の例を示します。生のアナリティクスイベントを JSON の `properties` blob と共に記録し、SQLite の `json_extract()` でクエリし、日ごと / タイプごと / ユニークユーザーの統計に集計します。認証なしの設計に関する完全な脆弱性アセスメントを含みます。
+イベントの取り込みと集計を行う API の例を示します。生のアナリティクスイベントを JSON の `properties` blob とともに記録し、SQLite の `json_extract()` でクエリし、日ごと / タイプごと / ユニークユーザーの統計に集計します。認証なしの設計に関する完全な脆弱性アセスメントを含みます。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------------------------|------------------------------------------------------|
@@ -151,7 +151,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 ---
 
-## VULN — 脆弱性アセスメント（FT243）
+## 脆弱性アセスメント（FT243）
 
 ### V-01 — 認証なし: 誰でもイベントを記録できる
 
@@ -159,7 +159,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 **影響**: 攻撃者が何百万もの偽イベントでアナリティクスデータセットを汚染し、統計を歪め、任意のユーザー ID になりすませる。
 
-**判定**: **EXPOSED** — 書き込みエンドポイントに API キーまたは JWT 認証を追加する。読み取り専用の統計はパブリックのままでもよいが、取り込みは認証が必要。
+**判定**: **EXPOSED** — 書き込みエンドポイントに API キーまたは JWT 認証を追加する。読み取り専用の統計は公開のままでもよいが、取り込みは認証が必要。
 
 ---
 
@@ -169,7 +169,7 @@ private function parseDateRange(ServerRequestInterface $request): array
 
 **影響**: 競合他社やクローラーが製品使用トレンド、デイリーアクティブユーザー、機能の利用状況を監視できる。
 
-**判定**: **EXPOSED** — 統計エンドポイントを認証されたロール（admin、analytics viewer）に制限する。統計が意図的にパブリックな場合は設計上の決定としてドキュメント化する。
+**判定**: **EXPOSED** — 統計エンドポイントを認証されたロール（admin、analytics viewer）に制限する。統計が意図的に公開されている場合は設計上の決定として文書化する。
 
 ---
 
@@ -209,9 +209,9 @@ private function parseDateRange(ServerRequestInterface $request): array
 ```
 GET /events/by-property?key=x%22%5D+OR+1%3D1+--&value=y
 ```
-結果: `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite はパス引数を SQL ではなく `json_extract` に渡す文字列リテラルとして解釈する。パスは SQL として実行されない — SQLite の JSON 関数が文字列として処理する。無効なパスは `NULL` を返すため、クエリは全行を返すのではなく、1 行も返さない。
+結果: `json_extract(properties, '$.x"] OR 1=1 --')` — SQLite はパス引数を SQL ではなく `json_extract` に渡す文字列リテラルとして解釈します。パスは SQL として実行されない — SQLite の JSON 関数が文字列として処理します。無効なパスは `NULL` を返すため、クエリは全行を返すのではなく、1 行も返しません。
 
-**観察**: `json_extract()` は 2 番目の引数全体をパス式として扱う。不正なパス（`$.x"] OR 1=1 --`）はすべての行に `NULL` を返す — SQL インジェクションなし。ただし、動作は SQLite の JSON 実装に依存する — 多層防御として `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)` で `$propertyKey` をバリデーションするとよい。
+**観察結果**: `json_extract()` は 2 番目の引数全体をパス式として扱う。不正なパス（`$.x"] OR 1=1 --`）はすべての行に `NULL` を返す — SQL インジェクションなし。ただし、動作は SQLite の JSON 実装に依存する — 多層防御として `preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $key)` で `$propertyKey` をバリデーションするとよい。
 
 **判定**: **PARTIALLY BLOCKED** — SQLite の `json_extract()` がパス引数をサンドボックス化する。多層防御のために明示的なキーバリデーション（`[a-zA-Z_][a-zA-Z0-9_]*`）を追加する。
 
@@ -239,7 +239,7 @@ GET /events/by-property?key=x%22%5D+OR+1%3D1+--&value=y
 GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 ```
 
-**観察**: `$from` と `$to` の両方がパラメーター化された値（`?` プレースホルダー）としてバインドされる。SQL エンジンはそれらを SQL フラグメントではなくリテラル文字列として扱う。
+**観察結果**: `$from` と `$to` の両方がパラメーター化された値（`?` プレースホルダー）としてバインドされる。SQL エンジンはそれらを SQL フラグメントではなくリテラル文字列として扱う。
 
 **判定**: **BLOCKED** — パラメーター化されたクエリが日付パラメーターによる SQL インジェクションを防ぐ。
 
@@ -307,7 +307,7 @@ GET /stats/per-day?from=2000-01-01%27+OR+%271%27%3D%271&to=2100-01-01
 
 ## 関連ハウツー
 
-- [`event-sourcing.md`](event-sourcing.md) — イミュータブルイベントログパターン
+- [`event-sourcing.md`](event-sourcing.md) — 不変イベントログパターン
 - [`api-usage-metering.md`](api-usage-metering.md) — クォータ強制付きメータリング API
 - [`quota-management.md`](quota-management.md) — QuotaWindow によるリソースごとのクォータ
 - [`cursor-pagination.md`](cursor-pagination.md) — 大量イベントフィードの効率的なページネーション

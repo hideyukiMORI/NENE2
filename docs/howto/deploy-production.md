@@ -244,7 +244,7 @@ The `type` URI should be stable. Changing it after launch breaks clients that sw
 
 ---
 
-## Further reading
+## Related
 
 - [Tutorial: Your first API](../tutorial/first-api.md)
 - [HOWTO: Add a database-backed endpoint](add-database-endpoint.md)

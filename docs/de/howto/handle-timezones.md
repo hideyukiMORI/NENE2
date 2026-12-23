@@ -4,7 +4,7 @@ Die Zeitzonenbehandlung in PHP kann auf mehrere Arten unbemerkt fehlschlagen. Di
 
 ## Immer die Zeitzone angeben, wenn `DateTimeImmutable` erstellt wird
 
-`new DateTimeImmutable('now')` verwendet die ini-Einstellung `date.timezone` des Servers, die sich je nach Umgebung unterscheidet. Für serverseitige Timestamps immer explizit `UTC` übergeben:
+`new DateTimeImmutable('now')` verwendet die ini-Einstellung `date.timezone` des Servers, die sich je nach Umgebung unterscheidet. Für serverseitige Zeitstempel immer explizit `UTC` übergeben:
 
 ```php
 // Fragil — hängt vom server's date.timezone ab
@@ -14,7 +14,7 @@ $now = new \DateTimeImmutable('now');
 $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 ```
 
-Zu speichernde Timestamps als ISO 8601 in UTC formatieren:
+Zu speichernde Zeitstempel als ISO 8601 in UTC formatieren:
 
 ```php
 $now->format('Y-m-d\TH:i:s\Z') // → "2026-05-20T15:00:00Z"
@@ -146,7 +146,7 @@ SELECT date('now', '+1 day');    -- → "2026-05-28"            (UTC + 1 Tag)
 SELECT datetime('now', '+9 hours'); -- → lokale JST-Annäherung (manueller Offset — vermeiden)
 ```
 
-**Das ist normalerweise das, was man will**: Timestamps als UTC TEXT speichern und in UTC vergleichen.
+**Das ist normalerweise das, was man will**: Zeitstempel als UTC TEXT speichern und in UTC vergleichen.
 
 ### Filtern nach "heute" in UTC
 
@@ -191,7 +191,7 @@ SELECT * FROM cards WHERE next_review_at <= DATE('now');
 SELECT DATE('now', '+' || interval_days || ' days') AS next_date FROM cards;
 ```
 
-Dies ist nützlich in einem `UPDATE`-Statement beim Fortschreiben eines Zeitplans:
+Dies ist nützlich in einer `UPDATE`-Anweisung beim Fortschreiben eines Zeitplans:
 
 ```php
 $this->db->execute(
@@ -208,7 +208,7 @@ $this->db->execute(
 | `%Y-%m` | `2026-05` | Jahr-Monat-Gruppierung |
 | `%Y-%W` | `2026-21` | Jahr + Wochennummer mit **Montag als Wochenbeginn** (00–53) |
 | `%H:%M:%S` | `11:30:00` | Nur Zeit |
-| `%s` | Unix-Timestamp | Sekunden seit der Unix-Epoche (Ganzzahl) |
+| `%s` | Unix-Zeitstempel | Sekunden seit der Unix-Epoche (Integer) |
 
 **`%W`-Wochen beginnen am Montag, aber die Nummerierung entspricht nicht ISO 8601.** Für ISO-Wochen die Wochengrenze in PHP berechnen:
 

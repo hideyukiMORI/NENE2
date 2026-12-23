@@ -1,8 +1,8 @@
-# 操作指南：商品目录 API（ATK-01~12）
+# 操作指南：商品目录 API（ATK-01 至 ATK-12）
 
-本指南演示一个商品目录 API，支持仅限管理员的写操作、关键词搜索和软删除，并涵盖 ATK-01~10 攻击向量。
+本指南演示一个商品目录 API，支持仅限管理员的写操作、关键词搜索和软删除，并涵盖 ATK-01 至 ATK-10 攻击向量。
 
-## 模式概述
+## 概述
 
 - 目录的读取操作对外公开；写操作（创建、删除）需要管理员权限（`X-Admin-Key`）。
 - SKU 由大写字母、数字和连字符组成（`/\A[A-Z0-9\-]{1,32}\z/`）。
@@ -117,7 +117,7 @@ $this->pdo->prepare('UPDATE products SET active = 0 WHERE id = :id')->execute(['
 
 所有读取操作均包含 `WHERE active = 1`。已删除的商品会变为不可见，但不会被物理删除。
 
-## 路由
+## 端点
 
 ```
 POST   /products      创建商品（仅管理员）
@@ -126,7 +126,7 @@ GET    /products/{id} 获取商品（公开）
 DELETE /products/{id} 软删除商品（仅管理员）
 ```
 
-## 参阅
+## 相关内容
 
 - FT212 源码：`../NENE2-FT/productlog/`
 - 相关：[`inventory-management.md`](inventory-management.md)（FT203，基于 SKU 的库存）

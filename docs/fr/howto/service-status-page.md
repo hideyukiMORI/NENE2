@@ -1,11 +1,11 @@
-# How-To : API de page de statut de service
+# How-to : API de page de statut de service
 
 > **NENE2 Field Trial 185** — Suivi de la santé des composants, gestion du cycle de vie des incidents,
 > protection par clé admin avec `V::secret()` + `hash_equals()`.
 
 ---
 
-## Ce que cet essai démontre
+## Ce que ce Field Trial démontre
 
 Une API de page de statut de service nécessite :
 1. **Suivi du statut des composants** — operational / degraded / partial_outage / major_outage
@@ -16,7 +16,7 @@ Une API de page de statut de service nécessite :
 
 ---
 
-## API
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---|---|---|---|
@@ -47,7 +47,7 @@ if (!$this->requireAdmin($request)) {
 ```
 
 **Pourquoi `V::secret()` et non `=== $key` :**
-- `===` court-circuite : la durée d'exécution varie selon le nombre de caractères qui correspondent → oracle de timing
+- `===` court-circuite : la durée d'exécution varie selon le nombre de caractères qui correspondent → oracle temporel
 - `hash_equals()` s'exécute en temps constant quel que soit l'endroit où les chaînes diffèrent
 - La garde `$expected !== ''` empêche d'accepter accidentellement des clés vides
 
@@ -112,7 +112,7 @@ if ($incident->status->isResolved()) {
 **Pourquoi 409 (Conflict) et non 422 (Unprocessable) :**
 - La requête est syntaxiquement valide
 - Le conflit porte sur l'état actuel de la ressource
-- 409 signifie "requête valide, mauvais moment"
+- 409 signifie « requête valide, mauvais moment »
 
 ---
 
@@ -130,7 +130,7 @@ enum ComponentStatus: string
 
 ---
 
-## Timestamp `resolved_at` automatique
+## Horodatage `resolved_at` automatique
 
 ```php
 public function updateIncidentStatus(int $id, IncidentStatus $status): ?Incident
@@ -145,11 +145,11 @@ public function updateIncidentStatus(int $id, IncidentStatus $status): ?Incident
 }
 ```
 
-Le timestamp `resolved_at` est défini côté serveur — jamais à partir du body de la requête.
+L'horodatage `resolved_at` est défini côté serveur — jamais à partir du corps de la requête.
 
 ---
 
-## Parsing des IDs entiers (sans injection)
+## Analyse des ID entiers (sans injection)
 
 ```php
 private function parseId(ServerRequestInterface $request, string $param): ?int
@@ -217,9 +217,9 @@ PHP CS Fixer — propre
 | Auth par clé admin | `V::secret()` — `hash_equals()` en temps constant, protège contre la clé vide |
 | Validation d'enum | `V::enum($raw, EnumClass::class)` — retourne l'enum typé ou null |
 | Garde de transition | Vérifier l'état actuel avant d'appliquer le changement — 409 si l'incident est résolu |
-| `resolved_at` | Timestamp défini côté serveur, jamais depuis le body de la requête |
-| IDs entiers | `ctype_digit()` + garde `> 0` — rejette chaînes, négatifs, zéro |
+| `resolved_at` | Horodatage défini côté serveur, jamais depuis le corps de la requête |
+| ID entiers | `ctype_digit()` + garde `> 0` — rejette chaînes, négatifs, zéro |
 | Lecture publique | Pas d'auth pour les endpoints GET — les pages de statut sont censées être publiques |
-| Historique immuable | Les mises à jour d'incident sont en ajout seul (append-only) — ni modification ni suppression |
+| Historique immuable | Les mises à jour d'incident sont en ajout seul (en ajout seul) — ni modification ni suppression |
 
 Exemple complet : [`../NENE2-FT/statuslog/`](https://github.com/hideyukiMORI/NENE2-examples) dans le dépôt d'exemples.

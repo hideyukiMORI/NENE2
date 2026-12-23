@@ -26,7 +26,7 @@ enqueue ──▶ pending ──claim──▶ processing
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin                                        | Description                              |
 |---------|-----------------------------------------------|------------------------------------------|
@@ -46,7 +46,7 @@ enqueue ──▶ pending ──claim──▶ processing
 // POST /queues/emails/messages
 $body = [
     'payload'     => '{"to":"alice@example.com","subject":"Welcome"}',  // chaîne requise
-    'max_retries' => 5,  // optionnel, défaut 3, plage 1–10
+    'max_retries' => 5,  // facultatif, défaut 3, plage 1–10
 ];
 ```
 
@@ -213,7 +213,7 @@ CREATE TABLE messages (
 Choix de conception clés :
 - `payload` est une chaîne opaque — la file n'inspecte ni ne valide le contenu des messages.
 - `last_error` stocke le message d'échec le plus récent pour le débogage.
-- `retry_after` est `NULL` pour les nouveaux messages et effacé au replay ; la requête de réclamation considère `NULL` comme prêt à être réclamé, en plus de `retry_after <= now`.
+- `retry_after` est `NULL` pour les nouveaux messages et effacé au rejeu ; la requête de réclamation considère `NULL` comme prêt à être réclamé, en plus de `retry_after <= now`.
 
 ---
 

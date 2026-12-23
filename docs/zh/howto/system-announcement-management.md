@@ -1,16 +1,16 @@
 # 操作指南：系统公告管理
 
-> **FT190 announcelog** — 基于时间的系统公告，含管理员密钥认证、按用户忽略公告的功能以及优先级排序。38 tests / 93 assertions 全部 PASS。
+> **FT190 announcelog**——基于时间的系统公告，含管理员密钥认证、按用户忽略公告的功能以及优先级排序。38 个测试 / 93 个断言 PASS。
 
 ---
 
-## 本指南涵盖
+## 概述
 
 用于广播维护通知、功能更新和警报的系统公告 API：
 
-1. **创建/更新/删除** — 仅限管理员的操作，由恒定时间密钥比较保护
-2. **列出活跃公告** — 按 `starts_at` / `ends_at` 进行 UTC 时间过滤
-3. **忽略** — 以幂等 UPSERT 持久化每个用户的"不再显示"选择
+1. **创建/更新/删除**——仅限管理员的操作，由恒定时间密钥比较保护
+2. **列出活跃公告**——按 `starts_at` / `ends_at` 进行 UTC 时间过滤
+3. **忽略**——以幂等 UPSERT 持久化每个用户的“不再显示”选择
 
 ---
 
@@ -41,9 +41,9 @@ CREATE TABLE announcement_dismissals (
 
 ---
 
-## API
+## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |---|---|---|---|
 | `POST` | `/announcements` | `X-Admin-Key` | 创建公告（201） |
 | `PUT` | `/announcements/{id}` | `X-Admin-Key` | 更新公告（200） |
@@ -72,7 +72,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 **为什么不用 `===`：** 字符串比较在第一个不匹配处短路。攻击者可以通过测量时序差异找到部分前缀匹配，然后逐字符暴力破解。`hash_equals()` 无论不匹配出现在何处，耗时都保持恒定。
 
-**fail-closed（失败即拒绝）：** 空 `adminKey` 配置始终返回 `false`——不会出现意外的"开放管理员"模式。
+**fail-closed（失败即拒绝）：** 空 `adminKey` 配置始终返回 `false`——不会出现意外的“开放管理员”模式。
 
 ---
 
@@ -129,13 +129,13 @@ WHERE a.starts_at <= :now AND a.ends_at > :now
 ## 核心模式：`ends_at` 必须晚于 `starts_at`
 
 ```php
-// 服务器端验证——不仅仅是信任客户端
+// 服务器端校验——不仅仅是信任客户端
 if ($body['ends_at'] <= $body['starts_at']) {
     return 'ends_at must be after starts_at.';
 }
 ```
 
-`ends_at <= starts_at` 的公告永远不会显示，即使刚创建时也是如此——应当验证并拒绝，而不是静默接受损坏的数据。
+`ends_at <= starts_at` 的公告永远不会显示，即使刚创建时也是如此——应当校验并拒绝，而不是静默接受损坏的数据。
 
 ---
 
@@ -150,7 +150,7 @@ if ($body['ends_at'] <= $body['starts_at']) {
 | 忽略 | 200 | `{dismissed: true}` |
 | 管理员密钥缺失/错误 | 401 | `{error: "Admin key required."}` |
 | 未找到 | 404 | `{error: "Announcement not found."}` |
-| 验证失败 | 422 | `{error: "..."}` |
+| 校验失败 | 422 | `{error: "..."}` |
 
 `created_at` / `updated_at` **不**出现在公开响应中——它们是内部元数据。
 

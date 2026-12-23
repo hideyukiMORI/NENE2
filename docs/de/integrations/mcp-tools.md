@@ -2,7 +2,7 @@
 
 Die MCP-Tools von NENE2 sollten Anwendungsfunktionen über dokumentierte Grenzen bereitstellen, nicht über versteckte Abkürzungen zur Datenbank oder zum Dateisystem.
 
-## Position
+## Grundsatz
 
 MCP ist eine auf die API ausgerichtete Integrationsschicht.
 
@@ -11,8 +11,8 @@ Die Ausrichtung von NENE2 auf die LLM-gestützte Entwicklung ist in `docs/integr
 Standardrichtung:
 
 - Tool-Form aus OpenAPI ableiten, soweit praktikabel
-- Mit rein lesenden Inspektionstools beginnen, dann Schreib-Tools mit expliziter Auth-Absicherung ergänzen
-- Lokale Entwicklungstools von Produktionstools trennen
+- Mit rein lesenden Inspektions-Tools beginnen, dann Schreib-Tools mit expliziter Auth-Absicherung ergänzen
+- Lokale Entwicklungs-Tools von Produktions-Tools trennen
 - Eine explizite Autorisierungs- und Audit-Richtlinie verlangen, bevor verändernde Tools hinzukommen
 - Direkten Datenbankzugriff durch MCP-Tools standardmäßig vermeiden
 
@@ -21,7 +21,7 @@ Standardrichtung:
 Empfohlene Quellen für Tool-Definitionen:
 
 - OpenAPI-Operationen öffentlicher JSON-APIs
-- Dokumentierte Anwendungsservices für interne Tools ohne HTTP
+- Dokumentierte Anwendungs-Services für interne Tools ohne HTTP
 - Explizite Wartungskommandos für rein lokale Workflows
 
 Vermeiden Sie Verhalten, das nur über MCP existiert und nicht über normale Anwendungsgrenzen ausgeführt oder verifiziert werden kann.
@@ -40,7 +40,7 @@ docker compose run --rm app composer mcp
 
 Die Ausrichtung für generierte Kataloge ist in `docs/integrations/openapi-to-mcp-catalog.md` dokumentiert.
 
-## Sicherheitslevel
+## Sicherheitsstufen
 
 Jedes MCP-Tool sollte vor der Implementierung klassifiziert werden:
 
@@ -63,7 +63,7 @@ Der ausgelieferte lokale MCP-Katalog enthält bereits durch JWT geschützte `wri
 
 API-Schlüssel- und Token-Grenzen sind in `docs/development/authentication-boundary.md` definiert.
 
-## Lokale Entwicklungstools
+## Lokale Entwicklungs-Tools
 
 Rein lokale MCP-Tools können Agenten dabei helfen, die Entwicklungsanwendung zu inspizieren, ihr Geltungsbereich muss aber klar begrenzt bleiben.
 
@@ -83,16 +83,16 @@ Verbotene Operationen für lokale Tools:
 - Datenbanken außerhalb dokumentierter Test- oder Migrationskommandos verändern
 - Vom privaten Dateisystem-Layout des Entwicklers abhängen
 
-## Produktionstools
+## Produktions-Tools
 
 Produktions-MCP-Tools müssen als Produktfunktionen gestaltet werden, nicht als Debug-Abkürzungen.
 
-Vor dem Aktivieren eines Produktionstools dokumentieren:
+Vor dem Aktivieren eines Produktions-Tools dokumentieren:
 
 - Eigentümer und Zweck
-- Erforderliche Anmeldedaten oder Scopes
+- Erforderliche Zugangsdaten oder Scopes
 - Erlaubte Umgebungen
-- Ratenbegrenzungen oder Maßnahmen gegen Missbrauch
+- Rate-Limits oder Maßnahmen gegen Missbrauch
 - Audit-Felder
 - Rollback- oder Reparaturpfad für fehlgeschlagene Mutationen
 
@@ -135,5 +135,5 @@ Ein gesendeter String (`"2026"`) wird von der Adapter-Validierung abgelehnt, wen
 
 - Direkte Produktionsdatenbank-Tools als ersten MCP-Meilenstein bereitstellen.
 - Geschäftslogik nur über MCP bereitstellen und damit HTTP-/API-Tests umgehen.
-- MCP-Anmeldedaten im Repository speichern.
+- MCP-Zugangsdaten im Repository speichern.
 - Destruktive Tools bereitstellen, bevor Authentifizierungs-, Autorisierungs- und Audit-Richtlinien existieren.

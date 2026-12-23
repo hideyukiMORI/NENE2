@@ -1,7 +1,7 @@
-# How-To : API de coffre-fort à secrets personnel
+# How-to : API de coffre-fort à secrets personnel
 
 Ce guide présente un stockage clé-valeur par utilisateur avec intégrité HMAC, prévention IDOR et accès aux métadonnées réservé à l'admin.
-Field trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VULN-A à VULN-L.
+Field Trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VULN-A à VULN-L.
 
 ---
 
@@ -19,7 +19,7 @@ Field trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VUL
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Auth | Description |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Field trial : FT195 (`../NENE2-FT/vaultlog/`). Inclut un audit de sécurité VUL
 
 ---
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE vault_entries (
@@ -101,7 +101,7 @@ public function toAdminArray(): array
 
 ---
 
-## Validation de clé
+## Validation de la clé
 
 ```php
 private const string KEY_PATTERN = '/\A[a-z0-9_-]{1,64}\z/';
@@ -157,21 +157,21 @@ Le handler convertit ces valeurs en codes de statut HTTP.
 
 ---
 
-## Résultats VULN-A~L
+## Résultats VULN-A à VULN-L
 
 | Vérification | Test | Résultat |
 |---|---|---|
-| VULN-A | Injection SQL dans le paramètre de clé / le body | PASS — la validation de clé rejette l'entrée avant l'exécution de la requête |
-| VULN-B | IDOR : un utilisateur lit/supprime la clé d'un autre | PASS — 404 sur accès cross-utilisateur |
+| VULN-A | Injection SQL dans le paramètre de clé / le corps | PASS — la validation de clé rejette l'entrée avant l'exécution de la requête |
+| VULN-B | IDOR : un utilisateur lit/supprime la clé d'un autre | PASS — 404 sur accès inter-utilisateurs |
 | VULN-C | La liste retourne uniquement ses propres entrées | PASS — requête limitée par WHERE user_id |
-| VULN-D | Brute force / contournement de la clé admin | PASS — hash_equals + fail-closed |
+| VULN-D | Force brute / contournement de la clé admin | PASS — hash_equals + fail-closed |
 | VULN-E | XSS dans la valeur | PASS — stocké tel quel ; la réponse est en JSON, pas en HTML |
 | VULN-F | Idempotence upsert de clé | PASS — la dernière écriture gagne, pas de doublons |
 | VULN-G | Traversée de chemin dans la clé | PASS — le pattern rejette `..` et les slashes |
 | VULN-H | user-id négatif / zéro | PASS — garde ctype_digit + > 0 |
 | VULN-I | user-id très grand (débordement) | PASS — garde strlen > 18 |
 | VULN-J | Octet nul dans le chemin | PASS — rejeté par le routeur ou par le pattern de clé |
-| VULN-K | Clé trop longue dans le body | PASS — validation 422 |
+| VULN-K | Clé trop longue dans le corps | PASS — validation 422 |
 | VULN-L | Secret HMAC vide (sans plantage) | PASS — HMAC déterministe avec clé vide, pas de crash |
 
 ---

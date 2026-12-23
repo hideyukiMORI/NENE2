@@ -3,12 +3,12 @@
 > **Référence FT** : FT254 (`NENE2-FT/ftslog`) — Recherche plein texte avec SQLite FTS5
 
 Ce guide présente la recherche plein texte (FTS) avec l'extension FTS5 intégrée à SQLite. Une table virtuelle
-`posts_fts` reflète la table `posts` et est maintenue synchronisée via des triggers.
+`posts_fts` reflète la table `posts` et est maintenue synchronisée via des déclencheurs.
 La recherche utilise `MATCH` avec des résultats classés par pertinence via `fts.rank`.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -21,7 +21,7 @@ La recherche utilise `MATCH` avec des résultats classés par pertinence via `ft
 
 ---
 
-## Schéma : table virtuelle FTS5 + triggers
+## Schéma : table virtuelle FTS5 + déclencheurs
 
 ```sql
 CREATE TABLE IF NOT EXISTS posts (
@@ -65,8 +65,8 @@ mais délègue le stockage réel du texte à `posts`. Cela évite de dupliquer l
 
 **`content_rowid='id'`** indique à FTS5 quelle colonne dans `posts` est le rowid à utiliser pour les jointures.
 
-**Les triggers** maintiennent l'index FTS synchronisé. Sans eux, les insertions, mises à jour et suppressions dans `posts`
-ne seraient pas reflétées dans `posts_fts`. Le trigger de suppression utilise la syntaxe de commande spéciale
+**Les déclencheurs** maintiennent l'index FTS synchronisé. Sans eux, les insertions, mises à jour et suppressions dans `posts`
+ne seraient pas reflétées dans `posts_fts`. Le déclencheur de suppression utilise la syntaxe de commande spéciale
 `'delete'` pour supprimer une ligne de l'index FTS.
 
 ---
@@ -92,7 +92,7 @@ une recherche de `kubernetes` correspond à un post tagué `"docker kubernetes d
 | Colonne de type tableau JSON | Limité (`json_each`) | Limité | ❌ |
 
 Utiliser l'approche de table de jointure M:N (voir [`multi-value-tag-filter.md`](multi-value-tag-filter.md))
-quand le filtrage exact par tag est le cas d'utilisation principal.
+quand le filtrage exact par tag est le cas d'usage principal.
 
 ---
 
@@ -181,7 +181,7 @@ private function searchPosts(ServerRequestInterface $request): ResponseInterface
 ```
 
 Les requêtes FTS invalides (guillemets non fermés, opérateurs mal formés) provoquent une exception DB.
-La capturer et retourner `400 Bad Request` évite de renvoyer un `500` au client.
+La capturer et retourner `400 Bad Request` évite de retourner un `500` au client.
 
 ---
 
@@ -189,7 +189,7 @@ La capturer et retourner `400 Bad Request` évite de renvoyer un `500` au client
 
 FTS5 est insensible à la casse par défaut. Une recherche de `php` correspond à
 des posts contenant `PHP`, `Php`, ou `php`. Le tokenizer par défaut, `unicode61`, normalise aussi la casse
-(case folding) des caractères non-ASCII. Le stemming pour les mots anglais nécessite le tokenizer optionnel `porter`
+(case folding) des caractères non-ASCII. Le stemming pour les mots anglais nécessite le tokenizer facultatif `porter`
 (`tokenize='porter'`).
 
 ---
@@ -231,7 +231,7 @@ Plus `rank` est bas (plus négatif), plus la pertinence est élevée.
 | Insensible à la casse | ✅ (Unicode) | ✅ (ASCII uniquement) |
 | Recherche de préfixe | ✅ (`php*`) | ✅ (`php%`) |
 | Limité à une colonne | ✅ (`title:php`) | ❌ |
-| Coût de configuration | Table virtuelle FTS + triggers | Aucun |
+| Coût de configuration | Table virtuelle FTS + déclencheurs | Aucun |
 
 FTS5 est préférable pour les grands jeux de données où la recherche est une fonctionnalité principale. LIKE est
 suffisant pour les petites tables ou la simple autocomplétion par préfixe.

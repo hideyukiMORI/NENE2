@@ -75,7 +75,7 @@ GET /quotas/99
 → 200  {"user_id": 99, "daily_limit": 1000, "used": 0, "remaining": 1000, "allowed": true}
 ```
 
-`remaining = max(0, daily_limit - used)` — **永不为负**。
+`remaining = max(0, daily_limit - used)`——**永不为负**。
 
 ## 记录用量
 
@@ -185,7 +185,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 ### V-08 — 明细中的无效日期 ✅ SAFE
 
 **风险**：`date=` 参数中的路径遍历或不存在的日期导致崩溃或 SQL 错误。
-**结论**：SAFE——`/^\d{4}-\d{2}-\d{2}$/` + `checkdate()` 验证。无效 → 422。
+**结论**：SAFE——`/^\d{4}-\d{2}-\d{2}$/` + `checkdate()` 校验。无效 → 422。
 
 ---
 
@@ -203,7 +203,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ---
 
-### 漏洞总结
+### VULN 汇总
 
 | ID | 漏洞 | 结论 |
 |----|---------------|---------|
@@ -218,7 +218,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 | V-09 | 剩余配额变为负数 | ✅ SAFE |
 | V-10 | 空端点字符串 | ✅ SAFE |
 
-**10 项 SAFE，0 项 EXPOSED** — 未发现严重问题。
+**10 SAFE，0 EXPOSED**——未发现严重问题。
 
 ---
 

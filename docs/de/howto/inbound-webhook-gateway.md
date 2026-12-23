@@ -75,7 +75,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 ## Events empfangen
 
 ```php
-// Absender (z.B. Stripe) berechnet:
+// Absender (z. B. Stripe) berechnet:
 $sig = 'sha256=' . hash_hmac('sha256', $rawBody, $sharedSecret);
 
 POST /sources/1/receive
@@ -133,7 +133,7 @@ GET /events/9999
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `secret` in der Antwort zu einer Quelle zurückgeben | Gibt den Signierschlüssel an jeden Client weiter, der die API-Antwort lesen kann |
 | `===` statt `hash_equals()` für die Signatur verwenden | Ein Timing-Angriff enthüllt den HMAC Byte für Byte |

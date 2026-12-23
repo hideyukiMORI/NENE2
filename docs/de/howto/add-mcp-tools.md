@@ -315,4 +315,4 @@ Beispiel: Beim Pfad `/notes/{id}` mit der `inputSchema`-Eigenschaft `"id": { "ty
 
 - [JWT-Authentifizierung hinzufügen](./add-jwt-authentication.md) — Endpunkte von Schreib-Tools schützen
 - [Rate-Limiting hinzufügen](./add-rate-limiting.md) — verhindern, dass KI-Assistenten Ihre API überlasten
-- [Health Check hinzufügen](./add-health-check.md) — das Tool `getHealth` ist das übliche erste MCP-Tool
+- [Health-Check hinzufügen](./add-health-check.md) — das Tool `getHealth` ist das übliche erste MCP-Tool

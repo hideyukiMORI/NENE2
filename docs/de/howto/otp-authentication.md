@@ -1,6 +1,6 @@
 # How-to: OTP-Authentifizierungssystem
 
-> **FT-Referenz**: FT290 (`NENE2-FT/otplog`) — OTP-Authentifizierung: 6-stelliger numerischer Code mit SHA-256-Hash-Speicherung, Brute-Force-Sperrung (3 Versuche → 10 Min), OTP-TTL (5 Min), Replay-Angriffs-Prävention via `used_at`, Session-Token mit SHA-256 + Widerruf, Benutzer-Enumerations-Prävention durch einen Anfrage-Endpunkt, der immer 202 zurückgibt, ATK-01 bis ATK-12 PASS, 35 Tests / 44 Assertions PASS.
+> **FT-Referenz**: FT290 (`NENE2-FT/otplog`) — OTP-Authentifizierung: 6-stelliger numerischer Code mit SHA-256-Hash-Speicherung, Brute-Force-Sperrung (3 Versuche → 10 Min), OTP-TTL (5 Min), Replay-Angriffs-Prävention via `used_at`, Session-Token mit SHA-256 + Widerruf, Benutzer-Enumerations-Prävention durch einen Request-Endpunkt, der immer 202 zurückgibt, ATK-01 bis ATK-12 PASS, 35 Tests / 44 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein passwortloses OTP-Authentifizierungssystem (Einmalpasswort) erstellt wird, bei dem Benutzer einen 6-stelligen Code erhalten und ihn gegen ein Session-Token eintauschen.
 
@@ -65,7 +65,7 @@ $codeHash = hash('sha256', $rawCode);
 $this->repository->createOtp($userId, $codeHash, $now);
 ```
 
-`str_pad` füllt kurze Zahlen mit führenden Nullen auf (gibt `random_int(0, 999999)` z.B. den Wert `42` zurück, wird daraus `'000042'`). Der Rohcode wird an die E-Mail des Benutzers gesendet; nur der Hash wird gespeichert. `random_int()` ist kryptografisch sicher.
+`str_pad` füllt kurze Zahlen mit führenden Nullen auf (gibt `random_int(0, 999999)` z. B. den Wert `42` zurück, wird daraus `'000042'`). Der Rohcode wird an die E-Mail des Benutzers gesendet; nur der Hash wird gespeichert. `random_int()` ist kryptografisch sicher.
 
 ## Benutzer-Enumerations-Prävention — Immer 202
 
@@ -177,7 +177,7 @@ return $this->responseFactory->create([
 ], 200);
 ```
 
-Nur der SHA-256-Hash wird gespeichert. Selbst wenn die DB kompromittiert wird, werden die Rohtokens nicht offengelegt.
+Nur der SHA-256-Hash wird gespeichert. Selbst wenn die DB kompromittiert wird, werden die Roh-Tokens nicht offengelegt.
 
 ## Bearer-Token-Extraktion
 
@@ -192,7 +192,7 @@ private function extractBearerToken(ServerRequestInterface $request): string
 }
 ```
 
-Ein leerer String nach `Bearer ` (z.B. `Authorization: Bearer `) wird als fehlendes Token behandelt und führt zu 401.
+Ein leerer String nach `Bearer ` (z. B. `Authorization: Bearer `) wird als fehlendes Token behandelt und führt zu 401.
 
 ## Logout — Stiller Erfolg
 
@@ -242,7 +242,7 @@ Der Logout gibt immer 200 zurück — er verrät nicht, ob das Token gültig war
 ### ATK-05 — SQL-Injection im E-Mail-Feld 🚫 BLOCKED
 
 **Angriff**: `'; DROP TABLE users; --` als E-Mail einreichen.
-**Ergebnis**: BLOCKED — `filter_var($email, FILTER_VALIDATE_EMAIL)` lehnt Injection-Strings als ungültiges E-Mail-Format ab, bevor eine DB-Abfrage erfolgt. Alle Abfragen verwenden parametrisierte Statements.
+**Ergebnis**: BLOCKED — `filter_var($email, FILTER_VALIDATE_EMAIL)` lehnt Injection-Strings als ungültiges E-Mail-Format ab, bevor eine DB-Abfrage erfolgt. Alle Abfragen verwenden parametrisierte Anweisungen.
 
 ---
 
@@ -281,7 +281,7 @@ Der Logout gibt immer 200 zurück — er verrät nicht, ob das Token gültig war
 
 ---
 
-### ATK-11 — Alphabetischer Code (nicht-numerisch) 🚫 BLOCKED
+### ATK-11 — Alphabetischer Code (nicht numerisch) 🚫 BLOCKED
 
 **Angriff**: `abcdef` als OTP-Code einreichen.
 **Ergebnis**: BLOCKED — `/^\d{6}$/` lässt nur Dezimalziffern zu. Gibt 422 zurück, noch vor jeder DB-Interaktion.
@@ -313,13 +313,13 @@ Der Logout gibt immer 200 zurück — er verrät nicht, ob das Token gültig war
 | ATK-12 | Altes OTP durch neue Anfrage ungültig | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-Hash-basierte Speicherung, Brute-Force-Sperrung, `used_at`-Replay-Schutz, Formatvalidierung und Enumerationsprävention durch immer gleiche 202-Antworten decken alle kritischen OTP-Angriffsvektoren ab.
+Hashbasierte Speicherung, Brute-Force-Sperrung, `used_at`-Replay-Schutz, Formatvalidierung und Enumerationsprävention durch immer gleiche 202-Antworten decken alle kritischen OTP-Angriffsvektoren ab.
 
 ---
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Rohcode des OTP in DB speichern | Eine kompromittierte DB legt alle aktiven OTPs offen; immer nur den SHA-256-Hash speichern |
 | Keine Brute-Force-Sperrung | 6-stelliges OTP hat 10^6 Kombinationen — ohne Sperrung in Sekunden knackbar |

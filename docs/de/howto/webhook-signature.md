@@ -1,4 +1,4 @@
-# Webhook-Signaturverifikation
+# Webhook-Signaturverifizierung
 
 Beim Empfangen von Webhooks von externen Diensten (Stripe, GitHub etc.) immer die Signatur verifizieren, bevor das Payload verarbeitet wird. Das beweist, dass der Webhook vom erwarteten Sender stammt und der Body nicht manipuliert wurde.
 
@@ -10,7 +10,7 @@ Das Stripe-kompatible Format verwenden:
 X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-sha256-hex>
 ```
 
-Das signierte Payload ist `"<timestamp>.<rawBody>"` — der Timestamp ist im signierten Inhalt enthalten, nicht nur im Header. Das bindet den Timestamp an den Body: wenn ein Angreifer den Timestamp ändert, um die Ablaufprüfung zu umgehen, wird die Signatur ungültig.
+Das signierte Payload ist `"<timestamp>.<rawBody>"` — der Zeitstempel ist im signierten Inhalt enthalten, nicht nur im Header. Das bindet den Zeitstempel an den Body: wenn ein Angreifer den Zeitstempel ändert, um die Ablaufprüfung zu umgehen, wird die Signatur ungültig.
 
 ## Die kritische Regel: `hash_equals()` verwenden, niemals `===`
 
@@ -18,7 +18,7 @@ Das signierte Payload ist `"<timestamp>.<rawBody>"` — der Timestamp ist im sig
 // ❌ Anfällig für Timing-Angriffe
 if ($expectedSig === $receivedSig) { ... }
 
-// ✅ Konstantzeit-Vergleich — das verwenden
+// ✅ Zeitkonstanter Vergleich — das verwenden
 if (!hash_equals($expectedSig, $receivedSig)) {
     throw new SignatureException('Signature mismatch.');
 }
@@ -28,7 +28,7 @@ if (!hash_equals($expectedSig, $receivedSig)) {
 
 `hash_equals()` vergleicht immer alle Zeichen unabhängig davon, wo sich die Strings unterscheiden, sodass die Antwortzeit nichts über die erwartete Signatur verrät. Es ist seit PHP 5.6 verfügbar.
 
-Dieser Bug wird weder von PHPStan noch von anderen statischen Analysetools oder Standardtests erkannt. Nur ein Code-Review kann ihn aufdecken.
+Dieser Bug wird weder von PHPStan noch von anderen statischen Analyse-Tools oder Standardtests erkannt. Nur ein Code-Review kann ihn aufdecken.
 
 ## Implementierung
 
@@ -117,7 +117,7 @@ private function receive(ServerRequestInterface $request): ResponseInterface
         );
     }
 
-    // Nach Verifikation sicher zu parsen
+    // Nach Verifizierung sicher zu parsen
     $body = json_decode($rawBody, true);
     // ...
 }
@@ -139,13 +139,13 @@ if ($secret === '') {
 $verifier = new WebhookVerifier($secret);
 ```
 
-## Replay-Angriff-Prävention
+## Replay-Angriffs-Prävention
 
-Das 5-Minuten-Timestamp-Fenster (`TOLERANCE_SECONDS = 300`) bedeutet:
+Das 5-Minuten-Zeitstempel-Fenster (`TOLERANCE_SECONDS = 300`) bedeutet:
 
 - Ein Angreifer, der einen gültigen Webhook abfängt, kann ihn nicht mehr als 5 Minuten später wiederholen.
 - Reale Uhrenabweichungen zwischen Sender und Empfänger (normalerweise < 30 Sekunden) werden toleriert.
-- `abs(time() - $timestamp)` behandelt sowohl vergangene als auch zukünftige Timestamps, sodass geringfügige Uhrenabweichungen in beide Richtungen akzeptiert werden.
+- `abs(time() - $timestamp)` behandelt sowohl vergangene als auch zukünftige Zeitstempel, sodass geringfügige Uhrenabweichungen in beide Richtungen akzeptiert werden.
 
 ## Secret-Rotation
 
@@ -214,10 +214,10 @@ public function testTamperedPayloadReturns401(): void
 ## Code-Review-Checkliste
 
 - [ ] `hash_equals()` wird für den Signaturvergleich verwendet, nicht `===` oder `==`
-- [ ] Timestamp ist im signierten Payload enthalten (`"<t>.<body>"`), nicht nur im Header
-- [ ] Timestamp-Fenster wird durchgesetzt (`abs(time() - $timestamp) > TOLERANCE`)
+- [ ] Zeitstempel ist im signierten Payload enthalten (`"<t>.<body>"`), nicht nur im Header
+- [ ] Zeitstempel-Fenster wird durchgesetzt (`abs(time() - $timestamp) > TOLERANCE`)
 - [ ] Raw-Body wird vor dem Parsing gelesen; Signatur wird gegen die rohen Bytes verifiziert
 - [ ] Webhook-Secret kommt aus einer Umgebungsvariable und ist nicht hartcodiert
 - [ ] 401 wird bei Signaturfehlern zurückgegeben (nicht 403 oder 400)
 - [ ] Fehlermeldungen geben das Secret oder den erwarteten Signaturwert nicht preis
-- [ ] Tests decken ab: gültige Signatur, falsches Secret, manipulierter Body, abgelaufener Timestamp, fehlender Header
+- [ ] Tests decken ab: gültige Signatur, falsches Secret, manipulierter Body, abgelaufener Zeitstempel, fehlender Header

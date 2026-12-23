@@ -17,7 +17,7 @@ multi-filter transaction listing with `QueryStringParser`, and category aggregat
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                              | Description                                          |
 |--------|-----------------------------------|------------------------------------------------------|
@@ -193,7 +193,7 @@ ORDER BY total DESC
 
 ---
 
-## ATK — Cracker-mindset attack test (FT244)
+## ATK assessment — cracker-mindset attack test (FT244)
 
 ### ATK-01 — No authentication: accounts and transactions are public
 

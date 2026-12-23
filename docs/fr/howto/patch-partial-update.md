@@ -39,7 +39,7 @@ POST /documents  X-User-Id: 1
 // Pas de X-User-Id → 401
 // title manquant → 422
 // title vide  → 422
-// body est optionnel → par défaut ""
+// body est facultatif → par défaut ""
 ```
 
 ## GET avec ETag
@@ -119,7 +119,7 @@ PATCH /documents/1  {"body": [1,2]}  → 422  // array au lieu de string
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

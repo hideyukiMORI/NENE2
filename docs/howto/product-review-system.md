@@ -25,7 +25,7 @@ It includes a one-review-per-user-per-product constraint, rating aggregation (av
 
 ---
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE reviews (
@@ -144,6 +144,6 @@ GET /products/1/reviews?limit=20&before_id=42
 
 ---
 
-## Implementation Sample (FT154)
+## Reference Implementation (FT154)
 
 `../NENE2-FT/reviewlog/`

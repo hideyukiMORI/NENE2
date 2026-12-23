@@ -193,7 +193,7 @@ PDO may return column values as strings, depending on the driver and the column 
 
 ---
 
-## Related
+## Related howtos
 
 - [Use database transactions](use-transactions.md) — atomic multi-step writes
 - [Leaderboard ranking](leaderboard-ranking.md) — a product recipe built on ranking

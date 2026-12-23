@@ -8,7 +8,7 @@
 
 ---
 
-## DB スキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE files (
@@ -44,7 +44,7 @@ CREATE TABLE file_shares (
 
 ---
 
-## エンドポイント設計
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -60,7 +60,7 @@ CREATE TABLE file_shares (
 
 ## アクセス制御設計
 
-### 3段階のアクセスレベル
+### 3 段階のアクセスレベル
 
 ```
 所有者 (user_id = X-User-Id)
@@ -117,7 +117,7 @@ return $this->db->fetchAll(
 
 ## visibility エスカレーション防止
 
-edit 権限の共有者でも `visibility` は変更できない。所有者のみが変更できる。
+edit 権限の共有者でも `visibility` は変更できません。所有者のみが変更できます。
 
 ```php
 // Only owner can change visibility
@@ -140,7 +140,7 @@ public function delete(int $id): void
 }
 ```
 
-FK 制約があるため、`file_shares` を先に削除してから `files` を削除する。
+FK 制約があるため、`file_shares` を先に削除してから `files` を削除します。
 
 ---
 
@@ -167,7 +167,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 ---
 
-## 脆弱性診断結果（FT156）
+## 脆弱性アセスメント結果（FT156）
 
 | ID | 脆弱性 | 結果 |
 |---|---|---|
@@ -177,35 +177,35 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | VULN-D | 権限昇格: view 共有者が edit 操作 | Pass（403 を返す） |
 | VULN-E | 所有権インジェクション: body の user_id | Pass（無視される） |
 | VULN-F | 共有削除なりすまし: 共有相手が自分の共有を削除 | Pass（404 を返す） |
-| VULN-G | SQL インジェクション: ファイル名 | Pass（パラメータ化クエリ） |
-| VULN-H | 長すぎる name: 300文字 | Pass（422 を返す） |
-| VULN-I | 型混乱: size に浮動小数点数 | Pass（422 を返す） |
+| VULN-G | SQL インジェクション: ファイル名 | Pass（パラメーター化クエリ） |
+| VULN-H | 長すぎる name: 300 文字 | Pass（422 を返す） |
+| VULN-I | 型の混乱: size に浮動小数点数 | Pass（422 を返す） |
 | VULN-J | 可視性エスカレーション: edit 共有者が visibility を変更 | Pass（無視される） |
 | VULN-K | 存在推測: 403 vs 404 | Pass（404 を返す） |
 | VULN-L | 認証バイパス: X-User-Id=0 / 負値 | Pass（401 を返す） |
 
 ---
 
-## クラッカー攻撃試験結果（FT156）
+## クラッカー視点の攻撃テスト結果（FT156）
 
 | ID | 攻撃シナリオ | 結果 |
 |---|---|---|
 | ATK-01 | なりすまし: 他ユーザーのファイルを GET | Pass（404 を返す） |
 | ATK-02 | なりすまし: 他ユーザーのファイルを DELETE | Pass（404 を返す） |
 | ATK-03 | view 共有者が PUT で編集試行 | Pass（403 を返す） |
-| ATK-04 | body に user_id を注入してオーナー偽装 | Pass（無視される） |
+| ATK-04 | body に user_id を注入して所有者偽装 | Pass（無視される） |
 | ATK-05 | パストラバーサル: `../../etc/passwd` | Pass（404 を返す） |
 | ATK-06 | 文字列 ID でアクセス試行 | Pass（404 を返す） |
 | ATK-07 | X-User-Id ヘッダーを空文字で送信 | Pass（401 を返す） |
-| ATK-08 | SQL インジェクション: mime_type フィールド | Pass（パラメータ化クエリ） |
-| ATK-09 | 超長 description（10000文字）送信 | Pass（切り捨てずにそのまま保存される。255 文字を超える name は 422） |
+| ATK-08 | SQL インジェクション: mime_type フィールド | Pass（パラメーター化クエリ） |
+| ATK-09 | 超長 description（10000 文字）送信 | Pass（切り捨てずにそのまま保存される。255 文字を超える name は 422） |
 | ATK-10 | edit 共有者が visibility を public に昇格 | Pass（無視される） |
 | ATK-11 | 共有相手が自分への共有を削除試行 | Pass（404 を返す） |
 | ATK-12 | 存在の探索: 他人のファイル ID を推測 | Pass（404 を返す） |
 
 ---
 
-## テストのポイント
+## テスト上の注意
 
 ```php
 // 他ユーザーのプライベートファイルは 404（403 ではない）

@@ -1,13 +1,13 @@
 # 操作指南：习惯追踪 API
 
 > **FT 参考**：FT24（`NENE2-FT/habitlog`）——带连续打卡计算的习惯追踪 API
-> **ATK**：FT224——破解者思维攻击测试（ATK-01 至 ATK-12）
+> **ATK**：FT224——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
-本指南演示一个习惯追踪 REST API，支持连续打卡计算、重复完成防护（409 Conflict）和频率白名单。ATK 章节记录了以破解者思维发现的每个攻击面，以及各攻击面是已防御还是存在暴露。
+本指南演示一个习惯追踪 REST API，支持连续打卡计算、重复完成防护（409 Conflict）和频率白名单。ATK 章节记录了以攻击者思维发现的每个攻击面，以及各攻击面是已防御还是存在暴露。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -178,13 +178,13 @@ CREATE TABLE completions (
 
 ---
 
-## ATK——破解者攻击测试（FT224）
+## ATK 评估——攻击者思维攻击测试（FT224）
 
 以下每项发现都记录了一个攻击向量、观察到的结果以及判定：**BLOCKED**（安全）、**EXPOSED**（真实漏洞）、**PARTIALLY EXPOSED**（部分情况未处理）或 **ACCEPTED BY DESIGN**（有文档记录的有意权衡）。
 
 ### ATK-01 — 所有端点均无认证
 
-**攻击**：无需任何凭证即可创建、读取或删除习惯。
+**攻击**：无需任何凭据即可创建、读取或删除习惯。
 
 ```http
 POST /habits
@@ -195,7 +195,7 @@ Content-Type: application/json
 
 **观察**：`201 Created`——无令牌、会话或密钥即成功。
 
-**判定**：**EXPOSED**（FT24 演示中按设计如此）。
+**结论**：**EXPOSED**（FT24 演示设计如此）。
 生产环境的习惯追踪器必须要求通过认证后才能执行变更操作。
 NENE2 的 `MachineApiKeyMiddleware` 或 JWT Bearer 中间件可解决此问题。
 
@@ -212,7 +212,7 @@ DELETE /habits/1    → 无论谁创建都删除习惯 #1
 
 **观察**：列出返回 `200 OK`，删除返回 `200 OK`。
 
-**判定**：**EXPOSED**（FT24 演示中按设计如此）。
+**结论**：**EXPOSED**（FT24 演示设计如此）。
 添加 `user_id` 列、写路径所有权检查，以及未授权访问时返回 404（而非 403）（IDOR 保护——参见 FT222 `notificationlog`）。
 
 ---
@@ -228,7 +228,7 @@ DELETE /habits/1    → 无论谁创建都删除习惯 #1
 
 **观察**：名称原样存储。完成记录在到达 DB 层之前就被日期格式正则拒绝。
 
-**判定**：**BLOCKED** — 所有查询使用 PDO 参数化语句。频率白名单在应用层阻止该字段的注入。
+**结论**：**BLOCKED**——所有查询使用 PDO 参数化语句。频率白名单在应用层阻止该字段的注入。
 
 ---
 
@@ -244,7 +244,7 @@ DELETE /habits/1    → 无论谁创建都删除习惯 #1
 
 **观察**：`201 Created`——正则 `^\d{4}-\d{2}-\d{2}$` 通过；PDO 原样存储字符串；`DateTimeImmutable` 静默规范化（例如 `2026-02-30` 变为 `2026-03-02`），破坏连续打卡计数。
 
-**判定**：**EXPOSED** — 添加往返检查：
+**结论**：**EXPOSED**——添加往返检查：
 ```php
 $dt = DateTimeImmutable::createFromFormat('Y-m-d', $completedOn);
 if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
@@ -267,7 +267,7 @@ GET  /habits/1.5
 
 **观察**：全部返回 `404 Not Found`。`(int) "abc"` = `0`，`(int) "-1"` = `-1`，`(int) "1.5"` = `1`。不存在 ID 为 0 或 -1 的习惯，所以 `findById()` 返回 `null`；`/habits/1.5` 仅在习惯 1 不存在时才返回 404。
 
-**判定**：**BLOCKED**（实际效果如此，因为不存在 ID ≤ 0 的习惯）。但 `(int) "9abc"` = `9`——如果 ID 为 9 的习惯存在，它会被返回。如果这种差异会造成影响，请使用 `ctype_digit()` 严格校验路径 ID。
+**结论**：**BLOCKED**（实际效果如此，因为不存在 ID ≤ 0 的习惯）。但 `(int) "9abc"` = `9`——如果 ID 为 9 的习惯存在，它会被返回。如果这种差异会造成影响，请使用 `ctype_digit()` 严格校验路径 ID。
 
 ---
 
@@ -282,7 +282,7 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **观察**：第二次请求返回 `409 Conflict`——DB 层的 UNIQUE 约束触发，捕获 `AlreadyCompletedException`，返回 Problem Details 响应。
 
-**判定**：**BLOCKED** — DB 约束是权威防线；应用层将其映射为格式良好的 409。
+**结论**：**BLOCKED**——DB 约束是权威防线；应用层将其映射为格式良好的 409。
 
 ---
 
@@ -296,7 +296,7 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **观察**：`201 Created`。载荷原样存储并在 JSON 响应中原样返回。
 
-**判定**：**ACCEPTED BY DESIGN** — 这是一个 JSON API；转义是渲染客户端的责任。服务器不从这些字段生成 HTML。应在 API 规范中明确记录这一约定。
+**结论**：**ACCEPTED BY DESIGN**——这是一个 JSON API；转义是渲染客户端的责任。服务器不从这些字段生成 HTML。应在 API 规范中明确记录这一约定。
 
 ---
 
@@ -310,7 +310,7 @@ POST /habits/1/completions {"completed_on": "2026-05-20"}
 
 **观察**：`201 Created`——应用层未执行长度限制。SQLite 的 TEXT 没有长度上限；该行会被插入。
 
-**判定**：**EXPOSED** — 在控制器的校验块中添加最大长度检查（例如 200 字符）并返回 422：
+**结论**：**EXPOSED**——在控制器的校验块中添加最大长度检查（例如 200 字符）并返回 422：
 ```php
 if (mb_strlen($name) > 200) {
     $errors[] = new ValidationError('name', 'Name must not exceed 200 characters.', 'max_length');
@@ -327,9 +327,9 @@ if (mb_strlen($name) > 200) {
 {"name": "   "}
 ```
 
-**观察**：`422 Unprocessable Entity`——`trim()` 将该值裁剪为 `''`，触发 `required` 校验错误。
+**观察**：`422 Unprocessable Entity`——`trim()` 将该值限制为 `''`，触发 `required` 校验错误。
 
-**判定**：**BLOCKED** — 空字符串检查前的 `trim()` 覆盖了这种情况。
+**结论**：**BLOCKED**——空字符串检查前的 `trim()` 覆盖了这种情况。
 
 ---
 
@@ -344,7 +344,7 @@ GET /habits/1/streak?today=not-a-date
 
 **观察**：`today=2099-12-31` → streak = 0（未来没有完成记录）。`today=not-a-date` → PHP 的 `DateTimeImmutable` 遇到格式不正确的值时会抛出内部异常（默认错误处理器会将其转为 500）。
 
-**判定**：**PARTIALLY EXPOSED** — 在传给 `currentStreak()` 前用正则或往返检查校验 `today`：
+**结论**：**PARTIALLY EXPOSED**——在传给 `currentStreak()` 前用正则或往返检查校验 `today`：
 ```php
 $today = QueryStringParser::string($req, 'today') ?? date('Y-m-d');
 $dt    = DateTimeImmutable::createFromFormat('Y-m-d', $today);
@@ -366,7 +366,7 @@ POST /habits/99999/completions
 
 **观察**：`404 Not Found`——`findById(99999)` 返回 `null`，控制器在尝试 INSERT 之前返回未找到响应。
 
-**判定**：**BLOCKED** — 存在检查发生在 DB 写入之前。
+**结论**：**BLOCKED**——存在检查发生在 DB 写入之前。
 
 ---
 
@@ -381,16 +381,16 @@ GET /habits?frequency='; DROP TABLE habits; --
 
 **观察**：两者都返回 `200 OK` 并带有空 `habits` 数组。`frequency` 值仅在 `array_filter` 中与存储值进行严格 `===` 比较。不会用它构建任何 DB 查询。
 
-**判定**：**BLOCKED** — 查询参数过滤由 PHP 在内存中执行，而非作为原始 SQL `WHERE` 子句。不触发文件 I/O 或 shell 执行。
+**结论**：**BLOCKED**——查询参数过滤由 PHP 在内存中执行，而非作为原始 SQL `WHERE` 子句。不触发文件 I/O 或 shell 执行。
 
 ---
 
 ## ATK 汇总
 
-| # | 向量 | 判定 |
+| # | 向量 | 结论 |
 |---|------|------|
-| ATK-01 | 无认证 | EXPOSED（按设计） |
-| ATK-02 | 无所有权 / IDOR | EXPOSED（按设计） |
+| ATK-01 | 无认证 | EXPOSED（设计如此） |
+| ATK-02 | 无所有权 / IDOR | EXPOSED（设计如此） |
 | ATK-03 | SQL 注入 | BLOCKED |
 | ATK-04 | 语义无效日期 | EXPOSED |
 | ATK-05 | 非数字路径 ID | BLOCKED |
@@ -403,15 +403,15 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-12 | 查询字符串中的路径遍历 / 注入 | BLOCKED |
 
 **投入生产环境前需修复的真实漏洞**：
-1. **ATK-01/02** — 添加认证和所有权
-2. **ATK-04** — 添加语义日期校验（通过 `DateTimeImmutable` 往返）
-3. **ATK-08** — 对 `name`/`note` 添加 `mb_strlen()` 最大长度检查
-4. **ATK-10** — 在传给业务逻辑前校验 `?today=`
+1. **ATK-01/02**——添加认证和所有权
+2. **ATK-04**——添加语义日期校验（通过 `DateTimeImmutable` 往返）
+3. **ATK-08**——对 `name`/`note` 添加 `mb_strlen()` 最大长度检查
+4. **ATK-10**——在传给业务逻辑前校验 `?today=`
 
 ---
 
 ## 相关操作指南
 
-- [`notification-inbox.md`](notification-inbox.md) — IDOR 保护模式（未授权读取时 404）
-- [`expense-tracker.md`](expense-tracker.md) — 严格 `is_int()` 类型检查和 ISO 日期往返校验
-- [`session-management.md`](session-management.md) — 在此模式之上添加认证层
+- [`notification-inbox.md`](notification-inbox.md)——IDOR 保护模式（未授权读取时 404）
+- [`expense-tracker.md`](expense-tracker.md)——严格 `is_int()` 类型检查和 ISO 日期往返校验
+- [`session-management.md`](session-management.md)——在此模式之上添加认证层

@@ -236,7 +236,7 @@ private function applyProjection(
 
 | 反模式 | 风险 |
 |--------|------|
-| 在 `domain_events` 中 UPDATE 或 DELETE 行 | 破坏审计追踪；投影与历史不一致 |
+| 在 `domain_events` 中 UPDATE 或 DELETE 行 | 破坏审计跟踪；投影与历史不一致 |
 | 无 `UNIQUE(aggregate_id, sequence)` | 重复事件在重放时污染投影 |
 | 在 `domain_events` 中存储计算后的余额 | 派生状态属于投影，而非事件日志 |
 | 允许任意事件类型 | 投影逻辑没有处理器 → 静默地不执行任何操作，或直接崩溃 |

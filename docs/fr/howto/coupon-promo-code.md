@@ -21,7 +21,7 @@ Guide d'implémentation d'un système de coupons avec RBAC admin, suivi d'utilis
 | `GET` | `/coupons/{code}/uses` | Historique d'utilisation | admin |
 | `DELETE` | `/coupons/{code}` | Désactiver un coupon | admin |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -172,7 +172,7 @@ mais l'application rejette d'abord la valeur invalide afin de retourner un 422 a
 }
 ```
 
-## Prévention de l'injection user_id
+## Prévention de l'injection de user_id
 
 user_id doit toujours être obtenu depuis l'en-tête `X-User-Id`.
 Le champ `user_id` du corps de la requête est ignoré.

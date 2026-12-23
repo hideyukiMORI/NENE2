@@ -1,8 +1,8 @@
-# How-to: Optimistic Locking mit ETag / If-Match
+# How-to: Optimistisches Locking mit ETag / If-Match
 
-> **FT-Referenz**: FT320 (`NENE2-FT/locklog`) — Dokumentversionierung mit ETag-Header, If-Match für Mutationen erforderlich (428), Ablehnung veralteter ETags (412), Schutz vor Lost Updates, 15 Tests / 30 Assertions PASS.
+> **FT-Referenz**: FT320 (`NENE2-FT/locklog`) — Dokumentversionierung mit ETag-Header, If-Match für Mutationen erforderlich (428), Ablehnung veralteter ETags (412), Schutz vor Lost-Updates, 15 Tests / 30 Assertions PASS.
 
-Diese Anleitung zeigt, wie optimistische Nebenläufigkeitskontrolle mit HTTP-ETags implementiert wird, um Lost Updates ohne pessimistisches DB-Locking zu verhindern.
+Diese Anleitung zeigt, wie optimistische Nebenläufigkeitskontrolle mit HTTP-ETags implementiert wird, um Lost-Updates ohne pessimistisches DB-Locking zu verhindern.
 
 ## Schema
 
@@ -46,7 +46,7 @@ GET /documents/1
 
 Der Client speichert den ETag und sendet ihn bei der nächsten Mutation als `If-Match`.
 
-## PUT — Optimistic Lock
+## PUT — Optimistisches Locking
 
 ```php
 // Client sendet aktuellen ETag
@@ -69,7 +69,7 @@ PUT /documents/1  If-Match: *
 → 200  // Erfolg immer, wenn Dokument existiert
 ```
 
-### Schutz vor Lost Update
+### Schutz vor Lost-Update
 
 ```
 Alice liest Dok → version=1, ETag="v1"
@@ -135,7 +135,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-01 — ETag-Brute-Force zur Umgehung der Vorbedingung ✅ SAFE
 
 **Angriff**: Angreifer probiert `"v1"`, `"v2"`, `"v3"` durch, bis er die aktuelle Version findet, um ein Update zu erzwingen.
-**Ergebnis**: SAFE — ETag-Brute-Force ist bei einem einfachen sequentiellen Zähler möglich, aber das Update ist trotzdem ein legitimer Schreibvorgang. Die 412-Antwort verrät nichts über die aktuelle Version; der Angreifer muss GET aufrufen, um sie zu bestätigen. In besonders schützenswerten Szenarien opake ETags verwenden (z.B. `hash('sha256', $version . $secret)`).
+**Ergebnis**: SAFE — ETag-Brute-Force ist bei einem einfachen sequentiellen Zähler möglich, aber das Update ist trotzdem ein legitimer Schreibvorgang. Die 412-Antwort verrät nichts über die aktuelle Version; der Angreifer muss GET aufrufen, um sie zu bestätigen. In besonders schützenswerten Szenarien opake ETags verwenden (z. B. `hash('sha256', $version . $secret)`).
 
 ---
 
@@ -146,14 +146,14 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-### ATK-03 — Wildcard If-Match: * zur Umgehung des Versionschecks 🚫 BLOCKED
+### ATK-03 — Wildcard If-Match: * zur Umgehung des Versions-Checks 🚫 BLOCKED
 
 **Angriff**: Angreifer sendet `If-Match: *`, um das Dokument ohne Vorbedingung zu überschreiben und die Nebenläufigkeit zu ignorieren.
 **Ergebnis**: BLOCKED — Wildcard wird per Design akzeptiert (passt auf jede vorhandene Version), aber das Dokument muss existieren (sonst 404). Dies entspricht der HTTP-Spezifikation: `*` bedeutet „existiert“; für Admin-Operationen ist das akzeptabel. Bei Mutationen durch Endbenutzer die Wildcard auf Admin-Rollen beschränken.
 
 ---
 
-### ATK-04 — Race Condition — Gleichzeitige Schreibvorgänge mit demselben ETag 🚫 BLOCKED
+### ATK-04 — Race-Condition — Gleichzeitige Schreibvorgänge mit demselben ETag 🚫 BLOCKED
 
 **Angriff**: Zwei Clients senden gleichzeitig PUT mit `"v1"`. Beide bestehen den ETag-Check, bevor einer von ihnen das Update ausführt.
 **Ergebnis**: BLOCKED — Das DB-UPDATE verwendet `WHERE version = $expectedVersion`. Der zweite Schreibvorgang findet die Version bereits inkrementiert vor und aktualisiert 0 Zeilen → gibt 412 zurück. Atomar auf DB-Ebene.
@@ -198,7 +198,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 ### ATK-10 — Versionszähler-Überlauf 🚫 BLOCKED
 
 **Angriff**: Durch Millionen von Updates einen Überlauf des Versionszählers erzwingen.
-**Ergebnis**: BLOCKED — PHP-Integer sind 64-Bit (max ~9,2 × 10^18). Einen Überlauf zu erreichen ist in der Praxis nicht möglich. Rate Limiting schützt vor schnellen Update-Schleifen.
+**Ergebnis**: BLOCKED — PHP-Integer sind 64-Bit (max ~9,2 × 10^18). Einen Überlauf zu erreichen ist in der Praxis nicht möglich. Rate-Limiting schützt vor schnellen Update-Schleifen.
 
 ---
 
@@ -223,7 +223,7 @@ private function update(ServerRequestInterface $request): ResponseInterface
 | ATK-01 | ETag-Brute-Force | ✅ SAFE (sequentiell, aber siehe Hinweis) |
 | ATK-02 | If-Match weglassen | 🚫 BLOCKED |
 | ATK-03 | Wildcard-If-Match-Bypass | 🚫 BLOCKED |
-| ATK-04 | Race Condition beim gleichzeitigen Schreiben | 🚫 BLOCKED |
+| ATK-04 | Race-Condition beim gleichzeitigen Schreiben | 🚫 BLOCKED |
 | ATK-05 | Beliebigen ETag injizieren | 🚫 BLOCKED |
 | ATK-06 | Header-Injection via If-Match | 🚫 BLOCKED |
 | ATK-07 | Löschen mit veraltetem ETag | 🚫 BLOCKED |
@@ -239,10 +239,10 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
-| PUT/DELETE ohne If-Match erlauben | Jeder Schreibvorgang ohne Lock-Token kann Lost Updates verursachen |
-| 200 bei veraltetem ETag zurückgeben (stilles Überschreiben) | Lost Update: Letzter Schreiber gewinnt, gleichzeitige Bearbeitungen werden stillschweigend verworfen |
-| Zeitstempelbasierten ETag verwenden (z.B. einen `Last-Modified`-Wert) | Uhrendrift verursacht unberechtigte 412-Antworten oder falsche Übereinstimmungen |
+| PUT/DELETE ohne If-Match erlauben | Jeder Schreibvorgang ohne Lock-Token kann Lost-Updates verursachen |
+| 200 bei veraltetem ETag zurückgeben (stilles Überschreiben) | Lost-Update: Letzter Schreiber gewinnt, gleichzeitige Bearbeitungen werden stillschweigend verworfen |
+| Zeitstempelbasierten ETag verwenden (z. B. einen `Last-Modified`-Wert) | Uhrendrift verursacht unberechtigte 412-Antworten oder falsche Übereinstimmungen |
 | Unterstützung der Wildcard `*` in If-Match weglassen | Admin-Tooling funktioniert nicht mehr und die RFC-7232-Konformität geht verloren |
-| Kein DB-seitiger Versionscheck in der WHERE-Klausel | Die Prüfung in der Anwendung ist erfolgreich, aber ein gleichzeitiger DB-Schreibvorgang kommt trotzdem durch |
+| Kein DB-seitiger Versions-Check in der WHERE-Klausel | Die Prüfung in der Anwendung ist erfolgreich, aber ein gleichzeitiger DB-Schreibvorgang kommt trotzdem durch |

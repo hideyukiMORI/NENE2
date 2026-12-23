@@ -53,7 +53,7 @@ $token = $issuer->issue([
 
 ## 401 Unauthorized vs. 403 Forbidden
 
-Diese Unterscheidung ist für die Client-Fehlerbehandlung wichtig (401 → zur Anmeldung weiterleiten, 403 → Berechtigungsfehler anzeigen):
+Diese Unterscheidung ist für die Client-Fehlerbehandlung wichtig (401 → zum Login weiterleiten, 403 → Berechtigungsfehler anzeigen):
 
 | Situation | Status |
 |---|---|

@@ -6,12 +6,12 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
 | `POST` | `/posts` | オプションのタグ配列付きで投稿を作成する |
-| `GET` | `/posts` | 投稿を一覧表示する（タグ、AND または OR でフィルタ可能） |
+| `GET` | `/posts` | 投稿を一覧表示する（タグ、AND または OR でフィルター可能） |
 | `GET` | `/posts/{id}` | タグ付きで単一投稿を取得する |
 
 ---
@@ -239,9 +239,9 @@ ORDER BY p.created_at DESC
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`tagging-system.md`](tagging-system.md) — エンティティスコープの M:N 関係によるタグ/ラベル管理
 - [`tag-label-api.md`](tag-label-api.md) — タグエンティティ CRUD とリストフィルタリングを持つタグ分類
-- [`note-management-with-tags.md`](note-management-with-tags.md) — オーナースコープを持つノートタグ
+- [`note-management-with-tags.md`](note-management-with-tags.md) — 所有者スコープを持つノートタグ
 - [`cursor-pagination.md`](cursor-pagination.md) — カーソルページネーションとタグフィルターの組み合わせ

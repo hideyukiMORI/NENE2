@@ -154,84 +154,84 @@ if ($role === null || $role === MemberRole::Owner) {
 ### V-01 — IDOR：非成员读取成员列表 ✅ SAFE
 
 **风险**：非成员调用 `GET /groups/{id}/members` 枚举用户。
-**结论**：SAFE — `findMembership(groupId, actorId) === null` → 在返回任何数据前返回 403。
+**结论**：SAFE——`findMembership(groupId, actorId) === null` → 在返回任何数据前返回 403。
 
 ---
 
 ### V-02 — IDOR：非成员向群组添加用户 ✅ SAFE
 
 **风险**：非成员调用 `POST /groups/{id}/members` 注入用户。
-**结论**：SAFE — 相同的成员资格检查；非成员 → 403。
+**结论**：SAFE——相同的成员资格检查；非成员 → 403。
 
 ---
 
 ### V-03 — 权限提升：普通成员添加其他成员 ✅ SAFE
 
 **风险**：普通成员（`role = 'member'`）尝试添加新用户。
-**结论**：SAFE — `canManageMembers()` 对 `Member` 返回 false → 403。
+**结论**：SAFE——`canManageMembers()` 对 `Member` 返回 false → 403。
 
 ---
 
 ### V-04 — 权限提升：管理员晋升为所有者 ✅ SAFE
 
 **风险**：管理员通过添加成员或更改角色端点尝试分配 `role = 'owner'`。
-**结论**：SAFE — 两个端点都拒绝 `MemberRole::Owner` 作为可分配角色 → 422。
+**结论**：SAFE——两个端点都拒绝 `MemberRole::Owner` 作为可分配角色 → 422。
 
 ---
 
 ### V-05 — 权限提升：成员自我晋升 ✅ SAFE
 
 **风险**：普通成员调用 `PUT /groups/{id}/members/{self}/role`。
-**结论**：SAFE — `canChangeRoles()` 对 `Member` 和 `Admin` 返回 false → 403。
+**结论**：SAFE——`canChangeRoles()` 对 `Member` 和 `Admin` 返回 false → 403。
 
 ---
 
 ### V-06 — 移除所有者 ✅ SAFE
 
 **风险**：管理员尝试移除群组所有者。
-**结论**：SAFE — `if ($targetRole === MemberRole::Owner)` → 422。
+**结论**：SAFE——`if ($targetRole === MemberRole::Owner)` → 422。
 
 ---
 
 ### V-07 — 创建群组时缺少 X-User-Id ✅ SAFE
 
 **风险**：没有 `X-User-Id` 的请求创建无有效所有者的群组。
-**结论**：SAFE — `resolveActorId()` 对缺少/无效请求头返回 0 → `findUserById(0)` 返回 null → 404。
+**结论**：SAFE——`resolveActorId()` 对缺少/无效请求头返回 0 → `findUserById(0)` 返回 null → 404。
 
 ---
 
 ### V-08 — 非数字 X-User-Id ✅ SAFE
 
 **风险**：请求头 `X-User-Id: admin` 绕过数字操作者校验。
-**结论**：SAFE — `is_numeric($header)` 对非数字字符串返回 false → 返回 0 → 被拒绝。
+**结论**：SAFE——`is_numeric($header)` 对非数字字符串返回 false → 返回 0 → 被拒绝。
 
 ---
 
 ### V-09 — 群组名称 SQL 注入 ✅ SAFE
 
 **风险**：群组名称 `'; DROP TABLE user_groups; --` 删除数据。
-**结论**：SAFE — 所有查询使用参数化语句。注入字符串作为群组名称原样存储，不执行。
+**结论**：SAFE——所有查询使用参数化语句。注入字符串作为群组名称原样存储，不执行。
 
 ---
 
 ### V-10 — 跨群组成员操作（IDOR） ✅ SAFE
 
 **风险**：群组 A 的所有者尝试从群组 B 移除成员。
-**结论**：SAFE — `findMembership(groupId, actorId)` 检查*目标*群组中的成员资格。群组 A 的所有者在群组 B 中没有成员资格 → 403。
+**结论**：SAFE——`findMembership(groupId, actorId)` 检查*目标*群组中的成员资格。群组 A 的所有者在群组 B 中没有成员资格 → 403。
 
 ---
 
 ### V-11 — 负数群组 ID ✅ SAFE
 
 **风险**：`GET /groups/-1/members` 导致 DB 错误或意外行为。
-**结论**：SAFE — `is_numeric($params['groupId']) ? (int)$params['groupId'] : 0` 接受 `-1` 作为数字，但 `findGroupById(-1)` 返回 null → 404。
+**结论**：SAFE——`is_numeric($params['groupId']) ? (int)$params['groupId'] : 0` 接受 `-1` 作为数字，但 `findGroupById(-1)` 返回 null → 404。
 
 ---
 
 ### V-12 — 管理员不能更改角色 ✅ SAFE
 
 **风险**：管理员调用 `PUT /groups/{id}/members/{userId}/role` 晋升用户。
-**结论**：SAFE — `canChangeRoles()` 仅限所有者 → 管理员收到 403。
+**结论**：SAFE——`canChangeRoles()` 仅限所有者 → 管理员收到 403。
 
 ---
 

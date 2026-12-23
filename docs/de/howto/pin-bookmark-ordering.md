@@ -163,7 +163,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 
 ### V-06 — Positions-Lücke nach Löschen enthüllt Reihenfolge ✅ SAFE
 
-**Risiko**: Lücken in Positionen (`1, 3`) verraten, dass ein Löschen stattgefunden hat; Angreifer schließt daraus auf die Löschhistorie.
+**Risiko**: Lücken in Positionen (`1, 3`) verraten, dass ein Löschen stattgefunden hat; Angreifer schließt daraus auf den Löschverlauf.
 **Befund**: SAFE — Positionen werden sofort beim Löschen verdichtet. Externe Beobachter können nicht erkennen, dass etwas gelöscht wurde.
 
 ### VULN-Zusammenfassung
@@ -175,7 +175,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 | V-03 | Pin-Limit-Bypass | ✅ SAFE |
 | V-04 | Nicht existierenden Artikel pinnen | ✅ SAFE |
 | V-05 | Benutzerübergreifendes Pinnen | ✅ SAFE |
-| V-06 | Lücke enthüllt Löschhistorie | ✅ SAFE |
+| V-06 | Lücke enthüllt Löschverlauf | ✅ SAFE |
 
 **6 SAFE, 0 EXPOSED** — Keine kritischen Befunde.
 
@@ -183,7 +183,7 @@ PUT /pins/order  X-User-Id: 1  {}     → 422
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Kein Maximal-Pin-Limit | Unbegrenzte Liste verschlechtert Abfrageleistung und UX |
 | Positions-Lücken nach Löschen lassen | Clients, die lückenlose Positionen erwarten, funktionieren nicht mehr und müssen selbst neu nummerieren |

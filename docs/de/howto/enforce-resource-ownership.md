@@ -1,9 +1,9 @@
-# Ressourcen-Eigentumsrechte durchsetzen (IDOR-Prävention)
+# Ressourcen-Eigentümerschaft durchsetzen (IDOR-Prävention)
 
 Insecure Direct Object Reference (IDOR) ist die API-Schwachstelle Nr. 1 (OWASP API Security Top 10).
 Sie tritt auf, wenn ein Benutzer durch das Erraten oder Enumerieren von IDs auf die Ressourcen eines anderen Benutzers zugreifen oder diese ändern kann.
 
-NENE2 bietet keine automatische Eigentumsdurchsetzung — jedes Repository und jeder Handler muss sie explizit implementieren. Diese Anleitung zeigt die empfohlenen Muster.
+NENE2 bietet keine automatische Durchsetzung der Eigentümerschaft — jedes Repository und jeder Handler muss sie explizit implementieren. Diese Anleitung zeigt die empfohlenen Muster.
 
 ---
 
@@ -30,7 +30,7 @@ Der praktische Weg, das zu erreichen: das Repository so gestalten, dass es **kei
 
 ---
 
-## 2. Eigentumsrechte auf SQL-Ebene durchsetzen
+## 2. Eigentümerschaft auf SQL-Ebene durchsetzen
 
 Das sicherste Muster ist, `owner_id` in jede Abfrage einzubeziehen. Die Methode kann buchstäblich keine Daten eines anderen Benutzers zurückgeben, unabhängig davon, wie der Aufrufer das Ergebnis verwendet.
 
@@ -142,5 +142,5 @@ public function testListDoesNotLeakCrossTenantData(): void
 ## Hinweise
 
 - **Warum 404 falsch wirkt**: 404 für eine Ressource zurückzugeben, die tatsächlich existiert, fühlt sich "unehrlich" an. Das ist es — aber OWASP empfiehlt es ausdrücklich, um ID-Enumerationsangriffe zu verhindern. Der Kompromiss ist akzeptierte Sicherheitspraxis.
-- **Admin-Bypass**: Wenn Sie Admin-Routen haben, die jede Ressource sehen können, legen Sie diese unter ein separates Pfad-Präfix mit einer separaten Eigentumsprüfung (oder keiner Prüfung). Die Eigentumsmethoden nicht mit "is admin"-Flags verkomplizieren.
+- **Admin-Bypass**: Wenn Sie Admin-Routen haben, die jede Ressource sehen können, legen Sie diese unter ein separates Pfad-Präfix mit einer separaten Eigentümerprüfung (oder keiner Prüfung). Die Eigentümer-Methoden nicht mit "is admin"-Flags verkomplizieren.
 - **Datenbankschema**: Immer einen Index auf `owner_id` hinzufügen (und auf `(owner_id, id)` für kombinierte Suchen). Ohne Index ist jede Pro-Benutzer-Abfrage ein Full-Table-Scan.

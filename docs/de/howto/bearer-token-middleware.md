@@ -21,7 +21,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Die Middleware setzt das Attribut `nene2.auth.claims` im Request, bevor ein Route-Handler ausgeführt wird. Bei fehlgeschlagener Validierung gibt sie 401 mit `WWW-Authenticate: Bearer` zurück, bevor der Handler aufgerufen wird.
+Die Middleware setzt das Attribut `nene2.auth.claims` in der Anfrage, bevor ein Route-Handler ausgeführt wird. Bei fehlgeschlagener Validierung gibt sie 401 mit `WWW-Authenticate: Bearer` zurück, bevor der Handler aufgerufen wird.
 
 ---
 
@@ -147,7 +147,7 @@ Keine kritischen Schwachstellen. `BearerTokenMiddleware` behandelt alle Standard
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `alg=none`-Tokens akzeptieren | Angreifer kann jede Identität fälschen, indem er die Signatur weglässt |
 | `exp`-Validierung überspringen | Gestohlene Tokens bleiben unbegrenzt gültig |

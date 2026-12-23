@@ -31,7 +31,7 @@ CREATE TABLE reservations (
 CREATE INDEX idx_reservations_slot ON reservations (slot_id);
 ```
 
-`UNIQUE(slot_id, user_id)` 制約はセーフティネットです — アプリケーションロジックにバグがあっても重複予約を防ぎます。ただし、INSERT が失敗した*理由*まではわかりません。
+`UNIQUE(slot_id, user_id)` 制約はセーフティネットです — アプリケーションロジックにバグがあっても重複予約を防ぎます。ただし、INSERT が失敗した*理由*までは分かりません。
 
 ---
 

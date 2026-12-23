@@ -2,11 +2,11 @@
 
 > **FT リファレンス**: FT68 (`NENE2-FT/approvallog`) — 承認ワークフロー API
 
-リクエストが定義された状態（Draft → Submitted → UnderReview → Approved/Rejected）を通過する多段階承認ワークフローを示します。無効な遷移は 409 Conflict を返します。ステートマシンは `allowedTransitions()` メソッドを使って `ApprovalStatus` backed enum に直接エンコードされています。
+リクエストが定義された状態（Draft → Submitted → UnderReview → Approved/Rejected）を通過するマルチステップ承認ワークフローを示します。無効な遷移は 409 Conflict を返します。ステートマシンは `allowedTransitions()` メソッドを使って `ApprovalStatus` backed enum に直接エンコードされています。
 
 ---
 
-## ワークフロー状態
+## ステートマシン
 
 ```
 Draft ──submit──▶ Submitted ──review──▶ UnderReview
@@ -62,15 +62,15 @@ enum ApprovalStatus: string
 }
 ```
 
-遷移が有効かどうかについては、`canTransitionTo()` が唯一の情報源です。許可する遷移を新たに追加するには `allowedTransitions()` のみを更新します。
+遷移が有効かどうかについては、`canTransitionTo()` が正本です。許可する遷移を新たに追加するには `allowedTransitions()` のみを更新します。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|-------------------------------|----------------------------------------|
-| `POST` | `/requests` | ドラフトリクエストを作成する |
+| `POST` | `/requests` | 下書きリクエストを作成する |
 | `GET` | `/requests` | すべてのリクエストを一覧表示する（`?status=` フィルター） |
 | `GET` | `/requests/{id}` | 単一リクエストを取得する |
 | `POST` | `/requests/{id}/submit` | Draft → Submitted |
@@ -193,7 +193,7 @@ CREATE TABLE requests (
 
 NULL 可のレビュー用カラム（`reviewer`、`review_note`、`reviewed_at`。`submitted_at` は対象外）は再作業時に `NULL` にクリアされ、`rework_count` カラムを追加せずにスキーマをクリーンに保ちます。
 
-> **改善点**: enum 値に対応する DB レベルの安全策として `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))` を追加する。
+> **改善点**: enum 値に対応する DB レベルの安全策として `CHECK(status IN ('draft','submitted','under_review','approved','rejected'))` を追加します。
 
 ---
 
@@ -231,7 +231,7 @@ private function list(ServerRequestInterface $request): ResponseInterface
 4. リポジトリに DB UPDATE を記述する。
 5. スキーマの `CHECK` 制約を更新する（追加した場合）。
 
-列挙型が唯一の情報源です — 遷移ガードを追加するために他のファイルを変更する必要はありません。
+列挙型が正本です — 遷移ガードを追加するために他のファイルを変更する必要はありません。
 
 ---
 
@@ -240,4 +240,4 @@ private function list(ServerRequestInterface $request): ResponseInterface
 - [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — draft → publish ライフサイクル（よりシンプルなステートマシン）
 - [`media-watchlist.md`](media-watchlist.md) — `tryFrom()` による backed enum バリデーション
 - [`add-custom-route.md`](add-custom-route.md) — POST アクションエンドポイントパターン
-- [`multi-step-workflow.md`](multi-step-workflow.md) — 汎用的な多段階ワークフローパターン
+- [`multi-step-workflow.md`](multi-step-workflow.md) — 汎用的なマルチステップワークフローパターン

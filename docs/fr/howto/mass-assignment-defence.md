@@ -1,13 +1,13 @@
-# How-to : Défense contre la mass assignment avec DTO explicite
+# How-to : Défense contre le mass assignment avec DTO explicite
 
-> **Référence FT** : FT256 (`NENE2-FT/masslog`) — Pattern de défense contre la mass assignment avec liste blanche explicite par DTO
+> **Référence FT** : FT256 (`NENE2-FT/masslog`) — Pattern de défense contre le mass assignment avec liste blanche explicite par DTO
 > **ATK** : FT256 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
 Ce guide montre comment prévenir les vulnérabilités de mass assignment en utilisant un DTO readonly explicite qui n'accepte que les champs que les appelants sont autorisés à définir. Les champs contrôlés par le serveur (`role`, `is_active`, `created_at`, `id`) sont exclus du DTO et codés en dur dans le repository. Il inclut également une évaluation d'attaque complète menée dans l'esprit d'un cracker.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -131,7 +131,7 @@ public function create(CreateUserInput $input): User
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT256)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT256)
 
 ### ATK-01 — Escalade de privilèges : injecter `role: "admin"` dans le corps
 
@@ -242,7 +242,7 @@ public function create(CreateUserInput $input): User
 
 **Observé** : Le contenu est stocké tel quel et retourné verbatim en JSON. L'API n'encode pas la sortie en HTML.
 
-**Verdict** : **ACCEPTED BY DESIGN** — les APIs JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML.
+**Verdict** : **ACCEPTED BY DESIGN** — les API JSON retournent du contenu brut. La couche de rendu doit assainir le contenu avant de l'insérer dans le HTML.
 
 ---
 
@@ -321,7 +321,7 @@ public function create(CreateUserInput $input): User
 | ATK-11 | Nom ou email très long (pas de limite de longueur) | EXPOSED |
 | ATK-12 | Role comme tableau | BLOCKED |
 
-**Vraies vulnérabilités à corriger avant la production** :
+**Vulnérabilités réelles à corriger avant la production** :
 1. **ATK-07** — Capturer la violation de contrainte UNIQUE ; retourner `409 Conflict` avec un message destiné à l'utilisateur
 2. **ATK-11** — Ajouter une validation de longueur `mb_strlen` pour `name` et `email`
 
@@ -329,7 +329,7 @@ public function create(CreateUserInput $input): User
 
 ## Guides associés
 
-- [`mass-assignment.md`](mass-assignment.md) — vue d'ensemble des patterns de défense contre la mass assignment
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — requêtes scopées par propriétaire pour prévenir l'IDOR
+- [`mass-assignment.md`](mass-assignment.md) — vue d'ensemble des patterns de défense contre le mass assignment
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — requêtes limitées au propriétaire pour prévenir l'IDOR
 - [`rbac.md`](rbac.md) — contrôle d'accès basé sur les rôles avec claims JWT
 - [`user-profile-management.md`](user-profile-management.md) — mise à jour de profil avec liste blanche de champs

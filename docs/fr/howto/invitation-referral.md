@@ -1,7 +1,7 @@
 # How-to : API d'invitation / parrainage
 
 Ce guide montre comment utiliser NENE2 pour construire un système d'invitation à base de tokens, avec expiration et usage unique.
-Ce pattern est illustré par le field trial **invitelog** (FT221).
+Ce pattern est illustré par le Field Trial **invitelog** (FT221).
 
 ## Fonctionnalités
 
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS invitations (
 | `POST` | `/invitations/{token}/use` | Utilisateur | Accepter l'invitation |
 | `GET` | `/users/{userId}/invitations` | Utilisateur (soi-même uniquement) | Lister ses propres invitations |
 
-## Génération de token
+## Génération du token
 
 ```php
 $token = bin2hex(random_bytes(16)); // 32 caractères hex minuscules, cryptographiquement sécurisé
@@ -68,7 +68,7 @@ public function use(string $token, int $inviteeId): string
 }
 ```
 
-## Protection IDOR
+## Prévention IDOR
 
 L'endpoint de liste d'invitations réserve l'accès à l'utilisateur lui-même :
 
@@ -79,7 +79,7 @@ if ($callerUid !== $targetUid) {
 }
 ```
 
-L'endpoint `GET /invitations/{token}` utilise le token lui-même comme secret — connaître le token donne accès à l'invitation. C'est le pattern "token = capacité".
+L'endpoint `GET /invitations/{token}` utilise le token lui-même comme secret — connaître le token donne accès à l'invitation. C'est le pattern « token = capacité ».
 
 ## Patterns de sécurité
 

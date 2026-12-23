@@ -11,7 +11,7 @@ ft: FT206
 
 This guide demonstrates building a leaderboard API where players submit scores per game, and the system tracks personal bests and produces ranked leaderboards.
 
-## Pattern Overview
+## Overview
 
 - Players submit scores via `POST /scores` (identified by `X-User-Id` header).
 - Each submission is stored; the personal best (highest score ever) is returned.
@@ -114,7 +114,7 @@ String scores (`"100"`) are rejected with 422 because `is_int()` returns false f
 
 Zero is a valid score — useful for games where a player may not score at all.
 
-## Routes
+## Endpoints
 
 ```
 POST   /scores              Submit a score (X-User-Id required)
@@ -126,7 +126,7 @@ GET    /scores/{userId}     All scores for a player (?game= required)
 
 The `game` column acts as a namespace. Include `WHERE game = :game` in every query. A player who has scores only in "tetris" will never appear on the "snake" leaderboard.
 
-## See Also
+## Related
 
 - FT206 source: `../NENE2-FT/leaderboardlog/`
 - Related: `docs/howto/rate-limiting.md` (FT200), `docs/howto/coupon-redemption.md` (FT204)

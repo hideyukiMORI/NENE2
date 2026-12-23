@@ -28,7 +28,7 @@ CREATE TABLE password_resets (
 );
 ```
 
-`token_hash TEXT UNIQUE` — speichert den SHA-256-Hash des Rohtokens. Das Rohtoken wird an den Client gesendet und niemals gespeichert.
+`token_hash TEXT UNIQUE` — speichert den SHA-256-Hash des Roh-Tokens. Das Roh-Token wird an den Client gesendet und niemals gespeichert.
 
 ## Endpunkte
 
@@ -66,11 +66,11 @@ $tokenHash = hash('sha256', $rawToken);
 
 $this->repo->createReset($user->id, $tokenHash, $expiresAt, $now);
 
-// Rohtoken an Client zurückgeben (in Produktion: per E-Mail, nicht HTTP-Antwort)
+// Roh-Token an Client zurückgeben (in Produktion: per E-Mail, nicht HTTP-Antwort)
 return $this->json->create(['status' => 'pending', 'token' => $rawToken], 202);
 ```
 
-Die Datenbank speichert nur den SHA-256-Hash. Das Rohtoken wird dem Benutzer gesendet (in der Produktion per E-Mail) und niemals gespeichert. Eine kompromittierte DB gibt nur Hashes preis, die ohne die Rohtokens nutzlos sind.
+Die Datenbank speichert nur den SHA-256-Hash. Das Roh-Token wird dem Benutzer gesendet (in der Produktion per E-Mail) und niemals gespeichert. Eine kompromittierte DB gibt nur Hashes preis, die ohne die Roh-Tokens nutzlos sind.
 
 ## Token-Validierung
 
@@ -80,7 +80,7 @@ $tokenHash = hash('sha256', $rawToken);
 $reset     = $this->repo->findByTokenHashOrNull($tokenHash);
 ```
 
-Das Rohtoken wird im Anfragepfad übergeben. Der Server hasht es und fragt die DB ab. SHA-256 ist deterministisch — dasselbe Rohtoken erzeugt immer denselben Hash.
+Das Roh-Token wird im Request-Pfad übergeben. Der Server hasht es und fragt die DB ab. SHA-256 ist deterministisch — dasselbe Roh-Token erzeugt immer denselben Hash.
 
 ## Token-Lebenszyklus-Zustände
 
@@ -134,9 +134,9 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 
 ---
 
-## VULN — Schwachstellenbewertung
+## Schwachstellenbewertung
 
-### V-01 — Benutzer-Enumeration via Reset-Antwort-Timing/Inhalt 🛡️ SAFE
+### V-01 — Benutzer-Enumeration via Reset-Response-Timing/Inhalt 🛡️ SAFE
 
 **Bedrohung**: Angreifer sendet Reset-Anfragen für viele E-Mails, um registrierte zu identifizieren.
 **Abwehr**: Für registrierte und nicht registrierte E-Mail-Adressen wird `202 { "status": "pending" }` mit identischem Response-Body und Statuscode zurückgegeben. Es bleibt nur ein kleiner Timing-Unterschied (Erzeugen und Speichern des Tokens; für eine Reset-Anfrage ist keine Passwort-Hash-Prüfung nötig).
@@ -178,8 +178,8 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 
 ### V-06 — Token im Klartext in DB gespeichert 🛡️ SAFE
 
-**Bedrohung**: Eine kompromittierte DB legt alle aktiven Reset-Token offen; Angreifer setzt jedes Konto zurück.
-**Abwehr**: DB speichert nur `hash('sha256', $rawToken)`. Rohtoken werden an die Clients zurückgegeben (oder per E-Mail gesendet). SHA-256 ist eine Einwegfunktion; Hashes lassen sich ohne Brute-Force nicht in Rohtoken zurückrechnen.
+**Bedrohung**: Eine kompromittierte DB legt alle aktiven Reset-Tokens offen; Angreifer setzt jedes Konto zurück.
+**Abwehr**: DB speichert nur `hash('sha256', $rawToken)`. Roh-Tokens werden an die Clients zurückgegeben (oder per E-Mail gesendet). SHA-256 ist eine Einwegfunktion; Hashes lassen sich ohne Brute-Force nicht in Roh-Tokens zurückrechnen.
 **Ergebnis**: SAFE — SHA-256-Hash-Speicherung schützt Token im Ruhezustand.
 
 ---
@@ -211,7 +211,7 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 ### V-10 — Token-Endpunkt verrät, welcher Schritt fehlgeschlagen ist (Enumeration) 🛡️ SAFE
 
 **Bedrohung**: Durch Vergleich von 404-, 409- und 410-Antworten ermittelt ein Angreifer den Zustand von Reset-Tokens.
-**Abwehr**: Die Fehlercodes verraten den Lebenszyklus-Zustand des Tokens (nicht-gefunden/abgelaufen/verwendet), aber keine Benutzerinformationen. Das Wissen, ob ein Token abgelaufen oder verwendet ist, identifiziert nicht den Kontoinhaber. Die Reset-Anfrage gibt immer 202 zurück, unabhängig davon, ob die E-Mail existiert.
+**Abwehr**: Die Fehlercodes verraten den Lebenszyklus-Zustand des Tokens (nicht gefunden/abgelaufen/verwendet), aber keine Benutzerinformationen. Das Wissen, ob ein Token abgelaufen oder verwendet ist, identifiziert nicht den Kontoinhaber. Die Reset-Anfrage gibt immer 202 zurück, unabhängig davon, ob die E-Mail existiert.
 **Ergebnis**: SAFE — Antworten zum Token-Zustand geben keine Informationen über die Identität des Benutzers preis.
 
 ---
@@ -227,7 +227,7 @@ Mindestens 8 Zeichen; bei Registrierung und Reset erzwungen. Das neue Passwort w
 | V-05 | SQL-Injection via Token-Pfad | 🛡️ SAFE |
 | V-06 | Token im Klartext gespeichert | 🛡️ SAFE |
 | V-07 | Neues Passwort im Klartext gespeichert | 🛡️ SAFE |
-| V-08 | Kollision doppelter Token | 🛡️ SAFE |
+| V-08 | Kollision doppelter Tokens | 🛡️ SAFE |
 | V-09 | Schwaches neues Passwort akzeptiert | 🛡️ SAFE |
 | V-10 | Token-Zustand verrät Benutzerinfo | 🛡️ SAFE |
 
@@ -238,10 +238,10 @@ Benutzer-Enumerations-Prävention, 256-Bit-Token-Entropie, SHA-256-Hash-Speicher
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | 404 für nicht registrierte E-Mail, 202 für registrierte zurückgeben | Benutzer-Enumeration — Angreifer ermittelt registrierte Konten |
-| Rohtoken in DB speichern | Eine kompromittierte DB legt alle aktiven Reset-Token offen; massenhafte Kontoübernahme |
+| Roh-Token in DB speichern | Eine kompromittierte DB legt alle aktiven Reset-Tokens offen; massenhafte Kontoübernahme |
 | Token in HTTP-Response-Body senden (Produktion) | Token kann über Browser-Logs, Proxies oder JS nach außen gelangen; nur per E-Mail senden |
 | Kein Ablauf für Reset-Token | Alte Token bleiben für immer gültig; gestohlene Token Monate später verwendbar |
 | Token-Wiederverwendung nach Passwort-Reset erlauben | Token-Replay-Angriff nach dem Abfangen der E-Mail |

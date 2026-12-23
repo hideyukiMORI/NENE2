@@ -1,4 +1,4 @@
-# How-to: Habit Tracker API
+# How-to: Habit-Tracker-API
 
 > **FT-Referenz**: FT24 (`NENE2-FT/habitlog`) — Habit-Tracking-API mit Streak-Berechnung
 > **ATK**: FT224 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
@@ -7,7 +7,7 @@ Diese Anleitung demonstriert eine Habit-Tracking-REST-API mit Streak-Berechnung,
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad                          | Beschreibung                                      |
 |-----------|-------------------------------|---------------------------------------------------|
@@ -89,7 +89,7 @@ public function complete(int $habitId, string $completedOn, string $note): Compl
 }
 ```
 
-Der Controller bildet `AlreadyCompletedException` auf 409 ab, bevor der globale Fehlerhandler von NENE2 sie sieht, sodass die Antwort korrekt Problem Details verwendet.
+Der Controller bildet `AlreadyCompletedException` auf 409 ab, bevor der globale Fehler-Handler von NENE2 sie sieht, sodass die Antwort korrekt Problem Details verwendet.
 
 ---
 
@@ -157,7 +157,7 @@ Der Pfadparameter `{id}` wird mit dem Fallback-Wert 0 nach `int` gecastet:
 $id = (int) ($req->getAttribute(Router::PARAMETERS_ATTRIBUTE, [])['id'] ?? 0);
 ```
 
-Nicht-numerische Strings werden zu `0`. Ein Habit mit `id = 0` gibt es nicht, sodass der Handler in eine `null`-Prüfung läuft und 404 zurückgibt. Damit ist `ctype_digit()` hier nicht nötig, aber beachten Sie, dass `(int) "9abc"` `9` ergibt — eine Route, die Nicht-Ziffern-Pfade ablehnen muss, sollte stattdessen `ctype_digit()` verwenden.
+Nicht numerische Strings werden zu `0`. Ein Habit mit `id = 0` gibt es nicht, sodass der Handler in eine `null`-Prüfung läuft und 404 zurückgibt. Damit ist `ctype_digit()` hier nicht nötig, aber beachten Sie, dass `(int) "9abc"` `9` ergibt — eine Route, die Nicht-Ziffern-Pfade ablehnen muss, sollte stattdessen `ctype_digit()` verwenden.
 
 ---
 
@@ -177,13 +177,13 @@ CREATE TABLE completions (
 
 ---
 
-## ATK — Cracker-Angriffstest (FT224)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT224)
 
 Jeder Befund unten dokumentiert einen Angriffsvektor, das beobachtete Ergebnis und das Urteil: **BLOCKED** (sicher), **EXPOSED** (echte Schwachstelle), **PARTIALLY EXPOSED** (einige Fälle nicht behandelt) oder **ACCEPTED BY DESIGN** (bewusster, dokumentierter Kompromiss).
 
 ### ATK-01 — Keine Authentifizierung an irgendeinem Endpunkt
 
-**Angriff**: Habits erstellen, lesen oder löschen ohne Anmeldedaten.
+**Angriff**: Habits erstellen, lesen oder löschen ohne Zugangsdaten.
 
 ```http
 POST /habits
@@ -192,7 +192,7 @@ Content-Type: application/json
 {"name": "Attacker habit", "frequency": "daily"}
 ```
 
-**Beobachtet**: `201 Created` — Erfolg ohne Token, Session oder Key.
+**Beobachtet**: `201 Created` — Erfolg ohne Token, Session oder Schlüssel.
 
 **Urteil**: **EXPOSED** (by design für FT24 Demo).
 Habit-Tracker im Produktivbetrieb MÜSSEN Mutationen durch Authentifizierung schützen.
@@ -212,7 +212,7 @@ DELETE /habits/1    → löscht Habit #1 unabhängig vom Ersteller
 **Beobachtet**: `200 OK` bei Liste, `200 OK` beim Löschen.
 
 **Urteil**: **EXPOSED** (by design für FT24 Demo).
-Eine `user_id`-Spalte, Eigentümerschaftsprüfung auf Schreibpfaden und 404 (nicht 403) bei unbefugtem Zugriff hinzufügen (IDOR-Schutz — siehe FT222 `notificationlog`).
+Eine `user_id`-Spalte, Eigentümerprüfung auf Schreibpfaden und 404 (nicht 403) bei unbefugtem Zugriff hinzufügen (IDOR-Prävention — siehe FT222 `notificationlog`).
 
 ---
 
@@ -227,7 +227,7 @@ Eine `user_id`-Spalte, Eigentümerschaftsprüfung auf Schreibpfaden und 404 (nic
 
 **Beobachtet**: Name wörtlich gespeichert. Abschluss durch Datumsformat-Regex abgelehnt, bevor die DB-Schicht erreicht wird.
 
-**Urteil**: **BLOCKED** — alle Abfragen verwenden PDO-parametrisierte Statements. Die Frequenz-Allowlist blockiert Injection über dieses Feld auf Anwendungsebene.
+**Urteil**: **BLOCKED** — alle Abfragen verwenden parametrisierte PDO-Anweisungen. Die Frequenz-Allowlist blockiert Injection über dieses Feld auf Anwendungsebene.
 
 ---
 
@@ -253,7 +253,7 @@ if ($dt === false || $dt->format('Y-m-d') !== $completedOn) {
 
 ---
 
-### ATK-05 — Nicht-numerische Pfad-IDs
+### ATK-05 — Nicht numerische Pfad-IDs
 
 **Angriff**: Nicht-Ziffern- oder negative Werte als `{id}` senden.
 
@@ -341,7 +341,7 @@ GET /habits/1/streak?today=2099-12-31
 GET /habits/1/streak?today=not-a-date
 ```
 
-**Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft bei dem fehlerhaften Wert intern eine Exception (die der Standard-Fehlerhandler in eine 500-Antwort umwandelt).
+**Beobachtet**: `today=2099-12-31` → Streak = 0 (keine Abschlüsse in der Zukunft). `today=not-a-date` → PHP `DateTimeImmutable` wirft bei dem fehlerhaften Wert intern eine Exception (die der Standard-Fehler-Handler in eine 500-Antwort umwandelt).
 
 **Urteil**: **PARTIALLY EXPOSED** — `today` mit einer Regex- oder Round-Trip-Prüfung validieren, bevor es an `currentStreak()` übergeben wird:
 ```php
@@ -354,7 +354,7 @@ if ($dt === false || $dt->format('Y-m-d') !== $today) {
 
 ---
 
-### ATK-11 — Nicht-existierendes Habit abschließen
+### ATK-11 — Nicht existierendes Habit abschließen
 
 **Angriff**: POST eines Abschlusses für eine Habit-ID, die nicht existiert.
 
@@ -369,7 +369,7 @@ POST /habits/99999/completions
 
 ---
 
-### ATK-12 — Path Traversal / Injection in Query-Parametern
+### ATK-12 — Path-Traversal / Injection in Query-Parametern
 
 **Angriff**: Path-Traversal- oder Shell-Injection-Strings via `frequency`-Filter einschleusen.
 
@@ -392,14 +392,14 @@ GET /habits?frequency='; DROP TABLE habits; --
 | ATK-02 | Keine Eigentümerschaft / IDOR | EXPOSED (by design) |
 | ATK-03 | SQL-Injection | BLOCKED |
 | ATK-04 | Semantisch ungültiges Datum | EXPOSED |
-| ATK-05 | Nicht-numerische Pfad-ID | BLOCKED |
+| ATK-05 | Nicht numerische Pfad-ID | BLOCKED |
 | ATK-06 | Doppelter Abschluss | BLOCKED |
 | ATK-07 | XSS-Payload-Speicherung | ACCEPTED BY DESIGN |
 | ATK-08 | Unbegrenzte Namenslänge | EXPOSED |
 | ATK-09 | Nur-Leerzeichen-Name | BLOCKED |
 | ATK-10 | `?today=`-Manipulation | PARTIALLY EXPOSED |
-| ATK-11 | Abschluss eines nicht-existierenden Habits | BLOCKED |
-| ATK-12 | Path Traversal / Injection in QS | BLOCKED |
+| ATK-11 | Abschluss eines nicht existierenden Habits | BLOCKED |
+| ATK-12 | Path-Traversal / Injection in QS | BLOCKED |
 
 **Echte Schwachstellen, die vor dem Produktivbetrieb behoben werden müssen**:
 1. **ATK-01/02** — Authentifizierung und Eigentümerschaft hinzufügen
@@ -411,6 +411,6 @@ GET /habits?frequency='; DROP TABLE habits; --
 
 ## Verwandte Anleitungen
 
-- [`notification-inbox.md`](notification-inbox.md) — IDOR-Schutz-Muster (404 bei unbefugtem Lesen)
+- [`notification-inbox.md`](notification-inbox.md) — IDOR-Präventionsmuster (404 bei unbefugtem Lesen)
 - [`expense-tracker.md`](expense-tracker.md) — strikte `is_int()`-Typprüfungen und ISO-Datum-Round-Trip-Validierung
 - [`session-management.md`](session-management.md) — Authentifizierungsschicht, die auf dieses Muster aufgesetzt werden kann

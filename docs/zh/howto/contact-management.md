@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -76,7 +76,7 @@ public function findById(int $id, string $ownerId): ?Contact
 }
 ```
 
-请求 `/owners/alice/contacts/5` 时，如果联系人 5 属于 `bob`，则返回 `null` → `404 Not Found`。调用者无法区分"不存在"和"不是你的"——从而防止调用者确认某个 ID 是否存在。
+请求 `/owners/alice/contacts/5` 时，如果联系人 5 属于 `bob`，则返回 `null` → `404 Not Found`。调用者无法区分“不存在”和“不是你的”——从而防止调用者确认某个 ID 是否存在。
 
 ---
 
@@ -213,7 +213,7 @@ public function removeFromGroup(int $contactId, int $groupId, string $ownerId): 
 
 ## 相关操作指南
 
-- [`group-membership-management.md`](group-membership-management.md) ——基于角色的分组成员管理模式
-- [`tagging-system.md`](tagging-system.md) ——多对多标签关系
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) ——IDOR 防护模式
-- [`use-fts5-search.md`](use-fts5-search.md) ——大数据集的全文搜索
+- [`group-membership-management.md`](group-membership-management.md)——基于角色的分组成员管理模式
+- [`tagging-system.md`](tagging-system.md)——多对多标签关系
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md)——IDOR 防护模式
+- [`use-fts5-search.md`](use-fts5-search.md)——大数据集的全文搜索

@@ -72,7 +72,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` 需要 `is_int()`——JSON 字符串 `"5"` 会被拒绝。数据库中的 `UNIQUE` 约束捕获竞争条件；仓储应捕获约束违规并返回 409。
+`item_id` 需要 `is_int()`——JSON 字符串 `"5"` 会被拒绝。数据库中的 `UNIQUE` 约束捕获竞态条件；仓储应捕获约束违规并返回 409。
 
 ## 列表的集合过滤
 
@@ -84,11 +84,11 @@ $collection = isset($query['collection']) && is_string($query['collection']) && 
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-不带 `?collection=` 时返回所有书签。带 `?collection=favorites` 时只返回该集合。空的 `collection` 查询参数会被视为"无过滤"。
+不带 `?collection=` 时返回所有书签。带 `?collection=favorites` 时只返回该集合。空的 `collection` 查询参数会被视为“无过滤”。
 
 ## 用户范围——IDOR 防护
 
-每个端点在返回数据之前都会验证 `userId` 是否存在于数据库中：
+每个端点在返回数据之前都会校验 `userId` 是否存在于数据库中：
 
 ```php
 if ($userId <= 0 || !$this->repo->findUserById($userId)) {
@@ -105,7 +105,7 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 | 反模式 | 风险 |
 |---|---|
 | 无 `UNIQUE(user_id, item_id)` | 用户多次收藏同一条目；产生令人困惑的重复 |
-| 重复书签时返回 200 | 客户端无法区分"已添加"和"已存在"；应使用 409 |
+| 重复书签时返回 200 | 客户端无法区分“已添加”和“已存在”；应使用 409 |
 | 从请求体接受字符串类型的 `item_id` | JSON 类型混淆：`"5"` ≠ `5`；使用 `is_int()` |
 | 在 `/count` 之前注册 `/{itemId}` | `GET /users/1/bookmarks/count` 解析为 `itemId = "count"`（错误的处理器） |
 | 不检查用户是否存在 | 不存在的 userId 返回空列表而非 404 |

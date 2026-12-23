@@ -1,6 +1,6 @@
 # ハウツー: API 使用量計測 & クォータ管理
 
-> **FT リファレンス**: FT321 (`NENE2-FT/meterlog`) — ユーザーごとの日次クォータ管理、マシンキー保護による使用量記録、エンドポイントごとの内訳、IDOR 保護、残量の非負保証、24 テスト / 92 アサーション PASS。
+> **FT リファレンス**: FT321 (`NENE2-FT/meterlog`) — ユーザーごとの日次クォータ管理、マシンキー保護による使用量記録、エンドポイントごとの内訳、IDOR 防止、残量の非負保証、24 テスト / 92 アサーション PASS。
 
 このガイドでは、ユーザーごとの日次 API 呼び出し数を追跡し、設定可能な日次クォータを適用する使用量計測システムの構築方法を説明します。
 
@@ -47,7 +47,7 @@ POST /quotas  X-Admin-Key: admin-secret
 {"user_id": 1, "daily_limit": 500}
 → 200  {"user_id": 1, "daily_limit": 500}
 
-// アップサート — 既存クォータの更新
+// upsert — 既存クォータの更新
 POST /quotas  X-Admin-Key: admin-secret
 {"user_id": 1, "daily_limit": 1000}
 → 200  {"user_id": 1, "daily_limit": 1000}
@@ -203,7 +203,7 @@ GET /usage/1/breakdown?date=not-a-date      → 422
 
 ---
 
-### VULN まとめ
+### VULN サマリー
 
 | ID | 脆弱性 | 所見 |
 |----|---------------|---------|

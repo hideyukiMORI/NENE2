@@ -146,13 +146,13 @@ export default defineConfig({
       label: '日本語',
       lang: 'ja',
       themeConfig: {
-        nav: nav({ tutorial: 'チュートリアル', howto: 'HOWTO', explanation: '解説', reference: 'リファレンス' }, '/ja'),
+        nav: nav({ tutorial: 'チュートリアル', howto: 'ハウツー', explanation: '解説', reference: 'リファレンス' }, '/ja'),
         sidebar: sidebar({
           tutorialGroup: 'チュートリアル', firstApi: '最初の API を動かす',
-          howtoGroup: 'HOWTO', howtoIndex: 'インデックス',
-          explGroup: '解説', whyPsr: 'なぜ PSR 標準？', whyDi: 'なぜ明示的 DI？', whyPd: 'なぜ Problem Details？', whyMcp: 'なぜ MCP？',
-          devGroup: '開発ガイド', intGroup: 'インテグレーション',
-          refGroup: 'リファレンス', envVars: '環境変数', endpoints: 'HTTP エンドポイント', problemTypes: 'Problem Details タイプ',
+          howtoGroup: 'ハウツー', howtoIndex: 'インデックス',
+          explGroup: '解説', whyPsr: 'なぜ PSR 標準？', whyDi: 'なぜ明示的な配線？', whyPd: 'なぜ Problem Details？', whyMcp: 'なぜ MCP？',
+          devGroup: '開発ガイド', intGroup: '連携',
+          refGroup: 'リファレンス', envVars: '環境変数', endpoints: 'HTTP エンドポイント', problemTypes: 'Problem Details 型',
         }, '/ja', join(DOCS_ROOT, 'ja')),
         editLink: { pattern: 'https://github.com/hideyukiMORI/NENE2/edit/main/docs/:path', text: 'GitHub でこのページを編集' },
         footer: { message: 'MIT ライセンスの下で公開されています。', copyright: 'Copyright © 2026 AYANE International Inc.' },
@@ -168,11 +168,11 @@ export default defineConfig({
       label: 'Français',
       lang: 'fr',
       themeConfig: {
-        nav: nav({ tutorial: 'Tutoriel', howto: 'Guides', explanation: 'Explication', reference: 'Référence' }, '/fr'),
+        nav: nav({ tutorial: 'Tutoriel', howto: 'Guides', explanation: 'Explications', reference: 'Référence' }, '/fr'),
         sidebar: sidebar({
           tutorialGroup: 'Tutoriel', firstApi: 'Votre première API',
           howtoGroup: 'Guides pratiques', howtoIndex: 'Index',
-          explGroup: 'Explication', whyPsr: 'Pourquoi PSR ?', whyDi: 'Pourquoi le câblage explicite ?', whyPd: 'Pourquoi Problem Details ?', whyMcp: 'Pourquoi MCP ?',
+          explGroup: 'Explications', whyPsr: 'Pourquoi PSR ?', whyDi: 'Pourquoi le câblage explicite ?', whyPd: 'Pourquoi Problem Details ?', whyMcp: 'Pourquoi MCP ?',
           devGroup: 'Développement', intGroup: 'Intégrations',
           refGroup: 'Référence', envVars: "Variables d'environnement", endpoints: 'Endpoints HTTP', problemTypes: 'Types Problem Details',
         }, '/fr', join(DOCS_ROOT, 'fr')),
@@ -187,14 +187,14 @@ export default defineConfig({
     },
 
     zh: {
-      label: '中文',
+      label: '简体中文',
       lang: 'zh-Hans',
       themeConfig: {
-        nav: nav({ tutorial: '教程', howto: '操作指南', explanation: '说明', reference: '参考' }, '/zh'),
+        nav: nav({ tutorial: '教程', howto: '操作指南', explanation: '原理说明', reference: '参考' }, '/zh'),
         sidebar: sidebar({
-          tutorialGroup: '教程', firstApi: '创建您的第一个 API',
+          tutorialGroup: '教程', firstApi: '创建你的第一个 API',
           howtoGroup: '操作指南', howtoIndex: '索引',
-          explGroup: '说明', whyPsr: '为什么选择 PSR？', whyDi: '为什么显式依赖注入？', whyPd: '为什么使用 Problem Details？', whyMcp: '为什么选择 MCP？',
+          explGroup: '原理说明', whyPsr: '为什么选择 PSR？', whyDi: '为什么使用显式装配？', whyPd: '为什么使用 Problem Details？', whyMcp: '为什么选择 MCP？',
           devGroup: '开发指南', intGroup: '集成',
           refGroup: '参考', envVars: '环境变量', endpoints: 'HTTP 端点', problemTypes: 'Problem Details 类型',
         }, '/zh', join(DOCS_ROOT, 'zh')),
@@ -234,13 +234,13 @@ export default defineConfig({
       label: 'Deutsch',
       lang: 'de',
       themeConfig: {
-        nav: nav({ tutorial: 'Tutorial', howto: 'Anleitungen', explanation: 'Erklärung', reference: 'Referenz' }, '/de'),
+        nav: nav({ tutorial: 'Tutorial', howto: 'Anleitungen', explanation: 'Erläuterungen', reference: 'Referenz' }, '/de'),
         sidebar: sidebar({
           tutorialGroup: 'Tutorial', firstApi: 'Ihre erste API',
           howtoGroup: 'Anleitungen', howtoIndex: 'Index',
-          explGroup: 'Erklärung', whyPsr: 'Warum PSR?', whyDi: 'Warum explizites Wiring?', whyPd: 'Warum Problem Details?', whyMcp: 'Warum MCP?',
+          explGroup: 'Erläuterungen', whyPsr: 'Warum PSR?', whyDi: 'Warum explizite Verdrahtung?', whyPd: 'Warum Problem Details?', whyMcp: 'Warum MCP?',
           devGroup: 'Entwicklung', intGroup: 'Integrationen',
-          refGroup: 'Referenz', envVars: 'Umgebungsvariablen', endpoints: 'HTTP-Endpunkte', problemTypes: 'Problem Details-Typen',
+          refGroup: 'Referenz', envVars: 'Umgebungsvariablen', endpoints: 'HTTP-Endpunkte', problemTypes: 'Problem-Details-Typen',
         }, '/de', join(DOCS_ROOT, 'de')),
         editLink: { pattern: 'https://github.com/hideyukiMORI/NENE2/edit/main/docs/:path', text: 'Diese Seite auf GitHub bearbeiten' },
         footer: { message: 'Veröffentlicht unter der MIT-Lizenz.', copyright: 'Copyright © 2026 AYANE International Inc.' },

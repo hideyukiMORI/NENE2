@@ -65,7 +65,7 @@ RFC 7396 は空のパッチ `{}` を許可しています:
 ```php
 // $patch にキーなし → UPDATE をスキップ、現在のドキュメントをそのまま返す
 if ($patch === []) {
-    return $doc;  // ノーオペレーション; バージョンはインクリメントされない
+    return $doc;  // ノーオペレーション。バージョンはインクリメントされない
 }
 ```
 
@@ -178,7 +178,7 @@ $id = Router::param($request, 'id');  // nene2.route.parameters から読み取�
 
 ---
 
-## アタックチェックリスト（ATK-01 〜 ATK-12）
+## 攻撃チェックリスト（ATK-01〜ATK-12）
 
 | # | テスト | 期待値 |
 |---|------|--------|
@@ -186,7 +186,7 @@ $id = Router::param($request, 'id');  // nene2.route.parameters から読み取�
 | ATK-02 | PATCH `{"owner_id": 99}` | 422 — 不変フィールド |
 | ATK-03 | PATCH `{"version": 999}` | 422 — 不変フィールド |
 | ATK-04 | PATCH `{"title": 42}`（型の混同） | 422 — V::str が非文字列を拒否 |
-| ATK-05 | 非オーナーによる PATCH | 404 — IDOR 保護 |
+| ATK-05 | 所有者以外による PATCH | 404 — IDOR 防止 |
 | ATK-06 | 古い ETag の If-Match | 412 — 楽観的ロック競合 |
 | ATK-07 | 必須 title が欠けた PUT | 422 |
 | ATK-08 | 空の PATCH `{}` | 200 — 有効なノーオペレーション（RFC 7396 §3） |

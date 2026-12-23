@@ -58,7 +58,7 @@ final class User
 }
 ```
 
-Le gestionnaire de `GET /users/{id}` retourne le résultat de `toPublicArray()`, jamais le tableau complet. `phone` et `password_hash` sont stockés mais jamais retournés via l'API.
+Le handler de `GET /users/{id}` retourne le résultat de `toPublicArray()`, jamais le tableau complet. `phone` et `password_hash` sont stockés mais jamais retournés via l'API.
 
 La même exclusion s'applique au payload d'export : l'export est construit depuis `toPublicArray()` (ou équivalent), pas depuis une ligne DB brute.
 
@@ -88,7 +88,7 @@ GET /exports/{token}  →  200 OK (téléchargement)
 $token = bin2hex(random_bytes(32)); // 64 caractères hex
 ```
 
-**Gestionnaire de traitement :**
+**Handler de traitement :**
 ```php
 if ($export->status === 'ready') {
     return 200; // déjà traité, idempotent
@@ -103,7 +103,7 @@ $this->repo->markReady($export->token, json_encode($export->user->toPublicArray(
 ## Vérifications de statut — 409 et 410
 
 ```php
-// Gestionnaire de téléchargement
+// Handler de téléchargement
 if ($export->expiresAt < date('c')) {
     return $this->problems->create($request, 'gone', 'Export has expired.', 410, '');
 }
@@ -131,7 +131,7 @@ if ($export->status !== 'ready') {
 | Inclure `phone` dans la réponse GET sans auth | Fuite de PII ; numéros de téléphone exposés à quiconque connaît l'ID utilisateur |
 | Inclure `password_hash` dans le payload d'export | Violation du RGPD ; l'export est un document de portabilité des données destiné à l'utilisateur |
 | Utiliser MD5 ou un autre hash rapide | Hachage de mot de passe faible ; passer à ARGON2ID |
-| Retourner 404 pour les exports expirés (pas 410) | 404 masque la distinction entre "n'a jamais existé" et "expiré" |
+| Retourner 404 pour les exports expirés (pas 410) | 404 masque la distinction entre « n'a jamais existé » et « expiré » |
 | Retourner 200 pour le téléchargement d'un export en attente | Le client pense que l'export est prêt ; il reçoit un payload vide ou invalide |
 | Token d'export court (< 64 caractères) | Token devinable ; n'importe qui peut télécharger l'export de n'importe quel utilisateur |
 | Pas de `expires_at` sur les exports | Les exports persistent indéfiniment ; problème de conformité RGPD |

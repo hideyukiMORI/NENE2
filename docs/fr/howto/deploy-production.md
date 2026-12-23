@@ -90,7 +90,7 @@ services:
   app:
     image: my-registry/my-app:latest
     env_file:
-      - .env.production     # non commité — injecté par la CI/CD ou le gestionnaire de secrets
+      - .env.production     # non committé — injecté par la CI/CD ou le gestionnaire de secrets
     ports:
       - "127.0.0.1:8080:80"   # lié uniquement à l'adresse de bouclage — Nginx en amont
     restart: unless-stopped
@@ -176,7 +176,7 @@ Caddy provisionne automatiquement les certificats TLS via Let's Encrypt.
 > 1. Implémentez `TokenVerifierInterface` et `TokenIssuerInterface` avec une bibliothèque de
 >    qualité production telle que [`firebase/php-jwt`](https://github.com/firebase/php-jwt) ou
 >    [`lcobucci/jwt`](https://github.com/lcobucci/jwt).
-> 2. Utilisez des clés asymétriques (RS256 ou ES256) pour que l'API puisse vérifier les jetons sans
+> 2. Utilisez des clés asymétriques (RS256 ou ES256) pour que l'API puisse vérifier les tokens sans
 >    détenir la clé de signature.
 > 3. Gardez `NENE2_LOCAL_JWT_SECRET` hors de votre environnement de production — il ne doit
 >    apparaître que dans les fichiers `.env` de développement.
@@ -220,7 +220,7 @@ Réponse attendue de `/health` :
 
 ---
 
-## 7. URIs de type Problem Details
+## 7. URI de type Problem Details
 
 Les réponses d'erreur de NENE2 contiennent une URI `type` telle que :
 
@@ -240,7 +240,7 @@ L'URI `type` doit rester stable. La modifier après le lancement casse les clien
 
 ---
 
-## Pour aller plus loin
+## Voir aussi
 
 - [Tutoriel : Votre première API](../tutorial/first-api.md)
 - [How-to : Ajouter un endpoint avec base de données](add-database-endpoint.md)

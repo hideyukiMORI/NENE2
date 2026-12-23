@@ -1,6 +1,6 @@
-# How-to: Multi-Tenant-Isolation
+# How-to: Mandantentrennung
 
-Diese Anleitung beschreibt den Aufbau einer Multi-Tenant-API mit NENE2, bei der die Daten jedes Mandanten strikt isoliert sind. Das Auslassen auch nur eines Schritts erzeugt eine stille IDOR-Schwachstelle (Insecure Direct Object Reference), die die Daten aller Mandanten exponiert.
+Diese Anleitung beschreibt den Aufbau einer mandantenfähigen API mit NENE2, bei der die Daten jedes Mandanten strikt isoliert sind. Das Auslassen auch nur eines Schritts erzeugt eine stille IDOR-Schwachstelle (Insecure Direct Object Reference), die die Daten aller Mandanten exponiert.
 
 ---
 
@@ -168,7 +168,7 @@ PHPUnits `assertIsList()` validiert auch zur Laufzeit, dass das Array sequentiel
 
 ---
 
-## Schema-Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS tenants (
@@ -200,7 +200,7 @@ Jede mandantenbezogene Tabelle hat einen `tenant_id NOT NULL`-Fremdschlüssel. D
 
 ## Code-Review-Checkliste
 
-Beim Review von Multi-Tenant-Code Folgendes sicherstellen:
+Beim Review von mandantenfähigem Code Folgendes sicherstellen:
 
 1. Jedes `SELECT`, `UPDATE` und `DELETE` enthält `WHERE tenant_id = ?`
 2. `tenant_id` stammt aus dem JWT-Claim, nicht aus einem URL-Parameter oder Request-Body
@@ -254,9 +254,9 @@ Happy-Path-Tests überprüfen nur, dass der Zugriff auf die Daten des eigenen Ma
 
 ---
 
-## Verwandte Anleitungen
+## Verwandte Themen
 
 - [`jwt-authentication.md`](jwt-authentication.md) — JWT-Ausstellung und -Verifizierung
 - [`rbac.md`](rbac.md) — Rollenbasierte Zugriffskontrolle auf Basis von JWT
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — Eigentumsprüfungen pro Benutzer
-- `docs/field-trials/2026-05-field-trial-112.md` — Field Trial zur Multi-Tenant-Isolation
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — Eigentümerprüfungen pro Benutzer
+- `docs/field-trials/2026-05-field-trial-112.md` — Field Trial zur Mandantentrennung

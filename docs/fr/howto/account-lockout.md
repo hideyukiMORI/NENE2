@@ -8,9 +8,9 @@ Protégez les endpoints de connexion contre les attaques par force brute en verr
 
 ## Vue d'ensemble
 
-Le verrouillage de compte comptabilise les tentatives de connexion échouées par adresse email et définit un horodatage `locked_until` lorsque le seuil d'échec est atteint. Le verrou est appliqué à chaque tentative de connexion — même un mot de passe correct est rejeté pendant le verrouillage du compte. Le verrou expire automatiquement après un délai d'attente.
+Le verrouillage de compte comptabilise les tentatives de connexion échouées par adresse email et définit un horodatage `locked_until` lorsque le seuil d'échec est atteint. Le verrou est appliqué à chaque tentative de connexion — même un mot de passe correct est rejeté pendant le verrouillage du compte. Le verrou expire automatiquement après un délai d'expiration.
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -211,7 +211,7 @@ Atténuations (non implémentées ici, mais disponibles) :
 
 Pour la plupart des applications, le compromis penche en faveur de la protection contre la force brute. Le verrouillage expire automatiquement après 15 minutes.
 
-## Résumé des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---|---|---|

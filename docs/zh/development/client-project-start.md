@@ -18,12 +18,12 @@
 
 NENE2 是一个 `v1.x` 版本的基础框架。核心 HTTP 运行时、中间件和配置边界已稳定（见 [ADR 0009](../../adr/0009-v1.0-public-api-scope.md)）。`src/Example/` 下的 Note/Tag 示例代码仅供参考。
 
-## 公开实地试验参考沙盒（可选）
+## 公开 Field Trial 参考沙盒（可选）
 
 完成第一个本地里程碑后，不妨看看一个始终遵循文档所述脚手架路径的**完整公开演示**：
 
 - 仓库：[`hideyukiMORI/sakura-exhibition-nene2-field-trial`](https://github.com/hideyukiMORI/sakura-exhibition-nene2-field-trial)（基于 NENE2 **`v0.1.1`**）。
-- 内容：以展览为题材的只读 JSON API、OpenAPI、PHPUnit、本地 MCP 工具和 Markdown 实地试验笔记。
+- 内容：以展览为题材的只读 JSON API、OpenAPI、PHPUnit、本地 MCP 工具和 Markdown Field Trial 笔记。
 
 这**不是**官方产品仓库，也**不意味着认可**任何真实展览。所有数据都是**虚构的沙盒数据**——在将名称或年份视为事实之前，请阅读该项目的 `README.md` 和 `SECURITY.md`。
 
@@ -47,7 +47,7 @@ APP_NAME="My Project"
 DB_ADAPTER=sqlite
 ```
 
-**`public/index.php`** — 使用内置容器的前端控制器：
+**`public/index.php`**——使用内置容器的前端控制器：
 ```php
 <?php
 declare(strict_types=1);
@@ -280,7 +280,7 @@ docker compose run --rm app composer test:database:mysql
 - `docs/openapi/openapi.yaml` 与已发布的 JSON 行为匹配。
 - Swagger UI 可在本地正常加载。
 - 新端点有运行时测试和 OpenAPI 示例。
-- 受保护路由的文档说明了所需凭证，且未暴露机密值。
+- 受保护路由的文档说明了所需凭据，且未暴露机密值。
 - MCP 工具（如有）仅调用有文档记录的 API 边界。
 - `docker compose run --rm app composer check` 通过。
 - 当 React starter 属于移交内容时，前端检查通过。

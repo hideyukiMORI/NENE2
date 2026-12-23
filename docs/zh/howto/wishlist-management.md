@@ -9,11 +9,11 @@
 - 每个愿望清单可以添加商品（`priority`：high/medium/low，可选 `note`）
 - 私有愿望清单对非所有者返回 404（隐藏资源存在性的模式）
 - 商品添加是幂等的（已存在返回 200，新增返回 201）
-- 无顺序管理（无位置管理）— 与内容集合（FT149）的主要区别
+- 无顺序管理（无位置管理）——与内容集合（FT149）的主要区别
 
 ## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | `POST` | `/wishlists` | 创建愿望清单 |
 | `GET` | `/wishlists/{id}` | 获取愿望清单（公开或自己的） |
@@ -22,7 +22,7 @@
 | `POST` | `/wishlists/{id}/items` | 添加商品（幂等） |
 | `DELETE` | `/wishlists/{id}/items/{productId}` | 删除商品 |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE wishlists (
@@ -82,7 +82,7 @@ $this->repository->addItem($id, $productId, $priority, $note, $now);
 return $this->responseFactory->create([...], 201);
 ```
 
-## priority 验证（无效值回退为默认值）
+## priority 校验（无效值回退为默认值）
 
 ```php
 private const array VALID_PRIORITIES = ['high', 'medium', 'low'];
@@ -133,7 +133,7 @@ $priority = isset($body['priority']) && is_string($body['priority'])
 | 顺序 | 有位置管理 | 无（按添加顺序） |
 | 商品元数据 | 无 | priority + note |
 | 上限 | 50 件 | 无 |
-| 使用场景 | 读书列表、精选合集 | 心愿单、礼品登记 |
+| 使用场景 | 读书列表、精选合集 | 愿望清单、礼品登记 |
 
 ## 所有权检查模式
 

@@ -1,6 +1,6 @@
 # 操作指南：软删除、回收站和永久清除
 
-> **FT 参考**：FT257（`NENE2-FT/softdeletelog`）— 使用 `deleted_at` 列的软删除/回收站/永久清除模式
+> **FT 参考**：FT257（`NENE2-FT/softdeletelog`）——使用 `deleted_at` 列的软删除/回收站/永久清除模式
 
 演示记录的三阶段生命周期：活跃 → 软删除（回收站）→ 永久清除。
 活跃列表自动排除已删除记录。专用回收站端点只列出已删除记录。
@@ -8,9 +8,9 @@
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/notes` | 创建笔记 |
 | `GET` | `/notes` | 列出活跃笔记（排除软删除） |
@@ -66,7 +66,7 @@ final readonly class Note
 
 ---
 
-## Repository：`includeTrashed` 参数
+## 仓储：`includeTrashed` 参数
 
 ```php
 public function findById(int $id, bool $includeTrashed = false): ?Note
@@ -85,8 +85,8 @@ public function findById(int $id, bool $includeTrashed = false): ?Note
 **为什么不用单独的 `findByIdIncludingTrashed()` 方法？**
 
 命名布尔参数在调用处是自文档化的：
-- `findById($id)` — 明确只含活跃记录
-- `findById($id, includeTrashed: true)` — 明确包含回收站中的记录
+- `findById($id)`——明确只含活跃记录
+- `findById($id, includeTrashed: true)`——明确包含回收站中的记录
 
 独立方法会复制水合逻辑或需要内部共享辅助函数。
 
@@ -112,7 +112,7 @@ public function listTrashed(): array
 }
 ```
 
-活跃笔记按创建时间排序（最新在前）。回收站笔记按删除时间排序（最近删除的在前），这对于"最近删除"UI 来说更自然。
+活跃笔记按创建时间排序（最新在前）。回收站笔记按删除时间排序（最近删除的在前），这对于“最近删除”UI 来说更自然。
 
 ---
 
@@ -237,7 +237,7 @@ public function register(Router $router): void
 
 ## 设计比较
 
-| 方式 | 活跃过滤 | 删除标记 | 恢复 | 清除 |
+| 方案 | 活跃过滤 | 删除标记 | 恢复 | 清除 |
 |---|---|---|---|---|
 | `deleted_at` 时间戳 | `WHERE deleted_at IS NULL` | 时间戳 + 审计跟踪 | `SET deleted_at = NULL` | 物理 `DELETE` |
 | `is_deleted` 布尔值 | `WHERE is_deleted = 0` | 仅布尔值 | `SET is_deleted = 0` | 物理 `DELETE` |
@@ -247,8 +247,8 @@ public function register(Router $router): void
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`article-versioning-api.md`](article-versioning-api.md) — 内容版本历史（审计跟踪模式）
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — 显式 DTO 白名单防止字段注入
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 原子性的多次写入操作
+- [`article-versioning-api.md`](article-versioning-api.md)——内容版本历史（审计跟踪模式）
+- [`mass-assignment-defence.md`](mass-assignment-defence.md)——显式 DTO 白名单防止字段注入
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md)——原子性的多次写入操作

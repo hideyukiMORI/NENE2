@@ -6,7 +6,7 @@ May 2026, after the `v0.1.3` checkpoint.
 
 ## Goal
 
-Run a second field trial with the enhanced NENE2 stack:
+Run a second Field Trial with the enhanced NENE2 stack:
 - Structured JSON logging via Monolog (Phase 14)
 - Complete Note CRUD + collection endpoint (Phases 8–13)
 - Error handler systemization (Phase 11)
@@ -33,7 +33,7 @@ framework is ready for a v0.2.0 readiness decision.
 - `v0.1.3` tag exists on `main`
 - `docs/todo/current.md` updated to Phase 15
 - Milestone document exists (this file)
-- Field trial session recorded (can be brief)
+- Field Trial session recorded (can be brief)
 
 ## Candidate Issues
 

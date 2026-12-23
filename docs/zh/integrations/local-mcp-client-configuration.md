@@ -82,7 +82,7 @@ bash tools/mcp-smoke.sh getExhibitionWorkByYearAndId '{"year":2026,"workId":2026
 NENE2_LOCAL_API_BASE_URL=http://my-api bash tools/mcp-smoke.sh getHealth '{}'
 ```
 
-**手动替代方案** — 需要更精细控制时，通过管道传入原始 JSON-RPC 行：
+**手动替代方案**——需要更精细控制时，通过管道传入原始 JSON-RPC 行：
 
 ```bash
 printf '%s\n' \
@@ -103,7 +103,7 @@ printf '%s\n' \
 - `getFrameworkSmoke`
 - `getHealth`
 
-验证目录：
+校验目录：
 
 ```bash
 docker compose run --rm app composer mcp
@@ -143,7 +143,7 @@ docker compose run --rm app composer mcp
 - 未经专门的 Issue 和设计就添加写入、管理或破坏性工具
 - 提交用户特定的 MCP 客户端配置
 
-## 相关文档
+## 相关内容
 
 - 本地 MCP 服务器指南：`docs/integrations/local-mcp-server.md`
 - MCP 工具策略：`docs/integrations/mcp-tools.md`

@@ -1,8 +1,8 @@
 # How-to : Système de livraison de webhooks
 
-> **Référence FT** : FT308 (`NENE2-FT/webhookdeliverylog`) — Système de livraison de webhooks : protection SSRF via UrlValidator (HTTPS uniquement, liste de blocage d'IP privées, prévention d'injection CRLF), signature HMAC-SHA256 liée à un timestamp, secret stocké comme hash SHA-256 (jamais en clair), secret non retourné dans les réponses GET, aucune livraison vers les endpoints désactivés, isolation par type d'événement, ATK-01~12 tous BLOCKED, 31 tests / 47 assertions PASS.
+> **Référence FT** : FT308 (`NENE2-FT/webhookdeliverylog`) — Système de livraison de webhooks : protection SSRF via UrlValidator (HTTPS uniquement, liste de blocage d'IP privées, prévention d'injection CRLF), signature HMAC-SHA256 liée à un horodatage, secret stocké comme hash SHA-256 (jamais en clair), secret non retourné dans les réponses GET, aucune livraison vers les endpoints désactivés, isolation par type d'événement, ATK-01 à ATK-12 tous BLOCKED, 31 tests / 47 assertions PASS.
 
-Ce guide montre comment construire un système de livraison de webhooks où les secrets de webhook sont protégés, les URLs sont validées pour prévenir les attaques SSRF, et les payloads sont signés avec des timestamps pour prévenir les attaques de rejeu.
+Ce guide montre comment construire un système de livraison de webhooks où les secrets de webhook sont protégés, les URL sont validées pour prévenir les attaques SSRF, et les payloads sont signés avec des horodatages pour prévenir les attaques par rejeu.
 
 ## Schéma
 
@@ -95,14 +95,14 @@ La validation bloque :
 4. **Plages privées** — `10.x`, `172.16-31.x`, `192.168.x`, `0.0.0.0`
 5. **TLD internes** — `.local`, `.internal`, `.test`, `.example`
 
-## Signature de webhook — HMAC-SHA256 + Timestamp
+## Signature de webhook — HMAC-SHA256 + Horodatage
 
 ```php
 final class WebhookSigner
 {
     public function sign(string $rawSecret, string $body, string $timestamp): string
     {
-        $payload = $timestamp . '.' . $body;  // le timestamp lie la signature au temps
+        $payload = $timestamp . '.' . $body;  // l'horodatage lie la signature au temps
         $mac     = hash_hmac('sha256', $payload, $rawSecret);
         return 'sha256=' . $mac;
     }
@@ -114,7 +114,7 @@ final class WebhookSigner
 }
 ```
 
-Le format de signature `sha256=<hex>` est le même que celui des webhooks GitHub. Le **timestamp est inclus dans le contenu signé** (`timestamp.body`) — cela permet aux destinataires de prévenir les attaques de rejeu : s'ils rejettent les anciens timestamps, une signature capturée à l'instant T ne peut pas être rejouée à l'instant T+1h.
+Le format de signature `sha256=<hex>` est le même que celui des webhooks GitHub. L'**horodatage est inclus dans le contenu signé** (`timestamp.body`) — cela permet aux destinataires de prévenir les attaques par rejeu : s'ils rejettent les anciens horodatages, une signature capturée à l'instant T ne peut pas être rejouée à l'instant T+1h.
 
 ## Stockage du secret — Hash, jamais en clair
 
@@ -242,10 +242,10 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 
 ---
 
-### ATK-11 — Attaque de rejeu (signature capturée) 🚫 BLOCKED
+### ATK-11 — Attaque par rejeu (signature capturée) 🚫 BLOCKED
 
 **Attaque** : Capturer un webhook signé et le rejouer avec la même signature plus tard.
-**Résultat** : BLOCKED — La signature est `HMAC(timestamp.body, secret)`. Le timestamp est signé, donc un attaquant ne peut pas l'actualiser, et un destinataire qui rejette les anciens timestamps refuse le rejeu.
+**Résultat** : BLOCKED — La signature est `HMAC(timestamp.body, secret)`. L'horodatage est signé, donc un attaquant ne peut pas l'actualiser, et un destinataire qui rejette les anciens horodatages refuse le rejeu.
 
 ---
 
@@ -270,11 +270,11 @@ Un endpoint abonné à `order.created` ne reçoit pas les événements `order.ca
 | ATK-08 | Octet nul dans l'URL | 🚫 BLOCKED |
 | ATK-09 | Fuite du secret via GET | 🚫 BLOCKED |
 | ATK-10 | Fuite du secret via dispatch | 🚫 BLOCKED |
-| ATK-11 | Attaque de rejeu | 🚫 BLOCKED |
+| ATK-11 | Attaque par rejeu | 🚫 BLOCKED |
 | ATK-12 | Signature forgée | 🚫 BLOCKED |
 
 **12 BLOCKED, 0 EXPOSED**
-UrlValidator bloque tous les vecteurs SSRF testés ci-dessus. Le HMAC lié au timestamp permet aux destinataires de rejeter les rejeux. Secret stocké comme hash, jamais retourné après la création.
+UrlValidator bloque tous les vecteurs SSRF testés ci-dessus. Le HMAC lié à l'horodatage permet aux destinataires de rejeter les rejeux. Secret stocké comme hash, jamais retourné après la création.
 
 ---
 
@@ -284,8 +284,8 @@ UrlValidator bloque tous les vecteurs SSRF testés ci-dessus. Le HMAC lié au ti
 |---|---|
 | Stocker le secret brut du webhook en DB | Une violation de la DB expose tous les secrets ; le hash SHA-256 est à sens unique |
 | Retourner le secret dans la réponse GET | Toute fuite d'API admin expose tous les secrets de webhook |
-| HMAC sur le corps uniquement (sans timestamp) | Attaque de rejeu : signature capturée réutilisée indéfiniment |
-| Autoriser les URLs de webhook `http://` | Interception des payloads de webhook en transit |
+| HMAC sur le corps uniquement (sans horodatage) | Attaque par rejeu : signature capturée réutilisée indéfiniment |
+| Autoriser les URL de webhook `http://` | Interception des payloads de webhook en transit |
 | Pas de validation SSRF sur l'URL | Le système de webhook peut servir à sonder le réseau interne |
 | Autoriser `127.x`, `10.x` dans l'URL de webhook | Le serveur fait des requêtes vers ses propres services internes |
 | Pas de vérification CRLF | Une URL contenant `\r\n` injecte des en-têtes dans la requête HTTP sortante |

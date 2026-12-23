@@ -1,10 +1,10 @@
 # Richtlinie zur Domänenschicht
 
-NENE2 trennt Framework-Infrastruktur (HTTP-Laufzeit, DI, Konfiguration, Datenbankadapter) von Anwendungslogik (Use-Cases, Repositories, Domain-Regeln). Dieses Dokument definiert die Konventionen für den Domain-Layer, der zwischen HTTP-Handlern und Datenbankadaptern liegt.
+NENE2 trennt Framework-Infrastruktur (HTTP-Laufzeit, DI, Konfiguration, Datenbankadapter) von Anwendungslogik (Use-Cases, Repositorys, Domänenregeln). Dieses Dokument definiert die Konventionen für die Domänenschicht, die zwischen HTTP-Handlern und Datenbankadaptern liegt.
 
 ## Grundsatz
 
-Der Domain-Layer ist die Menge von Use-Cases und Repository-Interfaces, die ausdrücken, was die Anwendung tut, unabhängig davon, wie Anfragen ankommen oder Daten gespeichert werden.
+Die Domänenschicht ist die Menge von Use-Cases und Repository-Interfaces, die ausdrücken, was die Anwendung tut, unabhängig davon, wie Anfragen ankommen oder Daten gespeichert werden.
 
 ```text
 HTTP-Handler (dünn)
@@ -15,7 +15,7 @@ HTTP-Handler (dünn)
 
 Die Framework-Infrastruktur liegt in `src/`. Anwendungsspezifische Use-Cases und Repository-Interfaces sollten in einem Namespace liegen, den das Kundenprojekt kontrolliert. NENE2 bietet Konventionen und minimale lauffähige Beispiele; es erzwingt keinen Namespace für Anwendungscode.
 
-## UseCase-Konvention
+## Use-Case-Konvention
 
 Ein Use-Case bildet genau eine Anwendungsoperation ab. Er nimmt ein readonly-Eingabe-DTO entgegen, setzt Business-Invarianten durch und gibt eine typisierte Ausgabe zurück.
 
@@ -69,7 +69,7 @@ final readonly class CreateItemOutput
 ```
 
 - Nur die Daten enthalten, die Aufrufer benötigen. Persistenz-IDs oder internen Zustand nicht offenlegen, sofern der Aufrufer sie nicht benötigt.
-- Auch bei Operationen mit Seiteneffekten eine typisierte Ausgabe zurückgeben; Aufrufer sollten für das Ergebnis nicht auf Repositories zugreifen.
+- Auch bei Operationen mit Seiteneffekten eine typisierte Ausgabe zurückgeben; Aufrufer sollten für das Ergebnis nicht auf Repositorys zugreifen.
 
 ### Implementierung
 
@@ -94,13 +94,13 @@ final class CreateItemUseCase implements CreateItemUseCaseInterface
 }
 ```
 
-- Nur Constructor Injection.
+- Nur Constructor-Injection.
 - Keine `new`-Aufrufe für Abhängigkeiten, die testbar sein müssen.
 - Hier keine Datenbanktransaktionen, es sei denn, der Use-Case ist für die Transaktionsgrenze verantwortlich; Transaktionen gehören in den Adapter oder einen Transaktionsmanager-Service.
 
 ## Repository-Interface-Konvention
 
-Ein Repository-Interface beschreibt einen Datenzugriffsvertrag für ein Aggregat oder Domain-Konzept. Adapter implementieren es.
+Ein Repository-Interface beschreibt einen Datenzugriffsvertrag für ein Aggregat oder Domänenkonzept. Adapter implementieren es.
 
 ### Interface-Form
 
@@ -115,12 +115,12 @@ interface ItemRepositoryInterface
 
 Regeln:
 
-- Methodennamen verwenden Domain-Begriffe, keine SQL-Verben: `findById`, nicht `selectById`.
-- Rückgabetypen verwenden Domain-Objekte oder primitive Typen, keine PDO-Ergebniszeilen oder rohe Arrays.
+- Methodennamen verwenden Domänenbegriffe, keine SQL-Verben: `findById`, nicht `selectById`.
+- Rückgabetypen verwenden Domänenobjekte oder primitive Typen, keine PDO-Ergebniszeilen oder rohe Arrays.
 - Wenn ein fehlendes Objekt ein gültiger Fall ist, `?Item` als Rückgabetyp verwenden, statt bei „nicht gefunden“ eine Exception zu werfen; nur dann eine Exception werfen, wenn das Fehlen auf einen Programmierfehler hinweist.
 - Interfaces liegen im Anwendungs-Namespace, nicht in `src/Database/`.
 
-### Domain-Objekt
+### Domänenobjekt
 
 Verwenden Sie für das Aggregate Root eine kleine readonly-Klasse, wenn Persistenzdetails im Adapter bleiben sollen:
 
@@ -137,7 +137,7 @@ final readonly class Item
 ```
 
 - `id` ist null, bis das Objekt persistiert wurde.
-- Domain-Objekte frei von ORM-Annotationen oder Datenbankkopplung halten.
+- Domänenobjekte frei von ORM-Annotationen oder Datenbankkopplung halten.
 
 ### PDO-Adapter
 
@@ -171,13 +171,13 @@ final class PdoItemRepository implements ItemRepositoryInterface
 ```
 
 - `DatabaseQueryExecutorInterface` aus `src/Database/` verwenden, nicht rohes PDO.
-- Alles SQL bleibt im Adapter. Use-Cases und Domain-Objekte enthalten kein SQL.
+- Alles SQL bleibt im Adapter. Use-Cases und Domänenobjekte enthalten kein SQL.
 - Werte aus Datenbankzeilen bei der Rückgabe in typisierte PHP-Werte casten.
 - Präfix für Adapter-Klassennamen: `Pdo` (z. B. `PdoItemRepository`).
 
 ## Handler-(Controller-)Grenze
 
-Handler bleiben dünn. Ihre Aufgabe ist es, den HTTP-Request auf eine Use-Case-Eingabe abzubilden, den Use-Case aufzurufen und eine Antwort zurückzugeben.
+Handler bleiben dünn. Ihre Aufgabe ist es, die HTTP-Anfrage auf eine Use-Case-Eingabe abzubilden, den Use-Case aufzurufen und eine Antwort zurückzugeben.
 
 ```php
 final class CreateItemHandler
@@ -208,8 +208,8 @@ Regeln:
 
 - Handler enthalten keine Geschäftslogik.
 - Format-Validierung und DTO-Konstruktion erfolgen hier; Business-Invarianten bleiben im Use-Case.
-- Handler rufen Repositories nicht direkt auf.
-- Handler erhalten den Use-Case per Constructor Injection, typisiert auf das Interface.
+- Handler rufen Repositorys nicht direkt auf.
+- Handler erhalten den Use-Case per Constructor-Injection, typisiert auf das Interface.
 
 ## Code-Layout
 
@@ -229,7 +229,7 @@ src/
   Mcp/
 ```
 
-Anwendungsspezifischer Code (Use-Cases, Repositories, Domain-Objekte) sollte in einem Verzeichnis und Namespace liegen, die zum Kundenprojekt passen. Der NENE2-Beispielcode liegt unter `src/Example/`.
+Anwendungsspezifischer Code (Use-Cases, Repositorys, Domänenobjekte) sollte in einem Verzeichnis und Namespace liegen, die zum Kundenprojekt passen. Der NENE2-Beispielcode liegt unter `src/Example/`.
 
 Vorgeschlagenes Layout für ein Kundenprojekt, das NENE2 erweitert:
 
@@ -247,11 +247,11 @@ src/
     CreateItemHandler.php
 ```
 
-Nach Domain-Konzept gruppieren, nicht nach Layer-Typ. Top-Level-Verzeichnisse wie `UseCases/`, `Repositories/` oder `Handlers/` vermeiden, die ein einzelnes Konzept über unzusammenhängende Verzeichnisse verstreuen.
+Nach Domänenkonzept gruppieren, nicht nach Layer-Typ. Top-Level-Verzeichnisse wie `UseCases/`, `Repositories/` oder `Handlers/` vermeiden, die ein einzelnes Konzept über unzusammenhängende Verzeichnisse verstreuen.
 
 ## PSR-11-Container-Verdrahtung
 
-Registrieren Sie Use-Cases und Repositories in einem klar abgegrenzten Service Provider:
+Registrieren Sie Use-Cases und Repositorys in einem klar abgegrenzten Service-Provider:
 
 ```php
 final class ItemServiceProvider implements ServiceProviderInterface
@@ -279,8 +279,8 @@ final class ItemServiceProvider implements ServiceProviderInterface
 Regeln:
 
 - Interfaces statt konkreter Klassen als Service-Bezeichner verwenden, wo die Austauschbarkeit in Tests wichtig ist.
-- Provider klein halten und nach Domain-Konzept gruppieren.
-- Den Container innerhalb von Use-Cases oder Domain-Objekten nicht als Service Locator verwenden.
+- Provider klein halten und nach Domänenkonzept gruppieren.
+- Den Container innerhalb von Use-Cases oder Domänenobjekten nicht als Service-Locator verwenden.
 - Den Provider in `src/Http/RuntimeContainerFactory.php` oder im entsprechenden Bootstrap-Pfad registrieren.
 
 ## Tests
@@ -335,27 +335,27 @@ Adapter-Testklassen erweitern den Datenbank-TestCase des Projekts (siehe `docs/d
 
 ## Fehlerbehandlung
 
-- Bei Verletzungen von Business-Invarianten benannte Domain-Exceptions werfen (`ItemAlreadyExistsException`, `ItemNotFoundException`).
-- Domain-Exceptions an der HTTP-Fehlergrenze auf Problem Details abbilden, nicht innerhalb von Use-Cases.
+- Bei Verletzungen von Business-Invarianten benannte Domänen-Exceptions werfen (`ItemAlreadyExistsException`, `ItemNotFoundException`).
+- Domänen-Exceptions an der HTTP-Fehlergrenze auf Problem Details abbilden, nicht innerhalb von Use-Cases.
 - Einen Mapping-Eintrag in `src/Error/ErrorHandlerMiddleware.php` oder im entsprechenden Error-Handler hinzufügen.
-- Keine SQL-Fehler, Stack Traces oder internen Kennungen in Fehlerantworten offenlegen.
+- Keine SQL-Fehler, Stack-Traces oder internen Kennungen in Fehlerantworten offenlegen.
 
 ## Nicht-Ziele
 
 - Active-Record-Modelle oder Modelle im Stil von Eloquent.
 - Automatische Code-Generierung aus OpenAPI oder Datenbankschemata.
-- CQRS, Event Sourcing oder Saga-Muster im ersten Durchgang.
-- Dependency Injection per Reflection oder Annotationen.
-- Service-Locator-Aufrufe innerhalb von Use-Cases oder Domain-Objekten.
+- CQRS, Event-Sourcing oder Saga-Muster im ersten Durchgang.
+- Dependency-Injection per Reflection oder Annotationen.
+- Service-Locator-Aufrufe innerhalb von Use-Cases oder Domänenobjekten.
 - Geschäftslogik in Middleware oder Router-Callbacks.
 
-## Verwandte Dokumentation
+## Verwandte Themen
 
 - Coding-Standards: `docs/development/coding-standards.md`
 - Richtlinie zur Request-Validierung: `docs/development/request-validation.md`
 - Datenbankadapter-Grenzen: `src/Database/`
 - Datenbanktest-Strategie: `docs/development/test-database-strategy.md`
 - Dependency-Injection-Richtlinie: `docs/development/dependency-injection.md`
-- Endpoint-Scaffold-Workflow: `docs/development/endpoint-scaffold.md`
+- Endpunkt-Scaffold-Workflow: `docs/development/endpoint-scaffold.md`
 - Client-Projekt-Startanleitung: `docs/development/client-project-start.md`
 - GitHub Issue: `#182`

@@ -1,12 +1,12 @@
 # Commentaires en fil
 
-Implémenter des fils de commentaires auto-référencés avec limites de profondeur et suppression douce.
+Implémenter des fils de commentaires auto-référencés avec limites de profondeur et suppression logique.
 
 ## Vue d'ensemble
 
-Un système de commentaires en fil repose sur une table qui se référence elle-même. Chaque commentaire connaît son `parent_id` (null pour le premier niveau), sa `depth` (à partir de 0) et son `status`. Les réponses s'imbriquent dans leur parent dans l'arbre renvoyé par l'API.
+Un système de commentaires en fil repose sur une table qui se référence elle-même. Chaque commentaire connaît son `parent_id` (null pour le premier niveau), sa `depth` (à partir de 0) et son `status`. Les réponses s'imbriquent dans leur parent dans l'arbre retourné par l'API.
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE comments (
@@ -50,9 +50,9 @@ $comment = $this->repo->addComment(
 );
 ```
 
-## Suppression douce
+## Suppression logique
 
-La suppression douce remplace le body par `[deleted]` et définit `status = 'deleted'`. Les enfants sont préservés :
+La suppression logique remplace le corps par `[deleted]` et définit `status = 'deleted'`. Les enfants sont préservés :
 
 ```php
 public function softDelete(int $id): void
@@ -64,7 +64,7 @@ public function softDelete(int $id): void
 }
 ```
 
-La récupération de l'arbre retourne les commentaires supprimés avec `[deleted]` comme body pour que la structure du fil reste cohérente — les lecteurs voient un placeholder à la place du commentaire supprimé, et ses enfants sont toujours visibles.
+La récupération de l'arbre retourne les commentaires supprimés avec `[deleted]` comme corps pour que la structure du fil reste cohérente — les lecteurs voient un placeholder à la place du commentaire supprimé, et ses enfants sont toujours visibles.
 
 Tenter de répondre à un commentaire supprimé retourne 409 :
 
@@ -76,10 +76,10 @@ if ($parent->isDeleted()) {
 
 ## Construire l'arbre de commentaires sans N+1
 
-Charger tous les commentaires d'un post en une seule requête ordonnée par ID (les parents ont toujours des IDs inférieurs à leurs enfants). Puis assembler l'arbre en PHP en deux passes :
+Charger tous les commentaires d'un post en une seule requête ordonnée par ID (les parents ont toujours des ID inférieurs à leurs enfants). Puis assembler l'arbre en PHP en deux passes :
 
 ```php
-// Passe 1 : construire la carte de lignes brutes et la liste d'adjacence d'IDs enfants
+// Passe 1 : construire la carte de lignes brutes et la liste d'adjacence d'ID enfants
 foreach ($rows as $row) {
     $rowMap[(int) $row['id']]   = $row;
     $childIds[(int) $row['id']] = [];
@@ -98,18 +98,18 @@ foreach ($rowMap as $id => $row) {
 return $this->buildTree($roots, $rowMap, $childIds);
 ```
 
-Garder les lignes brutes et les listes d'IDs enfants `int[]` séparées des value objects `Comment` évite que PHPStan confonde les types quand on travaille avec des classes `readonly`.
+Garder les lignes brutes et les listes d'ID enfants `int[]` séparées des value objects `Comment` évite que PHPStan confonde les types quand on travaille avec des classes `readonly`.
 
 ## Séparer les données de lignes des value objects
 
 Lors de l'assemblage récursif d'un arbre de value objects readonly, PHPStan a besoin de frontières nettes entre les types. Le pattern qui fonctionne :
 
 1. **Passe 1** — construire `array<int, array<string, mixed>> $rowMap` et `array<int, int[]> $childIds` depuis les lignes brutes. Pas encore de value objects.
-2. **Passe 2** — `buildTree()` prend uniquement des IDs `int[]` et les deux tableaux associatifs, s'appelle récursivement et hydrate des objets `Comment` avec des tableaux d'enfants entièrement assemblés.
+2. **Passe 2** — `buildTree()` prend uniquement des ID `int[]` et les deux tableaux associatifs, s'appelle récursivement et hydrate des objets `Comment` avec des tableaux d'enfants entièrement assemblés.
 
-Cela évite de mélanger des objets `Comment` et des IDs `int` dans le même tableau, ce qui causerait un type union que PHPStan ne peut pas réduire.
+Cela évite de mélanger des objets `Comment` et des ID `int` dans le même tableau, ce qui causerait un type union que PHPStan ne peut pas réduire.
 
-## Résumé des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---|---|---|
@@ -118,11 +118,11 @@ Cela évite de mélanger des objets `Comment` et des IDs `int` dans le même tab
 | `POST` | `/posts/{id}/comments` | Ajouter un commentaire de premier niveau |
 | `GET` | `/posts/{id}/comments` | Obtenir l'arbre de commentaires |
 | `POST` | `/comments/{id}/replies` | Répondre à un commentaire |
-| `DELETE` | `/comments/{id}` | Suppression douce d'un commentaire |
+| `DELETE` | `/comments/{id}` | Suppression logique d'un commentaire |
 
 ## Notes de conception
 
 - `depth` est stocké dans la ligne (dénormalisé) pour éviter les requêtes récursives sur les ancêtres à chaque insertion.
 - `ORDER BY id ASC` garantit que les parents apparaissent avant leurs enfants lors du chargement de la liste plate.
-- La suppression douce préserve la structure du fil — la suppression physique rendrait orphelins les commentaires enfants.
+- La suppression logique préserve la structure du fil — la suppression physique rendrait orphelins les commentaires enfants.
 - Répondre à un commentaire supprimé est bloqué (409) pour empêcher l'ajout de nouvelles réponses sous des commentaires supprimés.

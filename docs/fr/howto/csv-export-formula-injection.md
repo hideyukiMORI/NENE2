@@ -99,7 +99,7 @@ return $responseFactory->createResponse(200)
 
 - **`Content-Disposition: attachment`** force un téléchargement au lieu de laisser le navigateur afficher les octets (défense contre le content sniffing).
 - **assainissement du `filename`** — n'interpolez jamais un nom contrôlé par l'utilisateur sans supprimer `\r`, `\n` et `"` ; sinon il devient un vecteur d'injection d'en-tête.
-- **BOM (`\u{FEFF}`)** — optionnel ; permet à Excel d'ouvrir correctement l'UTF-8. Cela n'affecte pas la défense contre l'injection.
+- **BOM (`\u{FEFF}`)** — facultatif ; permet à Excel d'ouvrir correctement l'UTF-8. Cela n'affecte pas la défense contre l'injection.
 
 Gardez la neutralisation dans la couche d'export (une petite classe `CsvWriter`), et non dispersée dans les handlers — la même garantie couvre alors chaque endpoint d'export.
 

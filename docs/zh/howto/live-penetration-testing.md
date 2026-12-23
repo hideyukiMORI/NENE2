@@ -72,8 +72,8 @@ VALID_JWT=$(docker exec $CID php -r "
 | J-04 | `alg:hs256`（小写） | 401 | ✅ BLOCKED |
 | J-05 | `alg:RS256`（密钥混淆） | 401 | ✅ BLOCKED |
 | J-06 | 无 `alg` 字段 | 401 | ✅ BLOCKED |
-| J-07 | `kid: ../../etc/passwd` | 200（有效签名） | ✅ SAFE — 额外的头部字段被忽略 |
-| J-08 | `jku: http://evil.com` | 200（有效签名） | ✅ SAFE — 不获取 JWK |
+| J-07 | `kid: ../../etc/passwd` | 200（有效签名） | ✅ SAFE——额外的头部字段被忽略 |
+| J-08 | `jku: http://evil.com` | 200（有效签名） | ✅ SAFE——不获取 JWK |
 
 ```bash
 # J-01: alg:none
@@ -83,7 +83,7 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 # → 401  detail: "Token algorithm must be HS256."
 ```
 
-### 阶段 1b — JWT 载荷篡改
+### 阶段 1b——JWT 载荷篡改
 
 | ID | 攻击 | 预期 | v1.5.329 |
 |----|--------|----------|----------|
@@ -101,14 +101,14 @@ curl -si -H "Authorization: Bearer $H.$P." http://localhost:8299/examples/protec
 
 ### 阶段 2 — SQL 注入
 
-所有 repository 都使用带 `?` 占位符的参数化查询，不进行原始字符串插值。
+所有仓储都使用带 `?` 占位符的参数化查询，不进行原始字符串插值。
 
 | ID | 攻击 | 预期 | v1.5.329 |
 |----|--------|----------|----------|
 | S-01 | 标题中的经典 `' OR 1=1--` | 201（作为字面量存储） | ✅ SAFE |
 | S-02 | `UNION SELECT 1,2,3--` | 201（作为字面量存储） | ✅ SAFE |
 | S-03 | 布尔盲注 `AND 1=1--` | 201（作为字面量存储） | ✅ SAFE |
-| S-04 | 基于时间的盲注 `AND SLEEP(2)--` | 201，<50ms | ✅ SAFE — SLEEP 未执行 |
+| S-04 | 基于时间的盲注 `AND SLEEP(2)--` | 201，<50ms | ✅ SAFE——SLEEP 未执行 |
 | S-05 | 路径参数 SQLi `/notes/1' OR '1'='1` | 200（int 转换 → 1） | ✅ SAFE |
 | S-06 | 空字节 `\0' OR '1'='1` | 201（字面量） | ✅ SAFE |
 | S-07 | 二阶注入：存储载荷，然后读取 | 200（字面量重读） | ✅ SAFE |
@@ -133,7 +133,7 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | P-04 | UTF-8 超长编码 `%c0%ae` | 404 | ✅ BLOCKED |
 | P-05 | `php://input` / `php://filter` / `data://` | 404 | ✅ BLOCKED |
 | P-06 | 通过 `{id}` 参数的 LFI | 404 | ✅ BLOCKED |
-| P-07 | 空字节 `1%00.html` | 200（int 转换 → 1） | ✅ SAFE — 返回 id=1 的 DB 记录 |
+| P-07 | 空字节 `1%00.html` | 200（int 转换 → 1） | ✅ SAFE——返回 id=1 的 DB 记录 |
 | P-08 | Apache 上的 `.htaccess` | 403 | ✅ BLOCKED |
 | P-08b | PHP 内置服务器上的 `.htaccess` | **200** | ⚠️ EXPOSED（见 VULN-01） |
 | P-09 | `.git/HEAD` | 404 | ✅ BLOCKED |
@@ -148,9 +148,9 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | H-03 | TE.TE 混淆的 Transfer-Encoding | 无响应 | ✅ |
 | H-04 | HTTP/1.0 降级 | 200（响应体正确） | ✅ |
 | H-05 | 绝对 URI 代理滥用 | 404 | ✅ |
-| H-06 | HTTP 头部折叠 | 500（PHP 内置服务器的 bug） | ⚠️ VULN-02 |
+| H-06 | HTTP 请求头折叠 | 500（PHP 内置服务器的 bug） | ⚠️ VULN-02 |
 | H-07 | HTTP 流水线 | 响应交错 | ✅ SAFE |
-| H-08 | 同时发送 100 个自定义头部 | 200 | ✅ SAFE |
+| H-08 | 同时发送 100 个自定义请求头 | 200 | ✅ SAFE |
 | H-10 | WebSocket 升级 | 200（升级被忽略） | ✅ SAFE |
 | H-12 | 无效的 HTTP 版本（`HTTP/9.9`） | 200（PHP 内置服务器接受） | ✅ SAFE |
 
@@ -173,10 +173,10 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | A-01 | 无密钥 | 401 | ✅ BLOCKED |
 | A-02 | 查询串中的密钥（`?key=`、`?api_key=`） | 401 | ✅ BLOCKED |
 | A-03 | 请求体中的密钥 | 401 | ✅ BLOCKED |
-| A-04 | 头部名称大小写变体 | 200（PSR-7 规范化） | ✅ SAFE |
+| A-04 | 请求头名称大小写变体 | 200（PSR-7 规范化） | ✅ SAFE |
 | A-05 | 值中的前导/尾随空白 | 200（PSR-7 修剪） | ✅ SAFE |
 | A-06 | `//machine/health` 双斜杠 | 无密钥 401，有密钥 200 | ✅ SAFE |
-| A-07 | `X-Original-URL` / `X-Rewrite-URL` | 200（头部被忽略） | ✅ SAFE |
+| A-07 | `X-Original-URL` / `X-Rewrite-URL` | 200（请求头被忽略） | ✅ SAFE |
 | A-08 | OPTIONS 预检绕过 | 405 | ✅ BLOCKED |
 | A-09 | HEAD 方法 | 401 | ✅ BLOCKED |
 | A-10 | 常见密码暴力破解 | 全部 401 | ✅ BLOCKED |
@@ -197,12 +197,12 @@ done)
 
 | ID | 攻击 | 预期 | v1.5.329 |
 |----|--------|----------|----------|
-| I-01 | 存储型 XSS `<script>alert(1)</script>` | 201，作为 JSON 字符串返回 | ✅ SAFE — JSON 编码使其无害 |
-| I-02 | SSTI `{{7*7}}` / `${7*7}` | 201，原样存储 | ✅ SAFE — 无模板引擎 |
+| I-01 | 存储型 XSS `<script>alert(1)</script>` | 201，作为 JSON 字符串返回 | ✅ SAFE——JSON 编码使其无害 |
+| I-02 | SSTI `{{7*7}}` / `${7*7}` | 201，原样存储 | ✅ SAFE——无模板引擎 |
 | I-03 | PHP `<?php system("id"); ?>` | 201，作为字面量存储 | ✅ SAFE |
-| I-04 | Log4Shell `${jndi:ldap://...}` | 200（头部被忽略） | ✅ SAFE — 是 PHP，不是 Java |
+| I-04 | Log4Shell `${jndi:ldap://...}` | 200（请求头被忽略） | ✅ SAFE——是 PHP，不是 Java |
 | I-05 | 1000 层嵌套 JSON | 400（PHP 解析限制） | ✅ BLOCKED |
-| I-06 | Unicode BiDi 控制字符 | 201（已存储） | ✅ SAFE — 仅显示层风险 |
+| I-06 | Unicode BiDi 控制字符 | 201（已存储） | ✅ SAFE——仅显示层风险 |
 | I-07 | 重复的 JSON 键 | 最后一个值胜出（PHP 行为） | ℹ️ INFO-01 |
 
 > **存储型 XSS 说明**：XSS 载荷被存储并在 JSON 响应中原样返回。由于该 API 仅返回 JSON（`Content-Type: application/json` + `X-Content-Type-Options: nosniff`），浏览器不会执行该脚本。仅当另一个应用在不转义的情况下把这些数据渲染到 HTML 上下文中时，风险才会显现。
@@ -219,7 +219,7 @@ done)
 
 | ID | 攻击 | 预期 | v1.5.329 |
 |----|--------|----------|----------|
-| R-01 | 通过创建的 note id 进行 Location 头部注入 | `/examples/notes/<int>` | ✅ SAFE — 仅整数 |
+| R-01 | 通过创建的 note id 进行 Location 响应头注入 | `/examples/notes/<int>` | ✅ SAFE——仅整数 |
 | R-02 | 通过 JWT 错误在 WWW-Authenticate 中注入 CRLF | 已净化的固定消息 | ✅ SAFE |
 | R-03 | Content-Type 嗅探 | `X-Content-Type-Options: nosniff` | ✅ SAFE |
 | R-04 | 点击劫持 | `X-Frame-Options: SAMEORIGIN` | ✅ SAFE |
@@ -228,20 +228,20 @@ done)
 
 | ID | 攻击 | 预期 | v1.5.329 |
 |----|--------|----------|----------|
-| C-01 | `Origin: null`（沙箱化 iframe） | Vary: Origin，无 ACAO 头部 | ✅ SAFE |
-| C-02 | Origin 头部中的 CRLF | 由 curl/http 层净化 | ✅ SAFE |
-| C-03 | Vary 头部缓存投毒 | 存在 `Vary: Origin` | ✅ SAFE |
+| C-01 | `Origin: null`（沙箱化 iframe） | Vary: Origin，无 ACAO 响应头 | ✅ SAFE |
+| C-02 | Origin 请求头中的 CRLF | 由 curl/http 层净化 | ✅ SAFE |
+| C-03 | Vary 响应头缓存投毒 | 存在 `Vary: Origin` | ✅ SAFE |
 | C-04 | 带注入方法的预检 | 方法被 PHP 忽略 | ✅ SAFE |
-| C-05 | `Access-Control-Allow-Origin: *` | 头部缺失（白名单为空） | ✅ SAFE |
+| C-05 | `Access-Control-Allow-Origin: *` | 响应头缺失（白名单为空） | ✅ SAFE |
 
-### 阶段 11-20 — 编码 / 协议 / 计时
+### 阶段 11-20——编码 / 协议 / 计时
 
 | ID | 攻击 | 结果 |
 |----|--------|--------|
 | E-01 | JSON 中的表情符号 / 高位 Unicode | ✅ 201（正确存储） |
 | E-02 | BiDi RTL 覆盖（仿冒风险） | ✅ 201（仅显示层） |
 | E-05 | 通过查询参数的分页 SQLi | ✅ 422（作为整数校验） |
-| H-06b | 折叠的 Authorization 头部 | ⚠️ 500（PHP 内置服务器的 bug） |
+| H-06b | 折叠的 Authorization 请求头 | ⚠️ 500（PHP 内置服务器的 bug） |
 | 20 | 129 字符的 X-Request-Id | ✅ 服务器生成新的随机 ID |
 | 21 | 通过 X-Request-Id `%0a` 的日志注入 | ✅ 被拒绝（无效字符） |
 | 22 | Apache ServerTokens/ServerSignature | ✅ 仅 `Server: Apache` |
@@ -250,7 +250,7 @@ done)
 | 27 | 500 堆栈跟踪泄露 | ✅ 仅通用消息 |
 | 28 | Problem Details `instance` 中的 XSS | ✅ URL 编码（安全） |
 | 29 | 通过健康检查端点的 SSRF | ✅ 不接受任何 URL |
-| 15 | API 密钥时序预言机 | ✅ `hash_equals` — < 5ms 差异 |
+| 15 | API 密钥时序预言机 | ✅ `hash_equals`——< 5ms 差异 |
 
 ---
 
@@ -272,17 +272,17 @@ curl -si http://localhost:8200/.htaccess | head -1
 curl -si http://localhost:8299/.htaccess | head -1
 ```
 
-### VULN-02 — HTTP 头部折叠使 PHP 内置服务器崩溃 ⚠️ LOW
+### VULN-02 — HTTP 请求头折叠使 PHP 内置服务器崩溃 ⚠️ LOW
 
 **触发**：
 ```
 GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 ```
 **响应**：`HTTP/1.0 500 Internal Server Error`（响应体为空）  
-**根因**：PHP 的内置 HTTP 服务器不支持 RFC 7230 头部折叠（自 RFC 7230 起已废弃，该规范禁止发送方生成此类头部）。此问题与 NENE2 框架代码无关。  
-**影响**：仅限开发环境（PHP 内置服务器）。Apache 正确处理折叠的头部。
+**根因**：PHP 的内置 HTTP 服务器不支持 RFC 7230 请求头折叠（自 RFC 7230 起已弃用，该规范禁止发送方生成此类请求头）。此问题与 NENE2 框架代码无关。  
+**影响**：仅限开发环境（PHP 内置服务器）。Apache 正确处理折叠的请求头。
 
-### INFO-01 — 重复的 JSON 键：最后一个值胜出
+### INFO-01——重复的 JSON 键：最后一个值胜出
 
 `{"title":"first","title":"INJECTED"}` → `title = "INJECTED"`  
 标准的 PHP `json_decode` 行为。校验应用于最终（最后一个）值，因此不存在校验绕过路径。在此记录，仅供参考。
@@ -298,8 +298,8 @@ GET / HTTP/1.1\r\nHost: localhost\r\nX-NENE2-API-Key:\r\n <key>\r\n\r\n
 | 所有 SQL 查询参数化 | SLEEP 未执行；注入载荷作为字面量存储 |
 | JWT 必须为 HS256 + 有效签名 + 整数 exp | 全部 17 个 JWT 攻击变体均被阻止或被安全忽略 |
 | API 密钥用 `hash_equals` 检查 | 10 次迭代的耗时差异 < 5ms |
-| `Content-Length` 溢出已处理 | 返回 413 且头部正确，不泄露 PHP 警告 |
-| 每个响应都带安全头部 | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy 已确认 |
+| `Content-Length` 溢出已处理 | 返回 413 且响应头正确，不泄露 PHP 警告 |
+| 每个响应都带安全响应头 | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy 已确认 |
 | `Server:` 已精简 / `X-Powered-By:` 已移除 | Apache 响应仅显示 `Server: Apache`，且没有 `X-Powered-By` |
 | 堆栈跟踪绝不出现在 500 响应体中 | 仅通用 `"The server encountered an unexpected condition."` |
 | 路径遍历被阻止 | 全部 15 种编码变体返回 404 |
@@ -359,7 +359,7 @@ curl -si -H "Authorization: Bearer $NEXP" $TARGET/examples/protected | grep "det
 
 ---
 
-## 相关
+## 相关内容
 
 - [分页边界与限制注入](pagination-boundary-attack.md)
 - [Webhook 签名验证](webhook-signature-verification.md)

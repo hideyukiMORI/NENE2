@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |----------|----------------------------|-----------------------------------------------|
@@ -53,7 +53,7 @@ if ($statusRaw === null) {
 }
 ```
 
-两步检查区分了"字段缺失"（required）和"字段存在但无效"（invalid_value），从而产生更好的错误消息。
+两步检查区分了“字段缺失”（required）和“字段存在但无效”（invalid_value），从而产生更好的错误消息。
 
 ---
 
@@ -73,10 +73,10 @@ if ($statusRaw !== null && $status === null) {
 这个模式——解析、尝试枚举转换、校验——将查询解析逻辑与领域代码隔离。仓储接受 `?WatchStatus` 和 `?MediaType` 并相应过滤。
 
 **支持的过滤器**：
-- `?status=watching` — 按状态过滤
-- `?media_type=movie` — 按媒体类型过滤
-- `?include_archived=1` — 包含已归档条目（默认排除）
-- `?limit=20&offset=0` — 分页
+- `?status=watching`——按状态过滤
+- `?media_type=movie`——按媒体类型过滤
+- `?include_archived=1`——包含已归档条目（默认排除）
+- `?limit=20&offset=0`——分页
 
 ---
 
@@ -192,7 +192,7 @@ private function serialize(WatchEntry $entry): array
 
 ## 相关操作指南
 
-- [`content-draft-lifecycle.md`](content-draft-lifecycle.md) — 带状态转换的状态机
-- [`soft-delete.md`](soft-delete.md) — 使用 `deleted_at` 时间戳的软删除
-- [`implement-patch-endpoint.md`](implement-patch-endpoint.md) — 使用 `array_key_exists` 的局部更新
-- [`add-custom-route.md`](add-custom-route.md) — POST 动作端点模式（`/archive`、`/restore`、`/publish`）
+- [`content-draft-lifecycle.md`](content-draft-lifecycle.md)——带状态转换的状态机
+- [`soft-delete.md`](soft-delete.md)——使用 `deleted_at` 时间戳的软删除
+- [`implement-patch-endpoint.md`](implement-patch-endpoint.md)——使用 `array_key_exists` 的部分更新
+- [`add-custom-route.md`](add-custom-route.md)——POST 动作端点模式（`/archive`、`/restore`、`/publish`）

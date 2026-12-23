@@ -1,6 +1,6 @@
 # How-to: Ressourcenreservierungs- und Buchungs-API
 
-> **FT-Referenz**: FT335 (`NENE2-FT/reservationlog`) — Ressourcen-Zeitfenster-Buchung mit Überlappungsprävention für halboffene Intervalle, user_id aus öffentlichen Antworten ausgeschlossen, IDOR-Schutz beim Stornieren (403), zweistufiger Zugriff (Admin/Benutzer), 30 Tests / 70+ Assertions PASS.
+> **FT-Referenz**: FT335 (`NENE2-FT/reservationlog`) — Ressourcen-Zeitfenster-Buchung mit Überlappungsprävention für halboffene Intervalle, user_id aus öffentlichen Antworten ausgeschlossen, IDOR-Prävention beim Stornieren (403), zweistufiger Zugriff (Admin/Benutzer), 30 Tests / 70+ Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Buchungssystem für Räume und Ressourcen gebaut wird: buchbare Ressourcen erstellen (Admin), Zeitfenster buchen (Benutzer), Überlappungen atomar verhindern und die Privatsphäre der Benutzer in öffentlichen Antworten schützen.
 
@@ -144,7 +144,7 @@ WHERE resource_id = ?
 
 Wenn count > 0, 409 Conflict zurückgeben.
 
-## Buchung stornieren (IDOR-Schutz)
+## Buchung stornieren (IDOR-Prävention)
 
 ```php
 DELETE /bookings/1
@@ -221,7 +221,7 @@ Admins erhalten `user_id` in der Antwort; die Endpunkte für Benutzer geben `use
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Überlappungsprüfung: geschlossene Intervalle | Angrenzende Slots (Ende von A = Start von B) werden fälschlicherweise als überlappend abgelehnt |
 | `user_id` in öffentlichen Buchungsantworten zurückgeben | Gibt preis, wem welche Buchung gehört, und ermöglicht so Benutzer-Enumeration |

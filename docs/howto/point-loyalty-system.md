@@ -1,12 +1,12 @@
 ---
-title: "Point and Loyalty System"
+title: "Points and Loyalty System"
 category: product
 tags: [points, loyalty, idempotency, rbac, balance]
 difficulty: intermediate
 related: [point-ledger-api, credit-ledger]
 ---
 
-# Point and Loyalty System
+# Points and Loyalty System
 
 An implementation guide to a loyalty system with point earning, spending, balance management, and admin adjustments.
 It covers idempotent transactions (reference_id), balance floor protection, and admin RBAC.
@@ -29,7 +29,7 @@ It covers idempotent transactions (reference_id), balance floor protection, and 
 | `POST` | `/users/{userId}/points/spend` | Spend points | Owner or admin |
 | `POST` | `/users/{userId}/points/adjust` | Adjust points | Admin only |
 
-## Database Design
+## Schema
 
 ```sql
 CREATE TABLE point_transactions (

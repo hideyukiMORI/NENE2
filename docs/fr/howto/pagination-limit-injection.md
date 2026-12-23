@@ -132,7 +132,7 @@ Un numéro de page très élevé, au-delà de la dernière page, reste valide �
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

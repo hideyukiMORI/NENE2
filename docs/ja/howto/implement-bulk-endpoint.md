@@ -130,7 +130,7 @@ private function validateEntry(array $body, string $prefix = ''): array
 }
 ```
 
-**なぜ `$prefix` を使うか？** `ValidationError` はフィールド名として任意の文字列を受け付けます。`"scores[0]."` をプレフィックスとして渡すと `"scores[0].player"` のようなエラーフィールドが生成され、どのエントリのどのフィールドでエラーになったかがすぐにわかります。プレフィックス引数 1 つで十分で、フレームワークの変更は不要です。
+**なぜ `$prefix` を使うか？** `ValidationError` はフィールド名として任意の文字列を受け付けます。`"scores[0]."` をプレフィックスとして渡すと `"scores[0].player"` のようなエラーフィールドが生成され、どのエントリのどのフィールドでエラーになったかがすぐに分かります。プレフィックス引数 1 つで十分で、フレームワークの変更は不要です。
 
 その結果返される 422 レスポンスボディ:
 
@@ -145,7 +145,7 @@ private function validateEntry(array $body, string $prefix = ''): array
 
 ---
 
-## 5. Repository コントラクト
+## 5. Repository 契約
 
 事前バリデーション済みのエントリのリストを受け付けて、作成されたエンティティを返します:
 

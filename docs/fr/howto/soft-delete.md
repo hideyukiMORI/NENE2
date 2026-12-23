@@ -1,13 +1,13 @@
-# Suppression douce (suppression logique)
+# Suppression logique (soft delete)
 
-La suppression douce conserve un enregistrement dans la base de données mais le marque comme supprimé en définissant un timestamp `deleted_at`. Cela permet :
+La suppression logique conserve un enregistrement dans la base de données mais le marque comme supprimé en définissant un horodatage `deleted_at`. Cela permet :
 - La fonctionnalité d'annulation / restauration
 - Les pistes d'audit (ce qui a été supprimé, et quand)
 - L'intégrité référentielle (les enregistrements peuvent encore être référencés jusqu'à la purge)
 
 ## Schéma
 
-Ajouter une colonne `deleted_at` qui est `NULL` pour les enregistrements actifs et un timestamp pour les enregistrements supprimés :
+Ajouter une colonne `deleted_at` qui est `NULL` pour les enregistrements actifs et un horodatage pour les enregistrements supprimés :
 
 ```sql
 CREATE TABLE articles (
@@ -16,7 +16,7 @@ CREATE TABLE articles (
     body       TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    deleted_at TEXT NULL          -- NULL = actif, timestamp = supprimé
+    deleted_at TEXT NULL          -- NULL = actif, horodatage = supprimé
 );
 ```
 
@@ -143,7 +143,7 @@ $id = $this->executor->insert('INSERT INTO articles ...', [...]);
 
 ## Endpoints
 
-Une API de suppression douce typique :
+Une API de suppression logique typique :
 
 | Méthode | Chemin | Description |
 |---|---|---|
@@ -151,11 +151,11 @@ Une API de suppression douce typique :
 | `GET` | `/articles` | Enregistrements actifs uniquement |
 | `GET` | `/articles/trash` | Enregistrements supprimés uniquement |
 | `GET` | `/articles/{id}` | Obtenir un enregistrement (404 si supprimé) |
-| `DELETE` | `/articles/{id}` | Suppression douce → 404 si déjà supprimé |
+| `DELETE` | `/articles/{id}` | Suppression logique → 404 si déjà supprimé |
 | `POST` | `/articles/{id}/restore` | Restaurer → 404 si pas dans la corbeille |
 | `DELETE` | `/articles/{id}/purge` | Suppression physique → 404 si pas dans la corbeille |
 
-**Note sur la sémantique REST :** `DELETE /articles/{id}` se comporte comme une suppression douce, pas une suppression permanente. Si cela surprend les clients, le documenter clairement dans la spec OpenAPI, ou utiliser `POST /articles/{id}/trash` pour l'action de suppression douce.
+**Note sur la sémantique REST :** `DELETE /articles/{id}` se comporte comme une suppression logique, pas une suppression permanente. Si cela surprend les clients, le documenter clairement dans la spec OpenAPI, ou utiliser `POST /articles/{id}/trash` pour l'action de suppression logique.
 
 ## Toujours inclure `deleted_at` dans les réponses
 
@@ -168,16 +168,16 @@ return $this->json->create([
     'body'       => $article->body,
     'created_at' => $article->createdAt,
     'updated_at' => $article->updatedAt,
-    'deleted_at' => $article->deletedAt, // null = actif ; timestamp = supprimé
+    'deleted_at' => $article->deletedAt, // null = actif ; horodatage = supprimé
 ]);
 ```
 
-## Clés étrangères et suppression douce
+## Clés étrangères et suppression logique
 
 Quand d'autres tables font référence à un enregistrement supprimé logiquement :
-- La suppression douce ne brise pas les contraintes de clé étrangère — la ligne existe encore
+- La suppression logique ne brise pas les contraintes de clé étrangère — la ligne existe encore
 - La suppression physique (purge) peut violer les contraintes s'il existe des lignes qui y font référence
-- Avant la purge, vérifier s'il existe des enregistrements dépendants ou leur appliquer la suppression douce en cascade
+- Avant la purge, vérifier s'il existe des enregistrements dépendants ou leur appliquer la suppression logique en cascade
 
 ## Liste de contrôle de revue de code
 
@@ -185,8 +185,8 @@ Quand d'autres tables font référence à un enregistrement supprimé logiquemen
 - [ ] La valeur par défaut de `findById()` est `$includeTrashed = false` — les appelants doivent l'activer explicitement
 - [ ] `purge()` protège contre la suppression physique d'enregistrements actifs (vérification `isDeleted()`)
 - [ ] `restore()` retourne `null` (→ 404) quand l'enregistrement n'est pas dans la corbeille
-- [ ] Les requêtes JOIN sur des tables avec suppression douce filtrent aussi `deleted_at IS NULL` sur la table jointe
+- [ ] Les requêtes JOIN sur des tables avec suppression logique filtrent aussi `deleted_at IS NULL` sur la table jointe
 - [ ] `deleted_at` est inclus dans les réponses API afin que les clients puissent déterminer l'état
-- [ ] Le comportement de `DELETE /articles/{id}` (suppression douce ou physique) est documenté dans OpenAPI
+- [ ] Le comportement de `DELETE /articles/{id}` (suppression logique ou physique) est documenté dans OpenAPI
 - [ ] Les tests couvrent : supprimer → 404 sur GET, liste exclut les supprimés, restaurer → visible à nouveau, purger → disparu partout, double suppression → 404, purger un actif → 404
 - [ ] `insert()` est utilisé pour INSERT (pas `execute()` + `lastInsertId()`)

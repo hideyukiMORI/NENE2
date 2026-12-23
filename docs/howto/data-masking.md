@@ -29,7 +29,7 @@ CREATE TABLE mask_audit_log (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|

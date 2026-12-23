@@ -7,7 +7,7 @@ L'API REST fournit la validation ligne par ligne, le succès partiel, la collect
 
 ---
 
-## Schéma DB
+## Schéma
 
 ```sql
 CREATE TABLE import_jobs (
@@ -35,7 +35,7 @@ CREATE TABLE imported_records (
 
 ---
 
-## Conception des endpoints
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -143,7 +143,7 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ---
 
-## Points clés de conception
+## Notes de conception
 
 ### PHP 8.4 : obligation du paramètre $escape dans str_getcsv()
 
@@ -281,4 +281,4 @@ Ce que les tests d'intégration vérifient :
 
 ## Implémentation de référence
 
-`../NENE2-FT/importlog/` — FT158 field trial (22 tests + 5 tests d'intégration MySQL)
+`../NENE2-FT/importlog/` — FT158 Field Trial (22 tests + 5 tests d'intégration MySQL)

@@ -94,9 +94,9 @@ full text   ← OK: AND query (matches docs with both "full" AND "text")
 "full text" ← OK: phrase query (exact consecutive order)
 ```
 
-This error propagates as a `DatabaseConnectionException` and results in a 500 response unless you sanitise the input first.
+This error propagates as a `DatabaseConnectionException` and results in a 500 response unless you sanitize the input first.
 
-**Sanitise user input before passing it to FTS5:**
+**Sanitize user input before passing it to FTS5:**
 
 ```php
 private function sanitizeFtsQuery(string $query): string

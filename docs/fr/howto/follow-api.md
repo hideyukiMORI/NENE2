@@ -49,7 +49,7 @@ POST /users/1/follow  {"followee_id": 2}
 ```
 
 ```php
-// Logique du gestionnaire
+// Logique du handler
 try {
     $this->repo->follow($followerId, $followeeId);
     return $json->ok($response, ['following' => true, ...], 201);
@@ -146,13 +146,13 @@ Un suivi mutuel correspond simplement à deux lignes de suivi distinctes — auc
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
-| Retourner 409 pour un suivi en double | La logique de réessai du client ne fonctionne plus ; les opérations idempotentes doivent retourner 200, pas une erreur |
+| Retourner 409 pour un suivi en double | La logique de nouvelle tentative du client ne fonctionne plus ; les opérations idempotentes doivent retourner 200, pas une erreur |
 | Autoriser l'auto-suivi | Corrompt les stats (`followers_count` gonflé par l'auto-suivi) ; les fils d'actualité semblent incorrects |
 | Pas de contrainte UNIQUE sur (follower_id, followee_id) | La condition de course sur des clics de suivi concurrents crée des lignes dupliquées |
-| DELETE d'un suivi inexistant retourne 204 | Le client ne peut pas distinguer "désabonné" de "jamais suivi" ; utiliser 404 |
-| Trier par nom ou par ID utilisateur au lieu de la date de suivi | Les followers/followings les plus récents se perdent dans une longue liste ; les utilisateurs s'attendent à voir "qui m'a suivi récemment" |
+| DELETE d'un suivi inexistant retourne 204 | Le client ne peut pas distinguer « désabonné » de « jamais suivi » ; utiliser 404 |
+| Trier par nom ou par ID utilisateur au lieu de la date de suivi | Les followers/followings les plus récents se perdent dans une longue liste ; les utilisateurs s'attendent à voir « qui m'a suivi récemment » |
 | Compteurs de suivi partagés entre utilisateurs | Les compteurs de followers se mélangent entre utilisateurs sans lien ; toujours filtrer par user_id |

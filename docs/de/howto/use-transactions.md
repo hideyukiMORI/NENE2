@@ -3,7 +3,7 @@
 Diese Anleitung erklärt, wie atomare mehrstufige Operationen mit `DatabaseTransactionManagerInterface` in NENE2 durchgeführt werden.
 
 **Voraussetzung**: Ein Repository, das auf `DatabaseQueryExecutorInterface` basiert.
-Falls noch keines vorhanden ist, mit [Datenbankgestützten Endpunkt hinzufügen](./add-database-endpoint.md) beginnen.
+Falls noch keines vorhanden ist, mit [Datenbankendpunkt hinzufügen](./add-database-endpoint.md) beginnen.
 
 > **🚫 SQLite `:memory:` ist mit `transactional()` nicht kompatibel.**
 >
@@ -37,9 +37,9 @@ Der Callback erhält einen **frischen** `DatabaseQueryExecutorInterface`, der an
 
 ## Das transaktionale Repository-Muster
 
-> **Warnung — injizierte Repositories nicht im Callback wiederverwenden.**
+> **Warnung — injizierte Repositorys nicht im Callback wiederverwenden.**
 >
-> Zur Konstruktionszeit injizierte Repositories halten eine **andere Verbindung** als die, auf der die Transaktion läuft. Die Verwendung im Callback bedeutet, dass ihre Abfragen außerhalb der Transaktion ausgeführt werden: Rollbacks machen diese Änderungen nicht rückgängig, und uncommittete Zeilen, die innerhalb des Callbacks geschrieben wurden, sind für sie möglicherweise nicht sichtbar.
+> Zur Konstruktionszeit injizierte Repositorys halten eine **andere Verbindung** als die, auf der die Transaktion läuft. Die Verwendung im Callback bedeutet, dass ihre Abfragen außerhalb der Transaktion ausgeführt werden: Rollbacks machen diese Änderungen nicht rückgängig, und uncommittete Zeilen, die innerhalb des Callbacks geschrieben wurden, sind für sie möglicherweise nicht sichtbar.
 >
 > Code mit diesem Fehler kompiliert, und Tests können bestehen — der Bug tritt erst bei gleichzeitigen Schreibvorgängen in Erscheinung oder wenn man sich auf das Rollback-Verhalten verlässt.
 
@@ -86,7 +86,7 @@ final class CreateOrderUseCase
 }
 ```
 
-### Warum injizierte Repositories nicht wiederverwenden?
+### Warum injizierte Repositorys nicht wiederverwenden?
 
 `PdoDatabaseTransactionManager::transactional()` öffnet eine **neue Verbindung** über `DatabaseConnectionFactoryInterface::create()` und beginnt eine Transaktion darauf. Der Executor des Callbacks ist an diese spezifische Verbindung gebunden.
 
@@ -100,7 +100,7 @@ Es werden zwei separate Objekte benötigt:
 
 | Objekt | Zweck |
 |--------|-------|
-| `PdoDatabaseQueryExecutor` | Nicht-transaktionale Lesevorgänge (z. B. `GET /products`) |
+| `PdoDatabaseQueryExecutor` | Nicht transaktionale Lesevorgänge (z. B. `GET /products`) |
 | `PdoDatabaseTransactionManager` | Fasst mehrstufige Schreibvorgänge in einer Transaktion zusammen |
 
 Beide teilen dieselbe `PdoConnectionFactory`:
@@ -108,8 +108,8 @@ Beide teilen dieselbe `PdoConnectionFactory`:
 ```php
 $connectionFactory = new PdoConnectionFactory($dbConfig);
 
-$executor  = new PdoDatabaseQueryExecutor($connectionFactory);  // für Read-Repositories
-$txManager = new PdoDatabaseTransactionManager($connectionFactory); // für Use Cases
+$executor  = new PdoDatabaseQueryExecutor($connectionFactory);  // für Read-Repositorys
+$txManager = new PdoDatabaseTransactionManager($connectionFactory); // für Use-Cases
 
 $products = new SqliteProductRepository($executor);  // verwendet von GET /products
 $createOrder = new CreateOrderUseCase($txManager);   // verwendet $tx intern
@@ -137,8 +137,8 @@ protected function setUp(): void
     unset($pdo);
 
     $this->kit = DatabaseTestKit::sqlite($this->dbFile);
-    // $this->kit->queryExecutor       — für lesende Repositories
-    // $this->kit->transactionManager  — für Use Cases
+    // $this->kit->queryExecutor       — für lesende Repositorys
+    // $this->kit->transactionManager  — für Use-Cases
     // $this->kit->connectionFactory   — falls Sie weitere Executors bauen müssen
 }
 
@@ -165,15 +165,15 @@ Konfigurationskombinationen werden bereits von der Factory abgewiesen.
 
 ## Rollback-Verhalten verifizieren
 
-Ein Use Case, der mehrere Schreibvorgänge umschließt, ist nur dann korrekt, wenn der Rollback-Pfad
+Ein Use-Case, der mehrere Schreibvorgänge umschließt, ist nur dann korrekt, wenn der Rollback-Pfad
 vorherige Schreibvorgänge **tatsächlich rückgängig macht**. Ein Test, der nur den Erfolgsfall
-abdeckt, besteht auch dann, wenn der Use Case vergisst, `$tx` zu verwenden — `$this->products`
+abdeckt, besteht auch dann, wenn der Use-Case vergisst, `$tx` zu verwenden — `$this->products`
 läuft dann außerhalb der Transaktion und committet stillschweigend. Der Rollback-Test ist der,
 der den Fehler findet.
 
 ### Rollback auf Unit-Ebene
 
-Den Use Case direkt mit `DatabaseTestKit` ansteuern und den Datenbankzustand nach der Exception
+Den Use-Case direkt mit `DatabaseTestKit` ansteuern und den Datenbankzustand nach der Exception
 prüfen:
 
 ```php
@@ -199,7 +199,7 @@ public function testRollbackUndoesStockDecrementWhenOrderInsertFails(): void
 }
 ```
 
-Dieser Test schlägt sofort fehl, wenn der Use Case `$this->products->decrementStock()` aufruft,
+Dieser Test schlägt sofort fehl, wenn der Use-Case `$this->products->decrementStock()` aufruft,
 statt ein Repository aus `$tx` zu bauen — die Bestandsminderung überlebt dann den Rollback und
 die Assertion deckt das auf.
 
@@ -233,6 +233,6 @@ public function testTransactionRollsBackOnDomainException(): void
 
 ## Ausblick
 
-Das aktuelle Muster erfordert die Instanziierung konkreter Repository-Klassen innerhalb des Callbacks, was bedeutet, dass der Use Case die Repository-Implementierung (`SqliteProductRepository`) kennt und nicht nur das Interface. Das ist eine bekannte Einschränkung.
+Das aktuelle Muster erfordert die Instanziierung konkreter Repository-Klassen innerhalb des Callbacks, was bedeutet, dass der Use-Case die Repository-Implementierung (`SqliteProductRepository`) kennt und nicht nur das Interface. Das ist eine bekannte Einschränkung.
 
-Eine `RepositoryFactory`-Abstraktion — ein von Use Cases akzeptiertes Interface, das ein Repository für einen gegebenen Executor erzeugen kann — würde es Use Cases ermöglichen, wieder nur von Interfaces abzuhängen. Dies wird für eine zukünftige NENE2-Version in Betracht gezogen.
+Eine `RepositoryFactory`-Abstraktion — ein von Use-Cases akzeptiertes Interface, das ein Repository für einen gegebenen Executor erzeugen kann — würde es Use-Cases ermöglichen, wieder nur von Interfaces abzuhängen. Dies wird für eine zukünftige NENE2-Version in Betracht gezogen.

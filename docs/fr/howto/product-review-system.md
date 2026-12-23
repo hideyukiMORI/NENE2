@@ -5,7 +5,7 @@ Ce guide couvre la contrainte d'un seul avis par utilisateur et par produit, l'a
 
 ---
 
-## Liste des endpoints
+## Endpoints
 
 | Méthode | Chemin | Description | Auth |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Ce guide couvre la contrainte d'un seul avis par utilisateur et par produit, l'a
 
 ---
 
-## Schéma DB
+## Schéma
 
 ```sql
 CREATE TABLE reviews (
@@ -136,6 +136,6 @@ GET /products/1/reviews?limit=20&before_id=42
 
 ---
 
-## Exemple d'implémentation (FT154)
+## Implémentation de référence (FT154)
 
 `../NENE2-FT/reviewlog/`

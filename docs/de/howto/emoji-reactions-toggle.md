@@ -2,11 +2,11 @@
 
 > **FT-Referenz**: FT263 (`NENE2-FT/reactionlog`) — Emoji-Reaktionen: Toggle (Hinzufügen/Entfernen), gruppierte Zählungen, Reaktionsliste pro Benutzer
 
-Demonstriert eine Reaktions-API, bei der jeder Benutzer auf ein beliebiges Ziel (Beitrag, Kommentar usw.) mit beliebigen Emojis oder Reaktionstypen reagieren kann. Ein einziger `PUT`-Endpunkt schaltet die Reaktion um: fügt sie hinzu, wenn nicht vorhanden, entfernt sie, wenn bereits vorhanden. Gruppierte Zählungen pro Reaktionstyp werden in einer Zusammenfassungsabfrage zurückgegeben. Ein zusammengesetzter `UNIQUE`-Constraint erzwingt höchstens eine Reaktion pro Benutzer und Typ für jedes Ziel, und `DatabaseConstraintException` behandelt Race Conditions bei gleichzeitigen Toggles.
+Demonstriert eine Reaktions-API, bei der jeder Benutzer auf ein beliebiges Ziel (Beitrag, Kommentar usw.) mit beliebigen Emojis oder Reaktionstypen reagieren kann. Ein einziger `PUT`-Endpunkt schaltet die Reaktion um: fügt sie hinzu, wenn nicht vorhanden, entfernt sie, wenn bereits vorhanden. Gruppierte Zählungen pro Reaktionstyp werden in einer Zusammenfassungsabfrage zurückgegeben. Ein zusammengesetzter `UNIQUE`-Constraint erzwingt höchstens eine Reaktion pro Benutzer und Typ für jedes Ziel, und `DatabaseConstraintException` behandelt Race-Conditions bei gleichzeitigen Toggles.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |----------|------|-------------|
@@ -61,7 +61,7 @@ public function toggle(string $targetId, string $targetType, string $reactionTyp
             [$targetId, $targetType, $reactionType, $userId, $now],
         );
     } catch (DatabaseConstraintException) {
-        // Race Condition: gleichzeitiger Toggle vom gleichen Benutzer — als entfernt behandeln
+        // Race-Condition: gleichzeitiger Toggle vom gleichen Benutzer — als entfernt behandeln
         return false;
     }
 
@@ -182,23 +182,23 @@ Gibt 404 zurück, wenn keine passende Reaktion gefunden wurde (`$count == 0`).
 
 ---
 
-## Zusammengesetzte UNIQUE-Constraint als Sicherheitsnetz
+## Zusammengesetzter UNIQUE-Constraint als Sicherheitsnetz
 
 Der `UNIQUE(target_id, target_type, reaction_type, user_id)`-Constraint:
 - **Primäre Durchsetzung**: verhindert doppelte Reaktionen auf DB-Ebene.
-- **Sekundärer Vorteil**: fängt Race Conditions ab, die an der `SELECT`-Prüfung vorbeischlüpfen.
+- **Sekundärer Vorteil**: fängt Race-Conditions ab, die an der `SELECT`-Prüfung vorbeischlüpfen.
 - **Anwendungslogik**: `toggle()` fängt `DatabaseConstraintException` ab und behandelt sie als Entfernung.
 
 Ohne den Constraint würde ein Race zwischen zwei gleichzeitigen `PUT`-Anfragen desselben Benutzers zwei identische Zeilen einfügen. Constraint und Exception-Handler bewahren die Invariante (eine Zeile pro Benutzer pro Reaktionstyp) auch unter Nebenläufigkeit.
 
 ---
 
-## Designentscheidungen
+## Designhinweise
 
 | Entscheidung | Wahl | Begründung |
 |---|---|---|
 | Toggle-Endpunkt | `PUT` | Team-Konvention; beachten, dass ein Toggle nicht idempotent ist |
-| Reaktionsidentität | 4-Spalten-Composite-Key | Keine separate Reaktionstyp-Tabelle erforderlich |
+| Reaktionsidentität | Zusammengesetzter Schlüssel aus 4 Spalten | Keine separate Reaktionstyp-Tabelle erforderlich |
 | `target_type` | Pfadparameter | Ermöglicht einem Endpunkt, mehrere Entitätstypen zu bedienen |
 | `user_id` im Request-Body | Pflichtfeld | Vermeidet Auth-Middleware für dieses FT |
 | `user_id` in der Zusammenfassung | Query-Parameter | Optional — Zusammenfassung ist öffentlich; Pro-Benutzer-Detail ist opt-in |

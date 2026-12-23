@@ -17,7 +17,7 @@ The VULN section systematically assesses every attack surface and records each f
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                          | Description                              |
 |----------|-------------------------------|------------------------------------------|
@@ -218,7 +218,7 @@ validation layer — app-level validation must return 422 before any DB INSERT.
 
 ---
 
-## VULN — Security assessment (FT225)
+## Vulnerability assessment (FT225)
 
 Each finding records the attack vector, observed result, and verdict:
 **BLOCKED** (secure), **EXPOSED** (real vulnerability), **PARTIALLY EXPOSED**,

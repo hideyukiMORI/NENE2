@@ -15,7 +15,7 @@ Für die Paginierung von Listen-Endpunkten stehen zwei Muster zur Verfügung: **
 
 **Faustregel:** OFFSET für Admin-Tabellen mit Seitenzahlen und kleinen Datensätzen verwenden. Cursor für Feeds, Infinite Scroll und jede Tabelle mit mehr als ~10.000 Zeilen.
 
-## OFFSET-Paginierung
+## Offset-Paginierung
 
 ```php
 private function listByOffset(ServerRequestInterface $request): ResponseInterface
@@ -114,7 +114,7 @@ GET /articles/cursor?limit=20&after=22
 → { items: [...2 Artikel], has_more: false, next_cursor: null }
 ```
 
-## Limit begrenzen
+## Begrenzung des Limits
 
 Das Limit immer auf einen sinnvollen Bereich begrenzen, um unbegrenzte Abfragen zu verhindern:
 

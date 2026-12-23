@@ -6,7 +6,7 @@
 
 ---
 
-## このパターンを使うべきとき
+## 使う場面
 
 | このパターンを使う場合 | 代替を検討する場合 |
 |---|---|
@@ -16,7 +16,7 @@
 
 ---
 
-## スキーマ設計
+## スキーマ
 
 ```sql
 CREATE TABLE categories (
@@ -50,7 +50,7 @@ $id = $this->db->insert(
     'INSERT INTO categories (name, parent_id, path, depth, created_at) VALUES (?, ?, ?, ?, ?)',
     [$name, $parentId, '__tmp__', $depth, $now],
 );
-// 2. id がわかったのでパスを修正
+// 2. id が分かったのでパスを修正
 $path = $parentPath . $id . '/';
 $this->db->execute('UPDATE categories SET path = ? WHERE id = ?', [$path, $id]);
 ```
@@ -127,7 +127,7 @@ foreach ($this->subtree($id) as $desc) {
 
 ---
 
-## レスポンス形状
+## レスポンス形式
 
 ### カテゴリオブジェクト
 
@@ -183,8 +183,8 @@ src/Category/
 
 ---
 
-## 参照
+## 関連ハウツー
 
 - [データベース対応エンドポイントを追加する](./add-database-endpoint.md)
 - [ページネーションを追加する](./add-pagination.md)
-- [ソフト削除](./soft-delete.md)
+- [ソフトデリート](./soft-delete.md)

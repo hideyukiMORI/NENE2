@@ -2,7 +2,7 @@
 
 Ce guide montre comment créer des fils de commentaires rattachés à une ressource avec pagination, suppression par l'auteur uniquement et dérogation pour les administrateurs.
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 - Les commentaires appartiennent à une ressource (identifiée par un ID entier).
 - Tout utilisateur authentifié peut poster un commentaire sur n'importe quelle ressource.
@@ -45,7 +45,7 @@ La réponse inclut `total` (nombre de tous les commentaires pour la ressource), 
 }
 ```
 
-## Limitation de la plage
+## Bornage de la limite
 
 Les valeurs de limit/offset invalides sont silencieusement remplacées par les valeurs par défaut, et les valeurs hors plage sont ramenées aux bornes autorisées :
 
@@ -86,7 +86,7 @@ Toutes les requêtes de liste incluent `WHERE resource_id = :rid`, ce qui garant
 | `limit` (query) | Entier 1–100 ; défaut 20 |
 | `offset` (query) | Entier non négatif ; défaut 0 |
 
-## Routes
+## Endpoints
 
 ```
 POST   /resources/{resourceId}/comments  Poster un commentaire (X-User-Id requis)

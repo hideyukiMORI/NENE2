@@ -7,7 +7,7 @@ LIKE 検索による複数フィールド横断検索・関連度スコアリン
 
 ---
 
-## DB スキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE products (
@@ -22,7 +22,7 @@ CREATE TABLE products (
 
 ---
 
-## エンドポイント設計
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -36,7 +36,7 @@ CREATE TABLE products (
 | パラメーター | 必須 | デフォルト | 説明 |
 |---|---|---|---|
 | `q` | ✓ | — | 検索クエリ（2〜100 文字） |
-| `category` | — | — | カテゴリフィルタ |
+| `category` | — | — | カテゴリフィルター |
 | `limit` | — | 10 | 最大 50 |
 | `offset` | — | 0 | ページネーション |
 
@@ -160,7 +160,7 @@ private function handleSearch(ServerRequestInterface $request): ResponseInterfac
 
 ---
 
-## 設計のポイント
+## 設計上の注意
 
 ### LIKE の特殊文字エスケープ
 
@@ -232,7 +232,7 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 | 手法 | 適用 | 特徴 |
 |---|---|---|
 | `LIKE '%query%'`         | SQLite / MySQL / PgSQL | 小〜中規模。インデックスが効かない（前方一致 `LIKE 'q%'` はインデックス有効） |
-| SQLite FTS5 仮想テーブル | SQLite | 高速全文検索。トークナイザ設定・ランキング内蔵 |
+| SQLite FTS5 仮想テーブル | SQLite | 高速全文検索。トークナイザー設定・ランキング内蔵 |
 | MySQL FULLTEXT | MySQL | `MATCH ... AGAINST` で AND/OR/フレーズ検索 |
 | PostgreSQL `tsvector` | PgSQL | GIN インデックス・言語ステミング対応 |
 
@@ -299,4 +299,4 @@ $limit = $this->clamp((int) ($params['limit'] ?? 10), 1, 50);
 
 ## 参照実装
 
-`../NENE2-FT/searchlog/` — FT157 フィールドトライアル（22 テスト）
+`../NENE2-FT/searchlog/` — FT157 Field Trial（22 テスト）

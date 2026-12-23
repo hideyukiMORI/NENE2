@@ -1,6 +1,6 @@
-# スラグ管理 — 衝突解決と履歴付きの一意な URL スラグ
+# スラッグ管理 — 衝突解決と履歴付きの一意な URL スラッグ
 
-タイトルから URL セーフなスラグを生成し、衝突を自動的に解決し、**スラグ履歴テーブル**を保持することで、外部からのリンクを壊さずに古いスラグを正規 URL へリダイレクトします。
+タイトルから URL セーフなスラッグを生成し、衝突を自動的に解決し、**スラッグ履歴テーブル**を保持することで、外部からのリンクを壊さずに古いスラッグを正規 URL へリダイレクトします。
 
 **参照実装:** [hideyukiMORI/NENE2-examples](https://github.com/hideyukiMORI/NENE2-examples) の `FT174 sluglog`
 
@@ -12,17 +12,17 @@
 CREATE TABLE articles (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     title      TEXT    NOT NULL,
-    slug       TEXT    NOT NULL UNIQUE,   -- 現在の正規スラグ
+    slug       TEXT    NOT NULL UNIQUE,   -- 現在の正規スラッグ
     body       TEXT    NOT NULL,
     created_at TEXT    NOT NULL,
     updated_at TEXT    NOT NULL
 );
 
--- リダイレクトサポートのために古いスラグを保持
+-- リダイレクトサポートのために古いスラッグを保持
 CREATE TABLE slug_history (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     article_id  INTEGER NOT NULL,
-    old_slug    TEXT    NOT NULL UNIQUE,  -- リダイレクトソース; UNIQUE が重複を防ぐ
+    old_slug    TEXT    NOT NULL UNIQUE,  -- リダイレクトソース。UNIQUE が重複を防ぐ
     replaced_at TEXT    NOT NULL,
     FOREIGN KEY (article_id) REFERENCES articles(id)
 );
@@ -30,7 +30,7 @@ CREATE TABLE slug_history (
 
 ---
 
-## スラグ生成
+## スラッグ生成
 
 ```php
 final class SlugHelper
@@ -44,7 +44,7 @@ final class SlugHelper
     }
 
     /**
-     * @param callable(string): bool $exists  スラグが使用済みの場合に true を返す。
+     * @param callable(string): bool $exists  スラッグが使用済みの場合に true を返す。
      */
     public static function makeUnique(string $base, callable $exists): string
     {
@@ -62,7 +62,7 @@ final class SlugHelper
 
 ### 一意性チェック — 両方のテーブルを含める
 
-スラグが「使用済み」かどうかを確認する際は、`articles.slug` と `slug_history.old_slug` の**両方**を確認してください。そうしないと、リダイレクト元としてまだ使用中のスラグを、新しい記事が取得できてしまいます:
+スラッグが「使用済み」かどうかを確認する際は、`articles.slug` と `slug_history.old_slug` の**両方**を確認してください。そうしないと、リダイレクト元としてまだ使用中のスラッグを、新しい記事が取得できてしまいます:
 
 ```php
 private function slugExists(string $slug): bool
@@ -74,18 +74,18 @@ private function slugExists(string $slug): bool
 
 ---
 
-## リダイレクトヒント付きのスラグ検索
+## リダイレクトヒント付きのスラッグ検索
 
 ```php
 public function findBySlugWithRedirect(string $slug): ?array
 {
-    // 1. 現在のスラグ列を確認 (200 OK)
+    // 1. 現在のスラッグ列を確認 (200 OK)
     $article = $this->findBySlug($slug);
     if ($article !== null) {
         return ['found' => $article, 'redirect' => false];
     }
 
-    // 2. スラグ履歴を確認 (301 リダイレクトヒント)
+    // 2. スラッグ履歴を確認 (301 リダイレクトヒント)
     $row = $this->db->fetchOne(
         'SELECT article_id FROM slug_history WHERE old_slug = ?', [$slug],
     );
@@ -111,13 +111,13 @@ public function findBySlugWithRedirect(string $slug): ?array
 
 ---
 
-## スラグ更新 — 履歴を記録する
+## スラッグ更新 — 履歴を記録する
 
-記事の名前が変更されたとき、古いスラグを `slug_history` に移動します:
+記事の名前が変更されたとき、古いスラッグを `slug_history` に移動します:
 
 ```php
 if ($newSlug !== $article->slug) {
-    // まだ履歴にない場合のみ挿入（べき等）
+    // まだ履歴にない場合のみ挿入（冪等）
     $alreadyIn = $this->db->fetchOne(
         'SELECT id FROM slug_history WHERE old_slug = ?', [$article->slug],
     );
@@ -132,7 +132,7 @@ if ($newSlug !== $article->slug) {
 
 ### 更新時の衝突処理
 
-更新された記事の新しいスラグを計算する際、記事自身の**現在の**スラグを「存在」チェックから除外してください — そうしないと不必要に `-2` にインクリメントされます:
+更新された記事の新しいスラッグを計算する際、記事自身の**現在の**スラッグを「存在」チェックから除外してください — そうしないと不必要に `-2` にインクリメントされます:
 
 ```php
 $newSlug = SlugHelper::makeUnique(
@@ -147,11 +147,11 @@ $newSlug = SlugHelper::makeUnique(
 
 | メソッド | パス | 説明 |
 |---|---|---|
-| `POST` | `/articles` | 記事を作成する — スラグはタイトルから自動導出 |
+| `POST` | `/articles` | 記事を作成する — スラッグはタイトルから自動導出 |
 | `GET` | `/articles/{id}` | 数値 ID で取得する |
-| `GET` | `/articles/by-slug/{slug}` | スラグで取得する（現在のスラグは 200 / 過去のスラグは 301 / 該当なしは 404） |
-| `PUT` | `/articles/{id}` | タイトル/ボディ/スラグを更新する; 古いスラグ → 履歴 |
-| `GET` | `/articles/{id}/slug-history` | 過去のスラグを一覧表示する |
+| `GET` | `/articles/by-slug/{slug}` | スラッグで取得する（現在のスラッグは 200 / 過去のスラッグは 301 / 該当なしは 404） |
+| `PUT` | `/articles/{id}` | タイトル/ボディ/スラッグを更新する。古いスラッグ → 履歴 |
+| `GET` | `/articles/{id}/slug-history` | 過去のスラッグを一覧表示する |
 
 ---
 
@@ -162,13 +162,13 @@ $newSlug = SlugHelper::makeUnique(
 | 最初の "Hello World" | `hello-world` |
 | 2 番目の "Hello World" | `hello-world-2` |
 | 3 番目の "Hello World" | `hello-world-3` |
-| 記事を `hello` からすでに使用済みのスラグに改名 | `taken-slug-2` |
-| 同じタイトル、スラグに変更なし | 履歴エントリなし、スラグ変更なし |
-| リクエストされたスラグが履歴エントリに一致 | 301 リダイレクトレスポンス       |
+| 記事を `hello` からすでに使用済みのスラッグに改名 | `taken-slug-2` |
+| 同じタイトル、スラッグに変更なし | 履歴エントリなし、スラッグ変更なし |
+| リクエストされたスラッグが履歴エントリに一致 | 301 リダイレクトレスポンス       |
 
 ---
 
-## ドメインレイヤー構造
+## ドメイン層の構造
 
 ```
 src/Article/
@@ -180,8 +180,8 @@ src/Article/
 
 ---
 
-## 参照先
+## 関連ハウツー
 
-- [ソフトデリート](./soft-delete.md) — スラグ履歴とソフトデリートレコードの組み合わせ
-- [コンテンツバージョニング](./content-versioning.md) — スラグ履歴と併用するバージョン履歴
-- [コンテンツドラフトライフサイクル](./content-draft-lifecycle.md) — ドラフトの各ステートにおけるスラグの動作
+- [ソフトデリート](./soft-delete.md) — スラッグ履歴とソフトデリートレコードの組み合わせ
+- [コンテンツバージョニング](./content-versioning.md) — スラッグ履歴と併用するバージョン履歴
+- [コンテンツ下書きライフサイクル](./content-draft-lifecycle.md) — 下書きの各状態におけるスラッグの動作

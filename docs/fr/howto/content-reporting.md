@@ -1,6 +1,6 @@
 # How-to : Système de signalement de contenu
 
-> **Référence FT** : FT289 (`NENE2-FT/reportlog`) — Signalement de contenu : raisons en liste d'autorisation (enum ReportReason), UNIQUE(reporter_id, article_id) avec idempotence 200 sur doublon, machine à états pending→resolved/dismissed, liste/resolve/dismiss réservés aux modérateurs, contraintes CHECK au niveau DB, 32 tests / 58 assertions PASS.
+> **Référence FT** : FT289 (`NENE2-FT/reportlog`) — Signalement de contenu : raisons en liste blanche (enum ReportReason), UNIQUE(reporter_id, article_id) avec idempotence 200 sur doublon, machine à états pending→resolved/dismissed, liste/resolve/dismiss réservés aux modérateurs, contraintes CHECK au niveau DB, 32 tests / 58 assertions PASS.
 
 Ce guide montre comment construire un système de signalement de contenu où les utilisateurs signalent du contenu et les modérateurs examinent et résolvent les signalements.
 
@@ -59,7 +59,7 @@ enum ReportReason: string
 }
 ```
 
-`ReportReason::tryFrom($reasonStr)` rejette les valeurs inconnues. Le gestionnaire retourne les raisons valides dans la réponse d'erreur :
+`ReportReason::tryFrom($reasonStr)` rejette les valeurs inconnues. Le handler retourne les raisons valides dans la réponse d'erreur :
 
 ```php
 $reason = ReportReason::tryFrom($reasonStr);
@@ -86,7 +86,7 @@ return $this->responseFactory->create($this->formatReport(...), 201);
 
 `UNIQUE(reporter_id, article_id)` est le filet de sécurité au niveau DB. L'application vérifie d'abord pour retourner une réponse conviviale, mais la contrainte UNIQUE est le vrai garde-fou.
 
-## Cycle de vie du statut
+## Machine à états
 
 ```
 pending ──→ resolved (action du modérateur)
@@ -136,7 +136,7 @@ Les signalants peuvent voir leurs propres signalements pour suivre leur statut. 
 $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $note);
 ```
 
-`resolved_by` (ID du modérateur), `resolved_at` (horodatage) et `resolution_note` (optionnel) créent une piste d'audit pour chaque action de modération.
+`resolved_by` (ID du modérateur), `resolved_at` (horodatage) et `resolution_note` (facultatif) créent une piste d'audit pour chaque action de modération.
 
 ---
 
@@ -144,7 +144,7 @@ $this->repository->updateReportStatus($id, $newStatus, $actorId, date('c'), $not
 
 | Anti-pattern | Risque |
 |---|---|
-| Accepter des chaînes de raison libres | Fautes de frappe, injection, catégories infinies ; utiliser une liste d'autorisation basée sur l'enum |
+| Accepter des chaînes de raison libres | Fautes de frappe, injection, catégories infinies ; utiliser une liste blanche basée sur l'enum |
 | Pas de `UNIQUE(reporter_id, article_id)` | Le même utilisateur soumet des dizaines de signalements pour le même article ; file d'attente gonflée |
 | Retourner 409 sur un signalement en doublon | Rompt l'idempotence qui sécurise les nouvelles tentatives ; un doublon doit retourner 200 avec le signalement existant, pas une erreur |
 | Autoriser la transition depuis resolved/dismissed | Signalement résolu rouvert ; la piste d'audit devient peu fiable |

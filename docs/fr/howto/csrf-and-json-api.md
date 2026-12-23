@@ -1,4 +1,4 @@
-# CSRF et APIs JSON
+# CSRF et API JSON
 
 ## CORS ≠ Protection CSRF
 
@@ -8,10 +8,10 @@ C'est l'une des idées fausses les plus courantes en matière de sécurité dans
 
 **CSRF** (Cross-Site Request Forgery) est une attaque où une page malveillante amène le navigateur de la victime à envoyer à un site de confiance une requête modifiant l'état — en utilisant les cookies de session de la victime.
 
-Le `CorsMiddleware` de NENE2 gère CORS. Il ne **bloque pas** les requêtes provenant d'origines inconnues. Une requête avec `Origin: https://evil.example.com` passe et atteint votre gestionnaire sans modification — c'est le comportement attendu. CORS est une protection du navigateur qui limite ce que *JavaScript peut lire*, pas ce que *le serveur accepte*.
+Le `CorsMiddleware` de NENE2 gère CORS. Il ne **bloque pas** les requêtes provenant d'origines inconnues. Une requête avec `Origin: https://evil.example.com` passe et atteint votre handler sans modification — c'est le comportement attendu. CORS est une protection du navigateur qui limite ce que *JavaScript peut lire*, pas ce que *le serveur accepte*.
 
 ```
-# Ces requêtes atteignent toutes votre gestionnaire — CorsMiddleware ne les BLOQUE PAS
+# Ces requêtes atteignent toutes votre handler — CorsMiddleware ne les BLOQUE PAS
 curl -X POST https://api.example.com/orders \
   -H "Origin: https://evil.example.com" \
   -H "Content-Type: application/json" \
@@ -23,7 +23,7 @@ curl -X POST https://api.example.com/orders \
 # (pas d'en-tête Origin — ex. appels serveur-à-serveur)
 ```
 
-## Pourquoi les APIs JSON sont plus résistantes au CSRF que les APIs basées sur des formulaires
+## Pourquoi les API JSON sont plus résistantes au CSRF que les API basées sur des formulaires
 
 Les exploits CSRF classiques utilisent des formulaires HTML (`<form method="POST">`). Les navigateurs envoient les soumissions de formulaires avec `Content-Type: application/x-www-form-urlencoded` ou `multipart/form-data` — le navigateur inclut automatiquement les cookies de session.
 
@@ -57,7 +57,7 @@ Set-Cookie: session=...; SameSite=Strict; Secure; HttpOnly
 
 ### Option 2 : Middleware de validation de l'en-tête Origin
 
-Rejeter les requêtes dont l'`Origin` ne correspond pas à votre liste d'autorisation :
+Rejeter les requêtes dont l'`Origin` ne correspond pas à votre liste blanche :
 
 ```php
 final class OriginEnforcementMiddleware implements MiddlewareInterface
@@ -84,7 +84,7 @@ final class OriginEnforcementMiddleware implements MiddlewareInterface
 }
 ```
 
-L'enregistrer après CORS dans la pile de middleware (voir la section de `CLAUDE.md` sur l'ordre des middlewares).
+L'enregistrer après CORS dans la pile de middlewares (voir la section de `CLAUDE.md` sur l'ordre des middlewares).
 
 ### Option 3 : Token CSRF
 
@@ -97,6 +97,6 @@ Générer un token par session, le stocker côté serveur, l'inclure dans les fo
 | Bearer JWT dans l'en-tête `Authorization` | Aucun — l'en-tête n'est pas envoyé automatiquement | Aucune action nécessaire |
 | Session par cookie, SameSite=Strict | Très faible | Garder `SameSite=Strict` |
 | Session par cookie, sans SameSite | Élevé | Ajouter `SameSite` ou validation d'Origin |
-| Clé API dans un en-tête personnalisé | Aucun — les en-têtes personnalisés ne sont pas envoyés automatiquement | Aucune action nécessaire |
+| Clé d'API dans un en-tête personnalisé | Aucun — les en-têtes personnalisés ne sont pas envoyés automatiquement | Aucune action nécessaire |
 
 La voie la plus simple : utiliser l'authentification Bearer JWT intégrée de NENE2 et éviter les sessions basées sur des cookies pour les endpoints API.

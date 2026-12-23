@@ -17,7 +17,7 @@ CREATE TABLE idempotency_keys (
 );
 ```
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|

@@ -1,6 +1,6 @@
 # 操作指南：购物车 API
 
-> **FT 参考**：FT269（`NENE2-FT/cartlog`）— 购物车：每个用户的购物车以 UNIQUE (user_id, product_id) 约束、upsert 添加商品（数量累加）、数量=0 自动删除语义、整数价格/小计、X-User-Id 请求头标识
+> **FT 参考**：FT269（`NENE2-FT/cartlog`）——购物车：每个用户的购物车以 UNIQUE (user_id, product_id) 约束、upsert 添加商品（数量累加）、数量=0 自动删除语义、整数价格/小计、X-User-Id 请求头标识
 >
 > 同样在 FT155（`NENE2-FT/cartlog` 前身）中验证——相同的购物车模式，SQLite，PHP 8.4。
 
@@ -8,9 +8,9 @@
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `GET` | `/cart` | 列出购物车内容（含小计和总计） |
 | `POST` | `/cart/items` | 添加商品（已在购物车中则数量累加） |
@@ -51,9 +51,9 @@ CREATE TABLE cart_items (
 ```
 
 关键设计选择：
-- `UNIQUE (user_id, product_id)` — 每个（用户，商品）对一行。重复添加同一商品会累加数量，而不是插入重复行。
-- `price INTEGER` — 以最小货币单位存储（例如：分）。货币金额永远不用 `FLOAT`。
-- `quantity INTEGER CHECK (quantity > 0)` — 零数量的行会被删除，不会存储。
+- `UNIQUE (user_id, product_id)`——每个（用户，商品）对一行。重复添加同一商品会累加数量，而不是插入重复行。
+- `price INTEGER`——以最小货币单位存储（例如：分）。货币金额永远不用 `FLOAT`。
+- `quantity INTEGER CHECK (quantity > 0)`——零数量的行会被删除，不会存储。
 - 没有 `cart_items.price` 列——价格在查询时从 `products.price` 通过 JOIN 读取，不存储在购物车中。如果商品价格变更，购物车会反映新价格。
 
 ---
@@ -86,7 +86,7 @@ public function addItem(int $userId, int $productId, int $quantity, string $now)
 }
 ```
 
-先 SELECT 再 INSERT/UPDATE 的模式避免了 `INSERT OR REPLACE`（会改变 `id` 和 `added_at`），也避免了 `ON CONFLICT DO UPDATE`（跨 DB 引擎兼容性差）。`UNIQUE (user_id, product_id)` 约束仍可防止竞争条件导致的重复 INSERT。
+先 SELECT 再 INSERT/UPDATE 的模式避免了 `INSERT OR REPLACE`（会改变 `id` 和 `added_at`），也避免了 `ON CONFLICT DO UPDATE`（跨 DB 引擎兼容性差）。`UNIQUE (user_id, product_id)` 约束仍可防止竞态条件导致的重复 INSERT。
 
 响应状态：商品为新增时返回 `201 Created`；在已有商品上累加数量时返回 `200 OK`。
 
@@ -146,7 +146,7 @@ return $this->json->create([
 ]);
 ```
 
-`price` 和 `subtotal` 均为整数。API 调用方在显示时除以 100（例如：`1999` → `$19.99`）。
+`price` 和 `subtotal` 均为整数。API 调用者在显示时除以 100（例如：`1999` → `$19.99`）。
 
 ---
 
@@ -173,7 +173,7 @@ if ($this->repo->findUserById($userId) === null) {
 }
 ```
 
-**生产注意事项**：将 `X-User-Id` 替换为经过验证的 JWT 或 session 令牌。该请求头极易伪造——任何调用者都可以声明任意 `user_id`。仅在受信任的内部服务间通信场景下使用 `X-User-Id`，永远不用于公开 API。
+**生产注意事项**：将 `X-User-Id` 替换为经过验证的 JWT 或会话令牌。该请求头极易伪造——任何调用者都可以声明任意 `user_id`。仅在受信任的内部服务间通信场景下使用 `X-User-Id`，永远不用于公开 API。
 
 ---
 
@@ -211,7 +211,7 @@ private function parseAddBody(array $body): array
 
 ---
 
-## 示例响应
+## 响应示例
 
 **GET /cart**：
 ```json
@@ -300,13 +300,13 @@ $this->assertSame(0, $this->json($res)['count']);
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|
 | 添加时在 `cart_items` 中存储 `price` | 商品价格变化时产生陈旧价格；引发退款/多收纠纷 |
 | 使用 `FLOAT` 存储价格 | 财务总计中的浮点舍入误差 |
-| 在公开 API 中使用 `X-User-Id` | 极易伪造；改用 JWT/session |
+| 在公开 API 中使用 `X-User-Id` | 极易伪造；改用 JWT/会话 |
 | 允许 `quantity: 0` 存储数量为零的行 | 违反 `CHECK (quantity > 0)`；语义混乱 |
 | 使用 `INSERT OR REPLACE` 进行 upsert | 重置 `id` 和 `added_at`；破坏按添加顺序的排序 |
-| 无 `UNIQUE (user_id, product_id)` 约束 | 竞争条件导致重复购物车行 |
+| 无 `UNIQUE (user_id, product_id)` 约束 | 竞态条件导致重复购物车行 |

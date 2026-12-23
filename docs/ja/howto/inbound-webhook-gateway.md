@@ -102,14 +102,14 @@ POST /sources/1/receive  {"event_type": "x"}  → 422
 
 ## 重複イベントの冪等性
 
-プロバイダーによる再試行はよくあることです。`event_id` による重複排除で二重処理を防ぎます:
+プロバイダーによるリトライはよくあることです。`event_id` による重複排除で二重処理を防ぎます:
 
 ```php
 // 最初の配信
 POST /sources/1/receive  {"event_id": "evt-dup", "event_type": "order.created"}
 → 201  {"status": "processed", "id": 5}
 
-// 再試行（同じ event_id）
+// リトライ（同じ event_id）
 POST /sources/1/receive  {"event_id": "evt-dup", "event_type": "order.created"}
 → 200  {"status": "already_processed", "id": 5}
 ```
@@ -137,6 +137,6 @@ GET /events/9999
 |---|---|
 | ソースレスポンスで `secret` を返す | API レスポンスを読めるすべてのクライアントに署名キーが漏洩する |
 | 署名に `hash_equals()` ではなく `===` を使う | タイミング攻撃によって HMAC が 1 バイトずつ突き止められる |
-| `event_id` 重複排除なし | プロバイダーの再試行が二重処理を引き起こす（二重請求、重複メール） |
-| JSON を解析した後に署名を検証する | 未認証の入力が JSON パーサーに到達する。必ず先に生バイトを検証すること |
+| `event_id` 重複排除なし | プロバイダーのリトライが二重処理を引き起こす（二重請求、重複メール） |
+| JSON をパースした後に署名を検証する | 未認証の入力が JSON パーサーに到達する。必ず先に生バイトを検証すること |
 | すべてのソースに単一のグローバルシークレット | 1 つの連携先が侵害されると、すべてが危険にさらされる                                           |

@@ -1,13 +1,13 @@
 # Gestion de liste d'attente
 
 Guide d'implémentation d'une liste d'attente basée sur la position.
-Couvre le calcul dynamique de position, la machine d'états, la prévention IDOR et les endpoints d'administration.
+Couvre le calcul dynamique de position, la machine à états, la prévention IDOR et les endpoints d'administration.
 
 ## Vue d'ensemble
 
-- Les utilisateurs rejoignent la liste d'attente (avec une note optionnelle)
+- Les utilisateurs rejoignent la liste d'attente (avec une note facultative)
 - **Calcul de position dynamique** : la position n'est pas stockée en DB, elle est calculée à la demande avec `COUNT(*)`
-- Machine d'états : `waiting` → `approved` / `declined` (à sens unique, non annulable)
+- Machine à états : `waiting` → `approved` / `declined` (à sens unique, non annulable)
 - Seuls les utilisateurs en attente peuvent quitter la liste (ce n'est plus possible une fois `approved`/`declined`)
 - Les administrateurs peuvent lister, approuver et refuser toutes les entrées (`X-Admin-Key`)
 - `user_id` n'est pas inclus dans les réponses destinées aux utilisateurs (prévention IDOR)
@@ -23,7 +23,7 @@ Couvre le calcul dynamique de position, la machine d'états, la prévention IDOR
 | `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | Approuver une entrée |
 | `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | Refuser une entrée |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE IF NOT EXISTS waitlist_entries (
@@ -70,7 +70,7 @@ public function positionOf(WaitlistEntry $entry): ?int
 }
 ```
 
-## Machine d'états
+## Machine à états
 
 ```
 waiting ──→ approved
@@ -144,7 +144,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-## Ordre des routes
+## Ordre d'enregistrement des routes
 
 Enregistrer `GET /waitlist/me` avant `GET /waitlist`.
 Si cette route est enregistrée après, `me` risque d'être capturé comme `{id}` :
@@ -177,7 +177,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## Points de sécurité
+## Notes de sécurité
 
 | Menace | Contre-mesure |
 |--------|---------------|
@@ -188,7 +188,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | Transition d'état non autorisée | `isTerminal()` interdit les changements après l'état terminal |
 | Injection SQL | Instructions préparées PDO |
 
-## Exemples de réponses
+## Exemples de réponse
 
 ```json
 // POST /waitlist (201)
@@ -217,5 +217,5 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 - [Gestion des annonces système](system-announcement-management.md) — pattern d'authentification par clé admin (même usage de `hash_equals()`)
 - [Gestion du consentement de confidentialité](privacy-consent-management.md) — UPSERT et opérations idempotentes
-- [Suppression douce](soft-delete.md) — pattern de flag de suppression (le départ est une suppression physique)
+- [Suppression logique](soft-delete.md) — pattern de flag de suppression (le départ est une suppression physique)
 - [Prévention de double réservation](prevent-double-booking.md) — prévention des conflits par contrainte UNIQUE

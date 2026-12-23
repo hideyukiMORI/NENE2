@@ -1,8 +1,8 @@
-# How-to : API de métadonnées de téléversement de fichiers (VULN-A~L)
+# How-to : API de métadonnées de téléversement de fichiers (VULN-A à VULN-L)
 
 Ce guide montre comment gérer de façon sécurisée les métadonnées de téléversement de fichiers, en couvrant une sélection de points de la liste de contrôle VULN-A à VULN-L.
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 Les fichiers ne sont pas stockés par cette API — seules leurs métadonnées (nom de fichier, type MIME, taille) sont enregistrées. Le transfert réel du fichier est géré séparément (ex. envoi direct vers S3). C'est un pattern courant pour suivre l'historique des téléversements et appliquer des contraintes.
 
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS uploads (
 
 Toutes les requêtes sont des requêtes préparées PDO. Les noms de fichier et types MIME soumis par les utilisateurs ne sont jamais interpolés dans des chaînes SQL.
 
-## VULN-B : Affectation de masse + Liste blanche MIME
+## VULN-B : Mass assignment + Liste blanche MIME
 
 Seule une liste blanche explicite de types MIME est acceptée :
 
@@ -47,7 +47,7 @@ if (!$isAdmin && (int) $upload['user_id'] !== $uid) {
 }
 ```
 
-## VULN-D : Admin fermé par défaut
+## VULN-D : Admin fail-closed
 
 ```php
 private function isAdmin(ServerRequestInterface $req): bool
@@ -73,7 +73,7 @@ Cela empêche des noms de fichier comme `../etc/passwd`, `C:\Windows\cmd.exe`, o
 
 ## VULN-G : ReDoS
 
-Les IDs dans les paramètres de chemin sont validés avec `ctype_digit()`, jamais avec une regex.
+Les ID dans les paramètres de chemin sont validés avec `ctype_digit()`, jamais avec une regex.
 
 ## VULN-I : Valeurs négatives / zéro
 
@@ -91,7 +91,7 @@ Les tailles zéro et négatives sont rejetées.
 - `size_bytes` doit satisfaire `is_int()` — la chaîne `"1024"` et le flottant `100.5` sont rejetés.
 - `is_public` doit satisfaire `is_bool()` — la chaîne `"true"` et l'entier `1` sont rejetés.
 
-## Résumé de validation
+## Règles de validation
 
 | Champ | Règle |
 |---|---|
@@ -101,7 +101,7 @@ Les tailles zéro et négatives sont rejetées.
 | `size_bytes` | Entier 1–104 857 600 (100 MiB) |
 | `is_public` | Booléen uniquement |
 
-## Routes
+## Endpoints
 
 ```
 POST   /uploads              Enregistrer les métadonnées de téléversement (X-User-Id requis)

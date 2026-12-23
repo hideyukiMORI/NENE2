@@ -5,7 +5,7 @@
 ## コアコンポーネント
 
 - **エンドポイントレジストリ**: サブスクライバーごとに URL、イベントフィルター、ハッシュ化されたシークレットを保存する。
-- **配信キュー**: (エンドポイント, イベント) ペアごとに 1 レコードを持ち、試行回数とステータスを追跡する。
+- **配信キュー**:（エンドポイント、イベント）ペアごとに 1 レコードを持ち、試行回数とステータスを追跡する。
 - **署名コンポーネント**: 受信者が検証できる HMAC-SHA256 署名を生成する。
 - **URL バリデーター**: エンドポイントを保存する前に SSRF ターゲットをブロックする。
 
@@ -16,7 +16,7 @@ CREATE TABLE webhook_endpoints (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     url         TEXT    NOT NULL,
     event_type  TEXT    NOT NULL,
-    secret_hash TEXT    NOT NULL,       -- 生のシークレットの SHA-256; 生のシークレットは保存しない
+    secret_hash TEXT    NOT NULL,       -- 生のシークレットの SHA-256。生のシークレットは保存しない
     max_retries INTEGER NOT NULL DEFAULT 3,
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL
@@ -39,7 +39,7 @@ CREATE TABLE webhook_deliveries (
 
 シークレットの SHA-256 ハッシュのみが保存されます。生のシークレットは永続化されません — DB が侵害されても、ハッシュを逆算して署名を偽造することはできません（ランダムな 32 バイトシークレットの SHA-256 ハッシュを逆算することは事実上不可能です）。
 
-## 署名フォーマット
+## 署名形式
 
 ```
 X-Webhook-Signature: sha256={hex}

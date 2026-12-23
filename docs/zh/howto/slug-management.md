@@ -62,7 +62,7 @@ final class SlugHelper
 
 ### 唯一性检查——两个表都要检查
 
-检查 slug 是否"已被占用"时，需要同时检查 `articles.slug` 和 `slug_history.old_slug`。否则新文章可能占用一个仍在用作重定向来源的 slug：
+检查 slug 是否“已被占用”时，需要同时检查 `articles.slug` 和 `slug_history.old_slug`。否则新文章可能占用一个仍在用作重定向来源的 slug：
 
 ```php
 private function slugExists(string $slug): bool
@@ -132,7 +132,7 @@ if ($newSlug !== $article->slug) {
 
 ### 更新时的冲突处理
 
-为已更新文章计算新 slug 时，从"存在性"检查中排除文章自身的**当前** slug——否则会不必要地递增到 `-2`：
+为已更新文章计算新 slug 时，从“存在性”检查中排除文章自身的**当前** slug——否则会不必要地递增到 `-2`：
 
 ```php
 $newSlug = SlugHelper::makeUnique(
@@ -145,7 +145,7 @@ $newSlug = SlugHelper::makeUnique(
 
 ## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |---|---|---|
 | `POST` | `/articles` | 创建文章——slug 自动从标题派生 |
 | `GET` | `/articles/{id}` | 按数字 ID 获取 |
@@ -180,8 +180,8 @@ src/Article/
 
 ---
 
-## 参见
+## 相关操作指南
 
-- [软删除](./soft-delete.md) — 将 slug 历史与软删除记录结合
-- [内容版本控制](./content-versioning.md) — 版本历史与 slug 历史并存
-- [内容草稿生命周期](./content-draft-lifecycle.md) — 草稿状态下的 slug 行为
+- [软删除](./soft-delete.md)——将 slug 历史与软删除记录结合
+- [内容版本控制](./content-versioning.md)——版本历史与 slug 历史并存
+- [内容草稿生命周期](./content-draft-lifecycle.md)——草稿状态下的 slug 行为

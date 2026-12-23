@@ -1,6 +1,6 @@
 # 操作指南：支出追踪 API
 
-> **FT 参考**：FT311（`NENE2-FT/expenselog`）——支出追踪：YYYY-MM-DD 日期格式校验，类别为开放字符串（无枚举），按类别月度汇总聚合，带 limit/offset 的偏移分页，PATCH 部分更新（仅更新提供的字段），日期范围过滤，静态路由 `/summary` 注册在动态 `/{id}` 之前，34 个测试 / 67 个断言 PASS。
+> **FT 参考**：FT311（`NENE2-FT/expenselog`）——支出追踪：YYYY-MM-DD 日期格式校验，类别为开放字符串（无枚举），按类别月度汇总聚合，带 limit/offset 的偏移量分页，PATCH 部分更新（仅更新提供的字段），日期范围过滤，静态路由 `/summary` 注册在动态 `/{id}` 之前，34 个测试 / 67 个断言 PASS。
 
 本指南展示如何构建支持日期过滤、类别聚合、分页和部分更新的支出追踪 API。
 
@@ -104,7 +104,7 @@ $category = array_key_exists('category', $body) ? $body['category'] : null;
 $note     = array_key_exists('note', $body)     ? $body['note']     : null;
 ```
 
-`array_key_exists()` 能区分"字段未提供"和"字段值为 null"；上面的代码把两种情况都映射为 `null`，因此如果字段可以用 `null` 清空，请保留它的结果。只有提供的字段才会被校验和更新。
+`array_key_exists()` 能区分“字段未提供”和“字段值为 null”；上面的代码把两种情况都映射为 `null`，因此如果字段可以用 `null` 清空，请保留它的结果。只有提供的字段才会被校验和更新。
 
 ## 日期范围过滤
 
@@ -117,7 +117,7 @@ $category = QueryStringParser::string($request, 'category');
 $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 ```
 
-所有过滤参数均为可选。null 表示"该维度不过滤"。
+所有过滤参数均为可选。null 表示“该维度不过滤”。
 
 ---
 

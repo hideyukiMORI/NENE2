@@ -1,13 +1,13 @@
-# How-to: Sitzungs- und Token-Management-API (ATK-01 bis 12)
+# How-to: Session- und Token-Management-API (ATK-01 bis ATK-12)
 
-Diese Anleitung demonstriert eine sichere Sitzungstoken-API, die alle 12 Cracker-Mindset-Angriffsvektoren (ATK-01 bis ATK-12) abdeckt.
+Diese Anleitung demonstriert eine sichere Session-Token-API, die alle 12 Cracker-Mindset-Angriffsvektoren (ATK-01 bis ATK-12) abdeckt.
 
-## Musterübersicht
+## Übersicht
 
 - `POST /sessions` — Neues opakes Token für einen Benutzer ausstellen (`X-User-Id` erforderlich).
 - `GET /sessions/{token}` — Token validieren (404, wenn widerrufen oder abgelaufen).
 - `DELETE /sessions/{token}` — Token widerrufen (Eigentümer oder Admin).
-- `GET /users/{userId}/sessions` — Aktive Sitzungen auflisten (Eigentümer oder Admin).
+- `GET /users/{userId}/sessions` — Aktive Sessions auflisten (Eigentümer oder Admin).
 
 Tokens sind `bin2hex(random_bytes(32))` — 64 Hex-Zeichen in Kleinschreibung.
 
@@ -63,7 +63,7 @@ $stmt = $this->pdo->prepare('SELECT * FROM sessions WHERE token = :token');
 $stmt->execute([':token' => $token]);
 ```
 
-## ATK-02 bis 04: Token-Format-Angriffe
+## ATK-02 bis ATK-04: Token-Format-Angriffe
 
 Alle werden durch den Regex `/\A[0-9a-f]{64}\z/` abgelehnt:
 - Leerer String (Länge 0 ≠ 64)
@@ -79,7 +79,7 @@ if ($raw === '' || !ctype_digit($raw) || strlen($raw) > 18) {
 }
 ```
 
-Eine 19-stellige Ganzzahl überschreitet das 18-Zeichen-Limit und wird vor einem `(int)`-Cast abgelehnt.
+Ein 19-stelliger Integer überschreitet das 18-Zeichen-Limit und wird vor einem `(int)`-Cast abgelehnt.
 
 ## ATK-06: Negative Benutzer-ID / Benutzer-ID 0
 
@@ -90,7 +90,7 @@ return $id > 0 ? $id : null;
 
 `0` und negative Werte geben `null` zurück, was 400 auslöst.
 
-## ATK-07: Admin-Key Fail-Closed
+## ATK-07: Admin-Schlüssel Fail-closed
 
 Ein leerer `adminKey` gewährt niemals Admin-Zugang:
 
@@ -104,7 +104,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-`hash_equals()` verhindert Timing-Angriffe beim Vergleich des Keys.
+`hash_equals()` verhindert Timing-Angriffe beim Vergleich des Schlüssels.
 
 ## ATK-08: Auth-Bypass via X-User-Id: 0
 
@@ -148,10 +148,10 @@ Jedes Token, das nicht aus genau 64 Hex-Zeichen in Kleinschreibung besteht, wird
 
 ## IDOR: Eigentümer vs. Admin
 
-- Nicht-Eigentümer, die die Sitzungen eines anderen Benutzers widerrufen oder auflisten, erhalten 404 (nicht 403).
-- Admins verwenden den `X-Admin-Key`-Header; fail-closed, wenn kein Key konfiguriert ist.
+- Nicht-Eigentümer, die die Sessions eines anderen Benutzers widerrufen oder auflisten, erhalten 404 (nicht 403).
+- Admins verwenden den `X-Admin-Key`-Header; fail-closed, wenn kein Schlüssel konfiguriert ist.
 
-## Siehe auch
+## Verwandte Themen
 
 - FT208-Quelle: `../NENE2-FT/sessionlog/`
 - Verwandt: `docs/howto/rate-limiting.md` (FT200, ATK)

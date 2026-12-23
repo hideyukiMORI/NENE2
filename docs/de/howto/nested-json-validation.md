@@ -100,7 +100,7 @@ POST /orders
 | Feld | Regel |
 |------|-------|
 | `customer` | Pflichtfeld, nicht leer, max. 200 Bytes (`strlen()`) |
-| `items` | Pflichtfeld, nicht-leeres Array |
+| `items` | Pflichtfeld, nicht leeres Array |
 | `items[].product_id` | Integer, ≥ 1 |
 | `items[].quantity` | Integer, ≥ 1 |
 | `items[].unit_price` | Zahl (int oder float), > 0 |
@@ -161,13 +161,13 @@ final class OrderValidator
 | `required` | Feld fehlt oder ist leer |
 | `max-length` | Überschreitet maximale Länge |
 | `min-value` | Unterhalb des Minimalwerts (int/float) |
-| `invalid-type` | Falscher Typ (z.B. String, wo int erwartet wird) |
+| `invalid-type` | Falscher Typ (z. B. String, wo int erwartet wird) |
 
 ---
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Nur ersten Fehler zurückgeben | Client muss N-mal einreichen, einen Fehler erhalten, korrigieren und erneut einreichen — sehr schlechte UX für Batch-Formulare |
 | Flacher Fehlerpfad `"product_id"` für verschachtelte Artikel | Client kann nicht identifizieren, welcher Artikel (Index 0, 1, ...) fehlgeschlagen ist |

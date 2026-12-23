@@ -110,7 +110,7 @@ private function formatCollection(array $collection, array $items): array
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

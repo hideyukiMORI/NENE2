@@ -108,7 +108,7 @@ private function createPayment(ServerRequestInterface $request): ResponseInterfa
 
 ## Key Rules
 
-| Scenario | Behaviour |
+| Scenario | Behavior |
 |----------|-----------|
 | No key sent | New payment created on each call |
 | Key, first call | Payment created; record stored |
@@ -175,7 +175,7 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 ### ATK-06 — Storing Malicious JSON in Body Field 🚫 BLOCKED
 
 **Attack**: Attacker injects control characters or oversized JSON in the payment body so that the stored `body` field is corrupted on replay.
-**Result**: BLOCKED — Response body is serialised via `json_encode` before storage. On replay it is decoded with `JSON_THROW_ON_ERROR`. Malformed stored JSON would throw an exception instead of silently corrupting the response.
+**Result**: BLOCKED — Response body is serialized via `json_encode` before storage. On replay it is decoded with `JSON_THROW_ON_ERROR`. Malformed stored JSON would throw an exception instead of silently corrupting the response.
 
 ---
 
@@ -189,7 +189,7 @@ POST /payments  {"amount_cents": -100}       → 422  // must be positive
 ### ATK-08 — Key with Special Characters / SQL Injection 🚫 BLOCKED
 
 **Attack**: Attacker sends `'; DROP TABLE payments; --` as the idempotency key.
-**Result**: BLOCKED — Key is immediately hashed with `hash('sha256', $key)`. The raw string never reaches a SQL query. All DB access uses parameterised queries.
+**Result**: BLOCKED — Key is immediately hashed with `hash('sha256', $key)`. The raw string never reaches a SQL query. All DB access uses parameterized queries.
 
 ---
 

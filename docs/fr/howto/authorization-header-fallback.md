@@ -10,11 +10,11 @@ les astuces de récupération habituelles échouent donc aussi :
 - `CGIPassAuth on` — pour la même raison.
 
 Résultat : chaque endpoint protégé par Bearer répond 401 `missing_token` alors que le
-navigateur a envoyé un jeton parfaitement valide.
+navigateur a envoyé un token parfaitement valide.
 
 NENE2 fournit un correctif standard en deux volets (voir ADR 0019) :
 
-1. **Frontend** : `@hideyukimori/nene2-client` (≥ 1.1.0) duplique le jeton dans
+1. **Frontend** : `@hideyukimori/nene2-client` (≥ 1.1.0) duplique le token dans
    `X-Authorization: Bearer <token>` sur chaque requête, en plus de l'en-tête standard.
 2. **Backend** : `Nene2\Middleware\AuthorizationHeaderFallbackMiddleware` reprend l'en-tête miroir
    **uniquement quand `Authorization` est absent ou vide**. Les hôtes qui transmettent
@@ -24,7 +24,7 @@ NENE2 fournit un correctif standard en deux volets (voir ADR 0019) :
 
 ## L'activer dans le pipeline par défaut
 
-Un seul drapeau opt-in sur `RuntimeApplicationFactory` :
+Un seul flag opt-in sur `RuntimeApplicationFactory` :
 
 ```php
 $app = (new RuntimeApplicationFactory(
@@ -35,13 +35,13 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Une fois activé, le fallback s'exécute au début de l'étape d'authentification — avant la
-vérification de la clé API machine et avant tout middleware d'authentification injecté —
+Une fois activé, le repli s'exécute au début de l'étape d'authentification — avant la
+vérification de la clé d'API machine et avant tout middleware d'authentification injecté —
 de sorte que chaque middleware lisant des identifiants voit l'en-tête restauré. Il est
 indépendant de la méthode et du chemin.
 
 Lorsque le frontend et l'API sont sur des **origines différentes**, le preflight du
-navigateur doit lui aussi accepter l'en-tête miroir. Activer le drapeau s'en charge :
+navigateur doit lui aussi accepter l'en-tête miroir. Activer le flag s'en charge :
 `X-Authorization` est ajouté automatiquement à la liste `Access-Control-Allow-Headers` du
 middleware CORS intégré, de sorte que les `allowedOrigins` déjà passés à la factory
 suffisent à la configuration CORS. Pour autoriser d'autres en-têtes personnalisés, passez
@@ -70,7 +70,7 @@ $request = AuthorizationHeaderFallbackMiddleware::apply($request);
 
 ## Quand il ne faut PAS l'activer
 
-Activer le fallback rend `X-Authorization` équivalent à `Authorization` en tant
+Activer le repli rend `X-Authorization` équivalent à `Authorization` en tant
 qu'identifiant. C'est exactement ce qu'il faut sur les hôtes qui suppriment l'en-tête
 *accidentellement* — et exactement l'inverse quand un composant en amont le supprime *délibérément* :
 
@@ -79,19 +79,19 @@ qu'identifiant. C'est exactement ce qu'il faut sur les hôtes qui suppriment l'e
 - un WAF qui filtre les identifiants entrants des clients non fiables.
 
 Dans ces configurations, le miroir deviendrait un contournement contrôlé par le client.
-Laissez le drapeau désactivé, ou faites en sorte que l'amont supprime aussi
+Laissez le flag désactivé, ou faites en sorte que l'amont supprime aussi
 `X-Authorization`.
 
 Traitez également `X-Authorization` avec la même confidentialité que `Authorization` dans
 les journaux d'accès et les proxys intermédiaires.
 
-## Remarques
+## Notes
 
 - Le nom de l'en-tête est **fixe** (`AuthorizationHeaderFallbackMiddleware::FALLBACK_HEADER`,
   `X-Authorization`). C'est un contrat de câblage à l'échelle de la flotte avec le client
   frontend, pas un réglage.
 - La valeur du miroir est adoptée telle quelle (`Bearer <token>` inclus). La validation du
-  jeton reste entièrement à la charge de votre middleware d'authentification — un miroir
+  token reste entièrement à la charge de votre middleware d'authentification — un miroir
   invalide échoue exactement comme un en-tête standard invalide.
 - L'ordre de priorité est toujours le même : un `Authorization` non vide l'emporte ; le miroir n'est
   consulté que si l'en-tête standard est absent ou vide.

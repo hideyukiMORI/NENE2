@@ -1,13 +1,13 @@
 # 操作指南：带所有权的笔记管理
 
 > **FT 参考**：FT240（`NENE2-FT/noteslog`）——笔记管理 API
-> **ATK**：FT240——破解者思维攻击测试（ATK-01 至 ATK-12）
+> **ATK**：FT240——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
 演示一个操作限定在所有者范围内的笔记管理 API，使用 `X-Auth-User` 请求头标识身份，通过 `WHERE id = ? AND owner_id = ?` 防止 IDOR，以及保留未指定字段的字段合并更新。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |----------|----------------|------------------------------------------------------|
@@ -59,7 +59,7 @@ public function findByIdAndOwner(int $id, string $ownerId): ?Note
 }
 ```
 
-该方法对"未找到"和"所有者不匹配"都返回 `null`。控制器在两种情况下使用相同的 `404 Not Found` 响应：
+该方法对“未找到”和“所有者不匹配”都返回 `null`。控制器在两种情况下使用相同的 `404 Not Found` 响应：
 
 ```php
 $note = $this->repo->findByIdAndOwner($id, $authUser);
@@ -107,7 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes (owner_id);
 
 ---
 
-## ATK——破解者思维攻击测试（FT240）
+## ATK 评估——攻击者思维攻击测试（FT240）
 
 ### ATK-01 — `X-Auth-User` 可被轻易伪造
 
@@ -156,7 +156,7 @@ curl -s http://localhost:8200/notes/1 -H 'X-Auth-User: bob'
 
 ---
 
-### ATK-04 — 通过 title 或 body 的 SQL 注入
+### ATK-04 — 通过 title 或 body 进行 SQL 注入
 
 **攻击**：在请求体中嵌入 SQL 元字符。
 
@@ -231,7 +231,7 @@ curl -s -X POST http://localhost:8200/notes \
 
 ---
 
-### ATK-09 — 局部更新保留调用者本想清空的字段
+### ATK-09 — 部分更新保留调用者本想清空的字段
 
 **攻击**：尝试通过在更新中省略 `body` 来将其清空。
 
@@ -306,20 +306,20 @@ X-Auth-User: \t
 | ATK-06 | 缺少 X-Auth-User 请求头 | 🚫 BLOCKED |
 | ATK-07 | 通过任意请求头值冒充 | ⚠️ EXPOSED |
 | ATK-08 | title/body 中的 XSS | ACCEPTED BY DESIGN |
-| ATK-09 | 局部更新时字段合并的意外行为 | ACCEPTED BY DESIGN |
+| ATK-09 | 部分更新时字段合并的意外行为 | ACCEPTED BY DESIGN |
 | ATK-10 | 非数字笔记 ID | ⚠️ PARTIALLY BLOCKED |
 | ATK-11 | 删除不属于自己/不存在的笔记 | 🚫 BLOCKED |
 | ATK-12 | 仅含空白的 X-Auth-User | 🚫 BLOCKED |
 
 **生产前需修复的真实漏洞**：
-1. **ATK-01 / ATK-07** — 将 `X-Auth-User` 替换为签名 JWT 或会话验证
-2. **ATK-10** — 为 ID 路径参数添加 `ctype_digit()` 检查
+1. **ATK-01 / ATK-07**——将 `X-Auth-User` 替换为签名 JWT 或会话验证
+2. **ATK-10**——为 ID 路径参数添加 `ctype_digit()` 检查
 
 ---
 
 ## 相关操作指南
 
-- [`use-bearer-auth.md`](use-bearer-auth.md) — 签名 Bearer 令牌认证
-- [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR 防御模式
-- [`jwt-authentication.md`](jwt-authentication.md) — 用于用户身份识别的 JWT 验证
-- [`scheduled-reminders.md`](scheduled-reminders.md) — V::userId() 请求头校验模式
+- [`use-bearer-auth.md`](use-bearer-auth.md)——签名 Bearer 令牌认证
+- [`enforce-resource-ownership.md`](enforce-resource-ownership.md)——IDOR 防御模式
+- [`jwt-authentication.md`](jwt-authentication.md)——用于用户身份识别的 JWT 验证
+- [`scheduled-reminders.md`](scheduled-reminders.md)——V::userId() 请求头校验模式

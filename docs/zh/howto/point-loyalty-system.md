@@ -20,7 +20,7 @@
 | `POST` | `/users/{userId}/points/spend` | 消费积分 | 本人或管理员 |
 | `POST` | `/users/{userId}/points/adjust` | 调整积分 | 仅管理员 |
 
-## 数据库设计
+## 数据库结构
 
 ```sql
 CREATE TABLE point_transactions (
@@ -52,7 +52,7 @@ public function getBalance(int $userId): int
 }
 ```
 
-最新交易的 `balance_after` 即为当前余额。不在单独的表中维护余额，因此交易历史是唯一的真实来源（SSOT）。
+最新交易的 `balance_after` 即为当前余额。不在单独的表中维护余额，因此交易历史是唯一的事实来源（SSOT）。
 
 ## 幂等交易（reference_id）
 

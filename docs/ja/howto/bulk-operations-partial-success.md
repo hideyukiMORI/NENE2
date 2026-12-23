@@ -1,19 +1,19 @@
-# ハウツー: 部分成功セマンティクスを持つバルク操作
+# ハウツー: 部分成功セマンティクスを持つ一括操作
 
-> **FT リファレンス**: FT258 (`NENE2-FT/bulklog`) — HTTP 207 Multi-Status と部分成功セマンティクスによるバルク作成 / バルク削除
+> **FT リファレンス**: FT258 (`NENE2-FT/bulklog`) — HTTP 207 Multi-Status と部分成功セマンティクスによる一括作成 / 一括削除
 
-一部のアイテムは成功し、他は失敗することがあるバルク API 操作の扱い方を示します。各アイテムは独立して処理されるため、アイテム N がバリデーションに失敗しても、アイテム N+1 以降の処理は続行されます。レスポンスには 2 つの配列が含まれます: `created`（成功）と `errors`（理由付きの失敗）。いずれかのアイテムが失敗した場合は HTTP 207 Multi-Status、すべて成功した場合は 201 Created が返されます。
+一部のアイテムは成功し、他は失敗することがある一括 API 操作の扱い方を示します。各アイテムは独立して処理されるため、アイテム N がバリデーションに失敗しても、アイテム N+1 以降の処理は続行されます。レスポンスには 2 つの配列が含まれます: `created`（成功）と `errors`（理由付きの失敗）。いずれかのアイテムが失敗した場合は HTTP 207 Multi-Status、すべて成功した場合は 201 Created が返されます。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |----------|---------------|-----------------------------------------------|
 | `POST` | `/items` | 単一アイテムを作成する |
 | `GET` | `/items/{id}` | 単一アイテムを取得する |
-| `POST` | `/items/bulk` | アイテムをバルク作成する（部分成功） |
-| `DELETE` | `/items/bulk` | ID でアイテムをバルク削除する（部分成功） |
+| `POST` | `/items/bulk` | アイテムを一括作成する（部分成功） |
+| `DELETE` | `/items/bulk` | ID でアイテムを一括削除する（部分成功） |
 
 > **ルート順序**: リテラルセグメント `bulk` がパスパラメーターとしてキャプチャされないよう、`/items/bulk` は `/items/{id}` の**前に**登録する必要があります。
 
@@ -60,7 +60,7 @@ final readonly class BulkResult
 
 ---
 
-## バルク作成: アイテムごとのバリデーション
+## 一括作成: アイテムごとのバリデーション
 
 ```php
 public function bulkCreate(array $inputs, string $now): BulkResult
@@ -102,12 +102,12 @@ public function bulkCreate(array $inputs, string $now): BulkResult
 **主な設計判断**:
 - バリデーション失敗時の `continue`: アイテムが失敗してもループは中断されません。
 - エラーエントリに `$index` が含まれる: クライアントは入力配列のどの位置のアイテムが失敗したかを把握できます。
-- SKU の一意性は、DB 例外をキャッチして判定するのではなく、INSERT の前に PHP（`skuExists()`）で確認します。これにより、生の制約違反エラーではなく、アプリケーションレベルのわかりやすいエラーメッセージを返せます。
+- SKU の一意性は、DB 例外をキャッチして判定するのではなく、INSERT の前に PHP（`skuExists()`）で確認します。これにより、生の制約違反エラーではなく、アプリケーションレベルの分かりやすいエラーメッセージを返せます。
 - 成功したすべての INSERT は同じ `$now` タイムスタンプを共有します: バッチ全体が同一時点の処理として扱われます。
 
 ---
 
-## バルク削除: 見つからない ID の追跡
+## 一括削除: 見つからない ID の追跡
 
 ```php
 public function bulkDelete(array $ids): array
@@ -167,11 +167,11 @@ private function bulkCreate(ServerRequestInterface $request): ResponseInterface
 
 `207` は、クライアントに次のことを伝えます: _成功したと決めつけず、ボディを確認してください_。`201` を見たクライアントはすべてのアイテムが作成されたと判断できます。`207` を見たクライアントは `errors` を確認する必要があります。
 
-**なぜ部分的な失敗に 422 を使わないのか？** `422` はリクエスト全体が拒否されたことを意味します。部分成功に対応したバルクエンドポイントは一部の入力を正常に処理するため、`422` を返すと誤解を招きます。
+**なぜ部分的な失敗に 422 を使わないのか？** `422` はリクエスト全体が拒否されたことを意味します。部分成功に対応した一括エンドポイントは一部の入力を正常に処理するため、`422` を返すと誤解を招きます。
 
 ---
 
-## バルク削除コントローラー
+## 一括削除コントローラー
 
 ```php
 private function bulkDelete(ServerRequestInterface $request): ResponseInterface
@@ -191,13 +191,13 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`array_filter($body['ids'], 'is_int')` は ID 配列から非整数値をサイレントに除外します。これは設計上の選択であり、不正な ID があっても 422 は返さず、その ID を無視します。別のアプローチとして、いずれかの ID が非整数の場合にリクエスト全体を拒否することもできます。
+`array_filter($body['ids'], 'is_int')` は ID 配列から非整数値を黙って除外します。これは設計上の選択であり、不正な ID があっても 422 は返さず、その ID を無視します。別のアプローチとして、いずれかの ID が非整数の場合にリクエスト全体を拒否することもできます。
 
 ---
 
 ## リクエストとレスポンスの例
 
-### バルク作成 — 部分成功
+### 一括作成 — 部分成功
 
 **リクエスト** `POST /items/bulk`:
 ```json
@@ -225,7 +225,7 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 
 `index` は入力の `items` 配列内での位置（0 始まり）を示します。クライアントはペイロードをスキャンせずに各エラーを元の入力と関連付けられます。
 
-### バルク削除 — 部分成功
+### 一括削除 — 部分成功
 
 **リクエスト** `DELETE /items/bulk`:
 ```json
@@ -257,5 +257,5 @@ private function bulkDelete(ServerRequestInterface $request): ResponseInterface
 ## 関連ハウツー
 
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — アトミックな全か無かの複数書き込み
-- [`job-queue-with-retry.md`](job-queue-with-retry.md) — ジョブキュー経由の非同期バルク処理
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — 明示的な DTO による各アイテムのホワイトリスト化
+- [`job-queue-with-retry.md`](job-queue-with-retry.md) — ジョブキュー経由の非同期一括処理
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — 明示的な DTO による各アイテムの許可リスト化

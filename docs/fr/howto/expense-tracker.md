@@ -2,7 +2,7 @@
 
 Ce guide montre comment construire un système personnel de suivi des dépenses avec filtrage par catégorie,
 requêtes par plage de dates, agrégation de résumé mensuel et CRUD complet en utilisant NENE2.
-Pattern démontré par l'essai sur le terrain **expenselog** (FT223).
+Pattern démontré par le Field Trial **expenselog** (FT223).
 
 ## Fonctionnalités
 
@@ -89,7 +89,7 @@ public function findAll(
 ): array
 ```
 
-Les filtres sont optionnels — les omettre pour les requêtes sur toute la période. Les dates sont comparées lexicographiquement (les chaînes de date ISO 8601 se trient dans l'ordre chronologique).
+Les filtres sont facultatifs — les omettre pour les requêtes sur toute la période. Les dates sont comparées lexicographiquement (les chaînes de date ISO 8601 se trient dans l'ordre chronologique).
 
 ## Requête de résumé mensuel
 

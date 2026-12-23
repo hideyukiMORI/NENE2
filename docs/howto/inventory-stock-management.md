@@ -16,7 +16,7 @@ This guide covers building an inventory management API with NENE2. Features incl
 
 ---
 
-## Schema Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS items (
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 
 ---
 
-## Route Table
+## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|

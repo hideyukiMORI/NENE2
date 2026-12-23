@@ -144,7 +144,7 @@ PATCH /articles/1         → 200 { id: 1, version: 3, ... }
 
 Including `current_version` in the 409 response lets the client retry without an extra GET.
 
-## Response Payload
+## Response Shape
 
 Include `version` in every response so clients always have the latest value:
 

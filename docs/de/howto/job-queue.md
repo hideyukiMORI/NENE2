@@ -8,7 +8,7 @@ Eine Job-Queue entkoppelt Arbeit von HTTP-Request-Zyklen. Der HTTP-Handler reiht
 
 Wichtige Zustände: `pending` → `running` → `completed` oder `failed` (mit automatischem Wiedereinreihen, wenn Wiederholungen verbleiben).
 
-## Schema-Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS jobs (
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 ```
 
-`idempotency_key UNIQUE` wird auf Datenbankebene erzwungen, nicht nur auf Anwendungsebene. Das verhindert Race Conditions, bei denen zwei gleichzeitige HTTP-Anfragen beide die Prüfung auf Anwendungsebene bestehen und beide ein INSERT versuchen.
+`idempotency_key UNIQUE` wird auf Datenbankebene erzwungen, nicht nur auf Anwendungsebene. Das verhindert Race-Conditions, bei denen zwei gleichzeitige HTTP-Anfragen beide die Prüfung auf Anwendungsebene bestehen und beide ein INSERT versuchen.
 
 ## Job-Lebenszyklus
 
@@ -87,7 +87,7 @@ Content-Type: application/json
 ```
 
 - Erster Aufruf: `201 Created` — Job wird erstellt.
-- Nachfolgende Aufrufe mit demselben Key: `200 OK` — vorhandener Job zurückgegeben, kein Duplikat erstellt.
+- Nachfolgende Aufrufe mit demselben Schlüssel: `200 OK` — vorhandener Job zurückgegeben, kein Duplikat erstellt.
 
 Der `UNIQUE`-Constraint der Datenbank auf `idempotency_key` ist das Sicherheitsnetz. Zuerst auf Anwendungsebene prüfen, um nicht primär auf Exception-Handling angewiesen zu sein:
 
@@ -153,9 +153,9 @@ WHERE status = 'running'
   AND retry_count < max_retries
 ```
 
-## max_retries=0 für nicht-wiederholbare Jobs
+## max_retries=0 für nicht wiederholbare Jobs
 
-Einige Jobs dürfen nicht wiederholt werden (z.B. Zahlungen, externe Webhooks, bei denen eine Wiederholung Schaden anrichten würde). Bei der Erstellung `max_retries: 0` setzen:
+Einige Jobs dürfen nicht wiederholt werden (z. B. Zahlungen, externe Webhooks, bei denen eine Wiederholung Schaden anrichten würde). Bei der Erstellung `max_retries: 0` setzen:
 
 ```json
 { "type": "charge-card", "max_retries": 0, "idempotency_key": "charge-order-99" }
@@ -167,6 +167,6 @@ Der erste `fail`-Aufruf überführt den Job sofort in den Zustand `failed`.
 
 **Warum Retry-Logik im Repository, nicht im Worker?** Die Entscheidung zum Wiedereinreihen ist eine Datenschicht-Invariante (retry_count < max_retries), keine Geschäftslogik. Sie im Repository zu platzieren, hält Worker einfach und verhindert Inkonsistenz durch Worker, die die Prüfung unterschiedlich implementieren.
 
-**Warum `UNIQUE`-Constraint auf idempotency_key auf DB-Ebene?** Prüfungen auf Anwendungsebene sind bei gleichzeitigen Anfragen anfällig für Race Conditions. Der DB-Constraint ist der maßgebliche Schutz; die Prüfung auf Anwendungsebene ist eine Optimierung, um nicht auf Exception-Handling angewiesen zu sein.
+**Warum `UNIQUE`-Constraint auf idempotency_key auf DB-Ebene?** Prüfungen auf Anwendungsebene sind bei gleichzeitigen Anfragen anfällig für Race-Conditions. Der DB-Constraint ist der maßgebliche Schutz; die Prüfung auf Anwendungsebene ist eine Optimierung, um nicht auf Exception-Handling angewiesen zu sein.
 
 **Warum Priorität als Integer speichern?** So lassen sich später ohne Schema-Änderungen Zwischenstufen hinzufügen. Das menschenlesbare Label wird abgeleitet, nicht gespeichert.

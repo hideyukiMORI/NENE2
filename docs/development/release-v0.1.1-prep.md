@@ -86,7 +86,7 @@ docker compose up -d app
 - No release automation.
 - No `1.0.0` public API stability promise.
 
-## Related Work
+## Related
 
 - Patch release policy: `docs/development/release-v0.1.x-policy.md`
 - Release checklist: `docs/development/release-checklist.md`

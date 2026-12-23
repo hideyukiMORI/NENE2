@@ -51,7 +51,7 @@ POST /sources  {"secret": "abc"}   → 422  // name requis
 POST /sources  {"name": "github"}  → 422  // secret requis
 ```
 
-## Vérification de signature HMAC-SHA256
+## Vérification de la signature HMAC-SHA256
 
 Chaque webhook entrant doit inclure un en-tête `X-Webhook-Signature` avec le HMAC-SHA256 du corps brut :
 
@@ -131,12 +131,12 @@ GET /events/9999
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Retourner `secret` dans la réponse de la source | Divulgue la clé de signature à tout client pouvant lire la réponse API |
 | Utiliser `===` au lieu de `hash_equals()` pour la signature | Une attaque temporelle révèle le HMAC octet par octet |
 | Pas de déduplication par `event_id` | Les nouvelles tentatives du fournisseur entraînent un double traitement (double facturation, emails dupliqués) |
-| Vérifier la signature après le parsing JSON | Des données non authentifiées atteignent le parseur JSON ; toujours vérifier d'abord les octets bruts |
+| Vérifier la signature après l'analyse JSON | Des données non authentifiées atteignent le parseur JSON ; toujours vérifier d'abord les octets bruts |
 | Secret global unique pour toutes les sources | La compromission d'une intégration expose toutes les autres |

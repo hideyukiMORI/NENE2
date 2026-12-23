@@ -52,7 +52,7 @@ $pagination = PaginationQueryParser::parse($request, defaultLimit: 10, maxLimit:
 - `limit < 1` または `limit > $maxLimit`
 - `offset < 0`
 
-`ErrorHandlerMiddleware` が `ValidationException` → `422 validation-failed` に自動的にマッピングするため、ハンドラー内で追加のエラーハンドリングは不要です。
+`ErrorHandlerMiddleware` が `ValidationException` → `422 validation-failed` に自動的にマッピングするため、ハンドラー内で追加のエラー処理は不要です。
 
 **422 レスポンスの例:**
 
@@ -156,9 +156,9 @@ $tags = QueryStringParser::array($request, 'tags'); // list<string>|null
 これを `getQueryParams()` で `['key' => ['v1', 'v2']]` としてパースします。キーが存在しない
 場合、または値が配列でない場合は `null` を返します。
 
-## 参考
+## 関連
 
-- `src/Example/Note/ListNotesHandler.php` — `PaginationResponse` を使ったリファレンス実装
+- `src/Example/Note/ListNotesHandler.php` — `PaginationResponse` を使った参照実装
 - `src/Example/Tag/ListTagsHandler.php` — 2 つ目の例
 - `Nene2\Http\PaginationQuery` — パース済みパラメーターの readonly DTO
 - `Nene2\Http\PaginationQueryParser` — パーサークラス

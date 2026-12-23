@@ -6,7 +6,7 @@ Diese Anleitung demonstriert eine Kontaktverwaltungs-API mit eigentümerbezogene
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode  | Pfad                                                       | Beschreibung                             |
 |----------|------------------------------------------------------------|------------------------------------------|
@@ -173,7 +173,7 @@ public function addToGroup(int $contactId, int $groupId, string $ownerId): bool
             [$contactId, $groupId],
         );
     } catch (DatabaseConstraintException) {
-        // PRIMARY KEY-Verletzung — Kontakt bereits in Gruppe. Als Erfolg behandeln (idempotent).
+        // PRIMARY-KEY-Verletzung — Kontakt bereits in Gruppe. Als Erfolg behandeln (idempotent).
     }
 
     return true;

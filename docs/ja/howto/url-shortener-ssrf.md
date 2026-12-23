@@ -1,10 +1,10 @@
 # URL 短縮 API と SSRF 防止
 
-**FT183** — `shortlog` フィールドトライアル（脆弱性診断 VULN-A〜L）。
+**FT183** — `shortlog` Field Trial（脆弱性アセスメント VULN-A〜VULN-L）。
 
-URL 短縮サービスでは、ユーザーがリダイレクトターゲットとして任意の URL を送信できます。検証せずにサーバーサイドでリダイレクトをたどる場合（例: リンクプレビューやアナリティクス）、攻撃者はリダイレクト先を内部サービスに向けることができます — これが **Server-Side Request Forgery（SSRF）** 攻撃です。
+URL 短縮サービスでは、ユーザーがリダイレクトターゲットとして任意の URL を送信できます。検証せずにサーバーサイドでリダイレクトをたどる場合（例: リンクプレビューやアナリティクス）、攻撃者はリダイレクト先を内部サービスに向けられます — これが **Server-Side Request Forgery（SSRF）** 攻撃です。
 
-このガイドでは、shortlog 実装に対して実行された完全な VULN-A〜L セキュリティ監査と共に SSRF 防止を説明します。
+このガイドでは、shortlog 実装に対して実行された完全な VULN-A〜VULN-L セキュリティ監査とともに SSRF 防止を説明します。
 
 ---
 
@@ -18,15 +18,15 @@ URL 短縮サービスは攻撃者が制御する URL を保存し、場合に�
 - 訪問者のブラウザでスクリプトを実行（SSRF ではなく XSS）: `javascript:alert(1)`
 - ループバックサービスにアクセス: `http://127.0.0.1:8080/`
 
-**修正:** 保存する前に、URL のスキーム*と*宛先 IP の両方を検証してください。
+**修正**: 保存する前に、URL のスキーム*と*宛先 IP の両方を検証してください。
 
 ---
 
 ## URL バリデーション戦略（VULN-K）
 
-### ステップ 1 — スキーム allowlist
+### ステップ 1 — スキーム許可リスト
 
-`filter_var($url, FILTER_VALIDATE_URL)` だけでは**不十分**です — `javascript://…` や `ftp://…` の URL を有効なものとして受け入れます。`parse_url()` と明示的なスキーム allowlist を使用してください:
+`filter_var($url, FILTER_VALIDATE_URL)` だけでは**不十分**です — `javascript://…` や `ftp://…` の URL を有効なものとして受け入れます。`parse_url()` と明示的なスキーム許可リストを使用してください:
 
 ```php
 $parts = parse_url($url);
@@ -92,7 +92,7 @@ function isBlockedIp(string $ip): bool
 
 ### DNS リバインディングの注意
 
-DNS リバインディング攻撃では、バリデーション通過*後*にドメインの IP が変更されます。重要なユースケースでは、保存時だけでなく*取得時*にも URL を検証するか、プライベートレンジをブロックするネットワークレイヤーの Egress ファイアウォールを使用してください。
+DNS リバインディング攻撃では、バリデーション通過*後*にドメインの IP が変更されます。重要なユースケースでは、保存時だけでなく*取得時*にも URL を検証するか、プライベートレンジをブロックするネットワーク層の Egress ファイアウォールを使用してください。
 
 ---
 
@@ -123,7 +123,7 @@ final class UrlValidator
 $stubResolver = static function (string $host): string {
     return match ($host) {
         'private.internal'   => '10.0.0.1',       // プライベート → ブロック
-        'public.example.com' => '93.184.216.34',  // パブリック → 許可
+        'public.example.com' => '93.184.216.34',  // 公開 → 許可
         default              => $host,             // 解決できない → 許可
     };
 };
@@ -133,7 +133,7 @@ $validator = new UrlValidator($stubResolver);
 
 ---
 
-## VULN-A〜L アセスメント結果
+## 脆弱性アセスメント（VULN-A〜VULN-L）
 
 ### VULN-A — 整数オーバーフロー（`limit` クエリパラメーター）
 
@@ -144,7 +144,7 @@ $validator = new UrlValidator($stubResolver);
 ✅ PASS — オーバーフローガードがサイレントな PHP_INT_MAX ラップを防ぐ
 ```
 
-### VULN-B — 型の混乱（JSON ボディからの URL / スラグ）
+### VULN-B — 型の混乱（JSON ボディからの URL / スラッグ）
 
 `V::str()` は `is_string()` を強制します — `int 42`、`bool true`、`null` を拒否します。
 
@@ -154,7 +154,7 @@ V::str($body['slug'] ?? null, 20)            // → 非文字列に対して nul
 ```
 
 ```
-✅ PASS — URL またはスラグバリデーションの前に文字列型を強制
+✅ PASS — URL またはスラッグバリデーションの前に文字列型を強制
 ```
 
 ### VULN-C — SQL インジェクション
@@ -166,10 +166,10 @@ V::str($body['slug'] ?? null, 20)            // → 非文字列に対して nul
 // → $stmt->execute([':slug' => $slug])
 ```
 
-`'; DROP TABLE links; --'` はスラグフォーマットバリデーション（SLUG_PATTERN）で DB に到達する前に失敗します。DB に到達しても、パラメーター化クエリが実行を防ぎます。
+`'; DROP TABLE links; --'` はスラッグフォーマットバリデーション（SLUG_PATTERN）で DB に到達する前に失敗します。DB に到達しても、パラメーター化クエリが実行を防ぎます。
 
 ```
-✅ PASS — パラメーター化クエリ + スラグ allowlist
+✅ PASS — パラメーター化クエリ + スラッグ許可リスト
 ```
 
 ### VULN-D — パラメーター汚染
@@ -177,7 +177,7 @@ V::str($body['slug'] ?? null, 20)            // → 非文字列に対して nul
 PSR-7 の `getQueryParams()` は PHP の `parse_str()` を呼び出し、重複キーに対して*最後*の値を取ります。`?limit=10&limit=999999` を送ると `limit=999999` となり、`V::queryInt()` の範囲チェック（> MAX_LIMIT）で失敗します。
 
 ```
-✅ PASS — 範囲チェックが任意の単一値をキャッチ; クラッシュなし
+✅ PASS — 範囲チェックが任意の単一値をキャッチ。クラッシュなし
 ```
 
 ### VULN-E — IDOR（クロスユーザーリンクアクセス）
@@ -191,13 +191,13 @@ DELETE FROM links WHERE slug = :slug AND user_id = :user_id
 ユーザー B が自分の `X-User-Id` で `DELETE /links/user-a-slug` を呼び出すと 404 が返されます（行は削除されず、単に WHERE 句にマッチしません）。
 
 ```
-✅ PASS — 所有権を DB レベルで強制; 404 は列挙を防ぐ
+✅ PASS — 所有権を DB レベルで強制。404 は列挙を防ぐ
 ```
 
 ### VULN-F — ReDoS 耐性
 
 URL バリデーションは `parse_url()`（C 拡張、バックトラッキングなし）を使用します。
-スラグバリデーションはネストした量指定子のないシンプルなアンカー付き正規表現を使用します。
+スラッグバリデーションはネストした量指定子のないシンプルなアンカー付き正規表現を使用します。
 `V::queryInt()` は `ctype_digit()`（O(n)、バックトラッキング耐性）を使用します。
 
 ```
@@ -236,10 +236,10 @@ return $expected !== '' && hash_equals($expected, $actual);
 
 `V::isoDatetime()` は `DateTimeImmutable::createFromFormat(DATE_ATOM, ...)` + ラウンドトリップ比較を使用します。`2024-02-30T00:00:00+00:00` は PHP では 3 月 1 日に繰り越されます。再フォーマットされた文字列が入力にマッチしないため → null。
 
-`+25:00` オフセット: 明示的な `$tzHours > 14` 範囲チェックでキャッチされます（チェックなしでは PHP はサイレントに受け入れ、ラウンドトリップも通過します — そのため明示的なチェックが必須です）。
+`+25:00` オフセット: 明示的な `$tzHours > 14` 範囲チェックでキャッチされます（チェックなしでは PHP は黙って受け入れ、ラウンドトリップも通過します — そのため明示的なチェックが必須です）。
 
 ```
-✅ PASS — ラウンドトリップがオーバーフロー日付をキャッチ; 明示的なオフセット範囲チェックが +25:00 をキャッチ
+✅ PASS — ラウンドトリップがオーバーフロー日付をキャッチ。明示的なオフセット範囲チェックが +25:00 をキャッチ
 ```
 
 ### VULN-K — SSRF
@@ -259,11 +259,11 @@ URL バリデーションがない場合、`http://127.0.0.1/admin`、`http://16
 | `http://169.254.169.254/` | 予約済み IP（`NO_RES_RANGE`） |
 | `http://private.internal/` | 10.0.0.1 に解決 → ブロック |
 | `javascript:alert(1)` | スキームが `['http','https']` にない |
-| `file:///etc/passwd` | スキームが allowlist にない |
-| `ftp://example.com/` | スキームが allowlist にない |
+| `file:///etc/passwd` | スキームが許可リストにない |
+| `ftp://example.com/` | スキームが許可リストにない |
 
 ```
-✅ PASS — スキーム allowlist + IP レンジフィルターがすべての SSRF ベクターをブロック
+✅ PASS — スキーム許可リスト + IP レンジフィルターがすべての SSRF ベクターをブロック
 ```
 
 ### VULN-L — マスアサインメント
@@ -277,7 +277,7 @@ URL バリデーションがない場合、`http://127.0.0.1/admin`、`http://16
 
 ---
 
-## VULN アセスメントサマリー
+## VULN サマリー
 
 | ID | 脆弱性 | ステータス |
 |---|---|---|
@@ -298,9 +298,9 @@ URL バリデーションがない場合、`http://127.0.0.1/admin`、`http://16
 
 ---
 
-## スラグの安全性（VULN-A、C）
+## スラッグの安全性（VULN-A、C）
 
-スラグはインジェクションと予期しないルーティングの両方を防ぐために、安全な文字セットに制限する必要があります:
+スラッグはインジェクションと予期しないルーティングの両方を防ぐために、安全な文字セットに制限する必要があります:
 
 ```php
 // パターン: 小文字英数字 + ハイフン/アンダースコア、3〜20 文字
@@ -314,7 +314,7 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 
 この単一の正規表現はアンカー付きで、量指定子は上限があり、ネストもしていません — ReDoS に悪用できません。
 
-**拒否されるスラグ**: `'; DROP TABLE links; --'` · `../../etc` · `MySlug`
+**拒否されるスラッグ**: `'; DROP TABLE links; --'` · `../../etc` · `MySlug`
 · `sl@g!` · `a`（短すぎる） · 21 文字の文字列（長すぎる）
 
 ---
@@ -323,10 +323,10 @@ if (!preg_match(self::SLUG_PATTERN, $rawSlug)) {
 
 | パターン | 実装 |
 |---|---|
-| SSRF 防止 | `parse_url()` スキーム allowlist + `filter_var NO_PRIV_RANGE` |
+| SSRF 防止 | `parse_url()` スキーム許可リスト + `filter_var NO_PRIV_RANGE` |
 | テストでの DNS 解決 | 注入可能な `ipResolver` コールバック |
-| スラグの安全性 | 文字 allowlist 正規表現（アンカー付き、バックトラッキングなし） |
-| URL 型強制 | `V::str()` → URL 解析前の `is_string()` |
+| スラッグの安全性 | 文字許可リスト正規表現（アンカー付き、バックトラッキングなし） |
+| URL 型強制 | `V::str()` → URL パース前の `is_string()` |
 | 有効期限バリデーション | `V::isoDatetime()` とラウンドトリップ + オフセット範囲チェック |
 | IDOR 防止 | すべての書き込みクエリで `WHERE slug = ? AND user_id = ?` |
 | マスアサインメント | サーバーサイドフィールドはリポジトリで設定、コントローラーでは無視 |

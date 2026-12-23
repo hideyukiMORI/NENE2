@@ -24,12 +24,12 @@ file path reached the logs.
   a disposable Docker stack (Apache + mod_php 8.4 + MySQL 8.4), migrated, and
   attacked over HTTP with an attacker's mindset — malicious inputs aimed at breaking
   authentication, injecting SQL, leaking data, and crashing the process. Source
-  was not modified; the container and its volumes were destroyed afterwards.
+  was not modified; the container and its volumes were destroyed afterward.
 - **Regression verification:** each prior `EXPOSED` finding was re-exercised with
-  the exact input that previously triggered it, confirming the new behaviour.
+  the exact input that previously triggered it, confirming the new behavior.
 - **Test-suite corroboration:** findings whose fix is not fully observable in the
   default HTTP wiring (library primitives, opt-in features, the stdio MCP server)
-  are cross-referenced to the unit tests that lock the behaviour in.
+  are cross-referenced to the unit tests that lock the behavior in.
 
 Verdict legend: `BLOCKED` (attack defended) · `SAFE` (no attack surface) ·
 `EXPOSED` (defect).
@@ -99,7 +99,7 @@ than as defects:
   against the token. Real authorization is enforced at the HTTP/JWT boundary the
   call is proxied through. Adding scope checks would require exposing token
   scopes on `LocalMcpHttpClientInterface` and extending the tool catalog schema.
-- **`machineDatabasePreflight`** is a side-effecting POST catalogued with
+- **`machineDatabasePreflight`** is a side-effecting POST cataloged with
   `readOnlyHint`; it fails closed at the HTTP layer (API-key gated), but the hint
   could mislead an LLM client.
 - **`InMemoryRateLimitStorage`** is non-atomic and single-process — documented as

@@ -2,7 +2,7 @@
 
 ## 概述
 
-本指南说明如何使用 NENE2 实现基于 OAuth2 Authorization Code Flow 的社交登录。包含 CSRF 防护（state 参数）、授权码重放防护、会话失效以及破解者攻击测试（ATK-01 至 ATK-12）。
+本指南说明如何使用 NENE2 实现基于 OAuth2 Authorization Code Flow 的社交登录。包含 CSRF 防护（state 参数）、授权码重放防护、会话失效以及攻击者思维攻击测试（ATK-01 至 ATK-12）。
 
 ---
 
@@ -33,7 +33,7 @@ CREATE TABLE sessions (
     token      TEXT    NOT NULL UNIQUE,
     created_at TEXT    NOT NULL,
     expires_at TEXT    NOT NULL,
-    revoked_at TEXT,   -- NULL = 有效, NOT NULL = 已注销
+    revoked_at TEXT,   -- NULL = 有效, NOT NULL = 已登出
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
@@ -48,7 +48,7 @@ CREATE TABLE used_oauth_codes (
 
 ---
 
-## 端点设计
+## 端点
 
 | 方法 | 路径 | 描述 |
 |---|---|---|
@@ -82,7 +82,7 @@ Client                 Server                   OAuth Provider
 
 ---
 
-## 设计要点
+## 设计说明
 
 ### CSRF 防护（state 参数）
 
@@ -162,7 +162,7 @@ public function isStateValid(string $state, string $now): bool
 
 ---
 
-## 破解者攻击测试 ATK-01 至 ATK-12（全部通过）
+## 攻击者思维攻击测试 ATK-01 至 ATK-12（全部通过）
 
 | # | 攻击场景 | 对策 | 预期状态码 |
 |---|---|---|---|
@@ -173,11 +173,11 @@ public function isStateValid(string $state, string $now): bool
 | ATK-05 | 授权码重放 | 通过 `used_oauth_codes` 记录 | 400 |
 | ATK-06 | 无效授权码 | 模拟提供商返回 null | 401 |
 | ATK-07 | 开放重定向注入 | start 不接受 redirect_uri | auth_url 中不含恶意域名 |
-| ATK-08 | 注销后会话重用 | 设置 `revoked_at` → findSession 失败 | 401 |
-| ATK-09 | 无效会话令牌 | 与 DB 比对 → 拒绝未注册 token | 401 |
+| ATK-08 | 登出后会话重用 | 设置 `revoked_at` → findSession 失败 | 401 |
+| ATK-09 | 无效会话令牌 | 与 DB 比对 → 拒绝未注册令牌 | 401 |
 | ATK-10 | 未认证访问 /me | 未设置 Bearer → 401 | 401 |
 | ATK-11 | state 参数中的 SQL 注入 | prepared statement 使其无效 | 400/422 |
-| ATK-12 | 使用其他用户的会话访问 /me | token 与 user_id 绑定 | 不同的 user.id |
+| ATK-12 | 使用其他用户的会话访问 /me | 令牌与 user_id 绑定 | 不同的 user.id |
 
 ---
 
@@ -187,7 +187,7 @@ public function isStateValid(string $state, string $now): bool
 tests/
   OAuth/
     OAuthTest.php   — 10 项功能测试
-    AttackTest.php  — 12 项破解者攻击测试（ATK-01 至 ATK-12）
+    AttackTest.php  — 12 项攻击者思维攻击测试（ATK-01 至 ATK-12）
 ```
 
 共 22 个测试 / 36 个断言。
@@ -196,4 +196,4 @@ tests/
 
 ## 参考实现
 
-`../NENE2-FT/oauthlog/` — FT160 实地试验（22 个测试 + 12 项破解者攻击测试）
+`../NENE2-FT/oauthlog/`——FT160 Field Trial（22 个测试 + 12 项攻击者思维攻击测试）

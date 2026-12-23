@@ -2,7 +2,7 @@
 
 > **FT-Referenz**: FT331 (`NENE2-FT/pwdlog`) — Benutzerregistrierung und Login mit Argon2id-Passwort-Hashing, Passwort/Hash niemals in Antworten offengelegt, Benutzer-Enumerations-Prävention (gleiche 401 für falsches Passwort und unbekannte E-Mail), Rehash bei Algorithmus-Migration, 14 Tests / 40 Assertions PASS.
 
-Diese Anleitung zeigt, wie sichere passwortbasierte Authentifizierung aufgebaut wird: Passwörter sicher mit Argon2id speichern, Anmeldedaten niemals in Antworten preisgeben und verhindern, dass Angreifer registrierte E-Mail-Adressen aufzählen.
+Diese Anleitung zeigt, wie sichere passwortbasierte Authentifizierung aufgebaut wird: Passwörter sicher mit Argon2id speichern, Zugangsdaten niemals in Antworten preisgeben und verhindern, dass Angreifer registrierte E-Mail-Adressen aufzählen.
 
 ## Schema
 
@@ -15,7 +15,7 @@ CREATE TABLE users (
 );
 ```
 
-`password_hash` speichert den vollständigen Argon2id-Ausgabe-String (z.B. `$argon2id$v=19$m=65536,...`). **Niemals Klartext oder MD5/SHA-1 speichern.**
+`password_hash` speichert den vollständigen Argon2id-Ausgabe-String (z. B. `$argon2id$v=19$m=65536,...`). **Niemals Klartext oder MD5/SHA-1 speichern.**
 
 ## Endpunkte
 
@@ -127,9 +127,9 @@ if (password_needs_rehash($row['password_hash'], PASSWORD_ARGON2ID)) {
 }
 ```
 
-Benutzer werden bei ihrer nächsten Anmeldung unbemerkt auf den stärkeren Algorithmus migriert — kein erzwungenes Passwort-Reset erforderlich.
+Benutzer werden bei ihrem nächsten Login unbemerkt auf den stärkeren Algorithmus migriert — kein erzwungenes Passwort-Reset erforderlich.
 
-### Niemals Anmeldedaten zurückgeben
+### Niemals Zugangsdaten zurückgeben
 
 ```php
 private function toPublic(array $user): array
@@ -146,7 +146,7 @@ private function toPublic(array $user): array
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | 404 für unbekannte E-Mail beim Login zurückgeben | Benutzer-Enumeration: Angreifer entdeckt, welche E-Mails registriert sind |
 | Unterschiedliche `detail`-Meldung für falsches Passwort vs. unbekannte E-Mail zurückgeben | Verrät, welche Bedingung fehlgeschlagen ist |

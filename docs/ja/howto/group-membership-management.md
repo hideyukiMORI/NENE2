@@ -2,7 +2,7 @@
 
 このガイドでは、ユーザーがグループを作成し、ロール（owner/admin/member）を指定してメンバーを招待し、メンバーシップを管理し、ロール昇格を制御するグループシステムを構築する手順を解説します。
 
-**フィールドトライアル**: FT138
+**Field Trial**: FT138
 **NENE2 バージョン**: ^1.5
 **対象トピック**: ロールベースのメンバーシップ、オーナー自動参加、自己退出、MySQL 予約語の落とし穴（`groups`）、脆弱性アセスメント
 
@@ -123,7 +123,7 @@ public function createGroup(string $name, int $ownerId, string $now): int
 
 ## メンバー追加ハンドラー — ロールバリデーション
 
-`owner` ロールは add-member API 経由で割り当てることができません。ハンドラーは `TokenScope::tryFrom()` と同じパターンで、`MemberRole::tryFrom()` を使ってロールを検証します:
+`owner` ロールは add-member API 経由で割り当てられません。ハンドラーは `TokenScope::tryFrom()` と同じパターンで、`MemberRole::tryFrom()` を使ってロールを検証します:
 
 ```php
 $role = MemberRole::tryFrom($roleValue);

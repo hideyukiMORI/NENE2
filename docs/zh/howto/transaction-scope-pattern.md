@@ -1,15 +1,15 @@
 # 操作指南：事务作用域模式
 
-> **FT 参考**：FT253（`NENE2-FT/txlog`）— 数据库事务边界：原子性订单创建与库存扣减
+> **FT 参考**：FT253（`NENE2-FT/txlog`）——数据库事务边界：原子性订单创建与库存扣减
 
 本指南演示 NENE2 中 `DatabaseTransactionManagerInterface::transactional()` 的正确使用模式。
-Repository 必须在回调内部使用事务范围的 executor 进行实例化——预先注入的 Repository 使用不同的连接，如果事务失败，其写入操作**不会**被回滚。
+仓储必须在回调内部使用事务范围的 executor 进行实例化——预先注入的仓储使用不同的连接，如果事务失败，其写入操作**不会**被回滚。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/orders` | 下单（原子性库存扣减 + 订单创建） |
 
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 ```
 
-`CHECK(stock >= 0)` 是 DB 层的安全网，即使应用逻辑存在 bug 也能防止库存变为负数。应用层也会在扣减前验证库存，因此正常操作中该约束不会被触发。
+`CHECK(stock >= 0)` 是 DB 层的安全网，即使应用逻辑存在 bug 也能防止库存变为负数。应用层也会在扣减前校验库存，因此正常操作中该约束不会被触发。
 
 ---
 
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 
 `DatabaseTransactionManagerInterface::transactional()` 开启一个事务，并向回调传递一个**事务范围的 executor**。通过这个 executor 进行的写入属于事务的一部分，如果抛出异常则会被回滚。
 
-**❌ 错误：事务前注入的 Repository**
+**❌ 错误：事务前注入的仓储**
 
 ```php
 final class OrderService
@@ -72,7 +72,7 @@ final class OrderService
 }
 ```
 
-**✅ 正确：在回调内部创建 Repository**
+**✅ 正确：在回调内部创建仓储**
 
 ```php
 final class OrderService
@@ -101,7 +101,7 @@ final class OrderService
 }
 ```
 
-`transactional()` 传递的事务范围 `$executor` 绑定到该事务的 PDO 连接。在回调内部使用此 executor 创建 Repository，确保所有写入参与同一个原子事务。
+`transactional()` 传递的事务范围 `$executor` 绑定到该事务的 PDO 连接。在回调内部使用此 executor 创建仓储，确保所有写入参与同一个原子事务。
 
 ---
 
@@ -128,7 +128,7 @@ UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
 -- 然后检查受影响行数 == 1；如果为 0，抛出 InsufficientStockException
 ```
 
-SQLite 不支持 `SELECT FOR UPDATE`，因此 `CHECK(stock >= 0)` 约束在 DB 层捕获并发竞争——第二次更新会因违反约束而抛出异常，异常向上传播并触发回滚。
+SQLite 不支持 `SELECT FOR UPDATE`，因此 `CHECK(stock >= 0)` 约束在 DB 层捕获并发竞态——第二次更新会因违反约束而抛出异常，异常向上传播并触发回滚。
 
 ---
 
@@ -174,7 +174,7 @@ try {
 
 ---
 
-## 输入验证：数量的严格 `is_int` 检查
+## 输入校验：数量的严格 `is_int` 检查
 
 ```php
 foreach ($body['items'] as $i => $item) {
@@ -205,17 +205,17 @@ foreach ($body['items'] as $i => $item) {
 
 | 应该做 | 不应该做 |
 |---|---|
-| 在回调内部创建 Repository | 在类构造时注入 Repository |
-| 将回调中的 `$executor` 传给新 Repository | 使用构造函数中注入的 `$this->executor` |
+| 在回调内部创建仓储 | 在类构造时注入仓储 |
+| 将回调中的 `$executor` 传给新仓储 | 使用构造函数中注入的 `$this->executor` |
 | 让异常传播以触发回滚 | 在回调内部静默捕获异常 |
 | 从回调中返回一个值 | 需要新插入记录的 ID 时却返回 `void` |
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`transactions.md`](transactions.md) — `DatabaseTransactionManagerInterface` API 参考
-- [`use-transactions.md`](use-transactions.md) — 为现有端点添加事务
-- [`budget-tracking.md`](budget-tracking.md) — 通过事务转账（双账户余额更新）
-- [`order-management.md`](order-management.md) — 完整订单生命周期（创建、状态、取消）
-- [`optimistic-locking.md`](optimistic-locking.md) — 无事务的竞争条件防护
+- [`transactions.md`](transactions.md)——`DatabaseTransactionManagerInterface` API 参考
+- [`use-transactions.md`](use-transactions.md)——为现有端点添加事务
+- [`budget-tracking.md`](budget-tracking.md)——通过事务转账（双账户余额更新）
+- [`order-management.md`](order-management.md)——完整订单生命周期（创建、状态、取消）
+- [`optimistic-locking.md`](optimistic-locking.md)——无事务的竞态条件防护

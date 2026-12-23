@@ -3,11 +3,11 @@
 > **Référence FT** : FT248 (`NENE2-FT/flowlog`) — API de workflow d'approbation de contenu
 > **ATK** : FT248 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Ce guide présente un cycle de vie de publication de posts où un `BackedEnum` `PostStatus` définit le graphe de transition via `canTransitionTo()`, les transitions invalides lèvent `InvalidTransitionException → 409`, et le rejet comporte une raison optionnelle. Il inclut également une évaluation d'attaque complète menée dans l'esprit d'un cracker.
+Ce guide présente un cycle de vie de publication de posts où un `BackedEnum` `PostStatus` définit le graphe de transition via `canTransitionTo()`, les transitions invalides lèvent `InvalidTransitionException → 409`, et le rejet comporte une raison facultative. Il inclut également une évaluation d'attaque complète menée dans l'esprit d'un cracker.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -16,7 +16,7 @@ Ce guide présente un cycle de vie de publication de posts où un `BackedEnum` `
 | `GET` | `/posts/{id}` | Obtenir un post spécifique |
 | `POST` | `/posts/{id}/submit` | Transition : `draft → submitted` |
 | `POST` | `/posts/{id}/approve` | Transition : `submitted → approved` |
-| `POST` | `/posts/{id}/reject` | Transition : `submitted → rejected` (raison optionnelle) |
+| `POST` | `/posts/{id}/reject` | Transition : `submitted → rejected` (raison facultative) |
 
 > **Routes d'action à côté de la route paramétrée** : `/posts/{id}/submit`, `/approve`, `/reject` ont un segment de chemin de plus que `/posts/{id}` ; le segment paramétré ne les capture donc jamais, quel que soit l'ordre d'enregistrement.
 
@@ -96,7 +96,7 @@ public function transition(int $id, PostStatus $targetStatus, string $now, ?stri
 }
 ```
 
-La méthode `transition()` est partagée par submit, approve et reject — chaque gestionnaire l'appelle avec un `$targetStatus` différent. `reject_reason` est `null` pour approve/submit, et optionnellement fourni pour reject.
+La méthode `transition()` est partagée par submit, approve et reject — chaque handler l'appelle avec un `$targetStatus` différent. `reject_reason` est `null` pour approve/submit, et éventuellement fourni pour reject.
 
 ---
 
@@ -120,9 +120,9 @@ if ($statusStr !== null) {
 
 ---
 
-## Rejet avec raison optionnelle
+## Rejet avec raison facultative
 
-`POST /posts/{id}/reject` accepte un champ `reason` optionnel :
+`POST /posts/{id}/reject` accepte un champ `reason` facultatif :
 
 ```php
 $raw    = (string) $request->getBody();
@@ -139,7 +139,7 @@ Un corps vide et un corps JSON sans champ `reason` (comme `{}`) donnent tous deu
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT248)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT248)
 
 ### ATK-01 — Pas d'authentification : n'importe qui peut approuver ou rejeter n'importe quel post
 
@@ -271,7 +271,7 @@ POST /posts/1.5/approve
 - `abc` → `findById(0)` → aucune ligne → `PostNotFoundException` → `404 Not Found`.
 - `1.5` → `findById(1)` → si le post 1 existe, sa transition est déclenchée.
 
-**Verdict** : **PARTIALLY BLOCKED** — les chaînes non numériques aboutissent à un 404. Les chaînes représentant des nombres décimaux sont silencieusement tronquées. Ajouter `ctype_digit()` pour une validation stricte des IDs.
+**Verdict** : **PARTIALLY BLOCKED** — les chaînes non numériques aboutissent à un 404. Les chaînes représentant des nombres décimaux sont silencieusement tronquées. Ajouter `ctype_digit()` pour une validation stricte des ID.
 
 ---
 
@@ -303,7 +303,7 @@ curl -X POST http://localhost:8200/posts/1/reject -d '{"reason": ""}'
 
 **Observé** : Les trois cas produisent `null` pour `reject_reason`. Le rejet sans raison est accepté — la colonne est nullable.
 
-**Verdict** : **ACCEPTED BY DESIGN** — `reject_reason` est optionnel. Pour les workflows de production qui exigent une raison de rejet, ajouter `if ($reason === null) → 422`.
+**Verdict** : **ACCEPTED BY DESIGN** — `reject_reason` est facultatif. Pour les workflows de production qui exigent une raison de rejet, ajouter `if ($reason === null) → 422`.
 
 ---
 
@@ -323,7 +323,7 @@ curl -X POST http://localhost:8200/posts/1/reject  # deuxième rejet
 
 ---
 
-## Récapitulatif ATK
+## Résumé ATK
 
 | # | Vecteur d'attaque | Verdict |
 |---|-------------------|---------|
@@ -337,10 +337,10 @@ curl -X POST http://localhost:8200/posts/1/reject  # deuxième rejet
 | ATK-08 | Payload XSS dans le contenu | ACCEPTED BY DESIGN |
 | ATK-09 | ID de post non numérique | PARTIALLY BLOCKED |
 | ATK-10 | Titre ou auteur vide | BLOCKED |
-| ATK-11 | Rejet sans raison (optionnel) | ACCEPTED BY DESIGN |
+| ATK-11 | Rejet sans raison (facultatif) | ACCEPTED BY DESIGN |
 | ATK-12 | Double rejet | BLOCKED |
 
-**Vraies vulnérabilités à corriger avant la production** :
+**Vulnérabilités réelles à corriger avant la production** :
 1. **ATK-01** — Ajouter authentification et autorisation basée sur les rôles (rôle reviewer pour approve/reject)
 2. **ATK-06** — Dériver `author` depuis l'identité vérifiée, jamais depuis le corps de la requête
 3. **ATK-09** — Ajouter une garde `ctype_digit()` pour les paramètres de chemin ID

@@ -1,8 +1,8 @@
-# How-to: Dead Letter Queue (DLQ)
+# How-to: Dead-Letter-Queue (DLQ)
 
-> **FT-Referenz**: FT72 (`NENE2-FT/deadletterlog`) — Dead Letter Queue API
+> **FT-Referenz**: FT72 (`NENE2-FT/deadletterlog`) — Dead-Letter-Queue-API
 
-Diese Anleitung demonstriert eine zuverlässige Nachrichtenwarteschlange mit Retries, exponentiellem Backoff und einer Dead Letter Queue. Fehlgeschlagene Nachrichten werden automatisch mit zunehmenden Verzögerungen neu geplant; sind alle Retries aufgebraucht, wechseln sie in den Zustand `dead`, in dem sie untersucht und erneut eingereiht werden können. Unterstützt mehrere benannte Warteschlangen über Pfadparameter.
+Diese Anleitung demonstriert eine zuverlässige Nachrichtenwarteschlange mit Retries, exponentiellem Backoff und einer Dead-Letter-Queue. Fehlgeschlagene Nachrichten werden automatisch mit zunehmenden Verzögerungen neu geplant; sind alle Retries aufgebraucht, wechseln sie in den Zustand `dead`, in dem sie untersucht und erneut eingereiht werden können. Unterstützt mehrere benannte Queues über Pfadparameter.
 
 ---
 
@@ -22,16 +22,16 @@ enqueue ──▶ pending ──claim──▶ processing
 | `pending` | Kann beansprucht werden (oder wartet bis `retry_after`) |
 | `processing` | Von einem Worker beansprucht, wird verarbeitet |
 | `succeeded` | Erfolgreich abgeschlossen |
-| `dead` | Alle Retries erschöpft — in der Dead Letter Queue |
+| `dead` | Alle Retries erschöpft — in der Dead-Letter-Queue |
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
-| `POST` | `/queues/{queue}/messages` | Nachricht in Warteschlange einreihen |
-| `GET` | `/queues/{queue}/messages` | Nachrichten in einer Warteschlange auflisten |
+| `POST` | `/queues/{queue}/messages` | Nachricht in Queue einreihen |
+| `GET` | `/queues/{queue}/messages` | Nachrichten in einer Queue auflisten |
 | `GET` | `/queues/{queue}/messages/{id}` | Einzelne Nachricht abrufen |
 | `POST` | `/queues/{queue}/claim` | Nächste ausstehende Nachricht beanspruchen |
 | `POST` | `/queues/{queue}/messages/{id}/succeed` | Als erfolgreich markieren |
@@ -40,7 +40,7 @@ enqueue ──▶ pending ──claim──▶ processing
 
 ---
 
-## Nachricht in Warteschlange einreihen
+## Nachricht in Queue einreihen
 
 ```php
 // POST /queues/emails/messages
@@ -66,7 +66,7 @@ if ($maxRetries < 1 || $maxRetries > 10) {
 
 ## Nächste ausstehende Nachricht beanspruchen
 
-Ein Worker ruft `POST /queues/{queue}/claim` auf, um eine Nachricht aus der Warteschlange zu nehmen:
+Ein Worker ruft `POST /queues/{queue}/claim` auf, um eine Nachricht aus der Queue zu nehmen:
 
 ```php
 public function claim(string $queue, string $now): ?Message
@@ -101,7 +101,7 @@ public function claim(string $queue, string $now): ?Message
 
 ## Fehlerbehandlung mit exponentiellem Backoff
 
-Wenn ein Worker einen Fehler meldet (`POST .../fail`), plant das Repository entweder einen Retry oder verschiebt die Nachricht in die Dead Letter Queue:
+Wenn ein Worker einen Fehler meldet (`POST .../fail`), plant das Repository entweder einen Retry oder verschiebt die Nachricht in die Dead-Letter-Queue:
 
 ```php
 public function fail(int $id, string $error, string $now): ?Message
@@ -175,13 +175,13 @@ public function replay(int $id, string $now): ?Message
 
 `retry_count` wird auf 0 zurückgesetzt, sodass die Nachricht das vollständige `max_retries`-Budget erneut erhält. Der ursprüngliche `max_retries`-Wert bleibt erhalten.
 
-> **Best Practice**: Vor dem erneuten Einreihen die zugrunde liegende Fehlerursache beheben. In einem weiterhin defekten System landen die Nachrichten sonst nur wieder in der DLQ.
+> **Best-Practice**: Vor dem erneuten Einreihen die zugrunde liegende Fehlerursache beheben. In einem weiterhin defekten System landen die Nachrichten sonst nur wieder in der DLQ.
 
 ---
 
-## Mehrere benannte Warteschlangen
+## Mehrere benannte Queues
 
-Der `{queue}`-Pfadparameter ordnet Nachrichten anhand des Namens einer Warteschlange zu. Jeder nicht-leere String ist gültig:
+Der `{queue}`-Pfadparameter ordnet Nachrichten anhand des Namens einer Queue zu. Jeder nicht leere String ist gültig:
 
 ```
 POST /queues/emails/messages
@@ -189,7 +189,7 @@ POST /queues/notifications/messages
 POST /queues/webhooks/messages
 ```
 
-Alle Abfragen filtern nach `queue = ?`, sodass jede Warteschlange isoliert ist. Eine Registrierung der Warteschlangen ist nicht notwendig — Warteschlangen werden implizit beim ersten Einreihen erstellt.
+Alle Abfragen filtern nach `queue = ?`, sodass jede Queue isoliert ist. Eine Registrierung der Queues ist nicht notwendig — Queues werden implizit beim ersten Einreihen erstellt.
 
 ---
 
@@ -211,7 +211,7 @@ CREATE TABLE messages (
 ```
 
 Wichtige Design-Entscheidungen:
-- `payload` ist ein opaker String — die Warteschlange inspiziert oder validiert den Nachrichteninhalt nicht.
+- `payload` ist ein opaker String — die Queue inspiziert oder validiert den Nachrichteninhalt nicht.
 - `last_error` speichert die jüngste Fehlermeldung für Debugging.
 - `retry_after` ist `NULL` für neue Nachrichten und wird beim erneuten Einreihen geleert; die Claim-Abfrage behandelt `NULL` zusätzlich zu `retry_after <= now` als sofort beanspruchbar.
 
@@ -245,7 +245,7 @@ Die Zeit zwischen dem Beanspruchen einer Nachricht und ihrer Markierung als erfo
 
 ## Verwandte Anleitungen
 
-- [`job-queue.md`](job-queue.md) — Basis-Job-Warteschlange ohne DLQ
-- [`notification-queue.md`](notification-queue.md) — Benachrichtigungs-Warteschlangen-Muster
+- [`job-queue.md`](job-queue.md) — Basis-Job-Queue ohne DLQ
+- [`notification-queue.md`](notification-queue.md) — Benachrichtigungs-Queue-Muster
 - [`idempotency.md`](idempotency.md) — Idempotente Verarbeitung für At-Least-Once-Delivery
 - [`webhook-delivery.md`](webhook-delivery.md) — Webhook-Retry-Muster

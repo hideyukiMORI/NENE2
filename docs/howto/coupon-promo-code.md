@@ -29,7 +29,7 @@ An implementation guide to a coupon system with admin RBAC, per-user usage track
 | `GET` | `/coupons/{code}/uses` | List usage history | Admin |
 | `DELETE` | `/coupons/{code}` | Deactivate a coupon | Admin |
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -151,7 +151,7 @@ if ($discountPct === null || $discountPct < 1 || $discountPct > 100) {
 `CHECK (discount_pct >= 1 AND discount_pct <= 100)` also guarantees this on the DB side,
 but the application layer rejects invalid values first and returns a proper 422.
 
-## Response Examples
+## Example Responses
 
 ### POST /coupons (create)
 ```json

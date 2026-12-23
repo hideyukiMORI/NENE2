@@ -7,7 +7,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------------------------------------------|----------------------------------------------------|
@@ -156,7 +156,7 @@ private function incrementUsage(string $userId, string $resource, string $window
 }
 ```
 
-`usage = usage + 1` は原子的な DB レベルのインクリメントです — アプリケーションコードでの read-modify-write はありません。`(user_id, resource, window_start)` の `UNIQUE` 制約が、並行する 2 つの初回 INSERT が重複行を作成するのを防ぎます。
+`usage = usage + 1` はアトミックな DB レベルのインクリメントです — アプリケーションコードでの read-modify-write はありません。`(user_id, resource, window_start)` の `UNIQUE` 制約が、並行する 2 つの初回 INSERT が重複行を作成するのを防ぎます。
 
 ---
 
@@ -181,7 +181,7 @@ if ($limitCount < 1) {
 
 ---
 
-## ATK — クラッカー視点の攻撃テスト（FT236）
+## ATK アセスメント — クラッカー視点の攻撃テスト（FT236）
 
 ### ATK-01 — 認証なし
 
@@ -291,13 +291,13 @@ if ($limitCount > 1_000_000) {
 
 ---
 
-### ATK-08 — 制限到達時の並行消費のレースコンディション
+### ATK-08 — 制限到達時の並行消費の競合状態
 
 **攻撃**: `usage == limit - 1` の時に 2 つの同時 `POST .../consume` リクエストを送信する。
 
 **観察結果**: 両方のリクエストがインクリメント実行前に `usage = limit - 1` を読み取ります。両方が `usage < limitCount` を確認 → 両方が `incrementUsage()` を呼び出します。どちらも成功し、最終的な使用量は `limit + 1` になり、両方のレスポンスが `allowed: true` を返します。
 
-**判定**: **EXPOSED** — チェック→インクリメントパターンは原子的ではありません。トランザクションで修正してください:
+**判定**: **EXPOSED** — チェック→インクリメントパターンはアトミックではありません。トランザクションで修正してください:
 ```sql
 BEGIN;
 SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
@@ -379,7 +379,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 | ATK-05 | ポリシーなしでの消費 | BLOCKED |
 | ATK-06 | 浮動小数点の limit_count | BLOCKED |
 | ATK-07 | 極端に大きな limit_count | EXPOSED |
-| ATK-08 | 並行消費のレースコンディション | EXPOSED |
+| ATK-08 | 並行消費の競合状態 | EXPOSED |
 | ATK-09 | 任意のリソース名 | BLOCKED |
 | ATK-10 | 別ユーザーのクォータリセット | EXPOSED |
 | ATK-11 | userId/resource の長さ制限なし | EXPOSED |
@@ -387,7 +387,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 **本番前に修正すべき実際の脆弱性**:
 1. **ATK-01 / ATK-10** — 認証と認可を追加する
-2. **ATK-08** — 消費をトランザクションでラップする（原子的なチェック→インクリメント）
+2. **ATK-08** — 消費をトランザクションでラップする（アトミックなチェック→インクリメント）
 3. **ATK-07** — `limit_count` に上限を追加する
 4. **ATK-11** — パスパラメーター値に長さ制限を追加する
 

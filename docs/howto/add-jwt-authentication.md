@@ -381,7 +381,7 @@ $app = (new RuntimeApplicationFactory(
 
 ---
 
-## Request / response examples
+## Example requests and responses
 
 ### Register
 

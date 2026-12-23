@@ -8,7 +8,7 @@
 
 ---
 
-## スキーマ設計
+## スキーマ
 
 ```sql
 CREATE TABLE IF NOT EXISTS items (
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS stock_history (
 
 ---
 
-## ルートテーブル
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
@@ -112,7 +112,7 @@ if (!is_int($qty) || $qty <= 0) {
 
 ---
 
-## 注記
+## 注意事項
 
 - **アトミック更新**: SQL で `stock = stock + :qty` と `stock = stock - :qty` を使用して、並行アクセス下でも在庫数の整合性を保ってください。
 - **監査証跡**: 在庫を変更するたびに、トレーサビリティのため `stock_history` に行を書き込みます。

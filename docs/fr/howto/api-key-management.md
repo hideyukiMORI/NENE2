@@ -1,8 +1,8 @@
-# Gestion des clés API
+# Gestion des clés d'API
 
-> **Référence FT** : FT266 (`NENE2-FT/apikeylog`) — Cycle de vie des clés API : génération, stockage du hash SHA-256, recherche par préfixe, application du scope, rotation
+> **Référence FT** : FT266 (`NENE2-FT/apikeylog`) — Cycle de vie des clés d'API : génération, stockage du hash SHA-256, recherche par préfixe, application du scope, rotation
 
-Ce guide couvre l'implémentation de la gestion des clés API dans les applications NENE2 : génération de clé, stockage sécurisé, autorisation basée sur le scope, révocation et rotation.
+Ce guide couvre l'implémentation de la gestion des clés d'API dans les applications NENE2 : génération de clé, stockage sécurisé, autorisation basée sur le scope, révocation et rotation.
 
 ## Principes de conception fondamentaux
 
@@ -10,7 +10,7 @@ Ce guide couvre l'implémentation de la gestion des clés API dans les applicati
 2. **Retourner la clé brute une fois** — uniquement à la création, jamais ensuite.
 3. **Recherche par préfixe, vérification par hash** — le préfixe réduit la requête DB ; hash_equals() effectue l'authentification proprement dite.
 4. **Hiérarchie de scope** — admin ⊃ write ⊃ read ; vérifiée pour chaque endpoint.
-5. **Rotation sécurisée** — créer la nouvelle clé avant de révoquer l'ancienne pour éviter le blocage.
+5. **Rotation sécurisée** — créer la nouvelle clé avant de révoquer l'ancienne pour éviter le verrouillage.
 
 ## Format de la clé
 
@@ -21,7 +21,7 @@ nk_Vf3aB2cX9dJkQmHpNrTsUvWxYzAeBfCg
 préfixe de type (identifiable dans les logs)
 ```
 
-`random_bytes(32)` donne 256 bits d'entropie. Une telle clé est impossible à trouver par force brute avec les moyens de calcul actuels, quelle que soit la vitesse de hachage, donc SHA-256 (rapide, à usage général) est approprié — contrairement aux mots de passe, les clés API ne sont pas attaquables par dictionnaire.
+`random_bytes(32)` donne 256 bits d'entropie. Une telle clé est impossible à trouver par force brute avec les moyens de calcul actuels, quelle que soit la vitesse de hachage, donc SHA-256 (rapide, à usage général) est approprié — contrairement aux mots de passe, les clés d'API ne sont pas attaquables par dictionnaire.
 
 ## Schéma
 
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
 
 La colonne `prefix` stocke les **16 premiers caractères de la clé brute** (pas le préfixe de type `nk`). Cela donne ~78 bits de différenciation, ce qui rend chaque préfixe pratiquement unique et permet une recherche rapide par index une fois la colonne indexée (`CREATE INDEX idx_api_keys_prefix ON api_keys (prefix)`).
 
-**Critique** : N'utilisez PAS le préfixe de type (`nk`) comme préfixe de recherche DB. Toutes les clés partagent le même préfixe de type, donc `WHERE prefix = 'nk'` scannerait la table entière — recherche O(n) et canal de timing proportionnel au nombre de clés.
+**Critique** : N'utilisez PAS le préfixe de type (`nk`) comme préfixe de recherche DB. Toutes les clés partagent le même préfixe de type, donc `WHERE prefix = 'nk'` scannerait la table entière — recherche O(n) et canal temporel proportionnel au nombre de clés.
 
 ## Génération de clé
 
@@ -76,7 +76,7 @@ final class ApiKeyGenerator
 }
 ```
 
-`hash_equals()` est obligatoire. Utiliser `===` ou `==` pour la comparaison de hash divulgue des informations de timing : la comparaison d'une chaîne hexadécimale de 64 caractères avec `===` s'arrête au premier caractère différent, ce qui révèle combien de caractères initiaux correspondent.
+`hash_equals()` est obligatoire. Utiliser `===` ou `==` pour la comparaison de hash divulgue des informations temporelles : la comparaison d'une chaîne hexadécimale de 64 caractères avec `===` s'arrête au premier caractère différent, ce qui révèle combien de caractères initiaux correspondent.
 
 ## Flux d'authentification
 
@@ -107,7 +107,7 @@ L'approche en deux étapes :
 
 Retourner le même `null` et `401` pour tous les cas d'échec (non trouvé, mauvais hash, expiré, révoqué) — les appelants ne doivent pas pouvoir les distinguer.
 
-## Hiérarchie de scope
+## Hiérarchie des scopes
 
 ```php
 enum ApiKeyScope: string
@@ -217,16 +217,16 @@ public function isExpired(string $now): bool
 }
 ```
 
-Le flux d'authentification passe `$now` en paramètre, ce qui rend la logique testable avec des timestamps fixes.
+Le flux d'authentification passe `$now` en paramètre, ce qui rend la logique testable avec des horodatages fixes.
 
 ## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Stocker la clé brute en DB | Exposition complète en cas de compromission de la DB |
-| Utiliser `===` pour la comparaison de hash | L'attaque par timing révèle combien de caractères initiaux du hash correspondent |
-| Utiliser le préfixe de type (`nk`) comme index de recherche DB | Scan de table O(n) ; canal de timing |
+| Utiliser `===` pour la comparaison de hash | L'attaque temporelle révèle combien de caractères initiaux du hash correspondent |
+| Utiliser le préfixe de type (`nk`) comme index de recherche DB | Scan de table O(n) ; canal temporel |
 | Retourner `key_hash` dans les réponses de liste/détail | Expose les hashes à une analyse hors ligne sans aucun bénéfice |
-| Révoquer l'ancienne clé avant de créer la nouvelle lors de la rotation | Blocage du propriétaire en cas d'erreur DB |
-| Retourner des erreurs différentes pour "clé non trouvée" vs "clé expirée" | Oracle révélant l'existence d'une clé |
-| Logger l'en-tête `X-Api-Key` | La clé fuit dans le stockage de logs |
+| Révoquer l'ancienne clé avant de créer la nouvelle lors de la rotation | Verrouillage du propriétaire en cas d'erreur DB |
+| Retourner des erreurs différentes pour « clé non trouvée » vs « clé expirée » | Oracle révélant l'existence d'une clé |
+| Logger l'en-tête `X-Api-Key` | La clé fuit dans le stockage de journaux |

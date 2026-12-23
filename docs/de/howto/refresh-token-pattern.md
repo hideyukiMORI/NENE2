@@ -2,11 +2,11 @@
 
 > **FT-Referenz**: FT281 (`NENE2-FT/refreshlog`) — Refresh-Token-Muster: kurzlebiges Access-Token (JWT, 5 Min.) + langlebiges Refresh-Token (7 Tage), SHA-256-Hash-Speicherung, Token-Rotation bei Verwendung, Erkennung von Replay-Angriffen (widerrufenes Token → alle Tokens widerrufen), Logout gibt immer 204 zurück, 15 Tests / 63 Assertions PASS.
 
-Diese Anleitung zeigt, wie man das Refresh-Token-Muster implementiert — kurzlebige Access-Tokens für Sicherheit, Refresh-Tokens für Sitzungskontinuität.
+Diese Anleitung zeigt, wie man das Refresh-Token-Muster implementiert — kurzlebige Access-Tokens für Sicherheit, Refresh-Tokens für Session-Kontinuität.
 
-## Warum es wichtig ist
+## Warum das wichtig ist
 
-JWTs sind zustandslos. Einmal ausgestellt, lassen sie sich nicht widerrufen und bleiben bis zu ihrem Ablauf gültig. Eine TTL von 5 Minuten begrenzt den Schaden, wenn ein Token gestohlen wird. Refresh-Tokens verlängern Sitzungen ohne wiederholte Passwortabfragen und können bei jeder Verwendung rotiert (widerrufen und neu ausgestellt) werden, um Diebstahl zu erkennen.
+JWTs sind zustandslos. Einmal ausgestellt, lassen sie sich nicht widerrufen und bleiben bis zu ihrem Ablauf gültig. Eine TTL von 5 Minuten begrenzt den Schaden, wenn ein Token gestohlen wird. Refresh-Tokens verlängern Sessions ohne wiederholte Passwortabfragen und können bei jeder Verwendung rotiert (widerrufen und neu ausgestellt) werden, um Diebstahl zu erkennen.
 
 ## Schema
 
@@ -39,7 +39,7 @@ private const int ACCESS_TOKEN_TTL_SECONDS = 300; // 5 Minuten — kurz für Sic
 // Refresh-Tokens: 7 Tage (RefreshTokenRepository::TTL_DAYS)
 ```
 
-Kurzlebige Access-Tokens begrenzen den Schaden bei Diebstahl. Langlebige Refresh-Tokens ermöglichen es Benutzern, über Sitzungen hinweg angemeldet zu bleiben, ohne ihr Passwort erneut einzugeben.
+Kurzlebige Access-Tokens begrenzen den Schaden bei Diebstahl. Langlebige Refresh-Tokens ermöglichen es Benutzern, über Sessions hinweg angemeldet zu bleiben, ohne ihr Passwort erneut einzugeben.
 
 ## Token-Paar ausstellen
 
@@ -111,7 +111,7 @@ if ($stored === null || !$stored->isValid()) {
 }
 ```
 
-Wenn ein Angreifer ein Refresh-Token stiehlt, es verwendet und der legitime Client dann versucht, das (inzwischen widerrufene) Token zu verwenden, erkennt das System dies und widerruft alle Sitzungen für den Benutzer, was eine erneute Authentifizierung erzwingt.
+Wenn ein Angreifer ein Refresh-Token stiehlt, es verwendet und der legitime Client dann versucht, das (inzwischen widerrufene) Token zu verwenden, erkennt das System dies und widerruft alle Sessions für den Benutzer, was eine erneute Authentifizierung erzwingt.
 
 ## Logout gibt immer 204 zurück
 
@@ -145,15 +145,15 @@ public function isValid(): bool
 
 Sowohl Widerruf als auch Ablauf werden geprüft. Tokens, die abgelaufen, aber nicht widerrufen sind, werden ebenfalls abgelehnt.
 
-## Zusammenfassung der Sicherheitseigenschaften
+## Sicherheitseigenschaften
 
 | Eigenschaft | Implementierung |
 |---|---|
 | Access-Token-TTL | 5 Minuten (minimiert den Schaden bei Diebstahl) |
-| Refresh-Token-TTL | 7 Tage (Sitzungskontinuität) |
+| Refresh-Token-TTL | 7 Tage (Session-Kontinuität) |
 | Token-Speicherung | Nur SHA-256-Hash; roher Wert niemals gespeichert |
 | Token-Rotation | Altes Token bei jeder erfolgreichen Aktualisierung widerrufen |
-| Replay-Erkennung | Widerrufenes Token erneut verwendet → alle Benutzersitzungen widerrufen |
+| Replay-Erkennung | Widerrufenes Token erneut verwendet → alle Benutzer-Sessions widerrufen |
 | Logout | Immer 204 (niemals die Token-Gültigkeit preisgeben) |
 | `jti`-Claim | Eindeutig pro Token (für die künftige Nachverfolgung von Widerrufen) |
 
@@ -163,7 +163,7 @@ Sowohl Widerruf als auch Ablauf werden geprüft. Tokens, die abgelaufen, aber ni
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Rohes Refresh-Token in der DB speichern | Ein DB-Einbruch legt alle aktiven Sitzungen offen |
+| Rohes Refresh-Token in der DB speichern | Ein DB-Einbruch legt alle aktiven Sessions offen |
 | Hartes Löschen beim Widerrufen verwenden | Replay-Angriffe können nicht erkannt werden (`revoked = 1` ist nötig, um zu wissen, dass das Token existierte) |
 | Lange Access-Token-TTL (Stunden/Tage) | Gestohlenes Token bietet langfristigen Zugang; Refresh-Tokens verlieren ihren Zweck |
 | 401 beim Logout mit ungültigem Token zurückgeben | Angreifer kann sondieren, ob ein Token noch gültig ist |

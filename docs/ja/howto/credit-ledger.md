@@ -2,11 +2,11 @@
 
 > **FT リファレンス**: FT234 (`NENE2-FT/creditslog`) — クレジット台帳 API
 
-残高を直接保存せず、クエリ時に `SUM(amount * direction)` として計算する追記専用クレジット台帳の実装例を示します。クレジットの獲得、オーバードラフトガード付きの消費、ユニークキーによる冪等な獲得、フィルタリング可能なトランザクション履歴をサポートします。
+残高を直接保存せず、クエリ時に `SUM(amount * direction)` として計算する追記専用クレジット台帳の実装例を示します。クレジットの獲得、オーバードラフトガード付きの消費、一意キーによる冪等な獲得、フィルタリング可能なトランザクション履歴をサポートします。
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|----------------------------------------|-------------------------------------------------|
@@ -68,7 +68,7 @@ public function balance(string $userId): int
 
 ## オプションの冪等キーを使った獲得
 
-`idempotency_key` を指定すると、獲得操作を安全に再試行できます — キーが重複した場合は、新しいレコードを挿入せずに元のトランザクションを返します:
+`idempotency_key` を指定すると、獲得操作を安全にリトライできます — キーが重複した場合は、新しいレコードを挿入せずに元のトランザクションを返します:
 
 ```php
 public function earn(string $userId, int $amount, string $description, ?string $idempotencyKey): CreditTransaction
@@ -82,7 +82,7 @@ public function earn(string $userId, int $amount, string $description, ?string $
                 [$userId, 'earn', $amount, 1, $description, $idempotencyKey, $now],
             );
         } catch (DatabaseConstraintException) {
-            // キーは既に使用済み — 元のトランザクションを返す
+            // キーはすでに使用済み — 元のトランザクションを返す
             $row = $this->db->fetchOne(
                 'SELECT * FROM credit_transactions WHERE idempotency_key = ?',
                 [$idempotencyKey],
@@ -138,7 +138,7 @@ try {
 }
 ```
 
-リクエスト自体は有効で、成功を妨げているのは現在の残高であるため、`422 Unprocessable Entity` より `409 Conflict` が適切です。呼び出し元は、クレジットをさらに獲得してから再試行すれば成功します。
+リクエスト自体は有効で、成功を妨げているのは現在の残高であるため、`422 Unprocessable Entity` より `409 Conflict` が適切です。呼び出し元は、クレジットをさらに獲得してからリトライすれば成功します。
 
 > **並行性の注意**: 残高チェックと挿入はトランザクションでラップされていません。2 つの並行する消費リクエストが両方とも十分な残高を読み取り、両方とも挿入して残高を負にする可能性があります。並行実行時の正確さを確保するには、`SELECT ... FOR UPDATE`（MySQL/PostgreSQL）を使ったトランザクションでラップするか、SQLite では `BEGIN IMMEDIATE` トランザクションを使ってください。
 
@@ -186,9 +186,9 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 
 | カラム | 目的 |
 |--------|---------|
-| `amount` | 常に正; `CHECK(amount > 0)` で強制 |
-| `direction` | `+1`（獲得）または `-1`（消費）; `CHECK(direction IN (1, -1))` |
-| `type` | 人間向けラベル: `earn`、`spend`、`adjust`; `CHECK` 許可リスト |
+| `amount` | 常に正。`CHECK(amount > 0)` で強制 |
+| `direction` | `+1`（獲得）または `-1`（消費）。`CHECK(direction IN (1, -1))` |
+| `type` | 人間向けラベル: `earn`、`spend`、`adjust`。`CHECK` 許可リスト |
 | `idempotency_key` | 獲得操作をリトライセーフにするための任意の `UNIQUE` キー |
 | `description` | トランザクションの自由形式メモ |
 

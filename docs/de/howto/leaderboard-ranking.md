@@ -2,7 +2,7 @@
 
 Diese Anleitung demonstriert den Aufbau einer Bestenlisten-API, bei der Spieler Punktzahlen pro Spiel einreichen und das System persönliche Bestleistungen verfolgt und nach Rang sortierte Bestenlisten erstellt.
 
-## Übersicht des Musters
+## Übersicht
 
 - Spieler reichen Punktzahlen über `POST /scores` ein (identifiziert durch den `X-User-Id`-Header).
 - Jede Einreichung wird gespeichert; die persönliche Bestleistung (höchste je erzielte Punktzahl) wird zurückgegeben.
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS scores (
 CREATE INDEX IF NOT EXISTS idx_scores_game ON scores (game, score DESC);
 ```
 
-Alle Versuche werden gespeichert (kein Upsert), was eine Punktzahlhistorie pro Spiel ermöglicht. Die persönliche Bestleistung wird zur Abfragezeit mit `MAX(score)` ermittelt.
+Alle Versuche werden gespeichert (kein Upsert), was einen Punktzahlverlauf pro Spiel ermöglicht. Die persönliche Bestleistung wird zur Abfragezeit mit `MAX(score)` ermittelt.
 
 ## Punktzahl-Einreichung
 
@@ -105,7 +105,7 @@ String-Punktzahlen (`"100"`) werden mit 422 abgelehnt, da `is_int()` für String
 
 0 ist eine gültige Punktzahl — nützlich für Spiele, bei denen ein Spieler möglicherweise gar keine Punkte erzielt.
 
-## Routen
+## Endpunkte
 
 ```
 POST   /scores              Punktzahl einreichen (X-User-Id erforderlich)
@@ -117,7 +117,7 @@ GET    /scores/{userId}     Alle Punktzahlen eines Spielers (?game= erforderlich
 
 Die `game`-Spalte fungiert als Namespace. Immer `WHERE game = :game` in jede Abfrage aufnehmen. Ein Spieler, der nur in "tetris" Punktzahlen hat, erscheint niemals auf der "snake"-Bestenliste.
 
-## Weitere Informationen
+## Verwandte Themen
 
 - FT206-Quelle: `../NENE2-FT/leaderboardlog/`
 - Verwandt: `docs/howto/rate-limiting.md` (FT200), `docs/howto/coupon-redemption.md` (FT204)

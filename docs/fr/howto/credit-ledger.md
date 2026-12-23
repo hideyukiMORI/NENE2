@@ -2,18 +2,18 @@
 
 > **Référence FT** : FT234 (`NENE2-FT/creditslog`) — API de grand livre de crédits
 
-Ce guide présente un grand livre de crédits append-only où les soldes ne sont jamais stockés directement — ils sont calculés au moment de la requête avec `SUM(amount * direction)`. Il prend en charge l'acquisition de crédits, la dépense de crédits avec une garde contre le découvert, l'acquisition idempotente via une clé unique, et un historique de transactions filtrable.
+Ce guide présente un grand livre de crédits en ajout seul où les soldes ne sont jamais stockés directement — ils sont calculés au moment de la requête avec `SUM(amount * direction)`. Il prend en charge l'acquisition de crédits, la dépense de crédits avec une garde contre le découvert, l'acquisition idempotente via une clé unique, et un historique de transactions filtrable.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `POST` | `/users/{userId}/credits/earn` | Acquérir des crédits (ajouter au solde) |
 | `POST` | `/users/{userId}/credits/spend` | Dépenser des crédits (déduire du solde, 409 en cas de découvert) |
 | `GET` | `/users/{userId}/credits/balance` | Obtenir le solde actuel |
-| `GET` | `/users/{userId}/credits/transactions` | Lister l'historique des transactions (`?type=` optionnel) |
+| `GET` | `/users/{userId}/credits/transactions` | Lister l'historique des transactions (`?type=` facultatif) |
 
 ---
 
@@ -61,11 +61,11 @@ public function balance(string $userId): int
 
 `COALESCE(..., 0)` gère le cas où un utilisateur n'a pas de transactions — `SUM` d'un ensemble vide retourne `NULL` en SQL, ce qui serait de toute façon converti en `0`, mais `COALESCE` rend l'intention explicite.
 
-L'index sur `user_id` garantit que l'agrégation `SUM` ne parcourt que les lignes de cet utilisateur. Pour les grands livres importants, une colonne de solde mise en cache avec verrouillage optimiste ou des snapshots event-sourcés vaut la peine d'être envisagée (voir `add-optimistic-locking.md`).
+L'index sur `user_id` garantit que l'agrégation `SUM` ne parcourt que les lignes de cet utilisateur. Pour les grands livres importants, une colonne de solde mise en cache avec verrouillage optimiste ou des instantanés event-sourcés vaut la peine d'être envisagée (voir `add-optimistic-locking.md`).
 
 ---
 
-## Acquisition avec clé d'idempotence optionnelle
+## Acquisition avec clé d'idempotence facultative
 
 Fournir `idempotency_key` permet de réessayer l'opération d'acquisition sans risque — une clé en doublon retourne la transaction originale au lieu d'en insérer une nouvelle :
 
@@ -183,12 +183,12 @@ private function transactions(ServerRequestInterface $request): ResponseInterfac
 
 ## Notes de conception du schéma
 
-| Colonne | But |
+| Colonne | Rôle |
 |---------|-----|
 | `amount` | Toujours positif ; `CHECK(amount > 0)` le garantit |
 | `direction` | `+1` (acquisition) ou `-1` (dépense) ; `CHECK(direction IN (1, -1))` |
-| `type` | Libellé lisible : `earn`, `spend`, `adjust` ; liste d'autorisation `CHECK` |
-| `idempotency_key` | Clé `UNIQUE` optionnelle pour les opérations d'acquisition réessayables sans risque |
+| `type` | Libellé lisible : `earn`, `spend`, `adjust` ; liste blanche `CHECK` |
+| `idempotency_key` | Clé `UNIQUE` facultative pour les opérations d'acquisition réessayables sans risque |
 | `description` | Note en texte libre pour la transaction |
 
 Pas de colonne `balance` — le solde actuel est toujours dérivé du grand livre.

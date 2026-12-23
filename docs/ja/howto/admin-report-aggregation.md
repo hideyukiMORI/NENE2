@@ -15,7 +15,7 @@ CREATE TABLE orders (
 );
 ```
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
@@ -66,7 +66,7 @@ if ($from !== null && $to !== null && $from > $to) {
 }
 ```
 
-## リミットのクランプ
+## limit のクランプ
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -100,7 +100,7 @@ FROM orders {where}
 GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 ```
 
-## セキュリティ注意事項
+## セキュリティ上の注意
 
 - `from` と `to` は使用前に検証し（失敗時は 422）、`limit` は使用前に整数へキャスト — これらのパラメーター経由の SQL インジェクションはクエリに到達しない。
 - アイテム名と顧客 ID はパラメーター化クエリで保存 — 特殊文字やインジェクション試行はリテラル文字列として扱われる。

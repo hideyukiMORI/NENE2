@@ -18,7 +18,7 @@ the same inverse logic.
 
 ---
 
-## When to Use This Pattern
+## When to Use
 
 | Use this when… | Consider alternatives when… |
 |---|---|
@@ -221,7 +221,7 @@ src/Article/
 
 ---
 
-## See Also
+## Related howtos
 
 - [Tagging System (M:N)](./tagging-system.md) — resource-to-tag M:N without typed edges
 - [Threaded Comments](./threaded-comments.md) — self-referential `parent_id`

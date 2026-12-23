@@ -1,6 +1,6 @@
 # How-to : API de marque-pages
 
-> **Référence FT** : FT295 (`NENE2-FT/bookmarklog`) — Gestion des marque-pages : UNIQUE(user_id, item_id) empêche les marque-pages en doublon, regroupement par collection avec filtre optionnel, accès cloisonné par utilisateur (prévention IDOR), 409 sur doublon, 22 tests / 64 assertions PASS.
+> **Référence FT** : FT295 (`NENE2-FT/bookmarklog`) — Gestion des marque-pages : UNIQUE(user_id, item_id) empêche les marque-pages en doublon, regroupement par collection avec filtre facultatif, accès cloisonné par utilisateur (prévention IDOR), 409 sur doublon, 22 tests / 64 assertions PASS.
 
 Ce guide montre comment construire une API de marque-pages où les utilisateurs sauvegardent des éléments dans des collections nommées avec déduplication et contrôle d'accès cloisonné par utilisateur.
 
@@ -27,7 +27,7 @@ CREATE TABLE bookmarks (
 |--------|------|-------------|
 | `POST` | `/users/{userId}/bookmarks` | Ajouter un marque-page |
 | `DELETE` | `/users/{userId}/bookmarks/{itemId}` | Supprimer un marque-page |
-| `GET` | `/users/{userId}/bookmarks` | Lister les marque-pages (optionnellement filtrés par collection) |
+| `GET` | `/users/{userId}/bookmarks` | Lister les marque-pages (éventuellement filtrés par collection) |
 | `GET` | `/users/{userId}/bookmarks/count` | Compter les marque-pages |
 | `GET` | `/users/{userId}/bookmarks/{itemId}` | Obtenir un marque-page spécifique |
 
@@ -84,7 +84,7 @@ $collection = isset($query['collection']) && is_string($query['collection']) && 
 $items = $this->repo->listByUser($userId, $collection);
 ```
 
-Sans `?collection=`, tous les marque-pages sont retournés. Avec `?collection=favorites`, seule cette collection est retournée. Un paramètre de requête `collection` vide est traité comme "pas de filtre".
+Sans `?collection=`, tous les marque-pages sont retournés. Avec `?collection=favorites`, seule cette collection est retournée. Un paramètre de requête `collection` vide est traité comme « pas de filtre ».
 
 ## Scope utilisateur — Prévention IDOR
 
@@ -105,9 +105,9 @@ Demander `/users/999/bookmarks` retourne 404 quand l'utilisateur 999 n'existe pa
 | Anti-pattern | Risque |
 |---|---|
 | Pas de `UNIQUE(user_id, item_id)` | L'utilisateur met le même élément en marque-page plusieurs fois ; doublons déroutants |
-| Retourner 200 sur un marque-page en doublon | Le client ne peut pas distinguer "ajouté" de "existe déjà" ; utiliser 409 |
+| Retourner 200 sur un marque-page en doublon | Le client ne peut pas distinguer « ajouté » de « existe déjà » ; utiliser 409 |
 | Accepter `item_id` comme chaîne depuis le corps | Confusion de type JSON : `"5"` ≠ `5` ; utiliser `is_int()` |
-| Enregistrer `/{itemId}` avant `/count` | `GET /users/1/bookmarks/count` est résolu en `itemId = "count"` (mauvais gestionnaire) |
+| Enregistrer `/{itemId}` avant `/count` | `GET /users/1/bookmarks/count` est résolu en `itemId = "count"` (mauvais handler) |
 | Pas de vérification de l'existence de l'utilisateur | Un userId inexistant retourne une liste vide au lieu de 404 |
 | Pas de scope utilisateur dans les requêtes | L'Utilisateur A voit les marque-pages de l'Utilisateur B (IDOR) |
 | Pas de collection par défaut | L'absence du champ `collection` provoque un plantage ou laisse `NULL` dans la DB |

@@ -3,11 +3,11 @@
 > **Référence FT** : FT264 (`NENE2-FT/injectionlog`) — Défense contre l'injection SQL : requêtes paramétrées, injection LIKE, liste blanche ORDER BY
 > **ATK** : FT264 — test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12)
 
-Ce guide présente les trois principaux vecteurs d'injection SQL dans une API PHP — injection de valeur, injection de wildcard LIKE, et injection de colonne ORDER BY — et la défense correcte pour chacun. Il comprend aussi une évaluation d'attaque complète menée dans l'esprit d'un cracker.
+Ce guide présente les trois principaux vecteurs d'injection SQL dans une API PHP — injection de valeur, injection de joker LIKE, et injection de colonne ORDER BY — et la défense correcte pour chacun. Il comprend aussi une évaluation d'attaque complète menée dans l'esprit d'un cracker.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -48,13 +48,13 @@ Le placeholder `?` de PDO lie la valeur comme un paramètre typé. La valeur n'e
 dans la chaîne SQL. Un attaquant qui envoie `id = "1; DROP TABLE products; --"` voit
 toute son entrée liée comme une chaîne littérale — le SQL n'est pas modifié.
 
-### 2. Injection de wildcard LIKE : wildcards paramétrés
+### 2. Injection de joker LIKE : jokers paramétrés
 
 ```php
-// ❌ LIKE interpolé — injectable, et les wildcards ne sont pas échappés
+// ❌ LIKE interpolé — injectable, et les jokers ne sont pas échappés
 $rows = $db->fetchAll("SELECT * FROM products WHERE name LIKE '%{$q}%'");
 
-// ✅ Wildcard paramétré — la valeur ? est liée après la concaténation ||
+// ✅ Joker paramétré — la valeur ? est liée après la concaténation ||
 $rows = $db->fetchAll(
     "SELECT * FROM products WHERE name LIKE '%' || ? || '%' OR description LIKE '%' || ? || '%'",
     [$q, $q],
@@ -62,7 +62,7 @@ $rows = $db->fetchAll(
 ```
 
 `'%' || ? || '%'` est la concaténation de chaîne SQL standard (SQLite, PostgreSQL). La valeur `?`
-est liée comme paramètre — les wildcards `%` sont des littéraux dans la chaîne SQL et ne proviennent pas de l'entrée utilisateur.
+est liée comme paramètre — les jokers `%` sont des littéraux dans la chaîne SQL et ne proviennent pas de l'entrée utilisateur.
 
 **Échappement des métacaractères LIKE** : `%` et `_` dans l'entrée utilisateur `$q` NE sont PAS échappés dans cette
 implémentation. Une recherche de `%` correspondrait à tout. En production, échapper les métacaractères LIKE :
@@ -100,7 +100,7 @@ dans la chaîne SQL. Toute autre valeur lève une exception (400 dans le contrô
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT264)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT264)
 
 ### ATK-01 — Injection SELECT classique via paramètre GET
 
@@ -309,7 +309,7 @@ paramètre (pas interpolée). L'INSERT injecté est traité comme un texte de re
 | ATK-12 | Requêtes empilées | BLOCKED |
 
 **Vulnérabilités réelles à corriger avant la production** :
-1. **ATK-10** — Échapper les métacaractères LIKE (`%`, `_`, `\`) avant la liaison pour prévenir l'inondation de wildcards.
+1. **ATK-10** — Échapper les métacaractères LIKE (`%`, `_`, `\`) avant la liaison pour prévenir l'inondation de jokers.
 
 ---
 

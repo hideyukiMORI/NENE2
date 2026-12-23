@@ -7,7 +7,7 @@ Il couvre la génération de secrets compatibles Google Authenticator et Authy, 
 
 ---
 
-## Schéma DB
+## Schéma
 
 ```sql
 CREATE TABLE totp_secrets (
@@ -35,11 +35,11 @@ La table `used_totp_steps` est le cœur de la **prévention des attaques par rej
 
 ---
 
-## Conception des endpoints
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
-| POST | `/users/{id}/totp/setup` | Générer un secret TOTP (à enregistrer dans l'application une fois renvoyé) |
+| POST | `/users/{id}/totp/setup` | Générer un secret TOTP (à enregistrer dans l'application une fois retourné) |
 | POST | `/users/{id}/totp/enable` | Vérifier le code et activer la 2FA |
 | POST | `/users/{id}/totp/verify` | Vérifier le code (flux de connexion) |
 | DELETE | `/users/{id}/totp` | Désactiver la 2FA (code valide requis) |
@@ -68,7 +68,7 @@ $totp = new TotpAuthenticator();          // digits=6 / period=30 / sha1 / windo
 $secret = $totp->generateSecret();
 $uri    = $totp->provisioningUri($secret, 'alice@example.com', 'NENE2');
 
-// Vérification : renvoie le time_step correspondant (null si invalide).
+// Vérification : retourne le time_step correspondant (null si invalide).
 // Pour la prévention du rejeu, persistez le step et vérifiez-le.
 $step = $totp->verify($secret, $submittedCode);
 if ($step === null || $repo->isStepUsed($userId, $step)) {
@@ -120,7 +120,7 @@ class TotpGenerator
         for ($offset = -$window; $offset <= $window; $offset++) {
             $step = $t + $offset;
             $expected = $this->computeCode($base32Secret, $step);
-            if (hash_equals($expected, $code)) {   // prévention des attaques de timing
+            if (hash_equals($expected, $code)) {   // prévention des attaques temporelles
                 return $step;
             }
         }
@@ -131,7 +131,7 @@ class TotpGenerator
 
 ---
 
-## Points clés de conception
+## Notes de conception
 
 ### Prévention des attaques par rejeu
 
@@ -152,12 +152,12 @@ if ($this->repo->isStepUsed($userId, $matchedStep)) {
 $this->repo->markStepUsed($userId, $matchedStep, $now);
 ```
 
-### Prévention des attaques de timing
+### Prévention des attaques temporelles
 
 Utiliser `hash_equals()` pour comparer les codes TOTP. `===` et `strcmp()` interrompent la comparaison de chaînes dès la première différence, ce qui permet de deviner le nombre de caractères correspondants à partir du temps de réponse.
 
 ```php
-// Incorrect : vulnérable aux attaques de timing
+// Incorrect : vulnérable aux attaques temporelles
 if ($expected === $inputCode) { ... }
 
 // Correct : comparaison en temps constant
@@ -170,10 +170,10 @@ if (hash_equals($expected, $inputCode)) { ... }
 La dérive d'horloge des smartphones reste presque toujours dans cette plage.
 Augmenter la fenêtre réduit la sécurité, donc 1 est recommandé.
 
-### Verrouillage en cas de force brute
+### Verrouillage contre la force brute
 
 3 échecs entraînent un verrouillage de 15 minutes (423 Locked).
-Pendant le verrouillage, même un code correct est refusé (prévention d'oracle de timing) :
+Pendant le verrouillage, même un code correct est refusé (prévention d'oracle temporel) :
 
 ```php
 if ($this->repo->isLocked($userId, $now)) {
@@ -199,9 +199,9 @@ supprime également les `used_totp_steps`. Les codes de l'ancien secret ne perme
 
 ---
 
-## Liste de vérification de sécurité (12 contrôles de vulnérabilité, tous Pass)
+## Liste de contrôle de sécurité (12 contrôles de vulnérabilité, tous Pass)
 
-| # | Élément à vérifier | Mesure |
+| # | Élément à vérifier | Contre-mesure |
 |---|---|---|
 | A | Attaque par rejeu | Enregistrer les time_steps utilisés dans `used_totp_steps` |
 | B | Force brute | Verrouillage de 15 minutes après 3 échecs (423) |
@@ -211,14 +211,14 @@ supprime également les `used_totp_steps`. Les codes de l'ancien secret ne perme
 | F | Exploitation de l'ancien secret | La reconfiguration supprime l'ancien secret et les étapes utilisées |
 | G | IDOR | Les codes sont vérifiés avec un secret indépendant par utilisateur |
 | H | Exposition du secret | Ne pas inclure le secret dans les réponses verify/enable |
-| I | Code au format invalide | Non-correspondance → 401 (la validation du format est optionnelle) |
+| I | Code au format invalide | Non-correspondance → 401 (la validation du format est facultative) |
 | J | Code vide | Validation required → 422 |
 | K | Verify sans activation | Vérification `is_enabled` → 409 |
 | L | Utilisateur inexistant | `findUser()` → null → 404 |
 
 ---
 
-## Notes sur les tests
+## Notes de test
 
 Les codes TOTP dépendent de l'heure, donc réutiliser un code du même time_step est traité comme un rejeu.
 Dans les tests, utiliser `TotpGenerator::computeCode($secret, $gen->currentTimeStep() + N)` pour générer des codes avec des étapes différentes :
@@ -233,4 +233,4 @@ $disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // utili
 
 ## Implémentation de référence
 
-`../NENE2-FT/totplog/` — FT159 field trial (21 tests + 12 contrôles de vulnérabilité = 32 tests)
+`../NENE2-FT/totplog/` — FT159 Field Trial (21 tests + 12 contrôles de vulnérabilité = 32 tests)

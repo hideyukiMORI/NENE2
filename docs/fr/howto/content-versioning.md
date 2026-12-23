@@ -3,11 +3,11 @@
 ## Vue d'ensemble
 
 Ce guide explique comment implémenter le versionnage de contenu avec NENE2 (conservation de tout l'historique, consultation d'une version spécifique, rollback).
-Toutes les versions d'un article sont conservées en mode append-only, et un rollback vers n'importe quelle révision est possible.
+Toutes les versions d'un article sont conservées en mode en ajout seul, et un rollback vers n'importe quelle révision est possible.
 
 ---
 
-## Schéma DB
+## Schéma
 
 ```sql
 CREATE TABLE articles (
@@ -32,11 +32,11 @@ CREATE TABLE article_versions (
 ```
 
 `articles` est la table parente qui contient la version la plus récente.
-`article_versions` accumule l'historique des modifications de contenu en mode **append-only**.
+`article_versions` accumule l'historique des modifications de contenu en mode **en ajout seul**.
 
 ---
 
-## Conception des endpoints
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -49,9 +49,9 @@ CREATE TABLE article_versions (
 
 ---
 
-## Points clés de conception
+## Notes de conception
 
-### Versionnage append-only
+### Versionnage en ajout seul
 
 Les opérations update et rollback **ajoutent toutes deux une nouvelle version**. Les lignes existantes ne sont pas écrasées :
 
@@ -111,7 +111,7 @@ GET /articles/{id}/versions/1 → {version: 1, title: "...", body: "...", create
 
 ### PHPStan : cohérence entre valeur de retour nullable et vérification null
 
-Lors d'un nouvel appel à `find()` après un rollback, PHPStan peut considérer la vérification de null comme "toujours vraie".
+Lors d'un nouvel appel à `find()` après un rollback, PHPStan peut considérer la vérification de null comme « toujours vraie ».
 Concevoir `formatArticle(?array)` pour accepter null rend l'assert inutile :
 
 ```php
@@ -168,4 +168,4 @@ return $this->json->create(array_merge($this->formatArticle($this->repo->find($i
 
 ## Implémentation de référence
 
-`../NENE2-FT/contentvlog/` — FT162 field trial (18 tests · historique append-only · rollback)
+`../NENE2-FT/contentvlog/` — FT162 Field Trial (18 tests · historique en ajout seul · rollback)

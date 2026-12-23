@@ -4,12 +4,12 @@
 
 Présente une API de rapports agrégés multi-dimensionnelle où une seule table de commandes
 est découpée en totaux récapitulatifs, répartition quotidienne, distribution par statut et meilleurs articles —
-le tout avec filtrage optionnel par plage de dates, `COALESCE` pour des agrégations qui gèrent les `NULL`, et
+le tout avec filtrage facultatif par plage de dates, `COALESCE` pour des agrégations qui gèrent les `NULL`, et
 `COUNT(CASE WHEN...)` pour les décomptes conditionnels sans sous-requêtes.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |--------|----------------------|------------------------------------------------------|
@@ -86,7 +86,7 @@ $rows = $this->db->fetchAll(
 
 `substr(created_at, 1, 10)` extrait les 10 premiers caractères (`YYYY-MM-DD`) de la
 chaîne datetime ISO, de sorte que `GROUP BY` regroupe toutes les commandes du même jour calendaire. C'est une
-alternative à `strftime('%Y-%m-%d', created_at)` de SQLite pour les chaînes de timestamp au
+alternative à `strftime('%Y-%m-%d', created_at)` de SQLite pour les chaînes d'horodatage au
 format ISO 8601 avec un préfixe fixe.
 
 `GROUP BY date` utilise l'alias — SQLite prend en charge les alias dans `GROUP BY` (contrairement à certaines

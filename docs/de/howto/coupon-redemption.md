@@ -125,7 +125,7 @@ if ($code === '') {
 
 - **Admin fail-closed**: `if ($this->adminKey === '') return false;` vor `hash_equals()`
 - **Code-Muster**: der Regex `/\A[A-Z0-9]{4,32}\z/` leistet für Codes, was `ctype_digit()` für numerische IDs leistet
-- **`is_int()`**: Strikter Typcheck für `discount` und `max_uses` — lehnt Floats ab
+- **`is_int()`**: Strikter Typ-Check für `discount` und `max_uses` — lehnt Floats ab
 - **ISO-8601-Ablauf**: Regex-Validierung + lexikografischer Vergleich (UTC-Strings)
-- **Atomares Inkrementieren**: `UPDATE SET used_count = used_count + 1` verhindert verlorene Aktualisierungen des Zählers (die `max_uses`-Prüfung ist ein separates SELECT, daher ist beim Limit selbst weiterhin eine Race Condition möglich)
+- **Atomares Inkrementieren**: `UPDATE SET used_count = used_count + 1` verhindert verlorene Aktualisierungen des Zählers (die `max_uses`-Prüfung ist ein separates SELECT, daher ist beim Limit selbst weiterhin eine Race-Condition möglich)
 - **UNIQUE-Constraint**: Sicherheitsnetz auf DB-Ebene gegen Duplikate

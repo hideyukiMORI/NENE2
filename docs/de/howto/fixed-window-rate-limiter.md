@@ -2,25 +2,25 @@
 
 > **FT-Referenz**: FT251 (`NENE2-FT/ratelimitlog`) — Fixed-Window-Rate-Limiting mit SQLite-Upsert
 
-Diese Anleitung demonstriert einen in SQLite gespeicherten Fixed-Window-Rate-Limiter. Für jedes `(key, window_start)`-Paar wird ein Request-Zähler geführt. Wenn der Zähler das konfigurierte Limit überschreitet, wird der Request mit `429 Too Many Requests` und einem `Retry-After`-Header abgelehnt.
+Diese Anleitung demonstriert einen in SQLite gespeicherten Fixed-Window-Rate-Limiter. Für jedes `(key, window_start)`-Paar wird ein Request-Zähler geführt. Wenn der Zähler das konfigurierte Limit überschreitet, wird die Anfrage mit `429 Too Many Requests` und einem `Retry-After`-Header abgelehnt.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad      | Beschreibung                                          |
 |---------|-----------|-------------------------------------------------------|
 | `GET`   | `/ping`   | Rate-limitierter Endpunkt (liest `X-Client-Key`)      |
-| `GET`   | `/status` | Read-only-Zähler für einen Key (`?key=`)              |
+| `GET`   | `/status` | Read-only-Zähler für einen Schlüssel (`?key=`)              |
 
 ---
 
-## Schema: Composite Primary Key als Rate-Limit-Counter-Store
+## Schema: Zusammengesetzter Primärschlüssel als Rate-Limit-Counter-Store
 
 ```sql
 CREATE TABLE IF NOT EXISTS rate_limit_windows (
     key          TEXT    NOT NULL,
-    window_start TEXT    NOT NULL, -- ISO 8601 Timestamp auf Window-Grenze gekürzt
+    window_start TEXT    NOT NULL, -- ISO 8601 Zeitstempel auf Window-Grenze gekürzt
     count        INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (key, window_start)
 );
@@ -75,7 +75,7 @@ private function truncateToWindow(string $now): string
 }
 ```
 
-`$ts % $windowSeconds` ist der Offset innerhalb des aktuellen Fensters. Zieht man ihn ab, erhält man den Start-Timestamp des Fensters. Für ein 60-Sekunden-Fenster bei `2026-01-01T00:00:45Z`:
+`$ts % $windowSeconds` ist der Offset innerhalb des aktuellen Fensters. Zieht man ihn ab, erhält man den Start-Zeitstempel des Fensters. Für ein 60-Sekunden-Fenster bei `2026-01-01T00:00:45Z`:
 
 ```
 ts     = 1767225645  (Unix-Zeitstempel)
@@ -85,12 +85,12 @@ bucket = 1767225645 - 45 = 1767225600  → 2026-01-01T00:00:00Z
 
 Alle Anfragen von `:00` bis `:59` teilen denselben `window_start = 2026-01-01T00:00:00Z`. Bei `:60` beginnt ein neues Fenster und der Zähler wird zurückgesetzt.
 
-**Fixed vs. Sliding Window — Abwägung**:
+**Fixed vs. Sliding-Window — Abwägung**:
 
-| Eigenschaft | Fixed Window | Sliding Window |
+| Eigenschaft | Fixed-Window | Sliding-Window |
 |---|---|---|
 | Implementierung | Einzelner Upsert pro Anfrage | Mehrfache Lese-/Schreibvorgänge über Buckets |
-| Speicher | 1 Zeile pro (Key, Window) | N Zeilen pro Key (Sub-Buckets) |
+| Speicher | 1 Zeile pro (Schlüssel, Window) | N Zeilen pro Schlüssel (Sub-Buckets) |
 | Burst an der Grenze | Ja — 2× Limit an der Fenstergrenze möglich | Nein — begrenzt Anfragen gleichmäßig über die Zeit |
 | Häufige Nutzung | Einfache APIs, interne Tools | Öffentliche APIs, strenge Fairness |
 
@@ -135,7 +135,7 @@ public function handle(Throwable $exception, ServerRequestInterface $request): R
 
 ---
 
-## Per-Client-Key via `X-Client-Key`-Header
+## Per-Client-Schlüssel via `X-Client-Key`-Header
 
 ```php
 $key = $request->getHeaderLine('X-Client-Key') ?: '127.0.0.1';
@@ -143,7 +143,7 @@ $key = $request->getHeaderLine('X-Client-Key') ?: '127.0.0.1';
 
 Jeder Client wird durch seinen `X-Client-Key`-Header identifiziert. Fehlt der Header, wird `'127.0.0.1'` verwendet — alle Clients, die den Header weglassen, teilen sich einen Zähler. In der Produktion:
 
-- Eine verifizierte User-ID oder einen API-Key aus einer authentifizierten Session verwenden — keinen Header, den der Client fälschen kann.
+- Eine verifizierte Benutzer-ID oder einen API-Schlüssel aus einer authentifizierten Session verwenden — keinen Header, den der Client fälschen kann.
 - `$_SERVER['REMOTE_ADDR']` (nach Ermittlung der tatsächlichen Client-IP hinter vertrauenswürdigen Proxys) für IP-basiertes Limiting verwenden.
 - `X-Forwarded-For` niemals direkt verwenden — ein Client kann es fälschen, um Limits zu umgehen.
 
@@ -211,8 +211,8 @@ $strictLimiter = new SqliteRateLimiter($executor, limit: 5,   windowSeconds: 60)
 
 ## Verwandte Anleitungen
 
-- [`rate-limiting.md`](rate-limiting.md) — `ThrottleMiddleware` für routen-spezifisches Rate Limiting
-- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — Sliding Window mit Sub-Buckets (ratelog FT200)
-- [`add-rate-limiting.md`](add-rate-limiting.md) — Rate Limiting zu einer bestehenden Route hinzufügen
-- [`quota-management.md`](quota-management.md) — längerfristige Quotas (täglich, monatlich)
-- [`api-usage-metering.md`](api-usage-metering.md) — benutzerbezogenes Usage-Tracking mit Quota-Prüfung
+- [`rate-limiting.md`](rate-limiting.md) — `ThrottleMiddleware` für routenspezifisches Rate-Limiting
+- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — Sliding-Window mit Sub-Buckets (ratelog FT200)
+- [`add-rate-limiting.md`](add-rate-limiting.md) — Rate-Limiting zu einer bestehenden Route hinzufügen
+- [`quota-management.md`](quota-management.md) — längerfristige Kontingente (täglich, monatlich)
+- [`api-usage-metering.md`](api-usage-metering.md) — benutzerbezogenes Usage-Tracking mit Kontingentprüfung

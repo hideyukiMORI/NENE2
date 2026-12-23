@@ -1,12 +1,12 @@
 # How-to: Soft Delete, Papierkorb & Wiederherstellungs-API
 
 > **FT-Referenz**: FT340 (`NENE2-FT/softlog`) — Notizen-API mit Soft Delete (`deleted_at`), Papierkorb-Ansicht,
-> Wiederherstellen, dauerhafter Hard Delete, Massen-Purge, Sortierung mit angepinnten Notizen zuerst und ATK
+> Wiederherstellen, dauerhafter Hard Delete, Bulk-Purge, Sortierung mit angepinnten Notizen zuerst und ATK
 > Cracker-Mindset-Angriffstest; 26 Tests / 60+ Assertions PASS.
 
 Diese Anleitung zeigt, wie ein zweistufiger Löschlebenszyklus implementiert wird: Elemente werden
 zuerst soft-gelöscht (in den Papierkorb verschoben) und können von dort entweder wiederhergestellt oder via
-explizitem Hard Delete oder Massen-Purge dauerhaft gelöscht werden.
+explizitem Hard Delete oder Bulk-Purge dauerhaft gelöscht werden.
 
 ## Schema
 
@@ -203,7 +203,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 ### ATK-06 — SQL-Injection via Titel beim Erstellen ✅ SAFE
 
 **Angriff**: Angreifer reicht `{"title": "'; DROP TABLE notes; --"}` ein, um die Datenbank zu korrumpieren.
-**Ergebnis**: SAFE — Alle Schreibvorgänge verwenden parametrisierte Statements. Titel wird als Literalzeichenkette gespeichert.
+**Ergebnis**: SAFE — Alle Schreibvorgänge verwenden parametrisierte Anweisungen. Titel wird als String-Literal gespeichert.
 
 ---
 
@@ -216,7 +216,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ### ATK-08 — Gelöschte Notiz aktualisieren (Ghost-Schreibvorgang) 🚫 BLOCKED
 
-**Angriff**: Angreifer hat eine veraltete Sitzungsreferenz auf eine gelöschte Notiz und sendet eine PUT-Anfrage, um sie zu ändern.
+**Angriff**: Angreifer hat eine veraltete Session-Referenz auf eine gelöschte Notiz und sendet eine PUT-Anfrage, um sie zu ändern.
 **Ergebnis**: BLOCKED — `PUT /notes/{id}` fragt `WHERE id = ? AND deleted_at IS NULL` ab. Soft-gelöschte Notizen bestehen diese Prüfung nicht → 404. Die Aktualisierung wird abgelehnt.
 
 ---
@@ -272,7 +272,7 @@ POST /notes/trash/purge  → 200  {"purged": 0}
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Hard Delete beim ersten DELETE | Kein Wiederherstellungspfad; versehentliches Löschen ist dauerhaft |
 | Kein `deleted_at IS NULL`-Filter in List/Get-Abfragen | Soft-gelöschte Elemente erscheinen wieder als aktiv |

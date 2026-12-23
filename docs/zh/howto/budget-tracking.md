@@ -1,13 +1,13 @@
 # 操作指南：预算追踪 API
 
 > **FT 参考**：FT244（`NENE2-FT/budgetlog`）——预算追踪 API
-> **ATK**：FT244——破解者视角攻击测试（ATK-01 至 ATK-12）
+> **ATK**：FT244——攻击者思维攻击测试（ATK-01 至 ATK-12）
 
 演示一个多账户预算追踪 API，支持 `income`/`expense`/`transfer` 交易类型，并包含在数据库事务中检查余额的 `TransferFundsUseCase`、使用 `QueryStringParser` 的多条件过滤交易列表，以及分类聚合。
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|-----------------------------------|------------------------------------------------------|
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 
 ## 交易类型白名单
 
-控制器验证 `type` 是否在明确的白名单中：
+控制器校验 `type` 是否在明确的白名单中：
 
 ```php
 if (!in_array($type, ['income', 'expense'], true)) {
@@ -69,7 +69,7 @@ $delta = $type === 'income' ? $amount : -$amount;
 $this->accounts->updateBalance($id, $account->balance + $delta);
 ```
 
-首先读取余额（`findById`），在 PHP 中计算增量，然后写回（`updateBalance`）。这**不是原子操作**——并发请求可能产生竞争条件（见 ATK-09）。
+首先读取余额（`findById`），在 PHP 中计算增量，然后写回（`updateBalance`）。这**不是原子操作**——并发请求可能产生竞态条件（见 ATK-09）。
 
 ---
 
@@ -172,7 +172,7 @@ ORDER BY total DESC
 
 ---
 
-## ATK——破解者视角攻击测试（FT244）
+## ATK 评估——攻击者思维攻击测试（FT244）
 
 ### ATK-01 — 无认证：账户和交易均公开
 
@@ -290,7 +290,7 @@ curl -X POST /accounts/1/transactions \
 
 ---
 
-### ATK-09 — 直接支出交易的竞争条件
+### ATK-09 — 直接支出交易的竞态条件
 
 **攻击**：提交两个并发的支出请求，假如存在余额检查（目前并没有），两者各自都能通过，但合计超过余额。
 
@@ -300,7 +300,7 @@ curl -X POST /accounts/1/transactions \
 3. 线程 A 记录支出 80 → 写入 `balance = 20`
 4. 线程 B 记录支出 80 → 写入 `balance = 20`（应为 -60）
 
-`balance` 列最终为 `20` 而非正确的 `-60`——但更严重的是，对于直接交易，业务约束（非负余额）根本没有被强制执行，因此即使没有竞争条件，此路径也能使账户透支。
+`balance` 列最终为 `20` 而非正确的 `-60`——但更严重的是，对于直接交易，业务约束（非负余额）根本没有被强制执行，因此即使没有竞态条件，此路径也能使账户透支。
 
 **结论**：**EXPOSED**——`createTransaction` 路径没有余额保护，没有事务包裹。修复方法：（1）添加 `if ($type === 'expense' && $account->balance < $amount) → 422`，（2）将读取后更新包裹在数据库事务中。
 
@@ -349,11 +349,11 @@ GET /accounts/1.5/transactions
 - `abc` → `findById(0)` → 返回 `null` → `404 Not Found`。
 - `1.5` → `findById(1)` → 如果账户 1 存在，静默返回它。
 
-**结论**：**PARTIALLY BLOCKED**——非数字字符串映射为 404。浮点字符串被静默截断。添加 `ctype_digit()` 验证以进行严格的路径参数检查。
+**结论**：**PARTIALLY BLOCKED**——非数字字符串映射为 404。浮点字符串被静默截断。添加 `ctype_digit()` 校验以进行严格的路径参数检查。
 
 ---
 
-## ATK 总结
+## ATK 汇总
 
 | # | 攻击向量 | 结论 |
 |---|---------------|---------|
@@ -365,23 +365,23 @@ GET /accounts/1.5/transactions
 | ATK-06 | 零或负金额 | BLOCKED |
 | ATK-07 | 向同一账户转账 | BLOCKED |
 | ATK-08 | 余额不足的转账 | BLOCKED |
-| ATK-09 | 直接支出的竞争条件 | EXPOSED |
+| ATK-09 | 直接支出的竞态条件 | EXPOSED |
 | ATK-10 | 跨账户数据访问（无所有权检查） | EXPOSED |
 | ATK-11 | `recurring` 非布尔强制转换 | PARTIALLY BLOCKED |
 | ATK-12 | 非数字账户 ID | PARTIALLY BLOCKED |
 
 **生产前需要修复的真实漏洞**：
-1. **ATK-01 / ATK-10** ——添加认证和按用户的账户所有权
-2. **ATK-03 / ATK-09** ——在 `createTransaction` 中添加余额充足性检查 + 数据库事务
-3. **ATK-05** ——将 `(int)` 强制转换替换为 `is_int()` 检查以实现严格的类型校验
-4. **ATK-11** ——将 `(bool)` 强制转换替换为 `is_bool()` 检查
-5. **ATK-12** ——为 ID 路径参数添加 `ctype_digit()` 保护
+1. **ATK-01 / ATK-10**——添加认证和按用户的账户所有权
+2. **ATK-03 / ATK-09**——在 `createTransaction` 中添加余额充足性检查 + 数据库事务
+3. **ATK-05**——将 `(int)` 强制转换替换为 `is_int()` 检查以实现严格的类型校验
+4. **ATK-11**——将 `(bool)` 强制转换替换为 `is_bool()` 检查
+5. **ATK-12**——为 ID 路径参数添加 `ctype_digit()` 保护
 
 ---
 
 ## 相关操作指南
 
-- [`credit-ledger.md`](credit-ledger.md) ——带 ±1 方向和 InsufficientCreditsException 的只追加账本
-- [`multi-currency-wallet.md`](multi-currency-wallet.md) ——多货币余额管理
-- [`transactions.md`](transactions.md) ——DatabaseTransactionManagerInterface 模式
-- [`note-management-ownership.md`](note-management-ownership.md) ——按用户的资源所有权与 IDOR 防护
+- [`credit-ledger.md`](credit-ledger.md)——带 ±1 方向和 InsufficientCreditsException 的仅追加账本
+- [`multi-currency-wallet.md`](multi-currency-wallet.md)——多货币余额管理
+- [`transactions.md`](transactions.md)——DatabaseTransactionManagerInterface 模式
+- [`note-management-ownership.md`](note-management-ownership.md)——按用户的资源所有权与 IDOR 防护

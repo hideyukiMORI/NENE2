@@ -28,7 +28,7 @@ It covers ordered pins, limit enforcement, idempotent adds, and automatic positi
 | `GET` | `/pins` | List pins (ordered) |
 | `PUT` | `/pins/order` | Change the pin order |
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE pins (
@@ -120,7 +120,7 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 If `article_ids` does not contain exactly the same articles as the current pin list (the order may differ), the response is 422.
 Only reordering is accepted, with no additions or removals.
 
-## GET /pins Response
+## GET /pins Example Response
 
 ```json
 {
@@ -134,7 +134,7 @@ Only reordering is accepted, with no additions or removals.
 
 Sorted by `position` ascending. Fetched via a JOIN with `ORDER BY p.position ASC`.
 
-## Freeing Up the Limit (unpin to allow a new pin)
+## Freeing a Pin Slot (unpin to allow a new pin)
 
 ```
 10 pins → DELETE /pins/{id} → 9 pins → POST /pins can add again

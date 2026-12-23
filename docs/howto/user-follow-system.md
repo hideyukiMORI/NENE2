@@ -27,7 +27,7 @@ A REST API that lets users:
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -55,7 +55,7 @@ Two constraints do the heavy lifting at the DB layer:
 
 ---
 
-## API endpoints
+## Endpoints
 
 | Method   | Path                                        | Description                          |
 |----------|---------------------------------------------|--------------------------------------|
@@ -335,7 +335,7 @@ public function testMutualFollow(): void
 
 ## Order-by convention
 
-Both `listFollowers` and `listFollowing` use `ORDER BY f.id DESC` — the most recent follow appears first. This mirrors Twitter/Instagram's "followers" tab behaviour.
+Both `listFollowers` and `listFollowing` use `ORDER BY f.id DESC` — the most recent follow appears first. This mirrors Twitter/Instagram's "followers" tab behavior.
 
 ---
 

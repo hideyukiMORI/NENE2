@@ -28,7 +28,7 @@ This guide walks through building an e-commerce ordering flow where users add pr
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE products (

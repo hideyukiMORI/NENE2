@@ -1,29 +1,29 @@
-# How-to : API de drapeaux de fonctionnalités
+# How-to : API de feature flags
 
-> **Référence FT** : FT270 (`NENE2-FT/featureflaglog`) — API de drapeaux de fonctionnalités : évaluation en chaîne de priorité (cible utilisateur → cible tenant → globally_enabled → hash rollout_pct), attribution déterministe de bucket par crc32, kill switches utilisateur/tenant, contrainte UNIQUE sur le nom du drapeau, 21 tests / 31 assertions PASS.
+> **Référence FT** : FT270 (`NENE2-FT/featureflaglog`) — API de feature flags : évaluation en chaîne de priorité (cible utilisateur → cible tenant → globally_enabled → hash rollout_pct), attribution déterministe de bucket par crc32, kill switches utilisateur/tenant, contrainte UNIQUE sur le nom du flag, 21 tests / 31 assertions PASS.
 
-Les drapeaux de fonctionnalités permettent d'activer ou de désactiver des fonctionnalités à l'exécution, sans déployer de code. Les décisions clés sont : où stocker l'état (DB vs config), comment évaluer la priorité quand plusieurs règles s'appliquent, et comment gérer les pourcentages de déploiement sans suivi par utilisateur.
+Les feature flags permettent d'activer ou de désactiver des fonctionnalités à l'exécution, sans déployer de code. Les décisions clés sont : où stocker l'état (DB vs config), comment évaluer la priorité quand plusieurs règles s'appliquent, et comment gérer les pourcentages de déploiement sans suivi par utilisateur.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode    | Chemin                                  | Description                                         |
 |------------|-----------------------------------------|-----------------------------------------------------|
-| `POST`     | `/flags`                                | Créer un nouveau drapeau de fonctionnalité          |
-| `GET`      | `/flags/{name}`                         | Obtenir les détails du drapeau avec les cibles      |
+| `POST`     | `/flags`                                | Créer un nouveau feature flag          |
+| `GET`      | `/flags/{name}`                         | Obtenir les détails du flag avec les cibles      |
 | `POST`     | `/flags/{name}/toggle`                  | Activer/désactiver globally_enabled                 |
 | `PUT`      | `/flags/{name}/rollout`                 | Définir le pourcentage de déploiement (0–100)       |
 | `PUT`      | `/flags/{name}/targets`                 | Créer ou mettre à jour la règle de remplacement d'une cible utilisateur ou tenant |
 | `DELETE`   | `/flags/{name}/targets/{type}/{id}`     | Supprimer la règle de remplacement d'une cible donnée       |
-| `POST`     | `/flags/{name}/evaluate`                | Évaluer le drapeau pour un utilisateur/tenant       |
+| `POST`     | `/flags/{name}/evaluate`                | Évaluer le flag pour un utilisateur/tenant       |
 
 ---
 
 ## Composants principaux
 
-- **Registre de drapeaux** : une ligne par drapeau avec un nom, un interrupteur global on/off, et un pourcentage de déploiement.
-- **Cibles de drapeaux** : règles de remplacement propres à un utilisateur ou à un tenant, qui l'emportent sur l'état global.
+- **Registre de flags** : une ligne par flag avec un nom, un interrupteur global on/off, et un pourcentage de déploiement.
+- **Cibles de flags** : règles de remplacement propres à un utilisateur ou à un tenant, qui l'emportent sur l'état global.
 - **Évaluateur** : applique la chaîne de priorité et retourne un booléen pour un utilisateur donné.
 
 ## Schéma
@@ -99,13 +99,13 @@ Ordre de priorité (de la plus haute à la plus basse) :
 
 ## Pourcentage de déploiement — bucket déterministe
 
-`crc32($userId . '.' . $flagName) % 100` produit un bucket stable par paire (utilisateur, drapeau). Le même utilisateur atterrit toujours dans le même bucket, donc son expérience reste cohérente d'une requête à l'autre. Ajouter le nom du drapeau évite que tous les drapeaux soient déployés auprès des mêmes utilisateurs à `pct = 10`.
+`crc32($userId . '.' . $flagName) % 100` produit un bucket stable par paire (utilisateur, flag). Le même utilisateur atterrit toujours dans le même bucket, donc son expérience reste cohérente d'une requête à l'autre. Ajouter le nom du flag évite que tous les flags soient déployés auprès des mêmes utilisateurs à `pct = 10`.
 
 Important : `crc32()` peut retourner des valeurs négatives sur les systèmes 32 bits — utiliser `abs()`.
 
 ## Cibles comme remplacements
 
-Une cible avec `enabled = false` est un kill switch : elle désactive le drapeau pour cet utilisateur ou tenant même quand `globally_enabled = 1`. C'est la façon canonique d'exclure un utilisateur spécifique d'un déploiement.
+Une cible avec `enabled = false` est un kill switch : elle désactive le flag pour cet utilisateur ou tenant même quand `globally_enabled = 1`. C'est la façon canonique d'exclure un utilisateur spécifique d'un déploiement.
 
 ```php
 // Kill switch au niveau utilisateur (remplace l'activation globale)
@@ -132,9 +132,9 @@ if ($existing !== null) {
 }
 ```
 
-La contrainte UNIQUE sur `(flag_id, target_type, target_id)` garantit au plus une règle de remplacement par paire (drapeau, cible).
+La contrainte UNIQUE sur `(flag_id, target_type, target_id)` garantit au plus une règle de remplacement par paire (flag, cible).
 
-## Réponse de conflit pour les noms de drapeaux dupliqués
+## Réponse de conflit pour les noms de flags dupliqués
 
 `feature_flags.name` a une contrainte UNIQUE. En cas de doublon à la création, la DB lève une `RuntimeException`. La capturer et retourner 409 Conflict plutôt que 500 :
 
@@ -149,20 +149,20 @@ try {
 ## Décisions de conception
 
 **Pourquoi une DB plutôt qu'un fichier de config ?**
-Les fichiers de config nécessitent un déploiement pour changer un drapeau. Les drapeaux stockés en DB peuvent être basculés à chaud, sans toucher au code ni redémarrer les processus.
+Les fichiers de config nécessitent un déploiement pour changer un flag. Les flags stockés en DB peuvent être basculés à chaud, sans toucher au code ni redémarrer les processus.
 
 **Pourquoi un hash déterministe pour le déploiement plutôt qu'une sélection aléatoire ?**
-Avec une sélection aléatoire, un même utilisateur passe d'activé à désactivé d'une requête à l'autre. Un hash stable donne à chaque utilisateur une expérience cohérente pendant toute la durée de vie du drapeau.
+Avec une sélection aléatoire, un même utilisateur passe d'activé à désactivé d'une requête à l'autre. Un hash stable donne à chaque utilisateur une expérience cohérente pendant toute la durée de vie du flag.
 
 **Pourquoi autoriser les cibles `enabled = false` ?**
-Un système de drapeaux sans kill switches est incomplet. `enabled = false` est la façon la plus sûre d'exclure un utilisateur d'un déploiement déjà globalement activé — sans changement de code, sans déploiement.
+Un système de flags sans kill switches est incomplet. `enabled = false` est la façon la plus sûre d'exclure un utilisateur d'un déploiement déjà globalement activé — sans changement de code, sans déploiement.
 
 **Pourquoi séparer `globally_enabled` et `rollout_pct` ?**
 `globally_enabled = 1` est un interrupteur explicite tout-ou-rien. `rollout_pct` sert à l'exposition progressive. Les garder séparés évite de surcharger un seul champ avec deux significations différentes.
 
 ---
 
-## Exemples de réponses
+## Exemples de réponse
 
 **POST /flags** (201 Created) :
 ```json
@@ -208,7 +208,7 @@ Un système de drapeaux sans kill switches est incomplet. `enabled = false` est 
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
@@ -216,5 +216,5 @@ Un système de drapeaux sans kill switches est incomplet. `enabled = false` est 
 | Oublier `abs()` sur `crc32()` | crc32 peut retourner des valeurs négatives en PHP 32 bits — le modulo donne un mauvais bucket |
 | Autoriser des valeurs `target_type` arbitraires | Un enum non contrôlé rend la logique d'évaluation non bornée ; restreindre à `'user'` et `'tenant'` |
 | Pas de `UNIQUE (flag_id, target_type, target_id)` | Les cibles dupliquées rendent l'évaluation ambiguë — la première ligne gagne arbitrairement |
-| Utiliser le nom du drapeau comme `target_id` | Le nom du drapeau peut changer ; utiliser des IDs stables pour le ciblage utilisateur/tenant |
-| Retourner 500 sur un nom de drapeau dupliqué | La violation d'unicité du nom est une erreur de domaine, pas une erreur serveur ; mapper vers 409 Conflict |
+| Utiliser le nom du flag comme `target_id` | Le nom du flag peut changer ; utiliser des ID stables pour le ciblage utilisateur/tenant |
+| Retourner 500 sur un nom de flag dupliqué | La violation d'unicité du nom est une erreur de domaine, pas une erreur serveur ; mapper vers 409 Conflict |

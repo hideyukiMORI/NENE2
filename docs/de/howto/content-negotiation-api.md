@@ -1,8 +1,8 @@
-# How-to: Content Negotiation — JSON API
+# How-to: Content-Negotiation — JSON-API
 
 > **FT-Referenz**: FT301 (`NENE2-FT/contentlog`) — JSON-API-Content-Negotiation: gibt unabhängig vom `Accept`-Header immer `application/json` zurück, `application/problem+json` für Fehler (404/422/405), 415 bei Nicht-JSON-`Content-Type` für POST, 16 Tests / 28 Assertions PASS.
 
-Diese Anleitung behandelt, wie die Runtime von NENE2 die HTTP-Content-Negotiation für JSON-APIs handhabt — welche `Accept`-Header-Werte akzeptiert werden, wann `Content-Type` relevant ist und wie Fehlerantworten `application/problem+json` verwenden.
+Diese Anleitung behandelt, wie die Laufzeit von NENE2 die HTTP-Content-Negotiation für JSON-APIs handhabt — welche `Accept`-Header-Werte akzeptiert werden, wann `Content-Type` relevant ist und wie Fehlerantworten `application/problem+json` verwenden.
 
 ## Immer JSON — Accept-Header ignorieren
 
@@ -38,7 +38,7 @@ return $this->problems->create($request, 'not-found', 'Article Not Found', 404, 
 
 Clients können Fehler entweder am HTTP-Statuscode oder am `Content-Type: application/problem+json`-Header erkennen.
 
-## Request Content-Type — POST-Bodys
+## Anfrage Content-Type — POST-Bodys
 
 Für `POST`-Anfragen mit einem JSON-Body verwendet NENE2 `JsonRequestBodyParser::parse()`:
 
@@ -46,7 +46,7 @@ Für `POST`-Anfragen mit einem JSON-Body verwendet NENE2 `JsonRequestBodyParser:
 $body = JsonRequestBodyParser::parse($request);
 ```
 
-Der Parser selbst wertet `Content-Type` nicht aus; einen expliziten Nicht-JSON-Typ wie `text/plain` mit 415 abzulehnen, ist Aufgabe der Anwendung (eine Middleware dafür finden Sie unter [Content Negotiation](content-negotiation.md)). Wenn der Body gültiges JSON ist und die Anfrage gar keinen `Content-Type`-Header hat, wird die Anfrage akzeptiert:
+Der Parser selbst wertet `Content-Type` nicht aus; einen expliziten Nicht-JSON-Typ wie `text/plain` mit 415 abzulehnen, ist Aufgabe der Anwendung (eine Middleware dafür finden Sie unter [Content-Negotiation](content-negotiation.md)). Wenn der Body gültiges JSON ist und die Anfrage gar keinen `Content-Type`-Header hat, wird die Anfrage akzeptiert:
 
 ```
 POST /articles (kein Content-Type, JSON-Body) → 201 Created ✅
@@ -97,7 +97,7 @@ $router->get('/articles/{id}', $this->getArticle(...));
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

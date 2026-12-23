@@ -1,8 +1,8 @@
-# Anleitung: URL-Verkürzer mit SSRF-Prävention
+# How-to: URL-Verkürzer mit SSRF-Prävention
 
 > **FT-Referenz**: FT337 (`NENE2-FT/shortlog`) — URL-Verkürzer mit SSRF-Blocking (private IPs, Loopback, Link-Local, gefährliche Schemata), Slug-Validierung, Mass-Assignment-Prävention, ISO-8601-Datumsvalidierung, ReDoS-sicheres Limit-Parsing, 50+ Tests PASS.
 
-Diese Anleitung zeigt, wie ein URL-Verkürzer gebaut wird, der nur sichere öffentliche URLs akzeptiert, Slugs validiert, Mass Assignment verhindert und vor Server-Side Request Forgery (SSRF) schützt.
+Diese Anleitung zeigt, wie ein URL-Verkürzer gebaut wird, der nur sichere öffentliche URLs akzeptiert, Slugs validiert, Mass-Assignment verhindert und vor Server-Side Request Forgery (SSRF) schützt.
 
 ## Schema
 
@@ -245,7 +245,7 @@ Der Link existiert, aber der Lookup ist auf `WHERE slug = ? AND user_id = ?` beg
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `http://localhost` oder `http://127.0.0.1` erlauben | Server ruft seinen eigenen Admin-Endpunkt über den Kurzlink auf |
 | DNS-Auflösungs-Prüfung überspringen | Angreifer lässt den A-Record von `evil.example.com` auf `10.0.0.1` zeigen, um die IP-Literal-Prüfung zu umgehen |

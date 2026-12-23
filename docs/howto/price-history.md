@@ -17,7 +17,7 @@ queried. The ATK section documents twelve attack vectors with pass/fail verdicts
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                              | Description                            |
 |--------|-----------------------------------|----------------------------------------|
@@ -139,7 +139,7 @@ if ($amount === null || $amount < 0) {
 
 ---
 
-## ATK — Cracker attack test (FT228)
+## ATK assessment — cracker-mindset attack test (FT228)
 
 ### ATK-01 — No authentication
 
@@ -169,7 +169,7 @@ Gate price mutations behind an admin role or API key in production.
 and a new zero-price tier spanning from 2020 onward is inserted. Historical queries
 (`priceAt`) now return the backdated price for past dates.
 
-**Verdict**: **EXPOSED** — without authentication there is no owner to authorise backdating.
+**Verdict**: **EXPOSED** — without authentication there is no owner to authorize backdating.
 With auth, require that `effective_from >= now()` unless the caller is an admin.
 
 ---
@@ -182,10 +182,10 @@ With auth, require that `effective_from >= now()` unless the caller is an admin.
 GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 ```
 
-**Observed**: `404 Not Found` — the injected string is used as a parameterised value,
+**Observed**: `404 Not Found` — the injected string is used as a parameterized value,
 so the literal string is only compared against `effective_from` and never runs as SQL.
 
-**Verdict**: **BLOCKED** — PDO parameterised statements prevent SQL injection.
+**Verdict**: **BLOCKED** — PDO parameterized statements prevent SQL injection.
 
 ---
 
@@ -230,7 +230,7 @@ If zero-price is not valid for your domain, change `$amount < 0` to `$amount <= 
 ```
 
 **Observed**: All return `201 Created`. The currency string is stored verbatim.
-The SQL injection string is safe (parameterised), but `"NOTCURRENCY"` and the XSS
+The SQL injection string is safe (parameterized), but `"NOTCURRENCY"` and the XSS
 payload are stored.
 
 **Verdict**: **EXPOSED** — validate `currency` against an ISO 4217 allowlist:
@@ -371,7 +371,7 @@ ID 9 would match. Use `ctype_digit()` for strict path validation when needed.
 | ATK-12 | Non-numeric path IDs | BLOCKED |
 
 **Real vulnerabilities to fix before production**:
-1. **ATK-01** — Add authentication/authorisation
+1. **ATK-01** — Add authentication/authorization
 2. **ATK-02** — Restrict backdating to admin callers (or disallow entirely)
 3. **ATK-06** — Validate `currency` against an ISO 4217 allowlist
 4. **ATK-08** — Validate `?datetime=` format before DB query

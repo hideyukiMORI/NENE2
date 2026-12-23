@@ -2,11 +2,11 @@
 
 > **Référence FT** : FT265 (`NENE2-FT/linklog`) — API de marque-pages URL : contrainte UNIQUE sur URL, stockage de tags séparés par des virgules, correspondance de tags par LIKE
 
-Ce guide présente une API de marque-pages qui stocke les URLs avec leurs tags dans une colonne TEXT séparée par des virgules. Les URLs dupliquées sont détectées via une contrainte `UNIQUE` et remontent sous la forme d'une `DuplicateUrlException`, convertie en 409 Conflict. Le filtrage par tags utilise quatre patterns LIKE pour faire correspondre un tag quelle que soit sa position dans la chaîne séparée par des virgules.
+Ce guide présente une API de marque-pages qui stocke les URL avec leurs tags dans une colonne TEXT séparée par des virgules. Les URL dupliquées sont détectées via une contrainte `UNIQUE` et remontent sous la forme d'une `DuplicateUrlException`, convertie en 409 Conflict. Le filtrage par tags utilise quatre patterns LIKE pour faire correspondre un tag quelle que soit sa position dans la chaîne séparée par des virgules.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode   | Chemin        | Description                                         |
 |-----------|---------------|-----------------------------------------------------|
@@ -38,7 +38,7 @@ table de jointure `link_tags` séparée pour les cas d'usage à petite échelle.
 
 ## Tags : TEXT séparé par virgules vs table de jointure M:N
 
-| Approche | Complexité de requête | Quand utiliser |
+| Approche | Complexité de requête | Quand l'utiliser |
 |---|---|---|
 | TEXT séparé par des virgules | Patterns LIKE (4 par tag) | Petits datasets ; requêtes de tags rares |
 | Table de jointure M:N (`link_tags`) | JOIN + GROUP BY ou IN | Grands datasets ; filtrage AND/OR fréquent |
@@ -73,7 +73,7 @@ if ($tags !== null) {
 
 Pour chaque tag, les quatre patterns sont combinés par OR, et les groupes ainsi obtenus sont combinés par AND : un lien doit correspondre à tous les tags demandés. Cela implémente un filtre AND sur les tags. Chaque `?` est un binding paramétré — pas de risque d'injection.
 
-**Remarque** : une requête pour le tag `ph` ne correspond PAS à un tag stocké `php` parce que les patterns vérifient les délimiteurs exacts (`,` ou limites de chaîne). Les tags sont mis en correspondance par valeur de chaîne exacte, pas par sous-chaîne.
+**Note** : une requête pour le tag `ph` ne correspond PAS à un tag stocké `php` parce que les patterns vérifient les délimiteurs exacts (`,` ou limites de chaîne). Les tags sont mis en correspondance par valeur de chaîne exacte, pas par sous-chaîne.
 
 ---
 
@@ -90,7 +90,7 @@ $tags    = $tagsStr === '' ? [] : array_values(array_filter(explode(',', $tagsSt
 `array_filter()` supprime les chaînes vides créées par des virgules de début/fin ou des virgules doubles (ainsi qu'un tag nommé `0`).
 `array_values()` réindexe en `list<string>`.
 
-**Parsing de requête de tag** : `?tags=php,api` → découper sur la virgule → `['php', 'api']`
+**Analyse de requête de tag** : `?tags=php,api` → découper sur la virgule → `['php', 'api']`
 
 ```php
 $rawTags = QueryStringParser::string($request, 'tags');
@@ -158,8 +158,8 @@ Correspond aux liens qui ont à la fois `php` et `api` dans leur colonne `tags` 
 
 ---
 
-## Howtos liés
+## Guides associés
 
 - [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — table de jointure M:N avec filtrage AND/OR de tags (pour les datasets plus volumineux)
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — recherche plein texte FTS5 comme alternative à LIKE
-- [`sql-injection-defence.md`](sql-injection-defence.md) — patterns LIKE paramétrés et défense contre l'injection
+- [`sql-injection-defence.md`](sql-injection-defence.md) — motifs LIKE paramétrés et défense contre l'injection

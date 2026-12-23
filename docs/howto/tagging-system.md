@@ -14,7 +14,7 @@ Attach tags to posts using a many-to-many join table, with atomic tag replacemen
 
 A tagging system has three tables: `posts`, `tags`, and `post_tags` (the join table). Posts and tags have an M:N relationship — one post can have many tags, and one tag can belong to many posts.
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE posts (
@@ -137,7 +137,7 @@ ORDER BY p.id DESC
 
 Then batch-load tags for the result set with the `IN` query above.
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

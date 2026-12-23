@@ -7,7 +7,7 @@ Il couvre le pattern Cache-Aside (lookaside), l'expiration basée sur le TTL, l'
 
 ---
 
-## Conception des endpoints
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---|---|---|
@@ -83,7 +83,7 @@ class InMemoryCache implements CacheInterface
 
 ---
 
-## Points clés de conception
+## Notes de conception
 
 ### Pattern Cache-Aside
 
@@ -133,7 +133,7 @@ $this->cache->delete('products:list');
 | Ressource unique | `product:42` |
 | Collection | `products:list` |
 | Avec filtre | `products:category:3:page:2` |
-| Scopé par utilisateur | `user:7:cart` |
+| Limité à l'utilisateur | `user:7:cart` |
 
 Pour les caches de collection, choisir entre **TTL court si les écritures sont fréquentes** et **suppression à l'écriture**.
 

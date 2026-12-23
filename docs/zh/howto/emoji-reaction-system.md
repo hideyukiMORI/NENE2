@@ -2,18 +2,18 @@
 
 本指南演示如何构建一个反应系统，用户可以用表情符号对帖子做出反应，系统提供分组计数以及按用户的反应追踪。
 
-**实地试验**：FT143
+**Field Trial**：FT143
 **NENE2 版本**：^1.5
 **涵盖主题**：UNIQUE(post_id, user_id, emoji) 约束，GROUP BY 表情计数，按用户追踪反应，表情长度校验，MySQL 集成测试
 
 ---
 
-## 我们要构建什么
+## 我们要构建的内容
 
-- `POST /posts` ——创建帖子
-- `POST /posts/{id}/reactions` ——添加反应（表情字符串，每个用户对同一表情只能添加一次）
-- `DELETE /posts/{id}/reactions/{emoji}` ——移除反应（只能移除自己的）
-- `GET /posts/{id}/reactions` ——获取反应计数和当前用户的反应
+- `POST /posts`——创建帖子
+- `POST /posts/{id}/reactions`——添加反应（表情字符串，每个用户对同一表情只能添加一次）
+- `DELETE /posts/{id}/reactions/{emoji}`——移除反应（只能移除自己的）
+- `GET /posts/{id}/reactions`——获取反应计数和当前用户的反应
 
 ---
 

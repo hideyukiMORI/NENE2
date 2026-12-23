@@ -15,7 +15,7 @@ CREATE TABLE orders (
 );
 ```
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|------|-------------|
@@ -43,7 +43,7 @@ private function dateFilter(?string $from, ?string $to): array
 }
 ```
 
-## 日期验证（防止注入）
+## 日期校验（防止注入）
 
 在日期到达查询之前，拒绝非 ISO-8601 格式的日期：
 
@@ -66,7 +66,7 @@ if ($from !== null && $to !== null && $from > $to) {
 }
 ```
 
-## limit 上限约束
+## limit 范围限制
 
 ```php
 private const int MAX_LIMIT = 100;
@@ -102,7 +102,7 @@ GROUP BY item_name ORDER BY revenue DESC LIMIT ?
 
 ## 安全说明
 
-- 使用前，`from` 和 `to` 会经过验证（失败时返回 422），`limit` 会被转换为整数，因此通过这些参数进行的 SQL 注入尝试永远不会到达查询。
+- 使用前，`from` 和 `to` 会经过校验（失败时返回 422），`limit` 会被转换为整数，因此通过这些参数进行的 SQL 注入尝试永远不会到达查询。
 - 商品名称和客户 ID 通过参数化查询存储，因此特殊字符和注入尝试都只会作为字面字符串保存。
 - `COALESCE(SUM(...), 0)` 防止在没有行匹配时汇总结果中出现 NULL。
 - limit 值会被截断到 `MAX_LIMIT`，以防过大的 `LIMIT` 值耗尽资源。

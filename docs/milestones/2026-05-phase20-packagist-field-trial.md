@@ -8,7 +8,7 @@ May 2026, after Packagist registration of v0.3.0.
 
 Validate `composer require hideyukimori/nene2` as a credible starting point for new projects.
 
-All prior field trials used the NENE2 repository itself as the sandbox. This trial starts from a fresh directory with no framework source files — only the installed Composer dependency. The goal is to surface friction that only appears when using the framework as a library consumer.
+All prior Field Trials used the NENE2 repository itself as the sandbox. This trial starts from a fresh directory with no framework source files — only the installed Composer dependency. The goal is to surface friction that only appears when using the framework as a library consumer.
 
 ## Acceptance Criteria
 
@@ -17,7 +17,7 @@ All prior field trials used the NENE2 repository itself as the sandbox. This tri
 - [ ] A minimal working HTTP application is wired up manually (front controller, `.env`, server)
 - [ ] At least one endpoint returns a JSON response
 - [ ] The endpoint scaffold workflow is traced from the consumer perspective
-- [ ] A field trial report is recorded in `docs/field-trials/`
+- [ ] A Field Trial report is recorded in `docs/field-trials/`
 - [ ] Follow-up Issues are created for any friction discovered
 - [ ] `docs/todo/current.md` is updated
 

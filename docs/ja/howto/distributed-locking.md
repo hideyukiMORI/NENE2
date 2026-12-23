@@ -1,13 +1,13 @@
-# 分散ロッキング
+# 分散ロック
 
 分散ロックは並行プロセスが同時にクリティカルセクションを実行することを防ぎます。DB を使った分散ロックはシンプルさと引き換えにスループットを犠牲にします — Redis は不要で、データを保持するのと同じ DB がロックを保持します。
 
 ## コアコンセプト
 
 - **リソース**: ロックされるものの名前（例: `job:42`、`report:monthly-2026-05`）
-- **オーナー**: ロックホルダーを識別するトークン — オーナーのみが解放または更新できる
-- **有効期限（TTL）**: ロックは自動期限切れになるため、クラッシュしたオーナーが永遠にロックを保持できない
-- **古いロックの引き継ぎ**: 期限切れのロックは新しいオーナーが引き継げる
+- **所有者**: ロックホルダーを識別するトークン — 所有者のみが解放または更新できる
+- **有効期限（TTL）**: ロックは自動期限切れになるため、クラッシュした所有者が永遠にロックを保持できない
+- **古いロックの引き継ぎ**: 期限切れのロックは新しい所有者が引き継げる
 
 ## スキーマ
 
@@ -21,7 +21,7 @@ CREATE TABLE distributed_locks (
 );
 ```
 
-`resource` の `UNIQUE` 制約により、リソースごとに 1 行のみが存在します。並行する INSERT は DB レベルでシリアル化されます。
+`resource` の `UNIQUE` 制約により、リソースごとに 1 行のみが存在します。並行する INSERT は DB レベルで直列化されます。
 
 ## 取得ロジック
 
@@ -40,7 +40,7 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
     }
 
     if ($existing->isExpired($now) || $existing->owner === $owner) {
-        // 期限切れ（古い）または同じオーナーが再取得 — UPDATE してクレーム
+        // 期限切れ（古い）または同じ所有者が再取得 — UPDATE してクレーム
         $this->executor->execute(
             'UPDATE distributed_locks SET owner = ?, expires_at = ?, acquired_at = ? WHERE resource = ?',
             [$owner, $expiresAt, $now, $resource],
@@ -48,18 +48,18 @@ public function acquire(string $resource, string $owner, string $expiresAt, stri
         return $this->findByResource($resource);
     }
 
-    // 別のオーナーに保持されており、まだ有効 — 取得不可
+    // 別の所有者に保持されており、まだ有効 — 取得不可
     return null;
 }
 ```
 
 戻り値の規則:
 - 成功した場合は `LockRecord` を返す（API レスポンスでは `acquired: true`）
-- 別のオーナーにロックされている場合は `null` を返す（`acquired: false`）
+- 別の所有者にロックされている場合は `null` を返す（`acquired: false`）
 
-## オーナーのみに許可される解放
+## 所有者のみに許可される解放
 
-オーナーのみが解放できます。オーナーが一致しない場合に 404 ではなく 403 を返すことで、ロックは存在するものの、呼び出し元がそれを保持していないことを伝えます:
+所有者のみが解放できます。所有者が一致しない場合に 404 ではなく 403 を返すことで、ロックは存在するものの、呼び出し元がそれを保持していないことを伝えます:
 
 ```php
 return match ($result) {
@@ -71,14 +71,14 @@ return match ($result) {
 
 ## TTL 更新
 
-長時間実行タスクは期限切れ前にロックを延長する必要があります。現在のオーナーのみが更新できます — 間違ったオーナーによる更新は、権限の拒否ではなく状態の競合を示すため、403 ではなく 409 を返します:
+長時間実行タスクは期限切れ前にロックを延長する必要があります。現在の所有者のみが更新できます — 間違った所有者による更新は、権限の拒否ではなく状態の競合を示すため、403 ではなく 409 を返します:
 
 ```php
 if ($existing->isExpired($now)) {
     return null; // → 409: 期限切れのロックは更新できない（他者が保持している可能性あり）
 }
 if ($existing->owner !== $owner) {
-    return null; // → 409: 間違ったオーナー
+    return null; // → 409: 間違った所有者
 }
 // expires_at を延長
 ```
@@ -94,7 +94,7 @@ public function isExpired(string $now): bool
 }
 ```
 
-つまり `GET /locks/{resource}` は期限切れのロックに 404 を返し（期限切れを存在しないものとして扱う）、`POST /locks/{resource}` により新しいオーナーが期限切れのロックを引き継げます。
+つまり `GET /locks/{resource}` は期限切れのロックに 404 を返し（期限切れを存在しないものとして扱う）、`POST /locks/{resource}` により新しい所有者が期限切れのロックを引き継げます。
 
 ## 設計上の決定
 

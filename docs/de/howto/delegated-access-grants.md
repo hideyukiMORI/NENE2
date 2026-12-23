@@ -1,6 +1,6 @@
-# How-to: Delegierte Zugriffserteilungen
+# How-to: Delegierte Zugriffsfreigaben
 
-> **FT-Referenz**: FT282 (`NENE2-FT/grantlog`) — Delegierte Zugriffserteilungen: bereichsbegrenzte (read/write/admin) zeitlich begrenzte Ressourcenzugriffe, UNIQUE(grantor, grantee, resource) + CHECK(grantor != grantee), IDOR → 404, Soft-Delete-Widerruf, Nutzungszähler, GrantScope.satisfies()-Hierarchie, 23 Tests / 71 Assertions PASS.
+> **FT-Referenz**: FT282 (`NENE2-FT/grantlog`) — Delegierte Zugriffsfreigaben: bereichsbegrenzte (read/write/admin) zeitlich begrenzte Ressourcenzugriffe, UNIQUE(grantor, grantee, resource) + CHECK(grantor != grantee), IDOR → 404, Soft-Delete-Widerruf, Nutzungszähler, GrantScope.satisfies()-Hierarchie, 23 Tests / 71 Assertions PASS.
 >
 > Ebenfalls validiert in FT176 — ursprüngliche Implementierung.
 
@@ -8,17 +8,17 @@ Benutzerindividuelle, zeitlich begrenzte, widerrufbare Zugriffsdelegation — ei
 
 ---
 
-## Überblick
+## Übersicht
 
-Delegierte Zugriffserteilungen ermöglichen es einem Benutzer (`grantor`), einem anderen Benutzer (`grantee`) zeitlich begrenzten, bereichsbegrenzten Zugriff auf einen Ressourcenbezeichner zu gewähren. Beispiel: "document:42 nur lesend mit Benutzer 7 teilen, läuft in 24 Stunden ab, jederzeit widerrufbar."
+Delegierte Zugriffsfreigaben ermöglichen es einem Benutzer (`grantor`), einem anderen Benutzer (`grantee`) zeitlich begrenzten, bereichsbegrenzten Zugriff auf einen Ressourcenbezeichner zu gewähren. Beispiel: "document:42 nur lesend mit Benutzer 7 teilen, läuft in 24 Stunden ab, jederzeit widerrufbar."
 
 Wesentliche Eigenschaften:
 
 - **Mehrere Parteien** — Erteiler und Empfänger sind immer verschiedene Benutzer; Selbstgewährungen werden abgelehnt.
-- **Zustandsmaschine** — aktiv → widerrufen (nur in diese Richtung); der abgelaufene Zustand wird aus `expires_at` berechnet.
+- **Zustandsautomat** — aktiv → widerrufen (nur in diese Richtung); der abgelaufene Zustand wird aus `expires_at` berechnet.
 - **Opake Ressource** — `resource` ist ein Freiformat-String; der Server speichert ihn unverändert.
-- **Eindeutigkeit** — höchstens eine Erteilung pro `(grantor_id, grantee_id, resource)`.
-- **IDOR-sicher** — alle fehlgeschlagenen Eigentumsüberprüfungen geben 404 zurück, nicht 403, um Existenz-Enumeration zu verhindern.
+- **Eindeutigkeit** — höchstens eine Freigabe pro `(grantor_id, grantee_id, resource)`.
+- **IDOR-sicher** — alle fehlgeschlagenen Eigentümerprüfungen geben 404 zurück, nicht 403, um Existenz-Enumeration zu verhindern.
 
 ---
 
@@ -45,7 +45,7 @@ CREATE TABLE grants (
 
 ---
 
-## Domain-Schicht
+## Domänenschicht
 
 ### GrantScope-Enum mit Hierarchie
 
@@ -64,7 +64,7 @@ enum GrantScope: string
 }
 ```
 
-### Grant-Entity — berechnete Zustandsmethoden
+### Grant-Entität — berechnete Zustandsmethoden
 
 ```php
 final readonly class Grant
@@ -79,15 +79,15 @@ final readonly class Grant
 
 ---
 
-## HTTP-Endpunkte
+## Endpunkte
 
 | Methode | Pfad | Auth | Zweck |
 |---------|------|------|-------|
-| `POST` | `/grants` | `X-User-Id` (Erteiler) | Erteilung erstellen |
-| `GET` | `/grants/issued` | `X-User-Id` | Vom Aufrufer ausgestellte Erteilungen auflisten |
-| `GET` | `/grants/received` | `X-User-Id` | Vom Aufrufer empfangene Erteilungen auflisten |
-| `DELETE` | `/grants/{id}` | `X-User-Id` (muss Erteiler sein) | Erteilung widerrufen |
-| `POST` | `/grants/{id}/use` | `X-User-Id` (muss Empfänger sein) | Erteilung nutzen |
+| `POST` | `/grants` | `X-User-Id` (Erteiler) | Freigabe erstellen |
+| `GET` | `/grants/issued` | `X-User-Id` | Vom Aufrufer ausgestellte Freigaben auflisten |
+| `GET` | `/grants/received` | `X-User-Id` | Vom Aufrufer empfangene Freigaben auflisten |
+| `DELETE` | `/grants/{id}` | `X-User-Id` (muss Erteiler sein) | Freigabe widerrufen |
+| `POST` | `/grants/{id}/use` | `X-User-Id` (muss Empfänger sein) | Freigabe nutzen |
 
 ---
 
@@ -96,7 +96,7 @@ final readonly class Grant
 | Feld | Regel |
 |------|-------|
 | `grantee_id` | Muss ein **JSON-Integer** > 0 sein; String `"2"`, null, boolean, float werden abgelehnt |
-| `resource` | Nicht-leerer String; ≤ 500 UTF-8-Zeichen; wird unverändert gespeichert (opak) |
+| `resource` | Nicht leerer String; ≤ 500 UTF-8-Zeichen; wird unverändert gespeichert (opak) |
 | `scope` | Muss eines von `read` / `write` / `admin` sein |
 | `expires_at` | Gültiges ISO 8601; muss in der Zukunft liegen; ≤ 30 Tage ab jetzt |
 | Selbstgewährung | `grantee_id == grantor X-User-Id` → 422 |
@@ -120,7 +120,7 @@ Hinweis: `2.0` (PHP float) ist nach `json_encode` nicht von `2` (int) zu untersc
 
 ---
 
-## Zustandsmaschine
+## Zustandsautomat
 
 ```
          revoke()
@@ -138,13 +138,13 @@ Der `revoked_at`-Zeitstempel darf sich beim zweiten Aufruf nicht ändern.
 
 ---
 
-## IDOR-Schutzmuster
+## IDOR-Präventionsmuster
 
 ```php
 // DELETE /grants/{id}
 $grant = $this->repository->find($id);
 
-// 404 für sowohl "nicht gefunden" ALS AUCH "nicht Ihre Erteilung" zurückgeben
+// 404 für sowohl "nicht gefunden" ALS AUCH "nicht Ihre Freigabe" zurückgeben
 // Hier niemals 403 zurückgeben — das würde Existenz preisgeben
 if ($grant === null || $grant->grantorId !== $callerId) {
     return $this->responseFactory->create(['error' => "Grant #{$id} not found."], 404);
@@ -159,10 +159,10 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 
 | Szenario | Erwartetes Ergebnis |
 |----------|---------------------|
-| Erteiler ruft `POST /grants/{id}/use` (eigene Erteilung) auf | 404 — Erteiler ist nicht der Empfänger |
+| Erteiler ruft `POST /grants/{id}/use` (eigene Freigabe) auf | 404 — Erteiler ist nicht der Empfänger |
 | Empfänger ruft `DELETE /grants/{id}` auf | 404 — Empfänger ist nicht der Erteiler |
-| Benutzer 3 ruft einen der beiden Endpunkte für eine Erteilung zwischen Benutzer 1 und 2 auf | 404 — IDOR |
-| `X-User-Id: 0` oder `X-User-Id: -1` | 401 — Nicht-positive IDs werden abgelehnt |
+| Benutzer 3 ruft einen der beiden Endpunkte für eine Freigabe zwischen Benutzer 1 und 2 auf | 404 — IDOR |
+| `X-User-Id: 0` oder `X-User-Id: -1` | 401 — Nicht positive IDs werden abgelehnt |
 | Fehlende `X-User-Id` | 401 |
 
 ---
@@ -171,18 +171,18 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 
 | # | Angriffsvektor | Gegenmaßnahme |
 |---|---|---|
-| ATK-01 | Abgelaufene Erteilung (Grenzfall beim Ablaufzeitpunkt) | `isExpired()`-Vergleich; im Test wird `expires_at` in der DB zurückdatiert |
+| ATK-01 | Abgelaufene Freigabe (Grenzfall beim Ablaufzeitpunkt) | `isExpired()`-Vergleich; im Test wird `expires_at` in der DB zurückdatiert |
 | ATK-02 | Umgehung des Widerrufsstatus | `isRevoked()`-Prüfung vor der Verwendung |
 | ATK-03 | Selbstgewährung (grantor == grantee) | App-Layer 422 + DB `CHECK` |
-| ATK-04 | Falscher Empfänger verwendet Erteilung (IDOR) | 404, nicht 403 |
-| ATK-05 | Nicht-Erteiler widerruft Erteilung (IDOR) | 404, nicht 403; ursprüngliche Erteilung bleibt aktiv |
+| ATK-04 | Falscher Empfänger verwendet Freigabe (IDOR) | 404, nicht 403 |
+| ATK-05 | Nicht-Erteiler widerruft Freigabe (IDOR) | 404, nicht 403; ursprüngliche Freigabe bleibt aktiv |
 | ATK-06 | `expires_at` liegt bei der Erstellung in der Vergangenheit | `strtotime($expiresAt) <= strtotime($now)` → 422 |
 | ATK-07 | Typverwechslung bei `grantee_id` | Strikte `is_int()`-Prüfung; lehnt `"2"`, `null`, `true`, `2.5` ab |
-| ATK-08 | Path Traversal in `resource` | Opake Speicherung; kein Dateisystemzugriff |
+| ATK-08 | Path-Traversal in `resource` | Opake Speicherung; kein Dateisystemzugriff |
 | ATK-09 | SQL-Injection in `resource`/`scope` | Parametrisierte Abfragen; Scope-Enum lehnt injizierte Werte ab |
 | ATK-10 | Unicode/BIDI in `resource` | Wird unverändert gespeichert; Varianten mit Homoglyphen oder BIDI-Zeichen gelten als unterschiedliche Ressourcen |
-| ATK-11 | Doppelter Widerruf (Zustandsmaschine) | 409 beim zweiten Widerruf; `revoked_at` nach dem ersten unveränderlich |
-| ATK-12 | Erteiler verwendet eigene Erteilung als Empfänger | 404 — Parteienrollen strikt durchgesetzt |
+| ATK-11 | Doppelter Widerruf (Zustandsautomat) | 409 beim zweiten Widerruf; `revoked_at` nach dem ersten unveränderlich |
+| ATK-12 | Erteiler verwendet eigene Freigabe als Empfänger | 404 — Parteienrollen strikt durchgesetzt |
 
 ---
 
@@ -195,17 +195,17 @@ Dasselbe Muster gilt für `POST /grants/{id}/use` — 404 zurückgeben, wenn der
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|
-| Kein `UNIQUE (grantor_id, grantee_id, resource)` | Dasselbe Paar kann doppelte Erteilungen erstellen; Empfänger hat veraltete und aktive Erteilungen für dieselbe Ressource |
-| Hard-Delete bei Widerruf | Audit-Historie geht verloren; es lässt sich nicht mehr feststellen, wann der Zugriff entzogen oder wie oft er genutzt wurde |
-| 403 statt 404 für Eigentumsüberprüfung zurückgeben | Gibt nicht autorisierten Aufrufern die Existenz der Erteilung preis; IDOR-Enumerationsfläche |
+| Kein `UNIQUE (grantor_id, grantee_id, resource)` | Dasselbe Paar kann doppelte Freigaben erstellen; Empfänger hat veraltete und aktive Freigaben für dieselbe Ressource |
+| Hard-Delete bei Widerruf | Audit-Verlauf geht verloren; es lässt sich nicht mehr feststellen, wann der Zugriff entzogen oder wie oft er genutzt wurde |
+| 403 statt 404 für Eigentümerprüfung zurückgeben | Gibt nicht autorisierten Aufrufern die Existenz der Freigabe preis; IDOR-Enumerationsfläche |
 | Kein `CHECK (grantor_id != grantee_id)` | Defense-in-Depth fehlt; Selbstgewährungen könnten durchschlüpfen, wenn App-Layer-Prüfung umgangen wird |
 | Freiformat-Scope-String akzeptieren | Tippfehler fallen stillschweigend auf `read` zurück; `GrantScope::tryFrom()` verwenden, um unbekannte Werte abzulehnen |
 | Scope-Prüfung ohne `satisfies()`-Hierarchie | `write`-Benutzer muss `read`-Prüfungen separat bestehen; die Hierarchie verwenden, damit ein Scope alle niedrigeren Ebenen abdeckt |
-| Kein maximales TTL für `expires_at` | Erteiler erstellt 100-Jahres-Erteilungen; effektiv dauerhafter Zugriff ohne Überprüfung |
+| Kein maximales TTL für `expires_at` | Erteiler erstellt 100-Jahres-Freigaben; effektiv dauerhafter Zugriff ohne Überprüfung |
 | Kein Ressourcenlängenlimit | 10-MB-Ressource-String verursacht langsame Index-Lookups und hohen Speicherverbrauch |
-| Ablauf vor Widerruf prüfen | Widerrufene + abgelaufene Erteilung sollte "widerrufen" anzeigen — Widerruf gewinnt in der Zustandsmaschine |
+| Ablauf vor Widerruf prüfen | Widerrufene + abgelaufene Freigabe sollte "widerrufen" anzeigen — Widerruf gewinnt in dem Zustandsautomaten |
 | `used_count` clientseitig verfolgen | Der Client meldet den Nutzungszähler; der Zähler muss aber vom Server geführt werden |

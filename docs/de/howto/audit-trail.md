@@ -1,4 +1,4 @@
-# HOWTO: Audit-Trail — Wer hat was geändert?
+# How-to: Audit-Trail — Wer hat was geändert?
 
 > **FT-Referenz**: FT268 (`NENE2-FT/auditlog`) — Append-only-Audit-Trail: JWT-Actor-Extraktion, Vorher/Nachher-Payload-Snapshots, unveränderliche Audit-Tabelle, Lücke durch unauthentifiziertes Lesen des Audit-Logs.
 >
@@ -11,7 +11,7 @@ UPDATE- oder DELETE-Endpunkte für die Audit-Tabelle bereit.
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 -- Kein FK auf actor_id oder resource_id:
@@ -32,7 +32,7 @@ CREATE INDEX idx_audit_log_resource ON audit_log(resource_type, resource_id);
 ```
 
 Wichtige Designentscheidungen:
-- **Keine FK-Constraints** — Audit-Einträge überdauern die Objekte, die sie beschreiben. Wird eine Aufgabe gelöscht, muss ihre Audit-Historie erhalten bleiben.
+- **Keine FK-Constraints** — Audit-Einträge überdauern die Objekte, die sie beschreiben. Wird eine Aufgabe gelöscht, muss ihr Audit-Verlauf erhalten bleiben.
 - **Unveränderlich per Design** — niemals UPDATE- oder DELETE-SQL-Pfade für diese Tabelle hinzufügen.
 - **`action` als typisiertes Verb** — Vergangenheitsformen (`created`, `updated`, `deleted`) machen Log-Einträge selbstbeschreibend.
 
@@ -107,7 +107,7 @@ final readonly class AuditRepository
 
 ## Audits im Handler aufzeichnen
 
-Audit-Events werden im Handler (UseCase-Äquivalent) aufgezeichnet, nicht im Repository.
+Audit-Events werden im Handler (Use-Case-Äquivalent) aufgezeichnet, nicht im Repository.
 Beim Aufzeichnen im Repository geht der Geschäftskontext verloren ("Welche Operation hat das ausgelöst?").
 
 ### Create — initialen Snapshot aufzeichnen
@@ -230,7 +230,7 @@ if ($task->actorId !== $actorId) {
 ## Das Audit-Log abfragen
 
 ```php
-// Historie für eine bestimmte Ressource
+// Verlauf für eine bestimmte Ressource
 GET /audit/task/42
 
 // Alle Events eines Akteurs
@@ -245,7 +245,7 @@ GET /audit?limit=20&offset=40
 
 ---
 
-## Sicherheitsüberlegungen
+## Sicherheitshinweise
 
 | Risiko | Gegenmaßnahme |
 |---|---|
@@ -264,10 +264,10 @@ Ein fehlerhafter Dummy-Hash bewirkt, dass `password_verify()` sofort `false` zur
 was einen ~180.000-fachen Zeitunterschied erzeugt, mit dem ein Angreifer gültige E-Mail-Adressen enumerieren kann.
 
 ```php
-// ❌ Fehlerhaft — KDF wird übersprungen, gibt in ~0,001ms false zurück
+// ❌ Fehlerhaft — KDF wird übersprungen, gibt in ~0,001 ms false zurück
 $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$dummysaltdummysaltdummysalt$dummyhashvaluedummyhashvaluedummyh';
 
-// ✅ Echter vorberechneter Hash — KDF läuft mit vollem Aufwand (~180ms)
+// ✅ Echter vorberechneter Hash — KDF läuft mit vollem Aufwand (~180 ms)
 // Einmal generieren: password_hash('dummy-constant-value', PASSWORD_ARGON2ID)
 $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1DpGTf7G55ZPAUad+CGLvEJle2m5NA8ulA';
 ```
@@ -277,7 +277,7 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 
 ---
 
-## ATK-Bewertung (FT268)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT268)
 
 Cracker-Mindset-Angriffstest gegen `NENE2-FT/auditlog`. Die Angriffsfläche: JWT-authentifiziertes Task-CRUD + unauthentifiziertes Audit-Log-Lesen.
 
@@ -331,9 +331,9 @@ Signatur: (leer)
 ### ATK-07 — Unauthentifiziertes Audit-Log-Lesen ⚠️ EXPOSED
 
 **Angriff**: `GET /audit` ohne Authorization-Header.
-**Ergebnis**: Die Audit-Log-Lese-Endpunkte (`GET /audit`, `GET /audit/{type}/{id}`) sind **nicht durch `BearerTokenMiddleware`** geschützt. Der Audit-Routen-Registrar bindet seine Routen ein, ohne Authentifizierung zu verlangen. Jeder unauthentifizierte Aufrufer kann die vollständige Audit-Historie aller Akteure und Ressourcen lesen.
+**Ergebnis**: Die Audit-Log-Lese-Endpunkte (`GET /audit`, `GET /audit/{type}/{id}`) sind **nicht durch `BearerTokenMiddleware`** geschützt. Der Audit-Routen-Registrar bindet seine Routen ein, ohne Authentifizierung zu verlangen. Jeder unauthentifizierte Aufrufer kann den vollständigen Audit-Verlauf aller Akteure und Ressourcen lesen.
 
-**Auswirkung**: Vollständige Offenlegung, wer was wann mit welcher Ressource getan hat, einschließlich Vorher/Nachher-Payload-Snapshots. Bei einer Multi-Tenant-Anwendung ist dies eine kritische Informationsoffenlegung.
+**Auswirkung**: Vollständige Offenlegung, wer was wann mit welcher Ressource getan hat, einschließlich Vorher/Nachher-Payload-Snapshots. Bei einer mandantenfähigen Anwendung ist dies eine kritische Informationsoffenlegung.
 
 **Empfehlung**: Audit-Endpunkte auf JWTs mit Admin-Scope beschränken (z. B. `claims['role'] === 'admin'`), oder mindestens ein gültiges JWT voraussetzen. Das Audit-Präfix zu den geschützten Routen von `BearerTokenMiddleware` hinzufügen.
 
@@ -342,7 +342,7 @@ Signatur: (leer)
 ### ATK-08 — Audit-Log-Cross-Actor-Enumeration via ?actor_id ⚠️ EXPOSED
 
 **Angriff**: `GET /audit?actor_id=2` (oder 1..N enumerieren) — liest alle Audit-Einträge für beliebige actor_ids.
-**Ergebnis**: Keine Autorisierungsprüfung für den `actor_id`-Filter. Der Angreifer enumeriert alle Benutzer-IDs und ruft deren vollständige Audit-Historie ab. Verkettet mit ATK-07 (unauthentifizierter Zugriff).
+**Ergebnis**: Keine Autorisierungsprüfung für den `actor_id`-Filter. Der Angreifer enumeriert alle Benutzer-IDs und ruft deren vollständigen Audit-Verlauf ab. Verkettet mit ATK-07 (unauthentifizierter Zugriff).
 **Empfehlung**: Wenn das Audit-Log jedem authentifizierten Benutzer offensteht (nicht nur Admins), nach dem `sub` des authentifizierten Benutzers filtern, damit Aufrufer keine Logs anderer Akteure abfragen können. Admins sehen alles.
 
 ---
@@ -364,7 +364,7 @@ Signatur: (leer)
 ### ATK-11 — Login-Brute-Force (kein Rate-Limiting) ⚠️ EXPOSED
 
 **Angriff**: Schnelle aufeinanderfolgende `POST /auth/login`-Versuche mit derselben E-Mail-Adresse und verschiedenen Passwörtern.
-**Ergebnis**: Kein Rate-Limiting, keine Sperrung, kein CAPTCHA. Ein Angreifer kann unbegrenzt Passwörter durchprobieren. Die Argon2id-KDF verlangsamt jeden Versuch auf ~180ms, was Brute-Force bei starken Passwörtern unpraktikabel macht, bei schwachen aber weiterhin ermöglicht.
+**Ergebnis**: Kein Rate-Limiting, keine Sperrung, kein CAPTCHA. Ein Angreifer kann unbegrenzt Passwörter durchprobieren. Die Argon2id-KDF verlangsamt jeden Versuch auf ~180 ms, was Brute-Force bei starken Passwörtern unpraktikabel macht, bei schwachen aber weiterhin ermöglicht.
 **Empfehlung**: `ThrottleMiddleware` für `/auth/login` hinzufügen (z. B. 5 Versuche / 15 Min pro IP). Fehlgeschlagene Versuche mit request_id für Monitoring protokollieren.
 
 ---
@@ -372,8 +372,8 @@ Signatur: (leer)
 ### ATK-12 — Einschleusung beliebiger Statuswerte ⚠️ EXPOSED
 
 **Angriff**: `PUT /tasks/1` mit Body `{"status":"<script>alert(1)</script>"}` oder `{"status":"admin_override"}`.
-**Ergebnis**: Der Handler akzeptiert jeden nicht-leeren String als `status`. Das Repository schreibt ihn unverändert. Die Aufgabe wird mit `status="<script>alert(1)</script>"` aktualisiert. Keine Enum-Validierung, keine Allowlist.
-**Auswirkung**: Stored XSS, wenn der Status ohne Escaping im Browser gerendert wird. Beschädigtes Domain-Modell, wenn die Business-Logik `status` in `{open, closed, in_progress}` erwartet.
+**Ergebnis**: Der Handler akzeptiert jeden nicht leeren String als `status`. Das Repository schreibt ihn unverändert. Die Aufgabe wird mit `status="<script>alert(1)</script>"` aktualisiert. Keine Enum-Validierung, keine Allowlist.
+**Auswirkung**: Stored XSS, wenn der Status ohne Escaping im Browser gerendert wird. Beschädigtes Domänenmodell, wenn die Business-Logik `status` in `{open, closed, in_progress}` erwartet.
 **Empfehlung**: Status gegen eine Allowlist oder ein PHP-BackedEnum validieren:
 ```php
 $validStatuses = ['open', 'in_progress', 'closed'];
@@ -405,4 +405,4 @@ if (!in_array($status, $validStatuses, true)) {
 
 **8 BLOCKED / SAFE, 4 EXPOSED** (ATK-07 und ATK-08 gehen auf dieselbe Lücke zurück: das unauthentifizierte Lesen des Audit-Logs).
 
-Der kritische Fund ist **ATK-07**: Die Audit-Log-Endpunkte haben keinen Authentifizierungs-Guard und geben jedem unauthentifizierten Aufrufer die vollständige Aktivitätshistorie der Akteure preis. ATK-12 (Status-Allowlist) und ATK-11 (Rate-Limiting) sind Standard-Härtungslücken. Es wurden keine SQL-Injection- oder JWT-Fälschungsvektoren gefunden.
+Der kritische Fund ist **ATK-07**: Die Audit-Log-Endpunkte haben keinen Authentifizierungs-Guard und geben jedem unauthentifizierten Aufrufer den vollständigen Aktivitätsverlauf der Akteure preis. ATK-12 (Status-Allowlist) und ATK-11 (Rate-Limiting) sind Standard-Härtungslücken. Es wurden keine SQL-Injection- oder JWT-Fälschungsvektoren gefunden.

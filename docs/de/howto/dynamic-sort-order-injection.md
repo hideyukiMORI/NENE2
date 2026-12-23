@@ -167,7 +167,7 @@ GET /articles?limit=50                         → 200
 
 ## Timing-Sicherheit
 
-Jede Ablehnung ist augenblicklich (<100ms). Die Allowlist-Prüfung verwendet `in_array()`, das höchstens einen Vergleich pro Allowlist-Eintrag durchführt — kein Regex-Backtracking:
+Jede Ablehnung ist augenblicklich (< 100 ms). Die Allowlist-Prüfung verwendet `in_array()`, das höchstens einen Vergleich pro Allowlist-Eintrag durchführt — kein Regex-Backtracking:
 
 ```php
 // ReDoS-Payload: "aaaa...a!" (50 a's + '!')
@@ -178,7 +178,7 @@ Jede Ablehnung ist augenblicklich (<100ms). Die Allowlist-Prüfung verwendet `in
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `?sort=` direkt interpolieren: `ORDER BY $sort` | SQL-Injection — Angreifer kontrolliert die `ORDER BY`-Klausel vollständig |
 | Nur mit Regex `/^[a-z_]+$/` validieren | Erlaubt unbekannte Spaltennamen wie `password` |

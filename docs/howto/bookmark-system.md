@@ -19,7 +19,7 @@ A bookmark system involves:
 - **Count bookmarks** — a lightweight count (e.g., for a UI badge)
 - **Get bookmark** — check whether a specific item is bookmarked
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE bookmarks (
@@ -161,7 +161,7 @@ protected function tearDown(): void
 | User isolation | All queries filter by `user_id` |
 | Removing a non-existent bookmark | Returns 404 (not silent) |
 
-## Route Summary
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|

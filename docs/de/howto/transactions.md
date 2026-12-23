@@ -3,9 +3,9 @@
 `DatabaseTransactionManagerInterface::transactional()` für atomare mehrstufige Operationen verwenden.
 Wenn ein Schritt eine Exception wirft, werden alle Änderungen im Callback automatisch zurückgerollt.
 
-## Die kritische Regel: Repositories innerhalb des Callbacks instanziieren
+## Die kritische Regel: Repositorys innerhalb des Callbacks instanziieren
 
-> **Warnung:** Repositories, die über den Konstruktor injiziert werden, verwenden eine *andere* PDO-Verbindung und werden **außerhalb der Transaktion** ausgeführt. Rollbacks machen ihre Änderungen nicht rückgängig.
+> **Warnung:** Repositorys, die über den Konstruktor injiziert werden, verwenden eine *andere* PDO-Verbindung und werden **außerhalb der Transaktion** ausgeführt. Rollbacks machen ihre Änderungen nicht rückgängig.
 
 `PdoConnectionFactory` erstellt bei jedem Aufruf eine neue Verbindung. Wenn `transactional()` eine Transaktion öffnet, öffnet es sie auf einer *neuen* Verbindung. Jedes Repository, das vor diesem Aufruf erstellt wurde (z. B. über Konstruktor-DI injiziert), hält eine andere Verbindung — eine, die nicht Teil der Transaktion ist.
 
@@ -21,7 +21,7 @@ final class OrderService
     public function placeOrder(array $items): int
     {
         return $this->tx->transactional(function ($executor) use ($items): int {
-            // ✅ Repositories INNERHALB des Callbacks mit dem tx-scoped Executor instanziieren
+            // ✅ Repositorys INNERHALB des Callbacks mit dem tx-scoped Executor instanziieren
             $inventory = new InventoryRepository($executor);
             $orders    = new OrderRepository($executor);
 
@@ -118,7 +118,7 @@ public function placeOrder(array $items): int
 ```
 
 **Kompromisse:**
-- Das Lesen in Phase 1 ist nicht Teil der Transaktion, sodass eine gleichzeitige Anfrage den Bestand zwischen Phase 1 und Phase 2 erschöpfen kann. Die Datenbankbedingung `CHECK (stock >= 0)` (oder eine Exception, die `decrement()` bei negativem Bestand wirft) fängt diese Race Condition ab.
+- Das Lesen in Phase 1 ist nicht Teil der Transaktion, sodass eine gleichzeitige Anfrage den Bestand zwischen Phase 1 und Phase 2 erschöpfen kann. Die Datenbankbedingung `CHECK (stock >= 0)` (oder eine Exception, die `decrement()` bei negativem Bestand wirft) fängt diese Race-Condition ab.
 - Für die meisten Anwendungen ist dies akzeptabel. Für strikte Korrektheit `SELECT ... FOR UPDATE` (nicht in SQLite verfügbar) oder ein serialisierbares Isolationsniveau verwenden.
 
 ---
@@ -142,7 +142,7 @@ assertSame(10, $this->inventory->getStock(1), 'Widget muss auf 10 zurückgerollt
 assertSame(0, $this->orders->count(), 'Keine Bestellung erstellt');
 ```
 
-Unit-Tests, die Repositories mocken, können diese Klasse von Fehlern nicht aufdecken — nur Integrationstests, die gegen eine echte SQLite-/MySQL-Datenbank laufen, können die Rollback-Korrektheit verifizieren.
+Unit-Tests, die Repositorys mocken, können diese Klasse von Fehlern nicht aufdecken — nur Integrationstests, die gegen eine echte SQLite-/MySQL-Datenbank laufen, können die Rollback-Korrektheit verifizieren.
 
 ---
 

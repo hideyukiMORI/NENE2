@@ -77,7 +77,7 @@ private function me(ServerRequestInterface $request): ResponseInterface
 
 `BearerTokenMiddleware` 支持三种模式，外加默认的全部保护行为——第一个非空配置生效：
 
-| 配置 | 行为 | 使用场景 |
+| 配置 | 行为 | 适用场景 |
 |------|------|----------|
 | `protectedPaths: ['/me', '/admin']` | 只保护列出的精确路径 | 公开路径占多数 |
 | `protectedPathPrefixes: ['/api/']` | 以所列前缀开头的路径受保护 | 保护整个子树 |
@@ -143,7 +143,7 @@ $verifier = new LocalBearerTokenVerifier($secret);
 
 ## 令牌吊销
 
-JWT 是无状态的——没有内置吊销机制。令牌在 `exp` 之前保持有效。如果需要立即吊销（例如注销、修改密码）：
+JWT 是无状态的——没有内置吊销机制。令牌在 `exp` 之前保持有效。如果需要立即吊销（例如登出、修改密码）：
 
 - 在 Redis 中存储令牌黑名单，TTL 与 `exp` 匹配
 - 或使用短期令牌（15 分钟）加刷新令牌
@@ -164,7 +164,7 @@ new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddleware);
 
 ---
 
-## 代码审查检查清单
+## 代码审查清单
 
 - [ ] `exp` 声明是 Unix 时间戳（int），而非日期字符串
 - [ ] JWT 密钥从环境变量读取（非硬编码）
@@ -197,13 +197,13 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ---
 
-## VULN——漏洞评估（FT261）
+## 漏洞评估（FT261）
 
 ### V-01 — 登录无暴力破解防护
 
-**风险**：`POST /auth/login` 无速率限制。
+**风险**：`POST /auth/login` 没有限流。
 
-**影响**：攻击者可以提交无限次登录尝试。Argon2id 故意设计得很慢（约 100ms），但没有速率限制时，分布式请求仍可尝试数千个密码。
+**影响**：攻击者可以提交无限次登录尝试。Argon2id 故意设计得很慢（约 100ms），但没有限流时，分布式请求仍可尝试数千个密码。
 
 **结论**：⚠️ EXPOSED——在 `POST /auth/login` 上添加 `ThrottleMiddleware`（例如 5 次/分钟/IP）。返回带 `Retry-After` 的 429。
 
@@ -306,17 +306,17 @@ if (strlen($jwtSecret) < 32) {
 | V-10 | 无 HTTPS 强制 | ⚠️ EXPOSED |
 
 **投入生产环境前必须修复的关键问题**：
-1. **V-01** — `ThrottleMiddleware` 用于 `POST /auth/login`（5 次/分钟/IP）
-2. **V-02** — 启动时 JWT 密钥 fail-closed 校验（`strlen >= 32`）
-3. **V-03** — 令牌吊销列表或短 TTL + 刷新令牌
-4. **V-05** — 注册和登录时将邮箱规范化为小写
-5. **V-09** — 在注册和登录时添加 `filter_var($email, FILTER_VALIDATE_EMAIL)`
+1. **V-01**——`ThrottleMiddleware` 用于 `POST /auth/login`（5 次/分钟/IP）
+2. **V-02**——启动时 JWT 密钥 fail-closed 校验（`strlen >= 32`）
+3. **V-03**——令牌吊销列表或短 TTL + 刷新令牌
+4. **V-05**——注册和登录时将邮箱规范化为小写
+5. **V-09**——在注册和登录时添加 `filter_var($email, FILTER_VALIDATE_EMAIL)`
 
 ---
 
 ## 相关操作指南
 
-- [`pin-verification-lockout.md`](pin-verification-lockout.md) — PIN 验证的暴力破解锁定
-- [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — 速率限制中间件
-- [`webhook-signature-verification.md`](webhook-signature-verification.md) — HMAC-SHA256 + 时序安全比较
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — 显式 DTO 白名单
+- [`pin-verification-lockout.md`](pin-verification-lockout.md)——PIN 验证的暴力破解锁定
+- [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md)——限流中间件
+- [`webhook-signature-verification.md`](webhook-signature-verification.md)——HMAC-SHA256 + 时序安全比较
+- [`mass-assignment-defence.md`](mass-assignment-defence.md)——显式 DTO 白名单

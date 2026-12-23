@@ -7,7 +7,7 @@ URL とそのタグを保存するブックマーク API の実装例を示し�
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -40,8 +40,8 @@ CREATE TABLE IF NOT EXISTS links (
 
 | アプローチ | クエリの複雑さ | 適した場面 |
 |---|---|---|
-| カンマ区切り TEXT | LIKE パターン（タグごとに 4 つ） | 小規模なデータセット; タグクエリの頻度が低い場合 |
-| M:N 結合テーブル（`link_tags`） | JOIN + GROUP BY または IN | 大きなデータセット; 頻繁な AND/OR フィルタリング |
+| カンマ区切り TEXT | LIKE パターン（タグごとに 4 つ） | 小規模なデータセット。タグクエリの頻度が低い場合 |
+| M:N 結合テーブル（`link_tags`） | JOIN + GROUP BY または IN | 大きなデータセット。頻繁な AND/OR フィルタリング |
 | タグカラム付き FTS5 | `WHERE fts MATCH ?` | 複数カラムにわたる全文検索 |
 
 カンマ区切り TEXT は実装が簡単で、リンクとタグの数が少ない場合に適しています。数千のリンクと複雑なタグクエリ（AND フィルター、正確なカウント）を持つデータセットには、結合テーブル（[`multi-value-tag-filter.md`](multi-value-tag-filter.md) 参照）が適しています。
@@ -87,7 +87,7 @@ $tags    = $tagsStr === '' ? [] : array_values(array_filter(explode(',', $tagsSt
 `array_filter()` は先頭/末尾のカンマや二重カンマによって作成された空文字列を削除します（`0` という名前のタグも削除されます）。
 `array_values()` は `list<string>` に再インデックスします。
 
-**タグクエリ解析**: `?tags=php,api` → カンマで分割 → `['php', 'api']`
+**タグクエリパース**: `?tags=php,api` → カンマで分割 → `['php', 'api']`
 
 ```php
 $rawTags = QueryStringParser::string($request, 'tags');
@@ -155,7 +155,7 @@ if ($search !== null) {
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`multi-value-tag-filter.md`](multi-value-tag-filter.md) — AND/OR タグフィルタリングを持つ M:N 結合テーブル（大規模データセット向け）
 - [`sqlite-fts5-search.md`](sqlite-fts5-search.md) — LIKE の代替としての FTS5 全文検索

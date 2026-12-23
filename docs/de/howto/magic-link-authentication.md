@@ -230,7 +230,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ### V-11 — Session-Token hat ausreichende Entropie ✅ SAFE
 
-**Risiko**: Ein kurzes Session-Token lässt sich per Brute Force erraten.
+**Risiko**: Ein kurzes Session-Token lässt sich per Brute-Force erraten.
 **Befund**: SAFE — `bin2hex(random_bytes(32))` = 64 Hex-Zeichen = 256-Bit-Entropie.
 
 ---
@@ -273,6 +273,6 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 | Fehler für nicht existierende E-Mail zurückgeben | Angreifer enumeriert registrierte E-Mails |
 | Keine TTL für Magic-Links | Unbegrenzt gültige Tokens; verzögerter Abfangangriff |
 | Keine Session-Ablaufzeit | Sessions bleiben unbegrenzt gültig |
-| X-User-Id anstelle eines Bearer-Tokens akzeptieren | Header-basierter Auth-Bypass ohne Token |
-| Token mit geringer Entropie (`rand()` oder nur 8 Zeichen) | Per Brute Force erratbare Tokens |
+| X-User-Id anstelle eines Bearer-Tokens akzeptieren | Headerbasierter Auth-Bypass ohne Token |
+| Token mit geringer Entropie (`rand()` oder nur 8 Zeichen) | Per Brute-Force erratbare Tokens |
 | Denselben Magic-Link für mehrere Sessions wiederverwenden | Die Offenlegung eines einzigen Tokens ermöglicht es einem Angreifer, weitere Sessions zu erstellen |

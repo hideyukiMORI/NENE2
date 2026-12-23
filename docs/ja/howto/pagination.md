@@ -15,7 +15,7 @@
 
 **目安**: ページ番号付きの管理テーブルや小規模なデータセットには OFFSET を使ってください。フィード、無限スクロール、約 10,000 行を超えるテーブルにはカーソルを使ってください。
 
-## OFFSET ページネーション
+## オフセットページネーション
 
 ```php
 private function listByOffset(ServerRequestInterface $request): ResponseInterface
@@ -114,7 +114,7 @@ GET /articles/cursor?limit=20&after=22
 → { items: [...2 件], has_more: false, next_cursor: null }
 ```
 
-## リミットのクランプ
+## limit のクランプ
 
 無制限のクエリを防ぐために常に limit を適切な範囲にクランプしてください:
 

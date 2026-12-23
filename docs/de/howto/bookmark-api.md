@@ -1,4 +1,4 @@
-# How-to: Bookmark-API
+# How-to: Lesezeichen-API
 
 > **FT-Referenz**: FT295 (`NENE2-FT/bookmarklog`) — Lesezeichen-Verwaltung: UNIQUE(user_id, item_id) verhindert doppelte Lesezeichen, Sammlungsgruppierung mit optionalem Filter, benutzerbezogene Zugriffskontrolle (IDOR-Prävention), 409 bei Duplikat, 22 Tests / 64 Assertions PASS.
 
@@ -31,7 +31,7 @@ CREATE TABLE bookmarks (
 | `GET` | `/users/{userId}/bookmarks/count` | Lesezeichen zählen |
 | `GET` | `/users/{userId}/bookmarks/{itemId}` | Bestimmtes Lesezeichen abrufen |
 
-## Reihenfolge der Routen-Registrierung
+## Reihenfolge der Routenregistrierung
 
 `/users/{userId}/bookmarks/count` muss **vor** `/users/{userId}/bookmarks/{itemId}` registriert werden, um zu verhindern, dass `count` als `{itemId}` interpretiert wird:
 
@@ -72,7 +72,7 @@ private function addBookmark(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-`item_id` erfordert `is_int()` — der JSON-String `"5"` wird abgelehnt. Der `UNIQUE`-Constraint in der DB fängt Race Conditions ab; das Repository sollte die Constraint-Verletzung abfangen und 409 zurückgeben.
+`item_id` erfordert `is_int()` — der JSON-String `"5"` wird abgelehnt. Der `UNIQUE`-Constraint in der DB fängt Race-Conditions ab; das Repository sollte die Constraint-Verletzung abfangen und 409 zurückgeben.
 
 ## Sammlungsfilter bei der Auflistung
 
@@ -102,7 +102,7 @@ Ein Aufruf von `/users/999/bookmarks` gibt 404 zurück, wenn Benutzer 999 nicht 
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Kein `UNIQUE(user_id, item_id)` | Benutzer kann dasselbe Element mehrfach mit einem Lesezeichen versehen; verwirrende Duplikate |
 | Bei doppeltem Lesezeichen 200 zurückgeben | Client kann "hinzugefügt" nicht von "bereits vorhanden" unterscheiden; 409 verwenden |

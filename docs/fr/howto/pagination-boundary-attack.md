@@ -97,7 +97,7 @@ if ($hasMore) {
 $nextCursor = $hasMore && count($rows) > 0 ? end($rows)->id : null;
 ```
 
-### Sentinelle de curseur pour la "première page"
+### Sentinelle de curseur pour la « première page »
 
 ```php
 private const int NO_CURSOR = PHP_INT_MAX;
@@ -133,7 +133,7 @@ La garde `strlen($raw) > 18` prévient cela avant le cast. Toute valeur d'au plu
 
 ---
 
-## Liste de vérification VULN-A à VULN-L
+## Liste de contrôle VULN-A à VULN-L
 
 | # | Test | Résultat attendu |
 |---|------|---------|

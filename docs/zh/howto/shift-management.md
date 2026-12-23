@@ -1,16 +1,16 @@
 # 操作指南：班次管理 API
 
-> **FT 参考**：FT43（`NENE2-FT/shiftlog`）— 员工排班 API
-> **VULN**：FT225 — 安全/漏洞评估（V-01 到 V-12）
+> **FT 参考**：FT43（`NENE2-FT/shiftlog`）——员工排班 API
+> **VULN**：FT225——安全/漏洞评估（V-01 到 V-12）
 
 演示带重叠检测的员工排班 API，包含在事务内执行的检查、ISO 8601 日期比较，以及针对领域错误的自定义异常处理器。
 VULN 部分系统性地评估每个攻击面并记录各项结果。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `GET` | `/employees` | 列出员工（分页） |
 | `POST` | `/employees` | 创建员工 |
@@ -52,7 +52,7 @@ if (!isset($body['hourly_rate'])
 
 ## 带重叠检测的班次安排
 
-重叠检测在数据库事务内运行，以防止竞争条件：
+重叠检测在数据库事务内运行，以防止竞态条件：
 
 ```php
 return $this->txManager->transactional(
@@ -197,12 +197,12 @@ DB 层 `CHECK` 约束是纵深防御的保底，而非主要校验层——应�
 
 ---
 
-## VULN — 安全评估（FT225）
+## 漏洞评估（FT225）
 
 每项结果记录攻击向量、观察结果和结论：
-**BLOCKED**（安全）、**EXPOSED**（真实漏洞）、**PARTIALLY EXPOSED**（部分暴露）或 **ACCEPTED BY DESIGN**（按设计接受）。
+**BLOCKED**（安全）、**EXPOSED**（真实漏洞）、**PARTIALLY EXPOSED**（部分暴露）或 **ACCEPTED BY DESIGN**（设计如此，予以接受）。
 
-### V-01 — 所有端点无认证
+### V-01 — 所有端点均无认证
 
 **攻击**：无凭据创建员工、安排班次或删除班次。
 
@@ -213,9 +213,9 @@ POST /employees
 DELETE /shifts/1
 ```
 
-**观察结果**：两者均成功。不需要令牌、session 或 API 密钥。
+**观察结果**：两者均成功。不需要令牌、会话或 API 密钥。
 
-**结论**：**EXPOSED**（FT43 演示的设计选择）。
+**结论**：**EXPOSED**（FT43 演示设计如此）。
 生产环境的排班系统必须要求变更操作先通过认证。
 使用 `MachineApiKeyMiddleware`（env: `NENE2_MACHINE_API_KEY`）或 JWT Bearer。
 
@@ -231,7 +231,7 @@ DELETE /shifts/1   # 任何已认证或未认证的调用者均成功
 
 **观察结果**：无论调用者身份如何，返回 `204 No Content`。
 
-**结论**：**EXPOSED**（FT43 演示的设计选择）。
+**结论**：**EXPOSED**（FT43 演示设计如此）。
 删除前添加经理/管理员角色检查，或将每个班次与某个用户绑定，并只允许该用户删除。
 
 ---
@@ -247,17 +247,17 @@ DELETE /shifts/1   # 任何已认证或未认证的调用者均成功
 
 **观察结果**：员工以注入字符串作为名称被创建。班次的 `starts_at` 使用参数化查询，因此不会发生 SQL 注入。
 
-**结论**：**BLOCKED** — 所有查询使用 PDO 参数化语句。存储的字符串在 DB 中无害；唯一的风险是它之后可能被渲染为 HTML。
+**结论**：**BLOCKED**——所有查询使用 PDO 参数化语句。存储的字符串在 DB 中无害；唯一的风险是它之后可能被渲染为 HTML。
 
 ---
 
-### V-04 — 班次重叠检测竞争条件
+### V-04 — 班次重叠检测竞态条件
 
 **攻击**：对同一员工发送两个具有重叠时间窗口的并发 `POST /shifts` 请求。
 
 **观察结果**：重叠检查在 `transactional()` 内运行。SQLite 通过文件锁将写入串行化；MySQL/PostgreSQL 在事务管理器正确配置时使用 `REPEATABLE READ` 或 `SERIALIZABLE` 隔离级别。两个并发请求不可能同时通过重叠检查。
 
-**结论**：**BLOCKED** — 在事务中执行重叠检查可防止并发下的双重预订。请确认隔离级别与 DB 引擎匹配；SQLite 的写锁机制足以满足单节点部署。
+**结论**：**BLOCKED**——在事务中执行重叠检查可防止并发下的双重预订。请确认隔离级别与 DB 引擎匹配；SQLite 的写锁机制足以满足单节点部署。
 
 ---
 
@@ -270,9 +270,9 @@ DELETE /shifts/1   # 任何已认证或未认证的调用者均成功
 {"employee_id": 1, "starts_at": "2026-05-27T10:00:00Z", "ends_at": "2026-05-27T10:00:00Z"}
 ```
 
-**观察结果**：`422 Unprocessable Entity` — 应用层在插入前比较字符串（`$endsAt <= $startsAt`）。DB 的 `CHECK(ends_at > starts_at)` 是保底。
+**观察结果**：`422 Unprocessable Entity`——应用层在插入前比较字符串（`$endsAt <= $startsAt`）。DB 的 `CHECK(ends_at > starts_at)` 是保底。
 
-**结论**：**BLOCKED** — 双层校验（应用层 + DB 约束）。
+**结论**：**BLOCKED**——双层校验（应用层 + DB 约束）。
 
 ---
 
@@ -290,7 +290,7 @@ DELETE /shifts/1   # 任何已认证或未认证的调用者均成功
 - 负数/零：应用层在控制器层**未**校验 `hourly_rate > 0`。因此负值或零会直接到达 DB 的 `CHECK(hourly_rate > 0)`，触发 DB 异常。没有显式处理器的情况下，这会变成 500。
 - 字符串 `"free"`：`is_numeric()` 返回 false，因此被 422 拒绝。
 
-**结论**：**PARTIALLY EXPOSED** — 在 DB 插入前添加应用层校验：
+**结论**：**PARTIALLY EXPOSED**——在 DB 插入前添加应用层校验：
 ```php
 if (!isset($body['hourly_rate'])
     || !is_numeric($body['hourly_rate'])
@@ -311,7 +311,7 @@ if (!isset($body['hourly_rate'])
 
 **观察结果**：被接受并存储。应用层只检查 `trim() === ''`，不解析日期。之后任何用 `DateTimeImmutable` 解析它的代码都会静默得到 `2026-03-02`，而不是 `2026-02-30`。
 
-**结论**：**EXPOSED** — 对 `starts_at` 和 `ends_at` 均添加往返检查：
+**结论**：**EXPOSED**——对 `starts_at` 和 `ends_at` 均添加往返检查：
 ```php
 $dt = DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $raw);
 if ($dt === false || $dt->format(DateTimeInterface::ATOM) !== $raw) {
@@ -331,7 +331,7 @@ GET /summary/weekly?from=1900-01-01&to=2099-12-31
 
 **观察结果**：查询会遍历表中的所有行。数据量大时可能导致内存占用过高，或响应耗时达数秒。
 
-**结论**：**EXPOSED** — 在控制器层限制最大允许范围（例如 90 天）：
+**结论**：**EXPOSED**——在控制器层限制最大允许范围（例如 90 天）：
 ```php
 $maxDays = 90;
 $diff    = (new DateTimeImmutable($to))->diff(new DateTimeImmutable($from));
@@ -350,9 +350,9 @@ if ($diff->days > $maxDays) {
 {"name": "AAAA... (50000 个字符)", "role": "Y", "hourly_rate": 10}
 ```
 
-**观察结果**：`201 Created` — SQLite TEXT 无长度限制；行被插入。
+**观察结果**：`201 Created`——SQLite TEXT 无长度限制；行被插入。
 
-**结论**：**EXPOSED** — 添加 `mb_strlen()` 检查并返回 422：
+**结论**：**EXPOSED**——添加 `mb_strlen()` 检查并返回 422：
 ```php
 if (mb_strlen($name) > 100) {
     $errors[] = new ValidationError('name', 'name must not exceed 100 characters.', 'max_length');
@@ -369,13 +369,13 @@ if (mb_strlen($name) > 100) {
 {"employee_id": 1, "starts_at": "...", "ends_at": "...", "location": "BBBB... (50000 个字符)"}
 ```
 
-**观察结果**：`201 Created` — 未强制长度限制。
+**观察结果**：`201 Created`——未强制长度限制。
 
-**结论**：**EXPOSED** — 添加 `mb_strlen($location) <= 200` 检查。
+**结论**：**EXPOSED**——添加 `mb_strlen($location) <= 200` 检查。
 
 ---
 
-### V-11 — 姓名/角色/地点中的 XSS 负载
+### V-11 — 姓名/角色/地点中的 XSS 载荷
 
 **攻击**：在任意自由文本字段中存储 `<script>` 标签。
 
@@ -385,7 +385,7 @@ if (mb_strlen($name) > 100) {
 
 **观察结果**：`201 Created`。值在 JSON 响应中原样返回。
 
-**结论**：**ACCEPTED BY DESIGN** — 这是一个 JSON API；转义是 HTML 渲染客户端的责任。服务器不从这些字段输出 HTML。在 OpenAPI 规范中记录此约定。
+**结论**：**ACCEPTED BY DESIGN**——这是一个 JSON API；转义是 HTML 渲染客户端的责任。服务器不从这些字段输出 HTML。在 OpenAPI 规范中记录此约定。
 
 ---
 
@@ -401,7 +401,7 @@ DELETE /shifts/0
 
 **观察结果**：每种情况均返回 `404 Not Found`。`(int) "abc"` = `0`；不存在 ID 为 0 或负数的班次/员工，因此 `findShiftById(0)` 抛出 `ShiftNotFoundException`，处理器将其映射为 404。
 
-**结论**：实践中 **BLOCKED**。注意：`(int) "9abc"` = `9` — 如果存在 ID 为 9 的记录，它会被返回。当需要区分这种情况时，使用 `ctype_digit()` 进行严格的路径 ID 校验。
+**结论**：实践中 **BLOCKED**。注意：`(int) "9abc"` = `9`——如果存在 ID 为 9 的记录，它会被返回。当需要区分这种情况时，使用 `ctype_digit()` 进行严格的路径 ID 校验。
 
 ---
 
@@ -409,31 +409,31 @@ DELETE /shifts/0
 
 | # | 攻击向量 | 结论 |
 |---|---------|------|
-| V-01 | 无认证 | EXPOSED（设计选择） |
-| V-02 | 无授权/任意班次可删除 | EXPOSED（设计选择） |
+| V-01 | 无认证 | EXPOSED（设计如此） |
+| V-02 | 无授权/任意班次可删除 | EXPOSED（设计如此） |
 | V-03 | SQL 注入 | BLOCKED |
-| V-04 | 重叠竞争条件 | BLOCKED |
+| V-04 | 重叠竞态条件 | BLOCKED |
 | V-05 | ends_at ≤ starts_at | BLOCKED |
 | V-06 | 负数 hourly_rate 绕过应用检查 | PARTIALLY EXPOSED |
 | V-07 | 语义上无效的 ISO 8601 日期时间 | EXPOSED |
 | V-08 | 聚合查询中的无界日期范围 | EXPOSED |
 | V-09 | 员工姓名/角色长度无限制 | EXPOSED |
 | V-10 | 地点字符串长度无限制 | EXPOSED |
-| V-11 | XSS 负载存储 | ACCEPTED BY DESIGN |
+| V-11 | XSS 载荷存储 | ACCEPTED BY DESIGN |
 | V-12 | 路径 ID 为非数字 | BLOCKED |
 
 **投入生产前需修复的真实漏洞**：
-1. **V-01/02** — 添加认证和基于角色的授权
-2. **V-06** — 在应用层添加 `hourly_rate > 0` 校验
-3. **V-07** — 对日期时间字段添加 ISO 8601 往返校验
-4. **V-08** — 在聚合端点限制最大日期范围（例如 90 天）
-5. **V-09/10** — 对所有自由文本字段添加 `mb_strlen()` 最大长度检查
+1. **V-01/02**——添加认证和基于角色的授权
+2. **V-06**——在应用层添加 `hourly_rate > 0` 校验
+3. **V-07**——对日期时间字段添加 ISO 8601 往返校验
+4. **V-08**——在聚合端点限制最大日期范围（例如 90 天）
+5. **V-09/10**——对所有自由文本字段添加 `mb_strlen()` 最大长度检查
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`notification-inbox.md`](notification-inbox.md) — IDOR 防护模式（未授权读写返回 404）
-- [`prevent-double-booking.md`](prevent-double-booking.md) — 通过事务防止双重预订
-- [`expense-tracker.md`](expense-tracker.md) — ISO 8601 往返日期校验
-- [`resource-booking.md`](resource-booking.md) — 日期范围限制和时间窗口查询
+- [`notification-inbox.md`](notification-inbox.md)——IDOR 防护模式（未授权读写返回 404）
+- [`prevent-double-booking.md`](prevent-double-booking.md)——通过事务防止双重预订
+- [`expense-tracker.md`](expense-tracker.md)——ISO 8601 往返日期校验
+- [`resource-booking.md`](resource-booking.md)——日期范围限制和时间窗口查询

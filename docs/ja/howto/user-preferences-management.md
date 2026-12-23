@@ -1,7 +1,7 @@
 # ユーザー設定管理
 
 ユーザー設定（Preferences）管理の実装ガイド。
-事前定義されたキーセットに対して型バリデーション付きで設定値を保存・更新・リセットできる。
+事前定義されたキーセットに対して型バリデーション付きで設定値を保存・更新・リセットできます。
 
 ## 概要
 
@@ -19,7 +19,7 @@
 | `PUT` | `/users/{id}/preferences/{key}` | 設定値更新（upsert） |
 | `DELETE` | `/users/{id}/preferences/{key}` | 設定リセット（デフォルトに戻す） |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE user_preferences (
@@ -33,7 +33,7 @@ CREATE TABLE user_preferences (
 );
 ```
 
-値は常に `TEXT` として保存する。型の解釈はクライアント側で行う
+値は常に `TEXT` として保存します。型の解釈はクライアント側で行う
 （`items_per_page: "20"` → フロントで `parseInt()`）。
 
 ## 設定キー enum
@@ -71,7 +71,7 @@ enum PreferenceKey: string
 }
 ```
 
-## GET /users/{id}/preferences レスポンス
+## GET /users/{id}/preferences レスポンス例
 
 ```json
 {
@@ -87,7 +87,7 @@ enum PreferenceKey: string
 
 全キーを返す（保存済みのものはその値、未保存のものはデフォルト値）。
 
-## Upsert パターン
+## upsert パターン
 
 ```php
 public function upsertPreference(int $userId, string $key, string $value, string $now): void
@@ -107,7 +107,7 @@ public function upsertPreference(int $userId, string $key, string $value, string
 }
 ```
 
-UNIQUE(user_id, pref_key) 制約と組み合わせて、1 ユーザー 1 キーにつき 1 行を保証する。
+UNIQUE(user_id, pref_key) 制約と組み合わせて、1 ユーザー 1 キーにつき 1 行を保証します。
 
 ## 所有権チェック（IDOR 防止）
 
@@ -118,9 +118,9 @@ if ($actorId !== $userId) {
 }
 ```
 
-他ユーザーの設定は変更・削除できない。読み取りは誰でも可能（設定は通常、公開情報として扱う）。
+他ユーザーの設定は変更・削除できません。読み取りは誰でも可能（設定は通常、公開情報として扱う）。
 
-## DELETE = リセット（物理削除）
+## DELETE = リセット（ハードデリート）
 
 DELETE は設定行を DB から削除し、GET では再びデフォルト値が返る:
 
@@ -144,7 +144,7 @@ return $this->responseFactory->create([
 }
 ```
 
-有効なキー一覧を返すことで API の自己説明性を高める。
+有効なキー一覧を返すことで API の自己説明性を高めます。
 
 ## 拡張パターン
 

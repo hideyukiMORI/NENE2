@@ -24,7 +24,7 @@ A service status page API needs:
 
 ---
 
-## API
+## Endpoints
 
 | Method | Path | Auth | Description |
 |---|---|---|---|

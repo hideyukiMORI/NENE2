@@ -9,7 +9,7 @@ related: [voting-system, live-poll-system, feedback-collection]
 # How-to: Poll / Survey API
 
 This guide shows how to build a poll and survey system with duplicate vote prevention using NENE2.
-The pattern is demonstrated by the **polllog** field trial (FT217).
+The pattern is demonstrated by the **polllog** Field Trial (FT217).
 
 ## Features
 

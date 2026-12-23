@@ -1,6 +1,6 @@
 # 操作指南：等待列表系统
 
-> **FT 参考**：FT287（`NENE2-FT/waitlistlog`）— 等待列表系统：UNIQUE(user_id) 单条目约束、waiting→approved/declined 状态机、isTerminal() 守卫、/waitlist/me 在 /{id} 之前注册以防止路由捕获、X-Admin-Key 认证、队列位置跟踪，39 tests / 98 assertions 全部 PASS。
+> **FT 参考**：FT287（`NENE2-FT/waitlistlog`）——等待列表系统：UNIQUE(user_id) 单条目约束、waiting→approved/declined 状态机、isTerminal() 守卫、/waitlist/me 在 /{id} 之前注册以防止路由捕获、X-Admin-Key 认证、队列位置跟踪，39 个测试 / 98 个断言 PASS。
 
 本指南展示如何构建等待列表系统：用户加入队列，管理员批准或拒绝条目。
 
@@ -17,11 +17,11 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 ```
 
-`user_id UNIQUE` 在 DB 层强制每个用户只能有一个条目——无需在应用层另做检查来防范竞争条件。
+`user_id UNIQUE` 在 DB 层强制每个用户只能有一个条目——无需在应用层另做检查来防范竞态条件。
 
 ## 端点
 
-| 方法 | 路径 | 认证 | 说明 |
+| 方法 | 路径 | 认证 | 描述 |
 |---|---|---|---|
 | `POST` | `/waitlist` | `X-User-Id` | 加入等待列表 |
 | `GET` | `/waitlist/me` | `X-User-Id` | 获取自己的状态 + 位置 |
@@ -44,7 +44,7 @@ $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
 $this->router->get('/waitlist/me', $this->handleMe(...));  // 永远不会被匹配到
 ```
 
-## 状态生命周期
+## 状态机
 
 ```
 waiting ──────→ approved（终止）
@@ -77,7 +77,7 @@ if ($entry === null) {
 }
 ```
 
-当 `user_id` 已存在时，repository 返回 `null`（通过捕获 `DatabaseConstraintException` 检测到）。响应为 409 Conflict。
+当 `user_id` 已存在时，仓储返回 `null`（通过捕获 `DatabaseConstraintException` 检测到）。响应为 409 Conflict。
 
 ## 位置跟踪
 
@@ -106,7 +106,7 @@ private function handleTransition(int $id, WaitlistStatus $newStatus): ResponseI
 }
 ```
 
-`default` 分支使 `match` 具备穷尽性：它会捕获 repository 的任何意外返回值。
+`default` 分支使 `match` 具备穷尽性：它会捕获仓储的任何意外返回值。
 
 ## 离开（仅限等待中）
 
@@ -135,7 +135,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 `hash_equals()` 防止时序攻击。空管理员密钥始终返回 false（fail-closed）。
 
-## 备注验证
+## 备注校验
 
 ```php
 private const int MAX_NOTE_LEN = 500;
@@ -153,11 +153,11 @@ private function resolveNote(mixed $raw): ?string
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|
-| 无 `UNIQUE(user_id)` 约束 | 并发加入创建重复条目；竞争条件 |
+| 无 `UNIQUE(user_id)` 约束 | 并发加入创建重复条目；竞态条件 |
 | 在 `/me` 之前注册 `/{id}` | `/waitlist/me` 变得不可达——`"me"` 被 `{id}` 捕获 |
 | 允许从终止状态转换 | 已批准条目在授权后被拒绝；状态机被破坏 |
 | 允许从终止状态离开 | 已批准用户离开；访问授权变成无主的遗留数据 |

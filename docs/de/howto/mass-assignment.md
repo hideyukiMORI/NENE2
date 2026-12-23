@@ -2,7 +2,7 @@
 
 Mass-Assignment ist eine Schwachstelle, bei der ein Angreifer dem Request-Body zusätzliche Felder hinzufügt — wie `role=admin` oder `is_active=false` — und der Server diese unbeabsichtigt persistiert.
 
-NENE2 hat keine magische `create($body)`-Methode, durch die sich dies leicht versehentlich auslösen ließe. Dennoch ist das DTO-Whitelist-Muster die korrekte und explizite Abwehr.
+NENE2 hat keine magische `create($body)`-Methode, durch die sich dies leicht versehentlich auslösen ließe. Dennoch ist das DTO-Allowlist-Muster die korrekte und explizite Abwehr.
 
 ## Die Schwachstelle
 
@@ -26,16 +26,16 @@ Ein Angreifer sendet:
 }
 ```
 
-Da `$body['role']` aus dem Request gelesen wird, wird das Konto des Angreifers mit `role=admin` in der Datenbank gespeichert.
+Da `$body['role']` aus der Anfrage gelesen wird, wird das Konto des Angreifers mit `role=admin` in der Datenbank gespeichert.
 
-## Die Abwehr: Explizite DTO-Whitelist
+## Die Abwehr: Explizite DTO-Allowlist
 
 Ein DTO definieren, das nur die Felder enthält, die ein Benutzer angeben darf:
 
 ```php
 /**
  * Nur name und email werden aus Benutzereingaben akzeptiert.
- * role und is_active werden durch serverseitige Logik gesetzt, niemals aus dem Request.
+ * role und is_active werden durch serverseitige Logik gesetzt, niemals aus der Anfrage.
  */
 final readonly class CreateUserInput
 {
@@ -78,7 +78,7 @@ Selbst wenn der Angreifer `role=admin` sendet, hat `$input` nur `name` und `emai
 
 | Feld | Angriffsabsicht | Abwehr |
 |-------|---------------|---------|
-| `role=admin` | Privilegieneskalation | `role` ist nicht in `CreateUserInput`; im Repository immer auf `'user'` gesetzt |
+| `role=admin` | Rechteausweitung | `role` ist nicht in `CreateUserInput`; im Repository immer auf `'user'` gesetzt |
 | `is_active=false` | Deaktiviertes Konto erstellen oder Benutzer sperren | `is_active` nicht im DTO; immer auf `1` gesetzt |
 | `id=9999` | Primärschlüssel überschreiben | `id` nicht im DTO; automatisch von SQLite zugewiesen |
 | `created_at=2000-01-01` | Audit-Zeitstempel fälschen | `created_at` nicht im DTO; immer auf aktuelle Zeit gesetzt |
@@ -123,7 +123,7 @@ final readonly class AdminCreateUserInput
 }
 ```
 
-Dieses DTO nur in Code-Pfaden verwenden, die die Identität des Aufrufers bereits verifiziert haben (z. B. über einen Machine-API-Key oder interne Service-Authentifizierung). Niemals einen öffentlichen HTTP-Endpunkt bereitstellen, der `AdminCreateUserInput` direkt akzeptiert.
+Dieses DTO nur in Code-Pfaden verwenden, die die Identität des Aufrufers bereits verifiziert haben (z. B. über einen Maschinen-API-Schlüssel oder interne Service-Authentifizierung). Niemals einen öffentlichen HTTP-Endpunkt bereitstellen, der `AdminCreateUserInput` direkt akzeptiert.
 
 ## `create()` vs. `createList()` für Antworten
 

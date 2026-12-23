@@ -1,16 +1,16 @@
 ---
-title: "How-to: Session / Token Management API (ATK-01~12)"
+title: "How-to: Session / Token Management API (ATK-01 through ATK-12)"
 category: auth
 tags: [session, token, revocation, attack-hardening, opaque-token]
 difficulty: intermediate
 related: [session-management, access-token-management, token-lifecycle-api]
 ---
 
-# How-to: Session / Token Management API (ATK-01~12)
+# How-to: Session / Token Management API (ATK-01 through ATK-12)
 
 This guide demonstrates a secure session token API that covers all 12 cracker-mindset attack vectors (ATK-01 through ATK-12).
 
-## Pattern Overview
+## Overview
 
 - `POST /sessions` — Issue a new opaque token for a user (`X-User-Id` required).
 - `GET /sessions/{token}` — Validate a token (404 if revoked or expired).
@@ -71,7 +71,7 @@ $stmt = $this->pdo->prepare('SELECT * FROM sessions WHERE token = :token');
 $stmt->execute([':token' => $token]);
 ```
 
-## ATK-02~04: Token Format Attacks
+## ATK-02 through ATK-04: Token Format Attacks
 
 The regex `/\A[0-9a-f]{64}\z/` rejects all of these:
 - Empty string (length 0 ≠ 64)
@@ -159,7 +159,7 @@ Any token that is not exactly 64 lowercase hex characters is rejected with 404 b
 - Non-owners who try to revoke or list another user's sessions get 404 (not 403).
 - Admins use the `X-Admin-Key` header; admin access fails closed when the key is unconfigured.
 
-## See Also
+## Related
 
 - FT208 source: `../NENE2-FT/sessionlog/`
 - Related: `docs/howto/rate-limiting.md` (FT200, ATK)

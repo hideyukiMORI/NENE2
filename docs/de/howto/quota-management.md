@@ -1,22 +1,22 @@
-# How-to: Quota-Management-API
+# How-to: Kontingentverwaltungs-API
 
-> **FT-Referenz**: FT236 (`NENE2-FT/quotalog`) — Quota-Management-API
+> **FT-Referenz**: FT236 (`NENE2-FT/quotalog`) — Kontingentverwaltungs-API
 > **ATK**: FT236 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Demonstriert eine Quota-Management-API, bei der jedes Benutzer-Ressource-Paar eine konfigurierbare
-Quota-Richtlinie (stündlich oder täglich) hat, die Nutzung in einer separaten Tabelle mit dem Fensterstart als Schlüssel
+Demonstriert eine Kontingentverwaltungs-API, bei der jedes Benutzer-Ressource-Paar eine konfigurierbare
+Kontingentrichtlinie (stündlich oder täglich) hat, die Nutzung in einer separaten Tabelle mit dem Fensterstart als Schlüssel
 verfolgt wird und ein `consume`-Endpunkt das Limit bei Überschreitung mit `429 Too Many Requests` durchsetzt.
 `check` (nur lesend) und `consume` (schreibend) sind separate Operationen.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
-| `PUT`  | `/quotas/{userId}/{resource}` | Quota-Richtlinie erstellen oder aktualisieren |
-| `GET`  | `/quotas/{userId}` | Alle Quota-Richtlinien für einen Benutzer auflisten |
-| `GET`  | `/quotas/{userId}/{resource}` | Aktuellen Quota-Status prüfen (nur lesend) |
+| `PUT`  | `/quotas/{userId}/{resource}` | Kontingentrichtlinie erstellen oder aktualisieren |
+| `GET`  | `/quotas/{userId}` | Alle Kontingentrichtlinien für einen Benutzer auflisten |
+| `GET`  | `/quotas/{userId}/{resource}` | Aktuellen Kontingentstatus prüfen (nur lesend) |
 | `POST` | `/quotas/{userId}/{resource}/consume` | Eine Einheit verbrauchen (gibt bei Überschreitung 429 zurück) |
 | `POST` | `/quotas/{userId}/{resource}/reset` | Nutzung im aktuellen Fenster auf null zurücksetzen |
 
@@ -54,7 +54,7 @@ innerhalb desselben Fensters teilen sich denselben `window_start`-Wert.
 ## Zwei-Tabellen-Design: Richtlinien und Nutzung
 
 ```sql
--- Quota-Richtlinie: maximal erlaubt pro Fenster
+-- Kontingentrichtlinie: maximal erlaubt pro Fenster
 CREATE TABLE IF NOT EXISTS quota_policies (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     TEXT    NOT NULL,
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS quota_usage (
 Die Trennung von Richtlinien und Nutzung bedeutet:
 - Richtlinien bleiben über Fenster hinweg bestehen — keine Neuerstellung pro Zeitraum nötig.
 - Nutzungszeilen werden automatisch nach `window_start` partitioniert. Alte Fenster sammeln
-  sich in der Tabelle; ein Hintergrundjob kann sie bereinigen.
+  sich in der Tabelle; ein Hintergrund-Job kann sie bereinigen.
 - `UNIQUE(user_id, resource)` bei Richtlinien verhindert doppelte Konfigurationen.
 - `UNIQUE(user_id, resource, window_start)` in der Nutzungstabelle stellt sicher, dass es pro Fenster genau einen Zähler gibt.
 
@@ -90,7 +90,7 @@ Die Trennung von Richtlinien und Nutzung bedeutet:
 
 ## check vs. consume
 
-`check` arbeitet nur lesend — es berechnet die verbleibende Quota, ohne etwas zu verändern:
+`check` arbeitet nur lesend — es berechnet das verbleibende Kontingent, ohne etwas zu verändern:
 
 ```php
 public function check(string $userId, string $resource, string $now): ?QuotaStatus
@@ -114,7 +114,7 @@ public function consume(string $userId, string $resource, string $now): ?QuotaSt
     $usage       = $this->getUsage($userId, $resource, $windowStart);
 
     if ($usage >= $policy->limitCount) {
-        // Quota überschritten — Status zurückgeben mit allowed=false, NICHT inkrementieren
+        // Kontingent überschritten — Status zurückgeben mit allowed=false, NICHT inkrementieren
         return new QuotaStatus(..., remaining: 0, allowed: false);
     }
 
@@ -133,7 +133,7 @@ $httpStatus = $status->allowed ? 200 : 429;
 return $this->json->create($status->toArray(), $httpStatus);
 ```
 
-`429` ist semantisch korrekt für Quota-Erschöpfung. Im Produktionsbetrieb einen `Retry-After`-Header
+`429` ist semantisch korrekt für Kontingenterschöpfung. Im Produktionsbetrieb einen `Retry-After`-Header
 hinzufügen, der angibt, wann das Fenster zurückgesetzt wird.
 
 ---
@@ -192,11 +192,11 @@ mindestens 1 — null und negative Werte werden abgelehnt.
 
 ---
 
-## ATK — Cracker-Mindset-Angriffstest (FT236)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT236)
 
 ### ATK-01 — Keine Authentifizierung
 
-**Angriff**: Ohne Anmeldedaten eine Quota-Richtlinie erstellen oder im Namen eines beliebigen Benutzers Quota verbrauchen.
+**Angriff**: Ohne Zugangsdaten eine Kontingentrichtlinie erstellen oder im Namen eines beliebigen Benutzers Kontingent verbrauchen.
 
 ```bash
 curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
@@ -204,7 +204,7 @@ curl -s -X PUT http://localhost:8200/quotas/user-123/api-calls \
   -d '{"window":"daily","limit_count":10}'
 ```
 
-**Beobachtet**: `200 OK` — kein Token erforderlich. Jeder kann die Quota eines beliebigen Benutzers setzen oder erschöpfen.
+**Beobachtet**: `200 OK` — kein Token erforderlich. Jeder kann das Kontingent eines beliebigen Benutzers setzen oder erschöpfen.
 
 **Urteil**: **EXPOSED** (für die FT236-Demo so beabsichtigt). Authentifizierung hinzufügen; die Richtlinienverwaltung über eine Admin-Rolle absichern und den consume-Endpunkt über das Token des jeweiligen Benutzers.
 
@@ -219,7 +219,7 @@ PUT /quotas/user-1/api'; DROP TABLE quota_policies; --
 POST /quotas/user-1/" OR "1"="1/consume
 ```
 
-**Beobachtet**: Die Ressourcenzeichenkette wird direkt als parametrisierter `?`-Wert in allen Abfragen übergeben — keine Zeichenketteninterpolation. Das injizierte SQL wird als Literalzeichenkette gespeichert/verglichen, nicht ausgeführt.
+**Beobachtet**: Der Ressourcen-String wird direkt als parametrisierter `?`-Wert in allen Abfragen übergeben — keine String-Interpolation. Das injizierte SQL wird als String-Literal gespeichert/verglichen, nicht ausgeführt.
 
 **Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern Injection via Pfadparameter.
 
@@ -242,7 +242,7 @@ POST /quotas/user-1/" OR "1"="1/consume
 
 ### ATK-04 — Ungültiger `window`-Wert
 
-**Angriff**: Nicht unterstützte Window-Zeichenkette senden.
+**Angriff**: Nicht unterstützten Window-String senden.
 
 ```json
 {"window": "weekly", "limit_count": 100}
@@ -302,7 +302,7 @@ if ($limitCount > 1_000_000) {
 
 ---
 
-### ATK-08 — Race Condition bei gleichzeitigem Verbrauch am Limit
+### ATK-08 — Race-Condition bei gleichzeitigem Verbrauch am Limit
 
 **Angriff**: Zwei gleichzeitige `POST .../consume`-Anfragen senden, wenn `usage == limit - 1`.
 
@@ -316,7 +316,7 @@ SELECT usage FROM quota_usage WHERE ... FOR UPDATE;
 UPDATE quota_usage SET usage = usage + 1 WHERE ...;
 COMMIT;
 ```
-Oder unter PostgreSQL `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage` verwenden; wird keine Zeile zurückgegeben, ist die Quota überschritten.
+Oder unter PostgreSQL `UPDATE ... SET usage = usage + 1 WHERE ... AND usage < ? RETURNING usage` verwenden; wird keine Zeile zurückgegeben, ist das Kontingent überschritten.
 
 ---
 
@@ -330,21 +330,21 @@ PUT /quotas/user-1/system::admin
 POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 ```
 
-**Beobachtet**: Pfad-Traversal (`../`) wird vor dem Routing URL-dekodiert; der Router behandelt solche Anfragen als mehrsegmentige Pfade und ordnet sie nicht der `{resource}`-Route zu. Sonderzeichen werden durch parametrisierte Abfragen als Literalzeichenketten gespeichert (siehe ATK-02).
+**Beobachtet**: Path-Traversal (`../`) wird vor dem Routing URL-dekodiert; der Router behandelt solche Anfragen als mehrsegmentige Pfade und ordnet sie nicht der `{resource}`-Route zu. Sonderzeichen werden durch parametrisierte Abfragen als String-Literale gespeichert (siehe ATK-02).
 
-**Urteil**: **BLOCKED** in der Praxis — der Router lehnt Pfad-Traversal ab, und das SQL ist sicher. Falls nur bekannte Ressourcennamen zulässig sein sollen, eine Allowlist oder Formatprüfung für Ressourcennamen erwägen.
+**Urteil**: **BLOCKED** in der Praxis — der Router lehnt Path-Traversal ab, und das SQL ist sicher. Falls nur bekannte Ressourcennamen zulässig sein sollen, eine Allowlist oder Formatprüfung für Ressourcennamen erwägen.
 
 ---
 
-### ATK-10 — Quota eines anderen Benutzers zurücksetzen
+### ATK-10 — Kontingent eines anderen Benutzers zurücksetzen
 
-**Angriff**: Quota-Zähler eines anderen Benutzers zurücksetzen, um dessen Drosselung zu umgehen.
+**Angriff**: Kontingentzähler eines anderen Benutzers zurücksetzen, um dessen Drosselung zu umgehen.
 
 ```bash
 curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 ```
 
-**Beobachtet**: `200 OK` — keine Eigentümerprüfung. Jeder Aufrufer kann die Quota-Nutzung eines beliebigen Benutzers zurücksetzen und ihm so sofort wieder Zugriff verschaffen.
+**Beobachtet**: `200 OK` — keine Eigentümerprüfung. Jeder Aufrufer kann die Kontingentnutzung eines beliebigen Benutzers zurücksetzen und ihm so sofort wieder Zugriff verschaffen.
 
 **Urteil**: **EXPOSED** — gleiche Ursache wie ATK-01. `reset` hinter einer Admin-Rolle absichern.
 
@@ -358,7 +358,7 @@ curl -s -X POST http://localhost:8200/quotas/target-user/api-calls/reset
 PUT /quotas/<10000 chars>/<5000 chars>
 ```
 
-**Beobachtet**: Lange Zeichenketten werden ohne Limit in `TEXT`-Spalten gespeichert. Bei sehr langen Schlüsseln verschlechtert sich die Index-Performance.
+**Beobachtet**: Lange Strings werden ohne Limit in `TEXT`-Spalten gespeichert. Bei sehr langen Schlüsseln verschlechtert sich die Index-Performance.
 
 **Urteil**: **EXPOSED** — eine Längenprüfung hinzufügen:
 ```php
@@ -390,9 +390,9 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 | ATK-05 | Verbrauchen ohne Richtlinie | BLOCKED |
 | ATK-06 | limit_count als Gleitkommazahl | BLOCKED |
 | ATK-07 | Extrem großes limit_count | EXPOSED |
-| ATK-08 | Race Condition bei gleichzeitigem consume | EXPOSED |
+| ATK-08 | Race-Condition bei gleichzeitigem consume | EXPOSED |
 | ATK-09 | Beliebiger Ressourcenname | BLOCKED |
-| ATK-10 | Quota eines anderen Benutzers zurücksetzen | EXPOSED |
+| ATK-10 | Kontingent eines anderen Benutzers zurücksetzen | EXPOSED |
 | ATK-11 | Unbegrenzte userId/resource-Länge | EXPOSED |
 | ATK-12 | window_start-Manipulation | BLOCKED |
 
@@ -406,7 +406,7 @@ if (strlen($userId) > 255 || strlen($resource) > 255) {
 
 ## Verwandte Anleitungen
 
-- [`rate-limiting.md`](rate-limiting.md) — Ratenbegrenzung auf Middleware-Ebene
-- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — Zähler mit gleitendem Fenster
+- [`rate-limiting.md`](rate-limiting.md) — Rate-Limiting auf Middleware-Ebene
+- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — Sliding-Window-Zähler
 - [`api-usage-metering.md`](api-usage-metering.md) — Nutzungsverfolgung pro API-Schlüssel
 - [`credit-ledger.md`](credit-ledger.md) — Modell mit Gutschriften und Belastungen für quota-ähnliche Systeme

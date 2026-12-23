@@ -6,7 +6,7 @@
 
 ---
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS workflow_actions (
 
 ---
 
-## ステップ自動順序付け
+## ステップの自動順序付け
 
 ステップを追加する際、コントローラーは次の `step_order` を自動的に計算します:
 
@@ -202,7 +202,7 @@ $this->db->fetchAll(
              rejected
 ```
 
-`completed` と `rejected` 状態は終端です — それ以降の状態トランジションは許可されません。終端の実行への `approve`/`reject` は `409 Conflict` を返します。
+`completed` と `rejected` 状態は終端です — それ以降の状態遷移は許可されません。終端の実行への `approve`/`reject` は `409 Conflict` を返します。
 
 ---
 
@@ -224,9 +224,9 @@ $this->db->fetchOne(
 
 ---
 
-## 関連 howto
+## 関連ハウツー
 
 - [`approval-workflow.md`](approval-workflow.md) — pending/approved/rejected 状態を持つ承認パターン
-- [`state-machine-audit-log.md`](state-machine-audit-log.md) — 状態トランジション記録と InvalidTransitionException
+- [`state-machine-audit-log.md`](state-machine-audit-log.md) — 状態遷移記録と InvalidTransitionException
 - [`multi-step-workflow.md`](multi-step-workflow.md) — 順次マルチステップフォーム/プロセスパターン
 - [`audit-trail.md`](audit-trail.md) — 追記専用イベント記録パターン

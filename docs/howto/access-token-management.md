@@ -25,7 +25,7 @@ This guide walks through building a personal access token (PAT) system — users
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE tokens (

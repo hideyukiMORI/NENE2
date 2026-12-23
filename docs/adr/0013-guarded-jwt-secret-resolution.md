@@ -77,7 +77,7 @@ guards is deliberately out of scope and will be a follow-up PR per product.**
 | Alternative | Why rejected |
 |-------------|--------------|
 | **`APP_ENV`-only gate (product shape)**: allow the dev secret in any non-production environment without an opt-in | Silently permits the guessable dev secret whenever `APP_ENV` is not exactly `production` (e.g. an unset or mistyped `APP_ENV`). An explicit opt-in is a second, intentional barrier. |
-| **Opt-in only, no hard production block**: honour `NENE2_ALLOW_DEV_SECRET` even in production | An operator who sets the opt-in for local work and later promotes the same env file to production would sign production tokens with a public secret. Production must fail closed unconditionally. |
+| **Opt-in only, no hard production block**: honor `NENE2_ALLOW_DEV_SECRET` even in production | An operator who sets the opt-in for local work and later promotes the same env file to production would sign production tokens with a public secret. Production must fail closed unconditionally. |
 | **Framework owns a shared dev secret constant** | Breaks the existing per-product separation — a dev token from product A would verify against product B. Products inject their own secret. |
 | **Resolver reads `getenv()` directly** | Violates the NENE2 boundary rule (raw env only in `ConfigLoader`) and makes the resolver impure and hard to test. The opt-in flows through `AppConfig`. |
 
@@ -101,7 +101,7 @@ shape had on its own.
 - `AppConfig` gains a constructor parameter. It is appended with a default (`false`),
   so existing positional and named construction is unaffected (non-breaking).
 - Products must migrate to the shared resolver in follow-up PRs (one per product) and
-  delete their own guards. Until then, both coexist with identical behaviour.
+  delete their own guards. Until then, both coexist with identical behavior.
 - `GuardedJwtSecretResolver` and `JwtSecretException` join the ADR 0009 stability
   surface and cannot break without a major version bump.
 

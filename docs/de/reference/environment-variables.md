@@ -16,9 +16,9 @@ Setzen Sie diese in `.env` (von phpdotenv geladen) oder exportieren Sie sie vor 
 
 | Variable | Typ | Standard | Beschreibung |
 |---|---|---|---|
-| `NENE2_MACHINE_API_KEY` | string | *(leer — deaktiviert)* | API-Schlüssel, der im `X-NENE2-API-Key`-Header für Machine-Client-Endpunkte erwartet wird. Leer lassen, um den Machine-Key-Pfad zu deaktivieren. |
-| `NENE2_LOCAL_JWT_SECRET` | string | *(leer — deaktiviert)* | HS256-Geheimnis (HMAC-SHA256), das von `LocalBearerTokenVerifier` verwendet wird. Aktiviert die Bearer-JWT-Prüfung für `GET /examples/protected` und schützt die Schreib-Tools des lokalen MCP-Servers. Leer lassen, um die JWT-Authentifizierung zu deaktivieren und nur lesenden MCP-Zugriff zuzulassen. Bei Auflösung über `Nene2\Auth\GuardedJwtSecretResolver` führt ein leerer Wert zum Abbruch (fail-closed), sofern nicht das unten beschriebene Opt-in für das Entwicklungsgeheimnis gesetzt ist (in der Produktion wird das Opt-in ignoriert). |
-| `NENE2_ALLOW_DEV_SECRET` | boolean (strikt) | `false` | Opt-in für das Entwicklungsgeheimnis, das von `Nene2\Auth\GuardedJwtSecretResolver` ausgewertet wird (verfügbar als `AppConfig::$allowDevSecret`). Akzeptiert **nur** `1`, `true` oder `yes` (Groß-/Kleinschreibung und umgebende Leerzeichen werden ignoriert); jeder andere Wert — auch ein Tippfehler — gilt als nicht aktiviert. Wenn `NENE2_LOCAL_JWT_SECRET` in einer `local`/`test`-Umgebung nicht gesetzt ist, erlaubt dies das vom Produkt injizierte Entwicklungsgeheimnis. **In der Produktion ignoriert** — dort wird immer fail-closed abgebrochen. Siehe [ADR 0013](../../adr/0013-guarded-jwt-secret-resolution.md). |
+| `NENE2_MACHINE_API_KEY` | string | *(leer — deaktiviert)* | API-Schlüssel, der im `X-NENE2-API-Key`-Header für Maschinen-Client-Endpunkte erwartet wird. Leer lassen, um den Maschinen-Schlüssel-Pfad zu deaktivieren. |
+| `NENE2_LOCAL_JWT_SECRET` | string | *(leer — deaktiviert)* | HS256-Secret (HMAC-SHA256), das von `LocalBearerTokenVerifier` verwendet wird. Aktiviert die Bearer-JWT-Prüfung für `GET /examples/protected` und schützt die Schreib-Tools des lokalen MCP-Servers. Leer lassen, um die JWT-Authentifizierung zu deaktivieren und nur lesenden MCP-Zugriff zuzulassen. Bei Auflösung über `Nene2\Auth\GuardedJwtSecretResolver` führt ein leerer Wert zum Abbruch (fail-closed), sofern nicht das unten beschriebene Opt-in für das Entwicklungs-Secret gesetzt ist (in der Produktion wird das Opt-in ignoriert). |
+| `NENE2_ALLOW_DEV_SECRET` | boolean (strikt) | `false` | Opt-in für das Entwicklungs-Secret, das von `Nene2\Auth\GuardedJwtSecretResolver` ausgewertet wird (verfügbar als `AppConfig::$allowDevSecret`). Akzeptiert **nur** `1`, `true` oder `yes` (Groß-/Kleinschreibung und umgebende Leerzeichen werden ignoriert); jeder andere Wert — auch ein Tippfehler — gilt als nicht aktiviert. Wenn `NENE2_LOCAL_JWT_SECRET` in einer `local`/`test`-Umgebung nicht gesetzt ist, erlaubt dies das vom Produkt injizierte Entwicklungs-Secret. **In der Produktion ignoriert** — dort wird immer fail-closed abgebrochen. Siehe [ADR 0013](../../adr/0013-guarded-jwt-secret-resolution.md). |
 
 ## Lokaler MCP-Server
 
@@ -52,6 +52,6 @@ DB_NAME=/tmp/myapp.sqlite
 
 Für In-Memory-SQLite (nützlich in Tests) verwenden Sie `DB_NAME=:memory:`.
 
-::: warning Keine Geheimnisse committen
-Committen Sie keine `.env`-Dateien mit Passwörtern, API-Schlüsseln oder JWT-Geheimnissen.
+::: warning Keine Secrets committen
+Committen Sie keine `.env`-Dateien mit Passwörtern, API-Schlüsseln oder JWT-Secrets.
 :::

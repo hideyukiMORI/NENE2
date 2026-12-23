@@ -1,6 +1,6 @@
 # How-to : Isolation de tenant et prévention IDOR
 
-> **Référence FT** : FT318 (`NENE2-FT/isolationlog`) — Isolation des données multi-tenant, prévention IDOR cross-tenant, durcissement contre la confusion de type d'en-tête, prévention de l'injection de tenant_id dans le body, 34 tests / 133 assertions PASS.
+> **Référence FT** : FT318 (`NENE2-FT/isolationlog`) — Isolation des données multi-tenant, prévention IDOR cross-tenant, durcissement contre la confusion de type d'en-tête, prévention de l'injection de tenant_id dans le corps, 34 tests / 133 assertions PASS.
 
 Ce guide montre comment imposer une isolation stricte des données au niveau du tenant pour qu'aucun tenant ne puisse lire, modifier, ou énumérer les données d'un autre tenant — même s'il manipule les en-têtes ou le corps des requêtes.
 
@@ -80,14 +80,14 @@ POST /notes  X-Tenant-Id: 1  X-User-Id: 42
 → 201  {"id": 1, "tenant_id": 1, "content": "Hello", ...}
 ```
 
-**Le `tenant_id` dans le body de la requête est TOUJOURS ignoré.** Le serveur utilise uniquement la valeur de l'en-tête :
+**Le `tenant_id` dans le corps de la requête est TOUJOURS ignoré.** Le serveur utilise uniquement la valeur de l'en-tête :
 
 ```php
-// L'attaquant envoie X-Tenant-Id: 1 mais le body essaie d'injecter le tenant 2
+// L'attaquant envoie X-Tenant-Id: 1 mais le corps essaie d'injecter le tenant 2
 POST /notes  X-Tenant-Id: 1
 {"content": "Injection", "tenant_id": 2}  // ← ignoré
 
-→ 201  {"tenant_id": 1, ...}   // assigné depuis l'en-tête, pas le body
+→ 201  {"tenant_id": 1, ...}   // assigné depuis l'en-tête, pas le corps
 ```
 
 ### IDOR cross-tenant — Retourne 404
@@ -141,7 +141,7 @@ POST /notes  X-Tenant-Id: 9999  X-User-Id: 1
 
 | Anti-pattern | Risque |
 |---|---|
-| Faire confiance au `tenant_id` du body de la requête | L'attaquant assigne des notes à n'importe quel tenant |
+| Faire confiance au `tenant_id` du corps de la requête | L'attaquant assigne des notes à n'importe quel tenant |
 | Retourner 403 au lieu de 404 en cas d'IDOR | 403 révèle que la ressource existe ; 404 empêche l'énumération |
 | Caster l'en-tête directement : `(int) $header` sans ctype_digit | `-1`, `+1`, `1.5` et les valeurs en débordement produisent tous des entiers inattendus |
 | Pas de `WHERE tenant_id = ?` dans les requêtes de liste | Fuite complète de données cross-tenant |

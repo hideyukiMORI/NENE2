@@ -11,7 +11,7 @@ Un système d'invitation permet aux utilisateurs existants de parrainer la créa
 - Seul l'auteur d'une invitation peut l'annuler.
 - Les tokens acceptés et annulés ne peuvent pas être réutilisés.
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE users (
@@ -83,7 +83,7 @@ if (!$invite->isPending()) {
 }
 ```
 
-`isExpired` compare directement les chaînes de timestamp — au format `Y-m-d H:i:s`, l'ordre lexicographique des chaînes correspond à l'ordre chronologique :
+`isExpired` compare directement les chaînes d'horodatage — au format `Y-m-d H:i:s`, l'ordre lexicographique des chaînes correspond à l'ordre chronologique :
 
 ```php
 public function isExpired(string $now): bool
@@ -111,9 +111,9 @@ if (!$invite->isPending()) {
 }
 ```
 
-Retourner 403 (pas 404) quand la vérification de propriété échoue — renvoyer 404 masquerait le fait que l'attaquant a trouvé un vrai token, mais 403 est ici sémantiquement correct, car la ressource existe et l'action est interdite.
+Retourner 403 (pas 404) quand la vérification de propriété échoue — retourner 404 masquerait le fait que l'attaquant a trouvé un vrai token, mais 403 est ici sémantiquement correct, car la ressource existe et l'action est interdite.
 
-## Machine d'états
+## Machine à états
 
 ```
 pending ──accept──► accepted
@@ -134,7 +134,7 @@ Une fois qu'une invitation quitte `pending`, aucune transition ultérieure n'est
 | Pas de fuite de données personnelles (email) | Le corps 409 n'expose pas l'email invité |
 | Injection SQL | Requêtes PDO paramétrées partout |
 
-## Résumé des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|

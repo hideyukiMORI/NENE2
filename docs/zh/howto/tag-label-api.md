@@ -2,16 +2,16 @@
 
 本指南演示一个通用的实体标签 API，可以将任意标签附加到任意实体 ID，并支持基于标签的反向查找。
 
-## 模式概述
+## 概述
 
 - 标签全局存储，通过 slug 标识（`a-z0-9-`，1–50 个字符）。
 - 任何实体（通过整数 ID 标识）可以拥有多个标签。
-- `POST /tags` — 创建或获取标签（查找或创建；幂等）。
-- `GET /tags` — 列出所有已知标签。
-- `GET /tags/{tag}/entities` — 反向查找：哪些实体拥有此标签？
-- `POST /entities/{entityId}/tags` — 将标签附加到实体。
-- `GET /entities/{entityId}/tags` — 列出实体的所有标签。
-- `DELETE /entities/{entityId}/tags/{tag}` — 从实体分离标签。
+- `POST /tags`——创建或获取标签（查找或创建；幂等）。
+- `GET /tags`——列出所有已知标签。
+- `GET /tags/{tag}/entities`——反向查找：哪些实体拥有此标签？
+- `POST /entities/{entityId}/tags`——将标签附加到实体。
+- `GET /entities/{entityId}/tags`——列出实体的所有标签。
+- `DELETE /entities/{entityId}/tags/{tag}`——从实体分离标签。
 
 ## 数据库结构
 
@@ -50,11 +50,11 @@ public function findOrCreate(string $name): array
 }
 ```
 
-`attachTag` 处理器也采用"查找或创建"模式，因此客户端无需单独的创建步骤即可附加标签。
+`attachTag` 处理器也采用“查找或创建”模式，因此客户端无需单独的创建步骤即可附加标签。
 
-## 标签名称验证
+## 标签名称校验
 
-标签名称会先规范化为小写，再用严格的格式正则表达式进行验证：
+标签名称会先规范化为小写，再用严格的格式正则表达式进行校验：
 
 ```php
 private const string TAG_PATTERN = '/\A[a-z0-9-]{1,50}\z/';
@@ -95,9 +95,9 @@ return $this->json([...], $attached ? 201 : 200);
 
 分离未附加的标签返回 404。
 
-## 实体 ID 验证
+## 实体 ID 校验
 
-实体 ID 使用 `ctype_digit()` 验证，以避免 ReDoS，并且只接受正整数：
+实体 ID 使用 `ctype_digit()` 校验，以避免 ReDoS，并且只接受正整数：
 
 ```php
 if (!ctype_digit($raw) || strlen($raw) > 18) {
@@ -107,7 +107,7 @@ $id = (int) $raw;
 return $id > 0 ? $id : null;
 ```
 
-## 路由
+## 端点
 
 ```
 POST   /tags                           创建或获取标签
@@ -118,7 +118,7 @@ GET    /entities/{entityId}/tags       列出实体的标签
 DELETE /entities/{entityId}/tags/{tag} 从实体分离标签
 ```
 
-## 参见
+## 相关内容
 
 - FT209 源码：`../NENE2-FT/taglog/`
 - 相关：`docs/howto/note-taking.md`（FT202，基于标签的笔记搜索）

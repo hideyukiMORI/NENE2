@@ -82,7 +82,7 @@ if ($export->isExpired($now)) {
 
 Without the check in `processExport`, a worker that receives a stale job would write the user's data to the DB even though the download window has closed, creating orphaned records with sensitive payload data.
 
-## Status flow
+## State machine
 
 ```
 pending ──(process called, not expired)──▶ ready ──(download called)──▶ [payload served]
@@ -98,7 +98,7 @@ pending ──(process called, not expired)──▶ ready ──(download calle
 ## Design decisions
 
 **Why a separate `process` step rather than synchronous generation?**
-Export payloads can be large (years of activity data). Generating them synchronously in the HTTP handler risks timeouts and ties up a worker. The async pattern lets the user request an export and check back later. In this field trial (FT), the process step is exposed as an API to simulate worker invocation.
+Export payloads can be large (years of activity data). Generating them synchronously in the HTTP handler risks timeouts and ties up a worker. The async pattern lets the user request an export and check back later. In this Field Trial (FT), the process step is exposed as an API to simulate worker invocation.
 
 **Why use the token in the download URL rather than the export ID?**
 A sequential integer ID is IDOR-vulnerable — user 1 could download user 2's export by incrementing the ID. An opaque random token makes the download URL unguessable.

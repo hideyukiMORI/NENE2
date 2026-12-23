@@ -19,7 +19,7 @@ Diese Anleitung führt durch den Aufbau eines E-Commerce-Bestellablaufs, bei dem
 
 ---
 
-## Datenbankschema
+## Schema
 
 ```sql
 CREATE TABLE products (
@@ -168,7 +168,7 @@ Warenkorbartikel werden immer nach `user_id` gefiltert. Jeder Benutzer sieht und
 | Fallstrick | Lösung |
 |------------|--------|
 | Gleiches Produkt zweimal hinzufügen erzeugt doppelte Zeilen | `UNIQUE (user_id, product_id)` + UPDATE bei Konflikt |
-| Preisänderungen nach Bestellaufgabe verfälschen die Bestellhistorie | `name` und `price` zur Bestellzeit in `order_items` kopieren |
+| Preisänderungen nach Bestellaufgabe verfälschen den Bestellverlauf | `name` und `price` zur Bestellzeit in `order_items` kopieren |
 | Bestand nur teilweise verringert, wenn eine von mehreren Positionen fehlschlägt | Alle Positionen zuerst validieren, dann alle dekrementieren |
 | Live-Produktpreis in Bestelldetails zurückgeben | `order_items.price` abfragen, nicht `products.price` |
 | Warenkorb für andere Benutzer sichtbar | `cart_items` immer nach `user_id` filtern |

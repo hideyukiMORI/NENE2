@@ -1,7 +1,7 @@
 # How-to : API de réservation de ressources / créneaux horaires
 
 Ce guide montre comment construire un système de réservation de créneaux horaires avec prévention du chevauchement en utilisant NENE2.
-Le pattern est illustré par le field trial **reservationlog** (FT216).
+Le pattern est illustré par le Field Trial **reservationlog** (FT216).
 
 ## Fonctionnalités
 
@@ -135,7 +135,7 @@ public function cancel(int $id, int $userId): string
 ## Patterns de sécurité
 
 - **Admin fail-closed** : `if ($this->adminKey === '') return false;` avant `hash_equals()`
-- **`ctype_digit()`** : Validation d'entier résistante aux ReDoS pour les IDs de chemin
+- **`ctype_digit()`** : Validation d'entier résistante aux ReDoS pour les ID de chemin
 - **Validation ISO 8601** : Pattern regex + comparaison lexicographique (fonctionne en UTC)
 - **Garde de longueur de note** : `mb_strlen($note) > 500` retourne 422
 - **Suppression en cascade** : `ON DELETE CASCADE` garantit que les réservations sont supprimées avec la ressource
@@ -145,11 +145,11 @@ public function cancel(int $id, int $userId): string
 Ce FT passe l'intégralité des évaluations VULN-A à VULN-L et ATK-01 à ATK-12 :
 
 - **VULN-B** : Pas de mass assignment — les champs resource/booking sont explicitement liés
-- **VULN-C** : L'annulation retourne 403 si l'utilisateur n'est pas le propriétaire ; les recherches resource/booking utilisent des IDs typés
+- **VULN-C** : L'annulation retourne 403 si l'utilisateur n'est pas le propriétaire ; les recherches resource/booking utilisent des ID typés
 - **VULN-D** : Admin fail-closed — la clé admin vide retourne toujours false
 - **VULN-F** : La regex ISO 8601 empêche l'injection de datetime
 - **VULN-G** : `ctype_digit()` contrôle tous les paramètres de chemin entiers
 - **ATK-01** : Injection SQL bloquée via requêtes paramétrées
-- **ATK-02/03** : Débordement d'entier dans les IDs bloqué par la garde `strlen > 18`
+- **ATK-02/03** : Débordement d'entier dans les ID bloqué par la garde `strlen > 18`
 - **ATK-06** : Contournement d'authentification bloqué par la vérification admin fail-closed
 - **ATK-09** : La logique de chevauchement empêche correctement la double réservation

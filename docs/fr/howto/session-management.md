@@ -1,10 +1,10 @@
 # Comment construire un gestionnaire de sessions multi-appareils
 
-> **Pattern validé par FT186 sessionlog** — suivi de sessions multi-appareils, prévention IDOR, garde contre le mass assignment, révocation sans oracle de timing.
+> **Pattern validé par FT186 sessionlog** — suivi de sessions multi-appareils, prévention IDOR, garde contre le mass assignment, révocation sans oracle temporel.
 
 ---
 
-## Ce que ce guide couvre
+## Vue d'ensemble
 
 Un gestionnaire de sessions multi-appareils permet aux utilisateurs de :
 
@@ -42,11 +42,11 @@ CREATE TABLE sessions (
 );
 ```
 
-`revoked_at IS NULL` est le prédicat de session active. La suppression douce évite de perdre l'historique d'audit.
+`revoked_at IS NULL` est le prédicat de session active. La suppression logique évite de perdre l'historique d'audit.
 
 ---
 
-## Conception de l'API
+## Endpoints
 
 | Méthode | Chemin | En-tête | Description |
 |---|---|---|---|
@@ -97,17 +97,17 @@ public function revokeForUser(string $token, int $userId): bool
 }
 ```
 
-`rowCount() > 0` vaut `false` quand le token existe mais appartient à un autre utilisateur — le handler répond avec un 404 générique (voir la section sur l'oracle de timing).
+`rowCount() > 0` vaut `false` quand le token existe mais appartient à un autre utilisateur — le handler répond avec un 404 générique (voir la section sur l'oracle temporel).
 
 ---
 
 ## Pattern principal : Garde contre le mass assignment
 
 ```php
-// Handler POST /sessions — body attaquant : {"token": "custom", "user_id": 999, "revoked_at": "now"}
+// Handler POST /sessions — corps attaquant : {"token": "custom", "user_id": 999, "revoked_at": "now"}
 private function handleCreate(ServerRequestInterface $request): ResponseInterface
 {
-    // userId vient de l'en-tête X-User-Id — jamais du body
+    // userId vient de l'en-tête X-User-Id — jamais du corps
     $userId = V::userId($request->getHeaderLine('X-User-Id'));
 
     $body = $this->parseBody($request);
@@ -116,7 +116,7 @@ private function handleCreate(ServerRequestInterface $request): ResponseInterfac
     $deviceName = V::str($body['device_name'] ?? null, 200);
     $ipAddress  = V::str($body['ip_address'] ?? null, 45);
 
-    // token, user_id, created_at, revoked_at définis par le repository — pas depuis le body
+    // token, user_id, created_at, revoked_at définis par le repository — pas depuis le corps
     $session = $this->repository->create($userId, $deviceName, $ipAddress);
 
     return $this->responseFactory->create($session->toArray(), 201);
@@ -125,7 +125,7 @@ private function handleCreate(ServerRequestInterface $request): ResponseInterfac
 
 ---
 
-## Pattern principal : Prévention de l'oracle de timing
+## Pattern principal : Prévention de l'oracle temporel
 
 ```php
 private function handleRevokeOne(ServerRequestInterface $request): ResponseInterface
@@ -153,7 +153,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
 }
 ```
 
-Ne jamais distinguer "non trouvé" de "mauvais utilisateur" dans la réponse. Un attaquant qui connaît le token d'une victime ne doit pas pouvoir déterminer si ce token est actif ou s'il appartient à cet utilisateur.
+Ne jamais distinguer « non trouvé » de « mauvais utilisateur » dans la réponse. Un attaquant qui connaît le token d'une victime ne doit pas pouvoir déterminer si ce token est actif ou s'il appartient à cet utilisateur.
 
 ---
 
@@ -230,7 +230,7 @@ Couverture de VULN-A à VULN-L (G, J et K ne sont pas traités ici) :
 | D | limit négatif/flottant/hex | `testVulnDNegativeLimitRejected` |
 | E | Révocation IDOR | `testVulnECannotRevokeOtherUsersSession` |
 | F | limit très long de type ReDoS | `testVulnFVeryLongLimitRejected` |
-| H | Oracle de timing | `testVulnHSameResponseForAlreadyRevokedAndCrossUser` |
+| H | Oracle temporel | `testVulnHSameResponseForAlreadyRevokedAndCrossUser` |
 | I | Token vide/court/avec traversée de chemin | `testVulnIEmptyTokenSegmentNotMatched` |
 | L | Mass assignment | `testVulnLTokenFromBodyIsIgnored` |
 

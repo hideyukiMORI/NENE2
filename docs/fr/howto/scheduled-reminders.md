@@ -6,7 +6,7 @@ Ce guide présente une API de planification de rappels avec validation de dateti
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -140,7 +140,7 @@ public function findForUser(int $id, int $userId): ?Reminder
 ```
 
 Si le rappel appartient à un autre utilisateur, `findForUser()` retourne `null` — l'appelant
-reçoit `404 Not Found`, indiscernable de "le rappel n'existe pas". Retourner
+reçoit `404 Not Found`, indiscernable de « le rappel n'existe pas ». Retourner
 `403 Forbidden` confirmerait que l'ID existe, ce qui permettrait d'énumérer les ID.
 
 ---
@@ -263,7 +263,7 @@ enum ReminderStatus: string
 
 Seuls les rappels `pending` peuvent être annulés (`409` sinon). `triggered` est défini par
 un job en arrière-plan quand le rappel se déclenche — cette API n'inclut pas l'endpoint de déclenchement,
-qui s'exécuterait en tant que tâche planifiée en dehors du serveur HTTP.
+qui s'exécuterait en tant que job planifié en dehors du serveur HTTP.
 
 ---
 

@@ -120,9 +120,9 @@ $event = $this->repo->appendEvent($id, DomainEvent::TYPE_WITHDRAWN, ['amount' =>
 SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 ```
 
-## 安全特性
+## 安全属性
 
-| 特性 | 实现 |
+| 属性 | 实现 |
 |------|------|
 | 事件不可变性 | 事件上没有 DELETE/UPDATE 端点 |
 | 金额范围 | 1–1,000,000,000（整数）——拒绝浮点数和溢出值 |
@@ -131,7 +131,7 @@ SELECT * FROM events WHERE aggregate_id = ? ORDER BY id ASC
 | 载荷注入 | 载荷始终为 `['amount' => int]`；无用户控制的键 |
 | 事件类型注入 | 事件类型始终来自常量；无用户控制的 event_type |
 
-## 路由概览
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|

@@ -69,7 +69,7 @@ public function reserve(int $slotId, string $userId): ?Reservation
 }
 ```
 
-Eine **Domain-Exception** (`AlreadyReservedException`) für die nach außen sichtbare Geschäftsregel verwenden,
+Eine **Domänen-Exception** (`AlreadyReservedException`) für die nach außen sichtbare Geschäftsregel verwenden,
 nicht `DatabaseConstraintException` — die ein Datenbankschicht-Ereignis signalisiert, keine Geschäftsbedingung.
 
 ---

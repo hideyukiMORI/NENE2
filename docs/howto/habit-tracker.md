@@ -19,7 +19,7 @@ defended or exposed.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                          | Description                        |
 |----------|-------------------------------|------------------------------------|
@@ -197,7 +197,7 @@ Enable foreign-key enforcement with `PRAGMA foreign_keys = ON` when using SQLite
 
 ---
 
-## ATK — Cracker attack test (FT224)
+## ATK assessment — cracker-mindset attack test (FT224)
 
 Each finding below documents an attack vector, the observed result, and the
 verdict: **BLOCKED** (secure), **EXPOSED** (real vulnerability), **PARTIALLY EXPOSED** (some cases not handled), or

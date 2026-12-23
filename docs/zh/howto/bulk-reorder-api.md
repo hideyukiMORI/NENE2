@@ -86,7 +86,7 @@ public function reorder(int $boardId, array $orderedIds): void
 }
 ```
 
-`-1 - position` 将 `0,1,2,…` 映射为 `-1,-2,-3,…`——这些值各不相同，不可能与最终的 `0..n-1` 冲突。关于 `transactional()` 规则（在回调*内部*实例化 repository），请参见[使用事务](use-transactions.md)。`reorderlog` 的 `testReorderAdjacentSwapDoesNotCollide` 测试的正是会让单条语句失败的那种交换。
+`-1 - position` 将 `0,1,2,…` 映射为 `-1,-2,-3,…`——这些值各不相同，不可能与最终的 `0..n-1` 冲突。关于 `transactional()` 规则（在回调*内部*实例化仓储），请参见[使用事务](use-transactions.md)。`reorderlog` 的 `testReorderAdjacentSwapDoesNotCollide` 测试的正是会让单条语句失败的那种交换。
 
 ---
 
@@ -108,91 +108,91 @@ if ($updated !== count($orderedIds)) {
 
 ---
 
-## ATK 评估 — 破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
-目标：`PUT /boards/{boardId}/order`，请求体为 `{ "ids": [...] }`，已认证，`board_id` 限定在调用方自己的范围内。
+目标：`PUT /boards/{boardId}/order`，请求体为 `{ "ids": [...] }`，已认证，`board_id` 限定在调用者自己的范围内。
 
 ### ATK-01 — 重排序一个你并不拥有的看板（IDOR）🚫 BLOCKED
 
 **攻击**：发送一个有效的 `ids` 数组，但 `boardId` 属于另一个用户。
-**结果**：BLOCKED — 在查询之前检查所有权（`board.owner_id === caller`），返回 `404`；即便跳过了该检查，`WHERE board_id = ?` 也匹配不到调用方提交的那些 id 所指向的任何行，因此受影响行数为 0，请求被拒绝。
+**结果**：BLOCKED——在查询之前检查所有权（`board.owner_id === caller`），返回 `404`；即便跳过了该检查，`WHERE board_id = ?` 也匹配不到调用者提交的那些 id 所指向的任何行，因此受影响行数为 0，请求被拒绝。
 
 ---
 
 ### ATK-02 — 在排序中夹带外部条目 🚫 BLOCKED
 
 **攻击**：包含一个来自不同看板的 `id`，以移动或泄露对应的条目。
-**结果**：BLOCKED — `WHERE board_id = ? AND id IN (...)` 排除了外部 id；受影响行数 < 请求规模 → `422`，无部分写入。
+**结果**：BLOCKED——`WHERE board_id = ? AND id IN (...)` 排除了外部 id；受影响行数 < 请求规模 → `422`，无部分写入。
 
 ---
 
 ### ATK-03 — 部分顺序（省略 id 以制造空缺）🚫 BLOCKED
 
 **攻击**：只发送看板一半的 id，以使其余条目停留在过时的 position 上。
-**结果**：BLOCKED — 处理器要求提交的集合等于看板当前的 id 集合（数量 + 成员），拒绝不完整的载荷。
+**结果**：BLOCKED——处理器要求提交的集合等于看板当前的 id 集合（数量 + 成员），拒绝不完整的载荷。
 
 ---
 
 ### ATK-04 — 注入显式的 position 数值 🚫 BLOCKED
 
 **攻击**：发送 `{ "ids": [...], "positions": [99, -1, ...] }`，期望服务器采用这些值。
-**结果**：BLOCKED — 服务器忽略任何客户端 position；`position` 就是数组下标。多余的请求体字段被 readonly DTO 丢弃。
+**结果**：BLOCKED——服务器忽略任何客户端 position；`position` 就是数组下标。多余的请求体字段被 readonly DTO 丢弃。
 
 ---
 
 ### ATK-05 — 通过 id / position 的 SQL 注入 🚫 BLOCKED
 
 **攻击**：`ids: ["1); DROP TABLE items;--", ...]`。
-**结果**：BLOCKED — 每个 id 和 position 都是绑定参数；`CASE`/`IN` 占位符根据 id 的数量生成，客户端的值从不会拼接到 SQL 中。
+**结果**：BLOCKED——每个 id 和 position 都是绑定参数；`CASE`/`IN` 占位符根据 id 的数量生成，客户端的值从不会拼接到 SQL 中。
 
 ---
 
 ### ATK-06 — 用重复 id 破坏 position 🚫 BLOCKED
 
 **攻击**：`ids: [5, 5, 5]`，使同一行对应多个 `CASE` 分支。
-**结果**：BLOCKED — DTO 校验 id 唯一性；无论如何 SQLite 都只会应用第一个匹配的 `WHEN`，并且计数检查会失败（提交了三个 id，却只有一行受影响）。
+**结果**：BLOCKED——DTO 校验 id 唯一性；无论如何 SQLite 都只会应用第一个匹配的 `WHEN`，并且计数检查会失败（提交了三个 id，却只有一行受影响）。
 
 ---
 
 ### ATK-07 — 超大载荷（DoS）🚫 BLOCKED
 
 **攻击**：提交 1,000,000 个 id 以构建一个巨大的 `CASE`。
-**结果**：BLOCKED — `RequestSizeLimitMiddleware` 限制请求体，且处理器拒绝大于看板行数的数组。
+**结果**：BLOCKED——`RequestSizeLimitMiddleware` 限制请求体，且处理器拒绝大于看板行数的数组。
 
 ---
 
 ### ATK-08 — 非整数 / 负数 id 🚫 BLOCKED
 
 **攻击**：`ids: ["abc", -1, 1.5]`。
-**结果**：BLOCKED — DTO 校验在任何 SQL 运行之前将每一项强制转换/校验为正整数（失败返回 `422`）。
+**结果**：BLOCKED——DTO 校验在任何 SQL 运行之前将每一项强制转换/校验为正整数（失败返回 `422`）。
 
 ---
 
 ### ATK-09 — 并发重排序竞态 🚫 BLOCKED
 
 **攻击**：同时发起两次重排序以交错 position。
-**结果**：BLOCKED — 每次重排序在一个事务中运行；最后的写入者胜出，得到完全一致的 `0..n-1` 排序，绝不会出现交错混杂的结果。两阶段写入（§1.1）将中间状态保留在事务内，因此并发读取者永远看不到部分或冲突的顺序。
+**结果**：BLOCKED——每次重排序在一个事务中运行；最后的写入者胜出，得到完全一致的 `0..n-1` 排序，绝不会出现交错混杂的结果。两阶段写入（§1.1）将中间状态保留在事务内，因此并发读取者永远看不到部分或冲突的顺序。
 
 ---
 
 ### ATK-10 — position 溢出 / 非连续结果 🚫 BLOCKED
 
 **攻击**：期望反复重排序使 position 漂移到巨大或稀疏的值。
-**结果**：BLOCKED — 每次重排序都从 `0` 重写 position，因此该列的值始终连续，且不会超过行数。
+**结果**：BLOCKED——每次重排序都从 `0` 重写 position，因此该列的值始终连续，且不会超过行数。
 
 ---
 
 ### ATK-11 — 用空顺序抹除 position 🚫 BLOCKED
 
 **攻击**：`ids: []`。
-**结果**：BLOCKED — 空数组校验失败（`min 1`），而且空的 id 列表会产生 `CASE END`，这是语法错误，根本不会执行。
+**结果**：BLOCKED——空数组校验失败（`min 1`），而且空的 id 列表会产生 `CASE END`，这是语法错误，根本不会执行。
 
 ---
 
 ### ATK-12 — 跨租户看板 id 枚举 🚫 BLOCKED
 
 **攻击**：遍历 `boardId`，根据响应的差异来判断哪些看板存在。
-**结果**：BLOCKED — 未知和不属于自己的看板都返回完全相同的 `404`；无法通过计数或计时侧信道区分它们。
+**结果**：BLOCKED——未知和不属于自己的看板都返回完全相同的 `404`；无法通过计数或计时侧信道区分它们。
 
 ---
 
@@ -217,8 +217,8 @@ if ($updated !== count($orderedIds)) {
 
 ---
 
-## 相关
+## 相关操作指南
 
-- [内容置顶](content-pinning.md) — 单条目 position 管理
-- [置顶 / 书签排序](pin-bookmark-ordering.md) — 按用户的排序
-- [使用事务](use-transactions.md) — 以原子方式执行多表重排序
+- [内容置顶](content-pinning.md)——单条目 position 管理
+- [置顶 / 书签排序](pin-bookmark-ordering.md)——按用户的排序
+- [使用事务](use-transactions.md)——以原子方式执行多表重排序

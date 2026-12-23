@@ -7,12 +7,12 @@ Montre une API de suivi budgétaire multi-comptes avec les types de transaction 
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | `GET` | `/accounts` | Lister tous les comptes |
-| `POST` | `/accounts` | Créer un compte (solde initial optionnel) |
+| `POST` | `/accounts` | Créer un compte (solde initial facultatif) |
 | `GET` | `/accounts/{id}` | Obtenir un compte spécifique |
 | `POST` | `/accounts/{id}/transactions` | Enregistrer une transaction income ou expense |
 | `GET` | `/accounts/{id}/transactions` | Lister les transactions (filtrable, paginé) |
@@ -46,9 +46,9 @@ CREATE TABLE IF NOT EXISTS transactions (
 
 ---
 
-## Liste d'autorisation des types de transaction
+## Liste blanche des types de transaction
 
-Le contrôleur valide `type` à l'aide d'une liste d'autorisation explicite :
+Le contrôleur valide `type` à l'aide d'une liste blanche explicite :
 
 ```php
 if (!in_array($type, ['income', 'expense'], true)) {
@@ -172,7 +172,7 @@ ORDER BY total DESC
 
 ---
 
-## ATK — Test d'attaque dans l'esprit d'un cracker (FT244)
+## Évaluation ATK — Test d'attaque dans l'esprit d'un cracker (FT244)
 
 ### ATK-01 — Pas d'authentification : comptes et transactions sont publics
 
@@ -185,7 +185,7 @@ curl -s http://localhost:8200/accounts/1/transactions
 
 **Observé** : Les deux endpoints retournent des données sans authentification. N'importe quel appelant peut énumérer tous les comptes et leurs soldes.
 
-**Verdict** : **EXPOSED** — ajouter une authentification (clé API, JWT, ou session) à tous les endpoints. Les comptes devraient être cloisonnés par utilisateur.
+**Verdict** : **EXPOSED** — ajouter une authentification (clé d'API, JWT, ou session) à tous les endpoints. Les comptes devraient être cloisonnés par utilisateur.
 
 ---
 
@@ -213,7 +213,7 @@ curl -X POST /accounts/1/transactions \
   -d '{"amount": 99999, "type": "expense", "category": "food"}'
 ```
 
-**Observé** : Le gestionnaire `createTransaction` lit le solde puis soustrait le montant sans vérifier que le solde est suffisant. `100 - 99999 = -99899` — le solde est écrit comme entier négatif.
+**Observé** : Le handler `createTransaction` lit le solde puis soustrait le montant sans vérifier que le solde est suffisant. `100 - 99999 = -99899` — le solde est écrit comme entier négatif.
 
 **Verdict** : **EXPOSED** — `POST /accounts/{id}/transactions` n'applique pas de contrainte de solde non négatif. Seul `POST /transfers` (via `TransferFundsUseCase`) vérifie `if ($from->balance < $amount)`. Ajouter une vérification de suffisance du solde dans `createTransaction` pour les transactions de dépense.
 
@@ -353,7 +353,7 @@ GET /accounts/1.5/transactions
 
 ---
 
-## Récapitulatif ATK
+## Résumé ATK
 
 | # | Vecteur d'attaque | Verdict |
 |---|-------------------|---------|
@@ -370,7 +370,7 @@ GET /accounts/1.5/transactions
 | ATK-11 | Conversion des valeurs non booléennes de `recurring` | PARTIALLY BLOCKED |
 | ATK-12 | ID de compte non numérique | PARTIALLY BLOCKED |
 
-**Vraies vulnérabilités à corriger avant la production** :
+**Vulnérabilités réelles à corriger avant la production** :
 1. **ATK-01 / ATK-10** — Ajouter l'authentification et la propriété des comptes par utilisateur
 2. **ATK-03 / ATK-09** — Ajouter une vérification de la suffisance du solde et une transaction DB dans `createTransaction`
 3. **ATK-05** — Remplacer le cast `(int)` par la vérification `is_int()` pour l'application stricte des types

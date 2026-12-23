@@ -2,13 +2,13 @@
 
 このガイドでは、Twitter/Instagram スタイルのソーシャルフォローシステムを構築する方法を説明します — ユーザーがお互いをフォローし、フォロワー/フォロー中リストを表示し、相互フォロー状態を確認します。
 
-**フィールドトライアル**: FT134
+**Field Trial**: FT134
 **NENE2 バージョン**: ^1.5
 **扱うトピック**: フォロー/アンフォロー、冪等書き込み、グラフクエリ、ソフト制約の強制
 
 ---
 
-## 何を構築するか
+## 構築するもの
 
 ユーザーが以下を行える REST API:
 
@@ -19,7 +19,7 @@
 
 ---
 
-## データベーススキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE users (
@@ -40,14 +40,14 @@ CREATE TABLE follows (
 );
 ```
 
-2 つの制約が DB レイヤーで重要な役割を果たします:
+2 つの制約が DB 層で重要な役割を果たします:
 
 - `UNIQUE (follower_id, followee_id)` — フォロー行の重複を防ぐ
 - `CHECK (follower_id != followee_id)` — DB レベルで自分自身のフォローを防ぐ（アプリケーションも検証する）
 
 ---
 
-## API エンドポイント
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|------|
@@ -336,7 +336,7 @@ public function testMutualFollow(): void
 | 落とし穴 | 修正方法 |
 |---|---|
 | 自己フォローチェックで未知のユーザーに 422 を返す | 自己フォローチェックの*前*にユーザーの存在を検証する |
-| `followee_id` をボディではなくパスから読み取る | `followee_id` はリクエストボディにある; `followeeId` は DELETE のパスパラメーター |
+| `followee_id` をボディではなくパスから読み取る | `followee_id` はリクエストボディにある。`followeeId` は DELETE のパスパラメーター |
 | `createJson()` を使用する | メソッドは `create(array $data, int $status = 200)` |
 | ボディ付き 200 に `createEmpty()` を使用する | `createEmpty()` は 204 No Content にのみ使用する |
 | `JsonRequestBodyParser::parse()` の呼び出しを忘れる | JSON ボディを読み取るすべてのハンドラーで手動で呼び出す必要がある |

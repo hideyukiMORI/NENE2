@@ -1,10 +1,10 @@
-# Anleitung: API-Token-Lifecycle-Verwaltung
+# How-to: Verwaltung des API-Token-Lebenszyklus
 
 > **FT-Referenz**: FT272 (`NENE2-FT/tokenlog`) — API-Token-Lebenszyklus: SHA-256-Hash-Speicherung (Klartext wird nie gespeichert), Scope-Enum (read/write/admin) mit DB-CHECK-Constraint, IDOR-Guard (actorId muss userId entsprechen), Soft-Revoke via revoked_at, Verifizierungs-Endpunkt gibt valid/user_id/scope zurück, 29 Tests / 70 Assertions PASS.
 >
 > **ATK-Bewertung**: ATK-01 bis ATK-12 am Ende dieses Dokuments.
 
-Diese Anleitung demonstriert ein scope-basiertes API-Token-System: Tokens für einen Benutzer ausgeben, auflisten/widerrufen und ein Rohtoken zum Zugriffszeitpunkt verifizieren. Tokens werden nur als SHA-256-Hashes gespeichert — der Klartext wird einmal bei der Ausgabe zurückgegeben und nie gespeichert.
+Diese Anleitung demonstriert ein scopebasiertes API-Token-System: Tokens für einen Benutzer ausgeben, auflisten/widerrufen und ein Roh-Token zum Zugriffszeitpunkt verifizieren. Tokens werden nur als SHA-256-Hashes gespeichert — der Klartext wird einmal bei der Ausgabe zurückgegeben und nie gespeichert.
 
 ---
 
@@ -37,7 +37,7 @@ Wesentliche Designentscheidungen:
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad                                | Beschreibung                              |
 |-----------|-------------------------------------|------------------------------------------|
@@ -45,13 +45,13 @@ Wesentliche Designentscheidungen:
 | `POST`   | `/users/{userId}/tokens`            | Token ausgeben (nur Eigentümer)           |
 | `GET`    | `/users/{userId}/tokens`            | Tokens für einen Benutzer auflisten (nur Eigentümer) |
 | `DELETE` | `/users/{userId}/tokens/{tokenId}`  | Token widerrufen (nur Eigentümer)         |
-| `POST`   | `/tokens/verify`                    | Rohtoken verifizieren                     |
+| `POST`   | `/tokens/verify`                    | Roh-Token verifizieren                     |
 
 ---
 
 ## Nur-Hash-Speicherung
 
-Das Rohtoken wird einmal bei der Ausgabe zurückgegeben und nie gespeichert:
+Das Roh-Token wird einmal bei der Ausgabe zurückgegeben und nie gespeichert:
 
 ```php
 public function issueToken(int $userId, TokenScope $scope, string $label, string $now): string
@@ -68,7 +68,7 @@ public function issueToken(int $userId, TokenScope $scope, string $label, string
 }
 ```
 
-Beim Verifizieren liefert der Aufrufer das Rohtoken; der Hash wird neu berechnet und nachgeschlagen:
+Beim Verifizieren liefert der Aufrufer das Roh-Token; der Hash wird neu berechnet und nachgeschlagen:
 
 ```php
 public function verifyToken(string $rawToken): ?array
@@ -95,7 +95,7 @@ public function verifyToken(string $rawToken): ?array
 
 ## Scope-Durchsetzung
 
-`TokenScope` ist ein string-basiertes PHP-Enum (Backed Enum); `tryFrom()` lehnt unbekannte Werte vor jedem DB-Zugriff ab:
+`TokenScope` ist ein String-basiertes PHP-Enum (Backed Enum); `tryFrom()` lehnt unbekannte Werte vor jedem DB-Zugriff ab:
 
 ```php
 enum TokenScope: string
@@ -116,7 +116,7 @@ Der DB-`CHECK`-Constraint bietet eine zweite Durchsetzungsschicht.
 
 ---
 
-## IDOR-Guard
+## IDOR-Prävention
 
 Token-Ausgabe, Auflistung und Widerruf erfordern, dass der Akteur der Eigentümer ist:
 
@@ -167,7 +167,7 @@ if ($token['revoked']) {
 
 ### ATK-01 — Token-Replay nach Widerruf 🚫 BLOCKED
 
-**Angriff**: Token widerrufen, dann denselben Rohtoken-Wert bei `/tokens/verify` verwenden.
+**Angriff**: Token widerrufen, dann denselben Roh-Token-Wert bei `/tokens/verify` verwenden.
 **Ergebnis**: BLOCKED — `verifyToken()` prüft `revoked_at` in der Zeile; ist `revoked_at` nicht NULL, ergibt das `valid: false`. Das widerrufene Token wird nicht gelöscht, also wird es zwar noch gefunden, der Endpunkt gibt aber `{valid: false}` zurück.
 
 ---
@@ -175,7 +175,7 @@ if ($token['revoked']) {
 ### ATK-02 — Brute-Force-Token-Raten 🚫 BLOCKED
 
 **Angriff**: Zufällige 64-Zeichen-Hex-Strings an `/tokens/verify` senden, in der Hoffnung, einen gültigen Token-Hash zu treffen.
-**Ergebnis**: BLOCKED — Tokens sind `bin2hex(random_bytes(32))` = 256 Bits Entropie. Wahrscheinlichkeit, richtig zu raten: `1 / 2^256`. Kein Rate Limiting in diesem FT, aber die Entropie allein macht Brute-Force praktisch undurchführbar.
+**Ergebnis**: BLOCKED — Tokens sind `bin2hex(random_bytes(32))` = 256 Bits Entropie. Wahrscheinlichkeit, richtig zu raten: `1 / 2^256`. Kein Rate-Limiting in diesem FT, aber die Entropie allein macht Brute-Force praktisch undurchführbar.
 
 ---
 
@@ -200,7 +200,7 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-06 — Injektion eines ungültigen Scopes 🚫 BLOCKED
+### ATK-06 — Injection eines ungültigen Scopes 🚫 BLOCKED
 
 **Angriff**: POST `/users/{id}/tokens` mit `{"scope": "superadmin"}`.
 **Ergebnis**: BLOCKED — `TokenScope::tryFrom('superadmin')` gibt `null` zurück → 422. Der DB-CHECK-Constraint würde es auch blockieren, wenn die Anwendungsschicht es irgendwie durchließe.
@@ -210,7 +210,7 @@ if ($token['revoked']) {
 ### ATK-07 — Token-Klartext-Extraktion aus DB 🚫 BLOCKED
 
 **Angriff**: Wenn ein Angreifer Lesezugriff auf die `tokens`-Tabelle erhält, kann er dann an funktionierende Tokens gelangen?
-**Ergebnis**: BLOCKED — nur `token_hash` (SHA-256) wird gespeichert. SHA-256 umzukehren, ist praktisch undurchführbar. Das Rohtoken wird einmal bei der Ausgabe zurückgegeben und serverseitig verworfen.
+**Ergebnis**: BLOCKED — nur `token_hash` (SHA-256) wird gespeichert. SHA-256 umzukehren, ist praktisch undurchführbar. Das Roh-Token wird einmal bei der Ausgabe zurückgegeben und serverseitig verworfen.
 
 ---
 
@@ -242,10 +242,10 @@ if ($token['revoked']) {
 
 ---
 
-### ATK-12 — Scope-Eskalation bei Verifizierungs-Antwort 🚫 BLOCKED
+### ATK-12 — Scope-Ausweitung bei Verifizierungs-Antwort 🚫 BLOCKED
 
 **Angriff**: Nach Erhalt eines Tokens mit `read`-Scope versuchen, `scope: write` in der Verifizierungsantwort zu fälschen, indem ein modifizierter Request-Body gesendet wird.
-**Ergebnis**: BLOCKED — `/tokens/verify` akzeptiert nur einen Rohtoken-String; der Scope wird aus der DB-Zeile gelesen, nicht aus einem vom Client gelieferten Feld. Der Client kann den zurückgegebenen Scope nicht beeinflussen.
+**Ergebnis**: BLOCKED — `/tokens/verify` akzeptiert nur einen Roh-Token-String; der Scope wird aus der DB-Zeile gelesen, nicht aus einem vom Client gelieferten Feld. Der Client kann den zurückgegebenen Scope nicht beeinflussen.
 
 ---
 
@@ -258,13 +258,13 @@ if ($token['revoked']) {
 | ATK-03 | IDOR: Token-Liste eines anderen lesen | 🚫 BLOCKED |
 | ATK-04 | IDOR: Tokens eines anderen widerrufen | 🚫 BLOCKED |
 | ATK-05 | Benutzerübergreifender Token-Widerruf | 🚫 BLOCKED |
-| ATK-06 | Injektion eines ungültigen Scopes | 🚫 BLOCKED |
+| ATK-06 | Injection eines ungültigen Scopes | 🚫 BLOCKED |
 | ATK-07 | Klartext-Extraktion aus DB | 🚫 BLOCKED |
 | ATK-08 | Leeres/fehlerhaftes Token bei Verifizierung | 🚫 BLOCKED |
 | ATK-09 | Token-Ausgabe für nicht existierenden Benutzer | 🚫 BLOCKED |
-| ATK-10 | Race Condition bei doppeltem Widerruf | 🚫 BLOCKED |
+| ATK-10 | Race-Condition bei doppeltem Widerruf | 🚫 BLOCKED |
 | ATK-11 | Negative/String-userId im Pfad | 🚫 BLOCKED |
-| ATK-12 | Scope-Eskalation via Verifizierungs-Body | 🚫 BLOCKED |
+| ATK-12 | Scope-Ausweitung via Verifizierungs-Body | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
 Keine kritischen Befunde. Die Nur-Hash-Speicherung, die Durchsetzung des Scope-Enums und die doppelten IDOR-Prüfungen bilden eine robuste Verteidigung.
@@ -273,11 +273,11 @@ Keine kritischen Befunde. Die Nur-Hash-Speicherung, die Durchsetzung des Scope-E
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
-| Rohtoken in DB speichern | Ein Datenleck in der DB legt alle Tokens offen; Tokens können nicht ohne Benutzeraktion rotiert werden |
+| Roh-Token in DB speichern | Ein Datenleck in der DB legt alle Tokens offen; Tokens können nicht ohne Benutzeraktion rotiert werden |
 | MD5/SHA-1 für Token-Hash verwenden | Kollisionsangriffe; SHA-256 oder BLAKE2 bevorzugen |
 | Beliebige Scope-Strings akzeptieren | Ohne `tryFrom()`-Validierung können `superadmin`-Scopes ausgegeben werden |
-| Keine Eigentümerschaftsprüfung beim Widerruf | Jeder authentifizierte Benutzer kann beliebige Tokens widerrufen (IDOR) |
+| Keine Eigentümerprüfung beim Widerruf | Jeder authentifizierte Benutzer kann beliebige Tokens widerrufen (IDOR) |
 | Tokens bei Widerruf per Hard Delete löschen | Prüfpfad geht verloren; keine Möglichkeit, Replay eines widerrufenen Tokens zu erkennen |
 | 404 bei bereits widerrufenem Token zurückgeben | Macht es unmöglich, „nicht gefunden“ von „bereits widerrufen“ zu unterscheiden; 409 verwenden |

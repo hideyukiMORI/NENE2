@@ -1,13 +1,13 @@
-# How-to: Event Sourcing & CQRS API
+# How-to: Event-Sourcing- & CQRS-API
 
-> **FT-Referenz**: `NENE2-FT/eventstore` — Append-Only-Event-Log mit Sequenznummern pro Aggregat, Allowlist für Event-Typen, aus Events neu aufgebaute Read-Model-Projektion, Kontostandverfolgung, 17 Tests PASS.
+> **FT-Referenz**: `NENE2-FT/eventstore` — Append-only-Event-Log mit Sequenznummern pro Aggregat, Allowlist für Event-Typen, aus Events neu aufgebaute Read-Model-Projektion, Kontostandverfolgung, 17 Tests PASS.
 
-Diese Anleitung zeigt, wie Event Sourcing implementiert wird: Jede Zustandsänderung als unveränderliches Event speichern, den aktuellen Zustand aus dem Event-Log berechnen und eine Read-Model-Projektion bereitstellen.
+Diese Anleitung zeigt, wie Event-Sourcing implementiert wird: Jede Zustandsänderung als unveränderliches Event speichern, den aktuellen Zustand aus dem Event-Log berechnen und eine Read-Model-Projektion bereitstellen.
 
 ## Schema
 
 ```sql
--- Append-Only-Event-Log — niemals UPDATE oder DELETE auf Zeilen
+-- Append-only-Event-Log — niemals UPDATE oder DELETE auf Zeilen
 CREATE TABLE domain_events (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     aggregate_id   TEXT    NOT NULL,  -- z. B. "acc-001"
@@ -234,9 +234,9 @@ private function applyProjection(
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
-| Zeilen in `domain_events` per UPDATE oder DELETE ändern | Zerstört den Audit-Trail; Projektionen passen nicht mehr zur Historie |
+| Zeilen in `domain_events` per UPDATE oder DELETE ändern | Zerstört den Audit-Trail; Projektionen passen nicht mehr zum Verlauf |
 | Kein `UNIQUE(aggregate_id, sequence)` | Doppelte Events verfälschen die Projektion bei der Wiedergabe |
 | Berechneten Kontostand in `domain_events` speichern | Abgeleiteter Zustand gehört in die Projektion, nicht ins Event-Log |
 | Beliebige Event-Typen erlauben | Projektionslogik hat keinen Handler → stiller No-op oder Absturz |

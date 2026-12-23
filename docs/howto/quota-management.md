@@ -18,7 +18,7 @@ exceeded. `check` (read-only) and `consume` (mutating) are separate operations.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                                     | Description                                        |
 |--------|------------------------------------------|----------------------------------------------------|
@@ -200,7 +200,7 @@ least 1 — zero and negative values are rejected.
 
 ---
 
-## ATK — Cracker-mindset attack test (FT236)
+## ATK assessment — cracker-mindset attack test (FT236)
 
 ### ATK-01 — No authentication
 
@@ -228,11 +228,11 @@ PUT /quotas/user-1/api'; DROP TABLE quota_policies; --
 POST /quotas/user-1/" OR "1"="1/consume
 ```
 
-**Observed**: The resource string is passed directly as a parameterised `?` value in
+**Observed**: The resource string is passed directly as a parameterized `?` value in
 all queries — no string interpolation. The injected SQL is stored/compared as a literal
 string, not executed.
 
-**Verdict**: **BLOCKED** — parameterised queries prevent injection via path parameters.
+**Verdict**: **BLOCKED** — parameterized queries prevent injection via path parameters.
 
 ---
 
@@ -354,7 +354,7 @@ POST /quotas/user-1/; DROP TABLE quota_usage;--/consume
 
 **Observed**: Path traversal (`../`) is URL-decoded before routing; the router sees
 such requests as multi-segment paths and does not match the `{resource}` route. Special
-characters are stored as literal strings via parameterised queries (see ATK-02).
+characters are stored as literal strings via parameterized queries (see ATK-02).
 
 **Verdict**: **BLOCKED** in effect — the router rejects path traversal, and the SQL is safe.
 Consider adding a resource name allowlist or format check if resource names should
@@ -406,7 +406,7 @@ artificially extend or restart a window.
 it is not user-supplied. The caller cannot influence the window calculation.
 
 **Verdict**: **BLOCKED** — server clock is the only time source. For distributed
-systems with multiple nodes, ensure all nodes use UTC and are NTP-synchronised.
+systems with multiple nodes, ensure all nodes use UTC and are NTP-synchronized.
 
 ---
 
@@ -428,7 +428,7 @@ systems with multiple nodes, ensure all nodes use UTC and are NTP-synchronised.
 | ATK-12 | Window start manipulation | BLOCKED |
 
 **Real vulnerabilities to fix before production**:
-1. **ATK-01 / ATK-10** — Add authentication and authorisation
+1. **ATK-01 / ATK-10** — Add authentication and authorization
 2. **ATK-08** — Wrap consume in a transaction (atomic check-then-increment)
 3. **ATK-07** — Add an upper bound on `limit_count`
 4. **ATK-11** — Add length limits on path parameter values

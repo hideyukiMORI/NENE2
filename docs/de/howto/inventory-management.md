@@ -1,7 +1,7 @@
 # How-to: Inventarverwaltungs-API
 
 Diese Anleitung zeigt, wie mit NENE2 eine Inventar-/Lagerverwaltungs-API mit Bestandsanpassungen und Verlaufsverfolgung aufgebaut wird.
-Das Muster wird im **inventorylog**-Feldversuch (FT220, ATK-Cracker-Angriffstest) demonstriert.
+Das Muster wird im **inventorylog**-Field-Trial (FT220, ATK-Cracker-Angriffstest) demonstriert.
 
 ## Funktionen
 
@@ -78,7 +78,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 }
 ```
 
-## ATK-Cracker-Testergebnisse (FT220)
+## Ergebnisse der Cracker-Angriffstests (FT220)
 
 - **ATK-01**: SQL-Injection in SKU → blockiert durch `/\A[A-Z0-9\-]{1,32}\z/`-Muster (422)
 - **ATK-01**: SQL-Injection in Pfad-ID → blockiert durch `ctype_digit()` (404)
@@ -86,7 +86,7 @@ if (!is_int($delta) || $delta === 0 || abs($delta) > self::MAX_QUANTITY) {
 - **ATK-03**: Überlange Pfad-ID → `strlen > 18`-Schutz (404)
 - **ATK-04**: Grenzfall: Bestand wird auf 0 reduziert → erlaubt (Menge = 0 ist gültig)
 - **ATK-05**: Zu große `quantity` (> 1.000.000) → abgelehnt (422)
-- **ATK-06**: Falscher/leerer Admin-Key → 403 (fail-closed)
+- **ATK-06**: Falscher/leerer Admin-Schlüssel → 403 (fail-closed)
 - **ATK-09**: Versuch, mehr als den Bestand zu entnehmen → `insufficient_stock` → 409, Lagerbestand unverändert
 - **ATK-10**: Float `delta` → durch `is_int()` abgelehnt (422)
 - **ATK-11**: Anfrage ohne Body → 400 (JSON-Body erforderlich)

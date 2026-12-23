@@ -36,7 +36,7 @@ $sql = "SELECT * FROM articles ORDER BY {$sortCol} {$sortDir} LIMIT ?";
 ## 完整路由处理器模式
 
 ```php
-// ── 排序列——必须根据白名单进行验证 ──────────────────────────────────
+// ── 排序列——必须根据白名单进行校验 ──────────────────────────────────
 //
 // 安全注意：ORDER BY 在标准 SQL 中不支持 ? 占位符。
 // 唯一安全的方式是用 in_array 严格模式检查的显式白名单。
@@ -95,9 +95,9 @@ if ($rawOrder !== null) {
 
 ---
 
-## Repository 层
+## 仓储层
 
-Repository 接收已验证的值并直接插入：
+仓储接收已校验的值并直接插入：
 
 ```php
 /**
@@ -111,7 +111,7 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
     $where  = $status !== null ? 'WHERE status = ?' : '';
     $params = $status !== null ? [$status->value] : [];
 
-    // $sortCol 和 $sortDir 已预先验证——可以安全插入。
+    // $sortCol 和 $sortDir 已预先校验——可以安全插入。
     // 永远不要在这里放入原始用户输入。
     $sql  = "SELECT * FROM articles {$where} ORDER BY {$sortCol} {$sortDir} LIMIT ?";
     $stmt = $pdo->prepare($sql);
@@ -151,12 +151,12 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 4. **方向：`strtolower(trim())` 是安全的**：与列名不同，方向（`asc`/`desc`）只有两个有效值。白名单检查前规范化大小写是可接受的，因为白名单本身已列出所有有效值，且均为小写。
 
-5. **在文档中写明契约**：Repository 方法必须在文档中写明它信任其输入。调用者永远不能传递原始用户输入。
+5. **在文档中写明契约**：仓储方法必须在文档中写明它信任其输入。调用者永远不能传递原始用户输入。
 
 ---
 
-## 相关
+## 相关内容
 
-- FT180 — sortlog：SQL ORDER BY 注入和动态排序/过滤防护
-- [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) — URI 编码
+- FT180——sortlog：SQL ORDER BY 注入和动态排序/过滤防护
+- [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986)——URI 编码
 - [PSR-7](https://www.php-fig.org/psr/psr-7/) — `ServerRequestInterface::getQueryParams()`

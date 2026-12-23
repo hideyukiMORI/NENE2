@@ -152,7 +152,7 @@ WHERE resource_id = ?
 
 If count > 0, return 409 Conflict.
 
-## Cancel Booking (IDOR Protection)
+## Cancel Booking (IDOR Prevention)
 
 ```php
 DELETE /bookings/1

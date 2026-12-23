@@ -1,8 +1,8 @@
 # ハウツー: 経費追跡 API
 
-> **FT リファレンス**: FT311 (`NENE2-FT/expenselog`) — 経費追跡: YYYY-MM-DD 日付フォーマットバリデーション、カテゴリー文字列（オープン、enum なし）、カテゴリー別月次サマリー集計、limit/offset によるオフセットページネーション、PATCH 部分更新（提供されたフィールドのみ変更）、日付範囲フィルター、動的 `/{id}` より前の静的 `/summary` ルート、34 テスト / 67 アサーション PASS。
+> **FT リファレンス**: FT311 (`NENE2-FT/expenselog`) — 経費追跡: YYYY-MM-DD 日付フォーマットバリデーション、カテゴリ文字列（オープン、enum なし）、カテゴリ別月次サマリー集計、limit/offset によるオフセットページネーション、PATCH 部分更新（提供されたフィールドのみ変更）、日付範囲フィルター、動的 `/{id}` より前の静的 `/summary` ルート、34 テスト / 67 アサーション PASS。
 
-このガイドでは、日付フィルタリング、カテゴリー集計、ページネーション、部分更新を備えた経費追跡 API の構築方法を示します。
+このガイドでは、日付フィルタリング、カテゴリ集計、ページネーション、部分更新を備えた経費追跡 API の構築方法を示します。
 
 ## スキーマ
 
@@ -29,7 +29,7 @@ CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
 |--------|------|-------------|
 | `GET` | `/expenses` | オプションフィルター + ページネーションで一覧表示 |
 | `POST` | `/expenses` | 経費を作成する |
-| `GET` | `/expenses/summary` | 月次カテゴリー集計 |
+| `GET` | `/expenses/summary` | 月次カテゴリ集計 |
 | `GET` | `/expenses/{id}` | 単一経費を取得する |
 | `PATCH` | `/expenses/{id}` | 部分更新 |
 | `DELETE` | `/expenses/{id}` | 削除する |
@@ -46,7 +46,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
 
 厳格な `YYYY-MM-DD` フォーマットのみ受け付けます。時刻コンポーネントやタイムゾーンオフセットを含む ISO 8601 文字列は拒否されます。
 
-## カテゴリー — オープン文字列（enum なし）
+## カテゴリ — オープン文字列（enum なし）
 
 ```php
 $category = isset($body['category']) && is_string($body['category']) && $body['category'] !== ''
@@ -57,7 +57,7 @@ if ($category === null) {
 }
 ```
 
-カテゴリーは自由形式の文字列です（固定の enum ではありません）。空でない文字列はすべて有効で、スキーマ変更なしに `"food"`、`"transport"`、`"entertainment"` のようなカテゴリーを許可します。
+カテゴリは自由形式の文字列です（固定の enum ではありません）。空でない文字列はすべて有効で、スキーマ変更なしに `"food"`、`"transport"`、`"entertainment"` のようなカテゴリを許可します。
 
 ## 月次サマリー — YYYY-MM フォーマット
 
@@ -73,7 +73,7 @@ return $this->json->create([
 ]);
 ```
 
-月パラメーターフォーマット: `YYYY-MM`。その月のすべての経費をカテゴリーごとにグループ化して集計します。
+月パラメーターフォーマット: `YYYY-MM`。その月のすべての経費をカテゴリごとにグループ化して集計します。
 
 ## ページネーション — オフセットベース
 
@@ -128,7 +128,7 @@ $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 | `/expenses/summary` より前に `/expenses/{id}` を登録する | `"summary"` が `id` としてマッチする。summary エンドポイントに到達できない |
 | `amount` を FLOAT として保存する | 浮動小数点精度: `0.1 + 0.2 ≠ 0.3`。セント単位の整数を使用する |
 | 任意の日付文字列を受け付ける（時刻付き ISO 8601） | WHERE 句での不整合な日付比較 |
-| カテゴリーを固定の enum にする | 新しいカテゴリーにスキーママイグレーションが必要 |
+| カテゴリを固定の enum にする | 新しいカテゴリにスキーママイグレーションが必要 |
 | PATCH に `isset($body['field'])` を使用 | `isset()` は `null` に対して false を返す。`array_key_exists()` を使用する |
 | 一覧と同じフィルターを適用しない COUNT クエリ            | ページネーションの合計が実際のフィルタリング後の件数と一致しない     |
 | date/category のインデックスなし | フィルタリングを伴う一覧リクエストのたびにフルテーブルスキャンになる |

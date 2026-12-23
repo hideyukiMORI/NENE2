@@ -2,7 +2,7 @@
 
 本指南介绍如何构建电商下单流程，用户将商品加入购物车、检查库存，并下订单（在订单明细中记录价格快照）。
 
-**实地试验**：FT139
+**Field Trial**：FT139
 **NENE2 版本**：^1.5
 **涵盖主题**：多表连接，库存校验，order_items 中的价格快照，购物车隔离，`array_sum` 合计计算
 
@@ -10,12 +10,12 @@
 
 ## 我们要构建的内容
 
-- `POST /products` — 创建商品（名称、价格、库存）
-- `POST /cart` — 将商品加入购物车（已有则累加数量）
-- `GET /cart` — 查看购物车内容及合计（X-User-Id 标识用户）
-- `DELETE /cart/{productId}` — 从购物车删除商品
-- `POST /orders` — 下订单（校验库存、扣减库存、清空购物车）
-- `GET /orders/{orderId}` — 查看订单详情及明细（仅所有者）
+- `POST /products`——创建商品（名称、价格、库存）
+- `POST /cart`——将商品加入购物车（已有则累加数量）
+- `GET /cart`——查看购物车内容及合计（X-User-Id 标识用户）
+- `DELETE /cart/{productId}`——从购物车删除商品
+- `POST /orders`——下订单（校验库存、扣减库存、清空购物车）
+- `GET /orders/{orderId}`——查看订单详情及明细（仅所有者）
 
 ---
 
@@ -165,7 +165,7 @@ $total = array_sum(array_map(fn(array $i) => $i['price'] * $i['quantity'], $item
 
 ## 常见陷阱
 
-| 陷阱 | 解决方案 |
+| 陷阱 | 修复方法 |
 |------|----------|
 | 重复添加同一商品会产生重复行 | `UNIQUE (user_id, product_id)` + 冲突时 UPDATE |
 | 下单后的价格变更会破坏历史订单数据 | 下单时将 `name` 和 `price` 复制到 `order_items` |

@@ -1,7 +1,7 @@
 # SQL ORDER BY インジェクションの防止方法
 
 SQL の `ORDER BY` 句は標準プレースホルダー（`?`）でパラメーター化できません。つまり、ユーザーが制御するソートカラムと方向は SQL に直接補間してはいけません。
-このガイドでは唯一の安全なアプローチを解説します: 明示的な allowlist。
+このガイドでは唯一の安全なアプローチを解説します: 明示的な許可リスト。
 
 ---
 
@@ -20,27 +20,27 @@ $stmt->execute([$column, $direction]);
 
 ---
 
-## 唯一の安全な解決策: 明示的な allowlist
+## 唯一の安全な解決策: 明示的な許可リスト
 
 ```php
-// ✅ SAFE — allowlist + in_array 厳密チェック
+// ✅ SAFE — 許可リスト + in_array 厳密チェック
 public const array SORT_COLUMNS = ['id', 'title', 'status', 'created_at'];
 public const array SORT_DIRS    = ['asc', 'desc'];
 
 $sql = "SELECT * FROM articles ORDER BY {$sortCol} {$sortDir} LIMIT ?";
 ```
 
-allowlist の値は、開発者が管理する**ハードコードされた文字列**です。それらの値のみが SQL に到達します。
+許可リストの値は、開発者が管理する**ハードコードされた文字列**です。それらの値のみが SQL に到達します。
 
 ---
 
 ## 完全なルートハンドラーパターン
 
 ```php
-// ── ソートカラム — allowlist に対して検証しなければならない ──────────────────
+// ── ソートカラム — 許可リストに対して検証しなければならない ──────────────────
 //
 // セキュリティ: ORDER BY は標準 SQL で ? プレースホルダーをサポートしない。
-// 唯一の安全なアプローチは in_array 厳密チェックで確認された明示的な allowlist。
+// 唯一の安全なアプローチは in_array 厳密チェックで確認された明示的な許可リスト。
 //
 $rawSort = $params['sort'] ?? null;
 
@@ -55,10 +55,10 @@ if ($rawSort !== null) {
         return $this->responseFactory->create(['error' => 'sort contains invalid characters.'], 422);
     }
 
-    // allowlist チェック — 厳密、大文字小文字区別。
+    // 許可リストチェック — 厳密、大文字小文字区別。
     // PSR-7 はクエリ文字列を一度 URL デコードする（%65 → e）ため、単一エンコードされた有効な
     // カラム名は受け入れられる。二重エンコードされた値（%2565 → $rawSort の %65）は
-    // 2 度目にデコードされないため、allowlist に失敗して拒否される。
+    // 2 度目にデコードされないため、許可リストに失敗して拒否される。
     if (!in_array($rawSort, MyRepository::SORT_COLUMNS, true)) {
         return $this->responseFactory->create(
             ['error' => sprintf('sort must be one of: %s.', implode(', ', MyRepository::SORT_COLUMNS))],
@@ -71,7 +71,7 @@ if ($rawSort !== null) {
     $sortCol = 'created_at';  // 安全なデフォルト
 }
 
-// ── ソート方向 — allowlist のみ ───────────────────────────────────────────────
+// ── ソート方向 — 許可リストのみ ───────────────────────────────────────────────
 $rawOrder = $params['order'] ?? null;
 
 if ($rawOrder !== null) {
@@ -96,13 +96,13 @@ if ($rawOrder !== null) {
 
 ---
 
-## リポジトリレイヤー
+## リポジトリ層
 
 リポジトリはすでに検証済みの値を受け取り、直接補間します:
 
 ```php
 /**
- * $sortCol と $sortDir は呼び出し元が allowlist で検証しなければならない。
+ * $sortCol と $sortDir は呼び出し元が許可リストで検証しなければならない。
  * このメソッドはそれらを信頼し、直接 SQL に補間する。
  *
  * @return array{data: list<Article>, total: int, sort: string, order: string, limit: int}
@@ -127,30 +127,30 @@ public function list(string $sortCol, string $sortDir, ?ArticleStatus $status, i
 
 | 攻撃 | 入力 | 結果 |
 |---|---|---|
-| DROP TABLE インジェクション | `?sort='; DROP TABLE articles--` | 422 — allowlist にない |
-| UNION SELECT データ漏洩 | `?sort=1; SELECT password` | 422 — allowlist にない |
-| サブクエリ抽出 | `?sort=(SELECT name FROM sqlite_master)` | 422 — allowlist にない |
-| タイムベースブラインド | `?sort=SLEEP(5)` | 422 — allowlist にない |
-| カラムインデックスインジェクション | `?sort=1` | 422 — allowlist にない |
-| 未知のカラム | `?sort=password` | 422 — allowlist にない |
+| DROP TABLE インジェクション | `?sort='; DROP TABLE articles--` | 422 — 許可リストにない |
+| UNION SELECT データ漏洩 | `?sort=1; SELECT password` | 422 — 許可リストにない |
+| サブクエリ抽出 | `?sort=(SELECT name FROM sqlite_master)` | 422 — 許可リストにない |
+| タイムベースブラインド | `?sort=SLEEP(5)` | 422 — 許可リストにない |
+| カラムインデックスインジェクション | `?sort=1` | 422 — 許可リストにない |
+| 未知のカラム | `?sort=password` | 422 — 許可リストにない |
 | 大文字/コメントバイパス | `?sort=CREATED_AT--` | 422 — 大文字小文字区別 |
 | ヌルバイトバイパス | `?sort=created_at%00` | 422 — ヌルバイトチェック |
 | 配列インジェクション | `?sort[]=created_at` | 422 — 型チェック |
-| 二重 URL エンコード | `?sort=cr%2565ated_at` | 422 — PSR-7 は一度デコード; `cr%65ated_at` は allowlist にない |
+| 二重 URL エンコード | `?sort=cr%2565ated_at` | 422 — PSR-7 は一度デコード。`cr%65ated_at` は許可リストにない |
 | 単一 URL エンコード（有効） | `?sort=cr%65ated_at` | 200 — PSR-7 が `created_at` にデコード ✓ |
-| 方向インジェクション | `?order=asc; UNION SELECT 1--` | 422 — allowlist にない |
+| 方向インジェクション | `?order=asc; UNION SELECT 1--` | 422 — 許可リストにない |
 
 ---
 
 ## 重要なポイント
 
-1. **PSR-7 の後に `rawurldecode()` しない**: PSR-7 の `getQueryParams()` はすでにクエリ文字列を一度デコードしています。再度 `rawurldecode()` を呼び出すと二重エンコードされた値が allowlist チェックを通り抜けることがあります。
+1. **PSR-7 の後に `rawurldecode()` しない**: PSR-7 の `getQueryParams()` はすでにクエリ文字列を一度デコードしています。再度 `rawurldecode()` を呼び出すと二重エンコードされた値が許可リストチェックを通り抜けることがあります。
 
 2. **`in_array($value, $allowlist, true)`**: 3 番目の引数 `true` は厳密な（型安全な）比較を有効にします。これがないと、PHP が文字列を真偽値に型変換するため `in_array(true, ['id', 'created_at'])` は `true` を返します。
 
-3. **大文字小文字区別チェック**: カラム名は小文字とし、完全一致で照合すべきです。allowlist チェックの前に `strcasecmp` や `strtolower` を使わないでください — `CREATED_AT` は信頼の観点から `created_at` と同じトークンではありません。
+3. **大文字小文字区別チェック**: カラム名は小文字とし、完全一致で照合すべきです。許可リストチェックの前に `strcasecmp` や `strtolower` を使わないでください — `CREATED_AT` は信頼の観点から `created_at` と同じトークンではありません。
 
-4. **方向: `strtolower(trim())` は安全**: カラム名とは異なり、方向（`asc`/`desc`）は有効な値が 2 つだけです。allowlist 自体が網羅的で小文字のため、allowlist チェックの前に大文字小文字を正規化しても問題ありません。
+4. **方向: `strtolower(trim())` は安全**: カラム名とは異なり、方向（`asc`/`desc`）は有効な値が 2 つだけです。許可リスト自体が網羅的で小文字のため、許可リストチェックの前に大文字小文字を正規化しても問題ありません。
 
 5. **契約を文書化する**: リポジトリメソッドには、入力を信頼していることを明記しなければなりません。呼び出し元は生のユーザー入力を渡してはいけません。
 

@@ -4,7 +4,7 @@
 
 ETag 让客户端避免重新下载未更改的内容，并在写入前检测过期状态。NENE2 为最常见的模式提供了两个辅助工具。
 
-| 场景 | 请求头 | 辅助工具 | 结果 |
+| 场景 | 请求头 | 辅助函数 | 结果 |
 |------|--------|---------|--------|
 | 条件 GET | `If-None-Match` | `ConditionalGetHelper` | 304 Not Modified |
 | 条件写入 | `If-Match` | `ConditionalWriteHelper` | 允许写入继续 |
@@ -101,9 +101,9 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ### If-Match: * 通配符
 
-客户端可以发送 `If-Match: *` 表示"只要资源存在就继续"。`ConditionalWriteHelper` 无条件通过此请求。**调用者负责在资源不存在时返回 404**——先获取记录，记录不存在时返回 404。
+客户端可以发送 `If-Match: *` 表示“只要资源存在就继续”。`ConditionalWriteHelper` 无条件通过此请求。**调用者负责在资源不存在时返回 404**——先获取记录，记录不存在时返回 404。
 
-### 使 If-Match 可选
+### 让 If-Match 变为可选
 
 默认情况下（`$require = true`），缺少 `If-Match` 时返回 428。要允许不带前置条件头的写入：
 

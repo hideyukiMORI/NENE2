@@ -18,7 +18,7 @@ vulnerability assessment of the unauthenticated design.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path                   | Description                                          |
 |--------|------------------------|------------------------------------------------------|
@@ -178,7 +178,7 @@ days) to avoid full-table scans on large datasets.
 
 ---
 
-## VULN — Vulnerability assessment (FT243)
+## Vulnerability assessment (FT243)
 
 ### V-01 — No authentication: anyone can record events
 

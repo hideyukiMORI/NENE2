@@ -161,90 +161,90 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 ### V-01 — Token expiré rejeté avant vérification used ✅ SAFE
 
 **Risque** : Token à la fois expiré et utilisé ; un attaquant qui l'essaie obtient l'erreur "already used" révélant qu'il a été utilisé.
-**Résultat** : SAFE — l'expiration est vérifiée en premier. Les tokens à la fois expirés et utilisés retournent "expired".
+**Constat** : SAFE — l'expiration est vérifiée en premier. Les tokens à la fois expirés et utilisés retournent "expired".
 
 ---
 
 ### V-02 — Token de session stocké comme hash ✅ SAFE
 
 **Risque** : Une fuite DB révèle les tokens de session.
-**Résultat** : SAFE — `session_token_hash = SHA-256(raw_token)`. Token brut absent de la DB.
+**Constat** : SAFE — `session_token_hash = SHA-256(raw_token)`. Token brut absent de la DB.
 
 ---
 
 ### V-03 — Magic link utilisé ne peut pas être réutilisé ✅ SAFE
 
 **Risque** : Un attaquant capture l'URL du magic link et l'utilise après l'utilisateur légitime.
-**Résultat** : SAFE — `used_at` est défini à la première utilisation ; la deuxième tentative retourne 401 "already been used".
+**Constat** : SAFE — `used_at` est défini à la première utilisation ; la deuxième tentative retourne 401 "already been used".
 
 ---
 
 ### V-04 — La déconnexion invalide la session ✅ SAFE
 
 **Risque** : Le cookie/token de session fonctionne encore après déconnexion.
-**Résultat** : SAFE — la déconnexion définit `revoked_at` ; les appels suivants à `/me` avec ce token retournent 401 "revoked".
+**Constat** : SAFE — la déconnexion définit `revoked_at` ; les appels suivants à `/me` avec ce token retournent 401 "revoked".
 
 ---
 
 ### V-05 — Email inexistant retourne 202 ✅ SAFE
 
 **Risque** : Un attaquant vérifie quels emails sont enregistrés en observant des réponses d'erreur différentes.
-**Résultat** : SAFE — `/auth/request` retourne toujours 202 avec le même corps. Aucune fuite "not found".
+**Constat** : SAFE — `/auth/request` retourne toujours 202 avec le même corps. Aucune fuite "not found".
 
 ---
 
 ### V-06 — Session révoquée refusée ✅ SAFE
 
 **Risque** : Une session révoquée manuellement accorde encore l'accès.
-**Résultat** : SAFE — la vérification de `revoked_at` refuse l'accès ; le message d'erreur dit "revoked".
+**Constat** : SAFE — la vérification de `revoked_at` refuse l'accès ; le message d'erreur dit "revoked".
 
 ---
 
 ### V-07 — Session expirée refusée ✅ SAFE
 
 **Risque** : Une session créée il y a longtemps fonctionne encore.
-**Résultat** : SAFE — la vérification de `expires_at` refuse l'accès ; le message d'erreur dit "expired".
+**Constat** : SAFE — la vérification de `expires_at` refuse l'accès ; le message d'erreur dit "expired".
 
 ---
 
 ### V-08 — Token de magic link stocké comme hash ✅ SAFE
 
 **Risque** : Une fuite DB révèle les tokens de magic link ; un attaquant s'authentifie comme n'importe quel utilisateur.
-**Résultat** : SAFE — `token_hash = SHA-256(raw_token)`. Token brut absent de la DB.
+**Constat** : SAFE — `token_hash = SHA-256(raw_token)`. Token brut absent de la DB.
 
 ---
 
 ### V-09 — Magic link expire dans 15 minutes ✅ SAFE
 
-**Risque** : Un magic link à longue durée de vie permet une interception et un replay différés.
-**Résultat** : SAFE — TTL ≤ 900 secondes (15 minutes) confirmé par test.
+**Risque** : Un magic link à longue durée de vie permet une interception et un rejeu différés.
+**Constat** : SAFE — TTL ≤ 900 secondes (15 minutes) confirmé par test.
 
 ---
 
 ### V-10 — La session a une expiration ✅ SAFE
 
 **Risque** : La session n'expire jamais ; les anciens tokens restent valides indéfiniment.
-**Résultat** : SAFE — `expires_at` est fixé à une date future à la création de la session ; confirmé non-null.
+**Constat** : SAFE — `expires_at` est fixé à une date future à la création de la session ; confirmé non-null.
 
 ---
 
 ### V-11 — Le token de session a une entropie suffisante ✅ SAFE
 
 **Risque** : Un token de session court peut être deviné par force brute.
-**Résultat** : SAFE — `bin2hex(random_bytes(32))` = 64 caractères hex = 256 bits d'entropie.
+**Constat** : SAFE — `bin2hex(random_bytes(32))` = 64 caractères hex = 256 bits d'entropie.
 
 ---
 
 ### V-12 — L'en-tête X-User-Id ne peut pas contourner l'auth ✅ SAFE
 
 **Risque** : L'en-tête `X-User-Id: 1` accorde l'accès à `/me` sans session valide.
-**Résultat** : SAFE — `/me` nécessite `Authorization: Bearer <token>`. X-User-Id est ignoré.
+**Constat** : SAFE — `/me` nécessite `Authorization: Bearer <token>`. X-User-Id est ignoré.
 
 ---
 
 ### Résumé VULN
 
-| ID | Vulnérabilité | Résultat |
+| ID | Vulnérabilité | Constat  |
 |----|---------------|----------|
 | V-01 | Ordre des vérifications d'expiration et d'utilisation | ✅ SAFE |
 | V-02 | Token de session stocké en clair dans la DB | ✅ SAFE |
@@ -263,7 +263,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|

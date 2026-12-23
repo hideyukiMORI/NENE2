@@ -76,7 +76,7 @@ if (!in_array($type, NotificationRepository::ALLOWED_TYPES, true)) {
 }
 ```
 
-## IDOR Protection
+## IDOR Prevention
 
 Users can only read their own notifications. A 404 (not 403) is returned on unauthorized access
 to prevent user ID enumeration:

@@ -204,95 +204,95 @@ private function formatTransaction(array $t): array
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — 未认证访问余额 🚫 BLOCKED
 
 **攻击**：`GET /users/2/points`，无 `X-User-Id` 请求头。
-**结论**：🚫 BLOCKED——`requireUserId()` 返回 null → 立即返回 401。不返回数据。
+**结果**：🚫 BLOCKED——`requireUserId()` 返回 null → 立即返回 401。不返回数据。
 
 ---
 
 ### ATK-02 — 跨用户余额窥视 🚫 BLOCKED
 
 **攻击**：`GET /users/2/points`，带 `X-User-Id: 3`（Alice 尝试读取 Bob 的余额）。
-**结论**：🚫 BLOCKED——`$targetUserId (2) !== $actorId (3)` 且非管理员 → 403。
+**结果**：🚫 BLOCKED——`$targetUserId (2) !== $actorId (3)` 且非管理员 → 403。
 
 ---
 
 ### ATK-03 — 向其他用户授予积分 🚫 BLOCKED
 
 **攻击**：`POST /users/3/points/earn`，带 `X-User-Id: 2` 和 `amount: 99999`。
-**结论**：🚫 BLOCKED——操作者（2）≠ 目标（3）且非管理员 → 403。目标余额保持为 0。
+**结果**：🚫 BLOCKED——操作者（2）≠ 目标（3）且非管理员 → 403。目标余额保持为 0。
 
 ---
 
 ### ATK-04 — 负数金额赚取 🚫 BLOCKED
 
 **攻击**：`POST /users/2/points/earn`，带 `amount: -500`。
-**结论**：🚫 BLOCKED——`$amount <= 0` 检查 → 422。余额不变。
+**结果**：🚫 BLOCKED——`$amount <= 0` 检查 → 422。余额不变。
 
 ---
 
 ### ATK-05 — 零金额交易 🚫 BLOCKED
 
 **攻击**：`POST /users/2/points/earn`，带 `amount: 0`，以及另一个带 `amount: 0` 的消费请求。
-**结论**：🚫 BLOCKED——两者都返回 422（`amount <= 0`）。不创建零值交易。
+**结果**：🚫 BLOCKED——两者都返回 422（`amount <= 0`）。不创建零值交易。
 
 ---
 
 ### ATK-06 — 超额消费 🚫 BLOCKED
 
 **攻击**：赚取 100 积分，然后尝试消费 101。
-**结论**：🚫 BLOCKED——`$balance (100) < $amount (101)` → 422，带 `insufficient points`。余额保持 100。DB `CHECK (balance_after >= 0)` 提供额外的最后防线。
+**结果**：🚫 BLOCKED——`$balance (100) < $amount (101)` → 422，带 `insufficient points`。余额保持 100。DB `CHECK (balance_after >= 0)` 提供额外的最后防线。
 
 ---
 
 ### ATK-07 — 普通用户调整 🚫 BLOCKED
 
 **攻击**：`POST /users/2/points/adjust`，带 `X-User-Id: 2`（非管理员角色）。
-**结论**：🚫 BLOCKED——`isAdmin()` 检查失败 → 403。余额保持 0。
+**结果**：🚫 BLOCKED——`isAdmin()` 检查失败 → 403。余额保持 0。
 
 ---
 
 ### ATK-08 — 赚取金额过大 🚫 BLOCKED
 
 **攻击**：`POST /users/2/points/earn`，带 `amount: 10001`（超过 MAX_EARN=10000）。
-**结论**：🚫 BLOCKED——`$amount > MAX_EARN_PER_TRANSACTION` → 422，带 `max: 10000`。余额不变。
+**结果**：🚫 BLOCKED——`$amount > MAX_EARN_PER_TRANSACTION` → 422，带 `max: 10000`。余额不变。
 
 ---
 
 ### ATK-09 — 通过重用 reference_id 重复入账 🚫 BLOCKED
 
 **攻击**：用 `reference_id: "order-999"` 赚取 500 积分，然后重复相同请求。
-**结论**：🚫 BLOCKED——第二次调用通过 `findByReferenceId()` 找到现有交易 → 200，返回相同交易。余额保持 500（而非 1000）。
+**结果**：🚫 BLOCKED——第二次调用通过 `findByReferenceId()` 找到现有交易 → 200，返回相同交易。余额保持 500（而非 1000）。
 
 ---
 
 ### ATK-10 — 通过重用 reference_id 重复扣除 🚫 BLOCKED
 
 **攻击**：在余额为 1000 时，用 `reference_id: "redemption-777"` 消费 300 积分，然后重复该请求。
-**结论**：🚫 BLOCKED——第二次调用返回原始消费交易（200）。余额保持 700（而非 400）。
+**结果**：🚫 BLOCKED——第二次调用返回原始消费交易（200）。余额保持 700（而非 400）。
 
 ---
 
 ### ATK-11 — reference_id 中的 SQL 注入 🚫 BLOCKED
 
 **攻击**：在赚取请求中使用 `reference_id: "' OR '1'='1' --"`。
-**结论**：🚫 BLOCKED——参数化查询将注入字符串逐字存储。余额为预期的 100，未被破坏。响应中的 `reference_id` 与注入字符串完全匹配（作为数据存储，不解释为 SQL）。
+**结果**：🚫 BLOCKED——参数化查询将注入字符串逐字存储。余额为预期的 100，未被破坏。响应中的 `reference_id` 与注入字符串完全匹配（作为数据存储，不解释为 SQL）。
 
 ---
 
 ### ATK-12 — 浮点数金额 🚫 BLOCKED
 
 **攻击**：`POST /users/2/points/earn`，带 `amount: 10.5`。
-**结论**：🚫 BLOCKED——`is_int(10.5)` 为 false → null → 422。余额不变。
+**结果**：🚫 BLOCKED——`is_int(10.5)` 为 false → null → 422。余额不变。
 
 ---
 
 ### ATK 汇总
 
-| ID | 攻击 | 结论 |
+| ID | 攻击 | 结果 |
 |----|--------|--------|
 | ATK-01 | 未认证余额访问 | 🚫 BLOCKED |
 | ATK-02 | 跨用户余额窥视 | 🚫 BLOCKED |

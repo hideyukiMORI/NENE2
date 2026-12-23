@@ -1,8 +1,8 @@
 # How-to : Imposer la propriété des ressources (prévention IDOR)
 
-L'IDOR (Insecure Direct Object Reference) est la vulnérabilité d'API n° 1 (OWASP API Security Top 10). Elle se produit quand un utilisateur peut accéder aux ressources d'un autre utilisateur ou les modifier en devinant ou en énumérant des IDs.
+L'IDOR (Insecure Direct Object Reference) est la vulnérabilité d'API n° 1 (OWASP API Security Top 10). Elle se produit quand un utilisateur peut accéder aux ressources d'un autre utilisateur ou les modifier en devinant ou en énumérant des ID.
 
-NENE2 ne fournit aucun contrôle automatique de la propriété — chaque repository et gestionnaire doit l'implémenter explicitement. Ce guide montre les patterns recommandés.
+NENE2 ne fournit aucun contrôle automatique de la propriété — chaque repository et handler doit l'implémenter explicitement. Ce guide montre les patterns recommandés.
 
 ---
 
@@ -10,8 +10,8 @@ NENE2 ne fournit aucun contrôle automatique de la propriété — chaque reposi
 
 Quand un utilisateur accède à une ressource qui appartient à un autre utilisateur, retourner `404 Not Found` — **pas** `403 Forbidden`.
 
-- **403** dit à l'attaquant : "cette ressource existe, mais vous ne pouvez pas y accéder." — fuite d'information
-- **404** dit à l'attaquant : "cette ressource n'existe pas." — aucune confirmation
+- **403** dit à l'attaquant : « cette ressource existe, mais vous ne pouvez pas y accéder. » — fuite d'information
+- **404** dit à l'attaquant : « cette ressource n'existe pas. » — aucune confirmation
 
 ```php
 // INCORRECT — fuite d'existence
@@ -64,11 +64,11 @@ public function delete(int $id, string $ownerId): bool
 **Pourquoi le niveau SQL est meilleur que le niveau applicatif :**
 - Une vérification au niveau applicatif peut être contournée si un développeur oublie de l'appeler
 - Une vérification au niveau SQL ne peut pas être ignorée — la ligne du mauvais propriétaire ne sera simplement pas retournée
-- Retourner `null` pour "introuvable" et "mauvais propriétaire" empêche l'appelant de traiter séparément par erreur un cas dont il ne devrait pas avoir connaissance
+- Retourner `null` pour « introuvable » et « mauvais propriétaire » empêche l'appelant de traiter séparément par erreur un cas dont il ne devrait pas avoir connaissance
 
 ---
 
-## 3. Pattern de gestionnaire
+## 3. Pattern de handler
 
 ```php
 private function show(ServerRequestInterface $request): ResponseInterface
@@ -108,7 +108,7 @@ Ne jamais récupérer toutes les lignes et filtrer en PHP. Cela expose les donn�
 
 ---
 
-## 5. Tester explicitement l'accès cross-owner
+## 5. Tester explicitement l'accès inter-propriétaires
 
 Ajouter des tests dédiés qui vérifient que l'IDOR est impossible :
 
@@ -140,6 +140,6 @@ public function testListDoesNotLeakCrossTenantData(): void
 
 ## Notes
 
-- **Pourquoi 404 semble incorrect** : Retourner 404 pour une ressource qui existe réellement semble "malhonnête". C'est le cas — mais l'OWASP le recommande explicitement pour éviter les attaques d'énumération d'ID. Le compromis est une pratique de sécurité acceptée.
-- **Contournement admin** : Si vous avez des routes admin qui peuvent voir n'importe quelle ressource, gardez-les sur un préfixe de chemin séparé avec une vérification de propriété séparée (ou pas de vérification). Ne compliquez pas les méthodes de propriété avec des drapeaux "est admin".
+- **Pourquoi 404 semble incorrect** : Retourner 404 pour une ressource qui existe réellement semble « malhonnête ». C'est le cas — mais l'OWASP le recommande explicitement pour éviter les attaques d'énumération d'ID. Le compromis est une pratique de sécurité acceptée.
+- **Contournement admin** : Si vous avez des routes admin qui peuvent voir n'importe quelle ressource, gardez-les sur un préfixe de chemin séparé avec une vérification de propriété séparée (ou pas de vérification). Ne compliquez pas les méthodes de propriété avec des flags « est admin ».
 - **Schéma de base de données** : toujours ajouter un index sur `owner_id` (et sur `(owner_id, id)` pour les recherches composées). Sans index, chaque requête par utilisateur est un scan complet de table.

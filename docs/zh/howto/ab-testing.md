@@ -34,7 +34,7 @@ CREATE TABLE experiment_events (
 );
 ```
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|------|-------------|
@@ -47,7 +47,7 @@ CREATE TABLE experiment_events (
 | `POST` | `/experiments/{id}/events` | 记录转化事件 |
 | `GET` | `/experiments/{id}/results` | 按变体聚合的 CVR 结果 |
 
-## 状态生命周期
+## 状态机
 
 ```
 draft → active → stopped
@@ -94,7 +94,7 @@ class VariantAssigner
 }
 ```
 
-数据库在首次调用时存储分配结果；后续调用返回已存储的变体——因此每个用户的分配结果保持不变，数据库也始终是唯一可信来源。
+数据库在首次调用时存储分配结果；后续调用返回已存储的变体——因此每个用户的分配结果保持不变，数据库也始终是唯一的事实来源。
 
 ## 幂等分配
 
@@ -147,6 +147,6 @@ $row['cvr'] = $assignments > 0 ? round($events / $assignments, 4) : 0.0;
 | 无 `UNIQUE(experiment_id, user_id)` | 并发分配会产生重复行，用户可能同时属于多个变体 |
 | 允许在 `draft` 或 `stopped` 状态下分配 | draft 实验的变体可能尚未最终确定；stopped 实验不应收集新数据 |
 | 允许状态逆向转换 | `stopped → active` 重新开启已关闭的实验，污染历史数据 |
-| 不验证权重（允许 0） | 总权重为零会导致分桶计算时除以零 |
+| 不校验权重（允许 0） | 总权重为零会导致分桶计算时除以零 |
 | 在应用层获取所有行后循环计算 CVR | 需要取出每一行并逐行循环；应改用 SQL 的 `GROUP BY` 聚合 |
 | 不检查每个事件是否有对应的有效分配 | 没有有效分配的事件会使各变体的转化率失真 |

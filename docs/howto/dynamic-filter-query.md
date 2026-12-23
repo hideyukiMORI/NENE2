@@ -286,7 +286,7 @@ conditions where the value is `null`.
 
 ---
 
-## Common mistakes
+## Common pitfalls
 
 | Mistake | Problem | Fix |
 |---------|---------|-----|

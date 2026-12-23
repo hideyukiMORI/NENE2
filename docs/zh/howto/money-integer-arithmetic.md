@@ -215,6 +215,6 @@ final readonly class MoneyResponse
 
 ## 相关操作指南
 
-- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md) — 使用 `Money` 值对象的贷记/借记账本
-- [`point-ledger-api.md`](point-ledger-api.md) — 使用整数金额的积分/点数系统
-- [`expense-tracking-api.md`](expense-tracking-api.md) — 以整数日元记录费用
+- [`multi-currency-money-ledger.md`](multi-currency-money-ledger.md)——使用 `Money` 值对象的贷记/借记账本
+- [`point-ledger-api.md`](point-ledger-api.md)——使用整数金额的积分/点数系统
+- [`expense-tracking-api.md`](expense-tracking-api.md)——以整数日元记录费用

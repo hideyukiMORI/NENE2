@@ -4,7 +4,7 @@
 
 ---
 
-## このガイドのカバー範囲
+## 概要
 
 マルチデバイスセッションマネージャーにより、ユーザーは以下が可能になります:
 
@@ -17,11 +17,11 @@
 
 | 懸念事項 | 技術 |
 |---|---|
-| IDOR 防止 | すべてのミューテーションを `WHERE token = ? AND user_id = ?` でスコープ |
+| IDOR 防止 | すべての変更操作を `WHERE token = ? AND user_id = ?` でスコープ |
 | マスアサインメント | `token`、`user_id`、`created_at`、`revoked_at` はサーバー側のみで設定 |
-| オーナーシップオラクル | すべての失敗に汎用 404 — 所有者に関する情報を漏らさない |
+| 所有権オラクル | すべての失敗に汎用 404 — 所有者に関する情報を漏らさない |
 | 整数オーバーフロー | `V::queryInt()` の 18 桁 strlen ガード |
-| 型混乱 | `V::str()` が非文字列の `device_name`/`ip_address` を拒否 |
+| 型の混乱 | `V::str()` が非文字列の `device_name`/`ip_address` を拒否 |
 | トークンエントロピー | `bin2hex(random_bytes(32))` — 256 ビット、64 文字の 16 進数 |
 | SQL インジェクション | PDO パラメーター化クエリ + `/^[0-9a-f]{64}$/` ゲート |
 
@@ -46,7 +46,7 @@ CREATE TABLE sessions (
 
 ---
 
-## API 設計
+## エンドポイント
 
 | メソッド | パス | ヘッダー | 説明 |
 |---|---|---|---|
@@ -142,7 +142,7 @@ private function handleRevokeOne(ServerRequestInterface $request): ResponseInter
     //   - トークンが存在しない
     //   - トークンが別のユーザーに属している
     //   - トークンがすでに失効している
-    // すべてのケースで同じ 404 を返す — オーナーシップオラクルなし
+    // すべてのケースで同じ 404 を返す — 所有権オラクルなし
     $revoked = $this->repository->revokeForUser($rawToken, $userId);
 
     if (!$revoked) {
@@ -220,12 +220,12 @@ PHPStan level 8 — エラーなし
 PHP CS Fixer — クリーン
 ```
 
-VULN-A〜L カバレッジ（G、J、K はここでは扱いません）:
+VULN-A〜VULN-L カバレッジ（G、J、K はここでは扱いません）:
 
 | 脆弱性 | パターン | テスト |
 |---|---|---|
 | A | limit の 19 桁オーバーフロー | `testVulnALimitOverflow19Digits` |
-| B | device_name の型混乱 | `testVulnBDeviceNameAsInteger` |
+| B | device_name の型の混乱 | `testVulnBDeviceNameAsInteger` |
 | C | トークンへの SQL インジェクション | `testVulnCSqlInjectionToken` |
 | D | 負/浮動小数点/16 進 limit | `testVulnDNegativeLimitRejected` |
 | E | IDOR 失効 | `testVulnECannotRevokeOtherUsersSession` |

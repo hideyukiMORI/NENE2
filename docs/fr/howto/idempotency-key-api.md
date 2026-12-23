@@ -142,7 +142,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ---
 
-### ATK-03 — Replay entre différents utilisateurs 🚫 BLOCKED
+### ATK-03 — Rejeu entre différents utilisateurs 🚫 BLOCKED
 
 **Attaque** : L'attaquant soumet une clé utilisée par un autre utilisateur pour provoquer le rejeu d'une réponse destinée à cet utilisateur.
 **Résultat** : BLOCKED — Dans un système authentifié, les clés d'idempotence devraient être cloisonnées par utilisateur (ex. clé composite `(user_id, key_hash)`). Le FT illustre le pattern ; en production, il faut ajouter le cloisonnement par utilisateur.
@@ -163,10 +163,10 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ---
 
-### ATK-06 — Stockage de JSON malveillant dans le champ body 🚫 BLOCKED
+### ATK-06 — Stockage de JSON malveillant dans le champ corps 🚫 BLOCKED
 
-**Attaque** : L'attaquant injecte des caractères de contrôle ou un JSON surdimensionné dans le body du paiement pour que le champ `body` stocké soit corrompu lors du replay.
-**Résultat** : BLOCKED — Le corps de réponse est sérialisé via `json_encode` avant stockage. Lors du replay il est décodé avec `JSON_THROW_ON_ERROR`. Un JSON stocké malformé lèverait une exception au lieu de corrompre silencieusement la réponse.
+**Attaque** : L'attaquant injecte des caractères de contrôle ou un JSON surdimensionné dans le corps du paiement pour que le champ `body` stocké soit corrompu lors du rejeu.
+**Résultat** : BLOCKED — Le corps de réponse est sérialisé via `json_encode` avant stockage. Lors du rejeu il est décodé avec `JSON_THROW_ON_ERROR`. Un JSON stocké malformé lèverait une exception au lieu de corrompre silencieusement la réponse.
 
 ---
 
@@ -184,7 +184,7 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ---
 
-### ATK-09 — Replay d'une réponse d'erreur 422 🚫 BLOCKED
+### ATK-09 — Rejeu d'une réponse d'erreur 422 🚫 BLOCKED
 
 **Attaque** : L'attaquant envoie une première requête invalide (intentionnellement 422) avec une clé, puis envoie un payload valide plus tard avec la même clé, s'attendant à ce que le 422 stocké soit rejoué et le paiement silencieusement rejeté.
 **Résultat** : BLOCKED — L'implémentation stocke l'enregistrement seulement après une création réussie. Une branche 422 retourne immédiatement sans sauvegarder ; un appel valide ultérieur crée donc un nouveau paiement.
@@ -193,8 +193,8 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ### ATK-10 — Énumération de clés via attaque temporelle 🚫 BLOCKED
 
-**Attaque** : L'attaquant mesure la différence de temps de réponse entre "clé existe" (accès DB rapide) et "clé non trouvée" (DB + logique métier lente) pour confirmer des clés valides.
-**Résultat** : BLOCKED — La différence de timing est minimale et non déterministe au niveau HTTP. Dans des contextes haute sécurité, ajouter artificiellement un délai pour obtenir un temps de réponse constant.
+**Attaque** : L'attaquant mesure la différence de temps de réponse entre « clé existe » (accès DB rapide) et « clé non trouvée » (DB + logique métier lente) pour confirmer des clés valides.
+**Résultat** : BLOCKED — La différence temporelle est minimale et non déterministe au niveau HTTP. Dans des contextes haute sécurité, ajouter artificiellement un délai pour obtenir un temps de réponse constant.
 
 ---
 
@@ -207,8 +207,8 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ### ATK-12 — Falsification de l'en-tête X-Idempotent-Replayed 🚫 BLOCKED
 
-**Attaque** : Le client envoie `X-Idempotent-Replayed: true` dans la requête pour amener le serveur à traiter la requête comme un replay.
-**Résultat** : BLOCKED — L'en-tête n'est défini que sur la *réponse* ; le serveur ignore tout en-tête `X-Idempotent-Replayed` envoyé dans la *requête*. La logique de replay est déterminée uniquement par la recherche en DB.
+**Attaque** : Le client envoie `X-Idempotent-Replayed: true` dans la requête pour amener le serveur à traiter la requête comme un rejeu.
+**Résultat** : BLOCKED — L'en-tête n'est défini que sur la *réponse* ; le serveur ignore tout en-tête `X-Idempotent-Replayed` envoyé dans la *requête*. La logique de rejeu est déterminée uniquement par la recherche en DB.
 
 ---
 
@@ -218,13 +218,13 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 |----|---------|----------|
 | ATK-01 | Préimage SHA-256 sur la clé | 🚫 BLOCKED |
 | ATK-02 | Deviner une clé pour détourner la réponse | 🚫 BLOCKED |
-| ATK-03 | Replay entre différents utilisateurs | 🚫 BLOCKED |
+| ATK-03 | Rejeu entre différents utilisateurs | 🚫 BLOCKED |
 | ATK-04 | Collision de hash SHA-256 | 🚫 BLOCKED |
 | ATK-05 | DoS avec en-tête de clé surdimensionné | 🚫 BLOCKED |
-| ATK-06 | JSON malveillant dans le body | 🚫 BLOCKED |
+| ATK-06 | JSON malveillant dans le corps | 🚫 BLOCKED |
 | ATK-07 | Condition de course, double dépense | 🚫 BLOCKED |
 | ATK-08 | Injection SQL via la clé | 🚫 BLOCKED |
-| ATK-09 | Replay d'une réponse d'erreur 422 | 🚫 BLOCKED |
+| ATK-09 | Rejeu d'une réponse d'erreur 422 | 🚫 BLOCKED |
 | ATK-10 | Énumération de clés par attaque temporelle | 🚫 BLOCKED |
 | ATK-11 | Supprimer l'enregistrement pour forcer la ré-exécution | 🚫 BLOCKED |
 | ATK-12 | Falsification de X-Idempotent-Replayed | 🚫 BLOCKED |
@@ -233,12 +233,12 @@ POST /payments  {"amount_cents": -100}       → 422  // doit être positif
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Stocker la `X-Idempotency-Key` brute en DB | Clé divulguée en cas de fuite de la DB ; utiliser le hash SHA-256 |
 | Pas de cloisonnement de la clé par utilisateur | Une collision de clés entre utilisateurs permet de détourner la réponse |
-| Sauvegarder l'enregistrement d'idempotence avant la logique métier | Stocke les erreurs 500/422 comme replays permanents |
+| Sauvegarder l'enregistrement d'idempotence avant la logique métier | Stocke les erreurs 500/422 comme rejeux permanents |
 | Pas de limite de longueur de clé | Le hachage de clés non bornées gaspille du CPU |
 | Partager la table d'idempotence entre endpoints | La clé `pay-1` sur `/payments` pourrait entrer en collision avec `pay-1` sur `/refunds` ; cloisonner par endpoint |

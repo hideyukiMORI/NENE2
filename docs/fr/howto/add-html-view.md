@@ -29,7 +29,7 @@ NENE2 s'attend à ce que les fichiers templates PHP natifs soient placés sous u
 ```
 my-app/
 ├── templates/
-│   ├── layout.php       (layout partagé optionnel)
+│   ├── layout.php       (layout partagé facultatif)
 │   ├── home.php
 │   └── notes/
 │       ├── index.php
@@ -171,7 +171,7 @@ $router->get('/notes', new NoteListHandler($container->get(HtmlResponseFactory::
 - Le chemin du template est vide
 - Le chemin du template contient `..` (traversée de répertoire bloquée)
 
-Enregistrez un gestionnaire d'exception de domaine pour retourner une réponse HTTP appropriée :
+Enregistrez un gestionnaire d'exceptions de domaine pour retourner une réponse HTTP appropriée :
 
 ```php
 use Nene2\Error\DomainExceptionHandlerInterface;

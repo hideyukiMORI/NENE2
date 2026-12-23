@@ -1,12 +1,12 @@
-# How-to : API de catalogue de produits (ATK-01~12)
+# How-to : API de catalogue de produits (ATK-01 à ATK-12)
 
-Ce guide présente une API de catalogue de produits avec des opérations d'écriture réservées aux admins, une recherche par mot-clé et une suppression douce — couvrant les vecteurs d'attaque ATK-01~10.
+Ce guide présente une API de catalogue de produits avec des opérations d'écriture réservées aux admins, une recherche par mot-clé et une suppression logique — couvrant les vecteurs d'attaque ATK-01 à ATK-10.
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 - Les lectures du catalogue sont publiques ; les écritures (créer, supprimer) nécessitent un accès admin (`X-Admin-Key`).
 - Les SKU sont composés de majuscules, de chiffres et de tirets (`/\A[A-Z0-9\-]{1,32}\z/`).
-- La suppression douce (`active = 0`) masque les produits sans perdre l'historique.
+- La suppression logique (`active = 0`) masque les produits sans perdre l'historique.
 - La recherche par mot-clé utilise `LIKE` avec une garde de longueur pour empêcher les motifs de recherche démesurés.
 
 ## Schéma
@@ -33,7 +33,7 @@ $stmt = $this->pdo->prepare(
 $stmt->bindValue(':kw', $kw, PDO::PARAM_STR);
 ```
 
-Le wildcard `%` fait partie de la valeur littérale passée à une requête paramétrée — aucune interpolation ne se produit.
+Le joker `%` fait partie de la valeur littérale passée à une requête paramétrée — aucune interpolation ne se produit.
 
 ## ATK-02 : Admin fail-closed
 
@@ -47,7 +47,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 }
 ```
 
-Clé admin vide → toujours 403. Mauvaise clé → `hash_equals()` évite les fuites de timing.
+Clé admin vide → toujours 403. Mauvaise clé → `hash_equals()` évite les fuites temporelles.
 
 ## ATK-03 : Dépassement d'entier dans l'ID de produit
 
@@ -77,9 +77,9 @@ if (!is_int($priceCents) || $priceCents < 0) {
 
 La regex de SKU `/\A[A-Z0-9\-]{1,32}\z/` rejette `; DROP TABLE`, les guillemets, les espaces et les minuscules. Seul le format exact est accepté.
 
-## ATK-07 : Injection de wildcard dans la recherche
+## ATK-07 : Injection de joker dans la recherche
 
-`%` dans un mot-clé de recherche est traité comme un wildcard SQL LIKE — il correspond à tout. C'est intentionnel (les utilisateurs peuvent lister tous les produits). Le motif LIKE est paramétré, donc `%; DROP TABLE products; --` n'est pas exécuté comme SQL :
+`%` dans un mot-clé de recherche est traité comme un joker SQL LIKE — il correspond à tout. C'est intentionnel (les utilisateurs peuvent lister tous les produits). Le motif LIKE est paramétré, donc `%; DROP TABLE products; --` n'est pas exécuté comme SQL :
 
 ```sql
 WHERE name LIKE '%%; DROP TABLE products; --%'
@@ -89,7 +89,7 @@ Le résultat est juste une correspondance LIKE plus large, pas une injection.
 
 ## ATK-08 : Double suppression
 
-La méthode `delete()` du repository appelle d'abord `findById()` (active=1 uniquement). Pour un produit déjà supprimé (suppression douce), cette méthode retourne null : la deuxième suppression retourne donc 404.
+La méthode `delete()` du repository appelle d'abord `findById()` (active=1 uniquement). Pour un produit déjà supprimé (suppression logique), cette méthode retourne null : la deuxième suppression retourne donc 404.
 
 ## ATK-09 : SKU trop long
 
@@ -109,7 +109,7 @@ if ($keyword !== null && strlen($keyword) > 100) {
 
 Cela empêche un client d'envoyer un motif LIKE de 10 Mo à la base de données.
 
-## Suppression douce
+## Suppression logique
 
 ```php
 $this->pdo->prepare('UPDATE products SET active = 0 WHERE id = :id')->execute([':id' => $id]);
@@ -117,7 +117,7 @@ $this->pdo->prepare('UPDATE products SET active = 0 WHERE id = :id')->execute(['
 
 Toutes les lectures incluent `WHERE active = 1`. Les produits supprimés deviennent invisibles sans suppression physique.
 
-## Routes
+## Endpoints
 
 ```
 POST   /products      Créer un produit (admin uniquement)

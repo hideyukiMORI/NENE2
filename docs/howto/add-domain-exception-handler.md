@@ -11,7 +11,7 @@ related: [add-database-endpoint, add-health-check]
 When a route handler throws a domain exception (e.g. `OrderNotFoundException`, `InsufficientStockException`),
 NENE2's `ErrorHandlerMiddleware` delegates to the first registered `DomainExceptionHandlerInterface`
 that declares it can handle that exception type. This keeps route handlers free of
-try/catch blocks and keeps error serialisation in one place.
+try/catch blocks and keeps error serialization in one place.
 
 ## 1. Define the domain exception
 
@@ -60,7 +60,7 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
 }
 ```
 
-### Common mistakes
+### Common pitfalls
 
 **Missing `$request`** — `ProblemDetailsResponseFactory::create()` requires the PSR-7 request
 as its first argument. Omitting it causes a runtime `ArgumentCountError`.

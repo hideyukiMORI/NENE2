@@ -19,7 +19,7 @@ endpoints for the audit table.
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 -- No FK on actor_id or resource_id:
@@ -253,7 +253,7 @@ GET /audit?limit=20&offset=40
 
 ---
 
-## Security considerations
+## Security notes
 
 | Risk | Mitigation |
 |---|---|
@@ -285,7 +285,7 @@ $dummyHash = '$argon2id$v=19$m=65536,t=4,p=1$VkZVLkx3L3FPaVA5NndVSA$vwBHHeAqq1Dp
 
 ---
 
-## ATK Assessment (FT268)
+## ATK Assessment — Cracker-Mindset Attack Test (FT268)
 
 Cracker-mindset attack test against `NENE2-FT/auditlog`. The attack surface is JWT-authenticated task CRUD plus an unauthenticated audit log read.
 

@@ -3,7 +3,7 @@
 Soft Delete belässt einen Datensatz in der Datenbank, markiert ihn aber als gelöscht, indem ein
 `deleted_at`-Zeitstempel gesetzt wird. Dies ermöglicht:
 - Rückgängig machen / Wiederherstellen
-- Audit-Protokolle (was wann gelöscht wurde)
+- Audit-Logs (was wann gelöscht wurde)
 - Referentielle Integrität (Datensätze können noch referenziert werden, bis sie endgültig gelöscht werden)
 
 ## Schema

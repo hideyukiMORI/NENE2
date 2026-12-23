@@ -1,7 +1,7 @@
 # コンテンツの通報とモデレーション
 
 コンテンツ（記事）の通報・モデレーションシステムの実装ガイド。
-RBAC（ロールベースアクセス制御）・IDOR 防止・冪等通報・一方向ステータス遷移を解説する。
+RBAC（ロールベースアクセス制御）・IDOR 防止・冪等通報・一方向ステータス遷移を解説します。
 
 ## 概要
 
@@ -20,7 +20,7 @@ RBAC（ロールベースアクセス制御）・IDOR 防止・冪等通報・�
 | `PUT` | `/reports/{id}/resolve` | 通報を解決（モデレーター専用） |
 | `PUT` | `/reports/{id}/dismiss` | 通報を却下（モデレーター専用） |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE users (
@@ -52,7 +52,7 @@ CREATE TABLE reports (
 ```
 
 `UNIQUE (reporter_id, article_id)` が冪等な通報の基盤。
-`CHECK` 制約で有効なステータス・通報理由をDB層で保証。
+`CHECK` 制約で有効なステータス・通報理由を DB 層で保証。
 
 ## 冪等通報
 
@@ -79,7 +79,7 @@ if ($actor === null || $actor['role'] !== 'moderator') {
 }
 ```
 
-モデレーター専用エンドポイントはハンドラー先頭でロールを検証する。
+モデレーター専用エンドポイントはハンドラー先頭でロールを検証します。
 
 ## IDOR 防止
 
@@ -93,7 +93,7 @@ if (!$isModerator && !$isReporter) {
 ```
 
 `GET /reports/{id}` は通報した本人とモデレーターだけが参照可能。
-`reporter_id` はリクエストボディから取得せず、常に `X-User-Id` ヘッダーから設定する。
+`reporter_id` はリクエストボディから取得せず、常に `X-User-Id` ヘッダーから設定します。
 
 ## ステータス遷移（一方向）
 
@@ -106,12 +106,12 @@ if ($report['status'] !== 'pending') {
 }
 ```
 
-`resolved` や `dismissed` に一度遷移した通報は再操作できない。
-DB の `CHECK` 制約がアプリ層のバリデーション漏れを補う。
+`resolved` や `dismissed` に一度遷移した通報は再操作できません。
+DB の `CHECK` 制約がアプリケーション層のバリデーション漏れを補います。
 
-## パスパラメータ取得
+## パスパラメーター取得
 
-NENE2 Router はパスパラメータを `nene2.route.parameters` 属性に格納する。
+NENE2 Router はパスパラメーターを `nene2.route.parameters` 属性に格納します。
 
 ```php
 // 正しい取得方法
@@ -129,7 +129,7 @@ $id = $this->repository->createReport($actorId, $articleId, $reason, $details, d
 ```
 
 `reporter_id` には、リクエストボディの `reporter_id` フィールドの値ではなく、
-認証された `X-User-Id` を使用する。これにより他ユーザーへのなりすましを防ぐ。
+認証された `X-User-Id` を使用します。これにより他ユーザーへのなりすましを防ぎます。
 
 ## POST /reports レスポンス例
 

@@ -7,7 +7,7 @@ Cache-Aside（ルックアサイド）パターン・TTL ベースの有効期�
 
 ---
 
-## エンドポイント設計
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -83,7 +83,7 @@ class InMemoryCache implements CacheInterface
 
 ---
 
-## 設計のポイント
+## 設計上の注意
 
 ### Cache-Aside パターン
 
@@ -109,7 +109,7 @@ public function handleGet(int $id): ResponseInterface
 }
 ```
 
-### 書き込み時無効化
+### 書き込み時の無効化
 
 作成・更新・削除の後は関連するキャッシュを削除し、次の読み取りで DB から最新のデータを取得させます:
 
@@ -179,7 +179,7 @@ GET /cache/stats
 
 ## レスポンス例
 
-### GET /products（1回目 — キャッシュミス）
+### GET /products（1 回目 — キャッシュミス）
 
 ```json
 {
@@ -188,7 +188,7 @@ GET /cache/stats
 }
 ```
 
-### GET /products（2回目 — キャッシュヒット）
+### GET /products（2 回目 — キャッシュヒット）
 
 ```json
 {
@@ -211,4 +211,4 @@ GET /cache/stats
 
 ## 参照実装
 
-`../NENE2-FT/cachelog/` — FT161 フィールドトライアル（20 テスト・TTL 有効期限・書き込み時無効化・統計）
+`../NENE2-FT/cachelog/` — FT161 Field Trial（20 テスト・TTL 有効期限・書き込み時無効化・統計）

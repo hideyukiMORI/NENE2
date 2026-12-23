@@ -185,14 +185,14 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-09 — Typverwechslung bei Pfad-/Akteur-ID 🚫 BLOCKED
 
 **Angriff**: `X-Actor-Id: 1abc` oder `X-Actor-Id: 1.0`, um den Integer-Vergleich zu verwirren.
-**Ergebnis**: BLOCKED — Akteur-ID wird als positive Ganzzahl validiert. Nicht-Ziffern → 401.
+**Ergebnis**: BLOCKED — Akteur-ID wird als positiver Integer validiert. Nicht-Ziffern → 401.
 
 ---
 
 ### ATK-10 — Plan-Slugs via Trial-and-Error enumerieren 🚫 BLOCKED
 
 **Angriff**: `{"plan": "internal"}`, `{"plan": "vip"}` usw. ausprobieren, um verborgene Pläne zu entdecken.
-**Ergebnis**: BLOCKED — Unbekannter Plan → 404. Es entstehen keine Nebeneffekte. Ratenbegrenzung hinzufügen, um vor Enumeration im großen Maßstab zu schützen.
+**Ergebnis**: BLOCKED — Unbekannter Plan → 404. Es entstehen keine Nebeneffekte. Rate-Limiting hinzufügen, um vor Enumeration im großen Maßstab zu schützen.
 
 ---
 
@@ -233,7 +233,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | PUT auf gekündigtem Abonnement erlauben | Angreifer reaktiviert ohne Zahlung |
 | Kein UNIQUE-Constraint auf user_id | Gleichzeitige Abonnements erstellen mehrere Zeilen |

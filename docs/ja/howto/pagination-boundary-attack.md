@@ -18,7 +18,7 @@ DB ダンプ、オーバーフロー、型の混乱、ReDoS を防ぎます。
 | ゼロ/負の値 | `limit=0`、`limit=-1` | 負の LIMIT → DB エラーまたは行数無制限 |
 | Float インジェクション | `limit=10.5`、`limit=1e2` | サイレントキャスト: `(int)"10.5" === 10` |
 | パディング/符号付き | `limit=+10`、`limit= 10` | サイレントトリム: `(int)" 10" === 10` |
-| 整数オーバーフロー | `limit=99999999999999999999` | サイレントに `PHP_INT_MAX` になる |
+| 整数オーバーフロー | `limit=99999999999999999999` | 黙って `PHP_INT_MAX` になる |
 | 非数値 | `limit=abc`、`limit=1;DROP TABLE` | 型エラーまたはインジェクション |
 | Hex / 8 進数 | `limit=0x10`、`limit=010` | `0x` は ctype で拒否されるが、`010` は通過する！ |
 | 重複パラメーター | `?limit=5&limit=1000` | 最後の値が検証済みの値を上書きする |
@@ -41,7 +41,7 @@ private function clampInt(array $params, string $key, ?int $default, int $min, i
     $raw = $params[$key];
 
     // ctype_digit: O(n)、ReDoS 免疫、'' / '-' / '.' / '+' / ' ' / 'e' を拒否
-    // ctype_digit('') === false → 空文字列は既に拒否される
+    // ctype_digit('') === false → 空文字列はすでに拒否される
     if (!is_string($raw) || !ctype_digit($raw)) {
         return null;  // シグナル: 呼び出し元は 422 を返す必要がある
     }
@@ -121,7 +121,7 @@ $page  = $this->clampInt($params, 'page', 1, 1, PHP_INT_MAX);
 
 ## 整数オーバーフローガード
 
-PHP の `(int)` キャストは 20 桁の文字列をサイレントに `PHP_INT_MAX` に飽和させます:
+PHP の `(int)` キャストは 20 桁の文字列を黙って `PHP_INT_MAX` に飽和させます:
 
 ```php
 (int)'99999999999999999999'  // === 64 ビット PHP で PHP_INT_MAX

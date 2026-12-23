@@ -1,13 +1,13 @@
-# Payment Webhook 受信の実装ガイド
+# 決済 Webhook 受信の実装ガイド
 
 ## 概要
 
-このガイドでは NENE2 を使って Payment Webhook 受信 API を実装する方法を説明します。
+このガイドでは NENE2 を使って決済 Webhook 受信 API を実装する方法を説明します。
 HMAC-SHA256 署名検証・冪等処理（event_id UNIQUE 制約）・ステータス遷移ガードを扱います。
 
 ---
 
-## DB スキーマ
+## スキーマ
 
 ```sql
 CREATE TABLE payments (
@@ -34,7 +34,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## エンドポイント設計
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |---|---|---|
@@ -44,7 +44,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## ステータス遷移
+## ステートマシン
 
 ```
 [created] → pending → succeeded → refunded
@@ -65,7 +65,7 @@ private const array VALID_TRANSITIONS = [
 
 ---
 
-## 設計のポイント
+## 設計上の注意
 
 ### HMAC-SHA256 署名検証
 
@@ -176,4 +176,4 @@ private function signedReq(string $path, array $body): ResponseInterface
 
 ## 参照実装
 
-`../NENE2-FT/paymentlog/` — FT163 フィールドトライアル（18 テスト・署名検証・冪等処理・遷移ガード）
+`../NENE2-FT/paymentlog/` — FT163 Field Trial（18 テスト・署名検証・冪等処理・遷移ガード）

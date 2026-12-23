@@ -1,7 +1,7 @@
 # コンテンツのピン留め
 
 コンテンツ（記事）のピン留め機能の実装ガイド。
-順序付きピン留め・上限管理・冪等追加・位置の自動整合を解説する。
+順序付きピン留め・上限管理・冪等追加・位置の自動整合を解説します。
 
 ## 概要
 
@@ -20,7 +20,7 @@
 | `GET` | `/pins` | ピン留め一覧（順序付き） |
 | `PUT` | `/pins/order` | ピン留め順序変更 |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE pins (
@@ -68,7 +68,7 @@ public function unpin(int $userId, int $articleId): bool
 }
 ```
 
-位置に欠番が生じないよう自動で詰め直す。
+位置に欠番が生じないよう自動で詰め直します。
 
 ## 上限チェック
 
@@ -84,7 +84,7 @@ if ($this->repository->countPins($actorId) >= $this->repository->maxPins()) {
 }
 ```
 
-ピン留め済みの記事を再度ピン留めする場合（冪等）は上限チェックをスキップする。
+ピン留め済みの記事を再度ピン留めする場合（冪等）は上限チェックをスキップします。
 
 ## 順序変更（reorder）
 
@@ -110,9 +110,9 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 ```
 
 `article_ids` が現在のピン一覧（順不同）と完全一致しないと 422。
-追加・削除なしで順序変更のみを受け付ける。
+追加・削除なしで順序変更のみを受け付けます。
 
-## GET /pins レスポンス
+## GET /pins レスポンス例
 
 ```json
 {
@@ -132,4 +132,4 @@ public function reorder(int $userId, array $orderedArticleIds): bool
 10件ピン → DELETE /pins/{id} → 9件 → POST /pins で追加可能
 ```
 
-上限は現在のカウントで動的に判定するため、unpin 直後に新規ピンできる。
+上限は現在のカウントで動的に判定するため、unpin 直後に新規ピンできます。

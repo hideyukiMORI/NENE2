@@ -107,7 +107,7 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 
 ## 安全模式
 
-- **`ctype_digit()`**：对路径参数进行抗 ReDoS 的整数验证
+- **`ctype_digit()`**：对路径参数进行抗 ReDoS 的整数校验
 - **`is_array()`**：载荷必须是 JSON 对象或数组（两者在 PHP 中都是 array）——不能是字符串、数字或 null
 - **参数化查询**：所有 SQL 使用 `:named` 参数——不进行字符串拼接
 - **`in_array(..., true)`**：严格比较，防止利用类型强制转换绕过校验
@@ -119,7 +119,7 @@ $offset = $this->clampInt((string) ($qs['offset'] ?? ''), 0, 0, PHP_INT_MAX);
 | 反模式 | 风险 |
 |---|---|
 | 接受自由格式的事件类型字符串 | 不受控的类型污染动态；难以构建针对特定类型的查询 |
-| 不经 JSON 验证直接以 TEXT 存储载荷 | 标量会导致下游消费者出错；`is_array($payload)` 会拒绝标量 |
+| 不经 JSON 校验直接以 TEXT 存储载荷 | 标量会导致下游消费者出错；`is_array($payload)` 会拒绝标量 |
 | 信任查询字符串中的原始 `limit` | 无上限 → 大数据集上的全表扫描 |
 | 使用不带 `true` 的 `in_array($type, TYPES)` | 松散比较；在 PHP 8.0 之前的版本中 `0 == 'post_created'` 为真 |
 | 无权访问的用户请求动态时返回 403 | 会暴露该用户存在这一事实；应使用 404 防止用户枚举 |

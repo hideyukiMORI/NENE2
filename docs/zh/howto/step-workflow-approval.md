@@ -1,14 +1,14 @@
 # 操作指南：基于步骤的审批工作流
 
-> **FT 参考**：FT247（`NENE2-FT/stepflowlog`）— 步骤工作流审批 API
+> **FT 参考**：FT247（`NENE2-FT/stepflowlog`）——步骤工作流审批 API
 
 本指南演示一个两级工作流系统：可复用的工作流定义持有有序步骤列表，工作流运行实例则通过批准/拒绝操作逐步推进定义中的步骤。每次操作都记录在审计日志中。
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/workflows` | 定义新工作流 |
 | `GET` | `/workflows/{id}` | 获取工作流及其步骤 |
@@ -224,9 +224,9 @@ $this->db->fetchOne(
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`approval-workflow.md`](approval-workflow.md) — 带 pending/approved/rejected 状态的审批模式
-- [`state-machine-audit-log.md`](state-machine-audit-log.md) — 状态转换记录与 InvalidTransitionException
-- [`multi-step-workflow.md`](multi-step-workflow.md) — 顺序多步骤表单/流程模式
-- [`audit-trail.md`](audit-trail.md) — 仅追加事件记录模式
+- [`approval-workflow.md`](approval-workflow.md)——带 pending/approved/rejected 状态的审批模式
+- [`state-machine-audit-log.md`](state-machine-audit-log.md)——状态转换记录与 InvalidTransitionException
+- [`multi-step-workflow.md`](multi-step-workflow.md)——顺序多步骤表单/流程模式
+- [`audit-trail.md`](audit-trail.md)——仅追加事件记录模式

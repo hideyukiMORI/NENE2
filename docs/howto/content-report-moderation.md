@@ -28,7 +28,7 @@ It covers RBAC (role-based access control), IDOR prevention, idempotent reports,
 | `PUT` | `/reports/{id}/resolve` | Resolve a report (moderators only) |
 | `PUT` | `/reports/{id}/dismiss` | Dismiss a report (moderators only) |
 
-## Database Schema
+## Schema
 
 ```sql
 CREATE TABLE users (
@@ -139,7 +139,7 @@ $id = $this->repository->createReport($actorId, $articleId, $reason, $details, d
 Any `reporter_id` field in the request body is ignored,
 and the authenticated `X-User-Id` is used instead. This prevents impersonation of other users.
 
-## POST /reports Response Example
+## POST /reports Example Response
 
 ```json
 {
@@ -156,7 +156,7 @@ and the authenticated `X-User-Id` is used instead. This prevents impersonation o
 }
 ```
 
-## PUT /reports/{id}/resolve Response Example
+## PUT /reports/{id}/resolve Example Response
 
 ```json
 {
@@ -173,7 +173,7 @@ and the authenticated `X-User-Id` is used instead. This prevents impersonation o
 }
 ```
 
-## GET /reports Response Example (Moderator)
+## GET /reports Example Response (Moderator)
 
 ```json
 {

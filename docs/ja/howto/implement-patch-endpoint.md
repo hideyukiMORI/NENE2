@@ -147,7 +147,7 @@ public function update(int $id, ?int $amount, ?string $category, ?string $date, 
 
 ---
 
-## 5. Repository コントラクト
+## 5. Repository 契約
 
 リポジトリの `update()` は渡されたフィールドのみを変更し、更新されたエンティティ（見つからない場合は `null`）を返すようにします:
 

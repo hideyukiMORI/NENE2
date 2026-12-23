@@ -1,13 +1,13 @@
 # Wartelisten-Verwaltung
 
-Implementierungsanleitung für positionsbasierte Wartelisten (Warteschlangen).
-Erläutert dynamische Positionsberechnung, Zustandsmaschine, IDOR-Prävention und nur für Admins zugängliche Endpunkte.
+Implementierungsleitfaden für positionsbasierte Wartelisten (Queues).
+Erläutert dynamische Positionsberechnung, Zustandsautomat, IDOR-Prävention und nur für Admins zugängliche Endpunkte.
 
-## Überblick
+## Übersicht
 
 - Benutzer treten der Warteliste bei (optionale Notiz)
 - **Dynamische Positionsberechnung**: Position wird nicht in der DB gespeichert, sondern per `COUNT(*)` berechnet
-- Zustandsmaschine: `waiting` → `approved` / `declined` (nur in eine Richtung, nicht umkehrbar)
+- Zustandsautomat: `waiting` → `approved` / `declined` (nur in eine Richtung, nicht umkehrbar)
 - Nur wartende Benutzer können austreten (nach `approved`/`declined` nicht mehr möglich)
 - Admins können alle Einträge auflisten, genehmigen und ablehnen (`X-Admin-Key`-Header)
 - Die Antwort an Benutzer enthält keine `user_id` (IDOR-Prävention)
@@ -23,7 +23,7 @@ Erläutert dynamische Positionsberechnung, Zustandsmaschine, IDOR-Prävention un
 | `POST` | `/waitlist/{id}/approve` | `X-Admin-Key` | Eintrag genehmigen |
 | `POST` | `/waitlist/{id}/decline` | `X-Admin-Key` | Eintrag ablehnen |
 
-## Datenbankdesign
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS waitlist_entries (
@@ -70,7 +70,7 @@ public function positionOf(WaitlistEntry $entry): ?int
 }
 ```
 
-## Zustandsmaschine
+## Zustandsautomat
 
 ```
 waiting ──→ approved
@@ -129,7 +129,7 @@ public function toAdminArray(): array
 ## Admin-Authentifizierung
 
 Den `X-Admin-Key`-Header mit `hash_equals()` in konstanter Zeit vergleichen.
-Bei leerem adminKey wird immer `false` zurückgegeben (Fail-Closed):
+Bei leerem adminKey wird immer `false` zurückgegeben (Fail-closed):
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -144,7 +144,7 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-## Routenreihenfolge
+## Reihenfolge der Routenregistrierung
 
 `GET /waitlist/me` muss **vor** `GET /waitlist` registriert werden.
 Andernfalls wird `me` möglicherweise als `{id}` erfasst:
@@ -177,18 +177,18 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 }
 ```
 
-## Sicherheitspunkte
+## Sicherheitshinweise
 
 | Bedrohung | Gegenmaßnahme |
 |-----------|---------------|
 | IDOR | `/waitlist/me` nur für sich selbst, keine `user_id` in der Antwort |
-| Admin-Key-Abhören | `hash_equals()` für Konstantzeit-Vergleich |
+| Admin-Schlüssel-Abhören | `hash_equals()` für zeitkonstanten Vergleich |
 | Integer-Überlauf | `strlen > 18`-Guard |
 | Doppelter Beitritt | `UNIQUE(user_id)`-Constraint → 409 |
 | Ungültige Zustandsübergänge | `isTerminal()` verhindert Änderungen nach Erreichen eines terminalen Zustands |
 | SQL-Injection | PDO Prepared Statements |
 
-## Antwortbeispiele
+## Beispielantworten
 
 ```json
 // POST /waitlist (201)
@@ -215,7 +215,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 
 ## Verwandte Anleitungen
 
-- [Verwaltung von Systemankündigungen](system-announcement-management.md) — Admin-Key-Authentifizierungsmuster (ähnliches `hash_equals()`)
+- [Verwaltung von Systemankündigungen](system-announcement-management.md) — Admin-Schlüssel-Authentifizierungsmuster (ähnliches `hash_equals()`)
 - [Datenschutz-Einwilligungsverwaltung](privacy-consent-management.md) — UPSERT und idempotente Operationen
-- [Soft-Delete](soft-delete.md) — Lösch-Flag-Muster (Austritt ist physisches Löschen)
+- [Soft Delete](soft-delete.md) — Lösch-Flag-Muster (Austritt ist physisches Löschen)
 - [Doppelbuchung verhindern](prevent-double-booking.md) — Konfliktvermeidung durch UNIQUE-Constraint

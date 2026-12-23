@@ -27,7 +27,7 @@ Values for a predefined set of keys can be saved, updated, and reset with type v
 | `PUT` | `/users/{id}/preferences/{key}` | Update a preference value (upsert) |
 | `DELETE` | `/users/{id}/preferences/{key}` | Reset a preference (restore the default) |
 
-## Database Design
+## Schema
 
 ```sql
 CREATE TABLE user_preferences (
@@ -79,7 +79,7 @@ enum PreferenceKey: string
 }
 ```
 
-## GET /users/{id}/preferences Response
+## GET /users/{id}/preferences Example Response
 
 ```json
 {
@@ -128,7 +128,7 @@ if ($actorId !== $userId) {
 
 Users cannot change or delete another user's preferences. Anyone can read them (preferences are normally public).
 
-## DELETE = Reset (Physical Deletion)
+## DELETE = Reset (Hard Delete)
 
 DELETE removes the preference row from the database, and GET returns the default value again:
 

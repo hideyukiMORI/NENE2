@@ -12,7 +12,7 @@ Alle Preise werden als Integer (Cent oder Basiseinheiten) gespeichert — niemal
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode   | Pfad                        | Beschreibung                                         |
 |-----------|-----------------------------|------------------------------------------------------|
@@ -56,7 +56,7 @@ CREATE TABLE cart_items (
 
 Wesentliche Designentscheidungen:
 - `UNIQUE (user_id, product_id)` — eine Zeile pro (Benutzer, Produkt)-Paar. Das erneute Hinzufügen desselben Produkts erhöht die Menge, anstatt eine doppelte Zeile einzufügen.
-- `price INTEGER` — wird in der kleinsten Währungseinheit gespeichert (z.B. Cent). Für Geldbeträge niemals `FLOAT` verwenden.
+- `price INTEGER` — wird in der kleinsten Währungseinheit gespeichert (z. B. Cent). Für Geldbeträge niemals `FLOAT` verwenden.
 - `quantity INTEGER CHECK (quantity > 0)` — Zeilen mit Menge 0 werden gelöscht, nicht gespeichert.
 - Keine Spalte `cart_items.price` — der Preis wird aus `products.price` zum Abfragezeitpunkt gelesen (JOIN), nicht im Warenkorb gespeichert. Ändert sich der Produktpreis, spiegelt der Warenkorb den neuen Preis wider.
 
@@ -92,7 +92,7 @@ public function addItem(int $userId, int $productId, int $quantity, string $now)
 
 Das SELECT-then-INSERT/UPDATE-Muster vermeidet `INSERT OR REPLACE` (das `id` und `added_at` ändert)
 und vermeidet `ON CONFLICT DO UPDATE` (nicht über alle DB-Engines portierbar). Der
-`UNIQUE (user_id, product_id)`-Constraint schützt dennoch vor doppelten INSERTs durch eine Race Condition.
+`UNIQUE (user_id, product_id)`-Constraint schützt dennoch vor doppelten INSERTs durch eine Race-Condition.
 
 Antwortstatus: `201 Created`, wenn der Artikel neu war; `200 OK`, wenn die Menge zu einem vorhandenen Artikel addiert wurde.
 
@@ -154,13 +154,13 @@ return $this->json->create([
 ```
 
 Sowohl `price` als auch `subtotal` sind Integer. Der API-Consumer dividiert zur Anzeige durch 100
-(z.B. `1999` → `19,99 €`).
+(z. B. `1999` → `19,99 €`).
 
 ---
 
 ## Benutzeridentifikation via X-User-Id-Header
 
-Der Feldversuch (FT) verwendet einen einfachen `X-User-Id`-Header (kein JWT), um den Warenkorbbesitzer zu identifizieren:
+Der Field Trial (FT) verwendet einen einfachen `X-User-Id`-Header (kein JWT), um den Warenkorbeigentümer zu identifizieren:
 
 ```php
 private function requireUserId(ServerRequestInterface $request): ?int
@@ -315,11 +315,11 @@ $this->assertSame(0, $this->json($res)['count']);
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `price` in `cart_items` beim Hinzufügen speichern | Veralteter Preis bei Produktpreisänderung; Streitigkeiten bei Rückerstattungen / überhöhten Abbuchungen |
 | `FLOAT` für Preise verwenden | Gleitkomma-Rundungsfehler in Finanzsummen |
 | `X-User-Id` in einer öffentlichen API verwenden | Trivial fälschbar; stattdessen JWT/Session verwenden |
 | Bei `quantity: 0` eine Zeile mit Menge 0 speichern | Verstößt gegen `CHECK (quantity > 0)`; verwirrende Semantik |
 | `INSERT OR REPLACE` für Upsert verwenden | Setzt `id` und `added_at` zurück; zerstört die reihenfolgeerhaltende Sortierung |
-| Kein `UNIQUE (user_id, product_id)`-Constraint | Race Condition erstellt doppelte Warenkorbzeilen |
+| Kein `UNIQUE (user_id, product_id)`-Constraint | Race-Condition erstellt doppelte Warenkorbzeilen |

@@ -1,8 +1,8 @@
-# How-to : API de gestion des abonnements / plans (VULN-A~L)
+# How-to : API de gestion des abonnements / plans (VULN-A à VULN-L)
 
 Ce guide présente une API de gestion d'abonnements où les utilisateurs souscrivent à des plans, avec prévention des doublons, annulation et protection IDOR.
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 - Les plans de départ sont insérés à la création du schéma (`free`, `starter`, `pro`, `annual`).
 - Les utilisateurs souscrivent via `POST /subscriptions` avec un `plan_id`.
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 
 ## VULN-A : Injection SQL
 
-Toutes les requêtes passent par des instructions préparées PDO. Les noms de plans et les IDs d'utilisateur ne sont jamais interpolés.
+Toutes les requêtes passent par des instructions préparées PDO. Les noms de plans et les ID d'utilisateur ne sont jamais interpolés.
 
 ## VULN-C : IDOR
 
@@ -59,7 +59,7 @@ private function isAdmin(ServerRequestInterface $req): bool
 
 ## VULN-G : ReDoS
 
-Les IDs de chemin sont validés avec `ctype_digit()` et une limite de longueur. Les chemins non numériques (`/subscriptions/abc`) retournent 404 immédiatement.
+Les ID de chemin sont validés avec `ctype_digit()` et une limite de longueur. Les chemins non numériques (`/subscriptions/abc`) retournent 404 immédiatement.
 
 ## VULN-J : Confusion de type
 
@@ -96,7 +96,7 @@ FROM subscriptions s JOIN plans p ON p.id = s.plan_id
 WHERE s.id = :id
 ```
 
-## Routes
+## Endpoints
 
 ```
 GET    /plans                           Lister les plans disponibles (public)

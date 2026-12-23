@@ -17,14 +17,14 @@ CREATE TABLE idempotency_keys (
 );
 ```
 
-## ルート
+## エンドポイント
 
 | メソッド | パス | 説明 |
 |--------|------|-------------|
 | `POST` | `/payments` | 支払いを処理する（`Idempotency-Key` 必須） |
 | `POST` | `/orders` | 注文を作成する（`Idempotency-Key` 必須） |
 
-## ハンドラーパターン
+## ハンドラーのパターン
 
 冪等にすべき更新系エンドポイントは、すべて同じ 3 ステップのパターンに従います:
 
@@ -35,7 +35,7 @@ if ($key === '') {
     return $this->json->create(['error' => 'Idempotency-Key header is required'], 400);
 }
 
-// 2. キーが既に使用されていればキャッシュされたレスポンスを返す
+// 2. キーがすでに使用されていればキャッシュされたレスポンスを返す
 $cached = $this->repo->find($key);
 if ($cached !== null && $cached['expires_at'] >= $this->now()) {
     $body = json_decode($cached['response_body'], true);
@@ -81,7 +81,7 @@ $expiresAt = (new \DateTimeImmutable($now, new \DateTimeZone('UTC')))
     ->format('Y-m-d\TH:i:s\Z');
 ```
 
-## セキュリティプロパティ
+## セキュリティ特性
 
 - **キーヘッダーへの SQL インジェクション**: パラメーター化クエリが悪意のあるキーをリテラルとして保存します。
 - **リプレイフラッド**: 同一のリクエストが 10 回届いても、業務テーブルに作成されるレコードは 1 件だけです。

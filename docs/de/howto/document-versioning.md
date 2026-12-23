@@ -2,18 +2,18 @@
 
 > **FT-Referenz**: FT239 (`NENE2-FT/doclog`) — Dokumentversionierungs-API
 
-Demonstriert ein Append-only-Dokumentversionierungssystem, bei dem die aktuelle Version mit einem `is_current`-Flag verfolgt wird, ein Revert eine neue Version erstellt (nicht-destruktiv) und alle mehrstufigen Schreibvorgänge über `DatabaseTransactionManagerInterface` in Transaktionen eingeschlossen sind.
+Demonstriert ein Append-only-Dokumentversionierungssystem, bei dem die aktuelle Version mit einem `is_current`-Flag verfolgt wird, ein Revert eine neue Version erstellt (nicht destruktiv) und alle mehrstufigen Schreibvorgänge über `DatabaseTransactionManagerInterface` in Transaktionen eingeschlossen sind.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
 | `POST` | `/documents` | Ein Dokument mit seiner ersten Version erstellen |
 | `GET`  | `/documents` | Dokumente auflisten (paginiert) mit aktueller Version |
 | `GET`  | `/documents/{id}` | Ein Dokument mit seiner aktuellen Version abrufen |
-| `GET`  | `/documents/{id}/versions` | Versionshistorie auflisten (paginiert) |
+| `GET`  | `/documents/{id}/versions` | Versionsverlauf auflisten (paginiert) |
 | `POST` | `/documents/{id}/versions` | Eine neue Version hinzufügen |
 | `POST` | `/documents/{id}/revert/{version}` | Auf eine bestimmte Versionsnummer zurücksetzen |
 
@@ -100,9 +100,9 @@ public function addVersion(int $documentId, string $content, string $now): Docum
 
 ---
 
-## Nicht-destruktives Zurücksetzen: Als neue Version kopieren
+## Nicht destruktives Zurücksetzen: Als neue Version kopieren
 
-Reverts ändern keine bestehende Historie — sie erstellen eine neue Version mit dem Inhalt der Zielversion:
+Reverts ändern keinen bestehenden Verlauf — sie erstellen eine neue Version mit dem Inhalt der Zielversion:
 
 ```php
 public function revertToVersion(int $documentId, int $versionNum, string $now): Document
@@ -134,12 +134,12 @@ public function revertToVersion(int $documentId, int $versionNum, string $now): 
 }
 ```
 
-Wenn ein Dokument bei Version 5 ist und auf Version 2 zurückgesetzt wird, wird Version 6 mit dem Inhalt von Version 2 erstellt. Die Historie ist:
+Wenn ein Dokument bei Version 5 ist und auf Version 2 zurückgesetzt wird, wird Version 6 mit dem Inhalt von Version 2 erstellt. Der Verlauf ist:
 ```
 v1 → v2 → v3 → v4 → v5 → v6 (Kopie von v2)
 ```
 
-Dieser Ansatz bewahrt den vollständigen Audit-Trail — der Revert selbst ist in der Historie als neuer Eintrag sichtbar. Es ist unmöglich, Historie zu "verlieren".
+Dieser Ansatz bewahrt den vollständigen Audit-Trail — der Revert selbst ist in dem Verlauf als neuer Eintrag sichtbar. Es ist unmöglich, Verlauf zu "verlieren".
 
 ---
 
@@ -211,6 +211,6 @@ if ($errors !== []) {
 ## Verwandte Anleitungen
 
 - [`content-versioning.md`](content-versioning.md) — Integer-basiertes current_version-Muster
-- [`audit-trail.md`](audit-trail.md) — Append-only-Historienmuster
+- [`audit-trail.md`](audit-trail.md) — Append-only-Verlaufsmuster
 - [`transactions.md`](transactions.md) — DatabaseTransactionManagerInterface-Muster
 - [`use-transactions.md`](use-transactions.md) — Mehrere Schreibvorgänge in einer Transaktion zusammenfassen

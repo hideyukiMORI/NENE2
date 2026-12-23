@@ -2,7 +2,7 @@
 
 このガイドでは、プレイヤーがゲームごとにスコアを送信し、システムが個人ベストを追跡してランク付きリーダーボードを生成するリーダーボード API の構築方法を説明します。
 
-## パターン概要
+## 概要
 
 - プレイヤーは `POST /scores` でスコアを送信します（`X-User-Id` ヘッダーで識別）。
 - 各送信は保存されます。個人ベスト（これまでの最高スコア）が返されます。
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS scores (
 CREATE INDEX IF NOT EXISTS idx_scores_game ON scores (game, score DESC);
 ```
 
-すべての送信が保存されます（アップサートなし）。これにより、ゲームごとのスコア履歴を保持できます。個人ベストはクエリ時に `MAX(score)` で導出されます。
+すべての送信が保存されます（upsert なし）。これにより、ゲームごとのスコア履歴を保持できます。個人ベストはクエリ時に `MAX(score)` で導出されます。
 
 ## スコア送信
 
@@ -99,13 +99,13 @@ public function leaderboard(string $game, int $limit): array
 | `game` ボディ/クエリ | 必須、空でない、最大 64 文字 |
 | `score` ボディ | 整数 ≥ 0 のみ（`is_int($score) && $score >= 0`） |
 | `userId` パスパラメーター | `ctype_digit`、最大 18 文字、値 > 0。それ以外は 404 |
-| `limit` クエリ | 1〜100、デフォルト 10。無効な値はサイレントに 10 にフォールバック |
+| `limit` クエリ | 1〜100、デフォルト 10。無効な値は黙って 10 にフォールバック |
 
 文字列スコア（`"100"`）は値が数値でも `is_int()` が false を返すため 422 で拒否されます。
 
 ゼロは有効なスコアです。得点できないプレイヤーがいる可能性のあるゲームで役立ちます。
 
-## ルート
+## エンドポイント
 
 ```
 POST   /scores              スコードを送信する（X-User-Id 必須）
@@ -117,7 +117,7 @@ GET    /scores/{userId}     プレイヤーの全スコード（?game= 必須）
 
 `game` カラムが名前空間として機能します。すべてのクエリで常に `WHERE game = :game` を含めてください。"tetris" のスコアしか持たないプレイヤーが "snake" リーダーボードに表示されることはありません。
 
-## 参照
+## 関連
 
 - FT206 ソース: `../NENE2-FT/leaderboardlog/`
 - 関連: `docs/howto/rate-limiting.md`（FT200）、`docs/howto/coupon-redemption.md`（FT204）

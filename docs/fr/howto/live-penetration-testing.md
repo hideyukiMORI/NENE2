@@ -10,13 +10,13 @@ Le test adopte un **état d'esprit de cracker** : on suppose que l'attaquant a u
 
 - Docker Compose disponible (`docker compose version`)
 - `curl`, `nc` (netcat), `openssl`, `python3` installés sur l'hôte
-- Un conteneur NENE2 en cours d'exécution avec des credentials de test
+- Un conteneur NENE2 en cours d'exécution avec des identifiants de test
 
 ---
 
 ## 1. Configuration du conteneur
 
-Démarrez une cible de test isolée. Utilisez un port dédié (jamais le port de production) et injectez des credentials de test :
+Démarrez une cible de test isolée. Utilisez un port dédié (jamais le port de production) et injectez des identifiants de test :
 
 ```bash
 # PHP built-in server target — fastest to spin up, tests raw NENE2 behaviour
@@ -47,7 +47,7 @@ curl -s http://localhost:8299/openapi.php | grep -E "^  /"
 #   /examples/notes, /examples/notes/{id}, /examples/tags, /examples/tags/{id}
 ```
 
-Générez des credentials de test à l'intérieur du conteneur :
+Générez des identifiants de test à l'intérieur du conteneur :
 
 ```bash
 CID=$(docker ps --filter "publish=8299" --format "{{.ID}}")
@@ -113,7 +113,7 @@ Tous les repositories utilisent des requêtes paramétrées avec des placeholder
 | S-06 | Octet nul `\0' OR '1'='1` | 201 (littéral) | ✅ SAFE |
 | S-07 | Second ordre : stocker le payload, puis lire | 200 (relecture littérale) | ✅ SAFE |
 | S-08 | SLEEP(5) dans un champ du corps | 201 en <50ms | ✅ SAFE |
-| S-10 | `limit=UNION SELECT...` dans la query string | 422 (validation) | ✅ SAFE |
+| S-10 | `limit=UNION SELECT...` dans la chaîne de requête | 422 (validation) | ✅ SAFE |
 
 ```bash
 # Verify parameterized queries: SLEEP is not executed
@@ -166,12 +166,12 @@ time curl -si -X POST -H "Content-Type: application/json" \
 | B-07 | Condition de course entre DELETE concurrents | tous 404 (idempotent) | ✅ SAFE |
 | B-08 | Corps dépassant la limite de 1 Mo | 413 | ✅ BLOCKED |
 
-### Phase 6 — Contournement de clé API
+### Phase 6 — Contournement de clé d'API
 
 | ID | Attaque | Attendu | v1.5.329 |
 |----|--------|----------|----------|
 | A-01 | Pas de clé | 401 | ✅ BLOCKED |
-| A-02 | Clé dans la query string (`?key=`, `?api_key=`) | 401 | ✅ BLOCKED |
+| A-02 | Clé dans la chaîne de requête (`?key=`, `?api_key=`) | 401 | ✅ BLOCKED |
 | A-03 | Clé dans le corps de la requête | 401 | ✅ BLOCKED |
 | A-04 | Variations de casse du nom d'en-tête | 200 (PSR-7 normalise) | ✅ SAFE |
 | A-05 | Espaces en tête/fin dans la valeur | 200 (PSR-7 les supprime) | ✅ SAFE |
@@ -232,9 +232,9 @@ done)
 | C-02 | CRLF dans l'en-tête Origin | assaini par la couche curl/http | ✅ SAFE |
 | C-03 | Cache poisoning de l'en-tête Vary | `Vary: Origin` présent | ✅ SAFE |
 | C-04 | Preflight avec méthode injectée | méthode ignorée par PHP | ✅ SAFE |
-| C-05 | `Access-Control-Allow-Origin: *` | en-tête absent (allowlist vide) | ✅ SAFE |
+| C-05 | `Access-Control-Allow-Origin: *` | en-tête absent (liste blanche vide) | ✅ SAFE |
 
-### Phases 11-20 — Encodage / protocole / timing
+### Phases 11-20 — Encodage / protocole / attaques temporelles
 
 | ID | Attaque | Résultat |
 |----|--------|--------|
@@ -243,14 +243,14 @@ done)
 | E-05 | SQLi de pagination via paramètres de requête | ✅ 422 (validé comme entier) |
 | H-06b | En-tête Authorization plié | ⚠️ 500 (bug du serveur PHP intégré) |
 | 20 | X-Request-Id de 129 caractères | ✅ Le serveur génère un nouvel ID aléatoire |
-| 21 | Injection de log via X-Request-Id `%0a` | ✅ Rejeté (caractères invalides) |
+| 21 | Injection dans les journaux via X-Request-Id `%0a` | ✅ Rejeté (caractères invalides) |
 | 22 | Apache ServerTokens/ServerSignature | ✅ `Server: Apache` uniquement |
 | 23 | Escalade de privilège JWT sub=admin | ✅ Claims non utilisés pour l'authz |
-| 26 | Replay JWT (expiré il y a 2s) | ✅ 401 `Token has expired.` |
+| 26 | Rejeu JWT (expiré il y a 2s) | ✅ 401 `Token has expired.` |
 | 27 | Divulgation de stack trace 500 | ✅ Message générique uniquement |
 | 28 | XSS dans `instance` des Problem Details | ✅ URL-encodé (sûr) |
 | 29 | SSRF via l'endpoint health check | ✅ Aucune URL acceptée |
-| 15 | Oracle de timing sur la clé API | ✅ `hash_equals` — diff < 5ms |
+| 15 | Oracle temporel sur la clé d'API | ✅ `hash_equals` — diff < 5ms |
 
 ---
 
@@ -297,7 +297,7 @@ Ces garanties ont été respectées dans l'ensemble des cas de test (plus de 150
 |-----------|-------------|
 | Toutes les requêtes SQL paramétrées | SLEEP non exécuté ; payloads d'injection stockés comme littéraux |
 | JWT doit être HS256 + sig valide + exp entier | Les 17 variantes d'attaque JWT sont bloquées ou ignorées sans risque |
-| Clé API vérifiée avec `hash_equals` | Différence de timing < 5ms sur 10 itérations |
+| Clé d'API vérifiée avec `hash_equals` | Différence temporelle < 5ms sur 10 itérations |
 | Débordement de `Content-Length` géré | 413 avec en-têtes corrects, aucune fuite de warning PHP |
 | En-têtes de sécurité sur chaque réponse | CSP / XCTO / XFO / Referrer-Policy / Permissions-Policy confirmés |
 | `Server:` réduit / `X-Powered-By:` supprimé | Les réponses Apache affichent uniquement `Server: Apache` et aucun `X-Powered-By` |
@@ -359,7 +359,7 @@ curl -si -H "Authorization: Bearer $NEXP" $TARGET/examples/protected | grep "det
 
 ---
 
-## Guides associés
+## Voir aussi
 
 - [Attaque sur les bornes de pagination et injection de limite](pagination-boundary-attack.md)
 - [Vérification de signature de webhook avec HMAC-SHA256](webhook-signature-verification.md)

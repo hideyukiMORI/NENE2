@@ -1,6 +1,6 @@
 # ハウツー: コレクション API（ユーザーがキュレーションするリスト）
 
-> **FT 参照**: FT299 (`NENE2-FT/collectionlog`) — ユーザーがキュレーションする記事コレクション: 公開/非公開の可視性（プライベートコレクションは非所有者に 404 を返す）、UNIQUE(collection_id, article_id) による重複排除、position による順序、所有者のみの書き込みアクセス、20 テスト / 34 アサーション PASS。
+> **FT リファレンス**: FT299 (`NENE2-FT/collectionlog`) — ユーザーがキュレーションする記事コレクション: 公開/非公開の可視性（プライベートコレクションは非所有者に 404 を返す）、UNIQUE(collection_id, article_id) による重複排除、position による順序、所有者のみの書き込みアクセス、20 テスト / 34 アサーション PASS。
 
 このガイドでは、ユーザーが名前付きリストを作成して記事を追加し、公開/非公開を制御できるコレクション API の構築方法を示します。
 
@@ -85,7 +85,7 @@ $isPublic = isset($body['is_public']) && $body['is_public'] === true;
 
 `is_public` は SQLite では INTEGER（0/1）として保存されます。読み込み時: `(bool) $collection['is_public']`。書き込み時: 厳密な `=== true` チェックにより、文字列 `"true"` で公開状態になるのを防ぎます。
 
-## レスポンス形状
+## レスポンス形式
 
 ```php
 private function formatCollection(array $collection, array $items): array

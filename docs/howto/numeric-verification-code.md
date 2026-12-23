@@ -8,11 +8,11 @@ related: [otp-authentication, pin-verification-lockout, one-time-secrets]
 
 # How to Build Numeric Verification Code
 
-> **Pattern proven by FT188 verifylog** — 6-digit SMS/email verification code with brute-force protection, constant-time comparison, and replay prevention. ATK-01 to 12 all Pass.
+> **Pattern proven by FT188 verifylog** — 6-digit SMS/email verification code with brute-force protection, constant-time comparison, and replay prevention. ATK-01 through ATK-12 all Pass.
 
 ---
 
-## What This Covers
+## Overview
 
 A contact verification flow (email or phone):
 
@@ -54,7 +54,7 @@ CREATE TABLE verifications (
 
 ---
 
-## API
+## Endpoints
 
 | Method | Path | Description |
 |---|---|---|
@@ -185,7 +185,7 @@ if (!ctype_digit($raw) || strlen($raw) !== 6) {
 
 ---
 
-## ATK-01 to 12 All Pass
+## ATK-01 through ATK-12 All Pass
 
 | ATK | Attack | Defense |
 |---|---|---|

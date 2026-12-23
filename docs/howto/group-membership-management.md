@@ -27,7 +27,7 @@ This guide walks through building a group system where users create groups, invi
 
 ---
 
-## Database schema — IMPORTANT: avoid `groups` as table name
+## Schema — IMPORTANT: avoid `groups` as table name
 
 `groups` is a **reserved word in MySQL** (since 8.0.2, used in window frame clauses). Use `user_groups` instead.
 

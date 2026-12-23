@@ -1,14 +1,14 @@
 # API-Schlüsselverwaltung
 
-> **FT-Referenz**: FT266 (`NENE2-FT/apikeylog`) — API-Schlüssel-Lebenszyklus: Generierung, SHA-256-Hash-Speicherung, Präfix-basierte Suche, Scope-Durchsetzung, Rotation
+> **FT-Referenz**: FT266 (`NENE2-FT/apikeylog`) — API-Schlüssel-Lebenszyklus: Generierung, SHA-256-Hash-Speicherung, präfixbasierte Suche, Scope-Durchsetzung, Rotation
 
-Diese Anleitung beschreibt die Implementierung der API-Schlüsselverwaltung in NENE2-Anwendungen: Schlüsselgenerierung, sichere Speicherung, Scope-basierte Autorisierung, Widerruf und Rotation.
+Diese Anleitung beschreibt die Implementierung der API-Schlüsselverwaltung in NENE2-Anwendungen: Schlüsselgenerierung, sichere Speicherung, scopebasierte Autorisierung, Widerruf und Rotation.
 
 ## Kerndesignprinzipien
 
 1. **Niemals rohe Schlüssel speichern** — nur SHA-256-Hashes in der Datenbank.
 2. **Den rohen Schlüssel einmal zurückgeben** — nur zum Erstellungszeitpunkt, nie wieder.
-3. **Präfix-basierte Suche, Hash-basierte Verifizierung** — das Präfix schränkt die DB-Abfrage ein; hash_equals() führt die eigentliche Authentifizierung durch.
+3. **Präfixbasierte Suche, hashbasierte Verifizierung** — das Präfix schränkt die DB-Abfrage ein; hash_equals() führt die eigentliche Authentifizierung durch.
 4. **Scope-Hierarchie** — admin ⊃ write ⊃ read; pro Endpunkt geprüft.
 5. **Sicher rotieren** — neuen Schlüssel erstellen, bevor der alte widerrufen wird, um Aussperrungen zu verhindern.
 
@@ -199,9 +199,9 @@ public function rotate(int $oldId, int $ownerId, string $now): ?ApiKeyCreateResu
 }
 ```
 
-Erst zu widerrufen und dann zu erstellen, ist gefährlich: Wenn CREATE nach REVOKE fehlschlägt, ist der Besitzer dauerhaft ausgesperrt. Bei der umgekehrten Reihenfolge (erst erstellen, dann widerrufen) existieren im schlimmsten Fall vorübergehend zwei aktive Schlüssel — das ist erkennbar und behebbar.
+Erst zu widerrufen und dann zu erstellen, ist gefährlich: Wenn CREATE nach REVOKE fehlschlägt, ist der Eigentümer dauerhaft ausgesperrt. Bei der umgekehrten Reihenfolge (erst erstellen, dann widerrufen) existieren im schlimmsten Fall vorübergehend zwei aktive Schlüssel — das ist erkennbar und behebbar.
 
-## Ablaufdatum
+## Ablaufzeit
 
 `expires_at` als ISO-Datetime-String speichern. In `isActive()` prüfen:
 
@@ -219,7 +219,7 @@ public function isExpired(string $now): bool
 
 Der Authentifizierungsablauf übergibt `$now` als Parameter, wodurch die Logik mit festen Zeitstempeln testbar wird.
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|
@@ -227,6 +227,6 @@ Der Authentifizierungsablauf übergibt `$now` als Parameter, wodurch die Logik m
 | `===` für Hash-Vergleich verwenden | Timing-Angriff verrät, wie viele führende Zeichen des Hashs übereinstimmen |
 | Typ-Präfix (`nk`) als DB-Suchindex verwenden | O(n)-Tabellenscan; Timing-Kanal |
 | `key_hash` in Listen-/Detail-Antworten zurückgeben | Setzt die Hashes unnötig einer Offline-Analyse aus |
-| Bei der Rotation den alten Schlüssel widerrufen, bevor der neue erstellt ist | Besitzer wird bei einem DB-Fehler ausgesperrt |
+| Bei der Rotation den alten Schlüssel widerrufen, bevor der neue erstellt ist | Eigentümer wird bei einem DB-Fehler ausgesperrt |
 | Verschiedene Fehler für "Schlüssel nicht gefunden" vs. "Schlüssel abgelaufen" zurückgeben | Orakel für die Existenz von Schlüsseln |
 | `X-Api-Key`-Header protokollieren | Schlüssel gelangt in Log-Speicher |

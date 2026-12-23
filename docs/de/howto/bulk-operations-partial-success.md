@@ -9,7 +9,7 @@ HTTP 207 Multi-Status wird zurückgegeben, wenn mindestens ein Element fehlschl�
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |----------|---------------|-----------------------------------------------|
@@ -261,4 +261,4 @@ Teilerfolg ist geeignet, wenn Elemente voneinander unabhängig sind. Wenn der Er
 
 - [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — mehrere Schreibvorgänge atomar nach dem Alles-oder-nichts-Prinzip
 - [`job-queue-with-retry.md`](job-queue-with-retry.md) — asynchrone Bulk-Verarbeitung via Job-Queue
-- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explizites DTO-Whitelisting für jedes Element
+- [`mass-assignment-defence.md`](mass-assignment-defence.md) — explizites DTO-Allowlisting für jedes Element

@@ -1,6 +1,6 @@
 # How-to : Isolation multi-tenant JWT
 
-> **Référence FT** : FT342 (`NENE2-FT/tenantlog`) — API de notes multi-tenant avec authentification Bearer JWT, tenant_id intégré dans les claims du token, limitation stricte des requêtes au tenant, IDOR inter-tenant bloqué avec 404, tenant_id jamais exposé dans les réponses, 13 tests / 30+ assertions PASS.
+> **Référence FT** : FT342 (`NENE2-FT/tenantlog`) — API de notes multi-tenant avec authentification Bearer JWT, tenant_id intégré dans les claims du token, limitation stricte des requêtes au tenant, IDOR cross-tenant bloqué avec 404, tenant_id jamais exposé dans les réponses, 13 tests / 30+ assertions PASS.
 
 Ce guide montre comment utiliser les tokens JWT pour transporter `tenant_id` comme claim, limiter toutes les requêtes au tenant authentifié et empêcher l'accès aux données d'un autre tenant.
 
@@ -38,14 +38,14 @@ POST /auth/login  →  token Bearer (JWT)
 Tous les autres endpoints → Authorization: Bearer <token>
 ```
 
-### Login
+### Connexion
 
 ```php
 POST /auth/login
 {"email": "alice@acme.com", "password": "password"}
 → 200  {"token": "eyJhbGci..."}
 
-// Mauvaises credentials ou email inconnu
+// Mauvais identifiants ou email inconnu
 → 401  {"type": ".../invalid-credentials", "detail": "Invalid email or password"}
 // Les deux échecs retournent le même message (prévention d'énumération d'utilisateurs)
 ```
@@ -68,7 +68,7 @@ Le claim `tenant_id` est la source qui fait autorité pour l'identité du tenant
 ```php
 $verifier = new LocalBearerTokenVerifier($secret);
 $claims   = $verifier->verify($token);
-// $claims['tenant_id'] est la portée de tenant de confiance
+// $claims['tenant_id'] est le scope de tenant de confiance
 ```
 
 Un token altéré (signature invalide) → 401.
@@ -130,7 +130,7 @@ Authorization: Bearer <bob_token>
 → 404  // PAS 403 — prévient l'énumération d'existence inter-tenant
 ```
 
-**Retourner 404, pas 403, pour l'accès inter-tenant.** Un 403 révèle que la ressource existe dans un autre tenant.
+**Retourner 404, pas 403, pour l'accès cross-tenant.** Un 403 révèle que la ressource existe dans un autre tenant.
 
 ### Supprimer une note
 
@@ -187,13 +187,13 @@ Le serveur rejette tout token dont la signature HMAC-SHA256 ne peut pas être v�
 
 ---
 
-## À ne pas faire
+## Ce qu'il ne faut PAS faire
 
 | Anti-pattern | Risque |
 |---|---|
 | Lire `tenant_id` dans le corps de la requête ou dans les paramètres de requête | L'attaquant définit `tenant_id=2` pour accéder aux données d'un autre tenant |
-| Retourner 403 pour l'accès inter-tenant | Confirme que la ressource existe dans un autre tenant — fuite d'information |
+| Retourner 403 pour l'accès cross-tenant | Confirme que la ressource existe dans un autre tenant — fuite d'information |
 | Inclure `tenant_id` dans les réponses de note | Expose la topologie interne des tenants ; inutile pour le client |
-| Omettre `AND tenant_id = ?` dans les requêtes | Fuite inter-tenant — un attaquant muni d'un token valide voit les données de tous les tenants |
+| Omettre `AND tenant_id = ?` dans les requêtes | Fuite cross-tenant — un attaquant muni d'un token valide voit les données de tous les tenants |
 | Stocker le secret JWT dans la config à côté des données | La compromission du secret permet de falsifier des tokens pour n'importe quel tenant |
 | Faire confiance au `tenant_id` fourni par l'en-tête `X-Tenant-Id` | L'en-tête peut être défini par n'importe quel client ; ne faire confiance qu'aux claims JWT vérifiés |

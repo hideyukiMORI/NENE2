@@ -162,7 +162,7 @@ GET /users/1/subscription  X-Actor-Id: 1
 ### ATK-05 — Subscribe with Invalid Plan Slug ✅ SAFE
 
 **Attack**: `{"plan": "'; DROP TABLE plans; --"}` or unknown slugs.
-**Result**: SAFE — Plan existence is checked via parameterised SELECT. SQL injection is prevented. Unknown slug → 404.
+**Result**: SAFE — Plan existence is checked via parameterized SELECT. SQL injection is prevented. Unknown slug → 404.
 
 ---
 

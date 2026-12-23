@@ -6,7 +6,7 @@
 
 本指南展示如何使用 NENE2 构建支持多个行项目的订单管理 API。
 
-## 功能
+## 功能特性
 
 - 创建含行项目的订单（SKU + 数量 + 单价）
 - 从行项目自动计算总金额
@@ -84,7 +84,7 @@ public function cancel(int $id, int $userId, bool $isAdmin): string
 }
 ```
 
-## IDOR 保护
+## IDOR 防护
 
 用户范围的端点在用户访问其他用户资源时返回 `404`（而非 `403`）：
 

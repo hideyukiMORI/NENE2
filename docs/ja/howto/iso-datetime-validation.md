@@ -1,6 +1,6 @@
 # ハウツー: タイムゾーン付き ISO 8601 日時のバリデーション
 
-ユーザーが制御する日時文字列を受け入れるには、慎重なバリデーションが必要です。このガイドでは最も重要な 2 つの落とし穴を解説します: **PHP が無効なタイムゾーンオフセットをサイレントに受け入れること**、および**異なるタイムゾーンオフセット間で文字列比較が正しく機能しないこと**です。
+ユーザーが制御する日時文字列を受け入れるには、慎重なバリデーションが必要です。このガイドでは最も重要な 2 つの落とし穴を解説します: **PHP が無効なタイムゾーンオフセットを黙って受け入れること**、および**異なるタイムゾーンオフセット間で文字列比較が正しく機能しないこと**です。
 
 ---
 
@@ -40,7 +40,7 @@ public static function isoDatetime(mixed $raw): ?string
     }
 
     // オフセット範囲のバリデーション: 有効な UTC オフセットは −14:00 … +14:00。
-    // PHP の DateTimeImmutable は +25:00 等の無効なオフセットをサイレントに受け入れる。
+    // PHP の DateTimeImmutable は +25:00 等の無効なオフセットを黙って受け入れる。
     $tzHours   = (int) $m[2];
     $tzMinutes = (int) $m[3];
     if ($tzHours > 14 || $tzMinutes > 59 || ($tzHours === 14 && $tzMinutes > 0)) {
@@ -48,7 +48,7 @@ public static function isoDatetime(mixed $raw): ?string
     }
 
     // DateTimeImmutable は入力タイムゾーンを保持する — サーバーのローカルタイムゾーンで
-    // サイレントに再フォーマットする strtotime + date() を避ける。
+    // 黙って再フォーマットする strtotime + date() を避ける。
     $dt = DateTimeImmutable::createFromFormat(DATE_ATOM, $raw);
     if ($dt === false) return null;
 

@@ -1,23 +1,23 @@
-# How-to: Zustandsautomat mit Audit-Protokoll
+# How-to: Zustandsautomat mit Audit-Log
 
-> **FT-Referenz**: FT237 (`NENE2-FT/statemachinelog`) — Zustandsautomat mit Audit-Protokoll
+> **FT-Referenz**: FT237 (`NENE2-FT/statemachinelog`) — Zustandsautomat mit Audit-Log
 > **VULN**: FT237 — Sicherheits- und Schwachstellenbewertung (V-01 bis V-10)
 
 Diese Anleitung demonstriert eine Zustandsautomaten-API, bei der jeder Übergang in einer unveränderlichen
-Audit-Protokoll-Tabelle aufgezeichnet wird. Der aktuelle Status steht im Auftrag selbst;
-die vollständige Historie befindet sich in einer separaten `order_transitions`-Tabelle.
+Audit-Log-Tabelle aufgezeichnet wird. Der aktuelle Status steht im Auftrag selbst;
+der vollständige Verlauf befindet sich in einer separaten `order_transitions`-Tabelle.
 `InvalidTransitionException` liefert strukturierte 409-Antworten mit `from`- und `to`-Kontext.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad                            | Beschreibung                                     |
 |---------|----------------------------------|-------------------------------------------------|
 | `POST`  | `/orders`                        | Auftrag erstellen (beginnt als `draft`)         |
 | `GET`   | `/orders/{id}`                   | Aktuellen Auftragsstatus abrufen                |
 | `POST`  | `/orders/{id}/transitions`       | Zustandsübergang anwenden                       |
-| `GET`   | `/orders/{id}/transitions`       | Vollständige Übergangshistorie auflisten         |
+| `GET`   | `/orders/{id}/transitions`       | Vollständigen Übergangsverlauf auflisten         |
 
 ---
 
@@ -103,11 +103,11 @@ Antwort:
 ```
 
 `from` und `to` ermöglichen es dem Aufrufer, genau zu verstehen, welcher Übergang abgelehnt wurde,
-ohne die `detail`-Zeichenkette parsen zu müssen.
+ohne den `detail`-String parsen zu müssen.
 
 ---
 
-## Übergangs-Audit-Protokoll: Zwei-Schreib-Muster
+## Übergangs-Audit-Log: Zwei-Schreib-Muster
 
 Jeder erfolgreiche Übergang aktualisiert den Auftragsstatus UND fügt einen Protokolldatensatz ein:
 
@@ -126,7 +126,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
         [$targetStatus->value, $now, $orderId],
     );
 
-    // An Audit-Protokoll anhängen
+    // An Audit-Log anhängen
     $this->executor->execute(
         'INSERT INTO order_transitions (order_id, from_status, to_status, transitioned_at) VALUES (?, ?, ?, ?)',
         [$orderId, $order->status->value, $targetStatus->value, $now],
@@ -143,7 +143,7 @@ public function transition(int $orderId, OrderStatus $targetStatus, string $now)
 
 ---
 
-## Schema: Auftragsstatus + Übergangshistorie
+## Schema: Auftragsstatus + Übergangsverlauf
 
 ```sql
 CREATE TABLE IF NOT EXISTS orders (
@@ -165,11 +165,11 @@ CREATE TABLE IF NOT EXISTS order_transitions (
 ```
 
 `order_transitions` ist bewusst als Append-only-Tabelle angelegt — es existiert kein UPDATE- oder DELETE-Endpunkt
-dafür. Die vollständige Übergangshistorie wird für Audit-Zwecke aufbewahrt.
+dafür. Der vollständige Übergangsverlauf wird für Audit-Zwecke aufbewahrt.
 
 ---
 
-## Antwort mit der Übergangshistorie
+## Antwort mit dem Übergangsverlauf
 
 ```json
 {
@@ -181,15 +181,15 @@ dafür. Die vollständige Übergangshistorie wird für Audit-Zwecke aufbewahrt.
 }
 ```
 
-Die Liste ist nach `id ASC` geordnet, sodass die Historie chronologisch ist.
+Die Liste ist nach `id ASC` geordnet, sodass der Verlauf chronologisch ist.
 
 ---
 
-## VULN — Sicherheitsbewertung (FT237)
+## Schwachstellenbewertung (FT237)
 
 ### V-01 — Kein Endpunkt erfordert Authentifizierung
 
-**Angriff**: Aufträge erstellen und Übergänge ohne Anmeldedaten anwenden.
+**Angriff**: Aufträge erstellen und Übergänge ohne Zugangsdaten anwenden.
 
 ```bash
 curl -s -X POST http://localhost:8200/orders/1/transitions \
@@ -206,7 +206,7 @@ curl -s -X POST http://localhost:8200/orders/1/transitions \
 
 ### V-02 — Ungültiger Status-Wert
 
-**Angriff**: Eine unbekannte Status-Zeichenkette senden.
+**Angriff**: Einen unbekannten Status-String senden.
 
 ```json
 {"status": "hacked"}
@@ -230,7 +230,7 @@ gültigen Status auflistet.
 ```
 
 **Beobachtet**: `canTransitionTo()` gibt `false` zurück → `InvalidTransitionException` →
-`409 Conflict` mit `from`/`to`-Kontext im Antwort-Body.
+`409 Conflict` mit `from`/`to`-Kontext im Response-Body.
 
 **Urteil**: **BLOCKED** — Zustandsautomat erzwingt alle Übergangsregeln auf Domänenebene.
 
@@ -238,7 +238,7 @@ gültigen Status auflistet.
 
 ### V-04 — Nicht numerische Auftrags-ID
 
-**Angriff**: Zeichenkette oder Float als `{id}` übergeben.
+**Angriff**: String oder Float als `{id}` übergeben.
 
 ```
 GET /orders/abc
@@ -248,25 +248,25 @@ GET /orders/1.5
 **Beobachtet**: `(int) 'abc'` = 0, `(int) '1.5'` = 1. Bei `abc` gibt `findById(0)` `null` zurück
 → `404 Not Found`. Bei `1.5` wird, wenn Auftrag 1 existiert, dieser zurückgegeben — stille Kürzung.
 
-**Urteil**: **PARTIALLY BLOCKED** — nicht numerische Zeichenketten führen zu 404. Floats werden
+**Urteil**: **PARTIALLY BLOCKED** — nicht numerische Strings führen zu 404. Floats werden
 still gekürzt. `ctype_digit()`-Schutz für strikte Validierung hinzufügen.
 
 ---
 
-### V-05 — Übergangshistorie ist nicht auf den Aufrufer beschränkt
+### V-05 — Übergangsverlauf ist nicht auf den Aufrufer beschränkt
 
-**Angriff**: Übergangshistorie eines anderen Benutzers lesen.
+**Angriff**: Übergangsverlauf eines anderen Benutzers lesen.
 
 ```
 GET /orders/1/transitions
 ```
 
-**Beobachtet**: `200 OK` — vollständige Historie wird ohne Eigentümer- oder Authentifizierungsprüfung
-zurückgegeben. Die Historie verrät, wann der Auftrag eingereicht, genehmigt oder storniert wurde (über Zeitstempel,
+**Beobachtet**: `200 OK` — vollständiger Verlauf wird ohne Eigentümer- oder Authentifizierungsprüfung
+zurückgegeben. Der Verlauf verrät, wann der Auftrag eingereicht, genehmigt oder storniert wurde (über Zeitstempel,
 obwohl kein Akteur aufgezeichnet wird).
 
 **Urteil**: **EXPOSED** — kein Eigentümermodell. Ein `created_by`-Feld zu Aufträgen hinzufügen und
-den Lesezugriff auf die Historie auf den Eigentümer oder autorisierte Prüfer beschränken.
+den Lesezugriff auf den Verlauf auf den Eigentümer oder autorisierte Prüfer beschränken.
 
 ---
 
@@ -315,11 +315,11 @@ POST /orders/1/transitions {"status":"rejected"}  // gleichzeitige Anfrage B
 **Beobachtet**: Beide Anfragen rufen den Auftrag ab (Status = `submitted`), bevor eines der UPDATEs
 läuft. Beide sehen `canTransitionTo()` = true. Beide führen das UPDATE aus — das zweite UPDATE überschreibt das
 erste. Ein Übergangsprotokolldatensatz pro Anfrage wird eingefügt, aber der Auftrag endet in dem
-Status, dessen UPDATE zuletzt ausgeführt wurde. Die Historie zeigt beide Übergänge, was inkonsistent ist
-(z.B. `submitted → approved`, dann `submitted → rejected`).
+Status, dessen UPDATE zuletzt ausgeführt wurde. Der Verlauf zeigt beide Übergänge, was inkonsistent ist
+(z. B. `submitted → approved`, dann `submitted → rejected`).
 
 **Urteil**: **EXPOSED** — die Sequenz `findById` + `canTransitionTo` + `UPDATE` + `INSERT` in
-eine einzelne Transaktion einschließen, um Race Conditions zu verhindern.
+eine einzelne Transaktion einschließen, um Race-Conditions zu verhindern.
 
 ---
 
@@ -334,7 +334,7 @@ eine einzelne Transaktion einschließen, um Race Conditions zu verhindern.
 **Beobachtet**: `trim($body['title'])` liefert `""` → `title === ''`-Prüfung greift →
 `422 Unprocessable Entity`.
 
-**Urteil**: **BLOCKED** — `trim()` vor der Prüfung auf eine leere Zeichenkette fängt Eingaben ab, die nur aus Leerzeichen bestehen.
+**Urteil**: **BLOCKED** — `trim()` vor der Prüfung auf einen leeren String fängt Eingaben ab, die nur aus Leerzeichen bestehen.
 
 ---
 
@@ -366,10 +366,10 @@ if (mb_strlen($title) > 500) {
 | V-02 | Ungültiger Status-Wert | BLOCKED |
 | V-03 | Unerlaubter Übergang von terminalem Zustand | BLOCKED |
 | V-04 | Nicht numerische Auftrags-ID | PARTIALLY BLOCKED |
-| V-05 | Übergangshistorie nicht auf Aufrufer beschränkt | EXPOSED |
+| V-05 | Übergangsverlauf nicht auf Aufrufer beschränkt | EXPOSED |
 | V-06 | SQL-Injection via Status-Body | BLOCKED |
 | V-07 | Selbst-Übergang (gleicher Status) | BLOCKED |
-| V-08 | Race Condition bei gleichzeitigen Übergängen | EXPOSED |
+| V-08 | Race-Condition bei gleichzeitigen Übergängen | EXPOSED |
 | V-09 | Nur-Leerzeichen-Titel | BLOCKED |
 | V-10 | Unbegrenzte Titellänge | EXPOSED |
 
@@ -384,6 +384,6 @@ if (mb_strlen($title) > 500) {
 ## Verwandte Anleitungen
 
 - [`approval-workflow.md`](approval-workflow.md) — Enum-basierter Zustandsautomat mit separaten Aktions-Endpunkten
-- [`audit-trail.md`](audit-trail.md) — Muster für Append-only-Audit-Protokolle
+- [`audit-trail.md`](audit-trail.md) — Muster für Append-only-Audit-Logs
 - [`transactions.md`](transactions.md) — Sequenzen aus mehreren Schreibvorgängen in einer Transaktion kapseln
 - [`enforce-resource-ownership.md`](enforce-resource-ownership.md) — IDOR-Prävention

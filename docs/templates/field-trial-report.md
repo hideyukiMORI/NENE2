@@ -1,4 +1,4 @@
-# Field trial report
+# Field Trial report
 
 Copy this skeleton into a sandbox or client project when you record a trial. Keep it short. Do **not** include secrets, raw API keys, private customer data, production URLs, or confidential prompt text.
 

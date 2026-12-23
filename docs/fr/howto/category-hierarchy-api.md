@@ -300,7 +300,7 @@ DELETE FROM categories WHERE id = ?
 
 ### ATK-08 — Énumération d'ID via GET /categories/{id} 🚫 BLOCKED
 
-**Attaque** : L'attaquant parcourt les IDs entiers pour énumérer toutes les catégories, y compris celles qu'il ne devrait pas voir.
+**Attaque** : L'attaquant parcourt les ID entiers pour énumérer toutes les catégories, y compris celles qu'il ne devrait pas voir.
 **Résultat** : BLOCKED — Si les catégories sont propres à un utilisateur ou à un tenant, les vérifications d'autorisation (claim JWT de tenant / propriété) protègent chaque requête GET individuelle. L'exemple treelog présente un accès public en lecture comme point de départ ; la restriction de portée relève de la couche d'autorisation.
 
 ---
@@ -315,7 +315,7 @@ DELETE FROM categories WHERE id = ?
 ### ATK-10 — Épuisement de la mémoire par un champ name trop long ✅ SAFE
 
 **Attaque** : L'attaquant envoie une valeur `name` de 10 Mo dans le payload de création.
-**Résultat** : SAFE — Le middleware de limite de taille de requête (1 Mo par défaut) rejette les corps surdimensionnés avant qu'ils n'atteignent le gestionnaire. La validation de la longueur de `name` au niveau applicatif (ex. `max: 255`) constitue une seconde protection.
+**Résultat** : SAFE — Le middleware de limite de taille de requête (1 Mo par défaut) rejette les corps surdimensionnés avant qu'ils n'atteignent le handler. La validation de la longueur de `name` au niveau applicatif (ex. `max: 255`) constitue une seconde protection.
 
 ---
 
@@ -361,6 +361,6 @@ DELETE FROM categories WHERE id = ?
 | Calculer la profondeur en comptant les ancêtres à chaque requête | O(depth) requêtes supplémentaires par catégorie ; utiliser la colonne `depth` stockée |
 | Autoriser la mise à jour de parent_id (changement de parent) sans recalculer les profondeurs du sous-arbre | Les valeurs `depth` stockées pour tout le sous-arbre deviennent obsolètes/incorrectes |
 | Pas de `ON DELETE RESTRICT` sur la FK parent | Un bug applicatif rend silencieusement orphelines les lignes enfants |
-| Retourner 200 avec une liste vide pour les ancêtres/descendants d'une catégorie inexistante | Les appelants ne peuvent pas distinguer "pas d'ancêtres" de "catégorie introuvable" |
+| Retourner 200 avec une liste vide pour les ancêtres/descendants d'une catégorie inexistante | Les appelants ne peuvent pas distinguer « pas d'ancêtres » de « catégorie introuvable » |
 | Accepter une valeur `depth` fournie par le client | L'attaquant définit `depth=0` sur un enfant profond, brisant les invariants de l'arbre |
 | Pas de limite de récursion CTE ni de plafond MAX_DEPTH à l'insertion | Les chaînes profondes ralentissent chaque requête CTE récursive |

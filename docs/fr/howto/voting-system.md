@@ -11,7 +11,7 @@ Un système de vote comprend :
 - **Score** : votes positifs − votes négatifs, retourné avec chaque réponse de vote
 - **Vote actuel** : récupérer le vote actuel d'un utilisateur pour un élément (pour la mise en évidence dans l'UI)
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE votes (
@@ -138,7 +138,7 @@ Retourne `null` quand l'utilisateur n'a pas voté (ou a annulé son vote en vota
 | Utilisateur/élément inconnu | Retourne 404 |
 | Sécurité de la bascule | Vérifie le vote actuel avant DELETE/UPDATE |
 
-## Résumé des routes
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|

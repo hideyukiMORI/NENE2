@@ -1,15 +1,15 @@
-# Anleitung: Transaktions-Scope-Muster
+# How-to: Transaktions-Scope-Muster
 
 > **FT-Referenz**: FT253 (`NENE2-FT/txlog`) — Datenbanktransaktionsgrenzen: atomare Bestellung mit Bestandsabzug
 
 Diese Anleitung demonstriert das korrekte Muster für `DatabaseTransactionManagerInterface::transactional()`
-in NENE2. Repositories müssen **innerhalb** des Callbacks mit dem transaktionsbezogenen Executor
-instanziiert werden — vorab injizierte Repositories operieren auf einer anderen Verbindung
+in NENE2. Repositorys müssen **innerhalb** des Callbacks mit dem transaktionsbezogenen Executor
+instanziiert werden — vorab injizierte Repositorys operieren auf einer anderen Verbindung
 und ihre Schreibvorgänge werden **nicht** rückgängig gemacht, wenn die Transaktion fehlschlägt.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad      | Beschreibung                                            |
 |---------|-----------|---------------------------------------------------------|
@@ -78,20 +78,20 @@ final class OrderService
 }
 ```
 
-**✅ Korrekt: Repositories innerhalb des Callbacks erstellt**
+**✅ Korrekt: Repositorys innerhalb des Callbacks erstellt**
 
 ```php
 final class OrderService
 {
     public function __construct(
         private readonly DatabaseTransactionManagerInterface $tx,
-        // Nur den Transaction Manager injizieren, nicht die Repositories.
+        // Nur den Transaction Manager injizieren, nicht die Repositorys.
     ) {}
 
     public function placeOrder(array $items): int
     {
         return $this->tx->transactional(function ($executor) use ($items): int {
-            // Repositories werden mit dem transaktionsbezogenen Executor instanziiert.
+            // Repositorys werden mit dem transaktionsbezogenen Executor instanziiert.
             // Alle Lese- und Schreibvorgänge gehen durch dieselbe Verbindung, in derselben Transaktion.
             $inventory = new InventoryRepository($executor);
             $orders    = new OrderRepository($executor);
@@ -108,7 +108,7 @@ final class OrderService
 ```
 
 Der transaktionsbezogene `$executor`, der von `transactional()` übergeben wird, ist an die
-PDO-Verbindung der Transaktion gebunden. Das Erstellen von Repositories innerhalb des Callbacks
+PDO-Verbindung der Transaktion gebunden. Das Erstellen von Repositorys innerhalb des Callbacks
 mit diesem Executor stellt sicher, dass alle ihre Schreibvorgänge an derselben atomaren Transaktion teilnehmen.
 
 ---
@@ -140,7 +140,7 @@ UPDATE inventory SET stock = stock - ? WHERE product_id = ? AND stock >= ?
 ```
 
 SQLite unterstützt kein `SELECT FOR UPDATE`, daher fängt die `CHECK(stock >= 0)`-Bedingung
-Race Conditions auf DB-Ebene ab — das zweite Update würde eine Constraint-Verletzung werfen,
+Race-Conditions auf DB-Ebene ab — das zweite Update würde eine Constraint-Verletzung werfen,
 die als Exception weitergereicht wird und einen Rollback auslöst.
 
 ---
@@ -222,8 +222,8 @@ JSON-Integer-Werte in PHP-`int`, daher funktioniert `is_int()` korrekt für JSON
 
 | Tun | Nicht tun |
 |-----|-----------|
-| Repositories innerhalb des Callbacks erstellen | Repositories bei der Klasseninitialisierung injizieren |
-| `$executor` aus dem Callback an neue Repositories weitergeben | Den im Konstruktor injizierten `$this->executor` verwenden |
+| Repositorys innerhalb des Callbacks erstellen | Repositorys bei der Klasseninitialisierung injizieren |
+| `$executor` aus dem Callback an neue Repositorys weitergeben | Den im Konstruktor injizierten `$this->executor` verwenden |
 | Exceptions propagieren lassen, um Rollback auszulösen | Exceptions innerhalb des Callbacks stillschweigend abfangen |
 | Einen Wert aus dem Callback zurückgeben | `void` zurückgeben, wenn die eingefügte ID benötigt wird |
 

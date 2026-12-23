@@ -28,7 +28,7 @@ $app = (new RuntimeApplicationFactory($psr17, $psr17, authMiddleware: $authMiddl
 
 ---
 
-## Token ausstellen
+## Tokens ausstellen
 
 `LocalBearerTokenVerifier` implementiert sowohl `TokenIssuerInterface` als auch `TokenVerifierInterface` — eine Instanz übernimmt beides.
 
@@ -75,7 +75,7 @@ Ebenfalls verfügbar: `$request->getAttribute('nene2.auth.credential_type')` gib
 
 ## Pfadschutzmodi
 
-`BearerTokenMiddleware` unterstützt drei Modi sowie einen Standard, der alles schützt — die erste nicht-leere Konfiguration gewinnt:
+`BearerTokenMiddleware` unterstützt drei Modi sowie einen Standard, der alles schützt — die erste nicht leere Konfiguration gewinnt:
 
 | Konfiguration | Verhalten | Wann verwenden |
 |---|---|---|
@@ -143,7 +143,7 @@ Ein starkes zufälliges Secret in allen Umgebungen verwenden. Für die Produktio
 
 ## Token-Widerruf
 
-JWT ist zustandslos — es gibt keinen eingebauten Widerruf. Token bleiben bis `exp` gültig. Wenn sofortiger Widerruf benötigt wird (z.B. Logout, Passwortänderung):
+JWT ist zustandslos — es gibt keinen eingebauten Widerruf. Token bleiben bis `exp` gültig. Wenn sofortiger Widerruf benötigt wird (z. B. Logout, Passwortänderung):
 
 - Eine Token-Blockliste in Redis mit TTL entsprechend `exp` speichern
 - Oder kurzlebige Token (15 Minuten) mit Refresh-Token verwenden
@@ -197,15 +197,15 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 
 ---
 
-## VULN — Schwachstellenanalyse (FT261)
+## Schwachstellenbewertung (FT261)
 
 ### V-01 — Kein Brute-Force-Schutz bei Login
 
 **Risiko**: `POST /auth/login` hat kein Rate-Limiting.
 
-**Auswirkung**: Ein Angreifer kann unbegrenzt viele Anmeldeversuche unternehmen. Argon2id ist absichtlich langsam (~100ms), aber ohne Rate-Limiting können verteilte Anfragen trotzdem Tausende von Passwörtern ausprobieren.
+**Auswirkung**: Ein Angreifer kann unbegrenzt viele Login-Versuche unternehmen. Argon2id ist absichtlich langsam (~100 ms), aber ohne Rate-Limiting können verteilte Anfragen trotzdem Tausende von Passwörtern ausprobieren.
 
-**Urteil**: **EXPOSED** — `ThrottleMiddleware` für `POST /auth/login` hinzufügen (z.B. 5 Req/Min/IP). 429 mit `Retry-After` zurückgeben.
+**Urteil**: **EXPOSED** — `ThrottleMiddleware` für `POST /auth/login` hinzufügen (z. B. 5 Req/Min/IP). 429 mit `Retry-After` zurückgeben.
 
 ---
 
@@ -224,9 +224,9 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-03 — Kein Token-Widerruf
 
-**Risiko**: Ausgestellte JWTs bleiben bis `exp` gültig. Gestohlene Token oder Token von gelöschten Benutzern werden bis zu 1 Stunde lang akzeptiert.
+**Risiko**: Ausgestellte JWTs bleiben bis `exp` gültig. Gestohlene Tokens oder Tokens von gelöschten Benutzern werden bis zu 1 Stunde lang akzeptiert.
 
-**Urteil**: **EXPOSED** — eine Token-Blockliste implementieren (z.B. `revoked_tokens(jti TEXT PK, revoked_at TEXT)`) oder kurzlebige Token (15 Min) mit Refresh-Token verwenden.
+**Urteil**: **EXPOSED** — eine Token-Blockliste implementieren (z. B. `revoked_tokens(jti TEXT PK, revoked_at TEXT)`) oder kurzlebige Tokens (15 Min) mit Refresh-Token verwenden.
 
 ---
 
@@ -266,7 +266,7 @@ if (strlen($jwtSecret) < 32) {
 
 **Angriff**: `{"email": "' OR '1'='1", "password": "x"}`
 
-**Beobachtet**: `WHERE email = ?` ist eine parametrisierte Abfrage. Die Injection wird als Literalstring behandelt. Kein Benutzer wird gefunden; 401 wird zurückgegeben.
+**Beobachtet**: `WHERE email = ?` ist eine parametrisierte Abfrage. Die Injection wird als Literal-String behandelt. Kein Benutzer wird gefunden; 401 wird zurückgegeben.
 
 **Urteil**: **BLOCKED** — parametrisierte Abfragen verhindern SQL-Injection.
 
@@ -274,7 +274,7 @@ if (strlen($jwtSecret) < 32) {
 
 ### V-09 — Keine E-Mail-Format-Validierung
 
-**Risiko**: Beliebige nicht-leere Strings werden als E-Mail akzeptiert (z.B. `"not-an-email"`).
+**Risiko**: Beliebige nicht leere Strings werden als E-Mail akzeptiert (z. B. `"not-an-email"`).
 
 **Auswirkung**: Verschwendete Argon2id-Berechnung; ungültige Benutzer in der DB; defekte Passwort-Reset-Flows.
 

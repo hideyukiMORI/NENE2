@@ -1,7 +1,7 @@
 # ハウツー: クーポン / 割引コード利用 API
 
 このガイドでは、NENE2 を使って、使用制限と有効期限を持つクーポン利用システムを構築する方法を示します。
-**couponlog** フィールドトライアル（FT218）で実証されたパターンです。
+**couponlog** Field Trial（FT218）で実証されたパターンです。
 
 ## 機能
 
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS redemptions (
 | メソッド | パス | 認証 | 説明 |
 |--------|------|------|------|
 | `POST` | `/coupons` | 管理者 | クーポンを作成する |
-| `GET` | `/coupons/{code}` | パブリック | クーポン情報を取得する |
+| `GET` | `/coupons/{code}` | 公開 | クーポン情報を取得する |
 | `POST` | `/coupons/{code}/redeem` | ユーザー | クーポンを利用する |
 | `GET` | `/coupons/{code}/redemptions` | 管理者 | 利用履歴を一覧表示する |
 

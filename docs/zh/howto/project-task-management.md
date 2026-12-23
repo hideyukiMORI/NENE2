@@ -6,9 +6,9 @@
 
 ---
 
-## 路由
+## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |----------|---------------------------------------|------------------------------------------------------|
 | `GET`    | `/projects`                           | 列出项目（分页） |
 | `POST`   | `/projects`                           | 创建项目 |
@@ -66,7 +66,7 @@ private function listTasks(ServerRequestInterface $request): ResponseInterface
 }
 ```
 
-已注册的异常处理器会将 `ProjectNotFoundException` 映射为 `404 Not Found`。这意味着当项目 99 不存在时，`/projects/99/tasks` 返回 `404`——与任务不存在时的状态相同。调用方无法从状态码区分"项目不存在"和"任务不存在"，需读取 Problem Details 的 `detail` 字段。
+已注册的异常处理器会将 `ProjectNotFoundException` 映射为 `404 Not Found`。这意味着当项目 99 不存在时，`/projects/99/tasks` 返回 `404`——与任务不存在时的状态相同。调用者无法从状态码区分“项目不存在”和“任务不存在”，需读取 Problem Details 的 `detail` 字段。
 
 任务仓储层也在 SQL 层强制执行项目作用域：
 
@@ -92,7 +92,7 @@ public function findByProjectAndId(int $projectId, int $taskId): Task
 
 `PATCH /projects/{projectId}/tasks/{taskId}` 接受 `title`、`status` 和 `priority` 的任意子集。请求体中不包含的字段将被保留。
 
-`isset()` 无法区分"键不存在"和"键存在但值为 null"。对于 PATCH 语义，`array_key_exists()` 是正确的工具：
+`isset()` 无法区分“键不存在”和“键存在但值为 null”。对于 PATCH 语义，`array_key_exists()` 是正确的工具：
 
 ```php
 $title    = null;
@@ -125,7 +125,7 @@ if (array_key_exists('priority', $body)) {
 }
 ```
 
-当键不存在时，`$title`、`$status` 和 `$priority` 保持为 `null`。仓储层将 `null` 解释为"不修改"：
+当键不存在时，`$title`、`$status` 和 `$priority` 保持为 `null`。仓储层将 `null` 解释为“不修改”：
 
 ```php
 public function update(int $projectId, int $taskId, ?string $title, ?string $status, ?int $priority, string $now): Task
@@ -177,7 +177,7 @@ if (!is_string($body['status']) || !in_array($body['status'], $validStatuses, tr
 }
 ```
 
-`in_array(..., true)` 的严格比较可确保该值是字符串，且等于某个允许的状态。DB `CHECK` 约束提供第二层防御，但应用层检查会返回结构化的 `422` 并附上有意义的错误信息，而非原始 DB 错误。
+`in_array(..., true)` 的严格比较可确保该值是字符串，且等于某个允许的状态。DB `CHECK` 约束提供第二层防御，但应用层检查会返回结构化的 `422` 并附上有意义的错误消息，而非原始 DB 错误。
 
 ---
 
@@ -271,9 +271,9 @@ public function delete(int $projectId, int $taskId): void
 
 ---
 
-## 相关指南
+## 相关操作指南
 
-- [`note-management-ownership.md`](note-management-ownership.md) — 通过 `WHERE id = ? AND owner_id = ?` 防止 IDOR
-- [`contact-management.md`](contact-management.md) — 多对多关联、搜索过滤
-- [`document-versioning.md`](document-versioning.md) — 带 `is_current` 标志的仅追加版本控制
-- [`scheduled-reminders.md`](scheduled-reminders.md) — `V::userId()` 请求头校验模式
+- [`note-management-ownership.md`](note-management-ownership.md)——通过 `WHERE id = ? AND owner_id = ?` 防止 IDOR
+- [`contact-management.md`](contact-management.md)——多对多关联、搜索过滤
+- [`document-versioning.md`](document-versioning.md)——带 `is_current` 标志的仅追加版本控制
+- [`scheduled-reminders.md`](scheduled-reminders.md)——`V::userId()` 请求头校验模式

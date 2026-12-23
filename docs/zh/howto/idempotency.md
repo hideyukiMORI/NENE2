@@ -89,7 +89,7 @@ public function create(string $key, string $item, int $quantity, float $totalPri
 }
 ```
 
-## 关键设计决策
+## 设计决策
 
 ### 重放返回 200 而非 201
 
@@ -136,89 +136,89 @@ PSR-7 请求头名称不区分大小写。`getHeaderLine('Idempotency-Key')`、`
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — 省略 Idempotency-Key 以绕过重复检查 🚫 BLOCKED
 
 **攻击**：发送不含 `Idempotency-Key` 请求头的 `POST /orders`。
-**结果**：BLOCKED — `trim($request->getHeaderLine('Idempotency-Key')) === ''` → 422 并返回 `missing-idempotency-key` Problem Details。不创建任何订单。
+**结果**：BLOCKED——`trim($request->getHeaderLine('Idempotency-Key')) === ''` → 422 并返回 `missing-idempotency-key` Problem Details。不创建任何订单。
 
 ---
 
 ### ATK-02 — 发送空的 Idempotency-Key 🚫 BLOCKED
 
 **攻击**：发送 `Idempotency-Key: `（仅含空白字符）。
-**结果**：BLOCKED — `trim()` 将仅含空白字符的字符串转为 `''` → 与 ATK-01 相同的 422。
+**结果**：BLOCKED——`trim()` 将仅含空白字符的字符串转为 `''` → 与 ATK-01 相同的 422。
 
 ---
 
 ### ATK-03 — 用修改后的请求体重放以更改订单内容 🚫 BLOCKED
 
 **攻击**：用幂等键 `uuid-abc` 和 `{quantity: 1}` 发送 `POST /orders`。重放时使用相同幂等键但 `{quantity: 99}`。
-**结果**：BLOCKED — 服务端通过 `idempotency_key` 找到已有记录，并在读取请求体之前就立即返回。新请求体从未被处理。
+**结果**：BLOCKED——服务端通过 `idempotency_key` 找到已有记录，并在读取请求体之前就立即返回。新请求体从未被处理。
 
 ---
 
 ### ATK-04 — 用不同幂等键创建两个订单 ✅ SAFE（预期行为）
 
 **攻击**：使用两个不同的 `Idempotency-Key` 值合法地创建两个订单。
-**结果**：SAFE（符合设计）— 不同幂等键是不同的请求。两个订单都被创建。这是预期行为：幂等性以幂等键为单位，而非以请求体为单位。
+**结果**：SAFE（设计如此）——不同幂等键是不同的请求。两个订单都被创建。这是预期行为：幂等性以幂等键为单位，而非以请求体为单位。
 
 ---
 
 ### ATK-05 — 竞态条件：两个并发请求使用相同幂等键 🚫 BLOCKED
 
 **攻击**：在任一请求完成前并发发送两个相同请求。
-**结果**：BLOCKED — 两个请求都通过了 `findByIdempotencyKey` 检查（尚无已有记录），但只有一个 INSERT 成功。失败方捕获 `DatabaseConstraintException`，获取成功方的记录并以 200 返回。UNIQUE 约束是竞态防护。
+**结果**：BLOCKED——两个请求都通过了 `findByIdempotencyKey` 检查（尚无已有记录），但只有一个 INSERT 成功。失败方捕获 `DatabaseConstraintException`，获取成功方的记录并以 200 返回。UNIQUE 约束是竞态防护。
 
 ---
 
 ### ATK-06 — 负数数量注入 🚫 BLOCKED
 
 **攻击**：发送 `{item: "widget", quantity: -1, price: 9.99}` 并携带有效幂等键。
-**结果**：BLOCKED — `if ($quantity <= 0)` → 422 校验错误。不创建任何订单。
+**结果**：BLOCKED——`if ($quantity <= 0)` → 422 校验错误。不创建任何订单。
 
 ---
 
 ### ATK-07 — 零数量注入 🚫 BLOCKED
 
 **攻击**：发送 `{item: "widget", quantity: 0, price: 9.99}`。
-**结果**：BLOCKED — 相同的 `quantity <= 0` 防护 → 422。
+**结果**：BLOCKED——相同的 `quantity <= 0` 防护 → 422。
 
 ---
 
 ### ATK-08 — 缺少必填请求体字段 🚫 BLOCKED
 
 **攻击**：发送不含 `item` 字段的 `{quantity: 1}`。
-**结果**：BLOCKED — `if ($item === '')` → 422 校验错误。
+**结果**：BLOCKED——`if ($item === '')` → 422 校验错误。
 
 ---
 
 ### ATK-09 — 通过跨域浏览器请求的 CSRF 🚫 BLOCKED（设计）
 
 **攻击**：恶意网站从浏览器发起跨域 `POST /orders` 请求。
-**结果**：BLOCKED（符合设计）— JSON API 要求 `Content-Type: application/json`。在不触发预检请求的情况下，浏览器 CSRF 攻击只能通过 `<form>` 发送表单编码或纯文本请求体。JSON 请求体会触发 CORS 预检请求；服务端的 CORS 策略决定是否允许跨域写入。此外，要求自定义的 `Idempotency-Key` 请求头还提供了一层额外保护，因为带有自定义请求头的跨域请求同样会触发预检请求。
+**结果**：BLOCKED（设计如此）——JSON API 要求 `Content-Type: application/json`。在不触发预检请求的情况下，浏览器 CSRF 攻击只能通过 `<form>` 发送表单编码或纯文本请求体。JSON 请求体会触发 CORS 预检请求；服务端的 CORS 策略决定是否允许跨域写入。此外，要求自定义的 `Idempotency-Key` 请求头还提供了一层额外保护，因为带有自定义请求头的跨域请求同样会触发预检请求。
 
 ---
 
 ### ATK-10 — 负数价格注入 🚫 BLOCKED
 
 **攻击**：发送 `{item: "widget", quantity: 1, price: -100.0}`。
-**结果**：BLOCKED — `if ($price < 0)` → 422 校验错误。
+**结果**：BLOCKED——`if ($price < 0)` → 422 校验错误。
 
 ---
 
 ### ATK-11 — 浮点数/字符串数量强制转换 🚫 BLOCKED
 
 **攻击**：发送 `{quantity: "1"}` 或 `{quantity: 1.5}`（字符串或浮点数）。
-**结果**：BLOCKED — `is_int($body['quantity'])` 拒绝字符串和浮点数；`1.5` 是浮点数 → 422。
+**结果**：BLOCKED——`is_int($body['quantity'])` 拒绝字符串和浮点数；`1.5` 是浮点数 → 422。
 
 ---
 
 ### ATK-12 — 通过 Idempotency-Key 的 SQL 注入 🚫 BLOCKED
 
 **攻击**：发送 `Idempotency-Key: '; DROP TABLE orders; --`。
-**结果**：BLOCKED — 幂等键仅用于参数化查询（`WHERE idempotency_key = ?`）。通过请求头值进行 SQL 注入不可行。
+**结果**：BLOCKED——幂等键仅用于参数化查询（`WHERE idempotency_key = ?`）。通过请求头值进行 SQL 注入不可行。
 
 ---
 

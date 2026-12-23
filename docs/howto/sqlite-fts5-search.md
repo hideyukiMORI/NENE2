@@ -16,7 +16,7 @@ Searches use `MATCH`, and results are ranked by relevance via `fts.rank`.
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path             | Description                          |
 |--------|------------------|--------------------------------------|

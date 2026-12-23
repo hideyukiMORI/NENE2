@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |------|------|------|
@@ -217,8 +217,8 @@ $strictLimiter = new SqliteRateLimiter($executor, limit: 5,   windowSeconds: 60)
 
 ## 相关操作指南
 
-- [`rate-limiting.md`](rate-limiting.md) — 用于按路由限流的 `ThrottleMiddleware`
-- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md) — 使用子桶的滑动窗口（ratelog FT200）
-- [`add-rate-limiting.md`](add-rate-limiting.md) — 为现有路由添加限流
-- [`quota-management.md`](quota-management.md) — 更长时间范围的配额（每日、每月）
-- [`api-usage-metering.md`](api-usage-metering.md) — 带配额检查的按用户使用量追踪
+- [`rate-limiting.md`](rate-limiting.md)——用于按路由限流的 `ThrottleMiddleware`
+- [`sliding-window-rate-limiter.md`](sliding-window-rate-limiter.md)——使用子桶的滑动窗口（ratelog FT200）
+- [`add-rate-limiting.md`](add-rate-limiting.md)——为现有路由添加限流
+- [`quota-management.md`](quota-management.md)——更长时间范围的配额（每日、每月）
+- [`api-usage-metering.md`](api-usage-metering.md)——带配额检查的按用户使用量追踪

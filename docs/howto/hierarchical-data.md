@@ -17,7 +17,7 @@ Store a tree of categories (or any hierarchy) in a single SQL table using a
 
 ---
 
-## When to Use This Pattern
+## When to Use
 
 | Use this when… | Consider alternatives when… |
 |---|---|
@@ -27,7 +27,7 @@ Store a tree of categories (or any hierarchy) in a single SQL table using a
 
 ---
 
-## Schema Design
+## Schema
 
 ```sql
 CREATE TABLE categories (
@@ -195,7 +195,7 @@ infrequent. Use a closure table when ancestor queries must be index-only.
 
 ---
 
-## See Also
+## Related howtos
 
 - [Add a database-backed endpoint](./add-database-endpoint.md)
 - [Add pagination](./add-pagination.md)

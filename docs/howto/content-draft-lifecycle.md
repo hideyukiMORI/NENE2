@@ -27,7 +27,7 @@ This guide walks through building an article management system with a draft/publ
 
 ---
 
-## Database schema
+## Schema
 
 ```sql
 CREATE TABLE articles (

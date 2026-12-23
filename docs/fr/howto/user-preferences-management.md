@@ -19,7 +19,7 @@ Permet de stocker, mettre à jour et réinitialiser des valeurs de configuration
 | `PUT` | `/users/{id}/preferences/{key}` | Mettre à jour une valeur de préférence (upsert) |
 | `DELETE` | `/users/{id}/preferences/{key}` | Réinitialiser une préférence (retour à la valeur par défaut) |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE user_preferences (
@@ -87,7 +87,7 @@ enum PreferenceKey: string
 
 Retourne toutes les clés (valeur stockée pour celles définies, valeur par défaut pour les autres).
 
-## Pattern Upsert
+## Pattern upsert
 
 ```php
 public function upsertPreference(int $userId, string $key, string $value, string $now): void

@@ -1,16 +1,16 @@
 ---
-title: "How-to: Subscription / Plan Management API (VULN-A~L)"
+title: "How-to: Subscription / Plan Management API (VULN-A through VULN-L)"
 category: product
 tags: [subscription, plan, idor, security-assessment]
 difficulty: advanced
 related: [subscription-plan-management]
 ---
 
-# How-to: Subscription / Plan Management API (VULN-A~L)
+# How-to: Subscription / Plan Management API (VULN-A through VULN-L)
 
 This guide demonstrates a subscription management API where users subscribe to plans, with duplicate prevention, cancellation, and IDOR protection.
 
-## Pattern Overview
+## Overview
 
 - Seed plans are inserted when the schema is created (`free`, `starter`, `pro`, `annual`).
 - Users subscribe via `POST /subscriptions` with a `plan_id`.
@@ -104,7 +104,7 @@ FROM subscriptions s JOIN plans p ON p.id = s.plan_id
 WHERE s.id = :id
 ```
 
-## Routes
+## Endpoints
 
 ```
 GET    /plans                           List available plans (public)
@@ -114,7 +114,7 @@ POST   /subscriptions/{id}/cancel       Cancel subscription (owner or admin)
 GET    /users/{userId}/subscriptions    List user's subscriptions (owner or admin)
 ```
 
-## See Also
+## Related
 
 - FT213 source: `../NENE2-FT/subscriptionlog/`
 - Related: `docs/howto/coupon-redemption.md` (FT204, which also covers stateful per-user limits)

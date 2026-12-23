@@ -126,7 +126,7 @@ If a new endpoint should become an MCP tool:
 - Updating the MCP catalog for every endpoint by default.
 - Requiring runtime OpenAPI validation before the route and schema patterns stabilize.
 
-## Related Work
+## Related
 
 - Runtime: `src/Http/RuntimeApplicationFactory.php`
 - OpenAPI: `docs/openapi/openapi.yaml`

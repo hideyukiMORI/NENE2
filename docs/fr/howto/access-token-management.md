@@ -17,7 +17,7 @@ Ce guide explique comment construire un système de tokens d'accès personnels (
 
 ---
 
-## Schéma de base de données
+## Schéma
 
 ```sql
 CREATE TABLE tokens (
@@ -54,7 +54,7 @@ enum TokenScope: string
 
 ---
 
-## Émission de tokens
+## Émission des tokens
 
 ```php
 public function issueToken(int $userId, TokenScope $scope, string $label, string $now): string
@@ -146,7 +146,7 @@ public function revokeToken(int $tokenId, string $now): bool
 }
 ```
 
-Grâce à la condition `WHERE revoked_at IS NULL`, l'UPDATE est sans effet si le token est déjà révoqué. Lorsque `$count === 0`, la méthode retourne `false`, que le gestionnaire traduit en 409 Conflict.
+Grâce à la condition `WHERE revoked_at IS NULL`, l'UPDATE est sans effet si le token est déjà révoqué. Lorsque `$count === 0`, la méthode retourne `false`, que le handler traduit en 409 Conflict.
 
 ---
 
@@ -174,7 +174,7 @@ La réponse de la liste inclut `id`, `scope`, `label`, `created_at`, `revoked` (
 
 ---
 
-## Résultats des tests d'attaque de type cracker (FT136)
+## Résultats des tests d'attaque cracker (FT136)
 
 | Attaque | Attendu | Résultat |
 |--------|----------|--------|

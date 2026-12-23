@@ -164,11 +164,11 @@ private function jsonList(ResponseInterface $response): array
 }
 ```
 
-PHPUnit 的 `assertIsList()` 在运行时也验证数组从 0 开始具有连续整数键——这对 API 列表响应是有用的正确性检查。
+PHPUnit 的 `assertIsList()` 在运行时也校验数组从 0 开始具有连续整数键——这对 API 列表响应是有用的正确性检查。
 
 ---
 
-## 数据库结构设计
+## 数据库结构
 
 ```sql
 CREATE TABLE IF NOT EXISTS tenants (
@@ -254,9 +254,9 @@ public function testListNotesShowsOnlyCurrentTenantNotes(): void
 
 ---
 
-## 参见
+## 相关内容
 
-- `docs/howto/jwt-authentication.md` — JWT 签发和验证
-- `docs/howto/rbac.md` — 基于 JWT 的角色访问控制
-- `docs/howto/enforce-resource-ownership.md` — 按用户进行所有权检查
-- `docs/field-trials/2026-05-field-trial-112.md` — 多租户隔离实地试验
+- `docs/howto/jwt-authentication.md`——JWT 签发和验证
+- `docs/howto/rbac.md`——基于 JWT 的角色访问控制
+- `docs/howto/enforce-resource-ownership.md`——按用户进行所有权检查
+- `docs/field-trials/2026-05-field-trial-112.md`——多租户隔离 Field Trial

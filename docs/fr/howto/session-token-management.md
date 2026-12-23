@@ -1,8 +1,8 @@
-# How-to : API de gestion de sessions / tokens (ATK-01~12)
+# How-to : API de gestion de sessions / tokens (ATK-01 à ATK-12)
 
-Ce guide présente une API de tokens de session sécurisée qui couvre les 12 vecteurs du test d'attaque mené dans l'esprit d'un cracker (ATK-01 à ATK-12).
+Ce guide présente une API de tokens de session sécurisée qui couvre les 12 vecteurs du test d'attaque dans l'esprit d'un cracker (ATK-01 à ATK-12).
 
-## Vue d'ensemble du pattern
+## Vue d'ensemble
 
 - `POST /sessions` — Émettre un nouveau token opaque pour un utilisateur (`X-User-Id` requis).
 - `GET /sessions/{token}` — Valider un token (404 si révoqué ou expiré).
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions (token);
 CREATE INDEX IF NOT EXISTS idx_sessions_user  ON sessions (user_id, revoked);
 ```
 
-## Génération de token
+## Génération du token
 
 ```php
 $token = bin2hex(random_bytes(32));  // 64 caractères hex minuscules
@@ -35,7 +35,7 @@ $token = bin2hex(random_bytes(32));  // 64 caractères hex minuscules
 
 `random_bytes()` utilise un CSPRNG ; les tokens sont imprévisibles et non séquentiels.
 
-## Validation du format de token
+## Validation du format du token
 
 Avant toute recherche en DB, valider le format du token avec une regex stricte :
 
@@ -63,7 +63,7 @@ $stmt = $this->pdo->prepare('SELECT * FROM sessions WHERE token = :token');
 $stmt->execute([':token' => $token]);
 ```
 
-## ATK-02~04 : Attaques sur le format de token
+## ATK-02 à ATK-04 : Attaques sur le format de token
 
 La regex `/\A[0-9a-f]{64}\z/` rejette tous les cas suivants :
 - Chaîne vide (longueur 0 ≠ 64)
@@ -140,7 +140,7 @@ if ($session === null || (int) $session['revoked'] === 1) {
 }
 ```
 
-Les sessions déjà révoquées ne peuvent pas être "dé-révoquées" en renvoyant un DELETE.
+Les sessions déjà révoquées ne peuvent pas être « dé-révoquées » en renvoyant un DELETE.
 
 ## ATK-12 : Rejet des tentatives par force brute grâce au format du token
 

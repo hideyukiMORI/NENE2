@@ -1,12 +1,12 @@
-# How-to : API de versionnement de documents
+# How-to : API de versionnage de documents
 
-> **Référence FT** : FT239 (`NENE2-FT/doclog`) — API de versionnement de documents
+> **Référence FT** : FT239 (`NENE2-FT/doclog`) — API de versionnage de documents
 
-Démontre un système de versionnement de documents append-only où la version actuelle est suivie par un drapeau `is_current`, le retour en arrière crée une nouvelle version (non destructif), et toutes les écritures multi-étapes sont enveloppées dans des transactions via `DatabaseTransactionManagerInterface`.
+Démontre un système de versionnage de documents en ajout seul où la version actuelle est suivie par un flag `is_current`, le retour en arrière crée une nouvelle version (non destructif), et toutes les écritures multi-étapes sont enveloppées dans des transactions via `DatabaseTransactionManagerInterface`.
 
 ---
 
-## Routes
+## Endpoints
 
 | Méthode | Chemin                                      | Description                                              |
 |---------|---------------------------------------------|----------------------------------------------------------|
@@ -21,7 +21,7 @@ Les sous-routes statiques (`/documents/{id}/versions`) sont enregistrées avant 
 
 ---
 
-## Schéma : pattern de drapeau `is_current`
+## Schéma : pattern de flag `is_current`
 
 ```sql
 CREATE TABLE IF NOT EXISTS documents (
@@ -43,9 +43,9 @@ CREATE TABLE IF NOT EXISTS document_versions (
 CREATE INDEX IF NOT EXISTS idx_versions_document ON document_versions(document_id);
 ```
 
-`is_current` est un drapeau booléen (0/1) stocké comme INTEGER, contraint par `CHECK`. Au plus une ligne par document devrait avoir `is_current = 1`. `UNIQUE(document_id, version_num)` empêche les numéros de version en double pour le même document.
+`is_current` est un flag booléen (0/1) stocké comme INTEGER, contraint par `CHECK`. Au plus une ligne par document devrait avoir `is_current = 1`. `UNIQUE(document_id, version_num)` empêche les numéros de version en double pour le même document.
 
-**Comparaison avec l'entier `current_version`** : l'approche par drapeau `is_current` évite d'avoir à mettre à jour un pointeur de version dans la table parente `documents` à chaque changement de version. Le drapeau est basculé sur la table `document_versions` directement dans la même transaction qui insère la nouvelle version.
+**Comparaison avec l'entier `current_version`** : l'approche par flag `is_current` évite d'avoir à mettre à jour un pointeur de version dans la table parente `documents` à chaque changement de version. Le flag est basculé sur la table `document_versions` directement dans la même transaction qui insère la nouvelle version.
 
 ---
 
@@ -139,7 +139,7 @@ Si un document est à la version 5 et revient à la version 2, la version 6 est 
 v1 → v2 → v3 → v4 → v5 → v6 (copie de v2)
 ```
 
-Cette approche préserve la piste d'audit complète — le retour en arrière lui-même est visible dans l'historique comme une nouvelle entrée. Il est impossible de "perdre" l'historique.
+Cette approche préserve la piste d'audit complète — le retour en arrière lui-même est visible dans l'historique comme une nouvelle entrée. Il est impossible de « perdre » l'historique.
 
 ---
 
@@ -211,6 +211,6 @@ if ($errors !== []) {
 ## Guides associés
 
 - [`content-versioning.md`](content-versioning.md) — pattern current_version basé sur un entier
-- [`audit-trail.md`](audit-trail.md) — patterns d'historique append-only
+- [`audit-trail.md`](audit-trail.md) — patterns d'historique en ajout seul
 - [`transactions.md`](transactions.md) — patterns DatabaseTransactionManagerInterface
 - [`use-transactions.md`](use-transactions.md) — envelopper les opérations à écritures multiples

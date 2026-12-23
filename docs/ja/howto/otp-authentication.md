@@ -1,6 +1,6 @@
 # ハウツー: OTP 認証システム
 
-> **FT リファレンス**: FT290 (`NENE2-FT/otplog`) — OTP 認証: SHA-256 ハッシュで保存する 6 桁の数値コード、ブルートフォースロックアウト（3 回試行 → 10 分）、OTP TTL（5 分）、`used_at` によるリプレイ攻撃防止、SHA-256 ハッシュで保存し無効化できるセッショントークン、常に 202 を返すリクエストエンドポイントによるユーザー列挙防止、ATK-01〜12 PASS、35 テスト / 44 アサーション PASS。
+> **FT リファレンス**: FT290 (`NENE2-FT/otplog`) — OTP 認証: SHA-256 ハッシュで保存する 6 桁の数値コード、ブルートフォースロックアウト（3 回試行 → 10 分）、OTP TTL（5 分）、`used_at` によるリプレイ攻撃防止、SHA-256 ハッシュで保存し無効化できるセッショントークン、常に 202 を返すリクエストエンドポイントによるユーザー列挙防止、ATK-01〜ATK-12 PASS、35 テスト / 44 アサーション PASS。
 
 このガイドでは、ユーザーが 6 桁のコードを受け取り、それをセッショントークンと交換するパスワードレス OTP（ワンタイムパスワード）認証システムの構築方法を解説します。
 
@@ -96,7 +96,7 @@ public function findOrCreateUser(string $email, string $now): int
 }
 ```
 
-ユーザーは最初の OTP リクエスト時に暗黙的に作成されます — 別の登録ステップは不要です。`UNIQUE(email)` 制約は並行インサートでの重複を防ぎます。
+ユーザーは最初の OTP リクエスト時に暗黙的に作成されます — 別の登録ステップは不要です。`UNIQUE(email)` 制約は並行挿入での重複を防ぎます。
 
 ## OTP 検証 — 順序付きチェック
 
@@ -116,7 +116,7 @@ if ($otp['used_at'] !== null) {
     return $this->responseFactory->create(['error' => 'code already used'], 401);
 }
 
-// 4. hash_equals によるコードチェック（タイミングセーフ）
+// 4. hash_equals によるコードチェック（タイミング安全）
 $codeHash = hash('sha256', $code);
 if (!hash_equals((string) $otp['code_hash'], $codeHash)) {
     $this->repository->incrementAttempt((int) $otp['id'], $now);
@@ -288,7 +288,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 
 ---
 
-### ATK-12 — 新しい OTP リクエストが古いコードを無効化 🚫 BLOCKED（設計による）
+### ATK-12 — 新しい OTP リクエストが古いコードを無効化 🚫 BLOCKED（設計上）
 
 **攻撃**: 有効な OTP を取得し、被害者に新しい OTP をリクエストさせたうえで、元のコードを送信する。
 **結果**: BLOCKED — `findLatestOtpForUser()` は最新の行だけを取得します（`ORDER BY id DESC LIMIT 1`）。古い OTP は新しいものに置き換えられ、送信しても 401 が返ります（最新の OTP とコードハッシュが一致しないため）。
@@ -317,7 +317,7 @@ return $this->responseFactory->create(['message' => 'logged out'], 200);
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|

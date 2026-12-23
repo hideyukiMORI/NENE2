@@ -65,7 +65,7 @@ PATCH /documents/1  X-User-Id: 1
 {"body": "New content"}
 → 200  {"title": "Updated", "body": "New content", ...}
 
-// Leeres {} — No-Op (gültig gemäß RFC 7396 §3)
+// Leeres {} — No-Op (gültig gemäß RFC 7396 3)
 PATCH /documents/1  X-User-Id: 1
 {}
 → 200  (unverändertes Dokument)
@@ -121,7 +121,7 @@ PATCH /documents/1  {"body": [1,2]}  → 422  // array statt string
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | Fehlendes Feld genauso wie `null` behandeln | Aufrufer kann Feld nicht leeren; `undefined` ≠ `null` in Merge Patch |
 | Patchen von `owner_id` erlauben | Eigentümerwechsel via API ohne Autorisierungsablauf |

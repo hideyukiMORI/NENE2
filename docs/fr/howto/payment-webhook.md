@@ -7,7 +7,7 @@ Il fournit la vérification de signature HMAC-SHA256, le traitement idempotent (
 
 ---
 
-## Schéma DB
+## Schéma
 
 ```sql
 CREATE TABLE payments (
@@ -34,7 +34,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## Conception des endpoints
+## Endpoints
 
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
@@ -44,7 +44,7 @@ CREATE TABLE webhook_events (
 
 ---
 
-## Transitions d'état
+## Machine à états
 
 ```
 [created] → pending → succeeded → refunded
@@ -65,9 +65,9 @@ Les transitions invalides (failed → succeeded, etc.) retournent 409 Conflict.
 
 ---
 
-## Points clés de conception
+## Notes de conception
 
-### Vérification de signature HMAC-SHA256
+### Vérification de la signature HMAC-SHA256
 
 Vérifier l'ensemble du corps de la requête avec HMAC-SHA256. Utiliser l'en-tête `X-Webhook-Signature: sha256=<hex>` compatible Stripe :
 
@@ -79,7 +79,7 @@ private function verifySignature(string $body, string $header): bool
     }
     $provided = substr($header, 7);
     $expected = hash_hmac('sha256', $body, $this->webhookSecret);
-    return hash_equals($expected, $provided); // prévention d'attaque de timing
+    return hash_equals($expected, $provided); // prévention d'attaque temporelle
 }
 ```
 
@@ -113,7 +113,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 
 ### Retourner 200 pour les types d'événements inconnus
 
-Quand le fournisseur ajoute un nouveau type d'événement, retourner 4xx déclenche des réessais.
+Quand le fournisseur ajoute un nouveau type d'événement, retourner 4xx déclenche de nouvelles tentatives.
 Retourner silencieusement 200 et enregistrer les types inconnus :
 
 ```php

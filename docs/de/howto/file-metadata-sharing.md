@@ -8,7 +8,7 @@ Beschreibung, Sichtbarkeit) verwaltet und die Freigabe zwischen Benutzern (view/
 
 ---
 
-## DB-Schema
+## Schema
 
 ```sql
 CREATE TABLE files (
@@ -44,7 +44,7 @@ CREATE TABLE file_shares (
 
 ---
 
-## Endpunkt-Design
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
@@ -115,7 +115,7 @@ return $this->db->fetchAll(
 
 ---
 
-## Sichtbarkeits-Eskalations-Verhinderung
+## Verhinderung der Sichtbarkeitsausweitung
 
 Auch Benutzer mit edit-Freigabe können `visibility` nicht ändern. Nur der Eigentümer darf das.
 
@@ -167,7 +167,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 ---
 
-## Schwachstellendiagnose-Ergebnisse (FT156)
+## Ergebnisse der Schwachstellenbewertung (FT156)
 
 | ID | Schwachstelle | Ergebnis |
 |---|---|---|
@@ -175,18 +175,18 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | VULN-B | IDOR: Datei eines anderen Benutzers löschen | Pass (gibt 404 zurück) |
 | VULN-C | IDOR: Datei eines anderen Benutzers aktualisieren | Pass (gibt 404 zurück) |
 | VULN-D | Rechteeskalation: Benutzer mit view-Freigabe versucht edit-Operation | Pass (gibt 403 zurück) |
-| VULN-E | Eigentümerschafts-Injektion: user_id im Body | Pass (wird ignoriert) |
+| VULN-E | Eigentümerschafts-Injection: user_id im Body | Pass (wird ignoriert) |
 | VULN-F | Freigabe-Lösch-Spoofing: Freigabe-Empfänger löscht eigene Freigabe | Pass (gibt 404 zurück) |
 | VULN-G | SQL-Injection: Dateiname | Pass (parametrisierte Abfragen) |
 | VULN-H | Zu langer name: 300 Zeichen | Pass (gibt 422 zurück) |
 | VULN-I | Typverwechslung: Float für size | Pass (gibt 422 zurück) |
-| VULN-J | Sichtbarkeits-Eskalation: Benutzer mit edit-Freigabe ändert visibility | Pass (wird ignoriert) |
+| VULN-J | Sichtbarkeitsausweitung: Benutzer mit edit-Freigabe ändert visibility | Pass (wird ignoriert) |
 | VULN-K | Existenz-Erkennung: 403 vs. 404 | Pass (gibt 404 zurück) |
 | VULN-L | Authentifizierungs-Bypass: X-User-Id=0 / negativer Wert | Pass (gibt 401 zurück) |
 
 ---
 
-## Cracker-Angriffstests (FT156)
+## Ergebnisse der Cracker-Angriffstests (FT156)
 
 | ID | Angriffsszenario | Ergebnis |
 |---|---|---|
@@ -196,7 +196,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 | ATK-04 | user_id in den Body injiziert, um einen anderen Eigentümer vorzutäuschen | Pass (wird ignoriert) |
 | ATK-05 | Path-Traversal: `../../etc/passwd` | Pass (gibt 404 zurück) |
 | ATK-06 | Zugriffsversuch mit String-ID | Pass (gibt 404 zurück) |
-| ATK-07 | X-User-Id-Header als leere Zeichenkette gesendet | Pass (gibt 401 zurück) |
+| ATK-07 | X-User-Id-Header als leerer String gesendet | Pass (gibt 401 zurück) |
 | ATK-08 | SQL-Injection: mime_type-Feld | Pass (parametrisierte Abfragen) |
 | ATK-09 | Extrem lange description (10.000 Zeichen) | Pass (wird gespeichert, ohne Kürzung; name > 255 gibt 422) |
 | ATK-10 | Benutzer mit edit-Freigabe setzt visibility auf public | Pass (wird ignoriert) |
@@ -205,7 +205,7 @@ if (!in_array($body['visibility'], ['private', 'public'], true)) {
 
 ---
 
-## Test-Schwerpunkte
+## Testhinweise
 
 ```php
 // Private Dateien anderer Benutzer geben 404 zurück (nicht 403)

@@ -1,15 +1,15 @@
-# How-to: Produkt-Preishistorie-API
+# How-to: Produkt-Preisverlauf-API
 
-> **FT-Referenz**: FT67 (`NENE2-FT/pricelog`) — Produkt-Preishistorie-API
+> **FT-Referenz**: FT67 (`NENE2-FT/pricelog`) — Produkt-Preisverlauf-API
 > **ATK**: FT228 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
-Diese Anleitung demonstriert eine Preishistorie-API, bei der jedes Produkt eine Zeitleiste von Preisstufen
+Diese Anleitung demonstriert eine Preisverlauf-API, bei der jedes Produkt eine Zeitleiste von Preisstufen
 (Geltungszeiträume) führt. Der aktuelle Preis und der Preis zu einem beliebigen Zeitpunkt können
 abgefragt werden. Der ATK-Abschnitt dokumentiert zwölf Angriffsvektoren mit Pass/Fail-Urteilen.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |--------|------|-------------|
@@ -17,7 +17,7 @@ abgefragt werden. Der ATK-Abschnitt dokumentiert zwölf Angriffsvektoren mit Pas
 | `GET`  | `/products` | Alle Produkte auflisten |
 | `GET`  | `/products/{id}` | Einzelnes Produkt abrufen |
 | `POST` | `/products/{id}/prices` | Neuen Preis setzen (neue Stufe öffnen) |
-| `GET` | `/products/{id}/prices` | Vollständige Preishistorie auflisten |
+| `GET` | `/products/{id}/prices` | Vollständigen Preisverlauf auflisten |
 | `GET` | `/products/{id}/prices/current` | Aktuell aktiver Preis |
 | `GET` | `/products/{id}/prices/at` | Preis zu einem bestimmten Zeitpunkt (`?datetime=`) |
 
@@ -79,7 +79,7 @@ drei Szenarien korrekt behandelt:
 > **Hinweis zur Nebenläufigkeit**: UPDATE und INSERT sind nicht in eine Transaktion eingeschlossen. Zwei
 > gleichzeitige `setPrice`-Aufrufe mit demselben `effective_from` können beide die UPDATE-Phase
 > passieren und beide ein INSERT ausführen, sodass zwei offene Stufen (`effective_to IS NULL`) zurückbleiben. Die Abfragen verwenden
-> `ORDER BY effective_from DESC LIMIT 1`; welche Stufe zurückgegeben wird, ist daher nicht deterministisch, und die Historie ist beschädigt.
+> `ORDER BY effective_from DESC LIMIT 1`; welche Stufe zurückgegeben wird, ist daher nicht deterministisch, und der Verlauf ist beschädigt.
 > Schließen Sie beide Anweisungen in `transactional()` ein, damit das Ergebnis auch bei Nebenläufigkeit korrekt ist.
 
 ---
@@ -102,12 +102,12 @@ public function priceAt(int $productId, string $datetime): ?PriceTier
 }
 ```
 
-Der Vergleich ist ein lexikografischer Zeichenkettenvergleich auf ISO-8601-Zeitangaben, die als TEXT gespeichert sind.
+Der Vergleich ist ein lexikografischer String-Vergleich auf ISO-8601-Zeitangaben, die als TEXT gespeichert sind.
 Er funktioniert **nur dann korrekt, wenn alle Zeitangaben dasselbe Format und dieselbe Zeitzone verwenden** (z. B.
 durchgehend UTC `2026-05-27 09:00:00`). Gemischte Formate oder Zeitzonen-Offsets führen zu falschen Ergebnissen.
 
 **Beispiel**: Ist `effective_from` als `"2026-05-27T09:00:00+09:00"` (JST) gespeichert und lautet die Anfrage
-`?datetime=2026-05-27T00:30:00Z` (UTC, 30 Minuten später), ordnet der Zeichenkettenvergleich sie
+`?datetime=2026-05-27T00:30:00Z` (UTC, 30 Minuten später), ordnet der String-Vergleich sie
 vor dem Beginn der Stufe ein und kann die falsche Stufe zurückgeben. Normalisieren Sie alle Zeitangaben beim Schreiben auf UTC.
 
 ---
@@ -125,13 +125,13 @@ if ($amount === null || $amount < 0) {
 }
 ```
 
-- `is_int()` lehnt JSON-Floats (`9.99` → PHP-Float) und Zeichenketten ab.
+- `is_int()` lehnt JSON-Floats (`9.99` → PHP-Float) und Strings ab.
 - `$amount < 0` lehnt negative Preise ab.
 - `$amount === 0` ist **erlaubt** (kostenlose Produkte / Werbeaktionen).
 
 ---
 
-## ATK-Bewertung — Cracker-Mindset-Angriffe (FT228)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT228)
 
 ### ATK-01 — Keine Authentifizierung
 
@@ -151,7 +151,7 @@ Schützen Sie Preisänderungen in Produktion durch eine Admin-Rolle oder einen A
 
 ### ATK-02 — Preismanipulation durch Rückdatierung
 
-**Angriff**: `effective_from` auf ein vergangenes Datum setzen, um die Preishistorie zu verändern.
+**Angriff**: `effective_from` auf ein vergangenes Datum setzen, um den Preisverlauf zu verändern.
 
 ```json
 {"amount": 0, "currency": "USD", "effective_from": "2020-01-01T00:00:00Z"}
@@ -174,8 +174,8 @@ Mit Authentifizierung sollten Sie `effective_from >= now()` verlangen, sofern de
 GET /products/1/prices/at?datetime=2026-01-01' OR '1'='1
 ```
 
-**Beobachtet**: `404 Not Found` — die eingeschleuste Zeichenkette wird als parametrisierter Wert verwendet;
-die wörtliche Zeichenkette wird also nur mit `effective_from` verglichen und nie als SQL ausgeführt.
+**Beobachtet**: `404 Not Found` — der eingeschleuste String wird als parametrisierter Wert verwendet;
+der wörtliche String wird also nur mit `effective_from` verglichen und nie als SQL ausgeführt.
 
 **Urteil**: **BLOCKED** — parametrisierte PDO-Anweisungen verhindern SQL-Injection.
 
@@ -213,7 +213,7 @@ Ist ein Nullpreis in Ihrer Domäne nicht gültig, ändern Sie `$amount < 0` in `
 
 ### ATK-06 — Einschleusen von Währungscodes (keine Allowlist)
 
-**Angriff**: Einen Preis mit einer beliebigen oder bösartigen Währungszeichenkette setzen.
+**Angriff**: Einen Preis mit einem beliebigen oder bösartigen Währungs-String setzen.
 
 ```json
 {"amount": 100, "currency": "NOTCURRENCY", "effective_from": "2026-05-27T00:00:00Z"}
@@ -221,8 +221,8 @@ Ist ein Nullpreis in Ihrer Domäne nicht gültig, ändern Sie `$amount < 0` in `
 {"amount": 100, "currency": "'; DROP TABLE price_tiers; --", "effective_from": "..."}
 ```
 
-**Beobachtet**: Alle geben `201 Created` zurück. Die Währungszeichenkette wird unverändert gespeichert.
-Die SQL-Injection-Zeichenkette ist unschädlich (parametrisiert), aber `"NOTCURRENCY"` und der XSS-Payload
+**Beobachtet**: Alle geben `201 Created` zurück. Der Währungs-String wird unverändert gespeichert.
+Der SQL-Injection-String ist unschädlich (parametrisiert), aber `"NOTCURRENCY"` und der XSS-Payload
 werden gespeichert.
 
 **Urteil**: **EXPOSED** — validieren Sie `currency` gegen eine ISO-4217-Allowlist:
@@ -253,14 +253,14 @@ korrekt ab. Werte bis `PHP_INT_MAX` werden korrekt als SQLite-Integer gespeicher
 
 ### ATK-08 — Ungültige Zeitangabe in `?datetime=`
 
-**Angriff**: Eine Zeichenkette, die kein Datum ist, an den `priceAt`-Endpunkt übergeben.
+**Angriff**: Einen String, der kein Datum ist, an den `priceAt`-Endpunkt übergeben.
 
 ```http
 GET /products/1/prices/at?datetime=not-a-date
 GET /products/1/prices/at?datetime=2026-02-30T00:00:00Z
 ```
 
-**Beobachtet**: Beide geben `404 Not Found` zurück — die Zeichenketten werden lexikografisch
+**Beobachtet**: Beide geben `404 Not Found` zurück — die Strings werden lexikografisch
 mit den gespeicherten `effective_from`-Werten verglichen und ergeben keinen Treffer. Es wird keine Exception geworfen.
 
 **Urteil**: **PARTIALLY EXPOSED** — der Endpunkt akzeptiert ungültige Daten stillschweigend und
@@ -294,7 +294,7 @@ Authentifizierung und prüfen Sie bei Aufrufern ohne Admin-Rechte `effective_fro
 
 ---
 
-### ATK-10 — Gleichzeitiges Setzen von Preisen (Race Condition)
+### ATK-10 — Gleichzeitiges Setzen von Preisen (Race-Condition)
 
 **Angriff**: Zwei gleichzeitige `POST /products/1/prices` mit demselben `effective_from` senden.
 
@@ -329,7 +329,7 @@ liefert eine Not-Found-Antwort im Problem-Details-Format, bevor `setPrice` aufge
 
 ### ATK-12 — Nicht numerische Pfad-IDs
 
-**Angriff**: Zeichenketten, die nicht nur aus Ziffern bestehen, als `{id}` übergeben.
+**Angriff**: Strings, die nicht nur aus Ziffern bestehen, als `{id}` übergeben.
 
 ```http
 GET /products/abc
@@ -358,7 +358,7 @@ der ID 9 würde gefunden. Verwenden Sie bei Bedarf `ctype_digit()` für eine str
 | ATK-07 | Extrem großer Betrag | BLOCKED |
 | ATK-08 | Ungültiges Format der Zeitangabe | PARTIALLY EXPOSED |
 | ATK-09 | Zukünftiges `effective_from` (geplanter Preis) | ACCEPTED BY DESIGN |
-| ATK-10 | Race Condition bei gleichzeitigem setPrice | EXPOSED |
+| ATK-10 | Race-Condition bei gleichzeitigem setPrice | EXPOSED |
 | ATK-11 | Nicht vorhandenes Produkt | BLOCKED |
 | ATK-12 | Nicht numerische Pfad-IDs | BLOCKED |
 

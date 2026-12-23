@@ -130,100 +130,100 @@ private function update(ServerRequestInterface $request): ResponseInterface
 
 ---
 
-## ATK 评估——破解者思维攻击测试
+## ATK 评估——攻击者思维攻击测试
 
 ### ATK-01 — ETag 暴力破解绕过前提条件 ✅ SAFE
 
 **攻击**：攻击者循环尝试 `"v1"`、`"v2"`、`"v3"` 直到找到当前版本以强制更新。
-**结论**：✅ SAFE——使用简单的顺序计数器时，ETag 可以被暴力破解，但更新本身仍是合法的写入。412 响应不透露任何关于当前版本的信息；攻击者必须 GET 才能确认。在高价值场景中，使用不透明 ETag（例如 `hash('sha256', $version . $secret)`）。
+**结果**：✅ SAFE——使用简单的顺序计数器时，ETag 可以被暴力破解，但更新本身仍是合法的写入。412 响应不透露任何关于当前版本的信息；攻击者必须 GET 才能确认。在高价值场景中，使用不透明 ETag（例如 `hash('sha256', $version . $secret)`）。
 
 ---
 
 ### ATK-02 — 省略 If-Match 强制无条件写入 🚫 BLOCKED
 
 **攻击**：攻击者发送不带 `If-Match` 请求头的 PUT，希望服务器接受无条件写入。
-**结论**：🚫 BLOCKED——缺少 `If-Match` 返回 428 Precondition Required。该端点拒绝所有不带锁令牌的写入。
+**结果**：🚫 BLOCKED——缺少 `If-Match` 返回 428 Precondition Required。该端点拒绝所有不带锁令牌的写入。
 
 ---
 
 ### ATK-03 — 通配符 If-Match: * 绕过版本检查 🚫 BLOCKED
 
 **攻击**：攻击者发送 `If-Match: *` 以无条件覆盖，无视并发控制。
-**结论**：🚫 BLOCKED——通配符按设计被接受（匹配任何现有版本），但文档必须存在（不存在时返回 404）。这符合 HTTP 规范：`*` 表示"存在"；对于管理员操作是可接受的。对于面向用户的变更，应只允许管理员角色使用通配符。
+**结果**：🚫 BLOCKED——通配符按设计被接受（匹配任何现有版本），但文档必须存在（不存在时返回 404）。这符合 HTTP 规范：`*` 表示“存在”；对于管理员操作是可接受的。对于面向用户的变更，应只允许管理员角色使用通配符。
 
 ---
 
 ### ATK-04 — 竞态条件——使用相同 ETag 的并发写入 🚫 BLOCKED
 
 **攻击**：两个客户端同时发送带 `"v1"` 的 PUT。在任何一方完成更新之前，两者都已通过 ETag 检查。
-**结论**：🚫 BLOCKED——DB UPDATE 使用 `WHERE version = $expectedVersion`。第二次写入时 version 已递增，因此只更新 0 行 → 返回 412。该检查在 DB 层是原子的。
+**结果**：🚫 BLOCKED——DB UPDATE 使用 `WHERE version = $expectedVersion`。第二次写入时 version 已递增，因此只更新 0 行 → 返回 412。该检查在 DB 层是原子的。
 
 ---
 
 ### ATK-05 — 注入任意 ETag 值 🚫 BLOCKED
 
 **攻击**：攻击者对 version 为 1 的文档发送 `If-Match: "v999999"`，希望服务器跳过校验。
-**结论**：🚫 BLOCKED——ETag 与存储的 `"v{version}"` 字符串进行比较。`"v999999" ≠ "v1"` → 412。
+**结果**：🚫 BLOCKED——ETag 与存储的 `"v{version}"` 字符串进行比较。`"v999999" ≠ "v1"` → 412。
 
 ---
 
 ### ATK-06 — 通过 If-Match 的请求头注入 🚫 BLOCKED
 
 **攻击**：攻击者发送 `If-Match: "v1"\r\nX-Admin: true` 以注入额外的请求头。
-**结论**：🚫 BLOCKED——PSR-7 请求头解析从请求头值中去除 CR/LF。注入的请求头永远不会到达应用层。
+**结果**：🚫 BLOCKED——PSR-7 请求头解析从请求头值中去除 CR/LF。注入的请求头永远不会到达应用层。
 
 ---
 
 ### ATK-07 — 使用过期 ETag 删除 🚫 BLOCKED
 
 **攻击**：攻击者获取旧 ETag，等待文档更新，然后使用过期 ETag 发送 DELETE。
-**结论**：🚫 BLOCKED——DELETE 与 PUT 完全一样检查 ETag。过期 ETag 返回 412；文档得以保留。
+**结果**：🚫 BLOCKED——DELETE 与 PUT 完全一样检查 ETag。过期 ETag 返回 412；文档得以保留。
 
 ---
 
 ### ATK-08 — ETag 中的负数版本 🚫 BLOCKED
 
 **攻击**：攻击者发送 `If-Match: "v-1"` 或 `If-Match: "v0"`。
-**结论**：🚫 BLOCKED——version 从 1 开始，且只会递增。`"v-1"` 和 `"v0"` 永远不会匹配存储的版本。
+**结果**：🚫 BLOCKED——version 从 1 开始，且只会递增。`"v-1"` 和 `"v0"` 永远不会匹配存储的版本。
 
 ---
 
 ### ATK-09 — 重放之前成功的 ETag ✅ SAFE
 
 **攻击**：成功更新（`v1→v2`）后，攻击者重放 `If-Match: "v2"` 进行另一次更新。
-**结论**：✅ SAFE——这是有效行为：攻击者持有的就是当前令牌。需要防范的是第三方使用其他用户的令牌。起防护作用的是授权（所有权检查）；ETag 只防止并发冲突。
+**结果**：✅ SAFE——这是有效行为：攻击者持有的就是当前令牌。需要防范的是第三方使用其他用户的令牌。起防护作用的是授权（所有权检查）；ETag 只防止并发冲突。
 
 ---
 
 ### ATK-10 — 版本计数器溢出 🚫 BLOCKED
 
 **攻击**：通过数百万次更新强制版本计数器溢出。
-**结论**：🚫 BLOCKED——PHP 整数为 64 位（最大约 9.2 × 10^18）。实际上不可能达到溢出。速率限制可防范快速的更新循环。
+**结果**：🚫 BLOCKED——PHP 整数为 64 位（最大约 9.2 × 10^18）。实际上不可能达到溢出。限流可防范快速的更新循环。
 
 ---
 
 ### ATK-11 — 响应中的 ETag 欺骗 🚫 BLOCKED
 
 **攻击**：攻击者构造请求使服务器返回伪造的 `ETag: "v999"`，让其他客户端误以为文档处于 version 999。
-**结论**：🚫 BLOCKED——ETag 始终根据 DB 中的 `$doc['version']` 计算。用户输入不会影响返回的 ETag。
+**结果**：🚫 BLOCKED——ETag 始终根据 DB 中的 `$doc['version']` 计算。用户输入不会影响返回的 ETag。
 
 ---
 
 ### ATK-12 — DELETE 不带 If-Match 无锁删除 🚫 BLOCKED
 
 **攻击**：攻击者发送不带 `If-Match` 的 DELETE，希望服务器不强制执行前提条件。
-**结论**：🚫 BLOCKED——DELETE 与 PUT 一样，`If-Match` 缺失时返回 428。
+**结果**：🚫 BLOCKED——DELETE 与 PUT 一样，`If-Match` 缺失时返回 428。
 
 ---
 
 ### ATK 汇总
 
-| ID | 攻击 | 结论 |
+| ID | 攻击 | 结果 |
 |----|--------|--------|
 | ATK-01 | ETag 暴力破解 | ✅ SAFE（顺序计数，但请参见上文说明） |
 | ATK-02 | 省略 If-Match | 🚫 BLOCKED |
 | ATK-03 | 通配符 If-Match 绕过 | 🚫 BLOCKED |
-| ATK-04 | 并发写入竞争 | 🚫 BLOCKED |
+| ATK-04 | 并发写入竞态 | 🚫 BLOCKED |
 | ATK-05 | 注入任意 ETag | 🚫 BLOCKED |
 | ATK-06 | 通过 If-Match 的请求头注入 | 🚫 BLOCKED |
 | ATK-07 | 使用过期 ETag 删除 | 🚫 BLOCKED |

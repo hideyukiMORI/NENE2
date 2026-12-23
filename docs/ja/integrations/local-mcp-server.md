@@ -37,7 +37,7 @@ docker compose run --rm -e NENE2_LOCAL_API_BASE_URL=http://app app php tools/loc
 
 ### write ツールの DB 前提条件
 
-read ツール（`getHealth`・`listExampleNotes`・`getExampleNoteById` 等）に必要なのは `app` コンテナーだけです。
+read ツール（`getHealth`・`listExampleNotes`・`getExampleNoteById` 等）に必要なのは `app` コンテナだけです。
 
 write ツール（`createExampleNote`・`updateExampleNoteById`・`deleteExampleNoteById`）は、データをデータベースに永続化するエンドポイントを呼び出します。write ツールを呼び出す前に、MySQL を起動してマイグレーションを適用してください:
 

@@ -18,7 +18,7 @@ endpoints, and a 1–5 integer rating. All status and type validation uses PHP's
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                       | Description                                   |
 |----------|----------------------------|-----------------------------------------------|
@@ -35,7 +35,7 @@ endpoints, and a 1–5 integer rating. All status and type validation uses PHP's
 ## Backed enum validation
 
 Status and media type are validated with `BackedEnum::tryFrom()`. The enum
-doubles as the type used in serialisation, so the string value written to the DB and
+doubles as the type used in serialization, so the string value written to the DB and
 the string value in the JSON response stay in sync automatically.
 
 ```php
@@ -196,7 +196,7 @@ index pattern, but a plain index is sufficient for most watchlists.
 
 ---
 
-## Serialisation
+## Serialization
 
 ```php
 /** @return array<string, mixed> */
@@ -217,7 +217,7 @@ private function serialize(WatchEntry $entry): array
 ```
 
 `->value` on a backed enum returns the case's string value (e.g. `'want-to-watch'`).
-Serialise enums this way rather than calling `->name` — the name is the PHP identifier
+Serialize enums this way rather than calling `->name` — the name is the PHP identifier
 (`WantToWatch`), not the API contract value.
 
 ---

@@ -1,6 +1,6 @@
 # How-to : Implémenter un endpoint de création en masse
 
-Un endpoint de création en masse accepte plusieurs ressources en une seule requête, ce qui réduit les allers-retours pour les imports par lot, les soumissions de scores et les workflows similaires. Ce guide couvre le pattern complet : parsing, validation par élément avec noms de champs indexés, limitation de taille et route.
+Un endpoint de création en masse accepte plusieurs ressources en une seule requête, ce qui réduit les allers-retours pour les imports par lot, les soumissions de scores et les workflows similaires. Ce guide couvre le pattern complet : analyse, validation par élément avec noms de champs indexés, limitation de taille et route.
 
 ---
 
@@ -36,7 +36,7 @@ $router->post('/scores/{id}', $this->show(...));        // paramétrée après
 
 ---
 
-## 3. Gestionnaire
+## 3. Handler
 
 ```php
 private function bulkSubmit(ServerRequestInterface $request): ResponseInterface

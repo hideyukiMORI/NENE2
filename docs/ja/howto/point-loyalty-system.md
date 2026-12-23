@@ -21,7 +21,7 @@
 | `POST` | `/users/{userId}/points/spend` | ポイント消費 | 本人 or admin |
 | `POST` | `/users/{userId}/points/adjust` | ポイント調整 | admin のみ |
 
-## データベース設計
+## スキーマ
 
 ```sql
 CREATE TABLE point_transactions (
@@ -54,7 +54,7 @@ public function getBalance(int $userId): int
 ```
 
 最新トランザクションの `balance_after` が現在残高です。
-別テーブルに残高を保持しないため、トランザクション履歴が信頼できる唯一の情報源（SSOT）となります。
+別テーブルに残高を保持しないため、トランザクション履歴が正本となります。
 
 ## 冪等トランザクション（reference_id）
 
@@ -68,7 +68,7 @@ if ($referenceId !== null) {
 // ... 新規トランザクション処理
 ```
 
-`reference_id` が既に存在する場合は既存トランザクションを返します（200）。
+`reference_id` がすでに存在する場合は既存トランザクションを返します（200）。
 二重付与・二重消費を防ぎます。
 
 ## ポイント消費の残高チェック
@@ -85,7 +85,7 @@ if ($balance < $amount) {
 $balanceAfter = $balance - $amount;  // 必ず >= 0
 ```
 
-アプリ層の残高チェックと DB の CHECK 制約で二重に防御します。
+アプリケーション層の残高チェックと DB の CHECK 制約で二重に防御します。
 
 ## admin 調整（adjust）
 

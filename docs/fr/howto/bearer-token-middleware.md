@@ -21,7 +21,7 @@ $app = (new RuntimeApplicationFactory(
 ))->create();
 ```
 
-Le middleware définit `nene2.auth.claims` sur la requête avant l'exécution de tout gestionnaire de route. Si la validation échoue, il retourne 401 avec `WWW-Authenticate: Bearer` avant l'invocation du gestionnaire.
+Le middleware définit `nene2.auth.claims` sur la requête avant l'exécution de tout handler de route. Si la validation échoue, il retourne 401 avec `WWW-Authenticate: Bearer` avant l'invocation du handler.
 
 ---
 
@@ -49,7 +49,7 @@ Pour les tokens expirés, l'en-tête inclut `error="invalid_token"` :
 WWW-Authenticate: Bearer realm="NENE2", error="invalid_token", error_description="..."
 ```
 
-La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauvais token".
+La conformité RFC 6750 permet aux clients de distinguer « pas de token » de « mauvais token ».
 
 ---
 
@@ -58,76 +58,76 @@ La conformité RFC 6750 permet aux clients de distinguer "pas de token" de "mauv
 ### V-01 — Substitution d'algorithme alg=none ✅ SAFE
 
 **Risque** : Un attaquant crée un JWT avec `"alg":"none"` et un payload non signé revendiquant `sub: admin`.
-**Résultat** : SAFE — `LocalBearerTokenVerifier` n'accepte que HS256. Les tokens `alg=none` sont rejetés à la vérification de l'algorithme ; le test `testWrongAlgorithmHeaderReturns401` confirme 401.
+**Constat** : SAFE — `LocalBearerTokenVerifier` n'accepte que HS256. Les tokens `alg=none` sont rejetés à la vérification de l'algorithme ; le test `testWrongAlgorithmHeaderReturns401` confirme 401.
 
 ---
 
 ### V-02 — Falsification de signature ✅ SAFE
 
 **Risque** : L'attaquant intercepte un JWT valide et modifie le payload (ex. change `sub` en `admin`) tout en gardant l'en-tête et la signature originale.
-**Résultat** : SAFE — La signature HS256 couvre `header.payload`. Toute modification invalide le MAC ; `testTamperedPayloadReturns401` confirme 401.
+**Constat** : SAFE — La signature HS256 couvre `header.payload`. Toute modification invalide le MAC ; `testTamperedPayloadReturns401` confirme 401.
 
 ---
 
 ### V-03 — Rejeu de token expiré ✅ SAFE
 
 **Risque** : Un token expiré est rejoué alors que la session aurait dû être terminée.
-**Résultat** : SAFE — Le claim `exp` est validé ; les tokens avec `exp < time()` sont rejetés. `testExpiredTokenReturns401` confirme 401 avec `invalid_token` dans `WWW-Authenticate`.
+**Constat** : SAFE — Le claim `exp` est validé ; les tokens avec `exp < time()` sont rejetés. `testExpiredTokenReturns401` confirme 401 avec `invalid_token` dans `WWW-Authenticate`.
 
 ---
 
 ### V-04 — Contournement de not-before (nbf) ✅ SAFE
 
 **Risque** : Un token avec un `nbf` futur (pas encore valide) est utilisé avant son heure d'activation.
-**Résultat** : SAFE — `nbf` est appliqué ; `testNbfInFutureReturns401` confirme 401.
+**Constat** : SAFE — `nbf` est appliqué ; `testNbfInFutureReturns401` confirme 401.
 
 ---
 
 ### V-05 — Mauvais schéma Authorization ✅ SAFE
 
 **Risque** : L'attaquant envoie `Authorization: Basic dXNlcjpwYXNz` ou omet le préfixe `Bearer `.
-**Résultat** : SAFE — le middleware n'accepte que les tokens préfixés par `Bearer `. `Basic` et les chaînes de token sans préfixe retournent tous 401.
+**Constat** : SAFE — le middleware n'accepte que les tokens préfixés par `Bearer `. `Basic` et les chaînes de token sans préfixe retournent tous 401.
 
 ---
 
 ### V-06 — Structure de token malformée ✅ SAFE
 
 **Risque** : L'attaquant envoie des tokens en 2 ou 4 parties, des tokens dont le payload n'est pas en base64 ou des chaînes aléatoires pour sonder la gestion des erreurs.
-**Résultat** : SAFE — toutes les variantes malformées retournent 401. Les tokens qui ne comportent pas 3 parties et le base64 invalide sont rejetés avant toute extraction de claim.
+**Constat** : SAFE — toutes les variantes malformées retournent 401. Les tokens qui ne comportent pas 3 parties et le base64 invalide sont rejetés avant toute extraction de claim.
 
 ---
 
 ### V-07 — Mauvais secret de signature ✅ SAFE
 
 **Risque** : Un attaquant connaissant le format JWT signe un token avec un secret différent.
-**Résultat** : SAFE — La vérification HMAC échoue si le secret diffère ; `testWrongSecretSignatureReturns401` confirme 401.
+**Constat** : SAFE — La vérification HMAC échoue si le secret diffère ; `testWrongSecretSignatureReturns401` confirme 401.
 
 ---
 
-### V-08 — IDOR : accès aux données cross-utilisateur ✅ SAFE
+### V-08 — IDOR : accès aux données inter-utilisateurs ✅ SAFE
 
 **Risque** : L'Utilisateur A tente de lire les données de l'Utilisateur B en connaissant ou devinant l'ID d'entrée.
-**Résultat** : SAFE — `findByIdAndOwner($id, $ownerId)` limite la recherche au `sub` du JWT. Une requête visant les données d'un autre utilisateur retourne 404 (pas 403) pour éviter de révéler que l'entrée existe.
+**Constat** : SAFE — `findByIdAndOwner($id, $ownerId)` limite la recherche au `sub` du JWT. Une requête visant les données d'un autre utilisateur retourne 404 (pas 403) pour éviter de révéler que l'entrée existe.
 
 ---
 
 ### V-09 — Isolation des données par utilisateur ✅ SAFE
 
 **Risque** : Les écritures de l'Utilisateur A sont visibles par l'Utilisateur B.
-**Résultat** : SAFE — toutes les lectures sont scopées par `owner_id = sub`. `testEntriesAreIsolatedByToken` vérifie que les entrées d'Alice et de Bob sont totalement séparées.
+**Constat** : SAFE — toutes les lectures sont limitées par `owner_id = sub`. `testEntriesAreIsolatedByToken` vérifie que les entrées d'Alice et de Bob sont totalement séparées.
 
 ---
 
 ### V-10 — Token sans claim exp ✅ SAFE (acceptable)
 
 **Risque** : Un token sans claim `exp` est émis et, dans les faits, n'expire jamais.
-**Résultat** : SAFE (par conception) — `LocalBearerTokenVerifier` valide `exp` seulement si le claim est présent. Les tokens sans `exp` sont acceptés. C'est un compromis délibéré pour les scénarios service-à-service ; les déploiements en production devraient imposer `exp` via un vérificateur plus strict si nécessaire.
+**Constat** : SAFE (par conception) — `LocalBearerTokenVerifier` valide `exp` seulement si le claim est présent. Les tokens sans `exp` sont acceptés. C'est un compromis délibéré pour les scénarios service-à-service ; les déploiements en production devraient imposer `exp` via un vérificateur plus strict si nécessaire.
 
 ---
 
 ### Résumé VULN
 
-| ID | Vulnérabilité | Résultat |
+| ID | Vulnérabilité | Constat  |
 |----|---------------|---------|
 | V-01 | Substitution d'algorithme alg=none | ✅ SAFE |
 | V-02 | Falsification de signature | ✅ SAFE |

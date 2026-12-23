@@ -1,15 +1,15 @@
-# How-to: Webhook-Signaturverifikation mit HMAC-SHA256
+# How-to: Webhook-Signaturverifizierung mit HMAC-SHA256
 
-> **FT-Referenz**: FT260 (`NENE2-FT/hmaclog`) — Webhook-Signaturverifikation: HMAC-SHA256, timing-sicherer Vergleich, Replay-Angriff-Prävention
+> **FT-Referenz**: FT260 (`NENE2-FT/hmaclog`) — Webhook-Signaturverifizierung: HMAC-SHA256, timing-sicherer Vergleich, Replay-Angriff-Prävention
 > **ATK**: FT260 — Cracker-Mindset-Angriffstest (ATK-01 bis ATK-12)
 
 Demonstriert, wie eingehende Webhook-Anfragen mit einer Stripe-ähnlichen HMAC-SHA256-Signatur verifiziert werden.
-Der Signatur-Header bindet einen Timestamp an den Request-Body und verhindert sowohl Fälschung als auch Replay-Angriffe.
-`hash_equals()` wird für den Konstantzeit-Vergleich verwendet, um Timing-Angriffe zu verhindern.
+Der Signatur-Header bindet einen Zeitstempel an den Request-Body und verhindert sowohl Fälschung als auch Replay-Angriffe.
+`hash_equals()` wird für den zeitkonstanten Vergleich verwendet, um Timing-Angriffe zu verhindern.
 
 ---
 
-## Routen
+## Endpunkte
 
 | Methode | Pfad | Beschreibung |
 |---------|------|--------------|
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS webhook_events (
 );
 ```
 
-Events werden nur nach bestandener Signaturverifikation gespeichert. Ein abgelehnter Webhook wird nie persistiert.
+Events werden nur nach bestandener Signaturverifizierung gespeichert. Ein abgelehnter Webhook wird nie persistiert.
 
 ---
 
@@ -41,9 +41,9 @@ X-Webhook-Signature: t=<unix-timestamp>,v1=<hmac-hex>
 
 **Signiertes Payload**: `"<timestamp>.<raw-body>"`
 
-Der Timestamp ist in der HMAC-Berechnung enthalten. Das bedeutet:
+Der Zeitstempel ist in der HMAC-Berechnung enthalten. Das bedeutet:
 - Eine gültige Signatur gilt nur für den Body, über den sie berechnet wurde (eine Manipulation des Bodys macht die Signatur ungültig).
-- Eine Signatur wird nur innerhalb eines kurzen Zeitfensters um den Zeitpunkt ihrer Generierung akzeptiert (das Wiederholen einer alten, gültigen Signatur scheitert an der Timestamp-Prüfung, auch wenn der HMAC korrekt ist).
+- Eine Signatur wird nur innerhalb eines kurzen Zeitfensters um den Zeitpunkt ihrer Generierung akzeptiert (das Wiederholen einer alten, gültigen Signatur scheitert an der Zeitstempel-Prüfung, auch wenn der HMAC korrekt ist).
 
 ---
 
@@ -125,7 +125,7 @@ private function receive(ServerRequestInterface $request): ResponseInterface
         return $this->problems->create($request, 'invalid-signature', 'Invalid webhook signature.', 401, $e->getMessage());
     }
 
-    $body = json_decode($rawBody, true);       // nur nach Verifikation parsen
+    $body = json_decode($rawBody, true);       // nur nach Verifizierung parsen
     if (!is_array($body) || !isset($body['event_type']) || !is_string($body['event_type'])) {
         return $this->problems->create($request, 'invalid-body', 'event_type (string) is required.', 400);
     }
@@ -138,13 +138,13 @@ private function receive(ServerRequestInterface $request): ResponseInterface
 **Kritische Reihenfolge**:
 1. Raw-Body als String lesen — der HMAC wurde über die exakten Bytes berechnet.
 2. Signatur gegen den Raw-Body verifizieren.
-3. JSON erst nach erfolgreicher Verifikation parsen.
+3. JSON erst nach erfolgreicher Verifizierung parsen.
 
 Wenn JSON zuerst geparst und dann neu serialisiert wird, kann sich der Byte-Inhalt unterscheiden (Schlüsselsortierung, Whitespace), wodurch die HMAC-Prüfung fehlschlägt.
 
 ---
 
-## ATK — Cracker-Mindset-Angriffstest (FT260)
+## ATK-Bewertung — Cracker-Mindset-Angriffstest (FT260)
 
 ### ATK-01 — Fehlender Signatur-Header
 
@@ -202,22 +202,22 @@ X-Webhook-Signature: t=<timestamp-from-10-minutes-ago>,v1=<valid-hmac>
 **Beobachtet**: `checkTimestamp($timestamp)` berechnet `abs(time() - $timestamp)`.
 10 Minuten = 600 Sekunden > 300-Sekunden-Toleranz. `SignatureException` wird geworfen. 401 zurückgegeben.
 
-**Urteil**: **BLOCKED** — Replays außerhalb der 300-Sekunden-Timestamp-Toleranz werden abgelehnt.
+**Urteil**: **BLOCKED** — Replays außerhalb der 300-Sekunden-Zeitstempel-Toleranz werden abgelehnt.
 
 ---
 
-### ATK-05 — Zukünftiger Timestamp: Replay-Schutz-Umgehungsversuch
+### ATK-05 — Zukünftiger Zeitstempel: Replay-Schutz-Umgehungsversuch
 
-**Angriff**: Anfrage mit einem weit in der Zukunft liegenden Timestamp vorsignieren, um das Gültigkeitsfenster zu erweitern.
+**Angriff**: Anfrage mit einem weit in der Zukunft liegenden Zeitstempel vorsignieren, um das Gültigkeitsfenster zu erweitern.
 
 ```
 X-Webhook-Signature: t=<now + 3600>,v1=<hmac-with-future-ts>
 ```
 
 **Beobachtet**: `abs(time() - $timestamp)` = 3600 > 300. `SignatureException` geworfen. 401 zurückgegeben.
-`abs()` bedeutet, dass zukünftige Timestamps ebenfalls abgelehnt werden — die Prüfung ist symmetrisch.
+`abs()` bedeutet, dass zukünftige Zeitstempel ebenfalls abgelehnt werden — die Prüfung ist symmetrisch.
 
-**Urteil**: **BLOCKED** — `abs()` stellt sicher, dass sowohl vergangene als auch zukünftige Timestamps außerhalb des Toleranzfensters abgelehnt werden.
+**Urteil**: **BLOCKED** — `abs()` stellt sicher, dass sowohl vergangene als auch zukünftige Zeitstempel außerhalb des Toleranzfensters abgelehnt werden.
 
 ---
 
@@ -233,11 +233,11 @@ Body: {"event_type": "user.deleted"}   ← geändert von "user.created"
 **Beobachtet**: Der HMAC wurde über `"<timestamp>.<original-body>"` berechnet. Der modifizierte Body
 ergibt einen anderen HMAC. `hash_equals()` schlägt fehl. 401 zurückgegeben.
 
-**Urteil**: **BLOCKED** — die Signatur bindet den Timestamp an den Body. Wird eines von beiden geändert, ist die Signatur ungültig.
+**Urteil**: **BLOCKED** — die Signatur bindet den Zeitstempel an den Body. Wird eines von beiden geändert, ist die Signatur ungültig.
 
 ---
 
-### ATK-07 — Fehlerhafter Header: fehlender Timestamp
+### ATK-07 — Fehlerhafter Header: fehlender Zeitstempel
 
 **Angriff**: Signatur-Header ohne `t=`-Komponente einreichen.
 
@@ -261,7 +261,7 @@ X-Webhook-Signature: v1=<some-hmac>
 
 **Urteil**: **EXPOSED (Fehlkonfiguration)** — der Verifier lehnt kein leeres Secret ab.
 Die Anwendungs-Konfigurationsschicht muss beim Start validieren, dass `WEBHOOK_SECRET` nicht leer ist.
-Fail-Closed-Standard: wenn das Secret leer ist, alle Webhooks ablehnen.
+Fail-closed-Standard: wenn das Secret leer ist, alle Webhooks ablehnen.
 
 ```php
 // Empfohlener Start-Guard
@@ -283,9 +283,9 @@ if ($secret === '') {
 
 ---
 
-### ATK-10 — Timestamp-Injection: Nicht-Ziffern-Timestamp
+### ATK-10 — Zeitstempel-Injection: Nicht-Ziffern-Zeitstempel
 
-**Angriff**: Timestamp einreichen, der kein reiner Integer ist: `t=1234abc`.
+**Angriff**: Zeitstempel einreichen, der kein reiner Integer ist: `t=1234abc`.
 
 ```
 X-Webhook-Signature: t=1234abc,v1=<some-hmac>
@@ -294,7 +294,7 @@ X-Webhook-Signature: t=1234abc,v1=<some-hmac>
 **Beobachtet**: `parseHeader()` prüft `ctype_digit($parts['t'])`. Zeichen, die keine Ziffern sind, führen zu
 `SignatureException('Malformed X-Webhook-Signature header.')`. 401 zurückgegeben.
 
-**Urteil**: **BLOCKED** — `ctype_digit()` setzt durch, dass der Timestamp ein reiner Integer-String ist.
+**Urteil**: **BLOCKED** — `ctype_digit()` setzt durch, dass der Zeitstempel ein reiner Integer-String ist.
 
 ---
 
@@ -322,7 +322,7 @@ Der `v1`-Wert ist `abc`, kein gültiger HMAC-Hex. `hash_equals()` schlägt fehl.
 **Beobachtet**: Der Verifier berechnet `hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret)`.
 `hash_hmac()` verarbeitet beliebig große Eingaben; die Ausgabe ist immer 64 Hex-Zeichen.
 Kein explizites Größenlimit wird auf Verifier-Ebene angewendet. Ein 100-MB-Body würde akzeptiert, wenn
-die Signatur gültig und der Timestamp aktuell ist.
+die Signatur gültig und der Zeitstempel aktuell ist.
 
 **Urteil**: **EXPOSED** — kein Request-Größenlimit am Webhook-Endpunkt. Request-Größen-Middleware
 (z. B. 1-MB-Limit) vorschalten, um Ressourcenerschöpfung zu verhindern. Der Verifier sollte
@@ -337,30 +337,30 @@ nicht für Größenlimits zuständig sein — das ist Aufgabe einer äußeren Mi
 | ATK-01 | Fehlender Signatur-Header | BLOCKED |
 | ATK-02 | Manipulierte Signatur (1 Zeichen) | BLOCKED |
 | ATK-03 | Falsches Secret verwendet | BLOCKED |
-| ATK-04 | Replay-Angriff (alter Timestamp) | BLOCKED |
-| ATK-05 | Bypass über zukünftigen Timestamp | BLOCKED |
+| ATK-04 | Replay-Angriff (alter Zeitstempel) | BLOCKED |
+| ATK-05 | Bypass über zukünftigen Zeitstempel | BLOCKED |
 | ATK-06 | Body-Manipulation | BLOCKED |
-| ATK-07 | Fehlerhafter Header (kein Timestamp) | BLOCKED |
+| ATK-07 | Fehlerhafter Header (kein Zeitstempel) | BLOCKED |
 | ATK-08 | Leeres Server-Secret (Fehlkonfiguration) | EXPOSED |
 | ATK-09 | Leerer `v1=`-Wert | BLOCKED |
-| ATK-10 | Nicht-Ziffern-Timestamp | BLOCKED |
+| ATK-10 | Nicht-Ziffern-Zeitstempel | BLOCKED |
 | ATK-11 | Header-Injection via Komma | BLOCKED |
 | ATK-12 | Großer Body / Ressourcenerschöpfung | EXPOSED |
 
 **Echte Schwachstellen, die vor dem Produktionseinsatz zu beheben sind**:
-1. **ATK-08** — Fail-Closed-Guard gegen ein leeres Secret beim Start (`if ($secret === '') throw`)
+1. **ATK-08** — Fail-closed-Guard gegen ein leeres Secret beim Start (`if ($secret === '') throw`)
 2. **ATK-12** — Request-Größen-Middleware (z. B. 1-MB-Limit) vor der Webhook-Route
 
 ---
 
 ## Designhinweise
 
-### Warum HMAC-SHA256 statt einfachem Bearer Token?
+### Warum HMAC-SHA256 statt einfachem Bearer-Token?
 
-Ein Bearer Token beweist nur, dass der Sender das Token kennt. HMAC-SHA256 beweist, dass der Sender
+Ein Bearer-Token beweist nur, dass der Sender das Token kennt. HMAC-SHA256 beweist, dass der Sender
 das Secret kennt UND dass der Body nicht verändert wurde — Body-Integrität ist eingebaut.
 
-### Warum den Timestamp an das HMAC-Payload binden?
+### Warum den Zeitstempel an das HMAC-Payload binden?
 
 Wenn die Signatur nur `HMAC(body)` wäre, könnte ein Angreifer, der eine gültige Anfrage erfasst, sie
 unbegrenzt wiederholen. Durch das Signieren von `"<timestamp>.<body>"` ist jede Signatur nur innerhalb
@@ -379,4 +379,4 @@ Zeichen seiner Schätzung übereinstimmen, und so die erwartete Signatur Byte f�
 
 - [`pin-verification-lockout.md`](pin-verification-lockout.md) — `hash_equals()` und HMAC-SHA256 für PIN-Speicherung + Sperrung
 - [`mass-assignment-defence.md`](mass-assignment-defence.md) — Cracker-Mindset-ATK-Bewertungsmuster
-- [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — Rate Limiting als Ergänzung zur Signaturverifikation
+- [`fixed-window-rate-limiter.md`](fixed-window-rate-limiter.md) — Rate-Limiting als Ergänzung zur Signaturverifizierung

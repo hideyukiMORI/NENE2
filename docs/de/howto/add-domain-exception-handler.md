@@ -1,11 +1,11 @@
-# Einen Domain-Exception-Handler hinzufügen
+# Einen Domänen-Exception-Handler hinzufügen
 
-Wenn ein Routen-Handler eine Domain-Exception wirft (z. B. `OrderNotFoundException`, `InsufficientStockException`),
+Wenn ein Routen-Handler eine Domänen-Exception wirft (z. B. `OrderNotFoundException`, `InsufficientStockException`),
 delegiert NENE2s `ErrorHandlerMiddleware` an den ersten registrierten `DomainExceptionHandlerInterface`,
 der sich für die Behandlung dieses Exception-Typs zuständig erklärt. Dadurch bleiben Routen-Handler
 frei von try/catch-Blöcken und die Fehlerserialisierung erfolgt an einer zentralen Stelle.
 
-## 1. Die Domain-Exception definieren
+## 1. Die Domänen-Exception definieren
 
 ```php
 // src/Order/OrderNotFoundException.php
@@ -52,7 +52,7 @@ final readonly class OrderNotFoundExceptionHandler implements DomainExceptionHan
 }
 ```
 
-### Häufige Fehler
+### Häufige Fallstricke
 
 **Fehlendes `$request`** — `ProblemDetailsResponseFactory::create()` erfordert die PSR-7-Anfrage
 als erstes Argument. Fehlt sie, tritt zur Laufzeit ein `ArgumentCountError` auf.
@@ -123,7 +123,7 @@ Eine 404-Antwort, die durch das obige Beispiel erzeugt wird:
 
 ## Fehlerbehebung: 500 statt erwartetem Fehlercode
 
-Wenn eine Domain-Exception einen **500 Internal Server Error** statt des erwarteten
+Wenn eine Domänen-Exception einen **500 Internal Server Error** statt des erwarteten
 4xx-Antwortcodes erzeugt, ist die häufigste Ursache ein fehlender oder falsch registrierter Handler:
 
 1. **Handler nicht zu `domainExceptionHandlers` hinzugefügt** — überprüfen Sie, ob die Handler-Klasse

@@ -253,8 +253,8 @@ POST /deliveries/9999/retry
 
 ### ATK-06 — Zustellung an HTTPS mit ungültigem Zertifikat ✅ SAFE
 
-**Angriff**: Angreifer registriert eine Webhook-URL mit einem abgelaufenen oder selbst signierten TLS-Zertifikat, in der Hoffnung, dass der Zustellungsclient es trotzdem akzeptiert.
-**Ergebnis**: SAFE — Der Zustellungsclient sollte TLS-Zertifikatsverifikation durchsetzen (`CURLOPT_SSL_VERIFYPEER = true`). Dieses FT verwendet einen Stub-Client für Tests; Produktions-Clients müssen Zertifikatsvalidierung durchsetzen.
+**Angriff**: Angreifer registriert eine Webhook-URL mit einem abgelaufenen oder selbst signierten TLS-Zertifikat, in der Hoffnung, dass der Zustellungs-Client es trotzdem akzeptiert.
+**Ergebnis**: SAFE — Der Zustellungs-Client sollte TLS-Zertifikatsverifizierung durchsetzen (`CURLOPT_SSL_VERIFYPEER = true`). Dieses FT verwendet einen Stub-Client für Tests; Produktions-Clients müssen Zertifikatsvalidierung durchsetzen.
 
 ---
 
@@ -267,7 +267,7 @@ POST /deliveries/9999/retry
 
 ### ATK-08 — Zustellungs-IDs aufzählen, um auf Logs anderer Webhooks zuzugreifen 🚫 BLOCKED
 
-**Angriff**: Angreifer iteriert über Zustellungs-IDs via `GET /deliveries/{id}`, um Zustellungslogs für Webhooks zu lesen, die ihm nicht gehören.
+**Angriff**: Angreifer iteriert über Zustellungs-IDs via `GET /deliveries/{id}`, um Zustellungs-Logs für Webhooks zu lesen, die ihm nicht gehören.
 **Ergebnis**: BLOCKED — Es gibt keinen `GET /deliveries/{id}`-Endpunkt; Zustellungen sind nur im Kontext eines bestimmten Webhooks über `GET /webhooks/{id}/deliveries` zugänglich. Die Webhook-404-Prüfung steuert den Zugang.
 
 ---
@@ -282,14 +282,14 @@ POST /deliveries/9999/retry
 ### ATK-10 — Doppelte URL registrieren, um mehrfache Zustellungen auszulösen ✅ SAFE
 
 **Angriff**: Angreifer registriert dieselbe URL 100 Mal, um 100 Kopien jedes Events zu empfangen.
-**Ergebnis**: SAFE — Mehrfache Registrierungen derselben URL sind erlaubt (z. B. für unterschiedliche Event-Teilmengen). Rate Limiting und Authentifizierung am Registrierungsendpunkt sind die Guards gegen Missbrauch. Für die Produktion einen `UNIQUE(url)`-Constraint oder Webhook-Limits pro Benutzer hinzufügen.
+**Ergebnis**: SAFE — Mehrfache Registrierungen derselben URL sind erlaubt (z. B. für unterschiedliche Event-Teilmengen). Rate-Limiting und Authentifizierung am Registrierungsendpunkt sind die Guards gegen Missbrauch. Für die Produktion einen `UNIQUE(url)`-Constraint oder Webhook-Limits pro Benutzer hinzufügen.
 
 ---
 
 ### ATK-11 — Webhook eines anderen Benutzers per ID löschen 🚫 BLOCKED
 
 **Angriff**: Angreifer errät eine Integer-Webhook-ID und ruft `DELETE /webhooks/{id}` auf, um den Webhook eines anderen Benutzers zu entfernen.
-**Ergebnis**: BLOCKED — Autorisierung (Eigentümerschaftsprüfung via JWT/Session) schützt das Löschen. Das FT demonstriert die Mechanik; Auth ist eine erforderliche Schicht in der Produktion.
+**Ergebnis**: BLOCKED — Autorisierung (Eigentümerprüfung via JWT/Session) schützt das Löschen. Das FT demonstriert die Mechanik; Auth ist eine erforderliche Schicht in der Produktion.
 
 ---
 
@@ -323,7 +323,7 @@ POST /deliveries/9999/retry
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |-------------|--------|
 | Tatsächliches Secret in einer Antwort zurückgeben | Angreifer kann das Secret verwenden, um gültige HMAC-Signaturen für jedes Event zu fälschen |
 | Keine URL-Validierung bei Webhook-Registrierung | SSRF: Server liefert Events an interne Metadaten-Endpunkte |

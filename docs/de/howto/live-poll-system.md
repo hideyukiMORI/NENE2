@@ -2,13 +2,13 @@
 
 ## Übersicht
 
-Diese Anleitung behandelt den Aufbau einer Live-Umfrage-API mit NENE2, einschließlich auf Admins beschränkter Umfrageerstellung, Abstimmungs-Deduplizierung pro Benutzer, Umfrage-Lifecycle-Verwaltung und Ergebnis-Aggregation.
+Diese Anleitung behandelt den Aufbau einer Live-Umfrage-API mit NENE2, einschließlich auf Admins beschränkter Umfrageerstellung, Abstimmungs-Deduplizierung pro Benutzer, Umfrage-Lebenszyklus-Verwaltung und Ergebnis-Aggregation.
 
 **Referenzimplementierung**: `../NENE2-FT/polllog/`
 
 ---
 
-## Schema-Design
+## Schema
 
 ```sql
 CREATE TABLE IF NOT EXISTS polls (
@@ -43,7 +43,7 @@ Wichtige Constraints:
 
 ---
 
-## Routentabelle
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |--------|------|------|-------------|
@@ -63,7 +63,7 @@ Ein gemeinsames Secret im `X-Admin-Key`-Header übergeben. Fail-closed-Logik ver
 private function isAdmin(ServerRequestInterface $req): bool
 {
     if ($this->adminKey === '') {
-        return false;          // fail-closed: kein Key konfiguriert → niemals Admin
+        return false;          // fail-closed: kein Schlüssel konfiguriert → niemals Admin
     }
     return hash_equals($this->adminKey, $req->getHeaderLine('X-Admin-Key'));
 }
@@ -157,20 +157,20 @@ ORDER BY po.id ASC
 | Umfrage nicht gefunden | 404 |
 | Ungültige Option-ID | 422 |
 | Fehlende Frage oder < 2 Optionen | 422 |
-| Nicht-ganzzahlige option_id | 422 |
+| Nicht ganzzahlige option_id | 422 |
 | Bereits abgestimmt | 409 |
 | Abstimmung bei geschlossener Umfrage | 409 |
-| Kein Admin-Key | 403 |
+| Kein Admin-Schlüssel | 403 |
 | Kein X-User-Id-Header | 400 |
 
 ---
 
-## Validierungscheckliste
+## Validierungsregeln
 
-- `question`: nicht-leerer String
-- `options`: Array mit ≥ 2 nicht-leeren Strings
+- `question`: nicht leerer String
+- `options`: Array mit ≥ 2 nicht leeren Strings
 - `option_id`: muss `is_int()` erfüllen (Strings wie `'1'` ablehnen)
-- `X-User-Id`: `ctype_digit()` + positive Ganzzahl
+- `X-User-Id`: `ctype_digit()` + positiver Integer
 - Umfrage muss vor dem Abstimmen oder Schließen existieren
 - Option muss zur Zielumfrage gehören (verhindert umfrageübergreifende Injection)
 
@@ -178,7 +178,7 @@ ORDER BY po.id ASC
 
 ## Sicherheitshinweise
 
-- **Admin-Key fail-closed**: ein leerer Key bedeutet, dass niemand Admin ist.
-- **`hash_equals()` verwenden**, um Timing-Angriffe auf den Admin-Key-Vergleich zu verhindern.
+- **Admin-Schlüssel fail-closed**: ein leerer Schlüssel bedeutet, dass niemand Admin ist.
+- **`hash_equals()` verwenden**, um Timing-Angriffe auf den Admin-Schlüssel-Vergleich zu verhindern.
 - **UNIQUE-Constraint** ist der maßgebliche Schutz vor Doppelabstimmungen — eine Prüfung auf Anwendungsebene allein reicht unter gleichzeitiger Last nicht aus.
 - **Prüfung der Optionszugehörigkeit** verhindert, dass für eine Option aus einer anderen Umfrage abgestimmt wird.

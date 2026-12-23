@@ -6,14 +6,14 @@
 
 ---
 
-## 何时使用此模式
+## 何时使用
 
 | 适用场景 | 应考虑替代方案的场景 |
 |---|---|
 | 资源之间通过带类型的边相互链接 | 只需要无类型的"related"链接 |
 | 需要不对称边（A 是 B 的续集） | 简单的标签系统已足够 |
 | 双向查询需要保持高效 | 需要跨多跳的图遍历 |
-| 关联类型驱动 UI 行为（"查看续集"） | — |
+| 关联类型驱动 UI 行为（“查看续集”） | — |
 
 ---
 
@@ -77,7 +77,7 @@ enum RelationType: string
 ```php
 public function addRelation(int $articleId, int $relatedId, RelationType $type, string $now): ArticleRelation
 {
-    // 1. 验证两篇文章都存在
+    // 1. 校验两篇文章都存在
     // 2. 检查重复（UNIQUE 约束也会捕获这个）
     $existing = $this->db->fetchOne(
         'SELECT id FROM article_relations WHERE article_id = ? AND related_id = ? AND relation_type = ?',
@@ -205,9 +205,9 @@ src/Article/
 
 ---
 
-## 参见
+## 相关操作指南
 
-- [标签系统 (M:N)](./tagging-system.md) ——资源与标签之间的 M:N 关联，边不带类型
-- [线程评论](./threaded-comments.md) ——自引用 `parent_id`
-- [层级数据](./hierarchical-data.md) ——物化路径树
-- [用户关注系统](./user-follow-system.md) ——用户之间的有向 M:N
+- [标签系统 (M:N)](./tagging-system.md)——资源与标签之间的 M:N 关联，边不带类型
+- [线程评论](./threaded-comments.md)——自引用 `parent_id`
+- [层级数据](./hierarchical-data.md)——物化路径树
+- [用户关注系统](./user-follow-system.md)——用户之间的有向 M:N

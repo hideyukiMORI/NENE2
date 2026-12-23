@@ -1,6 +1,6 @@
 # How-to : RBAC + Authentification JWT
 
-> **Référence FT** : FT279 (`NENE2-FT/rbaclog`) — Contrôle d'accès basé sur les rôles avec JWT : hachage de mot de passe Argon2id avec protection contre les attaques de timing, claim de rôle dans le JWT, distinction 401 vs 403, BearerTokenMiddleware avec fallback manuel, 14 tests / 48 assertions PASS.
+> **Référence FT** : FT279 (`NENE2-FT/rbaclog`) — Contrôle d'accès basé sur les rôles avec JWT : hachage de mot de passe Argon2id avec protection contre les attaques temporelles, claim de rôle dans le JWT, distinction 401 vs 403, BearerTokenMiddleware avec repli manuel, 14 tests / 48 assertions PASS.
 >
 > **Évaluation VULN** : V-01 à V-10 inclus à la fin de ce document.
 
@@ -11,7 +11,7 @@ Ce guide montre comment construire un système de contrôle d'accès basé sur l
 - Connexion email + mot de passe (hachage Argon2id)
 - Claim de rôle intégré au JWT (`user` / `admin`)
 - Endpoints publics, authentifiés et réservés aux admins
-- `BearerTokenMiddleware` avec fallback par handler
+- `BearerTokenMiddleware` avec repli par handler
 - Sémantique correcte `401 Unauthorized` vs `403 Forbidden`
 
 ## Schéma
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS posts (
 | `POST` | `/posts` | Utilisateur ou Admin | Créer un post |
 | `DELETE` | `/posts/{id}` | Admin uniquement | Supprimer un post |
 
-## Connexion avec protection contre les attaques de timing
+## Connexion avec protection contre les attaques temporelles
 
 L'astuce du hash factice garantit que la connexion prend toujours le même temps, que l'email existe ou non :
 
@@ -58,7 +58,7 @@ if (!password_verify($body['password'], $hashToCheck) || $user === null) {
 }
 ```
 
-Sans le hash factice, une attaque de timing peut détecter des adresses email valides en mesurant le temps de réponse — car le calcul du hash n'est pas effectué pour les emails inconnus.
+Sans le hash factice, une attaque temporelle peut détecter des adresses email valides en mesurant le temps de réponse — car le calcul du hash n'est pas effectué pour les emails inconnus.
 
 ## Claim de rôle dans JWT
 
@@ -106,9 +106,9 @@ private function requireRole(ServerRequestInterface $request, Role $required): a
 | `401 Unauthorized` | Non authentifié | Pas de token, token invalide, token expiré |
 | `403 Forbidden` | Authentifié mais rôle insuffisant | Token valide, mauvais rôle |
 
-Cette distinction est importante pour les clients : un `401` devrait déclencher une reconnexion ; un `403` devrait afficher un message "accès refusé".
+Cette distinction est importante pour les clients : un `401` devrait déclencher une reconnexion ; un `403` devrait afficher un message « accès refusé ».
 
-## BearerTokenMiddleware avec Fallback
+## BearerTokenMiddleware avec repli
 
 Certains chemins servent à la fois des méthodes publiques et protégées (ex. `GET /posts` est public, `POST /posts` est authentifié). Le middleware exclut entièrement le chemin, et les handlers qui nécessitent une auth appellent `requireAuth()` manuellement :
 
@@ -145,7 +145,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-## Évaluation VULN — Diagnostic de vulnérabilité
+## Évaluation des vulnérabilités
 
 ### V-01 — Élévation de rôle via claim JWT forgé 🛡️ SAFE
 
@@ -155,7 +155,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-### V-02 — Énumération d'emails via une attaque de timing à la connexion 🛡️ SAFE
+### V-02 — Énumération d'emails via une attaque temporelle à la connexion 🛡️ SAFE
 
 **Menace** : L'attaquant envoie des requêtes de connexion pour des emails inconnus vs connus et mesure le temps de réponse pour énumérer les comptes valides.
 **Défense** : Pour les emails inconnus, `password_verify()` est appelé avec un hash Argon2id factice (mêmes paramètres de coût). Les deux chemins prennent ~200ms. Le message d'échec de connexion est identique pour un email inconnu et pour un mot de passe incorrect.
@@ -232,7 +232,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 | ID | Menace | Résultat |
 |----|--------|----------|
 | V-01 | Élévation de rôle via JWT forgé | 🛡️ SAFE |
-| V-02 | Énumération d'emails via une attaque de timing | 🛡️ SAFE |
+| V-02 | Énumération d'emails via une attaque temporelle | 🛡️ SAFE |
 | V-03 | Token expiré accepté | 🛡️ SAFE |
 | V-04 | Falsification du payload JWT sans re-signer | 🛡️ SAFE |
 | V-05 | Endpoint admin avec un token de rôle user | 🛡️ SAFE |
@@ -253,9 +253,9 @@ Le hachage Argon2id, les JWT signés par HMAC, la garde `Role::tryFrom()` et les
 |---|---|
 | Stocker le rôle en DB et le rechercher à chaque requête | Requête DB supplémentaire à chaque requête HTTP (mais les changements de rôle prennent alors effet immédiatement) |
 | Utiliser `Role::from()` au lieu de `Role::tryFrom()` | Les chaînes de rôle inconnues lèvent `ValueError` — 500 au lieu de 403 |
-| Retourner 403 pour les requêtes non authentifiées | Induit les clients en erreur — 403 devrait signifier "authentifié mais interdit", pas "pas connecté" |
-| Retourner 401 pour l'accès avec mauvais rôle | Le client peut tenter une reconnexion au lieu d'afficher "accès refusé" |
-| Omettre le hash factice à la connexion | L'attaque de timing révèle les adresses email valides |
+| Retourner 403 pour les requêtes non authentifiées | Induit les clients en erreur — 403 devrait signifier « authentifié mais interdit », pas « pas connecté » |
+| Retourner 401 pour l'accès avec mauvais rôle | Le client peut tenter une reconnexion au lieu d'afficher « accès refusé » |
+| Omettre le hash factice à la connexion | L'attaque temporelle révèle les adresses email valides |
 | Stocker les mots de passe en MD5/SHA1/clair | Les attaques par force brute ou rainbow table exposent tous les mots de passe en cas de fuite DB |
 | Intégrer les permissions plutôt que les rôles dans le JWT | Toute modification de l'ensemble des permissions oblige à réémettre les tokens ; les rôles sont stables, les permissions changent |
 | Autoriser les JWT avec `alg: none` | L'attaquant peut forger des tokens en supprimant entièrement la signature |

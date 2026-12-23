@@ -123,7 +123,7 @@ $authMiddleware = new BearerTokenMiddleware(
 ```php
 private function requireAuth(ServerRequestInterface $request): array|ResponseInterface
 {
-    // 高速パス: ミドルウェアが既に検証済み
+    // 高速パス: ミドルウェアがすでに検証済み
     $claims = $request->getAttribute('nene2.auth.claims');
     if (is_array($claims)) {
         return $claims;
@@ -145,7 +145,7 @@ private function requireAuth(ServerRequestInterface $request): array|ResponseInt
 
 ---
 
-## VULN アセスメント — 脆弱性診断
+## 脆弱性アセスメント
 
 ### V-01 — 偽造 JWT クレームによるロール昇格 🛡️ SAFE
 
@@ -247,7 +247,7 @@ Argon2id ハッシュ、HMAC 署名 JWT、`Role::tryFrom()` ガード、パラ�
 
 ---
 
-## してはいけないこと
+## やってはいけないこと
 
 | アンチパターン | リスク |
 |---|---|
@@ -257,6 +257,6 @@ Argon2id ハッシュ、HMAC 署名 JWT、`Role::tryFrom()` ガード、パラ�
 | ロールが不十分なアクセスに 401 を返す | クライアントが「アクセス拒否」を表示する代わりに再ログインを試みる |
 | ログインでダミーハッシュをスキップする | タイミング攻撃で有効なメールアドレスが判明する |
 | MD5/SHA1/平文でパスワードを保存する | DB が侵害されると、ブルートフォースまたはレインボーテーブル攻撃によりすべてのパスワードが解読される |
-| JWT に（ロールではなく）権限を埋め込む                            | 権限セットの変更にトークンの再発行が必要; ロールは安定しているが権限は変わる                        |
+| JWT に（ロールではなく）権限を埋め込む                            | 権限セットの変更にトークンの再発行が必要。ロールは安定しているが権限は変わる                        |
 | `alg: none` JWT を許可する | 攻撃者が署名を完全に削除してトークンを偽造できる |
 | enum チェックの代わりに `str_contains($role, 'admin')` を使用する | `"not-admin"` または `"superadmin"` が予期せずマッチする可能性がある |

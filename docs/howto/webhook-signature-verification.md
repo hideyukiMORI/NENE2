@@ -17,7 +17,7 @@ The signature header binds a timestamp to the request body, preventing both forg
 
 ---
 
-## Routes
+## Endpoints
 
 | Method | Path              | Description                             |
 |--------|-------------------|-----------------------------------------|
@@ -154,7 +154,7 @@ whitespace), breaking the HMAC check.
 
 ---
 
-## ATK — Cracker-mindset attack test (FT260)
+## ATK assessment — cracker-mindset attack test (FT260)
 
 ### ATK-01 — Missing signature header
 
@@ -217,7 +217,7 @@ X-Webhook-Signature: t=<timestamp-from-10-minutes-ago>,v1=<valid-hmac>
 
 ---
 
-### ATK-05 — Future timestamp: replay defence bypass attempt
+### ATK-05 — Future timestamp: replay defense bypass attempt
 
 **Attack**: Pre-sign a request with a far-future timestamp to extend the validity window.
 

@@ -45,7 +45,7 @@ Key design choices:
 
 ---
 
-## Routes
+## Endpoints
 
 | Method   | Path                                | Description                          |
 |----------|-------------------------------------|--------------------------------------|
@@ -124,7 +124,7 @@ The DB `CHECK` constraint provides a second enforcement layer.
 
 ---
 
-## IDOR guard
+## IDOR prevention
 
 Token issuance, listing, and revocation require the actor to be the owner:
 
@@ -275,7 +275,7 @@ if ($token['revoked']) {
 | ATK-12 | Scope escalation via verify body | 🚫 BLOCKED |
 
 **12 BLOCKED / SAFE, 0 EXPOSED**
-No critical findings. The hash-only storage, scope enum enforcement, and dual IDOR checks form a robust defence.
+No critical findings. The hash-only storage, scope enum enforcement, and dual IDOR checks form a robust defense.
 
 ---
 

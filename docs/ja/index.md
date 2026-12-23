@@ -23,7 +23,7 @@ features:
 
   - icon: 📄
     title: OpenAPI ファースト
-    details: 作成したエンドポイントはすべて OpenAPI コントラクトを持ちます。Swagger UI を同梱。コントラクトはクライアントに渡すものであり、後付けではありません。
+    details: 作成したエンドポイントはすべて OpenAPI 契約を持ちます。Swagger UI を同梱。契約はクライアントに渡すものであり、後付けではありません。
 
   - icon: 🤖
     title: MCP 対応
@@ -35,7 +35,7 @@ features:
 
   - icon: 🧱
     title: クリーンアーキテクチャ
-    details: UseCase → RepositoryInterface → PDO アダプター。各レイヤーを独立してテスト可能。マジックなし、隠しワイヤリングなし、ドメインへのフレームワーク侵食なし。
+    details: UseCase → RepositoryInterface → PDO アダプター。各レイヤーを独立してテスト可能。マジックなし、隠し配線なし、ドメインへのフレームワーク侵食なし。
 
   - icon: 🔬
     title: PHPStan レベル 8

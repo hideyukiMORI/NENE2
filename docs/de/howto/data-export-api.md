@@ -1,6 +1,6 @@
 # How-to: Datenexport-API
 
-> **FT-Referenz**: FT312 (`NENE2-FT/exportlog`) — Datenexport (DSGVO-Stil): asynchrone `pending→ready`-Zustandsmaschine via token-basiertem Download, PII-Ausschluss via `toPublicArray()` (password_hash und phone niemals in GET-Antwort oder Export-Payload), ARGON2ID-Passwort-Hashing, 64-Hex-Zeichen-Export-Token, 410 Gone für abgelaufene Exporte, 409 beim Versuch, einen ausstehenden Export herunterzuladen, 19 Tests / 32 Assertions PASS.
+> **FT-Referenz**: FT312 (`NENE2-FT/exportlog`) — Datenexport (DSGVO-Stil): asynchroner `pending→ready`-Zustandsautomat via tokenbasiertem Download, PII-Ausschluss via `toPublicArray()` (password_hash und phone niemals in GET-Antwort oder Export-Payload), ARGON2ID-Passwort-Hashing, 64-Hex-Zeichen-Export-Token, 410 Gone für abgelaufene Exporte, 409 beim Versuch, einen ausstehenden Export herunterzuladen, 19 Tests / 32 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Benutzerdaten-Exportsystem (Datenübertragbarkeit nach Art. 20 DSGVO) aufgebaut wird, bei dem Exporte asynchron ablaufen und durch Tokens geschützt sind und sensible PII-Felder niemals preisgegeben werden.
 
@@ -123,7 +123,7 @@ if ($export->status !== 'ready') {
 
 ---
 
-## Was Sie NICHT tun sollten
+## Was man NICHT tun sollte
 
 | Anti-Pattern | Risiko |
 |---|---|

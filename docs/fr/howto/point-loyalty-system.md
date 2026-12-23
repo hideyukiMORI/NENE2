@@ -21,7 +21,7 @@ Explique les transactions idempotentes (`reference_id`), la protection contre le
 | `POST` | `/users/{userId}/points/spend` | Consommer des points | Soi-même ou admin |
 | `POST` | `/users/{userId}/points/adjust` | Ajuster les points | Admin uniquement |
 
-## Conception de la base de données
+## Schéma
 
 ```sql
 CREATE TABLE point_transactions (

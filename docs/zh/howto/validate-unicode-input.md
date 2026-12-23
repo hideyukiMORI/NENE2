@@ -1,6 +1,6 @@
-# 如何验证 Unicode 输入
+# 如何校验 Unicode 输入
 
-NENE2 以 UTF-8 存储和返回字符串。本指南介绍验证 Unicode 输入时的常见陷阱及其处理方法。
+NENE2 以 UTF-8 存储和返回字符串。本指南介绍校验 Unicode 输入时的常见陷阱及其处理方法。
 
 ## 使用 `mb_strlen` 进行字符数限制
 
@@ -37,7 +37,7 @@ if (str_contains($name, "\x00")) {
 }
 ```
 
-在其他验证（长度、格式等）之前对每个字符串字段应用此检查。
+在其他校验（长度、格式等）之前对每个字符串字段应用此检查。
 
 ## 字形簇 vs 码位
 
@@ -74,7 +74,7 @@ $tagsJson = json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
 不加 `JSON_UNESCAPED_UNICODE`，存储值将是 `["\u30bf\u30b0"]` 而非 `["タグ"]`。
 
-## 完整验证示例
+## 完整校验示例
 
 ```php
 private const int NAME_MAX_CHARS = 50;

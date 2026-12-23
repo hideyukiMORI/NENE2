@@ -1,6 +1,6 @@
 # 操作指南：点赞/点踩 API
 
-> **FT 参考**：FT347（`NENE2-FT/votelog`）— 每用户点赞/踩票，支持切换取消（再次投同方向的票即取消投票）、切换方向（以原子方式从 up 改为 down），分数聚合（点赞数 − 踩票数），`UNIQUE(user_id, item_id)` 约束，15 tests 全部 PASS。
+> **FT 参考**：FT347（`NENE2-FT/votelog`）——每用户点赞/踩票，支持切换取消（再次投同方向的票即取消投票）、切换方向（以原子方式从 up 改为 down），分数聚合（点赞数 − 踩票数），`UNIQUE(user_id, item_id)` 约束，15 个测试 PASS。
 
 本指南展示如何实现 Reddit/Stack Overflow 风格的投票系统：每个用户每个条目只能投一票，再次投相同方向即可取消投票，也可以改投另一方向。
 
@@ -35,7 +35,7 @@ CREATE TABLE votes (
 
 ## 端点
 
-| 方法 | 路径 | 说明 |
+| 方法 | 路径 | 描述 |
 |------|------|------|
 | `POST` | `/items/{id}/vote` | 投票、切换取消或切换方向 |
 | `GET` | `/items/{id}/score` | 获取条目分数 |
@@ -193,7 +193,7 @@ UPDATE votes SET direction = ? WHERE user_id = ? AND item_id = ?
 DELETE FROM votes WHERE user_id = ? AND item_id = ?
 ```
 
-## 验证
+## 校验
 
 ```php
 // 无效方向
@@ -219,7 +219,7 @@ GET /items/1/score
 
 ---
 
-## 不应做的事
+## 反模式
 
 | 反模式 | 风险 |
 |---|---|

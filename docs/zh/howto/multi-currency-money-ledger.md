@@ -6,7 +6,7 @@
 
 ---
 
-## 路由
+## 端点
 
 | 方法 | 路径 | 描述 |
 |--------|-----------------|---------------------------------------------|
@@ -49,7 +49,7 @@ $total = 10 + 20;     // int(30) — 始终精确
 
 以 `FLOAT` 存储的货币金额在求和时会积累舍入误差，并且无法用 `===` 可靠地比较。整数最小单位（USD/EUR 以分为单位，JPY 以日元为单位）始终精确。显示转换（`$cents / 100.0`）只在序列化时发生，而非在业务逻辑中。
 
-**注意**：`JPY` 和类似的零小数位货币将整数单位作为"分"存储（即 ¥1000 = 1000 分）。此 FT 中的 `formatDecimal()` 始终使用 2 位小数；生产实现应查阅货币的小数位数。
+**注意**：`JPY` 和类似的零小数位货币将整数单位作为“分”存储（即 ¥1000 = 1000 分）。此 FT 中的 `formatDecimal()` 始终使用 2 位小数；生产实现应查阅货币的小数位数。
 
 ---
 
@@ -77,7 +77,7 @@ final readonly class Money
 }
 ```
 
-构造函数验证自身的不变条件。`Money` 对象只要存在就必定有效——调用者无需重新检查其值。`readonly` 防止构造后被修改。
+构造函数校验自身的不变条件。`Money` 对象只要存在就必定有效——调用者无需重新检查其值。`readonly` 防止构造后被修改。
 
 `formatDecimal()` 仅用于展示。绝不存储或比较格式化字符串；始终比较 `amountCents` 整数。
 
@@ -195,7 +195,7 @@ EUR 余额：500.00 − 200.00 = 300.00 EUR。USD 余额：1500.00 − 750.00 = 
 | `INTEGER` 分 | 精确 | 需要显示转换；必须知道每种货币的小数位数 |
 | `DECIMAL(19,4)` | 精确 | DB 原生；SQLite 不支持；显示时需格式化 |
 | `FLOAT`/`REAL` | 有损 | 绝不用于货币——舍入误差会累积 |
-| `TEXT`（"10.50"）| 不适用 | 排序和求和需要类型转换；无法在 SQL 中做算术运算 |
+| `TEXT`（"10.50"）| N/A | 排序和求和需要类型转换；无法在 SQL 中做算术运算 |
 
 对于基于 SQLite 的 API，用 SQLite 的 `INTEGER` 存储分是最简单的安全做法。对于 MySQL/PostgreSQL，`DECIMAL(19,4)` 更为常见。
 
@@ -203,6 +203,6 @@ EUR 余额：500.00 − 200.00 = 300.00 EUR。USD 余额：1500.00 − 750.00 = 
 
 ## 相关操作指南
 
-- [`transaction-scope-pattern.md`](transaction-scope-pattern.md) — 用于资金转账的原子性多次写入
-- [`bulk-operations-partial-success.md`](bulk-operations-partial-success.md) — 支持部分成功的批量条目导入
-- [`leaderboard-ranking-api.md`](leaderboard-ranking-api.md) — 使用 SQL 窗口函数的聚合查询
+- [`transaction-scope-pattern.md`](transaction-scope-pattern.md)——用于资金转账的原子性多次写入
+- [`bulk-operations-partial-success.md`](bulk-operations-partial-success.md)——支持部分成功的批量条目导入
+- [`leaderboard-ranking-api.md`](leaderboard-ranking-api.md)——使用 SQL 窗口函数的聚合查询

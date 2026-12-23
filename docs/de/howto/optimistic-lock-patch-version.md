@@ -1,6 +1,6 @@
-# How-to: Optimistische Sperre mit PATCH + Versionsfeld
+# How-to: Optimistisches Locking mit PATCH + Versionsfeld
 
-> **FT-Referenz**: FT324 (`NENE2-FT/optlocklog`) — PATCH-basierte optimistische Sperre, 409 enthält `current_version` für einen Neuversuch ohne zusätzliches GET, strenger Integer-Versionstyp, ATK-Bewertung, 12 Tests / 24 Assertions PASS.
+> **FT-Referenz**: FT324 (`NENE2-FT/optlocklog`) — PATCH-basiertes optimistisches Locking, 409 enthält `current_version` für einen Neuversuch ohne zusätzliches GET, strenger Integer-Versionstyp, ATK-Bewertung, 12 Tests / 24 Assertions PASS.
 
 Diese Anleitung zeigt, wie optimistische Nebenläufigkeitskontrolle via PATCH mit einem `version`-Feld implementiert wird, wobei die aktuelle Serverversion in 409-Antworten zurückgegeben wird, sodass Clients die Anfrage ohne zusätzliches GET wiederholen können.
 
@@ -109,7 +109,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-01 — Versions-Brute-Force zum Überschreiben ✅ SAFE
 
 **Angriff**: Angreifer probiert die Versionen `1, 2, 3...` durch, bis eine erfolgreich ist, und überschreibt den aktuellen Inhalt.
-**Ergebnis**: SAFE — Brute Force findet letztendlich die aktuelle Version, aber dies ist ein legitimer Schreibvorgang, keine Privilegieneskalation. Eine Eigentümerprüfung (nicht gezeigt) verhindert unbefugtes Schreiben.
+**Ergebnis**: SAFE — Brute-Force findet letztendlich die aktuelle Version, aber dies ist ein legitimer Schreibvorgang, keine Rechteausweitung. Eine Eigentümerprüfung (nicht gezeigt) verhindert unbefugtes Schreiben.
 
 ---
 
@@ -144,7 +144,7 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 ### ATK-06 — current_version aus 409 für Race verwendet 🚫 BLOCKED
 
 **Angriff**: Angreifer liest `current_version` aus der 409-Antwort und sendet sofort ein Update, um dem legitimen Neuversuch zuvorzukommen.
-**Ergebnis**: BLOCKED — Das atomare `WHERE version = $current`-UPDATE sorgt dafür, dass pro Version nur einer der gleichzeitigen Schreiber erfolgreich sein kann. Der andere erhält erneut 409. Dies ist das beabsichtigte Verhalten der optimistischen Sperre.
+**Ergebnis**: BLOCKED — Das atomare `WHERE version = $current`-UPDATE sorgt dafür, dass pro Version nur einer der gleichzeitigen Schreiber erfolgreich sein kann. Der andere erhält erneut 409. Dies ist das beabsichtigte Verhalten des optimistischen Lockings.
 
 ---
 
@@ -213,9 +213,9 @@ private function patch(ServerRequestInterface $request): ResponseInterface
 
 ## Was man NICHT tun sollte
 
-| Anti-Muster | Risiko |
+| Anti-Pattern | Risiko |
 |---|---|
 | `"version": "1"` (String) akzeptieren | Der lose PHP-Vergleich `"1" == 1` ist true; Typverwechslungsangriff |
 | `current_version` aus 409 weglassen | Client muss ein zusätzliches GET ausführen; höhere Latenz, mehr Anfragen bei Konflikt |
-| Nur anwendungsseitige Prüfung verwenden (keine WHERE-Klausel) | Race Condition zwischen dem Lesen und dem Schreiben der Version |
+| Nur anwendungsseitige Prüfung verwenden (keine WHERE-Klausel) | Race-Condition zwischen dem Lesen und dem Schreiben der Version |
 | 200 bei fehlender Version zurückgeben | Unbedingtes Überschreiben — verlorenes Update |

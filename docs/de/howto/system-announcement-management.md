@@ -1,15 +1,15 @@
 # So bauen Sie ein Systemankündigungs-Management
 
 > **Muster erprobt in FT190 announcelog** — Zeitbasierte Systemankündigungen mit
-> Admin-Key-Authentifizierung, Ausblendung pro Benutzer und Sortierung nach Priorität. 38 Tests / 93 Assertions PASS.
+> Admin-Schlüssel-Authentifizierung, Ausblendung pro Benutzer und Sortierung nach Priorität. 38 Tests / 93 Assertions PASS.
 
 ---
 
-## Was diese Anleitung abdeckt
+## Übersicht
 
 Eine Systemankündigungs-API zum Verbreiten von Wartungshinweisen, Feature-Updates und Warnmeldungen:
 
-1. **Erstellen/Aktualisieren/Löschen** — nur für Admins, geschützt durch einen zeitkonstanten Key-Vergleich
+1. **Erstellen/Aktualisieren/Löschen** — nur für Admins, geschützt durch einen zeitkonstanten Schlüsselvergleich
 2. **Aktive auflisten** — nach `starts_at` / `ends_at` gefiltert, verglichen in UTC
 3. **Ausblenden** — Opt-out pro Benutzer, per idempotentem UPSERT gespeichert
 
@@ -39,11 +39,11 @@ CREATE TABLE announcement_dismissals (
 ```
 
 `UNIQUE(user_id, announcement_id)` ermöglicht idempotentes Ausblenden. `starts_at` / `ends_at` sind
-ISO-8601-Zeichenketten — lexikografischer Vergleich funktioniert korrekt für UTC-Datetimes.
+ISO-8601-Strings — lexikografischer Vergleich funktioniert korrekt für UTC-Datetimes.
 
 ---
 
-## API
+## Endpunkte
 
 | Methode | Pfad | Auth | Beschreibung |
 |---|---|---|---|
@@ -55,7 +55,7 @@ ISO-8601-Zeichenketten — lexikografischer Vergleich funktioniert korrekt für 
 
 ---
 
-## Kernmuster: Zeitkonstante Admin-Key-Verifizierung
+## Kernmuster: Zeitkonstante Admin-Schlüssel-Verifizierung
 
 ```php
 private function isAdmin(ServerRequestInterface $request): bool
@@ -72,11 +72,11 @@ private function isAdmin(ServerRequestInterface $request): bool
 }
 ```
 
-**Warum nicht `===`:** Ein Zeichenkettenvergleich bricht beim ersten abweichenden Zeichen ab. Ein Angreifer kann
-Timing-Unterschiede messen, um übereinstimmende Präfixe zu finden, und den Key dann Zeichen für Zeichen
+**Warum nicht `===`:** Ein String-Vergleich bricht beim ersten abweichenden Zeichen ab. Ein Angreifer kann
+Timing-Unterschiede messen, um übereinstimmende Präfixe zu finden, und den Schlüssel dann Zeichen für Zeichen
 per Brute-Force ermitteln. `hash_equals()` benötigt konstante Zeit, unabhängig davon, an welcher Stelle die Abweichung liegt.
 
-**Fail-Closed:** Eine leere `adminKey`-Konfiguration gibt immer `false` zurück — es gibt keinen
+**Fail-closed:** Eine leere `adminKey`-Konfiguration gibt immer `false` zurück — es gibt keinen
 versehentlichen „offenen Admin“-Modus.
 
 ---
@@ -92,7 +92,7 @@ WHERE starts_at <= :now AND ends_at > :now
 ORDER BY priority DESC, id DESC
 ```
 
-ISO-8601-Zeichenketten in UTC lassen sich lexikografisch korrekt sortieren — `'2025-06-01T...' > '2025-05-01T...'`.
+ISO-8601-Strings in UTC lassen sich lexikografisch korrekt sortieren — `'2025-06-01T...' > '2025-05-01T...'`.
 Stets UTC in der Datenbank verwenden.
 
 Die Bedingung `ends_at > :now` (striktes Größer-als) bedeutet, dass eine Ankündigung genau bei `ends_at` abläuft,
@@ -130,7 +130,7 @@ WHERE a.starts_at <= :now AND a.ends_at > :now
   AND d.id IS NULL
 ```
 
-Dieser einzelne `GET /announcements`-Endpunkt behandelt sowohl nicht-authentifizierte (Monitoring,
+Dieser einzelne `GET /announcements`-Endpunkt behandelt sowohl nicht authentifizierte (Monitoring,
 Admin-Ansicht) als auch authentifizierte (UI zeigt relevante Banner) Anwendungsfälle.
 
 ---
@@ -149,7 +149,7 @@ also validieren und ablehnen, anstatt fehlerhafte Daten stillschweigend zu akzep
 
 ---
 
-## Antwort-Design
+## Response-Design
 
 | Szenario | Status | Body |
 |---|---|---|
@@ -158,7 +158,7 @@ also validieren und ablehnen, anstatt fehlerhafte Daten stillschweigend zu akzep
 | Erfolgreich gelöscht | 200 | `{deleted: true}` |
 | Aktive auflisten | 200 | `{data: [...], total: N}` |
 | Ausblenden | 200 | `{dismissed: true}` |
-| Admin-Key fehlt oder ist falsch | 401 | `{error: "Admin key required."}` |
+| Admin-Schlüssel fehlt oder ist falsch | 401 | `{error: "Admin key required."}` |
 | Nicht gefunden | 404 | `{error: "Announcement not found."}` |
 | Validierung fehlgeschlagen | 422 | `{error: "..."}` |
 
