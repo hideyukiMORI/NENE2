@@ -50,7 +50,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `admin-auth` (4)
 
 - [How-To: Personal Secret Vault API](secret-vault.md)
-- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-10)](product-catalog.md)
 - [How-to: Resource Reservation & Booking API](resource-reservation-booking.md)
 - [How-To: Service Status Page API](service-status-page.md)
 
@@ -172,7 +172,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `attack-hardening` (3)
 
-- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-10)](product-catalog.md)
 - [How-to: Session / Token Management API (ATK-01 through ATK-12)](session-token-management.md)
 - [How-to: SQL Injection Defense](sql-injection-defence.md)
 
@@ -384,7 +384,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `catalog` (1)
 
-- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-10)](product-catalog.md)
 
 ## `categories` (3)
 
@@ -2116,7 +2116,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 ## `search` (2)
 
 - [Full-Text Search and Autocomplete API Implementation Guide](search-autocomplete.md)
-- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-10)](product-catalog.md)
 
 ## `secret-hashing` (1)
 
@@ -2243,7 +2243,7 @@ Auto-generated from each guide's frontmatter `tags`. Regenerate with `composer h
 
 ## `soft-delete` (7)
 
-- [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md)
+- [How-to: Product Catalog API (ATK-01 through ATK-10)](product-catalog.md)
 - [How-to: Resource Booking System](resource-booking.md)
 - [How-to: Soft Delete, Restore, and Permanent Delete](soft-delete-restore-permanent.md)
 - [How-to: Soft Delete, Trash & Restore API](soft-delete-trash-restore.md)

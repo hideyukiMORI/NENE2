@@ -188,7 +188,7 @@ Alle Anleitungen in diesem Verzeichnis, nach Dateiname sortiert. Mit `composer h
 | [prevent-double-booking.md](prevent-double-booking.md) | Wie man Doppelbuchungen verhindert (Reservierungs- und Kapazitätsdurchsetzung) |
 | [price-history.md](price-history.md) | How-to: Produkt-Preisverlauf-API |
 | [privacy-consent-management.md](privacy-consent-management.md) | How-to: Datenschutz-Einwilligungsverwaltung |
-| [product-catalog.md](product-catalog.md) | How-to: Produktkatalog-API (ATK-01 bis ATK-12) |
+| [product-catalog.md](product-catalog.md) | How-to: Produktkatalog-API (ATK-01 bis ATK-10) |
 | [product-review-system.md](product-review-system.md) | Produkt-Bewertungs- und Rezensionssystem |
 | [project-task-management.md](project-task-management.md) | How-to: Projekt- und Aufgabenverwaltung mit verschachtelten Ressourcen |
 | [quality-tools.md](quality-tools.md) | Qualitätswerkzeuge |

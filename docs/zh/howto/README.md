@@ -188,7 +188,7 @@
 | [prevent-double-booking.md](prevent-double-booking.md) | 如何防止重复预订（预约与容量限制） |
 | [price-history.md](price-history.md) | 操作指南：产品价格历史 API |
 | [privacy-consent-management.md](privacy-consent-management.md) | 如何构建隐私同意管理 |
-| [product-catalog.md](product-catalog.md) | 操作指南：商品目录 API（ATK-01 至 ATK-12） |
+| [product-catalog.md](product-catalog.md) | 操作指南：商品目录 API（ATK-01 至 ATK-10） |
 | [product-review-system.md](product-review-system.md) | 商品评价与评分系统 |
 | [project-task-management.md](project-task-management.md) | 操作指南：项目与任务管理（嵌套资源） |
 | [quality-tools.md](quality-tools.md) | 质量工具 |
