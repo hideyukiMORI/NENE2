@@ -68,7 +68,7 @@ Standardmäßig ist der Schlüssel `ip:<REMOTE_ADDR>`. Jede Client-IP bekommt ih
 
 ### Benutzerdefiniert: Authentifizierter Benutzer
 
-Nachdem die Authentifizierungs-Middleware ein Benutzerattribut gesetzt hat, die Benutzer-ID als Schlüssel verwenden:
+Nachdem `BearerTokenMiddleware` das Token verifiziert hat, den `sub`-Claim als Schlüssel verwenden, den sie im Attribut `nene2.auth.claims` speichert:
 
 ```php
 $throttle = new ThrottleMiddleware(
@@ -77,7 +77,7 @@ $throttle = new ThrottleMiddleware(
     limit:        100,
     windowSeconds: 3600,
     keyExtractor: static fn (ServerRequestInterface $r): string
-        => 'user:' . ($r->getAttribute('user_id') ?? 'anonymous'),
+        => 'user:' . ($r->getAttribute('nene2.auth.claims')['sub'] ?? 'anonymous'),
 );
 ```
 

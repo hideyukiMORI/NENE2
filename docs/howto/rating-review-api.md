@@ -162,7 +162,7 @@ GET /items/product-1/ratings/summary
 
 ---
 
-### V-04 — XSS via Review Text ✅ SAFE
+### V-04 — XSS via Review Text 🛡️ SAFE
 
 **Risk**: Attacker stores `<script>alert(1)</script>` in `review` to execute JavaScript on clients that render the review as HTML.
 **Finding**: SAFE — The API returns `application/json`. JSON encoding does not escape HTML special characters (`<`, `>`, `&`) by default. As long as clients parse and render the JSON value as text (not `innerHTML`), stored XSS is prevented. Server-side HTML-encoding as an additional layer is recommended.

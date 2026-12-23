@@ -69,7 +69,7 @@ private const array VALID_TRANSITIONS = [
 
 ### HMAC-SHA256 署名検証
 
-リクエストボディ全体を HMAC-SHA256 で検証します。Stripe 互換の `X-Webhook-Signature: sha256=<hex>` ヘッダーを使用します:
+リクエストボディ全体を HMAC-SHA256 で検証します。GitHub 形式の `X-Webhook-Signature: sha256=<hex>` ヘッダーを使用します:
 
 ```php
 private function verifySignature(string $body, string $header): bool
@@ -109,7 +109,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 5. 200 processed を返す
 ```
 
-**署名検証を最初に行う**ことで、攻撃者が event_id テーブルを汚染できないようにします。
+**署名検証を最初に行う**ことで、攻撃者が `webhook_events` テーブルを汚染できないようにします。
 
 ### 不明なイベントタイプは 200 で返す
 

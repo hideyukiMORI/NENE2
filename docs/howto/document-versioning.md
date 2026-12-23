@@ -27,8 +27,8 @@ and all multi-step writes are wrapped in transactions via `DatabaseTransactionMa
 | `POST` | `/documents/{id}/versions`                | Add a new version                                    |
 | `POST` | `/documents/{id}/revert/{version}`        | Revert to a specific version number                  |
 
-Static sub-routes (`/documents/{id}/versions`) are registered before the parameterized
-`/documents/{id}` route to ensure correct dispatch.
+`/documents/{id}/versions` has one more path segment than `/documents/{id}`, so neither route
+captures the other's requests, whatever the registration order.
 
 ---
 
@@ -87,7 +87,7 @@ version only. For a document with no versions, the joined columns are `NULL` and
 
 ---
 
-## Adding a version: three-step transaction
+## Adding a version: four-step transaction
 
 Adding a version requires four operations in sequence, wrapped in a transaction:
 

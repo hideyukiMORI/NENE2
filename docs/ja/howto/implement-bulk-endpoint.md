@@ -27,11 +27,11 @@
 
 ## 2. ルート
 
-シャドーイングを避けるため、一括ルートをパラメーター化された単一リソースルートより**先に**登録してください（[add-custom-route.md](add-custom-route.md) 参照）:
+一括ルートとパラメーター化された単一リソースルートは、どちらを先に登録してもかまいません。ルーターはパスパラメーターの少ないルートを先に試すため、`/scores/{id}` が `/scores/bulk` をシャドーイングすることはありません（[add-custom-route.md](add-custom-route.md) 参照）:
 
 ```php
-$router->post('/scores/bulk', $this->bulkSubmit(...)); // 静的を先に
-$router->post('/scores/{id}', $this->show(...));        // パラメーター化を後に
+$router->post('/scores/bulk', $this->bulkSubmit(...)); // 静的: 先に試される
+$router->post('/scores/{id}', $this->show(...));        // パラメーター化: 後に試される
 ```
 
 ---

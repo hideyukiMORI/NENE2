@@ -376,7 +376,7 @@ Goal: consolidate Phase 23–28 additions into a versioned release so adopters g
 Goal: fully integrate `BearerTokenMiddleware` into the OpenAPI contract with a concrete local demo.
 
 - Add a `bearerAuth` entry under `securitySchemes` in the OpenAPI document
-- Add `LocalBearerTokenVerifier` (HMAC-HS256) for local development wiring
+- Add `LocalBearerTokenVerifier` (HS256) for local development wiring
 - Wire `BearerTokenMiddleware` + `LocalBearerTokenVerifier` to a new `GET /examples/protected` endpoint
 - Add `security: [bearerAuth]` to the protected endpoint's OpenAPI path
 - Add HTTP-level tests for 200 (valid token) and 401 (missing/invalid) cases
@@ -708,7 +708,7 @@ App: **knowledgelog** — FAQ / document knowledge base API
 - [x] 7 MCP tools (3 read + 4 write), OpenAPI spec, MCP validation passes
 - [x] 5 friction points recorded (F-1 to F-5); F-2/F-3 resolved in PR #464; follow-up Issues #459–#463
 
-## Phase 67: Field Trial 12-C — Two-Tier Public + Admin Access (Product Catalog API) (#455) ✓
+## Phase 67: Field Trial 12-C — Three-Tier Access: Public, Bearer, and API Key (Product Catalog API) (#455) ✓
 
 Goal: validate multi-auth ergonomics — API key + JWT Bearer + public access coexisting
 in one application.
@@ -811,7 +811,7 @@ same gotchas.
 - IMP-18/10/05: Additions to `use-transactions.md` (#1312)
 - IMP-13/17: PSR-15 namespace + `withParsedBody` bypass trap (#1314)
 - IMP-03/21: SQLite `FOR UPDATE` not supported + PHP regex `$` delimiter interference (#1316)
-- **Result**: All 14 IMPs completed, 3 surfaces added to the ADR 0009 stable API table, new ADR 0012
+- **Result**: All 19 IMPs listed above completed, 3 surfaces added to the ADR 0009 stable API table, new ADR 0012
 
 ## Phase 75: Framework Hardening — Installer, Fail-Closed Auth, Audit (v1.6.0–v1.7.0) ✅
 

@@ -125,7 +125,7 @@ if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
 }
 ```
 
-Earn/Spend können nur auf eigene Punkte angewendet werden (man kann die Punkte anderer Benutzer nicht selbst erhöhen).
+Normale Benutzer können Earn/Spend nur auf ihrem eigenen Konto ausführen; Admins können dies für jeden Benutzer tun.
 
 ## Beispielantworten
 

@@ -14,7 +14,7 @@
 | `GET` | `/posts` | 列出所有文章 |
 | `GET` | `/posts/search` | 全文搜索（`?q=`） |
 
-> **路由顺序**：`/posts/search` 必须在 `/posts/{id}` **之前**注册，以免字面段 `search` 被捕获为路径参数。
+> **路由顺序**：`/posts/search` 与 `/posts/{id}` 可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `GET /posts/search` 始终会到达自己的处理器。
 
 ---
 

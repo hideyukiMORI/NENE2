@@ -723,9 +723,9 @@ enable them with a PRAGMA:
 PRAGMA foreign_keys = ON;
 ```
 
-`PdoConnectionFactory` does not set this PRAGMA automatically. Applications that declare FK
-constraints in their schema and want them enforced at the DB level must run the PRAGMA after
-connecting.
+`PdoConnectionFactory` runs this PRAGMA automatically on every connection it creates when the
+adapter is `sqlite`. You only need to run it yourself on PDO connections you open directly, for
+example in tests.
 
 ### How to enable in tests
 
@@ -736,35 +736,6 @@ $pdo = new \PDO('sqlite:' . $dbFile);
 $pdo->exec('PRAGMA foreign_keys = ON');
 $pdo->exec(file_get_contents('database/schema.sql'));
 ```
-
-### How to enable in production (front controller / service provider)
-
-After calling `PdoConnectionFactory::create()`, run the PRAGMA on the returned connection.
-One approach is a custom `ServiceProvider`:
-
-```php
-use Nene2\Database\DatabaseConnectionFactoryInterface;
-use Nene2\DependencyInjection\ContainerBuilder;
-
-$builder->addProvider(new class implements \Nene2\DependencyInjection\ServiceProviderInterface {
-    public function register(ContainerBuilder $b): void
-    {
-        // Wrap the existing factory to run the PRAGMA after every new connection.
-        // This is only needed for SQLite with FK constraints.
-    }
-});
-```
-
-Or, for a simple project, run the PRAGMA explicitly after bootstrapping:
-
-```php
-$connection = $container->get(DatabaseConnectionFactoryInterface::class)->create();
-$connection->getPdo()->exec('PRAGMA foreign_keys = ON');
-```
-
-> **Note**: If you are using SQLite only for development and FK enforcement is not critical
-> (e.g., your application validates FKs at the repository layer), you can omit this PRAGMA.
-> The FK declarations in your schema SQL remain as documentation of the intended relationships.
 
 ---
 

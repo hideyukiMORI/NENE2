@@ -34,7 +34,7 @@ Les index sur `date` et `category` permettent un filtrage rapide. `amount` en ce
 | `PATCH`   | `/expenses/{id}`        | Mise à jour partielle                          |
 | `DELETE`  | `/expenses/{id}`        | Supprimer                                      |
 
-**Ordre des routes** : `/expenses/summary` doit être enregistré **avant** `/expenses/{id}` — sinon `summary` est capturé comme paramètre `id`.
+**Ordre des routes** : `/expenses/summary` et `/expenses/{id}` peuvent être enregistrées dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; `GET /expenses/summary` n'est donc jamais capturé comme paramètre `id`.
 
 ## Validation de date — YYYY-MM-DD
 
@@ -125,7 +125,6 @@ Tous les paramètres de filtre sont facultatifs. Null signifie « pas de filtre 
 
 | Anti-pattern | Risque |
 |---|---|
-| Enregistrer `/expenses/{id}` avant `/expenses/summary` | `"summary"` est interprété comme `id` ; endpoint summary inaccessible |
 | Stocker `amount` comme FLOAT | Précision en virgule flottante : `0.1 + 0.2 ≠ 0.3` ; utiliser des centimes entiers |
 | Accepter n'importe quelle chaîne de date (ISO 8601 avec heure) | Comparaison de dates incohérente dans les clauses WHERE |
 | Enum de catégories fermé | Les nouvelles catégories nécessitent une migration de schéma |

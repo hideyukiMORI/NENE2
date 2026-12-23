@@ -18,7 +18,7 @@
 | `GET`    | `/timers/{id}`    | 単一タイマーエントリを取得する                       |
 | `DELETE` | `/timers/{id}`    | タイマーエントリを削除する（`204 No Content`）        |
 
-> **静的ルートを最初に**: `/timers/start`、`/timers/stop`、`/timers/running`、`/timers/summary` はすべて `/timers/{id}` より前に登録されるため、リテラルパスはパラメーター化されたセグメントとしてキャプチャされません。
+> **静的ルートを最初に**: ルーターは登録順序にかかわらず、`/timers/start`、`/timers/stop`、`/timers/running`、`/timers/summary` を `/timers/{id}` より先に試すため、これらのリクエストは常にそれぞれのハンドラーに届きます。
 
 ---
 

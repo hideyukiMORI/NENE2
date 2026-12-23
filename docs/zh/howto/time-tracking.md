@@ -18,7 +18,7 @@
 | `GET` | `/timers/{id}` | 获取单个计时条目 |
 | `DELETE` | `/timers/{id}` | 删除计时条目（`204 No Content`） |
 
-> **静态路由优先**：`/timers/start`、`/timers/stop`、`/timers/running`、`/timers/summary` 都在 `/timers/{id}` 之前注册，以防止字面路径被当作参数化路径段捕获。
+> **静态路由优先**：无论注册顺序如何，路由器都会先匹配 `/timers/start`、`/timers/stop`、`/timers/running`、`/timers/summary`，再匹配 `/timers/{id}`，因此这些请求始终会到达各自的处理器。
 
 ---
 

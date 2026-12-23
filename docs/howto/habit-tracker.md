@@ -193,7 +193,7 @@ CREATE TABLE completions (
 ```
 
 `ON DELETE CASCADE` ensures completions are removed when the parent habit is deleted.
-Enable foreign-key enforcement with `PRAGMA foreign_keys = ON` when using SQLite.
+Enable foreign-key enforcement with `PRAGMA foreign_keys = ON` when using SQLite (`PdoConnectionFactory` does this automatically).
 
 ---
 

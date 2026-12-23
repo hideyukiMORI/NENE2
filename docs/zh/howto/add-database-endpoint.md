@@ -667,7 +667,7 @@ SQLite 默认**不会**强制执行 `FOREIGN KEY` 约束。每个连接都必须
 PRAGMA foreign_keys = ON;
 ```
 
-`PdoConnectionFactory` 不会自动设置此 PRAGMA。如果应用程序在 Schema 中声明了 FK 约束，并希望在数据库层面强制执行，就必须在连接后运行该 PRAGMA。
+当适配器为 `sqlite` 时，`PdoConnectionFactory` 会在其创建的每个连接上自动运行此 PRAGMA。只有您直接打开的 PDO 连接（例如在测试中）才需要自行运行。
 
 ### 在测试中启用
 
@@ -678,34 +678,6 @@ $pdo = new \PDO('sqlite:' . $dbFile);
 $pdo->exec('PRAGMA foreign_keys = ON');
 $pdo->exec(file_get_contents('database/schema.sql'));
 ```
-
-### 在生产环境中启用（前端控制器 / 服务提供者）
-
-调用 `PdoConnectionFactory::create()` 之后，在返回的连接上运行该 PRAGMA。一种做法是使用自定义的 `ServiceProvider`：
-
-```php
-use Nene2\Database\DatabaseConnectionFactoryInterface;
-use Nene2\DependencyInjection\ContainerBuilder;
-
-$builder->addProvider(new class implements \Nene2\DependencyInjection\ServiceProviderInterface {
-    public function register(ContainerBuilder $b): void
-    {
-        // 包装现有工厂，在每次新建连接后运行 PRAGMA。
-        // 仅在使用带 FK 约束的 SQLite 时才需要。
-    }
-});
-```
-
-或者，对于简单的项目，在引导完成后显式运行该 PRAGMA：
-
-```php
-$connection = $container->get(DatabaseConnectionFactoryInterface::class)->create();
-$connection->getPdo()->exec('PRAGMA foreign_keys = ON');
-```
-
-> **注意**：如果你仅在开发中使用 SQLite，且 FK 强制执行并不关键
-> （例如应用程序在仓储层校验 FK），则可以省略此 PRAGMA。
-> Schema SQL 中的 FK 声明仍可作为预期关系的文档。
 
 ---
 

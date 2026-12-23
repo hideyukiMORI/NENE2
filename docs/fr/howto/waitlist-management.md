@@ -146,12 +146,12 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 ## Ordre d'enregistrement des routes
 
-Enregistrer `GET /waitlist/me` avant `GET /waitlist`.
-Si cette route est enregistrée après, `me` risque d'être capturé comme `{id}` :
+L'ordre d'enregistrement n'a pas d'importance ici : le routeur essaie toujours d'abord les routes ayant le moins
+de paramètres de chemin, donc `/waitlist/me` ne peut jamais être capturé par une route `{id}` :
 
 ```php
 $this->router->post('/waitlist',            $this->handleJoin(...));
-$this->router->get('/waitlist/me',          $this->handleMe(...));      // avant /waitlist
+$this->router->get('/waitlist/me',          $this->handleMe(...));
 $this->router->delete('/waitlist/me',       $this->handleLeave(...));
 $this->router->get('/waitlist',             $this->handleAdminList(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
@@ -182,7 +182,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | Menace | Contre-mesure |
 |--------|---------------|
 | IDOR | `/waitlist/me` pour soi uniquement, ne pas inclure `user_id` dans la réponse |
-| Interception de la clé admin | Comparaison en temps constant avec `hash_equals()` |
+| Attaque temporelle sur la clé admin | Comparaison en temps constant avec `hash_equals()` |
 | Débordement d'entier | Garde `strlen > 18` |
 | Double inscription | Contrainte `UNIQUE(user_id)` → 409 |
 | Transition d'état non autorisée | `isTerminal()` interdit les changements après l'état terminal |

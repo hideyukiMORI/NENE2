@@ -33,11 +33,11 @@ CREATE TABLE bookmarks (
 
 ## 路由注册顺序
 
-`/users/{userId}/bookmarks/count` 必须在 `/users/{userId}/bookmarks/{itemId}` **之前**注册，以防止 `count` 被捕获为 `{itemId}`：
+`/users/{userId}/bookmarks/count` 与 `/users/{userId}/bookmarks/{itemId}` 可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `GET /users/1/bookmarks/count` 绝不会被捕获为 `{itemId}`：
 
 ```php
 $router->get('/users/{userId}/bookmarks', $this->listBookmarks(...));
-$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // 静态路由在动态路由之前
+$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // 参数较少：先于 {itemId} 匹配
 $router->get('/users/{userId}/bookmarks/{itemId}', $this->getBookmark(...));
 ```
 
@@ -107,7 +107,6 @@ if ($userId <= 0 || !$this->repo->findUserById($userId)) {
 | 无 `UNIQUE(user_id, item_id)` | 用户多次收藏同一条目；产生令人困惑的重复 |
 | 重复书签时返回 200 | 客户端无法区分“已添加”和“已存在”；应使用 409 |
 | 从请求体接受字符串类型的 `item_id` | JSON 类型混淆：`"5"` ≠ `5`；使用 `is_int()` |
-| 在 `/count` 之前注册 `/{itemId}` | `GET /users/1/bookmarks/count` 解析为 `itemId = "count"`（错误的处理器） |
 | 不检查用户是否存在 | 不存在的 userId 返回空列表而非 404 |
 | 查询中无用户范围限定 | 用户 A 看到用户 B 的书签（IDOR） |
 | 无集合默认值 | 缺少 `collection` 字段导致崩溃或在数据库中留下 `NULL` |

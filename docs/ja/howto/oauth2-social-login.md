@@ -200,4 +200,4 @@ tests/
 
 ## 参照実装
 
-`../NENE2-FT/oauthlog/` — FT160 Field Trial（22 テスト + クラッカー視点の攻撃テスト 12 件）
+`../NENE2-FT/oauthlog/` — FT160 Field Trial（機能テスト 10 件 + クラッカー視点の攻撃テスト 12 件 = 22 テスト）

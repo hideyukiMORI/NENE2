@@ -34,7 +34,7 @@ CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
 | `PATCH` | `/expenses/{id}` | 部分更新 |
 | `DELETE` | `/expenses/{id}` | 削除する |
 
-**ルート順序**: `/expenses/summary` は `/expenses/{id}` の**前に**登録する必要があります — さもないと `summary` が `id` パラメーターとしてキャプチャされます。
+**ルート順序**: `/expenses/summary` と `/expenses/{id}` は、どちらを先に登録してもかまいません。ルーターはパスパラメーターの少ないルートを先に試すため、`GET /expenses/summary` が `id` パラメーターとしてキャプチャされることはありません。
 
 ## 日付バリデーション — YYYY-MM-DD
 
@@ -125,7 +125,6 @@ $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 
 | アンチパターン | リスク |
 |---|---|
-| `/expenses/summary` より前に `/expenses/{id}` を登録する | `"summary"` が `id` としてマッチする。summary エンドポイントに到達できない |
 | `amount` を FLOAT として保存する | 浮動小数点精度: `0.1 + 0.2 ≠ 0.3`。セント単位の整数を使用する |
 | 任意の日付文字列を受け付ける（時刻付き ISO 8601） | WHERE 句での不整合な日付比較 |
 | カテゴリを固定の enum にする | 新しいカテゴリにスキーママイグレーションが必要 |

@@ -21,9 +21,9 @@ die gesamten erfassten Sekunden pro Kalendertag aggregieren.
 | `GET`    | `/timers/{id}`    | Einen einzelnen Zeiterfassungs-Eintrag abrufen                   |
 | `DELETE` | `/timers/{id}`    | Einen Zeiterfassungs-Eintrag löschen (`204 No Content`)          |
 
-> **Statische Routen zuerst**: `/timers/start`, `/timers/stop`, `/timers/running`,
-> `/timers/summary` werden alle vor `/timers/{id}` registriert, damit Literal-Pfade
-> nicht als parametrisierte Segmente erfasst werden.
+> **Statische Routen zuerst**: Der Router prüft `/timers/start`, `/timers/stop`, `/timers/running` und
+> `/timers/summary` unabhängig von der Registrierungsreihenfolge vor `/timers/{id}`, daher erreichen
+> diese Anfragen immer ihre eigenen Handler.
 
 ---
 

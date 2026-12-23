@@ -21,9 +21,9 @@ agrègent le total des secondes suivies par jour calendaire.
 | `GET`     | `/timers/{id}`      | Obtenir une seule entrée de minuterie                         |
 | `DELETE`  | `/timers/{id}`      | Supprimer une entrée de minuterie (`204 No Content`)          |
 
-> **Routes statiques d'abord** : `/timers/start`, `/timers/stop`, `/timers/running`,
-> `/timers/summary` sont toutes enregistrées avant `/timers/{id}` pour que les chemins
-> littéraux ne soient pas capturés comme segments paramétrés.
+> **Routes statiques d'abord** : le routeur essaie `/timers/start`, `/timers/stop`, `/timers/running` et
+> `/timers/summary` avant `/timers/{id}`, quel que soit l'ordre d'enregistrement ; ces requêtes
+> atteignent donc toujours leurs propres handlers.
 
 ---
 

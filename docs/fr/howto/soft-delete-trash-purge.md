@@ -20,7 +20,7 @@ La restauration ramène un enregistrement de la corbeille à l'état actif. La p
 | `POST` | `/notes/{id}/restore` | Restaurer de la corbeille vers l'état actif |
 | `DELETE` | `/notes/{id}/purge` | Supprimer définitivement (uniquement depuis la corbeille) |
 
-> **Ordre des routes** : `/notes/trash` doit être enregistré avant `/notes/{id}` pour que le segment littéral `trash` ne soit pas capturé comme paramètre de chemin.
+> **Ordre des routes** : `/notes/trash` et `/notes/{id}` peuvent être enregistrées dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; `GET /notes/trash` atteint donc toujours son propre handler.
 
 ---
 
@@ -212,7 +212,7 @@ public function register(Router $router): void
 {
     $router->post('/notes',              $this->create(...));
     $router->get('/notes',               $this->listActive(...));
-    $router->get('/notes/trash',         $this->listTrashed(...));   // ← doit venir avant {id}
+    $router->get('/notes/trash',         $this->listTrashed(...));   // ← essayée avant {id}
     $router->get('/notes/{id}',          $this->get(...));
     $router->delete('/notes/{id}',       $this->softDelete(...));
     $router->post('/notes/{id}/restore', $this->restore(...));
@@ -220,7 +220,7 @@ public function register(Router $router): void
 }
 ```
 
-`/notes/trash` doit être enregistré avant `/notes/{id}`. Si l'ordre était inversé, une requête `GET /notes/trash` correspondrait à `{id}` avec `id = "trash"`, échouerait à la conversion en entier, et retournerait 404 ou 200 avec un corps vide au lieu de la liste de la corbeille.
+L'ordre de `/notes/trash` et `/notes/{id}` n'a pas d'importance. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; une requête `GET /notes/trash` retourne donc la liste de la corbeille et ne correspond jamais à `{id}` avec `id = "trash"`.
 
 ---
 

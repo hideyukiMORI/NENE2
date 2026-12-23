@@ -131,19 +131,15 @@ routeRegistrars: [
 
 当路由列表变长时，也可以拆分到多个 registrar 函数中以提高可读性。
 
-> **路由注册顺序**：路由器按**注册顺序**匹配。当静态路由与带参数的路由共享同一前缀时，
-> **务必先注册静态路由**。如果先注册 `GET /items/{id}` 再注册 `GET /items/summary`，
-> 那么对 `/items/summary` 的请求会以 `id = "summary"` 匹配到 `{id}` 路由——
-> 返回的是令人困惑的领域相关 404，而不是路由错误。
+> **路由注册顺序**：无论注册顺序如何，路由器都会先匹配路径参数较少的路由。
+> 即使先注册 `GET /items/{id}` 再注册 `GET /items/summary`，对 `/items/summary` 的请求
+> 也会到达 `summary` 处理器。只有在路径参数数量相同的路由之间，注册顺序才有影响：
+> 先注册的路由优先。
 >
 > ```php
-> // 错误 —— /items/summary 会以 id="summary" 匹配 {id}
+> // 两种顺序都可行 —— /items/summary 没有参数，因此会先被匹配
 > $router->get('/items/{id}',    $this->show(...));
-> $router->get('/items/summary', $this->summary(...)); // 永远不会到达
->
-> // 正确 —— 先匹配静态段
 > $router->get('/items/summary', $this->summary(...));
-> $router->get('/items/{id}',    $this->show(...));
 > ```
 
 ---

@@ -315,7 +315,7 @@ Auto-generated from each guide's frontmatter (`category` / `difficulty` / `tags`
 | [How-to: Pin / Bookmark with Ordering](pin-bookmark-ordering.md) | intermediate | `pins` `bookmarks` `ordering` `reorder` `user-isolation` |
 | [How-to: Point Ledger API](point-ledger-api.md) | intermediate | `points` `ledger` `loyalty` `idempotency` `overdraft-prevention` |
 | [How-to: Poll / Survey API](poll-survey.md) | intermediate | `poll` `survey` `voting` `duplicate-prevention` |
-| [How-to: Product Catalog API (ATK-01 through ATK-12)](product-catalog.md) | intermediate | `catalog` `soft-delete` `search` `admin-auth` `attack-hardening` |
+| [How-to: Product Catalog API (ATK-01 through ATK-10)](product-catalog.md) | intermediate | `catalog` `soft-delete` `search` `admin-auth` `attack-hardening` |
 | [How-to: Product Price History API](price-history.md) | intermediate | `price` `history` `timeline` `temporal-data` |
 | [How-to: Project and Task Management with Nested Resources](project-task-management.md) | intermediate | `nested-resources` `patch` `task-management` `pagination` |
 | [How-to: Rating & Review API](rating-review-api.md) | intermediate | `rating` `review` `upsert` `aggregate` `distribution` |

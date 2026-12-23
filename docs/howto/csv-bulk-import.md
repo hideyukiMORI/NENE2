@@ -82,7 +82,7 @@ class CsvImporter
 
         foreach ($lines as $i => $line) {
             // PHP 8.4: omitting the $escape parameter triggers a deprecation
-            $fields = str_getcsv($line, ',', '"', '\\');
+            $fields = str_getcsv($line, ',', '"', '');
             $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);
 
             if ($i === 0) {
@@ -100,7 +100,7 @@ class CsvImporter
         }
         $headers = array_map(
             static fn(?string $h): string => trim((string) ($h ?? '')),
-            str_getcsv($firstLine, ',', '"', '\\'),
+            str_getcsv($firstLine, ',', '"', ''),
         );
         return array_map('strtolower', $headers) === self::REQUIRED_HEADERS;
     }
@@ -153,20 +153,20 @@ private function handleCreateImport(ServerRequestInterface $request): ResponseIn
 
 ## Design Notes
 
-### PHP 8.4: str_getcsv() Requires $escape
+### PHP 8.4: Pass `$escape` to str_getcsv() Explicitly
 
-In PHP 8.4 the `$escape` parameter of `str_getcsv()` became required (a transition period ahead of a change to its default value).
-Omitting it triggers a deprecation.
+PHP 8.4 deprecates relying on the default value of `$escape`, because that default will change in a future version.
+Omitting the argument still works but triggers a deprecation notice.
 
 ```php
 // Bad: PHP 8.4 deprecation
 $fields = str_getcsv($line);
 
-// Good: pass $escape explicitly (RFC 4180 compatible)
-$fields = str_getcsv($line, ',', '"', '\\');
+// Good: pass $escape explicitly; '' disables PHP's proprietary escaping (RFC 4180)
+$fields = str_getcsv($line, ',', '"', '');
 ```
 
-In addition, `str_getcsv()` can return `null` for empty fields. In PHP 8.4 `trim(null)` is also deprecated, so handle it explicitly:
+For an empty line, `str_getcsv()` returns `[null]`. Passing `null` to `trim()` has been deprecated since PHP 8.1, so handle it explicitly:
 
 ```php
 $fields = array_map(static fn(?string $f): string => trim((string) ($f ?? '')), $fields);

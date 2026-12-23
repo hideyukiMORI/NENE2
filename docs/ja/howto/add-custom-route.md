@@ -132,19 +132,15 @@ routeRegistrars: [
 
 ルートリストが長くなったら、複数の registrar 関数に分割してください。
 
-> **ルート登録順**: ルーターは**登録順**にマッチします。同じプレフィックスを共有する場合は
-> **必ず静的ルートをパラメーター付きルートより先に登録してください**。`GET /items/{id}` を先に、
-> `GET /items/summary` を後に登録すると、`/items/summary` へのリクエストは `id = "summary"` として
-> `{id}` ルートにマッチします — ルーティングエラーではなく、分かりにくいドメイン固有の 404 が返ります。
+> **ルート登録順**: ルーターは登録順序にかかわらず、パスパラメーターの少ないルートを先に試します。
+> `GET /items/{id}` を先に、`GET /items/summary` を後に登録しても、`/items/summary` へのリクエストは
+> `summary` のハンドラーに届きます。登録順序が影響するのは、パスパラメーターの数が同じルート同士だけで、
+> その場合は先に登録したほうが優先されます。
 >
 > ```php
-> // 誤り — /items/summary が id="summary" として {id} にマッチする
+> // どちらの順序でも動作する — /items/summary はパラメーターがないため先に試される
 > $router->get('/items/{id}',    $this->show(...));
-> $router->get('/items/summary', $this->summary(...)); // 到達しない
->
-> // 正しい — 静的セグメントを先にマッチさせる
 > $router->get('/items/summary', $this->summary(...));
-> $router->get('/items/{id}',    $this->show(...));
 > ```
 
 ---

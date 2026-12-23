@@ -154,7 +154,7 @@ GET /items/product-1/ratings/summary
 
 ---
 
-### V-04 — XSS via Rezensionstext ✅ SAFE
+### V-04 — XSS via Rezensionstext 🛡️ SAFE
 
 **Risiko**: Angreifer speichert `<script>alert(1)</script>` in `review`, um JavaScript in Clients auszuführen, die die Rezension als HTML rendern.
 **Befund**: SAFE — die API gibt `application/json` zurück. JSON-Kodierung maskiert HTML-Sonderzeichen (`<`, `>`, `&`) standardmäßig nicht. Gespeichertes XSS wird verhindert, solange Clients den JSON-Wert als Text rendern (nicht per `innerHTML`). Zusätzliches serverseitiges HTML-Encoding wird empfohlen.

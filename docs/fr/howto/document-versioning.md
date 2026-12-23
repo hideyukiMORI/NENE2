@@ -17,7 +17,7 @@ Démontre un système de versionnage de documents en ajout seul où la version a
 | `POST`  | `/documents/{id}/versions`                  | Ajouter une nouvelle version                             |
 | `POST`  | `/documents/{id}/revert/{version}`          | Revenir à un numéro de version spécifique                |
 
-Les sous-routes statiques (`/documents/{id}/versions`) sont enregistrées avant la route paramétrée `/documents/{id}` pour garantir un dispatch correct.
+`/documents/{id}/versions` a un segment de chemin de plus que `/documents/{id}` ; aucune des deux routes ne peut donc capturer les requêtes de l'autre, quel que soit l'ordre d'enregistrement.
 
 ---
 
@@ -68,7 +68,7 @@ $row = $this->executor->fetchOne(
 
 ---
 
-## Ajouter une version : transaction en trois étapes
+## Ajouter une version : transaction en quatre étapes
 
 Ajouter une version nécessite quatre opérations en séquence, enveloppées dans une transaction :
 

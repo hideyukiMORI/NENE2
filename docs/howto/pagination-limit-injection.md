@@ -67,7 +67,7 @@ GET /articles/by-author?author_id=2&limit=10
 
 ## Limit Validation — `ctype_digit` Pattern
 
-Use `ctype_digit()` for O(n) validation — unlike the regex `^\d+$`, it is immune to ReDoS:
+Use `ctype_digit()` for O(n) validation — unlike the regex `^\d+$`, whose `$` also matches before a trailing newline, it rejects `"10\n"`:
 
 ```php
 /**
@@ -145,7 +145,7 @@ A huge page number past the last page is still valid — it returns empty data, 
 | Anti-pattern | Risk |
 |---|---|
 | `(int) $raw` without `ctype_digit` | `-1`, `1.5`, `" 10"` all cast to integers silently |
-| Regex `/^\d+$/` for integer validation | Catastrophic backtracking (ReDoS) on long mixed inputs |
+| Regex `/^\d+$/` for integer validation | `$` also matches before a trailing newline, so `"10\n"` passes |
 | No MAX_LIMIT cap | `limit=999999` dumps entire table in one request |
 | Allow `page=0` | `OFFSET = (0-1)*limit = -limit` breaks the SQL query or causes an error |
 | strlen-only overflow guard | `"1.5"` is 3 chars — short enough to pass but not a valid integer |

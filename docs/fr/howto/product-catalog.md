@@ -1,4 +1,4 @@
-# How-to : API de catalogue de produits (ATK-01 à ATK-12)
+# How-to : API de catalogue de produits (ATK-01 à ATK-10)
 
 Ce guide présente une API de catalogue de produits avec des opérations d'écriture réservées aux admins, une recherche par mot-clé et une suppression logique — couvrant les vecteurs d'attaque ATK-01 à ATK-10.
 

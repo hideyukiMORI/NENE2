@@ -39,7 +39,7 @@ The `REAL` type stores IEEE 754 double-precision floats. No DB-level coordinate 
 | `GET` | `/places/nearby` | Find places within radius |
 | `GET` | `/places/bbox` | Find places in bounding box |
 
-Static paths (`/places/nearby`, `/places/bbox`) are registered **before** the dynamic path `/places/{id}` to prevent `nearby` and `bbox` from being captured as `{id}`.
+Static paths (`/places/nearby`, `/places/bbox`) and the dynamic path `/places/{id}` can be registered in any order. The router tries routes with fewer path parameters first, so `GET /places/nearby` and `GET /places/bbox` are never captured as `{id}`.
 
 ## Coordinate Validation
 
@@ -269,6 +269,5 @@ Inverted bounding boxes (min > max) are rejected. An inverted bbox would return 
 | No max radius limit | `radius_km=999999999` runs a full table scan; DoS via expensive bounding-box query |
 | Skip bounding-box pre-filter | Haversine runs on all rows; O(n) for every nearby query |
 | Allow inverted bounding box | `min_lat > max_lat` silently returns empty results or causes unexpected behavior |
-| Register `/{id}` before `/nearby` and `/bbox` | `GET /places/nearby` captured by `{id}` → 404 or wrong handler |
 | Store coordinates as TEXT | Bounding box SQL `BETWEEN` requires numeric comparison; TEXT comparison is lexicographic |
 | `cos(deg2rad($lat))` without `max(..., 0.001)` | Division by zero at poles (lat = ±90) |

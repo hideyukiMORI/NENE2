@@ -75,7 +75,7 @@ private function verifySignature(string $body, string $header, string $secret): 
 ## 接收事件
 
 ```php
-// 发送方（例如 Stripe）计算：
+// 发送方（例如 GitHub）计算：
 $sig = 'sha256=' . hash_hmac('sha256', $rawBody, $sharedSecret);
 
 POST /sources/1/receive

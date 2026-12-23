@@ -1,6 +1,6 @@
 # How-to : Système de liste d'attente
 
-> **Référence FT** : FT287 (`NENE2-FT/waitlistlog`) — Système de liste d'attente : contrainte UNIQUE(user_id) pour une entrée par utilisateur, machine à états waiting→approved/declined, garde `isTerminal()`, `/waitlist/me` enregistré avant `/{id}` pour éviter la capture de route, authentification `X-Admin-Key`, suivi de position dans la file, 39 tests / 98 assertions PASS.
+> **Référence FT** : FT287 (`NENE2-FT/waitlistlog`) — Système de liste d'attente : contrainte UNIQUE(user_id) pour une entrée par utilisateur, machine à états waiting→approved/declined, garde `isTerminal()`, `/waitlist/me` jamais capturé par une route `/{id}`, authentification `X-Admin-Key`, suivi de position dans la file, 39 tests / 98 assertions PASS.
 
 Ce guide montre comment construire un système de liste d'attente où les utilisateurs rejoignent une file et les administrateurs approuvent ou refusent les entrées.
 
@@ -32,16 +32,12 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 
 ## Ordre d'enregistrement des routes
 
-`/waitlist/me` doit être enregistré **avant** `/waitlist/{id}` pour éviter que le paramètre de chemin ne capture la chaîne littérale `"me"` :
+`/waitlist/me` et les routes `/waitlist/{id}/…` peuvent être enregistrées dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; le paramètre de chemin ne capture donc jamais la chaîne littérale `"me"` :
 
 ```php
-// CORRECT : chemin statique avant chemin dynamique
+// Fonctionne dans les deux ordres : /waitlist/me n'a aucun paramètre, elle est donc essayée en premier
 $this->router->get('/waitlist/me', $this->handleMe(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-
-// INCORRECT : {id} capturerait "me"
-$this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-$this->router->get('/waitlist/me', $this->handleMe(...));  // jamais atteint
 ```
 
 ## Machine à états
@@ -158,7 +154,6 @@ Les notes sont facultatives (null si absentes/vides), max 500 caractères, tronq
 | Anti-pattern | Risque |
 |---|---|
 | Pas de contrainte `UNIQUE(user_id)` | Des inscriptions concurrentes créent des entrées dupliquées ; condition de course |
-| Enregistrer `/{id}` avant `/me` | `/waitlist/me` devient inaccessible — capturé par `{id}` qui correspond à `"me"` |
 | Autoriser la transition depuis l'état terminal | Une entrée approuvée peut être refusée après l'octroi de l'accès ; machine à états incohérente |
 | Autoriser le départ depuis l'état terminal | L'utilisateur approuvé part ; l'octroi d'accès devient orphelin |
 | Retourner la position en comptant toutes les entrées par `id ASC` | Compte les utilisateurs approuvés/refusés ; le numéro de position est trompeur |

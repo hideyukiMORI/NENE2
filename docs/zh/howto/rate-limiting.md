@@ -68,7 +68,7 @@ Content-Type: application/problem+json
 
 ### 自定义：已认证用户
 
-认证中间件设置用户属性后，以用户 ID 作为限流键：
+`BearerTokenMiddleware` 验证令牌后，以其存储在 `nene2.auth.claims` 属性中的 `sub` 声明作为限流键：
 
 ```php
 $throttle = new ThrottleMiddleware(
@@ -77,7 +77,7 @@ $throttle = new ThrottleMiddleware(
     limit:        100,
     windowSeconds: 3600,
     keyExtractor: static fn (ServerRequestInterface $r): string
-        => 'user:' . ($r->getAttribute('user_id') ?? 'anonymous'),
+        => 'user:' . ($r->getAttribute('nene2.auth.claims')['sub'] ?? 'anonymous'),
 );
 ```
 

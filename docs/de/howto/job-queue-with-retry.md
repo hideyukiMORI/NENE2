@@ -18,7 +18,7 @@ Diese Anleitung demonstriert eine persistente Job-Queue auf SQLite-Basis. Jobs h
 | `POST` | `/jobs/{id}/complete` | Worker markiert Job als abgeschlossen |
 | `POST` | `/jobs/{id}/fail` | Worker markiert Job als fehlgeschlagen (mit Retry) |
 
-> **Routen-Reihenfolge**: `/jobs/claim` muss vor `/jobs/{id}` registriert werden, damit das Literalsegment `claim` nicht als Pfadparameter erfasst wird.
+> **Routen-Reihenfolge**: `/jobs/claim` und `/jobs/{id}` können in beliebiger Reihenfolge registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher erreicht `POST /jobs/claim` immer den eigenen Handler.
 
 ---
 

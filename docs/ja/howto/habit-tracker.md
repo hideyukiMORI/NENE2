@@ -173,7 +173,7 @@ CREATE TABLE completions (
 );
 ```
 
-`ON DELETE CASCADE` により、親の習慣が削除されると完了も削除されます。SQLite 使用時は `PRAGMA foreign_keys = ON` で外部キー制約を有効にしてください。
+`ON DELETE CASCADE` により、親の習慣が削除されると完了も削除されます。SQLite 使用時は `PRAGMA foreign_keys = ON` で外部キー制約を有効にしてください（`PdoConnectionFactory` は自動的に有効にします）。
 
 ---
 

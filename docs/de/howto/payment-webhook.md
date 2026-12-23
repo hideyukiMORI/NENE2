@@ -69,7 +69,7 @@ Ungültige Übergänge (z. B. failed → succeeded) geben 409 Conflict zurück.
 
 ### HMAC-SHA256-Signaturverifizierung
 
-Den gesamten Request-Body mit HMAC-SHA256 verifizieren. Stripe-kompatibler `X-Webhook-Signature: sha256=<hex>`-Header wird verwendet:
+Den gesamten Request-Body mit HMAC-SHA256 verifizieren. Ein `X-Webhook-Signature: sha256=<hex>`-Header im GitHub-Stil wird verwendet:
 
 ```php
 private function verifySignature(string $body, string $header): bool
@@ -109,7 +109,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 5. 200 processed zurückgeben
 ```
 
-**Signaturverifizierung zuerst durchführen**, um zu verhindern, dass Angreifer die event_id-Tabelle mit gefälschten Einträgen füllen.
+**Signaturverifizierung zuerst durchführen**, um zu verhindern, dass Angreifer die Tabelle `webhook_events` mit gefälschten Einträgen füllen.
 
 ### Unbekannte Event-Typen mit 200 beantworten
 

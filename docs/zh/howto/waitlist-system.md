@@ -1,6 +1,6 @@
 # 操作指南：等待列表系统
 
-> **FT 参考**：FT287（`NENE2-FT/waitlistlog`）——等待列表系统：UNIQUE(user_id) 单条目约束、waiting→approved/declined 状态机、isTerminal() 守卫、/waitlist/me 在 /{id} 之前注册以防止路由捕获、X-Admin-Key 认证、队列位置跟踪，39 个测试 / 98 个断言 PASS。
+> **FT 参考**：FT287（`NENE2-FT/waitlistlog`）——等待列表系统：UNIQUE(user_id) 单条目约束、waiting→approved/declined 状态机、isTerminal() 守卫、/waitlist/me 不会被 /{id} 路由捕获、X-Admin-Key 认证、队列位置跟踪，39 个测试 / 98 个断言 PASS。
 
 本指南展示如何构建等待列表系统：用户加入队列，管理员批准或拒绝条目。
 
@@ -32,16 +32,12 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 
 ## 路由注册顺序
 
-`/waitlist/me` 必须在 `/waitlist/{id}` **之前**注册，以防止路径参数捕获字面字符串 `"me"`：
+`/waitlist/me` 与 `/waitlist/{id}/…` 路由可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此路径参数绝不会捕获字面字符串 `"me"`：
 
 ```php
-// 正确：静态路径在动态路径之前
+// 两种顺序都可行：/waitlist/me 没有参数，因此会先被匹配
 $this->router->get('/waitlist/me', $this->handleMe(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-
-// 错误：{id} 会捕获 "me"
-$this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-$this->router->get('/waitlist/me', $this->handleMe(...));  // 永远不会被匹配到
 ```
 
 ## 状态机
@@ -158,7 +154,6 @@ private function resolveNote(mixed $raw): ?string
 | 反模式 | 风险 |
 |---|---|
 | 无 `UNIQUE(user_id)` 约束 | 并发加入创建重复条目；竞态条件 |
-| 在 `/me` 之前注册 `/{id}` | `/waitlist/me` 变得不可达——`"me"` 被 `{id}` 捕获 |
 | 允许从终止状态转换 | 已批准条目在授权后被拒绝；状态机被破坏 |
 | 允许从终止状态离开 | 已批准用户离开；访问授权变成无主的遗留数据 |
 | 基于 `id ASC` 统计全部条目来计算位置 | 计入了已批准/拒绝的用户；位置数字具有误导性 |

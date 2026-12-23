@@ -98,8 +98,9 @@ $throttle = new ThrottleMiddleware(
     limit:          1000,
     windowSeconds:  3600,
     keyExtractor:   static function (ServerRequestInterface $request): string {
-        // 使用 BearerTokenMiddleware 在令牌验证后设置的头。
-        return $request->getAttribute('user_id', 'anonymous');
+        // 使用 BearerTokenMiddleware 存储在请求属性中的已验证声明。
+        $claims = $request->getAttribute('nene2.auth.claims');
+        return is_array($claims) && isset($claims['sub']) ? 'user:' . $claims['sub'] : 'anonymous';
     },
 );
 ```

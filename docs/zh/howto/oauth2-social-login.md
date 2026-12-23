@@ -196,4 +196,4 @@ tests/
 
 ## 参考实现
 
-`../NENE2-FT/oauthlog/`——FT160 Field Trial（22 个测试 + 12 项攻击者思维攻击测试）
+`../NENE2-FT/oauthlog/`——FT160 Field Trial（10 个功能测试 + 12 项攻击者思维攻击测试 = 22 个测试）

@@ -33,11 +33,11 @@ CREATE TABLE bookmarks (
 
 ## Ordre d'enregistrement des routes
 
-`/users/{userId}/bookmarks/count` doit être enregistrée **avant** `/users/{userId}/bookmarks/{itemId}` pour éviter que `count` soit capturé comme `{itemId}` :
+`/users/{userId}/bookmarks/count` et `/users/{userId}/bookmarks/{itemId}` peuvent être enregistrées dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; `GET /users/1/bookmarks/count` n'est donc jamais capturé comme `{itemId}` :
 
 ```php
 $router->get('/users/{userId}/bookmarks', $this->listBookmarks(...));
-$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // statique avant dynamique
+$router->get('/users/{userId}/bookmarks/count', $this->countBookmarks(...));  // moins de paramètres : essayée avant {itemId}
 $router->get('/users/{userId}/bookmarks/{itemId}', $this->getBookmark(...));
 ```
 
@@ -107,7 +107,6 @@ Demander `/users/999/bookmarks` retourne 404 quand l'utilisateur 999 n'existe pa
 | Pas de `UNIQUE(user_id, item_id)` | L'utilisateur met le même élément en marque-page plusieurs fois ; doublons déroutants |
 | Retourner 200 sur un marque-page en doublon | Le client ne peut pas distinguer « ajouté » de « existe déjà » ; utiliser 409 |
 | Accepter `item_id` comme chaîne depuis le corps | Confusion de type JSON : `"5"` ≠ `5` ; utiliser `is_int()` |
-| Enregistrer `/{itemId}` avant `/count` | `GET /users/1/bookmarks/count` est résolu en `itemId = "count"` (mauvais handler) |
 | Pas de vérification de l'existence de l'utilisateur | Un userId inexistant retourne une liste vide au lieu de 404 |
 | Pas de scope utilisateur dans les requêtes | L'Utilisateur A voit les marque-pages de l'Utilisateur B (IDOR) |
 | Pas de collection par défaut | L'absence du champ `collection` provoque un plantage ou laisse `NULL` dans la DB |

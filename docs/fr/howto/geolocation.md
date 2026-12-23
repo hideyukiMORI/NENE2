@@ -76,14 +76,14 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## Ordre d'enregistrement des routes
 
-Enregistrer les chemins fixes **avant** les chemins avec paramètres pour éviter que `nearby`/`bbox` soient interprétés comme `{id}` :
+Les chemins fixes et les chemins avec paramètres peuvent être enregistrés dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; `GET /places/nearby` et `GET /places/bbox` ne sont donc jamais interprétés comme `{id}` :
 
 ```php
-$router->get('/places/nearby', $this->handleNearby(...));  // fixe — enregistrer en premier
-$router->get('/places/bbox',   $this->handleBbox(...));    // fixe — enregistrer en premier
+$router->get('/places/nearby', $this->handleNearby(...));  // fixe — essayée en premier
+$router->get('/places/bbox',   $this->handleBbox(...));    // fixe — essayée en premier
 $router->get('/places',        $this->handleList(...));
 $router->post('/places',       $this->handleCreate(...));
-$router->get('/places/{id}',   $this->handleGet(...));     // pattern — enregistrer en dernier
+$router->get('/places/{id}',   $this->handleGet(...));     // pattern — essayée en dernier
 $router->delete('/places/{id}',$this->handleDelete(...));
 ```
 

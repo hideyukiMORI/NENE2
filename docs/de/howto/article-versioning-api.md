@@ -168,7 +168,7 @@ das Senden potenziell großer Inhalte in der Listenantwort.
 
 ## Schwachstellenbewertung (FT249)
 
-### V-01 — Keine Authentifizierung: beliebiger Aufrufer kann beliebige Artikel aktualisieren oder löschen
+### V-01 — Keine Authentifizierung: beliebiger Aufrufer kann beliebige Artikel aktualisieren oder zurücksetzen
 
 **Risiko**: Alle Endpunkte sind nicht authentifiziert.
 

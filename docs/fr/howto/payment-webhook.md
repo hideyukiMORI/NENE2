@@ -69,7 +69,7 @@ Les transitions invalides (failed → succeeded, etc.) retournent 409 Conflict.
 
 ### Vérification de la signature HMAC-SHA256
 
-Vérifier l'ensemble du corps de la requête avec HMAC-SHA256. Utiliser l'en-tête `X-Webhook-Signature: sha256=<hex>` compatible Stripe :
+Vérifier l'ensemble du corps de la requête avec HMAC-SHA256. Utiliser l'en-tête `X-Webhook-Signature: sha256=<hex>` au format GitHub :
 
 ```php
 private function verifySignature(string $body, string $header): bool
@@ -109,7 +109,7 @@ $this->repo->recordEvent($eventId, $eventType, $payload, $now);
 5. Retourner 200 processed
 ```
 
-**Effectuer la vérification de signature en premier** pour empêcher les attaquants de polluer la table des event_id.
+**Effectuer la vérification de signature en premier** pour empêcher les attaquants de polluer la table `webhook_events`.
 
 ### Retourner 200 pour les types d'événements inconnus
 

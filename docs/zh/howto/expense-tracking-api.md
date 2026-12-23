@@ -34,7 +34,7 @@ CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses (category);
 | `PATCH` | `/expenses/{id}` | 部分更新 |
 | `DELETE` | `/expenses/{id}` | 删除 |
 
-**路由顺序**：`/expenses/summary` 必须在 `/expenses/{id}` **之前**注册——否则 `summary` 会被捕获为 `id` 参数。
+**路由顺序**：`/expenses/summary` 与 `/expenses/{id}` 可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `GET /expenses/summary` 绝不会被捕获为 `id` 参数。
 
 ## 日期校验——YYYY-MM-DD
 
@@ -125,7 +125,6 @@ $items = $this->repository->findAll($from, $to, $category, $limit, $offset);
 
 | 反模式 | 风险 |
 |--------|------|
-| 在 `/expenses/summary` 之前注册 `/expenses/{id}` | `"summary"` 被匹配为 `id`；summary 端点不可达 |
 | 将 `amount` 存储为 FLOAT | 浮点精度问题：`0.1 + 0.2 ≠ 0.3`；应使用以分为单位的整数 |
 | 接受任意日期字符串（带时间的 ISO 8601） | WHERE 子句中日期比较不一致 |
 | 封闭类别枚举 | 新类别需要数据库迁移 |

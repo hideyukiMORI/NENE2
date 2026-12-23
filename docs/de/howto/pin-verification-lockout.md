@@ -152,7 +152,7 @@ private function resolveId(ServerRequestInterface $request): ?int
 
 ## PIN-Validierung (VULN-D)
 
-`ctype_digit()` verwenden. Reguläre Ausdrücke (`/^[0-9]+$/`) haben ReDoS-Potenzial (O(n²)), während `ctype_digit()` O(n) und sicher ist:
+`ctype_digit()` verwenden. Die Funktion ist einfach und streng: Anders als `/^[0-9]+$/`, dessen `$` auch vor einem abschließenden Zeilenumbruch matcht, lehnt sie `"1234\n"` ab:
 
 ```php
 private function validatePin(mixed $pin): ?string
@@ -166,7 +166,7 @@ private function validatePin(mixed $pin): ?string
         return 'pin must be between 4 and 8 digits.';
     }
 
-    if (!ctype_digit($pin)) { // O(n), kein ReDoS
+    if (!ctype_digit($pin)) { // nur Ziffern
         return 'pin must contain only digits.';
     }
 

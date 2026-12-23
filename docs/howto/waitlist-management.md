@@ -154,12 +154,12 @@ private function isAdmin(ServerRequestInterface $request): bool
 
 ## Route Registration Order
 
-Register `GET /waitlist/me` before `GET /waitlist`.
-If it is registered later, `me` may be captured as `{id}`:
+Registration order does not matter here: the router always tries routes with fewer path parameters first,
+so `/waitlist/me` can never be captured by a `{id}` route:
 
 ```php
 $this->router->post('/waitlist',            $this->handleJoin(...));
-$this->router->get('/waitlist/me',          $this->handleMe(...));      // before /waitlist
+$this->router->get('/waitlist/me',          $this->handleMe(...));
 $this->router->delete('/waitlist/me',       $this->handleLeave(...));
 $this->router->get('/waitlist',             $this->handleAdminList(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
@@ -190,7 +190,7 @@ private function resolveUserId(ServerRequestInterface $request): ?int
 | Threat | Countermeasure |
 |---|---|
 | IDOR | `/waitlist/me` returns only your own entry; `user_id` is not included in the response |
-| Admin key interception | Constant-time comparison with `hash_equals()` |
+| Timing attack on the admin key | Constant-time comparison with `hash_equals()` |
 | Integer overflow | `strlen > 18` guard |
 | Duplicate joins | `UNIQUE(user_id)` constraint → 409 |
 | Invalid state transitions | `isTerminal()` forbids changes after a terminal state |

@@ -113,7 +113,7 @@ public function search(string $ownerId, ?string $query, ?string $groupId): array
 
 Patterns utilisés :
 - **Accumulation de conditions dynamiques** : commencer par les conditions requises (`owner_id`) et ajouter les facultatives. `implode(' AND ', $conditions)` les joint en toute sécurité.
-- **`LIKE ? OR LIKE ?`** : LIKE paramétré — pas d'injection SQL. Les jokers `%` se trouvent dans la chaîne PHP, pas dans l'entrée utilisateur. Cependant, si `$query` contient lui-même `%` ou `_`, ces caractères sont interprétés comme des jokers LIKE par SQLite — les échapper avec `str_replace(['%', '_'], ['\\%', '\\_'], $query)` et ajouter `ESCAPE '\'` à chaque `LIKE` si une correspondance littérale est requise.
+- **`LIKE ? OR LIKE ?`** : LIKE paramétré — pas d'injection SQL. Les jokers `%` se trouvent dans la chaîne PHP, pas dans l'entrée utilisateur. Cependant, si `$query` contient lui-même `%` ou `_`, ces caractères sont interprétés comme des jokers LIKE par SQLite — les échapper avec `str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query)` et ajouter `ESCAPE '\'` à chaque `LIKE` si une correspondance littérale est requise.
 - **`EXISTS (SELECT 1 ...)`** : sous-requête corrélée qui filtre les contacts appartenant à un groupe donné sans JOIN, de sorte que chaque contact apparaît au plus une fois.
 
 ---

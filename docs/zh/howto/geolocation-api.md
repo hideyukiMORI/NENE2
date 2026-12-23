@@ -30,7 +30,7 @@ CREATE TABLE places (
 | `GET` | `/places/nearby` | 查找半径内的地点 |
 | `GET` | `/places/bbox` | 查找边界框内的地点 |
 
-静态路径（`/places/nearby`、`/places/bbox`）必须在动态路径 `/places/{id}` **之前**注册，以防止 `nearby` 和 `bbox` 被捕获为 `{id}`。
+静态路径（`/places/nearby`、`/places/bbox`）与动态路径 `/places/{id}` 可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `GET /places/nearby` 和 `GET /places/bbox` 绝不会被捕获为 `{id}`。
 
 ## 坐标校验
 
@@ -260,6 +260,5 @@ if ($vals['min_lng'] > $vals['max_lng']) {
 | 无最大半径限制 | `radius_km=999999999` 会引发全表扫描；开销高昂的边界框查询可导致 DoS |
 | 跳过边界框预过滤 | Haversine 在所有行上运行；每次附近查询 O(n) |
 | 允许倒置边界框 | `min_lat > max_lat` 静默返回空结果或导致意外行为 |
-| 在 `/nearby` 和 `/bbox` 之前注册 `/{id}` | `GET /places/nearby` 被 `{id}` 捕获 → 404 或进入错误的处理器 |
 | 将坐标存储为 TEXT | 边界框 SQL `BETWEEN` 需要数字比较；TEXT 按字典序比较 |
 | `cos(deg2rad($lat))` 未用 `max(..., 0.001)` 兜底 | 在极点（lat = ±90）处除以零 |

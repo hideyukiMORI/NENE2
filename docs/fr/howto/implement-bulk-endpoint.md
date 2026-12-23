@@ -27,11 +27,11 @@ La réponse contient le nombre d'éléments créés et les éléments eux-mêmes
 
 ## 2. Route
 
-Enregistrer la route de création en masse **avant** la route paramétrée de ressource unique, pour éviter que celle-ci ne la masque (voir [add-custom-route.md](add-custom-route.md)) :
+La route de création en masse et la route paramétrée de ressource unique peuvent être enregistrées dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; `/scores/{id}` ne masque donc jamais `/scores/bulk` (voir [add-custom-route.md](add-custom-route.md)) :
 
 ```php
-$router->post('/scores/bulk', $this->bulkSubmit(...)); // statique en premier
-$router->post('/scores/{id}', $this->show(...));        // paramétrée après
+$router->post('/scores/bulk', $this->bulkSubmit(...)); // statique : essayée en premier
+$router->post('/scores/{id}', $this->show(...));        // paramétrée : essayée après
 ```
 
 ---

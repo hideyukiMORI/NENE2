@@ -232,4 +232,4 @@ $disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // für 
 
 ## Referenzimplementierung
 
-`../NENE2-FT/totplog/` — FT159 Field Trial (21 Tests + 12 Schwachstellen-Diagnosen = 32 Tests)
+`../NENE2-FT/totplog/` — FT159 Field Trial (20 Tests + 12 Schwachstellen-Diagnosen = 32 Tests)

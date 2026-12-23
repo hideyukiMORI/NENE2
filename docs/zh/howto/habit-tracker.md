@@ -174,7 +174,7 @@ CREATE TABLE completions (
 ```
 
 `ON DELETE CASCADE` 确保父习惯被删除时完成记录也随之删除。
-使用 SQLite 时需用 `PRAGMA foreign_keys = ON` 启用外键约束检查。
+使用 SQLite 时需用 `PRAGMA foreign_keys = ON` 启用外键约束检查（`PdoConnectionFactory` 会自动启用）。
 
 ---
 

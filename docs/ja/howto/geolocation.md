@@ -76,14 +76,14 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## ルート登録順序
 
-`nearby`/`bbox` がパターンパスの `{id}` としてパースされないよう、固定パスを**先に**登録してください:
+固定パスとパターンパスは、どちらを先に登録してもかまいません。ルーターはパスパラメーターの少ないルートを先に試すため、`GET /places/nearby` と `GET /places/bbox` が `{id}` としてパースされることはありません:
 
 ```php
-$router->get('/places/nearby', $this->handleNearby(...));  // 固定 — 先に登録
-$router->get('/places/bbox',   $this->handleBbox(...));    // 固定 — 先に登録
+$router->get('/places/nearby', $this->handleNearby(...));  // 固定 — 先に試される
+$router->get('/places/bbox',   $this->handleBbox(...));    // 固定 — 先に試される
 $router->get('/places',        $this->handleList(...));
 $router->post('/places',       $this->handleCreate(...));
-$router->get('/places/{id}',   $this->handleGet(...));     // パターン — 最後に登録
+$router->get('/places/{id}',   $this->handleGet(...));     // パターン — 最後に試される
 $router->delete('/places/{id}',$this->handleDelete(...));
 ```
 

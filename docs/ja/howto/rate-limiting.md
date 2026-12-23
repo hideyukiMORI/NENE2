@@ -68,7 +68,7 @@ Content-Type: application/problem+json
 
 ### カスタム: 認証済みユーザー
 
-認証ミドルウェアがユーザー属性を設定した後、ユーザー ID をキーにします:
+`BearerTokenMiddleware` がトークンを検証した後、`nene2.auth.claims` 属性に格納される `sub` クレームをキーにします:
 
 ```php
 $throttle = new ThrottleMiddleware(
@@ -77,7 +77,7 @@ $throttle = new ThrottleMiddleware(
     limit:        100,
     windowSeconds: 3600,
     keyExtractor: static fn (ServerRequestInterface $r): string
-        => 'user:' . ($r->getAttribute('user_id') ?? 'anonymous'),
+        => 'user:' . ($r->getAttribute('nene2.auth.claims')['sub'] ?? 'anonymous'),
 );
 ```
 

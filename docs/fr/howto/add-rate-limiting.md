@@ -101,8 +101,9 @@ $throttle = new ThrottleMiddleware(
     limit:          1000,
     windowSeconds:  3600,
     keyExtractor:   static function (ServerRequestInterface $request): string {
-        // Utiliser un en-tête défini par BearerTokenMiddleware après vérification du token.
-        return $request->getAttribute('user_id', 'anonymous');
+        // Utiliser les claims vérifiés que BearerTokenMiddleware stocke dans un attribut de requête.
+        $claims = $request->getAttribute('nene2.auth.claims');
+        return is_array($claims) && isset($claims['sub']) ? 'user:' . $claims['sub'] : 'anonymous';
     },
 );
 ```

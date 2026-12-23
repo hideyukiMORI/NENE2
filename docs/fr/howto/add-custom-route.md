@@ -131,20 +131,16 @@ routeRegistrars: [
 
 Ou répartissez-les sur plusieurs fonctions registrar pour plus de clarté quand la liste de routes devient longue.
 
-> **Ordre d'enregistrement des routes** : le routeur effectue la correspondance dans l'**ordre
-> d'enregistrement**. Enregistrez **toujours les routes statiques avant les routes paramétrées**
-> lorsqu'elles partagent le même préfixe. Si vous enregistrez `GET /items/{id}` puis
-> `GET /items/summary`, une requête vers `/items/summary` correspondra à la route `{id}` avec
-> `id = "summary"` — ce qui produit un 404 métier déroutant plutôt qu'une erreur de routage.
+> **Ordre d'enregistrement des routes** : le routeur essaie d'abord les routes ayant le moins de
+> paramètres de chemin, quel que soit l'ordre d'enregistrement. Même si vous enregistrez
+> `GET /items/{id}` puis `GET /items/summary`, une requête vers `/items/summary` atteint le handler
+> `summary`. L'ordre d'enregistrement ne compte qu'entre des routes ayant le même nombre de
+> paramètres de chemin : la première enregistrée l'emporte.
 >
 > ```php
-> // INCORRECT — /items/summary correspond à {id} avec id="summary"
+> // Fonctionne dans les deux ordres — /items/summary n'a aucun paramètre, elle est donc essayée en premier
 > $router->get('/items/{id}',    $this->show(...));
-> $router->get('/items/summary', $this->summary(...)); // jamais atteint
->
-> // CORRECT — le segment statique est mis en correspondance en premier
 > $router->get('/items/summary', $this->summary(...));
-> $router->get('/items/{id}',    $this->show(...));
 > ```
 
 ---

@@ -1,6 +1,6 @@
 # How-to: Wartelistensystem
 
-> **FT-Referenz**: FT287 (`NENE2-FT/waitlistlog`) — Wartelistensystem: UNIQUE(user_id) Ein-Eintrag-Constraint, waiting→approved/declined-Zustandsautomat, isTerminal()-Guard, /waitlist/me vor /{id} registriert, um Route-Capture zu verhindern, X-Admin-Key-Authentifizierung, Queue-Positionsverfolgung, 39 Tests / 98 Assertions PASS.
+> **FT-Referenz**: FT287 (`NENE2-FT/waitlistlog`) — Wartelistensystem: UNIQUE(user_id) Ein-Eintrag-Constraint, waiting→approved/declined-Zustandsautomat, isTerminal()-Guard, /waitlist/me nie von einer /{id}-Route erfasst, X-Admin-Key-Authentifizierung, Queue-Positionsverfolgung, 39 Tests / 98 Assertions PASS.
 
 Diese Anleitung zeigt, wie ein Wartelistensystem aufgebaut wird, bei dem Benutzer einer Queue beitreten und Administratoren Einträge genehmigen oder ablehnen.
 
@@ -32,16 +32,12 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 
 ## Reihenfolge der Routenregistrierung
 
-`/waitlist/me` muss **vor** `/waitlist/{id}` registriert werden, um zu verhindern, dass der Pfadparameter den wörtlichen String `"me"` erfasst:
+`/waitlist/me` und die `/waitlist/{id}/…`-Routen können in beliebiger Reihenfolge registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher erfasst der Pfadparameter nie den wörtlichen String `"me"`:
 
 ```php
-// KORREKT: statischer Pfad vor dynamischem Pfad
+// Funktioniert in beiden Reihenfolgen: /waitlist/me hat keine Parameter und wird daher zuerst geprüft
 $this->router->get('/waitlist/me', $this->handleMe(...));
 $this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-
-// FALSCH: {id} würde "me" erfassen
-$this->router->post('/waitlist/{id}/approve', $this->handleApprove(...));
-$this->router->get('/waitlist/me', $this->handleMe(...));  // wird nie erreicht
 ```
 
 ## Zustandsautomat
@@ -158,7 +154,6 @@ Notizen sind optional (null, wenn sie fehlen oder leer sind), auf 500 Zeichen be
 | Anti-Pattern | Risiko |
 |-------------|--------|
 | Kein `UNIQUE(user_id)`-Constraint | Gleichzeitige Beitritte erzeugen doppelte Einträge; Race-Condition |
-| `/{id}` vor `/me` registrieren | `/waitlist/me` wird unerreichbar — weil `{id}` den Wert `"me"` abfängt |
 | Übergang aus einem terminalen Zustand erlauben | Genehmigter Eintrag wird nach der Zugangsgewährung noch abgelehnt; Zustandsautomat ist inkonsistent |
 | Verlassen aus einem terminalen Zustand erlauben | Genehmigter Benutzer verlässt die Warteliste; die Zugangsgewährung verwaist |
 | Position basierend auf `id ASC` mit allen Einträgen berechnen | Zählt genehmigte/abgelehnte Benutzer; Positionsnummer ist irreführend |

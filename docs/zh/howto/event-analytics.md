@@ -51,7 +51,7 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ## 路由顺序：静态路由优先于参数化路由
 
-路由器按注册顺序匹配路由。像 `/events/by-property` 这样的静态路径必须在参数化的 `/events/{id}` **之前**注册，否则 `by-property` 段会被捕获为 `{id}`：
+无论注册顺序如何，路由器都会先匹配路径参数较少的路由。因此，像 `/events/by-property` 这样的静态路径会**先于**参数化的 `/events/{id}` 匹配，`by-property` 段绝不会被捕获为 `{id}`：
 
 ```php
 public function register(Router $router): void
@@ -59,7 +59,7 @@ public function register(Router $router): void
     $router->post('/events', $this->createEvent(...));
     $router->get('/events', $this->listEvents(...));
 
-    // ✓ 静态路由优先——否则 "by-property" 会被 {id} 吞掉
+    // 静态路由：始终先于 {id} 匹配
     $router->get('/events/by-property', $this->eventsByProperty(...));
     $router->get('/events/{id}', $this->showEvent(...));
 
@@ -69,7 +69,7 @@ public function register(Router $router): void
 }
 ```
 
-**规则**：对于同一深度的路由，始终先注册含具体路径段的路由，再注册含通配符段的路由。
+**规则**：只有在路径参数数量相同的路由之间，注册顺序才有影响；先注册的路由优先。
 
 ---
 

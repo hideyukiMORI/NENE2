@@ -154,7 +154,7 @@ GET /items/product-1/ratings/summary
 
 ---
 
-### V-04 — レビューテキスト経由の XSS ✅ SAFE
+### V-04 — レビューテキスト経由の XSS 🛡️ SAFE
 
 **リスク**: 攻撃者が `review` に `<script>alert(1)</script>` を保存し、レビューを HTML としてレンダリングするクライアント上で JavaScript を実行させる。
 **所見**: SAFE — API は `application/json` を返します。JSON エンコードはデフォルトでは HTML 特殊文字（`<`、`>`、`&`）をエスケープしません。クライアントが JSON 値をテキストとして（`innerHTML` ではなく）パースしてレンダリングする限り、格納型 XSS が防止されます。追加の層としてサーバーサイドの HTML エンコードが推奨されます。

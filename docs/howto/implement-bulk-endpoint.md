@@ -37,12 +37,13 @@ The response contains the number of items created and the items themselves:
 
 ## 2. Route
 
-Register the bulk route **before** the parameterized single-resource route to avoid shadowing
+The bulk route and the parameterized single-resource route can be registered in any order. The router
+tries routes with fewer path parameters first, so `/scores/{id}` never shadows `/scores/bulk`
 (see [add-custom-route.md](add-custom-route.md)):
 
 ```php
-$router->post('/scores/bulk', $this->bulkSubmit(...)); // static first
-$router->post('/scores/{id}', $this->show(...));        // parameterised after
+$router->post('/scores/bulk', $this->bulkSubmit(...)); // static: tried first
+$router->post('/scores/{id}', $this->show(...));        // parameterised: tried after
 ```
 
 ---

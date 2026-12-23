@@ -42,7 +42,7 @@ Indexes on `date` and `category` support fast filtering. `amount` in integer cen
 | `PATCH` | `/expenses/{id}` | Partial update |
 | `DELETE` | `/expenses/{id}` | Delete |
 
-**Route order**: `/expenses/summary` must be registered **before** `/expenses/{id}` — otherwise `summary` is captured as an `id` parameter.
+**Route order**: `/expenses/summary` and `/expenses/{id}` can be registered in any order. The router tries routes with fewer path parameters first, so `GET /expenses/summary` is never captured as an `id` parameter.
 
 ## Date Validation — YYYY-MM-DD
 
@@ -133,7 +133,6 @@ All filter parameters are optional. Null means "no filter on that dimension".
 
 | Anti-pattern | Risk |
 |---|---|
-| Register `/expenses/{id}` before `/expenses/summary` | `"summary"` matches as `id`; summary endpoint unreachable |
 | Store `amount` as FLOAT | Floating-point precision: `0.1 + 0.2 ≠ 0.3`; use integer cents |
 | Accept any date string (ISO 8601 with time) | Inconsistent date comparison in WHERE clauses |
 | Closed category enum | New categories require schema migration |

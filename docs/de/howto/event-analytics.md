@@ -55,9 +55,9 @@ $occurredAt = isset($body['occurred_at']) && is_string($body['occurred_at'])
 
 ## Routen-Reihenfolge: statisch vor parametrisiert
 
-Der Router gleicht Routen in Registrierungsreihenfolge ab. Ein statischer Pfad wie `/events/by-property`
-muss **vor** dem parametrisierten `/events/{id}` registriert werden, sonst würde das Segment
-`by-property` als `{id}` erfasst:
+Der Router prüft Routen mit weniger Pfadparametern zuerst, unabhängig von der Registrierungsreihenfolge.
+Ein statischer Pfad wie `/events/by-property` wird daher **vor** dem parametrisierten `/events/{id}` geprüft,
+und das Segment `by-property` wird nie als `{id}` erfasst:
 
 ```php
 public function register(Router $router): void
@@ -65,7 +65,7 @@ public function register(Router $router): void
     $router->post('/events', $this->createEvent(...));
     $router->get('/events', $this->listEvents(...));
 
-    // ✓ Statische Route zuerst — oder "by-property" wird von {id} verschluckt
+    // Statische Route: immer vor {id} geprüft
     $router->get('/events/by-property', $this->eventsByProperty(...));
     $router->get('/events/{id}', $this->showEvent(...));
 
@@ -75,7 +75,7 @@ public function register(Router $router): void
 }
 ```
 
-**Regel**: Routen mit konkreten Pfadsegmenten immer vor Routen mit Wildcard-Segmenten auf derselben Ebene registrieren.
+**Regel**: Die Registrierungsreihenfolge zählt nur zwischen Routen mit gleich vielen Pfadparametern; die zuerst registrierte gewinnt.
 
 ---
 

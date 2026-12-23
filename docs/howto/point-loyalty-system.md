@@ -133,7 +133,7 @@ if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
 }
 ```
 
-earn/spend can only operate on your own points (you cannot increase another user's points yourself).
+Regular users can earn and spend only on their own account; admins can do so for any user.
 
 ## Example Responses
 

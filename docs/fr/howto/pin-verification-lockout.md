@@ -152,7 +152,7 @@ La garde `strlen($raw) > 18` prévient le dépassement d'entier 64 bits (`PHP_IN
 
 ## Validation du PIN (VULN-D)
 
-Utiliser `ctype_digit()`. Les expressions régulières (`/^[0-9]+$/`) peuvent causer des ReDoS en O(n²), mais `ctype_digit()` est O(n) et sûr :
+Utiliser `ctype_digit()`. C'est simple et strict : contrairement à `/^[0-9]+$/`, dont le `$` correspond aussi avant un saut de ligne final, cette fonction rejette `"1234\n"` :
 
 ```php
 private function validatePin(mixed $pin): ?string
@@ -166,7 +166,7 @@ private function validatePin(mixed $pin): ?string
         return 'pin must be between 4 and 8 digits.';
     }
 
-    if (!ctype_digit($pin)) { // O(n), pas de ReDoS
+    if (!ctype_digit($pin)) { // chiffres uniquement
         return 'pin must contain only digits.';
     }
 

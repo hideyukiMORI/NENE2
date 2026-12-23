@@ -196,4 +196,4 @@ Insgesamt 22 Tests / 36 Assertions.
 
 ## Referenzimplementierung
 
-`../NENE2-FT/oauthlog/` — FT160 Field Trial (22 Tests + 12 Cracker-Angriffstests)
+`../NENE2-FT/oauthlog/` — FT160 Field Trial (10 funktionale Tests + 12 Cracker-Angriffstests = 22 Tests)

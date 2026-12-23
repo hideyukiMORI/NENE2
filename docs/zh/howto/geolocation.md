@@ -76,14 +76,14 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## 路由注册顺序
 
-在模式路径**之前**注册固定路径，防止 `nearby`/`bbox` 被解析为 `{id}`：
+固定路径与模式路径可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `GET /places/nearby` 和 `GET /places/bbox` 绝不会被解析为 `{id}`：
 
 ```php
-$router->get('/places/nearby', $this->handleNearby(...));  // 固定路径——先注册
-$router->get('/places/bbox',   $this->handleBbox(...));    // 固定路径——先注册
+$router->get('/places/nearby', $this->handleNearby(...));  // 固定路径——先匹配
+$router->get('/places/bbox',   $this->handleBbox(...));    // 固定路径——先匹配
 $router->get('/places',        $this->handleList(...));
 $router->post('/places',       $this->handleCreate(...));
-$router->get('/places/{id}',   $this->handleGet(...));     // 模式路径——后注册
+$router->get('/places/{id}',   $this->handleGet(...));     // 模式路径——最后匹配
 $router->delete('/places/{id}',$this->handleDelete(...));
 ```
 

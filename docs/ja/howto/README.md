@@ -376,7 +376,7 @@ NENE2 で開発するためのタスク別ガイド集です。各ガイドは�
 | [prevent-double-booking.md](prevent-double-booking.md) | 二重予約を防ぐ方法（予約と定員管理） |
 | [price-history.md](price-history.md) | ハウツー: 商品価格履歴 API |
 | [privacy-consent-management.md](privacy-consent-management.md) | プライバシー同意管理の構築方法 |
-| [product-catalog.md](product-catalog.md) | ハウツー: 商品カタログ API（ATK-01〜ATK-12） |
+| [product-catalog.md](product-catalog.md) | ハウツー: 商品カタログ API（ATK-01〜ATK-10） |
 | [product-review-system.md](product-review-system.md) | 商品レビュー・評価システム |
 | [project-task-management.md](project-task-management.md) | ハウツー: ネストされたリソースを使ったプロジェクト・タスク管理 |
 | [quality-tools.md](quality-tools.md) | 品質ツール |

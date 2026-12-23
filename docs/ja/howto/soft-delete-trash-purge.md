@@ -21,7 +21,7 @@
 | `POST`   | `/notes/{id}/restore`  | ゴミ箱からアクティブに復元する                   |
 | `DELETE` | `/notes/{id}/purge`    | 完全削除する（ゴミ箱からのみ）                       |
 
-> **ルート順序**: `/notes/trash` は `/notes/{id}` より前に登録しなければなりません。そうしないとリテラルセグメント `trash` がパスパラメーターとしてキャプチャされます。
+> **ルート順序**: `/notes/trash` と `/notes/{id}` は、どちらを先に登録してもかまいません。ルーターはパスパラメーターの少ないルートを先に試すため、`GET /notes/trash` は常に専用のハンドラーに届きます。
 
 ---
 
@@ -213,7 +213,7 @@ public function register(Router $router): void
 {
     $router->post('/notes',              $this->create(...));
     $router->get('/notes',               $this->listActive(...));
-    $router->get('/notes/trash',         $this->listTrashed(...));   // ← {id} より前でなければならない
+    $router->get('/notes/trash',         $this->listTrashed(...));   // ← {id} より先に試される
     $router->get('/notes/{id}',          $this->get(...));
     $router->delete('/notes/{id}',       $this->softDelete(...));
     $router->post('/notes/{id}/restore', $this->restore(...));
@@ -221,7 +221,7 @@ public function register(Router $router): void
 }
 ```
 
-`/notes/trash` は `/notes/{id}` より前に登録しなければなりません。順序が逆の場合、`GET /notes/trash` リクエストは `{id}` に `id = "trash"` としてマッチし、整数キャストに失敗して、ゴミ箱リストの代わりに 404 または空のボディを持つ 200 を返します。
+`/notes/trash` と `/notes/{id}` の登録順序は問題になりません。ルーターはパスパラメーターの少ないルートを先に試すため、`GET /notes/trash` リクエストはゴミ箱リストを返し、`id = "trash"` として `{id}` にマッチすることはありません。
 
 ---
 

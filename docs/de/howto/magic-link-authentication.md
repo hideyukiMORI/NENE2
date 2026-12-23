@@ -160,7 +160,7 @@ if (!str_starts_with($authHeader, 'Bearer ')) {
 
 ### V-01 — Abgelaufenes Token vor used_at-Prüfung abgelehnt ✅ SAFE
 
-**Risiko**: Token ist sowohl abgelaufen als auch verwendet; ein Angreifer, der es ausprobiert, erhält einen "already used"-Fehler, der enthüllt, dass es verwendet wurde.
+**Risiko**: Token ist sowohl abgelaufen als auch verwendet; ein Angreifer, der es ausprobiert, erhält einen "already been used"-Fehler, der enthüllt, dass es verwendet wurde.
 **Befund**: SAFE — Ablauf wird zuerst geprüft. Tokens, die sowohl abgelaufen als auch verwendet sind, geben "expired" zurück.
 
 ---

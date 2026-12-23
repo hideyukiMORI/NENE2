@@ -122,7 +122,7 @@ if ($targetUserId !== $actorId && !$this->isAdmin($request)) {
 }
 ```
 
-earn/spend 只能操作自己的积分（无法增加他人的积分）。
+普通用户只能对自己的账户执行 earn/spend；管理员可以对任何用户执行。
 
 ## 响应示例
 

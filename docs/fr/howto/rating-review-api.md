@@ -154,7 +154,7 @@ GET /items/product-1/ratings/summary
 
 ---
 
-### V-04 — XSS via le texte de l'avis ✅ SAFE
+### V-04 — XSS via le texte de l'avis 🛡️ SAFE
 
 **Risque** : L'attaquant stocke `<script>alert(1)</script>` dans `review` pour exécuter JavaScript sur les clients qui affichent l'avis en HTML.
 **Constat** : SAFE — L'API retourne `application/json`. L'encodage JSON n'échappe pas les caractères spéciaux HTML (`<`, `>`, `&`) par défaut. Tant que les clients analysent et affichent la valeur JSON comme texte (pas `innerHTML`), le XSS stocké est évité. L'encodage HTML côté serveur comme couche supplémentaire est recommandé.
@@ -210,7 +210,7 @@ GET /items/product-1/ratings/summary
 | V-01 | Usurpation d'évaluation (IDOR sur raterId) | ⚠️ EXPOSED |
 | V-02 | Contournement de plage de score | 🛡️ SAFE |
 | V-03 | Empoisonnement de moyenne via de fausses évaluations en masse | ⚠️ EXPOSED |
-| V-04 | XSS via le texte de l'avis | ✅ SAFE |
+| V-04 | XSS via le texte de l'avis | 🛡️ SAFE |
 | V-05 | Injection SQL via itemId / raterId | 🛡️ SAFE |
 | V-06 | Texte d'avis illimité (abus de stockage) | ⚠️ EXPOSED |
 | V-07 | Troncature d'entier dans la moyenne du résumé | 🛡️ SAFE |

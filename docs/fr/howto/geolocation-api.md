@@ -30,7 +30,7 @@ Le type `REAL` stocke des flottants double précision IEEE 754. Pas de contraint
 | `GET`      | `/places/nearby`      | Trouver les lieux dans un rayon          |
 | `GET`      | `/places/bbox`        | Trouver les lieux dans une boîte englobante |
 
-Les chemins statiques (`/places/nearby`, `/places/bbox`) sont enregistrés **avant** le chemin dynamique `/places/{id}` pour éviter que `nearby` et `bbox` soient capturés comme `{id}`.
+Les chemins statiques (`/places/nearby`, `/places/bbox`) et le chemin dynamique `/places/{id}` peuvent être enregistrés dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ; `GET /places/nearby` et `GET /places/bbox` ne sont donc jamais capturés comme `{id}`.
 
 ## Validation des coordonnées
 
@@ -260,6 +260,5 @@ La validation des coordonnées par `is_numeric()`, les vérifications de plage, 
 | Pas de limite de rayon maximal | `radius_km=999999999` fait un scan complet de table ; DoS via requête de boîte englobante coûteuse |
 | Omettre le pré-filtre par boîte englobante | Haversine s'exécute sur toutes les lignes ; O(n) pour chaque requête de proximité |
 | Autoriser la boîte englobante inversée | `min_lat > max_lat` retourne silencieusement un résultat vide ou provoque un comportement inattendu |
-| Enregistrer `/{id}` avant `/nearby` et `/bbox` | `GET /places/nearby` capturé par `{id}` → 404 ou mauvais handler |
 | Stocker les coordonnées comme TEXT | Le `BETWEEN` SQL de la boîte englobante nécessite une comparaison numérique ; la comparaison TEXT est lexicographique |
 | `cos(deg2rad($lat))` sans `max(..., 0.001)` | Division par zéro aux pôles (lat = ±90) |

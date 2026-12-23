@@ -18,7 +18,7 @@
 | `POST` | `/jobs/{id}/complete` | Worker 标记任务完成 |
 | `POST` | `/jobs/{id}/fail` | Worker 标记任务失败（含重试） |
 
-> **路由顺序**：`/jobs/claim` 必须注册在 `/jobs/{id}` 之前，以免字面量段 `claim` 被捕获为路径参数。
+> **路由顺序**：`/jobs/claim` 与 `/jobs/{id}` 可以按任意顺序注册。路由器会先匹配路径参数较少的路由，因此 `POST /jobs/claim` 始终会到达自己的处理器。
 
 ---
 

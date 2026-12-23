@@ -23,8 +23,9 @@ aus dem Papierkorb in den aktiven Zustand zurück. Purge entfernt den Datensatz 
 | `POST`    | `/notes/{id}/restore`  | Aus dem Papierkorb wiederherstellen (wieder aktiv)           |
 | `DELETE`  | `/notes/{id}/purge`    | Dauerhaft löschen (nur aus Papierkorb)              |
 
-> **Routenreihenfolge**: `/notes/trash` muss vor `/notes/{id}` registriert werden, damit das
-> literale Segment `trash` nicht als Pfadparameter erfasst wird.
+> **Routenreihenfolge**: `/notes/trash` und `/notes/{id}` können in beliebiger Reihenfolge
+> registriert werden. Der Router prüft Routen mit weniger Pfadparametern zuerst, daher erreicht
+> `GET /notes/trash` immer den eigenen Handler.
 
 ---
 
@@ -230,7 +231,7 @@ public function register(Router $router): void
 {
     $router->post('/notes',              $this->create(...));
     $router->get('/notes',               $this->listActive(...));
-    $router->get('/notes/trash',         $this->listTrashed(...));   // ← muss vor {id} kommen
+    $router->get('/notes/trash',         $this->listTrashed(...));   // ← vor {id} geprüft
     $router->get('/notes/{id}',          $this->get(...));
     $router->delete('/notes/{id}',       $this->softDelete(...));
     $router->post('/notes/{id}/restore', $this->restore(...));
@@ -238,9 +239,9 @@ public function register(Router $router): void
 }
 ```
 
-`/notes/trash` muss vor `/notes/{id}` registriert werden. Wäre die Reihenfolge umgekehrt, würde
-eine `GET /notes/trash`-Anfrage auf `{id}` mit `id = "trash"` treffen, den Integer-Cast fehlschlagen
-lassen und 404 oder 200 mit leerem Body statt der Papierkorbliste zurückgeben.
+Die Reihenfolge von `/notes/trash` und `/notes/{id}` spielt keine Rolle. Der Router prüft Routen mit weniger
+Pfadparametern zuerst, daher gibt eine `GET /notes/trash`-Anfrage die Papierkorbliste zurück und trifft nie
+auf `{id}` mit `id = "trash"`.
 
 ---
 

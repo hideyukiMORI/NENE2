@@ -16,8 +16,8 @@ La recherche utilise `MATCH` avec des résultats classés par pertinence via `ft
 | `GET` | `/posts` | Lister tous les posts |
 | `GET` | `/posts/search` | Recherche plein texte (`?q=`) |
 
-> **Ordre des routes** : `/posts/search` doit être enregistré **avant** `/posts/{id}` pour que
-> le segment littéral `search` ne soit pas capturé comme paramètre de chemin.
+> **Ordre des routes** : `/posts/search` et `/posts/{id}` peuvent être enregistrées dans n'importe quel ordre. Le routeur essaie d'abord les routes ayant le moins de paramètres de chemin ;
+> `GET /posts/search` atteint donc toujours son propre handler.
 
 ---
 

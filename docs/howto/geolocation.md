@@ -84,14 +84,14 @@ usort($results, static fn(array $a, array $b) => $a['distance_km'] <=> $b['dista
 
 ## Route Registration Order
 
-Register fixed paths **before** pattern paths to prevent `nearby`/`bbox` from being parsed as `{id}`:
+Fixed paths and pattern paths can be registered in any order. The router tries routes with fewer path parameters first, so `GET /places/nearby` and `GET /places/bbox` are never parsed as `{id}`:
 
 ```php
-$router->get('/places/nearby', $this->handleNearby(...));  // fixed — register first
-$router->get('/places/bbox',   $this->handleBbox(...));    // fixed — register first
+$router->get('/places/nearby', $this->handleNearby(...));  // fixed — tried first
+$router->get('/places/bbox',   $this->handleBbox(...));    // fixed — tried first
 $router->get('/places',        $this->handleList(...));
 $router->post('/places',       $this->handleCreate(...));
-$router->get('/places/{id}',   $this->handleGet(...));     // pattern — register last
+$router->get('/places/{id}',   $this->handleGet(...));     // pattern — tried last
 $router->delete('/places/{id}',$this->handleDelete(...));
 ```
 

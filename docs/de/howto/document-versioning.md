@@ -17,7 +17,7 @@ Demonstriert ein Append-only-Dokumentversionierungssystem, bei dem die aktuelle 
 | `POST` | `/documents/{id}/versions` | Eine neue Version hinzufügen |
 | `POST` | `/documents/{id}/revert/{version}` | Auf eine bestimmte Versionsnummer zurücksetzen |
 
-Statische Sub-Routen (`/documents/{id}/versions`) werden vor der parametrisierten Route `/documents/{id}` registriert, um korrektes Dispatching sicherzustellen.
+`/documents/{id}/versions` hat ein Pfadsegment mehr als `/documents/{id}`, daher kann unabhängig von der Registrierungsreihenfolge keine der beiden Routen die Anfragen der anderen erfassen.
 
 ---
 
@@ -68,7 +68,7 @@ $row = $this->executor->fetchOne(
 
 ---
 
-## Version hinzufügen: Drei-Schritt-Transaktion
+## Version hinzufügen: Vier-Schritt-Transaktion
 
 Das Hinzufügen einer Version erfordert vier aufeinanderfolgende Operationen innerhalb einer Transaktion:
 

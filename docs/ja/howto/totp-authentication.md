@@ -229,4 +229,4 @@ $disableCode = $gen->computeCode($secret, $gen->currentTimeStep() + 2); // disab
 
 ## 参照実装
 
-`../NENE2-FT/totplog/` — FT159 Field Trial（21 テスト + 脆弱性アセスメント 12 件 = 32 テスト）
+`../NENE2-FT/totplog/` — FT159 Field Trial（20 テスト + 脆弱性アセスメント 12 件 = 32 テスト）

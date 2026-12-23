@@ -188,7 +188,7 @@ Tous les guides de ce répertoire, triés par nom de fichier. Régénérer avec 
 | [prevent-double-booking.md](prevent-double-booking.md) | Comment éviter les doubles réservations (réservation et contrôle de la capacité) |
 | [price-history.md](price-history.md) | How-to : API d'historique des prix de produit |
 | [privacy-consent-management.md](privacy-consent-management.md) | Comment implémenter la gestion du consentement en matière de vie privée |
-| [product-catalog.md](product-catalog.md) | How-to : API de catalogue de produits (ATK-01 à ATK-12) |
+| [product-catalog.md](product-catalog.md) | How-to : API de catalogue de produits (ATK-01 à ATK-10) |
 | [product-review-system.md](product-review-system.md) | Système d'avis et d'évaluation de produits |
 | [project-task-management.md](project-task-management.md) | How-to : Gestion de projets et de tâches avec ressources imbriquées |
 | [quality-tools.md](quality-tools.md) | Outils de qualité |

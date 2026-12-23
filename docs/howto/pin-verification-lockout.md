@@ -160,7 +160,7 @@ private function resolveId(ServerRequestInterface $request): ?int
 
 ## PIN Validation (VULN-D)
 
-Use `ctype_digit()`. A regular expression (`/^[0-9]+$/`) carries a potential ReDoS risk and can become O(n²), whereas `ctype_digit()` is O(n) and safe:
+Use `ctype_digit()`. It is simple and strict: unlike `/^[0-9]+$/`, whose `$` also matches before a trailing newline, it rejects `"1234\n"`:
 
 ```php
 private function validatePin(mixed $pin): ?string
@@ -174,7 +174,7 @@ private function validatePin(mixed $pin): ?string
         return 'pin must be between 4 and 8 digits.';
     }
 
-    if (!ctype_digit($pin)) { // O(n), no ReDoS
+    if (!ctype_digit($pin)) { // digits only
         return 'pin must contain only digits.';
     }
 
